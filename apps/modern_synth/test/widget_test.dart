@@ -1,0 +1,517 @@
+import 'dart:io';
+
+import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:modern_synth/src/controller.dart';
+import 'package:modern_synth/src/ui/controls.dart';
+import 'package:modern_synth/src/ui/look.dart';
+import 'package:modern_synth/src/ui/pages.dart';
+import 'package:modern_synth/src/ui/play_strip.dart';
+import 'package:modern_synth/src/ui/recording_card.dart';
+import 'package:modern_synth/src/ui/sound_menu.dart';
+import 'package:synth_engine/synth_engine.dart';
+
+import 'support.dart';
+
+Finder _key(String k) => find.byKey(ValueKey(k));
+
+Future<void> _goTo(WidgetTester tester, String page) async {
+  await tester.ensureVisible(_key('tab:$page'));
+  await tester.pumpAndSettle();
+  await tester.tap(_key('tab:$page'));
+  await tester.pumpAndSettle();
+}
+
+/// The round part of a knob or switch, which is what is touched.
+Finder _dial(Finder control) =>
+    find.descendant(of: control, matching: find.byType(GestureDetector)).first;
+
+/// Changes one control the way a hand would and says what it became.
+Future<void> _work(
+  WidgetTester tester,
+  SynthController c,
+  Module m,
+  String id,
+) async {
+  final p = paramById[id]!;
+  final control = find.byKey(controlKey(id, m.where));
+  expect(control, findsOneWidget, reason: '$id is on the page');
+  await tester.ensureVisible(control);
+  await tester.pumpAndSettle();
+  final before = c[id];
+  switch (kindOf(p)) {
+    case ControlKind.knob:
+      final up = toUnit(p, before) < 0.5;
+      await tester.drag(_dial(control), Offset(0, up ? -70 : 70));
+    case ControlKind.toggle:
+      await tester.tap(_dial(control));
+    case ControlKind.waves:
+      final other = p.choices![(before.round() + 1) % p.choices!.length];
+      await tester.tap(_key('wave:$id:$other'));
+    case ControlKind.picker:
+      await tester.tap(control);
+      await tester.pumpAndSettle();
+      expect(find.text(p.about), findsOneWidget);
+      final other = p.choices![(before.round() + 1) % p.choices!.length];
+      await tester.ensureVisible(_key('choice:$other'));
+      await tester.pumpAndSettle();
+      await tester.tap(_key('choice:$other'));
+  }
+  await tester.pumpAndSettle();
+  expect(c[id], isNot(before), reason: '$id was turned');
+}
+
+void main() {
+  testWidgets('the screen loads with the keys and the first page', (
+    tester,
+  ) async {
+    final b = await openScreen(tester, phone);
+    expect(find.text('New sound'), findsOneWidget);
+    expect(_key('keys'), findsOneWidget);
+    expect(find.byKey(controlKey('filter.cutoff', 'main')), findsOneWidget);
+    for (final p in synthPages) {
+      expect(_key('tab:${p.id}'), findsOneWidget);
+    }
+    await b.close();
+  });
+
+  for (final (where, size) in const [('phone', phone), ('Retroid', retroid)]) {
+    testWidgets('every control can be reached and turned ($where)', (
+      tester,
+    ) async {
+      final b = await openScreen(tester, size);
+      final c = b.c;
+      await giveRecording(b, knock());
+      final worked = <String>{};
+      for (final page in synthPages) {
+        await _goTo(tester, page.id);
+        for (final m in modulesOf(page.id)) {
+          for (final id in m.ids) {
+            await _work(tester, c, m, id);
+            worked.add(id);
+          }
+        }
+      }
+      expect(worked, {for (final p in params) p.id});
+      await b.close();
+    });
+  }
+
+  testWidgets('a knob: one drag is one undo, right is more, double tap '
+      'is the default, long press explains and takes a typed value', (
+    tester,
+  ) async {
+    final b = await openScreen(tester, phone);
+    final c = b.c;
+    final knob = _dial(find.byKey(controlKey('filter.resonance', 'main')));
+    final p = paramById['filter.resonance']!;
+
+    await tester.drag(knob, const Offset(80, 0));
+    await tester.pump();
+    expect(c['filter.resonance'], greaterThan(p.def));
+    expect(find.text(showValue(p, c['filter.resonance'])), findsWidgets);
+    c.undo();
+    expect(c['filter.resonance'], p.def);
+    expect(c.canUndo, isFalse);
+
+    await tester.drag(knob, const Offset(0, -80));
+    await tester.pump();
+    expect(c['filter.resonance'], greaterThan(p.def));
+    await tester.tap(knob);
+    await tester.pump(kDoubleTapMinTime);
+    await tester.tap(knob);
+    await tester.pumpAndSettle();
+    expect(c['filter.resonance'], p.def);
+
+    await tester.longPress(knob);
+    await tester.pumpAndSettle();
+    expect(find.text(p.about), findsOneWidget);
+    await tester.enterText(_key('typed'), '0,75');
+    await tester.tap(find.text('Set'));
+    await tester.pumpAndSettle();
+    expect(c['filter.resonance'], 0.75);
+
+    await tester.longPress(knob);
+    await tester.pumpAndSettle();
+    await tester.enterText(_key('typed'), 'loud');
+    await tester.tap(find.text('Set'));
+    await tester.pumpAndSettle();
+    expect(find.text('Type a number'), findsOneWidget);
+    await tester.tap(_key('default'));
+    await tester.pumpAndSettle();
+    expect(c['filter.resonance'], p.def);
+    await b.close();
+  });
+
+  testWidgets('keys play through the output; the front edge is louder', (
+    tester,
+  ) async {
+    final b = await openScreen(tester, phone);
+    final keys = tester.getRect(_key('keys'));
+    final soft = await tester.startGesture(
+      Offset(keys.left + 10, keys.bottom - keys.height * 0.3),
+    );
+    await tester.pump();
+    expect(b.out.on, hasLength(1));
+    expect(b.out.on.single.$1, 48, reason: 'the lowest key is C3');
+    expect(b.c.isDown(48), isTrue);
+    await soft.up();
+    await tester.pump();
+    expect(b.out.off, [48]);
+    final hard = await tester.startGesture(
+      Offset(keys.left + 10, keys.bottom - 4),
+    );
+    await hard.up();
+    await tester.pump();
+    expect(b.out.on.last.$2, greaterThan(b.out.on.first.$2));
+    expect(velocityAt(1), 1);
+
+    // A computer's keyboard plays too.
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.keyD);
+    expect(b.out.on.last.$1, 52);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.keyD);
+    expect(b.out.off.last, 52);
+    await b.close();
+  });
+
+  testWidgets('octave, Hold, the bender springs back, the wheel stays', (
+    tester,
+  ) async {
+    final b = await openScreen(tester, retroid);
+    final c = b.c;
+    await tester.tap(_key('oct-up'));
+    await tester.pump();
+    expect(c.octave, 4);
+    expect(find.text('C4'), findsOneWidget);
+    await tester.tap(_key('oct-down'));
+    await tester.tap(_key('oct-down'));
+    await tester.pump();
+    expect(c.octave, 2);
+
+    await tester.tap(_key('hold'));
+    await tester.pump();
+    expect(c.hold, isTrue);
+    await tester.tapAt(
+      tester.getRect(_key('keys')).bottomLeft + const Offset(8, -8),
+    );
+    await tester.pump();
+    expect(c.isDown(36), isTrue, reason: 'held after the finger is gone');
+    expect(b.out.off, isEmpty);
+    await tester.tap(_key('hold'));
+    await tester.pump();
+    expect(b.out.off, [36]);
+
+    final bend = tester.getRect(_key('bend'));
+    final finger = await tester.startGesture(
+      bend.topCenter + const Offset(0, 6),
+    );
+    await tester.pump();
+    expect(c.bend, greaterThan(0.8));
+    await finger.moveTo(bend.bottomCenter - const Offset(0, 22));
+    expect(c.bend, lessThan(-0.8));
+    await finger.up();
+    await tester.pump();
+    expect(c.bend, 0);
+    expect(b.out.bends.last, 0);
+
+    final wheel = tester.getRect(_key('wheel'));
+    await tester.tapAt(wheel.topCenter + const Offset(0, 6));
+    await tester.pump();
+    expect(c.wheel, greaterThan(0.8));
+    expect(b.out.wheels.last, c.wheel);
+    await b.close();
+  });
+
+  testWidgets('the recording page: trim and loop by hand, and hearing '
+      'only the recording', (tester) async {
+    final b = await openScreen(tester, phone);
+    final c = b.c;
+    await _goTo(tester, 'rec');
+    expect(_key('rec-mic'), findsOneWidget);
+    expect(_key('rec-file'), findsOneWidget);
+    expect(_key('rec-locker'), findsOneWidget);
+    expect(_key('trim'), findsNothing);
+
+    await giveRecording(b, knock());
+    await tester.pumpAndSettle();
+    expect(find.text('Door knock'), findsOneWidget);
+    expect(c['rec.level'], greaterThan(0));
+    expect(b.out.made, isNotNull);
+
+    final trim = tester.getRect(_key('trim'));
+    // The top half moves the start and the end.
+    await tester.dragFrom(
+      trim.topLeft + const Offset(4, 10),
+      Offset(trim.width * 0.25, 0),
+    );
+    await tester.pump();
+    expect(c['rec.start'], closeTo(0.25, 0.08));
+    await tester.dragFrom(
+      trim.topRight + const Offset(-4, 10),
+      Offset(-trim.width * 0.2, 0),
+    );
+    await tester.pump();
+    expect(c['rec.end'], closeTo(0.8, 0.08));
+    expect(c['rec.loopEnd'], 1);
+
+    // With the loop on, the bottom half moves the loop.
+    c.setAll({'rec.loop': 1});
+    await tester.pump();
+    final end = trim.left + trim.width * c['rec.end'];
+    await tester.dragFrom(
+      Offset(end - 4, trim.bottom - 8),
+      Offset(-trim.width * 0.2, 0),
+    );
+    await tester.pump();
+    expect(c['rec.loopEnd'], lessThan(0.8));
+    expect(c['rec.end'], closeTo(0.8, 0.08));
+
+    // The new sound's oscillator is on, so the way out is offered.
+    expect(c['osc1.level'], greaterThan(0));
+    await tester.ensureVisible(_key('rec-only'));
+    await tester.tap(_key('rec-only'));
+    await tester.pumpAndSettle();
+    for (final id in otherSources) {
+      expect(c[id], 0);
+    }
+    expect(c['rec.level'], greaterThan(0));
+    expect(_key('rec-only'), findsNothing);
+    c.undo();
+    await tester.pump();
+    expect(c['osc1.level'], greaterThan(0));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 400)),
+    );
+    await b.close();
+  });
+
+  testWidgets('a file that is not a WAV is refused in plain words', (
+    tester,
+  ) async {
+    final b = await openScreen(tester, phone);
+    final dir = Directory.systemTemp.createTempSync('modern_synth_file');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final file = File('${dir.path}/song.mp3')
+      ..writeAsBytesSync(List.filled(4000, 7));
+    const channel = MethodChannel('plugins.flutter.io/file_selector');
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      channel,
+      (call) async => [file.path],
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        channel,
+        null,
+      ),
+    );
+    await _goTo(tester, 'rec');
+    await tester.tap(_key('rec-file'));
+    for (var i = 0; i < 40 && _key('said').evaluate().isEmpty; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await tester.pump();
+    }
+    await tester.pumpAndSettle();
+    final said = tester.widget<Text>(_key('said')).data!;
+    expect(said, contains('song.mp3'));
+    expect(said, contains('not a WAV file'));
+    expect(said, contains('Only WAV recordings work here'));
+    expect(b.c.recording, isNull);
+    await b.close();
+  });
+
+  testWidgets('the menu: ready sounds, new, rename, undo, all notes off', (
+    tester,
+  ) async {
+    final b = await openScreen(tester, phone);
+    final c = b.c;
+    Future<void> menu(String item) async {
+      await tester.tap(_key('menu'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(_key('menu:$item'));
+      await tester.pumpAndSettle();
+      await tester.tap(_key('menu:$item'));
+      await tester.pumpAndSettle();
+    }
+
+    await tester.tap(_key('menu'));
+    await tester.pumpAndSettle();
+    for (final item in [
+      'new',
+      ...readySounds.keys,
+      'open',
+      'save',
+      'wav',
+      'rename',
+      'undo',
+      'off',
+    ]) {
+      expect(_key('menu:$item'), findsOneWidget);
+    }
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+
+    for (final s in readySounds.entries) {
+      await tester.tap(_key('menu'));
+      await tester.pumpAndSettle();
+      await tester.tap(_key('menu:${s.key}'));
+      for (var i = 0; i < 40 && c.patch.name != s.value; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 25)),
+        );
+        await tester.pump();
+      }
+      await tester.pumpAndSettle();
+      expect(c.patch.name, s.value);
+      expect(find.text(s.value), findsOneWidget);
+    }
+
+    // A change, then leaving: asked first.
+    c
+      ..turn('filter.cutoff', 500)
+      ..letGo();
+    await tester.pump();
+    await menu('undo');
+    expect(c['filter.cutoff'], isNot(500));
+    c
+      ..turn('filter.cutoff', 500)
+      ..letGo();
+    await menu('new');
+    expect(find.text('Leave this sound?'), findsOneWidget);
+    await tester.tap(find.text('Stay'));
+    await tester.pumpAndSettle();
+    expect(c.patch.name, 'Big hit');
+    await menu('new');
+    await tester.tap(_key('leave'));
+    await tester.pumpAndSettle();
+    expect(c.patch.name, 'New sound');
+    expect(c['filter.cutoff'], paramById['filter.cutoff']!.def);
+
+    await menu('rename');
+    await tester.enterText(_key('name'), 'Tin roof rain');
+    await tester.tap(find.text('Rename'));
+    await tester.pumpAndSettle();
+    expect(c.patch.name, 'Tin roof rain');
+    expect(find.text('Tin roof rain'), findsOneWidget);
+
+    c.press(60);
+    final before = b.out.quiet;
+    await menu('off');
+    expect(b.out.quiet, before + 1);
+    expect(c.isDown(60), isFalse);
+    await b.close();
+  });
+
+  testWidgets('saving a WAV: the note and how long it is held, then what '
+      'was made', (tester) async {
+    final b = await openScreen(tester, phone);
+    final context = tester.element(_key('menu'));
+    showDialog<void>(
+      context: context,
+      builder: (_) => WavDialog(c: b.c, locker: b.services.locker),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('C4'), findsOneWidget);
+    await tester.tap(_key('note-12'));
+    await tester.tap(_key('note+1'));
+    await tester.pump();
+    expect(find.text('C#3'), findsOneWidget);
+    expect(find.text('1.0 s'), findsOneWidget);
+    await tester.drag(_key('held'), const Offset(-60, 0));
+    await tester.pump();
+    expect(find.text('1.0 s'), findsNothing);
+
+    await tester.tap(_key('wav-save'));
+    for (var i = 0; i < 400 && _key('clip').evaluate().isEmpty; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await tester.pump();
+    }
+    expect(find.text('Saved to the Locker'), findsOneWidget);
+    expect(find.text('Length'), findsOneWidget);
+    expect(find.text('Loudness'), findsOneWidget);
+    expect(find.text('Loudest peak'), findsOneWidget);
+    expect(find.text('It did not clip.'), findsOneWidget);
+    final saved = await tester.runAsync(() => b.services.locker.list());
+    expect(saved!.single.extension, 'wav');
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+    await b.close();
+  });
+
+  testWidgets('a clipped WAV says so', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: const WavResult(
+          name: 'Loud',
+          report: {
+            'seconds': 1.0,
+            'loudness_db': -3.0,
+            'peak_db': 0.0,
+            'clipped_samples': 9,
+          },
+        ),
+      ),
+    );
+    expect(find.textContaining('It clipped'), findsOneWidget);
+    expect(find.textContaining('Turn Volume down'), findsOneWidget);
+  });
+
+  for (final (where, size) in const [
+    ('phone upright', phone),
+    ('phone sideways', phoneSideways),
+    ('Retroid', retroid),
+    ('desktop', desktop),
+  ]) {
+    for (final letters in const [1.0, 1.3]) {
+      testWidgets('nothing overflows: $where, letters x$letters', (
+        tester,
+      ) async {
+        final b = await openScreen(tester, size, textScale: letters);
+        await giveRecording(b, knock());
+        b.c.setAll({'rec.loop': 2});
+        for (final page in synthPages) {
+          await _goTo(tester, page.id);
+          expect(tester.takeException(), isNull, reason: page.id);
+          // To the end of the page and back.
+          await tester.drag(_key('page-scroll'), const Offset(0, -3000));
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull, reason: page.id);
+        }
+        await _goTo(tester, 'main');
+        await tester.tap(_key('menu'));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull, reason: 'menu');
+        await tester.tapAt(const Offset(4, 4));
+        await tester.pumpAndSettle();
+        await tester.longPress(
+          _dial(find.byKey(controlKey('filter.cutoff', 'main'))),
+        );
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull, reason: 'knob dialog');
+        await tester.tap(find.text('Cancel'));
+        await tester.pumpAndSettle();
+        final context = tester.element(_key('menu'));
+        showDialog<void>(
+          context: context,
+          builder: (_) => WavDialog(c: b.c, locker: b.services.locker),
+        );
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull, reason: 'WAV dialog');
+        // The whole screen is used and the keys are all on it.
+        final keys = tester.getRect(_key('keys'));
+        expect(keys.right, lessThanOrEqualTo(size.width));
+        expect(keys.bottom, lessThanOrEqualTo(size.height));
+        expect(keys.width / 8, greaterThan(30), reason: 'keys wide enough');
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 400)),
+        );
+        await b.close();
+      });
+    }
+  }
+}
