@@ -649,20 +649,25 @@ class _Ps2Painter {
     if (tank) {
       // Black, its form in a soft sheen.
       if (front) {
-        // The chest: each side round in the light from above, the shade
-        // between them and under them, the cloth drawn in to the ribs.
-        final ex = (ax - 0.068 * s) / (0.062 * s);
-        final ey = (p.y - (ch + 0.004)) / (0.06 * s);
-        final r = math.sqrt(ex * ex + ey * ey);
-        l +=
-            0.13 *
-            rBell(math.sqrt(ex * ex * 1.1 + (ey - 0.4) * (ey - 0.4)), 0.8);
-        l -= 0.1 * rBell(ax, 0.017 * s) * rBell(ey, 0.9);
-        if (ey < 0) {
-          l -= 0.17 * rBell(r - 1.05, 0.28) * rSmooth(-0.2, -0.7, ey);
+        if (f.female) {
+          l += 1.35 * _herChest(p, 1);
+        } else {
+          // The chest: each side round in the light from above, the shade
+          // between them and under them, the cloth drawn in to the ribs.
+          final ex = (ax - 0.068 * s) / (0.062 * s);
+          final ey = (p.y - (ch + 0.004)) / (0.06 * s);
+          final r = math.sqrt(ex * ex + ey * ey);
+          l +=
+              0.13 *
+              rBell(math.sqrt(ex * ex * 1.1 + (ey - 0.4) * (ey - 0.4)), 0.8);
+          l -= 0.1 * rBell(ax, 0.017 * s) * rBell(ey, 0.9);
+          if (ey < 0) {
+            l -= 0.17 * rBell(r - 1.05, 0.28) * rSmooth(-0.2, -0.7, ey);
+          }
         }
         // (Soft folds from between them out under each.)
-        final f1 = _seg(ax, p.y, 0.012, ch - 0.012, 0.085, ch - 0.052);
+        final at = f.female ? ch + ps2BustLift * s : ch;
+        final f1 = _seg(ax, p.y, 0.012, at - 0.012, 0.085, at - 0.052);
         l += crease(f1, 0.005, 0.05);
       }
       final sheen = ((l - 0.66) / 0.4).clamp(0.0, 1.0);

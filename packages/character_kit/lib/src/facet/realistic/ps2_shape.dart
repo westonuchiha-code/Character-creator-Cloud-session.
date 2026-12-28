@@ -438,7 +438,7 @@ class Ps2Model {
     return (p.$1, p.$2, p.$3 + k * low * out * rSmooth(0, 0.05, p.$3));
   }
 
-  // The same over her bare chest: two corners to each side's crown, one
+  // The same over her chest: two corners to each side's crown, one
   // at its outer edge.
   static double _bustDeg(double deg) {
     var d = deg;
@@ -492,9 +492,6 @@ class Ps2Model {
     -0.012, 0.955, 0.022, 1.0, 0.045, 1.035, 0.08, 1.06, 0.13, 1.07, 0.18, //
     1.05, 0.23, 1.0,
   ];
-
-  // The corners on the straight line between two others (`_chestRows`).
-  final _between = <({int id, int over, int under, double k})>[];
 
   late double _crotchY;
   late List<int> _crotchRing, _neckRing, _armLoop;
@@ -586,17 +583,6 @@ class Ps2Model {
         ..weight = {FJ.chest: 1 - share, FJ.upperArmL + 3: share}
         ..arm = 0.5
         ..side = -1;
-    }
-    for (final b in _between) {
-      final p = corners[b.over], q = corners[b.under];
-      corners[b.id]
-        ..at = _add(_mul(p.at, 1 - b.k), _mul(q.at, b.k))
-        ..weight = {
-          for (final j in {...p.weight.keys, ...q.weight.keys})
-            j: _lerp(p.weight[j] ?? 0, q.weight[j] ?? 0, b.k),
-        }
-        ..arm = _lerp(p.arm, q.arm, b.k)
-        ..side = p.side;
     }
     _sheet(
       'trunk',
@@ -1531,16 +1517,7 @@ class Ps2Model {
     for (final c in corners) {
       var p = fit.place(
         c,
-        ps2Shaped(
-          c,
-          f,
-          cheek,
-          shape,
-          tweaks,
-          bare: f.female && identical(top, LowTopCut.bare),
-          // (The first tops keep their own smaller chests.)
-          drape: top.shape != null || tweaks.bust > 0 ? top.drape : null,
-        ),
+        ps2Shaped(c, f, cheek, shape, tweaks, drape: top.drape),
       );
       // (However thick the legs are made, each stays on its own side.)
       if (c.leg > 0 && c.side != 0 && !c.foot && p.$1 * c.side < 0.0006) {
@@ -1549,11 +1526,6 @@ class Ps2Model {
       at.add(p);
     }
     _blendThighs(at);
-    if (tweaks.bust <= 0) {
-      for (final b in _between) {
-        at[b.id] = _add(_mul(at[b.over], 1 - b.k), _mul(at[b.under], b.k));
-      }
-    }
     final nor = List<V3>.filled(at.length, (0.0, 0.0, 0.0));
     for (final s in [
       ...sheets,

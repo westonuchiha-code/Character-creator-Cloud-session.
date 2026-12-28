@@ -142,12 +142,62 @@ double ps2BareBust(V3 p, RFigure f) {
   final s = f.height / 1.66;
   final dx = (p.$1.abs() / s - 0.063) / 0.058;
   // (Round under: its crease rises to the middle and to the side.)
-  final up = rTab(const [
-    -0.083, 0.0, -0.074, 0.2, -0.062, 0.52, -0.047, 0.78, -0.03, 0.94, //
-    -0.012, 1.0, 0.006, 0.9, 0.026, 0.54, 0.045, 0.0,
-  ], (p.$2 - f.chestY) / s - ps2BustLift - 0.014 * dx * dx);
+  final up = rTab(
+    _bustUp,
+    (p.$2 - f.chestY) / s - ps2BustLift - 0.014 * dx * dx,
+  );
   return up * math.pow(math.max(0, 1 - dx * dx), 0.85) * rSmooth(0, 0.04, p.$3);
 }
+
+const _bustUp = [
+  -0.083, 0.0, -0.074, 0.2, -0.062, 0.52, -0.047, 0.78, -0.03, 0.94, //
+  -0.012, 1.0, 0.006, 0.9, 0.026, 0.54, 0.045, 0.0,
+];
+
+/// The same form under cloth: its height, its size and where it begins are
+/// the bare chest's. Cloth only bridges the gap between the two and, the
+/// looser it is ([drape], 0-1), hangs from the fullest place on down
+/// instead of going in under it.
+double ps2ClothBust(V3 p, RFigure f, double drape) {
+  if (p.$3 <= 0) return 0;
+  final s = f.height / 1.66;
+  final bridge = 0.2 + 0.6 * drape;
+  final out = p.$1.abs() / s - 0.063;
+  final dx = out / (0.058 * (out > 0 ? 1 + 0.3 * drape : 1));
+  final d = (p.$2 - f.chestY) / s - ps2BustLift;
+  final up = rTab(_bustUp, d - 0.014 * dx * dx * (dx < 0 ? 1 - bridge : 1));
+  final hang = d > ps2BustPeak ? 0.0 : drape * rTab(_bustHang, d);
+  final across = math.pow(math.max(0, 1 - dx * dx), 0.85).toDouble();
+  return math.max(up, hang) *
+      (dx < 0 ? across + (1 - across) * bridge : across) *
+      rSmooth(0, 0.04, p.$3);
+}
+
+// How cloth falls from the fullest place, down to the waist.
+const _bustHang = [
+  -0.23, 0.0, -0.18, 0.34, -0.12, 0.72, -0.083, 0.88, -0.047, 0.96, //
+  -0.012, 1.0,
+];
+
+/// [ribs] (her body, or cloth on it, without her chest) with her chest out
+/// from it, the slider in the middle: the one place both her skin and
+/// everything she wears get it from. [drape]: how loose the cloth is; null
+/// for skin. ([ps2Shaped] then sizes the same form by the slider.)
+V3 ps2ChestOn(V3 ribs, RFigure f, {double? drape}) {
+  final s = f.height / 1.66;
+  final on = _bust(ribs, f, drape);
+  return (
+    ribs.$1 + ribs.$1.sign * on * ps2BustFull * 0.2 * s,
+    ribs.$2,
+    ribs.$3 + on * ps2BustFull * s,
+  );
+}
+
+double _bust(V3 p, RFigure f, double? drape) =>
+    drape == null ? ps2BareBust(p, f) : ps2ClothBust(p, f, drape);
+
+/// Where that form is fullest, over its own middle.
+const ps2BustPeak = -0.012;
 
 /// How far over the chest's joint that form is set: on the top of the
 /// chest, its fullest above the middle of the upper arm, a long stretch
@@ -160,15 +210,14 @@ const ps2BustFull = 0.047;
 
 /// The corner [c] of the figure [f] as [shape] and the [tweaks] with a
 /// form of their own on it make it, still at the figure's own size (the
-/// shared sliders then fit it). [drape]: how loose the cloth of a
-/// top is (0-1): it falls from a big chest, not in under it.
+/// shared sliders then fit it). [drape]: how loose the cloth of her top
+/// is (0-1); null: bare skin (or him).
 V3 ps2Shaped(
   RCorner c,
   RFigure f,
   PCheek cheek,
   RBodyShape shape,
   BodyTweaks tweaks, {
-  bool bare = false,
   double? drape,
 }) {
   if (shape.isIdentity && tweaks.isIdentity) return c.at;
@@ -191,11 +240,12 @@ V3 ps2Shaped(
     z *= 1 + (w > 0 ? out * 0.63 : 0.13) * k;
   }
 
-  // The bust: two round forms, fuller below than above, a little apart.
+  // The bust. Hers is one form at every size, from nearly flat to large,
+  // on her skin and through whatever she wears: it begins at the same
+  // height and grows out and down.
   final bust = tweaks.bust;
-  if (bare && bust != 0 && c.leg == 0 && z > 0) {
-    // (The same form at every size, from nearly flat to large.)
-    final on = ps2BareBust(c.at, f) * trunk;
+  if (f.female && bust != 0 && c.leg == 0 && z > 0) {
+    final on = _bust(c.at, f, drape) * trunk;
     final by = (bust > 0 ? 0.04 : ps2BustFull - 0.006) * bust * s;
     z += on * by;
     x += side * on * by * 0.2;
@@ -209,32 +259,7 @@ V3 ps2Shaped(
         0.016 *
         s *
         trunk;
-  } else if (drape != null && f.female && bust != 0) {
-    // Under cloth: one round swell from the collar bones to the fold, or
-    // from its crown on down where the cloth is loose.
-    if (c.leg == 0 && z > 0) {
-      final d = (y - f.chestY) / s;
-      final up = bust > 0
-          ? rTab([
-              -0.3, 0.0, -0.17, 0.3 * drape, -0.105, 0.62 * drape, -0.062, //
-              0.36 + 0.46 * drape, -0.031, 1.0, -0.003, 1.0, //
-              0.027, 0.84, 0.064, 0.44, 0.11, 0.0,
-            ], d)
-          : rTab(const [
-              -0.1, 0.0, -0.062, 0.35, -0.031, 0.8, -0.003, 1.0, 0.03, 1.0, //
-              0.064, 0.85, 0.09, 0.4, 0.12, 0.0,
-            ], d);
-      final dx = (x.abs() / s - 0.068) / 0.078;
-      final on =
-          up *
-          math.pow(math.max(0, 1 - dx * dx), 0.5) *
-          rSmooth(0.01, 0.05, z) *
-          trunk;
-      z += on * (bust > 0 ? 0.044 : 0.03) * bust * s;
-      x += side * on * 0.01 * bust * s;
-      y -= on * 0.006 * math.max(0, bust) * s;
-    }
-  } else if (bust != 0 && c.leg == 0 && z > 0) {
+  } else if (!f.female && bust != 0 && c.leg == 0 && z > 0) {
     final dx = (x.abs() - 0.066 * s) / (0.072 * s);
     final dy = y - (f.chestY + 0.002 * s);
     // (Round, not a point: full over most of its height, and a big one
@@ -244,7 +269,7 @@ V3 ps2Shaped(
         math.pow(math.max(0, 1 - dx * dx - v * v * v), 0.6) *
         rSmooth(0.01, 0.05, z) *
         trunk *
-        (f.female ? 1.0 : 0.55);
+        0.55;
     final low =
         math.max(0, bust) *
         (rBell(dy + 0.014 * s, 0.02 * s) * 0.013 -
