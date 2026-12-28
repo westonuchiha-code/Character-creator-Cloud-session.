@@ -3033,8 +3033,8 @@ List<PageRow> _pickedRows(RoomCtx ctx, String id, Map<String, String> names) {
   if (t.swapAlike) {
     rows.add(
       NoteRow(
-        'The ${t.swap} look changes leaves, bark and stone: this one '
-        'has none, so it looks the same in both.',
+        'Its ${t.swap} look is the same as this one: only trees, bushes '
+        'and rocks change.',
       ),
     );
   } else if (t.swap != null) {
