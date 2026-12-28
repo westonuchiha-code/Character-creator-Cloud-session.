@@ -1,8 +1,5 @@
-// What the acts draw on a car's windows and on the road: water and wipers, a fire inside, and the marks its driven
-// wheels leave.
-//
-// Only here, not in the cars: no wiper is modelled on them, so the blades
-// are drawn flat on the glass.
+// What the acts draw on a car's windows and on the road: water that its
+// wipers clear, a fire inside, and the marks its driven wheels leave.
 part of 'car_moods_gif_test.dart';
 
 /// The windscreen as a slope: across it ([at] u, 0 the car's left to 1)
@@ -39,10 +36,6 @@ class _Screen {
     final b = _top.$1 + (_top.$2 - _top.$1) * u;
     return a + (b - a) * v + out * off;
   }
-
-  /// How far a blade reaches (metres), and where the two turn (u).
-  double get reach => math.min(tall * 0.9, wide * 0.45);
-  static const pivots = [0.07, 0.5];
 }
 
 /// How far round the wipers are at [t] after they start (0 lying along
@@ -50,8 +43,9 @@ class _Screen {
 double _sweep(double t, double dur, int n) =>
     t <= 0 || t >= dur * n ? 0 : 0.5 - 0.5 * math.cos(2 * math.pi * t / dur);
 
-/// The wipers' turn at their furthest (radians from lying down).
-const _wiperTurn = 1.85;
+/// How far over the wipers are [age] seconds after the washers began.
+double _wiped(double age) => _sweep(age - _wipeFrom, _wipeEach, 2);
+const _wipeFrom = 0.7, _wipeEach = 0.9;
 
 final _still = math.Random(7);
 final _spots = [
@@ -113,12 +107,13 @@ void _inside(ui.Canvas canvas, ui.Image mask, void Function() paint) {
     ..restore();
 }
 
-/// Water on the windscreen and the wipers going over it. [age]: seconds
-/// since the washers began (before 0: only the wipers, lying down).
+/// Water on the windscreen, cleared where the wipers have been. [age]:
+/// seconds since the washers began.
 void _drawWater(ui.Canvas canvas, Rig rig, _Project project, double age) {
   final s = rig.screen;
-  const from = 0.7, each = 0.9;
-  final now = _sweep(age - from, each, 2);
+  final now = _wiped(age);
+  final pane = ScreenPane.of(rig.car.model.pieces)!;
+  final plans = WiperPlan.of(pane, rig.car.model.mounts.cabin.driverSide);
   ui.Offset at(double u, double v, [double off = 0.012]) {
     final (x, y, _) = project(rig.onBody(s.at(u, v, off)));
     return ui.Offset(x, y);
@@ -132,12 +127,15 @@ void _drawWater(ui.Canvas canvas, Rig rig, _Project project, double age) {
       if (age < landed) continue;
       // (Under a blade's sweep it goes as the blade gets there.)
       var gone = false, reached = false;
-      for (final p in _Screen.pivots) {
-        final dx = (u - p) * s.wide, dy = v * s.tall;
-        if (math.sqrt(dx * dx + dy * dy) > s.reach) continue;
+      final on = s.at(u, v) - pane.foot;
+      for (final w in plans) {
+        final dx = w.side * (w.z - on.z), dy = on.dot(pane.up) - w.v;
+        final r = math.sqrt(dx * dx + dy * dy);
+        if (r > w.to || r < w.from) continue;
+        final a = (math.atan2(dy, dx) - w.parked) / w.sweep;
+        if (a > 1.02) continue;
         reached = true;
-        final a = math.atan2(dy, dx) / _wiperTurn;
-        if (age - from > each / 2 || now >= a) gone = true;
+        if (age - _wipeFrom > _wipeEach / 2 || now >= a) gone = true;
       }
       if (gone) continue;
       // (Past the blades it runs down and dries.)
@@ -160,27 +158,6 @@ void _drawWater(ui.Canvas canvas, Rig rig, _Project project, double age) {
       );
     }
   }
-  // The blades, on their arms.
-  for (final p in _Screen.pivots) {
-    final a = 0.05 + now * _wiperTurn;
-    ui.Offset out(double d, double turn) => at(
-      p + math.cos(turn) * d / s.wide,
-      0.02 + math.sin(turn) * d / s.tall,
-      0.02,
-    );
-    final dark = ui.Paint()..color = const ui.Color(0xFF14141A);
-    canvas
-      ..drawLine(
-        out(0, a),
-        out(s.reach * 0.66, a + 0.03),
-        dark..strokeWidth = math.max(1.6, 0.022 * m),
-      )
-      ..drawLine(
-        out(s.reach * 0.2, a),
-        out(s.reach, a),
-        dark..strokeWidth = math.max(2.6, 0.035 * m),
-      );
-  }
 }
 
 /// The washers' two jets, up off the bonnet and onto the glass.
@@ -190,8 +167,12 @@ void _drawJets(ui.Canvas canvas, Rig rig, _Project project, double age) {
   final s = rig.screen;
   final (_, _, depth) = project(rig.onBody(s.at(0.5, 0.5)));
   final m = _h / 2 / math.tan(_fov * math.pi / 360) / depth;
-  for (final u in const [0.27, 0.73]) {
-    final nozzle = s.at(u, -0.05) + Vector3(0.2, 0.02, 0);
+  for (final w in rig.car.model.pieces) {
+    if (!w.name.startsWith('washer.')) continue;
+    final b = w.mesh.bounds;
+    final nozzle =
+        Vector3((b[0] + b[3]) / 2, b[4], (b[2] + b[5]) / 2) + w.position;
+    final u = 0.5 + nozzle.z / s.wide;
     for (final (i, (a, b, c)) in _spots.take(64).indexed) {
       final born = spray * i / 64, k = (age - born) / fly;
       if (k <= 0 || k >= 1) continue;

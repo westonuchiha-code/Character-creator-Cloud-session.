@@ -38,6 +38,7 @@ import 'package:skid_kit/skid_kit.dart' as skid;
 import 'package:vfx_kit/vfx_kit.dart' as vfx;
 
 part 'car_moods_glass.dart';
+part 'car_moods_battle.dart';
 part 'car_moods_more.dart';
 
 const _out = String.fromEnvironment('OUT', defaultValue: '.');
@@ -157,7 +158,8 @@ class Pose {
   double emoteK = 0;
 
   /// Tears from its lamps (0..1), thrown up in two arcs if [fountain];
-  /// colour in its cheeks (0..1).
+  /// how far its fog lamps glow pink, its blush (0..1: only its own
+  /// lamps; nothing is drawn on its face).
   double tears = 0, blush = 0;
   bool fountain = false;
 
@@ -418,20 +420,11 @@ class Rig {
         p.position.x + mid.x > 0,
       ));
     }
-    // Each side's pop-up lamp pieces: moved on their one lid by hand, so
-    // that one can shut without the other.
+    // Each side's pop-up lamp pieces.
     for (final p in m.pieces) {
       final n = byName[p.name];
-      if (p.mover != 'lamps' || n == null || p.mesh.positions.isEmpty) continue;
-      final z =
-          n.position.z +
-          [
-                for (var i = 2; i < p.mesh.positions.length; i += 3)
-                  p.mesh.positions[i],
-              ].reduce((a, b) => a + b) /
-              (p.mesh.positions.length / 3);
-      _lid = parentOf[n];
-      _lids.add((n, n.position.clone(), n.rotation.clone(), z > 0));
+      if (n == null || !(p.mover?.startsWith('wink.') ?? false)) continue;
+      _lids.add((n, p.mover == lampWinkId(CarSide.right)));
     }
     // Its eyes, from the nose: the middle of each side's head lamps.
     for (final z in const [-1.0, 1.0]) {
@@ -486,8 +479,7 @@ class Rig {
 
   /// The pop-up lamps' one lid, and each piece on it: where it is on the
   /// lid, and whether it is the right one's.
-  Node? _lid;
-  final _lids = <(Node, Vector3, Quaternion, bool)>[];
+  final _lids = <(Node, bool)>[];
 
   /// How the whole car is turned on the ground, as posed.
   Quaternion turned = Quaternion.identity();
@@ -580,33 +572,46 @@ class Rig {
                   Quaternion.axisAngle(cn.piece.axle, front ? p.spinF : p.spinR)
             : turn;
     }
-    final lid = _lid;
-    if (lid != null && p.lidL != null && p.lidR != null) {
-      (Vector3, Quaternion) at(double v) {
-        car.pose = CarPose({'lamps': v});
-        return (lid.position.clone(), lid.rotation.clone());
+    if (_lids.isNotEmpty && p.lidL != null && p.lidR != null) {
+      // (Lit, the lights hold both up: each is shut by its own part.)
+      final most = p.lights.beam == Beam.off ? math.max(p.lidL!, p.lidR!) : 1.0;
+      p.open[lampLidsId] = most;
+      p.open[lampWinkId(CarSide.left)] = most - p.lidL!;
+      p.open[lampWinkId(CarSide.right)] = most - p.lidR!;
+    }
+    if (p.wash case final a?) {
+      for (final id in wiperIds) {
+        p.open[id] = _wiped(a);
       }
-
-      final left = at(p.lidL!), right = at(p.lidR!);
-      // (What is behind the lids is drawn while they are up.)
-      p.open['lamps'] = math.max(p.lidL!, p.lidR!);
-      car.pose = CarPose(p.open, p.lights);
-      final back = lid.rotation.conjugated();
-      for (final (n, home, turn, isRight) in _lids) {
-        final (at, q) = isRight ? right : left;
-        n
-          ..position = _turn(back, at + _turn(q, home) - lid.position)
-          ..rotation = back * q * turn;
+    }
+    car.pose = CarPose(p.open, p.lights);
+    // (Its blush: the fog lamps' own lenses, lit pink.)
+    for (final (lamp, point, _) in lamps) {
+      if (lamp.kind != LampKind.fog) continue;
+      final lens = _lensOf(point);
+      final own = _lenses[lens] ??= lens.material!;
+      if (p.blush <= 0) {
+        lens.material = p.lights.fogs ? lens.material : own;
+        continue;
       }
-    } else {
-      for (final (n, home, turn, _) in _lids) {
-        n
-          ..position = home.clone()
-          ..rotation = turn.clone();
-      }
-      car.pose = CarPose(p.open, p.lights);
+      lens.material = Surface(
+        color: _mix(0xFFFFFFFF, 0xFFFF5C94, p.blush.clamp(0.0, 1.0)),
+        texture: own.texture,
+        lit: false,
+      );
     }
   }
+
+  Node _lensOf(Node point) {
+    late Node lens;
+    car.root.visit(Matrix4.identity(), (n, _) {
+      if (n.children.contains(point)) lens = n;
+    });
+    return lens;
+  }
+
+  /// The fog lamps' lenses as they are unlit.
+  final _lenses = <Node, Surface>{};
 
   /// Where the point [name] of the car is in the scene, as posed.
   Vector3 at(String name, [Vector3? off]) {
@@ -632,7 +637,7 @@ class Rig {
 extension on Node {
   /// How far up the lid is that this lamp's point is on (1: on none).
   double parentLid(Rig rig, Pose p) {
-    for (final (n, _, _, isRight) in rig._lids) {
+    for (final (n, isRight) in rig._lids) {
       if (identical(n, this) || n.children.contains(this)) {
         return (isRight ? p.lidR : p.lidL) ?? 1;
       }
@@ -1047,7 +1052,7 @@ void _knockedOut(Pose p, double t, Rig r) {
 
 const _green = 0xFF9CE060, _dark = 0xFF8A8890, _dust = 0xFFD8CCB8;
 
-final _all = <Act>[..._first, ..._more];
+final _all = <Act>[..._first, ..._more, ..._battle];
 
 final _first = <Act>[
   Act(
@@ -1419,7 +1424,6 @@ void main() {
         showing.sort((a, b) => project(b.$3).$3.compareTo(project(a.$3).$3));
         ui.Image? mask;
         if (showing.any((s) => s.$1.behind) ||
-            pose.blush > 0 ||
             pose.grey > 0 ||
             pose.tintK > 0) {
           // (The car alone on a colour no car has: where it is, it hides
@@ -1525,7 +1529,8 @@ void main() {
           }
         });
         for (final (lamp, node, forward) in rig.lamps) {
-          final level = pose.lights.level(lamp);
+          final rosy = lamp.kind == LampKind.fog && pose.blush > 0;
+          final level = rosy ? LampLevel.full : pose.lights.level(lamp);
           if (level == LampLevel.off) continue;
           if (lamp.kind == LampKind.tail && level != LampLevel.full) continue;
           final lid = node.parentLid(rig, pose);
@@ -1539,7 +1544,9 @@ void main() {
           final to = (cam.position - at)..normalize();
           if (facing.dot(to) < 0.25) continue;
           final (gx, gy, depth) = project(at);
+          final k = rosy ? pose.blush.clamp(0.0, 1.0) : 1.0;
           final (size, colour) = switch (lamp.kind) {
+            LampKind.fog when rosy => (0.42, 0xFFFF3C80),
             LampKind.head => (level == LampLevel.full ? 0.36 : 0.2, 0xFFFFF6D8),
             LampKind.high => (0.3, 0xFFFFFFFF),
             LampKind.indicator => (0.2, 0xFFFFA820),
@@ -1558,8 +1565,8 @@ void main() {
                 c,
                 pr,
                 [
-                  ui.Color(colour).withValues(alpha: 0.85),
-                  ui.Color(colour).withValues(alpha: 0.28),
+                  ui.Color(colour).withValues(alpha: (rosy ? 0.4 : 0.85) * k),
+                  ui.Color(colour).withValues(alpha: 0.28 * k),
                   ui.Color(colour).withValues(alpha: 0),
                 ],
                 [0, 0.35, 1],
@@ -1626,28 +1633,6 @@ void main() {
         final size = rig.car.model.body;
         for (final z in const [-1.0, 1.0]) {
           final eye = rig.eyes[z]!;
-          // Colour in its cheeks, under each lamp.
-          if (pose.blush > 0) {
-            final (cx, cy, depth) = project(
-              rig.at('nose', eye + Vector3(0.05, -0.17, z * 0.07)),
-            );
-            final pr = 0.17 * focal / depth;
-            final c = ui.Offset(cx, cy);
-            canvas.saveLayer(whole, ui.Paint());
-            canvas.drawOval(
-              ui.Rect.fromCenter(center: c, width: pr * 2.1, height: pr * 1.3),
-              ui.Paint()
-                ..color = const ui.Color(0xFFFF5C8C)
-                    .withValues(alpha: 0.62 * pose.blush.clamp(0.0, 1.0)),
-            );
-            // (On the car only.)
-            canvas.drawImage(
-              mask!,
-              ui.Offset.zero,
-              ui.Paint()..blendMode = ui.BlendMode.dstIn,
-            );
-            canvas.restore();
-          }
           // Tears: drops one after another, down its face or thrown up.
           if (pose.tears > 0) {
             final n = (2 + 6 * pose.tears).round();
@@ -1779,7 +1764,8 @@ void main() {
       }
       final gif = img.encodeGif(
         anim!,
-        samplingFactor: 10,
+        // (Every pixel looked at: a small thing keeps its own colour.)
+        samplingFactor: 1,
         dither: img.DitherKernel.none,
       );
       File('$_out/${act.name}.gif').writeAsBytesSync(gif);

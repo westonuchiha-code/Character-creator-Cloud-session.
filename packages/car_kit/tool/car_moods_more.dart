@@ -119,6 +119,23 @@ const _cars = <(String, int)>[
   ('kei4x4', 0xFFE8E0C8),
 ];
 
+/// The acts that blush: with their fog lamps, on cars that have some.
+const _rosy = {
+  'contentment',
+  'love',
+  'adoration',
+  'serene',
+  'smugGlow',
+  'joyTears',
+  'catCheer',
+  'munching',
+  'shyness',
+  'embarrassment',
+  'pout',
+  'flirtyWink',
+  'status_healing',
+};
+
 Act _act(
   String name,
   int car,
@@ -126,6 +143,7 @@ Act _act(
   List<Fx> fx = const [],
   double yaw = 1.08,
   double span = 3.6,
+  int dissolve = 0,
 }) {
   final (body, paint) = _cars[car];
   final tall = const {
@@ -141,9 +159,13 @@ Act _act(
     paint,
     _t4,
     pose,
-    parts: const {'headlights': 'popUp'},
+    parts: {
+      'headlights': 'popUp',
+      if (_rosy.contains(name)) 'fogLamps': 'square',
+    },
     fx: fx,
     yaw: yaw,
+    dissolve: dissolve,
     span: tall ? span + 0.3 : span,
     target: Vector3(0, tall ? 1.08 : 0.86, 0),
   );
