@@ -261,20 +261,62 @@ void main() {
   for (final sex in RealisticSex.values) {
     test('${sex.label}: every top is in its exported file, over a skirt '
         'nothing of her shows between them', () {
-      for (final p in lowParts.where((p) => p.slot == PartSlot.top)) {
+      final tops = [
+        'none',
+        for (final p in lowParts)
+          if (p.slot == PartSlot.top) p.id,
+      ];
+      for (final id in tops) {
         final d = RealisticDesign(
           sex: sex,
           outfit: ROutfit.of(sex),
-          clothes: {'top': p.id, 'bottom': 'low_skirt_tennis'},
+          clothes: {'top': id, 'bottom': 'low_skirt_tennis'},
           colors: const {ColorChannel.top: 0xFF9BD12E},
         );
         final glb = exportRealisticBody(d, faces: false, picture: 128).glb;
         final back = realisticGlbDesign(glb)!;
-        expect(back.clothes['top'], p.id);
+        expect(back.clothes['top'], id);
         expect(back.colors[ColorChannel.top], 0xFF9BD12E);
 
         final body = RealisticBody.build(d), low = body.ps2!;
-        expect(body.triangles, lessThanOrEqualTo(3000), reason: p.id);
+        expect(body.triangles, lessThanOrEqualTo(3000), reason: id);
+        expect(
+          (_json(glb)['extras']! as Map)['triangles'],
+          body.triangles,
+          reason: id,
+        );
+        // (The rows of her left out are under the skirt's waist, and the
+        // shape is the same without them.)
+        final hips = low.sheets.firstWhere((s) => s.name == 'trunk');
+        final waist = body.skirt!.strips.first.first.at.first.y;
+        for (final r in hips.joined) {
+          var up = r - 1, down = r + 1;
+          while (hips.joined.contains(up)) {
+            up--;
+          }
+          while (hips.joined.contains(down)) {
+            down++;
+          }
+          var far = 0.0;
+          for (var j = 0; j < hips.cols; j++) {
+            final at = [
+              for (final i in [up, r, down]) low.corners[hips.at(i, j)].at,
+            ];
+            final f = (at[0].$2 - at[1].$2) / (at[0].$2 - at[2].$2);
+            final x = at[0].$1 + (at[2].$1 - at[0].$1) * f - at[1].$1;
+            final z = at[0].$3 + (at[2].$3 - at[0].$3) * f - at[1].$3;
+            far = math.max(far, math.sqrt(x * x + z * z));
+            if (!low.overHips) {
+              expect(at[1].$2, lessThan(waist), reason: '$id row $r');
+            }
+          }
+          expect(
+            far,
+            lessThan(low.overHips ? 0.002 : 0.01),
+            reason: '$id row $r',
+          );
+        }
+
         // (The first outfit's top is as the owner approved it.)
         if (low.top.shape == null || !low.overHips) continue;
         final trunk = low.sheets.firstWhere((s) => s.name == 'trunk');
@@ -295,7 +337,7 @@ void main() {
               expect(
                 far(q.$1, q.$3),
                 lessThan(far(a.x, a.z) * (1 - f) + far(b.x, b.z) * f + 0.004),
-                reason: '${p.id} row $r, $j',
+                reason: '$id row $r, $j',
               );
             }
           }
