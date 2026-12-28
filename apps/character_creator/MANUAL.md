@@ -4092,7 +4092,8 @@ frame plated in the Car Creator's own doors, bonnets, bumpers, wings and
 wheels, with traffic cones down its spine and for teeth, tyres for
 shoulders, elbows and knees, four wheels a fist for knuckles and two
 exhaust stacks. Every plate is a piece of its own, so its death can drop
-them all.
+them all. The three doors on each forearm swing up on their hinges when it
+folds or throws its arms, out of the way of its hands, chest and head.
 
 - **Parts**: Back (Spine: traffic cones, tall cones, cut exhaust pipes or
   bare; Exhaust stacks: two, four or none), Arms (Shoulders: tyres under
