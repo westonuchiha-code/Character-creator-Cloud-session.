@@ -2142,13 +2142,21 @@ void _energy(
         return d.length < 6 ? 0.035 * size : d[(d.length * 0.6).floor()];
       }(),
   };
-  // How far each palm of a thrust is from the middle: heel to heel, or
-  // as far as two thick sleeves need to lie side by side (short of where
-  // the palms are no longer together).
-  final apart = math.max(
-    0.3 * long,
-    math.min(foreR.values.reduce(math.max), 0.6 * long),
-  );
+  // Whether the arms are too short to get round to the ball at the hip: a
+  // small figure, thick for its arms. Only there are the hands put
+  // anywhere else than on every other figure.
+  final small =
+      (hipsRest + cup - rest[left.upper.name]!.getTranslation()).length >
+      1.4 * reach;
+  // How far each palm of a thrust is from the middle: heel to heel; on a
+  // small figure as far as its thick sleeves need to lie side by side
+  // (short of where the palms are no longer together).
+  final apart = !small
+      ? 0.3 * long
+      : math.max(
+          0.3 * long,
+          math.min(foreR.values.reduce(math.max), 0.6 * long),
+        );
 
   // Where [arm] goes in the pose [w] at the time [t], the hand moved by
   // [off] at the hip and before the chest and by [way] on the way there,
@@ -2486,7 +2494,7 @@ void _energy(
           // (short arms round a thick chest do not get to the hip: the
           // left went through the body. There the ball is held further
           // round to the front, as far as it takes)
-          if (mode == 'both' && out <= 0.5 && left(best) > 0.03) {
+          if (small && mode == 'both' && out <= 0.5 && left(best) > 0.03) {
             var wide = best;
             for (final (x, y, z) in const [
               (0.1, 0.0, 0.2),
@@ -2564,6 +2572,7 @@ void _energy(
               // palm: one way, or they come off it)
               bool far(List<double> v) => v[2] > stay[2] || v[0] > stay[0];
               final one =
+                  small &&
                   mode == 'both' &&
                   keys[k].$3 == keys[k + 1].$3 &&
                   keys[k].$2 >= 1 &&

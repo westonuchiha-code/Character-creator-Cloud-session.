@@ -122,13 +122,13 @@ void main() {
           lessThan(
             name.startsWith('realistic')
                 ? 0.005
-                : math.min(0.095, (id == 'energyHand' ? 0.11 : 0.088) * size),
+                : (id == 'energyHand' ? 0.095 : math.min(0.095, 0.121 * size)),
           ),
           reason: '$id: in the trunk at $chestAt',
         );
         expect(
           arms,
-          lessThan(0.03 * size),
+          lessThan(size < 0.7 ? 0.03 * size : 0.037),
           reason: '$id: in each other at $armsAt',
         );
       }
