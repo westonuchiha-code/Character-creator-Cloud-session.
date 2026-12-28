@@ -7001,7 +7001,7 @@ from the battle stance and back to it.
 
 | Clip | Origin | Role | Seconds | Loop | What |
 |------|--------|------|---------|------|------|
-| `energyCharge` | `palms` | `charge` | 1.6 | no | into the coil: the knees sink, the body winds to its right, both hands cup a growing ball at the hip |
+| `energyCharge` | `palms` | `charge` | 1.6 | no | into the coil: the knees sink, the body winds to its right, both hands cup a growing ball at the hip (short arms that do not reach round: further to the front) |
 | `energyFire` | `palms` | `fire` | 0.5 | no | out of the coil: both palms thrust at the enemy; ends braced in the thrust |
 | `energyHold` | `palms` | `hold` | 0.4 | yes | braced in the thrust while the beam runs |
 | `energyRecoil` | `palms` | `recoil` | 0.9 | no | the beam cuts out: kicked back, then to the stance |
