@@ -193,9 +193,11 @@ void main() {
   // What a game gets: the creator's own export jobs write it.
   test('the marker is in the files the creator exports', () {
     final thick = equipBases.last.$2.copyWith(shoes: 'highTop');
-    final kid = boDesign.copyWith(shoes: 'shoe_platform_hi_quilted');
+    final boots = equipBases.last.$2.copyWith(
+      shoes: 'shoe_platform_hi_quilted',
+    );
     final ps1 = FacetLook.ps1.index;
-    for (final d in [thick, kid]) {
+    for (final d in [thick, boots]) {
       final said = jsonDecode(jsonEncode(shoeMarkers(d)['shoeMarkers']));
       expect(said, isNotNull);
       expect(_marker(facetGlbJob((d.toJson(), ps1))), said);
@@ -208,8 +210,12 @@ void main() {
       allLoadouts: false,
     ));
     expect(_marker(apart.$1), said);
-    // (A character whose shoes take its shins has none.)
-    expect(_marker(facetGlbJob((keiDesign.toJson(), ps1))), isNull);
+    // (A character whose shoes take its shins has none: a kid's quilted
+    // platforms too, now their shaft bends as the leg in it does.)
+    final kid = boDesign.copyWith(shoes: 'shoe_platform_hi_quilted');
+    for (final d in [keiDesign, kid]) {
+      expect(_marker(facetGlbJob((d.toJson(), ps1))), isNull);
+    }
   }, timeout: const Timeout(Duration(minutes: 15)));
 
   test('the high-tops are in the exported .glb', () async {

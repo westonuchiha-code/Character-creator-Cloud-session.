@@ -13,6 +13,8 @@
 //   flutter test test/legwear_shoe_fit_test.dart
 //     --dart-define=REPORT=true: prints every measure too (the limits
 //     still apply)
+import 'dart:math' as math;
+
 import 'package:character_creator/src/glb_moves.dart';
 import 'package:character_creator/src/shoe_markers.dart';
 import 'package:character_kit/facet.dart';
@@ -39,12 +41,9 @@ const _bent = 2.5;
 /// Those over it, held to what they measure now: on these the shaft
 /// comes up to the knee (or close under it), which folds in it.
 const _knownBent = {
-  'Mini frame, small · shoe_platform_hi_quilted': 36.0,
-  'Mini frame · shoe_platform_hi_quilted': 38.0,
-  'Mini frame, big · shoe_platform_hi_quilted': 41.0,
-  'Extreme sliders, short · shoe_work_boot_timber': 13.0,
-  'Extreme sliders, short · shoe_platform_hi_quilted': 106.0,
-  'Extreme sliders, short · shoe_skate_mid': 18.5,
+  'Extreme sliders, short · shoe_work_boot_timber': 4.5,
+  'Extreme sliders, short · shoe_platform_hi_quilted': 4.0,
+  'Extreme sliders, short · shoe_skate_mid': 7.0,
 };
 
 /// Those out standing, held the same way.
@@ -215,6 +214,57 @@ void main() {
     }
     // ignore: avoid_print
     if (_report) print(all.join('\n'));
+    expect(rows, isEmpty, reason: rows.join('\n'));
+  }, timeout: const Timeout(Duration(minutes: 10)));
+
+  // The collar takes its bend from the leg in it (`buildShoe`): it lagged
+  // behind, and the leg came through (12 mm in the high-tops).
+  test('in the .glb a leg comes no further out of any shoe moving than '
+      'standing', () async {
+    final rows = <String>[];
+    for (final (name, d) in equipBases) {
+      for (final p in FacetParts.inSlot(PartSlot.shoes)) {
+        final model = FacetModel.build(
+          d
+              .copyWith(
+                bottom: 'skirt_pleated_mini',
+                shoes: p.id,
+                socks: 'plain',
+              )
+              .toSpec(),
+        );
+        final rig = facetRig(model);
+        final glb = exportFacetGlb(
+          model,
+          clips: [
+            for (final m in {for (final (m, _) in shoeMarkerPoses) ?m})
+              bakeGlbClip(m, rig),
+          ],
+          faces: false,
+        );
+        final file = await loadGltfModel(glb, name: 'file');
+        var standing = 0.0;
+        for (final (move, at) in shoeMarkerPoses) {
+          // (Folded right down, the shortest's calf hangs past the shoe's
+          // heel, beside it and not through it.)
+          if (move == 'kneel' && at > 0.9 && name.endsWith('short')) continue;
+          if (move != null) {
+            file.animations[move]!.apply(shoePoseTime(move, at));
+          }
+          updateSkins(file.node);
+          final feet = shoeFeet(file.node, model.spec);
+          if (feet.any((f) => f.lid.isEmpty)) break; // (no collar)
+          final mm = feet.map((f) => f.outside * 1000).reduce(math.max);
+          if (move == null) standing = mm;
+          if (mm > standing + _bent) {
+            rows.add(
+              '$name · ${p.id}, $move $at: ${mm.toStringAsFixed(1)} mm, '
+              'standing ${standing.toStringAsFixed(1)}',
+            );
+          }
+        }
+      }
+    }
     expect(rows, isEmpty, reason: rows.join('\n'));
   }, timeout: const Timeout(Duration(minutes: 10)));
 

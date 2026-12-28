@@ -519,8 +519,8 @@ Pages: **Top, Jacket, Bottoms, Shoes, Socks.**
   markers).
 - **Shoe markers**: every shoe can be worn on every body, but the
   thickest legs over the smallest feet can be wider than a shoe's collar
-  (the high-tops, for one), and on a kid the quilted platform hi-tops
-  reach the knee, so the leg comes out of them kneeling. Nothing is
+  (the high-tops, for one). A shoe's collar bends with the leg in it, so a
+  leg that goes into a shoe standing stays in it moving. Nothing is
   refused; the exported .glb says so, standing and in a walk, a run and
   a kneel, with how many millimetres: yellow (a little, or
   hidden under a hem), red (it clearly shows). No marker: the shoes take
