@@ -18,6 +18,7 @@ import 'ps2_shape.dart';
 
 part 'ps2_coat_paint.dart';
 part 'ps2_shoe_paint.dart';
+part 'ps2_gear_paint.dart';
 part 'ps2_glasses_paint.dart';
 part 'ps2_hair_paint.dart';
 part 'ps2_skin_paint.dart';
@@ -398,7 +399,7 @@ class _Ps2Painter {
     const band = 0.034;
     if (d < band) {
       c = denimAt(0.1, l * (0.92 + 0.1 * rBell(d - band / 2, 0.012)), p.x, p.y);
-      if (belt) {
+      if (belt && !m.beltWorn) {
         // A dark belt in its loops, a silver buckle.
         if (d > 0.005 && d < band - 0.004) {
           final sheen = 0.5 + 0.5 * rBell(d - 0.012, 0.007);
@@ -1583,6 +1584,7 @@ class _Ps2Painter {
       ...m.hatSheets,
       ...m.glassSheets,
       ...m.lensSheets,
+      ...m.allGear,
     ]) {
       if (s.flip || s.face < 0) continue;
       final t = m.triangles(s, corners);

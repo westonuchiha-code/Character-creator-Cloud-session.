@@ -1005,6 +1005,7 @@ class LowTopCut extends LowCut {
     this.covered = true,
     this.neckFoot = (1, 1),
     this.overSleeve = 0,
+    this.coversWrists = false,
     this.drape,
   }) : shape = null,
        longSleeves = covered,
@@ -1025,6 +1026,7 @@ class LowTopCut extends LowCut {
           ? const (1.06, 1.04)
           : const (1, 1),
       overSleeve = cut.long ? 0.009 : 0,
+      coversWrists = cut.sleeve >= 1.9 && cut.wide > 0.0135,
       drape = rSmooth(0.007, 0.024, cut.ease);
 
   final LowTop? shape;
@@ -1056,6 +1058,11 @@ class LowTopCut extends LowCut {
   /// How far a watch stands off the arm to clear its sleeve.
   final double overSleeve;
 
+  /// Whether its sleeves are loose and come down over the wrists: what is
+  /// worn there is under them and not seen. (Over a close sleeve, or a
+  /// bare wrist, it shows.)
+  final bool coversWrists;
+
   /// How loose it is on her chest (0-1): it falls from a big one, not in
   /// under it. Null: skin.
   final double? drape;
@@ -1068,6 +1075,7 @@ class LowTopCut extends LowCut {
     armEase: 0.01,
     neckFoot: (1.2, 1.12),
     overSleeve: 0.013,
+    coversWrists: true,
     drape: 0.8,
   );
   static final cropTank = LowTopCut._(

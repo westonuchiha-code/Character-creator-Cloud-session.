@@ -5383,7 +5383,7 @@ A chooses, B closes):
   moustache joins round the mouth. Any head can have them.
 - **Clothes** works like the Character Creator's own clothes pages. It has a
   page each for **Outfit, Hair, Hats, Glasses, Top, Bottoms, Shoes, Socks, Neck,
-  Wrist, Underwear** and **Bra**: LT and RT go from one to the next (or tap its name). ◀ ▶ step
+  Ears, Wrist, Belt, Underwear** and **Bra**: LT and RT go from one to the next (or tap its name). ◀ ▶ step
   through what there is; **A** (or a tap) opens all of it as pictures of your
   character wearing each one. The one under the cursor shows on the big model;
   A puts it on, B goes back. Below are its **colours**: ready-made colourways
@@ -5393,8 +5393,8 @@ A chooses, B closes):
   colours**. **Hair** has a beanie, a ponytail, a shaggy cut and a **Shaved
   head** (short stubble in the hair's colour, on either body). **Outfit** puts
   on a whole ready-made look. The underwear pages
-  show your character without the clothes over it; they stay on. Neck, Wrist,
-  Top and Bottoms can be None.
+  show your character without the clothes over it; they stay on. Neck, Ears, Wrist,
+  Belt, Top and Bottoms can be None.
   **Hair** has 19 more beside the first three: long and straight, long with a
   thick fringe, shoulder length, chin length with flicked ends, low bunches,
   long waves, big streaked waves, messy curls, feathered, ringlets, curly to
@@ -5417,6 +5417,27 @@ A chooses, B closes):
   a colour of their own. They fit both bodies with any hair and any hat;
   pushed up they lie on whatever is on the head, and in tall hair with short
   sides they stick in the hair.
+  **Neck** (9, or None): two painted chains, dog tags with a longer chain, a
+  flower on a cord, a cross on a ball chain, a big cross with a drop chain,
+  two thick chains, a choker with a drop, a long string of beads and fine
+  chains in layers. They lie on whatever top is worn, over any chest, and come
+  out from under a collar or a hood. **Ears** (2, or None): lightning bolts
+  and chunky hoops; long hair hides them as it would. **Wrist** (8, or None):
+  a wristband, a watch with beads, two sweatbands, a stack of bangles, fine
+  bracelets, a spiked leather cuff, checked arm warmers and a bandana tied on.
+  They show on a bare wrist or over a close-fitting sleeve. A hoodie, a jacket
+  or any loose long sleeve covers them: they stay on, and are seen again with
+  another top. The Wrist page shows them on a bare wrist. Metals, stones,
+  beads, leather, cloth and prints are colours of their own.
+  **Belt** (9, or None): a leather belt with a square buckle, a web belt with a
+  flat buckle, a belt with two rows of eyelets, a belt of studded plates slung
+  low on the hips, a waist chain of ovals on the skin, a wallet chain, a short
+  double chain, the web belt with the wallet chain, and the eyelet belt with
+  four hip chains. A belt takes the place of one drawn on the trousers. Belts
+  go round trousers and skirts; the hanging chains need trousers. A long top
+  covers a belt (it stays on), and long chains hang out below it; the Belt
+  page shows them under a short top. Leather, edges, buckles, chains and the
+  ovals' middles are colours of their own.
   **Top** has 24 more beside the first ones: printed tees (star, sunset,
   comet, ball, zigzag), some with long sleeves or a white tee under them,
   polos, a mock-neck and a scoop-neck tee that tuck in, crops (boxy, shiny,
