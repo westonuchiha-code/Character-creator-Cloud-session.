@@ -78,4 +78,57 @@ void main() {
     expect(c.r, greaterThan(b.r));
     expect(c.r / (c.g + 1), greaterThan(4));
   });
+
+  test('a flat picture as it comes back painted is on the hair in the '
+      'export: solid, its strands straight down, in the hair colour', () {
+    // 1024 square: hair from the top edge down to 730 pixels in strands
+    // straight down, plain middle grey below, nothing see-through.
+    final flat = img.Image(width: 1024, height: 1024, numChannels: 4);
+    for (final p in flat) {
+      final strand = p.x ~/ 32 % 2 == 0 ? 190 : 110;
+      final g = p.y < 730 ? strand : 150;
+      p.setRgba(g, g, g, 255);
+    }
+    for (final id in const ['low_hair_plain_bob', 'low_hair_solid_buzz']) {
+      final (_, bare, _) = hairOf(export(id));
+      LowHairPictures.put(id, img.encodePng(flat));
+      addTearDown(() => LowHairPictures.put(id, null));
+      final (mat, on, _) = hairOf(export(id, 0xFFC02020));
+      expect(mat['alphaMode'], 'MASK', reason: id);
+      // Light and dark strands side by side, each the same all the way
+      // down the hair, and in the red asked for.
+      final w = on.width;
+      num red(img.Image of, int strand, int y) =>
+          of.getPixel(((strand + 0.5) * w / 32).floor(), y).r;
+      for (final y in [w * 10 ~/ 100, w * 25 ~/ 100]) {
+        for (var k = 2; k < 30; k += 2) {
+          expect(
+            red(on, k, y),
+            greaterThan(red(on, k + 1, y) * 1.25),
+            reason: '$id $k $y',
+          );
+          expect(
+            (red(bare, k, y) - red(bare, k + 1, y)).abs(),
+            lessThan(red(bare, k, y) * 0.2),
+            reason: id,
+          );
+        }
+        final p = on.getPixel(w ~/ 2, y);
+        expect(p.a, 255, reason: id);
+        expect(p.r / (p.g + 1), greaterThan(3), reason: id);
+      }
+    }
+  });
+
+  test('every painted picture in the kit is some haircut\'s', () {
+    final pictures = {
+      for (final p in FacetParts.lowIn(PartSlot.hair))
+        if (p.paint case LowHairPaint(look: final look)) ?look?.picture,
+    };
+    for (final id in LowHairPictures.kit) {
+      expect(pictures, contains(id));
+      final (_, picture, _) = hairOf(export(id));
+      expect(picture.width, 256, reason: id);
+    }
+  });
 }
