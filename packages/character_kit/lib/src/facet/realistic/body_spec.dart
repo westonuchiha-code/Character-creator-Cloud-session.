@@ -447,7 +447,7 @@ WeaponDesign? _held(Object? j, String key, WeaponCarry carry) {
 
 // The clothes slots kept under `accessories`, as the base set's are.
 // (`face` there is the glasses; `face` of the design is the face itself.)
-const _onTop = ['face', 'neck', 'wrists'];
+const _onTop = ['face', 'neck', 'ears', 'wrists', 'waist'];
 
 bool _low(Object? slot, String id) =>
     id == LowWear.bare ||

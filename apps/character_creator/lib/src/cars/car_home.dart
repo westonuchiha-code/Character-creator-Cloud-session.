@@ -31,6 +31,10 @@ class CarSession {
   /// page): a preview only, kept while the creator is elsewhere.
   Map<String, double> windows = const {};
 
+  /// The feeling or status effect played on the Feelings pages (null:
+  /// none): a preview only.
+  String? act;
+
   /// The id of the save the car was loaded from (or last saved as).
   String? get savedId => ctl.savedId;
   set savedId(String? id) => ctl.savedId = id;
@@ -143,6 +147,8 @@ class CarHomeState extends State<CarHome> with CreatorInput<CarHome> {
           onService: setService,
           windows: s.windows,
           onWindows: setWindows,
+          act: s.act,
+          onAct: setAct,
           typeText: _typeText,
           pickPicture: _pickWrapPicture,
         );
@@ -168,6 +174,13 @@ class CarHomeState extends State<CarHome> with CreatorInput<CarHome> {
       return;
     }
     setState(() => s.windows = windows);
+    sfx.play(Blip.select);
+  }
+
+  /// Plays the feeling or status effect [name] on the car (null: none).
+  void setAct(String? name) {
+    if (name == s.act) return;
+    setState(() => s.act = name);
     sfx.play(Blip.select);
   }
 
@@ -729,6 +742,7 @@ class CarHomeState extends State<CarHome> with CreatorInput<CarHome> {
                 night: s.night,
                 service: s.service,
                 windows: s.windows,
+                act: category.id == carActsCategory ? s.act : null,
               ),
               panel: (compact) => RowPanel(
                 key: ValueKey('car/${category.id}/${page.label}'),

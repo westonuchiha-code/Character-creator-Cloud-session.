@@ -288,9 +288,12 @@ const shuffledJewels = [
   PartSlot.locks,
 ];
 
-/// Whether the hair [d] wears shows hair jewellery (locs and braids do).
-bool takesHairJewels(CharacterDesign d) =>
-    FacetParts.hair(d.hair)?.channels.contains(ColorChannel.jewel) ?? false;
+/// Whether the hair [d] wears shows hair jewellery (locs, box braids and
+/// twists do).
+bool takesHairJewels(CharacterDesign d) {
+  final hair = FacetParts.hair(d.hair);
+  return hair != null && hairTakesJewels(hair);
+}
 
 /// [d] with other things worn in [slots] (the same for the same [seed]):
 /// each slot is empty about half the time, and a part comes in one of

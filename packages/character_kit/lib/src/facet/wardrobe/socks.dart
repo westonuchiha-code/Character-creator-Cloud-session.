@@ -3,12 +3,15 @@ import 'dart:math' as math;
 import 'package:engine3d/engine3d.dart';
 
 import '../ankle.dart';
+import '../bare_body.dart' show barefootId;
 import '../body.dart';
+import '../fit.dart';
 import '../mesh.dart';
 import '../paint.dart';
 import '../painter.dart';
 import '../parts.dart';
 import '../spec.dart';
+import 'legwear.dart' show bareLegR;
 import 'patterns.dart';
 
 /// How far up the leg a crew sock comes (1: the knee, 2: the ankle).
@@ -16,10 +19,12 @@ const _top = 1.45;
 
 /// The leg of [s] at [t] along it: its ring there (the widest, where a
 /// hem doubles back).
-LimbRing legAt(FacetSpec s, double t) {
+LimbRing legAt(FacetSpec s, double t) => _legAt(s.leg, t);
+
+LimbRing _legAt(List<LimbRing> leg, double t) {
   LimbRing? best;
-  for (var i = 0; i + 1 < s.leg.length; i++) {
-    final a = s.leg[i], c = s.leg[i + 1];
+  for (var i = 0; i + 1 < leg.length; i++) {
+    final a = leg[i], c = leg[i + 1];
     if (c.t - a.t < 1e-9 || t < a.t - 1e-9 || t > c.t + 1e-9) continue;
     final k = (t - a.t) / (c.t - a.t);
     double l(double p, double q) => p + (q - p) * k;
@@ -32,7 +37,7 @@ LimbRing legAt(FacetSpec s, double t) {
     );
     if (best == null || r.rx > best.rx) best = r;
   }
-  return best ?? s.leg.last;
+  return best ?? leg.last;
 }
 
 /// The part of a sock (or of what is under greaves) that goes down into
@@ -116,8 +121,19 @@ void _liningApart(
 }
 
 /// Whether socks show on [s]: not under trousers (legs much wider than an
-/// ankle where the sock's top would be).
-bool socksShow(FacetSpec s) => legAt(s, _top).rx < s.footW * 0.42;
+/// ankle where the sock's top would be). A leg as close as the bare one is
+/// none, however stout it is for its foot ([FacetSpec.snugShin]: the
+/// shortest body's bare calf is as wide as another's trousers) if the shoe
+/// has a collar for the sock to go into: it is a tube to the ankle, with no
+/// foot of its own.
+bool socksShow(FacetSpec s) =>
+    legAt(s, _top).rx < s.footW * 0.42 ||
+    (s.snugShin && s.shoePart != barefootId && ShoeForm.of(s).rimTop != null);
+
+/// [FacetSpec.snugShin] of [leg] on the body [f]: bare or in leggings where
+/// a sock's top comes, not in trousers.
+bool snugAtSock(List<LimbRing> leg, BodyForm f) =>
+    _legAt(leg, _top).rx <= bareLegR(f, _top) * 1.06;
 
 double? _linesFrom(FacetSpec s) =>
     socksShow(s) && LegSkin.of(s).inShoe ? _top : null;

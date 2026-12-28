@@ -509,7 +509,13 @@ CarModel _build(CarDesign d, bool fit) {
     number: livery.numberText,
     colors: livery.numberColors,
   );
-  final pieces = [...car, ...weapons.pieces, ...derby.pieces];
+  final pieces = [
+    ...car,
+    ...weapons.pieces,
+    ...derby.pieces,
+    // (The suspension under a car lifted high: parts/lift_kit.dart.)
+    ...buildLiftKit(wheels, mounts, car: car, paint: col(suspensionColour)),
+  ];
   final glowColor = col('glow');
   // The damage the design asks for: each part damaged swapped for its
   // stage's pieces, skinned from its stage's page (damage/damage.dart).

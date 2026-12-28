@@ -100,6 +100,10 @@ class GamePackPageState extends State<GamePackPage> {
   /// Also: our own pixel fonts.
   bool withFonts = false;
 
+  /// Each car packed with its feelings and moves (a game that only drives
+  /// them does without).
+  bool withCarActs = false;
+
   /// What [picked] holds for the Game UI pieces in theme [id], and for
   /// the racing HUD in style [id].
   static String uiThemeId(String id) => 'ui:$id';
@@ -223,6 +227,7 @@ class GamePackPageState extends State<GamePackPage> {
         // (with every effect: the energy attacks' pieces too)
         energy: withEffects,
         fonts: withFonts,
+        carActs: withCarActs,
         uiThemes: [
           for (final t in uiThemes)
             if (picked.contains(uiThemeId(t.id))) t.id,
@@ -378,6 +383,14 @@ class GamePackPageState extends State<GamePackPage> {
           value: withIcons,
           onChanged: busy ? null : (v) => setState(() => withIcons = v!),
           title: const Text('Inventory icons of each weapon and item packed'),
+        ),
+      if (all['car']!.isNotEmpty)
+        CheckboxListTile(
+          key: const ValueKey('pack car acts'),
+          dense: true,
+          value: withCarActs,
+          onChanged: busy ? null : (v) => setState(() => withCarActs = v!),
+          title: const Text('Feelings and moves of each car packed'),
         ),
       for (final (kind, label, _) in packKinds)
         if (all[kind]!.isNotEmpty) ...[

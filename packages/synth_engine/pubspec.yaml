@@ -16,7 +16,10 @@ dev_dependencies:
     path: ../mp3_kit
   test: ^1.26.0
 
-# The first sounds, for apps that use this package.
+# The sounds and tunes, for apps that use this package.
 flutter:
   assets:
     - sounds/
+    - music/scores/
+    - music/sounds/
+    - music/tunes/

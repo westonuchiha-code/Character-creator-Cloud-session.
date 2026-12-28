@@ -986,6 +986,7 @@ class CreatorHomeState extends State<CreatorHome>
         onBackdrop: stepBackdrop,
         onShot: (d) => _goShot(_shot + d + shotNames.length),
         heldWeapon: ctl.design.rightHand,
+        heldLeft: ctl.design.leftHand,
         heldShield: ctl.design.leftArm,
         lighting: ctl.design.lighting,
         onLighting: (d) => ctl.set(
@@ -1031,6 +1032,8 @@ class CreatorHomeState extends State<CreatorHome>
         );
       case 'glb:weapon':
         await exportGear(ctl.design.rightHand);
+      case 'glb:leftHand':
+        await exportGear(ctl.design.leftHand);
       case 'glb:shield':
         await exportGear(ctl.design.leftArm);
       case 'png':
@@ -1256,6 +1259,7 @@ List<MenuPage> creatorMenuPages(
   required ValueChanged<int> onShot,
   String? loadLabel,
   WeaponDesign? heldWeapon,
+  WeaponDesign? heldLeft,
   WeaponDesign? heldShield,
   String? lighting,
   BloodWear? blood,
@@ -1498,6 +1502,12 @@ List<MenuPage> creatorMenuPages(
           'glb:weapon',
           Icons.view_in_ar_outlined,
           'Export held sword (.glb)',
+        ),
+      if (heldLeft != null)
+        const MenuEntry(
+          'glb:leftHand',
+          Icons.view_in_ar_outlined,
+          'Export left-hand sword (.glb)',
         ),
       if (heldShield != null)
         const MenuEntry(

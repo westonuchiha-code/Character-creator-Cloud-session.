@@ -15,6 +15,7 @@ const _kinds = {
   'oil_splat': ['oil_splat_round', 'oil_splat_streak', 'oil_splat_drips'],
   'bolts': ['bolts_burst', 'bolts_shower', 'bolts_drop'],
   'rust': ['rust_puff', 'rust_cloud', 'rust_fall'],
+  'shadow': ['shadow_mist'],
 };
 
 const _loops = {'exhaust_chug', 'steam_leak'};
@@ -48,7 +49,7 @@ const _loops = {'exhaust_chug', 'steam_leak'};
 ) => _reach(fx, renderFrames(fx, size: drawnFrameSize(fx)));
 
 void main() {
-  test('the group: two or three of each kind, loops and stills as listed', () {
+  test('the group: each kind, loops and stills as listed', () {
     expect(junkyardEffects.map((e) => e.name), [
       for (final k in _kinds.values) ...k,
     ]);
@@ -58,7 +59,7 @@ void main() {
       expect(fx.frames == 1, fx.name.startsWith('oil_splat'), reason: fx.name);
       expect(
         fx.anchorName,
-        isIn(const ['impact', 'exhaust', 'feet']),
+        isIn(const ['impact', 'exhaust', 'feet', 'chest']),
         reason: fx.name,
       );
     }
@@ -90,6 +91,7 @@ void main() {
     for (final fx in [steamBurst, steamLeak, oilSpurt, oilGush]) {
       expect(_of(fx).right, greaterThan(_of(fx).left * 3), reason: fx.name);
     }
+    expect(_of(shadowMist).up, greaterThan(_of(shadowMist).down * 1.5));
     for (final fx in [exhaustPuff, exhaustBelch, exhaustChug]) {
       expect(_of(fx).up, greaterThan(_of(fx).down * 4), reason: fx.name);
     }

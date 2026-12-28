@@ -1,3 +1,4 @@
+import 'package:car_kit/acts.dart' show carActs;
 import 'package:car_kit/car_kit.dart';
 import 'package:character_kit/facet.dart' show FacetLook;
 import 'package:material_ui/material_ui.dart';
@@ -21,6 +22,8 @@ class CarCtx {
     this.onService,
     this.windows = const {},
     this.onWindows,
+    this.act,
+    this.onAct,
     this.typeText,
     this.pickPicture,
   });
@@ -36,6 +39,11 @@ class CarCtx {
   /// 0 shut to 1 down; none: shut), and a way to set them.
   final Map<String, double> windows;
   final ValueChanged<Map<String, double>>? onWindows;
+
+  /// The feeling or status effect playing (its name; null: none), and a
+  /// way to play another.
+  final String? act;
+  final ValueChanged<String?>? onAct;
 
   /// Asks for the words of [t] (null: nothing typed).
   final Future<String?> Function(BuildContext context, CarText t)? typeText;
@@ -130,9 +138,12 @@ final List<CarCategory> carCategories = [
           ?_slot(c, 'tyre', 'wheel'),
           ?_slot(c, 'wheelSize', 'side'),
           ?_slot(c, 'tyreWidth', 'front'),
+          ?_slot(c, 'tyreHeight', 'side'),
           ?_slot(c, 'offset', 'front'),
           ?_slot(c, 'camber', 'front'),
           ?_slot(c, 'ride', 'side'),
+          if (carColourShows(c.d, 'suspension'))
+            ..._colours(c, const ['suspension']),
         ],
       ),
     ],
@@ -676,6 +687,11 @@ final List<CarCategory> carCategories = [
     ],
     const [carDamageArea],
   ),
+  CarCategory(carActsCategory, 'Feelings', Icons.mood_outlined, [
+    CarPage('Feelings', 'full', (c) => _acts(c, 'Feeling', 'feeling')),
+    CarPage('Status effects', 'full', (c) => _acts(c, 'Status', 'status')),
+    CarPage('Battle moves', 'full', (c) => _acts(c, 'Move', 'battle')),
+  ], const []),
   CarCategory(
     'weapons',
     'Weapons',
@@ -880,6 +896,7 @@ ColourRow _channel(CarCtx ctx, CarChannel ch) {
 /// offered once there is a livery, the shift colour on a colour shift.
 bool carColourShows(CarDesign d, String id) => switch (id) {
   'curtain' => Curtains.of(d) != Curtains.none,
+  suspensionColour => CarKit.wheelsOf(d).ride >= liftKitFrom,
   'paintSplash' => const {
     'splats',
     'barrel',
@@ -1082,6 +1099,33 @@ List<PageRow> _serviceLamps(CarCtx ctx) {
       ),
   ];
 }
+
+/// The id of the category whose pages play the car's feelings.
+const carActsCategory = 'feelings';
+
+/// The feelings (or the status effects, or the battle moves) of [group], each played on the car
+/// when picked. A preview: the car's file carries them all as clips.
+List<PageRow> _acts(CarCtx ctx, String label, String group) => [
+  ChoiceRow(label, [
+    Choice(
+      'None',
+      selected: ctx.act == null,
+      pick: () => ctx.onAct?.call(null),
+    ),
+    for (final a in carActs)
+      if (a.group == group)
+        Choice(
+          a.label,
+          selected: ctx.act == a.name,
+          pick: () => ctx.onAct?.call(a.name),
+        ),
+  ], id: 'act:$group'),
+  NoteRow(
+    'A preview: the car plays it here, over and over. In a game the game '
+    'says when. They are in the car\'s file when it is saved with '
+    'feelings.',
+  ),
+];
 
 /// The side windows' switches: all of them, and each one, shut, half
 /// down or down. They show the car as a game may (a game winds them
