@@ -117,6 +117,11 @@ class LowHairPaint extends LowPaint {
     (o, p) => o.capBeanie(p),
     (o, p, c, l, ear) => o.cropped(p, c, l, ear),
   );
+  // (The face's picture gives way to plain skin over the brow.)
+  static final bald = LowHairPaint._(
+    (o, p) => o.skinLit(_Ps2Painter.lit(p) + 0.06),
+    (o, p, c, l, ear) => _mix(c, o.skinLit(l), rSmooth(0.65, 0.755, p.rowP)),
+  );
   static final ponytail = LowHairPaint._(
     (o, p) => o.capPonytail(p),
     (o, p, c, l, ear) => o.drawnBack(p, c, l),

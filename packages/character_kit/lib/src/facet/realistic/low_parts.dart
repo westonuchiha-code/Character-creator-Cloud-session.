@@ -27,6 +27,7 @@ class LowPart extends FacetPart {
     required this.paint,
     required this.own,
     this.names = const {},
+    this.listed = true,
     super.colorways,
   }) : super(fits: bodies, channels: [...own.keys]);
 
@@ -42,6 +43,10 @@ class LowPart extends FacetPart {
   /// What a creator calls its colours, where the channel's usual name
   /// does not say it (a stripe, a print).
   final Map<String, String> names;
+
+  /// Whether a creator offers it (`FacetParts.lowIn`); one that is not is
+  /// still worn by a design that names it.
+  final bool listed;
 
   @override
   bool get lowPoly => true;
@@ -229,6 +234,15 @@ final lowParts = <LowPart>[
         ColorChannel.hatAccent: 0xFFF2E82C,
       }),
     ],
+  ),
+  LowPart(
+    id: 'low_hair_bald',
+    slot: PartSlot.hair,
+    label: 'Bald',
+    cut: LowHairCut.bald,
+    paint: LowHairPaint.bald,
+    own: const {},
+    listed: false,
   ),
   LowPart(
     id: 'low_hair_ponytail',

@@ -1205,6 +1205,35 @@ class Ps2Model {
     hair.build(this);
   }
 
+  // The bare scalp: the skull's own shape on up from the head's last row,
+  // out of that row's very corners, so no edge shows.
+  void _scalp() {
+    final k = f.headH, head = sheets.firstWhere((s) => s.name == 'head');
+    int c(V3 p) => _c(p, const {FJ.head: 1.0}, head: 1);
+    final from = [
+      for (var j = 0; j < head.cols; j++) head.at(head.rows - 1, j),
+    ];
+    final grid = [from], rowP = [headRows.last];
+    for (final h in const [0.93, 0.972]) {
+      final row = <int>[
+        for (var j = 0; j < headCols; j++) c(_headAt(headDeg(j), h)),
+      ];
+      grid.add(row..add(row.first));
+      rowP.add(h);
+    }
+    final z = (corners[grid.last[0]].at.$3 + corners[grid.last[8]].at.$3) / 2;
+    final tip = c((0, f.chinY + 0.997 * k, z));
+    grid.add([for (var j = 0; j <= headCols; j++) tip]);
+    rowP.add(1);
+    _sheet(
+      'cap',
+      PAtlas.cap,
+      grid,
+      colP: [for (var j = 0; j <= headCols; j++) headDeg(j)],
+      rowP: rowP,
+    );
+  }
+
   // What is on the head (a beanie, or hair drawn back).
   void _capHair({required bool beanie}) {
     final k = f.headH;
