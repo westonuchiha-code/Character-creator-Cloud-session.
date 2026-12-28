@@ -1,0 +1,116 @@
+// The synthesizer without the app: a sound file in, a WAV out.
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:synth_engine/synth_engine.dart';
+
+const _help = '''
+dart run synth_engine:synth <sound.json> [more.json ...] [options]
+  --out FILE|FOLDER    where the WAV goes (default: beside the sound file)
+  --notes "C3 E3@0.5:2:0.9"  note, @start s, :length s, :velocity (0 to 1)
+  --set filter.cutoff=900    change a control (as often as you like)
+  --recording FILE     use this WAV as its recording
+  --bits 24            24 bit instead of 16
+dart run synth_engine:synth --measure <file.wav>   measure any WAV
+Prints one line of JSON for each file: length, loudness, peak, clipping,
+pitch, brightness. Leaves with an error if a sound file has a mistake.''';
+
+void main(List<String> args) {
+  final files = <String>[], change = <String, String>{};
+  String? out, notes, recording;
+  var bits = 16, measure = false;
+  for (var i = 0; i < args.length; i++) {
+    String next() =>
+        ++i < args.length ? args[i] : _stop('${args[i - 1]} what?');
+    switch (args[i]) {
+      case '--help' || '-h':
+        stdout.writeln(_help);
+        return;
+      case '--out':
+        out = next();
+      case '--notes':
+        notes = next();
+      case '--recording':
+        recording = next();
+      case '--bits':
+        bits = next() == '24' ? 24 : 16;
+      case '--measure':
+        measure = true;
+      case '--set':
+        final kv = next().split('=');
+        if (kv.length != 2) _stop('--set control=value');
+        change[kv[0]] = kv[1];
+      default:
+        if (args[i].startsWith('--')) _stop('no option ${args[i]}\n$_help');
+        files.add(args[i]);
+    }
+  }
+  if (files.isEmpty) _stop(_help);
+  try {
+    for (final f in files) {
+      final file = File(f);
+      if (!file.existsSync()) _stop('no file $f');
+      if (measure) {
+        final r = Report.of(readWav(file.readAsBytesSync()));
+        stdout.writeln(jsonEncode({'file': f, ...r.toJson()}));
+        continue;
+      }
+      final j = jsonDecode(file.readAsStringSync()) as Map<String, Object?>;
+      for (final e in change.entries) {
+        final p = paramById[e.key] ?? _stop('no control ${e.key}');
+        final part = (j[p.section] ??= <String, Object?>{}) as Map;
+        part[p.name] = p.choices != null
+            ? e.value
+            : num.tryParse(e.value) ??
+                  _stop('${e.key}: ${e.value} is no number');
+      }
+      final p = Patch.fromText(jsonEncode(j));
+      final wav =
+          recording ??
+          (p.recording == null ? null : '${file.parent.path}/${p.recording}');
+      if (wav != null && !File(wav).existsSync()) {
+        _stop('$f: its recording $wav is not there');
+      }
+      final a = render(
+        p,
+        recording: wav == null ? null : readWav(File(wav).readAsBytesSync()),
+        notes: notes == null ? null : _notes(notes),
+      );
+      final base = file.uri.pathSegments.last.replaceFirst(
+        RegExp(r'(\.synth)?\.json$'),
+        '',
+      );
+      final to = out == null
+          ? '${file.parent.path}/$base.wav'
+          : out.endsWith('.wav')
+          ? out
+          : '$out/$base.wav';
+      File(to)
+        ..parent.createSync(recursive: true)
+        ..writeAsBytesSync(writeWav(a, bits: bits));
+      stdout.writeln(jsonEncode({'file': to, ...Report.of(a).toJson()}));
+    }
+  } on FormatException catch (e) {
+    _stop(e.message);
+  }
+}
+
+List<PlayedNote> _notes(String s) => [
+  for (final n in s.trim().split(RegExp(r'\s+')))
+    () {
+      final m = RegExp(r'^([^@:]+)(?:@([\d.]+))?(?::([\d.]+))?(?::([\d.]+))?$')
+          .firstMatch(n);
+      if (m == null) throw FormatException('"$n" is not a note to play');
+      return PlayedNote(
+        parseNote(num.tryParse(m[1]!) ?? m[1]),
+        double.parse(m[2] ?? '0'),
+        double.parse(m[3] ?? '1'),
+        double.parse(m[4] ?? '0.8'),
+      );
+    }(),
+];
+
+Never _stop(String s) {
+  stderr.writeln(s);
+  exit(2);
+}

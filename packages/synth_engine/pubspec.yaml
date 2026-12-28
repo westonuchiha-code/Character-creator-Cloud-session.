@@ -1,0 +1,17 @@
+name: synth_engine
+description: "Pure-Dart modern synthesizer: warm analog voices (band-limited oscillators, drift, unison, driven resonant filters) and recordings as a sound source, through the same filters, envelopes, LFOs and effects. Sounds are readable text files."
+version: 0.1.0
+publish_to: 'none'
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  fx_kit:
+    path: ../fx_kit
+
+dev_dependencies:
+  lints: ^6.0.0
+  mp3_kit:
+    path: ../mp3_kit
+  test: ^1.26.0

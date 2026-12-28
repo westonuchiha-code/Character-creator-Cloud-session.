@@ -1,0 +1,66 @@
+// Playing a sound to a file, with no app and no speaker.
+import 'dart:math' as math;
+import 'dart:typed_data';
+
+import 'patch.dart';
+import 'synth.dart';
+import 'wav.dart';
+
+/// Plays [notes] (or the sound's own) and lets it ring until it is
+/// silent, at most [tail] seconds past the last note.
+Audio render(
+  Patch p, {
+  Audio? recording,
+  List<PlayedNote>? notes,
+  double tail = 12,
+  int rate = 44100,
+  int seed = 1,
+}) {
+  final synth = Synth(rate: rate, seed: seed)..use(p, audio: recording);
+  final play = notes ?? p.play;
+  if (play.isEmpty) throw ArgumentError('no notes to play');
+  final events =
+      <(int, bool, PlayedNote)>[
+        for (final n in play) ...[
+          ((n.at * rate).round(), true, n),
+          (((n.at + n.length) * rate).round(), false, n),
+        ],
+      ]..sort(
+        (a, b) => a.$1 != b.$1 ? a.$1 - b.$1 : (a.$2 ? 1 : 0) - (b.$2 ? 1 : 0),
+      );
+  final last = events.last.$1;
+  final l = <double>[], r = <double>[];
+  final block = Float32List(step * 2);
+  var next = 0, quiet = 0;
+  while (true) {
+    while (next < events.length && events[next].$1 <= l.length) {
+      final (_, on, n) = events[next++];
+      on ? synth.noteOn(n.key, n.velocity) : synth.noteOff(n.key);
+    }
+    synth.process(block, step);
+    var top = 0.0;
+    for (var i = 0; i < step; i++) {
+      l.add(block[i * 2]);
+      r.add(block[i * 2 + 1]);
+      top = math.max(top, math.max(block[i * 2].abs(), block[i * 2 + 1].abs()));
+    }
+    quiet = top < 2e-4 ? quiet + step : 0;
+    final after = l.length - last;
+    if (after > 0 && synth.sounding == 0 && quiet > rate * 0.4) break;
+    if (after > tail * rate) break;
+  }
+  // Drop the lead-in (what the limiter and the halving look ahead),
+  // trailing silence, and end on nothing.
+  final skip = math.min(105, l.length);
+  final end = math.max(skip + 1, l.length - quiet);
+  final fade = math.min(rate ~/ 30, end - skip);
+  Float64List cut(List<double> x) {
+    final o = Float64List.fromList(x.sublist(skip, end));
+    for (var i = 0; i < fade; i++) {
+      o[o.length - 1 - i] *= i / fade;
+    }
+    return o;
+  }
+
+  return Audio([cut(l), cut(r)], rate);
+}
