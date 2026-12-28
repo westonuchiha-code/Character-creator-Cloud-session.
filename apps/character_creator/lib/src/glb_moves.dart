@@ -33,6 +33,7 @@ import 'moves/moves_emotion.dart'
         photoTwin,
         photoWall;
 import 'moves/moves_energy.dart' show energyUse;
+import 'moves/moves_goofy.dart' show goofyFists;
 import 'moves/moves_everyday.dart'
     show everydayAll, everydayExtras, everydayHandShapes;
 import 'moves/moves_manners.dart' show mannerIds;
@@ -153,6 +154,14 @@ final Map<String, ClipUse> gameClips = {
   // ---- older people (moves_elder.dart)
   'elderIdle': _f('idle'),
   'elderWalk': _f('locomotion'),
+  // ---- goofy walks (moves_goofy.dart)
+  'walkLoose': _f('locomotion'),
+  'walkHeadBack': _f('locomotion'),
+  'walkStomp': _f('locomotion'),
+  'walkCool': _f('locomotion'),
+  'walkPunch': _f('locomotion'),
+  'walkBouncy': _f('locomotion'),
+  'walkFling': _f('locomotion'),
   // (with a walking stick in the hand only: moves_stick.dart)
   'stickLean': _f('idle'),
   'stickWalk': _f('locomotion'),
@@ -747,7 +756,13 @@ Map<String, String> loadoutHands(Loadout l) => {
 /// [hands] for move [id]: a hand that holds one of its props a fist. (A
 /// shape's old name comes out as what it is now: [HandShape.named].)
 Map<String, String> clipHands(String id, Map<String, String> hands) => {
-  for (final e in hands.entries) e.key: HandShape.named(e.value).name,
+  for (final e in hands.entries)
+    e.key: switch (HandShape.named(e.value)) {
+      // (a walk with its fists closed)
+      HandShape.open ||
+      HandShape.relaxed when goofyFists.contains(id) => HandShape.fist.name,
+      final shape => shape.name,
+    },
   for (final p in clipProps(id) ?? const <Map<String, Object?>>[])
     (p['hand'] == 'left' ? 'L' : 'R'): HandShape.named(
       (p['handShape'] as String?) ?? 'fist',

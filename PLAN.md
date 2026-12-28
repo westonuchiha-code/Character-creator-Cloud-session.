@@ -801,3 +801,13 @@ What exists: ride heights in the Car Creator, Slammed -45 mm, Lowered -20, Stock
 
 156. **FABLE, 10 HOURS (owner, 2026-12-28 13:56 UTC, verbatim):** "I'm also going to approve Fable for the next 10 hours for any task that you deem complicated enough that fable is the smarter Choice even with the accelerated usage." Ends 2026-12-28 23:56 UTC. Only for a hard task Opus would do badly; tests, cleanup and small fixes stay on Opus. Added by the owner (verbatim): "if you are having trouble fixing a problem or you're working on the same problem for an extended period of time with multiple failed fix attempts that's another time you could try to pass it off to Fable, you don't have to be so strict that you're not using it for anything, just don't use it unnecessarily."
 157. **HOW THE MAIN SESSION WORKS (owner, 2026-12-28, verbatim):** "you're supposed to be doing small jobs that only take a few minutes at a time and then you need to be checking in on all the other sessions and managing them in between the little jobs that you do"; "if you have a big test that's going to make something unavailable for a long time we have idle sessions you can have do that"; "make sure you're giving proper instructions and frequently checking in"; "make sure you're still giving me updates here".
+
+## Moves from the owner's GIFs (Eddie, branch everyday-moves, owner 2026-12-28; in this order)
+The owner sends GIFs as inspiration (never in git) and wants "Gifs of each walk cycle as you finish please". Regular adults only; every move goes in the export.
+1. "Inspiration for some goofy alternative lock Cycles to make" (7 GIFs): DONE, owner: "Perfect those are great".
+2. "Here are some gifs to make some short dance moves out of when you're done with the walk Cycles" (13 GIFs): in work (moves_short_dances.dart).
+3. "Celebratory jumping." (12 GIFs)
+4. "Falling down" (16 GIFs)
+5. "Kicks" (11 GIFs)
+6. "This is just a single one but I think there's a few things you could probably get out of it for cool movement" (1 GIF, a fight by a car, 8.6 s)
+7. "More various movements" (14 GIFs: gestures, a salute, arms folded, pointing...)

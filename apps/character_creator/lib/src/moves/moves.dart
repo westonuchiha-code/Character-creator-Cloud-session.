@@ -23,6 +23,7 @@ import 'moves_energy.dart';
 import 'moves_everyday.dart';
 import 'moves_elder.dart';
 import 'moves_gait.dart';
+import 'moves_goofy.dart';
 import 'moves_human.dart';
 import 'moves_jrpg.dart';
 import 'moves_limit.dart' show limitEvents;
@@ -1855,6 +1856,7 @@ final moves = <Move>[
   ...brushMoves,
   ...everydayMoves,
   ...elderMoves,
+  ...goofyMoves,
   ...stickMoves,
 ];
 

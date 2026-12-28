@@ -21,6 +21,7 @@ import 'mood_preview.dart';
 import 'moves/gear_moves.dart';
 import 'moves/gear_state.dart';
 import 'moves/moves.dart';
+import 'moves/moves_goofy.dart' show goofyFists;
 import 'moves/potion_prop.dart';
 import 'moves/rig.dart';
 import 'pad_core.dart';
@@ -683,11 +684,38 @@ class CharacterStageState extends State<CharacterStage>
       potionMoves.contains(base.id) || potionLeftMoves.contains(base.id),
       left: potionLeftMoves.contains(base.id),
     );
+    _closeHands(goofyFists.contains(base.id));
     final m = _stowed ? base : _withGear(base);
     final clip = buildClip(m, rig);
     final anim = _anim ?? (_anim = Animator({}));
     anim.clips[m.id] = clip;
     anim.play(m.id, fade: fade, from: m.loop ? from % m.duration : 0);
+  }
+
+  /// The open hands a move closed into fists, to open them again (side,
+  /// shape), and whose they are.
+  final _opened = <String, HandShape>{};
+  FacetCharacter? _closedOn;
+
+  /// Closes the figure's empty hands into fists for the move played now, or
+  /// gives them back.
+  void _closeHands(bool close) {
+    final c = _char;
+    if (!identical(c, _closedOn)) _opened.clear();
+    _closedOn = c;
+    if (c == null) return;
+    if (!close) {
+      _opened.forEach(c.setHandShape);
+      _opened.clear();
+      return;
+    }
+    for (final side in ['L', 'R']) {
+      final was = c.handShape(side);
+      if ((was == HandShape.open || was == HandShape.relaxed) &&
+          c.setHandShape(side, HandShape.fist)) {
+        _opened[side] = was;
+      }
+    }
   }
 
   /// Whether the carried gear is put away for the move played now.

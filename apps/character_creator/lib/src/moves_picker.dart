@@ -20,6 +20,7 @@ import 'moves/moves_energy.dart' show energyUse;
 import 'moves/moves_everyday.dart' show everydayGroups, everydayIds;
 import 'moves/moves_dance.dart';
 import 'moves/moves_elder.dart' show elderIds;
+import 'moves/moves_goofy.dart' show goofyIds;
 import 'moves/moves_stick.dart' show stickMoveIds;
 import 'moves/moves_emotion.dart'
     show emotionGroups, emotionMoveIds, moodOfMove, photoPoseIds, photoPoses;
@@ -247,6 +248,7 @@ List<(String, List<Move>)> get moveGroups {
               !jrpg.contains(m.id) &&
               !mannerIds.contains(m.id) &&
               !elderIds.contains(m.id) &&
+              !goofyIds.contains(m.id) &&
               !stickMoveIds.contains(m.id) &&
               !emotions.contains(m.id) &&
               !photoPoseIds.contains(m.id) &&
@@ -269,6 +271,8 @@ List<(String, List<Move>)> get moveGroups {
     ('Japanese manners', these(mannerIds)),
     // Older people (moves_elder.dart): a stooped stand and a slow walk.
     ('Older people', these(elderIds)),
+    // Silly ways to walk (moves_goofy.dart).
+    ('Goofy walks', these(goofyIds)),
     // With a walking stick held (moves_stick.dart).
     ('Walking stick', these(stickMoveIds)),
     // The JRPG set (moves_jrpg.dart): each label says loop or once and

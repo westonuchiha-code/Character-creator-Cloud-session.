@@ -800,7 +800,7 @@ the others, on every base size in `test/floor_rest_test.dart`.
 locomotion clip stays on the spot and has `rootSpeed`: metres a second
 the game moves the root along +Z (negative: backwards), measured off a
 planted foot for this character, so the feet do not slide (`walk`,
-`run`, `walkBack`, `elderWalk`, `push`, `pull`). A turn, the run's skid stop
+`run`, `walkBack`, `elderWalk`, the goofy walks, `push`, `pull`). A turn, the run's skid stop
 and the startled jump back move the body inside the clip; at the clip's
 end the game adds `rootTurnDegrees` to the root's yaw (+ turns to the
 left) and moves the root by `rootOffset` (`[x, z]` metres in the clip's
@@ -942,7 +942,7 @@ The game set (`glb_moves.dart`, `gameClips`), by scene and group:
 | battle | down | `ko`, `koLying`, `dead`, `revive` |
 | battle | flee | `flee` (turning tail), `fleeRun` (loop: running away) |
 | field | idle | `selectIdle`, `idle`, `idleLong`, `fidget`, `elderIdle` (older: stooped, loop) |
-| field | locomotion | `walk`, `run`, `elderWalk` (older: slow and stooped), `walkBack`, `runStop` (skid), `push`, `pull` (a block), `strafeLeft`, `strafeRight`, `ladderClimb`, `ladderClimbTop`, `ropeClimb`, `wallClimb` |
+| field | locomotion | `walk`, `run`, `elderWalk` (older: slow and stooped), `walkLoose`, `walkHeadBack`, `walkStomp`, `walkCool`, `walkPunch`, `walkBouncy`, `walkFling` (goofy walks), `walkBack`, `runStop` (skid), `push`, `pull` (a block), `strafeLeft`, `strafeRight`, `ladderClimb`, `ladderClimbTop`, `ropeClimb`, `wallClimb` |
 | field | turn | `turnLeft`, `turnRight`, `turnAround` (on the spot) |
 | field | jump | `jump` (the small hop), `jumpBig`, `jumpBigForward`, `joyHop`, `jumpBack` (startled, "!"), `fall` (loop), `land` |
 | field | talk | `talk`, `nod`, `shake`, `shrug`, `think`, `point` |
@@ -1069,6 +1069,17 @@ bent; the walk takes short low steps at about a third of `walk`'s
 foot for this character). Test: `test/elder_moves_test.dart` (all eleven
 bases, and read back from the file); sheets:
 `tool/elder_moves_sheet_test.dart`.
+
+**Goofy walks** (`moves/moves_goofy.dart`). Seven looping walks in every
+character's file, to play in place of `walk` for whoever it suits, each
+with its own `rootSpeed`: `walkLoose` (long loose steps), `walkHeadBack`
+(slow, head thrown back, arms wobbling out), `walkStomp` (leaning in, big
+lunges), `walkCool` (hunched, a hand at the jacket, one arm swinging
+across), `walkPunch` (high knees and punches), `walkBouncy` (deep bouncy
+steps, arms pumping) and `walkFling` (long steps, the arms flung about).
+`walkPunch` and `walkBouncy` are posed for closed fists (the clip's
+`hands`: `L` and `R` `fist`). They are for empty hands: a character with a
+weapon puts it away (`gear`). Test: `test/goofy_walks_test.dart`.
 
 **Walking stick** (`moves/moves_stick.dart`). A character exported
 **with a walking stick in its right hand** (Weapon Creator, type
