@@ -89,6 +89,9 @@ class _SoundsPageState extends State<SoundsPage> {
   final _list = ScrollController();
   String? _kind;
 
+  /// Only those with a star.
+  bool _stars = false;
+
   /// The one opened here last.
   String? _id;
   bool _opening = false;
@@ -125,6 +128,28 @@ class _SoundsPageState extends State<SoundsPage> {
       _opening = false;
     }
   }
+
+  Widget _starChip(int many) => Padding(
+    padding: const EdgeInsets.only(right: 6),
+    child: ChoiceChip(
+      key: const ValueKey('kind:stars'),
+      avatar: Icon(
+        _stars ? Icons.star_rounded : Icons.star_outline_rounded,
+        color: Look.gold,
+        size: 18,
+      ),
+      label: Text('$many'),
+      tooltip: 'Only your favourites',
+      labelStyle: const TextStyle(color: Look.text, fontSize: 13),
+      selected: _stars,
+      showCheckmark: false,
+      backgroundColor: Look.well,
+      selectedColor: Look.gold.withValues(alpha: 0.28),
+      side: BorderSide(color: _stars ? Look.gold : Look.line),
+      visualDensity: VisualDensity.compact,
+      onSelected: (v) => _show(() => _stars = v),
+    ),
+  );
 
   Widget _chip(String? kind, int many) {
     final on = _kind == kind;
@@ -167,6 +192,23 @@ class _SoundsPageState extends State<SoundsPage> {
           s.about,
           style: const TextStyle(fontSize: 12.5, color: Look.dim),
         ),
+        trailing: IconButton(
+          key: ValueKey('star:${s.id}'),
+          tooltip: widget.c.starred.contains(s.id)
+              ? 'Take the star off'
+              : 'Keep as a favourite',
+          icon: Icon(
+            widget.c.starred.contains(s.id)
+                ? Icons.star_rounded
+                : Icons.star_outline_rounded,
+            color: widget.c.starred.contains(s.id) ? Look.gold : Look.dim,
+            size: 22,
+          ),
+          onPressed: () {
+            widget.c.star(s.id);
+            setState(() {});
+          },
+        ),
         onTap: () => _tap(s),
       ),
     );
@@ -174,10 +216,15 @@ class _SoundsPageState extends State<SoundsPage> {
 
   Widget _found(List<ReadySound> all) {
     final text = _text.text.trim();
-    final by = [
+    final named = [
       for (final s in all)
         if (text.isEmpty || s.has(text)) s,
     ];
+    final stars = [
+      for (final s in named)
+        if (widget.c.starred.contains(s.id)) s,
+    ];
+    final by = _stars ? stars : named;
     final show = [
       for (final s in by)
         if (_kind == null || s.kind == _kind) s,
@@ -191,6 +238,7 @@ class _SoundsPageState extends State<SoundsPage> {
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 12),
             children: [
+              _starChip(stars.length),
               _chip(null, by.length),
               for (final k in soundKinds)
                 _chip(k, by.where((s) => s.kind == k).length),
@@ -200,10 +248,13 @@ class _SoundsPageState extends State<SoundsPage> {
         const Divider(height: 1),
         Expanded(
           child: show.isEmpty
-              ? const Center(
+              ? Center(
                   child: Text(
-                    'No sound like that',
-                    style: TextStyle(color: Look.dim),
+                    _stars && widget.c.starred.isEmpty
+                        ? 'Tap the star beside a sound to keep it here'
+                        : 'No sound like that',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: Look.dim),
                   ),
                 )
               : ListView.builder(

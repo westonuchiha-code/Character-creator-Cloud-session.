@@ -143,7 +143,28 @@ class SynthController extends ChangeNotifier {
   }
 
   /// Starts the sound and brings back what was being made last time.
+  static const _stars = 'stars.json';
+
+  /// The ready sounds marked with a star, by their ids.
+  Set<String> get starred => _starred;
+  Set<String> _starred = const {};
+
+  /// Puts a star on the ready sound [id], or takes it off.
+  Future<void> star(String id) {
+    _starred = _starred.contains(id)
+        ? ({..._starred}..remove(id))
+        : {..._starred, id};
+    notifyListeners();
+    return storage.writeJson(_stars, [..._starred]);
+  }
+
   Future<void> init() async {
+    try {
+      final l = await storage.readJson(_stars);
+      if (l is List) _starred = {...l.whereType<String>()};
+    } catch (e) {
+      Breadcrumbs.note('stars not read: $e');
+    }
     try {
       final j = await storage.readJson(_file);
       if (j != null) {

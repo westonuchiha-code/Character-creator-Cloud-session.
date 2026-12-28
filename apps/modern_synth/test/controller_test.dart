@@ -421,6 +421,24 @@ void main() {
     },
   );
 
+  test('stars are there the next time', () async {
+    SynthController made() => SynthController(
+      output: Heard(),
+      storage: AppStorage(Directory('${dir.path}/stars')),
+    );
+    final c = made();
+    await c.init();
+    expect(c.starred, isEmpty);
+    await c.star('coin_up');
+    await c.star('boom_drop');
+    await c.star('coin_up');
+    c.dispose();
+    final again = made();
+    await again.init();
+    expect(again.starred, {'boom_drop'});
+    again.dispose();
+  });
+
   test('a loop is as long as its bars, as the command makes it', () async {
     await c.init();
     await c.open(

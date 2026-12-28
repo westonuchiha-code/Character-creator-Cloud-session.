@@ -48,6 +48,8 @@ drums, game effects, machines and atmospheres.
 - Tap one to open it and hear it. Tap it again to stop, or to hear it once more.
 - Play it yourself on the keys below while you look around.
 - Choose a kind from the row on top, or type any word: *soft*, *door*, *kick*.
+- Tap the star beside a sound to keep it as a favourite. The star at the start of
+  the row on top shows only those.
 - Go back when you have found one. It is open, with all its knobs to change.
 
 The same page opens when you choose a layer or a second sound; there a tap

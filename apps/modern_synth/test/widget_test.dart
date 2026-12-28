@@ -704,6 +704,38 @@ void main() {
     await b.close();
   });
 
+  testWidgets('a star keeps a ready sound among the favourites', (
+    tester,
+  ) async {
+    final b = await openScreen(tester, retroid);
+    final c = b.c;
+    await tester.tap(_key('menu'));
+    await tester.pumpAndSettle();
+    await tester.tap(_key('menu:sounds'));
+    await _find(tester, 'coin', id: 'coin_up');
+    await tester.tap(_key('star:coin_up'));
+    await tester.pumpAndSettle();
+    expect(c.starred, {'coin_up'});
+    await tester.tap(_key('sounds-clear'));
+    await tester.pumpAndSettle();
+    await tester.tap(_key('kind:stars'));
+    await tester.pumpAndSettle();
+    expect(
+      find.byWidgetPredicate(
+        (w) =>
+            w is ListTile &&
+            w.key is ValueKey<String> &&
+            (w.key! as ValueKey<String>).value.startsWith('sound:'),
+      ),
+      findsOneWidget,
+    );
+    await tester.tap(_key('star:coin_up'));
+    await tester.pumpAndSettle();
+    expect(c.starred, isEmpty);
+    expect(find.textContaining('Tap the star'), findsOneWidget);
+    await b.close();
+  });
+
   testWidgets('the ready sounds: by kind, by word, heard and played', (
     tester,
   ) async {
