@@ -31,6 +31,7 @@ const realisticWearPages = <RealisticWearPage>[
   (label: 'Top', slot: PartSlot.top, framing: Framing.torso),
   (label: 'Bottoms', slot: PartSlot.bottom, framing: Framing.legs),
   (label: 'Shoes', slot: PartSlot.shoes, framing: Framing.feet),
+  (label: 'Socks', slot: PartSlot.socks, framing: Framing.legs),
   (label: 'Neck', slot: PartSlot.neck, framing: Framing.neck),
   (label: 'Wrist', slot: PartSlot.wrists, framing: Framing.wrist),
   (label: 'Underwear', slot: PartSlot.underpants, framing: Framing.hips),
@@ -38,13 +39,21 @@ const realisticWearPages = <RealisticWearPage>[
 ];
 
 /// [d] as [slot]'s page shows it: underwear without what is worn over it
-/// (that stays on the character).
+/// (that stays on the character), socks under shorts.
 RealisticDesign uncovered(RealisticDesign d, PartSlot? slot) => switch (slot) {
   PartSlot.underpants => d.copyWith(
     clothes: {...d.clothes, 'top': LowWear.bare, 'bottom': LowWear.bare},
   ),
   PartSlot.bra => d.copyWith(clothes: {...d.clothes, 'top': LowWear.bare}),
+  PartSlot.socks when !_bareLegs(d) => d.copyWith(
+    clothes: {...d.clothes, 'bottom': 'low_shorts_cutoff'},
+  ),
   _ => d,
+};
+
+bool _bareLegs(RealisticDesign d) => switch (d.wear?.bottom.cut) {
+  final LowBottomCut c => c.bare,
+  _ => true,
 };
 
 /// What the shared pages need of a realistic design.
@@ -182,6 +191,8 @@ List<PageRow> realisticWearRows(RealisticWearCtx ctx, RealisticWearPage page) {
     row,
     if (slot == PartSlot.underpants || slot == PartSlot.bra)
       NoteRow('Shown without the clothes over it. They stay on.'),
+    if (slot == PartSlot.socks)
+      NoteRow('Shown under shorts. Long trousers cover them.'),
     if (worn != null) ...partColourRows(ctx, worn),
   ];
 }

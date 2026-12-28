@@ -8,6 +8,7 @@
 //
 // TOPS=low_tee_star,low_crop_boxy: those tops in motion instead, each with
 // the ONLY bottoms, the arms up and folded too.
+// WEAR=shoes:low_boot_knee,socks:low_sock_crew: with these on.
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
@@ -25,6 +26,7 @@ const _only = String.fromEnvironment('ONLY', defaultValue: 'low_skirt');
 const _sexes = String.fromEnvironment('SEX', defaultValue: 'female,male');
 const _top = String.fromEnvironment('TOP', defaultValue: 'low_tank_crop');
 const _tops = String.fromEnvironment('TOPS');
+const _wear = String.fromEnvironment('WEAR');
 const _bg = 0xFF9A9CA2;
 
 /// [c] (a stand) with one whole turn of the hips in it, from 0.3 to 0.95 s.
@@ -107,7 +109,12 @@ void main() {
       final d = RealisticDesign(
         sex: sex,
         outfit: ROutfit.of(sex),
-        clothes: {'bottom': p.id, 'top': top},
+        clothes: {
+          for (final e in _wear.split(','))
+            if (e.contains(':')) e.split(':').first: e.split(':').last,
+          'bottom': p.id,
+          'top': top,
+        },
       );
       final body = RealisticBody.build(d);
       final rig = realisticRig(body);

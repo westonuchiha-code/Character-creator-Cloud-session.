@@ -1145,12 +1145,22 @@ class LowBottomCut extends LowCut {
 }
 
 class LowShoeCut extends LowCut {
-  const LowShoeCut._(this.build);
+  const LowShoeCut._(this.build) : shape = null;
+
+  /// One of `ps2_shoes.dart`'s.
+  LowShoeCut(LowShoe this.shape) : build = ((m) => m._cutShoe(shape));
+  final LowShoe? shape;
   final void Function(Ps2Model m) build;
 
   static final skate = LowShoeCut._((m) => m._sneakers(chunky: true));
   static final sneaker = LowShoeCut._((m) => m._sneakers(chunky: false));
   static final canvas = LowShoeCut._((m) => m._canvasShoes());
+}
+
+/// Round the leg, in the shoe (`ps2_shoes.dart`).
+class LowSockCut extends LowCut {
+  const LowSockCut(this.shape);
+  final LowSock shape;
 }
 
 class LowHairCut extends LowCut {
