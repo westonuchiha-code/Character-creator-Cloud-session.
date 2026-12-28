@@ -403,12 +403,10 @@ Map<String, Object?> carRacingSeats(
   final tyres = <String, Object?>{};
   for (final e in wheels.entries) {
     final hub = _v3(e.value['hub']);
-    final rolling = ((e.value['rolling'] as Map?)?['good']) as String?;
-    final b = rolling == null ? null : tree.box([rolling]);
     tyres[e.key] = _road(
       Vector3(hub.x, 0, hub.z),
       side: hub.x < 0 ? -1 : 1,
-      width: b == null ? null : b.$2.x - b.$1.x,
+      width: (e.value['width'] as num).toDouble(),
       more: {'radius': ((e.value['radius'] as Map)['good'] as num).toDouble()},
     );
   }
@@ -419,11 +417,13 @@ Map<String, Object?> carRacingSeats(
     'frontLip': ?_edge(tree, [
       'bumper.front',
       'bumper.front.nose',
+      'armour.whole.bumper.front',
       'chin',
     ], along: false),
     'rearValance': ?_edge(tree, [
       'bumper.rear',
       'bumper.rear.tail',
+      'armour.whole.bumper.rear',
     ], along: false),
     'sill.right': ?_edge(
       tree,

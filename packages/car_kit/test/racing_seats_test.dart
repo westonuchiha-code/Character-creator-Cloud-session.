@@ -21,8 +21,12 @@ Vector3 _v(Object? l) {
 }
 
 /// The bounds of the loaded nodes called one of [names] (with what is
-/// under them).
-(Vector3, Vector3)? _box(Node root, Set<String> names) {
+/// under them), of what lies below [under] when given.
+(Vector3, Vector3)? _box(
+  Node root,
+  Set<String> names, {
+  double under = double.infinity,
+}) {
   Vector3? lo, hi;
   void walk(Node n, Matrix4 parent, bool inside) {
     final world = parent * n.local;
@@ -31,6 +35,7 @@ Vector3 _v(Object? l) {
     if (take && p != null) {
       for (var i = 0; i + 2 < p.length; i += 3) {
         final v = world.transformed3(Vector3(p[i], p[i + 1], p[i + 2]));
+        if (v.y > under) continue;
         lo ??= v.clone();
         hi ??= v.clone();
         lo!.setValues(
@@ -206,7 +211,7 @@ void _body(String id) {
       }
       // (From the front bumper, not the car's end: a gun on a short nose
       // stands out over it.)
-      final nose = _box(root, {'bumper.front'})!;
+      final nose = _box(root, {'bumper.front', 'armour.whole.bumper.front'})!;
       expect(
         _v(scrape['frontLip']!['origin']).z,
         greaterThan(nose.$2.z - 0.4),
@@ -214,7 +219,14 @@ void _body(String id) {
       );
       // (The bumper's own low edge at the back, not the car's end: a Long
       // tail's deck stands out behind, higher up.)
-      final rear = _box(root, {'bumper.rear', 'bumper.rear.tail'})!;
+      // (An armoured bumper is one piece with that deck: its low part.)
+      final back = {
+        'bumper.rear',
+        'bumper.rear.tail',
+        'armour.whole.bumper.rear',
+      };
+      final all = _box(root, back)!;
+      final rear = _box(root, back, under: (all.$1.y * 2 + all.$2.y) / 3)!;
       final valance = scrape['rearValance']!;
       expect(_v(valance['origin']).z, lessThan(rear.$1.z + 0.4), reason: why);
       expect(valance['clearance'], closeTo(rear.$1.y, 0.01), reason: why);

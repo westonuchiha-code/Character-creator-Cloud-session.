@@ -1687,6 +1687,8 @@ class _TyreExport {
           for (final e in drops.entries) e.key.name: _round(rolling(e.key)),
         },
         'hub': _v3(_hubOf(a)),
+        // (The tyre's own, whatever spikes or covers stand out of it.)
+        'width': _round(plain.width),
         // Where the bare rim meets the road, its corner sunk (outer
         // flange, inner flange): the sparks' and the gouges' place.
         'rimContacts': [for (final c in rimContacts(w, a)) _v3(c)],
