@@ -3,7 +3,6 @@
 import 'dart:math' as math;
 
 import 'package:app_shell/app_shell.dart';
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:synth_engine/synth_engine.dart';
 
@@ -416,7 +415,18 @@ class _WavDialogState extends State<WavDialog> {
   bool _mine = false;
   bool _working = false;
   String? _wrong;
-  Map<String, Object?>? _made;
+  Map<String, Map<String, Object?>>? _made;
+
+  static const _many = [1, 3, 5, 8];
+  int _versions = 1;
+  double _apart = 0.4;
+
+  /// On keys all over the keyboard instead of the one chosen.
+  bool _across = false;
+  static final _keys = keysAcross(36, 84, 3);
+
+  /// Files saved so far, and how many there will be.
+  (int, int)? _done;
 
   Future<void> _save() async {
     setState(() {
@@ -424,7 +434,8 @@ class _WavDialogState extends State<WavDialog> {
       _wrong = null;
     });
     try {
-      final (Uint8List wav, report) = await widget.c.toWav(
+      final made = await widget.c.saveWavs(
+        widget.locker,
         _mine
             ? _played
             : [
@@ -433,14 +444,14 @@ class _WavDialogState extends State<WavDialog> {
                     PlayedNote(_key + n, 0, _lengths[_length]),
               ],
         loop: _mine || _loop == 0 ? null : barSeconds(widget.c.patch, _loop),
+        versions: _versions,
+        apart: _apart,
+        across: _mine || !_across ? null : _keys,
+        made: (done, of) {
+          if (mounted) setState(() => _done = of == 1 ? null : (done, of));
+        },
       );
-      await widget.locker.save(
-        type: AssetType.sample,
-        name: widget.c.patch.name,
-        bytes: wav,
-        extension: 'wav',
-      );
-      if (mounted) setState(() => _made = report);
+      if (mounted) setState(() => _made = made);
     } catch (e) {
       if (mounted) setState(() => _wrong = 'It could not be saved: $e');
     } finally {
@@ -515,6 +526,21 @@ class _WavDialogState extends State<WavDialog> {
       ],
     ),
     const SizedBox(height: 14),
+    _heading('ON WHICH KEYS'),
+    const SizedBox(height: 4),
+    Wrap(
+      spacing: 6,
+      children: [
+        _pick('keys:one', 'This one', !_across, () => _across = false),
+        _pick(
+          'keys:across',
+          'Every third, ${noteName(_keys.first)} to ${noteName(_keys.last)}',
+          _across,
+          () => _across = true,
+        ),
+      ],
+    ),
+    const SizedBox(height: 14),
     _heading('A LOOP THAT GOES ROUND WITHOUT A GAP'),
     const SizedBox(height: 4),
     Wrap(
@@ -565,7 +591,9 @@ class _WavDialogState extends State<WavDialog> {
   Widget build(BuildContext context) {
     final made = _made;
     if (made != null) {
-      return WavResult(name: widget.c.patch.name, report: made);
+      return made.length == 1
+          ? WavResult(name: made.keys.single, report: made.values.single)
+          : WavSetResult(name: widget.c.patch.name, reports: made);
     }
     return AlertDialog(
       scrollable: true,
@@ -607,18 +635,53 @@ class _WavDialogState extends State<WavDialog> {
               )
             else
               ..._held(),
+            const SizedBox(height: 14),
+            _heading('VERSIONS, FOR A SOUND A GAME REPEATS'),
+            const SizedBox(height: 4),
+            Wrap(
+              spacing: 6,
+              children: [
+                for (final n in _many)
+                  _pick(
+                    'versions:$n',
+                    n == 1 ? 'Just one' : '$n',
+                    _versions == n,
+                    () => _versions = n,
+                  ),
+              ],
+            ),
+            if (_versions > 1) ...[
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 6,
+                children: [
+                  for (final (at, name) in const [
+                    (0.2, 'A little apart'),
+                    (0.4, 'Apart'),
+                    (0.8, 'Far apart'),
+                  ])
+                    _pick('apart:$at', name, _apart == at, () => _apart = at),
+                ],
+              ),
+            ],
             if (_working)
-              const Padding(
-                padding: EdgeInsets.only(top: 4),
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
                 child: Row(
                   children: [
-                    SizedBox(
+                    const SizedBox(
                       width: 16,
                       height: 16,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     ),
-                    SizedBox(width: 10),
-                    Expanded(child: Text('Playing it into the file\u2026')),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(switch (_done) {
+                        (final done, final of) =>
+                          'Playing file ${done + 1} of $of\u2026',
+                        null => 'Playing it into the file\u2026',
+                      }),
+                    ),
                   ],
                 ),
               ),
@@ -702,6 +765,69 @@ class WavResult extends StatelessWidget {
                     : 'It did not clip.',
                 key: const ValueKey('clip'),
               ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        FilledButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Done'),
+        ),
+      ],
+    );
+  }
+}
+
+/// What a set of saved WAVs measures.
+class WavSetResult extends StatelessWidget {
+  const WavSetResult({super.key, required this.name, required this.reports});
+
+  final String name;
+  final Map<String, Map<String, Object?>> reports;
+
+  @override
+  Widget build(BuildContext context) {
+    num of(Map<String, Object?> r, String k) => r[k] as num? ?? 0;
+    final clipped = [
+      for (final e in reports.entries)
+        if (of(e.value, 'clipped_samples') > 0) e.key,
+    ];
+    return AlertDialog(
+      scrollable: true,
+      title: const Text('Saved to the Locker'),
+      content: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 360),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('${reports.length} files of "$name" are with your samples.'),
+            const SizedBox(height: 10),
+            for (final e in reports.entries)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 3),
+                child: Row(
+                  children: [
+                    Expanded(child: Text(e.key)),
+                    Text(
+                      '${e.value['seconds']} s',
+                      style: const TextStyle(
+                        color: Look.dim,
+                        fontFeatures: Look.figures,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            const SizedBox(height: 8),
+            Text(
+              clipped.isEmpty
+                  ? 'None of them clipped.'
+                  : 'Clipped, and will sound harsh: ${clipped.join(', ')}. '
+                        'Turn Volume down and save them again.',
+              key: const ValueKey('clip'),
+              style: TextStyle(color: clipped.isEmpty ? Look.mint : Look.coral),
             ),
           ],
         ),

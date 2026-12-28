@@ -340,6 +340,39 @@ void main() {
     );
   });
 
+  test('a set over the keyboard: a file for each key, at its pitch', () async {
+    await c.init();
+    await c.open(
+      Patch(
+        name: 'Tone',
+        values: {'osc1.wave': 0, 'voice.drift': 0, 'amp.release': 0.01},
+      ),
+    );
+    final locker = AssetLocker.atDirectory(
+      'modern_synth',
+      Directory('${dir.path}/locker'),
+    );
+    final told = <(int, int)>[];
+    final got = await c.saveWavs(
+      locker,
+      const [PlayedNote(60, 0, 0.4)],
+      across: const [48, 61, 72],
+      made: (done, of) => told.add((done, of)),
+    );
+    expect(got.keys, ['Tone C3', 'Tone Cs4', 'Tone C5']);
+    expect(told, [(0, 3), (1, 3), (2, 3)]);
+    for (final a in await locker.list()) {
+      final key = a.extra['key'];
+      if (key is! int) continue;
+      final r = Report.of(readWav((await locker.read(a))!)).toJson();
+      expect(
+        r['pitch_hz'],
+        closeTo(440 * math.pow(2, (key - 69) / 12), 3),
+        reason: a.name,
+      );
+    }
+  });
+
   test('layers: the knobs turn the chosen one, and all are kept, saved and '
       'heard with their recordings', () async {
     await c.init();

@@ -27,6 +27,8 @@ It prints one line for each file:
     --out FILE or FOLDER      where the WAV goes
     --notes "C3 E3@0.5:2:0.9" play these: note, @start, :length, :velocity (0 to 1)
     --loop 2                  a loop of so many bars that begins where it ends (see Patterns)
+    --versions 5 --apart 0.4  so many versions, each a little different: NAME_1.wav, NAME_2.wav, ...
+    --across C2-C6/3          every third key from C2 to C6, a file each: NAME_C2.wav, NAME_Ds2.wav, ...
     --set filter.cutoff=900   try a change without editing the file; as many as you like
     --link "wheel>filter.cutoff=0.4"  let something move a control; as many as you like
     --second FILE.json        another sound it turns into (see below)
@@ -46,6 +48,15 @@ before starting from nothing:
 
     grep -i '"kind":"Bass"' sounds/sounds.json
     dart run synth_engine:synth sounds/coin_up.synth.json --out /tmp/coin.wav
+
+A step, a hit or a coin that is heard again and again wants several versions,
+and the game takes another one each time:
+
+    dart run synth_engine:synth sounds/body_blow.synth.json --versions 5 --out /tmp/hits
+
+The first is the sound as it is. For a game that plays notes itself, `--across
+C2-C6/3 --notes "C4:1.5"` gives the instrument key by key; a key between two
+files is the nearest one played a semitone faster or slower.
 
 Without `--notes` each plays what shows it off; a game effect plays itself once,
 at its own length. Other notes and lengths give other versions of it, and `--set`

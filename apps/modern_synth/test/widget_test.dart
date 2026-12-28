@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:app_shell/app_shell.dart' show AssetInfo;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -948,6 +949,8 @@ void main() {
     await tester.pump();
     expect(find.text('C#3'), findsOneWidget);
     expect(find.text('1.0 s'), findsOneWidget);
+    await tester.ensureVisible(_key('held'));
+    await tester.pumpAndSettle();
     await tester.drag(_key('held'), const Offset(-60, 0));
     await tester.pump();
     expect(find.text('1.0 s'), findsNothing);
@@ -1011,6 +1014,22 @@ void main() {
     expect(loop.seconds, closeTo(2, 1e-3));
     final mine = await save(['wav-played']);
     expect(mine.seconds, lessThan(1.5));
+
+    // A set: every version is a file of its own that says what it is.
+    Future<List<AssetInfo>> files() async =>
+        (await tester.runAsync(() => b.services.locker.list()))!;
+    final before = (await files()).length;
+    await save(['versions:3', 'apart:0.8']);
+    final set = [
+      for (final a in await files())
+        if (a.extra['set'] == b.c.patch.name) a,
+    ];
+    expect((await files()).length, before + 3);
+    expect({for (final a in set) a.extra['version']}, {1, 2, 3});
+    expect(
+      {for (final a in set) a.name},
+      {for (var i = 1; i < 4; i++) '${b.c.patch.name} $i'},
+    );
     await b.close();
   });
 

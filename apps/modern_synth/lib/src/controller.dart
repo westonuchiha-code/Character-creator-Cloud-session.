@@ -45,7 +45,7 @@ class LoadedRecording {
 Recording _prepare((Audio, Patch) a) => Recording.prepare(a.$1, a.$2);
 
 (Uint8List, Map<String, Object?>) _render(
-  (Patch, List<(Audio?, Audio?)>, List<PlayedNote>, double?) a,
+  (Patch, List<(Audio?, Audio?)>, List<PlayedNote>, double?, int) a,
 ) {
   final loop = a.$4;
   final out = loop != null
@@ -57,6 +57,7 @@ Recording _prepare((Audio, Patch) a) => Recording.prepare(a.$1, a.$2);
           keys: {for (final n in a.$3) n.key}.toList(),
           velocity: a.$3.first.velocity,
           seconds: loop,
+          seed: a.$5,
         )
       : render(
           a.$1,
@@ -64,6 +65,7 @@ Recording _prepare((Audio, Patch) a) => Recording.prepare(a.$1, a.$2);
           second: a.$2.first.$2,
           layers: a.$2.sublist(1),
           notes: a.$3,
+          seed: a.$5,
         );
   return (writeWav(out), Report.of(out).toJson());
 }
@@ -697,12 +699,79 @@ class SynthController extends ChangeNotifier {
   Future<(Uint8List, Map<String, Object?>)> toWav(
     List<PlayedNote> notes, {
     double? loop,
-  }) => runInBackground(_render, (
-    _patch,
+  }) => _toWav(_patch, notes, loop, 1);
+
+  Future<(Uint8List, Map<String, Object?>)> _toWav(
+    Patch p,
+    List<PlayedNote> notes,
+    double? loop,
+    int seed,
+  ) => runInBackground(_render, (
+    p,
     [for (final r in _recs) (r.$1?.audio, r.$2?.audio)],
     notes,
     loop,
+    seed,
   ));
+
+  /// Saves [notes] as WAVs in the Locker: [versions] of them, each a little
+  /// different (as far as [apart]), and on every key of [across] in place of
+  /// the first note's. Tells [made] about each as it is saved. What they
+  /// measure is given back, by their names.
+  Future<Map<String, Map<String, Object?>>> saveWavs(
+    AssetLocker locker,
+    List<PlayedNote> notes, {
+    double? loop,
+    int versions = 1,
+    double apart = 0.4,
+    List<int>? across,
+    void Function(int done, int of)? made,
+  }) async {
+    final p = _patch, first = notes.first.key;
+    final all = versionsOf(p, versions, apart: apart);
+    final keys = across ?? [first], many = keys.length * all.length;
+    final out = <String, Map<String, Object?>>{};
+    for (final key in keys) {
+      for (final (i, v) in all.indexed) {
+        made?.call(out.length, many);
+        final (wav, report) = await _toWav(
+          v.patch,
+          [
+            for (final n in notes)
+              PlayedNote(
+                (n.key + key - first).clamp(0, 127),
+                n.at,
+                n.length,
+                n.velocity * v.touch,
+              ),
+          ],
+          loop,
+          v.seed,
+        );
+        final name = [
+          p.name,
+          if (across != null) noteFileName(key),
+          if (versions > 1) '${i + 1}',
+        ].join(' ');
+        await locker.save(
+          type: AssetType.sample,
+          name: name,
+          bytes: wav,
+          extension: 'wav',
+          // For a program that gathers the set again.
+          extra: many == 1
+              ? const {}
+              : {
+                  'set': p.name,
+                  if (across != null) 'key': key,
+                  if (versions > 1) 'version': i + 1,
+                },
+        );
+        out[name] = report;
+      }
+    }
+    return out;
+  }
 
   /// Saves the sound file to the Locker, and first the recording it uses
   /// if that isn't there yet. The sound file names the recording by its

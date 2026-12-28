@@ -585,13 +585,19 @@ The ready sounds (over 160: instruments, drums, game effects, machines,
 atmospheres) are listed with their kind and a description in
 `packages/synth_engine/sounds/sounds.json`.
 
+A set (versions of one sound, or one sound over the keyboard) is a WAV each,
+named `<sound> 1`, `<sound> 2` or `<sound> C3`, `<sound> Ds3`. The details file
+beside each (`<id>.info.json`) says `set` (the sound), `version` and `key` (60 is
+C4) under `extra`. A game picks a version by chance, but not the same twice
+running; between two keys it plays the nearest one faster or slower.
+
 A game only needs the WAV. To change a sound or make versions of it
 (higher, longer, other notes) without the app:
 
     cd packages/synth_engine
     dart run synth_engine:synth <sound.json> --notes "C3" --out <file.wav>
 
-`--loop 2` instead makes a loop of two bars with those notes held; a pattern
+`--versions 5` and `--across C2-C6/3` write the same sets. `--loop 2` instead makes a loop of two bars with those notes held; a pattern
 (`arp`, `seq` in the sound file) plays in it at the sound's `tempo.bpm`.
 
 It uses the app's own engine and prints the length, loudness, peak,

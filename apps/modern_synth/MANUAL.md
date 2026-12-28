@@ -225,5 +225,11 @@ From the menu (top left):
 - **A loop that goes round without a gap** holds the notes for 1, 2, 4 or 8 bars
   at the sound's tempo. The end runs into the beginning, so a game can repeat
   it for as long as it wants.
+- **Versions** saves 3, 5 or 8 files at once, each a little different in pitch,
+  brightness, length and touch. Use it for steps, hits and coins: the game takes
+  another one each time, so it never sounds like the same recording twice. The
+  first is always the sound as it is.
+- **Every third key** saves the sound note by note from C2 to C6, for a game that
+  plays its own tunes on it.
 
 What you were making is still there when you open the app again.

@@ -12,5 +12,7 @@ export 'src/report.dart';
 export 'src/score.dart';
 export 'src/sources.dart' show fmWiring, FmWiring;
 export 'src/synth.dart';
+
+export 'src/versions.dart';
 export 'src/wav.dart';
 export 'src/waves.dart';
