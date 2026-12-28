@@ -9180,7 +9180,9 @@ ground under its point, the frame's right along the seat's x, its top
 along z. Draw every card as a billboard tested against the scene's depth,
 far ones first, blended as its effect says.
 
-**Sheet:** one row of square frames, transparent, straight (not
+**Sheet:** square frames in one row, or in several where one would be
+over 4096 pixels wide (some phones' graphics chips take no wider picture):
+left to right, then the next row down; transparent, straight (not
 premultiplied) alpha, PS1-era look: drawn at half resolution with hard
 pixels, 15-bit colour; smoke has Bayer-dithered transparency. Sample with
 nearest filtering.
@@ -9190,7 +9192,7 @@ nearest filtering.
 | key | meaning |
 |---|---|
 | `image` | the sheet's file name |
-| `frameWidth`, `frameHeight`, `frameCount`, `columns`, `rows` | layout (rows is 1) |
+| `frameWidth`, `frameHeight`, `frameCount`, `columns`, `rows` | layout: frame `k` is at column `k % columns`, row `k ~/ columns` from the top left. `rows` is 1 for most; 2 for the long or big ones (`trail_smoke`, `boss_end`, `wreck_fireball`...), whose last row may have empty places after the last frame |
 | `fps`, `loop` | playback; one-shots start empty and should be removed after the last frame |
 | `endingFrames` | on many one-shots: how many of the last frames only let the effect finish (see Endings) |
 | `seamless` | on loops: true when the last frame runs into the first like any other frame (play it round and round) |

@@ -4387,6 +4387,7 @@ Exports go to `Documents/Character Creator/Effects` as `<name>.png` (a
 flipbook sheet) and `<name>.vfx.json` (its timing, frame size and pivot).
 Frames differ in size: one whose stones, spray or smoke fly wide has a
 bigger frame, so nothing is cut off at its side; the file says how big.
+A long effect's frames go in two rows, so the picture opens on every phone.
 An effect that plays once also finishes by itself: smoke thins out, sparks
 go out, coins shrink away, instead of all vanishing at once (in the preview
 the hit after a cast starts while the cast's last smoke clears). They are also

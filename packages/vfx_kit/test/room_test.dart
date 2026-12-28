@@ -93,7 +93,9 @@ void main() {
       expect(j['frameHeight'], size, reason: name);
       expect(j['frameCount'], before.length, reason: name);
       expect(j['fps'], fx.fps, reason: name);
-      expect((png.width, png.height), (size * fx.frames, size), reason: name);
+      final cols = j['columns']! as int, rows = j['rows']! as int;
+      expect(cols * rows, greaterThanOrEqualTo(fx.frames), reason: name);
+      expect((png.width, png.height), (size * cols, size * rows), reason: name);
       // As big on screen as it was: the same pixels a metre.
       final metres = (j['billboardMetres']! as num).toDouble();
       expect(size / metres, closeTo(n / fx.billboardMetres, 1e-9));
@@ -110,7 +112,11 @@ void main() {
         for (var y = 0; y < n; y++) {
           for (var x = 0; x < n; x++) {
             final a = (y * n + x) * 4;
-            final b = (y + y0) * png.width + k * size + x + x0;
+            final b =
+                (k ~/ cols * size + y + y0) * png.width +
+                k % cols * size +
+                x +
+                x0;
             final p = f.rgba;
             final was = p[a + 3] << 24 | p[a] << 16 | p[a + 1] << 8 | p[a + 2];
             // (Clear pixels have no colour to keep.)

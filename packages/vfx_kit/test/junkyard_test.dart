@@ -119,14 +119,16 @@ void main() {
       final png = img.decodePng(
         File('${dir.path}/${fx.name}.png').readAsBytesSync(),
       )!;
-      expect((png.width, png.height), (w * n, w), reason: fx.name);
+      final cols = j['columns']! as int, rows = j['rows']! as int;
+      expect((png.width, png.height), (w * cols, w * rows), reason: fx.name);
       // The sheet is the frames as drawn.
       final frames = renderFrames(fx, size: drawnFrameSize(fx), room: true);
       for (final (i, f) in frames.indexed) {
         var wrong = 0;
         for (var y = 0; y < w; y++) {
           for (var x = 0; x < w; x++) {
-            if (png.getPixel(i * w + x, y).a != f.rgba[(y * w + x) * 4 + 3]) {
+            if (png.getPixel(i % cols * w + x, i ~/ cols * w + y).a !=
+                f.rgba[(y * w + x) * 4 + 3]) {
               wrong++;
             }
           }
