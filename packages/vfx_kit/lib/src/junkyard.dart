@@ -947,12 +947,12 @@ const _shadeThin = [
 /// the middle of what goes; one each for a big one's limbs and body.
 final shadowMist = VfxEffect(
   name: 'shadow_mist',
-  frames: 46,
+  frames: 43,
   fps: 16,
   blend: BlendMode.alpha,
   billboardMetres: 4.0,
   pivotY: 0.74,
-  anchor: 'core',
+  anchor: 'chest',
   seed: 1130,
   emitters: [
     // Soft mist round it all, drawn up tall as it thins.

@@ -889,6 +889,38 @@ void main() {
     );
   }, timeout: const Timeout(Duration(minutes: 5)));
 
+  test('a junkyard ape in a pack brings the mist its death plays', () async {
+    final tmp = await Directory.systemTemp.createTemp('game_pack');
+    addTearDown(() => tmp.delete(recursive: true));
+    final r = await writeGamePack(
+      IoLockerFs(tmp),
+      parent: '',
+      look: FacetLook.ps1,
+      name: 'Ape',
+      things: [
+        (
+          name: 'Ape',
+          kind: 'monster',
+          design: Uint8List.fromList(monsterBytes(junkApeType.start)),
+        ),
+      ],
+    );
+    expect(r.failed, isEmpty);
+    final root = '${tmp.path}/${r.folder}';
+    final glb = File('$root/monsters/Ape.glb').readAsBytesSync();
+    final ko = ((glbJson(glb)!['extras'] as Map)['clips'] as Map)['ko'] as Map;
+    final asked = {
+      for (final e in (ko['effects'] as List).cast<Map>()) e['effect'],
+    };
+    expect(asked, {'shadow_mist'});
+    final json = jsonDecode(
+      File('$root/effects/shadow_mist.vfx.json').readAsStringSync(),
+    ) as Map;
+    expect(json['loop'], isFalse);
+    expect(json['frameCount'], greaterThan(30));
+    expect(File('$root/effects/shadow_mist.png').existsSync(), isTrue);
+  }, timeout: const Timeout(Duration(minutes: 5)));
+
   test('every effect picked: the energy pieces come too, with no '
       'character in the pack', () async {
     final tmp = await Directory.systemTemp.createTemp('game_pack');

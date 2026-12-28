@@ -399,16 +399,18 @@ const _effectsAfter = {
 };
 
 /// The library effects the clips of a file ([json]: its glTF) name in
-/// their `events`, and what is played after them. (An energy attack's
+/// their `events` and `effects` (a monster's), and what is played after them. (An energy attack's
 /// cues are not flipbooks: its pieces are in `energy/`.)
 Set<String> clipEffects(Map<String, Object?> json) {
   final library = {for (final (n, _) in allPackEffects()) n};
   final out = <String>{};
   for (final a in (json['animations'] as List?) ?? const []) {
     final clip = a as Map;
-    for (final e
-        in (((clip['extras'] as Map?)?['events'] as List?) ?? const [])
-            .cast<Map>()) {
+    final extras = clip['extras'] as Map?;
+    for (final e in [
+      ...?(extras?['events'] as List?)?.cast<Map>(),
+      ...?(extras?['effects'] as List?)?.cast<Map>(),
+    ]) {
       final name = e['effect'];
       if (!library.contains(name)) continue;
       out.add(name as String);

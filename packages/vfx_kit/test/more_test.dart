@@ -160,8 +160,9 @@ void main() {
   test('they read on bright and on dark: light and dark pixels in each', () {
     for (final fx in moreEffects) {
       final (dark, light) = _tones(renderFrames(fx, size: drawnFrameSize(fx)));
-      // A skid mark is black rubber and nothing else.
-      if (!fx.name.startsWith('skid_mark')) {
+      // A skid mark is black rubber and nothing else, and the mist is the
+      // black of the frame it hides (approved so: a pale edge would show it).
+      if (!fx.name.startsWith('skid_mark') && fx.name != 'shadow_mist') {
         expect(light, greaterThan(12), reason: '${fx.name} light');
       }
       expect(dark, greaterThan(12), reason: '${fx.name} dark');
