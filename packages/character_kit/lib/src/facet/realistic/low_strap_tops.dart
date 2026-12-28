@@ -121,11 +121,11 @@ final lowStrapTops = <LowPart>[
     const LowTop(
       neck: LowNeck.open,
       sleeve: 0,
-      end: -1.2,
+      end: -1.42,
       ease: 0.005,
       box: 0.1,
     ),
-    const LowTopLook(line: LowTopLine.sweetheart, folds: 0.5),
+    const LowTopLook(line: LowTopLine.heart, folds: 0.5),
     const {_top: 0xFFF2F1EE},
     const {},
     const [
