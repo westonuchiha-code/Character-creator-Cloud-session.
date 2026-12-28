@@ -10,6 +10,9 @@ abstract final class LowHairPictures {
   static final _read = <String, img.Image?>{};
   static int _turn = 0;
 
+  /// The pictures that come with the kit.
+  static Iterable<String> get kit => rHairPictures.keys;
+
   /// Puts the PNG [bytes] in the place of the picture [id] (null: the one
   /// that comes with the kit again).
   static void put(String id, Uint8List? bytes) {
