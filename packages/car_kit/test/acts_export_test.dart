@@ -158,6 +158,13 @@ void main() {
         for (final c in (acts['list'] as List).cast<Map>())
           c['clip'] as String: c,
       };
+      // The cast has no spell of its own, and says when one leaves it.
+      final cast = cues['battle_cast']!;
+      expect((cast['release'] as Map)['at'], 1.26);
+      expect(
+        {for (final e in cast['effects'] as List) (e as Map)['effect']},
+        {'cast_circle_flat', 'cast_circle_rise'},
+      );
       final stance = CarStance(m);
       final own = CarStance(m);
       for (final act in all) {

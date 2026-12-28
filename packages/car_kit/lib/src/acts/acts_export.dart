@@ -459,6 +459,8 @@ Map<String, Object?> _cues(
         'wipeEach': wipeEach,
         'wipes': 2,
       },
+    if (act.release case (final at, final off)?)
+      'release': {'at': _r(at), 'point': 'nose', 'offset': _v(off)},
     'fireArrows': ?arrows,
     if (marks != null)
       'tyreMarks': {

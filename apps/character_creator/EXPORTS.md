@@ -3747,6 +3747,7 @@ seconds):
 | `emote` | the emote (`id`, the Effects screen's) over `roof`, and its `size` over time |
 | `tears`, `fountain`, `bubble`, `strands` | how strong its tears are from its head lamps (thrown up in two arcs with `fountain`), a sleeper's bubble (its radius), the strands holding it down |
 | `washers` | its washers spray from `at`, the wipers (in the clip) go from `wipeFrom`: Cars: Wipers has the water |
+| `release` | in a casting clip: when, and where off which `point`, the spell leaves the car. The clip has no spell in it: start the game's own there |
 | `fireArrows`, `tyreMarks` | when little arrows of fire leave its exhaust; the rubber its rear wheels leave from `from` on, and how much of it is still there |
 
 None of it has to be used: the clips stand on their own. When a car feels

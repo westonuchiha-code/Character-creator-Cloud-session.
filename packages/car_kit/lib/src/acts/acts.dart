@@ -240,6 +240,7 @@ class Act {
     this.span = 3.7,
     this.target,
     this.dissolve = 0,
+    this.release,
   });
   final String name, body;
   final int paint;
@@ -253,6 +254,10 @@ class Act {
   /// The last frames faded into the first (an act that does not come
   /// back to where it began).
   final int dissolve;
+
+  /// When and from where (off its nose) what it sends out leaves it: the
+  /// spell itself is the game's.
+  final (double, Vector3)? release;
 }
 
 /// Every feeling and status effect, with the attack, the hurt and the

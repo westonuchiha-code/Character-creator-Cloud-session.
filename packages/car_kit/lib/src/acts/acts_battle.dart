@@ -486,19 +486,17 @@ final battleActs = <Act>[
     8,
     (p, t, r) {
       _idle(p, t);
-      // (Back on its tail with the lid shut, then the lid thrown open and
-      // the spell out of it.)
+      // (Back on its tail with the lid shut, then the lid thrown open
+      // for the spell.)
       const go = 1.2;
       _nose(p, _on(t, 0.2, go, 0.5));
-      p.x =
-          -0.9 +
-          key(t, [
-            (0.2, 0, E.io),
-            (go - 0.1, -0.25, E.io),
-            (go + 0.06, 0.25, E.inn),
-            (2.4, 0.2, E.lin),
-            (3, 0, E.io),
-          ]);
+      p.x = key(t, [
+        (0.2, 0, E.io),
+        (go - 0.1, -0.25, E.io),
+        (go + 0.06, 0.25, E.inn),
+        (2.4, 0.2, E.lin),
+        (3, 0, E.io),
+      ]);
       p.front += -0.08 * _on(t, go, 2.3, 0.08);
       p.roll += 0.012 * _on(t, go, 2.4, 0.1) * _wave(t, 0.1);
       _mouth(
@@ -516,21 +514,10 @@ final battleActs = <Act>[
       _eyes(p, 1 - 0.7 * _on(t, 0.2, go, 0.3), high: t > go && t < 2.4);
       p.flash = _flash(t, go + 0.06, 0.4);
     },
-    fx: [
-      ..._circle(0.15, until: 1.25),
-      // (Out of the lid, and what it does to whoever it was for.)
-      Fx(
-        vfx.fireStream,
-        1.26,
-        off: Vector3(-0.35, 0.35, 0),
-        aim: Vector3(1, 0.08, 0),
-        scale: 1.5,
-        until: 2.35,
-        stay: true,
-      ),
-      Fx(vfx.vapeFire, 1.5, off: Vector3(2.0, 0.1, 0), scale: 1.2),
-    ],
-    span: 5.0,
+    fx: [..._circle(0.15, until: 2.5)],
+    // (What comes out of the lid is the game's: any spell.)
+    release: (1.26, Vector3(-0.35, 0.35, 0)),
+    span: 4.0,
   ),
   _act(
     'battle_block_magic',

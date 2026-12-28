@@ -144,6 +144,7 @@ Act _act(
   double yaw = 1.08,
   double span = 3.6,
   int dissolve = 0,
+  (double, Vector3)? release,
 }) {
   final (body, paint) = _cars[car];
   final tall = const {
@@ -166,6 +167,7 @@ Act _act(
     fx: fx,
     yaw: yaw,
     dissolve: dissolve,
+    release: release,
     span: tall ? span + 0.3 : span,
     target: Vector3(0, tall ? 1.08 : 0.86, 0),
   );
