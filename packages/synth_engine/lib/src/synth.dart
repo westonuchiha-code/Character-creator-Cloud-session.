@@ -622,11 +622,12 @@ class AnalogSource extends Source {
 /// The owner's recording, up to four layers of it.
 class RecordingSource extends Source {
   final _play = [for (var i = 0; i < 4; i++) Player()];
+  Recording? _of;
   final _last = Float64List(4), _gl = Float64List(4), _gr = Float64List(4);
 
   @override
   void start(Voice v) {
-    final r = v.recording;
+    final r = _of = v.recording?.pick(v.note, v.touch);
     for (var i = 0; i < 4; i++) {
       _play[i].stop();
       _last[i] = 0;
@@ -660,15 +661,21 @@ class RecordingSource extends Source {
 
   @override
   void add(Voice v, Float64List l, Float64List r) {
-    final s = v.now, rec = v.recording;
+    final s = v.now, rec = _of;
     final level = s[_pRec];
-    if (rec == null || (level <= 0 && _gl[0] <= 0)) return;
+    if (rec == null || v.recording == null || (level <= 0 && _gl[0] <= 0)) {
+      return;
+    }
     final n = s[_pCopies].round();
     final each = level * 1.6 / math.sqrt(n);
+    // An instrument's note knows its own key.
+    final zone = rec.zone;
+    final root = zone?.root ?? s[_pRoot];
+    final keys = zone?.follows ?? true ? s[_pRkeys] : 0.0;
     for (var i = 0; i < n; i++) {
       final semis =
-          (v.key - s[_pRoot]) * s[_pRkeys] +
-          v.moved * (1 - s[_pRkeys]) +
+          (v.key - root) * keys +
+          v.moved * (1 - keys) +
           s[_pRsemis] -
           s[_pApart] * i;
       final to = math
@@ -807,6 +814,9 @@ class Voice {
   bool _two = false;
 
   bool get idle => amp.done;
+
+  /// How hard its key was pressed.
+  double get touch => _vel;
 
   void start(
     Settings s,

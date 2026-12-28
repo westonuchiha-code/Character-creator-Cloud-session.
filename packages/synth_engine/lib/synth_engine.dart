@@ -2,6 +2,7 @@
 /// morphing voices and recordings through the same filters, envelopes, LFOs and effects.
 library;
 
+export 'src/instrument.dart';
 export 'src/links.dart';
 export 'src/params.dart';
 export 'src/patch.dart';

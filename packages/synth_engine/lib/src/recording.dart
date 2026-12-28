@@ -3,6 +3,7 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'instrument.dart';
 import 'oscillator.dart' show windowedSinc;
 import 'patch.dart';
 import 'wav.dart';
@@ -10,23 +11,55 @@ import 'wav.dart';
 const _pad = 192;
 
 class Recording {
-  Recording._(this.data, this.rate, this.loopStart, this.loopEnd) {
+  Recording._(this.data, this.rate, this.loopStart, this.loopEnd, {this.zone})
+    : notes = const [] {
     levels.add(data);
     for (var i = 1; i < 4; i++) {
       levels.add([for (final c in levels.last) _halved(c)]);
     }
   }
 
+  Recording._instrument(this.notes)
+    : data = notes.first.data,
+      rate = notes.first.rate,
+      loopStart = 0,
+      loopEnd = 0,
+      zone = null;
+
+  /// An instrument's recorded notes; empty for an ordinary recording.
+  final List<Recording> notes;
+
+  /// Which keys play it, when it is one of an instrument's notes.
+  final Zone? zone;
+  int _turn = 0;
+
+  /// What to play for this key pressed this hard: the recording itself,
+  /// or one of an instrument's notes, each in turn when there are several
+  /// alike. Null for a key the instrument hasn't got.
+  Recording? pick(int key, double velocity) {
+    if (notes.isEmpty) return this;
+    var many = 0;
+    for (final n in notes) {
+      if (n.zone!.answers(key, velocity)) many++;
+    }
+    if (many == 0) return null;
+    var at = _turn++ % many;
+    for (final n in notes) {
+      if (n.zone!.answers(key, velocity) && at-- == 0) return n;
+    }
+    return null;
+  }
+
   /// One list per channel, with silence (or the loop going on) either
   /// side so reading between samples never runs out.
-  final List<Float64List> data;
+  final List<List<double>> data;
   final int rate;
 
   /// [data], then the same with its top octave taken off and every
   /// other sample dropped, three times over. Played more than an octave
   /// up, a recording is read from the one that has nothing left to fold
   /// back down.
-  final List<List<Float64List>> levels = [];
+  final List<List<List<double>>> levels = [];
 
   static final Float64List _half = () {
     const n = 47;
@@ -42,7 +75,35 @@ class Recording {
     return h;
   }();
 
-  static Float64List _halved(Float64List c) {
+  /// The same for an instrument, which is long: every other tap of this
+  /// filter is nothing and the two sides are alike, so most of the work can
+  /// be left out.
+  static Float32List _halved32(Float32List c) {
+    final h = _half, o = Float32List(c.length ~/ 2 + 1), n = c.length;
+    final side = Float64List.fromList([
+      for (var k = 1; k <= 23; k += 2) h[23 + k],
+    ]);
+    final middle = h[23];
+    for (var j = 0; j < o.length; j++) {
+      final at = 2 * j;
+      var v = at < n ? middle * c[at] : 0.0;
+      if (at >= 23 && at + 23 < n) {
+        for (var k = 0; k < 12; k++) {
+          v += side[k] * (c[at - 2 * k - 1] + c[at + 2 * k + 1]);
+        }
+      } else {
+        for (var k = 0; k < 12; k++) {
+          final a = at - 2 * k - 1, b = at + 2 * k + 1;
+          v += side[k] * ((a >= 0 && a < n ? c[a] : 0) + (b < n ? c[b] : 0));
+        }
+      }
+      o[j] = v;
+    }
+    return o;
+  }
+
+  static List<double> _halved(List<double> c) {
+    if (c is Float32List) return _halved32(c);
     final h = _half, o = Float64List(c.length ~/ 2 + 1);
     for (var j = 0; j < o.length; j++) {
       var v = 0.0;
@@ -60,7 +121,7 @@ class Recording {
   /// In samples of [data]; [loopEnd] is 0 when it doesn't loop.
   final int loopStart, loopEnd;
 
-  bool get stereo => data.length > 1;
+  bool get stereo => data.length > 1 || notes.any((n) => n.data.length > 1);
   int get start => _pad;
   int get end => data[0].length - _pad;
 
@@ -78,29 +139,78 @@ class Recording {
   ];
 
   static Recording prepare(Audio a, Patch p) {
+    final map = a.map;
+    if (map == null) return _one(a, p, null);
+    return Recording._instrument([
+      for (final z in map.zones)
+        _one(
+          Audio([for (final c in a.channels) _part(c, z)], z.rate ?? a.rate),
+          p,
+          z,
+        ),
+    ]);
+  }
+
+  static Float64List _part(List<double> c, Zone z) {
+    final o = Float64List(z.to - z.from);
+    for (var i = 0; i < o.length; i++) {
+      o[i] = c[z.from + i] * z.gain;
+    }
+    return o;
+  }
+
+  static Recording _one(Audio a, Patch p, Zone? zone) {
     final n = a.length;
     var from = (p['rec.start'] * n).round(), to = (p['rec.end'] * n).round();
     if (to < from) (from, to) = (to, from);
     if (to - from < 64) to = math.min(n, from + 64);
     if (to - from < 64) from = math.max(0, to - 64);
-    var ch = [for (final c in a.channels) Float64List.sublistView(c, from, to)];
+    var ch = [
+      for (final c in a.channels)
+        c is Float64List
+            ? Float64List.sublistView(c, from, to)
+            : Float64List.fromList(c.sublist(from, to)),
+    ];
     if (p['rec.reverse'] > 0.5) {
       ch = [for (final c in ch) Float64List.fromList(c.reversed.toList())];
     }
     ch = stretch(ch, a.rate, p['rec.stretch']);
-    ch = _level(ch, a.rate);
+    // An instrument's notes are level with each other already.
+    if (zone == null) ch = _level(ch, a.rate);
+    List<double> done(Float64List c, int? ls, int le) {
+      final o = _padded(c, ls, le);
+      return zone == null ? o : Float32List.fromList(o);
+    }
+
     final len = ch[0].length;
     final loop = p['rec.loop'].round();
     var ls = (p['rec.loopStart'] * len).round();
     var le = (p['rec.loopEnd'] * len).round();
     if (le < ls) (ls, le) = (le, ls);
+    // A loop the maker put in a note is used as it is, unless the note was
+    // cut or turned round, or another loop is asked for.
+    if (zone?.loop case (final x, final y)
+        when loop == 0 &&
+            to - from == n &&
+            len == n &&
+            p['rec.reverse'] < 0.5) {
+      _edges(ch, a.rate, both: false);
+      return Recording._(
+        [for (final c in ch) done(c.sublist(0, y), x, y)],
+        a.rate,
+        x + _pad,
+        y + _pad,
+        zone: zone,
+      );
+    }
     if (loop == 0 || le - ls < 64) {
       _edges(ch, a.rate, both: true);
       return Recording._(
-        [for (final c in ch) _padded(c, null, 0)],
+        [for (final c in ch) done(c, null, 0)],
         a.rate,
         0,
         0,
+        zone: zone,
       );
     }
     _edges(ch, a.rate, both: false);
@@ -135,10 +245,11 @@ class Recording {
       ];
     }
     return Recording._(
-      [for (final c in ch) _padded(c, ls, le)],
+      [for (final c in ch) done(c, ls, le)],
       a.rate,
       ls + _pad,
       le + _pad,
+      zone: zone,
     );
   }
 
@@ -421,6 +532,9 @@ final Float64List _between = () {
   return t;
 }();
 
+final _no64 = Float64List(0);
+final _no32 = Float32List(0);
+
 /// Plays a [Recording] at any speed.
 class Player {
   double _at = 0;
@@ -464,8 +578,14 @@ class Player {
         : 3;
     final data = r.levels[lv];
     final a = data[0], b = data.length > 1 ? data[1] : data[0];
+    // Known to be the one kind or the other, each is read much faster.
+    final a64 = a is Float64List ? a : _no64;
+    final b64 = b is Float64List ? b : _no64;
+    final a32 = a is Float32List ? a : _no32;
+    final b32 = b is Float32List ? b : _no32;
+    final half = a is Float32List;
     final scale = 1 / (1 << lv);
-    final two = !identical(l, rt), wide = r.stereo;
+    final two = !identical(l, rt), wide = data.length > 1;
     var speed = s0;
     final ds = (s1 - s0) / n;
     var gl = gl0, gr = gr0;
@@ -482,8 +602,13 @@ class Player {
         for (var k = 0; k < _taps; k++) {
           final c0 = _between[o + k];
           final c = c0 + (_between[o + k + _taps] - c0) * v;
-          x += a[base + k] * c;
-          if (wide) y += b[base + k] * c;
+          if (half) {
+            x += a32[base + k] * c;
+            if (wide) y += b32[base + k] * c;
+          } else {
+            x += a64[base + k] * c;
+            if (wide) y += b64[base + k] * c;
+          }
         }
         if (!wide) y = x;
         if (two) {

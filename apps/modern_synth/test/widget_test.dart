@@ -299,6 +299,36 @@ void main() {
     await b.close();
   });
 
+  testWidgets('an instrument file: who made it, its terms, and played as it '
+      'was recorded', (tester) async {
+    final b = await openScreen(tester, phone);
+    final c = b.c;
+    await _goTo(tester, 'rec');
+    await giveRecording(b, await tester.runAsync(smallInstrument) ?? knock());
+    await tester.pumpAndSettle();
+    expect(find.text('Small harp'), findsOneWidget);
+    expect(_key('trim'), findsNothing);
+    expect(b.out.made!.notes, hasLength(2));
+
+    c.turn('filter.cutoff', 300);
+    await tester.ensureVisible(_key('as-recorded'));
+    await tester.tap(_key('as-recorded'));
+    await tester.pumpAndSettle();
+    expect(c['osc1.level'], 0);
+    expect(c['rec.level'], 0.8);
+    expect(c['filter.cutoff'], 20000);
+    c.undo();
+    expect(c['osc1.level'], greaterThan(0));
+
+    await tester.ensureVisible(_key('terms'));
+    await tester.tap(_key('terms'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Use it for anything.'), findsOneWidget);
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    await b.close();
+  });
+
   testWidgets('connections: made, changed and taken away on their page, '
       'each one step to undo', (tester) async {
     final b = await openScreen(tester, phone);

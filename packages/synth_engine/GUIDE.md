@@ -57,6 +57,28 @@ hear it and `"osc1": {"level": 0}` to hear only it. Sounds saved in the
 app are in the Asset Locker: `Presets/<name>.json`, the WAV it uses in
 `Recordings/`, WAVs made from it in `Samples/`.
 
+## Real instruments
+
+An instrument is one WAV with all its recorded notes in a row and a map in
+it: which keys and which touch play which. A sound uses it as its
+`recording`, and every `rec` control works on it (`rec.root` doesn't: each
+note knows its own key). To make one from a set of recordings:
+
+    dart run synth_engine:instrument SET --out cello.wav --name "Solo cello" \
+        --maker "Who recorded it" --licence SET/LICENSE --play
+
+`SET` is an `.sfz` file, or a folder of WAVs with the note in their names
+(`Cello_A#3_mf_rr2.wav`); `--only` and `--not` choose among them, such as
+one way of playing. `--play` also writes a plain sound that uses it. It
+cuts silence, evens out the loudness, finds notes named in the wrong octave
+and says which sound out of tune. The licence goes inside the file: only
+use sets whose maker's own words clearly allow it. The files are big: keep
+them out of git.
+
+A bowed or blown note ends where its recording does. To hold it for as long
+as the key: `"rec": {"loop": "round", "loopStart": 0.3, "loopEnd": 0.8,
+"loopFade": 0.4}`.
+
 ## How a sound goes through it
 
 Each note: oscillators 1 to 3, sub, noise, the FM part, the morphing

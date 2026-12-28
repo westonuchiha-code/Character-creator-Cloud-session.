@@ -107,7 +107,6 @@ class Report {
     );
   }
 
-  /// The pitch most of it agrees on.
   static double? _pitch(Float64List x, int rate) {
     final found = <double>[];
     const win = 2048;
@@ -151,8 +150,11 @@ class Report {
   }
 }
 
+/// The pitch in Hz that most of [x] agrees on, or null.
+double? pitchOf(Float64List x, int rate) => Report._pitch(x, rate);
+
 /// Power at each frequency of [size] samples from [from].
-Float64List spectrum(Float64List x, int from, int size) {
+Float64List spectrum(List<double> x, int from, int size) {
   final re = Float64List(size), im = Float64List(size);
   for (var i = 0; i < size && from + i < x.length; i++) {
     re[i] = x[from + i] * (0.5 - 0.5 * math.cos(2 * math.pi * i / size));

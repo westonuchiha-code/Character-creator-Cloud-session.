@@ -9,6 +9,8 @@ import 'package:modern_synth/src/controller.dart';
 import 'package:modern_synth/src/output.dart';
 import 'package:synth_engine/synth_engine.dart';
 
+import 'support.dart' show smallInstrument;
+
 class Heard implements SynthOutput {
   final on = <int>[], off = <int>[];
   Patch? last;
@@ -228,6 +230,38 @@ void main() {
     c.setSide(1);
     expect(c.recording, isNotNull);
     await c.keepNow();
+    again.dispose();
+  });
+
+  test('an instrument is saved with the sound, its maker and licence inside, '
+      'and plays the same from the files and after a restart', () async {
+    await c.init();
+    final locker = AssetLocker.atDirectory(
+      'modern_synth',
+      Directory('${dir.path}/locker'),
+    );
+    await c.setRecording(await smallInstrument());
+    c.setAll(plainInstrument);
+    const notes = [PlayedNote(62, 0, 0.3), PlayedNote(70, 0.4, 0.3)];
+    final info = await c.saveSound(
+      locker,
+      c.patch.copyWith(name: 'Harp', play: notes),
+    );
+    final (wav, _) = await c.toWav(notes);
+    final file = File('${dir.path}/locker/${info.dataPath}');
+    final p = Patch.fromText(file.readAsStringSync());
+    final a = readWav(
+      File('${file.parent.path}/${p.recording}').readAsBytesSync(),
+    );
+    expect(a.map!.maker, 'A maker');
+    expect(a.map!.licence, 'Use it for anything.');
+    expect(writeWav(render(p, recording: a)), wav);
+
+    await c.keepNow();
+    final again = SynthController(output: Heard(), storage: c.storage);
+    await again.init();
+    final (same, _) = await again.toWav(notes);
+    expect(same, wav);
     again.dispose();
   });
 

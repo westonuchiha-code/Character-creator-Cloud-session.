@@ -8,6 +8,7 @@ import 'package:app_shell/app_shell.dart';
 import 'package:audio_kit/audio_kit.dart' show MicRecorder, MicState;
 import 'package:file_selector/file_selector.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:synth_engine/synth_engine.dart';
 
 import '../controller.dart';
 import 'look.dart';
@@ -137,7 +138,7 @@ class _RecordingCardState extends State<RecordingCard> {
   Widget build(BuildContext context) {
     final c = _c;
     return Panel(
-      title: 'Your recording',
+      title: 'Recording or instrument',
       color: Look.sky,
       trailing: Watch<bool>(
         on: c,
@@ -211,10 +212,14 @@ class _RecordingCardState extends State<RecordingCard> {
                 ? const Text(
                     'Record a sound with the microphone or open one, then '
                     'play it on the keys. It goes through the same filter, '
-                    'envelopes and effects as the oscillators.',
+                    'envelopes and effects as the oscillators. Instrument '
+                    'files (a real piano or violin, note by note) open the '
+                    'same way.',
                     style: TextStyle(color: Look.dim, height: 1.35),
                   )
-                : _Loaded(c: c, r: r),
+                : r.audio.map == null
+                ? _Loaded(c: c, r: r)
+                : _Instrument(c: c, map: r.audio.map!),
           ),
         ],
       ),
@@ -268,6 +273,84 @@ class _Loaded extends StatelessWidget {
           ),
         ),
         OnlyThis(c: c, level: 'rec.level', what: 'the recording'),
+      ],
+    );
+  }
+}
+
+/// A real instrument: what it is, who recorded it, and the way to hear it
+/// as it was recorded.
+class _Instrument extends StatelessWidget {
+  const _Instrument({required this.c, required this.map});
+
+  final SynthController c;
+  final Keymap map;
+
+  void _terms(BuildContext context) => showDialog<void>(
+    context: context,
+    builder: (context) => AlertDialog(
+      scrollable: true,
+      title: Text(map.name),
+      content: Text(
+        [
+          'Recorded by ${map.maker}',
+          if (map.source.isNotEmpty) map.source,
+          map.licence,
+        ].join('\n\n'),
+        key: const ValueKey('terms-text'),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('OK'),
+        ),
+      ],
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final touches = map.touches;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          map.name,
+          key: const ValueKey('instrument'),
+          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          'Recorded by ${map.maker}. ${map.zones.length} recorded notes, '
+          '${noteName(map.low)} to ${noteName(map.high)}'
+          '${touches > 1 ? ', $touches touches from soft to hard' : ''}.',
+          style: const TextStyle(color: Look.dim, height: 1.35),
+        ),
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            _Source(
+              key: const ValueKey('as-recorded'),
+              icon: Icons.hearing_rounded,
+              label: 'Play it as recorded',
+              color: Look.gold,
+              onTap: () => c.setAll({
+                for (final id in sourceLevels) id: 0,
+                ...plainInstrument,
+              }),
+            ),
+            _Source(
+              key: const ValueKey('terms'),
+              icon: Icons.description_outlined,
+              label: 'Who made it and its terms',
+              color: Look.sky,
+              onTap: () => _terms(context),
+            ),
+          ],
+        ),
       ],
     );
   }

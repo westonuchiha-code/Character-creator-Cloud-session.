@@ -579,6 +579,7 @@ Modern Synth (`apps/modern_synth`) saves to the Asset Locker:
 | the sound as a WAV | `Samples/` | 48 kHz, 16 bit, stereo: any engine plays it |
 | the sound itself | `Presets/<id>.json`, tag `synth sound` | a readable text file, `"format": "synth-sound/1"` |
 | the recording it uses | `Recordings/<id>.wav` | named in the sound by its path from the sound file |
+| an instrument it uses | `Recordings/<id>.wav` | the same, with the map of its notes, its maker and its licence inside (`synI` chunk, JSON); other programs see an ordinary WAV of all its notes in a row |
 
 A game only needs the WAV. To change a sound or make versions of it
 (higher, longer, other notes) without the app:

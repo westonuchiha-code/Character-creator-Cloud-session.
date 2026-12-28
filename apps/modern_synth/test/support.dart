@@ -138,3 +138,26 @@ Future<void> giveRecording(Bench b, LoadedRecording r) async {
   });
   await b.tester.pump();
 }
+
+/// An instrument of two notes, as its file would arrive.
+Future<LoadedRecording> smallInstrument() {
+  Audio note(int key) => Audio([
+    Float64List.fromList([
+      for (var i = 0; i < 9000; i++)
+        0.5 *
+            math.exp(-i / 3000) *
+            math.sin(2 * math.pi * hz(key + 0.0) * i / 44100),
+    ]),
+  ], 44100);
+  final a = buildInstrument(
+    [
+      Take('a', root: 60, low: 48, high: 63),
+      Take('b', root: 67, low: 64, high: 80),
+    ],
+    read: (f) => note(f == 'a' ? 60 : 67),
+    name: 'Small harp',
+    maker: 'A maker',
+    licence: 'Use it for anything.',
+  );
+  return SynthController.read('harp.wav', writeWav(a));
+}

@@ -125,7 +125,12 @@ void main() {
     }
     testWidgets('rec_$where', (tester) async {
       final b = await open(tester, size, pixels, page: 'rec');
-      await giveRecording(b, knock());
+      await giveRecording(
+        b,
+        const bool.fromEnvironment('INSTRUMENT')
+            ? (await tester.runAsync(smallInstrument))!
+            : knock(),
+      );
       await tester.runAsync(() async {
         b.c.setAll({
           'rec.start': 0.02,

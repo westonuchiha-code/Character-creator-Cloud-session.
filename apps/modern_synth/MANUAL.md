@@ -45,7 +45,7 @@ exact number. The arrow at the top undoes your last changes.
 - **Connections**: lets anything move anything (below).
 - **Layers**: several sounds at once, or a split keyboard (below).
 - **Two sounds**: turns one sound into another (below).
-- **Recording**: your own sounds (below).
+- **Recording**: your own sounds, and real instruments (below).
 - **Effects**: the row of names on top shows which are on; tap one to go to
   it. Overdrive, crush (an old console's grit), vowel (it talks), shift
   (robots and metal), flanger, tone, phaser, echo, ensemble, rotary speaker,
@@ -137,6 +137,20 @@ Everything on the other pages works on the recording as well: filter,
 envelopes, motion and effects.
 
 Only WAV files can be opened.
+
+### Real instruments
+
+An instrument file is a real piano, violin or drum kit, recorded note by
+note, soft and hard. It opens the same way as your own recordings: put it on
+your phone, then **Open a WAV file**. The page says who recorded it.
+
+- **Play it as recorded** turns everything else off, so you hear the real
+  thing. Then change it like any other sound: filter, effects, layers, or
+  turn it into another sound.
+- **Who made it and its terms** shows the maker's licence, which stays inside
+  the file.
+- Bowed and blown notes end when the recording does. Turn **Loop** on to hold
+  them for as long as you like.
 
 ## Saving
 
