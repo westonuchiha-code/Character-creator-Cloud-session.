@@ -4037,6 +4037,10 @@ a game that wants none hides the nodes.
   24 mm off the glass all the way. `CarPose.allOpen` leaves them down.
 - **`washer.right`** and **`washer.left`**: the nozzles, on the bonnet
   (under its node, so they go up with it) or on the nose of a cab-over.
+- **Damage**: the wipers go with the `windscreen` part, bent further off the
+  glass at each stage and still there when it is smashed
+  (`wiper.driver.damaged`... under the wiper's own node, so they still
+  wipe); the nozzles go with `bonnet`.
 
 `extras.gameData.wipers` (file axes, metres, seconds):
 

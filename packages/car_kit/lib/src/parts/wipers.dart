@@ -5,8 +5,8 @@
 ///
 /// They sweep together, as most cars' do: each is hinged at its driver's
 /// end, the driver's blade going up to the driver's own pillar. They lie
-/// close on the glass (all of them within [wiperReach] of it), and are
-/// good at every stage of damage.
+/// close on the glass (all of them within [wiperReach] of it), and are bent
+/// off it with a broken windscreen (damage/damage.dart).
 library;
 
 import 'dart:math' as math;

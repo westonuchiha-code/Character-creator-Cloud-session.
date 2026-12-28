@@ -1586,7 +1586,8 @@ Categories and pages:
   nothing to choose. In the exported car the wipers are parts a game can
   move across the glass, and the file says where the washers' water comes
   out and where it lands; the water is two effects on the Effects screen,
-  **washer_jet** and **washer_splash**.
+  **washer_jet** and **washer_splash**. They take damage too: the wipers
+  bend with the windscreen, the nozzles with the bonnet.
 - **Feelings**: a car saved as a .glb can act out 107 feelings and status
   effects (happy, angry, asleep, poisoned, healing...) with its own parts:
   it hops and leans on its springs, winks its pop-up lamps, flaps its
