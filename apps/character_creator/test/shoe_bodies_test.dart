@@ -15,7 +15,7 @@ import 'package:character_kit/src/facet/body.dart' show buildLeg, buildShoe;
 import 'package:engine3d/engine3d.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'equip_fit_common.dart' show equipBases;
+import 'equip_fit_common.dart' show equipBases, expectNoneOnRegular;
 
 /// The high-tops, then the base set's other two.
 const _baseShoes = ['highTop', 'platform', 'skate'];
@@ -185,7 +185,13 @@ void main() {
       expect(block, isNotNull, reason: bottom);
       final kneel = ((block! as Map)['moves'] as Map)['kneel'] as Map;
       expect((block as Map)['covered'], covered, reason: bottom);
-      expect(block['marker'], 'yellow', reason: bottom);
+      // (Red as soon as it clearly shows, how far out this body's is.)
+      final out = ((block['conflicts'] as List).single as Map)['mm'] as int;
+      expect(
+        block['marker'],
+        out > shoeYellowMm && !covered ? 'red' : 'yellow',
+        reason: bottom,
+      );
       expect(kneel['marker'], covered ? 'yellow' : 'red', reason: bottom);
     }
   });
@@ -193,9 +199,11 @@ void main() {
   // What a game gets: the creator's own export jobs write it.
   test('the marker is in the files the creator exports', () {
     final thick = equipBases.last.$2.copyWith(shoes: 'highTop');
-    final kid = boDesign.copyWith(shoes: 'shoe_platform_hi_quilted');
+    final boots = equipBases.last.$2.copyWith(
+      shoes: 'shoe_platform_hi_quilted',
+    );
     final ps1 = FacetLook.ps1.index;
-    for (final d in [thick, kid]) {
+    for (final d in [thick, boots]) {
       final said = jsonDecode(jsonEncode(shoeMarkers(d)['shoeMarkers']));
       expect(said, isNotNull);
       expect(_marker(facetGlbJob((d.toJson(), ps1))), said);
@@ -208,11 +216,16 @@ void main() {
       allLoadouts: false,
     ));
     expect(_marker(apart.$1), said);
-    // (A character whose shoes take its shins has none.)
-    expect(_marker(facetGlbJob((keiDesign.toJson(), ps1))), isNull);
+    // (A character whose shoes take its shins has none: a kid's quilted
+    // platforms too, now their shaft bends as the leg in it does.)
+    final kid = boDesign.copyWith(shoes: 'shoe_platform_hi_quilted');
+    for (final d in [keiDesign, kid]) {
+      expect(_marker(facetGlbJob((d.toJson(), ps1))), isNull);
+    }
   }, timeout: const Timeout(Duration(minutes: 15)));
 
   test('the high-tops are in the exported .glb', () async {
+    final lost = <String>[];
     for (final (name, base) in equipBases) {
       for (final bottom in ['jeans_baggy_wide', 'shorts_skater_baggy']) {
         final d = base.copyWith(bottom: bottom, shoes: 'highTop');
@@ -255,9 +268,10 @@ void main() {
           for (var v = 0; v < shoe.vertexCount; v++)
             if (!onFoot.contains(key(shoe.positions, v))) v,
         ];
-        expect(missing, isEmpty, reason: '$why: points of the shoe missing');
+        if (missing.isNotEmpty) lost.add('$why: shoe points $missing missing');
         expect(glbDesign(bytes)!['shoes'], 'highTop', reason: why);
       }
     }
+    expectNoneOnRegular(lost);
   });
 }

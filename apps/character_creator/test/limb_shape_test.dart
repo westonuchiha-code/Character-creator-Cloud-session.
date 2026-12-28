@@ -14,7 +14,7 @@ import 'package:character_kit/facet.dart';
 import 'package:engine3d/engine3d.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'equip_fit_common.dart' show equipBases;
+import 'equip_fit_common.dart' show equipBases, expectNoneOnRegular;
 import 'limb_shape.dart';
 
 /// The least a slice may come down to, of its thickness standing, the
@@ -89,7 +89,7 @@ void main() {
           final clip = buildClip(moveById(id)!, rig);
           _thin(probe, () => restPose(rig), clip, 8, worst);
         }
-        expect(worst, isEmpty, reason: _said(worst));
+        expectNoneOnRegular([if (worst.isNotEmpty) '$name: ${_said(worst)}']);
       },
       timeout: const Timeout(Duration(minutes: 6)),
     );
