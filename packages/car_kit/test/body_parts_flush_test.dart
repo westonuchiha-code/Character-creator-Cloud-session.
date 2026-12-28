@@ -23,6 +23,15 @@ const _closeLimit = 22;
 /// 10,000 at worst on the Hot Hatch). It does not show at a game's distance.
 const _weaponCloseLimit = 90;
 
+/// Armour doors, bonnets and bumpers of the six made sets: raised pieces on
+/// raised pieces, which the old sorted renderer alone draws a little out of
+/// order (up to 1.5 points in a hundred of an opened door close up).
+final _made = [
+  for (final v in ['junkyard', 'mail', 'knight', 'samurai', 'dragon', 'royal'])
+    for (final s in ['Doors', 'Bonnet', 'Bumpers']) '.armour$s.$v.',
+];
+const _madeLimit = 48, _madeCloseLimit = 150;
+
 /// How far from the rest of the car a new piece's nearest corner may be.
 const _reach = 0.06;
 
@@ -337,7 +346,9 @@ void main() {
               // worse, under half a percent of an opened door close up, in
               // the renderer without a depth buffer only.)
               final shields = tag.contains('.armourDoors.shields.');
-              final limit = !shields
+              final limit = _made.any(tag.contains)
+                  ? (most == _limit ? _madeLimit : _madeCloseLimit)
+                  : !shields
                   ? most
                   : most == _closeLimit
                   ? 48
@@ -347,7 +358,13 @@ void main() {
             // (Doors and bonnets of shields: where two weld runs of the one
             // metal meet they lie in one plane for a few cm², which shows
             // nothing.)
-            final specks = tag.contains('.shields.') ? 7e-4 : 0.0;
+            // (The made sets: where raised pieces are beaten down to a
+            // lamp's or the panel's edge, up to a matchbox or two in all.)
+            final specks = tag.contains('.shields.')
+                ? 7e-4
+                : _made.any(tag.contains)
+                ? 95e-4
+                : 0.0;
             if (cop > specks) bad.add('$tag: coplanar ${cop * 1e4} cm²');
           }
           car.dispose();

@@ -10,7 +10,9 @@ part of 'armour_build.dart';
 class _Relief {
   _Relief(this.on, this.f, this._sorts, {required this.lid})
     : wide = (on.u1 - on.u0) / 2,
-      long = on.v1 - on.v0;
+      long = on.v1 - on.v0 {
+    on.step = 0.1;
+  }
   final _Shape on;
   final Facets f;
   final List<(int, Vector3)> _sorts;
@@ -92,6 +94,13 @@ class _Relief {
       );
       // (Only where the panel is, in a length for each of its folds.)
       const n = 12;
+      // (A hair inside it: at the panel's edge its own edge is there.)
+      final ex = b.$1 - a.$1, ey = b.$2 - a.$2;
+      final el = math.max(1e-6, math.sqrt(ex * ex + ey * ey));
+      final into = (mid.$1 - a.$1) * -ey + (mid.$2 - a.$2) * ex > 0
+          ? 0.0012
+          : -0.0012;
+      final (ix, iy) = (-ey / el * into, ex / el * into);
       int? from;
       var flat = -1;
       void end(int k) {
@@ -104,10 +113,10 @@ class _Relief {
         way.addScaled(out, -way.dot(out));
         f.face(
           [
-            at(ax, ay, ah),
-            at(bx, by, bh),
-            at(bx, by + flare, foot),
-            at(ax, ay + flare, foot),
+            at(ax + ix, ay + iy, ah),
+            at(bx + ix, by + iy, bh),
+            at(bx + ix, by + iy + flare, foot),
+            at(ax + ix, ay + iy + flare, foot),
           ],
           sides,
           toward: flare > 0 ? out : way,
@@ -132,7 +141,7 @@ class _Relief {
     }
   }
 
-  /// A strip from [a] to [b], [w] wide, its top [h] high.
+  /// A strip from [a] to [b], [w] wide, its top [h] high ([end]: at [b]).
   void strap(
     _P2 a,
     _P2 b,
@@ -140,22 +149,32 @@ class _Relief {
     double h,
     Fitted cover, {
     double foot = 0.002,
+    double? end,
   }) {
     final dx = b.$1 - a.$1, dy = b.$2 - a.$2;
     final l = math.sqrt(dx * dx + dy * dy);
     if (l < 1e-6) return;
     final (nx, ny) = (-dy / l * w / 2, dx / l * w / 2);
-    tile(
-      [
-        (a.$1 + nx, a.$2 + ny, h),
-        (b.$1 + nx, b.$2 + ny, h),
-        (b.$1 - nx, b.$2 - ny, h),
-        (a.$1 - nx, a.$2 - ny, h),
-      ],
-      cover,
-      sides: cover,
-      foot: foot,
-    );
+    // (In short lengths: a long one sorts badly over what it crosses.)
+    final n = (l / 0.3).ceil();
+    _P3 on(int k, double e) {
+      final t = k / n;
+      return (
+        a.$1 + dx * t + nx * e,
+        a.$2 + dy * t + ny * e,
+        h + ((end ?? h) - h) * t,
+      );
+    }
+
+    for (var k = 0; k < n; k++) {
+      tile(
+        [on(k, 1), on(k + 1, 1), on(k + 1, -1), on(k, -1)],
+        cover,
+        sides: cover,
+        foot: foot,
+        only: (i) => i.isEven || (i == 1 ? k == n - 1 : k == 0),
+      );
+    }
   }
 
   /// A flat round of [n] sides.
@@ -628,7 +647,7 @@ extension _Remade on _Armour {
       ..hem(l * 0.76, l * 0.2, h: 0.03);
     r.layer(2);
     for (final x in [-0.62, 0.0, 0.62]) {
-      r.strap((w * x, 0), (w * x, l * 0.8), 0.05, 0.036, _trim);
+      r.strap((w * x, 0), (w * x, l * 0.76), 0.05, 0.036, _trim);
     }
     r
       ..layer(2.5)
@@ -883,7 +902,14 @@ extension _Remade on _Armour {
       ..flutes(c, far, 0.014, 0.03, _plate, _other, middle: 0.034)
       ..layer(1);
     for (var i = 1; i < n; i++) {
-      r.strap(c, far[i], 0.016, i.isEven ? 0.024 : 0.04, _trim);
+      r.strap(
+        c,
+        far[i],
+        0.016,
+        0.044 + i % 3 * 0.001,
+        _trim,
+        end: i.isEven ? 0.024 : 0.04,
+      );
     }
     // Its neck guard's lames across the front.
     r
@@ -1096,8 +1122,6 @@ extension _Remade on _Armour {
     final c = (0.0, l * 0.5);
     final s = math.min(l * 0.3, w * 0.34);
     r
-      ..layer(0)
-      ..tile([(-w, 0, 0.01), (w, 0, 0.01), (w, l, 0.01), (-w, l, 0.01)], _plate)
       ..layer(1)
       ..border(0.036, 0.03, _trim);
     // Fluted columns at its ends.

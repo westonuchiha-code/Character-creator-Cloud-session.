@@ -472,7 +472,11 @@ class _Shape {
   Vector3 at(double u, double v, double h) => panel.at(u, v, skin(u, v) + h);
 
   double low(double u, double v, double h) =>
-      math.min(h, _Cut.edge + inside(u, v) * 0.7);
+      math.min(h, _Cut.edge + h * step + inside(u, v) * 0.7);
+
+  /// How much higher a higher piece stands at the edge, so two of them
+  /// beaten down to it never share a plane.
+  double step = 0;
 
   /// The face [q], cut where the panel folds and at its edge. [free]: it
   /// lies on the shields, not one of them.
