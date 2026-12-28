@@ -89,6 +89,7 @@ class LowTrousers {
     this.stack = 0,
     this.stitch = false,
     this.girth = 0.0016,
+    this.crisp = false,
   });
   final LowCloth cloth;
   final LowWaist waist;
@@ -103,6 +104,10 @@ class LowTrousers {
 
   /// How many metres a degree round the leg is.
   final double girth;
+
+  /// Whether it is painted as `ps2_denim_paint.dart` does: dark even denim,
+  /// every seam sharp.
+  final bool crisp;
 }
 
 extension _TrouserPaint on _Ps2Painter {
@@ -284,6 +289,7 @@ extension _TrouserPaint on _Ps2Painter {
   }
 
   _Rgb trouserLeg(LowTrousers w, _At p) {
+    if (w.crisp) return denimLeg(w, p);
     final psi = p.col % 360, kn = f.kneeY;
     final a = psi > 180 ? psi - 360 : psi;
     final hem = m.marks['legHem']! + 0.0, cuff = m.marks['legCuff'];
@@ -886,6 +892,7 @@ extension _TrouserPaint on _Ps2Painter {
   // ------------------------------------------------ the hips
 
   _Rgb trouserHips(LowTrousers w, _At p, double top) {
+    if (w.crisp) return denimHips(w, p, top);
     final d = top - p.y;
     final front = p.nz > 0;
     final ax = p.x.abs();

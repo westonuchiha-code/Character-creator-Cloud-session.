@@ -551,7 +551,11 @@ class Ps2Model {
 
     // The trousers' own top, [ease] off the body.
     V3 Function(double) lower(double y, double off) {
-      final ease = bottom.bare ? off * 0.25 : off;
+      final ease = bottom.bare
+          ? off * 0.25
+          : bottom.close
+          ? off * 0.5
+          : off;
       final b = _body(math.max(y, cr));
       return (deg) => _seat(
         _ring(
@@ -717,7 +721,11 @@ class Ps2Model {
             weight ?? _legWeight(y),
             // (A bare leg thins or fills out over a longer way: under
             // no cloth, a step there shows.)
-            leg: rSmooth(yc, yc - (bottom.bare ? 0.17 : 0.08), y),
+            leg: rSmooth(
+              yc,
+              yc - (bottom.bare || bottom.close ? 0.17 : 0.08),
+              y,
+            ),
             side: 1,
           ),
         );

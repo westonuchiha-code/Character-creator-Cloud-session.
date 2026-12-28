@@ -5466,7 +5466,10 @@ A chooses, B closes):
   pocket, ripped, bleached, puddling, barrel, skinny, shredded, carpenter),
   flares, cargos, track trousers, capris, leggings and shorts, each with its
   own colours, stitching, buttons or metal to change. The low ones show the
-  waist under a cropped top; the high ones come up over it. **Skirts** are
+  waist under a cropped top; the high ones come up over it. **Faded dark
+  bootcut** lies right on the body from the waist to the knee, so it always has
+  the hips your sliders give; its cloth, stitching and button each have a
+  colour of their own. **Skirts** are
   on the same page, 24 of them (pleated, ruffled, plain and tight minis,
   denim, leather with fringe or lacing, satin, metallic, sequins, plaid,
   dots, stripes, herringbone, flowers, one long on one side), each with

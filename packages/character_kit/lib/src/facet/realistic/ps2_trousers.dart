@@ -52,7 +52,19 @@ extension _Ps2Trousers on Ps2Model {
       final t = part(y).clamp(-1.0, 1.0);
       double of(int col) => rTab(cut.wide, t, stride: 4, col: col);
       final least = of(2) * s;
-      final r = _slim(math.max(y, 0.085 * s), of(1), of(3));
+      var r = _slim(math.max(y, 0.085 * s), of(1), of(3));
+      if (bottom.close) {
+        // (On the leg itself down to the knee, let go under it.)
+        final b = _skinLeg(y);
+        final k = rSmooth(kn - 0.16 * s, kn + 0.03 * s, y);
+        const e = LowBottomCut.cloth;
+        r = (
+          front: _lerp(r.front, b.front + e, k),
+          out: _lerp(r.out, b.out + e, k),
+          back: _lerp(r.back, b.back + e, k),
+          inn: _lerp(r.inn, b.inn + e, k),
+        );
+      }
       return (
         front: math.max(r.front, least) + off,
         out: math.max(r.out, least) + off,
@@ -75,8 +87,15 @@ extension _Ps2Trousers on Ps2Model {
 
     // (Above, at and under the knee: three to go round its bend.)
     final places = [
-      top,
-      (top + kn) / 2 + 0.03 * s,
+      if (bottom.close) ...[
+        // (The bare leg's own rows.)
+        _crotchY - 0.05 * s,
+        _crotchY - 0.12 * s,
+        (_crotchY - 0.05 * s + kn) / 2,
+      ] else ...[
+        top,
+        (top + kn) / 2 + 0.03 * s,
+      ],
       kn + 0.055,
       kn,
       kn - 0.055,

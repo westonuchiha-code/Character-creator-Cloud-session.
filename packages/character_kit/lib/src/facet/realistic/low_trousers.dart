@@ -359,22 +359,26 @@ final lowTrousers = <LowPart>[
     id: 'low_jeans_bootcut',
     slot: PartSlot.bottom,
     label: 'Faded dark bootcut',
-    cut: LowBottomCut(LowLegCuts.boot, loose: false, rise: 0.02),
-    paint: LowBottomPaint(
-      const LowTrousers(sewn: {LowSewn.whiskers}, fade: 0.75, folds: 0.4),
-    ),
+    cut: LowBottomCut.close(LowLegCuts.boot),
+    paint: LowBottomPaint(const LowTrousers(crisp: true)),
     own: const {
-      ColorChannel.bottom: 0xFF3E5670,
-      ColorChannel.bottomMetal: 0xFFB08850,
+      ColorChannel.bottom: 0xFF2F4262,
+      ColorChannel.bottomTrim: 0xFFD6AE72,
+      ColorChannel.bottomMetal: 0xFFC09858,
     },
-    names: const {ColorChannel.bottomMetal: 'Button'},
+    names: const {
+      ColorChannel.bottomTrim: 'Stitching',
+      ColorChannel.bottomMetal: 'Button',
+    },
     colorways: const [
       Colorway('Tobacco', {
         ColorChannel.bottom: 0xFF7A5230,
+        ColorChannel.bottomTrim: 0xFFF0C878,
         ColorChannel.bottomMetal: 0xFFD8B060,
       }),
       Colorway('Forest', {
         ColorChannel.bottom: 0xFF2F5A46,
+        ColorChannel.bottomTrim: 0xFFE8D8A0,
         ColorChannel.bottomMetal: 0xFFD8B060,
       }),
     ],

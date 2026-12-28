@@ -17,6 +17,7 @@ import 'low_skirt.dart' show LowSkirtBody;
 import 'ps2_shape.dart';
 
 part 'ps2_coat_paint.dart';
+part 'ps2_denim_paint.dart';
 part 'ps2_shoe_paint.dart';
 part 'ps2_gear_paint.dart';
 part 'ps2_glasses_paint.dart';

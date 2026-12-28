@@ -312,6 +312,8 @@ extension _Ps2Garments on Ps2Model {
     final hp = f.hipsY, sp = f.spineY, cr = f.crotchY;
     // (High-waisted trousers come up over it, the rows above them closer.)
     final rise = bottom.rise, belt = hp - 0.004 + rise;
+    const cloth = LowBottomCut.cloth;
+    if (bottom.close) off = cloth;
     double lift(double y) =>
         belt + (y - hp + 0.004) * (sp + 0.052 - belt) / (sp + 0.056 - hp);
     for (final y in [
@@ -319,8 +321,8 @@ extension _Ps2Garments on Ps2Model {
       sp + 0.01,
       sp - 0.022,
       (sp + hp) / 2 - 0.005,
-      hp + 0.022,
-    ].map((y) => rise == 0 ? y : lift(y))) {
+      if (!bottom.close) hp + 0.022,
+    ].map((y) => rise == 0 || bottom.close ? y : lift(y))) {
       if (y > from - 0.012) continue;
       row(y, (deg) => _waistRound(_seat(_skin(deg, y, 0))));
     }
@@ -343,10 +345,11 @@ extension _Ps2Garments on Ps2Model {
       mark: 'jeans',
     );
     if (rise > 0) {
+      final y = bottom.close ? hp - 0.012 : hp - 0.004 + rise * 0.3;
       row(
-        hp - 0.004 + rise * 0.3,
+        y,
         (deg) => _waistRound(
-          _seat(_skin(Ps2Model._seatDeg(deg), hp - 0.004 + rise * 0.3, 0.009)),
+          _seat(_skin(Ps2Model._seatDeg(deg), y, bottom.close ? cloth : 0.009)),
         ),
       );
     }
@@ -374,6 +377,8 @@ extension _Ps2Garments on Ps2Model {
                 y,
                 bottom.bare
                     ? 0.001
+                    : bottom.close
+                    ? 0.001 + cloth
                     : loose
                     ? _lerp(0.012, 0.024, (hp - 0.03 - y) / 0.08)
                     : 0.008,
@@ -386,7 +391,11 @@ extension _Ps2Garments on Ps2Model {
         weight: (p) => _hipWeight(p.$2, p.$1),
       );
     }
-    final skin = bottom.bare ? 0.004 : 0.0;
+    final skin = bottom.bare
+        ? 0.004
+        : bottom.close
+        ? 0.004 - cloth
+        : 0.0;
     final b = _body(cr);
     row(
       _crotchY,
@@ -479,15 +488,21 @@ extension _Ps2Garments on Ps2Model {
       0.14 * s,
       0.05 * s,
     ]) {
-      final b = _legBody(math.max(y, 0.085 * s)), a = _slim(math.max(y, kn), 0);
-      final k = rSmooth(kn + 0.04, kn + 0.18 * s, y);
-      ring(y, (
-        front: _lerp(b.front, a.front, k),
-        out: _lerp(b.out, a.out, k),
-        back: _lerp(b.back, a.back, k),
-        inn: _lerp(b.inn, a.inn, k),
-      ));
+      ring(y, _skinLeg(y));
     }
+  }
+
+  // The bare leg at [y].
+  ({double front, double out, double back, double inn}) _skinLeg(double y) {
+    final kn = f.kneeY, s = _size;
+    final b = _legBody(math.max(y, 0.085 * s)), a = _slim(math.max(y, kn), 0);
+    final k = rSmooth(kn + 0.04, kn + 0.18 * s, y);
+    return (
+      front: _lerp(b.front, a.front, k),
+      out: _lerp(b.out, a.out, k),
+      back: _lerp(b.back, a.back, k),
+      inn: _lerp(b.inn, a.inn, k),
+    );
   }
 
   void _relaxedLegs(_LegRing ring) {
@@ -1110,14 +1125,32 @@ class LowTopCut extends LowCut {
 }
 
 class LowBottomCut extends LowCut {
+  /// The same, lying on the body: the body's own rows from the waist to the
+  /// knee, all of them [cloth] off it, so whatever the hips are the trousers
+  /// are too. Below the knee it is [cut].
+  LowBottomCut.close(LowLegs cut)
+    : shape = cut,
+      close = true,
+      loose = false,
+      // (Its top is the body's own row over the hips' joint.)
+      rise = 0.026,
+      skirt = null,
+      bare = false,
+      legs = ((m, ring) => m._cutLegs(ring, cut));
+
+  /// How thick its cloth is.
+  static const cloth = 0.003;
+
   const LowBottomCut._(this.legs, {this.loose = true, this.bare = false})
     : rise = 0,
       shape = null,
+      close = false,
       skirt = null;
 
   /// A skirt (`low_skirt.dart`): a piece of its own over the bare legs.
   LowBottomCut.skirt(LowSkirt this.skirt)
     : shape = null,
+      close = false,
       rise = 0,
       loose = false,
       bare = true,
@@ -1127,6 +1160,7 @@ class LowBottomCut extends LowCut {
   /// than low jeans its waist is ([rise], metres).
   LowBottomCut(LowLegs cut, {this.loose = true, this.rise = 0})
     : shape = cut,
+      close = false,
       skirt = null,
       bare = false,
       legs = ((m, ring) => m._cutLegs(ring, cut));
@@ -1135,6 +1169,9 @@ class LowBottomCut extends LowCut {
   final LowSkirt? skirt;
   final void Function(Ps2Model m, _LegRing ring) legs;
   final bool loose;
+
+  /// Whether it lies on the body (`LowBottomCut.close`).
+  final bool close;
 
   /// Nothing on the legs but the skin (and underwear painted on it).
   final bool bare;
