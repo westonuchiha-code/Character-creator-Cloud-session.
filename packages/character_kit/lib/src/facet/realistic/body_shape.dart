@@ -52,6 +52,7 @@ enum RPage {
   hat,
   frame,
   lens,
+  gear,
 }
 
 /// One piece of a body: a mesh of its own in the file.
