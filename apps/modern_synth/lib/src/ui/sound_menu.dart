@@ -405,6 +405,7 @@ class _WavDialogState extends State<WavDialog> {
 
   late int _key = widget.c.patch.play.firstOrNull?.key ?? 60;
   late final _played = widget.c.played;
+  late final _playedMoves = widget.c.playedMoves;
   String _chord = 'One note';
   int _length = 6;
 
@@ -443,6 +444,7 @@ class _WavDialogState extends State<WavDialog> {
                   if (_key + n < 128)
                     PlayedNote(_key + n, 0, _lengths[_length]),
               ],
+        gestures: _mine ? _playedMoves : const [],
         loop: _mine || _loop == 0 ? null : barSeconds(widget.c.patch, _loop),
         versions: _versions,
         apart: _apart,

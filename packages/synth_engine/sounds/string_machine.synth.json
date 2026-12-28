@@ -12,6 +12,9 @@
   "phaser": {"mix": 0.3, "rate": 0.18},
   "eq": {"high": -2},
   "room": {"mix": 0.12},
+  "links": [
+    {"from": "finger", "to": "filter.cutoff", "by": 0.18}
+  ],
   "play": [
     {"note": "C3", "at": 0, "for": 1.6, "velocity": 0.7},
     {"note": "G3", "at": 0.02, "for": 1.6, "velocity": 0.7},

@@ -45,7 +45,8 @@ class LoadedRecording {
 Recording _prepare((Audio, Patch) a) => Recording.prepare(a.$1, a.$2);
 
 (Uint8List, Map<String, Object?>) _render(
-  (Patch, List<(Audio?, Audio?)>, List<PlayedNote>, double?, int) a,
+  (Patch, List<(Audio?, Audio?)>, List<PlayedNote>, double?, int, List<Gesture>)
+  a,
 ) {
   final loop = a.$4;
   final out = loop != null
@@ -64,6 +65,7 @@ Recording _prepare((Audio, Patch) a) => Recording.prepare(a.$1, a.$2);
           recording: a.$2.first.$1,
           second: a.$2.first.$2,
           layers: a.$2.sublist(1),
+          gestures: a.$6,
           notes: a.$3,
           seed: a.$5,
         );
@@ -559,6 +561,27 @@ class SynthController extends ChangeNotifier {
     ]..sort((a, b) => a.at.compareTo(b.at));
   }
 
+  /// What was done with the wheel, the bender and fingers on their keys
+  /// meanwhile.
+  List<Gesture> get playedMoves => List.of(_moves);
+  final _moves = <Gesture>[];
+
+  void _did(Hand what, double v, [int key = 0]) {
+    if (_began == null || _open.isEmpty || _moves.length >= 20000) return;
+    final now = _last = _now();
+    _moves.add(Gesture(_since(now), what, v, key));
+  }
+
+  /// The finger on [key] slid up (to 1) or down (to -1) it.
+  void slide(int key, double v) {
+    if (_slid[key] == v || !_open.containsKey(key)) return;
+    _slid[key] = v;
+    output.finger(key, v);
+    _did(Hand.finger, v, key);
+  }
+
+  final _slid = <int, double>{};
+
   static double _secs(DateTime a, DateTime b) =>
       a.difference(b).inMicroseconds / 1e6;
   double _since(DateTime t) => _secs(t, _began!);
@@ -568,9 +591,16 @@ class SynthController extends ChangeNotifier {
     if (_began == null ||
         _open.isEmpty && last != null && now.difference(last) > _pause) {
       _take.clear();
+      _moves
+        ..clear()
+        ..addAll([
+          if (wheel != 0) Gesture(0, Hand.wheel, wheel),
+          if (bend != 0) Gesture(0, Hand.bend, bend),
+        ]);
       _began = now;
     }
     _close(key, now);
+    _slid[key] = 0;
     if (_take.length < _mostNotes) _open[key] = (now, velocity);
     _last = now;
     output.noteOn(key, velocity);
@@ -684,11 +714,13 @@ class SynthController extends ChangeNotifier {
 
   void setBend(double v) {
     output.bend(bend = v);
+    _did(Hand.bend, v);
     notifyListeners();
   }
 
   void setWheel(double v) {
     output.wheel(wheel = v);
+    _did(Hand.wheel, v);
     notifyListeners();
   }
 
@@ -699,19 +731,22 @@ class SynthController extends ChangeNotifier {
   Future<(Uint8List, Map<String, Object?>)> toWav(
     List<PlayedNote> notes, {
     double? loop,
-  }) => _toWav(_patch, notes, loop, 1);
+    List<Gesture> gestures = const [],
+  }) => _toWav(_patch, notes, loop, 1, gestures);
 
   Future<(Uint8List, Map<String, Object?>)> _toWav(
     Patch p,
     List<PlayedNote> notes,
     double? loop,
     int seed,
+    List<Gesture> gestures,
   ) => runInBackground(_render, (
     p,
     [for (final r in _recs) (r.$1?.audio, r.$2?.audio)],
     notes,
     loop,
     seed,
+    gestures,
   ));
 
   /// Saves [notes] as WAVs in the Locker: [versions] of them, each a little
@@ -721,6 +756,7 @@ class SynthController extends ChangeNotifier {
   Future<Map<String, Map<String, Object?>>> saveWavs(
     AssetLocker locker,
     List<PlayedNote> notes, {
+    List<Gesture> gestures = const [],
     double? loop,
     int versions = 1,
     double apart = 0.4,
@@ -747,6 +783,7 @@ class SynthController extends ChangeNotifier {
           ],
           loop,
           v.seed,
+          gestures,
         );
         final name = [
           p.name,

@@ -10,6 +10,10 @@
   "amp": {"attack": 0.25, "decay": 1, "sustain": 0.9, "release": 0.4},
   "lfo1": {"shape": "triangle", "rate": 11, "level": 0.55, "pitch": 0.12},
   "room": {"mix": 0.28, "time": 2.4},
+  "links": [
+    {"from": "finger", "to": "filter.cutoff", "by": 0.18},
+    {"from": "finger", "to": "lfo1.pitch", "by": 0.015}
+  ],
   "play": [
     {"note": "C3", "at": 0, "for": 1.6, "velocity": 0.7},
     {"note": "G3", "at": 0.02, "for": 1.6, "velocity": 0.7},

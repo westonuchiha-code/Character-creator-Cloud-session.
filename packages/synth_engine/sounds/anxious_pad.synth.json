@@ -13,6 +13,9 @@
   "lfo1": {"shape": "wander", "rate": 0.35, "filter": 0.9, "pitch": 0.3},
   "shift": {"mix": 0.3, "by": 4},
   "room": {"mix": 0.4, "time": 6, "size": 0.95, "dark": 0.6},
+  "links": [
+    {"from": "finger", "to": "filter.cutoff", "by": 0.18}
+  ],
   "play": [
     {"note": "C3", "at": 0, "for": 3.2, "velocity": 0.7},
     {"note": "G3", "at": 0.02, "for": 3.2, "velocity": 0.7},

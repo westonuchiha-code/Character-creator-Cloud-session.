@@ -29,6 +29,8 @@ class Heard implements SynthOutput {
   @override
   void wheel(double v) {}
   @override
+  void finger(int key, double v) {}
+  @override
   void patch(Patch p) => last = p;
   @override
   void recordings(List<(Recording?, Recording?)> all) => made.add(all.first.$1);
@@ -315,6 +317,47 @@ void main() {
     c.press(50);
     wait(200);
     expect(said(), '50 0.0 0.2');
+    c.dispose();
+  });
+
+  test('the wheel and fingers are kept with what was played, and heard in '
+      'the file', () async {
+    var now = DateTime(2026);
+    void wait(int ms) => now = now.add(Duration(milliseconds: ms));
+    final c = SynthController(
+      output: Heard(),
+      storage: AppStorage(Directory('${dir.path}/moves')),
+      now: () => now,
+    );
+    await c.open(
+      Patch(
+        name: 'x',
+        values: {'osc1.wave': 0, 'voice.drift': 0, 'voice.wheel': 0},
+        links: const [
+          Link('finger', 'voice.tune', 0.25),
+          Link('wheel', 'voice.tune', -0.25),
+        ],
+      ),
+    );
+    c
+      ..setWheel(1)
+      ..slide(60, 1) // not down: nothing
+      ..press(60);
+    wait(500);
+    c.slide(60, 1);
+    wait(500);
+    c.release(60);
+    expect(
+      [for (final g in c.playedMoves) (g.at, g.what, g.value, g.key)],
+      [(0.0, Hand.wheel, 1.0, 0), (0.5, Hand.finger, 1.0, 60)],
+    );
+    final (wav, _) = await c.toWav(c.played, gestures: c.playedMoves);
+    expect(
+      wav,
+      writeWav(render(c.patch, notes: c.played, gestures: c.playedMoves)),
+    );
+    final (plain, _) = await c.toWav(c.played);
+    expect(wav, isNot(plain));
     c.dispose();
   });
 

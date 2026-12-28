@@ -12,6 +12,9 @@
   "flanger": {"mix": 0.18, "rate": 0.06, "feedback": 0.4},
   "eq": {"low": -2, "high": 3},
   "room": {"mix": 0.36, "time": 5, "size": 0.9},
+  "links": [
+    {"from": "finger", "to": "filter.cutoff", "by": 0.18}
+  ],
   "play": [
     {"note": "C3", "at": 0, "for": 3.2, "velocity": 0.7},
     {"note": "G3", "at": 0.02, "for": 3.2, "velocity": 0.7},

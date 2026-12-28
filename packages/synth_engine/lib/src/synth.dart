@@ -360,6 +360,7 @@ final _pDetune = Settings.at('voice.detune');
 final _pSpread = Settings.at('voice.spread');
 final _pGlide = Settings.at('voice.glide'),
     _pDrift = Settings.at('voice.drift');
+final _pArp = Settings.at('arp.mode');
 final _pTune = Settings.at('voice.tune'), _pWheel = Settings.at('voice.wheel');
 final _pBend = Settings.at('voice.bend'), _pVel = Settings.at('voice.velocity');
 final _pType = Settings.at('filter.type'), _pCut = Settings.at('filter.cutoff');
@@ -717,7 +718,8 @@ double hz(double key) => 440 * math.pow(2, (key - 69) / 12).toDouble();
 abstract final class Moves {
   static const amp = 0, filter = 1, third = 2, lfo1 = 3, lfo2 = 4;
   static const velocity = 5, keys = 6, wheel = 7, bend = 8, wander = 9;
-  static const chance = 10, steps = 11, count = 12;
+  static const chance = 10, steps = 11, finger = 12;
+  static const count = 13;
 
   /// Writes what the links feel of [m] into [felt]: the same, except that
   /// what jumps eases away and in again, by way of [half], [k] a step, so
@@ -736,6 +738,7 @@ abstract final class Moves {
         lfo1 => jumps1,
         lfo2 => jumps2,
         velocity || wheel || bend || keys || chance || steps => true,
+        finger => true,
         _ => false,
       };
       half[i] = jumps ? half[i] + (x - half[i]) * k : x;
@@ -810,6 +813,9 @@ class Voice {
   final Beat beat;
   double steps = 0;
 
+  /// How far the finger has slid up (or, below 0, down) its key.
+  double finger = 0;
+
   int note = -1;
   bool held = false;
   int age = 0;
@@ -873,6 +879,7 @@ class Voice {
       m[Moves.wheel] = wheel;
       m[Moves.bend] = bend;
       m[Moves.steps] = steps;
+      m[Moves.finger] = finger;
       m[Moves.keys] = ((now[_pGlide] > 0 ? _slide : n) - 60) / 12;
       m[Moves.wander] = _wander.now;
       for (var i = 0; i < 2; i++) {
@@ -916,6 +923,7 @@ class Voice {
     _wander.take(v._wander);
     _slide = v._slide;
     age = v.age;
+    finger = v.finger;
     moves.setAll(0, v.moves);
     _half.setAll(0, v._half);
     _felt.setAll(0, v._felt);
@@ -963,6 +971,7 @@ class Voice {
       ..note = note
       ..held = held
       ..steps = steps
+      ..finger = finger
       .._vel = _vel
       .._fast = _fast;
     // Between what adds up when the two are alike and when they aren't.
@@ -1010,6 +1019,7 @@ class Voice {
     m[Moves.wheel] = wheel;
     m[Moves.bend] = bend;
     m[Moves.steps] = steps;
+    m[Moves.finger] = finger;
     var pitch = 0.0, filter = 0.0, level = 1.0, pan = 0.0;
     width = 0;
     for (var i = 0; i < 2; i++) {
@@ -1246,6 +1256,14 @@ class Synth {
   void noteOff(int key) {
     for (final p in _parts) {
       p.noteOff(key);
+    }
+  }
+
+  /// The finger on [key] has slid up (to 1) or down (to -1) since it was
+  /// pressed. Only that key's note feels it; a pattern's notes all do.
+  void finger(int key, double v) {
+    for (final p in _parts) {
+      p.finger(key, v);
     }
   }
 
@@ -1493,7 +1511,7 @@ class _Part {
       final x = last.moves;
       for (final i in const [
         Moves.amp, Moves.filter, Moves.third, Moves.velocity, //
-        Moves.keys, Moves.wander, Moves.chance,
+        Moves.keys, Moves.wander, Moves.chance, Moves.finger,
       ]) {
         m[i] = x[i];
       }
@@ -1534,13 +1552,31 @@ class _Part {
       (_set.between(_felt) > 0.5 ? _patch.second! : _patch)['voice.notes']
           .round();
 
+  /// Where the finger on each key down is, if it has moved.
+  final _fingers = <int, double>{};
+  double _finger = 0;
+
+  /// Whether the notes heard are the pattern's and not the keys'.
+  bool get _plays => _shared[_pArp] > 1;
+
+  void finger(int key, double v) {
+    if (!_held.contains(key) && !_pattern.down.containsKey(key)) return;
+    _fingers[key] = _finger = v;
+    for (final x in _voices) {
+      if (x.held && (x.note == key || _plays)) x.finger = v;
+    }
+  }
+
   void noteOn(int key, double velocity) {
+    _fingers.remove(key);
+    if (_fingers.isEmpty) _finger = 0;
     _still = 0;
     if (_pattern.down.isEmpty) _chop.restart();
     if (!_pattern.press(_shared, key, velocity)) _on(key, velocity);
   }
 
   void noteOff(int key) {
+    _fingers.remove(key);
     if (!_pattern.release(key)) _off(key);
   }
 
@@ -1558,7 +1594,9 @@ class _Part {
     if (most == 1) {
       for (final v in _voices) {
         if (!v.idle && v.held) {
-          v.start(_set, key, velocity, legato: true);
+          v
+            ..finger = _plays ? _finger : _fingers[key] ?? 0
+            ..start(_set, key, velocity, legato: true);
           return;
         }
       }
@@ -1585,6 +1623,7 @@ class _Part {
     )..sort((a, b) => a.amp.value.compareTo(b.amp.value))).first;
     free
       ..steps = _pattern.turn
+      ..finger = _plays ? _finger : _fingers[key] ?? 0
       ..start(_set, key, velocity, from: from, bend: _bendNow, wheel: wheel)
       ..order = _count++;
     _newest = free;
@@ -1599,7 +1638,9 @@ class _Part {
     if (_keys == 1 && _held.isNotEmpty) {
       for (final v in _voices) {
         if (v.held && v.note == key) {
-          v.note = _held.last;
+          v
+            ..note = _held.last
+            ..finger = _fingers[_held.last] ?? 0;
           _lastKey = v.note.toDouble();
           return;
         }

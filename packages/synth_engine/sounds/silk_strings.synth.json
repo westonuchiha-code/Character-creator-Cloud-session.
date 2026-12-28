@@ -12,6 +12,10 @@
   "eq": {"low": -2, "high": 2, "mid": -2, "midFreq": 500},
   "ensemble": {"mix": 0.5, "rate": 0.7},
   "room": {"mix": 0.25, "time": 2.6, "size": 0.7},
+  "links": [
+    {"from": "finger", "to": "filter.cutoff", "by": 0.18},
+    {"from": "finger", "to": "lfo1.pitch", "by": 0.015}
+  ],
   "play": [
     {"note": "C3", "at": 0, "for": 1.6, "velocity": 0.7},
     {"note": "G3", "at": 0.02, "for": 1.6, "velocity": 0.7},

@@ -7,19 +7,68 @@ import 'recording.dart';
 import 'synth.dart';
 import 'wav.dart';
 
+enum Hand { wheel, bend, finger }
+
+/// Something done with the hands beside pressing keys: at [at] seconds the
+/// wheel (0 to 1), the bender (-1 to 1) or the finger on [key] (-1 to 1, up
+/// is above 0) goes to [value].
+class Gesture {
+  const Gesture(this.at, this.what, this.value, [this.key = 0]);
+
+  final double at, value;
+  final Hand what;
+  final int key;
+
+  /// Reads `wheel@0.5=1 bend@1=-0.5 C4@0.2=0.8`: a note's name is the
+  /// finger on its key. `wheel@0.5:1.5=1` goes there from where it was,
+  /// between the two times.
+  static List<Gesture> read(String text) {
+    final out = <Gesture>[];
+    final was = <(Hand, int), double>{};
+    for (final w in text.trim().split(RegExp(r'\s+'))) {
+      final m = RegExp(r'^([^@]+)@([\d.]+)(?::([\d.]+))?=(-?[\d.]+)$')
+          .firstMatch(w);
+      if (m == null) throw FormatException('"$w" is no move (wheel@0.5=1)');
+      final (what, key) = switch (m[1]) {
+        'wheel' => (Hand.wheel, 0),
+        'bend' => (Hand.bend, 0),
+        final n => (Hand.finger, parseNote(num.tryParse(n!) ?? n)),
+      };
+      final from = double.parse(m[2]!);
+      final to = m[3] == null ? from : double.parse(m[3]!);
+      final v = double.parse(m[4]!).clamp(what == Hand.wheel ? 0.0 : -1.0, 1.0);
+      final start = was[(what, key)] ?? 0;
+      final many = math.max(1, ((to - from) * 100).ceil());
+      for (var i = 1; i <= many; i++) {
+        out.add(
+          Gesture(
+            many == 1 ? to : from + (to - from) * i / many,
+            what,
+            start + (v - start) * i / many,
+            key,
+          ),
+        );
+      }
+      was[(what, key)] = v;
+    }
+    return out;
+  }
+}
+
 Recording? _ready(Audio? a, Patch? p) =>
     a == null || p == null ? null : Recording.prepare(a, p);
 
 /// Plays [notes] (or the sound's own) and lets it ring until it is
 /// silent, at most [tail] seconds past the last note. [recording] is the
 /// one it uses, [second] the one its second sound does, [layers] the same
-/// two for each layer.
+/// two for each layer. [gestures] are what else is done with the hands.
 Audio render(
   Patch p, {
   Audio? recording,
   Audio? second,
   List<(Audio?, Audio?)> layers = const [],
   List<PlayedNote>? notes,
+  List<Gesture> gestures = const [],
   double tail = 12,
   int rate = 44100,
   int seed = 1,
@@ -54,11 +103,23 @@ Audio render(
   var l = Float64List(last + rate), r = Float64List(last + rate);
   var n = 0;
   final block = Float32List(step * 2);
-  var next = 0, quiet = 0;
+  var next = 0, quiet = 0, turn = 0;
+  final moves = [...gestures]..sort((a, b) => a.at.compareTo(b.at));
   while (true) {
     while (next < events.length && events[next].$1 <= n) {
       final (_, on, note) = events[next++];
       on ? synth.noteOn(note.key, note.velocity) : synth.noteOff(note.key);
+    }
+    while (turn < moves.length && moves[turn].at * rate <= n) {
+      final g = moves[turn++];
+      switch (g.what) {
+        case Hand.wheel:
+          synth.wheel = g.value;
+        case Hand.bend:
+          synth.bend = g.value;
+        case Hand.finger:
+          synth.finger(g.key, g.value);
+      }
     }
     synth.process(block, step);
     if (n + step > l.length) {

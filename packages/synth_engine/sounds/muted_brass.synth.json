@@ -12,6 +12,7 @@
   "vowel": {"mix": 0.5, "place": 0.9},
   "room": {"mix": 0.16, "time": 1.2},
   "links": [
+    {"from": "finger", "to": "filter.cutoff", "by": 0.18},
     {"from": "wheel", "to": "vowel.place", "by": -0.7}
   ],
   "play": [

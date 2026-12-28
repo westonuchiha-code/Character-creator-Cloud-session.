@@ -35,6 +35,9 @@ class SilentOutput implements SynthOutput {
   void bend(double v) => bends.add(v);
   @override
   void wheel(double v) => wheels.add(v);
+  final fingers = <(int, double)>[];
+  @override
+  void finger(int key, double v) => fingers.add((key, v));
   @override
   void patch(Patch p) => patches++;
   @override

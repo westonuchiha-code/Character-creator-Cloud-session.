@@ -45,6 +45,12 @@ const movers = [
     'The `turn` row of the pattern, step by step.',
     bothWays: true,
   ),
+  Mover(
+    'finger',
+    'Finger on the key',
+    'Slid up or down the key after pressing it; each note has its own.',
+    bothWays: true,
+  ),
 ];
 
 /// [from] turns [to] by [by] of its whole travel (1: from one end of the

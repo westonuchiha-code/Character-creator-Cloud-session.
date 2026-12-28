@@ -12,6 +12,9 @@
   "fenv": {"attack": 5, "decay": 6, "sustain": 0.7, "release": 3},
   "ensemble": {"mix": 0.4},
   "room": {"mix": 0.32, "time": 4.5, "size": 0.85},
+  "links": [
+    {"from": "finger", "to": "filter.cutoff", "by": 0.18}
+  ],
   "play": [
     {"note": "C3", "at": 0, "for": 3.2, "velocity": 0.7},
     {"note": "G3", "at": 0.02, "for": 3.2, "velocity": 0.7},

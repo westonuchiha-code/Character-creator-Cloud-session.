@@ -12,6 +12,9 @@
   "lfo1": {"rate": 4.9, "fade": 0.8, "pitch": 0.1},
   "ensemble": {"mix": 0.35},
   "room": {"mix": 0.38, "time": 4, "size": 0.85},
+  "links": [
+    {"from": "finger", "to": "filter.cutoff", "by": 0.18}
+  ],
   "play": [
     {"note": "C3", "at": 0, "for": 2, "velocity": 0.7},
     {"note": "G3", "at": 0.02, "for": 2, "velocity": 0.7},

@@ -26,6 +26,8 @@ It prints one line for each file:
 
     --out FILE or FOLDER      where the WAV goes
     --notes "C3 E3@0.5:2:0.9" play these: note, @start, :length, :velocity (0 to 1)
+    --moves "wheel@1:2=1"     the wheel goes up between second 1 and 2; also `bend@0.5=-1`,
+                              and `C4@0.5=0.8`: the finger on C4 slides up its key
     --loop 2                  a loop of so many bars that begins where it ends (see Patterns)
     --versions 5 --apart 0.4  so many versions, each a little different: NAME_1.wav, NAME_2.wav, ...
     --across C2-C6/3          every third key from C2 to C6, a file each: NAME_C2.wav, NAME_Ds2.wav, ...
@@ -203,6 +205,7 @@ control add up; a sound can have 24.
 | `wander` | -1 to 1 | Slow and aimless, different for every note. |
 | `chance` | -1 to 1 | Different on every note. |
 | `steps` | -1 to 1 | The `turn` row of the pattern, step by step. |
+| `finger` | -1 to 1 | Slid up or down the key after pressing it; each note has its own. |
 
 Any control in the list below can be `to`, except switches and choices,
 `zone.low`, `zone.high`, `zone.soft`, `zone.hard`, `voice.notes`, `voice.unison`, `rec.root`, `rec.start`, `rec.end`, `rec.stretch`, `rec.loopStart`, `rec.loopEnd`, `rec.loopFade`, `rec.copies`, `arp.octaves`, `arp.steps`, the rows of `seq`. The effects and the volume belong to all notes together, so they

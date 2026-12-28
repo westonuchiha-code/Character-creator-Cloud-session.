@@ -84,6 +84,7 @@ class _PlayStripState extends State<PlayStrip> {
               onNoteOn: _c.press,
               onNoteOnAt: (note, down) => _c.press(note, velocityAt(down)),
               onNoteOff: _c.release,
+              onSlide: _c.slide,
               repaint: _keys,
             ),
           ),

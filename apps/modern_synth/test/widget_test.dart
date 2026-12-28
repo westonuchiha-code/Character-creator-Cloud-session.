@@ -766,6 +766,26 @@ void main() {
     await b.close();
   });
 
+  testWidgets('a finger slides up its key and the note stays; sideways it '
+      'plays the next', (tester) async {
+    final b = await openScreen(tester, phone);
+    final keys = tester.getRect(_key('keys'));
+    final g = await tester.startGesture(keys.bottomLeft + const Offset(8, -12));
+    await tester.pump();
+    final key = b.out.on.single.$1;
+    await g.moveBy(Offset(0, -keys.height * 0.8));
+    expect(b.out.on.length, 1);
+    expect(b.out.fingers.last, (key, 1.0));
+    await g.moveBy(Offset(0, keys.height * 0.8));
+    expect(b.out.fingers.last, (key, 0.0));
+    await g.moveBy(Offset(keys.width / 8, 0));
+    expect(b.out.off, [key]);
+    expect(b.out.on.last.$1, key + 2);
+    await g.up();
+    expect(b.c.playedMoves, isNotEmpty);
+    await b.close();
+  });
+
   testWidgets('the pattern page: on, drawn, set exactly, connected, undone', (
     tester,
   ) async {

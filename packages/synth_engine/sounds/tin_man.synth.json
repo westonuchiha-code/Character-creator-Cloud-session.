@@ -13,6 +13,7 @@
   "crush": {"mix": 0.4, "rate": 9000, "bits": 7},
   "flanger": {"mix": 0.25, "rate": 0.2, "feedback": 0.7},
   "links": [
+    {"from": "finger", "to": "filter.cutoff", "by": 0.18},
     {"from": "lfo1", "to": "vowel.place", "by": 0.5}
   ],
   "play": [

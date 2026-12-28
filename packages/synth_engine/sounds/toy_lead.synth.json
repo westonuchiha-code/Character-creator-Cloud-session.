@@ -10,6 +10,10 @@
   "menv": {"decay": 0.05, "pitch": -2},
   "lfo1": {"rate": 6.5, "pitch": 0.18, "fade": 0.2},
   "crush": {"mix": 0.35, "rate": 11000, "bits": 7},
+  "links": [
+    {"from": "finger", "to": "filter.cutoff", "by": 0.18},
+    {"from": "finger", "to": "lfo1.pitch", "by": 0.015}
+  ],
   "play": [
     {"note": "E4", "at": 0, "for": 0.4, "velocity": 0.8},
     {"note": "G4", "at": 0.4, "for": 0.2, "velocity": 0.7},

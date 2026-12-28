@@ -13,6 +13,8 @@
   "eq": {"mid": 4, "midFreq": 1500},
   "echo": {"mix": 0.2, "time": 0.36, "feedback": 0.4},
   "links": [
+    {"from": "finger", "to": "filter.cutoff", "by": 0.18},
+    {"from": "finger", "to": "lfo1.pitch", "by": 0.015},
     {"from": "wheel", "to": "filter.resonance", "by": 0.55}
   ],
   "play": [

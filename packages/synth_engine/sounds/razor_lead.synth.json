@@ -12,6 +12,10 @@
   "lfo1": {"rate": 5.6, "fade": 0.6, "pitch": 0.2},
   "dirt": {"drive": 8, "tone": 8000},
   "echo": {"mix": 0.2, "time": 0.33, "feedback": 0.35},
+  "links": [
+    {"from": "finger", "to": "filter.cutoff", "by": 0.18},
+    {"from": "finger", "to": "lfo1.pitch", "by": 0.015}
+  ],
   "play": [
     {"note": "E4", "at": 0, "for": 0.4, "velocity": 0.8},
     {"note": "G4", "at": 0.4, "for": 0.2, "velocity": 0.7},

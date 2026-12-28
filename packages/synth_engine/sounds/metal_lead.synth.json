@@ -16,6 +16,9 @@
   "lfo2": {"rate": 0.7},
   "echo": {"mix": 0.18, "time": 0.25},
   "room": {"mix": 0.15},
+  "links": [
+    {"from": "finger", "to": "filter.cutoff", "by": 0.18}
+  ],
   "play": [
     {"note": "E4", "at": 0, "for": 0.4, "velocity": 0.8},
     {"note": "G4", "at": 0.4, "for": 0.2, "velocity": 0.7},

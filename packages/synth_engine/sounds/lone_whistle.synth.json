@@ -11,6 +11,10 @@
   "menv": {"attack": 0.001, "decay": 0.06, "pitch": -1.2, "noise": 0.05},
   "lfo1": {"rate": 5.2, "fade": 0.45, "pitch": 0.28, "level": 0.12},
   "room": {"mix": 0.25, "time": 1.8, "size": 0.5},
+  "links": [
+    {"from": "finger", "to": "filter.cutoff", "by": 0.18},
+    {"from": "finger", "to": "lfo1.pitch", "by": 0.015}
+  ],
   "play": [
     {"note": "E4", "at": 0, "for": 0.4, "velocity": 0.8},
     {"note": "G4", "at": 0.4, "for": 0.2, "velocity": 0.7},

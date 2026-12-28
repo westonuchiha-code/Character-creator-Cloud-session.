@@ -107,10 +107,15 @@ mod wheel can open anything you like.
 - A thin violet line on a knob shows that something moves it, and how far.
 - **Touch** is how hard a key is pressed. On the screen's keys, press
   near the bottom of a key for hard and near the top for soft.
+- **Finger on the key**: after pressing, slide the finger up or down the key.
+  Only that note changes, so in a chord you can open one note and leave the
+  others. Connect it to **Cutoff** to open a note, to wobble 1's **Pitch** for
+  vibrato by hand, or to an effect. Press near the bottom to have room to slide
+  up. Moving sideways plays the next key, as always.
 
 What can do the moving: the three envelopes, both wobbles, touch, which
-key it is, the mod wheel, the bender, a slow wander, and chance (another
-value on every note). Echo, reverb, the other effects and the volume are
+key it is, the finger on the key, the mod wheel, the bender, a slow wander,
+and chance (another value on every note). Echo, reverb, the other effects and the volume are
 shared by all the notes, so they follow the last note you played.
 
 **Voice** has **Wheel vibrato** (turn it to 0 to keep the wheel for other
@@ -220,7 +225,8 @@ From the menu (top left):
 - **Save it as a WAV sample** makes a file for a game: a note or a chord held as
   long as you like, or **What you just played**. The instrument always
   remembers the last thing you played, up to a pause of four seconds, so you
-  never have to press record first. Afterwards it tells you the length, the
+  never have to press record first. The bender, the wheel and what your fingers
+  did on the keys are in the file too. Afterwards it tells you the length, the
   loudness and whether it clipped.
 - **A loop that goes round without a gap** holds the notes for 1, 2, 4 or 8 bars
   at the sound's tempo. The end runs into the beginning, so a game can repeat

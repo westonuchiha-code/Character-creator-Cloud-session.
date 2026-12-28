@@ -11,6 +11,9 @@
   "menv": {"decay": 0.1, "noise": 0.4},
   "echo": {"mix": 0.2, "time": 0.36, "feedback": 0.4},
   "room": {"mix": 0.36, "time": 3.2},
+  "links": [
+    {"from": "finger", "to": "filter.cutoff", "by": 0.18}
+  ],
   "play": [
     {"note": "E4", "at": 0, "for": 0.5, "velocity": 0.7},
     {"note": "G4", "at": 0.55, "for": 0.3, "velocity": 0.7},

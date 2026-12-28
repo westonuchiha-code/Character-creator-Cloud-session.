@@ -8,6 +8,8 @@ const _help = '''
 dart run synth_engine:synth <sound.json> [more.json ...] [options]
   --out FILE|FOLDER    where the WAV goes (default: beside the sound file)
   --notes "C3 E3@0.5:2:0.9"  note, @start s, :length s, :velocity (0 to 1)
+  --moves "wheel@1:2=1 C4@0.5=0.8"  the wheel goes up from second 1 to 2; the
+                       finger on C4 slides up its key (also bend@0.5=-1)
   --loop 2             a loop of so many bars, at the sound's tempo, that
                        begins where it ends; the notes are held all through
   --versions 5            so many versions, each a little different, for sounds a
@@ -34,6 +36,7 @@ void main(List<String> args) {
   final layers = <String>[];
   var bits = 16, measure = false;
   int? loop;
+  var moves = const <Gesture>[];
   var versions = 1, apart = 0.4;
   List<int>? across;
   for (var i = 0; i < args.length; i++) {
@@ -50,6 +53,12 @@ void main(List<String> args) {
       case '--loop':
         loop = int.tryParse(next());
         if (loop == null || loop < 1) _stop('--loop: how many bars?');
+      case '--moves':
+        try {
+          moves = Gesture.read(next());
+        } on FormatException catch (e) {
+          _stop('--moves: ${e.message}');
+        }
       case '--versions':
         versions = int.tryParse(next()) ?? 0;
         if (versions < 1 || versions > 32) _stop('--versions: 1 to 32');
@@ -165,6 +174,7 @@ void main(List<String> args) {
                   layers: sounds.sublist(1),
                   recording: sounds.first.$1,
                   notes: notes,
+                  gestures: moves,
                   seed: t.seed,
                 )
               : renderLoop(

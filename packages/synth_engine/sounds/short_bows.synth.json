@@ -12,6 +12,9 @@
   "menv": {"decay": 0.03, "noise": 0.08},
   "eq": {"mid": 2, "midFreq": 1200},
   "room": {"mix": 0.24, "time": 1.7, "size": 0.6},
+  "links": [
+    {"from": "finger", "to": "filter.cutoff", "by": 0.18}
+  ],
   "play": [
     {"note": "C3", "at": 0, "for": 0.2, "velocity": 0.9},
     {"note": "G3", "at": 0.02, "for": 0.2, "velocity": 0.9},
