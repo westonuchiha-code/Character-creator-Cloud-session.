@@ -695,6 +695,20 @@ final lowUnderwear = <LowPart>[
     ],
   ),
   LowPart(
+    id: 'low_bra_tshirt',
+    slot: PartSlot.bra,
+    label: 'T-shirt bra',
+    cut: LowTopCut.bare,
+    paint: LowTopPaint.bare(const LowBra(LowCup.tshirt, strap: 0.009)),
+    own: const {ColorChannel.bra: 0xFFF2F2F0},
+    colorways: const [
+      Colorway('Beige', {ColorChannel.bra: 0xFFE2C6B4}),
+      Colorway('Dove', {ColorChannel.bra: 0xFFB9BCC4}),
+      Colorway('Black', {ColorChannel.bra: 0xFF2A2A30}),
+      Colorway('Blush', {ColorChannel.bra: 0xFFF0CDD4}),
+    ],
+  ),
+  LowPart(
     id: 'low_bra_smooth',
     slot: PartSlot.bra,
     label: 'Smooth underwired bra',

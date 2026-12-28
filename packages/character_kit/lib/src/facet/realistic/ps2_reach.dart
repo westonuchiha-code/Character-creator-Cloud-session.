@@ -141,10 +141,11 @@ double ps2BareBust(V3 p, RFigure f) {
   if (p.$3 <= 0) return 0;
   final s = f.height / 1.66;
   final dx = (p.$1.abs() / s - 0.066) / 0.056;
+  // (Round under: its crease rises to the middle and to the side.)
   final up = rTab(const [
-    -0.072, 0.0, -0.064, 0.34, -0.056, 0.68, -0.046, 0.9, -0.034, 1.0, //
-    -0.014, 1.0, 0.004, 0.9, 0.026, 0.6, 0.056, 0.2, 0.08, 0.0,
-  ], (p.$2 - f.chestY) / s);
+    -0.074, 0.0, -0.062, 0.42, -0.046, 0.82, -0.026, 1.0, -0.004, 0.9, //
+    0.022, 0.58, 0.05, 0.2, 0.078, 0.0,
+  ], (p.$2 - f.chestY) / s - 0.014 * dx * dx);
   return up * math.pow(math.max(0, 1 - dx * dx), 0.6) * rSmooth(0, 0.04, p.$3);
 }
 
