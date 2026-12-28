@@ -440,6 +440,8 @@ Not now: world map (a 2D-JRPG thing; maybe later), healing food (potions + cooki
 
 **SOUNDS ARE NEVER ATTACHED TO ASSETS (owner, 2026-12-28, verbatim):** "I never wanted to match any sounds with any of the assets we can name them similar things but I don't want to do actually be attached because I want the game to be able to decide that." So similar names are fine; no matching work, ever.
 
+**CHIP SOUNDS ARE FOR MENUS, NOT MONSTERS (owner, 2026-12-28, on the junkyard dog and snake voices, verbatim):** "none of these sound good, the sound tools are good for menu effects and stuff but they're all based on really old sound chips so none of these would be good enough for the sound effect for a monster in a PlayStation 2 game." So: no more monster or animal sounds made with our sound tools.
+
 ## Old lists to delete once this list is approved
 TODO.md, ROADMAP.md, HANDOFF_SESSION.md, PLAN.md's old list sections ("The list",
 "Where we are", "Next 10", "JRPG-READY"), apps/character_creator/FABLE_LIST.md,
