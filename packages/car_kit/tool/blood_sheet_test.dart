@@ -7,6 +7,8 @@
 //   KIT=true: the bodies kitted (test/export_designs.dart's kittedCar).
 //   FILE=true: read back from the exported .glb and switched there as a
 //     game would (CarGlbSwitches.showLayers), not as the creator draws it.
+//   SETS=true: a whole armour set on each body (parts/armour.dart), and a
+//     column for each thing that lies on the outside, at its worst.
 //   BODIES=hotHatch,keiTruck: only those.
 //   BIG=2: cells twice the size.
 //
@@ -166,13 +168,17 @@ void main() {
   const kit = bool.fromEnvironment('KIT');
   const file = bool.fromEnvironment('FILE');
   const view = String.fromEnvironment('VIEW', defaultValue: 'front');
+  const sets = bool.fromEnvironment('SETS');
   const only = String.fromEnvironment('BODIES');
   const layerId = String.fromEnvironment('LAYER', defaultValue: 'blood');
   CarDesign design(String b) {
     final d = kit ? kittedCar(b) : plainCar(b);
     final ways = CarKit.colorwaysFor(b);
     final i = carBodies.indexWhere((x) => x.id == b);
-    return CarKit.repair(ways[i % ways.length].applyTo(d));
+    final c = CarKit.repair(ways[i % ways.length].applyTo(d));
+    if (!sets) return c;
+    final set = armourSets[i % armourSets.length];
+    return CarKit.repair(c.copyWith(parts: {...c.parts, ...set.parts}));
   }
 
   setUpAll(GpuRenderer.prepare);
@@ -190,9 +196,15 @@ void main() {
     final top = layer.levels.last;
     final cols = <(Map<String, String>, DamageStage, String)>[
       ({}, DamageStage.good, 'Clean'),
-      for (final l in layer.levels)
-        ({layerId: l.id}, DamageStage.good, l.label),
-      ({layerId: top.id}, DamageStage.wrecked, '${top.label}, wrecked'),
+      if (sets)
+        for (final l in carLayers)
+          if (!l.id.endsWith('Inside'))
+            ({l.id: l.levels.last.id}, DamageStage.good, l.levels.last.label)
+          else ...[
+            for (final l in layer.levels)
+              ({layerId: l.id}, DamageStage.good, l.label),
+            ({layerId: top.id}, DamageStage.wrecked, '${top.label}, wrecked'),
+          ],
     ];
     final w = left + cw * cols.length, h = head + bodies.length * ch;
     final rec = ui.PictureRecorder();
@@ -203,7 +215,7 @@ void main() {
     );
     _text(
       canvas,
-      'Cars: $layerId, every body${kit ? ' (kitted)' : ''}, from the $view'
+      'Cars: ${sets ? 'armour sets' : layerId}, every body${kit ? ' (kitted)' : ''}, from the $view'
       '${file ? ': the .glb read back and switched' : ''}',
       12,
       8,
@@ -233,7 +245,9 @@ void main() {
       for (final (col, (level, stage, _)) in cols.indexed) {
         Car? car;
         if (read != null) {
-          read.sw.damage = {for (final p in damagePartsOf(b.id)) p.id: stage};
+          read.sw.damage = {
+            for (final p in damagePartsFor(design(b.id))) p.id: stage,
+          };
           await read.sw.showLayers(level);
         } else {
           final d = damageAll(design(b.id), stage);
@@ -287,7 +301,7 @@ void main() {
       rec,
       w,
       h,
-      '${layerId}_$view${kit ? '_kitted' : ''}${file ? '_glb' : ''}.png',
+      '${sets ? 'armour_sets' : layerId}_$view${kit ? '_kitted' : ''}${file ? '_glb' : ''}.png',
     );
   });
 }
