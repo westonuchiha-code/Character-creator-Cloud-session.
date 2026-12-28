@@ -11,6 +11,8 @@ dart run synth_engine:score <tune.json> [options]
   --only PART          only this part, at the level it has in the whole
   --parts FOLDER       also every part as a WAV of its own; together they
                        are the whole, for a game that brings them in one by one
+  --one FILE           also the tune as one file with its notes and sounds in
+                       it, as the app saves it
   --bits 24            24 bit instead of 16
 dart run synth_engine:score --read <music.mid> --out <piece.score.json>
   --name "..." --composer "..."
@@ -24,7 +26,7 @@ A tune prints one line of JSON: length, loudness, peak, and how loud each
 part is. Leaves with an error if a file has a mistake.''';
 
 Future<void> main(List<String> args) async {
-  String? file, out, only, folder, bars;
+  String? file, out, only, folder, one, bars;
   final about = <String, String>{};
   var read = false, look = false, bits = 16;
   for (var i = 0; i < args.length; i++) {
@@ -40,6 +42,8 @@ Future<void> main(List<String> args) async {
         only = next();
       case '--parts':
         folder = next();
+      case '--one':
+        one = next();
       case '--bits':
         bits = next() == '24' ? 24 : 16;
       case '--read':
@@ -63,7 +67,7 @@ Future<void> main(List<String> args) async {
   try {
     if (read) return _read(file, out, about, bars);
     if (look) return _look(Score.fromText(File(file).readAsStringSync()));
-    await _play(file, out, only, folder, bits);
+    await _play(file, out, only, folder, one, bits);
   } on FormatException catch (e) {
     _stop('$file: ${e.message}');
   }
@@ -110,6 +114,7 @@ Future<void> _play(
   String? out,
   String? only,
   String? folder,
+  String? one,
   int bits,
 ) async {
   final here = File(file).parent.uri;
@@ -119,20 +124,24 @@ Future<void> _play(
     return f.readAsStringSync();
   }
 
-  final tune = Tune.fromText(File(file).readAsStringSync());
-  final notes = playedNotes(tune, Score.fromText(there(tune.score)));
+  final text = File(file).readAsStringSync();
+  final all = TuneFile.fromText(text, {
+    for (final f in TuneFile.needs(text)) f: there(f),
+  });
+  final tune = all.tune, sounds = all.sounds;
+  final notes = playedNotes(tune, all.score);
   final which = only == null
       ? -1
       : tune.parts.indexWhere((p) => p.name == only);
   if (only != null && which < 0) {
     _stop('no part "$only" (${tune.parts.map((p) => p.name).join(', ')})');
   }
-  final sounds = [for (final p in tune.parts) Patch.fromText(there(p.sound))];
   final done = List<Audio?>.filled(tune.parts.length, null);
   var next = 0;
   Future<void> work() async {
     while (next < done.length) {
       final i = next++;
+      if (tune.parts[i].off) continue;
       final p = tune.parts[i], s = sounds[i], n = notes[i];
       done[i] = await Isolate.run(() => renderPart(p, s, n));
     }
@@ -141,8 +150,9 @@ Future<void> _play(
   await Future.wait([
     for (var i = 0; i < Platform.numberOfProcessors.clamp(1, 4); i++) work(),
   ]);
-  final parts = done.cast<Audio>();
-  final whole = mix(tune, parts, only: which);
+  final mix = Mix(tune, (i) => done[i]!);
+  final whole = which < 0 ? mix.whole : mix.only(which);
+  if (one != null) File(one).writeAsStringSync(all.toText());
   final to = out ?? file.replaceFirst(RegExp(r'(\.tune)?\.json$'), '.wav');
   File(to).writeAsBytesSync(writeWav(whole, bits: bits));
   if (folder != null) {
@@ -150,7 +160,7 @@ Future<void> _play(
     for (final (i, p) in tune.parts.indexed) {
       final name = p.name.toLowerCase().replaceAll(RegExp('[^a-z0-9]+'), '_');
       File('$folder/$name.wav')
-          .writeAsBytesSync(writeWav(mix(tune, parts, only: i), bits: bits));
+          .writeAsBytesSync(writeWav(mix.only(i), bits: bits));
     }
   }
   stdout.writeln(

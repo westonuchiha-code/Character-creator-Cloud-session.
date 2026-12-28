@@ -152,6 +152,28 @@ your phone, then **Open a WAV file**. The page says who recorded it.
 - Bowed and blown notes end when the recording does. Turn **Loop** on to hold
   them for as long as you like.
 
+## Tunes
+
+**Menu > Old music, played by this instrument** has six short pieces of old
+printed music, played by sounds made with this instrument. Tap one to open it.
+
+- **Play** and stop, and drag the bar to move to another place. The first time,
+  the instruments play the tune in before you hear it; after that it starts
+  at once until you change something.
+- **Speed** makes it slower or faster without changing how high it sounds.
+- **Instruments**: switch each one on or off, and set how loud it is beside the
+  others.
+- **The pencil** gives it another name.
+- **Save as a WAV** makes one file for a game, and tells you its length, its
+  loudness and whether it clipped.
+- **Each instrument as its own WAV**: they are all the same length, and together
+  they are the whole tune, so a game can start with one and bring in the rest.
+- **The tune itself** keeps your version in the Locker. **Open a tune from the
+  Locker** opens it again. It holds its notes and its sounds, so it needs
+  nothing else.
+- **Where it is from**, at the bottom, says who wrote it, where the notes come
+  from and why it is free to use.
+
 ## Saving
 
 From the menu (top left):

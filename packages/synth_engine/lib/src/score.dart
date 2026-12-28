@@ -153,8 +153,9 @@ class Score {
     return out.toString();
   }
 
-  static Score fromText(String text) {
-    final j = _open(text, format, 'score');
+  static Score fromText(String text) => _read(_open(text, format, 'score'));
+
+  static Score _read(Map<String, Object?> j) {
     double n(Object? v) => (v! as num).toDouble();
     return Score(
       name: j['name'] as String? ?? '',
@@ -367,11 +368,12 @@ class TunePart {
     this.swell = const [],
     this.patterns = const [],
     this.change = const {},
+    this.off = false,
   });
 
   final String name;
 
-  /// The sound's file, by its path from the tune.
+  /// The sound's file, by its path from the tune; empty when it is inside.
   final String sound;
   final List<String> from;
   final Pick take;
@@ -393,6 +395,9 @@ class TunePart {
 
   /// Controls of its sound set differently here.
   final Map<String, double> change;
+
+  /// Left out.
+  final bool off;
 }
 
 /// Notes that come round every [every] quarter notes, in [bars].
@@ -423,11 +428,12 @@ class Tune {
 
   final String name, about;
 
-  /// The score's file, by its path from the tune.
+  /// The score's file, by its path from the tune; empty when the score is
+  /// in the tune (see [TuneFile]).
   final String score;
 
-  /// Quarter notes a minute all through; without it the score's own times
-  /// [speed].
+  /// Quarter notes a minute all through, without it the score's own; both
+  /// times [speed].
   final double? bpm;
   final double speed;
 
@@ -451,6 +457,8 @@ class Tune {
     }
   }
 
+  static String _path(Object? v) => v is Map ? '' : v! as String;
+
   static Tune _read(Map<String, Object?> j) {
     void known(Map<Object?, Object?> m, Set<String> names, String where) {
       for (final k in m.keys) {
@@ -472,7 +480,7 @@ class Tune {
     return Tune(
       name: j['name']! as String,
       about: j['about'] as String? ?? '',
-      score: j['score']! as String,
+      score: _path(j['score']),
       bpm: (j['bpm'] as num?)?.toDouble(),
       speed: n(j['speed'], 1),
       play: bars(j['play']),
@@ -484,12 +492,13 @@ class Tune {
           () {
             known(p, const {
               'name', 'sound', 'from', 'take', 'shift', 'level', 'pan', //
-              'touch', 'length', 'bars', 'swell', 'patterns', 'set',
+              'touch', 'length', 'bars', 'swell', 'patterns', 'set', 'off',
             }, 'the part "${p['name']}"');
             final from = p['from'];
             return TunePart(
               name: p['name']! as String,
-              sound: p['sound']! as String,
+              sound: _path(p['sound']),
+              off: p['off'] as bool? ?? false,
               from: from is String
                   ? [from]
                   : (from as List? ?? const []).cast<String>(),
@@ -579,8 +588,9 @@ List<List<PlayedNote>> playedNotes(Tune t, Score s) {
       while (tempo + 1 < s.tempos.length && s.tempos[tempo + 1].$1 <= there) {
         tempo++;
       }
-      q = s.tempos[tempo].$2 * t.speed;
+      q = s.tempos[tempo].$2;
     }
+    q *= t.speed;
     final left = starts.last - at;
     if (t.slowEnd > 0 && left < t.slowEnd) {
       q *= 1 - 0.45 * math.pow(1 - left / t.slowEnd, 1.5);
@@ -735,46 +745,169 @@ Audio renderPart(TunePart p, Patch sound, List<PlayedNote> notes) {
   return render(sound.copyWith(change: p.change), notes: notes);
 }
 
-/// [parts] put together: each to its level and place, the whole to the
-/// loudness the tune asks for, and never over the top.
-Audio mix(Tune t, List<Audio> parts, {int only = -1}) {
-  final rate = parts.first.rate;
-  final n = parts.map((a) => a.length).reduce(math.max) + rate ~/ 20;
-  final l = Float64List(n), r = Float64List(n);
-  Float64List? keepL, keepR;
-  for (final (i, a) in parts.indexed) {
-    final p = t.parts[i];
-    final loud = Report.of(a).loudness;
-    final g = math.pow(10, (p.level - 20 - loud) / 20).toDouble();
-    final gl = g * math.sqrt(1 - p.pan), gr = g * math.sqrt(1 + p.pan);
-    final x = a.channels.first, y = a.channels.last;
-    if (i == only) {
-      keepL = Float64List(n);
-      keepR = Float64List(n);
-    }
-    for (var k = 0; k < a.length; k++) {
-      l[k] += x[k] * gl;
-      r[k] += y[k] * gr;
-      if (i == only) {
-        keepL![k] = x[k] * gl;
-        keepR![k] = y[k] * gr;
+/// The parts of a tune put together: each to its level and place, the whole
+/// to the loudness the tune asks for, and never over the top.
+class Mix {
+  /// [part] gives each part's sound, rendered by [renderPart]; it is asked
+  /// for one at a time, so they need not all be in memory. Parts that are
+  /// off are not asked for.
+  Mix(this.tune, this.part) {
+    var l = Float64List(0), r = Float64List(0);
+    for (var i = 0; i < tune.parts.length; i++) {
+      final p = tune.parts[i];
+      if (p.off) {
+        _gains.add((0, 0));
+        continue;
+      }
+      final a = part(i);
+      rate = a.rate;
+      // Room for the sum to end on nothing.
+      final n = a.length + a.rate ~/ 20;
+      if (n > l.length) {
+        l = Float64List(n)..setAll(0, l);
+        r = Float64List(n)..setAll(0, r);
+      }
+      final g = _ratio(p.level - 20 - Report.of(a).loudness);
+      final (gl, gr) = (g * math.sqrt(1 - p.pan), g * math.sqrt(1 + p.pan));
+      _gains.add((gl, gr));
+      final x = a.channels.first, y = a.channels.last;
+      for (var k = 0; k < a.length; k++) {
+        l[k] += x[k] * gl;
+        r[k] += y[k] * gr;
       }
     }
+    final n = l.length;
+    if (n == 0) throw const FormatException('every part is off');
+    _all = _ratio(tune.loudness - Report.of(Audio([l, r], rate)).loudness);
+    final b = Float32List(n * 2);
+    for (var k = 0; k < n; k++) {
+      b[k * 2] = l[k] * _all;
+      b[k * 2 + 1] = r[k] * _all;
+    }
+    final gains = Float32List(n);
+    Limiter(rate.toDouble()).process(b, n, gains);
+    // It looks ahead a little, so what it gives is that much late.
+    const late = Limiter.ahead;
+    _turned = Float32List(n)..fillRange(math.max(0, n - late), n, 1);
+    for (var k = 0; k < n; k++) {
+      final from = k + late;
+      if (from < n) _turned[k] = gains[from];
+      l[k] = from < n ? b[from * 2] : 0;
+      r[k] = from < n ? b[from * 2 + 1] : 0;
+    }
+    whole = Audio([l, r], rate);
   }
-  final now = Report.of(Audio([l, r], rate)).loudness;
-  final g = math.pow(10, (t.loudness - now) / 20).toDouble();
-  final outL = only < 0 ? l : keepL!, outR = only < 0 ? r : keepR!;
-  final b = Float32List(n * 2);
-  for (var k = 0; k < n; k++) {
-    b[k * 2] = outL[k] * g;
-    b[k * 2 + 1] = outR[k] * g;
+
+  final Tune tune;
+  final Audio Function(int i) part;
+  late final Audio whole;
+  late int rate;
+  final _gains = <(double, double)>[];
+  late final double _all;
+
+  /// What the limiter turned the whole to, sample by sample.
+  late final Float32List _turned;
+
+  static double _ratio(double db) => math.pow(10, db / 20).toDouble();
+
+  /// Part [i] as it is in the whole, and as long: all of them added up are
+  /// the whole.
+  Audio only(int i) {
+    final n = whole.length;
+    final l = Float64List(n), r = Float64List(n);
+    if (!tune.parts[i].off) {
+      final a = part(i);
+      final (gl, gr) = _gains[i];
+      final x = a.channels.first, y = a.channels.last;
+      for (var k = 0; k < a.length; k++) {
+        l[k] = x[k] * gl * _all * _turned[k];
+        r[k] = y[k] * gr * _all * _turned[k];
+      }
+    }
+    return Audio([l, r], rate);
   }
-  // It looks ahead a little, so what it gives is that much late.
-  Limiter(rate.toDouble()).process(b, n);
-  for (var k = 0; k < n; k++) {
-    final from = k + Limiter.ahead;
-    outL[k] = from < n ? b[from * 2] : 0;
-    outR[k] = from < n ? b[from * 2 + 1] : 0;
+}
+
+/// A tune with its score and sounds in it, however it was written: as files
+/// beside each other, or as the one file [toText] makes, which needs no
+/// other.
+class TuneFile {
+  TuneFile._(this._json)
+    : tune = Tune._read(_json),
+      score = Score._read(_json['score']! as Map<String, Object?>),
+      sounds = [
+        for (final p in _json['parts']! as List)
+          Patch.fromText(jsonEncode((p as Map)['sound'])),
+      ];
+
+  final Map<String, Object?> _json;
+  final Tune tune;
+  final Score score;
+
+  /// The sound of each part.
+  final List<Patch> sounds;
+
+  /// The files [text] names, by their paths from the tune.
+  static Set<String> needs(String text) {
+    final t = Tune.fromText(text);
+    return {
+      if (t.score.isNotEmpty) t.score,
+      for (final p in t.parts)
+        if (p.sound.isNotEmpty) p.sound,
+    };
   }
-  return Audio([outL, outR], rate);
+
+  /// [files] holds the text of each file it [needs].
+  static TuneFile fromText(
+    String text, [
+    Map<String, String> files = const {},
+  ]) {
+    needs(text);
+    final j = _open(text, Tune.format, 'tune');
+    Object? inside(Object? v) => v is! String
+        ? v
+        : jsonDecode(files[v] ?? (throw FormatException('$v is not there')));
+    try {
+      return TuneFile._({
+        ...j,
+        'score': inside(j['score']),
+        'parts': [
+          for (final p in j['parts']! as List)
+            {...p as Map<String, Object?>, 'sound': inside(p['sound'])},
+        ],
+      });
+    } on TypeError catch (e) {
+      throw FormatException('something in it is of the wrong kind ($e)');
+    }
+  }
+
+  /// The same with some things set differently: [level] and [off] by part.
+  TuneFile change({
+    String? name,
+    double? speed,
+    Map<int, double> level = const {},
+    Map<int, bool> off = const {},
+  }) => TuneFile._({
+    ..._json,
+    'name': ?name,
+    'speed': ?speed,
+    'parts': [
+      for (final (i, p) in (_json['parts']! as List).indexed)
+        {...p as Map<String, Object?>, 'level': ?level[i], 'off': ?off[i]},
+    ],
+  });
+
+  String toText() {
+    final out = StringBuffer('{\n');
+    for (final e in _json.entries) {
+      if (e.key == 'score' || e.key == 'parts') continue;
+      out.writeln('  ${jsonEncode(e.key)}: ${jsonEncode(e.value)},');
+    }
+    final parts = (_json['parts']! as List).map((p) => '    ${jsonEncode(p)}');
+    out
+      ..writeln('  "parts": [\n${parts.join(',\n')}\n  ],')
+      ..writeln('  "score": ${score.toText().trimRight()}')
+      ..writeln('}');
+    return out.toString();
+  }
 }

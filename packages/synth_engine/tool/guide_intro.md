@@ -67,7 +67,9 @@ app are in the Asset Locker: `Presets/<name>.json`, the WAV it uses in
 
 `--parts FOLDER` also writes every part as its own WAV, all the same length:
 together they are the whole, so a game can bring them in one by one. `--only
-Bass` gives one part. A tune looks like this:
+Bass` gives one part. `--one FILE` writes the tune as one file with its notes and
+sounds in it, which needs no other: that is what the app saves, and this
+command plays it too. A tune looks like this:
 
     {"format": "synth-tune/1", "name": "Slow and dusty",
      "score": "../scores/haul_away_joe.score.json",
@@ -79,8 +81,8 @@ Bass` gives one part. A tune looks like this:
        {"name": "Kick", "sound": "../sounds/kick.synth.json",
         "patterns": [{"bars": [[5, 28]], "every": 6, "notes": "A1@0:0.5:0.9 A1@3"}]}]}
 
-- **The tune:** `bpm` is quarter notes a minute (without it the score's own
-  times `speed`), `play` the bars of the score in the order wanted, `human`
+- **The tune:** `bpm` is quarter notes a minute (without it the score's own),
+  `speed` is times that (1), `play` the bars of the score in the order wanted, `human`
   0 to 1 how loosely it plays, `slowEnd` over how many quarter notes it slows
   at the end, `loudness` in dB (-15).
 - **A part's notes:** `from` is one or more parts of the score; `take` is
@@ -89,7 +91,7 @@ Bass` gives one part. A tune looks like this:
 - **Its place:** `level` in dB beside the others (at 0 all are as loud as each
   other, whatever their sounds are), `pan` -1 to 1, `touch` how hard it plays,
   `swell` `[[bar, touch], ...]`, `bars` where it plays, `set` changes controls
-  of its sound.
+  of its sound, `"off": true` leaves it out.
 - **`patterns`** are notes of your own that come round `every` so many quarter
   notes: `note@start:length:touch`.
 - Bars in `parts` are counted in the tune, from 1; in `play`, in the score.

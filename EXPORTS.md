@@ -611,6 +611,12 @@ the same length: played together they are the whole (tested in
 `test/score_test.dart`), so a game can bring in the drums when a fight starts.
 How a tune loops or changes is the game's choice.
 
+The Modern Synth app makes the same files from its own screen (Menu > Old
+music, played by this instrument): the WAV, each instrument's WAV, and the
+tune as one file with its notes and sounds in it. All go to the Asset Locker,
+and the command above plays that file too. `apps/modern_synth/test/tunes_test.dart`
+saves all six and reads them back.
+
 ## Still open (the owner decides)
 
 1. **No turn on `back` and `hip_*`.** They carry the character's axes

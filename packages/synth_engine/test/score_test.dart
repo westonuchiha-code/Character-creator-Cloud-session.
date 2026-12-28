@@ -127,7 +127,8 @@ void main() {
       '{"name": "a", "sound": "x", "from": "Tune", "take": "top"}, '
           '{"name": "b", "sound": "x", "from": "Tune", "take": "bottom", '
           '"level": -6, "pan": 0.5}',
-      '"bpm": 240, "loudness": -24',
+      // Loud enough for the limiter to work.
+      '"bpm": 240, "loudness": -6',
     );
     final sound = Patch.fromText(
       File('music/sounds/whistle.synth.json').readAsStringSync(),
@@ -136,8 +137,8 @@ void main() {
     final done = [
       for (final (i, p) in t.parts.indexed) renderPart(p, sound, notes[i]),
     ];
-    final whole = mix(t, done);
-    final a = mix(t, done, only: 0), b = mix(t, done, only: 1);
+    final all = Mix(t, (i) => done[i]), whole = all.whole;
+    final a = all.only(0), b = all.only(1);
     var off = 0.0;
     for (var i = 0; i < whole.length; i++) {
       for (var c = 0; c < 2; c++) {
@@ -146,7 +147,41 @@ void main() {
       }
     }
     expect(off, lessThan(1e-4));
-    expect(Report.of(whole).loudness, closeTo(-24, 0.3));
+    expect(Report.of(whole).peak, inInclusiveRange(-0.7, -0.4));
+  });
+
+  test('a tune as one file is the same tune, and changes stay in it', () {
+    final f = File('music/tunes/lowlands.tune.json');
+    final text = f.readAsStringSync();
+    final read = TuneFile.fromText(text, {
+      for (final p in TuneFile.needs(text))
+        p: File.fromUri(f.parent.uri.resolve(p)).readAsStringSync(),
+    });
+    final again = TuneFile.fromText(read.toText());
+    expect(TuneFile.needs(read.toText()), isEmpty);
+    String notes(TuneFile t) => playedNotes(t.tune, t.score)
+        .map((p) => p.map((n) => '${n.key} ${n.at} ${n.length} ${n.velocity}'))
+        .join();
+    expect(notes(again), notes(read));
+    expect(again.toText(), read.toText());
+    expect(
+      [for (final p in again.sounds) p.toText()],
+      [for (final p in read.sounds) p.toText()],
+    );
+    expect(again.score.source, contains('1921'));
+
+    final slow = TuneFile.fromText(
+      read
+          .change(name: 'Slower', speed: 0.5, level: {1: -9}, off: {2: true})
+          .toText(),
+    );
+    expect(slow.tune.name, 'Slower');
+    expect(slow.tune.parts[1].level, -9);
+    expect(slow.tune.parts[2].off, isTrue);
+    expect(slow.tune.parts[3].off, isFalse);
+    double end(TuneFile t) => playedNotes(t.tune, t.score)[0].last.at;
+    expect(end(slow), closeTo(end(read) * 2, 0.05));
+    expect(() => TuneFile.fromText(text), throwsFormatException);
   });
 
   test('every tune in the library can be played and says where it is from', () {

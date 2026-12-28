@@ -23,6 +23,9 @@ Play one, from this package's folder:
 
     dart run synth_engine:score music/tunes/haul_away_joe.tune.json --out joe.wav
 
+In the Modern Synth app they are under Menu > Old music, played by this
+instrument.
+
 The WAVs stay out of git: they can always be made again.
 
 ## Adding a piece
