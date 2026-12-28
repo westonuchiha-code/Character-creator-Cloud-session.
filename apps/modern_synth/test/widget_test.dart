@@ -173,6 +173,13 @@ void main() {
     expect(b.out.on.last.$1, 52);
     await tester.sendKeyUpEvent(LogicalKeyboardKey.keyD);
     expect(b.out.off.last, 52);
+    // One still held when the menu opens doesn't stick.
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.keyG);
+    expect(b.out.on.last.$1, 55);
+    await tester.tap(_key('menu'));
+    await tester.pumpAndSettle();
+    expect(b.out.off.last, 55);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.keyG);
     await b.close();
   });
 

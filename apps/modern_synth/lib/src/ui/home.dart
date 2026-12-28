@@ -275,6 +275,12 @@ class _HomePageState extends State<HomePage> {
             child: Focus(
               autofocus: true,
               onKeyEvent: _onKey,
+              onFocusChange: (here) {
+                // A key let go while a window is open never says so here.
+                if (here) return;
+                _typing.values.toList().forEach(_c.release);
+                _typing.clear();
+              },
               child: DefaultTextStyle.merge(
                 style: const TextStyle(color: Look.text),
                 child: LayoutBuilder(

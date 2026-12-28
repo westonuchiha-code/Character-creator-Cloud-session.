@@ -13,4 +13,6 @@ are saved to the Asset Locker as WAV and as an editable sound file.
   playing, saving and opening.
 - `lib/src/ui/`: the screen.
 
+How to use it: `MANUAL.md`.
+
 `.ci-skip`: not built or published yet.

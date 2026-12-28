@@ -1,0 +1,68 @@
+# Modern Synth: how to use it
+
+A synthesizer you play and shape by hand. It makes its own sounds, and
+it can use your own recordings as a sound source.
+
+## Playing
+
+- **Keys**: press as many as you like. Near the front edge is louder,
+  further up is softer. Slide a finger to run over the keys. On a
+  computer, the letters A to K play too.
+- **Octave − / +**: moves the keys lower or higher.
+- **Hold**: keeps the notes sounding after you let go, until you play
+  the next ones or turn it off.
+- **Bend**: slides the pitch and springs back.
+- **Mod**: adds wobble, and stays where you leave it.
+
+## Knobs
+
+Drag up or right for more, down or left for less. Tap twice to put a
+knob back to normal. Hold a finger on it to read what it does and type an
+exact number. The arrow at the top undoes your last changes.
+
+## The pages
+
+- **Main**: the controls you reach for most. **Cutoff** makes a sound
+  darker or brighter; **Attack** and **Release** make it start and end
+  fast or slowly.
+- **Oscillators**: what the sound is made of. Three oscillators, a sub
+  an octave down, and noise.
+- **Filter**: takes away highs or lows. **Resonance** makes the edge
+  sing, **Drive** makes it growl.
+- **Envelopes**: how loudness, the filter and pitch change during a
+  note.
+- **Motion**: two slow or fast wobbles for pitch, filter, loudness and
+  more.
+- **Recording**: your own sounds (below).
+- **Effects**: overdrive, tone, ensemble, phaser, echo, reverb.
+- **Voice**: volume, how many notes sound at once, unison (several
+  copies stacked for a big sound), glide, drift.
+
+## Your own recordings
+
+On **Recording**, choose **Record** (the microphone), **Open a WAV
+file** or **From the Locker**. The keys then play it at any pitch.
+
+- Drag the tabs at the top of the picture to cut the start and end.
+- Turn **Loop** on and drag the bottom tabs to choose what repeats.
+- Make it longer or shorter without changing its pitch, lower or higher
+  without changing its length, play it backwards, or stack copies of it.
+- **Hear only the recording** turns the oscillators off. Leave them on
+  to mix the two.
+
+Everything on the other pages works on the recording as well: filter,
+envelopes, motion and effects.
+
+Only WAV files can be opened.
+
+## Saving
+
+From the menu (top left):
+
+- **Save the sound** keeps it in the Asset Locker so you can open and
+  change it later. Its recording is saved with it.
+- **Save as a WAV** makes a file for a game. Choose the note and how
+  long it is held; afterwards it tells you the length, the loudness and
+  whether it clipped.
+
+What you were making is still there when you open the app again.
