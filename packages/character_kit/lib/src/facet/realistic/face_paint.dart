@@ -110,6 +110,8 @@ class RFaceParts {
     this.mouthSet = RMouthSet.own,
     this.mouth = 0,
     this.mouthFlip = false,
+    this.eyesHalf = false,
+    this.mouthHalf = false,
     this.browR = const BrowState(),
     this.browL = const BrowState(),
     this.blush = 0,
@@ -128,6 +130,35 @@ class RFaceParts {
 
   /// The mouth turned left to right (a smirk to the other side).
   final bool mouthFlip;
+
+  /// The eyes, the expression mouth, halfway from rest to what they are
+  /// (only a body with halfway pictures: [hasHalves]).
+  final bool eyesHalf, mouthHalf;
+
+  /// Whether bodies of [sex] have halfway eyes and mouths.
+  static bool hasHalves(RealisticSex sex) => sex == RealisticSex.male;
+
+  /// These, with the eyes (and with [mouth] the mouth) halfway to
+  /// [full]'s; all the rest as it is.
+  RFaceParts halfwayTo(RFaceParts full, {bool mouth = true}) {
+    final m = mouth && full.mouthSet == RMouthSet.mouths;
+    return RFaceParts(
+      eyeR: full.eyeR,
+      eyeL: full.eyeL,
+      eyesHalf: true,
+      mouthSet: m ? full.mouthSet : mouthSet,
+      mouth: m ? full.mouth : this.mouth,
+      mouthFlip: m ? full.mouthFlip : mouthFlip,
+      mouthHalf: m,
+      browR: browR,
+      browL: browL,
+      blush: blush,
+      tears: tears,
+      sweat: sweat,
+      shade: shade,
+    );
+  }
+
   final BrowState browR, browL;
   final double blush, tears, sweat, shade;
 
@@ -136,6 +167,7 @@ class RFaceParts {
 
   String get key =>
       '$eyeR,$eyeL,${mouthSet.index},$mouth,${mouthFlip ? 1 : 0},'
+      '${eyesHalf ? 1 : 0}${mouthHalf ? 1 : 0},'
       '${_b(browR)},${_b(browL)},$blush,$tears,$sweat,$shade';
 
   static String _b(BrowState b) => '${b.raise}/${b.tilt}/${b.arch}';
@@ -343,8 +375,8 @@ class RFacePainter {
   late (double, double, double) _irisOwn, _lipOwn;
   final _lipTints = <RMouthSet, (double, double, double)>{};
   late final double _irisLab;
-  final _eyes = <int, RTile>{};
-  final _mouths = <(RMouthSet, int), RTile>{};
+  final _eyes = <(int, bool), RTile>{};
+  final _mouths = <(RMouthSet, int, bool), RTile>{};
   final _pictures = <String, Uint8List>{};
 
   /// The skin's colour on the cheek and jaw (what the body's skin is
@@ -1067,7 +1099,7 @@ class RFacePainter {
     // The expression eyes are one person's: their skin is brought to
     // this face's (all sixteen by the same measure, taken on the eyes at
     // rest), their irises to its own eyes' colour.
-    final lab = RFaceArt.of(RFaceSheet.labEyes, 0);
+    final lab = RFaceArt.of(_eyeSheet(false), 0);
     _clear = clear;
     _eyeEdge = _edge(lab, clear)!;
     final theirs = _iris(lab);
@@ -1246,10 +1278,20 @@ class RFacePainter {
 
   late final ((double, double, double), (double, double, double)) _eyeEdge;
 
+  RFaceSheet _eyeSheet(bool half) => sex != RealisticSex.male
+      ? RFaceSheet.labEyes
+      : half
+      ? RFaceSheet.menEyesHalf
+      : RFaceSheet.menEyes;
+
   /// Expression eyes [index] (of [realisticEyeNames]) on this face's
   /// skin, with its own eyes' colour.
-  RTile eyes(int index) => _eyes.putIfAbsent(index, () {
-    final src = RFaceArt.of(RFaceSheet.labEyes, index);
+  /// ([half]: halfway to them.)
+  RTile eyes(
+    int index, {
+    bool half = false,
+  }) => _eyes.putIfAbsent((index, half), () {
+    final src = RFaceArt.of(_eyeSheet(half), index);
     final t = _toned(src, _clear, edge: _eyeEdge);
     // (In the head's own sockets' shade: the skin and the lids wholly,
     // the white of the eye half, the iris not at all: its colour is
@@ -1316,9 +1358,11 @@ class RFacePainter {
   });
 
   /// Mouth [index] of [set] with this face's lips' colour.
-  RTile mouth(RMouthSet set, int index) => set == RMouthSet.own
+  /// ([half]: halfway to it, an expression mouth of a man's.)
+  RTile mouth(RMouthSet set, int index, {bool half = false}) =>
+      set == RMouthSet.own
       ? _ownLips
-      : _mouths.putIfAbsent((set, index), () {
+      : _mouths.putIfAbsent((set, index, half), () {
           // (Each sheet's lips have their own colour: measured on its
           // shut mouth.)
           final tint = _lipTints.putIfAbsent(set, () {
@@ -1337,8 +1381,9 @@ class RFacePainter {
             // (A man's are thin and near the skin's own colour: as light
             // as his own they are lost in the skin, so most of the way
             // they keep the sheet's.)
-            if (sex == RealisticSex.male && l > 1)
+            if (sex == RealisticSex.male && l > 1) {
               l = math.pow(l, 0.2).toDouble();
+            }
             double k(double own, double theirs) =>
                 (l * math.sqrt(own / theirs / l)).clamp(0.25, 1.8);
             return (
@@ -1347,7 +1392,11 @@ class RFacePainter {
               k(_lipOwn.$3, lab.$3),
             );
           });
-          final t = RFaceArt.of(set.sheetOf(sex)!, index).copy();
+          final from =
+              half && set == RMouthSet.mouths && RFaceParts.hasHalves(sex)
+              ? RFaceSheet.menMouthsHalf
+              : set.sheetOf(sex)!;
+          final t = RFaceArt.of(from, index).copy();
           for (var i = 0; i < _n * _n; i++) {
             if (t.px[i * 4 + 3] <= 0) continue;
             final r = t.px[i * 4], g = t.px[i * 4 + 1], b = t.px[i * 4 + 2];
@@ -1392,7 +1441,7 @@ class RFacePainter {
   }
 
   void _eyesOn(RTile on, RFaceParts p) {
-    RTile tile(int i) => i < 0 ? _ownEyes : eyes(i);
+    RTile tile(int i) => i < 0 ? _ownEyes : eyes(i, half: p.eyesHalf);
     final r = tile(p.eyeR), l = tile(p.eyeL);
     final none = _noEyes;
     for (var y = 50; y < 96; y++) {
@@ -1486,7 +1535,7 @@ class RFacePainter {
   RTile _compose(RFaceParts p) {
     final t = _under.copy();
     if (p.mouthSet != RMouthSet.own && _noMouth != null) _over(t, _noMouth!);
-    _over(t, mouth(p.mouthSet, p.mouth), flip: p.mouthFlip);
+    _over(t, mouth(p.mouthSet, p.mouth, half: p.mouthHalf), flip: p.mouthFlip);
     if (_beard != null) _beardOn(t);
     if (_moustache != null) _over(t, _moustache!);
     _eyesOn(t, p);
@@ -1591,10 +1640,13 @@ class RFacePainter {
   /// A sheet of 16 tiles (4 x 4, each [size] square, see-through round
   /// the parts) in this face's own colours: the eyes
   /// ([realisticEyeNames]) or one of the mouth sets.
-  Uint8List atlas({RMouthSet? mouths}) {
+  /// ([half]: halfway to them, for a man.)
+  Uint8List atlas({RMouthSet? mouths, bool half = false}) {
     final out = Uint8List(_n * 4 * _n * 4 * 4);
     for (var k = 0; k < 16; k++) {
-      final t = mouths == null ? eyes(k) : mouth(mouths, k);
+      final t = mouths == null
+          ? eyes(k, half: half)
+          : mouth(mouths, k, half: half);
       final x0 = k % 4 * _n, y0 = k ~/ 4 * _n;
       for (var y = 0; y < _n; y++) {
         for (var x = 0; x < _n; x++) {

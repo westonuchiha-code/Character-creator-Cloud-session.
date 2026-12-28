@@ -181,6 +181,61 @@ void main() {
     }
   });
 
+  test('a man passes through halfway faces, his eyes one width', () {
+    final g = _export(_man()), f = g.faces;
+    final textures = (f['textures'] as Map).cast<String, int>();
+    final half = f['halfway'] as Map;
+    for (final (set, names) in [
+      ('eyes', realisticEyeNames),
+      ('mouths', realisticMouthNames),
+    ]) {
+      final at = (half[set] as Map).cast<String, String>();
+      expect(at.keys, names);
+      for (final n in names.skip(1)) {
+        // In the file, and neither the full picture nor the one at rest.
+        final full = (f[set] as Map)[n] as String;
+        expect(textures, contains(at[n]), reason: n);
+        final here = textures[at[n]!]!;
+        expect(here, isNot(textures[full]), reason: '$set $n: full');
+        expect(here, isNot(textures['face_neutral']), reason: '$set $n: rest');
+        expect(
+          base64.encode(g.imageBytes(here)) ==
+              base64.encode(g.imageBytes(textures[full]!)),
+          isFalse,
+          reason: '$set $n: as the full one',
+        );
+      }
+    }
+    // The white and the iris of an open eye are as wide in every
+    // expression (they used to grow with the surprised ones).
+    int width(int tile) {
+      const n = RFaceArt.tile;
+      final src = RFaceArt.of(RFaceSheet.menEyes, tile);
+      int? a, b;
+      for (var x = 38; x < 80; x++) {
+        for (var y = 62; y < 88; y++) {
+          final o = (y * n + x) * 4;
+          final r = src.px[o], c = src.px[o + 2];
+          if (src.px[o + 3] > 0.5 && (r - c < 0.2 && r > 0.45)) {
+            a ??= x;
+            b = x;
+          }
+        }
+      }
+      return b! - a!;
+    }
+
+    for (final n in ['surprise', 'fear', 'lookLeft', 'lookRight']) {
+      expect(
+        (width(realisticEyeNames.indexOf(n)) - width(0)).abs(),
+        lessThanOrEqualTo(3),
+        reason: n,
+      );
+    }
+    // A woman has no halfway pictures of her own yet.
+    expect(_export(_woman()).faces['halfway'], isNull);
+  });
+
   test('a look round trips, and is in the file with its beard and glasses', () {
     const look = RFaceLook(
       head: 27,

@@ -49,6 +49,12 @@ enum RFaceSheet {
   menSpeechEn(4),
   menSpeechJa(4),
 
+  /// A man's expression eyes (narrower, no lashes), and his eyes and
+  /// mouths halfway from rest to each expression.
+  menEyes(4),
+  menEyesHalf(4),
+  menMouthsHalf(4),
+
   /// One tile each.
   glasses(1),
   beard(1),
@@ -136,6 +142,9 @@ abstract final class RFaceArt {
     RFaceSheet.menMouths => rFaceMenMouthsPng,
     RFaceSheet.menSpeechEn => rFaceMenEnPng,
     RFaceSheet.menSpeechJa => rFaceMenJaPng,
+    RFaceSheet.menEyes => rFaceMenEyesPng,
+    RFaceSheet.menEyesHalf => rFaceMenEyesHalfPng,
+    RFaceSheet.menMouthsHalf => rFaceMenMouthsHalfPng,
     RFaceSheet.glasses => rFaceGlassesPng,
     RFaceSheet.beard => rFaceBeardPng,
     RFaceSheet.moustache => rFaceMoustachePng,

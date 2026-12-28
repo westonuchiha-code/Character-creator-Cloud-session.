@@ -104,11 +104,15 @@ void main(List<String> args) {
   );
   write(
     'face_lab_men.g.dart',
-    "The men's expression mouths and speech mouths (4 x 4 tiles each).",
+    "The men's expression mouths and speech mouths, their eyes, and the\n"
+        '// eyes and mouths halfway to each expression (4 x 4 tiles each).',
     {
       'rFaceMenMouthsPng': b64('portrait_lab/men_mouths.png'),
       'rFaceMenEnPng': b64('portrait_lab/men_speech_en.png'),
       'rFaceMenJaPng': b64('portrait_lab/men_speech_ja.png'),
+      'rFaceMenEyesPng': b64('portrait_lab/men_eyes.png'),
+      'rFaceMenEyesHalfPng': b64('portrait_lab/men_eyes_half.png'),
+      'rFaceMenMouthsHalfPng': b64('portrait_lab/men_mouths_half.png'),
     },
   );
 }
