@@ -1,0 +1,21 @@
+{
+  "format": "synth-sound/1",
+  "name": "Between stations",
+  "about": "A dial turning over hiss and half a voice",
+  "kind": "Machines",
+  "voice": {"volume": 9.4, "notes": 1, "drift": 1},
+  "osc1": {"wave": "saw", "level": 0.35},
+  "mix": {"noise": 0.95, "colour": 0.8},
+  "filter": {"type": "smooth_band", "cutoff": 1800, "resonance": 0.15, "keys": 0},
+  "amp": {"attack": 0.02, "decay": 0.2, "sustain": 0.85, "release": 0.06},
+  "vowel": {"mix": 0.45, "place": 0.4},
+  "lfo1": {"shape": "steps", "rate": 3.4, "level": 0.6, "filter": 1},
+  "lfo2": {"shape": "wander", "rate": 1.6, "pitch": 9},
+  "shift": {"mix": 0.4, "by": 210},
+  "links": [
+    {"from": "lfo1", "to": "vowel.place", "by": 0.4}
+  ],
+  "play": [
+    {"note": "C4", "at": 0, "for": 3.6, "velocity": 0.8}
+  ]
+}

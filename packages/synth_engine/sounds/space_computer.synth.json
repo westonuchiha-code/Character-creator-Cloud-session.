@@ -1,0 +1,21 @@
+{
+  "format": "synth-sound/1",
+  "name": "Talking lights",
+  "about": "Beeps that jump about in time with each other",
+  "kind": "Patterns",
+  "voice": {"volume": 6.5, "notes": 1, "drift": 0},
+  "osc1": {"wave": "sine", "level": 0.6},
+  "osc2": {"wave": "pulse", "level": 0.15, "width": 0.3, "semis": 12},
+  "filter": {"type": "smooth_low", "cutoff": 6000},
+  "amp": {"attack": 0.001, "decay": 0.09, "sustain": 0.2, "release": 0.03},
+  "tempo": {"bpm": 130},
+  "arp": {"mode": "together", "length": "1/16", "gate": 0.5, "chance": 0.8, "steps": 15},
+  "seq": {"touch": [1, 0.5, 0.8, 0, 0.9, 0.4, 0.7, 0.6, 0, 1, 0.5, 0.8, 0.4, 0.9, 0.6], "shift": [0, 19, 7, 0, 24, 12, 3, 17, 0, 10, 22, 5, 14, 0, 12]},
+  "echo": {"mix": 0.3, "sync": "1/8d", "feedback": 0.45},
+  "links": [
+    {"from": "steps", "to": "filter.cutoff", "by": 0.2}
+  ],
+  "play": [
+    {"note": "C4", "at": 0, "for": 3.8, "velocity": 0.8}
+  ]
+}

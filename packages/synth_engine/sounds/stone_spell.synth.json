@@ -1,0 +1,19 @@
+{
+  "format": "synth-sound/1",
+  "name": "Earth spell",
+  "about": "The ground breaks open and pushes up",
+  "kind": "Game effects",
+  "voice": {"volume": 4.5, "notes": 1, "drift": 0.8},
+  "osc1": {"wave": "triangle", "level": 0.4},
+  "mix": {"noise": 0.8, "colour": 0.45},
+  "filter": {"cutoff": 700, "envelope": 3, "drive": 0.6, "keys": 0},
+  "fenv": {"attack": 0.02, "decay": 0.6, "sustain": 0.3, "release": 0.5},
+  "amp": {"attack": 0.02, "decay": 0.9, "sustain": 0.4, "release": 0.6},
+  "lfo1": {"shape": "steps", "rate": 15, "level": 0.7, "filter": 1.3, "pitch": 3},
+  "menv": {"attack": 0.4, "decay": 0.5, "pitch": 7},
+  "dirt": {"drive": 9, "tone": 4500},
+  "room": {"mix": 0.2, "time": 1.6},
+  "play": [
+    {"note": "C2", "at": 0, "for": 1, "velocity": 1}
+  ]
+}

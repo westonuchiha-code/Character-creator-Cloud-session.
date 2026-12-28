@@ -1,0 +1,18 @@
+{
+  "format": "synth-sound/1",
+  "name": "Three, two, one",
+  "about": "Three beeps and a long high one: go",
+  "kind": "Game effects",
+  "voice": {"volume": 1.8, "notes": 1, "drift": 0},
+  "osc1": {"wave": "pulse", "level": 0.5, "width": 0.5},
+  "osc2": {"wave": "sine", "level": 0.25, "semis": 12},
+  "filter": {"type": "smooth_low", "cutoff": 5000},
+  "amp": {"attack": 0.002, "decay": 0.1, "sustain": 0.9, "release": 0.04},
+  "tempo": {"bpm": 120},
+  "arp": {"mode": "together", "length": "1/8", "gate": 0.5},
+  "seq": {"touch": [0.7, 0, 0.7, 0, 0.7, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0], "shift": [0, 0, 0, 0, 0, 0, 12, 12, 12], "tie": [0, 0, 0, 0, 0, 0, 1, 1]},
+  "room": {"mix": 0.1, "time": 0.8},
+  "play": [
+    {"note": "A4", "at": 0, "for": 3.3, "velocity": 1}
+  ]
+}

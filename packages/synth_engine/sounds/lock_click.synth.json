@@ -1,0 +1,19 @@
+{
+  "format": "synth-sound/1",
+  "name": "Lock turns",
+  "about": "A key, two pins and a bolt",
+  "kind": "Game effects",
+  "voice": {"volume": 8.8, "notes": 2, "drift": 0.2},
+  "osc1": {"wave": "triangle", "level": 0.5},
+  "osc2": {"wave": "pulse", "level": 0.25, "semis": 21, "width": 0.3},
+  "mix": {"noise": 0.5, "colour": 0.7, "ring": 0.4},
+  "filter": {"type": "smooth_band", "cutoff": 2200, "resonance": 0.15, "keys": 0.5},
+  "amp": {"attack": 0.001, "decay": 0.035, "sustain": 0, "release": 0.02},
+  "tempo": {"bpm": 150},
+  "arp": {"mode": "together", "length": "1/16", "gate": 0.4},
+  "seq": {"touch": [0.4, 0.5, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "shift": [7, 9, 0, -10]},
+  "room": {"mix": 0.14, "time": 0.7},
+  "play": [
+    {"note": "C4", "at": 0, "for": 0.45, "velocity": 1}
+  ]
+}

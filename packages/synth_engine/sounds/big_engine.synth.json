@@ -1,0 +1,25 @@
+{
+  "format": "synth-sound/1",
+  "name": "Big engine",
+  "about": "Eight slow cylinders; the wheel is the pedal",
+  "kind": "Machines",
+  "voice": {"volume": -2.2, "notes": 1, "drift": 0.5, "wheel": 0},
+  "osc1": {"wave": "saw", "level": 0.55, "semis": -12},
+  "osc2": {"wave": "pulse", "level": 0.45, "width": 0.15, "semis": -24},
+  "osc3": {"wave": "saw", "level": 0.4, "semis": 7},
+  "mix": {"noise": 0.3, "colour": 0.45, "cross": 0.12},
+  "filter": {"cutoff": 1100, "drive": 0.6, "resonance": 0.12},
+  "amp": {"attack": 0.12, "decay": 0.2, "sustain": 0.95, "release": 0.5},
+  "lfo1": {"shape": "triangle", "rate": 11, "level": 0.3},
+  "lfo2": {"shape": "wander", "rate": 3, "pitch": 0.25},
+  "dirt": {"drive": 10, "tone": 4200},
+  "eq": {"low": -6, "mid": 5, "midFreq": 700},
+  "links": [
+    {"from": "wheel", "to": "voice.tune", "by": 0.45},
+    {"from": "wheel", "to": "filter.cutoff", "by": 0.22},
+    {"from": "wheel", "to": "lfo1.rate", "by": 0.35}
+  ],
+  "play": [
+    {"note": "C2", "at": 0, "for": 3.4, "velocity": 0.9}
+  ]
+}

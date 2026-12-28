@@ -1,0 +1,16 @@
+{
+  "format": "synth-sound/1",
+  "name": "Air shaft",
+  "about": "A big slow fan behind a grille",
+  "kind": "Machines",
+  "voice": {"volume": 11.1, "notes": 1, "drift": 0.3},
+  "osc1": {"wave": "triangle", "level": 0.35},
+  "mix": {"noise": 0.8, "colour": 0.3},
+  "filter": {"type": "smooth_band", "cutoff": 360, "resonance": 0.12, "keys": 0},
+  "amp": {"attack": 0.6, "decay": 0.3, "sustain": 0.9, "release": 1},
+  "lfo1": {"rate": 3.6, "level": 0.55, "filter": 0.35},
+  "room": {"mix": 0.3, "time": 2, "dark": 0.6},
+  "play": [
+    {"note": "C2", "at": 0, "for": 4, "velocity": 0.8}
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "format": "synth-sound/1",
+  "name": "Paper waltz",
+  "about": "One, two, three from a wind-up box",
+  "kind": "Patterns",
+  "voice": {"volume": 11.6},
+  "osc1": {"level": 0},
+  "fm": {"level": 0.8, "wiring": "three_pairs"},
+  "op1": {"level": 1, "decay": 1, "sustain": 0, "release": 0.6},
+  "op2": {"level": 0.3, "ratio": 4, "decay": 0.2, "sustain": 0},
+  "op3": {"level": 0.25, "ratio": 3, "decay": 0.4, "sustain": 0, "release": 0.3},
+  "amp": {"attack": 0.001, "decay": 2, "sustain": 0, "release": 0.6},
+  "tempo": {"bpm": 126},
+  "arp": {"mode": "up", "length": "1/8", "octaves": 2, "gate": 1, "steps": 6},
+  "seq": {"touch": [1, 0.5, 0.7, 0.5, 0.7, 0.5], "shift": [0, 0, 0, 0, 0, 0]},
+  "room": {"mix": 0.28, "time": 2},
+  "play": [
+    {"note": "C4", "at": 0, "for": 4.4, "velocity": 0.8},
+    {"note": "E4", "at": 0, "for": 4.4, "velocity": 0.8},
+    {"note": "G4", "at": 0, "for": 4.4, "velocity": 0.8}
+  ]
+}

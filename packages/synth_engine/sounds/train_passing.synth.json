@@ -1,0 +1,19 @@
+{
+  "format": "synth-sound/1",
+  "name": "Train on the rails",
+  "about": "Wheels over the joints, again and again",
+  "kind": "Machines",
+  "voice": {"volume": 4.1, "notes": 3, "drift": 0.4},
+  "osc1": {"wave": "triangle", "level": 0.4},
+  "mix": {"noise": 0.85, "colour": 0.35},
+  "filter": {"cutoff": 800, "envelope": 2, "drive": 0.4, "keys": 0},
+  "fenv": {"attack": 0.002, "decay": 0.09, "sustain": 0.12},
+  "amp": {"attack": 0.004, "decay": 0.16, "sustain": 0.45, "release": 0.25},
+  "tempo": {"bpm": 112},
+  "arp": {"mode": "together", "length": "1/16", "gate": 0.9, "steps": 8},
+  "seq": {"touch": [1, 0.7, 0.25, 0.25, 0.9, 0.65, 0.25, 0.25], "shift": [0, -2, 0, 0, 0, -2, 0, 0]},
+  "room": {"mix": 0.2, "time": 1.2},
+  "play": [
+    {"note": "C2", "at": 0, "for": 5, "velocity": 0.9}
+  ]
+}

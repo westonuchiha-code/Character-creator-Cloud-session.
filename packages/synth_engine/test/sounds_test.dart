@@ -48,7 +48,7 @@ void main() {
       expect(p.recording, isNull, reason: f);
       expect(Patch.fromText(p.toText()).toText(), p.toText(), reason: f);
     }
-    expect(names.length, greaterThan(160));
+    expect(names.length, greaterThan(310));
     for (final k in soundKinds) {
       expect(_files().where((f) => _read(f).kind == k).length, greaterThan(3));
     }

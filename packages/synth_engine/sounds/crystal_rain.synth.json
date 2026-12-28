@@ -1,0 +1,26 @@
+{
+  "format": "synth-sound/1",
+  "name": "Crystal drops",
+  "about": "High, cold and scattered to both sides",
+  "kind": "Bells",
+  "voice": {"volume": 7.9},
+  "osc1": {"level": 0},
+  "morph": {"level": 0.6, "wave": "glass", "place": 0.6},
+  "osc2": {"wave": "sine", "level": 0.4, "semis": 12},
+  "filter": {"type": "smooth_high", "cutoff": 400},
+  "amp": {"attack": 0.001, "decay": 0.9, "sustain": 0, "release": 0.7},
+  "echo": {"mix": 0.35, "time": 0.21, "feedback": 0.5},
+  "room": {"mix": 0.4, "time": 4, "shimmer": 0.5},
+  "links": [
+    {"from": "chance", "to": "osc2.pan", "by": 0.5},
+    {"from": "chance", "to": "morph.pan", "by": -0.4}
+  ],
+  "play": [
+    {"note": "C5", "at": 0, "for": 0.3, "velocity": 0.8},
+    {"note": "G5", "at": 0.4, "for": 0.3, "velocity": 0.6},
+    {"note": "E5", "at": 0.8, "for": 0.3, "velocity": 0.7},
+    {"note": "B4", "at": 1.2, "for": 0.3, "velocity": 0.6},
+    {"note": "D5", "at": 1.6, "for": 0.3, "velocity": 0.8},
+    {"note": "C6", "at": 2.1, "for": 0.5, "velocity": 0.9}
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "format": "synth-sound/1",
+  "name": "Night on the ship",
+  "about": "A low hum, far systems, nobody awake",
+  "kind": "Atmosphere",
+  "voice": {"volume": -3.6, "notes": 4, "drift": 0.3, "unison": 2},
+  "osc1": {"wave": "saw", "level": 0.35, "semis": 12},
+  "osc2": {"wave": "sine", "level": 0.35, "semis": -12, "cents": 5},
+  "mix": {"noise": 0.25, "colour": 0.55},
+  "filter": {"cutoff": 900},
+  "amp": {"attack": 1.5, "decay": 1, "sustain": 0.95, "release": 2.4},
+  "lfo1": {"rate": 0.11, "filter": 0.6},
+  "room": {"mix": 0.35, "time": 5, "size": 1},
+  "layers": [
+    {
+      "name": "Far systems",
+      "voice": {"volume": -5, "notes": 4},
+      "osc1": {"wave": "sine", "level": 0.8, "semis": 36},
+      "amp": {"attack": 0.003, "decay": 0.07, "sustain": 0, "release": 0.07},
+      "links": [{"from": "chance", "to": "voice.tune", "by": 0.12}, {"from": "chance", "to": "osc1.pan", "by": 0.8}],
+      "echo": {"mix": 0.4, "time": 0.4, "feedback": 0.55},
+      "room": {"mix": 0.6, "time": 4},
+      "tempo": {"bpm": 60},
+      "arp": {"mode": "together", "length": "1/8", "gate": 0.4, "chance": 0.3}
+    }
+  ],
+  "play": [
+    {"note": "C2", "at": 0, "for": 7, "velocity": 0.8},
+    {"note": "G2", "at": 0, "for": 7, "velocity": 0.6}
+  ]
+}

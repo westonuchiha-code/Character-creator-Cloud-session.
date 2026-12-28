@@ -1,0 +1,18 @@
+{
+  "format": "synth-sound/1",
+  "name": "Board pop",
+  "about": "The tail hits the ground and you are up",
+  "kind": "Game effects",
+  "voice": {"volume": 3.6, "notes": 1, "drift": 0.3},
+  "osc1": {"wave": "triangle", "level": 0.7},
+  "osc2": {"wave": "sine", "level": 0.4, "semis": -9},
+  "mix": {"noise": 0.6, "colour": 0.7},
+  "filter": {"cutoff": 3500, "envelope": 1.5, "keys": 0},
+  "fenv": {"attack": 0.001, "decay": 0.03, "sustain": 0},
+  "amp": {"attack": 0.001, "decay": 0.075, "sustain": 0, "release": 0.03},
+  "menv": {"decay": 0.012, "pitch": 12},
+  "room": {"mix": 0.12, "time": 0.5, "size": 0.3},
+  "play": [
+    {"note": "C4", "at": 0, "for": 0.06, "velocity": 1}
+  ]
+}

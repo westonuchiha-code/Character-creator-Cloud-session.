@@ -1,0 +1,32 @@
+{
+  "format": "synth-sound/1",
+  "name": "Swaying keys",
+  "about": "A soft electric piano that moves from ear to ear",
+  "kind": "Keys",
+  "voice": {"volume": 5.0},
+  "osc1": {"level": 0},
+  "fm": {"level": 0.8, "wiring": "three_pairs", "keys": 0.4},
+  "op1": {"level": 1, "decay": 2.6, "sustain": 0.15, "release": 0.3},
+  "op2": {"level": 0.35, "ratio": 1, "decay": 1, "sustain": 0.1, "velocity": 0.7},
+  "op3": {"level": 0.2, "ratio": 1, "cents": 5, "decay": 2, "sustain": 0, "release": 0.3},
+  "op4": {"level": 0.4, "ratio": 9, "decay": 0.09, "sustain": 0, "velocity": 0.6},
+  "filter": {"cutoff": 5000},
+  "amp": {"attack": 0.002, "decay": 5, "sustain": 0.3, "release": 0.3},
+  "chop": {"depth": 0.55, "rate": 4.4, "sides": 1},
+  "room": {"mix": 0.15, "time": 1.4},
+  "play": [
+    {"note": "D2", "at": 0, "for": 1.8, "velocity": 0.6},
+    {"note": "A3", "at": 0.02, "for": 1.8, "velocity": 0.6},
+    {"note": "C4", "at": 0.04, "for": 1.8, "velocity": 0.6},
+    {"note": "F4", "at": 0.06, "for": 1.8, "velocity": 0.6},
+    {"note": "E4", "at": 0.9, "for": 0.3, "velocity": 0.7},
+    {"note": "G4", "at": 1.2, "for": 0.3, "velocity": 0.8},
+    {"note": "A4", "at": 1.5, "for": 0.5, "velocity": 0.95},
+    {"note": "G2", "at": 2.1, "for": 1.9, "velocity": 0.75},
+    {"note": "F3", "at": 2.12, "for": 1.9, "velocity": 0.75},
+    {"note": "B3", "at": 2.14, "for": 1.9, "velocity": 0.75},
+    {"note": "D4", "at": 2.16, "for": 1.9, "velocity": 0.75},
+    {"note": "C5", "at": 2.8, "for": 0.3, "velocity": 0.7},
+    {"note": "B4", "at": 3.1, "for": 0.9, "velocity": 1}
+  ]
+}

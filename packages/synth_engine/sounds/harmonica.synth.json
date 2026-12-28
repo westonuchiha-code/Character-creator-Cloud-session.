@@ -1,0 +1,26 @@
+{
+  "format": "synth-sound/1",
+  "name": "Pocket reeds",
+  "about": "A blues player on the back step",
+  "kind": "Winds",
+  "voice": {"volume": 3.2, "notes": 4, "glide": 0},
+  "osc1": {"wave": "pulse", "level": 0.45, "width": 0.22},
+  "osc2": {"wave": "saw", "level": 0.3, "cents": 6},
+  "filter": {"type": "smooth_band", "cutoff": 1600, "resonance": 0.06},
+  "amp": {"attack": 0.03, "decay": 0.2, "sustain": 0.85, "release": 0.09},
+  "menv": {"attack": 0.001, "decay": 0.13, "pitch": -1.1},
+  "lfo1": {"rate": 5.4, "level": 0.32, "fade": 0.3},
+  "dirt": {"drive": 7, "tone": 4500},
+  "echo": {"mix": 0.12, "time": 0.12, "feedback": 0.2},
+  "links": [
+    {"from": "finger", "to": "filter.cutoff", "by": 0.18}
+  ],
+  "play": [
+    {"note": "E4", "at": 0, "for": 0.5, "velocity": 0.7},
+    {"note": "G4", "at": 0.55, "for": 0.3, "velocity": 0.7},
+    {"note": "A4", "at": 0.9, "for": 0.8, "velocity": 0.9},
+    {"note": "C5", "at": 1.75, "for": 0.3, "velocity": 0.7},
+    {"note": "B4", "at": 2.1, "for": 0.6, "velocity": 0.8},
+    {"note": "E5", "at": 2.75, "for": 1.6, "velocity": 0.95}
+  ]
+}

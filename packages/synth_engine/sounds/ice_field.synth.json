@@ -1,0 +1,28 @@
+{
+  "format": "synth-sound/1",
+  "name": "White field",
+  "about": "Nothing but air and a thin shine, very far north",
+  "kind": "Pad",
+  "voice": {"volume": 3.4},
+  "osc1": {"wave": "sine", "level": 0.35},
+  "morph": {"level": 0.45, "wave": "glass", "place": 0.2, "lfo": 0.25},
+  "mix": {"noise": 0.12, "colour": 0.9},
+  "filter": {"type": "smooth_band", "cutoff": 2200, "resonance": 0.15},
+  "amp": {"attack": 1.2, "decay": 1, "sustain": 0.85, "release": 2.6},
+  "lfo1": {"rate": 0.09},
+  "room": {"mix": 0.55, "time": 7, "size": 1, "shimmer": 0.35, "dark": 0.2},
+  "links": [
+    {"from": "finger", "to": "filter.cutoff", "by": 0.18}
+  ],
+  "play": [
+    {"note": "C3", "at": 0, "for": 3.2, "velocity": 0.7},
+    {"note": "G3", "at": 0.02, "for": 3.2, "velocity": 0.7},
+    {"note": "Bb3", "at": 0.04, "for": 3.2, "velocity": 0.7},
+    {"note": "D4", "at": 0.06, "for": 3.2, "velocity": 0.7},
+    {"note": "Eb4", "at": 0.08, "for": 3.2, "velocity": 0.7},
+    {"note": "Ab2", "at": 3.4, "for": 3.2, "velocity": 0.7},
+    {"note": "Eb3", "at": 3.42, "for": 3.2, "velocity": 0.7},
+    {"note": "C4", "at": 3.44, "for": 3.2, "velocity": 0.7},
+    {"note": "G4", "at": 3.46, "for": 3.2, "velocity": 0.7}
+  ]
+}

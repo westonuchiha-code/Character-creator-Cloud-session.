@@ -1,0 +1,28 @@
+{
+  "format": "synth-sound/1",
+  "name": "Breathing walls",
+  "about": "Swells in and out by itself as if the building slept",
+  "kind": "Pad",
+  "voice": {"volume": -0.8, "unison": 2},
+  "osc1": {"wave": "saw", "level": 0.35},
+  "morph": {"level": 0.5, "wave": "choir", "place": 0.3},
+  "filter": {"cutoff": 1500},
+  "amp": {"attack": 0.9, "decay": 0.5, "sustain": 0.95, "release": 2},
+  "lfo1": {"rate": 0.22, "level": 0.55, "filter": 0.8},
+  "ensemble": {"mix": 0.35},
+  "room": {"mix": 0.42, "time": 5, "size": 0.9},
+  "links": [
+    {"from": "finger", "to": "filter.cutoff", "by": 0.18}
+  ],
+  "play": [
+    {"note": "C3", "at": 0, "for": 3.2, "velocity": 0.7},
+    {"note": "G3", "at": 0.02, "for": 3.2, "velocity": 0.7},
+    {"note": "Bb3", "at": 0.04, "for": 3.2, "velocity": 0.7},
+    {"note": "D4", "at": 0.06, "for": 3.2, "velocity": 0.7},
+    {"note": "Eb4", "at": 0.08, "for": 3.2, "velocity": 0.7},
+    {"note": "Ab2", "at": 3.4, "for": 3.2, "velocity": 0.7},
+    {"note": "Eb3", "at": 3.42, "for": 3.2, "velocity": 0.7},
+    {"note": "C4", "at": 3.44, "for": 3.2, "velocity": 0.7},
+    {"note": "G4", "at": 3.46, "for": 3.2, "velocity": 0.7}
+  ]
+}

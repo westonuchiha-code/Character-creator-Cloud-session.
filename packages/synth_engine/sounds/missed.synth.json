@@ -1,0 +1,16 @@
+{
+  "format": "synth-sound/1",
+  "name": "Missed",
+  "about": "Only air",
+  "kind": "Game effects",
+  "voice": {"volume": 12.0, "notes": 1},
+  "osc1": {"wave": "sine", "level": 0.15},
+  "mix": {"noise": 1, "colour": 0.85},
+  "filter": {"type": "smooth_band", "cutoff": 2400, "resonance": 0.15, "envelope": -2, "keys": 0},
+  "fenv": {"attack": 0.02, "decay": 0.16, "sustain": 0},
+  "amp": {"attack": 0.02, "decay": 0.15, "sustain": 0, "release": 0.08},
+  "menv": {"decay": 0.15, "pitch": 9},
+  "play": [
+    {"note": "C4", "at": 0, "for": 0.1, "velocity": 0.8}
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "format": "synth-sound/1",
+  "name": "Gust spell",
+  "about": "A spinning wind lifts everything",
+  "kind": "Game effects",
+  "voice": {"volume": 3.9, "notes": 1, "unison": 2, "spread": 1, "drift": 0.5},
+  "osc1": {"level": 0},
+  "mix": {"noise": 1, "colour": 0.75},
+  "filter": {"type": "smooth_band", "cutoff": 500, "resonance": 0.55, "envelope": 2.6, "keys": 0},
+  "fenv": {"attack": 0.6, "decay": 0.6, "sustain": 0.2, "release": 0.8},
+  "amp": {"attack": 0.25, "decay": 0.6, "sustain": 0.6, "release": 0.8},
+  "lfo1": {"rate": 5.5, "filter": 0.8, "pan": 0.8},
+  "room": {"mix": 0.25, "time": 2},
+  "play": [
+    {"note": "C4", "at": 0, "for": 1, "velocity": 0.9}
+  ]
+}

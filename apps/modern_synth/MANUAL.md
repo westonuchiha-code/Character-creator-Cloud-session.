@@ -31,7 +31,7 @@ exact number. The arrow at the top undoes your last changes.
 
 ## Ready sounds
 
-**Menu > Find a ready sound** has more than 160 to start from: basses, leads,
+**Menu > Find a ready sound** has more than 300 to start from: basses, leads,
 keys, plucks, bells, pads, strings, brass, organs, voices, winds, patterns,
 drums, game effects, machines and atmospheres.
 

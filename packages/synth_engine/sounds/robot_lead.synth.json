@@ -1,0 +1,28 @@
+{
+  "format": "synth-sound/1",
+  "name": "Shifted voice",
+  "about": "Off the scale on purpose: a machine trying to sing",
+  "kind": "Lead",
+  "voice": {"volume": -0.2, "notes": 1, "glide": 0.04},
+  "osc1": {"wave": "pulse", "level": 0.6, "width": 0.2},
+  "osc2": {"wave": "saw", "level": 0.3, "semis": 12},
+  "filter": {"cutoff": 4000},
+  "amp": {"attack": 0.005, "decay": 0.2, "sustain": 0.85, "release": 0.1},
+  "vowel": {"mix": 0.5, "place": 0.3, "size": 2},
+  "shift": {"mix": 0.4, "by": 55},
+  "lfo1": {"rate": 5, "pitch": 0.12, "fade": 0.4},
+  "links": [
+    {"from": "finger", "to": "filter.cutoff", "by": 0.18},
+    {"from": "finger", "to": "lfo1.pitch", "by": 0.015},
+    {"from": "lfo2", "to": "vowel.place", "by": 0.3}
+  ],
+  "play": [
+    {"note": "E4", "at": 0, "for": 0.4, "velocity": 0.8},
+    {"note": "G4", "at": 0.4, "for": 0.2, "velocity": 0.7},
+    {"note": "A4", "at": 0.6, "for": 0.6, "velocity": 0.9},
+    {"note": "C5", "at": 1.25, "for": 0.2, "velocity": 0.7},
+    {"note": "B4", "at": 1.5, "for": 0.4, "velocity": 0.8},
+    {"note": "G4", "at": 2, "for": 0.4, "velocity": 0.7},
+    {"note": "D5", "at": 2.5, "for": 1.5, "velocity": 1}
+  ]
+}

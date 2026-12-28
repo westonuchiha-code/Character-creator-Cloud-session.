@@ -1,0 +1,29 @@
+{
+  "format": "synth-sound/1",
+  "name": "Open country",
+  "about": "Every key brings its fifth: wide roads and no houses",
+  "kind": "Pad",
+  "voice": {"volume": -5.3},
+  "osc1": {"wave": "triangle", "level": 0.5},
+  "osc2": {"wave": "triangle", "level": 0.4, "semis": 7},
+  "osc3": {"wave": "saw", "level": 0.18, "semis": -12},
+  "filter": {"cutoff": 1800, "envelope": 0.8},
+  "fenv": {"attack": 1, "decay": 1, "sustain": 0.7},
+  "amp": {"attack": 0.5, "decay": 0.5, "sustain": 0.95, "release": 1.6},
+  "ensemble": {"mix": 0.4},
+  "room": {"mix": 0.36, "time": 4},
+  "links": [
+    {"from": "finger", "to": "filter.cutoff", "by": 0.18}
+  ],
+  "play": [
+    {"note": "C3", "at": 0, "for": 3.2, "velocity": 0.7},
+    {"note": "G3", "at": 0.02, "for": 3.2, "velocity": 0.7},
+    {"note": "Bb3", "at": 0.04, "for": 3.2, "velocity": 0.7},
+    {"note": "D4", "at": 0.06, "for": 3.2, "velocity": 0.7},
+    {"note": "Eb4", "at": 0.08, "for": 3.2, "velocity": 0.7},
+    {"note": "Ab2", "at": 3.4, "for": 3.2, "velocity": 0.7},
+    {"note": "Eb3", "at": 3.42, "for": 3.2, "velocity": 0.7},
+    {"note": "C4", "at": 3.44, "for": 3.2, "velocity": 0.7},
+    {"note": "G4", "at": 3.46, "for": 3.2, "velocity": 0.7}
+  ]
+}

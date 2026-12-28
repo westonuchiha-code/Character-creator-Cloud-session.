@@ -1,0 +1,32 @@
+{
+  "format": "synth-sound/1",
+  "name": "Glass keys",
+  "about": "Clear and digital with a bright tick at the start of every note",
+  "kind": "Keys",
+  "voice": {"volume": 2.3},
+  "osc1": {"level": 0},
+  "fm": {"level": 0.8, "wiring": "three_pairs", "keys": 0.4},
+  "op1": {"level": 1, "decay": 2.4, "sustain": 0.1, "release": 0.4},
+  "op2": {"level": 0.3, "ratio": 1, "decay": 0.9, "sustain": 0.1, "velocity": 0.6},
+  "op3": {"level": 0.5, "ratio": 1, "cents": 6, "decay": 2, "sustain": 0.1, "release": 0.4},
+  "op4": {"level": 0.35, "ratio": 14, "decay": 0.18, "sustain": 0, "velocity": 0.7},
+  "op5": {"level": 0.25, "ratio": 4, "decay": 0.7, "sustain": 0, "release": 0.3},
+  "amp": {"attack": 0.001, "decay": 4, "sustain": 0.4, "release": 0.35},
+  "ensemble": {"mix": 0.35, "rate": 0.7},
+  "room": {"mix": 0.16},
+  "play": [
+    {"note": "D2", "at": 0, "for": 1.8, "velocity": 0.6},
+    {"note": "A3", "at": 0.02, "for": 1.8, "velocity": 0.6},
+    {"note": "C4", "at": 0.04, "for": 1.8, "velocity": 0.6},
+    {"note": "F4", "at": 0.06, "for": 1.8, "velocity": 0.6},
+    {"note": "E4", "at": 0.9, "for": 0.3, "velocity": 0.7},
+    {"note": "G4", "at": 1.2, "for": 0.3, "velocity": 0.8},
+    {"note": "A4", "at": 1.5, "for": 0.5, "velocity": 0.95},
+    {"note": "G2", "at": 2.1, "for": 1.9, "velocity": 0.75},
+    {"note": "F3", "at": 2.12, "for": 1.9, "velocity": 0.75},
+    {"note": "B3", "at": 2.14, "for": 1.9, "velocity": 0.75},
+    {"note": "D4", "at": 2.16, "for": 1.9, "velocity": 0.75},
+    {"note": "C5", "at": 2.8, "for": 0.3, "velocity": 0.7},
+    {"note": "B4", "at": 3.1, "for": 0.9, "velocity": 1}
+  ]
+}

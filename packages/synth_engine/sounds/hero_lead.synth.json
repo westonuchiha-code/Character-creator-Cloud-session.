@@ -1,0 +1,28 @@
+{
+  "format": "synth-sound/1",
+  "name": "Hero of the hill",
+  "about": "Wide, proud and a little brassy: a main theme",
+  "kind": "Lead",
+  "voice": {"volume": -2.2, "notes": 1, "glide": 0.04, "unison": 4, "detune": 13, "spread": 0.8},
+  "osc1": {"wave": "saw", "level": 0.6},
+  "osc2": {"wave": "pulse", "level": 0.35, "width": 0.4, "semis": -12},
+  "filter": {"cutoff": 2400, "envelope": 1.6, "velocity": 1, "drive": 0.25},
+  "fenv": {"attack": 0.04, "decay": 0.5, "sustain": 0.5},
+  "amp": {"attack": 0.012, "decay": 0.3, "sustain": 0.9, "release": 0.2},
+  "lfo1": {"rate": 5.2, "pitch": 0.15, "fade": 0.5},
+  "room": {"mix": 0.22, "time": 2.4},
+  "echo": {"mix": 0.15, "time": 0.38},
+  "links": [
+    {"from": "finger", "to": "filter.cutoff", "by": 0.18},
+    {"from": "finger", "to": "lfo1.pitch", "by": 0.015}
+  ],
+  "play": [
+    {"note": "E4", "at": 0, "for": 0.4, "velocity": 0.8},
+    {"note": "G4", "at": 0.4, "for": 0.2, "velocity": 0.7},
+    {"note": "A4", "at": 0.6, "for": 0.6, "velocity": 0.9},
+    {"note": "C5", "at": 1.25, "for": 0.2, "velocity": 0.7},
+    {"note": "B4", "at": 1.5, "for": 0.4, "velocity": 0.8},
+    {"note": "G4", "at": 2, "for": 0.4, "velocity": 0.7},
+    {"note": "D5", "at": 2.5, "for": 1.5, "velocity": 1}
+  ]
+}

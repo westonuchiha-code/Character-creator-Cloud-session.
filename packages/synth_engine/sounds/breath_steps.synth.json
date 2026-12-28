@@ -1,0 +1,26 @@
+{
+  "format": "synth-sound/1",
+  "name": "Turning gears",
+  "about": "A chord whose colour moves on every beat, while the notes stay",
+  "kind": "Patterns",
+  "voice": {"volume": -3.7, "unison": 2},
+  "osc1": {"wave": "saw", "level": 0.45},
+  "osc2": {"wave": "pulse", "level": 0.35, "width": 0.3, "cents": 7},
+  "filter": {"cutoff": 700, "resonance": 0.35},
+  "amp": {"attack": 0.02, "decay": 0.3, "sustain": 0.9, "release": 0.5},
+  "tempo": {"bpm": 104},
+  "arp": {"mode": "held", "length": "1/16", "slide": 0.25},
+  "seq": {"turn": [1, -0.4, 0.3, -0.8, 0.7, -0.2, 0.9, -1]},
+  "ensemble": {"mix": 0.25},
+  "room": {"mix": 0.2},
+  "links": [
+    {"from": "steps", "to": "filter.cutoff", "by": 0.22},
+    {"from": "steps", "to": "osc2.width", "by": 0.2}
+  ],
+  "play": [
+    {"note": "A2", "at": 0, "for": 4, "velocity": 0.85},
+    {"note": "C3", "at": 0, "for": 4, "velocity": 0.85},
+    {"note": "E3", "at": 0, "for": 4, "velocity": 0.85},
+    {"note": "G3", "at": 0, "for": 4, "velocity": 0.85}
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "format": "synth-sound/1",
+  "name": "Parallel squares",
+  "about": "Two hollow squares a fifth apart: folk song from a machine",
+  "kind": "Lead",
+  "voice": {"volume": -1.2, "notes": 2, "glide": 0},
+  "osc1": {"wave": "pulse", "level": 0.5, "width": 0.5},
+  "osc2": {"wave": "pulse", "level": 0.4, "width": 0.5, "semis": -5},
+  "filter": {"cutoff": 4200, "envelope": 0.7},
+  "amp": {"attack": 0.003, "decay": 0.25, "sustain": 0.7, "release": 0.1},
+  "lfo1": {"rate": 6, "pitch": 0.1, "fade": 0.3},
+  "echo": {"mix": 0.2, "time": 0.25, "feedback": 0.3},
+  "links": [
+    {"from": "finger", "to": "filter.cutoff", "by": 0.18},
+    {"from": "finger", "to": "lfo1.pitch", "by": 0.015}
+  ],
+  "play": [
+    {"note": "E4", "at": 0, "for": 0.4, "velocity": 0.8},
+    {"note": "G4", "at": 0.4, "for": 0.2, "velocity": 0.7},
+    {"note": "A4", "at": 0.6, "for": 0.6, "velocity": 0.9},
+    {"note": "C5", "at": 1.25, "for": 0.2, "velocity": 0.7},
+    {"note": "B4", "at": 1.5, "for": 0.4, "velocity": 0.8},
+    {"note": "G4", "at": 2, "for": 0.4, "velocity": 0.7},
+    {"note": "D5", "at": 2.5, "for": 1.5, "velocity": 1}
+  ]
+}

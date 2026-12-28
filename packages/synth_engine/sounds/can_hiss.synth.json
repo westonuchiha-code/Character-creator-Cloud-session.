@@ -1,0 +1,16 @@
+{
+  "format": "synth-sound/1",
+  "name": "Can hiss",
+  "about": "Paint leaving the can, for as long as you hold it",
+  "kind": "Game effects",
+  "voice": {"volume": 6.5, "notes": 1, "drift": 0.3},
+  "osc1": {"level": 0},
+  "mix": {"noise": 0.95, "colour": 1},
+  "filter": {"type": "smooth_band", "cutoff": 6500, "resonance": 0.08, "envelope": 0.5, "keys": 0},
+  "fenv": {"attack": 0.04, "decay": 0.1, "sustain": 0.5},
+  "amp": {"attack": 0.015, "decay": 0.08, "sustain": 0.8, "release": 0.04},
+  "lfo1": {"shape": "wander", "rate": 6, "level": 0.2},
+  "play": [
+    {"note": "C5", "at": 0, "for": 1.2, "velocity": 1}
+  ]
+}

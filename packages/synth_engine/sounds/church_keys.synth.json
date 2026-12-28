@@ -1,0 +1,29 @@
+{
+  "format": "synth-sound/1",
+  "name": "Piano in the hall",
+  "about": "Struck strings a long way off, in a stone room",
+  "kind": "Keys",
+  "voice": {"volume": 4.0},
+  "osc1": {"wave": "triangle", "level": 0.5},
+  "osc2": {"wave": "saw", "level": 0.22, "cents": 4},
+  "filter": {"cutoff": 1500, "envelope": 1.8, "velocity": 1.4, "keys": 0.6},
+  "fenv": {"attack": 0.001, "decay": 0.7, "sustain": 0.1},
+  "amp": {"attack": 0.002, "decay": 2.6, "sustain": 0.05, "release": 0.35},
+  "menv": {"decay": 0.02, "noise": 0.25},
+  "room": {"mix": 0.42, "time": 4.5, "size": 0.9, "wait": 0.04},
+  "play": [
+    {"note": "D2", "at": 0, "for": 1.8, "velocity": 0.6},
+    {"note": "A3", "at": 0.02, "for": 1.8, "velocity": 0.6},
+    {"note": "C4", "at": 0.04, "for": 1.8, "velocity": 0.6},
+    {"note": "F4", "at": 0.06, "for": 1.8, "velocity": 0.6},
+    {"note": "E4", "at": 0.9, "for": 0.3, "velocity": 0.7},
+    {"note": "G4", "at": 1.2, "for": 0.3, "velocity": 0.8},
+    {"note": "A4", "at": 1.5, "for": 0.5, "velocity": 0.95},
+    {"note": "G2", "at": 2.1, "for": 1.9, "velocity": 0.75},
+    {"note": "F3", "at": 2.12, "for": 1.9, "velocity": 0.75},
+    {"note": "B3", "at": 2.14, "for": 1.9, "velocity": 0.75},
+    {"note": "D4", "at": 2.16, "for": 1.9, "velocity": 0.75},
+    {"note": "C5", "at": 2.8, "for": 0.3, "velocity": 0.7},
+    {"note": "B4", "at": 3.1, "for": 0.9, "velocity": 1}
+  ]
+}

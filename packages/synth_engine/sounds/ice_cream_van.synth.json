@@ -1,0 +1,25 @@
+{
+  "format": "synth-sound/1",
+  "name": "Van chimes",
+  "about": "Tin chimes from a loudspeaker on a roof, not quite in tune",
+  "kind": "Bells",
+  "voice": {"volume": 6.0, "drift": 0.8},
+  "osc1": {"level": 0},
+  "fm": {"level": 0.8, "wiring": "three_pairs"},
+  "op1": {"level": 1, "decay": 0.9, "sustain": 0, "release": 0.5},
+  "op2": {"level": 0.35, "ratio": 4, "decay": 0.3, "sustain": 0},
+  "op3": {"level": 0.4, "ratio": 3, "fine": 0.02, "decay": 0.5, "sustain": 0, "release": 0.3},
+  "filter": {"type": "smooth_band", "cutoff": 1700, "resonance": 0.1},
+  "amp": {"attack": 0.001, "decay": 2, "sustain": 0, "release": 0.5},
+  "lfo1": {"shape": "wander", "rate": 0.9, "pitch": 0.25},
+  "dirt": {"drive": 9, "tone": 4000},
+  "echo": {"mix": 0.15, "time": 0.11, "feedback": 0.2},
+  "play": [
+    {"note": "C5", "at": 0, "for": 0.3, "velocity": 0.8},
+    {"note": "G5", "at": 0.4, "for": 0.3, "velocity": 0.6},
+    {"note": "E5", "at": 0.8, "for": 0.3, "velocity": 0.7},
+    {"note": "B4", "at": 1.2, "for": 0.3, "velocity": 0.6},
+    {"note": "D5", "at": 1.6, "for": 0.3, "velocity": 0.8},
+    {"note": "C6", "at": 2.1, "for": 0.5, "velocity": 0.9}
+  ]
+}

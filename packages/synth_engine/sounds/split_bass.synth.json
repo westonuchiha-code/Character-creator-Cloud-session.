@@ -1,0 +1,26 @@
+{
+  "format": "synth-sound/1",
+  "name": "Two-lane bass",
+  "about": "A clean low note in the middle and a dirty one on both sides",
+  "kind": "Bass",
+  "voice": {"volume": 0.4, "notes": 1},
+  "osc1": {"wave": "sine", "level": 0.55},
+  "filter": {"cutoff": 4000},
+  "amp": {"attack": 0.003, "decay": 0.4, "sustain": 0.8, "release": 0.09},
+  "osc2": {"wave": "saw", "level": 0.5, "semis": 12, "cents": 9, "pan": -0.9},
+  "osc3": {"wave": "saw", "level": 0.5, "semis": 12, "cents": -9, "pan": 0.9},
+  "fenv": {"decay": 0.3, "sustain": 0.3},
+  "lfo1": {"rate": 0.3, "filter": 0.6},
+  "flanger": {"mix": 0.2, "rate": 0.15},
+  "play": [
+    {"note": "E1", "at": 0, "for": 0.4, "velocity": 0.9},
+    {"note": "E1", "at": 0.5, "for": 0.2, "velocity": 0.6},
+    {"note": "G1", "at": 0.75, "for": 0.22, "velocity": 0.8},
+    {"note": "A1", "at": 1, "for": 0.7, "velocity": 1},
+    {"note": "E2", "at": 1.75, "for": 0.2, "velocity": 0.7},
+    {"note": "D2", "at": 2, "for": 0.4, "velocity": 0.9},
+    {"note": "B1", "at": 2.5, "for": 0.2, "velocity": 0.7},
+    {"note": "A1", "at": 2.75, "for": 0.2, "velocity": 0.6},
+    {"note": "E1", "at": 3, "for": 1, "velocity": 1}
+  ]
+}

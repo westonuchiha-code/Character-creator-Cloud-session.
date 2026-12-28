@@ -1,0 +1,17 @@
+{
+  "format": "synth-sound/1",
+  "name": "Menu back",
+  "about": "One step back: two soft notes going down",
+  "kind": "Game effects",
+  "voice": {"volume": 6.1, "notes": 1, "drift": 0},
+  "osc1": {"wave": "sine", "level": 0.8},
+  "osc2": {"wave": "triangle", "level": 0.2, "semis": 12},
+  "filter": {"type": "smooth_low", "cutoff": 7000},
+  "amp": {"attack": 0.001, "decay": 0.12, "sustain": 0, "release": 0.05},
+  "tempo": {"bpm": 240},
+  "arp": {"mode": "together", "length": "1/16", "gate": 0.9},
+  "seq": {"touch": [1, 0.8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "shift": [0, -7]},
+  "play": [
+    {"note": "G5", "at": 0, "for": 0.2, "velocity": 0.8}
+  ]
+}

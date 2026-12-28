@@ -1,0 +1,27 @@
+{
+  "format": "synth-sound/1",
+  "name": "Bamboo",
+  "about": "Air first, then the note, which bends into place",
+  "kind": "Winds",
+  "voice": {"volume": 1.3, "notes": 1, "glide": 0.06},
+  "osc1": {"wave": "sine", "level": 0.65},
+  "osc2": {"wave": "triangle", "level": 0.2, "semis": 12},
+  "mix": {"noise": 0.09, "colour": 0.75},
+  "filter": {"cutoff": 3600},
+  "amp": {"attack": 0.06, "decay": 0.2, "sustain": 0.85, "release": 0.2},
+  "menv": {"attack": 0.001, "decay": 0.14, "pitch": -1.2, "noise": 0.35},
+  "lfo1": {"rate": 4.8, "pitch": 0.24, "level": 0.2, "fade": 0.6},
+  "room": {"mix": 0.34, "time": 3},
+  "links": [
+    {"from": "finger", "to": "filter.cutoff", "by": 0.18},
+    {"from": "finger", "to": "lfo1.pitch", "by": 0.015}
+  ],
+  "play": [
+    {"note": "E4", "at": 0, "for": 0.5, "velocity": 0.7},
+    {"note": "G4", "at": 0.55, "for": 0.3, "velocity": 0.7},
+    {"note": "A4", "at": 0.9, "for": 0.8, "velocity": 0.9},
+    {"note": "C5", "at": 1.75, "for": 0.3, "velocity": 0.7},
+    {"note": "B4", "at": 2.1, "for": 0.6, "velocity": 0.8},
+    {"note": "E5", "at": 2.75, "for": 1.6, "velocity": 0.95}
+  ]
+}

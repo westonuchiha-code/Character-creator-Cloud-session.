@@ -1,0 +1,25 @@
+{
+  "format": "synth-sound/1",
+  "name": "Rolling sub",
+  "about": "Very low, with a slow push in the loudness, like a truck next door",
+  "kind": "Bass",
+  "voice": {"volume": -7.4, "notes": 1, "glide": 0.1},
+  "osc1": {"wave": "sine", "level": 0.85},
+  "osc3": {"wave": "triangle", "level": 0.5, "semis": 12},
+  "mix": {"cross": 0.06},
+  "filter": {"cutoff": 1600, "drive": 0.5},
+  "amp": {"attack": 0.02, "decay": 0.4, "sustain": 0.9, "release": 0.15},
+  "lfo1": {"rate": 3.2, "level": 0.35, "restart": "on"},
+  "dirt": {"drive": 14, "tone": 3000},
+  "play": [
+    {"note": "E1", "at": 0, "for": 0.4, "velocity": 0.9},
+    {"note": "E1", "at": 0.5, "for": 0.2, "velocity": 0.6},
+    {"note": "G1", "at": 0.75, "for": 0.22, "velocity": 0.8},
+    {"note": "A1", "at": 1, "for": 0.7, "velocity": 1},
+    {"note": "E2", "at": 1.75, "for": 0.2, "velocity": 0.7},
+    {"note": "D2", "at": 2, "for": 0.4, "velocity": 0.9},
+    {"note": "B1", "at": 2.5, "for": 0.2, "velocity": 0.7},
+    {"note": "A1", "at": 2.75, "for": 0.2, "velocity": 0.6},
+    {"note": "E1", "at": 3, "for": 1, "velocity": 1}
+  ]
+}

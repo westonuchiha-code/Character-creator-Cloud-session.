@@ -1,0 +1,41 @@
+{
+  "format": "synth-sound/1",
+  "name": "Smoky organ",
+  "about": "Three low drawbars, a small click, the speaker hardly turning",
+  "kind": "Organ",
+  "voice": {"volume": -2.9},
+  "osc1": {"level": 0},
+  "fm": {"level": 0.85, "wiring": "six_tones", "keys": 0},
+  "op1": {"level": 0.9, "ratio": 1},
+  "op2": {"level": 0.15, "ratio": 2},
+  "op3": {"level": 0.75, "ratio": 3},
+  "op4": {"level": 0},
+  "op5": {"level": 0},
+  "op6": {"level": 0.8, "ratio": 0},
+  "amp": {"attack": 0.002, "decay": 0.1, "sustain": 1, "release": 0.03},
+  "menv": {"decay": 0.05, "noise": 0.12},
+  "rotor": {"mix": 0.7, "rate": 0.9},
+  "dirt": {"drive": 4, "tone": 4000},
+  "links": [
+    {"from": "menv", "to": "op4.level", "by": 0.5},
+    {"from": "wheel", "to": "rotor.rate", "by": 0.5}
+  ],
+  "play": [
+    {"note": "C3", "at": 0, "for": 1.4, "velocity": 0.7},
+    {"note": "G3", "at": 0.02, "for": 1.4, "velocity": 0.7},
+    {"note": "C4", "at": 0.04, "for": 1.4, "velocity": 0.7},
+    {"note": "E4", "at": 0.06, "for": 1.4, "velocity": 0.7},
+    {"note": "F3", "at": 1.5, "for": 0.7, "velocity": 0.7},
+    {"note": "A3", "at": 1.52, "for": 0.7, "velocity": 0.7},
+    {"note": "C4", "at": 1.54, "for": 0.7, "velocity": 0.7},
+    {"note": "F4", "at": 1.56, "for": 0.7, "velocity": 0.7},
+    {"note": "G3", "at": 2.25, "for": 0.7, "velocity": 0.7},
+    {"note": "B3", "at": 2.27, "for": 0.7, "velocity": 0.7},
+    {"note": "D4", "at": 2.29, "for": 0.7, "velocity": 0.7},
+    {"note": "G4", "at": 2.31, "for": 0.7, "velocity": 0.7},
+    {"note": "C3", "at": 3, "for": 1.5, "velocity": 0.7},
+    {"note": "G3", "at": 3.02, "for": 1.5, "velocity": 0.7},
+    {"note": "C4", "at": 3.04, "for": 1.5, "velocity": 0.7},
+    {"note": "E4", "at": 3.06, "for": 1.5, "velocity": 0.7}
+  ]
+}

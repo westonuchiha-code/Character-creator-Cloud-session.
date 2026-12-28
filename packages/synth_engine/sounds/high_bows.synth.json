@@ -1,0 +1,31 @@
+{
+  "format": "synth-sound/1",
+  "name": "High bows",
+  "about": "A thin bright line far above everything else",
+  "kind": "Strings",
+  "voice": {"volume": -2.2, "unison": 4, "detune": 13},
+  "osc1": {"wave": "saw", "level": 0.55, "semis": 12},
+  "filter": {"type": "smooth_low", "cutoff": 5500, "envelope": 0.4},
+  "amp": {"attack": 0.35, "decay": 0.3, "sustain": 0.9, "release": 0.7},
+  "lfo1": {"rate": 5.8, "pitch": 0.12, "fade": 0.5},
+  "ensemble": {"mix": 0.35},
+  "room": {"mix": 0.34, "time": 3},
+  "links": [
+    {"from": "finger", "to": "filter.cutoff", "by": 0.18},
+    {"from": "finger", "to": "lfo1.pitch", "by": 0.015}
+  ],
+  "play": [
+    {"note": "C3", "at": 0, "for": 1.6, "velocity": 0.7},
+    {"note": "G3", "at": 0.02, "for": 1.6, "velocity": 0.7},
+    {"note": "E4", "at": 0.04, "for": 1.6, "velocity": 0.7},
+    {"note": "C5", "at": 0.06, "for": 1.6, "velocity": 0.7},
+    {"note": "A2", "at": 1.7, "for": 1.6, "velocity": 0.7},
+    {"note": "E3", "at": 1.72, "for": 1.6, "velocity": 0.7},
+    {"note": "C4", "at": 1.74, "for": 1.6, "velocity": 0.7},
+    {"note": "A4", "at": 1.76, "for": 1.6, "velocity": 0.7},
+    {"note": "F2", "at": 3.4, "for": 2, "velocity": 0.7},
+    {"note": "C4", "at": 3.42, "for": 2, "velocity": 0.7},
+    {"note": "F4", "at": 3.44, "for": 2, "velocity": 0.7},
+    {"note": "A4", "at": 3.46, "for": 2, "velocity": 0.7}
+  ]
+}

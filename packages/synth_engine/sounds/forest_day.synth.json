@@ -1,0 +1,17 @@
+{
+  "format": "synth-sound/1",
+  "name": "Leaves in the sun",
+  "about": "A light wind moves through a lot of leaves",
+  "kind": "Atmosphere",
+  "voice": {"volume": 11.4, "notes": 2, "drift": 0.8, "unison": 2, "spread": 1},
+  "osc1": {"level": 0},
+  "mix": {"noise": 0.8, "colour": 0.95},
+  "filter": {"type": "smooth_band", "cutoff": 3600, "resonance": 0.05, "keys": 0},
+  "amp": {"attack": 1.5, "decay": 1, "sustain": 0.8, "release": 2},
+  "lfo1": {"shape": "wander", "rate": 0.7, "level": 0.75, "filter": 0.7, "pan": 0.5},
+  "lfo2": {"shape": "wander", "rate": 9, "level": 0.4},
+  "room": {"mix": 0.15, "time": 1.4},
+  "play": [
+    {"note": "C4", "at": 0, "for": 7, "velocity": 0.8}
+  ]
+}

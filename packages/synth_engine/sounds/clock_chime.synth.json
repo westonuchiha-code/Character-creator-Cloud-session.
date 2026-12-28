@@ -1,0 +1,24 @@
+{
+  "format": "synth-sound/1",
+  "name": "Hall clock",
+  "about": "The hour, from a tall clock at the end of a corridor",
+  "kind": "Bells",
+  "voice": {"volume": 4.9},
+  "osc1": {"level": 0},
+  "fm": {"level": 0.8, "wiring": "three_pairs", "keys": 0.2},
+  "op1": {"level": 1, "decay": 3.5, "sustain": 0, "release": 2.4},
+  "op2": {"level": 0.45, "ratio": 2, "fine": 0.76, "decay": 1.5, "sustain": 0},
+  "op3": {"level": 0.5, "ratio": 2, "fine": 0.02, "decay": 2, "sustain": 0, "release": 1.6},
+  "op4": {"level": 0.3, "ratio": 5, "fine": 0.4, "decay": 0.4, "sustain": 0},
+  "op5": {"level": 0.4, "ratio": 0, "fine": 0.5, "decay": 3, "sustain": 0, "release": 2},
+  "amp": {"attack": 0.001, "decay": 7, "sustain": 0, "release": 2.4},
+  "room": {"mix": 0.35, "time": 3.6, "size": 0.8, "dark": 0.6},
+  "play": [
+    {"note": "C5", "at": 0, "for": 0.3, "velocity": 0.8},
+    {"note": "G5", "at": 0.4, "for": 0.3, "velocity": 0.6},
+    {"note": "E5", "at": 0.8, "for": 0.3, "velocity": 0.7},
+    {"note": "B4", "at": 1.2, "for": 0.3, "velocity": 0.6},
+    {"note": "D5", "at": 1.6, "for": 0.3, "velocity": 0.8},
+    {"note": "C6", "at": 2.1, "for": 0.5, "velocity": 0.9}
+  ]
+}

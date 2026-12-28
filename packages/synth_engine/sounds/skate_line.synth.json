@@ -1,0 +1,19 @@
+{
+  "format": "synth-sound/1",
+  "name": "Loose wheels",
+  "about": "A jumpy funk riff for rolling downhill",
+  "kind": "Patterns",
+  "voice": {"volume": 4.7, "notes": 1},
+  "osc1": {"wave": "saw", "level": 0.55},
+  "osc2": {"wave": "pulse", "level": 0.4, "width": 0.3, "semis": 12},
+  "filter": {"cutoff": 550, "resonance": 0.35, "envelope": 3, "drive": 0.3},
+  "fenv": {"attack": 0.001, "decay": 0.1, "sustain": 0.05},
+  "amp": {"attack": 0.001, "decay": 0.22, "sustain": 0.3, "release": 0.04},
+  "tempo": {"bpm": 126},
+  "arp": {"mode": "together", "length": "1/16", "gate": 0.55},
+  "seq": {"touch": [1, 0, 0.7, 0, 1, 0.5, 0, 0.8, 0, 0.9, 0, 0.6, 1, 0, 0.8, 0.7], "shift": [0, 0, 12, 0, 0, 10, 0, 12, 0, 0, 0, 3, 5, 0, 7, 10]},
+  "echo": {"mix": 0.12, "sync": "1/8"},
+  "play": [
+    {"note": "E2", "at": 0, "for": 3.8, "velocity": 0.9}
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "format": "synth-sound/1",
+  "name": "Round kick",
+  "about": "Soft and full, for slow heads",
+  "kind": "Drums",
+  "voice": {"volume": 5.5, "notes": 1, "drift": 0},
+  "osc1": {"wave": "sine", "level": 0.9},
+  "filter": {"cutoff": 2500},
+  "amp": {"attack": 0.001, "decay": 0.38, "sustain": 0, "release": 0.08},
+  "menv": {"decay": 0.045, "pitch": 26, "noise": 0.12},
+  "mix": {"colour": 0.4},
+  "play": [
+    {"note": "C2", "at": 0, "for": 0.3, "velocity": 1},
+    {"note": "C2", "at": 0.5, "for": 0.3, "velocity": 0.8},
+    {"note": "C2", "at": 1, "for": 0.3, "velocity": 1},
+    {"note": "C2", "at": 1.25, "for": 0.2, "velocity": 0.6},
+    {"note": "C2", "at": 1.5, "for": 0.3, "velocity": 1}
+  ]
+}

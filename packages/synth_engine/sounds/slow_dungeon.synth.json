@@ -1,0 +1,21 @@
+{
+  "format": "synth-sound/1",
+  "name": "Torch light",
+  "about": "Two low notes and a long wait, down in the cellar",
+  "kind": "Patterns",
+  "voice": {"volume": 11.6, "notes": 2},
+  "osc1": {"level": 0},
+  "fm": {"level": 0.8, "wiring": "three_pairs"},
+  "op1": {"level": 1, "decay": 1.4, "sustain": 0, "release": 0.8},
+  "op2": {"level": 0.45, "ratio": 2, "fine": 0.4, "decay": 0.5, "sustain": 0},
+  "op3": {"level": 0.4, "ratio": 1, "fine": 0.5, "decay": 1, "sustain": 0, "release": 0.6},
+  "amp": {"attack": 0.002, "decay": 3, "sustain": 0, "release": 0.9},
+  "tempo": {"bpm": 66},
+  "arp": {"mode": "together", "length": "1/8", "gate": 1.2, "steps": 16},
+  "seq": {"touch": [1, 0, 0, 0.7, 0, 0, 0, 0, 0.9, 0, 0, 0.6, 0, 0.5, 0, 0], "shift": [0, 0, 0, 1, 0, 0, 0, 0, -5, 0, 0, 1, 0, 3, 0, 0]},
+  "echo": {"mix": 0.35, "sync": "1/4d", "feedback": 0.5, "dark": 0.6},
+  "room": {"mix": 0.45, "time": 6, "dark": 0.6},
+  "play": [
+    {"note": "A2", "at": 0, "for": 7.4, "velocity": 0.8}
+  ]
+}

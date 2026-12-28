@@ -1,0 +1,19 @@
+{
+  "format": "synth-sound/1",
+  "name": "Neon sign",
+  "about": "Glass tube, bad wire",
+  "kind": "Machines",
+  "voice": {"volume": 9.6, "notes": 1, "drift": 0.05},
+  "osc1": {"wave": "pulse", "level": 0.6, "width": 0.2},
+  "osc2": {"wave": "saw", "level": 0.45, "semis": 12},
+  "filter": {"type": "smooth_band", "cutoff": 2100, "resonance": 0.12},
+  "amp": {"attack": 0.01, "decay": 0.1, "sustain": 0.9, "release": 0.04},
+  "lfo1": {"shape": "steps", "rate": 19, "level": 0.45},
+  "lfo2": {"shape": "wander", "rate": 1.1},
+  "links": [
+    {"from": "lfo2", "to": "lfo1.level", "by": 0.4}
+  ],
+  "play": [
+    {"note": "B1", "at": 0, "for": 3.2, "velocity": 0.8}
+  ]
+}

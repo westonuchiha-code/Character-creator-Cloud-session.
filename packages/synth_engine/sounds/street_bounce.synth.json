@@ -1,0 +1,19 @@
+{
+  "format": "synth-sound/1",
+  "name": "Street bounce",
+  "about": "A bass line with room for a beat: hold one low key",
+  "kind": "Patterns",
+  "voice": {"volume": 1.4, "notes": 1, "glide": 0.04},
+  "osc1": {"wave": "triangle", "level": 0.7},
+  "osc2": {"wave": "pulse", "level": 0.45, "width": 0.3, "semis": 12},
+  "filter": {"cutoff": 850, "envelope": 2.2, "drive": 0.35},
+  "fenv": {"attack": 0.001, "decay": 0.12, "sustain": 0.15},
+  "amp": {"attack": 0.002, "decay": 0.4, "sustain": 0.5, "release": 0.06},
+  "tempo": {"bpm": 94},
+  "arp": {"mode": "together", "length": "1/16", "gate": 0.8, "swing": 0.35},
+  "seq": {"touch": [1, 0, 0, 0.7, 0, 0, 0.9, 0, 1, 0, 0.6, 0, 0, 0.8, 0.7, 0], "shift": [0, 0, 0, 0, 0, 0, -2, 0, 3, 0, 3, 0, 0, 5, -2, 0]},
+  "squeeze": {"much": 0.3},
+  "play": [
+    {"note": "A1", "at": 0, "for": 4, "velocity": 0.9}
+  ]
+}

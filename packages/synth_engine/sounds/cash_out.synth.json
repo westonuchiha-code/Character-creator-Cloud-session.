@@ -1,0 +1,22 @@
+{
+  "format": "synth-sound/1",
+  "name": "Cash drawer",
+  "about": "A bell, and the money comes out",
+  "kind": "Game effects",
+  "voice": {"volume": 4.6, "notes": 3},
+  "osc1": {"level": 0},
+  "fm": {"level": 0.75, "wiring": "three_pairs", "keys": 0},
+  "op1": {"level": 1, "ratio": 2, "decay": 0.9, "sustain": 0, "release": 0.6},
+  "op2": {"level": 0.25, "ratio": 3, "fine": 0.4, "decay": 0.2, "sustain": 0},
+  "op3": {"level": 0.5, "ratio": 5, "fine": 0.4, "decay": 0.5, "sustain": 0, "release": 0.4},
+  "mix": {"colour": 0.9},
+  "amp": {"attack": 0.001, "decay": 1.4, "sustain": 0, "release": 0.6},
+  "menv": {"decay": 0.09, "noise": 0.5},
+  "tempo": {"bpm": 220},
+  "arp": {"mode": "together", "length": "1/16", "gate": 1},
+  "seq": {"touch": [0.6, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "shift": [-12, 0]},
+  "room": {"mix": 0.12, "time": 0.8},
+  "play": [
+    {"note": "C6", "at": 0, "for": 0.6, "velocity": 1}
+  ]
+}

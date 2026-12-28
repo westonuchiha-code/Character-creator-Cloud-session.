@@ -1,0 +1,25 @@
+{
+  "format": "synth-sound/1",
+  "name": "Low chant",
+  "about": "Many deep voices on one vowel, in stone",
+  "kind": "Voices",
+  "voice": {"volume": 2.1, "unison": 5, "detune": 17, "drift": 0.6},
+  "osc1": {"wave": "saw", "level": 0.55},
+  "mix": {"noise": 0.02},
+  "filter": {"cutoff": 1500},
+  "amp": {"attack": 0.18, "decay": 0.3, "sustain": 0.9, "release": 0.6},
+  "vowel": {"mix": 0.85, "place": 0.72, "size": -2},
+  "lfo1": {"rate": 4.6, "pitch": 0.09},
+  "room": {"mix": 0.48, "time": 6, "size": 1},
+  "links": [
+    {"from": "finger", "to": "filter.cutoff", "by": 0.18}
+  ],
+  "play": [
+    {"note": "C2", "at": 0, "for": 1.6, "velocity": 0.8},
+    {"note": "G2", "at": 0, "for": 1.6, "velocity": 0.7},
+    {"note": "D2", "at": 1.7, "for": 1.2, "velocity": 0.8},
+    {"note": "A2", "at": 1.7, "for": 1.2, "velocity": 0.7},
+    {"note": "C2", "at": 3, "for": 2.4, "velocity": 0.9},
+    {"note": "G2", "at": 3, "for": 2.4, "velocity": 0.8}
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "format": "synth-sound/1",
+  "name": "Rim click",
+  "about": "The stick on the edge",
+  "kind": "Drums",
+  "voice": {"volume": 5.3, "notes": 1, "drift": 0.1},
+  "osc1": {"wave": "triangle", "level": 0.6, "semis": 19},
+  "osc2": {"wave": "sine", "level": 0.5, "semis": 10},
+  "mix": {"noise": 0.2, "colour": 0.8, "ring": 0.4},
+  "filter": {"type": "smooth_high", "cutoff": 500, "keys": 0},
+  "amp": {"attack": 0.001, "decay": 0.045, "sustain": 0, "release": 0.02},
+  "room": {"mix": 0.08, "time": 0.4, "size": 0.2},
+  "play": [
+    {"note": "C4", "at": 0, "for": 0.15, "velocity": 1},
+    {"note": "C4", "at": 0.5, "for": 0.15, "velocity": 0.8},
+    {"note": "C4", "at": 0.75, "for": 0.1, "velocity": 0.4},
+    {"note": "C4", "at": 1, "for": 0.15, "velocity": 1},
+    {"note": "C4", "at": 1.5, "for": 0.2, "velocity": 1}
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "format": "synth-sound/1",
+  "name": "Glass harp",
+  "about": "Rims of glasses, rubbed: no strike, only the ringing",
+  "kind": "Bells",
+  "voice": {"volume": 3.3},
+  "osc1": {"wave": "sine", "level": 0.6},
+  "osc2": {"wave": "sine", "level": 0.25, "semis": 12, "cents": 4},
+  "osc3": {"wave": "sine", "level": 0.12, "semis": 28},
+  "filter": {"cutoff": 9000},
+  "amp": {"attack": 0.18, "decay": 0.6, "sustain": 0.8, "release": 1.2},
+  "lfo1": {"rate": 4, "level": 0.18, "fade": 0.4},
+  "lfo2": {"rate": 0.7, "pan": 0.35},
+  "room": {"mix": 0.4, "time": 4},
+  "play": [
+    {"note": "C5", "at": 0, "for": 0.3, "velocity": 0.8},
+    {"note": "G5", "at": 0.4, "for": 0.3, "velocity": 0.6},
+    {"note": "E5", "at": 0.8, "for": 0.3, "velocity": 0.7},
+    {"note": "B4", "at": 1.2, "for": 0.3, "velocity": 0.6},
+    {"note": "D5", "at": 1.6, "for": 0.3, "velocity": 0.8},
+    {"note": "C6", "at": 2.1, "for": 0.5, "velocity": 0.9}
+  ]
+}

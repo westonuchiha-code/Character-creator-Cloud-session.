@@ -1,0 +1,21 @@
+{
+  "format": "synth-sound/1",
+  "name": "Speech blip",
+  "about": "One letter of a talking box; play it at another height for each person",
+  "kind": "Game effects",
+  "voice": {"volume": 7.4, "notes": 1, "drift": 0.2},
+  "osc1": {"wave": "pulse", "level": 0.6, "width": 0.35},
+  "filter": {"type": "smooth_low", "cutoff": 3800},
+  "amp": {"attack": 0.002, "decay": 0.05, "sustain": 0, "release": 0.02},
+  "links": [
+    {"from": "chance", "to": "voice.tune", "by": 0.02}
+  ],
+  "play": [
+    {"note": "A4", "at": 0, "for": 0.03, "velocity": 0.8},
+    {"note": "A4", "at": 0.08, "for": 0.03, "velocity": 0.7},
+    {"note": "C5", "at": 0.16, "for": 0.03, "velocity": 0.8},
+    {"note": "A4", "at": 0.24, "for": 0.03, "velocity": 0.7},
+    {"note": "G4", "at": 0.32, "for": 0.03, "velocity": 0.8},
+    {"note": "A4", "at": 0.4, "for": 0.03, "velocity": 0.8}
+  ]
+}
