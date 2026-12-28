@@ -732,7 +732,7 @@ Not tonight (new stuff for the morning): 10n3 realistic accessories/shoes/clothe
 
 "And obviously all the different types of snow tracks like snow tracks on asphalt snow tracks on concrete snow tracks on dirt Etc" (owner, 2026-12-27). What exists already: tracks in deep snow and in slush, from every tyre tread (skid_kit).
 
-**Snow tracks built 2026-12-27** (asphalt, concrete, brick, wood, dirt, grass, gravel, sand, packed snow, ice, and snow carried onto bare road). Frost, ice and snow on the car itself: the main session's.
+**Snow tracks built 2026-12-27; owner, 2026-12-28, asked whether they look good: "Yes".** (asphalt, concrete, brick, wood, dirt, grass, gravel, sand, packed snow, ice, and snow carried onto bare road). Frost, ice and snow on the car itself: the main session's.
 
 ## Road signs (owner, 2026-12-27; after the blood and the snow)
 
