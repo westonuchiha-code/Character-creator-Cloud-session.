@@ -9,9 +9,11 @@
 //     [--dart-define=HELD=false] [--dart-define=NAME=guns]
 import 'dart:io';
 import 'dart:math' as math;
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:character_creator/src/realistic_moves.dart';
+import 'package:character_creator/src/render.dart' show buildModelJob;
 import 'package:character_kit/facet.dart';
 import 'package:character_kit/realistic.dart';
 import 'package:engine3d/engine3d.dart';
@@ -60,27 +62,11 @@ Future<ui.Image> _shot(
   return img;
 }
 
-/// Shows the hand [shape] on [side], as a game does.
-void _show(Node root, String side, String shape) {
-  final hands = [
-    for (final n in _all(root))
-      if (n.name.startsWith('mesh_hand_${side}_')) n,
-  ];
-  final own = hands.firstWhere((n) => n.name == 'mesh_hand_${side}_open');
-  for (final n in hands) {
-    final on = n.name == 'mesh_hand_${side}_$shape';
-    n.visible = on;
-    if (!on || identical(n, own)) continue;
-    final from = _all(own).firstWhere((x) => x.skin != null).skin!;
-    final m = _all(n).firstWhere((x) => x.skin != null);
-    m.skin = Skin(
-      joints: from.joints,
-      inverseBind: from.inverseBind,
-      jointIndices: m.skin!.jointIndices,
-      weights: m.skin!.weights,
-      mesh: m.mesh!,
-    );
-  }
+/// The `gearScale` the file [glb] gives its right hand.
+double _gripScale(Uint8List glb) {
+  final nodes = (glbJson(glb)!['nodes']! as List).cast<Map>();
+  final grip = nodes.firstWhere((n) => n['name'] == 'grip_R');
+  return ((grip['extras'] as Map)['gearScale'] as num).toDouble();
 }
 
 /// The gun turned to stand up with its muzzle to the picture's right.
@@ -100,26 +86,53 @@ const _size = {
   'sciFiRifle': (0.07, 0.66),
 };
 
-/// Who holds them: a name, and the figure's own sliders.
-RealisticDesign _who(String who) {
-  final sex = who.contains('woman') ? RealisticSex.female : RealisticSex.male;
-  final d = RealisticDesign.dressed(sex: sex);
-  final k = who.startsWith('small')
+/// Someone to hold a gun: the file, and how tall. As the creators export
+/// a character that carries one: its hand closed, the gun's size on its
+/// `grip_R`.
+({Uint8List glb, double tall}) _holder(String who, WeaponDesign gun) {
+  final k = who.contains('small')
       ? 0.86
-      : who.startsWith('big')
+      : who.contains('big')
       ? 1.14
       : 1.0;
-  return RealisticDesign.fromJson({
-    ...d.toJson(),
-    'proportions': {
-      ...?(d.toJson()['proportions'] as Map?),
-      'height': k,
-      'hands': k,
-    },
-  });
+  if (who.contains('anime')) {
+    final kid = who.contains('kid');
+    final d =
+        (kid
+                ? boDesign
+                : who.contains('woman')
+                ? junoDesign
+                : keiDesign)
+            .copyWith(proportions: Proportions(height: k))
+            .withWeapon(WeaponCarry.rightHand, gun);
+    final model = buildModelJob((d.toJson(), FacetLook.clean.index));
+    return (glb: exportFacetGlb(model, faces: false), tall: d.toSpec().height);
+  }
+  final d =
+      RealisticDesign.dressed(
+            sex: who.contains('woman')
+                ? RealisticSex.female
+                : RealisticSex.male,
+          )
+          .copyWith(
+            proportions: Proportions(height: k),
+            tweaks: BodyTweaks(hands: (k - 1) * 7),
+          )
+          .withWeapon(WeaponCarry.rightHand, gun);
+  final e = exportRealisticBody(
+    d,
+    picture: 512,
+    faces: false,
+    clips: [
+      if (_stand)
+        bakeRealisticClip('standEasy', realisticRig(RealisticBody.build(d))),
+    ],
+  );
+  return (glb: e.glb, tall: d.spec.height);
 }
 
 const _whos = String.fromEnvironment('WHO', defaultValue: 'man');
+const _stand = bool.fromEnvironment('STAND', defaultValue: true);
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -147,29 +160,13 @@ void main() {
     for (final _ in whos) {
       cells
         ..add((width, 420))
-        ..add((width + 420, 200));
-      width += 620;
+        ..addAll([if (_stand) (width + 420, 200)]);
+      width += _stand ? 620 : 420;
     }
     final rec = ui.PictureRecorder();
     final canvas = ui.Canvas(rec)
       ..drawColor(const ui.Color(_bg), ui.BlendMode.src);
-    final people = [
-      for (final who in whos)
-        () {
-          final d = _who(who);
-          final e = exportRealisticBody(
-            d,
-            picture: 512,
-            clips: [
-              bakeRealisticClip(
-                'standEasy',
-                realisticRig(RealisticBody.build(d)),
-              ),
-            ],
-          );
-          return e;
-        }(),
-    ];
+    final people = [for (final who in whos) _holder(who, designs.first)];
     for (final (row, d) in designs.indexed) {
       var cell = 0;
       void put(ui.Image img) {
@@ -205,9 +202,9 @@ void main() {
         );
       }
       for (final e in people) {
-        for (final aim in [true, false]) {
+        for (final aim in [true, if (_stand) false]) {
           final m = await loadGltfModel(e.glb, name: 'holder');
-          m.animations['standEasy']!.apply(0);
+          m.animations['standEasy']?.apply(0);
           if (aim) {
             // (Only to see it in the hand.)
             hangArms(m.node, 8);
@@ -222,16 +219,18 @@ void main() {
               );
             }
           }
-          _show(m.node, 'R', 'trigger');
           final grip = _all(m.node).firstWhere((n) => n.name == 'grip_R');
+          final size = _gripScale(e.glb);
           grip.add(
             await gun()
-              ..scale = Vector3.all(ps2GunScale(e.body.ps2!)),
+              ..scale = Vector3.all(size),
           );
+          // ignore: avoid_print
+          if (aim && row == 0) print('held at ${size.toStringAsFixed(3)}');
           final at = <Node, Matrix4>{};
           m.node.visit(Matrix4.identity(), (n, w) => at[n] = w.clone());
           final hand = at[grip]!.getTranslation();
-          final tall = e.body.spec.height;
+          final tall = e.tall;
           put(
             aim
                 ? await _shot(

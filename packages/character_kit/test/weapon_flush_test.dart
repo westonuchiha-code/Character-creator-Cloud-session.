@@ -54,6 +54,11 @@ const _limits = <String, int>{
   'bobaCup': 4,
   'axeWand': 1,
   'skullBox': 4,
+  'pistol': 1,
+  'revolver': 4,
+  'smallMachineGun': 2,
+  'pumpShotgun': 1,
+  'sciFiRifle': 3,
 };
 
 /// A design not in [_limits].

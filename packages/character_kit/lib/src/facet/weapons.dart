@@ -28,7 +28,8 @@ import 'dart:ui' as ui;
 
 import 'package:engine3d/engine3d.dart';
 
-import 'body.dart' show cupInside, facetBindJoints, fistGrip, swordSlant;
+import 'body.dart'
+    show HandShape, cupInside, facetBindJoints, fistGrip, swordSlant;
 import 'character.dart';
 import 'clear.dart';
 import 'paint_marks.dart';
@@ -670,6 +671,15 @@ double foreArmRadius(FacetSpec s) {
   }
   return best.rx;
 }
+
+/// The shape a hand takes to hold a [kind] of thing: a fist; a cup round a
+/// vape wand (so it shows); a gun with a finger on its trigger.
+HandShape handFor(WeaponKind? kind) => switch (kind) {
+  null => HandShape.open,
+  WeaponKind.vape => HandShape.cup,
+  WeaponKind.gun => HandShape.trigger,
+  _ => HandShape.fist,
+};
 
 /// The size a [kind] of thing is held at in [s]'s fist: as big as the hand
 /// ([weaponScale]); a walking stick is cut to its owner's height besides

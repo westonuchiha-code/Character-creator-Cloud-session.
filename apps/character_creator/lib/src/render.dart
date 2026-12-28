@@ -50,11 +50,7 @@ FacetModel buildModelJob(ModelJob job) {
     FacetLook.values[job.$2],
     right: r != null,
     left: d.leftHand != null,
-    rightHand: r == null
-        ? HandShape.open
-        : r.weaponTypeOf?.kind == WeaponKind.vape
-        ? HandShape.cup
-        : HandShape.fist,
+    rightHand: handFor(r?.weaponTypeOf?.kind),
   );
 }
 

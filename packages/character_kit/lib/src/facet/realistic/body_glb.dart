@@ -19,7 +19,8 @@ import '../attach_points.dart';
 import '../body.dart' show facetBindJoints;
 import '../cloth.dart' show legBends;
 import '../face_sets.dart';
-import '../gltf_export.dart' show FacetClip, facetBendExtras, facetFacesExtras;
+import '../gltf_export.dart'
+    show FacetClip, facetBendExtras, facetFacesExtras, gearName;
 import '../mesh.dart' show facetJoints;
 import '../parts.dart' show PartSlot;
 import '../spec.dart';
@@ -98,10 +99,14 @@ Map<String, RealisticBindJoint> realisticBind(FacetSpec s) {
 /// Where a realistic body's attach points are: the same names on the
 /// same joints as every character's ([facetAttachNames]), set on this
 /// body's own head.
+///
+/// [low]: the low-poly figure's; what its hands hold goes by the hands as
+/// they are drawn, blocks bigger than the measures of the body they are on.
 List<AttachPoint> realisticAttachPoints(
   FacetSpec s,
   RealisticSex sex, [
   int? whole,
+  Ps2Model? low,
 ]) {
   final at = facetBindJoints(s);
   final form = RForm.of(sex, whole);
@@ -126,15 +131,24 @@ List<AttachPoint> realisticAttachPoints(
   };
   return [
     for (final a in facetAttachPoints(s))
-      own[a.name] == null
-          ? a
-          : AttachPoint(
-              a.name,
-              a.joint,
-              own[a.name]!,
-              a.rotation,
-              gearScale: a.gearScale,
-            ),
+      if (low != null && a.name.startsWith('grip_'))
+        AttachPoint(
+          a.name,
+          a.joint,
+          a.offset,
+          a.rotation,
+          gearScale: ps2HeldScale(low, s),
+        )
+      else
+        own[a.name] == null
+            ? a
+            : AttachPoint(
+                a.name,
+                a.joint,
+                own[a.name]!,
+                a.rotation,
+                gearScale: a.gearScale,
+              ),
   ];
 }
 
@@ -157,7 +171,7 @@ const _oldHandNames = {'claw': 'cup'};
 
 // The file's extras about the low-poly figure's hands, laid out as every
 // character's (hand_export.dart), with the shapes to try named too.
-Map<String, Object?> _lowHandsExtras() => {
+Map<String, Object?> _lowHandsExtras(Map<String, String> held) => {
   'shapes': [
     for (final h in ps2HandShapes)
       if (!h.optional && !h.tryOut) h.name,
@@ -171,7 +185,8 @@ Map<String, Object?> _lowHandsExtras() => {
       if (h.tryOut) h.name,
   ],
   'oldNames': _oldHandNames,
-  'default': {'L': 'open', 'R': 'open'},
+  // (A hand that carries something: closed round it.)
+  'default': {'L': 'open', 'R': 'open', ...held},
   for (final side in const ['L', 'R'])
     side: {
       for (final h in ps2HandShapes) h.name: 'mesh_hand_${side}_${h.name}',
@@ -261,6 +276,7 @@ RealisticBodyExport exportRealisticBody(
           stubble: design.stubble,
           face: design.face,
         );
+  final held = low == null ? const <String, String>{} : design.heldHands;
   final bind = realisticBind(s);
   final bin = RBin();
   final images = [
@@ -577,7 +593,8 @@ RealisticBodyExport exportRealisticBody(
   ]) {
     if (p.triangles == 0) continue;
     final hand = handOf[p];
-    final hidden = hand != null && hand.shape.name != 'open';
+    final hidden =
+        hand != null && hand.shape.name != (held[hand.side] ?? 'open');
     for (var i = 0; i < p.count && !hidden; i++) {
       final v = Vector3(p.pos[i * 3], p.pos[i * 3 + 1], p.pos[i * 3 + 2]);
       lo = Vector3(
@@ -757,7 +774,12 @@ RealisticBodyExport exportRealisticBody(
 
   // ---- attach points: empty nodes on the joints.
   final animated = {...nodeOf};
-  for (final a in realisticAttachPoints(s, design.sex, design.face.outline)) {
+  for (final a in realisticAttachPoints(
+    s,
+    design.sex,
+    design.face.outline,
+    low,
+  )) {
     animated[a.name] = nodes.length;
     final q = a.rotation;
     nodes.add({
@@ -910,7 +932,7 @@ RealisticBodyExport exportRealisticBody(
             },
         ],
         'handStyle': 'mitten',
-        'hands': _lowHandsExtras(),
+        'hands': _lowHandsExtras(held),
         'texture': {
           'material': 'body',
           'size': [lowPicture.size, lowPicture.size],
@@ -927,6 +949,24 @@ RealisticBodyExport exportRealisticBody(
         },
       },
       'body': design.sex.name,
+      // What it carries: each a .glb of its own (the Weapon Creator's), to
+      // hang on the attach node named, scaled by that node's `gearScale`.
+      if (design.emptyHanded != design)
+        'carried': {
+          for (final (slot, on, w) in [
+            ('rightHand', 'grip_R', design.rightHand),
+            ('leftArm', 'shield_L', design.leftArm),
+            ('leftHand', 'grip_L', design.leftHand),
+          ])
+            if (w != null)
+              slot: {
+                'attach': on,
+                'gear': gearName(w),
+                'type': w.type,
+                'weaponKind': w.weaponTypeOf?.kind.name,
+                'hand': ?held[on.substring(5)],
+              },
+        },
       'units': 'metres',
       'up': '+Y',
       'forward': '+Z',

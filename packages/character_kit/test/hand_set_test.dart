@@ -250,7 +250,7 @@ void main() {
         for (final s in facetHandShapes)
           if (s.optional) s.name,
       ],
-      ['point', 'peace', 'fingerGun', 'thumbsUp'],
+      ['point', 'peace', 'fingerGun', 'thumbsUp', 'trigger'],
     );
     for (final s in HandShape.values) {
       expect(HandShape.named(s.name), s);

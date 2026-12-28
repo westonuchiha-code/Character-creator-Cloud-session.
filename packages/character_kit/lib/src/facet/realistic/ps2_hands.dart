@@ -60,7 +60,8 @@ const ps2HandShapes = <PHandShape>[
   PHandShape('smoke', 'Two fingers', tryOut: true, holds: 'a cigarette'),
 ];
 
-/// How much bigger or smaller a gun is held in [m]'s fist than as it is
-/// made (for a fist 10.5 cm across): by the block hand itself, which is
-/// bigger than the hand's own measures say.
-double ps2GunScale(Ps2Model m) => 0.09 * m.handScale / 0.105;
+/// How much bigger or smaller what is held in [m]'s fist is on the body
+/// [s] than as it is made (for a fist 10.5 cm across): by the block hand as
+/// it is drawn, bigger than the hand's own measure ([FacetSpec.handW]: the
+/// height and hand size sliders in it).
+double ps2HeldScale(Ps2Model m, FacetSpec s) => s.handW * m.handBlock / 0.105;
