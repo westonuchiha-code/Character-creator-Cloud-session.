@@ -53,9 +53,8 @@ List<CarPiece> buildEngine(
   required WheelSpec wheels,
   KitSpec kit = const KitSpec(),
   bool modelled = false,
-  bool frontArms = true,
 }) {
-  final b = _Build(s, m, wheels, kit, modelled)..frontArms = frontArms;
+  final b = _Build(s, m, wheels, kit, modelled);
   b.bay();
   b.under();
   return b.finish();
@@ -165,9 +164,6 @@ List<CarPiece> buildEngine(
 class _Build {
   _Build(this.s, this.m, this.w, this.kit, this.modelled);
 
-  /// Whether the front wheels hang on arms from the floor (a
-  /// three-wheeler's one front wheel is on a fork of its own).
-  bool frontArms = true;
   final EngineSpec s;
   final CarMounts m;
   final WheelSpec w;
@@ -973,10 +969,10 @@ class _Build {
         _alloy,
       );
       shaftFrom = t0 - 0.003;
-      if (frontArms) _axle(frame, plan.front, c, fy, 1, to: t1 + 0.003);
+      _axle(frame, plan.front, c, fy, 1, to: t1 + 0.003);
     }
     if (liveR) _axle(frame, plan.rear, c, fy, -1, to: shaftFrom);
-    for (final a in [if (frontArms) plan.front, plan.rear]) {
+    for (final a in [plan.front, plan.rear]) {
       if (plan.live(a.axle)) continue;
       final trailing = a.axle == Axle.rear && plan.driven == DrivenWheels.front;
       for (final side in [1.0, -1.0]) {
@@ -1194,8 +1190,9 @@ class _Build {
     if (inlet == null) return;
     final (at, way, into) = inlet;
     final e = plan.side, fy = plan.floorY;
-    // (Four sides: a pipe is seen from far off, if at all.)
-    const r = 0.024;
+    // (Four sides: a pipe is seen from far off, if at all. Slim enough
+    // that mud or blood lying on it is clear of the tip it goes into.)
+    const r = 0.0215;
     final z = e * 0.14;
     // (Under a beam axle: lower.)
     final y = fy - (liveR ? 0.064 : 0.035);

@@ -204,13 +204,51 @@ void _body(String id) {
         expect(s['clearance'], inInclusiveRange(0.05, 0.5), reason: why);
         expect(s['width'], greaterThan(0.05), reason: why);
       }
-      expect(_v(scrape['frontLip']!['origin']).z, greaterThan(hi.z - 0.4));
+      // (From the front bumper, not the car's end: a gun on a short nose
+      // stands out over it.)
+      final nose = _box(root, {'bumper.front', 'armour.whole.bumper.front'})!;
+      expect(
+        _v(scrape['frontLip']!['origin']).z,
+        greaterThan(nose.$2.z - 0.4),
+        reason: why,
+      );
       // (The bumper's own low edge at the back, not the car's end: a Long
-      // tail's deck stands out behind, higher up.)
-      final rear = _box(root, {'bumper.rear', 'bumper.rear.tail'})!;
+      // tail's deck stands out behind, higher up. An armoured bumper is
+      // one piece with that deck: it drags where the same car's plain
+      // bumper does.)
       final valance = scrape['rearValance']!;
-      expect(_v(valance['origin']).z, lessThan(rear.$1.z + 0.4), reason: why);
-      expect(valance['clearance'], closeTo(rear.$1.y, 0.01), reason: why);
+      final rear = _box(root, {'bumper.rear', 'bumper.rear.tail'});
+      if (rear != null) {
+        expect(_v(valance['origin']).z, lessThan(rear.$1.z + 0.4), reason: why);
+        expect(valance['clearance'], closeTo(rear.$1.y, 0.01), reason: why);
+      } else {
+        expect(d.parts['armourBumpers'], isNot('none'), reason: why);
+        final plain =
+            glbJson(
+                  sharedCarGlbOf(
+                    sharedCarModel(
+                      d
+                          .withPart('armourBumpers', 'none')
+                          .copyWith(name: '${d.name} plain bumpers'),
+                    ),
+                  ),
+                )!['extras']!
+                as Map;
+        final was =
+            ((((plain['racing'] as Map)['seats'] as Map)['scrape']
+                    as Map)['rearValance'])
+                as Map;
+        expect(
+          (_v(valance['origin']) - _v(was['origin'])).length,
+          lessThan(0.05),
+          reason: why,
+        );
+        expect(
+          valance['clearance'],
+          closeTo((was['clearance'] as num).toDouble(), 0.02),
+          reason: why,
+        );
+      }
       expect(_v(scrape['sill.right']!['origin']).x, lessThan(0), reason: why);
       expect(_v(scrape['sill.right']!['x']).x, -1, reason: why);
       expect(_v(scrape['sill.left']!['origin']).x, greaterThan(0));
@@ -313,7 +351,14 @@ void _body(String id) {
           expect(wrecked, containsAll(nodes), reason: '$why $id');
           expect(p['stage'], 'wrecked', reason: why);
         }
-        expect(p['massKg'], inInclusiveRange(0.5, 40), reason: '$why $id');
+        // (A gun with its mount weighs more than any panel.)
+        expect(
+          p['massKg'],
+          id.startsWith('weapon.')
+              ? inInclusiveRange(15, 80)
+              : inInclusiveRange(0.5, 40),
+          reason: '$why $id',
+        );
         expect(['glass', 'plastic', 'metal'], contains(p['debris']));
         final out = _v(p['out']);
         expect(out.length, closeTo(1, 3e-4), reason: why);

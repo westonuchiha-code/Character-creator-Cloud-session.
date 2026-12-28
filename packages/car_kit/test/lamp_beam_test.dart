@@ -17,7 +17,6 @@ const _slots = {
   'taillights',
   'cornerLamps',
   'dayLights',
-  'nose',
   'noseStrip',
   'rearBar',
   'roofRack',

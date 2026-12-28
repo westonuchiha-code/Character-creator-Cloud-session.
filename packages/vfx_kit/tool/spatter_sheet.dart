@@ -48,9 +48,11 @@ void _number(FxImage img, int x, int y, int n, int px) {
 }
 
 FxImage sheet(List<Spatter> list, BloodTones colour, bool dried, int ground) {
-  const scale = 3, pad = 14, cols = 5;
+  // (Big ones at twice their size.)
+  final scale = list.any((s) => s.width > 128) ? 4 : 3;
+  const pad = 14, cols = 5;
   // (A cell takes a 128 picture; a 64 one is drawn in its middle.)
-  const cell = 128 * scale + pad;
+  final cell = 128 * scale + pad;
   final rows = (list.length / cols).ceil();
   final img = FxImage(cols * cell + pad, rows * cell + pad);
   _rect(img, 0, 0, img.width, img.height, 0x26262C);

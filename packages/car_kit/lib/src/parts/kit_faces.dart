@@ -256,6 +256,20 @@ List<CarMover> kitMovers(KitSpec k, CarMounts m) {
       Vector3(0, 0, 1),
       box.open,
     ),
+    // (Each box on a part of its own on that, about the same line: turned
+    // back down by as much.)
+    for (final side in const [CarSide.right, CarSide.left])
+      CarMover(
+        lampWinkId(side),
+        Vector3(
+          box.hinge.$1,
+          box.hinge.$2 + box.lift((box.zi + box.zo) / 2),
+          0,
+        ),
+        Vector3(0, 0, 1),
+        -box.open,
+        on: lampLidsId,
+      ),
   ];
 }
 
@@ -587,7 +601,8 @@ extension _Faces on _Kit {
   // --- Pop-up headlamps -----------------------------------------------------
 
   /// [Headlights.popUp] at [mount]'s corner ([fr], [hw] by [hh] halves):
-  /// a lamp box that rises with [lampLidsId]. Its lid, in the body
+  /// a lamp box that rises with [lampLidsId], on its own side's part
+  /// ([lampWinkId]). Its lid, in the body
   /// colour, lies on the bonnet (on a body with none: over the nose's
   /// socket); the lamp is on the box's front face, hidden in the body
   /// until the box is up. The socket in the nose is plated over in the
@@ -597,17 +612,13 @@ extension _Faces on _Kit {
     final box = _PopUp.of(m, mount);
     if (box == null) return;
     final s = mount.side.name, sg = mount.side.sign;
-    final lid = f('lid.head.$s', paint: true, extra: true, mover: lampLidsId);
-    final under = f('lid.head.$s.under', extra: true, mover: lampLidsId);
+    final rides = lampWinkId(mount.side);
+    final lid = f('lid.head.$s', paint: true, extra: true, mover: rides);
+    final under = f('lid.head.$s.under', extra: true, mover: rides);
     // (The box's sides, in the body colour: in the body, the box down.)
-    final sides = f(
-      'lid.head.$s.box',
-      paint: true,
-      extra: true,
-      mover: lampLidsId,
-    );
-    final lens = f('light.head.$s', mover: lampLidsId);
-    final glass = f('lens.head.$s', clear: tint, mover: lampLidsId);
+    final sides = f('lid.head.$s.box', paint: true, extra: true, mover: rides);
+    final lens = f('light.head.$s', mover: rides);
+    final glass = f('lens.head.$s', clear: tint, mover: rides);
     // (What lies on the nose sorts as the nose's other skins do.)
     final line = f('lamp.head.$s');
     final tile = Atlas.head;

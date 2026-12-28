@@ -254,5 +254,5 @@ These are style only: no brand names, sponsor logos or real decals. Every part i
 - **Twin rear doors with windows**, with roundel race numbers and a ladder-style roof rack (98).
 - **Barn-find patina:** heavy rust, faded paint and rusty steel wheels, as the strongest step of the existing wear (99, 97).
 - **80s van face:** a full-width lamp band with a black lower front and a two-tone lower half (100).
-- **Three-wheel layout** with one front wheel, a roof rack and two-tone (101): the wheel-layout option, on every body.
+- A roof rack and two-tone (101). (The three-wheel layout was built and then taken out: owner, 2026-12-27.)
 - **Narrow microcar look** (102): plain small round lamps and a tiny bumper, as a front option.

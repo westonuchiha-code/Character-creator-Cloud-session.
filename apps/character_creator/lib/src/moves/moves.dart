@@ -1836,12 +1836,7 @@ const _keyedMoves = <Move>[
 List<Move> get keyedMoves => _keyedMoves;
 
 final moves = <Move>[
-  for (final m in _keyedMoves)
-    switch (m.id) {
-      'walk' => gaitMove(m.id, m.label, m.duration, walkGait),
-      'run' => gaitMove(m.id, m.label, m.duration, runGait),
-      _ => humanMove(bodyMove(m)),
-    },
+  for (final m in _keyedMoves) _keyed(m),
   ...moreMoves,
   ...danceMoves,
   ...jrpgMoves,
@@ -1860,10 +1855,25 @@ final moves = <Move>[
   ...stickMoves,
 ];
 
+/// One of [_keyedMoves] made ready (once: [moves] has the same one).
+Move _keyed(Move m) => _ready[m.id] ??= switch (m.id) {
+  'walk' => gaitMove(m.id, m.label, m.duration, walkGait),
+  'run' => gaitMove(m.id, m.label, m.duration, runGait),
+  _ => humanMove(bodyMove(m)),
+};
+final _ready = <String, Move>{};
+
 /// Moves for a skeleton kind.
 List<Move> movesFor(String rig) => rig == 'human' ? moves : const [];
 
 Move? moveById(String id, [String rig = 'human']) {
+  // (The everyday ones, idle first of all, without making every other
+  // move ready: that takes seconds.)
+  if (rig == 'human') {
+    for (final m in _keyedMoves) {
+      if (m.id == id) return _keyed(m);
+    }
+  }
   for (final m in movesFor(rig)) {
     if (m.id == id) return m;
   }

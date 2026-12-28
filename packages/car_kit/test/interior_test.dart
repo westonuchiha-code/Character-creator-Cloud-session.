@@ -814,7 +814,8 @@ void main() {
         // +60.)
         expect(n, lessThan(3400), reason: b.id);
       }
-      expect(_build('hotHatch').triangleCount, lessThan(2400));
+      // (2400 before every car had its wipers and washers: +34.)
+      expect(_build('hotHatch').triangleCount, lessThan(2440));
     });
 
     test('finished interiors stay under 2700 triangles', () {

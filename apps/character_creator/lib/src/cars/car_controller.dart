@@ -5,6 +5,10 @@ import 'package:car_kit/car_kit.dart';
 import 'package:flutter/foundation.dart';
 
 import '../saved_library.dart';
+import 'car_wishes.dart';
+
+/// A step of undo or redo.
+typedef _Step = (CarDesign, SaveSlot, CarWishes);
 
 /// The car being made, with undo and redo. Every change is repaired
 /// ([CarKit.repair]) and checked ([CarKit.validate]); one that still
@@ -14,8 +18,12 @@ class CarController extends ChangeNotifier with SaveSlots {
     : _design = CarKit.repair(start ?? CarKit.start);
 
   CarDesign _design;
-  final _undo = <(CarDesign, SaveSlot)>[];
-  final _redo = <(CarDesign, SaveSlot)>[];
+
+  /// Choices others pushed out, waiting to come back (car_wishes.dart).
+  CarWishes get wishes => _wishes;
+  CarWishes _wishes = noCarWishes;
+  final _undo = <_Step>[];
+  final _redo = <_Step>[];
   String? _group;
   DateTime _groupAt = DateTime(0);
 
@@ -32,7 +40,7 @@ class CarController extends ChangeNotifier with SaveSlots {
 
   void startPreview(CarDesign d) {
     if (identical(d, preview)) return;
-    final r = CarKit.repair(d);
+    final (r, _) = carWithWishes(_design, d, _wishes);
     if (preview != null && preview == r) return;
     preview = r;
     notifyListeners();
@@ -50,7 +58,7 @@ class CarController extends ChangeNotifier with SaveSlots {
   /// Changes the design to [next] (changes with the same [group] close
   /// together are one undo step). Returns whether it was taken.
   bool set(CarDesign next, {String? group}) {
-    final d = CarKit.repair(next);
+    final (d, wishes) = carWithWishes(_design, next, _wishes);
     final errors = CarKit.validate(d);
     if (errors.isNotEmpty) {
       problem = errors.first;
@@ -59,6 +67,7 @@ class CarController extends ChangeNotifier with SaveSlots {
     }
     problem = null;
     if (d == _design) {
+      _wishes = wishes;
       preview = null;
       notifyListeners();
       return true;
@@ -69,13 +78,14 @@ class CarController extends ChangeNotifier with SaveSlots {
         group == _group &&
         now.difference(_groupAt) < const Duration(milliseconds: 900);
     if (!merge) {
-      _undo.add((_design, slot));
+      _undo.add((_design, slot, _wishes));
       if (_undo.length > history) _undo.removeAt(0);
     }
     _group = group;
     _groupAt = now;
     _redo.clear();
     _design = d;
+    _wishes = wishes;
     preview = null;
     notifyListeners();
     return true;
@@ -87,16 +97,18 @@ class CarController extends ChangeNotifier with SaveSlots {
     _redo.clear();
     _group = null;
     _design = CarKit.repair(d);
+    _wishes = noCarWishes;
     preview = null;
     problem = null;
     notifyListeners();
   }
 
-  void _step(List<(CarDesign, SaveSlot)> from, List<(CarDesign, SaveSlot)> to) {
+  void _step(List<_Step> from, List<_Step> to) {
     if (from.isEmpty) return;
-    to.add((_design, slot));
-    final (d, s) = from.removeLast();
+    to.add((_design, slot, _wishes));
+    final (d, s, w) = from.removeLast();
     _design = d;
+    _wishes = w;
     slot = s;
     _group = null;
     preview = null;
@@ -138,6 +150,8 @@ class CarController extends ChangeNotifier with SaveSlots {
         }
       }
     }
+    // (A whole new car: nothing of the old one comes back.)
+    if (areas == null) _wishes = noCarWishes;
     set(d);
   }
 }

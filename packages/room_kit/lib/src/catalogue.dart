@@ -23,6 +23,7 @@ import 'grave_props.dart';
 import 'hall_props.dart';
 import 'lab_props.dart';
 import 'rail_props.dart';
+import 'road_signs.dart';
 import 'shore_props.dart';
 import 'inn_props.dart';
 import 'tavern_props.dart';
@@ -396,7 +397,11 @@ class RoomTags {
     this.water,
     this.afloat,
     this.breaks,
+    this.sign,
   });
+
+  /// The road signs it can show, one a look ([RoadSignTag]).
+  final RoadSignTag? sign;
 
   /// What happens when something runs into it hard (a car, a blast):
   /// it is knocked over, smashes or explodes ([BreakTag]; null: it
@@ -507,6 +512,7 @@ class RoomTags {
     if (water != null) 'water',
     if (afloat != null) 'afloat',
     if (breaks != null) 'breaks',
+    if (sign != null) 'sign',
   ];
 
   /// The flags it is drawn by and what a new one starts with: `on`
@@ -538,6 +544,23 @@ class RoomTags {
     if (water != null) 'water': water!.toJson(),
     if (afloat != null) 'afloat': {'draft': afloat},
     if (breaks != null) 'breaks': breaks!.toJson(),
+    if (sign != null) 'sign': sign!.toJson(),
+  };
+}
+
+/// The road signs an object can show: whose they are ([region]), their
+/// [kind] and each look's sign ([signs], in the looks' order: its name,
+/// what it says, its size and its number, if it has one). What a sign
+/// makes a driver do is the game's.
+class RoadSignTag {
+  const RoadSignTag(this.region, this.kind, this.signs);
+  final String region, kind;
+  final List<Map<String, Object?>> signs;
+
+  Map<String, Object?> toJson() => {
+    'region': region,
+    'kind': kind,
+    'signs': signs,
   };
 }
 
@@ -1343,6 +1366,8 @@ final roomObjects = <RoomObjectType>[
   ...dungeonWorkings,
   // Along the streets: lamps, signs, bins, the bus stop and the rest.
   ...streetObjects,
+  // North America's, Europe's and Japan's road signs (road_signs.dart).
+  ...roadSignObjects,
   ...trackObjects,
   // Fences that break (picket, farm, steel bars and a gate) and the
   // pieces that fly off them.

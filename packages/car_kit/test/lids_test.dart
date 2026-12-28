@@ -261,7 +261,12 @@ void main() {
             final name = '${riding[i]}.$side${tails[i]}';
             final p = m.pieces.where((p) => p.name == name && p.stage == 0);
             expect(p, hasLength(1), reason: '${b.id} $name');
-            expect(p.first.mover, lampLidsId, reason: '${b.id} $name');
+            // (Each side on its own lid, on the part that raises both.)
+            expect(p.first.mover, 'wink.$side', reason: '${b.id} $name');
+            expect(
+              m.movers.firstWhere((v) => v.id == 'wink.$side').on,
+              lampLidsId,
+            );
           }
           final ind = m.pieces.firstWhere(
             (p) => p.name == 'light.head.$side.ind' && p.stage == 0,
@@ -379,7 +384,9 @@ void main() {
           'light.head.left',
           'lens.head.right',
         ]) {
-          expect(parents[name], lampLidsId, reason: '${b.id} $name');
+          final own = 'wink.${name.contains('right') ? 'right' : 'left'}';
+          expect(parents[name], own, reason: '${b.id} $name');
+          expect(parents[own], lampLidsId, reason: '${b.id} $name');
         }
         for (final name in inside) {
           final x = nodes.firstWhere((n) => n['name'] == name)['extras'];

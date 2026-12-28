@@ -21,6 +21,9 @@ int carLook(CarDesign d) {
   add(m.glowColor);
   // (What is seen under the open bonnet.)
   m.bayPicture?.forEach(add);
+  // (What lies on it, outside and in: blood, mud, paint, snow, bullet
+  // holes. One picture over the whole car.)
+  m.overPage?.$1.forEach(add);
   for (final p in m.pieces) {
     final mesh = p.mesh;
     add(Object.hash(p.glass, p.tint, p.plastic, p.dark, p.room));

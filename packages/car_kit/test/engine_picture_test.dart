@@ -4,6 +4,7 @@
 // engine as it was; old designs load as 2D.
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:car_kit/car_kit.dart';
@@ -183,13 +184,19 @@ void main() {
               ps.map(f).reduce((a, b) => a < b ? a : b);
           double hi(double Function(Vector3) f) =>
               ps.map(f).reduce((a, b) => a > b ? a : b);
-          // Flat, as high as the modelled engine's top (under the
-          // opening), across the whole bay.
-          expect(hi((p) => p.y) - lo((p) => p.y), lessThan(1e-6));
-          expect(
-            lo((p) => p.y),
-            lessThanOrEqualTo(box.max.y + lift - bayPictureDrop + 1e-6),
-          );
+          // Flat (under a bonnet: sloping with it), as high as the
+          // modelled engine's top (under the opening), across the whole
+          // bay.
+          final sloped = m.bayAccess == 'bonnet';
+          if (!sloped) {
+            expect(hi((p) => p.y) - lo((p) => p.y), lessThan(1e-6));
+          }
+          if (!sloped) {
+            expect(
+              lo((p) => p.y),
+              lessThanOrEqualTo(box.max.y + lift - bayPictureDrop + 1e-6),
+            );
+          }
           final engineTop =
               sharedCarModel(
                     CarKit.repair(
@@ -200,15 +207,16 @@ void main() {
                   .expand(_points)
                   .map((p) => p.y)
                   .reduce((a, b) => a > b ? a : b);
-          expect(lo((p) => p.y), closeTo(engineTop, 0.06));
+          expect(lo((p) => p.y), closeTo(engineTop, sloped ? 0.13 : 0.06));
           expect(lo((p) => p.x), closeTo(box.min.x, 0.005));
           expect(hi((p) => p.x), closeTo(box.max.x, 0.005));
           expect(lo((p) => p.z), closeTo(box.min.z, 0.005));
           expect(hi((p) => p.z), closeTo(box.max.z, 0.005));
-          // Facing up; its texels inside the picture.
+          // Facing up (as the bonnet's curve down to the nose is, at most);
+          // its texels inside the picture.
           final n = pic.mesh.normals;
           for (var i = 0; i < n.length; i += 3) {
-            expect(n[i + 1], closeTo(1, 1e-6));
+            expect(n[i + 1], sloped ? greaterThan(0.5) : closeTo(1, 1e-6));
           }
           final uv = pic.mesh.uvs;
           for (var i = 0; i < uv.length; i += 2) {
@@ -222,7 +230,17 @@ void main() {
         final m = _build(body);
         final pic = m.pieces.firstWhere((p) => p.picture);
         final ps = _points(pic).toList();
-        final y = ps.first.y;
+        // (It slopes under a bonnet: its height at each place along it.)
+        final row = ps.toList()..sort((a, b) => a.x.compareTo(b.x));
+        double yAt(double x) {
+          for (var i = 1; i < row.length; i++) {
+            if (row[i].x < x || row[i].x - row[i - 1].x < 1e-9) continue;
+            final u = (x - row[i - 1].x) / (row[i].x - row[i - 1].x);
+            return row[i - 1].y + (row[i].y - row[i - 1].y) * u;
+          }
+          return row.last.y;
+        }
+
         final x0 = ps.map((p) => p.x).reduce((a, b) => a < b ? a : b);
         final x1 = ps.map((p) => p.x).reduce((a, b) => a > b ? a : b);
         final z0 = ps.map((p) => p.z).reduce((a, b) => a < b ? a : b);
@@ -250,12 +268,40 @@ void main() {
                   q.z < z1 - 0.01,
             );
             if (!inside) continue;
-            final above = tri.any((q) => q.y > y + 1e-4);
-            final below = tri.any((q) => q.y < y - 1e-4);
+            final above = tri.any((q) => q.y > yAt(q.x) + 1e-4);
+            final below = tri.any((q) => q.y < yAt(q.x) - 1e-4);
             expect(above && below, isFalse, reason: '${p.name} crosses it');
           }
         }
       });
+
+      // What the owner missed: from beside the car, as a game looks at
+      // it, the engine shows over the front of an open bay.
+      if (_build(body).bayAccess == 'bonnet') {
+        for (final view in BayView.values) {
+          for (final lid in CarKit.slot('bonnet')!.options) {
+            test('${view.name}, ${lid.id}: close under the shut bonnet', () {
+              final m = _build(body, {
+                BayView.slot: view.name,
+                'bonnet': lid.id,
+              });
+              final under = bayCover(m.pieces, m.mounts)!;
+              final box = m.mounts.find(MountKind.engineBay) as BoxMount;
+              var least = double.infinity;
+              for (final p in m.pieces.where((p) => p.bay)) {
+                for (final q in _points(p)) {
+                  if (q.x > box.max.x + 1e-6) continue;
+                  least = math.min(least, under(q.x, q.z) - q.y);
+                }
+              }
+              expect(least, greaterThan(0.005), reason: lid.id);
+              if (view.isPicture) {
+                expect(least, lessThan(0.04), reason: lid.id);
+              }
+            });
+          }
+        }
+      }
 
       test('the picture shows only with the bay open', () async {
         final car = await buildCar(
@@ -293,8 +339,16 @@ void main() {
         expect(now.map((p) => p.name), old.map((p) => p.name));
         for (final (i, p) in now.indexed) {
           expect(p.bay, old[i].bay);
+          final up = p.position.y - old[i].position.y - m.lift;
+          if (m.bayAccess == 'bonnet' && p.bay) {
+            // (Set up under the bonnet, all of it by as much.)
+            expect(up, inInclusiveRange(0, 0.3), reason: p.name);
+            final first = now.firstWhere((q) => q.bay && q.name == p.name);
+            expect(first.position.y, p.position.y);
+          } else {
+            expect(up, closeTo(0, 1e-9), reason: p.name);
+          }
           expect(p.mesh.positions, old[i].mesh.positions, reason: p.name);
-          expect(p.position.y, closeTo(old[i].position.y + m.lift, 1e-9));
         }
         // And 2D keeps everything of it that is not in the bay.
         final pic = _build(body);

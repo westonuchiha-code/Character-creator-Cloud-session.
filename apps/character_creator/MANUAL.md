@@ -145,6 +145,11 @@ behind, shoes from low down, and so on.
 - **Randomise everything** is in the Start menu (and Shift+R).
 - **Undo / Redo** are in the Start menu (and Ctrl+Z / Ctrl+Y). On a touch
   screen there is also an Undo button.
+- **Trying things on a car costs nothing** (Car Creator): when an option
+  pushes another one out (an open top takes the bubble windows with it), the
+  car remembers what you had picked. As soon as it fits again it comes back
+  by itself, unless you changed it yourself in the meantime. Loading a car or
+  shuffling the whole car starts afresh.
 
 ---
 
@@ -260,6 +265,16 @@ right change a setting on the spot; B or Start closes.
 - **Lighting** (characters, cars, rooms and outdoor areas): the lighting
   look the design is shown in: None, every look, every shot set-up
   (section 23). Kept with the design and named in its .glb.
+- **Blood** (characters): blood on the character: None, 21 small ones
+  (shot in the chest, belly, shoulder, back, arm or leg, three shots,
+  blood wiped on the shirt or the trousers, a hand print, slashed,
+  stabbed, clawed, cut arm, cheek or brow, split lip, coughed up,
+  knuckles, knees, specks), 10 bigger ones (hands, face, head wound,
+  bloody nose...) and four over the whole body. It goes on any body and
+  any clothes. **Blood colour**: red, green, blue or yellow, wet or dried.
+  **Blood fade**: how much of it is left. Kept with the design; its .glb
+  wears it. Every character's .glb can be given any of them in a game,
+  whatever is chosen here, and carries the prints of its own shoes.
 - **Text size**: Normal, Large, Larger, Largest.
 - **Moves and poses** (characters): jumps to the Moves category.
 
@@ -1212,8 +1227,7 @@ Categories and pages:
   an **Oil cooler pipe**, a short bright pipe sticking out of the bumper
   beside the plate (photo 29).
   **Nose spare**: a spare wheel on the nose. They fit every body with
-  any front bumper, get damaged with the front bumper, and give way to
-  a three-wheeler nose.
+  any front bumper, and get damaged with the front bumper.
   New whole fronts, on every body: front bumpers **Chrome blade** (a
   slim chromed blade on brackets, two upright overriders on it) and
   **Wide mouth** (a deep jaw, its mouth open right across, an
@@ -1342,6 +1356,51 @@ Categories and pages:
   bed (the cover and the work box take the whole bed), a wing, or what
   stands on the roof. They get damaged together (Damage page, **Bed
   parts**): knocked askew, then sagging, then caved in.
+- **Weapons**: guns on the car, one choice for each place, on every body.
+  A random car never gets them; shuffle this page to get some.
+  **Roof weapon**: a **Heavy machine gun** on a post in a ring; **Twin
+  machine guns** side by side; a **Cannon turret**, low and armoured with
+  a short thick cannon; a **Rocket rack**, two boxes of four rockets (on
+  a narrow roof one box of six); or a **Double cannon**, two big barrels
+  on a pile of machinery. With the open top it stands on a post through
+  the cabin.
+  **Bonnet weapon**: a **Minigun** (six barrels, on four feet) in the
+  middle, **Twin miniguns** one each side, or **Missiles**, four finned
+  ones each side. They lift with the bonnet, which then opens only as far
+  as the gun clears the windscreen. The Kei Truck and the Kei Van have no
+  bonnet: theirs stand on a shelf on the nose.
+  **Side weapons** (always both sides): **Door machine guns** hang under
+  the front windows and swing out with the doors; **Wing gatlings** stand
+  out from the front wings on arms (on the Kei Truck and the Kei Van,
+  from the roof's front corners).
+  **Weapon finish** is for all of them: **Gunmetal** (dark, rubbed
+  bright), **Olive drab** (army green), **Rusty scrap** or **Painted**,
+  which gives a **Weapon paint** colour to pick.
+  They fit round whatever else is on the car. If one still stands
+  through something (a tall load on the roof), it is allowed, and the
+  exported file says so for a game. They get damaged on the Damage page
+  (**Roof weapon**, **Bonnet weapon**, **Right / Left side weapon**), and
+  blood, mud and bullet holes land on them. In the exported car every gun
+  turns, tilts and spins, every rocket is its own piece, and the file
+  says how far each can turn without hitting the car and where its shots
+  come out.
+- **Derby**: parts for a banger race, on every body. A random car never
+  gets them; shuffle this page to get some.
+  **Bonnet stacks**: exhaust pipes standing up through the bonnet: **Two
+  stacks** (thick, bright), **Four pipes** in a row or **Eight pipes** in
+  two rows. Cars with the engine at the back have them on the lid over it;
+  on the Kei Truck and the Kei Van they come out of the nose and turn up.
+  They lift with the lid. The exported file says where each pipe ends, so
+  a game can put flames there.
+  **Roof number board**: the race number on a **Flat board**, an
+  **A-frame** or an **Octagon**, readable from both sides. The number and
+  its two colours are on the same page (the ones the painted number uses).
+  It needs the roof: take off what is in its place first.
+  **Bonnet chains**: heavy chain over the bonnet's two front **Corners**,
+  or **Corners and middle**. They stay on when the bonnet opens and go up
+  with it, in the exported file too; their bolts stay on the car.
+  A **Sprayed on** race number (rough, runny numerals done by hand) is
+  with the other race numbers.
 - **Body, Top & back**: what cuts into the car's shell, on every body.
   **Open top** takes the roof off above the windows behind the
   windscreen: the windscreen and its frame stay, the door windows
@@ -1394,6 +1453,74 @@ Categories and pages:
   windows** on the Damage page. The open top greys out both (no roof,
   no side windows to dome); the pop-up top and the high roof grey out
   the roof windows (they cover the roof).
+- **Armour**: plates, mesh, bars, a ram and studs for a car that has to
+  take hits, on every body, each shaped to it. A Randomise of everything
+  leaves armour as it is; Randomise on the Armour page itself mixes it.
+
+  **Sets** fills every row at once, from the plainest to the grandest.
+  Change any row after (pieces of different sets mix), or **Take all
+  armour off**:
+  - **Junkyard** (grade 1): corrugated iron, road signs, a washing
+    machine's door, a drum's lid, lengths of crash barrier, saw blades on
+    the wheels.
+  - **Riveted** (grade 2): heavy plates, rows of rivets.
+  - **Chainmail** (grade 3): chainmail under iron straps, its hem in
+    points, hung from the bumpers too.
+  - **Shield wall** (grade 4): doors and bonnet made of old shields cut,
+    beaten to shape and welded together, a coat of arms on the bonnet,
+    round shields on the wheels.
+  - **Knight** (grade 5): a bonnet like a helmet's visor, doors of fluted
+    plate over pointed lames, polished.
+  - **Samurai** (grade 6): red lacquered lames laced with gold cord, a
+    bonnet like a ribbed helmet with two horns.
+  - **Dragon** (grade 7): crystal scales, claws across the doors, spines
+    and eyes on the bonnet, jaws with teeth for bumpers.
+  - **Royal** (grade 8): silver and gold with jewels, a crown on the
+    bonnet, golden suns on the wheels.
+
+  **Panels** has:
+  - **Door armour**: **Bolted plates** (a steel plate riveted over each
+    door, with a strip above it that stops before the handle), **Scrap
+    plates** (odd sheets lapped over each other, none quite straight),
+    **Spiked plates** (the bolted plates with a row of spikes along the
+    foot), or a whole door made of armour in the painted one's place:
+    one for each set above. Every door gets it, and it opens with the
+    door.
+  - **Bonnet armour**: **Bolted plate**, or **Plate with a slot** (the
+    same with a raised hood over a barred slot), or a whole bonnet, one
+    for each set (on the shields' one, **Coat of arms** picks what is on
+    its middle shield). It lifts with the
+    bonnet and is cut round whatever stands on it. The Kei Truck and Kei
+    Van have no bonnet: theirs covers the nose panel, round the lamps
+    and the grille.
+  - **Front ram**: **Scoop ram** (a ribbed blade low before the nose) or
+    **Bar cage** (tubes round the whole nose, before the lamps). The
+    number plate moves onto it.
+  - **Tyre armour**: **Metal studs** in the tread and the tyre's
+    shoulder, **Hub spikes**, or both. A flat tyre keeps its studs; a
+    bare rim keeps only the spike.
+  - **Bumper armour**: riveted bumpers front and rear with a girder
+    bolted across each, or the crash barriers, mail fringe, lames, jaws or
+    jewelled rails of the other sets. The number plate moves onto it.
+  - **Wheel armour**: riveted discs, round shields, saw blades, strapped
+    discs, fluted rondels, petal guards, claws or suns over the rims. They
+    turn with the wheels and stay on a flat or a bare rim.
+
+  **Windows** has one row each for the **Windscreen**, the **Side
+  windows** and the **Rear window**: **Wire mesh** (crossed wire in a
+  frame), **Bars**, **Slats** (level steel slats, open between them) or
+  **Plate with a slit**. A door window's guard opens with its door and
+  stays up when the window winds down. A window the car does not have
+  (the Micro Van's rear sides) gets none. The armour has the same damage
+  stages as the rest: what is on a door or the bonnet goes with that
+  part, and the Damage page lists the windscreen, side and rear window
+  armour and the front ram as parts of their own.
+
+  **Materials**: one for all of it (Bare steel, Rusty, Blackened steel,
+  Olive, As the car, Dark iron, Bronze, Lacquer, Silver, Gold or Crystal
+  metal), another for the rims and rivets, a dye in the **Armour
+  colour**, and a material of its own for the doors, bonnet, windows,
+  ram, bumpers and wheels if you like. Studs and hub spikes stay steel.
 - **Taxi & patrol**: a taxi's or a patrol car's parts, on every body
   with a roof (the meter: every body with a cabin). **Parts**: the
   **Taxi and patrol** row is what stands on the roof, in the roof rack's
@@ -1451,7 +1578,22 @@ Categories and pages:
   box rises out of the bonnet with its lamp upright on its front. Every
   body takes them: the Kei Truck and the Kei Van have no bonnet, so
   their boxes swing out of the nose. They dent, crack and break with
-  the headlight's damage like any lamp.
+  the headlight's damage like any lamp. In the exported car each lamp
+  also has a lid of its own, so a game can shut one and leave the other
+  up (a wink).
+- **Wipers and washers**: every car has two windscreen wipers and two
+  washer nozzles, on the driver's side whichever side that is. There is
+  nothing to choose. In the exported car the wipers are parts a game can
+  move across the glass, and the file says where the washers' water comes
+  out and where it lands; the water is two effects on the Effects screen,
+  **washer_jet** and **washer_splash**.
+- **Feelings**: a car saved as a .glb can act out 107 feelings and status
+  effects (happy, angry, asleep, poisoned, healing...) with its own parts:
+  it hops and leans on its springs, winks its pop-up lamps, flaps its
+  doors, wipes its windscreen. A blush is its fog lamps glowing pink, so
+  give it fog lamps. They are clips in the file for a game to play; the
+  Car Creator itself does not play them yet. Save menu, **Feelings in
+  .glb**: turn it off for a car that only drives (a smaller file)
 - **Interior**: Seats (seats, covers, sides, colours, harness, rear cabin),
   Cabin (steering wheel, shifter, knob, dash, mats, dash ornament,
   curtains, roll cage), Condition and Back. **Dash ornament**: a little
@@ -1655,7 +1797,14 @@ Categories and pages:
   car's Paint colour is the paper, Livery colour the ink, Livery second
   colour the tone or spot colour: set black on white for the classic
   look, or any three colours. They fit every body's own lines, and
-  wear, rust and dirt go over them like any paint; the race number
+  wear, rust and dirt go over them like any paint; nineteen **show paint jobs**, on every car, with or without a body
+  kit: Monster face (the lamps are its eyes, the bumper its teeth),
+  Flowing hair, Lowrider panels, Web fans, Show scrolls, Torn open (the
+  body ripped back to its works), Folk flowers, Colour grid, Serape
+  stripes, Comic sunset, Skeleton driver, Koi and waves, Pixels, Line
+  scallops, Street shapes, Flame licks, Colour bands, Neon geometry and
+  Galaxy. **Paint jobs** below the livery puts one on ready dressed, with
+  its own colours, finish and rims; change any of the colours after; the race number
   also comes also comes as a **Colour disc**, a **Number
   board** and **Shadowed numerals** in two colours of your own, **Number
   colour** and **Number second colour**, and **Number on top** puts it
@@ -1735,16 +1884,49 @@ Categories and pages:
   it meets the interior (`room`, `roomInside`), so a game keeps its
   suspension inside the car (the Kei Truck's rear wheels have 12 cm under
   its flat bed).
-  **Blood**: **None**, **Light**, **Medium** or **Heavy** blood on the
+  **Blood**: **None**, **Light**, **Medium**, **Heavy**, **All over** or
+  **Drenched all over** blood on the
   outside of the car, on every body and every part, kit parts and
   damaged parts too. Light is a few drops and a splat or two on the nose
   and bonnet; medium adds a splat on the nose, runs down the front and a
   windscreen smeared by the wipers; heavy drenches the front, with runs
   down every panel and spray along the sills. It is thickest at the
-  front and thins toward the back. Randomising the car leaves it as it
-  is. Every exported car carries all three levels, so a game can switch
+  front and thins toward the back in those three; All over and Drenched
+  put it on every side, the roof, the flanks, the back and underneath
+  (a car that rolled, or a fight between cars). Randomising the car leaves it as it
+  is. Every exported car carries every level, so a game can switch
   it during play, on a clean car too (EXPORTS.md, Cars: Blood). Bloody
   tyre marks for the ground are under Skid marks.
+  **Mud**: **None**, **Light** (spray behind the wheels), **Medium**
+  (halfway up the sides, the nose and the tail), **Heavy** (thick up to
+  the windows) or **Caked** (over the whole car, the paint showing in
+  patches). From Medium the windscreen is wiped so the driver can see.
+  **Bullet holes**: **None**, **Stray shots**, **Bursts** (short ones from
+  an automatic, thick in the middle), **Raked** (a line along the car),
+  **Buckshot** (nine small holes a shot, close up or spread out), **Heavy
+  gun** (a few great torn holes) or **Riddled** (all over). Paint and
+  metal tear back round a hole; glass crushes white and cracks.
+  **Paint splatter**: **None**, **A few splats**, **Through a barrel** (the
+  front drenched and blown back, the windscreen wiped), **Down the left
+  side** or **right side** (a bucketful, dripping), **A row of barrels**
+  (four colours run together) or **Covered**. **Splattered paint** picks its
+  colour (not for the row of barrels, which has its own).
+  **Frost and snow**: **None**, **Frosted** (rime on the roof and bonnet,
+  frost creeping in from the edges of the glass), **Iced over** (ice right
+  across the windscreen and windows, streaks down the panels), **Snowed
+  on** (snow on everything that faces up, the windscreen wiped) or **Deep
+  snow** (thick on top, blown up the sides, the windows packed).
+  Blood, mud, paint, snow and bullet holes are rows on the page **Blood,
+  mud, paint & snow** and can all be on at once, with any damage. All of them are in
+  every exported car, for a game to switch or to put on one part only
+  (EXPORTS.md, Cars: Mud, paint, snow and bullet holes).
+- **Blood inside** and **Mud inside** (the interior's condition page, under
+  the condition): the inside's own, whatever the outside is like, so a
+  clean car can have a bloody cabin. Blood inside: **None**, **Spots**,
+  **Splattered** or **Soaked**, with hand prints on the glass. Mud inside:
+  **None**, **Muddy boots** or **Tracked in**. Both go on any interior at
+  any condition, and every exported car carries every level (EXPORTS.md,
+  Cars: Blood and mud inside).
 
 **Night preview** (an on/off row): the scene goes dark and the lamps and
 glow light up.
@@ -2682,6 +2864,30 @@ locks. A small room takes 8 doors and windows; a big one up to 32.
     with a glass window full of two-tone capsules, a blank label card, the
     knob and the chute. Colourways: the top machine, the bottom machine,
     the knobs.
+- **Road signs** (group **Road signs**, 539 signs): every kind of road sign
+  for North America, Europe and Japan. They are fifteen objects, one a
+  region and a kind; put one down, pick it, and its **Sign** row (Logic)
+  shows every sign of that kind as a picture to choose from. All are
+  drawn by our own code in each region's real shapes and colours; place
+  names and road numbers are made up. Colourways change the post and the
+  plate's back only (plain, white, teal and plum, tangerine and navy,
+  rusty).
+  - **North America**: *rules* (stop, yield, every speed limit in mph,
+    Canada's MAXIMUM and Mexico's ringed ones in km/h, no turns, parking,
+    lanes, one way, railroad cross), *warning* (yellow diamonds, school,
+    railroad, chevrons, object markers), *road work* (orange), *routes and
+    services* (interstate, US and state routes, gas, food, camping) and
+    *big board* (exits, distances, toll, rest area; two posts).
+  - **Europe**: *warning* (red triangles), *warning on yellow* (as Sweden,
+    Finland, Poland, Greece and Iceland paint them), *rules* (red rings,
+    speed limits 10 to 130, priority, zones and the ends of rules), *must
+    do* (blue discs), *information* (motorway in blue or green, town,
+    parking, services) and *direction board* (blue, green, yellow, white,
+    brown and detour pointers and boards; two posts).
+  - **Japan**: *rules* (the red stop triangle, slow, bans, blue discs,
+    speed limits 20 to 120), *warning* (yellow diamonds), *guide*
+    (crossings, parking, national and prefecture routes, expressway) and
+    *big board*.
 - **Street objects** (group **Street**), for outdoor areas and towns: they
   stand on the pavement, flat ground or a slope (on uneven ground they
   sit on the lowest point under them, like every object outdoors). Plain
@@ -3189,7 +3395,13 @@ All three are saved with the area and are in its `.glb` (EXPORTS.md,
 
 ### Place
 
-The d-pad moves the cursor over the floor.
+**By touch (or mouse)**: choose a thing on the Objects or Openings page; it
+is in your hand here. Tap the floor to move it there, then **Put down**.
+**Turn** turns it, **Put away** lets go of it. With nothing in hand, tap a
+thing in the room, then **Pick up**, **Turn** or **Copy** it. Dragging still
+turns the camera. Red means it does not fit there, and a note says why.
+
+With a controller or keys, the d-pad moves the cursor over the floor.
 
 | Button | Key | What it does |
 |---|---|---|
@@ -3951,7 +4163,7 @@ Start menu → **Effects**. Browse, watch and export the effects library. All
 effects are made in code (no bought art).
 
 Groups (LB/RB flip them): **Effects, Smoke, Vape spells, Status, Magic,
-Field, Blood, Emotes, Shooting, Wasteland, Driving,
+Field, Blood, Paint, Emotes, Shooting, Wasteland, Driving,
 Walking, Battle, Hits, Monster attacks, Junkyard,
 Magic sizes, Weather.**
 
@@ -3995,7 +4207,9 @@ Magic sizes, Weather.**
 - Magic: plain battle magic with no smoke: a lightning strike, a lightning
   dome, a fire stream, a frost bolt, a glowing cast circle on the ground, a
   ring of fire, an ice slash, an energy slash, an energy pillar, a spiky fire
-  burst and a spiral beam. The cast circle, energy slash, energy pillar and
+  burst and a spiral beam. For round a car or a boss there is a cast circle
+  that lies flat on the ground, and its sparks to stand round it, so what
+  is in the circle hides its far side. The cast circles, energy slash, energy pillar and
   spiral beam can be **tinted** (as made, gold, red, teal, violet, blue,
   white).
 - Field: effects for walking around a world, all looping without a
@@ -4021,13 +4235,48 @@ Magic sizes, Weather.**
   cartoon set (a comic splat, big round drops, an ink blot, a silly
   fountain). Each comes in red, green, blue and yellow blood
   (`blood_slash_green`). Exporting any of them also writes the **blood
-  spatter textures** into `Effects/blood_spatter`: 129 numbered marks
+  spatter textures** into `Effects/blood_spatter`: 154 numbered marks
   (mist, drops, cast-off arcs, impact bursts, sprays, splats, pools, runs
   down a wall, smears, drag marks, hand, foot and shoe prints, wipes,
-  dried and flaking, corners and edges, and 16 cartoon ones), each in the
+  dried and flaking, corners and edges, 25 big ones for pavements and the
+  sides of buildings, and 16 cartoon ones), each in the
   four colours wet and dried, plus a grey one a game can tint to any
   colour. Each effect's file names the spatters that suit what it leaves
   behind, so a game can lay one on the floor or wall after the hit.
+  Two more folders come with them: `Effects/body_blood`, the blood that
+  goes on characters (see **Blood**, page 3 of the Start menu), and
+  `Effects/footprints`, the bloody prints of every shoe and bare foot on
+  every body of both creators, each marked left foot or right foot, from
+  soaked to faint. A game can fade any mark away by turning its
+  transparency down.
+- Paint: 61 paint splatter pictures for a game to lay on floors, walls,
+  things, cars and people: heavy blobs, long strings and webs, thick
+  drips that stop in a bead, bursts from a barrel, paint driven through
+  and thrown up a car's side, spray and tracks off a wheel, paint blown
+  back by the wind, puddles, and a few cartoon ones. Pick one to see it;
+  the **Colour** squares (left and right on the d-pad) show it in white,
+  black, red, orange, yellow, green, blue or pink. Exporting any of them
+  writes the whole set into `Effects/paint_splatter`: every one in all
+  eight colours, wet and dried, a grey one a game can tint to any other
+  colour, and a file that says how each is laid, how big it is, and how
+  paint runs, strings and streaks. A game pack with every effect in it
+  has them too. Below them are the **tyre tracks**: what each of the 12
+  tyre treads leaves after a puddle, in mud (the first four Colour
+  squares: brown, black, red clay, grey clay) or
+  in any of the eight paints: rolling, braking, sliding, scuffing, a
+  burnout, ABS dashes, a flat and a bare rim, each from the puddle until
+  it runs out. The last two Colour squares are snow and dirty slush
+  carried out onto a bare road. Exporting one writes them all into
+  `Effects/tyre_tracks`, fresh and dried, and with them the tracks a tyre
+  cuts in snow: snow on asphalt, concrete, brick, wood, dirt, grass,
+  gravel and sand, deep snow, packed snow, slush and ice.
+- Mud: the same 61 splatters in mud, by the same numbers: clods, crumbs,
+  muddy runs, splashes, mud thrown up a car's side or off a wheel,
+  puddles, cartoon ones. The **Colour** squares show brown mud, black
+  earth, red clay and grey clay. Exporting any of them writes the whole
+  set into `Effects/mud_splatter`: wet, dried (pale and cracked), greys a
+  game can tint to any other mud, and a file with how mud sticks, runs
+  and flies off a wheel. A game pack with every effect in it has them too.
 - Emotes: small emote bubbles (5 frames, holding the last): surprise,
   question, sad, love, anger, sweat drop, music, silence, sleep, idea,
   gloom.
@@ -5020,6 +5269,10 @@ them), and it is kept separate from the Character Creator: its
 characters are saved, loaded and exported here. (In files and code it is
 still called `realistic`.)
 
+Changes show on the body as you make them; **Updating…** in the corner of the
+picture means one is on its way. The camera keeps its distance, so a taller
+body looks taller.
+
 What a character is:
 
 - **One low-poly figure, dressed**: about 2,200 triangles. The clothes are
@@ -5157,7 +5410,9 @@ A chooses, B closes):
   on the body's own skin, so every body slider resizes them. **Bust** goes from nearly flat to
   very full under a bra, the middle a medium chest. A man's bra can
   be None (a bare chest); a woman always has one on. **Outfit as it
-  comes** puts everything back. The rest
+  comes** puts everything back. At the page's foot are **Blood, Blood
+  colour** and **Blood fade**, as in the Character Creator's Start menu
+  (section 4). The rest
   of this entry is the earlier detailed body only (a character saved
   before the low-poly look loads as it was, with these): one row per place, each stepping through None and the
   realistic style's own pieces, painted in its look and made on the body's own

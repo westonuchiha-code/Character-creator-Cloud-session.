@@ -14,7 +14,9 @@ import 'package:character_kit/facet.dart';
 import 'package:character_kit/realistic.dart';
 import 'package:engine3d/engine3d.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:vfx_kit/vfx_kit.dart' show bodyBloods;
 
+import '../blood_layer.dart';
 import '../catalog_wear.dart' show partChannelLabel, partChannels;
 import '../render.dart';
 import '../rows.dart';
@@ -179,7 +181,7 @@ class RealisticWearCtx extends PageCtx<RealisticDesign> {
 /// The rows of [page].
 List<PageRow> realisticWearRows(RealisticWearCtx ctx, RealisticWearPage page) {
   final slot = page.slot;
-  if (slot == null) return _outfitRows(ctx);
+  if (slot == null) return [..._outfitRows(ctx), ..._bloodRows(ctx)];
   final (row, worn) = slotRow(
     ctx,
     slot,
@@ -194,6 +196,55 @@ List<PageRow> realisticWearRows(RealisticWearCtx ctx, RealisticWearPage page) {
     if (slot == PartSlot.socks)
       NoteRow('Shown under shorts. Long trousers cover them.'),
     if (worn != null) ...partColourRows(ctx, worn),
+  ];
+}
+
+/// The blood on it: which, its colour and how faded (blood_layer.dart).
+List<PageRow> _bloodRows(RealisticWearCtx ctx) {
+  final now = ctx.d.blood;
+  ChoiceRow row(
+    String label,
+    Iterable<BloodWear?> all,
+    String Function(BloodWear?) name,
+    bool Function(BloodWear?) on,
+  ) => ChoiceRow(label, [
+    for (final b in all)
+      Choice(
+        name(b),
+        selected: on(b),
+        pick: () => ctx.set(ctx.d.copyWith(blood: () => b)),
+        preview: () => ctx.startPreview(ctx.d.copyWith(blood: () => b)),
+      ),
+  ], endPreview: ctx.endPreview);
+  return [
+    row(
+      'Blood',
+      [
+        null,
+        for (final b in bodyBloods)
+          now?.copyWith(look: b.id) ?? BloodWear(b.id),
+      ],
+      bloodLabel,
+      (b) => b?.look == now?.look,
+    ),
+    if (now != null) ...[
+      row(
+        'Blood colour',
+        [
+          for (final t in bodyBloodTints)
+            for (final dried in [false, true])
+              now.copyWith(colour: t.id, dried: dried),
+        ],
+        bloodColourLabel,
+        (b) => b!.colour == now.colour && b.dried == now.dried,
+      ),
+      row(
+        'Blood fade',
+        [for (final o in bloodFadeSteps) now.copyWith(opacity: o)],
+        bloodFadeLabel,
+        (b) => b!.opacity == now.opacity,
+      ),
+    ],
   ];
 }
 

@@ -38,4 +38,5 @@ export 'src/spells.dart';
 export 'src/status.dart';
 export 'src/summon.dart';
 export 'src/voxel.dart';
+export 'src/washer.dart';
 export 'src/voxel_export.dart';

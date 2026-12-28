@@ -334,6 +334,7 @@ void main() {
             dungeonWorkings.length -
             apartmentObjects.length -
             streetObjects.length -
+            roadSignObjects.length -
             beachObjects.length -
             winterObjects.length -
             trackObjects.length -

@@ -26,6 +26,8 @@ import 'paint/tiles.dart' show mix;
 import 'parts/aero.dart';
 import 'parts/aero_build.dart';
 import 'parts/aero_paint.dart';
+import 'parts/armour.dart' show ArmourSpec, WheelArmour, isWholeArmour;
+import 'parts/armour_build.dart' show buildArmour, paintWheelArmour;
 import 'parts/back_fit.dart';
 import 'parts/back_fit_build.dart';
 import 'parts/back_fit_paint.dart';
@@ -44,7 +46,6 @@ import 'parts/interior_wear.dart';
 import 'parts/kit.dart';
 import 'parts/kit_build.dart';
 import 'parts/kit_paint.dart';
-import 'parts/layout.dart';
 import 'parts/lights_build.dart';
 import 'parts/pipes_build.dart';
 import 'parts/lights_paint.dart';
@@ -59,10 +60,13 @@ import 'parts/work_load.dart';
 import 'parts/work_load_build.dart';
 import 'parts/theatre_build.dart';
 import 'parts/theatre_paint.dart';
-import 'parts/three_wheel_build.dart';
 import 'parts/tyres.dart';
+import 'parts/derby.dart';
+import 'parts/weapons.dart';
+import 'parts/weapons_build.dart';
 import 'parts/wheel_paint.dart';
 import 'parts/wheels.dart';
+import 'parts/wipers.dart';
 import 'registry.dart';
 import 'seating.dart';
 import 'windows.dart';
@@ -146,9 +150,8 @@ CarModel _build(CarDesign d, bool fit) {
     ShellLines.of(body.id),
   );
   final wheels = WheelSpec.of(r, body);
-  // Where the wheels stand: in the body's arches, or a three-wheeler's.
-  final layout = WheelLayout.of(r);
-  final arches = wheelArches(mounts, layout, wheels.radius);
+  // Where the wheels stand: in the body's arches.
+  final arches = mounts.arches;
   final modelled = modelledBodies[body.id];
   // The front and rear kits, from the body's mounts.
   final kit = KitSpec.of(r);
@@ -162,29 +165,11 @@ CarModel _build(CarDesign d, bool fit) {
   final (built, movers) = modelled == null
       ? (built0, movers0)
       : cutShell(shellSpec, body.id, built0, movers0, mounts, modelled.skin());
-  // A three-wheeler's nose: everything ahead of the cabin gives way to
-  // its cowl (parts/three_wheel_build.dart).
-  final nose = Nose.of(r);
-  final noseAt = noseCut(mounts);
-  final whole = [
+  final shell = [
     for (final p in built)
-      // (The front plate taken off; a three-wheeler carries none.)
-      if (p.name != 'plate.front' ||
-          (livery.frontPlate == FrontPlate.fitted && !nose.isCowl))
-        p,
+      // (The front plate taken off.)
+      if (p.name != 'plate.front' || livery.frontPlate == FrontPlate.fitted) p,
   ];
-  // (The lamps, grille and fog lamps of the body's own nose go whole,
-  // however deep they are set.)
-  bool ofNose(CarPiece p) => const [
-    'light.head',
-    'lens.head',
-    'light.fog',
-    'lens.fog',
-    'grille',
-  ].any((n) => p.name == n || p.name.startsWith('$n.'));
-  final shell = nose.isCowl
-      ? clipAhead(whole.where((p) => !ofNose(p)), noseAt, slivers: 0.02)
-      : whole;
   final skin = modelled?.skin() ?? KitSkin.grey;
   final aero = AeroSpec.of(r);
   final service = ServiceSpec.of(r);
@@ -208,15 +193,7 @@ CarModel _build(CarDesign d, bool fit) {
   // a body with no bonnet or hatch window carries elsewhere.
   final extras = ExtrasSpec.of(r);
   kitPieces.addAll(
-    buildExtras(
-      // (What hangs on the front bumper gives way to a cowl with it.)
-      nose.isCowl ? extras.onCowl : extras,
-      aero,
-      mounts,
-      skin,
-      shell: whole,
-      kit: [...kitPieces],
-    ),
+    buildExtras(extras, aero, mounts, skin, shell: shell, kit: [...kitPieces]),
   );
   // What stands on the bed, or on a car's boot or roof's back
   // (parts/bed_gear_build.dart); a work box's sides open.
@@ -224,7 +201,7 @@ CarModel _build(CarDesign d, bool fit) {
     BedTop.of(r),
     mounts,
     skin,
-    shell: whole,
+    shell: shell,
     movers: {for (final m in movers) m.id},
     lids: _lidReach(built),
   );
@@ -235,29 +212,40 @@ CarModel _build(CarDesign d, bool fit) {
   // The front plate stands on the bumper that is fitted: before a face
   // that comes further forward than the stock one, never sunk in it.
   _seatFrontPlate(shell, kitPieces);
-  // A three-wheeler: its front arches closed, what the kit and the aero
-  // put on the nose cut away with it, the cowl grown from the cut, the
-  // fork and mudguard on the wheel.
-  var trike = (body: const <CarPiece>[], wheel: const <CarPiece>[]);
-  if (nose.isCowl) {
-    final kept = clipAhead(
-      [...kitPieces.where((p) => !ofNose(p)), ...buildArchBlanks(mounts, skin)],
-      noseAt,
-      slivers: 0.05,
-    );
-    trike = buildThreeWheel(
-      nose,
-      wheels,
-      arches.first,
-      mounts,
-      skin,
-      shell: whole,
-    );
-    kitPieces
-      ..clear()
-      ..addAll(kept)
-      ..addAll(trike.body);
+  // The armour: laid on the car as it now stands, over what is fitted
+  // (parts/armour_build.dart).
+  final armour = ArmourSpec.of(r);
+  final (armourPieces, movedPlates, replaced) = buildArmour(
+    armour,
+    body: body.id,
+    shell: shell,
+    kit: kitPieces,
+    parts: {for (final p in damagePartsFor(r)) p.id},
+    coat: _coat(r),
+    ride: wheels.ride,
+  );
+  kitPieces.addAll(armourPieces);
+  // (The number plates on the ram or the girders, where they are seen;
+  // the panels a whole door, bonnet or bumper takes the place of.)
+  for (final p in movedPlates) {
+    shell[shell.indexWhere((q) => q.name == p.name)] = p;
   }
+  for (final list in [shell, kitPieces]) {
+    for (var i = list.length - 1; i >= 0; i--) {
+      if (!replaced.containsKey(list[i])) continue;
+      if (replaced[list[i]] case final left?) {
+        list[i] = left;
+      } else {
+        list.removeAt(i);
+      }
+    }
+  }
+  // The windscreen's wipers, and the washers' nozzles.
+  final (wipers, wiperMovers) = buildWipers(
+    shell,
+    kitPieces,
+    mounts.cabin.driverSide,
+  );
   // The finish's answer to the light, baked into the painted faces'
   // colours (a grey box keeps its plain grey).
   if (modelled != null) {
@@ -298,25 +286,13 @@ CarModel _build(CarDesign d, bool fit) {
     },
     caliper: col('caliper'),
   );
+  if (armour.wheels != WheelArmour.none) {
+    paintWheelArmour(page, armour.metals['armourWheelsMetal']!, _coat(r));
+  }
   if (livery.wear == Wear.barnFind) {
     paintWheelRust(page, wheels.radius, wheels.rimRadius);
   }
-  // (A three-wheeler's own round lamps: the page's lamp is the round
-  // one.)
-  final lampKit = nose.isCowl
-      ? KitSpec(
-          bumperF: kit.bumperF,
-          grille: kit.grille,
-          headlights: Headlights.roundPod,
-          covers: kit.covers,
-          fogs: kit.fogs,
-          hook: kit.hook,
-          bumperR: kit.bumperR,
-          taillights: kit.taillights,
-          exhaust: kit.exhaust,
-        )
-      : kit;
-  paintKit(page, lampKit, accent: col('accent'), greyBox: modelled == null);
+  paintKit(page, kit, accent: col('accent'), greyBox: modelled == null);
   paintAero(page, aero, coat: modelled == null ? null : _coat(r));
   if (modelled != null && livery.wear == Wear.barnFind) paintBarnTiles(page);
   paintService(page, service);
@@ -362,7 +338,7 @@ CarModel _build(CarDesign d, bool fit) {
   final theatrePieces = buildTheatre(
     theatre,
     mounts,
-    body: shell,
+    body: [...shell, ...armourPieces.where((p) => isWholeArmour(p.name))],
     box: back.place != null && backFit == BackFit.shopBox
         ? ShopBoxPlan.of(mounts)
         : null,
@@ -399,24 +375,27 @@ CarModel _build(CarDesign d, bool fit) {
   paintServiceCabin(cabinPage);
   // (Only a car with the sign carries its tile.)
   if (theatre.topper != SignTopper.none ||
-      (extras.chin == ChinSpoiler.billboard && !nose.isCowl) ||
+      (extras.chin == ChinSpoiler.billboard) ||
       extras.sunVisor == SunVisor.litSign) {
     paintSign(CabinPage(cabinPage), theatre.sign, col('accent'));
   }
   // In the bay: the modelled engine, or a picture of one in its place.
   final view = BayView.of(r);
-  final under = [
-    for (final p in buildEngine(
-      engine,
-      mounts,
-      wheels: wheels,
-      kit: kit,
-      modelled: modelled != null,
-      frontArms: !nose.isCowl,
-    ))
-      if (!view.isPicture || !p.bay) p,
-    if (view.isPicture) ...buildBayPicture(mounts),
-  ];
+  final cover = bayCover([...shell, ...kitPieces], mounts);
+  final parts = buildEngine(
+    engine,
+    mounts,
+    wheels: wheels,
+    kit: kit,
+    modelled: modelled != null,
+  );
+  final under = view.isPicture
+      ? [
+          for (final p in parts)
+            if (!p.bay) p,
+          ...buildBayPicture(mounts, under: cover),
+        ]
+      : seatInBay(parts, mounts, cover);
   final bayPicture = bayPicturePage(
     view,
     paint: modelled == null ? null : _coat(r).base,
@@ -457,14 +436,13 @@ CarModel _build(CarDesign d, bool fit) {
   final onBody = [
     for (final p in shell) p.moved(lift),
     for (final p in kitPieces) p.moved(lift),
+    for (final p in wipers) p.moved(lift),
     for (final p in pipes) p.moved(lift),
     for (final p in inside.pieces) p.moved(lift),
     for (final p in buildMeter(service, mounts)) p.moved(lift),
     for (final p in guardPieces) p.moved(lift),
-    for (final p in nose.isCowl ? clipAhead(under, noseAt) : under)
-      p.moved(lift),
-    for (final p in nose.isCowl ? clipAhead(glow.body, noseAt) : glow.body)
-      p.moved(lift),
+    for (final p in under) p.moved(lift),
+    for (final p in glow.body) p.moved(lift),
     if (modelled != null)
       for (final p in modelled.windowStickers(livery)) p.moved(lift),
   ];
@@ -490,7 +468,6 @@ CarModel _build(CarDesign d, bool fit) {
     ...glow.ground,
     // (Each tyre as the design has it: good, flat or a bare rim.)
     ...buildWheels(wheels, arches, states: tyreStatesOf(r)),
-    ...trike.wheel,
   ];
   // The side windows wind down: each door's glass a part of its own, on
   // its door (windows.dart).
@@ -500,7 +477,39 @@ CarModel _build(CarDesign d, bool fit) {
     for (final m in lidMovers)
       if (!taken.contains(m.id)) m.moved(lift),
   ]);
-  final (pieces, windows) = fitWindows(doored, shellMovers);
+  final (car, windows) = fitWindows(doored, shellMovers);
+  // The weapons stand on the car as it is with everything else on it.
+  final weapons = buildWeapons(
+    WeaponSpec.of(r),
+    mounts,
+    car: car,
+    movers: [
+      for (final m in [
+        ...shellMovers,
+        for (final m in back.movers) m.moved(lift),
+        for (final m in kitMovers(kit, mounts)) m.moved(lift),
+        for (final m in bedMovers) m.moved(lift),
+        for (final m in wiperMovers) m.moved(lift),
+      ])
+        // (What a box back stands over no longer opens.)
+        if (!taken.contains(m.id)) m,
+      for (final w in windows) w.mover,
+    ],
+    lift: wheels.ride,
+    paint: col(WeaponFinish.channel),
+  );
+  // (The derby parts last: parts/derby.dart.)
+  final derby = buildDerby(
+    DerbySpec.of(r),
+    mounts,
+    body: body.id,
+    car: [...car, ...weapons.pieces],
+    movers: weapons.movers,
+    lift: wheels.ride,
+    number: livery.numberText,
+    colors: livery.numberColors,
+  );
+  final pieces = [...car, ...weapons.pieces, ...derby.pieces];
   final glowColor = col('glow');
   // The damage the design asks for: each part damaged swapped for its
   // stage's pieces, skinned from its stage's page (damage/damage.dart).
@@ -564,6 +573,16 @@ CarModel _build(CarDesign d, bool fit) {
         }();
   final blood = BloodLevel.of(r);
   final bloodSource = BloodSource(pieces);
+  final over = [
+    for (final l in carLayers)
+      if (l.of(r) case final at when at >= 0)
+        (
+          l.levels[at].tinted
+              ? tintLayer(bloodSource.pages(worn, l)[at], col(l.colour!))
+              : bloodSource.pages(worn, l)[at],
+          l.texels,
+        ),
+  ];
   return CarModel(
     design: r,
     body: body,
@@ -571,29 +590,19 @@ CarModel _build(CarDesign d, bool fit) {
     undamaged: pieces,
     blood: blood,
     bloodSource: bloodSource,
-    bloodPage: blood == BloodLevel.none
-        ? null
-        : bloodSource.pages(worn)[blood.index - 1],
+    layers: {
+      for (final l in carLayers)
+        if (l.of(r) case final at when at >= 0) l.id: l.levels[at].id,
+    },
+    overPage: over.isEmpty ? null : stackLayers(over),
     wearStage: wearStage,
     wearPage: wearStage == 0 ? null : wear.page(wearStage),
     wearSource: wear,
     damagePages: {for (final s in stages) s: damagePage(page.px, damage, s)},
     mounts: mounts,
-    wheelArches: arches,
-    movers: [
-      for (final m in [
-        ...shellMovers,
-        for (final m in back.movers) m.moved(lift),
-        for (final m in kitMovers(kit, mounts)) m.moved(lift),
-        for (final m in bedMovers) m.moved(lift),
-      ])
-        // (What a box back stands over no longer opens.)
-        if (!taken.contains(m.id))
-          // (A three-wheeler's nose: what opened ahead of the cabin is
-          // gone with it.)
-          if (!nose.isCowl || pieces.any((p) => p.mover == m.id)) m,
-      for (final w in windows) w.mover,
-    ],
+    movers: derby.movers,
+    weapons: weapons.weapons,
+    derby: derby.fit,
     windows: windows,
     shownWith: {...kitShownWith(kit), ...shellShownWith(pieces)},
     page: page.px,
@@ -603,7 +612,7 @@ CarModel _build(CarDesign d, bool fit) {
     cabinPage: cabinPage,
     cabinPageSize: cabinTexels,
     litPage: () {
-      final lit = litService(litPage(page.px, lampKit), service);
+      final lit = litService(litPage(page.px, kit), service);
       if (extras.cornerLamps != CornerLamps.none) litCornerLamp(lit);
       if (extras.lampShow) litLampShow(lit);
       return lit;

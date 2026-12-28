@@ -32,6 +32,27 @@ Uint8List carGlbDamageJob((Map<String, Object?>, int, bool) job) =>
       damage: job.$3,
     );
 
+/// [carGlbDamageJob], and with the car's feelings and moves in it as clips
+/// (the fourth value; [carActsSetting]).
+Uint8List carGlbActsJob((Map<String, Object?>, int, bool, bool) job) {
+  final m = buildCarModel(CarDesign.fromJson(job.$1));
+  final glb = exportCarGlb(m, look: FacetLook.values[job.$2], damage: job.$3);
+  return job.$4 ? withCarActs(glb, m) : glb;
+}
+
+/// Whether a car saved as a .glb has its feelings and moves in it
+/// (EXPORTS.md, Cars: Feelings and moves): the Save menu's "Feelings in
+/// .glb".
+const carActsSetting = BoolSetting(
+  key: 'carGlbActs',
+  title: 'Feelings and moves in car exports',
+  subtitle:
+      'Every feeling and status effect a car can act out, as clips in its '
+      '.glb; off: a car that only drives (a smaller file)',
+  section: 'Exports',
+  defaultValue: true,
+);
+
 /// Whether a car's .glb carries every damage stage of every part, to be
 /// switched in a game (EXPORTS.md, Cars: Damage), or only the stages the
 /// car is set to: the Save menu's "Damage in .glb".

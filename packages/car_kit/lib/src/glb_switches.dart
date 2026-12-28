@@ -13,7 +13,17 @@ import 'dart:ui' as ui;
 import 'package:engine3d/engine3d.dart';
 
 import 'damage/damage.dart' show DamageStage;
-import 'paint/blood.dart' show BloodLevel, bloodLifted, bloodNodeSuffix;
+import 'paint/blood.dart'
+    show
+        BloodLevel,
+        CarLayer,
+        LayerWays,
+        bloodLayer,
+        bloodLifted,
+        bloodNodeSuffix,
+        carLayers,
+        tintLayer,
+        stackLayers;
 import 'parts/interior_wear.dart' show InteriorWear;
 import 'lights.dart';
 import 'parts/tyres.dart' show TyreLean, tyreLeanOf;
@@ -314,7 +324,8 @@ class CarGlbSwitches {
     }
   }
 
-  // ---- blood (EXPORTS.md, Cars: Blood)
+  // ---- blood, mud and bullet holes (EXPORTS.md, Cars: Blood; Cars: Mud
+  // and bullet holes)
 
   final Uint8List _glb;
   late final Map<String, Object?> _json;
@@ -322,75 +333,150 @@ class CarGlbSwitches {
   late final int _bin;
   final _meshNamed = <String, Node>{};
 
-  /// Each level's picture and its texels (read by [loadBlood]).
-  final _bloodLooks = <BloodLevel, (Surface, Uint8List, int)>{};
+  /// Each layer's levels: the texels and the height of each one's picture
+  /// (read by [loadLayers]).
+  final _layerPages = <String, Map<String, (Uint32List, int)>>{};
 
-  /// The nodes drawing the blood now (each with the node it is under),
-  /// and each node that takes blood with its corners' places in the
-  /// pictures.
-  final _bloodNodes = <(Node, Node)>[];
-  late final List<(Node, Float32List)> _bloodCoords = _readBloodCoords();
-  BloodLevel _blood = BloodLevel.none;
+  /// The nodes drawing what lies on the car now (each with the node it
+  /// is under), and each node that takes it with its corners' places in
+  /// the pictures.
+  final _overNodes = <(Node, Node)>[];
+  late final List<(Node, Float32List)> _overCoords = _readOverCoords();
+  final _shown = <String, String>{};
+  Surface? _overLook;
+  int _turn = 0;
 
-  /// Reads the blood's pictures from the file (once; needed before
-  /// [blood] is set to a level).
-  Future<void> loadBlood() async {
-    if (_bloodLooks.isNotEmpty) return;
-    final levels = ((_extras['blood'] as Map?)?['levels'] as Map?) ?? const {};
+  /// Reads the pictures of the blood, the mud and the bullet holes from
+  /// the file (once; needed before [showLayers]).
+  Future<void> loadLayers() async {
+    if (_layerPages.isNotEmpty) return;
     final images = (_json['images'] as List?) ?? const [];
     final views = (_json['bufferViews'] as List?) ?? const [];
-    for (final e in levels.entries) {
-      final image = images[(e.value as Map)['image'] as int] as Map;
-      final view = views[image['bufferView'] as int] as Map;
-      final at = _bin + ((view['byteOffset'] as int?) ?? 0);
-      final png = Uint8List.sublistView(
-        _glb,
-        at,
-        at + (view['byteLength'] as int),
-      );
-      final codec = await ui.instantiateImageCodec(png);
-      final img = (await codec.getNextFrame()).image;
-      final px = (await img.toByteData())!.buffer.asUint8List();
-      _bloodLooks[BloodLevel.named(e.key as String)] = (
-        Surface(texture: img, lit: false, name: 'blood ${e.key}'),
-        px,
-        img.width,
-      );
+    for (final layer in carLayers) {
+      final levels =
+          ((_extras[layer.id] as Map?)?['levels'] as Map?) ?? const {};
+      final looks = _layerPages[layer.id] = {};
+      for (final e in levels.entries) {
+        final image = images[(e.value as Map)['image'] as int] as Map;
+        final view = views[image['bufferView'] as int] as Map;
+        final at = _bin + ((view['byteOffset'] as int?) ?? 0);
+        final png = Uint8List.sublistView(
+          _glb,
+          at,
+          at + (view['byteLength'] as int),
+        );
+        final codec = await ui.instantiateImageCodec(png);
+        final img = (await codec.getNextFrame()).image;
+        final px = (await img.toByteData())!;
+        looks[e.key as String] = (
+          Uint32List.fromList([
+            for (var i = 0; i < img.width * img.height; i++)
+              if (px.getUint32(i * 4) case final c)
+                (c & 0xFF) == 0 ? 0 : 0xFF000000 | c >> 8,
+          ]),
+          img.height,
+        );
+        img.dispose();
+      }
     }
   }
 
-  /// The blood the file's design shows.
-  BloodLevel get fileBlood =>
-      BloodLevel.named((_extras['blood'] as Map?)?['level'] as String?);
+  /// The level of [layer] the file's design shows ('none': none).
+  String fileLayer(CarLayer layer) =>
+      (_extras[layer.id] as Map?)?['level'] as String? ?? 'none';
 
-  /// How much blood is on the car now.
-  BloodLevel get blood => _blood;
+  /// The colour of [layer]'s tinted levels in the file (null: it has
+  /// none).
+  int? fileColour(CarLayer layer) =>
+      switch ((_extras[layer.id] as Map?)?['colour']) {
+        final String hex => 0xFF000000 | int.parse(hex.substring(1), radix: 16),
+        _ => null,
+      };
 
-  /// How many nodes draw blood now.
-  int get bloodNodes => _bloodNodes.length;
+  /// The levels of [layer] in the file.
+  List<String> layerLevels(CarLayer layer) => [
+    for (final k
+        in (((_extras[layer.id] as Map?)?['levels'] as Map?) ?? const {}).keys)
+      k as String,
+  ];
 
-  /// Shows [level]'s blood: on every mesh that takes blood, the faces
-  /// its picture has blood on drawn again just over them, skinned from
-  /// that picture by the mesh's second coordinates, under the mesh's own
-  /// node (so it moves, opens and hides with it: a hidden damage stage's
-  /// blood is hidden too). [loadBlood] must have run.
-  set blood(BloodLevel level) {
-    for (final (on, n) in _bloodNodes) {
+  /// Which level of each layer is on the car now (none: left out).
+  Map<String, String> get layers => Map.unmodifiable(_shown);
+
+  /// The blood the file's design shows, and how much is on it now.
+  BloodLevel get fileBlood => BloodLevel.named(fileLayer(bloodLayer));
+  BloodLevel get blood => BloodLevel.named(_shown[bloodLayer.id]);
+
+  /// How many nodes draw blood, mud or holes now.
+  int get overNodes => _overNodes.length;
+
+  /// Shows [level]'s blood, the other layers as they are.
+  Future<void> setBlood(BloodLevel level) =>
+      showLayers({..._shown, bloodLayer.id: level.name});
+
+  /// Shows these levels, by layer id ('mud', 'blood', 'bullets'; one left
+  /// out or 'none': off), all at once if asked: on every mesh that takes
+  /// them, the faces with anything on drawn again just over them, skinned
+  /// from the pictures stacked into one by the mesh's second coordinates,
+  /// under the mesh's own node (so it moves, opens and hides with it: a
+  /// hidden damage stage's is hidden too). [loadLayers] must have run.
+  /// [colours]: a layer's own colour by its id (`{'paintSplash':
+  /// 0xFF2AD0C8}`), for the levels that take one; else the file's.
+  Future<void> showLayers(
+    Map<String, String> levels, {
+    Map<String, int> colours = const {},
+  }) async {
+    final turn = ++_turn;
+    final pages = [
+      for (final l in carLayers)
+        if (_layerPages[l.id]?[levels[l.id]] case final page?)
+          if (colours[l.id] ?? fileColour(l) case final c?
+              when l.levels.any((x) => x.id == levels[l.id] && x.tinted))
+            (tintLayer(page.$1, c), page.$2)
+          else
+            page,
+    ];
+    final (px, size) = pages.isEmpty ? (null, 1) : stackLayers(pages);
+    final image = px == null ? null : await imageFromArgb(px, size * 2, size);
+    // (Asked for something else meanwhile.)
+    if (turn != _turn) {
+      if (image != null) releaseImage(image);
+      return;
+    }
+    for (final (on, n) in _overNodes) {
       on.children.remove(n);
     }
-    _bloodNodes.clear();
-    _blood = level;
-    final look = _bloodLooks[level];
-    if (look == null) return;
-    final (surface, px, size) = look;
-    for (final (node, uv) in _bloodCoords) {
+    _overNodes.clear();
+    if (_overLook?.texture case final old?) releaseImage(old);
+    _overLook = null;
+    _shown
+      ..clear()
+      ..addAll({
+        for (final l in carLayers)
+          if (_layerPages[l.id]?.containsKey(levels[l.id]) ?? false)
+            l.id: levels[l.id]!,
+      });
+    if (px == null) return;
+    final surface = _overLook = Surface(
+      texture: image,
+      lit: false,
+      name: 'car over',
+    );
+    // (On a window it is seen from both sides.)
+    final onGlass = Surface(
+      texture: image,
+      lit: false,
+      doubleSided: true,
+      name: 'car over glass',
+    );
+    for (final (node, uv) in _overCoords) {
       final m = node.mesh!;
       final keep = <int>[];
       for (var t = 0; t + 2 < m.indices.length; t += 3) {
-        var x0 = size, x1 = 0, y0 = size, y1 = 0;
+        var x0 = 2 * size, x1 = 0, y0 = size, y1 = 0;
         for (var k = 0; k < 3; k++) {
           final i = m.indices[t + k];
-          final x = (uv[i * 2] * size).floor();
+          final x = (uv[i * 2] * 2 * size).floor();
           final y = (uv[i * 2 + 1] * size).floor();
           x0 = math.min(x0, x);
           x1 = math.max(x1, x);
@@ -399,8 +485,8 @@ class CarGlbSwitches {
         }
         var any = false;
         for (var y = math.max(0, y0); y <= math.min(size - 1, y1); y++) {
-          for (var x = math.max(0, x0); x <= math.min(size - 1, x1); x++) {
-            if (px[(y * size + x) * 4 + 3] != 0) any = true;
+          for (var x = math.max(0, x0); x <= math.min(2 * size - 1, x1); x++) {
+            if (px[y * 2 * size + x] != 0) any = true;
           }
         }
         if (any) {
@@ -411,23 +497,49 @@ class CarGlbSwitches {
       final over = Node(
         name: '${node.name}$bloodNodeSuffix',
         mesh: Mesh(
-          positions: bloodLifted(m.positions, m.normals),
+          positions: bloodLifted(
+            m.positions,
+            m.normals,
+            m.indices,
+            ways: _overWays.$1,
+            at: _overWays.$2[node],
+          ),
           normals: m.normals,
           uvs: uv,
           indices: Uint32List.fromList(keep),
           colors: m.colors,
         ),
-        material: surface,
+        material: node.name.startsWith('glass.') ? onGlass : surface,
         sortGroup: node.sortGroup,
         sortSlack: node.sortSlack,
       );
       node.add(over);
-      _bloodNodes.add((node, over));
+      _overNodes.add((node, over));
     }
   }
 
+  /// The ways the faces round each place look, over every piece layers
+  /// lie on, and where each stands.
+  late final (LayerWays, Map<Node, Vector3>) _overWays = () {
+    final ways = LayerWays(), at = <Node, Vector3>{};
+    // (The hidden ones too: a shown stage may be another by then.)
+    void walk(Node n, Matrix4 parent) {
+      final world = parent * n.local;
+      at[n] = world.getTranslation();
+      for (final c in n.children) {
+        walk(c, world);
+      }
+    }
+
+    walk(root, Matrix4.identity());
+    for (final (n, _) in _overCoords) {
+      ways.add(n.mesh!.positions, n.mesh!.indices, at[n] ??= Vector3.zero());
+    }
+    return (ways, at);
+  }();
+
   /// Every node whose mesh has second coordinates in the file.
-  List<(Node, Float32List)> _readBloodCoords() {
+  List<(Node, Float32List)> _readOverCoords() {
     final out = <(Node, Float32List)>[];
     final meshes = (_json['meshes'] as List?) ?? const [];
     final accessors = (_json['accessors'] as List?) ?? const [];
@@ -522,8 +634,7 @@ class CarGlbSwitches {
 
   static String? _cornerOf(String name) {
     final p = name.split('.');
-    if (p.length < 3 ||
-        !const {'wheel', 'tyre', 'caliper', 'fork'}.contains(p[0])) {
+    if (p.length < 3 || !const {'wheel', 'tyre', 'caliper'}.contains(p[0])) {
       return null;
     }
     return '${p[1]}.${p[2]}';

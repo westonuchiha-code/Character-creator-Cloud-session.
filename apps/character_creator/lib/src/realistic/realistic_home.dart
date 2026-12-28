@@ -25,6 +25,7 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pad_input/pad_input.dart';
 
+import '../blood_layer.dart';
 import '../backdrops/backdrop.dart';
 import '../chrome.dart' show PageTabs;
 import '../exports.dart';
@@ -34,6 +35,7 @@ import '../render.dart' show Studio, shotOf;
 import '../row_panel.dart';
 import '../rows.dart' show PageRow;
 import '../saves.dart' show PickFrame, pickCreation;
+import '../stage.dart' show CharacterStageState;
 import '../text_entry.dart';
 import '../theme.dart';
 import '../widgets.dart' show compactUi;
@@ -50,20 +52,25 @@ Future<void> openRealistic(
   BuildContext context, {
   PadKind? pad,
   RealisticDesign? start,
-}) {
+}) async {
   // (The pictures of the options are made and kept with the creator's.)
   final studio = Studio.of(context);
-  return showDialog<void>(
-    context: context,
-    builder: (context) => Studio(
-      factory: studio.factory,
-      thumbs: studio.thumbs,
-      child: Theme(
-        data: Cc.theme(),
-        child: RealisticHome(pad: pad, start: start),
+  CharacterStageState.covered++;
+  try {
+    await showDialog<void>(
+      context: context,
+      builder: (context) => Studio(
+        factory: studio.factory,
+        thumbs: studio.thumbs,
+        child: Theme(
+          data: Cc.theme(),
+          child: RealisticHome(pad: pad, start: start),
+        ),
       ),
-    ),
-  );
+    );
+  } finally {
+    CharacterStageState.covered--;
+  }
 }
 
 /// A realistic design as the Asset Locker keeps it.
@@ -225,7 +232,7 @@ class RealisticHomeState extends State<RealisticHome> {
     0 => _bodyRows(),
     1 => _partRows(),
     2 => _faceRows(),
-    3 => _accessoryRows(),
+    3 => [..._accessoryRows(), ..._bloodRows()],
     _ => _saveRows(),
   };
 
@@ -374,6 +381,29 @@ class RealisticHomeState extends State<RealisticHome> {
       ),
     ];
   }
+
+  /// The blood on it: which, and its colour (blood_layer.dart).
+  List<RealisticRow> _bloodRows() => [
+    for (final (label, value, step) in [
+      ('Blood', bloodLabel, stepBlood),
+      ('Blood colour', bloodColourLabel, stepBloodColour),
+      ('Blood fade', bloodFadeLabel, stepBloodFade),
+    ])
+      () {
+        void by(int d) {
+          final b = step(design.blood, d);
+          set(design.copyWith(blood: () => b));
+        }
+
+        return RealisticRow(
+          label,
+          value: () => value(design.blood),
+          onStep: by,
+          run: () async => by(1),
+          icon: Icons.water_drop_outlined,
+        );
+      }(),
+  ];
 
   // What is worn in each accessory slot: none, or one of the realistic
   // style's own pieces for it. (The low-poly figure's clothes have the

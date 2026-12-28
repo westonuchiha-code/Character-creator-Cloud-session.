@@ -6,6 +6,8 @@
 //     middles, end), at the world's scale (a kei tyre, 165 mm).
 //   MODE=grounds: every ground finish with marks: its set's marks of one
 //     tread on it, plus grass and a road under snow.
+//   MODE=snow: thin snow on every kind of ground, with the tracks cut in
+//     it, then deep snow, packed snow, slush and ice.
 //   MODE=scene: an area by day: a car braking on the road, one sliding
 //     and spinning on the grass, their marks laid behind their wheels.
 //   MODE=popped: popped tyres' marks (flat, rim scrape) beside the
@@ -27,6 +29,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:car_kit/car_kit.dart';
+import 'package:character_creator/src/tyre_tracks.dart';
 import 'package:engine3d/engine3d.dart';
 import 'package:engine3d/gpu.dart';
 import 'package:flutter/services.dart';
@@ -523,6 +526,119 @@ void main() {
     }
     await _save(rec, w, h, 'skid_grounds.png');
   });
+
+  test('snow sheet', skip: mode != 'snow', () async {
+    await _fonts();
+    const cells = <(String, String, double)>[
+      ('Snow on asphalt', 'snowAsphalt', 0.45),
+      ('Snow on concrete', 'phConcrete', 0.45),
+      ('Snow on brick', 'terracotta', 0.45),
+      ('Snow on wood', 'oak', 0.45),
+      ('Snow on dirt', 'phDirt', 0.45),
+      ('Snow on grass', 'phGrass', 0.45),
+      ('Snow on gravel', 'phGravel', 0.45),
+      ('Snow on sand', 'phSand', 0.45),
+      ('Deep snow', 'snowFresh', 0),
+      ('Packed snow', 'snowPacked', 0),
+      ('Slush', 'snowSlush', 0),
+      ('Ice', 'snowIce', 0),
+    ];
+    const px = 2.0, cw = 5 * 64 * px, strip = 48 * px;
+    const marks = ['print', 'brake', 'burnout'];
+    const ch = 34 + 3 * strip + 20, w = 3 * (cw + 16) + 16;
+    const h = 5 * (ch + 8) + 16;
+    final rec = ui.PictureRecorder();
+    final c = _start(rec, w, h);
+    for (final (i, (label, floor, snow)) in cells.indexed) {
+      final x = 16 + (i % 3) * (cw + 16), y = 16 + (i ~/ 3) * (ch + 8);
+      // (A snowed-over road: its set is not one a room's slushy road takes.)
+      final road = floor == 'snowAsphalt';
+      final ground = road ? 'snowFresh' : floor;
+      final glb = _roomOf(ground, snow: snow);
+      final skid = _skid(glb);
+      final id = road
+          ? 'snowAsphalt'
+          : (skid['materials']! as Map)['floor'] as String;
+      final layout = road
+          ? skidSetById(id)!.toJson()
+          : (skid['sets']! as Map)[id]! as Map;
+      final atlas = road
+          ? await _decode(skidAtlasPng(id))
+          : (await _marks(glb))[id]!;
+      _ground(
+        c,
+        await _image(glb, 'floor'),
+        _metres(ground),
+        x,
+        y + 34,
+        cw,
+        3 * strip + 12,
+        32 * px / _tyreM,
+      );
+      _text(c, '${i + 1}  $label', x, y, size: 24);
+      for (final (k, m) in marks.indexed) {
+        final off = (48 - (layout['strip']! as int)) / 2 * px;
+        _lay(
+          c,
+          atlas,
+          layout,
+          k == 0 ? 'allTerrain' : 'chunky',
+          m,
+          x,
+          y + 40 + k * strip + off,
+          px,
+          middles: 3,
+        );
+      }
+    }
+    // Snow a tyre carries out onto bare ground, from its exported files.
+    final files = tyreTrackFilesJob(null);
+    final json = jsonDecode(utf8.decode(files[tyreTracksFile]!)) as Map;
+    for (final (i, (label, ground, colour, kind)) in const [
+      ('Snow carried onto asphalt', 'phAsphalt', 'snow', 'fresh'),
+      ('Slush carried onto asphalt', 'phAsphalt', 'slush', 'fresh'),
+      ('Snow carried onto concrete, melting', 'phConcrete', 'snow', 'dried'),
+    ].indexed) {
+      final x = 16 + i * (cw + 16), y = 16 + 4 * (ch + 8);
+      _ground(
+        c,
+        await _image(_roomOf(ground), 'floor'),
+        _metres(ground),
+        x,
+        y + 34,
+        cw,
+        3 * strip + 12,
+        32 * px / _tyreM,
+      );
+      _text(c, '${i + 13}  $label', x, y, size: 24);
+      final entry = (json['colours']! as Map)[colour]! as Map;
+      final atlas = await _decode(files[(entry['files']! as Map)[kind]]!);
+      for (final (k, m) in marks.indexed) {
+        final rects = ((json['rects']! as Map)['allTerrain']! as Map)[m] as Map;
+        for (final (n, piece) in const [
+          'start',
+          'wet',
+          'tacky',
+          'drying',
+          'end',
+        ].indexed) {
+          final r = (rects[piece]! as List).cast<int>();
+          c.drawImageRect(
+            atlas,
+            ui.Rect.fromLTWH(r[0] * 1.0, r[1] * 1.0, r[2] * 1.0, r[3] * 1.0),
+            ui.Rect.fromLTWH(
+              x + n * 64 * px,
+              y + 40 + k * strip,
+              r[2] * px,
+              r[3] * px,
+            ),
+            ui.Paint()..filterQuality = ui.FilterQuality.none,
+          );
+        }
+      }
+    }
+    await _save(rec, w, h, 'snow_tracks.png');
+  }, timeout: const Timeout(Duration(minutes: 10)));
 
   test('scene sheet', skip: mode != 'scene', () async {
     await _fonts();

@@ -77,6 +77,7 @@ void main() {
     expect(racingAnchorOf('backfire_pop_end'), 'exhaust');
     expect(racingAnchorOf('spray_snow_end'), 'tyreContact');
     expect(racingAnchorOf('scrape_sparks_light_end'), 'scrape');
+    expect(racingAnchorOf('washer_jet'), 'washer');
     expect(debrisSparks.anchorName, 'impact');
     expect(wreckFlash.anchorName, 'wreck');
   });

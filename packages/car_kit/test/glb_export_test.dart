@@ -130,7 +130,15 @@ void main() {
         // The parts that open, at their hinges, with their pieces.
         for (final mv in m.movers) {
           final n = nodes.firstWhere((n) => n['name'] == mv.id);
-          expect((n['extras'] as Map)['opens'], true, reason: why);
+          final x = n['extras'] as Map;
+          // (A weapon's joint is turned by a game: it is no lid.)
+          expect(mv.joint != null, isWeapon(mv.id), reason: '$why ${mv.id}');
+          expect(x['joint'], mv.joint, reason: '$why ${mv.id}');
+          expect(
+            x['opens'],
+            mv.joint == null ? true : null,
+            reason: '$why ${mv.id}',
+          );
         }
         // Textured: the body's page and the interior's.
         final images = (json['images'] as List).cast<Map>();

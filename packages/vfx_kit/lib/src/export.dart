@@ -80,6 +80,10 @@ Map<String, Object?> _sidecar(VfxEffect fx, int frameSize) => {
   'billboardMetres': fx.frameMetres,
   'pivot': [fx.framePivotX, fx.framePivotY],
   'anchor': fx.anchorName,
+  if (fx.flat)
+    'flat':
+        'lay it flat on the ground at the pivot, not facing the camera: '
+        'right in the frame along +x, up along -z',
   if (fx.reachMetres != null) 'reachMetres': fx.reachMetres,
   if (fx.travelSeconds != null) 'travelSeconds': fx.travelSeconds,
   if (fx.tint != 0xFFFFFFFF) 'tint': argbHex(fx.tint),
@@ -155,4 +159,28 @@ File exportSpatters(String dir, {List<BloodTones> colours = bloodColours}) {
     File('$dir/${e.key}').writeAsBytesSync(e.value);
   }
   return File('$dir/$spatterDataFile');
+}
+
+/// Writes the paint splatter textures into [dir]: every picture and
+/// `paint_splatter.json` (EXPORTS.md, Effects: Paint splatter). Returns
+/// the data file.
+File exportPaint(String dir, {List<PaintTones>? colours}) {
+  Directory(dir).createSync(recursive: true);
+  final files = paintFiles(encodePng, colours: colours, text: utf8.encode);
+  for (final e in files.entries) {
+    File('$dir/${e.key}').writeAsBytesSync(e.value);
+  }
+  return File('$dir/$paintDataFile');
+}
+
+/// Writes the mud splatter textures into [dir]: every picture and
+/// `mud_splatter.json` (EXPORTS.md, Effects: Mud splatter). Returns the
+/// data file.
+File exportMud(String dir, {List<PaintTones>? colours}) {
+  Directory(dir).createSync(recursive: true);
+  final files = mudFiles(encodePng, colours: colours, text: utf8.encode);
+  for (final e in files.entries) {
+    File('$dir/${e.key}').writeAsBytesSync(e.value);
+  }
+  return File('$dir/$mudDataFile');
 }

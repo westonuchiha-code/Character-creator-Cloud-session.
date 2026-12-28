@@ -73,6 +73,25 @@ Map<String, int> piecesOf(Uint8List glb) {
   }
 
   int accessor(int i) => view(accessors[i]['bufferView']! as int);
+  // (A material's picture by name: a file with more pictures numbers them
+  // differently.)
+  final textures = (j['textures'] as List? ?? const []).cast<Map>();
+  String material(Map m) {
+    final t = (m['pbrMetallicRoughness'] as Map?)?['baseColorTexture'] as Map?;
+    if (t == null) return jsonEncode(m);
+    final image = textures[t['index']! as int]['source']! as int;
+    return jsonEncode({
+      ...m,
+      'pbrMetallicRoughness': {
+        ...m['pbrMetallicRoughness']! as Map,
+        'baseColorTexture': {
+          ...t,
+          'index': ((j['images']! as List)[image] as Map)['name'],
+        },
+      },
+    });
+  }
+
   return {
     for (final m in (j['meshes']! as List).cast<Map>())
       for (final (i, p) in (m['primitives']! as List).cast<Map>().indexed) ...{
@@ -83,7 +102,7 @@ Map<String, int> piecesOf(Uint8List glb) {
     for (final i in (j['images']! as List).cast<Map>())
       'picture ${i['name']}': view(i['bufferView']! as int),
     for (final m in (j['materials']! as List).cast<Map>())
-      'material ${m['name']}': hashOf(utf8.encode(jsonEncode(m))),
+      'material ${m['name']}': hashOf(utf8.encode(material(m))),
   };
 }
 

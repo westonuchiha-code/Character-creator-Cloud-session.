@@ -49,6 +49,7 @@ import 'street_objects.dart'
         winterColourways,
         winterSlots;
 import 'catalogue.dart';
+import 'road_signs.dart' show roadSignColourways, roadSignSlots;
 import 'photo_tiles.dart';
 import 'pack_art.dart' show to15;
 import 'skater_art.dart' show RoomTexture, roomTextures;
@@ -444,6 +445,7 @@ List<ColourSlot> colourSlotsOf(RoomObjectType t) => _slots[t.id] ??= () {
   if (arcadeSlots[t.id] case final own?) return own;
   if (natureSlots[t.id] case final own?) return own;
   if (streetSlots[t.id] case final own?) return own;
+  if (roadSignSlots[t.id] case final own?) return own;
   if (beachSlots[t.id] case final own?) return own;
   if (winterSlots[t.id] case final own?) return own;
   final area = <int, double>{};
@@ -580,6 +582,9 @@ List<RoomColourway> colourwaysOf(RoomObjectType t) => _ways[t.id] ??= () {
     return [originalColourway, ...own];
   }
   if (streetColourways[t.id] case final own?) {
+    return [originalColourway, ...own];
+  }
+  if (roadSignColourways[t.id] case final own?) {
     return [originalColourway, ...own];
   }
   if (beachColourways[t.id] case final own?) {

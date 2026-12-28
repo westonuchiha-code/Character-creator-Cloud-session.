@@ -628,6 +628,18 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
       if (ctl.togglePlanCell(x, z)) sfx.play(Blip.select);
       return;
     }
+    if (placing) {
+      // (What is in hand goes there, its middle under the finger; with
+      // nothing in hand, what stands there is pointed at. The page's
+      // buttons do the rest.)
+      final (w, dd) = ctl.cursorSize;
+      ctl.moveCursor(
+        x - (w - 1) ~/ 2 - ctl.cursorX,
+        z - (dd - 1) ~/ 2 - ctl.cursorZ,
+      );
+      sfx.play(Blip.move);
+      return;
+    }
     if (!logic) return;
     ctl
       ..cursorX = x
@@ -770,6 +782,7 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
     onShape: startShaping,
     onSculpt: startSculpting,
     onSpots: startSpotting,
+    onPlace: inputMode == InputMode.touch ? _place : null,
     onBattleView: lookThroughBattle,
     onBattleCameraHere: battleCameraHere,
     ask: _ask,
@@ -1695,7 +1708,9 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
                 marking: marking,
                 spotting: spotting,
                 building: _buildingFocus,
-                onTapCell: logic || shaping || spotting ? _tapCell : null,
+                onTapCell: logic || shaping || spotting || placing
+                    ? _tapCell
+                    : null,
                 onStroke: sculpting
                     ? (x, z, first) {
                         ctl.sculptAt(x, z, stroke: !first);

@@ -1257,7 +1257,7 @@ RoomOpening? openingAt(RoomDesign d, int x, int z) {
     return (null, 'The room has all the doors and windows it can');
   }
   if (d.outdoor && o.kind != OpeningKind.door) {
-    return (null, 'A fence takes gateways only');
+    return (null, 'Outdoors the walls are a fence: it takes gateways only');
   }
   final run = d.runOf(o);
   if (run == null || o.at < run.from + 1 || o.at + o.width > run.to - 1) {

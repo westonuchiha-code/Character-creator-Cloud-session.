@@ -42,6 +42,7 @@ import 'package:monster_kit/monster_kit.dart';
 import 'package:ride_kit/ride_kit.dart';
 import 'package:vfx_kit/vfx_kit.dart'
     show
+        mudLibrary,
         fireRigs,
         RacingRig,
         emoteGlyphs,
@@ -51,6 +52,8 @@ import 'package:vfx_kit/vfx_kit.dart'
         racingRigEffects,
         racingRigs,
         spatterDataFile,
+        paintDataFile,
+        paintLibrary,
         spatterFiles,
         spatterLibrary,
         vfxLibrary;
@@ -978,6 +981,64 @@ void main() {
     expect(
       Directory('${tmp.path}/Plain/$packSpatterFolder').existsSync(),
       isFalse,
+    );
+  });
+
+  test('every effect packed: the paint splatters come with them', () async {
+    final tmp = await Directory.systemTemp.createTemp('game_pack');
+    addTearDown(() => tmp.delete(recursive: true));
+    final r = await writeGamePack(
+      IoLockerFs(tmp),
+      parent: '',
+      name: 'Paint',
+      things: const [],
+      energy: true,
+      look: FacetLook.ps1,
+      buildEnergy: () async => packEnergyJob(null),
+      buildSpatter: () async => packSpatterJob(null),
+      buildPaint: () async => packPaintJob(null),
+    );
+    expect(r.failed, isEmpty);
+    final list = jsonDecode(
+      File('${tmp.path}/Paint/$packListFile').readAsStringSync(),
+    ) as Map;
+    for (final key in ['bodyBlood', 'footprints']) {
+      final said = list[key] as Map,
+          file = File('${tmp.path}/Paint/${said['file']}');
+      expect(file.lengthSync(), said['bytes']);
+      expect(file.parent.listSync(), hasLength((said['pictures'] as int) + 1));
+    }
+    final paint = list['paintSplatter'] as Map;
+    expect(paint['file'], '$packPaintFolder/$paintDataFile');
+    final data = jsonDecode(
+      File('${tmp.path}/Paint/${paint['file']}').readAsStringSync(),
+    ) as Map;
+    expect(data['format'], 'paint-splatter/1');
+    expect(data['splatters'], hasLength(paintLibrary.length));
+    expect(
+      Directory('${tmp.path}/Paint/$packPaintFolder').listSync(),
+      hasLength((paint['pictures'] as int) + 1),
+    );
+    final mud = list['mudSplatter'] as Map;
+    final muds = jsonDecode(
+      File('${tmp.path}/Paint/${mud['file']}').readAsStringSync(),
+    ) as Map;
+    expect(muds['format'], 'mud-splatter/1');
+    expect(muds['splatters'], hasLength(mudLibrary.length));
+    expect(
+      Directory('${tmp.path}/Paint/$packMudFolder').listSync(),
+      hasLength((mud['pictures'] as int) + 1),
+    );
+    final tracks = list['tyreTracks'] as Map;
+    expect(File('${tmp.path}/Paint/${tracks['file']}').existsSync(), isTrue);
+    expect(
+      Directory('${tmp.path}/Paint/$packTracksFolder').listSync(),
+      hasLength((tracks['pictures'] as int) + 1),
+    );
+    // (Never among the flipbooks: they are pictures, not effects.)
+    expect(
+      allPackEffects().where((e) => e.$2 == 'Paint' || e.$2 == 'Mud'),
+      isEmpty,
     );
   });
 

@@ -171,6 +171,10 @@ enum Headlights {
 /// both turn together. How far they turn up (radians): a box in the
 /// bonnet, and one that swings out of the nose of a body with none.
 const lampLidsId = 'lamps';
+
+/// Each lamp box's own lid, on the part that raises both: open, it has
+/// turned its box back down while the other stays up (a wink).
+String lampWinkId(CarSide side) => 'wink.${side.name}';
 const lampBoxHoodOpen = 0.62, lampBoxNoseOpen = 1.2;
 
 enum LightCovers {

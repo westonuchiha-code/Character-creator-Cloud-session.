@@ -6,6 +6,8 @@ import 'package:engine3d/engine3d.dart';
 
 import 'ankle.dart';
 import 'body.dart';
+import 'body_blood.dart';
+import 'body_blood_glb.dart' show BloodLift;
 import 'clear.dart';
 import 'cloth.dart';
 import 'design.dart';
@@ -603,6 +605,70 @@ class FacetCharacter {
     return true;
   }
 
+  /// Its skinned nodes (the hands off the scene too) and what each was
+  /// built from.
+  final _skins = <(Node, FacetMesh)>[];
+  final _covers = <(Node on, Node cover)>[];
+  ui.Image? _blood;
+
+  /// Puts blood on it: [picture] (body blood, laid out by
+  /// [BodyBloodMap]) times [color], [opacity] of the
+  /// way, over everything it wears, as its
+  /// .glb has it ([withBodyBlood]). Null takes it off. The picture is
+  /// this character's from now on.
+  void wearBlood(
+    ui.Image? picture, {
+    int color = 0xFFFFFFFF,
+    double opacity = 1,
+  }) {
+    for (final (on, cover) in _covers) {
+      on.children.remove(cover);
+    }
+    _covers.clear();
+    releaseImage(_blood);
+    _blood = picture;
+    if (picture == null) return;
+    BodyPoint point(Vector3 v) => (v.x, v.y, v.z);
+    final s = model.spec;
+    final map = BodyBloodMap(
+      {for (final e in model.bindJoints.entries) e.key: point(e.value)},
+      headTop: (0, s.height, s.headZ),
+    );
+    final surface = Surface(
+      texture: picture,
+      color: color,
+      lit: _headSurface.lit,
+      doubleSided: true,
+      crisp: true,
+      clear: Clear(tint: 0, cover: opacity, edge: 0, shine: 0),
+      name: 'blood',
+    );
+    for (final (node, fm) in _skins) {
+      final m = fm.mesh;
+      final laid = map.lay(m.positions, m.indices, (i) {
+        final j = mainJointOf(fm.joints, fm.weights, i);
+        return j < facetJoints.length ? facetJoints[j] : 'hips';
+      });
+      final lift = BloodLift(m.positions, m.normals);
+      final mesh = Mesh(
+        positions: Float32List(laid.from.length * 3),
+        normals: Float32List(laid.from.length * 3),
+        uvs: laid.uvs,
+        indices: Uint32List.fromList(laid.indices),
+      );
+      final cover = Node(
+        name: '${node.name}.blood',
+        mesh: mesh,
+        sortGroup: facetSortGroup,
+        material: surface,
+        depthBias: node.depthBias + 0.012,
+      )..skin = _CoverSkin(node.mesh!, lift, laid.from, mesh);
+      cover.skin!.update(mesh, Matrix4.identity(), const {});
+      node.add(cover);
+      _covers.add((node, cover));
+    }
+  }
+
   FacetFace _face = FacetFace.neutral;
   FaceState _state = FaceState.neutral;
 
@@ -807,8 +873,38 @@ class FacetCharacter {
     _stateOf.clear();
     releaseImage(_page);
     releaseImage(_gear);
+    releaseImage(_blood);
+    _blood = null;
     for (final i in _faces.values) {
       releaseImage(i);
+    }
+  }
+}
+
+/// Keeps a cover on the mesh it is on, as that is posed: updated after it
+/// (its node is under that one's).
+class _CoverSkin extends Skin {
+  _CoverSkin(this.on, this.lift, this.from, Mesh cover)
+    : super(
+        joints: const [],
+        inverseBind: const [],
+        jointIndices: Uint16List(0),
+        weights: Float32List(0),
+        mesh: cover,
+      );
+  final Mesh on;
+  final BloodLift lift;
+  final List<int> from;
+
+  @override
+  void update(Mesh mesh, Matrix4 meshWorld, Map<Node, Matrix4> worlds) {
+    lift.apply(on.positions, on.normals, mesh.positions, from);
+    final n = mesh.normals;
+    for (var k = 0; k < from.length; k++) {
+      final i = from[k] * 3;
+      n[k * 3] = on.normals[i];
+      n[k * 3 + 1] = on.normals[i + 1];
+      n[k * 3 + 2] = on.normals[i + 2];
     }
   }
 }
@@ -972,6 +1068,7 @@ Future<FacetCharacter> instantiateFacet(
   final body = model.parts['body'];
   final split = body == null ? null : splitFacetHands(model, body);
   final handNodes = <String, Map<HandShape, Node>>{};
+  final skinned = <(Node, FacetMesh)>[];
   for (final (entry, hand) in [
     for (final e in model.parts.entries)
       (split != null && e.key == 'body' ? MapEntry(e.key, split.$2) : e, null),
@@ -1001,6 +1098,7 @@ Future<FacetCharacter> instantiateFacet(
       material: clearSurface(clearSlot) ?? surfaces[entry.key],
       depthBias: facetPartDepthBias(model.spec, entry.key),
     )..skin = facetPartSkin(model, entry.key, mesh, cloth, fm);
+    skinned.add((node, fm));
     if (hand == null || hand.shown) root.add(node);
     if (hand != null) (handNodes[hand.side] ??= {})[hand.shape] = node;
   }
@@ -1065,6 +1163,7 @@ Future<FacetCharacter> instantiateFacet(
       moving,
       gear,
     )
+    .._skins.addAll(skinned)
     .._hands.addAll(handNodes)
     .._handShown.addAll({
       for (final side in handNodes.keys)

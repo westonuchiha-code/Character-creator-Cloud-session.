@@ -271,14 +271,13 @@ final List<CarCategory> carCategories = [
     ],
     const ['sides', 'aero', 'roof'],
   ),
-  // A three-wheeler's nose, a show truck's add-ons, a working truck's
+  // A show truck's add-ons, a working truck's
   // guard frame, the bed parts (EXPORTS.md, Cars).
   CarCategory(
     'special',
     'Special',
     Icons.auto_awesome_outlined,
     [
-      CarPage('Three-wheeler', 'front', (c) => [?_slot(c, 'nose', 'front')]),
       CarPage(
         'Show and work',
         'full',
@@ -297,6 +296,89 @@ final List<CarCategory> carCategories = [
       CarPage('Bed parts', 'full', (c) => [?_slot(c, 'bedTop', 'full')]),
     ],
     const ['special'],
+  ),
+  // Plates, mesh, bars, a ram, studs (EXPORTS.md, Cars: Armour).
+  CarCategory(
+    'armour',
+    'Armour',
+    Icons.shield_outlined,
+    [
+      CarPage(
+        'Sets',
+        'full',
+        (c) => [
+          NoteRow(
+            'A set fills every row of the Armour pages; change any of them '
+            'after.',
+          ),
+          for (final v in armourSets)
+            ActionRow(
+              v.label,
+              id: 'armour:set:${v.id}',
+              icon: Icons.shield_outlined,
+              value: 'Grade ${v.grade}',
+              help: v.note,
+              run: (_) => c.set(v.applyTo(c.d), group: 'armour set'),
+            ),
+          ActionRow(
+            'Take all armour off',
+            id: 'armour:set:none',
+            icon: Icons.remove_moderator_outlined,
+            enabled: !ArmourSpec.of(c.d).isEmpty,
+            run: (_) => c.set(
+              c.d.copyWith(
+                parts: {
+                  ...c.d.parts,
+                  for (final s in armourSlots)
+                    if (s.options.first.id == 'none') s.id: 'none',
+                },
+              ),
+              group: 'armour set',
+            ),
+          ),
+        ],
+      ),
+      CarPage(
+        'Panels',
+        'full',
+        (c) => [
+          ?_slot(c, 'armourDoors', 'side'),
+          ?_slot(c, 'armourBonnet', 'front'),
+          if (BonnetArmour.of(c.d) == BonnetArmour.shields)
+            ?_slot(c, 'armourArms', 'front'),
+          ?_slot(c, 'armourBumpers', 'full'),
+          ?_slot(c, 'armourRam', 'front'),
+          ?_slot(c, 'armourTyres', 'side'),
+          ?_slot(c, 'armourWheels', 'side'),
+        ],
+      ),
+      CarPage(
+        'Windows',
+        'full',
+        (c) => [
+          ?_slot(c, 'armourScreen', 'front'),
+          ?_slot(c, 'armourSides', 'side'),
+          ?_slot(c, 'armourRear', 'back'),
+        ],
+      ),
+      CarPage(
+        'Materials',
+        'full',
+        (c) => [
+          // (Only what shows: each piece's own once it is fitted.)
+          if (armourMetalSlots.keys.any(ArmourSpec.of(c.d).has)) ...[
+            ?_slot(c, 'armourFinish', 'full'),
+            ?_slot(c, 'armourTrim', 'full'),
+            ?_slot(c, 'armourColour', 'full'),
+            ..._colours(c, const [armourColourChannel]),
+            for (final id in armourMetalSlots.keys)
+              if (ArmourSpec.of(c.d).has(id)) ?_slot(c, id, 'full'),
+          ] else
+            NoteRow('Put some armour on first: a set, or a panel.'),
+        ],
+      ),
+    ],
+    const ['armour'],
   ),
   // A taxi's sign and meter, a patrol car's lights; the doors' crest
   // (EXPORTS.md, Cars: Taxi and patrol parts).
@@ -408,7 +490,11 @@ final List<CarCategory> carCategories = [
       CarPage(
         'Condition',
         'cabin@doors',
-        (c) => [?_slot(c, 'interiorWear', 'cabin@doors')],
+        (c) => [
+          ?_slot(c, 'interiorWear', 'cabin@doors'),
+          ?_slot(c, 'bloodInside', 'cabin@doors'),
+          ?_slot(c, 'mudInside', 'cabin@doors'),
+        ],
       ),
       CarPage(
         'Back',
@@ -468,6 +554,7 @@ final List<CarCategory> carCategories = [
         'side',
         (c) => [
           ?_slot(c, 'livery', 'full'),
+          _looks(c, 'Paint jobs', paintJobLooks, 'looks:paint'),
           ..._colours(c, const ['livery1', 'livery2', 'livery3']),
           ?_slot(c, 'number', 'side'),
           _text(c, CarTexts.number),
@@ -570,12 +657,66 @@ final List<CarCategory> carCategories = [
       CarPage(
         'Tyres',
         'wheel',
-        (c) => [_allTyres(c), for (final w in tyreWheelsOf(c.d)) _tyre(c, w)],
+        (c) => [_allTyres(c), for (final w in tyreWheels) _tyre(c, w)],
       ),
-      // (Blood on the outside: none, light, medium, heavy.)
-      CarPage('Blood', 'full', (c) => [?_slot(c, 'blood', 'full')]),
+      // (On the outside, over everything: blood, mud, paint, snow, bullet holes. One of
+      // each can be on at once.)
+      CarPage(
+        'Blood, mud, paint & snow',
+        'full',
+        (c) => [
+          ?_slot(c, 'blood', 'full'),
+          ?_slot(c, 'mud', 'full'),
+          ?_slot(c, 'paintSplash', 'full'),
+          ..._colours(c, const ['paintSplash']),
+          ?_slot(c, 'snow', 'full'),
+          ?_slot(c, 'bullets', 'full'),
+        ],
+      ),
     ],
     const [carDamageArea],
+  ),
+  CarCategory(
+    'weapons',
+    'Weapons',
+    Icons.gps_fixed,
+    [
+      CarPage(
+        'Weapons',
+        'full',
+        (c) => [
+          ?_slot(c, RoofWeapon.slot, 'full'),
+          ?_slot(c, BonnetWeapon.slot, 'full'),
+          ?_slot(c, SideWeapon.slot, 'full'),
+          if (!WeaponSpec.of(c.d).isEmpty) ...[
+            ?_slot(c, WeaponFinish.slot, 'full'),
+            ..._colours(c, const [WeaponFinish.channel]),
+          ],
+        ],
+      ),
+    ],
+    const ['weapons'],
+  ),
+  CarCategory(
+    'derby',
+    'Derby',
+    Icons.sports_motorsports_outlined,
+    [
+      CarPage(
+        'Derby parts',
+        'full',
+        (c) => [
+          ?_slot(c, BonnetStacks.slot, 'full'),
+          ?_slot(c, NumberBoard.slot, 'full'),
+          if (NumberBoard.of(c.d) != NumberBoard.none) ...[
+            _text(c, CarTexts.number),
+            ..._colours(c, const ['number1', 'number2']),
+          ],
+          ?_slot(c, BonnetChains.slot, 'full'),
+        ],
+      ),
+    ],
+    const ['derby'],
   ),
 ];
 
@@ -629,7 +770,7 @@ ChoiceRow _allTyres(CarCtx ctx) => _row(
       (
         s.label,
         withAllTyres(ctx.d, s),
-        tyreWheelsOf(ctx.d).every((w) => tyreOf(ctx.d, w) == s),
+        tyreWheels.every((w) => tyreOf(ctx.d, w) == s),
         null,
       ),
   ],
@@ -645,7 +786,7 @@ ChoiceRow _tyre(CarCtx ctx, String wheel) => _row(
     for (final s in TyreState.values)
       (s.label, withTyre(ctx.d, wheel, s), tyreOf(ctx.d, wheel) == s, null),
   ],
-  view: wheel == 'front.right' || wheel == threeWheelFront
+  view: wheel == 'front.right'
       ? 'wheel'
       : wheel.endsWith('.right')
       ? 'side'
@@ -739,6 +880,15 @@ ColourRow _channel(CarCtx ctx, CarChannel ch) {
 /// offered once there is a livery, the shift colour on a colour shift.
 bool carColourShows(CarDesign d, String id) => switch (id) {
   'curtain' => Curtains.of(d) != Curtains.none,
+  'paintSplash' => const {
+    'splats',
+    'barrel',
+    'left',
+    'right',
+    'covered',
+  }.contains(d.parts['paintSplash']),
+  WeaponFinish.channel =>
+    WeaponFinish.of(d) == WeaponFinish.painted && !WeaponSpec.of(d).isEmpty,
   'seat3' => const {
     SeatCover.boucle,
     SeatCover.sportCloth,
@@ -757,17 +907,23 @@ bool carColourShows(CarDesign d, String id) => switch (id) {
   'livery2' => Livery.of(d).colours >= 2,
   'livery3' => Livery.of(d).colours >= 3,
   // (The other numbers are black, white or silver.)
-  'number1' || 'number2' => const {
-    RaceNumber.disc,
-    RaceNumber.board,
-    RaceNumber.shadowed,
-  }.contains(RaceNumber.of(d)),
+  'number1' || 'number2' =>
+    NumberBoard.of(d) != NumberBoard.none ||
+        const {
+          RaceNumber.disc,
+          RaceNumber.board,
+          RaceNumber.shadowed,
+          RaceNumber.sprayed,
+        }.contains(RaceNumber.of(d)),
   'wrap1' || 'wrap2' => !const {
     WrapStyle.none,
     WrapStyle.picture,
     WrapStyle.mural,
   }.contains(WrapStyle.of(d)),
   'paint2' => TwoTone.of(d) != TwoTone.mono,
+  armourColourChannel =>
+    ArmourMetal.of(d, 'armourDoorsMetal').colour != null &&
+        !ArmourSpec.of(d).isEmpty,
   'trim' => TrimStyle.of(d) == TrimStyle.plastic,
   // (Chrome, gold and gunmetal are the metal's own colour.)
   'rim' || 'rimRear' => const {
@@ -853,7 +1009,8 @@ List<PageRow> _colourway(CarCtx ctx) => [
   ..._colours(ctx, const ['paint', 'paint2']),
 ];
 
-/// Ready-made looks ([taxiLooks], [patrolLooks]): each a colourway with
+/// Ready-made looks ([taxiLooks], [patrolLooks], [paintJobLooks]): each a
+/// colourway with
 /// the parts that make it, repaired for the body (a part that does not
 /// fit it is left off).
 ChoiceRow _looks(

@@ -15,7 +15,7 @@ import 'design.dart';
 import 'snow_ground.dart' show snowGroundIds;
 
 /// The set of marks on each floor finish (null: none: soft floors a tyre
-/// leaves nothing on, and ice). Every finish a floor or ground can have
+/// leaves nothing on). Every finish a floor or ground can have
 /// is here (a test checks).
 const groundSkidSets = <String, String?>{
   // Indoor floors: rubber on hard ones, nothing on soft ones.
@@ -74,11 +74,11 @@ const groundSkidSets = <String, String?>{
   'dgTreadPlate': 'rubber',
   // Winter.
   'snowFresh': 'snow',
-  'snowPacked': 'snow',
+  'snowPacked': 'snowPacked',
   'snowSlush': 'slush',
-  'snowIce': null,
-  'snowIcyBrick': 'slush',
-  'snowCobbles': 'slush',
+  'snowIce': 'ice',
+  'snowIcyBrick': 'snowBrick',
+  'snowCobbles': 'snowConcrete',
   // Dry country.
   'wlHardpan': 'mud',
   'wlPebbleSand': 'sand',
@@ -91,13 +91,32 @@ const groundSkidSets = <String, String?>{
 /// snow.
 const _roads = {'asphalt', 'phAsphalt', 'phAsphaltGrey'};
 
+/// Red ground and wood, whose colour shows through thin snow.
+const _reds = {'terracotta'};
+const _woods = {'oak', 'walnut', 'skaterOak', 'phBoardFloor'};
+
+/// How deep ([RoomDesign.snow]) snow lies before a tyre no longer reaches
+/// the ground under it.
+const deepSnow = 0.6;
+
 /// The set of marks on ground [finish] in [d] (null: none): under snow
-/// ([RoomDesign.snowy]) a road takes slush and other ground snow, as
-/// snow_ground.dart lays it; the winter grounds keep their own.
+/// ([RoomDesign.snowy]) a road takes slush, as snow_ground.dart lays it;
+/// other ground takes snow over what it is (skid_kit's snow.dart) or,
+/// under deep snow, snow alone. The winter grounds keep their own.
 String? roomGroundSkidSet(RoomDesign d, String finish) {
   final set = groundSkidSets[finish];
   if (set == null || !d.snowy || snowGroundIds.contains(finish)) return set;
-  return _roads.contains(finish) ? 'slush' : 'snow';
+  if (_roads.contains(finish)) return 'slush';
+  if (d.snow >= deepSnow) return 'snow';
+  return switch (set) {
+    'turf' => 'snowGrass',
+    'mud' => 'snowDirt',
+    'sand' || 'wetSand' => 'snowSand',
+    'gravel' => 'snowGravel',
+    _ when _reds.contains(finish) => 'snowBrick',
+    _ when _woods.contains(finish) => 'snowWood',
+    _ => 'snowConcrete',
+  };
 }
 
 /// The file beside a room's .glb holding set [id]'s marks: the .glb's

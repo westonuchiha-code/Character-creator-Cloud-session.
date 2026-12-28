@@ -1,5 +1,5 @@
 /// The show truck's add-ons (the owner's Japan photos 3 and 4, a
-/// travelling theatre's three-wheeler): big painted art panels on the
+/// travelling theatre's truck): big painted art panels on the
 /// sides, a sign board with a scrolled top over the cab, and
 /// decorations (ivy, gear sculptures). Each goes on every body: on a
 /// box where one is fitted, standing over an open bed's sides, on the

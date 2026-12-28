@@ -394,6 +394,8 @@ void main() {
       'fire_stream',
       'frost_bolt',
       'cast_circle',
+      'cast_circle_flat',
+      'cast_circle_rise',
       'fire_ring',
       'ice_slash',
       'energy_slash',
@@ -423,6 +425,24 @@ void main() {
       renderFrame(red, 0.3).litPixels,
       renderFrame(castCircle, 0.3).litPixels,
     );
+    // The one laid on the ground is round, seen from above, and says so.
+    expect(castCircleFlat.flat, isTrue);
+    expect(sidecar(castCircleFlat)['flat'], isNotNull);
+    expect(sidecar(castCircle).containsKey('flat'), isFalse);
+    expect(VfxEffect.fromJson(castCircleFlat.toJson()).flat, isTrue);
+    expect(castCircleFlat.withTint(magicTints['red']!).flat, isTrue);
+    final round = renderFrame(castCircleFlat, 0.4);
+    var rx0 = 64, rx1 = 0, ry0 = 64, ry1 = 0;
+    for (var y = 0; y < 64; y++) {
+      for (var x = 0; x < 64; x++) {
+        if (round.rgba[(y * 64 + x) * 4 + 3] < 128) continue;
+        rx0 = math.min(rx0, x);
+        rx1 = math.max(rx1, x);
+        ry0 = math.min(ry0, y);
+        ry1 = math.max(ry1, y);
+      }
+    }
+    expect((rx1 - rx0 - (ry1 - ry0)).abs(), lessThan(4));
     // flatten squashes the ring: the cast circle is much wider than tall.
     final f = renderFrame(castCircle, 0.4);
     var x0 = 64, x1 = 0, y0 = 64, y1 = 0;
