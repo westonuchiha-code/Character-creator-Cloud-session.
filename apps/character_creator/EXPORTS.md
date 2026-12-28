@@ -5493,7 +5493,8 @@ Grid: the room's middle is x = z = 0, the floor y = 0, the back wall at
 Tags: `light` (glows while on), `seat` (sit spots), `surface` (things
 can stand on it), `container` (a part opens; holds contents), `storage`
 (holds contents, nothing opens: a fridge, lockers, a storage box),
-`swap` (a second look, flag `alt`), `sound` (plays a clip when used),
+`swap` (a second look, flag `alt`; with `alike: true` it is drawn as the
+first: nothing to switch), `sound` (plays a clip when used),
 `trigger` (a wall switch, floor button, lever or key: used, it works
 what it links to), `readable` (a sign, book, poster or note: it has
 `text`). Doors (`door`) are openings. Stacking: one level, a small thing
@@ -5928,8 +5929,10 @@ Nature pieces have two looks: their own (painted) and **Photo**
 (`swap: 'Photo'`, the object's state `alt: true`), whose leaves, needles,
 bark and stone use the `tex:np_*` pictures (grain from the owner's photos)
 instead of `tex:nt_*`. As with every object with looks, both are in the
-.glb (`<id>_look_0`, `<id>_look_1`, the one not shown hidden). The photo
-grounds (`phGrass`, `phEarth`, `phLitter`, `phStones`, `phSlabs`) are
+.glb (`<id>_look_0`, `<id>_look_1`, the one not shown hidden). Grass,
+reeds, ferns and the flowers have no leaf, bark or stone for the grain
+to go on: their `swap` says `alike: true`, and both looks are the same.
+The photo grounds (`phGrass`, `phEarth`, `phLitter`, `phStones`, `phSlabs`) are
 painted into the terrain's own pictures like every ground and named in
 `terrain.grounds` (`packages/room_kit/test/nature_photo_test.dart`).
 

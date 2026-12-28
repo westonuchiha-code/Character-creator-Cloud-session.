@@ -2674,7 +2674,8 @@ has a second look, **Photo**: its leaves, needles, bark and stone use
 grain from the owner's own photos instead of the painted pattern (pick
 it with the look switch, like any object with two looks). The painted
 look stays the default. Grass, reeds, ferns, tulips, daisies, sunflowers
-and flower spikes look the same in both. The ground list also has five
+and flower spikes have no leaf, bark or stone to change, so their page
+says they look the same in both instead of offering the switch. The ground list also has five
 photo grounds:
 **Park grass**, **Bare earth**, **Leaf litter**, **Stony gravel** and
 **Pavement slabs**, laid without a visible repeat like the others. Both
@@ -4693,7 +4694,7 @@ it can be rebuilt. Full details: `EXPORTS.md`.
 | Export 3D model with props | The `.glb` and, in a folder, each prop its moves hold (a potion bottle...) as its own `.glb` |
 | Export with separate equipment | The character without hats, glasses, bags and so on, and each of those as its own `.glb`, in a folder |
 | Export equip set | The character in its underclothes, and every garment worn by it and by the saved characters you tick, fitted to it, each its own `.glb`, with `equip.json` listing them, in a folder (see "Equip set" below) |
-| Export held sword / shield (.glb) | What it carries, each as its own `.glb` |
+| Export held sword / left-hand sword / shield (.glb) | What it carries, each as its own `.glb` |
 | Export picture (.png) | A 1024-pixel picture in the Pose you picked |
 
 The character `.glb` has a 17-joint skeleton, attach points for weapons and
