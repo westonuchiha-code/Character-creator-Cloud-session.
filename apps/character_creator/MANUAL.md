@@ -5346,7 +5346,7 @@ A chooses, B closes):
   trimmed hair painted on the face, and they mix: a circle beard with the
   moustache joins round the mouth. Any head can have them.
 - **Clothes** works like the Character Creator's own clothes pages. It has a
-  page each for **Outfit, Hair, Top, Bottoms, Shoes, Socks, Neck, Wrist,
+  page each for **Outfit, Hair, Hats, Top, Bottoms, Shoes, Socks, Neck, Wrist,
   Underwear** and **Bra**: LT and RT go from one to the next (or tap its name). ◀ ▶ step
   through what there is; **A** (or a tap) opens all of it as pictures of your
   character wearing each one. The one under the cursor shows on the big model;
@@ -5357,6 +5357,21 @@ A chooses, B closes):
   colours**. **Outfit** puts on a whole ready-made look. The underwear pages
   show your character without the clothes over it; they stay on. Neck, Wrist,
   Top and Bottoms can be None.
+  **Hair** has 19 more beside the first three: long and straight, long with a
+  thick fringe, shoulder length, chin length with flicked ends, low bunches,
+  long waves, big streaked waves, messy curls, feathered, ringlets, curly to
+  the shoulder and to the chin, big crimped hair, very big curls, a big and a
+  short afro, curls piled up, a high top and long box braids. Each comes in
+  eight colours, and streaked ones have the streaks as a colour of their own.
+  They hang over the clothes and follow the head, and the ends lie on the
+  chest and back.
+  **Hats** (14, or None): four beanies, a flat-peak and a curved-peak cap, a
+  cap worn backwards, a newsboy cap, a bucket hat, a crochet cap, a bandana
+  over the head or as a wide headband, a sweatband and a soft headband. Any
+  hat goes on any hair: the hair flattens under it by itself and comes out
+  below its edge. Peaks, stripes and undersides are colours of their own.
+  (The first hair with its own beanie takes that beanie off when you put a hat
+  on.)
   **Top** has 24 more beside the first ones: printed tees (star, sunset,
   comet, ball, zigzag), some with long sleeves or a white tee under them,
   polos, a mock-neck and a scoop-neck tee that tuck in, crops (boxy, shiny,

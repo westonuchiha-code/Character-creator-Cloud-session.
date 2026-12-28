@@ -1,0 +1,418 @@
+// The low-poly figures' hairstyles, from the owner's photos: each a shape
+// (`ps2_hair.dart`) and a way its locks are drawn (`ps2_hair_paint.dart`),
+// in any colour, for both bodies.
+import '../parts.dart';
+import 'low_parts.dart';
+import 'ps2_paint.dart';
+import 'ps2_shape.dart';
+
+const _h = ColorChannel.hair, _s = ColorChannel.hairLight;
+
+LowPart _hair(
+  String id,
+  String label,
+  LowHair shape,
+  LowHairLook look,
+  int colour, [
+  int? streaks,
+]) => LowPart(
+  id: id,
+  slot: PartSlot.hair,
+  label: label,
+  cut: LowHairCut(shape),
+  paint: LowHairPaint(look),
+  own: {_h: colour, _s: ?streaks},
+  names: {if (streaks != null) _s: 'Streaks'},
+  colorways: [
+    for (final (name, a, b) in _colours)
+      Colorway(name, {_h: a, if (streaks != null) _s: b}),
+  ],
+);
+
+const _colours = [
+  ('Black', 0xFF1E1A1C, 0xFF7A3FA8),
+  ('Dark brown', 0xFF3A2418, 0xFFB27A42),
+  ('Copper', 0xFFA9502A, 0xFFF2B35C),
+  ('Straw', 0xFFC79A55, 0xFFF3E2B0),
+  ('Bleached', 0xFFE8DCB8, 0xFFF49AC1),
+  ('Cherry', 0xFFA01E32, 0xFF2A1418),
+  ('Teal', 0xFF1B7F86, 0xFFB9F06A),
+  ('Cobalt', 0xFF2B49B8, 0xFF7FE0F0),
+];
+
+// A middle part: off the brow on both sides, down past the cheeks.
+const _curtain = [0.0, 0.85, 15.0, 0.82, 30.0, 0.72, 45.0, 0.36];
+
+final lowHairs = <LowPart>[
+  // ------------------------------------------------------------ straight
+  _hair(
+    'low_hair_long_straight',
+    'Long and straight',
+    const LowHair(
+      ends: [
+        ..._curtain, 60, -0.95, 75, -1.05, 90, -0.45, 105, -1.0, //
+        120, -1.3, 150, -1.45, 180, -1.45,
+      ],
+      full: [0, 0.01, 45, 0.016, 90, 0.022, 180, 0.024],
+      ragged: 0.05,
+      rows: 9,
+    ),
+    const LowHairLook(LowStrands.straight, part: 0, cut: 0.14),
+    0xFF1E1A1C,
+  ),
+  _hair(
+    'low_hair_long_layered',
+    'Long, layered, thick fringe',
+    const LowHair(
+      ends: [
+        0, 0.6, 15, 0.59, 30, 0.55, 45, 0.3, 60, -0.35, 75, -0.62, //
+        90, -0.4, 105, -0.6, 130, -0.8, 180, -0.85,
+      ],
+      full: [0, 0.03, 45, 0.034, 80, 0.044, 180, 0.044],
+      lift: 0.05,
+      ragged: 0.08,
+      flick: 0.012,
+    ),
+    const LowHairLook(LowStrands.straight, layers: [0.45, 0.7], cut: 0.18),
+    0xFF241C1E,
+  ),
+  _hair(
+    'low_hair_shoulder_fringe',
+    'Shoulder length, parted fringe',
+    const LowHair(
+      ends: [
+        0, 0.7, 15, 0.62, 30, 0.54, 45, 0.3, 60, -0.05, 75, -0.18, //
+        90, -0.22, 120, -0.3, 180, -0.34,
+      ],
+      full: [0, 0.016, 60, 0.022, 180, 0.026],
+      ragged: 0.07,
+    ),
+    const LowHairLook(LowStrands.straight, part: 0, layers: [0.62], cut: 0.16),
+    0xFFD8B277,
+  ),
+  _hair(
+    'low_hair_chin_flick',
+    'Chin length, ends flicked out',
+    const LowHair(
+      ends: [..._curtain, 60, 0.12, 90, 0.05, 130, 0.0, 180, -0.02],
+      full: [0, 0.012, 60, 0.02, 180, 0.026],
+      flick: 0.04,
+      thin: 0.1,
+      ragged: 0.06,
+    ),
+    const LowHairLook(LowStrands.straight, part: 0.012, cut: 0.14),
+    0xFFC79A55,
+  ),
+  _hair(
+    'low_hair_low_bunches',
+    'Low bunches, side fringe',
+    const LowHair(
+      ends: [
+        -180, 0.12, -130, 0.2, -100, 0.28, -80, 0.1, -65, 0.12, -45, 0.42, //
+        -25, 0.6, 0, 0.68, 20, 0.8, 40, 0.74, 60, 0.3, 75, 0.12, //
+        100, 0.28, 130, 0.2, 180, 0.12,
+      ],
+      full: [0, 0.014, 60, 0.018, 180, 0.018],
+      ragged: 0.03,
+      tails: [
+        LowTail(deg: 122, from: 0.27, length: 0.85, out: 0.045, thick: 0.034),
+      ],
+    ),
+    const LowHairLook(LowStrands.straight, part: 0.03, cut: 0.1),
+    0xFFB98352,
+  ),
+  // ------------------------------------------------------------ waves
+  _hair(
+    'low_hair_long_waves',
+    'Long waves',
+    const LowHair(
+      ends: [
+        ..._curtain, 60, -0.85, 75, -1.05, 90, -0.42, 105, -0.95, //
+        120, -1.25, 180, -1.4,
+      ],
+      full: [0, 0.014, 45, 0.024, 80, 0.038, 180, 0.036],
+      lift: 0.02,
+      wave: 0.009,
+      waves: 2.2,
+      rows: 11,
+      ragged: 0.07,
+    ),
+    const LowHairLook(LowStrands.wavy, part: 0.014, cut: 0.13, waves: 2.2),
+    0xFF5A3A24,
+  ),
+  _hair(
+    'low_hair_big_waves',
+    'Big swept-over waves, streaked',
+    const LowHair(
+      ends: [
+        -180, -1.0, -120, -0.95, -105, -0.75, -90, -0.4, -75, -0.8, //
+        -60, -0.65, -45, 0.3, -30, 0.6, -15, 0.78, 0, 0.85, 15, 0.84, //
+        30, 0.74, 45, 0.42, 60, -0.6, 75, -0.85, 90, -0.4, 105, -0.75, //
+        120, -0.95, 180, -1.0,
+      ],
+      full: [0, 0.036, 45, 0.044, 80, 0.055, 180, 0.044],
+      lift: 0.09,
+      wave: 0.013,
+      waves: 1.7,
+      rows: 11,
+      ragged: 0.07,
+    ),
+    const LowHairLook(
+      LowStrands.wavy,
+      part: 0.03,
+      streaks: 0.5,
+      cut: 0.14,
+      waves: 1.7,
+    ),
+    0xFF4A2E1E,
+    0xFFC99A5E,
+  ),
+  _hair(
+    'low_hair_messy_curls',
+    'Long messy curls over the eyes',
+    const LowHair(
+      ends: [
+        -180, -0.95, -120, -0.85, -105, -0.65, -90, -0.38, -75, -0.6, //
+        -60, -0.45, -45, 0.1, -30, 0.28, -15, 0.4, 0, 0.55, 15, 0.52, //
+        30, 0.34, 45, 0.0, 60, -0.5, 75, -0.7, 90, -0.38, 105, -0.65, //
+        120, -0.85, 180, -0.95, //
+      ],
+      full: [0, 0.034, 45, 0.042, 80, 0.054, 180, 0.046],
+      lift: 0.09,
+      wave: 0.014,
+      waves: 2.8,
+      rows: 11,
+      ragged: 0.13,
+    ),
+    const LowHairLook(
+      LowStrands.wavy,
+      streaks: 0.45,
+      layers: [0.5],
+      cut: 0.2,
+      waves: 2.8,
+    ),
+    0xFFB9834A,
+    0xFFEBCB8C,
+  ),
+  _hair(
+    'low_hair_feathered',
+    'Feathered, flicked back',
+    const LowHair(
+      ends: [
+        0, 0.74, 15, 0.68, 30, 0.6, 45, 0.44, 60, 0.12, 75, -0.08, //
+        90, -0.14, 120, -0.22, 180, -0.28,
+      ],
+      full: [0, 0.036, 30, 0.042, 60, 0.055, 90, 0.055, 180, 0.04],
+      lift: 0.05,
+      wave: 0.012,
+      waves: 1.6,
+      flick: 0.045,
+      thin: 0.1,
+      ragged: 0.08,
+      rows: 10,
+    ),
+    const LowHairLook(
+      LowStrands.wavy,
+      part: 0,
+      streaks: 0.45,
+      layers: [0.4, 0.68],
+      cut: 0.18,
+      waves: 1.6,
+    ),
+    0xFFA8763F,
+    0xFFEACB90,
+  ),
+  // ------------------------------------------------------------ curls
+  _hair(
+    'low_hair_ringlets',
+    'Long ringlets',
+    const LowHair(
+      ends: [
+        0, 0.78, 15, 0.7, 30, 0.6, 45, 0.25, 60, -0.45, 75, -0.65, //
+        90, -0.38, 105, -0.65, 130, -0.85, 180, -0.9,
+      ],
+      full: [0, 0.022, 45, 0.036, 80, 0.054, 180, 0.046],
+      lift: 0.05,
+      wave: 0.011,
+      waves: 3.2,
+      rows: 11,
+      ragged: 0.12,
+    ),
+    const LowHairLook(LowStrands.ringlets, cut: 0.2, waves: 5, lock: 12),
+    0xFFC08A48,
+  ),
+  _hair(
+    'low_hair_curly_fringe',
+    'Shoulder curls, curly fringe',
+    const LowHair(
+      ends: [
+        0, 0.64, 15, 0.62, 30, 0.58, 45, 0.36, 60, 0.0, 75, -0.2, //
+        90, -0.26, 120, -0.36, 180, -0.4,
+      ],
+      full: [0, 0.042, 30, 0.042, 60, 0.05, 90, 0.058, 180, 0.05],
+      lift: 0.09,
+      wave: 0.01,
+      waves: 3.4,
+      rows: 10,
+      ragged: 0.07,
+      thin: 0.15,
+    ),
+    const LowHairLook(LowStrands.ringlets, cut: 0.12, waves: 5.5, lock: 12),
+    0xFF4A2A1C,
+  ),
+  _hair(
+    'low_hair_chin_curls',
+    'Loose curls to the chin',
+    const LowHair(
+      ends: [
+        0, 0.7, 15, 0.64, 30, 0.58, 45, 0.4, 60, 0.18, 90, 0.08, //
+        130, 0.0, 180, -0.04,
+      ],
+      full: [0, 0.026, 45, 0.034, 80, 0.042, 180, 0.036],
+      lift: 0.05,
+      wave: 0.012,
+      waves: 2.6,
+      flick: 0.018,
+      ragged: 0.09,
+      thin: 0.1,
+      rows: 9,
+    ),
+    const LowHairLook(LowStrands.ringlets, cut: 0.18, waves: 4, lock: 18),
+    0xFF8A4A24,
+  ),
+  _hair(
+    'low_hair_crimped',
+    'Big crimped hair',
+    const LowHair(
+      ends: [
+        0, 0.85, 15, 0.84, 30, 0.76, 45, 0.45, 60, -0.12, 75, -0.34, //
+        90, -0.36, 120, -0.55, 180, -0.62,
+      ],
+      full: [0, 0.034, 45, 0.056, 80, 0.086, 120, 0.076, 180, 0.062],
+      lift: 0.14,
+      wave: 0.007,
+      waves: 3.5,
+      ragged: 0.08,
+      thin: 0.05,
+      rows: 10,
+    ),
+    const LowHairLook(LowStrands.crimped, streaks: 0.4, cut: 0.1, waves: 10),
+    0xFFBE9658,
+    0xFFF0DCA8,
+  ),
+  _hair(
+    'low_hair_big_curls',
+    'Very big round curls',
+    const LowHair(
+      ends: [
+        0, 0.85, 15, 0.84, 30, 0.76, 45, 0.45, 60, 0.0, 75, -0.26, //
+        90, -0.3, 120, -0.42, 180, -0.46,
+      ],
+      full: [0, 0.03, 30, 0.05, 55, 0.082, 85, 0.115, 120, 0.1, 180, 0.075],
+      lift: 0.2,
+      wave: 0.006,
+      waves: 3,
+      ragged: 0.05,
+      thin: 0,
+      rows: 10,
+    ),
+    const LowHairLook(LowStrands.coils, part: 0),
+    0xFF9A4E2A,
+  ),
+  // ------------------------------------------------------------ coils
+  _hair(
+    'low_hair_afro',
+    'Big afro',
+    const LowHair(
+      ears: false,
+      puff: LowPuff(wide: 0.78, high: 0.76, deep: 0.76, y: 0.64, z: -0.09),
+    ),
+    const LowHairLook(LowStrands.coils),
+    0xFF221A18,
+  ),
+  _hair(
+    'low_hair_afro_short',
+    'Short afro',
+    const LowHair(
+      ears: true,
+      puff: LowPuff(
+        wide: 0.56,
+        high: 0.56,
+        deep: 0.58,
+        y: 0.69,
+        z: -0.07,
+        under: 6,
+      ),
+    ),
+    const LowHairLook(LowStrands.coils),
+    0xFF221A18,
+  ),
+  _hair(
+    'low_hair_curly_updo',
+    'Curls piled up, short sides',
+    const LowHair(
+      ears: true,
+      line: [
+        0, 0.82, 30, 0.82, 55, 0.8, 75, 0.78, 100, 0.76, 135, 0.7, 180, 0.62, //
+      ],
+      puff: LowPuff(
+        wide: 0.4,
+        high: 0.4,
+        deep: 0.56,
+        y: 0.98,
+        z: 0.03,
+        lump: 0.08,
+        under: 0,
+      ),
+    ),
+    const LowHairLook(LowStrands.coils, fade: true),
+    0xFF2A1E1C,
+  ),
+  _hair(
+    'low_hair_high_top',
+    'High top, faded sides',
+    const LowHair(
+      ears: true,
+      line: [
+        0, 0.845, 30, 0.84, 55, 0.8, 90, 0.78, 135, 0.76, 180, 0.72, //
+      ],
+      puff: LowPuff(
+        wide: 0.335,
+        high: 0.56,
+        deep: 0.44,
+        y: 0.8,
+        z: -0.05,
+        square: 6,
+        lump: 0.015,
+        under: 0,
+      ),
+    ),
+    const LowHairLook(LowStrands.coils, fade: true),
+    0xFF221A18,
+  ),
+  // ------------------------------------------------------------ braids
+  _hair(
+    'low_hair_box_braids',
+    'Long box braids',
+    const LowHair(
+      ends: [
+        ..._curtain, 60, -0.95, 75, -1.1, 90, -0.45, 105, -1.0, //
+        120, -1.3, 180, -1.45,
+      ],
+      full: [0, 0.012, 45, 0.018, 90, 0.026, 180, 0.028],
+      ragged: 0.02,
+      rows: 9,
+      thin: 0.1,
+    ),
+    const LowHairLook(
+      LowStrands.braids,
+      part: 0,
+      cut: 0.45,
+      waves: 8,
+      lock: 11.25,
+      streaks: 0.25,
+    ),
+    0xFF1E1A1C,
+    0xFF7A3FA8,
+  ),
+];

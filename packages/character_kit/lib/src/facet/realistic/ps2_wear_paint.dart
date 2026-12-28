@@ -105,7 +105,13 @@ class LowShoePaint extends LowPaint {
 }
 
 class LowHairPaint extends LowPaint {
-  const LowHairPaint._(this._cap, this._onHead);
+  const LowHairPaint._(this._cap, this._onHead) : look = null;
+
+  /// The locks of a style that is a piece of its own, drawn as [look].
+  LowHairPaint(LowHairLook this.look)
+    : _cap = ((o, p) => o.hairBrown),
+      _onHead = ((o, p, c, l, ear) => o.underHair(p, c, l));
+  final LowHairLook? look;
   final _Paint _cap;
 
   /// The hair (and its shade) on the head's own skin: the colour there

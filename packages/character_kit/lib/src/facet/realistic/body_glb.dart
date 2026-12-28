@@ -21,6 +21,7 @@ import '../cloth.dart' show legBends;
 import '../face_sets.dart';
 import '../gltf_export.dart' show FacetClip, facetBendExtras, facetFacesExtras;
 import '../mesh.dart' show facetJoints;
+import '../parts.dart' show PartSlot;
 import '../spec.dart';
 import 'body_bends.dart';
 import 'body_figure.dart';
@@ -422,6 +423,24 @@ RealisticBodyExport exportRealisticBody(
     materials.add(material('skirt', images.length - 1, cut: open));
   }
 
+  // The hair and the hat: each a picture and a material of its own.
+  final headMaterial = <RPart, int>{};
+  for (final p in body.headgear) {
+    final pic = LowHeadPicture.of(low!, p.page, design.face);
+    final size = lowPicture!.size;
+    headMaterial[p] = materials.length;
+    images.add({
+      'name': p.name,
+      'mimeType': 'image/png',
+      'bufferView': bin.image(
+        pic.open
+            ? rPng(pic.at(size), size, size)
+            : _pngRgb(pic.at(size), size, size),
+      ),
+    });
+    materials.add(material(p.name, images.length - 1, cut: pic.open));
+  }
+
   // ---- the skeleton: node 0 the figure, then the 17 joints in the
   // skeleton's order.
   final at = facetBindJoints(s);
@@ -524,6 +543,7 @@ RealisticBodyExport exportRealisticBody(
     ] else
       ...body.parts,
     ?skirt?.mesh,
+    ...body.headgear,
     for (final h in hands) h.part,
   ]) {
     if (p.triangles == 0) continue;
@@ -567,6 +587,7 @@ RealisticBodyExport exportRealisticBody(
             RPage.accessory => accessoryMaterial[p]!,
             RPage.under => 1,
             RPage.skirt => skirtMaterial,
+            RPage.hair || RPage.hat => headMaterial[p]!,
             RPage.skin => 0,
           },
         },
@@ -606,6 +627,13 @@ RealisticBodyExport exportRealisticBody(
           'slot': p.slot,
           'label': skirt.part.label,
           'hangs': true,
+        },
+        // (Hair and a hat: the same.)
+        if (headMaterial.containsKey(p)) ...{
+          'wear': low!.wear.at(PartSlot.values.byName(p.slot!))!.id,
+          'slot': p.slot,
+          'label': low.wear.at(PartSlot.values.byName(p.slot!))!.label,
+          'depthBias': p.page == RPage.hat ? 0.03 : 0.02,
         },
         // (An accessory: a piece of its own, to hide or swap.)
         if (acc != null) ...{

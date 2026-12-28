@@ -52,8 +52,13 @@ void main() {
           );
           expect(d.wear!.at(p.slot), same(p));
           final m = RealisticBody.build(d).ps2!;
+          // (Hair and a hat that are pieces of their own have a budget of
+          // their own: realistic_hair_test.dart.)
           expect(
-            m.triangleCount,
+            m.triangleCount -
+                m
+                    .headParts(d.spec)
+                    .fold<int>(0, (a, part) => a + part.triangles),
             inInclusiveRange(1500, 3000),
             reason: '${o.name} with ${p.id}',
           );
@@ -552,6 +557,10 @@ void main() {
       );
       Uint8List painted(RealisticDesign d) {
         final body = RealisticBody.build(d);
+        for (final part in body.headgear) {
+          if (part.slot != p.slot.name) continue;
+          return LowHeadPicture.of(body.ps2!, part.page, d.face).at(256);
+        }
         return body.skirt == null || p.slot != PartSlot.bottom
             ? Ps2Picture.of(body.ps2!, d.face, size: 128).rgba
             : LowSkirtPicture.of(
