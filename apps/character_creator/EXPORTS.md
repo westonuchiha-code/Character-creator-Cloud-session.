@@ -8539,6 +8539,11 @@ as the Effects page writes them, as authored (untinted, not voxel), and
 `rigs` when it uses any: `[{file, bytes, effects}]`, each rig's file and
 the effects it is for.
 
+A non-anime character is packed as its own creator exports it (its .glb
+and `clips` sidecar, `kind` `character`; `extras.model` `realistic` in the
+file). It has no `portraits`, `props` or `carried`, and no equip set: its
+clothes are its own skin (`test/pack_non_anime_test.dart`).
+
 A thing that could not be made has `name`, `kind` and `error` instead, and
 no files. Every file in the folder is listed in `pack.json`.
 Checked by `apps/character_creator/test/game_pack_test.dart` (one of each

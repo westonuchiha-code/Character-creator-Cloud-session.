@@ -45,6 +45,9 @@ import '../items/item_render.dart' show buildItemJob;
 import '../library.dart' show characterFromBytes;
 import '../monsters/monster_controller.dart' show monsterFromBytes;
 import '../monsters/monster_render.dart' show monsterGlbJob;
+import '../realistic/realistic_home.dart'
+    show isRealisticBytes, realisticFromBytes, realisticLockerExtra;
+import '../realistic/realistic_jobs.dart' show realisticExportJob;
 import '../render.dart' show facetGlbJob, gearGlbJob;
 import '../rides/ride_controller.dart' show rideFromBytes;
 import '../rides/ride_render.dart' show rideGlbJob;
@@ -88,6 +91,12 @@ String? packKindOf(AssetInfo info) {
   return packKinds.any((k) => k.$1 == kind) ? kind as String : null;
 }
 
+/// Whether an equip set can be made of the Locker's character [info]: a
+/// non-anime one's clothes are its own skin, with nothing to take off.
+bool hasEquipSet(AssetInfo info) =>
+    packKindOf(info) == 'character' &&
+    info.extra['model'] != realisticLockerExtra['model'];
+
 /// What the sidecar beside a .glb is called in the list file, by the
 /// suffix that replaces `.glb`.
 const _sidecarNames = {
@@ -118,6 +127,19 @@ PackFiles packThingJob(PackJob job) {
   final (kind, bytes, look) = job;
   switch (kind) {
     case 'character':
+      // (A non-anime one: the file its own creator writes, with no props
+      // or gear beside it.)
+      if (isRealisticBytes(bytes)) {
+        final glb = realisticExportJob((
+          realisticFromBytes(bytes).toJson(),
+          false,
+        ));
+        return (
+          glb: glb,
+          sidecars: {clipsSidecarSuffix: ?glbClipsSidecarBytes(glb)},
+          companions: const [],
+        );
+      }
       final d = characterFromBytes(bytes);
       final glb = facetGlbJob((d.toJson(), look));
       return (
@@ -663,7 +685,9 @@ Future<PackResult> writeGamePack(
     }
     final pics = <Map<String, Object?>>[];
     String? picsError;
-    if (portraits != null && t.kind == 'character') {
+    if (portraits != null &&
+        t.kind == 'character' &&
+        !isRealisticBytes(t.design)) {
       try {
         for (final e in (await portraits(t)).entries) {
           final path = '$packPortraitsFolder/$stem/${e.key}.png';
@@ -723,10 +747,10 @@ Future<PackResult> writeGamePack(
     });
   }
   // Equip sets: each picked character's, its outfits every character
-  // packed (but itself).
+  // packed (but itself; a non-anime one's clothes are its own skin).
   final outfits = [
     for (final t in things)
-      if (t.kind == 'character') t,
+      if (t.kind == 'character' && !isRealisticBytes(t.design)) t,
   ];
   for (final (i, e) in equipSets.indexed) {
     onProgress?.call(order.length + i, steps);

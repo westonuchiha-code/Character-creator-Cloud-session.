@@ -4594,6 +4594,8 @@ set now. A `pack.json` lists everything. Each character also gets, beside its fi
 the props its moves hold (the potion bottle...) and the weapons and shield
 it carries, each as its own `.glb`. Each monster gets its pictures and
 icons beside its file.
+A non-anime character goes in as its own creator exports it. It has no
+portraits and no equip set (its clothes are part of its body).
 A pack with characters or cars also gets `fit_profiles/racing.json`: what
 the fit markers in their files mean (which sizes suit which cars).
 A pack with a character (or with every effect ticked) also gets `energy/`:

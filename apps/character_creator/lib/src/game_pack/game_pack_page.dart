@@ -345,6 +345,7 @@ class GamePackPageState extends State<GamePackPage> {
   List<Widget> _list() {
     final all = things!;
     final characters = all['character']!;
+    final dressed = characters.where(hasEquipSet).toList();
     return [
       // Beside the designs: what no Locker design holds, and the pictures.
       CheckboxListTile(
@@ -512,10 +513,10 @@ class GamePackPageState extends State<GamePackPage> {
         ),
       // An equip set per player character ticked: its bare body and the
       // clothes of every character packed (and its own), fitted to it.
-      if (characters.isNotEmpty) ...[
+      if (dressed.isNotEmpty) ...[
         Padding(
           padding: const EdgeInsets.fromLTRB(12, 10, 4, 0),
-          child: Text('Equip sets (${characters.length})', style: Cc.head(15)),
+          child: Text('Equip sets (${dressed.length})', style: Cc.head(15)),
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(12, 2, 12, 4),
@@ -525,7 +526,7 @@ class GamePackPageState extends State<GamePackPage> {
             style: Cc.label(12, color: Cc.dim),
           ),
         ),
-        for (final a in characters)
+        for (final a in dressed)
           CheckboxListTile(
             key: ValueKey('pack equip ${a.id}'),
             dense: true,
