@@ -805,10 +805,13 @@ abstract final class FacetParts {
     ];
   }
 
-  /// The low-poly (non-anime) figures' parts of [slot].
+  /// The low-poly (non-anime) figures' parts of [slot] a creator offers.
   static List<LowPart> lowIn(PartSlot slot) {
     _ensure();
-    return [...?_parts[slot]?.values.whereType<LowPart>()];
+    return [
+      for (final p in _parts[slot]?.values ?? const <FacetPart>[])
+        if (p is LowPart && p.listed) p,
+    ];
   }
 
   static LowPart? lowPart(PartSlot slot, String? id) {

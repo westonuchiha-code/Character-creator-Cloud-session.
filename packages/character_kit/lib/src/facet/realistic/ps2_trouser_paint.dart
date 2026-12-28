@@ -858,16 +858,7 @@ extension _TrouserPaint on _Ps2Painter {
 
   // The bare leg below the hem; its shade [dark] under the cloth.
   _Rgb _shin(_At p, double dark) {
-    final psi = p.col % 360, kn = f.kneeY;
-    var l = _Ps2Painter.lit(p);
-    final front = rBell(psi > 180 ? psi - 360 : psi, 45);
-    // The kneecap and the hollow behind it, the shin's long light, the
-    // calf round behind.
-    l += 0.05 * front * rBell(p.y - kn - 0.004, 0.03);
-    l -= 0.07 * front * rBell(p.y - kn + 0.045, 0.018);
-    l -= 0.07 * rBell(psi - 180, 40) * rBell(p.y - kn, 0.04);
-    l += 0.04 * front * rBell(p.y - kn * 0.55, 0.13);
-    l -= 0.07 * rBell(psi - 270, 45);
+    var l = _Ps2Painter.lit(p) + _legForm(p);
     l -= 0.28 * dark;
     return skinLit(l);
   }

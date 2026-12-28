@@ -5360,7 +5360,9 @@ A chooses, B closes):
   first (Lime and violet, Tangerine and teal, Night bus...), then a row for
   every colour of its own (the tee: main, stripes, long sleeves, sleeve
   print), where A opens the palette and any colour you mix, and **Reset
-  colours**. **Outfit** puts on a whole ready-made look. The underwear pages
+  colours**. **Hair** has a beanie, a ponytail, a shaggy cut and a **Shaved
+  head** (short stubble in the hair's colour, on either body). **Outfit** puts
+  on a whole ready-made look. The underwear pages
   show your character without the clothes over it; they stay on. Neck, Wrist,
   Top and Bottoms can be None.
   **Top** has 24 more beside the first ones: printed tees (star, sunset,
