@@ -8732,6 +8732,18 @@ kneeling; and the fattest legs over the smallest feet are
 marked in every shoe with a collar but the puffy skate shoes and the grind
 shoes.
 
+### What a body is meant for: `fitMarkers.body`
+
+A small or far-stretched body is for **background characters** (children,
+goblins and the like) that do a few simple things, not for a character that
+is played. Its .glb says so in `extras.fitMarkers.body`: `marker` `yellow`,
+`use` `"npc"`, `blocks: false`, and one conflict with `code` `small` (the
+Mini frame), `veryShort` or `veryTall` (the height and legs sliders both at
+their far end) and `says`. Every move is still in the file, but not every
+move, garment, spell or vehicle looks right on it, and those are not worked
+on further: pick from what does. Any other body has no `fitMarkers.body`.
+Test: `test/body_use_test.dart`.
+
 ### Moves (a body running into itself): `fitMarkers.moves`
 
 Every move plays on every character, but not every body can do every

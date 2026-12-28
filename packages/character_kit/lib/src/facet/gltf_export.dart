@@ -991,14 +991,19 @@ FacetGlbInfo exportFacetGlbInfo(
         'clips': {for (final c in clips) c.name: _clipExtras(c)},
       ...extras,
       // (Which clips run the body into itself: EXPORTS.md, Fit markers.)
-      if (movesFitFileExtras({
-            for (final c in clips)
-              if (c.extras['fit'] case final Map<String, Object?> f) c.name: f,
-          })
-          case final moves?)
+      if ((
+            movesFitFileExtras({
+              for (final c in clips)
+                if (c.extras['fit'] case final Map<String, Object?> f)
+                  c.name: f,
+            }),
+            bodyUseExtras(design),
+          )
+          case (final moves, final body) when moves != null || body != null)
         'fitMarkers': {
           ...?(extras['fitMarkers'] as Map<String, Object?>?),
-          movesFitProfile: moves,
+          movesFitProfile: ?moves,
+          bodyUseProfile: ?body,
         },
       // (The lighting look it was shown in: EXPORTS.md, Lighting.)
       if (design?['lighting'] case final String look) 'lighting': look,

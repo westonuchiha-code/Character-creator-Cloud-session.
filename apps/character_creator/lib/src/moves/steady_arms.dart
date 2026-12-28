@@ -414,11 +414,12 @@ void _steady(
           [for (var x = a; x < b; x += 1 / 60) step(x, 2)].fold(0.0, math.max);
       final speed = fast > 0 ? 0.0 : top() * 0.93;
       // Where the hand has to be all the same: at a blow or a touch
-      // ([marks]), and where the move turns it round or lands it.
+      // ([marks]), and, while there is a choice of ways ([calm]), where the
+      // move turns it round or lands it.
       final kept = <(double, Vector3, double)>[
         for (final m in marks)
           if (m > a && m < b) (m, handAt(m), 0.01 * size),
-        for (var x = a + 1 / 60; x < b - 1 / 60; x += 1 / 60)
+        for (var x = a + 1 / 60; calm && x < b - 1 / 60; x += 1 / 60)
           if ((x - t).abs() > 0.07)
             if ((handAt(x) - handAt(x - 1 / 30), handAt(x + 1 / 30) - handAt(x))
                 case (final came, final goes)

@@ -49,3 +49,46 @@ Map<String, Object?>? movesFitFileExtras(
     },
   };
 }
+
+/// The profile's name under `extras.fitMarkers` that says what a body is
+/// meant for.
+const bodyUseProfile = 'body';
+
+/// The file's `fitMarkers.body` for the character [design] (its JSON): the
+/// small body (children, goblins) and the sliders' far ends, short or tall,
+/// are for background characters that do a few simple things, not for one
+/// that is played; null for any other body.
+Map<String, Object?>? bodyUseExtras(Map<String, Object?>? design) {
+  if (design == null) return null;
+  final p = design['proportions'];
+  double slider(String k) => p is Map ? (p[k] as num?)?.toDouble() ?? 1 : 1;
+  final height = slider('height'), legs = slider('legs');
+  final String code, what;
+  if (height <= 0.87 && legs <= 0.87) {
+    (code, what) = ('veryShort', 'very short');
+  } else if (height >= 1.13 && legs >= 1.13) {
+    (code, what) = ('veryTall', 'very tall');
+  } else if (design['body'] == 'kid') {
+    (code, what) = ('small', 'small');
+  } else {
+    return null;
+  }
+  return {
+    'profile': bodyUseProfile,
+    'version': 'fit-profile/1',
+    'blocks': false,
+    'marker': 'yellow',
+    'use': 'npc',
+    'conflicts': [
+      {
+        'code': code,
+        'level': 'yellow',
+        'says':
+            'A $what body, made for background characters (children, goblins '
+            'and the like) that do a few simple things. Not every move, '
+            'garment, spell or vehicle works on it: pick from what looks '
+            'right, and use another body for a character that is played.',
+      },
+    ],
+  };
+}
