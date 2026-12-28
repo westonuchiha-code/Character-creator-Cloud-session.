@@ -133,8 +133,8 @@ const ps2BustFull = 0.026;
 
 /// The corner [c] of the figure [f] as [shape] and the [tweaks] with a
 /// form of their own on it make it, still at the figure's own size (the
-/// shared sliders then fit it). [drape]: how loose the cloth of one of
-/// `ps2_tops.dart`'s is (0-1): it falls from a big chest, not in under it.
+/// shared sliders then fit it). [drape]: how loose the cloth of a
+/// top is (0-1): it falls from a big chest, not in under it.
 V3 ps2Shaped(
   RCorner c,
   RFigure f,

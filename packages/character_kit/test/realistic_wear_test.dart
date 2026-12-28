@@ -301,8 +301,6 @@ void main() {
   test('a top is round over a chest of any size, not a point', () {
     const sex = RealisticSex.female;
     for (final p in lowParts.where((p) => p.slot == PartSlot.top)) {
-      final cut = (p.cut as LowTopCut).shape;
-      if (cut == null) continue;
       final out = <double>[];
       for (final bust in const [-1.0, 0.0, 1.0]) {
         final d = RealisticDesign(

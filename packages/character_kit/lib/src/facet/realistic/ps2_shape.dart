@@ -442,6 +442,9 @@ class Ps2Model {
     1.05, 0.23, 1.0,
   ];
 
+  // The corners on the straight line between two others (`_chestRows`).
+  final _between = <({int id, int over, int under, double k})>[];
+
   late double _crotchY;
   late List<int> _crotchRing, _neckRing, _armLoop;
 
@@ -528,6 +531,17 @@ class Ps2Model {
         ..weight = {FJ.chest: 1 - share, FJ.upperArmL + 3: share}
         ..arm = 0.5
         ..side = -1;
+    }
+    for (final b in _between) {
+      final p = corners[b.over], q = corners[b.under];
+      corners[b.id]
+        ..at = _add(_mul(p.at, 1 - b.k), _mul(q.at, b.k))
+        ..weight = {
+          for (final j in {...p.weight.keys, ...q.weight.keys})
+            j: _lerp(p.weight[j] ?? 0, q.weight[j] ?? 0, b.k),
+        }
+        ..arm = _lerp(p.arm, q.arm, b.k)
+        ..side = p.side;
     }
     _sheet(
       'trunk',
@@ -1382,10 +1396,8 @@ class Ps2Model {
           shape,
           tweaks,
           bare: f.female && identical(top, LowTopCut.bare),
-          drape: switch (top.shape) {
-            final cut? => rSmooth(0.007, 0.024, cut.ease),
-            null => null,
-          },
+          // (The first tops keep their own smaller chests.)
+          drape: top.shape != null || tweaks.bust > 0 ? top.drape : null,
         ),
       );
       // (However thick the legs are made, each stays on its own side.)
@@ -1393,6 +1405,11 @@ class Ps2Model {
         p = (0.0006 * c.side, p.$2, p.$3);
       }
       at.add(p);
+    }
+    if (tweaks.bust <= 0) {
+      for (final b in _between) {
+        at[b.id] = _add(_mul(at[b.over], 1 - b.k), _mul(at[b.under], b.k));
+      }
     }
     final nor = List<V3>.filled(at.length, (0.0, 0.0, 0.0));
     for (final s in [...sheets, ...handSheets.values.expand((l) => l)]) {

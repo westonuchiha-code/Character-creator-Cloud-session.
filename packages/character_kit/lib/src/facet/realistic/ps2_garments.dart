@@ -23,6 +23,33 @@ typedef _LegRing = void Function(
 typedef _ArmRing = void Function(double t, double ease);
 
 extension _Ps2Garments on Ps2Model {
+  // Rows for her chest between two of a top's own, on the straight line
+  // from one to the other: the top is as it was until a bigger chest is
+  // set, which then has rows enough to be round.
+  void _chestRows(
+    _Row row,
+    (double, V3 Function(double)) over,
+    (double, V3 Function(double)) under,
+    List<double> places,
+  ) {
+    if (!f.female) return;
+    const cols = Ps2Model.trunkCols;
+    final first = corners.length, next = first + places.length * cols;
+    for (final (i, d) in places.indexed) {
+      final y = f.chestY + d * _size;
+      final k = (y - over.$1) / (under.$1 - over.$1);
+      for (var j = 0; j < cols; j++) {
+        _between.add((
+          id: first + i * cols + j,
+          over: first - cols + j,
+          under: next + j,
+          k: k,
+        ));
+      }
+      row(y, (deg) => _add(_mul(over.$2(deg), 1 - k), _mul(under.$2(deg), k)));
+    }
+  }
+
   // ------------------------------------------------ the hoodie
 
   void _hoodieTrunk(
@@ -134,12 +161,18 @@ extension _Ps2Garments on Ps2Model {
       final p = hood(cloth(sh - 0.028, 0.014, box: 0.1)(deg), deg, 0.08, 44);
       return (p.$1, p.$2 - 0.016 * rSmooth(0.2, 1, front(deg)), p.$3);
     });
-    row(
-      sh - 0.082,
-      (deg) => hood(cloth(sh - 0.082, 0.022, box: 0.2)(deg), deg, 0.062, 50),
-    );
-    row(ch - 0.01, (deg) => hood(cloth(ch - 0.01, 0.026)(deg), deg, 0.02));
-    row((ch + sp) / 2, cloth((ch + sp) / 2, 0.026));
+    V3 above(double deg) =>
+        hood(cloth(sh - 0.082, 0.022, box: 0.2)(deg), deg, 0.062, 50);
+    V3 chest(double deg) => hood(cloth(ch - 0.01, 0.026)(deg), deg, 0.02);
+    final below = cloth((ch + sp) / 2, 0.026);
+    row(sh - 0.082, above);
+    _chestRows(row, (sh - 0.082, above), (ch - 0.01, chest), const [0.027]);
+    row(ch - 0.01, chest);
+    _chestRows(row, (ch - 0.01, chest), ((ch + sp) / 2, below), const [
+      -0.036,
+      -0.062,
+    ]);
+    row((ch + sp) / 2, below);
     row(sp, cloth(sp, 0.024));
     // (It blouses over its ribbed band.)
     final hem = hoodieHem;
@@ -601,9 +634,14 @@ extension _Ps2Garments on Ps2Model {
       final p = cloth(sh - 0.026 * s, 0.009, box: 0.08)(deg);
       return (p.$1, p.$2 - 0.016 * s * rSmooth(0.2, 1, front(deg)), p.$3);
     });
-    row(sh - 0.076 * s, cloth(sh - 0.076 * s, 0.013, box: 0.2));
-    row(ch, cloth(ch, 0.015, box: 0.4));
-    row((ch + sp) / 2, cloth((ch + sp) / 2, 0.016));
+    final above = cloth(sh - 0.076 * s, 0.013, box: 0.2);
+    final chest = cloth(ch, 0.015, box: 0.4);
+    final below = cloth((ch + sp) / 2, 0.016);
+    row(sh - 0.076 * s, above);
+    _chestRows(row, (sh - 0.076 * s, above), (ch, chest), const [0.03]);
+    row(ch, chest);
+    _chestRows(row, (ch, chest), ((ch + sp) / 2, below), const [-0.031, -0.06]);
+    row((ch + sp) / 2, below);
     row(sp, cloth(sp, 0.017));
     // (Below the hips it goes with the thighs, as the cloth lying on them
     // does.)
@@ -962,6 +1000,7 @@ class LowTopCut extends LowCut {
     this.covered = true,
     this.neckFoot = (1, 1),
     this.overSleeve = 0,
+    this.drape,
   }) : shape = null,
        longSleeves = covered,
        overHips = covered;
@@ -980,7 +1019,8 @@ class LowTopCut extends LowCut {
       neckFoot = cut.neck == LowNeck.crew || cut.neck == LowNeck.collar
           ? const (1.06, 1.04)
           : const (1, 1),
-      overSleeve = cut.long ? 0.009 : 0;
+      overSleeve = cut.long ? 0.009 : 0,
+      drape = rSmooth(0.007, 0.024, cut.ease);
 
   final LowTop? shape;
 
@@ -1011,6 +1051,10 @@ class LowTopCut extends LowCut {
   /// How far a watch stands off the arm to clear its sleeve.
   final double overSleeve;
 
+  /// How loose it is on her chest (0-1): it falls from a big one, not in
+  /// under it. Null: skin.
+  final double? drape;
+
   static final hoodie = LowTopCut._(
     (m) => math.min(m.f.crotchY - 0.025, m.hoodieHem - 0.04),
     (m, row, lower) => m._hoodieTrunk(row, lower),
@@ -1019,6 +1063,7 @@ class LowTopCut extends LowCut {
     armEase: 0.01,
     neckFoot: (1.2, 1.12),
     overSleeve: 0.013,
+    drape: 0.8,
   );
   static final cropTank = LowTopCut._(
     (m) => m.f.crotchY - (m.loose ? 0.026 : 0.014),
@@ -1027,6 +1072,7 @@ class LowTopCut extends LowCut {
     (m) => m.f.armRoot,
     armEase: -0.002,
     covered: false,
+    drape: 0,
   );
 
   /// No top on.
@@ -1046,6 +1092,7 @@ class LowTopCut extends LowCut {
     armEase: 0.013,
     neckFoot: (1.06, 1.04),
     overSleeve: 0.0085,
+    drape: 0.6,
   );
 }
 
