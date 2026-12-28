@@ -8,15 +8,18 @@
 ///
 /// Its textures are few and shared: one grey-white picture a stuff
 /// (`rl_<stuff>`), tinted by each part's own colour, and a drawn picture
-/// (a label, a dial, a poster) greyed (`rp_<id>`).
+/// (a label, a dial, a poster) as clean print (`rp_<id>`,
+/// realistic_pictures.dart).
 library;
 
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'catalogue.dart' show roomObjectType;
 import 'dungeon_finishes.dart' show dungeonPhotoTile;
 import 'finishes.dart';
 import 'nature_photos.dart' show naturePhotoTile;
+import 'realistic_pictures.dart' show plainPrint, printedPicture, printedSize;
 import 'skater_art.dart' show RoomTexture, roomTextures;
 
 /// What a surface is made of in the realistic look: its photo [tile],
@@ -45,8 +48,11 @@ enum RealStuff {
   shrub('shrub', 0.6),
   bark('bark', 0.6),
   rock('rock', 0.7),
+  food('stucco', 0.12, grain: 0.3, stain: 0.15),
+  cleanMetal('propSteel', 0.5, grain: 0.35, stain: 0.2),
+  snow('stucco', 1.4, grain: 0.35, stain: 0.12),
 
-  /// A drawn picture: kept, greyed.
+  /// A drawn picture: kept, as clean print.
   picture('', 1);
 
   const RealStuff(
@@ -144,6 +150,7 @@ int naturalColour(int c, {bool strong = false}) {
       ? math.min(s * 0.78, 0.72)
       : math.min(s * (0.75 - 0.3 * paint), h > 65 && h < 150 ? 0.4 : 0.3);
   l = strong ? 0.09 + l * 0.7 : 0.09 + l * (0.8 - 0.2 * paint);
+  s = _thin(s, l, chroma * 1.15);
   return (c & 0xFF000000) |
       (_mix(
             _fromHsl(h, s, l),
@@ -152,6 +159,94 @@ int naturalColour(int c, {bool strong = false}) {
           ) &
           0xFFFFFF);
 }
+
+/// Painted metal and plastic: as [naturalColour], but orange and yellow
+/// enamel fades to ochre, not to the brown of wood.
+int _enamelColour(int c) {
+  final (h, s, l) = _hsl(c);
+  final old = naturalColour(c);
+  if (h < 12 || h > 58) return old;
+  final chroma = s * (1 - (2 * l - 1).abs());
+  final pure = ((chroma - 0.35) / 0.2).clamp(0.0, 1.0);
+  return (c & 0xFF000000) | (_mix(old, goodsColour(c), 0.55 * pure) & 0xFFFFFF);
+}
+
+/// [s], or less where lightness [l] would make it more colourful than
+/// [most]: a white made darker stays white.
+double _thin(double s, double l, double most) =>
+    math.min(s, most / math.max(1e-3, 1 - (2 * l - 1).abs()));
+
+/// [c] as something bought is: a tool, a toy, a can, a painted machine, a
+/// printed box. Its own hue, its ink or plastic only a little duller than
+/// a drawing's.
+int goodsColour(int c) {
+  final (h, s, l) = _hsl(c);
+  final chroma = s * (1 - (2 * l - 1).abs());
+  final to = 0.05 + l * 0.86;
+  return (c & 0xFF000000) |
+      (_mix(
+            _fromHsl(h, _thin(math.min(s * 0.8, 0.66), to, chroma), to),
+            0xFF8A7C66,
+            0.05,
+          ) &
+          0xFFFFFF);
+}
+
+/// The paint, plastic and leather of a car or an Item Creator item
+/// ([realisticPage]): any colour a game or a person picked is still that
+/// colour, as it is out of doors after some years.
+int agedColour(int c) {
+  final (h, s, l) = _hsl(c);
+  final chroma = s * (1 - (2 * l - 1).abs());
+  final to = 0.04 + l * 0.8;
+  return (c & 0xFF000000) |
+      (_mix(
+            _fromHsl(h, _thin(math.min(s * 0.66, 0.5), to, chroma * 0.9), to),
+            0xFF8A7C66,
+            0.07,
+          ) &
+          0xFFFFFF);
+}
+
+/// Food keeps its colour: only the brightest is a little calmer.
+int _foodColour(int c) {
+  final (h, s, l) = _hsl(c);
+  final chroma = s * (1 - (2 * l - 1).abs());
+  final to = 0.03 + l * 0.92;
+  return _fromHsl(h, _thin(math.min(s * 0.88, 0.78), to, chroma), to);
+}
+
+int _snowColour(int c) {
+  final l = _hsl(c).$3;
+  return _mix(0xFF9FAAB8, 0xFFF4F5F5, ((l - 0.35) / 0.6).clamp(0.0, 1.0));
+}
+
+/// The groups of the catalogue whose things are bought goods or painted
+/// machines ([goodsColour]), not old furniture and buildings.
+const _goodsGroups = {
+  'Electronics', 'Small things', 'Clothes', 'Arcade', 'Rides', 'Shop', //
+  'Games',
+  'Garage tools',
+  'Beach',
+  'Winter',
+  'Industrial',
+  'Track',
+  'Road signs',
+};
+
+final _kinds = <String, String>{};
+
+/// 'food', 'goods' or '' for an object of [type].
+String _kindOf(String type) => _kinds[type] ??= () {
+  final t = roomObjectType(type);
+  if (t == null) return '';
+  if (type == 'hlFruitCrate') return 'food';
+  if (t.group == 'Small things' &&
+      ['bk', 'fd', 'ck', 'ch'].any(type.startsWith)) {
+    return 'food';
+  }
+  return _goodsGroups.contains(t.group) ? 'goods' : '';
+}();
 
 int _woodColour(int c) {
   final l = _hsl(c).$3;
@@ -199,15 +294,51 @@ const _stuffByTexture = <String, RealStuff>{
   'ag_brushed': RealStuff.steel,
 };
 
-/// Drawn pictures that are cartoons (stickers on a fridge door): in the
-/// realistic look the plain painted thing under them, in the picture's
-/// own commonest colour.
+/// Drawn pictures that are cartoons (stars and bolts painted on a door, a
+/// locker, a claw machine): in the realistic look the plain painted
+/// thing under them, in the picture's own commonest colour.
 const realPlainPictures = <String, RealStuff>{
   'kt_fridge_main': RealStuff.paintedMetal,
   'kt_fridge_top': RealStuff.paintedMetal,
   'kt_door_star': RealStuff.paintedWood,
   'kt_door_bolt': RealStuff.paintedWood,
+  'kt_range_side': RealStuff.paintedMetal,
+  'kt_range_splash': RealStuff.paintedMetal,
+  'kt_chair_back': RealStuff.paintedWood,
+  'kt_chair_seat': RealStuff.paintedWood,
+  'kt_table_edge': RealStuff.steel,
+  'kt_pot': RealStuff.ceramic,
+  'gr_locker_pink': RealStuff.paintedMetal,
+  'gr_locker_teal': RealStuff.paintedMetal,
+  'gr_locker_lime': RealStuff.paintedMetal,
+  'gr_arcade_side_star': RealStuff.paintedMetal,
+  'gr_arcade_side_flame': RealStuff.paintedMetal,
+  'gr_vend_side': RealStuff.paintedMetal,
+  'gr_bench_top': RealStuff.wood,
+  'gr_can_bolt': RealStuff.paintedMetal,
+  'gr_can_star': RealStuff.paintedMetal,
+  'gr_can_drip': RealStuff.paintedMetal,
+  'gr_sofa_tape': RealStuff.cloth,
+  'gr_pillow_check': RealStuff.cloth,
+  'deck_alien': RealStuff.paintedWood,
+  'deck_star': RealStuff.paintedWood,
+  'deck_wave': RealStuff.paintedWood,
+  'ac_clg_front_blank': RealStuff.paintedMetal,
+  'ac_clg_side_blank': RealStuff.paintedMetal,
+  'ac_cnd_front_blank': RealStuff.paintedMetal,
+  'ac_sqt_front_blank': RealStuff.paintedMetal,
+  'ac_twn_front_blank': RealStuff.paintedMetal,
+  'rd_tail': RealStuff.paintedMetal,
+  'rd_tail_cream': RealStuff.paintedMetal,
+  'rd_tail_lilac': RealStuff.paintedMetal,
+  'rd_tail_mustard': RealStuff.paintedMetal,
+  'rd_tail_pink': RealStuff.paintedMetal,
+  'rd_tail_teal': RealStuff.paintedMetal,
 };
+
+/// What drawn picture [id] (or a colourway's `<id>@<colour>`) is painted
+/// over with; null: it is kept.
+RealStuff? realPlainOf(String? id) => realPlainPictures[id?.split('@').first];
 
 /// What wooden things' names say (paint on them is paint on wood).
 const _wooden = [
@@ -225,15 +356,23 @@ RealStuff realStuffOf(String type, String? texture, int colour) {
   if (texture != null) {
     // (A colourway's repainted picture, `<id>@<colour>`, is as its own.)
     final id = texture.split('@').first;
+    if (id == 'snow') return RealStuff.snow;
     if (id == 'worn' || id == 'ph_enamel') {
       return _wooden.any(on) ? RealStuff.paintedWood : RealStuff.paintedMetal;
     }
-    if (_stuffByTexture[id] case final s?) return _painted(s, colour);
+    if (_stuffByTexture[id] case final s?) {
+      // (Something bought is newer than an old house's fittings.)
+      final kind = _kindOf(type);
+      if (kind == 'goods' && s == RealStuff.steel) return RealStuff.cleanMetal;
+      if (kind != '' && s == RealStuff.paper) return RealStuff.food;
+      return _painted(s, colour);
+    }
     if (realPlainPictures[id] case final s?) return s;
     // (The rest of the owner's photo tiles are cloths.)
     if (id.startsWith('ph_')) return RealStuff.cloth;
     return RealStuff.picture;
   }
+  if (_kindOf(type) == 'food') return RealStuff.food;
   final (h, s, l) = _hsl(colour);
   final green = h > 70 && h < 170 && s > 0.15;
   if (on('rug') || on('sofa') || on('armchair') || on('curtain')) {
@@ -300,9 +439,26 @@ int realColourOf(RealStuff s, int c, String type) {
       t.contains('postbox') ||
       t.contains('trafficlight') ||
       t.contains('extinguisher');
+  final kind = _kindOf(type);
+  final food = kind == 'food', goods = kind == 'goods' && !warning;
   return switch (s) {
+    RealStuff.snow => _snowColour(c),
+    RealStuff.food => _foodColour(c),
+    RealStuff.cleanMetal => goodsColour(c),
     RealStuff.picture =>
-      c & 0xFFFFFF == 0xFFFFFF ? c : _mix(naturalColour(c), 0xFFFFFFFF, 0.12),
+      c & 0xFFFFFF == 0xFFFFFF
+          ? c
+          : food
+          ? _foodColour(c)
+          : goods
+          ? goodsColour(c)
+          : _mix(naturalColour(c), 0xFFFFFFFF, 0.12),
+    RealStuff.ceramic ||
+    RealStuff.plastic ||
+    RealStuff.cloth ||
+    RealStuff.paper ||
+    RealStuff.paintedMetal ||
+    RealStuff.paintedWood when goods || food => goodsColour(c),
     RealStuff.wood || RealStuff.boards => _woodColour(c),
     RealStuff.bark => _mix(naturalColour(c), 0xFF5A4838, 0.5),
     RealStuff.card => _mix(naturalColour(c), 0xFFA8875E, 0.5),
@@ -314,6 +470,8 @@ int realColourOf(RealStuff s, int c, String type) {
     RealStuff.rust => _mix(naturalColour(c), 0xFF7A5238, 0.5),
     RealStuff.rock ||
     RealStuff.concrete => _mix(naturalColour(c), 0xFF8C857A, 0.3),
+    RealStuff.paintedMetal ||
+    RealStuff.plastic when !warning => _enamelColour(c),
     _ => naturalColour(c, strong: warning),
   };
 }
@@ -332,6 +490,37 @@ int pictureColour(String id) => _common[id] ??= () {
   return count.entries.reduce((a, b) => a.value >= b.value ? a : b).key;
 }();
 final _common = <String, int>{};
+
+/// The colour that texture [id] itself is, all of it together, where it
+/// is a material with a colour of its own (null: grey, its parts' own
+/// colours tint it).
+int? realTextureTint(String? id) {
+  if (id == null || !_stuffByTexture.containsKey(id.split('@').first)) {
+    return null;
+  }
+  return _tints.putIfAbsent(id, () {
+    final px = roomTextures[id]?.pixels;
+    if (px == null) return null;
+    var r = 0, g = 0, b = 0;
+    for (final c in px) {
+      r += c >> 16 & 255;
+      g += c >> 8 & 255;
+      b += c & 255;
+    }
+    final n = px.length;
+    final hi = math.max(r, math.max(g, b)), lo = math.min(r, math.min(g, b));
+    return (hi - lo) / n < 30 ? null : _rgb(r / n, g / n, b / n);
+  });
+}
+
+final _tints = <String, int?>{};
+
+/// [a] seen through [b] (both opaque).
+int realTinted(int a, int b) => _rgb(
+  (a >> 16 & 255) * (b >> 16 & 255) / 255,
+  (a >> 8 & 255) * (b >> 8 & 255) / 255,
+  (a & 255) * (b & 255) / 255,
+);
 
 double Function(double x, double y) _tileAt(String name) {
   final (size, tile) = naturePhotoTile(name) ?? dungeonPhotoTile(name)!;
@@ -379,7 +568,7 @@ Uint32List _stuffPixels(RealStuff s) {
 final _made = <String, RoomTexture>{};
 
 /// The realistic look's texture [id] (`rl_<stuff>`, or `rp_<id>`: drawn
-/// picture `<id>` greyed), made once and kept. Null: not one of them.
+/// picture `<id>` as print), made once and kept. Null: not one of them.
 RoomTexture? realisticTexture(String id) {
   if (_made[id] case final t?) return t;
   if (id.startsWith('rl_')) {
@@ -395,18 +584,63 @@ RoomTexture? realisticTexture(String id) {
   if (!id.startsWith('rp_')) return null;
   final from = roomTextures[id.substring(3)];
   if (from == null) return null;
-  return _made[id] = RoomTexture.derived(id, from, (px) {
-    final memo = <int, int>{};
-    // (Something spilled is oil or dirty water, not paint.)
-    final spill = id.contains('spill') || id.contains('splat');
-    int real(int c) => spill
+  final own = id.substring(3).split('@').first;
+  if (plainPrint(own) case final draw?) {
+    var k = 1;
+    while (math.max(from.w, from.h) * k < realTextureSize) {
+      k *= 2;
+    }
+    final w = from.w * k, h = from.h * k;
+    return _made[id] = RoomTexture.printed(id, w, h, () {
+      final cut = Uint8List.fromList([
+        for (var y = 0; y < h; y++)
+          for (var x = 0; x < w; x++) from.clear[(y ~/ k) * from.w + x ~/ k],
+      ]);
+      return (draw(w, h, cut), cut);
+    });
+  }
+  // (What is painted on furniture is muted with it; what is printed, or
+  // on goods, keeps its ink.)
+  final old = _oldPictures.any(own.startsWith);
+  final sign = own.startsWith('road_sign');
+  final spill = own.contains('spill') || own.contains('splat');
+  final food = _foodPictures.any(own.startsWith);
+  // (Something spilled is oil or dirty water, not paint.)
+  int ink(int c) {
+    final real = spill
         ? _mix(naturalColour(c), 0xFF35302B, 0.72)
-        : _mix(naturalColour(c, strong: true), naturalColour(c), 0.55);
-    return Uint32List.fromList([
-      for (final c in px) memo[c] ??= (c & 0xFF000000) | (real(c) & 0xFFFFFF),
-    ]);
+        : food
+        ? _foodColour(c)
+        : old
+        ? _mix(naturalColour(c, strong: true), naturalColour(c), 0.55)
+        : sign
+        ? _mix(c, goodsColour(c), 0.6)
+        : goodsColour(c);
+    return (c & 0xFF000000) | (real & 0xFFFFFF);
+  }
+
+  final (w, h) = printedSize(from.w, from.h);
+  return _made[id] = RoomTexture.printed(id, w, h, () {
+    final (_, _, px, clear) = printedPicture(
+      from.pixels,
+      from.clear,
+      from.w,
+      from.h,
+      ink,
+    );
+    return (px, clear);
   });
 }
+
+/// The drawn pictures (by how their names start) that are on furniture,
+/// walls and cloth, muted as those are.
+const _oldPictures = [
+  'kt_', 'gr_', 'quilt', 'pillow', 'beanbag', 'bb_', 'rug', 'graffiti', //
+  'decal', 'pd_', 'dg_', 'hm_', 'nt_', 'ac_brick', 'gt_',
+];
+
+/// Food's.
+const _foodPictures = ['bk_', 'fd_', 'ck_', 'ch_'];
 
 /// Finish [f]'s picture [px] in the realistic look: its own planks,
 /// tiles or paper, muted, its texels blended (at least

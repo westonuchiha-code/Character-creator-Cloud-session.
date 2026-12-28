@@ -138,7 +138,7 @@ RoomModel _realisticModel(RoomModel m) {
         e.key: realisticFinish(e.value.$1, e.value.$2, material: e.key),
     },
     m.lights,
-    items: m.items,
+    items: {for (final e in m.items.entries) e.key: realisticItem(e.value)},
   );
 }
 
@@ -245,6 +245,9 @@ RoomPart _realisticThing(RoomPart p, String type) {
 /// in parts of their own under it (`<name>_<stuff>`).
 RoomPart _realisticOwn(RoomPart p, String type, _Shade? shade) {
   final mesh = p.mesh;
+  if (mesh != null && itemMaterialOf(p.material) != null) {
+    return _as(p, mesh: softLight(mesh));
+  }
   if (mesh == null || _keepsMaterial(p.material)) return _as(p);
   final cols = mesh.colors;
   if (p.material == 'backdrop' ||
@@ -264,7 +267,11 @@ RoomPart _realisticOwn(RoomPart p, String type, _Shade? shade) {
       ? p.material.substring(4)
       : null;
   if (texture == null && p.material != 'objects') return _as(p);
-  final plain = realPlainPictures[texture];
+  final plain = realPlainOf(texture);
+
+  // (A picture that has a colour of its own, brown wood: seen in it.)
+  final own = realTextureTint(texture);
+  int seen(int c) => own == null ? c : realTinted(c, own);
 
   // Every triangle's stuff, by its first corner's colour.
   final ix = mesh.indices;
@@ -272,7 +279,7 @@ RoomPart _realisticOwn(RoomPart p, String type, _Shade? shade) {
   final stuffOf = <int, RealStuff>{};
   for (var t = 0; t < mesh.triangleCount; t++) {
     final c = cols == null ? 0xFFFFFFFF : cols[ix[t * 3]];
-    final s = stuffOf[c] ??= realStuffOf(type, texture, c);
+    final s = stuffOf[c] ??= realStuffOf(type, texture, seen(c));
     (byStuff[s] ??= []).add(t);
   }
   if (byStuff.isEmpty) return _as(p);
@@ -289,7 +296,7 @@ RoomPart _realisticOwn(RoomPart p, String type, _Shade? shade) {
         normals,
         (c) => colourOf[(s, c)] ??= realColourOf(
           s,
-          plain == null ? c : pictureColour(texture!),
+          plain == null ? seen(c) : pictureColour(texture!),
           type,
         ),
       );

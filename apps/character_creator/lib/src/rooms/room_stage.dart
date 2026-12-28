@@ -804,11 +804,12 @@ class RoomStageState extends State<RoomStage>
   /// The node of the item in hand [h], once it is built (null until then:
   /// it is built now, and the cursor shows it when it is ready).
   Node? _itemGhost(PlacedObject h) {
-    final key = jsonEncode(h.item);
+    final realistic = widget.controller.design.realistic;
+    final key = '$realistic${jsonEncode(h.item)}';
     if (key == _ghostKey) return _ghost?.$1;
     if (_ghostBuilding) return null;
     _ghostBuilding = true;
-    itemObjectNode(h).then(
+    itemObjectNode(h, realistic: realistic).then(
       (g) {
         _ghostBuilding = false;
         if (!mounted) {

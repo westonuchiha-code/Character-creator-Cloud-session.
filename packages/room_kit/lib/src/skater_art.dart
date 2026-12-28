@@ -91,6 +91,15 @@ class RoomTexture {
     from.h,
     () => (paint(Uint32List.fromList(from.pixels)), from.clear),
   );
+
+  /// A picture made in code by [make]: its texels, and 1 where it is
+  /// clear.
+  factory RoomTexture.printed(
+    String id,
+    int w,
+    int h,
+    (Uint32List, Uint8List) Function() make,
+  ) => RoomTexture._(id, w, h, make);
   final String id;
   final int w, h;
   final (Uint32List, Uint8List) Function() _make;

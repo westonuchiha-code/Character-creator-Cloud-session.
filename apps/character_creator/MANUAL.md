@@ -2119,12 +2119,15 @@ Categories: **Room, Terrain, Openings, Objects, Buildings, Surroundings, Place, 
   **Realistic** is for the non-anime characters: the very same room and
   things in worn wood, faded paint, dirty metal and concrete, with the
   photo textures on them, no cartoon stickers on the fridge, and soft
-  shade where things meet; drums, plates and stools are rounder. Nothing moves and nothing is lost: switch back
+  shade where things meet; drums, plates and stools are rounder. Posters
+  become landscapes, stickers plain printed ones, and packets, cans and
+  signs clean print; food, toys and tools keep their colours. Item
+  Creator items and cars standing in the room follow it too, in calmer
+  paint. Nothing moves and nothing is lost: switch back
   at any time and the room is exactly as it was. The Objects pictures and
   the thing in hand show in the room's look too. It is saved with the
   room and is in its exported `.glb`; to give a game both, export the
-  room once in each look. Not in the realistic look yet: things from the
-  Item Creator and cars standing in a room.
+  room once in each look.
 - **Space**: Indoors or Outdoors. What the other one has no place for
   goes (windows and ceiling lamps outdoors; streets, buildings and the
   terrain indoors). Whenever a choice takes something of yours away, the

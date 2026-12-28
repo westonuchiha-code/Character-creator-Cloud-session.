@@ -38,6 +38,7 @@ import 'nature_photos.dart'
         waterFinish;
 import 'puddles.dart';
 import 'realistic_look.dart';
+import 'realistic_pictures.dart' show softLight;
 import 'room_cars.dart';
 import 'room_items.dart';
 import 'rules.dart';

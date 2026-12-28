@@ -5,6 +5,7 @@ import 'dart:typed_data';
 
 import 'package:engine3d/engine3d.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:item_kit/item_kit.dart' show ItemKit;
 import 'package:room_kit/room_kit.dart';
 
 RoomDesign _real(RoomDesign d) => d.copyWith(style: RoomStyle.realistic);
@@ -155,5 +156,103 @@ void main() {
       }
       if (!d.outdoor) expect(names, contains('table1_shadow'));
     }
+  });
+
+  test('white stays white, snow is white, food keeps its colour', () {
+    int spread(int c) {
+      final v = [c >> 16 & 255, c >> 8 & 255, c & 255]..sort();
+      return v[2] - v[0];
+    }
+
+    for (final c in [0xFFFFFFFF, 0xFFF4F0E6, 0xFFE8F0FF, 0xFFDDE4F4]) {
+      expect(spread(naturalColour(c)), lessThan(spread(c) + 24));
+      final snow = realColourOf(
+        realStuffOf('wnDrift', 'snow', c),
+        c,
+        'wnDrift',
+      );
+      expect(spread(snow), lessThan(24));
+      expect(snow >> 8 & 255, greaterThan(200));
+    }
+    const bun = 0xFFD07828;
+    final real = realColourOf(
+      realStuffOf('fdBurger', null, bun),
+      bun,
+      'fdBurger',
+    );
+    expect(spread(real), greaterThan(spread(bun) * 0.7));
+  });
+
+  test('cartoons painted on things are gone; posters are other pictures', () {
+    for (final id in [
+      'skPoster_cat', 'skSticker_alien', 'dc_stickers', //
+      'grLockers', 'ktRange', 'acClawGlassBlank', 'skDeckRack',
+    ]) {
+      final t = roomObjectType(id)!;
+      for (final way in [null, for (final w in colourwaysOf(t)) w.id]) {
+        final m = buildRoomModel(
+          _real(
+            RoomDesign(
+              name: 'One',
+              width: 16,
+              depth: 16,
+              outdoor: true,
+              objects: [
+                PlacedObject(id: 'a', type: t.id, x: 5, z: 5, colourway: way),
+              ],
+            ),
+          ),
+        );
+        for (final p in m.root.all) {
+          if (!p.material.startsWith('tex:')) continue;
+          final own = p.material.substring(4);
+          final tex = roomTexture(own);
+          expect(tex, isNotNull, reason: '$id: $own');
+          expect(tex!.pixels.length, tex.w * tex.h);
+          expect(tex.clear.length, tex.w * tex.h);
+          expect(
+            realPlainOf(own.replaceFirst('rp_', '')),
+            isNull,
+            reason: '$id still shows $own',
+          );
+        }
+      }
+    }
+  });
+
+  test('an Item Creator item in the room is in the look, in its file too', () {
+    final json = ItemKit.start.toJson();
+    final o = PlacedObject(
+      id: 'i',
+      type: itemTypeFor(json)!,
+      x: 4,
+      z: 4,
+      item: json,
+    );
+    final d = RoomDesign(name: 'Shelf', width: 12, depth: 12, objects: [o]);
+    final a = buildRoomModel(d), b = buildRoomModel(_real(d));
+    expect(a.items['i']!.page, isNot(b.items['i']!.page));
+    expect(a.items['i']!.pageSize, b.items['i']!.pageSize);
+    // (Every texel as see-through as it was: glass is glass.)
+    final pa = a.items['i']!.page, pb = b.items['i']!.page;
+    for (var i = 0; i < pa.length; i++) {
+      expect(pb[i] >>> 24, pa[i] >>> 24);
+    }
+    // (The item itself, kept for normal rooms, is not changed.)
+    expect(roomItemModel(json)!.page, pa);
+    Uint8List picture(Uint8List glb) {
+      final (j, bin) = _read(glb);
+      final im = _list(j, 'images').firstWhere((i) => i['name'] == 'item:i');
+      final v = _list(j, 'bufferViews')[im['bufferView']! as int];
+      return Uint8List.sublistView(
+        bin,
+        v['byteOffset']! as int,
+        (v['byteOffset']! as int) + (v['byteLength']! as int),
+      );
+    }
+
+    final before = exportRoomGlb(d);
+    expect(picture(exportRoomGlb(_real(d))), isNot(picture(before)));
+    expect(exportRoomGlb(d), before);
   });
 }
