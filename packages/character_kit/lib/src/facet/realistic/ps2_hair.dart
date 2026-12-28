@@ -589,9 +589,33 @@ extension Ps2Hair on Ps2Model {
       return _hairAt(d, h, (full + c.out * t * t) * z, peak);
     }
 
+    final ts = [for (var r = 0; r <= rows; r++) r / rows];
+    if (hat != null && hat!.band == 0) {
+      // Under a hat it bends where the hat's edge holds it: a row of its
+      // own there, or the piece from above the edge to below it would
+      // stand out through the hat.
+      double over(double t) {
+        final d = _lerp(c.deg, c.toDeg, t) + c.bow * math.sin(t * math.pi);
+        final held = _thick(d)
+            ? hatLine(d) - 0.13 - _droop(d)
+            : hatLine(d) - 0.015;
+        return _lerp(c.h, c.toH, t) - held;
+      }
+
+      for (var n = 0; n < 200; n++) {
+        final a = n / 200, b = (n + 1) / 200;
+        if ((over(a) > 0) == (over(b) > 0)) continue;
+        if (ts.every((t) => (t - b).abs() > 0.02)) ts.add(b);
+      }
+      ts.sort();
+    }
+    double tab(List<double> of, double t) {
+      final x = t * rows, i = math.min(rows - 1, x.floor());
+      return _lerp(of[i], of[i + 1], x - i);
+    }
+
     final grid = <List<int>>[];
-    for (var r = 0; r <= rows; r++) {
-      final t = r / rows;
+    for (final t in ts) {
       final p = way(t);
       final along = _sub(
         way(math.min(1, t + 0.05)),
@@ -605,12 +629,12 @@ extension Ps2Hair on Ps2Model {
           c.wide *
           z *
           _lerp(
-            const [0.75, 1.0, 1.0, 0.85, 0.0][r],
-            const [0.9, 1.0, 1.0, 1.0, 1.0][r],
+            tab(const [0.75, 1.0, 1.0, 0.85, 0.0], t),
+            tab(const [0.9, 1.0, 1.0, 1.0, 1.0], t),
             c.tip,
           ) /
           2;
-      final y = c.high * z * const [0.3, 0.8, 0.8, 0.55, 0.15][r];
+      final y = c.high * z * tab(const [0.3, 0.8, 0.8, 0.55, 0.15], t);
       final low = _add(p, _mul(over, -0.3 * y));
       final l = _hairCorner(_add(low, _mul(side, w)));
       grid.add([
@@ -626,7 +650,7 @@ extension Ps2Hair on Ps2Model {
       grid,
       us: const [0, 0.42, 0.84, 1],
       colP: const [-1, 0, 1, 2],
-      rowP: [for (var r = 0; r <= rows; r++) r / rows],
+      rowP: ts,
       into: hairSheets,
     );
   }
