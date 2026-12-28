@@ -1,0 +1,16 @@
+{
+  "format": "synth-sound/1",
+  "name": "Whistle",
+  "about": "A soft wooden pipe with a little breath, sliding between its notes",
+  "voice": {"notes": 1, "glide": 0.05, "drift": 0.3, "velocity": 0.3},
+  "osc1": {"wave": "triangle", "level": 0.7},
+  "osc2": {"wave": "sine", "level": 0.3, "semis": 12},
+  "osc3": {"wave": "pulse", "level": 0.24, "width": 0.4, "cents": 4},
+  "mix": {"noise": 0.06, "colour": 0.75},
+  "filter": {"type": "ladder_low24", "cutoff": 4600, "resonance": 0.12, "drive": 0.2, "envelope": 0.8, "velocity": 1, "keys": 0.5},
+  "amp": {"attack": 0.03, "decay": 0.8, "sustain": 0.8, "release": 0.25},
+  "fenv": {"attack": 0.05, "decay": 0.6, "sustain": 0.5, "release": 0.3},
+  "lfo1": {"shape": "sine", "rate": 5, "fade": 0.7, "pitch": 0.16},
+  "echo": {"mix": 0.16, "time": 0.476, "feedback": 0.35, "dark": 0.55},
+  "room": {"mix": 0.2, "time": 2.2, "size": 0.6}
+}

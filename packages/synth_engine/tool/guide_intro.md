@@ -57,6 +57,45 @@ hear it and `"osc1": {"level": 0}` to hear only it. Sounds saved in the
 app are in the Asset Locker: `Presets/<name>.json`, the WAV it uses in
 `Recordings/`, WAVs made from it in `Samples/`.
 
+## Sheet music
+
+`synth_engine:score` plays printed music with these sounds. The library is in
+`music/`; its `README.md` lists each piece and why it is free to use.
+
+    dart run synth_engine:score music/tunes/queen_of_sheba.tune.json --out queen.wav
+    dart run synth_engine:score --look music/scores/queen_of_sheba.score.json
+
+`--parts FOLDER` also writes every part as its own WAV, all the same length:
+together they are the whole, so a game can bring them in one by one. `--only
+Bass` gives one part. A tune looks like this:
+
+    {"format": "synth-tune/1", "name": "Slow and dusty",
+     "score": "../scores/haul_away_joe.score.json",
+     "bpm": 123, "play": [[1, 20], [13, 20]], "human": 0.6,
+     "parts": [
+       {"name": "Whistle", "sound": "../sounds/whistle.synth.json", "from": "Voice"},
+       {"name": "Bass", "sound": "../../sounds/round_bass.synth.json",
+        "from": "Piano", "take": "bottom", "level": -2, "bars": [[5, 28]]},
+       {"name": "Kick", "sound": "../sounds/kick.synth.json",
+        "patterns": [{"bars": [[5, 28]], "every": 6, "notes": "A1@0:0.5:0.9 A1@3"}]}]}
+
+- **The tune:** `bpm` is quarter notes a minute (without it the score's own
+  times `speed`), `play` the bars of the score in the order wanted, `human`
+  0 to 1 how loosely it plays, `slowEnd` over how many quarter notes it slows
+  at the end, `loudness` in dB (-15).
+- **A part's notes:** `from` is one or more parts of the score; `take` is
+  `all`, `top`, `bottom` or `rest` (all but the top line); `shift` in
+  semitones; `length` 0.5 is short, 1.2 runs together.
+- **Its place:** `level` in dB beside the others (at 0 all are as loud as each
+  other, whatever their sounds are), `pan` -1 to 1, `touch` how hard it plays,
+  `swell` `[[bar, touch], ...]`, `bars` where it plays, `set` changes controls
+  of its sound.
+- **`patterns`** are notes of your own that come round `every` so many quarter
+  notes: `note@start:length:touch`.
+- Bars in `parts` are counted in the tune, from 1; in `play`, in the score.
+
+A file name in a tune is seen from the tune's own folder.
+
 ## Real instruments
 
 An instrument is one WAV with all its recorded notes in a row and a map in
