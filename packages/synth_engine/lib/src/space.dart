@@ -39,6 +39,95 @@ class _Line {
   }
 }
 
+/// Overdrive: pushed into a soft ceiling, then a tone control. Worked
+/// out from the area under the curve between two samples, which keeps
+/// most of what a ceiling adds above hearing from folding back down.
+class Dirt {
+  double _xl = 0, _xr = 0, _al = math.ln2, _ar = math.ln2, _tl = 0, _tr = 0;
+  double _pre = 1, _post = 1, _mix = 0;
+
+  /// The area under tanh.
+  static double _area(double x) {
+    final a = x.abs();
+    return a + math.log(1 + math.exp(-2 * a));
+  }
+
+  static double _tanh(double x) {
+    final e = math.exp(-2 * x.abs());
+    return (x < 0 ? -1 : 1) * (1 - e) / (1 + e);
+  }
+
+  double _one(double x, double last, double area, double lastArea) {
+    final d = x - last;
+    return d.abs() > 1e-4 ? (area - lastArea) / d : _tanh(0.5 * (x + last));
+  }
+
+  /// [db] of drive (0 is off), [tone] in Hz, on [n] samples at [rate].
+  void process(
+    Float64List l,
+    Float64List r,
+    int n,
+    double db,
+    double tone,
+    double rate,
+  ) {
+    // It comes in over the first 3 dB, so turning it on is not a jump.
+    final mix = (db / 3).clamp(0.0, 1.0);
+    if (mix <= 0 && _mix <= 0) {
+      _xl = _xr = _tl = _tr = 0;
+      _al = _ar = _area(0);
+      return;
+    }
+    final pre = math.pow(10, db / 20).toDouble();
+    final post = math.pow(10, -db * 0.3 / 20).toDouble();
+    if (_mix <= 0) {
+      _pre = pre;
+      _post = post;
+    }
+    final dp = (pre - _pre) / n, dq = (post - _post) / n, dm = (mix - _mix) / n;
+    final a = 1 - math.exp(-2 * math.pi * tone / rate);
+    for (var i = 0; i < n; i++) {
+      _pre += dp;
+      _post += dq;
+      _mix += dm;
+      final xl = l[i] * _pre, xr = r[i] * _pre;
+      final al = _area(xl), ar = _area(xr);
+      _tl += (_one(xl, _xl, al, _al) - _tl) * a;
+      _tr += (_one(xr, _xr, ar, _ar) - _tr) * a;
+      _xl = xl;
+      _xr = xr;
+      _al = al;
+      _ar = ar;
+      l[i] += (_tl * _post - l[i]) * _mix;
+      r[i] += (_tr * _post - r[i]) * _mix;
+    }
+    _pre = pre;
+    _post = post;
+    _mix = mix;
+  }
+}
+
+/// A point going round a circle a little each sample: a sine and a
+/// cosine with no sine worked out.
+class _Turn {
+  double s = 0, c = 1, _ds = 0, _dc = 1;
+
+  void rate(double turns) {
+    _ds = math.sin(2 * math.pi * turns);
+    _dc = math.cos(2 * math.pi * turns);
+    // Rounding lets it creep off the circle; put it back.
+    final r = 1 / math.sqrt(s * s + c * c);
+    s *= r;
+    c *= r;
+  }
+
+  void step() {
+    final n = s * _dc + c * _ds;
+    c = c * _dc - s * _ds;
+    s = n;
+  }
+}
+
 /// Three copies a side, each pushed about by a slow and a quick wander.
 class Ensemble {
   Ensemble(this.rate)
@@ -47,10 +136,22 @@ class Ensemble {
 
   final double rate;
   final _Line _l, _r;
-  double _slow = 0, _quick = 0, _lp = 0, _rp = 0;
+  final _slow = _Turn(), _quick = _Turn();
+  double _lp = 0, _rp = 0, _mix = -1;
+
+  // Where each copy is round the two circles: thirds, and the right
+  // side 1.9 and 2.3 further on.
+  static final Float64List _where = Float64List.fromList([
+    for (final off in const [0.0, 1.9, 0.0, 2.3])
+      for (var k = 0; k < 3; k++) ...[
+        math.cos(2 * math.pi * k / 3 + off),
+        math.sin(2 * math.pi * k / 3 + off),
+      ],
+  ]);
 
   void process(Float32List b, int n, double mix, double hz, double depth) {
-    if (mix <= 0) {
+    if (_mix < 0) _mix = mix;
+    if (mix <= 0 && _mix <= 0) {
       for (var i = 0; i < n; i++) {
         _l.write(b[i * 2]);
         _r.write(b[i * 2 + 1]);
@@ -58,21 +159,33 @@ class Ensemble {
       return;
     }
     final wide = 0.0032 * rate * depth, small = 0.00028 * rate * depth;
-    final base = 0.0085 * rate;
-    final dry = math.cos(mix * math.pi / 4),
-        wet = math.sin(mix * math.pi / 4) * 0.82;
+    final base = 0.0085 * rate, w = _where;
+    _slow.rate(hz / rate);
+    _quick.rate((hz * 6.1 + 2.5) / rate);
+    // The mix gets where it is going over a hundredth of a second.
+    var m = _mix;
+    final k = 1 - math.exp(-100 / rate);
     for (var i = 0; i < n; i++) {
-      _slow = (_slow + hz / rate) % 1;
-      _quick = (_quick + (hz * 6.1 + 2.5) / rate) % 1;
+      _slow.step();
+      _quick.step();
+      m += (mix - m) * k;
+      // Close to cos and sin of a quarter turn times the mix.
+      final dry = 1 - m * m * (0.3084 - 0.0158 * m * m),
+          wet = m * (0.7854 - m * m * (0.0807 - 0.00249 * m * m)) * 0.82;
+      final ss = _slow.s, sc = _slow.c, qs = _quick.s, qc = _quick.c;
       _l.write(b[i * 2]);
       _r.write(b[i * 2 + 1]);
       var wl = 0.0, wr = 0.0;
-      for (var k = 0; k < 3; k++) {
-        final a = 2 * math.pi * (_slow + k / 3),
-            q = 2 * math.pi * (_quick + k / 3);
-        wl += _l.read(base + wide * math.sin(a) + small * math.sin(q));
+      for (var k = 0; k < 6; k += 2) {
+        wl += _l.read(
+          base +
+              wide * (ss * w[k] + sc * w[k + 1]) +
+              small * (qs * w[k + 12] + qc * w[k + 13]),
+        );
         wr += _r.read(
-          base * 1.13 + wide * math.sin(a + 1.9) + small * math.sin(q + 2.3),
+          base * 1.13 +
+              wide * (ss * w[k + 6] + sc * w[k + 7]) +
+              small * (qs * w[k + 18] + qc * w[k + 19]),
         );
       }
       // The copies are a touch duller than the original.
@@ -81,11 +194,14 @@ class Ensemble {
       b[i * 2] = b[i * 2] * dry + (_lp * 0.85 + _rp * 0.15) * wet;
       b[i * 2 + 1] = b[i * 2 + 1] * dry + (_rp * 0.85 + _lp * 0.15) * wet;
     }
+    _mix = (mix - m).abs() < 1e-5 ? mix : m;
   }
 }
 
-/// A reverb of eight long delays feeding each other, each drifting a
-/// little so the tail never rings on one note.
+/// A reverb of eight long delays feeding each other, half of them
+/// drifting a little so the tail never rings on one note. It is heard
+/// from many places along the delays, which makes it begin at once and
+/// thicken quickly.
 class Room {
   Room(this.rate) {
     for (final ms in _smear) {
@@ -99,16 +215,37 @@ class Room {
   static const _smear = [4.77, 3.6, 12.73, 9.31, 5.12, 3.95, 13.6, 8.7];
   static const _long = [31.7, 37.1, 41.3, 47.9, 53.3, 59.9, 67.3, 73.7];
 
+  // Where left and right listen: which delay, how far along it, which
+  // way up. Each side has four delays of its own, heard in two places
+  // (two the same way up, two opposed, so the lows come out neither
+  // thick nor thin), and a little of two of the other side's,
+  // against the way that side hears them, which is what makes it wide.
+  static const _earL = [0, 0, 2, 2, 4, 4, 6, 6, 1, 3];
+  static const _earR = [1, 1, 3, 3, 5, 5, 7, 7, 0, 2];
+  static const _farL = [
+    0.31, 0.83, 0.19, 0.62, 0.44, 0.92, 0.12, 0.71, 0.27, 0.16, //
+  ];
+  static const _farR = [
+    0.27, 0.88, 0.16, 0.58, 0.41, 0.95, 0.14, 0.67, 0.31, 0.19, //
+  ];
+  static const _way = [
+    1.0, 1.0, -1.0, -1.0, 1.0, -1.0, -1.0, 1.0, -0.4, 0.4, //
+  ];
+  static const _ears = 10;
+
   final double rate;
   late final _Line _wait = _Line((rate * 0.26).ceil());
   late final _Line _waitR = _Line((rate * 0.26).ceil());
-  final _diff = <_Line>[];
-  final _lines = <_Line>[];
+  final _diff = <_Line>[], _lines = <_Line>[];
   final _dull = Float64List(8), _thin = Float64List(8), _y = Float64List(8);
-  double _turn = 0, _grow = -1;
+  final _keep = Float64List(8);
+  final _tapL = Int32List(_ears), _tapR = Int32List(_ears);
+  final _turn = _Turn();
+  double _grow = -1, _mix = -1, _back = -1, _outL = 0, _outR = 0;
+  double _quiet = 1e9, _feed = -1;
 
-  double _smooth(_Line l, double x, double back, double g) {
-    final d = l.tap(back.toInt());
+  double _smooth(_Line l, double x, int back, double g) {
+    final d = l.tap(back);
     final v = x - g * d;
     l.write(v);
     return d + g * v;
@@ -123,37 +260,77 @@ class Room {
     required double dark,
     required double wait,
   }) {
-    if (mix <= 0 && _quiet > rate * 0.1) return;
+    if (_feed < 0) _feed = mix > 0 ? 1 : 0;
+    if (_mix < 0) _mix = mix;
+    if (_quiet > rate * 0.1) {
+      // Nothing in it and nothing coming: leave it be.
+      if (mix <= 0 && _mix <= 0) return;
+      var top = 0.0;
+      for (var i = 0; i < n * 2; i++) {
+        final v = b[i].abs();
+        if (v > top) top = v;
+      }
+      if (top < 1e-6) {
+        _mix = mix;
+        return;
+      }
+    }
     final want = 0.45 + 1.55 * size;
     if (_grow < 0) _grow = want;
-    final back = math.max(1, (wait * rate).round());
+    final back = math.max(1.0, wait * rate);
+    if (_back < 0) _back = back;
+    final db = (back - _back) / n;
     final dull = 1 - 0.78 * dark;
-    final dry = math.cos(mix * math.pi / 2), wet = math.sin(mix * math.pi / 2);
-    final keep = Float64List(8);
+    var m = _mix;
+    final glide = 1 - math.exp(-100 / rate);
     for (var k = 0; k < 8; k++) {
-      keep[k] = math.pow(10, -3 * _long[k] / 1000 * want / time).toDouble();
+      _keep[k] = math.pow(10, -3 * _long[k] / 1000 * want / time).toDouble();
     }
-    final y = _y;
+    _turn.rate(0.55 / rate);
+    // What goes in comes up gently when the reverb is turned on, or a
+    // held note would enter it with a bang.
+    final y = _y, feed = mix > 0 ? 1.0 : 0.0;
+    final smear = [for (final ms in _smear) (ms / 1000 * rate).toInt()];
+    // A delay that is neither swaying nor changing size is read whole.
+    final still = (want - _grow).abs() < 1e-7;
     for (var i = 0; i < n; i++) {
       _grow += (want - _grow) * 0.00005;
-      _turn = (_turn + 0.55 / rate) % 1;
+      _turn.step();
+      _back += db;
+      m += (mix - m) * glide;
       final il = b[i * 2] * 1.0, ir = b[i * 2 + 1] * 1.0;
-      _wait.write(mix > 0 ? il : 0);
-      _waitR.write(mix > 0 ? ir : 0);
-      var l = _wait.tap(back), r = _waitR.tap(back);
+      _feed += (feed - _feed) * 0.002;
+      _wait.write(il * _feed);
+      _waitR.write(ir * _feed);
+      double l, r;
+      if (db == 0) {
+        l = _wait.tap(_back.round());
+        r = _waitR.tap(_back.round());
+      } else {
+        l = _wait.read(_back + 1);
+        r = _waitR.read(_back + 1);
+      }
       for (var k = 0; k < 4; k++) {
         final g = k < 2 ? 0.7 : 0.6;
-        l = _smooth(_diff[k], l, _smear[k] / 1000 * rate, g);
-        r = _smooth(_diff[k + 4], r, _smear[k + 4] / 1000 * rate, g);
+        l = _smooth(_diff[k], l, smear[k], g);
+        r = _smooth(_diff[k + 4], r, smear[k + 4], g);
       }
+      final scale = rate * _grow / 1000;
       for (var k = 0; k < 8; k++) {
-        final sway = k.isEven
-            ? 5.5 * math.sin(2 * math.pi * (_turn + k / 8))
-            : 0.0;
-        final v = _lines[k].read(_long[k] / 1000 * rate * _grow + sway + 8);
+        // Every other delay sways, each at its own place in the turn.
+        final double v;
+        if (k.isEven) {
+          final sway =
+              5.5 * (_turn.s * _swayC[k >> 1] + _turn.c * _swayS[k >> 1]);
+          v = _lines[k].read(_long[k] * scale + sway + 8);
+        } else if (still) {
+          v = _lines[k].tap((_long[k] * scale).round() + 8);
+        } else {
+          v = _lines[k].read(_long[k] * scale + 8);
+        }
         _dull[k] += (v - _dull[k]) * dull;
         _thin[k] += (_dull[k] - _thin[k]) * 0.004;
-        y[k] = (_dull[k] - _thin[k] * 0.35) * keep[k];
+        y[k] = (_dull[k] - _thin[k] * 0.35) * _keep[k];
       }
       // Every line feeds every other, none louder than the rest.
       for (var s = 1; s < 8; s <<= 1) {
@@ -164,22 +341,45 @@ class Room {
           y[k | s] = p - q;
         }
       }
-      for (var k = 0; k < 8; k++) {
-        _lines[k].write(y[k] * 0.35355339 + (k.isEven ? l : r) * 0.5);
+      if (i & 15 == 0) {
+        for (var k = 0; k < _ears; k++) {
+          _tapL[k] = (_long[_earL[k]] * scale * _farL[k]).toInt() + 1;
+          _tapR[k] = (_long[_earR[k]] * scale * _farR[k]).toInt() + 1;
+        }
       }
-      final wl =
-          _dull[0] - _dull[2] + _dull[4] + _dull[6] * 0.8 - _dull[1] * 0.4;
-      final wr =
-          _dull[1] - _dull[3] + _dull[5] + _dull[7] * 0.8 - _dull[0] * 0.4;
-      _quiet = (il.abs() + ir.abs() + wl.abs() + wr.abs()) > 1e-5
+      var wl = 0.0, wr = 0.0;
+      for (var k = 0; k < _ears; k++) {
+        wl += _lines[_earL[k]].tap(_tapL[k]) * _way[k];
+        wr += _lines[_earR[k]].tap(_tapR[k]) * _way[k];
+      }
+      // The tiny push keeps the numbers from going too small to work
+      // with quickly.
+      for (var k = 0; k < 8; k++) {
+        _lines[k].write(y[k] * 0.35355339 + (k.isEven ? l : r) * 0.5 + 1e-18);
+      }
+      _outL += (wl - _outL) * dull;
+      _outR += (wr - _outR) * dull;
+      _quiet = (il.abs() + ir.abs() + _outL.abs() + _outR.abs()) > 1e-5
           ? 0
           : _quiet + 1;
-      b[i * 2] = il * dry + wl * wet * 0.62;
-      b[i * 2 + 1] = ir * dry + wr * wet * 0.62;
+      // Close to cos and sin of half a turn's quarter times the mix.
+      final h = m * 1.5707963, hh = h * h;
+      final dry = 1 - hh * (0.5 - hh * (0.0416667 - hh * 0.0013889)),
+          wet = h * (1 - hh * (0.1666667 - hh * (0.0083333 - hh * 0.000198)));
+      b[i * 2] = il * dry + _outL * wet * _level;
+      b[i * 2 + 1] = ir * dry + _outR * wet * _level;
     }
+    _back = back;
+    _mix = (mix - m).abs() < 1e-5 ? mix : m;
   }
 
-  double _quiet = 1e9;
+  static const _level = 0.42;
+  static final _swayC = [
+    for (var k = 0; k < 8; k += 2) math.cos(math.pi * k / 4),
+  ];
+  static final _swayS = [
+    for (var k = 0; k < 8; k += 2) math.sin(math.pi * k / 4),
+  ];
 }
 
 /// Nothing leaves over the ceiling: it sees a peak coming and is already

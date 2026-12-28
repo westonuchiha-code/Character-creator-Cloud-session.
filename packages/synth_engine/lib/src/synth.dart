@@ -19,28 +19,79 @@ const _over = step * 2;
 const _most = 8; // unison
 
 /// A sound source inside a voice. New kinds (FM, morphing waves, sampled
-/// instruments) are added as another of these: everything after it, the
-/// filter, envelopes and effects, stays the same.
+/// instruments) are added as another of these in [sourceKinds]:
+/// everything after it, the filter, envelopes and effects, stays the
+/// same. A source reads its controls from [Voice.now], never from the
+/// sound itself, so whatever moves a control moves it for every source.
 abstract class Source {
+  /// A new note begins.
   void start(Voice v);
 
-  /// Adds [_over] samples to [l] and [r] (the same list when the sound
-  /// is not stereo).
+  /// Whether it needs left and right apart for the sound as it is now.
+  bool wide(Voice v);
+
+  /// Adds [Voice.block] samples to [l] and [r] (the same list when no
+  /// source is [wide]).
   void add(Voice v, Float64List l, Float64List r);
 }
 
-/// A sound's controls read once, so a voice needn't look them up.
-class Settings {
-  Settings(Patch p, this.recording)
-    : _v = Float64List.fromList([for (final q in params) p[q.id]]);
+/// Every kind of source a voice has, in the order they are added up.
+final List<Source Function(Dice)> sourceKinds = [
+  AnalogSource.new,
+  (_) => RecordingSource(),
+];
 
-  final Float64List _v;
+/// A sound's controls as numbers in the order of [params], and its
+/// recording. [now] slides to where the knobs were put, so a knob moved
+/// while a note sounds never clicks. (Two sounds are morphed by blending
+/// two of these lists; a layer is one of these with its own voices.)
+class Settings {
+  Settings(Patch p, this.recording, {Settings? from})
+    : _to = Float64List.fromList([for (final q in params) p[q.id]]),
+      now = Float64List(params.length) {
+    now.setAll(0, from == null ? _to : from.now);
+    _moving = from != null;
+    if (_moving) slide(0);
+  }
+
+  final Float64List _to;
+
+  /// The controls as they are this moment.
+  final Float64List now;
   final Recording? recording;
+  bool _moving = false;
+
   static final Map<String, int> _place = {
     for (final (i, p) in params.indexed) p.id: i,
   };
+
+  /// Switches and whole numbers jump; the rest slide.
+  static final List<bool> _slides = [
+    for (final p in params) !p.whole && p.choices == null,
+  ];
+  static final Float64List _near = Float64List.fromList([
+    for (final p in params) (p.max - p.min) * 1e-5,
+  ]);
+
   static int at(String id) => _place[id]!;
-  double operator [](int i) => _v[i];
+  double operator [](int i) => now[i];
+
+  /// Moves [now] a share [k] of the way to the knobs.
+  void slide(double k) {
+    if (!_moving) return;
+    var far = false;
+    for (var i = 0; i < now.length; i++) {
+      final d = _to[i] - now[i];
+      if (d == 0) continue;
+      if (!_slides[i] || d.abs() < _near[i]) {
+        now[i] = _to[i];
+      } else {
+        now[i] += d * k;
+        far = true;
+      }
+    }
+    _moving = far;
+  }
 }
 
 final _pWave = [for (var i = 1; i < 4; i++) Settings.at('osc$i.wave')];
@@ -75,6 +126,9 @@ final _pLfo = [Settings.at('lfo1.shape'), Settings.at('lfo2.shape')];
 final _pRec = Settings.at('rec.level'), _pRoot = Settings.at('rec.root');
 final _pRsemis = Settings.at('rec.semis'), _pRkeys = Settings.at('rec.keys');
 final _pCopies = Settings.at('rec.copies'), _pApart = Settings.at('rec.apart');
+final _pDirt = Settings.at('dirt.drive'), _pTone = Settings.at('dirt.tone');
+final _pEns = Settings.at('ensemble.mix'), _pRoom = Settings.at('room.mix');
+final _pVolume = Settings.at('voice.volume');
 
 /// Three oscillators, sub, noise, ring and cross mod, stacked in unison.
 class AnalogSource implements Source {
@@ -89,11 +143,12 @@ class AnalogSource implements Source {
   final List<Drift> _drift;
   final _off = Float64List(3 * _most);
   final _last = Float64List(3 * _most + 1);
-  final _width = Float64List(3);
+  final _gl = Float64List(3 * _most), _gr = Float64List(3 * _most);
+  final _width = Float64List(3), _tune = Float64List(3), _wide = Float64List(3);
   final _a = Float64List(_over),
       _b = Float64List(_over),
       _c = Float64List(_over);
-  double _dark = 0, _dark2 = 0, _noise = -1, _ring = -1;
+  double _dark = 0, _dark2 = 0, _noise = -1, _ring = -1, _subLevel = 0;
   bool _fresh = true;
 
   @override
@@ -109,25 +164,36 @@ class AnalogSource implements Source {
       _off[i] = _dice.both();
     }
     _fresh = true;
+    _gl.fillRange(0, _gl.length, 0);
+    _gr.fillRange(0, _gr.length, 0);
     _dark = _dark2 = 0;
     _noise = _ring = -1;
   }
 
   @override
+  bool wide(Voice v) {
+    final s = v.now;
+    return (s[_pUnison] > 1 && s[_pSpread] > 0) ||
+        s[_pPan[0]] != 0 ||
+        s[_pPan[1]] != 0 ||
+        s[_pPan[2]] != 0 ||
+        s[_pNoise] > 0 ||
+        s[_pMnoise] > 0;
+  }
+
+  @override
   void add(Voice v, Float64List l, Float64List r) {
-    final s = v.set;
+    final s = v.now;
     final stereo = !identical(l, r);
     final n = s[_pUnison].round();
     final wander = s[_pDrift];
     final ring = s[_pRing];
     final cross = (s[_pCross] + s[_pMcross] * v.third).clamp(0.0, 1.0);
-    final on = [
-      s[_pLevel[0]] > 0 || ring > 0,
-      s[_pLevel[1]] > 0 || ring > 0,
-      s[_pLevel[2]] > 0 || cross > 0,
-    ];
-    final sync = s[_pSync] > 0.5 && on[1];
-    final tune = Float64List(3), wide = Float64List(3);
+    final on0 = s[_pLevel[0]] > 0 || ring > 0 || _ring > 0;
+    final on1 = s[_pLevel[1]] > 0 || ring > 0 || _ring > 0;
+    final on2 = s[_pLevel[2]] > 0 || cross > 0;
+    final sync = s[_pSync] > 0.5 && on1;
+    final tune = _tune, wide = _wide;
     for (var o = 0; o < 3; o++) {
       tune[o] =
           v.key +
@@ -144,16 +210,20 @@ class AnalogSource implements Source {
       // Closer together in the middle, as a player would tune them.
       final apart = s[_pDetune] / 100 * place * (0.55 + 0.45 * place.abs());
       final side = n == 1 ? 0.0 : place * s[_pSpread] * (u.isEven ? 1 : -1);
-      double inc(int o) {
-        final i = o * _most + u;
-        return hz(tune[o] + apart + _off[i] * wander * 0.035) / v.rate;
-      }
-
       // 3 first (it shakes 1), then 1 (it restarts 2), then 2.
-      for (final o in const [2, 0, 1]) {
-        if (!on[o] && !(o == 0 && sync)) continue;
+      for (var turn = 0; turn < 3; turn++) {
+        final o = turn == 0 ? 2 : turn - 1;
         final i = o * _most + u;
-        final to = inc(o), from = _fresh || _last[i] == 0 ? to : _last[i];
+        final level = s[_pLevel[o]] * each;
+        final heard = level > 0 || _gl[i] > 0 || _gr[i] > 0;
+        final wanted = o == 0
+            ? on0 || sync
+            : o == 1
+            ? on1
+            : on2;
+        if (!wanted && !heard) continue;
+        final to = hz(tune[o] + apart + _off[i] * wander * 0.035) / v.rate;
+        final from = _fresh || _last[i] == 0 ? to : _last[i];
         _last[i] = to;
         final out = o == 0
             ? _a
@@ -172,19 +242,43 @@ class AnalogSource implements Source {
           shakeBy: cross * cross * 6,
           master: o == 1 && sync ? _osc[u] : null,
         );
-        final level = s[_pLevel[o]] * each;
-        if (level <= 0) continue;
+        if (!heard) continue;
+        // Levels are drawn straight from where they were, so a moved
+        // knob is a slope, not a stair.
         if (stereo) {
           final p = (s[_pPan[o]] + side).clamp(-1.0, 1.0);
-          final gl = level * math.sqrt(1 - p), gr = level * math.sqrt(1 + p);
-          for (var k = 0; k < _over; k++) {
-            l[k] += out[k] * gl;
-            r[k] += out[k] * gr;
+          final tl = level * math.sqrt(1 - p), tr = level * math.sqrt(1 + p);
+          var gl = _fresh ? tl : _gl[i], gr = _fresh ? tr : _gr[i];
+          final dl = (tl - gl) / _over, dr = (tr - gr) / _over;
+          if (dl == 0 && dr == 0) {
+            for (var k = 0; k < _over; k++) {
+              l[k] += out[k] * gl;
+              r[k] += out[k] * gr;
+            }
+          } else {
+            for (var k = 0; k < _over; k++) {
+              gl += dl;
+              gr += dr;
+              l[k] += out[k] * gl;
+              r[k] += out[k] * gr;
+            }
           }
+          _gl[i] = tl;
+          _gr[i] = tr;
         } else {
-          for (var k = 0; k < _over; k++) {
-            l[k] += out[k] * level;
+          var g = _fresh ? level : _gl[i];
+          final dg = (level - g) / _over;
+          if (dg == 0) {
+            for (var k = 0; k < _over; k++) {
+              l[k] += out[k] * g;
+            }
+          } else {
+            for (var k = 0; k < _over; k++) {
+              g += dg;
+              l[k] += out[k] * g;
+            }
           }
+          _gl[i] = _gr[i] = level;
         }
       }
       if (ring > 0 || _ring > 0) {
@@ -196,19 +290,33 @@ class AnalogSource implements Source {
         }
       }
     }
+    // Copies no longer in the stack start from nothing if they come back.
+    for (var u = n; u < _most; u++) {
+      for (var o = 0; o < 3; o++) {
+        _gl[o * _most + u] = _gr[o * _most + u] = 0;
+      }
+    }
     _ring = ring;
     _width.setAll(0, wide);
     final sub = s[_pSub];
-    if (sub > 0) {
+    if (_fresh) _subLevel = sub;
+    if (sub > 0 || _subLevel > 0) {
       final to = hz(tune[0] - 12) / v.rate;
-      final from = _fresh ? to : _last[3 * _most];
+      final from = _fresh || _last[3 * _most] == 0 ? to : _last[3 * _most];
       _last[3 * _most] = to;
       _sub.render(_a, _over, 3, from, to, 0.5, 0.5);
+      var g = _subLevel;
+      final dg = (sub - g) / _over;
       for (var k = 0; k < _over; k++) {
-        l[k] += _a[k] * sub;
-        if (stereo) r[k] += _a[k] * sub;
+        g += dg;
+        final x = _a[k] * g;
+        l[k] += x;
+        if (stereo) r[k] += x;
       }
+    } else {
+      _last[3 * _most] = 0;
     }
+    _subLevel = sub;
     final noise = (s[_pNoise] + s[_pMnoise] * v.third).clamp(0.0, 1.0);
     if (noise > 0 || _noise > 0) {
       final from = _noise < 0 ? noise : _noise;
@@ -234,7 +342,7 @@ class AnalogSource implements Source {
 /// The owner's recording, up to four layers of it.
 class RecordingSource implements Source {
   final _play = [for (var i = 0; i < 4; i++) Player()];
-  final _last = Float64List(4);
+  final _last = Float64List(4), _gl = Float64List(4), _gr = Float64List(4);
 
   @override
   void start(Voice v) {
@@ -242,17 +350,24 @@ class RecordingSource implements Source {
     for (var i = 0; i < 4; i++) {
       _play[i].stop();
       _last[i] = 0;
-      if (r != null && i < v.set[_pCopies].round()) {
+      _gl[i] = _gr[i] = -1;
+      if (r != null && i < v.now[_pCopies].round()) {
         _play[i].start(r, i * 0.0093);
       }
     }
   }
 
   @override
+  bool wide(Voice v) {
+    final r = v.set.recording;
+    return r != null && v.now[_pRec] > 0 && (r.stereo || v.now[_pCopies] > 1);
+  }
+
+  @override
   void add(Voice v, Float64List l, Float64List r) {
-    final s = v.set, rec = s.recording;
+    final s = v.now, rec = v.set.recording;
     final level = s[_pRec];
-    if (rec == null || level <= 0) return;
+    if (rec == null || (level <= 0 && _gl[0] <= 0)) return;
     final n = s[_pCopies].round();
     final each = level * 1.6 / math.sqrt(n);
     for (var i = 0; i < n; i++) {
@@ -267,28 +382,44 @@ class RecordingSource implements Source {
       final from = _last[i] == 0 ? to : _last[i];
       _last[i] = to;
       final p = n == 1 ? 0.0 : (2 * i / (n - 1) - 1) * s[_pSpread];
+      final tl = each * math.sqrt(1 - p), tr = each * math.sqrt(1 + p);
       _play[i].add(
         l,
         r,
         _over,
         from,
         to,
-        each * math.sqrt(1 - p),
-        each * math.sqrt(1 + p),
+        _gl[i] < 0 ? tl : _gl[i],
+        _gr[i] < 0 ? tr : _gr[i],
+        tl,
+        tr,
       );
+      _gl[i] = tl;
+      _gr[i] = tr;
     }
   }
 }
 
 double hz(double key) => 440 * math.pow(2, (key - 69) / 12).toDouble();
 
+/// What moves inside a voice, by its place in [Voice.moves]. The fixed
+/// routes below read these; a modulation matrix would read the same.
+abstract final class Moves {
+  static const amp = 0, filter = 1, third = 2, lfo1 = 3, lfo2 = 4;
+  static const velocity = 5, keys = 6, wheel = 7, bend = 8, wander = 9;
+  static const chance = 10, count = 11;
+}
+
 /// One note sounding.
 class Voice {
   Voice(this.rate, int seed) : _dice = Dice(seed) {
-    sources = [AnalogSource(_dice), RecordingSource()];
+    sources = [for (final make in sourceKinds) make(_dice)];
     _lfo = [Lfo(_dice), Lfo(_dice)];
     _wander = Drift(_dice);
   }
+
+  /// Samples a source adds at a time.
+  static const block = _over;
 
   /// The rate voices run at: twice the output's.
   final double rate;
@@ -298,8 +429,19 @@ class Voice {
   late final Drift _wander;
   final amp = Envelope(), _filterEnv = Envelope(), _third = Envelope();
   final _ladder = [Ladder(), Ladder()], _smooth = [Smooth(), Smooth()];
+  final _ceil = [Ceiling(), Ceiling()];
   final _l = Float64List(_over), _r = Float64List(_over);
+
+  /// The sound this voice plays.
   late Settings set;
+
+  /// This voice's own copy of the controls, made afresh every step from
+  /// [Settings.now]. Whatever is to move a control for one note alone
+  /// adds to it here, before the sources and the filter read it.
+  final now = Float64List(params.length);
+
+  /// What moves in this voice, as of the last step (see [Moves]).
+  final moves = Float64List(Moves.count);
 
   double get dt => step * 2 / rate;
 
@@ -311,16 +453,15 @@ class Voice {
   int order = 0;
 
   /// The key as it is now, with glide, bend and vibrato; what of that is
-  /// movement; the third envelope; the pulse width's movement.
-  double key = 60, moved = 0, third = 0, width = 0;
-  double _slide = 60,
-      _vel = 1,
-      _cut = 0,
-      _gl = 0,
-      _gr = 0,
-      _fast = 1,
-      _loose = 0;
-  double _lastDrive = -1;
+  /// movement; the pulse width's movement.
+  double key = 60, moved = 0, width = 0;
+
+  /// The third envelope.
+  double get third => moves[Moves.third];
+
+  double _slide = 60, _vel = 1, _cut = 0, _gl = 0, _gr = 0, _fast = 1;
+  double _lastDrive = -1, _lastRes = -1;
+  bool _two = false;
 
   bool get idle => amp.done;
 
@@ -336,9 +477,11 @@ class Voice {
     held = true;
     _vel = velocity;
     if (legato) return;
+    now.setAll(0, s.now);
     _slide = from ?? n.toDouble();
     _fast = 1;
-    _loose = _dice.both();
+    moves.fillRange(0, Moves.count, 0);
+    moves[Moves.chance] = _dice.both();
     amp.cut();
     _filterEnv.cut();
     _third.cut();
@@ -346,7 +489,7 @@ class Voice {
     _filterEnv.start();
     _third.start();
     for (final (i, l) in _lfo.indexed) {
-      l.start(restart: s[_pLfo[i] + 3] > 0.5);
+      l.start(restart: now[_pLfo[i] + 3] > 0.5);
     }
     _wander.start();
     for (final f in _ladder) {
@@ -355,9 +498,13 @@ class Voice {
     for (final f in _smooth) {
       f.reset();
     }
+    for (final f in _ceil) {
+      f.reset();
+    }
     _cut = 0;
     _gl = _gr = 0;
-    _lastDrive = -1;
+    _lastDrive = _lastRes = -1;
+    _two = false;
     for (final x in sources) {
       x.start(this);
     }
@@ -376,25 +523,35 @@ class Voice {
     _fast = 0;
   }
 
-  /// Adds [_over] samples to the two buses.
+  void _times(Envelope e, int p, double loose) {
+    final s = now;
+    e
+      ..attack = s[p] * loose
+      ..decay = s[p + 1] * loose
+      ..sustain = s[p + 2]
+      ..release = _fast == 0 ? 0.008 : s[p + 3] * loose;
+  }
+
+  /// Adds [block] samples to the two buses.
   void add(Float64List outL, Float64List outR, double bend, double wheel) {
-    final s = set, d = dt;
-    final loose = 1 + 0.06 * s[_pDrift] * _loose;
-    for (final (i, e) in [amp, _filterEnv, _third].indexed) {
-      final p = _pEnv[i];
-      e
-        ..attack = s[p] * loose
-        ..decay = s[p + 1] * loose
-        ..sustain = s[p + 2]
-        ..release = _fast == 0 ? 0.008 : s[p + 3] * loose;
-    }
-    final loud = amp.next(d), open = _filterEnv.next(d);
-    third = _third.next(d);
+    final s = now..setAll(0, set.now);
+    final d = dt, m = moves;
+    final loose = 1 + 0.06 * s[_pDrift] * m[Moves.chance];
+    _times(amp, _pEnv[0], loose);
+    _times(_filterEnv, _pEnv[1], loose);
+    _times(_third, _pEnv[2], loose);
+    final loud = m[Moves.amp] = amp.next(d);
+    final open = m[Moves.filter] = _filterEnv.next(d);
+    m[Moves.third] = _third.next(d);
+    m[Moves.velocity] = _vel;
+    m[Moves.wheel] = wheel;
+    m[Moves.bend] = bend;
     var pitch = 0.0, filter = 0.0, level = 1.0, pan = 0.0;
     width = 0;
     for (var i = 0; i < 2; i++) {
       final p = _pLfo[i];
       final x = _lfo[i].next(d, s[p].round(), s[p + 1], s[p + 2]);
+      m[Moves.lfo1 + i] = x;
       pitch += x * s[p + 4];
       filter += x * s[p + 5];
       width += x * s[p + 6];
@@ -409,56 +566,68 @@ class Voice {
         : _slide + (note - _slide) * (1 - math.exp(-d * 4 / glide));
     moved = pitch + bend * s[_pBend] + s[_pMpitch] * third;
     key = _slide + moved;
+    m[Moves.keys] = (_slide - 60) / 12;
 
     _l.fillRange(0, _over, 0);
-    final two =
-        (s[_pUnison] > 1 && s[_pSpread] > 0) ||
-        s[_pPan[0]] != 0 ||
-        s[_pPan[1]] != 0 ||
-        s[_pPan[2]] != 0 ||
-        s[_pNoise] > 0 ||
-        s[_pMnoise] > 0 ||
-        (s.recording != null &&
-            s[_pRec] > 0 &&
-            (s.recording!.stereo || s[_pCopies] > 1));
+    var two = false;
+    for (final x in sources) {
+      if (x.wide(this)) two = true;
+    }
     final r = two ? _r : _l;
-    if (two) _r.fillRange(0, _over, 0);
+    if (two) {
+      _r.fillRange(0, _over, 0);
+      // The right side's filter carries on from where the one for both
+      // was.
+      if (!_two && age > 1) {
+        _ceil[1].take(_ceil[0]);
+        _ladder[1].take(_ladder[0]);
+        _smooth[1].take(_smooth[0]);
+      }
+    }
+    _two = two;
     for (final x in sources) {
       x.add(this, _l, r);
     }
+    m[Moves.wander] = _wander.next(d);
 
     // The filter.
     final oct =
         s[_pFenv] * open +
         filter +
         s[_pFvel] * (_vel - 1) * 1 +
-        s[_pKeys] * (_slide - 60) / 12 +
-        0.12 * s[_pDrift] * _wander.next(d);
+        s[_pKeys] * m[Moves.keys] +
+        0.12 * s[_pDrift] * m[Moves.wander];
     final f = (s[_pCut] * math.pow(2, oct)).clamp(16.0, rate * 0.235);
     final g = math.tan(math.pi * f / rate);
     final g0 = _cut == 0 ? g : _cut;
     _cut = g;
-    final type = s[_pType].round(), res = s[_pRes], drive = s[_pDrive];
+    final type = s[_pType].round(), drive = s[_pDrive];
+    final res = type < 4
+        ? 4.25 * s[_pRes]
+        : 2 * math.pow(1 - s[_pRes], 1.6) + 0.012;
+    final res0 = _lastRes < 0 ? res : _lastRes;
+    _lastRes = res;
     final push = 0.22 * math.pow(28, drive);
     final from = _lastDrive < 0 ? push : _lastDrive;
     _lastDrive = push.toDouble();
     final back = 1 / (0.22 * math.pow(28, drive * 0.72));
     for (var c = 0; c < (two ? 2 : 1); c++) {
       final x = c == 0 ? _l : _r;
+      final dp = (push - from) / _over;
+      var by = from;
       for (var i = 0; i < _over; i++) {
-        x[i] *= from + (push - from) * i / _over;
+        by += dp;
+        x[i] *= by;
       }
+      // A soft ceiling first, so that a hard push is rounded before the
+      // filter and not folded. The ladder goes on to saturate inside; the
+      // smooth filter gets all its drive here.
       if (type < 4) {
-        _ladder[c].run(x, _over, type, g0, g, 4.25 * res);
+        _ceil[c].run(x, _over, 3);
+        _ladder[c].run(x, _over, type, g0, g, res, from: res0);
       } else {
-        _smooth[c].run(
-          x,
-          _over,
-          type - 4,
-          g0,
-          g,
-          2 * math.pow(1 - res, 1.6) + 0.012,
-        );
+        _ceil[c].run(x, _over, 1.5);
+        _smooth[c].run(x, _over, type - 4, g0, g, res, from: res0);
       }
     }
 
@@ -501,10 +670,11 @@ class _Halve {
   void run(Float64List x, Float32List out, int at, int channel) {
     _x.setRange(_n - 1, _n - 1 + _over, x);
     for (var i = 0; i < step; i++) {
-      var s = 0.0;
-      final o = i * 2;
-      for (var k = 0; k < _n; k++) {
-        s += _x[o + k] * _h[k];
+      // The same either side of its middle: each pair is weighed once.
+      final o = i * 2, end = o + _n - 1;
+      var s = _x[o + _n ~/ 2] * _h[_n ~/ 2];
+      for (var k = 0; k < _n ~/ 2; k++) {
+        s += (_x[o + k] + _x[end - k]) * _h[k];
       }
       out[(at + i) * 2 + channel] = s;
     }
@@ -515,12 +685,15 @@ class _Halve {
 class Synth {
   Synth({this.rate = 44100, int seed = 1})
     : _voices = [
-        for (var i = 0; i < 20; i++) Voice(rate * 2.0, seed * 131 + i * 7919),
+        // Sixteen notes, and as many again dying away under them when a
+        // full chord takes over from a full chord.
+        for (var i = 0; i < 32; i++) Voice(rate * 2.0, seed * 131 + i * 7919),
       ],
       _ensemble = Ensemble(rate.toDouble()),
       _room = Room(rate.toDouble()),
       _limiter = Limiter(rate.toDouble()),
-      _chain = FxChain(rate.toDouble());
+      _chain = FxChain(rate.toDouble()),
+      _glide = 1 - math.exp(-step / (rate * 0.02));
 
   final int rate;
   final List<Voice> _voices;
@@ -528,6 +701,10 @@ class Synth {
   final Room _room;
   final Limiter _limiter;
   final FxChain _chain;
+  final _dirt = Dirt();
+
+  /// How far the controls slide each step: most of the way in 20 ms.
+  final double _glide;
   final _halve = [_Halve(), _Halve()];
   final _l = Float64List(_over), _r = Float64List(_over);
 
@@ -555,7 +732,8 @@ class Synth {
   void use(Patch p, {Recording? recording}) {
     _recording = recording;
     _patch = p;
-    _set = Settings(p, _recording);
+    // With nothing sounding there is nothing to slide from.
+    _set = Settings(p, _recording, from: sounding == 0 ? null : _set);
     for (final v in _voices) {
       if (!v.idle) v.set = _set;
     }
@@ -563,12 +741,6 @@ class Synth {
     EffectSpec fx(EffectKind k, bool on, Map<String, double> v) =>
         EffectSpec(k, values: v, on: on, id: ++i);
     _chain.configure([
-      fx(EffectKind.drive, p['dirt.drive'] > 0, {
-        'drive': p['dirt.drive'],
-        'tone': p['dirt.tone'],
-        'level': -p['dirt.drive'] * 0.3,
-        'mix': 1,
-      }),
       fx(
         EffectKind.eq,
         p['eq.low'] != 0 || p['eq.mid'] != 0 || p['eq.high'] != 0,
@@ -662,35 +834,33 @@ class Synth {
   /// of [step].
   void process(Float32List out, int frames) {
     assert(frames % step == 0);
+    final s = _set.now;
     for (var at = 0; at < frames; at += step) {
       _l.fillRange(0, _over, 0);
       _r.fillRange(0, _over, 0);
+      _set.slide(_glide);
       _bendNow += (bend - _bendNow) * 0.12;
       for (final v in _voices) {
         if (!v.idle) v.add(_l, _r, _bendNow, wheel);
       }
+      // Overdrive while still at twice the rate, where what it adds
+      // above hearing can be taken off again.
+      _dirt.process(_l, _r, _over, s[_pDirt], s[_pTone], rate * 2.0);
       _halve[0].run(_l, out, at, 0);
       _halve[1].run(_r, out, at, 1);
     }
     _chain.process(out, frames);
-    final p = _patch;
-    _ensemble.process(
-      out,
-      frames,
-      p['ensemble.mix'],
-      p['ensemble.rate'],
-      p['ensemble.depth'],
-    );
+    _ensemble.process(out, frames, s[_pEns], s[_pEns + 1], s[_pEns + 2]);
     _room.process(
       out,
       frames,
-      mix: p['room.mix'],
-      time: p['room.time'],
-      size: p['room.size'],
-      dark: p['room.dark'],
-      wait: p['room.wait'],
+      mix: s[_pRoom],
+      time: s[_pRoom + 1],
+      size: s[_pRoom + 2],
+      dark: s[_pRoom + 3],
+      wait: s[_pRoom + 4],
     );
-    final want = math.pow(10, p['voice.volume'] / 20).toDouble();
+    final want = math.pow(10, s[_pVolume] / 20).toDouble();
     if (_volume < 0) _volume = want;
     for (var i = 0; i < frames; i++) {
       _volume += (want - _volume) * 0.002;

@@ -96,6 +96,130 @@ void main() {
     expect(jump / top, lessThan(bend * 3));
   });
 
+  test('played far up, nothing in it folds back down', () {
+    double level(Audio rec, double semis) {
+      final x = render(
+        clean({'osc1.level': 0, 'rec.level': 0.8, 'rec.semis': semis}),
+        recording: rec,
+        notes: [const PlayedNote(60, 0, 1)],
+        tail: 0.2,
+      ).channels[0];
+      return math.sqrt(x.fold(0.0, (s, v) => s + v * v) / x.length);
+    }
+
+    // 9 kHz three octaves up is 72 kHz: nobody should hear a thing. The
+    // first version played it back at 16 kHz, as loud as the recording.
+    final high = tone(9000, 1.5);
+    expect(level(high, 36), lessThan(level(high, 0) * 0.003));
+    expect(level(high, 19), lessThan(level(high, 0) * 0.003));
+    // What can be heard up there still is.
+    final low = tone(500, 1.5);
+    final up = play(low, {'rec.semis': 24}, sec: 1);
+    expect(up.pitch, closeTo(2000, 10));
+    expect(up.loudness, closeTo(play(low, {}, sec: 1).loudness, 1));
+    // A loop goes round the same at every height.
+    for (final semis in [0.0, 14.0, 26.0, 38.0]) {
+      final r = play(tone(220, 1), {
+        'rec.semis': semis,
+        'rec.loop': 1,
+        'rec.loopStart': 0.313,
+        'rec.loopEnd': 0.777,
+      }, sec: 2);
+      expect(r.seconds, greaterThan(1.9), reason: '$semis');
+      expect(r.pitch, closeTo(220 * math.pow(2, semis / 12), 3 + semis));
+    }
+  });
+
+  test('a low growl or engine stays clean at any length', () {
+    // 28 turns a second: too low for the first version, which left as
+    // much roughness as engine at some lengths (-6 dB).
+    const rate = 48000;
+    final engine = Float64List(rate * 5);
+    for (var i = 0; i < engine.length; i++) {
+      for (var h = 1; h < 12; h++) {
+        engine[i] +=
+            0.3 * math.sin(2 * math.pi * 28 * h * i / rate + h * h) / h;
+      }
+    }
+    for (final by in [0.5, 0.7, 1.5, 2.0, 4.0]) {
+      final x = stretch([engine], rate, by)[0];
+      const size = 65536;
+      final m = spectrum(x, x.length ~/ 4, size);
+      var good = 0.0, all = 0.0;
+      for (var k = 8; k < 2000; k++) {
+        final hz = k * rate / size;
+        all += m[k];
+        if ((hz - (hz / 28).round() * 28).abs() < 4) good += m[k];
+      }
+      final rough = 10 * math.log((all - good) / all + 1e-12) / math.ln10;
+      expect(rough, lessThan(-40), reason: 'x$by');
+    }
+  });
+
+  test('a knock is not stretched: it comes once, as it was, in its place', () {
+    const rate = 48000;
+    final rnd = math.Random(3);
+    final door = Float64List(rate);
+    const knocks = [0.1, 0.45, 0.7];
+    for (final at in knocks) {
+      final s = (at * rate).round();
+      for (var i = 0; i < 6000; i++) {
+        door[s + i] +=
+            (rnd.nextDouble() * 2 - 1) * math.exp(-i / 500) +
+            0.6 * math.sin(2 * math.pi * 180 * i / rate) * math.exp(-i / 1500);
+      }
+    }
+    for (final by in [0.5, 0.8, 2.0, 3.0]) {
+      final x = stretch([door], rate, by)[0];
+      expect(x.length, closeTo(rate * by, 2));
+      for (final at in knocks) {
+        // The knock's first 15 ms, found within 12 ms of where an even
+        // stretch puts it (made shorter there is not always room for
+        // that: then within 50 ms).
+        final s = (at * rate).round(), want = (at * by * rate).round();
+        const n = 720;
+        var best = 0.0;
+        final reach = by < 1 ? 2400 : 576;
+        for (var lag = -reach; lag <= reach; lag++) {
+          var ab = 0.0, aa = 0.0, bb = 0.0;
+          for (var i = 0; i < n; i++) {
+            final a = door[s + i], b = x[want + lag + i];
+            ab += a * b;
+            aa += a * a;
+            bb += b * b;
+          }
+          best = math.max(best, ab / math.sqrt(aa * bb + 1e-12));
+        }
+        expect(best, greaterThan(0.98), reason: 'x$by, the knock at $at s');
+      }
+      // And no more of them than went in.
+      final loud = <double>[];
+      for (var s = 0; s + 240 <= x.length; s += 240) {
+        loud.add(
+          math.sqrt(x.sublist(s, s + 240).fold(0.0, (e, v) => e + v * v) / 240),
+        );
+      }
+      var count = 0;
+      for (var i = 2; i < loud.length; i++) {
+        if (loud[i] > 0.12 &&
+            loud[i] > 2.2 * math.max(loud[i - 1], loud[i - 2])) {
+          count++;
+        }
+      }
+      expect(count, 3, reason: 'x$by');
+    }
+    // Steady noise has none: it is stretched evenly, as loud as before.
+    final hiss = Float64List.fromList([
+      for (var i = 0; i < rate * 2; i++) rnd.nextDouble() * 2 - 1,
+    ]);
+    final long = stretch([hiss], rate, 3)[0];
+    double power(Float64List v) => v.fold(0.0, (e, q) => e + q * q) / v.length;
+    expect(
+      10 * math.log(power(long) / power(hiss)) / math.ln10,
+      closeTo(0, 1.5),
+    );
+  });
+
   test('every kind of WAV is read, and what is written reads back', () {
     final s = Audio([
       Float64List.fromList([0, 0.5, -0.5, 0.999, -1]),

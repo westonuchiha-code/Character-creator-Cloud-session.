@@ -1,12 +1,58 @@
 // The filters. Both are solved without the usual one-sample delay in
 // their feedback, so cutoff and resonance stay true while they move, and
 // both saturate inside, where a circuit would.
+import 'dart:math' as math;
 import 'dart:typed_data';
 
-/// tanh(x) / x: how much a stage gives way as it is pushed.
+/// tanh(x) / x: how much a stage gives way as it is pushed. The curve
+/// reaches 1 at 3.65 and would go on rising; from there it is held at 1,
+/// so however hard a stage is pushed it has a ceiling.
 double _give(double x) {
   final a = x * x;
+  if (a > 13.2987) return 1 / math.sqrt(a);
   return ((a + 105) * a + 945) / ((15 * a + 420) * a + 945);
+}
+
+/// A soft ceiling before a filter. It is worked out from the area under
+/// its curve between two samples, which keeps most of what a ceiling
+/// adds above hearing from folding back down.
+class Ceiling {
+  double _x = 0, _area = 0;
+  bool _fresh = true;
+
+  void reset() => _fresh = true;
+
+  void take(Ceiling o) {
+    _x = o._x;
+    _area = o._area;
+    _fresh = o._fresh;
+  }
+
+  /// Nothing in [x] comes out over [top].
+  void run(Float64List x, int n, double top) {
+    final back = 1 / (top * top), up = top * top;
+    var last = _x, area = _area;
+    if (_fresh) {
+      last = 0;
+      area = up;
+      _fresh = false;
+    }
+    for (var i = 0; i < n; i++) {
+      final v = x[i];
+      final a = up * math.sqrt(1 + v * v * back);
+      final d = v - last;
+      if (d > 1e-5 || d < -1e-5) {
+        x[i] = (a - area) / d;
+      } else {
+        final m = 0.5 * (v + last);
+        x[i] = m / math.sqrt(1 + m * m * back);
+      }
+      last = v;
+      area = a;
+    }
+    _x = last;
+    _area = area;
+  }
 }
 
 /// Four poles in a row with feedback round them, each one saturating.
@@ -15,16 +61,32 @@ class Ladder {
 
   void reset() => _in = _a = _b = _c = _d = 0;
 
+  /// Carries on from where [o] is.
+  void take(Ladder o) {
+    _in = o._in;
+    _a = o._a;
+    _b = o._b;
+    _c = o._c;
+    _d = o._d;
+  }
+
   /// [mode]: 0 low 24 dB, 1 low 12 dB, 2 band, 3 high. [g0] to [g1] is
-  /// tan(pi * cutoff / rate), [r] the resonance (4 whistles).
-  void run(Float64List x, int n, int mode, double g0, double g1, double r) {
-    var f = g0;
-    final df = (g1 - g0) / n;
+  /// tan(pi * cutoff / rate), [from] to [to] the resonance (4 whistles).
+  void run(
+    Float64List x,
+    int n,
+    int mode,
+    double g0,
+    double g1,
+    double to, {
+    double? from,
+  }) {
+    var f = g0, r = from ?? to;
+    final df = (g1 - g0) / n, dr = (to - r) / n;
     var a = _a, b = _b, c = _c, d = _d, last = _in;
-    // Feedback thins the lows; put some of them back.
-    final fill = 1 + 0.45 * r;
     for (var i = 0; i < n; i++) {
-      final now = x[i] * fill;
+      // Feedback thins the lows; put some of them back.
+      final now = x[i] * (1 + 0.45 * r);
       final mid = 0.5 * (now + last);
       last = now;
       final t0 = _give(mid - r * d);
@@ -54,6 +116,7 @@ class Ladder {
         _ => e - 4 * y1 + 6 * y2 - 4 * y3 + y4,
       };
       f += df;
+      r += dr;
     }
     _a = _clean(a);
     _b = _clean(b);
@@ -69,10 +132,25 @@ class Smooth {
 
   void reset() => _a = _b = 0;
 
-  /// [k] is the damping: 2 is none of a peak, close to 0 it rings.
-  void run(Float64List x, int n, int mode, double g0, double g1, double k) {
-    var g = g0, a = _a, b = _b;
-    final dg = (g1 - g0) / n;
+  /// Carries on from where [o] is.
+  void take(Smooth o) {
+    _a = o._a;
+    _b = o._b;
+  }
+
+  /// [from] to [to] is the damping: 2 is none of a peak, close to 0 it
+  /// rings.
+  void run(
+    Float64List x,
+    int n,
+    int mode,
+    double g0,
+    double g1,
+    double to, {
+    double? from,
+  }) {
+    var g = g0, a = _a, b = _b, k = from ?? to;
+    final dg = (g1 - g0) / n, dk = (to - k) / n;
     for (var i = 0; i < n; i++) {
       // The ringing part saturates, so a high peak stays musical.
       final kk = k + 0.12 * a * a;
@@ -88,6 +166,7 @@ class Smooth {
         _ => x[i] - kk * band,
       };
       g += dg;
+      k += dk;
     }
     _a = _clean(a);
     _b = _clean(b);

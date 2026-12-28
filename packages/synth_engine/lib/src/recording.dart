@@ -7,15 +7,55 @@ import 'oscillator.dart' show windowedSinc;
 import 'patch.dart';
 import 'wav.dart';
 
-const _pad = 16;
+const _pad = 192;
 
 class Recording {
-  Recording._(this.data, this.rate, this.loopStart, this.loopEnd);
+  Recording._(this.data, this.rate, this.loopStart, this.loopEnd) {
+    levels.add(data);
+    for (var i = 1; i < 4; i++) {
+      levels.add([for (final c in levels.last) _halved(c)]);
+    }
+  }
 
   /// One list per channel, with silence (or the loop going on) either
   /// side so reading between samples never runs out.
   final List<Float64List> data;
   final int rate;
+
+  /// [data], then the same with its top octave taken off and every
+  /// other sample dropped, three times over. Played more than an octave
+  /// up, a recording is read from the one that has nothing left to fold
+  /// back down.
+  final List<List<Float64List>> levels = [];
+
+  static final Float64List _half = () {
+    const n = 47;
+    final h = Float64List(n);
+    var sum = 0.0;
+    for (var i = 0; i < n; i++) {
+      h[i] = windowedSinc(i - 23.0, 24, cut: 0.5, beta: 8);
+      sum += h[i];
+    }
+    for (var i = 0; i < n; i++) {
+      h[i] /= sum;
+    }
+    return h;
+  }();
+
+  static Float64List _halved(Float64List c) {
+    final h = _half, o = Float64List(c.length ~/ 2 + 1);
+    for (var j = 0; j < o.length; j++) {
+      var v = 0.0;
+      final from = 2 * j - 23;
+      final a = from < 0 ? -from : 0;
+      final b = math.min(h.length, c.length - from);
+      for (var k = a; k < b; k++) {
+        v += h[k] * c[from + k];
+      }
+      o[j] = v;
+    }
+    return o;
+  }
 
   /// In samples of [data]; [loopEnd] is 0 when it doesn't loop.
   final int loopStart, loopEnd;
@@ -107,7 +147,7 @@ class Recording {
     o.setRange(_pad, _pad + c.length, c);
     if (ls != null) {
       for (var i = 0; i < _pad; i++) {
-        o[_pad + c.length + i] = c[ls + i];
+        o[_pad + c.length + i] = c[ls + i % (le - ls)];
       }
     }
     return o;
@@ -145,16 +185,59 @@ class Recording {
   }
 }
 
+/// Where sudden sounds begin (a knock, a slam, a bark), the loudest
+/// first: a 5 ms piece at least four times the power of anything in the
+/// 60 ms before it.
+List<int> _attacks(Float64List mono, int n, int rate) {
+  final piece = math.max(8, rate ~/ 200);
+  final e = Float64List(n ~/ piece);
+  var top = 0.0;
+  for (var j = 0; j < e.length; j++) {
+    var sum = 0.0;
+    for (var i = j * piece; i < (j + 1) * piece; i++) {
+      sum += mono[i] * mono[i];
+    }
+    e[j] = sum;
+    top = math.max(top, sum);
+  }
+  final found = <int>[];
+  for (var j = 0; j < e.length; j++) {
+    var before = top * 1e-4;
+    for (var k = math.max(0, j - 12); k < j; k++) {
+      before = math.max(before, e[k]);
+    }
+    if (e[j] > 4 * before && e[j] > 0.01 * top) found.add(j);
+  }
+  found.sort((a, b) => e[b].compareTo(e[a]));
+  return [
+    for (final j in found)
+      () {
+        // The very sample it rises at.
+        var before = top * 1e-4;
+        for (var k = math.max(0, j - 12); k < j; k++) {
+          before = math.max(before, e[k]);
+        }
+        final over = 8 * before / piece;
+        for (var i = j * piece; i < (j + 1) * piece; i++) {
+          if (mono[i] * mono[i] > over) return i;
+        }
+        return j * piece;
+      }(),
+  ];
+}
+
 /// Longer or shorter without changing the pitch: short overlapping
 /// pieces are laid down further apart or closer, each moved to where it
-/// fits the last one best.
+/// fits the last one best. Sudden sounds are not stretched at all (they
+/// would come out twice, or blurred); the time is made up between them.
 List<Float64List> stretch(List<Float64List> ch, int rate, double by) {
   if ((by - 1).abs() < 1e-3) {
     return [for (final c in ch) Float64List.fromList(c)];
   }
   final n = ch[0].length;
   final hop = math.max(16, math.min(rate * 24 ~/ 1000, n ~/ 6));
-  final win = hop * 2, look = hop ~/ 2;
+  // Far enough to find the next turn of the lowest growl or engine.
+  final win = hop * 2, look = hop * 5 ~/ 6;
   final len = (n * by).round();
   final mono = Float64List(n + win * 2 + look * 2);
   for (var i = 0; i < n; i++) {
@@ -162,23 +245,113 @@ List<Float64List> stretch(List<Float64List> ch, int rate, double by) {
       mono[i] += c[i];
     }
   }
+
+  // The stretches of the recording kept as they are: from, to, the
+  // sudden sound each is for and the first sudden sound in it.
+  final keep = <(int, int, int, int)>[];
+  var kept = 0;
+  final most = math.min(0.4 * n, 0.5 * len);
+  final near = math.max(1, rate ~/ 500);
+  for (final t in _attacks(mono, n, rate)) {
+    var a = math.max(0, t - win - near);
+    var b = math.min(n, t + rate ~/ 200 + hop + near);
+    var of = t, first = t;
+    final apart = [
+      for (final z in keep)
+        if (z.$2 < a || z.$1 > b) z,
+    ];
+    for (final z in keep) {
+      if (z.$2 < a || z.$1 > b) continue;
+      a = math.min(a, z.$1);
+      b = math.max(b, z.$2);
+      of = z.$3;
+      first = math.min(first, z.$4);
+    }
+    final sum = apart.fold(b - a, (s, z) => s + z.$2 - z.$1);
+    if (sum > most) continue;
+    keep
+      ..clear()
+      ..addAll(apart)
+      ..add((a, b, of, first));
+    kept = sum;
+  }
+  keep.sort((x, y) => x.$1.compareTo(y.$1));
+  // Where in the recording each moment of the result comes from: the
+  // corners of a bent line. Each sudden sound lands where an even
+  // stretch would have put it, if what lies between can take that;
+  // otherwise all that lies between is stretched alike.
+  var from = <double>[0], to = <double>[0];
+  var even = true;
+  for (final z in keep) {
+    final at = z.$3 * by - (z.$3 - z.$1);
+    final slope = (at - to.last) / math.max(1, z.$1 - from.last);
+    if (at < to.last || slope > 3 * math.max(by, 1)) even = false;
+    to.add(at);
+    from.add(z.$1.toDouble());
+    to.add(at + z.$2 - z.$1);
+    from.add(z.$2.toDouble());
+  }
+  if (to.last > len ||
+      (len - to.last) / math.max(1, n - from.last) > 3 * math.max(by, 1)) {
+    even = false;
+  }
+  if (!even) {
+    final rest = n - kept == 0 ? 1.0 : (len - kept) / (n - kept);
+    from = [0];
+    to = [0];
+    for (final z in keep) {
+      to.add(to.last + (z.$1 - from.last) * rest);
+      from.add(z.$1.toDouble());
+      to.add(to.last + z.$2 - z.$1);
+      from.add(z.$2.toDouble());
+    }
+  }
+  to.add(len.toDouble());
+  from.add(n.toDouble());
+
   final fade = Float64List(win);
   for (var i = 0; i < win; i++) {
     fade[i] = 0.5 - 0.5 * math.cos(2 * math.pi * (i + 0.5) / win);
   }
   final out = [for (final _ in ch) Float64List(len + win)];
   final weight = Float64List(len + win);
-  var last = 0;
+  var last = 0, part = 0, done = -1;
+  // The kept stretch being carried straight through, if any.
+  (int, int, int, int)? run;
+  final piece = math.min(hop, n);
   for (var o = 0; o < len; o += hop) {
-    final want = (o / by).round();
+    while (part < to.length - 2 && to[part + 1] <= o) {
+      part++;
+    }
+    final span = to[part + 1] - to[part];
+    final want =
+        (from[part] +
+                (span <= 0
+                    ? 0
+                    : (o - to[part]) / span * (from[part + 1] - from[part])))
+            .round();
     var best = math.min(want, n - 1);
-    if (o > 0) {
+    final follow = last + hop;
+    var middle = want, reach = look;
+    if (run != null && (follow >= run.$2 || follow >= n)) run = null;
+    if (run == null && part.isOdd && part != done) {
+      // Coming up to a sudden sound: start a piece early enough that the
+      // sound falls where two pieces that carry on from each other
+      // meet, and look only a little way for where to start it.
+      run = keep[part ~/ 2];
+      done = part;
+      middle = math.max(0, math.min(want, run.$4 - hop - near));
+      reach = near;
+    } else if (run != null) {
+      // Inside one: carry straight on.
+      best = follow;
+    }
+    if (o > 0 && best != follow) {
       // Follow on from where the last piece would have gone.
-      final follow = last + hop;
       var top = double.negativeInfinity;
       double score(int s, int skip) {
         var dot = 0.0, e = 1e-9;
-        for (var i = 0; i < hop; i += skip) {
+        for (var i = 0; i < piece; i += skip) {
           final a = mono[math.min(follow + i, mono.length - 1)];
           final b = mono[math.min(s + i, mono.length - 1)];
           dot += a * b;
@@ -187,7 +360,8 @@ List<Float64List> stretch(List<Float64List> ch, int rate, double by) {
         return dot / math.sqrt(e);
       }
 
-      for (var s = want - look; s <= want + look; s += 4) {
+      best = math.min(middle, n - 1);
+      for (var s = middle - reach; s <= middle + reach; s += 4) {
         if (s < 0 || s >= n) continue;
         final v = score(s, 4);
         if (v > top) {
@@ -195,9 +369,9 @@ List<Float64List> stretch(List<Float64List> ch, int rate, double by) {
           best = s;
         }
       }
-      final near = best;
+      final close = best;
       top = double.negativeInfinity;
-      for (var s = near - 4; s <= near + 4; s++) {
+      for (var s = close - 4; s <= close + 4; s++) {
         if (s < 0 || s >= n) continue;
         final v = score(s, 1);
         if (v > top) {
@@ -271,20 +445,37 @@ class Player {
     int n,
     double s0,
     double s1,
-    double gl,
-    double gr,
+    double gl0,
+    double gr0,
+    double gl1,
+    double gr1,
   ) {
     final r = _of;
     if (r == null || !_on) return;
-    final a = r.data[0], b = r.data.length > 1 ? r.data[1] : r.data[0];
+    // More than an octave up, read what has already had its top taken
+    // off, so nothing folds back down.
+    final top = math.max(s0, s1);
+    final lv = top <= 1.001
+        ? 0
+        : top <= 2.002
+        ? 1
+        : top <= 4.004
+        ? 2
+        : 3;
+    final data = r.levels[lv];
+    final a = data[0], b = data.length > 1 ? data[1] : data[0];
+    final scale = 1 / (1 << lv);
     final two = !identical(l, rt), wide = r.stereo;
     var speed = s0;
     final ds = (s1 - s0) / n;
+    var gl = gl0, gr = gr0;
+    final dl = (gl1 - gl0) / n, dr = (gr1 - gr0) / n;
     final loop = r.loopEnd - r.loopStart, end = r.end - 1;
     for (var i = 0; i < n; i++) {
       if (_at >= r.start) {
-        final whole = _at.toInt();
-        final u = (_at - whole) * _steps;
+        final at = _at * scale;
+        final whole = at.toInt();
+        final u = (at - whole) * _steps;
         final q = u.toInt(), v = u - q;
         final o = q * _taps, base = whole - (_taps ~/ 2 - 1);
         var x = 0.0, y = 0.0;
@@ -304,6 +495,8 @@ class Player {
       }
       _at += speed;
       speed += ds;
+      gl += dl;
+      gr += dr;
       if (loop > 0 && r.loopEnd > 0) {
         while (_at >= r.loopEnd) {
           _at -= loop;

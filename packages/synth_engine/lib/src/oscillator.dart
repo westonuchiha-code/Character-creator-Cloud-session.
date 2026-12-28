@@ -126,6 +126,56 @@ class Oscillator {
     var p = phase, inc = inc0, w = w0;
     final di = (inc1 - inc0) / n, dw = (w1 - w0) / n;
     wraps = 0;
+    if (shake == null && master == null && (wave == 2 || wave == 3)) {
+      // The two most played waves with nothing done to them, written
+      // out plainly: the same sums as below, in less time.
+      final buf = _buf;
+      for (var i = 0; i < n; i++) {
+        var step = inc;
+        if (step < 1e-7) step = 1e-7;
+        if (step > 0.4) step = 0.4;
+        p += step;
+        if (wave == 2) {
+          if (p >= 1) {
+            p -= 1;
+            final f = _c(p / step);
+            if (wraps < 256) {
+              wrapAt[wraps] = i;
+              wrapFrac[wraps++] = f;
+            }
+            _step(i, f, -2);
+          }
+          buf[i + reach] += 2 * p - 1;
+        } else {
+          if (_high && p >= w) {
+            _step(i, _c((p - w) / step), -2);
+            _high = false;
+          }
+          if (p >= 1) {
+            p -= 1;
+            final f = _c(p / step);
+            if (wraps < 256) {
+              wrapAt[wraps] = i;
+              wrapFrac[wraps++] = f;
+            }
+            _step(i, f, 2);
+            _high = true;
+            if (p >= w) {
+              _step(i, _c((p - w) / step), -2);
+              _high = false;
+            }
+          }
+          buf[i + reach] += (p < w ? 1 : -1) - (2 * w - 1);
+        }
+        inc += di;
+        w += dw;
+      }
+      phase = p;
+      out.setRange(0, n, _buf);
+      _buf.setRange(0, 2 * reach, _buf, n);
+      _buf.fillRange(2 * reach, _buf.length, 0);
+      return;
+    }
     var s = 0;
     for (var i = 0; i < n; i++) {
       var step = inc;
