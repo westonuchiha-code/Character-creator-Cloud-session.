@@ -87,6 +87,9 @@ class LowStrip {
     this.off = 0.004,
     this.out = 0,
     this.both = false,
+    this.root = 0.5,
+    this.from = 0.45,
+    this.rows = 0,
   });
 
   /// Which upright piece of the picture is its ([PlainAtlas.strip]).
@@ -100,6 +103,12 @@ class LowStrip {
 
   /// One on each side.
   final bool both;
+
+  /// How much of its width it has where it grows out of the base, where
+  /// along it it starts to narrow to its end (0-1), and how many rows it
+  /// is cut into (0: by its length).
+  final double root, from;
+  final int rows;
 }
 
 extension Ps2PlainHair on Ps2Model {
@@ -242,7 +251,11 @@ extension Ps2PlainHair on Ps2Model {
           ? lo = m
           : hi = m;
     }
-    return _onTop(s, d(lo), more);
+    final p = _onTop(s, d(lo), more);
+    if (h > 0.76) return p;
+    // (No step where the hanging hair begins.)
+    final step = _sub(_hang(s, az, 0.62, more), _onTop(s, d(0), more));
+    return _add(p, _mul(step, rSmooth(0.76, 0.62, h)));
   }
 
   void _plain(LowHair hair, LowPlain s) {
@@ -313,6 +326,8 @@ extension Ps2PlainHair on Ps2Model {
 
     final longest = paths.map((w) => runs(w).last).reduce(math.max);
     final cols = round.length;
+    // (How far each column is brought in to the head, by height.)
+    final press = [for (var j = 0; j < cols; j++) <(double, double)>[]];
     final ids = List.filled((s.rows + 1) * cols, 0);
     final uv = List<(double, double)>.filled(ids.length, (0, 0));
     for (var j = 0; j < cols; j++) {
@@ -337,6 +352,9 @@ extension Ps2PlainHair on Ps2Model {
             0.0012,
           );
           p = _add(p, _mul(_sub(skin, p), s.thin * rSmooth(0.45, 1, t)));
+          press[j].add((_heightOf(p), s.thin * rSmooth(0.45, 1, t)));
+        } else {
+          press[j].add((h, 0));
         }
         final c = i * cols + j;
         final shared = !parted ? j == cols - 1 : j == cols - 1;
@@ -384,19 +402,24 @@ extension Ps2PlainHair on Ps2Model {
             [(i, j), (i + 1, j), (i, j + 1), (i + 1, j + 1)].every(
               (c) =>
                   _heightOf(corners[ids[c.$1 * cols + c.$2]].at) >
-                  (s.thin > 0.5 ? 9 : 0.8),
+                  (s.thin > 0.5
+                      ? 9
+                      : round[c.$2].abs() > 75 && round[c.$2].abs() < 179
+                      ? 0.45
+                      : 0.8),
             ) ||
             s.thin > 0.5,
     );
     // ---- the strips
     for (final t in s.strips) {
       for (final side in t.both ? const [1.0, -1.0] : const [1.0]) {
-        _strip(s, t, side, mid, ids, round, uv);
+        _strip(hair, s, t, side, mid, ids, round, uv, press);
       }
     }
   }
 
   void _strip(
+    LowHair hair,
     LowPlain s,
     LowStrip t,
     double side,
@@ -404,8 +427,18 @@ extension Ps2PlainHair on Ps2Model {
     List<int> base,
     List<double> round,
     List<(double, double)> baseUv,
+    List<List<(double, double)>> press,
   ) {
-    const rows = 7;
+    var long = 0.0;
+    for (var i = 1; i < t.way.length; i++) {
+      final da = (t.way[i].$1 - t.way[i - 1].$1) * 0.0015 * _size;
+      final dh = (t.way[i].$2 - t.way[i - 1].$2) * f.headH;
+      long += math.sqrt(da * da + dh * dh);
+    }
+    final rows = t.rows > 0
+        ? t.rows
+        : (long / (0.027 * _size)).ceil().clamp(3, 9);
+    final js = t.wide < 0.026 ? const [-1, 1] : const [-1, 0, 1];
     (double, double) point(double at) {
       final w = t.way, x = at * (w.length - 1);
       final i = math.min(x.floor(), w.length - 2);
@@ -423,14 +456,17 @@ extension Ps2PlainHair on Ps2Model {
     }
 
     // At [at] of its length and [x] metres to its side, lying on the base.
-    V3 on(double at, double x) {
+    V3 lie(double at, double x) {
       final (az, h) = point(at);
+      // (Out of the base at its root; its edges nearer the base than its
+      // middle, so its dark back is never seen from beside it.)
+      final lift = _lerp(0.25 * t.off, t.off, rSmooth(0, 0.35, at));
+      final edge = x == 0 ? 0.0 : 1.0;
       final more =
-          _lerp(0.0018, t.off, rSmooth(0, 0.5, at)) +
-          t.out * at * at -
-          math.min(0.0012, 0.15 * t.off) * (x.abs() / t.wide * 2) +
+          lift * (1 - 0.15 * edge) +
+          t.out * at * at * (1 - 0.25 * edge) +
           // (Clear of the base's own corners where the head turns down.)
-          0.0035 * rBell(h - 0.68, 0.2);
+          0.003 * rBell(h - 0.66, 0.22) * rSmooth(0, 0.3, at);
       if (x == 0) return _alongPlain(s, az, h, more * _size);
       final p = _alongPlain(s, az, h);
       final z = p.$3 - _plainMid.$3;
@@ -459,16 +495,52 @@ extension Ps2PlainHair on Ps2Model {
       return _add(q, _mul(_sub(flat, q), rSmooth(0.3, -0.1, h)));
     }
 
+    V3 on(double at, double x) {
+      final p = lie(at, x);
+      final h = _heightOf(p);
+      if (s.thin <= 0 || h < -0.05) return p;
+      // (In to the head as the base under it is.)
+      final az = math.atan2(p.$1, p.$3 - _plainMid.$3) * 180 / math.pi;
+      var col = 0;
+      double apart(int j) {
+        final d = (round[j] - az).abs();
+        return d > 180 ? 360 - d : d;
+      }
+
+      for (var j = 1; j < round.length; j++) {
+        if (apart(j) < apart(col)) col = j;
+      }
+      final rows = press[col];
+      var k = rows.last.$2;
+      for (var i = 0; i + 1 < rows.length; i++) {
+        final (h0, k0) = rows[i];
+        final (h1, k1) = rows[i + 1];
+        if (h > h0 && i == 0) k = k0;
+        if (h <= h0 && h >= h1) {
+          k = k0 + (k1 - k0) * (h0 - h) / math.max(1e-6, h0 - h1);
+          break;
+        }
+      }
+      if (k <= 0) return p;
+      final skin = _headAt(
+        math.atan2(p.$1, p.$3 - f.headZ) * 180 / math.pi,
+        math.min(h, 0.99),
+        0.0012 + t.off * _size,
+      );
+      return _add(p, _mul(_sub(skin, p), k));
+    }
+
     final ids = <int>[], uv = <(double, double)>[];
+
     final a = PlainAtlas.strip(t.slot);
     for (var i = 0; i <= rows; i++) {
       final u = i / rows;
       final w =
           t.wide /
           2 *
-          _lerp(0.7, 1, rSmooth(0, 0.3, u)) *
-          _lerp(1, t.tip, rSmooth(0.5, 1, u));
-      for (final j in const [-1, 0, 1]) {
+          _lerp(t.root, 1, rSmooth(0, 0.3, u)) *
+          _lerp(1, t.tip, ((u - t.from) / (1 - t.from)).clamp(0.0, 1.0));
+      for (final j in js) {
         final q = on(u, j * w);
         final c = _hairCorner(q);
         ids.add(c);
@@ -477,17 +549,26 @@ extension Ps2PlainHair on Ps2Model {
           a.y + a.h * (0.01 + 0.97 * u),
         ));
         // Lit as the base under it is, never as a lump of its own.
-        var near = base.first;
-        var best = 1e9;
+        final near = <(int, double)>[];
         for (final b in base) {
           final d = _sub(corners[b].at, q);
           final l = _dot(d, d);
-          if (l < best) {
-            best = l;
-            near = b;
-          }
+          if (near.length == 4 && l >= near.last.$2) continue;
+          near.add((b, l));
+          near.sort((x, y) => x.$2.compareTo(y.$2));
+          if (near.length > 4) near.removeLast();
         }
-        _likeBase[c] = near;
+        // (Hanging clear of the base it is lit as it lies itself.)
+        final (az, h) = point(u);
+        final own = rSmooth(0.02, 0.2, hair.endAt(az) - h);
+        var sum = 0.0;
+        for (final (_, l) in near) {
+          sum += 1 / (l + 1e-5);
+        }
+        _likeBases[c] = [
+          for (final (b, l) in near) (b, (1 - own) / (l + 1e-5) / sum),
+          if (own > 0) (c, own),
+        ];
       }
     }
     // Its back is dark, as the base's inner side is: that picture, down to
@@ -501,22 +582,27 @@ extension Ps2PlainHair on Ps2Model {
     const b = PlainAtlas.base, inn = PlainAtlas.inner;
     final under = [
       for (var i = 0; i <= rows; i++)
-        for (final j in const [-1, 0, 1])
+        for (final j in js)
           (
             inn.x + inn.w * (eu / b.w + 0.05 * j).clamp(0.02, 0.98),
             inn.y + inn.h * ev / b.h * i / rows,
           ),
     ];
+    bool lying(int i) {
+      final (az, h) = point(i / rows);
+      return h > hair.endAt(az) + 0.05;
+    }
+
     PSheet sheet() =>
         PSheet(
             'plainStrip${t.slot}',
             HAtlas.whole,
             rows + 1,
-            3,
+            js.length,
             ids,
-            const [0, 0.5, 1],
+            js.length == 2 ? const [0, 1] : const [0, 0.5, 1],
             [for (var i = 0; i <= rows; i++) i / rows],
-            colP: const [-1, 0, 1],
+            colP: [for (final j in js) j.toDouble()],
             rowP: [for (var i = 0; i <= rows; i++) i / rows],
           )
           ..uv = uv
@@ -527,10 +613,8 @@ extension Ps2PlainHair on Ps2Model {
         sheet()
           ..uv = under
           ..flip = true
-          // (Lying on the head it is never seen.)
-          ..hole = (i, j) =>
-              _heightOf(corners[ids[i * 3 + j]].at) > 0.72 &&
-              _heightOf(corners[ids[i * 3 + 3 + j]].at) > 0.72,
+          // (Lying on the base it is never seen.)
+          ..hole = (i, j) => lying(i) && lying(i + 1),
       );
   }
 }

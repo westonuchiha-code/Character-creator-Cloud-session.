@@ -186,6 +186,7 @@ class Ps2Model {
   // Corners lit as another one is, and ones lit straight out from another
   // (`ps2_plain_hair.dart`).
   final _likeBase = <int, int>{}, _outward = <int, int>{};
+  final _likeBases = <int, List<(int, double)>>{};
 
   // The body so far, as triangles: what hair lies on.
   late final List<(V3, V3, V3)> _solid = () {
@@ -1593,6 +1594,13 @@ class Ps2Model {
     }
     _outward.forEach((c, mid) => nor[c] = _sub(at[c], at[mid]));
     _likeBase.forEach((c, base) => nor[c] = nor[base]);
+    _likeBases.forEach((c, bases) {
+      var n = (0.0, 0.0, 0.0);
+      for (final (b, w) in bases) {
+        n = _add(n, _mul(_unit(nor[b]), w));
+      }
+      nor[c] = n;
+    });
     return [for (final n in nor) _unit(n)];
   }
 
