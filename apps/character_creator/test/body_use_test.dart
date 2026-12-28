@@ -3,8 +3,10 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:character_creator/src/realistic/realistic_jobs.dart';
 import 'package:character_creator/src/render.dart';
 import 'package:character_kit/facet.dart';
+import 'package:character_kit/realistic.dart' show RealisticDesign;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'equip_fit_common.dart' show equipBases;
@@ -30,6 +32,22 @@ void main() {
       expect((body['conflicts']! as List).single['code'], marked[name]);
     }
   });
+
+  test('a realistic body at the far ends is marked too, in its .glb', () {
+    Object? body(Proportions p) {
+      final glb = realisticPreviewJob(RealisticDesign(proportions: p).toJson());
+      final size = ByteData.sublistView(glb).getUint32(12, Endian.little);
+      final json = jsonDecode(utf8.decode(glb.sublist(20, 20 + size))) as Map;
+      final extras = (json['asset'] as Map)['extras'] ?? json['extras'];
+      return ((extras as Map)['fitMarkers'] as Map?)?['body'];
+    }
+
+    expect(body(const Proportions()), isNull);
+    final tall = body(
+      const Proportions(height: Proportions.max, legs: Proportions.max),
+    );
+    expect((tall! as Map)['use'], 'npc');
+  }, timeout: const Timeout(Duration(minutes: 5)));
 
   test('a written .glb carries it, beside its other markers', () {
     Map<String, Object?>? markers(String name) {

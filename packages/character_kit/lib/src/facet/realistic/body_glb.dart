@@ -21,6 +21,7 @@ import '../cloth.dart' show legBends;
 import '../face_sets.dart';
 import '../gltf_export.dart' show FacetClip, facetBendExtras, facetFacesExtras;
 import '../mesh.dart' show facetJoints;
+import '../move_fit_markers.dart' show bodyUseExtras, bodyUseProfile;
 import '../spec.dart';
 import 'body_bends.dart';
 import 'body_figure.dart';
@@ -873,6 +874,9 @@ RealisticBodyExport exportRealisticBody(
       'vertices': vertices,
       'pieces': triangles,
       'joints': facetJoints,
+      // (What the body is meant for: EXPORTS.md, Fit markers.)
+      if (bodyUseExtras(design.toJson()) case final use?)
+        'fitMarkers': {bodyUseProfile: use},
       'legBends': facetBendExtras,
       // The skirt's chains, what they keep out of, how a turn lifts them.
       if (skirt != null) 'cloth': skirt.extras,

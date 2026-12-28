@@ -19,7 +19,13 @@ import 'dart:convert';
 
 import 'package:app_shell/app_shell.dart';
 import 'package:character_kit/facet.dart'
-    show BodyTweaks, Proportions, clipsSidecarSuffix, glbClipsSidecarBytes;
+    show
+        BodyTweaks,
+        Proportions,
+        bodyUseExtras,
+        clipsSidecarSuffix,
+        glbClipsSidecarBytes,
+        npcBodyNote;
 import 'package:character_kit/realistic.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
@@ -737,6 +743,9 @@ class RealisticHomeState extends State<RealisticHome> {
           overflow: TextOverflow.ellipsis,
           style: Cc.head(big ? 20 : 15, color: Cc.amber),
         ),
+        // (the note on a far-stretched body, by its size sliders)
+        if (page == 0 && bodyUseExtras(design.toJson()) != null)
+          Text(npcBodyNote, style: Cc.label(big ? 16 : 12, color: Cc.dim)),
         Text(
           busy ? 'Working…' : message,
           key: const Key('realisticMessage'),
