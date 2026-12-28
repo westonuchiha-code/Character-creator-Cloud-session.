@@ -34,10 +34,36 @@ enum DoorArmour {
   shields(
     'Shield doors',
     'Whole doors of old shields, cut and beaten to shape and welded together',
+  ),
+  junkyard(
+    'Junkyard doors',
+    'Whole doors of scrap: corrugated iron, a washing machine\'s door, a '
+        'cut-up road sign',
+  ),
+  mail(
+    'Chainmail doors',
+    'Whole doors hung with chainmail under iron straps, its hem in points',
+  ),
+  knight(
+    'Knight\'s doors',
+    'Whole doors of fluted plate over pointed lames, like a suit of armour',
+  ),
+  samurai(
+    'Samurai doors',
+    'Whole doors of lacquered lames, each laced to the one over it',
+  ),
+  dragon(
+    'Dragon scale doors',
+    'Whole doors of overlapping keeled scales, three claws across them',
+  ),
+  royal(
+    'Royal doors',
+    'Whole doors of polished plate: a raised border, fluted columns, a '
+        'jewel in a sunburst',
   );
 
   /// The whole door is replaced, not plated over.
-  bool get whole => this == riveted || this == shields;
+  bool get whole => index >= riveted.index;
 
   const DoorArmour(this.label, this.note);
   final String label, note;
@@ -58,10 +84,32 @@ enum BonnetArmour {
     'Shield bonnet',
     'A whole bonnet of old shields, cut and beaten to shape and welded '
         'together, a scrap-metal coat of arms on the biggest',
-  );
+  ),
+  junkyard(
+    'Junkyard bonnet',
+    'A whole bonnet of scrap: corrugated iron, tread plate, a road sign, a '
+        'drum\'s lid',
+  ),
+  mail(
+    'Chainmail bonnet',
+    'A whole bonnet of chainmail on an iron spine, its hem in points',
+  ),
+  knight(
+    'Knight\'s visor',
+    'A whole bonnet like a helmet\'s visor: a keel, flutes, breathing slots',
+  ),
+  samurai(
+    'Samurai helmet bonnet',
+    'A whole bonnet like a ribbed helmet, two tall horns on its brow',
+  ),
+  dragon(
+    'Dragon bonnet',
+    'A whole bonnet of scales, spines down its middle, two eyes at its front',
+  ),
+  royal('Royal bonnet', 'A whole bonnet with a jewelled crown over a sunburst');
 
   /// The whole bonnet (a cab-over's nose panel) is replaced.
-  bool get whole => this == riveted || this == shields;
+  bool get whole => index >= riveted.index;
 
   const BonnetArmour(this.label, this.note);
   final String label, note;
@@ -128,20 +176,32 @@ enum BumperArmour {
   riveted(
     'Riveted girders',
     'Both bumpers of heavy plate, a riveted girder across each',
-  );
+  ),
+  junkyard('Crash barrier', 'A length of old crash barrier bolted across each'),
+  mail('Mail fringe', 'A thick iron bar across each, hung with chainmail'),
+  knight('Knight\'s lames', 'Overlapping polished lames across each'),
+  samurai('Samurai lames', 'Lacquered lames across each, laced with cord'),
+  dragon('Dragon jaws', 'Two scaled jaws across each, teeth between them'),
+  royal('Royal bumpers', 'Gold rails across each, a row of jewels between');
 
   const BumperArmour(this.label, this.note);
   final String label, note;
   static const slot = 'armourBumpers';
   static BumperArmour of(CarDesign d) => _of(values, d.parts[slot]);
-  bool get whole => this == riveted;
+  bool get whole => this != none;
 }
 
 /// What covers the wheels' faces (a hub spike comes out of its middle).
 enum WheelArmour {
   none('None', ''),
   riveted('Riveted discs', 'A thick steel disc bolted over each rim'),
-  shields('Round shields', 'A domed round shield with a boss on each wheel');
+  shields('Round shields', 'A domed round shield with a boss on each wheel'),
+  junkyard('Saw blades', 'A big old saw blade bolted on each wheel'),
+  mail('Strapped discs', 'A domed disc under six iron straps'),
+  knight('Fluted rondels', 'A round plate fluted from its middle'),
+  samurai('Petal guards', 'A six-petalled guard with a flower at its middle'),
+  dragon('Dragon claws', 'Eight claws curling out from the hub'),
+  royal('Sun wheels', 'A golden sun with a jewel at its middle');
 
   const WheelArmour(this.label, this.note);
   final String label, note;
@@ -249,6 +309,23 @@ class ArmourSet {
 
 const armourSets = [
   ArmourSet(
+    'junkyard',
+    'Junkyard',
+    1,
+    'Whatever was lying about: corrugated iron, road signs, saw blades',
+    {
+      'armourDoors': 'junkyard',
+      'armourBonnet': 'junkyard',
+      'armourBumpers': 'junkyard',
+      'armourWheels': 'junkyard',
+      'armourScreen': 'mesh',
+      'armourSides': 'mesh',
+      'armourRear': 'mesh',
+      'armourFinish': 'rust',
+      'armourTrim': 'steel',
+    },
+  ),
+  ArmourSet(
     'riveted',
     'Riveted',
     2,
@@ -262,6 +339,23 @@ const armourSets = [
       'armourSides': 'slit',
       'armourRear': 'slats',
       'armourTyres': 'studs',
+      'armourFinish': 'steel',
+      'armourTrim': 'iron',
+    },
+  ),
+  ArmourSet(
+    'chainmail',
+    'Chainmail',
+    3,
+    'Chainmail over every panel under iron straps',
+    {
+      'armourDoors': 'mail',
+      'armourBonnet': 'mail',
+      'armourBumpers': 'mail',
+      'armourWheels': 'mail',
+      'armourScreen': 'mesh',
+      'armourSides': 'mesh',
+      'armourRear': 'mesh',
       'armourFinish': 'steel',
       'armourTrim': 'iron',
     },
@@ -283,12 +377,84 @@ const armourSets = [
       'armourTrim': 'bronze',
     },
   ),
+  ArmourSet('knight', 'Knight', 5, 'Fluted plate and pointed lames, polished', {
+    'armourDoors': 'knight',
+    'armourBonnet': 'knight',
+    'armourBumpers': 'knight',
+    'armourWheels': 'knight',
+    'armourScreen': 'slit',
+    'armourSides': 'slit',
+    'armourRear': 'slit',
+    'armourFinish': 'silver',
+    'armourTrim': 'bronze',
+  }),
+  ArmourSet(
+    'samurai',
+    'Samurai',
+    6,
+    'Lacquered lames laced with cord, horns on the bonnet',
+    {
+      'armourDoors': 'samurai',
+      'armourBonnet': 'samurai',
+      'armourBumpers': 'samurai',
+      'armourWheels': 'samurai',
+      'armourScreen': 'slats',
+      'armourSides': 'slats',
+      'armourRear': 'slats',
+      'armourFinish': 'lacquer',
+      'armourTrim': 'gold',
+    },
+  ),
+  ArmourSet('dragon', 'Dragon', 7, 'Scales, spines, claws and teeth', {
+    'armourDoors': 'dragon',
+    'armourBonnet': 'dragon',
+    'armourBumpers': 'dragon',
+    'armourWheels': 'dragon',
+    'armourScreen': 'bars',
+    'armourSides': 'bars',
+    'armourRear': 'bars',
+    'armourFinish': 'crystal',
+    'armourTrim': 'gold',
+    'armourTyres': 'spikes',
+  }),
+  ArmourSet(
+    'royal',
+    'Royal',
+    8,
+    'Silver and gold with jewels, a crown on the bonnet',
+    {
+      'armourDoors': 'royal',
+      'armourBonnet': 'royal',
+      'armourBumpers': 'royal',
+      'armourWheels': 'royal',
+      'armourScreen': 'bars',
+      'armourSides': 'bars',
+      'armourRear': 'bars',
+      'armourFinish': 'silver',
+      'armourTrim': 'gold',
+    },
+  ),
 ];
 
 /// The set each piece belongs to and its grade, by slot and option (a
 /// set's own parts may borrow another's: this is where the piece is
 /// from).
 final _pieceSets = {
+  for (final (option, set, grade) in const [
+    ('junkyard', 'junkyard', 1),
+    ('mail', 'chainmail', 3),
+    ('knight', 'knight', 5),
+    ('samurai', 'samurai', 6),
+    ('dragon', 'dragon', 7),
+    ('royal', 'royal', 8),
+  ])
+    for (final s in [
+      'armourDoors',
+      'armourBonnet',
+      'armourBumpers',
+      'armourWheels',
+    ])
+      '$s.$option': (set, grade),
   'armourDoors.scrap': ('junkyard', 1),
   'armourDoors.bolted': ('riveted', 2),
   'armourDoors.spiked': ('riveted', 2),

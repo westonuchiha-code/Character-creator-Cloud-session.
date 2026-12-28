@@ -2789,16 +2789,16 @@ nine bodies, shaped to each:
 | Slot | Options | Nodes |
 |---|---|---|
 | `armourDoors` | `bolted`, `scrap`, `spiked` | `armour.door.<door>`, one a door |
-| | `riveted`, `shields` (whole doors) | `armour.whole.door.<door>` |
+| | `riveted`, `shields`, `junkyard`, `mail`, `knight`, `samurai`, `dragon`, `royal` (whole doors) | `armour.whole.door.<door>` |
 | `armourBonnet` | `plate`, `slotted` | `armour.bonnet` (Kei Truck, Kei Van: on the nose panel) |
-| | `riveted`, `shields` (a whole bonnet, or nose panel) | `armour.whole.bonnet` |
-| `armourBumpers` | `riveted` | `armour.whole.bumper.front`, `armour.whole.bumper.rear` |
+| | the same (a whole bonnet, or nose panel) | `armour.whole.bonnet` |
+| `armourBumpers` | `riveted`, `junkyard`, `mail`, `knight`, `samurai`, `dragon`, `royal` | `armour.whole.bumper.front`, `armour.whole.bumper.rear` |
 | `armourScreen` | `mesh`, `bars`, `slats`, `slit` | `armour.windscreen` |
 | `armourSides` | the same | `armour.window.door.<door>`, and `armour.side.right` / `.left` over the windows behind the doors |
 | `armourRear` | the same | `armour.rear` (twin rear doors: `armour.rear.right` and `.left`) |
 | `armourRam` | `scoop`, `cage` | `armour.ram` |
 | `armourTyres` | `studs`, `spikes`, `both` | in the wheel's own nodes, at every tyre state (Cars: Tyres) |
-| `armourWheels` | `riveted`, `shields` | a cover over each rim, in the wheel's own nodes, at every tyre state |
+| `armourWheels` | `riveted`, `shields`, `junkyard`, `mail`, `knight`, `samurai`, `dragon`, `royal` | a cover over each rim, in the wheel's own nodes, at every tyre state |
 | `armourArms` | `spanners`, `pistons`, `wheel`, `ram`, `hound`, `plain` | the coat of arms on a bonnet of `shields` |
 | `armourFinish` | `steel`, `rust`, `black`, `olive`, `paint`, `iron`, `bronze`, `lacquer`, `silver`, `gold`, `crystal` | the material of all of it |
 | `armourDoorsMetal`, `armourBonnetMetal`, `armourWindowsMetal`, `armourRamMetal`, `armourBumpersMetal`, `armourWheelsMetal` | `same`, or a material | one group in a material of its own |
@@ -2818,8 +2818,9 @@ nine bodies, shaped to each:
   piece: `id`, `slot`, `option`, `label`, `covers` (the damage parts it
   lies in front of, Cars: Damage), `nodes` (its good nodes), `damagePart`
   (the part whose stages it follows) and `opensWith` (the moving part it is
-  on; absent when fixed). Also `set` (`junkyard`, `riveted`, `shieldWall`:
-  the family it was drawn for), `grade` (1 to 8, the set's place from the
+  on; absent when fixed). Also `set` (`junkyard`, `riveted`, `chainmail`,
+  `shieldWall`, `knight`, `samurai`, `dragon`, `royal`: the family it was
+  drawn for), `grade` (1 to 8, the set's place from the
   plainest to the grandest), `material` (with `trim` and `colour`, `#RRGGBB`,
   when they are chosen), `kg` (a rough weight: its faces in that material),
   `replaces: true` on a whole piece (no painted part is left under it) and

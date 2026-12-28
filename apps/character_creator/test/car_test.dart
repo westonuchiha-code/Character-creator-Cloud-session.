@@ -65,7 +65,8 @@ void main() {
     // (By name in the source, or among the rows the pages show.)
     final ctx = CarCtx(
       CarController(
-        armourSets.last
+        armourSets
+            .firstWhere((v) => v.id == 'shieldWall')
             .applyTo(CarKit.presets.first)
             .withPart(armourColourSlot, 'dyed')
             .withPart(RamArmour.slot, RamArmour.values.last.name)

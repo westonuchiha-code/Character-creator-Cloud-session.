@@ -1446,11 +1446,26 @@ Categories and pages:
   take hits, on every body, each shaped to it. A Randomise of everything
   leaves armour as it is; Randomise on the Armour page itself mixes it.
 
-  **Sets** fills every row at once: **Riveted** (grade 2: heavy plates,
-  rows of rivets) or **Shield wall** (grade 4: doors and bonnet made of
-  old shields cut, beaten to shape and welded together, a coat of arms on
-  the bonnet, round shields on the wheels). Change any row after, or
-  **Take all armour off**.
+  **Sets** fills every row at once, from the plainest to the grandest.
+  Change any row after (pieces of different sets mix), or **Take all
+  armour off**:
+  - **Junkyard** (grade 1): corrugated iron, road signs, a washing
+    machine's door, a drum's lid, lengths of crash barrier, saw blades on
+    the wheels.
+  - **Riveted** (grade 2): heavy plates, rows of rivets.
+  - **Chainmail** (grade 3): chainmail under iron straps, its hem in
+    points, hung from the bumpers too.
+  - **Shield wall** (grade 4): doors and bonnet made of old shields cut,
+    beaten to shape and welded together, a coat of arms on the bonnet,
+    round shields on the wheels.
+  - **Knight** (grade 5): a bonnet like a helmet's visor, doors of fluted
+    plate over pointed lames, polished.
+  - **Samurai** (grade 6): red lacquered lames laced with gold cord, a
+    bonnet like a ribbed helmet with two horns.
+  - **Dragon** (grade 7): crystal scales, claws across the doors, spines
+    and eyes on the bonnet, jaws with teeth for bumpers.
+  - **Royal** (grade 8): silver and gold with jewels, a crown on the
+    bonnet, golden suns on the wheels.
 
   **Panels** has:
   - **Door armour**: **Bolted plates** (a steel plate riveted over each
@@ -1458,11 +1473,11 @@ Categories and pages:
     plates** (odd sheets lapped over each other, none quite straight),
     **Spiked plates** (the bolted plates with a row of spikes along the
     foot), or a whole door made of armour in the painted one's place:
-    riveted plates, or shields. Every door gets it, and it opens with the
+    one for each set above. Every door gets it, and it opens with the
     door.
   - **Bonnet armour**: **Bolted plate**, or **Plate with a slot** (the
-    same with a raised hood over a barred slot), or a whole bonnet of
-    riveted plates or of shields (then **Coat of arms** picks what is on
+    same with a raised hood over a barred slot), or a whole bonnet, one
+    for each set (on the shields' one, **Coat of arms** picks what is on
     its middle shield). It lifts with the
     bonnet and is cut round whatever stands on it. The Kei Truck and Kei
     Van have no bonnet: theirs covers the nose panel, round the lamps
@@ -1473,9 +1488,11 @@ Categories and pages:
   - **Tyre armour**: **Metal studs** in the tread and the tyre's
     shoulder, **Hub spikes**, or both. A flat tyre keeps its studs; a
     bare rim keeps only the spike.
-  - **Bumper armour**: riveted bumpers front and rear, a girder bolted
-    across each.
-  - **Wheel armour**: riveted discs or round shields over the rims. They
+  - **Bumper armour**: riveted bumpers front and rear with a girder
+    bolted across each, or the crash barriers, mail fringe, lames, jaws or
+    jewelled rails of the other sets. The number plate moves onto it.
+  - **Wheel armour**: riveted discs, round shields, saw blades, strapped
+    discs, fluted rondels, petal guards, claws or suns over the rims. They
     turn with the wheels and stay on a flat or a bare rim.
 
   **Windows** has one row each for the **Windscreen**, the **Side
