@@ -7,6 +7,7 @@ import 'dart:typed_data';
 
 import 'package:image/image.dart' as img;
 
+import 'face_fantasy.g.dart';
 import 'face_backs.g.dart';
 import 'face_bases.g.dart';
 import 'face_heads_back.g.dart';
@@ -54,6 +55,10 @@ enum RFaceSheet {
   menEyes(4),
   menEyesHalf(4),
   menMouthsHalf(4),
+
+  /// The women's, halfway too.
+  labEyesHalf(4),
+  labMouthsHalf(4),
 
   /// One tile each.
   glasses(1),
@@ -145,6 +150,8 @@ abstract final class RFaceArt {
     RFaceSheet.menEyes => rFaceMenEyesPng,
     RFaceSheet.menEyesHalf => rFaceMenEyesHalfPng,
     RFaceSheet.menMouthsHalf => rFaceMenMouthsHalfPng,
+    RFaceSheet.labEyesHalf => rFaceWomenEyesHalfPng,
+    RFaceSheet.labMouthsHalf => rFaceWomenMouthsHalfPng,
     RFaceSheet.glasses => rFaceGlassesPng,
     RFaceSheet.beard => rFaceBeardPng,
     RFaceSheet.moustache => rFaceMoustachePng,
@@ -202,6 +209,80 @@ abstract final class RFaceArt {
         }(),
     ];
   }())[i];
+
+  static img.Image? _teethSheet;
+  static final _teeth = <(int, int), RTile>{};
+
+  /// Fantasy teeth [kind] in expression mouth [i], or with [speech] in
+  /// English speech mouth [i] (nothing but them in the tile).
+  static RTile teeth(int kind, int i, {bool speech = false}) {
+    final row = kind * 2 + (speech ? 1 : 0);
+    return _teeth.putIfAbsent((row, i), () {
+      final im = _teethSheet ??= img
+          .decodePng(base64.decode(rFaceTeethPng))!
+          .convert(numChannels: 4);
+      final t = RTile(tile, tile);
+      for (var y = 0; y < 64; y++) {
+        for (var x = 0; x < 64; x++) {
+          final p = im.getPixel(i * 64 + x, row * 64 + y);
+          final o = ((y + 96) * tile + x + 48) * 4;
+          t.px[o] = p.rNormalized.toDouble();
+          t.px[o + 1] = p.gNormalized.toDouble();
+          t.px[o + 2] = p.bNormalized.toDouble();
+          t.px[o + 3] = p.aNormalized.toDouble();
+        }
+      }
+      return t;
+    });
+  }
+
+  static img.Image? _robotSheet;
+
+  /// Robot eyes [kind] in expression [i], nothing but them in the tile.
+  static RTile robotEyes(int kind, int i) {
+    final im = _robotSheet ??= img
+        .decodePng(base64.decode(rFaceRobotEyesPng))!
+        .convert(numChannels: 4);
+    final t = RTile(tile, tile);
+    for (final (e, cx) in const [(0, 59), (1, 101)]) {
+      for (var y = 0; y < 24; y++) {
+        for (var x = 0; x < 32; x++) {
+          final p = im.getPixel(
+            (i % 4 * 2 + e) * 32 + x,
+            (kind * 4 + i ~/ 4) * 24 + y,
+          );
+          if (p.a == 0) continue;
+          final o = ((y + 73 - 12) * tile + cx - 16 + x) * 4;
+          t.px[o] = p.rNormalized.toDouble();
+          t.px[o + 1] = p.gNormalized.toDouble();
+          t.px[o + 2] = p.bNormalized.toDouble();
+          t.px[o + 3] = p.aNormalized.toDouble();
+        }
+      }
+    }
+    return t;
+  }
+
+  static img.Image? _irisSheet;
+
+  /// The colour of fantasy iris [i] at ([x], [y]) from its middle, its
+  /// edge at 1: the middle of the dots an eye's own dot covers.
+  static (double, double, double) iris(int i, double x, double y) {
+    final im = _irisSheet ??= img.decodePng(base64.decode(rFaceIrisesPng))!;
+    var r = 0.0, g = 0.0, b = 0.0;
+    for (var dy = -1; dy <= 1; dy++) {
+      for (var dx = -1; dx <= 1; dx++) {
+        final p = im.getPixel(
+          i % 4 * 40 + (20 + x * 20 + dx * 1.3).floor().clamp(0, 39),
+          i ~/ 4 * 40 + (20 + y * 20 + dy * 1.3).floor().clamp(0, 39),
+        );
+        r += p.rNormalized;
+        g += p.gNormalized;
+        b += p.bNormalized;
+      }
+    }
+    return (r / 9, g / 9, b / 9);
+  }
 
   static RTile? _earSide;
 
