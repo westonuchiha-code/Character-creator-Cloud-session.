@@ -777,7 +777,13 @@ class RoomStageState extends State<RoomStage>
       final (gx, gy, gz, ga) = objectPose(d, t, c.cursorX, c.cursorZ, turn, y);
       final ghost = h!.item != null
           ? _itemGhost(h)
-          : objectNode(t, turn: 0, state: h.state, colourway: h.colourway);
+          : objectNode(
+              t,
+              turn: 0,
+              state: h.state,
+              colourway: h.colourway,
+              realistic: d.realistic,
+            );
       if (ghost != null) {
         ghost
           ..position = Vector3(gx, gy - y - 0.015, gz)
@@ -798,11 +804,12 @@ class RoomStageState extends State<RoomStage>
   /// The node of the item in hand [h], once it is built (null until then:
   /// it is built now, and the cursor shows it when it is ready).
   Node? _itemGhost(PlacedObject h) {
-    final key = jsonEncode(h.item);
+    final realistic = widget.controller.design.realistic;
+    final key = '$realistic${jsonEncode(h.item)}';
     if (key == _ghostKey) return _ghost?.$1;
     if (_ghostBuilding) return null;
     _ghostBuilding = true;
-    itemObjectNode(h).then(
+    itemObjectNode(h, realistic: realistic).then(
       (g) {
         _ghostBuilding = false;
         if (!mounted) {
@@ -1476,16 +1483,28 @@ class _RoomPainter extends CustomPainter {
 ///
 /// In [colourway] (null: its own look): the Place page's Colour grid.
 class ObjectPicture extends StatelessWidget {
-  const ObjectPicture(this.type, {super.key, this.colourway, this.look = 0});
+  const ObjectPicture(
+    this.type, {
+    super.key,
+    this.colourway,
+    this.look = 0,
+    this.realistic = false,
+  });
   final RoomObjectType type;
   final String? colourway;
 
   /// Which of its looks ([lookFlags]).
   final int look;
 
+  /// In the realistic look ([RoomStyle]), as the room in hand is.
+  final bool realistic;
+
   @override
-  Widget build(BuildContext context) =>
-      TilePicture('object:${type.id}:${colourway ?? ''}:$look', _shot);
+  Widget build(BuildContext context) => TilePicture(
+    'object:${type.id}:${colourway ?? ''}:$look'
+    '${realistic ? ':realistic' : ''}',
+    _shot,
+  );
 
   (Scene, Camera) _shot() {
     final t = type;
@@ -1493,6 +1512,7 @@ class ObjectPicture extends StatelessWidget {
       t,
       colourway: colourway,
       state: look == 0 ? null : {'on': true, ...lookFlags(look)},
+      realistic: realistic,
     );
     // (A road sign: close on its plate, from the front.)
     if (t.tags.sign?.signs[look] case final sign?) {

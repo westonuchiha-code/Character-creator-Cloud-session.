@@ -2128,6 +2128,22 @@ Categories: **Room, Terrain, Openings, Objects, Buildings, Surroundings, Place, 
 - **Width, Depth**: from 3 m up to 40 m indoors, up to 100 m outdoors
   (half-metre steps).
 - **Height** (indoors): 2.2 m to 8 m.
+- **Look**: Normal or Realistic, for the whole room or area, indoors or
+  out. **Normal** is the bright painted look every room was made in.
+  **Realistic** is for the non-anime characters: the very same room and
+  things in worn wood, faded paint, dirty metal and concrete, with the
+  photo textures on them and soft
+  shade where things meet; drums, plates and stools are rounder. Posters
+  become landscapes; stickers, skateboard decks, graffiti and what is
+  painted on lockers and machines keep their own drawings, as real vinyl
+  or paint a little faded and scuffed; packets, cans and signs are clean
+  print; food, toys and tools keep their colours. Item
+  Creator items and cars standing in the room follow it too, in calmer
+  paint. Nothing moves and nothing is lost: switch back
+  at any time and the room is exactly as it was. The Objects pictures and
+  the thing in hand show in the room's look too. It is saved with the
+  room and is in its exported `.glb`; to give a game both, export the
+  room once in each look.
 - **Space**: Indoors or Outdoors. What the other one has no place for
   goes (windows and ceiling lamps outdoors; streets, buildings and the
   terrain indoors). Whenever a choice takes something of yours away, the

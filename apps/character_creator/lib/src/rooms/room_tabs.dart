@@ -236,6 +236,16 @@ List<PageRow> _roomRows(RoomCtx ctx) {
           'A deck needs 2m over it',
         ),
       ),
+    // (The whole room in one of its two looks: the same things in either,
+    // saved with it and in its .glb.)
+    ChoiceRow('Look', [
+      for (final s in RoomStyle.values)
+        Choice(
+          s.label,
+          selected: d.style == s,
+          pick: () => ctx.set(d.copyWith(style: s)),
+        ),
+    ], id: 'style'),
     ChoiceRow('Space', [
       Choice(
         'Indoors',
@@ -2515,7 +2525,7 @@ List<PageRow> _objectRows(RoomCtx ctx) {
             t.label,
             selected: false,
             pick: () => ctx.onHold(t.id),
-            picture: () => ObjectPicture(t),
+            picture: () => ObjectPicture(t, realistic: d.realistic),
           ),
       ],
       kind: ChoiceKind.add,
@@ -2683,7 +2693,8 @@ PageRow? _colourRow(RoomCtx ctx) {
           selected: w.id == now,
           swatch: w.isOriginal ? null : w.swatch,
           pick: () => c.setColourway(w.id),
-          picture: () => ObjectPicture(t, colourway: w.id),
+          picture: () =>
+              ObjectPicture(t, colourway: w.id, realistic: ctx.d.realistic),
         ),
     ],
     id: 'colourway',
@@ -2861,7 +2872,11 @@ PageRow _swapRow(RoomCtx ctx, String id, String label, String rowId) {
             selected: i == now,
             picture: tags.sign == null
                 ? null
-                : () => ObjectPicture(roomObjectType(o.type)!, look: i),
+                : () => ObjectPicture(
+                    roomObjectType(o.type)!,
+                    look: i,
+                    realistic: ctx.d.realistic,
+                  ),
             pick: () => ctx.set(
               ctx.d.withObject(
                 o.withState('alt', i == 1).withState('look', i > 1 ? i - 1 : 0),
