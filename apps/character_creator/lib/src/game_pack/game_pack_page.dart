@@ -15,6 +15,7 @@ import 'package:pad_input/pad_input.dart' show PadKind;
 
 import '../exports.dart';
 import '../pad_core.dart' show PadScope;
+import '../render.dart' show chosenFaceSets;
 import '../text_entry.dart';
 import '../theme.dart';
 import 'game_pack.dart';
@@ -27,13 +28,18 @@ Future<void> openGamePack(
   required FacetLook look,
   PadKind? pad,
 }) {
-  final locker = Shell.of(context).locker;
+  final services = Shell.of(context);
   return Navigator.of(context).push(
     MaterialPageRoute<void>(
       builder: (context) => Theme(
         data: Cc.theme(),
         child: PadScope(
-          child: GamePackPage(locker: locker, look: look, pad: pad),
+          child: GamePackPage(
+            locker: services.locker,
+            look: look,
+            pad: pad,
+            faceSets: chosenFaceSets(services.settings),
+          ),
         ),
       ),
     ),
@@ -71,6 +77,7 @@ class GamePackPage extends StatefulWidget {
     required this.look,
     this.pad,
     this.place,
+    this.faceSets,
   });
 
   final AssetLocker locker;
@@ -79,6 +86,10 @@ class GamePackPage extends StatefulWidget {
 
   /// Where packs go (null: [defaultPackPlace]).
   final Future<PackPlace> Function()? place;
+
+  /// The face pictures the characters packed carry (the Save menu's
+  /// "Faces in .glb": [chosenFaceSets]; null: the standard ones).
+  final Map<String, Object?>? faceSets;
 
   @override
   State<GamePackPage> createState() => GamePackPageState();
@@ -238,6 +249,7 @@ class GamePackPageState extends State<GamePackPage> {
             ? (kind, design) => packIconOf(kind, design, widget.look)
             : null,
         look: widget.look,
+        faceSets: widget.faceSets,
         onProgress: (d, n) {
           if (mounted) setState(() => _progress = (d, n));
         },

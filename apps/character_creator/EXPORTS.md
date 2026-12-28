@@ -528,7 +528,7 @@ name the picture it equals (`moodBlink.mood_contentment` is
 **Which sets go in** (`exportFacetGlb(..., faceSets:)`, the Creator's
 Save menu "Faces in .glb", also in Settings; an equip set's bare body,
 `exportEquipSet(..., faceSets:)`, gets the same choice from the Save
-menu, the standard sets in a game pack, as the pack's characters), listed
+menu; so do a game pack's anime characters and its equip sets), listed
 in `faces.sets`. The Creator paints the pictures on several isolates
 first (`paintFacePngs`, handed to the export as `facePngs:`): the file is
 the same, byte for byte (`packages/character_kit/test/face_pngs_parallel_test.dart`,
@@ -8544,6 +8544,11 @@ of `kind` `effect`: `name`, `file` (the flipbook sheet PNG), `bytes`,
 as the Effects page writes them, as authored (untinted, not voxel), and
 `rigs` when it uses any: `[{file, bytes, effects}]`, each rig's file and
 the effects it is for.
+
+An anime character carries the face pictures the Save menu's "Faces in
+.glb" asks for (Standard unless changed), and is made on every processor
+core, as the Save menu's own export is: the same file, byte for byte
+(`test/pack_faces_test.dart`).
 
 A non-anime character is packed as its own creator exports it (its .glb
 and `clips` sidecar, `kind` `character`; `extras.model` `realistic` in the
