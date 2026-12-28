@@ -5135,8 +5135,10 @@ is waved, or hide nothing and wave the whole flag by the arm, or put
 its own cloth on the pole using `clothHoist`, `clothFly` and `checks`.
 Checked by `packages/character_kit/test/race_flag_test.dart`.
 
-A weapon has room for 8 different colours of its own at once: from the 9th
-on a part keeps its own look, on the stage as in the file.
+Every colour zone of a weapon can have a colour of its own, all different:
+its picture has room for 22, more than any weapon has zones. The picture
+stays 512 x 512, and nothing moves on it with 8 own colours or fewer.
+Checked by `packages/character_kit/test/weapon_zones_test.dart`.
 
 ## Every option of a character and a weapon is in its files
 

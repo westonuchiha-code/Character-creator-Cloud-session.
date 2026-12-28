@@ -897,8 +897,8 @@ Brushes** (paintbrushes).
 Picking a type starts from its first ready-made design. Ready-made ones are
 in **Load sword or shield** (Start menu, page 1).
 
-A weapon can have up to 8 different colours of its own at once; the same
-colour on several parts counts once.
+Every part of a weapon can have colours of its own at once, all of them
+different if you like.
 
 Then one category per part:
 

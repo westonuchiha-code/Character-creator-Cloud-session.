@@ -199,23 +199,30 @@ final _swatchCount =
       _ => f,
     };
   }
-  if (custom) {
-    return (
-      f,
-      _swatchCount + _tinted.indexOf(f) * _customCount + slot - _customBase,
-    );
-  }
+  if (custom) return (f, _customSwatch(f, slot - _customBase));
   return (f, _tinted.indexOf(f) * _tintSlots.length + k);
 }
 
+/// The swatch of finish [f] in a design's own colour [k]: the first
+/// [_customNear] colours' finish by finish, then colour by colour.
+int _customSwatch(_Finish f, int k) => k < _customNear
+    ? _swatchCount + _tinted.indexOf(f) * _customNear + k
+    : _swatchCount + k * _tinted.length + _tinted.indexOf(f);
+
 /// Where swatch [index] is on the page (texels: across, down): the
 /// colourway's and the materials' on the upper half, a design's own
-/// colours' ([_swatch] past [_swatchCount]) on the lower.
+/// colours' ([_customSwatch]) on the lower, then under the painted face.
 (int, int) _swatchAt(int index) {
   if (index < _swatchCount) {
     return (_swX + index % _swPerRow * _swW, index ~/ _swPerRow * _swH);
   }
   final k = index - _swatchCount;
+  if (k >= _customNear * _tinted.length) {
+    return (
+      _customFarSwX + k % _tinted.length * _swW,
+      _customFarY(k ~/ _tinted.length),
+    );
+  }
   return (
     _customSwX + k % _customSwPerRow * _swW,
     WeaponModel.pageH ~/ 2 + k ~/ _customSwPerRow * _swH,
@@ -433,8 +440,10 @@ void _paintSwatches(Uint32List out, int w, WeaponColors c) {
   assert(
     _swatchCount <= _swPerRow * (WeaponModel.pageH ~/ 2 ~/ _swH) &&
         _swX + _swPerRow * _swW <= _faceX &&
-        _tinted.length * _customCount <=
-            _customSwPerRow * (WeaponModel.pageH ~/ 2 ~/ _swH),
+        _tinted.length * _customNear <=
+            _customSwPerRow * (WeaponModel.pageH ~/ 2 ~/ _swH) &&
+        _customFarSwX + _tinted.length * _swW <= WeaponModel.pageW &&
+        _customFarY(_customCount) <= WeaponModel.pageH,
   );
   void put(int index, _Finish f, int slot) {
     final look = _looks[f]!;
@@ -468,9 +477,9 @@ void _paintSwatches(Uint32List out, int w, WeaponColors c) {
     );
   }
   // (A design's own colours, only those it has.)
-  for (final (i, f) in _tinted.indexed) {
+  for (final f in _tinted) {
     for (var k = 0; k < c.custom.length && k < _customCount; k++) {
-      put(_swatchCount + i * _customCount + k, f, _customBase + k);
+      put(_customSwatch(f, k), f, _customBase + k);
     }
   }
 }
