@@ -13,6 +13,7 @@ import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:character_creator/src/realistic_moves.dart';
 import 'package:character_kit/facet.dart';
 import 'package:character_kit/realistic.dart';
 import 'package:engine3d/engine3d.dart';
@@ -50,15 +51,6 @@ RealisticDesign _sized(RealisticDesign d) {
     }),
     shape: RBodyShape(waist: v, seat: v, thighs: v, calves: v),
   );
-}
-
-Node? _find(Node n, String name) {
-  if (n.name == name) return n;
-  for (final c in n.children) {
-    final f = _find(c, name);
-    if (f != null) return f;
-  }
-  return null;
 }
 
 void main() {
@@ -132,24 +124,12 @@ void main() {
         final e = exportRealisticBody(d, picture: 512, faces: false);
         notes.add((e.json['extras']! as Map)['triangles'] as int);
         final model = await loadGltfModel(e.glb, name: p.id);
-        for (final (j, side) in const [
-          ('upperArmL', 1.0),
-          ('upperArmR', -1.0),
-        ]) {
-          _find(model.node, j)!.rotation = Quaternion.axisAngle(
-            Vector3(0, 0, 1),
-            side *
-                (_zoom &&
-                        const {
-                          PartSlot.bottom,
-                          PartSlot.underpants,
-                        }.contains(slot)
-                    ? 30
-                    : 8) *
-                math.pi /
-                180,
-          );
-        }
+        hangArms(
+          model.node,
+          _zoom && const {PartSlot.bottom, PartSlot.underpants}.contains(slot)
+              ? 30
+              : 8,
+        );
         const fov = 22.0;
         final yaw = _bust
             ? const [0.0, 0.5, 1.0, math.pi / 2][i]

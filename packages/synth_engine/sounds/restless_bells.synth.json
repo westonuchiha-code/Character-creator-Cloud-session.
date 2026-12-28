@@ -1,0 +1,43 @@
+{
+  "format": "synth-sound/1",
+  "name": "Restless bells",
+  "about": "The same few notes, struck a little differently every time",
+  "voice": {"volume": -1, "drift": 0.2, "velocity": 0.4, "notes": 12},
+  "osc1": {"level": 0},
+  "fm": {"level": 0.8, "wiring": "three_pairs", "keys": 0.2},
+  "op1": {"level": 0.85, "decay": 3, "sustain": 0, "release": 1.6},
+  "op2": {"level": 0.4, "ratio": 2, "fine": 0.4, "decay": 1.4, "sustain": 0, "release": 1},
+  "op3": {"level": 0.5, "ratio": 3, "decay": 1.8, "sustain": 0, "release": 1},
+  "op4": {"level": 0.35, "ratio": 7, "decay": 0.35, "sustain": 0, "release": 0.3},
+  "op5": {"level": 0.3, "cents": 4, "decay": 4, "sustain": 0, "release": 2},
+  "op6": {"level": 0.2, "ratio": 4, "decay": 0.6, "sustain": 0, "release": 0.5},
+  "filter": {"type": "smooth_low", "cutoff": 13000, "resonance": 0},
+  "amp": {"attack": 0.001, "decay": 6, "sustain": 0, "release": 1.6},
+  "echo": {"mix": 0.2, "time": 0.375, "feedback": 0.4, "dark": 0.4},
+  "room": {"mix": 0.25, "time": 3, "size": 0.7, "dark": 0.3},
+  "links": [
+    {"from": "chance", "to": "op2.level", "by": 0.35},
+    {"from": "chance", "to": "op3.level", "by": -0.45},
+    {"from": "chance", "to": "fm.pan", "by": 0.4},
+    {"from": "chance", "to": "op1.decay", "by": 0.12},
+    {"from": "wander", "to": "op4.level", "by": 0.35}
+  ],
+  "play": [
+    {"note": "E5", "at": 0.0, "for": 0.2, "velocity": 0.8},
+    {"note": "B4", "at": 0.25, "for": 0.2, "velocity": 0.5},
+    {"note": "E5", "at": 0.5, "for": 0.2, "velocity": 0.6},
+    {"note": "B4", "at": 0.75, "for": 0.2, "velocity": 0.5},
+    {"note": "G5", "at": 1.0, "for": 0.2, "velocity": 0.8},
+    {"note": "B4", "at": 1.25, "for": 0.2, "velocity": 0.5},
+    {"note": "E5", "at": 1.5, "for": 0.2, "velocity": 0.6},
+    {"note": "B4", "at": 1.75, "for": 0.2, "velocity": 0.5},
+    {"note": "E5", "at": 2.0, "for": 0.2, "velocity": 0.8},
+    {"note": "B4", "at": 2.25, "for": 0.2, "velocity": 0.5},
+    {"note": "E5", "at": 2.5, "for": 0.2, "velocity": 0.6},
+    {"note": "B4", "at": 2.75, "for": 0.2, "velocity": 0.5},
+    {"note": "A5", "at": 3.0, "for": 0.2, "velocity": 0.9},
+    {"note": "B4", "at": 3.25, "for": 0.2, "velocity": 0.5},
+    {"note": "E5", "at": 3.5, "for": 0.2, "velocity": 0.6},
+    {"note": "B4", "at": 3.75, "for": 0.2, "velocity": 0.7}
+  ]
+}

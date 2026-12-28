@@ -145,6 +145,102 @@ void main() {
     }
   });
 
+  test('a man has his own mouths in the file: thinner lips, less pink', () {
+    // How far the mouth's picture is from the bare face's: how much of it
+    // is lips, and how pink they are.
+    ({int texels, double pink}) lips(_Glb g, String atlas, int tile) {
+      final layers = ((g.faces['layers'] as Map)['textures'] as Map)
+          .cast<String, int>();
+      final p = g.picture(layers[atlas]!);
+      const n = RFaceArt.tile;
+      var texels = 0;
+      var pink = 0.0;
+      for (var y = 0; y < n; y++) {
+        for (var x = 0; x < n; x++) {
+          final c = p.getPixel(tile % 4 * n + x, tile ~/ 4 * n + y);
+          if (c.a < 200) continue;
+          texels++;
+          pink += (c.b - c.g) / math.max(1, c.r);
+        }
+      }
+      return (texels: texels, pink: pink / texels);
+    }
+
+    final man = _export(_man()), woman = _export(_woman());
+    for (final atlas in ['atlas_mouths', 'atlas_en', 'atlas_ja']) {
+      for (var i = 0; i < 16; i++) {
+        final m = lips(man, atlas, i), w = lips(woman, atlas, i);
+        expect(m.texels, greaterThan(100), reason: '$atlas $i');
+        expect(m.texels, lessThan(w.texels), reason: '$atlas $i');
+        // (The tongue put out is most of its picture, and as pink on both.)
+        if (atlas == 'atlas_mouths' && realisticMouthNames[i] == 'tongueOut') {
+          continue;
+        }
+        expect(m.pink, lessThan(w.pink), reason: '$atlas $i');
+      }
+    }
+  });
+
+  test('a man passes through halfway faces, his eyes one width', () {
+    final g = _export(_man()), f = g.faces;
+    final textures = (f['textures'] as Map).cast<String, int>();
+    final half = f['halfway'] as Map;
+    for (final (set, names) in [
+      ('eyes', realisticEyeNames),
+      ('mouths', realisticMouthNames),
+    ]) {
+      final at = (half[set] as Map).cast<String, String>();
+      expect(at.keys, names);
+      for (final n in names.skip(1)) {
+        // In the file, and neither the full picture nor the one at rest.
+        final full = (f[set] as Map)[n] as String;
+        expect(textures, contains(at[n]), reason: n);
+        final here = textures[at[n]!]!;
+        expect(here, isNot(textures[full]), reason: '$set $n: full');
+        expect(here, isNot(textures['face_neutral']), reason: '$set $n: rest');
+        expect(
+          base64.encode(g.imageBytes(here)) ==
+              base64.encode(g.imageBytes(textures[full]!)),
+          isFalse,
+          reason: '$set $n: as the full one',
+        );
+      }
+    }
+    // The white and the iris of an open eye are as wide in every
+    // expression (they used to grow with the surprised ones).
+    int width(int tile) {
+      const n = RFaceArt.tile;
+      final src = RFaceArt.of(RFaceSheet.menEyes, tile);
+      int? a, b;
+      for (var x = 38; x < 80; x++) {
+        for (var y = 62; y < 88; y++) {
+          final o = (y * n + x) * 4;
+          final r = src.px[o], c = src.px[o + 2];
+          if (src.px[o + 3] > 0.5 && (r - c < 0.2 && r > 0.45)) {
+            a ??= x;
+            b = x;
+          }
+        }
+      }
+      return b! - a!;
+    }
+
+    for (final n in ['surprise', 'fear', 'lookLeft', 'lookRight']) {
+      expect(
+        (width(realisticEyeNames.indexOf(n)) - width(0)).abs(),
+        lessThanOrEqualTo(3),
+        reason: n,
+      );
+    }
+    // A woman's file has hers too.
+    final w = _export(_woman());
+    final at = (w.faces['textures'] as Map).cast<String, int>();
+    expect(
+      base64.encode(w.imageBytes(at['mouth_laugh@50']!)),
+      isNot(base64.encode(w.imageBytes(at['mouth_laugh']!))),
+    );
+  });
+
   test('a look round trips, and is in the file with its beard and glasses', () {
     const look = RFaceLook(
       head: 27,

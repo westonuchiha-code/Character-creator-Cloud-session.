@@ -492,7 +492,7 @@ extension _TopPaint on _Ps2Painter {
     if (down > soft) return _topAt(w, p);
     if (_hanging(w, p) case final c?) return c;
     final skin = skinLit(
-      bareLight(p) - 0.12 * rSmooth(0.012, 0, -down) - _hangShade(w, p),
+      skinLight(p) - 0.12 * rSmooth(0.012, 0, -down) - _hangShade(w, p),
     );
     if (down < -soft) return skin;
     return _mix(skin, _topAt(w, p), rSmooth(-soft, soft, down));
@@ -530,7 +530,7 @@ extension _TopPaint on _Ps2Painter {
           : (_topLine(w, p), false);
       if (!cuts && down < 0) {
         final near = -down;
-        return skinLit(bareLight(p) - 0.12 * rSmooth(0.012, 0, near));
+        return skinLit(skinLight(p) - 0.12 * rSmooth(0.012, 0, near));
       }
       if (cuts) {
         // (Its bound edge; its straps are of the same.)

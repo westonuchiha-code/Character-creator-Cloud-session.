@@ -781,9 +781,10 @@ character: they only change how it is shown.*
   mouth* (a breath drawn in, then out). The hands are put where they
   belong on every body and size, and go from the hip to the thrust round
   the front of the body, clear of the face and the thighs. The body winds
-  towards the ball at its right hip. (On a small thick figure the left
-  arm still sinks a little into the chest there: marked in the file.) The stage shows the body's move only;
-  the glowing effects themselves are separate files a game plays with
+  towards the ball at its right hip. A small figure whose short arms do
+  not get there holds the ball further round to the front of its body,
+  and thick sleeves lie side by side in the thrust. The stage shows the
+  body's move only; the glowing effects themselves are separate files a game plays with
   it: the gathering glow, a ball, a flaming ball, three beams (thin,
   medium, the big wave) and three bursts for where it lands, in seven
   colourways (azure, gold, ember, crimson, violet, jade, rose) or any
@@ -3730,7 +3731,7 @@ export says each tyre's tread. Details: EXPORTS.md, Skid marks.
 
 Makes monsters on their own skeleton, with their own moves. Today the
 creator offers the **spider**, the **bat**, the **rat**, the **dog**, the **cat**, the **slime**, the
-**scorpion / crab**, the **walking mushroom** and four bosses, the
+**scorpion / crab**, the **walking mushroom**, the **junkyard dog** and four bosses, the
 **junkyard ape**, the **junkyard snake**, the **junkyard bird** and the
 **junkyard cat**. The **Monster** row at the top
 of each kind's first page switches between them (each starts from its own
@@ -4141,6 +4142,31 @@ eyes and wiper blades for whiskers.
 
 Camera shots: Whole monster, Face, Paws, Side, Tail from behind, From
 above, Moving room (the Moves page).
+
+### Junkyard dog
+
+A big guard dog, its back about as high as a person's waist, built like the
+ape out of the Car Creator's own parts: an engine in its chest, doors for
+ribs, a wing over a wheel for each shoulder, a quarter panel over a wheel
+for each haunch, shock absorbers in its legs, a tyre for a collar, headlamps
+for eyes. Nothing is under the parts: when it dies, all of it comes apart.
+
+- **Parts**: Head (Ears: door mirrors or traffic cones; Collar: a tyre, or a
+  tyre with cone spikes), Tail (an exhaust, a radio aerial or springs) and
+  Wear (the paint: scratched, fresh, weathered or rusty). Ready-made ones:
+  Scrap Hound, Sour Mutt, Rust Biter.
+- **Colours**: Colourway (Hot sauce, Sour grape, Night bus, Ice van) and
+  three paints: head, back, leg guards and springs; doors, haunches and
+  nose; shoulders, cheeks and tail panel.
+- **Moves**: idle (panting, wagging its tail), battle idle (growling), low
+  on health idle (one paw held up), walk, run, bite, pounce (leaps on its
+  foe and springs back), bark, hit, knocked back, guard, a howl for victory,
+  and its death: its tail, ears, eyes and jaw drop off, its legs go, and
+  every part falls, bounces and settles while the wheels roll away and tip
+  over.
+
+Camera shots: Whole monster, Face, Side, Tail and haunches, From above,
+Moving room (the Moves page).
 
 ### Saving and export (all kinds)
 
@@ -5313,7 +5339,10 @@ What a character is:
 - **A face that moves**: every expression, mood, blink and talking mouth
   the Character Creator's people have, under the same names, each a small
   picture (128 px) a game swaps on the front of the head. All of them are
-  in the exported file.
+  in the exported file. The men have their own eyes and mouths
+  (narrower eyes, thinner lips, no lipstick); the women keep theirs. The
+  men also have a halfway picture for every expression, so a game can move
+  from one face to the next without a jump.
 - **Three outfits so far, and every piece mixes with every other, on
   either body.** *Hoodie and baggy jeans* (the man starts in it): a light grey
   pullover hoodie with darker raglan sleeves, a big blocky print on the
@@ -5342,29 +5371,57 @@ A chooses, B closes):
   puts every slider back.
 - **Part by part**: **Neck length, Neck width, Torso width, Torso length,
   Bust, Belly, Hips, Arm thickness, Arm length, Hand size, Leg thickness,
-  Foot size, Muscle**, and four only these people have: **Waist, Butt,
-  Thighs, Calves**
+  Foot size, Muscle**, and seven only these people have: **Waist, Butt,
+  Thighs, Calves, Abs, Muscle tone, Shoulder height**
   (-100 to +100). **Parts as measured** puts these back. Body types come
   from a few together. A game heroine: Legs 105%, Bust +75, Waist -55,
   Butt +30, Arm thickness -20. A slim skater: Head 108%, Build 92%,
   Bust -30, Hips -40. Curvy: Bust +80, Hips +80, Butt +90, Thighs +80.
-  Heavy: Build 112%, Belly and Waist up, Arm thickness +80.
+  Heavy: Build 112%, Belly and Waist up, Arm thickness +80, Abs -100.
+  **Abs** is how much the stomach's muscles show on bare skin: -100 is a
+  smooth stomach, +100 a hard six-pack. **Muscle tone** does the same for
+  the chest, back, arms and legs. **Shoulder height** slopes the shoulders
+  down (-100) or squares them (+100).
 - **Face** (the view goes to the face): **Beard** (None, Goatee, Circle
   beard, Soul patch) and **Moustache** (Off / On). They are short,
   trimmed hair painted on the face, and they mix: a circle beard with the
   moustache joins round the mouth. Any head can have them.
 - **Clothes** works like the Character Creator's own clothes pages. It has a
-  page each for **Outfit, Hair, Top, Bottoms, Shoes, Socks, Neck, Wrist,
-  Underwear** and **Bra**: LT and RT go from one to the next (or tap its name). ◀ ▶ step
+  page each for **Outfit, Hair, Hats, Glasses, Top, Bottoms, Shoes, Socks, Neck,
+  Wrist, Underwear** and **Bra**: LT and RT go from one to the next (or tap its name). ◀ ▶ step
   through what there is; **A** (or a tap) opens all of it as pictures of your
   character wearing each one. The one under the cursor shows on the big model;
   A puts it on, B goes back. Below are its **colours**: ready-made colourways
   first (Lime and violet, Tangerine and teal, Night bus...), then a row for
   every colour of its own (the tee: main, stripes, long sleeves, sleeve
   print), where A opens the palette and any colour you mix, and **Reset
-  colours**. **Outfit** puts on a whole ready-made look. The underwear pages
+  colours**. **Hair** has a beanie, a ponytail, a shaggy cut and a **Shaved
+  head** (short stubble in the hair's colour, on either body). **Outfit** puts
+  on a whole ready-made look. The underwear pages
   show your character without the clothes over it; they stay on. Neck, Wrist,
   Top and Bottoms can be None.
+  **Hair** has 19 more beside the first three: long and straight, long with a
+  thick fringe, shoulder length, chin length with flicked ends, low bunches,
+  long waves, big streaked waves, messy curls, feathered, ringlets, curly to
+  the shoulder and to the chin, big crimped hair, very big curls, a big and a
+  short afro, curls piled up, a high top and long box braids. Each comes in
+  eight colours, and streaked ones have the streaks as a colour of their own.
+  They hang over the clothes and follow the head, and the ends lie on the
+  chest and back.
+  **Hats** (14, or None): four beanies, a flat-peak and a curved-peak cap, a
+  cap worn backwards, a newsboy cap, a bucket hat, a crochet cap, a bandana
+  over the head or as a wide headband, a sweatband and a soft headband. Any
+  hat goes on any hair: the hair flattens under it by itself and comes out
+  below its edge. Peaks, stripes and undersides are colours of their own.
+  (The first hair with its own beanie takes that beanie off when you put a hat
+  on.)
+  **Glasses** (8, or None): big round sunglasses, half-rim glasses with nearly
+  clear lenses, big square aviators, round wire sunglasses, plastic shades,
+  the same in see-through plastic, metal wrap sunglasses, and shades pushed up
+  on the head. The lenses are see-through, and frame, metal and lens each have
+  a colour of their own. They fit both bodies with any hair and any hat;
+  pushed up they lie on whatever is on the head, and in tall hair with short
+  sides they stick in the hair.
   **Top** has 24 more beside the first ones: printed tees (star, sunset,
   comet, ball, zigzag), some with long sleeves or a white tee under them,
   polos, a mock-neck and a scoop-neck tee that tuck in, crops (boxy, shiny,
