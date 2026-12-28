@@ -4387,6 +4387,7 @@ Exports go to `Documents/Character Creator/Effects` as `<name>.png` (a
 flipbook sheet) and `<name>.vfx.json` (its timing, frame size and pivot).
 Frames differ in size: one whose stones, spray or smoke fly wide has a
 bigger frame, so nothing is cut off at its side; the file says how big.
+A long effect's frames go in two rows, so the picture opens on every phone.
 An effect that plays once also finishes by itself: smoke thins out, sparks
 go out, coins shrink away, instead of all vanishing at once (in the preview
 the hit after a cast starts while the cast's last smoke clears). They are also
@@ -5350,8 +5351,8 @@ A chooses, B closes):
   trimmed hair painted on the face, and they mix: a circle beard with the
   moustache joins round the mouth. Any head can have them.
 - **Clothes** works like the Character Creator's own clothes pages. It has a
-  page each for **Outfit, Hair, Top, Bottoms, Shoes, Neck, Wrist, Underwear**
-  and **Bra**: LT and RT go from one to the next (or tap its name). ◀ ▶ step
+  page each for **Outfit, Hair, Top, Bottoms, Shoes, Socks, Neck, Wrist,
+  Underwear** and **Bra**: LT and RT go from one to the next (or tap its name). ◀ ▶ step
   through what there is; **A** (or a tap) opens all of it as pictures of your
   character wearing each one. The one under the cursor shows on the big model;
   A puts it on, B goes back. Below are its **colours**: ready-made colourways
@@ -5393,6 +5394,20 @@ A chooses, B closes):
   sliders, that swings with the legs and flies out in a fast turn, and tucks in
   under them with its hem level when they sit or kneel, the bare
   legs and the underwear under it; a longer top hangs over its waist.
+  **Shoes** has 22 more beside the first three: mesh runners, plain
+  leather, two-tone, puffy, chunky and star trainers, canvas and leather
+  high-tops, platform clogs, moccasins, mary janes, kitten heels, stilettos,
+  glitter platforms, T-strap sandals, flip-flops, strappy heels, and boots
+  (work, harness, buckled platform, over-knee, pointed heels). **No shoes**
+  is bare feet. Uppers, panels, soles, laces, straps and buckles are colours
+  of their own. A tall boot goes over skinny jeans, leggings and bare legs;
+  other trousers hang over it. Heels keep the character's feet where they
+  are, so every move still stands on the ground: that is why the highest is
+  about 5 cm.
+  **Socks** (14, or None): ankle, crew, sports, slouch, striped, knee,
+  argyle, spotted, thigh-high, fishnet stockings and legwarmers. The page
+  shows them under shorts. They go in the shoe and are seen in sandals and
+  low-cut shoes; legwarmers go over the shoe and over tight trousers.
   **Underwear**
   (20: trunks, boxer briefs, loose boxers, briefs, boyshorts, lace, prints)
   and **Bra** (12) are always on under the rest, on either body, each with

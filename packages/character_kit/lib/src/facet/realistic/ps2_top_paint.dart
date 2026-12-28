@@ -103,11 +103,12 @@ enum LowTopLine {
   shoulders,
 
   // Without sleeves (`ps2_strap_paint.dart`): thin straps, thin straps
-  // over a heart-shaped edge, wide straps, high at the neck, open down the
+  // over a heart-shaped edge, that cut higher on wider straps, wide straps, high at the neck, open down the
   // front, tied behind the neck, that and tied in front, two triangles on
   // strings, no straps at all.
   cami,
   sweetheart,
+  heart,
   tank,
   high,
   vest,
