@@ -9,8 +9,8 @@ opened or clicked.
 
 It prints one line for each file:
 
-    {"file":"/tmp/bass.wav","seconds":3.26,"loudness_db":-13.1,"peak_db":-3.5,
-     "clipped_samples":0,"pitch_hz":41.2,"brightness_hz":151, ...}
+    {"file":"/tmp/bass.wav","seconds":3.26,"loudness_db":-13.6,"peak_db":-3.7,
+     "clipped_samples":0,"pitch_hz":null,"brightness_hz":149, ...}
 
 | it says | meaning |
 |---|---|

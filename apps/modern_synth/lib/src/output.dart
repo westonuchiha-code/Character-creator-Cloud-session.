@@ -96,6 +96,9 @@ class LiveOutput implements SynthOutput {
       onStateUpdate: _same,
       onMessage: _message,
       chunkFrames: 192,
+      // 30 ms ready ahead. The default (19 ms) ran dry now and then under
+      // big chords, which is heard as a click.
+      targetBufferedFrames: 1440,
     );
     _feeder = f;
     _waiting
