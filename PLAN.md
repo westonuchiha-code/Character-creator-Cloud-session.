@@ -738,7 +738,7 @@ Not tonight (new stuff for the morning): 10n3 realistic accessories/shoes/clothe
 
 **Owner, verbatim:** "Make sure we have every different type of road sign for North America Europe and also Japan"
 
-**Built 2026-12-27, waiting on the owner's look:** 539 signs in 15 objects (a region and a kind each), group Road signs in the Room Creator; every sign is a look of its object, in the .glb with what it says (`extras.logic.sign`). Not made: the small extra panels under signs; Ireland's yellow diamonds are North America's; Europe's speeds are bare numbers (km/h, or mph in the UK).
+**Built 2026-12-27; owner, 2026-12-28: "Yes the road signs look good".** 539 signs in 15 objects (a region and a kind each), group Road signs in the Room Creator; every sign is a look of its object, in the .glb with what it says (`extras.logic.sign`). Not made: the small extra panels under signs; Ireland's yellow diamonds are North America's; Europe's speeds are bare numbers (km/h, or mph in the UK).
 
 ## Blood on characters and prints: what the owner said (2026-12-27)
 
