@@ -12,11 +12,14 @@ import 'body_figure.dart';
 import 'face_look.dart';
 import 'face_paint.dart';
 import 'body_shape.dart' show RForm;
+import 'body_shape.dart' show RPage;
 import 'low_skirt.dart' show LowSkirtBody;
 import 'ps2_shape.dart';
 
 part 'ps2_coat_paint.dart';
 part 'ps2_shoe_paint.dart';
+part 'ps2_glasses_paint.dart';
+part 'ps2_hair_paint.dart';
 part 'ps2_skin_paint.dart';
 part 'ps2_skirt_paint.dart';
 part 'ps2_strap_paint.dart';
@@ -1179,7 +1182,11 @@ class _Ps2Painter {
     final er = math.sqrt(ex * ex + ey * ey);
     c = _mul(c, 1 - 0.16 * (1 - rSmooth(0.6, 1.2, er)));
     // The hair under what is on the head.
-    return hairPaint._onHead(this, p, c, l, er);
+    c = hairPaint._onHead(this, p, c, l, er);
+    // (The hat's shade under its edge.)
+    if (m.hat == null) return c;
+    final line = m.hatLine(deg);
+    return _mul(c, 1 - 0.3 * rSmooth(line - 0.07, line, h));
   }
 
   _Rgb cropped(_At p, _Rgb c, double l, double er) {
@@ -1516,7 +1523,14 @@ class _Ps2Painter {
     // Every corner's normal over all the pieces it is in (as the figure
     // is lit in a game), so the painted light runs on across a join.
     final whole = List<V3>.filled(corners.length, (0.0, 0.0, 0.0));
-    for (final s in m.sheets) {
+    for (final s in [
+      ...m.sheets,
+      ...m.hairSheets,
+      ...m.hatSheets,
+      ...m.glassSheets,
+      ...m.lensSheets,
+    ]) {
+      if (s.flip || s.face < 0) continue;
       final t = m.triangles(s, corners);
       for (var i = 0; i < t.length; i += 3) {
         final ia = s.ids[t[i]], ib = s.ids[t[i + 1]], ic = s.ids[t[i + 2]];
@@ -1567,7 +1581,10 @@ class _Ps2Painter {
           nor[i * s.cols + j] = sum;
         }
       }
-      final own = m.sheets.contains(s);
+      final own =
+          m.sheets.contains(s) ||
+          m.hairSheets.contains(s) ||
+          m.hatSheets.contains(s);
       for (var i = 0; i < nor.length; i++) {
         final n = own ? whole[s.ids[i]] : nor[i];
         final len = math.sqrt(n.$1 * n.$1 + n.$2 * n.$2 + n.$3 * n.$3);

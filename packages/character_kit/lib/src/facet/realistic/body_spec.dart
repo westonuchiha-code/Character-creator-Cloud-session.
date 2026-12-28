@@ -352,7 +352,8 @@ class RealisticDesign {
 }
 
 // The clothes slots kept under `accessories`, as the base set's are.
-const _onTop = ['neck', 'wrists'];
+// (`face` there is the glasses; `face` of the design is the face itself.)
+const _onTop = ['face', 'neck', 'wrists'];
 
 bool _low(Object? slot, String id) =>
     id == LowWear.bare ||
