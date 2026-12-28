@@ -41,6 +41,7 @@ class LowPlain {
     this.cut = 0.03,
     this.brow = 0,
     this.strips = const [],
+    this.block,
   });
 
   /// What it is, for a person.
@@ -73,6 +74,9 @@ class LowPlain {
   /// stands up off the hairline over the brow.
   final double cut, brow;
   final List<LowStrip> strips;
+
+  /// One stiff block in place of the base and its strips.
+  final LowBlock? block;
 }
 
 /// A thin flat strip of hair lying along the base through [way] (degrees
@@ -259,6 +263,7 @@ extension Ps2PlainHair on Ps2Model {
   }
 
   void _plain(LowHair hair, LowPlain s) {
+    if (s.block case final b?) return _block(hair, s, b);
     final mid = _c(_plainMid, const {FJ.head: 1}, head: 1);
     // ---- the base
     double frontOver() {

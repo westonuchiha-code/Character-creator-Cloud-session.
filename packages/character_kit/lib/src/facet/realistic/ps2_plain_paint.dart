@@ -145,6 +145,8 @@ extension _PlainPaint on _Ps2Painter {
 
       mend(0, n, 0, (x) {
         final e = endAt((x + 0.5) / n);
+        // (A block is hair all over: its shape alone is its outline.)
+        if (shape.block != null) return (PlainAtlas.base.h * n).round();
         if (shape.cut == 0) return ((e + 0.01) * n).round();
         return ((e - shape.cut * rSmooth(0.1, 0.3, e) * 1.6) * n).round();
       });
