@@ -71,7 +71,7 @@ void main() {
       };
       expect(x['weaponKind'], 'gun');
       expect(x['carry'], 'rightHand');
-      expect(x['triangles'], inInclusiveRange(140, 345), reason: type.id);
+      expect(x['triangles'], inInclusiveRange(140, 330), reason: type.id);
       expect(gun['hand'], 'trigger');
 
       // ---- the points

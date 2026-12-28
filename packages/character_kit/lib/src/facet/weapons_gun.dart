@@ -947,6 +947,7 @@ extension _GunBuild on _Builder {
     bool mouth = false,
     bool glass = false,
     bool eyepiece = false,
+    bool joined = false,
     List<int> uses = const [],
   }) {
     final rb = r2 ?? r;
@@ -981,9 +982,13 @@ extension _GunBuild on _Builder {
         ],
       );
     }
-    // (Its ends: the front one always, the back one where an eye looks in.
+    // (Its ends: the front one unless another tube goes on from there, the
+    // back one where an eye looks in.
     // Glass is the end itself, not a thing laid on it.)
-    for (final (end, u, rr) in [(true, ub, rb), if (eyepiece) (false, ua, r)]) {
+    for (final (end, u, rr) in [
+      if (!joined) (true, ub, rb),
+      if (eyepiece) (false, ua, r),
+    ]) {
       final clear = glass || !end;
       final cap = panel(-rr, -rr, rr, rr, uses: [if (clear) _gem], (g) {
         g.fill(own, _Finish.metal);
@@ -1647,10 +1652,13 @@ List<(double, double)> _round(double cu, double cv, double r, int n) => [
       });
     case 'flared':
       muzzle = from + 0.13 * long;
-      second = _g(0.205, 0.058);
+      final neck = muzzle - 0.052;
+      // (Under the long nose of its own body; under the barrel on another.)
+      second = part(WeaponSlot.gunBody).id == 'hull'
+          ? _g(0.205, 0.058)
+          : _g((from + neck) / 2, line - 0.019);
       made(WeaponSlot.barrel, () {
-        final neck = muzzle - 0.052;
-        b.tube(from, neck, line, 0.019, _metal, sides: 6, (g) {
+        b.tube(from, neck, line, 0.019, _metal, sides: 6, joined: true, (g) {
           steel(g);
           for (var u = from + 0.012; u < neck; u += 0.018) {
             g.glow([(u, 0), (u, 1)], 0.0022);
@@ -1979,6 +1987,7 @@ List<(double, double)> _round(double cu, double cv, double r, int n) => [
             _metal,
             sides: 6,
             eyepiece: true,
+            joined: true,
             uses: const [_second],
             (g) {
               plain(g);

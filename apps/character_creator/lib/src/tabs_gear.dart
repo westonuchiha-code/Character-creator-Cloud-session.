@@ -29,85 +29,129 @@ List<WeaponDesign> builtInWeapons(WeaponCarry carry) => [
 ];
 
 /// Where a weapon is carried on the page: the right hand, the left arm
-/// (a shield) or the left hand (a second sword).
-enum _Slot {
+/// (a shield) or the left hand.
+enum GearSlot {
   rightHand(WeaponCarry.rightHand),
   leftArm(WeaponCarry.leftForearm),
   leftHand(WeaponCarry.rightHand);
 
-  const _Slot(this.carry);
+  const GearSlot(this.carry);
 
-  /// The kind of weapon that goes there (a left hand takes a sword).
+  /// The kind of weapon that goes there.
   final WeaponCarry carry;
-
-  WeaponDesign? on(CharacterDesign d) =>
-      this == leftHand ? d.leftHand : d.weaponAt(carry);
-
-  CharacterDesign put(CharacterDesign d, WeaponDesign? w) =>
-      this == leftHand ? d.withLeftHand(w) : d.withWeapon(carry, w);
-
-  /// Whether [w] may go there (a left hand: swords, not wands).
-  bool takes(WeaponDesign w) =>
-      w.carry == carry &&
-      (this != leftHand || w.weaponTypeOf?.kind == WeaponKind.sword);
 }
 
+/// A Gear page: what is carried where, and what is there to carry. The
+/// Character Creator's and the non-anime one's are both this.
+class GearPage {
+  const GearPage({
+    required this.on,
+    required this.put,
+    required this.preview,
+    required this.endPreview,
+    required this.look,
+    this.mine = const [],
+    this.thumbs,
+    this.onLocker,
+    this.leftSwordsOnly = false,
+  });
+
+  /// What is carried at a place.
+  final WeaponDesign? Function(GearSlot) on;
+
+  /// Puts a thing there (null: nothing), for good or to be looked at.
+  final void Function(GearSlot, WeaponDesign?) put, preview;
+  final VoidCallback endPreview;
+  final FacetLook look;
+
+  /// The Weapon Creator's saves.
+  final List<WeaponDesign> mine;
+  final WeaponThumbs? thumbs;
+
+  /// Picks one from the Asset Locker (null: there is no such row).
+  final VoidCallback? onLocker;
+
+  /// Whether the left hand takes swords alone (the anime characters' moves
+  /// for two swords), or anything held in a hand.
+  final bool leftSwordsOnly;
+
+  /// Whether [w] may go at [slot].
+  bool takes(GearSlot slot, WeaponDesign w) =>
+      w.carry == slot.carry &&
+      (slot != GearSlot.leftHand ||
+          !leftSwordsOnly ||
+          w.weaponTypeOf?.kind == WeaponKind.sword);
+}
+
+/// The rows of [g].
+List<PageRow> gearRows(GearPage g) => [
+  _carried(g, 'Right hand', GearSlot.rightHand),
+  ?_colours(g, GearSlot.rightHand, id: 'rightColours'),
+  _carried(g, 'Left arm', GearSlot.leftArm),
+  ?_colours(g, GearSlot.leftArm, id: 'leftColours'),
+  // (It and a shield take each other's place.)
+  _carried(g, 'Left hand', GearSlot.leftHand),
+  ?_colours(g, GearSlot.leftHand, id: 'leftHandColours'),
+  if (g.onLocker != null)
+    ActionRow(
+      'From the Asset Locker…',
+      icon: Icons.folder_open_outlined,
+      id: 'lockerWeapon',
+      run: (_) => g.onLocker!(),
+    ),
+];
+
 /// The colourways of the built-in carried at [slot], if one is.
-ChoiceRow? _colours(
-  TabCtx ctx,
-  String label,
-  _Slot slot, {
-  required String id,
-}) {
-  final d = ctx.d;
-  final on = slot.on(d);
+ChoiceRow? _colours(GearPage g, GearSlot slot, {required String id}) {
+  final on = g.on(slot);
   final t = on?.weaponTypeOf;
   if (on == null || t == null || on.name.isNotEmpty) return null;
-  final thumbs = ctx.weaponThumbs;
+  final thumbs = g.thumbs;
+  final what = switch (t.kind) {
+    WeaponKind.shield => 'Shield colours',
+    WeaponKind.sword => 'Sword colours',
+    WeaponKind.gun => 'Gun colours',
+    _ => 'Colours',
+  };
   return ChoiceRow(
-    label,
+    slot == GearSlot.leftHand ? 'Left ${what.toLowerCase()}' : what,
     [
       for (final c in t.colourways)
         Choice(
           c.label,
           selected: t.colourway(on.colourway).id == c.id,
           swatch: c.main,
-          pick: () => ctx.set(slot.put(d, on.copyWith(colourway: c.id))),
-          preview: () => ctx.controller.startPreview(
-            slot.put(ctx.d, on.copyWith(colourway: c.id)),
-          ),
+          pick: () => g.put(slot, on.copyWith(colourway: c.id)),
+          preview: () => g.preview(slot, on.copyWith(colourway: c.id)),
           picture: thumbs == null
               ? null
               : () => WeaponThumb(
                   thumbs: thumbs,
                   design: on.copyWith(colourway: c.id),
-                  look: ctx.look,
+                  look: g.look,
                 ),
         ),
     ],
     id: id,
-    endPreview: ctx.controller.endPreview,
+    endPreview: g.endPreview,
   );
 }
 
-ChoiceRow _carried(TabCtx ctx, String label, _Slot slot, {required String id}) {
-  final d = ctx.d;
-  final on = slot.on(d);
-  final mine = [
-    for (final w in ctx.weapons?.items ?? const <WeaponDesign>[])
-      if (slot.takes(w)) w,
-  ];
+ChoiceRow _carried(GearPage g, String label, GearSlot slot) {
+  final on = g.on(slot);
   final options = <(String, WeaponDesign?)>[
     ('Nothing', null),
-    for (final w in mine) (w.name, w),
+    for (final w in g.mine)
+      if (g.takes(slot, w)) (w.name, w),
     // (The carried built-in stands in for its design, in its colours.)
-    for (final w in builtInWeapons(slot.carry).where(slot.takes))
-      if (on != null && on.name.isEmpty && on.type == w.type)
-        (on.weaponTypeOf!.label, on)
-      else
-        (w.weaponTypeOf!.label, w),
+    for (final w in builtInWeapons(slot.carry))
+      if (g.takes(slot, w))
+        if (on != null && on.name.isEmpty && on.type == w.type)
+          (on.weaponTypeOf!.label, on)
+        else
+          (w.weaponTypeOf!.label, w),
   ];
-  final thumbs = ctx.weaponThumbs;
+  final thumbs = g.thumbs;
   return ChoiceRow(
     label,
     [
@@ -115,8 +159,8 @@ ChoiceRow _carried(TabCtx ctx, String label, _Slot slot, {required String id}) {
         Choice(
           name,
           selected: on == w,
-          pick: () => ctx.set(slot.put(d, w)),
-          preview: () => ctx.controller.startPreview(slot.put(ctx.d, w)),
+          pick: () => g.put(slot, w),
+          preview: () => g.preview(slot, w),
           picture: thumbs == null
               ? null
               : () => w == null
@@ -127,33 +171,40 @@ ChoiceRow _carried(TabCtx ctx, String label, _Slot slot, {required String id}) {
                           color: Colors.white.withValues(alpha: 0.2),
                         ),
                       )
-                    : WeaponThumb(thumbs: thumbs, design: w, look: ctx.look),
+                    : WeaponThumb(thumbs: thumbs, design: w, look: g.look),
         ),
     ],
-    id: id,
+    id: slot.name,
     none: on?.label ?? 'Nothing',
-    endPreview: ctx.controller.endPreview,
+    endPreview: g.endPreview,
   );
 }
 
-List<PageRow> _weapons(TabCtx ctx) => [
-  _carried(ctx, 'Right hand', _Slot.rightHand, id: 'rightHand'),
-  ?_colours(ctx, 'Sword colours', _Slot.rightHand, id: 'rightColours'),
-  _carried(ctx, 'Left arm', _Slot.leftArm, id: 'leftArm'),
-  ?_colours(ctx, 'Shield colours', _Slot.leftArm, id: 'leftColours'),
-  // (A second sword: two swords. It and a shield take each other's place.)
-  _carried(ctx, 'Left hand', _Slot.leftHand, id: 'leftHand'),
-  ?_colours(ctx, 'Left sword colours', _Slot.leftHand, id: 'leftHandColours'),
-  if (ctx.onLockerWeapon != null)
-    ActionRow(
-      'From the Asset Locker…',
-      icon: Icons.folder_open_outlined,
-      id: 'lockerWeapon',
-      run: (_) => ctx.onLockerWeapon!(),
+List<PageRow> _weapons(TabCtx ctx) {
+  CharacterDesign put(GearSlot slot, WeaponDesign? w) =>
+      slot == GearSlot.leftHand
+      ? ctx.d.withLeftHand(w)
+      : ctx.d.withWeapon(slot.carry, w);
+  return [
+    ...gearRows(
+      GearPage(
+        on: (slot) => slot == GearSlot.leftHand
+            ? ctx.d.leftHand
+            : ctx.d.weaponAt(slot.carry),
+        put: (slot, w) => ctx.set(put(slot, w)),
+        preview: (slot, w) => ctx.controller.startPreview(put(slot, w)),
+        endPreview: ctx.controller.endPreview,
+        look: ctx.look,
+        mine: ctx.weapons?.items ?? const [],
+        thumbs: ctx.weaponThumbs,
+        onLocker: ctx.onLockerWeapon,
+        leftSwordsOnly: true,
+      ),
     ),
-  NoteRow(
-    'Make your own in the Weapon Creator (Start menu); its saves show '
-    'here. A sword in the left hand makes two swords (no shield with '
-    'it). Moves play for what is carried.',
-  ),
-];
+    NoteRow(
+      'Make your own in the Weapon Creator (Start menu); its saves show '
+      'here. A sword in the left hand makes two swords (no shield with '
+      'it). Moves play for what is carried.',
+    ),
+  ];
+}

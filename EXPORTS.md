@@ -55,7 +55,7 @@ Forward by creator, as written today:
 | Equip set piece | +Z (the body's axes) | `forward: '+Z'` | `packages/character_kit/lib/src/facet/equip_set_export.dart` |
 | Room | front +Z | `forward: '+Z'` | `packages/room_kit/lib/src/glb_export.dart:280` |
 | Item (potion, key, coin, gem) | label / face +Z | `forward: '+Z'` | `packages/item_kit/lib/src/item_json.dart:49,63` |
-| Weapon (sword, vape) | blade +Z (the `grip_R` frame) | `forward: '+Z'` | `packages/character_kit/lib/src/facet/gear_glb_export.dart:184` |
+| Weapon (sword, vape; a gun: its barrel along extras `gun.aim`) | blade +Z (the `grip_R` frame) | `forward: '+Z'` | `packages/character_kit/lib/src/facet/gear_glb_export.dart:184` |
 | Shield | face +X (the `shield_L` frame) | `forward: '+X'` | `gear_glb_export.dart:184` |
 | Ride (skateboard, snowboard...) | nose +Z, a rider stands across it facing -X; wheel axles along X (a snowboard has none; its `snowboard` extras: app EXPORTS.md "Snowboards") | `forward: '+Z'` | `ride_kit/lib/src/glb_export.dart:219` |
 | Vehicle | nose +Z, right side -X; wheel axles along X | `forward: '+Z'` | `packages/vehicle_kit/lib/src/vehicle_json.dart:52` |
@@ -122,7 +122,7 @@ their pieces.
 
 Hands: `mesh_body` has none; each hand shape (`open`, `fist`, `cup`,
 `relaxed`, `flat`, `grip`, `pinch`, `grab`, `clasped`, `chop`, and the
-optional `point`, `peace`, `fingerGun`, `thumbsUp`) is a
+optional `point`, `peace`, `fingerGun`, `thumbsUp`, `trigger`) is a
 mesh of its own per side, `mesh_hand_<L|R>_<shape>`, skinned to the hand
 and fore arm. The character's own show on skin 0; the rest are hidden
 and on a second skin `<name>_hiddenHands` (the same joints, the hands'
@@ -172,7 +172,8 @@ turned; the rest have the character's axes. Listed in file extras
 Putting gear on: parent the gear's root to the node, scale by the node's
 `extras.gearScale` (on `grip_R`, `grip_L`, `shield_L` only). Gear is made
 for Juno; `gearScale` = hand width / 0.105 m, clamped 0.7-1.2
-(`weapons.dart:595`). Gear files carry their own hold node at their
+(`weaponScale`); a non-anime character's grips say the width of the block
+hand as it is drawn / 0.105 m, not clamped (`ps2HeldScale`). Gear files carry their own hold node at their
 origin: `grip` (weapons, props) or `strap` (shields)
 (`gear_glb_export.dart:170,211`). Equipment pieces are named
 `piece_<attach>` and sit in their attach node's frame
@@ -190,6 +191,10 @@ mesh) whose `extras.attach` says what goes there:
 | `seat_0`, `seat_1`... | rides with a seat, vehicles | `seat` | where a seated rider's hips go (vehicles: `extras.driver`) |
 | `spout` | potions | `mouth` | where a mouth goes |
 | `prop` | vehicles (boats) | `prop` | the propeller |
+
+A gun also has `muzzle` (`role: muzzle`), `eject` (`role: eject`, if it
+throws shells), `grip_second` (`attach: grip_L`, a long gun) and a node with
+a mesh for each part that moves (`role: movingPart`); app EXPORTS.md "Gun".
 
 Weapons also name theirs in file extras `holdNode`. Sources:
 `gear_glb_export.dart`, `held_props.dart`, `item_kit/lib/src/glb_export.dart`,
@@ -256,7 +261,7 @@ the same word as the design's own `kind` and its Asset Locker kind
 for those that have no design of their own, `equipment`, `prop` and
 `equip_piece` (a garment of an equip set, whose list file `equip.json`
 says `kind: equip_set`). What sort of that kind it is goes in its own key:
-weapons `weaponKind` (`sword`, `shield`, `vape`) and `type`; rides and
+weapons `weaponKind` (`sword`, `shield`, `vape`, `brush`, `stick`, `gun`) and `type`; rides and
 props `type`; items `family`; cars and vehicles `body`; monsters `type`.
 (`extras.design.kind` says the same for files that carry a design.)
 Source: each exporter's file extras.

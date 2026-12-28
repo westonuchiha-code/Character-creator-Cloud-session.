@@ -5,7 +5,8 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:character_kit/facet.dart' show FacetLook;
+import 'package:character_kit/facet.dart' show FacetLook, WeaponDesign, glbJson;
+import 'package:app_shell/app_shell.dart';
 import 'package:character_kit/realistic.dart';
 import 'package:engine3d/engine3d.dart';
 import 'package:engine3d/gpu.dart';
@@ -16,6 +17,7 @@ import 'package:material_ui/material_ui.dart';
 import '../backdrops/backdrop.dart';
 import '../frame_cap.dart';
 import '../graphics_safety.dart';
+import '../render.dart' show gearGlbJob;
 import '../stage.dart' show StageBackdrop;
 import '../theme.dart';
 import 'realistic_jobs.dart' show realisticPreviewMove;
@@ -130,6 +132,10 @@ class RealisticStageState extends State<RealisticStage>
   /// The design the body on show was built from.
   RealisticDesign? get built => _built;
 
+  /// The body on show (tests).
+  @visibleForTesting
+  Node? get body => _body;
+
   /// True while a new body is on its way.
   bool get busy => _building || !identical(_built, widget.design);
 
@@ -160,6 +166,42 @@ class RealisticStageState extends State<RealisticStage>
     super.dispose();
   }
 
+  // The gear's files, by its design and look.
+  final _gear = <String, Uint8List>{};
+
+  /// Hangs what [d] carries on [body] as a game does: each thing's own
+  /// file on the attach node, at the size the node in [glb] says.
+  Future<void> _carry(Node body, Uint8List glb, RealisticDesign d) async {
+    final all = [
+      ('grip_R', d.rightHand),
+      ('shield_L', d.leftArm),
+      ('grip_L', d.leftHand),
+    ];
+    if (all.every((e) => e.$2 == null)) return;
+    final nodes = (glbJson(glb)!['nodes']! as List).cast<Map>();
+    for (final (name, w) in all) {
+      if (w == null) continue;
+      final bytes = await _gearFile(w);
+      if (bytes == null || !mounted) continue;
+      final model = await GraphicsSafety.gpuWork(
+        () => loadGltfModel(bytes, name: 'gear $name'),
+      );
+      final extras = nodes.firstWhere((n) => n['name'] == name)['extras'];
+      final size = ((extras as Map)['gearScale'] as num?)?.toDouble() ?? 1;
+      body.find(name)?.add(model.node..scale = Vector3.all(size));
+    }
+  }
+
+  Future<Uint8List?> _gearFile(WeaponDesign w) async {
+    final job = (w.copyWith(name: '').toJson(), widget.look.index);
+    final key = '$job';
+    final have = _gear[key];
+    if (have != null) return have;
+    final made = await runInBackground(gearGlbJob, job);
+    if (_gear.length > 12) _gear.clear();
+    return made == null ? null : _gear[key] = made;
+  }
+
   Future<void> _rebuild() async {
     if (_building) return;
     _building = true;
@@ -174,6 +216,8 @@ class RealisticStageState extends State<RealisticStage>
         final model = await GraphicsSafety.gpuWork(
           () => loadGltfModel(glb, name: d.name),
         );
+        if (!mounted) return;
+        await _carry(model.node, glb, d);
         if (!mounted) return;
         final old = _body;
         if (old != null) _scene.root.children.remove(old);
