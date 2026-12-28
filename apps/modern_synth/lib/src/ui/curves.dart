@@ -118,17 +118,23 @@ void _trace(Canvas canvas, Size size, Path line, Color color) {
   );
 }
 
+/// An envelope's controls.
+typedef EnvelopeShape = ({
+  double attack,
+  double decay,
+  double sustain,
+  double release,
+  double delay,
+  double hold,
+  double rise,
+  bool loop,
+});
+
 /// Attack, decay, sustain and release as the curve a note follows.
 class EnvelopePainter extends CustomPainter {
-  EnvelopePainter(
-    this.attack,
-    this.decay,
-    this.sustain,
-    this.release,
-    this.color,
-  );
+  EnvelopePainter(this.shape, this.color);
 
-  final double attack, decay, sustain, release;
+  final EnvelopeShape shape;
   final Color color;
 
   // Short times still get a little room, long ones don't push the rest out.
@@ -143,39 +149,73 @@ class EnvelopePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     _screen(canvas, size);
-    final a = _room(attack), d = _room(decay), r = _room(release);
-    const hold = 0.55;
+    final e = shape;
+    final wait = e.delay > 0 ? _room(e.delay) * 0.8 : 0.0;
+    final top0 = e.hold > 0 ? _room(e.hold) * 0.8 : 0.0;
+    final a = _room(e.attack), d = _room(e.decay), r = _room(e.release);
+    // While the key is down: level, or another round.
+    final held = e.loop ? (a + top0 + d) * 0.9 : 0.55;
     final pad = 8.0, w = size.width - pad * 2, h = size.height - pad * 2;
-    final k = w / (a + d + hold + r);
-    final x0 = pad, x1 = x0 + a * k, x2 = x1 + d * k, x3 = x2 + hold * k;
-    final x4 = x3 + r * k;
-    final top = pad, bottom = pad + h, sy = bottom - h * sustain;
+    final k = w / (wait + a + top0 + d + held + r);
+    final top = pad, bottom = pad + h, sy = bottom - h * e.sustain;
     final line = Path()
       ..moveTo(0, bottom)
-      ..lineTo(x0, bottom)
-      ..quadraticBezierTo(x0 + (x1 - x0) * 0.35, top + h * 0.12, x1, top)
-      ..quadraticBezierTo(x1 + (x2 - x1) * 0.25, sy, x2, sy)
-      ..lineTo(x3, sy)
-      ..quadraticBezierTo(x3 + (x4 - x3) * 0.25, bottom, x4, bottom)
+      ..lineTo(pad + wait * k, bottom);
+    final dots = <Offset>[];
+
+    // One rise, hold and fall from [x] and [y], [size] as wide.
+    double round(double x, double y, double size) {
+      final x1 = x + a * k * size;
+      if (e.rise.abs() < 0.01) {
+        line.quadraticBezierTo(
+          x + (x1 - x) * 0.35,
+          y + (top - y) * 0.88,
+          x1,
+          top,
+        );
+      } else {
+        final bend = e.rise * 6, whole = math.exp(bend) - 1;
+        for (var i = 1; i <= 24; i++) {
+          final up = (math.exp(bend * i / 24) - 1) / whole;
+          line.lineTo(x + (x1 - x) * i / 24, y + (top - y) * up);
+        }
+      }
+      final x2 = x1 + top0 * k * size, x3 = x2 + d * k * size;
+      line
+        ..lineTo(x2, top)
+        ..quadraticBezierTo(x2 + (x3 - x2) * 0.25, sy, x3, sy);
+      dots.add(Offset(x1, top));
+      if (e.hold > 0) dots.add(Offset(x2, top));
+      dots.add(Offset(x3, sy));
+      return x3;
+    }
+
+    var x = round(pad + wait * k, bottom, 1);
+    if (e.loop) {
+      x = round(x, sy, 0.9);
+    } else {
+      x += held * k;
+      line.lineTo(x, sy);
+      dots.add(Offset(x, sy));
+    }
+    final end = x + r * k;
+    line
+      ..quadraticBezierTo(x + (end - x) * 0.25, bottom, end, bottom)
       ..lineTo(size.width, bottom);
     final grid = Paint()
       ..color = Look.line
       ..strokeWidth = 1;
-    canvas.drawLine(Offset(x3, top), Offset(x3, bottom), grid);
+    canvas.drawLine(Offset(x, top), Offset(x, bottom), grid);
     _trace(canvas, size, line, color);
     final dot = Paint()..color = Look.text;
-    for (final p in [Offset(x1, top), Offset(x2, sy), Offset(x3, sy)]) {
+    for (final p in dots) {
       canvas.drawCircle(p, 2.4, dot);
     }
   }
 
   @override
   bool shouldRepaint(EnvelopePainter old) =>
-      old.attack != attack ||
-      old.decay != decay ||
-      old.sustain != sustain ||
-      old.release != release ||
-      old.color != color;
+      old.shape != shape || old.color != color;
 }
 
 /// What the filter lets through, low notes on the left to high on the right.

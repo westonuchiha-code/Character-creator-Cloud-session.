@@ -275,12 +275,24 @@ class ModuleCard extends StatelessWidget {
   Widget _picture() {
     final color = module.color;
     final own = paramById[module.ids.first]!.section;
-    Widget env(String s) => Watch<(double, double, double, double)>(
+    Widget env(String s) => Watch<EnvelopeShape>(
       on: c,
-      pick: () =>
-          (c['$s.attack'], c['$s.decay'], c['$s.sustain'], c['$s.release']),
+      pick: () {
+        // The operators have only the usual four.
+        final more = paramById.containsKey('$s.delay');
+        return (
+          attack: c['$s.attack'],
+          decay: c['$s.decay'],
+          sustain: c['$s.sustain'],
+          release: c['$s.release'],
+          delay: more ? c['$s.delay'] : 0.0,
+          hold: more ? c['$s.hold'] : 0.0,
+          rise: more ? c['$s.rise'] : 0.0,
+          loop: more && c['$s.loop'] > 0.5,
+        );
+      },
       builder: (_, v) => CustomPaint(
-        painter: EnvelopePainter(v.$1, v.$2, v.$3, v.$4, color),
+        painter: EnvelopePainter(v, color),
         child: const SizedBox.expand(),
       ),
     );

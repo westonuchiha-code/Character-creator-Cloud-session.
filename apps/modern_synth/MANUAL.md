@@ -41,7 +41,7 @@ exact number. The arrow at the top undoes your last changes.
 
 ## Ready sounds
 
-**Menu > Find a ready sound** has more than 300 to start from: basses, leads,
+**Menu > Find a ready sound** has more than 400 to start from: basses, leads,
 keys, plucks, bells, pads, strings, brass, organs, voices, winds, patterns,
 drums, game effects, machines and atmospheres.
 
@@ -76,7 +76,11 @@ chooses it.
   peaks that move apart. It has its own envelope amount, so one can open while
   the other closes.
 - **Envelopes**: how loudness, the filter and pitch change during a
-  note.
+  note. **Delay** waits before the rise, **Hold** stays at the top, and **Rise**
+  bends the way up: slow first and then rushing, or the other way. With **Loop**
+  on, it goes round again and again while the key is down, for pulses and
+  engines. To have a whole layer answer a moment later, turn **Late start** on
+  that layer's Voice page.
 - **Motion**: two slow or fast wobbles for pitch, filter, loudness and
   more.
 - **Patterns**: it plays by itself from the keys you hold (below).

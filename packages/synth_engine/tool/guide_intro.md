@@ -311,6 +311,12 @@ WIRINGS
   low one leaves a band whose two edges move apart. Two `band` filters `beside`
   each other are two peaks, as a mouth has; give one's `envelope` a plus and the
   other's a minus and they cross.
+- **Pulses and rounds**: `amp.loop` or `fenv.loop` on repeats attack, hold and
+  decay while the key is down: an engine, a siren, a heartbeat. `rise` above 0
+  makes a build-up that rushes at the end.
+- **Something that answers**: a layer with `voice.delay` is heard whole that much
+  later, however short the key press: a thunder after the flash, a second clang.
+  `{"from": "chance", "to": "voice.delay", "by": 0.01}` puts each note a little off.
 - **For the touch pad**: links from `padx` and `pady`. Pick two things that are
   worth moving by hand; `pad.x` and `pad.y` say where it was left.
 - **A creature from a recording**: `rec.semis` down 5 to 12, `rec.stretch`

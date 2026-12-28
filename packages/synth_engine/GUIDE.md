@@ -334,6 +334,12 @@ it is heard.
   low one leaves a band whose two edges move apart. Two `band` filters `beside`
   each other are two peaks, as a mouth has; give one's `envelope` a plus and the
   other's a minus and they cross.
+- **Pulses and rounds**: `amp.loop` or `fenv.loop` on repeats attack, hold and
+  decay while the key is down: an engine, a siren, a heartbeat. `rise` above 0
+  makes a build-up that rushes at the end.
+- **Something that answers**: a layer with `voice.delay` is heard whole that much
+  later, however short the key press: a thunder after the flash, a second clang.
+  `{"from": "chance", "to": "voice.delay", "by": 0.01}` puts each note a little off.
 - **For the touch pad**: links from `padx` and `pady`. Pick two things that are
   worth moving by hand; `pad.x` and `pad.y` say where it was left.
 - **A creature from a recording**: `rec.semis` down 5 to 12, `rec.stretch`
@@ -371,6 +377,7 @@ Leave out what you don't need: a control that isn't in the file has its default.
 | `detune` | 0 to 100 cents | 18 | How far apart the copies are tuned. |
 | `spread` | 0 to 1 | 0.7 | The copies spread left to right. |
 | `glide` | 0 to 5 seconds | 0 | Time to slide from the last note to the new one. |
+| `delay` | 0 to 5 seconds | 0 | The whole note, as long as it was pressed, is heard this much later. For a layer that answers the first sound. |
 | `drift` | 0 to 1 | 0.3 | How much pitch, filter and envelopes wander from note to note, as warm hardware does. |
 | `bend` | 0 to 24 semitones, whole | 2 | What the pitch bender does at its end. |
 | `wheel` | 0 to 2 semitones | 0.35 | How much the modulation wheel shakes the pitch. 0 leaves the wheel free to move other things. |
@@ -572,6 +579,10 @@ Leave out what you don't need: a control that isn't in the file has its default.
 | `decay` | 0.005 to 20 seconds | 0.3 | Loudness: time to fall to the sustain level. |
 | `sustain` | 0 to 1 | 0.8 | Loudness: the level held while the key is down. |
 | `release` | 0.005 to 20 seconds | 0.25 | Loudness: time to fall once the key is let go. |
+| `delay` | 0 to 5 seconds | 0 | Loudness: time it waits before it rises. A key let go before that makes nothing. |
+| `hold` | 0 to 5 seconds | 0 | Loudness: time it stays at the top before it falls. |
+| `rise` | -1 to 1 | 0 | Loudness: how it rises. Above 0 it starts slowly and then rushes up, below 0 it jumps up and then creeps. |
+| `loop` | `"off"` `"on"` | `"off"` | Loudness: on: once it has fallen to the sustain level it rises again, as long as the key is down. Attack, hold and decay together are one round. |
 
 ### `fenv`: Envelope for the filter
 
@@ -581,6 +592,10 @@ Leave out what you don't need: a control that isn't in the file has its default.
 | `decay` | 0.005 to 20 seconds | 0.4 | Filter: time to fall to the sustain level. |
 | `sustain` | 0 to 1 | 0.3 | Filter: the level held while the key is down. |
 | `release` | 0.005 to 20 seconds | 0.3 | Filter: time to fall once the key is let go. |
+| `delay` | 0 to 5 seconds | 0 | Filter: time it waits before it rises. A key let go before that makes nothing. |
+| `hold` | 0 to 5 seconds | 0 | Filter: time it stays at the top before it falls. |
+| `rise` | -1 to 1 | 0 | Filter: how it rises. Above 0 it starts slowly and then rushes up, below 0 it jumps up and then creeps. |
+| `loop` | `"off"` `"on"` | `"off"` | Filter: on: once it has fallen to the sustain level it rises again, as long as the key is down. Attack, hold and decay together are one round. |
 
 ### `menv`: A third envelope, for pitch, sync, cross mod and noise
 
@@ -590,6 +605,10 @@ Leave out what you don't need: a control that isn't in the file has its default.
 | `decay` | 0.005 to 20 seconds | 0.3 | Third envelope: time to fall to the sustain level. |
 | `sustain` | 0 to 1 | 0 | Third envelope: the level held while the key is down. |
 | `release` | 0.005 to 20 seconds | 0.3 | Third envelope: time to fall once the key is let go. |
+| `delay` | 0 to 5 seconds | 0 | Third envelope: time it waits before it rises. A key let go before that makes nothing. |
+| `hold` | 0 to 5 seconds | 0 | Third envelope: time it stays at the top before it falls. |
+| `rise` | -1 to 1 | 0 | Third envelope: how it rises. Above 0 it starts slowly and then rushes up, below 0 it jumps up and then creeps. |
+| `loop` | `"off"` `"on"` | `"off"` | Third envelope: on: once it has fallen to the sustain level it rises again, as long as the key is down. Attack, hold and decay together are one round. |
 | `pitch` | -60 to 60 semitones | 0 | The third envelope bends every oscillator and recording. |
 | `osc2` | -60 to 60 semitones | 0 | It bends oscillator 2 alone (for sync sweeps). |
 | `cross` | 0 to 1 | 0 | It adds cross mod. |

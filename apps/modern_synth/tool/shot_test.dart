@@ -203,6 +203,26 @@ void main() {
       await b.close();
     });
 
+    testWidgets('envelopes_$where', (tester) async {
+      final b = await open(tester, size, pixels, page: 'env');
+      b.c.setAll({
+        'amp.attack': 0.4,
+        'amp.delay': 0.2,
+        'amp.hold': 0.3,
+        'amp.rise': 0.7,
+        'amp.sustain': 0.4,
+        'fenv.attack': 0.1,
+        'fenv.decay': 0.3,
+        'fenv.sustain': 0.1,
+        'fenv.loop': 1,
+        'menv.attack': 0.5,
+        'menv.rise': -0.7,
+      });
+      await tester.pumpAndSettle();
+      await _save(tester, out, 'envelopes_$where');
+      await b.close();
+    });
+
     testWidgets('menu_$where', (tester) async {
       final b = await open(tester, size, pixels);
       await tester.tap(find.byKey(const ValueKey('menu')));

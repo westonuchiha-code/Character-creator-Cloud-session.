@@ -102,6 +102,9 @@ class Settings {
       'voice': true,
       'filter': true,
       'filter2': on('filter2.type'),
+      'amp': true,
+      'fenv': true,
+      'menv': true,
       'osc1': true,
       'osc2': on('osc2.level') || on('mix.ring'),
       'osc3': on('osc3.level') || on('mix.cross') || on('menv.cross'),
@@ -359,6 +362,7 @@ final _pCross = Settings.at('mix.cross');
 final _pUnison = Settings.at('voice.unison');
 final _pDetune = Settings.at('voice.detune');
 final _pSpread = Settings.at('voice.spread');
+final _pLate = Settings.at('voice.delay');
 final _pGlide = Settings.at('voice.glide'),
     _pDrift = Settings.at('voice.drift');
 final _pArp = Settings.at('arp.mode');
@@ -851,6 +855,10 @@ class Voice {
   double _lastDrive = -1, _lastRes = -1;
   bool _two = false;
 
+  // How much later than its key it is heard, how long ago that was pressed,
+  // and when it is to be let go.
+  double _late = 0, _clock = 0, _let = double.infinity;
+
   bool get idle => amp.done;
 
   /// How hard its key was pressed.
@@ -926,6 +934,9 @@ class Voice {
     for (final x in sources) {
       x.start(this);
     }
+    _late = now[_pLate];
+    _clock = 0;
+    _let = double.infinity;
   }
 
   /// The same note as [v] has, from where it is.
@@ -935,6 +946,7 @@ class Voice {
     _dice.place = v._threw;
     _again.setAll(0, v._again);
     start(v.set, v.note, v._vel);
+    _late = 0;
     amp.take(v.amp);
     _filterEnv.take(v._filterEnv);
     _third.take(v._third);
@@ -950,8 +962,16 @@ class Voice {
   }
 
   void stop() {
-    if (_twinOn) _twin!.stop();
     held = false;
+    if (_late > 0) {
+      if (_let.isInfinite) _let = _clock + _late;
+    } else {
+      _letGo();
+    }
+  }
+
+  void _letGo() {
+    if (_twinOn) _twin!.stop();
     amp.stop();
     _filterEnv.stop();
     _third.stop();
@@ -959,7 +979,9 @@ class Voice {
 
   /// Gone within a few milliseconds, to make way for another note.
   void hush() {
-    stop();
+    held = false;
+    _letGo();
+    if (_clock < _late) amp.cut();
     _fast = 0;
   }
 
@@ -969,11 +991,20 @@ class Voice {
       ..attack = s[p] * loose
       ..decay = s[p + 1] * loose
       ..sustain = s[p + 2]
-      ..release = _fast == 0 ? 0.008 : s[p + 3] * loose;
+      ..release = _fast == 0 ? 0.008 : s[p + 3] * loose
+      ..delay = s[p + 4]
+      ..hold = s[p + 5]
+      ..rise = s[p + 6]
+      ..loop = s[p + 7] > 0.5;
   }
 
   /// Adds [block] samples to the two buses.
   void add(Float64List outL, Float64List outR, double bend, double wheel) {
+    if (_late > 0) {
+      _clock += dt;
+      if (_clock >= _let) _letGo();
+      if (_clock < _late) return;
+    }
     final twin = _twin;
     if (!set.apart || twin == null) {
       _twinOn = false;

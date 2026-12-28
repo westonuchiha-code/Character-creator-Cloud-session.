@@ -288,6 +288,43 @@ List<Param> _env(
   ),
 ];
 
+/// What the three big envelopes have beside the usual four.
+List<Param> _more(String id, String what) => [
+  Param(
+    '$id.delay',
+    'Delay',
+    0,
+    5,
+    0,
+    '$what: time it waits before it rises. A key let go before that makes nothing.',
+    unit: 's',
+  ),
+  Param(
+    '$id.hold',
+    'Hold',
+    0,
+    5,
+    0,
+    '$what: time it stays at the top before it falls.',
+    unit: 's',
+  ),
+  Param(
+    '$id.rise',
+    'Rise',
+    -1,
+    1,
+    0,
+    '$what: how it rises. Above 0 it starts slowly and then rushes up, below 0 it jumps up and then creeps.',
+  ),
+  _choice(
+    '$id.loop',
+    'Loop',
+    _onOff,
+    0,
+    '$what: on: once it has fallen to the sustain level it rises again, as long as the key is down. Attack, hold and decay together are one round.',
+  ),
+];
+
 List<Param> _lfo(int n) => [
   _choice('lfo$n.shape', 'Shape', lfoShapes, 0, 'How it moves.'),
   Param(
@@ -441,6 +478,15 @@ final List<Param> params = [
     5,
     0,
     'Time to slide from the last note to the new one.',
+    unit: 's',
+  ),
+  Param(
+    'voice.delay',
+    'Late start',
+    0,
+    5,
+    0,
+    'The whole note, as long as it was pressed, is heard this much later. For a layer that answers the first sound.',
     unit: 's',
   ),
   Param(
@@ -746,8 +792,11 @@ final List<Param> params = [
     'Higher notes open it; 1 follows the keyboard exactly.',
   ),
   ..._env('amp', 'Loudness', 0.005, 0.3, 0.8, 0.25),
+  ..._more('amp', 'Loudness'),
   ..._env('fenv', 'Filter', 0.005, 0.4, 0.3, 0.3),
+  ..._more('fenv', 'Filter'),
   ..._env('menv', 'Third envelope', 0.001, 0.3, 0, 0.3),
+  ..._more('menv', 'Third envelope'),
   Param(
     'menv.pitch',
     'To pitch',
