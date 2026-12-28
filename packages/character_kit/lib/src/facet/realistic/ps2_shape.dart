@@ -119,6 +119,9 @@ class PSheet {
   /// The corner it faces away from (else each row's own middle).
   int? mid;
 
+  /// Its corners are in the order that faces out already: never turned.
+  bool wound = false;
+
   int at(int i, int j) => ids[i * cols + j];
 }
 
@@ -180,6 +183,11 @@ class Ps2Model {
   /// The hair and the hat that are pieces of their own, each on a picture
   /// of its own ([HAtlas], `ps2_hair.dart`).
   final hairSheets = <PSheet>[], hatSheets = <PSheet>[];
+
+  /// The columns of a block of hair ([LowBlock]), as its picture has them
+  /// from left to right: degrees round the head, and whether its end
+  /// there is on the hairline (in the head itself).
+  final hairColumns = <(double, bool)>[];
 
   /// The glasses' frame and their lenses ([GAtlas], `ps2_glasses.dart`).
   final glassSheets = <PSheet>[], lensSheets = <PSheet>[];
@@ -1484,7 +1492,7 @@ class Ps2Model {
       }
       if (s.face < 0) sum = -sum;
     }
-    if ((sum < 0) != s.flip) {
+    if (!s.wound && (sum < 0) != s.flip) {
       for (var i = 0; i < tris.length; i += 3) {
         final t = tris[i + 1];
         tris[i + 1] = tris[i + 2];

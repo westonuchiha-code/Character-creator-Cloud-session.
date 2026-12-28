@@ -12,15 +12,18 @@ class LowBlock {
     this.roots = const [0, 0, 140, 1],
     this.gap,
     this.groove = 0.75,
-    this.edge = 0.014,
+    this.edge = 0.008,
     this.close = const [0, 0],
     this.closeFrom = const [0, 0.2],
-    this.creases = const [],
+    this.rise = 0.55,
+    this.fine = 11,
   });
 
   /// Its columns round the head, from -180 to 180: degrees, the height
   /// each ends at (the points and the notches between them) and how much
-  /// further out than the rest it stands there (metres: the big planes).
+  /// further out than the rest it stands there (metres). Two columns a
+  /// degree or two apart, one further out than the other, are the edge of
+  /// a big lock lying over the hair beside it.
   final List<(double, double, double)> round;
 
   /// How far along the parting (0 its front, 1 its back) the hair that
@@ -34,19 +37,21 @@ class LowBlock {
   /// How deep the parting is cut in (0-1 of how far the hair stands off).
   final double groove;
 
-  /// How thick its edge is (metres).
+  /// How thick its edge is where it hangs clear of the head (metres).
   final double edge;
 
-  /// How much its ends come in to the head, by degrees round (0-1).
-  final List<double> close;
+  /// How much its ends come in to the head, by degrees round (0-1; 1:
+  /// its edge is in the head itself, with no underside), and where along
+  /// it (0-1) that starts.
+  final List<double> close, closeFrom;
 
-  /// Where along it (0-1) it starts to come in, by degrees round: late,
-  /// it stands up from its edge.
-  final List<double> closeFrom;
+  /// Where along it hair that ends on the hairline has risen from the
+  /// skin to its full height (0-1 from its end: less is steeper).
+  final double rise;
 
-  /// The columns (their degrees) it has a hard edge down: the big planes
-  /// meet there.
-  final List<double> creases;
+  /// No two columns are further apart than this many degrees: more are
+  /// put between them, for a round outline.
+  final double fine;
 }
 
 extension Ps2BlockHair on Ps2Model {
@@ -75,17 +80,34 @@ extension Ps2BlockHair on Ps2Model {
       }
       first = hi;
     }
-    // (A column with a hard edge down it is there twice.)
+    // (More columns between those given, for a round outline.)
     final all = <(double, double, double)>[];
-    final split = <int>{};
-    for (final c in b.round) {
+    for (final (n, c) in b.round.indexed) {
       all.add(c);
-      if (b.creases.contains(c.$1) && c.$1.abs() < 180) {
-        split.add(all.length - 1);
-        all.add(c);
+      if (n + 1 == b.round.length) break;
+      final d = b.round[n + 1];
+      final apart = d.$1 - c.$1;
+      if (b.gap case final g? when c.$1 < g && d.$1 >= g) continue;
+      final more = apart < 4 ? 0 : (apart / b.fine).ceil() - 1;
+      for (var m = 1; m <= more; m++) {
+        final t = m / (more + 1), e = t * t * (3 - 2 * t);
+        all.add((
+          _lerp(c.$1, d.$1, t),
+          _lerp(c.$2, d.$2, t),
+          _lerp(c.$3, d.$3, e),
+        ));
       }
     }
-    final seam = !b.creases.contains(180);
+    // How far in to the head each column's end comes, and from where.
+    (double, double) closeOf((double, double, double) c) {
+      final own = LowHair._tab(b.close, c.$1);
+      final a = c.$1.abs();
+      if (own < 1 && a < 112 && c.$2 >= capLine(a) - 0.035) {
+        return (1, 1 - b.rise);
+      }
+      return (own, LowHair._tab(b.closeFrom, c.$1));
+    }
+
     final cols = all.length, rows = s.rows;
     final paths = <List<V3>>[];
     for (final (az, end, out) in all) {
@@ -140,8 +162,7 @@ extension Ps2BlockHair on Ps2Model {
     final along = List<double>.filled((rows + 1) * cols, 0);
     for (var j = 0; j < cols; j++) {
       final w = paths[j], run = runs(w);
-      final close = LowHair._tab(b.close, all[j].$1);
-      final from = LowHair._tab(b.closeFrom, all[j].$1);
+      final (close, from) = closeOf(all[j]);
       for (var i = 0; i <= rows; i++) {
         final t = i / rows, l = run.last * t;
         var m = 0;
@@ -156,7 +177,7 @@ extension Ps2BlockHair on Ps2Model {
         if (close > 0 && _heightOf(p) > -0.05) {
           // (All the way in, its edge is in the head itself: the hair on the
           // head grows into it, with no lip.)
-          final skin = _skinUnder(p, close >= 1 ? 0.0015 : -0.0015);
+          final skin = _skinUnder(p, close >= 1 ? 0.001 : -0.0015);
           p = _add(p, _mul(_sub(skin, p), close * rSmooth(from, 1, t)));
         }
         at[i * cols + j] = p;
@@ -184,7 +205,7 @@ extension Ps2BlockHair on Ps2Model {
     for (var j = 0; j < cols; j++) {
       for (var i = 0; i <= rows; i++) {
         final c = i * cols + j;
-        ids[c] = j == cols - 1 && seam
+        ids[c] = j == cols - 1
             ? ids[i * cols]
             : i == 0 && crown && j > 0
             ? ids[0]
@@ -211,7 +232,10 @@ extension Ps2BlockHair on Ps2Model {
           )
           ..uv = uv
           ..mid = mid;
-    base.hole = (i, j) => j == gap || split.contains(j);
+    if (gap != null) base.hole = (i, j) => j == gap;
+    hairColumns
+      ..clear()
+      ..addAll([for (final c in all) (c.$1, closeOf(c).$1 >= 1)]);
     hairSheets.add(base);
     // ---- its edge, turned in to the head: all the way round its lower
     // edge, and up both sides of the parting where it opens.
@@ -226,7 +250,13 @@ extension Ps2BlockHair on Ps2Model {
     ];
     const inn = PlainAtlas.inner;
     final k = f.headH;
-    final rimIds = <int>[], rimUv = <(double, double)>[];
+    // (The corner of the base next in from each corner of its edge.)
+    int inFrom(int c) {
+      final i = c ~/ cols, j = c % cols;
+      if (i == rows) return c - cols;
+      return j == gap ? c - 1 : c + 1;
+    }
+
     final onSkin = <bool>[], buried = <bool>[];
     final rowsOf = [<V3>[], <V3>[], <V3>[]];
     for (final c in rim) {
@@ -235,9 +265,7 @@ extension Ps2BlockHair on Ps2Model {
       final far = _len(_sub(skin, p));
       final on = far <= 2.2 * b.edge * _size && h > 0.03;
       onSkin.add(on);
-      buried.add(
-        c >= rows * cols && LowHair._tab(b.close, all[c % cols].$1) >= 1,
-      );
+      buried.add(closeOf(all[c % cols]).$1 >= 1 && far < 0.006 * _size);
       rowsOf[0].add(p);
       if (on) {
         rowsOf[1].add(skin);
@@ -254,38 +282,46 @@ extension Ps2BlockHair on Ps2Model {
         );
       }
     }
+    // Which way round it faces out: away from the hair it is the edge of.
+    var out = 0.0;
+    for (var n = 0; n + 1 < rim.length; n++) {
+      if (buried[n] && buried[n + 1]) continue;
+      final a = rowsOf[0][n];
+      final normal = _cross(_sub(rowsOf[1][n], a), _sub(rowsOf[1][n + 1], a));
+      out += _dot(normal, _sub(a, at[inFrom(rim[n])]));
+    }
+    final order = [for (var n = 0; n < rim.length; n++) n];
+    final turned = out < 0 ? order.reversed.toList() : order;
+    final rimIds = <int>[], rimUv = <(double, double)>[];
     for (var r = 0; r < 3; r++) {
-      for (final (n, c) in rim.indexed) {
-        final id = _hairCorner(rowsOf[r][n]);
-        _outward[id] = mid;
-        rimIds.add(id);
-        final (u, v) = uv[c];
+      for (final n in turned) {
+        rimIds.add(_hairCorner(rowsOf[r][n]));
+        final (u, v) = uv[rim[n]];
         rimUv.add((
           inn.x + inn.w * (u - a.x) / a.w,
           inn.y + inn.h * ((v - a.y) / a.h - 0.02 * r).clamp(0.0, 1.0),
         ));
       }
     }
-    PSheet edge() =>
-        PSheet(
-            'plainInner',
-            HAtlas.whole,
-            3,
-            rim.length,
-            rimIds,
-            [for (var j = 0; j < rim.length; j++) j / (rim.length - 1)],
-            const [0, 0.5, 1],
-            colP: [for (var j = 0; j < rim.length; j++) j.toDouble()],
-            rowP: const [0, 0.5, 1],
-          )
-          ..uv = rimUv
-          ..mid = mid
-          ..hole = (i, j) =>
-              (i == 1 && onSkin[j] && onSkin[j + 1]) ||
-              (buried[j] && buried[j + 1]);
-    // (Seen from under and from within alike.)
-    hairSheets
-      ..add(edge())
-      ..add(edge()..flip = true);
+    hairSheets.add(
+      PSheet(
+          'plainInner',
+          HAtlas.whole,
+          3,
+          rim.length,
+          rimIds,
+          [for (var j = 0; j < rim.length; j++) j / (rim.length - 1)],
+          const [0, 0.5, 1],
+          colP: [for (var j = 0; j < rim.length; j++) j.toDouble()],
+          rowP: const [0, 0.5, 1],
+        )
+        ..uv = rimUv
+        ..mid = mid
+        ..wound = true
+        ..hole = (i, j) {
+          final n = turned[j], m = turned[j + 1];
+          return (i == 1 && onSkin[n] && onSkin[m]) || (buried[n] && buried[m]);
+        },
+    );
   }
 }

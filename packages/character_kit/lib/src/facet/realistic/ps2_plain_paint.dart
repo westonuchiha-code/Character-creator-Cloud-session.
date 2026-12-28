@@ -240,7 +240,7 @@ extension _PlainPaint on _Ps2Painter {
         final i = y * n + x, j = by * n + bx;
         tone[i] = tone[j];
         solid[i] = solid[j];
-        light[i] = 0.55;
+        light[i] = shape.block == null ? 0.55 : 0.74;
       }
     }
     final out = Uint8List(size * size * 4);

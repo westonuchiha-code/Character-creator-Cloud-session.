@@ -16,6 +16,7 @@ void main() {
       'version': 2,
       'model': 'realistic',
       'body': 'female',
+      'outfit': 'cropTank',
       'hair': hair,
       'head': 'none',
       'top': 'low_tank_ribbed',
@@ -48,11 +49,13 @@ void main() {
 
   final cuts = [
     for (final p in FacetParts.lowIn(PartSlot.hair))
-      if (p.id.startsWith('low_hair_plain_')) p.id,
+      if (p.id.startsWith('low_hair_plain_') ||
+          p.id.startsWith('low_hair_solid_'))
+        p.id,
   ];
 
   test('every plain haircut is in the export, small enough', () {
-    expect(cuts, hasLength(8));
+    expect(cuts, hasLength(12));
     for (final id in cuts) {
       final (mat, _, tris) = hairOf(export(id));
       expect(mat['alphaMode'], 'MASK', reason: id);
