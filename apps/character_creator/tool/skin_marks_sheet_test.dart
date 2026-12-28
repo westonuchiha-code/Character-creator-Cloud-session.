@@ -149,7 +149,7 @@ void main() {
     }
     if (_mode == 'kinds') {
       final cheek = SkinMarkArea.of('cheekL')!;
-      for (final head in const [0, 20]) {
+      for (final head in const [int.fromEnvironment('HEAD')]) {
         await sheet(
           'kinds_$head.png',
           [
@@ -253,7 +253,7 @@ void main() {
           ],
         ),
       ];
-      const arm = (y: 0.62, x: 0.16, span: 0.72, yaw: 0.9);
+      const arm = (y: 0.63, x: 0.16, span: 0.66, yaw: 1.3);
       const back = (y: 0.75, x: 0.0, span: 0.66, yaw: math.pi);
       const face = (y: 0.93, x: 0.0, span: 0.34, yaw: 0.35);
       await sheet(

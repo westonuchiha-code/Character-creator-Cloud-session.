@@ -126,7 +126,7 @@ class SkinMarkArea {
   /// How big marks are here beside a face's.
   final double scale;
 
-  /// The clothes slot that covers it, if any ('top', 'bottom'; 'head': the
+  /// What may cover it, if anything ('top', 'bottom', 'hat'; 'head': the
   /// hair and the hat).
   final String? under;
   final MarkView view;
@@ -167,6 +167,7 @@ class SkinMarkArea {
       wide: 0.12,
       high: 0.07,
       scale: 0.9,
+      under: 'hat',
       view: _face,
     ),
     ..._both(
@@ -179,6 +180,7 @@ class SkinMarkArea {
         wide: 0.05,
         high: 0.09,
         scale: 0.9,
+        under: 'hat',
         view: (y: 0.935, x: 0, span: 0.34, yaw: 0.9),
       ),
     ),
@@ -559,7 +561,20 @@ class SkinMarkArt {
     if (i.width != cell * 4 || i.height != cell * 4) {
       throw ArgumentError('A sheet of marks is ${cell * 4} texels a side');
     }
-    return SkinMarkArt._(i.getBytes(order: img.ChannelOrder.rgba));
+    final px = i.getBytes(order: img.ChannelOrder.rgba);
+    // (A mark painted right up to its cell's edge fades there: never cut
+    // off straight.)
+    for (var y = 0; y < cell * 4; y++) {
+      for (var x = 0; x < cell * 4; x++) {
+        final cx = x % cell, cy = y % cell;
+        final inside = [cx, cy, cell - 1 - cx, cell - 1 - cy].reduce(math.min);
+        if (inside < 3) {
+          final a = (y * cell * 4 + x) * 4 + 3;
+          px[a] = px[a] * inside ~/ 3;
+        }
+      }
+    }
+    return SkinMarkArt._(px);
   }
 
   /// Mark [k]'s own picture (64 x 64, RGBA).
