@@ -1,0 +1,31 @@
+{
+  "format": "synth-sound/1",
+  "name": "Late night reed",
+  "about": "A breathy reed that growls when you push it",
+  "kind": "Winds",
+  "voice": {"volume": -1.8, "notes": 1, "glide": 0.05},
+  "osc1": {"wave": "saw", "level": 0.5},
+  "osc2": {"wave": "pulse", "level": 0.3, "width": 0.25},
+  "mix": {"noise": 0.06},
+  "filter": {"cutoff": 1100, "envelope": 1.4, "velocity": 2, "resonance": 0.12, "drive": 0.35},
+  "fenv": {"attack": 0.05, "decay": 0.3, "sustain": 0.6},
+  "amp": {"attack": 0.03, "decay": 0.2, "sustain": 0.85, "release": 0.12},
+  "menv": {"attack": 0.001, "decay": 0.09, "pitch": -1.5, "noise": 0.2},
+  "lfo1": {"rate": 5, "pitch": 0.2, "fade": 0.6},
+  "eq": {"mid": 4, "midFreq": 1100},
+  "room": {"mix": 0.24, "time": 1.8},
+  "links": [
+    {"from": "finger", "to": "filter.cutoff", "by": 0.18},
+    {"from": "finger", "to": "lfo1.pitch", "by": 0.015},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "room.mix", "by": 0.4}
+  ],
+  "play": [
+    {"note": "E4", "at": 0, "for": 0.5, "velocity": 0.7},
+    {"note": "G4", "at": 0.55, "for": 0.3, "velocity": 0.7},
+    {"note": "A4", "at": 0.9, "for": 0.8, "velocity": 0.9},
+    {"note": "C5", "at": 1.75, "for": 0.3, "velocity": 0.7},
+    {"note": "B4", "at": 2.1, "for": 0.6, "velocity": 0.8},
+    {"note": "E5", "at": 2.75, "for": 1.6, "velocity": 0.95}
+  ]
+}

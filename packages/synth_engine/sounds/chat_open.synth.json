@@ -1,0 +1,21 @@
+{
+  "format": "synth-sound/1",
+  "name": "Someone talks",
+  "about": "A soft double tap: a box of words opens",
+  "kind": "Game effects",
+  "voice": {"volume": 7.9, "notes": 1, "drift": 0},
+  "osc1": {"wave": "triangle", "level": 0.7},
+  "filter": {"type": "smooth_low", "cutoff": 3000},
+  "amp": {"attack": 0.002, "decay": 0.07, "sustain": 0, "release": 0.04},
+  "tempo": {"bpm": 200},
+  "arp": {"mode": "together", "length": "1/16", "gate": 0.8},
+  "seq": {"touch": [0.8, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "shift": [0, 5]},
+  "room": {"mix": 0.1, "time": 0.4},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
+  "play": [
+    {"note": "E5", "at": 0, "for": 0.2, "velocity": 1}
+  ]
+}

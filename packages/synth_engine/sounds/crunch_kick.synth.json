@@ -1,0 +1,24 @@
+{
+  "format": "synth-sound/1",
+  "name": "Crunch kick",
+  "about": "Sampled too loud, on purpose",
+  "kind": "Drums",
+  "voice": {"volume": 1.9, "notes": 1, "drift": 0},
+  "osc1": {"wave": "sine", "level": 0.9},
+  "filter": {"cutoff": 4000, "drive": 0.6},
+  "amp": {"attack": 0.001, "decay": 0.26, "sustain": 0, "release": 0.05},
+  "menv": {"decay": 0.03, "pitch": 32, "noise": 0.6},
+  "crush": {"mix": 0.45, "rate": 12000, "bits": 7},
+  "dirt": {"drive": 12, "tone": 4500},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
+  "play": [
+    {"note": "C2", "at": 0, "for": 0.3, "velocity": 1},
+    {"note": "C2", "at": 0.5, "for": 0.3, "velocity": 0.8},
+    {"note": "C2", "at": 1, "for": 0.3, "velocity": 1},
+    {"note": "C2", "at": 1.25, "for": 0.2, "velocity": 0.6},
+    {"note": "C2", "at": 1.5, "for": 0.3, "velocity": 1}
+  ]
+}

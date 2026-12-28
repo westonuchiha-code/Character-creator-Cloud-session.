@@ -1,0 +1,23 @@
+{
+  "format": "synth-sound/1",
+  "name": "Ice spell",
+  "about": "Frost runs over the ground and snaps shut",
+  "kind": "Game effects",
+  "voice": {"volume": 6.8, "notes": 1, "unison": 3, "detune": 40, "spread": 1},
+  "osc1": {"level": 0},
+  "morph": {"level": 0.95, "wave": "glass", "place": 0.2, "menv": 0.7},
+  "mix": {"noise": 0.35, "colour": 1},
+  "filter": {"type": "smooth_high", "cutoff": 500, "keys": 0},
+  "amp": {"attack": 0.03, "decay": 0.8, "sustain": 0.4, "release": 0.9},
+  "menv": {"attack": 0.35, "decay": 0.4, "pitch": 14},
+  "lfo1": {"shape": "steps", "rate": 24, "level": 0.35, "pitch": 2},
+  "echo": {"mix": 0.25, "time": 0.07, "feedback": 0.5},
+  "room": {"mix": 0.45, "time": 3, "shimmer": 0.5, "dark": 0.1},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
+  "play": [
+    {"note": "C5", "at": 0, "for": 0.8, "velocity": 1}
+  ]
+}

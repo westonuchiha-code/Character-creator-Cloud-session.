@@ -1,0 +1,25 @@
+{
+  "format": "synth-sound/1",
+  "name": "Stadium kick",
+  "about": "Big, slow and full of room",
+  "kind": "Drums",
+  "voice": {"volume": 2.2},
+  "osc1": {"wave": "sine", "level": 0.9},
+  "osc2": {"wave": "triangle", "level": 0.3, "semis": 12},
+  "menv": {"attack": 0.001, "decay": 0.08, "pitch": 30},
+  "filter": {"type": "smooth_low", "cutoff": 2600, "keys": 0},
+  "amp": {"attack": 0.001, "decay": 0.5, "sustain": 0, "release": 0.3},
+  "dirt": {"drive": 8, "tone": 3000},
+  "room": {"mix": 0.28, "time": 1.6, "size": 1},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
+  "play": [
+    {"note": "C2", "at": 0, "for": 0.3, "velocity": 1},
+    {"note": "C2", "at": 0.5, "for": 0.3, "velocity": 0.8},
+    {"note": "C2", "at": 1, "for": 0.3, "velocity": 1},
+    {"note": "C2", "at": 1.25, "for": 0.2, "velocity": 0.6},
+    {"note": "C2", "at": 1.5, "for": 0.3, "velocity": 1}
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "format": "synth-sound/1",
+  "name": "Fairground",
+  "about": "Steam and wooden horses, slightly out of tune",
+  "kind": "Organ",
+  "voice": {"volume": -6.0, "drift": 0.7},
+  "osc1": {"wave": "pulse", "level": 0.45, "width": 0.5},
+  "osc2": {"wave": "pulse", "level": 0.3, "width": 0.5, "semis": 12, "cents": 9},
+  "osc3": {"wave": "triangle", "level": 0.3, "semis": 24},
+  "mix": {"noise": 0.06},
+  "filter": {"cutoff": 5200},
+  "amp": {"attack": 0.012, "decay": 0.1, "sustain": 0.95, "release": 0.06},
+  "menv": {"attack": 0.001, "decay": 0.05, "noise": 0.3},
+  "lfo1": {"rate": 6.4, "level": 0.18, "pitch": 0.06},
+  "room": {"mix": 0.16, "time": 1.2},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "room.mix", "by": 0.4}
+  ],
+  "play": [
+    {"note": "C3", "at": 0, "for": 1.4, "velocity": 0.7},
+    {"note": "G3", "at": 0.02, "for": 1.4, "velocity": 0.7},
+    {"note": "C4", "at": 0.04, "for": 1.4, "velocity": 0.7},
+    {"note": "E4", "at": 0.06, "for": 1.4, "velocity": 0.7},
+    {"note": "F3", "at": 1.5, "for": 0.7, "velocity": 0.7},
+    {"note": "A3", "at": 1.52, "for": 0.7, "velocity": 0.7},
+    {"note": "C4", "at": 1.54, "for": 0.7, "velocity": 0.7},
+    {"note": "F4", "at": 1.56, "for": 0.7, "velocity": 0.7},
+    {"note": "G3", "at": 2.25, "for": 0.7, "velocity": 0.7},
+    {"note": "B3", "at": 2.27, "for": 0.7, "velocity": 0.7},
+    {"note": "D4", "at": 2.29, "for": 0.7, "velocity": 0.7},
+    {"note": "G4", "at": 2.31, "for": 0.7, "velocity": 0.7},
+    {"note": "C3", "at": 3, "for": 1.5, "velocity": 0.7},
+    {"note": "G3", "at": 3.02, "for": 1.5, "velocity": 0.7},
+    {"note": "C4", "at": 3.04, "for": 1.5, "velocity": 0.7},
+    {"note": "E4", "at": 3.06, "for": 1.5, "velocity": 0.7}
+  ]
+}

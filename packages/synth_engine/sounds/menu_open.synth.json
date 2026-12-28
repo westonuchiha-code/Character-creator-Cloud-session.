@@ -1,0 +1,21 @@
+{
+  "format": "synth-sound/1",
+  "name": "Panel slides open",
+  "about": "A soft breath upwards",
+  "kind": "Game effects",
+  "voice": {"volume": 11.4, "notes": 1, "drift": 0},
+  "osc1": {"wave": "sine", "level": 0.8},
+  "mix": {"noise": 0.9, "colour": 0.9},
+  "filter": {"type": "smooth_band", "cutoff": 900, "resonance": 0.4, "envelope": 3, "keys": 0},
+  "amp": {"attack": 0.06, "decay": 0.18, "sustain": 0, "release": 0.12},
+  "fenv": {"attack": 0.18, "decay": 0.2, "sustain": 0},
+  "menv": {"attack": 0.16, "decay": 0.3, "pitch": 7},
+  "room": {"mix": 0.2, "time": 0.8, "size": 0.3},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
+  "play": [
+    {"note": "C5", "at": 0, "for": 0.2, "velocity": 0.9}
+  ]
+}

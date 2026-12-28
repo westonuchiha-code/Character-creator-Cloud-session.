@@ -1,0 +1,26 @@
+{
+  "format": "synth-sound/1",
+  "name": "Soft horn",
+  "about": "One round horn from the next hill",
+  "kind": "Brass",
+  "voice": {"volume": 0.2, "notes": 1, "glide": 0.03, "drift": 0.3},
+  "osc1": {"wave": "triangle", "level": 0.6},
+  "osc2": {"wave": "saw", "level": 0.3},
+  "filter": {"type": "smooth_low", "cutoff": 700, "envelope": 1.2, "velocity": 1},
+  "fenv": {"attack": 0.09, "decay": 0.6, "sustain": 0.6},
+  "amp": {"attack": 0.06, "decay": 0.4, "sustain": 0.9, "release": 0.2},
+  "lfo1": {"rate": 4.6, "pitch": 0.08, "level": 0.08, "fade": 0.6},
+  "room": {"mix": 0.4, "time": 3},
+  "links": [
+    {"from": "finger", "to": "filter.cutoff", "by": 0.18},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "filter.drive", "by": 0.4}
+  ],
+  "play": [
+    {"note": "C3", "at": 0, "for": 0.8, "velocity": 0.7},
+    {"note": "G3", "at": 0.9, "for": 0.8, "velocity": 0.8},
+    {"note": "E3", "at": 1.8, "for": 0.4, "velocity": 0.7},
+    {"note": "F3", "at": 2.25, "for": 0.4, "velocity": 0.7},
+    {"note": "G3", "at": 2.7, "for": 1.5, "velocity": 0.9}
+  ]
+}

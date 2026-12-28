@@ -1,0 +1,24 @@
+{
+  "format": "synth-sound/1",
+  "name": "Dusty kick",
+  "about": "A kick off a worn record",
+  "kind": "Drums",
+  "voice": {"volume": 6.8, "notes": 1, "drift": 0.3, "velocity": 0.5},
+  "osc1": {"wave": "triangle", "level": 0.9},
+  "mix": {"noise": 0.05, "colour": 0.3},
+  "filter": {"cutoff": 1500, "drive": 0.5},
+  "amp": {"attack": 0.001, "decay": 0.26, "sustain": 0, "release": 0.08},
+  "menv": {"decay": 0.05, "pitch": 22, "noise": 0.3},
+  "crush": {"mix": 0.45, "rate": 11000, "bits": 7},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
+  "play": [
+    {"note": "C2", "at": 0, "for": 0.3, "velocity": 1},
+    {"note": "C2", "at": 0.5, "for": 0.3, "velocity": 0.8},
+    {"note": "C2", "at": 1, "for": 0.3, "velocity": 1},
+    {"note": "C2", "at": 1.25, "for": 0.2, "velocity": 0.6},
+    {"note": "C2", "at": 1.5, "for": 0.3, "velocity": 1}
+  ]
+}

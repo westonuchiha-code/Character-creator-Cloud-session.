@@ -1,0 +1,30 @@
+{
+  "format": "synth-sound/1",
+  "name": "Torn edge",
+  "about": "A lead that tears upwards at the start of each note",
+  "kind": "Lead",
+  "voice": {"volume": -1.2, "notes": 1, "glide": 0.05},
+  "osc1": {"wave": "saw", "level": 0.2},
+  "osc2": {"wave": "saw", "level": 0.75, "sync": "on", "semis": 7},
+  "filter": {"cutoff": 5200, "drive": 0.35},
+  "amp": {"attack": 0.003, "decay": 0.3, "sustain": 0.85, "release": 0.12},
+  "menv": {"attack": 0.03, "decay": 0.5, "sustain": 0.3, "osc2": 22},
+  "lfo1": {"rate": 5.6, "pitch": 0.16, "fade": 0.5},
+  "echo": {"mix": 0.22, "time": 0.33},
+  "links": [
+    {"from": "finger", "to": "filter.cutoff", "by": 0.18},
+    {"from": "finger", "to": "lfo1.pitch", "by": 0.015},
+    {"from": "wheel", "to": "osc2.semis", "by": 0.2},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "echo.mix", "by": 0.35}
+  ],
+  "play": [
+    {"note": "E4", "at": 0, "for": 0.4, "velocity": 0.8},
+    {"note": "G4", "at": 0.4, "for": 0.2, "velocity": 0.7},
+    {"note": "A4", "at": 0.6, "for": 0.6, "velocity": 0.9},
+    {"note": "C5", "at": 1.25, "for": 0.2, "velocity": 0.7},
+    {"note": "B4", "at": 1.5, "for": 0.4, "velocity": 0.8},
+    {"note": "G4", "at": 2, "for": 0.4, "velocity": 0.7},
+    {"note": "D5", "at": 2.5, "for": 1.5, "velocity": 1}
+  ]
+}

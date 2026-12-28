@@ -1,0 +1,29 @@
+{
+  "format": "synth-sound/1",
+  "name": "Desert reed",
+  "about": "Nasal and winding, over warm sand",
+  "kind": "Winds",
+  "voice": {"volume": -1.9, "notes": 1, "glide": 0.07},
+  "osc1": {"wave": "pulse", "level": 0.6, "width": 0.12},
+  "osc2": {"wave": "saw", "level": 0.25},
+  "filter": {"cutoff": 3200, "envelope": 0.5},
+  "amp": {"attack": 0.03, "decay": 0.2, "sustain": 0.9, "release": 0.1},
+  "menv": {"attack": 0.001, "decay": 0.12, "pitch": -1},
+  "lfo1": {"rate": 5.6, "pitch": 0.24, "fade": 0.3},
+  "eq": {"mid": 6, "midFreq": 1250, "low": -4},
+  "room": {"mix": 0.22, "time": 2},
+  "links": [
+    {"from": "finger", "to": "filter.cutoff", "by": 0.18},
+    {"from": "finger", "to": "lfo1.pitch", "by": 0.015},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "room.mix", "by": 0.4}
+  ],
+  "play": [
+    {"note": "E4", "at": 0, "for": 0.5, "velocity": 0.7},
+    {"note": "G4", "at": 0.55, "for": 0.3, "velocity": 0.7},
+    {"note": "A4", "at": 0.9, "for": 0.8, "velocity": 0.9},
+    {"note": "C5", "at": 1.75, "for": 0.3, "velocity": 0.7},
+    {"note": "B4", "at": 2.1, "for": 0.6, "velocity": 0.8},
+    {"note": "E5", "at": 2.75, "for": 1.6, "velocity": 0.95}
+  ]
+}

@@ -26,6 +26,12 @@ It prints one line for each file:
 
     --out FILE or FOLDER      where the WAV goes
     --notes "C3 E3@0.5:2:0.9" play these: note, @start, :length, :velocity (0 to 1)
+    --moves "wheel@1:2=1"     the wheel goes up between second 1 and 2; also `bend@0.5=-1`,
+                              and `C4@0.5=0.8`: the finger on C4 slides up its key
+                              (`padx` and `pady` are the touch pad, -1 to 1)
+    --loop 2                  a loop of so many bars that begins where it ends (see Patterns)
+    --versions 5 --apart 0.4  so many versions, each a little different: NAME_1.wav, NAME_2.wav, ...
+    --across C2-C6/3          every third key from C2 to C6, a file each: NAME_C2.wav, NAME_Ds2.wav, ...
     --set filter.cutoff=900   try a change without editing the file; as many as you like
     --link "wheel>filter.cutoff=0.4"  let something move a control; as many as you like
     --second FILE.json        another sound it turns into (see below)
@@ -37,12 +43,41 @@ It prints one line for each file:
 A mistake in a sound file (a name that doesn't exist, a value out of
 range) stops it with a message that says what would be right.
 
+## Ready sounds
+
+`sounds/sounds.json` lists every ready sound on a line of its own: its file
+(`sounds/<id>.synth.json`), name, kind and what it is like. Look for one there
+before starting from nothing:
+
+    grep -i '"kind":"Bass"' sounds/sounds.json
+    dart run synth_engine:synth sounds/coin_up.synth.json --out /tmp/coin.wav
+
+A step, a hit or a coin that is heard again and again wants several versions,
+and the game takes another one each time:
+
+    dart run synth_engine:synth sounds/body_blow.synth.json --versions 5 --out /tmp/hits
+
+The first is the sound as it is. For a game that plays notes itself, `--across
+C2-C6/3 --notes "C4:1.5"` gives the instrument key by key; a key between two
+files is the nearest one played a semitone faster or slower.
+
+Without `--notes` each plays what shows it off; a game effect plays itself once,
+at its own length. Other notes and lengths give other versions of it, and `--set`
+changes it further. Kinds: Bass, Lead, Keys, Pluck, Bells, Pad, Strings, Brass, Organ, Voices, Winds, Patterns, Drums, Game effects, Machines, Atmosphere.
+
+The drums play their own drum on C4 (kicks on C2). `four_piece_kit` has a kick
+below C3, a snare on C3 to B3, a closed hat on C4 to B4 and an open one above.
+
+After adding a file, or changing a name, kind or description:
+`dart run tool/sounds.dart`.
+
 ## A sound file
 
     {
       "format": "synth-sound/1",
       "name": "Round bass",
       "about": "what it is, in plain words",
+      "kind": "Bass",
       "osc1": {"wave": "saw", "level": 0.75},
       "filter": {"cutoff": 620, "envelope": 3.6},
       "play": [{"note": "E1", "at": 0, "for": 0.5, "velocity": 0.9}]
@@ -170,13 +205,49 @@ control add up; a sound can have 24.
 | `bend` | -1 to 1 | The pitch bender. |
 | `wander` | -1 to 1 | Slow and aimless, different for every note. |
 | `chance` | -1 to 1 | Different on every note. |
+| `steps` | -1 to 1 | The `turn` row of the pattern, step by step. |
+| `finger` | -1 to 1 | Slid up or down the key after pressing it; each note has its own. |
+| `padx` | -1 to 1 | The touch pad beside the keys, left to right (`pad.x`). |
+| `pady` | -1 to 1 | The touch pad beside the keys, bottom to top (`pad.y`). |
 
 Any control in the list below can be `to`, except switches and choices,
-`zone.low`, `zone.high`, `zone.soft`, `zone.hard`, `voice.notes`, `voice.unison`, `rec.root`, `rec.start`, `rec.end`, `rec.stretch`, `rec.loopStart`, `rec.loopEnd`, `rec.loopFade`, `rec.copies`. The effects and the volume belong to all notes together, so they
+`zone.low`, `zone.high`, `zone.soft`, `zone.hard`, `voice.notes`, `voice.unison`, `rec.root`, `rec.start`, `rec.end`, `rec.stretch`, `rec.loopStart`, `rec.loopEnd`, `rec.loopFade`, `rec.copies`, `arp.octaves`, `arp.steps`, `pad.x`, `pad.y`, the rows of `seq`. The effects and the volume belong to all notes together, so they
 follow the last note played. Links can move envelope times and the
 wobbles' own controls too. To use the wheel for something else than
 vibrato, set `voice.wheel` to 0; to bend the whole sound use
 `voice.tune`.
+
+## Patterns: it plays by itself
+
+    "tempo": {"bpm": 96},
+    "arp": {"mode": "together", "length": "1/16", "steps": 8, "gate": 0.5},
+    "seq": {
+      "touch": [1, 0, 0.6, 1, 0, 0.7, 1, 0.4],
+      "shift": [0, 0, 0, 12, 0, 0, 7, 10],
+      "tie": [0, 0, 0, 1],
+      "turn": [0, 0, 0.5, 1, 0, -0.5, 0, 0.8]
+    },
+    "links": [{"from": "steps", "to": "filter.cutoff", "by": 0.3}]
+
+Hold a key and it plays the rows, one step after another. What it makes of
+the keys is `arp.mode`: with one key held, `together` plays a line of its own
+from `shift`; with a chord, `up`, `down` and the like go through its notes.
+`held` leaves the notes alone and only moves what is linked to `steps`, for a
+pad that breathes in time. Rows hold up to 16 steps, `arp.steps` says how many
+are used, and what a row leaves out has its default (`touch` 1, the rest 0).
+
+- A line that slides as an old acid bass does: `voice.notes` 1,
+  `voice.glide` 0.06, and a `tie` on the steps that slide into the next.
+- Bass and chords from one hand: two layers with their own `zone` and their
+  own pattern. They keep to one beat, at the first sound's tempo.
+- `echo.sync`, `lfo1.sync`, `lfo2.sync` and `chop.sync` take a note length, so
+  they keep time too; they need no pattern for it. For a wobble that begins
+  with the key, set its `restart` to `on`.
+- A loop for a game: `--notes "A2 C3 E3" --loop 2` holds them for two bars at
+  the sound's tempo and gives a WAV that begins where it ends, with the echo
+  of one round heard in the next. Rows of 16, 8, 4 or 2 sixteenths fit.
+- In a tune, set the tempo of the part's sound to the tune's:
+  `"set": {"tempo.bpm": 96}`.
 
 ## Turning one sound into another
 
@@ -259,6 +330,18 @@ it is heard.
   starts, then `morph.menv` (envelope 3) or `morph.lfo` (wobble 1) to
   travel. `vowels` and `choir` talk, `growl` and `metal` are for beasts
   and machines, `sync` and `fold` bite.
+- **Two filters**: `filter2.type` anything but `off`. A high filter `after` a
+  low one leaves a band whose two edges move apart. Two `band` filters `beside`
+  each other are two peaks, as a mouth has; give one's `envelope` a plus and the
+  other's a minus and they cross.
+- **Pulses and rounds**: `amp.loop` or `fenv.loop` on repeats attack, hold and
+  decay while the key is down: an engine, a siren, a heartbeat. `rise` above 0
+  makes a build-up that rushes at the end.
+- **Something that answers**: a layer with `voice.delay` is heard whole that much
+  later, however short the key press: a thunder after the flash, a second clang.
+  `{"from": "chance", "to": "voice.delay", "by": 0.01}` puts each note a little off.
+- **For the touch pad**: links from `padx` and `pady`. Pick two things that are
+  worth moving by hand; `pad.x` and `pad.y` say where it was left.
 - **A creature from a recording**: `rec.semis` down 5 to 12, `rec.stretch`
   1.5 to 3, `rec.copies` 2 or 3 with `rec.apart` 12, `filter.drive`,
   `menv.pitch` a few semitones for the snarl, a little `room`.
@@ -294,6 +377,7 @@ Leave out what you don't need: a control that isn't in the file has its default.
 | `detune` | 0 to 100 cents | 18 | How far apart the copies are tuned. |
 | `spread` | 0 to 1 | 0.7 | The copies spread left to right. |
 | `glide` | 0 to 5 seconds | 0 | Time to slide from the last note to the new one. |
+| `delay` | 0 to 5 seconds | 0 | The whole note, as long as it was pressed, is heard this much later. For a layer that answers the first sound. |
 | `drift` | 0 to 1 | 0.3 | How much pitch, filter and envelopes wander from note to note, as warm hardware does. |
 | `bend` | 0 to 24 semitones, whole | 2 | What the pitch bender does at its end. |
 | `wheel` | 0 to 2 semitones | 0.35 | How much the modulation wheel shakes the pitch. 0 leaves the wheel free to move other things. |
@@ -474,6 +558,19 @@ Leave out what you don't need: a control that isn't in the file has its default.
 | `velocity` | 0 to 6 octaves | 0 | How many octaves brighter the hardest key press is. |
 | `keys` | 0 to 1 | 0.3 | Higher notes open the filter; 1 follows the keyboard exactly. |
 
+### `filter2`: A second filter, after the first or beside it
+
+| control | range | default | what it does |
+|---|---|---|---|
+| `type` | `"off"` `"ladder_low24"` `"ladder_low12"` `"ladder_band"` `"ladder_high"` `"smooth_low"` `"smooth_band"` `"smooth_high"` `"smooth_notch"` | `"off"` | A second filter of its own, with the same kinds as the first. off: only the first. |
+| `route` | `"after"` `"beside"` | `"after"` | after: it filters what comes out of the first one. beside: both get the same sound and are heard together, as two peaks that move apart. |
+| `mix` | 0 to 1 | 1 | How much of it is heard. |
+| `cutoff` | 20 to 20000 Hz | 1000 | Where the second filter starts cutting. |
+| `resonance` | 0 to 1 | 0.1 | A peak at its cutoff. |
+| `envelope` | -8 to 8 octaves | 0 | How far the filter envelope opens it. The other way from the first, the two cross. |
+| `velocity` | 0 to 6 octaves | 0 | How many octaves brighter the hardest key press is. |
+| `keys` | 0 to 1 | 0.3 | Higher notes open it; 1 follows the keyboard exactly. |
+
 ### `amp`: Envelope for loudness
 
 | control | range | default | what it does |
@@ -482,6 +579,10 @@ Leave out what you don't need: a control that isn't in the file has its default.
 | `decay` | 0.005 to 20 seconds | 0.3 | Loudness: time to fall to the sustain level. |
 | `sustain` | 0 to 1 | 0.8 | Loudness: the level held while the key is down. |
 | `release` | 0.005 to 20 seconds | 0.25 | Loudness: time to fall once the key is let go. |
+| `delay` | 0 to 5 seconds | 0 | Loudness: time it waits before it rises. A key let go before that makes nothing. |
+| `hold` | 0 to 5 seconds | 0 | Loudness: time it stays at the top before it falls. |
+| `rise` | -1 to 1 | 0 | Loudness: how it rises. Above 0 it starts slowly and then rushes up, below 0 it jumps up and then creeps. |
+| `loop` | `"off"` `"on"` | `"off"` | Loudness: on: once it has fallen to the sustain level it rises again, as long as the key is down. Attack, hold and decay together are one round. |
 
 ### `fenv`: Envelope for the filter
 
@@ -491,6 +592,10 @@ Leave out what you don't need: a control that isn't in the file has its default.
 | `decay` | 0.005 to 20 seconds | 0.4 | Filter: time to fall to the sustain level. |
 | `sustain` | 0 to 1 | 0.3 | Filter: the level held while the key is down. |
 | `release` | 0.005 to 20 seconds | 0.3 | Filter: time to fall once the key is let go. |
+| `delay` | 0 to 5 seconds | 0 | Filter: time it waits before it rises. A key let go before that makes nothing. |
+| `hold` | 0 to 5 seconds | 0 | Filter: time it stays at the top before it falls. |
+| `rise` | -1 to 1 | 0 | Filter: how it rises. Above 0 it starts slowly and then rushes up, below 0 it jumps up and then creeps. |
+| `loop` | `"off"` `"on"` | `"off"` | Filter: on: once it has fallen to the sustain level it rises again, as long as the key is down. Attack, hold and decay together are one round. |
 
 ### `menv`: A third envelope, for pitch, sync, cross mod and noise
 
@@ -500,6 +605,10 @@ Leave out what you don't need: a control that isn't in the file has its default.
 | `decay` | 0.005 to 20 seconds | 0.3 | Third envelope: time to fall to the sustain level. |
 | `sustain` | 0 to 1 | 0 | Third envelope: the level held while the key is down. |
 | `release` | 0.005 to 20 seconds | 0.3 | Third envelope: time to fall once the key is let go. |
+| `delay` | 0 to 5 seconds | 0 | Third envelope: time it waits before it rises. A key let go before that makes nothing. |
+| `hold` | 0 to 5 seconds | 0 | Third envelope: time it stays at the top before it falls. |
+| `rise` | -1 to 1 | 0 | Third envelope: how it rises. Above 0 it starts slowly and then rushes up, below 0 it jumps up and then creeps. |
+| `loop` | `"off"` `"on"` | `"off"` | Third envelope: on: once it has fallen to the sustain level it rises again, as long as the key is down. Attack, hold and decay together are one round. |
 | `pitch` | -60 to 60 semitones | 0 | The third envelope bends every oscillator and recording. |
 | `osc2` | -60 to 60 semitones | 0 | It bends oscillator 2 alone (for sync sweeps). |
 | `cross` | 0 to 1 | 0 | It adds cross mod. |
@@ -518,6 +627,7 @@ Leave out what you don't need: a control that isn't in the file has its default.
 | `width` | 0 to 0.47 | 0 | Moves the pulse width of every pulse: a slow one shimmers. |
 | `level` | 0 to 1 | 0 | Moves the loudness (tremolo). |
 | `pan` | 0 to 1 | 0 | Moves it from side to side. |
+| `sync` | `"free"` `"1/1"` `"1/2d"` `"1/2"` `"1/2t"` `"1/4d"` `"1/4"` `"1/4t"` `"1/8d"` `"1/8"` `"1/8t"` `"1/16d"` `"1/16"` `"1/16t"` `"1/32"` | `"free"` | Once every note length of the tempo instead of the rate above. |
 
 ### `lfo2`: Slow or fast wobble 2
 
@@ -532,6 +642,7 @@ Leave out what you don't need: a control that isn't in the file has its default.
 | `width` | 0 to 0.47 | 0 | Moves the pulse width of every pulse: a slow one shimmers. |
 | `level` | 0 to 1 | 0 | Moves the loudness (tremolo). |
 | `pan` | 0 to 1 | 0 | Moves it from side to side. |
+| `sync` | `"free"` `"1/1"` `"1/2d"` `"1/2"` `"1/2t"` `"1/4d"` `"1/4"` `"1/4t"` `"1/8d"` `"1/8"` `"1/8t"` `"1/16d"` `"1/16"` `"1/16t"` `"1/32"` | `"free"` | Once every note length of the tempo instead of the rate above. |
 
 ### `rec`: A recording as a sound source
 
@@ -622,6 +733,7 @@ Leave out what you don't need: a control that isn't in the file has its default.
 |---|---|---|---|
 | `mix` | 0 to 1 | 0 | Repeats, side to side. |
 | `time` | 0.01 to 2 seconds | 0.35 | Between repeats. |
+| `sync` | `"free"` `"1/1"` `"1/2d"` `"1/2"` `"1/2t"` `"1/4d"` `"1/4"` `"1/4t"` `"1/8d"` `"1/8"` `"1/8t"` `"1/16d"` `"1/16"` `"1/16t"` `"1/32"` | `"free"` | A note length of the tempo instead of the time above (2 seconds at most). |
 | `feedback` | 0 to 0.95 | 0.35 | How long they go on. |
 | `dark` | 0 to 1 | 0.4 | Each repeat duller than the last. |
 
@@ -652,6 +764,7 @@ Leave out what you don't need: a control that isn't in the file has its default.
 | `rate` | 0.1 to 40 Hz | 5 | How often. |
 | `hard` | 0 to 1 | 0 | 0 sways gently, 1 cuts on and off. |
 | `sides` | 0 to 1 | 0 | At 1 it goes from left to right instead of on and off. |
+| `sync` | `"free"` `"1/1"` `"1/2d"` `"1/2"` `"1/2t"` `"1/4d"` `"1/4"` `"1/4t"` `"1/8d"` `"1/8"` `"1/8t"` `"1/16d"` `"1/16"` `"1/16t"` `"1/32"` | `"free"` | Once every note length of the tempo instead of the speed above. |
 
 ### `squeeze`: Squeeze: a compressor
 
@@ -660,3 +773,38 @@ Leave out what you don't need: a control that isn't in the file has its default.
 | `much` | 0 to 1 | 0 | Loud parts down, quiet parts up: punchier and fuller. |
 | `attack` | 0. to 0.1 seconds | 0.006 | Slower lets more of the start of each note through. |
 | `release` | 0.02 to 1.5 seconds | 0.15 | How soon it lets go. |
+
+### `tempo`: Tempo
+
+| control | range | default | what it does |
+|---|---|---|---|
+| `bpm` | 30 to 300 | 120 | Quarter notes a minute, for patterns and for all that keeps time with them. Layers go by the tempo of the first sound. |
+
+### `pad`: The touch pad, where it was left
+
+| control | range | default | what it does |
+|---|---|---|---|
+| `x` | -1 to 1 | 0 | Where the finger on the touch pad is, left to right. Moves what is connected to `padx`. |
+| `y` | -1 to 1 | 0 | Where it is from the bottom to the top. Moves what is connected to `pady`. |
+
+### `arp`: Pattern: plays by itself from the keys held
+
+| control | range | default | what it does |
+|---|---|---|---|
+| `mode` | `"off"` `"held"` `"together"` `"up"` `"down"` `"up_down"` `"as_played"` `"random"` | `"off"` | What it makes of the keys you hold: `held` leaves them as they are and only moves what is connected to `steps`, `together` repeats them all on every step, the rest play them one by one. |
+| `length` | `"1/1"` `"1/2d"` `"1/2"` `"1/2t"` `"1/4d"` `"1/4"` `"1/4t"` `"1/8d"` `"1/8"` `"1/8t"` `"1/16d"` `"1/16"` `"1/16t"` `"1/32"` | `"1/16"` | How long a step is. |
+| `octaves` | 1 to 4, whole | 1 | Goes on through this many octaves before it comes round. |
+| `gate` | 0.05 to 2 | 0.6 | How much of its step a note is held: 1 runs up to the next. |
+| `swing` | 0 to 1 | 0 | Every second step late; 0.67 is a full shuffle. |
+| `chance` | 0 to 1 | 1 | How likely each step is played at all. |
+| `steps` | 1 to 16, whole | 16 | How many steps there are before the rows start again. |
+| `slide` | 0 to 1 | 0 | What `steps` moves goes there in a jump (0) or takes the whole step (1). |
+
+### `seq`: The pattern's steps, a list for each row
+
+| control | range | default | what it does |
+|---|---|---|---|
+| `touch` | 0 to 1 | 1 | How hard each step is played, times how hard the key was pressed; 0 is a rest. |
+| `shift` | -24 to 24 semitones, whole | 0 | Semitones each step is moved up or down. |
+| `tie` | 0 to 1, whole | 0 | 1 holds the step on into the next one: with one note at a time and some glide it slides there. |
+| `turn` | -1 to 1 | 0 | Moves whatever is connected to `steps`. |

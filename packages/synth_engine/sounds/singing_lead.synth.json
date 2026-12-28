@@ -2,6 +2,7 @@
   "format": "synth-sound/1",
   "name": "Singing lead",
   "about": "One line that slides and leans into its long notes",
+  "kind": "Lead",
   "voice": {"volume": -3, "notes": 1, "unison": 4, "detune": 13, "spread": 0.75, "glide": 0.11, "drift": 0.35, "velocity": 0.3},
   "osc1": {"wave": "saw", "level": 0.7},
   "osc2": {"wave": "pulse", "level": 0.4, "width": 0.3, "cents": 5},
@@ -15,6 +16,10 @@
   "ensemble": {"mix": 0.22, "rate": 0.5, "depth": 0.4},
   "echo": {"mix": 0.24, "time": 0.36, "feedback": 0.35, "dark": 0.5},
   "room": {"mix": 0.2, "time": 2.4, "size": 0.55, "dark": 0.4},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "echo.mix", "by": 0.35}
+  ],
   "play": [
     {"note": "A4", "at": 0, "for": 0.45, "velocity": 0.8},
     {"note": "C5", "at": 0.42, "for": 0.35, "velocity": 0.8},

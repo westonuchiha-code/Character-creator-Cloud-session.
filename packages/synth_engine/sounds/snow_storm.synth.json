@@ -1,0 +1,21 @@
+{
+  "format": "synth-sound/1",
+  "name": "Snow storm",
+  "about": "White all round; the wind has a voice",
+  "kind": "Atmosphere",
+  "voice": {"volume": 8.7, "notes": 2, "drift": 0.7, "unison": 2, "spread": 1},
+  "osc1": {"level": 0},
+  "mix": {"noise": 1, "colour": 0.8},
+  "filter": {"type": "smooth_band", "cutoff": 900, "resonance": 0.5, "keys": 0},
+  "amp": {"attack": 1.4, "decay": 1, "sustain": 0.9, "release": 2},
+  "lfo1": {"shape": "wander", "rate": 0.6, "filter": 1.3, "level": 0.5},
+  "lfo2": {"shape": "wander", "rate": 0.4, "pan": 0.8, "filter": 0.6},
+  "room": {"mix": 0.3, "time": 3},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.14},
+    {"from": "pady", "to": "room.mix", "by": 0.4}
+  ],
+  "play": [
+    {"note": "C4", "at": 0, "for": 7.5, "velocity": 0.9}
+  ]
+}

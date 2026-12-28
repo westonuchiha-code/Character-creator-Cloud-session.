@@ -48,10 +48,31 @@ int parseNote(Object? n) {
   return (k + 12 * (int.parse(m[3]!) + 1)).clamp(0, 127);
 }
 
+/// The kinds of sound there are, to find one by.
+const soundKinds = [
+  'Bass',
+  'Lead',
+  'Keys',
+  'Pluck',
+  'Bells',
+  'Pad',
+  'Strings',
+  'Brass',
+  'Organ',
+  'Voices',
+  'Winds',
+  'Patterns',
+  'Drums',
+  'Game effects',
+  'Machines',
+  'Atmosphere',
+];
+
 class Patch {
   Patch({
     required this.name,
     this.about = '',
+    this.kind = '',
     Map<String, double>? values,
     this.recording,
     this.links = const [],
@@ -67,6 +88,9 @@ class Patch {
 
   final String name;
   final String about;
+
+  /// One of [soundKinds], or nothing.
+  final String kind;
   final Map<String, double> _values;
 
   /// The WAV it uses, as a path beside the sound file.
@@ -106,6 +130,7 @@ class Patch {
   Patch copyWith({
     String? name,
     String? about,
+    String? kind,
     Map<String, double>? change,
     String? recording,
     List<Link>? links,
@@ -114,6 +139,7 @@ class Patch {
   }) => Patch(
     name: name ?? this.name,
     about: about ?? this.about,
+    kind: kind ?? this.kind,
     values: {..._values, ...?change},
     recording: recording ?? this.recording,
     links: links ?? this.links,
@@ -126,6 +152,7 @@ class Patch {
   Patch withSecond(Patch? other) => Patch(
     name: name,
     about: about,
+    kind: kind,
     values: _values,
     recording: recording,
     links: links,
@@ -138,6 +165,7 @@ class Patch {
   Patch withLayers(List<Patch> all) => Patch(
     name: name,
     about: about,
+    kind: kind,
     values: _values,
     recording: recording,
     links: links,
@@ -162,16 +190,31 @@ class Patch {
     final out = <String, Map<String, Object>>{};
     for (final p in params) {
       final v = this[p.id];
-      if (v == p.def) continue;
+      if (v == p.def || p.section == 'seq') continue;
       (out[p.section] ??= {})[p.name] = p.choices != null
           ? p.choices![v.round()]
           : p.whole
           ? v.round()
           : double.parse(v.toStringAsFixed(5));
     }
+    final rows = <String, Object>{};
+    for (final row in patternRows.keys) {
+      final all = [for (var n = 1; n <= mostSteps; n++) this['seq.$row$n']];
+      final def = paramById['seq.${row}1']!.def;
+      final last = all.lastIndexWhere((v) => v != def);
+      if (last < 0) continue;
+      rows[row] = [
+        for (final v in all.take(last + 1))
+          v == v.roundToDouble()
+              ? v.round()
+              : double.parse(v.toStringAsFixed(5)),
+      ];
+    }
+    if (rows.isNotEmpty) out['seq'] = rows;
     return {
       'name': name,
       if (about.isNotEmpty) 'about': about,
+      if (kind.isNotEmpty) 'kind': kind,
       'recording': ?recording,
       ...out,
       if (links.isNotEmpty) 'links': [for (final l in links) l.toJson()],
@@ -201,6 +244,7 @@ class Patch {
         'format',
         'name',
         'about',
+        'kind',
         'recording',
         'links',
         'second',
@@ -213,14 +257,28 @@ class Patch {
         bad('no section "$key" (there are ${sections.keys.join(', ')})');
         continue;
       }
+      final all = <String, Object?>{};
       for (final f in (e.value as Map).entries) {
+        final list = f.value;
+        if (key != 'seq' || list is! List) {
+          all['${f.key}'] = f.value;
+          continue;
+        }
+        if (list.length > mostSteps) {
+          bad('seq.${f.key} has at most $mostSteps steps');
+        }
+        for (final (i, v) in list.take(mostSteps).indexed) {
+          all['${f.key}${i + 1}'] = v;
+        }
+      }
+      for (final f in all.entries) {
         final id = '$key.${f.key}';
         final p = paramById[id];
         if (p == null) {
-          final there = params.where((p) => p.section == key);
-          bad(
-            'no control "$id" (there are ${there.map((p) => p.name).join(', ')})',
-          );
+          final there = key == 'seq'
+              ? patternRows.keys
+              : params.where((p) => p.section == key).map((p) => p.name);
+          bad('no control "$id" (there are ${there.join(', ')})');
           continue;
         }
         double? v;
@@ -293,9 +351,14 @@ class Patch {
         ),
       );
     }
+    final kind = '${j['kind'] ?? ''}', known = soundKinds.contains(kind);
+    if (kind.isNotEmpty && !known) {
+      bad('no kind "$kind" (there are ${soundKinds.join(', ')})');
+    }
     return Patch(
       name: '${j['name'] ?? 'Untitled'}',
       about: '${j['about'] ?? ''}',
+      kind: known ? kind : '',
       values: values,
       recording: j['recording'] as String?,
       links: links,

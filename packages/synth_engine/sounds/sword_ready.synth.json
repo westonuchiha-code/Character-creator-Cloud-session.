@@ -1,0 +1,24 @@
+{
+  "format": "synth-sound/1",
+  "name": "Blade drawn",
+  "about": "Steel slides out and rings",
+  "kind": "Game effects",
+  "voice": {"volume": 4.2, "notes": 2},
+  "osc1": {"level": 0},
+  "fm": {"level": 0.6, "wiring": "three_pairs"},
+  "op1": {"level": 1, "ratio": 3, "fine": 0.2, "attack": 0.12, "decay": 1.1, "sustain": 0, "release": 0.8},
+  "op2": {"level": 0.5, "ratio": 5, "fine": 0.4, "decay": 0.7, "sustain": 0.1},
+  "op3": {"level": 0.6, "ratio": 5, "fine": 0.7, "attack": 0.14, "decay": 0.8, "sustain": 0, "release": 0.6},
+  "mix": {"noise": 0.5, "colour": 1},
+  "menv": {"attack": 0.13, "decay": 0.1, "noise": 0.3},
+  "filter": {"type": "smooth_high", "cutoff": 1500, "keys": 0},
+  "amp": {"attack": 0.13, "rise": 0.5, "decay": 1.1, "sustain": 0, "release": 0.8},
+  "room": {"mix": 0.25, "time": 1.6},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
+  "play": [
+    {"note": "C5", "at": 0, "for": 0.6, "velocity": 1}
+  ]
+}

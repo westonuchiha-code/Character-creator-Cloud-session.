@@ -1,0 +1,22 @@
+{
+  "format": "synth-sound/1",
+  "name": "Poison",
+  "about": "Sour, wet and falling apart",
+  "kind": "Game effects",
+  "voice": {"volume": 8.0, "notes": 1, "drift": 0.6},
+  "osc1": {"wave": "sine", "level": 0.7},
+  "osc2": {"wave": "triangle", "level": 0.35, "semis": 6},
+  "filter": {"cutoff": 2800, "resonance": 0.45},
+  "amp": {"attack": 0.02, "decay": 0.9, "sustain": 0.1, "release": 0.3},
+  "menv": {"attack": 0.001, "decay": 0.8, "pitch": 10},
+  "lfo1": {"shape": "steps", "rate": 13, "pitch": 4, "filter": 1.2},
+  "shift": {"mix": 0.35, "by": -40},
+  "room": {"mix": 0.25, "time": 1.4},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
+  "play": [
+    {"note": "C4", "at": 0, "for": 0.9, "velocity": 1}
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "format": "synth-sound/1",
+  "name": "Rising danger",
+  "about": "Starts as a hum and ends as a wall of metal",
+  "kind": "Brass",
+  "voice": {"volume": -6.8, "unison": 4, "detune": 18},
+  "osc1": {"wave": "saw", "level": 0.6},
+  "osc2": {"wave": "saw", "level": 0.35, "semis": 12},
+  "filter": {"cutoff": 200, "envelope": 4.6, "drive": 0.4},
+  "fenv": {"attack": 3, "decay": 0.5, "sustain": 0.9, "release": 0.3},
+  "amp": {"attack": 1.6, "decay": 0.4, "sustain": 1, "release": 0.35},
+  "lfo1": {"rate": 6, "level": 0.12},
+  "room": {"mix": 0.25, "time": 2.4},
+  "links": [
+    {"from": "finger", "to": "filter.cutoff", "by": 0.18},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "filter.drive", "by": 0.4}
+  ],
+  "play": [
+    {"note": "C2", "at": 0, "for": 3.4, "velocity": 1},
+    {"note": "G2", "at": 0.02, "for": 3.4, "velocity": 1},
+    {"note": "C3", "at": 0.04, "for": 3.4, "velocity": 1}
+  ]
+}

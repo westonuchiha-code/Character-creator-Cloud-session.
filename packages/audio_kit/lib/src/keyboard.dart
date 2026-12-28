@@ -15,6 +15,7 @@ class PianoKeyboard extends StatefulWidget {
     this.repaint,
     this.octaves = 2,
     this.onNoteOnAt,
+    this.onSlide,
   });
 
   final int baseNote;
@@ -26,6 +27,12 @@ class PianoKeyboard extends StatefulWidget {
   /// key it was touched (0 the top, 1 the front edge).
   final void Function(int note, double down)? onNoteOnAt;
 
+  /// When given, a finger stays on its key as long as it moves up and down
+  /// it, and this says how far it is from where it was put down: 1 is most
+  /// of the key's length up, -1 the same down. Only moving sideways off the
+  /// key plays another one.
+  final void Function(int note, double up)? onSlide;
+
   /// Repaints the keys when this changes (e.g. the synth controller).
   final Listenable? repaint;
   final int octaves;
@@ -36,6 +43,7 @@ class PianoKeyboard extends StatefulWidget {
 
 class _PianoKeyboardState extends State<PianoKeyboard> {
   final _pointerNote = <int, int>{};
+  final _landed = <int, double>{};
 
   static const _blackAfter = {0, 1, 3, 4, 5}; // white index -> has black key
 
@@ -59,13 +67,38 @@ class _PianoKeyboardState extends State<PianoKeyboard> {
   static int _whiteSemis(int w) =>
       (w ~/ 7) * 12 + const [0, 2, 4, 5, 7, 9, 11][w % 7];
 
+  /// Whether [x] is still over the key of [note], or as good as.
+  bool _over(int note, double x, Size s) {
+    final ww = s.width / (widget.octaves * 7 + 1);
+    for (var w = 0; w <= widget.octaves * 7; w++) {
+      final n = _base + _whiteSemis(w);
+      if (n == note) return x >= (w - 0.1) * ww && x <= (w + 1.1) * ww;
+      if (n + 1 == note) return (x - (w + 1) * ww).abs() <= ww * 0.5;
+    }
+    return false;
+  }
+
   void _press(int pointer, Offset p, Size s) {
-    final n = _noteAt(p, s);
     final old = _pointerNote[pointer];
+    final slide = widget.onSlide;
+    if (slide != null && old != null && _over(old, p.dx, s)) {
+      final up = (_landed[pointer]! - p.dy) / (s.height * 0.6);
+      // A finger never lies quite still.
+      const still = 0.06;
+      slide(
+        old,
+        up.abs() < still
+            ? 0
+            : ((up - still * up.sign) / (1 - still)).clamp(-1.0, 1.0),
+      );
+      return;
+    }
+    final n = _noteAt(p, s);
     if (n == old) return;
     if (old != null) widget.onNoteOff(old);
     if (n != null) {
       _pointerNote[pointer] = n;
+      _landed[pointer] = p.dy;
       final at = widget.onNoteOnAt;
       if (at == null) {
         widget.onNoteOn(n);

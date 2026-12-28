@@ -1,0 +1,25 @@
+{
+  "format": "synth-sound/1",
+  "name": "Little racer",
+  "about": "A small, angry motor; the wheel is the gas",
+  "kind": "Machines",
+  "voice": {"volume": -6.0, "notes": 1, "drift": 0.3, "wheel": 0},
+  "osc1": {"wave": "pulse", "level": 0.6, "width": 0.15},
+  "osc2": {"wave": "saw", "level": 0.4, "cents": 14},
+  "mix": {"noise": 0.15, "colour": 0.5},
+  "filter": {"type": "ladder_low24", "cutoff": 800, "resonance": 0.25, "drive": 0.8, "keys": 0},
+  "filter2": {"type": "smooth_band", "route": "beside", "cutoff": 1500, "resonance": 0.55, "keys": 0, "mix": 0.6},
+  "menv": {"attack": 1.4, "decay": 0.5, "sustain": 0.7, "pitch": 9},
+  "lfo1": {"shape": "wander", "rate": 14, "pitch": 0.35, "level": 0.2},
+  "amp": {"attack": 0.04, "decay": 0.3, "sustain": 0.95, "release": 0.2},
+  "dirt": {"drive": 16, "tone": 4000},
+  "links": [
+    {"from": "wheel", "to": "voice.tune", "by": 0.3},
+    {"from": "wheel", "to": "filter.cutoff", "by": 0.15},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
+  "play": [
+    {"note": "C2", "at": 0, "for": 2.6, "velocity": 1}
+  ]
+}

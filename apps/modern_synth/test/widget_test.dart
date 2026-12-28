@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:app_shell/app_shell.dart' show AssetInfo;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -11,6 +12,7 @@ import 'package:modern_synth/src/ui/only_this.dart';
 import 'package:modern_synth/src/ui/pages.dart';
 import 'package:modern_synth/src/ui/play_strip.dart';
 import 'package:modern_synth/src/ui/sound_menu.dart';
+import 'package:modern_synth/src/ui/sounds_page.dart';
 import 'package:synth_engine/synth_engine.dart';
 
 import 'support.dart';
@@ -63,6 +65,36 @@ Future<void> _work(
   expect(c[id], isNot(before), reason: '$id was turned');
 }
 
+/// On the page of ready sounds: looks for [id] by its name and taps it.
+Future<void> _find(
+  WidgetTester tester,
+  String words, {
+  String? id,
+  String front = 'sound',
+}) async {
+  id ??= words;
+  Future<void> until(Finder f) async {
+    for (var i = 0; i < 80 && f.evaluate().isEmpty; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 25)),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+  }
+
+  await until(_key('found'));
+  await tester.pumpAndSettle();
+  await tester.enterText(_key('sounds-search'), words.replaceAll('_', ' '));
+  await tester.pumpAndSettle();
+  await tester.tap(_key('$front:$id'));
+  for (var i = 0; i < 12; i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 25)),
+    );
+    await tester.pump(const Duration(milliseconds: 20));
+  }
+}
+
 void main() {
   testWidgets('the screen loads with the keys and the first page', (
     tester,
@@ -94,11 +126,13 @@ void main() {
           }
         }
       }
-      // The slider between two sounds and what layers answer to have pages
-      // and tests of their own.
+      // The slider between two sounds, what layers answer to and a
+      // pattern's steps have panels and tests of their own.
       expect(worked, {
         for (final p in params)
-          if (p.id != SynthController.place && p.section != 'zone') p.id,
+          if (p.id != SynthController.place &&
+              !const {'zone', 'seq'}.contains(p.section))
+            p.id,
       });
       await b.close();
     });
@@ -398,9 +432,7 @@ void main() {
     expect(_key('side:0'), findsNothing);
     await _goTo(tester, 'blend');
     await tap('second-choose');
-    await tester.ensureVisible(_key('second:glass_bell'));
-    await tester.pumpAndSettle();
-    await tester.tap(_key('second:glass_bell'));
+    await _find(tester, 'glass_bell', front: 'second');
     for (var i = 0; i < 40 && c.second == null; i++) {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 25)),
@@ -457,9 +489,7 @@ void main() {
     expect(_key('which'), findsNothing);
     await _goTo(tester, 'layers');
     await tap('layer-add');
-    await tester.ensureVisible(_key('add:glass_bell'));
-    await tester.pumpAndSettle();
-    await tester.tap(_key('add:glass_bell'));
+    await _find(tester, 'glass_bell', front: 'add');
     for (var i = 0; i < 40 && c.layers == 0; i++) {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 25)),
@@ -674,6 +704,267 @@ void main() {
     await b.close();
   });
 
+  testWidgets('a star keeps a ready sound among the favourites', (
+    tester,
+  ) async {
+    final b = await openScreen(tester, retroid);
+    final c = b.c;
+    await tester.tap(_key('menu'));
+    await tester.pumpAndSettle();
+    await tester.tap(_key('menu:sounds'));
+    await _find(tester, 'coin', id: 'coin_up');
+    await tester.tap(_key('star:coin_up'));
+    await tester.pumpAndSettle();
+    expect(c.starred, {'coin_up'});
+    await tester.tap(_key('sounds-clear'));
+    await tester.pumpAndSettle();
+    await tester.tap(_key('kind:stars'));
+    await tester.pumpAndSettle();
+    expect(
+      find.byWidgetPredicate(
+        (w) =>
+            w is ListTile &&
+            w.key is ValueKey<String> &&
+            (w.key! as ValueKey<String>).value.startsWith('sound:'),
+      ),
+      findsOneWidget,
+    );
+    await tester.tap(_key('star:coin_up'));
+    await tester.pumpAndSettle();
+    expect(c.starred, isEmpty);
+    expect(find.textContaining('Tap the star'), findsOneWidget);
+    await b.close();
+  });
+
+  testWidgets('the ready sounds: by kind, by word, heard and played', (
+    tester,
+  ) async {
+    final b = await openScreen(tester, phone);
+    final c = b.c;
+    await tester.tap(_key('menu'));
+    await tester.pumpAndSettle();
+    await tester.tap(_key('menu:sounds'));
+    await _find(tester, 'coin', id: 'coin_up');
+    expect(c.patch.name, 'Coin');
+    await tester.tap(_key('sounds-clear'));
+    await tester.pumpAndSettle();
+    await tester.dragUntilVisible(
+      _key('kind:Drums'),
+      _key('kinds'),
+      const Offset(-120, 0),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(_key('kind:Drums'));
+    await tester.pumpAndSettle();
+    expect(_key('sound:coin_up'), findsNothing);
+    expect(_key('sound:boom_drop'), findsOneWidget);
+    await tester.enterText(_key('sounds-search'), 'kick click');
+    await tester.pumpAndSettle();
+    expect(_key('sound:tight_kick'), findsOneWidget);
+    expect(_key('sound:boom_drop'), findsNothing);
+
+    // A tap opens it and plays its own notes; another stops them.
+    b.out.on.clear();
+    await _find(tester, 'tight_kick');
+    expect(c.patch.name, 'Tight kick');
+    expect(c.demo, isTrue);
+    expect(b.out.on, isNotEmpty);
+    await tester.tap(_key('sound:tight_kick'));
+    await tester.pump();
+    expect(c.demo, isFalse);
+    final before = b.out.on.length;
+    await tester.pump(const Duration(seconds: 3));
+    expect(b.out.on.length, before);
+    expect(b.out.off, contains(c.patch.play.first.key));
+    await tester.tap(_key('sound:tight_kick'));
+    await tester.pump(const Duration(seconds: 3));
+    expect(b.out.on.length, before + c.patch.play.length);
+    expect(c.demo, isFalse);
+
+    // Leaving stops it.
+    await tester.tap(_key('sound:tight_kick'));
+    await tester.pump();
+    await tester.tap(_key('sounds-back'));
+    await tester.pumpAndSettle();
+    expect(c.demo, isFalse);
+
+    // Every one of them opens.
+    final all = (await tester.runAsync(ReadySound.all))!;
+    expect(all.length, greaterThan(160));
+    for (final s in all) {
+      final p = (await tester.runAsync(s.read))!;
+      expect(p.name, s.name);
+    }
+    await b.close();
+  });
+
+  testWidgets('a finger slides up its key and the note stays; sideways it '
+      'plays the next', (tester) async {
+    final b = await openScreen(tester, phone);
+    final keys = tester.getRect(_key('keys'));
+    final g = await tester.startGesture(keys.bottomLeft + const Offset(8, -12));
+    await tester.pump();
+    final key = b.out.on.single.$1;
+    await g.moveBy(Offset(0, -keys.height * 0.8));
+    expect(b.out.on.length, 1);
+    expect(b.out.fingers.last, (key, 1.0));
+    await g.moveBy(Offset(0, keys.height * 0.8));
+    expect(b.out.fingers.last, (key, 0.0));
+    await g.moveBy(Offset(keys.width / 8, 0));
+    expect(b.out.off, [key]);
+    expect(b.out.on.last.$1, key + 2);
+    await g.up();
+    expect(b.c.playedMoves, isNotEmpty);
+    await b.close();
+  });
+
+  for (final (where, size) in [
+    ('phone', phone),
+    ('retroid', retroid),
+    ('desktop', desktop),
+  ]) {
+    testWidgets('the touch pad: shown, moved, centred, connected ($where)', (
+      tester,
+    ) async {
+      final b = await openScreen(tester, size);
+      final c = b.c;
+      expect(_key('pad'), findsNothing);
+      await tester.tap(_key('show-pad'));
+      await tester.pumpAndSettle();
+      final pad = tester.getRect(_key('pad'));
+      final g = await tester.startGesture(pad.center);
+      expect((c.patch['pad.x'], c.patch['pad.y']), (0, 0));
+      await g.moveTo(pad.topRight + const Offset(-2, 2));
+      expect((c.patch['pad.x'], c.patch['pad.y']), (1, 1));
+      await g.moveTo(pad.bottomLeft + const Offset(2, -2));
+      expect((c.patch['pad.x'], c.patch['pad.y']), (-1, -1));
+      await g.up();
+      await tester.pump(const Duration(seconds: 1));
+      // It stays, and a double tap brings it back to the middle.
+      expect(c.patch['pad.x'], -1);
+      for (final ms in const [5000, 5150]) {
+        final tap = await tester.createGesture();
+        await tap.down(
+          pad.center + const Offset(30, 0),
+          timeStamp: Duration(milliseconds: ms),
+        );
+        if (ms == 5000) expect(c.patch['pad.x'], greaterThan(0));
+        await tap.up(timeStamp: Duration(milliseconds: ms + 40));
+      }
+      expect((c.patch['pad.x'], c.patch['pad.y']), (0, 0));
+
+      await tester.tap(_key('choose:pady'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(_key('part:filter2'));
+      await tester.pumpAndSettle();
+      await tester.tap(_key('part:filter2'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(_key('to:filter2.cutoff'));
+      await tester.pumpAndSettle();
+      await tester.tap(_key('to:filter2.cutoff'));
+      await tester.pumpAndSettle();
+      expect(
+        c.patch.links.where((l) => l.from == 'pady').first.to,
+        'filter2.cutoff',
+      );
+      await tester.tap(_key('show-pad'));
+      await tester.pumpAndSettle();
+      expect(_key('pad'), findsNothing);
+      await b.close();
+    });
+  }
+
+  testWidgets('the pattern page: on, drawn, set exactly, connected, undone', (
+    tester,
+  ) async {
+    final b = await openScreen(tester, phone);
+    final c = b.c;
+    await _goTo(tester, 'steps');
+    await tester.tap(_key('steps-on'));
+    await tester.pumpAndSettle();
+    expect(c['arp.mode'], arpModes.indexOf('up'));
+    expect(_key('steps-on'), findsNothing);
+
+    Future<void> show(String key) async {
+      await tester.ensureVisible(_key(key));
+      await tester.pumpAndSettle();
+    }
+
+    // One sweep draws the row and is one step to undo.
+    await show('row:touch');
+    final r = tester.getRect(_key('row:touch'));
+    final g = await tester.startGesture(r.bottomLeft + const Offset(4, -30));
+    for (var i = 1; i <= 40; i++) {
+      await g.moveTo(
+        Offset(r.left + 4 + (r.width - 8) * i / 40, r.bottom - 30),
+      );
+      await tester.pump();
+    }
+    await g.up();
+    await tester.pump();
+    for (var i = 3; i <= 16; i++) {
+      expect(c['seq.touch$i'], closeTo(0.52, 0.08), reason: '$i');
+    }
+    c.undo();
+    await tester.pump();
+    expect(c['seq.touch8'], 1);
+
+    // One step, tapped and then set exactly.
+    await show('row:shift');
+    final h = tester.getRect(_key('row:shift'));
+    await tester.tapAt(Offset(h.left + h.width * 4.5 / 16, h.center.dy - 22));
+    await tester.pump();
+    final v = c['seq.shift5'];
+    expect(v, inInclusiveRange(9, 14));
+    await show('step-more');
+    await tester.tap(_key('step-more'));
+    await tester.pump();
+    expect(c['seq.shift5'], v + 1);
+    await tester.tap(_key('step-less'));
+    await tester.tap(_key('step-less'));
+    await tester.pump();
+    expect(c['seq.shift5'], v - 1);
+    expect(find.textContaining('Step 5, how high'), findsOneWidget);
+
+    await show('row:tie');
+    final t = tester.getRect(_key('row:tie'));
+    await tester.tapAt(Offset(t.left + t.width * 1.5 / 16, t.center.dy));
+    expect(c['seq.tie2'], 1);
+    await tester.tapAt(Offset(t.left + t.width * 1.5 / 16, t.center.dy));
+    expect(c['seq.tie2'], 0);
+
+    await show('steps-connect');
+    await tester.tap(_key('steps-connect'));
+    await tester.pump();
+    expect(c.links.single, const Link('steps', 'filter.cutoff', 0.35));
+    expect(_key('steps-connect'), findsNothing);
+    await show('rhythm:2');
+    await tester.tap(_key('rhythm:2'));
+    expect(
+      [for (var i = 1; i < 9; i++) c['seq.touch$i']],
+      [0, 0, 1, 0, 0, 0, 1, 0],
+    );
+    await show('steps-chance');
+    await tester.tap(_key('steps-chance'));
+    await tester.pump();
+    expect(c['seq.shift1'], 0);
+    await show('steps-clear');
+    await tester.tap(_key('steps-clear'));
+    await tester.pump();
+    for (final p in params.where((p) => p.section == 'seq')) {
+      expect(c[p.id], p.def);
+    }
+
+    // The tempo is one for all layers.
+    await tester.runAsync(() => c.addLayer(Patch(name: 'Second')));
+    expect(c.layer, 1);
+    c.turn('tempo.bpm', 90);
+    expect(c['tempo.bpm'], 90);
+    c.choose(0);
+    expect(c['tempo.bpm'], 90);
+    await b.close();
+  });
+
   testWidgets('the menu: ready sounds, new, rename, undo, all notes off', (
     tester,
   ) async {
@@ -692,7 +983,8 @@ void main() {
     await tester.pumpAndSettle();
     for (final item in [
       'new',
-      ...readySounds.keys,
+      'sounds',
+      'tunes',
       'open',
       'save',
       'wav',
@@ -705,22 +997,14 @@ void main() {
     await tester.tapAt(const Offset(10, 10));
     await tester.pumpAndSettle();
 
-    for (final s in readySounds.entries) {
-      await tester.tap(_key('menu'));
-      await tester.pumpAndSettle();
-      await tester.ensureVisible(_key('menu:${s.key}'));
-      await tester.pumpAndSettle();
-      await tester.tap(_key('menu:${s.key}'));
-      for (var i = 0; i < 40 && c.patch.name != s.value; i++) {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 25)),
-        );
-        await tester.pump();
-      }
-      await tester.pumpAndSettle();
-      expect(c.patch.name, s.value);
-      expect(find.text(s.value), findsOneWidget);
-    }
+    await tester.tap(_key('menu'));
+    await tester.pumpAndSettle();
+    await tester.tap(_key('menu:sounds'));
+    await _find(tester, 'acid_line');
+    expect(c.patch.name, 'Acid line');
+    await tester.tap(_key('sounds-back'));
+    await tester.pumpAndSettle();
+    expect(find.text('Acid line'), findsOneWidget);
 
     // A change, then leaving: asked first.
     c
@@ -736,7 +1020,7 @@ void main() {
     expect(find.text('Leave this sound?'), findsOneWidget);
     await tester.tap(find.text('Stay'));
     await tester.pumpAndSettle();
-    expect(c.patch.name, readySounds.values.last);
+    expect(c.patch.name, 'Acid line');
     await menu('new');
     await tester.tap(_key('leave'));
     await tester.pumpAndSettle();
@@ -773,6 +1057,8 @@ void main() {
     await tester.pump();
     expect(find.text('C#3'), findsOneWidget);
     expect(find.text('1.0 s'), findsOneWidget);
+    await tester.ensureVisible(_key('held'));
+    await tester.pumpAndSettle();
     await tester.drag(_key('held'), const Offset(-60, 0));
     await tester.pump();
     expect(find.text('1.0 s'), findsNothing);
@@ -793,6 +1079,65 @@ void main() {
     expect(saved!.single.extension, 'wav');
     await tester.tap(find.text('Done'));
     await tester.pumpAndSettle();
+    await b.close();
+  });
+
+  testWidgets('saving a chord as a loop, and what was just played', (
+    tester,
+  ) async {
+    final b = await openScreen(tester, phone);
+    b.c
+      ..turn('tempo.bpm', 240)
+      ..press(48)
+      ..release(48);
+    Future<Audio> save(List<String> taps) async {
+      showDialog<void>(
+        context: tester.element(_key('menu')),
+        builder: (_) => WavDialog(c: b.c, locker: b.services.locker),
+      );
+      await tester.pumpAndSettle();
+      for (final t in taps) {
+        await tester.ensureVisible(_key(t));
+        await tester.pumpAndSettle();
+        await tester.tap(_key(t));
+        await tester.pumpAndSettle();
+      }
+      await tester.tap(_key('wav-save'));
+      for (var i = 0; i < 400 && _key('clip').evaluate().isEmpty; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)),
+        );
+        await tester.pump();
+      }
+      await tester.tap(find.text('Done'));
+      await tester.pumpAndSettle();
+      return (await tester.runAsync(() async {
+        final all = await b.services.locker.list()
+          ..sort((x, y) => x.created.compareTo(y.created));
+        return readWav((await b.services.locker.read(all.last))!);
+      }))!;
+    }
+
+    final loop = await save(['chord:3', 'loop:2']);
+    expect(loop.seconds, closeTo(2, 1e-3));
+    final mine = await save(['wav-played']);
+    expect(mine.seconds, lessThan(1.5));
+
+    // A set: every version is a file of its own that says what it is.
+    Future<List<AssetInfo>> files() async =>
+        (await tester.runAsync(() => b.services.locker.list()))!;
+    final before = (await files()).length;
+    await save(['versions:3', 'apart:0.8']);
+    final set = [
+      for (final a in await files())
+        if (a.extra['set'] == b.c.patch.name) a,
+    ];
+    expect((await files()).length, before + 3);
+    expect({for (final a in set) a.extra['version']}, {1, 2, 3});
+    expect(
+      {for (final a in set) a.name},
+      {for (var i = 1; i < 4; i++) '${b.c.patch.name} $i'},
+    );
     await b.close();
   });
 

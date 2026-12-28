@@ -11,6 +11,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:modern_synth/src/ui/controls.dart';
 import 'package:modern_synth/src/ui/look.dart';
 import 'package:modern_synth/src/ui/sound_menu.dart';
+import 'package:modern_synth/src/ui/sounds_page.dart';
 import 'package:synth_engine/synth_engine.dart';
 
 import '../test/support.dart';
@@ -96,6 +97,7 @@ void main() {
       'filter',
       'env',
       'motion',
+      'steps',
       'links',
       'blend',
       'layers',
@@ -115,6 +117,7 @@ void main() {
             'blend' => 'cave_to_sky',
             'layers' => 'bass_and_lead',
             'fx' => 'night_pulse',
+            'steps' => 'acid_line',
             'filter' => 'speeding_wobble',
             _ => 'warm_pad',
           },
@@ -153,6 +156,73 @@ void main() {
       await _save(tester, out, 'rec_empty_$where');
       await b.close();
     });
+    testWidgets('sounds_$where', (tester) async {
+      final b = await open(tester, size, pixels);
+      await tester.runAsync(ReadySound.all);
+      await tester.tap(find.byKey(const ValueKey('menu')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('menu:sounds')));
+      for (var i = 0; i < 20; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 25)),
+        );
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      // The first in the list: how far down any other is changes.
+      await tester.tap(
+        find
+            .byWidgetPredicate(
+              (w) => switch (w.key) {
+                ValueKey<String>(:final value) => value.startsWith('sound:'),
+                _ => false,
+              },
+            )
+            .first,
+      );
+      for (var i = 0; i < 6; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 25)),
+        );
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      await _save(tester, out, 'sounds_$where');
+      await b.close();
+    });
+
+    testWidgets('pad_$where', (tester) async {
+      final b = await open(tester, size, pixels, page: 'filter');
+      b.c
+        ..setPad('padx', 'filter.cutoff')
+        ..setPad('pady', 'room.mix')
+        ..setAll({'filter2.type': 6, 'filter2.cutoff': 2400})
+        ..movePad(0.45, 0.3)
+        ..press(60);
+      await tester.tap(find.byKey(const ValueKey('show-pad')));
+      await tester.pumpAndSettle();
+      await _save(tester, out, 'pad_$where');
+      await b.close();
+    });
+
+    testWidgets('envelopes_$where', (tester) async {
+      final b = await open(tester, size, pixels, page: 'env');
+      b.c.setAll({
+        'amp.attack': 0.4,
+        'amp.delay': 0.2,
+        'amp.hold': 0.3,
+        'amp.rise': 0.7,
+        'amp.sustain': 0.4,
+        'fenv.attack': 0.1,
+        'fenv.decay': 0.3,
+        'fenv.sustain': 0.1,
+        'fenv.loop': 1,
+        'menv.attack': 0.5,
+        'menv.rise': -0.7,
+      });
+      await tester.pumpAndSettle();
+      await _save(tester, out, 'envelopes_$where');
+      await b.close();
+    });
+
     testWidgets('menu_$where', (tester) async {
       final b = await open(tester, size, pixels);
       await tester.tap(find.byKey(const ValueKey('menu')));
@@ -174,6 +244,9 @@ void main() {
     });
     testWidgets('wav_$where', (tester) async {
       final b = await open(tester, size, pixels);
+      b.c
+        ..press(60)
+        ..release(60);
       final context = tester.element(find.byKey(const ValueKey('menu')));
       showDialog<void>(
         context: context,

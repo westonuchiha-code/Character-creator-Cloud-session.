@@ -1,0 +1,31 @@
+{
+  "format": "synth-sound/1",
+  "name": "Tin man",
+  "about": "A robot with only a few words, spoken through a pipe",
+  "kind": "Voices",
+  "voice": {"volume": 7.0, "notes": 1, "drift": 0},
+  "osc1": {"wave": "pulse", "level": 0.6, "width": 0.2},
+  "filter": {"type": "smooth_band", "cutoff": 1500, "resonance": 0.2},
+  "amp": {"attack": 0.003, "decay": 0.3, "sustain": 0.85, "release": 0.04},
+  "vowel": {"mix": 1, "place": 0.5, "size": -3},
+  "lfo1": {"shape": "steps", "rate": 7},
+  "shift": {"mix": 0.4, "by": 65},
+  "crush": {"mix": 0.4, "rate": 9000, "bits": 7},
+  "flanger": {"mix": 0.25, "rate": 0.2, "feedback": 0.7},
+  "links": [
+    {"from": "finger", "to": "filter.cutoff", "by": 0.18},
+    {"from": "lfo1", "to": "vowel.place", "by": 0.5},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "vowel.place", "by": 0.35}
+  ],
+  "play": [
+    {"note": "C3", "at": 0, "for": 2, "velocity": 0.7},
+    {"note": "G3", "at": 0.02, "for": 2, "velocity": 0.7},
+    {"note": "C4", "at": 0.04, "for": 2, "velocity": 0.7},
+    {"note": "E4", "at": 0.06, "for": 2, "velocity": 0.7},
+    {"note": "F3", "at": 2.1, "for": 2, "velocity": 0.7},
+    {"note": "A3", "at": 2.12, "for": 2, "velocity": 0.7},
+    {"note": "C4", "at": 2.14, "for": 2, "velocity": 0.7},
+    {"note": "F4", "at": 2.16, "for": 2, "velocity": 0.7}
+  ]
+}

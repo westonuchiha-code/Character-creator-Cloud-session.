@@ -1,0 +1,23 @@
+{
+  "format": "synth-sound/1",
+  "name": "New job",
+  "about": "Three proud notes: there is something to do",
+  "kind": "Game effects",
+  "voice": {"volume": 2.0, "notes": 6, "unison": 2, "detune": 8},
+  "osc1": {"wave": "saw", "level": 0.45},
+  "osc2": {"wave": "pulse", "level": 0.35, "width": 0.3, "semis": 7},
+  "filter": {"cutoff": 1500, "envelope": 1.8, "resonance": 0.15},
+  "fenv": {"attack": 0.01, "decay": 0.25, "sustain": 0.4},
+  "amp": {"attack": 0.006, "decay": 0.3, "sustain": 0.7, "release": 0.4},
+  "tempo": {"bpm": 150},
+  "arp": {"mode": "together", "length": "1/16", "gate": 1.3},
+  "seq": {"touch": [0.8, 0, 0.8, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "shift": [0, 0, 5, 12]},
+  "room": {"mix": 0.3, "time": 2},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
+  "play": [
+    {"note": "C4", "at": 0, "for": 0.9, "velocity": 1}
+  ]
+}

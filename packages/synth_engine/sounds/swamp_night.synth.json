@@ -1,0 +1,35 @@
+{
+  "format": "synth-sound/1",
+  "name": "Swamp at night",
+  "about": "Thick warm air and bubbles in the mud",
+  "kind": "Atmosphere",
+  "voice": {"volume": 0.3, "notes": 3, "drift": 0.8, "unison": 2},
+  "osc1": {"wave": "sine", "level": 0.35},
+  "mix": {"noise": 0.4, "colour": 0.45},
+  "filter": {"type": "smooth_low", "cutoff": 750, "keys": 0},
+  "filter2": {"type": "smooth_band", "route": "beside", "cutoff": 3600, "resonance": 0.7, "keys": 0, "mix": 0.5},
+  "lfo1": {"shape": "wander", "rate": 0.5, "filter": 0.7, "level": 0.3},
+  "lfo2": {"rate": 17, "level": 0.12},
+  "amp": {"attack": 1.4, "decay": 1, "sustain": 0.9, "release": 2.2},
+  "room": {"mix": 0.35, "time": 2.6, "dark": 0.5},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
+  "layers": [
+    {
+      "name": "Thick bubbles",
+      "voice": {"volume": -3, "notes": 4},
+      "osc1": {"wave": "sine", "level": 0.9, "semis": 17},
+      "filter": {"cutoff": 900},
+      "amp": {"attack": 0.012, "decay": 0.13, "sustain": 0, "release": 0.13},
+      "menv": {"attack": 0.12, "decay": 0.1, "pitch": 11},
+      "links": [{"from": "chance", "to": "voice.tune", "by": 0.3}, {"from": "chance", "to": "osc1.pan", "by": 0.4}, {"from": "padx", "to": "filter.cutoff", "by": 0.22}, {"from": "pady", "to": "voice.tune", "by": 0.2}],
+      "tempo": {"bpm": 80},
+      "arp": {"mode": "together", "length": "1/16", "gate": 0.7, "chance": 0.22}
+    }
+  ],
+  "play": [
+    {"note": "C2", "at": 0, "for": 7, "velocity": 0.8}
+  ]
+}

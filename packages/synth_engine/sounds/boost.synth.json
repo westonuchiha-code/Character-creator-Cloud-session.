@@ -1,0 +1,22 @@
+{
+  "format": "synth-sound/1",
+  "name": "Boost",
+  "about": "A tank opens behind you and the road goes blurry",
+  "kind": "Game effects",
+  "voice": {"volume": 4.2, "notes": 1, "unison": 4, "detune": 35, "spread": 1},
+  "osc1": {"wave": "saw", "level": 0.35},
+  "mix": {"noise": 0.8, "colour": 0.7},
+  "filter": {"cutoff": 400, "envelope": 4, "resonance": 0.25, "drive": 0.5, "keys": 0},
+  "fenv": {"attack": 0.28, "decay": 1.2, "sustain": 0.35, "release": 0.5},
+  "amp": {"attack": 0.03, "decay": 0.8, "sustain": 0.7, "release": 0.6},
+  "menv": {"attack": 0.5, "decay": 1, "sustain": 0.7, "pitch": 15},
+  "flanger": {"mix": 0.4, "rate": 0.6, "feedback": 0.6},
+  "room": {"mix": 0.12},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
+  "play": [
+    {"note": "C3", "at": 0, "for": 1.4, "velocity": 1}
+  ]
+}

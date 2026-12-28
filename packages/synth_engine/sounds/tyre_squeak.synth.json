@@ -1,0 +1,23 @@
+{
+  "format": "synth-sound/1",
+  "name": "Short skid",
+  "about": "A quick chirp of rubber",
+  "kind": "Game effects",
+  "voice": {"volume": 1.0, "notes": 1, "drift": 0.8},
+  "osc1": {"wave": "saw", "level": 0.5, "semis": -3},
+  "osc2": {"wave": "saw", "level": 0.45, "cents": 60},
+  "mix": {"noise": 0.3, "colour": 0.7},
+  "menv": {"attack": 0.05, "decay": 0.2, "pitch": 3},
+  "filter": {"type": "smooth_band", "cutoff": 1300, "resonance": 0.55, "keys": 0.3},
+  "filter2": {"type": "smooth_band", "route": "beside", "cutoff": 2300, "resonance": 0.55, "keys": 0.3},
+  "lfo1": {"shape": "wander", "rate": 30, "pitch": 0.8, "level": 0.4},
+  "amp": {"attack": 0.012, "decay": 0.2, "sustain": 0.8, "release": 0.09},
+  "room": {"mix": 0.1, "time": 0.6},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
+  "play": [
+    {"note": "C5", "at": 0, "for": 0.22, "velocity": 1}
+  ]
+}

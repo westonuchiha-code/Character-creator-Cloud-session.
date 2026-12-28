@@ -1,0 +1,32 @@
+{
+  "format": "synth-sound/1",
+  "name": "Something is wrong",
+  "about": "Notes that lean against each other and never settle",
+  "kind": "Pad",
+  "voice": {"volume": -9.6, "unison": 3, "detune": 45, "spread": 1, "drift": 0.8, "velocity": 0.3},
+  "osc1": {"wave": "saw", "level": 0.45},
+  "osc2": {"wave": "saw", "level": 0.4, "semis": 1},
+  "osc3": {"wave": "triangle", "level": 0.4, "semis": -12},
+  "filter": {"type": "ladder_band", "cutoff": 700, "resonance": 0.35, "envelope": 1},
+  "amp": {"attack": 1.6, "decay": 3, "sustain": 0.9, "release": 2.5},
+  "fenv": {"attack": 3, "decay": 4, "sustain": 0.5},
+  "lfo1": {"shape": "wander", "rate": 0.35, "filter": 0.9, "pitch": 0.3},
+  "shift": {"mix": 0.3, "by": 4},
+  "room": {"mix": 0.4, "time": 6, "size": 0.95, "dark": 0.6},
+  "links": [
+    {"from": "finger", "to": "filter.cutoff", "by": 0.18},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "phaser.mix", "by": 0.5}
+  ],
+  "play": [
+    {"note": "C3", "at": 0, "for": 3.2, "velocity": 0.7},
+    {"note": "G3", "at": 0.02, "for": 3.2, "velocity": 0.7},
+    {"note": "Bb3", "at": 0.04, "for": 3.2, "velocity": 0.7},
+    {"note": "D4", "at": 0.06, "for": 3.2, "velocity": 0.7},
+    {"note": "Eb4", "at": 0.08, "for": 3.2, "velocity": 0.7},
+    {"note": "Ab2", "at": 3.4, "for": 3.2, "velocity": 0.7},
+    {"note": "Eb3", "at": 3.42, "for": 3.2, "velocity": 0.7},
+    {"note": "C4", "at": 3.44, "for": 3.2, "velocity": 0.7},
+    {"note": "G4", "at": 3.46, "for": 3.2, "velocity": 0.7}
+  ]
+}

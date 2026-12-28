@@ -1,0 +1,23 @@
+{
+  "format": "synth-sound/1",
+  "name": "Small engine",
+  "about": "A little motor ticking over; the wheel is the throttle",
+  "kind": "Machines",
+  "voice": {"volume": -7.3, "notes": 1, "drift": 0.5},
+  "osc1": {"wave": "saw", "level": 0.6},
+  "osc2": {"wave": "pulse", "level": 0.5, "width": 0.2, "cents": 14},
+  "mix": {"noise": 0.12, "colour": 0.4},
+  "filter": {"cutoff": 1500, "resonance": 0.3, "drive": 0.6, "keys": 0.2},
+  "amp": {"attack": 0.15, "decay": 0.3, "sustain": 0.95, "release": 0.3},
+  "lfo1": {"shape": "wander", "rate": 6, "pitch": 0.4, "level": 0.2},
+  "dirt": {"drive": 12, "tone": 3500},
+  "links": [
+    {"from": "wheel", "to": "voice.tune", "by": 0.4},
+    {"from": "wheel", "to": "filter.cutoff", "by": 0.22},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
+  "play": [
+    {"note": "C2", "at": 0, "for": 3, "velocity": 1}
+  ]
+}

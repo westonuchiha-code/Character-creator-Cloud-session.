@@ -1,0 +1,25 @@
+{
+  "format": "synth-sound/1",
+  "name": "Laser tom",
+  "about": "Falls a long way, very fast",
+  "kind": "Drums",
+  "voice": {"volume": 6.1, "notes": 3},
+  "osc1": {"wave": "triangle", "level": 0.8},
+  "mix": {"noise": 0.12, "colour": 0.7},
+  "menv": {"attack": 0.001, "decay": 0.16, "pitch": 16},
+  "filter": {"type": "smooth_low", "cutoff": 3500},
+  "amp": {"attack": 0.001, "decay": 0.35, "sustain": 0, "release": 0.2},
+  "room": {"mix": 0.18, "time": 0.9},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
+  "play": [
+    {"note": "C4", "at": 0, "for": 0.2, "velocity": 0.9},
+    {"note": "C4", "at": 0.2, "for": 0.2, "velocity": 0.7},
+    {"note": "G3", "at": 0.4, "for": 0.2, "velocity": 0.9},
+    {"note": "D3", "at": 0.6, "for": 0.2, "velocity": 0.9},
+    {"note": "C3", "at": 0.8, "for": 0.2, "velocity": 1},
+    {"note": "G2", "at": 1, "for": 0.3, "velocity": 1}
+  ]
+}

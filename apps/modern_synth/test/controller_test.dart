@@ -29,6 +29,8 @@ class Heard implements SynthOutput {
   @override
   void wheel(double v) {}
   @override
+  void finger(int key, double v) {}
+  @override
   void patch(Patch p) => last = p;
   @override
   void recordings(List<(Recording?, Recording?)> all) => made.add(all.first.$1);
@@ -279,6 +281,217 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 122));
     other.dispose();
     await Future<void>.delayed(const Duration(milliseconds: 600));
+  });
+
+  test('what was played last is kept, and a pause starts a new one', () {
+    var now = DateTime(2026);
+    void wait(int ms) => now = now.add(Duration(milliseconds: ms));
+    final c = SynthController(
+      output: Heard(),
+      storage: AppStorage(Directory('${dir.path}/take')),
+      now: () => now,
+    );
+    expect(c.played, isEmpty);
+    c.press(60, 0.5);
+    wait(500);
+    c.press(64);
+    wait(250);
+    c
+      ..release(60)
+      ..release(64);
+    String said() =>
+        c.played.map((n) => '${n.key} ${n.at} ${n.length}').join(', ');
+    expect(said(), '60 0.0 0.75, 64 0.5 0.25');
+    expect(c.played.first.velocity, 0.5);
+    // Held keys go on until they are let go.
+    wait(3000);
+    c
+      ..setHold(true)
+      ..press(67);
+    wait(100);
+    c.release(67);
+    wait(900);
+    c.silence();
+    expect(said(), endsWith('67 3.75 1.0'));
+    wait(4100);
+    c.press(50);
+    wait(200);
+    expect(said(), '50 0.0 0.2');
+    c.dispose();
+  });
+
+  test('the wheel and fingers are kept with what was played, and heard in '
+      'the file', () async {
+    var now = DateTime(2026);
+    void wait(int ms) => now = now.add(Duration(milliseconds: ms));
+    final c = SynthController(
+      output: Heard(),
+      storage: AppStorage(Directory('${dir.path}/moves')),
+      now: () => now,
+    );
+    await c.open(
+      Patch(
+        name: 'x',
+        values: {'osc1.wave': 0, 'voice.drift': 0, 'voice.wheel': 0},
+        links: const [
+          Link('finger', 'voice.tune', 0.25),
+          Link('wheel', 'voice.tune', -0.25),
+        ],
+      ),
+    );
+    c
+      ..setWheel(1)
+      ..slide(60, 1) // not down: nothing
+      ..press(60);
+    wait(500);
+    c.slide(60, 1);
+    wait(500);
+    c.release(60);
+    expect(
+      [for (final g in c.playedMoves) (g.at, g.what, g.value, g.key)],
+      [(0.0, Hand.wheel, 1.0, 0), (0.5, Hand.finger, 1.0, 60)],
+    );
+    final (wav, _) = await c.toWav(c.played, gestures: c.playedMoves);
+    expect(
+      wav,
+      writeWav(render(c.patch, notes: c.played, gestures: c.playedMoves)),
+    );
+    final (plain, _) = await c.toWav(c.played);
+    expect(wav, isNot(plain));
+    c.dispose();
+  });
+
+  test(
+    'the pad: heard, one step to undo, kept, and in what was played',
+    () async {
+      var now = DateTime(2026);
+      void wait(int ms) => now = now.add(Duration(milliseconds: ms));
+      final c = SynthController(
+        output: Heard(),
+        storage: AppStorage(Directory('${dir.path}/pad')),
+        now: () => now,
+      );
+      await c.init();
+      await c.open(
+        Patch(
+          name: 'x',
+          values: {'osc1.wave': 0, 'voice.drift': 0},
+          links: const [Link('padx', 'voice.tune', 0.25)],
+        ),
+      );
+      c.press(60);
+      wait(500);
+      c
+        ..movePad(0.5, 0)
+        ..movePad(1, 0.5)
+        ..letGo();
+      wait(500);
+      c.release(60);
+      expect(
+        [for (final g in c.playedMoves) (g.at, g.what, g.value)],
+        containsAll([
+          (0.0, Hand.padX, 0.0),
+          (0.5, Hand.padX, 1.0),
+          (0.5, Hand.padY, 0.5),
+        ]),
+      );
+      // It is left at the end, but the file starts where the playing did.
+      final (wav, _) = await c.toWav(c.played, gestures: c.playedMoves);
+      expect(
+        wav,
+        writeWav(
+          render(
+            c.patch.copyWith(change: {'pad.x': 0, 'pad.y': 0}),
+            notes: c.played,
+            gestures: Gesture.read('padx@0.5=1 pady@0.5=0.5'),
+          ),
+        ),
+      );
+      expect(Patch.fromText(c.patch.toText())['pad.x'], 1);
+      c.undo();
+      expect((c.patch['pad.x'], c.patch['pad.y']), (0, 0));
+
+      c.setPad('padx', 'filter.cutoff');
+      expect(c.patch.links.single, const Link('padx', 'filter.cutoff', 0.25));
+      c.setPad('pady', 'room.mix');
+      expect(c.patch.links.last, const Link('pady', 'room.mix', 0.3));
+      c.undo();
+      expect(c.patch.links.length, 1);
+      c.dispose();
+    },
+  );
+
+  test('stars are there the next time', () async {
+    SynthController made() => SynthController(
+      output: Heard(),
+      storage: AppStorage(Directory('${dir.path}/stars')),
+    );
+    final c = made();
+    await c.init();
+    expect(c.starred, isEmpty);
+    await c.star('coin_up');
+    await c.star('boom_drop');
+    await c.star('coin_up');
+    c.dispose();
+    final again = made();
+    await again.init();
+    expect(again.starred, {'boom_drop'});
+    again.dispose();
+  });
+
+  test('a loop is as long as its bars, as the command makes it', () async {
+    await c.init();
+    await c.open(
+      Patch(
+        name: 'x',
+        values: {
+          'tempo.bpm': 150,
+          'arp.mode': arpModes.indexOf('up').toDouble(),
+        },
+      ),
+    );
+    final notes = [
+      for (final k in [57, 60, 64]) PlayedNote(k, 0, 1),
+    ];
+    final (wav, _) = await c.toWav(notes, loop: barSeconds(c.patch, 1));
+    expect(readWav(wav).seconds, closeTo(1.6, 1e-4));
+    expect(
+      wav,
+      writeWav(renderLoop(c.patch, keys: const [57, 60, 64], seconds: 1.6)),
+    );
+  });
+
+  test('a set over the keyboard: a file for each key, at its pitch', () async {
+    await c.init();
+    await c.open(
+      Patch(
+        name: 'Tone',
+        values: {'osc1.wave': 0, 'voice.drift': 0, 'amp.release': 0.01},
+      ),
+    );
+    final locker = AssetLocker.atDirectory(
+      'modern_synth',
+      Directory('${dir.path}/locker'),
+    );
+    final told = <(int, int)>[];
+    final got = await c.saveWavs(
+      locker,
+      const [PlayedNote(60, 0, 0.4)],
+      across: const [48, 61, 72],
+      made: (done, of) => told.add((done, of)),
+    );
+    expect(got.keys, ['Tone C3', 'Tone Cs4', 'Tone C5']);
+    expect(told, [(0, 3), (1, 3), (2, 3)]);
+    for (final a in await locker.list()) {
+      final key = a.extra['key'];
+      if (key is! int) continue;
+      final r = Report.of(readWav((await locker.read(a))!)).toJson();
+      expect(
+        r['pitch_hz'],
+        closeTo(440 * math.pow(2, (key - 69) / 12), 3),
+        reason: a.name,
+      );
+    }
   });
 
   test('layers: the knobs turn the chosen one, and all are kept, saved and '

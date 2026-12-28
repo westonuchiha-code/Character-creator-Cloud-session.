@@ -2,6 +2,7 @@
   "format": "synth-sound/1",
   "name": "Night pulse",
   "about": "A wide chord cut into a beat that jumps from side to side",
+  "kind": "Patterns",
   "voice": {"volume": 1, "unison": 5, "detune": 17, "spread": 0.9, "drift": 0.2, "velocity": 0.2},
   "osc1": {"wave": "saw", "level": 0.6},
   "osc2": {"wave": "saw", "level": 0.4, "semis": 12},
@@ -15,6 +16,10 @@
   "room": {"mix": 0.18, "time": 2},
   "chop": {"depth": 0.92, "rate": 8, "hard": 0.8, "sides": 0.35},
   "squeeze": {"much": 0.45, "attack": 0.01},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "echo.mix", "by": 0.35}
+  ],
   "play": [
     {"note": "A2", "at": 0, "for": 2, "velocity": 0.75},
     {"note": "E3", "at": 0, "for": 2, "velocity": 0.75},

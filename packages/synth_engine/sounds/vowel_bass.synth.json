@@ -1,0 +1,30 @@
+{
+  "format": "synth-sound/1",
+  "name": "Talking bass",
+  "about": "Each note says a word: lean on the wheel to change it",
+  "kind": "Bass",
+  "voice": {"volume": 3.7, "notes": 1, "glide": 0.04, "wheel": 0},
+  "osc1": {"wave": "saw", "level": 0.7},
+  "osc2": {"wave": "pulse", "level": 0.45, "width": 0.3, "semis": -12},
+  "filter": {"cutoff": 2600, "drive": 0.4},
+  "amp": {"attack": 0.004, "decay": 0.3, "sustain": 0.8, "release": 0.08},
+  "menv": {"attack": 0.1, "decay": 0.25, "sustain": 0.2},
+  "vowel": {"mix": 0.8, "place": 0.1, "size": -3},
+  "links": [
+    {"from": "menv", "to": "vowel.place", "by": 0.55},
+    {"from": "wheel", "to": "vowel.place", "by": 0.6},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "dirt.drive", "by": 0.3}
+  ],
+  "play": [
+    {"note": "E1", "at": 0, "for": 0.4, "velocity": 0.9},
+    {"note": "E1", "at": 0.5, "for": 0.2, "velocity": 0.6},
+    {"note": "G1", "at": 0.75, "for": 0.22, "velocity": 0.8},
+    {"note": "A1", "at": 1, "for": 0.7, "velocity": 1},
+    {"note": "E2", "at": 1.75, "for": 0.2, "velocity": 0.7},
+    {"note": "D2", "at": 2, "for": 0.4, "velocity": 0.9},
+    {"note": "B1", "at": 2.5, "for": 0.2, "velocity": 0.7},
+    {"note": "A1", "at": 2.75, "for": 0.2, "velocity": 0.6},
+    {"note": "E1", "at": 3, "for": 1, "velocity": 1}
+  ]
+}

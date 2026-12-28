@@ -1,0 +1,23 @@
+{
+  "format": "synth-sound/1",
+  "name": "Time running out",
+  "about": "Two dry ticks that will not wait",
+  "kind": "Game effects",
+  "voice": {"volume": 5.5, "notes": 2, "drift": 0},
+  "osc1": {"wave": "triangle", "level": 0.6},
+  "mix": {"noise": 0.3, "colour": 0.8},
+  "filter": {"type": "smooth_band", "cutoff": 2200, "resonance": 0.4, "keys": 0},
+  "amp": {"attack": 0.001, "hold": 0.012, "decay": 0.05, "sustain": 0, "release": 0.03},
+  "dirt": {"drive": 14, "tone": 7000},
+  "tempo": {"bpm": 150},
+  "arp": {"mode": "together", "length": "1/8", "gate": 0.4, "steps": 2},
+  "seq": {"touch": [1, 0.7], "shift": [0, -5]},
+  "room": {"mix": 0.12, "time": 0.5},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.12},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
+  "play": [
+    {"note": "C5", "at": 0, "for": 3, "velocity": 1}
+  ]
+}

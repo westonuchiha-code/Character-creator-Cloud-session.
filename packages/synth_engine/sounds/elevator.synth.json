@@ -1,0 +1,22 @@
+{
+  "format": "synth-sound/1",
+  "name": "Lift",
+  "about": "A motor in the shaft, a hum in the floor",
+  "kind": "Machines",
+  "voice": {"volume": 4.6, "notes": 1, "drift": 0.2},
+  "osc1": {"wave": "triangle", "level": 0.6},
+  "osc2": {"wave": "saw", "level": 0.35, "semis": 19},
+  "mix": {"noise": 0.12, "colour": 0.25},
+  "filter": {"cutoff": 1500},
+  "amp": {"attack": 0.35, "decay": 0.3, "sustain": 0.9, "release": 0.7},
+  "menv": {"attack": 0.8, "decay": 1, "sustain": 1, "release": 0.8, "pitch": 7},
+  "lfo1": {"rate": 7.4, "level": 0.14},
+  "room": {"mix": 0.22, "time": 1.4, "dark": 0.7},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
+  "play": [
+    {"note": "C2", "at": 0, "for": 3.4, "velocity": 0.8}
+  ]
+}

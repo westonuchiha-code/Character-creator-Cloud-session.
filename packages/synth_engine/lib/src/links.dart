@@ -39,6 +39,30 @@ const movers = [
     bothWays: true,
   ),
   Mover('chance', 'Chance', 'Different on every note.', bothWays: true),
+  Mover(
+    'steps',
+    'Pattern steps',
+    'The `turn` row of the pattern, step by step.',
+    bothWays: true,
+  ),
+  Mover(
+    'finger',
+    'Finger on the key',
+    'Slid up or down the key after pressing it; each note has its own.',
+    bothWays: true,
+  ),
+  Mover(
+    'padx',
+    'Pad, sideways',
+    'The touch pad beside the keys, left to right (`pad.x`).',
+    bothWays: true,
+  ),
+  Mover(
+    'pady',
+    'Pad, up and down',
+    'The touch pad beside the keys, bottom to top (`pad.y`).',
+    bothWays: true,
+  ),
 ];
 
 /// [from] turns [to] by [by] of its whole travel (1: from one end of the
@@ -59,11 +83,15 @@ class Link {
   static bool canMove(Param p) =>
       p.choices == null &&
       p.section != 'zone' &&
+      p.section != 'seq' &&
+      p.section != 'pad' &&
       !const {
         'voice.notes',
         'voice.unison',
         'rec.root',
         'rec.copies',
+        'arp.octaves',
+        'arp.steps',
       }.contains(p.id) &&
       !Recording.controls.contains(p.id);
 

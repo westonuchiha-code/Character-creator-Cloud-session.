@@ -1,0 +1,31 @@
+{
+  "format": "synth-sound/1",
+  "name": "Low blast",
+  "about": "Huge, slow low brass: something very big has arrived",
+  "kind": "Brass",
+  "voice": {"volume": -8.0, "unison": 6, "detune": 20, "spread": 0.9, "drift": 0.5, "velocity": 0.2},
+  "osc1": {"wave": "saw", "level": 0.6},
+  "osc2": {"wave": "saw", "level": 0.5, "semis": -12},
+  "osc3": {"wave": "saw", "level": 0.25, "semis": 7},
+  "filter": {"cutoff": 240, "resonance": 0.12, "drive": 0.65, "envelope": 3.2},
+  "amp": {"attack": 0.02, "decay": 3, "sustain": 0.6, "release": 1.2},
+  "fenv": {"attack": 0.25, "decay": 2, "sustain": 0.35, "release": 0.8},
+  "dirt": {"drive": 10, "tone": 6000},
+  "room": {"mix": 0.32, "time": 4, "size": 0.95},
+  "links": [
+    {"from": "finger", "to": "filter.cutoff", "by": 0.18},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "filter.drive", "by": 0.4}
+  ],
+  "play": [
+    {"note": "F3", "at": 0, "for": 0.35, "velocity": 0.9},
+    {"note": "Bb3", "at": 0.02, "for": 0.35, "velocity": 0.9},
+    {"note": "D4", "at": 0.04, "for": 0.35, "velocity": 0.9},
+    {"note": "F3", "at": 0.5, "for": 0.2, "velocity": 0.7},
+    {"note": "Bb3", "at": 0.52, "for": 0.2, "velocity": 0.7},
+    {"note": "D4", "at": 0.54, "for": 0.2, "velocity": 0.7},
+    {"note": "G3", "at": 0.75, "for": 1.6, "velocity": 1},
+    {"note": "C4", "at": 0.77, "for": 1.6, "velocity": 1},
+    {"note": "E4", "at": 0.79, "for": 1.6, "velocity": 1}
+  ]
+}

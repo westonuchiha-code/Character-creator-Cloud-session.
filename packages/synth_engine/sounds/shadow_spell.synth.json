@@ -1,0 +1,23 @@
+{
+  "format": "synth-sound/1",
+  "name": "Shadow spell",
+  "about": "Something dark folds in on itself",
+  "kind": "Game effects",
+  "voice": {"volume": 3.9, "notes": 1, "unison": 5, "detune": 35, "spread": 1, "drift": 0.6},
+  "osc1": {"wave": "saw", "level": 0.5},
+  "morph": {"level": 0.4, "wave": "growl", "place": 0.2, "menv": 0.6},
+  "mix": {"noise": 0.3, "colour": 0.4},
+  "menv": {"attack": 1.2, "decay": 0.4, "sustain": 0, "pitch": -12},
+  "filter": {"type": "smooth_band", "cutoff": 300, "resonance": 0.5, "envelope": 2.6, "keys": 0},
+  "filter2": {"type": "smooth_band", "route": "beside", "cutoff": 2200, "resonance": 0.5, "envelope": -2.6, "keys": 0},
+  "fenv": {"attack": 1.2, "decay": 0.5, "sustain": 0.2},
+  "amp": {"attack": 0.25, "decay": 0.8, "sustain": 0.8, "release": 0.7},
+  "room": {"mix": 0.45, "time": 4, "dark": 0.5},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
+  "play": [
+    {"note": "C2", "at": 0, "for": 1.5, "velocity": 1}
+  ]
+}

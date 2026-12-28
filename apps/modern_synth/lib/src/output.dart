@@ -18,6 +18,9 @@ abstract class SynthOutput {
   void allOff();
   void bend(double v);
   void wheel(double v);
+
+  /// The finger on a key slid up (to 1) or down (to -1) it.
+  void finger(int key, double v);
   void patch(Patch p);
 
   /// A recording and that of its second sound for each layer, the sound
@@ -93,6 +96,8 @@ _Do _bend(double v) =>
     (s) => s.synth.bend = v;
 _Do _wheel(double v) =>
     (s) => s.synth.wheel = v;
+_Do _finger(int key, double v) =>
+    (s) => s.synth.finger(key, v);
 _Do _patch(Patch p) => (s) {
   s
     ..patch = p
@@ -170,6 +175,8 @@ class LiveOutput implements SynthOutput {
   void bend(double v) => _send(_bend(v));
   @override
   void wheel(double v) => _send(_wheel(v));
+  @override
+  void finger(int key, double v) => _send(_finger(key, v));
   @override
   void patch(Patch p) => _send(_patch(p));
   @override

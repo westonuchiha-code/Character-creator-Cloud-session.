@@ -1,0 +1,27 @@
+{
+  "format": "synth-sound/1",
+  "name": "Pipes on the wind",
+  "about": "A row of pipes blown softly, more air than note",
+  "kind": "Winds",
+  "voice": {"volume": 8.8, "velocity": 0.4, "drift": 0.5},
+  "osc1": {"wave": "triangle", "level": 0.8},
+  "mix": {"noise": 0.55, "colour": 0.6},
+  "filter": {"type": "smooth_band", "cutoff": 700, "resonance": 0.55, "keys": 1},
+  "amp": {"attack": 0.06, "decay": 0.7, "sustain": 0.45, "release": 0.35},
+  "menv": {"decay": 0.1, "noise": 0.4},
+  "echo": {"mix": 0.2, "time": 0.36, "feedback": 0.4},
+  "room": {"mix": 0.36, "time": 3.2},
+  "links": [
+    {"from": "finger", "to": "filter.cutoff", "by": 0.18},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "room.mix", "by": 0.4}
+  ],
+  "play": [
+    {"note": "E4", "at": 0, "for": 0.5, "velocity": 0.7},
+    {"note": "G4", "at": 0.55, "for": 0.3, "velocity": 0.7},
+    {"note": "A4", "at": 0.9, "for": 0.8, "velocity": 0.9},
+    {"note": "C5", "at": 1.75, "for": 0.3, "velocity": 0.7},
+    {"note": "B4", "at": 2.1, "for": 0.6, "velocity": 0.8},
+    {"note": "E5", "at": 2.75, "for": 1.6, "velocity": 0.95}
+  ]
+}

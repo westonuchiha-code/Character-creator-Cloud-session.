@@ -1,0 +1,24 @@
+{
+  "format": "synth-sound/1",
+  "name": "He is coming",
+  "about": "Low, hard and always the same: a boss's own figure",
+  "kind": "Patterns",
+  "voice": {"volume": -0.5, "notes": 1, "unison": 3, "detune": 14},
+  "osc1": {"wave": "saw", "level": 0.6},
+  "osc2": {"wave": "saw", "level": 0.4, "semis": -12},
+  "filter": {"cutoff": 700, "envelope": 2.4, "drive": 0.55},
+  "fenv": {"attack": 0.001, "decay": 0.1, "sustain": 0.15},
+  "amp": {"attack": 0.002, "decay": 0.25, "sustain": 0.35, "release": 0.05},
+  "tempo": {"bpm": 148},
+  "arp": {"mode": "together", "length": "1/16", "gate": 0.75},
+  "seq": {"touch": [1, 0.6, 0.6, 1, 0.6, 0.6, 1, 0.6, 1, 0.6, 0.6, 1, 0.6, 0.6, 0.9, 0.9], "shift": [0, 0, 0, 3, 0, 0, 1, 0, 0, 0, 0, 6, 0, 0, 5, 3]},
+  "dirt": {"drive": 8, "tone": 4500},
+  "room": {"mix": 0.14, "time": 1},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "echo.mix", "by": 0.35}
+  ],
+  "play": [
+    {"note": "D2", "at": 0, "for": 4, "velocity": 1}
+  ]
+}

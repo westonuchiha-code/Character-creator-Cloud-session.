@@ -112,6 +112,8 @@ void main() {
           },
           'filter.cutoff': 2000, 'filter.envelope': 1, 'filter.velocity': 1,
           'filter.keys': 0.5, 'filter.resonance': 0.4, 'filter.drive': 0.4,
+          'filter2.type': 1, 'filter2.mix': 0.5, 'filter2.keys': 0.5, //
+          'filter2.envelope': 1, 'filter2.velocity': 1,
           for (final e in ['amp', 'fenv', 'menv']) ...{
             '$e.attack': 0.05, '$e.decay': 0.1, '$e.sustain': 0.5, //
             '$e.release': 0.1,
@@ -151,16 +153,30 @@ void main() {
     }
 
     final plain = play(all);
+    // The pattern's own are heard where one plays and its row turns
+    // something.
+    const row = Link('steps', 'filter.cutoff', 0.4);
+    final arp = all.copyWith(
+      links: [row],
+      change: {
+        'tempo.bpm': 270, 'arp.mode': 2, 'arp.gate': 0.5, 'arp.swing': 0.4, //
+        'arp.chance': 0.8, 'arp.slide': 0.5, 'arp.steps': 2, 'seq.turn2': 1,
+      },
+    );
+    final plainArp = play(arp);
     final can = [
       for (final p in params)
         if (Link.canMove(p)) p.id,
     ];
     expect(can.length, greaterThan(150));
     for (final id in can) {
-      final x = play(all.copyWith(links: [Link('velocity', id, -0.3)]));
-      final y = play(all.copyWith(links: [Link('velocity', id, 0.3)]));
-      final a = rms([for (var i = 0; i < x.length; i++) x[i] - plain[i]]);
-      final b = rms([for (var i = 0; i < x.length; i++) y[i] - plain[i]]);
+      final own = const {'arp', 'tempo'}.contains(paramById[id]!.section);
+      final (from, was) = own ? (arp, plainArp) : (all, plain);
+      List<double> by(double by) =>
+          play(from.copyWith(links: [...from.links, Link('velocity', id, by)]));
+      final x = by(-0.3), y = by(0.3);
+      final a = rms([for (var i = 0; i < x.length; i++) x[i] - was[i]]);
+      final b = rms([for (var i = 0; i < x.length; i++) y[i] - was[i]]);
       expect(math.max(a, b), greaterThan(1e-5), reason: id);
       expect(x.every((v) => v.isFinite) && y.every((v) => v.isFinite), isTrue);
     }

@@ -1,0 +1,26 @@
+{
+  "format": "synth-sound/1",
+  "name": "Hand clap",
+  "about": "A few hands, nearly together",
+  "kind": "Drums",
+  "voice": {"volume": 12.0, "notes": 1, "drift": 0, "velocity": 0.4},
+  "osc1": {"level": 0},
+  "mix": {"noise": 1, "colour": 0.9},
+  "filter": {"type": "smooth_band", "cutoff": 1500, "resonance": 0.15, "keys": 0},
+  "amp": {"attack": 0.001, "decay": 0.35, "sustain": 0, "release": 0.12},
+  "lfo1": {"shape": "saw_down", "rate": 60, "level": 0.9, "restart": "on"},
+  "menv": {"attack": 0.055, "decay": 0.01, "sustain": 1},
+  "room": {"mix": 0.22, "time": 0.6, "size": 0.3},
+  "links": [
+    {"from": "menv", "to": "lfo1.level", "by": -0.9},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "filter.resonance", "by": 0.35}
+  ],
+  "play": [
+    {"note": "C4", "at": 0, "for": 0.15, "velocity": 1},
+    {"note": "C4", "at": 0.5, "for": 0.15, "velocity": 0.8},
+    {"note": "C4", "at": 0.75, "for": 0.1, "velocity": 0.4},
+    {"note": "C4", "at": 1, "for": 0.15, "velocity": 1},
+    {"note": "C4", "at": 1.5, "for": 0.2, "velocity": 1}
+  ]
+}

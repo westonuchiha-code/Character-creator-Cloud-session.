@@ -39,6 +39,7 @@ dependencies:
     path: ../../packages/app_shell
   audio_kit:
     path: ../../packages/audio_kit
+  ffi: ^2.2.0
   file_selector: ^1.1.0
   flutter_soloud: 5.3.2 # pinned: experimental real-time stream API
   synth_engine:

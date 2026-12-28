@@ -2,6 +2,7 @@
   "format": "synth-sound/1",
   "name": "Bell to choir",
   "about": "Struck like a bell, and the ring turns into voices",
+  "kind": "Bells",
   "voice": {"volume": -5, "velocity": 0.3, "drift": 0.25, "notes": 10},
   "osc1": {"level": 0},
   "fm": {"level": 0.85, "wiring": "three_pairs", "keys": 0.2},
@@ -16,7 +17,9 @@
   "menv": {"attack": 2.6, "decay": 3, "sustain": 1, "release": 3},
   "room": {"mix": 0.3, "time": 3.5, "size": 0.75, "dark": 0.3},
   "links": [
-    {"from": "menv", "to": "blend.place", "by": 1}
+    {"from": "menv", "to": "blend.place", "by": 1},
+    {"from": "padx", "to": "fm.depth", "by": 0.3},
+    {"from": "pady", "to": "room.mix", "by": 0.4}
   ],
   "second": {
     "name": "Choir",
@@ -29,7 +32,8 @@
     "lfo1": {"shape": "wander", "rate": 0.6},
     "lfo2": {"rate": 4.8, "pitch": 0.08},
     "ensemble": {"mix": 0.45, "rate": 0.4, "depth": 0.5},
-    "room": {"mix": 0.4, "time": 4, "size": 0.8, "dark": 0.3}
+    "room": {"mix": 0.4, "time": 4, "size": 0.8, "dark": 0.3},
+    "links": [{"from": "padx", "to": "filter.cutoff", "by": 0.22}, {"from": "pady", "to": "room.mix", "by": 0.4}]
   },
   "play": [
     {"note": "D4", "at": 0, "for": 6, "velocity": 0.8},

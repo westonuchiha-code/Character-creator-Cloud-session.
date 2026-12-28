@@ -1,0 +1,22 @@
+{
+  "format": "synth-sound/1",
+  "name": "Turbo whistle",
+  "about": "Air pressed too hard, then let out",
+  "kind": "Game effects",
+  "voice": {"volume": 5.8, "notes": 1, "drift": 0.3},
+  "osc1": {"wave": "sine", "level": 0.3},
+  "mix": {"noise": 0.7, "colour": 0.9},
+  "menv": {"attack": 0.8, "decay": 0.1, "sustain": 0, "pitch": 11},
+  "filter": {"type": "smooth_band", "cutoff": 1700, "resonance": 0.75, "envelope": 1.3, "keys": 0},
+  "filter2": {"type": "smooth_high", "cutoff": 900, "keys": 0},
+  "fenv": {"attack": 0.8, "decay": 0.12, "sustain": 0},
+  "amp": {"attack": 0.5, "decay": 0.3, "sustain": 0.8, "release": 0.28},
+  "lfo1": {"shape": "square", "rate": 26, "level": 0.15},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
+  "play": [
+    {"note": "C5", "at": 0, "for": 0.9, "velocity": 1}
+  ]
+}

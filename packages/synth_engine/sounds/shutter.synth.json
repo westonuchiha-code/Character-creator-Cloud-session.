@@ -1,0 +1,21 @@
+{
+  "format": "synth-sound/1",
+  "name": "Camera shutter",
+  "about": "Two quick clicks and a small motor",
+  "kind": "Game effects",
+  "voice": {"volume": 7.9, "notes": 2, "drift": 0.1},
+  "osc1": {"wave": "pulse", "level": 0.25, "semis": 12, "width": 0.2},
+  "mix": {"noise": 0.8, "colour": 0.75},
+  "filter": {"type": "smooth_band", "cutoff": 3200, "resonance": 0.15, "keys": 0},
+  "amp": {"attack": 0.001, "decay": 0.028, "sustain": 0, "release": 0.015},
+  "tempo": {"bpm": 200},
+  "arp": {"mode": "together", "length": "1/16", "gate": 0.4},
+  "seq": {"touch": [1, 0.75, 0.25, 0.25, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "shift": [0, -5, 7, 7]},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
+  "play": [
+    {"note": "C4", "at": 0, "for": 0.2, "velocity": 1}
+  ]
+}

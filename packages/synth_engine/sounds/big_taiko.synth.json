@@ -1,0 +1,25 @@
+{
+  "format": "synth-sound/1",
+  "name": "War drum",
+  "about": "A drum as tall as a man, in the open air",
+  "kind": "Drums",
+  "voice": {"volume": 1.5, "notes": 3, "drift": 0.3},
+  "osc1": {"wave": "sine", "level": 0.85},
+  "osc2": {"wave": "triangle", "level": 0.35, "semis": 8},
+  "mix": {"noise": 0.35, "colour": 0.3},
+  "filter": {"cutoff": 700, "envelope": 2.4, "velocity": 1.4, "drive": 0.4},
+  "fenv": {"attack": 0.001, "decay": 0.09, "sustain": 0},
+  "amp": {"attack": 0.001, "decay": 1, "sustain": 0, "release": 0.6},
+  "menv": {"decay": 0.06, "pitch": 9, "noise": 0.7},
+  "room": {"mix": 0.28, "time": 2.4, "size": 0.8},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
+  "play": [
+    {"note": "C2", "at": 0, "for": 0.4, "velocity": 1},
+    {"note": "C2", "at": 0.8, "for": 0.2, "velocity": 0.6},
+    {"note": "C2", "at": 1.1, "for": 0.2, "velocity": 0.7},
+    {"note": "C2", "at": 1.4, "for": 0.6, "velocity": 1}
+  ]
+}

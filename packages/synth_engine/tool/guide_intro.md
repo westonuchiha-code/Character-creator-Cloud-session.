@@ -26,6 +26,12 @@ It prints one line for each file:
 
     --out FILE or FOLDER      where the WAV goes
     --notes "C3 E3@0.5:2:0.9" play these: note, @start, :length, :velocity (0 to 1)
+    --moves "wheel@1:2=1"     the wheel goes up between second 1 and 2; also `bend@0.5=-1`,
+                              and `C4@0.5=0.8`: the finger on C4 slides up its key
+                              (`padx` and `pady` are the touch pad, -1 to 1)
+    --loop 2                  a loop of so many bars that begins where it ends (see Patterns)
+    --versions 5 --apart 0.4  so many versions, each a little different: NAME_1.wav, NAME_2.wav, ...
+    --across C2-C6/3          every third key from C2 to C6, a file each: NAME_C2.wav, NAME_Ds2.wav, ...
     --set filter.cutoff=900   try a change without editing the file; as many as you like
     --link "wheel>filter.cutoff=0.4"  let something move a control; as many as you like
     --second FILE.json        another sound it turns into (see below)
@@ -37,12 +43,41 @@ It prints one line for each file:
 A mistake in a sound file (a name that doesn't exist, a value out of
 range) stops it with a message that says what would be right.
 
+## Ready sounds
+
+`sounds/sounds.json` lists every ready sound on a line of its own: its file
+(`sounds/<id>.synth.json`), name, kind and what it is like. Look for one there
+before starting from nothing:
+
+    grep -i '"kind":"Bass"' sounds/sounds.json
+    dart run synth_engine:synth sounds/coin_up.synth.json --out /tmp/coin.wav
+
+A step, a hit or a coin that is heard again and again wants several versions,
+and the game takes another one each time:
+
+    dart run synth_engine:synth sounds/body_blow.synth.json --versions 5 --out /tmp/hits
+
+The first is the sound as it is. For a game that plays notes itself, `--across
+C2-C6/3 --notes "C4:1.5"` gives the instrument key by key; a key between two
+files is the nearest one played a semitone faster or slower.
+
+Without `--notes` each plays what shows it off; a game effect plays itself once,
+at its own length. Other notes and lengths give other versions of it, and `--set`
+changes it further. Kinds: KINDS.
+
+The drums play their own drum on C4 (kicks on C2). `four_piece_kit` has a kick
+below C3, a snare on C3 to B3, a closed hat on C4 to B4 and an open one above.
+
+After adding a file, or changing a name, kind or description:
+`dart run tool/sounds.dart`.
+
 ## A sound file
 
     {
       "format": "synth-sound/1",
       "name": "Round bass",
       "about": "what it is, in plain words",
+      "kind": "Bass",
       "osc1": {"wave": "saw", "level": 0.75},
       "filter": {"cutoff": 620, "envelope": 3.6},
       "play": [{"note": "E1", "at": 0, "for": 0.5, "velocity": 0.9}]
@@ -168,6 +203,38 @@ wobbles' own controls too. To use the wheel for something else than
 vibrato, set `voice.wheel` to 0; to bend the whole sound use
 `voice.tune`.
 
+## Patterns: it plays by itself
+
+    "tempo": {"bpm": 96},
+    "arp": {"mode": "together", "length": "1/16", "steps": 8, "gate": 0.5},
+    "seq": {
+      "touch": [1, 0, 0.6, 1, 0, 0.7, 1, 0.4],
+      "shift": [0, 0, 0, 12, 0, 0, 7, 10],
+      "tie": [0, 0, 0, 1],
+      "turn": [0, 0, 0.5, 1, 0, -0.5, 0, 0.8]
+    },
+    "links": [{"from": "steps", "to": "filter.cutoff", "by": 0.3}]
+
+Hold a key and it plays the rows, one step after another. What it makes of
+the keys is `arp.mode`: with one key held, `together` plays a line of its own
+from `shift`; with a chord, `up`, `down` and the like go through its notes.
+`held` leaves the notes alone and only moves what is linked to `steps`, for a
+pad that breathes in time. Rows hold up to 16 steps, `arp.steps` says how many
+are used, and what a row leaves out has its default (`touch` 1, the rest 0).
+
+- A line that slides as an old acid bass does: `voice.notes` 1,
+  `voice.glide` 0.06, and a `tie` on the steps that slide into the next.
+- Bass and chords from one hand: two layers with their own `zone` and their
+  own pattern. They keep to one beat, at the first sound's tempo.
+- `echo.sync`, `lfo1.sync`, `lfo2.sync` and `chop.sync` take a note length, so
+  they keep time too; they need no pattern for it. For a wobble that begins
+  with the key, set its `restart` to `on`.
+- A loop for a game: `--notes "A2 C3 E3" --loop 2` holds them for two bars at
+  the sound's tempo and gives a WAV that begins where it ends, with the echo
+  of one round heard in the next. Rows of 16, 8, 4 or 2 sixteenths fit.
+- In a tune, set the tempo of the part's sound to the tune's:
+  `"set": {"tempo.bpm": 96}`.
+
 ## Turning one sound into another
 
     "blend": {"place": 0.5},
@@ -240,6 +307,18 @@ WIRINGS
   starts, then `morph.menv` (envelope 3) or `morph.lfo` (wobble 1) to
   travel. `vowels` and `choir` talk, `growl` and `metal` are for beasts
   and machines, `sync` and `fold` bite.
+- **Two filters**: `filter2.type` anything but `off`. A high filter `after` a
+  low one leaves a band whose two edges move apart. Two `band` filters `beside`
+  each other are two peaks, as a mouth has; give one's `envelope` a plus and the
+  other's a minus and they cross.
+- **Pulses and rounds**: `amp.loop` or `fenv.loop` on repeats attack, hold and
+  decay while the key is down: an engine, a siren, a heartbeat. `rise` above 0
+  makes a build-up that rushes at the end.
+- **Something that answers**: a layer with `voice.delay` is heard whole that much
+  later, however short the key press: a thunder after the flash, a second clang.
+  `{"from": "chance", "to": "voice.delay", "by": 0.01}` puts each note a little off.
+- **For the touch pad**: links from `padx` and `pady`. Pick two things that are
+  worth moving by hand; `pad.x` and `pad.y` say where it was left.
 - **A creature from a recording**: `rec.semis` down 5 to 12, `rec.stretch`
   1.5 to 3, `rec.copies` 2 or 3 with `rec.apart` 12, `filter.drive`,
   `menv.pitch` a few semitones for the snarl, a little `room`.
