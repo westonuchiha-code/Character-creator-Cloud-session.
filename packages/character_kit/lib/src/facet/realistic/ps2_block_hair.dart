@@ -154,7 +154,9 @@ extension Ps2BlockHair on Ps2Model {
         );
         var p = _add(w[m], _mul(_sub(w[m + 1], w[m]), q));
         if (close > 0 && _heightOf(p) > -0.05) {
-          final skin = _skinUnder(p, -0.0015);
+          // (All the way in, its edge is in the head itself: the hair on the
+          // head grows into it, with no lip.)
+          final skin = _skinUnder(p, close >= 1 ? 0.0015 : -0.0015);
           p = _add(p, _mul(_sub(skin, p), close * rSmooth(from, 1, t)));
         }
         at[i * cols + j] = p;
@@ -225,7 +227,7 @@ extension Ps2BlockHair on Ps2Model {
     const inn = PlainAtlas.inner;
     final k = f.headH;
     final rimIds = <int>[], rimUv = <(double, double)>[];
-    final onSkin = <bool>[];
+    final onSkin = <bool>[], buried = <bool>[];
     final rowsOf = [<V3>[], <V3>[], <V3>[]];
     for (final c in rim) {
       final p = at[c], h = _heightOf(p);
@@ -233,6 +235,9 @@ extension Ps2BlockHair on Ps2Model {
       final far = _len(_sub(skin, p));
       final on = far <= 2.2 * b.edge * _size && h > 0.03;
       onSkin.add(on);
+      buried.add(
+        c >= rows * cols && LowHair._tab(b.close, all[c % cols].$1) >= 1,
+      );
       rowsOf[0].add(p);
       if (on) {
         rowsOf[1].add(skin);
@@ -275,7 +280,9 @@ extension Ps2BlockHair on Ps2Model {
           )
           ..uv = rimUv
           ..mid = mid
-          ..hole = (i, j) => i == 1 && onSkin[j] && onSkin[j + 1];
+          ..hole = (i, j) =>
+              (i == 1 && onSkin[j] && onSkin[j + 1]) ||
+              (buried[j] && buried[j + 1]);
     // (Seen from under and from within alike.)
     hairSheets
       ..add(edge())
