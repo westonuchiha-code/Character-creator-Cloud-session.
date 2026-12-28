@@ -70,7 +70,13 @@ class _Hum implements Source {
 
 void main() {
   test('a knob turned while a note sounds is a slope, not a click', () {
-    const base = {'osc1.wave': 0.0, 'filter.type': 0.0, 'voice.spread': 0.0};
+    const base = {
+      'osc1.wave': 0.0,
+      'filter.type': 0.0,
+      'voice.spread': 0.0,
+      // The note's own start comes back before the knob is turned.
+      'echo.time': 0.3,
+    };
     for (final (id, a, b) in [
       ('osc1.level', 0.8, 0.3),
       ('filter.cutoff', 400.0, 3000.0),
@@ -81,6 +87,13 @@ void main() {
       ('dirt.drive', 0.0, 4.0),
       ('room.mix', 0.0, 0.6),
       ('ensemble.mix', 0.0, 0.7),
+      ('eq.low', 0.0, 9.0),
+      ('eq.mid', 0.0, -12.0),
+      ('eq.high', 9.0, 0.0),
+      ('phaser.mix', 0.0, 0.8),
+      ('phaser.mix', 0.8, 0.0),
+      ('echo.mix', 0.0, 0.7),
+      ('echo.mix', 0.7, 0.0),
     ]) {
       final s = Synth()..use(clean({...base, id: a}));
       s.noteOn(57, 0.8);
@@ -88,7 +101,8 @@ void main() {
         if (i == 1000) s.use(clean({...base, id: b}));
       });
       // The first version jumped by 12 to 460 times a pure tone's bend.
-      expect(corner(x, 15000, 20000, 220), lessThan(3), reason: id);
+      final sharp = corner(x, 15000, 20000, 220);
+      expect(sharp, lessThan(3), reason: '$id: $sharp');
       // And it gets there.
       final end = run(s, 600);
       final t = Synth()..use(clean({...base, id: b}));
@@ -96,9 +110,9 @@ void main() {
       final want = run(t, 2600);
       expect(
         db(rms(end, 6000) / rms(want, 38000)),
-        // (The ensemble's copies and the reverb's delays are somewhere
-        // else in their wander.)
-        closeTo(0, id == 'ensemble.mix' || id == 'room.mix' ? 3 : 0.5),
+        // (The ensemble's copies, the reverb's delays and the phaser are
+        // somewhere else in their wander.)
+        closeTo(0, RegExp('ensemble|room|phaser').hasMatch(id) ? 3 : 0.5),
         reason: id,
       );
     }

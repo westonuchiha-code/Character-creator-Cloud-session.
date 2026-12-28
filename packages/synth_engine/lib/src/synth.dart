@@ -129,6 +129,15 @@ final _pCopies = Settings.at('rec.copies'), _pApart = Settings.at('rec.apart');
 final _pDirt = Settings.at('dirt.drive'), _pTone = Settings.at('dirt.tone');
 final _pEns = Settings.at('ensemble.mix'), _pRoom = Settings.at('room.mix');
 final _pVolume = Settings.at('voice.volume');
+const _atPhaser = 4; // its mix, in _pChain
+final _pChain = [
+  for (final id in const [
+    'eq.low', 'eq.mid', 'eq.midFreq', 'eq.high', //
+    'phaser.mix', 'phaser.rate', 'phaser.feedback',
+    'echo.mix', 'echo.time', 'echo.feedback', 'echo.dark',
+  ])
+    Settings.at(id),
+];
 
 /// Three oscillators, sub, noise, ring and cross mod, stacked in unison.
 class AnalogSource implements Source {
@@ -702,6 +711,8 @@ class Synth {
   final Limiter _limiter;
   final FxChain _chain;
   final _dirt = Dirt();
+  final _tuned = Float64List(_pChain.length)..fillRange(0, _pChain.length, -1);
+  final _bit = Float32List(step * 2);
 
   /// How far the controls slide each step: most of the way in 20 ms.
   final double _glide;
@@ -737,33 +748,65 @@ class Synth {
     for (final v in _voices) {
       if (!v.idle) v.set = _set;
     }
-    var i = 0;
-    EffectSpec fx(EffectKind k, bool on, Map<String, double> v) =>
-        EffectSpec(k, values: v, on: on, id: ++i);
+    _tune();
+  }
+
+  /// Sets tone, phaser and echo to where their controls are now. One that
+  /// does nothing is left out, and starts empty when it comes back.
+  void _tune() {
+    final s = _set.now;
+    var same = true;
+    for (var i = 0; i < _pChain.length; i++) {
+      if (_tuned[i] == s[_pChain[i]]) continue;
+      _tuned[i] = s[_pChain[i]];
+      same = false;
+    }
+    if (same) return;
+    if (_tuned[_atPhaser] > 0 && _chain.effect(2) == null && sounding > 0) {
+      // It comes in from nothing, not already at its first step.
+      _chain.configure([
+        ..._chain.specs,
+        EffectSpec(EffectKind.phaser, id: 2, values: {'mix': 0}),
+      ]);
+    }
+    final [
+      low,
+      mid,
+      midFreq,
+      high,
+      pMix,
+      pRate,
+      pBack,
+      eMix,
+      time,
+      eBack,
+      dark,
+    ] = _tuned;
     _chain.configure([
-      fx(
-        EffectKind.eq,
-        p['eq.low'] != 0 || p['eq.mid'] != 0 || p['eq.high'] != 0,
-        {
-          'low': p['eq.low'],
-          'mid': p['eq.mid'],
-          'midFreq': p['eq.midFreq'],
-          'high': p['eq.high'],
-        },
-      ),
-      fx(EffectKind.phaser, p['phaser.mix'] > 0, {
-        'rate': p['phaser.rate'],
-        'depth': 0.8,
-        'feedback': p['phaser.feedback'],
-        'mix': p['phaser.mix'],
-      }),
-      fx(EffectKind.echo, p['echo.mix'] > 0, {
-        'time': p['echo.time'] * 1000,
-        'feedback': p['echo.feedback'],
-        'damp': p['echo.dark'],
-        'pingpong': 1,
-        'mix': p['echo.mix'],
-      }),
+      if (low != 0 || mid != 0 || high != 0)
+        EffectSpec(
+          EffectKind.eq,
+          id: 1,
+          values: {'low': low, 'mid': mid, 'midFreq': midFreq, 'high': high},
+        ),
+      if (pMix > 0)
+        EffectSpec(
+          EffectKind.phaser,
+          id: 2,
+          values: {'rate': pRate, 'depth': 0.8, 'feedback': pBack, 'mix': pMix},
+        ),
+      if (eMix > 0)
+        EffectSpec(
+          EffectKind.echo,
+          id: 3,
+          values: {
+            'time': time * 1000,
+            'feedback': eBack,
+            'damp': dark,
+            'pingpong': 1,
+            'mix': eMix,
+          },
+        ),
     ]);
   }
 
@@ -848,8 +891,12 @@ class Synth {
       _dirt.process(_l, _r, _over, s[_pDirt], s[_pTone], rate * 2.0);
       _halve[0].run(_l, out, at, 0);
       _halve[1].run(_r, out, at, 1);
+      _tune();
+      if (_chain.specs.isEmpty) continue;
+      _bit.setRange(0, step * 2, out, at * 2);
+      _chain.process(_bit, step);
+      out.setRange(at * 2, (at + step) * 2, _bit);
     }
-    _chain.process(out, frames);
     _ensemble.process(out, frames, s[_pEns], s[_pEns + 1], s[_pEns + 2]);
     _room.process(
       out,
