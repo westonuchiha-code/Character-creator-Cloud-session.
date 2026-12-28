@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'patch.dart';
+import 'recording.dart';
 import 'synth.dart';
 import 'wav.dart';
 
@@ -16,7 +17,11 @@ Audio render(
   int rate = 44100,
   int seed = 1,
 }) {
-  final synth = Synth(rate: rate, seed: seed)..use(p, audio: recording);
+  final synth = Synth(rate: rate, seed: seed)
+    ..use(
+      p,
+      recording: recording == null ? null : Recording.prepare(recording, p),
+    );
   final play = notes ?? p.play;
   if (play.isEmpty) throw ArgumentError('no notes to play');
   final events =

@@ -12,7 +12,6 @@ import 'params.dart';
 import 'patch.dart';
 import 'recording.dart';
 import 'space.dart';
-import 'wav.dart';
 
 /// Output samples between two looks at the envelopes and controls.
 const step = 16;
@@ -533,7 +532,6 @@ class Synth {
   final _l = Float64List(_over), _r = Float64List(_over);
 
   Patch _patch = Patch(name: 'Init');
-  Audio? _audio;
   Recording? _recording;
   late Settings _set = Settings(_patch, null);
   final _held = <int>[];
@@ -550,16 +548,12 @@ class Synth {
   /// How far the limiter had to pull down since the start (1: not once).
   double get limited => _limiter.lowest;
 
-  /// Changes the sound; notes already sounding change with it. [audio]
-  /// is the recording it uses.
-  void use(Patch p, {Audio? audio}) {
-    final again =
-        !identical(audio, _audio) ||
-        Recording.controls.any((c) => p[c] != _patch[c]);
-    if (again) {
-      _recording = audio == null ? null : Recording.prepare(audio, p);
-    }
-    _audio = audio;
+  /// Changes the sound; notes already sounding change with it.
+  /// [recording] is the one it plays, made ready with
+  /// [Recording.prepare] (do that off the audio thread: it takes a
+  /// moment).
+  void use(Patch p, {Recording? recording}) {
+    _recording = recording;
     _patch = p;
     _set = Settings(p, _recording);
     for (final v in _voices) {
