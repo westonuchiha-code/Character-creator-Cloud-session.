@@ -256,6 +256,29 @@ void main() {
     });
   }
 
+  test('every mark shows in the finished picture, on a light and a very '
+      'dark skin', () {
+    for (final tone in const [0, 25]) {
+      final d = RealisticDesign.dressed(sex: RealisticSex.female)
+          .copyWith(face: RFaceLook(head: 0, tone: tone));
+      final low = RealisticBody.build(d).ps2!;
+      final plain = Ps2Picture.of(low, d.face).rgba;
+      for (final k in SkinMarkKind.values) {
+        final on = _on(d.copyWith(skinMarks: [_m(k, 'cheekL')]));
+        final p = Ps2Picture.of(low, d.face, marks: on).rgba;
+        var seen = 0;
+        for (var i = 0; i < p.length; i += 4) {
+          final far = [
+            for (var c = 0; c < 3; c++) (p[i + c] - plain[i + c]).abs(),
+          ].reduce(math.max);
+          // (A dark skin's own steps are smaller.)
+          if (far > (tone == 0 ? 20 : 12)) seen++;
+        }
+        expect(seen, greaterThan(12), reason: '${k.name} on skin $tone');
+      }
+    }
+  });
+
   test('no marks: the file is as it was; with: in its picture and extras, '
       'an arm\'s on that arm alone', () {
     for (final sex in RealisticSex.values) {

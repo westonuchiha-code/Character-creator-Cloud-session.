@@ -1,0 +1,49 @@
+{
+  "format": "synth-tune/1",
+  "name": "Beethoven's C minor: boss fight",
+  "about": "The opening of the quartet and its last page, for a fight: a lead that sings over racing strings, a snarling bass and big drums",
+  "score": "../scores/beethoven_quartet_4.score.json",
+  "bpm": 140,
+  "play": [[1, 26], [285, 296]],
+  "human": 0.3,
+  "slowEnd": 0,
+  "parts": [
+    {"name": "Lead", "sound": "../../sounds/singing_lead.synth.json", "from": "Violin I", "take": "top", "level": 1.5, "touch": 1.3, "swell": [[1, 0.9], [14, 1], [26.9, 1], [27, 1.25]],
+     "set": {"voice.glide": 0.04, "voice.velocity": 0.75, "filter.velocity": 2}},
+    {"name": "Chords", "sound": "../sounds/driven_strings.synth.json", "from": "Violin I", "take": "rest", "level": -5, "touch": 1.1},
+    {"name": "Second", "sound": "../sounds/driven_strings.synth.json", "from": "Violin II", "level": -4, "touch": 1.2, "pan": -0.45},
+    {"name": "Middle", "sound": "../sounds/driven_strings.synth.json", "from": "Viola", "level": -4.5, "touch": 1.2, "pan": 0.45},
+    {"name": "Bass", "sound": "../../sounds/round_bass.synth.json", "from": "Violoncello", "level": -1, "touch": 1.25, "length": 0.85,
+     "set": {"filter.cutoff": 760, "filter.drive": 0.75}},
+    {"name": "Low growl", "sound": "../../sounds/growl_bass.synth.json", "from": "Violoncello", "level": -11, "touch": 1.2, "bars": [[14, 38]]},
+    {"name": "Hits", "sound": "../../sounds/big_hit.synth.json", "level": -7,
+     "patterns": [
+       {"bars": [[14, 14], [18, 18], [27, 27], [37, 37]], "every": 4, "notes": "C2@0:2:0.95"},
+       {"bars": [[26, 26]], "every": 4, "notes": "G1@0:0.8:0.9 G1@1:2:1"},
+       {"bars": [[38, 38]], "every": 4, "notes": "C2@0:3:1"}
+     ]},
+    {"name": "Kick", "sound": "../sounds/kick.synth.json", "level": -1,
+     "patterns": [
+       {"bars": [[6, 13]], "every": 4, "notes": "C2@0:0.5:0.75 C2@2:0.5:0.65"},
+       {"bars": [[14, 17]], "every": 4, "notes": "C2@0:0.5:0.95 C2@1:0.5:0.6 C2@2:0.5:0.95 C2@3:0.5:0.7"},
+       {"bars": [[18, 25]], "every": 4, "notes": "C2@0:0.5:0.95 C2@0.75:0.3:0.6 C2@1.5:0.5:0.75 C2@2.5:0.5:0.9"},
+       {"bars": [[27, 36]], "every": 2, "notes": "C2@0:0.5:0.95 C2@0.5:0.3:0.6 C2@1.5:0.3:0.75"},
+       {"bars": [[37, 37]], "every": 4, "notes": "C2@0:0.5:1 C2@2:0.5:1"},
+       {"bars": [[38, 38]], "every": 4, "notes": "C2@0:0.5:1"}
+     ]},
+    {"name": "Snare", "sound": "../sounds/snare.synth.json", "level": -3.5,
+     "patterns": [
+       {"bars": [[10, 13]], "every": 4, "notes": "F3@2:0.4:0.6"},
+       {"bars": [[17, 17]], "every": 4, "notes": "F3@2:0.2:0.5 F3@2.25:0.2:0.55 F3@2.5:0.2:0.65 F3@2.75:0.2:0.7 F3@3:0.2:0.8 F3@3.25:0.2:0.85 F3@3.5:0.2:0.9 F3@3.75:0.2:1"},
+       {"bars": [[18, 25]], "every": 4, "notes": "F3@1:0.4:0.9 F3@3:0.4:0.95 F3@3.75:0.2:0.4"},
+       {"bars": [[26, 26]], "every": 4, "notes": "F3@0:0.4:0.9 F3@1:0.4:1 F3@2.5:0.2:0.6 F3@2.75:0.2:0.65 F3@3:0.2:0.75 F3@3.25:0.2:0.8 F3@3.5:0.2:0.9 F3@3.75:0.2:1"},
+       {"bars": [[27, 36]], "every": 2, "notes": "F3@1:0.4:0.95"},
+       {"bars": [[37, 38]], "every": 4, "notes": "F3@0:0.4:1"}
+     ]},
+    {"name": "Hat", "sound": "../sounds/hat.synth.json", "level": -11, "pan": 0.25,
+     "patterns": [
+       {"bars": [[2, 13]], "every": 1, "notes": "C5@0:0.2:0.55 C5@0.5:0.2:0.35"},
+       {"bars": [[18, 25], [27, 36]], "every": 1, "notes": "C5@0:0.2:0.8 C5@0.25:0.1:0.35 C5@0.5:0.3:0.6 C5@0.75:0.1:0.35"}
+     ]}
+  ]
+}

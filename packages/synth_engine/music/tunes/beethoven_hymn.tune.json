@@ -1,0 +1,21 @@
+{
+  "format": "synth-tune/1",
+  "name": "Beethoven's hymn: a place to rest",
+  "about": "Beethoven's thanks for getting well, for a safe place at night: long still chords, glass over them, no drums",
+  "score": "../scores/beethoven_hymn.score.json",
+  "bpm": 80,
+  "play": [[1, 24]],
+  "human": 0.4,
+  "loudness": -18,
+  "slowEnd": 8,
+  "parts": [
+    {"name": "Glass", "sound": "../../sounds/glass_bell.synth.json", "from": "Violin I", "level": -3, "touch": 1, "length": 1, "pan": 0.1},
+    {"name": "Top", "sound": "../../sounds/warm_pad.synth.json", "from": "Violin I", "level": -2, "touch": 1.1, "length": 1.05,
+     "set": {"amp.attack": 0.3, "amp.release": 1.4, "fenv.attack": 0.8}},
+    {"name": "Middle", "sound": "../../sounds/warm_pad.synth.json", "from": ["Violin II", "Viola"], "level": -3, "length": 1.05,
+     "set": {"amp.attack": 0.35, "amp.release": 1.4, "filter.cutoff": 1200}},
+    {"name": "Low", "sound": "../../sounds/warm_pad.synth.json", "from": "Violoncello", "level": -4, "length": 1.05,
+     "set": {"amp.attack": 0.25, "amp.release": 1.2, "filter.cutoff": 700}},
+    {"name": "Stars", "sound": "../../sounds/frozen_stars.synth.json", "from": "Violin II", "take": "top", "shift": 12, "level": -15, "touch": 0.7, "bars": [[9, 24]]}
+  ]
+}

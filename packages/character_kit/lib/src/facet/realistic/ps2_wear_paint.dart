@@ -216,9 +216,7 @@ extension _WearPaint on _Ps2Painter {
       l += _Ps2Painter.crease(e, 0.014, 0.07);
     }
     if (f.female && front) {
-      // The shade under the chest.
-      final ey = (p.y - ch + 0.035) / 0.03;
-      l -= 0.1 * rBell(ey, 1) * rBell(ax - 0.06 * s, 0.05 * s);
+      l += _herChest(p, 0);
     }
     l -=
         0.2 *

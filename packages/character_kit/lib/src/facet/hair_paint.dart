@@ -514,6 +514,12 @@ const _roped = <PartPaint>{
   paintTwistHair,
 };
 
+/// Whether hair jewellery shows on [hair]: on ropes long enough to hang
+/// (cornrows' ends are too short: their braids are drawn from the rows of
+/// the picture above the jewels).
+bool hairTakesJewels(HairPart hair) =>
+    hair.paintHair != paintCornrowHair && _roped.contains(hair.paintHair);
+
 /// What cuffs and rings are made of.
 const hairJewelMetals = [
   Colorway('Gold', {ColorChannel.jewel: 0xFFE8B83C}),

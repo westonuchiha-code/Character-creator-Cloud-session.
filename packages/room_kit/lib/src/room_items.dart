@@ -257,23 +257,3 @@ Future<(Node, ui.Image)?> itemObjectNode(PlacedObject o) async {
   );
   return (make(part), page);
 }
-
-/// [m]'s page as a file wants it: straight (not premultiplied) ARGB.
-Uint32List straightPage(ItemModel m) {
-  final page = Uint32List(m.page.length);
-  for (var k = 0; k < page.length; k++) {
-    final c = m.page[k], a = c >>> 24;
-    if (a == 0) continue;
-    if (a == 255) {
-      page[k] = c;
-      continue;
-    }
-    int un(int v) => math.min(255, (v * 255 / a).round());
-    page[k] =
-        (a << 24) |
-        (un((c >> 16) & 0xFF) << 16) |
-        (un((c >> 8) & 0xFF) << 8) |
-        un(c & 0xFF);
-  }
-  return page;
-}

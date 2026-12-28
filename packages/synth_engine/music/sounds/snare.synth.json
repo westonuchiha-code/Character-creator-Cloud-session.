@@ -1,0 +1,15 @@
+{
+  "format": "synth-sound/1",
+  "name": "Snare",
+  "about": "A cracking drum with a short rattle, in a small room",
+  "voice": {"notes": 1, "drift": 0.1, "velocity": 0.6},
+  "osc1": {"wave": "triangle", "level": 0.26},
+  "osc2": {"wave": "sine", "level": 0.14, "semis": 7},
+  "mix": {"noise": 0.85, "colour": 1},
+  "filter": {"type": "ladder_low24", "cutoff": 15000, "resonance": 0, "drive": 0.4, "keys": 0},
+  "amp": {"attack": 0.001, "decay": 0.24, "sustain": 0, "release": 0.12},
+  "menv": {"attack": 0.001, "decay": 0.04, "sustain": 0, "pitch": 10, "noise": 0.5},
+  "dirt": {"drive": 5, "tone": 16000},
+  "eq": {"low": -1, "mid": 2, "midFreq": 1800, "high": 5},
+  "room": {"mix": 0.14, "time": 0.6, "size": 0.25}
+}

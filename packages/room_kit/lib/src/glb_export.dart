@@ -12,7 +12,8 @@ import 'dart:typed_data';
 
 import 'package:character_kit/facet.dart' show ExportBox, FacetLook, argbToPng;
 import 'package:engine3d/engine3d.dart';
-import 'package:item_kit/item_kit.dart' show Surf, itemAlpha, itemClearJson;
+import 'package:item_kit/item_kit.dart'
+    show Surf, itemAlpha, itemClearJson, straightPage;
 
 import 'build.dart';
 import 'catalogue.dart';

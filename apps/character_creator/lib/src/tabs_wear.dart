@@ -387,8 +387,9 @@ List<PageRow> _hairJewels(TabCtx ctx) => slotPage(
   // (On other hair they would not show: none are offered.)
   parts: takesHairJewels(ctx.d) ? null : const [],
   note: takesHairJewels(ctx.d)
-      ? 'Worn on the locs and braids of this hair.'
-      : 'These show on locs and braids: pick one of those under Hair.',
+      ? 'Worn on the locs, braids or twists of this hair.'
+      : 'These show on locs, box braids and twists: pick one of those under '
+            'Hair.',
 );
 
 // ------------------------------------------------------------ necklaces

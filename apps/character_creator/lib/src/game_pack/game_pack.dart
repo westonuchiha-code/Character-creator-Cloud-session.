@@ -407,16 +407,18 @@ const _effectsAfter = {
 };
 
 /// The library effects the clips of a file ([json]: its glTF) name in
-/// their `events`, and what is played after them. (An energy attack's
+/// their `events` and `effects` (a monster's), and what is played after them. (An energy attack's
 /// cues are not flipbooks: its pieces are in `energy/`.)
 Set<String> clipEffects(Map<String, Object?> json) {
   final library = {for (final (n, _) in allPackEffects()) n};
   final out = <String>{};
   for (final a in (json['animations'] as List?) ?? const []) {
     final clip = a as Map;
-    for (final e
-        in (((clip['extras'] as Map?)?['events'] as List?) ?? const [])
-            .cast<Map>()) {
+    final extras = clip['extras'] as Map?;
+    for (final e in [
+      ...?(extras?['events'] as List?)?.cast<Map>(),
+      ...?(extras?['effects'] as List?)?.cast<Map>(),
+    ]) {
       final name = e['effect'];
       if (!library.contains(name)) continue;
       out.add(name as String);
@@ -835,6 +837,9 @@ Future<PackResult> writeGamePack(
     final json = '$packEffectsFolder/$name.vfx.json';
     await fs.write('$folder/$png', sheet.png);
     await fs.write('$folder/$json', sheet.json);
+    for (final e in sheet.editable.values) {
+      await fs.write('$folder/$packEffectsFolder/${e.file}', e.bytes);
+    }
     // The racing and fire rigs that use it (a car's extras.racing.rigs
     // and extras.fire.rigs name them), each written once.
     for (final r in sheet.rigs.entries) {
@@ -849,6 +854,11 @@ Future<PackResult> writeGamePack(
       'bytes': sheet.png.length,
       'sidecars': {
         'vfx': {'file': json, 'bytes': sheet.json.length},
+        for (final e in sheet.editable.entries)
+          e.key: {
+            'file': '$packEffectsFolder/${e.value.file}',
+            'bytes': e.value.bytes.length,
+          },
       },
       if (sheet.rigs.isNotEmpty)
         'rigs': [

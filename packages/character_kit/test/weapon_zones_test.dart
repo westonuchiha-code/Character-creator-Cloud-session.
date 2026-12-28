@@ -1,6 +1,8 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:character_kit/facet.dart';
+import 'package:flutter/painting.dart' show HSVColor;
 import 'package:flutter_test/flutter_test.dart';
 
 /// The page's colours the mesh's triangles of [slot] are drawn in.
@@ -15,6 +17,21 @@ Set<int> _colours(WeaponModel m, WeaponSlot slot) {
     out.add(m.page[y * WeaponModel.pageW + x]);
   }
   return out;
+}
+
+/// What [d]'s .glb draws: its geometry and its picture.
+Uint8List _drawn(WeaponDesign d) {
+  final glb = exportGearGlb(d)!;
+  final at = 20 + ByteData.sublistView(glb).getUint32(12, Endian.little);
+  return Uint8List.sublistView(glb, at + 8);
+}
+
+bool _same(Uint8List a, Uint8List b) {
+  if (a.length != b.length) return false;
+  for (var i = 0; i < a.length; i++) {
+    if (a[i] != b[i]) return false;
+  }
+  return true;
 }
 
 void main() {
@@ -79,4 +96,71 @@ void main() {
         .withZoneColour(zone, 0xFF00FF00);
     expect(d.options, isEmpty);
   });
+
+  // Every zone in a colour of its own at once: each is in the exported
+  // file (its colour changed alone changes the file), however many there
+  // are.
+  void everyColourOut(WeaponDesign bare, List<WeaponZone> zones) {
+    int colour(int i) =>
+        0xFF000000 |
+        HSVColor.fromAHSV(
+          1,
+          i * 137.5 % 360,
+          i.isEven ? 0.9 : 0.6,
+          0.85,
+        ).toColor().toARGB32();
+    var all = bare;
+    for (final (i, z) in zones.indexed) {
+      all = all.withZoneColour(z, colour(i));
+    }
+    all = WeaponDesign.fromJson(jsonDecode(jsonEncode(all.toJson())))!;
+    final (bareFile, allFile) = (_drawn(bare), _drawn(all));
+    for (final (i, z) in zones.indexed) {
+      expect(all.zoneColour(z), colour(i), reason: '${bare.type} $z');
+      // (Drawn at all: some are a zone only once a material is chosen.)
+      if (_same(_drawn(bare.withZoneColour(z, colour(i))), bareFile)) continue;
+      expect(
+        _same(_drawn(all.withZoneColour(z, 0xFF123456)), allFile),
+        isFalse,
+        reason: '${bare.type}: the colour of $z is lost (${i + 1})',
+      );
+    }
+  }
+
+  test('no colour is lost, on any design', () {
+    for (final t in weaponTypes) {
+      final d = WeaponDesign(t.id);
+      everyColourOut(d, weaponZones(d));
+    }
+  }, timeout: const Timeout(Duration(minutes: 5)));
+
+  test('nor on the parts with the most zones, with more colours kept for '
+      'parts not worn', () {
+    for (final kind in WeaponKind.values) {
+      var d = WeaponDesign(weaponTypes.firstWhere((t) => t.kind == kind).id);
+      for (final slot in weaponSlotsOf(kind)) {
+        int zones(WeaponDesign d) =>
+            weaponZones(d).where((z) => z.slot == slot).length;
+        for (final p in weaponPartsOf(slot)) {
+          final next = d.withPart(p);
+          if (zones(next) > zones(d)) d = next;
+        }
+      }
+      final zones = weaponZones(d);
+      // (All five colours of every part, whether it is drawn in them.)
+      for (final slot in weaponSlotsOf(kind)) {
+        for (final c in WeaponChannel.values) {
+          for (final extra
+              in slot == WeaponSlot.extras
+                  ? [for (final e in d.extras) e.id]
+                  : const <String?>[null]) {
+            final z = WeaponZone(slot, c, extra: extra);
+            if (zones.contains(z)) continue;
+            d = d.withZoneColour(z, 0xFF000000 | d.options.length * 977);
+          }
+        }
+      }
+      everyColourOut(d, zones);
+    }
+  }, timeout: const Timeout(Duration(minutes: 5)));
 }

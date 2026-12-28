@@ -40,6 +40,7 @@ import 'package:game_ui_kit/game_ui_kit.dart'
 import 'package:item_kit/item_kit.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:monster_kit/monster_kit.dart';
+import 'package:pixel_kit/pixel_kit.dart' show Sprite;
 import 'package:ride_kit/ride_kit.dart';
 import 'package:vfx_kit/vfx_kit.dart'
     show
@@ -556,6 +557,15 @@ void main() {
       expect(json['format'], 'vfx-flipbook/1');
       expect(json['frameCount'], greaterThan(0));
       expect(read(f['file'] as String).sublist(1, 4), [0x50, 0x4E, 0x47]);
+      // (An emote's file to edit, as its description names it.)
+      if (json['editable'] case final String edit) {
+        final own = ((f['sidecars'] as Map)['pixelforge'] as Map)['file'];
+        expect(own, '$packEffectsFolder/$edit');
+        final sprite = Sprite.fromJson(
+          jsonDecode(utf8.decode(read(own as String))) as Map<String, Object?>,
+        );
+        expect(sprite.frames.length, json['frameCount']);
+      }
     }
   }, timeout: const Timeout(Duration(minutes: 5)));
 
@@ -888,6 +898,38 @@ void main() {
       fx,
       containsAll(['summon_rise', 'summon_portal', 'summon_materialise']),
     );
+  }, timeout: const Timeout(Duration(minutes: 5)));
+
+  test('a junkyard ape in a pack brings the mist its death plays', () async {
+    final tmp = await Directory.systemTemp.createTemp('game_pack');
+    addTearDown(() => tmp.delete(recursive: true));
+    final r = await writeGamePack(
+      IoLockerFs(tmp),
+      parent: '',
+      look: FacetLook.ps1,
+      name: 'Ape',
+      things: [
+        (
+          name: 'Ape',
+          kind: 'monster',
+          design: Uint8List.fromList(monsterBytes(junkApeType.start)),
+        ),
+      ],
+    );
+    expect(r.failed, isEmpty);
+    final root = '${tmp.path}/${r.folder}';
+    final glb = File('$root/monsters/Ape.glb').readAsBytesSync();
+    final ko = ((glbJson(glb)!['extras'] as Map)['clips'] as Map)['ko'] as Map;
+    final asked = {
+      for (final e in (ko['effects'] as List).cast<Map>()) e['effect'],
+    };
+    expect(asked, {'shadow_mist'});
+    final json = jsonDecode(
+      File('$root/effects/shadow_mist.vfx.json').readAsStringSync(),
+    ) as Map;
+    expect(json['loop'], isFalse);
+    expect(json['frameCount'], greaterThan(30));
+    expect(File('$root/effects/shadow_mist.png').existsSync(), isTrue);
   }, timeout: const Timeout(Duration(minutes: 5)));
 
   test('every effect picked: the energy pieces come too, with no '

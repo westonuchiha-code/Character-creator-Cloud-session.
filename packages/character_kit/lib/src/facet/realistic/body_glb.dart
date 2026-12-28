@@ -251,6 +251,7 @@ RealisticBodyExport exportRealisticBody(
           size: picture >= 512 ? 512 : 256,
           abs: design.shape.abs,
           tone: design.shape.tone,
+          bust: design.tweaks.bust,
           marks: marks,
         );
   final sided = lowPicture?.right != null;

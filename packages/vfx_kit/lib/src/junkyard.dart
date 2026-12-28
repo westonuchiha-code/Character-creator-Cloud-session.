@@ -928,6 +928,84 @@ final rustFall = VfxEffect(
   ],
 );
 
+const _shade = [
+  Key(0, 0x7026282C),
+  Key(0.07, 0xF026282C),
+  Key(0.28, 0xC82C2E36),
+  Key(0.6, 0x703E404C),
+  Key(1, 0x00585C6A),
+];
+const _shadeThin = [
+  Key(0, 0x0026282C),
+  Key(0.2, 0x9026282C),
+  Key(0.6, 0x58383A46),
+  Key(1, 0x00505462),
+];
+
+/// The dark frame of a beaten machine going: the shadow it was thickens
+/// into mist, lifts and thins out until nothing is left. The pivot is
+/// the middle of what goes; one each for a big one's limbs and body.
+final shadowMist = VfxEffect(
+  name: 'shadow_mist',
+  frames: 43,
+  fps: 16,
+  blend: BlendMode.alpha,
+  billboardMetres: 4.0,
+  pivotY: 0.74,
+  anchor: 'chest',
+  seed: 1130,
+  emitters: [
+    // Soft mist round it all, drawn up tall as it thins.
+    for (final (n, at) in const [(9, 0.0), (7, 0.3), (6, 0.65), (4, 1.0)])
+      Emitter(
+        shape: EmitterShape.circle,
+        radius: 0.55,
+        burst: n,
+        burstAt: at,
+        lifeMin: 1.3,
+        lifeMax: 1.8,
+        speedMin: 0.4,
+        speedMax: 1.5,
+        direction: 90,
+        spread: 46,
+        gravity: 0.35,
+        drag: 0.35,
+        sprite: SpriteShape.puff,
+        size: const [Key(0, 0.34), Key(0.4, 0.6), Key(1, 0.85)],
+        sizeJitter: 0.3,
+        colour: _shadeThin,
+        spinMin: 10,
+        spinMax: 40,
+      ),
+    // Over the body at once: thick enough to hide it going.
+    for (final (n, at, wide) in const [
+      (14, 0.0, 0.6),
+      (8, 0.25, 0.5),
+      (5, 0.5, 0.36),
+    ])
+      Emitter(
+        shape: EmitterShape.circle,
+        radius: wide,
+        burst: n,
+        burstAt: at,
+        lifeMin: 0.8,
+        lifeMax: 1.4,
+        speedMin: 0.2,
+        speedMax: 1.0,
+        direction: 90,
+        spread: 50,
+        gravity: 0.6,
+        drag: 0.5,
+        sprite: SpriteShape.puff,
+        size: const [Key(0, 0.3), Key(0.4, 0.46), Key(1, 0.6)],
+        sizeJitter: 0.3,
+        colour: _shade,
+        spinMin: 15,
+        spinMax: 50,
+      ),
+  ],
+);
+
 /// The 'Junkyard' group, in the order it is shown.
 final junkyardEffects = [
   junkSparks,
@@ -949,4 +1027,5 @@ final junkyardEffects = [
   rustPuff,
   rustCloud,
   rustFall,
+  shadowMist,
 ];

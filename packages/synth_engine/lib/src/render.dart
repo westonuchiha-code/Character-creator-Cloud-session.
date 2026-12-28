@@ -49,33 +49,41 @@ Audio render(
         (a, b) => a.$1 != b.$1 ? a.$1 - b.$1 : (a.$2 ? 1 : 0) - (b.$2 ? 1 : 0),
       );
   final last = events.last.$1;
-  final l = <double>[], r = <double>[];
+  // Grown by hand: a list of plain doubles would take several times the
+  // memory, and a tune is minutes long.
+  var l = Float64List(last + rate), r = Float64List(last + rate);
+  var n = 0;
   final block = Float32List(step * 2);
   var next = 0, quiet = 0;
   while (true) {
-    while (next < events.length && events[next].$1 <= l.length) {
-      final (_, on, n) = events[next++];
-      on ? synth.noteOn(n.key, n.velocity) : synth.noteOff(n.key);
+    while (next < events.length && events[next].$1 <= n) {
+      final (_, on, note) = events[next++];
+      on ? synth.noteOn(note.key, note.velocity) : synth.noteOff(note.key);
     }
     synth.process(block, step);
+    if (n + step > l.length) {
+      l = Float64List(l.length * 3 ~/ 2 + step)..setAll(0, l);
+      r = Float64List(l.length)..setAll(0, r);
+    }
     var top = 0.0;
     for (var i = 0; i < step; i++) {
-      l.add(block[i * 2]);
-      r.add(block[i * 2 + 1]);
+      l[n + i] = block[i * 2];
+      r[n + i] = block[i * 2 + 1];
       top = math.max(top, math.max(block[i * 2].abs(), block[i * 2 + 1].abs()));
     }
+    n += step;
     quiet = top < 2e-4 ? quiet + step : 0;
-    final after = l.length - last;
+    final after = n - last;
     if (after > 0 && synth.sounding == 0 && quiet > rate * 0.4) break;
     if (after > tail * rate) break;
   }
   // Drop the lead-in (what the limiter and the halving look ahead),
   // trailing silence, and end on nothing.
-  final skip = math.min(105, l.length);
-  final end = math.max(skip + 1, l.length - quiet);
+  final skip = math.min(105, n);
+  final end = math.max(skip + 1, n - quiet);
   final fade = math.min(rate ~/ 30, end - skip);
-  Float64List cut(List<double> x) {
-    final o = Float64List.fromList(x.sublist(skip, end));
+  Float64List cut(Float64List x) {
+    final o = x.sublist(skip, end);
     for (var i = 0; i < fade; i++) {
       o[o.length - 1 - i] *= i / fade;
     }

@@ -1766,7 +1766,7 @@ Character Creator file:
 | What | Value |
 |------|-------|
 | Told apart by | `extras.style` = `realistic`, `extras.model` = `realistic`, and `extras.look` = `lowPoly`; `extras.body` is `male` or `female`; `extras.outfit` is what it wears (`hoodie`: hoodie, relaxed jeans, skate sneakers, beanie; `cropTank`: crop tank, flared jeans, belt, wristband, sneakers, ponytail; `stripedTee`: striped tee over long sleeves, baggy jeans with turned-up cuffs, canvas low tops, shaggy hair, two chains, watch and beads), and `extras.clothes` says it piece by piece (next row) |
-| Clothes | `extras.clothes`: a list of `{slot, id, label, colors}`, one for each piece on the figure, in the Character Creator's own slot names (`hair`, `top`, `bottom`, `shoes`, `socks`, `neck`, `wrists`, and under them `underpants` and `bra`, always listed when worn; no `top` or `bottom` in the list: the underwear is what is seen) and colour channel names (`top`, `accent`, `bottom`, `bottomTrim`, `bottomMetal`, `shoe`, `lace`, `sock` ...), each colour `#RRGGBB` as it is painted. The ids start with `low_`: these are this creator's own clothes, not the Character Creator's. To give a person other clothes, export them in those (the clothes are the figure's skin and picture): the joints, moves, faces and hand shapes are the same in every file, so a game swaps the whole `body` mesh and its picture. Tops say what each colour is by the same channel names (`top` the cloth; `accent`, `trim` a print, stripes or a collar; `under` a shirt worn under it, or buttons) |
+| Clothes | `extras.clothes`: a list of `{slot, id, label, colors}`, one for each piece on the figure, in the Character Creator's own slot names (`hair`, `top`, `bottom`, `shoes`, `socks`, `neck`, `wrists`, and under them `underpants` and `bra`, always listed when worn (a woman whose design names none: `low_under_everyday` and `low_bra_tshirt`; a man `low_under_trunks`); no `top` or `bottom` in the list: the underwear is what is seen) and colour channel names (`top`, `accent`, `bottom`, `bottomTrim`, `bottomMetal`, `shoe`, `lace`, `sock` ...), each colour `#RRGGBB` as it is painted. The ids start with `low_`: these are this creator's own clothes, not the Character Creator's. To give a person other clothes, export them in those (the clothes are the figure's skin and picture): the joints, moves, faces and hand shapes are the same in every file, so a game swaps the whole `body` mesh and its picture. Tops say what each colour is by the same channel names (`top` the cloth; `accent`, `trim` a print, stripes or a collar; `under` a shirt worn under it, or buttons) |
 | Size | about 2,200 triangles (`extras.triangles`, `extras.vertices`: what shows, the hidden hand shapes not counted), between 1,500 and 3,000 in most clothes; a skirt with tall boots or thick socks goes up to about 3,300. Hair and a hat that are pieces of their own come on top: hair up to about 1,300, a hat up to about 400 |
 | Hair (low-poly) | `hair` in `extras.clothes`: `low_hair_beanie`, `low_hair_ponytail`, `low_hair_shag` or `low_hair_shaved` (a shaved head: stubble in the `hair` colour painted on the head and the `cap` piece, the scalp part of the figure's own skin; nothing to hide or swing) |
 | Shoes, socks (low-poly) | Part of the figure's own mesh and picture like the other clothes. A shoe is on the `footL` / `footR` joint and stands at height 0, heels too. A boot's leg and a sock are the leg's own skin let out, so they bend with the knee; under a loose trouser they are not made at all. No `socks` in `extras.clothes`: none worn. `shoes` = `low_shoe_barefoot` is bare feet (no colours). In shoes `shoeShade` is the metal (buckles, studs, eyelets), in socks `sockShade` the stripes or pattern |
@@ -1791,7 +1791,10 @@ break), and it has seven of its own: `extras.design.shape` holds `waist`,
 `seat`, `thighs`, `calves`, `abs`, `tone` and `shoulderHeight` (-1 to 1;
 only the moved ones), beside
 `extras.design.proportions` and `extras.design.tweaks`. The bust is two
-forms of its own, not a wider chest. Every body has the same mesh
+forms of its own, not a wider chest: at every size it begins at the same
+height, level with the armpit, and grows out and down. Every top takes that
+same chest at whatever `bust` says and adds only its cloth, so it is as high
+and as big with a shirt on as without. Every body has the same mesh
 layout, picture and joints, so one picture, one hand set and every move
 work on all of them. (`abs` and `tone` move nothing: they are how much the
 stomach's and the other muscles show, painted into that file's own picture.
@@ -4379,10 +4382,22 @@ into the other, both playing on:
 - after `attackThrow` cut `p_scrap_lump` to its new place (faded, the
   lump flies 17 m back into the chest), and after `phase2` have the
   `game.phase2Pieces` at scale 0 before the fade starts;
-- `ko` is the end: hold its last frame. The scrap lies on the ground and
-  the bare frame stays slumped in it, about 5.1 m high, so anything that
-  comes after (a reward, a camera move, the party walking through) has
-  to allow for it; a game that wants it gone takes it away itself.
+- `ko` is the end: hold its last frame. Only the scrap is left, a heap
+  under 2 m high.
+
+**Its death's mist.** In `ko` the car parts fall and the dark frame under
+them goes away into a mist that rises and thins out, over by about 5 s.
+The `.glb` does the frame by itself: each `f_` joint has a **scale track**
+that takes it to nothing (`f_heart` falls onto the heap instead), and in
+every other clip a single scale key of 1, so it is whole again whatever
+plays next. The game plays the mist: `ko` has **`effects`** in its clip
+data, `[{effect, at, time, metres}]`. At `time` (seconds into the clip)
+play the flipbook `effect` (`shadow_mist`, Effects, Junkyard monsters)
+once, facing the camera, with its pivot where the node `at` is at that
+moment (leave it there: it does not follow), its frame `metres` across in
+place of the sidecar's `billboardMetres`. Without them the frame shrinks
+away in plain sight. A game pack with the ape in it holds the effect's
+files.
 
 Its swappable parts (`parts` in the design the file carries): `spine`
 (`cones`, `tall`, `pipes`: cut exhaust pipes, `bare`), `stacks` (`two`,
@@ -4398,9 +4413,9 @@ Crusher.
 
 | What | In the file |
 |---|---|
-| Nodes | joints `root`, `body` (the hips), `chest`, `head`, `jaw`, and a side (`_L`, `_R`) `shoulder`, `elbow`, `fist`, `hip`, `knee`, `foot`. Every plate, cone, tyre, knuckle wheel and exhaust stack is a piece of its own on a joint of its own, named `p_<piece>` (`p_back_top_2`, `p_shoulder_tyre_L`, `p_jaw`...), a child of the body joint it is bolted to. The frame under the plates stays on the body joints |
+| Nodes | joints `root`, `body` (the hips), `chest`, `head`, `jaw`, and a side (`_L`, `_R`) `shoulder`, `elbow`, `fist`, `hip`, `knee`, `foot`. Every plate, cone, tyre, knuckle wheel and exhaust stack is a piece of its own on a joint of its own, named `p_<piece>` (`p_back_top_2`, `p_shoulder_tyre_L`, `p_jaw`...), a child of the body joint it is bolted to. The dark frame under the plates is on joints of its own too, `f_<body joint>` (`f_chest`, `f_elbow_L`...), each in the middle of its part, and the furnace block in its chest on `f_heart`; they only move against their body joint in `ko` |
 | Attach points | the ones every monster has, `core` (on `chest`), `head_top`, `mouth` (on `head`), `back` (on `chest`, on top), `feet` (on `root`, the ground under it); the ones the status and buff effects ask for, `hips` (on `body`), `chest`, `head`, `castPoint` (in front of its mouth); `fist_L`, `fist_R` (the knuckles, where a punch lands); and `weak_point` (on `chest`: its heart, under the chest plates until its second phase) |
-| Clips | `idle`, `battleIdle` (shifting its weight from fist to fist), `idleWeak` (low on health: sagging, head hanging, leaning on one fist, a shudder), `idleBuffed` (powered up: reared up off its knuckles, fists pumping), `attack` (a double fist slam, `hit` on `fist_L` at 0.8 s), `attackSwipe` (a backhand swipe, `hit` on `fist_R`), `attackBite` (a lunging bite, `hit` on `mouth`), `hit`, `knockback` (shoved back 2.5 m: its `rootOffset` says where it ends, as the dodges of the other kinds do), `walk` (a knuckle walk on the spot, a fist and the far foot together, with a `rootSpeed`), `entrance` (drops out of the sky, lands hard, rears up and roars: `land` on `feet` at 0.7 s, `roar` on `mouth` at 1.5 s; its root comes down from 16 m, so a game starts it where it should land), `castMagic` (a roar, `cast` on `mouth`), `guard` (hunched behind its raised fists, a loop), `stagger` (reels and goes down, ending in) `staggered` (down and dazed, a loop a game holds while it is open to attack) and `staggerUp` (shakes its head and gets back up), `victory` (beats its chest, a loop), `phase2` (its second phase: it curls in, throws its chest out and its outer armour bursts off, flying clear and landing flat, baring the glowing furnace in its chest; `break` on `chest` at 0.62 s, `roar` on `mouth` at 1 s), `ko` (its death: it buckles, and every loose piece lets go one after another, flies out and comes to lie flat on the ground, none under it; `break` at 0.7 s when the first go, `land` at 2.3 s when the frame hits the ground). Clip data as for every monster (`label`, `duration`, `fps`, `loop`, `group`, `events`, `rootOffset`). In `ko` each `p_` joint has a translation track of its own (in `phase2` the ones it sheds); in every clip `body` has one (its hips move over its planted fists and feet), and so have the plates by a joint: the rows of its back and belly either side of the waist and the cuffs at its wrists take part of the bend of both sides, the plate inside each elbow slides up the arm as the elbow folds, and the three doors on each forearm slide along it to where they are clear of the upper arm and of the hand, so that they do not dig into each other |
+| Clips | `idle`, `battleIdle` (shifting its weight from fist to fist), `idleWeak` (low on health: sagging, head hanging, leaning on one fist, a shudder), `idleBuffed` (powered up: reared up off its knuckles, fists pumping), `attack` (a double fist slam, `hit` on `fist_L` at 0.8 s), `attackSwipe` (a backhand swipe, `hit` on `fist_R`), `attackBite` (a lunging bite, `hit` on `mouth`), `hit`, `knockback` (shoved back 2.5 m: its `rootOffset` says where it ends, as the dodges of the other kinds do), `walk` (a knuckle walk on the spot, a fist and the far foot together, with a `rootSpeed`), `entrance` (drops out of the sky, lands hard, rears up and roars: `land` on `feet` at 0.7 s, `roar` on `mouth` at 1.5 s; its root comes down from 16 m, so a game starts it where it should land), `castMagic` (a roar, `cast` on `mouth`), `guard` (hunched behind its raised fists, a loop), `stagger` (reels and goes down, ending in) `staggered` (down and dazed, a loop a game holds while it is open to attack) and `staggerUp` (shakes its head and gets back up), `victory` (beats its chest, a loop), `phase2` (its second phase: it curls in, throws its chest out and its outer armour bursts off, flying clear and landing flat, baring the glowing furnace in its chest; `break` on `chest` at 0.62 s, `roar` on `mouth` at 1 s), `ko` (its death: it buckles, and every loose piece lets go one after another, flies out and comes to lie flat on the ground, none under it, while the dark frame goes away in mist: `effects`, above; `break` at 0.7 s when the first go, `land` at 2.3 s when the frame hits the ground). Clip data as for every monster (`label`, `duration`, `fps`, `loop`, `group`, `events`, `rootOffset`). In `ko` each `p_` joint has a translation track of its own (in `phase2` the ones it sheds); in every clip `body` has one (its hips move over its planted fists and feet), and so have the plates by a joint: the rows of its back and belly either side of the waist and the cuffs at its wrists take part of the bend of both sides, the plate inside each elbow slides up the arm as the elbow folds, and the three doors on each forearm (`p_forearm_door_in_`, `_out_`, `_top_` and the side) slide along it and swing up off it on their hinges, as a car's doors do, to keep out of the hand, the upper arm, the chest, the head and each other: it is all in the clips, a game does nothing for it. They hang still at the start and end of every move made once, so moves run into each other |
 | `game` | `rig` (`junkApe`), `boss` (true), `height`, `width`, `length` (metres), `sizeClass` (`huge`), `loosePieces` (the `p_` joints, in order: what its death lets go), `phase2Pieces` (the outer armour `phase2` bursts off: the chest and belly plates, the shoulder caps, the plates down the sides of its back and its flanks. Every other clip holds them on the body, so after `phase2` a game keeps those joints at scale 0 for the rest of the fight), `weakPoint` (`weak_point`: the attach point on its bared heart), `parts` (what a game can knock off it part by part: `head`, `chest`, `back`, `arm_L`, `arm_R`, `leg_L`, `leg_R`, each `{id, label, at (the attach point to aim at), pieces (its `p_` joints)}`; a part is broken off by setting its joints to scale 0, and the game drops its own debris there) |
 | Colours | three paints (`paint`: head, chest and fists; `paint2`: spine and arms; `paint3`: sides and ribs), each a car paint with the Car Creator's scratched wear; four colourways |
 
@@ -5112,7 +5127,7 @@ What comes off (character_kit's `equipmentSlots`), and what stays:
 | `back` | bags and backpacks (they lean on the spine and chest or hips; made rigid on the one they follow most: `rigidFrom` lists what they leaned on) | `back`, or `waist` for a bum bag |
 | `wrists` | bracelets, watches, cuffs | `forearm_L` / `forearm_R` |
 | `hands` | rings | `hand_L` / `hand_R` |
-| stays in the character | clothes, shoes and socks (they bend), neck chains and chokers (they lie over the chest and neck as it bends), belts and wallet chains (hips and spine), jewels on locs (painted on the hair) | |
+| stays in the character | clothes, shoes and socks (they bend), neck chains and chokers (they lie over the chest and neck as it bends), belts and wallet chains (hips and spine), jewels on locs, box braids and twists (painted on the hair) | |
 
 The character `<name>.glb` is the plain character export without those
 items (every other mesh exactly as in the plain export). Its extras add
@@ -5215,8 +5230,10 @@ is waved, or hide nothing and wave the whole flag by the arm, or put
 its own cloth on the pole using `clothHoist`, `clothFly` and `checks`.
 Checked by `packages/character_kit/test/race_flag_test.dart`.
 
-A weapon has room for 8 different colours of its own at once: from the 9th
-on a part keeps its own look, on the stage as in the file.
+Every colour zone of a weapon can have a colour of its own, all different:
+its picture has room for 22, more than any weapon has zones. The picture
+stays 512 x 512, and nothing moves on it with 8 own colours or fewer.
+Checked by `packages/character_kit/test/weapon_zones_test.dart`.
 
 ## Every option of a character and a weapon is in its files
 
@@ -5541,7 +5558,8 @@ Grid: the room's middle is x = z = 0, the floor y = 0, the back wall at
 Tags: `light` (glows while on), `seat` (sit spots), `surface` (things
 can stand on it), `container` (a part opens; holds contents), `storage`
 (holds contents, nothing opens: a fridge, lockers, a storage box),
-`swap` (a second look, flag `alt`), `sound` (plays a clip when used),
+`swap` (a second look, flag `alt`; with `alike: true` it is drawn as the
+first: nothing to switch), `sound` (plays a clip when used),
 `trigger` (a wall switch, floor button, lever or key: used, it works
 what it links to), `readable` (a sign, book, poster or note: it has
 `text`). Doors (`door`) are openings. Stacking: one level, a small thing
@@ -5976,8 +5994,10 @@ Nature pieces have two looks: their own (painted) and **Photo**
 (`swap: 'Photo'`, the object's state `alt: true`), whose leaves, needles,
 bark and stone use the `tex:np_*` pictures (grain from the owner's photos)
 instead of `tex:nt_*`. As with every object with looks, both are in the
-.glb (`<id>_look_0`, `<id>_look_1`, the one not shown hidden). The photo
-grounds (`phGrass`, `phEarth`, `phLitter`, `phStones`, `phSlabs`) are
+.glb (`<id>_look_0`, `<id>_look_1`, the one not shown hidden). Grass,
+reeds, ferns and the flowers have no leaf, bark or stone for the grain
+to go on: their `swap` says `alike: true`, and both looks are the same.
+The photo grounds (`phGrass`, `phEarth`, `phLitter`, `phStones`, `phSlabs`) are
 painted into the terrain's own pictures like every ground and named in
 `terrain.grounds` (`packages/room_kit/test/nature_photo_test.dart`).
 
@@ -8622,12 +8642,15 @@ thing has them) and `files` (every file of the place, path: bytes). The
 ready places need nothing saved to the Locker.
 
 Effects (every library effect and emote, when ticked; always the ones the
-`events` of a packed character's clips name, and those a summon goes on
+`events` of a packed character's clips and the `effects` of a packed
+monster's name, and those a summon goes on
 to: `summon_rise`, `summon_portal`, `summon_gather`, `summon_swirl`,
 `summon_materialise`; and with a car every racing and fire effect, with
 the rigs its seats take) are listed as things
 of `kind` `effect`: `name`, `file` (the flipbook sheet PNG), `bytes`,
-`sidecars.vfx` (the `.vfx.json` beside it: the Effects section below),
+`sidecars.vfx` (the `.vfx.json` beside it: the Effects section below; an
+emote also `sidecars.pixelforge`, its sprite to edit, and
+`sidecars.palette`),
 as the Effects page writes them, as authored (untinted, not voxel), and
 `rigs` when it uses any: `[{file, bytes, effects}]`, each rig's file and
 the effects it is for.
@@ -8764,14 +8787,22 @@ draw its own line.
 ### Shoe markers: shins that stand out of the shoes (`shoeMarkers`)
 
 Thick legs over small feet (both sliders near their ends) can be wider
-than a shoe's collar, and on short legs a tall shaft reaches the knee,
-which folds in it: the leg then stands out through the shoe. Such a
+than a shoe's collar: the leg then stands out through the shoe. (A shoe's
+collar is skinned to the shin and the foot by the same shares as the leg in
+it, so on every body and in every shoe a leg that is in standing stays in
+moving, to within 4 mm; greaves can sink further into the shoe, and are
+marked then; read back by `test/legwear_shoe_fit_test.dart`.) Such a
 character's own .glb says so (file extras `shoeMarkers`; **none when its
 shoes take its shins**, which is nearly everyone). The same three levels
 as the fit markers, and never a refusal (`blocks: false`): a game (or the
 AI writing it) can pick another shoe, long trousers or another move for
 that character, or use it anyway. It is measured on the shoe and the bare
 leg as built for that body and its sliders, not taken from a list.
+
+**Crew socks are in the file on every body** whose calf is bare or in
+leggings, in every shoe with a collar (the shortest, stoutest body's used
+to be left out), and are left out under trousers. Read back by
+`test/sock_shows_test.dart`.
 
 **Socks and greaves bend with the ankle and the shoe**: crew socks and
 greaves (`armour_greaves`) are skinned to the shin and the foot joints just
@@ -9691,7 +9722,7 @@ Tests as Hits above. Review sheet: `dart run tool/shooting_sheet.dart
 
 ### Junkyard monsters
 
-Nineteen effects for monsters built of car parts (`monster_kit`'s
+Twenty effects for monsters built of car parts (`monster_kit`'s
 junkyard ape and any like it), the Effects screen's **Junkyard** group,
 made and exported like the shooting effects (same files, about 40 pixels
 a metre, all `alpha` in solid colours). Already in the library and not
@@ -9720,19 +9751,23 @@ the stones of a stomp (`stomp_stones`).
 | `rust_puff` | rust dust pushed out to both sides: one part landing | the ground under it (`feet`) |
 | `rust_cloud` | the whole heap landing: a wide bank, a second lot coming up in it | the ground under the middle of it (`feet`) |
 | `rust_fall` | a veil of dust and flakes shaken down | what it falls from (`impact`), the pivot at its top |
+| `shadow_mist` | a dark frame going: near-black mist thick enough to hide it at first, then lifting and thinning out (2.7 s, see-through, dark only: made for something black) | the middle of what goes (`chest`), one for each part of a big one; the ape's `ko` says where, when and how big in its `effects` |
 
 They are drawn for a monster 3 to 4 m tall. For a bigger one scale
 `billboardMetres` up with it (the ape is about 9 m: 2 to 2.5 times), or
 play several at different points. A game turns none of this on by itself:
 it picks what to play when. For the ape's `ko` (it lets go of its parts
 and is down at 2.3 s) one way is `bolts_shower` at the shoulders and
-`steam_blowout` at the chest as it starts to fall, `rust_puff` where
+`steam_blowout` at the chest as it starts to fall (with the mist its
+`effects` list asks for), `rust_puff` where
 parts land, `rust_cloud` under it when it is down and an oil splat left
 there.
 
 Tests: `packages/vfx_kit/test/junkyard_test.dart` and `more_test.dart`.
+A death as a game plays it, drawn from the exported files:
+`tool/monster_end_gif_test.dart` in `apps/character_creator`.
 Review sheet: `dart run tool/shooting_sheet.dart <dir>
-junk_,exhaust_,steam_,oil_,bolts_,rust_` in `packages/vfx_kit`.
+shadow_mist,junk_,exhaust_,steam_,oil_,bolts_,rust_` in `packages/vfx_kit`.
 
 ### Magic in three sizes
 
@@ -10242,9 +10277,13 @@ Same sidecar format, with `kind: "emote"`, `blend: "alpha"`, `loop: false`,
 `offsetAboveHeadMetres` (put the pivot that far above the head top).
 `emote_<name>.pixelforge.json` is the same emote as a Pixel Forge sprite
 (open it there to edit); `genesis_emotes.palette.json` is the palette.
+The Effects page and a game pack write all four.
 
-Next step: an "Effects" page in the Creator to preview, tune and export
-these (and more effects: flames, lightning, ice).
+Every effect in every colour, flat and in voxels, every emote and every
+paint and mud splatter is exported and read back by
+`apps/character_creator/test/every_option_effects_test.dart`: a new option
+that does not reach its files fails there. A colour named after what an
+effect is made in is the same picture as "as made".
 
 ## Energy attacks
 
@@ -10673,7 +10712,8 @@ Checked by `apps/character_creator/test/font_export_test.dart`: every
 font read back from `fonts.json` alone (the .ttf parses with whole
 checksums and maps every character; every `chars` box lies in the sheet
 and holds exactly the font's dots; the `.fnt` has the same glyphs), the
-Fonts page driven with a controller, and the fonts in a game pack.
+Fonts page driven with a controller, and the fonts in a game pack. Every
+font picked by itself on the page: `every_option_fonts_test.dart`.
 
 ## Game UI: `<name>.png` + `<name>.ui.json` + `<name>.pixelforge.json`
 
@@ -10730,7 +10770,8 @@ with their own colours about 500 KB once, a racing HUD style about 2.5 MB
 together is the whole kit; the files are the ones the Game UI page
 writes) and `apps/character_creator/test/pack_ui_test.dart` (a theme and
 a style packed and read back from `pack.json`: every picture the size its
-description says).
+description says). Every piece in every theme and style, exported from
+the page and read back dot for dot: `every_option_game_ui_test.dart`.
 
 Fitting pieces together: a bar fill (`bar_fill`, frames `hp`, `hp_low`,
 `mp`, `time`, `exp`) goes 2 dots inside a `bar_frame`, 4 dots high,

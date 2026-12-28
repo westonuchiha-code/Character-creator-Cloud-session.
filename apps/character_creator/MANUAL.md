@@ -429,6 +429,9 @@ Pages: **Top, Jacket, Bottoms, Shoes, Socks.**
     flowers.
   - **Low heels** (Shoes): glossy shoes with a block heel. Under wide or
     long trousers they sit a little taller so the hem rests on them.
+  - **Crew socks** (Socks): to mid calf, over bare legs or leggings, on
+    every body, the shortest and stoutest too; hidden under trousers, in
+    boots as tall as they are, and on bare feet (but the tallest body's).
   - **Opaque tights** (Socks): colour the whole leg; hidden under long
     trousers.
   - Jerseys and other print tops: a print of only 1 to 3 digits (for
@@ -516,8 +519,8 @@ Pages: **Top, Jacket, Bottoms, Shoes, Socks.**
   markers).
 - **Shoe markers**: every shoe can be worn on every body, but the
   thickest legs over the smallest feet can be wider than a shoe's collar
-  (the high-tops, for one), and on a kid the quilted platform hi-tops
-  reach the knee, so the leg comes out of them kneeling. Nothing is
+  (the high-tops, for one). A shoe's collar bends with the leg in it, so a
+  leg that goes into a shoe standing stays in it moving. Nothing is
   refused; the exported .glb says so, standing and in a walk, a run and
   a kneel, with how many millimetres: yellow (a little, or
   hidden under a hem), red (it clearly shows). No marker: the shoes take
@@ -574,8 +577,9 @@ Pages: **Neck, Own chains, Ears, Wrists, Rings, Bags, Belts, Hair.**
   "Take this one off" removes one.
 - **Ears**: earrings. Long hair can cover the ears.
 - **Wrists, Rings, Bags, Belts** (belts and straps).
-- **Hair**: hair jewels (cuffs, beads, shells). They only show on locs and
-  braids.
+- **Hair**: hair jewels (cuffs, rings, beads, cowrie shells), each in its own
+  colours. Offered on locs, box braids and twists; on other hair (cornrows
+  too: their ends are too short) the page says which hair to pick.
 
 ### Prints
 
@@ -897,8 +901,8 @@ Brushes** (paintbrushes).
 Picking a type starts from its first ready-made design. Ready-made ones are
 in **Load sword or shield** (Start menu, page 1).
 
-A weapon can have up to 8 different colours of its own at once; the same
-colour on several parts counts once.
+Every part of a weapon can have colours of its own at once, all of them
+different if you like.
 
 Then one category per part:
 
@@ -2682,7 +2686,8 @@ has a second look, **Photo**: its leaves, needles, bark and stone use
 grain from the owner's own photos instead of the painted pattern (pick
 it with the look switch, like any object with two looks). The painted
 look stays the default. Grass, reeds, ferns, tulips, daisies, sunflowers
-and flower spikes look the same in both. The ground list also has five
+and flower spikes look the same in both, so their page says so instead
+of offering the switch. The ground list also has five
 photo grounds:
 **Park grass**, **Bare earth**, **Leaf litter**, **Stony gravel** and
 **Pavement slabs**, laid without a visible repeat like the others. Both
@@ -4089,7 +4094,8 @@ frame plated in the Car Creator's own doors, bonnets, bumpers, wings and
 wheels, with traffic cones down its spine and for teeth, tyres for
 shoulders, elbows and knees, four wheels a fist for knuckles and two
 exhaust stacks. Every plate is a piece of its own, so its death can drop
-them all.
+them all. The three doors on each forearm swing up on their hinges when it
+folds or throws its arms, out of the way of its hands, chest and head.
 
 - **Parts**: Back (Spine: traffic cones, tall cones, cut exhaust pipes or
   bare; Exhaust stacks: two, four or none), Arms (Shoulders: tyres under
@@ -4108,7 +4114,10 @@ them all.
   guard, a stagger (goes down, stays dazed, gets back up), a chest-beating
   victory, its second phase, and its
   death: it buckles and falls apart, every plate, cone, tyre and wheel
-  coming to lie on the ground.
+  coming to lie on the ground, while the black body under them fades
+  away into a dark mist that rises, until only the pile is left. (The
+  export says where and when a game plays the mist; the Moves page shows
+  the death without it.)
   More attacks: a leaping ground pound (both fists down together, a spot
   in the export for a shock ring), a thrown lump of scrap (dug out of its
   own chest; the lump is a piece of its own a game can fly anywhere), a
@@ -4385,8 +4394,9 @@ Magic sizes, Weather.**
   black **oil** (a spurt, a gush) and three **oil splats** for the floor
   (round, thrown one way, drips; still pictures that stay), **bolts** and
   washers (a burst, a shower, a few dropping) and **rust dust** (a puff
-  for one part, a cloud for the whole heap, a fall from above). Flat
-  effects only.
+  for one part, a cloud for the whole heap, a fall from above), and the
+  dark **mist** a beaten one's black body fades away into. Flat effects
+  only.
 - Magic sizes: the **small** spell of each element (fire, ice,
   lightning, wind, earth, water, light, dark). The medium and the big of
   each are in Vape spells (`vape_fire`, `vape_fire_big` and so on), so
@@ -4706,7 +4716,7 @@ it can be rebuilt. Full details: `EXPORTS.md`.
 | Export 3D model with props | The `.glb` and, in a folder, each prop its moves hold (a potion bottle...) as its own `.glb` |
 | Export with separate equipment | The character without hats, glasses, bags and so on, and each of those as its own `.glb`, in a folder |
 | Export equip set | The character in its underclothes, and every garment worn by it and by the saved characters you tick, fitted to it, each its own `.glb`, with `equip.json` listing them, in a folder (see "Equip set" below) |
-| Export held sword / shield (.glb) | What it carries, each as its own `.glb` |
+| Export held sword / left-hand sword / shield (.glb) | What it carries, each as its own `.glb` |
 | Export picture (.png) | A 1024-pixel picture in the Pose you picked |
 
 The character `.glb` has a 17-joint skeleton, attach points for weapons and
@@ -5516,11 +5526,13 @@ A chooses, B closes):
   shows them under shorts. They go in the shoe and are seen in sandals and
   low-cut shoes; legwarmers go over the shoe and over tight trousers.
   **Underwear**
-  (20: trunks, boxer briefs, loose boxers, briefs, boyshorts, lace, prints)
-  and **Bra** (12) are always on under the rest, on either body, each with
-  its own colours. They lie
+  (21: trunks, boxer briefs, loose boxers, briefs, boyshorts, lace, prints)
+  and **Bra** (13) are always on under the rest, on either body, each with
+  its own colours. A woman starts in everyday briefs and a T-shirt bra. They lie
   on the body's own skin, so every body slider resizes them. **Bust** goes from nearly flat to
-  very full under a bra, the middle a medium chest. A man's bra can
+  very full, the middle a medium chest. At every size it begins at the same
+  height and grows out and down, and every top follows it: the chest is as
+  high and as big in a shirt as in a bra. A man's bra can
   be None (a bare chest); a woman always has one on. **Outfit as it
   comes** puts everything back. At the page's foot are **Blood, Blood
   colour** and **Blood fade**, as in the Character Creator's Start menu

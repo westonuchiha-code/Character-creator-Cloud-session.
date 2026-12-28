@@ -1,0 +1,39 @@
+{
+  "format": "synth-tune/1",
+  "name": "The Queen of Sheba: neon entrance",
+  "about": "Handel's entrance music as fast electronic music: plucks that open up as it goes, a rubbery bass and a driving beat",
+  "score": "../scores/queen_of_sheba.score.json",
+  "bpm": 128,
+  "play": [[1, 21], [80, 89]],
+  "human": 0.25,
+  "slowEnd": 0,
+  "parts": [
+    {"name": "Plucks", "sound": "../../sounds/touch_pluck.synth.json", "from": "up", "level": 0, "touch": 0.75, "length": 0.9, "pan": -0.2,
+     "bars": [[1, 16], [20, 31]],
+     "swell": [[1, 0.6], [11, 0.95], [12, 0.8], [15, 1.15], [20, 0.9], [22, 1], [31, 1.25]],
+     "set": {"echo.time": 0.3516}},
+    {"name": "Bells", "sound": "../../sounds/glass_bell.synth.json", "from": "up", "level": -4, "touch": 0.7, "length": 1, "bars": [[17, 21]]},
+    {"name": "High line", "sound": "../../sounds/singing_lead.synth.json", "from": "up", "take": "top", "level": -7, "touch": 0.7, "length": 0.85, "pan": 0.2,
+     "bars": [[7, 16], [22, 31]], "swell": [[7, 0.6], [16, 1], [22, 0.9], [31, 1.2]],
+     "set": {"voice.glide": 0}},
+    {"name": "Bass", "sound": "../../sounds/round_bass.synth.json", "from": "down", "take": "bottom", "shift": -12, "level": -0.5, "length": 0.8, "touch": 1.05,
+     "set": {"mix.sub": 0.08}},
+    {"name": "Pad", "sound": "../../sounds/warm_pad.synth.json", "from": "down", "level": -10, "length": 1.5, "shift": 12, "bars": [[7, 16], [22, 31]]},
+    {"name": "Kick", "sound": "../sounds/kick.synth.json", "level": -1,
+     "patterns": [
+       {"bars": [[5, 15], [22, 30]], "every": 4, "notes": "A#1@0:0.5:0.95 A#1@1:0.5:0.85 A#1@2:0.5:0.95 A#1@3:0.5:0.85 A#1@3.75:0.2:0.5"},
+       {"bars": [[16, 16], [31, 31]], "every": 4, "notes": "A#1@0:0.5:0.95 A#1@1:0.5:0.9 A#1@2:0.5:1"}
+     ]},
+    {"name": "Snare", "sound": "../sounds/snare.synth.json", "level": -4.5,
+     "patterns": [
+       {"bars": [[7, 15], [22, 30]], "every": 4, "notes": "A3@1:0.3:0.9 A3@3:0.3:0.95"},
+       {"bars": [[21, 21]], "every": 4, "notes": "A3@2:0.3:0.5 A3@2.5:0.3:0.6 A3@3:0.3:0.7 A3@3.25:0.2:0.75 A3@3.5:0.2:0.85 A3@3.75:0.2:0.95"},
+       {"bars": [[31, 31]], "every": 4, "notes": "A3@1:0.3:0.9 A3@2:0.3:1"}
+     ]},
+    {"name": "Hat", "sound": "../sounds/hat.synth.json", "level": -11, "pan": 0.2,
+     "patterns": [
+       {"bars": [[3, 4], [20, 21]], "every": 1, "notes": "C5@0.5:0.4:0.6"},
+       {"bars": [[5, 15], [22, 30]], "every": 1, "notes": "C5@0:0.1:0.5 C5@0.25:0.1:0.35 C5@0.5:0.4:0.8 C5@0.75:0.1:0.4"}
+     ]}
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "format": "synth-sound/1",
+  "name": "Hat",
+  "about": "A short tick of bright metal; hold the key longer and it opens",
+  "voice": {"notes": 1, "drift": 0.1, "velocity": 0.8},
+  "osc1": {"level": 0},
+  "mix": {"noise": 0.8, "colour": 1},
+  "fm": {"level": 0.25, "wiring": "three_pairs", "keys": 0},
+  "op1": {"level": 0.6, "ratio": 23, "fixed": "on"},
+  "op2": {"level": 0.8, "ratio": 24, "fine": 0.37, "fixed": "on"},
+  "op3": {"level": 0.5, "ratio": 21, "fine": 0.6, "fixed": "on"},
+  "op4": {"level": 0.9, "ratio": 17, "fine": 0.3, "fixed": "on"},
+  "filter": {"type": "smooth_high", "cutoff": 7600, "resonance": 0.1, "drive": 0.1, "keys": 0},
+  "amp": {"attack": 0.001, "decay": 0.14, "sustain": 0, "release": 0.035}
+}

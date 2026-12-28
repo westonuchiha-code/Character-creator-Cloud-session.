@@ -14,10 +14,10 @@ typedef MarkRgb = (double, double, double);
 /// The marks, in the sheet's order (4 by 4, 64 texels each).
 /// [across]: how wide its picture is on a face, metres.
 enum SkinMarkKind {
-  lightFreckles('Light freckles', 0.075),
-  denseFreckles('Dense freckles', 0.075),
+  lightFreckles('Light freckles', 0.085, grow: 1.6, gain: 1.25),
+  denseFreckles('Dense freckles', 0.09, grow: 1.1, gain: 1.25),
   moles('Moles', 0.07),
-  ageSpots('Age spots', 0.075),
+  ageSpots('Age spots', 0.085, grow: 1, gain: 1.35),
   birthmark('Birthmark', 0.055),
   pigmentLoss('Pigment loss', 0.075),
   sunSpots('Sun spots', 0.075),
@@ -31,9 +31,14 @@ enum SkinMarkKind {
   stitches('Stitch marks', 0.06),
   raisedScar('Raised scar', 0.06);
 
-  const SkinMarkKind(this.label, this.across);
+  const SkinMarkKind(this.label, this.across, {this.grow = 0, this.gain = 1});
   final String label;
   final double across;
+
+  /// How much fatter its dots are made than they are drawn (texels of the
+  /// sheet), and how much stronger: freckles as fine as they are drawn are
+  /// smaller than a texel of the skin's picture and would not be seen.
+  final double grow, gain;
 
   static SkinMarkKind? of(Object? j) =>
       values.where((v) => v.name == j).firstOrNull;
@@ -574,7 +579,32 @@ class SkinMarkArt {
         }
       }
     }
+    for (final k in SkinMarkKind.values) {
+      if (k.grow > 0) _fatten(px, k);
+    }
     return SkinMarkArt._(px);
+  }
+
+  static void _fatten(Uint8List px, SkinMarkKind k) {
+    final was = Uint8List.fromList(px), r = (k.grow + 0.5).floor();
+    for (var y = 0; y < cell; y++) {
+      for (var x = 0; x < cell; x++) {
+        var best = 0.0, from = _at(k, x, y);
+        for (var dy = -r; dy <= r; dy++) {
+          for (var dx = -r; dx <= r; dx++) {
+            final xx = x + dx, yy = y + dy;
+            if (xx < 0 || yy < 0 || xx >= cell || yy >= cell) continue;
+            final d = math.sqrt(dx * dx + dy * dy);
+            final i = _at(k, xx, yy);
+            final a = was[i + 3] * (k.grow + 0.5 - d).clamp(0.0, 1.0);
+            if (a > best) (best, from) = (a, i);
+          }
+        }
+        final to = _at(k, x, y);
+        px.setRange(to, to + 3, was, from);
+        px[to + 3] = math.min(255, best * k.gain).round();
+      }
+    }
   }
 
   /// Mark [k]'s own picture (64 x 64, RGBA).

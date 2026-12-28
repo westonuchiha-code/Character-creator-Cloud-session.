@@ -1,0 +1,33 @@
+{
+  "format": "synth-tune/1",
+  "name": "Johnny Come Down to Hilo: street funk",
+  "about": "A dockside work song as strutting funk: a cheeky lead, a spinning organ, short plucks and a bass that stays on the move",
+  "score": "../scores/johnny_come_down_to_hilo.score.json",
+  "bpm": 98,
+  "play": [[1, 37], [30, 37]],
+  "human": 0.45,
+  "parts": [
+    {"name": "Lead", "sound": "../../sounds/singing_lead.synth.json", "from": "Voice", "level": 1, "touch": 1.15, "length": 0.9,
+     "set": {"voice.glide": 0.03, "filter.cutoff": 1700, "filter.resonance": 0.4, "filter.envelope": 2.4}},
+    {"name": "Organ", "sound": "../../sounds/spinning_organ.synth.json", "from": "Piano", "take": "rest", "level": -5, "touch": 0.9, "length": 0.8, "pan": -0.25},
+    {"name": "Plucks", "sound": "../../sounds/touch_pluck.synth.json", "from": "Piano", "take": "top", "level": -7, "touch": 0.7, "length": 0.4, "pan": 0.35, "bars": [[1, 5], [14, 45]],
+     "set": {"echo.time": 0.459}},
+    {"name": "Bass", "sound": "../../sounds/round_bass.synth.json", "from": "Piano", "take": "bottom", "level": 0, "length": 0.7, "touch": 1.25,
+     "set": {"filter.cutoff": 700, "filter.resonance": 0.42, "filter.envelope": 3}},
+    {"name": "Kick", "sound": "../sounds/kick.synth.json", "level": -1.5,
+     "patterns": [
+       {"bars": [[6, 21], [22, 44]], "every": 4, "notes": "A#1@0:0.4:0.95 A#1@0.75:0.3:0.6 A#1@2:0.4:0.6 A#1@2.5:0.4:0.9"},
+       {"bars": [[45, 45]], "every": 2, "notes": "A#1@0:0.4:1"}
+     ]},
+    {"name": "Snare", "sound": "../sounds/snare.synth.json", "level": -4,
+     "patterns": [
+       {"bars": [[5, 5]], "every": 2, "notes": "G3@0.5:0.2:0.6 G3@1:0.2:0.7 G3@1.5:0.2:0.8 G3@1.75:0.2:0.9"},
+       {"bars": [[6, 44]], "every": 4, "notes": "G3@1:0.3:0.9 G3@1.75:0.1:0.25 G3@2.25:0.1:0.25 G3@3:0.3:0.95 G3@3.75:0.1:0.35"},
+       {"bars": [[45, 45]], "every": 2, "notes": "G3@0:0.3:1"}
+     ]},
+    {"name": "Hat", "sound": "../sounds/hat.synth.json", "level": -10, "pan": 0.2,
+     "patterns": [
+       {"bars": [[6, 44]], "every": 2, "notes": "C5@0:0.1:0.7 C5@0.25:0.1:0.35 C5@0.5:0.1:0.6 C5@0.75:0.1:0.35 C5@1:0.1:0.7 C5@1.25:0.1:0.35 C5@1.5:0.4:0.75"}
+     ]}
+  ]
+}

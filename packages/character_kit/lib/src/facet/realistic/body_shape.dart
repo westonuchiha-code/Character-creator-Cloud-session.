@@ -542,12 +542,19 @@ class RForm {
   /// furrows: the figure's list), on the skin [x0] from the middle at
   /// height [y], facing [c] (1 the front, -1 the back): its place from
   /// the middle and its z with them.
-  (double, double) trunkForms(double x0, double y, double z, double c) {
+  (double, double) trunkForms(
+    double x0,
+    double y,
+    double z,
+    double c, {
+    bool breasts = true,
+  }) {
     final front = rSmooth(-0.1, 0.35, c), back = rSmooth(0.1, -0.35, c);
     var ax = x0;
     final side = (1 - front) * (1 - back);
     for (var i = 0; i < f.forms.length; i += 8) {
       final kind = f.forms[i];
+      if (kind == 3 && !breasts) continue;
       final dx = x0 - f.forms[i + 2], dy = y - f.forms[i + 3];
       final up = rBell(dy, f.forms[i + (dy >= 0 ? 6 : 7)]);
       if (kind == 2) {
@@ -569,9 +576,18 @@ class RForm {
   /// The trunk's skin at height [y] (the waist and up: the hips are
   /// [pelvis]'s), [deg] of a turn round its outline from the front
   /// (positive: the figure's left).
-  V3 trunkPoint(double deg, double y) {
+  ///
+  /// Without [breasts]: her ribs alone (the low-poly figure's chest is a
+  /// form of its own on them, `ps2BareBust`).
+  V3 trunkPoint(double deg, double y, {bool breasts = true}) {
     final o = trunkOutline(deg, y);
-    final (ax, z) = trunkForms(o.$1, y, o.$3, math.cos(deg * math.pi / 180));
+    final (ax, z) = trunkForms(
+      o.$1,
+      y,
+      o.$3,
+      math.cos(deg * math.pi / 180),
+      breasts: breasts,
+    );
     return (deg.sign * ax, y, z);
   }
 
