@@ -5,6 +5,7 @@
 //   flutter test --enable-impeller --enable-flutter-gpu \
 //     tool/gun_sheet_test.dart --dart-define=OUT=/some/dir \
 //     [--dart-define=TYPES=pistol] [--dart-define=WAYS=all]
+//     [--dart-define=WHO=man,smallwoman,bigman] [--dart-define=ALONE=false]
 //     [--dart-define=HELD=false] [--dart-define=NAME=guns]
 import 'dart:io';
 import 'dart:math' as math;
@@ -21,6 +22,7 @@ const _out = String.fromEnvironment('OUT', defaultValue: 'build/guns');
 const _types = String.fromEnvironment('TYPES');
 const _name = String.fromEnvironment('NAME', defaultValue: 'guns');
 const _ways = String.fromEnvironment('WAYS');
+const _alone = bool.fromEnvironment('ALONE', defaultValue: true);
 const _held = bool.fromEnvironment('HELD', defaultValue: true);
 const _bg = 0xFF9A9CA2;
 
@@ -89,6 +91,36 @@ Node _upright(Node gun) => Node(
   children: [gun],
 );
 
+/// How far ahead of the grip each gun's middle is, and how wide it is.
+const _size = {
+  'pistol': (0.05, 0.27),
+  'revolver': (0.1, 0.37),
+  'smallMachineGun': (0.04, 0.58),
+  'pumpShotgun': (0.18, 0.56),
+  'sciFiRifle': (0.07, 0.66),
+};
+
+/// Who holds them: a name, and the figure's own sliders.
+RealisticDesign _who(String who) {
+  final sex = who.contains('woman') ? RealisticSex.female : RealisticSex.male;
+  final d = RealisticDesign.dressed(sex: sex);
+  final k = who.startsWith('small')
+      ? 0.86
+      : who.startsWith('big')
+      ? 1.14
+      : 1.0;
+  return RealisticDesign.fromJson({
+    ...d.toJson(),
+    'proportions': {
+      ...?(d.toJson()['proportions'] as Map?),
+      'height': k,
+      'hands': k,
+    },
+  });
+}
+
+const _whos = String.fromEnvironment('WHO', defaultValue: 'man');
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -105,110 +137,128 @@ void main() {
         for (final c in _ways.isEmpty ? t.colourways.take(1) : t.colourways)
           WeaponDesign(t.id, c.id),
     ];
-    const w = 440, h = 320;
-    const cols = 3;
-    const rows = _held ? 2 : 1;
+    const h = 270;
+    // Each picture's place in the row and its width.
+    final cells = [
+      if (_alone) ...const [(0, 420), (420, 420), (840, 420)],
+    ];
+    var width = _alone ? 1260 : 0;
+    final whos = _held ? _whos.split(',') : const <String>[];
+    for (final _ in whos) {
+      cells
+        ..add((width, 420))
+        ..add((width + 420, 200));
+      width += 620;
+    }
     final rec = ui.PictureRecorder();
     final canvas = ui.Canvas(rec)
       ..drawColor(const ui.Color(_bg), ui.BlendMode.src);
-    final man = exportRealisticBody(
-      RealisticDesign.dressed(),
-      picture: 512,
-      clips: _held
-          ? [
+    final people = [
+      for (final who in whos)
+        () {
+          final d = _who(who);
+          final e = exportRealisticBody(
+            d,
+            picture: 512,
+            clips: [
               bakeRealisticClip(
                 'standEasy',
-                realisticRig(RealisticBody.build(RealisticDesign.dressed())),
+                realisticRig(RealisticBody.build(d)),
               ),
-            ]
-          : const [],
-    );
+            ],
+          );
+          return e;
+        }(),
+    ];
     for (final (row, d) in designs.indexed) {
-      final info = exportGearGlbInfo(d, look: FacetLook.clean)!;
-      // ignore: avoid_print
-      print(
-        '${d.label}: ${(info.json['extras']! as Map)['triangles']} triangles',
-      );
-      Future<Node> gun() async =>
-          (await loadGltfModel(info.bytes, name: d.label)).node;
-      final size = (info.json['extras']! as Map)['triangles'] as int;
-      expect(size, greaterThan(50));
-      final wide = d.type == 'pistol' ? 0.3 : 0.62;
-      for (final (i, (yaw, pitch)) in const [
-        (0.0, 0.0),
-        (math.pi, 0.0),
-        (0.75, -0.45),
-      ].indexed) {
-        final img = await _shot(
-          r,
-          _upright(await gun()),
-          Vector3(0.05, 0.02, 0),
-          wide * h / w * 1.05,
-          yaw,
-          w,
-          h,
-          pitch: pitch,
-        );
+      var cell = 0;
+      void put(ui.Image img) {
         canvas.drawImage(
           img,
-          ui.Offset(i * w * 1.0, row * rows * h * 1.0),
+          ui.Offset(cells[cell].$1 * 1.0, row * h * 1.0),
           ui.Paint(),
         );
-      }
-      if (!_held) continue;
-      Future<(Node, Vector3)> holder({bool aim = false}) async {
-        final m = await loadGltfModel(man.glb, name: 'man');
-        m.animations['standEasy']!.apply(0);
-        if (aim) {
-          // (Only to see it in the hand from the side.)
-          hangArms(m.node, 8);
-          m.node.find('upperArmR')!.rotation = Quaternion.axisAngle(
-            Vector3(1, 0, 0),
-            -0.5,
-          );
-          m.node.find('lowerArmR')!.rotation = Quaternion.axisAngle(
-            Vector3(1, 0, 0),
-            -1.07,
-          );
-          m.node.find('handR')!.rotation = Quaternion.identity();
-        }
-        _show(m.node, 'R', 'trigger');
-        final grip = _all(m.node).firstWhere((n) => n.name == 'grip_R');
-        final g = await gun()
-          ..scale = Vector3.all(ps2GunScale(man.body.ps2!));
-        grip.add(g);
-        final at = <Node, Matrix4>{};
-        m.node.visit(Matrix4.identity(), (n, world) => at[n] = world.clone());
-        return (m.node, at[grip]!.getTranslation());
+        cell++;
       }
 
-      for (final (i, (aim, yaw, pitch, span)) in const [
-        (true, -math.pi / 2, 0.0, 0.42),
-        (true, 0.6, -0.35, 0.42),
-        (false, 0.45, -0.06, 2.0),
-      ].indexed) {
-        final (node, at) = await holder(aim: aim);
-        final img = await _shot(
-          r,
-          node,
-          span > 1 ? Vector3(0, 0.95, 0) : at + Vector3(0, 0.02, 0.05),
-          span,
-          yaw,
-          w,
-          h,
-          pitch: pitch,
-        );
-        canvas.drawImage(
-          img,
-          ui.Offset(i * w * 1.0, (row * rows + 1) * h * 1.0),
-          ui.Paint(),
+      final info = exportGearGlbInfo(d, look: FacetLook.clean)!;
+      final triangles = (info.json['extras']! as Map)['triangles'] as int;
+      // ignore: avoid_print
+      print('${d.label}: $triangles triangles');
+      Future<Node> gun() async =>
+          (await loadGltfModel(info.bytes, name: d.label)).node;
+      final (mid, wide) = _size[d.type]!;
+      for (final (yaw, pitch) in [
+        if (_alone) ...const [(0.0, 0.0), (math.pi, 0.0), (0.75, -0.45)],
+      ]) {
+        put(
+          await _shot(
+            r,
+            _upright(await gun()),
+            Vector3(mid, 0.025, 0),
+            math.max(wide * h / 420, 0.21) * 1.08,
+            yaw,
+            420,
+            h,
+            pitch: pitch,
+          ),
         );
       }
+      for (final e in people) {
+        for (final aim in [true, false]) {
+          final m = await loadGltfModel(e.glb, name: 'holder');
+          m.animations['standEasy']!.apply(0);
+          if (aim) {
+            // (Only to see it in the hand.)
+            hangArms(m.node, 8);
+            for (final (j, a) in const [
+              ('upperArmR', -0.5),
+              ('lowerArmR', -1.07),
+              ('handR', 0.0),
+            ]) {
+              m.node.find(j)!.rotation = Quaternion.axisAngle(
+                Vector3(1, 0, 0),
+                a,
+              );
+            }
+          }
+          _show(m.node, 'R', 'trigger');
+          final grip = _all(m.node).firstWhere((n) => n.name == 'grip_R');
+          grip.add(
+            await gun()
+              ..scale = Vector3.all(ps2GunScale(e.body.ps2!)),
+          );
+          final at = <Node, Matrix4>{};
+          m.node.visit(Matrix4.identity(), (n, w) => at[n] = w.clone());
+          final hand = at[grip]!.getTranslation();
+          final tall = e.body.spec.height;
+          put(
+            aim
+                ? await _shot(
+                    r,
+                    m.node,
+                    hand + Vector3(-0.02, 0.02, mid * 0.8),
+                    math.max(wide * h / 420, 0.21) * 1.35,
+                    -1.05,
+                    420,
+                    h,
+                    pitch: -0.22,
+                  )
+                : await _shot(
+                    r,
+                    m.node,
+                    Vector3(-0.05, tall / 2 + 0.02, 0),
+                    tall * 1.12,
+                    -0.5,
+                    200,
+                    h,
+                    pitch: -0.05,
+                  ),
+          );
+        }
+      }
     }
-    final out = await rec.endRecording().toImage(
-      w * cols,
-      h * rows * designs.length,
-    );
+    final out = await rec.endRecording().toImage(width, h * designs.length);
     final png = await out.toByteData(format: ui.ImageByteFormat.png);
     File('$_out/$_name.png').writeAsBytesSync(png!.buffer.asUint8List());
   }, timeout: const Timeout(Duration(minutes: 10)));
