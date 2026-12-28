@@ -50,6 +50,7 @@ import 'dungeon_finishes.dart' show dungeonTextures;
 import 'pond_objects.dart' show pondTextures;
 import 'snow_ground.dart' show icePixels, snowCapPixels;
 import 'skater_graphics.dart';
+import 'street_objects.dart' show scrapTextures;
 import 'surface_art.dart';
 
 part 'kg_art.dart';
@@ -402,6 +403,8 @@ final Map<String, RoomTexture> roomTextures = {
   ...officeTextures,
   // The outdoor plants' and rocks' (nature_art.dart).
   ...natureTextures,
+  // (The scrapyard's heaps: street_objects.dart.)
+  ...scrapTextures,
   // The lit windows' rooms (night_art.dart).
   ...nightTextures,
   ...shadowTextures,
