@@ -121,6 +121,11 @@ final List<CarCategory> carCategories = [
           if (carColourShows(c.d, 'rimRear')) ?_slot(c, 'rimRear', 'wheel'),
           if (RimSplit.of(c.d) == RimSplit.own)
             ..._colours(c, const ['rimRear']),
+          if (Wear.of(c.d) == Wear.barnFind && carColourShows(c.d, 'rimRear'))
+            NoteRow(
+              'A barn find\'s wheels all wear the front rims\' colour, '
+              'under the rust.',
+            ),
           if (WheelSpec.of(c.d, CarKit.bodyOf(c.d)).rim.open) ...[
             ?_slot(c, 'brakes', 'wheel'),
             ..._colours(c, const ['caliper']),
@@ -162,6 +167,7 @@ final List<CarCategory> carCategories = [
           ?_slot(c, 'paintFinish', 'full'),
           ?_slot(c, 'twoTone', 'full'),
           if (carColourShows(c.d, 'paint2')) ?_slot(c, 'finish2', 'full'),
+          ?_paint2Note(c),
           ?_slot(c, 'trimStyle', 'full'),
         ],
       ),
@@ -171,6 +177,9 @@ final List<CarCategory> carCategories = [
         (c) => [
           ?_slot(c, 'pattern', 'full'),
           ..._colours(c, const ['pattern1', 'pattern2']),
+          // (A show paint job is painted over the whole car.)
+          if (Livery.of(c.d).job)
+            NoteRow('The paint job goes over the pattern and may hide it.'),
         ],
       ),
       CarPage(
@@ -185,6 +194,7 @@ final List<CarCategory> carCategories = [
             'trim',
             'interior',
           ]),
+          ?_paint2Note(c),
           ?_slot(c, 'windowTint', 'side'),
         ],
       ),
@@ -962,24 +972,28 @@ bool carColourShows(CarDesign d, String id) => switch (id) {
 /// lining ('back') and the things; on an open bed the things alone.
 bool _backShows(CarDesign d, String id) {
   final f = BackFit.of(d);
-  if (f == BackFit.none || f == BackFit.paper) return false;
+  // (Rubbish keeps its own pictures; crates of bottles have no
+  // lining behind them.)
+  if (const {BackFit.none, BackFit.paper, BackFit.trash}.contains(f)) {
+    return false;
+  }
+  if (f == BackFit.bottleCrates) return id == 'back2';
   if (bedBack(CarKit.mountsOf(CarKit.bodyOf(d))) == null) {
     return id == 'back' || f != BackFit.lined;
   }
   const both = {
-    BackFit.bottleCrates,
+    BackFit.bikes,
     BackFit.campKit,
     BackFit.camper,
     BackFit.computers,
     BackFit.shopBox,
-    BackFit.trash,
+    BackFit.skatePile,
   };
   const things = {
     BackFit.atv,
-    BackFit.bikes,
     BackFit.canopy,
     BackFit.crates,
-    BackFit.skatePile,
+    BackFit.soundWall,
     BackFit.tarp,
     BackFit.tools,
   };
@@ -1024,7 +1038,15 @@ List<PageRow> _colourway(CarCtx ctx) => [
     id: 'colourway',
   ),
   ..._colours(ctx, const ['paint', 'paint2']),
+  ?_paint2Note(ctx),
 ];
+
+/// A show paint job is painted over the whole car, the second colour's
+/// part too.
+NoteRow? _paint2Note(CarCtx c) =>
+    Livery.of(c.d).job && carColourShows(c.d, 'paint2')
+    ? NoteRow('The paint job goes over the second colour and may hide it.')
+    : null;
 
 /// Ready-made looks ([taxiLooks], [patrolLooks], [paintJobLooks]): each a
 /// colourway with
