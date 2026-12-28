@@ -11,6 +11,7 @@ import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:character_creator/src/realistic_moves.dart';
 import 'package:character_kit/facet.dart';
 import 'package:character_kit/realistic.dart';
 import 'package:engine3d/engine3d.dart';
@@ -228,17 +229,7 @@ void main() {
       final sp = e.body.spec;
       Future<Node> figure(String shape) async {
         final model = await loadGltfModel(e.glb, name: d.name);
-        for (final (j, side) in const [
-          ('upperArmL', 1.0),
-          ('upperArmR', -1.0),
-        ]) {
-          _all(model.node)
-              .firstWhere((n) => n.name == j)
-              .rotation = Quaternion.axisAngle(
-            Vector3(0, 0, 1),
-            side * _hang * math.pi / 180,
-          );
-        }
+        hangArms(model.node, _hang);
         _show(model.node, shape);
         return model.node;
       }

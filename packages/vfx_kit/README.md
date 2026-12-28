@@ -15,7 +15,7 @@ for the Character Creator. Pure Dart. Not to be confused with `fx_kit`
   PS1-era look: half-resolution hard pixels, 15-bit colour, optional
   Bayer-dithered transparency.
 - `renderSheet`, `sidecar`, `exportEffect` (`export.dart`): flipbook PNG
-  (one row) + `<name>.vfx.json`. Format in
+  (one row; `exportSheet`: more rows past 4096 pixels) + `<name>.vfx.json`. Format in
   `apps/character_creator/EXPORTS.md`, "Effects".
 - Built-ins (`library.dart`): `heal_sparkles`, `hit_spark`, `smoke_puff`,
   `magic_ring`.

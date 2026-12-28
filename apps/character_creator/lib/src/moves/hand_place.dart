@@ -2131,6 +2131,33 @@ void _energy(
   final used = mode == 'both' ? [left, right] : [right];
   final times = right.cu.times;
 
+  // (each fore arm's radius: what six points in ten are within)
+  final foreR = {
+    for (final a in used)
+      a: () {
+        final d = [
+          for (final p in _ownSkin(root, a.lower))
+            math.sqrt(p.x * p.x + p.z * p.z),
+        ]..sort();
+        return d.length < 6 ? 0.035 * size : d[(d.length * 0.6).floor()];
+      }(),
+  };
+  // Whether the arms are too short to get round to the ball at the hip: a
+  // small figure, thick for its arms. Only there are the hands put
+  // anywhere else than on every other figure.
+  final small =
+      (hipsRest + cup - rest[left.upper.name]!.getTranslation()).length >
+      1.4 * reach;
+  // How far each palm of a thrust is from the middle: heel to heel; on a
+  // small figure as far as its thick sleeves need to lie side by side
+  // (short of where the palms are no longer together).
+  final apart = !small
+      ? 0.3 * long
+      : math.max(
+          0.3 * long,
+          math.min(foreR.values.reduce(math.max), 0.6 * long),
+        );
+
   // Where [arm] goes in the pose [w] at the time [t], the hand moved by
   // [off] at the hip and before the chest and by [way] on the way there,
   // the elbow swung [swing] round the line from the shoulder to the wrist
@@ -2165,7 +2192,7 @@ void _energy(
     if (mode == 'both') {
       np = Vector3(-s * 0.14, 0, 1).normalized();
       fp = square(Vector3(s * 0.6, 0.8, 0), np);
-      pp = before + Vector3(s * 0.3 * long, 0, 0);
+      pp = before + Vector3(s * apart, 0, 0);
     } else if (mode == 'right') {
       np = Vector3(0, 0, 1);
       fp = Vector3(-0.2, 0.98, 0).normalized();
@@ -2212,17 +2239,6 @@ void _energy(
   ];
   final body = EnergyBody(root, size);
   final posed = [for (final w in poses) body.posed(w)];
-  // (each fore arm's radius: what six points in ten are within)
-  final foreR = {
-    for (final a in used)
-      a: () {
-        final d = [
-          for (final p in _ownSkin(root, a.lower))
-            math.sqrt(p.x * p.x + p.z * p.z),
-        ]..sort();
-        return d.length < 6 ? 0.035 * size : d[(d.length * 0.6).floor()];
-      }(),
-  };
   const gap = 0.008;
 
   // Half a hand's breadth: a hand is far broader than it is thick, and
@@ -2423,6 +2439,8 @@ void _energy(
   // before the chest (a ball held up at the face is another move), and on
   // the way between.
   const stay = [0.12, 0.04, 0.12, 0.8], pass = [0.2, 0.15, 0.2, 1.2];
+  // ([round]: round to the front, for arms that do not reach the hip)
+  const round = [0.45, 0.15, 0.5, 1.6];
 
   // At each of the hold's own times (both hands move as one there, the
   // ball between them), from that pose alone: a move that goes on from
@@ -2469,13 +2487,34 @@ void _energy(
           // go together, so what frees one arm can push the other in:
           // they move only to a place that is clear, or as good as at the
           // hip; the palms of a thrust stay together)
-          final to = spread(best);
-          final left = sits(i, [
+          double left(List<double> v) => sits(i, [
             for (var k = 0; k < used.length; k++)
-              (moved(to, k), Vector3.zero(), to[k * 4 + 3]),
+              (moved(spread(v), k), Vector3.zero(), v[k * 4 + 3]),
           ]).take(4).reduce(math.max);
+          // (short arms round a thick chest do not get to the hip: the
+          // left went through the body. There the ball is held further
+          // round to the front, as far as it takes)
+          if (small && mode == 'both' && out <= 0.5 && left(best) > 0.03) {
+            var wide = best;
+            for (final (x, y, z) in const [
+              (0.1, 0.0, 0.2),
+              (0.2, 0.0, 0.3),
+              (0.2, 0.08, 0.3),
+              (0.3, 0.0, 0.35),
+            ]) {
+              final from = [...none]
+                ..[0] = x
+                ..[1] = y
+                ..[2] = z;
+              final other = least(from, cost, round);
+              if (cost(other) < cost(wide) - 1e-6) wide = other;
+            }
+            if (left(wide) < left(none)) return spread(wide);
+          }
           if (cost(best) > 0.75 * cost(none)) return none;
-          return mode == 'both' && left > (out > 0.5 ? 0 : 0.03) ? none : to;
+          return mode == 'both' && left(best) > (out > 0.5 ? 0 : 0.03)
+              ? none
+              : spread(best);
         }(),
   ];
   (int, double) spanAt(double t) {
@@ -2529,7 +2568,20 @@ void _energy(
                   (keys[k + 1].$2 < 1 || held[k + 1] == none)
           ? none
           : () {
-              double cost(List<double> v) {
+              // (both hands round a ball held out to the front, or palm by
+              // palm: one way, or they come off it)
+              bool far(List<double> v) => v[2] > stay[2] || v[0] > stay[0];
+              final one =
+                  small &&
+                  mode == 'both' &&
+                  keys[k].$3 == keys[k + 1].$3 &&
+                  keys[k].$2 >= 1 &&
+                  keys[k + 1].$2 >= 1 &&
+                  (keys[k].$3 > 0.5 || far(held[k]) || far(held[k + 1]));
+              List<double> tied(List<double> v) =>
+                  one ? [...v.take(4), ...v.take(3), v[7]] : v;
+              double cost(List<double> from) {
+                final v = tied(from);
                 var sum = 0.0, worst = 0.0;
                 for (final i in some) {
                   final by = along(times[i], v);
@@ -2554,7 +2606,7 @@ void _energy(
                 );
                 if (cost(other) < cost(best) - 1e-6) best = other;
               }
-              return best;
+              return tied(best);
             }(),
     );
   }

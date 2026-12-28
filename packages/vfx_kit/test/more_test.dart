@@ -1041,8 +1041,10 @@ void main() {
       // PNG header: width, height.
       final w = (png[16] << 24) | (png[17] << 16) | (png[18] << 8) | png[19];
       final h = (png[20] << 24) | (png[21] << 16) | (png[22] << 8) | png[23];
-      expect(w, exportFrameSize(fx) * fx.frames, reason: fx.name);
-      expect(h, exportFrameSize(fx));
+      final cols = j['columns']! as int, rows = j['rows']! as int;
+      expect(cols * rows, greaterThanOrEqualTo(fx.frames));
+      expect(w, exportFrameSize(fx) * cols, reason: fx.name);
+      expect(h, exportFrameSize(fx) * rows);
     }
   });
 }

@@ -57,7 +57,11 @@ class SceneShot {
     this.look,
     this.to,
     this.fov = 50,
+    this.caption,
   });
+
+  /// Words over the picture while the shot lasts (a clip's caption).
+  final Caption? caption;
 
   /// A camera of its own (free camera): where it stands, [x, y, z]
   /// (null: framed from the subject).
@@ -157,6 +161,7 @@ class SceneShot {
       focus: ((j['focus'] as num?) ?? 0.5).toDouble().clamp(0.0, 1.0),
       up: ((j['up'] as num?) ?? 0).toDouble().clamp(0.0, 5.0),
       low: ((j['low'] as num?) ?? 0).toDouble().clamp(-2.0, 2.0),
+      caption: Caption.fromJson(j['caption']),
     );
   }
 }
@@ -1764,7 +1769,7 @@ class SceneJob {
     room?.cutawayAt(_cam.position);
     // (Running rides turn and their bulbs chase, as in the Room Creator.)
     room?.animateRides(t);
-    return paintFrame(
+    final out = await paintFrame(
       _renderer,
       place,
       _cam,
@@ -1774,7 +1779,21 @@ class SceneJob {
       film: recipe.film,
       frame: i,
     );
+    final k = math.max(0, starts.lastIndexWhere((s) => s <= t + 1e-6));
+    if (recipe.shots[k].caption case final c?) {
+      final o = _words[k] ??= await captionOverlay(
+        c,
+        renderW,
+        renderH,
+        recipe.width / renderW,
+      );
+      blendOverlay(out, o);
+    }
+    return out;
   }
+
+  /// Each shot's caption, drawn once.
+  final _words = <int, Uint8List>{};
 
   /// Renders the scene to its silent MP4.
   Future<File?> render({

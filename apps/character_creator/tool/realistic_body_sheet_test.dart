@@ -220,20 +220,8 @@ void main() {
       }
       // (The file's own rest has the arms out in an A, as the skin is
       // bound; for the still pictures they hang.)
-      for (final (j, side) in const [('upperArmL', 1.0), ('upperArmR', -1.0)]) {
-        if (!hang) {
-          // (Up out of the way.)
-          _find(model.node, j)!.rotation = Quaternion.axisAngle(
-            Vector3(0, 0, 1),
-            side * -95 * math.pi / 180,
-          );
-          continue;
-        }
-        _find(model.node, j)!.rotation = Quaternion.axisAngle(
-          Vector3(0, 0, 1),
-          side * _hang * math.pi / 180,
-        );
-      }
+      // (Or up out of the way.)
+      hangArms(model.node, hang ? _hang : -95);
       return (model.node, model.animations, e);
     }
 

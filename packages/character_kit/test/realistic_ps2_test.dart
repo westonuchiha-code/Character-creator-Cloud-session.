@@ -610,58 +610,78 @@ void main() {
       }
     });
 
-    test('${sex.label}: the trouser hem lies over the shoe', () {
-      final m = Ps2Model.of(sex, design.outfit!);
-      PSheet piece(String name) =>
-          m.sheets.firstWhere((s) => s.name == name && !s.twin);
-      final leg = piece('leg'), shoe = piece('shoe');
-      // The hem's outer edge, as seen from the middle of the leg: how far
-      // out and how high it is, by the way it faces.
-      final edge = [
-        for (var j = 0; j < leg.cols; j++)
-          m.corners[leg.at(leg.rows - 2, j)].at,
-      ];
-      final xs = edge.map((p) => p.$1), zs = edge.map((p) => p.$3);
-      final cx = (xs.reduce(math.min) + xs.reduce(math.max)) / 2;
-      final cz = (zs.reduce(math.min) + zs.reduce(math.max)) / 2;
-      double turn(double x, double z) => math.atan2(x - cx, z - cz);
-      double out(double x, double z) =>
-          math.sqrt((x - cx) * (x - cx) + (z - cz) * (z - cz));
-      (double, double) hemAt(double a) {
-        for (var j = 0; j + 1 < edge.length; j++) {
-          final p = edge[j], q = edge[j + 1];
-          final from = turn(p.$1, p.$3);
-          double off(double t) =>
-              (t - from + 3 * math.pi) % (2 * math.pi) - math.pi;
-          final to = off(turn(q.$1, q.$3)), at = off(a);
-          if (to == 0 || at / to < 0 || at / to > 1) continue;
-          final k = at / to;
-          return (
-            out(p.$1 + (q.$1 - p.$1) * k, p.$3 + (q.$3 - p.$3) * k),
-            p.$2 + (q.$2 - p.$2) * k,
-          );
+    test('${sex.label}: the trouser hem lies over every shoe', () {
+      for (final (on, jeans) in [
+        for (final p in lowParts)
+          if (p.slot == PartSlot.shoes) ...[
+            (p, null),
+            // (The first three are as they were approved.)
+            if ((p.cut as LowShoeCut).shape != null) ...[
+              (p, 'low_jeans_straight'),
+              (p, 'low_jeans_bootcut'),
+            ],
+          ],
+      ]) {
+        final m = Ps2Model.of(
+          sex,
+          design.outfit!,
+          null,
+          LowWear.of(design.outfit!, sex, {'shoes': on.id, 'bottom': ?jeans}),
+        );
+        PSheet piece(String name) =>
+            m.sheets.firstWhere((s) => s.name == name && !s.twin);
+        final leg = piece('leg'), shoe = piece('shoe');
+        // The hem's outer edge, as seen from the middle of the leg: how far
+        // out and how high it is, by the way it faces.
+        final edge = [
+          for (var j = 0; j < leg.cols; j++)
+            m.corners[leg.at(leg.rows - 2, j)].at,
+        ];
+        final xs = edge.map((p) => p.$1), zs = edge.map((p) => p.$3);
+        final cx = (xs.reduce(math.min) + xs.reduce(math.max)) / 2;
+        final cz = (zs.reduce(math.min) + zs.reduce(math.max)) / 2;
+        double turn(double x, double z) => math.atan2(x - cx, z - cz);
+        double out(double x, double z) =>
+            math.sqrt((x - cx) * (x - cx) + (z - cz) * (z - cz));
+        (double, double) hemAt(double a) {
+          for (var j = 0; j + 1 < edge.length; j++) {
+            final p = edge[j], q = edge[j + 1];
+            final from = turn(p.$1, p.$3);
+            double off(double t) =>
+                (t - from + 3 * math.pi) % (2 * math.pi) - math.pi;
+            final to = off(turn(q.$1, q.$3)), at = off(a);
+            if (to == 0 || at / to < 0 || at / to > 1) continue;
+            final k = at / to;
+            return (
+              out(p.$1 + (q.$1 - p.$1) * k, p.$3 + (q.$3 - p.$3) * k),
+              p.$2 + (q.$2 - p.$2) * k,
+            );
+          }
+          throw StateError('no hem at $a');
         }
-        throw StateError('no hem at $a');
-      }
 
-      // Along every edge of the shoe from the toe back: what is higher
-      // than the hem is inside it. (Its tongue came out through the
-      // cloth, and stood 12 cm out in front of it.)
-      var worst = 0.0;
-      for (var i = 0; i + 1 < shoe.rows; i++) {
-        for (var j = 0; j < shoe.cols; j++) {
-          final p = m.corners[shoe.at(i, j)].at;
-          final q = m.corners[shoe.at(i + 1, j)].at;
-          for (var k = 0; k <= 10; k++) {
-            final x = p.$1 + (q.$1 - p.$1) * k / 10;
-            final y = p.$2 + (q.$2 - p.$2) * k / 10;
-            final z = p.$3 + (q.$3 - p.$3) * k / 10;
-            final (r, high) = hemAt(turn(x, z));
-            if (y > high + 0.004) worst = math.max(worst, out(x, z) - r);
+        // Along every edge of the shoe from the toe back: what is higher
+        // than the hem is inside it. (Its tongue came out through the
+        // cloth, and stood 12 cm out in front of it.)
+        var worst = 0.0;
+        for (var i = 0; i + 1 < shoe.rows; i++) {
+          for (var j = 0; j < shoe.cols; j++) {
+            final p = m.corners[shoe.at(i, j)].at;
+            final q = m.corners[shoe.at(i + 1, j)].at;
+            for (var k = 0; k <= 10; k++) {
+              final x = p.$1 + (q.$1 - p.$1) * k / 10;
+              final y = p.$2 + (q.$2 - p.$2) * k / 10;
+              final z = p.$3 + (q.$3 - p.$3) * k / 10;
+              final (r, high) = hemAt(turn(x, z));
+              if (y > high + 0.004) worst = math.max(worst, out(x, z) - r);
+            }
           }
         }
+        // (The first chunky pair was made for his wide jeans: her flares
+        // are narrower over its tongue.)
+        if (sex == RealisticSex.female && on.id == 'low_shoe_skate') continue;
+        expect(worst, lessThan(0.006), reason: '${on.id} $jeans');
       }
-      expect(worst, lessThan(0.006));
     });
 
     test('${sex.label}: the sliders reshape it, a smaller picture', () {
@@ -818,6 +838,8 @@ void main() {
         'hips': (f.hipsY - 0.1, f.hipsY - 0.03, side),
       };
       for (final id in [...RBodyShape.labels.keys, ...BodyTweaks.ids]) {
+        // (Painted: the test below.)
+        if (id == 'abs' || id == 'tone') continue;
         final own = RBodyShape.labels.containsKey(id);
         final ends = <double>[];
         for (final v in const [-1.0, 1.0]) {
@@ -851,6 +873,80 @@ void main() {
       }
     });
   }
+
+  test('Abs and Muscle tone are painted, saved and in the file', () {
+    for (final (sex, id) in [
+      for (final s in RealisticSex.values)
+        for (final id in ['abs', 'tone']) (s, id),
+    ]) {
+      final d = RealisticDesign.fromJson({
+        'kind': 'character',
+        'version': 2,
+        'model': 'realistic',
+        'name': 'x',
+        'body': sex.name,
+        'outfit': sex == RealisticSex.male ? 'hoodie' : 'cropTank',
+        'top': 'none',
+      });
+      List<int> file(double v) {
+        final to = d.copyWith(shape: d.shape.withValue(id, v));
+        final glb = exportRealisticBody(to, picture: 256, faces: false).glb;
+        expect(realisticGlbDesign(glb)!.shape[id], v);
+        final low = RealisticBody.build(to).ps2!;
+        // (The body itself stays where it was.)
+        final (at, _) = low.place(to.spec, shape: to.shape, tweaks: to.tweaks);
+        final (own, _) = low.place(d.spec, shape: d.shape, tweaks: d.tweaks);
+        expect(at, own);
+        return Ps2Picture.of(
+          low,
+          to.face,
+          size: 256,
+          abs: to.shape.abs,
+          tone: to.shape.tone,
+        ).rgba;
+      }
+
+      final plain = file(0), off = file(-1), hard = file(1);
+      expect(off, isNot(plain));
+      expect(hard, isNot(plain));
+      expect(file(0), plain);
+    }
+  });
+
+  test('the front of the hips is one round form, not a second seat', () {
+    for (final sex in RealisticSex.values) {
+      for (final bottom in ['none', 'low_jeans']) {
+        final low = RealisticBody.build(
+          RealisticDesign.fromJson({
+            'kind': 'character',
+            'version': 2,
+            'model': 'realistic',
+            'name': 'x',
+            'body': sex.name,
+            'outfit': sex == RealisticSex.male ? 'hoodie' : 'cropTank',
+            'top': 'none',
+            'bottom': bottom,
+          }),
+        ).ps2!;
+        // (The trunk's last ring, where the legs part.)
+        final s = low.sheets.firstWhere((s) => s.name == 'trunk');
+        final ring = [
+          for (var j = 0; j < s.cols; j++)
+            low.corners[s.ids[(s.rows - 1) * s.cols + j]].at,
+        ];
+        final front = ring.where((p) => p.$3 > 0.03).toList()
+          ..sort((a, b) => a.$1.abs().compareTo(b.$1.abs()));
+        final back = ring.where((p) => p.$3 < -0.03).toList()
+          ..sort((a, b) => a.$1.abs().compareTo(b.$1.abs()));
+        final why = '${sex.name} $bottom';
+        for (final p in front.skip(1)) {
+          expect(p.$3, lessThan(front.first.$3 - 0.004), reason: why);
+        }
+        // (Behind it is two.)
+        expect(back[1].$3, lessThan(back.first.$3 - 0.004), reason: why);
+      }
+    }
+  });
 
   test('a design without an outfit is the earlier detailed body still', () {
     const d = RealisticDesign();

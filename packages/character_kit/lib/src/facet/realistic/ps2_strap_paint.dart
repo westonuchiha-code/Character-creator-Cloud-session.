@@ -50,6 +50,17 @@ const _strapCuts = <LowTopLine, _Cut>{
       (false, 0.072, 0.015, 0.083, 0.17, 0.0048),
     ],
   ),
+  LowTopLine.heart: _Cut(
+    [
+      -0.05, 0.05, 0, 0.05, 0.022, 0.07, 0.05, 0.09, 0.076, 0.104, //
+      0.092, 0.1, 0.113, 0.068, 0.135, 0.045, ..._down,
+    ],
+    [-0.05, 0.02, 0.06, 0.022, 0.12, 0.04, 0.135, 0.045, ..._down],
+    straps: [
+      (true, 0.084, 0.09, 0.083, 0.17, 0.008),
+      (false, 0.072, 0.015, 0.083, 0.17, 0.008),
+    ],
+  ),
   LowTopLine.tank: _Cut(
     [
       -0.05, 0.062, 0, 0.062, 0.032, 0.07, 0.052, 0.096, 0.062, 0.14, //
@@ -267,7 +278,7 @@ extension _StrapPaint on _Ps2Painter {
       return _mul(_wearing(under, p, bareLight(p)), 0.86);
     }
     final belt = f.hipsY - 0.004 + m.bottom.rise;
-    if (p.y > belt) return skinLit(bareLight(p) - _skinMarks(p) - 0.08);
+    if (p.y > belt) return skinLit(skinLight(p) - _skinMarks(p) - 0.08);
     return _mul(jeansHips(p, f.hipsY - 0.004, belt: true), 0.86);
   }
 

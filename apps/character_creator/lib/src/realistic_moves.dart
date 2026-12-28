@@ -20,6 +20,24 @@ import 'moves/skin_bones.dart';
 import 'moves/spacing.dart' show measureClosely;
 import 'realistic_arms.dart';
 
+/// Hangs a loaded figure's arms, [degrees] out from its sides, without a
+/// clip. (The clips turn the shoulders' helper bones with the arms. A pose
+/// set by hand must too: left behind, they crush the cloth in the armpit.)
+void hangArms(Node figure, num degrees) {
+  for (final (arm, side) in const [('upperArmL', 1), ('upperArmR', -1)]) {
+    for (final (bone, share) in [
+      (arm, 1.0),
+      ('bend_${arm}_50', 0.5),
+      ('bend_${arm}_75', 0.75),
+    ]) {
+      figure.find(bone)?.rotation = Quaternion.axisAngle(
+        Vector3(0, 0, 1),
+        side * share * degrees * math.pi / 180,
+      );
+    }
+  }
+}
+
 /// A skeleton of [body]'s joints with its skin on it (one mesh,
 /// `skin:body`, as the base set's rigs have theirs), for the moves to be
 /// played on.
@@ -215,6 +233,7 @@ FacetClip bakeRealisticClip(String id, Character rig) {
   return bakeGlbClip(
     id,
     on,
+    use: clipUse(id),
     ready: body?.ps2 == null ? null : _unsquashed,
     handShapes: body?.ps2 == null
         ? null

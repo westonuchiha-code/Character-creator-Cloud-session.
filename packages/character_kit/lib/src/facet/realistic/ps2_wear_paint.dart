@@ -91,8 +91,13 @@ class LowBottomPaint extends LowPaint {
 }
 
 class LowShoePaint extends LowPaint {
-  const LowShoePaint._(this._shoe);
+  const LowShoePaint._(this._shoe) : look = null;
   final _Paint _shoe;
+
+  /// One of `low_shoes.dart`'s.
+  LowShoePaint(LowShoe cut, LowShoeLook this.look)
+    : _shoe = ((o, p) => o.cutShoe(cut, look, p));
+  final LowShoeLook? look;
 
   static final skate = LowShoePaint._((o, p) => o.shoe(p, chunky: true));
   static final sneaker = LowShoePaint._((o, p) => o.shoe(p, chunky: false));
@@ -100,7 +105,13 @@ class LowShoePaint extends LowPaint {
 }
 
 class LowHairPaint extends LowPaint {
-  const LowHairPaint._(this._cap, this._onHead);
+  const LowHairPaint._(this._cap, this._onHead) : look = null;
+
+  /// The locks of a style that is a piece of its own, drawn as [look].
+  LowHairPaint(LowHairLook this.look)
+    : _cap = ((o, p) => o.hairBrown),
+      _onHead = ((o, p, c, l, ear) => o.underHair(p, c, l));
+  final LowHairLook? look;
   final _Paint _cap;
 
   /// The hair (and its shade) on the head's own skin: the colour there
@@ -111,6 +122,15 @@ class LowHairPaint extends LowPaint {
   static final beanie = LowHairPaint._(
     (o, p) => o.capBeanie(p),
     (o, p, c, l, ear) => o.cropped(p, c, l, ear),
+  );
+  // (Under both, the face's picture gives way to plain skin over the brow.)
+  static final bald = LowHairPaint._(
+    (o, p) => o.skinLit(_Ps2Painter.lit(p) + 0.06),
+    (o, p, c, l, ear) => _mix(c, o.skinLit(l), rSmooth(0.65, 0.755, p.rowP)),
+  );
+  static final shaved = LowHairPaint._(
+    (o, p) => o.shaved(p, bald._cap(o, p), _Ps2Painter.lit(p) + 0.06),
+    (o, p, c, l, ear) => o.shaved(p, bald._onHead(o, p, c, l, ear), l),
   );
   static final ponytail = LowHairPaint._(
     (o, p) => o.capPonytail(p),
