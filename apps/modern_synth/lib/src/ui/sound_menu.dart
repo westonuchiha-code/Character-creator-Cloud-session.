@@ -30,6 +30,11 @@ const readySounds = {
   'bass_and_lead': 'Bass and lead',
   'soft_loud_louder': 'Soft, loud, louder',
   'the_sky_opens': 'The sky opens',
+  'talking_robot': 'Talking robot',
+  'frozen_stars': 'Frozen stars',
+  'spinning_organ': 'Spinning organ',
+  'night_pulse': 'Night pulse',
+  'lost_signal': 'Lost signal',
 };
 
 /// Everything the menu does. [context] is the panel's own.

@@ -114,6 +114,7 @@ void main() {
             'links' => 'speeding_wobble',
             'blend' => 'cave_to_sky',
             'layers' => 'bass_and_lead',
+            'fx' => 'night_pulse',
             'filter' => 'speeding_wobble',
             _ => 'warm_pad',
           },

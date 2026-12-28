@@ -94,6 +94,10 @@ void main() {
       ('phaser.mix', 0.8, 0.0),
       ('echo.mix', 0.0, 0.7),
       ('echo.mix', 0.7, 0.0),
+      for (final id in const [
+        'vowel.mix', 'shift.mix', 'flanger.mix', 'rotor.mix', //
+        'chop.depth', 'squeeze.much',
+      ]) ...[(id, 0.0, 0.7), (id, 0.7, 0.0)],
     ]) {
       final s = Synth()..use(clean({...base, id: a}));
       s.noteOn(57, 0.8);

@@ -3,8 +3,11 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-class _Line {
-  _Line(int n) : _b = Float64List(_two(n + 4)) {
+import 'effects.dart' show Octave;
+
+/// A delay.
+class Line {
+  Line(int n) : _b = Float64List(_two(n + 4)) {
     _mask = _b.length - 1;
   }
 
@@ -109,7 +112,7 @@ class Dirt {
 
 /// A point going round a circle a little each sample: a sine and a
 /// cosine with no sine worked out.
-class _Turn {
+class Turn {
   double s = 0, c = 1, _ds = 0, _dc = 1;
 
   void rate(double turns) {
@@ -119,6 +122,14 @@ class _Turn {
     final r = 1 / math.sqrt(s * s + c * c);
     s *= r;
     c *= r;
+  }
+
+  /// Goes [turns] further at once.
+  void jump(double turns) {
+    final a = 2 * math.pi * (turns - turns.floorToDouble());
+    final p = math.sin(a), q = math.cos(a), n = s * q + c * p;
+    c = c * q - s * p;
+    s = n;
   }
 
   void step() {
@@ -131,12 +142,12 @@ class _Turn {
 /// Three copies a side, each pushed about by a slow and a quick wander.
 class Ensemble {
   Ensemble(this.rate)
-    : _l = _Line((rate * 0.05).ceil()),
-      _r = _Line((rate * 0.05).ceil());
+    : _l = Line((rate * 0.05).ceil()),
+      _r = Line((rate * 0.05).ceil());
 
   final double rate;
-  final _Line _l, _r;
-  final _slow = _Turn(), _quick = _Turn();
+  final Line _l, _r;
+  final _slow = Turn(), _quick = Turn();
   double _lp = 0, _rp = 0, _mix = -1;
 
   // Where each copy is round the two circles: thirds, and the right
@@ -205,10 +216,10 @@ class Ensemble {
 class Room {
   Room(this.rate) {
     for (final ms in _smear) {
-      _diff.add(_Line((ms / 1000 * rate * 1.1).ceil()));
+      _diff.add(Line((ms / 1000 * rate * 1.1).ceil()));
     }
     for (final ms in _long) {
-      _lines.add(_Line((ms / 1000 * rate * 2.1 + 64).ceil()));
+      _lines.add(Line((ms / 1000 * rate * 2.1 + 64).ceil()));
     }
   }
 
@@ -234,17 +245,17 @@ class Room {
   static const _ears = 10;
 
   final double rate;
-  late final _Line _wait = _Line((rate * 0.26).ceil());
-  late final _Line _waitR = _Line((rate * 0.26).ceil());
-  final _diff = <_Line>[], _lines = <_Line>[];
+  late final Line _wait = Line((rate * 0.26).ceil());
+  late final Line _waitR = Line((rate * 0.26).ceil());
+  final _diff = <Line>[], _lines = <Line>[];
   final _dull = Float64List(8), _thin = Float64List(8), _y = Float64List(8);
   final _keep = Float64List(8);
   final _tapL = Int32List(_ears), _tapR = Int32List(_ears);
-  final _turn = _Turn();
+  final _turn = Turn();
   double _grow = -1, _mix = -1, _back = -1, _outL = 0, _outR = 0;
   double _quiet = 1e9, _feed = -1;
 
-  double _smooth(_Line l, double x, int back, double g) {
+  double _smooth(Line l, double x, int back, double g) {
     final d = l.tap(back);
     final v = x - g * d;
     l.write(v);
@@ -259,6 +270,7 @@ class Room {
     required double size,
     required double dark,
     required double wait,
+    double shimmer = 0,
   }) {
     if (_feed < 0) _feed = mix > 0 ? 1 : 0;
     if (_mix < 0) _mix = mix;
@@ -291,6 +303,10 @@ class Room {
     // held note would enter it with a bang.
     final y = _y, feed = mix > 0 ? 1.0 : 0.0;
     final smear = [for (final ms in _smear) (ms / 1000 * rate).toInt()];
+    if (shimmer > 0 && _up == null) _up = [Octave(rate), Octave(rate)];
+    // A long reverb builds up more of it.
+    final shine = shimmer * 0.9 / math.sqrt(1 + time / 3);
+    final ds = (shine - _shine) / n;
     // A delay that is neither swaying nor changing size is read whole.
     final still = (want - _grow).abs() < 1e-7;
     for (var i = 0; i < n; i++) {
@@ -314,6 +330,13 @@ class Room {
         final g = k < 2 ? 0.7 : 0.6;
         l = _smooth(_diff[k], l, smear[k], g);
         r = _smooth(_diff[k + 4], r, smear[k + 4], g);
+      }
+      if (_up case [final up, final side] when shine > 0 || _shine > 0) {
+        _shine = math.max(0, _shine + ds);
+        // Rounded off, so that it can never run away.
+        final a = up.next(_outL) * _shine, c = side.next(_outR) * _shine;
+        l += a / (1 + a.abs());
+        r += c / (1 + c.abs());
       }
       final scale = rate * _grow / 1000;
       for (var k = 0; k < 8; k++) {
@@ -370,8 +393,13 @@ class Room {
       b[i * 2 + 1] = ir * dry + _outR * wet * _level;
     }
     _back = back;
+    _shine = shine;
     _mix = (mix - m).abs() < 1e-5 ? mix : m;
   }
+
+  /// The octave above, once there was any shimmer.
+  List<Octave>? _up;
+  double _shine = 0;
 
   static const _level = 0.42;
   static final _swayC = [

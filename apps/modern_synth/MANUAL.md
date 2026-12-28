@@ -46,7 +46,11 @@ exact number. The arrow at the top undoes your last changes.
 - **Layers**: several sounds at once, or a split keyboard (below).
 - **Two sounds**: turns one sound into another (below).
 - **Recording**: your own sounds (below).
-- **Effects**: overdrive, tone, ensemble, phaser, echo, reverb.
+- **Effects**: the row of names on top shows which are on; tap one to go to
+  it. Overdrive, crush (an old console's grit), vowel (it talks), shift
+  (robots and metal), flanger, tone, phaser, echo, ensemble, rotary speaker,
+  reverb (with shimmer: it climbs in octaves), chop (tremolo, side to side or
+  a hard gate) and squeeze (punchier and fuller). Each is off at 0.
 - **Voice**: volume, how many notes sound at once, unison (several
   copies stacked for a big sound), glide, drift.
 

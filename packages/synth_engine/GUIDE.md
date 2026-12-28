@@ -64,8 +64,21 @@ wave and the recording are mixed (`osc1` to `osc3`, `mix`, `fm` with
 `op1` to `op6`, `morph`, `rec`), go through the `filter`, then through
 the loudness envelope (`amp`). `fenv` moves the filter, `menv` the pitch
 and more, `lfo1` and `lfo2` make things wobble. All notes together then
-go through `dirt`, `eq`, `phaser`, `echo`, `ensemble` and `room`, and a
-limiter that never lets it clip.
+go through `dirt`, `crush`, `vowel`, `shift`, `flanger`, `eq`, `phaser`,
+`echo`, `ensemble`, `rotor`, `room`, `chop` and `squeeze`, and a limiter
+that never lets it clip.
+
+An effect is off while its first control is 0 (`dirt.drive`, `crush.mix`,
+`chop.depth`, `squeeze.much`...), and all of them can be moved by links:
+- Talking: `vowel.mix` at 1 on a bright sound, and `vowel.place` moved by
+  `lfo1`, `menv`, `chance` or the wheel. `vowel.size` below 0 is a giant.
+- Robots, radios, aliens: `shift` by 30 to 300 Hz, with `crush`.
+- Old consoles: `crush` with 4 to 8 bits at 4000 to 11000 Hz.
+- An organ's speaker spinning up: `rotor.rate` moved by the wheel or `menv`.
+- A beat out of a held chord: `chop` with `hard` near 1. `rate` is times a
+  second: beats a minute / 60 x 4 for sixteenths. It starts with the key.
+- Endless sky: `room` with a `time` of 5 or more and `shimmer`.
+- Impacts: `squeeze` around 0.5 with an `attack` of 0.01 or more.
 
 ## Anything can move anything
 
@@ -483,6 +496,38 @@ Leave out what you don't need: a control that isn't in the file has its default.
 | `drive` | 0 to 36 dB | 0 | Overdrive on the whole sound. |
 | `tone` | 800 to 18000 Hz | 7000 | How bright the overdrive stays. |
 
+### `crush`: Crush
+
+| control | range | default | what it does |
+|---|---|---|---|
+| `mix` | 0 to 1 | 0 | Grit, as an old console has. |
+| `rate` | 400 to 44100 Hz | 9000 | Lower is rougher and adds tones that are not there. |
+| `bits` | 1 to 16 | 8 | Fewer is noisier: 8 an old console, 4 a toy, 1 a buzz. |
+
+### `vowel`: Vowel
+
+| control | range | default | what it does |
+|---|---|---|---|
+| `mix` | 0 to 1 | 0 | Shapes the sound as a mouth does. |
+| `place` | 0 to 1 | 0 | From A (0) through E, I and O to U (1). Move it to make it talk. |
+| `size` | -12 to 12 semitones | 0 | Below 0 a bigger mouth, a giant; above 0 a smaller one. |
+
+### `shift`: Shift
+
+| control | range | default | what it does |
+|---|---|---|---|
+| `mix` | 0 to 1 | 0 | Moves every tone by the same amount: robots, aliens, metal. |
+| `by` | -1000 to 1000 Hz | 120 | How far, up or down. A few Hz only swirl. |
+
+### `flanger`: Flanger
+
+| control | range | default | what it does |
+|---|---|---|---|
+| `mix` | 0 to 1 | 0 | A sweeping whoosh, like a jet going over. |
+| `rate` | 0.02 to 8 Hz | 0.2 | How fast it sweeps. |
+| `depth` | 0 to 1 | 0.6 | How far it sweeps. |
+| `feedback` | -0.95 to 0.95 | 0.5 | How sharply it rings; below 0 it is hollow. |
+
 ### `eq`: Tone
 
 | control | range | default | what it does |
@@ -517,6 +562,14 @@ Leave out what you don't need: a control that isn't in the file has its default.
 | `feedback` | 0 to 0.95 | 0.35 | How long they go on. |
 | `dark` | 0 to 1 | 0.4 | Each repeat duller than the last. |
 
+### `rotor`: Rotary speaker
+
+| control | range | default | what it does |
+|---|---|---|---|
+| `mix` | 0 to 1 | 0 | A speaker that turns round, as an old organ has. |
+| `rate` | 0.2 to 12 Hz | 6.2 | How fast it turns: 0.8 is slow, 6 or 7 is fast. It takes a moment to get there. |
+| `depth` | 0 to 1 | 0.8 | How much the turning is heard. |
+
 ### `room`: Reverb
 
 | control | range | default | what it does |
@@ -526,3 +579,21 @@ Leave out what you don't need: a control that isn't in the file has its default.
 | `size` | 0 to 1 | 0.6 | A small room to a cathedral. |
 | `dark` | 0 to 1 | 0.45 | Soft walls eat the treble. |
 | `wait` | 0 to 0.25 seconds | 0.015 | Time before the reverb starts. |
+| `shimmer` | 0 to 1 | 0 | The reverb climbs in octaves as it rings. |
+
+### `chop`: Chop: tremolo, side to side, gate
+
+| control | range | default | what it does |
+|---|---|---|---|
+| `depth` | 0 to 1 | 0 | Louder and softer over and over, from the first key pressed. |
+| `rate` | 0.1 to 40 Hz | 5 | How often. |
+| `hard` | 0 to 1 | 0 | 0 sways gently, 1 cuts on and off. |
+| `sides` | 0 to 1 | 0 | At 1 it goes from left to right instead of on and off. |
+
+### `squeeze`: Squeeze: a compressor
+
+| control | range | default | what it does |
+|---|---|---|---|
+| `much` | 0 to 1 | 0 | Loud parts down, quiet parts up: punchier and fuller. |
+| `attack` | 0. to 0.1 seconds | 0.006 | Slower lets more of the start of each note through. |
+| `release` | 0.02 to 1.5 seconds | 0.15 | How soon it lets go. |

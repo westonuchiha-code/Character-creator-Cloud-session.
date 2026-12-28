@@ -613,6 +613,37 @@ void main() {
     await b.close();
   });
 
+  testWidgets('effects: the strip lights what is on and goes to it', (
+    tester,
+  ) async {
+    final b = await openScreen(tester, phone);
+    final c = b.c;
+    await _goTo(tester, 'fx');
+    bool lit(String s) => tester
+        .widgetList<Semantics>(
+          find.ancestor(
+            of: find.byKey(ValueKey('effect:$s')),
+            matching: find.byType(Semantics),
+          ),
+        )
+        .any((w) => w.properties.selected ?? false);
+    expect(lit('squeeze'), isFalse);
+    c.turn('squeeze.much', 0.5);
+    c.turn('eq.low', -3);
+    await tester.pump();
+    expect(lit('squeeze'), isTrue);
+    expect(lit('eq'), isTrue);
+    expect(lit('crush'), isFalse);
+
+    final knob = find.byKey(controlKey('squeeze.much', 'ctl'));
+    expect(knob.hitTestable(), findsNothing);
+    await tester.ensureVisible(find.byKey(const ValueKey('effect:squeeze')));
+    await tester.tap(find.byKey(const ValueKey('effect:squeeze')));
+    await tester.pumpAndSettle();
+    expect(knob.hitTestable(), findsOneWidget);
+    await b.close();
+  });
+
   testWidgets('the menu: ready sounds, new, rename, undo, all notes off', (
     tester,
   ) async {

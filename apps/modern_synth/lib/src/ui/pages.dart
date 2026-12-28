@@ -6,6 +6,7 @@ import 'package:synth_engine/synth_engine.dart';
 
 import '../controller.dart';
 import 'controls.dart';
+import 'effect_strip.dart';
 import 'curves.dart';
 import 'look.dart';
 import 'only_this.dart';
@@ -76,6 +77,13 @@ final _pageOfSection = {
   'lfo2': 'motion',
   'rec': 'rec',
   'dirt': 'fx',
+  'crush': 'fx',
+  'vowel': 'fx',
+  'shift': 'fx',
+  'flanger': 'fx',
+  'rotor': 'fx',
+  'chop': 'fx',
+  'squeeze': 'fx',
   'eq': 'fx',
   'ensemble': 'fx',
   'phaser': 'fx',
@@ -103,6 +111,13 @@ final _titles = {
   'eq': 'Tone',
   'ensemble': 'Ensemble',
   'phaser': 'Phaser',
+  'crush': 'Crush: old console',
+  'vowel': 'Vowel: it talks',
+  'shift': 'Shift: robots and metal',
+  'flanger': 'Flanger',
+  'rotor': 'Rotary speaker',
+  'chop': 'Chop: tremolo, side to side, gate',
+  'squeeze': 'Squeeze (compressor)',
   'echo': 'Echo',
   'room': 'Reverb',
 };
@@ -522,7 +537,7 @@ class ModuleControls extends StatelessWidget {
 }
 
 /// A page of modules, in as many columns as fit, scrolling if it must.
-class ModulePage extends StatelessWidget {
+class ModulePage extends StatefulWidget {
   const ModulePage({
     super.key,
     required this.c,
@@ -539,20 +554,35 @@ class ModulePage extends StatelessWidget {
   final Widget? lead;
 
   @override
+  State<ModulePage> createState() => _ModulePageState();
+}
+
+class _ModulePageState extends State<ModulePage> {
+  /// Where each effect is, for the strip that goes to it.
+  final _effects = <String, GlobalKey>{};
+
+  @override
   Widget build(BuildContext context) {
+    final ModulePage(:c, :page, :short, :lead) = widget;
     final modules = modulesOf(page);
+    String section(Module m) => paramById[m.ids.first]!.section;
+    if (page == 'fx') {
+      for (final m in modules) {
+        _effects.putIfAbsent(section(m), GlobalKey.new);
+      }
+    }
     return LayoutBuilder(
       builder: (context, box) {
         final cols = (box.maxWidth / 360).floor().clamp(1, 3);
         final dial = box.maxWidth >= 1000 ? 50.0 : 46.0;
         final gap = short ? 8.0 : 10.0;
-        return SingleChildScrollView(
+        final scroll = SingleChildScrollView(
           key: const ValueKey('page-scroll'),
           padding: EdgeInsets.fromLTRB(gap, gap, gap, gap + 4),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (lead != null) ...[lead!, SizedBox(height: gap)],
+              if (lead != null) ...[lead, SizedBox(height: gap)],
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -568,6 +598,9 @@ class ModulePage extends StatelessWidget {
                                 bottom: i + cols < modules.length ? gap : 0,
                               ),
                               child: ModuleCard(
+                                key: page == 'fx'
+                                    ? _effects[section(modules[i])]
+                                    : null,
                                 c: c,
                                 module: modules[i],
                                 short: short,
@@ -582,6 +615,16 @@ class ModulePage extends StatelessWidget {
               ),
             ],
           ),
+        );
+        if (page != 'fx') return scroll;
+        return Column(
+          children: [
+            Padding(
+              padding: EdgeInsets.fromLTRB(gap, 6, gap, 0),
+              child: EffectStrip(c: c, to: _effects),
+            ),
+            Expanded(child: scroll),
+          ],
         );
       },
     );

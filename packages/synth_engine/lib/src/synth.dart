@@ -5,6 +5,7 @@ import 'dart:typed_data';
 
 import 'package:fx_kit/fx_kit.dart';
 
+import 'effects.dart';
 import 'filter.dart';
 import 'links.dart';
 import 'motion.dart';
@@ -221,6 +222,13 @@ class Settings {
         'phaser',
         'echo',
         'room',
+        'crush',
+        'vowel',
+        'shift',
+        'flanger',
+        'rotor',
+        'chop',
+        'squeeze',
       }.contains(params[i].section);
 
   bool get linked => _links.isNotEmpty || (second?.linked ?? false);
@@ -368,6 +376,12 @@ final _pCopies = Settings.at('rec.copies'), _pApart = Settings.at('rec.apart');
 final _pDirt = Settings.at('dirt.drive'), _pTone = Settings.at('dirt.tone');
 final _pEns = Settings.at('ensemble.mix'), _pRoom = Settings.at('room.mix');
 final _pVolume = Settings.at('voice.volume');
+final _pCrush = Settings.at('crush.mix'), _pVowel = Settings.at('vowel.mix');
+final _pShift = Settings.at('shift.mix');
+final _pFlanger = Settings.at('flanger.mix');
+final _pRotor = Settings.at('rotor.mix'), _pChop = Settings.at('chop.depth');
+final _pSqueeze = Settings.at('squeeze.much');
+final _pShimmer = Settings.at('room.shimmer');
 const _atPhaser = 4; // its mix, in _pChain
 final _pChain = [
   for (final id in const [
@@ -1275,6 +1289,13 @@ class _Part {
   final Room _room;
   final FxChain _chain;
   final _dirt = Dirt();
+  late final _crush = Crush(rate.toDouble());
+  late final _vowel = Vowel(rate.toDouble());
+  late final _shift = Shift(rate.toDouble());
+  late final _flanger = Flanger(rate.toDouble());
+  late final _rotor = Rotor(rate.toDouble());
+  late final _chop = Chop(rate.toDouble());
+  late final _squeeze = Squeeze(rate.toDouble());
   final _tuned = Float64List(_pChain.length)..fillRange(0, _pChain.length, -1);
   final _bit = Float32List(step * 2);
 
@@ -1466,6 +1487,7 @@ class _Part {
 
   void noteOn(int key, double velocity) {
     _still = 0;
+    if (_held.isEmpty) _chop.restart();
     _held
       ..remove(key)
       ..add(key);
@@ -1553,14 +1575,25 @@ class _Part {
       _dirt.process(_l, _r, _over, s[_pDirt], s[_pTone], rate * 2.0);
       _halve[0].run(_l, out, at, 0);
       _halve[1].run(_r, out, at, 1);
-      _tune();
-      if (_chain.specs.isEmpty) continue;
       _bit.setRange(0, step * 2, out, at * 2);
-      _chain.process(_bit, step);
+      _crush.process(_bit, step, s[_pCrush], s[_pCrush + 1], s[_pCrush + 2]);
+      _vowel.process(_bit, step, s[_pVowel], s[_pVowel + 1], s[_pVowel + 2]);
+      _shift.process(_bit, step, s[_pShift], s[_pShift + 1]);
+      _flanger.process(
+        _bit,
+        step,
+        s[_pFlanger],
+        s[_pFlanger + 1],
+        s[_pFlanger + 2],
+        s[_pFlanger + 3],
+      );
+      _tune();
+      if (_chain.specs.isNotEmpty) _chain.process(_bit, step);
       out.setRange(at * 2, (at + step) * 2, _bit);
     }
     final s = _shared;
     _ensemble.process(out, frames, s[_pEns], s[_pEns + 1], s[_pEns + 2]);
+    _rotor.process(out, frames, s[_pRotor], s[_pRotor + 1], s[_pRotor + 2]);
     _room.process(
       out,
       frames,
@@ -1569,6 +1602,22 @@ class _Part {
       size: s[_pRoom + 2],
       dark: s[_pRoom + 3],
       wait: s[_pRoom + 4],
+      shimmer: s[_pShimmer],
+    );
+    _chop.process(
+      out,
+      frames,
+      s[_pChop],
+      s[_pChop + 1],
+      s[_pChop + 2],
+      s[_pChop + 3],
+    );
+    _squeeze.process(
+      out,
+      frames,
+      s[_pSqueeze],
+      s[_pSqueeze + 1],
+      s[_pSqueeze + 2],
     );
     final want = math.pow(10, s[_pVolume] / 20).toDouble();
     if (_volume < 0) _volume = want;

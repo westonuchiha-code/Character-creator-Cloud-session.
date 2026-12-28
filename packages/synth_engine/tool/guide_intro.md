@@ -64,8 +64,21 @@ wave and the recording are mixed (`osc1` to `osc3`, `mix`, `fm` with
 `op1` to `op6`, `morph`, `rec`), go through the `filter`, then through
 the loudness envelope (`amp`). `fenv` moves the filter, `menv` the pitch
 and more, `lfo1` and `lfo2` make things wobble. All notes together then
-go through `dirt`, `eq`, `phaser`, `echo`, `ensemble` and `room`, and a
-limiter that never lets it clip.
+go through `dirt`, `crush`, `vowel`, `shift`, `flanger`, `eq`, `phaser`,
+`echo`, `ensemble`, `rotor`, `room`, `chop` and `squeeze`, and a limiter
+that never lets it clip.
+
+An effect is off while its first control is 0 (`dirt.drive`, `crush.mix`,
+`chop.depth`, `squeeze.much`...), and all of them can be moved by links:
+- Talking: `vowel.mix` at 1 on a bright sound, and `vowel.place` moved by
+  `lfo1`, `menv`, `chance` or the wheel. `vowel.size` below 0 is a giant.
+- Robots, radios, aliens: `shift` by 30 to 300 Hz, with `crush`.
+- Old consoles: `crush` with 4 to 8 bits at 4000 to 11000 Hz.
+- An organ's speaker spinning up: `rotor.rate` moved by the wheel or `menv`.
+- A beat out of a held chord: `chop` with `hard` near 1. `rate` is times a
+  second: beats a minute / 60 x 4 for sixteenths. It starts with the key.
+- Endless sky: `room` with a `time` of 5 or more and `shimmer`.
+- Impacts: `squeeze` around 0.5 with an `attack` of 0.01 or more.
 
 ## Anything can move anything
 

@@ -10,7 +10,7 @@ import 'watch.dart';
 
 const _color = Look.violet;
 
-final _sections = {
+final sectionNames = {
   'blend': 'Two sounds',
   'voice': 'Whole sound',
   for (var i = 1; i < 4; i++) 'osc$i': 'Oscillator $i',
@@ -29,11 +29,18 @@ final _sections = {
   'eq': 'Tone',
   'ensemble': 'Ensemble',
   'phaser': 'Phaser',
+  'crush': 'Crush',
+  'vowel': 'Vowel',
+  'shift': 'Shift',
+  'flanger': 'Flanger',
+  'rotor': 'Rotary speaker',
+  'chop': 'Chop',
+  'squeeze': 'Squeeze',
   'echo': 'Echo',
   'room': 'Reverb',
 };
 
-String _part(String section) => _sections[section] ?? sections[section]!;
+String _part(String section) => sectionNames[section] ?? sections[section]!;
 
 /// A control's label, where its section's name is beside it.
 String _label(Param p) => p.label == _part(p.section) ? 'Amount' : p.label;

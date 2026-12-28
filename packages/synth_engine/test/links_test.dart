@@ -125,6 +125,9 @@ void main() {
           'dirt.drive': 6, 'eq.low': 3, 'eq.mid': 3, 'eq.high': 3,
           'ensemble.mix': 0.3, 'phaser.mix': 0.3, 'echo.mix': 0.3,
           'echo.time': 0.05, 'room.mix': 0.3, 'room.time': 0.5,
+          'crush.mix': 0.3, 'vowel.mix': 0.3, 'shift.mix': 0.3, //
+          'flanger.mix': 0.3, 'rotor.mix': 0.3, 'chop.depth': 0.3,
+          'room.shimmer': 0.3, 'squeeze.much': 0.3,
         }).copyWith(
           recording: 'x.wav',
           // For the control that goes from one sound to another.
@@ -222,6 +225,18 @@ void main() {
       ),
       ('room.mix', {'room.mix': 0.5}, 0.4),
       ('ensemble.mix', {'ensemble.mix': 0.5}, 0.4),
+      ('vowel.mix', {'vowel.mix': 0.5}, 0.4),
+      ('vowel.place', {'vowel.mix': 1.0}, 0.3),
+      ('vowel.size', {'vowel.mix': 1.0}, 0.3),
+      ('shift.mix', {'shift.mix': 0.5, 'shift.by': 40.0}, 0.4),
+      ('shift.by', {'shift.mix': 1.0, 'shift.by': 40.0}, 0.05),
+      ('flanger.mix', {'flanger.mix': 0.5, 'flanger.feedback': 0.0}, 0.4),
+      ('flanger.feedback', {'flanger.mix': 0.5}, 0.3),
+      ('rotor.mix', {'rotor.mix': 0.5}, 0.4),
+      ('rotor.rate', {'rotor.mix': 1.0}, 0.4),
+      ('chop.depth', {'chop.depth': 0.5}, 0.4),
+      ('squeeze.much', {'squeeze.much': 0.5}, 0.4),
+      ('room.shimmer', {'room.mix': 0.5, 'room.shimmer': 0.4}, 0.4),
     ]) {
       double sharp(List<Link> links) {
         final s = Synth()..use(_with(links, {...square, ...base}));
