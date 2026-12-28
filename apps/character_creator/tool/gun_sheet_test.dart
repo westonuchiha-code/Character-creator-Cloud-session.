@@ -236,8 +236,8 @@ void main() {
                 ? await _shot(
                     r,
                     m.node,
-                    hand + Vector3(-0.02, 0.02, mid * 0.8),
-                    math.max(wide * h / 420, 0.21) * 1.35,
+                    hand + Vector3(-0.02, 0.02, mid * 0.8) * math.max(size, 1),
+                    math.max(wide * h / 420, 0.21) * 1.35 * math.max(size, 1),
                     -1.05,
                     420,
                     h,
