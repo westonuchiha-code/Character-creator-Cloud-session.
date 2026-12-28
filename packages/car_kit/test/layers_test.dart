@@ -408,7 +408,13 @@ void main() {
         bool side(CarPiece p, double ny) =>
             ny.abs() < 0.3 && p.name.startsWith('panel');
         // (Ice over the whole windscreen; the snow wiped off it.)
-        expect(covered('ice', screen), greaterThan(0.9), reason: why);
+        // (The kitted car's roof gun and ram share its one picture, up to
+        // twice as tall: its texels are coarser at the glass's edge.)
+        expect(
+          covered('ice', screen),
+          greaterThan(kind == 'plain' ? 0.9 : 0.88),
+          reason: why,
+        );
         expect(covered('snow', screen), lessThan(0.75), reason: why);
         expect(covered('deep', screen), lessThan(0.85), reason: why);
         expect(covered('frost', screen), inInclusiveRange(0.05, 0.8));

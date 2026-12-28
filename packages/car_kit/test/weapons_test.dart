@@ -137,6 +137,27 @@ Vector3 _v(Object? o) {
 }
 
 void main() {
+  test('a gun on a roof cut for windows: a face of no size left by the cut '
+      'does not stop the file', () {
+    for (final b in carBodies) {
+      for (final v in CarKit.slot('roofWindows')!.options) {
+        final m = buildCarModel(
+          CarKit.repair(
+            plainCar(b.id)
+                .withPart('roofWindows', v.id)
+                .withPart(SideWeapon.slot, 'doorGuns'),
+          ),
+        );
+        for (final w in m.weapons) {
+          final l = weaponLimits(m, w);
+          expect(l.yaw.$1.isFinite && l.yaw.$2.isFinite, isTrue);
+        }
+        expect(m.weapons, isNotEmpty);
+        if (b.id == 'keiTruck') expect(exportCarGlb(m), isNotEmpty);
+      }
+    }
+  }, timeout: Timeout.none);
+
   test('a shuffle of everything leaves them off, one of theirs fits them', () {
     for (final b in carBodies) {
       for (var seed = 0; seed < 6; seed++) {

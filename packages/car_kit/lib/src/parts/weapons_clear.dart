@@ -38,13 +38,13 @@ class _Hull {
 
         final a = v(0), b = v(1), c = v(2);
         // (Points over the whole face, no further apart than a cell.)
-        final n =
-            (math.max(
-                      (b - a).length,
-                      math.max((c - a).length, (c - b).length),
-                    ) /
-                    (_cell * 0.8))
-                .ceil();
+        // (At least one step: a face can have no size at all.)
+        final n = math.max(
+          1,
+          (math.max((b - a).length, math.max((c - a).length, (c - b).length)) /
+                  (_cell * 0.8))
+              .ceil(),
+        );
         for (var i = 0; i <= n; i++) {
           for (var j = 0; j <= n - i; j++) {
             _point(a + (b - a) * (i / n) + (c - a) * (j / n));
