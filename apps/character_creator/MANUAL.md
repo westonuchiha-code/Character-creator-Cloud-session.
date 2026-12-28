@@ -3623,10 +3623,13 @@ iron), **Ruin finish** (sandstone and brass), **Sewer finish** (stained
 concrete and green painted iron) and **Factory finish** (concrete, scratched
 steel and hazard yellow). The export carries all four.
 
-The Room Creator shows a flame or a glow as the state has it, but not
-movement: a portcullis set to **Open** still stands shut in the picture and
-in the `.glb`. Its state is saved, and its gate is a part of its own with how
-far it moves, so the game opens it (EXPORTS.md, Dungeon workings).
+The Room Creator shows a flame or a glow as the state has it, and the ways
+through as they are set: a portcullis, cell door, stone door or floor hatch
+set to **Open** stands open in the picture and in the `.glb`, and a game can
+still shut it and open it again. The rest (levers, plates, traps, the cage)
+are drawn as they start; their state is saved, and what moves is a part of
+its own with how far it goes, so the game moves it (EXPORTS.md, Dungeon
+workings).
 
 Rooms join by open passages; a ledge's stairs lead to the next level. In
 walk mode **Go in to ...**, **Go down to level 2** and **Go up to level 1**

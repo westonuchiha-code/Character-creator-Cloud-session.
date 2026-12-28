@@ -777,7 +777,13 @@ class RoomStageState extends State<RoomStage>
       final (gx, gy, gz, ga) = objectPose(d, t, c.cursorX, c.cursorZ, turn, y);
       final ghost = h!.item != null
           ? _itemGhost(h)
-          : objectNode(t, turn: 0, state: h.state, colourway: h.colourway);
+          : objectNode(
+              t,
+              turn: 0,
+              state: h.state,
+              value: h.value,
+              colourway: h.colourway,
+            );
       if (ghost != null) {
         ghost
           ..position = Vector3(gx, gy - y - 0.015, gz)

@@ -1988,6 +1988,17 @@ RoomPart _object(
   final time = o.flag('running')
       ? ((o.state['time'] as num?)?.toDouble() ?? 0)
       : 0.0;
+  // How far along its travel a part that opens stands (0 shut, 1 open):
+  // a container's as its flag says; a gate's, a door's, a hatch's where
+  // its own `at` has the object's state.
+  bool gate(Movable? m) =>
+      (m?.info['at'] as Map?)?.containsKey('open') ?? false;
+  double opened(Movable m) {
+    if (t.tags.container != null) return open ? 1 : 0;
+    if (!gate(m)) return 0;
+    return ((m.info['at']! as Map)[o.value] as num?)?.toDouble() ?? 0;
+  }
+
   // A moving part's own move, in its parent's unmoved space.
   Matrix4 own(String group) {
     final m = k.moving[group];
@@ -1998,17 +2009,18 @@ RoomPart _object(
           Matrix4.compose(Vector3.zero(), q, Vector3.all(1)) *
           Matrix4.translation(-m.pivot);
     }
-    if (!open) return Matrix4.identity();
+    final far = opened(m);
+    if (far == 0) return Matrix4.identity();
     if (m.axis != null) {
       return Matrix4.translation(m.pivot) *
           Matrix4.compose(
             Vector3.zero(),
-            Quaternion.axisAngle(m.axis!, m.angle),
+            Quaternion.axisAngle(m.axis!, m.angle * far),
             Vector3.all(1),
           ) *
           Matrix4.translation(-m.pivot);
     }
-    return Matrix4.translation(m.slide ?? Vector3.zero());
+    return Matrix4.translation((m.slide ?? Vector3.zero()) * far);
   }
 
   // Where a group is (its parents' moves and its own), object space.
@@ -2034,12 +2046,18 @@ RoomPart _object(
   // (What is there in some states only cuts into nothing: [mine], the
   // blocks of such a node (shown in those states), are cut by what is
   // always there and by what is there in one of the same states.)
+  // (In a file what opens and what it opens out of cut nothing out of
+  // each other: a game moves it, and no face of either may be missing
+  // then.)
   List<ShapePart> cullFor(String g, [int? l, Set<String>? mine]) {
     final back = Matrix4.inverted(move(g));
     final gStill = still(g);
+    bool opens(String h) => h == t.tags.container || gate(k.moving[h]);
+    bool apart(String h) => allLooks && h != g && (opens(g) || opens(h));
     final keep = [
       for (final q in k.parts)
-        if ((!stated(q) || (mine != null && q.inStates!.any(mine.contains))) &&
+        if (!apart(q.group) &&
+            (!stated(q) || (mine != null && q.inStates!.any(mine.contains))) &&
             (!every || (l == null ? always(q) : inLook(q, l))))
           q,
     ];
@@ -2280,11 +2298,22 @@ RoomPart _object(
       rot = q;
       at = pivot - base + Vector3(0, lift, 0);
     } else {
-      rot = m?.axis != null && open
-          ? Quaternion.axisAngle(m!.axis!, m.angle)
+      final far = m == null ? 0.0 : opened(m);
+      rot = m?.axis != null && far != 0
+          ? Quaternion.axisAngle(m!.axis!, m.angle * far)
           : Quaternion.identity();
-      at = pivot + (open && m?.slide != null ? m!.slide! : Vector3.zero());
+      at = pivot + (m?.slide ?? Vector3.zero()) * far;
     }
+    // (What sinks into the floor is cut off at it where the room is
+    // drawn: the floor is drawn first, so it would show through. A file
+    // has the whole of it.)
+    final sinks =
+        !allLooks &&
+        t.mount == RoomMount.floor &&
+        m?.axis == null &&
+        !(m?.rides ?? false) &&
+        at.y < pivot.y - 1e-6;
+    Mesh drawn(Mesh mesh) => sinks ? _above(mesh, -at.y) : mesh;
     final cull = cullFor(g);
     // (A ride's marquee bulb: lit as its pattern has it at [time].)
     final lights = t.tags.ride?.lights;
@@ -2311,7 +2340,7 @@ RoomPart _object(
         g,
         (tex, ps, cull) => RoomPart(
           tex == null ? '${o.id}_${g}_plain' : '${o.id}_${g}_$tex',
-          mesh: _merge(ps, offset: -pivot, all: k.parts, cull: cull),
+          mesh: drawn(_merge(ps, offset: -pivot, all: k.parts, cull: cull)),
           material: tex == null ? 'objects' : 'tex:$tex',
         ),
       ),
@@ -2323,7 +2352,7 @@ RoomPart _object(
         g,
         (tex, ps, cull) => RoomPart(
           '${o.id}_glow',
-          mesh: _merge(ps, offset: -pivot, all: k.parts, cull: cull),
+          mesh: drawn(_merge(ps, offset: -pivot, all: k.parts, cull: cull)),
           material: glowMaterial(tex, bulbLit),
           extras: glowExtras(tex),
         ),
@@ -2335,7 +2364,7 @@ RoomPart _object(
       '${o.id}_$g',
       mesh: plain.isEmpty
           ? null
-          : _merge(plain, offset: -pivot, all: k.parts, cull: cull),
+          : drawn(_merge(plain, offset: -pivot, all: k.parts, cull: cull)),
       position: at,
       rotation: rot,
       children: kids,
@@ -2404,6 +2433,51 @@ RoomPart _object(
             if (e.value.rides) e.value.rideJson(e.key),
         ],
     },
+  );
+}
+
+/// [m] with everything below [y] cut off.
+Mesh _above(Mesh m, double y) {
+  final uvs = m.uvs, colors = m.colors, sort = m.sortOffsets;
+  final pos = <double>[], nor = <double>[], uv = <double>[];
+  final idx = <int>[], col = <int>[], off = <double>[];
+  // A corner on the edge from [a] to [b], [f] of the way (0: [a] itself).
+  int corner(int a, int b, double f) {
+    double mix(List<double> v, int n, int i) =>
+        v[a * n + i] + (v[b * n + i] - v[a * n + i]) * f;
+    for (var i = 0; i < 3; i++) {
+      pos.add(mix(m.positions, 3, i));
+      nor.add(mix(m.normals, 3, i));
+    }
+    uv.addAll([mix(uvs, 2, 0), mix(uvs, 2, 1)]);
+    // (A block is one colour all over.)
+    if (colors != null) col.add(colors[a]);
+    return pos.length ~/ 3 - 1;
+  }
+
+  double over(int v) => m.positions[v * 3 + 1] - y;
+  for (var i = 0; i < m.indices.length; i += 3) {
+    final ring = <int>[];
+    for (var e = 0; e < 3; e++) {
+      final a = m.indices[i + e], b = m.indices[i + (e + 1) % 3];
+      final ha = over(a), hb = over(b);
+      if (ha >= 0) ring.add(corner(a, b, 0));
+      if ((ha > 0 && hb < 0) || (ha < 0 && hb > 0)) {
+        ring.add(corner(a, b, ha / (ha - hb)));
+      }
+    }
+    for (var e = 2; e < ring.length; e++) {
+      idx.addAll([ring[0], ring[e - 1], ring[e]]);
+      if (sort != null) off.addAll([sort[i], sort[i + 1], sort[i + 2]]);
+    }
+  }
+  return Mesh(
+    positions: Float32List.fromList(pos),
+    normals: Float32List.fromList(nor),
+    uvs: Float32List.fromList(uv),
+    indices: Uint32List.fromList(idx),
+    colors: colors == null ? null : Uint32List.fromList(col),
+    sortOffsets: sort == null ? null : Float32List.fromList(off),
   );
 }
 

@@ -982,7 +982,8 @@ final dungeonWorkings = <RoomObjectType>[
     states: const ['closed', 'open'],
     moving: {
       'lid': Movable(
-        Vector3(0, 0.07, -0.36),
+        // (Over the rim: the lid swings up clear of it.)
+        Vector3(0, 0.082, -0.36),
         axis: _x,
         angle: -1.75,
         info: _at({'closed': 0, 'open': 1}, {'climb': 'down'}),
