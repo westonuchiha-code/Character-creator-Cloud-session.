@@ -1,3 +1,4 @@
+import 'dart:convert';
 // What the screen's tests and the screenshot tool share.
 import 'dart:io';
 import 'dart:math' as math;
@@ -10,6 +11,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:modern_synth/main.dart';
 import 'package:modern_synth/src/controller.dart';
 import 'package:modern_synth/src/output.dart';
+import 'package:modern_synth/src/tunes.dart';
+import 'package:modern_synth/src/ui/tunes_page.dart';
 import 'package:synth_engine/synth_engine.dart';
 
 /// An output that makes no sound and remembers what it was asked.
@@ -39,6 +42,41 @@ class SilentOutput implements SynthOutput {
   @override
   Future<void> dispose() async {}
 }
+
+/// Plays nothing, and remembers what it was given.
+class QuietSpeaker extends ChangeNotifier implements TuneSpeaker {
+  /// What each file it was given was: its length and a few of its bytes.
+  final loaded = <String>[];
+  double from = 0;
+  @override
+  bool playing = false;
+  @override
+  double position = 0;
+  @override
+  String? error;
+
+  @override
+  Future<void> load(File file) async {
+    await stop();
+    final b = await file.readAsBytes();
+    loaded.add('${b.length} ${Object.hashAll(b)}');
+  }
+
+  @override
+  Future<void> play({double from = 0}) async {
+    this.from = position = from;
+    playing = true;
+    notifyListeners();
+  }
+
+  @override
+  Future<void> stop() async {
+    playing = false;
+    notifyListeners();
+  }
+}
+
+const tuneConfig = appConfig;
 
 const phone = Size(390, 844);
 const phoneSideways = Size(844, 390);
@@ -160,4 +198,75 @@ Future<LoadedRecording> smallInstrument() {
     licence: 'Use it for anything.',
   );
   return SynthController.read('harp.wav', writeWav(a));
+}
+
+/// Three bars with two parts, over in a moment.
+String smallTune() {
+  final sound = jsonDecode(
+    File('../../packages/synth_engine/music/sounds/whistle.synth.json')
+        .readAsStringSync(),
+  );
+  final score = Score(
+    name: 'Small piece',
+    source: 'made here',
+    free: 'ours',
+    parts: {
+      'Up': [for (var i = 0; i < 12; i++) ScoreNote(60 + i, i * 1.0, 1)],
+      'Down': [for (var i = 0; i < 3; i++) ScoreNote(48 - i, i * 4.0, 4)],
+    },
+  );
+  return jsonEncode({
+    'format': 'synth-tune/1',
+    'name': 'Small tune',
+    'about': 'Up and down',
+    'bpm': 480,
+    'score': jsonDecode(score.toText()),
+    'parts': [
+      {'name': 'Up', 'sound': sound, 'from': 'Up'},
+      {'name': 'Down', 'sound': sound, 'from': 'Down', 'level': -4},
+    ],
+  });
+}
+
+/// The tunes page at [size], with the small tune open unless [tune] is
+/// another's file name, or empty for none.
+Future<(TuneController, QuietSpeaker, ShellServices)> openTunes(
+  WidgetTester tester,
+  Size size, {
+  double pixels = 1,
+  double textScale = 1,
+  String? tune,
+  Key? frame,
+}) async {
+  tester.view.physicalSize = size * pixels;
+  tester.view.devicePixelRatio = pixels;
+  tester.platformDispatcher.textScaleFactorTestValue = textScale;
+  addTearDown(tester.view.reset);
+  addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+  rootBundle.clear();
+  final dir = Directory.systemTemp.createTempSync('modern_synth_test');
+  addTearDown(() => dir.deleteSync(recursive: true));
+  final services = (await tester.runAsync(
+    () => ShellServices.create(appConfig, root: dir),
+  ))!;
+  final speaker = QuietSpeaker(), t = TuneController(speaker: speaker);
+  await tester.runAsync(() async {
+    if (!services.locker.ready) await services.locker.connect();
+    if (tune == null) {
+      await t.openText(smallTune());
+    } else if (tune.isNotEmpty) {
+      await t.openReady(tune);
+    }
+  });
+  await tester.pumpWidget(
+    RepaintBoundary(
+      key: frame,
+      child: ShellApp(
+        services: services,
+        home: (_) => TunesPage(controller: t),
+      ),
+    ),
+  );
+  await tester.pump(const Duration(milliseconds: 100));
+  return (t, speaker, services);
 }

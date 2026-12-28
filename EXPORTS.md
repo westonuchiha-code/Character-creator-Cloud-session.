@@ -596,6 +596,27 @@ all are heard in the WAV. Read back by
 `apps/modern_synth/test/controller_test.dart` (the saved files, opened as
 another program would, give the same WAV as the app).
 
+### Old sheet music, played by the synthesizer
+
+`packages/synth_engine/music/` holds public domain pieces as notes, and tunes
+that play them with our sounds. The recordings are ours to use; where each
+piece is from and why it is free is in its score file and in the folder's
+`README.md`.
+
+    cd packages/synth_engine
+    dart run synth_engine:score music/tunes/<name>.tune.json --out <file.wav> --parts <folder>
+
+The WAV is 44.1 kHz, stereo. `--parts` also writes each part on its own, all
+the same length: played together they are the whole (tested in
+`test/score_test.dart`), so a game can bring in the drums when a fight starts.
+How a tune loops or changes is the game's choice.
+
+The Modern Synth app makes the same files from its own screen (Menu > Old
+music, played by this instrument): the WAV, each instrument's WAV, and the
+tune as one file with its notes and sounds in it. All go to the Asset Locker,
+and the command above plays that file too. `apps/modern_synth/test/tunes_test.dart`
+saves all six and reads them back.
+
 ## Still open (the owner decides)
 
 1. **No turn on `back` and `hip_*`.** They carry the character's axes

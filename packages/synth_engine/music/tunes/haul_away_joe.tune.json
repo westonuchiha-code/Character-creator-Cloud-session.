@@ -1,0 +1,35 @@
+{
+  "format": "synth-tune/1",
+  "name": "Haul Away, Joe: slow and dusty",
+  "about": "The sailors' hauling song as slow hip hop: a wooden whistle sings it over warm keys and a heavy, swung beat",
+  "score": "../scores/haul_away_joe.score.json",
+  "bpm": 123,
+  "play": [[1, 20], [13, 20]],
+  "human": 0.6,
+  "slowEnd": 3,
+  "parts": [
+    {"name": "Whistle", "sound": "../sounds/whistle.synth.json", "from": "Voice", "level": 1.5, "touch": 1.1, "length": 1.02,
+     "swell": [[5, 0.85], [13, 1], [21, 1.1], [28, 0.9]]},
+    {"name": "Keys", "sound": "../../sounds/electric_piano.synth.json", "from": "Piano", "level": -2.5, "touch": 0.8, "length": 1.1, "pan": -0.15,
+     "set": {"filter.cutoff": 11000}},
+    {"name": "Bass", "sound": "../../sounds/round_bass.synth.json", "from": "Piano", "take": "bottom", "level": -1.5, "bars": [[5, 28]],
+     "set": {"filter.cutoff": 420}},
+    {"name": "Pad", "sound": "../../sounds/warm_pad.synth.json", "from": "Piano", "take": "rest", "level": -9, "length": 1.4, "bars": [[13, 28]]},
+    {"name": "Kick", "sound": "../sounds/kick.synth.json", "level": -1.5,
+     "patterns": [
+       {"bars": [[5, 12]], "every": 6, "notes": "A1@0:0.5:0.9 A1@3:0.5:0.8"},
+       {"bars": [[13, 26]], "every": 12, "notes": "A1@0:0.5:0.95 A1@2.5:0.5:0.6 A1@4:0.5:0.8 A1@6:0.5:0.95 A1@8.5:0.5:0.6 A1@9:0.5:0.85 A1@11.5:0.5:0.55"},
+       {"bars": [[27, 27]], "every": 3, "notes": "A1@0:0.5:0.95"}
+     ]},
+    {"name": "Snare", "sound": "../sounds/snare.synth.json", "level": -5,
+     "patterns": [
+       {"bars": [[4, 4]], "every": 3, "notes": "G3@1.5:0.5:0.6 G3@2.5:0.5:0.8"},
+       {"bars": [[5, 11], [13, 19], [21, 26]], "every": 6, "notes": "G3@1.5:0.5:0.85 G3@4.5:0.5:0.9"},
+       {"bars": [[12, 12], [20, 20]], "every": 3, "notes": "G3@1.5:0.5:0.9 G3@2:0.5:0.45 G3@2.5:0.5:0.75"}
+     ]},
+    {"name": "Hat", "sound": "../sounds/hat.synth.json", "level": -9, "pan": 0.25,
+     "patterns": [
+       {"bars": [[3, 26]], "every": 3, "notes": "C5@0:0.3:0.7 C5@1:0.3:0.45 C5@1.5:0.3:0.7 C5@2.5:0.6:0.5"}
+     ]}
+  ]
+}
