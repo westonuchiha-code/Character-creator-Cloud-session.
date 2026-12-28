@@ -171,19 +171,37 @@ void main() {
       return sum;
     }
 
-    double total(RoomPart p) =>
-        (p.mesh == null ? 0.0 : area(p.mesh!)) +
-        p.children.fold(0.0, (n, c) => n + total(c));
+    // (Not the looks and states it is not in.)
+    double total(RoomPart p) => p.extras['visible'] == false
+        ? 0
+        : (p.mesh == null ? 0.0 : area(p.mesh!)) +
+              p.children.fold(0.0, (n, c) => n + total(c));
 
     final short = <String>[];
     for (final t in _opens) {
-      for (final s in ['closed', 'open']) {
-        final d = _roomWith(t, s);
-        final file = _find(buildRoomModel(d, allLooks: true).root, 'obj_it')!;
-        for (final v in ['closed', 'open']) {
-          final drawn = _find(buildRoomModel(_roomWith(t, v)).root, 'obj_it')!;
-          if (total(file) < total(drawn) - 1e-4) {
-            short.add('${t.id} saved $s has less than is drawn $v');
+      // (What is there in one state only is not there in the other.)
+      final stated = t.shape().parts.any((p) => p.inStates != null);
+      for (var l = 0; l < lookCount(t); l++) {
+        double it(String s, {required bool file}) {
+          final d = _roomWith(t, s);
+          final o = d.object('it')!;
+          final m = buildRoomModel(
+            d.withObject(o.copyWith(state: {...o.state, ...lookFlags(l)})),
+            allLooks: file,
+          );
+          return total(_find(m.root, 'obj_it')!);
+        }
+
+        final drawn = {
+          for (final v in ['closed', 'open']) v: it(v, file: false),
+        };
+        for (final s in ['closed', 'open']) {
+          final file = it(s, file: true);
+          for (final v in ['closed', 'open']) {
+            if (s != v && stated) continue;
+            if (file < drawn[v]! - 1e-4) {
+              short.add('${t.id} look $l saved $s has less than drawn $v');
+            }
           }
         }
       }
