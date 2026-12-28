@@ -140,18 +140,23 @@ typedef PCheek = ({double x, double y, double wide, double up, double down});
 double ps2BareBust(V3 p, RFigure f) {
   if (p.$3 <= 0) return 0;
   final s = f.height / 1.66;
-  final dx = (p.$1.abs() / s - 0.066) / 0.056;
+  final dx = (p.$1.abs() / s - 0.063) / 0.058;
   // (Round under: its crease rises to the middle and to the side.)
   final up = rTab(const [
-    -0.074, 0.0, -0.062, 0.42, -0.046, 0.82, -0.026, 1.0, -0.004, 0.9, //
-    0.022, 0.58, 0.05, 0.2, 0.078, 0.0,
-  ], (p.$2 - f.chestY) / s - 0.014 * dx * dx);
+    -0.077, 0.0, -0.071, 0.25, -0.059, 0.6, -0.044, 0.85, -0.026, 0.97, //
+    -0.008, 1.0, 0.022, 0.5, 0.045, 0.0,
+  ], (p.$2 - f.chestY) / s - ps2BustLift - 0.014 * dx * dx);
   return up * math.pow(math.max(0, 1 - dx * dx), 0.6) * rSmooth(0, 0.04, p.$3);
 }
 
+/// How far over the chest's joint that form is set: on the top of the
+/// chest, its fullest above the middle of the upper arm, a long stretch
+/// of ribs bare below it (metres on the plain figure).
+const ps2BustLift = 0.043;
+
 /// How far that form stands out from the ribs with the slider in the
 /// middle (metres).
-const ps2BustFull = 0.042;
+const ps2BustFull = 0.047;
 
 /// The corner [c] of the figure [f] as [shape] and the [tweaks] with a
 /// form of their own on it make it, still at the figure's own size (the
@@ -193,7 +198,7 @@ V3 ps2Shaped(
     final on = ps2BareBust(c.at, f) * trunk;
     final by = (bust > 0 ? 0.04 : ps2BustFull - 0.006) * bust * s;
     z += on * by;
-    x += side * on * by * 0.12;
+    x += side * on * by * 0.2;
     // (A big one hangs: its fold comes lower with it.)
     final dy = y - f.chestY;
     y -=

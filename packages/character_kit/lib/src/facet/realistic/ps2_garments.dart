@@ -279,13 +279,15 @@ extension _Ps2Garments on Ps2Model {
     if (!tank && f.female) {
       // Her chest with no top on: two round forms, a valley between them
       // and a fold under each, two columns to each one's crown.
-      for (final d in const [0.05, 0.022, -0.004, -0.026, -0.046, -0.062]) {
-        final y = ch + d * _size;
+      for (final d in const [
+        0.022, -0.004, -0.026, -0.044, -0.059, -0.071, -0.083, //
+      ]) {
+        final y = ch + (d + ps2BustLift) * _size;
         row(y, (deg) {
           final p = over(y, 0)(Ps2Model._bustDeg(deg));
           final on = ps2BareBust(p, f);
           return (
-            p.$1 + p.$1.sign * on * ps2BustFull * 0.12 * _size,
+            p.$1 + p.$1.sign * on * ps2BustFull * 0.2 * _size,
             p.$2,
             p.$3 + on * ps2BustFull * _size,
           );

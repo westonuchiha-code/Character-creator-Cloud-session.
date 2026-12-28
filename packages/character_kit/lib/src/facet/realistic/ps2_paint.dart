@@ -14,6 +14,7 @@ import 'face_paint.dart';
 import 'body_shape.dart' show RForm;
 import 'body_shape.dart' show RPage;
 import 'low_skirt.dart' show LowSkirtBody;
+import 'ps2_reach.dart' show ps2BustLift;
 import 'ps2_shape.dart';
 
 part 'ps2_coat_paint.dart';

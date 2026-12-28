@@ -106,7 +106,7 @@ class LowBra {
 // A T-shirt bra's upper edge: from the bridge low in the middle up and out
 // to the strap, down to the thin band at the side.
 const _tshirtTop = [
-  0.0, -0.036, 0.011, -0.033, 0.055, 0.008, 0.1, 0.046, 0.11, 0.04, //
+  0.0, -0.036, 0.007, -0.034, 0.055, 0.008, 0.1, 0.046, 0.11, 0.04, //
   0.128, 0.002, 0.14, -0.02, 0.16, -0.024,
 ];
 
@@ -116,7 +116,8 @@ extension _UnderPaint on _Ps2Painter {
   // thin straps. The ribs are bare between and under the cups.
   (_Rgb?, double) _tshirtBraAt(LowBra w, _At p, double l) {
     final cloth = own(PartSlot.bra, ColorChannel.bra);
-    final ch = f.chestY, sh = f.shoulderY;
+    // (On her the cups are where her chest is: `ps2BustLift`.)
+    final ch = f.chestY + (f.female ? ps2BustLift * s : 0), sh = f.shoulderY;
     final ax = p.x.abs(), q = ax / s;
     final front = p.nz > 0;
     final over = 0.092 * s;
@@ -126,7 +127,7 @@ extension _UnderPaint on _Ps2Painter {
         : _seg(ax, p.y, foot.$1, foot.$2, over, sh + 0.012);
     final strap = w.strap / 2 * s - ds;
     final strapOn = strap > 0 && p.y > foot.$2 - 0.004;
-    final ex = (q - 0.066) / 0.056;
+    final ex = (q - 0.063) / 0.058;
     final top = ch + (front ? rTab(_tshirtTop, q) : -0.024) * s;
     final low =
         ch + (front ? math.min(-0.05, -0.08 + 0.03 * ex * ex) : -0.05) * s;
@@ -139,22 +140,21 @@ extension _UnderPaint on _Ps2Painter {
     if (!body && !strapOn) {
       return (null, math.min(math.max(-down, -up).abs(), -strap));
     }
-    if (!body) return (_mul(cloth, (l + 0.04) * (strap < 0.002 ? 0.9 : 1)), 0);
+    if (!body) return (_mul(cloth, l + 0.04), strap);
     if (front) {
       final ey = (p.y - ch + 0.018 * s) / (0.06 * s);
       final cup = rSmooth(1.25, 0.9, ex.abs());
       // Lit on its upper outer part, turning darker round under; the
       // bridge and the band flat and a little in shade.
       l += 0.1 * cup * rBell2(ex - 0.25, ey - 0.35, 0.7, 0.6);
-      l -= 0.2 * cup * rSmooth(-0.25, -1.0, ey);
-      l -= 0.07 * cup * rSmooth(-0.35, -0.95, ex);
+      l -= 0.3 * cup * rSmooth(-0.05, -1.0, ey);
+      l -= 0.1 * cup * rSmooth(-0.3, -0.95, ex);
       l -= 0.06 * (1 - cup);
     } else {
       l += _Ps2Painter.crease((ax - 0.012).abs(), 0.0025, 0.1);
     }
-    // (Its edge: one fine darker line.)
-    if (math.min(down, up) < 0.003) l *= 0.93;
-    return (_stuff(w.stuff, p, cloth, cloth, cloth, l), 0);
+    // (How far inside its edge: the edge is laid soft on the skin.)
+    return (_stuff(w.stuff, p, cloth, cloth, cloth, l), math.min(down, up));
   }
 
   _Rgb _stuff(LowStuff w, _At p, _Rgb cloth, _Rgb trim, _Rgb print, double l) {
@@ -543,11 +543,15 @@ extension _UnderPaint on _Ps2Painter {
       l -= (cups ? 0.16 : 0.12) * rSmooth(cups ? 0.011 : 0.007, 0.0, off);
       if (cups && p.nz > 0) {
         l -=
-            0.1 *
-            rBell(p.x, 0.007 * s) *
-            rSmooth(0.03, -0.01, (p.y - f.chestY) / s) *
-            rSmooth(-0.045, -0.03, (p.y - f.chestY) / s);
+            0.07 *
+            rBell(p.x, 0.008 * s) *
+            rSmooth(0.012, -0.012, (p.y - f.chestY) / s - ps2BustLift) *
+            rSmooth(-0.045, -0.03, (p.y - f.chestY) / s - ps2BustLift);
       }
+    } else if (bra.cup == LowCup.tshirt) {
+      // (Its edge soft on the skin, not a stair of the picture's squares.)
+      final t = rSmooth(0.0, 0.0045, off);
+      if (t < 1) return _mix(skinLit(l - 0.16 + bare), c, t);
     }
     return c ?? skinLit(l + bare);
   }
@@ -558,7 +562,8 @@ extension _UnderPaint on _Ps2Painter {
     final has = m.wear.at(PartSlot.bra)!.own;
     _Rgb or(String ch) => has.containsKey(ch) ? own(PartSlot.bra, ch) : cloth;
     final trim = or(ColorChannel.braTrim), print = or(ColorChannel.braPrint);
-    final ch = f.chestY, sh = f.shoulderY;
+    // (On her the cups are where her chest is: `ps2BustLift`.)
+    final ch = f.chestY + (f.female ? ps2BustLift * s : 0), sh = f.shoulderY;
     final ax = p.x.abs(), q = ax / s, u = _TrouserPaint._across(p);
     final front = p.nz > 0;
     final racer = w.cup == LowCup.racer;
