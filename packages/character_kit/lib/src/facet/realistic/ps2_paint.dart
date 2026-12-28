@@ -15,6 +15,7 @@ import 'body_shape.dart' show RForm;
 import 'body_shape.dart' show RPage;
 import 'low_skirt.dart' show LowSkirtBody;
 import 'ps2_shape.dart';
+import 'skin_mark_places.dart';
 
 part 'ps2_coat_paint.dart';
 part 'ps2_shoe_paint.dart';
@@ -111,42 +112,73 @@ class _At {
 
   /// How much it is an arm's (0 the trunk's, 0.5 the shoulder's join).
   double arm = 0;
+
+  /// Where it is with the body's sliders, and the same place on the right
+  /// side's piece ([sided]), asked only when there are marks on the skin.
+  V3 real = (0, 0, 0), realR = (0, 0, 0);
+  bool sided = false;
 }
 
 /// A low-poly figure's picture.
 class Ps2Picture {
-  Ps2Picture(this.size, this.rgba);
+  Ps2Picture(this.size, this.rgba, [this.right]);
   final int size;
 
   /// [size] by [size], RGBA (all of it opaque).
   final Uint8List rgba;
 
+  /// The right arm's, leg's and hand's own, laid out the same: only when
+  /// marks on the skin make them differ from the left's.
+  final Uint8List? right;
+
+  /// Both beside each other, as a file has them ([width] by [size]).
+  int get width => right == null ? size : size * 2;
+  late final Uint8List whole = () {
+    final r = right;
+    if (r == null) return rgba;
+    final row = size * 4, out = Uint8List(row * 2 * size);
+    for (var y = 0; y < size; y++) {
+      out.setRange(y * row * 2, y * row * 2 + row, rgba, y * row);
+      out.setRange(y * row * 2 + row, (y + 1) * row * 2, r, y * row);
+    }
+    return out;
+  }();
+
   static final _made = <String, Ps2Picture>{};
+  static final _under = <String, Float32List>{};
 
   /// The picture of [model] with the face [look], [size] texels a side
   /// (512, or 256 for a console of the time). Kept: it is the same
   /// however the body's sliders stand, but for the muscles painted
-  /// on it: [abs] and [tone] (`RBodyShape`).
+  /// on it: [abs] and [tone] (`RBodyShape`), and the [marks].
   static Ps2Picture of(
     Ps2Model model,
     RFaceLook look, {
     int size = 512,
     double abs = 0,
     double tone = 0,
+    SkinMarkPlaces? marks,
   }) {
-    final key =
+    final plain =
         '${model.sex.name} ${model.wear.paintKey} ${look.key} $size $abs $tone';
+    final key = '$plain ${marks?.key ?? ''}';
     if (_made.length > 6) _made.clear();
-    return _made.putIfAbsent(
-      key,
-      () => Ps2Picture(
+    return _made.putIfAbsent(key, () {
+      final by = _Ps2Painter(model, look)
+        ..abs = abs
+        ..tone = tone;
+      if (marks == null) return Ps2Picture(size, by.paint(size));
+      // (What is under the marks is kept: only the skin they are on is
+      // painted again.)
+      if (_under.length > 2) _under.clear();
+      final under = _under.putIfAbsent(plain, () => by.pieces(size));
+      final (left, right) = by.marksOn(under, size, marks);
+      return Ps2Picture(
         size,
-        (_Ps2Painter(model, look)
-              ..abs = abs
-              ..tone = tone)
-            .paint(size),
-      ),
-    );
+        by.finish(left, size),
+        right == null ? null : by.finish(right, size),
+      );
+    });
   }
 }
 
@@ -154,7 +186,7 @@ class _Ps2Painter {
   _Ps2Painter(this.m, this.look)
     : f = m.f,
       face = RFacePainter.of(look, m.sex) {
-    skin = face.skin;
+    bare = face.skin;
     front = lipTint(face.picture(RFaceParts.rest));
   }
 
@@ -171,7 +203,21 @@ class _Ps2Painter {
 
   /// Whether it is the skirt's own picture that is painted.
   bool onSkirt = false;
-  late final _Rgb skin;
+
+  /// The skin's own colour, and with the marks where it is painted now.
+  late final _Rgb bare;
+  _Rgb get skin =>
+      (bare.$1 * marked.$1, bare.$2 * marked.$2, bare.$3 * marked.$3);
+
+  /// The marks on the skin, and what they make of it at the place painted
+  /// now (times its colour).
+  SkinMarkPlaces? marks;
+  _Rgb marked = _plain;
+  static const _plain = (1.0, 1.0, 1.0);
+
+  void _mark(_At p) =>
+      marked = marks?.on(p.real, (p.nx, p.ny, p.nz), bare) ?? _plain;
+
   late final Uint8List front;
 
   LowTopPaint get topPaint => m.wear.top.paint as LowTopPaint;
@@ -1169,7 +1215,16 @@ class _Ps2Painter {
   // of it.
   _Rgb faceAt(double tx, double ty) {
     final ask = probe;
-    if (ask != null) return ask(tx, ty);
+    // (Marks lie on the skin of a face: not on its eyes or its lips.)
+    final k = marked == _plain ? 0.0 : faceSkin(tx, ty);
+    _Rgb on(_Rgb c) => k <= 0
+        ? c
+        : (
+            c.$1 * (1 + (marked.$1 - 1) * k),
+            c.$2 * (1 + (marked.$2 - 1) * k),
+            c.$3 * (1 + (marked.$3 - 1) * k),
+          );
+    if (ask != null) return on(ask(tx, ty));
     const n = RFacePainter.size;
     final x = tx.clamp(0.0, n - 1.001), y = ty.clamp(0.0, n - 1.001);
     final x0 = x.floor(), y0 = y.floor();
@@ -1180,7 +1235,18 @@ class _Ps2Painter {
           (at(x0, y0 + 1) * (1 - fx) + at(x0 + 1, y0 + 1) * fx) * fy;
     }
 
-    return (ch(0), ch(1), ch(2));
+    return on((ch(0), ch(1), ch(2)));
+  }
+
+  // How much a place of the face's picture is skin a mark can lie on (0:
+  // an eye, the mouth).
+  static double faceSkin(double tx, double ty) {
+    double off(double x, double y, double w, double h) {
+      final dx = (tx - x) / w, dy = (ty - y) / h;
+      return rSmooth(0.85, 1.2, math.sqrt(dx * dx + dy * dy));
+    }
+
+    return off(57.5, 76, 15, 8) * off(103, 76, 15, 8) * off(80, 123, 21, 9);
   }
 
   // Its hair, and the light on it.
@@ -1495,7 +1561,10 @@ class _Ps2Painter {
     }
   }
 
-  Uint8List paint(int size) {
+  Uint8List paint(int size) => finish(pieces(size), size);
+
+  /// Every piece as painted, before it is softened.
+  Float32List pieces(int size) {
     final px = Float32List(size * size * 3);
     samples(size, [...m.sheets, ...m.handPaint], (sheet, tx, ty, p) {
       final c = at(p);
@@ -1504,6 +1573,64 @@ class _Ps2Painter {
       px[o + 1] += c.$2 / (sub * sub);
       px[o + 2] += c.$3 / (sub * sub);
     });
+    return px;
+  }
+
+  /// [under] ([pieces]) with the marks [on] the skin of it, and the right
+  /// limbs' own (null: no mark is on a limb, so both sides are alike).
+  (Float32List, Float32List?) marksOn(
+    Float32List under,
+    int size,
+    SkinMarkPlaces on,
+  ) {
+    marks = on;
+    final left = Float32List.fromList(under);
+    Float32List? right;
+    void add(Float32List to, int o, _Rgb c, _Rgb was) {
+      to[o] += (c.$1 - was.$1) / (sub * sub);
+      to[o + 1] += (c.$2 - was.$2) / (sub * sub);
+      to[o + 2] += (c.$3 - was.$3) / (sub * sub);
+    }
+
+    samples(size, [...m.sheets, ...m.handPaint], (sheet, tx, ty, p) {
+      final l = on.on(p.real, (p.nx, p.ny, p.nz), bare);
+      final r = p.sided ? on.on(p.realR, (-p.nx, p.ny, p.nz), bare) : null;
+      if (l == null && r == null) return;
+      final o = (ty * size + tx) * 3;
+      marked = _plain;
+      final was = at(p);
+      if (l != null) {
+        marked = l;
+        add(left, o, at(p), was);
+      }
+      if (p.sided) right ??= Float32List.fromList(under);
+      if (r != null) {
+        marked = r;
+        add(right!, o, at(p), was);
+      }
+    }, marked: true);
+    marked = _plain;
+    final other = right;
+    if (other == null) return (left, null);
+    // (Plain skin where a piece is no limb's: nothing is seen on it.)
+    final k = size / PAtlas.size;
+    for (final s in m.sheets) {
+      if (s.twin || on.twinOf(s) != null) continue;
+      final r = s.rect;
+      for (var y = (r.y * k).round(); y < ((r.y + r.h) * k).round(); y++) {
+        for (var x = (r.x * k).round(); x < ((r.x + r.w) * k).round(); x++) {
+          final o = (y * size + x) * 3;
+          other[o] = bare.$1;
+          other[o + 1] = bare.$2;
+          other[o + 2] = bare.$3;
+        }
+      }
+    }
+    return (left, other);
+  }
+
+  /// [pieces] softened, the gaps between them filled ([px] is used up).
+  Uint8List finish(Float32List px, int size) {
     final k = size / PAtlas.size;
     for (final s in [...m.sheets, ...m.handPaint]) {
       if (s.twin) continue;
@@ -1566,12 +1693,14 @@ class _Ps2Painter {
   static const sub = 2;
 
   // Every sample of the pieces [of] in a picture [size] texels a side:
-  // the texel it is in and where on the figure it is.
+  // the texel it is in and where on the figure it is ([marked]: only of
+  // the squares a mark may be on).
   void samples(
     int size,
     List<PSheet> of,
-    void Function(PSheet s, int tx, int ty, _At p) each,
-  ) {
+    void Function(PSheet s, int tx, int ty, _At p) each, {
+    bool marked = false,
+  }) {
     final k = size / PAtlas.size;
     final corners = [for (final c in m.corners) c.at];
     final p = _At();
@@ -1647,6 +1776,21 @@ class _Ps2Painter {
         nor[i] = len < 1e-12 ? (0, 1, 0) : (n.$1 / len, n.$2 / len, n.$3 / len);
       }
       p.sheet = s;
+      final real = marks?.at, other = marks?.twinOf(s)?.ids;
+      p.sided = other != null;
+      final near = !marked
+          ? null
+          : [
+              for (var c = 0; c < s.rows * s.cols; c++)
+                c % s.cols < s.cols - 1 &&
+                    c ~/ s.cols < s.rows - 1 &&
+                    [s.ids, ?other].any(
+                      (ids) => marks!.near([
+                        for (final d in [0, 1, s.cols, s.cols + 1])
+                          real![ids[c + d]],
+                      ]),
+                    ),
+            ];
       final x0 = (s.rect.x * k).round(), y0 = (s.rect.y * k).round();
       final w = (s.rect.w * k).round(), h = (s.rect.h * k).round();
       for (var ty = 0; ty < h; ty++) {
@@ -1669,6 +1813,7 @@ class _Ps2Painter {
               while (i + 2 < s.rows && s.vs[i + 1] < v) {
                 i++;
               }
+              if (near != null && !near[i * s.cols + j]) continue;
               final fu = ((u - s.us[j]) / (s.us[j + 1] - s.us[j])).clamp(
                 0.0,
                 1.0,
@@ -1715,6 +1860,21 @@ class _Ps2Painter {
                 ..nx = nl < 1e-9 ? 0 : nx / nl
                 ..ny = nl < 1e-9 ? 1 : ny / nl
                 ..nz = nl < 1e-9 ? 0 : nz / nl;
+              if (real != null) {
+                V3 at4(List<int> ids) {
+                  final a4 = real[ids[a]], b4 = real[ids[a + 1]];
+                  final c4 = real[ids[a + s.cols]];
+                  final d4 = real[ids[a + s.cols + 1]];
+                  return (
+                    a4.$1 * w00 + b4.$1 * w10 + c4.$1 * w01 + d4.$1 * w11,
+                    a4.$2 * w00 + b4.$2 * w10 + c4.$2 * w01 + d4.$2 * w11,
+                    a4.$3 * w00 + b4.$3 * w10 + c4.$3 * w01 + d4.$3 * w11,
+                  );
+                }
+
+                p.real = at4(s.ids);
+                if (other != null) p.realR = at4(other);
+              }
               each(s, x0 + tx, y0 + ty, p);
             }
           }
@@ -1772,6 +1932,7 @@ class Ps2FacePictures {
         ty = y;
         return (0, 0, 0);
       };
+      _by._mark(p);
       final a = _by.head(p);
       _by.probe = (_, _) => (1, 1, 1);
       final b = _by.head(p);
@@ -1781,11 +1942,21 @@ class Ps2FacePictures {
       _base[o * 3 + 2] += a.$3 / n;
       final through = b.$1 - a.$1;
       if (through < 1e-4) return;
+      // (Even in all three but where a mark tints the face.)
+      final plain = _by.marked == _Ps2Painter._plain;
       const last = RFacePainter.size - 1.001;
       to.add(o);
-      at.addAll([tx.clamp(0.0, last), ty.clamp(0.0, last), through / n]);
+      at.addAll([
+        tx.clamp(0.0, last),
+        ty.clamp(0.0, last),
+        through / n,
+        plain ? through / n : (b.$2 - a.$2) / n,
+        plain ? through / n : (b.$3 - a.$3) / n,
+      ]);
     });
-    _by.probe = null;
+    _by
+      ..probe = null
+      ..marked = _Ps2Painter._plain;
     _to = Int32List.fromList(to);
     _at = Float32List.fromList(at);
   }
@@ -1794,12 +1965,19 @@ class Ps2FacePictures {
 
   /// Those of [model] with the face [look], cut from a whole picture
   /// [size] texels a side. Kept, as [Ps2Picture.of]'s are.
-  static Ps2FacePictures of(Ps2Model model, RFaceLook look, {int size = 512}) {
-    final key = '${model.sex.name} ${model.wear.paintKey} ${look.key} $size';
+  static Ps2FacePictures of(
+    Ps2Model model,
+    RFaceLook look, {
+    int size = 512,
+    SkinMarkPlaces? marks,
+  }) {
+    final key =
+        '${model.sex.name} ${model.wear.paintKey} ${look.key} $size '
+        '${marks?.key ?? ''}';
     if (_made.length > 6) _made.clear();
     return _made.putIfAbsent(
       key,
-      () => Ps2FacePictures._(_Ps2Painter(model, look), size),
+      () => Ps2FacePictures._(_Ps2Painter(model, look)..marks = marks, size),
     );
   }
 
@@ -1822,7 +2000,7 @@ class Ps2FacePictures {
     if (!layer) to.setAll(0, _base);
     final got = Float32List(4);
     for (var s = 0; s < _to.length; s++) {
-      final x = _at[s * 3], y = _at[s * 3 + 1], k = _at[s * 3 + 2];
+      final x = _at[s * 5], y = _at[s * 5 + 1];
       final x0 = x.toInt(), y0 = y.toInt();
       final fx = x - x0, fy = y - y0;
       got.fillRange(0, 4, 0);
@@ -1842,7 +2020,7 @@ class Ps2FacePictures {
       }
       final o = _to[s] * chs;
       for (var ch = 0; ch < 3; ch++) {
-        to[o + ch] += got[ch] * k;
+        to[o + ch] += got[ch] * _at[s * 5 + 2 + ch];
       }
       if (layer) to[o + 3] += got[3] / (_Ps2Painter.sub * _Ps2Painter.sub);
     }
