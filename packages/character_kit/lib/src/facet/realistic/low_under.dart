@@ -262,6 +262,29 @@ final lowUnderwear = <LowPart>[
     ],
   ),
   LowPart(
+    id: 'low_under_everyday',
+    slot: PartSlot.underpants,
+    label: 'Everyday briefs',
+    cut: LowBottomCut.skin,
+    paint: LowBottomPaint.under(
+      const LowUnder(
+        high: 0.016,
+        dip: 0.03,
+        band: 0.008,
+        side: -0.03,
+        front: 0.72,
+        curved: true,
+      ),
+    ),
+    own: const {ColorChannel.underpants: 0xFFF2F2F0},
+    colorways: const [
+      Colorway('Beige', {ColorChannel.underpants: 0xFFE2C6B4}),
+      Colorway('Dove', {ColorChannel.underpants: 0xFFB9BCC4}),
+      Colorway('Black', {ColorChannel.underpants: 0xFF2A2A30}),
+      Colorway('Blush', {ColorChannel.underpants: 0xFFF0CDD4}),
+    ],
+  ),
+  LowPart(
     id: 'low_under_band_shorts',
     slot: PartSlot.underpants,
     label: 'Boyshorts, wide band',

@@ -143,10 +143,10 @@ double ps2BareBust(V3 p, RFigure f) {
   final dx = (p.$1.abs() / s - 0.063) / 0.058;
   // (Round under: its crease rises to the middle and to the side.)
   final up = rTab(const [
-    -0.077, 0.0, -0.071, 0.25, -0.059, 0.6, -0.044, 0.85, -0.026, 0.97, //
-    -0.008, 1.0, 0.022, 0.5, 0.045, 0.0,
+    -0.083, 0.0, -0.074, 0.2, -0.062, 0.52, -0.047, 0.78, -0.03, 0.94, //
+    -0.012, 1.0, 0.006, 0.9, 0.026, 0.54, 0.045, 0.0,
   ], (p.$2 - f.chestY) / s - ps2BustLift - 0.014 * dx * dx);
-  return up * math.pow(math.max(0, 1 - dx * dx), 0.6) * rSmooth(0, 0.04, p.$3);
+  return up * math.pow(math.max(0, 1 - dx * dx), 0.85) * rSmooth(0, 0.04, p.$3);
 }
 
 /// How far over the chest's joint that form is set: on the top of the

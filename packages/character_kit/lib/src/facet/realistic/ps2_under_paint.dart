@@ -28,6 +28,7 @@ class LowUnder {
     this.sides = false,
     this.fly = false,
     this.bow = false,
+    this.curved = false,
   });
   final LowStuff stuff;
 
@@ -47,6 +48,9 @@ class LowUnder {
 
   /// Lace at the sides; the seams of a fly; a small bow.
   final bool sides, fly, bow;
+
+  /// Its waist's dip in front is one gentle curve, not a point.
+  final bool curved;
 }
 
 enum LowCup { plunge, full, demi, triangle, scoop, racer, tshirt }
@@ -345,7 +349,12 @@ extension _UnderPaint on _Ps2Painter {
         f.hipsY +
         w.high * s +
         0.006 * (1 - fore) -
-        w.dip * s * fore * math.pow(1 - (ax / half).clamp(0.0, 1.0), 1.3);
+        w.dip *
+            s *
+            fore *
+            (w.curved
+                ? 1 - math.pow((ax / half).clamp(0.0, 1.0), 2.0)
+                : math.pow(1 - (ax / half).clamp(0.0, 1.0), 1.3));
     final down = top - p.y - _scallop(w.waist, u);
     if (up < 0 || down < 0) return (null, math.max(-up, -down));
 

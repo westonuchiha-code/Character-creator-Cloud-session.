@@ -280,7 +280,7 @@ extension _Ps2Garments on Ps2Model {
       // Her chest with no top on: two round forms, a valley between them
       // and a fold under each, two columns to each one's crown.
       for (final d in const [
-        0.022, -0.004, -0.026, -0.044, -0.059, -0.071, -0.083, //
+        0.026, 0.006, -0.012, -0.03, -0.047, -0.062, -0.074, -0.086, //
       ]) {
         final y = ch + (d + ps2BustLift) * _size;
         row(y, (deg) {
