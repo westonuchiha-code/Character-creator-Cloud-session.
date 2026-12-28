@@ -1,0 +1,280 @@
+# Making sounds without the app
+
+A sound is one readable text file. One command plays it into a WAV with
+the same engine the app uses, and says what came out. Nothing has to be
+opened or clicked.
+
+    cd packages/synth_engine
+    dart run synth_engine:synth sounds/round_bass.synth.json --out /tmp/bass.wav
+
+It prints one line for each file:
+
+    {"file":"/tmp/bass.wav","seconds":3.26,"loudness_db":-13.1,"peak_db":-3.5,
+     "clipped_samples":0,"pitch_hz":41.2,"brightness_hz":151, ...}
+
+| it says | meaning |
+|---|---|
+| `seconds` | how long the WAV is, its tail included |
+| `loudness_db` | how loud its loud parts are (0 is the most there is) |
+| `peak_db`, `clipped_samples` | its highest point; clipped should always be 0 |
+| `pitch_hz` | the note it holds longest, or null when it has none |
+| `brightness_hz`, `share_under_200hz` | dull or bright; how much of it is bass, which a phone's speaker can't play |
+| `stereo_width` | 0 the same on both sides, 1 nothing alike |
+| `edge_jump` | a jump at the very start or end: over 0.01 may click |
+
+## Options
+
+    --out FILE or FOLDER      where the WAV goes
+    --notes "C3 E3@0.5:2:0.9" play these: note, @start, :length, :velocity (0 to 1)
+    --set filter.cutoff=900   try a change without editing the file; as many as you like
+    --recording door.wav      use this WAV as its recording
+    --bits 24                 24 bit instead of 16
+    --measure any.wav         only measure a WAV
+
+A mistake in a sound file (a name that doesn't exist, a value out of
+range) stops it with a message that says what would be right.
+
+## A sound file
+
+    {
+      "format": "synth-sound/1",
+      "name": "Round bass",
+      "about": "what it is, in plain words",
+      "osc1": {"wave": "saw", "level": 0.75},
+      "filter": {"cutoff": 620, "envelope": 3.6},
+      "play": [{"note": "E1", "at": 0, "for": 0.5, "velocity": 0.9}]
+    }
+
+`play` is what the command plays when no `--notes` are given; the app
+doesn't need it. Notes are `C4`, `F#2`, `Bb3` or a number (60 is C4).
+
+A recording is named by its path from the sound file:
+`"recording": "../Recordings/door.wav"`, with `"rec": {"level": 0.8}` to
+hear it and `"osc1": {"level": 0}` to hear only it. Sounds saved in the
+app are in the Asset Locker: `Presets/<name>.json`, the WAV it uses in
+`Recordings/`, WAVs made from it in `Samples/`.
+
+## How a sound goes through it
+
+Each note: oscillators 1 to 3, sub, noise and the recording are mixed
+(`osc1` to `osc3`, `mix`, `rec`), go through the `filter`, then through
+the loudness envelope (`amp`). `fenv` moves the filter, `menv` the pitch
+and more, `lfo1` and `lfo2` make things wobble. All notes together then
+go through `dirt`, `eq`, `phaser`, `echo`, `ensemble` and `room`, and a
+limiter that never lets it clip.
+
+## Where to begin
+
+- **Too dull**: more `filter.cutoff` or `filter.envelope`, `eq.high`.
+- **Thin**: `voice.unison` 3 to 5 with `voice.detune` 10 to 20, a second
+  oscillator a few cents off, `mix.sub`, `filter.drive`.
+- **A hit**: `amp.sustain` 0, a short `amp.decay`, `menv.pitch` 12 to 36
+  with a short `menv.decay` for the drop, `menv.noise` for the crack.
+- **A creature from a recording**: `rec.semis` down 5 to 12, `rec.stretch`
+  1.5 to 3, `rec.copies` 2 or 3 with `rec.apart` 12, `filter.drive`,
+  `menv.pitch` a few semitones for the snarl, a little `room`.
+- **For a phone speaker**: keep something between 300 and 3000 Hz;
+  `share_under_200hz` near 1 means it will hardly be heard.
+
+## Every control
+
+Leave out what you don't need: a control that isn't in the file has its default.
+
+### `voice`: The whole instrument: notes at once, unison, glide, drift
+
+| control | range | default | what it does |
+|---|---|---|---|
+| `volume` | -40 to 12 dB | -6 | The sound's own loudness. |
+| `notes` | 1 to 16, whole | 8 | How many keys can sound together. 1 plays one line, sliding from key to key. |
+| `unison` | 1 to 8, whole | 1 | Copies of every oscillator stacked on each note. |
+| `detune` | 0 to 100 cents | 18 | How far apart the copies are tuned. |
+| `spread` | 0 to 1 | 0.7 | The copies spread left to right. |
+| `glide` | 0 to 5 seconds | 0 | Time to slide from the last note to the new one. |
+| `drift` | 0 to 1 | 0.3 | How much pitch, filter and envelopes wander from note to note, as warm hardware does. |
+| `bend` | 0 to 24 semitones, whole | 2 | What the pitch bender does at its end. |
+| `velocity` | 0 to 1 | 0.5 | How much softer a soft key press is. |
+
+### `osc1`: Oscillator 1
+
+| control | range | default | what it does |
+|---|---|---|---|
+| `wave` | `"sine"` `"triangle"` `"saw"` `"pulse"` | `"saw"` | The oscillator's shape. |
+| `level` | 0 to 1 | 0.8 | How loud it is in the mix. |
+| `semis` | -36 to 36 semitones, whole | 0 | Tuned up or down, in semitones (12 = an octave). |
+| `cents` | -100 to 100 cents | 0 | Fine tuning. A few cents between two oscillators makes them beat and sound wide. |
+| `width` | 0.03 to 0.97 | 0.5 | Only for the pulse: 0.5 is a hollow square, the ends are thin and nasal. |
+| `pan` | -1 to 1 | 0 | Left (-1) to right (1). |
+
+### `osc2`: Oscillator 2
+
+| control | range | default | what it does |
+|---|---|---|---|
+| `wave` | `"sine"` `"triangle"` `"saw"` `"pulse"` | `"saw"` | The oscillator's shape. |
+| `level` | 0 to 1 | 0 | How loud it is in the mix. |
+| `semis` | -36 to 36 semitones, whole | 0 | Tuned up or down, in semitones (12 = an octave). |
+| `cents` | -100 to 100 cents | 0 | Fine tuning. A few cents between two oscillators makes them beat and sound wide. |
+| `width` | 0.03 to 0.97 | 0.5 | Only for the pulse: 0.5 is a hollow square, the ends are thin and nasal. |
+| `pan` | -1 to 1 | 0 | Left (-1) to right (1). |
+| `sync` | `"off"` `"on"` | `"off"` | on: oscillator 1 restarts oscillator 2 every turn; bend osc2's pitch for a tearing sweep. |
+
+### `osc3`: Oscillator 3
+
+| control | range | default | what it does |
+|---|---|---|---|
+| `wave` | `"sine"` `"triangle"` `"saw"` `"pulse"` | `"saw"` | The oscillator's shape. |
+| `level` | 0 to 1 | 0 | How loud it is in the mix. |
+| `semis` | -36 to 36 semitones, whole | 0 | Tuned up or down, in semitones (12 = an octave). |
+| `cents` | -100 to 100 cents | 0 | Fine tuning. A few cents between two oscillators makes them beat and sound wide. |
+| `width` | 0.03 to 0.97 | 0.5 | Only for the pulse: 0.5 is a hollow square, the ends are thin and nasal. |
+| `pan` | -1 to 1 | 0 | Left (-1) to right (1). |
+
+### `mix`: Sub, noise, ring and cross mod
+
+| control | range | default | what it does |
+|---|---|---|---|
+| `sub` | 0 to 1 | 0 | A square an octave under oscillator 1. |
+| `noise` | 0 to 1 | 0 | Noise in the mix. |
+| `colour` | 0 to 1 | 0.7 | The noise: 0 a dark rumble, 1 bright white. |
+| `ring` | 0 to 1 | 0 | Oscillators 1 and 2 multiplied: clangs and bells. |
+| `cross` | 0 to 1 | 0 | Oscillator 3 shakes oscillator 1's pitch at full speed: growls and metal. |
+
+### `filter`: The filter every source goes through
+
+| control | range | default | what it does |
+|---|---|---|---|
+| `type` | `"ladder_low24"` `"ladder_low12"` `"ladder_band"` `"ladder_high"` `"smooth_low"` `"smooth_band"` `"smooth_high"` `"smooth_notch"` | `"ladder_low24"` | ladder: thick and rounded, loves drive. smooth: clean and open. low lets lows through, high the highs, band the middle, notch all but the middle. |
+| `cutoff` | 20 to 20000 Hz | 8000 | Where the filter starts cutting. |
+| `resonance` | 0 to 1 | 0.1 | A peak at the cutoff. Close to 1 it whistles by itself. |
+| `drive` | 0 to 1 | 0.1 | Pushes the filter: warm, then dirty. |
+| `envelope` | -8 to 8 octaves | 0 | How far the filter envelope opens the cutoff. |
+| `velocity` | 0 to 6 octaves | 0 | How many octaves brighter the hardest key press is. |
+| `keys` | 0 to 1 | 0.3 | Higher notes open the filter; 1 follows the keyboard exactly. |
+
+### `amp`: Envelope for loudness
+
+| control | range | default | what it does |
+|---|---|---|---|
+| `attack` | 0.001 to 10 seconds | 0.005 | Loudness: time to rise when a key goes down. |
+| `decay` | 0.005 to 20 seconds | 0.3 | Loudness: time to fall to the sustain level. |
+| `sustain` | 0 to 1 | 0.8 | Loudness: the level held while the key is down. |
+| `release` | 0.005 to 20 seconds | 0.25 | Loudness: time to fall once the key is let go. |
+
+### `fenv`: Envelope for the filter
+
+| control | range | default | what it does |
+|---|---|---|---|
+| `attack` | 0.001 to 10 seconds | 0.005 | Filter: time to rise when a key goes down. |
+| `decay` | 0.005 to 20 seconds | 0.4 | Filter: time to fall to the sustain level. |
+| `sustain` | 0 to 1 | 0.3 | Filter: the level held while the key is down. |
+| `release` | 0.005 to 20 seconds | 0.3 | Filter: time to fall once the key is let go. |
+
+### `menv`: A third envelope, for pitch, sync, cross mod and noise
+
+| control | range | default | what it does |
+|---|---|---|---|
+| `attack` | 0.001 to 10 seconds | 0.001 | Third envelope: time to rise when a key goes down. |
+| `decay` | 0.005 to 20 seconds | 0.3 | Third envelope: time to fall to the sustain level. |
+| `sustain` | 0 to 1 | 0 | Third envelope: the level held while the key is down. |
+| `release` | 0.005 to 20 seconds | 0.3 | Third envelope: time to fall once the key is let go. |
+| `pitch` | -60 to 60 semitones | 0 | The third envelope bends every oscillator and recording. |
+| `osc2` | -60 to 60 semitones | 0 | It bends oscillator 2 alone (for sync sweeps). |
+| `cross` | 0 to 1 | 0 | It adds cross mod. |
+| `noise` | 0 to 1 | 0 | It adds noise. |
+
+### `lfo1`: Slow or fast wobble 1
+
+| control | range | default | what it does |
+|---|---|---|---|
+| `shape` | `"sine"` `"triangle"` `"saw_up"` `"saw_down"` `"square"` `"steps"` `"wander"` | `"sine"` | How it moves. |
+| `rate` | 0.02 to 60 Hz | 5 | Turns each second. |
+| `fade` | 0 to 8 seconds | 0 | Time after the key goes down until it moves fully. |
+| `restart` | `"off"` `"on"` | `"off"` | on: starts again with every note. off: each note finds it somewhere else. |
+| `pitch` | 0 to 24 semitones | 0 | Bends the pitch by up to this many semitones (0.1 to 0.3 is vibrato). |
+| `filter` | -5 to 5 octaves | 0 | Moves the filter's cutoff by up to this many octaves. |
+| `width` | 0 to 0.47 | 0 | Moves the pulse width of every pulse: a slow one shimmers. |
+| `level` | 0 to 1 | 0 | Moves the loudness (tremolo). |
+| `pan` | 0 to 1 | 0 | Moves it from side to side. |
+
+### `lfo2`: Slow or fast wobble 2
+
+| control | range | default | what it does |
+|---|---|---|---|
+| `shape` | `"sine"` `"triangle"` `"saw_up"` `"saw_down"` `"square"` `"steps"` `"wander"` | `"sine"` | How it moves. |
+| `rate` | 0.02 to 60 Hz | 0.3 | Turns each second. |
+| `fade` | 0 to 8 seconds | 0 | Time after the key goes down until it moves fully. |
+| `restart` | `"off"` `"on"` | `"off"` | on: starts again with every note. off: each note finds it somewhere else. |
+| `pitch` | 0 to 24 semitones | 0 | Bends the pitch by up to this many semitones (0.1 to 0.3 is vibrato). |
+| `filter` | -5 to 5 octaves | 0 | Moves the filter's cutoff by up to this many octaves. |
+| `width` | 0 to 0.47 | 0 | Moves the pulse width of every pulse: a slow one shimmers. |
+| `level` | 0 to 1 | 0 | Moves the loudness (tremolo). |
+| `pan` | 0 to 1 | 0 | Moves it from side to side. |
+
+### `rec`: A recording as a sound source
+
+| control | range | default | what it does |
+|---|---|---|---|
+| `level` | 0 to 1 | 0 | The recording in the mix. |
+| `root` | 0 to 127, whole | 60 | The key that plays it at its own pitch (60 = C4). |
+| `semis` | -48 to 48 semitones | 0 | Played higher or lower, in semitones. |
+| `keys` | 0 to 1 | 1 | 1: every key plays its own note. 0: every key plays it the same. |
+| `start` | 0 to 1 | 0 | Where it begins, as a part of the whole recording. |
+| `end` | 0 to 1 | 1 | Where it stops. |
+| `reverse` | `"off"` `"on"` | `"off"` | Played from the end. |
+| `stretch` | 0.25 to 8 | 1 | Longer (2 = twice) or shorter without changing its pitch. |
+| `loop` | `"off"` `"round"` `"there_and_back"` | `"off"` | Whether it goes on while the key is held. |
+| `loopStart` | 0 to 1 | 0 | Where the loop begins, as a part of the trimmed recording. |
+| `loopEnd` | 0 to 1 | 1 | Where the loop ends. |
+| `loopFade` | 0 to 0.5 | 0.1 | How much of the loop is blended over its join. |
+| `copies` | 1 to 4, whole | 1 | The recording layered on itself, each layer a little off. |
+| `apart` | 0 to 24 semitones | 0.15 | How far apart the layers are tuned; 12 puts them in octaves downwards. |
+
+### `dirt`: Overdrive
+
+| control | range | default | what it does |
+|---|---|---|---|
+| `drive` | 0 to 36 dB | 0 | Overdrive on the whole sound. |
+| `tone` | 800 to 18000 Hz | 7000 | How bright the overdrive stays. |
+
+### `eq`: Tone
+
+| control | range | default | what it does |
+|---|---|---|---|
+| `low` | -15 to 15 dB | 0 | Bass up or down. |
+| `mid` | -15 to 15 dB | 0 | Middle up or down. |
+| `midFreq` | 200 to 5000 Hz | 1000 | Where the middle is. |
+| `high` | -15 to 15 dB | 0 | Treble up or down. |
+
+### `ensemble`: Ensemble
+
+| control | range | default | what it does |
+|---|---|---|---|
+| `mix` | 0 to 1 | 0 | Three slowly wandering copies either side: wide and lush. |
+| `rate` | 0.05 to 6 Hz | 0.6 | How fast they wander. |
+| `depth` | 0 to 1 | 0.5 | How far they wander. |
+
+### `phaser`: Phaser
+
+| control | range | default | what it does |
+|---|---|---|---|
+| `mix` | 0 to 1 | 0 | A sweeping hollow. |
+| `rate` | 0.05 to 5 Hz | 0.3 | How fast it sweeps. |
+| `feedback` | 0 to 0.9 | 0.5 | How sharp it is. |
+
+### `echo`: Echo
+
+| control | range | default | what it does |
+|---|---|---|---|
+| `mix` | 0 to 1 | 0 | Repeats, side to side. |
+| `time` | 0.01 to 2 seconds | 0.35 | Between repeats. |
+| `feedback` | 0 to 0.95 | 0.35 | How long they go on. |
+| `dark` | 0 to 1 | 0.4 | Each repeat duller than the last. |
+
+### `room`: Reverb
+
+| control | range | default | what it does |
+|---|---|---|---|
+| `mix` | 0 to 1 | 0 | The space around it. |
+| `time` | 0.2 to 20 seconds | 2.2 | How long it takes to die away. |
+| `size` | 0 to 1 | 0.6 | A small room to a cathedral. |
+| `dark` | 0 to 1 | 0.45 | Soft walls eat the treble. |
+| `wait` | 0 to 0.25 seconds | 0.015 | Time before the reverb starts. |

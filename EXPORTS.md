@@ -570,6 +570,28 @@ The manifest's fields, the list of sounds and the plan are in
 export) and `packages/sfx_kit/test/library_test.dart` (every WAV against the
 manifest; every `fits` name looked up in the package that exports it).
 
+## Synthesizer sounds (`.json` + WAV)
+
+Modern Synth (`apps/modern_synth`) saves to the Asset Locker:
+
+| what | where | what it is |
+|---|---|---|
+| the sound as a WAV | `Samples/` | 48 kHz, 16 bit, stereo: any engine plays it |
+| the sound itself | `Presets/<id>.json`, tag `synth sound` | a readable text file, `"format": "synth-sound/1"` |
+| the recording it uses | `Recordings/<id>.wav` | named in the sound by its path from the sound file |
+
+A game only needs the WAV. To change a sound or make versions of it
+(higher, longer, other notes) without the app:
+
+    cd packages/synth_engine
+    dart run synth_engine:synth <sound.json> --notes "C3" --out <file.wav>
+
+It uses the app's own engine and prints the length, loudness, peak,
+clipping, pitch and brightness. Every control and its range is in
+`packages/synth_engine/GUIDE.md`. Read back by
+`apps/modern_synth/test/controller_test.dart` (the saved files, opened as
+another program would, give the same WAV as the app).
+
 ## Still open (the owner decides)
 
 1. **No turn on `back` and `hip_*`.** They carry the character's axes
