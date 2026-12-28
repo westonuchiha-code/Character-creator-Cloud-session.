@@ -1,8 +1,10 @@
 // The real-time stream API of flutter_soloud is experimental; the package
 // version is pinned in pubspec.yaml.
 // ignore_for_file: experimental_member_use
+import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:app_shell/app_shell.dart';
 import 'package:flutter_soloud/flutter_soloud.dart';
 import 'package:synth_engine/synth_engine.dart';
 
@@ -59,6 +61,9 @@ _Do _recording(Recording? r) => (s) {
   s.recording = r;
   s.synth.use(s.patch, recording: r);
 };
+_Do _waves(List<MorphWaves> all) =>
+    (_) => MorphWaves.take(all);
+List<MorphWaves> _makeWaves(int _) => MorphWaves.makeAll();
 void _quiet(LiveState s) => s.synth.allOff();
 
 void _message(LiveState s, Object? m) {
@@ -101,6 +106,13 @@ class LiveOutput implements SynthOutput {
       targetBufferedFrames: 1440,
     );
     _feeder = f;
+    // The morphing waves take a moment to work out: done beside the sound.
+    unawaited(
+      runInBackground(
+        _makeWaves,
+        0,
+      ).then((all) => _feeder?.sendMessage(_waves(all))),
+    );
     _waiting
       ..forEach(f.sendMessage)
       ..clear();

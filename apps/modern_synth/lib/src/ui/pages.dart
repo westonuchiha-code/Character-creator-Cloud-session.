@@ -8,6 +8,7 @@ import '../controller.dart';
 import 'controls.dart';
 import 'curves.dart';
 import 'look.dart';
+import 'only_this.dart';
 import 'watch.dart';
 
 class SynthPage {
@@ -20,6 +21,8 @@ class SynthPage {
 const synthPages = [
   SynthPage('main', 'Main', Look.pearl),
   SynthPage('osc', 'Oscillators', Look.gold),
+  SynthPage('fm', 'FM', Look.gold),
+  SynthPage('morph', 'Morphing wave', Look.gold),
   SynthPage('filter', 'Filter', Look.coral),
   SynthPage('env', 'Envelopes', Look.mint),
   SynthPage('motion', 'Motion', Look.violet),
@@ -28,7 +31,7 @@ const synthPages = [
   SynthPage('voice', 'Voice', Look.pearl),
 ];
 
-enum Picture { none, filter, amp, fenv, menv }
+enum Picture { none, filter, envelope, wiring, morph }
 
 class Module {
   const Module(
@@ -52,11 +55,14 @@ class Module {
   final Map<String, String> names;
 }
 
-const _pageOfSection = {
+final _pageOfSection = {
   'osc1': 'osc',
   'osc2': 'osc',
   'osc3': 'osc',
   'mix': 'osc',
+  'fm': 'fm',
+  for (var i = 1; i < 7; i++) 'op$i': 'fm',
+  'morph': 'morph',
   'filter': 'filter',
   'amp': 'env',
   'fenv': 'env',
@@ -73,12 +79,15 @@ const _pageOfSection = {
   'voice': 'voice',
 };
 
-const _titles = {
+final _titles = {
   'voice': 'The whole instrument',
   'osc1': 'Oscillator 1',
   'osc2': 'Oscillator 2',
   'osc3': 'Oscillator 3',
   'mix': 'Mix: sub, noise, ring, cross',
+  'fm': 'All six operators',
+  for (var i = 1; i < 7; i++) 'op$i': 'Operator $i',
+  'morph': 'The wave',
   'filter': 'Filter',
   'amp': 'Loudness envelope',
   'fenv': 'Filter envelope',
@@ -93,11 +102,14 @@ const _titles = {
   'room': 'Reverb',
 };
 
-const _pictures = {
+final _pictures = {
   'filter': Picture.filter,
-  'amp': Picture.amp,
-  'fenv': Picture.fenv,
-  'menv': Picture.menv,
+  'amp': Picture.envelope,
+  'fenv': Picture.envelope,
+  'menv': Picture.envelope,
+  for (var i = 1; i < 7; i++) 'op$i': Picture.envelope,
+  'fm': Picture.wiring,
+  'morph': Picture.morph,
 };
 
 // The recording's controls, by what they are for.
@@ -147,13 +159,21 @@ List<Module> modulesOf(String page) {
         'Loudness over time',
         Look.mint,
         ['amp.attack', 'amp.decay', 'amp.sustain', 'amp.release'],
-        picture: Picture.amp,
+        picture: Picture.envelope,
         where: 'main',
       ),
       Module(
         'Sources',
         Look.gold,
-        ['osc1.wave', 'osc1.level', 'osc2.level', 'osc3.level', 'mix.noise'],
+        [
+          'osc1.wave',
+          'osc1.level',
+          'osc2.level',
+          'osc3.level',
+          'mix.noise',
+          'fm.level',
+          'morph.level',
+        ],
         where: 'main',
         names: {
           'osc1.wave': 'Oscillator 1 wave',
@@ -197,6 +217,7 @@ List<Module> modulesOf(String page) {
           color,
           _idsOf(s),
           picture: _pictures[s] ?? Picture.none,
+          names: const {'fm.level': 'Level', 'morph.level': 'Level'},
         ),
   ];
 }
@@ -242,20 +263,71 @@ class ModuleCard extends StatelessWidget {
             child: const SizedBox.expand(),
           ),
         ),
-        Picture.amp => env('amp'),
-        Picture.fenv => env('fenv'),
-        Picture.menv => env('menv'),
+        Picture.envelope => env(paramById[module.ids.first]!.section),
+        Picture.wiring => Watch<(double, bool)>(
+          on: c,
+          pick: () => (c['fm.wiring'], c['fm.feedback'] > 0),
+          builder: (_, v) => CustomPaint(
+            painter: WiringPainter(v.$1.round(), v.$2, color),
+            child: const SizedBox.expand(),
+          ),
+        ),
+        Picture.morph => Watch<(double, double)>(
+          on: c,
+          pick: () => (c['morph.wave'], c['morph.place']),
+          builder: (_, v) => CustomPaint(
+            painter: MorphPainter(v.$1.round(), v.$2, color),
+            child: const SizedBox.expand(),
+          ),
+        ),
         Picture.none => const SizedBox(),
+      },
+    );
+  }
+
+  /// What an operator does in the wiring as it is.
+  Widget? _role() {
+    final section = paramById[module.ids.first]!.section;
+    if (module.where != 'ctl' || !section.startsWith('op')) return null;
+    final me = int.parse(section.substring(2)) - 1;
+    return Watch<double>(
+      on: c,
+      pick: () => c['fm.wiring'],
+      builder: (_, v) {
+        final w = fmWiring[v.round()];
+        final under = [
+          for (var t = 0; t < me; t++)
+            if (w.into[t].contains(me)) t + 1,
+        ];
+        return Text(
+          w.heard.contains(me) ? 'You hear it' : 'Shakes ${under.join(', ')}',
+          style: Look.label,
+        );
       },
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final controls = ModuleControls(c: c, module: module, dial: dial);
+    final section = paramById[module.ids.first]!.section;
+    final knobs = ModuleControls(c: c, module: module, dial: dial);
+    final only = module.where != 'ctl'
+        ? null
+        : switch (section) {
+            'fm' => OnlyThis(c: c, level: 'fm.level', what: 'the FM'),
+            'morph' => OnlyThis(c: c, level: 'morph.level', what: 'this wave'),
+            _ => null,
+          };
+    final controls = only == null
+        ? knobs
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [knobs, only],
+          );
     return Panel(
       title: module.title,
       color: module.color,
+      trailing: _role(),
       child: module.picture == Picture.none
           ? controls
           : LayoutBuilder(

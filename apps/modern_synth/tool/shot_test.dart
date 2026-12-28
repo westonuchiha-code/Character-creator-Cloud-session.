@@ -91,6 +91,8 @@ void main() {
     for (final page in const [
       'main',
       'osc',
+      'fm',
+      'morph',
       'filter',
       'env',
       'motion',
@@ -98,7 +100,17 @@ void main() {
       'voice',
     ]) {
       testWidgets('${page}_$where', (tester) async {
-        final b = await open(tester, size, pixels, page: page);
+        final b = await open(
+          tester,
+          size,
+          pixels,
+          page: page,
+          sound: switch (page) {
+            'fm' => 'electric_piano',
+            'morph' => 'drifting_pad',
+            _ => 'warm_pad',
+          },
+        );
         await _save(tester, out, '${page}_$where');
         await b.close();
       });

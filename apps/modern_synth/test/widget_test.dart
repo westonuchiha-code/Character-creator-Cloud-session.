@@ -7,9 +7,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:modern_synth/src/controller.dart';
 import 'package:modern_synth/src/ui/controls.dart';
 import 'package:modern_synth/src/ui/look.dart';
+import 'package:modern_synth/src/ui/only_this.dart';
 import 'package:modern_synth/src/ui/pages.dart';
 import 'package:modern_synth/src/ui/play_strip.dart';
-import 'package:modern_synth/src/ui/recording_card.dart';
 import 'package:modern_synth/src/ui/sound_menu.dart';
 import 'package:synth_engine/synth_engine.dart';
 
@@ -277,20 +277,57 @@ void main() {
 
     // The new sound's oscillator is on, so the way out is offered.
     expect(c['osc1.level'], greaterThan(0));
-    await tester.ensureVisible(_key('rec-only'));
-    await tester.tap(_key('rec-only'));
+    await tester.ensureVisible(_key('only:rec.level'));
+    await tester.tap(_key('only:rec.level'));
     await tester.pumpAndSettle();
-    for (final id in otherSources) {
+    for (final id in sourceLevels.where((id) => id != 'rec.level')) {
       expect(c[id], 0);
     }
     expect(c['rec.level'], greaterThan(0));
-    expect(_key('rec-only'), findsNothing);
+    expect(_key('only:rec.level'), findsNothing);
     c.undo();
     await tester.pump();
     expect(c['osc1.level'], greaterThan(0));
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 400)),
     );
+    await b.close();
+  });
+
+  testWidgets('the FM and wave pages: pictures of every choice, what each '
+      'operator does, and a way to hear only this', (tester) async {
+    final b = await openScreen(tester, phone);
+    final c = b.c;
+    await _goTo(tester, 'fm');
+    expect(find.text('You hear it'), findsNWidgets(3));
+    expect(find.text('Shakes 1'), findsOneWidget);
+    for (var i = 0; i < fmWirings.length; i++) {
+      c.turn('fm.wiring', i.toDouble());
+      c.turn('fm.feedback', i.isEven ? 0.5 : 0);
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+    }
+    expect(find.text('You hear it'), findsNWidgets(6));
+    for (final (page, level) in [
+      ('fm', 'fm.level'),
+      ('morph', 'morph.level'),
+    ]) {
+      await _goTo(tester, page);
+      c.setAll({level: 0.7, 'osc1.level': 0.5});
+      await tester.pump();
+      await tester.ensureVisible(_key('only:$level'));
+      await tester.pumpAndSettle();
+      await tester.tap(_key('only:$level'));
+      await tester.pumpAndSettle();
+      expect(c[level], 0.7);
+      expect(c['osc1.level'], 0);
+      expect(_key('only:$level'), findsNothing);
+    }
+    for (var i = 0; i < morphWaves.length; i++) {
+      c.setAll({'morph.wave': i.toDouble(), 'morph.place': i / 9});
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+    }
     await b.close();
   });
 
@@ -390,7 +427,7 @@ void main() {
     expect(find.text('Leave this sound?'), findsOneWidget);
     await tester.tap(find.text('Stay'));
     await tester.pumpAndSettle();
-    expect(c.patch.name, 'Big hit');
+    expect(c.patch.name, readySounds.values.last);
     await menu('new');
     await tester.tap(_key('leave'));
     await tester.pumpAndSettle();

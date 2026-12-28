@@ -27,6 +27,15 @@ exact number. The arrow at the top undoes your last changes.
   fast or slowly.
 - **Oscillators**: what the sound is made of. Three oscillators, a sub
   an octave down, and noise.
+- **FM**: bells, electric pianos, metal and growls. Turn **Level** up.
+  The picture shows how the six operators are joined: the filled ones
+  are heard, the others shake them, and the shaking makes the
+  brightness. Turn up the level of one that shakes for a brighter, harder
+  sound; shorten its **Decay** for a pluck or a bell.
+- **Morphing wave**: a wave that changes shape while it plays. Turn
+  **Level** up, choose a **Wave set**, and turn **Place** to travel
+  through it. **By envelope 3** and **By wobble 1** make it travel by
+  itself.
 - **Filter**: takes away highs or lows. **Resonance** makes the edge
   sing, **Drive** makes it growl.
 - **Envelopes**: how loudness, the filter and pitch change during a
@@ -47,8 +56,8 @@ file** or **From the Locker**. The keys then play it at any pitch.
 - Turn **Loop** on and drag the bottom tabs to choose what repeats.
 - Make it longer or shorter without changing its pitch, lower or higher
   without changing its length, play it backwards, or stack copies of it.
-- **Hear only the recording** turns the oscillators off. Leave them on
-  to mix the two.
+- **Hear only the recording** turns the other sources off. Leave them
+  on to mix them.
 
 Everything on the other pages works on the recording as well: filter,
 envelopes, motion and effects.

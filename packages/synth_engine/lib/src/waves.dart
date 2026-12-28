@@ -281,9 +281,12 @@ class MorphWaves {
 
   static void take(List<MorphWaves> all) => _made.addAll(all.asMap());
 
-  /// One turn of set [set] at [place] in [points] points, for a picture.
-  static Float64List shape(int set, double place, [int points = 128]) =>
-      _frame(set, place.clamp(0.0, 1.0)).turn(points, points ~/ 4);
+  /// One turn of set [set] at [place] in [points] points (a power of
+  /// two), for a picture.
+  static Float64List shape(int set, double place, [int points = 128]) {
+    assert(points & (points - 1) == 0);
+    return _frame(set, place.clamp(0.0, 1.0)).turn(points, points ~/ 4);
+  }
 
   final _levels = <Float32List>[];
   final _sizes = <int>[];

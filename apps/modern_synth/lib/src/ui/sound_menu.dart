@@ -14,6 +14,10 @@ const readySounds = {
   'round_bass': 'Round bass',
   'singing_lead': 'Singing lead',
   'big_hit': 'Big hit',
+  'electric_piano': 'Electric piano',
+  'glass_bell': 'Glass bell',
+  'drifting_pad': 'Drifting pad',
+  'growl_bass': 'Growl bass',
 };
 
 /// Everything the menu does. [context] is the panel's own.

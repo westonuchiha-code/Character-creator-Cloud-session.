@@ -11,18 +11,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../controller.dart';
 import 'look.dart';
+import 'only_this.dart';
 import 'pages.dart';
 import 'watch.dart';
 
 /// The sources a sound has besides the recording.
-const otherSources = [
-  'osc1.level',
-  'osc2.level',
-  'osc3.level',
-  'mix.sub',
-  'mix.noise',
-];
-
 class RecordingCard extends StatefulWidget {
   const RecordingCard({super.key, required this.c, this.recorder});
 
@@ -274,46 +267,7 @@ class _Loaded extends StatelessWidget {
             style: Look.label,
           ),
         ),
-        Watch<bool>(
-          on: c,
-          pick: () => otherSources.any((id) => c[id] > 0),
-          builder: (context, on) => !on
-              ? const SizedBox()
-              : Padding(
-                  padding: const EdgeInsets.only(top: 10),
-                  child: Container(
-                    padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
-                    decoration: BoxDecoration(
-                      color: Look.gold.withValues(alpha: 0.08),
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(
-                        color: Look.gold.withValues(alpha: 0.4),
-                      ),
-                    ),
-                    child: Wrap(
-                      alignment: WrapAlignment.spaceBetween,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: 8,
-                      runSpacing: 6,
-                      children: [
-                        const Text(
-                          'The oscillators are playing with it.',
-                          style: TextStyle(color: Look.text, fontSize: 13),
-                        ),
-                        _Source(
-                          key: const ValueKey('rec-only'),
-                          icon: Icons.hearing_rounded,
-                          label: 'Hear only the recording',
-                          color: Look.gold,
-                          filled: true,
-                          onTap: () =>
-                              c.setAll({for (final id in otherSources) id: 0}),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-        ),
+        OnlyThis(c: c, level: 'rec.level', what: 'the recording'),
       ],
     );
   }

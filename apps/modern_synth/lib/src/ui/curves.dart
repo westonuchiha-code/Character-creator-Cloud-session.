@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:synth_engine/synth_engine.dart';
 
 import 'look.dart';
 
@@ -234,4 +235,201 @@ class FilterPainter extends CustomPainter {
       old.cutoff != cutoff ||
       old.resonance != resonance ||
       old.color != color;
+}
+
+/// How the FM operators are wired: the ones you hear stand on the floor,
+/// the ones that shake them above.
+class WiringPainter extends CustomPainter {
+  WiringPainter(this.wiring, this.feedback, this.color);
+
+  final int wiring;
+  final bool feedback;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    _screen(canvas, size);
+    final w = fmWiring[wiring];
+    final n = w.into.length;
+    // How high each stands: one above the highest it shakes.
+    final up = List.filled(n, 0);
+    for (var i = 0; i < n; i++) {
+      for (var t = 0; t < i; t++) {
+        if (w.into[t].contains(i)) up[i] = math.max(up[i], up[t] + 1);
+      }
+    }
+    // Side by side: each in its own column, a lone one straight above
+    // what it shakes.
+    final across = List.filled(n, 0.0);
+    var next = 0;
+    double place(int i) {
+      final by = w.into[i].where((m) => up[m] == up[i] + 1).toList();
+      if (by.isEmpty) return across[i] = (next++).toDouble();
+      final at = [for (final m in by) place(m)];
+      return across[i] = at.reduce((a, b) => a + b) / at.length;
+    }
+
+    final done = <int>{};
+    for (final h in w.heard) {
+      final by = w.into[h];
+      if (by.isNotEmpty && by.every(done.contains)) {
+        across[h] = (next++).toDouble();
+      } else {
+        place(h);
+        done.addAll(by);
+      }
+    }
+    // One that shakes several stands over their middle, with its own.
+    for (var i = 0; i < n; i++) {
+      final under = [
+        for (var t = 0; t < n; t++)
+          if (w.into[t].contains(i)) across[t],
+      ];
+      if (under.length > 1) {
+        across[i] = under.reduce((a, b) => a + b) / under.length;
+      } else if (under.length == 1 && w.into[i].length == 1 ||
+          under.length == 1 && w.into[i].isEmpty) {
+        final mates = [
+          for (var t = 0; t < n; t++)
+            if (w.into[t].contains(i)) w.into[t].length,
+        ];
+        if (mates.single == 1) across[i] = under.single;
+      }
+    }
+
+    var rows = up.reduce(math.max) + 1, columns = math.max(next, 1);
+    // A stack too tall to read lies on its side, the one you hear last.
+    final flat = rows > 4;
+    if (flat) (rows, columns) = (columns, rows);
+    final box = math.min(
+      22.0,
+      math.min(
+        size.height / (rows * 1.42 + 0.4),
+        size.width / (columns + 1) * 0.72,
+      ),
+    );
+    // Room at the sides for the loop of the one that shakes itself.
+    final gapX = columns < 2
+        ? 0.0
+        : math.min((size.width - box * 2.6) / (columns - 1), box * 2.6);
+    final left = (size.width - gapX * (columns - 1)) / 2;
+    final gapY = math.min(
+      (size.height - box * 1.8) / math.max(rows - 1, 1),
+      box * 1.7,
+    );
+    final floor = size.height / 2 + gapY * (rows - 1) / 2;
+    Offset at(int i) => flat
+        ? Offset(left + (columns - 1 - up[i]) * gapX, floor)
+        : Offset(left + across[i] * gapX, floor - up[i] * gapY);
+
+    final wire = Paint()
+      ..color = color.withValues(alpha: 0.6)
+      ..strokeWidth = 1.6
+      ..style = PaintingStyle.stroke;
+    for (var t = 0; t < n; t++) {
+      for (final m in w.into[t]) {
+        canvas.drawLine(at(m), at(t), wire);
+      }
+    }
+    if (feedback) {
+      final p = at(n - 1);
+      canvas.drawArc(
+        Rect.fromCenter(
+          center: p + Offset(flat ? -box * 0.55 : box * 0.55, 0),
+          width: box * 0.8,
+          height: box * 0.7,
+        ),
+        flat ? math.pi * 0.3 : -math.pi * 0.7,
+        math.pi * 1.4,
+        false,
+        wire,
+      );
+    }
+    for (var i = 0; i < n; i++) {
+      final r = RRect.fromRectAndRadius(
+        Rect.fromCenter(center: at(i), width: box, height: box),
+        Radius.circular(box * 0.26),
+      );
+      final heard = w.heard.contains(i);
+      canvas.drawRRect(r, Paint()..color = heard ? color : Look.card);
+      if (!heard) canvas.drawRRect(r, wire);
+      final t = TextPainter(
+        text: TextSpan(
+          text: '${i + 1}',
+          style: Look.value.copyWith(
+            fontFamily: 'Roboto',
+            fontSize: box * 0.56,
+            height: 1,
+            color: heard ? Look.well : Look.text,
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      t.paint(canvas, at(i) - Offset(t.width / 2, t.height / 2));
+      t.dispose();
+    }
+  }
+
+  @override
+  bool shouldRepaint(WiringPainter old) =>
+      old.wiring != wiring || old.feedback != feedback || old.color != color;
+}
+
+/// The morphing wave where it stands, with the rest of its set behind.
+class MorphPainter extends CustomPainter {
+  MorphPainter(this.set, this.place, this.color);
+
+  final int set;
+  final double place;
+  final Color color;
+
+  // A set's own pictures don't change, so they are worked out once.
+  static final _behind = <int, List<List<double>>>{};
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    _screen(canvas, size);
+    final w = size.width, h = size.height;
+    Path draw(List<double> x, double left, double mid, double wide, double a) {
+      final path = Path();
+      for (var i = 0; i <= 128; i++) {
+        final v = x[i % 128].clamp(-1.2, 1.2);
+        final p = Offset(left + wide * i / 128, mid - v * a);
+        i == 0 ? path.moveTo(p.dx, p.dy) : path.lineTo(p.dx, p.dy);
+      }
+      return path;
+    }
+
+    List<double> at(double t) {
+      final x = MorphWaves.shape(set, t, 512);
+      return [for (var i = 0; i < 128; i++) x[i * 4]];
+    }
+
+    final all = _behind[set] ??= [for (var i = 0; i < 7; i++) at(i / 6)];
+    final wide = w * 0.72, a = h * 0.2;
+    double left(double t) => w * 0.03 + (w * 0.94 - wide) * t;
+    double mid(double t) => h * 0.72 - h * 0.44 * t;
+    for (var i = all.length - 1; i >= 0; i--) {
+      final t = i / 6;
+      canvas.drawPath(
+        draw(all[i], left(t), mid(t), wide, a),
+        Paint()
+          ..color = color.withValues(alpha: 0.2)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1,
+      );
+    }
+    canvas.drawPath(
+      draw(at(place), left(place), mid(place), wide, a),
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.2
+        ..strokeJoin = StrokeJoin.round,
+    );
+  }
+
+  @override
+  bool shouldRepaint(MorphPainter old) =>
+      old.set != set || old.place != place || old.color != color;
 }
