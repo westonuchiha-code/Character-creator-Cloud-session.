@@ -1,7 +1,8 @@
 // The keys of a move as a non-anime figure's .glb carries them: a joint's
 // keys that the straight move between the ones round them gives back are
-// left out, and the same keys are written once for the whole file. What
-// plays is the move as it was baked.
+// left out, the same keys are written once for the whole file, and turns
+// are written as whole numbers of 16 bits (`SHORT`, normalized: plain
+// glTF 2.0). What plays is the move as it was baked.
 import 'dart:convert' show base64;
 import 'dart:math' as math;
 import 'dart:typed_data';
@@ -93,25 +94,90 @@ List<int> keptKeys(
   return keep..add(n - 1);
 }
 
+/// The joints whose turns stay floats: the trunk, the thighs and the upper
+/// arms, which swing the longest parts with them.
+const exactTurns = {
+  'hips',
+  'spine',
+  'chest',
+  'upperArmL',
+  'upperArmR',
+  'upperLegL',
+  'upperLegR',
+};
+
+/// Turns [v] (quaternions, four numbers each) as normalized 16-bit whole
+/// numbers: of the sixteen whole-number neighbours, the one whose turn is
+/// nearest (at most 0.003 degrees off, about 0.0013 as a rule).
+Int16List shortTurns(Float32List v) {
+  final out = Int16List(v.length);
+  for (var i = 0; i < v.length; i += 4) {
+    final long = math.sqrt(
+      v[i] * v[i] +
+          v[i + 1] * v[i + 1] +
+          v[i + 2] * v[i + 2] +
+          v[i + 3] * v[i + 3],
+    );
+    if (long == 0) continue;
+    var best = -1.0;
+    for (var m = 0; m < 16; m++) {
+      var dot = 0.0, size = 0.0;
+      for (var k = 0; k < 4; k++) {
+        final q = v[i + k] / long;
+        final n = (q * 32767).floor() + (m >> k & 1);
+        if (n > 32767) size = double.infinity;
+        dot += q * n;
+        size += n * n;
+      }
+      final near = dot * dot / size;
+      if (near <= best) continue;
+      best = near;
+      for (var k = 0; k < 4; k++) {
+        out[i + k] = (v[i + k] / long * 32767).floor() + (m >> k & 1);
+      }
+    }
+  }
+  return out;
+}
+
+/// Gathers the joints a skin's corners follow.
+extension FollowedJoints on Set<int> {
+  /// Adds each of [joints] whose weight in [weights] is not 0.
+  void addFollowed(List<int> joints, List<double> weights) {
+    for (var i = 0; i < joints.length; i++) {
+      if (weights[i] > 0) add(joints[i]);
+    }
+  }
+}
+
 /// Writes the moves' keys into a figure's buffers.
 class ClipKeys {
   ClipKeys(this.bin, {this.everyKey = false});
   final RBin bin;
 
-  /// Every key as it was baked (what the thinned file is checked against).
+  /// Every key as it was baked, in floats (what the file is checked
+  /// against).
   final bool everyKey;
 
   final _seen = <String, int>{};
   final _bytes = BytesBuilder();
   final _open = <Map<String, Object?>>[];
 
-  int _accessor(Float32List v, String type, int w, {bool bounds = false}) {
-    final raw = Uint8List.sublistView(v);
-    final key = '$type ${base64.encode(raw)}';
+  int _accessor(
+    Float32List v,
+    String type,
+    int w, {
+    bool bounds = false,
+    bool floats = true,
+  }) {
+    final short = !floats;
+    final raw = Uint8List.sublistView(short ? shortTurns(v) : v);
+    final key = '$type $short ${base64.encode(raw)}';
     if (_seen[key] case final had?) return had;
     final a = <String, Object?>{
       'byteOffset': _bytes.length,
-      'componentType': 5126,
+      'componentType': short ? 5122 : 5126,
+      if (short) 'normalized': true,
       'count': v.length ~/ w,
       'type': type,
       if (bounds) ...{
@@ -126,16 +192,21 @@ class ClipKeys {
   }
 
   /// A sampler of [values] (`VEC3`, or `VEC4` for turns) at [times].
+  /// [exact]: turns stay floats ([exactTurns]).
   Map<String, Object?> sampler(
     Float32List times,
     List<double> values,
-    String type,
-  ) {
+    String type, {
+    bool exact = false,
+  }) {
+    final short = type == 'VEC4' && !exact && !everyKey;
     var t = times, v = Float32List.fromList(values);
     final w = type == 'VEC4' ? 4 : 3;
     if (!everyKey) {
       final keep = keptKeys(times, v, w, turns: type == 'VEC4');
-      final less = (times.length * w - keep.length * (w + 1)) * 4;
+      // (A key's bytes, and 4 more for a time of its own.)
+      final size = short ? 8 : w * 4;
+      final less = times.length * size - keep.length * (size + 4);
       if (keep.length == 2 || less > _ownTimesCost) {
         final all = v;
         t = Float32List.fromList([for (final k in keep) times[k]]);
@@ -146,8 +217,7 @@ class ClipKeys {
     }
     return {
       'input': _accessor(t, 'SCALAR', 1, bounds: true),
-      'output': _accessor(v, type, w),
-      'interpolation': 'LINEAR',
+      'output': _accessor(v, type, w, floats: !short),
     };
   }
 

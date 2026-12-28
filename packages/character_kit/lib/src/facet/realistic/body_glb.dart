@@ -516,6 +516,8 @@ RealisticBodyExport exportRealisticBody(
   final hands = low?.handParts(s) ?? const [];
   final handOf = {for (final h in hands) h.part: h};
   var shownTriangles = 0;
+  // The skin's joints some corner follows (a bend none does has no keys).
+  final followed = <int>{};
   for (final p in [
     if (low != null) ...[
       low.part(
@@ -554,6 +556,7 @@ RealisticBodyExport exportRealisticBody(
             weights: Float32List.fromList(p.weights),
           )
         : realisticBentSkin(p.joints, p.weights);
+    followed.addFollowed(skin.joints, skin.weights);
     meshes.add({
       'name': p.name,
       'primitives': [
@@ -716,8 +719,14 @@ RealisticBodyExport exportRealisticBody(
   for (final c in clips) {
     final samplers = <Map<String, Object?>>[];
     final channels = <Map<String, Object?>>[];
-    void channel(int node, String path, List<double> v, String type) {
-      samplers.add(keys.sampler(c.times, v, type));
+    void channel(
+      int node,
+      String path,
+      List<double> v,
+      String type, {
+      bool exact = false,
+    }) {
+      samplers.add(keys.sampler(c.times, v, type, exact: exact));
       channels.add({
         'sampler': samplers.length - 1,
         'target': {'node': node, 'path': path},
@@ -726,9 +735,16 @@ RealisticBodyExport exportRealisticBody(
 
     channel(nodeOf['hips']!, 'translation', c.hips, 'VEC3');
     for (final j in facetJoints) {
-      channel(nodeOf[j]!, 'rotation', c.rotations[j]!, 'VEC4');
+      channel(
+        nodeOf[j]!,
+        'rotation',
+        c.rotations[j]!,
+        'VEC4',
+        exact: exactTurns.contains(j),
+      );
     }
     for (final (i, b) in legBends.indexed) {
+      if (!everyKey && !followed.contains(facetJoints.length + i)) continue;
       final q = c.rotations[facetJoints[b.child]]!;
       final v = <double>[];
       for (var k = 0; k < q.length; k += 4) {
@@ -875,7 +891,18 @@ RealisticBodyExport exportRealisticBody(
       'vertices': vertices,
       'pieces': triangles,
       'joints': facetJoints,
-      'legBends': facetBendExtras,
+      'legBends': {
+        ...facetBendExtras,
+        'keyed': [
+          for (final (i, b) in legBends.indexed)
+            if (followed.contains(facetJoints.length + i)) b.name,
+        ],
+        'how':
+            'At the followed joint, a child of the parent, turned that '
+            'fraction of the followed joint\'s own turn (slerp from none). '
+            'Those in keyed have keys in every clip; no skin in this file '
+            'follows the others, so they have none.',
+      },
       // The skirt's chains, what they keep out of, how a turn lifts them.
       if (skirt != null) 'cloth': skirt.extras,
       // How the skin is bound: the arms held out from straight down by
