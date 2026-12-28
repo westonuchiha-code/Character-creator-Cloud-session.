@@ -4066,6 +4066,21 @@ from either side, with every roof and nose: on the glass and inside its
 edges all the way over, the two never meeting, the jets landing where
 they say, and the same read back from the file.
 
+#### Cars: Lifted high
+
+A car on High lift or Sky lift (300 or 370 mm over stock) has suspension
+of its own under it, as nodes of its own:
+
+| Node | |
+|---|---|
+| `axle.<wheel>` (`axle.front.right`...) | that wheel's half of its axle, with the shock's rod; `extras.axleOf` says whose. It stays with its wheel: raise and lower it by as much as the wheel's hub, do not steer or roll it |
+| `lift.springs`, `lift.arms`, `lift.shafts` | the coils, the arms and the shafts: they stay with the body |
+
+The shock's rod slides inside its spring as the two move apart, so
+suspension travel needs nothing more. How far a wheel can rise is in
+`extras.tyres.wheels.<wheel>.room`, as on every car. A car at any other
+height has none of these nodes.
+
 ### Cars: Feelings and moves
 
 A car saved on its own as a `.glb` can act: 107 clips, the same names on
@@ -4089,6 +4104,7 @@ is left to the game to place and drive:
 | `act.corner.<wheel>` | at each hub (`front.right`...): what steers, and hangs down when the car jumps |
 | `act.roll.<wheel>` | under it: the wheel, rolling, in all its tyre states |
 | `act.hold.*` | under those two; never move: they let each wheel and calliper keep its own place in its node |
+| `act.axle.<wheel>` | only on a car lifted high (Cars: Lifted high): its half of the axle, up and down with the wheel, never steered; named by `corners.<wheel>.axle` |
 
 So **a wheel's own node still says where its hub is** in the car, the same
 as in a plain file: what drives a plain car drives this one. A driver sat

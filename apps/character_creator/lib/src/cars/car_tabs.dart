@@ -138,9 +138,12 @@ final List<CarCategory> carCategories = [
           ?_slot(c, 'tyre', 'wheel'),
           ?_slot(c, 'wheelSize', 'side'),
           ?_slot(c, 'tyreWidth', 'front'),
+          ?_slot(c, 'tyreHeight', 'side'),
           ?_slot(c, 'offset', 'front'),
           ?_slot(c, 'camber', 'front'),
           ?_slot(c, 'ride', 'side'),
+          if (carColourShows(c.d, 'suspension'))
+            ..._colours(c, const ['suspension']),
         ],
       ),
     ],
@@ -892,6 +895,7 @@ ColourRow _channel(CarCtx ctx, CarChannel ch) {
 /// offered once there is a livery, the shift colour on a colour shift.
 bool carColourShows(CarDesign d, String id) => switch (id) {
   'curtain' => Curtains.of(d) != Curtains.none,
+  suspensionColour => CarKit.wheelsOf(d).ride >= liftKitFrom,
   'paintSplash' => const {
     'splats',
     'barrel',

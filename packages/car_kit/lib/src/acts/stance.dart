@@ -142,7 +142,7 @@ class CarStance implements ActCar {
   static String? cornerOf(String name) {
     final p = name.split('.');
     return p.length >= 3 &&
-            const {'wheel', 'tyre', 'caliper', 'fork'}.contains(p[0])
+            const {'wheel', 'tyre', 'caliper', 'fork', 'axle'}.contains(p[0])
         ? '${p[1]}.${p[2]}'
         : null;
   }

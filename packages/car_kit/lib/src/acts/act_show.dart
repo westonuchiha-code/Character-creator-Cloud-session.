@@ -175,6 +175,13 @@ class ActRig {
       ..rotation = now.bodyTurn;
     for (final cn in _corners) {
       final c = now.corners[cn.at];
+      if (cn.piece.name.startsWith('axle.')) {
+        // (Up and down with its wheel; it does not steer.)
+        final home = cn.piece.position;
+        cn.node.position =
+            home + Vector3(0, c.at.y - stance.corners[cn.at].hub.y, 0);
+        continue;
+      }
       cn.node
         ..position =
             c.at + _turn(c.steer, cn.piece.position - stance.corners[cn.at].hub)

@@ -111,12 +111,15 @@ Uint8List withCarActs(Uint8List glb, CarModel m, {List<Act>? acts}) {
 
   final body = <int>[], stays = <int>[];
   final steers = <String, List<int>>{}, rolls = <String, List<int>>{};
+  final axles = <String, List<int>>{};
   final hubs = {for (final c in stance.corners) c.wheel: _v(c.hub)};
   for (final i in (root['children'] as List).cast<int>()) {
     final n = nodes[i];
     final corner = CarStance.cornerOf(n['name'] as String);
     final extras = n['extras'] as Map?;
-    if (hubs.containsKey(corner)) {
+    if (hubs.containsKey(corner) && '${n['name']}'.startsWith('axle.')) {
+      (axles[corner!] ??= []).add(i);
+    } else if (hubs.containsKey(corner)) {
       final turns = extras?['wheel'] == true && extras?['rolls'] != false;
       ((turns ? rolls : steers)[corner!] ??= []).add(i);
     } else if (extras?['underglow'] == true) {
@@ -142,7 +145,16 @@ Uint8List withCarActs(Uint8List glb, CarModel m, {List<Act>? acts}) {
       ], at: hubs[c.wheel]),
     );
   }
-  final move = node(actMoveNode, [bodyNode, ...cornerNodes, ...stays]);
+  // (A high car's axle: up and down with its wheel, never steered.)
+  final axleNodes = {
+    for (final e in axles.entries) e.key: node('act.axle.${e.key}', e.value),
+  };
+  final move = node(actMoveNode, [
+    bodyNode,
+    ...cornerNodes,
+    ...axleNodes.values,
+    ...stays,
+  ]);
   root['children'] = [move];
   // The parts that open, by their id.
   final opens = <String, (int, Map<String, Object?>)>{
@@ -237,6 +249,11 @@ Uint8List withCarActs(Uint8List glb, CarModel m, {List<Act>? acts}) {
       channel(cornerNodes[i], 'translation', t, [
         for (final s in at) _v(s.corners[i].at),
       ], hubs[c.wheel]!);
+      if (axleNodes[c.wheel] case final axle?) {
+        channel(axle, 'translation', t, [
+          for (final s in at) [0, s.corners[i].at.y - c.hub.y, 0],
+        ], none);
+      }
       channel(cornerNodes[i], 'rotation', t, [
         for (final s in at) _q(s.corners[i].steer),
       ], level);
@@ -320,6 +337,7 @@ Uint8List withCarActs(Uint8List glb, CarModel m, {List<Act>? acts}) {
         c.wheel: {
           'node': 'act.corner.${c.wheel}',
           'roll': 'act.roll.${c.wheel}',
+          if (axleNodes.containsKey(c.wheel)) 'axle': 'act.axle.${c.wheel}',
           'room': _r(c.room),
         },
     },

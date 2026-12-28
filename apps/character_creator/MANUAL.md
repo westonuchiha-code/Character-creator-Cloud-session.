@@ -1170,7 +1170,13 @@ Categories and pages:
   beside it (EXPORTS.md, Cars: Windows). A damaged window winds down
   the same.
 - **Wheels**: Rims (rim, finish, colour, brakes and calliper colour) and
-  Fitment (tyre, wheel size, tyre width, offset, camber, ride height).
+  Fitment (tyre, wheel size, tyre width, tyre height, offset, camber,
+  ride height). **Lift or lower the car** with Ride height: from Slammed
+  through Stock to Lifted, then High lift and Sky lift, which stand it far
+  up over its wheels with the suspension showing underneath (axles, arms,
+  coils and shafts; pick its colour under Suspension). Tyre height (Tall,
+  Big) puts more rubber on: it needs a lifted car to fit. High and Sky lift
+  come only when you pick them, never from a shuffle of everything.
   **Rear rims**: Same as the front, or **Their own colour**: the back
   wheels take the **Rear rims** colour, the front keep **Rims** (painted
   rims of every style on all nine bodies; a polished lip stays polished;
