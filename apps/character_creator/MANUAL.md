@@ -1387,7 +1387,8 @@ Categories and pages:
   its two colours are on the same page (the ones the painted number uses).
   It needs the roof: take off what is in its place first.
   **Bonnet chains**: heavy chain over the bonnet's two front **Corners**,
-  or **Corners and middle**. The exported file says they hold it shut.
+  or **Corners and middle**. They stay on when the bonnet opens and go up
+  with it, in the exported file too; their bolts stay on the car.
   A **Sprayed on** race number (rough, runny numerals done by hand) is
   with the other race numbers.
 - **Body, Top & back**: what cuts into the car's shell, on every body.

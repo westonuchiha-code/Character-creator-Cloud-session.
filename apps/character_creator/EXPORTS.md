@@ -71,7 +71,7 @@ fills a road with traffic, from the files alone, is in `tool/test_drive/`
 | open doors, the bonnet, the boot | every node with `extras.opens`: turn it about `axis` by `openAngle` (or move it by `slide`); show `bay.node` while `bay.shownWhenOpen` is open |
 | lamps, brake lights, indicators | each lamp's `litNode` and `lampLevels` (Cars), and which lamp is where in `gameData.lights`, with the light it throws (`beam`, `highBeam`: Cars: Lamp beams) |
 | dents, broken glass, popped tyres | **Cars: Damage**, **Cars: Tyres**: show the nodes of the stage wanted, hide the part's others |
-| put flames on a car's bonnet stacks, know its bonnet is chained shut | **Cars: Derby parts**: `extras.derby` lists each pipe's mouth, the number board and the parts the chains hold shut |
+| put flames on a car's bonnet stacks, find the chains on its bonnet | **Cars: Derby parts**: `extras.derby` lists each pipe's mouth, the number board and the chains |
 | aim and fire a car's guns, launch its rockets | **Cars: Weapons**: `extras.weapons` names the nodes to turn, how far, and where each shot leaves |
 | throw parts off in a crash | **Cars: Parts that come off** |
 | tyre smoke, spray, sparks, nitro, engine smoke, a wreck | **Cars: Racing seats** says where, **Racing rigs** (in Effects) what and how to draw the cards |
@@ -2680,11 +2680,13 @@ nose panel.
 | `stacks` | `id`, `nodes`, `mouths`, `ridesOn` (the lid they lift with; none on a cab-over), `damagePart` (`bonnet`, `boot`), `markers` |
 | `stacks.mouths` | each pipe's open end, as a gun's `muzzles`: `node` (the lid it moves with; null: the car), `at` and `direction` in that node's space, `bore` (across), `onCar` (on the car, everything shut). Flames and smoke are the game's: none are modelled |
 | `numberBoard` | `id`, `nodes`, `number` (the words on it), `damagePart` (`roofGear`), `markers`. The number is the design's text `number`, its colours the design's `number1` (the board) and `number2` (the numerals) |
-| `chains` | `id`, `nodes`, `keepsShut` (the parts that open they hold shut: `['bonnet']`; empty on a cab-over), `damagePart` (`bonnet`) |
+| `chains` | `id`, `nodes`, `ridesOn` (`bonnet`; none on a cab-over, whose nose does not open), `damagePart` (`bonnet`) |
 
 A lid with stacks on it opens only as far as they clear the car: its
-`openAngle` in the file is that angle. The chains do not lift: a game
-that opens the bonnet hides their nodes first, or leaves it shut.
+`openAngle` in the file is that angle. The chains'
+links (`derby.chains.links`) are the bonnet's child: they go up and
+shake with it, their ends hanging free, however far it opens. Their
+bolts (`derby.chains.bolts`) stay on the car.
 `markers`: something else fitted that they stand through, `code`
 `derbyInto`, `level` `yellow`, the `node`, a `text`.
 
