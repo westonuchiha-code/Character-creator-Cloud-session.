@@ -52,6 +52,7 @@ import 'moves/moves_remix.dart'
         rigSpecs;
 import 'moves/moves_vape.dart' show cuePoint, vapeEvents, vapeTiming;
 import 'moves/rig.dart';
+import 'moves/steady_arms.dart' show armJumpFit;
 import 'pose_export.dart';
 
 /// Keys per second in the baked clips.
@@ -658,6 +659,8 @@ FacetClip bakeGlbClip(
       // Everyday life: the furniture the move is played at and what the
       // hands hold (EXPORTS.md "Everyday moves").
       ...?everydayExtras(id, rig),
+      // An arm that still jumps on this body (EXPORTS.md `armFit`).
+      'armFit': ?armJumpFit(id, rig),
       if (rootKind == 'ledge') ...{
         'rootOffset': [_r(hips[(n - 1) * 3]), _r(hips[(n - 1) * 3 + 2])],
         'rootRise': _r(hips[(n - 1) * 3 + 1] - rig.hipsY),

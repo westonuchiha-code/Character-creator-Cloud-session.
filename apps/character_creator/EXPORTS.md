@@ -780,6 +780,17 @@ arms and the legs touch y = 0 (thick hair and a hat give up to about
 needs no lift of its own for them. Test: `test/floor_rest_test.dart`; no
 joint jumps between two frames of any clip: `test/clip_smooth_test.dart`.
 
+**No arm snaps.** Where fitting a move to a body would throw an arm
+somewhere for a frame or two (an elbow flipping over as the hand passes
+its shoulder, the arm sent round the other side of a thick jacket), those
+few frames are led across in the file; the poses, the timing and a throw's
+own speed are the move's (`moves/steady_arms.dart`). Where no way round the
+body was found the clip's extras carry `armFit`: `marker` (`yellow`),
+`conflicts` (`code` `armJumps`, `level`, `part` `left arm` or `right arm`,
+`at`: the second it happens, `says`) and `blocks: false`: the clip is there
+and plays either way. Only the shortest body the sliders make has any
+(`bedGetUp`, `clubSpread`). Test: `test/clip_smooth_test.dart`.
+
 A big jump (`jumpBig`, `jumpBigForward`) is on it too, whatever the size
 and the shoes: crouching and after the landing the feet stand on it, and
 pushing off and landing on the toes nothing goes under it. Checked, with
