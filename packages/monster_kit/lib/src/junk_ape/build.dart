@@ -16,6 +16,7 @@ import 'package:engine3d/engine3d.dart';
 
 import '../design.dart';
 import '../model.dart';
+import 'doors.dart';
 import 'moves.dart';
 import 'rig.dart';
 
@@ -1076,6 +1077,9 @@ class _Loose {
   final Vector3 rest;
   final List<Vector3> corners;
   final Vector3 thin;
+
+  /// Its hinges, where it is a forearm door.
+  ApeDoor? door;
 }
 
 /// [d] as plain data (pure: run it with `runInBackground`). [moves]
@@ -1191,6 +1195,20 @@ MonsterModel buildJunkApeModel(
           slide: it.slide,
         ),
       );
+      if (it.slide case (final way, _, final byWrist)? when byWrist != 0) {
+        final side = it.joint.substring(it.joint.length - 1);
+        loose.last.door = ApeDoor(
+          [
+            for (var i = 0; i + 2 < it.geo.p.length; i += 3)
+              it.at.point(_v(it.geo.p[i], it.geo.p[i + 1], it.geo.p[i + 2])) -
+                  origin,
+          ],
+          origin,
+          rig.bind['elbow_$side']!,
+          rig.bind['fist_$side']!,
+          way,
+        );
+      }
     }
     pieces.add(
       MonsterPiece(
@@ -1213,7 +1231,8 @@ MonsterModel buildJunkApeModel(
 
   final clips = <MonsterClip>[
     if (moves)
-      for (final mv in junkApeMoves) _bake(rig, mv, low, loose),
+      for (final mv in junkApeMoves)
+        _bake(rig, mv, low, loose, opt('knuckles')),
   ];
 
   Vector3 from(String joint, double x, double y, double z) =>
@@ -1509,6 +1528,7 @@ MonsterClip _bake(
   ApeMove mv,
   Map<String, List<Vector3>> low,
   List<_Loose> loose,
+  String knuckles,
 ) {
   // (Each hand's box as it rests: what the forearm's plates keep out of.)
   final hands = <String, (Vector3, Vector3)>{};
@@ -1524,6 +1544,21 @@ MonsterClip _bake(
     }
     hands[side] = (lo, hi);
   }
+  // (A piece where it is held at [key]; a forearm door goes its own way.)
+  (Vector3, Quaternion) held(_Loose l, ApeFrame f, double key) {
+    final door = l.door;
+    if (door != null) {
+      final place = apeDoorPlace(knuckles, mv.id, l.joint, key);
+      if (place != null) {
+        final elbow = 'elbow_${l.joint.substring(l.joint.length - 1)}';
+        final (at, turn) = door.placed(place);
+        final arm = f.turn[elbow]!;
+        return (f.at[elbow]! + quatTurn(arm, at), arm * turn);
+      }
+    }
+    return _held(rig, l, f, hands);
+  }
+
   final n = (mv.duration * monsterClipFps).ceil();
   final times = Float32List(n + 1);
   final rot = <String, Float32List>{
@@ -1574,7 +1609,7 @@ MonsterClip _bake(
       final go = burst ? 0.62 + 0.3 * _hash(k, 1) : 0.55 + 1.55 * _hash(k, 1);
       final fly = 0.55 + 0.35 * _hash(k, 2);
       final f = _aboveGround(rig, mv.pose(go), low);
-      final (p0, t0) = _held(rig, l, f, hands);
+      final (p0, t0) = held(l, f, go * monsterClipFps);
       // (Out from the middle of the heap, a little to one side.)
       final out = Vector3(p0.x, 0, p0.z + 0.6);
       if (out.length < 0.2) out.setValues(_hash(k, 3) - 0.5, 0, -1);
@@ -1622,7 +1657,7 @@ MonsterClip _bake(
       final o = places[l.joint];
       if (o == null) continue;
       final up = f.at[l.parent]!, upTurn = f.turn[l.parent]!;
-      var (at, turn) = _held(rig, l, f, hands);
+      var (at, turn) = held(l, f, i.toDouble());
       if (drop[l]
           case (final go, final fly, final p0, final t0, final p1, final t1)
           when t > go) {
