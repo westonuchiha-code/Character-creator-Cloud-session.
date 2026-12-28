@@ -6,7 +6,6 @@
 library;
 
 import 'dart:convert';
-import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:app_shell/app_shell.dart';
@@ -18,6 +17,7 @@ import 'package:vfx_kit/vfx_kit.dart' show bodyBloods;
 
 import '../blood_layer.dart';
 import '../catalog_wear.dart' show partChannelLabel, partChannels;
+import '../realistic_moves.dart' show hangArms;
 import '../render.dart';
 import '../rows.dart';
 import '../tabs.dart';
@@ -108,12 +108,7 @@ class RealisticWearCtx extends PageCtx<RealisticDesign> {
     final glb = await runInBackground(realisticThumbJob, json);
     return cache.inTurn(() async {
       final model = await loadGltfModel(glb, name: 'picture');
-      for (final (name, side) in const [('upperArmL', 1), ('upperArmR', -1)]) {
-        model.node.find(name)?.rotation = Quaternion.axisAngle(
-          Vector3(0, 0, 1),
-          side * 24 * math.pi / 180,
-        );
-      }
+      hangArms(model.node, 24);
       return cache.drawn(model.node, d.spec, framing, look);
     });
   }

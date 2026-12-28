@@ -9,6 +9,7 @@ import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:character_creator/src/realistic_moves.dart';
 import 'package:character_kit/facet.dart';
 import 'package:character_kit/realistic.dart';
 import 'package:engine3d/engine3d.dart';
@@ -105,12 +106,7 @@ void main() {
       );
       // (The file rests with the arms out in an A, as the skin is bound;
       // here they hang.)
-      for (final (j, side) in const [('upperArmL', 1.0), ('upperArmR', -1.0)]) {
-        _find(model.node, j)!.rotation = Quaternion.axisAngle(
-          Vector3(0, 0, 1),
-          side * _hang * math.pi / 180,
-        );
-      }
+      hangArms(model.node, _hang);
       return (model.node, e);
     }
 
