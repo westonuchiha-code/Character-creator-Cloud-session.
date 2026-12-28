@@ -2647,8 +2647,9 @@ room for a parked vehicle, and its own camera.
   beamed ceiling, a row of pillars, tables and benches, an open archway at
   each end. The fight runs along the hall.
 The huge enemy's spot and the vehicle's place come with these set-ups and
-are saved and exported with them; the Battle page moves only the party,
-the enemies and the camera.
+are saved and exported with them. On the Battle page all of it can be
+changed: the party, the enemies, the huge enemy, the parked vehicles and
+the camera.
 
 **Ready-made outdoor areas: Beach town and Snowy mountain town.** Also
 in Load > Ready-made. Beach town is the Lakeside edge of town with its
