@@ -190,10 +190,17 @@ class WiperPlan {
       w.at(pane, r, 0, foot, wide),
       w.at(pane, r, 0, top),
     ];
-    // The blade: rubber on the glass, narrowing off it (its inner end is
-    // under the arm).
+    // The arm's underside rises from the glass at the hinge to clear the
+    // blade where it holds it; the blade's inner end stays under that.
+    final hold = (w.from + w.to) / 2;
+    const hinge = -0.014, clear = 0.0135;
+    final inner =
+        flushGap +
+        (clear - flushGap) * (w.from - hinge) / (hold - hinge) -
+        0.0005;
+    // The blade: rubber on the glass, narrowing off it.
     f.loft(
-      [ring(w.from, 0.01, flushGap, 0.013), ring(w.to, 0.01, flushGap, 0.013)],
+      [ring(w.from, 0.01, flushGap, inner), ring(w.to, 0.01, flushGap, 0.013)],
       _rubber,
       open: 'first',
     );
@@ -201,8 +208,8 @@ class WiperPlan {
     // holds the blade.
     f.loft(
       [
-        ring(-0.014, 0.015, flushGap, wiperReach - 0.002),
-        ring((w.from + w.to) / 2, 0.006, 0.0135, wiperReach - 0.004),
+        ring(hinge, 0.015, flushGap, wiperReach - 0.002),
+        ring(hold, 0.006, clear, wiperReach - 0.004),
       ],
       _rubber,
       open: 'last',
