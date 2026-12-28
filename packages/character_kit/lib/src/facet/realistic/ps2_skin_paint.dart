@@ -279,4 +279,37 @@ extension _SkinPaint on _Ps2Painter {
     v -= 0.08 * at(270, 45);
     return v * (1 - atCrotch(y));
   }
+
+  // ------------------------------------------------------ a shaved head
+
+  // Where the hair begins, by degrees round from the front: level over the
+  // brow, back at the temples, a short point before the ear, round the ear
+  // and down to the nape (shares of the head's height).
+  static const _shavedLine = <double>[
+    0, 0.79, 22, 0.795, 40, 0.8, 52, 0.75, 62, 0.65, 72, 0.53, 82, 0.45, //
+    88, 0.47, 94, 0.57, 108, 0.6, 121, 0.55, 131, 0.38, 146, 0.24, 180, 0.17,
+  ];
+
+  /// Hair clipped to the scalp, on the skin [c] there: fades in from its
+  /// line, the skin showing through. The head's piece and the scalp's are
+  /// both painted by it.
+  _Rgb shaved(_At p, _Rgb c, double l) {
+    final line = rTab(_shavedLine, _Ps2Painter._wrap(p.col).abs());
+    // (Just as soft where the line runs down as where it runs across.)
+    double at(double d) => rTab(_shavedLine, d.abs());
+    final deg = _Ps2Painter._wrap(p.col);
+    final steep = (at(deg + 2) - at(deg - 2)) / 4 / 0.0075;
+    final into = (p.rowP - line) / math.sqrt(1 + steep * steep);
+    final fine =
+        (_noise(p.x * 340 + p.y * 230, p.y * 330 - p.z * 260) +
+            _noise(p.z * 350 - p.y * 210, p.y * 340 + p.x * 250)) /
+        2;
+    final grow = rSmooth(-0.03, 0.065, into + 0.03 * (fine - 0.5));
+    if (grow <= 0) return c;
+    return _mix(
+      c,
+      _mul(hairBrown, 0.55 + 0.6 * l),
+      grow * (0.56 + 0.3 * (fine - 0.5)),
+    );
+  }
 }

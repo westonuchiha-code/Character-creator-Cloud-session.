@@ -236,6 +236,15 @@ final lowParts = <LowPart>[
     ],
   ),
   LowPart(
+    id: 'low_hair_shaved',
+    slot: PartSlot.hair,
+    label: 'Shaved head',
+    cut: LowHairCut.bald,
+    paint: LowHairPaint.shaved,
+    own: const {ColorChannel.hair: 0xFF231C19},
+    colorways: _hairs,
+  ),
+  LowPart(
     id: 'low_hair_bald',
     slot: PartSlot.hair,
     label: 'Bald',
