@@ -236,18 +236,22 @@ void main() {
           reason: wear.label,
         );
       }
+      // (What is worn, and the blood on it.)
+      String worn() =>
+          '${page.shown.wear!.paintKey} '
+          '${jsonEncode(page.shown.blood?.toJson())}';
       for (var i = 0; i < rows.length; i++) {
         if (!rows[i].steps) continue;
         final label = '${wear.label}: ${rows[i].label}';
-        final was = page.shown.wear!.paintKey;
+        final was = worn();
         page.nav.stepRow(page.wearRows(), i, 1);
         await tester.pump();
-        expect(page.shown.wear!.paintKey, isNot(was), reason: label);
+        expect(worn(), isNot(was), reason: label);
         page.set(before);
         await tester.pump();
         page.nav.stepRow(page.wearRows(), i, -1);
         await tester.pump();
-        expect(page.shown.wear!.paintKey, isNot(was), reason: label);
+        expect(worn(), isNot(was), reason: label);
         page.set(before);
         await tester.pump();
       }
