@@ -27,6 +27,7 @@ import 'body_figure.dart';
 import 'face_art.dart';
 import 'body_paint.dart';
 import 'body_shape.dart';
+import 'clip_keys.dart';
 import 'low_skirt.dart';
 import 'body_spec.dart';
 import 'face_glb.dart';
@@ -223,6 +224,9 @@ class RealisticBodyExport {
 /// lip-sync mouths, the named faces, every mood: [faceSets] as there),
 /// then the realistic style's own eyes, mouths and speech mouths, and
 /// the layers they are made of; `extras.faces` says which is which.
+///
+/// The keys of a move that the ones round them give back are left out
+/// (clip_keys.dart); [everyKey]: all are written as baked, to check that.
 RealisticBodyExport exportRealisticBody(
   RealisticDesign design, {
   List<FacetClip> clips = const [],
@@ -232,6 +236,7 @@ RealisticBodyExport exportRealisticBody(
   int picture = 1024,
   int fine = 2,
   RealisticPictures? pictures,
+  bool everyKey = false,
 }) {
   final body = RealisticBody.build(design);
   final s = body.spec;
@@ -707,16 +712,12 @@ RealisticBodyExport exportRealisticBody(
 
   // ---- the moves
   final animations = <Map<String, Object?>>[];
+  final keys = ClipKeys(bin, everyKey: everyKey);
   for (final c in clips) {
-    final input = bin.floats(c.times, 'SCALAR', bounds: true, target: null);
     final samplers = <Map<String, Object?>>[];
     final channels = <Map<String, Object?>>[];
     void channel(int node, String path, List<double> v, String type) {
-      samplers.add({
-        'input': input,
-        'output': bin.floats(v, type, target: null),
-        'interpolation': 'LINEAR',
-      });
+      samplers.add(keys.sampler(c.times, v, type));
       channels.add({
         'sampler': samplers.length - 1,
         'target': {'node': node, 'path': path},
@@ -759,6 +760,7 @@ RealisticBodyExport exportRealisticBody(
       final n = animated[e.key];
       if (n != null) channel(n, 'rotation', e.value, 'VEC4');
     }
+    keys.end();
     animations.add({
       'name': c.name,
       'samplers': samplers,
