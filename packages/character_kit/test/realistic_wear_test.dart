@@ -423,6 +423,116 @@ void main() {
     }
   });
 
+  test('shoes, boots and socks: on the ground, over the leg, in the file', () {
+    var most = 0;
+    for (final sex in RealisticSex.values) {
+      final bare = Ps2Model.of(
+        sex,
+        ROutfit.of(sex),
+        null,
+        LowWear.of(ROutfit.of(sex), sex, const {'bottom': LowWear.bare}),
+      );
+      PSheet leg(Ps2Model m) =>
+          m.sheets.firstWhere((s) => s.name == 'leg' && !s.twin);
+      // How far a leg's skin is from its middle, at a height, by column.
+      List<double> round(Ps2Model m, int row) {
+        final s = leg(m);
+        final at = [
+          for (var j = 0; j + 1 < s.cols; j++) m.corners[s.at(row, j)].at,
+        ];
+        final cx = (at[3].$1 + at[8].$1) / 2;
+        final cz = at[5].$3;
+        return [
+          for (final p in at)
+            math.sqrt(math.pow(p.$1 - cx, 2) + math.pow(p.$3 - cz, 2)),
+        ];
+      }
+
+      for (final p in lowParts.where(
+        (p) => p.slot == PartSlot.shoes || p.slot == PartSlot.socks,
+      )) {
+        final ch = p.channels.firstOrNull;
+        final d = RealisticDesign(
+          sex: sex,
+          outfit: ROutfit.of(sex),
+          clothes: {'bottom': LowWear.bare, p.slot.name: p.id},
+          colors: {?ch: 0xFF14A0A0},
+        );
+        final glb = exportRealisticBody(d, faces: false, picture: 128).glb;
+        expect(realisticGlbDesign(glb)!.wear!.at(p.slot), same(p));
+        final worn = ((_json(glb)['extras']! as Map)['clothes'] as List)
+            .cast<Map>()
+            .singleWhere((c) => c['slot'] == p.slot.name);
+        expect(worn['id'], p.id);
+        if (ch != null) expect((worn['colors'] as Map)[ch], '#14A0A0');
+
+        final m = RealisticBody.build(d).ps2!;
+        // It stands on the ground, both feet.
+        for (final s in m.sheets.where((s) => s.name == 'shoe')) {
+          final low = s.ids.map((i) => m.corners[i].at.$2).reduce(math.min);
+          expect(low, inInclusiveRange(-0.001, 0.004), reason: p.id);
+        }
+        // Round the leg it is outside the skin, all the way down.
+        for (final e in m.legLayers.entries) {
+          final s = leg(m), skin = leg(bare);
+          for (var r = math.max(1, e.value.from); r < s.rows - 2; r++) {
+            final y = s.rowP[r];
+            if (y > e.value.top || y < 0.1) continue;
+            var k = 1;
+            while (k + 1 < skin.rows - 1 && skin.rowP[k + 1] > y) {
+              k++;
+            }
+            final t = (skin.rowP[k] - y) / (skin.rowP[k] - skin.rowP[k + 1]);
+            final a = round(bare, k), b = round(bare, k + 1);
+            final o = round(m, r);
+            for (var j = 0; j < o.length; j++) {
+              expect(
+                o[j],
+                greaterThan(a[j] * (1 - t) + b[j] * t - 0.003),
+                reason: '${p.id} $sex row $r, $j',
+              );
+            }
+          }
+        }
+        // The most there can be of it, under a skirt.
+        final full = RealisticBody.build(
+          d.copyWith(
+            clothes: {
+              'top': 'low_jacket_varsity',
+              'bottom': 'low_skirt_tennis',
+              'shoes': 'low_boot_heeled',
+              'socks': 'low_sock_warmers',
+              p.slot.name: p.id,
+            },
+          ),
+        );
+        most = math.max(most, full.triangles);
+      }
+    }
+    expect(most, lessThanOrEqualTo(3500));
+    // ignore: avoid_print
+    print('most triangles $most');
+  });
+
+  test('trousers and boots: loose ones over, tight ones in', () {
+    Ps2Model on(String bottom, String shoes) => RealisticBody.build(
+      RealisticDesign(
+        outfit: ROutfit.of(RealisticSex.female),
+        sex: RealisticSex.female,
+        clothes: {'bottom': bottom, 'shoes': shoes},
+      ),
+    ).ps2!;
+    expect(on('low_jeans_straight', 'low_boot_knee').legLayers, isEmpty);
+    final tight = on('low_jeans_skinny', 'low_boot_knee').legLayers['boot']!;
+    expect(tight.lip, isTrue);
+    expect(tight.top, greaterThan(0.55));
+    // Out of a cropped leg it only shows below the hem.
+    expect(
+      on('low_capri_track', 'low_boot_knee').legLayers['boot']!.lip,
+      isFalse,
+    );
+  });
+
   test('every colour of every part shows in the picture', () {
     for (final p in lowParts) {
       final base = RealisticDesign(
@@ -430,6 +540,9 @@ void main() {
         // (A bottom's button and cord are seen under a cropped top.)
         clothes: {
           if (p.slot == PartSlot.bottom) 'top': 'low_tank_crop',
+          // (Up a boot's leg, and socks, are seen on a bare one.)
+          if (p.slot == PartSlot.shoes || p.slot == PartSlot.socks)
+            'bottom': LowWear.bare,
           if (p.slot == PartSlot.underpants || p.slot == PartSlot.bra) ...{
             'top': LowWear.bare,
             'bottom': LowWear.bare,

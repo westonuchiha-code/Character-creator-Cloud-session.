@@ -83,7 +83,7 @@ PackEffect packEffectJob(String name) {
   ]) {
     if (fx.name != name) continue;
     return (
-      png: encodePng(renderSheet(fx)),
+      png: encodePng(exportSheet(fx)),
       json: utf8.encode(enc.convert(sidecar(fx))),
       rigs: const {},
     );
@@ -91,7 +91,7 @@ PackEffect packEffectJob(String name) {
   final item = effectItems().firstWhere((i) => i.name == name);
   if (item.fx case final fx?) {
     return (
-      png: encodePng(renderSheet(fx)),
+      png: encodePng(exportSheet(fx)),
       json: utf8.encode(enc.convert(sidecar(fx))),
       rigs: {
         for (final r in racingRigsOf(fx.name))
