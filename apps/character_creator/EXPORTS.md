@@ -4375,10 +4375,22 @@ into the other, both playing on:
 - after `attackThrow` cut `p_scrap_lump` to its new place (faded, the
   lump flies 17 m back into the chest), and after `phase2` have the
   `game.phase2Pieces` at scale 0 before the fade starts;
-- `ko` is the end: hold its last frame. The scrap lies on the ground and
-  the bare frame stays slumped in it, about 5.1 m high, so anything that
-  comes after (a reward, a camera move, the party walking through) has
-  to allow for it; a game that wants it gone takes it away itself.
+- `ko` is the end: hold its last frame. Only the scrap is left, a heap
+  under 2 m high.
+
+**Its death's mist.** In `ko` the car parts fall and the dark frame under
+them goes away into a mist that rises and thins out, over by about 5 s.
+The `.glb` does the frame by itself: each `f_` joint has a **scale track**
+that takes it to nothing (`f_heart` falls onto the heap instead), and in
+every other clip a single scale key of 1, so it is whole again whatever
+plays next. The game plays the mist: `ko` has **`effects`** in its clip
+data, `[{effect, at, time, metres}]`. At `time` (seconds into the clip)
+play the flipbook `effect` (`shadow_mist`, Effects, Junkyard monsters)
+once, facing the camera, with its pivot where the node `at` is at that
+moment (leave it there: it does not follow), its frame `metres` across in
+place of the sidecar's `billboardMetres`. Without them the frame shrinks
+away in plain sight. A game pack with the ape in it holds the effect's
+files.
 
 Its swappable parts (`parts` in the design the file carries): `spine`
 (`cones`, `tall`, `pipes`: cut exhaust pipes, `bare`), `stacks` (`two`,
@@ -4394,9 +4406,9 @@ Crusher.
 
 | What | In the file |
 |---|---|
-| Nodes | joints `root`, `body` (the hips), `chest`, `head`, `jaw`, and a side (`_L`, `_R`) `shoulder`, `elbow`, `fist`, `hip`, `knee`, `foot`. Every plate, cone, tyre, knuckle wheel and exhaust stack is a piece of its own on a joint of its own, named `p_<piece>` (`p_back_top_2`, `p_shoulder_tyre_L`, `p_jaw`...), a child of the body joint it is bolted to. The frame under the plates stays on the body joints |
+| Nodes | joints `root`, `body` (the hips), `chest`, `head`, `jaw`, and a side (`_L`, `_R`) `shoulder`, `elbow`, `fist`, `hip`, `knee`, `foot`. Every plate, cone, tyre, knuckle wheel and exhaust stack is a piece of its own on a joint of its own, named `p_<piece>` (`p_back_top_2`, `p_shoulder_tyre_L`, `p_jaw`...), a child of the body joint it is bolted to. The dark frame under the plates is on joints of its own too, `f_<body joint>` (`f_chest`, `f_elbow_L`...), each in the middle of its part, and the furnace block in its chest on `f_heart`; they only move against their body joint in `ko` |
 | Attach points | the ones every monster has, `core` (on `chest`), `head_top`, `mouth` (on `head`), `back` (on `chest`, on top), `feet` (on `root`, the ground under it); the ones the status and buff effects ask for, `hips` (on `body`), `chest`, `head`, `castPoint` (in front of its mouth); `fist_L`, `fist_R` (the knuckles, where a punch lands); and `weak_point` (on `chest`: its heart, under the chest plates until its second phase) |
-| Clips | `idle`, `battleIdle` (shifting its weight from fist to fist), `idleWeak` (low on health: sagging, head hanging, leaning on one fist, a shudder), `idleBuffed` (powered up: reared up off its knuckles, fists pumping), `attack` (a double fist slam, `hit` on `fist_L` at 0.8 s), `attackSwipe` (a backhand swipe, `hit` on `fist_R`), `attackBite` (a lunging bite, `hit` on `mouth`), `hit`, `knockback` (shoved back 2.5 m: its `rootOffset` says where it ends, as the dodges of the other kinds do), `walk` (a knuckle walk on the spot, a fist and the far foot together, with a `rootSpeed`), `entrance` (drops out of the sky, lands hard, rears up and roars: `land` on `feet` at 0.7 s, `roar` on `mouth` at 1.5 s; its root comes down from 16 m, so a game starts it where it should land), `castMagic` (a roar, `cast` on `mouth`), `guard` (hunched behind its raised fists, a loop), `stagger` (reels and goes down, ending in) `staggered` (down and dazed, a loop a game holds while it is open to attack) and `staggerUp` (shakes its head and gets back up), `victory` (beats its chest, a loop), `phase2` (its second phase: it curls in, throws its chest out and its outer armour bursts off, flying clear and landing flat, baring the glowing furnace in its chest; `break` on `chest` at 0.62 s, `roar` on `mouth` at 1 s), `ko` (its death: it buckles, and every loose piece lets go one after another, flies out and comes to lie flat on the ground, none under it; `break` at 0.7 s when the first go, `land` at 2.3 s when the frame hits the ground). Clip data as for every monster (`label`, `duration`, `fps`, `loop`, `group`, `events`, `rootOffset`). In `ko` each `p_` joint has a translation track of its own (in `phase2` the ones it sheds); in every clip `body` has one (its hips move over its planted fists and feet), and so have the plates by a joint: the rows of its back and belly either side of the waist and the cuffs at its wrists take part of the bend of both sides, the plate inside each elbow slides up the arm as the elbow folds, and the three doors on each forearm (`p_forearm_door_in_`, `_out_`, `_top_` and the side) slide along it and swing up off it on their hinges, as a car's doors do, to keep out of the hand, the upper arm, the chest, the head and each other: it is all in the clips, a game does nothing for it. They hang still at the start and end of every move made once, so moves run into each other |
+| Clips | `idle`, `battleIdle` (shifting its weight from fist to fist), `idleWeak` (low on health: sagging, head hanging, leaning on one fist, a shudder), `idleBuffed` (powered up: reared up off its knuckles, fists pumping), `attack` (a double fist slam, `hit` on `fist_L` at 0.8 s), `attackSwipe` (a backhand swipe, `hit` on `fist_R`), `attackBite` (a lunging bite, `hit` on `mouth`), `hit`, `knockback` (shoved back 2.5 m: its `rootOffset` says where it ends, as the dodges of the other kinds do), `walk` (a knuckle walk on the spot, a fist and the far foot together, with a `rootSpeed`), `entrance` (drops out of the sky, lands hard, rears up and roars: `land` on `feet` at 0.7 s, `roar` on `mouth` at 1.5 s; its root comes down from 16 m, so a game starts it where it should land), `castMagic` (a roar, `cast` on `mouth`), `guard` (hunched behind its raised fists, a loop), `stagger` (reels and goes down, ending in) `staggered` (down and dazed, a loop a game holds while it is open to attack) and `staggerUp` (shakes its head and gets back up), `victory` (beats its chest, a loop), `phase2` (its second phase: it curls in, throws its chest out and its outer armour bursts off, flying clear and landing flat, baring the glowing furnace in its chest; `break` on `chest` at 0.62 s, `roar` on `mouth` at 1 s), `ko` (its death: it buckles, and every loose piece lets go one after another, flies out and comes to lie flat on the ground, none under it, while the dark frame goes away in mist: `effects`, above; `break` at 0.7 s when the first go, `land` at 2.3 s when the frame hits the ground). Clip data as for every monster (`label`, `duration`, `fps`, `loop`, `group`, `events`, `rootOffset`). In `ko` each `p_` joint has a translation track of its own (in `phase2` the ones it sheds); in every clip `body` has one (its hips move over its planted fists and feet), and so have the plates by a joint: the rows of its back and belly either side of the waist and the cuffs at its wrists take part of the bend of both sides, the plate inside each elbow slides up the arm as the elbow folds, and the three doors on each forearm (`p_forearm_door_in_`, `_out_`, `_top_` and the side) slide along it and swing up off it on their hinges, as a car's doors do, to keep out of the hand, the upper arm, the chest, the head and each other: it is all in the clips, a game does nothing for it. They hang still at the start and end of every move made once, so moves run into each other |
 | `game` | `rig` (`junkApe`), `boss` (true), `height`, `width`, `length` (metres), `sizeClass` (`huge`), `loosePieces` (the `p_` joints, in order: what its death lets go), `phase2Pieces` (the outer armour `phase2` bursts off: the chest and belly plates, the shoulder caps, the plates down the sides of its back and its flanks. Every other clip holds them on the body, so after `phase2` a game keeps those joints at scale 0 for the rest of the fight), `weakPoint` (`weak_point`: the attach point on its bared heart), `parts` (what a game can knock off it part by part: `head`, `chest`, `back`, `arm_L`, `arm_R`, `leg_L`, `leg_R`, each `{id, label, at (the attach point to aim at), pieces (its `p_` joints)}`; a part is broken off by setting its joints to scale 0, and the game drops its own debris there) |
 | Colours | three paints (`paint`: head, chest and fists; `paint2`: spine and arms; `paint3`: sides and ribs), each a car paint with the Car Creator's scratched wear; four colourways |
 
@@ -8623,7 +8635,8 @@ thing has them) and `files` (every file of the place, path: bytes). The
 ready places need nothing saved to the Locker.
 
 Effects (every library effect and emote, when ticked; always the ones the
-`events` of a packed character's clips name, and those a summon goes on
+`events` of a packed character's clips and the `effects` of a packed
+monster's name, and those a summon goes on
 to: `summon_rise`, `summon_portal`, `summon_gather`, `summon_swirl`,
 `summon_materialise`; and with a car every racing and fire effect, with
 the rigs its seats take) are listed as things
@@ -9699,7 +9712,7 @@ Tests as Hits above. Review sheet: `dart run tool/shooting_sheet.dart
 
 ### Junkyard monsters
 
-Nineteen effects for monsters built of car parts (`monster_kit`'s
+Twenty effects for monsters built of car parts (`monster_kit`'s
 junkyard ape and any like it), the Effects screen's **Junkyard** group,
 made and exported like the shooting effects (same files, about 40 pixels
 a metre, all `alpha` in solid colours). Already in the library and not
@@ -9728,19 +9741,23 @@ the stones of a stomp (`stomp_stones`).
 | `rust_puff` | rust dust pushed out to both sides: one part landing | the ground under it (`feet`) |
 | `rust_cloud` | the whole heap landing: a wide bank, a second lot coming up in it | the ground under the middle of it (`feet`) |
 | `rust_fall` | a veil of dust and flakes shaken down | what it falls from (`impact`), the pivot at its top |
+| `shadow_mist` | a dark frame going: near-black mist thick enough to hide it at first, then lifting and thinning out (2.7 s, see-through, dark only: made for something black) | the middle of what goes (`chest`), one for each part of a big one; the ape's `ko` says where, when and how big in its `effects` |
 
 They are drawn for a monster 3 to 4 m tall. For a bigger one scale
 `billboardMetres` up with it (the ape is about 9 m: 2 to 2.5 times), or
 play several at different points. A game turns none of this on by itself:
 it picks what to play when. For the ape's `ko` (it lets go of its parts
 and is down at 2.3 s) one way is `bolts_shower` at the shoulders and
-`steam_blowout` at the chest as it starts to fall, `rust_puff` where
+`steam_blowout` at the chest as it starts to fall (with the mist its
+`effects` list asks for), `rust_puff` where
 parts land, `rust_cloud` under it when it is down and an oil splat left
 there.
 
 Tests: `packages/vfx_kit/test/junkyard_test.dart` and `more_test.dart`.
+A death as a game plays it, drawn from the exported files:
+`tool/monster_end_gif_test.dart` in `apps/character_creator`.
 Review sheet: `dart run tool/shooting_sheet.dart <dir>
-junk_,exhaust_,steam_,oil_,bolts_,rust_` in `packages/vfx_kit`.
+shadow_mist,junk_,exhaust_,steam_,oil_,bolts_,rust_` in `packages/vfx_kit`.
 
 ### Magic in three sizes
 

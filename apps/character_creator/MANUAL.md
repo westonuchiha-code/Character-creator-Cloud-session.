@@ -4114,7 +4114,10 @@ folds or throws its arms, out of the way of its hands, chest and head.
   guard, a stagger (goes down, stays dazed, gets back up), a chest-beating
   victory, its second phase, and its
   death: it buckles and falls apart, every plate, cone, tyre and wheel
-  coming to lie on the ground.
+  coming to lie on the ground, while the black body under them fades
+  away into a dark mist that rises, until only the pile is left. (The
+  export says where and when a game plays the mist; the Moves page shows
+  the death without it.)
   More attacks: a leaping ground pound (both fists down together, a spot
   in the export for a shock ring), a thrown lump of scrap (dug out of its
   own chest; the lump is a piece of its own a game can fly anywhere), a
@@ -4391,8 +4394,9 @@ Magic sizes, Weather.**
   black **oil** (a spurt, a gush) and three **oil splats** for the floor
   (round, thrown one way, drips; still pictures that stay), **bolts** and
   washers (a burst, a shower, a few dropping) and **rust dust** (a puff
-  for one part, a cloud for the whole heap, a fall from above). Flat
-  effects only.
+  for one part, a cloud for the whole heap, a fall from above), and the
+  dark **mist** a beaten one's black body fades away into. Flat effects
+  only.
 - Magic sizes: the **small** spell of each element (fire, ice,
   lightning, wind, earth, water, light, dark). The medium and the big of
   each are in Vape spells (`vape_fire`, `vape_fire_big` and so on), so

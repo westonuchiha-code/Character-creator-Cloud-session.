@@ -468,6 +468,7 @@ void main() {
       'rust_puff': 957397828,
       'rust_cloud': 619913920,
       'rust_fall': 1805132184,
+      'shadow_mist': 532413316,
       'vape_fire_small': 1337445884,
       'vape_ice_small': 1165708084,
       'vape_lightning_small': 1344611020,
