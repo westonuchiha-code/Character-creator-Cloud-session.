@@ -8,6 +8,8 @@ const _help = '''
 dart run synth_engine:synth <sound.json> [more.json ...] [options]
   --out FILE|FOLDER    where the WAV goes (default: beside the sound file)
   --notes "C3 E3@0.5:2:0.9"  note, @start s, :length s, :velocity (0 to 1)
+  --loop 2             a loop of so many bars, at the sound's tempo, that
+                       begins where it ends; the notes are held all through
   --set filter.cutoff=900    change a control (as often as you like)
   --link "velocity>echo.mix=0.4"  let something move a control (also
                        "lfo1*wheel>filter.cutoff=0.3": as far as the wheel lets it)
@@ -26,6 +28,7 @@ void main(List<String> args) {
   String? out, notes, recording, second;
   final layers = <String>[];
   var bits = 16, measure = false;
+  int? loop;
   for (var i = 0; i < args.length; i++) {
     String next() =>
         ++i < args.length ? args[i] : _stop('${args[i - 1]} what?');
@@ -37,6 +40,9 @@ void main(List<String> args) {
         out = next();
       case '--notes':
         notes = next();
+      case '--loop':
+        loop = int.tryParse(next());
+        if (loop == null || loop < 1) _stop('--loop: how many bars?');
       case '--second':
         second = next();
       case '--layer':
@@ -104,13 +110,24 @@ void main(List<String> args) {
             _wav(f, file, l.second),
           ),
       ];
-      final a = render(
-        p,
-        second: sounds.first.$2,
-        layers: sounds.sublist(1),
-        recording: sounds.first.$1,
-        notes: notes == null ? null : _notes(notes),
-      );
+      final play = notes == null ? p.play : _notes(notes);
+      final a = loop == null
+          ? render(
+              p,
+              second: sounds.first.$2,
+              layers: sounds.sublist(1),
+              recording: sounds.first.$1,
+              notes: play,
+            )
+          : renderLoop(
+              p,
+              second: sounds.first.$2,
+              layers: sounds.sublist(1),
+              recording: sounds.first.$1,
+              keys: {for (final n in play) n.key}.toList(),
+              velocity: play.firstOrNull?.velocity ?? 0.8,
+              seconds: barSeconds(p, loop),
+            );
       final base = file.uri.pathSegments.last.replaceFirst(
         RegExp(r'(\.synth)?\.json$'),
         '',

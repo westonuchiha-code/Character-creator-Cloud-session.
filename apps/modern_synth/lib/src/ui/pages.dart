@@ -27,6 +27,7 @@ const synthPages = [
   SynthPage('filter', 'Filter', Look.coral),
   SynthPage('env', 'Envelopes', Look.mint),
   SynthPage('motion', 'Motion', Look.violet),
+  SynthPage('steps', 'Patterns', Look.mint),
   SynthPage('links', 'Connections', Look.violet),
   SynthPage('layers', 'Layers', Look.sky),
   SynthPage('blend', 'Two sounds', Look.coral),
@@ -90,6 +91,9 @@ final _pageOfSection = {
   'echo': 'fx',
   'room': 'fx',
   'voice': 'voice',
+  'tempo': 'steps',
+  'arp': 'steps',
+  'seq': 'steps',
 };
 
 final _titles = {
@@ -219,6 +223,11 @@ List<Module> modulesOf(String page) {
   }
   // Their controls are in panels of their own.
   if (page == 'blend' || page == 'layers') return const [];
+  if (page == 'steps') {
+    return [
+      Module('What it plays', color, [..._idsOf('tempo'), ..._idsOf('arp')]),
+    ];
+  }
   if (page == 'rec') {
     final grouped = {for (final g in _recGroups.values) ...g};
     return [

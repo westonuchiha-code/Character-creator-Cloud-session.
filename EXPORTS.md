@@ -576,7 +576,7 @@ Modern Synth (`apps/modern_synth`) saves to the Asset Locker:
 
 | what | where | what it is |
 |---|---|---|
-| the sound as a WAV | `Samples/` | 48 kHz, 16 bit, stereo: any engine plays it |
+| the sound as a WAV | `Samples/` | 44.1 kHz, 16 bit, stereo: any engine plays it. A note, a chord, what was just played, or a loop of whole bars that begins where it ends: set the game to loop the whole file |
 | the sound itself | `Presets/<id>.json`, tag `synth sound` | a readable text file, `"format": "synth-sound/1"` |
 | the recording it uses | `Recordings/<id>.wav` | named in the sound by its path from the sound file |
 | an instrument it uses | `Recordings/<id>.wav` | the same, with the map of its notes, its maker and its licence inside (`synI` chunk, JSON); other programs see an ordinary WAV of all its notes in a row |
@@ -586,6 +586,9 @@ A game only needs the WAV. To change a sound or make versions of it
 
     cd packages/synth_engine
     dart run synth_engine:synth <sound.json> --notes "C3" --out <file.wav>
+
+`--loop 2` instead makes a loop of two bars with those notes held; a pattern
+(`arp`, `seq` in the sound file) plays in it at the sound's `tempo.bpm`.
 
 It uses the app's own engine and prints the length, loudness, peak,
 clipping, pitch and brightness. Every control and its range is in

@@ -162,13 +162,27 @@ class Patch {
     final out = <String, Map<String, Object>>{};
     for (final p in params) {
       final v = this[p.id];
-      if (v == p.def) continue;
+      if (v == p.def || p.section == 'seq') continue;
       (out[p.section] ??= {})[p.name] = p.choices != null
           ? p.choices![v.round()]
           : p.whole
           ? v.round()
           : double.parse(v.toStringAsFixed(5));
     }
+    final rows = <String, Object>{};
+    for (final row in patternRows.keys) {
+      final all = [for (var n = 1; n <= mostSteps; n++) this['seq.$row$n']];
+      final def = paramById['seq.${row}1']!.def;
+      final last = all.lastIndexWhere((v) => v != def);
+      if (last < 0) continue;
+      rows[row] = [
+        for (final v in all.take(last + 1))
+          v == v.roundToDouble()
+              ? v.round()
+              : double.parse(v.toStringAsFixed(5)),
+      ];
+    }
+    if (rows.isNotEmpty) out['seq'] = rows;
     return {
       'name': name,
       if (about.isNotEmpty) 'about': about,
@@ -213,14 +227,28 @@ class Patch {
         bad('no section "$key" (there are ${sections.keys.join(', ')})');
         continue;
       }
+      final all = <String, Object?>{};
       for (final f in (e.value as Map).entries) {
+        final list = f.value;
+        if (key != 'seq' || list is! List) {
+          all['${f.key}'] = f.value;
+          continue;
+        }
+        if (list.length > mostSteps) {
+          bad('seq.${f.key} has at most $mostSteps steps');
+        }
+        for (final (i, v) in list.take(mostSteps).indexed) {
+          all['${f.key}${i + 1}'] = v;
+        }
+      }
+      for (final f in all.entries) {
         final id = '$key.${f.key}';
         final p = paramById[id];
         if (p == null) {
-          final there = params.where((p) => p.section == key);
-          bad(
-            'no control "$id" (there are ${there.map((p) => p.name).join(', ')})',
-          );
+          final there = key == 'seq'
+              ? patternRows.keys
+              : params.where((p) => p.section == key).map((p) => p.name);
+          bad('no control "$id" (there are ${there.join(', ')})');
           continue;
         }
         double? v;

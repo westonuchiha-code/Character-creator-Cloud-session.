@@ -94,11 +94,13 @@ void main() {
           }
         }
       }
-      // The slider between two sounds and what layers answer to have pages
-      // and tests of their own.
+      // The slider between two sounds, what layers answer to and a
+      // pattern's steps have panels and tests of their own.
       expect(worked, {
         for (final p in params)
-          if (p.id != SynthController.place && p.section != 'zone') p.id,
+          if (p.id != SynthController.place &&
+              !const {'zone', 'seq'}.contains(p.section))
+            p.id,
       });
       await b.close();
     });
@@ -674,6 +676,97 @@ void main() {
     await b.close();
   });
 
+  testWidgets('the pattern page: on, drawn, set exactly, connected, undone', (
+    tester,
+  ) async {
+    final b = await openScreen(tester, phone);
+    final c = b.c;
+    await _goTo(tester, 'steps');
+    await tester.tap(_key('steps-on'));
+    await tester.pumpAndSettle();
+    expect(c['arp.mode'], arpModes.indexOf('up'));
+    expect(_key('steps-on'), findsNothing);
+
+    Future<void> show(String key) async {
+      await tester.ensureVisible(_key(key));
+      await tester.pumpAndSettle();
+    }
+
+    // One sweep draws the row and is one step to undo.
+    await show('row:touch');
+    final r = tester.getRect(_key('row:touch'));
+    final g = await tester.startGesture(r.bottomLeft + const Offset(4, -30));
+    for (var i = 1; i <= 40; i++) {
+      await g.moveTo(
+        Offset(r.left + 4 + (r.width - 8) * i / 40, r.bottom - 30),
+      );
+      await tester.pump();
+    }
+    await g.up();
+    await tester.pump();
+    for (var i = 3; i <= 16; i++) {
+      expect(c['seq.touch$i'], closeTo(0.52, 0.08), reason: '$i');
+    }
+    c.undo();
+    await tester.pump();
+    expect(c['seq.touch8'], 1);
+
+    // One step, tapped and then set exactly.
+    await show('row:shift');
+    final h = tester.getRect(_key('row:shift'));
+    await tester.tapAt(Offset(h.left + h.width * 4.5 / 16, h.center.dy - 22));
+    await tester.pump();
+    final v = c['seq.shift5'];
+    expect(v, inInclusiveRange(9, 14));
+    await show('step-more');
+    await tester.tap(_key('step-more'));
+    await tester.pump();
+    expect(c['seq.shift5'], v + 1);
+    await tester.tap(_key('step-less'));
+    await tester.tap(_key('step-less'));
+    await tester.pump();
+    expect(c['seq.shift5'], v - 1);
+    expect(find.textContaining('Step 5, how high'), findsOneWidget);
+
+    await show('row:tie');
+    final t = tester.getRect(_key('row:tie'));
+    await tester.tapAt(Offset(t.left + t.width * 1.5 / 16, t.center.dy));
+    expect(c['seq.tie2'], 1);
+    await tester.tapAt(Offset(t.left + t.width * 1.5 / 16, t.center.dy));
+    expect(c['seq.tie2'], 0);
+
+    await show('steps-connect');
+    await tester.tap(_key('steps-connect'));
+    await tester.pump();
+    expect(c.links.single, const Link('steps', 'filter.cutoff', 0.35));
+    expect(_key('steps-connect'), findsNothing);
+    await show('rhythm:2');
+    await tester.tap(_key('rhythm:2'));
+    expect(
+      [for (var i = 1; i < 9; i++) c['seq.touch$i']],
+      [0, 0, 1, 0, 0, 0, 1, 0],
+    );
+    await show('steps-chance');
+    await tester.tap(_key('steps-chance'));
+    await tester.pump();
+    expect(c['seq.shift1'], 0);
+    await show('steps-clear');
+    await tester.tap(_key('steps-clear'));
+    await tester.pump();
+    for (final p in params.where((p) => p.section == 'seq')) {
+      expect(c[p.id], p.def);
+    }
+
+    // The tempo is one for all layers.
+    await tester.runAsync(() => c.addLayer(Patch(name: 'Second')));
+    expect(c.layer, 1);
+    c.turn('tempo.bpm', 90);
+    expect(c['tempo.bpm'], 90);
+    c.choose(0);
+    expect(c['tempo.bpm'], 90);
+    await b.close();
+  });
+
   testWidgets('the menu: ready sounds, new, rename, undo, all notes off', (
     tester,
   ) async {
@@ -793,6 +886,49 @@ void main() {
     expect(saved!.single.extension, 'wav');
     await tester.tap(find.text('Done'));
     await tester.pumpAndSettle();
+    await b.close();
+  });
+
+  testWidgets('saving a chord as a loop, and what was just played', (
+    tester,
+  ) async {
+    final b = await openScreen(tester, phone);
+    b.c
+      ..turn('tempo.bpm', 240)
+      ..press(48)
+      ..release(48);
+    Future<Audio> save(List<String> taps) async {
+      showDialog<void>(
+        context: tester.element(_key('menu')),
+        builder: (_) => WavDialog(c: b.c, locker: b.services.locker),
+      );
+      await tester.pumpAndSettle();
+      for (final t in taps) {
+        await tester.ensureVisible(_key(t));
+        await tester.pumpAndSettle();
+        await tester.tap(_key(t));
+        await tester.pumpAndSettle();
+      }
+      await tester.tap(_key('wav-save'));
+      for (var i = 0; i < 400 && _key('clip').evaluate().isEmpty; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)),
+        );
+        await tester.pump();
+      }
+      await tester.tap(find.text('Done'));
+      await tester.pumpAndSettle();
+      return (await tester.runAsync(() async {
+        final all = await b.services.locker.list()
+          ..sort((x, y) => x.created.compareTo(y.created));
+        return readWav((await b.services.locker.read(all.last))!);
+      }))!;
+    }
+
+    final loop = await save(['chord:3', 'loop:2']);
+    expect(loop.seconds, closeTo(2, 1e-3));
+    final mine = await save(['wav-played']);
+    expect(mine.seconds, lessThan(1.5));
     await b.close();
   });
 

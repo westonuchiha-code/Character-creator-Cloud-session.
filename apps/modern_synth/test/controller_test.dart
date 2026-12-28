@@ -281,6 +281,65 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 600));
   });
 
+  test('what was played last is kept, and a pause starts a new one', () {
+    var now = DateTime(2026);
+    void wait(int ms) => now = now.add(Duration(milliseconds: ms));
+    final c = SynthController(
+      output: Heard(),
+      storage: AppStorage(Directory('${dir.path}/take')),
+      now: () => now,
+    );
+    expect(c.played, isEmpty);
+    c.press(60, 0.5);
+    wait(500);
+    c.press(64);
+    wait(250);
+    c
+      ..release(60)
+      ..release(64);
+    String said() =>
+        c.played.map((n) => '${n.key} ${n.at} ${n.length}').join(', ');
+    expect(said(), '60 0.0 0.75, 64 0.5 0.25');
+    expect(c.played.first.velocity, 0.5);
+    // Held keys go on until they are let go.
+    wait(3000);
+    c
+      ..setHold(true)
+      ..press(67);
+    wait(100);
+    c.release(67);
+    wait(900);
+    c.silence();
+    expect(said(), endsWith('67 3.75 1.0'));
+    wait(4100);
+    c.press(50);
+    wait(200);
+    expect(said(), '50 0.0 0.2');
+    c.dispose();
+  });
+
+  test('a loop is as long as its bars, as the command makes it', () async {
+    await c.init();
+    await c.open(
+      Patch(
+        name: 'x',
+        values: {
+          'tempo.bpm': 150,
+          'arp.mode': arpModes.indexOf('up').toDouble(),
+        },
+      ),
+    );
+    final notes = [
+      for (final k in [57, 60, 64]) PlayedNote(k, 0, 1),
+    ];
+    final (wav, _) = await c.toWav(notes, loop: barSeconds(c.patch, 1));
+    expect(readWav(wav).seconds, closeTo(1.6, 1e-4));
+    expect(
+      wav,
+      writeWav(renderLoop(c.patch, keys: const [57, 60, 64], seconds: 1.6)),
+    );
+  });
+
   test('layers: the knobs turn the chosen one, and all are kept, saved and '
       'heard with their recordings', () async {
     await c.init();

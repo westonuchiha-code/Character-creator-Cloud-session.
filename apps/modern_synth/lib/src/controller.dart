@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:app_shell/app_shell.dart';
 import 'package:flutter/foundation.dart';
@@ -44,15 +45,26 @@ class LoadedRecording {
 Recording _prepare((Audio, Patch) a) => Recording.prepare(a.$1, a.$2);
 
 (Uint8List, Map<String, Object?>) _render(
-  (Patch, List<(Audio?, Audio?)>, List<PlayedNote>) a,
+  (Patch, List<(Audio?, Audio?)>, List<PlayedNote>, double?) a,
 ) {
-  final out = render(
-    a.$1,
-    recording: a.$2.first.$1,
-    second: a.$2.first.$2,
-    layers: a.$2.sublist(1),
-    notes: a.$3,
-  );
+  final loop = a.$4;
+  final out = loop != null
+      ? renderLoop(
+          a.$1,
+          recording: a.$2.first.$1,
+          second: a.$2.first.$2,
+          layers: a.$2.sublist(1),
+          keys: {for (final n in a.$3) n.key}.toList(),
+          velocity: a.$3.first.velocity,
+          seconds: loop,
+        )
+      : render(
+          a.$1,
+          recording: a.$2.first.$1,
+          second: a.$2.first.$2,
+          layers: a.$2.sublist(1),
+          notes: a.$3,
+        );
   return (writeWav(out), Report.of(out).toJson());
 }
 
@@ -64,7 +76,13 @@ enum Use { sound, second, layer }
 
 /// The sound being made and the keys being played.
 class SynthController extends ChangeNotifier {
-  SynthController({required this.output, required this.storage});
+  SynthController({
+    required this.output,
+    required this.storage,
+    DateTime Function()? now,
+  }) : _now = now ?? DateTime.now;
+
+  final DateTime Function() _now;
 
   final SynthOutput output;
   final AppStorage storage;
@@ -151,8 +169,14 @@ class SynthController extends ChangeNotifier {
   /// The control that goes from one sound to the other belongs to both.
   static const place = 'blend.place';
 
-  double operator [](String id) =>
-      id == place ? soundOf(_layer)[id] : shown[id];
+  /// All layers go by the first sound's.
+  static const tempo = 'tempo.bpm';
+
+  double operator [](String id) => id == place
+      ? soundOf(_layer)[id]
+      : id == tempo
+      ? _patch[id]
+      : shown[id];
 
   /// The whole sound with [p] for layer [at].
   Patch _put(int at, Patch p) => at == 0
@@ -189,11 +213,21 @@ class SynthController extends ChangeNotifier {
   /// Turns a control. One drag of a knob is one step to undo: call
   /// [letGo] at its end.
   void turn(String id, double v) {
+    if (id == tempo) return turnIn(0, {id: v});
     if (this[id] == paramById[id]!.clamp(v)) return;
     if (_turning != id) _remember();
     _turning = id;
     _change(_with(change: {id: v}));
     if (Recording.controls.contains(id)) _makeReady();
+  }
+
+  /// Turns several at once; all of [what] until [letGo] is one step to
+  /// undo.
+  void turnMany(String what, Map<String, double> change) {
+    if (change.entries.every((e) => this[e.key] == e.value)) return;
+    if (_turning != what) _remember();
+    _turning = what;
+    _change(_with(change: change));
   }
 
   void letGo() => _turning = null;
@@ -502,16 +536,72 @@ class SynthController extends ChangeNotifier {
 
   // --- playing
 
+  // What was played last is always kept, so that nothing good is lost for
+  // want of having pressed a button first.
+  final _take = <PlayedNote>[];
+  final _open = <int, (DateTime, double)>{};
+  DateTime? _began, _last;
+
+  /// A new one starts after this long without a key down.
+  static const _pause = Duration(seconds: 4);
+  static const _mostNotes = 2000;
+
+  /// What was played last, from its first note.
+  List<PlayedNote> get played {
+    final now = _now();
+    return [
+      ..._take,
+      for (final MapEntry(key: k, value: (at, v)) in _open.entries)
+        PlayedNote(k, _since(at), math.max(0.02, _secs(now, at)), v),
+    ]..sort((a, b) => a.at.compareTo(b.at));
+  }
+
+  static double _secs(DateTime a, DateTime b) =>
+      a.difference(b).inMicroseconds / 1e6;
+  double _since(DateTime t) => _secs(t, _began!);
+
+  void _noteOn(int key, double velocity) {
+    final now = _now(), last = _last;
+    if (_began == null ||
+        _open.isEmpty && last != null && now.difference(last) > _pause) {
+      _take.clear();
+      _began = now;
+    }
+    _close(key, now);
+    if (_take.length < _mostNotes) _open[key] = (now, velocity);
+    _last = now;
+    output.noteOn(key, velocity);
+  }
+
+  void _noteOff(int key) {
+    _close(key, _now());
+    output.noteOff(key);
+  }
+
+  void _close(int key, DateTime now) {
+    final was = _open.remove(key);
+    if (was == null) return;
+    _last = now;
+    _take.add(
+      PlayedNote(
+        key,
+        _since(was.$1),
+        math.max(0.02, _secs(now, was.$1)),
+        was.$2,
+      ),
+    );
+  }
+
   void press(int key, [double velocity = 0.8]) {
     if (_hold && _down.isEmpty && _latched.isNotEmpty) {
       // A new chord takes the place of the held one.
       _latched
-        ..forEach(output.noteOff)
+        ..forEach(_noteOff)
         ..clear();
     }
     _down.add(key);
     if (_hold) _latched.add(key);
-    output.noteOn(key, velocity);
+    _noteOn(key, velocity);
     final next = _next;
     _next = null;
     next?.call(key);
@@ -520,7 +610,7 @@ class SynthController extends ChangeNotifier {
 
   void release(int key) {
     if (!_down.remove(key)) return;
-    if (!_latched.contains(key)) output.noteOff(key);
+    if (!_latched.contains(key)) _noteOff(key);
     notifyListeners();
   }
 
@@ -528,7 +618,7 @@ class SynthController extends ChangeNotifier {
     _hold = v;
     if (!v) {
       _latched
-        ..where((k) => !_down.contains(k)).forEach(output.noteOff)
+        ..where((k) => !_down.contains(k)).forEach(_noteOff)
         ..clear();
     } else {
       _latched.addAll(_down);
@@ -539,6 +629,8 @@ class SynthController extends ChangeNotifier {
   void silence() {
     _down.clear();
     _latched.clear();
+    final now = _now();
+    _open.keys.toList().forEach((k) => _close(k, now));
     output.allOff();
     notifyListeners();
   }
@@ -560,13 +652,17 @@ class SynthController extends ChangeNotifier {
 
   // --- saving
 
-  /// The sound as a WAV, and what it measures.
-  Future<(Uint8List, Map<String, Object?>)> toWav(List<PlayedNote> notes) =>
-      runInBackground(_render, (
-        _patch,
-        [for (final r in _recs) (r.$1?.audio, r.$2?.audio)],
-        notes,
-      ));
+  /// The sound as a WAV, and what it measures. With [loop], the keys are
+  /// held for a loop of that many seconds.
+  Future<(Uint8List, Map<String, Object?>)> toWav(
+    List<PlayedNote> notes, {
+    double? loop,
+  }) => runInBackground(_render, (
+    _patch,
+    [for (final r in _recs) (r.$1?.audio, r.$2?.audio)],
+    notes,
+    loop,
+  ));
 
   /// Saves the sound file to the Locker, and first the recording it uses
   /// if that isn't there yet. The sound file names the recording by its

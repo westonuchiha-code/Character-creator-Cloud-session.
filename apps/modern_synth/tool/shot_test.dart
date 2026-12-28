@@ -96,6 +96,7 @@ void main() {
       'filter',
       'env',
       'motion',
+      'steps',
       'links',
       'blend',
       'layers',
@@ -115,6 +116,7 @@ void main() {
             'blend' => 'cave_to_sky',
             'layers' => 'bass_and_lead',
             'fx' => 'night_pulse',
+            'steps' => 'acid_line',
             'filter' => 'speeding_wobble',
             _ => 'warm_pad',
           },
@@ -174,6 +176,9 @@ void main() {
     });
     testWidgets('wav_$where', (tester) async {
       final b = await open(tester, size, pixels);
+      b.c
+        ..press(60)
+        ..release(60);
       final context = tester.element(find.byKey(const ValueKey('menu')));
       showDialog<void>(
         context: context,

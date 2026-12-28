@@ -26,6 +26,7 @@ It prints one line for each file:
 
     --out FILE or FOLDER      where the WAV goes
     --notes "C3 E3@0.5:2:0.9" play these: note, @start, :length, :velocity (0 to 1)
+    --loop 2                  a loop of so many bars that begins where it ends (see Patterns)
     --set filter.cutoff=900   try a change without editing the file; as many as you like
     --link "wheel>filter.cutoff=0.4"  let something move a control; as many as you like
     --second FILE.json        another sound it turns into (see below)
@@ -167,6 +168,38 @@ follow the last note played. Links can move envelope times and the
 wobbles' own controls too. To use the wheel for something else than
 vibrato, set `voice.wheel` to 0; to bend the whole sound use
 `voice.tune`.
+
+## Patterns: it plays by itself
+
+    "tempo": {"bpm": 96},
+    "arp": {"mode": "together", "length": "1/16", "steps": 8, "gate": 0.5},
+    "seq": {
+      "touch": [1, 0, 0.6, 1, 0, 0.7, 1, 0.4],
+      "shift": [0, 0, 0, 12, 0, 0, 7, 10],
+      "tie": [0, 0, 0, 1],
+      "turn": [0, 0, 0.5, 1, 0, -0.5, 0, 0.8]
+    },
+    "links": [{"from": "steps", "to": "filter.cutoff", "by": 0.3}]
+
+Hold a key and it plays the rows, one step after another. What it makes of
+the keys is `arp.mode`: with one key held, `together` plays a line of its own
+from `shift`; with a chord, `up`, `down` and the like go through its notes.
+`held` leaves the notes alone and only moves what is linked to `steps`, for a
+pad that breathes in time. Rows hold up to 16 steps, `arp.steps` says how many
+are used, and what a row leaves out has its default (`touch` 1, the rest 0).
+
+- A line that slides as an old acid bass does: `voice.notes` 1,
+  `voice.glide` 0.06, and a `tie` on the steps that slide into the next.
+- Bass and chords from one hand: two layers with their own `zone` and their
+  own pattern. They keep to one beat, at the first sound's tempo.
+- `echo.sync`, `lfo1.sync`, `lfo2.sync` and `chop.sync` take a note length, so
+  they keep time too; they need no pattern for it. For a wobble that begins
+  with the key, set its `restart` to `on`.
+- A loop for a game: `--notes "A2 C3 E3" --loop 2` holds them for two bars at
+  the sound's tempo and gives a WAV that begins where it ends, with the echo
+  of one round heard in the next. Rows of 16, 8, 4 or 2 sixteenths fit.
+- In a tune, set the tempo of the part's sound to the tune's:
+  `"set": {"tempo.bpm": 96}`.
 
 ## Turning one sound into another
 

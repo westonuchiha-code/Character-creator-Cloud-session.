@@ -17,6 +17,7 @@ import 'pages.dart';
 import 'play_strip.dart';
 import 'recording_card.dart';
 import 'sound_menu.dart';
+import 'steps_panel.dart';
 import 'watch.dart';
 
 class HomePage extends StatefulWidget {
@@ -303,6 +304,7 @@ class _HomePageState extends State<HomePage> {
                             recorder: widget.recorder,
                           ),
                           'links' => LinksPanel(c: c),
+                          'steps' => StepsPanel(c: c),
                           'blend' => BlendPanel(c: c),
                           'layers' => LayersPanel(c: c),
                           _ => null,

@@ -92,3 +92,67 @@ Audio render(
 
   return Audio([cut(l), cut(r)], rate);
 }
+
+/// Plays [keys] as a loop of [seconds] that begins where it ends: held all
+/// the way round, with what rings on from one round heard in the next. A
+/// pattern whose rows fit into it goes round without a seam; anything that
+/// wanders is blended over its end.
+Audio renderLoop(
+  Patch p, {
+  required List<int> keys,
+  required double seconds,
+  double velocity = 0.8,
+  Audio? recording,
+  Audio? second,
+  List<(Audio?, Audio?)> layers = const [],
+  int rate = 44100,
+  int seed = 1,
+}) {
+  // Slow sounds have to have come up before it starts: as many whole
+  // rounds as that takes, four seconds or more.
+  final before = math.max(1, (4 / seconds).ceil());
+  final a = render(
+    p,
+    recording: recording,
+    second: second,
+    layers: layers,
+    rate: rate,
+    seed: seed,
+    tail: 0.2,
+    notes: [
+      for (final k in keys)
+        PlayedNote(k, 0, seconds * (before + 1) + 0.2, velocity),
+    ],
+  );
+  final n = (seconds * rate).round(), from = (seconds * before * rate).round();
+  final fade = math.min(rate ~/ 4, n ~/ 4);
+  final x = [
+    for (final c in a.channels)
+      Float64List(n)
+        ..setRange(0, math.min(n, c.length - from), c as Float64List, from),
+  ];
+  // How alike the end and what comes before the start are: those that are
+  // the same add up, those that aren't don't.
+  var ab = 0.0, aa = 1e-12, bb = 1e-12;
+  for (final (c, o) in x.indexed) {
+    for (var i = 0; i < fade; i++) {
+      final u = o[n - fade + i], v = a.channels[c][from - fade + i];
+      ab += u * v;
+      aa += u * u;
+      bb += v * v;
+    }
+  }
+  final alike = (ab / math.sqrt(aa * bb)).clamp(0.0, 1.0);
+  for (final (c, o) in x.indexed) {
+    for (var i = 0; i < fade; i++) {
+      final t = (i + 1) / fade, s = 1 - t;
+      final g = 1 / math.sqrt(s * s + t * t + 2 * s * t * alike);
+      final v = o[n - fade + i] * s + a.channels[c][from - fade + i] * t;
+      o[n - fade + i] = (v * g).clamp(-1.0, 1.0);
+    }
+  }
+  return Audio(x, rate);
+}
+
+/// How long [bars] of four quarters last at the sound's tempo.
+double barSeconds(Patch p, int bars) => bars * 240 / p['tempo.bpm'];

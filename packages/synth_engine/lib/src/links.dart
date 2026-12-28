@@ -39,6 +39,12 @@ const movers = [
     bothWays: true,
   ),
   Mover('chance', 'Chance', 'Different on every note.', bothWays: true),
+  Mover(
+    'steps',
+    'Pattern steps',
+    'The `turn` row of the pattern, step by step.',
+    bothWays: true,
+  ),
 ];
 
 /// [from] turns [to] by [by] of its whole travel (1: from one end of the
@@ -59,11 +65,14 @@ class Link {
   static bool canMove(Param p) =>
       p.choices == null &&
       p.section != 'zone' &&
+      p.section != 'seq' &&
       !const {
         'voice.notes',
         'voice.unison',
         'rec.root',
         'rec.copies',
+        'arp.octaves',
+        'arp.steps',
       }.contains(p.id) &&
       !Recording.controls.contains(p.id);
 

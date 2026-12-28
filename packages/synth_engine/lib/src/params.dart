@@ -88,6 +88,67 @@ const morphWaves = [
 ];
 const _onOff = ['off', 'on'];
 
+/// Note lengths; `d` is half as long again, `t` three in the time of two.
+const lengths = [
+  '1/1', '1/2d', '1/2', '1/2t', '1/4d', '1/4', '1/4t', '1/8d', '1/8', //
+  '1/8t', '1/16d', '1/16', '1/16t', '1/32',
+];
+const _free = ['free', ...lengths];
+
+/// What a pattern makes of the keys held down.
+const arpModes = [
+  'off',
+  'held',
+  'together',
+  'up',
+  'down',
+  'up_down',
+  'as_played',
+  'random',
+];
+
+/// Steps a pattern can have.
+const mostSteps = 16;
+
+/// The rows of a pattern: a control for each step.
+final patternRows = <String, Param Function(int step)>{
+  'touch': (n) => Param(
+    'seq.touch$n',
+    'Touch $n',
+    0,
+    1,
+    1,
+    'How hard each step is played, times how hard the key was pressed; 0 is a rest.',
+  ),
+  'shift': (n) => Param(
+    'seq.shift$n',
+    'Shift $n',
+    -24,
+    24,
+    0,
+    'Semitones each step is moved up or down.',
+    unit: 'st',
+    whole: true,
+  ),
+  'tie': (n) => Param(
+    'seq.tie$n',
+    'Tie $n',
+    0,
+    1,
+    0,
+    '1 holds the step on into the next one: with one note at a time and some glide it slides there.',
+    whole: true,
+  ),
+  'turn': (n) => Param(
+    'seq.turn$n',
+    'Turn $n',
+    -1,
+    1,
+    0,
+    'Moves whatever is connected to `steps`.',
+  ),
+};
+
 Param _choice(String id, String label, List<String> c, int def, String about) =>
     Param(id, label, 0, c.length - 1.0, def.toDouble(), about, choices: c);
 
@@ -281,6 +342,13 @@ List<Param> _lfo(int n) => [
   ),
   Param('lfo$n.level', 'To level', 0, 1, 0, 'Moves the loudness (tremolo).'),
   Param('lfo$n.pan', 'To pan', 0, 1, 0, 'Moves it from side to side.'),
+  _choice(
+    'lfo$n.sync',
+    'In time',
+    _free,
+    0,
+    'Once every note length of the tempo instead of the rate above.',
+  ),
 ];
 
 /// Every control, in the order a panel would show them.
@@ -891,6 +959,13 @@ final List<Param> params = [
     unit: 's',
     log: true,
   ),
+  _choice(
+    'echo.sync',
+    'In time',
+    _free,
+    0,
+    'A note length of the tempo instead of the time above (2 seconds at most).',
+  ),
   Param('echo.feedback', 'Repeats', 0, 0.95, 0.35, 'How long they go on.'),
   Param('echo.dark', 'Darken', 0, 1, 0.4, 'Each repeat duller than the last.'),
   Param(
@@ -960,6 +1035,13 @@ final List<Param> params = [
     0,
     'At 1 it goes from left to right instead of on and off.',
   ),
+  _choice(
+    'chop.sync',
+    'In time',
+    _free,
+    0,
+    'Once every note length of the tempo instead of the speed above.',
+  ),
   Param(
     'squeeze.much',
     'Squeeze',
@@ -988,6 +1070,74 @@ final List<Param> params = [
     unit: 's',
     log: true,
   ),
+  Param(
+    'tempo.bpm',
+    'Tempo',
+    30,
+    300,
+    120,
+    'Quarter notes a minute, for patterns and for all that keeps time with them. Layers go by the tempo of the first sound.',
+  ),
+  _choice(
+    'arp.mode',
+    'Pattern',
+    arpModes,
+    0,
+    'What it makes of the keys you hold: `held` leaves them as they are and only moves what is connected to `steps`, `together` repeats them all on every step, the rest play them one by one.',
+  ),
+  _choice('arp.length', 'Step', lengths, 11, 'How long a step is.'),
+  Param(
+    'arp.octaves',
+    'Octaves',
+    1,
+    4,
+    1,
+    'Goes on through this many octaves before it comes round.',
+    whole: true,
+  ),
+  Param(
+    'arp.gate',
+    'Note length',
+    0.05,
+    2,
+    0.6,
+    'How much of its step a note is held: 1 runs up to the next.',
+  ),
+  Param(
+    'arp.swing',
+    'Swing',
+    0,
+    1,
+    0,
+    'Every second step late; 0.67 is a full shuffle.',
+  ),
+  Param(
+    'arp.chance',
+    'Chance',
+    0,
+    1,
+    1,
+    'How likely each step is played at all.',
+  ),
+  Param(
+    'arp.steps',
+    'Steps',
+    1,
+    16,
+    16,
+    'How many steps there are before the rows start again.',
+    whole: true,
+  ),
+  Param(
+    'arp.slide',
+    'Smooth turns',
+    0,
+    1,
+    0,
+    'What `steps` moves goes there in a jump (0) or takes the whole step (1).',
+  ),
+  for (final row in patternRows.values)
+    for (var n = 1; n <= mostSteps; n++) row(n),
 ];
 
 final Map<String, Param> paramById = {for (final p in params) p.id: p};
@@ -1024,4 +1174,7 @@ final sections = <String, String>{
   'room': 'Reverb',
   'chop': 'Chop: tremolo, side to side, gate',
   'squeeze': 'Squeeze: a compressor',
+  'tempo': 'Tempo',
+  'arp': 'Pattern: plays by itself from the keys held',
+  'seq': 'The pattern\'s steps, a list for each row',
 };

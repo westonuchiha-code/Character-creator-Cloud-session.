@@ -26,6 +26,7 @@ It prints one line for each file:
 
     --out FILE or FOLDER      where the WAV goes
     --notes "C3 E3@0.5:2:0.9" play these: note, @start, :length, :velocity (0 to 1)
+    --loop 2                  a loop of so many bars that begins where it ends (see Patterns)
     --set filter.cutoff=900   try a change without editing the file; as many as you like
     --link "wheel>filter.cutoff=0.4"  let something move a control; as many as you like
     --second FILE.json        another sound it turns into (see below)
@@ -170,13 +171,46 @@ control add up; a sound can have 24.
 | `bend` | -1 to 1 | The pitch bender. |
 | `wander` | -1 to 1 | Slow and aimless, different for every note. |
 | `chance` | -1 to 1 | Different on every note. |
+| `steps` | -1 to 1 | The `turn` row of the pattern, step by step. |
 
 Any control in the list below can be `to`, except switches and choices,
-`zone.low`, `zone.high`, `zone.soft`, `zone.hard`, `voice.notes`, `voice.unison`, `rec.root`, `rec.start`, `rec.end`, `rec.stretch`, `rec.loopStart`, `rec.loopEnd`, `rec.loopFade`, `rec.copies`. The effects and the volume belong to all notes together, so they
+`zone.low`, `zone.high`, `zone.soft`, `zone.hard`, `voice.notes`, `voice.unison`, `rec.root`, `rec.start`, `rec.end`, `rec.stretch`, `rec.loopStart`, `rec.loopEnd`, `rec.loopFade`, `rec.copies`, `arp.octaves`, `arp.steps`, the rows of `seq`. The effects and the volume belong to all notes together, so they
 follow the last note played. Links can move envelope times and the
 wobbles' own controls too. To use the wheel for something else than
 vibrato, set `voice.wheel` to 0; to bend the whole sound use
 `voice.tune`.
+
+## Patterns: it plays by itself
+
+    "tempo": {"bpm": 96},
+    "arp": {"mode": "together", "length": "1/16", "steps": 8, "gate": 0.5},
+    "seq": {
+      "touch": [1, 0, 0.6, 1, 0, 0.7, 1, 0.4],
+      "shift": [0, 0, 0, 12, 0, 0, 7, 10],
+      "tie": [0, 0, 0, 1],
+      "turn": [0, 0, 0.5, 1, 0, -0.5, 0, 0.8]
+    },
+    "links": [{"from": "steps", "to": "filter.cutoff", "by": 0.3}]
+
+Hold a key and it plays the rows, one step after another. What it makes of
+the keys is `arp.mode`: with one key held, `together` plays a line of its own
+from `shift`; with a chord, `up`, `down` and the like go through its notes.
+`held` leaves the notes alone and only moves what is linked to `steps`, for a
+pad that breathes in time. Rows hold up to 16 steps, `arp.steps` says how many
+are used, and what a row leaves out has its default (`touch` 1, the rest 0).
+
+- A line that slides as an old acid bass does: `voice.notes` 1,
+  `voice.glide` 0.06, and a `tie` on the steps that slide into the next.
+- Bass and chords from one hand: two layers with their own `zone` and their
+  own pattern. They keep to one beat, at the first sound's tempo.
+- `echo.sync`, `lfo1.sync`, `lfo2.sync` and `chop.sync` take a note length, so
+  they keep time too; they need no pattern for it. For a wobble that begins
+  with the key, set its `restart` to `on`.
+- A loop for a game: `--notes "A2 C3 E3" --loop 2` holds them for two bars at
+  the sound's tempo and gives a WAV that begins where it ends, with the echo
+  of one round heard in the next. Rows of 16, 8, 4 or 2 sixteenths fit.
+- In a tune, set the tempo of the part's sound to the tune's:
+  `"set": {"tempo.bpm": 96}`.
 
 ## Turning one sound into another
 
@@ -518,6 +552,7 @@ Leave out what you don't need: a control that isn't in the file has its default.
 | `width` | 0 to 0.47 | 0 | Moves the pulse width of every pulse: a slow one shimmers. |
 | `level` | 0 to 1 | 0 | Moves the loudness (tremolo). |
 | `pan` | 0 to 1 | 0 | Moves it from side to side. |
+| `sync` | `"free"` `"1/1"` `"1/2d"` `"1/2"` `"1/2t"` `"1/4d"` `"1/4"` `"1/4t"` `"1/8d"` `"1/8"` `"1/8t"` `"1/16d"` `"1/16"` `"1/16t"` `"1/32"` | `"free"` | Once every note length of the tempo instead of the rate above. |
 
 ### `lfo2`: Slow or fast wobble 2
 
@@ -532,6 +567,7 @@ Leave out what you don't need: a control that isn't in the file has its default.
 | `width` | 0 to 0.47 | 0 | Moves the pulse width of every pulse: a slow one shimmers. |
 | `level` | 0 to 1 | 0 | Moves the loudness (tremolo). |
 | `pan` | 0 to 1 | 0 | Moves it from side to side. |
+| `sync` | `"free"` `"1/1"` `"1/2d"` `"1/2"` `"1/2t"` `"1/4d"` `"1/4"` `"1/4t"` `"1/8d"` `"1/8"` `"1/8t"` `"1/16d"` `"1/16"` `"1/16t"` `"1/32"` | `"free"` | Once every note length of the tempo instead of the rate above. |
 
 ### `rec`: A recording as a sound source
 
@@ -622,6 +658,7 @@ Leave out what you don't need: a control that isn't in the file has its default.
 |---|---|---|---|
 | `mix` | 0 to 1 | 0 | Repeats, side to side. |
 | `time` | 0.01 to 2 seconds | 0.35 | Between repeats. |
+| `sync` | `"free"` `"1/1"` `"1/2d"` `"1/2"` `"1/2t"` `"1/4d"` `"1/4"` `"1/4t"` `"1/8d"` `"1/8"` `"1/8t"` `"1/16d"` `"1/16"` `"1/16t"` `"1/32"` | `"free"` | A note length of the tempo instead of the time above (2 seconds at most). |
 | `feedback` | 0 to 0.95 | 0.35 | How long they go on. |
 | `dark` | 0 to 1 | 0.4 | Each repeat duller than the last. |
 
@@ -652,6 +689,7 @@ Leave out what you don't need: a control that isn't in the file has its default.
 | `rate` | 0.1 to 40 Hz | 5 | How often. |
 | `hard` | 0 to 1 | 0 | 0 sways gently, 1 cuts on and off. |
 | `sides` | 0 to 1 | 0 | At 1 it goes from left to right instead of on and off. |
+| `sync` | `"free"` `"1/1"` `"1/2d"` `"1/2"` `"1/2t"` `"1/4d"` `"1/4"` `"1/4t"` `"1/8d"` `"1/8"` `"1/8t"` `"1/16d"` `"1/16"` `"1/16t"` `"1/32"` | `"free"` | Once every note length of the tempo instead of the speed above. |
 
 ### `squeeze`: Squeeze: a compressor
 
@@ -660,3 +698,31 @@ Leave out what you don't need: a control that isn't in the file has its default.
 | `much` | 0 to 1 | 0 | Loud parts down, quiet parts up: punchier and fuller. |
 | `attack` | 0. to 0.1 seconds | 0.006 | Slower lets more of the start of each note through. |
 | `release` | 0.02 to 1.5 seconds | 0.15 | How soon it lets go. |
+
+### `tempo`: Tempo
+
+| control | range | default | what it does |
+|---|---|---|---|
+| `bpm` | 30 to 300 | 120 | Quarter notes a minute, for patterns and for all that keeps time with them. Layers go by the tempo of the first sound. |
+
+### `arp`: Pattern: plays by itself from the keys held
+
+| control | range | default | what it does |
+|---|---|---|---|
+| `mode` | `"off"` `"held"` `"together"` `"up"` `"down"` `"up_down"` `"as_played"` `"random"` | `"off"` | What it makes of the keys you hold: `held` leaves them as they are and only moves what is connected to `steps`, `together` repeats them all on every step, the rest play them one by one. |
+| `length` | `"1/1"` `"1/2d"` `"1/2"` `"1/2t"` `"1/4d"` `"1/4"` `"1/4t"` `"1/8d"` `"1/8"` `"1/8t"` `"1/16d"` `"1/16"` `"1/16t"` `"1/32"` | `"1/16"` | How long a step is. |
+| `octaves` | 1 to 4, whole | 1 | Goes on through this many octaves before it comes round. |
+| `gate` | 0.05 to 2 | 0.6 | How much of its step a note is held: 1 runs up to the next. |
+| `swing` | 0 to 1 | 0 | Every second step late; 0.67 is a full shuffle. |
+| `chance` | 0 to 1 | 1 | How likely each step is played at all. |
+| `steps` | 1 to 16, whole | 16 | How many steps there are before the rows start again. |
+| `slide` | 0 to 1 | 0 | What `steps` moves goes there in a jump (0) or takes the whole step (1). |
+
+### `seq`: The pattern's steps, a list for each row
+
+| control | range | default | what it does |
+|---|---|---|---|
+| `touch` | 0 to 1 | 1 | How hard each step is played, times how hard the key was pressed; 0 is a rest. |
+| `shift` | -24 to 24 semitones, whole | 0 | Semitones each step is moved up or down. |
+| `tie` | 0 to 1, whole | 0 | 1 holds the step on into the next one: with one note at a time and some glide it slides there. |
+| `turn` | -1 to 1 | 0 | Moves whatever is connected to `steps`. |

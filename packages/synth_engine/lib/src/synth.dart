@@ -12,6 +12,7 @@ import 'motion.dart';
 import 'oscillator.dart';
 import 'params.dart';
 import 'patch.dart';
+import 'pattern.dart';
 import 'recording.dart';
 import 'sources.dart';
 import 'space.dart';
@@ -170,7 +171,8 @@ class Settings {
     if (o == null) return;
     for (var i = 0; i < x.length; i++) {
       final a = x[i], b = o[i];
-      if (a == b) continue;
+      // The beat stays the first sound's.
+      if (a == b || i == _pTempo) continue;
       x[i] = switch (_way[i]) {
         _Way.either => other ? b : a,
         _Way.straight => a + (b - a) * m,
@@ -229,6 +231,9 @@ class Settings {
         'rotor',
         'chop',
         'squeeze',
+        'tempo',
+        'arp',
+        'seq',
       }.contains(params[i].section);
 
   bool get linked => _links.isNotEmpty || (second?.linked ?? false);
@@ -370,6 +375,9 @@ final _pMpitch = Settings.at('menv.pitch'), _pMosc2 = Settings.at('menv.osc2');
 final _pMcross = Settings.at('menv.cross');
 final _pMnoise = Settings.at('menv.noise');
 final _pLfo = [Settings.at('lfo1.shape'), Settings.at('lfo2.shape')];
+final _pLsync = [Settings.at('lfo1.sync'), Settings.at('lfo2.sync')];
+final _pCsync = Settings.at('chop.sync'), _pEsync = Settings.at('echo.sync');
+final _pTempo = Settings.at('tempo.bpm');
 final _pRec = Settings.at('rec.level'), _pRoot = Settings.at('rec.root');
 final _pRsemis = Settings.at('rec.semis'), _pRkeys = Settings.at('rec.keys');
 final _pCopies = Settings.at('rec.copies'), _pApart = Settings.at('rec.apart');
@@ -382,7 +390,7 @@ final _pFlanger = Settings.at('flanger.mix');
 final _pRotor = Settings.at('rotor.mix'), _pChop = Settings.at('chop.depth');
 final _pSqueeze = Settings.at('squeeze.much');
 final _pShimmer = Settings.at('room.shimmer');
-const _atPhaser = 4; // its mix, in _pChain
+const _atPhaser = 4, _atTime = 8; // the phaser's mix, the echo's time
 final _pChain = [
   for (final id in const [
     'eq.low', 'eq.mid', 'eq.midFreq', 'eq.high', //
@@ -709,7 +717,7 @@ double hz(double key) => 440 * math.pow(2, (key - 69) / 12).toDouble();
 abstract final class Moves {
   static const amp = 0, filter = 1, third = 2, lfo1 = 3, lfo2 = 4;
   static const velocity = 5, keys = 6, wheel = 7, bend = 8, wander = 9;
-  static const chance = 10, count = 11;
+  static const chance = 10, steps = 11, count = 12;
 
   /// Writes what the links feel of [m] into [felt]: the same, except that
   /// what jumps eases away and in again, by way of [half], [k] a step, so
@@ -727,7 +735,7 @@ abstract final class Moves {
       final jumps = switch (i) {
         lfo1 => jumps1,
         lfo2 => jumps2,
-        velocity || wheel || bend || keys || chance => true,
+        velocity || wheel || bend || keys || chance || steps => true,
         _ => false,
       };
       half[i] = jumps ? half[i] + (x - half[i]) * k : x;
@@ -741,8 +749,11 @@ abstract final class Moves {
 
 /// One note sounding.
 class Voice {
-  Voice(this.rate, int seed, {bool twin = true}) : _dice = Dice(seed) {
-    if (twin) _twin = Voice(rate, seed + 77003, twin: false).._other = true;
+  Voice(this.rate, int seed, this.beat, {bool twin = true})
+    : _dice = Dice(seed) {
+    if (twin) {
+      _twin = Voice(rate, seed + 77003, beat, twin: false).._other = true;
+    }
     sources = [for (final make in sourceKinds) make(_dice)];
     _lfo = [Lfo(_dice), Lfo(_dice)];
     _wander = Drift(_dice);
@@ -794,6 +805,10 @@ class Voice {
   final _half = Float64List(Moves.count), _felt = Float64List(Moves.count);
 
   double get dt => step * 2 / rate;
+
+  /// What it keeps time with, and where the pattern's moving row is.
+  final Beat beat;
+  double steps = 0;
 
   int note = -1;
   bool held = false;
@@ -857,6 +872,7 @@ class Voice {
       m[Moves.velocity] = velocity;
       m[Moves.wheel] = wheel;
       m[Moves.bend] = bend;
+      m[Moves.steps] = steps;
       m[Moves.keys] = ((now[_pGlide] > 0 ? _slide : n) - 60) / 12;
       m[Moves.wander] = _wander.now;
       for (var i = 0; i < 2; i++) {
@@ -946,6 +962,7 @@ class Voice {
       ..set = set
       ..note = note
       ..held = held
+      ..steps = steps
       .._vel = _vel
       .._fast = _fast;
     // Between what adds up when the two are alike and when they aren't.
@@ -992,11 +1009,17 @@ class Voice {
     m[Moves.velocity] = _vel;
     m[Moves.wheel] = wheel;
     m[Moves.bend] = bend;
+    m[Moves.steps] = steps;
     var pitch = 0.0, filter = 0.0, level = 1.0, pan = 0.0;
     width = 0;
     for (var i = 0; i < 2; i++) {
       final p = _pLfo[i];
-      final x = _lfo[i].next(d, s[p].round(), s[p + 1], s[p + 2]);
+      final x = _lfo[i].next(
+        d,
+        s[p].round(),
+        beat.rate(s[_pLsync[i]], s[p + 1]),
+        s[p + 2],
+      );
       m[Moves.lfo1 + i] = x;
       pitch += x * s[p + 4];
       filter += x * s[p + 5];
@@ -1142,11 +1165,13 @@ class _Halve {
 /// notes and effects, mixed under one limiter.
 class Synth {
   Synth({this.rate = 44100, this.seed = 1})
-    : _parts = [_Part(rate: rate, seed: seed)],
-      _limiter = Limiter(rate.toDouble());
+    : _limiter = Limiter(rate.toDouble()) {
+    _parts.add(_Part(rate: rate, seed: seed, beat: _beat));
+  }
 
   final int rate, seed;
-  final List<_Part> _parts;
+  final _parts = <_Part>[];
+  final _beat = Beat();
 
   /// How many of [_parts] the sound has now; those after are fading out.
   int _many = 1;
@@ -1195,7 +1220,7 @@ class Synth {
     for (final (i, s) in sounds.indexed) {
       if (i == _parts.length) {
         _parts.add(
-          _Part(rate: rate, seed: seed + i * 6007)
+          _Part(rate: rate, seed: seed + i * 6007, beat: _beat)
             ..bend = _bend
             ..wheel = _wheel,
         );
@@ -1209,6 +1234,7 @@ class Synth {
   }
 
   void noteOn(int key, double velocity) {
+    if (_parts.every((p) => p._pattern.down.isEmpty)) _beat.at = 0;
     for (var i = 0; i < _many; i++) {
       final p = _parts[i];
       // A key already down is pressed again: the last press may have been
@@ -1260,6 +1286,7 @@ class Synth {
   /// of [step].
   void process(Float32List out, int frames) {
     assert(frames % step == 0);
+    _beat.hz = _parts[0]._shared[_pTempo] / 60;
     _parts[0].process(out, frames);
     if (_parts.length > 1) {
       if (_mix.length < frames * 2) _mix = Float32List(frames * 2);
@@ -1276,22 +1303,29 @@ class Synth {
         }
       }
     }
+    _beat.at += frames / rate * _beat.hz;
     _limiter.process(out, frames);
   }
 }
 
 /// One sound with its notes and effects.
 class _Part {
-  _Part({required this.rate, required int seed})
+  _Part({required this.rate, required int seed, required this.beat})
     : _voices = [
         // Sixteen notes, and as many again dying away under them when a
         // full chord takes over from a full chord.
-        for (var i = 0; i < 32; i++) Voice(rate * 2.0, seed * 131 + i * 7919),
+        for (var i = 0; i < 32; i++)
+          Voice(rate * 2.0, seed * 131 + i * 7919, beat),
       ],
       _ensemble = Ensemble(rate.toDouble()),
       _room = Room(rate.toDouble()),
       _chain = FxChain(rate.toDouble()),
-      _glide = 1 - math.exp(-step / (rate * 0.02));
+      _glide = 1 - math.exp(-step / (rate * 0.02)) {
+    _pattern = PatternPlayer(beat, _on, _off, seed + 811);
+  }
+
+  final Beat beat;
+  late final PatternPlayer _pattern;
 
   final int rate;
   final List<Voice> _voices;
@@ -1343,7 +1377,7 @@ class _Part {
 
   /// Whether it is silent and will be until its next note. An echo may
   /// come back after a while, so it waits longer than the longest one.
-  bool get asleep => _still > rate * 4;
+  bool get asleep => _still > rate * 4 && _pattern.down.isEmpty;
   int _still = 1 << 40;
 
   double _leaving = 1;
@@ -1385,8 +1419,12 @@ class _Part {
     final s = _shared;
     var same = true;
     for (var i = 0; i < _pChain.length; i++) {
-      if (_tuned[i] == s[_pChain[i]]) continue;
-      _tuned[i] = s[_pChain[i]];
+      var to = s[_pChain[i]];
+      if (i == _atTime && s[_pEsync] > 0.5) {
+        to = (1 / beat.rate(s[_pEsync], 0)).clamp(0.01, 2.0);
+      }
+      if (_tuned[i] == to) continue;
+      _tuned[i] = to;
       same = false;
     }
     if (same) return;
@@ -1463,12 +1501,13 @@ class _Part {
     }
     m[Moves.wheel] = wheel;
     m[Moves.bend] = _bendNow;
+    m[Moves.steps] = _pattern.turn;
     for (var i = 0; i < 2; i++) {
       final p = _pLfo[i];
       m[Moves.lfo1 + i] = _lfo[i].next(
         step / rate,
         was[p].round(),
-        was[p + 1],
+        beat.rate(was[_pLsync[i]], was[p + 1]),
         was[p + 2],
       );
     }
@@ -1497,7 +1536,15 @@ class _Part {
 
   void noteOn(int key, double velocity) {
     _still = 0;
-    if (_held.isEmpty) _chop.restart();
+    if (_pattern.down.isEmpty) _chop.restart();
+    if (!_pattern.press(_shared, key, velocity)) _on(key, velocity);
+  }
+
+  void noteOff(int key) {
+    if (!_pattern.release(key)) _off(key);
+  }
+
+  void _on(int key, double velocity) {
     _held
       ..remove(key)
       ..add(key);
@@ -1537,6 +1584,7 @@ class _Part {
       _voices,
     )..sort((a, b) => a.amp.value.compareTo(b.amp.value))).first;
     free
+      ..steps = _pattern.turn
       ..start(_set, key, velocity, from: from, bend: _bendNow, wheel: wheel)
       ..order = _count++;
     _newest = free;
@@ -1546,7 +1594,7 @@ class _Part {
     }
   }
 
-  void noteOff(int key) {
+  void _off(int key) {
     _held.remove(key);
     if (_keys == 1 && _held.isNotEmpty) {
       for (final v in _voices) {
@@ -1564,6 +1612,7 @@ class _Part {
 
   void allOff() {
     _held.clear();
+    _pattern.clear();
     for (final v in _voices) {
       if (v.held) v.stop();
     }
@@ -1575,8 +1624,12 @@ class _Part {
       _r.fillRange(0, _over, 0);
       _set.slide(_glide);
       _bendNow += (bend - _bendNow) * 0.12;
+      _pattern.next(_shared, at / rate * beat.hz);
       for (final v in _voices) {
-        if (!v.idle) v.add(_l, _r, _bendNow, wheel);
+        if (v.idle) continue;
+        v
+          ..steps = _pattern.turn
+          ..add(_l, _r, _bendNow, wheel);
       }
       _turnShared();
       final s = _shared;
@@ -1618,7 +1671,7 @@ class _Part {
       out,
       frames,
       s[_pChop],
-      s[_pChop + 1],
+      beat.rate(s[_pCsync], s[_pChop + 1]),
       s[_pChop + 2],
       s[_pChop + 3],
     );

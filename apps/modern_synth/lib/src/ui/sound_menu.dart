@@ -1,5 +1,7 @@
 // The sound's menu: new, the ready sounds, open, save, rename.
 
+import 'dart:math' as math;
+
 import 'package:app_shell/app_shell.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -450,8 +452,29 @@ class _WavDialogState extends State<WavDialog> {
     0.05, 0.1, 0.2, 0.3, 0.5, 0.75, 1.0, 1.5, 2.0, 3.0, 4.0, 6.0, 8.0, 12.0, //
   ];
 
+  /// What is held, from the note chosen.
+  static const _chords = {
+    'One note': [0],
+    'Fifth': [0, 7],
+    'Major': [0, 4, 7],
+    'Minor': [0, 3, 7],
+    'Major 7': [0, 4, 7, 11],
+    'Minor 7': [0, 3, 7, 10],
+    'Minor 9': [0, 3, 7, 10, 14],
+    'Hanging': [0, 5, 7],
+  };
+  static const _bars = [1, 2, 4, 8];
+
   late int _key = widget.c.patch.play.firstOrNull?.key ?? 60;
+  late final _played = widget.c.played;
+  String _chord = 'One note';
   int _length = 6;
+
+  /// Bars of a loop; 0: no loop.
+  int _loop = 0;
+
+  /// What was played instead of a note or chord.
+  bool _mine = false;
   bool _working = false;
   String? _wrong;
   Map<String, Object?>? _made;
@@ -462,9 +485,16 @@ class _WavDialogState extends State<WavDialog> {
       _wrong = null;
     });
     try {
-      final (Uint8List wav, report) = await widget.c.toWav([
-        PlayedNote(_key, 0, _lengths[_length]),
-      ]);
+      final (Uint8List wav, report) = await widget.c.toWav(
+        _mine
+            ? _played
+            : [
+                for (final n in _chords[_chord]!)
+                  if (_key + n < 128)
+                    PlayedNote(_key + n, 0, _lengths[_length]),
+              ],
+        loop: _mine || _loop == 0 ? null : barSeconds(widget.c.patch, _loop),
+      );
       await widget.locker.save(
         type: AssetType.sample,
         name: widget.c.patch.name,
@@ -479,6 +509,23 @@ class _WavDialogState extends State<WavDialog> {
     }
   }
 
+  Widget _pick(String key, String text, bool on, VoidCallback tap) =>
+      ChoiceChip(
+        key: ValueKey(key),
+        label: Text(text),
+        labelStyle: const TextStyle(color: Look.text, fontSize: 12.5),
+        selected: on,
+        showCheckmark: false,
+        backgroundColor: Look.well,
+        selectedColor: Look.gold.withValues(alpha: 0.28),
+        side: BorderSide(color: on ? Look.gold : Look.line),
+        visualDensity: VisualDensity.compact,
+        onSelected: _working ? null : (_) => setState(tap),
+      );
+
+  Widget _heading(String text) =>
+      Text(text, style: Look.heading.copyWith(color: Look.gold));
+
   Widget _step(String key, String text, int by) => OutlinedButton(
     key: ValueKey(key),
     style: OutlinedButton.styleFrom(
@@ -491,6 +538,89 @@ class _WavDialogState extends State<WavDialog> {
         : () => setState(() => _key = (_key + by).clamp(0, 127)),
     child: Text(text),
   );
+
+  List<Widget> _held() => [
+    _heading('THE NOTE'),
+    const SizedBox(height: 6),
+    Wrap(
+      alignment: WrapAlignment.center,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 6,
+      runSpacing: 6,
+      children: [
+        _step('note-12', '\u221212', -12),
+        _step('note-1', '\u22121', -1),
+        SizedBox(
+          width: 58,
+          child: Text(
+            noteName(_key),
+            key: const ValueKey('note'),
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 22,
+              fontWeight: FontWeight.w600,
+              fontFeatures: Look.figures,
+            ),
+          ),
+        ),
+        _step('note+1', '+1', 1),
+        _step('note+12', '+12', 12),
+      ],
+    ),
+    const SizedBox(height: 14),
+    Wrap(
+      spacing: 6,
+      children: [
+        for (final (i, name) in _chords.keys.indexed)
+          _pick('chord:$i', name, _chord == name, () => _chord = name),
+      ],
+    ),
+    const SizedBox(height: 14),
+    _heading('A LOOP THAT GOES ROUND WITHOUT A GAP'),
+    const SizedBox(height: 4),
+    Wrap(
+      spacing: 6,
+      children: [
+        _pick('loop:0', 'No', _loop == 0, () => _loop = 0),
+        for (final b in _bars)
+          _pick(
+            'loop:$b',
+            b == 1 ? '1 bar' : '$b bars',
+            _loop == b,
+            () => _loop = b,
+          ),
+      ],
+    ),
+    const SizedBox(height: 14),
+    if (_loop > 0)
+      Text(
+        'Held all the way round: '
+        '${barSeconds(widget.c.patch, _loop).toStringAsFixed(2)} s at '
+        '${widget.c.patch['tempo.bpm'].round()} beats a minute.',
+        style: const TextStyle(color: Look.dim),
+      )
+    else ...[
+      Row(
+        children: [
+          Expanded(child: _heading('HELD FOR')),
+          Text(
+            '${_lengths[_length]} s',
+            style: const TextStyle(
+              fontWeight: FontWeight.w600,
+              fontFeatures: Look.figures,
+            ),
+          ),
+        ],
+      ),
+      Slider(
+        key: const ValueKey('held'),
+        value: _length.toDouble(),
+        max: _lengths.length - 1,
+        divisions: _lengths.length - 1,
+        onChanged: _working ? null : (v) => setState(() => _length = v.round()),
+      ),
+    ],
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -507,65 +637,37 @@ class _WavDialogState extends State<WavDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text(
-              'One note is played into a file and left to ring out.',
-              style: TextStyle(color: Look.dim),
-            ),
-            const SizedBox(height: 14),
-            Text('THE NOTE', style: Look.heading.copyWith(color: Look.gold)),
-            const SizedBox(height: 6),
-            Wrap(
-              alignment: WrapAlignment.center,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 6,
-              runSpacing: 6,
-              children: [
-                _step('note-12', '\u221212', -12),
-                _step('note-1', '\u22121', -1),
-                SizedBox(
-                  width: 58,
-                  child: Text(
-                    noteName(_key),
-                    key: const ValueKey('note'),
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.w600,
-                      fontFeatures: Look.figures,
-                    ),
+            if (_played.isNotEmpty) ...[
+              _heading('WHAT TO PLAY'),
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 6,
+                children: [
+                  _pick(
+                    'wav-notes',
+                    'A note or chord',
+                    !_mine,
+                    () => _mine = false,
                   ),
-                ),
-                _step('note+1', '+1', 1),
-                _step('note+12', '+12', 12),
-              ],
-            ),
-            const SizedBox(height: 14),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'HELD FOR',
-                    style: Look.heading.copyWith(color: Look.gold),
+                  _pick(
+                    'wav-played',
+                    'What you just played',
+                    _mine,
+                    () => _mine = true,
                   ),
-                ),
-                Text(
-                  '${_lengths[_length]} s',
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w600,
-                    fontFeatures: Look.figures,
-                  ),
-                ),
-              ],
-            ),
-            Slider(
-              key: const ValueKey('held'),
-              value: _length.toDouble(),
-              max: _lengths.length - 1,
-              divisions: _lengths.length - 1,
-              onChanged: _working
-                  ? null
-                  : (v) => setState(() => _length = v.round()),
-            ),
+                ],
+              ),
+              const SizedBox(height: 14),
+            ],
+            if (_mine)
+              Text(
+                '${_played.length} ${_played.length == 1 ? 'note' : 'notes'}, '
+                '${_played.map((n) => n.at + n.length).reduce(math.max).toStringAsFixed(1)} s, '
+                'played by the sound as it is now and left to ring out.',
+                style: const TextStyle(color: Look.dim),
+              )
+            else
+              ..._held(),
             if (_working)
               const Padding(
                 padding: EdgeInsets.only(top: 4),

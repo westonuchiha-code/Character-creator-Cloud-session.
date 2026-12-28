@@ -42,6 +42,7 @@ exact number. The arrow at the top undoes your last changes.
   note.
 - **Motion**: two slow or fast wobbles for pitch, filter, loudness and
   more.
+- **Patterns**: it plays by itself from the keys you hold (below).
 - **Connections**: lets anything move anything (below).
 - **Layers**: several sounds at once, or a split keyboard (below).
 - **Two sounds**: turns one sound into another (below).
@@ -53,6 +54,28 @@ exact number. The arrow at the top undoes your last changes.
   a hard gate) and squeeze (punchier and fuller). Each is off at 0.
 - **Voice**: volume, how many notes sound at once, unison (several
   copies stacked for a big sound), glide, drift.
+
+## Patterns
+
+Turn a pattern on and hold keys: the instrument plays them for you, in time.
+**Hold**, above the keys, keeps it going with your hands free.
+
+- **Pattern** says what it makes of the keys. **Up**, **Down**, **Up down**,
+  **As played** and **Random** go through a chord one note at a time.
+  **Together** plays all of them on every step: with one key and the rows
+  below, that is a whole bass line. **Held** leaves your notes alone and only
+  moves knobs in time.
+- Draw on the rows with a finger. **How hard** is each step's touch, and the
+  bottom is a rest. **How high** moves a step up or down. **Held into the
+  next** joins two steps; with one note at a time and some **Glide** (on Voice)
+  it slides. **Moves a knob** turns anything you connect to it.
+- Tap a step, then use **−** and **+** to set it exactly.
+- **Gallop**, **Accents** and the others are ready-made rhythms. **Surprise me**
+  makes a new pattern, **Clear** starts over, and undo brings the last one back.
+- **Tempo**, **Step**, **Swing**, **Octaves**, **Note length**, **Chance** and
+  how many **Steps** there are sit underneath. All layers share the tempo.
+- Echo, chop and both wobbles have **In time**: choose a note length and they
+  follow the tempo.
 
 ## Connections
 
@@ -180,8 +203,13 @@ From the menu (top left):
 
 - **Save this sound to the Locker** keeps it in the Asset Locker so you can open and
   change it later. Its recording is saved with it.
-- **Save it as a WAV sample** makes a file for a game. Choose the note and how
-  long it is held; afterwards it tells you the length, the loudness and
-  whether it clipped.
+- **Save it as a WAV sample** makes a file for a game: a note or a chord held as
+  long as you like, or **What you just played**. The instrument always
+  remembers the last thing you played, up to a pause of four seconds, so you
+  never have to press record first. Afterwards it tells you the length, the
+  loudness and whether it clipped.
+- **A loop that goes round without a gap** holds the notes for 1, 2, 4 or 8 bars
+  at the sound's tempo. The end runs into the beginning, so a game can repeat
+  it for as long as it wants.
 
 What you were making is still there when you open the app again.
