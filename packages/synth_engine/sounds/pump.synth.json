@@ -1,0 +1,21 @@
+{
+  "format": "synth-sound/1",
+  "name": "Water pump",
+  "about": "Push, suck, push, suck",
+  "kind": "Machines",
+  "voice": {"volume": 3.8, "notes": 1, "drift": 0.4},
+  "osc1": {"wave": "triangle", "level": 0.45},
+  "mix": {"noise": 0.75, "colour": 0.5},
+  "filter": {"type": "smooth_band", "cutoff": 420, "envelope": 2, "resonance": 0.35, "keys": 0},
+  "filter2": {"type": "smooth_low", "route": "beside", "cutoff": 300, "keys": 0},
+  "fenv": {"attack": 0.32, "rise": 0.4, "decay": 0.35, "sustain": 0.05, "loop": "on"},
+  "amp": {"attack": 0.3, "rise": 0.3, "decay": 0.4, "sustain": 0.12, "loop": "on", "release": 0.3},
+  "room": {"mix": 0.2, "time": 1.2},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
+  "play": [
+    {"note": "C2", "at": 0, "for": 4, "velocity": 1}
+  ]
+}

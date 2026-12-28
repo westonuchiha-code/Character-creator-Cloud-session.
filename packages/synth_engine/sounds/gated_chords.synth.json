@@ -1,0 +1,25 @@
+{
+  "format": "synth-sound/1",
+  "name": "Chopped hall",
+  "about": "Hold a chord and the hall breathes in threes",
+  "kind": "Patterns",
+  "voice": {"volume": -3.1, "unison": 4, "detune": 13, "spread": 0.9},
+  "osc1": {"wave": "saw", "level": 0.5},
+  "osc2": {"wave": "saw", "level": 0.35, "semis": 12},
+  "filter": {"type": "smooth_low", "cutoff": 1500, "resonance": 0.15, "envelope": 1.6},
+  "fenv": {"attack": 0.14, "rise": 0.6, "decay": 0.06, "sustain": 0.05},
+  "amp": {"attack": 0.12, "rise": 0.6, "hold": 0.04, "decay": 0.05, "sustain": 0, "release": 0.05},
+  "tempo": {"bpm": 124},
+  "arp": {"mode": "together", "length": "1/8d", "gate": 0.95},
+  "room": {"mix": 0.35, "time": 2.4},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "echo.mix", "by": 0.35}
+  ],
+  "play": [
+    {"note": "A2", "at": 0, "for": 4, "velocity": 0.85},
+    {"note": "C3", "at": 0, "for": 4, "velocity": 0.85},
+    {"note": "E3", "at": 0, "for": 4, "velocity": 0.85},
+    {"note": "G3", "at": 0, "for": 4, "velocity": 0.85}
+  ]
+}

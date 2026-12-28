@@ -1,0 +1,21 @@
+{
+  "format": "synth-sound/1",
+  "name": "Night surf",
+  "about": "Waves climb the sand and run back",
+  "kind": "Atmosphere",
+  "voice": {"volume": 4.4, "notes": 2, "unison": 3, "spread": 1, "drift": 0.7},
+  "osc1": {"level": 0},
+  "mix": {"noise": 1, "colour": 0.6},
+  "filter": {"type": "smooth_low", "cutoff": 350, "envelope": 3.2, "keys": 0},
+  "fenv": {"attack": 1.5, "rise": 0.6, "decay": 2.4, "sustain": 0.08, "loop": "on"},
+  "amp": {"attack": 1.5, "rise": 0.5, "decay": 2.4, "sustain": 0.2, "loop": "on", "release": 2},
+  "lfo1": {"shape": "wander", "rate": 0.5, "pan": 0.5, "filter": 0.4},
+  "room": {"mix": 0.2, "time": 2},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "filter.resonance", "by": 0.35}
+  ],
+  "play": [
+    {"note": "C3", "at": 0, "for": 9, "velocity": 0.9}
+  ]
+}

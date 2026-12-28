@@ -1,0 +1,35 @@
+{
+  "format": "synth-sound/1",
+  "name": "Watch room",
+  "about": "Screens hum; something is swept, again and again",
+  "kind": "Atmosphere",
+  "voice": {"volume": -2.4, "notes": 2, "unison": 2, "spread": 1},
+  "osc1": {"wave": "saw", "level": 0.3, "semis": -12},
+  "osc2": {"wave": "sine", "level": 0.35},
+  "mix": {"noise": 0.12, "colour": 0.6},
+  "filter": {"type": "smooth_band", "cutoff": 350, "envelope": 2.6, "resonance": 0.45, "keys": 0},
+  "filter2": {"type": "smooth_low", "route": "beside", "cutoff": 350, "keys": 0},
+  "fenv": {"attack": 1.4, "decay": 0.5, "sustain": 0, "loop": "on"},
+  "amp": {"attack": 0.9, "decay": 1, "sustain": 0.95, "release": 1.6},
+  "room": {"mix": 0.35, "time": 3},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
+  "layers": [
+    {
+      "name": "Far systems",
+      "voice": {"volume": -5, "notes": 4},
+      "osc1": {"wave": "sine", "level": 0.8, "semis": 36},
+      "amp": {"attack": 0.003, "decay": 0.07, "sustain": 0, "release": 0.07},
+      "links": [{"from": "chance", "to": "voice.tune", "by": 0.12}, {"from": "chance", "to": "osc1.pan", "by": 0.8}, {"from": "padx", "to": "filter.cutoff", "by": 0.22}, {"from": "pady", "to": "voice.tune", "by": 0.2}],
+      "echo": {"mix": 0.4, "time": 0.4, "feedback": 0.55},
+      "room": {"mix": 0.6, "time": 4},
+      "tempo": {"bpm": 60},
+      "arp": {"mode": "together", "length": "1/8", "gate": 0.4, "chance": 0.3}
+    }
+  ],
+  "play": [
+    {"note": "C3", "at": 0, "for": 8, "velocity": 0.8}
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "format": "synth-sound/1",
+  "name": "Sonar",
+  "about": "One ping, then the dark answers",
+  "kind": "Machines",
+  "voice": {"volume": 9.2, "notes": 3},
+  "osc1": {"wave": "sine", "level": 0.7},
+  "osc2": {"wave": "sine", "level": 0.2, "cents": 8},
+  "filter": {"type": "smooth_low", "cutoff": 4000},
+  "amp": {"attack": 0.003, "decay": 0.8, "sustain": 0, "release": 0.7},
+  "room": {"mix": 0.5, "time": 6, "size": 1},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
+  "layers": [
+    {
+      "name": "Far answer",
+      "voice": {"volume": 4, "notes": 6, "delay": 1.4},
+      "osc1": {"wave": "sine", "level": 0.7, "cents": -14},
+      "filter": {"type": "smooth_low", "cutoff": 1400},
+      "amp": {"attack": 0.02, "decay": 1.6, "sustain": 0, "release": 1.4},
+      "room": {"mix": 0.8, "time": 7, "size": 1},
+      "links": [{"from": "padx", "to": "filter.cutoff", "by": 0.22}, {"from": "pady", "to": "voice.tune", "by": 0.2}]
+    }
+  ],
+  "play": [
+    {"note": "E5", "at": 0, "for": 0.3, "velocity": 1}
+  ]
+}

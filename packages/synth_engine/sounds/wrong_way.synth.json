@@ -1,0 +1,22 @@
+{
+  "format": "synth-sound/1",
+  "name": "Wrong way",
+  "about": "A falling pair that says: turn round",
+  "kind": "Game effects",
+  "voice": {"volume": -0.3, "notes": 1, "drift": 0, "glide": 0.05},
+  "osc1": {"wave": "pulse", "level": 0.5, "width": 0.35},
+  "osc2": {"wave": "saw", "level": 0.35, "cents": 10},
+  "filter": {"type": "smooth_low", "cutoff": 2200, "resonance": 0.2},
+  "amp": {"attack": 0.004, "hold": 0.16, "decay": 0.06, "sustain": 0.4, "release": 0.06},
+  "tempo": {"bpm": 130},
+  "arp": {"mode": "together", "length": "1/8", "gate": 0.85, "steps": 8},
+  "seq": {"touch": [1, 0.9, 0, 1, 0.9, 0, 0, 0], "shift": [0, -6, 0, 0, -6]},
+  "room": {"mix": 0.12, "time": 0.6},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
+  "play": [
+    {"note": "E4", "at": 0, "for": 1.5, "velocity": 1}
+  ]
+}

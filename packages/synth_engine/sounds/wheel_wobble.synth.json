@@ -1,0 +1,29 @@
+{
+  "format": "synth-sound/1",
+  "name": "Round and round",
+  "about": "A growl that turns like a wheel; the wheel makes it faster",
+  "kind": "Bass",
+  "voice": {"volume": -1.2, "notes": 1, "glide": 0.04, "wheel": 0},
+  "osc1": {"wave": "saw", "level": 0.7},
+  "osc2": {"wave": "pulse", "level": 0.45, "width": 0.3, "semis": -12},
+  "filter": {"cutoff": 260, "envelope": 3.6, "resonance": 0.35, "drive": 0.5},
+  "fenv": {"attack": 0.09, "decay": 0.14, "sustain": 0.05, "loop": "on"},
+  "amp": {"attack": 0.004, "decay": 0.4, "sustain": 0.9, "release": 0.08},
+  "links": [
+    {"from": "wheel", "to": "fenv.decay", "by": -0.2},
+    {"from": "wheel", "to": "fenv.attack", "by": -0.2},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "dirt.drive", "by": 0.3}
+  ],
+  "play": [
+    {"note": "E1", "at": 0, "for": 0.4, "velocity": 0.9},
+    {"note": "E1", "at": 0.5, "for": 0.2, "velocity": 0.6},
+    {"note": "G1", "at": 0.75, "for": 0.22, "velocity": 0.8},
+    {"note": "A1", "at": 1, "for": 0.7, "velocity": 1},
+    {"note": "E2", "at": 1.75, "for": 0.2, "velocity": 0.7},
+    {"note": "D2", "at": 2, "for": 0.4, "velocity": 0.9},
+    {"note": "B1", "at": 2.5, "for": 0.2, "velocity": 0.7},
+    {"note": "A1", "at": 2.75, "for": 0.2, "velocity": 0.6},
+    {"note": "E1", "at": 3, "for": 1, "velocity": 1}
+  ]
+}
