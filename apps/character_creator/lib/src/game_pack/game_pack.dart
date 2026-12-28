@@ -835,6 +835,9 @@ Future<PackResult> writeGamePack(
     final json = '$packEffectsFolder/$name.vfx.json';
     await fs.write('$folder/$png', sheet.png);
     await fs.write('$folder/$json', sheet.json);
+    for (final e in sheet.editable.values) {
+      await fs.write('$folder/$packEffectsFolder/${e.file}', e.bytes);
+    }
     // The racing and fire rigs that use it (a car's extras.racing.rigs
     // and extras.fire.rigs name them), each written once.
     for (final r in sheet.rigs.entries) {
@@ -849,6 +852,11 @@ Future<PackResult> writeGamePack(
       'bytes': sheet.png.length,
       'sidecars': {
         'vfx': {'file': json, 'bytes': sheet.json.length},
+        for (final e in sheet.editable.entries)
+          e.key: {
+            'file': '$packEffectsFolder/${e.value.file}',
+            'bytes': e.value.bytes.length,
+          },
       },
       if (sheet.rigs.isNotEmpty)
         'rigs': [

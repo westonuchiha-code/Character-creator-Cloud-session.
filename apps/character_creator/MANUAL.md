@@ -577,8 +577,9 @@ Pages: **Neck, Own chains, Ears, Wrists, Rings, Bags, Belts, Hair.**
   "Take this one off" removes one.
 - **Ears**: earrings. Long hair can cover the ears.
 - **Wrists, Rings, Bags, Belts** (belts and straps).
-- **Hair**: hair jewels (cuffs, beads, shells). They only show on locs and
-  braids.
+- **Hair**: hair jewels (cuffs, rings, beads, cowrie shells), each in its own
+  colours. Offered on locs, box braids and twists; on other hair (cornrows
+  too: their ends are too short) the page says which hair to pick.
 
 ### Prints
 
@@ -900,8 +901,8 @@ Brushes** (paintbrushes).
 Picking a type starts from its first ready-made design. Ready-made ones are
 in **Load sword or shield** (Start menu, page 1).
 
-A weapon can have up to 8 different colours of its own at once; the same
-colour on several parts counts once.
+Every part of a weapon can have colours of its own at once, all of them
+different if you like.
 
 Then one category per part:
 
@@ -2685,7 +2686,8 @@ has a second look, **Photo**: its leaves, needles, bark and stone use
 grain from the owner's own photos instead of the painted pattern (pick
 it with the look switch, like any object with two looks). The painted
 look stays the default. Grass, reeds, ferns, tulips, daisies, sunflowers
-and flower spikes look the same in both. The ground list also has five
+and flower spikes look the same in both, so their page says so instead
+of offering the switch. The ground list also has five
 photo grounds:
 **Park grass**, **Bare earth**, **Leaf litter**, **Stony gravel** and
 **Pavement slabs**, laid without a visible repeat like the others. Both
@@ -4710,7 +4712,7 @@ it can be rebuilt. Full details: `EXPORTS.md`.
 | Export 3D model with props | The `.glb` and, in a folder, each prop its moves hold (a potion bottle...) as its own `.glb` |
 | Export with separate equipment | The character without hats, glasses, bags and so on, and each of those as its own `.glb`, in a folder |
 | Export equip set | The character in its underclothes, and every garment worn by it and by the saved characters you tick, fitted to it, each its own `.glb`, with `equip.json` listing them, in a folder (see "Equip set" below) |
-| Export held sword / shield (.glb) | What it carries, each as its own `.glb` |
+| Export held sword / left-hand sword / shield (.glb) | What it carries, each as its own `.glb` |
 | Export picture (.png) | A 1024-pixel picture in the Pose you picked |
 
 The character `.glb` has a 17-joint skeleton, attach points for weapons and

@@ -738,12 +738,9 @@ class EffectsPageState extends State<EffectsPage>
   }
 
   void _exportEmote(String name, String dir) {
-    final s = emoteSprite(name);
-    File(p.join(dir, 'emote_$name.png'))
-        .writeAsBytesSync(encodePng(emoteSheet(s)));
-    File(p.join(dir, 'emote_$name.vfx.json')).writeAsStringSync(
-      const JsonEncoder.withIndent('  ').convert(emoteSidecar(name, s)),
-    );
+    for (final e in emoteFiles(name).entries) {
+      File(p.join(dir, e.key)).writeAsBytesSync(e.value);
+    }
   }
 
   Future<void> _export(

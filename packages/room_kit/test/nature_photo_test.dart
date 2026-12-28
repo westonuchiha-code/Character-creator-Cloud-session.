@@ -50,6 +50,33 @@ void main() {
     }
   });
 
+  test('a second look drawn as the first is marked alike, and no other', () {
+    for (final t in roomObjects) {
+      if (t.tags.swap == null) continue;
+      final alike = t.shape().parts.every(
+        (p) => (p.altTex == null || p.altTex == p.tex) && p.inLooks == null,
+      );
+      expect(t.tags.swapAlike, alike, reason: t.id);
+    }
+    // In the file too.
+    var d = _yard();
+    final (next, why) = placeObject(d, 'ntFern', 2, 12, 0);
+    expect(next, isNotNull, reason: why);
+    d = next!;
+    final fern = d.objects.last.id, tree = d.objects.first.id;
+    final j = glbJson(exportRoomGlb(d));
+    Map swapOf(String id) {
+      final x = (j['nodes']! as List)
+          .map((n) => (n as Map)['extras'])
+          .whereType<Map>()
+          .firstWhere((x) => x['id'] == id && x['logic'] != null);
+      return (x['logic'] as Map)['swap'] as Map;
+    }
+
+    expect(swapOf(fern), {'alt': 'Photo', 'alike': true});
+    expect(swapOf(tree), {'alt': 'Photo'});
+  });
+
   test('the photo grounds are offered and laid without a repeat', () {
     for (final id in ['phGrass', 'phEarth', 'phLitter', 'phStones']) {
       expect(groundFirst, contains(id));

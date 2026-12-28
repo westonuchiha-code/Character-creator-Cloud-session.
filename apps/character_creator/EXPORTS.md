@@ -5108,7 +5108,7 @@ What comes off (character_kit's `equipmentSlots`), and what stays:
 | `back` | bags and backpacks (they lean on the spine and chest or hips; made rigid on the one they follow most: `rigidFrom` lists what they leaned on) | `back`, or `waist` for a bum bag |
 | `wrists` | bracelets, watches, cuffs | `forearm_L` / `forearm_R` |
 | `hands` | rings | `hand_L` / `hand_R` |
-| stays in the character | clothes, shoes and socks (they bend), neck chains and chokers (they lie over the chest and neck as it bends), belts and wallet chains (hips and spine), jewels on locs (painted on the hair) | |
+| stays in the character | clothes, shoes and socks (they bend), neck chains and chokers (they lie over the chest and neck as it bends), belts and wallet chains (hips and spine), jewels on locs, box braids and twists (painted on the hair) | |
 
 The character `<name>.glb` is the plain character export without those
 items (every other mesh exactly as in the plain export). Its extras add
@@ -5211,8 +5211,10 @@ is waved, or hide nothing and wave the whole flag by the arm, or put
 its own cloth on the pole using `clothHoist`, `clothFly` and `checks`.
 Checked by `packages/character_kit/test/race_flag_test.dart`.
 
-A weapon has room for 8 different colours of its own at once: from the 9th
-on a part keeps its own look, on the stage as in the file.
+Every colour zone of a weapon can have a colour of its own, all different:
+its picture has room for 22, more than any weapon has zones. The picture
+stays 512 x 512, and nothing moves on it with 8 own colours or fewer.
+Checked by `packages/character_kit/test/weapon_zones_test.dart`.
 
 ## Every option of a character and a weapon is in its files
 
@@ -5537,7 +5539,8 @@ Grid: the room's middle is x = z = 0, the floor y = 0, the back wall at
 Tags: `light` (glows while on), `seat` (sit spots), `surface` (things
 can stand on it), `container` (a part opens; holds contents), `storage`
 (holds contents, nothing opens: a fridge, lockers, a storage box),
-`swap` (a second look, flag `alt`), `sound` (plays a clip when used),
+`swap` (a second look, flag `alt`; with `alike: true` it is drawn as the
+first: nothing to switch), `sound` (plays a clip when used),
 `trigger` (a wall switch, floor button, lever or key: used, it works
 what it links to), `readable` (a sign, book, poster or note: it has
 `text`). Doors (`door`) are openings. Stacking: one level, a small thing
@@ -5972,8 +5975,10 @@ Nature pieces have two looks: their own (painted) and **Photo**
 (`swap: 'Photo'`, the object's state `alt: true`), whose leaves, needles,
 bark and stone use the `tex:np_*` pictures (grain from the owner's photos)
 instead of `tex:nt_*`. As with every object with looks, both are in the
-.glb (`<id>_look_0`, `<id>_look_1`, the one not shown hidden). The photo
-grounds (`phGrass`, `phEarth`, `phLitter`, `phStones`, `phSlabs`) are
+.glb (`<id>_look_0`, `<id>_look_1`, the one not shown hidden). Grass,
+reeds, ferns and the flowers have no leaf, bark or stone for the grain
+to go on: their `swap` says `alike: true`, and both looks are the same.
+The photo grounds (`phGrass`, `phEarth`, `phLitter`, `phStones`, `phSlabs`) are
 painted into the terrain's own pictures like every ground and named in
 `terrain.grounds` (`packages/room_kit/test/nature_photo_test.dart`).
 
@@ -8623,7 +8628,9 @@ to: `summon_rise`, `summon_portal`, `summon_gather`, `summon_swirl`,
 `summon_materialise`; and with a car every racing and fire effect, with
 the rigs its seats take) are listed as things
 of `kind` `effect`: `name`, `file` (the flipbook sheet PNG), `bytes`,
-`sidecars.vfx` (the `.vfx.json` beside it: the Effects section below),
+`sidecars.vfx` (the `.vfx.json` beside it: the Effects section below; an
+emote also `sidecars.pixelforge`, its sprite to edit, and
+`sidecars.palette`),
 as the Effects page writes them, as authored (untinted, not voxel), and
 `rigs` when it uses any: `[{file, bytes, effects}]`, each rig's file and
 the effects it is for.
@@ -10243,9 +10250,13 @@ Same sidecar format, with `kind: "emote"`, `blend: "alpha"`, `loop: false`,
 `offsetAboveHeadMetres` (put the pivot that far above the head top).
 `emote_<name>.pixelforge.json` is the same emote as a Pixel Forge sprite
 (open it there to edit); `genesis_emotes.palette.json` is the palette.
+The Effects page and a game pack write all four.
 
-Next step: an "Effects" page in the Creator to preview, tune and export
-these (and more effects: flames, lightning, ice).
+Every effect in every colour, flat and in voxels, every emote and every
+paint and mud splatter is exported and read back by
+`apps/character_creator/test/every_option_effects_test.dart`: a new option
+that does not reach its files fails there. A colour named after what an
+effect is made in is the same picture as "as made".
 
 ## Energy attacks
 
@@ -10674,7 +10685,8 @@ Checked by `apps/character_creator/test/font_export_test.dart`: every
 font read back from `fonts.json` alone (the .ttf parses with whole
 checksums and maps every character; every `chars` box lies in the sheet
 and holds exactly the font's dots; the `.fnt` has the same glyphs), the
-Fonts page driven with a controller, and the fonts in a game pack.
+Fonts page driven with a controller, and the fonts in a game pack. Every
+font picked by itself on the page: `every_option_fonts_test.dart`.
 
 ## Game UI: `<name>.png` + `<name>.ui.json` + `<name>.pixelforge.json`
 
@@ -10731,7 +10743,8 @@ with their own colours about 500 KB once, a racing HUD style about 2.5 MB
 together is the whole kit; the files are the ones the Game UI page
 writes) and `apps/character_creator/test/pack_ui_test.dart` (a theme and
 a style packed and read back from `pack.json`: every picture the size its
-description says).
+description says). Every piece in every theme and style, exported from
+the page and read back dot for dot: `every_option_game_ui_test.dart`.
 
 Fitting pieces together: a bar fill (`bar_fill`, frames `hp`, `hp_low`,
 `mp`, `time`, `exp`) goes 2 dots inside a `bar_frame`, 4 dots high,
