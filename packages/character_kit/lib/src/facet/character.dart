@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 import 'package:engine3d/engine3d.dart';
 
 import 'ankle.dart';
+import 'attach_points.dart';
 import 'body.dart';
 import 'body_blood.dart';
 import 'body_blood_glb.dart' show BloodLift;
@@ -633,6 +634,9 @@ class FacetCharacter {
     final map = BodyBloodMap(
       {for (final e in model.bindJoints.entries) e.key: point(e.value)},
       headTop: (0, s.height, s.headZ),
+      eyes: point(facetFacePoint(s)),
+      mouth: facetMouthBelow(s),
+      brows: facetBrowAbove(s),
     );
     final surface = Surface(
       texture: picture,

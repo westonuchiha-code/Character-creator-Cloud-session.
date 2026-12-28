@@ -36,7 +36,7 @@ import 'package:vfx_kit/vfx_kit.dart'
 
 import '../blood_files.dart';
 import '../cars/car_controller.dart' show carFromBytes;
-import '../cars/car_render.dart' show carGlbJob;
+import '../cars/car_render.dart' show carGlbActsJob, carGlbJob;
 import '../exports.dart';
 import '../fonts/font_export.dart';
 import '../icons.dart' show inventoryIconSize;
@@ -97,8 +97,13 @@ const _sidecarNames = {
 };
 
 /// One thing to pack, sent to the background: its pack kind, its design
-/// as the Locker keeps it, and the look's index.
+/// as the Locker keeps it, and the look's index. ([packActingCar]: a car
+/// with its feelings.)
 typedef PackJob = (String kind, Uint8List design, int look);
+
+/// The [PackJob] kind of a car with its feelings and moves in its .glb
+/// (EXPORTS.md, Cars: Feelings and moves), where a pack is made with them.
+const packActingCar = 'car with feelings';
 
 /// One thing's files: its .glb, its sidecars by the suffix that
 /// replaces `.glb` (`.clips.json`, `.item.json`, `.vehicle.json`) and
@@ -185,9 +190,12 @@ PackFiles packThingJob(PackJob job) {
         sidecars: {'.vehicle.json': utf8.encode(vehicleSidecar(m))},
         companions: const [],
       );
-    case 'car':
+    case 'car' || packActingCar:
+      final j = carFromBytes(bytes).toJson();
       return (
-        glb: carGlbJob((carFromBytes(bytes).toJson(), look)),
+        glb: kind == packActingCar
+            ? carGlbActsJob((j, look, true, true))
+            : carGlbJob((j, look)),
         sidecars: const {},
         companions: const [],
       );
@@ -425,7 +433,8 @@ Set<String> clipEffects(Map<String, Object?> json) {
 /// The library effects a car's file ([json]: its glTF) names: those of
 /// every racing rig laid out for its seats (`racing.rigs`: tyre smoke,
 /// spray, sparks, boost, damage smoke, debris, the wreck) and, where it
-/// says where fires sit (`fire`), every fire with its rigs' parts.
+/// says where fires sit (`fire`), every fire with its rigs' parts; and
+/// what its feelings and moves play (`acts`), their emotes too.
 Set<String> carEffects(Map<String, Object?> json) {
   final extras = (json['extras'] as Map?) ?? const {};
   final prefixes = [
@@ -441,6 +450,17 @@ Set<String> carEffects(Map<String, Object?> json) {
           for (final r in rigs)
             for (final c in r.cards) c.effect,
         ],
+    if (extras['acts'] case {'list': final List acts})
+      for (final a in acts.cast<Map>()) ...[
+        for (final e in a['effects'] as List) (e as Map)['effect'] as String,
+        if (a['emote'] case {'id': final String id}) 'emote_$id',
+        // (Its washers' water.)
+        if (a['washers'] case {'drops': {'effect': final String drops}}) ...[
+          'washer_jet',
+          'washer_splash',
+          drops,
+        ],
+      ],
   };
 }
 
@@ -504,7 +524,9 @@ typedef PackEffectBuilder = Future<PackEffect> Function(String name);
 /// picked), also gets the energy attacks' effects, once, in `energy/`.
 /// With [uiThemes] or [uiStyles] (ids of game_ui_kit's themes and racing
 /// HUD styles), those Game UI pieces go in `ui/`, with `ui.json`.
-/// With [fonts], our own pixel fonts go in `fonts/` (each a .ttf and a
+/// With [carActs], each car has its feelings and moves in its .glb, and
+/// the effects they play are in the pack; a game that only drives them
+/// does without. With [fonts], our own pixel fonts go in `fonts/` (each a .ttf and a
 /// glyph sheet with its metrics, and `fonts.json`: font_export.dart).
 /// Each of [places] (whole buildings and dungeons: place_export.dart)
 /// goes in a folder of its own, `places/<name>/`: its join file, every
@@ -528,6 +550,7 @@ Future<PackResult> writeGamePack(
   List<RoomBuilding> places = const [],
   bool energy = false,
   bool fonts = false,
+  bool carActs = false,
   List<String> uiThemes = const [],
   List<String> uiStyles = const [],
   PackPortraits? portraits,
@@ -587,7 +610,12 @@ Future<PackResult> writeGamePack(
     final dir = packKinds.firstWhere((k) => k.$1 == t.kind).$3;
     final PackFiles files;
     try {
-      files = await build((t.kind, t.design, look.index));
+      final acting = carActs && t.kind == 'car';
+      files = await build((
+        acting ? packActingCar : t.kind,
+        t.design,
+        look.index,
+      ));
     } catch (e) {
       failed.add('${t.name} (${t.kind})');
       listed.add({'name': t.name, 'kind': t.kind, 'error': '$e'});

@@ -944,7 +944,14 @@ final List<MonsterCategory> dogCategories = [
       MonsterPage(
         'Colours',
         'full',
-        (c) => [for (final ch in c.type.channels) _channel(c, ch)],
+        (c) => [
+          for (final ch in c.type.channels)
+            // (A colour nothing on it wears says so instead.)
+            if (_dogColourOff(c, ch.id) case final why?)
+              ?(why.isEmpty ? null : NoteRow(why))
+            else
+              _channel(c, ch),
+        ],
       ),
     ],
     const ['colours'],
@@ -1135,6 +1142,20 @@ ChoiceRow? _slot(MonsterCtx ctx, String id, String view) {
 /// changes that part is offered only then.
 bool _has(MonsterCtx ctx, String slot) =>
     !const {'none', 'hidden', 'off'}.contains(ctx.d.parts[slot]);
+
+/// Why the colour [channel] shows on nothing of this dog or cat (empty:
+/// the row before says it); null when it shows.
+String? _dogColourOff(MonsterCtx c, String channel) => switch (channel) {
+  'points' when !_has(c, 'points') =>
+    'It has no ${c.type.channel('points')!.label.toLowerCase()}: pick some '
+        'on the Markings page (Body).',
+  'collar' when !_has(c, 'collar') =>
+    'It has no collar: pick one on the Collar page (Body).',
+  'tag' when !_has(c, 'collar') => '',
+  'collar' when c.d.parts['collar'] == 'chain' =>
+    'A chain collar is all metal: Tag and studs colours it.',
+  _ => null,
+};
 
 NumberRow? _slider(MonsterCtx ctx, String id) {
   final s = ctx.type.slider(id);

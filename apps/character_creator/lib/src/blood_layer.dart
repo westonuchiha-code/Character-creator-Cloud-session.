@@ -174,9 +174,11 @@ Future<void> putBloodOn(FacetCharacter c, BloodWear? worn) async {
   final pic = spatterTint(bodyBloodPicture(look));
   final argb = Uint32List(pic.width * pic.height);
   for (var i = 0; i < argb.length; i++) {
-    final p = pic.rgba, a = p[i * 4 + 3] > 127 ? 255 : 0;
+    final p = pic.rgba, a = p[i * 4 + 3];
     if (a == 0) continue;
-    argb[i] = a << 24 | p[i * 4] << 16 | p[i * 4 + 1] << 8 | p[i * 4 + 2];
+    // (Premultiplied, as pictures are drawn.)
+    int ch(int k) => (p[i * 4 + k] * a / 255).round();
+    argb[i] = a << 24 | ch(0) << 16 | ch(1) << 8 | ch(2);
   }
   final image = await imageFromArgb(argb, pic.width, pic.height);
   c.wearBlood(

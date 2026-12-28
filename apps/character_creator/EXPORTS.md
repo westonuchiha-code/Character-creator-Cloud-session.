@@ -4069,7 +4069,11 @@ a game that wants none hides the nodes.
 The water itself is two effects from the Effects screen (vfx_kit,
 `washer.dart`): **`washer_jet`**, its pivot at `position`, turned along
 `direction`, and **`washer_splash`** at `lands`, laid on the glass (facing
-`out`, its top up the slope). Both loop while the washers run. When they
+`out`, its top up the slope). Both loop while the washers run. A third is
+the water as it lies there, landing, creeping down and drying in two
+seconds: **`washer_drops`**, played once, laid on the glass with its pivot
+at the middle of `glass`; draw only what is on the glass and what no blade
+has wiped yet (`blades`). When they
 run, how fast the wipers go and whether rain starts them is the game's.
 
 Checked by `packages/car_kit/test/wipers_test.dart` on every body, driven
@@ -4077,16 +4081,52 @@ from either side, with every roof and nose: on the glass and inside its
 edges all the way over, the two never meeting, the jets landing where
 they say, and the same read back from the file.
 
+#### Cars: Lifted high
+
+A car on High lift or Sky lift (300 or 370 mm over stock) has suspension
+of its own under it, as nodes of its own:
+
+| Node | |
+|---|---|
+| `axle.<wheel>` (`axle.front.right`...) | that wheel's half of its axle, with the shock's rod; `extras.axleOf` says whose. It stays with its wheel: raise and lower it by as much as the wheel's hub, do not steer or roll it |
+| `lift.springs`, `lift.arms`, `lift.shafts` | the coils, the arms and the shafts: they stay with the body |
+
+The shock's rod slides inside its spring as the two move apart, so
+suspension travel needs nothing more. How far a wheel can rise is in
+`extras.tyres.wheels.<wheel>.room`, as on every car. A car at any other
+height has none of these nodes.
+
 ### Cars: Feelings and moves
 
-A car saved on its own as a `.glb` can act: 107 clips, the same names on
+A car saved on its own as a `.glb` can act: 131 clips, the same names on
 all nine bodies (Save menu, **Feelings in .glb**; off, the file is the
 plain one described above). Every mood the characters have (`happy`,
 `laughter`, `sadness`, `rage`...), every status effect (`status_burning`,
 `status_blinded`, `status_healing`..., `poisoned`, `asleep`,
-`knocked_out`), and `attack` and `hurt`. A body without a part an act uses
-(a bonnet, a back door) leaves that part of it out. **Cars in a game pack
-do not have them.**
+`knocked_out`), `attack` and `hurt`, and its moves in a turn-based battle
+(below). A body without a part an act uses
+(a bonnet, a back door) leaves that part of it out. A game pack's cars
+have them only when **Feelings and moves of each car packed** is ticked,
+with every effect and emote they play in `effects/`: a racing game that
+only drives its cars goes without (about 1 MB less a car).
+
+**In a turn-based battle** (`group` `battle`, 24 clips; the car faces its
+enemy along +Z):
+
+| Clips | |
+|---|---|
+| `battle_enter`, `battle_idle`, `battle_step_up_and_back`, `battle_flee` | drives in and stops; waiting its turn; up to the enemy and back; away |
+| `battle_attack_jab`, `battle_attack_tail`, `battle_attack_doors`, `battle_attack_stomp`, `battle_special` | attacks: bumper, tail swung round, doors, front wheels; its big one |
+| `battle_cast_charge`, `battle_cast` | gathering a spell; letting it go. The car's part only: start the game's own spell at `release` |
+| `battle_block_magic`, `battle_summon`, `battle_use_item`, `battle_throw_item` | the game brings the item, and what is summoned |
+| `battle_hit_heavy`, `battle_knocked_back`, `battle_dodge` | |
+| `battle_limit_break`, `battle_revive`, `battle_level_up` | |
+| `battle_victory_donuts`, `battle_victory_three_wheel`, `battle_victory_doors` | three ways to win |
+
+A light hit is `hurt`, going down is `knocked_out`. Where a clip drives
+(in, up, away) it is `act.move` that goes: the car's own node stays put,
+so a game that wants the car to stay where a clip left it moves the car's
+node there as the clip ends.
 
 **The nodes.** The clips move these, all under the car's own node, which
 is left to the game to place and drive:
@@ -4097,10 +4137,12 @@ is left to the game to place and drive:
 | `act.body` | the body on its springs, with everything on it (doors, seats, glass, lamps) |
 | `act.corner.<wheel>` | at each hub (`front.right`...): what steers, and hangs down when the car jumps |
 | `act.roll.<wheel>` | under it: the wheel, rolling, in all its tyre states |
+| `act.hold.*` | under those two; never move: they let each wheel and calliper keep its own place in its node |
+| `act.axle.<wheel>` | only on a car lifted high (Cars: Lifted high): its half of the axle, up and down with the wheel, never steered; named by `corners.<wheel>.axle` |
 
-So in such a file **a wheel's place is its corner's** and its own
-`translation` is 0: find a hub by the wheel's place in the car, not by its
-node's `translation`. With no clip playing everything stands where it does
+So **a wheel's own node still says where its hub is** in the car, the same
+as in a plain file: what drives a plain car drives this one. A driver sat
+in the car goes under `act.body` to rock with it. With no clip playing everything stands where it does
 in the plain file. Doors, bonnet, back door, wipers and pop-up lamps are
 moved on their own nodes. A clip holds only what it moves: put the rest
 back as saved when you change clips.
@@ -4110,22 +4152,24 @@ seconds):
 
 | Field | |
 |---|---|
-| `points` | where effects start: `nose`, `roof`, `mid`, `exhaust`, `rearWheel`, `screen` are places in `act.body`; `ground` is the ground under the car |
+| `points` | where effects start: `nose`, `roof`, `mid`, `exhaust`, `rearWheel`, `screen`, `lampLeft`, `lampRight` (its head lamps) are places in `act.body`; `ground` is the ground under the car |
 | `corners` | each wheel's two nodes and its `room`: how far it can go up into its arch. No clip goes further |
+| `strands` | what holds the car down in a clip that has `strands`: each `from` a place in `act.body` `to` a peg on the ground (the car's own space, it does not move). Draw a pale line from one to the other, about 3 cm thick, or a rope, a web, a chain |
 | `list` | one entry a clip, below |
 
 | In `list` | |
 |---|---|
-| `clip`, `group`, `seconds`, `loops` | `group`: `feeling` or `status`. `loops: false`: it does not end as it began; hold its last pose |
+| `clip`, `group`, `seconds`, `loops` | `group`: `feeling`, `status` or `battle`. `loops: false`: it does not end as it began; hold its last pose |
 | `lights` | which lamps are on from each time `at`: `beam` (`off`, `parking`, `low`, `high`), `brake`, `reverse`, `fogs`, `indicate` |
 | `effects` | effects from the Effects screen: `effect`, `at` (when it starts), `until`, `point` with `offset` (along the car as it stands on the ground), `scale`, `tint` and `opacity`, `rate` (how fast it plays), `aim` (which way it points), `drift` (metres a second it moves on by). `follows`: it stays on the car; otherwise it stays where it began. `behind`: the car hides it, and the ground hides what of it would be under the ground. `inside`: seen through the windows only. `flat`: it lies on the ground (see `cast_circle_flat`) |
 | `fogPink` | how far the fog lamps glow pink (its blush), as `[[seconds, 0..1], ...]`: only on a car with fog lamps |
 | `grey`, `tint` with `tintColor`, `flash` | the car's colour drained, laid over with a colour, and whitened by a hit, each 0..1 over time |
 | `emote` | the emote (`id`, the Effects screen's) over `roof`, and its `size` over time |
-| `tears`, `fountain`, `bubble`, `strands` | how strong its tears are from its head lamps (thrown up in two arcs with `fountain`), a sleeper's bubble (its radius), the strands holding it down |
-| `washers` | its washers spray from `at`, the wipers (in the clip) go from `wipeFrom`: Cars: Wipers has the water |
+| `bubble`, `bubbleFrom` | a sleeper's bubble: its radius over time, and where it comes out |
+| `strands` | how much of the strands above is there, 0..1 over time |
+| `washers` | its washers spray from `at`, the wipers (in the clip) go from `wipeFrom`, and `drops` is the water lying on the glass from its `at`: Cars: Wipers has all three |
 | `release` | in a casting clip: when, and where off which `point`, the spell leaves the car. The clip has no spell in it: start the game's own there |
-| `fireArrows`, `tyreMarks` | when little arrows of fire leave its exhaust; the rubber its rear wheels leave from `from` on, and how much of it is still there |
+| `tyreMarks` | the rubber its rear wheels leave from `from` on, and how much of it is still there |
 
 None of it has to be used: the clips stand on their own. When a car feels
 what, and what a status does, is the game's.
@@ -8494,7 +8538,7 @@ is added to the folder's name rather than writing into another).
   rooms/<name>.glb, <name>.skid_<set>.png      (its grounds' skid marks)
   items/<name>.glb, <name>.item.json
   vehicles/<name>.glb, <name>.vehicle.json
-  cars/<name>.glb
+  cars/<name>.glb                               (with their feelings when "Feelings and moves of each car packed" is ticked)
   monsters/<name>.glb, <name>.picture_<look>.png, <name>.icon_<look>.png, <name>.icon32_<look>.png
   characters/<name> - prop - <prop>.glb         (the held props its clips show)
   characters/<name> - carried <slot>.glb        (the weapons and shield it carries)
@@ -9160,8 +9204,11 @@ effect:
   each with its `_end` view; `splash_shallows`, `water_wake`;
 - trails a game drops along the car's path: `trail_smoke`, `trail_dust`,
   `trail_mist`, `trail_powder`;
-- a windscreen washer's water: `washer_jet`, `washer_splash` (Cars:
-  Wipers);
+- a windscreen washer's water: `washer_jet`, `washer_splash`,
+  `washer_drops` (Cars: Wipers);
+- what a car's feelings use: `tears_light`, `tears_heavy`,
+  `tears_fountain` and `boost_arrow`, a little arrow of fire (Cars:
+  Feelings and moves);
 - debris: `debris_glass`, `debris_plastic`, `debris_metal`,
   `debris_sparks`;
 - the wreck: `wreck_flash`, `wreck_fireball`, `wreck_shockwave`,
@@ -9173,8 +9220,9 @@ Each sidecar's `anchor` names the car seat it belongs on: `bonnet` (the
 damage smoke: the `panel` seat), `exhaust` (boost, nitro, backfire: a
 `pipe` tip), `tyreContact` (tyre smoke, spray, trails: a `tyre` seat),
 `scrape` (a `scrape` seat), `impact` (debris: a break-off piece's
-`impact`), `wreck` (the `wreck` seat), and `washer` (no racing seat:
-`gameData.wipers.washers`, Cars: Wipers); Cars: Racing seats says where
+`impact`), `wreck` (the `wreck` seat), and two that are no racing seats:
+`washer` (`gameData.wipers.washers`, Cars: Wipers) and `headLamp` (tears:
+`lampLeft` and `lampRight`, Cars: Feelings and moves); Cars: Racing seats says where
 each is on a car.
 
 On a car they are laid out as **racing rigs**, like the fire rigs: many
@@ -9928,6 +9976,15 @@ A character's .glb carries every picture and a ready material for each
 | `parts` | each body part's place in the pictures (`rect` x, y, w, h in texels) and how many texels go once round it (`around`; the first quarter or so comes again after that, so paint both) |
 | `worn` | the blood the design wears, if any (`look`, `colour`, `dried`, `opacity`) |
 
+**On faces** (`face`, `head_wound`, `nose`) the blood is thin: many texels
+are partly see-through, so blend the picture, never cut it out at half
+alpha. The pictures' head rows are lined up with each character's own
+brows, eyes and mouth (0.48, 0.6 and 0.739 of the way down the head's
+`rect`), so a cut lip is on the lip on every head. The `face` attach node
+says where those are for anything else a game puts there: it is between
+the eyes, `extras.mouthBelow` metres straight above the mouth and
+`extras.browAbove` metres under the brows.
+
 **To put blood on in a game:** draw each mesh in `meshes` a second time
 with the look's material (Godot: `material_overlay` with a small shader that
 reads `UV2`, its own materials take colour from the first set only;
@@ -9945,7 +10002,7 @@ together, e.g. a hand shape and its blood). They share the material
 The looks, smallest first: `shot_chest`, `shot_belly`, `shot_shoulder`,
 `shot_back`, `shot_arm`, `shot_leg`, `shots` (three), `wiped_shirt`,
 `wiped_legs`, `hand_print`, `slash_chest`, `stab_side`, `claw_chest`,
-`cut_arm`, `cut_cheek`, `cut_brow`, `split_lip`, `cough`, `knuckles`,
+`cut_arm`, `cut_cheek`, `split_lip`, `cough`, `knuckles`,
 `knees`, `specks`; bigger, a place each: `hands`, `face`, `head_wound`,
 `nose`, `chest`, `belly`, `back`, `arms`, `legs`, `feet`; the whole body:
 `light`, `medium`, `heavy`, `drenched`.

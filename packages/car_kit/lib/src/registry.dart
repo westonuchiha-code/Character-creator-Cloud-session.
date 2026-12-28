@@ -58,8 +58,13 @@ class CarOption {
     this.requiresAny = const {},
     this.requiresWhy = '',
     this.combo,
+    this.rare = false,
   });
   final String id, label, note;
+
+  /// Left out of a shuffle of everything (a car lifted sky high): only
+  /// by shuffling its own area.
+  final bool rare;
 
   /// Why it does not go with [d]'s other choices, where that takes more
   /// than [requires] can say (null: it does).
@@ -1530,6 +1535,13 @@ abstract final class CarKit {
       const CarOption('stock', 'Stock'),
       for (final w in tyreWidths) CarOption('$w', '$w mm'),
     ], area: 'wheels'),
+    CarSlot(
+      WheelSlots.height,
+      'Tyre height',
+      [for (final e in tyreHeights.entries) CarOption(e.key, e.value.$1)],
+      area: 'wheels',
+      sparse: true,
+    ),
     CarSlot(WheelSlots.offset, 'Offset', [
       for (final e in wheelOffsets.entries) CarOption(e.key, e.value.$1),
     ], area: 'wheels'),
@@ -1537,7 +1549,15 @@ abstract final class CarKit {
       for (final e in wheelCambers.entries) CarOption(e.key, e.value.$1),
     ], area: 'wheels'),
     CarSlot(WheelSlots.ride, 'Ride height', [
-      for (final e in rideHeights.entries) CarOption(e.key, e.value.$1),
+      for (final e in rideHeights.entries)
+        CarOption(
+          e.key,
+          e.value.$1,
+          rare: e.value.$2 >= liftKitFrom * 1000,
+          note: e.value.$2 >= liftKitFrom * 1000
+              ? 'The suspension shows under it'
+              : '',
+        ),
     ], area: 'wheels'),
     CarSlot(WheelSlots.brakes, 'Brakes', [
       for (final b in Brakes.values) CarOption(b.name, b.label),
@@ -2226,6 +2246,10 @@ abstract final class CarKit {
       0xFF6FD070,
       0xFFB8A2E0,
     ], area: 'engine'),
+    CarChannel(suspensionColour, 'Suspension', 0xFFF2C230, [
+      0xFFF2C230, 0xFFE8742A, 0xFFC8302C, 0xFF3C6EE0, 0xFF8CCB3C, //
+      0xFFD8306C, 0xFF2AA8A0, 0xFF7A4AD8, 0xFFF2EEE4, 0xFF2E3036,
+    ], area: 'wheels'),
     CarChannel(WeaponFinish.channel, 'Weapon paint', 0xFFE8742A, [
       0xFFE8742A, 0xFFF2C230, 0xFFD8306C, 0xFF7A4AD8, 0xFF2AA8A0, //
       0xFF3C6EE0, 0xFF8CCB3C, 0xFFC8302C, 0xFFF2EEE4, 0xFF2E3036,
@@ -2764,6 +2788,7 @@ abstract final class CarKit {
       mountsOf(bodyOf(d)).arches,
       widen: flares.widen,
       widest: Overfenders.values.every((o) => o.widen <= flares.widen),
+      sill: bodyOf(d).clearance,
     );
   }
 
@@ -2778,13 +2803,19 @@ abstract final class CarKit {
   /// The slots that can cure each kind of wheel problem, in the order
   /// they are tried.
   static const _cures = {
-    'tall': [WheelSlots.size, WheelSlots.ride, WheelSlots.tyre],
+    'tall': [
+      WheelSlots.height,
+      WheelSlots.size,
+      WheelSlots.ride,
+      WheelSlots.tyre,
+    ],
     'poke': [WheelSlots.offset, WheelSlots.width, WheelSlots.camber],
     'inner': [WheelSlots.camber, WheelSlots.offset, WheelSlots.width],
     'lock': [
       WheelSlots.offset,
       WheelSlots.width,
       WheelSlots.ride,
+      WheelSlots.height,
       WheelSlots.size,
       WheelSlots.tyre,
       WheelSlots.camber,
@@ -2805,6 +2836,7 @@ abstract final class CarKit {
         WheelSlots.width => w.width * 1000,
         WheelSlots.offset => w.offset * 1000,
         WheelSlots.ride => w.ride * 1000,
+        WheelSlots.height => w.radius * 1000,
         WheelSlots.camber => w.camber * 180 / math.pi,
         _ => s.options.indexWhere((x) => x.id == o).toDouble(),
       };
@@ -2838,6 +2870,8 @@ abstract final class CarKit {
                 _distance(out, s, a.id).compareTo(_distance(out, s, b.id)),
           );
         for (final o in options) {
+          // (Never sky high to make room for a wheel: that is asked for.)
+          if (o.rare) continue;
           final t = out.withPart(id, o.id);
           final p = wheelFit(t);
           final cured = !p.any((x) => x.kind == first.kind);
@@ -2878,7 +2912,10 @@ abstract final class CarKit {
       // are picked first.)
       final pool = [
         for (final o in s.options)
-          if (fitProblem(o, body) == null && comboProblem(out, o) == null) o,
+          if (!(area == null && o.rare) &&
+              fitProblem(o, body) == null &&
+              comboProblem(out, o) == null)
+            o,
       ];
       // (A sparse slot: left at its start half the time.)
       final pick = pool[r.nextInt(pool.length)].id;
