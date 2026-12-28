@@ -302,8 +302,13 @@ extension _Ps2Garments on Ps2Model {
   );
 
   // The waist with nothing over it, and the trousers from their belt down
-  // ([from]: only what is lower than this).
-  void _bareWaist(_Row row, {double from = double.infinity}) {
+  // ([from]: only what is lower than this; [off]: how far their top stands
+  // off the hip).
+  void _bareWaist(
+    _Row row, {
+    double from = double.infinity,
+    double off = 0.01,
+  }) {
     final hp = f.hipsY, sp = f.spineY, cr = f.crotchY;
     // (High-waisted trousers come up over it, the rows above them closer.)
     final rise = bottom.rise, belt = hp - 0.004 + rise;
@@ -331,7 +336,7 @@ extension _Ps2Garments on Ps2Model {
       belt - 0.008,
       (deg) => _waistRound(
         _seat(
-          _skin(Ps2Model._seatDeg(deg), belt - 0.008, bottom.bare ? 0 : 0.01),
+          _skin(Ps2Model._seatDeg(deg), belt - 0.008, bottom.bare ? 0 : off),
         ),
       ),
       weight: rise == 0 ? (_) => {FJ.hips: 1} : null,

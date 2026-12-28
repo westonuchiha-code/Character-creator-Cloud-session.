@@ -7,7 +7,8 @@
 //
 // WITH: other clothes for both, `slot:id,slot:id`. WAYS=true: each part's
 // colourways instead. BUST=true: her with the chest at its smallest, middle
-// and biggest (COLS=3). SIZE=small|large: the body sliders at that end. ZOOM=true: only that part of the body, larger.
+// and biggest (COLS=3). SIZE=small|large: the body sliders at that end.
+// ABOVE=true: seen from over the shoulders. ZOOM=true: only that part of the body, larger.
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
@@ -32,6 +33,9 @@ const _cols = int.fromEnvironment('COLS', defaultValue: 4);
 const _size = String.fromEnvironment('SIZE');
 const _bustAt = [-1.0, 0.0, 1.0];
 const _bg = 0xFF9A9CA2;
+
+// Seen from over the shoulders.
+const _above = bool.fromEnvironment('ABOVE');
 
 // Her alone, a row of views for the chest slider at each end and the
 // middle.
@@ -152,9 +156,14 @@ void main() {
             : _ways || i.isEven
             ? 0.42
             : math.pi + 0.42;
-        final cam = Camera(yaw: yaw, pitch: -0.05, fov: fov, near: 0.02);
+        final cam = Camera(
+          yaw: yaw,
+          pitch: _above ? -0.95 : -0.05,
+          fov: fov,
+          near: 0.02,
+        );
         cam.position =
-            Vector3(0, d.spec.height * at, 0) -
+            Vector3(0, d.spec.height * (_above ? 0.78 : at), 0) -
             cam.forward * (span / 2 / math.tan(fov / 2 * math.pi / 180));
         final scene = Scene(sky: _bg, fogNear: 50, fogFar: 90)
           ..root.add(model.node);

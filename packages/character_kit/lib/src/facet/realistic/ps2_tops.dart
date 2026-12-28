@@ -46,6 +46,7 @@ class LowTop {
     this.cuffed = false,
     this.tail = false,
     this.longUnder = false,
+    this.suit = false,
   });
   final LowNeck neck;
   final LowTopHem hem;
@@ -65,6 +66,10 @@ class LowTop {
 
   /// Another shirt under it: its tail below the hem, its long sleeves.
   final bool tail, longUnder;
+
+  /// A leotard: over close leggings or bare legs it goes on down between
+  /// them; into anything else it is tucked.
+  final bool suit;
 
   bool get long => sleeve >= 1.9 || longUnder;
 }
@@ -283,18 +288,32 @@ extension _Ps2Tops on Ps2Model {
     }
     switch (cut.hem) {
       case LowTopHem.open:
-        at(hem, e * 1.35 + 0.002, mark: 'hem');
+        // (A string's lies on the skin.)
+        at(hem, e < 0.0035 ? 0.0005 : e * 1.35 + 0.002, mark: 'hem');
       case LowTopHem.gathered:
         at(hem + 0.068 * s, e * 1.4 + 0.004);
         at(hem + 0.034 * s, e * 0.75 + 0.003, mark: 'band');
         at(hem, e * 0.6 + 0.003, mark: 'hem');
       case LowTopHem.tucked:
         // (It blouses a little over the belt.)
-        row(hem + 0.034 * s, cloth(hem + 0.034 * s, e * 0.8, box: 0.3));
+        // (A leotard runs on down.)
+        final y = hem + 0.034 * s;
+        row(
+          y,
+          cut.suit && suited
+              ? (deg) => _waistRound(_seat(_skin(deg, y, e)))
+              : cloth(y, e * 0.8, box: 0.3),
+        );
         row(
           hem,
           (deg) => _waistRound(
-            _seat(_skin(Ps2Model._seatDeg(deg), hem, bottom.bare ? 0.002 : 0)),
+            _seat(
+              _skin(
+                Ps2Model._seatDeg(deg),
+                hem,
+                bottom.bare || cut.suit && suited ? 0.002 : 0,
+              ),
+            ),
           ),
           mark: 'hem',
         );
@@ -307,7 +326,7 @@ extension _Ps2Tops on Ps2Model {
           mark: 'under',
         );
       }
-      _bareWaist(row, from: hem);
+      _bareWaist(row, from: hem, off: cut.suit && suited ? 0.004 : 0.01);
       return;
     }
     // Over the trousers: the shirt under it, then in to them.

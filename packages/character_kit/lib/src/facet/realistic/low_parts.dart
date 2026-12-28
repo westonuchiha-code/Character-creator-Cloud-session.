@@ -8,6 +8,7 @@
 import '../parts.dart';
 import 'body_spec.dart';
 import 'low_skirts.dart';
+import 'low_strap_tops.dart';
 import 'low_tops.dart';
 import 'low_trousers.dart';
 import 'low_under.dart';
@@ -355,6 +356,7 @@ final lowParts = <LowPart>[
     colorways: _denims,
   ),
   ...lowTops,
+  ...lowStrapTops,
   ...lowTrousers,
   ...lowSkirts,
   ...lowUnderwear,

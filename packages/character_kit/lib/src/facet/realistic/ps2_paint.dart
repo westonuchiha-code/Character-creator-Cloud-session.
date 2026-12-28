@@ -16,6 +16,7 @@ import 'low_skirt.dart' show LowSkirtBody;
 import 'ps2_shape.dart';
 
 part 'ps2_skirt_paint.dart';
+part 'ps2_strap_paint.dart';
 part 'ps2_top_paint.dart';
 part 'ps2_trouser_paint.dart';
 part 'ps2_under_paint.dart';
@@ -1361,7 +1362,7 @@ class _Ps2Painter {
       final LowNeckPaint n => n._over(this, p, topPaint._trunk(this, p)),
       _ => topPaint._trunk(this, p),
     },
-    'leg' => jeans._leg(this, p),
+    'leg' => suit(p) ?? jeans._leg(this, p),
     'arm' => topPaint._arm(this, p),
     'hand' => hand(p),
     'fist' => fist(p),

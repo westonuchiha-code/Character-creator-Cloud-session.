@@ -338,6 +338,53 @@ void main() {
     }
   });
 
+  test('a top goes over the shoulder, not only up to it', () {
+    // (What has no straps, or is off the shoulder.)
+    const without = {
+      'low_bustier_fringe',
+      'low_knit_shoulders',
+      'low_crop_frill',
+    };
+    for (final sex in RealisticSex.values) {
+      for (final p in lowParts.where((p) => p.slot == PartSlot.top)) {
+        if (without.contains(p.id)) continue;
+        // Where the sloping line from her neck out to the arm's joint is
+        // painted the same on a pale and a dark skin, it is cloth.
+        final d = RealisticDesign(
+          sex: sex,
+          outfit: ROutfit.of(sex),
+          clothes: {'top': p.id},
+        );
+        final low = RealisticBody.build(d).ps2!;
+        Uint8List on(int tone) => Uint8List.fromList(
+          Ps2Picture.of(low, d.face.copyWith(tone: () => tone), size: 256).rgba,
+        );
+        final pale = on(0), dark = on(RFaceArt.tones - 1);
+        final t = low.sheets.firstWhere((s) => s.name == 'trunk');
+        final r = t.rect;
+        for (final deg in const [-90.0, 90.0]) {
+          final u = t.us[t.colP.indexOf(deg)];
+          final x = ((r.x + r.pad + u * (r.w - 2 * r.pad)) / 2).floor();
+          int row(double v) =>
+              ((r.y + r.pad + v * (r.h - 2 * r.pad)) / 2).round();
+          // (Her scooped necks are as wide as that slope: a little past it.)
+          final to =
+              t.vs[1] +
+              (sex == RealisticSex.female ? 0.4 : 0) * (t.vs[2] - t.vs[1]);
+          var cloth = 0;
+          for (var y = row(0); y < row(to); y++) {
+            final i = (y * 256 + x) * 4;
+            final change = [
+              for (var k = 0; k < 3; k++) (pale[i + k] - dark[i + k]).abs(),
+            ].reduce(math.max);
+            if (change < 10) cloth++;
+          }
+          expect(cloth, greaterThan(0), reason: '${sex.name} ${p.id} $deg');
+        }
+      }
+    }
+  });
+
   test('every colour of every part shows in the picture', () {
     for (final p in lowParts) {
       final base = RealisticDesign(

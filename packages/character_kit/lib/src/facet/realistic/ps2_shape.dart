@@ -186,6 +186,10 @@ class Ps2Model {
   /// Whether the trousers are loose ones, stacking on the shoe.
   bool get loose => bottom.loose;
 
+  /// Whether a leotard shows over what is on the legs.
+  bool get suited =>
+      bottom.bare || identical(bottom.shape, LowLegCuts.leggings);
+
   /// How big the figure is against the one its clothes were drawn on.
   double get _size => f.height / (f.female ? 1.66 : 1.78);
 

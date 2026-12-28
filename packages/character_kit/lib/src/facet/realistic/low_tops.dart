@@ -9,7 +9,8 @@ import 'ps2_shape.dart';
 const _top = ColorChannel.top, _accent = ColorChannel.accent;
 const _trim = ColorChannel.trim, _under = ColorChannel.under;
 
-LowPart _made(
+/// A top of [cut], painted as [look].
+LowPart lowTop(
   String id,
   String label,
   LowTop cut,
@@ -30,7 +31,7 @@ LowPart _made(
 
 final lowTops = <LowPart>[
   // ------------------------------------------------------------ tees
-  _made(
+  lowTop(
     'low_tee_star',
     'Big star tee over a white one',
     const LowTop(ease: 0.024, box: 0.8, sleeve: 0.8, wide: 0.026, tail: true),
@@ -57,7 +58,7 @@ final lowTops = <LowPart>[
       }),
     ],
   ),
-  _made(
+  lowTop(
     'low_tee_sunset',
     'Oversized sunset tee, long sleeves under',
     const LowTop(
@@ -90,7 +91,7 @@ final lowTops = <LowPart>[
       }),
     ],
   ),
-  _made(
+  lowTop(
     'low_tee_comet',
     'Comet tee',
     const LowTop(ease: 0.019, box: 0.7, sleeve: 0.7, wide: 0.021),
@@ -110,7 +111,7 @@ final lowTops = <LowPart>[
       }),
     ],
   ),
-  _made(
+  lowTop(
     'low_tee_ball',
     'Ball club tee',
     const LowTop(ease: 0.025, box: 0.9, sleeve: 0.86, wide: 0.029),
@@ -130,7 +131,7 @@ final lowTops = <LowPart>[
       }),
     ],
   ),
-  _made(
+  lowTop(
     'low_tee_waves',
     'Zigzag tee over striped sleeves',
     const LowTop(
@@ -164,7 +165,7 @@ final lowTops = <LowPart>[
       }),
     ],
   ),
-  _made(
+  lowTop(
     'low_polo_layered',
     'Striped polo over long sleeves',
     const LowTop(
@@ -195,7 +196,7 @@ final lowTops = <LowPart>[
       }),
     ],
   ),
-  _made(
+  lowTop(
     'low_tee_mock',
     'Mock-neck tee, tucked in',
     const LowTop(
@@ -214,7 +215,7 @@ final lowTops = <LowPart>[
       Colorway('Paprika', {_top: 0xFFD6482A}),
     ],
   ),
-  _made(
+  lowTop(
     'low_tee_scoop',
     'Scoop-neck tee, tucked in',
     const LowTop(
@@ -234,7 +235,7 @@ final lowTops = <LowPart>[
       Colorway('Cream', {_top: 0xFFF3E9D2}),
     ],
   ),
-  _made(
+  lowTop(
     'low_tee_skulls',
     'V-neck tee, little skulls',
     const LowTop(
@@ -267,7 +268,7 @@ final lowTops = <LowPart>[
     ],
   ),
   // ------------------------------------------------------------ crops
-  _made(
+  lowTop(
     'low_crop_boxy',
     'Boxy crop tee',
     const LowTop(end: -1.12, ease: 0.02, box: 0.7, sleeve: 0.72, wide: 0.027),
@@ -280,7 +281,7 @@ final lowTops = <LowPart>[
       Colorway('Ice', {_top: 0xFFCFE6F0}),
     ],
   ),
-  _made(
+  lowTop(
     'low_crop_shiny',
     'Shiny crop tee',
     const LowTop(end: -1.15, ease: 0.006, box: 0.15, sleeve: 0.5, wide: 0.006),
@@ -293,7 +294,7 @@ final lowTops = <LowPart>[
       Colorway('Violet', {_top: 0xFF7A48C8}),
     ],
   ),
-  _made(
+  lowTop(
     'low_crop_net',
     'Badge crop, net sleeves',
     const LowTop(
@@ -324,7 +325,7 @@ final lowTops = <LowPart>[
       }),
     ],
   ),
-  _made(
+  lowTop(
     'low_crop_frill',
     'Off-shoulder frill crop',
     const LowTop(
@@ -350,7 +351,7 @@ final lowTops = <LowPart>[
     ],
   ),
   // ------------------------------------------------------------ long sleeves
-  _made(
+  lowTop(
     'low_long_wide_stripe',
     'Wide-striped long sleeve',
     const LowTop(ease: 0.021, box: 0.75, sleeve: 2, wide: 0.02, end: 0.8),
@@ -363,7 +364,7 @@ final lowTops = <LowPart>[
       Colorway('Sky and red', {_top: 0xFFA6D4EC, _accent: 0xFFC42C34}),
     ],
   ),
-  _made(
+  lowTop(
     'low_knit_crew',
     'Fine knit over a white tee',
     const LowTop(
@@ -384,7 +385,7 @@ final lowTops = <LowPart>[
       Colorway('Butter', {_top: 0xFFF2D98A, _under: 0xFFFFFFFF}),
     ],
   ),
-  _made(
+  lowTop(
     'low_long_roll',
     'Fitted roll-neck',
     const LowTop(
@@ -404,7 +405,7 @@ final lowTops = <LowPart>[
       Colorway('Oat', {_top: 0xFFE4D6BC}),
     ],
   ),
-  _made(
+  lowTop(
     'low_long_lines',
     'Ribbed jumper, thin lines',
     const LowTop(ease: 0.013, box: 0.45, sleeve: 2, wide: 0.013, end: 0.55),
@@ -429,7 +430,7 @@ final lowTops = <LowPart>[
       }),
     ],
   ),
-  _made(
+  lowTop(
     'low_long_bands',
     'Ribbed jumper, warm bands',
     const LowTop(ease: 0.01, box: 0.35, sleeve: 2, wide: 0.011, end: 0.35),
@@ -461,7 +462,7 @@ final lowTops = <LowPart>[
       }),
     ],
   ),
-  _made(
+  lowTop(
     'low_polo_long',
     'Long-sleeved striped polo',
     const LowTop(
@@ -492,7 +493,7 @@ final lowTops = <LowPart>[
       }),
     ],
   ),
-  _made(
+  lowTop(
     'low_crop_long_stripe',
     'Loose striped long-sleeve crop',
     const LowTop(end: -0.95, ease: 0.024, box: 0.8, sleeve: 2, wide: 0.024),
@@ -504,7 +505,7 @@ final lowTops = <LowPart>[
       Colorway('Red and pink', {_top: 0xFFF7B0C4, _accent: 0xFFC4202E}),
     ],
   ),
-  _made(
+  lowTop(
     'low_sweat_crop',
     'Cropped sweatshirt, badge',
     const LowTop(
@@ -532,7 +533,7 @@ final lowTops = <LowPart>[
       }),
     ],
   ),
-  _made(
+  lowTop(
     'low_knit_shoulders',
     'Chunky off-shoulder crop knit',
     const LowTop(
@@ -558,7 +559,7 @@ final lowTops = <LowPart>[
     ],
   ),
   // ------------------------------------------------------------ shirts
-  _made(
+  lowTop(
     'low_shirt_leaves',
     'Leaf shirt',
     const LowTop(
@@ -600,7 +601,7 @@ final lowTops = <LowPart>[
       }),
     ],
   ),
-  _made(
+  lowTop(
     'low_tee_bib',
     'Frilled bib top over a tee',
     const LowTop(

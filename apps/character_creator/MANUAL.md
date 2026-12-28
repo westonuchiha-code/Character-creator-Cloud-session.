@@ -5112,6 +5112,11 @@ A chooses, B closes):
   bib top. The print, stripes, collar and the shirt under it are colours of
   their own. A long one hangs over trousers and skirts, a cropped one shows
   the waist.
+  After them come 16 strappy and fitted ones: halters, camisoles, a bralet,
+  a ribbed tank, vests (one with long fringe), tied fronts, triangle tops on
+  strings, a gym leotard (over leggings it goes on down between the legs;
+  into trousers or a skirt it is tucked), a fringed bustier and two corsets.
+  Their edges, laces, fringe and studs are colours of their own.
   **Bottoms** has 43 more pairs beside the first ones: jeans
   (balloon, panelled, deep-cuffed, fold-over, pinrolled, two-tone, star
   pocket, ripped, bleached, puddling, barrel, skinny, shredded, carpenter),
