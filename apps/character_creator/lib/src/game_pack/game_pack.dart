@@ -455,7 +455,11 @@ Set<String> carEffects(Map<String, Object?> json) {
         for (final e in a['effects'] as List) (e as Map)['effect'] as String,
         if (a['emote'] case {'id': final String id}) 'emote_$id',
         // (Its washers' water.)
-        if (a['washers'] != null) ...['washer_jet', 'washer_splash'],
+        if (a['washers'] case {'drops': {'effect': final String drops}}) ...[
+          'washer_jet',
+          'washer_splash',
+          drops,
+        ],
       ],
   };
 }

@@ -253,6 +253,16 @@ void main() {
           expect((acts['points'] as Map)[e['point']], isNotNull);
           expect(e['at'] as num, lessThanOrEqualTo(act.seconds));
         }
+        if (cue['washers'] case final Map w?) {
+          expect(names, contains((w['drops'] as Map)['effect']));
+        }
+        if (cue['strands'] != null) {
+          final all = (acts['strands'] as List).cast<Map>();
+          expect(all, hasLength(6));
+          for (final s in all) {
+            expect((s['to'] as List)[1], 0, reason: 'pegged to the ground');
+          }
+        }
         // One that goes round ends as it began.
         if (cue['loops'] == true) {
           final a = f.at(clip, 0), z = f.at(clip, act.seconds);

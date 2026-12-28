@@ -4054,7 +4054,11 @@ a game that wants none hides the nodes.
 The water itself is two effects from the Effects screen (vfx_kit,
 `washer.dart`): **`washer_jet`**, its pivot at `position`, turned along
 `direction`, and **`washer_splash`** at `lands`, laid on the glass (facing
-`out`, its top up the slope). Both loop while the washers run. When they
+`out`, its top up the slope). Both loop while the washers run. A third is
+the water as it lies there, landing, creeping down and drying in two
+seconds: **`washer_drops`**, played once, laid on the glass with its pivot
+at the middle of `glass`; draw only what is on the glass and what no blade
+has wiped yet (`blades`). When they
 run, how fast the wipers go and whether rain starts them is the game's.
 
 Checked by `packages/car_kit/test/wipers_test.dart` on every body, driven
@@ -4098,8 +4102,9 @@ seconds):
 
 | Field | |
 |---|---|
-| `points` | where effects start: `nose`, `roof`, `mid`, `exhaust`, `rearWheel`, `screen` are places in `act.body`; `ground` is the ground under the car |
+| `points` | where effects start: `nose`, `roof`, `mid`, `exhaust`, `rearWheel`, `screen`, `lampLeft`, `lampRight` (its head lamps) are places in `act.body`; `ground` is the ground under the car |
 | `corners` | each wheel's two nodes and its `room`: how far it can go up into its arch. No clip goes further |
+| `strands` | what holds the car down in a clip that has `strands`: each `from` a place in `act.body` `to` a peg on the ground (the car's own space, it does not move). Draw a pale line from one to the other, about 3 cm thick, or a rope, a web, a chain |
 | `list` | one entry a clip, below |
 
 | In `list` | |
@@ -4110,10 +4115,11 @@ seconds):
 | `fogPink` | how far the fog lamps glow pink (its blush), as `[[seconds, 0..1], ...]`: only on a car with fog lamps |
 | `grey`, `tint` with `tintColor`, `flash` | the car's colour drained, laid over with a colour, and whitened by a hit, each 0..1 over time |
 | `emote` | the emote (`id`, the Effects screen's) over `roof`, and its `size` over time |
-| `tears`, `fountain`, `bubble`, `strands` | how strong its tears are from its head lamps (thrown up in two arcs with `fountain`), a sleeper's bubble (its radius), the strands holding it down |
-| `washers` | its washers spray from `at`, the wipers (in the clip) go from `wipeFrom`: Cars: Wipers has the water |
+| `bubble`, `bubbleFrom` | a sleeper's bubble: its radius over time, and where it comes out |
+| `strands` | how much of the strands above is there, 0..1 over time |
+| `washers` | its washers spray from `at`, the wipers (in the clip) go from `wipeFrom`, and `drops` is the water lying on the glass from its `at`: Cars: Wipers has all three |
 | `release` | in a casting clip: when, and where off which `point`, the spell leaves the car. The clip has no spell in it: start the game's own there |
-| `fireArrows`, `tyreMarks` | when little arrows of fire leave its exhaust; the rubber its rear wheels leave from `from` on, and how much of it is still there |
+| `tyreMarks` | the rubber its rear wheels leave from `from` on, and how much of it is still there |
 
 None of it has to be used: the clips stand on their own. When a car feels
 what, and what a status does, is the game's.
@@ -9118,8 +9124,11 @@ effect:
   each with its `_end` view; `splash_shallows`, `water_wake`;
 - trails a game drops along the car's path: `trail_smoke`, `trail_dust`,
   `trail_mist`, `trail_powder`;
-- a windscreen washer's water: `washer_jet`, `washer_splash` (Cars:
-  Wipers);
+- a windscreen washer's water: `washer_jet`, `washer_splash`,
+  `washer_drops` (Cars: Wipers);
+- what a car's feelings use: `tears_light`, `tears_heavy`,
+  `tears_fountain` and `boost_arrow`, a little arrow of fire (Cars:
+  Feelings and moves);
 - debris: `debris_glass`, `debris_plastic`, `debris_metal`,
   `debris_sparks`;
 - the wreck: `wreck_flash`, `wreck_fireball`, `wreck_shockwave`,
@@ -9131,8 +9140,9 @@ Each sidecar's `anchor` names the car seat it belongs on: `bonnet` (the
 damage smoke: the `panel` seat), `exhaust` (boost, nitro, backfire: a
 `pipe` tip), `tyreContact` (tyre smoke, spray, trails: a `tyre` seat),
 `scrape` (a `scrape` seat), `impact` (debris: a break-off piece's
-`impact`), `wreck` (the `wreck` seat), and `washer` (no racing seat:
-`gameData.wipers.washers`, Cars: Wipers); Cars: Racing seats says where
+`impact`), `wreck` (the `wreck` seat), and two that are no racing seats:
+`washer` (`gameData.wipers.washers`, Cars: Wipers) and `headLamp` (tears:
+`lampLeft` and `lampRight`, Cars: Feelings and moves); Cars: Racing seats says where
 each is on a car.
 
 On a car they are laid out as **racing rigs**, like the fire rigs: many

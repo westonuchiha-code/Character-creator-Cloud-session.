@@ -1586,14 +1586,16 @@ Categories and pages:
   nothing to choose. In the exported car the wipers are parts a game can
   move across the glass, and the file says where the washers' water comes
   out and where it lands; the water is two effects on the Effects screen,
-  **washer_jet** and **washer_splash**. They take damage too: the wipers
+  **washer_jet** and **washer_splash**, and a third, **washer_drops**, is
+  the water lying on the glass for the wipers to clear. They take damage too: the wipers
   bend with the windscreen, the nozzles with the bonnet.
-- **Feelings**: a car saved as a .glb can act out 107 feelings and status
+- **Feelings**: pick a feeling or a status effect and the car plays it on
+  the preview, over and over, with its effects (None stops it; leaving
+  the page does too). A car saved as a .glb can act out 107 feelings and status
   effects (happy, angry, asleep, poisoned, healing...) with its own parts:
   it hops and leans on its springs, winks its pop-up lamps, flaps its
   doors, wipes its windscreen. A blush is its fog lamps glowing pink, so
-  give it fog lamps. They are clips in the file for a game to play; the
-  Car Creator itself does not play them yet. Save menu, **Feelings in
+  give it fog lamps. They are clips in the file for a game to play. Save menu, **Feelings in
   .glb**: turn it off for a car that only drives (a smaller file)
 - **Interior**: Seats (seats, covers, sides, colours, harness, rear cabin),
   Cabin (steering wheel, shifter, knob, dash, mats, dash ornament,

@@ -9,6 +9,7 @@ import 'dart:typed_data';
 
 import 'package:character_kit/facet.dart' show turnNoseXToZ;
 import 'package:engine3d/engine3d.dart';
+import 'package:vfx_kit/vfx_kit.dart' as vfx;
 
 import '../lights.dart';
 import '../model.dart';
@@ -328,6 +329,11 @@ Uint8List withCarActs(Uint8List glb, CarModel m, {List<Act>? acts}) {
       for (final e in stance.points.entries) e.key: _v(e.value),
       'ground': [0, 0, 0],
     },
+    // What holds it down where an act has `strands`: from its body, in its
+    // node's space, to the ground, in the car's own.
+    'strands': [
+      for (final (from, to) in stance.strands) {'from': _v(from), 'to': _v(to)},
+    ],
     'list': cues,
   };
 
@@ -394,16 +400,11 @@ Map<String, Object?> _cues(
     return null;
   }
 
-  final wash = began((p) => p.wash), arrows = began((p) => p.flameArrows);
+  final wash = began((p) => p.wash);
   final marks = track((p) => p.marks);
   return {
     'clip': act.name,
-    'group': act.name.startsWith('battle_')
-        ? 'battle'
-        : act.name.startsWith('status_') ||
-              const {'poisoned', 'asleep', 'knocked_out'}.contains(act.name)
-        ? 'status'
-        : 'feeling',
+    'group': act.group,
     'seconds': act.seconds,
     // (One that does not end as it began: hold its last pose.)
     'loops': act.dissolve == 0,
@@ -451,9 +452,10 @@ Map<String, Object?> _cues(
         'id': poses.firstWhere((p) => p.emote != null && p.emoteK > 0).emote,
         'size': track((p) => p.emoteK),
       },
-    'tears': ?track((p) => p.tears),
-    if (poses.any((p) => p.fountain)) 'fountain': true,
-    'bubble': ?track((p) => p.bubble),
+    if (track((p) => p.bubble) case final k?) ...{
+      'bubble': k,
+      'bubbleFrom': {'point': 'nose', 'offset': _v(bubbleFrom)},
+    },
     'strands': ?track((p) => p.web),
     if (wash != null)
       'washers': {
@@ -461,10 +463,10 @@ Map<String, Object?> _cues(
         'wipeFrom': _r(wash + washerSoak),
         'wipeEach': wipeEach,
         'wipes': 2,
+        'drops': {'effect': vfx.washerDrops.name, 'at': _r(wash + washerWets)},
       },
     if (act.release case (final at, final off)?)
       'release': {'at': _r(at), 'point': 'nose', 'offset': _v(off)},
-    'fireArrows': ?arrows,
     if (marks != null)
       'tyreMarks': {
         'from': _r(poses.map((p) => p.marksFrom).reduce(math.max)),

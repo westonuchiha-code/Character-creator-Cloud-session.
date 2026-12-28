@@ -97,7 +97,45 @@ class CarStance implements ActCar {
     'mid': Vector3(0, model.body.height * 0.5, 0),
     if (ScreenPane.of(model.pieces) case final pane?)
       'screen': pane.at(0, pane.tall / 2, 0.05),
+    'lampLeft': _lamp(-1),
+    'lampRight': _lamp(1),
   };
+
+  /// The middle of its head lamps on one side ([side] -1 left, 1 right),
+  /// just off the glass.
+  Vector3 _lamp(double side) {
+    final sum = Vector3.zero();
+    var n = 0;
+    for (final p in model.pieces) {
+      if (p.lamp?.kind != LampKind.head || p.position.x < 0) continue;
+      final ps = p.mesh.positions;
+      for (var i = 0; i + 2 < ps.length; i += 3) {
+        final v = p.position + Vector3(ps[i], ps[i + 1], ps[i + 2]);
+        if (v.z * side <= 0) continue;
+        sum.add(v);
+        n++;
+      }
+    }
+    final b = model.body;
+    return n == 0
+        ? Vector3(b.length / 2, 0.6, side * b.width * 0.32)
+        : sum / n.toDouble() + Vector3(0.07, 0, 0);
+  }
+
+  /// The strands that hold it down (an act's [Pose.web]): each from a
+  /// place on its body to a peg in the ground, both as it stands.
+  late final strands = () {
+    final x = model.body.length / 2, w = model.body.width / 2;
+    final h = model.body.height;
+    return <(Vector3, Vector3)>[
+      (Vector3(x * 0.9, h * 0.45, w * 0.8), Vector3(x + 0.7, 0, w + 0.5)),
+      (Vector3(x * 0.9, h * 0.45, -w * 0.8), Vector3(x + 0.6, 0, -w)),
+      (Vector3(x * 0.3, h * 0.9, w * 0.7), Vector3(x * 0.6, 0, w + 0.9)),
+      (Vector3(-x * 0.2, h * 0.95, w * 0.7), Vector3(-x * 0.1, 0, w + 1)),
+      (Vector3(-x * 0.7, h * 0.6, w * 0.8), Vector3(-x - 0.3, 0, w + 0.7)),
+      (Vector3(-x, h * 0.5, 0), Vector3(-x - 1.0, 0, 0.1)),
+    ];
+  }();
 
   /// The corner a piece at a wheel belongs to ('wheel.front.right',
   /// 'caliper.front.right', 'tyre.rear.left.flat'...), or null.
