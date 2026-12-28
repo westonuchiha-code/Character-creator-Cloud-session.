@@ -857,7 +857,8 @@ character: they only change how it is shown.*
   arm on the head with a thumb in the pocket. The one-sided ones also
   come mirrored. The hands are put on each character's own hips, head,
   thigh, belt, pocket or elbow, and on the floor when sitting, so they
-  fit every body and size. The wall of the leaning pose is not drawn
+  fit every body and size; an arm laid on nothing hangs, on the shortest
+  and widest body too. The wall of the leaning pose is not drawn
   here; the exported `.glb` says which side leans and where the wall
   stands (EXPORTS.md, Model poses). All of them are also on the Pose
   page. The poses as made go into every exported `.glb`; the mirrored

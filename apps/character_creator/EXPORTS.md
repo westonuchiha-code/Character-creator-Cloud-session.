@@ -1007,6 +1007,11 @@ it is shown from the front (the character's +z): `poseHipsBack` and
 another view turns the character. Each is also on the Pose page
 (`clipSet.poses`, stopped at 0 s).
 
+An arm that is laid on nothing hangs beside the body as that body is
+built, clothes and all: on the widest, shortest ones it hangs a little
+further out, but it does not stick out or fold sideways at the elbow,
+and its hand stays out of the clothes.
+
 The mirrored twins stay out of the game's set of moves: they are baked
 only into the "all moves" file. Every file still lists all of them in
 `clipSet.poses`, and each one-sided pose's entry there has

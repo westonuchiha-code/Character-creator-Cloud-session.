@@ -2060,6 +2060,14 @@ AnimationClip buildClip(Move m, Character c) {
       evenLegs: _evenLegs.contains(m.id),
       held: m.id.startsWith('ledge'),
       dance: dancePlants.containsKey(m.id) && !measuredClosely(c.root),
+      // (a model pose's arm that is not laid on anything)
+      hanging: {
+        if (photoStand.containsKey(m.id) &&
+            (placedHands(m.id).isEmpty || emotionTouch.containsKey(m.id)))
+          for (final side in const ['L', 'R'])
+            if (!(emotionTouch[m.id]?.any((t) => t.side == side) ?? false))
+              side,
+      },
     );
     if (!moved) {
       clip.channels
