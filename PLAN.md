@@ -946,3 +946,5 @@ What exists: ride heights in the Car Creator, Slammed -45 mm, Lowered -20, Stock
 256. **REALISTIC CARS: YES; STICKERS KEEP THEIR DESIGN (owner, 2026-12-28).** Cars (picture 7): "Yes". Labels (picture 5), verbatim: "I guess this looks pretty good some of the stuff doesn't make sense though like the stickers changing it doesn't make sense why a realistic version of an alien head sticker would just be like a green thing with a line through it," → Marco: stickers and other drawings keep their design, only printed and worn for real; landscape posters stay.
 257. **REALISTIC ITEMS: ENOUGH (owner, 2026-12-28):** the items' realistic look stays as it is (picture 6).
 258. **REALISTIC STICKERS AND PAINTED THINGS: YES (owner, 2026-12-28):** Marco's before/after picture: the drawings are back on stickers, decks, graffiti and painted furniture. The realistic look is done (cars, items, drawings all answered).
+259. **NEW ROPE, LADDER AND WALL CLIMBS: YES (owner, 2026-12-28, in Walter's chat).** Made from the owner's GIFs; f3a1f3c5 on older-people.
+260. **SONNY'S 99 NEW SOUNDS (second filter and touch pad): YES (owner, 2026-12-28, in Sonny's chat).**
