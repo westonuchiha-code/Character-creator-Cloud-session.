@@ -1801,7 +1801,9 @@ stomach's and the other muscles show, painted into that file's own picture.
 rounds the sides, not only the front.) Every move in the file is fitted to the body it is
 in: what is near the floor is kept on it, not under it (climbs, ledges
 and rides excepted: their floor is the game's), and the arms are kept
-off the trunk and thighs as this body measures. So are the legs: the
+off the trunk and thighs as this body measures (folded arms lie over each
+other, a hand wiping the brow stays in front of the head, a climber's
+elbows go beside the body: the hands keep their holds). So are the legs: the
 wide trousers keep off each other where a step brings the shins
 together, and kneeling back the seat rests on the calves. A hand that
 is laid somewhere (folded, on the knees, at the chest) keeps its touch

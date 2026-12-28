@@ -5317,8 +5317,9 @@ Creator). The Character Creator's second style: ordinary people, not
 anime, drawn the way a console of the early 2000s drew them. Not
 realistic: low-poly. It is on the same skeleton as every character, so
 every move plays (fitted to the body: feet and knees stay on the floor, arms
-off the trunk, the legs off each other and the seat on the heels, not in
-them), and it is kept separate from the Character Creator: its
+off the trunk, the legs off each other, the seat on the heels and not in
+them, folded arms over each other and a wiping hand on the brow, whether the
+body is skinny, average, athletic, stocky, curvy or heavy), and it is kept separate from the Character Creator: its
 characters are saved, loaded and exported here. (In files and code it is
 still called `realistic`.)
 

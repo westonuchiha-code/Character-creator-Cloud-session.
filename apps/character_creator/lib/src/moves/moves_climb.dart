@@ -1058,10 +1058,118 @@ void fitClimb(String id, Character c, AnimationClip clip) {
       }
     }
   }
+  if (measuredClosely(c.root) && (fit.kind == 'rope' || fit.kind == 'wall')) {
+    _elbowsOut(c, clip, {
+      for (final side in const ['L', 'R']) side: chans['hand$side']!,
+    });
+  }
   for (final e in was.entries) {
     j[e.key]!.rotation = e.value;
   }
   hips.position = at;
+}
+
+/// The low-poly bodies' elbows out of their own chest and face where a hold
+/// is close before them: the arm swung round the line from its shoulder to
+/// its hand, outwards, as little as clears it. The hand stays on its hold,
+/// turned as it was.
+void _elbowsOut(
+  Character c,
+  AnimationClip clip,
+  Map<String, (Channel?, Channel?, Channel?)> arms,
+) {
+  final times = arms['L']!.$1?.times;
+  if (times == null || arms.values.any((a) => a.$2 == null || a.$3 == null)) {
+    return;
+  }
+  restPose(c);
+  measureRoom(c.root);
+  final n = clip.loop ? times.length - 1 : times.length;
+  const step = 4 * math.pi / 180, most = 11;
+  final posed = {
+    for (final side in arms.keys)
+      side: [
+        for (var i = 0; i < n; i++)
+          () {
+            restPose(c);
+            clip.apply(times[i]);
+            final w = _climbWorlds(c.root);
+            return (
+              _rotOf(w['chest']!),
+              _rotOf(w['upperArm$side']!),
+              _rotOf(w['lowerArm$side']!),
+              _rotOf(w['hand$side']!),
+              (w['hand$side']!.getTranslation() -
+                    w['upperArm$side']!.getTranslation())
+                ..normalize(),
+            );
+          }(),
+      ],
+  };
+  (Quaternion, Quaternion, Quaternion) swung(String side, int i, double by) {
+    final (chest, upper, lower, hand, along) = posed[side]![i];
+    // (outwards and down: about the line to the hand, the left arm one way
+    // and the right the other)
+    final q = Quaternion.axisAngle(along, side == 'L' ? by : -by);
+    // (_turnBy's way round is the matrices')
+    final u = (q * upper)..normalize(), l = (q * lower)..normalize();
+    return (
+      (chest.conjugated() * u)..normalize(),
+      (u.conjugated() * l)..normalize(),
+      (l.conjugated() * hand)..normalize(),
+    );
+  }
+
+  final need = {for (final side in arms.keys) side: List.filled(n, 0.0)};
+  for (var i = 0; i < n; i++) {
+    restPose(c);
+    clip.apply(times[i]);
+    final by = {'L': 0, 'R': 0}, stuck = <String>{};
+    final best = {'L': (double.infinity, 0), 'R': (double.infinity, 0)};
+    for (var k = 0; k < 2 * most + 2 && stuck.length < 2; k++) {
+      for (final side in arms.keys) {
+        if (stuck.contains(side)) continue;
+        // (the other arm held off: what is measured is this one's)
+        final other = side == 'L' ? 'R' : 'L';
+        final o = c.joints['upperArm$other']!, was = o.rotation.clone();
+        o.rotation = Quaternion.axisAngle(
+          Vector3(0, 0, 1),
+          other == 'L' ? 2.0 : -2.0,
+        );
+        final (d, where) = armOverlap(c.root, legs: false);
+        o.rotation = was;
+        final deep = where.startsWith(side) ? d : 0.0;
+        if (deep < best[side]!.$1 - 0.002) best[side] = (deep, by[side]!);
+        if (deep < 0.012 || by[side]! >= most) {
+          stuck.add(side);
+          continue;
+        }
+        by[side] = by[side]! + 1;
+        final (u, l, h) = swung(side, i, by[side]! * step);
+        c.joints['upperArm$side']!.rotation = u;
+        c.joints['lowerArm$side']!.rotation = l;
+        c.joints['hand$side']!.rotation = h;
+      }
+    }
+    for (final side in arms.keys) {
+      need[side]![i] = best[side]!.$2 * step;
+    }
+  }
+  for (final side in arms.keys) {
+    if (need[side]!.every((v) => v == 0)) continue;
+    final turn = roomEased(need[side]!, times, loop: clip.loop, by: 0.33);
+    final (cu, cl, ch) = arms[side]!;
+    for (var i = 0; i < n; i++) {
+      final (u, l, h) = swung(side, i, turn[i]);
+      _putQ(cu!, i, u, 1);
+      _putQ(cl!, i, l, 1);
+      _putQ(ch!, i, h, 1);
+    }
+    if (!clip.loop) continue;
+    for (final x in [cu!, cl!, ch!]) {
+      x.values.setAll(n * 4, x.values.sublist(0, 4));
+    }
+  }
 }
 
 double _dotQ(Quaternion a, Quaternion b) =>
