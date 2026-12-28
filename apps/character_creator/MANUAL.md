@@ -4882,16 +4882,17 @@ is remembered between runs.
 
 | Look | What it is like |
 |---|---|
-| PS1 | 240 lines, wobbly, chunky pixels (the default) |
+| PS1 | 240 lines, wobbly, chunky pixels; flat pictures (a book's cover) bend as they turn |
 | 360 | A little sharper, still wobbly |
 | 480 | Sharper, less wobble |
 | 720 | No wobble |
 | 1080 | Sharp, smooth textures |
-| Clean | Smooth, for big TVs |
+| Clean | Smooth, for big TVs: things as they really are (the default) |
 
 Whatever the look, models are built to the **"Dreamcast 2"** size target:
 past the PS2, short of the PS3, kept on the lower end so a full scene stays
-light (see section 19). Exports are made in the look set now.
+light (see section 19). Exports are made in the look set now: Clean's
+pictures are finer, so its files are bigger than the PS1 look's.
 
 ### Settings page
 
@@ -5219,7 +5220,7 @@ and every look ships so a game picks.
 lights from far away (fill, back), point lights, spotlights with a cone,
 a coloured rim along edges, and lights that change over time (flicker,
 pulse, strobe, steps, colour cycle, a sweeping beam). They work in the
-PS1 look (the default) and the clean look.
+PS1 look and the clean look (the default).
 
 **Where you get it**: every **Game pack** (section 15) has a `lighting/`
 folder with `lighting.json` (every look, shot set-up and fixture as
