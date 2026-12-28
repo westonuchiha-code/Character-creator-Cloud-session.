@@ -1,0 +1,38 @@
+{
+  "format": "synth-sound/1",
+  "name": "Alien field",
+  "about": "Plants that hum when you walk past",
+  "kind": "Atmosphere",
+  "voice": {"volume": 0.3, "notes": 4, "unison": 3, "detune": 18, "spread": 1, "drift": 0.7},
+  "osc1": {"level": 0},
+  "morph": {"level": 0.5, "wave": "glass", "place": 0.3, "lfo": 0.4},
+  "osc2": {"wave": "sine", "level": 0.35},
+  "filter": {"type": "smooth_band", "cutoff": 600, "resonance": 0.5},
+  "filter2": {"type": "smooth_band", "route": "beside", "cutoff": 1900, "resonance": 0.6},
+  "lfo1": {"rate": 0.17, "filter": 1.4},
+  "lfo2": {"shape": "wander", "rate": 0.8, "pan": 0.6, "pitch": 0.2},
+  "amp": {"attack": 1.6, "decay": 1, "sustain": 0.9, "release": 2.6},
+  "room": {"mix": 0.5, "time": 6, "size": 1},
+  "links": [
+    {"from": "lfo1", "to": "filter2.cutoff", "by": -0.16},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
+  "layers": [
+    {
+      "name": "Far systems",
+      "voice": {"volume": -5, "notes": 4},
+      "osc1": {"wave": "sine", "level": 0.8, "semis": 36},
+      "amp": {"attack": 0.003, "decay": 0.07, "sustain": 0, "release": 0.07},
+      "links": [{"from": "chance", "to": "voice.tune", "by": 0.12}, {"from": "chance", "to": "osc1.pan", "by": 0.8}, {"from": "padx", "to": "filter.cutoff", "by": 0.22}, {"from": "pady", "to": "voice.tune", "by": 0.2}],
+      "echo": {"mix": 0.4, "time": 0.4, "feedback": 0.55},
+      "room": {"mix": 0.6, "time": 4},
+      "tempo": {"bpm": 60},
+      "arp": {"mode": "together", "length": "1/8", "gate": 0.4, "chance": 0.3}
+    }
+  ],
+  "play": [
+    {"note": "C3", "at": 0, "for": 7, "velocity": 0.7},
+    {"note": "F#3", "at": 0, "for": 7, "velocity": 0.5}
+  ]
+}

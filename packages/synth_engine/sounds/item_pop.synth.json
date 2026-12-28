@@ -1,0 +1,20 @@
+{
+  "format": "synth-sound/1",
+  "name": "Little find",
+  "about": "A small, happy pop: something useful in your bag",
+  "kind": "Game effects",
+  "voice": {"volume": 4.1, "notes": 1, "drift": 0},
+  "osc1": {"wave": "sine", "level": 0.7},
+  "osc2": {"wave": "triangle", "level": 0.3, "semis": 12},
+  "menv": {"attack": 0.07, "decay": 0.05, "pitch": 12},
+  "filter": {"type": "smooth_low", "cutoff": 6000},
+  "amp": {"attack": 0.003, "decay": 0.16, "sustain": 0, "release": 0.08},
+  "room": {"mix": 0.12, "time": 0.5},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
+  "play": [
+    {"note": "C5", "at": 0, "for": 0.2, "velocity": 1}
+  ]
+}

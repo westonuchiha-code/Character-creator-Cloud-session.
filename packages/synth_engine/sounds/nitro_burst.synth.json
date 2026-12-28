@@ -1,0 +1,24 @@
+{
+  "format": "synth-sound/1",
+  "name": "Nitro",
+  "about": "A hard kick of flame from the back",
+  "kind": "Game effects",
+  "voice": {"volume": -2.4, "notes": 1, "unison": 3, "detune": 30},
+  "osc1": {"wave": "saw", "level": 0.4},
+  "mix": {"noise": 1, "colour": 0.5},
+  "filter": {"type": "ladder_low24", "cutoff": 300, "envelope": 4.4, "resonance": 0.25, "drive": 0.8, "keys": 0},
+  "filter2": {"type": "smooth_band", "route": "beside", "cutoff": 2600, "resonance": 0.35, "keys": 0, "envelope": -1.2, "mix": 0.7},
+  "fenv": {"attack": 0.015, "decay": 0.9, "sustain": 0.35},
+  "menv": {"attack": 0.03, "decay": 0.7, "pitch": 10},
+  "amp": {"attack": 0.004, "decay": 0.8, "sustain": 0.6, "release": 0.5},
+  "lfo1": {"shape": "wander", "rate": 24, "level": 0.35},
+  "dirt": {"drive": 16, "tone": 5000},
+  "room": {"mix": 0.2, "time": 1.4},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
+  "play": [
+    {"note": "C2", "at": 0, "for": 1.1, "velocity": 1}
+  ]
+}

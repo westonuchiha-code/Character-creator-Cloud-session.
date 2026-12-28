@@ -1,0 +1,21 @@
+{
+  "format": "synth-sound/1",
+  "name": "Not enough money",
+  "about": "Two short, dry buzzes",
+  "kind": "Game effects",
+  "voice": {"volume": 5.9, "notes": 1, "drift": 0},
+  "osc1": {"wave": "pulse", "level": 0.6, "width": 0.2},
+  "filter": {"type": "smooth_low", "cutoff": 1700},
+  "filter2": {"type": "smooth_high", "cutoff": 250, "keys": 0},
+  "amp": {"attack": 0.002, "decay": 0.2, "sustain": 0.9, "release": 0.03},
+  "tempo": {"bpm": 170},
+  "arp": {"mode": "together", "length": "1/16", "gate": 0.6},
+  "seq": {"touch": [1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
+  "play": [
+    {"note": "A2", "at": 0, "for": 0.3, "velocity": 1}
+  ]
+}

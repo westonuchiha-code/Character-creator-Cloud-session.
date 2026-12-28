@@ -168,7 +168,17 @@ void main() {
         );
         await tester.pump(const Duration(milliseconds: 50));
       }
-      await tester.tap(find.byKey(const ValueKey('sound:finger_bass')));
+      // The first in the list: how far down any other is changes.
+      await tester.tap(
+        find
+            .byWidgetPredicate(
+              (w) => switch (w.key) {
+                ValueKey<String>(:final value) => value.startsWith('sound:'),
+                _ => false,
+              },
+            )
+            .first,
+      );
       for (var i = 0; i < 6; i++) {
         await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 25)),

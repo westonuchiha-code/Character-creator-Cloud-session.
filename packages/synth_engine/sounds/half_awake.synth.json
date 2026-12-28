@@ -1,0 +1,27 @@
+{
+  "format": "synth-sound/1",
+  "name": "Half awake",
+  "about": "Slow broken chords with holes in them",
+  "kind": "Patterns",
+  "voice": {"volume": 3.5},
+  "osc1": {"wave": "triangle", "level": 0.6},
+  "osc2": {"wave": "sine", "level": 0.4, "semis": 12},
+  "filter": {"type": "smooth_low", "cutoff": 1900, "resonance": 0.15},
+  "amp": {"attack": 0.006, "decay": 0.7, "sustain": 0.1, "release": 0.7},
+  "tempo": {"bpm": 84},
+  "arp": {"mode": "random", "length": "1/8t", "octaves": 2, "gate": 0.9, "chance": 0.75},
+  "echo": {"mix": 0.35, "sync": "1/4", "feedback": 0.5},
+  "room": {"mix": 0.4, "time": 4},
+  "links": [
+    {"from": "chance", "to": "osc1.pan", "by": 0.5},
+    {"from": "chance", "to": "osc2.pan", "by": -0.5},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "echo.mix", "by": 0.35}
+  ],
+  "play": [
+    {"note": "A2", "at": 0, "for": 4, "velocity": 0.85},
+    {"note": "C3", "at": 0, "for": 4, "velocity": 0.85},
+    {"note": "E3", "at": 0, "for": 4, "velocity": 0.85},
+    {"note": "G3", "at": 0, "for": 4, "velocity": 0.85}
+  ]
+}

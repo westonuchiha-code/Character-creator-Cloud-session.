@@ -1,0 +1,24 @@
+{
+  "format": "synth-sound/1",
+  "name": "Paper kick",
+  "about": "Light and papery, for soft beats",
+  "kind": "Drums",
+  "voice": {"volume": 4.4},
+  "osc1": {"wave": "sine", "level": 0.8},
+  "mix": {"noise": 0.25, "colour": 0.6},
+  "menv": {"attack": 0.001, "decay": 0.05, "pitch": 22, "noise": 0},
+  "filter": {"type": "smooth_low", "cutoff": 1100, "envelope": 2, "keys": 0},
+  "fenv": {"attack": 0.001, "decay": 0.02, "sustain": 0},
+  "amp": {"attack": 0.001, "decay": 0.2, "sustain": 0, "release": 0.12},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
+  "play": [
+    {"note": "C2", "at": 0, "for": 0.3, "velocity": 1},
+    {"note": "C2", "at": 0.5, "for": 0.3, "velocity": 0.8},
+    {"note": "C2", "at": 1, "for": 0.3, "velocity": 1},
+    {"note": "C2", "at": 1.25, "for": 0.2, "velocity": 0.6},
+    {"note": "C2", "at": 1.5, "for": 0.3, "velocity": 1}
+  ]
+}
