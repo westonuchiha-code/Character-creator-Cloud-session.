@@ -68,7 +68,10 @@ void main() {
         armourSets.last
             .applyTo(CarKit.presets.first)
             .withPart(armourColourSlot, 'dyed')
-            .withPart(RoofWeapon.slot, RoofWeapon.values.last.name),
+            .withPart(RamArmour.slot, RamArmour.values.last.name)
+            .withPart(BumperArmour.slot, BumperArmour.values.last.name)
+            .withPart(RoofWeapon.slot, RoofWeapon.values.last.name)
+            .withPart(WeaponFinish.slot, WeaponFinish.painted.name),
       ),
       FacetLook.values.first,
       CarThumbs(CarFactory(), enabled: false),

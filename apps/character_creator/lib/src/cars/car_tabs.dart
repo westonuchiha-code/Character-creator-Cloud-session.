@@ -365,11 +365,16 @@ final List<CarCategory> carCategories = [
         'Materials',
         'full',
         (c) => [
-          ?_slot(c, 'armourFinish', 'full'),
-          ?_slot(c, 'armourTrim', 'full'),
-          ?_slot(c, 'armourColour', 'full'),
-          ..._colours(c, const [armourColourChannel]),
-          for (final id in armourMetalSlots.keys) ?_slot(c, id, 'full'),
+          // (Only what shows: each piece's own once it is fitted.)
+          if (armourMetalSlots.keys.any(ArmourSpec.of(c.d).has)) ...[
+            ?_slot(c, 'armourFinish', 'full'),
+            ?_slot(c, 'armourTrim', 'full'),
+            ?_slot(c, 'armourColour', 'full'),
+            ..._colours(c, const [armourColourChannel]),
+            for (final id in armourMetalSlots.keys)
+              if (ArmourSpec.of(c.d).has(id)) ?_slot(c, id, 'full'),
+          ] else
+            NoteRow('Put some armour on first: a set, or a panel.'),
         ],
       ),
     ],

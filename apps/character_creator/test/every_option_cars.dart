@@ -181,6 +181,14 @@ class Cars extends EveryOption<CarDesign> {
         }
       }
     }
+    // (Each whole armour set, all of one material: on the mixes every
+    // piece has its own, so the one for them all shows nothing there.)
+    for (final (i, v) in armourSets.indexed) {
+      out.add(
+        CarKit.repair(v.applyTo(_plain(carBodies[i % carBodies.length].id))),
+      );
+      _statePages.add(-1);
+    }
     // (Mixes: every area picked at random, those a shuffle of everything
     // keeps too; a picture for the wrap on every other one.)
     for (var i = 0; i < 45; i++) {

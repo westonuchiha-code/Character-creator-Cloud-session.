@@ -504,6 +504,21 @@ class ArmourSpec {
       ram != RamArmour.none ||
       bumpers != BumperArmour.none;
 
+  /// Whether anything of [group] (a slot of [armourMetalSlots]) is fitted:
+  /// what its material shows on.
+  bool has(String group) => switch (group) {
+    'armourDoorsMetal' => doors != DoorArmour.none,
+    'armourBonnetMetal' => bonnet != BonnetArmour.none,
+    'armourWindowsMetal' =>
+      screen != WindowArmour.none ||
+          sides != WindowArmour.none ||
+          rear != WindowArmour.none,
+    'armourRamMetal' => ram != RamArmour.none,
+    'armourBumpersMetal' => bumpers != BumperArmour.none,
+    'armourWheelsMetal' => wheels != WheelArmour.none,
+    _ => false,
+  };
+
   bool get isEmpty =>
       !plated && tyres == TyreArmour.none && wheels == WheelArmour.none;
 }
