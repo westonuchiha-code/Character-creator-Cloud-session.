@@ -777,6 +777,95 @@ void main() {
     },
   );
 
+  for (final sex in RealisticSex.values) {
+    test('${sex.label}: underwear goes right round under a long shirt', () {
+      // How much of the pair is seen looking straight up between the legs.
+      int seen(String top) {
+        final d = RealisticDesign(
+          sex: sex,
+          outfit: ROutfit.of(sex),
+          clothes: {
+            'top': top,
+            'bottom': 'low_skirt_mini_plain',
+            'underpants': 'low_under_everyday',
+          },
+          colors: const {
+            ColorChannel.underpants: 0xFF00D000,
+            ColorChannel.underpantsTrim: 0xFF00D000,
+            ColorChannel.underpantsPrint: 0xFF00D000,
+          },
+        );
+        final glb = exportRealisticBody(d, faces: false, picture: 256).glb;
+        final j = _json(glb);
+        final view =
+            (j['bufferViews']! as List)[((j['images']! as List).first
+                        as Map)['bufferView']
+                    as int]
+                as Map;
+        final from =
+            28 +
+            ByteData.sublistView(glb).getUint32(12, Endian.little) +
+            ((view['byteOffset'] ?? 0) as int);
+        final pic = img.decodePng(
+          glb.sublist(from, from + (view['byteLength'] as int)),
+        )!;
+        final body = RealisticBody.build(d), part = body.parts.first;
+        final p = part.pos, low = body.ps2!.f.crotchY - 0.14;
+        var n = 0;
+        for (var zi = -80; zi <= 60; zi += 10) {
+          for (var xi = -28; xi <= 28; xi += 4) {
+            final x = xi / 1000 + 0.0003, z = zi / 1000 + 0.0003;
+            var best = double.infinity;
+            var on = false;
+            for (var t = 0; t < part.idx.length; t += 3) {
+              final i = part.idx.sublist(t, t + 3);
+              final a = i[0] * 3, b = i[1] * 3, c = i[2] * 3;
+              final den =
+                  (p[b + 2] - p[c + 2]) * (p[a] - p[c]) +
+                  (p[c] - p[b]) * (p[a + 2] - p[c + 2]);
+              if (den.abs() < 1e-12) continue;
+              final u =
+                  ((p[b + 2] - p[c + 2]) * (x - p[c]) +
+                      (p[c] - p[b]) * (z - p[c + 2])) /
+                  den;
+              final v =
+                  ((p[c + 2] - p[a + 2]) * (x - p[c]) +
+                      (p[a] - p[c]) * (z - p[c + 2])) /
+                  den;
+              final w = 1 - u - v;
+              if (u < 0 || v < 0 || w < 0) continue;
+              final y = u * p[a + 1] + v * p[b + 1] + w * p[c + 1];
+              if (y < low || y >= best) continue;
+              best = y;
+              int at(int k, int size) =>
+                  ((part.uv[i[0] * 2 + k] * u +
+                              part.uv[i[1] * 2 + k] * v +
+                              part.uv[i[2] * 2 + k] * w) *
+                          size)
+                      .floor()
+                      .clamp(0, size - 1);
+              final q = pic.getPixel(at(0, pic.width), at(1, pic.height));
+              on = q.g > q.r * 1.3 && q.g > q.b * 1.3;
+            }
+            if (on) n++;
+          }
+        }
+        return n;
+      }
+
+      final bare = seen('none');
+      expect(bare, greaterThan(40));
+      for (final top in const [
+        'low_tee_comet', // over the hips
+        'low_tee_star', // with a shirt's tail under it
+        'low_tee_layered',
+        'low_tee_waves',
+      ]) {
+        expect(seen(top), greaterThan(bare * 0.75), reason: top);
+      }
+    });
+  }
+
   test('her chest under a bra: small, medium and big, round over a fold', () {
     final out = <double>[];
     for (final v in const [-1.0, 0.0, 1.0]) {
