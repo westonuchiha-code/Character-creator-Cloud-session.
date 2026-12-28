@@ -145,6 +145,42 @@ void main() {
     }
   });
 
+  test('a man has his own mouths in the file: thinner lips, less pink', () {
+    // How far the mouth's picture is from the bare face's: how much of it
+    // is lips, and how pink they are.
+    ({int texels, double pink}) lips(_Glb g, String atlas, int tile) {
+      final layers = ((g.faces['layers'] as Map)['textures'] as Map)
+          .cast<String, int>();
+      final p = g.picture(layers[atlas]!);
+      const n = RFaceArt.tile;
+      var texels = 0;
+      var pink = 0.0;
+      for (var y = 0; y < n; y++) {
+        for (var x = 0; x < n; x++) {
+          final c = p.getPixel(tile % 4 * n + x, tile ~/ 4 * n + y);
+          if (c.a < 200) continue;
+          texels++;
+          pink += (c.b - c.g) / math.max(1, c.r);
+        }
+      }
+      return (texels: texels, pink: pink / texels);
+    }
+
+    final man = _export(_man()), woman = _export(_woman());
+    for (final atlas in ['atlas_mouths', 'atlas_en', 'atlas_ja']) {
+      for (var i = 0; i < 16; i++) {
+        final m = lips(man, atlas, i), w = lips(woman, atlas, i);
+        expect(m.texels, greaterThan(100), reason: '$atlas $i');
+        expect(m.texels, lessThan(w.texels), reason: '$atlas $i');
+        // (The tongue put out is most of its picture, and as pink on both.)
+        if (atlas == 'atlas_mouths' && realisticMouthNames[i] == 'tongueOut') {
+          continue;
+        }
+        expect(m.pink, lessThan(w.pink), reason: '$atlas $i');
+      }
+    }
+  });
+
   test('a look round trips, and is in the file with its beard and glasses', () {
     const look = RFaceLook(
       head: 27,

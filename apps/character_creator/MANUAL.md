@@ -5308,7 +5308,8 @@ What a character is:
 - **A face that moves**: every expression, mood, blink and talking mouth
   the Character Creator's people have, under the same names, each a small
   picture (128 px) a game swaps on the front of the head. All of them are
-  in the exported file.
+  in the exported file. The men have their own mouths (thinner lips,
+  no lipstick); the women keep theirs.
 - **Three outfits so far, and every piece mixes with every other, on
   either body.** *Hoodie and baggy jeans* (the man starts in it): a light grey
   pullover hoodie with darker raglan sleeves, a big blocky print on the

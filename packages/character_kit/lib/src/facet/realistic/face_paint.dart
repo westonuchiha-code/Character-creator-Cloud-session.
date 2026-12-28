@@ -49,13 +49,17 @@ const realisticSpeechJa = [
 /// Which mouths a mouth is one of.
 enum RMouthSet {
   /// The face's own lips, at rest.
-  own(null),
-  mouths(RFaceSheet.labMouths),
-  en(RFaceSheet.speechEn),
-  ja(RFaceSheet.speechJa);
+  own(null, null),
+  mouths(RFaceSheet.labMouths, RFaceSheet.menMouths),
+  en(RFaceSheet.speechEn, RFaceSheet.menSpeechEn),
+  ja(RFaceSheet.speechJa, RFaceSheet.menSpeechJa);
 
-  const RMouthSet(this.sheet);
-  final RFaceSheet? sheet;
+  const RMouthSet(this._women, this._men);
+  final RFaceSheet? _women, _men;
+
+  /// The sheet it is on for a body of [sex].
+  RFaceSheet? sheetOf(RealisticSex sex) =>
+      sex == RealisticSex.male ? _men : _women;
 }
 
 /// Where the tiles lie on the head: a place on the head's front (from
@@ -1319,7 +1323,7 @@ class RFacePainter {
           // shut mouth.)
           final tint = _lipTints.putIfAbsent(set, () {
             final lab = _lipColour(
-              RFaceArt.of(set.sheet!, switch (set) {
+              RFaceArt.of(set.sheetOf(sex)!, switch (set) {
                 RMouthSet.en => 1,
                 RMouthSet.ja => 6,
                 _ => 0,
@@ -1327,9 +1331,14 @@ class RFacePainter {
             );
             // (As light as its own lips, and half way to their hue: the
             // whole way turns a red lip grey on some.)
-            final l =
+            var l =
                 _lum(_lipOwn.$1, _lipOwn.$2, _lipOwn.$3) /
                 _lum(lab.$1, lab.$2, lab.$3);
+            // (A man's are thin and near the skin's own colour: as light
+            // as his own they are lost in the skin, so most of the way
+            // they keep the sheet's.)
+            if (sex == RealisticSex.male && l > 1)
+              l = math.pow(l, 0.2).toDouble();
             double k(double own, double theirs) =>
                 (l * math.sqrt(own / theirs / l)).clamp(0.25, 1.8);
             return (
@@ -1338,7 +1347,7 @@ class RFacePainter {
               k(_lipOwn.$3, lab.$3),
             );
           });
-          final t = RFaceArt.of(set.sheet!, index).copy();
+          final t = RFaceArt.of(set.sheetOf(sex)!, index).copy();
           for (var i = 0; i < _n * _n; i++) {
             if (t.px[i * 4 + 3] <= 0) continue;
             final r = t.px[i * 4], g = t.px[i * 4 + 1], b = t.px[i * 4 + 2];

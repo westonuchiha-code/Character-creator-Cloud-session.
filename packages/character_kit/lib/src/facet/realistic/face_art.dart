@@ -13,6 +13,7 @@ import 'face_heads_back.g.dart';
 import 'face_heads_front.g.dart';
 import 'face_heads_side.g.dart';
 import 'face_lab.g.dart';
+import 'face_lab_men.g.dart';
 import 'face_parts.g.dart';
 
 /// The sheets.
@@ -42,6 +43,11 @@ enum RFaceSheet {
   labMouths(4),
   speechEn(4),
   speechJa(4),
+
+  /// The same mouths on a man: thinner lips, no lipstick.
+  menMouths(4),
+  menSpeechEn(4),
+  menSpeechJa(4),
 
   /// One tile each.
   glasses(1),
@@ -127,6 +133,9 @@ abstract final class RFaceArt {
     RFaceSheet.labMouths => rFaceLabMouthsPng,
     RFaceSheet.speechEn => rFaceLabEnPng,
     RFaceSheet.speechJa => rFaceLabJaPng,
+    RFaceSheet.menMouths => rFaceMenMouthsPng,
+    RFaceSheet.menSpeechEn => rFaceMenEnPng,
+    RFaceSheet.menSpeechJa => rFaceMenJaPng,
     RFaceSheet.glasses => rFaceGlassesPng,
     RFaceSheet.beard => rFaceBeardPng,
     RFaceSheet.moustache => rFaceMoustachePng,
