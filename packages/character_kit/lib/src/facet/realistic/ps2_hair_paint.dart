@@ -211,7 +211,29 @@ extension _HairPaint on _Ps2Painter {
         0.25 * _noise(c * 0.17 + 9, y * 1.1);
   }
 
+  // A pointed piece of hair: dark at its root, a band of light a third of
+  // the way down, a few broad strands, its edges dark so each piece reads
+  // as its own.
+  _Rgb _chunkAt(_At p) {
+    final n = p.sheet.name.codeUnitAt(5) - 48;
+    final u = p.col, t = p.rowP;
+    if (u > 1) return _mul(hairBrown, 0.42);
+    final own = const [1.0, 0.9, 1.08, 0.96][n];
+    final x = u * (1 - 0.35 * t) + 0.12 * math.sin(t * 4 + n);
+    final v =
+        0.6 * _noise(x * 3.2 + n * 7, t * 1.2) +
+        0.4 * _noise(x * 7.5 + n * 3, t * 1.6);
+    final edge = rSmooth(0.62, 1, u.abs());
+    final light = rBell(t - 0.34, 0.15) * (0.3 + 0.9 * v);
+    final base = _mul(
+      hairBrown,
+      own * (0.5 + 0.35 * rSmooth(0, 0.3, t) + 0.8 * v) * (1 - 0.34 * edge),
+    );
+    return _mix(base, hairLight, (0.6 * light * (1 - edge)).clamp(0.0, 0.7));
+  }
+
   _Rgb locksAt(_At p) {
+    if (p.sheet.name.startsWith('chunk')) return _chunkAt(p);
     final c = _locksAt(p, p.col);
     if (p.sheet.name == 'tail' || p.col <= 145) return c;
     // (Its two edges meet at the back: one runs into the other.)
@@ -351,7 +373,7 @@ extension _HairPaint on _Ps2Painter {
 
   /// Whether there is hair there: the ends are cut into points.
   bool lockSolid(_At p) {
-    if (p.sheet.name == 'tail') return true;
+    if (p.sheet.name == 'tail' || p.sheet.name.startsWith('chunk')) return true;
     // (Between two braids you see the ones behind, not through them.)
     if (hairLook.strands == LowStrands.braids && p.sheet.name == 'lining') {
       return p.rowP < 0.95;
