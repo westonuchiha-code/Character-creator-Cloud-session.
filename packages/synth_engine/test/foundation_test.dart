@@ -46,7 +46,7 @@ List<double> run(Synth synth, int steps, [void Function(int)? each]) {
 /// A plain 300 Hz hum on every note, standing in for a kind of source
 /// not written yet. Under middle C it also shuts the filter, for its own
 /// note only, as a modulation of one note would.
-class _Hum implements Source {
+class _Hum extends Source {
   static final _cutoff = Settings.at('filter.cutoff');
   double _turn = 0;
 

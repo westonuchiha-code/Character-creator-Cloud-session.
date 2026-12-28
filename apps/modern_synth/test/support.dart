@@ -5,6 +5,7 @@ import 'dart:typed_data';
 
 import 'package:app_shell/app_shell.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:modern_synth/main.dart';
 import 'package:modern_synth/src/controller.dart';
@@ -34,7 +35,7 @@ class SilentOutput implements SynthOutput {
   @override
   void patch(Patch p) => patches++;
   @override
-  void recording(Recording? r) => made = r;
+  void recording(Recording? r, Recording? second) => made = r;
   @override
   Future<void> dispose() async {}
 }
@@ -74,6 +75,9 @@ Future<Bench> openScreen(
   tester.platformDispatcher.textScaleFactorTestValue = textScale;
   addTearDown(tester.view.reset);
   addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+  // A sound file an earlier test read is kept with that test's clock, which
+  // has stopped: reading it again would wait for ever.
+  rootBundle.clear();
   final dir = Directory.systemTemp.createTempSync('modern_synth_test');
   addTearDown(() => dir.deleteSync(recursive: true));
   final services = (await tester.runAsync(

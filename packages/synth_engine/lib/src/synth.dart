@@ -34,6 +34,9 @@ abstract class Source {
   /// Adds [Voice.block] samples to [l] and [r] (the same list when no
   /// source is [wide]).
   void add(Voice v, Float64List l, Float64List r);
+
+  /// As long goes by as [add] would take, unheard.
+  void skip(Voice v) {}
 }
 
 /// Every kind of source a voice has, in the order they are added up.
@@ -46,11 +49,14 @@ final List<Source Function(Dice)> sourceKinds = [
 
 /// A sound's controls as numbers in the order of [params], and its
 /// recording. [now] slides to where the knobs were put, so a knob moved
-/// while a note sounds never clicks. (Two sounds are morphed by blending
-/// two of these lists; a layer is one of these with its own voices.)
+/// while a note sounds never clicks. With a [second] sound, what is heard
+/// is somewhere between the two lists (see [fill]).
 class Settings {
-  Settings(Patch p, this.recording, {Settings? from})
-    : _to = Float64List.fromList([for (final q in params) p[q.id]]),
+  Settings(Patch p, this.recording, {Recording? recording2, Settings? from})
+    : second = p.second == null
+          ? null
+          : Settings(p.second!, recording2, from: from?.second),
+      _to = Float64List.fromList([for (final q in params) p[q.id]]),
       now = Float64List(params.length) {
     now.setAll(0, from == null ? _to : from.now);
     _moving = from != null;
@@ -67,6 +73,111 @@ class Settings {
       if (w.by != 0) _links.add(_Moving(w.link, w.by)..to = 0);
     }
     _sort();
+    apart = _differs();
+  }
+
+  /// The sound this one turns into.
+  final Settings? second;
+
+  /// Whether the two differ in a choice (a wave, a filter, a whole
+  /// number, a recording) that is heard. That can't be half one and half
+  /// the other, so each note plays both ways and fades between them.
+  late final bool apart;
+
+  bool _differs() {
+    final o = second;
+    if (o == null) return false;
+    bool on(String id) {
+      final i = at(id);
+      return [this, o].any(
+        (s) =>
+            s._to[i] != 0 || s.now[i] != 0 || s._links.any((l) => l.place == i),
+      );
+    }
+
+    final fm = on('fm.level');
+    final heard = {
+      'voice': true,
+      'filter': true,
+      'osc1': true,
+      'osc2': on('osc2.level') || on('mix.ring'),
+      'osc3': on('osc3.level') || on('mix.cross') || on('menv.cross'),
+      'fm': fm,
+      for (var i = 1; i < 7; i++) 'op$i': fm,
+      'morph': on('morph.level'),
+      'rec': on('rec.level'),
+      for (final l in const ['lfo1', 'lfo2'])
+        l:
+            const [
+              'pitch',
+              'filter',
+              'width',
+              'level',
+              'pan',
+            ].any((n) => on('$l.$n')) ||
+            on(l == 'lfo1' ? 'morph.lfo' : 'fm.lfo') ||
+            [this, o].any(
+              (s) =>
+                  s._links.any((k) => k.link.from == l || k.link.through == l),
+            ),
+    };
+    if (heard['rec']! && !identical(recording, o.recording)) return true;
+    for (final (i, p) in params.indexed) {
+      if (_way[i] == _Way.either &&
+          _to[i] != o._to[i] &&
+          (heard[p.section] ?? false) &&
+          p.name != 'restart') {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /// How each control goes from one sound to the other.
+  static final List<_Way> _way = [
+    for (final p in params)
+      const {'voice.notes', 'voice.bend'}.contains(p.id)
+          ? _Way.straight
+          : p.whole || p.choices != null
+          ? _Way.either
+          : p.log
+          ? _Way.ratio
+          : const {
+              'osc1.level', 'osc2.level', 'osc3.level', 'mix.sub', //
+              'mix.noise', 'fm.level', 'morph.level', 'rec.level',
+            }.contains(p.id)
+          ? _Way.power
+          : _Way.straight,
+  ];
+
+  /// How far towards the second sound it is, with the links that move
+  /// that.
+  double between(Float64List felt) {
+    if (second == null) return 0;
+    var x = now[_pPlace];
+    for (final l in _links) {
+      if (l.place == _pPlace) x += l.pull(felt);
+    }
+    return x.clamp(0.0, 1.0);
+  }
+
+  /// Writes the controls as they are [m] of the way to the second sound
+  /// into [x], with the choices of the one or the other.
+  void fill(Float64List x, double m, {bool other = false}) {
+    x.setAll(0, now);
+    final o = second?.now;
+    if (o == null) return;
+    for (var i = 0; i < x.length; i++) {
+      final a = x[i], b = o[i];
+      if (a == b) continue;
+      x[i] = switch (_way[i]) {
+        _Way.either => other ? b : a,
+        _Way.straight => a + (b - a) * m,
+        _Way.ratio => a * math.exp(math.log(b / a) * m),
+        // As loud in the middle as at the ends.
+        _Way.power => math.sqrt(a * a * (1 - m) + b * b * m),
+      };
+    }
   }
 
   final _links = <_Moving>[];
@@ -86,6 +197,14 @@ class Settings {
     };
     _turnedEach = [...each];
     _turnedAll = [...all];
+    final o = second;
+    if (o == null) return;
+    _turnedEach = [
+      ...{...each, ...o._turnedEach},
+    ];
+    _turnedAll = [
+      ...{...all, ...o._turnedAll},
+    ];
   }
 
   static bool _isLfo(int i) => params[i].section.startsWith('lfo');
@@ -104,17 +223,29 @@ class Settings {
         'room',
       }.contains(params[i].section);
 
-  bool get linked => _links.isNotEmpty;
+  bool get linked => _links.isNotEmpty || (second?.linked ?? false);
 
   /// Turns the controls in [x] as the links say, with everything that
-  /// moves where [felt] has it.
-  void turn(Float64List x, Float64List felt, {required bool all}) {
+  /// moves where [felt] has it. [m] of the way to the second sound, its
+  /// links do as much and this one's the rest.
+  void turn(
+    Float64List x,
+    Float64List felt, {
+    required bool all,
+    double m = 0,
+  }) {
     final which = all ? _turnedAll : _turnedEach;
     for (final i in which) {
       var turn = 0.0;
       for (final l in _links) {
-        if (l.place != i) continue;
-        turn += l.by * felt[l.from] * (l.through < 0 ? 1 : felt[l.through]);
+        if (l.place == i) turn += l.pull(felt);
+      }
+      final o = second;
+      if (o != null) {
+        turn *= 1 - m;
+        for (final l in o._links) {
+          if (l.place == i) turn += l.pull(felt) * m;
+        }
       }
       if (turn != 0) x[i] = Link.moved(params[i], x[i], turn);
     }
@@ -144,6 +275,12 @@ class Settings {
 
   /// Moves [now] a share [k] of the way to the knobs.
   void slide(double k) {
+    final o = second;
+    if (o != null) {
+      final n = o._links.length;
+      o.slide(k);
+      if (n != o._links.length) _sort();
+    }
     var gone = false;
     for (final l in _links) {
       final d = l.to - l.by;
@@ -171,6 +308,8 @@ class Settings {
   }
 }
 
+enum _Way { straight, ratio, power, either }
+
 /// A [Link] at work, sliding to how far it was set.
 class _Moving {
   _Moving(this.link, this.by)
@@ -182,12 +321,17 @@ class _Moving {
   final int place, from, through;
   double by, to = 0;
 
+  /// How much it turns its control now.
+  double pull(Float64List felt) =>
+      by * felt[from] * (through < 0 ? 1 : felt[through]);
+
   bool same(Link l) =>
       l.from == link.from && l.to == link.to && l.through == link.through;
 
   static int _mover(String id) => movers.indexWhere((m) => m.id == id);
 }
 
+final _pPlace = Settings.at('blend.place');
 final _pWave = [for (var i = 1; i < 4; i++) Settings.at('osc$i.wave')];
 final _pLevel = [for (var i = 1; i < 4; i++) Settings.at('osc$i.level')];
 final _pSemis = [for (var i = 1; i < 4; i++) Settings.at('osc$i.semis')];
@@ -235,7 +379,7 @@ final _pChain = [
 ];
 
 /// Three oscillators, sub, noise, ring and cross mod, stacked in unison.
-class AnalogSource implements Source {
+class AnalogSource extends Source {
   AnalogSource(this._dice)
     : _osc = [for (var i = 0; i < 3 * _most; i++) Oscillator(_over)],
       _sub = Oscillator(_over),
@@ -252,13 +396,31 @@ class AnalogSource implements Source {
   final _a = Float64List(_over),
       _b = Float64List(_over),
       _c = Float64List(_over);
+
+  /// Where in its turn a wave's lowest tone begins, against a sine's.
+  static double _begins(double wave, double width) => switch (wave.round()) {
+    1 => -0.25,
+    2 => 0.5,
+    3 => (0.5 - width) / 2,
+    _ => 0,
+  };
+
+  /// What makes the lowest tones of oscillator [o]'s two waves run
+  /// together when a note plays both sounds': otherwise a saw cancels a
+  /// pulse out.
+  static double _shift(Voice v, int o) {
+    final wave = v.now[_pWave[o]], width = v.now[_pWidth[o]];
+    final first = v.first[_pWave[o]];
+    return first == wave ? 0 : 1 + _begins(first, width) - _begins(wave, width);
+  }
+
   double _dark = 0, _dark2 = 0, _noise = -1, _ring = -1, _subLevel = 0;
   bool _fresh = true;
 
   @override
   void start(Voice v) {
-    for (final o in _osc) {
-      o.reset(_dice.unit());
+    for (final (i, o) in _osc.indexed) {
+      o.reset((_dice.unit() + _shift(v, i ~/ _most)) % 1);
     }
     _sub.reset(_dice.unit());
     for (final d in _drift) {
@@ -444,13 +606,13 @@ class AnalogSource implements Source {
 }
 
 /// The owner's recording, up to four layers of it.
-class RecordingSource implements Source {
+class RecordingSource extends Source {
   final _play = [for (var i = 0; i < 4; i++) Player()];
   final _last = Float64List(4), _gl = Float64List(4), _gr = Float64List(4);
 
   @override
   void start(Voice v) {
-    final r = v.set.recording;
+    final r = v.recording;
     for (var i = 0; i < 4; i++) {
       _play[i].stop();
       _last[i] = 0;
@@ -462,14 +624,29 @@ class RecordingSource implements Source {
   }
 
   @override
+  void skip(Voice v) {
+    // Played into nothing, so that it is in its place when it is heard.
+    final s = v.now;
+    final level = s[_pRec];
+    s[_pRec] = 0;
+    _gl.fillRange(0, 4, 1e-9);
+    add(v, _none, _none);
+    _gl.fillRange(0, 4, 0);
+    _gr.fillRange(0, 4, 0);
+    s[_pRec] = level;
+  }
+
+  static final _none = Float64List(_over);
+
+  @override
   bool wide(Voice v) {
-    final r = v.set.recording;
+    final r = v.recording;
     return r != null && v.now[_pRec] > 0 && (r.stereo || v.now[_pCopies] > 1);
   }
 
   @override
   void add(Voice v, Float64List l, Float64List r) {
-    final s = v.now, rec = v.set.recording;
+    final s = v.now, rec = v.recording;
     final level = s[_pRec];
     if (rec == null || (level <= 0 && _gl[0] <= 0)) return;
     final n = s[_pCopies].round();
@@ -543,7 +720,8 @@ abstract final class Moves {
 
 /// One note sounding.
 class Voice {
-  Voice(this.rate, int seed) : _dice = Dice(seed) {
+  Voice(this.rate, int seed, {bool twin = true}) : _dice = Dice(seed) {
+    if (twin) _twin = Voice(rate, seed + 77003, twin: false).._other = true;
     sources = [for (final make in sourceKinds) make(_dice)];
     _lfo = [Lfo(_dice), Lfo(_dice)];
     _wander = Drift(_dice);
@@ -565,6 +743,25 @@ class Voice {
 
   /// The sound this voice plays.
   late Settings set;
+
+  /// The same note with the second sound's choices, when the two differ
+  /// in one (see [Settings.apart]).
+  Voice? _twin;
+  bool _twinOn = false;
+  bool _other = false;
+  double _between = 0;
+
+  /// Where the dice were as the note began, and the wobbles that began
+  /// again with it.
+  int _threw = 0;
+  final _again = [false, false];
+
+  /// The first sound's controls as they are set; its choices are what the
+  /// note's other half has to fit.
+  Float64List get first => _other ? set.now : now;
+
+  /// The recording this voice plays, if the sound has one.
+  Recording? get recording => _other ? set.second?.recording : set.recording;
 
   /// This voice's own copy of the controls, made afresh every step from
   /// [Settings.now]. Whatever is to move a control for one note alone
@@ -611,7 +808,9 @@ class Voice {
     held = true;
     _vel = velocity;
     if (legato) return;
-    now.setAll(0, s.now);
+    _twinOn = false;
+    _threw = _dice.place;
+    s.fill(now, _between = 0, other: _other);
     _slide = from ?? n.toDouble();
     _fast = 1;
     moves.fillRange(0, Moves.count, 0);
@@ -623,10 +822,11 @@ class Voice {
     _filterEnv.start();
     _third.start();
     for (final (i, l) in _lfo.indexed) {
-      l.start(restart: now[_pLfo[i] + 3] > 0.5);
+      if (!_other) _again[i] = now[_pLfo[i] + 3] > 0.5;
+      l.start(restart: _again[i]);
     }
     _wander.start();
-    if (s.linked) {
+    if (s.linked || s.second != null) {
       // Everything that moves is where it starts, so that the note begins
       // as it means to go on.
       final m = moves;
@@ -640,7 +840,8 @@ class Voice {
         m[Moves.lfo1 + i] = _lfo[i].value(now[p].round(), now[p + 2]);
       }
       Moves.feel(m, _half, _felt, 1, jumps1: true, jumps2: true);
-      s.turn(now, _felt, all: false);
+      s.fill(now, _between = s.between(_felt), other: _other);
+      s.turn(now, _felt, all: false, m: _between);
     }
     for (final f in _ladder) {
       f.reset();
@@ -660,7 +861,28 @@ class Voice {
     }
   }
 
+  /// The same note as [v] has, from where it is.
+  void _join(Voice v) {
+    // With the same dice, so that the waves the two have in common run
+    // side by side and don't cancel out.
+    _dice.place = v._threw;
+    _again.setAll(0, v._again);
+    start(v.set, v.note, v._vel);
+    amp.take(v.amp);
+    _filterEnv.take(v._filterEnv);
+    _third.take(v._third);
+    _lfo[0].take(v._lfo[0]);
+    _lfo[1].take(v._lfo[1]);
+    _wander.take(v._wander);
+    _slide = v._slide;
+    age = v.age;
+    moves.setAll(0, v.moves);
+    _half.setAll(0, v._half);
+    _felt.setAll(0, v._felt);
+  }
+
   void stop() {
+    if (_twinOn) _twin!.stop();
     held = false;
     amp.stop();
     _filterEnv.stop();
@@ -684,9 +906,42 @@ class Voice {
 
   /// Adds [block] samples to the two buses.
   void add(Float64List outL, Float64List outR, double bend, double wheel) {
-    final s = now..setAll(0, set.now);
+    final twin = _twin;
+    if (!set.apart || twin == null) {
+      _twinOn = false;
+      _add(outL, outR, bend, wheel, 1);
+      return;
+    }
+    if (!_twinOn) {
+      twin
+        ..order = order
+        .._join(this);
+      _twinOn = true;
+    }
+    twin
+      ..set = set
+      ..note = note
+      ..held = held
+      .._vel = _vel
+      .._fast = _fast;
+    // Between what adds up when the two are alike and when they aren't.
+    double share(double x) =>
+        x >= 1 ? 0 : math.pow(math.cos(x * math.pi / 2), 1.5).toDouble();
+    _add(outL, outR, bend, wheel, share(_between));
+    twin._add(outL, outR, bend, wheel, share(1 - _between));
+  }
+
+  void _add(
+    Float64List outL,
+    Float64List outR,
+    double bend,
+    double wheel,
+    double share,
+  ) {
+    final s = now;
+    if (set.second == null) s.setAll(0, set.now);
     final d = dt, m = moves;
-    if (set.linked) {
+    if (set.linked || set.second != null) {
       if (age > 0) {
         Moves.feel(
           m,
@@ -697,7 +952,11 @@ class Voice {
           jumps2: Moves.jumps(s[_pLfo[1]]),
         );
       }
-      set.turn(s, _felt, all: false);
+      if (set.second != null) {
+        _between = set.between(_felt);
+        set.fill(s, _between, other: _other);
+      }
+      set.turn(s, _felt, all: false, m: _between);
     }
     final loose = 1 + 0.06 * s[_pDrift] * m[Moves.chance];
     _times(amp, _pEnv[0], loose);
@@ -730,6 +989,14 @@ class Voice {
     moved = pitch + bend * s[_pBend] + s[_pMpitch] * third + s[_pTune];
     key = _slide + moved;
     m[Moves.keys] = (_slide - 60) / 12;
+
+    if (share == 0 && _gl == 0 && _gr == 0) {
+      for (final x in sources) {
+        x.skip(this);
+      }
+      m[Moves.wander] = _wander.next(d);
+      return;
+    }
 
     _l.fillRange(0, _over, 0);
     // Once apart, left and right stay apart: a pan or width that is moved
@@ -797,7 +1064,7 @@ class Voice {
     }
 
     final v = 1 - s[_pVel] * (1 - _vel * _vel);
-    final gain = loud * level * v * back * 0.5;
+    final gain = loud * level * v * back * 0.5 * share;
     final p = pan.clamp(-1.0, 1.0);
     final toL = gain * math.sqrt(1 - p), toR = gain * math.sqrt(1 + p);
     final dl = (toL - _gl) / _over, dr = (toR - _gr) / _over;
@@ -909,11 +1176,17 @@ class Synth {
   /// [recording] is the one it plays, made ready with
   /// [Recording.prepare] (do that off the audio thread: it takes a
   /// moment).
-  void use(Patch p, {Recording? recording}) {
+  /// [second] is the one its second sound plays.
+  void use(Patch p, {Recording? recording, Recording? second}) {
     _recording = recording;
     _patch = p;
     // With nothing sounding there is nothing to slide from.
-    _set = Settings(p, _recording, from: sounding == 0 ? null : _set);
+    _set = Settings(
+      p,
+      _recording,
+      recording2: second,
+      from: sounding == 0 ? null : _set,
+    );
     for (final v in _voices) {
       if (!v.idle) v.set = _set;
     }
@@ -980,13 +1253,13 @@ class Synth {
   }
 
   /// The controls that all notes share, as they are this step.
-  Float64List get _shared =>
-      _set._turnedAll.isEmpty || !_turned ? _set.now : _all;
+  Float64List get _shared => !_sharedMoves || !_turned ? _set.now : _all;
+  bool get _sharedMoves => _set._turnedAll.isNotEmpty || _set.second != null;
   bool _turned = false;
 
   /// Moves what all notes share, as the last note played has it.
   void _turnShared() {
-    if (_set._turnedAll.isEmpty) {
+    if (!_sharedMoves) {
       _turned = false;
       return;
     }
@@ -1022,19 +1295,28 @@ class Synth {
       _felt[i] += (_half[i] - _felt[i]) * k;
     }
     _quiet = false;
-    _all.setAll(0, s);
-    _set.turn(_all, _felt, all: true);
+    final between = _set.between(_felt);
+    _set
+      ..fill(_all, between, other: between > 0.5)
+      ..turn(_all, _felt, all: true, m: between);
     _turned = true;
   }
 
   bool _quiet = true;
 
+  /// How many keys sound together: that of the sound it is nearer to.
+  int get _keys =>
+      (_set.between(_felt) > 0.5 ? _patch.second! : _patch)['voice.notes']
+          .round();
+
   void noteOn(int key, double velocity) {
     _held
       ..remove(key)
       ..add(key);
-    final most = _patch['voice.notes'].round();
-    final from = (_patch['voice.glide'] > 0 || _set.linked) && _lastKey >= 0
+    final most = _keys;
+    final from =
+        (_patch['voice.glide'] > 0 || _set.linked || _set.second != null) &&
+            _lastKey >= 0
         ? _lastKey
         : null;
     _lastKey = key.toDouble();
@@ -1078,7 +1360,7 @@ class Synth {
 
   void noteOff(int key) {
     _held.remove(key);
-    if (_patch['voice.notes'].round() == 1 && _held.isNotEmpty) {
+    if (_keys == 1 && _held.isNotEmpty) {
       for (final v in _voices) {
         if (v.held && v.note == key) {
           v.note = _held.last;

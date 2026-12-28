@@ -43,6 +43,7 @@ exact number. The arrow at the top undoes your last changes.
 - **Motion**: two slow or fast wobbles for pitch, filter, loudness and
   more.
 - **Connections**: lets anything move anything (below).
+- **Two sounds**: turns one sound into another (below).
 - **Recording**: your own sounds (below).
 - **Effects**: overdrive, tone, ensemble, phaser, echo, reverb.
 - **Voice**: volume, how many notes sound at once, unison (several
@@ -72,6 +73,23 @@ shared by all the notes, so they follow the last note you played.
 
 **Voice** has **Wheel vibrato** (turn it to 0 to keep the wheel for other
 things) and **Tune**, which moves the whole sound up or down.
+
+## Two sounds
+
+One sound can turn into another while you play, and everything in between
+is a sound too.
+
+- On **Two sounds**, press **Choose a second sound**: a ready one, or one
+  of yours from the Locker. Then drag the slider.
+- **Let something move it** moves the slider for you: the mod wheel, how
+  hard you press, which key it is, a wobble, or an envelope to change
+  during each note.
+- With two sounds there is a **1 2** switch at the top. It chooses which
+  of the two the knobs, connections and recording on every page belong to.
+- **Take it away** goes back to one sound. Undo brings it back.
+
+The second sound is a copy: changing it here doesn't change the one you
+chose. Both are saved together as one sound, with both recordings.
 
 ## Your own recordings
 

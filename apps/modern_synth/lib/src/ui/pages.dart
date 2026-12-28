@@ -27,6 +27,7 @@ const synthPages = [
   SynthPage('env', 'Envelopes', Look.mint),
   SynthPage('motion', 'Motion', Look.violet),
   SynthPage('links', 'Connections', Look.violet),
+  SynthPage('blend', 'Two sounds', Look.coral),
   SynthPage('rec', 'Recording', Look.sky),
   SynthPage('fx', 'Effects', Look.rose),
   SynthPage('voice', 'Voice', Look.pearl),
@@ -57,6 +58,7 @@ class Module {
 }
 
 final _pageOfSection = {
+  'blend': 'blend',
   'osc1': 'osc',
   'osc2': 'osc',
   'osc3': 'osc',
@@ -198,6 +200,8 @@ List<Module> modulesOf(String page) {
       ], where: 'main'),
     ];
   }
+  // Its one control is the slider in its own panel.
+  if (page == 'blend') return const [];
   if (page == 'rec') {
     final grouped = {for (final g in _recGroups.values) ...g};
     return [

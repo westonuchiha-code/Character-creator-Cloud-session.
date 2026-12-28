@@ -589,7 +589,8 @@ A game only needs the WAV. To change a sound or make versions of it
 It uses the app's own engine and prints the length, loudness, peak,
 clipping, pitch and brightness. Every control and its range is in
 `packages/synth_engine/GUIDE.md`. What moves what in a sound (touch the
-echo, a wobble the filter) is its `links` list and is heard in the WAV. Read back by
+echo, a wobble the filter) is its `links` list, a sound it turns into is its
+`second` (with a recording of its own); both are heard in the WAV. Read back by
 `apps/modern_synth/test/controller_test.dart` (the saved files, opened as
 another program would, give the same WAV as the app).
 

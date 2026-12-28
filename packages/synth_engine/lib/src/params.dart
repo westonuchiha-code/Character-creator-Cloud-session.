@@ -286,6 +286,14 @@ List<Param> _lfo(int n) => [
 /// Every control, in the order a panel would show them.
 final List<Param> params = [
   Param(
+    'blend.place',
+    'Between',
+    0,
+    1,
+    0,
+    'Where it is between this sound (0) and its second one (1). Does nothing without a second sound.',
+  ),
+  Param(
     'voice.volume',
     'Volume',
     -40,
@@ -798,6 +806,7 @@ final Map<String, Param> paramById = {for (final p in params) p.id: p};
 
 /// What each section of a sound file is.
 final sections = <String, String>{
+  'blend': 'Between two sounds',
   'voice': 'The whole instrument: notes at once, unison, glide, drift',
   'osc1': 'Oscillator 1',
   'osc2': 'Oscillator 2',

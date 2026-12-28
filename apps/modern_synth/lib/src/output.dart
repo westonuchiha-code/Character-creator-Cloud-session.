@@ -19,7 +19,7 @@ abstract class SynthOutput {
   void bend(double v);
   void wheel(double v);
   void patch(Patch p);
-  void recording(Recording? r);
+  void recording(Recording? r, Recording? second);
   Future<void> dispose();
 }
 
@@ -27,7 +27,7 @@ abstract class SynthOutput {
 class LiveState {
   final synth = Synth(rate: synthRate);
   Patch patch = Patch(name: 'Init');
-  Recording? recording;
+  Recording? recording, second;
 }
 
 typedef _Do = void Function(LiveState s);
@@ -55,11 +55,13 @@ _Do _wheel(double v) =>
     (s) => s.synth.wheel = v;
 _Do _patch(Patch p) => (s) {
   s.patch = p;
-  s.synth.use(p, recording: s.recording);
+  s.synth.use(p, recording: s.recording, second: s.second);
 };
-_Do _recording(Recording? r) => (s) {
-  s.recording = r;
-  s.synth.use(s.patch, recording: r);
+_Do _recording(Recording? r, Recording? second) => (s) {
+  s
+    ..recording = r
+    ..second = second;
+  s.synth.use(s.patch, recording: r, second: second);
 };
 _Do _waves(List<MorphWaves> all) =>
     (_) => MorphWaves.take(all);
@@ -131,7 +133,8 @@ class LiveOutput implements SynthOutput {
   @override
   void patch(Patch p) => _send(_patch(p));
   @override
-  void recording(Recording? r) => _send(_recording(r));
+  void recording(Recording? r, Recording? second) =>
+      _send(_recording(r, second));
 
   @override
   Future<void> dispose() async {

@@ -55,6 +55,7 @@ class Patch {
     Map<String, double>? values,
     this.recording,
     this.links = const [],
+    this.second,
     this.play = const [],
   }) : _values = {
          for (final e in (values ?? const <String, double>{}).entries)
@@ -74,6 +75,10 @@ class Patch {
   /// What moves what (see [Link]).
   final List<Link> links;
 
+  /// Another sound that this one turns into, as far as `blend.place`
+  /// says. (A second sound of its own is left out.)
+  final Patch? second;
+
   double operator [](String id) => _values[id] ?? paramById[id]!.def;
 
   Patch copyWith({
@@ -82,6 +87,7 @@ class Patch {
     Map<String, double>? change,
     String? recording,
     List<Link>? links,
+    Patch? second,
     List<PlayedNote>? play,
   }) => Patch(
     name: name ?? this.name,
@@ -89,10 +95,29 @@ class Patch {
     values: {..._values, ...?change},
     recording: recording ?? this.recording,
     links: links ?? this.links,
+    second: second ?? this.second,
     play: play ?? this.play,
   );
 
-  Map<String, Object> toJson() {
+  /// This sound without its second one, or with [other] for it.
+  Patch withSecond(Patch? other) => Patch(
+    name: name,
+    about: about,
+    values: _values,
+    recording: recording,
+    links: links,
+    second: other,
+    play: play,
+  );
+
+  Map<String, Object> toJson() => {
+    'format': format,
+    ..._body(),
+    if (second != null) 'second': second!._body(),
+    if (play.isNotEmpty) 'play': [for (final n in play) n.toJson()],
+  };
+
+  Map<String, Object> _body() {
     final out = <String, Map<String, Object>>{};
     for (final p in params) {
       final v = this[p.id];
@@ -104,13 +129,11 @@ class Patch {
           : double.parse(v.toStringAsFixed(5));
     }
     return {
-      'format': format,
       'name': name,
       if (about.isNotEmpty) 'about': about,
       'recording': ?recording,
       ...out,
       if (links.isNotEmpty) 'links': [for (final l in links) l.toJson()],
-      if (play.isNotEmpty) 'play': [for (final n in play) n.toJson()],
     };
   }
 
@@ -126,6 +149,10 @@ class Patch {
     final j = jsonDecode(text);
     if (j is! Map) throw const FormatException('not a sound file');
     if (j['format'] != format) bad('"format" should be "$format"');
+    return _read(j, bad);
+  }
+
+  static Patch _read(Map<Object?, Object?> j, void Function(String) bad) {
     final values = <String, double>{};
     for (final e in j.entries) {
       final key = '${e.key}';
@@ -135,6 +162,7 @@ class Patch {
         'about',
         'recording',
         'links',
+        'second',
         'play',
       }.contains(key)) {
         continue;
@@ -187,6 +215,11 @@ class Patch {
         bad(e.message);
       }
     }
+    final other = j['second'];
+    if (other != null && other is! Map) bad('"second" is a sound: {...}');
+    if (other is Map && other['second'] != null) {
+      bad('a second sound has no second sound of its own');
+    }
     final play = <PlayedNote>[];
     for (final n in j['play'] as List? ?? const []) {
       final m = n as Map;
@@ -205,6 +238,9 @@ class Patch {
       values: values,
       recording: j['recording'] as String?,
       links: links,
+      second: other is Map
+          ? _read({...other}..remove('second'), (s) => bad('second: $s'))
+          : null,
       play: play,
     );
   }

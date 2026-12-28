@@ -28,6 +28,7 @@ It prints one line for each file:
     --notes "C3 E3@0.5:2:0.9" play these: note, @start, :length, :velocity (0 to 1)
     --set filter.cutoff=900   try a change without editing the file; as many as you like
     --link "wheel>filter.cutoff=0.4"  let something move a control; as many as you like
+    --second FILE.json        another sound it turns into (see below)
     --recording door.wav      use this WAV as its recording
     --bits 24                 24 bit instead of 16
     --measure any.wav         only measure a WAV
@@ -100,6 +101,32 @@ wobbles' own controls too. To use the wheel for something else than
 vibrato, set `voice.wheel` to 0; to bend the whole sound use
 `voice.tune`.
 
+## Turning one sound into another
+
+    "blend": {"place": 0.5},
+    "links": [{"from": "velocity", "to": "blend.place", "by": 1}],
+    "second": {"name": "Snarl", "osc1": {"wave": "saw"}, ...}
+
+`second` is a whole sound with its own controls, links and recording,
+written as any other but without `format` and `play` (and without a
+second sound of its own). `blend.place` says how far it has turned into
+that one: 0 is this sound, 1 the second, and in between every control is
+in between too. Waves, filter kinds, whole numbers and recordings can't
+be, so then each note plays both ways and fades across (which costs up to
+twice the work).
+
+Links on `blend.place` belong to this sound, not the second. From
+`velocity` it is how hard a key is hit, from `menv` a change during the
+note, from `keys` (with `place` 0.5) low against high, from `lfo1` back
+and forth, from `wheel` by hand. Each sound's other links work as far as
+that sound is heard. The effects are shared by all notes and follow the
+last one played. How many notes sound at once is the nearer sound's.
+
+To try two files together:
+
+    dart run synth_engine:synth sounds/warm_pad.synth.json \
+      --second sounds/glass_bell.synth.json --set blend.place=0.5 --out /tmp/x.wav
+
 ## Where to begin
 
 - **Too dull**: more `filter.cutoff` or `filter.envelope`, `eq.high`.
@@ -139,6 +166,12 @@ vibrato, set `voice.wheel` to 0; to bend the whole sound use
 ## Every control
 
 Leave out what you don't need: a control that isn't in the file has its default.
+
+### `blend`: Between two sounds
+
+| control | range | default | what it does |
+|---|---|---|---|
+| `place` | 0 to 1 | 0 | Where it is between this sound (0) and its second one (1). Does nothing without a second sound. |
 
 ### `voice`: The whole instrument: notes at once, unison, glide, drift
 

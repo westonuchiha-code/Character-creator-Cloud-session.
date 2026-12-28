@@ -29,7 +29,7 @@ class Heard implements SynthOutput {
   @override
   void patch(Patch p) => last = p;
   @override
-  void recording(Recording? r) => recordings.add(r);
+  void recording(Recording? r, Recording? second) => recordings.add(r);
   @override
   Future<void> dispose() async {}
 }
@@ -159,6 +159,75 @@ void main() {
     // Saving again doesn't store the recording twice.
     await c.saveSound(locker, c.patch);
     expect(await locker.list(type: AssetType.recording), hasLength(1));
+  });
+
+  test('a second sound: the knobs turn the one or the other, both are kept '
+      'and saved with their recordings', () async {
+    await c.init();
+    final locker = AssetLocker.atDirectory(
+      'modern_synth',
+      Directory('${dir.path}/locker'),
+    );
+    c.turn('filter.cutoff', 2500);
+    await c.setSecond(
+      Patch(name: 'Other', values: const {'filter.cutoff': 300}),
+      recording: await SynthController.read('gate.wav', tone()),
+    );
+    expect(c['filter.cutoff'], 2500);
+    c.setSide(1);
+    expect(c['filter.cutoff'], 300);
+    expect(c.recording!.name, 'gate.wav');
+    c
+      ..turn('filter.cutoff', 700)
+      ..turn('rec.level', 0.7)
+      ..addLink(const Link('wheel', 'filter.cutoff', 0.2))
+      ..turn('blend.place', 0.6);
+    expect(c.patch['filter.cutoff'], 2500);
+    expect(c.patch.links, isEmpty);
+    expect(c.patch['blend.place'], 0.6);
+    expect(c.second!['filter.cutoff'], 700);
+    c.setSide(0);
+    expect(c['filter.cutoff'], 2500);
+    expect(c.links, isEmpty);
+
+    // The files, as another program would read them.
+    const notes = [PlayedNote(60, 0, 0.5)];
+    final info = await c.saveSound(
+      locker,
+      c.patch.copyWith(name: 'Both', play: notes),
+    );
+    final (wav, _) = await c.toWav(notes);
+    final file = File('${dir.path}/locker/${info.dataPath}');
+    final p = Patch.fromText(file.readAsStringSync());
+    final rec = File('${file.parent.path}/${p.second!.recording}');
+    expect(writeWav(render(p, second: readWav(rec.readAsBytesSync()))), wav);
+    // It is in it: without it the sound is another.
+    expect(writeWav(render(p)), isNot(wav));
+
+    // After a restart, and from the Locker.
+    await c.keepNow();
+    final again = SynthController(output: Heard(), storage: c.storage);
+    await again.init();
+    expect(again.second!['filter.cutoff'], 700);
+    again.setSide(1);
+    expect(again.recording!.audio.length, greaterThan(100));
+    await c.open(Patch(name: 'x'));
+    expect(c.second, isNull);
+    expect(await c.openFrom(locker, info), isEmpty);
+    expect(c.second!.links, const [Link('wheel', 'filter.cutoff', 0.2)]);
+    c.setSide(1);
+    expect(c.recording!.asset, isNotNull);
+
+    // Taken away, and brought back.
+    c.removeSecond();
+    expect(c.second, isNull);
+    expect(c.side, 0);
+    expect(c['blend.place'], 0);
+    c.undo();
+    expect(c.second!.name, 'Other');
+    c.setSide(1);
+    expect(c.recording, isNotNull);
+    again.dispose();
   });
 
   test('something that is not a WAV is refused in words', () async {

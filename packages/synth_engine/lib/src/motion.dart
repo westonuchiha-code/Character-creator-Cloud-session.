@@ -4,20 +4,21 @@ import 'dart:math' as math;
 
 /// A small fast random source, the same from the same seed.
 class Dice {
-  Dice(int seed) : _s = (seed * 2654435761 + 12345) & 0xFFFFFFFF {
-    if (_s == 0) _s = 1;
+  Dice(int seed) : place = (seed * 2654435761 + 12345) & 0xFFFFFFFF {
+    if (place == 0) place = 1;
     for (var i = 0; i < 4; i++) {
       next();
     }
   }
 
-  int _s;
+  /// Where it is: set to another's, both throw the same from there on.
+  int place;
 
   int next() {
-    _s ^= (_s << 13) & 0xFFFFFFFF;
-    _s ^= _s >> 17;
-    _s ^= (_s << 5) & 0xFFFFFFFF;
-    return _s;
+    place ^= (place << 13) & 0xFFFFFFFF;
+    place ^= place >> 17;
+    place ^= (place << 5) & 0xFFFFFFFF;
+    return place;
   }
 
   double unit() => next() / 4294967296;
@@ -40,6 +41,12 @@ class Envelope {
   void cut() {
     value = 0;
     _stage = 0;
+  }
+
+  /// Goes on from where [e] is.
+  void take(Envelope e) {
+    value = e.value;
+    _stage = e._stage;
   }
 
   /// Time to fall by 60 dB is the time written on the knob.
@@ -75,6 +82,15 @@ class Lfo {
     _from = _dice.both();
     _to = _dice.both();
     _far = _dice.both();
+  }
+
+  /// Goes on from where [l] is.
+  void take(Lfo l) {
+    _phase = l._phase;
+    _age = l._age;
+    _from = l._from;
+    _to = l._to;
+    _far = l._far;
   }
 
   /// Comes in again as slowly as it is told to.
@@ -127,6 +143,12 @@ class Drift {
   }
 
   double get now => _at;
+
+  /// Goes on from where [d] is.
+  void take(Drift d) {
+    _at = d._at;
+    _pull = d._pull;
+  }
 
   double next(double dt) {
     _pull += -_pull * dt * 0.7 + _dice.both() * math.sqrt(dt) * 1.1;

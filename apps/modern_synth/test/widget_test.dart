@@ -94,7 +94,11 @@ void main() {
           }
         }
       }
-      expect(worked, {for (final p in params) p.id});
+      // The slider between two sounds has a page and a test of its own.
+      expect(worked, {
+        for (final p in params)
+          if (p.id != SynthController.place) p.id,
+      });
       await b.close();
     });
   }
@@ -345,6 +349,65 @@ void main() {
     await tap('link:0:remove');
     expect(c.links, isEmpty);
     expect(_key('link:0:from'), findsNothing);
+    await b.close();
+  });
+
+  testWidgets('two sounds: chosen, slid between, each with its own knobs', (
+    tester,
+  ) async {
+    final b = await openScreen(tester, phone);
+    final c = b.c;
+    Future<void> tap(String k) async {
+      await tester.ensureVisible(_key(k));
+      await tester.pumpAndSettle();
+      await tester.tap(_key(k));
+      await tester.pumpAndSettle();
+    }
+
+    expect(_key('side:0'), findsNothing);
+    await _goTo(tester, 'blend');
+    await tap('second-choose');
+    await tester.ensureVisible(_key('second:glass_bell'));
+    await tester.pumpAndSettle();
+    await tester.tap(_key('second:glass_bell'));
+    for (var i = 0; i < 40 && c.second == null; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 25)),
+      );
+      await tester.pump();
+    }
+    await tester.pumpAndSettle();
+    expect(c.second!.name, 'Glass bell');
+    expect(find.text('Glass bell'), findsOneWidget);
+
+    await tester.drag(
+      find.byKey(controlKey('blend.place')),
+      const Offset(60, 0),
+    );
+    await tester.pumpAndSettle();
+    expect(c['blend.place'], greaterThan(0.4));
+
+    // The switch at the top changes what every knob shows and turns.
+    final first = c['filter.cutoff'];
+    await tap('side:1');
+    expect(c['filter.cutoff'], 14000);
+    await _goTo(tester, 'main');
+    expect(find.text('14.00 kHz'), findsOneWidget);
+    await tap('side:0');
+    expect(c['filter.cutoff'], first);
+
+    // Something can move the slider.
+    await _goTo(tester, 'blend');
+    await tap('side-name:1');
+    await tap('move-place');
+    await tap('move-this');
+    await tap('mover:wheel');
+    expect(c.patch.links.single.to, 'blend.place');
+
+    await tap('second-remove');
+    expect(c.second, isNull);
+    expect(_key('side:0'), findsNothing);
+    expect(_key('second-choose'), findsOneWidget);
     await b.close();
   });
 
@@ -625,6 +688,12 @@ void main() {
           ..addLink(const Link('wheel', 'filter.cutoff', 0.3, through: 'lfo1'))
           ..addLink(const Link('amp', 'op6.sustain', -0.4))
           ..addLink(const Link('chance', 'ensemble.rate', 0.1));
+        await tester.runAsync(
+          () => b.c.setSecond(
+            Patch(name: 'A second sound with quite a long name'),
+          ),
+        );
+        b.c.addLink(const Link('keys', 'blend.place', 0.5));
         for (final page in synthPages) {
           await _goTo(tester, page.id);
           expect(tester.takeException(), isNull, reason: page.id);

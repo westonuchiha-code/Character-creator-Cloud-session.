@@ -96,41 +96,46 @@ void main() {
 
   test('every control that can be moved changes the sound', () {
     // A sound that uses everything, each control with room to move.
-    final all = clean({
-      'voice.detune': 20, 'voice.unison': 2, 'voice.glide': 0.1, //
-      'voice.drift': 0.5, 'voice.spread': 0.5, 'voice.velocity': 0.5,
-      'osc1.wave': 3, 'osc2.wave': 3, 'osc3.wave': 3,
-      'osc1.level': 0.4, 'osc2.level': 0.4, 'osc3.level': 0.4,
-      'mix.sub': 0.3, 'mix.noise': 0.3, 'mix.ring': 0.3, 'mix.cross': 0.2,
-      'fm.level': 0.4, 'fm.feedback': 0.3, 'fm.lfo': 0.3, 'fm.wiring': 0,
-      'morph.level': 0.4, 'morph.wave': 1, 'morph.place': 0.3,
-      'morph.menv': 0.3, 'morph.lfo': 0.3, 'morph.velocity': 0.3,
-      for (var i = 1; i < 7; i++) ...{
-        'op$i.level': 0.5, 'op$i.ratio': 2, 'op$i.velocity': 0.4, //
-        'op$i.attack': 0.05, 'op$i.decay': 0.1, 'op$i.sustain': 0.5,
-      },
-      'filter.cutoff': 2000, 'filter.envelope': 1, 'filter.velocity': 1,
-      'filter.keys': 0.5, 'filter.resonance': 0.4, 'filter.drive': 0.4,
-      for (final e in ['amp', 'fenv', 'menv']) ...{
-        '$e.attack': 0.05, '$e.decay': 0.1, '$e.sustain': 0.5, //
-        '$e.release': 0.1,
-      },
-      'menv.pitch': 1, 'menv.osc2': 1, 'menv.cross': 0.2, 'menv.noise': 0.2,
-      for (final l in ['lfo1', 'lfo2']) ...{
-        '$l.rate': 5, '$l.fade': 0.1, '$l.pitch': 0.5, '$l.filter': 0.5, //
-        '$l.width': 0.2, '$l.level': 0.3, '$l.pan': 0.3,
-      },
-      'rec.level': 0.4, 'rec.copies': 2,
-      'dirt.drive': 6, 'eq.low': 3, 'eq.mid': 3, 'eq.high': 3,
-      'ensemble.mix': 0.3, 'phaser.mix': 0.3, 'echo.mix': 0.3,
-      'echo.time': 0.05, 'room.mix': 0.3, 'room.time': 0.5,
-    }).copyWith(recording: 'x.wav');
+    final all =
+        clean({
+          'voice.detune': 20, 'voice.unison': 2, 'voice.glide': 0.1, //
+          'voice.drift': 0.5, 'voice.spread': 0.5, 'voice.velocity': 0.5,
+          'osc1.wave': 3, 'osc2.wave': 3, 'osc3.wave': 3,
+          'osc1.level': 0.4, 'osc2.level': 0.4, 'osc3.level': 0.4,
+          'mix.sub': 0.3, 'mix.noise': 0.3, 'mix.ring': 0.3, 'mix.cross': 0.2,
+          'fm.level': 0.4, 'fm.feedback': 0.3, 'fm.lfo': 0.3, 'fm.wiring': 0,
+          'morph.level': 0.4, 'morph.wave': 1, 'morph.place': 0.3,
+          'morph.menv': 0.3, 'morph.lfo': 0.3, 'morph.velocity': 0.3,
+          for (var i = 1; i < 7; i++) ...{
+            'op$i.level': 0.5, 'op$i.ratio': 2, 'op$i.velocity': 0.4, //
+            'op$i.attack': 0.05, 'op$i.decay': 0.1, 'op$i.sustain': 0.5,
+          },
+          'filter.cutoff': 2000, 'filter.envelope': 1, 'filter.velocity': 1,
+          'filter.keys': 0.5, 'filter.resonance': 0.4, 'filter.drive': 0.4,
+          for (final e in ['amp', 'fenv', 'menv']) ...{
+            '$e.attack': 0.05, '$e.decay': 0.1, '$e.sustain': 0.5, //
+            '$e.release': 0.1,
+          },
+          'menv.pitch': 1, 'menv.osc2': 1, 'menv.cross': 0.2, 'menv.noise': 0.2,
+          for (final l in ['lfo1', 'lfo2']) ...{
+            '$l.rate': 5, '$l.fade': 0.1, '$l.pitch': 0.5, '$l.filter': 0.5, //
+            '$l.width': 0.2, '$l.level': 0.3, '$l.pan': 0.3,
+          },
+          'rec.level': 0.4, 'rec.copies': 2,
+          'dirt.drive': 6, 'eq.low': 3, 'eq.mid': 3, 'eq.high': 3,
+          'ensemble.mix': 0.3, 'phaser.mix': 0.3, 'echo.mix': 0.3,
+          'echo.time': 0.05, 'room.mix': 0.3, 'room.time': 0.5,
+        }).copyWith(
+          recording: 'x.wav',
+          // For the control that goes from one sound to another.
+          second: clean({'filter.cutoff': 500}),
+        );
     final hum = Float64List.fromList([
       for (var i = 0; i < 44100; i++) 0.5 * math.sin(i * 0.06),
     ]);
     final rec = Recording.prepare(Audio([hum], 44100), all);
     List<double> play(Patch p) {
-      final s = Synth()..use(p, recording: rec);
+      final s = Synth()..use(p, recording: rec, second: rec);
       s
         ..bend = 0.5
         ..wheel = 0.5;

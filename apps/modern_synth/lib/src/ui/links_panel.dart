@@ -11,6 +11,7 @@ import 'watch.dart';
 const _color = Look.violet;
 
 final _sections = {
+  'blend': 'Two sounds',
   'voice': 'Whole sound',
   for (var i = 1; i < 4; i++) 'osc$i': 'Oscillator $i',
   'mix': 'Mix',
@@ -99,7 +100,7 @@ Future<String?> pickMover(
 );
 
 /// Asks for a control to be moved.
-Future<String?> pickTarget(BuildContext context) =>
+Future<String?> pickTarget(BuildContext context, SynthController c) =>
     showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
@@ -112,32 +113,37 @@ Future<String?> pickTarget(BuildContext context) =>
             children: [
               const _SheetTitle('What should it move?'),
               for (final s in sections.keys)
-                Theme(
-                  data: Theme.of(context)
-                      .copyWith(dividerColor: Colors.transparent),
-                  child: ExpansionTile(
-                    key: ValueKey('part:$s'),
-                    title: Text(_part(s), style: const TextStyle(fontSize: 15)),
-                    dense: true,
-                    childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-                    expandedCrossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          for (final p in params)
-                            if (p.section == s && Link.canMove(p))
-                              _Button(
-                                key: ValueKey('to:${p.id}'),
-                                text: _label(p),
-                                onTap: () => Navigator.pop(context, p.id),
-                              ),
-                        ],
+                // Only the first of two sounds moves the slider between.
+                if (s != 'blend' || c.second != null && c.side == 0)
+                  Theme(
+                    data: Theme.of(context)
+                        .copyWith(dividerColor: Colors.transparent),
+                    child: ExpansionTile(
+                      key: ValueKey('part:$s'),
+                      title: Text(
+                        _part(s),
+                        style: const TextStyle(fontSize: 15),
                       ),
-                    ],
+                      dense: true,
+                      childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                      expandedCrossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            for (final p in params)
+                              if (p.section == s && Link.canMove(p))
+                                _Button(
+                                  key: ValueKey('to:${p.id}'),
+                                  text: _label(p),
+                                  onTap: () => Navigator.pop(context, p.id),
+                                ),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
-                ),
               const SizedBox(height: 10),
             ],
           ),
@@ -267,7 +273,7 @@ class LinkRow extends StatelessWidget {
   }
 
   Future<void> _to(BuildContext context) async {
-    final p = await pickTarget(context);
+    final p = await pickTarget(context, c);
     if (p != null) c.setLink(index, c.links[index].copyWith(to: p));
   }
 
@@ -483,7 +489,7 @@ class LinksPanel extends StatelessWidget {
     HapticFeedback.selectionClick();
     final from = await pickMover(context, title: 'What should do the moving?');
     if (from == null || !context.mounted) return;
-    final to = await pickTarget(context);
+    final to = await pickTarget(context, c);
     if (to == null) return;
     c.addLink(Link(from, to, firstReach(c, paramById[to]!)));
   }

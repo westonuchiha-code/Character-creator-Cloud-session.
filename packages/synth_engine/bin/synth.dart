@@ -11,6 +11,8 @@ dart run synth_engine:synth <sound.json> [more.json ...] [options]
   --set filter.cutoff=900    change a control (as often as you like)
   --link "velocity>echo.mix=0.4"  let something move a control (also
                        "lfo1*wheel>filter.cutoff=0.3": as far as the wheel lets it)
+  --second FILE.json   another sound it turns into; how far: --set
+                       blend.place=0.5, or --link "wheel>blend.place=1"
   --recording FILE     use this WAV as its recording
   --bits 24            24 bit instead of 16
 dart run synth_engine:synth --measure <file.wav>   measure any WAV
@@ -20,7 +22,7 @@ pitch, brightness. Leaves with an error if a sound file has a mistake.''';
 void main(List<String> args) {
   final files = <String>[], change = <String, String>{};
   final links = <Map<String, Object?>>[];
-  String? out, notes, recording;
+  String? out, notes, recording, second;
   var bits = 16, measure = false;
   for (var i = 0; i < args.length; i++) {
     String next() =>
@@ -33,6 +35,8 @@ void main(List<String> args) {
         out = next();
       case '--notes':
         notes = next();
+      case '--second':
+        second = next();
       case '--recording':
         recording = next();
       case '--bits':
@@ -78,15 +82,36 @@ void main(List<String> args) {
                   _stop('${e.key}: ${e.value} is no number');
       }
       if (links.isNotEmpty) j['links'] = [...?j['links'] as List?, ...links];
+      if (second != null) {
+        if (!File(second).existsSync()) _stop('no file $second');
+        final o = jsonDecode(File(second).readAsStringSync()) as Map;
+        if (o['recording'] is String) {
+          o['recording'] = _beside(
+            File(second).absolute,
+            o['recording'] as String,
+          );
+        }
+        j['second'] = o
+          ..remove('format')
+          ..remove('play')
+          ..remove('second');
+      }
       final p = Patch.fromText(jsonEncode(j));
       final wav =
           recording ??
-          (p.recording == null ? null : '${file.parent.path}/${p.recording}');
+          (p.recording == null ? null : _beside(file, p.recording!));
       if (wav != null && !File(wav).existsSync()) {
         _stop('$f: its recording $wav is not there');
       }
+      final wav2 = p.second?.recording == null
+          ? null
+          : _beside(file, p.second!.recording!);
+      if (wav2 != null && !File(wav2).existsSync()) {
+        _stop('$f: its second sound\'s recording $wav2 is not there');
+      }
       final a = render(
         p,
+        second: wav2 == null ? null : readWav(File(wav2).readAsBytesSync()),
         recording: wav == null ? null : readWav(File(wav).readAsBytesSync()),
         notes: notes == null ? null : _notes(notes),
       );
@@ -108,6 +133,10 @@ void main(List<String> args) {
     _stop(e.message);
   }
 }
+
+/// A recording's file, named by its path from the sound file.
+String _beside(File sound, String recording) =>
+    File(recording).isAbsolute ? recording : '${sound.parent.path}/$recording';
 
 List<PlayedNote> _notes(String s) => [
   for (final n in s.trim().split(RegExp(r'\s+')))

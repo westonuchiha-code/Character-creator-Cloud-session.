@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import '../controller.dart';
 import '../output.dart';
 import 'look.dart';
+import 'blend_panel.dart';
 import 'links_panel.dart';
 import 'pages.dart';
 import 'play_strip.dart';
@@ -151,6 +152,7 @@ class _HomePageState extends State<HomePage> {
                 ),
               ),
             ),
+            SideSwitch(c: c),
             Watch<bool>(
               on: c,
               pick: () => c.canUndo,
@@ -300,6 +302,7 @@ class _HomePageState extends State<HomePage> {
                             recorder: widget.recorder,
                           ),
                           'links' => LinksPanel(c: c),
+                          'blend' => BlendPanel(c: c),
                           _ => null,
                         },
                       ),

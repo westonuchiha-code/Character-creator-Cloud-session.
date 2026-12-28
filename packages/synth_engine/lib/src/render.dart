@@ -8,10 +8,12 @@ import 'synth.dart';
 import 'wav.dart';
 
 /// Plays [notes] (or the sound's own) and lets it ring until it is
-/// silent, at most [tail] seconds past the last note.
+/// silent, at most [tail] seconds past the last note. [recording] is the
+/// one it uses, [second] the one its second sound does.
 Audio render(
   Patch p, {
   Audio? recording,
+  Audio? second,
   List<PlayedNote>? notes,
   double tail = 12,
   int rate = 44100,
@@ -21,6 +23,9 @@ Audio render(
     ..use(
       p,
       recording: recording == null ? null : Recording.prepare(recording, p),
+      second: second == null || p.second == null
+          ? null
+          : Recording.prepare(second, p.second!),
     );
   final play = notes ?? p.play;
   if (play.isEmpty) throw ArgumentError('no notes to play');

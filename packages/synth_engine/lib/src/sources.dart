@@ -18,7 +18,7 @@ final _loose = Settings.at('voice.drift');
 
 /// What stacked copies share: how far apart they are, their dice, and
 /// their levels, drawn straight from where they were.
-abstract class _Stacked implements Source {
+abstract class _Stacked extends Source {
   _Stacked(this._level, this._semis, this._cents, this._pan, this._salt);
 
   final int _level, _semis, _cents, _pan, _salt;
@@ -283,6 +283,12 @@ class FmSource extends _Stacked {
       _phase[i * _most + u] = turn;
       _last[i * _most + u] = 0;
     }
+  }
+
+  @override
+  void skip(Voice v) {
+    if (v.now[_level] > 0) ready(v, v.key);
+    _was = false;
   }
 
   @override

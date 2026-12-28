@@ -97,6 +97,7 @@ void main() {
       'env',
       'motion',
       'links',
+      'blend',
       'fx',
       'voice',
     ]) {
@@ -110,6 +111,7 @@ void main() {
             'fm' => 'electric_piano',
             'morph' => 'drifting_pad',
             'links' => 'speeding_wobble',
+            'blend' => 'cave_to_sky',
             'filter' => 'speeding_wobble',
             _ => 'warm_pad',
           },
