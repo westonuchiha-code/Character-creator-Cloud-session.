@@ -4,15 +4,20 @@
 // hem, the turn of a sleeve) painted with them. Nothing in it is a
 // photograph of cloth; the face is the face painter's own
 // (`face_paint.dart`), laid round the head.
+import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:image/image.dart' as img;
+
 import '../parts.dart' show ColorChannel, PartSlot;
 import 'body_figure.dart';
+import 'face_art.dart' show RFaceArt;
 import 'face_look.dart';
 import 'face_paint.dart';
 import 'body_shape.dart' show RForm;
 import 'body_shape.dart' show RPage;
+import 'hair_pictures.g.dart';
 import 'low_skirt.dart' show LowSkirtBody;
 import 'ps2_reach.dart' show ps2BustLift;
 import 'ps2_shape.dart';
@@ -22,6 +27,7 @@ part 'ps2_shoe_paint.dart';
 part 'ps2_gear_paint.dart';
 part 'ps2_glasses_paint.dart';
 part 'ps2_hair_paint.dart';
+part 'ps2_plain_paint.dart';
 part 'ps2_skin_paint.dart';
 part 'ps2_skirt_paint.dart';
 part 'ps2_strap_paint.dart';
