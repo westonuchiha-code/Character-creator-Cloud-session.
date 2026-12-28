@@ -735,7 +735,8 @@ Not tonight (new stuff for the morning): 10n3 realistic accessories/shoes/clothe
 **Snow tracks built 2026-12-27; owner, 2026-12-28, asked whether they look good: "Yes".** (asphalt, concrete, brick, wood, dirt, grass, gravel, sand, packed snow, ice, and snow carried onto bare road). Frost, ice and snow on the car itself: the main session's.
 
 **Mud and paint tyre tracks** (12 treads, 8 other marks): owner, 2026-12-28, asked whether they look good: "Yes".
-**Still to ask the owner, one at a time:** paint splatters (1-61), mud splatters (the same 61, wet and dried), blood for walls and pavements (130-154), small blood on characters (21 kinds), blood in one place (any place missing?), bloody shoe prints, the cat and dog move GIFs.
+**Paint splatters** (1-61): owner, 2026-12-28: "Looks good".
+**Still to ask the owner, one at a time:** mud splatters (the same 61, wet and dried), blood for walls and pavements (130-154), small blood on characters (21 kinds), blood in one place (any place missing?), bloody shoe prints, the cat and dog move GIFs.
 
 ## Road signs (owner, 2026-12-27; after the blood and the snow)
 
