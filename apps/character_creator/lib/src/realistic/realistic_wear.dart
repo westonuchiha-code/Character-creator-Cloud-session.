@@ -31,6 +31,7 @@ const realisticWearPages = <RealisticWearPage>[
   (label: 'Outfit', slot: null, framing: Framing.full),
   (label: 'Hair', slot: PartSlot.hair, framing: Framing.head),
   (label: 'Hats', slot: PartSlot.head, framing: Framing.head),
+  (label: 'Glasses', slot: PartSlot.face, framing: Framing.head),
   (label: 'Top', slot: PartSlot.top, framing: Framing.torso),
   (label: 'Bottoms', slot: PartSlot.bottom, framing: Framing.legs),
   (label: 'Shoes', slot: PartSlot.shoes, framing: Framing.feet),

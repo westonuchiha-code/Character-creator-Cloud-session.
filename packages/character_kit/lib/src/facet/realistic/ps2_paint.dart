@@ -18,6 +18,7 @@ import 'ps2_shape.dart';
 
 part 'ps2_coat_paint.dart';
 part 'ps2_shoe_paint.dart';
+part 'ps2_glasses_paint.dart';
 part 'ps2_hair_paint.dart';
 part 'ps2_skirt_paint.dart';
 part 'ps2_strap_paint.dart';
@@ -1514,7 +1515,13 @@ class _Ps2Painter {
     // Every corner's normal over all the pieces it is in (as the figure
     // is lit in a game), so the painted light runs on across a join.
     final whole = List<V3>.filled(corners.length, (0.0, 0.0, 0.0));
-    for (final s in [...m.sheets, ...m.hairSheets, ...m.hatSheets]) {
+    for (final s in [
+      ...m.sheets,
+      ...m.hairSheets,
+      ...m.hatSheets,
+      ...m.glassSheets,
+      ...m.lensSheets,
+    ]) {
       if (s.flip || s.face < 0) continue;
       final t = m.triangles(s, corners);
       for (var i = 0; i < t.length; i += 3) {

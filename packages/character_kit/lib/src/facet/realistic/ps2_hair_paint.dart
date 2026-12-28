@@ -73,7 +73,8 @@ class LowHatPaint extends LowPaint {
   final LowHatLook look;
 }
 
-/// The picture of the hair or the hat that is a piece of its own.
+/// The picture of the hair, the hat or the glasses (frame and lenses on
+/// one) that is a piece of its own.
 class LowHeadPicture {
   LowHeadPicture._(this._o, this.page);
 
@@ -83,6 +84,22 @@ class LowHeadPicture {
   final _Ps2Painter _o;
   final RPage page;
   bool get _hair => page == RPage.hair;
+  bool get _glass => page == RPage.frame || page == RPage.lens;
+
+  PartSlot get _slot => _hair
+      ? PartSlot.hair
+      : _glass
+      ? PartSlot.face
+      : PartSlot.head;
+
+  /// How much shows of the glasses themselves, over what is behind them
+  /// (1: nothing through them).
+  double get cover {
+    if (!_glass) return 1;
+    final paint = _o.m.wear.at(PartSlot.face)!.paint as LowGlassesPaint;
+    if (page == RPage.lens) return 0.1 + 0.88 * paint.look.lens;
+    return paint.look.clear ? 0.55 : 1;
+  }
 
   /// Whether some of it is cut away (its picture has holes).
   bool get open => _hair && _o.hairPaint.look!.cut > 0;
@@ -93,7 +110,8 @@ class LowHeadPicture {
   Uint8List at(int size) {
     final m = _o.m;
     final key =
-        '${m.sex.name} ${m.form.hashCode} ${m.wear.paintKey} $page $size '
+        '${m.sex.name} ${m.form.hashCode} ${m.wear.paintKey} '
+        '${_slot.name} $size '
         '${_o.look.key}';
     if (_made.length > 8) _made.clear();
     return _made.putIfAbsent(key, () => _paint(size));
@@ -102,7 +120,11 @@ class LowHeadPicture {
   Uint8List _paint(int size) {
     final px = Float32List(size * size * 4);
     const n = _Ps2Painter.sub * _Ps2Painter.sub;
-    final all = _hair ? _o.m.hairSheets : _o.m.hatSheets;
+    final all = _hair
+        ? _o.m.hairSheets
+        : _glass
+        ? [..._o.m.glassSheets, ..._o.m.lensSheets]
+        : _o.m.hatSheets;
     // (A tail on each side: one picture for both.)
     final seen = <String>{};
     final sheets = [
@@ -111,7 +133,11 @@ class LowHeadPicture {
     ];
     final hit = Uint8List(size * size);
     _o.samples(size, sheets, (s, tx, ty, p) {
-      final c = _hair ? _o.locksAt(p) : _o.hatAt(p);
+      final c = _hair
+          ? _o.locksAt(p)
+          : _glass
+          ? _o.glassAt(p)
+          : _o.hatAt(p);
       final o = (ty * size + tx) * 4;
       hit[ty * size + tx] = 1;
       px[o] += c.$1 / n;
@@ -133,10 +159,7 @@ class LowHeadPicture {
     }
     final none = _hair
         ? _mul(_o.hairBrown, 0.6)
-        : _mul(
-            _o.own(PartSlot.head, _o.m.wear.at(PartSlot.head)!.own.keys.first),
-            0.7,
-          );
+        : _mul(_o.own(_slot, _o.m.wear.at(_slot)!.own.keys.first), 0.7);
     final out = Uint8List(size * size * 4);
     int b(double v) => (v * 255).round().clamp(0, 255);
     for (var i = 0; i < size * size; i++) {

@@ -25,6 +25,7 @@ import 'low_skirt.dart' show LowSkirt;
 
 part 'ps2_block_hands.dart';
 part 'ps2_garments.dart';
+part 'ps2_glasses.dart';
 part 'ps2_hair.dart';
 part 'ps2_hands.dart';
 part 'ps2_shoes.dart';
@@ -106,7 +107,7 @@ class PSheet {
   bool flip = false;
 
   /// A flat piece, seen from above (1) or from under (-1); 0: a tube,
-  /// seen from outside.
+  /// seen from outside; 2: seen from in front.
   int face = 0;
 
   int at(int i, int j) => ids[i * cols + j];
@@ -171,6 +172,9 @@ class Ps2Model {
   /// of its own ([HAtlas], `ps2_hair.dart`).
   final hairSheets = <PSheet>[], hatSheets = <PSheet>[];
 
+  /// The glasses' frame and their lenses ([GAtlas], `ps2_glasses.dart`).
+  final glassSheets = <PSheet>[], lensSheets = <PSheet>[];
+
   // The body so far, as triangles: what hair lies on.
   late final List<(V3, V3, V3)> _solid = () {
     final at = [for (final c in corners) c.at];
@@ -203,6 +207,8 @@ class Ps2Model {
   LowBottomCut get bottom => wear.bottom.cut as LowBottomCut;
   LowShoeCut get shoes => wear.shoes.cut as LowShoeCut;
   LowHairCut get hair => wear.hair.cut as LowHairCut;
+  LowGlasses? get glasses =>
+      (wear.at(PartSlot.face)?.cut as LowGlassesCut?)?.shape;
   LowHat? get hat => (wear.at(PartSlot.head)?.cut as LowHatCut?)?.shape;
 
   /// Whether the top has a collar the neck comes up out of (else the skin
@@ -1241,6 +1247,7 @@ class Ps2Model {
       }
       _hat(h);
     }
+    if (glasses case final g?) _glasses(g);
   }
 
   // What is on the head (a beanie, or hair drawn back).
@@ -1414,12 +1421,13 @@ class Ps2Model {
       sum = 0;
       for (var i = 0; i < tris.length; i += 3) {
         final a = at[s.ids[tris[i]]];
-        sum += _cross(
+        final n = _cross(
           _sub(at[s.ids[tris[i + 1]]], a),
           _sub(at[s.ids[tris[i + 2]]], a),
-        ).$2;
+        );
+        sum += s.face == 2 ? n.$3 : n.$2;
       }
-      sum *= s.face;
+      if (s.face < 0) sum = -sum;
     }
     if ((sum < 0) != s.flip) {
       for (var i = 0; i < tris.length; i += 3) {
@@ -1438,6 +1446,8 @@ class Ps2Model {
       ...sheets,
       ...hairSheets,
       ...hatSheets,
+      ...glassSheets,
+      ...lensSheets,
     ].fold(0, (a, s) => a + triangles(s, at).length ~/ 3);
   }();
 
@@ -1480,6 +1490,8 @@ class Ps2Model {
       ...sheets,
       ...hairSheets,
       ...hatSheets,
+      ...glassSheets,
+      ...lensSheets,
       ...handSheets.values.expand((l) => l),
     ]) {
       if (s.flip || s.face < 0) continue;
@@ -1553,19 +1565,24 @@ class Ps2Model {
     return part;
   }
 
-  /// The hair and the hat that are pieces of their own (`hair`, `hat`),
+  /// The hair, the hat and the glasses that are pieces of their own
+  /// (`hair`, `hat`, `glasses` and `glasses_lens`),
   /// each on its own picture.
   List<RPart> headParts(
     FacetSpec spec, {
     RBodyShape shape = const RBodyShape(),
     BodyTweaks tweaks = const BodyTweaks(),
   }) {
-    if (hairSheets.isEmpty && hatSheets.isEmpty) return const [];
+    if (hairSheets.isEmpty && hatSheets.isEmpty && glassSheets.isEmpty) {
+      return const [];
+    }
     final (at, nor) = place(spec, shape: shape, tweaks: tweaks);
     return [
       for (final (name, slot, page, all) in [
         ('hair', PartSlot.hair, RPage.hair, hairSheets),
         ('hat', PartSlot.head, RPage.hat, hatSheets),
+        ('glasses', PartSlot.face, RPage.frame, glassSheets),
+        ('glasses_lens', PartSlot.face, RPage.lens, lensSheets),
       ])
         if (all.isNotEmpty)
           () {

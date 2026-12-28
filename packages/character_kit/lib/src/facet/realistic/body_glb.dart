@@ -427,18 +427,41 @@ RealisticBodyExport exportRealisticBody(
   final headMaterial = <RPart, int>{};
   for (final p in body.headgear) {
     final pic = LowHeadPicture.of(low!, p.page, design.face);
-    final size = lowPicture!.size;
+    final glass = p.page == RPage.frame || p.page == RPage.lens;
+    // (Glasses: small, a quarter of the figure's picture.)
+    final size = lowPicture!.size ~/ (glass ? 2 : 1);
     headMaterial[p] = materials.length;
-    images.add({
-      'name': p.name,
-      'mimeType': 'image/png',
-      'bufferView': bin.image(
-        pic.open
-            ? rPng(pic.at(size), size, size)
-            : _pngRgb(pic.at(size), size, size),
-      ),
-    });
-    materials.add(material(p.name, images.length - 1, cut: pic.open));
+    if (p.page != RPage.lens) {
+      images.add({
+        'name': p.name,
+        'mimeType': 'image/png',
+        'bufferView': bin.image(
+          pic.open
+              ? rPng(pic.at(size), size, size)
+              : _pngRgb(pic.at(size), size, size),
+        ),
+      });
+    }
+    final made = material(p.name, images.length - 1, cut: pic.open);
+    if (glass) made['doubleSided'] = true;
+    if (pic.cover < 1) {
+      (made['pbrMetallicRoughness']! as Map)['baseColorFactor'] = [
+        1, 1, 1, pic.cover, //
+      ];
+      made['alphaMode'] = 'BLEND';
+      made['extras'] = {
+        'clear': {
+          'kind': p.page == RPage.lens ? 'glass' : 'plastic',
+          'tint': 0.95,
+          'cover': p.page == RPage.lens
+              ? pic.cover * pic.cover * 0.85
+              : pic.cover * 0.5,
+          'edge': 0.05,
+          'shine': 0.3,
+        },
+      };
+    }
+    materials.add(made);
   }
 
   // ---- the skeleton: node 0 the figure, then the 17 joints in the
@@ -587,7 +610,10 @@ RealisticBodyExport exportRealisticBody(
             RPage.accessory => accessoryMaterial[p]!,
             RPage.under => 1,
             RPage.skirt => skirtMaterial,
-            RPage.hair || RPage.hat => headMaterial[p]!,
+            RPage.hair ||
+            RPage.hat ||
+            RPage.frame ||
+            RPage.lens => headMaterial[p]!,
             RPage.skin => 0,
           },
         },
@@ -633,7 +659,13 @@ RealisticBodyExport exportRealisticBody(
           'wear': low!.wear.at(PartSlot.values.byName(p.slot!))!.id,
           'slot': p.slot,
           'label': low.wear.at(PartSlot.values.byName(p.slot!))!.label,
-          'depthBias': p.page == RPage.hat ? 0.03 : 0.02,
+          'depthBias': switch (p.page) {
+            RPage.hat => 0.03,
+            // (On the hair or the hat; else the hair falls over the arms.)
+            RPage.frame => low.glasses!.up ? 0.034 : 0.02,
+            RPage.lens => low.glasses!.up ? 0.032 : 0.018,
+            _ => 0.02,
+          },
         },
         // (An accessory: a piece of its own, to hide or swap.)
         if (acc != null) ...{

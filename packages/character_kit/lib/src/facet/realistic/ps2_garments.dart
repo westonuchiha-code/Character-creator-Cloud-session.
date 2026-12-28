@@ -1211,6 +1211,12 @@ class LowHatCut extends LowCut {
   final LowHat shape;
 }
 
+/// Before the eyes, or up on the hair (`ps2_glasses.dart`).
+class LowGlassesCut extends LowCut {
+  const LowGlassesCut(this.shape);
+  final LowGlasses shape;
+}
+
 class LowWristCut extends LowCut {
   const LowWristCut._(this.build);
   final void Function(Ps2Model m) build;

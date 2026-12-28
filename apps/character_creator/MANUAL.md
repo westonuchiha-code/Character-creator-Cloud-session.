@@ -5346,8 +5346,8 @@ A chooses, B closes):
   trimmed hair painted on the face, and they mix: a circle beard with the
   moustache joins round the mouth. Any head can have them.
 - **Clothes** works like the Character Creator's own clothes pages. It has a
-  page each for **Outfit, Hair, Hats, Top, Bottoms, Shoes, Socks, Neck, Wrist,
-  Underwear** and **Bra**: LT and RT go from one to the next (or tap its name). ◀ ▶ step
+  page each for **Outfit, Hair, Hats, Glasses, Top, Bottoms, Shoes, Socks, Neck,
+  Wrist, Underwear** and **Bra**: LT and RT go from one to the next (or tap its name). ◀ ▶ step
   through what there is; **A** (or a tap) opens all of it as pictures of your
   character wearing each one. The one under the cursor shows on the big model;
   A puts it on, B goes back. Below are its **colours**: ready-made colourways
@@ -5372,6 +5372,13 @@ A chooses, B closes):
   below its edge. Peaks, stripes and undersides are colours of their own.
   (The first hair with its own beanie takes that beanie off when you put a hat
   on.)
+  **Glasses** (8, or None): big round sunglasses, half-rim glasses with nearly
+  clear lenses, big square aviators, round wire sunglasses, plastic shades,
+  the same in see-through plastic, metal wrap sunglasses, and shades pushed up
+  on the head. The lenses are see-through, and frame, metal and lens each have
+  a colour of their own. They fit both bodies with any hair and any hat;
+  pushed up they lie on whatever is on the head, and in tall hair with short
+  sides they stick in the hair.
   **Top** has 24 more beside the first ones: printed tees (star, sunset,
   comet, ball, zigzag), some with long sleeves or a white tee under them,
   polos, a mock-neck and a scoop-neck tee that tuck in, crops (boxy, shiny,

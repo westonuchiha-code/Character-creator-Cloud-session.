@@ -7,6 +7,7 @@
 // `ps2_wear_paint.dart`). A new garment is one of each and a line here.
 import '../parts.dart';
 import 'body_spec.dart';
+import 'low_glasses.dart';
 import 'low_hairs.dart';
 import 'low_hats.dart';
 import 'low_jackets.dart';
@@ -82,6 +83,7 @@ class LowWear {
   static const slots = [
     PartSlot.hair,
     PartSlot.head,
+    PartSlot.face,
     PartSlot.top,
     PartSlot.bottom,
     PartSlot.shoes,
@@ -363,6 +365,7 @@ final lowParts = <LowPart>[
   ),
   ...lowHairs,
   ...lowHats,
+  ...lowGlasses,
   ...lowTops,
   ...lowStrapTops,
   ...lowJackets,

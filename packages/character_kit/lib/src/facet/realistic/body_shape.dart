@@ -41,7 +41,18 @@ import 'ps2_shape.dart';
 /// underwear is painted on (laid out exactly as the skin's, see-through
 /// where there is no cloth), and the face's (the front of the head seen
 /// from in front: the picture a game swaps for another expression).
-enum RPage { skin, under, face, glasses, accessory, skirt, hair, hat }
+enum RPage {
+  skin,
+  under,
+  face,
+  glasses,
+  accessory,
+  skirt,
+  hair,
+  hat,
+  frame,
+  lens,
+}
 
 /// One piece of a body: a mesh of its own in the file.
 class RPart {
