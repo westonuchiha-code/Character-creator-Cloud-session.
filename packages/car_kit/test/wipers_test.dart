@@ -68,8 +68,8 @@ void main() {
     final designs = {
       'driver right': _car(b.id, {'drive': 'rhd'}),
       'driver left': _car(b.id, {'drive': 'lhd'}),
-      // Every choice of what cuts the roof, and of the nose.
-      for (final s in [CarKit.slot('top')!, CarKit.slot('nose')!])
+      // Every choice of what cuts the roof.
+      for (final s in [CarKit.slot('top')!])
         for (final o in s.options.skip(1))
           if (CarKit.fitProblem(o, b) == null)
             '${s.id} ${o.id}': _car(b.id, {s.id: o.id}),

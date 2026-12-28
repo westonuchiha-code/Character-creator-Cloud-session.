@@ -132,11 +132,13 @@ void main() {
     expect(blood('Blood colour').step(1), isTrue);
     await tester.pump();
     expect(blood('Blood fade').step(1), isTrue);
+    await tester.pump();
     await shown();
     final bled = realisticGlbDesign(stage.shownGlb!)!.blood!;
     expect(bled.toJson(), page.design.blood!.toJson());
     expect(bled.opacity, 0.75);
     expect(blood('Blood').step(-1), isTrue);
+    await tester.pump();
     await shown();
     expect(page.design.blood, isNull);
 
