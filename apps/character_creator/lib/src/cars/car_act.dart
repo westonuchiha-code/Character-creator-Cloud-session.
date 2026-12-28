@@ -64,7 +64,7 @@ class CarActor {
   /// Plays the act [name] from its start (null: stops, the car stood as
   /// it was; what is open and lit is the caller's to set again).
   Future<void> play(String? name) async {
-    final next = feelingActs.where((a) => a.name == name).firstOrNull;
+    final next = carActs.where((a) => a.name == name).firstOrNull;
     if (identical(next, _act)) return;
     _stop();
     if (next == null) return;

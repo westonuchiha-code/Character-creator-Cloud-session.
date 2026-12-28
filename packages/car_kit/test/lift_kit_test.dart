@@ -179,14 +179,14 @@ void main() {
 
   test('the feelings move the axles with the wheels, and never steer them', () {
     final m = buildCarModel(_car('kei4x4', _sky));
-    final steers = feelingActs.firstWhere((a) {
+    final steers = carActs.firstWhere((a) {
       final s = CarStance(m);
       for (var t = 0.0; t < a.seconds; t += 0.1) {
         if (s.poseOf(a, t).steer.abs() > 0.1) return true;
       }
       return false;
     });
-    final hop = feelingActs.firstWhere((a) => a.name == 'happy');
+    final hop = carActs.firstWhere((a) => a.name == 'happy');
     final json = glbJson(
       withCarActs(exportCarGlb(m, damage: false), m, acts: [steers, hop]),
     )!;

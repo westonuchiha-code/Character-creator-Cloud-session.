@@ -78,7 +78,7 @@ List<List<double>> _shortWay(List<List<double>> q) {
 /// stands exactly as it did: its parts are only put under the nodes the
 /// clips move ([actMoveNode] and those under it).
 Uint8List withCarActs(Uint8List glb, CarModel m, {List<Act>? acts}) {
-  final list = acts ?? feelingActs;
+  final list = acts ?? carActs;
   final head = ByteData.sublistView(glb);
   final jsonLen = head.getUint32(12, Endian.little);
   final json = jsonDecode(

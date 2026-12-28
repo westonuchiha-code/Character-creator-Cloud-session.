@@ -1595,10 +1595,11 @@ Categories and pages:
   **washer_jet** and **washer_splash**, and a third, **washer_drops**, is
   the water lying on the glass for the wipers to clear. They take damage too: the wipers
   bend with the windscreen, the nozzles with the bonnet.
-- **Feelings**: pick a feeling or a status effect and the car plays it on
+- **Feelings**: pick a feeling, a status effect or a battle move and the car plays it on
   the preview, over and over, with its effects (None stops it; leaving
   the page does too). A car saved as a .glb can act out 107 feelings and status
-  effects (happy, angry, asleep, poisoned, healing...) with its own parts:
+  effects (happy, angry, asleep, poisoned, healing...) and 24 moves for a
+  turn-based battle (attacks, casting, items, winning...) with its own parts:
   it hops and leans on its springs, winks its pop-up lamps, flaps its
   doors, wipes its windscreen. A blush is its fog lamps glowing pink, so
   give it fog lamps. They are clips in the file for a game to play. Save menu, **Feelings in

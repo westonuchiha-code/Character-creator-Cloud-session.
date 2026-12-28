@@ -101,18 +101,19 @@ void main() {
   final names = {for (final e in vfxLibrary) e.name};
 
   test('the same acts, each with a name of its own', () {
-    final names = [for (final a in feelingActs) a.name];
+    final names = [for (final a in carActs) a.name];
     expect(names.toSet(), hasLength(names.length));
-    expect(names.length, 107);
-    final battle = [for (final a in battleActs) a.name];
-    expect({...names, ...battle}, hasLength(names.length + battle.length));
+    int of(String group) => carActs.where((a) => a.group == group).length;
+    expect(of('feeling') + of('status'), 107);
+    expect(of('battle'), 24);
+    expect(names, hasLength(131));
   });
 
   test('engine3d loads it: the clips, the switches', () async {
     final m = buildCarModel(CarKit.start);
     final model = await loadGltfModel(withCarActs(exportCarGlb(m), m));
-    expect(model.animations, hasLength(feelingActs.length));
-    for (final a in feelingActs) {
+    expect(model.animations, hasLength(carActs.length));
+    for (final a in carActs) {
       expect(
         model.animations[a.name]!.duration,
         closeTo(a.seconds, 0.001),
@@ -132,8 +133,9 @@ void main() {
         ),
       );
       final plain = exportCarGlb(m);
-      final all = [...feelingActs, ...battleActs];
-      final glb = withCarActs(plain, m, acts: all);
+      // (What a file is saved with, nothing asked for: all of them.)
+      final all = carActs;
+      final glb = withCarActs(plain, m);
       final was = _File(plain), f = _File(glb);
       // ignore: avoid_print
       print('${b.id}: ${plain.length ~/ 1024} -> ${glb.length ~/ 1024} KB');

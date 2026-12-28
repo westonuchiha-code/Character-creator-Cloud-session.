@@ -279,6 +279,10 @@ class Act {
 /// knock-out they began with.
 final feelingActs = <Act>[..._firstActs, ..._moreActs];
 
+/// Every act a car has, in the order its file lists them: the feelings and
+/// status effects, then its moves in a turn-based battle.
+final carActs = <Act>[...feelingActs, ...battleActs];
+
 Vector3 _turn(Quaternion q, Vector3 v) => q.asRotationMatrix().transformed(v);
 
 /// How far round something is at [t] after it starts, going over and back

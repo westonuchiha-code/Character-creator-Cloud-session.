@@ -4083,16 +4083,35 @@ height has none of these nodes.
 
 ### Cars: Feelings and moves
 
-A car saved on its own as a `.glb` can act: 107 clips, the same names on
+A car saved on its own as a `.glb` can act: 131 clips, the same names on
 all nine bodies (Save menu, **Feelings in .glb**; off, the file is the
 plain one described above). Every mood the characters have (`happy`,
 `laughter`, `sadness`, `rage`...), every status effect (`status_burning`,
 `status_blinded`, `status_healing`..., `poisoned`, `asleep`,
-`knocked_out`), and `attack` and `hurt`. A body without a part an act uses
+`knocked_out`), `attack` and `hurt`, and its moves in a turn-based battle
+(below). A body without a part an act uses
 (a bonnet, a back door) leaves that part of it out. A game pack's cars
 have them only when **Feelings and moves of each car packed** is ticked,
 with every effect and emote they play in `effects/`: a racing game that
 only drives its cars goes without (about 1 MB less a car).
+
+**In a turn-based battle** (`group` `battle`, 24 clips; the car faces its
+enemy along +Z):
+
+| Clips | |
+|---|---|
+| `battle_enter`, `battle_idle`, `battle_step_up_and_back`, `battle_flee` | drives in and stops; waiting its turn; up to the enemy and back; away |
+| `battle_attack_jab`, `battle_attack_tail`, `battle_attack_doors`, `battle_attack_stomp`, `battle_special` | attacks: bumper, tail swung round, doors, front wheels; its big one |
+| `battle_cast_charge`, `battle_cast` | gathering a spell; letting it go. The car's part only: start the game's own spell at `release` |
+| `battle_block_magic`, `battle_summon`, `battle_use_item`, `battle_throw_item` | the game brings the item, and what is summoned |
+| `battle_hit_heavy`, `battle_knocked_back`, `battle_dodge` | |
+| `battle_limit_break`, `battle_revive`, `battle_level_up` | |
+| `battle_victory_donuts`, `battle_victory_three_wheel`, `battle_victory_doors` | three ways to win |
+
+A light hit is `hurt`, going down is `knocked_out`. Where a clip drives
+(in, up, away) it is `act.move` that goes: the car's own node stays put,
+so a game that wants the car to stay where a clip left it moves the car's
+node there as the clip ends.
 
 **The nodes.** The clips move these, all under the car's own node, which
 is left to the game to place and drive:
@@ -4125,7 +4144,7 @@ seconds):
 
 | In `list` | |
 |---|---|
-| `clip`, `group`, `seconds`, `loops` | `group`: `feeling` or `status`. `loops: false`: it does not end as it began; hold its last pose |
+| `clip`, `group`, `seconds`, `loops` | `group`: `feeling`, `status` or `battle`. `loops: false`: it does not end as it began; hold its last pose |
 | `lights` | which lamps are on from each time `at`: `beam` (`off`, `parking`, `low`, `high`), `brake`, `reverse`, `fogs`, `indicate` |
 | `effects` | effects from the Effects screen: `effect`, `at` (when it starts), `until`, `point` with `offset` (along the car as it stands on the ground), `scale`, `tint` and `opacity`, `rate` (how fast it plays), `aim` (which way it points), `drift` (metres a second it moves on by). `follows`: it stays on the car; otherwise it stays where it began. `behind`: the car hides it, and the ground hides what of it would be under the ground. `inside`: seen through the windows only. `flat`: it lies on the ground (see `cast_circle_flat`) |
 | `fogPink` | how far the fog lamps glow pink (its blush), as `[[seconds, 0..1], ...]`: only on a car with fog lamps |

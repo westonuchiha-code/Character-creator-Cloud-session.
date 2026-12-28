@@ -1,4 +1,4 @@
-import 'package:car_kit/acts.dart' show feelingActs;
+import 'package:car_kit/acts.dart' show carActs;
 import 'package:car_kit/car_kit.dart';
 import 'package:character_kit/facet.dart' show FacetLook;
 import 'package:material_ui/material_ui.dart';
@@ -690,6 +690,7 @@ final List<CarCategory> carCategories = [
   CarCategory(carActsCategory, 'Feelings', Icons.mood_outlined, [
     CarPage('Feelings', 'full', (c) => _acts(c, 'Feeling', 'feeling')),
     CarPage('Status effects', 'full', (c) => _acts(c, 'Status', 'status')),
+    CarPage('Battle moves', 'full', (c) => _acts(c, 'Move', 'battle')),
   ], const []),
   CarCategory(
     'weapons',
@@ -1102,7 +1103,7 @@ List<PageRow> _serviceLamps(CarCtx ctx) {
 /// The id of the category whose pages play the car's feelings.
 const carActsCategory = 'feelings';
 
-/// The feelings (or the status effects) of [group], each played on the car
+/// The feelings (or the status effects, or the battle moves) of [group], each played on the car
 /// when picked. A preview: the car's file carries them all as clips.
 List<PageRow> _acts(CarCtx ctx, String label, String group) => [
   ChoiceRow(label, [
@@ -1111,7 +1112,7 @@ List<PageRow> _acts(CarCtx ctx, String label, String group) => [
       selected: ctx.act == null,
       pick: () => ctx.onAct?.call(null),
     ),
-    for (final a in feelingActs)
+    for (final a in carActs)
       if (a.group == group)
         Choice(
           a.label,

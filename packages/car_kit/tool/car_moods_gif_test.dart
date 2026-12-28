@@ -147,7 +147,7 @@ class Rig extends ActRig {
   }
 }
 
-final _all = <Act>[...feelingActs, ...battleActs];
+final _all = carActs;
 
 // --------------------------------------------------------------- drawing
 

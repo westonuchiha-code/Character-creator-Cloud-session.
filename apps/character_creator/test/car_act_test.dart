@@ -6,7 +6,7 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
-import 'package:car_kit/acts.dart' show feelingActs;
+import 'package:car_kit/acts.dart' show carActs;
 import 'package:car_kit/car_kit.dart';
 import 'package:character_creator/src/cars/car_controller.dart';
 import 'package:character_creator/src/cars/car_render.dart';
@@ -141,7 +141,7 @@ void main() {
       }
     }
     expect(picked.whereType<String>().toSet(), {
-      for (final a in feelingActs) a.name,
+      for (final a in carActs) a.name,
     });
   });
 

@@ -8,7 +8,7 @@ import 'dart:typed_data';
 
 import 'package:lighting_kit/lighting_kit.dart';
 import 'package:app_shell/app_shell.dart';
-import 'package:car_kit/src/acts/acts.dart' show feelingActs;
+import 'package:car_kit/src/acts/acts.dart' show carActs;
 import 'package:car_kit/car_kit.dart';
 import 'package:character_creator/src/cars/car_controller.dart';
 import 'package:character_creator/src/cars/car_render.dart';
@@ -1156,8 +1156,8 @@ void main() {
           if (t['kind'] == 'effect') t['name'],
       };
       if (acts) {
-        expect(t['clips'], [for (final a in feelingActs) a.name]);
-        for (final a in feelingActs) {
+        expect(t['clips'], [for (final a in carActs) a.name]);
+        for (final a in carActs) {
           for (final f in a.fx) {
             expect(fx, contains(f.fx.name), reason: a.name);
           }
