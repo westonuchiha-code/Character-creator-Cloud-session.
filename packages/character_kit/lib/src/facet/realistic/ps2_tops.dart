@@ -247,7 +247,11 @@ extension _Ps2Tops on Ps2Model {
       row(
         y,
         open
-            ? (deg) => _skin(deg, y, 0.004 + e * 0.2, breasts: false)
+            ? (deg) => ps2ChestOn(
+                _skin(deg, y, 0.004 + e * 0.2, breasts: false),
+                f,
+                drape: top.drape,
+              )
             : cloth(y, 0.004 + e * 0.45, box: cut.box * 0.26),
       );
     } else {

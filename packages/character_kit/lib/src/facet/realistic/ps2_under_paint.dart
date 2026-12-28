@@ -115,6 +115,18 @@ const _tshirtTop = [
   0.128, 0.002, 0.14, -0.02, 0.16, -0.024,
 ];
 
+// Where the crease under her chest is (off the middle of her chest's
+// form, `ps2BustLift`): a bra's band runs level round the ribs there.
+const _crease = -0.089;
+
+// Her band's upper edge at the side, and behind, by how far out from the
+// spine: a soft dip between the straps, up to where each joins it.
+const _bandSide = -0.043;
+const _bandBack = [
+  0.0, -0.052, 0.02, -0.05, 0.045, -0.038, 0.064, -0.024, 0.078, -0.024, //
+  0.1, -0.036, 0.13, _bandSide,
+];
+
 extension _UnderPaint on _Ps2Painter {
   // A T-shirt bra: two smooth cups, each round under and rising to a
   // small bridge between them, a thin band round the sides and the back,
@@ -124,18 +136,40 @@ extension _UnderPaint on _Ps2Painter {
     // (On her the cups are where her chest is: `ps2BustLift`.)
     final ch = f.chestY + (f.female ? ps2BustLift * s : 0), sh = f.shoulderY;
     final ax = p.x.abs(), q = ax / s;
-    final front = p.nz > 0;
+    final front = p.nz > 0, her = f.female;
     final over = 0.092 * s;
-    final foot = front ? (0.1 * s, ch + 0.046 * s) : (0.07 * s, ch - 0.026 * s);
+    final foot = front
+        ? (0.1 * s, ch + 0.046 * s)
+        : ((her ? 0.071 : 0.07) * s, ch - (her ? 0.018 : 0.026) * s);
     final ds = p.y > sh + 0.012
         ? (ax - over).abs()
         : _seg(ax, p.y, foot.$1, foot.$2, over, sh + 0.012);
-    final strap = w.strap / 2 * s - ds;
+    // (Hers wide enough that its soft edges leave a strap to see from the
+    // side too, where it lies nearly edge-on over the shoulder.)
+    final strap = (w.strap / 2 + (her ? 0.0025 : 0)) * s - ds;
     final strapOn = strap > 0 && p.y > foot.$2 - 0.004;
     final ex = (q - 0.063) / 0.058;
-    final top = ch + (front ? rTab(_tshirtTop, q) : -0.024) * s;
+    // (Hers: the band is level round the ribs at the crease, as deep at the
+    // side and behind as beside the cups.)
+    final wing = her ? rSmooth(0.05 * s, -0.005 * s, p.z) : 0.0;
+    final top =
+        ch +
+        (front
+                ? rTab(_tshirtTop, q) * (1 - wing) + _bandSide * wing
+                : her
+                ? rTab(_bandBack, q)
+                : -0.024) *
+            s;
     final low =
-        ch + (front ? math.min(-0.05, -0.08 + 0.03 * ex * ex) : -0.05) * s;
+        ch +
+        (her
+                ? (front && ex < 0
+                      ? math.min(-0.052, _crease + 0.03 * ex * ex)
+                      : _crease)
+                : front
+                ? math.min(-0.05, -0.08 + 0.03 * ex * ex)
+                : -0.05) *
+            s;
     final slope = front
         ? (rTab(_tshirtTop, q + 0.003) - rTab(_tshirtTop, q)) / 0.003
         : 0.0;
@@ -145,9 +179,21 @@ extension _UnderPaint on _Ps2Painter {
     if (!body && !strapOn) {
       return (null, math.min(math.max(-down, -up).abs(), -strap));
     }
-    if (!body) return (_mul(cloth, l + 0.04), strap);
+    if (her && !front) {
+      // (A small ring where each strap joins the band, a slider over it.)
+      final ring = math.sqrt(
+        math.pow(ax - foot.$1, 2) + math.pow(p.y - foot.$2, 2),
+      );
+      if (!body || down < 0.004 * s) {
+        l -= 0.16 * rBell(ring - 0.005 * s, 0.003 * s);
+      }
+      l -= 0.2 * rBell(p.y - ch - 0.052 * s, 0.004 * s) * (body ? 0 : 1);
+    }
+    if (!body) return (_mul(cloth, l + 0.04), strap * (her ? 1.8 : 1));
     if (front) {
-      final ey = (p.y - ch + 0.018 * s) / (0.06 * s);
+      final ey = her
+          ? (p.y - ch + 0.022 * s) / (0.066 * s)
+          : (p.y - ch + 0.018 * s) / (0.06 * s);
       final cup = rSmooth(1.25, 0.9, ex.abs());
       // Lit on its upper outer part, turning darker round under; the
       // bridge and the band flat and a little in shade.
@@ -156,7 +202,9 @@ extension _UnderPaint on _Ps2Painter {
       l -= 0.1 * cup * rSmooth(-0.3, -0.95, ex);
       l -= 0.06 * (1 - cup);
     } else {
-      l += _Ps2Painter.crease((ax - 0.012).abs(), 0.0025, 0.1);
+      // The small panel it hooks at.
+      l += _Ps2Painter.crease((ax - 0.012).abs(), 0.0025, her ? 0.16 : 0.1);
+      if (her) l -= 0.05 * rSmooth(0.012, 0.01, ax);
     }
     // (How far inside its edge: the edge is laid soft on the skin.)
     return (_stuff(w.stuff, p, cloth, cloth, cloth, l), math.min(down, up));
@@ -563,7 +611,7 @@ extension _UnderPaint on _Ps2Painter {
       // between the two above the bridge.)
       final cups = bra.cup == LowCup.tshirt;
       l -= (cups ? 0.16 : 0.12) * rSmooth(cups ? 0.011 : 0.007, 0.0, off);
-      if (cups && p.nz > 0) {
+      if (cups && p.nz > 0 && !f.female) {
         l -=
             0.07 *
             rBell(p.x, 0.008 * s) *
@@ -596,7 +644,7 @@ extension _UnderPaint on _Ps2Painter {
     final over = (racer ? 0.082 : 0.09) * s;
     final foot = front
         ? ((racer ? 0.082 : 0.088) * s, ch + rTab(w._top, 0.088) * s)
-        : ((racer ? 0.012 : 0.068) * s, ch - 0.012 * s);
+        : ((racer ? 0.012 : 0.068) * s, ch - (f.female ? 0.034 : 0.012) * s);
     final ds = p.y > sh + 0.012
         ? (ax - over).abs()
         : _seg(ax, p.y, foot.$1, foot.$2, over, sh + 0.012);
@@ -604,12 +652,15 @@ extension _UnderPaint on _Ps2Painter {
     final strapOn = strap > 0 && p.y > foot.$2 - 0.004;
 
     // The cups and the band.
+    // (Hers reach down to the crease, the band as deep as it was.)
+    final drop = f.female ? 0.022 * s : 0.0;
     final top = front
-        ? ch + rTab(w._top, q) * s
-        : ch +
+        ? ch + rTab(w._top, q) * s - drop * rSmooth(0.05 * s, -0.005 * s, p.z)
+        : ch -
+              drop +
               (soft ? 0.004 : -0.014) * s +
               (racer ? 0.05 * s * rBell(q, 0.022) : 0);
-    final low = ch - (soft ? 0.068 : 0.06) * s - w.band * s;
+    final low = ch - drop - (soft ? 0.068 : 0.06) * s - w.band * s;
     final slope = front
         ? (rTab(w._top, q + 0.003) - rTab(w._top, q)) / 0.003
         : 0.0;
@@ -628,7 +679,9 @@ extension _UnderPaint on _Ps2Painter {
       // Each side round in the light from above, the shade between them
       // and under them.
       final ex = (ax - 0.072 * s) / (0.062 * s);
-      final ey = (p.y - (ch + 0.002)) / (0.058 * s);
+      // (Hers are as tall as her chest is.)
+      final tall = f.female ? 0.069 : 0.058;
+      final ey = (p.y - (ch + (f.female ? -0.009 * s : 0.002))) / (tall * s);
       final r = math.sqrt(ex * ex + ey * ey);
       final k = f.female ? 1.0 : 0.35;
       l +=
@@ -642,7 +695,7 @@ extension _UnderPaint on _Ps2Painter {
         l -= 0.2 * k * side * rBell(r - 1.05, 0.28) * rSmooth(-0.2, -0.7, ey);
         if (w.wire) {
           l +=
-              _Ps2Painter.crease((r - 0.93).abs() * 0.058, 0.0032, 0.2) *
+              _Ps2Painter.crease((r - 0.93).abs() * tall, 0.0032, 0.2) *
               (0.25 + 0.75 * side);
         }
       }

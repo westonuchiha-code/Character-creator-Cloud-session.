@@ -127,16 +127,20 @@ class Ps2Picture {
   /// The picture of [model] with the face [look], [size] texels a side
   /// (512, or 256 for a console of the time). Kept: it is the same
   /// however the body's sliders stand, but for the muscles painted
-  /// on it: [abs] and [tone] (`RBodyShape`).
+  /// on it: [abs] and [tone] (`RBodyShape`), and how deep the shade is
+  /// between a woman's breasts ([bust], her slider, in tenths).
   static Ps2Picture of(
     Ps2Model model,
     RFaceLook look, {
     int size = 512,
     double abs = 0,
     double tone = 0,
+    double bust = 0,
   }) {
+    final full = model.f.female ? (bust * 10).round() / 10 : 0.0;
     final key =
-        '${model.sex.name} ${model.wear.paintKey} ${look.key} $size $abs $tone';
+        '${model.sex.name} ${model.wear.paintKey} ${look.key} $size $abs $tone '
+        '$full';
     if (_made.length > 6) _made.clear();
     return _made.putIfAbsent(
       key,
@@ -144,7 +148,8 @@ class Ps2Picture {
         size,
         (_Ps2Painter(model, look)
               ..abs = abs
-              ..tone = tone)
+              ..tone = tone
+              ..bust = full)
             .paint(size),
       ),
     );
@@ -169,6 +174,9 @@ class _Ps2Painter {
 
   /// How much the others do (`RBodyShape.tone`).
   double tone = 0;
+
+  /// How big her chest is (`BodyTweaks.bust`).
+  double bust = 0;
 
   /// Whether it is the skirt's own picture that is painted.
   bool onSkirt = false;

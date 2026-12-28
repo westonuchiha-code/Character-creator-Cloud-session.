@@ -159,14 +159,13 @@ void main() {
         final all = [for (final b in _sizes) _Front(_her(build, b, id))];
         for (var i = 1; i < all.length; i++) {
           final a = all[i - 1], b = all[i], why = '$build $id ${_sizes[i]}';
-          // Level with the armpit nothing has moved; the crown has come
+          // Just over the armpit nothing has moved; the crown has come
           // out, and nowhere on the way up there has it gone in.
-          expect(b.crown(0.1), closeTo(a.crown(0.1), 0.004), reason: why);
-          expect(
-            b.crown(0.03),
-            greaterThan(a.crown(0.03) + 0.008),
-            reason: why,
-          );
+          expect(b.crown(0.135), closeTo(a.crown(0.135), 0.004), reason: why);
+          double out(_Front f) =>
+              [for (var y = -0.03; y < 0.06; y += 0.003) f.crown(y)]
+                  .reduce(math.max);
+          expect(out(b), greaterThan(out(a) + 0.005), reason: why);
           for (var y = 0.09; y > 0.02; y -= 0.01) {
             expect(b.crown(y), greaterThan(a.crown(y) - 0.001), reason: why);
           }

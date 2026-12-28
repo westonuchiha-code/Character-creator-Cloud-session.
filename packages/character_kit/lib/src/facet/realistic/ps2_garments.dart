@@ -48,7 +48,9 @@ extension _Ps2Garments on Ps2Model {
     }
   }
 
-  static const _herChest = [0.069, 0.049, 0.031, 0.01, -0.017, -0.043];
+  static const _herChest = [
+    0.069, 0.049, 0.031, 0.01, -0.012, -0.03, -0.044, //
+  ];
 
   /// The last row over her chest: where nothing of it has begun.
   double get herUpper => f.shoulderY - 0.052 * _size;
@@ -286,10 +288,10 @@ extension _Ps2Garments on Ps2Model {
       sh - 0.018,
       (deg) => _skin(deg, sh - 0.018, tank ? 0.004 : 0, breasts: own),
     );
-    row(
-      sh - 0.052,
-      (deg) => _skin(deg, sh - 0.052, tank ? 0.005 : 0, breasts: own),
-    );
+    row(sh - 0.052, (deg) {
+      final p = _skin(deg, sh - 0.052, tank ? 0.005 : 0, breasts: own);
+      return own ? p : ps2ChestOn(p, f, drape: top.drape);
+    });
     // (The cloth over the chest: smoother than the skin under it.)
     V3 Function(double) over(double y, double off) => (deg) {
       var p = (0.0, 0.0, 0.0);
