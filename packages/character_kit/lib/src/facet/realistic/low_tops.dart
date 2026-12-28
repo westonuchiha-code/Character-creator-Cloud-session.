@@ -270,9 +270,9 @@ final lowTops = <LowPart>[
   // ------------------------------------------------------------ crops
   lowTop(
     'low_crop_boxy',
-    'Boxy crop tee',
-    const LowTop(end: -1.12, ease: 0.02, box: 0.7, sleeve: 0.72, wide: 0.027),
-    const LowTopLook(),
+    'Loose crop tee',
+    const LowTop(end: -1.12, ease: 0.013, box: 0.05, sleeve: 0.72, wide: 0.027),
+    const LowTopLook(folds: 1.5),
     const {_top: 0xFF232327},
     const {},
     const [
@@ -496,8 +496,8 @@ final lowTops = <LowPart>[
   lowTop(
     'low_crop_long_stripe',
     'Loose striped long-sleeve crop',
-    const LowTop(end: -0.95, ease: 0.024, box: 0.8, sleeve: 2, wide: 0.024),
-    const LowTopLook(weave: LowTopWeave.wide, at: 0.034),
+    const LowTop(end: -1.02, ease: 0.0125, box: 0.05, sleeve: 2, wide: 0.021),
+    const LowTopLook(weave: LowTopWeave.wide, at: 0.034, folds: 1.5),
     const {_top: 0xFFB9D8E2, _accent: 0xFF1F2A44},
     const {_accent: 'Stripes'},
     const [
