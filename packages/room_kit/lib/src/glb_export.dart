@@ -295,6 +295,13 @@ Uint8List exportRoomModelGlb(
     final mesh = p.mesh;
     if (mesh == null || mesh.indices.isEmpty) return null;
     final n = mesh.vertexCount;
+    // (As the part's node turns it: a [Quaternion]'s own `rotated` goes the
+    // other way round.)
+    final turn = Matrix4.compose(
+      Vector3.zero(),
+      world,
+      Vector3.all(1),
+    ).getRotation();
     // (A look not shown: in the file, not in its counts.)
     if (!hidden) {
       triangles += mesh.triangleCount;
@@ -331,7 +338,7 @@ Uint8List exportRoomModelGlb(
     final reach = twin == null || at == null ? null : Float64List(n);
     if (reach != null) {
       for (var i = 0; i < n; i++) {
-        final nn = world.rotated(
+        final nn = turn.transformed(
           Vector3(
             mesh.normals[i * 3],
             mesh.normals[i * 3 + 1],
@@ -369,7 +376,7 @@ Uint8List exportRoomModelGlb(
       final c = cols == null ? 0xFFFFFFFF : cols[i];
       var kr = 1.0, kg = 1.0, kb = 1.0;
       if (baked) {
-        final nn = world.rotated(
+        final nn = turn.transformed(
           Vector3(
             mesh.normals[i * 3],
             mesh.normals[i * 3 + 1],

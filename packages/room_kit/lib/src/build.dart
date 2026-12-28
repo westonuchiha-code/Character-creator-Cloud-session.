@@ -543,7 +543,12 @@ RoomModel buildRoomModel(
       lights.add(
         RoomLight(
           o.id,
-          Vector3(x, y, z) + rot.rotated(Vector3(l.x, l.y, l.z)),
+          // (As its node turns it.)
+          Matrix4.compose(
+            Vector3(x, y, z),
+            rot,
+            Vector3.all(1),
+          ).transformed3(Vector3(l.x, l.y, l.z)),
           l,
           on: o.flag('on'),
         ),
