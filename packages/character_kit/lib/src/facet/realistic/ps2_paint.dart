@@ -18,6 +18,7 @@ import 'ps2_shape.dart';
 
 part 'ps2_coat_paint.dart';
 part 'ps2_shoe_paint.dart';
+part 'ps2_gear_paint.dart';
 part 'ps2_glasses_paint.dart';
 part 'ps2_hair_paint.dart';
 part 'ps2_skirt_paint.dart';
@@ -1521,6 +1522,7 @@ class _Ps2Painter {
       ...m.hatSheets,
       ...m.glassSheets,
       ...m.lensSheets,
+      ...m.allGear,
     ]) {
       if (s.flip || s.face < 0) continue;
       final t = m.triangles(s, corners);

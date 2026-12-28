@@ -86,7 +86,11 @@ void main() {
             PartSlot.underpants => (0.5, 0.72),
             PartSlot.shoes || PartSlot.socks => (0.07, 0.42),
             PartSlot.top || PartSlot.neck || PartSlot.bra => (0.7, 0.86),
-            PartSlot.hair || PartSlot.head || PartSlot.face => (0.88, 0.56),
+            PartSlot.hair ||
+            PartSlot.head ||
+            PartSlot.face ||
+            PartSlot.ears => (0.88, 0.56),
+            PartSlot.wrists => (0.47, 0.44),
             _ => (0.5, 1.98),
           };
     const w = 190, h = 390, pad = 8.0, k = 2;
@@ -143,7 +147,11 @@ void main() {
           near: 0.02,
         );
         cam.position =
-            Vector3(0, d.spec.height * (_above ? 0.78 : at), 0) -
+            Vector3(
+              _zoom && slot == PartSlot.wrists ? d.spec.height * 0.165 : 0,
+              d.spec.height * (_above ? 0.78 : at),
+              0,
+            ) -
             cam.forward * (span / 2 / math.tan(fov / 2 * math.pi / 180));
         final scene = Scene(sky: _bg, fogNear: 50, fogFar: 90)
           ..root.add(model.node);

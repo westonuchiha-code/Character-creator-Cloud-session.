@@ -43,7 +43,8 @@ const realisticWearPages = <RealisticWearPage>[
 ];
 
 /// [d] as [slot]'s page shows it: underwear without what is worn over it
-/// (that stays on the character), socks under shorts.
+/// (that stays on the character), socks under shorts, what is on the
+/// wrists with short sleeves.
 RealisticDesign uncovered(RealisticDesign d, PartSlot? slot) => switch (slot) {
   PartSlot.underpants => d.copyWith(
     clothes: {...d.clothes, 'top': LowWear.bare, 'bottom': LowWear.bare},
@@ -52,7 +53,15 @@ RealisticDesign uncovered(RealisticDesign d, PartSlot? slot) => switch (slot) {
   PartSlot.socks when !_bareLegs(d) => d.copyWith(
     clothes: {...d.clothes, 'bottom': 'low_shorts_cutoff'},
   ),
+  PartSlot.wrists when _wristsCovered(d) => d.copyWith(
+    clothes: {...d.clothes, 'top': 'low_tee_star'},
+  ),
   _ => d,
+};
+
+bool _wristsCovered(RealisticDesign d) => switch (d.wear?.top.cut) {
+  final LowTopCut c => c.coversWrists,
+  _ => false,
 };
 
 bool _bareLegs(RealisticDesign d) => switch (d.wear?.bottom.cut) {
@@ -192,6 +201,11 @@ List<PageRow> realisticWearRows(RealisticWearCtx ctx, RealisticWearPage page) {
       NoteRow('Shown without the clothes over it. They stay on.'),
     if (slot == PartSlot.socks)
       NoteRow('Shown under shorts. Long trousers cover them.'),
+    if (slot == PartSlot.wrists)
+      NoteRow(
+        'Shown on a bare wrist. Hoodies, jackets and loose sleeves '
+        'cover it.',
+      ),
     if (worn != null) ...partColourRows(ctx, worn),
   ];
 }

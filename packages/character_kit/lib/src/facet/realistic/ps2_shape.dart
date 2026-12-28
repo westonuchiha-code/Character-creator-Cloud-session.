@@ -25,6 +25,7 @@ import 'low_skirt.dart' show LowSkirt;
 
 part 'ps2_block_hands.dart';
 part 'ps2_garments.dart';
+part 'ps2_gear.dart';
 part 'ps2_glasses.dart';
 part 'ps2_hair.dart';
 part 'ps2_hands.dart';
@@ -110,6 +111,9 @@ class PSheet {
   /// seen from outside; 2: seen from in front.
   int face = 0;
 
+  /// Wound as it was built (its rows and columns say which way it faces).
+  bool built = false;
+
   int at(int i, int j) => ids[i * cols + j];
 }
 
@@ -174,6 +178,12 @@ class Ps2Model {
 
   /// The glasses' frame and their lenses ([GAtlas], `ps2_glasses.dart`).
   final glassSheets = <PSheet>[], lensSheets = <PSheet>[];
+
+  /// Jewellery and what else is worn over the clothes ([WAtlas],
+  /// `ps2_gear.dart`), a list to each slot.
+  final gear = <PartSlot, List<PSheet>>{};
+  final gearSheets = <PSheet>[];
+  List<PSheet> get allGear => [for (final g in gear.values) ...g];
 
   // The body so far, as triangles: what hair lies on.
   late final List<(V3, V3, V3)> _solid = () {
@@ -861,7 +871,10 @@ class Ps2Model {
       ring(2.04, -0.008);
     }
     _sheet('arm', PAtlas.arm, grid, colP: armPsi, rowP: rowP, both: true);
-    (wear.at(PartSlot.wrists)?.cut as LowWristCut?)?.build(this);
+    if (wear.at(PartSlot.wrists)?.cut case final LowWristCut c
+        when !top.coversWrists) {
+      c.build(this);
+    }
     _hands();
   }
 
@@ -1083,31 +1096,31 @@ class Ps2Model {
   // character's (`body.dart`), with a rim, a hollow and a lobe. Rows top
   // to lobe; columns from its front edge over the hollow and the rim to
   // its back, both edges inside the head.
-  void _ears() {
+  // A place on the left ear: [back] and [out] from the head's skin at the
+  // height [h] (shares of the head's).
+  V3 _earAt(double back, double h, double out) {
     final k = f.headH;
-    int c(double back, double h, double out) {
-      // (Where the head's skin is that far back at that height.)
-      final z = back + 0.055;
-      var lo = 30.0, hi = 150.0;
-      for (var i = 0; i < 18; i++) {
-        final mid = (lo + hi) / 2;
-        if ((_headAt(mid, h).$3 - f.headZ) / k > z) {
-          lo = mid;
-        } else {
-          hi = mid;
-        }
+    // (Where the head's skin is that far back at that height.)
+    final z = back + 0.055;
+    var lo = 30.0, hi = 150.0;
+    for (var i = 0; i < 18; i++) {
+      final mid = (lo + hi) / 2;
+      if ((_headAt(mid, h).$3 - f.headZ) / k > z) {
+        lo = mid;
+      } else {
+        hi = mid;
       }
-      return _c(
-        (
-          _headAt((lo + hi) / 2, h).$1 + out * k,
-          f.chinY + h * k,
-          f.headZ + z * k,
-        ),
-        const {FJ.head: 1},
-        head: 1,
-        side: 1,
-      );
     }
+    return (
+      _headAt((lo + hi) / 2, h).$1 + out * k,
+      f.chinY + h * k,
+      f.headZ + z * k,
+    );
+  }
+
+  void _ears() {
+    int c(double back, double h, double out) =>
+        _c(_earAt(back, h, out), const {FJ.head: 1}, head: 1, side: 1);
 
     const rows = <List<(double, double, double)>>[
       [
@@ -1248,6 +1261,14 @@ class Ps2Model {
       _hat(h);
     }
     if (glasses case final g?) _glasses(g);
+    for (final e in wear.parts.entries) {
+      if (e.value.cut case final LowGearCut c) {
+        c.build(this);
+        if (gearSheets.isEmpty) continue;
+        gear[e.key] = [...gearSheets];
+        gearSheets.clear();
+      }
+    }
   }
 
   // What is on the head (a beanie, or hair drawn back).
@@ -1416,6 +1437,7 @@ class Ps2Model {
         }
       }
     }
+    if (s.built) return tris;
     if (s.face != 0) {
       // (By which way it faces, up or down.)
       sum = 0;
@@ -1448,6 +1470,7 @@ class Ps2Model {
       ...hatSheets,
       ...glassSheets,
       ...lensSheets,
+      ...allGear,
     ].fold(0, (a, s) => a + triangles(s, at).length ~/ 3);
   }();
 
@@ -1492,6 +1515,7 @@ class Ps2Model {
       ...hatSheets,
       ...glassSheets,
       ...lensSheets,
+      ...allGear,
       ...handSheets.values.expand((l) => l),
     ]) {
       if (s.flip || s.face < 0) continue;
@@ -1565,7 +1589,14 @@ class Ps2Model {
     return part;
   }
 
-  /// The hair, the hat and the glasses that are pieces of their own
+  /// What the pieces in [gear] are called in a file.
+  static const gearNames = {
+    PartSlot.neck: 'necklace',
+    PartSlot.ears: 'earrings',
+    PartSlot.wrists: 'bracelets',
+  };
+
+  /// The hair, the hat, the glasses and [gear] that are pieces of their own
   /// (`hair`, `hat`, `glasses` and `glasses_lens`),
   /// each on its own picture.
   List<RPart> headParts(
@@ -1573,7 +1604,10 @@ class Ps2Model {
     RBodyShape shape = const RBodyShape(),
     BodyTweaks tweaks = const BodyTweaks(),
   }) {
-    if (hairSheets.isEmpty && hatSheets.isEmpty && glassSheets.isEmpty) {
+    if (hairSheets.isEmpty &&
+        hatSheets.isEmpty &&
+        glassSheets.isEmpty &&
+        gear.isEmpty) {
       return const [];
     }
     final (at, nor) = place(spec, shape: shape, tweaks: tweaks);
@@ -1583,6 +1617,8 @@ class Ps2Model {
         ('hat', PartSlot.head, RPage.hat, hatSheets),
         ('glasses', PartSlot.face, RPage.frame, glassSheets),
         ('glasses_lens', PartSlot.face, RPage.lens, lensSheets),
+        for (final e in gear.entries)
+          (gearNames[e.key]!, e.key, RPage.gear, e.value),
       ])
         if (all.isNotEmpty)
           () {

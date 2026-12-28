@@ -1,0 +1,324 @@
+// The jewellery's picture: links, beads, pendants, cuffs. Each texel is a
+// colour and whether anything is there (the rest is cut away).
+part of 'ps2_paint.dart';
+
+/// How a band round the wrist is painted.
+enum LowCuffStuff { terry, metal, leather, checks, print }
+
+class LowGearPaint extends LowPaint {
+  const LowGearPaint([this.stuff = LowCuffStuff.metal]);
+  final LowCuffStuff stuff;
+}
+
+typedef _Dab = (_Rgb, bool);
+
+extension _GearPaint on _Ps2Painter {
+  // Metal at a height [h] (0-1) over what it lies on, lit from above.
+  static _Rgb _metal(_Rgb c, double h, double up) {
+    final l = 0.55 + 0.45 * h + 0.2 * up;
+    final shine = rSmooth(0.75, 1, h * 0.8 + up * 0.35);
+    return _mix(_mul(c, l), (1, 1, 1), 0.55 * shine);
+  }
+
+  _Dab gearAt(_At p) {
+    final name = p.sheet.name;
+    if (name.startsWith('chain')) return _chainAt(p, int.parse(name[5]));
+    if (name.startsWith('pendant')) return _pendantAt(p, int.parse(name[7]));
+    if (name == 'ear') return _earAt(p);
+    return _cuffAt(p, name);
+  }
+
+  _Dab _chainAt(_At p, int i) {
+    final cut = m.wear.at(PartSlot.neck)!.cut as LowNecklaceCut;
+    final ch = cut.chains[i];
+    final c = own(
+      PartSlot.neck,
+      ch.second ? ColorChannel.pendant : ColorChannel.necklace,
+    );
+    final hw = ch.thick * s, y = p.rowP, whole = p.sheet.colP.last;
+    // (Whole links only, so its ends meet.)
+    double step(double want) => whole / (whole / want).round();
+    switch (ch.links) {
+      case LowLinks.cord:
+        return (_mul(c, 0.55 + 0.4 * (1 - y * y) - 0.12 * y), y.abs() < 0.8);
+      case LowLinks.ribbon:
+        final edge = rSmooth(0.7, 0.85, y.abs());
+        return (_mul(c, 0.8 - 0.1 * y + 0.12 * edge), true);
+      case LowLinks.ball || LowLinks.beads:
+        final l = step(hw * (ch.links == LowLinks.ball ? 2.5 : 2.05));
+        final x = ((p.col / l) % 1.0 - 0.5) * l / hw;
+        final r = math.sqrt(x * x + y * y);
+        final h = math.sqrt(math.max(0, 1 - r * r));
+        if (ch.links == LowLinks.ball) {
+          final on = r < 0.98 || y.abs() < 0.28;
+          return (r < 0.98 ? _metal(c, h, -y) : _mul(c, 0.55), on);
+        }
+        final glint = rSmooth(0.45, 0.15, (x + 0.3).abs() + (y + 0.35).abs());
+        return (
+          _mix(_mul(c, 0.45 + 0.6 * h - 0.15 * y), (1, 1, 1), 0.7 * glint),
+          r < 1,
+        );
+      case LowLinks.spaced:
+        // Fine chain, a bead every so often.
+        final l = step(0.022 * s);
+        final x = ((p.col / l) % 1.0 - 0.5) * l / hw;
+        final r = math.sqrt(x * x / 1.7 + y * y);
+        if (r < 0.95) return (_metal(c, math.sqrt(1 - r * r), -y), true);
+        final link = 0.5 + 0.5 * math.cos(p.col / (0.0045 * s) * 2 * math.pi);
+        return (_mul(c, 0.75 + 0.3 * link), y.abs() < 0.36);
+      case LowLinks.curb:
+        // Slanting links lying over one another.
+        final l = step(hw * 1.7);
+        final x = (p.col / l + y * 0.22) % 1.0;
+        final h = math.sin(x * math.pi);
+        final edge = 0.98 - 0.24 * (1 - h);
+        final hole = rSmooth(0.24, 0.1, ((x - 0.5) * 1.2).abs() + y.abs());
+        return (
+          _mul(_metal(c, h * (1 - 0.35 * y * y), -y), 1 - 0.65 * hole),
+          y.abs() < edge,
+        );
+      case LowLinks.cable:
+        // One link flat, the next on its edge.
+        final l = step(hw * 5);
+        final x = ((p.col / l) % 1.0) * 5;
+        if (x < 3.2) {
+          final u = (x - 1.6) / 1.6, r = math.sqrt(u * u + y * y);
+          final h = 1 - ((r - 0.75) / 0.25).abs();
+          return (_metal(c, h.clamp(0.3, 1), -y), r < 1 && r > 0.42);
+        }
+        return (_metal(c, 1 - y.abs() / 0.35, -y), y.abs() < 0.32);
+    }
+  }
+
+  _Dab _pendantAt(_At p, int i) {
+    final cut = m.wear.at(PartSlot.neck)!.cut as LowNecklaceCut;
+    final ch = cut.chains[i];
+    final chain = own(
+      PartSlot.neck,
+      ch.second ? ColorChannel.pendant : ColorChannel.necklace,
+    );
+    final of = m.wear.at(PartSlot.neck)!.own;
+    final c = of.containsKey(ColorChannel.pendant)
+        ? own(PartSlot.neck, ColorChannel.pendant)
+        : chain;
+    final x = p.col, v = p.rowP;
+    // (Its ring, at the top of all of them.)
+    final (w, h) = ch.size;
+    final ry = v * h / w * 2, ring = math.sqrt(x * x + (ry - 0.2) * (ry - 0.2));
+    final ringed = ring < 0.24 && ring > 0.08;
+    _Dab plate(double d, _Rgb col, [double up = 0]) {
+      // ([d]: how far inside its edge, in half widths.)
+      if (d <= 0) return (_metal(chain, 0.6, 0.3), ringed);
+      final bevel = rSmooth(0.16, 0, d);
+      return (_metal(col, 0.62 - 0.35 * bevel * (x + v - 0.6).sign, up), true);
+    }
+
+    switch (ch.pendant) {
+      case LowPendant.tag:
+        final y = (v - 0.56) / 0.44;
+        final hh = h / w * 0.88;
+        final dx = 0.86 - x.abs(), dy = (1 - y.abs()) * hh;
+        final cx = math.max(0.0, 0.4 - dx), cy = math.max(0.0, 0.4 - dy);
+        final d = math.min(
+          math.min(dx, dy),
+          0.4 - math.sqrt(cx * cx + cy * cy),
+        );
+        // (Rows of stamped marks, no words.)
+        final row = (y * 3.1 + 0.4) % 1.0;
+        final mark =
+            y.abs() < 0.66 &&
+            x.abs() < 0.55 &&
+            row < 0.42 &&
+            _noise(x * 7 + (y * 3.1 + 0.4).floor() * 5, 2) > 0.36;
+        final out = plate(d, c, 0.25 - 0.3 * y);
+        return (mark && d > 0 ? _mul(out.$1, 0.6) : out.$1, out.$2);
+      case LowPendant.cross || LowPendant.bigCross:
+        final big = ch.pendant == LowPendant.bigCross;
+        final k = h / w * 2;
+        final y = (v - 0.4) * k, arm = big ? 0.2 : 0.16;
+        // Its arms, wider at their ends.
+        final flare = big ? 0.13 : 0.05;
+        final up = y < 0 ? 0.27 * k : 0.58 * k;
+        final a = arm + flare * rSmooth(0.55, 1, y.abs() / up) - x.abs();
+        final b = arm + flare * rSmooth(0.5, 0.95, x.abs()) - y.abs();
+        final d = math.max(
+          math.min(a, up - y.abs()),
+          math.min(b, 0.96 - x.abs()),
+        );
+        var out = plate(d * 1.3, c, -y * 0.2);
+        final ball = math.sqrt(x * x + y * y);
+        if (big && ball < 0.2) {
+          out = (_metal(c, math.sqrt(1 - ball * ball / 0.04), 0.4), true);
+        }
+        return out;
+      case LowPendant.flower:
+        // A bud-green bead, five petals under it.
+        final bead = x * x / 0.04 + math.pow((v - 0.16) / 0.14, 2);
+        if (bead < 1) {
+          return (
+            _mul(
+              own(PartSlot.neck, ColorChannel.metal),
+              0.55 + 0.55 * math.sqrt(1 - bead) - 0.2 * x,
+            ),
+            true,
+          );
+        }
+        final y = (v - 0.62) * h / w * 2;
+        final r = math.sqrt(x * x + y * y), a = math.atan2(x, -y);
+        final petal = math.cos(2.5 * a).abs();
+        final reach = 0.28 + 0.66 * math.pow(petal, 0.7);
+        if (r < 0.17) return (const (0.97, 0.86, 0.4), true);
+        final vein = rSmooth(0.12, 0, 1 - petal) * 0.12;
+        return (
+          _mul(c, 0.72 + 0.3 * r / reach + vein - 0.12 * (1 - petal)),
+          r < reach,
+        );
+      case LowPendant.drop:
+        final y = (v - 0.62) / 0.36;
+        final wide = y < 0
+            ? 0.75 * math.pow(math.max(0, 1 + y), 0.8)
+            : 0.75 * math.sqrt(math.max(0, 1 - y * y));
+        final t = wide <= 0 ? 2.0 : x.abs() / wide;
+        if (t >= 1 || y < -1) return (_metal(chain, 0.6, 0.3), ringed);
+        final glint = rSmooth(0.4, 0.1, (x + 0.2).abs() + (y - 0.05).abs());
+        return (
+          _mix(_mul(c, 1.05 - 0.6 * t * t - 0.15 * y), (1, 1, 1), 0.75 * glint),
+          true,
+        );
+      case LowPendant.tail:
+        // More of the chain straight down, a small cross at its end.
+        final y = v * h / w * 2, end = h / w * 2;
+        if (y > end - 3.2) {
+          final q = y - (end - 1.9);
+          final on =
+              x.abs() < 0.3 && q > -1.2 && q < 1.8 ||
+              q.abs() < 0.3 && x.abs() < 0.95;
+          return (_metal(c, 0.75, -q * 0.15), on);
+        }
+        final l = (end - 3.2) / ((end - 3.2) / 3.4).round();
+        final t = ((y / l) % 1.0 - 0.5) * l;
+        final r = math.sqrt(x * x / 0.42 + t * t / 0.42);
+        if (r < 1) return (_metal(c, math.sqrt(1 - r * r), -t), true);
+        return (_mul(c, 0.85), x.abs() < 0.2);
+      case LowPendant.none:
+        return (c, false);
+    }
+  }
+
+  _Dab _earAt(_At p) {
+    final cut = m.wear.at(PartSlot.ears)!.cut as LowEarCut;
+    final metal = own(PartSlot.ears, ColorChannel.earMetal);
+    switch (cut.kind) {
+      case LowEarring.hoop:
+        // Faceted like cut gold.
+        final a = (p.rowP * 18 + p.col * 0.5) % 1.0;
+        final h = _zig(a);
+        return (_metal(metal, 0.35 + 0.55 * h, p.ny * 0.6), true);
+      case LowEarring.bolt:
+        final x = p.col, v = p.rowP;
+        // The wire it hangs on.
+        if (v < 0.13) return (_metal(metal, 0.7, 0.2), x.abs() < 0.1);
+        // The bolt: three slanting steps to a point.
+        const pts = <(double, double)>[
+          (-0.45, 0.12), (0.62, 0.12), (0.3, 0.38), (0.72, 0.38), //
+          (0.34, 0.62), (0.62, 0.62), (-0.3, 1.0), (-0.02, 0.7), //
+          (-0.42, 0.7), (-0.12, 0.44), (-0.62, 0.44),
+        ];
+        var inside = false;
+        var d = 9.0;
+        for (var i = 0; i < pts.length; i++) {
+          final (ax, av) = pts[i];
+          final (bx, bv) = pts[(i + 1) % pts.length];
+          if ((av > v) != (bv > v) &&
+              x < (bx - ax) * (v - av) / (bv - av) + ax) {
+            inside = !inside;
+          }
+          d = math.min(d, _seg(x, v * 5.4, ax, av * 5.4, bx, bv * 5.4));
+        }
+        final c = own(PartSlot.ears, ColorChannel.earring);
+        final rim = own(PartSlot.ears, ColorChannel.earring2);
+        return (
+          _mix(rim, _mul(c, 1.05 - 0.25 * v), rSmooth(0.1, 0.17, d)),
+          inside,
+        );
+    }
+  }
+
+  _Dab _cuffAt(_At p, String name) {
+    _Rgb of(String ch) => own(PartSlot.wrists, ch);
+    final stuff = (m.wear.at(PartSlot.wrists)!.paint as LowGearPaint).stuff;
+    final l = _Ps2Painter.lit(p) + 0.04, v = p.rowP;
+    final arc = p.col / 360 * 0.19;
+    if (name == 'spike') {
+      return (_metal(of(ColorChannel.wristMetal), 0.25 + 0.7 * v, 0.2), true);
+    }
+    if (name == 'tail') {
+      // (A corner of the cloth: narrow at the knot, cut to a point.)
+      final on = p.col.abs() < 1.9 - 1.75 * rSmooth(0.45, 1, v) * v;
+      return (_mul(_print(of, p.col * 0.016, v * 0.062), 0.95 - 0.15 * v), on);
+    }
+    // (Its edges turn in to the skin.)
+    final edge = math.min(v, 1 - v);
+    switch (stuff) {
+      case LowCuffStuff.terry:
+        final c = of(ColorChannel.wrist);
+        return (
+          _mul(
+            c,
+            l +
+                0.24 * (_noise(arc * 900, v * 26) - 0.5) -
+                0.2 * rSmooth(0.16, 0, edge),
+          ),
+          true,
+        );
+      case LowCuffStuff.metal:
+        final i = int.parse(name[4]);
+        final many = m.wear.at(PartSlot.wrists)!.own.length;
+        final c = of(
+          i.isOdd && many > 1 ? ColorChannel.wrist : ColorChannel.wristMetal,
+        );
+        final h = math.sin(v.clamp(0, 1) * math.pi);
+        final gleam = 0.5 + 0.5 * math.sin(p.col * math.pi / 58 + i * 1.3);
+        return (_metal(c, 0.3 + 0.7 * h * gleam, 0.15), true);
+      case LowCuffStuff.leather:
+        final c = of(ColorChannel.wrist);
+        final stitch =
+            rBell(edge - 0.1, 0.02) * (0.5 + 0.5 * math.cos(arc * 1500));
+        return (
+          _mul(
+            c,
+            l +
+                0.12 * (_noise(arc * 260, v * 9) - 0.5) +
+                0.45 * stitch -
+                0.25 * rSmooth(0.07, 0, edge),
+          ),
+          true,
+        );
+      case LowCuffStuff.checks:
+        // A knitted tube: black ends, checks between.
+        final a = of(ColorChannel.wrist), b = of(ColorChannel.wrist2);
+        const rows = 15.0;
+        final x = (p.col / 360 * 12).floor(), y = (v * rows).floor();
+        final end = v < 0.07 || v > 0.93;
+        final c = end || (x + y).isEven ? a : b;
+        final rib = 0.05 * math.cos(arc * 2100);
+        final fold = 0.16 * (_noise(p.col * 0.012, v * 7) - 0.5);
+        return (_mul(c, l + rib + fold), true);
+      case LowCuffStuff.print:
+        final fold = 0.3 * (_noise(p.col * 0.02, v * 5) - 0.5);
+        return (_mul(_print(of, arc, v * 0.05), l + fold), true);
+    }
+  }
+
+  // The bandana's diamonds and dots, smaller.
+  _Rgb _print(_Rgb Function(String ch) of, double u, double v) {
+    final gx = u / 0.019, gy = v / 0.019, row = gy.floor();
+    final x = (gx + (row.isOdd ? 0.5 : 0)) % 1.0 - 0.5, y = gy - row - 0.5;
+    final d = x.abs() + y.abs();
+    final on = math.max(
+      rSmooth(0.09, 0.03, (d - 0.3).abs()),
+      rSmooth(0.12, 0.06, d),
+    );
+    return _mix(of(ColorChannel.wrist), of(ColorChannel.wrist2), 0.9 * on);
+  }
+}
