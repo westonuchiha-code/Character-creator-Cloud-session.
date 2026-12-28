@@ -132,26 +132,29 @@ BodyTweaks ps2Reach(BodyTweaks t) => t.isIdentity
 /// Where the seat's cheeks are (`Ps2Model.cheek`).
 typedef PCheek = ({double x, double y, double wide, double up, double down});
 
-/// How much of her bare chest's form is at [p] (0-1). Each is half a head
-/// high and inside the ribs' width, a gap between the two: nothing of it
-/// on the upper chest (it begins level with the armpit's front fold, a
-/// slope down and out from there), fullest low, about a head under the
-/// chin, and round under into its crease, the ribs bare below that.
+/// How much of her bare chest's form is at [p] (0-1). Each is round, not a
+/// point: half a head high and inside the ribs' width, a gap between the
+/// two. From the side a long gentle slope comes down from over the armpit's
+/// front fold to the fullest place, in the lower half; from there it is one
+/// short round turn back in to its crease on the ribs.
 double ps2BareBust(V3 p, RFigure f) {
   if (p.$3 <= 0) return 0;
   final s = f.height / 1.66;
-  final dx = (p.$1.abs() / s - 0.063) / 0.058;
+  final d = (p.$2 - f.chestY) / s - ps2BustLift;
+  final dx = (p.$1.abs() / s - 0.063) / 0.058 * _bustIn(p.$1.abs() / s, d);
   // (Round under: its crease rises to the middle and to the side.)
-  final up = rTab(
-    _bustUp,
-    (p.$2 - f.chestY) / s - ps2BustLift - 0.014 * dx * dx,
-  );
-  return up * math.pow(math.max(0, 1 - dx * dx), 0.85) * rSmooth(0, 0.04, p.$3);
+  final up = rTab(_bustUp, d - 0.014 * dx * dx);
+  return up * math.pow(math.max(0, 1 - dx * dx), 0.55) * rSmooth(0, 0.04, p.$3);
 }
 
+// Its slope is narrower at the top: in from the armpit's fold.
+double _bustIn(double ax, double d) =>
+    ax > 0.063 ? 1 + 0.55 * rSmooth(0.01, 0.052, d) : 1;
+
 const _bustUp = [
-  -0.083, 0.0, -0.074, 0.2, -0.062, 0.52, -0.047, 0.78, -0.03, 0.94, //
-  -0.012, 1.0, 0.006, 0.9, 0.026, 0.54, 0.045, 0.0,
+  -0.087, 0.0, -0.082, 0.4, -0.075, 0.63, -0.062, 0.83, -0.047, 0.955, //
+  -0.029, 1.0, -0.01, 0.955, 0.01, 0.81, 0.032, 0.58, 0.052, 0.33, //
+  0.066, 0.13, 0.078, 0.0,
 ];
 
 /// The same form under cloth: its height, its size and where it begins are
@@ -163,11 +166,14 @@ double ps2ClothBust(V3 p, RFigure f, double drape) {
   final s = f.height / 1.66;
   final bridge = 0.2 + 0.6 * drape;
   final out = p.$1.abs() / s - 0.063;
-  final dx = out / (0.058 * (out > 0 ? 1 + 0.3 * drape : 1));
   final d = (p.$2 - f.chestY) / s - ps2BustLift;
+  final dx =
+      out /
+      (0.058 * (out > 0 ? 1 + 0.3 * drape : 1)) *
+      _bustIn(p.$1.abs() / s, d);
   final up = rTab(_bustUp, d - 0.014 * dx * dx * (dx < 0 ? 1 - bridge : 1));
   final hang = d > ps2BustPeak ? 0.0 : drape * rTab(_bustHang, d);
-  final across = math.pow(math.max(0, 1 - dx * dx), 0.85).toDouble();
+  final across = math.pow(math.max(0, 1 - dx * dx), 0.55).toDouble();
   return math.max(up, hang) *
       (dx < 0 ? across + (1 - across) * bridge : across) *
       rSmooth(0, 0.04, p.$3);
@@ -176,7 +182,7 @@ double ps2ClothBust(V3 p, RFigure f, double drape) {
 // How cloth falls from the fullest place, down to the waist.
 const _bustHang = [
   -0.23, 0.0, -0.18, 0.34, -0.12, 0.72, -0.083, 0.88, -0.047, 0.96, //
-  -0.012, 1.0,
+  -0.029, 1.0,
 ];
 
 /// [ribs] (her body, or cloth on it, without her chest) with her chest out
@@ -197,7 +203,7 @@ double _bust(V3 p, RFigure f, double? drape) =>
     drape == null ? ps2BareBust(p, f) : ps2ClothBust(p, f, drape);
 
 /// Where that form is fullest, over its own middle.
-const ps2BustPeak = -0.012;
+const ps2BustPeak = -0.029;
 
 /// How far over the chest's joint that form is set: on the top of the
 /// chest, its fullest above the middle of the upper arm, a long stretch
@@ -206,7 +212,7 @@ const ps2BustLift = 0.043;
 
 /// How far that form stands out from the ribs with the slider in the
 /// middle (metres).
-const ps2BustFull = 0.047;
+const ps2BustFull = 0.049;
 
 /// The corner [c] of the figure [f] as [shape] and the [tweaks] with a
 /// form of their own on it make it, still at the figure's own size (the
@@ -246,13 +252,19 @@ V3 ps2Shaped(
   final bust = tweaks.bust;
   if (f.female && bust != 0 && c.leg == 0 && z > 0) {
     final on = _bust(c.at, f, drape) * trunk;
-    final by = (bust > 0 ? 0.04 : ps2BustFull - 0.006) * bust * s;
+    // (Past a full one it grows taller and lower more than out.)
+    final by =
+        (bust > 0
+            ? 0.04 * math.min(bust, 0.4) + 0.024 * math.max(0, bust - 0.4)
+            : (ps2BustFull - 0.006) * bust) *
+        s;
     z += on * by;
     x += side * on * by * 0.2;
-    // (A big one hangs: its fold comes lower with it.)
+    // (A big one hangs: it grows down as it does out, its fold lower with
+    // it, so it is as round as a small one.)
     final dy = y - f.chestY;
     y -=
-        math.max(0, bust) *
+        (math.max(0, bust) + 1.9 * math.max(0, bust - 0.4)) *
         rBell(x.abs() - 0.073 * s, 0.05 * s) *
         rSmooth(0.07 * s, 0, dy) *
         rSmooth(-0.072 * s, -0.05 * s, dy) *
