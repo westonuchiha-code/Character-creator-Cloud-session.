@@ -438,6 +438,8 @@ Waiting on the owner's ideas, one at a time (NOT started): the fighting vehicle,
   (2026-12-09). Engine customisation (kept as built, never extended).
 Not now: world map (a 2D-JRPG thing; maybe later), healing food (potions + cookies cover it), sprite sheets, LODs, texture memory counter. 3D Lab test scene (owner, 2026-12-16: off the list; pieces fit together by building to the export standard). Soundtrack: never this session's job.
 
+**SOUNDS ARE NEVER ATTACHED TO ASSETS (owner, 2026-12-28, verbatim):** "I never wanted to match any sounds with any of the assets we can name them similar things but I don't want to do actually be attached because I want the game to be able to decide that." So similar names are fine; no matching work, ever.
+
 ## Old lists to delete once this list is approved
 TODO.md, ROADMAP.md, HANDOFF_SESSION.md, PLAN.md's old list sections ("The list",
 "Where we are", "Next 10", "JRPG-READY"), apps/character_creator/FABLE_LIST.md,
