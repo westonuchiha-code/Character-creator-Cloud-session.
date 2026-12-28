@@ -13,6 +13,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:character_creator/src/realistic_moves.dart';
 import 'package:character_kit/facet.dart';
 import 'package:character_kit/realistic.dart';
 import 'package:engine3d/engine3d.dart';
@@ -190,12 +191,7 @@ void main() {
       }
       final model = await loadGltfModel(e.glb, name: d.name);
       // (The file's rest has the arms out in an A; here they hang.)
-      for (final (j, side) in const [('upperArmL', 1.0), ('upperArmR', -1.0)]) {
-        _find(model.node, j)!.rotation = Quaternion.axisAngle(
-          Vector3(0, 0, 1),
-          side * 9 * math.pi / 180,
-        );
-      }
+      hangArms(model.node, 9);
       return _Read(e.glb, _json(e.glb), model.node, e.body.spec);
     }
 

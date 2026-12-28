@@ -357,7 +357,10 @@ extension _UnderPaint on _Ps2Painter {
   // Skin or the pair on it.
   _Rgb _wearing(LowUnder w, _At p, double l) {
     final (c, off) = _pair(w, p, l);
-    return c ?? skinLit(l - _skinMarks(p) - 0.13 * rSmooth(0.007, 0.0, off));
+    return c ??
+        skinLit(
+          l + skinOver(p) - _skinMarks(p) - 0.13 * rSmooth(0.007, 0.0, off),
+        );
   }
 
   _Rgb underHips(LowUnder w, _At p) => _wearing(w, p, bareLight(p));
@@ -372,6 +375,8 @@ extension _UnderPaint on _Ps2Painter {
     l += 0.04 * front * rBell(p.y - kn * 0.55, 0.13);
     l += 0.03 * front * rBell(p.y - kn - 0.2 * s, 0.12);
     l -= 0.09 * rBell(psi - 270, 45);
+    // (The cloth's own; bare skin's is `_legForm`.)
+    if (_pair(w, p, 1).$1 == null) l = 0;
     return _wearing(w, p, _Ps2Painter.lit(p) + l * own + seatLight(p));
   }
 
@@ -461,13 +466,14 @@ extension _UnderPaint on _Ps2Painter {
     if (under == null) {
       final top = m.marks['jeans']! + 0.0;
       if (p.row >= top) return jeansHips(p, f.hipsY - 0.012, belt: true);
-      if (p.row >= top - 0.5) return _mul(skinLit(bareLight(p)), 0.6);
+      if (p.row >= top - 0.5) return _mul(skinLit(skinLight(p)), 0.6);
     }
     var l = bareLight(p);
     if (under != null && p.y < f.spineY) return _wearing(under, p, l);
     l -= _skinMarks(p);
+    final bare = skinOver(p);
     if (bra == null) {
-      final skin = skinLit(l);
+      final skin = skinLit(l + bare);
       if (f.female || p.nz <= 0) return skin;
       final d = math.sqrt(
         math.pow(p.x.abs() - 0.088 * s, 2) +
@@ -477,7 +483,7 @@ extension _UnderPaint on _Ps2Painter {
     }
     final (c, off) = _braAt(bra, p, l);
     if (c == null) l -= 0.12 * rSmooth(0.007, 0.0, off);
-    return c ?? skinLit(l);
+    return c ?? skinLit(l + bare);
   }
 
   (_Rgb?, double) _braAt(LowBra w, _At p, double l) {

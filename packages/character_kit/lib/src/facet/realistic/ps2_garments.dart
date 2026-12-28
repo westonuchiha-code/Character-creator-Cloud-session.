@@ -1164,7 +1164,16 @@ class LowSockCut extends LowCut {
 }
 
 class LowHairCut extends LowCut {
-  const LowHairCut._(this.build, this.line, {this.ears = true, this.ends});
+  const LowHairCut._(this.build, this.line, {this.ears = true, this.ends})
+    : shape = null;
+
+  /// One of `ps2_hair.dart`'s.
+  LowHairCut(LowHair this.shape)
+    : build = ((m) => m._hair(shape)),
+      line = shape.line,
+      ears = shape.ears,
+      ends = shape.endAt;
+  final LowHair? shape;
   final void Function(Ps2Model m) build;
 
   /// Where it begins on the head, by degrees round from the front.
@@ -1184,6 +1193,10 @@ class LowHairCut extends LowCut {
   static final beanie = LowHairCut._((m) => m._capHair(beanie: true), const [
     0, 0.665, 45, 0.655, 90, 0.6, 135, 0.45, 180, 0.38, //
   ]);
+
+  /// The bare scalp, the ears showing: bald, or a shaved head's stubble
+  /// painted on it.
+  static final bald = LowHairCut._((m) => m._scalp(), const [0, 1, 180, 1]);
   static final ponytail = LowHairCut._(
     (m) => m._capHair(beanie: false),
     _hairline,
@@ -1194,6 +1207,18 @@ class LowHairCut extends LowCut {
     ears: false,
     ends: _shagEnd,
   );
+}
+
+/// On the head, over the hair (`ps2_hair.dart`).
+class LowHatCut extends LowCut {
+  const LowHatCut(this.shape);
+  final LowHat shape;
+}
+
+/// Before the eyes, or up on the hair (`ps2_glasses.dart`).
+class LowGlassesCut extends LowCut {
+  const LowGlassesCut(this.shape);
+  final LowGlasses shape;
 }
 
 class LowWristCut extends LowCut {

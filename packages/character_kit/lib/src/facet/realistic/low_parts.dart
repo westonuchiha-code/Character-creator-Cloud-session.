@@ -7,6 +7,9 @@
 // `ps2_wear_paint.dart`). A new garment is one of each and a line here.
 import '../parts.dart';
 import 'body_spec.dart';
+import 'low_glasses.dart';
+import 'low_hairs.dart';
+import 'low_hats.dart';
 import 'low_jackets.dart';
 import 'low_shoes.dart';
 import 'low_skirts.dart';
@@ -27,6 +30,7 @@ class LowPart extends FacetPart {
     required this.paint,
     required this.own,
     this.names = const {},
+    this.listed = true,
     super.colorways,
   }) : super(fits: bodies, channels: [...own.keys]);
 
@@ -42,6 +46,10 @@ class LowPart extends FacetPart {
   /// What a creator calls its colours, where the channel's usual name
   /// does not say it (a stripe, a print).
   final Map<String, String> names;
+
+  /// Whether a creator offers it (`FacetParts.lowIn`); one that is not is
+  /// still worn by a design that names it.
+  final bool listed;
 
   @override
   bool get lowPoly => true;
@@ -79,6 +87,8 @@ class LowWear {
   /// The slots there are parts for, as a creator lists them.
   static const slots = [
     PartSlot.hair,
+    PartSlot.head,
+    PartSlot.face,
     PartSlot.top,
     PartSlot.bottom,
     PartSlot.shoes,
@@ -231,6 +241,24 @@ final lowParts = <LowPart>[
     ],
   ),
   LowPart(
+    id: 'low_hair_shaved',
+    slot: PartSlot.hair,
+    label: 'Shaved head',
+    cut: LowHairCut.bald,
+    paint: LowHairPaint.shaved,
+    own: const {ColorChannel.hair: 0xFF231C19},
+    colorways: _hairs,
+  ),
+  LowPart(
+    id: 'low_hair_bald',
+    slot: PartSlot.hair,
+    label: 'Bald',
+    cut: LowHairCut.bald,
+    paint: LowHairPaint.bald,
+    own: const {},
+    listed: false,
+  ),
+  LowPart(
     id: 'low_hair_ponytail',
     slot: PartSlot.hair,
     label: 'Ponytail',
@@ -358,6 +386,9 @@ final lowParts = <LowPart>[
     names: const {ColorChannel.bottomTrim: 'Cuffs'},
     colorways: _denims,
   ),
+  ...lowHairs,
+  ...lowHats,
+  ...lowGlasses,
   ...lowTops,
   ...lowStrapTops,
   ...lowJackets,

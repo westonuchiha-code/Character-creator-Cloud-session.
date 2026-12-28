@@ -8,6 +8,7 @@ import 'dart:typed_data';
 import 'package:character_kit/facet.dart';
 import 'package:character_kit/realistic.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as img;
 
 Map<String, Object?> _json(Uint8List glb) {
   final n = ByteData.sublistView(glb).getUint32(12, Endian.little);
@@ -52,8 +53,13 @@ void main() {
           );
           expect(d.wear!.at(p.slot), same(p));
           final m = RealisticBody.build(d).ps2!;
+          // (Hair and a hat that are pieces of their own have a budget of
+          // their own: realistic_hair_test.dart.)
           expect(
-            m.triangleCount,
+            m.triangleCount -
+                m
+                    .headParts(d.spec)
+                    .fold<int>(0, (a, part) => a + part.triangles),
             inInclusiveRange(1500, 3000),
             reason: '${o.name} with ${p.id}',
           );
@@ -533,6 +539,78 @@ void main() {
     );
   });
 
+  test('a shaved head: on both bodies, in the file, in the hair\'s colour', () {
+    final hairs = FacetParts.lowIn(PartSlot.hair).map((p) => p.id);
+    expect(hairs, contains('low_hair_shaved'));
+    expect(hairs, isNot(contains('low_hair_bald')));
+    for (final sex in RealisticSex.values) {
+      // What the exported picture has at a place of a piece of it.
+      (Map<String, Object?>, int Function(String, double, double)) file(
+        String hair, [
+        int? colour,
+      ]) {
+        final d = RealisticDesign(
+          sex: sex,
+          outfit: ROutfit.of(sex),
+          clothes: {'hair': hair},
+          colors: {ColorChannel.hair: ?colour},
+        );
+        final glb = exportRealisticBody(d, faces: false, picture: 256).glb;
+        expect(realisticGlbDesign(glb)!.wear!.at(PartSlot.hair)!.id, hair);
+        final json = _json(glb), extras = json['extras']! as Map;
+        final body = (json['images']! as List).cast<Map>().firstWhere(
+          (i) => i['name'] == 'body',
+        );
+        final view = (json['bufferViews']! as List)[body['bufferView'] as int];
+        final n = ByteData.sublistView(glb).getUint32(12, Endian.little);
+        final from = 28 + n + ((view as Map)['byteOffset'] as int? ?? 0);
+        final pic = img.decodePng(
+          Uint8List.sublistView(glb, from, from + (view['byteLength'] as int)),
+        )!;
+        final pieces = (extras['texture'] as Map)['pieces'] as Map;
+        return (
+          json,
+          (piece, u, v) {
+            final r = (pieces[piece] as List).cast<num>();
+            final c = pic.getPixel(
+              (r[0] + r[2] * u).round(),
+              (r[1] + r[3] * v).round(),
+            );
+            return (c.r + c.g + c.b).round();
+          },
+        );
+      }
+
+      final (json, dark) = file('low_hair_shaved');
+      final (_, fair) = file('low_hair_shaved', 0xFFE8CF8C);
+      final (_, bald) = file('low_hair_bald');
+      final worn = ((json['extras']! as Map)['clothes'] as List).cast<Map>();
+      final hair = worn.firstWhere((c) => c['slot'] == 'hair');
+      expect(hair['id'], 'low_hair_shaved');
+      expect(hair['label'], 'Shaved head');
+      expect((hair['colors'] as Map).keys, [ColorChannel.hair]);
+      // The crown and the back of the head, on either side of the join of
+      // the two pieces: hair, in its colour.
+      for (final (piece, u, v) in const [
+        ('cap', 0.5, 0.5),
+        ('cap', 0.1, 0.3),
+        ('head', 0.03, 0.9),
+        ('head', 0.03, 0.6),
+      ]) {
+        expect(dark(piece, u, v), lessThan(bald(piece, u, v) - 60));
+        expect(fair(piece, u, v), greaterThan(dark(piece, u, v) + 60));
+      }
+      // The face and the neck: the skin's own.
+      for (final (piece, u, v) in const [
+        ('head', 0.5, 0.35),
+        ('head', 0.5, 0.6),
+        ('neck', 0.5, 0.5),
+      ]) {
+        expect(dark(piece, u, v), bald(piece, u, v));
+      }
+    }
+  });
+
   test('every colour of every part shows in the picture', () {
     for (final p in lowParts) {
       final base = RealisticDesign(
@@ -552,6 +630,10 @@ void main() {
       );
       Uint8List painted(RealisticDesign d) {
         final body = RealisticBody.build(d);
+        for (final part in body.headgear) {
+          if (part.slot != p.slot.name) continue;
+          return LowHeadPicture.of(body.ps2!, part.page, d.face).at(256);
+        }
         return body.skirt == null || p.slot != PartSlot.bottom
             ? Ps2Picture.of(body.ps2!, d.face, size: 128).rgba
             : LowSkirtPicture.of(

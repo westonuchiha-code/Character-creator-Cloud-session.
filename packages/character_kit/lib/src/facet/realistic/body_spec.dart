@@ -3,6 +3,8 @@
 // joints, the trunk's rings, the limbs' rings), so the same body sliders
 // (`Proportions`, `BodyTweaks`) reshape them and what is worn can be cut
 // from the same rings.
+import 'dart:math' as math;
+
 import '../blood_wear.dart';
 import '../design.dart' show BodyTweaks, Proportions, proportionedSpec;
 import '../parts.dart' show FacetParts;
@@ -254,7 +256,22 @@ class RealisticDesign {
   FacetSpec get spec {
     if (outfit == null) return realisticSpec(sex, proportions, tweaks);
     final s = realisticSpec(sex, proportions, ps2Reach(tweaks));
-    return _with(s, s.torso, s.shoulderX, hands: realisticHands(sex));
+    return _with(
+      s,
+      s.torso,
+      s.shoulderX,
+      hands: realisticHands(sex),
+      // (No higher than the neck's foot leaves room for.)
+      shoulderY:
+          s.shoulderY +
+          shape.shoulderHeight *
+              (shape.shoulderHeight > 0
+                  ? math.min(
+                      0.02 * s.height / 1.75,
+                      (s.neckY - s.shoulderY) * 0.5,
+                    )
+                  : 0.028 * s.height / 1.75),
+    );
   }
 
   RealisticDesign copyWith({
@@ -352,7 +369,8 @@ class RealisticDesign {
 }
 
 // The clothes slots kept under `accessories`, as the base set's are.
-const _onTop = ['neck', 'wrists'];
+// (`face` there is the glasses; `face` of the design is the face itself.)
+const _onTop = ['face', 'neck', 'wrists'];
 
 bool _low(Object? slot, String id) =>
     id == LowWear.bare ||
@@ -372,6 +390,7 @@ FacetSpec _with(
   double shoulderX, {
   Map<String, String>? accessories,
   double hands = 1,
+  double? shoulderY,
 }) => FacetSpec(
   accessories: accessories ?? s.accessories,
   name: s.name,
@@ -384,7 +403,7 @@ FacetSpec _with(
   shoes: s.shoes,
   neckY: s.neckY,
   neckR: s.neckR,
-  shoulderY: s.shoulderY,
+  shoulderY: shoulderY ?? s.shoulderY,
   shoulderX: shoulderX,
   chestY: s.chestY,
   spineY: s.spineY,

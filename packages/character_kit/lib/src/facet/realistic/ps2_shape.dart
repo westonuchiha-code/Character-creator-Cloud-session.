@@ -25,6 +25,8 @@ import 'low_skirt.dart' show LowSkirt;
 
 part 'ps2_block_hands.dart';
 part 'ps2_garments.dart';
+part 'ps2_glasses.dart';
+part 'ps2_hair.dart';
 part 'ps2_hands.dart';
 part 'ps2_shoes.dart';
 part 'ps2_tops.dart';
@@ -101,6 +103,13 @@ class PSheet {
   /// Squares left out (where an arm leaves the trunk).
   bool Function(int i, int j)? hole;
 
+  /// The inner side of another sheet: wound the other way.
+  bool flip = false;
+
+  /// A flat piece, seen from above (1) or from under (-1); 0: a tube,
+  /// seen from outside; 2: seen from in front.
+  int face = 0;
+
   int at(int i, int j) => ids[i * cols + j];
 }
 
@@ -159,6 +168,27 @@ class Ps2Model {
   /// sheets, the left hand's then the right's (`ps2_hands.dart`).
   final handSheets = <String, List<PSheet>>{};
 
+  /// The hair and the hat that are pieces of their own, each on a picture
+  /// of its own ([HAtlas], `ps2_hair.dart`).
+  final hairSheets = <PSheet>[], hatSheets = <PSheet>[];
+
+  /// The glasses' frame and their lenses ([GAtlas], `ps2_glasses.dart`).
+  final glassSheets = <PSheet>[], lensSheets = <PSheet>[];
+
+  // The body so far, as triangles: what hair lies on.
+  late final List<(V3, V3, V3)> _solid = () {
+    final at = [for (final c in corners) c.at];
+    final out = <(V3, V3, V3)>[];
+    for (final s in sheets) {
+      if (!const {'trunk', 'arm', 'neck'}.contains(s.name)) continue;
+      final t = triangles(s, at);
+      for (var i = 0; i < t.length; i += 3) {
+        out.add((at[s.ids[t[i]]], at[s.ids[t[i + 1]]], at[s.ids[t[i + 2]]]));
+      }
+    }
+    return out;
+  }();
+
   /// What the hand shapes' pieces of the picture are painted from.
   final handPaint = <PSheet>[];
 
@@ -177,6 +207,9 @@ class Ps2Model {
   LowBottomCut get bottom => wear.bottom.cut as LowBottomCut;
   LowShoeCut get shoes => wear.shoes.cut as LowShoeCut;
   LowHairCut get hair => wear.hair.cut as LowHairCut;
+  LowGlasses? get glasses =>
+      (wear.at(PartSlot.face)?.cut as LowGlassesCut?)?.shape;
+  LowHat? get hat => (wear.at(PartSlot.head)?.cut as LowHatCut?)?.shape;
 
   /// Whether the top has a collar the neck comes up out of (else the skin
   /// runs on from the neck), long sleeves over the wrists, and a hem over
@@ -245,6 +278,7 @@ class Ps2Model {
     required List<double> rowP,
     List<double>? us,
     bool both = false,
+    List<PSheet>? into,
   }) {
     final rows = grid.length, cols = grid.first.length;
     // Rows are set down the picture by how far apart they are on the
@@ -285,7 +319,7 @@ class Ps2Model {
       colP: colP,
       rowP: rowP,
     );
-    sheets.add(s);
+    (into ?? sheets).add(s);
     if (both) {
       sheets.add(
         PSheet(
@@ -382,7 +416,7 @@ class Ps2Model {
   // The seat: two round cheeks standing out behind, each its own, fullest
   // low down and rounded under into the thigh, a dip between them.
   V3 _seat(V3 p, [double k = 1]) {
-    if (p.$3 > 0) return p;
+    if (p.$3 > 0) return _groin(p, k);
     final c = cheek;
     final dy = p.$2 - c.y;
     final high = rBell(dy, dy > 0 ? c.up : c.down);
@@ -391,6 +425,17 @@ class Ps2Model {
         (f.female ? 0.043 : 0.027) * k * high * round -
         (f.female ? 0.01 : 0.005) * k * high * rBell(p.$1, 0.02);
     return (p.$1, p.$2, p.$3 - out * rSmooth(0, -0.05, p.$3));
+  }
+
+  // The front of the pelvis is nothing like the seat: one round form,
+  // fullest in the middle, falling back on either side to a shallow fold
+  // where the thigh begins.
+  V3 _groin(V3 p, double k) {
+    final low = rBell(p.$2 - _crotchY - 0.012, 0.085);
+    final out =
+        (f.female ? 0.009 : 0.013) * rBell(p.$1, 0.05) -
+        0.005 * rBell(p.$1.abs() - 0.082, 0.045);
+    return (p.$1, p.$2, p.$3 + k * low * out * rSmooth(0, 0.05, p.$3));
   }
 
   // The same over her bare chest: two corners to each side's crown, one
@@ -444,7 +489,7 @@ class Ps2Model {
   // over the hips' joint.
   static const _hipIn = [
     -0.14, 0.965, -0.099, 0.96, -0.073, 0.95, -0.043, 0.945, //
-    -0.012, 0.92, 0.022, 1.0, 0.045, 1.035, 0.08, 1.06, 0.13, 1.07, 0.18, //
+    -0.012, 0.955, 0.022, 1.0, 0.045, 1.035, 0.08, 1.06, 0.13, 1.07, 0.18, //
     1.05, 0.23, 1.0,
   ];
 
@@ -1202,7 +1247,47 @@ class Ps2Model {
       rowP: [neckTop, ...headRows],
     );
     if (hair.ears) _ears();
-    hair.build(this);
+    final from = corners.length;
+    // (A hat goes on in place of the beanie one of them has.)
+    if (hat == null || !identical(hair, LowHairCut.beanie)) hair.build(this);
+    if (hat case final h?) {
+      if (hair.shape == null) {
+        for (var i = from; i < corners.length; i++) {
+          corners[i].at = _pressed(corners[i].at);
+        }
+      }
+      _hat(h);
+    }
+    if (glasses case final g?) _glasses(g);
+  }
+
+  // The bare scalp: the skull's own shape on up from the head's last row,
+  // out of that row's very corners, so no edge shows.
+  void _scalp() {
+    final k = f.headH, head = sheets.firstWhere((s) => s.name == 'head');
+    int c(V3 p) => _c(p, const {FJ.head: 1.0}, head: 1);
+    final from = [
+      for (var j = 0; j < head.cols; j++) head.at(head.rows - 1, j),
+    ];
+    final grid = [from], rowP = [headRows.last];
+    for (final h in const [0.93, 0.972]) {
+      final row = <int>[
+        for (var j = 0; j < headCols; j++) c(_headAt(headDeg(j), h)),
+      ];
+      grid.add(row..add(row.first));
+      rowP.add(h);
+    }
+    final z = (corners[grid.last[0]].at.$3 + corners[grid.last[8]].at.$3) / 2;
+    final tip = c((0, f.chinY + 0.997 * k, z));
+    grid.add([for (var j = 0; j <= headCols; j++) tip]);
+    rowP.add(1);
+    _sheet(
+      'cap',
+      PAtlas.cap,
+      grid,
+      colP: [for (var j = 0; j <= headCols; j++) headDeg(j)],
+      rowP: rowP,
+    );
   }
 
   // What is on the head (a beanie, or hair drawn back).
@@ -1371,7 +1456,20 @@ class Ps2Model {
         }
       }
     }
-    if (sum < 0) {
+    if (s.face != 0) {
+      // (By which way it faces, up or down.)
+      sum = 0;
+      for (var i = 0; i < tris.length; i += 3) {
+        final a = at[s.ids[tris[i]]];
+        final n = _cross(
+          _sub(at[s.ids[tris[i + 1]]], a),
+          _sub(at[s.ids[tris[i + 2]]], a),
+        );
+        sum += s.face == 2 ? n.$3 : n.$2;
+      }
+      if (s.face < 0) sum = -sum;
+    }
+    if ((sum < 0) != s.flip) {
       for (var i = 0; i < tris.length; i += 3) {
         final t = tris[i + 1];
         tris[i + 1] = tris[i + 2];
@@ -1384,8 +1482,42 @@ class Ps2Model {
   /// How many triangles it is.
   late final int triangleCount = () {
     final at = [for (final c in corners) c.at];
-    return sheets.fold(0, (a, s) => a + triangles(s, at).length ~/ 3);
+    return [
+      ...sheets,
+      ...hairSheets,
+      ...hatSheets,
+      ...glassSheets,
+      ...lensSheets,
+    ].fold(0, (a, s) => a + triangles(s, at).length ~/ 3);
   }();
+
+  // The sliders move the hips and the legs each by a rule of its own:
+  // over the thighs' upper part what they do passes smoothly from the one
+  // to the other, so the outline has no step where the legs begin.
+  void _blendThighs(List<V3> at) {
+    V3 moved(int id) => _sub(at[id], corners[id].at);
+    for (final s in sheets) {
+      if (s.name != 'leg') continue;
+      final end = f.crotchY - 0.17 * f.height / 1.7;
+      final side = s.cols ~/ 2;
+      double y(int row) => corners[s.ids[row * s.cols + side]].at.$2;
+      var last = 1;
+      while (last + 1 < s.rows && y(last) > end) {
+        last++;
+      }
+      // (Shorts that end up there have no thigh to pass on to.)
+      if (y(last) > end + 0.05) continue;
+      final top = y(0), low = y(last);
+      for (var j = 0; j + 1 < s.cols; j++) {
+        final a = moved(s.ids[j]), b = moved(s.ids[last * s.cols + j]);
+        for (var i = 1; i < last; i++) {
+          final id = s.ids[i * s.cols + j];
+          final k = ((top - y(i)) / (top - low)).clamp(0.0, 1.0);
+          at[id] = _add(corners[id].at, _add(_mul(a, 1 - k), _mul(b, k)));
+        }
+      }
+    }
+  }
 
   /// Where every corner is on [spec]'s body, and its normal.
   /// [shape] and [tweaks]: the figure's own sliders (`ps2_reach.dart`).
@@ -1416,13 +1548,22 @@ class Ps2Model {
       }
       at.add(p);
     }
+    _blendThighs(at);
     if (tweaks.bust <= 0) {
       for (final b in _between) {
         at[b.id] = _add(_mul(at[b.over], 1 - b.k), _mul(at[b.under], b.k));
       }
     }
     final nor = List<V3>.filled(at.length, (0.0, 0.0, 0.0));
-    for (final s in [...sheets, ...handSheets.values.expand((l) => l)]) {
+    for (final s in [
+      ...sheets,
+      ...hairSheets,
+      ...hatSheets,
+      ...glassSheets,
+      ...lensSheets,
+      ...handSheets.values.expand((l) => l),
+    ]) {
+      if (s.flip || s.face < 0) continue;
       final t = triangles(s, at);
       for (var i = 0; i < t.length; i += 3) {
         final a = s.ids[t[i]], b = s.ids[t[i + 1]], c = s.ids[t[i + 2]];
@@ -1491,6 +1632,42 @@ class Ps2Model {
       box: faceBox,
     );
     return part;
+  }
+
+  /// The hair, the hat and the glasses that are pieces of their own
+  /// (`hair`, `hat`, `glasses` and `glasses_lens`),
+  /// each on its own picture.
+  List<RPart> headParts(
+    FacetSpec spec, {
+    RBodyShape shape = const RBodyShape(),
+    BodyTweaks tweaks = const BodyTweaks(),
+  }) {
+    if (hairSheets.isEmpty && hatSheets.isEmpty && glassSheets.isEmpty) {
+      return const [];
+    }
+    final (at, nor) = place(spec, shape: shape, tweaks: tweaks);
+    return [
+      for (final (name, slot, page, all) in [
+        ('hair', PartSlot.hair, RPage.hair, hairSheets),
+        ('hat', PartSlot.head, RPage.hat, hatSheets),
+        ('glasses', PartSlot.face, RPage.frame, glassSheets),
+        ('glasses_lens', PartSlot.face, RPage.lens, lensSheets),
+      ])
+        if (all.isNotEmpty)
+          () {
+            final part = RPart(name, page, slot: slot.name);
+            for (final s in all) {
+              _write(
+                part,
+                s,
+                at,
+                s.flip || s.face < 0 ? [for (final n in nor) _mul(n, -1)] : nor,
+                box: HAtlas.whole,
+              );
+            }
+            return part;
+          }(),
+    ];
   }
 
   /// Every hand shape on each side, each a piece of its own

@@ -10,6 +10,7 @@ import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:character_creator/src/realistic_moves.dart';
 import 'package:character_kit/facet.dart';
 import 'package:character_kit/realistic.dart';
 import 'package:engine3d/engine3d.dart';
@@ -22,15 +23,6 @@ const _set = String.fromEnvironment(
   defaultValue: 'head,torso,hips,feet,full',
 );
 const _bg = 0xFF9A9CA2;
-
-Node? _find(Node n, String name) {
-  if (n.name == name) return n;
-  for (final c in n.children) {
-    final f = _find(c, name);
-    if (f != null) return f;
-  }
-  return null;
-}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -71,15 +63,7 @@ void main() {
         };
         for (var i = 0; i < n; i++) {
           final yaw = const [0, 45, 90, 135, 180, 270][i] * math.pi / 180;
-          for (final (j, s) in const [
-            ('upperArmL', 1.0),
-            ('upperArmR', -1.0),
-          ]) {
-            _find(m.node, j)!.rotation = Quaternion.axisAngle(
-              Vector3(0, 0, 1),
-              s * (set == 'hips' && i % 4 != 0 ? 70 : 8) * math.pi / 180,
-            );
-          }
+          hangArms(m.node, set == 'hips' && i % 4 != 0 ? 70 : 8);
           const fov = 22.0;
           final cam = Camera(yaw: yaw, pitch: pitch, fov: fov, near: 0.02);
           cam.position =
