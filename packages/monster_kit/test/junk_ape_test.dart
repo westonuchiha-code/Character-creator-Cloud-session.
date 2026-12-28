@@ -584,7 +584,8 @@ void main() {
     expect(at.joint, 'chest');
     expect(model.pieces.where((p) => p.name == 'heart_glow'), hasLength(1));
     final heart = model.pieces.firstWhere((p) => p.name == 'heart_glow');
-    expect(heart.joint, 'chest');
+    // (On a joint of its own there: its death lets it go.)
+    expect(model.joint(heart.joint).parent, 'chest');
     // (It glows: full brightness whichever way it faces.)
     expect(heart.mesh.colors!.toSet(), {0xFFFFFFFF});
   });

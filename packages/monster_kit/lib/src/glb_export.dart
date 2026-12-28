@@ -359,6 +359,7 @@ Uint8List exportMonsterGlb(
   final rootName = m.joints.first.name;
   final clipData = <String, Object?>{};
   final animations = <Map<String, Object?>>[];
+  int? holdInput;
   for (final c in m.clips) {
     final input = accessor(
       view(bytes(c.times)),
@@ -410,6 +411,30 @@ Uint8List exportMonsterGlb(
         'target': {'node': jointIndex[j.name], 'path': 'translation'},
       });
     }
+    for (final j in m.joints) {
+      final by = c.scales[j.name];
+      if (by == null) continue;
+      final held = by.length == 3;
+      samplers.add({
+        // (One key: held all through the move.)
+        'input': held
+            ? holdInput ??= accessor(
+                view(bytes(Float32List(1))),
+                _float,
+                1,
+                'SCALAR',
+                min: [0],
+                max: [0],
+              )
+            : input,
+        'output': accessor(view(bytes(by)), _float, by.length ~/ 3, 'VEC3'),
+        'interpolation': 'LINEAR',
+      });
+      channels.add({
+        'sampler': samplers.length - 1,
+        'target': {'node': jointIndex[j.name], 'path': 'scale'},
+      });
+    }
     final reach = monsterClipReach(m, c);
     final extras = {
       'label': c.label,
@@ -425,6 +450,16 @@ Uint8List exportMonsterGlb(
         'events': [
           for (final (t, what, at) in c.events)
             {'time': t, 'event': what, 'at': at},
+        ],
+      if (c.effects.isNotEmpty)
+        'effects': [
+          for (final e in c.effects)
+            {
+              'effect': e.effect,
+              'at': e.at,
+              'time': _r(e.time),
+              'metres': _r(e.metres),
+            },
         ],
       if (reach.range != null) 'range': _r(reach.range!),
       if (reach.advances != null) 'advances': reach.advances,
