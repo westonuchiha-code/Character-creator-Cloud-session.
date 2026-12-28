@@ -327,6 +327,28 @@ final icons = <String, Art>{
       c.line(4, 11, 9, 11, 0xFF6A6A78);
     },
   ),
+  'modern_synth': (
+    0xFF1C2029,
+    (c) {
+      // A knob with its lit ring, over a row of keys.
+      c.ellipse(4, 1, 11, 8, 0xFF4A4F5C, filled: true);
+      for (final (x, y) in [
+        (4, 6), (4, 5), (4, 4), (4, 3), (5, 2), (6, 1), (7, 1), (8, 1), //
+        (9, 1), (10, 2), (11, 3), (5, 7), (5, 6), (6, 2), (5, 3),
+      ]) {
+        c.plot(x, y, 0xFFF1B85C);
+      }
+      c.ellipse(5, 2, 10, 7, 0xFF2A2E38, filled: true);
+      c.plot(7, 8, 0);
+      c.plot(8, 8, 0);
+      c.line(8, 4, 9, 3, w);
+      c.rect(2, 10, 13, 13, w, filled: true);
+      for (final x in [4, 7, 10]) {
+        c.line(x, 12, x, 13, 0xFF9A9AA8);
+        c.rect(x, 10, x, 11, k, filled: true);
+      }
+    },
+  ),
   'optical_theremin': (
     0xFF2B3D8C,
     (c) {
