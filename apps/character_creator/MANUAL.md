@@ -5412,6 +5412,24 @@ A chooses, B closes):
   beard, Soul patch) and **Moustache** (Off / On). They are short,
   trimmed hair painted on the face, and they mix: a circle beard with the
   moustache joins round the mouth. Any head can have them.
+- **Skin marks** puts marks on the skin, up to 12 on a character; nobody has
+  any to begin with. **Add a mark**, then: **Mark** (A or a tap opens all 16
+  as pictures on your character's own skin colour): Light freckles, Dense
+  freckles, Moles, Age spots, Birthmark, Pigment loss, Sun spots, Wine stain,
+  Acne, Rash, Scab, Scrapes, Fine scar, Healed cut, Stitch marks and Raised
+  scar. **Area**: the forehead, nose, chin, top and back of the head, front
+  and back of the neck, belly, lower back, and on the left or the right the
+  temple, cheek, jaw, chest, upper back, shoulder, upper arm, forearm, hand,
+  thigh, knee, shin and calf; the view goes there. **Across** and **Up and
+  down** move it in that area (on an arm or a leg, all the way round), then
+  **Size**, **Turn**, **Heaviness** (each mark its own, from 0% faint to 100%
+  heavy; 50% is as it is painted; its soft edges stay soft) and **Mirrored**. **Which mark** goes
+  between them; one added later lies over the earlier ones. **Remove this
+  mark** takes one off, and **Undo** takes back the last change to the marks
+  (a slider's whole drag is one). Marks are painted in the skin: under
+  clothes, hair and the eyes and lips, in a colour that shows on that skin,
+  and they stay put in every move. What is worn over the area is left off in
+  this page's view only.
 - **Clothes** works like the Character Creator's own clothes pages. It has a
   page each for **Outfit, Hair, Hats, Glasses, Top, Bottoms, Shoes, Socks, Neck,
   Ears, Wrist, Belt, Underwear** and **Bra**: LT and RT go from one to the next (or tap its name). ◀ ▶ step
@@ -5423,9 +5441,9 @@ A chooses, B closes):
   print), where A opens the palette and any colour you mix, and **Reset
   colours**. **Hair** has a beanie, a ponytail, a shaggy cut and a **Shaved
   head** (short stubble in the hair's colour, on either body). **Outfit** puts
-  on a whole ready-made look. The underwear pages
-  show your character without the clothes over it; they stay on. Neck, Ears,
-  Wrist, Belt, Top and Bottoms can be None.
+  on a whole ready-made look. The underwear pages show your character without
+  the clothes over it; they stay on. Neck, Ears, Wrist, Belt, Top and Bottoms
+  can be None.
   **Hair** has 19 more beside the first three: long and straight, long with a
   thick fringe, shoulder length, chin length with flicked ends, low bunches,
   long waves, big streaked waves, messy curls, feathered, ringlets, curly to

@@ -1674,12 +1674,14 @@ class Ps2Model {
   /// Without [hands] it has none: they are pieces of their own
   /// ([handParts]). Without [face] it has a gap where the face goes, a
   /// piece of its own too ([facePart]). [whole]: with the rows a skirt
-  /// hides, for the skirt to be cut to.
+  /// hides, for the skirt to be cut to. [sided]: on a picture whose right
+  /// half is the right limbs' own ([Ps2Picture.right]).
   RPart part(
     FacetSpec spec, {
     bool hands = true,
     bool face = true,
     bool whole = false,
+    bool sided = false,
     RBodyShape shape = const RBodyShape(),
     BodyTweaks tweaks = const BodyTweaks(),
   }) {
@@ -1694,6 +1696,7 @@ class Ps2Model {
         nor,
         keep: face || s.name != 'head' ? null : (i, j) => !_inFace(i, j),
         whole: whole,
+        box: _half(s, sided),
       );
     }
     return part;
@@ -1780,8 +1783,9 @@ class Ps2Model {
   /// Every hand shape on each side, each a piece of its own
   /// (`mesh_hand_<L|R>_<shape>`), in [ps2HandShapes]' order.
   List<({String side, PHandShape shape, RPart part})> handParts(
-    FacetSpec spec,
-  ) {
+    FacetSpec spec, {
+    bool sided = false,
+  }) {
     final (at, nor) = place(spec);
     return [
       for (final side in const ['L', 'R'])
@@ -1796,12 +1800,24 @@ class Ps2Model {
                 ? sheets.where((s) => s.name == 'hand')
                 : handSheets[shape.name]!;
             for (final s in all) {
-              if (s.twin == (side == 'R')) _write(part, s, at, nor);
+              if (s.twin == (side == 'R')) {
+                _write(part, s, at, nor, box: _half(s, sided));
+              }
             }
             return (side: side, shape: shape, part: part);
           }(),
     ];
   }
+
+  // The picture [s] is on: the whole of it, or (each side with its own
+  // half) its left or its right one.
+  static PRect _half(PSheet s, bool sided) => PRect(
+    sided && s.twin ? -PAtlas.size : 0,
+    0,
+    sided ? PAtlas.size * 2 : PAtlas.size,
+    PAtlas.size,
+    0,
+  );
 
   // Only the squares [keep] says (all of them without it), on the
   // picture that is the part [box] of the whole one.

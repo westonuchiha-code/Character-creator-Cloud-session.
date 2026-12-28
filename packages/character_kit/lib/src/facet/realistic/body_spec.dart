@@ -13,6 +13,7 @@ import 'body_figure.dart';
 import 'face_look.dart';
 import 'ps2_reach.dart';
 import 'low_parts.dart';
+import 'skin_marks.dart';
 
 /// The two bodies.
 enum RealisticSex {
@@ -184,6 +185,7 @@ class RealisticDesign {
     this.colors = const {},
     this.outfit,
     this.blood,
+    this.skinMarks = const [],
     RFaceLook? face,
   }) : _face = face; // ignore: prefer_initializing_formals
 
@@ -244,6 +246,9 @@ class RealisticDesign {
   /// The blood on it, as a base-set character's (null: none).
   final BloodWear? blood;
 
+  /// The marks on its skin, the first under the others.
+  final List<SkinMark> skinMarks;
+
   final RFaceLook? _face;
 
   /// Its face: which bare face, skin tone, nose, eyes, ears, lips and
@@ -288,7 +293,9 @@ class RealisticDesign {
     ROutfit? Function()? outfit,
     RFaceLook? face,
     BloodWear? Function()? blood,
+    List<SkinMark>? skinMarks,
   }) => RealisticDesign(
+    skinMarks: skinMarks ?? this.skinMarks,
     blood: blood == null ? this.blood : blood(),
     outfit: outfit == null ? this.outfit : outfit(),
     name: name ?? this.name,
@@ -327,6 +334,8 @@ class RealisticDesign {
     if (outfit != null) 'outfit': outfit!.name,
     if (_face != null) 'face': _face.toJson(),
     'blood': ?blood?.toJson(),
+    if (skinMarks.isNotEmpty)
+      'skinMarks': [for (final m in skinMarks) m.toJson()],
   };
 
   /// Whether [j] is a realistic character's file.
@@ -364,6 +373,7 @@ class RealisticDesign {
     },
     outfit: ROutfit.named(j['outfit']),
     blood: BloodWear.fromJson(j['blood']),
+    skinMarks: SkinMark.listFrom(j['skinMarks']),
     face: j['face'] is Map ? RFaceLook.fromJson(j['face']) : null,
   );
 }
