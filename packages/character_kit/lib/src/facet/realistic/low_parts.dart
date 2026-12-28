@@ -113,7 +113,7 @@ class LowWear {
   static Map<String, String> outfitParts(ROutfit outfit, RealisticSex sex) => {
     ...lowOutfits[outfit]!,
     ...sex == RealisticSex.female
-        ? const {'underpants': 'low_under_full', 'bra': 'low_bra_seamless'}
+        ? const {'underpants': 'low_under_everyday', 'bra': 'low_bra_tshirt'}
         : const {'underpants': 'low_under_trunks'},
   };
 

@@ -49,7 +49,8 @@ class LowUnder {
   /// Lace at the sides; the seams of a fly; a small bow.
   final bool sides, fly, bow;
 
-  /// Its waist's dip in front is one gentle curve, not a point.
+  /// Its waist's dip in front is one gentle curve, not a point, and its
+  /// edges are laid soft on the skin.
   final bool curved;
 }
 
@@ -329,7 +330,8 @@ extension _UnderPaint on _Ps2Painter {
   }
 
   // The pair [w] there, or null where the skin is bare; [l] the light.
-  // Second: how close outside its edge, for its shade on the skin.
+  // Second: how close outside its edge, for its shade on the skin; on it,
+  // how far inside.
   (_Rgb?, double) _pair(LowUnder w, _At p, double l) {
     final cloth = own(PartSlot.underpants, ColorChannel.underpants);
     final has = m.wear.at(PartSlot.underpants)!.own;
@@ -357,6 +359,7 @@ extension _UnderPaint on _Ps2Painter {
                 : math.pow(1 - (ax / half).clamp(0.0, 1.0), 1.3));
     final down = top - p.y - _scallop(w.waist, u);
     if (up < 0 || down < 0) return (null, math.max(-up, -down));
+    final inside = math.min(up, down);
 
     // Seams and the folds of cloth pulled round a body.
     final yc = f.crotchY - 0.014;
@@ -397,33 +400,43 @@ extension _UnderPaint on _Ps2Painter {
     if (w.bow && fore > 0.5) {
       final x = ax / 0.013, y = (down - 0.012) / 0.0075;
       if (x < 1 && y.abs() < 0.3 + 0.7 * x) {
-        return (_mul(_mix(trim, (1, 1, 1), 0.18), 0.75 + 0.3 * x), 0);
+        return (_mul(_mix(trim, (1, 1, 1), 0.18), 0.75 + 0.3 * x), inside);
       }
     }
     if (down < w.band) {
       final edge = math.min(down, w.band - down);
       final rib = 0.04 * math.sin(down * 2 * math.pi / 0.009);
-      return (_mul(trim, l * (0.98 + rib) - (edge < 0.003 ? 0.1 : 0)), 0);
+      return (_mul(trim, l * (0.98 + rib) - (edge < 0.003 ? 0.1 : 0)), inside);
     }
     final a = _edging(w.waist, down, u, cloth, trim, l);
-    if (a != null) return (a, 0);
+    if (a != null) return (a, inside);
     l -= 0.1 * under * rSmooth(0.02 * s, -0.012 * s, p.y - yc);
     final b = _edging(w.edge, up + 0.02 * under, u, cloth, trim, l);
-    if (b != null) return (b, 0);
+    if (b != null) return (b, inside);
     if (w.sides && ax > 0.066 * s && fore > 0.4) {
       final seam = rSmooth(0.004, 0.0, ax - 0.066 * s);
-      return (_mul(_lace(u, p.y, trim), 0.08 + 0.93 * l - 0.16 * seam), 0);
+      return (_mul(_lace(u, p.y, trim), 0.08 + 0.93 * l - 0.16 * seam), inside);
     }
-    return (_stuff(w.stuff, p, cloth, trim, print, l), 0);
+    return (_stuff(w.stuff, p, cloth, trim, print, l), inside);
   }
 
   // Skin or the pair on it.
   _Rgb _wearing(LowUnder w, _At p, double l) {
-    final (c, off) = _pair(w, p, l);
-    return c ??
-        skinLit(
-          l + skinOver(p) - _skinMarks(p) - 0.13 * rSmooth(0.007, 0.0, off),
-        );
+    // (No cloth is darker than her skin beside it is ever painted, and
+    // between the legs, facing down, it is only in a soft shade: the seat's
+    // deep shades add up there to a black patch under a raised thigh.)
+    final (c, off) = _pair(
+      w,
+      p,
+      f.female ? math.max(l, 0.55 + 0.21 * rSmooth(-0.2, -0.7, p.ny)) : l,
+    );
+    _Rgb skin(double off) => skinLit(
+      l + skinOver(p) - _skinMarks(p) - 0.13 * rSmooth(0.007, 0.0, off),
+    );
+    if (c == null) return skin(off);
+    // (Its edge soft on the skin, not a stair of the picture's squares.)
+    final t = w.curved ? rSmooth(0.0, 0.0045, off) : 1.0;
+    return t < 1 ? _mix(skin(0), c, t) : c;
   }
 
   _Rgb underHips(LowUnder w, _At p) => _wearing(w, p, bareLight(p));
