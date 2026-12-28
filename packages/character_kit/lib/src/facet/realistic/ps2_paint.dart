@@ -9,6 +9,7 @@ import 'dart:typed_data';
 
 import '../parts.dart' show ColorChannel, PartSlot;
 import 'body_figure.dart';
+import 'face_art.dart' show RFaceArt;
 import 'face_look.dart';
 import 'face_paint.dart';
 import 'body_shape.dart' show RForm;

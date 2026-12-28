@@ -20,6 +20,8 @@ class LowHair {
     this.flick = 0,
     this.thin = 0.4,
     this.rows = 8,
+    this.cols = 24,
+    this.crown = 3,
     this.ears = false,
     this.line = LowHairCut._hairline,
     this.puff,
@@ -45,8 +47,9 @@ class LowHair {
   /// How much less full the ends are (0-1).
   final double thin;
 
-  /// How many rows of corners it hangs in.
-  final int rows;
+  /// How many rows of corners it hangs in, how many columns go round the
+  /// head (a share of 24) and how many rows close it over the crown (1-3).
+  final int rows, cols, crown;
 
   /// Whether the ears show.
   final bool ears;
@@ -88,8 +91,14 @@ class LowChunk {
     this.high = 0.012,
     this.out = 0.008,
     this.off = 0,
+    this.tip = 0.5,
+    this.bow = 0,
   });
   final double deg, h, toDeg, toH, wide, high, out;
+
+  /// How wide its end is (a share of [wide]): 1 for a flat strip cut
+  /// square, and how far its middle swings to one side (degrees).
+  final double tip, bow;
 
   /// How far over the locks it lies: more on the upper layers.
   final double off;
@@ -391,6 +400,7 @@ extension Ps2Hair on Ps2Model {
 
   void _locks(LowHair s) {
     final k = f.headH, z = _size;
+    final cols = s.cols;
     double deg(int j) => -180 + 360 * j / cols;
     const top = 0.87;
     final last = s.rows;
@@ -471,7 +481,12 @@ extension Ps2Hair on Ps2Model {
     final grid = <List<int>>[];
     final tip = _hairCorner((0, f.chinY + peak * k, f.headZ - 0.04 * k));
     grid.add([for (var j = 0; j <= cols; j++) tip]);
-    for (final up in const [0.93, 0.75, 0.42]) {
+    final ups = const [
+      [0.6],
+      [0.85, 0.45],
+      [0.93, 0.75, 0.42],
+    ][s.crown - 1];
+    for (final up in ups) {
       final row = [
         for (var j = 0; j < cols; j++)
           _hairCorner(
@@ -493,7 +508,10 @@ extension Ps2Hair on Ps2Model {
       HAtlas.locks,
       grid,
       colP: [for (var j = 0; j <= cols; j++) deg(j)],
-      rowP: [for (var i = 0; i < grid.length; i++) math.max(0, (i - 3) / last)],
+      rowP: [
+        for (var i = 0; i < grid.length; i++)
+          math.max(0, (i - ups.length) / last),
+      ],
       into: hairSheets,
     );
     _lining(sheet);
@@ -560,7 +578,7 @@ extension Ps2Hair on Ps2Model {
     final z = _size, peak = 1.105 + s.lift;
     final mid = (0.0, f.chinY + 0.55 * f.headH, f.headZ - 0.03 * f.headH);
     V3 way(double t) {
-      final d = _lerp(c.deg, c.toDeg, t);
+      final d = _lerp(c.deg, c.toDeg, t) + c.bow * math.sin(t * math.pi);
       final h = _lerp(c.h, c.toH, t);
       final full = LowHair._tab(s.full, d) + c.off;
       return _hairAt(d, h, (full + c.out * t * t) * z, peak);
@@ -570,13 +588,24 @@ extension Ps2Hair on Ps2Model {
     for (var r = 0; r <= rows; r++) {
       final t = r / rows;
       final p = way(t);
-      final along = _sub(way(math.min(1, t + 0.05)), way(math.max(0, t - 0.05)));
+      final along = _sub(
+        way(math.min(1, t + 0.05)),
+        way(math.max(0, t - 0.05)),
+      );
       final up = _unit(_sub(p, mid));
       final side = _unit(_cross(along, up));
       final over = _unit(_cross(side, along));
       // Full near its root, then in to its point.
-      final w = c.wide * z * const [0.7, 1.0, 0.92, 0.6, 0.0][r] / 2;
-      final y = c.high * z * const [0.3, 1.0, 1.0, 0.7, 0.0][r];
+      final w =
+          c.wide *
+          z *
+          _lerp(
+            const [0.75, 1.0, 1.0, 0.85, 0.0][r],
+            const [0.9, 1.0, 1.0, 1.0, 1.0][r],
+            c.tip,
+          ) /
+          2;
+      final y = c.high * z * const [0.3, 0.8, 0.8, 0.55, 0.15][r];
       final low = _add(p, _mul(over, -0.3 * y));
       final l = _hairCorner(_add(low, _mul(side, w)));
       grid.add([

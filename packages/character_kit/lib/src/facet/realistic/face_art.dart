@@ -8,6 +8,7 @@ import 'dart:typed_data';
 import 'package:image/image.dart' as img;
 
 import 'face_fantasy.g.dart';
+import 'hair_locks.g.dart';
 import 'face_backs.g.dart';
 import 'face_bases.g.dart';
 import 'face_heads_back.g.dart';
@@ -261,6 +262,25 @@ abstract final class RFaceArt {
       }
     }
     return t;
+  }
+
+  static RTile? _locks;
+
+  /// A piece of hair's own drawing: [kind] straight, wavy, curly or tight
+  /// coils, [n] one of its four, at ([u], [v]) across and down it (0-1).
+  /// Into [out]: how light it is, and (at 3) how much is there.
+  static void hairLock(int kind, int n, double u, double v, Float64List out) {
+    final t = _locks ??= () {
+      final im = img
+          .decodePng(base64.decode(rHairLocksPng))!
+          .convert(numChannels: 4);
+      return _read(im, 0, 0, im.width, im.height);
+    }();
+    t.sample(
+      n * 64 + (u * 64).clamp(0.6, 63.4),
+      kind * 192 + (v * 192).clamp(0.6, 191.4),
+      out,
+    );
   }
 
   static img.Image? _irisSheet;

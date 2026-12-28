@@ -4,7 +4,7 @@
 part of 'ps2_paint.dart';
 
 /// How a hairstyle's locks are drawn.
-enum LowStrands { straight, wavy, ringlets, coils, crimped, braids }
+enum LowStrands { straight, wavy, ringlets, coils, crimped, braids, soft }
 
 class LowHairLook {
   const LowHairLook(
@@ -16,6 +16,10 @@ class LowHairLook {
     this.waves = 3,
     this.lock = 15,
     this.fade = false,
+    this.texels = 0,
+    this.tones = 0,
+    this.sheen = 1,
+    this.short,
   });
   final LowStrands strands;
 
@@ -36,6 +40,17 @@ class LowHairLook {
 
   /// Shaved close below the ball it stands up in.
   final bool fade;
+
+  /// More than 0: its picture is only this many texels a side, and has
+  /// only [tones] shades of each colour.
+  final int texels, tones;
+
+  /// Cut short on the head itself below its locks: how low that goes, by
+  /// degrees round (the sideburns, over the ears, the nape).
+  final List<double>? short;
+
+  /// How strong the band of light round the crown is.
+  final double sheen;
 }
 
 enum LowHatStuff { knit, cap, bucket, newsboy, crochet, bandana, terry }
@@ -157,6 +172,39 @@ class LowHeadPicture {
         4,
       );
     }
+    final coarse = _hair ? _o.hairPaint.look!.texels : 0;
+    if (coarse > 0 && coarse < size) {
+      final b = size ~/ coarse, tones = _o.hairPaint.look!.tones;
+      for (var by = 0; by < size; by += b) {
+        for (var bx = 0; bx < size; bx += b) {
+          var r = 0.0, g = 0.0, bl = 0.0, a = 0.0, n = 0;
+          for (var y = by; y < by + b; y++) {
+            for (var x = bx; x < bx + b; x++) {
+              if (hit[y * size + x] == 0) continue;
+              final o = (y * size + x) * 4;
+              r += px[o];
+              g += px[o + 1];
+              bl += px[o + 2];
+              a += px[o + 3];
+              n++;
+            }
+          }
+          if (n == 0) continue;
+          double q(double v) =>
+              tones > 0 ? (v / n * tones).roundToDouble() / tones : v / n;
+          for (var y = by; y < by + b; y++) {
+            for (var x = bx; x < bx + b; x++) {
+              final o = (y * size + x) * 4;
+              hit[y * size + x] = 1;
+              px[o] = q(r);
+              px[o + 1] = q(g);
+              px[o + 2] = q(bl);
+              px[o + 3] = a / n;
+            }
+          }
+        }
+      }
+    }
     final none = _hair
         ? _mul(_o.hairBrown, 0.6)
         : _mul(_o.own(_slot, _o.m.wear.at(_slot)!.own.keys.first), 0.7);
@@ -211,25 +259,51 @@ extension _HairPaint on _Ps2Painter {
         0.25 * _noise(c * 0.17 + 9, y * 1.1);
   }
 
-  // A pointed piece of hair: dark at its root, a band of light a third of
-  // the way down, a few broad strands, its edges dark so each piece reads
-  // as its own.
+  static final _lock = Float64List(4);
+
+  // A pointed piece of hair at [p]: its drawing, read into [_lock] (the
+  // under side has the same one, turned).
+  void _lockOf(_At p) => RFaceArt.hairLock(
+    hairLook.strands == LowStrands.wavy
+        ? 1
+        : hairLook.strands == LowStrands.ringlets
+        ? 2
+        : hairLook.strands == LowStrands.coils
+        ? 3
+        : 0,
+    p.sheet.name.codeUnitAt(5) - 48,
+    p.col > 1 ? 2 - p.col : (p.col + 1) / 2,
+    p.rowP,
+    _lock,
+  );
+
+  // Its strands in the hair's colour: near black in the gaps between them,
+  // the hair's light where they shine.
   _Rgb _chunkAt(_At p) {
-    final n = p.sheet.name.codeUnitAt(5) - 48;
-    final u = p.col, t = p.rowP;
-    if (u > 1) return _mul(hairBrown, 0.42);
-    final own = const [1.0, 0.9, 1.08, 0.96][n];
-    final x = u * (1 - 0.35 * t) + 0.12 * math.sin(t * 4 + n);
-    final v =
-        0.6 * _noise(x * 3.2 + n * 7, t * 1.2) +
-        0.4 * _noise(x * 7.5 + n * 3, t * 1.6);
-    final edge = rSmooth(0.62, 1, u.abs());
-    final light = rBell(t - 0.34, 0.15) * (0.3 + 0.9 * v);
-    final base = _mul(
-      hairBrown,
-      own * (0.5 + 0.35 * rSmooth(0, 0.3, t) + 0.8 * v) * (1 - 0.34 * edge),
-    );
-    return _mix(base, hairLight, (0.6 * light * (1 - edge)).clamp(0.0, 0.7));
+    if (hairLook.strands == LowStrands.soft) {
+      // A few broad soft locks along it, darker under it and at its root.
+      final n = p.sheet.name.codeUnitAt(5) - 48;
+      final under = p.col > 1;
+      final u = under ? 2 - p.col : (p.col + 1) / 2;
+      final v =
+          0.6 * _noise(u * 2.6 + n * 7.3, p.rowP * 0.9 + n) +
+          0.4 * _noise(u * 6 + n * 3.1, p.rowP * 1.6 + 5);
+      final l = _Ps2Painter.lit(p) + 0.04;
+      if (under) return _mul(hairBrown, 0.34 + 0.16 * v);
+      final edge = 1 - 0.2 * rSmooth(0.7, 1, (u - 0.5).abs() * 2);
+      final c = _mix(
+        _mul(hairBrown, 0.7 + 0.42 * v),
+        hairLight,
+        0.3 * hairLook.sheen * rBell(p.rowP - 0.38, 0.2) * (0.3 + 0.7 * v),
+      );
+      return _mul(c, (0.74 + 0.6 * (l - 0.6)) * edge);
+    }
+    _lockOf(p);
+    final v = _lock[0];
+    if (p.col > 1) return _mul(hairBrown, 0.25 + 0.3 * v);
+    final root = 0.62 + 0.38 * rSmooth(0, 0.28, p.rowP);
+    final base = _mul(hairBrown, root * (0.22 + 1.55 * v));
+    return _mix(base, hairLight, 0.55 * rSmooth(0.55, 0.95, v) * root);
   }
 
   _Rgb locksAt(_At p) {
@@ -260,7 +334,15 @@ extension _HairPaint on _Ps2Painter {
         : p.rowP * rSmooth(0.75, 0.5, m.hair.ends!(_Ps2Painter._wrap(p.col)));
     var v = 0.5; // how light
     var dark = 1.0; // the gaps between locks
+    final soft = look.strands == LowStrands.soft;
     switch (look.strands) {
+      case LowStrands.soft:
+        // Broad soft locks, as hair is in a small photograph: no strands.
+        final c = col + 14 * (_noise(col * 0.02 + 3, y * 0.9) - 0.5);
+        v =
+            0.5 * _noise(c * 0.075, y * 0.7) +
+            0.32 * _noise(c * 0.17 + 4, y * 1.0) +
+            0.18 * _noise(c * 0.4 + 9, y * 1.5);
       case LowStrands.straight:
         v = _strand(col, y);
       case LowStrands.wavy:
@@ -314,6 +396,10 @@ extension _HairPaint on _Ps2Painter {
     final rough = look.strands == LowStrands.coils;
     final shine = rough
         ? 0.12
+        : soft
+        ? look.sheen *
+              (1.5 * rBell(h - 0.93, 0.11) * (0.25 + 0.6 * v) +
+                  0.5 * rBell(along - 0.6, 0.2) * (0.2 + 0.8 * v))
         : rBell(h - 0.9, 0.09) * (0.15 + 0.9 * v) +
               0.4 * rBell(along - 0.72, 0.16) * v;
     var base = hairBrown;
@@ -335,7 +421,14 @@ extension _HairPaint on _Ps2Painter {
       );
     }
     var c = _mix(
-      _mul(base, rough ? 0.55 + 0.75 * v : 0.56 + 0.8 * v),
+      _mul(
+        base,
+        rough
+            ? 0.55 + 0.75 * v
+            : soft
+            ? 0.7 + 0.42 * v
+            : 0.56 + 0.8 * v,
+      ),
       base == hairBrown ? hairLight : _mix(base, (1, 0.96, 0.88), 0.35),
       (0.7 * shine).clamp(0.0, 0.8),
     );
@@ -353,6 +446,10 @@ extension _HairPaint on _Ps2Painter {
       }
     }
     c = _mul(c, (0.74 + 0.6 * (l - 0.6)) * dark);
+    // (Cut short below it: its edge runs into the head's own.)
+    if (soft && look.short != null && !tail) {
+      c = _mix(c, _mul(hairBrown, 0.6 + 0.3 * l), rSmooth(0.45, 1, p.rowP));
+    }
     if (tail) {
       if ((along - 0.1).abs() < 0.03) return (0.1, 0.1, 0.12);
       return c;
@@ -373,7 +470,20 @@ extension _HairPaint on _Ps2Painter {
 
   /// Whether there is hair there: the ends are cut into points.
   bool lockSolid(_At p) {
-    if (p.sheet.name == 'tail' || p.sheet.name.startsWith('chunk')) return true;
+    if (p.sheet.name == 'tail') return true;
+    if (p.sheet.name.startsWith('chunk')) {
+      if (hairLook.strands == LowStrands.soft) {
+        // Its end cut into two or three blunt points.
+        final n = p.sheet.name.codeUnitAt(5) - 48;
+        final u = (p.col > 1 ? 2 - p.col : (p.col + 1) / 2) * 2.5 + n * 0.37;
+        final tooth = 1 - (u - u.floor() - 0.5).abs() * 2;
+        final deep = hairLook.cut * (0.5 + 0.5 * _hash(u.floor() + n * 5, 2));
+        return p.rowP < 1 - deep * (1 - tooth);
+      }
+      _lockOf(p);
+      return _lock[3] > 0.5;
+    }
+    if (hairLook.strands == LowStrands.soft) return true;
     // (Between two braids you see the ones behind, not through them.)
     if (hairLook.strands == LowStrands.braids && p.sheet.name == 'lining') {
       return p.rowP < 0.95;
@@ -429,6 +539,14 @@ extension _HairPaint on _Ps2Painter {
             0.95 *
             rSmooth(50, 62, deg.abs()) *
             (0.8 + 0.2 * _noise(deg * 0.7, h * 40)),
+      );
+    }
+    if (look.short case final t?) {
+      final low = rTab(t, deg.abs()) + 0.025 * (_noise(deg * 0.4, 7) - 0.5);
+      grow = math.max(
+        grow,
+        rSmooth(low - 0.035, low + 0.03, h) *
+            (0.9 + 0.1 * _noise(deg * 0.5, h * 30)),
       );
     }
     return _mix(c, _mul(hairBrown, 0.6 + 0.3 * l), grow);
