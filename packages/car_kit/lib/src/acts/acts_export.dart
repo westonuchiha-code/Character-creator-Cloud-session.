@@ -9,6 +9,7 @@ import 'dart:typed_data';
 
 import 'package:character_kit/facet.dart' show turnNoseXToZ;
 import 'package:engine3d/engine3d.dart';
+import 'package:vfx_kit/vfx_kit.dart' as vfx;
 
 import '../lights.dart';
 import '../model.dart';
@@ -17,7 +18,9 @@ import 'acts.dart';
 /// The nodes the clips move a car by. The car's own node is left to the
 /// game: [actMoveNode] under it carries the whole car, [actBodyNode] the
 /// body on its springs, `act.corner.*` what steers and
-/// `act.roll.*` what rolls at each wheel.
+/// `act.roll.*` what rolls at each wheel. (`act.hold.*`, under those, never
+/// move: they let a wheel keep its own place in the car, so that a game
+/// finds a hub in the wheel's node with or without the clips.)
 const actMoveNode = 'act.move', actBodyNode = 'act.body';
 
 /// How far a key left out may be from where the car then is: metres, and
@@ -75,7 +78,7 @@ List<List<double>> _shortWay(List<List<double>> q) {
 /// stands exactly as it did: its parts are only put under the nodes the
 /// clips move ([actMoveNode] and those under it).
 Uint8List withCarActs(Uint8List glb, CarModel m, {List<Act>? acts}) {
-  final list = acts ?? feelingActs;
+  final list = acts ?? carActs;
   final head = ByteData.sublistView(glb);
   final jsonLen = head.getUint32(12, Endian.little);
   final json = jsonDecode(
@@ -108,16 +111,15 @@ Uint8List withCarActs(Uint8List glb, CarModel m, {List<Act>? acts}) {
 
   final body = <int>[], stays = <int>[];
   final steers = <String, List<int>>{}, rolls = <String, List<int>>{};
+  final axles = <String, List<int>>{};
   final hubs = {for (final c in stance.corners) c.wheel: _v(c.hub)};
   for (final i in (root['children'] as List).cast<int>()) {
     final n = nodes[i];
     final corner = CarStance.cornerOf(n['name'] as String);
     final extras = n['extras'] as Map?;
-    if (hubs[corner] case final hub?) {
-      final t = (n['translation'] as List?)?.cast<num>() ?? const [0, 0, 0];
-      n['translation'] = [
-        for (var c = 0; c < 3; c++) _r(t[c].toDouble() - hub[c]),
-      ];
+    if (hubs.containsKey(corner) && '${n['name']}'.startsWith('axle.')) {
+      (axles[corner!] ??= []).add(i);
+    } else if (hubs.containsKey(corner)) {
       final turns = extras?['wheel'] == true && extras?['rolls'] != false;
       ((turns ? rolls : steers)[corner!] ??= []).add(i);
     } else if (extras?['underglow'] == true) {
@@ -129,16 +131,30 @@ Uint8List withCarActs(Uint8List glb, CarModel m, {List<Act>? acts}) {
   final bodyNode = node(actBodyNode, body);
   final cornerNodes = <int>[], rollNodes = <int>[];
   for (final c in stance.corners) {
-    final roll = node('act.roll.${c.wheel}', rolls[c.wheel] ?? const []);
+    final back = [for (final x in hubs[c.wheel]!) -x];
+    int hold(String what, List<int> children) =>
+        node('act.hold.$what.${c.wheel}', children, at: back);
+    final roll = node('act.roll.${c.wheel}', [
+      hold('wheel', rolls[c.wheel] ?? const []),
+    ]);
     rollNodes.add(roll);
     cornerNodes.add(
       node('act.corner.${c.wheel}', [
         roll,
-        ...?steers[c.wheel],
+        if (steers[c.wheel] case final still?) hold('still', still),
       ], at: hubs[c.wheel]),
     );
   }
-  final move = node(actMoveNode, [bodyNode, ...cornerNodes, ...stays]);
+  // (A high car's axle: up and down with its wheel, never steered.)
+  final axleNodes = {
+    for (final e in axles.entries) e.key: node('act.axle.${e.key}', e.value),
+  };
+  final move = node(actMoveNode, [
+    bodyNode,
+    ...cornerNodes,
+    ...axleNodes.values,
+    ...stays,
+  ]);
   root['children'] = [move];
   // The parts that open, by their id.
   final opens = <String, (int, Map<String, Object?>)>{
@@ -233,6 +249,11 @@ Uint8List withCarActs(Uint8List glb, CarModel m, {List<Act>? acts}) {
       channel(cornerNodes[i], 'translation', t, [
         for (final s in at) _v(s.corners[i].at),
       ], hubs[c.wheel]!);
+      if (axleNodes[c.wheel] case final axle?) {
+        channel(axle, 'translation', t, [
+          for (final s in at) [0, s.corners[i].at.y - c.hub.y, 0],
+        ], none);
+      }
       channel(cornerNodes[i], 'rotation', t, [
         for (final s in at) _q(s.corners[i].steer),
       ], level);
@@ -316,6 +337,7 @@ Uint8List withCarActs(Uint8List glb, CarModel m, {List<Act>? acts}) {
         c.wheel: {
           'node': 'act.corner.${c.wheel}',
           'roll': 'act.roll.${c.wheel}',
+          if (axleNodes.containsKey(c.wheel)) 'axle': 'act.axle.${c.wheel}',
           'room': _r(c.room),
         },
     },
@@ -325,6 +347,11 @@ Uint8List withCarActs(Uint8List glb, CarModel m, {List<Act>? acts}) {
       for (final e in stance.points.entries) e.key: _v(e.value),
       'ground': [0, 0, 0],
     },
+    // What holds it down where an act has `strands`: from its body, in its
+    // node's space, to the ground, in the car's own.
+    'strands': [
+      for (final (from, to) in stance.strands) {'from': _v(from), 'to': _v(to)},
+    ],
     'list': cues,
   };
 
@@ -391,16 +418,11 @@ Map<String, Object?> _cues(
     return null;
   }
 
-  final wash = began((p) => p.wash), arrows = began((p) => p.flameArrows);
+  final wash = began((p) => p.wash);
   final marks = track((p) => p.marks);
   return {
     'clip': act.name,
-    'group': act.name.startsWith('battle_')
-        ? 'battle'
-        : act.name.startsWith('status_') ||
-              const {'poisoned', 'asleep', 'knocked_out'}.contains(act.name)
-        ? 'status'
-        : 'feeling',
+    'group': act.group,
     'seconds': act.seconds,
     // (One that does not end as it began: hold its last pose.)
     'loops': act.dissolve == 0,
@@ -448,9 +470,10 @@ Map<String, Object?> _cues(
         'id': poses.firstWhere((p) => p.emote != null && p.emoteK > 0).emote,
         'size': track((p) => p.emoteK),
       },
-    'tears': ?track((p) => p.tears),
-    if (poses.any((p) => p.fountain)) 'fountain': true,
-    'bubble': ?track((p) => p.bubble),
+    if (track((p) => p.bubble) case final k?) ...{
+      'bubble': k,
+      'bubbleFrom': {'point': 'nose', 'offset': _v(bubbleFrom)},
+    },
     'strands': ?track((p) => p.web),
     if (wash != null)
       'washers': {
@@ -458,10 +481,10 @@ Map<String, Object?> _cues(
         'wipeFrom': _r(wash + washerSoak),
         'wipeEach': wipeEach,
         'wipes': 2,
+        'drops': {'effect': vfx.washerDrops.name, 'at': _r(wash + washerWets)},
       },
     if (act.release case (final at, final off)?)
       'release': {'at': _r(at), 'point': 'nose', 'offset': _v(off)},
-    'fireArrows': ?arrows,
     if (marks != null)
       'tyreMarks': {
         'from': _r(poses.map((p) => p.marksFrom).reduce(math.max)),

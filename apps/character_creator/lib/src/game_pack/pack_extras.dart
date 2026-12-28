@@ -65,9 +65,12 @@ List<PackCompanion> characterCompanions(Uint8List design, int look) {
 /// as the Effects page writes, as authored: EXPORTS.md, "Effects"), and
 /// the rigs that use it ([rigs]: file name, `<rig>.racingrig.json` or
 /// `<rig>.firerig.json`, to its bytes and the effects it draws).
+/// [editable]: an emote's Pixel Forge sprite and palette, by what the
+/// pack's list calls them.
 typedef PackEffect = ({
   Uint8List png,
   Uint8List json,
+  Map<String, ({String file, Uint8List bytes})> editable,
   Map<String, ({Uint8List bytes, List<String> effects})> rigs,
 });
 
@@ -86,6 +89,7 @@ PackEffect packEffectJob(String name) {
     return (
       png: encodePng(exportSheet(fx)),
       json: utf8.encode(enc.convert(sidecar(fx))),
+      editable: const {},
       rigs: const {},
     );
   }
@@ -94,6 +98,7 @@ PackEffect packEffectJob(String name) {
     return (
       png: encodePng(exportSheet(fx)),
       json: utf8.encode(enc.convert(sidecar(fx))),
+      editable: const {},
       rigs: {
         for (final r in racingRigsOf(fx.name))
           '${r.name}.racingrig.json': (
@@ -108,10 +113,15 @@ PackEffect packEffectJob(String name) {
       },
     );
   }
-  final s = emoteSprite(name.substring(6));
+  final files = emoteFiles(name.substring(6));
+  final sprite = '$name.pixelforge.json';
   return (
-    png: encodePng(emoteSheet(s)),
-    json: utf8.encode(enc.convert(emoteSidecar(name.substring(6), s))),
+    png: files['$name.png']!,
+    json: files['$name.vfx.json']!,
+    editable: {
+      'pixelforge': (file: sprite, bytes: files[sprite]!),
+      'palette': (file: emotePaletteFile, bytes: files[emotePaletteFile]!),
+    },
     rigs: const {},
   );
 }

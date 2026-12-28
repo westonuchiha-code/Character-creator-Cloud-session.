@@ -41,6 +41,9 @@ class _Body {
   final Map<String, BodyCell> cells;
   final _pads = <String, _Part>{};
 
+  /// The parts it lies thin on.
+  final sheer = <String>{};
+
   _Part part(String name) => _pads[name] ??= _Part(
     _Pad(
       cells[name]!.around * 3,
@@ -59,6 +62,8 @@ class _Body {
   void lay() {
     for (final e in _pads.entries) {
       final c = e.value.cell, p = e.value.p;
+      final thin = sheer.contains(e.key);
+      if (thin) to.sheer ??= Uint8List(to.w * to.h);
       for (var y = 0; y < c.h; y++) {
         for (var x = 0; x < c.w; x++) {
           var v = 0.0;
@@ -71,6 +76,7 @@ class _Body {
           final o = (c.y + y) * to.w + c.x + x;
           to.t[o] = v;
           to.hi[o] = hi;
+          if (thin) to.sheer![o] = 1;
         }
       }
     }
@@ -173,13 +179,49 @@ void _handsBloody(_Body b) {
   }
 }
 
+/// A trickle on a face through [at] (across, down, half-width in texels),
+/// over a thinner stain of itself.
+void _trickle(_Part f, List<(double, double, double)> at, {double k = 1.1}) {
+  final pts = [for (final (u, v, r) in at) (f.x(u), f.y(v), r)];
+  f.p.path([for (final (x, y, r) in pts) (x, y, r + 0.7)], k: 0.3);
+  f.p.path(pts, k: k);
+}
+
+/// Smeared thin over skin from one place to another, in strands [wide]
+/// texels across all told.
+void _smear(_Part f, double u0, double v0, double u1, double v1, double wide) {
+  final p = f.p;
+  final x0 = f.x(u0), y0 = f.y(v0), dx = f.x(u1) - x0, dy = f.y(v1) - y0;
+  final l = math.sqrt(dx * dx + dy * dy);
+  for (var i = 0; i < wide; i++) {
+    final o = i - (wide - 1) / 2, sx = -dy / l * o, sy = dx / l * o;
+    final from = p.rnd(0, 0.2), to = p.rnd(0.5, 1);
+    p.line(
+      x0 + sx + dx * from,
+      y0 + sy + dy * from,
+      x0 + sx + dx * to,
+      y0 + sy + dy * to,
+      0.7,
+      0.3,
+      p.rnd(0.2, 0.5),
+    );
+  }
+}
+
+/// A beaten face: a cut cheekbone smeared toward the ear, a split lip.
+/// Nothing over the eyes.
 void _faceBloody(_Body b) {
+  b.sheer.add('head');
   final f = b.part('head');
-  f.splat(0.44, 0.52, 5.5, drops: 26);
-  f.splat(0.575, 0.63, 3.6, drops: 16);
-  f.p.spray(f.x(0.36), f.y(0.66), -0.5, 0.7, 60, 26, r1: 2.2);
-  f.drops(0.5, 0.55, 0.32, 46);
-  f.runs(0.44, 0.54, 0.05, 3, 0.24);
+  _smear(f, 0.56, 0.692, 0.645, 0.648, 6);
+  _trickle(f, [(0.553, 0.686, 0.5), (0.572, 0.678, 1.2), (0.59, 0.667, 0.5)]);
+  _trickle(f, [
+    (0.572, 0.682, 0.9),
+    (0.576, 0.725, 0.6),
+    (0.57, 0.77, 0.7),
+  ], k: 0.9);
+  _trickle(f, [(0.474, 0.735, 1.1), (0.471, 0.77, 0.7), (0.477, 0.815, 0.8)]);
+  f.p.scatter(f.x(0.6), f.y(0.725), 9, 9, r0: 0.5, r1: 0.9);
 }
 
 /// What a small damage leaves, one place each: what a fight in a game
@@ -266,12 +308,6 @@ const bodyDamages = <BodyBlood>[
   BodyBlood._('cut_arm', 'Cut arm', 'One cut on the left fore arm', _cutArm),
   BodyBlood._('cut_cheek', 'Cut cheek', 'A nick on the cheek', _cutCheek),
   BodyBlood._(
-    'cut_brow',
-    'Cut brow',
-    'Split over one eye, one thin run',
-    _cutBrow,
-  ),
-  BodyBlood._(
     'split_lip',
     'Split lip',
     'At the corner of the mouth',
@@ -296,14 +332,24 @@ const bodyDamages = <BodyBlood>[
 /// Bigger ones, a place each.
 const bodyPlaces = <BodyBlood>[
   BodyBlood._('hands', 'Hands', 'Both hands red, up to the wrists', _hands),
-  BodyBlood._('face', 'Face', 'Splashed across the face', _faceBloody),
+  BodyBlood._(
+    'face',
+    'Face',
+    'A cut cheek, wiped at, and a split lip',
+    _faceBloody,
+  ),
   BodyBlood._(
     'head_wound',
     'Head wound',
     'Running down one side of the face from the hair, onto the shoulder',
     _headWound,
   ),
-  BodyBlood._('nose', 'Bloody nose', 'From the nose, over the mouth', _nose),
+  BodyBlood._(
+    'nose',
+    'Bloody nose',
+    'From one nostril, past the mouth to the chin',
+    _nose,
+  ),
   BodyBlood._('chest', 'Chest wound', 'Spreading from the chest', _chest),
   BodyBlood._('belly', 'Belly wound', 'Spreading from the belly', _belly),
   BodyBlood._('back', 'Back wound', 'Spreading from the back', _back),
@@ -364,8 +410,8 @@ void _medium(_Body b) {
   t.runs(0.52, 0.32, 0.12, 7, 0.24);
   t.drops(0.5, 0.34, 0.36, 70);
   final f = b.part('head');
-  f.splat(0.42, 0.58, 3.4);
-  f.drops(0.48, 0.6, 0.3, 26);
+  _faceBloody(b);
+  f.drops(0.62, 0.62, 0.16, 10, r: 1.2);
   for (final a in b.both('arm')) {
     a.splat(0.5, 0.74, 6);
     a.runs(0.5, 0.76, 0.2, 3, 0.2);
@@ -390,9 +436,7 @@ void _heavy(_Body b) {
   t.soak(0.17, 0.56, bare: 0.3, u0: 0.27, u1: 0.73);
   t.runs(0.5, 0.52, 0.4, 16, 0.28);
   t.drops(0.5, 0.4, 0.5, 90);
-  final f = b.part('head');
-  _faceBloody(b);
-  f.runs(0.57, 0.62, 0.08, 3, 0.24);
+  _headWound(b);
   for (final a in b.both('arm')) {
     a.soak(0.62, 1.3, bare: 0.33);
     a.runs(0.5, 0.4, 0.7, 6, 0.36);
@@ -433,31 +477,62 @@ void _drenched(_Body b) {
 void _hands(_Body b) => _handsBloody(b);
 
 void _headWound(_Body b) {
+  b.sheer.add('head');
   final f = b.part('head');
-  f.splat(0.63, 0.2, 8, k: 1.6, drops: 8);
-  f.runs(0.62, 0.22, 0.13, 9, 0.62);
-  f.p.path([
-    (f.x(0.62), f.y(0.22), 3.2),
-    (f.x(0.6), f.y(0.45), 2.4),
-    (f.x(0.61), f.y(0.7), 2),
-    (f.x(0.6), f.y(0.98), 1.6),
-  ], k: 1.4);
+  // (Soaked into the hair over the temple, down past the outside of the
+  // eye, along the cheek to the jaw.)
+  for (var i = 0; i < 12; i++) {
+    final u = f.p.rnd(0.575, 0.655), v = f.p.rnd(0.24, 0.32);
+    f.p.line(
+      f.x(u),
+      f.y(v),
+      f.x(u + f.p.rnd(-0.01, 0.01)),
+      f.y(v + f.p.rnd(0.06, 0.14)),
+      1.1,
+      0.4,
+      f.p.rnd(0.3, 0.75),
+    );
+  }
+  _trickle(f, [(0.598, 0.375, 0.6), (0.614, 0.36, 1.6), (0.632, 0.37, 0.6)]);
+  _trickle(f, [
+    (0.614, 0.37, 1.5),
+    (0.633, 0.46, 1.2),
+    (0.634, 0.55, 1.2),
+    (0.622, 0.64, 1),
+    (0.606, 0.73, 1.1),
+    (0.578, 0.82, 0.8),
+    (0.57, 0.87, 1),
+  ]);
+  _trickle(f, [
+    (0.628, 0.37, 0.9),
+    (0.655, 0.48, 0.7),
+    (0.658, 0.6, 0.6),
+    (0.65, 0.7, 0.8),
+  ], k: 0.9);
+  _trickle(f, [(0.622, 0.64, 0.6), (0.602, 0.69, 0.5), (0.583, 0.74, 0.6)]);
   final t = b.part('torso');
-  t.splat(0.62, 0.1, 6);
-  t.runs(0.62, 0.1, 0.1, 5, 0.16);
+  t.p.blob(t.x(0.6), t.y(0.1), 3.4, k: 1.2, lump: 0.35, shine: false);
+  t.p.run(t.x(0.605), t.y(0.1), 11, 1.1);
+  t.p.scatter(t.x(0.6), t.y(0.12), 11, 9, r0: 0.6, r1: 1.6);
 }
 
 void _nose(_Body b) {
+  b.sheer.add('head');
   final f = b.part('head');
-  for (final s in [-1, 1]) {
-    f.p.path([
-      (f.x(0.5 + s * 0.008), f.y(0.62), 1.5),
-      (f.x(0.5 + s * 0.013), f.y(0.7), 1.6),
-      (f.x(0.5 + s * 0.02), f.y(0.82 + s * 0.03), 1),
-    ], k: 1.3);
-  }
-  f.drops(0.5, 0.74, 0.07, 9, r: 1.2);
-  b.part('torso').drops(0.5, 0.16, 0.08, 10);
+  // (From one nostril mostly, round the mouth to the chin; the lip under
+  // it wiped.)
+  _smear(f, 0.496, 0.697, 0.54, 0.69, 4);
+  _trickle(f, [
+    (0.509, 0.672, 0.8),
+    (0.511, 0.7, 1.1),
+    (0.521, 0.725, 0.8),
+    (0.526, 0.76, 0.8),
+    (0.521, 0.8, 0.7),
+    (0.519, 0.835, 0.9),
+  ]);
+  _trickle(f, [(0.493, 0.675, 0.6), (0.491, 0.705, 0.8)], k: 0.9);
+  final t = b.part('torso');
+  t.drops(0.51, 0.16, 0.06, 7);
 }
 
 void _wound(_Part t, double u, double v) {
@@ -643,12 +718,6 @@ void _cutArm(_Body b) =>
     _slit(b.part('armL'), 0.4, 0.68, 0.62, 0.76, r: 1.8, n: 3);
 void _cutCheek(_Body b) =>
     _slit(b.part('head'), 0.55, 0.665, 0.6, 0.635, r: 1.3, n: 1, long: 9);
-void _cutBrow(_Body b) {
-  final f = b.part('head');
-  _slit(f, 0.43, 0.44, 0.47, 0.455, r: 1.6, n: 0);
-  f.p.run(f.x(0.435), f.y(0.45), 34, 1.4, wander: 1.4);
-}
-
 void _splitLip(_Body b) {
   final f = b.part('head');
   f.p.blob(f.x(0.527), f.y(0.735), 1.8, k: 1.6, shine: false);

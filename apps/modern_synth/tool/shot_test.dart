@@ -203,6 +203,24 @@ void main() {
     });
   }
 
+  for (final (where, size, pixels) in sizes) {
+    for (final (name, tune) in [('list', ''), ('open', 'lowlands')]) {
+      testWidgets('tunes_${name}_$where', (tester) async {
+        await tester.runAsync(_fonts);
+        final (t, _, _) = await openTunes(
+          tester,
+          size,
+          pixels: pixels,
+          tune: tune,
+          frame: _frame,
+        );
+        await _save(tester, out, 'tunes_${name}_$where');
+        await tester.pumpWidget(const SizedBox());
+        t.dispose();
+      });
+    }
+  }
+
   // Bigger letters, where room is tightest.
   for (final (where, size, pixels) in sizes) {
     for (final page in const ['main', 'env', 'motion', 'rec']) {

@@ -2835,7 +2835,8 @@ List<PageRow> _logicRows(RoomCtx ctx) {
 
 String? _swap(RoomDesign d, String id) {
   final o = d.object(id);
-  return o == null ? null : roomObjectType(o.type)?.tags.swap;
+  final t = o == null ? null : roomObjectType(o.type)?.tags;
+  return t == null || t.swapAlike ? null : t.swap;
 }
 
 PageRow _swapRow(RoomCtx ctx, String id, String label, String rowId) {
@@ -3029,7 +3030,16 @@ List<PageRow> _pickedRows(RoomCtx ctx, String id, Map<String, String> names) {
       if (text != null) NoteRow('"$text"'),
     ]);
   }
-  if (t.swap != null) rows.add(_swapRow(ctx, id, 'Look: ${t.swap}', 'alt'));
+  if (t.swapAlike) {
+    rows.add(
+      NoteRow(
+        'Its ${t.swap} look is the same as this one: only trees, bushes '
+        'and rocks change.',
+      ),
+    );
+  } else if (t.swap != null) {
+    rows.add(_swapRow(ctx, id, 'Look: ${t.swap}', 'alt'));
+  }
   return rows;
 }
 

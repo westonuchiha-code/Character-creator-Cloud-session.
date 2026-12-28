@@ -144,13 +144,16 @@ export 'src/parts/wheels.dart'
         archGap,
         flatTyreMesh,
         flatTyreName,
+        liftKitFrom,
         lockGap,
         lockRub,
         pokeAllowance,
         rideHeights,
         rimInches,
         steerLock,
+        suspensionColour,
         tyreDrops,
+        tyreHeights,
         tyrePieceOf,
         tyreWidths,
         wheelCambers,
@@ -188,7 +191,13 @@ export 'src/parts/tyres.dart';
 export 'src/parts/derby.dart';
 export 'src/parts/weapons.dart';
 export 'src/parts/weapons_build.dart'
-    show WeaponBuild, buildWeapons, derbyInto, weaponInto, weaponLimits;
+    show
+        WeaponBuild,
+        axleNodeOf,
+        buildWeapons,
+        derbyInto,
+        weaponInto,
+        weaponLimits;
 export 'src/pose.dart';
 export 'src/window_fit.dart';
 export 'src/windows.dart';

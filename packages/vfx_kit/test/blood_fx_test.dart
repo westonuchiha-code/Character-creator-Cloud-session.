@@ -468,6 +468,7 @@ void main() {
       'rust_puff': 957397828,
       'rust_cloud': 619913920,
       'rust_fall': 1805132184,
+      'shadow_mist': 532413316,
       'vape_fire_small': 1337445884,
       'vape_ice_small': 1165708084,
       'vape_lightning_small': 1344611020,
@@ -484,6 +485,11 @@ void main() {
       'washer_splash': 639581731,
       'cast_circle_flat': 142648516,
       'cast_circle_rise': 1887204396,
+      'tears_light': 926835949,
+      'tears_heavy': 30921729,
+      'tears_fountain': 1587008187,
+      'boost_arrow': 1165689444,
+      'washer_drops': 1441158123,
     };
     final seen = <String, int>{};
     for (final fx in vfxLibrary) {

@@ -1151,6 +1151,10 @@ void _flowerMound(ShapeKit k) => _build(k, (n) {
 /// painted one).
 const _photoLook = RoomTags(swap: 'Photo');
 
+/// The same on a plant drawn with no leaf, bark or stone the photo grain
+/// goes on.
+const _photoAlike = RoomTags(swap: 'Photo', swapAlike: true);
+
 final natureObjects = <RoomObjectType>[
   RoomObjectType(
     'ntTreeRound',
@@ -1369,7 +1373,7 @@ final natureObjects = <RoomObjectType>[
     1,
     0.32,
     _grassTuft,
-    tags: _photoLook,
+    tags: _photoAlike,
   ),
   RoomObjectType(
     'ntGrassTall',
@@ -1379,7 +1383,7 @@ final natureObjects = <RoomObjectType>[
     2,
     0.95,
     _grassTall,
-    tags: _photoLook,
+    tags: _photoAlike,
   ),
   RoomObjectType(
     'ntGrassPatch',
@@ -1389,7 +1393,7 @@ final natureObjects = <RoomObjectType>[
     2,
     0.26,
     _grassPatch,
-    tags: _photoLook,
+    tags: _photoAlike,
   ),
   RoomObjectType(
     'ntReeds',
@@ -1399,9 +1403,18 @@ final natureObjects = <RoomObjectType>[
     1,
     1.6,
     _reeds,
-    tags: _photoLook,
+    tags: _photoAlike,
   ),
-  RoomObjectType('ntFern', 'Fern', 'Grass', 3, 3, 0.4, _fern, tags: _photoLook),
+  RoomObjectType(
+    'ntFern',
+    'Fern',
+    'Grass',
+    3,
+    3,
+    0.4,
+    _fern,
+    tags: _photoAlike,
+  ),
   RoomObjectType(
     'ntTulips',
     'Tulips',
@@ -1410,7 +1423,7 @@ final natureObjects = <RoomObjectType>[
     1,
     0.48,
     _tulips,
-    tags: _photoLook,
+    tags: _photoAlike,
   ),
   RoomObjectType(
     'ntDaisies',
@@ -1420,7 +1433,7 @@ final natureObjects = <RoomObjectType>[
     1,
     0.42,
     _daisies,
-    tags: _photoLook,
+    tags: _photoAlike,
   ),
   RoomObjectType(
     'ntSunflower',
@@ -1430,7 +1443,7 @@ final natureObjects = <RoomObjectType>[
     1,
     1.62,
     _sunflower,
-    tags: _photoLook,
+    tags: _photoAlike,
   ),
   RoomObjectType(
     'ntFlowerSpikes',
@@ -1440,7 +1453,7 @@ final natureObjects = <RoomObjectType>[
     1,
     0.78,
     _flowerSpikes,
-    tags: _photoLook,
+    tags: _photoAlike,
   ),
   RoomObjectType(
     'ntFlowerMound',

@@ -615,9 +615,11 @@ void main() {
     for (final p in lowParts) {
       final base = RealisticDesign(
         outfit: ROutfit.stripedTee,
-        // (A bottom's button and cord are seen under a cropped top.)
+        // (A bottom's button and cord, and a belt, are seen under a cropped
+        // top.)
         clothes: {
-          if (p.slot == PartSlot.bottom) 'top': 'low_tank_crop',
+          if (p.slot == PartSlot.bottom || p.slot == PartSlot.waist)
+            'top': 'low_tank_crop',
           // (Up a boot's leg, and socks, are seen on a bare one.)
           if (p.slot == PartSlot.shoes || p.slot == PartSlot.socks)
             'bottom': LowWear.bare,

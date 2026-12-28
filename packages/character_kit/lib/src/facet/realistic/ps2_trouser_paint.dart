@@ -1085,7 +1085,7 @@ extension _TrouserPaint on _Ps2Painter {
         if (loop < 0.006 && !(front && ax < 0.03)) {
           c = _woven(w, p, 0.35, l * (loop < 0.004 ? 1.05 : 0.68));
         }
-        if (w.waist == LowWaist.belted) {
+        if (w.waist == LowWaist.belted && !m.beltWorn) {
           // A belt of its own cloth, a square buckle.
           if (d > 0.006 && d < band - 0.003) {
             c = _woven(w, p, 0, l * (0.74 + 0.2 * rBell(d - 0.012, 0.008)));

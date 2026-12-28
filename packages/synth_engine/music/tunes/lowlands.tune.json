@@ -1,0 +1,32 @@
+{
+  "format": "synth-tune/1",
+  "name": "Lowlands: late-night soul",
+  "about": "A dockworkers' lament as slow soul in three: one voice almost alone, then warm keys, a choir behind and a lazy beat",
+  "score": "../scores/lowlands.score.json",
+  "bpm": 84,
+  "play": [[1, 33]],
+  "human": 0.7,
+  "slowEnd": 4,
+  "parts": [
+    {"name": "Voice", "sound": "../../sounds/singing_lead.synth.json", "from": "Voice", "level": 1.5, "touch": 0.95, "length": 1.03, "swell": [[5, 0.8], [13, 1], [17, 0.9], [28, 1.15], [33, 0.8]],
+     "set": {"voice.glide": 0.07, "filter.cutoff": 2100, "filter.resonance": 0.2, "eq.high": 2, "room.mix": 0.3}},
+    {"name": "Keys", "sound": "../../sounds/electric_piano.synth.json", "from": "Piano", "level": -1.5, "touch": 0.75, "length": 1.1, "pan": -0.15},
+    {"name": "Choir", "sound": "../../sounds/moving_choir.synth.json", "from": "Piano", "take": "rest", "level": -10, "length": 1.2, "bars": [[9, 33]]},
+    {"name": "Bass", "sound": "../../sounds/round_bass.synth.json", "from": "Piano", "take": "bottom", "level": -1.5, "length": 1, "bars": [[9, 33]],
+     "set": {"filter.cutoff": 420}},
+    {"name": "Kick", "sound": "../sounds/kick.synth.json", "level": -3,
+     "patterns": [
+       {"bars": [[9, 32]], "every": 3, "notes": "G1@0:0.4:0.9 G1@1.6667:0.4:0.6"},
+       {"bars": [[33, 33]], "every": 3, "notes": "G1@0:0.4:0.8"}
+     ]},
+    {"name": "Snare", "sound": "../sounds/snare.synth.json", "level": -4,
+     "patterns": [
+       {"bars": [[9, 32]], "every": 3, "notes": "G3@2:0.3:0.75"},
+       {"bars": [[21, 21]], "every": 3, "notes": "G3@2.3333:0.2:0.35 G3@2.6667:0.2:0.55"}
+     ]},
+    {"name": "Hat", "sound": "../sounds/hat.synth.json", "level": -13, "pan": 0.25,
+     "patterns": [
+       {"bars": [[9, 32]], "every": 1, "notes": "C5@0:0.1:0.65 C5@0.6667:0.1:0.4"}
+     ]}
+  ]
+}

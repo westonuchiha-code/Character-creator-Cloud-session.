@@ -618,6 +618,7 @@ class FacetSpec {
     this.headZ = 0.01,
     this.stance = 0,
     this.bareShin = false,
+    this.snugShin = false,
     this.hairPart,
     this.topPart,
     this.legPart,
@@ -721,6 +722,7 @@ class FacetSpec {
       headZ: headZ,
       stance: stance,
       bareShin: bareShin,
+      snugShin: snugShin,
       hairPart: hairPart,
       topPart: wearing == null ? topPart : wearing.part,
       legPart: legPart,
@@ -851,6 +853,10 @@ class FacetSpec {
   /// not a trouser leg: they always go down inside a shoe's shaft, which
   /// is built round them however thick they are.
   final bool bareShin;
+
+  /// Whether what the legs wear at the calf is as close as the leg itself
+  /// (bare, or leggings), by the body's own bare leg: a sock goes over it.
+  final bool snugShin;
 
   /// Bottom to top.
   final List<TorsoRing> torso;

@@ -26,12 +26,33 @@ class AttachPoint {
     this.offset,
     this.rotation, {
     this.gearScale,
+    this.mouthBelow,
+    this.browAbove,
   });
   final String name, joint;
   final Vector3 offset;
   final Quaternion rotation;
   final double? gearScale;
+
+  /// The face's: how far straight under it the mouth is, and over it the
+  /// brows, metres.
+  final double? mouthBelow, browAbove;
 }
+
+/// The front of [s]'s face between its eyes.
+Vector3 facetFacePoint(FacetSpec s) => Vector3(
+  0,
+  s.chinY + s.head.eyeY * s.head.height,
+  headOutline(s, s.head.eyeY).$2,
+);
+
+/// How far under [facetFacePoint] the mouth is, metres.
+double facetMouthBelow(FacetSpec s) =>
+    (s.head.eyeY - s.head.mouthY) * s.head.height;
+
+/// How far over [facetFacePoint] the brows are, metres.
+double facetBrowAbove(FacetSpec s) =>
+    (s.head.eyeH * 0.78 + s.head.browY) * s.head.height;
 
 /// The attach point names, in the order they are written.
 const facetAttachNames = [
@@ -94,8 +115,7 @@ List<AttachPoint> facetAttachPoints(FacetSpec s) {
   // On the sides of the hips, at the hip joint's height.
   final hipRing = _ringNear(s, s.hipsY);
   Vector3 hip(double side) => Vector3(side * hipRing.w, s.hipsY, hipRing.z);
-  final eyes = s.chinY + s.head.eyeY * s.head.height;
-  final face = Vector3(0, eyes, headOutline(s, s.head.eyeY).$2);
+  final face = facetFacePoint(s);
 
   return [
     AttachPoint('grip_R', 'handR', swordGripOffset(s), seat, gearScale: k),
@@ -124,7 +144,14 @@ List<AttachPoint> facetAttachPoints(FacetSpec s) {
     ),
     // The bridge of the nose, on the face at the eyes' height: glasses
     // and masks.
-    AttachPoint('face', 'head', face - at['head']!, none),
+    AttachPoint(
+      'face',
+      'head',
+      face - at['head']!,
+      none,
+      mouthBelow: facetMouthBelow(s),
+      browAbove: facetBrowAbove(s),
+    ),
     AttachPoint('ear_L', 'head', earLobe(s, 1) - at['head']!, none),
     AttachPoint('ear_R', 'head', earLobe(s, -1) - at['head']!, none),
     // On top of the shoulder joint: shoulder pads.

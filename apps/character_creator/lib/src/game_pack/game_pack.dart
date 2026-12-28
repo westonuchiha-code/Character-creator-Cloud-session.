@@ -36,7 +36,7 @@ import 'package:vfx_kit/vfx_kit.dart'
 
 import '../blood_files.dart';
 import '../cars/car_controller.dart' show carFromBytes;
-import '../cars/car_render.dart' show carGlbJob;
+import '../cars/car_render.dart' show carGlbActsJob, carGlbJob;
 import '../exports.dart';
 import '../fonts/font_export.dart';
 import '../icons.dart' show inventoryIconSize;
@@ -106,8 +106,13 @@ const _sidecarNames = {
 };
 
 /// One thing to pack, sent to the background: its pack kind, its design
-/// as the Locker keeps it, and the look's index.
+/// as the Locker keeps it, and the look's index. ([packActingCar]: a car
+/// with its feelings.)
 typedef PackJob = (String kind, Uint8List design, int look);
+
+/// The [PackJob] kind of a car with its feelings and moves in its .glb
+/// (EXPORTS.md, Cars: Feelings and moves), where a pack is made with them.
+const packActingCar = 'car with feelings';
 
 /// One thing's files: its .glb, its sidecars by the suffix that
 /// replaces `.glb` (`.clips.json`, `.item.json`, `.vehicle.json`) and
@@ -232,9 +237,12 @@ PackFiles packThingJob(PackJob job) {
         sidecars: {'.vehicle.json': utf8.encode(vehicleSidecar(m))},
         companions: const [],
       );
-    case 'car':
+    case 'car' || packActingCar:
+      final j = carFromBytes(bytes).toJson();
       return (
-        glb: carGlbJob((carFromBytes(bytes).toJson(), look)),
+        glb: kind == packActingCar
+            ? carGlbActsJob((j, look, true, true))
+            : carGlbJob((j, look)),
         sidecars: const {},
         companions: const [],
       );
@@ -450,16 +458,18 @@ const _effectsAfter = {
 };
 
 /// The library effects the clips of a file ([json]: its glTF) name in
-/// their `events`, and what is played after them. (An energy attack's
+/// their `events` and `effects` (a monster's), and what is played after them. (An energy attack's
 /// cues are not flipbooks: its pieces are in `energy/`.)
 Set<String> clipEffects(Map<String, Object?> json) {
   final library = {for (final (n, _) in allPackEffects()) n};
   final out = <String>{};
   for (final a in (json['animations'] as List?) ?? const []) {
     final clip = a as Map;
-    for (final e
-        in (((clip['extras'] as Map?)?['events'] as List?) ?? const [])
-            .cast<Map>()) {
+    final extras = clip['extras'] as Map?;
+    for (final e in [
+      ...?(extras?['events'] as List?)?.cast<Map>(),
+      ...?(extras?['effects'] as List?)?.cast<Map>(),
+    ]) {
       final name = e['effect'];
       if (!library.contains(name)) continue;
       out.add(name as String);
@@ -476,7 +486,8 @@ Set<String> clipEffects(Map<String, Object?> json) {
 /// The library effects a car's file ([json]: its glTF) names: those of
 /// every racing rig laid out for its seats (`racing.rigs`: tyre smoke,
 /// spray, sparks, boost, damage smoke, debris, the wreck) and, where it
-/// says where fires sit (`fire`), every fire with its rigs' parts.
+/// says where fires sit (`fire`), every fire with its rigs' parts; and
+/// what its feelings and moves play (`acts`), their emotes too.
 Set<String> carEffects(Map<String, Object?> json) {
   final extras = (json['extras'] as Map?) ?? const {};
   final prefixes = [
@@ -492,6 +503,17 @@ Set<String> carEffects(Map<String, Object?> json) {
           for (final r in rigs)
             for (final c in r.cards) c.effect,
         ],
+    if (extras['acts'] case {'list': final List acts})
+      for (final a in acts.cast<Map>()) ...[
+        for (final e in a['effects'] as List) (e as Map)['effect'] as String,
+        if (a['emote'] case {'id': final String id}) 'emote_$id',
+        // (Its washers' water.)
+        if (a['washers'] case {'drops': {'effect': final String drops}}) ...[
+          'washer_jet',
+          'washer_splash',
+          drops,
+        ],
+      ],
   };
 }
 
@@ -555,7 +577,9 @@ typedef PackEffectBuilder = Future<PackEffect> Function(String name);
 /// picked), also gets the energy attacks' effects, once, in `energy/`.
 /// With [uiThemes] or [uiStyles] (ids of game_ui_kit's themes and racing
 /// HUD styles), those Game UI pieces go in `ui/`, with `ui.json`.
-/// With [fonts], our own pixel fonts go in `fonts/` (each a .ttf and a
+/// With [carActs], each car has its feelings and moves in its .glb, and
+/// the effects they play are in the pack; a game that only drives them
+/// does without. With [fonts], our own pixel fonts go in `fonts/` (each a .ttf and a
 /// glyph sheet with its metrics, and `fonts.json`: font_export.dart).
 /// Each of [places] (whole buildings and dungeons: place_export.dart)
 /// goes in a folder of its own, `places/<name>/`: its join file, every
@@ -581,6 +605,7 @@ Future<PackResult> writeGamePack(
   List<RoomBuilding> places = const [],
   bool energy = false,
   bool fonts = false,
+  bool carActs = false,
   List<String> uiThemes = const [],
   List<String> uiStyles = const [],
   PackPortraits? portraits,
@@ -641,7 +666,8 @@ Future<PackResult> writeGamePack(
     final dir = packKinds.firstWhere((k) => k.$1 == t.kind).$3;
     final PackFiles files;
     try {
-      final job = (t.kind, t.design, look.index);
+      final acting = carActs && t.kind == 'car';
+      final job = (acting ? packActingCar : t.kind, t.design, look.index);
       files =
           await (build?.call(job) ?? packInBackground(job, faceSets: faceSets));
     } catch (e) {
@@ -865,6 +891,9 @@ Future<PackResult> writeGamePack(
     final json = '$packEffectsFolder/$name.vfx.json';
     await fs.write('$folder/$png', sheet.png);
     await fs.write('$folder/$json', sheet.json);
+    for (final e in sheet.editable.values) {
+      await fs.write('$folder/$packEffectsFolder/${e.file}', e.bytes);
+    }
     // The racing and fire rigs that use it (a car's extras.racing.rigs
     // and extras.fire.rigs name them), each written once.
     for (final r in sheet.rigs.entries) {
@@ -879,6 +908,11 @@ Future<PackResult> writeGamePack(
       'bytes': sheet.png.length,
       'sidecars': {
         'vfx': {'file': json, 'bytes': sheet.json.length},
+        for (final e in sheet.editable.entries)
+          e.key: {
+            'file': '$packEffectsFolder/${e.value.file}',
+            'bytes': e.value.bytes.length,
+          },
       },
       if (sheet.rigs.isNotEmpty)
         'rigs': [

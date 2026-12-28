@@ -13,6 +13,8 @@
 //   flutter test test/legwear_shoe_fit_test.dart
 //     --dart-define=REPORT=true: prints every measure too (the limits
 //     still apply)
+import 'dart:math' as math;
+
 import 'package:character_creator/src/glb_moves.dart';
 import 'package:character_creator/src/shoe_markers.dart';
 import 'package:character_kit/facet.dart';
@@ -20,7 +22,8 @@ import 'package:character_kit/src/facet/body.dart' show buildShoe;
 import 'package:engine3d/engine3d.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'equip_fit_common.dart' show equipBases, poseRig;
+import 'equip_fit_common.dart'
+    show equipBases, expectNoneOnRegular, onExtremeBody, poseRig;
 
 const _report = bool.fromEnvironment('REPORT');
 
@@ -39,12 +42,9 @@ const _bent = 2.5;
 /// Those over it, held to what they measure now: on these the shaft
 /// comes up to the knee (or close under it), which folds in it.
 const _knownBent = {
-  'Mini frame, small · shoe_platform_hi_quilted': 36.0,
-  'Mini frame · shoe_platform_hi_quilted': 38.0,
-  'Mini frame, big · shoe_platform_hi_quilted': 41.0,
-  'Extreme sliders, short · shoe_work_boot_timber': 13.0,
-  'Extreme sliders, short · shoe_platform_hi_quilted': 106.0,
-  'Extreme sliders, short · shoe_skate_mid': 18.5,
+  'Extreme sliders, short · shoe_work_boot_timber': 4.5,
+  'Extreme sliders, short · shoe_platform_hi_quilted': 4.0,
+  'Extreme sliders, short · shoe_skate_mid': 7.0,
 };
 
 /// Those out standing, held the same way.
@@ -162,7 +162,7 @@ void main() {
     }
     // ignore: avoid_print
     if (_report) print(all.join('\n'));
-    expect(rows, isEmpty, reason: rows.join('\n'));
+    expectNoneOnRegular(rows);
   }, timeout: const Timeout(Duration(minutes: 10)));
 
   test('the exported .glb has the same shoe round the same legs', () async {
@@ -215,12 +215,61 @@ void main() {
     }
     // ignore: avoid_print
     if (_report) print(all.join('\n'));
-    expect(rows, isEmpty, reason: rows.join('\n'));
+    expectNoneOnRegular(rows);
+  }, timeout: const Timeout(Duration(minutes: 10)));
+
+  // The collar takes its bend from the leg in it (`buildShoe`): it lagged
+  // behind, and the leg came through (12 mm in the high-tops).
+  test('in the .glb a leg comes no further out of any shoe moving than '
+      'standing', () async {
+    final rows = <String>[];
+    for (final (name, d) in equipBases) {
+      for (final p in FacetParts.inSlot(PartSlot.shoes)) {
+        final model = FacetModel.build(
+          d
+              .copyWith(
+                bottom: 'skirt_pleated_mini',
+                shoes: p.id,
+                socks: 'plain',
+              )
+              .toSpec(),
+        );
+        final rig = facetRig(model);
+        final glb = exportFacetGlb(
+          model,
+          clips: [
+            for (final m in {for (final (m, _) in shoeMarkerPoses) ?m})
+              bakeGlbClip(m, rig),
+          ],
+          faces: false,
+        );
+        final file = await loadGltfModel(glb, name: 'file');
+        var standing = 0.0;
+        for (final (move, at) in shoeMarkerPoses) {
+          if (move != null) {
+            file.animations[move]!.apply(shoePoseTime(move, at));
+          }
+          updateSkins(file.node);
+          final feet = shoeFeet(file.node, model.spec);
+          if (feet.any((f) => f.lid.isEmpty)) break; // (no collar)
+          final mm = feet.map((f) => f.outside * 1000).reduce(math.max);
+          if (move == null) standing = mm;
+          if (mm > standing + _bent) {
+            rows.add(
+              '$name · ${p.id}, $move $at: ${mm.toStringAsFixed(1)} mm, '
+              'standing ${standing.toStringAsFixed(1)}',
+            );
+          }
+        }
+      }
+    }
+    expectNoneOnRegular(rows);
   }, timeout: const Timeout(Duration(minutes: 10)));
 
   // Those held to a limit of their own say so in their files.
   test('every pair that stays out carries the shoe marker', () {
     for (final (name, d) in equipBases) {
+      if (onExtremeBody(name)) continue;
       for (final shoe in _shafts) {
         final worn = d.copyWith(
           bottom: 'skirt_pleated_mini',

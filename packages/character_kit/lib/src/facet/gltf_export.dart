@@ -763,6 +763,8 @@ FacetGlbInfo exportFacetGlbInfo(
       'extras': {
         'attach': a.name,
         if (a.gearScale != null) 'gearScale': _round(a.gearScale!),
+        if (a.mouthBelow != null) 'mouthBelow': _round(a.mouthBelow!),
+        if (a.browAbove != null) 'browAbove': _round(a.browAbove!),
       },
     });
     final joint = nodes[nodeOf[a.joint]!];
