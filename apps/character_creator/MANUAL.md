@@ -3850,7 +3850,8 @@ by the belly, hock back), so every move plays on every build.
 - **Legs & tail**: Legs (leg length) and Tail (otter, sickle, curled, whip,
   plume, bob, screw; tail length).
 - **Colours**: Colourway (13) and Colours (coat, pattern, underside, points,
-  nose and pads, eyes, claws, tongue and mouth, collar, tag and studs).
+  nose and pads, eyes, claws, tongue and mouth, collar, tag and studs; a
+  dog with no points or no collar says so in place of their colours).
 - **Moves**: friendly: idle, walk, trot, run, creep, sniff, sit, lie down,
   rest, sleep, bark, happy (tail wag), scratch, beg, nervous, scared,
   irritated, sick. Enemy: battle idle, threat, bite, howl, hit, guard,
