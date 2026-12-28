@@ -36,7 +36,6 @@ import 'moves/moves_energy.dart' show energyUse;
 import 'moves/fists.dart';
 import 'moves/moves_everyday.dart'
     show everydayAll, everydayExtras, everydayHandShapes;
-import 'moves/moves_kicks.dart' show kickEvents;
 import 'moves/moves_manners.dart' show mannerIds;
 import 'moves/moves_limit.dart' show limitEvents;
 import 'moves/moves_more.dart' show jumpTimings;
@@ -102,6 +101,14 @@ final Map<String, ClipUse> gameClips = {
   'kickKungFu': _b('attack'),
   'kickHandstand': _b('attack'),
   'kickPunt': _b('attack'),
+  // (moves_boxing.dart)
+  'boxBounce': _b('idle'),
+  'boxShuffle': _b('idle'),
+  'boxJab': _b('attack'),
+  'boxHook': _b('attack'),
+  'boxDuck': _b('dodge'),
+  'boxKnees': _b('attack'),
+  'boxCover': _b('guard'),
   'castMagic': _b('magic'),
   'defendMagic': _b('magic'),
   'heal': _b('magic'),
@@ -239,6 +246,20 @@ final Map<String, ClipUse> gameClips = {
   'bowSmall': _f('gesture'),
   'bow': _f('gesture'),
   'bowDeep': _f('gesture'),
+  // (moves_gestures.dart)
+  'gestThumbsUp': _f('gesture'),
+  'gestConfetti': _f('gesture'),
+  'gestHipSwing': _f('gesture'),
+  'gestSalute': _f('gesture'),
+  'gestPerfect': _f('gesture'),
+  'gestShyFingers': _f('gesture'),
+  'gestBeckon': _f('gesture'),
+  'gestWatching': _f('gesture'),
+  'gestShoulderRoll': _f('gesture'),
+  'gestPalmTap': _f('gesture'),
+  'gestSnapStick': _f('gesture'),
+  'gestThroat': _f('gesture'),
+  'gestFistChin': _f('gesture'),
   for (final id in mannerIds) id: _f('manners'),
   // ---- a body pose for every mood (moves_emotion.dart)
   for (final m in emotionPoses) m.id: _f('emotion'),
@@ -565,7 +586,7 @@ FacetClip bakeGlbClip(
       energy?.events ??
       paint?.events ??
       vapeEvents(m.id) ??
-      kickEvents(id) ??
+      blowEvents(id) ??
       limitEvents(id, loadout ?? loadoutOf(sword: sword, shield: shield));
   // How it fits this body (EXPORTS.md, Fit markers: `fitMarkers.moves`):
   // measured on the stage's own skins, against the base bodies.
@@ -802,9 +823,8 @@ Map<String, String> loadoutHands(Loadout l) => {
 Map<String, String> clipHands(String id, Map<String, String> hands) => {
   for (final e in hands.entries)
     e.key: switch (HandShape.named(e.value)) {
-      // (a walk with its fists closed)
-      HandShape.open ||
-      HandShape.relaxed when fistMoves.contains(id) => HandShape.fist.name,
+      HandShape.open || HandShape.relaxed when moveHand(id, e.key) != null =>
+        moveHand(id, e.key)!,
       final shape => shape.name,
     },
   for (final p in clipProps(id) ?? const <Map<String, Object?>>[])

@@ -646,7 +646,11 @@ character: they only change how it is shown.*
   things), Japanese manners, Older people (a stooped
   stand and a slow, short-stepped walk: any character can play them),
   Short dances (thirteen little loops), Celebration jumps (twelve, from
-  small happy hops to a front flip),
+  small happy hops to a front flip), Kicks (eleven, from a quick snap to a
+  flying kick and one from a handstand), Boxing (seven: bouncing, jabs, a
+  hook, a duck, knees, covering up), Gestures (thirteen: thumbs up, a
+  salute, come here, watching you...; the hands take the right shape by
+  themselves), Falls (sixteen ways to go down, off balance, sky diving),
   Goofy walks (seven silly ways to walk: long and loose, head back, big
   lunges, too cool, high knees and punches, bouncy, flinging the arms),
   the JRPG battle

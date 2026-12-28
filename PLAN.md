@@ -805,9 +805,9 @@ What exists: ride heights in the Car Creator, Slammed -45 mm, Lowered -20, Stock
 ## Moves from the owner's GIFs (Eddie, branch everyday-moves, owner 2026-12-28; in this order)
 The owner sends GIFs as inspiration (never in git) and wants "Gifs of each walk cycle as you finish please". Regular adults only; every move goes in the export.
 1. "Inspiration for some goofy alternative lock Cycles to make" (7 GIFs): DONE, owner: "Perfect those are great".
-2. "Here are some gifs to make some short dance moves out of when you're done with the walk Cycles" (13 GIFs): in work (moves_short_dances.dart).
-3. "Celebratory jumping." (12 GIFs)
-4. "Falling down" (16 GIFs)
-5. "Kicks" (11 GIFs)
-6. "This is just a single one but I think there's a few things you could probably get out of it for cool movement" (1 GIF, a fight by a car, 8.6 s)
-7. "More various movements" (14 GIFs: gestures, a salute, arms folded, pointing...)
+2. "Here are some gifs to make some short dance moves out of when you're done with the walk Cycles" (13 GIFs): made, GIFs sent, waiting for the owner's word (moves_short_dances.dart).
+3. "Celebratory jumping." (12 GIFs): made, GIFs sent, waiting for the owner's word (moves_cheers.dart).
+4. "Falling down" (16 GIFs): made, GIFs sent, waiting for the owner's word (moves_falls.dart).
+5. "Kicks" (11 GIFs): made, GIFs sent, waiting for the owner's word (moves_kicks.dart).
+6. "This is just a single one but I think there's a few things you could probably get out of it for cool movement" (1 GIF, a fight by a car, 8.6 s): six boxing moves, GIFs sent, waiting for the owner's word (moves_boxing.dart).
+7. "More various movements" (14 GIFs: gestures, a salute, arms folded, pointing...): 13 gestures and a boxing twist, GIFs sent, waiting for the owner's word (moves_gestures.dart).

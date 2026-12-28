@@ -10,6 +10,8 @@ import 'package:character_creator/src/moves/floor_rest.dart' show plantedRest;
 import 'package:character_creator/src/moves/moves.dart';
 import 'package:character_creator/src/moves/moves_cheers.dart';
 import 'package:character_creator/src/moves/moves_falls.dart';
+import 'package:character_creator/src/moves/moves_boxing.dart';
+import 'package:character_creator/src/moves/moves_gestures.dart';
 import 'package:character_creator/src/moves/moves_kicks.dart';
 import 'package:character_creator/src/moves/moves_planted.dart';
 import 'package:character_creator/src/moves/moves_short_dances.dart';
@@ -22,7 +24,14 @@ import 'dance_body_common.dart';
 import 'equip_fit_common.dart' show equipBases;
 import 'npc_bodies.dart';
 
-const _ids = [...shortDanceIds, ...cheerIds, ...tumbleIds, ...kickIds];
+const _ids = [
+  ...shortDanceIds,
+  ...cheerIds,
+  ...tumbleIds,
+  ...kickIds,
+  ...boxingIds,
+  ...gestureIds,
+];
 
 /// The deepest (cm) a part may go into another (dance_room_test.dart's).
 const _most = 2.5;
@@ -35,10 +44,12 @@ void main() {
       expect(moveById(id), isNotNull, reason: id);
       expect(glbMoveIds(all: true), contains(id));
     }
+    expect(glbMoveIds(), containsAll(boxingIds));
     for (final (ids, group) in [
       (cheerIds, 'cheer'),
       (tumbleIds, 'fall'),
       (kickIds, 'attack'),
+      (gestureIds, 'gesture'),
     ]) {
       for (final id in ids) {
         expect(glbMoveIds(), contains(id), reason: 'in every file');
@@ -181,12 +192,16 @@ void main() {
         final clip = bakeGlbClip(id, rig, use: gameClips[id]);
         final hands = clip.extras['hands'] as Map;
         for (final side in ['L', 'R']) {
-          expect(hands[side] == 'fist', fistMoves.contains(id), reason: id);
+          expect(
+            hands[side],
+            moveHand(id, side) ?? 'open',
+            reason: '$id $side',
+          );
         }
-        // A kick says when it lands, and with which foot.
-        if (kickIds.contains(id)) {
+        // A blow says when it lands, and with what.
+        if (blowEvents(id) case final hits?) {
           final events = (clip.extras['events'] as List).cast<Map>();
-          expect(events.length, kickHits[id]!.length, reason: id);
+          expect(events.length, hits.length, reason: id);
           for (final e in events) {
             expect(e['event'], 'hit', reason: id);
             expect(rig.joints, contains(e['at']), reason: id);

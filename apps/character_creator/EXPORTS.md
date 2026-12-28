@@ -926,15 +926,15 @@ The game set (`glb_moves.dart`, `gameClips`), by scene and group:
 |-------|-------|-------|
 | battle | showcase | `gearStance` |
 | battle | enter | `battleEnter` (from standing into the stance) |
-| battle | idle | `battleIdle`, `battleIdleHigh`, `battleIdleEase`, `idleRap`, `idleBounce`, `idleScratch`, `idleTwoStep`, `swordStance` |
+| battle | idle | `battleIdle`, `battleIdleHigh`, `battleIdleEase`, `idleRap`, `idleBounce`, `idleScratch`, `idleTwoStep`, `swordStance`, `boxBounce`, `boxShuffle` (boxing) |
 | battle | step | `stepForward` (out of the line to act), `stepBack` (back into it) |
-| battle | attack | `attack`, `special`, `swordCut`, `punch`, `kick` |
+| battle | attack | `attack`, `special`, `swordCut`, `punch`, `kick`; the kicks: `kickSnap`, `kickFront`, `kickHighRound`, `kickSpinBack`, `kickSpinHigh`, `kickSideDouble`, `kickLowFlurry`, `kickJump`, `kickKungFu`, `kickHandstand`, `kickPunt`; boxing: `boxJab`, `boxHook`, `boxKnees` |
 | battle | magic | `castChant` (loop: the charge before a cast), `castMagic`, `defendMagic`, `heal`; a vape wand's `vapeCast`, `vapeCastBig`, `vapeHeal` |
 | battle | item | `useItem` (a potion held up), `throwItem` |
 | battle | damage | `hit`, `hitHeavy`, `hurt` |
 | battle | knockback | `knockedBack` |
-| battle | guard | `guard` |
-| battle | dodge | `dodgeStep`, `dodgeSlide` |
+| battle | guard | `guard`, `boxCover` |
+| battle | dodge | `dodgeStep`, `dodgeSlide`, `boxDuck` |
 | battle | summon | `summon`, `summonShimmy`; a vape wand's `vapeSummon`, `vapeSummonGround`, `vapeSummonRing` |
 | battle | status | `confused`, `poisoned`, `dozing`, `lowHealth` (the weak idle at low HP), `stunned`, `petrified`, `berserk` |
 | battle | victory | `victory`, `victoryClap`, `victoryDance`, `victoryDanceSword`, `victoryRap`, `victoryRapSword`, `victoryMic` |
@@ -943,11 +943,12 @@ The game set (`glb_moves.dart`, `gameClips`), by scene and group:
 | battle | flee | `flee` (turning tail), `fleeRun` (loop: running away) |
 | field | idle | `selectIdle`, `idle`, `idleLong`, `fidget`, `elderIdle` (older: stooped, loop) |
 | field | cheer | the celebration jumps: `cheerWideJump`, `cheerWaveHop`, `cheerClaspHop`, `cheerHeelJump`, `cheerFists`, `cheerOneArm`, `cheerFloatHop`, `cheerFlip`, `cheerPrance`, `cheerBunnyHop`, `cheerBigLeap`, `cheerTwirl` |
+| field | fall | falling down: `fallBackSplash`, `fallKneesHands`, `fallBuckle`, `fallDiveOver`, `fallCurlUp`, `fallWornOut`, `fallTripReach`, `fallBellySlide`, `fallFaceFirst`, `fallSlipGetUp`, `fallSlipFeetUp`, `fallCollapse`, `fallDespair`, `fallThrownBack`, `offBalance`, `skyDive` |
 | field | locomotion | `walk`, `run`, `elderWalk` (older: slow and stooped), `walkLoose`, `walkHeadBack`, `walkStomp`, `walkCool`, `walkPunch`, `walkBouncy`, `walkFling` (goofy walks), `walkBack`, `runStop` (skid), `push`, `pull` (a block), `strafeLeft`, `strafeRight`, `ladderClimb`, `ladderClimbTop`, `ropeClimb`, `wallClimb` |
 | field | turn | `turnLeft`, `turnRight`, `turnAround` (on the spot) |
 | field | jump | `jump` (the small hop), `jumpBig`, `jumpBigForward`, `joyHop`, `jumpBack` (startled, "!"), `fall` (loop), `land` |
 | field | talk | `talk`, `nod`, `shake`, `shrug`, `think`, `point` |
-| field | gesture | `wave`, `bigWave`, `cheer`, `clap`, `fistPump`, `bowSmall`, `bow`, `bowDeep` |
+| field | gesture | `wave`, `bigWave`, `cheer`, `clap`, `fistPump`, `bowSmall`, `bow`, `bowDeep`; `gestThumbsUp`, `gestConfetti`, `gestHipSwing`, `gestSalute`, `gestPerfect`, `gestShyFingers`, `gestBeckon`, `gestWatching`, `gestShoulderRoll`, `gestPalmTap`, `gestSnapStick`, `gestThroat`, `gestFistChin` |
 | field | emote | `taunt`, `angryFists`, `startled`, `shyTwist`, `sad`, `sadKneel` |
 | field | world | `lookAround`, `inspect`, `openChest`, `pickUp`, `leanWall`, `doorOpen`, `doorPull`, `ledgeClimbUp`, `ledgeGrab`, `ledgeHang`, `ledgeShimmyLeft`, `ledgeShimmyRight`, `ledgeDrop`, `giveItem`, `receiveItem` |
 | field | item | `drinkPotion` |
@@ -1098,9 +1099,32 @@ all-moves file). Thirteen loops of a step or two (`shortKickSpin`,
 `shortLeanStep`, `shortKneeTurn`, `shortDropBounce`, `shortCrossKick`),
 1.6 to 4 seconds, to play alone or one after another.
 
-Both are written by where the feet stand (`moves/moves_planted.dart`), so a
-standing foot keeps its spot on every body. Test:
-`test/planted_moves_test.dart`.
+**Falls** (`moves/moves_falls.dart`, scene `field`, group `fall`).
+Sixteen. They play once and end where the figure comes to lie, kneel or
+sit: hold the last key for as long as it stays down (`fallSlipGetUp` gets
+back up by itself). `offBalance` (arms going round at the edge of
+something) and `skyDive` (falling through the air, belly down, no floor
+under it) loop. The travel of a trip, a slide or a dive is inside the clip.
+
+**Kicks and boxing** (`moves/moves_kicks.dart`, `moves/moves_boxing.dart`,
+scene `battle`). Eleven kicks and seven boxing moves for bare hands, on the
+spot, from a guard and back to it (`boxBounce` and `boxShuffle` loop; the
+rest play once). Every blow has its cue in `events`:
+`{"t": 0.42, "event": "hit", "at": "footR"}`, `at` being the joint that
+lands it (`footR`, `footL`, `handL`, `handR`, or `lowerLegR` for a knee), so
+a game knows when to deal the damage and where to put its spark.
+
+**Gestures** (`moves/moves_gestures.dart`, scene `field`, group `gesture`).
+Thirteen. `gestHipSwing`, `gestShyFingers`, `gestBeckon`,
+`gestShoulderRoll`, `gestPalmTap` and `gestFistChin` loop; the others play
+once from standing and back. Several are posed for a hand shape of their
+own (the clip's `hands`: `thumbsUp`, `point`, `peace`, `pinch`, `flat`,
+`chop`, `fist`): show that shape while the clip plays (Hands, above). With
+a hand shape left out of a game's files the open hand still reads.
+
+All of these are written by where the feet stand (`moves/moves_planted.dart`), so a
+standing foot keeps its spot on every body, and a fall comes to rest on the
+floor by the figure's own skin. Test: `test/planted_moves_test.dart`.
 
 **Walking stick** (`moves/moves_stick.dart`). A character exported
 **with a walking stick in its right hand** (Weapon Creator, type

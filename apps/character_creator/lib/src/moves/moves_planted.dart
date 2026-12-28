@@ -34,10 +34,12 @@ class Foot {
 }
 
 /// An arm: the way the upper arm points and the way the fore arm does, each
-/// as (out to its own side, up, ahead) of the chest.
+/// as (out to its own side, up, ahead) of the chest. [turn]: the hand turned
+/// about the fore arm (degrees), the thumb from the inside up.
 class Arm {
-  const Arm(this.upper, this.fore);
+  const Arm(this.upper, this.fore, {this.turn = 0});
   final V3 upper, fore;
+  final double turn;
 }
 
 /// The pose at [at] seconds. What is left out stays as it was in the beat
@@ -85,7 +87,7 @@ class Beat {
   final Arm? armL, armR;
 }
 
-const _count = 4 + 12 + 10 + 12 + 4;
+const _count = 4 + 12 + 10 + 12 + 4 + 2;
 
 List<double> _numbers(Beat b, List<double>? was) {
   List<double> v(V3? p, int at) => p == null
@@ -108,6 +110,7 @@ List<double> _numbers(Beat b, List<double>? was) {
     ...foot(b.left, 16), ...foot(b.right, 21),
     ...arm(b.armL, 26), ...arm(b.armR, 32), //
     one(b.flip, 38), one(b.spin, 39), one(b.lies, 40), one(b.air, 41),
+    b.armL?.turn ?? was![42], b.armR?.turn ?? was![43],
   ];
 }
 
@@ -298,6 +301,7 @@ Move plantedMove(
     ];
   }
   final keys = <(double, Pose)>[];
+  final handsTurn = v.any((p) => p[42] != 0 || p[43] != 0);
   for (final (i, f) in frames.indexed) {
     final lift = f[0] - down[i];
     final body = _turned((f[4], f[5], f[6]));
@@ -345,6 +349,10 @@ Move plantedMove(
     pose['lowerArmL'] = fl;
     pose['upperArmR'] = ur;
     pose['lowerArmR'] = fr;
+    if (handsTurn) {
+      pose['handL'] = (0, f[42], 0);
+      pose['handR'] = (0, -f[43], 0);
+    }
     keys.add((duration * i / n, pose));
   }
   bool still(int i, int o) =>

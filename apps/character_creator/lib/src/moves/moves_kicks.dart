@@ -25,27 +25,19 @@ const kickFists = {
   'kickSideDouble', 'kickLowFlurry',
 };
 
-/// When each kick lands (seconds) and with which foot.
+/// When each kick lands (seconds) and with which foot (its joint).
 const kickHits = <String, List<(double, String)>>{
-  'kickSnap': [(0.42, 'R')],
-  'kickFront': [(0.5, 'R')],
-  'kickHighRound': [(0.72, 'R')],
-  'kickSpinBack': [(0.78, 'R')],
-  'kickSpinHigh': [(0.86, 'R')],
-  'kickSideDouble': [(0.42, 'R'), (0.86, 'R')],
-  'kickLowFlurry': [(0.34, 'R'), (0.74, 'R'), (1.24, 'R')],
-  'kickJump': [(0.7, 'R')],
-  'kickKungFu': [(1.3, 'R'), (2.3, 'L')],
-  'kickHandstand': [(0.98, 'R'), (1.38, 'L')],
-  'kickPunt': [(0.48, 'R')],
-};
-
-/// The kicks' cues in the exported files: a `hit` on the foot that lands it.
-List<Map<String, Object?>>? kickEvents(String id) => switch (kickHits[id]) {
-  final hits? => [
-    for (final (t, side) in hits) {'t': t, 'event': 'hit', 'at': 'foot$side'},
-  ],
-  _ => null,
+  'kickSnap': [(0.42, 'footR')],
+  'kickFront': [(0.5, 'footR')],
+  'kickHighRound': [(0.72, 'footR')],
+  'kickSpinBack': [(0.78, 'footR')],
+  'kickSpinHigh': [(0.86, 'footR')],
+  'kickSideDouble': [(0.42, 'footR'), (0.86, 'footR')],
+  'kickLowFlurry': [(0.34, 'footR'), (0.74, 'footR'), (1.24, 'footR')],
+  'kickJump': [(0.7, 'footR')],
+  'kickKungFu': [(1.3, 'footR'), (2.3, 'footL')],
+  'kickHandstand': [(0.98, 'footR'), (1.38, 'footL')],
+  'kickPunt': [(0.48, 'footR')],
 };
 
 const _guardL = Arm((0.35, -0.7, 0.6), (-0.25, 0.75, 0.65));
