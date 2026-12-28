@@ -1,0 +1,24 @@
+{
+  "format": "synth-sound/1",
+  "name": "Sub floor",
+  "about": "Almost only felt: a round sine with just enough edge to be found on small speakers",
+  "kind": "Bass",
+  "voice": {"volume": -7.9, "notes": 1, "glide": 0.04, "drift": 0.1},
+  "osc1": {"wave": "sine", "level": 0.9},
+  "osc2": {"wave": "triangle", "level": 0.25, "semis": 12},
+  "filter": {"cutoff": 900, "drive": 0.45},
+  "amp": {"attack": 0.004, "decay": 0.6, "sustain": 0.8, "release": 0.09},
+  "menv": {"decay": 0.03, "pitch": 9},
+  "dirt": {"drive": 15, "tone": 3500},
+  "play": [
+    {"note": "E1", "at": 0, "for": 0.4, "velocity": 0.9},
+    {"note": "E1", "at": 0.5, "for": 0.2, "velocity": 0.6},
+    {"note": "G1", "at": 0.75, "for": 0.22, "velocity": 0.8},
+    {"note": "A1", "at": 1, "for": 0.7, "velocity": 1},
+    {"note": "E2", "at": 1.75, "for": 0.2, "velocity": 0.7},
+    {"note": "D2", "at": 2, "for": 0.4, "velocity": 0.9},
+    {"note": "B1", "at": 2.5, "for": 0.2, "velocity": 0.7},
+    {"note": "A1", "at": 2.75, "for": 0.2, "velocity": 0.6},
+    {"note": "E1", "at": 3, "for": 1, "velocity": 1}
+  ]
+}

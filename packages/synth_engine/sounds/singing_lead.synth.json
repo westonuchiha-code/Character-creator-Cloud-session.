@@ -2,6 +2,7 @@
   "format": "synth-sound/1",
   "name": "Singing lead",
   "about": "One line that slides and leans into its long notes",
+  "kind": "Lead",
   "voice": {"volume": -3, "notes": 1, "unison": 4, "detune": 13, "spread": 0.75, "glide": 0.11, "drift": 0.35, "velocity": 0.3},
   "osc1": {"wave": "saw", "level": 0.7},
   "osc2": {"wave": "pulse", "level": 0.4, "width": 0.3, "cents": 5},

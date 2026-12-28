@@ -2,6 +2,7 @@
   "format": "synth-sound/1",
   "name": "Cave to sky",
   "about": "Low keys are deep and rubbery, high ones airy, and it changes over on the way up",
+  "kind": "Atmosphere",
   "voice": {"volume": -4, "velocity": 0.3, "drift": 0.2, "notes": 10},
   "osc1": {"wave": "saw", "level": 0.55},
   "osc2": {"wave": "pulse", "level": 0.4, "semis": -12, "width": 0.4},

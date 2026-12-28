@@ -240,17 +240,14 @@ void main() {
   test('a sound file reads back the same, and says what is wrong', () {
     final files = Directory('sounds').listSync().whereType<File>();
     expect(files, isNotEmpty);
-    for (final f in files.where((f) => f.path.endsWith('.json'))) {
+    for (final f in files.where((f) => f.path.endsWith('.synth.json'))) {
       final p = Patch.fromText(f.readAsStringSync());
       final q = Patch.fromText(p.toText());
       expect(jsonEncode(q.toJson()), jsonEncode(p.toJson()));
       for (final c in params) {
         expect(q[c.id], closeTo(p[c.id], 1e-4), reason: '${f.path} ${c.id}');
       }
-      final r = Report.of(render(p));
-      expect(r.clipped, 0, reason: f.path);
-      expect(r.click, lessThan(0.01), reason: f.path);
-      expect(r.peak, lessThan(0), reason: f.path);
+      // How they sound: sounds_test.dart.
     }
     const bad =
         '{"format":"synth-sound/1","filter":{"cutof":3},"osc1":{"wave":"saww"}}';

@@ -1,0 +1,27 @@
+{
+  "format": "synth-sound/1",
+  "name": "Hot wire",
+  "about": "Feedback and overdrive: it screams when you press hard, and the wheel makes it howl",
+  "kind": "Lead",
+  "voice": {"volume": -9.2, "notes": 1, "glide": 0.05, "velocity": 0.3},
+  "osc1": {"wave": "saw", "level": 0.7},
+  "osc2": {"wave": "pulse", "level": 0.5, "semis": 12, "width": 0.3},
+  "filter": {"cutoff": 1500, "resonance": 0.35, "drive": 0.6, "velocity": 1.6, "keys": 0.5},
+  "amp": {"attack": 0.003, "decay": 0.6, "sustain": 0.9, "release": 0.1},
+  "lfo1": {"rate": 5.8, "fade": 0.4, "pitch": 0.25},
+  "dirt": {"drive": 22, "tone": 5200},
+  "eq": {"mid": 4, "midFreq": 1500},
+  "echo": {"mix": 0.2, "time": 0.36, "feedback": 0.4},
+  "links": [
+    {"from": "wheel", "to": "filter.resonance", "by": 0.55}
+  ],
+  "play": [
+    {"note": "E4", "at": 0, "for": 0.4, "velocity": 0.8},
+    {"note": "G4", "at": 0.4, "for": 0.2, "velocity": 0.7},
+    {"note": "A4", "at": 0.6, "for": 0.6, "velocity": 0.9},
+    {"note": "C5", "at": 1.25, "for": 0.2, "velocity": 0.7},
+    {"note": "B4", "at": 1.5, "for": 0.4, "velocity": 0.8},
+    {"note": "G4", "at": 2, "for": 0.4, "velocity": 0.7},
+    {"note": "D5", "at": 2.5, "for": 1.5, "velocity": 1}
+  ]
+}

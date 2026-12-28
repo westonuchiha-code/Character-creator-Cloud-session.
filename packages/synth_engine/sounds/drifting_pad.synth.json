@@ -2,6 +2,7 @@
   "format": "synth-sound/1",
   "name": "Drifting pad",
   "about": "A chord that changes its mouth as it goes, never quite the same twice",
+  "kind": "Pad",
   "voice": {"volume": -4, "unison": 3, "detune": 14, "spread": 0.9, "drift": 0.4, "velocity": 0.3},
   "osc1": {"wave": "triangle", "level": 0.25, "semis": -12},
   "morph": {"level": 0.75, "wave": "choir", "place": 0.45, "lfo": 0.42, "menv": -0.3},

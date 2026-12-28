@@ -1,0 +1,24 @@
+{
+  "format": "synth-sound/1",
+  "name": "Fuzz bass",
+  "about": "A bass through a pedal that is about to give up",
+  "kind": "Bass",
+  "voice": {"volume": -7.0, "notes": 1, "glide": 0.03},
+  "osc1": {"wave": "pulse", "level": 0.8, "width": 0.45},
+  "osc2": {"wave": "saw", "level": 0.4, "semis": -12},
+  "filter": {"cutoff": 1400, "resonance": 0.2, "drive": 0.7, "envelope": 1},
+  "amp": {"attack": 0.002, "decay": 0.5, "sustain": 0.8, "release": 0.06},
+  "dirt": {"drive": 24, "tone": 3800},
+  "eq": {"mid": 4, "midFreq": 700},
+  "play": [
+    {"note": "E1", "at": 0, "for": 0.4, "velocity": 0.9},
+    {"note": "E1", "at": 0.5, "for": 0.2, "velocity": 0.6},
+    {"note": "G1", "at": 0.75, "for": 0.22, "velocity": 0.8},
+    {"note": "A1", "at": 1, "for": 0.7, "velocity": 1},
+    {"note": "E2", "at": 1.75, "for": 0.2, "velocity": 0.7},
+    {"note": "D2", "at": 2, "for": 0.4, "velocity": 0.9},
+    {"note": "B1", "at": 2.5, "for": 0.2, "velocity": 0.7},
+    {"note": "A1", "at": 2.75, "for": 0.2, "velocity": 0.6},
+    {"note": "E1", "at": 3, "for": 1, "velocity": 1}
+  ]
+}

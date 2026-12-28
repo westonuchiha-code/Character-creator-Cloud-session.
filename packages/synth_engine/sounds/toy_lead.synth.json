@@ -1,0 +1,22 @@
+{
+  "format": "synth-sound/1",
+  "name": "Toy trumpet",
+  "about": "Cheap, cheerful and slightly out of tune",
+  "kind": "Lead",
+  "voice": {"volume": 5.1, "notes": 1, "drift": 0.6},
+  "osc1": {"wave": "pulse", "level": 0.7, "width": 0.18},
+  "filter": {"type": "smooth_band", "cutoff": 1900, "resonance": 0.3, "keys": 0.5},
+  "amp": {"attack": 0.012, "decay": 0.2, "sustain": 0.8, "release": 0.05},
+  "menv": {"decay": 0.05, "pitch": -2},
+  "lfo1": {"rate": 6.5, "pitch": 0.18, "fade": 0.2},
+  "crush": {"mix": 0.35, "rate": 11000, "bits": 7},
+  "play": [
+    {"note": "E4", "at": 0, "for": 0.4, "velocity": 0.8},
+    {"note": "G4", "at": 0.4, "for": 0.2, "velocity": 0.7},
+    {"note": "A4", "at": 0.6, "for": 0.6, "velocity": 0.9},
+    {"note": "C5", "at": 1.25, "for": 0.2, "velocity": 0.7},
+    {"note": "B4", "at": 1.5, "for": 0.4, "velocity": 0.8},
+    {"note": "G4", "at": 2, "for": 0.4, "velocity": 0.7},
+    {"note": "D5", "at": 2.5, "for": 1.5, "velocity": 1}
+  ]
+}

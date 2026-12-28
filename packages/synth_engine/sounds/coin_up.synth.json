@@ -1,0 +1,20 @@
+{
+  "format": "synth-sound/1",
+  "name": "Coin",
+  "about": "Two bright notes, one straight after the other: you picked something up",
+  "kind": "Game effects",
+  "voice": {"volume": 4.5, "notes": 1, "drift": 0},
+  "osc1": {"wave": "pulse", "level": 0.6},
+  "osc2": {"wave": "sine", "level": 0.3, "semis": 12},
+  "filter": {"type": "smooth_low", "cutoff": 12000},
+  "amp": {"attack": 0.001, "decay": 0.45, "sustain": 0, "release": 0.1},
+  "menv": {"attack": 0.001, "decay": 0.07, "sustain": 0},
+  "lfo1": {"shape": "square", "rate": 6, "restart": "on"},
+  "tempo": {"bpm": 200},
+  "arp": {"mode": "together", "length": "1/16", "gate": 1.1, "steps": 16},
+  "seq": {"touch": [1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "shift": [-5, 0]},
+  "room": {"mix": 0.08, "time": 0.5},
+  "play": [
+    {"note": "C6", "at": 0, "for": 0.4, "velocity": 1}
+  ]
+}

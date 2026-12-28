@@ -1,0 +1,24 @@
+{
+  "format": "synth-sound/1",
+  "name": "Velvet",
+  "about": "Dark, close and even; sits under everything and asks for nothing",
+  "kind": "Pad",
+  "voice": {"volume": -7.4, "unison": 3, "detune": 9, "velocity": 0.25, "drift": 0.4},
+  "osc1": {"wave": "triangle", "level": 0.6},
+  "osc2": {"wave": "saw", "level": 0.35, "semis": -12},
+  "filter": {"cutoff": 750, "resonance": 0.08, "drive": 0.25, "keys": 0.5},
+  "amp": {"attack": 0.6, "decay": 2, "sustain": 0.9, "release": 1.8},
+  "ensemble": {"mix": 0.45, "rate": 0.35},
+  "room": {"mix": 0.2, "time": 2.6},
+  "play": [
+    {"note": "C3", "at": 0, "for": 3.2, "velocity": 0.7},
+    {"note": "G3", "at": 0.02, "for": 3.2, "velocity": 0.7},
+    {"note": "Bb3", "at": 0.04, "for": 3.2, "velocity": 0.7},
+    {"note": "D4", "at": 0.06, "for": 3.2, "velocity": 0.7},
+    {"note": "Eb4", "at": 0.08, "for": 3.2, "velocity": 0.7},
+    {"note": "Ab2", "at": 3.4, "for": 3.2, "velocity": 0.7},
+    {"note": "Eb3", "at": 3.42, "for": 3.2, "velocity": 0.7},
+    {"note": "C4", "at": 3.44, "for": 3.2, "velocity": 0.7},
+    {"note": "G4", "at": 3.46, "for": 3.2, "velocity": 0.7}
+  ]
+}

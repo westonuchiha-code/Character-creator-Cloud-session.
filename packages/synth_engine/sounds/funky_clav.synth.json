@@ -1,0 +1,30 @@
+{
+  "format": "synth-sound/1",
+  "name": "Clicky strings",
+  "about": "Short, nasal and percussive: made to be played in between the beats",
+  "kind": "Keys",
+  "voice": {"volume": -2.0, "velocity": 0.4, "drift": 0.1},
+  "osc1": {"wave": "pulse", "level": 0.7, "width": 0.09},
+  "osc2": {"wave": "saw", "level": 0.25, "semis": 12},
+  "filter": {"type": "ladder_band", "cutoff": 1300, "resonance": 0.25, "drive": 0.4, "envelope": 1.6, "velocity": 1.6, "keys": 0.5},
+  "amp": {"attack": 0.001, "decay": 1.1, "sustain": 0.1, "release": 0.035},
+  "fenv": {"attack": 0.001, "decay": 0.12, "sustain": 0.3},
+  "menv": {"decay": 0.008, "noise": 0.5},
+  "eq": {"mid": 4, "midFreq": 2200},
+  "squeeze": {"much": 0.4},
+  "play": [
+    {"note": "D2", "at": 0, "for": 1.8, "velocity": 0.6},
+    {"note": "A3", "at": 0.02, "for": 1.8, "velocity": 0.6},
+    {"note": "C4", "at": 0.04, "for": 1.8, "velocity": 0.6},
+    {"note": "F4", "at": 0.06, "for": 1.8, "velocity": 0.6},
+    {"note": "E4", "at": 0.9, "for": 0.3, "velocity": 0.7},
+    {"note": "G4", "at": 1.2, "for": 0.3, "velocity": 0.8},
+    {"note": "A4", "at": 1.5, "for": 0.5, "velocity": 0.95},
+    {"note": "G2", "at": 2.1, "for": 1.9, "velocity": 0.75},
+    {"note": "F3", "at": 2.12, "for": 1.9, "velocity": 0.75},
+    {"note": "B3", "at": 2.14, "for": 1.9, "velocity": 0.75},
+    {"note": "D4", "at": 2.16, "for": 1.9, "velocity": 0.75},
+    {"note": "C5", "at": 2.8, "for": 0.3, "velocity": 0.7},
+    {"note": "B4", "at": 3.1, "for": 0.9, "velocity": 1}
+  ]
+}

@@ -9,36 +9,8 @@ import 'package:synth_engine/synth_engine.dart';
 
 import '../controller.dart';
 import 'look.dart';
+import 'sounds_page.dart';
 import 'tunes_page.dart';
-
-/// The sounds that come with the instrument, by file name.
-const readySounds = {
-  'warm_pad': 'Warm pad',
-  'round_bass': 'Round bass',
-  'singing_lead': 'Singing lead',
-  'big_hit': 'Big hit',
-  'electric_piano': 'Electric piano',
-  'glass_bell': 'Glass bell',
-  'drifting_pad': 'Drifting pad',
-  'growl_bass': 'Growl bass',
-  'touch_pluck': 'Touch pluck',
-  'speeding_wobble': 'Speeding wobble',
-  'restless_bells': 'Restless bells',
-  'moving_choir': 'Moving choir',
-  'bell_to_choir': 'Bell to choir',
-  'gentle_to_fierce': 'Gentle to fierce',
-  'two_faced_engine': 'Two-faced engine',
-  'cave_to_sky': 'Cave to sky',
-  'keys_and_strings': 'Keys and strings',
-  'bass_and_lead': 'Bass and lead',
-  'soft_loud_louder': 'Soft, loud, louder',
-  'the_sky_opens': 'The sky opens',
-  'talking_robot': 'Talking robot',
-  'frozen_stars': 'Frozen stars',
-  'spinning_organ': 'Spinning organ',
-  'night_pulse': 'Night pulse',
-  'lost_signal': 'Lost signal',
-};
 
 /// Everything the menu does. [context] is the panel's own.
 class SoundActions {
@@ -123,46 +95,7 @@ class SoundActions {
   /// Asks for a ready sound or one from the Locker. [front] is the front
   /// of the rows' keys.
   Future<void> _choose(String title, String front, Use as) async {
-    final file = await showModalBottomSheet<String>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      builder: (context) => SafeArea(
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 18, 16, 6),
-                child: Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-              ListTile(
-                key: ValueKey('$front:locker'),
-                leading: const Icon(Icons.folder_open, color: Look.text),
-                title: const Text('One of yours, from the Locker'),
-                onTap: () => Navigator.pop(context, ''),
-              ),
-              for (final s in readySounds.entries)
-                ListTile(
-                  key: ValueKey('$front:${s.key}'),
-                  dense: true,
-                  leading: const Icon(Icons.graphic_eq, color: Look.gold),
-                  title: Text(s.value, style: const TextStyle(fontSize: 15)),
-                  onTap: () => Navigator.pop(context, s.key),
-                ),
-              const SizedBox(height: 10),
-            ],
-          ),
-        ),
-      ),
-    );
+    final file = await showSounds(context, c, title: title, front: front);
     if (file == null || !context.mounted) return;
     if (file.isEmpty) {
       await openFromLocker(as);
@@ -171,17 +104,25 @@ class SoundActions {
     }
   }
 
-  Future<void> ready(String file, [Use as = Use.sound]) async {
-    if (as == Use.sound && !await _mayLeave()) return;
+  /// The ready sounds, to hear and open.
+  Future<void> sounds() => showSounds(
+    context,
+    c,
+    title: 'Find a sound',
+    front: 'sound',
+    open: ready,
+  );
+
+  /// Uses a ready sound; whether it did.
+  Future<bool> ready(String id, [Use as = Use.sound]) async {
+    if (as == Use.sound && !await _mayLeave()) return false;
     try {
-      final text = await rootBundle.loadString(
-        'packages/synth_engine/sounds/$file.synth.json',
-      );
-      final p = Patch.fromText(text, problem: (_) {});
-      final said = await c.use(p, as);
+      final said = await c.use(await ReadySound(id, '', '', '').read(), as);
       if (said.isNotEmpty) _note('Added, but ${said.join(', ')}.');
+      return true;
     } catch (e) {
       await _say('That sound could not be opened', '$e');
+      return false;
     }
   }
 
@@ -369,15 +310,13 @@ Future<void> showSoundMenu(BuildContext context, SynthController c) {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             item('new', Icons.add_circle_outline, 'New sound', act.newSound),
-            heading('Ready sounds'),
-            for (final s in readySounds.entries)
-              item(
-                s.key,
-                Icons.graphic_eq,
-                s.value,
-                () => act.ready(s.key),
-                color: Look.gold,
-              ),
+            item(
+              'sounds',
+              Icons.library_music_outlined,
+              'Find a ready sound',
+              act.sounds,
+              color: Look.gold,
+            ),
             heading('Whole tunes'),
             item(
               'tunes',

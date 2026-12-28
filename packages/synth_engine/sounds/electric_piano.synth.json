@@ -2,6 +2,7 @@
   "format": "synth-sound/1",
   "name": "Electric piano",
   "about": "Mellow when touched softly, barks when hit; slow pan from side to side",
+  "kind": "Keys",
   "voice": {"volume": -3, "drift": 0.12, "velocity": 0.55},
   "osc1": {"level": 0},
   "fm": {"level": 0.9, "wiring": "three_pairs", "keys": 0.3},

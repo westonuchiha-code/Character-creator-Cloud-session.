@@ -2,6 +2,7 @@
   "format": "synth-sound/1",
   "name": "Glass bell",
   "about": "A clear strike that rings out long, with partials between the notes",
+  "kind": "Bells",
   "voice": {"volume": 3, "drift": 0.1, "velocity": 0.5, "notes": 12},
   "osc1": {"level": 0},
   "fm": {"level": 0.85, "wiring": "three_pairs", "keys": 0.2},

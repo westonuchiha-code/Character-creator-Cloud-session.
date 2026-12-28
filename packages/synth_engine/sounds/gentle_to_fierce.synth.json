@@ -2,6 +2,7 @@
   "format": "synth-sound/1",
   "name": "Gentle to fierce",
   "about": "Soft keys are a mellow piano, hard ones a snarling lead, and between them both",
+  "kind": "Lead",
   "voice": {"volume": -1, "velocity": 0.4, "drift": 0.15, "notes": 8},
   "osc1": {"level": 0},
   "fm": {"level": 0.9, "wiring": "three_pairs", "keys": 0.3},

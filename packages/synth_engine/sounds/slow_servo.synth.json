@@ -1,0 +1,17 @@
+{
+  "format": "synth-sound/1",
+  "name": "Servo arm",
+  "about": "A robot arm swings round and stops",
+  "kind": "Machines",
+  "voice": {"volume": 6.2, "notes": 1, "drift": 0.1},
+  "osc1": {"wave": "saw", "level": 0.5},
+  "osc2": {"wave": "pulse", "level": 0.3, "semis": 12, "width": 0.3},
+  "filter": {"type": "smooth_band", "cutoff": 1900, "resonance": 0.3, "keys": 0},
+  "amp": {"attack": 0.02, "decay": 0.1, "sustain": 0.9, "release": 0.04},
+  "menv": {"attack": 0.12, "decay": 0.55, "sustain": 0.35, "release": 0.05, "pitch": 11},
+  "crush": {"mix": 0.25, "rate": 12000, "bits": 8},
+  "room": {"mix": 0.12, "time": 0.6},
+  "play": [
+    {"note": "C4", "at": 0, "for": 0.7, "velocity": 1}
+  ]
+}

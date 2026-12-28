@@ -1,0 +1,29 @@
+{
+  "format": "synth-sound/1",
+  "name": "Tiny bells",
+  "about": "A handful of very small bells, shaken",
+  "kind": "Bells",
+  "voice": {"volume": 9.7, "notes": 16, "velocity": 0.5, "drift": 0.3},
+  "osc1": {"level": 0},
+  "fm": {"level": 1, "wiring": "six_tones"},
+  "op1": {"level": 1, "ratio": 4, "decay": 0.9, "sustain": 0, "release": 0.8},
+  "op2": {"level": 0.8, "ratio": 6, "fine": 0.27, "decay": 0.6, "sustain": 0, "release": 0.6},
+  "op3": {"level": 0.6, "ratio": 8, "fine": 0.93, "decay": 0.4, "sustain": 0, "release": 0.4},
+  "op4": {"level": 0.4, "ratio": 11, "fine": 0.1, "decay": 0.25, "sustain": 0},
+  "op5": {"level": 0.15, "ratio": 13, "fine": 0.4, "decay": 0.15, "sustain": 0},
+  "op6": {"level": 0.1, "ratio": 2, "decay": 0.5, "sustain": 0},
+  "filter": {"cutoff": 16000},
+  "amp": {"attack": 0.001, "decay": 4, "sustain": 0, "release": 1},
+  "room": {"mix": 0.25, "time": 2},
+  "links": [
+    {"from": "chance", "to": "voice.tune", "by": 0.004}
+  ],
+  "play": [
+    {"note": "C5", "at": 0, "for": 0.3, "velocity": 0.8},
+    {"note": "G5", "at": 0.4, "for": 0.3, "velocity": 0.6},
+    {"note": "E5", "at": 0.8, "for": 0.3, "velocity": 0.7},
+    {"note": "B4", "at": 1.2, "for": 0.3, "velocity": 0.6},
+    {"note": "D5", "at": 1.6, "for": 0.3, "velocity": 0.8},
+    {"note": "C6", "at": 2.1, "for": 0.5, "velocity": 0.9}
+  ]
+}

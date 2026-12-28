@@ -1,0 +1,23 @@
+{
+  "format": "synth-sound/1",
+  "name": "Magic gathers",
+  "about": "Power is drawn in, faster and higher",
+  "kind": "Game effects",
+  "voice": {"volume": 7.8, "unison": 4, "detune": 28, "spread": 1, "notes": 2},
+  "osc1": {"level": 0},
+  "morph": {"level": 0.7, "wave": "metal", "place": 0.1, "menv": 0.7},
+  "mix": {"noise": 0.1, "colour": 0.9},
+  "filter": {"type": "smooth_band", "cutoff": 500, "resonance": 0.3, "envelope": 3.6},
+  "amp": {"attack": 1.5, "decay": 0.3, "sustain": 0.6, "release": 0.35},
+  "fenv": {"attack": 1.7, "decay": 0.4, "sustain": 0.4},
+  "menv": {"attack": 1.7, "decay": 0.4, "sustain": 0.9, "release": 2, "pitch": 24},
+  "lfo1": {"rate": 6, "level": 0.4},
+  "phaser": {"mix": 0.35, "rate": 0.6},
+  "room": {"mix": 0.35, "time": 2.5},
+  "links": [
+    {"from": "menv", "to": "lfo1.rate", "by": 0.25}
+  ],
+  "play": [
+    {"note": "C4", "at": 0, "for": 1.7, "velocity": 1}
+  ]
+}

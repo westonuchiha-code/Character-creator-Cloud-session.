@@ -2,6 +2,7 @@
   "format": "synth-sound/1",
   "name": "Lost signal",
   "about": "Something calling from very far away, half drowned in static",
+  "kind": "Atmosphere",
   "voice": {"volume": 6, "velocity": 0.3, "drift": 0.5, "notes": 4},
   "osc1": {"wave": "sine", "level": 0.6},
   "osc2": {"wave": "triangle", "level": 0.3, "semis": 7},

@@ -2,6 +2,7 @@
   "format": "synth-sound/1",
   "name": "Two-faced engine",
   "about": "Swings between a hollow hum and a grinding buzz while it is held",
+  "kind": "Machines",
   "voice": {"volume": -4, "unison": 2, "detune": 9, "spread": 0.6, "drift": 0.3, "velocity": 0.2},
   "osc1": {"wave": "triangle", "level": 0.7},
   "osc2": {"wave": "sine", "level": 0.4, "semis": 7},

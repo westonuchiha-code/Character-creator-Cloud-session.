@@ -2,6 +2,7 @@
   "format": "synth-sound/1",
   "name": "Night pulse",
   "about": "A wide chord cut into a beat that jumps from side to side",
+  "kind": "Patterns",
   "voice": {"volume": 1, "unison": 5, "detune": 17, "spread": 0.9, "drift": 0.2, "velocity": 0.2},
   "osc1": {"wave": "saw", "level": 0.6},
   "osc2": {"wave": "saw", "level": 0.4, "semis": 12},

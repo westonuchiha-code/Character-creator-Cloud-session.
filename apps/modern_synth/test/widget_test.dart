@@ -11,6 +11,7 @@ import 'package:modern_synth/src/ui/only_this.dart';
 import 'package:modern_synth/src/ui/pages.dart';
 import 'package:modern_synth/src/ui/play_strip.dart';
 import 'package:modern_synth/src/ui/sound_menu.dart';
+import 'package:modern_synth/src/ui/sounds_page.dart';
 import 'package:synth_engine/synth_engine.dart';
 
 import 'support.dart';
@@ -61,6 +62,36 @@ Future<void> _work(
   }
   await tester.pumpAndSettle();
   expect(c[id], isNot(before), reason: '$id was turned');
+}
+
+/// On the page of ready sounds: looks for [id] by its name and taps it.
+Future<void> _find(
+  WidgetTester tester,
+  String words, {
+  String? id,
+  String front = 'sound',
+}) async {
+  id ??= words;
+  Future<void> until(Finder f) async {
+    for (var i = 0; i < 80 && f.evaluate().isEmpty; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 25)),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+  }
+
+  await until(_key('found'));
+  await tester.pumpAndSettle();
+  await tester.enterText(_key('sounds-search'), words.replaceAll('_', ' '));
+  await tester.pumpAndSettle();
+  await tester.tap(_key('$front:$id'));
+  for (var i = 0; i < 12; i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 25)),
+    );
+    await tester.pump(const Duration(milliseconds: 20));
+  }
 }
 
 void main() {
@@ -400,9 +431,7 @@ void main() {
     expect(_key('side:0'), findsNothing);
     await _goTo(tester, 'blend');
     await tap('second-choose');
-    await tester.ensureVisible(_key('second:glass_bell'));
-    await tester.pumpAndSettle();
-    await tester.tap(_key('second:glass_bell'));
+    await _find(tester, 'glass_bell', front: 'second');
     for (var i = 0; i < 40 && c.second == null; i++) {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 25)),
@@ -459,9 +488,7 @@ void main() {
     expect(_key('which'), findsNothing);
     await _goTo(tester, 'layers');
     await tap('layer-add');
-    await tester.ensureVisible(_key('add:glass_bell'));
-    await tester.pumpAndSettle();
-    await tester.tap(_key('add:glass_bell'));
+    await _find(tester, 'glass_bell', front: 'add');
     for (var i = 0; i < 40 && c.layers == 0; i++) {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 25)),
@@ -676,6 +703,68 @@ void main() {
     await b.close();
   });
 
+  testWidgets('the ready sounds: by kind, by word, heard and played', (
+    tester,
+  ) async {
+    final b = await openScreen(tester, phone);
+    final c = b.c;
+    await tester.tap(_key('menu'));
+    await tester.pumpAndSettle();
+    await tester.tap(_key('menu:sounds'));
+    await _find(tester, 'coin', id: 'coin_up');
+    expect(c.patch.name, 'Coin');
+    await tester.tap(_key('sounds-clear'));
+    await tester.pumpAndSettle();
+    await tester.dragUntilVisible(
+      _key('kind:Drums'),
+      _key('kinds'),
+      const Offset(-120, 0),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(_key('kind:Drums'));
+    await tester.pumpAndSettle();
+    expect(_key('sound:coin_up'), findsNothing);
+    expect(_key('sound:boom_drop'), findsOneWidget);
+    await tester.enterText(_key('sounds-search'), 'kick click');
+    await tester.pumpAndSettle();
+    expect(_key('sound:tight_kick'), findsOneWidget);
+    expect(_key('sound:boom_drop'), findsNothing);
+
+    // A tap opens it and plays its own notes; another stops them.
+    b.out.on.clear();
+    await _find(tester, 'tight_kick');
+    expect(c.patch.name, 'Tight kick');
+    expect(c.demo, isTrue);
+    expect(b.out.on, isNotEmpty);
+    await tester.tap(_key('sound:tight_kick'));
+    await tester.pump();
+    expect(c.demo, isFalse);
+    final before = b.out.on.length;
+    await tester.pump(const Duration(seconds: 3));
+    expect(b.out.on.length, before);
+    expect(b.out.off, contains(c.patch.play.first.key));
+    await tester.tap(_key('sound:tight_kick'));
+    await tester.pump(const Duration(seconds: 3));
+    expect(b.out.on.length, before + c.patch.play.length);
+    expect(c.demo, isFalse);
+
+    // Leaving stops it.
+    await tester.tap(_key('sound:tight_kick'));
+    await tester.pump();
+    await tester.tap(_key('sounds-back'));
+    await tester.pumpAndSettle();
+    expect(c.demo, isFalse);
+
+    // Every one of them opens.
+    final all = (await tester.runAsync(ReadySound.all))!;
+    expect(all.length, greaterThan(160));
+    for (final s in all) {
+      final p = (await tester.runAsync(s.read))!;
+      expect(p.name, s.name);
+    }
+    await b.close();
+  });
+
   testWidgets('the pattern page: on, drawn, set exactly, connected, undone', (
     tester,
   ) async {
@@ -785,7 +874,8 @@ void main() {
     await tester.pumpAndSettle();
     for (final item in [
       'new',
-      ...readySounds.keys,
+      'sounds',
+      'tunes',
       'open',
       'save',
       'wav',
@@ -798,22 +888,14 @@ void main() {
     await tester.tapAt(const Offset(10, 10));
     await tester.pumpAndSettle();
 
-    for (final s in readySounds.entries) {
-      await tester.tap(_key('menu'));
-      await tester.pumpAndSettle();
-      await tester.ensureVisible(_key('menu:${s.key}'));
-      await tester.pumpAndSettle();
-      await tester.tap(_key('menu:${s.key}'));
-      for (var i = 0; i < 40 && c.patch.name != s.value; i++) {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 25)),
-        );
-        await tester.pump();
-      }
-      await tester.pumpAndSettle();
-      expect(c.patch.name, s.value);
-      expect(find.text(s.value), findsOneWidget);
-    }
+    await tester.tap(_key('menu'));
+    await tester.pumpAndSettle();
+    await tester.tap(_key('menu:sounds'));
+    await _find(tester, 'acid_line');
+    expect(c.patch.name, 'Acid line');
+    await tester.tap(_key('sounds-back'));
+    await tester.pumpAndSettle();
+    expect(find.text('Acid line'), findsOneWidget);
 
     // A change, then leaving: asked first.
     c
@@ -829,7 +911,7 @@ void main() {
     expect(find.text('Leave this sound?'), findsOneWidget);
     await tester.tap(find.text('Stay'));
     await tester.pumpAndSettle();
-    expect(c.patch.name, readySounds.values.last);
+    expect(c.patch.name, 'Acid line');
     await menu('new');
     await tester.tap(_key('leave'));
     await tester.pumpAndSettle();

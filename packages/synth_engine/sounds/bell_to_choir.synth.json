@@ -2,6 +2,7 @@
   "format": "synth-sound/1",
   "name": "Bell to choir",
   "about": "Struck like a bell, and the ring turns into voices",
+  "kind": "Bells",
   "voice": {"volume": -5, "velocity": 0.3, "drift": 0.25, "notes": 10},
   "osc1": {"level": 0},
   "fm": {"level": 0.85, "wiring": "three_pairs", "keys": 0.2},

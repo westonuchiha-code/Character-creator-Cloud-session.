@@ -1,0 +1,18 @@
+{
+  "format": "synth-sound/1",
+  "name": "Stone slab",
+  "about": "Something very heavy is pushed aside",
+  "kind": "Game effects",
+  "voice": {"volume": 5.3, "notes": 1, "unison": 2, "detune": 50, "spread": 0.8},
+  "osc1": {"level": 0},
+  "mix": {"noise": 0.9, "colour": 0.35},
+  "filter": {"cutoff": 420, "resonance": 0.2, "drive": 0.6, "keys": 0},
+  "amp": {"attack": 0.12, "decay": 0.5, "sustain": 0.8, "release": 0.25},
+  "lfo1": {"shape": "steps", "rate": 23, "level": 0.7, "filter": 0.8},
+  "lfo2": {"shape": "wander", "rate": 2.5, "filter": 0.8},
+  "dirt": {"drive": 8, "tone": 3000},
+  "room": {"mix": 0.25, "time": 1.8, "size": 0.7},
+  "play": [
+    {"note": "C2", "at": 0, "for": 1.8, "velocity": 1}
+  ]
+}

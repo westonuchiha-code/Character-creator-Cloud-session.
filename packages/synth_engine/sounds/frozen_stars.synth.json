@@ -2,6 +2,7 @@
   "format": "synth-sound/1",
   "name": "Frozen stars",
   "about": "A few glassy notes, and the reverb climbs into the sky after them",
+  "kind": "Bells",
   "voice": {"volume": -3, "unison": 2, "detune": 8, "spread": 0.7, "velocity": 0.3, "drift": 0.2},
   "osc1": {"wave": "triangle", "level": 0.55},
   "morph": {"level": 0.35, "wave": "glass", "place": 0.35, "menv": 0.3},

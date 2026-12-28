@@ -2,6 +2,7 @@
   "format": "synth-sound/1",
   "name": "Speeding wobble",
   "about": "A bass whose wobble winds up faster and deeper the longer you hold it",
+  "kind": "Bass",
   "voice": {"volume": -5, "notes": 1, "unison": 3, "detune": 12, "spread": 0.6, "glide": 0.04, "drift": 0.2, "velocity": 0.2},
   "osc1": {"wave": "saw", "level": 0.6},
   "osc2": {"wave": "pulse", "level": 0.45, "cents": 7},

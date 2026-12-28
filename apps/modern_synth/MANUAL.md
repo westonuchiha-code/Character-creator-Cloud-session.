@@ -20,6 +20,20 @@ Drag up or right for more, down or left for less. Tap twice to put a
 knob back to normal. Hold a finger on it to read what it does and type an
 exact number. The arrow at the top undoes your last changes.
 
+## Ready sounds
+
+**Menu > Find a ready sound** has more than 160 to start from: basses, leads,
+keys, plucks, bells, pads, strings, brass, organs, voices, winds, patterns,
+drums, game effects, machines and atmospheres.
+
+- Tap one to open it and hear it. Tap it again to stop, or to hear it once more.
+- Play it yourself on the keys below while you look around.
+- Choose a kind from the row on top, or type any word: *soft*, *door*, *kick*.
+- Go back when you have found one. It is open, with all its knobs to change.
+
+The same page opens when you choose a layer or a second sound; there a tap
+chooses it.
+
 ## The pages
 
 - **Main**: the controls you reach for most. **Cutoff** makes a sound

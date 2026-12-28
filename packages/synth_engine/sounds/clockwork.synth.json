@@ -1,0 +1,25 @@
+{
+  "format": "synth-sound/1",
+  "name": "Clockwork",
+  "about": "Tiny gears: two notes and a tick, on and on",
+  "kind": "Patterns",
+  "voice": {"volume": 9.5},
+  "osc1": {"level": 0},
+  "fm": {"level": 0.8, "wiring": "three_pairs"},
+  "op1": {"level": 1, "decay": 0.14, "sustain": 0, "release": 0.1},
+  "op2": {"level": 0.4, "ratio": 3, "fine": 0.5, "decay": 0.04, "sustain": 0},
+  "op3": {"level": 0.5, "ratio": 6, "fine": 0.3, "decay": 0.05, "sustain": 0},
+  "op4": {"level": 0.4, "ratio": 9, "decay": 0.02, "sustain": 0},
+  "amp": {"attack": 0.001, "decay": 0.5, "sustain": 0, "release": 0.1},
+  "menv": {"decay": 0.008, "noise": 0.5},
+  "tempo": {"bpm": 120},
+  "arp": {"mode": "as_played", "length": "1/16", "gate": 0.3},
+  "seq": {"touch": [1, 0.4, 0.5, 0.4, 0.8, 0.4, 0.5, 0.6], "shift": [0, 24, 12, 24, 0, 24, 12, 19]},
+  "room": {"mix": 0.12, "time": 0.6, "size": 0.25},
+  "play": [
+    {"note": "A2", "at": 0, "for": 4, "velocity": 0.85},
+    {"note": "C3", "at": 0, "for": 4, "velocity": 0.85},
+    {"note": "E3", "at": 0, "for": 4, "velocity": 0.85},
+    {"note": "G3", "at": 0, "for": 4, "velocity": 0.85}
+  ]
+}

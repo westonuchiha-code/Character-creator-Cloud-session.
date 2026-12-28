@@ -2,6 +2,7 @@
   "format": "synth-sound/1",
   "name": "Acid line",
   "about": "One held key plays a sliding, squelching bass line",
+  "kind": "Patterns",
   "voice": {"notes": 1, "glide": 0.06, "velocity": 0.35},
   "osc1": {"wave": "saw", "level": 0.8},
   "filter": {"type": "ladder_low24", "cutoff": 330, "resonance": 0.8, "drive": 0.45, "envelope": 2.6, "velocity": 1.2},

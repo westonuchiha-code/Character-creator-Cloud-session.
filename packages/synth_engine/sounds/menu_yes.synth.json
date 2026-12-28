@@ -1,0 +1,20 @@
+{
+  "format": "synth-sound/1",
+  "name": "Menu yes",
+  "about": "Chosen",
+  "kind": "Game effects",
+  "voice": {"volume": 12.0, "notes": 1, "drift": 0},
+  "osc1": {"level": 0},
+  "fm": {"level": 0.8, "wiring": "three_pairs"},
+  "op1": {"level": 1, "decay": 0.4, "sustain": 0, "release": 0.3},
+  "op2": {"level": 0.18, "ratio": 3, "decay": 0.1, "sustain": 0},
+  "op3": {"level": 0.3, "ratio": 2, "decay": 0.25, "sustain": 0, "release": 0.2},
+  "amp": {"attack": 0.001, "decay": 1, "sustain": 0, "release": 0.3},
+  "tempo": {"bpm": 240},
+  "arp": {"mode": "together", "length": "1/16", "gate": 1},
+  "seq": {"touch": [0.7, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "shift": [0, 0, 7]},
+  "room": {"mix": 0.2, "time": 1},
+  "play": [
+    {"note": "G5", "at": 0, "for": 0.3, "velocity": 1}
+  ]
+}

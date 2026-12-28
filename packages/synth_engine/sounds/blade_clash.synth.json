@@ -1,0 +1,24 @@
+{
+  "format": "synth-sound/1",
+  "name": "Blades meet",
+  "about": "Steel on steel, ringing out",
+  "kind": "Game effects",
+  "voice": {"volume": 4.6, "notes": 1, "drift": 0.3},
+  "osc1": {"level": 0},
+  "fm": {"level": 0.8, "wiring": "three_pairs", "keys": 0, "depth": 1.3},
+  "op1": {"level": 1, "ratio": 3, "fine": 0.17, "decay": 0.7, "sustain": 0, "release": 0.5},
+  "op2": {"level": 0.6, "ratio": 5, "fine": 0.43, "decay": 0.3, "sustain": 0.1},
+  "op3": {"level": 0.8, "ratio": 5, "fine": 0.81, "decay": 0.45, "sustain": 0, "release": 0.4},
+  "op4": {"level": 0.55, "ratio": 7, "fine": 0.13, "decay": 0.15, "sustain": 0},
+  "op5": {"level": 0.6, "ratio": 8, "fine": 0.71, "decay": 0.25, "sustain": 0, "release": 0.2},
+  "filter": {"type": "smooth_high", "cutoff": 1200, "keys": 0},
+  "amp": {"attack": 0.001, "decay": 2, "sustain": 0, "release": 0.5},
+  "menv": {"decay": 0.02, "noise": 0.7},
+  "room": {"mix": 0.2, "time": 1.2},
+  "links": [
+    {"from": "chance", "to": "voice.tune", "by": 0.03}
+  ],
+  "play": [
+    {"note": "C5", "at": 0, "for": 0.7, "velocity": 1}
+  ]
+}

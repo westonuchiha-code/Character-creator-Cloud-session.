@@ -1,0 +1,26 @@
+{
+  "format": "synth-sound/1",
+  "name": "Finger bass",
+  "about": "Plucked with a fingertip: a soft knock, a woody middle, gone when you let go",
+  "kind": "Bass",
+  "voice": {"volume": 3.2, "notes": 1, "drift": 0.25, "velocity": 0.5},
+  "osc1": {"wave": "triangle", "level": 0.7},
+  "osc2": {"wave": "pulse", "level": 0.3, "width": 0.22},
+  "filter": {"type": "ladder_low24", "cutoff": 950, "resonance": 0.12, "drive": 0.3, "envelope": 2.1, "velocity": 1.2, "keys": 0.4},
+  "amp": {"attack": 0.002, "decay": 1.6, "sustain": 0.25, "release": 0.08},
+  "fenv": {"attack": 0.001, "decay": 0.16, "sustain": 0.12},
+  "menv": {"attack": 0.001, "decay": 0.018, "noise": 0.35},
+  "eq": {"mid": 3, "midFreq": 900},
+  "squeeze": {"much": 0.35},
+  "play": [
+    {"note": "E1", "at": 0, "for": 0.4, "velocity": 0.9},
+    {"note": "E1", "at": 0.5, "for": 0.2, "velocity": 0.6},
+    {"note": "G1", "at": 0.75, "for": 0.22, "velocity": 0.8},
+    {"note": "A1", "at": 1, "for": 0.7, "velocity": 1},
+    {"note": "E2", "at": 1.75, "for": 0.2, "velocity": 0.7},
+    {"note": "D2", "at": 2, "for": 0.4, "velocity": 0.9},
+    {"note": "B1", "at": 2.5, "for": 0.2, "velocity": 0.7},
+    {"note": "A1", "at": 2.75, "for": 0.2, "velocity": 0.6},
+    {"note": "E1", "at": 3, "for": 1, "velocity": 1}
+  ]
+}

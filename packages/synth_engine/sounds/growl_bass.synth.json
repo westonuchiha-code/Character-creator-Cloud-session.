@@ -2,6 +2,7 @@
   "format": "synth-sound/1",
   "name": "Growl bass",
   "about": "A bass that opens its throat on every note and snarls on the long one",
+  "kind": "Bass",
   "voice": {"volume": -3.5, "notes": 1, "unison": 2, "detune": 9, "spread": 0.6, "glide": 0.05, "drift": 0.25, "velocity": 0.3},
   "osc1": {"level": 0},
   "mix": {"sub": 0.3},

@@ -16,6 +16,7 @@ String guide() {
         .replaceFirst('WIRINGS', _wirings())
         .replaceFirst('MOST', '${Link.most}')
         .replaceFirst('MOVERS', _movers())
+        .replaceFirst('KINDS', soundKinds.join(', '))
         .replaceFirst('FIXED', _fixed()),
   )..writeln('\n\n## Every control\n');
   b.writeln(

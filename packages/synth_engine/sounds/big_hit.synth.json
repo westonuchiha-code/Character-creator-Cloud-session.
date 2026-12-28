@@ -2,6 +2,7 @@
   "format": "synth-sound/1",
   "name": "Big hit",
   "about": "A boss lands: a crack, a chest-deep drop and a wall of driven brass falling away in a huge room",
+  "kind": "Game effects",
   "voice": {"volume": -2, "unison": 7, "detune": 26, "spread": 1, "drift": 0.5, "velocity": 0.2},
   "osc1": {"wave": "saw", "level": 0.6},
   "osc2": {"wave": "saw", "level": 0.45, "semis": 7, "cents": 4},

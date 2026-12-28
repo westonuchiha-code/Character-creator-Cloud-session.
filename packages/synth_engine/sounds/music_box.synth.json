@@ -1,0 +1,25 @@
+{
+  "format": "synth-sound/1",
+  "name": "Music box",
+  "about": "A comb of steel teeth under a lid",
+  "kind": "Bells",
+  "voice": {"volume": 8.3, "velocity": 0.35, "drift": 0.25},
+  "osc1": {"level": 0},
+  "fm": {"level": 0.85, "wiring": "three_pairs", "keys": 0.5},
+  "op1": {"level": 1, "ratio": 2, "decay": 1.7, "sustain": 0, "release": 1.2},
+  "op2": {"level": 0.14, "ratio": 7, "decay": 0.1, "sustain": 0},
+  "op3": {"level": 0.3, "ratio": 4, "fine": 0.02, "decay": 0.9, "sustain": 0, "release": 0.6},
+  "op5": {"level": 0.16, "ratio": 12, "fine": 0.5, "decay": 0.12, "sustain": 0},
+  "amp": {"attack": 0.001, "decay": 5, "sustain": 0, "release": 1.2},
+  "menv": {"decay": 0.01, "noise": 0.22},
+  "eq": {"low": -4, "high": 2},
+  "room": {"mix": 0.2, "time": 1.2, "size": 0.35},
+  "play": [
+    {"note": "C5", "at": 0, "for": 0.3, "velocity": 0.8},
+    {"note": "G5", "at": 0.4, "for": 0.3, "velocity": 0.6},
+    {"note": "E5", "at": 0.8, "for": 0.3, "velocity": 0.7},
+    {"note": "B4", "at": 1.2, "for": 0.3, "velocity": 0.6},
+    {"note": "D5", "at": 1.6, "for": 0.3, "velocity": 0.8},
+    {"note": "C6", "at": 2.1, "for": 0.5, "velocity": 0.9}
+  ]
+}

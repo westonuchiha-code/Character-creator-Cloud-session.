@@ -31,6 +31,7 @@
     "room": {"mix": 0.4, "time": 4, "size": 0.8, "dark": 0.3}
   },
   "about": "Four sounds on every key: a choir, bells, a wide pad and an engine far below",
+  "kind": "Atmosphere",
   "layers": [
     {
       "name": "Wide pad",

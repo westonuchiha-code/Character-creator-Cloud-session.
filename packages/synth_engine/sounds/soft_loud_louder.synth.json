@@ -17,6 +17,7 @@
     {"from": "velocity", "to": "room.mix", "by": 0.25, "through": "velocity"}
   ],
   "about": "A pluck; press harder and a stab joins in; harder still and there is a boom under it",
+  "kind": "Pluck",
   "layers": [
     {
       "name": "Hard stab",

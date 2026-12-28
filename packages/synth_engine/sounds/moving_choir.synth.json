@@ -2,6 +2,7 @@
   "format": "synth-sound/1",
   "name": "Moving choir",
   "about": "Voices that open their mouths by themselves while the space around them breathes",
+  "kind": "Voices",
   "voice": {"volume": -3, "unison": 3, "detune": 12, "spread": 0.85, "drift": 0.35, "velocity": 0.3},
   "osc1": {"level": 0},
   "morph": {"level": 0.8, "wave": "vowels", "place": 0.45},

@@ -2,6 +2,7 @@
   "format": "synth-sound/1",
   "name": "Talking robot",
   "about": "A buzz with a mouth: it says something else on every note",
+  "kind": "Voices",
   "voice": {"volume": -2, "notes": 1, "glide": 0.04, "velocity": 0.2},
   "osc1": {"wave": "saw", "level": 0.6},
   "osc2": {"wave": "pulse", "level": 0.45, "width": 0.2, "semis": -12},

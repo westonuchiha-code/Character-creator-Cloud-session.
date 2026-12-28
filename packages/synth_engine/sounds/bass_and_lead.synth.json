@@ -20,6 +20,7 @@
   "room": {"mix": 0.07, "time": 0.7, "size": 0.25},
   "zone": {"high": 54},
   "about": "A growling bass under the left hand and a singing lead under the right",
+  "kind": "Lead",
   "layers": [
     {
       "name": "Singing lead",

@@ -1,0 +1,24 @@
+{
+  "format": "synth-sound/1",
+  "name": "Turning mallets",
+  "about": "Struck metal bars with a slow turning tremolo",
+  "kind": "Bells",
+  "voice": {"volume": 8.4, "velocity": 0.5, "drift": 0.1},
+  "osc1": {"level": 0},
+  "fm": {"level": 0.9, "wiring": "three_pairs", "keys": 0.4},
+  "op1": {"level": 1, "decay": 3.5, "sustain": 0, "release": 1},
+  "op2": {"level": 0.15, "ratio": 4, "decay": 0.2, "sustain": 0, "velocity": 0.6},
+  "op3": {"level": 0.3, "ratio": 4, "decay": 0.9, "sustain": 0, "release": 0.5},
+  "op5": {"level": 0.12, "ratio": 10, "decay": 0.12, "sustain": 0},
+  "amp": {"attack": 0.001, "decay": 8, "sustain": 0, "release": 1},
+  "chop": {"depth": 0.45, "rate": 4.2},
+  "room": {"mix": 0.22, "time": 2},
+  "play": [
+    {"note": "C5", "at": 0, "for": 0.3, "velocity": 0.8},
+    {"note": "G5", "at": 0.4, "for": 0.3, "velocity": 0.6},
+    {"note": "E5", "at": 0.8, "for": 0.3, "velocity": 0.7},
+    {"note": "B4", "at": 1.2, "for": 0.3, "velocity": 0.6},
+    {"note": "D5", "at": 1.6, "for": 0.3, "velocity": 0.8},
+    {"note": "C6", "at": 2.1, "for": 0.5, "velocity": 0.9}
+  ]
+}

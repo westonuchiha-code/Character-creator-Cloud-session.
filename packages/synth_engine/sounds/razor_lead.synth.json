@@ -1,0 +1,24 @@
+{
+  "format": "synth-sound/1",
+  "name": "Razor lead",
+  "about": "Oscillator sync torn open on every note",
+  "kind": "Lead",
+  "voice": {"volume": -5.2, "notes": 1, "glide": 0.04},
+  "osc1": {"wave": "saw", "level": 0.25},
+  "osc2": {"wave": "saw", "level": 0.8, "semis": 7, "sync": "on"},
+  "filter": {"cutoff": 7000, "resonance": 0.15, "drive": 0.35, "keys": 0.5},
+  "amp": {"attack": 0.003, "decay": 0.5, "sustain": 0.75, "release": 0.12},
+  "menv": {"attack": 0.002, "decay": 0.7, "sustain": 0.25, "osc2": 26},
+  "lfo1": {"rate": 5.6, "fade": 0.6, "pitch": 0.2},
+  "dirt": {"drive": 8, "tone": 8000},
+  "echo": {"mix": 0.2, "time": 0.33, "feedback": 0.35},
+  "play": [
+    {"note": "E4", "at": 0, "for": 0.4, "velocity": 0.8},
+    {"note": "G4", "at": 0.4, "for": 0.2, "velocity": 0.7},
+    {"note": "A4", "at": 0.6, "for": 0.6, "velocity": 0.9},
+    {"note": "C5", "at": 1.25, "for": 0.2, "velocity": 0.7},
+    {"note": "B4", "at": 1.5, "for": 0.4, "velocity": 0.8},
+    {"note": "G4", "at": 2, "for": 0.4, "velocity": 0.7},
+    {"note": "D5", "at": 2.5, "for": 1.5, "velocity": 1}
+  ]
+}

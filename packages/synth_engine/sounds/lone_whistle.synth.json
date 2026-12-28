@@ -1,0 +1,23 @@
+{
+  "format": "synth-sound/1",
+  "name": "Lone whistle",
+  "about": "A sine with a little breath, as if whistled across a street",
+  "kind": "Lead",
+  "voice": {"volume": -2.9, "notes": 1, "glide": 0.07, "drift": 0.3, "velocity": 0.4},
+  "osc1": {"wave": "sine", "level": 0.8},
+  "mix": {"noise": 0.05, "colour": 0.9},
+  "filter": {"type": "smooth_low", "cutoff": 5200, "resonance": 0.1, "drive": 0},
+  "amp": {"attack": 0.05, "decay": 0.3, "sustain": 0.9, "release": 0.12},
+  "menv": {"attack": 0.001, "decay": 0.06, "pitch": -1.2, "noise": 0.05},
+  "lfo1": {"rate": 5.2, "fade": 0.45, "pitch": 0.28, "level": 0.12},
+  "room": {"mix": 0.25, "time": 1.8, "size": 0.5},
+  "play": [
+    {"note": "E4", "at": 0, "for": 0.4, "velocity": 0.8},
+    {"note": "G4", "at": 0.4, "for": 0.2, "velocity": 0.7},
+    {"note": "A4", "at": 0.6, "for": 0.6, "velocity": 0.9},
+    {"note": "C5", "at": 1.25, "for": 0.2, "velocity": 0.7},
+    {"note": "B4", "at": 1.5, "for": 0.4, "velocity": 0.8},
+    {"note": "G4", "at": 2, "for": 0.4, "velocity": 0.7},
+    {"note": "D5", "at": 2.5, "for": 1.5, "velocity": 1}
+  ]
+}

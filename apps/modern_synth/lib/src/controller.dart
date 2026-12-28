@@ -83,6 +83,7 @@ class SynthController extends ChangeNotifier {
   }) : _now = now ?? DateTime.now;
 
   final DateTime Function() _now;
+  bool _closed = false;
 
   final SynthOutput output;
   final AppStorage storage;
@@ -626,7 +627,46 @@ class SynthController extends ChangeNotifier {
     notifyListeners();
   }
 
+  // The notes that come with the sound, to hear what it is for.
+  final _demo = <Timer>[];
+
+  /// Whether they are being played.
+  bool get demo => _demo.isNotEmpty;
+
+  void playDemo() {
+    stopDemo();
+    Duration at(double s) => Duration(microseconds: (s * 1e6).round());
+    var end = 0.0;
+    for (final n in _patch.play) {
+      _demo
+        ..add(Timer(at(n.at), () => output.noteOn(n.key, n.velocity)))
+        // Just before its end, so that the same key can come right after.
+        ..add(
+          Timer(
+            at(math.max(n.at + 0.01, n.at + n.length - 0.005)),
+            () => output.noteOff(n.key),
+          ),
+        );
+      end = math.max(end, n.at + n.length);
+    }
+    if (_demo.isNotEmpty) _demo.add(Timer(at(end + 0.05), stopDemo));
+    notifyListeners();
+  }
+
+  void stopDemo() {
+    if (_demo.isEmpty) return;
+    for (final t in _demo) {
+      t.cancel();
+    }
+    _demo.clear();
+    for (final k in {for (final n in _patch.play) n.key}) {
+      if (!isDown(k)) output.noteOff(k);
+    }
+    if (!_closed) notifyListeners();
+  }
+
   void silence() {
+    stopDemo();
     _down.clear();
     _latched.clear();
     final now = _now();
@@ -767,6 +807,8 @@ class SynthController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _closed = true;
+    stopDemo();
     _keep?.cancel();
     _ready?.cancel();
     // What is still being made ready is no longer wanted.

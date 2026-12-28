@@ -2,6 +2,7 @@
   "format": "synth-sound/1",
   "name": "Round bass",
   "about": "Fat and close: a snap at the front, a driven filter closing under it",
+  "kind": "Bass",
   "voice": {"volume": -2.5, "notes": 1, "glide": 0.05, "drift": 0.25, "velocity": 0.4},
   "osc1": {"wave": "saw", "level": 0.75},
   "osc2": {"wave": "pulse", "level": 0.5, "cents": -8, "width": 0.36},

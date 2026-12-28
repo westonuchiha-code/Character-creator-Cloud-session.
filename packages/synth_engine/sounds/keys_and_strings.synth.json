@@ -17,6 +17,7 @@
   "ensemble": {"mix": 0.25, "rate": 0.5, "depth": 0.35},
   "room": {"mix": 0.16, "time": 1.8, "size": 0.45, "dark": 0.5},
   "about": "An electric piano with strings that swell up behind it",
+  "kind": "Keys",
   "layers": [
     {
       "name": "Strings",

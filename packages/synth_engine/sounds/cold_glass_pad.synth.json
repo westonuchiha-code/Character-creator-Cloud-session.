@@ -1,0 +1,29 @@
+{
+  "format": "synth-sound/1",
+  "name": "Cold glass",
+  "about": "Thin, clear and very wide, like light through ice",
+  "kind": "Pad",
+  "voice": {"volume": -5.5, "unison": 2, "detune": 10, "spread": 1, "velocity": 0.3},
+  "osc1": {"level": 0},
+  "morph": {"level": 0.8, "wave": "glass", "place": 0.3},
+  "osc2": {"wave": "triangle", "level": 0.2, "semis": 12},
+  "filter": {"type": "smooth_low", "cutoff": 5200, "keys": 0.5},
+  "amp": {"attack": 1.2, "decay": 3, "sustain": 0.85, "release": 3},
+  "lfo1": {"shape": "wander", "rate": 0.2},
+  "phaser": {"mix": 0.2, "rate": 0.1},
+  "room": {"mix": 0.42, "time": 6, "size": 0.9, "shimmer": 0.25},
+  "links": [
+    {"from": "lfo1", "to": "morph.place", "by": 0.3}
+  ],
+  "play": [
+    {"note": "C3", "at": 0, "for": 3.2, "velocity": 0.7},
+    {"note": "G3", "at": 0.02, "for": 3.2, "velocity": 0.7},
+    {"note": "Bb3", "at": 0.04, "for": 3.2, "velocity": 0.7},
+    {"note": "D4", "at": 0.06, "for": 3.2, "velocity": 0.7},
+    {"note": "Eb4", "at": 0.08, "for": 3.2, "velocity": 0.7},
+    {"note": "Ab2", "at": 3.4, "for": 3.2, "velocity": 0.7},
+    {"note": "Eb3", "at": 3.42, "for": 3.2, "velocity": 0.7},
+    {"note": "C4", "at": 3.44, "for": 3.2, "velocity": 0.7},
+    {"note": "G4", "at": 3.46, "for": 3.2, "velocity": 0.7}
+  ]
+}

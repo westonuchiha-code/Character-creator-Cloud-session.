@@ -2,6 +2,7 @@
   "format": "synth-sound/1",
   "name": "Spinning organ",
   "about": "An organ whose speaker spins up while you hold the keys",
+  "kind": "Organ",
   "voice": {"volume": -11, "notes": 12, "velocity": 0},
   "osc1": {"level": 0},
   "fm": {"level": 0.9, "wiring": "six_tones"},

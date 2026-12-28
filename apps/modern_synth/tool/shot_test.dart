@@ -11,6 +11,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:modern_synth/src/ui/controls.dart';
 import 'package:modern_synth/src/ui/look.dart';
 import 'package:modern_synth/src/ui/sound_menu.dart';
+import 'package:modern_synth/src/ui/sounds_page.dart';
 import 'package:synth_engine/synth_engine.dart';
 
 import '../test/support.dart';
@@ -155,6 +156,29 @@ void main() {
       await _save(tester, out, 'rec_empty_$where');
       await b.close();
     });
+    testWidgets('sounds_$where', (tester) async {
+      final b = await open(tester, size, pixels);
+      await tester.runAsync(ReadySound.all);
+      await tester.tap(find.byKey(const ValueKey('menu')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('menu:sounds')));
+      for (var i = 0; i < 20; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 25)),
+        );
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      await tester.tap(find.byKey(const ValueKey('sound:finger_bass')));
+      for (var i = 0; i < 6; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 25)),
+        );
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      await _save(tester, out, 'sounds_$where');
+      await b.close();
+    });
+
     testWidgets('menu_$where', (tester) async {
       final b = await open(tester, size, pixels);
       await tester.tap(find.byKey(const ValueKey('menu')));

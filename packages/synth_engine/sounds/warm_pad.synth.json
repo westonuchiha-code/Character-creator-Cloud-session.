@@ -2,6 +2,7 @@
   "format": "synth-sound/1",
   "name": "Warm pad",
   "about": "Slow, wide and soft: detuned saws opening gently, the ensemble round them",
+  "kind": "Pad",
   "voice": {"volume": -7.5, "unison": 3, "detune": 15, "spread": 0.9, "drift": 0.55, "velocity": 0.3},
   "osc1": {"wave": "saw", "level": 0.6},
   "osc2": {"wave": "saw", "level": 0.5, "cents": 7},

@@ -1,0 +1,25 @@
+{
+  "format": "synth-sound/1",
+  "name": "Bubble machine",
+  "about": "Round, wet blips jumping about on their own",
+  "kind": "Patterns",
+  "voice": {"volume": 8.1, "velocity": 0.4},
+  "osc1": {"wave": "sine", "level": 0.8},
+  "filter": {"type": "smooth_low", "cutoff": 5000},
+  "amp": {"attack": 0.002, "decay": 0.14, "sustain": 0, "release": 0.08},
+  "menv": {"attack": 0.06, "decay": 0.05, "pitch": 9},
+  "tempo": {"bpm": 118},
+  "arp": {"mode": "random", "length": "1/16", "octaves": 3, "chance": 0.75, "swing": 0.3},
+  "seq": {"touch": [1, 0.6, 0.8, 0.5]},
+  "echo": {"mix": 0.2, "sync": "1/8", "feedback": 0.3},
+  "room": {"mix": 0.16, "time": 1},
+  "links": [
+    {"from": "chance", "to": "menv.pitch", "by": 0.06}
+  ],
+  "play": [
+    {"note": "A2", "at": 0, "for": 4, "velocity": 0.85},
+    {"note": "C3", "at": 0, "for": 4, "velocity": 0.85},
+    {"note": "E3", "at": 0, "for": 4, "velocity": 0.85},
+    {"note": "G3", "at": 0, "for": 4, "velocity": 0.85}
+  ]
+}

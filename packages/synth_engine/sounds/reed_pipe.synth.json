@@ -1,0 +1,21 @@
+{
+  "format": "synth-sound/1",
+  "name": "Reed pipe",
+  "about": "Nasal and plaintive, from a hillside somewhere",
+  "kind": "Winds",
+  "voice": {"volume": 4.0, "notes": 1, "glide": 0.03, "velocity": 0.4, "drift": 0.3},
+  "osc1": {"wave": "pulse", "level": 0.6, "width": 0.14},
+  "filter": {"type": "smooth_band", "cutoff": 1300, "resonance": 0.15, "keys": 0.5},
+  "amp": {"attack": 0.03, "decay": 0.3, "sustain": 0.9, "release": 0.07},
+  "menv": {"decay": 0.07, "pitch": -1.5},
+  "lfo1": {"rate": 5.6, "fade": 0.4, "pitch": 0.17},
+  "room": {"mix": 0.24, "time": 1.8},
+  "play": [
+    {"note": "E4", "at": 0, "for": 0.5, "velocity": 0.7},
+    {"note": "G4", "at": 0.55, "for": 0.3, "velocity": 0.7},
+    {"note": "A4", "at": 0.9, "for": 0.8, "velocity": 0.9},
+    {"note": "C5", "at": 1.75, "for": 0.3, "velocity": 0.7},
+    {"note": "B4", "at": 2.1, "for": 0.6, "velocity": 0.8},
+    {"note": "E5", "at": 2.75, "for": 1.6, "velocity": 0.95}
+  ]
+}

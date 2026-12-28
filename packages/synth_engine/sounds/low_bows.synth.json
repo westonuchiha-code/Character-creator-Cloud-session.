@@ -1,0 +1,29 @@
+{
+  "format": "synth-sound/1",
+  "name": "Low bows",
+  "about": "Deep and grave; hold a key and it digs in",
+  "kind": "Strings",
+  "voice": {"volume": -6.3, "unison": 3, "detune": 11, "drift": 0.45, "velocity": 0.4},
+  "osc1": {"wave": "saw", "level": 0.6},
+  "osc2": {"wave": "pulse", "level": 0.25, "width": 0.3},
+  "osc3": {"wave": "saw", "level": 0.35, "semis": -12},
+  "filter": {"cutoff": 750, "resonance": 0.1, "drive": 0.35, "envelope": 1.6, "velocity": 0.8},
+  "amp": {"attack": 0.13, "decay": 1, "sustain": 0.9, "release": 0.4},
+  "fenv": {"attack": 0.7, "decay": 2, "sustain": 0.6},
+  "lfo1": {"rate": 4.6, "fade": 0.9, "pitch": 0.09},
+  "room": {"mix": 0.24, "time": 2.4, "size": 0.7},
+  "play": [
+    {"note": "C3", "at": 0, "for": 1.6, "velocity": 0.7},
+    {"note": "G3", "at": 0.02, "for": 1.6, "velocity": 0.7},
+    {"note": "E4", "at": 0.04, "for": 1.6, "velocity": 0.7},
+    {"note": "C5", "at": 0.06, "for": 1.6, "velocity": 0.7},
+    {"note": "A2", "at": 1.7, "for": 1.6, "velocity": 0.7},
+    {"note": "E3", "at": 1.72, "for": 1.6, "velocity": 0.7},
+    {"note": "C4", "at": 1.74, "for": 1.6, "velocity": 0.7},
+    {"note": "A4", "at": 1.76, "for": 1.6, "velocity": 0.7},
+    {"note": "F2", "at": 3.4, "for": 2, "velocity": 0.7},
+    {"note": "C4", "at": 3.42, "for": 2, "velocity": 0.7},
+    {"note": "F4", "at": 3.44, "for": 2, "velocity": 0.7},
+    {"note": "A4", "at": 3.46, "for": 2, "velocity": 0.7}
+  ]
+}

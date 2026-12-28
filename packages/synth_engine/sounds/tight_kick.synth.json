@@ -1,0 +1,20 @@
+{
+  "format": "synth-sound/1",
+  "name": "Tight kick",
+  "about": "Short and hard, with a click that gets through anything",
+  "kind": "Drums",
+  "voice": {"volume": 0.3, "notes": 1, "drift": 0, "velocity": 0.5},
+  "osc1": {"wave": "sine", "level": 1},
+  "filter": {"type": "smooth_low", "cutoff": 12000},
+  "amp": {"attack": 0.001, "decay": 0.2, "sustain": 0, "release": 0.06},
+  "menv": {"attack": 0.001, "decay": 0.03, "pitch": 48, "noise": 0.35},
+  "dirt": {"drive": 11, "tone": 7000},
+  "squeeze": {"much": 0.4, "attack": 0.01},
+  "play": [
+    {"note": "C2", "at": 0, "for": 0.3, "velocity": 1},
+    {"note": "C2", "at": 0.5, "for": 0.3, "velocity": 0.8},
+    {"note": "C2", "at": 1, "for": 0.3, "velocity": 1},
+    {"note": "C2", "at": 1.25, "for": 0.2, "velocity": 0.6},
+    {"note": "C2", "at": 1.5, "for": 0.3, "velocity": 1}
+  ]
+}

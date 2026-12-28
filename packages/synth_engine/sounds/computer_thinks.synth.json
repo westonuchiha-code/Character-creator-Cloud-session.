@@ -1,0 +1,21 @@
+{
+  "format": "synth-sound/1",
+  "name": "Computer thinking",
+  "about": "Beeps to itself while you wait",
+  "kind": "Machines",
+  "voice": {"volume": 6.0, "notes": 1, "drift": 0},
+  "osc1": {"wave": "sine", "level": 0.7},
+  "osc2": {"wave": "pulse", "level": 0.12, "semis": 12},
+  "filter": {"type": "smooth_low", "cutoff": 6000},
+  "amp": {"attack": 0.001, "decay": 0.05, "sustain": 0.5, "release": 0.02},
+  "tempo": {"bpm": 150},
+  "arp": {"mode": "together", "length": "1/16", "gate": 0.5, "chance": 0.75},
+  "seq": {"touch": [1, 0.7, 0.8, 0.6]},
+  "room": {"mix": 0.12, "time": 0.5, "size": 0.2},
+  "links": [
+    {"from": "chance", "to": "voice.tune", "by": 0.35}
+  ],
+  "play": [
+    {"note": "C5", "at": 0, "for": 3, "velocity": 0.9}
+  ]
+}

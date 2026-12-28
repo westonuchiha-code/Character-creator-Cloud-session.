@@ -1,0 +1,23 @@
+{
+  "format": "synth-sound/1",
+  "name": "Breath flute",
+  "about": "A soft synthetic flute with air around the note",
+  "kind": "Winds",
+  "voice": {"volume": 1.2, "notes": 1, "glide": 0.02, "velocity": 0.45, "drift": 0.3},
+  "osc1": {"wave": "triangle", "level": 0.65},
+  "osc2": {"wave": "sine", "level": 0.2, "semis": 12},
+  "mix": {"noise": 0.09, "colour": 0.75},
+  "filter": {"type": "smooth_low", "cutoff": 3200, "velocity": 1, "keys": 0.6},
+  "amp": {"attack": 0.045, "decay": 0.3, "sustain": 0.85, "release": 0.12},
+  "menv": {"decay": 0.09, "noise": 0.22, "pitch": -0.4},
+  "lfo1": {"rate": 5, "fade": 0.55, "pitch": 0.1, "level": 0.12},
+  "room": {"mix": 0.26, "time": 2.2},
+  "play": [
+    {"note": "E4", "at": 0, "for": 0.5, "velocity": 0.7},
+    {"note": "G4", "at": 0.55, "for": 0.3, "velocity": 0.7},
+    {"note": "A4", "at": 0.9, "for": 0.8, "velocity": 0.9},
+    {"note": "C5", "at": 1.75, "for": 0.3, "velocity": 0.7},
+    {"note": "B4", "at": 2.1, "for": 0.6, "velocity": 0.8},
+    {"note": "E5", "at": 2.75, "for": 1.6, "velocity": 0.95}
+  ]
+}

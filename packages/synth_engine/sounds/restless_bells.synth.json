@@ -2,6 +2,7 @@
   "format": "synth-sound/1",
   "name": "Restless bells",
   "about": "The same few notes, struck a little differently every time",
+  "kind": "Bells",
   "voice": {"volume": -1, "drift": 0.2, "velocity": 0.4, "notes": 12},
   "osc1": {"level": 0},
   "fm": {"level": 0.8, "wiring": "three_pairs", "keys": 0.2},

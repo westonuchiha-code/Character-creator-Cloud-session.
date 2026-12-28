@@ -1,0 +1,30 @@
+{
+  "format": "synth-sound/1",
+  "name": "One singer",
+  "about": "A single made-up voice that slides between notes; the wheel changes the vowel",
+  "kind": "Voices",
+  "voice": {"volume": 0.5, "notes": 1, "glide": 0.08, "drift": 0.4, "velocity": 0.4},
+  "osc1": {"wave": "saw", "level": 0.55},
+  "mix": {"noise": 0.03, "colour": 0.8},
+  "filter": {"type": "smooth_low", "cutoff": 4200},
+  "amp": {"attack": 0.06, "decay": 0.5, "sustain": 0.9, "release": 0.18},
+  "lfo1": {"rate": 5.4, "fade": 0.35, "pitch": 0.28},
+  "vowel": {"mix": 0.95, "place": 0.15},
+  "menv": {"attack": 0.25, "decay": 0.6, "sustain": 0.2},
+  "echo": {"mix": 0.12, "time": 0.35},
+  "room": {"mix": 0.28, "time": 2.4},
+  "links": [
+    {"from": "wheel", "to": "vowel.place", "by": 0.8},
+    {"from": "menv", "to": "vowel.place", "by": 0.25}
+  ],
+  "play": [
+    {"note": "C3", "at": 0, "for": 2, "velocity": 0.7},
+    {"note": "G3", "at": 0.02, "for": 2, "velocity": 0.7},
+    {"note": "C4", "at": 0.04, "for": 2, "velocity": 0.7},
+    {"note": "E4", "at": 0.06, "for": 2, "velocity": 0.7},
+    {"note": "F3", "at": 2.1, "for": 2, "velocity": 0.7},
+    {"note": "A3", "at": 2.12, "for": 2, "velocity": 0.7},
+    {"note": "C4", "at": 2.14, "for": 2, "velocity": 0.7},
+    {"note": "F4", "at": 2.16, "for": 2, "velocity": 0.7}
+  ]
+}

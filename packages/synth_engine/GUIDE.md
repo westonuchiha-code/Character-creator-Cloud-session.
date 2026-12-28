@@ -38,12 +38,32 @@ It prints one line for each file:
 A mistake in a sound file (a name that doesn't exist, a value out of
 range) stops it with a message that says what would be right.
 
+## Ready sounds
+
+`sounds/sounds.json` lists every ready sound on a line of its own: its file
+(`sounds/<id>.synth.json`), name, kind and what it is like. Look for one there
+before starting from nothing:
+
+    grep -i '"kind":"Bass"' sounds/sounds.json
+    dart run synth_engine:synth sounds/coin_up.synth.json --out /tmp/coin.wav
+
+Without `--notes` each plays what shows it off; a game effect plays itself once,
+at its own length. Other notes and lengths give other versions of it, and `--set`
+changes it further. Kinds: Bass, Lead, Keys, Pluck, Bells, Pad, Strings, Brass, Organ, Voices, Winds, Patterns, Drums, Game effects, Machines, Atmosphere.
+
+The drums play their own drum on C4 (kicks on C2). `four_piece_kit` has a kick
+below C3, a snare on C3 to B3, a closed hat on C4 to B4 and an open one above.
+
+After adding a file, or changing a name, kind or description:
+`dart run tool/sounds.dart`.
+
 ## A sound file
 
     {
       "format": "synth-sound/1",
       "name": "Round bass",
       "about": "what it is, in plain words",
+      "kind": "Bass",
       "osc1": {"wave": "saw", "level": 0.75},
       "filter": {"cutoff": 620, "envelope": 3.6},
       "play": [{"note": "E1", "at": 0, "for": 0.5, "velocity": 0.9}]

@@ -1,0 +1,17 @@
+{
+  "format": "synth-sound/1",
+  "name": "Running low",
+  "about": "A small worried blink",
+  "kind": "Game effects",
+  "voice": {"volume": 2.8, "notes": 1, "drift": 0},
+  "osc1": {"wave": "sine", "level": 0.8},
+  "osc2": {"wave": "pulse", "level": 0.12},
+  "filter": {"type": "smooth_low", "cutoff": 6000},
+  "amp": {"attack": 0.002, "decay": 0.06, "sustain": 0.9, "release": 0.02},
+  "tempo": {"bpm": 140},
+  "arp": {"mode": "together", "length": "1/16", "gate": 0.5},
+  "seq": {"touch": [1, 0, 0.8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "shift": [0, 0, -2]},
+  "play": [
+    {"note": "A5", "at": 0, "for": 0.5, "velocity": 0.9}
+  ]
+}

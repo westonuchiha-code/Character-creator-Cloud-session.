@@ -1,0 +1,24 @@
+{
+  "format": "synth-sound/1",
+  "name": "Rubber bass",
+  "about": "Bounces: the pitch and the filter both spring back on every note",
+  "kind": "Bass",
+  "voice": {"volume": 6.1, "notes": 1, "glide": 0.05},
+  "osc1": {"wave": "saw", "level": 0.7},
+  "osc2": {"wave": "pulse", "level": 0.25, "semis": -12, "width": 0.4},
+  "filter": {"cutoff": 560, "resonance": 0.45, "drive": 0.35, "envelope": 2.6, "velocity": 1},
+  "amp": {"attack": 0.002, "decay": 0.5, "sustain": 0.4, "release": 0.07},
+  "fenv": {"attack": 0.03, "decay": 0.2, "sustain": 0.05},
+  "menv": {"decay": 0.09, "pitch": -5},
+  "play": [
+    {"note": "E1", "at": 0, "for": 0.4, "velocity": 0.9},
+    {"note": "E1", "at": 0.5, "for": 0.2, "velocity": 0.6},
+    {"note": "G1", "at": 0.75, "for": 0.22, "velocity": 0.8},
+    {"note": "A1", "at": 1, "for": 0.7, "velocity": 1},
+    {"note": "E2", "at": 1.75, "for": 0.2, "velocity": 0.7},
+    {"note": "D2", "at": 2, "for": 0.4, "velocity": 0.9},
+    {"note": "B1", "at": 2.5, "for": 0.2, "velocity": 0.7},
+    {"note": "A1", "at": 2.75, "for": 0.2, "velocity": 0.6},
+    {"note": "E1", "at": 3, "for": 1, "velocity": 1}
+  ]
+}
