@@ -26,6 +26,7 @@ import 'parts/kit.dart' show lampLidsId;
 import 'parts/service.dart';
 import 'parts/tyres.dart' as tyres show tyreLean;
 import 'parts/tyres.dart' hide tyreLean;
+import 'parts/derby.dart' show DerbyFit;
 import 'parts/weapons.dart' show MountedWeapon;
 import 'parts/wheels.dart' show WheelSpec, tyreDrops, tyrePieceOf;
 import 'pose.dart';
@@ -291,6 +292,7 @@ class CarModel {
     required this.mounts,
     this.movers = const [],
     this.weapons = const [],
+    this.derby = DerbyFit.none,
     this.windows = const [],
     this.shownWith = const {},
     this.page,
@@ -397,6 +399,10 @@ class CarModel {
   /// The weapons on it (parts/weapons.dart), each with its joints,
   /// muzzles and limits.
   final List<MountedWeapon> weapons;
+
+  /// The derby parts on it (parts/derby.dart): pipe mouths, what is held
+  /// shut.
+  final DerbyFit derby;
 
   /// What opens (empty for a grey box).
   final List<CarMover> movers;
@@ -914,6 +920,13 @@ class Car {
       if (p.bay) _named[p.name]?.visible = bay;
       if (model.shownWith[p.base ?? p.name] case final id?) {
         _named[p.name]?.visible = pose.of(id) > 0;
+      }
+    }
+    // (Chains over a lid are off while it is open.)
+    if (model.derby.keepsShut.isNotEmpty) {
+      final shut = model.derby.keepsShut.every((id) => pose.of(id) <= 0);
+      for (final MapEntry(key: name, value: n) in _named.entries) {
+        if (name.startsWith('derby.chains')) n.visible = shut;
       }
     }
   }

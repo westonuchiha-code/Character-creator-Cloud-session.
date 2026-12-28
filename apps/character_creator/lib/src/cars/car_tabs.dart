@@ -697,6 +697,27 @@ final List<CarCategory> carCategories = [
     ],
     const ['weapons'],
   ),
+  CarCategory(
+    'derby',
+    'Derby',
+    Icons.sports_motorsports_outlined,
+    [
+      CarPage(
+        'Derby parts',
+        'full',
+        (c) => [
+          ?_slot(c, BonnetStacks.slot, 'full'),
+          ?_slot(c, NumberBoard.slot, 'full'),
+          if (NumberBoard.of(c.d) != NumberBoard.none) ...[
+            _text(c, CarTexts.number),
+            ..._colours(c, const ['number1', 'number2']),
+          ],
+          ?_slot(c, BonnetChains.slot, 'full'),
+        ],
+      ),
+    ],
+    const ['derby'],
+  ),
 ];
 
 // ------------------------------------------------------------ damage
@@ -886,11 +907,14 @@ bool carColourShows(CarDesign d, String id) => switch (id) {
   'livery2' => Livery.of(d).colours >= 2,
   'livery3' => Livery.of(d).colours >= 3,
   // (The other numbers are black, white or silver.)
-  'number1' || 'number2' => const {
-    RaceNumber.disc,
-    RaceNumber.board,
-    RaceNumber.shadowed,
-  }.contains(RaceNumber.of(d)),
+  'number1' || 'number2' =>
+    NumberBoard.of(d) != NumberBoard.none ||
+        const {
+          RaceNumber.disc,
+          RaceNumber.board,
+          RaceNumber.shadowed,
+          RaceNumber.sprayed,
+        }.contains(RaceNumber.of(d)),
   'wrap1' || 'wrap2' => !const {
     WrapStyle.none,
     WrapStyle.picture,

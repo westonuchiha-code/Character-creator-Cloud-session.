@@ -267,6 +267,10 @@ Uint32List _paint(WeaponFinish f) {
   return px;
 }
 
+/// The finish [f]'s texels, new (derby_paint.dart paints its own under
+/// them).
+Uint32List weaponPixels(WeaponFinish f) => _paint(f);
+
 /// The picture of the finish [f] (`tex:<id>` as a piece's `room`).
 String registerWeaponTexture(WeaponFinish f) {
   final id = weaponTexture(f);
