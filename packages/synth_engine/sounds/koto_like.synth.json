@@ -13,7 +13,9 @@
   "phaser": {"mix": 0.12, "rate": 0.1},
   "room": {"mix": 0.18, "time": 1.6},
   "links": [
-    {"from": "wheel", "to": "voice.tune", "by": 0.04}
+    {"from": "wheel", "to": "voice.tune", "by": 0.04},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "echo.mix", "by": 0.35}
   ],
   "play": [
     {"note": "A3", "at": 0, "for": 0.2, "velocity": 0.8},

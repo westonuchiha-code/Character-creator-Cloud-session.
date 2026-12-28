@@ -20,6 +20,10 @@
   "dirt": {"drive": 9, "tone": 11000},
   "eq": {"low": 1, "mid": 2.5, "midFreq": 1300, "high": 5},
   "room": {"mix": 0.07, "time": 0.7, "size": 0.25},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "dirt.drive", "by": 0.3}
+  ],
   "play": [
     {"note": "E1", "at": 0, "for": 0.35, "velocity": 0.8},
     {"note": "E1", "at": 0.5, "for": 0.2, "velocity": 0.9},

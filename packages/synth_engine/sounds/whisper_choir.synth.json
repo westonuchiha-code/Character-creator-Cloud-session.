@@ -16,7 +16,9 @@
   "links": [
     {"from": "finger", "to": "filter.cutoff", "by": 0.18},
     {"from": "lfo2", "to": "vowel.place", "by": 0.5},
-    {"from": "chance", "to": "voice.tune", "by": 0.1}
+    {"from": "chance", "to": "voice.tune", "by": 0.1},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "vowel.place", "by": 0.35}
   ],
   "play": [
     {"note": "C3", "at": 0, "for": 2, "velocity": 0.7},

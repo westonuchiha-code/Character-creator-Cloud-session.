@@ -9,6 +9,10 @@
   "filter": {"type": "smooth_low", "cutoff": 9000},
   "amp": {"attack": 0.001, "decay": 0.035, "sustain": 0, "release": 0.02},
   "menv": {"decay": 0.006, "pitch": 7},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
   "play": [
     {"note": "C6", "at": 0, "for": 0.03, "velocity": 1}
   ]

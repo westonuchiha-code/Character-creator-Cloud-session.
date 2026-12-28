@@ -16,7 +16,9 @@
   "menv": {"decay": 0.02, "noise": 0.7},
   "room": {"mix": 0.2, "time": 1.2},
   "links": [
-    {"from": "chance", "to": "voice.tune", "by": 0.03}
+    {"from": "chance", "to": "voice.tune", "by": 0.03},
+    {"from": "padx", "to": "fm.depth", "by": 0.3},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
   ],
   "play": [
     {"note": "C5", "at": 0, "for": 0.7, "velocity": 1}

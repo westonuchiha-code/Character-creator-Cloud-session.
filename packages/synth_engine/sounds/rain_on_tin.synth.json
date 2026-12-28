@@ -15,6 +15,10 @@
   "seq": {"touch": [1, 0.5, 0.7, 0.4, 0.9, 0.5, 0.6, 0.8]},
   "echo": {"mix": 0.3, "sync": "1/8d", "feedback": 0.5},
   "room": {"mix": 0.3, "time": 3},
+  "links": [
+    {"from": "padx", "to": "fm.depth", "by": 0.3},
+    {"from": "pady", "to": "echo.mix", "by": 0.35}
+  ],
   "play": [
     {"note": "A2", "at": 0, "for": 4, "velocity": 0.85},
     {"note": "C3", "at": 0, "for": 4, "velocity": 0.85},

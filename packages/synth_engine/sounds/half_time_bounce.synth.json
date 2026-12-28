@@ -12,6 +12,10 @@
   "tempo": {"bpm": 90},
   "arp": {"mode": "together", "length": "1/16", "swing": 0.55, "gate": 0.8},
   "seq": {"touch": [1, 0, 0, 0.7, 0, 0.6, 0.9, 0, 0, 0, 1, 0, 0.7, 0, 0.8, 0.5], "shift": [0, 0, 0, 0, 0, 10, 12, 0, 0, 0, -2, 0, 0, 0, 3, 5], "tie": [0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0]},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "echo.mix", "by": 0.35}
+  ],
   "play": [
     {"note": "A2", "at": 0, "for": 4, "velocity": 0.85},
     {"note": "C3", "at": 0, "for": 4, "velocity": 0.85},

@@ -444,7 +444,10 @@ class _WavDialogState extends State<WavDialog> {
                   if (_key + n < 128)
                     PlayedNote(_key + n, 0, _lengths[_length]),
               ],
-        gestures: _mine ? _playedMoves : const [],
+        gestures: _mine
+            ? _playedMoves
+            // As it is heard: the wheel stays where it is left.
+            : [if (widget.c.wheel != 0) Gesture(0, Hand.wheel, widget.c.wheel)],
         loop: _mine || _loop == 0 ? null : barSeconds(widget.c.patch, _loop),
         versions: _versions,
         apart: _apart,

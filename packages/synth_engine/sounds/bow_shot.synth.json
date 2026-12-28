@@ -11,6 +11,10 @@
   "amp": {"attack": 0.001, "decay": 0.2, "sustain": 0, "release": 0.09},
   "menv": {"decay": 0.05, "pitch": 7},
   "lfo1": {"rate": 34, "pitch": 1.2, "level": 0.4},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
   "play": [
     {"note": "C3", "at": 0, "for": 0.1, "velocity": 1}
   ]

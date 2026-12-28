@@ -10,6 +10,10 @@
   "menv": {"decay": 0.03, "pitch": 32, "noise": 0.6},
   "crush": {"mix": 0.45, "rate": 12000, "bits": 7},
   "dirt": {"drive": 12, "tone": 4500},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
   "play": [
     {"note": "C2", "at": 0, "for": 0.3, "velocity": 1},
     {"note": "C2", "at": 0.5, "for": 0.3, "velocity": 0.8},

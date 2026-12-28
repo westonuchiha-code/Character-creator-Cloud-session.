@@ -13,7 +13,9 @@
   "filter": {"type": "smooth_high", "cutoff": 1500, "keys": 0},
   "amp": {"attack": 0.001, "decay": 0.07, "sustain": 0, "release": 0.04},
   "links": [
-    {"from": "chance", "to": "voice.tune", "by": 0.08}
+    {"from": "chance", "to": "voice.tune", "by": 0.08},
+    {"from": "padx", "to": "fm.depth", "by": 0.3},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
   ],
   "play": [
     {"note": "C4", "at": 0, "for": 0.05, "velocity": 0.9},

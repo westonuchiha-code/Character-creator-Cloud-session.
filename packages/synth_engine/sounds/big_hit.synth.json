@@ -15,6 +15,10 @@
   "dirt": {"drive": 12, "tone": 11000},
   "eq": {"low": 0, "mid": 2, "midFreq": 900, "high": 5},
   "room": {"mix": 0.36, "time": 4.2, "size": 0.95, "dark": 0.35, "wait": 0.02},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
   "play": [
     {"note": "D1", "at": 0, "for": 2.2, "velocity": 1},
     {"note": "D2", "at": 0.012, "for": 2, "velocity": 1},

@@ -11,6 +11,10 @@
   "amp": {"attack": 1.8, "decay": 1, "sustain": 0.85, "release": 2.4},
   "lfo1": {"shape": "wander", "rate": 0.5, "pitch": 0.8, "filter": 1.2, "level": 0.5},
   "room": {"mix": 0.45, "time": 4.5, "dark": 0.5},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.14},
+    {"from": "pady", "to": "room.mix", "by": 0.4}
+  ],
   "layers": [
     {
       "name": "Wood",
@@ -19,7 +23,7 @@
       "filter": {"type": "smooth_band", "cutoff": 950, "resonance": 0.35, "keys": 0},
       "amp": {"attack": 0.08, "decay": 0.5, "sustain": 0.3, "release": 0.15},
       "lfo1": {"shape": "wander", "rate": 4, "pitch": 7, "level": 0.6},
-      "links": [{"from": "chance", "to": "voice.tune", "by": 0.25}, {"from": "chance", "to": "osc1.pan", "by": 0.8}],
+      "links": [{"from": "chance", "to": "voice.tune", "by": 0.25}, {"from": "chance", "to": "osc1.pan", "by": 0.8}, {"from": "padx", "to": "filter.cutoff", "by": 0.14}, {"from": "pady", "to": "room.mix", "by": 0.4}],
       "room": {"mix": 0.4, "time": 2},
       "tempo": {"bpm": 50},
       "arp": {"mode": "together", "length": "1/8", "gate": 1.4, "chance": 0.3}

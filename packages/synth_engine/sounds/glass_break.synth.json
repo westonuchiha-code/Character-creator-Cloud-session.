@@ -20,7 +20,9 @@
   "links": [
     {"from": "chance", "to": "voice.tune", "by": 0.3},
     {"from": "chance", "to": "filter.cutoff", "by": 0.15},
-    {"from": "chance", "to": "fm.pan", "by": 0.5}
+    {"from": "chance", "to": "fm.pan", "by": 0.5},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
   ],
   "play": [
     {"note": "C5", "at": 0, "for": 0.9, "velocity": 1}

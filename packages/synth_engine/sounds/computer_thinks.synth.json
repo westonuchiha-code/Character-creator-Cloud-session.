@@ -13,7 +13,9 @@
   "seq": {"touch": [1, 0.7, 0.8, 0.6]},
   "room": {"mix": 0.12, "time": 0.5, "size": 0.2},
   "links": [
-    {"from": "chance", "to": "voice.tune", "by": 0.35}
+    {"from": "chance", "to": "voice.tune", "by": 0.35},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
   ],
   "play": [
     {"note": "C5", "at": 0, "for": 3, "velocity": 0.9}

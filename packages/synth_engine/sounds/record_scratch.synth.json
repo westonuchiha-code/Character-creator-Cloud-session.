@@ -11,6 +11,10 @@
   "amp": {"attack": 0.012, "decay": 0.16, "sustain": 0.25, "release": 0.04},
   "menv": {"attack": 0.05, "decay": 0.08, "pitch": 19},
   "crush": {"mix": 0.3, "rate": 15000, "bits": 8},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
   "play": [
     {"note": "C4", "at": 0, "for": 0.14, "velocity": 1},
     {"note": "E4", "at": 0.25, "for": 0.1, "velocity": 0.8},

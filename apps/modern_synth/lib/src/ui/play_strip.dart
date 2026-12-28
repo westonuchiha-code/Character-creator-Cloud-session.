@@ -8,6 +8,7 @@ import 'package:synth_engine/synth_engine.dart' show noteName;
 
 import '../controller.dart';
 import 'look.dart';
+import 'touch_pad.dart';
 import 'watch.dart';
 
 /// The lowest key shown for an octave setting, with [octaves] on screen.
@@ -36,6 +37,9 @@ class _PlayStripState extends State<PlayStrip> {
   final _keys = ValueNotifier<int>(0);
 
   SynthController get _c => widget.c;
+
+  /// Whether the touch pad is shown.
+  bool _pad = false;
 
   @override
   void initState() {
@@ -146,6 +150,47 @@ class _PlayStripState extends State<PlayStrip> {
     ),
   );
 
+  Widget _padButton() => _Button(
+    key: const ValueKey('show-pad'),
+    tip: 'Touch pad: one finger moves two things',
+    lit: _pad,
+    onTap: () => setState(() => _pad = !_pad),
+    child: FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Text(
+        'PAD',
+        style: Look.heading.copyWith(color: _pad ? Look.gold : Look.dim),
+      ),
+    ),
+  );
+
+  /// The keys, and the pad beside them, above them or, where there is room
+  /// for only one, in their place.
+  Widget _surface() => LayoutBuilder(
+    builder: (context, box) {
+      if (!_pad) return _keyboard();
+      final pad = TouchPad(c: _c);
+      if (box.maxWidth >= 520) {
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SizedBox(width: (box.maxWidth * 0.32).clamp(180, 300), child: pad),
+            const SizedBox(width: 8),
+            Expanded(child: _keyboard()),
+          ],
+        );
+      }
+      if (widget.short) return pad;
+      return Column(
+        children: [
+          Expanded(child: pad),
+          const SizedBox(height: 8),
+          SizedBox(height: 118, child: _keyboard()),
+        ],
+      );
+    },
+  );
+
   Widget _hold() => Watch<bool>(
     on: _c,
     pick: () => _c.hold,
@@ -170,7 +215,11 @@ class _PlayStripState extends State<PlayStrip> {
     final short = widget.short;
     final height = short
         ? 112.0
-        : (size.height >= 700 && size.width >= 900 ? 190.0 : 168.0);
+        : size.height >= 700 && size.width >= 900
+        ? 190.0
+        : _pad && size.height >= 700 && size.width < 640
+        ? 268.0
+        : 168.0;
     return Container(
       decoration: const BoxDecoration(
         color: Look.bar,
@@ -202,12 +251,22 @@ class _PlayStripState extends State<PlayStrip> {
                           ),
                         ),
                         SizedBox(height: 18, child: _octaveName()),
-                        SizedBox(height: 32, child: _hold()),
+                        SizedBox(
+                          height: 32,
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Expanded(child: _hold()),
+                              const SizedBox(width: 4),
+                              Expanded(child: _padButton()),
+                            ],
+                          ),
+                        ),
                       ],
                     ),
                   ),
                   const SizedBox(width: 6),
-                  Expanded(child: _keyboard()),
+                  Expanded(child: _surface()),
                 ],
               ),
             )
@@ -234,6 +293,8 @@ class _PlayStripState extends State<PlayStrip> {
                       SizedBox(width: 40, child: _octaveName()),
                       SizedBox(width: 40, child: _octave(true)),
                       const Spacer(),
+                      SizedBox(width: 64, child: _padButton()),
+                      const SizedBox(width: 8),
                       SizedBox(width: 84, child: _hold()),
                     ],
                   ),
@@ -246,7 +307,7 @@ class _PlayStripState extends State<PlayStrip> {
                     children: [
                       _wheels(),
                       const SizedBox(width: 8),
-                      Expanded(child: _keyboard()),
+                      Expanded(child: _surface()),
                     ],
                   ),
                 ),

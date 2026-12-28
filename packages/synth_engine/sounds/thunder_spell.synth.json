@@ -14,6 +14,10 @@
   "lfo1": {"shape": "steps", "rate": 38, "level": 0.5, "fade": 0},
   "squeeze": {"much": 0.5, "attack": 0.004},
   "room": {"mix": 0.35, "time": 3.4, "size": 0.9},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
   "play": [
     {"note": "C3", "at": 0, "for": 0.5, "velocity": 1}
   ]

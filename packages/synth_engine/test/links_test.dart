@@ -112,6 +112,8 @@ void main() {
           },
           'filter.cutoff': 2000, 'filter.envelope': 1, 'filter.velocity': 1,
           'filter.keys': 0.5, 'filter.resonance': 0.4, 'filter.drive': 0.4,
+          'filter2.type': 1, 'filter2.mix': 0.5, 'filter2.keys': 0.5, //
+          'filter2.envelope': 1, 'filter2.velocity': 1,
           for (final e in ['amp', 'fenv', 'menv']) ...{
             '$e.attack': 0.05, '$e.decay': 0.1, '$e.sustain': 0.5, //
             '$e.release': 0.1,

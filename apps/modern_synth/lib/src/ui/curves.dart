@@ -190,6 +190,7 @@ class FilterPainter extends CustomPainter {
   static const _lowHz = 20.0, _highHz = 20000.0, _topDb = 21.0, _span = 60.0;
 
   double _db(double f) {
+    if (type == 'off') return 0;
     final steep = type.endsWith('24');
     final q = 0.6 + resonance * resonance * (steep ? 9 : 14);
     final w = f / cutoff, w2 = w * w;

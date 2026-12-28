@@ -16,6 +16,10 @@
   "room": {"mix": 0.18, "time": 2},
   "chop": {"depth": 0.92, "rate": 8, "hard": 0.8, "sides": 0.35},
   "squeeze": {"much": 0.45, "attack": 0.01},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "echo.mix", "by": 0.35}
+  ],
   "play": [
     {"note": "A2", "at": 0, "for": 2, "velocity": 0.75},
     {"note": "E3", "at": 0, "for": 2, "velocity": 0.75},

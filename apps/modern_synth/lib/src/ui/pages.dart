@@ -71,6 +71,8 @@ final _pageOfSection = {
   for (var i = 1; i < 7; i++) 'op$i': 'fm',
   'morph': 'morph',
   'filter': 'filter',
+  'filter2': 'filter',
+  'pad': 'motion',
   'amp': 'env',
   'fenv': 'env',
   'menv': 'env',
@@ -106,6 +108,8 @@ final _titles = {
   for (var i = 1; i < 7; i++) 'op$i': 'Operator $i',
   'morph': 'The wave',
   'filter': 'Filter',
+  'filter2': 'Second filter',
+  'pad': 'Touch pad',
   'amp': 'Loudness envelope',
   'fenv': 'Filter envelope',
   'menv': 'Third envelope',
@@ -128,6 +132,7 @@ final _titles = {
 
 final _pictures = {
   'filter': Picture.filter,
+  'filter2': Picture.filter,
   'amp': Picture.envelope,
   'fenv': Picture.envelope,
   'menv': Picture.envelope,
@@ -269,6 +274,7 @@ class ModuleCard extends StatelessWidget {
 
   Widget _picture() {
     final color = module.color;
+    final own = paramById[module.ids.first]!.section;
     Widget env(String s) => Watch<(double, double, double, double)>(
       on: c,
       pick: () =>
@@ -282,11 +288,10 @@ class ModuleCard extends StatelessWidget {
       child: switch (module.picture) {
         Picture.filter => Watch<(double, double, double)>(
           on: c,
-          pick: () =>
-              (c['filter.type'], c['filter.cutoff'], c['filter.resonance']),
+          pick: () => (c['$own.type'], c['$own.cutoff'], c['$own.resonance']),
           builder: (_, v) => CustomPaint(
             painter: FilterPainter(
-              filterTypes[v.$1.round()],
+              paramById['$own.type']!.choices![v.$1.round()],
               v.$2,
               v.$3,
               color,

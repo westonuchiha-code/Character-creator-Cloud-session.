@@ -12,7 +12,9 @@
   "echo": {"mix": 0.2, "time": 0.36, "feedback": 0.4},
   "room": {"mix": 0.36, "time": 3.2},
   "links": [
-    {"from": "finger", "to": "filter.cutoff", "by": 0.18}
+    {"from": "finger", "to": "filter.cutoff", "by": 0.18},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "room.mix", "by": 0.4}
   ],
   "play": [
     {"note": "E4", "at": 0, "for": 0.5, "velocity": 0.7},

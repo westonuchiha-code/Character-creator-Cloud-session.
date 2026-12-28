@@ -13,6 +13,10 @@
   "op5": {"level": 0.2, "ratio": 4, "fine": 0.2, "decay": 0.8, "sustain": 0, "release": 0.6},
   "amp": {"attack": 0.001, "decay": 5, "sustain": 0, "release": 1.6},
   "room": {"mix": 0.28, "time": 2.6},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.35},
+    {"from": "pady", "to": "room.mix", "by": 0.4}
+  ],
   "play": [
     {"note": "C5", "at": 0, "for": 0.3, "velocity": 0.8},
     {"note": "G5", "at": 0.4, "for": 0.3, "velocity": 0.6},

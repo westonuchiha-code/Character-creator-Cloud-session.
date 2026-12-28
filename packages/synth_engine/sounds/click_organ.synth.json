@@ -17,6 +17,10 @@
   "dirt": {"drive": 9, "tone": 4500},
   "rotor": {"mix": 0.7, "rate": 6.4},
   "room": {"mix": 0.1},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.35},
+    {"from": "pady", "to": "rotor.rate", "by": 0.4}
+  ],
   "play": [
     {"note": "C3", "at": 0, "for": 1.4, "velocity": 0.7},
     {"note": "G3", "at": 0.02, "for": 1.4, "velocity": 0.7},

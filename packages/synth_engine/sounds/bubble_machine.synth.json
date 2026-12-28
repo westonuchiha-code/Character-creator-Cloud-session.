@@ -14,7 +14,9 @@
   "echo": {"mix": 0.2, "sync": "1/8", "feedback": 0.3},
   "room": {"mix": 0.16, "time": 1},
   "links": [
-    {"from": "chance", "to": "menv.pitch", "by": 0.06}
+    {"from": "chance", "to": "menv.pitch", "by": 0.06},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "echo.mix", "by": 0.35}
   ],
   "play": [
     {"note": "A2", "at": 0, "for": 4, "velocity": 0.85},

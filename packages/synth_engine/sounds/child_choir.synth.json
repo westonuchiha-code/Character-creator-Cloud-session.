@@ -12,7 +12,9 @@
   "lfo1": {"rate": 5.4, "pitch": 0.11, "fade": 0.3},
   "room": {"mix": 0.4, "time": 3.6},
   "links": [
-    {"from": "finger", "to": "filter.cutoff", "by": 0.18}
+    {"from": "finger", "to": "filter.cutoff", "by": 0.18},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "vowel.place", "by": 0.35}
   ],
   "play": [
     {"note": "C3", "at": 0, "for": 2, "velocity": 0.7},

@@ -9,6 +9,10 @@
   "filter": {"type": "smooth_band", "cutoff": 220, "resonance": 0.3, "envelope": 2.2, "keys": 0},
   "amp": {"attack": 0.13, "decay": 0.28, "sustain": 0, "release": 0.2},
   "fenv": {"attack": 0.17, "decay": 0.25, "sustain": 0},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "filter.resonance", "by": 0.35}
+  ],
   "play": [
     {"note": "C3", "at": 0, "for": 0.35, "velocity": 1}
   ]

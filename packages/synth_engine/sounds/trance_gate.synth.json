@@ -15,7 +15,9 @@
   "echo": {"mix": 0.2, "sync": "1/8d"},
   "room": {"mix": 0.2},
   "links": [
-    {"from": "steps", "to": "filter.cutoff", "by": 0.3}
+    {"from": "steps", "to": "filter.cutoff", "by": 0.3},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "echo.mix", "by": 0.35}
   ],
   "play": [
     {"note": "A2", "at": 0, "for": 4, "velocity": 0.85},

@@ -28,6 +28,7 @@ It prints one line for each file:
     --notes "C3 E3@0.5:2:0.9" play these: note, @start, :length, :velocity (0 to 1)
     --moves "wheel@1:2=1"     the wheel goes up between second 1 and 2; also `bend@0.5=-1`,
                               and `C4@0.5=0.8`: the finger on C4 slides up its key
+                              (`padx` and `pady` are the touch pad, -1 to 1)
     --loop 2                  a loop of so many bars that begins where it ends (see Patterns)
     --versions 5 --apart 0.4  so many versions, each a little different: NAME_1.wav, NAME_2.wav, ...
     --across C2-C6/3          every third key from C2 to C6, a file each: NAME_C2.wav, NAME_Ds2.wav, ...
@@ -306,6 +307,12 @@ WIRINGS
   starts, then `morph.menv` (envelope 3) or `morph.lfo` (wobble 1) to
   travel. `vowels` and `choir` talk, `growl` and `metal` are for beasts
   and machines, `sync` and `fold` bite.
+- **Two filters**: `filter2.type` anything but `off`. A high filter `after` a
+  low one leaves a band whose two edges move apart. Two `band` filters `beside`
+  each other are two peaks, as a mouth has; give one's `envelope` a plus and the
+  other's a minus and they cross.
+- **For the touch pad**: links from `padx` and `pady`. Pick two things that are
+  worth moving by hand; `pad.x` and `pad.y` say where it was left.
 - **A creature from a recording**: `rec.semis` down 5 to 12, `rec.stretch`
   1.5 to 3, `rec.copies` 2 or 3 with `rec.apart` 12, `filter.drive`,
   `menv.pitch` a few semitones for the snarl, a little `room`.

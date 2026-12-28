@@ -10,6 +10,10 @@
   "fenv": {"attack": 0.04, "decay": 0.1, "sustain": 0.5},
   "amp": {"attack": 0.015, "decay": 0.08, "sustain": 0.8, "release": 0.04},
   "lfo1": {"shape": "wander", "rate": 6, "level": 0.2},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "filter.resonance", "by": 0.35}
+  ],
   "play": [
     {"note": "C5", "at": 0, "for": 1.2, "velocity": 1}
   ]

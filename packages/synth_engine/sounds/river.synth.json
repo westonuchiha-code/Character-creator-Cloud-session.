@@ -10,6 +10,10 @@
   "amp": {"attack": 1, "decay": 1, "sustain": 0.85, "release": 1.4},
   "lfo1": {"shape": "wander", "rate": 8, "level": 0.35, "filter": 0.8},
   "room": {"mix": 0.12, "time": 1},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "filter.resonance", "by": 0.35}
+  ],
   "layers": [
     {
       "name": "Bubbles",
@@ -19,7 +23,7 @@
       "amp": {"attack": 0.004, "decay": 0.1, "sustain": 0, "release": 0.08},
       "menv": {"attack": 0.09, "decay": 0.1, "pitch": 13},
       "arp": {"mode": "together", "length": "1/16", "gate": 0.5, "chance": 0.3},
-      "links": [{"from": "chance", "to": "voice.tune", "by": 0.22}, {"from": "chance", "to": "osc1.pan", "by": 0.45}],
+      "links": [{"from": "chance", "to": "voice.tune", "by": 0.22}, {"from": "chance", "to": "osc1.pan", "by": 0.45}, {"from": "padx", "to": "filter.cutoff", "by": 0.22}, {"from": "pady", "to": "voice.tune", "by": 0.2}],
       "room": {"mix": 0.4, "time": 3, "size": 0.8, "dark": 0.6}
     }
   ],

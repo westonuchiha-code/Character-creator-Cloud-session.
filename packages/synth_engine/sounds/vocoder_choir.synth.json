@@ -14,7 +14,9 @@
   "room": {"mix": 0.18},
   "links": [
     {"from": "finger", "to": "filter.cutoff", "by": 0.18},
-    {"from": "lfo1", "to": "vowel.place", "by": 0.45}
+    {"from": "lfo1", "to": "vowel.place", "by": 0.45},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "vowel.place", "by": 0.35}
   ],
   "play": [
     {"note": "C3", "at": 0, "for": 2, "velocity": 0.7},

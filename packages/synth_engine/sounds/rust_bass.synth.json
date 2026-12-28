@@ -14,6 +14,10 @@
   "filter": {"cutoff": 3200, "drive": 0.6},
   "amp": {"attack": 0.002, "decay": 2, "sustain": 0.5, "release": 0.1},
   "dirt": {"drive": 12, "tone": 3200},
+  "links": [
+    {"from": "padx", "to": "fm.depth", "by": 0.3},
+    {"from": "pady", "to": "dirt.drive", "by": 0.3}
+  ],
   "play": [
     {"note": "E1", "at": 0, "for": 0.4, "velocity": 0.9},
     {"note": "E1", "at": 0.5, "for": 0.2, "velocity": 0.6},

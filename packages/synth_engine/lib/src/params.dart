@@ -61,6 +61,8 @@ const filterTypes = [
   'smooth_notch',
 ];
 
+const secondFilterTypes = ['off', ...filterTypes];
+
 /// How the FM operators are wired: which shake which.
 const fmWirings = [
   'three_pairs',
@@ -691,6 +693,58 @@ final List<Param> params = [
     0.3,
     'Higher notes open the filter; 1 follows the keyboard exactly.',
   ),
+  _choice(
+    'filter2.type',
+    'Type',
+    secondFilterTypes,
+    0,
+    'A second filter of its own, with the same kinds as the first. off: only the first.',
+  ),
+  _choice(
+    'filter2.route',
+    'Route',
+    const ['after', 'beside'],
+    0,
+    'after: it filters what comes out of the first one. beside: both get the same sound and are heard together, as two peaks that move apart.',
+  ),
+  Param('filter2.mix', 'Amount', 0, 1, 1, 'How much of it is heard.'),
+  Param(
+    'filter2.cutoff',
+    'Cutoff',
+    20,
+    20000,
+    1000,
+    'Where the second filter starts cutting.',
+    unit: 'Hz',
+    log: true,
+  ),
+  Param('filter2.resonance', 'Resonance', 0, 1, 0.1, 'A peak at its cutoff.'),
+  Param(
+    'filter2.envelope',
+    'Envelope',
+    -8,
+    8,
+    0,
+    'How far the filter envelope opens it. The other way from the first, the two cross.',
+    unit: 'oct',
+  ),
+  Param(
+    'filter2.velocity',
+    'Velocity',
+    0,
+    6,
+    0,
+    'How many octaves brighter the hardest key press is.',
+    unit: 'oct',
+  ),
+  Param(
+    'filter2.keys',
+    'Key follow',
+    0,
+    1,
+    0.3,
+    'Higher notes open it; 1 follows the keyboard exactly.',
+  ),
   ..._env('amp', 'Loudness', 0.005, 0.3, 0.8, 0.25),
   ..._env('fenv', 'Filter', 0.005, 0.4, 0.3, 0.3),
   ..._env('menv', 'Third envelope', 0.001, 0.3, 0, 0.3),
@@ -1136,6 +1190,22 @@ final List<Param> params = [
     0,
     'What `steps` moves goes there in a jump (0) or takes the whole step (1).',
   ),
+  Param(
+    'pad.x',
+    'Sideways',
+    -1,
+    1,
+    0,
+    'Where the finger on the touch pad is, left to right. Moves what is connected to `padx`.',
+  ),
+  Param(
+    'pad.y',
+    'Up and down',
+    -1,
+    1,
+    0,
+    'Where it is from the bottom to the top. Moves what is connected to `pady`.',
+  ),
   for (final row in patternRows.values)
     for (var n = 1; n <= mostSteps; n++) row(n),
 ];
@@ -1155,6 +1225,7 @@ final sections = <String, String>{
   for (var i = 1; i < 7; i++) 'op$i': 'FM operator $i',
   'morph': 'A wave that changes shape',
   'filter': 'The filter every source goes through',
+  'filter2': 'A second filter, after the first or beside it',
   'amp': 'Envelope for loudness',
   'fenv': 'Envelope for the filter',
   'menv': 'A third envelope, for pitch, sync, cross mod and noise',
@@ -1175,6 +1246,7 @@ final sections = <String, String>{
   'chop': 'Chop: tremolo, side to side, gate',
   'squeeze': 'Squeeze: a compressor',
   'tempo': 'Tempo',
+  'pad': 'The touch pad, where it was left',
   'arp': 'Pattern: plays by itself from the keys held',
   'seq': 'The pattern\'s steps, a list for each row',
 };

@@ -16,6 +16,10 @@
   "filter": {"type": "smooth_high", "cutoff": 3200, "keys": 0},
   "amp": {"attack": 0.001, "decay": 2.6, "sustain": 0, "release": 1.6},
   "room": {"mix": 0.15, "time": 1.8},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
   "play": [
     {"note": "C4", "at": 0, "for": 2.5, "velocity": 1}
   ]

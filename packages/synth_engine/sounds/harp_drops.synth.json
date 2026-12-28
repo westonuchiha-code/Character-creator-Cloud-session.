@@ -11,6 +11,10 @@
   "fenv": {"attack": 0.001, "decay": 0.35, "sustain": 0.1},
   "menv": {"decay": 0.012, "noise": 0.12},
   "room": {"mix": 0.3, "time": 3, "size": 0.75},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "echo.mix", "by": 0.35}
+  ],
   "play": [
     {"note": "A3", "at": 0, "for": 0.2, "velocity": 0.8},
     {"note": "E4", "at": 0.22, "for": 0.2, "velocity": 0.6},

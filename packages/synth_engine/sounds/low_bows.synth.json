@@ -14,7 +14,9 @@
   "room": {"mix": 0.24, "time": 2.4, "size": 0.7},
   "links": [
     {"from": "finger", "to": "filter.cutoff", "by": 0.18},
-    {"from": "finger", "to": "lfo1.pitch", "by": 0.015}
+    {"from": "finger", "to": "lfo1.pitch", "by": 0.015},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "ensemble.mix", "by": 0.5}
   ],
   "play": [
     {"note": "C3", "at": 0, "for": 1.6, "velocity": 0.7},

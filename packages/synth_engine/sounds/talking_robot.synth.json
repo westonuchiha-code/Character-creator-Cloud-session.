@@ -17,7 +17,9 @@
   "room": {"mix": 0.1, "time": 0.7, "size": 0.2},
   "links": [
     {"from": "chance", "to": "vowel.place", "by": 0.45},
-    {"from": "menv", "to": "vowel.place", "by": -0.4}
+    {"from": "menv", "to": "vowel.place", "by": -0.4},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "vowel.place", "by": 0.35}
   ],
   "play": [
     {"note": "A2", "at": 0, "for": 0.22, "velocity": 0.8},

@@ -7,11 +7,11 @@ import 'recording.dart';
 import 'synth.dart';
 import 'wav.dart';
 
-enum Hand { wheel, bend, finger }
+enum Hand { wheel, bend, finger, padX, padY }
 
 /// Something done with the hands beside pressing keys: at [at] seconds the
-/// wheel (0 to 1), the bender (-1 to 1) or the finger on [key] (-1 to 1, up
-/// is above 0) goes to [value].
+/// wheel (0 to 1), the bender (-1 to 1), the finger on [key] (-1 to 1, up is
+/// above 0) or the one on the touch pad (-1 to 1) goes to [value].
 class Gesture {
   const Gesture(this.at, this.what, this.value, [this.key = 0]);
 
@@ -32,6 +32,8 @@ class Gesture {
       final (what, key) = switch (m[1]) {
         'wheel' => (Hand.wheel, 0),
         'bend' => (Hand.bend, 0),
+        'padx' => (Hand.padX, 0),
+        'pady' => (Hand.padY, 0),
         final n => (Hand.finger, parseNote(num.tryParse(n!) ?? n)),
       };
       final from = double.parse(m[2]!);
@@ -73,19 +75,24 @@ Audio render(
   int rate = 44100,
   int seed = 1,
 }) {
-  final synth = Synth(rate: rate, seed: seed)
-    ..use(
-      p,
-      recording: _ready(recording, p),
-      second: _ready(second, p.second),
-      layers: [
-        for (final (i, l) in p.layers.indexed)
-          (
-            _ready(layers.elementAtOrNull(i)?.$1, l),
-            _ready(layers.elementAtOrNull(i)?.$2, l.second),
-          ),
-      ],
-    );
+  final own = _ready(recording, p), other = _ready(second, p.second);
+  final theirs = [
+    for (final (i, l) in p.layers.indexed)
+      (
+        _ready(layers.elementAtOrNull(i)?.$1, l),
+        _ready(layers.elementAtOrNull(i)?.$2, l.second),
+      ),
+  ];
+  final synth = Synth(rate: rate, seed: seed);
+  var now = p;
+  void use() => synth.use(now, recording: own, second: other, layers: theirs);
+  // Where the pad is when it starts is no slide from somewhere else.
+  for (final g in gestures) {
+    if (g.at > 0) continue;
+    if (g.what == Hand.padX) now = now.copyWith(change: {'pad.x': g.value});
+    if (g.what == Hand.padY) now = now.copyWith(change: {'pad.y': g.value});
+  }
+  use();
   final play = notes ?? p.play;
   if (play.isEmpty) throw ArgumentError('no notes to play');
   final events =
@@ -119,6 +126,11 @@ Audio render(
           synth.bend = g.value;
         case Hand.finger:
           synth.finger(g.key, g.value);
+        case Hand.padX || Hand.padY:
+          final id = g.what == Hand.padX ? 'pad.x' : 'pad.y';
+          if (now[id] == g.value) break;
+          now = now.copyWith(change: {id: g.value});
+          use();
       }
     }
     synth.process(block, step);
@@ -163,6 +175,7 @@ Audio renderLoop(
   required List<int> keys,
   required double seconds,
   double velocity = 0.8,
+  List<Gesture> gestures = const [],
   Audio? recording,
   Audio? second,
   List<(Audio?, Audio?)> layers = const [],
@@ -180,6 +193,7 @@ Audio renderLoop(
     rate: rate,
     seed: seed,
     tail: 0.2,
+    gestures: gestures,
     notes: [
       for (final k in keys)
         PlayedNote(k, 0, seconds * (before + 1) + 0.2, velocity),

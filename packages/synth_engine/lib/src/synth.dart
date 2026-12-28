@@ -101,6 +101,7 @@ class Settings {
     final heard = {
       'voice': true,
       'filter': true,
+      'filter2': on('filter2.type'),
       'osc1': true,
       'osc2': on('osc2.level') || on('mix.ring'),
       'osc3': on('osc3.level') || on('mix.cross') || on('menv.cross'),
@@ -369,6 +370,15 @@ final _pDrive = Settings.at('filter.drive');
 final _pFenv = Settings.at('filter.envelope');
 final _pFvel = Settings.at('filter.velocity');
 final _pKeys = Settings.at('filter.keys');
+final _p2type = Settings.at('filter2.type');
+final _p2beside = Settings.at('filter2.route');
+final _p2mix = Settings.at('filter2.mix'),
+    _p2cut = Settings.at('filter2.cutoff');
+final _p2res = Settings.at('filter2.resonance');
+final _p2env = Settings.at('filter2.envelope');
+final _p2vel = Settings.at('filter2.velocity');
+final _p2keys = Settings.at('filter2.keys');
+final _pPadX = Settings.at('pad.x'), _pPadY = Settings.at('pad.y');
 final _pEnv = [
   for (final e in const ['amp', 'fenv', 'menv']) Settings.at('$e.attack'),
 ];
@@ -719,7 +729,7 @@ abstract final class Moves {
   static const amp = 0, filter = 1, third = 2, lfo1 = 3, lfo2 = 4;
   static const velocity = 5, keys = 6, wheel = 7, bend = 8, wander = 9;
   static const chance = 10, steps = 11, finger = 12;
-  static const count = 13;
+  static const padX = 13, padY = 14, count = 15;
 
   /// Writes what the links feel of [m] into [felt]: the same, except that
   /// what jumps eases away and in again, by way of [half], [k] a step, so
@@ -774,6 +784,13 @@ class Voice {
   final amp = Envelope(), _filterEnv = Envelope(), _third = Envelope();
   final _ladder = [Ladder(), Ladder()], _smooth = [Smooth(), Smooth()];
   final _ceil = [Ceiling(), Ceiling()];
+
+  // The second filter: its kind (kept while it fades out), how much of it
+  // there is now and where it was a step ago.
+  final _ladder2 = [Ladder(), Ladder()], _smooth2 = [Smooth(), Smooth()];
+  final _x2 = Float64List(_over);
+  int _kind2 = 0;
+  double _come2 = 0, _much2 = -1, _cut2 = 0, _res2 = -1;
   final _l = Float64List(_over), _r = Float64List(_over);
 
   /// The sound this voice plays.
@@ -880,6 +897,8 @@ class Voice {
       m[Moves.bend] = bend;
       m[Moves.steps] = steps;
       m[Moves.finger] = finger;
+      m[Moves.padX] = s.now[_pPadX];
+      m[Moves.padY] = s.now[_pPadY];
       m[Moves.keys] = ((now[_pGlide] > 0 ? _slide : n) - 60) / 12;
       m[Moves.wander] = _wander.now;
       for (var i = 0; i < 2; i++) {
@@ -902,6 +921,7 @@ class Voice {
     _cut = 0;
     _gl = _gr = 0;
     _lastDrive = _lastRes = -1;
+    _much2 = -1;
     _two = false;
     for (final x in sources) {
       x.start(this);
@@ -1020,6 +1040,8 @@ class Voice {
     m[Moves.bend] = bend;
     m[Moves.steps] = steps;
     m[Moves.finger] = finger;
+    m[Moves.padX] = set.now[_pPadX];
+    m[Moves.padY] = set.now[_pPadY];
     var pitch = 0.0, filter = 0.0, level = 1.0, pan = 0.0;
     width = 0;
     for (var i = 0; i < 2; i++) {
@@ -1071,6 +1093,8 @@ class Voice {
         _ceil[1].take(_ceil[0]);
         _ladder[1].take(_ladder[0]);
         _smooth[1].take(_smooth[0]);
+        _ladder2[1].take(_ladder2[0]);
+        _smooth2[1].take(_smooth2[0]);
       }
     }
     _two = two;
@@ -1091,15 +1115,50 @@ class Voice {
     final g0 = _cut == 0 ? g : _cut;
     _cut = g;
     final type = s[_pType].round(), drive = s[_pDrive];
-    final res = type < 4
-        ? 4.25 * s[_pRes]
-        : 2 * math.pow(1 - s[_pRes], 1.6) + 0.012;
+    final res = _peak(type, s[_pRes]);
     final res0 = _lastRes < 0 ? res : _lastRes;
     _lastRes = res;
     final push = 0.22 * math.pow(28, drive);
     final from = _lastDrive < 0 ? push : _lastDrive;
     _lastDrive = push.toDouble();
     final back = 1 / (0.22 * math.pow(28, drive * 0.72));
+    // The second one comes and goes over 20 ms.
+    final on = s[_p2type] > 0.5;
+    _come2 = _much2 < 0
+        ? (on ? 1 : 0)
+        : (_come2 + (on ? d : -d) / 0.02).clamp(0.0, 1.0);
+    final much2 = _come2 * _come2 * (3 - 2 * _come2) * s[_p2mix];
+    final was2 = _much2 < 0 ? much2 : _much2;
+    final on2 = was2 > 0 || much2 > 0;
+    final beside = s[_p2beside] > 0.5;
+    if (on2 && (_much2 <= 0)) {
+      for (var c = 0; c < 2; c++) {
+        _ladder2[c].reset();
+        _smooth2[c].reset();
+      }
+      _cut2 = 0;
+      _res2 = -1;
+    }
+    _much2 = much2;
+    if (on) _kind2 = s[_p2type].round() - 1;
+    var from2 = 0.0, to2 = 0.0, r0 = 0.0, r1 = 0.0;
+    if (on2) {
+      final oct2 =
+          s[_p2env] * open +
+          s[_p2vel] * (_vel - 1) +
+          s[_p2keys] * m[Moves.keys] +
+          0.12 * s[_pDrift] * m[Moves.wander];
+      to2 = math.tan(
+        math.pi *
+            (s[_p2cut] * math.pow(2, oct2)).clamp(16.0, rate * 0.235) /
+            rate,
+      );
+      from2 = _cut2 == 0 ? to2 : _cut2;
+      _cut2 = to2;
+      r1 = _peak(_kind2, s[_p2res]);
+      r0 = _res2 < 0 ? r1 : _res2;
+      _res2 = r1;
+    }
     for (var c = 0; c < (two ? 2 : 1); c++) {
       final x = c == 0 ? _l : _r;
       final dp = (push - from) / _over;
@@ -1113,10 +1172,23 @@ class Voice {
       // smooth filter gets all its drive here.
       if (type < 4) {
         _ceil[c].run(x, _over, 3);
+        if (on2 && beside) _x2.setAll(0, x);
         _ladder[c].run(x, _over, type, g0, g, res, from: res0);
       } else {
         _ceil[c].run(x, _over, 1.5);
+        if (on2 && beside) _x2.setAll(0, x);
         _smooth[c].run(x, _over, type - 4, g0, g, res, from: res0);
+      }
+      if (!on2) continue;
+      if (!beside) _x2.setAll(0, x);
+      _kind2 < 4
+          ? _ladder2[c].run(_x2, _over, _kind2, from2, to2, r1, from: r0)
+          : _smooth2[c].run(_x2, _over, _kind2 - 4, from2, to2, r1, from: r0);
+      final dm = (much2 - was2) / _over;
+      var a = was2;
+      for (var i = 0; i < _over; i++) {
+        a += dm;
+        x[i] += a * (beside ? _x2[i] : _x2[i] - x[i]);
       }
     }
 
@@ -1136,6 +1208,10 @@ class Voice {
     _gr = toR;
   }
 }
+
+/// What a filter of this kind makes of a resonance from 0 to 1.
+double _peak(int type, double x) =>
+    type < 4 ? 4.25 * x : 2 * math.pow(1 - x, 1.6) + 0.012;
 
 /// From twice the rate to the rate, with nothing above hearing folding
 /// back down.
@@ -1227,7 +1303,12 @@ class Synth {
   }) {
     _patch = p;
     final sounds = p.sounds;
-    for (final (i, s) in sounds.indexed) {
+    final pad = {'pad.x': p['pad.x'], 'pad.y': p['pad.y']};
+    for (final (i, own) in sounds.indexed) {
+      // There is one pad for all of them.
+      final s = i == 0 || pad.entries.every((e) => own[e.key] == e.value)
+          ? own
+          : own.copyWith(change: pad);
       if (i == _parts.length) {
         _parts.add(
           _Part(rate: rate, seed: seed + i * 6007, beat: _beat)
@@ -1520,6 +1601,8 @@ class _Part {
     m[Moves.wheel] = wheel;
     m[Moves.bend] = _bendNow;
     m[Moves.steps] = _pattern.turn;
+    m[Moves.padX] = _set.now[_pPadX];
+    m[Moves.padY] = _set.now[_pPadY];
     for (var i = 0; i < 2; i++) {
       final p = _pLfo[i];
       m[Moves.lfo1 + i] = _lfo[i].next(

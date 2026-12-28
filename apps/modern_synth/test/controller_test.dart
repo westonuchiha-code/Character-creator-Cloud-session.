@@ -361,6 +361,66 @@ void main() {
     c.dispose();
   });
 
+  test(
+    'the pad: heard, one step to undo, kept, and in what was played',
+    () async {
+      var now = DateTime(2026);
+      void wait(int ms) => now = now.add(Duration(milliseconds: ms));
+      final c = SynthController(
+        output: Heard(),
+        storage: AppStorage(Directory('${dir.path}/pad')),
+        now: () => now,
+      );
+      await c.init();
+      await c.open(
+        Patch(
+          name: 'x',
+          values: {'osc1.wave': 0, 'voice.drift': 0},
+          links: const [Link('padx', 'voice.tune', 0.25)],
+        ),
+      );
+      c.press(60);
+      wait(500);
+      c
+        ..movePad(0.5, 0)
+        ..movePad(1, 0.5)
+        ..letGo();
+      wait(500);
+      c.release(60);
+      expect(
+        [for (final g in c.playedMoves) (g.at, g.what, g.value)],
+        containsAll([
+          (0.0, Hand.padX, 0.0),
+          (0.5, Hand.padX, 1.0),
+          (0.5, Hand.padY, 0.5),
+        ]),
+      );
+      // It is left at the end, but the file starts where the playing did.
+      final (wav, _) = await c.toWav(c.played, gestures: c.playedMoves);
+      expect(
+        wav,
+        writeWav(
+          render(
+            c.patch.copyWith(change: {'pad.x': 0, 'pad.y': 0}),
+            notes: c.played,
+            gestures: Gesture.read('padx@0.5=1 pady@0.5=0.5'),
+          ),
+        ),
+      );
+      expect(Patch.fromText(c.patch.toText())['pad.x'], 1);
+      c.undo();
+      expect((c.patch['pad.x'], c.patch['pad.y']), (0, 0));
+
+      c.setPad('padx', 'filter.cutoff');
+      expect(c.patch.links.single, const Link('padx', 'filter.cutoff', 0.25));
+      c.setPad('pady', 'room.mix');
+      expect(c.patch.links.last, const Link('pady', 'room.mix', 0.3));
+      c.undo();
+      expect(c.patch.links.length, 1);
+      c.dispose();
+    },
+  );
+
   test('a loop is as long as its bars, as the command makes it', () async {
     await c.init();
     await c.open(

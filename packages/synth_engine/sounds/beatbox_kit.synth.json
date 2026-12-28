@@ -10,6 +10,10 @@
   "menv": {"decay": 0.045, "pitch": 26, "noise": 0.12},
   "mix": {"colour": 0.4},
   "zone": {"high": 47},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
   "layers": [
     {
       "name": "Electro snare",
@@ -19,7 +23,8 @@
       "filter": {"type": "smooth_low", "cutoff": 9500, "keys": 0},
       "amp": {"attack": 0.001, "decay": 0.3, "sustain": 0, "release": 0.06},
       "menv": {"decay": 0.12, "pitch": 12},
-      "zone": {"low": 48, "high": 59}
+      "zone": {"low": 48, "high": 59},
+      "links": [{"from": "padx", "to": "filter.cutoff", "by": 0.22}, {"from": "pady", "to": "voice.tune", "by": 0.2}]
     },
     {
       "name": "Tin hat",
@@ -30,7 +35,8 @@
       "filter": {"type": "smooth_high", "cutoff": 7500, "keys": 0},
       "amp": {"attack": 0.001, "decay": 0.095, "sustain": 0, "release": 0.05},
       "dirt": {"drive": 14, "tone": 18000},
-      "zone": {"low": 60}
+      "zone": {"low": 60},
+      "links": [{"from": "padx", "to": "filter.cutoff", "by": 0.22}, {"from": "pady", "to": "voice.tune", "by": 0.2}]
     }
   ],
   "play": [

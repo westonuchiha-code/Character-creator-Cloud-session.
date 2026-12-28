@@ -12,6 +12,10 @@
   "fenv": {"decay": 0.3, "sustain": 0.3},
   "lfo1": {"rate": 0.3, "filter": 0.6},
   "flanger": {"mix": 0.2, "rate": 0.15},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "dirt.drive", "by": 0.3}
+  ],
   "play": [
     {"note": "E1", "at": 0, "for": 0.4, "velocity": 0.9},
     {"note": "E1", "at": 0.5, "for": 0.2, "velocity": 0.6},

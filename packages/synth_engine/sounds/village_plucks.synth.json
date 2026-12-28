@@ -13,6 +13,10 @@
   "arp": {"mode": "up_down", "length": "1/8", "octaves": 2, "gate": 0.8, "swing": 0.25},
   "seq": {"touch": [1, 0.6, 0.8, 0.6]},
   "room": {"mix": 0.2, "time": 1.4},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "echo.mix", "by": 0.35}
+  ],
   "play": [
     {"note": "A2", "at": 0, "for": 4, "velocity": 0.85},
     {"note": "C3", "at": 0, "for": 4, "velocity": 0.85},

@@ -786,6 +786,62 @@ void main() {
     await b.close();
   });
 
+  for (final (where, size) in [
+    ('phone', phone),
+    ('retroid', retroid),
+    ('desktop', desktop),
+  ]) {
+    testWidgets('the touch pad: shown, moved, centred, connected ($where)', (
+      tester,
+    ) async {
+      final b = await openScreen(tester, size);
+      final c = b.c;
+      expect(_key('pad'), findsNothing);
+      await tester.tap(_key('show-pad'));
+      await tester.pumpAndSettle();
+      final pad = tester.getRect(_key('pad'));
+      final g = await tester.startGesture(pad.center);
+      expect((c.patch['pad.x'], c.patch['pad.y']), (0, 0));
+      await g.moveTo(pad.topRight + const Offset(-2, 2));
+      expect((c.patch['pad.x'], c.patch['pad.y']), (1, 1));
+      await g.moveTo(pad.bottomLeft + const Offset(2, -2));
+      expect((c.patch['pad.x'], c.patch['pad.y']), (-1, -1));
+      await g.up();
+      await tester.pump(const Duration(seconds: 1));
+      // It stays, and a double tap brings it back to the middle.
+      expect(c.patch['pad.x'], -1);
+      for (final ms in const [5000, 5150]) {
+        final tap = await tester.createGesture();
+        await tap.down(
+          pad.center + const Offset(30, 0),
+          timeStamp: Duration(milliseconds: ms),
+        );
+        if (ms == 5000) expect(c.patch['pad.x'], greaterThan(0));
+        await tap.up(timeStamp: Duration(milliseconds: ms + 40));
+      }
+      expect((c.patch['pad.x'], c.patch['pad.y']), (0, 0));
+
+      await tester.tap(_key('choose:pady'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(_key('part:filter2'));
+      await tester.pumpAndSettle();
+      await tester.tap(_key('part:filter2'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(_key('to:filter2.cutoff'));
+      await tester.pumpAndSettle();
+      await tester.tap(_key('to:filter2.cutoff'));
+      await tester.pumpAndSettle();
+      expect(
+        c.patch.links.where((l) => l.from == 'pady').first.to,
+        'filter2.cutoff',
+      );
+      await tester.tap(_key('show-pad'));
+      await tester.pumpAndSettle();
+      expect(_key('pad'), findsNothing);
+      await b.close();
+    });
+  }
+
   testWidgets('the pattern page: on, drawn, set exactly, connected, undone', (
     tester,
   ) async {

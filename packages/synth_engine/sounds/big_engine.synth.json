@@ -17,7 +17,9 @@
   "links": [
     {"from": "wheel", "to": "voice.tune", "by": 0.45},
     {"from": "wheel", "to": "filter.cutoff", "by": 0.22},
-    {"from": "wheel", "to": "lfo1.rate", "by": 0.35}
+    {"from": "wheel", "to": "lfo1.rate", "by": 0.35},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
   ],
   "play": [
     {"note": "C2", "at": 0, "for": 3.4, "velocity": 0.9}

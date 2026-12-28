@@ -28,6 +28,7 @@ It prints one line for each file:
     --notes "C3 E3@0.5:2:0.9" play these: note, @start, :length, :velocity (0 to 1)
     --moves "wheel@1:2=1"     the wheel goes up between second 1 and 2; also `bend@0.5=-1`,
                               and `C4@0.5=0.8`: the finger on C4 slides up its key
+                              (`padx` and `pady` are the touch pad, -1 to 1)
     --loop 2                  a loop of so many bars that begins where it ends (see Patterns)
     --versions 5 --apart 0.4  so many versions, each a little different: NAME_1.wav, NAME_2.wav, ...
     --across C2-C6/3          every third key from C2 to C6, a file each: NAME_C2.wav, NAME_Ds2.wav, ...
@@ -206,9 +207,11 @@ control add up; a sound can have 24.
 | `chance` | -1 to 1 | Different on every note. |
 | `steps` | -1 to 1 | The `turn` row of the pattern, step by step. |
 | `finger` | -1 to 1 | Slid up or down the key after pressing it; each note has its own. |
+| `padx` | -1 to 1 | The touch pad beside the keys, left to right (`pad.x`). |
+| `pady` | -1 to 1 | The touch pad beside the keys, bottom to top (`pad.y`). |
 
 Any control in the list below can be `to`, except switches and choices,
-`zone.low`, `zone.high`, `zone.soft`, `zone.hard`, `voice.notes`, `voice.unison`, `rec.root`, `rec.start`, `rec.end`, `rec.stretch`, `rec.loopStart`, `rec.loopEnd`, `rec.loopFade`, `rec.copies`, `arp.octaves`, `arp.steps`, the rows of `seq`. The effects and the volume belong to all notes together, so they
+`zone.low`, `zone.high`, `zone.soft`, `zone.hard`, `voice.notes`, `voice.unison`, `rec.root`, `rec.start`, `rec.end`, `rec.stretch`, `rec.loopStart`, `rec.loopEnd`, `rec.loopFade`, `rec.copies`, `arp.octaves`, `arp.steps`, `pad.x`, `pad.y`, the rows of `seq`. The effects and the volume belong to all notes together, so they
 follow the last note played. Links can move envelope times and the
 wobbles' own controls too. To use the wheel for something else than
 vibrato, set `voice.wheel` to 0; to bend the whole sound use
@@ -327,6 +330,12 @@ it is heard.
   starts, then `morph.menv` (envelope 3) or `morph.lfo` (wobble 1) to
   travel. `vowels` and `choir` talk, `growl` and `metal` are for beasts
   and machines, `sync` and `fold` bite.
+- **Two filters**: `filter2.type` anything but `off`. A high filter `after` a
+  low one leaves a band whose two edges move apart. Two `band` filters `beside`
+  each other are two peaks, as a mouth has; give one's `envelope` a plus and the
+  other's a minus and they cross.
+- **For the touch pad**: links from `padx` and `pady`. Pick two things that are
+  worth moving by hand; `pad.x` and `pad.y` say where it was left.
 - **A creature from a recording**: `rec.semis` down 5 to 12, `rec.stretch`
   1.5 to 3, `rec.copies` 2 or 3 with `rec.apart` 12, `filter.drive`,
   `menv.pitch` a few semitones for the snarl, a little `room`.
@@ -542,6 +551,19 @@ Leave out what you don't need: a control that isn't in the file has its default.
 | `velocity` | 0 to 6 octaves | 0 | How many octaves brighter the hardest key press is. |
 | `keys` | 0 to 1 | 0.3 | Higher notes open the filter; 1 follows the keyboard exactly. |
 
+### `filter2`: A second filter, after the first or beside it
+
+| control | range | default | what it does |
+|---|---|---|---|
+| `type` | `"off"` `"ladder_low24"` `"ladder_low12"` `"ladder_band"` `"ladder_high"` `"smooth_low"` `"smooth_band"` `"smooth_high"` `"smooth_notch"` | `"off"` | A second filter of its own, with the same kinds as the first. off: only the first. |
+| `route` | `"after"` `"beside"` | `"after"` | after: it filters what comes out of the first one. beside: both get the same sound and are heard together, as two peaks that move apart. |
+| `mix` | 0 to 1 | 1 | How much of it is heard. |
+| `cutoff` | 20 to 20000 Hz | 1000 | Where the second filter starts cutting. |
+| `resonance` | 0 to 1 | 0.1 | A peak at its cutoff. |
+| `envelope` | -8 to 8 octaves | 0 | How far the filter envelope opens it. The other way from the first, the two cross. |
+| `velocity` | 0 to 6 octaves | 0 | How many octaves brighter the hardest key press is. |
+| `keys` | 0 to 1 | 0.3 | Higher notes open it; 1 follows the keyboard exactly. |
+
 ### `amp`: Envelope for loudness
 
 | control | range | default | what it does |
@@ -738,6 +760,13 @@ Leave out what you don't need: a control that isn't in the file has its default.
 | control | range | default | what it does |
 |---|---|---|---|
 | `bpm` | 30 to 300 | 120 | Quarter notes a minute, for patterns and for all that keeps time with them. Layers go by the tempo of the first sound. |
+
+### `pad`: The touch pad, where it was left
+
+| control | range | default | what it does |
+|---|---|---|---|
+| `x` | -1 to 1 | 0 | Where the finger on the touch pad is, left to right. Moves what is connected to `padx`. |
+| `y` | -1 to 1 | 0 | Where it is from the bottom to the top. Moves what is connected to `pady`. |
 
 ### `arp`: Pattern: plays by itself from the keys held
 

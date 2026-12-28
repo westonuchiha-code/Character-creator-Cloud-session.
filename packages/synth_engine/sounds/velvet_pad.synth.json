@@ -11,7 +11,9 @@
   "ensemble": {"mix": 0.45, "rate": 0.35},
   "room": {"mix": 0.2, "time": 2.6},
   "links": [
-    {"from": "finger", "to": "filter.cutoff", "by": 0.18}
+    {"from": "finger", "to": "filter.cutoff", "by": 0.18},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "phaser.mix", "by": 0.5}
   ],
   "play": [
     {"note": "C3", "at": 0, "for": 3.2, "velocity": 0.7},

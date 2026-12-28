@@ -14,7 +14,9 @@
   "flanger": {"mix": 0.25, "rate": 0.2},
   "room": {"mix": 0.2},
   "links": [
-    {"from": "menv", "to": "lfo1.rate", "by": 0.4}
+    {"from": "menv", "to": "lfo1.rate", "by": 0.4},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
   ],
   "play": [
     {"note": "C2", "at": 0, "for": 3.6, "velocity": 0.9}

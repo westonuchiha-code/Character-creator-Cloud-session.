@@ -18,6 +18,10 @@
   "eq": {"low": 1.5, "high": 5, "mid": 1.5, "midFreq": 1800},
   "ensemble": {"mix": 0.25, "rate": 0.5, "depth": 0.35},
   "room": {"mix": 0.16, "time": 1.8, "size": 0.45, "dark": 0.5},
+  "links": [
+    {"from": "padx", "to": "fm.depth", "by": 0.3},
+    {"from": "pady", "to": "phaser.mix", "by": 0.5}
+  ],
   "play": [
     {"note": "D2", "at": 0, "for": 2.2, "velocity": 0.7},
     {"note": "F3", "at": 0, "for": 2.1, "velocity": 0.5},

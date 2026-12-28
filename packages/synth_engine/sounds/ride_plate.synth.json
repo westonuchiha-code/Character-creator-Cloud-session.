@@ -13,6 +13,10 @@
   "mix": {"noise": 0.12, "colour": 1},
   "filter": {"type": "smooth_high", "cutoff": 2800, "keys": 0},
   "amp": {"attack": 0.001, "decay": 1.8, "sustain": 0, "release": 1},
+  "links": [
+    {"from": "padx", "to": "fm.depth", "by": 0.3},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
   "play": [
     {"note": "C4", "at": 0, "for": 0.4, "velocity": 1},
     {"note": "C4", "at": 0.4, "for": 0.3, "velocity": 0.7},

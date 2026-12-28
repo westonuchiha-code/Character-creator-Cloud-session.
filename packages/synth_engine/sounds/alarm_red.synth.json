@@ -12,6 +12,10 @@
   "dirt": {"drive": 10, "tone": 4500},
   "echo": {"mix": 0.2, "time": 0.16, "feedback": 0.35},
   "room": {"mix": 0.28, "time": 2, "size": 0.8},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
   "play": [
     {"note": "A4", "at": 0, "for": 2.4, "velocity": 1}
   ]

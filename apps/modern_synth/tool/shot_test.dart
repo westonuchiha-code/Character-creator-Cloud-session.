@@ -179,6 +179,20 @@ void main() {
       await b.close();
     });
 
+    testWidgets('pad_$where', (tester) async {
+      final b = await open(tester, size, pixels, page: 'filter');
+      b.c
+        ..setPad('padx', 'filter.cutoff')
+        ..setPad('pady', 'room.mix')
+        ..setAll({'filter2.type': 6, 'filter2.cutoff': 2400})
+        ..movePad(0.45, 0.3)
+        ..press(60);
+      await tester.tap(find.byKey(const ValueKey('show-pad')));
+      await tester.pumpAndSettle();
+      await _save(tester, out, 'pad_$where');
+      await b.close();
+    });
+
     testWidgets('menu_$where', (tester) async {
       final b = await open(tester, size, pixels);
       await tester.tap(find.byKey(const ValueKey('menu')));

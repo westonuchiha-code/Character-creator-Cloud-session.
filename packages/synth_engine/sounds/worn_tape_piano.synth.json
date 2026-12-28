@@ -14,6 +14,10 @@
   "eq": {"high": -3, "mid": 2, "midFreq": 600},
   "crush": {"mix": 0.15, "rate": 15000, "bits": 10},
   "room": {"mix": 0.18, "time": 1.6},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "phaser.mix", "by": 0.5}
+  ],
   "play": [
     {"note": "D2", "at": 0, "for": 1.8, "velocity": 0.6},
     {"note": "A3", "at": 0.02, "for": 1.8, "velocity": 0.6},

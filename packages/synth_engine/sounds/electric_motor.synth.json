@@ -13,7 +13,9 @@
   "menv": {"attack": 1.8, "decay": 1, "sustain": 0.6, "release": 0.9, "pitch": 9},
   "lfo1": {"rate": 17, "level": 0.12},
   "links": [
-    {"from": "wheel", "to": "voice.tune", "by": 0.4}
+    {"from": "wheel", "to": "voice.tune", "by": 0.4},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
   ],
   "play": [
     {"note": "C4", "at": 0, "for": 3, "velocity": 0.8}

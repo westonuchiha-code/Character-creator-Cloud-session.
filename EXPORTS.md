@@ -598,7 +598,7 @@ A game only needs the WAV. To change a sound or make versions of it
     dart run synth_engine:synth <sound.json> --notes "C3" --out <file.wav>
 
 `--versions 5` and `--across C2-C6/3` write the same sets. `--moves "wheel@1:2=1 C4@0.5=0.8"`
-moves the wheel, the bender or a finger on its key while the note sounds. `--loop 2` instead makes a loop of two bars with those notes held; a pattern
+moves the wheel, the bender or a finger on its key while the note sounds; `padx` and `pady` are the touch pad. `--loop 2` instead makes a loop of two bars with those notes held; a pattern
 (`arp`, `seq` in the sound file) plays in it at the sound's `tempo.bpm`.
 
 It uses the app's own engine and prints the length, loudness, peak,

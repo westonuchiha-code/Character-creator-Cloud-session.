@@ -21,6 +21,10 @@
   "zone": {"high": 54},
   "about": "A growling bass under the left hand and a singing lead under the right",
   "kind": "Lead",
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "echo.mix", "by": 0.35}
+  ],
   "layers": [
     {
       "name": "Singing lead",
@@ -37,7 +41,8 @@
       "ensemble": {"mix": 0.22, "rate": 0.5, "depth": 0.4},
       "echo": {"mix": 0.24, "time": 0.36, "feedback": 0.35, "dark": 0.5},
       "room": {"mix": 0.2, "time": 2.4, "size": 0.55, "dark": 0.4},
-      "zone": {"low": 55}
+      "zone": {"low": 55},
+      "links": [{"from": "padx", "to": "filter.cutoff", "by": 0.22}, {"from": "pady", "to": "echo.mix", "by": 0.35}]
     }
   ],
   "play": [

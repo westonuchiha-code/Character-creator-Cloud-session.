@@ -12,6 +12,10 @@
   "lfo1": {"shape": "wander", "rate": 0.5, "filter": 0.6},
   "phaser": {"mix": 0.25, "rate": 0.15, "feedback": 0.5},
   "dirt": {"drive": 6, "tone": 5000},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "dirt.drive", "by": 0.3}
+  ],
   "play": [
     {"note": "E1", "at": 0, "for": 0.4, "velocity": 0.9},
     {"note": "E1", "at": 0.5, "for": 0.2, "velocity": 0.6},

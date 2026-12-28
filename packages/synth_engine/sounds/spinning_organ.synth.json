@@ -19,7 +19,9 @@
   "rotor": {"mix": 1, "rate": 0.9, "depth": 1},
   "room": {"mix": 0.16, "time": 1.4, "size": 0.4},
   "links": [
-    {"from": "menv", "to": "rotor.rate", "by": 0.5}
+    {"from": "menv", "to": "rotor.rate", "by": 0.5},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.35},
+    {"from": "pady", "to": "rotor.rate", "by": 0.4}
   ],
   "play": [
     {"note": "C3", "at": 0, "for": 1.1, "velocity": 0.75},

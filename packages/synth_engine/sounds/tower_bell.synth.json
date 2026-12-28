@@ -15,6 +15,10 @@
   "amp": {"attack": 0.001, "decay": 20, "sustain": 0, "release": 9},
   "menv": {"decay": 0.02, "noise": 0.2},
   "room": {"mix": 0.3, "time": 5, "size": 0.9},
+  "links": [
+    {"from": "padx", "to": "fm.depth", "by": 0.3},
+    {"from": "pady", "to": "room.mix", "by": 0.4}
+  ],
   "play": [
     {"note": "C5", "at": 0, "for": 0.3, "velocity": 0.8},
     {"note": "G5", "at": 0.4, "for": 0.3, "velocity": 0.6},

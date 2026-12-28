@@ -8,6 +8,10 @@
   "filter": {"type": "smooth_low", "cutoff": 9000},
   "amp": {"attack": 0.001, "decay": 0.5, "sustain": 0.25, "release": 0.05},
   "crush": {"mix": 0.7, "rate": 15000, "bits": 6},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "phaser.mix", "by": 0.5}
+  ],
   "play": [
     {"note": "D2", "at": 0, "for": 1.8, "velocity": 0.6},
     {"note": "A3", "at": 0.02, "for": 1.8, "velocity": 0.6},

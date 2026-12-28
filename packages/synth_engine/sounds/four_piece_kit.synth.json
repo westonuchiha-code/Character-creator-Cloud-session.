@@ -11,6 +11,10 @@
   "dirt": {"drive": 11, "tone": 7000},
   "squeeze": {"much": 0.4, "attack": 0.01},
   "zone": {"high": 47},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
   "layers": [
     {
       "name": "Snap snare",
@@ -23,7 +27,8 @@
       "menv": {"decay": 0.05, "pitch": 5},
       "squeeze": {"much": 0.5, "attack": 0.001},
       "room": {"mix": 0.12, "time": 0.5, "size": 0.2},
-      "zone": {"low": 48, "high": 59}
+      "zone": {"low": 48, "high": 59},
+      "links": [{"from": "padx", "to": "filter.cutoff", "by": 0.22}, {"from": "pady", "to": "voice.tune", "by": 0.2}]
     },
     {
       "name": "Closed hat",
@@ -37,7 +42,8 @@
       "op4": {"level": 0.8, "ratio": 5, "fine": 0.3},
       "filter": {"type": "smooth_high", "cutoff": 7500, "keys": 0},
       "amp": {"attack": 0.001, "decay": 0.045, "sustain": 0, "release": 0.03},
-      "zone": {"low": 60, "high": 71}
+      "zone": {"low": 60, "high": 71},
+      "links": [{"from": "padx", "to": "filter.cutoff", "by": 0.22}, {"from": "pady", "to": "voice.tune", "by": 0.2}]
     },
     {
       "name": "Open hat",
@@ -51,7 +57,8 @@
       "op4": {"level": 0.8, "ratio": 5, "fine": 0.3},
       "filter": {"type": "smooth_high", "cutoff": 6800, "keys": 0},
       "amp": {"attack": 0.001, "decay": 0.45, "sustain": 0, "release": 0.25},
-      "zone": {"low": 72}
+      "zone": {"low": 72},
+      "links": [{"from": "padx", "to": "filter.cutoff", "by": 0.22}, {"from": "pady", "to": "voice.tune", "by": 0.2}]
     }
   ],
   "play": [

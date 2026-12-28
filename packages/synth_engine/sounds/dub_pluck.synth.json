@@ -11,6 +11,10 @@
   "amp": {"attack": 0.002, "decay": 0.24, "sustain": 0, "release": 0.08},
   "echo": {"mix": 0.5, "time": 0.42, "feedback": 0.66, "dark": 0.75},
   "room": {"mix": 0.2, "dark": 0.7},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "echo.mix", "by": 0.35}
+  ],
   "play": [
     {"note": "A3", "at": 0, "for": 0.2, "velocity": 0.8},
     {"note": "E4", "at": 0.22, "for": 0.2, "velocity": 0.6},

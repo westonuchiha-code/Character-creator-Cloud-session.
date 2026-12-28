@@ -13,6 +13,10 @@
   "seq": {"touch": [1, 0, 0, 0.7, 0, 0, 0, 0, 1, 0, 0, 0.7, 0, 0, 0, 0]},
   "dirt": {"drive": 8, "tone": 2500},
   "room": {"mix": 0.18, "time": 1.5},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "echo.mix", "by": 0.35}
+  ],
   "play": [
     {"note": "A2", "at": 0, "for": 4, "velocity": 0.85},
     {"note": "C3", "at": 0, "for": 4, "velocity": 0.85},

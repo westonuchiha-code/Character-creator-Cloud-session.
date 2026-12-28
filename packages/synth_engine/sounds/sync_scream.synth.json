@@ -14,7 +14,9 @@
   "links": [
     {"from": "finger", "to": "filter.cutoff", "by": 0.18},
     {"from": "finger", "to": "lfo1.pitch", "by": 0.015},
-    {"from": "wheel", "to": "osc2.semis", "by": 0.2}
+    {"from": "wheel", "to": "osc2.semis", "by": 0.2},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "echo.mix", "by": 0.35}
   ],
   "play": [
     {"note": "E4", "at": 0, "for": 0.4, "velocity": 0.8},

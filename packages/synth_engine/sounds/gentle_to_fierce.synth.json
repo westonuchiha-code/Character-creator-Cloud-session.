@@ -17,7 +17,9 @@
   "ensemble": {"mix": 0.25, "rate": 0.5, "depth": 0.4},
   "room": {"mix": 0.18, "time": 1.6},
   "links": [
-    {"from": "velocity", "to": "blend.place", "by": 1}
+    {"from": "velocity", "to": "blend.place", "by": 1},
+    {"from": "padx", "to": "fm.depth", "by": 0.3},
+    {"from": "pady", "to": "echo.mix", "by": 0.35}
   ],
   "second": {
     "name": "Snarl",
@@ -31,7 +33,8 @@
     "amp": {"attack": 0.002, "decay": 2, "sustain": 0.75, "release": 0.25},
     "dirt": {"drive": 0.35},
     "ensemble": {"mix": 0.2, "rate": 0.5, "depth": 0.4},
-    "room": {"mix": 0.18, "time": 1.6}
+    "room": {"mix": 0.18, "time": 1.6},
+    "links": [{"from": "padx", "to": "filter.cutoff", "by": 0.22}, {"from": "pady", "to": "echo.mix", "by": 0.35}]
   },
   "play": [
     {"note": "A3", "at": 0.0, "for": 0.27, "velocity": 0.05},

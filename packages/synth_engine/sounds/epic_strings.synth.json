@@ -12,7 +12,9 @@
   "menv": {"decay": 0.05, "noise": 0.25},
   "room": {"mix": 0.25, "time": 2},
   "links": [
-    {"from": "finger", "to": "filter.cutoff", "by": 0.18}
+    {"from": "finger", "to": "filter.cutoff", "by": 0.18},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "ensemble.mix", "by": 0.5}
   ],
   "play": [
     {"note": "C3", "at": 0, "for": 1.6, "velocity": 0.7},

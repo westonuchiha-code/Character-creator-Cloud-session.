@@ -13,6 +13,10 @@
   "amp": {"attack": 0.001, "decay": 2.5, "sustain": 0.3, "release": 0.18},
   "mix": {"sub": 0},
   "osc2": {"wave": "sine", "level": 0.35},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "dirt.drive", "by": 0.3}
+  ],
   "play": [
     {"note": "E1", "at": 0, "for": 0.4, "velocity": 0.9},
     {"note": "E1", "at": 0.5, "for": 0.2, "velocity": 0.6},

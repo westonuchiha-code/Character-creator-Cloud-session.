@@ -10,6 +10,10 @@
   "amp": {"attack": 0.6, "decay": 0.3, "sustain": 0.9, "release": 1},
   "lfo1": {"rate": 3.6, "level": 0.55, "filter": 0.35},
   "room": {"mix": 0.3, "time": 2, "dark": 0.6},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
   "play": [
     {"note": "C2", "at": 0, "for": 4, "velocity": 0.8}
   ]

@@ -11,7 +11,9 @@
   "lfo1": {"shape": "steps", "rate": 27, "level": 0.5, "filter": 0.6},
   "lfo2": {"shape": "wander", "rate": 2.2, "filter": 0.5},
   "links": [
-    {"from": "wheel", "to": "filter.cutoff", "by": 0.2}
+    {"from": "wheel", "to": "filter.cutoff", "by": 0.2},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "filter.resonance", "by": 0.35}
   ],
   "play": [
     {"note": "C3", "at": 0, "for": 2, "velocity": 0.9}

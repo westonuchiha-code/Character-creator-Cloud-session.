@@ -18,7 +18,9 @@
   "dirt": {"drive": 4, "tone": 4000},
   "links": [
     {"from": "menv", "to": "op4.level", "by": 0.5},
-    {"from": "wheel", "to": "rotor.rate", "by": 0.5}
+    {"from": "wheel", "to": "rotor.rate", "by": 0.5},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.35},
+    {"from": "pady", "to": "rotor.rate", "by": 0.4}
   ],
   "play": [
     {"note": "C3", "at": 0, "for": 1.4, "velocity": 0.7},

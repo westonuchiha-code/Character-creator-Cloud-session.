@@ -10,6 +10,10 @@
   "amp": {"attack": 0.02, "decay": 1, "sustain": 0.9, "release": 0.4},
   "room": {"mix": 0.12, "time": 2, "size": 0.6},
   "dirt": {"drive": 5},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "dirt.drive", "by": 0.3}
+  ],
   "play": [
     {"note": "E1", "at": 0, "for": 0.4, "velocity": 0.9},
     {"note": "E1", "at": 0.5, "for": 0.2, "velocity": 0.6},

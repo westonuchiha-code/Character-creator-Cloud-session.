@@ -8,6 +8,10 @@
   "filter": {"type": "smooth_low", "cutoff": 14000, "resonance": 0, "drive": 0},
   "amp": {"attack": 0.001, "decay": 0.2, "sustain": 0.85, "release": 0.02},
   "crush": {"mix": 0.8, "rate": 16000, "bits": 4},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "dirt.drive", "by": 0.3}
+  ],
   "play": [
     {"note": "E1", "at": 0, "for": 0.4, "velocity": 0.9},
     {"note": "E1", "at": 0.5, "for": 0.2, "velocity": 0.6},

@@ -12,6 +12,10 @@
   "lfo1": {"shape": "steps", "rate": 28, "pitch": 20, "level": 0.8, "restart": "on"},
   "lfo2": {"shape": "steps", "rate": 17, "filter": 3, "restart": "on"},
   "crush": {"mix": 1, "rate": 5000, "bits": 4},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
   "play": [
     {"note": "C4", "at": 0, "for": 0.5, "velocity": 1}
   ]

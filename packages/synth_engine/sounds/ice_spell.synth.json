@@ -13,6 +13,10 @@
   "lfo1": {"shape": "steps", "rate": 24, "level": 0.35, "pitch": 2},
   "echo": {"mix": 0.25, "time": 0.07, "feedback": 0.5},
   "room": {"mix": 0.45, "time": 3, "shimmer": 0.5, "dark": 0.1},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
   "play": [
     {"note": "C5", "at": 0, "for": 0.8, "velocity": 1}
   ]

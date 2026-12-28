@@ -12,7 +12,9 @@
   "ensemble": {"mix": 0.25},
   "echo": {"mix": 0.15, "time": 0.3},
   "links": [
-    {"from": "finger", "to": "filter.cutoff", "by": 0.18}
+    {"from": "finger", "to": "filter.cutoff", "by": 0.18},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "echo.mix", "by": 0.35}
   ],
   "play": [
     {"note": "E4", "at": 0, "for": 0.4, "velocity": 0.8},

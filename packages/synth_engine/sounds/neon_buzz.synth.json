@@ -11,7 +11,9 @@
   "lfo1": {"shape": "steps", "rate": 19, "level": 0.45},
   "lfo2": {"shape": "wander", "rate": 1.1},
   "links": [
-    {"from": "lfo2", "to": "lfo1.level", "by": 0.4}
+    {"from": "lfo2", "to": "lfo1.level", "by": 0.4},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
   ],
   "play": [
     {"note": "B1", "at": 0, "for": 3.2, "velocity": 0.8}

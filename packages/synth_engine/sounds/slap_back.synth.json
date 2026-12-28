@@ -13,6 +13,10 @@
   "menv": {"decay": 0.012, "pitch": 12, "noise": 0.6},
   "eq": {"high": 4, "low": 2},
   "squeeze": {"much": 0.5, "attack": 0.012},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "dirt.drive", "by": 0.3}
+  ],
   "play": [
     {"note": "E1", "at": 0, "for": 0.4, "velocity": 0.9},
     {"note": "E1", "at": 0.5, "for": 0.2, "velocity": 0.6},

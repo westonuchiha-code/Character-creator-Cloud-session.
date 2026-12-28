@@ -12,6 +12,10 @@
   "amp": {"attack": 0.05, "decay": 0.2, "sustain": 0.9, "release": 0.12},
   "lfo1": {"shape": "wander", "rate": 1.5, "level": 0.15},
   "room": {"mix": 0.14, "time": 1.2},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "phaser.mix", "by": 0.5}
+  ],
   "play": [
     {"note": "D2", "at": 0, "for": 1.8, "velocity": 0.6},
     {"note": "A3", "at": 0.02, "for": 1.8, "velocity": 0.6},

@@ -14,6 +14,10 @@
   "arp": {"mode": "together", "length": "1/16", "gate": 0.7},
   "seq": {"touch": [1, 0.6, 0.8, 0.6, 1, 0.6, 0.8, 0.7], "shift": [0, 0, 12, 0, 0, 7, 0, 10]},
   "echo": {"mix": 0.14, "sync": "1/8d"},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "echo.mix", "by": 0.35}
+  ],
   "play": [
     {"note": "E2", "at": 0, "for": 3.9, "velocity": 0.9}
   ]

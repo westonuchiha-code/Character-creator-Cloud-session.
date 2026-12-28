@@ -16,6 +16,10 @@
   "arp": {"mode": "as_played", "length": "1/16", "gate": 0.3},
   "seq": {"touch": [1, 0.4, 0.5, 0.4, 0.8, 0.4, 0.5, 0.6], "shift": [0, 24, 12, 24, 0, 24, 12, 19]},
   "room": {"mix": 0.12, "time": 0.6, "size": 0.25},
+  "links": [
+    {"from": "padx", "to": "fm.depth", "by": 0.3},
+    {"from": "pady", "to": "echo.mix", "by": 0.35}
+  ],
   "play": [
     {"note": "A2", "at": 0, "for": 4, "velocity": 0.85},
     {"note": "C3", "at": 0, "for": 4, "velocity": 0.85},

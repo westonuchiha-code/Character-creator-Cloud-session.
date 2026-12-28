@@ -11,6 +11,10 @@
   "lfo1": {"shape": "wander", "rate": 0.55, "level": 0.7, "filter": 1.1, "pan": 0.5},
   "lfo2": {"shape": "wander", "rate": 0.35, "filter": 0.5},
   "room": {"mix": 0.2, "time": 2},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "filter.resonance", "by": 0.35}
+  ],
   "layers": [
     {
       "name": "Horns",
@@ -19,7 +23,7 @@
       "osc2": {"wave": "pulse", "level": 0.4, "width": 0.3, "semis": 20},
       "filter": {"type": "smooth_low", "cutoff": 2200},
       "amp": {"attack": 0.02, "decay": 0.1, "sustain": 0.9, "release": 0.08},
-      "links": [{"from": "chance", "to": "voice.tune", "by": 0.08}, {"from": "chance", "to": "osc1.pan", "by": 0.7}],
+      "links": [{"from": "chance", "to": "voice.tune", "by": 0.08}, {"from": "chance", "to": "osc1.pan", "by": 0.7}, {"from": "padx", "to": "filter.cutoff", "by": 0.22}, {"from": "pady", "to": "voice.tune", "by": 0.2}],
       "room": {"mix": 0.6, "time": 2.4},
       "tempo": {"bpm": 50},
       "arp": {"mode": "together", "length": "1/4", "gate": 0.35, "chance": 0.28}

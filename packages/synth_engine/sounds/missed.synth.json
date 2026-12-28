@@ -10,6 +10,10 @@
   "fenv": {"attack": 0.02, "decay": 0.16, "sustain": 0},
   "amp": {"attack": 0.02, "decay": 0.15, "sustain": 0, "release": 0.08},
   "menv": {"decay": 0.15, "pitch": 9},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
   "play": [
     {"note": "C4", "at": 0, "for": 0.1, "velocity": 0.8}
   ]

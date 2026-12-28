@@ -8,7 +8,9 @@
   "filter": {"type": "smooth_low", "cutoff": 3800},
   "amp": {"attack": 0.002, "decay": 0.05, "sustain": 0, "release": 0.02},
   "links": [
-    {"from": "chance", "to": "voice.tune", "by": 0.02}
+    {"from": "chance", "to": "voice.tune", "by": 0.02},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
   ],
   "play": [
     {"note": "A4", "at": 0, "for": 0.03, "velocity": 0.8},

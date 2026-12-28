@@ -12,6 +12,10 @@
   "lfo1": {"rate": 6.8, "pitch": 0.13},
   "dirt": {"drive": 6, "tone": 5000},
   "room": {"mix": 0.14, "time": 1},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "room.mix", "by": 0.4}
+  ],
   "play": [
     {"note": "C3", "at": 0, "for": 1.4, "velocity": 0.7},
     {"note": "G3", "at": 0.02, "for": 1.4, "velocity": 0.7},

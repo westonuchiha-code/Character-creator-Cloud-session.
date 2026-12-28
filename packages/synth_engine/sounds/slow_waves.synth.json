@@ -11,6 +11,10 @@
   "lfo1": {"rate": 0.16, "level": 0.7, "filter": 1.6},
   "lfo2": {"shape": "wander", "rate": 0.5, "filter": 0.4, "pan": 0.3},
   "room": {"mix": 0.2, "time": 3},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "filter.resonance", "by": 0.35}
+  ],
   "play": [
     {"note": "C4", "at": 0, "for": 9, "velocity": 0.9}
   ]

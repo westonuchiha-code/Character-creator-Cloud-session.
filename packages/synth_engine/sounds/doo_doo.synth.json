@@ -12,7 +12,9 @@
   "vowel": {"mix": 0.85, "place": 0.97, "size": 1},
   "room": {"mix": 0.22, "time": 1.4},
   "links": [
-    {"from": "finger", "to": "filter.cutoff", "by": 0.18}
+    {"from": "finger", "to": "filter.cutoff", "by": 0.18},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "vowel.place", "by": 0.35}
   ],
   "play": [
     {"note": "E4", "at": 0, "for": 0.16, "velocity": 0.9},

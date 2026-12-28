@@ -9,6 +9,10 @@
   "amp": {"attack": 0.002, "decay": 2.2, "sustain": 0, "release": 0.5},
   "menv": {"attack": 0.001, "decay": 0.5, "pitch": 18},
   "dirt": {"drive": 12, "tone": 2500},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
   "play": [
     {"note": "C1", "at": 0, "for": 2.5, "velocity": 1}
   ]

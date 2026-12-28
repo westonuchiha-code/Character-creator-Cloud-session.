@@ -15,7 +15,9 @@
   "menv": {"attack": 2.6, "decay": 3, "sustain": 1, "release": 3},
   "room": {"mix": 0.3, "time": 3.5, "size": 0.75, "dark": 0.3},
   "links": [
-    {"from": "menv", "to": "blend.place", "by": 1}
+    {"from": "menv", "to": "blend.place", "by": 1},
+    {"from": "padx", "to": "fm.depth", "by": 0.3},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
   ],
   "second": {
     "name": "Choir",
@@ -28,7 +30,8 @@
     "lfo1": {"shape": "wander", "rate": 0.6},
     "lfo2": {"rate": 4.8, "pitch": 0.08},
     "ensemble": {"mix": 0.45, "rate": 0.4, "depth": 0.5},
-    "room": {"mix": 0.4, "time": 4, "size": 0.8, "dark": 0.3}
+    "room": {"mix": 0.4, "time": 4, "size": 0.8, "dark": 0.3},
+    "links": [{"from": "padx", "to": "filter.cutoff", "by": 0.22}, {"from": "pady", "to": "voice.tune", "by": 0.2}]
   },
   "about": "Four sounds on every key: a choir, bells, a wide pad and an engine far below",
   "kind": "Atmosphere",
@@ -46,7 +49,8 @@
       "lfo2": {"rate": 4.6, "fade": 2, "pitch": 0.06},
       "eq": {"high": 3},
       "ensemble": {"mix": 0.45, "rate": 0.4, "depth": 0.5},
-      "room": {"mix": 0.38, "time": 4.5, "size": 0.8, "dark": 0.35}
+      "room": {"mix": 0.38, "time": 4.5, "size": 0.8, "dark": 0.35},
+      "links": [{"from": "padx", "to": "filter.cutoff", "by": 0.22}, {"from": "pady", "to": "voice.tune", "by": 0.2}]
     },
     {
       "name": "Bells",
@@ -63,13 +67,7 @@
       "amp": {"attack": 0.001, "decay": 6, "sustain": 0, "release": 1.6},
       "echo": {"mix": 0.2, "time": 0.375, "feedback": 0.4, "dark": 0.4},
       "room": {"mix": 0.25, "time": 3, "size": 0.7, "dark": 0.3},
-      "links": [
-        {"from": "chance", "to": "op2.level", "by": 0.35},
-        {"from": "chance", "to": "op3.level", "by": -0.45},
-        {"from": "chance", "to": "fm.pan", "by": 0.4},
-        {"from": "chance", "to": "op1.decay", "by": 0.12},
-        {"from": "wander", "to": "op4.level", "by": 0.35}
-      ]
+      "links": [{"from": "chance", "to": "op2.level", "by": 0.35}, {"from": "chance", "to": "op3.level", "by": -0.45}, {"from": "chance", "to": "fm.pan", "by": 0.4}, {"from": "chance", "to": "op1.decay", "by": 0.12}, {"from": "wander", "to": "op4.level", "by": 0.35}, {"from": "padx", "to": "fm.depth", "by": 0.3}, {"from": "pady", "to": "voice.tune", "by": 0.2}]
     },
     {
       "name": "Far engine",
@@ -79,7 +77,8 @@
       "mix": {"sub": 0.2},
       "filter": {"type": "smooth_low", "cutoff": 420, "resonance": 0.3},
       "amp": {"attack": 0.3, "decay": 1, "sustain": 1, "release": 0.8},
-      "lfo1": {"shape": "sine", "rate": 0.8, "restart": "on", "filter": 1.3}
+      "lfo1": {"shape": "sine", "rate": 0.8, "restart": "on", "filter": 1.3},
+      "links": [{"from": "padx", "to": "filter.cutoff", "by": 0.22}, {"from": "pady", "to": "voice.tune", "by": 0.2}]
     }
   ],
   "play": [

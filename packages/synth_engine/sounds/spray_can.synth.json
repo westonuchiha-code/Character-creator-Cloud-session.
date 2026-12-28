@@ -13,7 +13,9 @@
   "filter": {"type": "smooth_high", "cutoff": 1500, "keys": 0},
   "amp": {"attack": 0.001, "decay": 0.07, "sustain": 0, "release": 0.04},
   "links": [
-    {"from": "chance", "to": "voice.tune", "by": 0.08}
+    {"from": "chance", "to": "voice.tune", "by": 0.08},
+    {"from": "padx", "to": "fm.depth", "by": 0.3},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
   ],
   "zone": {"high": 71},
   "layers": [
@@ -26,7 +28,8 @@
       "fenv": {"attack": 0.04, "decay": 0.1, "sustain": 0.5},
       "amp": {"attack": 0.015, "decay": 0.08, "sustain": 0.8, "release": 0.04},
       "lfo1": {"shape": "wander", "rate": 6, "level": 0.2},
-      "zone": {"low": 72}
+      "zone": {"low": 72},
+      "links": [{"from": "padx", "to": "filter.cutoff", "by": 0.22}, {"from": "pady", "to": "filter.resonance", "by": 0.35}]
     }
   ],
   "play": [

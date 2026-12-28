@@ -11,6 +11,10 @@
   "amp": {"attack": 0.012, "decay": 0.7, "sustain": 0.35, "release": 0.35},
   "menv": {"decay": 0.05, "noise": 0.3},
   "room": {"mix": 0.22, "time": 1.4},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "filter.resonance", "by": 0.35}
+  ],
   "play": [
     {"note": "C4", "at": 0, "for": 0.9, "velocity": 1}
   ]

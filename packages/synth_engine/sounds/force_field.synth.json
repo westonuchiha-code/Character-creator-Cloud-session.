@@ -14,6 +14,10 @@
   "lfo1": {"rate": 17, "level": 0.3},
   "flanger": {"mix": 0.4, "rate": 0.4, "feedback": 0.7},
   "room": {"mix": 0.3, "time": 2.2},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
   "play": [
     {"note": "C4", "at": 0, "for": 1, "velocity": 1}
   ]

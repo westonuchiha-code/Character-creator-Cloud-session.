@@ -12,6 +12,10 @@
   "lfo1": {"rate": 4, "level": 0.18, "fade": 0.4},
   "lfo2": {"rate": 0.7, "pan": 0.35},
   "room": {"mix": 0.4, "time": 4},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "room.mix", "by": 0.4}
+  ],
   "play": [
     {"note": "C5", "at": 0, "for": 0.3, "velocity": 0.8},
     {"note": "G5", "at": 0.4, "for": 0.3, "velocity": 0.6},

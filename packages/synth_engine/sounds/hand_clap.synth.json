@@ -12,7 +12,9 @@
   "menv": {"attack": 0.055, "decay": 0.01, "sustain": 1},
   "room": {"mix": 0.22, "time": 0.6, "size": 0.3},
   "links": [
-    {"from": "menv", "to": "lfo1.level", "by": -0.9}
+    {"from": "menv", "to": "lfo1.level", "by": -0.9},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "filter.resonance", "by": 0.35}
   ],
   "play": [
     {"note": "C4", "at": 0, "for": 0.15, "velocity": 1},

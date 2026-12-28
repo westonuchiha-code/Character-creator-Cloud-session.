@@ -13,7 +13,9 @@
   "eq": {"mid": 2, "midFreq": 1200},
   "room": {"mix": 0.24, "time": 1.7, "size": 0.6},
   "links": [
-    {"from": "finger", "to": "filter.cutoff", "by": 0.18}
+    {"from": "finger", "to": "filter.cutoff", "by": 0.18},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "ensemble.mix", "by": 0.5}
   ],
   "play": [
     {"note": "C3", "at": 0, "for": 0.2, "velocity": 0.9},

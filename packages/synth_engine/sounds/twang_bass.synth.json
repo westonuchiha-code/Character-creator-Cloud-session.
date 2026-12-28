@@ -11,6 +11,10 @@
   "amp": {"attack": 0.001, "decay": 1.4, "sustain": 0.15, "release": 0.1},
   "menv": {"decay": 0.015, "pitch": 5, "noise": 0.35},
   "eq": {"mid": 4, "midFreq": 1400},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "dirt.drive", "by": 0.3}
+  ],
   "play": [
     {"note": "E1", "at": 0, "for": 0.4, "velocity": 0.9},
     {"note": "E1", "at": 0.5, "for": 0.2, "velocity": 0.6},

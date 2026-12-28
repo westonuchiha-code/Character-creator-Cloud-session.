@@ -15,6 +15,10 @@
   "amp": {"attack": 0.012, "decay": 0.2, "sustain": 0.8, "release": 0.1},
   "lfo1": {"shape": "wander", "rate": 14, "level": 0.5, "filter": 0.6, "pitch": 0.8},
   "eq": {"low": -6},
+  "links": [
+    {"from": "padx", "to": "fm.depth", "by": 0.3},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
   "play": [
     {"note": "C4", "at": 0, "for": 1.6, "velocity": 1}
   ]

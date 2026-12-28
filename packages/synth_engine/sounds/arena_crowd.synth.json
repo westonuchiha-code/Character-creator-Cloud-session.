@@ -13,6 +13,10 @@
   "lfo2": {"shape": "wander", "rate": 5, "pitch": 2},
   "vowel": {"mix": 0.4, "place": 0.05},
   "room": {"mix": 0.4, "time": 3.4, "size": 1},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
   "play": [
     {"note": "C3", "at": 0, "for": 6.5, "velocity": 1}
   ]

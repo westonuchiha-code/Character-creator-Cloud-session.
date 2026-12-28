@@ -17,6 +17,10 @@
   "menv": {"decay": 0.4, "pitch": 5, "noise": 0.1, "attack": 0.03},
   "flanger": {"mix": 0.3, "rate": 0.3},
   "room": {"mix": 0.4, "time": 3, "shimmer": 0.4},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
   "play": [
     {"note": "C5", "at": 0, "for": 0.8, "velocity": 1}
   ]

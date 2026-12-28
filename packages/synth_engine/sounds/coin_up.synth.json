@@ -14,6 +14,10 @@
   "arp": {"mode": "together", "length": "1/16", "gate": 1.1, "steps": 16},
   "seq": {"touch": [1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "shift": [-5, 0]},
   "room": {"mix": 0.08, "time": 0.5},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
   "play": [
     {"note": "C6", "at": 0, "for": 0.4, "velocity": 1}
   ]

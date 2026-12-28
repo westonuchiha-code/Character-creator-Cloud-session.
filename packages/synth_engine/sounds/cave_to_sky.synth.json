@@ -13,7 +13,9 @@
   "room": {"mix": 0.2, "time": 2.5},
   "blend": {"place": 0.5},
   "links": [
-    {"from": "keys", "to": "blend.place", "by": 0.9}
+    {"from": "keys", "to": "blend.place", "by": 0.9},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
   ],
   "second": {
     "name": "Sky",
@@ -26,7 +28,8 @@
     "lfo2": {"rate": 5, "fade": 0.5, "pitch": 0.08},
     "ensemble": {"mix": 0.4, "rate": 0.5, "depth": 0.5},
     "echo": {"mix": 0.25, "time": 0.36, "feedback": 0.4, "dark": 0.2},
-    "room": {"mix": 0.35, "time": 3.5}
+    "room": {"mix": 0.35, "time": 3.5},
+    "links": [{"from": "padx", "to": "filter.cutoff", "by": 0.22}, {"from": "pady", "to": "voice.tune", "by": 0.2}]
   },
   "play": [
     {"note": "D2", "at": 0.0, "for": 0.22, "velocity": 0.8},

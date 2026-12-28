@@ -10,6 +10,10 @@
   "amp": {"attack": 0.6, "decay": 1, "sustain": 0.85, "release": 1},
   "lfo1": {"shape": "wander", "rate": 6.5, "level": 0.55, "filter": 0.5},
   "room": {"mix": 0.06, "time": 0.6},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "filter.resonance", "by": 0.35}
+  ],
   "layers": [
     {
       "name": "Snaps",
@@ -18,7 +22,7 @@
       "mix": {"noise": 1, "colour": 0.9},
       "filter": {"type": "smooth_band", "cutoff": 2400, "resonance": 0.3, "keys": 0},
       "amp": {"attack": 0.001, "decay": 0.022, "sustain": 0, "release": 0.022},
-      "links": [{"from": "chance", "to": "filter.cutoff", "by": 0.2}, {"from": "chance", "to": "voice.volume", "by": 0.2}],
+      "links": [{"from": "chance", "to": "filter.cutoff", "by": 0.2}, {"from": "chance", "to": "voice.volume", "by": 0.2}, {"from": "padx", "to": "filter.cutoff", "by": 0.22}, {"from": "pady", "to": "filter.resonance", "by": 0.35}],
       "room": {"mix": 0.12, "time": 0.4},
       "tempo": {"bpm": 140},
       "arp": {"mode": "together", "length": "1/32", "gate": 0.5, "chance": 0.24}

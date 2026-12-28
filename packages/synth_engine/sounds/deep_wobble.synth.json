@@ -14,7 +14,9 @@
   "dirt": {"drive": 4, "tone": 6000},
   "links": [
     {"from": "wheel", "to": "filter.cutoff", "by": 0.25},
-    {"from": "wheel", "to": "dirt.drive", "by": 0.5}
+    {"from": "wheel", "to": "dirt.drive", "by": 0.5},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "dirt.drive", "by": 0.3}
   ],
   "play": [
     {"note": "E1", "at": 0, "for": 0.4, "velocity": 0.9},

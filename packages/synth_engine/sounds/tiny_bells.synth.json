@@ -16,7 +16,9 @@
   "amp": {"attack": 0.001, "decay": 4, "sustain": 0, "release": 1},
   "room": {"mix": 0.25, "time": 2},
   "links": [
-    {"from": "chance", "to": "voice.tune", "by": 0.004}
+    {"from": "chance", "to": "voice.tune", "by": 0.004},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.35},
+    {"from": "pady", "to": "room.mix", "by": 0.4}
   ],
   "play": [
     {"note": "C5", "at": 0, "for": 0.3, "velocity": 0.8},

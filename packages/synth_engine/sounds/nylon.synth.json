@@ -13,6 +13,10 @@
   "mix": {"colour": 0.35},
   "eq": {"mid": 3, "midFreq": 420},
   "room": {"mix": 0.12, "time": 1},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "echo.mix", "by": 0.35}
+  ],
   "play": [
     {"note": "A3", "at": 0, "for": 0.2, "velocity": 0.8},
     {"note": "E4", "at": 0.22, "for": 0.2, "velocity": 0.6},

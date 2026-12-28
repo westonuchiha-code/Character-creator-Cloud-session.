@@ -10,6 +10,10 @@
   "fenv": {"attack": 0.02, "decay": 0.22, "sustain": 0.15},
   "amp": {"attack": 0.002, "decay": 0.8, "sustain": 0.3, "release": 0.08},
   "dirt": {"drive": 6, "tone": 5000},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "phaser.mix", "by": 0.5}
+  ],
   "play": [
     {"note": "D2", "at": 0, "for": 1.8, "velocity": 0.6},
     {"note": "A3", "at": 0.02, "for": 1.8, "velocity": 0.6},

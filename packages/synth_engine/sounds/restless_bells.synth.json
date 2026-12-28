@@ -21,7 +21,9 @@
     {"from": "chance", "to": "op3.level", "by": -0.45},
     {"from": "chance", "to": "fm.pan", "by": 0.4},
     {"from": "chance", "to": "op1.decay", "by": 0.12},
-    {"from": "wander", "to": "op4.level", "by": 0.35}
+    {"from": "wander", "to": "op4.level", "by": 0.35},
+    {"from": "padx", "to": "fm.depth", "by": 0.3},
+    {"from": "pady", "to": "room.mix", "by": 0.4}
   ],
   "play": [
     {"note": "E5", "at": 0.0, "for": 0.2, "velocity": 0.8},

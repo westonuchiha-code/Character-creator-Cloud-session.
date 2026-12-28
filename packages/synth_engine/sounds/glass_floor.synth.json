@@ -13,6 +13,10 @@
   "op5": {"level": 0.22, "ratio": 0, "decay": 2, "sustain": 0.6, "release": 0.1},
   "op6": {"level": 0.2, "ratio": 1, "decay": 0.5, "sustain": 0.1},
   "squeeze": {"much": 0.3},
+  "links": [
+    {"from": "padx", "to": "fm.depth", "by": 0.3},
+    {"from": "pady", "to": "dirt.drive", "by": 0.3}
+  ],
   "play": [
     {"note": "E1", "at": 0, "for": 0.4, "velocity": 0.9},
     {"note": "E1", "at": 0.5, "for": 0.2, "velocity": 0.6},

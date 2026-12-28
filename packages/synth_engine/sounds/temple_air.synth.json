@@ -11,6 +11,10 @@
   "amp": {"attack": 2, "decay": 1, "sustain": 0.9, "release": 3},
   "lfo1": {"rate": 0.08, "filter": 0.5, "level": 0.3},
   "room": {"mix": 0.55, "time": 8, "size": 1},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
   "layers": [
     {
       "name": "Small bell",
@@ -20,7 +24,7 @@
       "op1": {"level": 1, "ratio": 4, "decay": 2.5, "sustain": 0, "release": 2},
       "op2": {"level": 0.3, "ratio": 7, "fine": 0.1, "decay": 0.8, "sustain": 0},
       "amp": {"attack": 0.001, "decay": 4, "sustain": 0, "release": 2.5},
-      "links": [{"from": "chance", "to": "voice.tune", "by": 0.05}, {"from": "chance", "to": "fm.pan", "by": 0.6}],
+      "links": [{"from": "chance", "to": "voice.tune", "by": 0.05}, {"from": "chance", "to": "fm.pan", "by": 0.6}, {"from": "padx", "to": "fm.depth", "by": 0.3}, {"from": "pady", "to": "voice.tune", "by": 0.2}],
       "room": {"mix": 0.7, "time": 7, "size": 1},
       "tempo": {"bpm": 40},
       "arp": {"mode": "together", "length": "1/4", "gate": 1, "chance": 0.25}

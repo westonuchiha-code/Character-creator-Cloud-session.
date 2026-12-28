@@ -179,6 +179,7 @@ void main(List<String> args) {
                 )
               : renderLoop(
                   t.patch,
+                  gestures: moves,
                   second: sounds.first.$2,
                   layers: sounds.sublist(1),
                   recording: sounds.first.$1,

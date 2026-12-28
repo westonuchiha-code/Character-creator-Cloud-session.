@@ -15,7 +15,9 @@
   "phaser": {"mix": 0.35, "rate": 0.6},
   "room": {"mix": 0.35, "time": 2.5},
   "links": [
-    {"from": "menv", "to": "lfo1.rate", "by": 0.25}
+    {"from": "menv", "to": "lfo1.rate", "by": 0.25},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
   ],
   "play": [
     {"note": "C4", "at": 0, "for": 1.7, "velocity": 1}

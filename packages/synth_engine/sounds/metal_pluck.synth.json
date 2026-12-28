@@ -13,6 +13,10 @@
   "amp": {"attack": 0.001, "decay": 2, "sustain": 0, "release": 0.4},
   "crush": {"mix": 0.12, "rate": 12000, "bits": 6},
   "room": {"mix": 0.15},
+  "links": [
+    {"from": "padx", "to": "fm.depth", "by": 0.3},
+    {"from": "pady", "to": "echo.mix", "by": 0.35}
+  ],
   "play": [
     {"note": "A3", "at": 0, "for": 0.2, "velocity": 0.8},
     {"note": "E4", "at": 0.22, "for": 0.2, "velocity": 0.6},

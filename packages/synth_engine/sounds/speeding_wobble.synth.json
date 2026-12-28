@@ -18,7 +18,9 @@
     {"from": "menv", "to": "lfo1.rate", "by": 0.26},
     {"from": "lfo1", "to": "filter.cutoff", "by": 0.22},
     {"from": "lfo1", "to": "filter.cutoff", "by": 0.12, "through": "menv"},
-    {"from": "menv", "to": "dirt.drive", "by": 0.2}
+    {"from": "menv", "to": "dirt.drive", "by": 0.2},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "dirt.drive", "by": 0.3}
   ],
   "play": [
     {"note": "F2", "at": 0, "for": 3.6, "velocity": 0.9},

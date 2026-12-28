@@ -16,6 +16,10 @@
   "amp": {"attack": 0.001, "decay": 12, "sustain": 0, "release": 3.5},
   "echo": {"mix": 0.16, "time": 0.42, "feedback": 0.35, "dark": 0.4},
   "room": {"mix": 0.32, "time": 3.8, "size": 0.75, "dark": 0.3},
+  "links": [
+    {"from": "padx", "to": "fm.depth", "by": 0.3},
+    {"from": "pady", "to": "room.mix", "by": 0.4}
+  ],
   "play": [
     {"note": "E5", "at": 0, "for": 0.3, "velocity": 0.9},
     {"note": "B4", "at": 0.7, "for": 0.3, "velocity": 0.7},

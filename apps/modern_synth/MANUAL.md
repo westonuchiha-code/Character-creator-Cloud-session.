@@ -14,6 +14,16 @@ it can use your own recordings as a sound source.
 - **Bend**: slides the pitch and springs back.
 - **Mod**: adds wobble, and stays where you leave it.
 
+### The touch pad
+
+**PAD** shows a square where one finger moves two things at once: one sideways,
+one up and down. It stays where you leave it and is saved with the sound; tap it
+twice for the middle. Its two names say what it moves. Tap one to pick something
+else. Every ready sound comes with two that suit it. On the smallest screens the
+pad takes the keys' place: press **HOLD** first and the notes keep sounding while
+you move. For more than two things, or to set how far each goes, use the
+**Connections** page.
+
 ### A real keyboard
 
 Plug a MIDI keyboard into the phone or computer (on a phone, with a USB adapter)
@@ -61,6 +71,10 @@ chooses it.
   itself.
 - **Filter**: takes away highs or lows. **Resonance** makes the edge
   sing, **Drive** makes it growl.
+  Below it is a **second filter**, off until you pick a type. *After* works on
+  what comes out of the first one; *beside* lets both be heard together, as two
+  peaks that move apart. It has its own envelope amount, so one can open while
+  the other closes.
 - **Envelopes**: how loudness, the filter and pitch change during a
   note.
 - **Motion**: two slow or fast wobbles for pitch, filter, loudness and
@@ -234,7 +248,7 @@ From the menu (top left):
 - **Save it as a WAV sample** makes a file for a game: a note or a chord held as
   long as you like, or **What you just played**. The instrument always
   remembers the last thing you played, up to a pause of four seconds, so you
-  never have to press record first. The bender, the wheel and what your fingers
+  never have to press record first. The bender, the wheel, the pad and what your fingers
   did on the keys are in the file too. Afterwards it tells you the length, the
   loudness and whether it clipped.
 - **A loop that goes round without a gap** holds the notes for 1, 2, 4 or 8 bars

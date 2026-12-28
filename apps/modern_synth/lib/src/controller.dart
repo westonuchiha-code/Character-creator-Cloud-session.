@@ -58,6 +58,7 @@ Recording _prepare((Audio, Patch) a) => Recording.prepare(a.$1, a.$2);
           keys: {for (final n in a.$3) n.key}.toList(),
           velocity: a.$3.first.velocity,
           seconds: loop,
+          gestures: a.$6,
           seed: a.$5,
         )
       : render(
@@ -567,9 +568,52 @@ class SynthController extends ChangeNotifier {
   final _moves = <Gesture>[];
 
   void _did(Hand what, double v, [int key = 0]) {
-    if (_began == null || _open.isEmpty || _moves.length >= 20000) return;
-    final now = _last = _now();
+    if (_began == null || _moves.length >= 20000) return;
+    final now = _now();
+    if (_open.isEmpty) {
+      // Between two notes, or after the last.
+      if (now.difference(_last!) > _pause) return;
+    } else {
+      _last = now;
+    }
     _moves.add(Gesture(_since(now), what, v, key));
+  }
+
+  /// The finger on the touch pad goes to [x], [y] (-1 to 1; up is above 0).
+  /// One touch is one step to undo.
+  void movePad(double x, double y) {
+    for (final (id, hand, v) in [
+      ('pad.x', Hand.padX, x),
+      ('pad.y', Hand.padY, y),
+    ]) {
+      final was = _patch[id];
+      if (was == v) continue;
+      // Where it was when what is being played began.
+      if (_began != null && !_moves.any((g) => g.what == hand)) {
+        _moves.insert(0, Gesture(0, hand, was));
+      }
+      _did(hand, v);
+    }
+    turnIn(0, {'pad.x': x, 'pad.y': y});
+  }
+
+  /// Connects a way of the pad ('padx' or 'pady') to the control [to], in
+  /// place of what it moved before.
+  void setPad(String way, String to) {
+    final l = _patch.links;
+    final at = l.indexWhere((l) => l.from == way);
+    if (at < 0 && l.length >= Link.most) return;
+    _remember();
+    _change(
+      _put(
+        0,
+        _patch.copyWith(
+          links: at < 0
+              ? [...l, Link(way, to, 0.3)]
+              : ([...l]..[at] = l[at].copyWith(to: to)),
+        ),
+      ),
+    );
   }
 
   /// The finger on [key] slid up (to 1) or down (to -1) it.

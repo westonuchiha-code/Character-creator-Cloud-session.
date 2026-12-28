@@ -12,6 +12,10 @@
   "lfo1": {"shape": "wander", "rate": 9, "pitch": 1.1, "level": 0.4},
   "menv": {"attack": 0.2, "decay": 0.9, "sustain": 0.4, "pitch": 3},
   "dirt": {"drive": 7, "tone": 6500},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
   "play": [
     {"note": "C4", "at": 0, "for": 1, "velocity": 1}
   ]

@@ -11,7 +11,9 @@
   "amp": {"attack": 0.015, "decay": 0.2, "sustain": 0.85, "release": 0.15},
   "room": {"mix": 0.3, "time": 2.6},
   "links": [
-    {"from": "finger", "to": "filter.cutoff", "by": 0.18}
+    {"from": "finger", "to": "filter.cutoff", "by": 0.18},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "filter.drive", "by": 0.4}
   ],
   "play": [
     {"note": "F3", "at": 0, "for": 0.35, "velocity": 0.9},

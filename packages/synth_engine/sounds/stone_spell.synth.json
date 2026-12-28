@@ -13,6 +13,10 @@
   "menv": {"attack": 0.4, "decay": 0.5, "pitch": 7},
   "dirt": {"drive": 9, "tone": 4500},
   "room": {"mix": 0.2, "time": 1.6},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
   "play": [
     {"note": "C2", "at": 0, "for": 1, "velocity": 1}
   ]

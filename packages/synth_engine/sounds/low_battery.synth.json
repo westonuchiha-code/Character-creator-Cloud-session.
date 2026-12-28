@@ -11,6 +11,10 @@
   "tempo": {"bpm": 140},
   "arp": {"mode": "together", "length": "1/16", "gate": 0.5},
   "seq": {"touch": [1, 0, 0.8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "shift": [0, 0, -2]},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
   "play": [
     {"note": "A5", "at": 0, "for": 0.5, "velocity": 0.9}
   ]

@@ -12,7 +12,9 @@
   "vowel": {"mix": 0.8, "place": 0.1, "size": -3},
   "links": [
     {"from": "menv", "to": "vowel.place", "by": 0.55},
-    {"from": "wheel", "to": "vowel.place", "by": 0.6}
+    {"from": "wheel", "to": "vowel.place", "by": 0.6},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "dirt.drive", "by": 0.3}
   ],
   "play": [
     {"note": "E1", "at": 0, "for": 0.4, "velocity": 0.9},

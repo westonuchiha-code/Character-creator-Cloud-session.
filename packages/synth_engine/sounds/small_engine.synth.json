@@ -13,7 +13,9 @@
   "dirt": {"drive": 12, "tone": 3500},
   "links": [
     {"from": "wheel", "to": "voice.tune", "by": 0.4},
-    {"from": "wheel", "to": "filter.cutoff", "by": 0.22}
+    {"from": "wheel", "to": "filter.cutoff", "by": 0.22},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
   ],
   "play": [
     {"note": "C2", "at": 0, "for": 3, "velocity": 1}

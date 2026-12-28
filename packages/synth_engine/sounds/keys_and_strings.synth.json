@@ -18,6 +18,10 @@
   "room": {"mix": 0.16, "time": 1.8, "size": 0.45, "dark": 0.5},
   "about": "An electric piano with strings that swell up behind it",
   "kind": "Keys",
+  "links": [
+    {"from": "padx", "to": "fm.depth", "by": 0.3},
+    {"from": "pady", "to": "phaser.mix", "by": 0.5}
+  ],
   "layers": [
     {
       "name": "Strings",
@@ -33,7 +37,8 @@
       "lfo2": {"rate": 0.41, "width": 0.16},
       "eq": {"low": 0, "mid": -3, "midFreq": 420, "high": 5},
       "ensemble": {"mix": 0.65, "rate": 0.45, "depth": 0.6},
-      "room": {"mix": 0.34, "time": 4.5, "size": 0.8, "dark": 0.35, "wait": 0.03}
+      "room": {"mix": 0.34, "time": 4.5, "size": 0.8, "dark": 0.35, "wait": 0.03},
+      "links": [{"from": "padx", "to": "filter.cutoff", "by": 0.22}, {"from": "pady", "to": "phaser.mix", "by": 0.5}]
     }
   ],
   "play": [

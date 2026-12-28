@@ -14,6 +14,10 @@
   "amp": {"attack": 0.001, "decay": 3, "sustain": 0, "release": 0.3},
   "menv": {"decay": 0.012, "noise": 0.25},
   "room": {"mix": 0.14, "time": 0.7, "size": 0.25},
+  "links": [
+    {"from": "padx", "to": "fm.depth", "by": 0.3},
+    {"from": "pady", "to": "phaser.mix", "by": 0.5}
+  ],
   "play": [
     {"note": "D2", "at": 0, "for": 1.8, "velocity": 0.6},
     {"note": "A3", "at": 0.02, "for": 1.8, "velocity": 0.6},

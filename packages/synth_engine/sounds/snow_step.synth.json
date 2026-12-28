@@ -10,7 +10,9 @@
   "amp": {"attack": 0.035, "decay": 0.13, "sustain": 0, "release": 0.07},
   "lfo1": {"shape": "steps", "rate": 55, "level": 0.85, "filter": 0.7},
   "links": [
-    {"from": "chance", "to": "filter.cutoff", "by": 0.05}
+    {"from": "chance", "to": "filter.cutoff", "by": 0.05},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "filter.resonance", "by": 0.35}
   ],
   "play": [
     {"note": "C4", "at": 0, "for": 0.12, "velocity": 0.9},

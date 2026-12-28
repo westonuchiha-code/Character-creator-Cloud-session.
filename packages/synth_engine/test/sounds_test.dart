@@ -46,6 +46,14 @@ void main() {
       expect(p.about, isNotEmpty, reason: f);
       expect(p.play, isNotEmpty, reason: f);
       expect(p.recording, isNull, reason: f);
+      for (final way in const ['padx', 'pady']) {
+        expect(
+          p.links.where((l) => l.from == way),
+          isNotEmpty,
+          reason: '$f $way',
+        );
+      }
+      expect((p['pad.x'], p['pad.y']), (0, 0), reason: f);
       expect(Patch.fromText(p.toText()).toText(), p.toText(), reason: f);
     }
     expect(names.length, greaterThan(310));
