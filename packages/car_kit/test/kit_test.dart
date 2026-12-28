@@ -508,8 +508,9 @@ void main() {
         final lens = m.pieces.firstWhere((p) => p.name == 'light.head.right');
         if (lamps.lids) {
           // (A pop-up's lamp is not in the socket: it is on its box,
-          // which rises with the 'lamps' part; test/lids_test.dart.)
-          expect(lens.mover, lampLidsId);
+          // which rises with the 'lamps' part, on its side's own lid;
+          // test/lids_test.dart.)
+          expect(lens.mover, lampWinkId(CarSide.right));
           continue;
         }
         double out(Vector3 v) => (v - Vector3(0, m.lift, 0) - head.centre).dot(
@@ -618,8 +619,9 @@ void main() {
       // (2150 before the interior's seats, wheel, lever and mats were
       // built as parts; step 8's underside (sump, arms, tank, exhaust
       // run) adds about 130 and takes the old plain engine's 72 away.
-      // The engine bay is counted apart: bayTriangleCount.)
-      expect(stock, lessThan(2420));
+      // The engine bay is counted apart: bayTriangleCount. The wipers
+      // and the washers: +34.)
+      expect(stock, lessThan(2454));
       final out = StringBuffer('stock $stock\n');
       for (final s in CarKit.kitSlots) {
         for (final o in s.options) {
@@ -650,8 +652,8 @@ void main() {
       // ignore: avoid_print
       print('heaviest kit: ${m.triangleCount}');
       // (3250 before the underside; 3350 before the lamps were cut by
-      // what they do, step 9: +16.)
-      expect(m.triangleCount, lessThan(3400));
+      // what they do, step 9: +16; 3400 before the wipers: +34.)
+      expect(m.triangleCount, lessThan(3434));
     });
   });
 }

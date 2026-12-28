@@ -1281,6 +1281,7 @@ Map<String, Object?> carGameDataFile(CarModel m, {bool damage = true}) {
           },
         },
     ],
+    'wipers': ?_wipers(g['wipers'], at),
     'lights': [
       for (final l in m.lightsData)
         if (damage)
@@ -1309,6 +1310,31 @@ Map<String, Object?> carGameDataFile(CarModel m, {bool damage = true}) {
             ),
             ..._lampAtStage(m, l['node'] as String, partOf),
           },
+    ],
+  };
+}
+
+/// The wipers' data [w] in the file's space ([at]; null: none).
+Map<String, Object?>? _wipers(Object? w, Object? Function(Object?) at) {
+  if (w is! Map) return null;
+  Map<String, Object?> turned(Map m, List<String> keys) => {
+    ...m.cast<String, Object?>(),
+    for (final k in keys) k: at(m[k]),
+  };
+  final glass = w['glass'] as Map;
+  return {
+    ...w.cast<String, Object?>(),
+    'glass': {
+      ...turned(glass, const ['out']),
+      'corners': [for (final c in glass['corners'] as List) at(c)],
+    },
+    'blades': [
+      for (final b in w['blades'] as List)
+        turned(b as Map, const ['hinge', 'parked']),
+    ],
+    'washers': [
+      for (final j in w['washers'] as List)
+        turned(j as Map, const ['position', 'lands', 'direction']),
     ],
   };
 }

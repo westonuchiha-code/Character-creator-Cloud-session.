@@ -462,9 +462,10 @@ void main() {
       for (final (rim, most) in [
         // (Each 150 more than before the interior was built as parts,
         // 70 more than before the underside, 20 more than before the
-        // lamps were cut by what they do.)
-        (RimStyle.mesh, 2810),
-        (RimStyle.fineMesh, 2910),
+        // lamps were cut by what they do, 34 more than before the
+        // wipers and washers.)
+        (RimStyle.mesh, 2844),
+        (RimStyle.fineMesh, 2944),
       ]) {
         final (count, lean, wide) = rim.lattice;
         expect(count, greaterThanOrEqualTo(16));
@@ -627,8 +628,9 @@ void main() {
       }
       // (3000 before the underside: +64. At full kei size the wider
       // windscreen is cut in one more slab, +4, and each headlamp's
-      // glass is cut where its lamps are, +4.)
-      expect(most, lessThan(3090));
+      // glass is cut where its lamps are, +4. The wipers and washers
+      // every car has: +34.)
+      expect(most, lessThan(3124));
     });
   });
 }

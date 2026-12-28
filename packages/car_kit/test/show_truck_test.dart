@@ -82,6 +82,8 @@ void main() {
           if (p.wheel || p.unsprung || p.ground) continue;
           if (p.name.startsWith('nose.') ||
               p.name.startsWith('pod.') ||
+              // (The washers' nozzles: on the cowl.)
+              p.name.startsWith('washer.') ||
               p.name.startsWith('light.head.')) {
             continue;
           }

@@ -161,6 +161,7 @@ export 'src/parts/wheels.dart'
         wheelPieceName,
         wheelProblems,
         wheelStatePieces;
+export 'src/parts/wipers.dart';
 export 'src/parts/service.dart';
 export 'src/parts/service_looks.dart';
 export 'src/parts/service_build.dart'

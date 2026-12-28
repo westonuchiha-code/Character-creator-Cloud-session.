@@ -1461,7 +1461,15 @@ Categories and pages:
   box rises out of the bonnet with its lamp upright on its front. Every
   body takes them: the Kei Truck and the Kei Van have no bonnet, so
   their boxes swing out of the nose. They dent, crack and break with
-  the headlight's damage like any lamp.
+  the headlight's damage like any lamp. In the exported car each lamp
+  also has a lid of its own, so a game can shut one and leave the other
+  up (a wink).
+- **Wipers and washers**: every car has two windscreen wipers and two
+  washer nozzles, on the driver's side whichever side that is. There is
+  nothing to choose. In the exported car the wipers are parts a game can
+  move across the glass, and the file says where the washers' water comes
+  out and where it lands; the water is two effects on the Effects screen,
+  **washer_jet** and **washer_splash**.
 - **Interior**: Seats (seats, covers, sides, colours, harness, rear cabin),
   Cabin (steering wheel, shifter, knob, dash, mats, dash ornament,
   curtains, roll cage), Condition and Back. **Dash ornament**: a little

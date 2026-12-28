@@ -1954,7 +1954,7 @@ it takes (`packages/car_kit/test/glb_export_test.dart`; review sheet:
 | Units / up / facing | metres, +Y up, the car points along **+Z** like every export (its right side is -X); built nose +X in car_kit and turned on the way out |
 | Ground | the wheels stand on Y = 0; the length is centred on Z = 0 |
 | Nodes | one node per piece under a root named after the car, each named as in car_kit (`body`, `glass`, `wheel.front.right`...) |
-| Parts that open | each its own node at its hinge (`door.right`, `door.left`, `bonnet`, `hatch`..., as the body has them; `lamps` with pop-up headlights, Cars: Whole fronts), its pieces under it (its own panel is `<part>.panel`, so every node in the file has a name of its own); `extras: {opens: true, axis, openAngle}` (turn about `axis` through the node by `openAngle` radians), or `slide` (how far a sliding door moves, metres). A part with `opensWith: '<id>'` in its extras opens by the same amount as that part, each by its own `openAngle` (a pop-up top's canvas wedges with `top.lid`, Cars: Shell cuts). A side window is a part on its door, `window.<door>`, under the door's node (Cars: Windows). What stands on a part that opens is under its node and moves with it: a rear wing (`rearWing`, `rearWing.legs`) is under `hatch` on the hatchbacks and vans and under `engineCover` on the Retro Coupe (its wing stands on the rear engine's lid); on the Roadster and the Gullwing Coupe it stands on the fixed tail behind the engine cover, under no part; on the Kei Truck (the cab roof's back edge), the Micro Van and the Kei 4x4 (the roof's back edge, over their side-hung doors) it stands on the roof, under no part. On every body the wing's damage stages are the `boot` part's (Cars: Damage). Pop-up headlights are lamp boxes under the node `lamps`: each box's lid (`lid.head.*`), its dark inside (`lid.head.*.under`), its lamp (`light.head.right`, `light.head.left`) and the lamp's glass (`lens.head.*`). With the node as saved the boxes are down: the lids lie flush in the bonnet and the lamps are inside the body. Turn `lamps` by its `openAngle` and each box rises out of the bonnet with its lamp upright on its front face (on the Kei Truck and the Kei Van, which have no bonnet, the box swings out of the nose instead; their `openAngle` is larger). In `gameData.lights` a pop-up's `head` lamp is listed as it is with the boxes up (`position`, `direction` straight ahead) and carries `behind: 'lamps'`: raise the node before lighting it. The box's pieces that are inside the body while it is down (`lid.head.*.under`, `lid.head.*.box`, `light.head.*`, `lens.head.*`) carry `extras.showsWith: 'lamps'`: a renderer with no depth buffer should not draw them until `lamps` is turned (the creator does not). The indicators (`light.head.*.ind`) stay on the nose, in sight boxes down or up, and have no `behind`. Whether the lamps go up with the lights, at night or on a switch is the game's choice. Checked on every body by `packages/car_kit/test/lids_test.dart` |
+| Parts that open | each its own node at its hinge (`door.right`, `door.left`, `bonnet`, `hatch`..., as the body has them; `lamps` with pop-up headlights, Cars: Whole fronts), its pieces under it (its own panel is `<part>.panel`, so every node in the file has a name of its own); `extras: {opens: true, axis, openAngle}` (turn about `axis` through the node by `openAngle` radians), or `slide` (how far a sliding door moves, metres). A part with `opensWith: '<id>'` in its extras opens by the same amount as that part, each by its own `openAngle` (a pop-up top's canvas wedges with `top.lid`, Cars: Shell cuts). A side window is a part on its door, `window.<door>`, under the door's node (Cars: Windows). What stands on a part that opens is under its node and moves with it: a rear wing (`rearWing`, `rearWing.legs`) is under `hatch` on the hatchbacks and vans and under `engineCover` on the Retro Coupe (its wing stands on the rear engine's lid); on the Roadster and the Gullwing Coupe it stands on the fixed tail behind the engine cover, under no part; on the Kei Truck (the cab roof's back edge), the Micro Van and the Kei 4x4 (the roof's back edge, over their side-hung doors) it stands on the roof, under no part. On every body the wing's damage stages are the `boot` part's (Cars: Damage). Pop-up headlights are lamp boxes under the node `lamps`, each on its own part there (`wink.right`, `wink.left`: turned by its `openAngle` it is shut again while the other stays up): each box's lid (`lid.head.*`), its dark inside (`lid.head.*.under`), its lamp (`light.head.right`, `light.head.left`) and the lamp's glass (`lens.head.*`). With the node as saved the boxes are down: the lids lie flush in the bonnet and the lamps are inside the body. Turn `lamps` by its `openAngle` and each box rises out of the bonnet with its lamp upright on its front face (on the Kei Truck and the Kei Van, which have no bonnet, the box swings out of the nose instead; their `openAngle` is larger). In `gameData.lights` a pop-up's `head` lamp is listed as it is with the boxes up (`position`, `direction` straight ahead) and carries `behind: 'lamps'`: raise the node before lighting it. The box's pieces that are inside the body while it is down (`lid.head.*.under`, `lid.head.*.box`, `light.head.*`, `lens.head.*`) carry `extras.showsWith: 'lamps'`: a renderer with no depth buffer should not draw them until `lamps` is turned (the creator does not). The indicators (`light.head.*.ind`) stay on the nose, in sight boxes down or up, and have no `behind`. Whether the lamps go up with the lights, at night or on a switch is the game's choice. Checked on every body by `packages/car_kit/test/lids_test.dart` |
 | Measured box | `CarModel.bounds` (in code) is the box round the car as built and shut, bumper to bumper, without door mirrors or bolted-on parts (a bull bar, a wing); every body is the same kei class, so every stock car is 3.395 m long and only the heights differ, and a longer bumper makes it longer. The file's own `bounds` (see Size) is the box round every triangle in it |
 | Wheels | at their hubs, `extras: {wheel: true, axis: 'X', steer, radius, width, drive, tyre, tread}` (front wheels steer; `radius`: the tyre's, `width`: its width along the axle, metres; `drive`: the engine drives it; `tyre`: the Car Creator's tyre, `tread`: its tread id, which skid marks it leaves, see Skid marks); each wheel also has its flat and bare-rim states, hidden unless the design shows them (Cars: Tyres); a steered calliper `extras: {steer: true}` |
 | Seats | an empty node a seat, `seat_<id>` (`seat_front.right`...), at the hip spot; extras: `attach: 'seat'`, `seat`, `driver`, `row`, `halfWidth`, `cushionY`, `recline`, `maxRecline`, `maxDrop`, `slideForward` / `slideBack` (the driver's seat only), `cushion` / `back` (the seat's piece nodes), `reclineAxis` (the backrest turns about it), `tallestFits`, `shortestDrives` (the driver's) |
@@ -2782,8 +2782,8 @@ its design shows: no blood pictures and no `TEXCOORD_1` on a clean car,
 and only the design's own level on a bloody one. `extras.blood.switchable`
 says which file it is (true: all three levels are in it).
 
-No wipers are modelled, so the wipers' sweep is part of the medium and
-heavy pictures, not something a game turns on. The blood does not dry or
+The wipers' sweep in the medium and heavy pictures is part of the
+picture, not something the modelled wipers (Cars: Wipers) turn on. The blood does not dry or
 wash off by itself: a game that wants that steps the level down.
 
 Checked by `packages/car_kit/test/blood_test.dart` on every body, plain
@@ -3613,7 +3613,8 @@ both boxes turn together), with
 ```
 
 and each box's pieces (`lid.head.<side>`, `.under`, `.box`, the lamp
-`light.head.<side>` and its glass `lens.head.<side>`) as its children. To
+`light.head.<side>` and its glass `lens.head.<side>`) under it, each side
+on its own part (below). To
 raise the boxes, turn the `lamps` node about `axis` through the node by
 `openAngle` times how far up (0 down, 1 up): 0.62 radians on a body with
 a bonnet, 1.2 on the Kei Truck and the Kei Van, whose boxes swing out of
@@ -3641,8 +3642,56 @@ other lamps) light straight away. How fast the boxes move, and whether
 they stay up by day, is the game's choice: the file ships the boxes down
 with the lights off, like everything else that opens.
 
+**One lamp at a time (a wink): the parts `wink.right` and `wink.left`.**
+Under `lamps` each box stands on a part of its own, about the same line,
+with `extras: {opens: true, on: "lamps", axis, openAngle}`; its
+`openAngle` is `lamps`' the other way. With `lamps` up, turn one by its
+`openAngle` and that box is shut again while the other stays up; any part
+of it is a lid that far down. Left alone (0) both go with `lamps`, so a
+game that only wants the lights ignores them. Each lamp's entry in
+`gameData.lights` names its own in `shutBy` (`"wink.right"`). In car_kit:
+`CarPose({'lamps': 1, 'wink.right': 1})`; with the head lamps lit `lamps`
+is up by itself. `CarPose.allOpen` leaves both at 0.
+
 With damage, the boxes belong to their side's headlight part (Cars:
 Damage): they change and come off with it.
+
+### Cars: Wipers
+
+Every car has two windscreen wipers and two washer nozzles, on all nine
+bodies, whatever its roof, nose or driving side. They are not an option:
+a game that wants none hides the nodes.
+
+- **`wiper.driver`** (hinged by the driver's pillar) and
+  **`wiper.middle`**: parts that open, like a door
+  (`extras: {opens: true, axis, openAngle}`), each with its mesh under it.
+  As saved they lie along the foot of the glass; turned by `openAngle`
+  they are at the end of their sweep. **To wipe**: turn both together
+  from 0 to `openAngle` and back, for example by
+  `openAngle * (0.5 - 0.5 * cos(2 * pi * t / seconds))`. They stay 3 to
+  24 mm off the glass all the way. `CarPose.allOpen` leaves them down.
+- **`washer.right`** and **`washer.left`**: the nozzles, on the bonnet
+  (under its node, so they go up with it) or on the nose of a cab-over.
+
+`extras.gameData.wipers` (file axes, metres, seconds):
+
+| Field | |
+|---|---|
+| `glass` | the windscreen as a flat pane: `node`, `corners` (its foot, left then right, then its top, right then left), `out` (the way it faces). Water, frost or anything else a game lays on the glass goes on this |
+| `blades` | each: `node`, `hinge`, `from` and `to` (how far along it its rubber starts and ends), `parked` (the way it points lying down), `sweep` (radians). What a blade has wiped is what lies between `from` and `to` from its hinge, up to its turn so far |
+| `seconds` | a sweep over and back: `slow` and `fast`. A suggestion |
+| `washers` | each: `node`, `position`, `lands` (where on the glass its jet hits), `direction` and `speed` to throw it at so that it gets there, falling at 9.81, in `seconds` |
+
+The water itself is two effects from the Effects screen (vfx_kit,
+`washer.dart`): **`washer_jet`**, its pivot at `position`, turned along
+`direction`, and **`washer_splash`** at `lands`, laid on the glass (facing
+`out`, its top up the slope). Both loop while the washers run. When they
+run, how fast the wipers go and whether rain starts them is the game's.
+
+Checked by `packages/car_kit/test/wipers_test.dart` on every body, driven
+from either side, with every roof and nose: on the glass and inside its
+edges all the way over, the two never meeting, the jets landing where
+they say, and the same read back from the file.
 
 Checked on every body, read back from the .glb
 (`packages/car_kit/test/faces_test.dart`: every option, the pieces, the
@@ -8631,6 +8680,8 @@ effect:
   each with its `_end` view; `splash_shallows`, `water_wake`;
 - trails a game drops along the car's path: `trail_smoke`, `trail_dust`,
   `trail_mist`, `trail_powder`;
+- a windscreen washer's water: `washer_jet`, `washer_splash` (Cars:
+  Wipers);
 - debris: `debris_glass`, `debris_plastic`, `debris_metal`,
   `debris_sparks`;
 - the wreck: `wreck_flash`, `wreck_fireball`, `wreck_shockwave`,
@@ -8642,7 +8693,8 @@ Each sidecar's `anchor` names the car seat it belongs on: `bonnet` (the
 damage smoke: the `panel` seat), `exhaust` (boost, nitro, backfire: a
 `pipe` tip), `tyreContact` (tyre smoke, spray, trails: a `tyre` seat),
 `scrape` (a `scrape` seat), `impact` (debris: a break-off piece's
-`impact`), `wreck` (the `wreck` seat); Cars: Racing seats says where
+`impact`), `wreck` (the `wreck` seat), and `washer` (no racing seat:
+`gameData.wipers.washers`, Cars: Wipers); Cars: Racing seats says where
 each is on a car.
 
 On a car they are laid out as **racing rigs**, like the fire rigs: many

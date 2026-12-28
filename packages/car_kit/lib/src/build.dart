@@ -63,6 +63,7 @@ import 'parts/three_wheel_build.dart';
 import 'parts/tyres.dart';
 import 'parts/wheel_paint.dart';
 import 'parts/wheels.dart';
+import 'parts/wipers.dart';
 import 'registry.dart';
 import 'seating.dart';
 import 'windows.dart';
@@ -258,6 +259,12 @@ CarModel _build(CarDesign d, bool fit) {
       ..addAll(kept)
       ..addAll(trike.body);
   }
+  // The windscreen's wipers, and the washers' nozzles.
+  final (wipers, wiperMovers) = buildWipers(
+    shell,
+    kitPieces,
+    mounts.cabin.driverSide,
+  );
   // The finish's answer to the light, baked into the painted faces'
   // colours (a grey box keeps its plain grey).
   if (modelled != null) {
@@ -457,6 +464,7 @@ CarModel _build(CarDesign d, bool fit) {
   final onBody = [
     for (final p in shell) p.moved(lift),
     for (final p in kitPieces) p.moved(lift),
+    for (final p in wipers) p.moved(lift),
     for (final p in pipes) p.moved(lift),
     for (final p in inside.pieces) p.moved(lift),
     for (final p in buildMeter(service, mounts)) p.moved(lift),
@@ -586,6 +594,7 @@ CarModel _build(CarDesign d, bool fit) {
         for (final m in back.movers) m.moved(lift),
         for (final m in kitMovers(kit, mounts)) m.moved(lift),
         for (final m in bedMovers) m.moved(lift),
+        for (final m in wiperMovers) m.moved(lift),
       ])
         // (What a box back stands over no longer opens.)
         if (!taken.contains(m.id))

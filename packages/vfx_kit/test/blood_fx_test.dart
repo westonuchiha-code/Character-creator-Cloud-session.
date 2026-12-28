@@ -480,6 +480,8 @@ void main() {
       'blizzard': 1807687356,
       'ash_fall': 1116321536,
       'fog_drift': 1497460404,
+      'washer_jet': 1003059258,
+      'washer_splash': 639581731,
     };
     final seen = <String, int>{};
     for (final fx in vfxLibrary) {

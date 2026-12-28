@@ -433,6 +433,8 @@ void main() {
           // (Each door's window, on it: test/windows_test.dart.)
           'window.door.right',
           'window.door.left',
+          // (test/wipers_test.dart.)
+          ...wiperIds,
         },
       );
       for (final v in m.movers) {
