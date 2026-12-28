@@ -25,16 +25,31 @@ abstract final class LowCloths {
     'leather': ('Leather', lowClothLeather),
   };
 
-  /// Their names, and what a creator calls each.
+  // Skirts' own, on `LowSkirtStrip`.
+  static const _skirts = <String, (String, String)>{};
+
+  /// The key of a design's `pictures` a skirt's is under (trousers' is
+  /// their slot's name): a character keeps one of each.
+  static const skirt = 'skirt';
+
+  /// Skirts' names, and what a creator calls each.
+  static Map<String, String> get skirts => {
+    for (final e in _skirts.entries) e.key: e.value.$1,
+  };
+
+  /// Trousers' names, and what a creator calls each.
   static Map<String, String> get names => {
     for (final e in _all.entries) e.key: e.value.$1,
   };
 
   /// Whether [value] (of a design's `pictures`) is a picture of its own.
   static bool isOwn(String? value) =>
-      value != null && value != plain && !_all.containsKey(value);
+      value != null &&
+      value != plain &&
+      !_all.containsKey(value) &&
+      !_skirts.containsKey(value);
 
   /// The packed picture [value] stands for (null: none).
   static String? of(String? value) =>
-      value == plain ? null : _all[value]?.$2 ?? value;
+      value == plain ? null : _all[value]?.$2 ?? _skirts[value]?.$2 ?? value;
 }

@@ -415,13 +415,18 @@ RealisticBodyExport exportRealisticBody(
   final skirt = body.skirt;
   final skirtMaterial = materials.length;
   if (skirt != null) {
-    final open = (skirt.part.paint as LowSkirtPaint).open;
-    final p = LowSkirtPicture.of(
-      low!,
-      skirt,
-      design.face,
-      size: lowPicture!.size,
-    );
+    final picture = body.skirtPicture;
+    final open = picture == null && (skirt.part.paint as LowSkirtPaint).open;
+    final p = picture == null
+        ? LowSkirtPicture.of(low!, skirt, design.face, size: lowPicture!.size)
+        : LowPanelPicture.skirt(
+            skirt,
+            picture,
+            size: lowPicture!.size * 2,
+            color:
+                design.colors[ColorChannel.bottom] ??
+                skirt.part.own[ColorChannel.bottom],
+          );
     images.add({
       'name': 'skirt',
       'mimeType': 'image/png',
@@ -696,6 +701,7 @@ RealisticBodyExport exportRealisticBody(
           'slot': p.slot,
           'label': skirt.part.label,
           'hangs': true,
+          if (body.skirtPicture != null) 'template': 'skirt',
         },
         // (Trousers in a picture of their own: put another picture laid out
         // as `template` on them to change them.)

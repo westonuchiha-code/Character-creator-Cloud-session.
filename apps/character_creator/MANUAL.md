@@ -5518,6 +5518,9 @@ A chooses, B closes):
   sliders, that swings with the legs and flies out in a fast turn, and tucks in
   under them with its hem level when they sit or kneel, the bare
   legs and the underwear under it; a longer top hangs over its waist.
+  Your own picture goes on a skirt too, the same way: its template is one
+  strip that goes all the way round, the front in the middle and the back at
+  both ends. A character keeps one picture for trousers and one for skirts.
   **Shoes** has 22 more beside the first three: mesh runners, plain
   leather, two-tone, puffy, chunky and star trainers, canvas and leather
   high-tops, platform clogs, moccasins, mary janes, kitten heels, stilettos,

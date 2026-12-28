@@ -1726,8 +1726,17 @@ class RealisticBody {
       facetBindJoints(spec),
       size: spec.height / (sex == RealisticSex.female ? 1.66 : 1.78),
       under: under,
+      painted: skirtPicture != null,
     );
   }();
+
+  /// The painted picture on its skirt (`LowSkirtStrip`): the design's, or
+  /// the one it is made of; null: the skirt's own paint.
+  String? get skirtPicture {
+    final part = ps2?.wear.skirt;
+    if (part == null) return null;
+    return LowCloths.of(design.pictures[LowCloths.skirt] ?? part.picture);
+  }
 
   /// The trousers it wears in a picture of the design's own
   /// (`low_panels.dart`), a piece of its own, not one of [parts] (which

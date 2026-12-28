@@ -233,7 +233,8 @@ class RealisticDesign {
   final Map<String, int> colors;
 
   /// Pictures of its own on its clothes: a slot's name to the picture as
-  /// `LowPanels.pack` gives it. For now 'bottom', on trousers and shorts.
+  /// `LowPanels.pack` gives it. 'bottom' on trousers and shorts, 'skirt'
+  /// on a skirt (`LowSkirtStrip.pack`).
   final Map<String, String> pictures;
 
   /// Everything the low-poly figure has on (null: the detailed body).

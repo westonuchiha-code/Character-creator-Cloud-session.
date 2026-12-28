@@ -25,6 +25,7 @@ export 'face_glb.dart';
 export 'ps2_paint.dart';
 export 'ps2_shape.dart';
 export 'low_cloths.dart';
-export 'low_panels.dart' show LowPanelPicture, LowPanels, lowTakesPicture;
+export 'low_panels.dart'
+    show LowPanelPicture, LowPanels, LowSkirtStrip, lowTakesPicture;
 export 'low_parts.dart';
 export 'low_skirt.dart' show LowSkirt, LowSkirtBody, skirtClothKeys;

@@ -117,9 +117,9 @@ void main() {
 
   for (final sex in RealisticSex.values) {
     for (final (size, v) in const [
-      ('small', -1.0),
+      ('small', -0.5),
       ('average', 0.0),
-      ('heavy', 1.0),
+      ('heavy', 0.5),
     ]) {
       test('${sex.label}, $size: the cloth follows the body', () {
         RealisticDesign on(String bottom) => RealisticDesign(
@@ -186,12 +186,8 @@ void main() {
           );
           expect(n, greaterThan(50));
           expect(least, greaterThan(0.001), reason: 'in the skin: $id');
-          // (3 mm of cloth, stretched with a heavy body, most over a belly.)
-          expect(
-            most,
-            lessThan(v > 0 ? 0.0085 : 0.007),
-            reason: 'stands off: $id',
-          );
+          // (3 mm of cloth, stretched with a heavy body.)
+          expect(most, lessThan(0.007), reason: 'stands off: $id');
         }
         most = 0.0;
         for (final id in skirts) {
@@ -210,9 +206,8 @@ void main() {
             most = math.max(most, math.sqrt(best));
             sum += math.sqrt(best);
           }
-          // (Flat from fold to fold, so off the hollow of the back.)
-          expect(sum / waist.at.length, lessThan(0.009), reason: id);
-          expect(most, lessThan(0.017), reason: 'the waist of $id');
+          expect(sum / waist.at.length, lessThan(0.006), reason: id);
+          expect(most, lessThan(0.009), reason: 'the waist of $id');
         }
       });
     }

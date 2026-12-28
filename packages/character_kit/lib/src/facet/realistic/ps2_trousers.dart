@@ -103,8 +103,10 @@ extension _Ps2Trousers on Ps2Model {
       LowHem.gathered => end + 0.1 * s,
       LowHem.cropped => end + 0.025 * s,
     };
+    // (Straight cloth over a rolled hem needs no row close to it.)
+    final near = cut.hem == LowHem.cuff ? 0.045 : 0.015;
     for (final y in places) {
-      if (y > stop + 0.015 * s) go(y);
+      if (y > stop + near * s) go(y);
     }
     // Where it lies on the shoe it is up in front, the lower the more.
     double up(double y) => rTab(const [

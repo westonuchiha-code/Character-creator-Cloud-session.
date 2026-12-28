@@ -286,6 +286,86 @@ void main() {
     }
   }
 
+  for (final sex in RealisticSex.values) {
+    test('every skirt takes a picture, ${sex.name}', () {
+      // On its template: a red patch on her right of the front's middle, a
+      // white stripe at the hem, a dark waistband.
+      final p = img.decodePng(LowSkirtStrip.template())!;
+      for (final c in p) {
+        final x = c.x - LowSkirtStrip.left, y = c.y - LowSkirtStrip.top;
+        if (c.g == 0) continue;
+        c.setRgb(170, 170, 170);
+        if (y < 40) c.setRgb(70, 70, 70);
+        if (x > 520 && x < 660 && y > 180 && y < 300) c.setRgb(220, 0, 0);
+        if (y > 420 && y < 460) c.setRgb(255, 255, 255);
+      }
+      final picture = LowSkirtStrip.pack(img.encodePng(p))!;
+      for (final part in FacetParts.lowIn(
+        PartSlot.bottom,
+      ).cast<LowPart>().where((p) => (p.cut as LowBottomCut).skirt != null)) {
+        final d = design(
+          sex,
+          0,
+          part.id,
+        ).copyWith(pictures: {LowCloths.skirt: picture, 'bottom': packed});
+        final glb = exportRealisticBody(d, faces: false, picture: 512).glb;
+        expect(realisticGlbDesign(glb)!.pictures, d.pictures);
+        final g = _Glb(glb);
+        final name = 'wear_${part.id}';
+        expect((g.node(name)!['extras'] as Map)['template'], 'skirt');
+        final a = g.piece(name)['attributes'] as Map;
+        final pos = g.read(a['POSITION'] as int),
+            nor = g.read(a['NORMAL'] as int);
+        final uv = g.read(a['TEXCOORD_0'] as int);
+        final made = g.picture(name);
+        // (By where a corner is on the body, not where its picture is.)
+        var red = 0, blue = 0;
+        for (var i = 0; i < pos.length ~/ 3; i++) {
+          final u = uv[i * 2], v = uv[i * 2 + 1] / 0.75;
+          if (v > 1) continue;
+          // The front's middle is the picture's; her right is left of it.
+          if (u > 0.36 && u < 0.45) {
+            expect(pos[i * 3], lessThan(0.005), reason: part.id);
+            expect(nor[i * 3 + 2], greaterThan(0), reason: part.id);
+          }
+          final c = made.getPixel(
+            (u * made.width).floor().clamp(0, made.width - 1),
+            (v * 0.75 * made.height).floor().clamp(0, made.height - 1),
+          );
+          if (c.r > c.b * 3 && c.r > 90) red++;
+          if (c.b > c.r * 1.5) blue++;
+        }
+        expect(red, greaterThan(0), reason: part.id);
+        expect(blue, greaterThan(20), reason: part.id);
+        // The stripe stays white, all of it whole.
+        final stripe = made.getPixel(
+          made.width ~/ 2,
+          (440 / LowSkirtStrip.height * 0.75 * made.height).floor(),
+        );
+        expect((stripe.r - stripe.b).abs(), lessThan(20), reason: part.id);
+        expect(stripe.r, greaterThan(170), reason: part.id);
+      }
+    });
+  }
+
+  test('a skirt strip moved and scaled is found, its ends meet', () {
+    final p = img.Image(width: 1200, height: 800)
+      ..clear(img.ColorRgb8(255, 0, 255));
+    for (final c in p) {
+      if (c.x < 90 || c.x >= 1100 || c.y < 200 || c.y >= 560) continue;
+      final v = 100 + (c.x - 90) * 80 ~/ 1010;
+      c.y < 230 ? c.setRgb(30, 30, 30) : c.setRgb(v, v, v);
+    }
+    final s = LowSkirtStrip.fit(p);
+    for (final c in s) {
+      expect(c.r - c.g, lessThan(3));
+    }
+    expect(s.getPixel(700, 20).g, lessThan(50));
+    expect(s.getPixel(700, 60).g, greaterThan(90));
+    final a = s.getPixel(0, 200).g, b = s.getPixel(s.width - 1, 200).g;
+    expect((a - b).abs(), lessThan(4));
+  });
+
   test('a design keeps its picture, in its file and in the .glb', () {
     final d = design(RealisticSex.female, 0, 'low_jeans_bootcut');
     final again = RealisticDesign.fromJson(
@@ -294,7 +374,7 @@ void main() {
     expect(again.pictures, d.pictures);
     final glb = exportRealisticBody(d, faces: false, picture: 512).glb;
     expect(realisticGlbDesign(glb)!.pictures, d.pictures);
-    // On a skirt there is nowhere for it: kept, not worn.
+    // A skirt has its own: trousers' is kept, not worn.
     final skirt = RealisticBody.build(
       d.copyWith(
         clothes: {
@@ -305,6 +385,7 @@ void main() {
       ),
     );
     expect(skirt.trousers, isNull);
+    expect(skirt.skirtPicture, isNull);
     expect(skirt.design.pictures, d.pictures);
   });
 }

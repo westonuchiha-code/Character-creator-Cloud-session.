@@ -8,7 +8,10 @@
 // half, one outline for every pair and both bodies. Down the picture a
 // place is where it is on the body (belt, crotch, knee, floor), so one
 // picture fits every cut; across, it is how far round the cloth goes.
-export 'low_panel_fit.dart' show LowPanels;
+//
+// Skirts ([LowSkirtStrip]) are pieces of their own already
+// (`low_skirt.dart`): one strip round them, laid where their paint is.
+export 'low_panel_fit.dart' show LowPanels, LowSkirtStrip;
 
 import 'dart:convert';
 import 'dart:math' as math;
@@ -24,6 +27,8 @@ import 'body_shape.dart';
 import 'body_spec.dart';
 import 'low_panel_fit.dart';
 import 'low_parts.dart';
+import 'low_skirt.dart';
+import 'ps2_paint.dart';
 import 'ps2_reach.dart';
 import 'ps2_shape.dart';
 
@@ -265,6 +270,7 @@ class LowPanelPicture {
   final Uint8List rgba;
 
   static final _made = <String, LowPanelPicture>{};
+  static final _skirts = <String, LowSkirtPicture>{};
 
   /// [packed] (`LowPanels.pack`) on [model]'s trousers. What is painted
   /// grey takes [color], the picture's middle grey becoming it (null:
@@ -282,6 +288,67 @@ class LowPanelPicture {
     return _made[key] ??= _make(model, packed, size, color);
   }
 
+  /// [packed] (`LowSkirtStrip.pack`) on [skirt], laid out as its own
+  /// paint is (`LowSkirtBody.outside`, the lining under it), [size] wide.
+  static LowSkirtPicture skirt(
+    LowSkirtBody skirt,
+    String packed, {
+    int size = 1024,
+    int? color,
+  }) {
+    final key =
+        'skirt ${skirt.deep} ${skirt.hidden} ${skirt.cut.tiers.length} $size '
+        '$color ${packed.length} ${packed.hashCode}';
+    if (_skirts.length > 6) _skirts.clear();
+    return _skirts[key] ??= _skirt(skirt, packed, size, color);
+  }
+
+  static LowSkirtPicture _skirt(
+    LowSkirtBody skirt,
+    String packed,
+    int size,
+    int? color,
+  ) {
+    const outside = LowSkirtBody.outside, lining = LowSkirtBody.lining;
+    final k = size / LowSkirtBody.pictureW;
+    final h = (LowSkirtBody.pictureH * k).round();
+    final rows = (outside.height * k).round();
+    final src = img.copyResize(
+      img.decodeJpg(base64Decode(packed))!,
+      width: size,
+      height: rows,
+      interpolation: img.Interpolation.average,
+    );
+    final dye = _Dye(src, color, (_) => true);
+    final out = Uint8List(size * h * 4);
+    // (What is up under a top's hem is not built: the picture starts lower.
+    // Tiers keep to their lines.)
+    final from = skirt.cut.tiers.isEmpty
+        ? skirt.hidden / (skirt.deep + skirt.hidden)
+        : 0.0;
+    for (var y = 0; y < h; y++) {
+      final inner = y >= rows;
+      final box = inner ? lining : outside;
+      final v =
+          (((y + 0.5) / k - box.top - box.pad) / (box.height - 2 * box.pad))
+              .clamp(0.0, 1.0);
+      final sy = ((from + (1 - from) * v) * rows).floor().clamp(0, rows - 1);
+      for (var x = 0; x < size; x++) {
+        final u = (((x + 0.5) / k - 2) / (LowSkirtBody.pictureW - 4)).clamp(
+          0.0,
+          1.0,
+        );
+        final a = (u - 0.5) * 2 * math.pi;
+        var l = 0.86 + 0.13 * math.cos(a).abs() - 0.09 * math.sin(a).abs();
+        // (Its inside: in its own shade, darker up in it.)
+        if (inner) l *= 0.38 + 0.2 * v;
+        final sx = (u * size).floor().clamp(0, size - 1);
+        dye.put(out, y * size + x, sx, sy, l);
+      }
+    }
+    return LowSkirtPicture(size, h, out);
+  }
+
   static LowPanelPicture _make(
     Ps2Model model,
     String packed,
@@ -295,28 +362,7 @@ class LowPanelPicture {
       interpolation: img.Interpolation.average,
     );
     final light = _light(model, size);
-    // The middle grey of the cloth.
-    var mid = 170;
-    if (color != null) {
-      final count = List.filled(256, 0);
-      var all = 0;
-      for (var i = 0; i < light.length; i++) {
-        if (light[i] == 0) continue;
-        final c = src.getPixel(i % size, i ~/ size);
-        if (_chroma(c) > 24) continue;
-        count[c.g.toInt()]++;
-        all++;
-      }
-      var sum = 0;
-      for (var v = 0; v < 256 && all > 0; v++) {
-        sum += count[v];
-        if (sum * 2 >= all) {
-          mid = math.max(v, 24);
-          break;
-        }
-      }
-    }
-    final white = color == null ? null : _white(src, size);
+    final dye = _Dye(src, color, (i) => light[i] > 0);
     final out = Uint8List(size * size * 4);
     for (var y = 0; y < size; y++) {
       for (final (from, to) in [(0, size ~/ 2), (size ~/ 2, size)]) {
@@ -334,63 +380,12 @@ class LowPanelPicture {
           } else {
             l = near < 0 ? 0.8 : light[y * size + near];
           }
-          final c = src.getPixel(x, y);
-          final grey = color == null || white![y * size + x] == 1
-              ? 0.0
-              : 1 - rSmooth(16, 44, _chroma(c));
-          double ch(num v, int shift) {
-            if (color == null) return v * l;
-            final tint = v / mid * ((color >> shift) & 255);
-            return (v + (tint - v) * grey) * l;
-          }
-
-          final i = (y * size + x) * 4;
-          out[i] = ch(c.r, 16).round().clamp(0, 255);
-          out[i + 1] = ch(c.g, 8).round().clamp(0, 255);
-          out[i + 2] = ch(c.b, 0).round().clamp(0, 255);
-          out[i + 3] = 255;
+          dye.put(out, y * size + x, x, y, l);
         }
       }
     }
     return LowPanelPicture(size, out);
   }
-
-  // What is painted white (a stripe) stays white, its folds too: the light
-  // dots near a clean white one. Worn grey cloth has no clean white.
-  static Uint8List _white(img.Image p, int size) {
-    final near = Uint8List(size * size), out = Uint8List(size * size);
-    final r = math.max(1, size ~/ 128);
-    for (final c in p) {
-      if (c.g < 245 || _chroma(c) > 12) continue;
-      // (Not the glint on a zip or a button: white all round.)
-      if ([(-3, 0), (3, 0), (0, -3), (0, 3)].any((d) {
-        final x = c.x + d.$1, y = c.y + d.$2;
-        return x < 0 ||
-            y < 0 ||
-            x >= size ||
-            y >= size ||
-            p.getPixel(x, y).g < 215;
-      })) {
-        continue;
-      }
-      for (var y = math.max<int>(0, c.y - r); y < size && y <= c.y + r; y++) {
-        near.fillRange(
-          y * size + math.max<int>(0, c.x - r),
-          y * size + math.min<int>(size - 1, c.x + r) + 1,
-          1,
-        );
-      }
-    }
-    for (final c in p) {
-      final i = c.y * size + c.x;
-      if (near[i] == 1 && c.g > 200) out[i] = 1;
-    }
-    return out;
-  }
-
-  static double _chroma(img.Pixel c) =>
-      (math.max(c.r, math.max(c.g, c.b)) - math.min(c.r, math.min(c.g, c.b))) +
-      0.0;
 
   // The light on each texel (0: no cloth there).
   static Float32List _light(Ps2Model m, int size) {
@@ -441,4 +436,89 @@ class LowPanelPicture {
     }
     return out;
   }
+}
+
+// How a painted picture takes a garment's colour: what is grey takes it,
+// the picture's middle grey becoming it (no colour: left as painted); what
+// is painted white or in a colour stays so.
+class _Dye {
+  _Dye(this.src, this.color, bool Function(int i) cloth) {
+    if (color == null) return;
+    final count = List.filled(256, 0);
+    var all = 0;
+    for (final c in src) {
+      if (!cloth(c.y * src.width + c.x) || _chroma(c) > 24) continue;
+      count[c.g.toInt()]++;
+      all++;
+    }
+    var sum = 0;
+    for (var v = 0; v < 256 && all > 0; v++) {
+      sum += count[v];
+      if (sum * 2 >= all) {
+        _mid = math.max(v, 24);
+        break;
+      }
+    }
+    _clean = _white(src);
+  }
+  final img.Image src;
+  final int? color;
+  var _mid = 170;
+  late final Uint8List _clean;
+
+  /// Writes the picture's dot [x], [y] in the light [l] to [out]'s [i]th.
+  void put(Uint8List out, int i, int x, int y, double l) {
+    final c = src.getPixel(x, y), color = this.color;
+    final grey = color == null || _clean[y * src.width + x] == 1
+        ? 0.0
+        : 1 - rSmooth(16, 44, _chroma(c));
+    double ch(num v, int shift) {
+      if (color == null) return v * l;
+      final tint = v / _mid * ((color >> shift) & 255);
+      return (v + (tint - v) * grey) * l;
+    }
+
+    out[i * 4] = ch(c.r, 16).round().clamp(0, 255);
+    out[i * 4 + 1] = ch(c.g, 8).round().clamp(0, 255);
+    out[i * 4 + 2] = ch(c.b, 0).round().clamp(0, 255);
+    out[i * 4 + 3] = 255;
+  }
+
+  // What is painted white (a stripe) stays white, its folds too: the light
+  // dots near a clean white one. Worn grey cloth has no clean white.
+  static Uint8List _white(img.Image p) {
+    final wide = p.width, high = p.height;
+    final near = Uint8List(wide * high), out = Uint8List(wide * high);
+    final r = math.max(1, wide ~/ 128);
+    for (final c in p) {
+      if (c.g < 245 || _chroma(c) > 12) continue;
+      // (Not the glint on a zip or a button: white all round.)
+      if ([(-3, 0), (3, 0), (0, -3), (0, 3)].any((d) {
+        final x = c.x + d.$1, y = c.y + d.$2;
+        return x < 0 ||
+            y < 0 ||
+            x >= wide ||
+            y >= high ||
+            p.getPixel(x, y).g < 215;
+      })) {
+        continue;
+      }
+      for (var y = math.max<int>(0, c.y - r); y < high && y <= c.y + r; y++) {
+        near.fillRange(
+          y * wide + math.max<int>(0, c.x - r),
+          y * wide + math.min<int>(wide - 1, c.x + r) + 1,
+          1,
+        );
+      }
+    }
+    for (final c in p) {
+      final i = c.y * wide + c.x;
+      if (near[i] == 1 && c.g > 200) out[i] = 1;
+    }
+    return out;
+  }
+
+  static double _chroma(img.Pixel c) =>
+      (math.max(c.r, math.max(c.g, c.b)) - math.min(c.r, math.min(c.g, c.b))) +
+      0.0;
 }

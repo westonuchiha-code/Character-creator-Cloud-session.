@@ -145,6 +145,167 @@ abstract final class LowPanels {
   }
 }
 
+/// The template a skirt is painted on: one strip that goes all the way
+/// round it, the middle of the front in the middle, the middle of the back
+/// at both ends, the waist its top edge and the hem its bottom one.
+abstract final class LowSkirtStrip {
+  /// Where the strip is on the template ([LowPanels.width] by
+  /// [LowPanels.height]).
+  static const left = 48, top = 272, right = 1488, bottom = 752;
+
+  /// The size of the strip, and of a picture kept in a design.
+  static const width = right - left, height = bottom - top;
+
+  /// A picture file's bytes ([file]: PNG, JPEG...) as a design keeps it:
+  /// the strip found on its plain background and packed; null when it is
+  /// no picture. Slow: off the UI thread.
+  static String? pack(Uint8List file, {int quality = 92}) {
+    img.Image? p;
+    try {
+      p = img.decodeImage(file);
+    } catch (_) {
+      return null;
+    }
+    if (p == null || p.width < 16 || p.height < 16) return null;
+    return base64Encode(img.encodeJpg(fit(p), quality: quality));
+  }
+
+  /// The strip in [from], [width] by [height], its two ends meeting.
+  static img.Image fit(img.Image from) {
+    final src = img.Image.from(
+      from.convert(numChannels: 4, format: img.Format.uint8),
+    );
+    final w = src.width, h = src.height;
+    final bare = _ground(src);
+    var x0 = 0.0, y0 = 0.0, x1 = w + 0.0, y1 = h + 0.0;
+    if (bare != null) {
+      // (Rows and columns that are mostly cloth: a stray thread at the hem
+      // is no part of it.)
+      final rows = List.filled(h, 0), cols = List.filled(w, 0);
+      for (var i = 0; i < bare.length; i++) {
+        if (bare[i] != 0) continue;
+        rows[i ~/ w]++;
+        cols[i % w]++;
+      }
+      final wide = rows.reduce(math.max), high = cols.reduce(math.max);
+      if (wide > w * 0.2 && high > h * 0.1) {
+        final inset = math.max(2.0, w / 512);
+        x0 = cols.indexWhere((n) => n > high * 0.5) + inset;
+        x1 = cols.lastIndexWhere((n) => n > high * 0.5) + 1 - inset;
+        y0 = rows.indexWhere((n) => n > wide * 0.5) + inset;
+        y1 = rows.lastIndexWhere((n) => n > wide * 0.5) + 1 - inset;
+        _Found._bleed(src, bare, inset.ceil());
+      }
+    } else if (w < h * 2) {
+      // (No plain background: laid out as the template is.)
+      x0 = left * w / LowPanels.width;
+      x1 = right * w / LowPanels.width;
+      y0 = top * h / LowPanels.height;
+      y1 = bottom * h / LowPanels.height;
+    }
+    final out = img.Image(width: width, height: height);
+    for (var y = 0; y < height; y++) {
+      for (var x = 0; x < width; x++) {
+        final c = LowPanels._sample(
+          src,
+          x0 + (x1 - x0) * (x + 0.5) / width,
+          y0 + (y1 - y0) * (y + 0.5) / height,
+        );
+        out.setPixelRgb(x, y, c.$1, c.$2, c.$3);
+      }
+      // (No line where the ends meet.)
+      const soft = 10;
+      for (var k = 0; k < soft; k++) {
+        final a = out.getPixel(k, y), b = out.getPixel(width - 1 - k, y);
+        final by = 0.5 * (1 - k / soft);
+        final to = [
+          for (final (p, q) in [(a.r, b.r), (a.g, b.g), (a.b, b.b)])
+            (p + (q - p) * by, q + (p - q) * by),
+        ];
+        a.setRgb(to[0].$1, to[1].$1, to[2].$1);
+        b.setRgb(to[0].$2, to[1].$2, to[2].$2);
+      }
+    }
+    return out;
+  }
+
+  /// The empty template as a PNG to paint on: plain grey cloth on a flat
+  /// background, thin lines at the waistband and the middles of the front
+  /// and the sides.
+  static Uint8List template() {
+    final p = img.Image(width: LowPanels.width, height: LowPanels.height);
+    for (final c in p) {
+      final x = c.x - left, y = c.y - top;
+      if (x < 0 || y < 0 || x >= width || y >= height) {
+        c.setRgb(255, 0, 255);
+        continue;
+      }
+      final line =
+          x < 2 ||
+          y < 2 ||
+          x >= width - 2 ||
+          y >= height - 2 ||
+          (y - 48).abs() < 1 ||
+          (x - width ~/ 2).abs() < 1 ||
+          y % 16 < 8 && (x % (width ~/ 2) - width ~/ 4).abs() < 1;
+      final v = line ? 110 : 190;
+      c.setRgb(v, v, v);
+    }
+    return img.encodePng(p);
+  }
+}
+
+// The plain background round what is painted in [p] (1 where it is), all of
+// it that is joined to the picture's edge; null when it has none.
+Uint8List? _ground(img.Image p) {
+  final w = p.width, h = p.height;
+  final corners = [
+    for (final (x, y) in [
+      (1, 1),
+      (w - 2, 1),
+      (1, h - 2),
+      (w - 2, h - 2),
+      (w ~/ 2, h - 2),
+    ])
+      p.getPixel(x, y),
+  ];
+  num off(img.Pixel a, img.Pixel b) => a.a < 40 && b.a < 40
+      ? 0
+      : (a.a - b.a).abs() +
+            (a.r - b.r).abs() +
+            (a.g - b.g).abs() +
+            (a.b - b.b).abs();
+  final ground = corners.first;
+  if (corners.any((c) => off(c, ground) > 40)) return null;
+  // The background: everything like it that is joined to the edge.
+  final bare = Uint8List(w * h);
+  final todo = <int>[];
+  void look(int x, int y) {
+    if (x < 0 || y < 0 || x >= w || y >= h) return;
+    final i = y * w + x;
+    if (bare[i] != 0 || off(p.getPixel(x, y), ground) > 60) return;
+    bare[i] = 1;
+    todo.add(i);
+  }
+
+  for (var x = 0; x < w; x++) {
+    look(x, 0);
+    look(x, h - 1);
+  }
+  for (var y = 0; y < h; y++) {
+    look(0, y);
+    look(w - 1, y);
+  }
+  while (todo.isNotEmpty) {
+    final i = todo.removeLast(), x = i % w, y = i ~/ w;
+    look(x - 1, y);
+    look(x + 1, y);
+    look(x, y - 1);
+    look(x, y + 1);
+  }
+  return bare;
+}
+
 // Where the cloth is in a picture: each panel's belt, fork and hem, and
 // its edges in each row.
 class _Found {
@@ -154,51 +315,9 @@ class _Found {
   /// Null when the picture has no plain background to find it on (then it
   /// is taken to be on the template already).
   static _Found? of(img.Image p) {
+    final bare = _ground(p);
+    if (bare == null) return null;
     final w = p.width, h = p.height;
-    final corners = [
-      for (final (x, y) in [
-        (1, 1),
-        (w - 2, 1),
-        (1, h - 2),
-        (w - 2, h - 2),
-        (w ~/ 2, h - 2),
-      ])
-        p.getPixel(x, y),
-    ];
-    num off(img.Pixel a, img.Pixel b) => a.a < 40 && b.a < 40
-        ? 0
-        : (a.a - b.a).abs() +
-              (a.r - b.r).abs() +
-              (a.g - b.g).abs() +
-              (a.b - b.b).abs();
-    final ground = corners.first;
-    if (corners.any((c) => off(c, ground) > 40)) return null;
-    // The background: everything like it that is joined to the edge.
-    final bare = Uint8List(w * h);
-    final todo = <int>[];
-    void look(int x, int y) {
-      if (x < 0 || y < 0 || x >= w || y >= h) return;
-      final i = y * w + x;
-      if (bare[i] != 0 || off(p.getPixel(x, y), ground) > 60) return;
-      bare[i] = 1;
-      todo.add(i);
-    }
-
-    for (var x = 0; x < w; x++) {
-      look(x, 0);
-      look(x, h - 1);
-    }
-    for (var y = 0; y < h; y++) {
-      look(0, y);
-      look(w - 1, y);
-    }
-    while (todo.isNotEmpty) {
-      final i = todo.removeLast(), x = i % w, y = i ~/ w;
-      look(x - 1, y);
-      look(x + 1, y);
-      look(x, y - 1);
-      look(x, y + 1);
-    }
     final a = _Panel.of(bare, w, h, 0, w ~/ 2);
     final b = _Panel.of(bare, w, h, w ~/ 2, w);
     if (a == null || b == null) return null;
