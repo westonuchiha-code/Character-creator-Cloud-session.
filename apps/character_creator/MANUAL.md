@@ -5415,7 +5415,8 @@ A chooses, B closes):
   temple, cheek, jaw, chest, upper back, shoulder, upper arm, forearm, hand,
   thigh, knee, shin and calf; the view goes there. **Across** and **Up and
   down** move it in that area (on an arm or a leg, all the way round), then
-  **Size**, **Turn**, **Strength** and **Mirrored**. **Which mark** goes
+  **Size**, **Turn**, **Heaviness** (each mark its own, from 0% faint to 100%
+  heavy; 50% is as it is painted; its soft edges stay soft) and **Mirrored**. **Which mark** goes
   between them; one added later lies over the earlier ones. **Remove this
   mark** takes one off, and **Undo** takes back the last change to the marks
   (a slider's whole drag is one). Marks are painted in the skin: under

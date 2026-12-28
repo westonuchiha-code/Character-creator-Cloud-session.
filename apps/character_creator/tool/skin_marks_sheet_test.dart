@@ -1,6 +1,7 @@
 // Review sheets of the non-anime figures' skin marks, drawn from their
 // exported .glb files read back. MODE: `areas` (a mark in every area, on
-// both bodies), `kinds` (all 16 on light to dark skins), `people` (six
+// both bodies), `kinds` (all 16 on light to dark skins), `heaviness`
+// (faint, as painted and heavy), `people` (six
 // people, without and with marks: face, arm, back).
 //
 //   flutter test --enable-impeller --enable-flutter-gpu \
@@ -170,6 +171,35 @@ void main() {
           230,
         );
       }
+    }
+    if (_mode == 'heaviness') {
+      final cheek = SkinMarkArea.of('cheekL')!;
+      await sheet(
+        'heaviness.png',
+        [
+          for (final tone in const [0, 25])
+            for (final h in const [0.0, 0.5, 1.0])
+              for (final k in const [
+                SkinMarkKind.lightFreckles,
+                SkinMarkKind.ageSpots,
+                SkinMarkKind.wineStain,
+                SkinMarkKind.pigmentLoss,
+                SkinMarkKind.acne,
+                SkinMarkKind.fineScar,
+                SkinMarkKind.healedCut,
+              ])
+                (
+                  RealisticDesign.dressed(sex: RealisticSex.female).copyWith(
+                    face: RFaceLook(head: 0, tone: tone),
+                    skinMarks: [SkinMark(k, cheek, heaviness: h)],
+                  ),
+                  cheek.view,
+                  '${k.label}, ${(h * 100).round()}%',
+                ),
+        ],
+        7,
+        230,
+      );
     }
     if (_mode == 'people') {
       SkinMark m(

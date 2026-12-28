@@ -110,12 +110,12 @@ void main() {
       ('Up and down', (m) => m.y),
       ('Size', (m) => m.size),
       ('Turn', (m) => m.turn),
-      ('Strength', (m) => m.strength),
+      ('Heaviness', (m) => m.heaviness),
       ('Mirrored', (m) => m.mirror),
     ]) {
       await to(label);
       final was = of(marks().single);
-      await press(label == 'Strength' ? PadButton.left : PadButton.right);
+      await press(label == 'Heaviness' ? PadButton.left : PadButton.right);
       expect(of(marks().single), isNot(was), reason: label);
     }
 

@@ -82,7 +82,7 @@ void main() {
           size: 1.5,
           turn: -60,
           mirror: true,
-          strength: 0.6,
+          heaviness: 0.8,
         ),
         _m(SkinMarkKind.moles, 'chin'),
       ],
@@ -277,6 +277,85 @@ void main() {
         expect(seen, greaterThan(12), reason: '${k.name} on skin $tone');
       }
     }
+  });
+
+  test('each mark has its own heaviness: as painted in the middle, soft at '
+      'every one, and the faintest still seen on dark skin', () {
+    final area = SkinMarkArea.of('cheekL')!;
+    SkinMark at(double h, [SkinMarkKind k = SkinMarkKind.wineStain]) =>
+        SkinMark(k, area, heaviness: h);
+    const skin = (0.8, 0.6, 0.5);
+    for (var a = 0.0; a <= 1; a += 0.05) {
+      expect(at(0.5).cover(a), closeTo(a, 1e-9), reason: 'as painted');
+      for (var h = 0.0; h < 0.95; h += 0.1) {
+        expect(
+          at(h + 0.1).cover(a),
+          greaterThanOrEqualTo(at(h).cover(a) - 1e-9),
+        );
+      }
+      // (Never a jump: a soft edge is at most a little over twice as
+      // steep at the heaviest.)
+      for (final h in [0.0, 0.5, 1.0]) {
+        final up = at(h).cover(math.min(1, a + 0.05)) - at(h).cover(a);
+        expect(up, inInclusiveRange(-1e-9, 0.05 * 2.3), reason: '$h at $a');
+      }
+      expect(at(1).cover(a), inInclusiveRange(0, 1));
+    }
+    expect(at(0.5).colour(skin), SkinMarkKind.wineStain.on(skin));
+
+    for (final tone in const [0, 25]) {
+      final d = RealisticDesign.dressed(sex: RealisticSex.female)
+          .copyWith(face: RFaceLook(head: 0, tone: tone));
+      final low = RealisticBody.build(d).ps2!;
+      final plain = Ps2Picture.of(low, d.face).rgba;
+      for (final k in SkinMarkKind.values) {
+        final sum = <int>[];
+        for (final h in const [0.0, 0.5, 1.0]) {
+          final p = Ps2Picture.of(
+            low,
+            d.face,
+            marks: _on(d.copyWith(skinMarks: [at(h, k)])),
+          ).rgba;
+          var all = 0, seen = 0;
+          for (var i = 0; i < p.length; i += 4) {
+            var far = 0;
+            for (var c = 0; c < 3; c++) {
+              far = math.max(far, (p[i + c] - plain[i + c]).abs());
+            }
+            all += far;
+            if (far > 6) seen++;
+          }
+          sum.add(all);
+          expect(seen, greaterThan(12), reason: '${k.name} at $h on $tone');
+        }
+        expect(sum[1], greaterThan(sum[0] * 1.3), reason: '${k.name} $sum');
+        expect(sum[2], greaterThan(sum[1] * 1.12), reason: '${k.name} $sum');
+      }
+    }
+
+    // Two of a kind on one character, each its own, in the file.
+    final d = RealisticDesign.dressed().copyWith(
+      skinMarks: [
+        at(0.2),
+        SkinMark(
+          SkinMarkKind.wineStain,
+          SkinMarkArea.of('cheekR')!,
+          heaviness: 0.9,
+        ),
+      ],
+    );
+    final x = _extras(
+      _read(exportRealisticBody(d, picture: 256, faces: false).glb),
+    );
+    expect((x['skinMarks'] as List).map((m) => (m as Map)['heaviness']), [
+      0.2,
+      0.9,
+    ]);
+    expect(
+      RealisticDesign.fromJson((x['design'] as Map).cast<String, Object?>())
+          .skinMarks,
+      d.skinMarks,
+    );
   });
 
   test('no marks: the file is as it was; with: in its picture and extras, '

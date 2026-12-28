@@ -184,10 +184,10 @@ class SkinMarkPlaces {
       if (u <= 0 || v <= 0 || u >= 1 || v >= 1) continue;
       final kind = m.mark.kind;
       final (a, by) = SkinMarkArt.sheet.at(kind, m.mark.mirror ? 1 - u : u, v);
-      final cover = a * m.mark.strength * facing;
+      final cover = m.mark.cover(a) * facing;
       if (cover <= 0) continue;
       any = true;
-      final to = kind.on(skin);
+      final to = m.mark.colour(skin);
       c = (
         c.$1 + (math.min(1, to.$1 * by.$1) - c.$1) * cover,
         c.$2 + (math.min(1, to.$2 * by.$2) - c.$2) * cover,

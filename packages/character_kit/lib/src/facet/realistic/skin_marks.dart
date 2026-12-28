@@ -462,7 +462,7 @@ class SkinMark {
     this.size = 1,
     this.turn = 0,
     this.mirror = false,
-    this.strength = 1,
+    this.heaviness = 0.5,
   });
   final SkinMarkKind kind;
   final SkinMarkArea area;
@@ -477,8 +477,25 @@ class SkinMark {
   final double turn;
   final bool mirror;
 
-  /// 0 (gone) to 1 (as strong as it is painted).
-  final double strength;
+  /// How heavy it is: 0 the faintest, 0.5 as it is painted, 1 the
+  /// heaviest.
+  final double heaviness;
+
+  /// What it covers where the sheet covers [a] (0-1): the sheet's own
+  /// see-through parts, thinner or fuller all over, soft at every
+  /// heaviness.
+  double cover(double a) => heaviness <= 0.5
+      ? a * (0.55 + 0.9 * heaviness)
+      : 1 - math.pow(1 - a, 1 + (heaviness - 0.5) * 2.4).toDouble();
+
+  /// Its colour on [skin] (a heavy one goes further from the skin's).
+  MarkRgb colour(MarkRgb skin) {
+    final c = kind.on(skin);
+    if (heaviness <= 0.5) return c;
+    final k = 1 + (heaviness - 0.5) * 0.7;
+    double on(double s, double v) => (s + (v - s) * k).clamp(0.0, 1.0);
+    return (on(skin.$1, c.$1), on(skin.$2, c.$2), on(skin.$3, c.$3));
+  }
 
   static const minSize = 0.4, maxSize = 2.4;
 
@@ -493,7 +510,7 @@ class SkinMark {
     double? size,
     double? turn,
     bool? mirror,
-    double? strength,
+    double? heaviness,
   }) => SkinMark(
     kind ?? this.kind,
     area ?? this.area,
@@ -502,7 +519,7 @@ class SkinMark {
     size: size ?? this.size,
     turn: turn ?? this.turn,
     mirror: mirror ?? this.mirror,
-    strength: strength ?? this.strength,
+    heaviness: heaviness ?? this.heaviness,
   );
 
   static double _r(double v) => (v * 1000).round() / 1000;
@@ -515,7 +532,7 @@ class SkinMark {
     if (_r(size) != 1) 'size': _r(size),
     if (_r(turn) != 0) 'turn': _r(turn),
     if (mirror) 'mirror': true,
-    if (_r(strength) != 1) 'strength': _r(strength),
+    if (_r(heaviness) != 0.5) 'heaviness': _r(heaviness),
   };
 
   static SkinMark? fromJson(Object? j) {
@@ -532,7 +549,7 @@ class SkinMark {
       size: n('size', 1, minSize, maxSize),
       turn: n('turn', 0, -180, 180),
       mirror: j['mirror'] == true,
-      strength: n('strength', 1, 0, 1),
+      heaviness: n('heaviness', 0.5, 0, 1),
     );
   }
 

@@ -245,14 +245,13 @@ class RealisticMarks {
           onChanged: (v) => _put(m.copyWith(turn: _step(v, 1)), row: 'Turn'),
         ),
         NumberRow(
-          'Strength',
-          value: m.strength,
-          min: 0.1,
+          'Heaviness',
+          value: m.heaviness,
+          min: 0,
           max: 1,
-          steps: 18,
           format: (v) => '${(v * 100).round()}%',
           onChanged: (v) =>
-              _put(m.copyWith(strength: _step(v, 0.01)), row: 'Strength'),
+              _put(m.copyWith(heaviness: _step(v, 0.01)), row: 'Heaviness'),
         ),
         SwitchRow(
           'Mirrored',
