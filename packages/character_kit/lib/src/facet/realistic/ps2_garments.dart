@@ -241,21 +241,34 @@ extension _Ps2Garments on Ps2Model {
       (deg) => slope(_skin(deg, nk - 0.006, 0), 0.8),
       weight: (_) => {FJ.chest: 1},
     );
+    // (Her bare chest is one form of its own on the ribs, `ps2BareBust`:
+    // the rows here are the ribs alone, flat from the collar bones down
+    // to where it begins.)
+    final own = tank || !f.female;
     // (The three rows an arm leaves the trunk between.)
     row(
       sh + 0.014,
-      (deg) => _skin(deg, sh + 0.014, tank ? 0.002 : 0),
+      (deg) => _skin(deg, sh + 0.014, tank ? 0.002 : 0, breasts: own),
       mark: 'arm',
     );
-    row(sh - 0.018, (deg) => _skin(deg, sh - 0.018, tank ? 0.004 : 0));
-    row(sh - 0.052, (deg) => _skin(deg, sh - 0.052, tank ? 0.005 : 0));
+    row(
+      sh - 0.018,
+      (deg) => _skin(deg, sh - 0.018, tank ? 0.004 : 0, breasts: own),
+    );
+    row(
+      sh - 0.052,
+      (deg) => _skin(deg, sh - 0.052, tank ? 0.005 : 0, breasts: own),
+    );
     // (The cloth over the chest: smoother than the skin under it.)
     V3 Function(double) over(double y, double off) => (deg) {
       var p = (0.0, 0.0, 0.0);
       for (final d in const [-0.024, -0.012, 0.0, 0.012, 0.024]) {
-        p = _add(p, _mul(_skin(deg, y + d, tank ? off : 0.001), 0.2));
+        p = _add(
+          p,
+          _mul(_skin(deg, y + d, tank ? off : 0.001, breasts: own), 0.2),
+        );
       }
-      if (!tank && !f.female) return p;
+      if (!tank) return p;
       // (Round in front, not a point at its one fullest row.)
       final by =
           rBell(y - ch + 0.012, 0.018) * 0.007 -
@@ -271,7 +284,11 @@ extension _Ps2Garments on Ps2Model {
         row(y, (deg) {
           final p = over(y, 0)(Ps2Model._bustDeg(deg));
           final on = ps2BareBust(p, f);
-          return (p.$1, p.$2, p.$3 + on * ps2BustFull * _size);
+          return (
+            p.$1 + p.$1.sign * on * ps2BustFull * 0.12 * _size,
+            p.$2,
+            p.$3 + on * ps2BustFull * _size,
+          );
         });
       }
     } else {

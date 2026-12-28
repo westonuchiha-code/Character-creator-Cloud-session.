@@ -132,32 +132,25 @@ BodyTweaks ps2Reach(BodyTweaks t) => t.isIdentity
 /// Where the seat's cheeks are (`Ps2Model.cheek`).
 typedef PCheek = ({double x, double y, double wide, double up, double down});
 
-/// How much of her bare chest's round form is at [p] (0-1): full over the
-/// crown, less above, gone at the fold under it.
-///
-/// [slight]: what is left of it is the figure's own small chest, higher up.
-double ps2BareBust(V3 p, RFigure f, {bool slight = false}) {
+/// How much of her bare chest's form is at [p] (0-1). Each is half a head
+/// high and inside the ribs' width, a gap between the two: nothing of it
+/// on the upper chest (it begins level with the armpit's front fold, a
+/// slope down and out from there), fullest low, about a head under the
+/// chin, and round under into its crease, the ribs bare below that.
+double ps2BareBust(V3 p, RFigure f) {
   if (p.$3 <= 0) return 0;
   final s = f.height / 1.66;
-  final dx = (p.$1.abs() / s - 0.073) / 0.066;
-  final up = rTab(
-    slight
-        ? const [
-            -0.054, 0.0, -0.036, 0.08, -0.008, 0.7, 0.024, 1.0, 0.056, 0.95, //
-            0.095, 0.0,
-          ]
-        : const [
-            -0.054, 0.0, -0.036, 0.92, -0.008, 1.0, 0.024, 0.82, 0.056, 0.4, //
-            0.095, 0.0,
-          ],
-    (p.$2 - f.chestY) / s,
-  );
+  final dx = (p.$1.abs() / s - 0.066) / 0.056;
+  final up = rTab(const [
+    -0.072, 0.0, -0.064, 0.34, -0.056, 0.68, -0.046, 0.9, -0.034, 1.0, //
+    -0.014, 1.0, 0.004, 0.9, 0.026, 0.6, 0.056, 0.2, 0.08, 0.0,
+  ], (p.$2 - f.chestY) / s);
   return up * math.pow(math.max(0, 1 - dx * dx), 0.6) * rSmooth(0, 0.04, p.$3);
 }
 
-/// How far that form stands out over the figure's own chest with the
-/// slider in the middle (metres).
-const ps2BustFull = 0.026;
+/// How far that form stands out from the ribs with the slider in the
+/// middle (metres).
+const ps2BustFull = 0.042;
 
 /// The corner [c] of the figure [f] as [shape] and the [tweaks] with a
 /// form of their own on it make it, still at the figure's own size (the
@@ -195,14 +188,11 @@ V3 ps2Shaped(
   // The bust: two round forms, fuller below than above, a little apart.
   final bust = tweaks.bust;
   if (bare && bust != 0 && c.leg == 0 && z > 0) {
+    // (The same form at every size, from nearly flat to large.)
     final on = ps2BareBust(c.at, f) * trunk;
-    if (bust > 0) {
-      z += on * 0.043 * bust * s;
-      x += side * on * 0.009 * bust * s;
-    } else {
-      final own = ps2BareBust(c.at, f, slight: true) * trunk;
-      z += (on * ps2BustFull + own * 0.03) * bust * s;
-    }
+    final by = (bust > 0 ? 0.04 : ps2BustFull - 0.006) * bust * s;
+    z += on * by;
+    x += side * on * by * 0.12;
     // (A big one hangs: its fold comes lower with it.)
     final dy = y - f.chestY;
     y -=

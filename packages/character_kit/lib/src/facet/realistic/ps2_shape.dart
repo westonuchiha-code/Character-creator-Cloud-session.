@@ -371,13 +371,13 @@ class Ps2Model {
   }
 
   // The skin itself, [off] out from it.
-  V3 _skin(double deg, double y, double off) {
+  V3 _skin(double deg, double y, double off, {bool breasts = true}) {
     var d = deg;
     while (d > 180) {
       d -= 360;
     }
     if ((d.abs() - 180).abs() < 1e-9) d = 180;
-    var p = form.trunkPoint(d, y);
+    var p = form.trunkPoint(d, y, breasts: breasts);
     if (d == 0 || d == 180) p = (0, p.$2, p.$3);
     if (off == 0) return p;
     final zm = form.trunkOutline(90, y).$3;
