@@ -100,6 +100,14 @@ extension _Ps2Tops on Ps2Model {
         ? hp - 0.004 + bottom.rise
         : _topHem(cut);
 
+    // (Close cloth lies on her chest, smoother than the skin under it: only
+    // loose cloth is a shape of its own there.)
+    final onHer = !f.female
+        ? 0.0
+        : cut.neck == LowNeck.open
+        ? 1.0
+        : rSmooth(0.017, 0.007, cut.ease);
+
     // (As the first tee's: from the shoulders and the chest down.)
     V3 Function(double) cloth(double y, double ease, {double? box}) {
       final b = _body(math.max(y, f.crotchY));
@@ -118,7 +126,24 @@ extension _Ps2Tops on Ps2Model {
         );
         final ahead = rSmooth(0, 0.08 * s, p.$3);
         final at = 0.45 + 0.75 * rBell(p.$1.abs() - 0.07 * s, 0.06 * s);
-        return (p.$1, p.$2, p.$3 + ahead * full * at);
+        final own = (p.$1, p.$2, p.$3 + ahead * full * at);
+        final near = onHer * rSmooth(0.1 * s, 0.08 * s, (y - ch).abs());
+        if (near == 0 || p.$3 <= 0) return own;
+        var q = (0.0, 0.0, 0.0);
+        for (final d in const [-0.024, -0.012, 0.0, 0.012, 0.024]) {
+          q = _add(q, _mul(_skin(deg, y + d, ease * 0.6), 0.2));
+        }
+        // (Round in front, not a point at its one fullest height.)
+        final dy = (y - ch) / s;
+        final by =
+            rBell(dy + 0.022, 0.022) * 0.015 - rBell(dy - 0.024, 0.02) * 0.006;
+        q = (
+          q.$1,
+          q.$2,
+          q.$3 + by * s * rBell(q.$1.abs() - 0.07 * s, 0.05 * s),
+        );
+        final k = near * rSmooth(-0.004, 0.008, q.$3 - own.$3);
+        return (_lerp(own.$1, q.$1, k), y, _lerp(own.$3, q.$3, k));
       };
     }
 
@@ -202,7 +227,13 @@ extension _Ps2Tops on Ps2Model {
           ? (deg) => _skin(deg, sh - 0.06, 0.004 + e * 0.2)
           : cloth(sh - 0.076 * s, 0.004 + e * 0.55, box: cut.box * 0.33),
     );
-    if (open) row(ch + 0.04 * s, cloth(ch + 0.04 * s, 0.002 + e * 0.5));
+    // (Her chest is round however big it is made: rows of its own over the
+    // crown and under it, not one that would come to a point.)
+    final her = f.female;
+    if (open) {
+      final y = ch + (her ? 0.044 : 0.04) * s;
+      row(y, cloth(y, 0.002 + e * 0.5));
+    }
 
     // Below the hips it goes with the thighs.
     V3 Function(double) hung(double y, double ease) {
@@ -226,10 +257,21 @@ extension _Ps2Tops on Ps2Model {
       LowTopHem.gathered => 0.1,
       LowTopHem.tucked => 0.065,
     };
-    row(ch, cloth(ch, e * 0.95, box: cut.box * 0.67));
+    if (her) {
+      final low = open ? -0.004 : 0.0;
+      for (final (d, k, box) in [
+        (0.027 + low, 0.8, 0.5),
+        (-0.003 + low, 0.95, 0.67),
+        (-0.031 + low, 1.0, 0.75),
+      ]) {
+        row(ch + d * s, cloth(ch + d * s, e * k, box: cut.box * box));
+      }
+    } else {
+      row(ch, cloth(ch, e * 0.95, box: cut.box * 0.67));
+    }
     final places = [
-      if (cut.end < -1) ch - 0.045 * s,
-      (ch + sp) / 2,
+      if (her) ch - 0.062 * s else if (cut.end < -1) ch - 0.045 * s,
+      if (!her || cut.end > -1) (ch + sp) / 2 - (her ? 0.018 * s : 0),
       sp,
       hp + 0.01 + (sp - hp) * 0.1,
       (hp + hem) / 2,
@@ -317,10 +359,9 @@ extension _Ps2Tops on Ps2Model {
         (1.0, -0.0035),
         (1.15, 0.001),
         (1.32, 0.0005),
-        (1.6, -0.0025),
         (1.8, -0.002),
       ]) {
-        if (t > from + 0.03) ring(t, e);
+        if (t > from + 0.11) ring(t, e);
       }
     }
 

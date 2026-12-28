@@ -1382,6 +1382,10 @@ class Ps2Model {
           shape,
           tweaks,
           bare: f.female && identical(top, LowTopCut.bare),
+          drape: switch (top.shape) {
+            final cut? => rSmooth(0.007, 0.024, cut.ease),
+            null => null,
+          },
         ),
       );
       // (However thick the legs are made, each stays on its own side.)

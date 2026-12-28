@@ -268,6 +268,7 @@ void main() {
         expect(back.colors[ColorChannel.top], 0xFF9BD12E);
 
         final body = RealisticBody.build(d), low = body.ps2!;
+        expect(body.triangles, lessThanOrEqualTo(3000), reason: p.id);
         // (The first outfit's top is as the owner approved it.)
         if (low.top.shape == null || !low.overHips) continue;
         final trunk = low.sheets.firstWhere((s) => s.name == 'trunk');
@@ -296,6 +297,48 @@ void main() {
       }
     });
   }
+
+  test('a top is round over a chest of any size, not a point', () {
+    const sex = RealisticSex.female;
+    for (final p in lowParts.where((p) => p.slot == PartSlot.top)) {
+      final cut = (p.cut as LowTopCut).shape;
+      if (cut == null) continue;
+      final out = <double>[];
+      for (final bust in const [-1.0, 0.0, 1.0]) {
+        final d = RealisticDesign(
+          sex: sex,
+          outfit: ROutfit.of(sex),
+          tweaks: BodyTweaks(bust: bust),
+          clothes: {'top': p.id},
+        );
+        final body = RealisticBody.build(d), low = body.ps2!;
+        final (at, _) = low.place(body.spec, tweaks: d.tweaks);
+        final trunk = low.sheets.firstWhere((s) => s.name == 'trunk');
+        final spec = body.spec;
+        // How far out in front it is, row by row over her chest.
+        final rows = [
+          for (var r = low.marks['arm']!; r <= low.marks['hem']!; r++)
+            () {
+              final row = [
+                for (var j = 0; j < trunk.cols; j++) at[trunk.at(r, j)],
+              ];
+              final far = row.reduce((a, b) => a.$3 >= b.$3 ? a : b);
+              return (y: far.$2 - spec.chestY, z: far.$3);
+            }(),
+        ].where((q) => q.y.abs() < 0.1).toList();
+        final top = rows.indexed.reduce((a, b) => a.$2.z >= b.$2.z ? a : b).$1;
+        out.add(rows[top].z);
+        if (top == 0 || top == rows.length - 1) continue;
+        // (How sharply the side view turns at its furthest: 0 not at all.)
+        final a = rows[top - 1], b = rows[top], c = rows[top + 1];
+        final turn =
+            math.atan2(b.z - a.z, a.y - b.y) + math.atan2(b.z - c.z, b.y - c.y);
+        expect(turn, lessThan(1.15), reason: '${p.id} chest $bust');
+      }
+      expect(out[1], greaterThan(out[0]), reason: p.id);
+      expect(out[2], greaterThan(out[1] + 0.02), reason: p.id);
+    }
+  });
 
   test('every colour of every part shows in the picture', () {
     for (final p in lowParts) {

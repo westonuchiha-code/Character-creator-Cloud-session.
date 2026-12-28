@@ -133,7 +133,8 @@ const ps2BustFull = 0.026;
 
 /// The corner [c] of the figure [f] as [shape] and the [tweaks] with a
 /// form of their own on it make it, still at the figure's own size (the
-/// shared sliders then fit it).
+/// shared sliders then fit it). [drape]: how loose the cloth of one of
+/// `ps2_tops.dart`'s is (0-1): it falls from a big chest, not in under it.
 V3 ps2Shaped(
   RCorner c,
   RFigure f,
@@ -141,6 +142,7 @@ V3 ps2Shaped(
   RBodyShape shape,
   BodyTweaks tweaks, {
   bool bare = false,
+  double? drape,
 }) {
   if (shape.isIdentity && tweaks.isIdentity) return c.at;
   final trunk = (1 - c.head) * (1 - c.arm);
@@ -183,6 +185,31 @@ V3 ps2Shaped(
         0.016 *
         s *
         trunk;
+  } else if (drape != null && f.female && bust != 0) {
+    // Under cloth: one round swell from the collar bones to the fold, or
+    // from its crown on down where the cloth is loose.
+    if (c.leg == 0 && z > 0) {
+      final d = (y - f.chestY) / s;
+      final up = bust > 0
+          ? rTab([
+              -0.3, 0.0, -0.17, 0.3 * drape, -0.105, 0.62 * drape, -0.062, //
+              0.36 + 0.46 * drape, -0.031, 1.0, -0.003, 1.0, //
+              0.027, 0.84, 0.064, 0.44, 0.11, 0.0,
+            ], d)
+          : rTab(const [
+              -0.1, 0.0, -0.062, 0.35, -0.031, 0.8, -0.003, 1.0, 0.03, 1.0, //
+              0.064, 0.85, 0.09, 0.4, 0.12, 0.0,
+            ], d);
+      final dx = (x.abs() / s - 0.068) / 0.078;
+      final on =
+          up *
+          math.pow(math.max(0, 1 - dx * dx), 0.5) *
+          rSmooth(0.01, 0.05, z) *
+          trunk;
+      z += on * (bust > 0 ? 0.044 : 0.03) * bust * s;
+      x += side * on * 0.01 * bust * s;
+      y -= on * 0.006 * math.max(0, bust) * s;
+    }
   } else if (bust != 0 && c.leg == 0 && z > 0) {
     final dx = (x.abs() - 0.066 * s) / (0.072 * s);
     final dy = y - (f.chestY + 0.002 * s);
