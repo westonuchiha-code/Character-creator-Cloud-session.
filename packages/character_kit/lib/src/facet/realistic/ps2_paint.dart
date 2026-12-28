@@ -7,11 +7,21 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import '../parts.dart' show ColorChannel, PartSlot;
 import 'body_figure.dart';
 import 'face_look.dart';
 import 'face_paint.dart';
 import 'body_shape.dart' show RForm;
+import 'low_skirt.dart' show LowSkirtBody;
 import 'ps2_shape.dart';
+
+part 'ps2_coat_paint.dart';
+part 'ps2_skirt_paint.dart';
+part 'ps2_strap_paint.dart';
+part 'ps2_top_paint.dart';
+part 'ps2_trouser_paint.dart';
+part 'ps2_under_paint.dart';
+part 'ps2_wear_paint.dart';
 
 typedef _Rgb = (double, double, double);
 
@@ -111,7 +121,7 @@ class Ps2Picture {
   /// (512, or 256 for a console of the time). Kept: it is the same
   /// however the body's sliders stand.
   static Ps2Picture of(Ps2Model model, RFaceLook look, {int size = 512}) {
-    final key = '${model.sex.name} ${model.outfit.name} ${look.key} $size';
+    final key = '${model.sex.name} ${model.wear.paintKey} ${look.key} $size';
     if (_made.length > 6) _made.clear();
     return _made.putIfAbsent(
       key,
@@ -132,10 +142,22 @@ class _Ps2Painter {
   final RFaceLook look;
   final RFigure f;
   final RFacePainter face;
+
+  /// Whether it is the skirt's own picture that is painted.
+  bool onSkirt = false;
   late final _Rgb skin;
   late final Uint8List front;
 
-  bool get hoodie => m.hoodie;
+  LowTopPaint get topPaint => m.wear.top.paint as LowTopPaint;
+  LowBottomPaint get jeans => m.wear.bottom.paint as LowBottomPaint;
+  LowHairPaint get hairPaint => m.wear.hair.paint as LowHairPaint;
+
+  // The colour chosen for [ch], or [own].
+  _Rgb chosen(String ch, _Rgb own) {
+    final c = m.wear.colors[ch];
+    return c == null ? own : _rgb(c);
+  }
+
   double get s => f.height / (f.female ? 1.66 : 1.78);
 
   // ------------------------------------------------------------ paints
@@ -222,7 +244,7 @@ class _Ps2Painter {
           rSmooth(-0.25, -0.75, ey) *
           rSmooth(1.0, 0.1, ex);
     }
-    return l * back * (hoodie ? 0.5 : 1);
+    return l * back * (m.loose ? 0.5 : 1);
   }
 
   // How faded the jeans are there.
@@ -236,9 +258,14 @@ class _Ps2Painter {
   static double crease(double d, double w, [double deep = 0.16]) =>
       -deep * rBell(d, w) + deep * 0.45 * rBell(d - 1.7 * w, w);
 
-  _Rgb get denim => hoodie ? (0.43, 0.54, 0.69) : (0.31, 0.49, 0.75);
-  _Rgb get denimLight => hoodie ? (0.79, 0.85, 0.91) : (0.8, 0.9, 0.97);
-  _Rgb get denimDark => hoodie ? (0.21, 0.28, 0.41) : (0.13, 0.22, 0.43);
+  // (A colour chosen for it is faded and worn as its own blue is.)
+  late final _Rgb denim = chosen(ColorChannel.bottom, jeans._denim);
+  late final _Rgb denimLight = m.wear.colors[ColorChannel.bottom] == null
+      ? jeans._light
+      : _mix(denim, (1, 1, 1), 0.55);
+  late final _Rgb denimDark = m.wear.colors[ColorChannel.bottom] == null
+      ? jeans._dark
+      : _mul(denim, 0.47);
 
   // Denim at a place: how faded ([fade] 0-1) and how lit.
   _Rgb denimAt(double fade, double l, double x, double y) {
@@ -254,7 +281,10 @@ class _Ps2Painter {
 
   // The jeans' top: the waistband, belt, fly, pockets ([top]: the
   // waistband's upper edge).
-  _Rgb jeansHips(_At p, double top, {required bool belt}) {
+  _Rgb jeansHips(_At p, double under, {required bool belt}) {
+    final top = under + m.bottom.rise;
+    if (jeans._look case final look?) return trouserHips(look, p, top);
+    if (jeans._under case final under?) return underHips(under, p);
     final d = top - p.y;
     final front = p.nz > 0;
     final ax = p.x.abs();
@@ -296,7 +326,7 @@ class _Ps2Painter {
       final pk = _poly(
         const [-0.04, 0, 0.04, 0, 0.037, 0.052, 0, 0.066, -0.037, 0.052],
         ax - 0.08,
-        d - (hoodie ? 0.085 : 0.052) - 0.1 * (ax - 0.08),
+        d - (m.overHips ? 0.085 : 0.052) - 0.1 * (ax - 0.08),
       );
       l += crease(pk.abs(), 0.0028, 0.17);
       if (pk < 0) fade += 0.03;
@@ -400,7 +430,8 @@ class _Ps2Painter {
       );
     }
     if (p.row >= hem) return (0.2, 0.2, 0.22);
-    const grey = (0.8, 0.81, 0.83), dark = (0.4, 0.42, 0.47);
+    final grey = chosen(ColorChannel.top, const (0.8, 0.81, 0.83));
+    final dark = chosen(ColorChannel.accent, const (0.4, 0.42, 0.47));
     var l = lit(p);
     if (p.row < 1) return _mul(dark, 0.5);
     // Soft folds: it hangs from the shoulders and blouses on its band.
@@ -447,7 +478,7 @@ class _Ps2Painter {
       final gy0 = (ch + sp) / 2 + 0.075, gs = 0.094 * s;
       final g = printAt(p.x / gs, (p.y - gy0) / gs);
       if (g < 0) {
-        c = (0.13, 0.14, 0.18);
+        c = chosen(ColorChannel.under, const (0.13, 0.14, 0.18));
         l = 0.96 + 0.3 * (l - 0.96);
       } else if (g < 0.11) {
         // (One pale edge: a second, darker line round it is thinner than
@@ -523,11 +554,15 @@ class _Ps2Painter {
     final front = p.nz > 0;
     final ax = p.x.abs();
     var l = lit(p);
-    final top = hp - 0.012;
+    final top = hp - 0.012; // (of low jeans: `jeansHips`)
     final hemRow = m.marks['hem']! + 0.0, jeans = m.marks['jeans']! + 0.0;
+    if (p.row > hemRow && p.row < hemRow + 1) return (0.05, 0.05, 0.06);
+    if (this.jeans._under case final under? when p.row > hemRow) {
+      final shade = 0.2 * rSmooth(hemRow + 1.5, hemRow + 1, p.row);
+      return _wearing(under, p, bareLight(p) - shade);
+    }
     if (p.row >= jeans) return jeansHips(p, top, belt: true);
     if (p.row >= jeans - 0.5) return _mul(skinLit(l), 0.6);
-    if (p.row > hemRow && p.row < hemRow + 1) return (0.05, 0.05, 0.06);
     // Is this the tank? Under its scooped neck, inside its armholes,
     // its straps over the shoulders.
     final hem = p.row <= hemRow;
@@ -571,11 +606,21 @@ class _Ps2Painter {
         l += crease(f1, 0.005, 0.05);
       }
       final sheen = ((l - 0.66) / 0.4).clamp(0.0, 1.0);
-      var c = _mix((0.035, 0.035, 0.045), (0.24, 0.24, 0.275), sheen * sheen);
+      final cloth = m.wear.colors[ColorChannel.top];
+      var c = cloth == null
+          ? _mix((0.035, 0.035, 0.045), (0.24, 0.24, 0.275), sheen * sheen)
+          : _mix(_mul(_rgb(cloth), 0.45), _rgb(cloth), sheen);
       // (Its bound edges and its hem.)
-      if (edge < 0.006) c = _mix(c, (0.3, 0.3, 0.33), 0.6);
+      final bound = _mix(c, (1, 1, 1), 0.15);
+      if (edge < 0.006) {
+        c = _mix(c, cloth == null ? (0.3, 0.3, 0.33) : bound, 0.6);
+      }
       if (p.row > hemRow - 0.6) {
-        c = _mix(c, (0.26, 0.26, 0.29), rBell(p.row - hemRow + 0.15, 0.12));
+        c = _mix(
+          c,
+          cloth == null ? (0.26, 0.26, 0.29) : bound,
+          rBell(p.row - hemRow + 0.15, 0.12),
+        );
       }
       final fold = _fbm(p.x * 22, p.y * 60) - 0.5;
       return _mul(c, 1 + 0.5 * fold * rSmooth(ch + 0.02, ch - 0.06, p.y));
@@ -635,7 +680,7 @@ class _Ps2Painter {
 
   // ------------------------------------------------------------ the legs
 
-  _Rgb leg(_At p) {
+  _Rgb leg(_At p, {required bool stacks}) {
     final psi = p.col % 360;
     final kn = f.kneeY;
     final last = p.sheet.rows - 2;
@@ -675,7 +720,7 @@ class _Ps2Painter {
           crease((p.y - kn - dy - wob).abs(), 0.009, deep * 0.6) *
           (0.35 * front + back * rSmooth(4, 26, (psi - 180).abs()));
     }
-    if (hoodie) {
+    if (stacks) {
       // It stacks over the shoe: folds one over the next, deeper toward
       // the hem.
       final deep = rSmooth(0.17 * s, 0.05 * s, p.y);
@@ -703,7 +748,9 @@ class _Ps2Painter {
         l += crease(d * 0.002, 0.012, 0.07);
       }
       // Its shade under the hoodie's band.
-      shade = 0.4 * rSmooth(m.hoodieHem - 0.06, m.hoodieHem - 0.01, p.y);
+      shade =
+          topPaint.hoodShade *
+          rSmooth(m.hoodieHem - 0.06, m.hoodieHem - 0.01, p.y);
       // Whiskers and the hang from the seat.
       final hang = _seg(
         psi > 180 ? psi - 360 : psi,
@@ -736,7 +783,7 @@ class _Ps2Painter {
           rBell(psi - 270, 60);
     }
     // The hem: a stitched line, a worn pale edge.
-    final hemY = (hoodie ? 0.035 : 0.022) * s;
+    final hemY = (stacks ? 0.035 : 0.022) * s;
     // (By the row, not the height: in front the hem lies up on the shoe.)
     final low = p.y < 0.2 ? p.rowP : p.y;
     l += crease((low - hemY - 0.018).abs(), 0.003, 0.2);
@@ -755,40 +802,44 @@ class _Ps2Painter {
 
   // ------------------------------------------------------------ the arms
 
-  _Rgb arm(_At p) {
+  _Rgb armHoodie(_At p) {
     final psi = p.col % 360;
     final t = p.rowP;
     var l = lit(p);
-    if (hoodie) {
-      final last = p.sheet.rows - 2;
-      if (p.row >= last) return (0.16, 0.16, 0.18);
-      const dark = (0.4, 0.42, 0.47);
-      // Creases round the elbow, the sleeve bunched above its cuff.
-      for (final (at, deep) in const [(0.9, 0.1), (1.0, 0.16), (1.1, 0.11)]) {
-        final wob = 0.05 * math.sin(psi * math.pi / 180 + at * 9);
-        l +=
-            crease((t - at - wob).abs() * 0.27, 0.01, deep * 0.7) *
-            (0.35 + 0.65 * _noise(psi * 0.03, at * 40));
-      }
-      final bunch = rSmooth(1.3, 1.7, t) * rSmooth(1.96, 1.9, t);
-      // (The armpit's shade down the sleeve's inside.)
-      l -= 0.14 * rBell(psi - 270, 70) * rSmooth(0.7, 0.1, t);
+    final last = p.sheet.rows - 2;
+    if (p.row >= last) return (0.16, 0.16, 0.18);
+    final dark = chosen(ColorChannel.accent, const (0.4, 0.42, 0.47));
+    // Creases round the elbow, the sleeve bunched above its cuff.
+    for (final (at, deep) in const [(0.9, 0.1), (1.0, 0.16), (1.1, 0.11)]) {
+      final wob = 0.05 * math.sin(psi * math.pi / 180 + at * 9);
       l +=
-          0.15 *
-          bunch *
-          math.sin(t * 2 * math.pi / 0.12 + 2.5 * _noise(psi * 0.02, t * 5));
-      l += 0.08 * (_fbm(psi * 0.03, t * 3) - 0.5);
-      // The seam along it.
-      l += crease((psi - 270).abs() * 0.0013, 0.003, 0.12);
-      if (p.row >= last - 1) {
-        // The ribbed cuff.
-        l *= 0.9 + 0.1 * math.cos(psi * math.pi / 180 * 22);
-        l -= 0.04;
-      }
-      l += crease((p.row - (last - 1)).abs() * 0.03, 0.004, 0.22);
-      l += (shoulderLight(p) - l) * atShoulder(p);
-      return _mul(dark, (l / 0.9).clamp(0.3, 1.15));
+          crease((t - at - wob).abs() * 0.27, 0.01, deep * 0.7) *
+          (0.35 + 0.65 * _noise(psi * 0.03, at * 40));
     }
+    final bunch = rSmooth(1.3, 1.7, t) * rSmooth(1.96, 1.9, t);
+    // (The armpit's shade down the sleeve's inside.)
+    l -= 0.14 * rBell(psi - 270, 70) * rSmooth(0.7, 0.1, t);
+    l +=
+        0.15 *
+        bunch *
+        math.sin(t * 2 * math.pi / 0.12 + 2.5 * _noise(psi * 0.02, t * 5));
+    l += 0.08 * (_fbm(psi * 0.03, t * 3) - 0.5);
+    // The seam along it.
+    l += crease((psi - 270).abs() * 0.0013, 0.003, 0.12);
+    if (p.row >= last - 1) {
+      // The ribbed cuff.
+      l *= 0.9 + 0.1 * math.cos(psi * math.pi / 180 * 22);
+      l -= 0.04;
+    }
+    l += crease((p.row - (last - 1)).abs() * 0.03, 0.004, 0.22);
+    l += (shoulderLight(p) - l) * atShoulder(p);
+    return _mul(dark, (l / 0.9).clamp(0.3, 1.15));
+  }
+
+  _Rgb armBare(_At p) {
+    final psi = p.col % 360;
+    final t = p.rowP;
+    var l = lit(p);
     // A bare arm: rounder in the light, the elbow and its crease.
     l -= 0.1 * rBell(psi - 270, 60);
     l -= 0.12 * rBell(psi - 270, 70) * rSmooth(0.5, 0.05, t);
@@ -957,25 +1008,29 @@ class _Ps2Painter {
 
   // ------------------------------------------------------------ the shoes
 
-  _Rgb shoe(_At p) {
+  _Rgb shoe(_At p, {required bool chunky}) {
     final c = p.col, z = p.rowP;
     var l = lit(p) + 0.05;
-    final chunky = hoodie;
-    final upper = chunky ? (0.5, 0.51, 0.56) : (0.88, 0.88, 0.89);
+    final upper = chosen(
+      ColorChannel.shoe,
+      chunky ? (0.5, 0.51, 0.56) : (0.88, 0.88, 0.89),
+    );
     final pale = chunky ? (0.86, 0.86, 0.87) : (0.95, 0.95, 0.95);
-    final dark = chunky ? (0.2, 0.21, 0.25) : (0.16, 0.2, 0.36);
+    final dark = chosen(
+      ColorChannel.shoePanel,
+      chunky ? (0.2, 0.21, 0.25) : (0.16, 0.2, 0.36),
+    );
+    final sole = chosen(ColorChannel.sole, const (0.95, 0.95, 0.94));
     final side = c < 4 ? c : 8 - c; // 0 the sole's middle .. 4 the top
     // The heel's round back: every column runs in to one point there, so
     // the sole is told from the upper by its height.
     if (z < -0.26) {
       final h = p.y / ((chunky ? 1.12 : 0.94) * f.footLen / 0.264);
       if (h < 0.0045) return (0.17, 0.17, 0.19);
-      return h < 0.0135
-          ? _mul((0.95, 0.95, 0.94), 0.9 * l)
-          : _mul(dark, l.clamp(0.4, 1.1));
+      return h < 0.0135 ? _mul(sole, 0.9 * l) : _mul(dark, l.clamp(0.4, 1.1));
     }
     // The sole's under side.
-    if (side < 1 && z < -0.3) return _mul((0.95, 0.95, 0.94), 0.8 * l);
+    if (side < 1 && z < -0.3) return _mul(sole, 0.8 * l);
     if (side < 1) {
       return _mul((0.17, 0.17, 0.19), 0.8 + 0.2 * math.cos(z * 90));
     }
@@ -987,7 +1042,7 @@ class _Ps2Painter {
       if (side > 1.3 && side < 1.44 && z > -0.2 && z < 0.5) {
         return _mul(dark, 1.2);
       }
-      return _mul((0.95, 0.95, 0.94), 0.9 * l);
+      return _mul(sole, 0.9 * l);
     }
     var col = upper;
     // The toe: a pale cap, stitched round, a bumper at its tip.
@@ -1012,7 +1067,7 @@ class _Ps2Painter {
       final bar = ((z + 0.04) / 0.072) % 1.0;
       col = eyelet ? _mul(upper, 0.8) : _mul(upper, 0.55);
       if (!eyelet && bar > 0.28 && bar < 0.76) {
-        col = (0.97, 0.97, 0.96);
+        col = chosen(ColorChannel.lace, const (0.97, 0.97, 0.96));
         l = math.max(l, 0.96);
       } else if (eyelet && bar > 0.4 && bar < 0.64) {
         col = dark;
@@ -1077,8 +1132,18 @@ class _Ps2Painter {
     return (ch(0), ch(1), ch(2));
   }
 
-  static const _hairBrown = (0.2, 0.125, 0.085);
-  static const _hairLight = (0.5, 0.33, 0.2);
+  // Its hair, and the light on it.
+  static const _brown = (0.2, 0.125, 0.085);
+  late final _Rgb hairBrown = switch (m.wear.colors[ColorChannel.hair] ??
+      (m.wear.hair.id == 'low_hair_ponytail'
+          ? null
+          : m.wear.hair.own[ColorChannel.hair])) {
+    final int c => _rgb(c),
+    null => _brown,
+  };
+  late final _Rgb hairLight = hairBrown == _brown
+      ? const (0.5, 0.33, 0.2)
+      : _mix(hairBrown, (1, 0.93, 0.84), 0.3);
   static const _stubble = (0.17, 0.15, 0.14);
 
   _Rgb head(_At p) {
@@ -1121,37 +1186,46 @@ class _Ps2Painter {
     final er = math.sqrt(ex * ex + ey * ey);
     c = _mul(c, 1 - 0.16 * (1 - rSmooth(0.6, 1.2, er)));
     // The hair under what is on the head.
+    return hairPaint._onHead(this, p, c, l, er);
+  }
+
+  _Rgb cropped(_At p, _Rgb c, double l, double er) {
+    final deg = _wrap(p.col), h = p.rowP;
+    final ad = deg.abs();
     final line = m.capLine(deg);
-    if (hoodie) {
-      // Cropped short: round the ears and down the nape, a sideburn.
-      final low = rTab(const [
-        60,
-        0.6,
-        75,
-        0.44,
-        88,
-        0.6,
-        104,
-        0.52,
-        120,
-        0.3,
-        180,
-        0.2,
-      ], ad);
-      var hair = rSmooth(low - 0.02, low + 0.05, h) * rSmooth(58, 70, ad);
-      hair *= 0.75 + 0.25 * _noise(deg * 0.6, h * 40);
-      if (er < 1) hair = 0;
-      c = _mix(c, _mul(_stubble, 0.8 + 0.5 * l), 0.85 * hair);
-      // (The beanie's shade.)
-      c = _mul(c, 1 - 0.3 * rSmooth(line - 0.07, line, h));
-    } else {
-      final grow = rSmooth(
-        line - 0.055,
-        line - 0.005,
-        h + 0.02 * (_noise(deg * 0.5, 1) - 0.5),
-      );
-      c = _mix(c, _mul(_hairBrown, 0.9 + 0.3 * l), grow);
-    }
+    // Cropped short: round the ears and down the nape, a sideburn.
+    final low = rTab(const [
+      60,
+      0.6,
+      75,
+      0.44,
+      88,
+      0.6,
+      104,
+      0.52,
+      120,
+      0.3,
+      180,
+      0.2,
+    ], ad);
+    var hair = rSmooth(low - 0.02, low + 0.05, h) * rSmooth(58, 70, ad);
+    hair *= 0.75 + 0.25 * _noise(deg * 0.6, h * 40);
+    if (er < 1) hair = 0;
+    c = _mix(c, _mul(_stubble, 0.8 + 0.5 * l), 0.85 * hair);
+    // (The beanie's shade.)
+    c = _mul(c, 1 - 0.3 * rSmooth(line - 0.07, line, h));
+    return c;
+  }
+
+  _Rgb drawnBack(_At p, _Rgb c, double l) {
+    final deg = _wrap(p.col), h = p.rowP;
+    final line = m.capLine(deg);
+    final grow = rSmooth(
+      line - 0.055,
+      line - 0.005,
+      h + 0.02 * (_noise(deg * 0.5, 1) - 0.5),
+    );
+    c = _mix(c, _mul(hairBrown, 0.9 + 0.3 * l), grow);
     return c;
   }
 
@@ -1166,7 +1240,7 @@ class _Ps2Painter {
     final line = 22 + 78 * rSmooth(-0.36, 0.02, h);
     final d = (ad - line) / 90;
     l += 0.05 * rBell(d, 0.1) - 0.06 * rBell(d + 0.2, 0.09);
-    if (hoodie) l -= 0.15 * rSmooth(-0.1, -0.3, h);
+    if (m.covered) l -= 0.15 * rSmooth(-0.1, -0.3, h);
     return l;
   }
 
@@ -1174,7 +1248,7 @@ class _Ps2Painter {
     final h = p.rowP;
     var l = underJaw(p, h);
     // (Its foot is the trunk's own top.)
-    if (!hoodie) l += (lit(p) - l) * rSmooth(1, 0, p.row);
+    if (!m.covered) l += (lit(p) - l) * rSmooth(1, 0, p.row);
     return skinLit(l);
   }
 
@@ -1210,47 +1284,47 @@ class _Ps2Painter {
     ), 0.35 * rSmooth(0.6, 0.95, v) * rSmooth(0.05, 0.3, u));
   }
 
-  _Rgb cap(_At p) {
+  _Rgb capBeanie(_At p) {
     final deg = _wrap(p.col);
     var l = lit(p) + 0.04;
-    if (hoodie) {
-      if (p.row < 1) return (0.05, 0.05, 0.06);
-      if (p.row < 2) {
-        // The turned-up band: pale, a row of dark blocks round it.
-        final t = p.row - 1;
-        var c = (0.72, 0.78, 0.86);
-        final cell = ((deg + 180) / 22.5) % 1.0;
-        final odd = ((deg + 180) / 22.5).floor().isOdd;
-        if (t > 0.26 && t < 0.74) {
-          if (odd ? (cell > 0.12 && cell < 0.88) : (cell > 0.3 && cell < 0.7)) {
-            c = (0.13, 0.15, 0.22);
-          }
+    if (p.row < 1) return (0.05, 0.05, 0.06);
+    if (p.row < 2) {
+      // The turned-up band: pale, a row of dark blocks round it.
+      final t = p.row - 1;
+      var c = chosen(ColorChannel.hatAccent, const (0.72, 0.78, 0.86));
+      final cell = ((deg + 180) / 22.5) % 1.0;
+      final odd = ((deg + 180) / 22.5).floor().isOdd;
+      if (t > 0.26 && t < 0.74) {
+        if (odd ? (cell > 0.12 && cell < 0.88) : (cell > 0.3 && cell < 0.7)) {
+          c = (0.13, 0.15, 0.22);
         }
-        l += crease((t - 0.1).abs() * 0.02, 0.002, 0.16);
-        l += crease((t - 0.9).abs() * 0.02, 0.002, 0.16);
-        l *= 0.95 + 0.05 * math.cos(deg * math.pi / 180 * 64);
-        return _mul(c, l);
       }
-      if (p.row < 3) return (0.04, 0.04, 0.05);
-      // The knit.
-      l *= 0.8 + 0.2 * math.cos(deg * math.pi / 180 * 40);
-      return _mix(
-        (0.06, 0.06, 0.08),
-        (0.3, 0.31, 0.36),
-        ((l - 0.55) / 0.6).clamp(0.0, 1.0),
-      );
+      l += crease((t - 0.1).abs() * 0.02, 0.002, 0.16);
+      l += crease((t - 0.9).abs() * 0.02, 0.002, 0.16);
+      l *= 0.95 + 0.05 * math.cos(deg * math.pi / 180 * 64);
+      return _mul(c, l);
     }
+    if (p.row < 3) return (0.04, 0.04, 0.05);
+    // The knit.
+    l *= 0.8 + 0.2 * math.cos(deg * math.pi / 180 * 40);
+    final knit = m.wear.colors[ColorChannel.hat];
+    return _mix(
+      knit == null ? (0.06, 0.06, 0.08) : _mul(_rgb(knit), 0.35),
+      knit == null ? (0.3, 0.31, 0.36) : _mul(_rgb(knit), 1.15),
+      ((l - 0.55) / 0.6).clamp(0.0, 1.0),
+    );
+  }
+
+  _Rgb capPonytail(_At p) {
+    final deg = _wrap(p.col);
+    var l = lit(p) + 0.04;
     // Her hair, drawn back: strands from the hairline to the ponytail.
-    if (p.row < 1) return _mul(_hairBrown, 0.5);
+    if (p.row < 1) return _mul(hairBrown, 0.5);
     final strand =
         _noise(deg * 0.55, p.row * 0.7) * 0.6 +
         _noise(deg * 1.7, p.row * 0.4) * 0.4;
     final shine = rBell(p.row - 2.6, 0.75) * (0.4 + 0.6 * strand);
-    var c = _mix(
-      _mul(_hairBrown, 0.75 + 0.5 * strand),
-      _hairLight,
-      0.55 * shine,
-    );
+    var c = _mix(_mul(hairBrown, 0.75 + 0.5 * strand), hairLight, 0.55 * shine);
     c = _mul(c, 0.72 + 0.4 * (l - 0.6));
     c = _mul(c, 1 - 0.25 * rSmooth(1.5, 1.0, p.row));
     return c;
@@ -1262,8 +1336,8 @@ class _Ps2Painter {
         _noise(p.col * 0.12, p.v * 1.5) * 0.6 +
         _noise(p.col * 0.3, p.v * 3) * 0.4;
     var c = _mix(
-      _mul(_hairBrown, 0.75 + 0.5 * strand),
-      _hairLight,
+      _mul(hairBrown, 0.75 + 0.5 * strand),
+      hairLight,
       0.5 * rBell(p.v - 0.42, 0.16) * strand,
     );
     c = _mul(c, 0.7 + 0.45 * (l - 0.6));
@@ -1276,27 +1350,34 @@ class _Ps2Painter {
     if (p.row < 1 || p.row > 2) return (0.04, 0.04, 0.05);
     final t = p.row - 1;
     final l = lit(p);
-    var c = _mul((0.12, 0.12, 0.14), 0.6 + 0.6 * l);
+    var c = _mul(
+      chosen(ColorChannel.wrist, const (0.12, 0.12, 0.14)),
+      0.6 + 0.6 * l,
+    );
     if ((t - 0.5).abs() > 0.32) c = _mul(c, 1.7);
     return c;
   }
 
   _Rgb at(_At p) => switch (p.sheet.name) {
-    'trunk' => hoodie ? trunkHoodie(p) : trunkTank(p),
-    'leg' => leg(p),
-    'arm' => arm(p),
+    'trunk' => switch (m.wear.at(PartSlot.neck)?.paint) {
+      final LowNeckPaint n => n._over(this, p, topPaint._trunk(this, p)),
+      _ => topPaint._trunk(this, p),
+    },
+    'leg' => suit(p) ?? jeans._leg(this, p),
+    'arm' => topPaint._arm(this, p),
     'hand' => hand(p),
     'fist' => fist(p),
     'thumb' => thumb(p),
     'palm' => palm(p),
     'fingers' => fingers(p),
-    'shoe' => shoe(p),
+    'shoe' => (m.wear.shoes.paint as LowShoePaint)._shoe(this, p),
     'neck' => neck(p),
     'ear' => ear(p),
     'head' => head(p),
-    'cap' => cap(p),
+    'cap' => hairPaint._cap(this, p),
     'pony' => pony(p),
-    'band' => band(p),
+    'band' || 'watch' || 'beads' =>
+      (m.wear.at(PartSlot.wrists)!.paint as LowWristPaint)._on(this, p),
     _ => (1, 0, 1),
   };
 

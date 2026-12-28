@@ -11,6 +11,8 @@ import 'package:app_shell/app_shell.dart';
 import 'package:character_creator/main.dart';
 import 'package:character_creator/src/realistic/realistic_home.dart';
 import 'package:character_creator/src/realistic/realistic_stage.dart';
+import 'package:character_creator/src/realistic/realistic_wear.dart';
+import 'package:character_creator/src/render.dart';
 import 'package:character_creator/src/theme.dart';
 import 'package:character_kit/realistic.dart';
 import 'package:engine3d/gpu.dart';
@@ -22,6 +24,7 @@ import 'package:pad_input/pad_input.dart';
 
 const out = String.fromEnvironment('OUT', defaultValue: '.');
 const _wait = int.fromEnvironment('WAIT');
+const _only = String.fromEnvironment('ONLY');
 
 Future<void> _fonts() async {
   for (final (fam, files) in [
@@ -55,6 +58,8 @@ void main() {
       () => ShellServices.create(appConfig, root: tmp),
     ))!;
 
+    final factory = ModelFactory();
+    final thumbs = ThumbCache(factory);
     Future<void> shot(
       String name,
       Size size,
@@ -64,7 +69,10 @@ void main() {
       int page = 0,
       int row = 0,
       RealisticShot view = RealisticShot.body,
+      String? wear,
+      bool grid = false,
     }) async {
+      if (_only.isNotEmpty && !name.contains(_only)) return;
       t.view.physicalSize = size * ratio;
       t.view.devicePixelRatio = ratio;
       await t.pumpWidget(const SizedBox());
@@ -75,9 +83,13 @@ void main() {
             services: services,
             home: (_) => Theme(
               data: Cc.theme(),
-              child: Scaffold(
-                backgroundColor: Cc.night,
-                body: RealisticHome(pad: pad, start: design),
+              child: Studio(
+                factory: factory,
+                thumbs: thumbs,
+                child: Scaffold(
+                  backgroundColor: Cc.night,
+                  body: RealisticHome(pad: pad, start: design),
+                ),
               ),
             ),
           ),
@@ -86,7 +98,15 @@ void main() {
       await t.pump(const Duration(milliseconds: 50));
       final s = t.state<RealisticHomeState>(find.byType(RealisticHome));
       s.selectPage(page);
-      s.moveTo(row);
+      if (wear != null) {
+        s.selectPage(realisticPages.indexOf('Clothes'));
+        s.selectWear(realisticWearPages.indexWhere((p) => p.label == wear));
+        await t.pump();
+        if (grid) s.nav.activate(s.context, s.wearRows(), 0);
+        await t.pump();
+      } else {
+        s.moveTo(row);
+      }
       s.cam.shot = view;
       final stage = s.stageKey.currentState!;
       for (var i = 0; i < 300 && stage.busy; i++) {
@@ -94,6 +114,18 @@ void main() {
           () => Future<void>.delayed(const Duration(milliseconds: 100)),
         );
         await t.pump(const Duration(milliseconds: 50));
+      }
+      if (grid) {
+        // (Until every picture on show is there.)
+        for (var i = 0; i < 900; i++) {
+          final got = find.byType(RawImage).evaluate().length;
+          final all = find.byType(KeptPicture).evaluate().length;
+          if (got >= all) break;
+          await t.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 100)),
+          );
+          await t.pump(const Duration(milliseconds: 20));
+        }
       }
       // (WAIT: milliseconds of the idle played before the picture.)
       for (var ms = 0; ms < _wait; ms += 50) {
@@ -115,6 +147,41 @@ void main() {
 
     const man = RealisticDesign(name: 'Man');
     const woman = RealisticDesign(name: 'Woman', sex: RealisticSex.female);
+    final her = RealisticDesign.dressed(sex: RealisticSex.female);
+    await shot(
+      'clothes_tv',
+      const Size(1280, 720),
+      1,
+      pad: PadKind.xbox,
+      design: her,
+      wear: 'Bottoms',
+      grid: true,
+    );
+    await shot(
+      'clothes_rows',
+      const Size(1280, 720),
+      1,
+      pad: PadKind.xbox,
+      design: her,
+      wear: 'Underwear',
+    );
+    await shot(
+      'clothes_retroid',
+      const Size(451, 393),
+      2.75,
+      pad: PadKind.xbox,
+      design: her,
+      wear: 'Bra',
+      grid: true,
+    );
+    await shot(
+      'clothes_phone',
+      const Size(390, 844),
+      2,
+      design: RealisticDesign.dressed(),
+      wear: 'Top',
+      grid: true,
+    );
     await shot(
       'realistic_tv_body',
       const Size(1280, 720),
@@ -154,7 +221,7 @@ void main() {
       1,
       pad: PadKind.xbox,
       design: man.copyWith(accessories: worn),
-      page: realisticPages.indexOf('Accessories'),
+      page: realisticPages.indexOf('Clothes'),
     );
     await shot(
       'realistic_retroid_accessories',
@@ -162,7 +229,7 @@ void main() {
       2.75,
       pad: PadKind.xbox,
       design: woman.copyWith(accessories: {...worn, 'head': 'r_beanie_rust'}),
-      page: realisticPages.indexOf('Accessories'),
+      page: realisticPages.indexOf('Clothes'),
       row: 3,
     );
     await shot(

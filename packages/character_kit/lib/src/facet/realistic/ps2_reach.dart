@@ -7,7 +7,7 @@
 import 'dart:math' as math;
 
 import '../design.dart' show BodyTweaks;
-import 'body_figure.dart' show RFigure, V3, rBell, rSmooth;
+import 'body_figure.dart' show RFigure, V3, rBell, rSmooth, rTab;
 import 'body_shape.dart' show RCorner;
 
 /// The sliders only the low-poly figure has: each -1 to 1, 0 as modelled.
@@ -104,16 +104,46 @@ BodyTweaks ps2Reach(BodyTweaks t) => t.isIdentity
 /// Where the seat's cheeks are (`Ps2Model.cheek`).
 typedef PCheek = ({double x, double y, double wide, double up, double down});
 
+/// How much of her bare chest's round form is at [p] (0-1): full over the
+/// crown, less above, gone at the fold under it.
+///
+/// [slight]: what is left of it is the figure's own small chest, higher up.
+double ps2BareBust(V3 p, RFigure f, {bool slight = false}) {
+  if (p.$3 <= 0) return 0;
+  final s = f.height / 1.66;
+  final dx = (p.$1.abs() / s - 0.073) / 0.066;
+  final up = rTab(
+    slight
+        ? const [
+            -0.054, 0.0, -0.036, 0.08, -0.008, 0.7, 0.024, 1.0, 0.056, 0.95, //
+            0.095, 0.0,
+          ]
+        : const [
+            -0.054, 0.0, -0.036, 0.92, -0.008, 1.0, 0.024, 0.82, 0.056, 0.4, //
+            0.095, 0.0,
+          ],
+    (p.$2 - f.chestY) / s,
+  );
+  return up * math.pow(math.max(0, 1 - dx * dx), 0.6) * rSmooth(0, 0.04, p.$3);
+}
+
+/// How far that form stands out over the figure's own chest with the
+/// slider in the middle (metres).
+const ps2BustFull = 0.026;
+
 /// The corner [c] of the figure [f] as [shape] and the [tweaks] with a
 /// form of their own on it make it, still at the figure's own size (the
-/// shared sliders then fit it).
+/// shared sliders then fit it). [drape]: how loose the cloth of a
+/// top is (0-1): it falls from a big chest, not in under it.
 V3 ps2Shaped(
   RCorner c,
   RFigure f,
   PCheek cheek,
   RBodyShape shape,
-  BodyTweaks tweaks,
-) {
+  BodyTweaks tweaks, {
+  bool bare = false,
+  double? drape,
+}) {
   if (shape.isIdentity && tweaks.isIdentity) return c.at;
   final trunk = (1 - c.head) * (1 - c.arm);
   if (trunk <= 0 || c.foot) return c.at;
@@ -136,7 +166,51 @@ V3 ps2Shaped(
 
   // The bust: two round forms, fuller below than above, a little apart.
   final bust = tweaks.bust;
-  if (bust != 0 && c.leg == 0 && z > 0) {
+  if (bare && bust != 0 && c.leg == 0 && z > 0) {
+    final on = ps2BareBust(c.at, f) * trunk;
+    if (bust > 0) {
+      z += on * 0.043 * bust * s;
+      x += side * on * 0.009 * bust * s;
+    } else {
+      final own = ps2BareBust(c.at, f, slight: true) * trunk;
+      z += (on * ps2BustFull + own * 0.03) * bust * s;
+    }
+    // (A big one hangs: its fold comes lower with it.)
+    final dy = y - f.chestY;
+    y -=
+        math.max(0, bust) *
+        rBell(x.abs() - 0.073 * s, 0.05 * s) *
+        rSmooth(0.07 * s, 0, dy) *
+        rSmooth(-0.072 * s, -0.05 * s, dy) *
+        0.016 *
+        s *
+        trunk;
+  } else if (drape != null && f.female && bust != 0) {
+    // Under cloth: one round swell from the collar bones to the fold, or
+    // from its crown on down where the cloth is loose.
+    if (c.leg == 0 && z > 0) {
+      final d = (y - f.chestY) / s;
+      final up = bust > 0
+          ? rTab([
+              -0.3, 0.0, -0.17, 0.3 * drape, -0.105, 0.62 * drape, -0.062, //
+              0.36 + 0.46 * drape, -0.031, 1.0, -0.003, 1.0, //
+              0.027, 0.84, 0.064, 0.44, 0.11, 0.0,
+            ], d)
+          : rTab(const [
+              -0.1, 0.0, -0.062, 0.35, -0.031, 0.8, -0.003, 1.0, 0.03, 1.0, //
+              0.064, 0.85, 0.09, 0.4, 0.12, 0.0,
+            ], d);
+      final dx = (x.abs() / s - 0.068) / 0.078;
+      final on =
+          up *
+          math.pow(math.max(0, 1 - dx * dx), 0.5) *
+          rSmooth(0.01, 0.05, z) *
+          trunk;
+      z += on * (bust > 0 ? 0.044 : 0.03) * bust * s;
+      x += side * on * 0.01 * bust * s;
+      y -= on * 0.006 * math.max(0, bust) * s;
+    }
+  } else if (bust != 0 && c.leg == 0 && z > 0) {
     final dx = (x.abs() - 0.066 * s) / (0.072 * s);
     final dy = y - (f.chestY + 0.002 * s);
     // (Round, not a point: full over most of its height, and a big one

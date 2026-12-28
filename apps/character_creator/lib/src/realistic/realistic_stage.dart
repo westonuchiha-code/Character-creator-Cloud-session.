@@ -37,6 +37,9 @@ class RealisticCam {
   double _gYaw = 0.35, _gPitch = -0.05;
   RealisticShot shot = RealisticShot.body;
 
+  /// Where a page looks instead of the whole body (null: all of it).
+  ({double y, double span})? close;
+
   /// The body's height (set when one is shown).
   double height = 1.75;
   double _y = 0.9, _span = 2.2;
@@ -57,7 +60,7 @@ class RealisticCam {
   ({double y, double span}) get _goal => switch (shot) {
     // (The same frame for every body that fits it, the feet in one place:
     // so a taller one looks taller. Only a very tall one moves it back.)
-    RealisticShot.body => (y: _bodySpan * 0.426, span: _bodySpan),
+    RealisticShot.body => close ?? (y: _bodySpan * 0.426, span: _bodySpan),
     RealisticShot.face => (y: height * 0.935, span: height * 0.2),
   };
 

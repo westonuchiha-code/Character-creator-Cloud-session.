@@ -51,6 +51,10 @@ Uint8List realisticGlbJob(RealisticGlbJob job) {
 Uint8List realisticPreviewJob(Map<String, Object?> design) =>
     realisticGlbJob((design, const [realisticPreviewMove], false, 512));
 
+/// The small picture of an option: the body standing, no moves.
+Uint8List realisticThumbJob(Map<String, Object?> design) =>
+    realisticGlbJob((design, const [], false, 256));
+
 /// The export: every game move baked ([all]: the dances too), every face
 /// picture, full-size pictures.
 Uint8List realisticExportJob((Map<String, Object?>, bool) job) =>

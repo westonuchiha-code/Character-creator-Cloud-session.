@@ -11,7 +11,9 @@
 // A controller: LB and RB flip the pages, up and down move, left and
 // right change a setting, A chooses, Y turns the view, X switches between
 // the whole body and the face, B closes. Fingers and the mouse tap the
-// pages and rows, drag the sliders and the preview.
+// pages and rows, drag the sliders and the preview. The Clothes page is
+// the Character Creator's own (realistic_wear.dart): a page a slot (LT and
+// RT), a grid of pictures on A.
 import 'dart:async';
 import 'dart:convert';
 
@@ -24,9 +26,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pad_input/pad_input.dart';
 
 import '../backdrops/backdrop.dart';
+import '../chrome.dart' show PageTabs;
 import '../exports.dart';
 import '../look_setting.dart';
 import '../pad_core.dart';
+import '../render.dart' show Studio, shotOf;
+import '../row_panel.dart';
+import '../rows.dart' show PageRow;
 import '../saves.dart' show PickFrame, pickCreation;
 import '../stage.dart' show CharacterStageState;
 import '../text_entry.dart';
@@ -34,6 +40,7 @@ import '../theme.dart';
 import '../widgets.dart' show compactUi;
 import 'realistic_jobs.dart';
 import 'realistic_stage.dart';
+import 'realistic_wear.dart';
 
 /// What the Start menu calls it.
 const realisticCreatorName = 'Character Creator (non-anime)';
@@ -45,13 +52,19 @@ Future<void> openRealistic(
   PadKind? pad,
   RealisticDesign? start,
 }) async {
+  // (The pictures of the options are made and kept with the creator's.)
+  final studio = Studio.of(context);
   CharacterStageState.covered++;
   try {
     await showDialog<void>(
       context: context,
-      builder: (context) => Theme(
-        data: Cc.theme(),
-        child: RealisticHome(pad: pad, start: start),
+      builder: (context) => Studio(
+        factory: studio.factory,
+        thumbs: studio.thumbs,
+        child: Theme(
+          data: Cc.theme(),
+          child: RealisticHome(pad: pad, start: start),
+        ),
       ),
     );
   } finally {
@@ -89,7 +102,7 @@ const realisticLockerExtra = {
 };
 
 /// The pages, in tab order.
-const realisticPages = ['Body', 'Part by part', 'Face', 'Accessories', 'Save'];
+const realisticPages = ['Body', 'Part by part', 'Face', 'Clothes', 'Save'];
 
 /// A row of a page: a choice or slider changed with left and right, or
 /// an action run with A.
@@ -137,8 +150,75 @@ class RealisticHomeState extends State<RealisticHome> {
   final stageKey = GlobalKey<RealisticStageState>();
   final _scroll = ScrollController();
 
+  // ---- the clothes: the Character Creator's own pages
+
+  /// Which of [realisticWearPages] is on show.
+  int wearPage = 0;
+
+  /// The cursor in the clothes' rows and grids.
+  final nav = PanelNav();
+
+  /// An option being looked at before it is chosen.
+  RealisticDesign? _preview;
+
+  /// Whether the clothes' pages are on show.
+  bool get onClothes =>
+      realisticPages[page] == 'Clothes' && design.outfit != null;
+
+  RealisticWearCtx get _wearCtx => RealisticWearCtx(
+    design: () => design,
+    slot: realisticWearPages[wearPage].slot,
+    look: savedLook(Shell.of(context).settings),
+    onSet: set,
+    onPreview: (d) => setState(() => _preview = d),
+  );
+
+  List<PageRow> wearRows() =>
+      realisticWearRows(_wearCtx, realisticWearPages[wearPage]);
+
+  void _redraw() {
+    if (mounted) setState(() {});
+  }
+
+  /// Shows page [i] of the clothes, the camera where it looks.
+  void selectWear(int i) {
+    final n = realisticWearPages.length;
+    nav.closeLayers();
+    setState(() {
+      wearPage = (i % n + n) % n;
+      cam.shot = RealisticShot.body;
+    });
+  }
+
+  // What the preview shows: the option looked at or the design, without
+  // what would hide it. (The same object while neither changes: the
+  // preview builds a new one's body.)
+  RealisticDesign? _seenOf, _seen;
+  int _seenPage = -1;
+  RealisticDesign get seen {
+    if (!onClothes) return design;
+    final of = _preview ?? design;
+    if (!identical(of, _seenOf) || _seenPage != wearPage) {
+      _seenOf = of;
+      _seenPage = wearPage;
+      _seen = uncovered(of, realisticWearPages[wearPage].slot);
+    }
+    return _seen!;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    nav
+      ..source = wearRows
+      ..addListener(_redraw);
+  }
+
   @override
   void dispose() {
+    nav
+      ..removeListener(_redraw)
+      ..dispose();
     _scroll.dispose();
     super.dispose();
   }
@@ -165,11 +245,17 @@ class RealisticHomeState extends State<RealisticHome> {
       final other = design.sex == RealisticSex.male
           ? RealisticSex.female
           : RealisticSex.male;
-      // (Each body has its own outfit.)
+      // (Each body starts in its own outfit; one that was picked or
+      // changed stays on.)
+      final as = design.outfit;
+      final started =
+          as == ROutfit.of(design.sex) &&
+          design.clothes.isEmpty &&
+          design.colors.isEmpty;
       set(
         design.copyWith(
           sex: other,
-          outfit: () => design.outfit == null ? null : ROutfit.of(other),
+          outfit: () => started ? ROutfit.of(other) : as,
         ),
       );
     }
@@ -296,19 +382,11 @@ class RealisticHomeState extends State<RealisticHome> {
   }
 
   // What is worn in each accessory slot: none, or one of the realistic
-  // style's own pieces for it. (The low-poly figure's clothes are its
-  // own skin: its outfit is the whole look, and the slots are for the
+  // style's own pieces for it. (The low-poly figure's clothes have the
+  // Character Creator's own pages: [wearRows]; these slots are for the
   // earlier detailed body only, as a file saved with it loads.)
   List<RealisticRow> _accessoryRows() {
-    if (design.outfit != null) {
-      return [
-        RealisticRow(
-          'Outfit',
-          value: () => design.outfit!.label,
-          icon: Icons.checkroom_outlined,
-        ),
-      ];
-    }
+    if (design.outfit != null) return const [];
     const slots = [
       ('hair', 'Hair', Icons.face_outlined),
       ('head', 'Hat', Icons.checkroom_outlined),
@@ -487,7 +565,9 @@ class RealisticHomeState extends State<RealisticHome> {
 
   void selectPage(int p) {
     final n = realisticPages.length;
+    nav.closeLayers();
     setState(() {
+      _preview = null;
       final was = page;
       page = (p % n + n) % n;
       at = 0;
@@ -537,6 +617,14 @@ class RealisticHomeState extends State<RealisticHome> {
 
   bool onPad(PadButton b) {
     if (busy && b != PadButton.east) return true;
+    if (onClothes) {
+      if (nav.layer != null) return nav.handle(b, context);
+      if (b == PadButton.l2 || b == PadButton.r2) {
+        selectWear(wearPage + (b == PadButton.l2 ? -1 : 1));
+        return true;
+      }
+      if (nav.handle(b, context)) return true;
+    }
     switch (b) {
       case PadButton.l1:
         selectPage(page - 1);
@@ -573,7 +661,16 @@ class RealisticHomeState extends State<RealisticHome> {
     final big = !compactUi(context);
     final settings = Shell.of(context).settings;
     final list = rows;
-    if (at >= list.length) at = list.length - 1;
+    if (at >= list.length) at = list.isEmpty ? 0 : list.length - 1;
+    final clothes = onClothes;
+    final wear = realisticWearPages[wearPage];
+    if (clothes) {
+      nav.showPage('realistic/${wear.label}');
+      final shot = shotOf(design.spec, wear.framing);
+      cam.close = wear.slot == null ? null : (y: shot.y, span: shot.span);
+    } else {
+      cam.close = null;
+    }
     // (A phone held upright: the preview above the rows, not squeezed
     // beside them.)
     final view = MediaQuery.sizeOf(context);
@@ -601,7 +698,7 @@ class RealisticHomeState extends State<RealisticHome> {
           child: ClipRect(
             child: RealisticStage(
               key: stageKey,
-              design: design,
+              design: seen,
               cam: cam,
               look: savedLook(settings),
               backdrop: savedBackdrop(settings),
@@ -625,6 +722,37 @@ class RealisticHomeState extends State<RealisticHome> {
         ),
       ],
     );
+    final side = !clothes
+        ? rowList
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              PageTabs(
+                labels: [for (final p in realisticWearPages) p.label],
+                selected: wearPage,
+                onPick: selectWear,
+                mode: widget.pad == null ? InputMode.touch : InputMode.pad,
+                // (The bumpers flip the creator's own pages: the triggers
+                // flip these.)
+                hint: (b, key, {double size = 22}) => PadGlyph(
+                  b == PadButton.l1 ? PadButton.l2 : PadButton.r2,
+                  widget.pad!,
+                  size: size,
+                ),
+                big: big,
+              ),
+              Expanded(
+                child: RowPanel(
+                  key: ValueKey('realistic/${wear.label}'),
+                  nav: nav,
+                  rows: nav.rows(),
+                  showCursor: widget.pad != null,
+                  compact: !big,
+                ),
+              ),
+            ],
+          );
+    final toFace = cam.shot == RealisticShot.body ? 'Face' : 'Body';
     return PadScope(
       autofocus: false,
       onButton: onPad,
@@ -635,10 +763,16 @@ class RealisticHomeState extends State<RealisticHome> {
         tab: page,
         onTab: selectPage,
         prompts: [
-          (PadButton.south, list[at].run != null ? 'Choose' : 'Change'),
-          (PadButton.west, cam.shot == RealisticShot.body ? 'Face' : 'Body'),
-          (PadButton.north, 'Turn'),
-          (PadButton.east, 'Close'),
+          if (clothes) ...[
+            for (final l in nav.legend())
+              if (l.buttons.last != PadButton.down) (l.buttons.last, l.label),
+          ] else
+            (PadButton.south, list[at].run != null ? 'Choose' : 'Change'),
+          if (!clothes || nav.layer == null) ...[
+            (PadButton.west, toFace),
+            (PadButton.north, 'Turn'),
+            (PadButton.east, 'Close'),
+          ],
         ],
         child: tall
             ? Column(
@@ -646,13 +780,16 @@ class RealisticHomeState extends State<RealisticHome> {
                 children: [
                   Expanded(flex: 5, child: preview),
                   const SizedBox(height: 8),
-                  Expanded(flex: 6, child: rowList),
+                  Expanded(flex: 6, child: side),
                 ],
               )
             : Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  SizedBox(width: big ? 360 : 200, child: rowList),
+                  SizedBox(
+                    width: clothes ? (big ? 500 : 236) : (big ? 360 : 200),
+                    child: side,
+                  ),
                   const SizedBox(width: 10),
                   Expanded(child: preview),
                 ],

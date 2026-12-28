@@ -5220,13 +5220,20 @@ What a character is:
   the Character Creator's people have, under the same names, each a small
   picture (128 px) a game swaps on the front of the head. All of them are
   in the exported file.
-- **Two outfits so far, one for each body.** The man: a light grey
+- **Three outfits so far, and every piece mixes with every other, on
+  either body.** *Hoodie and baggy jeans* (the man starts in it): a light grey
   pullover hoodie with darker raglan sleeves, a big blocky print on the
   chest, its hood on the back and drawstrings; relaxed faded jeans stacking a little
-  over chunky skate sneakers; a dark beanie with a pale band. The woman: a
+  over chunky skate sneakers; a dark beanie with a pale band. *Crop tank and
+  flared jeans* (the woman starts in it): a
   black fitted crop tank with wide straps, a bare waist; low faded jeans,
   slim at the hip and flared at the ankle, a dark belt with a silver
-  buckle; a black wristband; sneakers; her hair in a ponytail.
+  buckle; a black wristband; sneakers; her hair in a ponytail. *Striped tee and baggy
+  jeans*: a striped tee over a white long-sleeved shirt with a line print
+  down the sleeve, wide jeans with turned-up cuffs, black canvas low tops
+  with white toes, shaggy hair over the ears, two silver chains, a steel
+  watch and black beads. They are this creator's own clothes, not the
+  Character Creator's.
 
 The preview on the right is the exported file itself, read back and
 playing its idle, so what you see is what a game gets. Drag it (or **Y**)
@@ -5252,8 +5259,58 @@ A chooses, B closes):
   beard, Soul patch) and **Moustache** (Off / On). They are short,
   trimmed hair painted on the face, and they mix: a circle beard with the
   moustache joins round the mouth. Any head can have them.
-- **Accessories**: for a low-poly character this page shows its **Outfit**
-  (the whole look, head to foot; each body has its own so far). The rest
+- **Clothes** works like the Character Creator's own clothes pages. It has a
+  page each for **Outfit, Hair, Top, Bottoms, Shoes, Neck, Wrist, Underwear**
+  and **Bra**: LT and RT go from one to the next (or tap its name). ◀ ▶ step
+  through what there is; **A** (or a tap) opens all of it as pictures of your
+  character wearing each one. The one under the cursor shows on the big model;
+  A puts it on, B goes back. Below are its **colours**: ready-made colourways
+  first (Lime and violet, Tangerine and teal, Night bus...), then a row for
+  every colour of its own (the tee: main, stripes, long sleeves, sleeve
+  print), where A opens the palette and any colour you mix, and **Reset
+  colours**. **Outfit** puts on a whole ready-made look. The underwear pages
+  show your character without the clothes over it; they stay on. Neck, Wrist,
+  Top and Bottoms can be None.
+  **Top** has 24 more beside the first ones: printed tees (star, sunset,
+  comet, ball, zigzag), some with long sleeves or a white tee under them,
+  polos, a mock-neck and a scoop-neck tee that tuck in, crops (boxy, shiny,
+  net sleeves, frilled off the shoulder), striped and ribbed jumpers, a
+  roll-neck, a cropped sweatshirt, a chunky knit, a leaf shirt and a frilled
+  bib top. The print, stripes, collar and the shirt under it are colours of
+  their own. A long one hangs over trousers and skirts, a cropped one shows
+  the waist.
+  After them come 16 strappy and fitted ones: halters, camisoles, a bralet,
+  a ribbed tank, vests (one with long fringe), tied fronts, triangle tops on
+  strings, a gym leotard (over leggings it goes on down between the legs;
+  into trousers or a skirt it is tucked), a fringed bustier and two corsets.
+  Their edges, laces, fringe and studs are colours of their own.
+  Last come 13 **jackets and open shirts**: a varsity jacket, a big diamond
+  cardigan, a long sleeveless one, flannels (open over a print tee, buttoned
+  only at the top, long over a cami, tucked in), a short-sleeved check shirt,
+  a plain open shirt, a marbled jacket, a leather one with lapels, a knit
+  vest over a tee and a zipped colour-block track top. The top worn under one
+  is part of it and has a colour of its own.
+  **Bottoms** has 43 more pairs beside the first ones: jeans
+  (balloon, panelled, deep-cuffed, fold-over, pinrolled, two-tone, star
+  pocket, ripped, bleached, puddling, barrel, skinny, shredded, carpenter),
+  flares, cargos, track trousers, capris, leggings and shorts, each with its
+  own colours, stitching, buttons or metal to change. The low ones show the
+  waist under a cropped top; the high ones come up over it. **Skirts** are
+  on the same page, 24 of them (pleated, ruffled, plain and tight minis,
+  denim, leather with fringe or lacing, satin, metallic, sequins, plaid,
+  dots, stripes, herringbone, flowers, one long on one side), each with
+  its own colours and trims to change: real hanging cloth on either body, cut to its
+  sliders, that swings with the legs and flies out in a fast turn, and tucks in
+  under them with its hem level when they sit or kneel, the bare
+  legs and the underwear under it; a longer top hangs over its waist.
+  **Underwear**
+  (20: trunks, boxer briefs, loose boxers, briefs, boyshorts, lace, prints)
+  and **Bra** (12) are always on under the rest, on either body, each with
+  its own colours. They lie
+  on the body's own skin, so every body slider resizes them. **Bust** goes from nearly flat to
+  very full under a bra, the middle a medium chest. A man's bra can
+  be None (a bare chest); a woman always has one on. **Outfit as it
+  comes** puts everything back. The rest
   of this entry is the earlier detailed body only (a character saved
   before the low-poly look loads as it was, with these): one row per place, each stepping through None and the
   realistic style's own pieces, painted in its look and made on the body's own

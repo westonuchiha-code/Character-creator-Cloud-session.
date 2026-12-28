@@ -54,42 +54,78 @@ List<PageRow> wearColours(
   String? scope,
 }) {
   if (part == null) return const [];
+  if (scope == null) {
+    return [
+      ...partColourRows(ctx, part, skip: skip),
+      if (mainColours(ctx.d, part).$1 != null)
+        ActionRow(
+          'Use these on the whole outfit',
+          icon: Icons.format_paint_outlined,
+          run: (_) => ctx.set(copyColoursAcross(ctx.d, part)),
+        ),
+    ];
+  }
   final d = ctx.d;
-  final canCopy = mainColours(d, part).$1 != null;
   return [
     HeadingRow('${part.label}: colours'),
     ?colourwayRow(
       ctx,
       part,
       none: hasOwnColours(d, part) ? 'Your mix' : 'Its own',
-      ownIsFirst: ownLooksLikeFirstColourway.contains(part.id),
+      ownIsFirst: ctx.ownIsFirstWay(part),
       skip: skip,
       scope: scope,
     ),
     for (final ch in partChannels(part))
       if (!skip.contains(ch))
-        if (scope != null)
-          channelRow(
-            ctx,
-            ch,
-            label: partChannelLabel(part, ch),
-            scope: scope,
-            allowNone: !requiredChannels.contains(ch),
-            noneLabel: 'Its own colour',
-          )
-        else if (metalsOnly(part, ch))
+        channelRow(
+          ctx,
+          ch,
+          label: partChannelLabel(part, ch),
+          scope: scope,
+          allowNone: !requiredChannels.contains(ch),
+          noneLabel: 'Its own colour',
+        ),
+    ActionRow(
+      'Reset colours',
+      icon: Icons.restart_alt,
+      run: (_) => ctx.set(_resetScoped(ctx.d, part, scope)),
+    ),
+  ];
+}
+
+/// The colours of [part] in either creator: its colourways, a row per
+/// colour it takes (but for [skip]), and "reset".
+List<PageRow> partColourRows<D>(
+  PageCtx<D> ctx,
+  FacetPart part, {
+  Set<String> skip = const {},
+}) {
+  final chosen = ctx.colours();
+  final own = partChannels(part)
+      .any((ch) => !ctx.alwaysChosen(ch) && chosen.containsKey(ch));
+  return [
+    HeadingRow('${part.label}: colours'),
+    ?colourwayRow(
+      ctx,
+      part,
+      none: own ? 'Your mix' : 'Its own',
+      ownIsFirst: ctx.ownIsFirstWay(part),
+      skip: skip,
+    ),
+    for (final ch in partChannels(part))
+      if (!skip.contains(ch))
+        if (metalsOnly(part, ch))
           // (Shown as the metal it is drawn in.)
           colourRow(
             ctx,
-            partChannelLabel(part, ch),
-            switch (d.colors[ch]) {
+            ctx.colourName(part, ch),
+            switch (chosen[ch]) {
               final int c => NecklaceMetal.nearest(c).color,
               null => null,
             },
             necklaceMetalPalette,
-            (c) => c == null
-                ? withoutColors(ctx.d, [ch])
-                : withColors(ctx.d, {ch: c}),
+            (c) => ctx.withColour(ch, c),
             allowNone: true,
             noneLabel: ch == ColorChannel.metal
                 ? 'Its own colour'
@@ -100,35 +136,57 @@ List<PageRow> wearColours(
         else
           colourRow(
             ctx,
-            partChannelLabel(part, ch),
-            d.colors[ch],
+            ctx.colourName(part, ch),
+            chosen[ch],
             clothPalette,
-            (c) => c == null
-                ? withoutColors(ctx.d, [ch])
-                : withColors(ctx.d, {ch: c}),
-            allowNone: !requiredChannels.contains(ch),
+            (c) => ctx.withColour(ch, c),
+            allowNone: !ctx.alwaysChosen(ch),
             noneLabel: 'Its own colour',
+            noneShows: ctx.ownColour(part, ch),
             id: 'colour:$ch',
           ),
-    if (scope != null)
+    if (own)
       ActionRow(
         'Reset colours',
         icon: Icons.restart_alt,
-        run: (_) => ctx.set(_resetScoped(ctx.d, part, scope)),
-      )
-    else if (hasOwnColours(d, part))
-      ActionRow(
-        'Reset colours',
-        icon: Icons.restart_alt,
-        run: (_) => ctx.set(resetColours(ctx.d, part)),
-      ),
-    if (canCopy && scope == null)
-      ActionRow(
-        'Use these on the whole outfit',
-        icon: Icons.format_paint_outlined,
-        run: (_) => ctx.set(copyColoursAcross(ctx.d, part)),
+        run: (_) => ctx.set(ctx.withoutWays(part)),
       ),
   ];
+}
+
+/// The row to pick what is worn in [slot] from pictures of the character
+/// wearing each of [list], and the one worn (null: none of them).
+(ChoiceRow, FacetPart?) slotRow<D>(
+  PageCtx<D> ctx,
+  PartSlot slot, {
+  required String title,
+  required Framing framing,
+  required List<FacetPart> list,
+  String none = 'None',
+  String? note,
+}) {
+  final id = ctx.wornIn(slot);
+  final worn = list.where((p) => p.id == id).firstOrNull;
+  return (
+    optRow(
+      ctx,
+      title,
+      [
+        // (Nothing of this kind: what another page put in the slot stays.)
+        if (ctx.canBeBare(slot))
+          Opt(
+            none,
+            worn == null ? ctx.d : ctx.wearingIn(slot, null),
+            worn == null,
+          ),
+        for (final p in list)
+          Opt(p.label, ctx.wearingIn(slot, p.id), p.id == id),
+      ],
+      framing: framing,
+      help: note,
+    ),
+    worn,
+  );
 }
 
 /// A page for one accessory slot: step through or pick from pictures of
@@ -145,20 +203,20 @@ List<PageRow> slotPage(
   List<FacetPart>? parts,
   String? note,
 }) {
-  final d = ctx.d;
-  final list = [
-    for (final p in parts ?? partsFor(d, slot))
-      if (where == null || where(p)) p,
-  ];
-  final id = d.accessories[slot];
-  final worn = list.where((p) => p.id == id).firstOrNull;
-  final opts = [
-    // (Nothing of this kind: what another page put in the slot stays.)
-    Opt(none, worn == null ? d : wearing(d, slot, null), worn == null),
-    for (final p in list) Opt(p.label, wearing(d, slot, p.id), p.id == id),
-  ];
+  final (row, worn) = slotRow(
+    ctx,
+    slot,
+    title: title,
+    framing: framing,
+    list: [
+      for (final p in parts ?? ctx.partsIn(slot))
+        if (where == null || where(p)) p,
+    ],
+    none: none,
+    note: note,
+  );
   return [
-    optRow(ctx, title, opts, framing: framing, help: note),
+    row,
     if (note != null) NoteRow(note),
     if (worn is AccessoryPart && _takesClear(ctx, worn))
       clearRow(ctx, slot.name, framing: framing),

@@ -10,6 +10,7 @@ import 'layer.dart';
 import 'mesh.dart';
 import 'painter.dart';
 import 'parts_builtin.dart';
+import 'realistic/low_parts.dart';
 import 'spec.dart';
 import 'wardrobe/fabric.dart';
 import 'wardrobe/print_panel.dart' show PrintPlacement;
@@ -41,7 +42,12 @@ enum PartSlot {
   hands,
 
   /// Belts, wallet chains and leg straps (on the gear page).
-  waist;
+  waist,
+
+  /// Worn under everything: seen under a skirt, or with nothing over it
+  /// (the low-poly figures': `realistic/low_under.dart`).
+  underpants,
+  bra;
 
   static const accessories = [
     head,
@@ -126,6 +132,14 @@ abstract final class ColorChannel {
   /// Belts and straps: two colours and their metal.
   static const belt = 'belt', belt2 = 'belt2', beltMetal = 'beltMetal';
 
+  /// Underwear: its cloth, its edges and bands, its print.
+  static const underpants = 'underpants', bra = 'bra';
+  static const underpantsTrim = 'underpantsTrim', braTrim = 'braTrim';
+  static const underpantsPrint = 'underpantsPrint', braPrint = 'braPrint';
+  static const underwear = [
+    underpants, underpantsTrim, underpantsPrint, bra, braTrim, braPrint, //
+  ];
+
   /// The small accessories' own channels (kept in `FacetPalette.gear`).
   static const gear = [
     frame, frame2, lens, lens2, frameMetal, necklace, pendant, //
@@ -142,6 +156,7 @@ abstract final class ColorChannel {
     ...gear,
     ...shoeTrim,
     ...bottomGear,
+    ...underwear,
   ];
 }
 
@@ -287,6 +302,11 @@ abstract class FacetPart {
         ? FacetBudget.perSlot[slot]
         : own * FacetBudget.partScale;
   }
+
+  /// Whether it is made for the low-poly (non-anime) figures
+  /// (`realistic/low_parts.dart`): they and the base set share the slots,
+  /// the colours and this registry, never the clothes.
+  bool get lowPoly => false;
 
   bool fitsBody(String body) => fits.isEmpty || fits.contains(body);
 }
@@ -776,10 +796,24 @@ abstract final class FacetParts {
     (_parts[part.slot] ??= {})[part.id] = part;
   }
 
-  /// The parts of [slot], in the order they were registered.
+  /// The base set's parts of [slot], in the order they were registered.
   static List<FacetPart> inSlot(PartSlot slot) {
     _ensure();
-    return [...?_parts[slot]?.values];
+    return [
+      for (final p in _parts[slot]?.values ?? const <FacetPart>[])
+        if (!p.lowPoly) p,
+    ];
+  }
+
+  /// The low-poly (non-anime) figures' parts of [slot].
+  static List<LowPart> lowIn(PartSlot slot) {
+    _ensure();
+    return [...?_parts[slot]?.values.whereType<LowPart>()];
+  }
+
+  static LowPart? lowPart(PartSlot slot, String? id) {
+    final p = find(slot, id);
+    return p is LowPart ? p : null;
   }
 
   /// The parts of [slot] that can be worn on the body type [body].
