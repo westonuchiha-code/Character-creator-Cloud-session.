@@ -37,6 +37,7 @@ import 'nature_photos.dart'
         streetPaint,
         waterFinish;
 import 'puddles.dart';
+import 'realistic_look.dart';
 import 'room_cars.dart';
 import 'room_items.dart';
 import 'rules.dart';
@@ -68,6 +69,7 @@ part 'landform_build.dart';
 part 'lining_build.dart';
 part 'openings.dart';
 part 'puddle_build.dart';
+part 'realistic_build.dart';
 part 'rough_build.dart';
 part 'snow_build.dart';
 part 'street_build.dart';
@@ -332,6 +334,18 @@ bool wallFacesCamera(RoomWall w, Vector3 forward) {
 /// own parts under a node `<id>_look_<n>` (the ones it does not show
 /// hidden: [RoomView.setLook] switches them), as its .glb has them.
 RoomModel buildRoomModel(
+  RoomDesign d, {
+  Vector3? cutaway,
+  FacetLook look = FacetLook.ps1,
+  bool allLooks = false,
+}) {
+  final m = _builtModel(d, cutaway: cutaway, look: look, allLooks: allLooks);
+  // (The realistic look: the very same room, its materials and shade
+  // changed: realistic_build.dart.)
+  return d.realistic ? _realisticModel(m) : m;
+}
+
+RoomModel _builtModel(
   RoomDesign d, {
   Vector3? cutaway,
   FacetLook look = FacetLook.ps1,

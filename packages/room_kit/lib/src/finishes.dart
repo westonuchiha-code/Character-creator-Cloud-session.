@@ -46,6 +46,19 @@ class RoomFinish {
   /// Texels across (and down) its texture.
   final int size;
 
+  /// This finish with its texture [size] texels across (its picture made
+  /// elsewhere: the realistic look's).
+  RoomFinish sized(int size) => RoomFinish(
+    id,
+    label,
+    uses,
+    colour,
+    _paint,
+    metres: metres,
+    size: size,
+    bends: bends,
+  );
+
   /// Ready-made texels ([size] square), instead of painting them.
   final Uint32List Function()? source;
 
