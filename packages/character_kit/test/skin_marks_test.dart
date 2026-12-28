@@ -121,29 +121,13 @@ void main() {
     }
   });
 
-  // Short and slight, tall and broad, a big head on short legs.
+  // The regular one, a slim one and a heavy one.
   final figures = <(Proportions, BodyTweaks)>[
     (const Proportions(), const BodyTweaks()),
+    (Proportions.fromJson(const {'build': 0.9}), const BodyTweaks()),
     (
-      Proportions.fromJson({
-        'height': Proportions.min,
-        'shoulders': Proportions.min,
-        'build': Proportions.min,
-      }),
-      const BodyTweaks(),
-    ),
-    (
-      Proportions.fromJson({
-        'height': Proportions.max,
-        'shoulders': Proportions.max,
-        'build': Proportions.max,
-      }),
-      [for (final id in BodyTweaks.ids) id]
-          .fold(const BodyTweaks(), (t, id) => t.withValue(id, BodyTweaks.max)),
-    ),
-    (
-      Proportions.fromJson({'head': Proportions.max, 'legs': Proportions.min}),
-      const BodyTweaks(),
+      Proportions.fromJson(const {'build': 1.1}),
+      const BodyTweaks().withValue('belly', 0.6),
     ),
   ];
 

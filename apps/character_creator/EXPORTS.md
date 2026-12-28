@@ -1819,7 +1819,7 @@ own export, with its moves). The clothes: `packages/character_kit/test/realistic
 through any hat), for glasses `packages/character_kit/test/realistic_glasses_test.dart`
 (also: off the face, and on top of any hair or hat when pushed up), for skin marks
 `packages/character_kit/test/skin_marks_test.dart` (also: seen on every skin, the right
-size on every body). Review sheets: `apps/character_creator/tool/skin_marks_sheet_test.dart`
+size on regular, slim and heavy bodies). Review sheets: `apps/character_creator/tool/skin_marks_sheet_test.dart`
 (skin marks),
 `apps/character_creator/tool/realistic_wear_sheet_test.dart` (one outfit),
 `apps/character_creator/tool/realistic_ps2_sheet_test.dart` and, for the
