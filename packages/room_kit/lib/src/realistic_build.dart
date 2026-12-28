@@ -259,7 +259,12 @@ RoomPart _realisticOwn(RoomPart p, String type, _Shade? shade) {
           ? mesh
           : _recoloured(
               mesh,
-              Uint32List.fromList([for (final c in cols) naturalColour(c)]),
+              Uint32List.fromList([
+                for (final c in cols)
+                  p.material == 'clear'
+                      ? realColourOf(RealStuff.plastic, c, type)
+                      : naturalColour(c),
+              ]),
             ),
     );
   }

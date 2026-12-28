@@ -226,6 +226,9 @@ int _snowColour(int c) {
 const _goodsGroups = {
   'Electronics', 'Small things', 'Clothes', 'Arcade', 'Rides', 'Shop', //
   'Games',
+  'Bathroom',
+  'Laundry',
+  'Office',
   'Garage tools',
   'Beach',
   'Winter',
@@ -375,7 +378,8 @@ RealStuff realStuffOf(String type, String? texture, int colour) {
   if (_kindOf(type) == 'food') return RealStuff.food;
   final (h, s, l) = _hsl(colour);
   final green = h > 70 && h < 170 && s > 0.15;
-  if (on('rug') || on('sofa') || on('armchair') || on('curtain')) {
+  final bed = on('bed') && !on('bedside');
+  if (bed || on('rug') || on('sofa') || on('armchair') || on('curtain')) {
     return s < 0.6 && h > 14 && h < 45 && l < 0.45
         ? RealStuff.wood
         : RealStuff.cloth;
