@@ -59,9 +59,9 @@ Only WAV files can be opened.
 
 From the menu (top left):
 
-- **Save the sound** keeps it in the Asset Locker so you can open and
+- **Save this sound to the Locker** keeps it in the Asset Locker so you can open and
   change it later. Its recording is saved with it.
-- **Save as a WAV** makes a file for a game. Choose the note and how
+- **Save it as a WAV sample** makes a file for a game. Choose the note and how
   long it is held; afterwards it tells you the length, the loudness and
   whether it clipped.
 
