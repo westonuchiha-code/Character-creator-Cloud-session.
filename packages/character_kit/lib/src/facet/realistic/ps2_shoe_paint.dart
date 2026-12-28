@@ -241,7 +241,7 @@ extension _ShoePaint on _Ps2Painter {
         final mid = (at[i] + at[i + 1]) / 2, wide = at[i + 1] - at[i];
         final n = _box(t, z, mid - (i == 0 ? 0.0 : 0), far, wide * 0.24, 0.022);
         if (n < 0 && side > 2.4) {
-          return _mix(skinLit(l + 0.05), (1, 0.9, 0.88), 0.35);
+          return _nailed(l + 0.03, 0.8);
         }
       }
     }

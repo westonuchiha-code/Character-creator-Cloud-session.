@@ -226,6 +226,31 @@ void main() {
           expect(seen, greaterThan(0), reason: '$id has no mesh');
         }
         n.rotation = shut;
+        // Bent further off the glass at each stage of the windscreen's
+        // damage, never into it, and turned by the same node.
+        var last = 0.0;
+        for (final s in DamageStage.values.skip(1)) {
+          expect([
+            for (final i in node(id)['children'] as List)
+              nodes[i as int]['name'],
+          ], contains('$id.${s.name}'));
+          // (Hidden in the file until a game shows that stage.)
+          final p = named['$id.${s.name}']!..visible = true;
+          var most = 0.0;
+          loaded.node.visit(Matrix4.identity(), (q, world) {
+            if (!identical(q, p) && !p.children.contains(q)) return;
+            if (q.mesh == null) return;
+            final v = q.mesh!.positions;
+            for (var i = 0; i + 2 < v.length; i += 3) {
+              final at = world.transformed3(Vector3(v[i], v[i + 1], v[i + 2]));
+              final off = (at - corners.first).dot(out);
+              expect(off, greaterThan(0.001), reason: '$id ${s.name}');
+              most = math.max(most, off);
+            }
+          });
+          expect(most, greaterThan(last + 0.004), reason: '$id ${s.name}');
+          last = most;
+        }
       }
       for (final j in (data['washers'] as List).cast<Map>()) {
         expect(node(j['node'] as String), isNotNull);

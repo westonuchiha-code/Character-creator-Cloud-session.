@@ -163,7 +163,7 @@ List<int> vehicleBytes(VehicleDesign d) =>
     utf8.encode(const JsonEncoder.withIndent(' ').convert(d.toJson()));
 
 VehicleDesign vehicleFromBytes(List<int> bytes) =>
-    VehicleKit.repair(VehicleDesign.fromJson(jsonDecode(utf8.decode(bytes))));
+    VehicleKit.repair(VehicleDesign.fromJson(designJson(bytes)));
 
 bool isVehicleBytes(List<int> bytes) {
   try {

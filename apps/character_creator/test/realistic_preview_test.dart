@@ -76,7 +76,20 @@ void main() {
       await changes(id, base.copyWith(tweaks: base.tweaks.withValue(id, 1)));
     }
     for (final id in RBodyShape.labels.keys) {
+      // (On bare skin: below.)
+      if (id == 'abs' || id == 'tone') continue;
       await changes(id, base.copyWith(shape: base.shape.withValue(id, 1)));
+    }
+    final bare = RealisticDesign.fromJson({...base.toJson(), 'top': 'none'});
+    for (final id in ['abs', 'tone']) {
+      expect(
+        listEquals(
+          await of(bare),
+          await of(bare.copyWith(shape: bare.shape.withValue(id, -1))),
+        ),
+        isFalse,
+        reason: id,
+      );
     }
     for (final beard in RBeard.values) {
       if (beard == base.face.beard) continue;

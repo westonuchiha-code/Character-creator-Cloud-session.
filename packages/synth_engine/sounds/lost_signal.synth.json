@@ -1,0 +1,33 @@
+{
+  "format": "synth-sound/1",
+  "name": "Lost signal",
+  "about": "Something calling from very far away, half drowned in static",
+  "voice": {"volume": 6, "velocity": 0.3, "drift": 0.5, "notes": 4},
+  "osc1": {"wave": "sine", "level": 0.6},
+  "osc2": {"wave": "triangle", "level": 0.3, "semis": 7},
+  "mix": {"noise": 0.08, "colour": 0.6},
+  "filter": {"type": "smooth_band", "cutoff": 1600, "resonance": 0.2},
+  "amp": {"attack": 0.01, "decay": 0.5, "sustain": 0.6, "release": 0.15},
+  "lfo1": {"shape": "wander", "rate": 3},
+  "lfo2": {"rate": 9, "pitch": 0.5},
+  "crush": {"mix": 0.6, "rate": 3600, "bits": 5},
+  "shift": {"mix": 0.8, "by": 140},
+  "echo": {"mix": 0.4, "time": 0.31, "feedback": 0.6, "dark": 0.5},
+  "room": {"mix": 0.25, "time": 3, "size": 0.8},
+  "squeeze": {"much": 0.5},
+  "links": [
+    {"from": "lfo1", "to": "shift.by", "by": 0.12},
+    {"from": "lfo1", "to": "crush.rate", "by": 0.15}
+  ],
+  "play": [
+    {"note": "A4", "at": 0, "for": 0.14, "velocity": 0.8},
+    {"note": "A4", "at": 0.22, "for": 0.14, "velocity": 0.8},
+    {"note": "E5", "at": 0.44, "for": 0.5, "velocity": 0.8},
+    {"note": "A4", "at": 1.7, "for": 0.14, "velocity": 0.8},
+    {"note": "A4", "at": 1.92, "for": 0.14, "velocity": 0.8},
+    {"note": "D5", "at": 2.14, "for": 0.7, "velocity": 0.8},
+    {"note": "C5", "at": 3.6, "for": 0.12, "velocity": 0.8},
+    {"note": "E5", "at": 3.76, "for": 0.12, "velocity": 0.8},
+    {"note": "A5", "at": 3.92, "for": 0.6, "velocity": 0.8}
+  ]
+}

@@ -233,6 +233,7 @@ FacetClip bakeRealisticClip(String id, Character rig) {
   return bakeGlbClip(
     id,
     on,
+    use: clipUse(id),
     ready: body?.ps2 == null ? null : _unsquashed,
     handShapes: body?.ps2 == null
         ? null

@@ -1,0 +1,24 @@
+{
+  "format": "synth-sound/1",
+  "name": "Drifting pad",
+  "about": "A chord that changes its mouth as it goes, never quite the same twice",
+  "voice": {"volume": -4, "unison": 3, "detune": 14, "spread": 0.9, "drift": 0.4, "velocity": 0.3},
+  "osc1": {"wave": "triangle", "level": 0.25, "semis": -12},
+  "morph": {"level": 0.75, "wave": "choir", "place": 0.45, "lfo": 0.42, "menv": -0.3},
+  "filter": {"type": "smooth_low", "cutoff": 4200, "resonance": 0.12, "envelope": 0.8, "drive": 0.15},
+  "amp": {"attack": 0.7, "decay": 3, "sustain": 0.9, "release": 2.2},
+  "fenv": {"attack": 1.6, "decay": 4, "sustain": 0.5, "release": 2.5},
+  "menv": {"attack": 0.5, "decay": 4, "sustain": 0, "release": 2},
+  "lfo1": {"shape": "wander", "rate": 0.55},
+  "lfo2": {"rate": 4.6, "fade": 2, "pitch": 0.06},
+  "eq": {"high": 3},
+  "ensemble": {"mix": 0.45, "rate": 0.4, "depth": 0.5},
+  "room": {"mix": 0.38, "time": 4.5, "size": 0.8, "dark": 0.35},
+  "play": [
+    {"note": "A2", "at": 0, "for": 6, "velocity": 0.8},
+    {"note": "E3", "at": 0, "for": 6, "velocity": 0.7},
+    {"note": "B3", "at": 0.3, "for": 5.7, "velocity": 0.7},
+    {"note": "C4", "at": 0.6, "for": 5.4, "velocity": 0.7},
+    {"note": "G4", "at": 0.9, "for": 5.1, "velocity": 0.7}
+  ]
+}

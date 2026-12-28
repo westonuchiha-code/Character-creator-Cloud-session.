@@ -974,6 +974,7 @@ Future<void> _menuPages(
     if (subject == SubjectKind.character) 'Character Creator (non-anime)',
     'Effects',
     'Game UI',
+    'Sound effects',
     // (Our pixel fonts as game files.)
     'Fonts',
     'Game pack',
@@ -992,6 +993,7 @@ Future<void> _menuPages(
     if (subject == SubjectKind.character) 'All loadouts in .glb',
     if (subject == SubjectKind.monsters) 'Colourways in .glb',
     if (subject == SubjectKind.cars) 'Damage stages in .glb',
+    if (subject == SubjectKind.cars) 'Feelings in .glb',
     if (subject == SubjectKind.character) 'Colour variants in .glb',
     'Export picture',
     if (subject == SubjectKind.character) 'Make portraits',
@@ -1005,6 +1007,12 @@ Future<void> _menuPages(
         subject == SubjectKind.cars ||
         subject == SubjectKind.rooms)
       'Lighting',
+    // (Blood on a character.)
+    if (subject == SubjectKind.character) ...[
+      'Blood',
+      'Blood colour',
+      'Blood fade',
+    ],
     'Text size',
     if (subject == SubjectKind.character) 'Moves and poses',
     'Controls', 'Settings', 'About',
@@ -1014,7 +1022,7 @@ Future<void> _menuPages(
     expect(seen[i], startsWith(w), reason: 'row $i of $seen');
   }
   // And back up to the first.
-  for (var i = 0; i < 40; i++) {
+  for (var i = 0; i < seen.length; i++) {
     await press(PadButton.up);
   }
   expect(row().first, 'Resume', reason: 'up reaches the top again');
@@ -1045,6 +1053,11 @@ Future<void> _menuPages(
         subject == SubjectKind.cars ||
         subject == SubjectKind.rooms)
       'Lighting',
+    if (subject == SubjectKind.character) ...[
+      'Blood',
+      'Blood colour',
+      'Blood fade',
+    ],
     'Text size',
   ]) {
     expect(row().first, name);
@@ -1060,6 +1073,8 @@ Future<void> _menuPages(
     await press(PadButton.left);
     expect(row().last, was, reason: name);
     expect(find.text('MENU'), findsOneWidget, reason: name);
+    // (Its colour and fade need some blood on.)
+    if (name == 'Blood') await press(PadButton.right);
     await press(PadButton.down);
   }
   await press(PadButton.east);

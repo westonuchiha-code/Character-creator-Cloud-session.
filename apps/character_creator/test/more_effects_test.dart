@@ -133,8 +133,8 @@ void main() {
       final img = (await tester.runAsync(
         () => _decode(File('${out.path}/${fx.name}.png').readAsBytesSync()),
       ))!;
-      expect(img.width, (j['frameWidth'] as int) * fx.frames);
-      expect(img.height, j['frameHeight']);
+      expect(img.width, (j['frameWidth'] as int) * (j['columns'] as int));
+      expect(img.height, (j['frameHeight'] as int) * (j['rows'] as int));
     }
 
     await press(PadButton.east);
@@ -194,8 +194,16 @@ void main() {
       );
       expect(back.emitters, hasLength(fx.emitters.length));
       final img = await _decode(png.readAsBytesSync());
-      expect(img.width, exportFrameSize(fx) * fx.frames, reason: fx.name);
-      expect(img.height, exportFrameSize(fx));
+      expect(
+        img.width,
+        exportFrameSize(fx) * (j['columns'] as int),
+        reason: fx.name,
+      );
+      expect(
+        (j['columns'] as int) * (j['rows'] as int),
+        greaterThanOrEqualTo(fx.frames),
+      );
+      expect(img.height, exportFrameSize(fx) * (j['rows'] as int));
     }
     final red = jsonDecode(
       utf8.decode(packEffectJob('tyre_smoke_heavy_red').json),

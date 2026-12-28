@@ -1,6 +1,7 @@
 // Flipbook sheet + JSON sidecar export, and a preview contact sheet.
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'effect.dart';
 import 'png.dart';
@@ -50,6 +51,36 @@ FxImage renderSheet(VfxEffect fx, {int? drawnSize}) {
   return sheet;
 }
 
+/// The widest an exported sheet may be, in pixels: every graphics chip
+/// takes a picture this wide, not every phone's takes a wider one.
+const maxSheetWidth = 4096;
+
+/// How many frames [frameSize] pixels wide go in one row of a sheet of
+/// [frames]: all of them, or as many as [maxSheetWidth] holds.
+int sheetColumns(int frames, int frameSize) =>
+    math.min(frames, maxSheetWidth ~/ frameSize);
+
+/// The sheet as a file holds it: [renderSheet]'s row, and what would go
+/// past [maxSheetWidth] in rows under it (left to right, top to bottom).
+FxImage exportSheet(VfxEffect fx, {int? drawnSize}) {
+  final row = renderSheet(fx, drawnSize: drawnSize);
+  final size = row.height, cols = sheetColumns(fx.frames, size);
+  if (cols == fx.frames) return row;
+  final sheet = FxImage(cols * size, (fx.frames / cols).ceil() * size);
+  for (var k = 0; k < fx.frames; k++) {
+    final left = k % cols * size, top = k ~/ cols * size;
+    for (var y = 0; y < size; y++) {
+      sheet.rgba.setRange(
+        ((top + y) * sheet.width + left) * 4,
+        ((top + y) * sheet.width + left + size) * 4,
+        row.rgba,
+        (y * row.width + k * size) * 4,
+      );
+    }
+  }
+  return sheet;
+}
+
 /// The JSON sidecar describing a sheet (see EXPORTS.md, "Effects").
 Map<String, Object?> sidecar(VfxEffect fx, {int? drawnSize}) =>
     _sidecar(fx, fx.frameSizeAt(drawnSize ?? drawnFrameSize(fx)));
@@ -61,8 +92,8 @@ Map<String, Object?> _sidecar(VfxEffect fx, int frameSize) => {
   'frameWidth': frameSize,
   'frameHeight': frameSize,
   'frameCount': fx.frames,
-  'columns': fx.frames,
-  'rows': 1,
+  'columns': sheetColumns(fx.frames, frameSize),
+  'rows': (fx.frames / sheetColumns(fx.frames, frameSize)).ceil(),
   if (fx.ending > 0) 'endingFrames': fx.ending,
   'fps': fx.fps,
   'loop': fx.loop,
@@ -101,7 +132,7 @@ Map<String, Object?> _sidecar(VfxEffect fx, int frameSize) => {
 File exportEffect(VfxEffect fx, String dir, {int? drawnSize}) {
   Directory(dir).createSync(recursive: true);
   final png = File('$dir/${fx.name}.png')
-    ..writeAsBytesSync(encodePng(renderSheet(fx, drawnSize: drawnSize)));
+    ..writeAsBytesSync(encodePng(exportSheet(fx, drawnSize: drawnSize)));
   File('$dir/${fx.name}.vfx.json').writeAsStringSync(
     const JsonEncoder.withIndent('  ')
         .convert(sidecar(fx, drawnSize: drawnSize)),

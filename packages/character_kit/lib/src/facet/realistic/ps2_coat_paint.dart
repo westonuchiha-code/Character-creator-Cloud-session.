@@ -40,7 +40,7 @@ extension _CoatPaint on _Ps2Painter {
     final line = _upTo(inner.neck + inner.round * x * x * 9);
     if (p.y > line) {
       final near = rSmooth(0.01, 0, p.y - line);
-      return skinLit(bareLight(p) - _skinMarks(p) - shade - 0.1 * near);
+      return skinLit(skinLight(p) - _skinMarks(p) - shade - 0.1 * near);
     }
     final end = switch (inner.end) {
       LowInnerEnd.chest => ch - 0.066 * s,
