@@ -25,6 +25,9 @@ extension _GearPaint on _Ps2Painter {
     if (name.startsWith('chain')) return _chainAt(p, int.parse(name[5]));
     if (name.startsWith('pendant')) return _pendantAt(p, int.parse(name[7]));
     if (name == 'ear') return _earAt(p);
+    if (name.startsWith('swag') || name == 'ring') return _swagAt(p);
+    if (name == 'belt') return _beltAt(p);
+    if (name == 'buckle') return _buckleAt(p);
     return _cuffAt(p, name);
   }
 
@@ -35,21 +38,25 @@ extension _GearPaint on _Ps2Painter {
       PartSlot.neck,
       ch.second ? ColorChannel.pendant : ColorChannel.necklace,
     );
-    final hw = ch.thick * s, y = p.rowP, whole = p.sheet.colP.last;
+    return _linksAt(p, ch.links, ch.thick * s, c);
+  }
+
+  _Dab _linksAt(_At p, LowLinks links, double hw, _Rgb c) {
+    final y = p.rowP, whole = p.sheet.colP.last;
     // (Whole links only, so its ends meet.)
     double step(double want) => whole / (whole / want).round();
-    switch (ch.links) {
+    switch (links) {
       case LowLinks.cord:
         return (_mul(c, 0.55 + 0.4 * (1 - y * y) - 0.12 * y), y.abs() < 0.8);
       case LowLinks.ribbon:
         final edge = rSmooth(0.7, 0.85, y.abs());
         return (_mul(c, 0.8 - 0.1 * y + 0.12 * edge), true);
       case LowLinks.ball || LowLinks.beads:
-        final l = step(hw * (ch.links == LowLinks.ball ? 2.5 : 2.05));
+        final l = step(hw * (links == LowLinks.ball ? 2.5 : 2.05));
         final x = ((p.col / l) % 1.0 - 0.5) * l / hw;
         final r = math.sqrt(x * x + y * y);
         final h = math.sqrt(math.max(0, 1 - r * r));
-        if (ch.links == LowLinks.ball) {
+        if (links == LowLinks.ball) {
           final on = r < 0.98 || y.abs() < 0.28;
           return (r < 0.98 ? _metal(c, h, -y) : _mul(c, 0.55), on);
         }
@@ -242,6 +249,197 @@ extension _GearPaint on _Ps2Painter {
           inside,
         );
     }
+  }
+
+  // ---------------------------------------------------- belts and chains
+
+  _Rgb _waist(String ch) => own(PartSlot.waist, ch);
+
+  _Dab _swagAt(_At p) {
+    final metal = _waist(ColorChannel.beltMetal);
+    if (p.sheet.name == 'ring') {
+      final r = math.sqrt(p.col * p.col + p.rowP * p.rowP);
+      final h = 1 - ((r - 0.72) / 0.26).abs();
+      return (
+        _metal(metal, h.clamp(0, 1).toDouble(), -p.rowP),
+        r < 0.98 && r > 0.46,
+      );
+    }
+    final cut = m.wear.at(PartSlot.waist)!.cut as LowWaistCut;
+    final w = cut.swags[int.parse(p.sheet.name[4])];
+    return _linksAt(p, w.links, w.thick * s, metal);
+  }
+
+  _Dab _beltAt(_At p) {
+    final belt = (m.wear.at(PartSlot.waist)!.cut as LowWaistCut).belt!;
+    final whole = p.sheet.colP.last, v = p.rowP, high = belt.high * s;
+    // (Round from the back's middle: the front is half way.)
+    final x = p.col - whole / 2, y = (v - 0.5) * high;
+    final l = 0.82 + 0.15 * math.cos(x / whole * 2 * math.pi) - 0.1 * (v - 0.5);
+    double step(double want) => whole / (whole / want).round();
+    switch (belt.kind) {
+      case LowBeltKind.leather || LowBeltKind.eyelets:
+        final c = _waist(ColorChannel.belt);
+        final edge = math.min(v, 1 - v);
+        final sheen = rBell(v - 0.32, 0.16);
+        var out = _mix(
+          _mul(
+            c,
+            l * (0.86 + 0.3 * sheen) +
+                0.1 * (_noise(x * 300, v * 8) - 0.5) -
+                0.25 * rSmooth(0.08, 0, edge),
+          ),
+          (1, 1, 1),
+          0.07 * sheen,
+        );
+        if (belt.kind == LowBeltKind.leather) {
+          final sewn =
+              rBell(edge - 0.13, 0.03) *
+              rSmooth(0, 0.5, math.sin(x * 900) + 0.4);
+          out = _mul(out, 1 - 0.3 * sewn);
+          // Its holes, and its end past the buckle.
+          final hole = ((x + 0.055 * s) / (0.02 * s)).round();
+          if (x < -0.03 * s && hole.abs() <= 3) {
+            final dx = x + 0.055 * s - hole * 0.02 * s;
+            if (math.sqrt(dx * dx + y * y) < 0.0028 * s) out = _mul(out, 0.35);
+          }
+          return (out, true);
+        }
+        final gap = step(0.021 * s);
+        final dx = ((x / gap) % 1.0 - 0.5) * gap;
+        final dy = y.abs() - high * 0.22;
+        final r = math.sqrt(dx * dx + dy * dy) / (0.0056 * s);
+        if (r < 0.48) return (_mul(out, 0.3), true);
+        if (r < 1) {
+          return (
+            _metal(
+              _waist(ColorChannel.beltMetal),
+              1 - ((r - 0.74) / 0.26).abs(),
+              dy < 0 ? 0.5 : 0,
+            ),
+            true,
+          );
+        }
+        return (_mul(out, 1 - 0.35 * rSmooth(1.35, 1, r)), true);
+      case LowBeltKind.web:
+        final edge = math.min(v, 1 - v);
+        final c = edge < 0.2
+            ? _waist(ColorChannel.belt2)
+            : _waist(ColorChannel.belt);
+        final rib = 0.5 + 0.5 * math.sin((x + y.abs() * 0.8) * 1500);
+        return (
+          _mul(c, l + 0.1 * rib - 0.05 - 0.25 * rSmooth(0.07, 0, edge)),
+          true,
+        );
+      case LowBeltKind.conchos:
+        final metal = _waist(ColorChannel.beltMetal);
+        final gap = step(0.083 * s);
+        final dx = ((x / gap) % 1.0 - 0.5) * gap / s, dy = y / s;
+        // The plate: longer than high, its corners cut.
+        final ax = dx.abs(), ay = dy.abs();
+        final d = math.max(
+          math.max(ax - 0.03, ay - 0.0215),
+          (ax + ay - 0.041) * 0.707,
+        );
+        if (d < 0) {
+          final r = math.sqrt(dx * dx + dy * dy);
+          if (r < 0.0088) {
+            // Its boss, a flower of rays round it.
+            final h = math.sqrt(1 - r * r / (0.0088 * 0.0088));
+            final ray = 0.5 + 0.5 * math.cos(math.atan2(dy, dx) * 10);
+            return (
+              _metal(metal, h * (r > 0.004 ? 0.5 + 0.5 * ray : 1), -dy * 60),
+              true,
+            );
+          }
+          if (r < 0.0105) return (_mul(metal, 0.35), true);
+          // Studs along its edge.
+          final a = math.atan2(dy / 0.0165, dx / 0.0245);
+          final k = (a / (math.pi / 7)).round() * math.pi / 7;
+          final sx = 0.0245 * math.cos(k), sy = 0.0165 * math.sin(k);
+          final q = math.sqrt(math.pow(dx - sx, 2) + math.pow(dy - sy, 2));
+          if (q < 0.0026) {
+            return (
+              _metal(metal, math.sqrt(1 - math.pow(q / 0.0026, 2)), -dy * 30),
+              true,
+            );
+          }
+          final c = _waist(ColorChannel.belt);
+          return (
+            _mul(
+              c,
+              l +
+                  0.16 * (_noise(x * 260, v * 9) - 0.5) -
+                  0.35 * rSmooth(-0.003, 0, d) +
+                  0.1,
+            ),
+            true,
+          );
+        }
+        // Two straps' ends round a ring, between them.
+        final ex = gap / s / 2 - ax;
+        final r = math.sqrt(ex * ex + dy * dy * 0.7);
+        if (r < 0.0105 && r > 0.0062) {
+          return (_metal(metal, 1 - ((r - 0.0083) / 0.0022).abs(), 0.2), true);
+        }
+        return (
+          _mul(_waist(ColorChannel.belt), l * 0.8),
+          ay < 0.0065 && ex > 0.0062,
+        );
+      case LowBeltKind.ovals:
+        final metal = _waist(ColorChannel.beltMetal);
+        final gap = step(0.036 * s);
+        final dx = ((x / gap) % 1.0 - 0.5) * gap / s, dy = y / s;
+        final r = math.sqrt(
+          math.pow(dx / 0.0125, 2) + math.pow(dy / 0.0085, 2),
+        );
+        if (r < 0.62) {
+          final c = _waist(ColorChannel.belt2);
+          final glint = rSmooth(
+            0.35,
+            0.1,
+            (dx / 0.0125 + 0.2).abs() + (dy / 0.0085 + 0.2).abs(),
+          );
+          return (_mix(_mul(c, 1.02 - 0.4 * r), (1, 1, 1), 0.7 * glint), true);
+        }
+        if (r < 1) {
+          return (_metal(metal, 1 - ((r - 0.8) / 0.2).abs(), -dy * 70), true);
+        }
+        // Small links between them.
+        final ex = gap / s / 2 - dx.abs();
+        final q = math.sqrt(ex * ex / 1.6 + dy * dy);
+        return (_metal(metal, 0.7, -dy * 90), q < 0.0044 && q > 0.0018);
+    }
+  }
+
+  _Dab _buckleAt(_At p) {
+    final belt = (m.wear.at(PartSlot.waist)!.cut as LowWaistCut).belt!;
+    final metal = _waist(ColorChannel.beltMetal);
+    final x = p.col, y = p.rowP;
+    final d = 1.0 - math.max(x.abs(), y.abs());
+    // (Its corners a little round.)
+    final cx = math.max(0.0, x.abs() - 0.8), cy = math.max(0.0, y.abs() - 0.76);
+    if (math.sqrt(cx * cx + cy * cy) > 0.22) return (metal, false);
+    final band = 0.5 + 0.5 * math.sin((x * 1.6 - y * 2.2) * 1.7);
+    if (belt.buckle == LowBeltBuckle.plate) {
+      final rim = rSmooth(0.12, 0.05, d);
+      final line = rBell(d - 0.2, 0.03);
+      return (
+        _mul(
+          _metal(metal, 0.45 + 0.45 * band, 0.1),
+          1 - 0.3 * rim - 0.3 * line,
+        ),
+        true,
+      );
+    }
+    final frame = math.min(1 - x.abs(), (1 - y.abs()) * 0.82);
+    if (frame < 0.27) {
+      final h = 1 - ((frame - 0.13) / 0.14).abs();
+      return (_metal(metal, 0.3 + 0.35 * h + 0.35 * band, -y * 0.2), true);
+    }
+    // The prong across it.
+    final prong = y.abs() < 0.1 && x > -0.75;
+    return (_metal(metal, 0.85, -y), prong);
   }
 
   _Dab _cuffAt(_At p, String name) {

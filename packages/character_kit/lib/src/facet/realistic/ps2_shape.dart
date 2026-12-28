@@ -25,6 +25,7 @@ import 'low_skirt.dart' show LowSkirt;
 
 part 'ps2_block_hands.dart';
 part 'ps2_garments.dart';
+part 'ps2_belts.dart';
 part 'ps2_gear.dart';
 part 'ps2_glasses.dart';
 part 'ps2_hair.dart';
@@ -1594,6 +1595,7 @@ class Ps2Model {
     PartSlot.neck: 'necklace',
     PartSlot.ears: 'earrings',
     PartSlot.wrists: 'bracelets',
+    PartSlot.waist: 'belt',
   };
 
   /// The hair, the hat, the glasses and [gear] that are pieces of their own

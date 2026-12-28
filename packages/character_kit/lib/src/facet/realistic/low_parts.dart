@@ -10,6 +10,7 @@ import 'body_spec.dart';
 import 'low_glasses.dart';
 import 'low_hairs.dart';
 import 'low_hats.dart';
+import 'low_belts.dart';
 import 'low_jackets.dart';
 import 'low_jewellery.dart';
 import 'low_shoes.dart';
@@ -92,6 +93,7 @@ class LowWear {
     PartSlot.neck,
     PartSlot.ears,
     PartSlot.wrists,
+    PartSlot.waist,
     PartSlot.underpants,
     PartSlot.bra,
   ];
@@ -504,6 +506,7 @@ final lowParts = <LowPart>[
     ],
   ),
   ...lowJewellery,
+  ...lowBelts,
 ];
 
 const _teeRed = {

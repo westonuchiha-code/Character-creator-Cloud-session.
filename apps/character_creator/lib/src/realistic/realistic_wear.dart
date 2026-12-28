@@ -38,13 +38,14 @@ const realisticWearPages = <RealisticWearPage>[
   (label: 'Socks', slot: PartSlot.socks, framing: Framing.legs),
   (label: 'Neck', slot: PartSlot.neck, framing: Framing.neck),
   (label: 'Wrist', slot: PartSlot.wrists, framing: Framing.wrist),
+  (label: 'Belt', slot: PartSlot.waist, framing: Framing.hips),
   (label: 'Underwear', slot: PartSlot.underpants, framing: Framing.hips),
   (label: 'Bra', slot: PartSlot.bra, framing: Framing.torso),
 ];
 
 /// [d] as [slot]'s page shows it: underwear without what is worn over it
 /// (that stays on the character), socks under shorts, what is on the
-/// wrists with short sleeves.
+/// wrists with short sleeves, belts under a short top.
 RealisticDesign uncovered(RealisticDesign d, PartSlot? slot) => switch (slot) {
   PartSlot.underpants => d.copyWith(
     clothes: {...d.clothes, 'top': LowWear.bare, 'bottom': LowWear.bare},
@@ -56,11 +57,19 @@ RealisticDesign uncovered(RealisticDesign d, PartSlot? slot) => switch (slot) {
   PartSlot.wrists when _wristsCovered(d) => d.copyWith(
     clothes: {...d.clothes, 'top': 'low_tee_star'},
   ),
+  PartSlot.waist when _waistCovered(d) => d.copyWith(
+    clothes: {...d.clothes, 'top': 'low_tank_crop'},
+  ),
   _ => d,
 };
 
 bool _wristsCovered(RealisticDesign d) => switch (d.wear?.top.cut) {
   final LowTopCut c => c.coversWrists,
+  _ => false,
+};
+
+bool _waistCovered(RealisticDesign d) => switch (d.wear?.top.cut) {
+  final LowTopCut c => c.overHips,
   _ => false,
 };
 
@@ -205,6 +214,11 @@ List<PageRow> realisticWearRows(RealisticWearCtx ctx, RealisticWearPage page) {
       NoteRow(
         'Shown on a bare wrist. Hoodies, jackets and loose sleeves '
         'cover it.',
+      ),
+    if (slot == PartSlot.waist)
+      NoteRow(
+        'Shown under a short top. Long tops cover a belt; long chains hang '
+        'out below them. Chains need trousers.',
       ),
     if (worn != null) ...partColourRows(ctx, worn),
   ];

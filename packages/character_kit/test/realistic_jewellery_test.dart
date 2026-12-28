@@ -1,4 +1,4 @@
-// The non-anime figures' necklaces, earrings and what is on their wrists:
+// The non-anime figures' necklaces, earrings, wrist pieces, belts and chains:
 // in the exported file on both bodies, all on one picture, and lying on
 // whatever top is worn.
 import 'dart:convert';
@@ -20,10 +20,14 @@ final _gear = [
     if (p.cut is LowGearCut) p,
 ];
 const _tee = 'low_tee_star';
+
+/// A top each place is seen with.
+String _top(PartSlot s) => s == PartSlot.waist ? 'low_tank_crop' : _tee;
 const _nodes = {
   PartSlot.neck: 'necklace',
   PartSlot.ears: 'earrings',
   PartSlot.wrists: 'bracelets',
+  PartSlot.waist: 'belt',
 };
 
 RealisticDesign _on(
@@ -38,11 +42,12 @@ RealisticDesign _on(
 );
 
 void main() {
-  test('there is jewellery for the neck, the ears and the wrists', () {
+  test('there is something for the neck, ears, wrists and waist', () {
     int of(PartSlot s) => _gear.where((p) => p.slot == s).length;
     expect(of(PartSlot.neck), 8);
     expect(of(PartSlot.ears), 2);
     expect(of(PartSlot.wrists), 6);
+    expect(of(PartSlot.waist), 9);
     for (final p in _gear) {
       expect(p.colorways.length, greaterThanOrEqualTo(3), reason: p.id);
     }
@@ -51,7 +56,7 @@ void main() {
   for (final sex in RealisticSex.values) {
     test('${sex.label}: each is in the exported file', () {
       for (final p in _gear) {
-        final d = _on(sex, {'top': _tee, p.slot.name: p.id});
+        final d = _on(sex, {'top': _top(p.slot), p.slot.name: p.id});
         final glb = exportRealisticBody(d, faces: false, picture: 128).glb;
         final back = realisticGlbDesign(glb)!;
         expect(back.clothes[p.slot.name], p.id);
@@ -78,10 +83,11 @@ void main() {
     test('${sex.label}: worn together they share one picture', () {
       final glb = exportRealisticBody(
         _on(sex, const {
-          'top': _tee,
+          'top': 'low_tank_crop',
           'neck': 'low_neck_cross_drop',
           'ears': 'low_ear_chunky_hoops',
           'wrists': 'low_wrist_bandana',
+          'waist': 'low_belt_hip_chains',
         }),
         faces: false,
         picture: 128,
@@ -134,6 +140,96 @@ void main() {
       }
     });
 
+    test('${sex.label}: long tops cover belts, not long chains', () {
+      Set<String> shown(String top, String waist, [String? bottom]) => {
+        for (final s
+            in RealisticBody.build(
+                  _on(sex, {'top': top, 'waist': waist, 'bottom': ?bottom}),
+                ).ps2!.gear[PartSlot.waist] ??
+                const <PSheet>[])
+          s.name,
+      };
+      const both = 'low_belt_web_wallet_chain';
+      expect(shown('low_tank_crop', both), containsAll(['belt', 'swag0']));
+      expect(shown(_tee, both), {'swag0'});
+      // (Chains hang on trousers; a belt goes round a skirt too.)
+      expect(shown('low_tank_crop', both, 'low_skirt_tennis'), {
+        'belt',
+        'buckle',
+      });
+      final out = exportRealisticBody(
+        _on(sex, {'top': _tee, 'waist': 'low_belt_concho'}),
+        faces: false,
+        picture: 128,
+      );
+      expect(realisticGlbDesign(out.glb)!.clothes['waist'], 'low_belt_concho');
+      final worn = ((out.json['extras']! as Map)['clothes'] as List)
+          .cast<Map>()
+          .singleWhere((e) => e['slot'] == 'waist');
+      expect(worn['covered'], true);
+    });
+
+    test('${sex.label}: hip chains lie on every pair of trousers', () {
+      final bad = <String>[];
+      for (final legs in lowParts.where((p) => p.slot == PartSlot.bottom)) {
+        final cut = legs.cut as LowBottomCut;
+        if (cut.skirt != null || cut.bare) continue;
+        final m = RealisticBody.build(
+          _on(sex, {
+            'top': 'low_tank_crop',
+            'bottom': legs.id,
+            'waist': 'low_belt_hip_chains',
+          }),
+        ).ps2!;
+        final at = [for (final c in m.corners) c.at];
+        final on = <int>[
+          for (final s in m.sheets)
+            if (s.name == 'trunk' || s.name == 'leg')
+              for (final t in m.triangles(s, at)) s.ids[t],
+        ];
+        final sheets = m.gear[PartSlot.waist]!;
+        final swags = sheets.where((s) => s.name.startsWith('swag'));
+        expect(swags, hasLength(4), reason: legs.id);
+        // How far out, straight to her left, the cloth is at (y, z).
+        double side(double y, double z) {
+          var best = -9.0;
+          for (var i = 0; i < on.length; i += 3) {
+            final (ax, ay, az) = at[on[i]];
+            final (bx, by, bz) = at[on[i + 1]];
+            final (cx, cy, cz) = at[on[i + 2]];
+            final d = (by - cy) * (az - cz) + (cz - bz) * (ay - cy);
+            if (d.abs() < 1e-12) continue;
+            final u = ((by - cy) * (z - cz) + (cz - bz) * (y - cy)) / d;
+            final v = ((cy - ay) * (z - cz) + (az - cz) * (y - cy)) / d;
+            if (u < 0 || v < 0 || u + v > 1) continue;
+            best = math.max(best, ax * u + bx * v + cx * (1 - u - v));
+          }
+          return best;
+        }
+
+        for (final s in swags) {
+          var deep = 0.0;
+          for (var j = 0; j + 1 < s.cols; j++) {
+            for (final k in const [0.0, 0.5]) {
+              double mid(double Function((double, double, double) p) of) =>
+                  (of(at[s.at(0, j)]) + of(at[s.at(1, j)])) / 2 * (1 - k) +
+                  (of(at[s.at(0, j + 1)]) + of(at[s.at(1, j + 1)])) / 2 * k;
+              final x = mid((p) => p.$1);
+              final gap = side(mid((p) => p.$2), mid((p) => p.$3)) - x;
+              // (Only where the cloth faces the side.)
+              if (x > m.f.legX * 1.5) deep = math.max(deep, gap);
+            }
+          }
+          if (deep > 0.003) {
+            bad.add(
+              '${legs.id} ${s.name}: ${(deep * 1000).toStringAsFixed(1)} mm in',
+            );
+          }
+        }
+      }
+      expect(bad, isEmpty);
+    });
+
     test('${sex.label}: every colour of them can be changed', () {
       Uint8List px(RealisticDesign d) => LowHeadPicture.of(
         RealisticBody.build(d).ps2!,
@@ -141,10 +237,14 @@ void main() {
         d.face,
       ).at(256);
       for (final p in _gear) {
-        final plain = px(_on(sex, {'top': _tee, p.slot.name: p.id}));
+        final plain = px(_on(sex, {'top': _top(p.slot), p.slot.name: p.id}));
         for (final ch in p.own.keys) {
           final other = px(
-            _on(sex, {'top': _tee, p.slot.name: p.id}, {ch: 0xFF13F0C8}),
+            _on(
+              sex,
+              {'top': _top(p.slot), p.slot.name: p.id},
+              {ch: 0xFF13F0C8},
+            ),
           );
           expect(other, isNot(plain), reason: '${p.id} $ch');
         }

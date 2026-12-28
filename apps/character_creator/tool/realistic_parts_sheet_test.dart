@@ -82,7 +82,8 @@ void main() {
     final (at, span) = !_zoom
         ? (0.5, 1.98)
         : switch (slot) {
-            PartSlot.bottom || PartSlot.waist => (0.3, 1.16),
+            PartSlot.bottom => (0.3, 1.16),
+            PartSlot.waist => (0.47, 0.78),
             PartSlot.underpants => (0.5, 0.72),
             PartSlot.shoes || PartSlot.socks => (0.07, 0.42),
             PartSlot.top || PartSlot.neck || PartSlot.bra => (0.7, 0.86),
@@ -138,7 +139,7 @@ void main() {
         final yaw = _bust
             ? const [0.0, 0.5, 1.0, math.pi / 2][i]
             : _ways || i.isEven
-            ? 0.42
+            ? (slot == PartSlot.waist ? 0.95 : 0.42)
             : math.pi + 0.42;
         final cam = Camera(
           yaw: yaw,

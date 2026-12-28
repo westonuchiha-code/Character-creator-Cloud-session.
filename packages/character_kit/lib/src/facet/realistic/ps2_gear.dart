@@ -112,15 +112,21 @@ abstract final class WAtlas {
   static const tail = PRect(384, 72, 128, 96);
   static PRect band(int i) => PRect(0, 168 + 24.0 * i, 512, 24);
   static const sleeve = PRect(0, 168, 512, 88);
+  static const belt = PRect(0, 256, 512, 56);
+  static const buckle = PRect(0, 312, 96, 56);
+  static const ring = PRect(96, 312, 40, 40);
+  static PRect swag(int i) => PRect(0, 368 + 24.0 * i, 512, 24);
 }
 
 extension Ps2Gear on Ps2Model {
   // The trunk and the neck, as triangles of corners: what lies on them.
-  List<(int, int, int)> _under({bool neck = false}) {
+  List<(int, int, int)> _under({bool neck = false, bool legs = false}) {
     final at = [for (final c in corners) c.at];
     return [
       for (final s in sheets)
-        if (s.name == 'neck' || s.name == (neck ? 'head' : 'trunk'))
+        if ((legs && s.name == 'leg' && !s.twin) ||
+            s.name == 'neck' ||
+            s.name == (neck ? 'head' : 'trunk'))
           for (final t = triangles(s, at); t.isNotEmpty; t.removeRange(0, 3))
             (s.ids[t[0]], s.ids[t[1]], s.ids[t[2]]),
     ];
@@ -163,6 +169,7 @@ extension Ps2Gear on Ps2Model {
         RCorner((0, 0, 0), weight)
           ..head = mix((c) => c.head)
           ..arm = mix((c) => c.arm)
+          ..leg = mix((c) => c.leg)
           ..side = a.side,
       );
     }
@@ -174,7 +181,7 @@ extension Ps2Gear on Ps2Model {
       hit == null || _len(_sub(hit.$1, from)) > 0.4 ? null : hit;
 
   int _like(RCorner c, V3 at) =>
-      _c(at, c.weight, head: c.head, arm: c.arm, side: c.side);
+      _c(at, c.weight, head: c.head, arm: c.arm, leg: c.leg, side: c.side);
 
   void _necklace(List<LowChain> chains) {
     final all = _under(), throat = _under(neck: true), s = _size, k = f.headH;

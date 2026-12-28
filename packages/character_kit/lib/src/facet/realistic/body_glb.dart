@@ -907,8 +907,10 @@ RealisticBodyExport exportRealisticBody(
               'slot': p.slot.name,
               'id': p.id,
               'label': p.label,
-              // (Under a loose sleeve: worn, but not in the file.)
-              if (p.slot == PartSlot.wrists && low.top.coversWrists)
+              // (Under a loose sleeve or a long top: worn, but not in
+              // the file.)
+              if (p.slot == PartSlot.wrists && low.top.coversWrists ||
+                  p.slot == PartSlot.waist && !low.gear.containsKey(p.slot))
                 'covered': true,
               'colors': {
                 for (final ch in p.channels)
