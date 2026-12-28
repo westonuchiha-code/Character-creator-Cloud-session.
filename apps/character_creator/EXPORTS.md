@@ -833,7 +833,10 @@ ends in the hang), `ledgeHang` (loop: straight arms, the body under the
 edge), `ledgeShimmyLeft` and `ledgeShimmyRight` (loops: `rootSpeed` and
 `rootDir` as strafing), `ledgeDrop` (lets go and falls; at its end the
 root moves by `rootOffset` and `rootRise`, then `fall` and `land`),
-`ropeClimb` and `wallClimb` (loops, `rootClimb` metres a second up).
+`ropeClimb` (starts hanging off long arms with the knees drawn up, the
+legs then stand up on the rope and the hands go up it one after the
+other) and `wallClimb` (loops, `rootClimb` metres a second up: read it
+from the file, it is different for each move and character).
 `ledgeHang` starts and ends where `ledgeClimbUp` starts. Each has
 `grip`: `kind` (`ledge`, `rope` or `wall`) and `at` (`[x, y, z]` metres
 from the root, for this character: the middle of the ledge's edge, a

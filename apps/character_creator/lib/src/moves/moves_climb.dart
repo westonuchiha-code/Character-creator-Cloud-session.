@@ -10,9 +10,9 @@
 //    hands slide back along the edge as the root goes on sideways;
 //  * letting go: the fists open, the body drops, the arms go up and out
 //    as in 'fall' (a game goes on with 'fall' and 'land');
-//  * climbing a rope: the knees drawn up, the rope pinched between the
-//    feet, the legs stand up on it while the hands go up it hand over
-//    hand, one above the other on the one line;
+//  * climbing a rope: hanging off long arms, the knees drawn up, the
+//    rope pinched between the feet; the legs stand up on it as the arms
+//    pull, then the hands go up it one after the other;
 //  * climbing a wall or vines: a hand and the other foot up together,
 //    the toes against the wall, the hips over the foot that holds.
 //
@@ -40,7 +40,7 @@ const climbIds = [
 const _edgeY = 1.70, _edgeZ = 0.30;
 
 /// A rope's line (x = 0) and a wall's face, metres ahead of the root.
-const _ropeZ = 0.18, _wallZ = 0.30;
+const _ropeZ = 0.20, _wallZ = 0.30;
 
 /// From the wrist to the middle of a closed fist (base figure).
 const _fistIn = 0.05;
@@ -65,7 +65,8 @@ typedef _Climb = ({
 /// [side] +1 for the left hand.
 (Vector3, Vector3) _handFace(String kind, double side) => switch (kind) {
   'ledge' => (_n(0, -0.4, 1), _n(0, -1, -0.4)),
-  'rope' => (_n(-side * 0.45, 0, 1), _n(-side, 0, -0.45)),
+  // (up along the fore arm as much as ahead: the wrist nearly straight)
+  'rope' => (_n(-side * 0.34, 0.75, 0.75), _n(-side, 0, -0.45)),
   _ => (_n(0, 1, 0.5), _n(0, -0.5, 1)),
 };
 
@@ -75,6 +76,17 @@ typedef _Climb = ({
   'rope' => (_n(-side * 0.25, -0.35, 1), _n(0, -1, -0.35)),
   _ => (_n(0, -0.3, 1), _n(0, -1, -0.3)),
 };
+
+/// The way the elbow of an arm holding a rope or a wall points: down and
+/// out beside the body, never across it.
+Vector3? _elbowWay(String kind, String limb, double side) =>
+    !limb.startsWith('hand')
+    ? null
+    : switch (kind) {
+        'rope' => _n(side * 0.75, -1, 0.1),
+        'wall' => _n(side * 0.3, -1, 0),
+        _ => null,
+      };
 
 /// Where a hand or foot holds from its joint, the figure at rest (base
 /// figure; a figure's own: times its hand's or foot's size): a fist's
@@ -482,12 +494,14 @@ _Climb _dropAt(double t) {
 
 // ------------------------------------------------------------ the rope
 
-/// Climbing a rope (loop): the legs stand up on the rope pinched between
-/// the feet while the hands go up it hand over hand (the right past the
-/// left, then the left past the right), then the body hangs from the
-/// hands as the knees come up, the feet sliding up the rope to pinch it
-/// again. The rope runs straight up at [_ropeZ] ahead of the root.
-const _ropeD = 2.2, _ropeUp = 0.36, _ropeStand = 0.45;
+/// Climbing a rope (loop): it starts hanging off long arms, leaning back,
+/// the knees drawn up and the rope pinched between the feet. The legs
+/// stand up on it as the arms pull, the elbows down at the sides, until
+/// the hands are at the chin; the right hand then goes up over the head,
+/// the left after it; and the body hangs again as the knees come up, the
+/// feet sliding up the rope. The rope runs straight up at [_ropeZ] ahead
+/// of the root.
+const _ropeD = 2.2, _ropeUp = 0.34, _ropeStand = 0.36;
 
 /// How fast the root climbs a rope (base figure, m/s).
 const _ropeSpeed = _ropeUp / _ropeD;
@@ -503,24 +517,29 @@ _Climb _ropeAt(double t) {
   double arc(double a, double b) =>
       p < a || p > b ? 0 : math.sin(math.pi * (p - a) / (b - a));
   final rise = _ropeUp * p;
-  final hy = _ropeHips + _ropeUp * eased(0, _ropeStand) - rise;
-  final tuck = arc(_ropeStand, 1);
-  final hips = (0.0, hy, 0.02 * tuck);
-  final sp = p < _ropeStand ? 3.0 * arc(0, _ropeStand) : 2.0 * tuck;
-  final cp = p < _ropeStand ? 2.0 * arc(0, _ropeStand) : 0.0;
-  // The fists: the left the higher at the start; the right goes up past
-  // it, then the left past the right.
-  const top = _ropeHips + 0.325 + 0.29 + 0.05;
-  final ry = top - 0.15 + _ropeUp * eased(0.05, 0.25) - rise;
-  final ly = top + _ropeUp * eased(0.25, 0.45) - rise;
-  final aR = arc(0.05, 0.25), aL = arc(0.25, 0.45);
-  final gl = (0.05 * aL, ly, _ropeZ - 0.06 * aL);
-  final gr = (-0.05 * aR, ry, _ropeZ - 0.06 * aR);
+  // How far stood up on the feet: 0 hanging with the knees drawn up.
+  final up = eased(0, _ropeStand) * (1 - eased(0.64, 1));
+  final hips = (
+    0.0,
+    _ropeHips + _ropeUp * eased(0, _ropeStand) - rise,
+    0.02 - 0.02 * up,
+  );
+  final sp = -9.0 + 8.0 * up, cp = -5.0 + 4.0 * up;
+  // The fists: hanging, the left one the higher, both over the head; the
+  // right goes up past it once the legs have stood up, then the left past
+  // the right.
+  const top = _ropeHips + 0.325 + 0.38;
+  final ry = top - 0.12 + _ropeUp * eased(0.34, 0.52) - rise;
+  final ly = top + _ropeUp * eased(0.5, 0.68) - rise;
+  final aR = arc(0.34, 0.52), aL = arc(0.5, 0.68);
+  final gl = (0.05 * aL, ly, _ropeZ - 0.05 * aL);
+  final gr = (-0.05 * aR, ry, _ropeZ - 0.05 * aR);
   // The feet pinch the rope under the knees, stood on as the legs
   // straighten, then slid up it.
-  final fy = _ropeHips - 0.40 + _ropeUp * eased(_ropeStand, 1) - rise;
-  final fl = (0.012 + 0.03 * tuck, fy, _ropeZ);
-  final fr = (-0.012 - 0.03 * tuck, fy, _ropeZ);
+  final fy = _ropeHips - 0.40 + _ropeUp * eased(0.62, 1) - rise;
+  final slide = arc(0.62, 1);
+  final fl = (0.012 + 0.03 * slide, fy, _ropeZ);
+  final fr = (-0.012 - 0.03 * slide, fy, _ropeZ);
   return (
     pose: _climbPose(
       hips,
@@ -534,8 +553,8 @@ _Climb _ropeAt(double t) {
       toeR: 20,
       fl: 1 - 0.7 * aL,
       fr: 1 - 0.7 * aR,
-      neck: -6,
-      head: -16,
+      neck: -4,
+      head: -12,
       knees: 10,
     ),
     hips: hips,
@@ -554,7 +573,8 @@ _Climb _ropeAt(double t) {
 
 /// Climbing a wall or vines (loop): the right hand and the left foot go
 /// up a hold, then the left hand and the right foot, the hand a little
-/// first; the hips over the foot that holds, close to the wall, the knees
+/// first; the hips over the foot that holds, back from the wall so the
+/// arms reach ahead to it with the elbows low, the knees
 /// turned out, the toes on the holds, the head turned up to the reaching
 /// hand. The wall's face is [_wallZ] ahead of the root.
 const _wallD = 1.8, _wallSwing = 0.3, _wallStep = 0.75;
@@ -570,7 +590,7 @@ _Climb _wallAt(double t) {
   final (fl, aFl) = limb(0.1);
   final (hl, aHl) = limb(0.5);
   final (fr, aFr) = limb(0.6);
-  const handMid = 1.56, footMid = 0.45;
+  const handMid = 1.51, footMid = 0.45;
   _V hand(double side, double on, double arc) =>
       (side * 0.15, handMid + on, _wallZ - 0.03 - 0.07 * arc);
   _V foot(double side, double on, double arc) =>
@@ -581,9 +601,9 @@ _Climb _wallAt(double t) {
   final hips = (
     -0.035 * math.sin(2 * math.pi * (p - 0.025)),
     1.0 + 0.065 * math.sin(4 * math.pi * (p - 0.15)),
-    0.12,
+    0.05,
   );
-  const sp = 8.0, cp = 4.0;
+  const sp = 6.0, cp = 3.0;
   return (
     pose: _climbPose(
       hips,
@@ -968,7 +988,22 @@ void fitClimb(String id, Character c, AnimationClip clip) {
     return dy.sign * math.sqrt(math.max(0, r2)) - dy;
   }
 
-  final upHands = fit.kind == 'ledge' ? lift('handL', sF[1.0]!) : 0.0;
+  // Hanging off a rope the arms are as long as they are on the base figure,
+  // however long the figure's own are beside its legs.
+  double hung() {
+    final b = ref.holds['handL']!.$1;
+    final p = place0('handL', b), from = sF[1.0]!;
+    final far = (_w(b) - sB[1.0]!).length * sArm;
+    final dx = p.x - from.x, dz = p.z + extra - from.z;
+    final up = far * far - dx * dx - dz * dz;
+    return from.y + math.sqrt(math.max(0, up)) - p.y;
+  }
+
+  final upHands = switch (fit.kind) {
+    'ledge' => lift('handL', sF[1.0]!),
+    'rope' => hung(),
+    _ => 0.0,
+  };
   final upFeet = fit.feet ? lift('footL', hF[1.0]!) : 0.0;
   Vector3 place(String limb, _V b) => place0(limb, b)
     ..z += extra
@@ -1048,7 +1083,12 @@ void fitClimb(String id, Character c, AnimationClip clip) {
         final to = pass == 0 ? end : aim[e.key]! + (end - got);
         if (pass > 0 && (end - got).length < 0.0005) continue;
         aim[e.key] = to;
-        final solved = _bend(w, ch, to);
+        final solved = _bend(
+          w,
+          ch,
+          to,
+          pole: _elbowWay(fit.kind, e.key, e.key.endsWith('L') ? 1 : -1),
+        );
         if (solved == null) continue;
         final (up, low, lowWorld) = solved;
         final endLocal = lowWorld.conjugated() * turnOf[e.key]!;
@@ -1058,118 +1098,10 @@ void fitClimb(String id, Character c, AnimationClip clip) {
       }
     }
   }
-  if (measuredClosely(c.root) && (fit.kind == 'rope' || fit.kind == 'wall')) {
-    _elbowsOut(c, clip, {
-      for (final side in const ['L', 'R']) side: chans['hand$side']!,
-    });
-  }
   for (final e in was.entries) {
     j[e.key]!.rotation = e.value;
   }
   hips.position = at;
-}
-
-/// The low-poly bodies' elbows out of their own chest and face where a hold
-/// is close before them: the arm swung round the line from its shoulder to
-/// its hand, outwards, as little as clears it. The hand stays on its hold,
-/// turned as it was.
-void _elbowsOut(
-  Character c,
-  AnimationClip clip,
-  Map<String, (Channel?, Channel?, Channel?)> arms,
-) {
-  final times = arms['L']!.$1?.times;
-  if (times == null || arms.values.any((a) => a.$2 == null || a.$3 == null)) {
-    return;
-  }
-  restPose(c);
-  measureRoom(c.root);
-  final n = clip.loop ? times.length - 1 : times.length;
-  const step = 4 * math.pi / 180, most = 11;
-  final posed = {
-    for (final side in arms.keys)
-      side: [
-        for (var i = 0; i < n; i++)
-          () {
-            restPose(c);
-            clip.apply(times[i]);
-            final w = _climbWorlds(c.root);
-            return (
-              _rotOf(w['chest']!),
-              _rotOf(w['upperArm$side']!),
-              _rotOf(w['lowerArm$side']!),
-              _rotOf(w['hand$side']!),
-              (w['hand$side']!.getTranslation() -
-                    w['upperArm$side']!.getTranslation())
-                ..normalize(),
-            );
-          }(),
-      ],
-  };
-  (Quaternion, Quaternion, Quaternion) swung(String side, int i, double by) {
-    final (chest, upper, lower, hand, along) = posed[side]![i];
-    // (outwards and down: about the line to the hand, the left arm one way
-    // and the right the other)
-    final q = Quaternion.axisAngle(along, side == 'L' ? by : -by);
-    // (_turnBy's way round is the matrices')
-    final u = (q * upper)..normalize(), l = (q * lower)..normalize();
-    return (
-      (chest.conjugated() * u)..normalize(),
-      (u.conjugated() * l)..normalize(),
-      (l.conjugated() * hand)..normalize(),
-    );
-  }
-
-  final need = {for (final side in arms.keys) side: List.filled(n, 0.0)};
-  for (var i = 0; i < n; i++) {
-    restPose(c);
-    clip.apply(times[i]);
-    final by = {'L': 0, 'R': 0}, stuck = <String>{};
-    final best = {'L': (double.infinity, 0), 'R': (double.infinity, 0)};
-    for (var k = 0; k < 2 * most + 2 && stuck.length < 2; k++) {
-      for (final side in arms.keys) {
-        if (stuck.contains(side)) continue;
-        // (the other arm held off: what is measured is this one's)
-        final other = side == 'L' ? 'R' : 'L';
-        final o = c.joints['upperArm$other']!, was = o.rotation.clone();
-        o.rotation = Quaternion.axisAngle(
-          Vector3(0, 0, 1),
-          other == 'L' ? 2.0 : -2.0,
-        );
-        final (d, where) = armOverlap(c.root, legs: false);
-        o.rotation = was;
-        final deep = where.startsWith(side) ? d : 0.0;
-        if (deep < best[side]!.$1 - 0.002) best[side] = (deep, by[side]!);
-        if (deep < 0.012 || by[side]! >= most) {
-          stuck.add(side);
-          continue;
-        }
-        by[side] = by[side]! + 1;
-        final (u, l, h) = swung(side, i, by[side]! * step);
-        c.joints['upperArm$side']!.rotation = u;
-        c.joints['lowerArm$side']!.rotation = l;
-        c.joints['hand$side']!.rotation = h;
-      }
-    }
-    for (final side in arms.keys) {
-      need[side]![i] = best[side]!.$2 * step;
-    }
-  }
-  for (final side in arms.keys) {
-    if (need[side]!.every((v) => v == 0)) continue;
-    final turn = roomEased(need[side]!, times, loop: clip.loop, by: 0.33);
-    final (cu, cl, ch) = arms[side]!;
-    for (var i = 0; i < n; i++) {
-      final (u, l, h) = swung(side, i, turn[i]);
-      _putQ(cu!, i, u, 1);
-      _putQ(cl!, i, l, 1);
-      _putQ(ch!, i, h, 1);
-    }
-    if (!clip.loop) continue;
-    for (final x in [cu!, cl!, ch!]) {
-      x.values.setAll(n * 4, x.values.sublist(0, 4));
-    }
-  }
 }
 
 double _dotQ(Quaternion a, Quaternion b) =>
@@ -1224,8 +1156,9 @@ void _putQ(
 (Quaternion, Quaternion, Quaternion)? _bend(
   Map<String, Matrix4> w,
   (String, String, String, String, double) ch,
-  Vector3 to,
-) {
+  Vector3 to, {
+  Vector3? pole,
+}) {
   final (parent, upper, lower, end, sign) = ch;
   final pw = w[parent], uw = w[upper], lw = w[lower], ew = w[end];
   if (pw == null || uw == null || lw == null || ew == null) return null;
@@ -1239,7 +1172,7 @@ void _putQ(
   double angle(Vector3 a, Vector3 b, Vector3 axis) =>
       math.atan2(axis.dot(a.cross(b)), a.dot(b));
   final was = angle(u, f, hinge);
-  final want = was.abs() > 0.02 ? was.sign : sign;
+  final want = pole == null && was.abs() > 0.02 ? was.sign : sign;
   var d = (to - s).length;
   if (d < 1e-6) return null;
   final along = (to - s) / d;
@@ -1247,6 +1180,11 @@ void _putQ(
   var axis = hinge - along * hinge.dot(along);
   if (axis.length2 < 1e-8) axis = hinge.clone();
   axis.normalize();
+  if (pole != null) {
+    // (the joint in the middle on the pole's side of the line)
+    final way = pole - along * pole.dot(along);
+    if (way.length2 > 1e-6) axis = along.cross(way..normalize());
+  }
   final a = (d * d + l1 * l1 - l2 * l2) / (2 * d);
   final h = math.sqrt(math.max(0, l1 * l1 - a * a));
   final out = axis.cross(along);

@@ -39,9 +39,7 @@ import 'moves_gait.dart';
 import 'moves_human.dart';
 import 'moves_jrpg.dart';
 import 'moves_more.dart';
-import 'hand_place.dart' show roomEased;
 import 'rig.dart';
-import 'spacing.dart' show armOverlap, measureRoom, measuredClosely;
 import 'skin_bones.dart';
 
 part 'moves_climb.dart';
@@ -1615,6 +1613,10 @@ const _ladderDrop = 2 * _rung * (1 - _ladderSwing);
 const _footTop = 0.65, _handTop = 1.48, _footZ = 0.2, _handZ = 0.24;
 const _ladderOff = 0.06;
 
+/// How far back from the root the hips are on a ladder: the arms reach
+/// ahead to the rungs, the elbows low.
+const _ladderBack = -0.04;
+
 /// A hand or foot on the ladder at [p] of the loop, starting its climb at
 /// [from]: (height, how far back off the rungs, how open the hand).
 /// Planted, it goes down with its rung; going up it leaves and lands at
@@ -1686,7 +1688,7 @@ _ladderAt(double p) {
   final lf = _ladderLimb(p, 0, _footTop), rf = _ladderLimb(p, 0.5, _footTop);
   final rh = _ladderLimb(p, 0, _handTop), lh = _ladderLimb(p, 0.5, _handTop);
   return (
-    at: (0.012 * math.sin(2 * math.pi * p), _hipsUp, 0.0),
+    at: (0.012 * math.sin(2 * math.pi * p), _hipsUp, _ladderBack),
     lf: (0.11, lf.$1, _footZ - lf.$2),
     rf: (-0.11, rf.$1, _footZ - rf.$2),
     lh: (0.2, lh.$1, _handZ - lh.$2),
@@ -1744,7 +1746,8 @@ final _ladderTop = () {
     (d, h + _hipsUp),
   ]);
   final hz = _track([
-    (0, 0), (1.1, 0), (1.5, 0.05), (1.8, 0.2), (2.2, 0.4), (2.6, onZ), //
+    (0, _ladderBack), (0.7, 0), (1.1, 0), (1.5, 0.05), (1.8, 0.2), //
+    (2.2, 0.4), (2.6, onZ),
     (d, onZ),
   ]);
   final lean = _track([

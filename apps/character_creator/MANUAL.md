@@ -676,7 +676,9 @@ character: they only change how it is shown.*
   shimmy left or right along it (loops: the character really moves
   sideways), let go and drop, climb a rope (loop) and climb a wall or vines
   (loop). The hands grip the edge, the rope or the wall's holds on every
-  body and size; the feet push on the wall or wrap the rope. All of them go
+  body and size; the feet push on the wall or pinch the rope. On the rope
+  the character hangs off long arms with the knees up, stands up on the
+  rope, then reaches up one hand after the other. All of them go
   in the exported .glb with where the ledge, rope or wall is for that
   character (EXPORTS.md, Climbing). Long skirts lie over a
   knee raised high (rope, wall) and hang from it (see Hanging clothes, under
