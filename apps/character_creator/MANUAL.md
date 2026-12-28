@@ -265,6 +265,16 @@ right change a setting on the spot; B or Start closes.
 - **Lighting** (characters, cars, rooms and outdoor areas): the lighting
   look the design is shown in: None, every look, every shot set-up
   (section 23). Kept with the design and named in its .glb.
+- **Blood** (characters): blood on the character: None, 21 small ones
+  (shot in the chest, belly, shoulder, back, arm or leg, three shots,
+  blood wiped on the shirt or the trousers, a hand print, slashed,
+  stabbed, clawed, cut arm, cheek or brow, split lip, coughed up,
+  knuckles, knees, specks), 10 bigger ones (hands, face, head wound,
+  bloody nose...) and four over the whole body. It goes on any body and
+  any clothes. **Blood colour**: red, green, blue or yellow, wet or dried.
+  **Blood fade**: how much of it is left. Kept with the design; its .glb
+  wears it. Every character's .glb can be given any of them in a game,
+  whatever is chosen here, and carries the prints of its own shoes.
 - **Text size**: Normal, Large, Larger, Largest.
 - **Moves and poses** (characters): jumps to the Moves category.
 
@@ -1568,7 +1578,22 @@ Categories and pages:
   box rises out of the bonnet with its lamp upright on its front. Every
   body takes them: the Kei Truck and the Kei Van have no bonnet, so
   their boxes swing out of the nose. They dent, crack and break with
-  the headlight's damage like any lamp.
+  the headlight's damage like any lamp. In the exported car each lamp
+  also has a lid of its own, so a game can shut one and leave the other
+  up (a wink).
+- **Wipers and washers**: every car has two windscreen wipers and two
+  washer nozzles, on the driver's side whichever side that is. There is
+  nothing to choose. In the exported car the wipers are parts a game can
+  move across the glass, and the file says where the washers' water comes
+  out and where it lands; the water is two effects on the Effects screen,
+  **washer_jet** and **washer_splash**.
+- **Feelings**: a car saved as a .glb can act out 107 feelings and status
+  effects (happy, angry, asleep, poisoned, healing...) with its own parts:
+  it hops and leans on its springs, winks its pop-up lamps, flaps its
+  doors, wipes its windscreen. A blush is its fog lamps glowing pink, so
+  give it fog lamps. They are clips in the file for a game to play; the
+  Car Creator itself does not play them yet. Save menu, **Feelings in
+  .glb**: turn it off for a car that only drives (a smaller file)
 - **Interior**: Seats (seats, covers, sides, colours, harness, rear cabin),
   Cabin (steering wheel, shifter, knob, dash, mats, dash ornament,
   curtains, roll cage), Condition and Back. **Dash ornament**: a little
@@ -2839,6 +2864,30 @@ locks. A small room takes 8 doors and windows; a big one up to 32.
     with a glass window full of two-tone capsules, a blank label card, the
     knob and the chute. Colourways: the top machine, the bottom machine,
     the knobs.
+- **Road signs** (group **Road signs**, 539 signs): every kind of road sign
+  for North America, Europe and Japan. They are fifteen objects, one a
+  region and a kind; put one down, pick it, and its **Sign** row (Logic)
+  shows every sign of that kind as a picture to choose from. All are
+  drawn by our own code in each region's real shapes and colours; place
+  names and road numbers are made up. Colourways change the post and the
+  plate's back only (plain, white, teal and plum, tangerine and navy,
+  rusty).
+  - **North America**: *rules* (stop, yield, every speed limit in mph,
+    Canada's MAXIMUM and Mexico's ringed ones in km/h, no turns, parking,
+    lanes, one way, railroad cross), *warning* (yellow diamonds, school,
+    railroad, chevrons, object markers), *road work* (orange), *routes and
+    services* (interstate, US and state routes, gas, food, camping) and
+    *big board* (exits, distances, toll, rest area; two posts).
+  - **Europe**: *warning* (red triangles), *warning on yellow* (as Sweden,
+    Finland, Poland, Greece and Iceland paint them), *rules* (red rings,
+    speed limits 10 to 130, priority, zones and the ends of rules), *must
+    do* (blue discs), *information* (motorway in blue or green, town,
+    parking, services) and *direction board* (blue, green, yellow, white,
+    brown and detour pointers and boards; two posts).
+  - **Japan**: *rules* (the red stop triangle, slow, bans, blue discs,
+    speed limits 20 to 120), *warning* (yellow diamonds), *guide*
+    (crossings, parking, national and prefecture routes, expressway) and
+    *big board*.
 - **Street objects** (group **Street**), for outdoor areas and towns: they
   stand on the pavement, flat ground or a slope (on uneven ground they
   sit on the lowest point under them, like every object outdoors). Plain
@@ -4114,7 +4163,7 @@ Start menu → **Effects**. Browse, watch and export the effects library. All
 effects are made in code (no bought art).
 
 Groups (LB/RB flip them): **Effects, Smoke, Vape spells, Status, Magic,
-Field, Blood, Emotes, Shooting, Wasteland, Driving,
+Field, Blood, Paint, Emotes, Shooting, Wasteland, Driving,
 Walking, Battle, Hits, Monster attacks, Junkyard,
 Magic sizes, Weather.**
 
@@ -4158,7 +4207,9 @@ Magic sizes, Weather.**
 - Magic: plain battle magic with no smoke: a lightning strike, a lightning
   dome, a fire stream, a frost bolt, a glowing cast circle on the ground, a
   ring of fire, an ice slash, an energy slash, an energy pillar, a spiky fire
-  burst and a spiral beam. The cast circle, energy slash, energy pillar and
+  burst and a spiral beam. For round a car or a boss there is a cast circle
+  that lies flat on the ground, and its sparks to stand round it, so what
+  is in the circle hides its far side. The cast circles, energy slash, energy pillar and
   spiral beam can be **tinted** (as made, gold, red, teal, violet, blue,
   white).
 - Field: effects for walking around a world, all looping without a
@@ -4184,13 +4235,48 @@ Magic sizes, Weather.**
   cartoon set (a comic splat, big round drops, an ink blot, a silly
   fountain). Each comes in red, green, blue and yellow blood
   (`blood_slash_green`). Exporting any of them also writes the **blood
-  spatter textures** into `Effects/blood_spatter`: 129 numbered marks
+  spatter textures** into `Effects/blood_spatter`: 154 numbered marks
   (mist, drops, cast-off arcs, impact bursts, sprays, splats, pools, runs
   down a wall, smears, drag marks, hand, foot and shoe prints, wipes,
-  dried and flaking, corners and edges, and 16 cartoon ones), each in the
+  dried and flaking, corners and edges, 25 big ones for pavements and the
+  sides of buildings, and 16 cartoon ones), each in the
   four colours wet and dried, plus a grey one a game can tint to any
   colour. Each effect's file names the spatters that suit what it leaves
   behind, so a game can lay one on the floor or wall after the hit.
+  Two more folders come with them: `Effects/body_blood`, the blood that
+  goes on characters (see **Blood**, page 3 of the Start menu), and
+  `Effects/footprints`, the bloody prints of every shoe and bare foot on
+  every body of both creators, each marked left foot or right foot, from
+  soaked to faint. A game can fade any mark away by turning its
+  transparency down.
+- Paint: 61 paint splatter pictures for a game to lay on floors, walls,
+  things, cars and people: heavy blobs, long strings and webs, thick
+  drips that stop in a bead, bursts from a barrel, paint driven through
+  and thrown up a car's side, spray and tracks off a wheel, paint blown
+  back by the wind, puddles, and a few cartoon ones. Pick one to see it;
+  the **Colour** squares (left and right on the d-pad) show it in white,
+  black, red, orange, yellow, green, blue or pink. Exporting any of them
+  writes the whole set into `Effects/paint_splatter`: every one in all
+  eight colours, wet and dried, a grey one a game can tint to any other
+  colour, and a file that says how each is laid, how big it is, and how
+  paint runs, strings and streaks. A game pack with every effect in it
+  has them too. Below them are the **tyre tracks**: what each of the 12
+  tyre treads leaves after a puddle, in mud (the first four Colour
+  squares: brown, black, red clay, grey clay) or
+  in any of the eight paints: rolling, braking, sliding, scuffing, a
+  burnout, ABS dashes, a flat and a bare rim, each from the puddle until
+  it runs out. The last two Colour squares are snow and dirty slush
+  carried out onto a bare road. Exporting one writes them all into
+  `Effects/tyre_tracks`, fresh and dried, and with them the tracks a tyre
+  cuts in snow: snow on asphalt, concrete, brick, wood, dirt, grass,
+  gravel and sand, deep snow, packed snow, slush and ice.
+- Mud: the same 61 splatters in mud, by the same numbers: clods, crumbs,
+  muddy runs, splashes, mud thrown up a car's side or off a wheel,
+  puddles, cartoon ones. The **Colour** squares show brown mud, black
+  earth, red clay and grey clay. Exporting any of them writes the whole
+  set into `Effects/mud_splatter`: wet, dried (pale and cracked), greys a
+  game can tint to any other mud, and a file with how mud sticks, runs
+  and flies off a wheel. A game pack with every effect in it has them too.
 - Emotes: small emote bubbles (5 frames, holding the last): surprise,
   question, sad, love, anger, sweat drop, music, silence, sleep, idea,
   gloom.
@@ -5310,7 +5396,9 @@ A chooses, B closes):
   on the body's own skin, so every body slider resizes them. **Bust** goes from nearly flat to
   very full under a bra, the middle a medium chest. A man's bra can
   be None (a bare chest); a woman always has one on. **Outfit as it
-  comes** puts everything back. The rest
+  comes** puts everything back. At the page's foot are **Blood, Blood
+  colour** and **Blood fade**, as in the Character Creator's Start menu
+  (section 4). The rest
   of this entry is the earlier detailed body only (a character saved
   before the low-poly look loads as it was, with these): one row per place, each stepping through None and the
   realistic style's own pieces, painted in its look and made on the body's own

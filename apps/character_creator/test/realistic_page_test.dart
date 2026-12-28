@@ -122,6 +122,24 @@ void main() {
     );
     expect(find.text('LOADING…'), findsNothing);
 
+    // Blood: on the clothes' first page, on the figure and in its file.
+    ChoiceRow blood(String l) =>
+        page.wearRows().whereType<ChoiceRow>().firstWhere((r) => r.label == l);
+    expect(page.wearPage, 0);
+    expect(page.wearRows().map((r) => r.label), isNot(contains('Blood fade')));
+    expect(blood('Blood').step(1), isTrue);
+    await tester.pump();
+    expect(blood('Blood colour').step(1), isTrue);
+    await tester.pump();
+    expect(blood('Blood fade').step(1), isTrue);
+    await shown();
+    final bled = realisticGlbDesign(stage.shownGlb!)!.blood!;
+    expect(bled.toJson(), page.design.blood!.toJson());
+    expect(bled.opacity, 0.75);
+    expect(blood('Blood').step(-1), isTrue);
+    await shown();
+    expect(page.design.blood, isNull);
+
     // Every page has rows; every slider row moves its value both ways
     // and comes back.
     for (var p = 0; p < realisticPages.length; p++) {

@@ -66,6 +66,7 @@ import 'parts/weapons.dart';
 import 'parts/weapons_build.dart';
 import 'parts/wheel_paint.dart';
 import 'parts/wheels.dart';
+import 'parts/wipers.dart';
 import 'registry.dart';
 import 'seating.dart';
 import 'windows.dart';
@@ -239,6 +240,12 @@ CarModel _build(CarDesign d, bool fit) {
       }
     }
   }
+  // The windscreen's wipers, and the washers' nozzles.
+  final (wipers, wiperMovers) = buildWipers(
+    shell,
+    kitPieces,
+    mounts.cabin.driverSide,
+  );
   // The finish's answer to the light, baked into the painted faces'
   // colours (a grey box keeps its plain grey).
   if (modelled != null) {
@@ -374,17 +381,21 @@ CarModel _build(CarDesign d, bool fit) {
   }
   // In the bay: the modelled engine, or a picture of one in its place.
   final view = BayView.of(r);
-  final under = [
-    for (final p in buildEngine(
-      engine,
-      mounts,
-      wheels: wheels,
-      kit: kit,
-      modelled: modelled != null,
-    ))
-      if (!view.isPicture || !p.bay) p,
-    if (view.isPicture) ...buildBayPicture(mounts),
-  ];
+  final cover = bayCover([...shell, ...kitPieces], mounts);
+  final parts = buildEngine(
+    engine,
+    mounts,
+    wheels: wheels,
+    kit: kit,
+    modelled: modelled != null,
+  );
+  final under = view.isPicture
+      ? [
+          for (final p in parts)
+            if (!p.bay) p,
+          ...buildBayPicture(mounts, under: cover),
+        ]
+      : seatInBay(parts, mounts, cover);
   final bayPicture = bayPicturePage(
     view,
     paint: modelled == null ? null : _coat(r).base,
@@ -425,6 +436,7 @@ CarModel _build(CarDesign d, bool fit) {
   final onBody = [
     for (final p in shell) p.moved(lift),
     for (final p in kitPieces) p.moved(lift),
+    for (final p in wipers) p.moved(lift),
     for (final p in pipes) p.moved(lift),
     for (final p in inside.pieces) p.moved(lift),
     for (final p in buildMeter(service, mounts)) p.moved(lift),
@@ -477,6 +489,7 @@ CarModel _build(CarDesign d, bool fit) {
         for (final m in back.movers) m.moved(lift),
         for (final m in kitMovers(kit, mounts)) m.moved(lift),
         for (final m in bedMovers) m.moved(lift),
+        for (final m in wiperMovers) m.moved(lift),
       ])
         // (What a box back stands over no longer opens.)
         if (!taken.contains(m.id)) m,

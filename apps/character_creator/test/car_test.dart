@@ -337,6 +337,17 @@ void main() {
     expect(carGlbDamageJob((d, 0, true)), full);
   });
 
+  test('a car exports with its feelings as clips, or without', () {
+    expect(carActsSetting.defaultValue, isTrue);
+    final d = CarKit.start.toJson();
+    expect(carGlbActsJob((d, 0, true, false)), carGlbJob((d, 0)));
+    final json = glbJson(carGlbActsJob((d, 0, false, true)))!;
+    final clips = [for (final a in json['animations'] as List) a['name']];
+    expect(clips, containsAll(['happy', 'status_healing', 'knocked_out']));
+    final acts = (json['extras'] as Map)['acts'] as Map;
+    expect([for (final a in acts['list'] as List) a['clip']], clips);
+  });
+
   testWidgets('a blocked option is greyed with its reason in the grid', (
     tester,
   ) async {

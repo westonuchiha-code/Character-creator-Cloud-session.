@@ -181,7 +181,30 @@ void main() {
     final grounds = (skid['grounds']! as Map).cast<String, Object?>();
     expect(grounds['grass'], 'snow');
     expect(roomGroundSkidSet(d, 'phAsphalt'), 'slush');
-    expect(roomGroundSkidSet(d, 'snowIce'), isNull);
+    expect(roomGroundSkidSet(d, 'snowIce'), 'ice');
+    // (Thin snow: the ground under it shows in the tracks, and the file
+    // brings that ground's own set.)
+    final thin = _area(snow: 0.3);
+    for (final (ground, set) in [
+      ('grass', 'snowGrass'),
+      ('phDirt', 'snowDirt'),
+      ('phSand', 'snowSand'),
+      ('phGravel', 'snowGravel'),
+      ('phPavement', 'snowConcrete'),
+      ('terracotta', 'snowBrick'),
+      ('oak', 'snowWood'),
+      ('phAsphalt', 'slush'),
+      ('snowPacked', 'snowPacked'),
+      ('greyCarpet', null),
+    ]) {
+      expect(roomGroundSkidSet(thin, ground), set, reason: ground);
+    }
+    final thinGlb = exportRoomGlb(thin);
+    final files = roomSkidCompanions(thinGlb);
+    for (final id in ['snowGrass', 'snowDirt', 'slush']) {
+      expect(files, contains(skidSuffix(id)));
+      expect(files, contains(skidBloodSuffix(id)));
+    }
     final mats = (skid['materials']! as Map).cast<String, Object?>();
     for (final e in mats.entries) {
       if (e.key.startsWith('street:')) expect(e.value, 'slush');

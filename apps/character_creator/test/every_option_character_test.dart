@@ -11,6 +11,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:character_creator/src/blood_layer.dart';
 import 'package:character_creator/src/catalog.dart' show partsFor, withField;
 import 'package:character_creator/src/catalog_wear.dart'
     show takesHairJewels, withWord;
@@ -139,7 +140,10 @@ Map<String, int> _packed(Shot s) {
   final bytes = Uint8List.fromList(utf8.encode(jsonEncode(s.$1)));
   final pack = packThingJob(('character', bytes, s.$2));
   final all = piecesOf(pack.glb);
-  for (final e in piecesOf(_bare(s)).entries) {
+  // (With the blood layer every exported character has: its cuts add
+  // corners to a mesh, never move one: body_blood_test.dart.)
+  final bare = characterBloodGlb(_bare(s), CharacterDesign.fromJson(s.$1));
+  for (final e in piecesOf(bare).entries) {
     if (all[e.key] != e.value) {
       throw StateError(
         '${e.key} is not in the real file as it is in the '

@@ -1,6 +1,6 @@
 // The Effects screen: browse, watch and export the effects library of
 // packages/vfx_kit (effects, smoke, vape spells, status loops, magic,
-// field effects, emotes, shooting, wasteland).
+// field effects, emotes, shooting, wasteland) and its paint and mud splatters.
 // Opens from the Start menu. A controller: LB/RB flip the groups, the
 // d-pad picks (up/down) and tints (left/right), Select flips 2D / Voxel
 // (effects with a voxel version), A exports this one, X the group, Y all,
@@ -8,7 +8,9 @@
 // `<name>.png` + `<name>.vfx.json`, or in Voxel `<name>.voxel.glb` +
 // `<name>.vox` + `<name>.voxel.json` (EXPORTS.md, "Effects"). Exporting
 // all also writes the energy attacks' pieces into `Effects/energy`
-// (EXPORTS.md, "Energy attacks").
+// (EXPORTS.md, "Energy attacks"). The Paint group's textures go to
+// `Effects/paint_splatter`, the whole set at once, and its tyre tracks (in
+// paint and mud) to `Effects/tyre_tracks`.
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -22,14 +24,17 @@ import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pad_input/pad_input.dart';
 import 'package:path/path.dart' as p;
+import 'package:skid_kit/skid_kit.dart' show TreadPattern, treadPatterns;
 import 'package:vfx_kit/vfx_kit.dart' hide BlendMode, Key;
 
+import 'blood_files.dart';
 import 'backdrops/backdrop.dart';
 import 'effects_voxel.dart';
 import 'exports.dart';
 import 'pad_core.dart';
 import 'saves.dart' show PickFrame;
 import 'theme.dart';
+import 'tyre_tracks.dart';
 import 'widgets.dart' show compactUi;
 
 /// Shows the Effects screen ([pad]: the controller's kind, null for a
@@ -52,22 +57,33 @@ final effectGroups = [
   'Magic',
   'Field',
   'Blood',
+  'Paint',
+  'Mud',
   'Emotes',
   'Shooting',
   'Wasteland',
   ...moreEffectGroups.keys,
 ];
 
-/// One thing in the list: an effect of the library or an emote.
+/// One thing in the list: an effect of the library, a paint or mud splatter or
+/// an emote.
 class FxItem {
-  const FxItem(this.name, this.group, {this.fx});
+  const FxItem(this.name, this.group, {this.fx, this.splat, this.tread});
   final String name;
   final String group;
 
-  /// Null for an emote.
+  /// Null for an emote or a paint splatter.
   final VfxEffect? fx;
 
+  /// The paint or mud splatter it is, if it is one.
+  final PaintSplat? splat;
+
+  /// The tread whose tracks in paint and mud it is, if it is one.
+  final TreadPattern? tread;
+
   bool get tintable =>
+      splat != null ||
+      tread != null ||
       group == 'Smoke' ||
       magicTintable.contains(name) ||
       shootingTintable.contains(name) ||
@@ -77,7 +93,11 @@ class FxItem {
       fieldTintable.contains(name);
 
   /// The tints it can be given (null: as authored or as made).
-  Map<String, int?> get tints => tyreSmokeNames.contains(name)
+  Map<String, int?> get tints => splat != null
+      ? {for (final c in _tonesFor(splat!)) c.name: 0xFF000000 | c.body}
+      : tread != null
+      ? {for (final c in trackColours) c.name: 0xFF000000 | c.tones.body}
+      : tyreSmokeNames.contains(name)
       ? tyreSmokeChoices
       : group == 'Smoke'
       ? effectTints
@@ -88,7 +108,10 @@ class FxItem {
       : magicTintChoices;
 }
 
-/// Every library effect and emote, grouped.
+/// The colours [s] comes in.
+List<PaintTones> _tonesFor(PaintSplat s) => s.mud ? mudColours : paintColours;
+
+/// Every library effect, paint and mud splatter and emote, grouped.
 List<FxItem> effectItems() {
   final smoke = {
     for (final f in [...smokeEffects, ...summonEffects]) f.name,
@@ -124,6 +147,10 @@ List<FxItem> effectItems() {
                 : 'Effects'),
         fx: f,
       ),
+    for (final s in paintLibrary) FxItem(s.id, 'Paint', splat: s),
+    for (final t in treadPatterns)
+      FxItem('tyre_track_${t.id}', 'Paint', tread: t),
+    for (final s in mudLibrary) FxItem(s.id, 'Mud', splat: s),
     for (final n in emoteGlyphs.keys) FxItem('emote_$n', 'Emotes'),
   ];
 }
@@ -137,6 +164,45 @@ Map<String, Uint8List> spatterFilesJob(Object? _) => {
   for (final e in spatterFiles(encodePng, text: utf8.encode).entries)
     e.key: Uint8List.fromList(e.value),
 };
+
+/// The folder, in Effects, the paint splatter textures are written to.
+const paintFolder = 'paint_splatter';
+
+/// The folder, in Effects, the mud splatter textures are written to.
+const mudFolder = 'mud_splatter';
+
+/// The folder, in Effects, the tyre tracks in paint and mud are written
+/// to.
+const tyreTracksFolder = 'tyre_tracks';
+
+/// Every paint splatter file by name (vfx_kit's [paintFiles]), for the
+/// background.
+Map<String, Uint8List> paintFilesJob(Object? _) => {
+  for (final e in paintFiles(encodePng, text: utf8.encode).entries)
+    e.key: Uint8List.fromList(e.value),
+};
+
+/// Every mud splatter file by name (vfx_kit's [mudFiles]), for the
+/// background.
+Map<String, Uint8List> mudFilesJob(Object? _) => {
+  for (final e in mudFiles(encodePng, text: utf8.encode).entries)
+    e.key: Uint8List.fromList(e.value),
+};
+
+/// [s] in [c] on a square picture [side] across, as big as it goes.
+FxImage _paintPicture(PaintSplat s, PaintTones c, int side) {
+  final pic = renderPaint(s, c), out = FxImage(side, side);
+  final k = side ~/ math.max(s.width, s.height);
+  final ox = (side - s.width * k) ~/ 2, oy = (side - s.height * k) ~/ 2;
+  for (var y = 0; y < s.height * k; y++) {
+    for (var x = 0; x < s.width * k; x++) {
+      final from = ((y ~/ k) * s.width + x ~/ k) * 4;
+      final to = ((oy + y) * side + ox + x) * 4;
+      out.rgba.setRange(to, to + 4, pic.rgba, from);
+    }
+  }
+  return out;
+}
 
 /// The folder, in Effects, the energy attacks' pieces are written to.
 const energyFolder = 'energy';
@@ -359,6 +425,16 @@ class EffectsPageState extends State<EffectsPage>
           fx.fps,
           fx.loop,
         );
+      } else if (i.splat case final splat?) {
+        sheet = _paintPicture(
+          splat,
+          _tonesFor(splat)[tintAt % _tonesFor(splat).length],
+          256,
+        );
+        (frames, size, fps, loop) = (1, 256, 1.0, true);
+      } else if (i.tread case final tread?) {
+        sheet = trackPreview(tread, trackColours[tintAt % trackColours.length]);
+        (frames, size, fps, loop) = (1, 256, 1.0, true);
       } else {
         final s = emoteSprite(i.name.substring(6));
         sheet = emoteSheet(s);
@@ -477,6 +553,9 @@ class EffectsPageState extends State<EffectsPage>
     // (The flipbooks written for the rigs so far.)
     final parts = <String>{};
     for (final i in list) {
+      // (Paint and mud splatters and tyre tracks go all together:
+      // [exportPaintTextures], [exportMudTextures], [exportTyreTracks].)
+      if (i.splat != null || i.tread != null) continue;
       final fx = _tinted(i, i.tintable ? tint : null);
       if (fx != null && voxel && hasVoxels(i)) {
         // The voxel version: built in the background, then written.
@@ -596,6 +675,68 @@ class EffectsPageState extends State<EffectsPage>
     return spatterLibrary.length;
   }
 
+  /// Writes the blood for characters into `body_blood` and the prints of
+  /// every shoe on every body into `footprints` in [into] (default:
+  /// [folder]); how many bloods and soles.
+  Future<int> exportBodyBlood({Directory? into}) async {
+    final root = (into ?? await folder()).path;
+    var n = 0;
+    for (final (name, job) in [
+      (bodyBloodFolder, bodyBloodFilesJob),
+      (footprintsFolder, footprintFilesJob),
+    ]) {
+      final dir = Directory(p.join(root, name));
+      await dir.create(recursive: true);
+      final files = await runInBackground(job, null);
+      for (final e in files.entries) {
+        File(p.join(dir.path, e.key)).writeAsBytesSync(e.value);
+      }
+      n += files.keys.where((f) => f.endsWith('_tint.png')).length;
+    }
+    return n;
+  }
+
+  /// Writes the paint splatter textures (every splatter's pictures in
+  /// every colour, wet and dried, the ones to tint, and
+  /// `paint_splatter.json`) into `paint_splatter` in [into] (default:
+  /// [folder]); how many splatters.
+  Future<int> exportPaintTextures({Directory? into}) async {
+    final dir = Directory(p.join((into ?? await folder()).path, paintFolder));
+    await dir.create(recursive: true);
+    final files = await runInBackground(paintFilesJob, null);
+    for (final e in files.entries) {
+      File(p.join(dir.path, e.key)).writeAsBytesSync(e.value);
+    }
+    return paintLibrary.length;
+  }
+
+  /// Writes the mud splatter textures, as [exportPaintTextures] does the
+  /// paint's, into `mud_splatter`; how many splatters.
+  Future<int> exportMudTextures({Directory? into}) async {
+    final dir = Directory(p.join((into ?? await folder()).path, mudFolder));
+    await dir.create(recursive: true);
+    final files = await runInBackground(mudFilesJob, null);
+    for (final e in files.entries) {
+      File(p.join(dir.path, e.key)).writeAsBytesSync(e.value);
+    }
+    return mudLibrary.length;
+  }
+
+  /// Writes the tyre tracks (every tread's every mark in mud and in each
+  /// paint, wet and dried, the ones to tint, and `tyre_tracks.json`) into
+  /// `tyre_tracks` in [into] (default: [folder]); how many treads.
+  Future<int> exportTyreTracks({Directory? into}) async {
+    final dir = Directory(
+      p.join((into ?? await folder()).path, tyreTracksFolder),
+    );
+    await dir.create(recursive: true);
+    final files = await runInBackground(tyreTrackFilesJob, null);
+    for (final e in files.entries) {
+      File(p.join(dir.path, e.key)).writeAsBytesSync(e.value);
+    }
+    return treadPatterns.length;
+  }
+
   void _exportEmote(String name, String dir) {
     final s = emoteSprite(name);
     File(p.join(dir, 'emote_$name.png'))
@@ -623,7 +764,13 @@ class EffectsPageState extends State<EffectsPage>
       // (With any Blood effect: the spatter textures they leave.)
       if (list.any((i) => i.group == 'Blood')) {
         n += await exportSpatterTextures();
+        n += await exportBodyBlood();
       }
+      if (list.any((i) => i.splat?.mud == false)) {
+        n += await exportPaintTextures();
+      }
+      if (list.any((i) => i.splat?.mud == true)) n += await exportMudTextures();
+      if (list.any((i) => i.tread != null)) n += await exportTyreTracks();
       msg =
           'Saved $what ($n) in Documents/${Exports.folderName}/Effects'
           '${lockerSaved > 0 ? ' and the Asset Locker' : ''}';
@@ -637,7 +784,14 @@ class EffectsPageState extends State<EffectsPage>
     });
   }
 
-  Future<void> exportSelected() => _export([selected], selected.name);
+  Future<void> exportSelected() => _export(
+    [selected],
+    selected.splat != null
+        ? 'the ${selected.splat!.mud ? 'mud' : 'paint'} splatters'
+        : selected.tread != null
+        ? 'the tyre tracks'
+        : selected.name,
+  );
   Future<void> exportGroup() => _export(shown, effectGroups[group]);
 
   /// Everything: every effect and emote, and the energy attacks' pieces.
@@ -699,7 +853,14 @@ class EffectsPageState extends State<EffectsPage>
     final tinted = s.tintable;
     final fx = s.fx;
     final cubes = inVoxels(s);
-    final info = fx == null
+    final splat = s.splat;
+    final info = splat != null
+        ? '${splat.number}. ${splat.label}, about ${splat.metres[0]} m wide '
+              '(exports with the whole ${splat.mud ? 'mud' : 'paint'} set)'
+        : s.tread != null
+        ? '${s.tread!.label} tyre out of a puddle: rolling, braking, '
+              'sliding, a burnout, a flat (exports with every tread)'
+        : fx == null
         ? 'Emote bubble, 5 frames, holds the last'
         : '${fx.frames} frames at ${fx.fps.round()} fps, '
               '${fx.loop ? 'loops' : 'plays once'}, '
@@ -766,7 +927,9 @@ class EffectsPageState extends State<EffectsPage>
                         runSpacing: 4,
                         children: [
                           Text(
-                            'Tint',
+                            splat != null || s.tread != null
+                                ? 'Colour'
+                                : 'Tint',
                             style: Cc.label(big ? 17 : 13, color: Cc.dim),
                           ),
                           const SizedBox(width: 8),

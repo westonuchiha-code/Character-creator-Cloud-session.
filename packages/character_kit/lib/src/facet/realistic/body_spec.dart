@@ -3,6 +3,7 @@
 // joints, the trunk's rings, the limbs' rings), so the same body sliders
 // (`Proportions`, `BodyTweaks`) reshape them and what is worn can be cut
 // from the same rings.
+import '../blood_wear.dart';
 import '../design.dart' show BodyTweaks, Proportions, proportionedSpec;
 import '../parts.dart' show FacetParts;
 import '../spec.dart';
@@ -180,6 +181,7 @@ class RealisticDesign {
     this.clothes = const {},
     this.colors = const {},
     this.outfit,
+    this.blood,
     RFaceLook? face,
   }) : _face = face; // ignore: prefer_initializing_formals
 
@@ -237,6 +239,9 @@ class RealisticDesign {
   /// (underwear and accessory slots), kept for files saved with it.
   final ROutfit? outfit;
 
+  /// The blood on it, as a base-set character's (null: none).
+  final BloodWear? blood;
+
   final RFaceLook? _face;
 
   /// Its face: which bare face, skin tone, nose, eyes, ears, lips and
@@ -265,7 +270,9 @@ class RealisticDesign {
     Map<String, int>? colors,
     ROutfit? Function()? outfit,
     RFaceLook? face,
+    BloodWear? Function()? blood,
   }) => RealisticDesign(
+    blood: blood == null ? this.blood : blood(),
     outfit: outfit == null ? this.outfit : outfit(),
     name: name ?? this.name,
     sex: sex ?? this.sex,
@@ -302,6 +309,7 @@ class RealisticDesign {
     if (colors.isNotEmpty) 'colors': colors,
     if (outfit != null) 'outfit': outfit!.name,
     if (_face != null) 'face': _face.toJson(),
+    'blood': ?blood?.toJson(),
   };
 
   /// Whether [j] is a realistic character's file.
@@ -338,6 +346,7 @@ class RealisticDesign {
           if (e.value case final num c) '${e.key}': c.toInt(),
     },
     outfit: ROutfit.named(j['outfit']),
+    blood: BloodWear.fromJson(j['blood']),
     face: j['face'] is Map ? RFaceLook.fromJson(j['face']) : null,
   );
 }

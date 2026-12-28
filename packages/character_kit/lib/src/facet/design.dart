@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:pixel_kit/pixel_kit.dart' show PaintedArt;
 
+import 'blood_wear.dart';
 import 'clear.dart';
 import 'jewel.dart';
 import 'necklace.dart';
@@ -613,6 +614,7 @@ class CharacterDesign {
     this.kept = const {},
     this.style = FacetStyle.classic,
     this.lighting,
+    this.blood,
   });
 
   /// The lighting look it is shown in (a lighting_kit look's or shot's
@@ -622,6 +624,18 @@ class CharacterDesign {
   final String? lighting;
 
   static const _keep = Object();
+
+  /// The blood on it (EXPORTS.md, Blood on characters), or null: none.
+  /// Saved as `blood`; its .glb wears it. Any character's .glb can be
+  /// given any blood in a game, whatever is chosen here.
+  final BloodWear? blood;
+
+  /// This design with [blood] on it (null: clean).
+  CharacterDesign withBlood(BloodWear? blood) => copyWith(blood: blood);
+
+  /// This design as its model is built: without what is only put on it
+  /// afterwards (the lighting look, the blood).
+  CharacterDesign get plain => copyWith(lighting: null, blood: null);
 
   /// This design shown in the lighting look [id] (null: plain light).
   CharacterDesign withLighting(String? id) => copyWith(lighting: id);
@@ -779,6 +793,7 @@ class CharacterDesign {
   }) => CharacterDesign(
     style: style,
     lighting: lighting,
+    blood: blood,
     name: name,
     body: body,
     proportions: proportions,
@@ -841,6 +856,7 @@ class CharacterDesign {
   CharacterDesign get withoutOuter => CharacterDesign(
     style: style,
     lighting: lighting,
+    blood: blood,
     name: name,
     body: body,
     proportions: proportions,
@@ -909,9 +925,11 @@ class CharacterDesign {
     Map<String, String>? kept,
     FacetStyle? style,
     Object? lighting = _keep,
+    Object? blood = _keep,
   }) => CharacterDesign(
     style: style ?? this.style,
     lighting: identical(lighting, _keep) ? this.lighting : lighting as String?,
+    blood: identical(blood, _keep) ? this.blood : blood as BloodWear?,
     kept: kept ?? this.kept,
     art: art ?? this.art,
     necklaces: necklaces ?? this.necklaces,
@@ -990,6 +1008,7 @@ class CharacterDesign {
     'model': model,
     if (style != FacetStyle.classic) 'style': style.name,
     if (lighting != null) 'lighting': lighting,
+    'blood': ?blood?.toJson(),
     'name': name,
     'body': body,
     // (The body type's name as users see it, for readers of the file; the
@@ -1063,6 +1082,7 @@ class CharacterDesign {
     return CharacterDesign(
       style: FacetStyle.named(j['style']),
       lighting: j['lighting'] is String ? j['lighting'] as String : null,
+      blood: BloodWear.fromJson(j['blood']),
       name: id('name', d.name),
       body: id('body', d.body),
       proportions: Proportions.fromJson(j['proportions']),

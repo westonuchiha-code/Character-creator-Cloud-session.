@@ -430,7 +430,10 @@ List<Map<String, Object?>> lightsGameData(
     var way = glows || n.length < 1e-6 ? Vector3(0, -1, 0) : n.normalized();
     // A lamp that rides on a part that opens (a pop-up lamp's box) is
     // given as it is with the part open: where it shines from.
-    final rides = movers.where((v) => v.id == p.mover).firstOrNull;
+    final own = movers.where((v) => v.id == p.mover).firstOrNull;
+    // (One on a part of its own on that: up as it is with that part open
+    // and its own not.)
+    final rides = movers.where((v) => v.id == own?.on).firstOrNull ?? own;
     if (rides != null && rides.slide == null) {
       // (As the live car's pose turns the part's node.)
       final turn = Quaternion.axisAngle(
@@ -473,6 +476,8 @@ List<Map<String, Object?>> lightsGameData(
       'color': color,
       // (Hidden in the body until the part it rides on is open.)
       if (rides != null) 'behind': rides.id,
+      // (And again when its own lid is shut.)
+      if (own != null && own != rides) 'shutBy': own.id,
       // (What it throws on the world: [LampBeam].)
       'beam': ?beam(color, brake: kind == 'brake'),
       if (kind == 'head' && p.name.startsWith('light.head.'))

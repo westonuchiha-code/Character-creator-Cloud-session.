@@ -23,6 +23,7 @@ import 'parts/engine.dart';
 import 'parts/interior.dart';
 import 'parts/interior_wear.dart' show InteriorWearSource;
 import 'parts/kit.dart' show lampLidsId;
+import 'parts/wipers.dart' show wipersGameData;
 import 'parts/service.dart';
 import 'parts/tyres.dart' as tyres show tyreLean;
 import 'parts/tyres.dart' hide tyreLean;
@@ -552,6 +553,7 @@ class CarModel {
     'upholstery': upholstery,
     'back': back,
     'windows': windowsGameData(this),
+    'wipers': ?wipersGameData(this),
   };
 
   /// The paint ('paint'): its finish, its colours (opaque ARGB) and where
@@ -783,7 +785,10 @@ class Car {
     for (final n in _ground) {
       n.visible = l.glow;
     }
-    if (_movers.containsKey(lampLidsId)) _setMovers();
+    if (_movers.containsKey(lampLidsId)) {
+      _setMovers();
+      _showBehind();
+    }
   }
 
   /// Where each named node stands as built.
@@ -889,6 +894,14 @@ class Car {
       node.rotation = q;
       // (What is on a part that is on another is lit as both turn it.)
       if (m.on == null) _rebake(node, q);
+      // (One that turns against it, a lamp's own lid, by both.)
+      if (m.on == lampLidsId) {
+        final under = model.movers.firstWhere((o) => o.id == m.on);
+        _rebake(
+          node,
+          Quaternion.axisAngle(under.axis, under.angle * openOf(under.id)) * q,
+        );
+      }
     }
     // A window wound down: what of it is under the belt is inside its
     // door, and not drawn.
@@ -918,9 +931,20 @@ class Car {
     final bay = pose.of(model.bayAccess) > 0;
     for (final p in model.pieces) {
       if (p.bay) _named[p.name]?.visible = bay;
-      if (model.shownWith[p.base ?? p.name] case final id?) {
-        _named[p.name]?.visible = pose.of(id) > 0;
-      }
+    }
+    _showBehind();
+  }
+
+  /// What is inside the body until a part opens: drawn while it is open
+  /// (a pop-up lamp also while the lights raise it), unless its own part
+  /// on that has turned it back in (a wink).
+  void _showBehind() {
+    for (final p in model.pieces) {
+      final id = model.shownWith[p.base ?? p.name];
+      if (id == null) continue;
+      final own = model.movers.where((m) => m.id == p.mover).firstOrNull;
+      _named[p.name]?.visible =
+          openOf(id) > 0 && !(own?.on == id && openOf(own!.id) >= 1);
     }
   }
 

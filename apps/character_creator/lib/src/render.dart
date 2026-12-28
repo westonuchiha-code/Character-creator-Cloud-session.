@@ -1,4 +1,7 @@
 import 'dart:async';
+
+import 'blood_layer.dart';
+
 import 'dart:convert';
 import 'dart:io' show Platform;
 import 'dart:math' as math;
@@ -58,10 +61,17 @@ FacetModel buildModelJob(ModelJob job) {
 /// A character's .glb (its model built and exported, its design in the
 /// file's extras, the moves a game needs baked for it as named clips:
 /// glb_moves.dart), run in the background.
-Uint8List facetGlbJob(ModelJob job) => _facetGlb(job, all: false);
+Uint8List facetGlbJob(ModelJob job) =>
+    _withBlood(_facetGlb(job, all: false), job.$1);
 
 /// Like [facetGlbJob], with every move as a clip (the dances too).
-Uint8List facetGlbAllMovesJob(ModelJob job) => _facetGlb(job, all: true);
+Uint8List facetGlbAllMovesJob(ModelJob job) =>
+    _withBlood(_facetGlb(job, all: true), job.$1);
+
+// (The blood layer, the blood it wears and its shoes' prints:
+// blood_layer.dart.)
+Uint8List _withBlood(Uint8List glb, Map<String, Object?> design) =>
+    characterBloodGlb(glb, CharacterDesign.fromJson(design));
 
 /// A character's .glb as the Save menu exports it: the design and the
 /// look's index, [all] moves or the game's, and which face pictures go
@@ -127,7 +137,7 @@ const colourVariantsLabels = {'0': 'None', '2': '2', '4': '4', '8': '8'};
 List<CharacterDesign> glbColourVariants(CharacterDesign d, int n) {
   var h = 0x811C9DC5;
   // (Without the lighting look it is shown in: the same character.)
-  for (final c in jsonEncode(d.withLighting(null).toJson()).codeUnits) {
+  for (final c in jsonEncode(d.plain.toJson()).codeUnits) {
     h = ((h ^ c) * 0x01000193) & 0x7FFFFFFF;
   }
   return [
@@ -193,27 +203,30 @@ Future<Uint8List> facetGlbExportJob(GlbExportJob job) async {
     paintFacePngs(model, faceSets),
     solveClothKeys(model, parts.clips),
   ).wait;
-  return exportFacetGlb(
-    model,
-    design: job.$1,
-    clips: parts.clips,
-    extras: parts.extras,
-    hairVariants: parts.hairVariants,
-    stand: glbStand(model, rightHandGear(CharacterDesign.fromJson(job.$1))),
-    faceSets: faceSets,
-    facePngs: faces,
-    clothKeys: cloth,
-    colourVariants: [
-      for (final v in glbColourVariants(
-        CharacterDesign.fromJson(job.$1),
-        job.$6,
-      ))
-        FacetColourVariant(
-          v.name,
-          buildModelJob((v.toJson(), job.$2)),
-          design: v.toJson(),
-        ),
-    ],
+  return _withBlood(
+    exportFacetGlb(
+      model,
+      design: job.$1,
+      clips: parts.clips,
+      extras: parts.extras,
+      hairVariants: parts.hairVariants,
+      stand: glbStand(model, rightHandGear(CharacterDesign.fromJson(job.$1))),
+      faceSets: faceSets,
+      facePngs: faces,
+      clothKeys: cloth,
+      colourVariants: [
+        for (final v in glbColourVariants(
+          CharacterDesign.fromJson(job.$1),
+          job.$6,
+        ))
+          FacetColourVariant(
+            v.name,
+            buildModelJob((v.toJson(), job.$2)),
+            design: v.toJson(),
+          ),
+      ],
+    ),
+    job.$1,
   );
 }
 
@@ -405,10 +418,12 @@ _glbParts(
     stand: glbStand(model, rightHandGear(d)),
     faceSets: FaceSets.fromJson(job.$3),
   );
+  final frame = BloodFrame.of(out.character.bytes);
   return (
-    out.character.bytes,
+    characterBloodGlb(out.character.bytes, d),
     [
-      for (final i in out.items) (' - ${i.fileStem}.glb', i.bytes),
+      for (final i in out.items)
+        (' - ${i.fileStem}.glb', garmentBloodGlb(i.bytes, frame, d.blood)),
       // (The props its clips show: held_props.dart.)
       ...propFiles(model.spec, glbMoveIds(loadout: loadout), name: d.name),
     ],
@@ -446,7 +461,7 @@ class ModelFactory {
 
   Future<FacetModel> build(CharacterDesign d, FacetLook look) {
     // (The model is the same whatever lighting look it is shown in.)
-    final json = d.withLighting(null).toJson();
+    final json = d.plain.toJson();
     final key = '${look.name}|${jsonEncode(json)}';
     final have = _recent.remove(key);
     if (have != null) return _recent[key] = have;
@@ -598,7 +613,7 @@ class ThumbCache {
   final _renderer = GpuRenderer();
 
   static String keyOf(CharacterDesign d, Framing f, FacetLook look) =>
-      '${f.name}|${look.name}|${jsonEncode(d.withLighting(null).toJson())}';
+      '${f.name}|${look.name}|${jsonEncode(d.plain.toJson())}';
 
   ui.Image? peek(String key) {
     final i = _done.remove(key);

@@ -125,6 +125,8 @@ const vfxAnchors = <String, String>{
   'lightning_strike': 'feet',
   'lightning_dome': 'hips',
   'cast_circle': 'feet',
+  'cast_circle_flat': 'feet',
+  'cast_circle_rise': 'feet',
   'fire_ring': 'feet',
   'ice_slash': 'chest',
   'energy_slash': 'chest',

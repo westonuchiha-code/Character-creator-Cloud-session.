@@ -4,6 +4,7 @@
 /// [CarKit], and built off the UI thread by [buildCarModel].
 library;
 
+export 'src/acts/acts_export.dart' show actBodyNode, actMoveNode, withCarActs;
 export 'src/bodies/bodies.dart';
 export 'src/body_mounts.dart';
 export 'src/build.dart';
@@ -159,6 +160,7 @@ export 'src/parts/wheels.dart'
         wheelPieceName,
         wheelProblems,
         wheelStatePieces;
+export 'src/parts/wipers.dart';
 export 'src/parts/service.dart';
 export 'src/parts/service_looks.dart';
 export 'src/parts/service_build.dart'

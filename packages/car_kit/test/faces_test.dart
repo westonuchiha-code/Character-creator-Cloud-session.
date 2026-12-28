@@ -138,9 +138,11 @@ void main() {
               closeTo(lampBoxNoseOpen, 1e-3),
             ),
           );
+          // (Under it each side's own lid, and its box under that.)
           final kids = [
             for (final i in lids.first['children'] as List)
-              nodes[i as int]['name'],
+              for (final j in nodes[i as int]['children'] as List)
+                nodes[j as int]['name'],
           ];
           expect(
             kids,

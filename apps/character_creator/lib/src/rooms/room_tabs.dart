@@ -2845,14 +2845,22 @@ PageRow _swapRow(RoomCtx ctx, String id, String label, String rowId) {
   if (tags?.looks case final more?) {
     final look = (o.state['look'] as num?)?.toInt() ?? 0;
     final now = look > 0 ? look + 1 : (o.flag('alt') ? 1 : 0);
-    final names = ['Original', tags!.swap!, ...more];
+    final sign = tags!.sign;
+    final names = [
+      '${sign?.signs.first['label'] ?? 'Original'}',
+      tags.swap!,
+      ...more,
+    ];
     return ChoiceRow(
-      'Look',
+      sign == null ? 'Look' : 'Sign',
       [
         for (final (i, n) in names.indexed)
           Choice(
             n,
             selected: i == now,
+            picture: tags.sign == null
+                ? null
+                : () => ObjectPicture(roomObjectType(o.type)!, look: i),
             pick: () => ctx.set(
               ctx.d.withObject(
                 o.withState('alt', i == 1).withState('look', i > 1 ? i - 1 : 0),
@@ -2861,7 +2869,8 @@ PageRow _swapRow(RoomCtx ctx, String id, String label, String rowId) {
           ),
       ],
       id: rowId,
-      grid: false,
+      grid: sign != null,
+      gridTitle: sign == null ? null : 'SIGNS',
     );
   }
   return SwitchRow(

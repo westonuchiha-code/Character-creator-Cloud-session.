@@ -1761,7 +1761,7 @@ const List<CreatorRule> creatorRules = [
   ),
   (
     'roomObject',
-    'tkChevronR tkChevronL tkMarkerPost sfBollard sfSignBlade sfSignPost sfSignRoad sfMeter fcMetal* fcChain* fcGate* dgGirder dgPanel dgPipes inPipeRun inPipeBridge inTank inContainer inDock rpSteel',
+    'tkChevronR tkChevronL tkMarkerPost sfBollard sfSignBlade sfSignPost sfSignRoad rsNa* rsEu* rsJp* sfMeter fcMetal* fcChain* fcGate* dgGirder dgPanel dgPipes inPipeRun inPipeBridge inTank inContainer inDock rpSteel',
     {'hit': 'thing:clang car_crash battle_hit_metal'},
   ),
   (

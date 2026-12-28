@@ -25,6 +25,7 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pad_input/pad_input.dart';
 
+import '../blood_layer.dart';
 import '../backdrops/backdrop.dart';
 import '../chrome.dart' show PageTabs;
 import '../exports.dart';
@@ -231,7 +232,7 @@ class RealisticHomeState extends State<RealisticHome> {
     0 => _bodyRows(),
     1 => _partRows(),
     2 => _faceRows(),
-    3 => _accessoryRows(),
+    3 => [..._accessoryRows(), ..._bloodRows()],
     _ => _saveRows(),
   };
 
@@ -380,6 +381,29 @@ class RealisticHomeState extends State<RealisticHome> {
       ),
     ];
   }
+
+  /// The blood on it: which, and its colour (blood_layer.dart).
+  List<RealisticRow> _bloodRows() => [
+    for (final (label, value, step) in [
+      ('Blood', bloodLabel, stepBlood),
+      ('Blood colour', bloodColourLabel, stepBloodColour),
+      ('Blood fade', bloodFadeLabel, stepBloodFade),
+    ])
+      () {
+        void by(int d) {
+          final b = step(design.blood, d);
+          set(design.copyWith(blood: () => b));
+        }
+
+        return RealisticRow(
+          label,
+          value: () => value(design.blood),
+          onStep: by,
+          run: () async => by(1),
+          icon: Icons.water_drop_outlined,
+        );
+      }(),
+  ];
 
   // What is worn in each accessory slot: none, or one of the realistic
   // style's own pieces for it. (The low-poly figure's clothes have the

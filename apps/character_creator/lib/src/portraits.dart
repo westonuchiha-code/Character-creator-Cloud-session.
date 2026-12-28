@@ -10,6 +10,7 @@ import 'package:character_kit/facet.dart';
 import 'package:engine3d/engine3d.dart';
 import 'package:engine3d/gpu.dart';
 
+import 'blood_layer.dart';
 import 'graphics_safety.dart';
 import 'render.dart' show relaxArms;
 
@@ -106,6 +107,7 @@ class PortraitRig {
   }) async {
     final m = model ?? FacetModel.build(d.toSpec(), look);
     final c = await GraphicsSafety.gpuWork(() => instantiateFacet(m));
+    await putBloodOn(c, d.blood);
     relaxArms(c, 8);
     final s = m.spec;
     final h = s.height, head = s.head.height, chin = h - head;

@@ -68,8 +68,10 @@ fills a road with traffic, from the files alone, is in `tool/test_drive/`
 | find every file | **Game pack**: load `pack.json` first. A pack with a car in it also has every racing and fire effect and the rigs that lay them on a car, unticked |
 | stand a car on the road and drive it | **Cars: `<name>.glb`**: the wheels (`extras.wheel`, `radius`, `steer`, `drive`) roll about their X and the front ones turn about Y; how far a wheel may rise is its `room` (Cars: Tyres); weight, power and drive in `gameData` |
 | sit a driver in it | **Car seats** in the character section: put the character under the car at the seat's `root`, play its `clip`, swap to its `hairMesh`, move the seat by `cushionMove`. Then **Driver moves** (leaning, looking back, throwing, spinning out) |
+| make a car show a feeling, a status effect | **Cars: Feelings and moves**: play the clip by its name, with its cues from `extras.acts` |
 | open doors, the bonnet, the boot | every node with `extras.opens`: turn it about `axis` by `openAngle` (or move it by `slide`); show `bay.node` while `bay.shownWhenOpen` is open |
 | lamps, brake lights, indicators | each lamp's `litNode` and `lampLevels` (Cars), and which lamp is where in `gameData.lights`, with the light it throws (`beam`, `highBeam`: Cars: Lamp beams) |
+| know what a road sign says, change it, or hang one elsewhere | **Road signs** |
 | dents, broken glass, popped tyres | **Cars: Damage**, **Cars: Tyres**: show the nodes of the stage wanted, hide the part's others |
 | put flames on a car's bonnet stacks, find the chains on its bonnet | **Cars: Derby parts**: `extras.derby` lists each pipe's mouth, the number board and the chains |
 | aim and fire a car's guns, launch its rockets | **Cars: Weapons**: `extras.weapons` names the nodes to turn, how far, and where each shot leaves |
@@ -1959,12 +1961,12 @@ it takes (`packages/car_kit/test/glb_export_test.dart`; review sheet:
 | Units / up / facing | metres, +Y up, the car points along **+Z** like every export (its right side is -X); built nose +X in car_kit and turned on the way out |
 | Ground | the wheels stand on Y = 0; the length is centred on Z = 0 |
 | Nodes | one node per piece under a root named after the car, each named as in car_kit (`body`, `glass`, `wheel.front.right`...) |
-| Parts that open | each its own node at its hinge (`door.right`, `door.left`, `bonnet`, `hatch`..., as the body has them; `lamps` with pop-up headlights, Cars: Whole fronts), its pieces under it (its own panel is `<part>.panel`, so every node in the file has a name of its own); `extras: {opens: true, axis, openAngle}` (turn about `axis` through the node by `openAngle` radians), or `slide` (how far a sliding door moves, metres). A part with `opensWith: '<id>'` in its extras opens by the same amount as that part, each by its own `openAngle` (a pop-up top's canvas wedges with `top.lid`, Cars: Shell cuts). A side window is a part on its door, `window.<door>`, under the door's node (Cars: Windows). What stands on a part that opens is under its node and moves with it: a rear wing (`rearWing`, `rearWing.legs`) is under `hatch` on the hatchbacks and vans and under `engineCover` on the Retro Coupe (its wing stands on the rear engine's lid); on the Roadster and the Gullwing Coupe it stands on the fixed tail behind the engine cover, under no part; on the Kei Truck (the cab roof's back edge), the Micro Van and the Kei 4x4 (the roof's back edge, over their side-hung doors) it stands on the roof, under no part. On every body the wing's damage stages are the `boot` part's (Cars: Damage). Pop-up headlights are lamp boxes under the node `lamps`: each box's lid (`lid.head.*`), its dark inside (`lid.head.*.under`), its lamp (`light.head.right`, `light.head.left`) and the lamp's glass (`lens.head.*`). With the node as saved the boxes are down: the lids lie flush in the bonnet and the lamps are inside the body. Turn `lamps` by its `openAngle` and each box rises out of the bonnet with its lamp upright on its front face (on the Kei Truck and the Kei Van, which have no bonnet, the box swings out of the nose instead; their `openAngle` is larger). In `gameData.lights` a pop-up's `head` lamp is listed as it is with the boxes up (`position`, `direction` straight ahead) and carries `behind: 'lamps'`: raise the node before lighting it. The box's pieces that are inside the body while it is down (`lid.head.*.under`, `lid.head.*.box`, `light.head.*`, `lens.head.*`) carry `extras.showsWith: 'lamps'`: a renderer with no depth buffer should not draw them until `lamps` is turned (the creator does not). The indicators (`light.head.*.ind`) stay on the nose, in sight boxes down or up, and have no `behind`. Whether the lamps go up with the lights, at night or on a switch is the game's choice. Checked on every body by `packages/car_kit/test/lids_test.dart` |
+| Parts that open | each its own node at its hinge (`door.right`, `door.left`, `bonnet`, `hatch`..., as the body has them; `lamps` with pop-up headlights, Cars: Whole fronts), its pieces under it (its own panel is `<part>.panel`, so every node in the file has a name of its own); `extras: {opens: true, axis, openAngle}` (turn about `axis` through the node by `openAngle` radians), or `slide` (how far a sliding door moves, metres). A part with `opensWith: '<id>'` in its extras opens by the same amount as that part, each by its own `openAngle` (a pop-up top's canvas wedges with `top.lid`, Cars: Shell cuts). A side window is a part on its door, `window.<door>`, under the door's node (Cars: Windows). What stands on a part that opens is under its node and moves with it: a rear wing (`rearWing`, `rearWing.legs`) is under `hatch` on the hatchbacks and vans and under `engineCover` on the Retro Coupe (its wing stands on the rear engine's lid); on the Roadster and the Gullwing Coupe it stands on the fixed tail behind the engine cover, under no part; on the Kei Truck (the cab roof's back edge), the Micro Van and the Kei 4x4 (the roof's back edge, over their side-hung doors) it stands on the roof, under no part. On every body the wing's damage stages are the `boot` part's (Cars: Damage). Pop-up headlights are lamp boxes under the node `lamps`, each on its own part there (`wink.right`, `wink.left`: turned by its `openAngle` it is shut again while the other stays up): each box's lid (`lid.head.*`), its dark inside (`lid.head.*.under`), its lamp (`light.head.right`, `light.head.left`) and the lamp's glass (`lens.head.*`). With the node as saved the boxes are down: the lids lie flush in the bonnet and the lamps are inside the body. Turn `lamps` by its `openAngle` and each box rises out of the bonnet with its lamp upright on its front face (on the Kei Truck and the Kei Van, which have no bonnet, the box swings out of the nose instead; their `openAngle` is larger). In `gameData.lights` a pop-up's `head` lamp is listed as it is with the boxes up (`position`, `direction` straight ahead) and carries `behind: 'lamps'`: raise the node before lighting it. The box's pieces that are inside the body while it is down (`lid.head.*.under`, `lid.head.*.box`, `light.head.*`, `lens.head.*`) carry `extras.showsWith: 'lamps'`: a renderer with no depth buffer should not draw them until `lamps` is turned (the creator does not). The indicators (`light.head.*.ind`) stay on the nose, in sight boxes down or up, and have no `behind`. Whether the lamps go up with the lights, at night or on a switch is the game's choice. Checked on every body by `packages/car_kit/test/lids_test.dart` |
 | Measured box | `CarModel.bounds` (in code) is the box round the car as built and shut, bumper to bumper, without door mirrors or bolted-on parts (a bull bar, a wing); every body is the same kei class, so every stock car is 3.395 m long and only the heights differ, and a longer bumper makes it longer. The file's own `bounds` (see Size) is the box round every triangle in it |
 | Wheels | at their hubs, `extras: {wheel: true, axis: 'X', steer, radius, width, drive, tyre, tread}` (front wheels steer; `radius`: the tyre's, `width`: its width along the axle, metres; `drive`: the engine drives it; `tyre`: the Car Creator's tyre, `tread`: its tread id, which skid marks it leaves, see Skid marks); each wheel also has its flat and bare-rim states, hidden unless the design shows them (Cars: Tyres); a steered calliper `extras: {steer: true}` |
 | Seats | an empty node a seat, `seat_<id>` (`seat_front.right`...), at the hip spot; extras: `attach: 'seat'`, `seat`, `driver`, `row`, `halfWidth`, `cushionY`, `recline`, `maxRecline`, `maxDrop`, `slideForward` / `slideBack` (the driver's seat only), `cushion` / `back` (the seat's piece nodes), `reclineAxis` (the backrest turns about it), `tallestFits`, `shortestDrives` (the driver's) |
 | Lamps | each lamp piece `extras: {lamp, side, litNode}` (`lamp`: `head`, `high`, `indicator`, `tail`, `reverse`, `fog`, `roof`, `dash`, `glow`, `dashGlow`, and a taxi's or a patrol car's `sign`, `beacon`, `meter`: Cars: Taxi and patrol parts); beside it, hidden, `<piece>.lit`: the same triangles on the lit page (`car lit`, `cabin lit`; the glow lamps in the glow's colour) |
-| Engine bay | hidden under `engineBay` (`extras: {bay: true, shownWhenOpen}`): shown while `shownWhenOpen` (the `bonnet`, or `engineCover` for a body that shows its engine cut away) is open. With a drawn bay (`engineView` `picture1` or `picture2`; a new car starts with the first) the bay holds one flat picture (node `engine.picture`, material `bay`), not the engine's parts: pick the modelled engine in the Car Creator for those. `gameData.engine` names the engine, intake and intercooler either way |
+| Engine bay | hidden under `engineBay` (`extras: {bay: true, shownWhenOpen}`): shown while `shownWhenOpen` (the `bonnet`, or `engineCover` for a body that shows its engine cut away) is open. With a drawn bay (`engineView` `picture1` or `picture2`; a new car starts with the first) the bay holds one flat picture (node `engine.picture`, material `bay`), not the engine's parts: pick the modelled engine in the Car Creator for those. Under a bonnet either one sits close below it, so it is seen from beside the open car as well as from above. A clip that opens the bonnet does not show the bay by itself: show `engineBay` as long as the bonnet's node is turned, hide it when it is back. `gameData.engine` names the engine, intake and intercooler either way |
 | Underglow | its light on the ground, hidden under `underglow`: the glow's colour fading out (the `glow` picture's alpha, blended), shown while the glow is on |
 | Materials | unlit; `car` (the body's page: paint, livery, stickers, plates, wear, kit parts) and `cabin` (the interior's and the engine's page), the baked light in `COLOR_0` (linear, 16 bits); glass, lenses, films and clear plastic their tint, blended (`alphaMode: BLEND`), with `extras.clear` (`tint`, `cover`, `edge`, `shine`: how the creator draws them see-through; engine3d's loader reads it, and draws any BLEND material as clear glass or plastic without it) |
 | Stickers | painted into the `car` page (the glass ones into the glass tiles); which ones are in the file's `design.parts`: `stickerDoor` (a row of makers' labels: `rowTurbo`, `rowStreet`, `rowTrack`, `rowLoud`), `stickerQuarter`, `stickerBonnet`, `stickerWindow`, `stickerRear` (`stripYellow`, `shopGreen`, `moonNavy`, `starRed`, `bearYellow`, or a scene sticker) and `banner` (`plain`, `text`, `shopGreen`, `bearYellow`, `moonNavy`). The words on them are the owner's own (Best, wang, kill, take, Bean, butt, yama, Fart, よかった, ding, Okay, bong, ウエスト), plain stickers like any other. A car saved with a sticker's first id (`hiRev`, `toki`, `yoru`, `kei`, `kuma`; banners `tokiAuto`, `kumaTune`, `yoruClub`) loads with the same design under its id of today. Checked by `packages/car_kit/test/livery_test.dart` |
@@ -2995,8 +2997,8 @@ its design shows: no blood pictures and no `TEXCOORD_1` on a clean car,
 and only the design's own level on a bloody one. `extras.blood.switchable`
 says which file it is (true: every level is in it).
 
-No wipers are modelled, so the wipers' sweep is part of the medium and
-heavy pictures, not something a game turns on. The blood does not dry or
+The wipers' sweep in the medium and heavy pictures is part of the
+picture, not something the modelled wipers (Cars: Wipers) turn on. The blood does not dry or
 wash off by itself: a game that wants that steps the level down.
 
 Checked by `packages/car_kit/test/blood_test.dart` on every body, plain
@@ -3970,7 +3972,8 @@ both boxes turn together), with
 ```
 
 and each box's pieces (`lid.head.<side>`, `.under`, `.box`, the lamp
-`light.head.<side>` and its glass `lens.head.<side>`) as its children. To
+`light.head.<side>` and its glass `lens.head.<side>`) under it, each side
+on its own part (below). To
 raise the boxes, turn the `lamps` node about `axis` through the node by
 `openAngle` times how far up (0 down, 1 up): 0.62 radians on a body with
 a bonnet, 1.2 on the Kei Truck and the Kei Van, whose boxes swing out of
@@ -3998,6 +4001,17 @@ other lamps) light straight away. How fast the boxes move, and whether
 they stay up by day, is the game's choice: the file ships the boxes down
 with the lights off, like everything else that opens.
 
+**One lamp at a time (a wink): the parts `wink.right` and `wink.left`.**
+Under `lamps` each box stands on a part of its own, about the same line,
+with `extras: {opens: true, on: "lamps", axis, openAngle}`; its
+`openAngle` is `lamps`' the other way. With `lamps` up, turn one by its
+`openAngle` and that box is shut again while the other stays up; any part
+of it is a lid that far down. Left alone (0) both go with `lamps`, so a
+game that only wants the lights ignores them. Each lamp's entry in
+`gameData.lights` names its own in `shutBy` (`"wink.right"`). In car_kit:
+`CarPose({'lamps': 1, 'wink.right': 1})`; with the head lamps lit `lamps`
+is up by itself. `CarPose.allOpen` leaves both at 0.
+
 With damage, the boxes belong to their side's headlight part (Cars:
 Damage): they change and come off with it.
 
@@ -4006,6 +4020,102 @@ Checked on every body, read back from the .glb
 `lamps` part and `behind`; `faces_flush_test.dart`: the drawing order).
 Sheets: `packages/car_kit/tool/japan_sheet_test.dart`
 `SHEETS=faces,faceparts,facesets`.
+
+### Cars: Wipers
+
+Every car has two windscreen wipers and two washer nozzles, on all nine
+bodies, whatever its roof, nose or driving side. They are not an option:
+a game that wants none hides the nodes.
+
+- **`wiper.driver`** (hinged by the driver's pillar) and
+  **`wiper.middle`**: parts that open, like a door
+  (`extras: {opens: true, axis, openAngle}`), each with its mesh under it.
+  As saved they lie along the foot of the glass; turned by `openAngle`
+  they are at the end of their sweep. **To wipe**: turn both together
+  from 0 to `openAngle` and back, for example by
+  `openAngle * (0.5 - 0.5 * cos(2 * pi * t / seconds))`. They stay 3 to
+  24 mm off the glass all the way. `CarPose.allOpen` leaves them down.
+- **`washer.right`** and **`washer.left`**: the nozzles, on the bonnet
+  (under its node, so they go up with it) or on the nose of a cab-over.
+
+`extras.gameData.wipers` (file axes, metres, seconds):
+
+| Field | |
+|---|---|
+| `glass` | the windscreen as a flat pane: `node`, `corners` (its foot, left then right, then its top, right then left), `out` (the way it faces). Water, frost or anything else a game lays on the glass goes on this |
+| `blades` | each: `node`, `hinge`, `from` and `to` (how far along it its rubber starts and ends), `parked` (the way it points lying down), `sweep` (radians). What a blade has wiped is what lies between `from` and `to` from its hinge, up to its turn so far |
+| `seconds` | a sweep over and back: `slow` and `fast`. A suggestion |
+| `washers` | each: `node`, `position`, `lands` (where on the glass its jet hits), `direction` and `speed` to throw it at so that it gets there, falling at 9.81, in `seconds` |
+
+The water itself is two effects from the Effects screen (vfx_kit,
+`washer.dart`): **`washer_jet`**, its pivot at `position`, turned along
+`direction`, and **`washer_splash`** at `lands`, laid on the glass (facing
+`out`, its top up the slope). Both loop while the washers run. When they
+run, how fast the wipers go and whether rain starts them is the game's.
+
+Checked by `packages/car_kit/test/wipers_test.dart` on every body, driven
+from either side, with every roof and nose: on the glass and inside its
+edges all the way over, the two never meeting, the jets landing where
+they say, and the same read back from the file.
+
+### Cars: Feelings and moves
+
+A car saved on its own as a `.glb` can act: 107 clips, the same names on
+all nine bodies (Save menu, **Feelings in .glb**; off, the file is the
+plain one described above). Every mood the characters have (`happy`,
+`laughter`, `sadness`, `rage`...), every status effect (`status_burning`,
+`status_blinded`, `status_healing`..., `poisoned`, `asleep`,
+`knocked_out`), and `attack` and `hurt`. A body without a part an act uses
+(a bonnet, a back door) leaves that part of it out. **Cars in a game pack
+do not have them.**
+
+**The nodes.** The clips move these, all under the car's own node, which
+is left to the game to place and drive:
+
+| Node | |
+|---|---|
+| `act.move` | the whole car: hops, spins, knocked back, tipped on its side |
+| `act.body` | the body on its springs, with everything on it (doors, seats, glass, lamps) |
+| `act.corner.<wheel>` | at each hub (`front.right`...): what steers, and hangs down when the car jumps |
+| `act.roll.<wheel>` | under it: the wheel, rolling, in all its tyre states |
+
+So in such a file **a wheel's place is its corner's** and its own
+`translation` is 0: find a hub by the wheel's place in the car, not by its
+node's `translation`. With no clip playing everything stands where it does
+in the plain file. Doors, bonnet, back door, wipers and pop-up lamps are
+moved on their own nodes. A clip holds only what it moves: put the rest
+back as saved when you change clips.
+
+**What a clip cannot hold** is in `extras.acts` (file axes, metres,
+seconds):
+
+| Field | |
+|---|---|
+| `points` | where effects start: `nose`, `roof`, `mid`, `exhaust`, `rearWheel`, `screen` are places in `act.body`; `ground` is the ground under the car |
+| `corners` | each wheel's two nodes and its `room`: how far it can go up into its arch. No clip goes further |
+| `list` | one entry a clip, below |
+
+| In `list` | |
+|---|---|
+| `clip`, `group`, `seconds`, `loops` | `group`: `feeling` or `status`. `loops: false`: it does not end as it began; hold its last pose |
+| `lights` | which lamps are on from each time `at`: `beam` (`off`, `parking`, `low`, `high`), `brake`, `reverse`, `fogs`, `indicate` |
+| `effects` | effects from the Effects screen: `effect`, `at` (when it starts), `until`, `point` with `offset` (along the car as it stands on the ground), `scale`, `tint` and `opacity`, `rate` (how fast it plays), `aim` (which way it points), `drift` (metres a second it moves on by). `follows`: it stays on the car; otherwise it stays where it began. `behind`: the car hides it, and the ground hides what of it would be under the ground. `inside`: seen through the windows only. `flat`: it lies on the ground (see `cast_circle_flat`) |
+| `fogPink` | how far the fog lamps glow pink (its blush), as `[[seconds, 0..1], ...]`: only on a car with fog lamps |
+| `grey`, `tint` with `tintColor`, `flash` | the car's colour drained, laid over with a colour, and whitened by a hit, each 0..1 over time |
+| `emote` | the emote (`id`, the Effects screen's) over `roof`, and its `size` over time |
+| `tears`, `fountain`, `bubble`, `strands` | how strong its tears are from its head lamps (thrown up in two arcs with `fountain`), a sleeper's bubble (its radius), the strands holding it down |
+| `washers` | its washers spray from `at`, the wipers (in the clip) go from `wipeFrom`: Cars: Wipers has the water |
+| `release` | in a casting clip: when, and where off which `point`, the spell leaves the car. The clip has no spell in it: start the game's own there |
+| `fireArrows`, `tyreMarks` | when little arrows of fire leave its exhaust; the rubber its rear wheels leave from `from` on, and how much of it is still there |
+
+None of it has to be used: the clips stand on their own. When a car feels
+what, and what a status does, is the game's.
+
+Checked by `packages/car_kit/test/acts_export_test.dart` on every body:
+each clip played back from the file, its body, wheels, doors and lids
+where the act puts them, no tyre through its arch, every effect one the
+suite has, and the car standing still exactly as in the plain file. The
+acts themselves are `packages/car_kit/lib/src/acts/`.
 
 ## Monsters: `<name>.glb`
 
@@ -6140,6 +6250,36 @@ something. Checked by `packages/room_kit/test/area_export_clean_test.dart`
 under its lines and once over every point, each street's asphalt to the
 line between them, guardrails, chevrons).
 
+### Road signs
+
+Every road sign of the Room Creator is in the area's .glb, on every sign
+placed (`packages/room_kit/lib/src/road_signs.dart`; read back by
+`packages/room_kit/test/road_signs_test.dart`). A placed sign is one object
+(`rsNaRules`, `rsNaWarning`, `rsNaWork`, `rsNaGuide`, `rsNaBoard`,
+`rsEuWarning`, `rsEuWarningYellow`, `rsEuRules`, `rsEuMust`, `rsEuInfo`,
+`rsEuBoard`, `rsJpRules`, `rsJpWarning`, `rsJpGuide`, `rsJpBoard`) that can
+show any sign of its region and kind:
+
+- **Which sign is it?** `extras.logic.sign`: `region` (`north_america`,
+  `europe`, `japan`), `kind` (`rules`, `warning`, `road_work`,
+  `directions`, `guide`, `board`) and `signs`, a list. The sign shown is
+  `signs[extras.switch.lookNow]`: `sign` (its id, `speed_50`,
+  `no_entry`), `label`, `width` and `height` in metres, and for a sign
+  with a number `value` and `unit`. Europe's speed limits have a `value`
+  and no `unit`: km/h, or mph in the United Kingdom, as the game says.
+- **Turn it into another sign** (a new speed limit, a detour that opens):
+  show `extras.switch.looks[n].node`, hide the other looks. `n` is the
+  sign's place in `signs`.
+- **A plate without its post** (on a wall, a gantry, a barrier, a lamp
+  post): the node `<id>_look_<n>` is the plate alone, front and back; the
+  post is in the object's body. Move or copy that node where it is wanted.
+- **The picture alone**: image `...road_sign_NaRules_stop` (the object's
+  name without its `rs`, then the sign), 80 texels along the plate's shorter side, for a map, a dashboard or a menu.
+- **What it costs**: a kind's pictures are in the file once (40 to 250 KB);
+  each sign placed adds 10 to 60 KB more for its plates.
+- **Hit by a car**: `extras.logic.breaks`: `knocks`, the speed it takes
+  (6 m/s) and its mass (25 kg). What a sign makes traffic do is the game's.
+
 ### Roads and traffic
 
 What a game needs to drive traffic on a room's streets and to join roads
@@ -7008,9 +7148,16 @@ options that have it).
 **Sets** (by ground): `rubber` (black rubber on hard ground: asphalt,
 concrete, paving, kerbs, tiles, wood, stone), `turf` (grass pressed flat,
 torn to the dirt when it skids), `mud` (dirt and earth), `sand`,
-`wetSand`, `gravel`, `snow`, `slush`. Carpets, foam mats and ice take
-none (`null`). Under snow (`snow` > 0 outdoors) roads take `slush` and
-other ground `snow`, as the snow lies on them.
+`wetSand`, `gravel`; and in winter `snow` (deep snow, where a tyre never
+reaches the ground), `slush`, `snowPacked` (trodden hard), `ice` (prints
+in frost, white scrapes), and thin snow pressed through to what is under
+it: `snowAsphalt`, `snowConcrete`, `snowBrick`, `snowWood`, `snowDirt`,
+`snowGrass`, `snowGravel`, `snowSand`. Carpets and foam mats take none
+(`null`). Under snow (`snow` > 0 outdoors) roads take `slush`, as the snow
+lies on them; other ground takes the thin-snow set of what it is, or from
+`snow` 0.6 up `snow`. Every winter set is also a file of its own, for a
+game whose ground is not one of our rooms: Effects, Tyre tracks,
+`inSnow`.
 
 **Mark types** (`skidMarks.types`, each set's `marks`): `print` (rolling
 print), `brake` (locked wheel sliding straight), `yaw` (sliding sideways
@@ -7019,7 +7166,8 @@ pulling away), `abs` (anti-lock dashes), and for popped tyres (Cars:
 Tyres) `flat` (a flat rolling: a wide smear with wavy, heavier edges
 where the folded wall presses) and `rimScrape` (a bare rim: two pale
 gouges where the flanges cut in, scratches and rubber smudges between).
-Hard ground has all eight; soft ground `print`, `brake`, `yaw`,
+Hard ground (thin snow on hard ground, packed snow and ice too) has all
+eight; soft ground `print`, `brake`, `yaw`,
 `burnout`, `flat`, `rimScrape` (a scuff or ABS dash leaves no
 difference you can see in it).
 
@@ -7080,6 +7228,11 @@ piece by piece, the pieces join) and
 `packages/room_kit/test/skid_marks_test.dart` (the room's file read
 back: the picture beside it and its layout). Review sheet:
 `packages/room_kit/tool/blood_marks_sheet_test.dart`.
+
+**Paint and mud** (a tyre that has run through a puddle of paint, or
+through mud, and is back on hard ground): Effects, Tyre tracks in paint,
+mud and snow. (The `mud` set here is the other thing: the rut a tyre cuts in
+muddy ground.)
 
 In Godot:
 
@@ -8326,6 +8479,9 @@ one name in a kind get `<name> 2`, `<name> 3`...
 | `things` | one entry per thing, in the order above (characters first), each kind in the order picked |
 | `paintMarks` | (when it holds a paintbrush, on its own or carried) `{file, bytes, files}`: `paint_marks/paint_marks.json` and every file of `paint_marks/` (path: bytes); see Paint marks |
 | `energy` | (when it holds a character, or "Every effect" is ticked) `{file, bytes, files}`: `energy/energy_attacks.json` and every file of `energy/` (path: bytes); see Energy attacks |
+| `mudSplatter` | (when "Every effect" is ticked) `{file, bytes, pictures, totalBytes}`: `mud_splatter/mud_splatter.json` and how many pictures lie beside it; see Effects: Mud splatter |
+| `tyreTracks` | (when "Every effect" is ticked) `{file, bytes, pictures, totalBytes}`: `tyre_tracks/tyre_tracks.json` and how many pictures lie beside it; see Effects: Tyre tracks in paint and mud |
+| `paintSplatter` | (when "Every effect" is ticked) `{file, bytes, pictures, totalBytes}`: `paint_splatter/paint_splatter.json` and how many pictures lie beside it; see Effects: Paint splatter |
 | `ui` | (when a Game UI theme or racing HUD style is ticked) `{file, bytes, themes, racingStyles, files}`: `ui/ui.json` (the list of the pieces), the theme and style ids packed, and every file of `ui/` (path: bytes); see Game UI |
 | `fonts` | (when "Our fonts" is ticked) `{file, bytes, files}`: `fonts/fonts.json` (the list of the eight fonts) and every file of `fonts/` (path: bytes); see Fonts |
 | `lighting` | (every pack) `{file, bytes, files}`: `lighting/lighting.json` (every lighting look, shot set-up and light fixture) and `lighting/shadow_blots.png` (path: bytes); see the suite's `EXPORTS.md`, Lighting |
@@ -8839,6 +8995,19 @@ motion). New optional emitter key `flatten` (0..1): for `circle` and
 ring lies on the ground as a game camera sees it (0.32 here); absent = 0,
 round.
 
+**A circle round something big** (a car, a boss): `cast_circle` is an
+upright picture of a ring as a camera sees it, right for a person standing
+in it, but drawn over a car it looks as if it floats in the air. Use
+`cast_circle_flat` for those: the same ring seen from straight above, with
+`flat` in its sidecar. Lay it on the ground at the pivot (right in the
+frame along +x, up along -z), a centimetre up, drawn with the depth buffer
+like the ground itself: whatever stands in it hides its far side. It is
+1.4 m across; scale it to go right round. Its sparks are
+`cast_circle_rise`, a few over half a metre of the ring: stand about twelve
+round it, upright and depth-tested, each starting at another frame. Both
+come in the same tints. The voxel `cast_circle` and `fire_ring` already lie
+round in three dimensions.
+
 **Field** (the Effects screen's Field group, `field.dart` in vfx_kit; all
 loop without a seam and have voxel versions; anchor `feet`, pivot on the
 ground). Weather tiles (`tile: true`, see the sidecar's `tile`): `rain`
@@ -8942,6 +9111,8 @@ effect:
   each with its `_end` view; `splash_shallows`, `water_wake`;
 - trails a game drops along the car's path: `trail_smoke`, `trail_dust`,
   `trail_mist`, `trail_powder`;
+- a windscreen washer's water: `washer_jet`, `washer_splash` (Cars:
+  Wipers);
 - debris: `debris_glass`, `debris_plastic`, `debris_metal`,
   `debris_sparks`;
 - the wreck: `wreck_flash`, `wreck_fireball`, `wreck_shockwave`,
@@ -8953,7 +9124,8 @@ Each sidecar's `anchor` names the car seat it belongs on: `bonnet` (the
 damage smoke: the `panel` seat), `exhaust` (boost, nitro, backfire: a
 `pipe` tip), `tyreContact` (tyre smoke, spray, trails: a `tyre` seat),
 `scrape` (a `scrape` seat), `impact` (debris: a break-off piece's
-`impact`), `wreck` (the `wreck` seat); Cars: Racing seats says where
+`impact`), `wreck` (the `wreck` seat), and `washer` (no racing seat:
+`gameData.wipers.washers`, Cars: Wipers); Cars: Racing seats says where
 each is on a car.
 
 On a car they are laid out as **racing rigs**, like the fire rigs: many
@@ -9611,10 +9783,10 @@ its `leaves` on the ground or the wall behind.
 
 **The spatter textures** (written to `Effects/blood_spatter/` with any
 Blood effect, the Blood group or Export all; in a game pack, to
-`blood_spatter/` when it holds a Blood effect or every effect): 129
-small transparent pictures, every one a different mark, numbered as on
+`blood_spatter/` when it holds a Blood effect or every effect): 154
+transparent pictures, every one a different mark, numbered as on
 the review sheets (`number`; a number once given never changes, new
-ones are added at the end). 113 gory ones in 14 groups and a cartoon
+ones are added at the end). 138 gory ones in 15 groups and a cartoon
 set of 16:
 
 | group | what |
@@ -9633,6 +9805,7 @@ set of 16:
 | `wipe` | wipes |
 | `dried` | dried and flaking blood |
 | `edge` | at a wall's foot, a corner or an edge |
+| `scene` | big ones for a pavement or the side of a building (someone shot against a wall, a body dragged off, a pool finding the joints between slabs); each says how wide it is in the world (`metres`) |
 | `toon` | the cartoon set: bold shapes with an outline |
 
 Files, per spatter `<id>`:
@@ -9642,8 +9815,8 @@ Files, per spatter `<id>`:
   rim, no shine); the cartoon set has no dried ones;
 - `<id>_tint.png`: greys to colour yourself.
 
-The pictures are 64 x 64, or 128 on a side for long and big marks
-(`size`), straight alpha, sampled nearest. A **hard** one (`edge:
+The pictures are 64 x 64, 128 on a side for long and big marks, up to
+256 for the `scene` ones (`size`), straight alpha, sampled nearest. A **hard** one (`edge:
 "hard"`) is solid or clear at every texel (a cutout: PS1 style); a
 **soft** one also has a faint see-through haze round it (alpha 110).
 
@@ -9674,6 +9847,272 @@ and `bloodEffect(name, tones)` makes any of the effects in it.
 Checked by `packages/vfx_kit/test/spatter_test.dart` (every spatter
 different from every other, every file read back) and
 `packages/vfx_kit/test/blood_fx_test.dart`.
+
+**Fading away.** No faded copies are shipped: turn a mark's opacity down
+over time (its material's or sprite's alpha, 1 to 0) and take it away at
+0. Blend it (alpha blending) while it fades; an alpha-tested (cut-out)
+material cannot be half there. The data files say it as `fade:
+"opacity"`: the blood, paint, mud, prints and tyre tracks, and the skid
+marks. The same goes for any part of a model (a car's broken-off bumper):
+give that part's node a copy of its material set to blend, and fade it.
+
+### Blood on characters: `extras.blood`
+
+Any blood goes on any character, whatever its body and clothes, without
+a bloody copy of a garment. Every character's .glb (both creators') has a
+second set of texture coordinates (`TEXCOORD_1`) laid out by the parts
+of a body, and one set of grey pictures that fits them all.
+
+A character's .glb carries every picture and a ready material for each
+(`blood_<id>`). `extras.blood`:
+
+| key | meaning |
+|---|---|
+| `texCoord` | which coordinates the pictures use (1) |
+| `size`, `filter`, `blend` | 512 x 512, sampled nearest, alpha blended |
+| `fade` | how to fade it: the alpha of the material's `baseColorFactor` |
+| `looks` | every blood by id: `label`, `note`, and its `image`, `texture` and `material` (indexes in the file) |
+| `colours` | what to multiply a picture by (`baseColorFactor`, linear) for red, green, blue and yellow blood, `wet` and `dried`; any other colour works |
+| `meshes` | the meshes that have the coordinates |
+| `parts` | each body part's place in the pictures (`rect` x, y, w, h in texels) and how many texels go once round it (`around`; the first quarter or so comes again after that, so paint both) |
+| `worn` | the blood the design wears, if any (`look`, `colour`, `dried`, `opacity`) |
+
+**To put blood on in a game:** draw each mesh in `meshes` a second time
+with the look's material (Godot: `material_overlay` with a small shader that
+reads `UV2`, its own materials take colour from the first set only;
+three.js: a second mesh on the same skeleton), its
+`baseColorFactor` set to the colour. Several can be on at once: a shot,
+then a cut lip. Offset it toward the camera a little (depth bias) if it
+flickers. To fade it, lower the alpha.
+
+**Worn blood** (a design's own) is already in the file as meshes
+`<mesh>.blood`, 1.2 mm off what they are on, on the same skeleton, on
+nodes `<node>.blood` (`extras.of` names the node each is on: hide them
+together, e.g. a hand shape and its blood). They share the material
+`blood_worn`: hide them, or lower its alpha, and the character is clean.
+
+The looks, smallest first: `shot_chest`, `shot_belly`, `shot_shoulder`,
+`shot_back`, `shot_arm`, `shot_leg`, `shots` (three), `wiped_shirt`,
+`wiped_legs`, `hand_print`, `slash_chest`, `stab_side`, `claw_chest`,
+`cut_arm`, `cut_cheek`, `cut_brow`, `split_lip`, `cough`, `knuckles`,
+`knees`, `specks`; bigger, a place each: `hands`, `face`, `head_wound`,
+`nose`, `chest`, `belly`, `back`, `arms`, `legs`, `feet`; the whole body:
+`light`, `medium`, `heavy`, `drenched`.
+
+**Garments and equipment** (an equip set's pieces, equipment .glbs)
+have the same coordinates, laid out on the character they were made for,
+and `extras.blood` (`texCoord`, `meshes`, `worn`); the pictures are in the
+body's file, or in `body_blood/`. So a jacket put on in the game takes
+the blood the body has. Pieces that move by themselves (a propeller,
+dangling earrings), and weapons, have none.
+
+**`body_blood/`** (written with any Blood effect; in a game pack that has
+the blood spatters): every picture by itself, `<id>_tint.png` (grey, to
+multiply by a colour) and `<id>_<colour>.png`, `<id>_<colour>_dried.png`;
+`body_blood.json` (`format: "body-blood/1"`) has `parts`, `colours` and
+`looks` as above, each look with its `group` (`damage`, `place`, `cover`)
+and `files`. Paint your own by the `parts`.
+
+Checked by `test/body_blood_test.dart`.
+
+### Shoe prints: `extras.footprints`, `footprints/`
+
+The bloody prints a character's own feet leave, at the size of its own
+shoe (measured on the model with its sliders), with that shoe's tread,
+at five levels: `soaked`, `heavy`, `medium`, `light`, `faint`. Grey, to
+multiply by a blood's colour (or mud's, or paint's).
+
+Every character's .glb has its own shoes' prints in one picture, and
+`extras.footprints` says where each is:
+
+| key | meaning |
+|---|---|
+| `image` | the picture (index in the file) |
+| `shoe`, `label`, `tread` | whose sole |
+| `length`, `width` | the sole, metres |
+| `prints` | by level: `left_foot` and `right_foot`, each `[x, y, w, h]` in texels |
+| `tileMetres` | how big one print's rectangle is on the ground |
+| `metresPerTexel`, `size`, `toes` | 0.0025; the picture; the toes point `up` it |
+| `out`, `ahead` | the print's middle from under the character's middle: this far out to its own side, this far forward |
+| `step` | how long its steps are, left print to the next right print |
+
+**A trail:** walk along the path; every `step` metres lay the next
+print, `left_foot` then `right_foot` in turn, `out` metres to that side,
+its top along the way it walks. Start at `soaked` or `heavy` where the
+blood is and go down a level every few steps.
+
+**`footprints/`** (written with `body_blood/`): every shoe and the bare
+feet on every body of both creators, each foot a picture of its own:
+`<body>_<shoe>_left_foot_<level>.png` and `..._right_foot_...`, and all of
+them in one, `<body>_<shoe>_all_tint.png`. `footprints.json` (`format:
+"footprints/1"`): `levels`, `colours` and `soles` (each with `body`, `creator`,
+the numbers above, `all` and `files` by level and foot). A character with
+its own body sliders has its own size in its .glb.
+
+### Paint splatter
+
+Still textures of thrown, dripped, driven-through and wind-blown paint,
+the sister set of the blood spatters: for a barrel of paint a car drives
+through, a paint fight, a spilled tin, a dribbled wall. 61 pictures,
+numbered as on the review sheet (a number once given never changes). In
+eight paint colours (**white, black, red, orange, yellow, green, blue,
+pink**), wet and dried, plus a grey one to tint to **any** colour.
+
+Written to `Effects/paint_splatter/` when any splatter of the Effects
+screen's **Paint** tab is exported, or the group, or everything; in a game pack, to
+`paint_splatter/` when it holds every effect (`paintSplatter` in the
+pack's list: `file`, `bytes`, `pictures`, `totalBytes`).
+
+| group | what |
+|---|---|
+| `blob` | heavy blobs and drops |
+| `string` | long strings, loops, strings broken into beads |
+| `web` | webs of strings, a torn sheet |
+| `run` | thick runs down a wall, each stopped in a bead |
+| `burst` | bursts from a barrel, all round or to one side |
+| `drive` | driven through: hit head on, thrown up a side, a torn sheet, a puddle with wheel tracks |
+| `wheel` | off a wheel: a fan, round an arch, streaks, tyre tracks, a skid |
+| `wind` | blown back by the wind: tails, rivulets, a combed coat, creeping drops |
+| `pool` | puddles |
+| `toon` | a cartoon set with an outline |
+
+Files, per splatter `<id>`: `<id>_<colour>.png` (wet),
+`<id>_<colour>_dried.png` (the same mark dried: matt, no shine; the
+cartoon ones have none) and `<id>_tint.png` (greys to colour yourself).
+64, 128 or 256 pixels a side, straight alpha, every texel solid or clear
+(a cutout), sampled nearest.
+
+`paint_splatter.json` (`format: "paint-splatter/1"`):
+
+| key | meaning |
+|---|---|
+| `count` | how many splatters |
+| `groups` | each group's `label` and its `splatters` (ids) |
+| `colours` | each colour's `body` (its plain colour) and its tones `fresh` and `dried` (`thin`, `light`, `body`, `shade`, `shine`, `outline`), `#RRGGBB` |
+| `tint` | `greys`: the grey each tone is painted in in a `_tint.png` |
+| `splatters` | every splatter: `id`, `number`, `group`, `label`, `surfaces` (`floor`, `wall`, `object`, `vehicle`, `character`), `size` `[w, h]` in pixels, `metres` `[w, h]` (how big the whole picture is in life; scale it as you like), `style` (`paint`, `cartoon`), `lay`, `runsOff`, `cover`, `files` |
+| `flow` | how paint moves, in numbers (below) |
+
+`lay`: `anywhere` (turn it any way), `upright` (its top is up) or `along
+x` (the way it was thrown, driven or blown runs left to right; for the
+other side of a car mirror the picture). `runsOff` lists the sides of the
+picture the paint runs off, cut straight: lay that side against an edge
+or over more paint.
+
+The paint is drawn lit from the upper left, as a raised, rounded skin.
+
+**Any other colour.** Multiply `<id>_tint.png` by it, or swap each grey
+for a tone of your own (`tint.greys`; better for dark and very pale
+paint, whose shine a multiply cannot show). In this repo:
+`PaintTones.from(0xRRGGBB)` and `renderPaint(splat, tones, dried: ...)`.
+
+**How paint moves** (`flow`; in this repo `PaintFlow`, which has the
+formulas). For a game that lays paint itself, or lets it run. Worked out
+for ordinary wall paint with the usual drop and film formulas and judged
+by eye, not measured. Millimetres unless it says `metres`; `speed` in
+m/s:
+
+| key | meaning |
+|---|---|
+| `staysThick` | the thickest coat that stays put on a face leaning 90 (upright), 60, 30 and 10 degrees; thicker runs |
+| `marks` | a `drop` across landing at a `speed`: how far `across` its mark is, how `thick` it lies, how wide a run off it is (`runWide`, the same top to bottom), the `bead` it stops in, and how far it runs down an upright wall (`runsUpright`) |
+| `strings` | how long strings get, as times the blob they hang from, and how wide |
+| `offTyre` | the biggest drops off a tyre, by its speed |
+| `wind` | the speed wet paint starts to streak back at (`from`), and how far, as times the blob |
+| `fromBurst` | by distance from a burst 200 litre barrel: the share of the surface covered (`cover`), how `thick`, the blobs' size and the strings' length (smallest, biggest) |
+
+Checked by `packages/vfx_kit/test/paint_test.dart` (every splatter
+different from every other, every file read back) and, in the app,
+`test/effects_page_test.dart` and `test/game_pack_test.dart`.
+
+### Mud splatter
+
+Every paint splatter again as **mud**: splatter n here is paint splatter
+n, the same size, laid the same way, for the same surfaces, so a game can
+use one for the other. Clods, crumbs, slumps with muddy water running out
+of them, splashes, sheets thrown up a car's side, off a wheel, round an
+arch, over a bonnet or a windscreen, puddles, tyre tracks, a cartoon set.
+In four muds, `brown`, `black` (black earth), `red` (red clay) and `grey`
+(grey clay), wet and dried, plus greys to tint to any other.
+
+Written to `Effects/mud_splatter/` when any splatter of the Effects
+screen's **Mud** tab is exported, or the group, or everything; in a game
+pack, to `mud_splatter/` when it holds every effect (`mudSplatter` in the
+pack's list).
+
+Files, per splatter `<id>` (`mud_...`): `<id>_<mud>.png` (wet, with a
+little shine), `<id>_<mud>_dried.png` (pale, cracked where it lay thick),
+`<id>_tint.png` and `<id>_tint_dried.png` (greys; the dried one has the
+cracks). The cartoon ones have no dried pictures. The same texels are mud
+in all of them, so a game can fade from wet to dried.
+
+`mud_splatter.json` (`format: "mud-splatter/1"`) has the keys of
+`paint_splatter.json` (Paint splatter), with these differences: `style`
+is `mud` or `cartoon`; `files` also has `tintDried`; in `dried` tones
+`outline` is the bottom of the cracks; `flow` is mud's:
+
+| key | meaning |
+|---|---|
+| `staysThick`, `wateryStaysThick` | the thickest coat of thick mud, and of the muddy water that runs out of it, that stays put on a face leaning 90 (upright), 60, 30 and 10 degrees |
+| `marks` | a `clod` landing at a `speed`: how far `across` its mark is and how `thick` it lies |
+| `offTyre` | the biggest clods off a tyre, by its speed (specks of 1 to 4 mm fly among them) |
+| `upASide` | up a car's side by a wheel, by height above the ground (`metres`): the share of it covered (`cover`), how `thick`, the clods' size (smallest, biggest) |
+| `behindWheel` | how much of that is left, by distance behind the wheel |
+| `cracks` | mud thinner than `from` dries whole; thicker cracks into pieces `timesThick` its thickness across |
+
+Millimetres unless it says `metres`; judged by eye and simple formulas,
+not measured. In this repo: `mudLibrary`, `mudColours`, `MudFlow`,
+`renderPaint` (vfx_kit's `mud_splat.dart`). Checked by
+`packages/vfx_kit/test/paint_test.dart`, `test/effects_page_test.dart`
+and `test/game_pack_test.dart`.
+
+### Tyre tracks in paint, mud and snow
+
+What a tyre that has just run through paint, or mud, leaves on whatever
+it rolls over next: all 12 treads the cars and vehicles have, each with
+all eight marks (`print`, `brake`, `yaw`, `scuff`, `burnout`, `abs`,
+`flat`, `rimScrape`: Skid marks), in **four muds**, in the eight paint
+colours, and in **snow** carried out onto bare ground (`snow`, and dirty
+`slush`), fresh and dried (snow: half melted). Written to `Effects/tyre_tracks/` when anything
+of the Effects screen's **Paint** tab is exported (a splatter: the
+splatters; a track: the tracks; the group: both), or everything is; in a
+game pack, to `tyre_tracks/` when it holds every effect (`tyreTracks` in
+the pack's list).
+
+- `tyre_track_<colour>.png`, `tyre_track_<colour>_dried.png` (`mud`: the
+  brown one, `mud_black`, `mud_red`, `mud_grey`,
+  `white`, `black`, `red`, `orange`, `yellow`, `green`, `blue`, `pink`,
+  `snow`, `slush`):
+  one picture a colour with every tread and mark in it, all laid out
+  alike, solid or clear at every texel;
+- `tyre_track_paint_tint.png`, `tyre_track_mud_tint.png`,
+  `tyre_track_snow_tint.png`: greys, for any other colour;
+- `snow_track_<set>.png`: the tracks cut **in** snow, one picture for each
+  ground under it: `snow`, `slush`, `snowAsphalt`, `snowConcrete`,
+  `snowBrick`, `snowWood`, `snowDirt`, `snowGrass`, `snowGravel`,
+  `snowSand`, `snowPacked`, `ice` (see `inSnow`);
+- `tyre_tracks.json` (`format: "tyre-tracks/1"`):
+
+| key | meaning |
+|---|---|
+| `size` | a picture's width and height |
+| `rects` | tread → mark → piece → `[x, y, w, h]` in the picture; the tread is the wheel's own `tread` |
+| `pieces` | `start` (the puddle it went through), `wet`, `tacky`, `drying`, `faint` (each tiles along the track with itself), `end` (running out to nothing); lay them in that order, left to right the way the tyre rolls away |
+| `wetness`, `suggestedRepeats` | how much is still on the tyre in each piece; how many of each tiling piece to lay (or as many as the game likes) |
+| `strip`, `tyre`, `widthPerTyreWidth`, `lengthPerTyreWidth` | a strip's height in pixels and where the tyre is in it (the rest is what is thrown beside it); how wide and long a piece is laid, as times the tyre's width |
+| `colours` | each colour's `stuff` (`mud`, `paint`, `snow`), its tones and its `files` (`fresh`, `dried`, `tint`) |
+| `tint` | the `greys` and the three `files` |
+| `inSnow` | the tracks cut in snow: laid and read exactly as a room's Skid marks (`types`, `piece`, `tyre`...), its `sets` each with `label`, `note`, `file`, `size`, `strip`, `marks` and `rects` (tread → mark → `start`, `middle`, `end`) |
+| `marks`, `treads` | each mark in words; each tread's map and which tyres have it |
+
+A track is the paint or mud alone: lay it over any ground, and on soft
+ground over that ground's own mark. `start`'s right edge meets `wet`'s
+left, and `faint`'s right `end`'s left, pixel for pixel.
+
+Drawn by skid_kit's `tracks.dart`; checked by
+`packages/skid_kit/test/marks_test.dart` and, the files read back,
+`test/effects_page_test.dart`. Review sheet:
+`tool/tyre_track_sheet_test.dart`.
 
 ### Emote bubbles: `emote_<name>.png` + `.vfx.json` + `.pixelforge.json`
 
