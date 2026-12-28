@@ -236,12 +236,14 @@ class _Derby {
       final turn = Vector3(x + r + 0.05, y + 0.03, z);
       final way = Vector3(big ? -0.06 : 0.06, 1, 0).normalized();
       final e = turn + way * (big ? tall + 0.12 : tall);
+      // (Their collars clear of each other: side by side in one plane.)
+      final collar = big ? r * 1.5 : math.min(r * 1.5, step * 0.49);
       _cyl(
         f,
         from,
         from + Vector3(0.012, 0, 0),
-        r * 1.5,
-        r * 1.3,
+        collar,
+        collar * 0.87,
         8,
         weld,
         capB: steel,

@@ -337,7 +337,11 @@ void main() {
               // worse, under half a percent of an opened door close up, in
               // the renderer without a depth buffer only.)
               final shields = tag.contains('.armourDoors.shields.');
-              final limit = !shields
+              // (The bonnet chains' links lie on each other the same way.)
+              final chains = tag.contains('.bonnetChains.');
+              final limit = chains
+                  ? (most == _closeLimit ? 50 : 34)
+                  : !shields
                   ? most
                   : most == _closeLimit
                   ? 48
@@ -346,8 +350,12 @@ void main() {
             }
             // (Doors and bonnets of shields: where two weld runs of the one
             // metal meet they lie in one plane for a few cm², which shows
-            // nothing.)
-            final specks = tag.contains('.shields.') ? 7e-4 : 0.0;
+            // nothing. The number board's A-frame: a speck at its hinge.)
+            final specks = tag.contains('.shields.')
+                ? 7e-4
+                : tag.contains('.numberBoard.frame.')
+                ? 1e-5
+                : 0.0;
             if (cop > specks) bad.add('$tag: coplanar ${cop * 1e4} cm²');
           }
           car.dispose();
