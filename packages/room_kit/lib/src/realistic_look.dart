@@ -133,12 +133,24 @@ int naturalColour(int c, {bool strong = false}) {
   var (h, s, l) = _hsl(c);
   if (h > 285 && h < 350) h = 8;
   if (h >= 245 && h <= 285) h = 215;
-  s = strong ? math.min(s * 0.78, 0.72) : math.min(s * 0.42, 0.3);
-  // (The painted highlights and shades drawn closer together: the light
-  // is the scene's.)
-  l = strong ? 0.09 + l * 0.7 : 0.1 + l * 0.6;
+  // (White and grey stay white and grey; the candy colours, pure and
+  // light, are the most changed: old paint is darker and duller than
+  // new, and the painted highlights and shades are drawn closer
+  // together, as the light is the scene's.)
+  final chroma = s * (1 - (2 * l - 1).abs());
+  final paint = ((chroma - 0.12) / 0.3).clamp(0.0, 1.0);
+  if (!strong) l *= 1 - 0.18 * (s - 0.3).clamp(0.0, 0.7);
+  s = strong
+      ? math.min(s * 0.78, 0.72)
+      : math.min(s * 0.45, h > 65 && h < 150 ? 0.4 : 0.3);
+  l = strong ? 0.09 + l * 0.7 : 0.09 + l * (0.8 - 0.2 * paint);
   return (c & 0xFF000000) |
-      (_mix(_fromHsl(h, s, l), 0xFF8A7C66, strong ? 0.06 : 0.14) & 0xFFFFFF);
+      (_mix(
+            _fromHsl(h, s, l),
+            0xFF8A7C66,
+            strong ? 0.06 : 0.07 + 0.07 * paint,
+          ) &
+          0xFFFFFF);
 }
 
 int _woodColour(int c) {
@@ -216,7 +228,7 @@ RealStuff realStuffOf(String type, String? texture, int colour) {
     if (id == 'worn' || id == 'ph_enamel') {
       return _wooden.any(on) ? RealStuff.paintedWood : RealStuff.paintedMetal;
     }
-    if (_stuffByTexture[id] case final s?) return s;
+    if (_stuffByTexture[id] case final s?) return _painted(s, colour);
     if (realPlainPictures[id] case final s?) return s;
     // (The rest of the owner's photo tiles are cloths.)
     if (id.startsWith('ph_')) return RealStuff.cloth;
@@ -229,7 +241,10 @@ RealStuff realStuffOf(String type, String? texture, int colour) {
         ? RealStuff.wood
         : RealStuff.cloth;
   }
-  if (on('plant') || on('tree') || on('bush') || on('flower')) {
+  if (['flower', 'tulip', 'dais', 'grass', 'reed', 'fern'].any(on)) {
+    return RealStuff.leaf;
+  }
+  if (on('plant') || on('tree') || on('bush')) {
     if (green) return RealStuff.leaf;
     return h > 14 && h < 45 && l < 0.4 ? RealStuff.bark : RealStuff.ceramic;
   }
@@ -244,6 +259,32 @@ RealStuff realStuffOf(String type, String? texture, int colour) {
   return RealStuff.plastic;
 }
 
+/// [s], or the paint on it when [colour] is none its own could be (blue
+/// boards, a white picket), or hay when leaves are yellow.
+RealStuff _painted(RealStuff s, int colour) {
+  final (h, sat, l) = _hsl(colour);
+  switch (s) {
+    case RealStuff.wood || RealStuff.boards:
+      final woody = h > 8 && h < 58;
+      if ((sat > 0.2 && !woody) ||
+          l > 0.72 && _hsl(colour).$2 * (1 - (2 * l - 1).abs()) < 0.16) {
+        return RealStuff.paintedWood;
+      }
+    default:
+  }
+  return s;
+}
+
+/// A leaf's or a petal's colour.
+int _leafColour(int c) {
+  final (h, s, _) = _hsl(c);
+  if (h > 62 && h < 185 || s < 0.12) {
+    return _mix(naturalColour(c), 0xFF5E6B3C, 0.5);
+  }
+  // (Petals, blossom, autumn: their own colour, dusty.)
+  return _mix(naturalColour(c, strong: true), naturalColour(c), 0.45);
+}
+
 /// The colour a surface of [s] gets for the creator's colour [c], on an
 /// object of [type].
 int realColourOf(RealStuff s, int c, String type) {
@@ -253,6 +294,11 @@ int realColourOf(RealStuff s, int c, String type) {
       t.contains('cone') ||
       t.contains('warn') ||
       t.contains('hydrant') ||
+      t.contains('bollard') ||
+      t.contains('chevron') ||
+      t.contains('chock') ||
+      t.contains('postbox') ||
+      t.contains('trafficlight') ||
       t.contains('extinguisher');
   return switch (s) {
     RealStuff.picture =>
@@ -261,10 +307,9 @@ int realColourOf(RealStuff s, int c, String type) {
     RealStuff.bark => _mix(naturalColour(c), 0xFF5A4838, 0.5),
     RealStuff.card => _mix(naturalColour(c), 0xFFA8875E, 0.5),
     RealStuff.straw => _mix(naturalColour(c), 0xFFA88E60, 0.5),
-    RealStuff.leaf ||
-    RealStuff.shrub => _mix(naturalColour(c), 0xFF56613A, 0.55),
+    RealStuff.leaf || RealStuff.shrub => _leafColour(c),
     RealStuff.steel ||
-    RealStuff.tread => _mix(naturalColour(c), 0xFF77746E, 0.5),
+    RealStuff.tread => _mix(naturalColour(c), 0xFF8E8A84, 0.35),
     RealStuff.brass => _mix(naturalColour(c), 0xFF8E7444, 0.6),
     RealStuff.rust => _mix(naturalColour(c), 0xFF7A5238, 0.5),
     RealStuff.rock ||
@@ -314,8 +359,8 @@ Uint32List _stuffPixels(RealStuff s) {
           realNoise(u * 9, v * 9, 9, 2) * 0.4;
       final fine = realNoise(u * 24, v * 24, 24, 3);
       final k = (1 + grain * s.grain) * (1 + (stain * 0.34 - 0.17) * s.stain);
-      var c = _rgb(224 * k, 224 * k, 222 * k);
-      c = _mix(c, 0xFF6E6152, (0.5 - stain).clamp(0.0, 0.3) * 0.7 * s.stain);
+      var c = _rgb(238 * k, 238 * k, 236 * k);
+      c = _mix(c, 0xFF6E6152, (0.5 - stain).clamp(0.0, 0.3) * 0.6 * s.stain);
       if (s.wear > 0) {
         final bare =
             ((s.wear - (stain * 0.62 + fine * 0.38) - grain * 0.12) * 14).clamp(
@@ -352,12 +397,13 @@ RoomTexture? realisticTexture(String id) {
   if (from == null) return null;
   return _made[id] = RoomTexture.derived(id, from, (px) {
     final memo = <int, int>{};
+    // (Something spilled is oil or dirty water, not paint.)
+    final spill = id.contains('spill') || id.contains('splat');
+    int real(int c) => spill
+        ? _mix(naturalColour(c), 0xFF35302B, 0.72)
+        : _mix(naturalColour(c, strong: true), naturalColour(c), 0.55);
     return Uint32List.fromList([
-      for (final c in px)
-        memo[c] ??=
-            (c & 0xFF000000) |
-            (_mix(naturalColour(c, strong: true), naturalColour(c), 0.55) &
-                0xFFFFFF),
+      for (final c in px) memo[c] ??= (c & 0xFF000000) | (real(c) & 0xFFFFFF),
     ]);
   });
 }
@@ -428,6 +474,8 @@ RoomTexture? realisticTexture(String id) {
   final base = glass
       ? _mix(naturalColour(0xFF000000 | rgb), 0xFF23282C, 0.5)
       : _mix(naturalColour(0xFF000000 | rgb), 0xFF7A746A, 0.3);
+  // (Bare concrete is the stained one; painted walls are kept up.)
+  final kept = tile == 'concrete' ? 1.0 : 0.6;
   final out = Uint32List(n * n);
   for (var y = 0; y < n; y++) {
     for (var x = 0; x < n; x++) {
@@ -435,8 +483,12 @@ RoomTexture? realisticTexture(String id) {
       final stain =
           realNoise(u * 5, v * 5, 5, 11) * 0.6 +
           realNoise(u * 13, v * 13, 13, 12) * 0.4;
-      final c = realTimes(base, (1 + g(u, v) * 1.05) * (0.86 + stain * 0.28));
-      final dirt = (0.52 - stain).clamp(0.0, 0.3) * (glass ? 0.3 : 0.9);
+      final c = realTimes(
+        base,
+        (1 + g(u, v) * 1.05 * kept) * (1 + (stain * 0.28 - 0.14) * kept),
+      );
+      final dirt =
+          (0.52 - stain).clamp(0.0, 0.3) * (glass ? 0.3 : 0.9 * kept * kept);
       out[y * n + x] = _mix(c, 0xFF4E4236, dirt);
     }
   }

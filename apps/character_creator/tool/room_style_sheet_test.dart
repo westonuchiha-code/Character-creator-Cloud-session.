@@ -95,6 +95,31 @@ void main() {
       pitch: -0.1,
       dist: 7.2,
     ),
+    // (Every other ready-made room, from inside its front corner:
+    // ONLY=palace_hall. Not without being asked for by name.)
+    for (final d
+        in _only.isEmpty
+            ? const <RoomDesign>[]
+            : [...jrpgRooms, townStreetsSample, snowTownSample, forestSample])
+      _Shot(
+        d.name.toLowerCase().replaceAll(' ', '_'),
+        d.name,
+        d,
+        RealisticDesign.dressed(),
+        stand: Vector3(
+          d.width * RoomDesign.cell * 0.12,
+          0,
+          d.depth * RoomDesign.cell * 0.2,
+        ),
+        facing: 20,
+        look: Vector3(0, 1.0, 0),
+        yaw: 0.5,
+        pitch: -0.3,
+        dist:
+            math.min(d.depth * RoomDesign.cell, d.width * RoomDesign.cell) *
+                0.62 +
+            1.6,
+      ),
   ];
   for (final s in shots) {
     if (_only.isNotEmpty && _only != s.file) continue;

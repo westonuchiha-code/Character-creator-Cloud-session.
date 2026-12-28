@@ -2119,7 +2119,7 @@ Categories: **Room, Terrain, Openings, Objects, Buildings, Surroundings, Place, 
   **Realistic** is for the non-anime characters: the very same room and
   things in worn wood, faded paint, dirty metal and concrete, with the
   photo textures on them, no cartoon stickers on the fridge, and soft
-  shade where things meet. Nothing moves and nothing is lost: switch back
+  shade where things meet; drums, plates and stools are rounder. Nothing moves and nothing is lost: switch back
   at any time and the room is exactly as it was. The Objects pictures and
   the thing in hand show in the room's look too. It is saved with the
   room and is in its exported `.glb`; to give a game both, export the

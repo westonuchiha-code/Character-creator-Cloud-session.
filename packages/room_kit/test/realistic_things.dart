@@ -1,6 +1,7 @@
 // Every thing of the catalogue in the realistic look (a third of them a
 // file, side by side: realistic_things_<n>_test.dart).
 import 'package:engine3d/engine3d.dart';
+import 'package:engine3d/flush_check.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:room_kit/room_kit.dart';
 
@@ -39,6 +40,13 @@ void realisticThings(int part) {
           expect(n.material!.texture, isNotNull, reason: '${t.id}: $name');
         }
       });
+      // (Every part where it was: its box is its box, but for a round
+      // side's few centimetres.)
+      final was = visibleBounds(objectNode(t));
+      final now = visibleBounds(objectNode(t, realistic: true));
+      for (var k = 0; k < (was?.length ?? 0); k++) {
+        expect(now![k], closeTo(was![k], 0.08), reason: '${t.id}: $was $now');
+      }
       expect(names, containsAll(plain.keys), reason: t.id);
       expect(after, greaterThanOrEqualTo(before), reason: t.id);
       expect(after, lessThan(before * 4 + 1), reason: t.id);

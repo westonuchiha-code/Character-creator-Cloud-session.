@@ -116,6 +116,7 @@ RoomPart? _objectShadow(
   String type,
   RoomPart part, {
   double lift = shadowLift,
+  double wide = 1,
 }) {
   // What it is near the ground (its foot) and in all, in its own space.
   var fx0 = double.infinity, fx1 = -double.infinity;
@@ -184,12 +185,12 @@ RoomPart? _objectShadow(
 
   // (Round its foot: wider the taller it stands. The blot's dark heart
   // is under the foot, its fade outside.)
-  final m = 0.3 + 0.12 * math.min(top, 4);
+  final m = (0.3 + 0.12 * math.min(top, 4)) * wide;
   final fw = (fx1 - fx0) / 2, fd = (fz1 - fz0) / 2;
   final fcx = (fx0 + fx1) / 2, fcz = (fz0 + fz1) / 2;
   // (A big thing's no farther out than a small one's.)
-  final rw = fw + math.min(fw * 0.5, 0.8) + m,
-      rd = fd + math.min(fd * 0.5, 0.8) + m;
+  final rw = fw + math.min(fw * 0.5, 0.8) * wide + m,
+      rd = fd + math.min(fd * 0.5, 0.8) * wide + m;
   blot(fcx - rw, fcz - rd, fcx + rw, fcz + rd, shadowRowContact);
   // (What spreads over its foot: a crown's shade under all of it.)
   final spread = (ax1 - ax0) * (az1 - az0), foot = (fx1 - fx0) * (fz1 - fz0);

@@ -7123,7 +7123,9 @@ triangles in child nodes `<part>_<stuff>`, with no extras of their own
 (they move, show and hide with it); `floor`, `walls`, `ceiling`,
 `ground:` and `building:` pictures are the same names, 128 px or more;
 the sampler always blends (`textureFilter` `linear`), whatever the
-`look`; the shade where things meet is multiplied into `COLOR_0`; and a
+`look`; the shade where things meet is multiplied into `COLOR_0`; round things
+(drums, plates, stools, lamps) have a corner more in each side, so a room
+has about 3 to 65% more triangles (typically 15 to 25%); and a
 thing standing on an indoor floor has its soft shadow as a child
 `<id>_shadow` (material `shade:sh_shadow`, blended by multiplying: see
 the shadows outdoors), which a game with shadows of its own leaves
