@@ -38,15 +38,6 @@ class _Screen {
   }
 }
 
-/// How far round the wipers are at [t] after they start (0 lying along
-/// the foot to 1), going over and back [n] times, [dur] each.
-double _sweep(double t, double dur, int n) =>
-    t <= 0 || t >= dur * n ? 0 : 0.5 - 0.5 * math.cos(2 * math.pi * t / dur);
-
-/// How far over the wipers are [age] seconds after the washers began.
-double _wiped(double age) => _sweep(age - _wipeFrom, _wipeEach, 2);
-const _wipeFrom = 0.7, _wipeEach = 0.9;
-
 final _still = math.Random(7);
 final _spots = [
   for (var i = 0; i < 700; i++)
@@ -111,7 +102,7 @@ void _inside(ui.Canvas canvas, ui.Image mask, void Function() paint) {
 /// seconds since the washers began.
 void _drawWater(ui.Canvas canvas, Rig rig, _Project project, double age) {
   final s = rig.screen;
-  final now = _wiped(age);
+  final now = wipedAt(age);
   final pane = ScreenPane.of(rig.car.model.pieces)!;
   final plans = WiperPlan.of(pane, rig.car.model.mounts.cabin.driverSide);
   ui.Offset at(double u, double v, [double off = 0.012]) {
@@ -135,7 +126,7 @@ void _drawWater(ui.Canvas canvas, Rig rig, _Project project, double age) {
         final a = (math.atan2(dy, dx) - w.parked) / w.sweep;
         if (a > 1.02) continue;
         reached = true;
-        if (age - _wipeFrom > _wipeEach / 2 || now >= a) gone = true;
+        if (age - washerSoak > wipeEach / 2 || now >= a) gone = true;
       }
       if (gone) continue;
       // (Past the blades it runs down and dries.)

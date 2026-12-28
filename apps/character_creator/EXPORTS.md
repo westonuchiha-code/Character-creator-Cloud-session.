@@ -68,6 +68,7 @@ fills a road with traffic, from the files alone, is in `tool/test_drive/`
 | find every file | **Game pack**: load `pack.json` first. A pack with a car in it also has every racing and fire effect and the rigs that lay them on a car, unticked |
 | stand a car on the road and drive it | **Cars: `<name>.glb`**: the wheels (`extras.wheel`, `radius`, `steer`, `drive`) roll about their X and the front ones turn about Y; how far a wheel may rise is its `room` (Cars: Tyres); weight, power and drive in `gameData` |
 | sit a driver in it | **Car seats** in the character section: put the character under the car at the seat's `root`, play its `clip`, swap to its `hairMesh`, move the seat by `cushionMove`. Then **Driver moves** (leaning, looking back, throwing, spinning out) |
+| make a car show a feeling, a status effect | **Cars: Feelings and moves**: play the clip by its name, with its cues from `extras.acts` |
 | open doors, the bonnet, the boot | every node with `extras.opens`: turn it about `axis` by `openAngle` (or move it by `slide`); show `bay.node` while `bay.shownWhenOpen` is open |
 | lamps, brake lights, indicators | each lamp's `litNode` and `lampLevels` (Cars), and which lamp is where in `gameData.lights`, with the light it throws (`beam`, `highBeam`: Cars: Lamp beams) |
 | know what a road sign says, change it, or hang one elsewhere | **Road signs** |
@@ -3656,6 +3657,12 @@ is up by itself. `CarPose.allOpen` leaves both at 0.
 With damage, the boxes belong to their side's headlight part (Cars:
 Damage): they change and come off with it.
 
+Checked on every body, read back from the .glb
+(`packages/car_kit/test/faces_test.dart`: every option, the pieces, the
+`lamps` part and `behind`; `faces_flush_test.dart`: the drawing order).
+Sheets: `packages/car_kit/tool/japan_sheet_test.dart`
+`SHEETS=faces,faceparts,facesets`.
+
 ### Cars: Wipers
 
 Every car has two windscreen wipers and two washer nozzles, on all nine
@@ -3693,11 +3700,63 @@ from either side, with every roof and nose: on the glass and inside its
 edges all the way over, the two never meeting, the jets landing where
 they say, and the same read back from the file.
 
-Checked on every body, read back from the .glb
-(`packages/car_kit/test/faces_test.dart`: every option, the pieces, the
-`lamps` part and `behind`; `faces_flush_test.dart`: the drawing order).
-Sheets: `packages/car_kit/tool/japan_sheet_test.dart`
-`SHEETS=faces,faceparts,facesets`.
+### Cars: Feelings and moves
+
+A car saved on its own as a `.glb` can act: 107 clips, the same names on
+all nine bodies (Save menu, **Feelings in .glb**; off, the file is the
+plain one described above). Every mood the characters have (`happy`,
+`laughter`, `sadness`, `rage`...), every status effect (`status_burning`,
+`status_blinded`, `status_healing`..., `poisoned`, `asleep`,
+`knocked_out`), and `attack` and `hurt`. A body without a part an act uses
+(a bonnet, a back door) leaves that part of it out. **Cars in a game pack
+do not have them.**
+
+**The nodes.** The clips move these, all under the car's own node, which
+is left to the game to place and drive:
+
+| Node | |
+|---|---|
+| `act.move` | the whole car: hops, spins, knocked back, tipped on its side |
+| `act.body` | the body on its springs, with everything on it (doors, seats, glass, lamps) |
+| `act.corner.<wheel>` | at each hub (`front.right`...): what steers, and hangs down when the car jumps |
+| `act.roll.<wheel>` | under it: the wheel, rolling, in all its tyre states |
+
+So in such a file **a wheel's place is its corner's** and its own
+`translation` is 0: find a hub by the wheel's place in the car, not by its
+node's `translation`. With no clip playing everything stands where it does
+in the plain file. Doors, bonnet, back door, wipers and pop-up lamps are
+moved on their own nodes. A clip holds only what it moves: put the rest
+back as saved when you change clips.
+
+**What a clip cannot hold** is in `extras.acts` (file axes, metres,
+seconds):
+
+| Field | |
+|---|---|
+| `points` | where effects start: `nose`, `roof`, `mid`, `exhaust`, `rearWheel`, `screen` are places in `act.body`; `ground` is the ground under the car |
+| `corners` | each wheel's two nodes and its `room`: how far it can go up into its arch. No clip goes further |
+| `list` | one entry a clip, below |
+
+| In `list` | |
+|---|---|
+| `clip`, `group`, `seconds`, `loops` | `group`: `feeling` or `status`. `loops: false`: it does not end as it began; hold its last pose |
+| `lights` | which lamps are on from each time `at`: `beam` (`off`, `parking`, `low`, `high`), `brake`, `reverse`, `fogs`, `indicate` |
+| `effects` | effects from the Effects screen: `effect`, `at` (when it starts), `until`, `point` with `offset` (along the car as it stands on the ground), `scale`, `tint` and `opacity`, `rate` (how fast it plays), `aim` (which way it points), `drift` (metres a second it moves on by). `follows`: it stays on the car; otherwise it stays where it began. `behind`: the car hides it. `inside`: seen through the windows only |
+| `fogPink` | how far the fog lamps glow pink (its blush), as `[[seconds, 0..1], ...]`: only on a car with fog lamps |
+| `grey`, `tint` with `tintColor`, `flash` | the car's colour drained, laid over with a colour, and whitened by a hit, each 0..1 over time |
+| `emote` | the emote (`id`, the Effects screen's) over `roof`, and its `size` over time |
+| `tears`, `fountain`, `bubble`, `strands` | how strong its tears are from its head lamps (thrown up in two arcs with `fountain`), a sleeper's bubble (its radius), the strands holding it down |
+| `washers` | its washers spray from `at`, the wipers (in the clip) go from `wipeFrom`: Cars: Wipers has the water |
+| `fireArrows`, `tyreMarks` | when little arrows of fire leave its exhaust; the rubber its rear wheels leave from `from` on, and how much of it is still there |
+
+None of it has to be used: the clips stand on their own. When a car feels
+what, and what a status does, is the game's.
+
+Checked by `packages/car_kit/test/acts_export_test.dart` on every body:
+each clip played back from the file, its body, wheels, doors and lids
+where the act puts them, no tyre through its arch, every effect one the
+suite has, and the car standing still exactly as in the plain file. The
+acts themselves are `packages/car_kit/lib/src/acts/`.
 
 ## Monsters: `<name>.glb`
 

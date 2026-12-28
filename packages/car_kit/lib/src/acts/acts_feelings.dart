@@ -1,7 +1,7 @@
 // The rest of the car feelings: every mood the characters have
 // (character_kit's Mood) and every status effect the suite has, each on
 // one of the nine cars. Every act is four seconds and loops.
-part of 'car_moods_gif_test.dart';
+part of 'acts.dart';
 
 const _t4 = 4.0;
 
@@ -76,7 +76,7 @@ void _leap(Pose p, double t, double at, double dur, double high) {
 }
 
 /// Standing on the ground at [x] (its wheels turned by the way there).
-void _along(Pose p, Rig r, double x) {
+void _along(Pose p, ActCar r, double x) {
   p.x = x * math.cos(p.yaw);
   p.z -= x * math.sin(p.yaw);
   p.roll_(x, r.radius);
@@ -105,7 +105,7 @@ void _bubbleUp(Pose p, String name, double k) => p
   ..emote = name
   ..emoteK = k;
 
-typedef _Do = void Function(Pose p, double t, Rig r);
+typedef _Do = void Function(Pose p, double t, ActCar r);
 
 const _cars = <(String, int)>[
   ('hotHatch', 0xFFF2C81E),
@@ -216,7 +216,7 @@ Fx _stay(
   double scale = 1.3,
 }) => Fx(fx, 0, on: on, off: Vector3(x, y, z), scale: scale, stay: true);
 
-final _more = <Act>[
+final _moreActs = <Act>[
   // ------------------------------------------------------ the happy ones
   _act('contentment', 1, (p, t, r) {
     _idle(p, t);

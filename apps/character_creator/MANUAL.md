@@ -1470,6 +1470,13 @@ Categories and pages:
   move across the glass, and the file says where the washers' water comes
   out and where it lands; the water is two effects on the Effects screen,
   **washer_jet** and **washer_splash**.
+- **Feelings**: a car saved as a .glb can act out 107 feelings and status
+  effects (happy, angry, asleep, poisoned, healing...) with its own parts:
+  it hops and leans on its springs, winks its pop-up lamps, flaps its
+  doors, wipes its windscreen. A blush is its fog lamps glowing pink, so
+  give it fog lamps. They are clips in the file for a game to play; the
+  Car Creator itself does not play them yet. Save menu, **Feelings in
+  .glb**: turn it off for a car that only drives (a smaller file)
 - **Interior**: Seats (seats, covers, sides, colours, harness, rear cabin),
   Cabin (steering wheel, shifter, knob, dash, mats, dash ornament,
   curtains, roll cage), Condition and Back. **Dash ornament**: a little

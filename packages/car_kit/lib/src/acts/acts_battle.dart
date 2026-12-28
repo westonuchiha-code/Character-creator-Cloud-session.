@@ -3,7 +3,7 @@
 // status effect. Only the car's own parts act (springs, wheels, lamps,
 // lids, doors, wipers, exhaust) with the effects a battle has; nothing
 // is drawn on a car's face.
-part of 'car_moods_gif_test.dart';
+part of 'acts.dart';
 
 const _grit = 0xFFD8CCB8, _rubber = 0xE8F4F4F8, _gold = 0xFFFFD040;
 
@@ -64,7 +64,7 @@ double _flash(double t, double at, [double k = 0.5]) =>
     key(t, [(at - 0.001, 0, E.step), (at, k, E.step), (at + 0.1, 0, E.lin)]);
 
 /// Rolling along its own length to where [x] says, wheels turning with it.
-void _drive(Pose p, Rig r, double x) {
+void _drive(Pose p, ActCar r, double x) {
   p.x += x;
   p.roll_(x, r.radius);
 }
@@ -80,7 +80,7 @@ void _brakes(Pose p, double t, double at, [double k = 1]) {
   p.rear += 0.05 * k * g + spring(t, at + 0.08, -0.035 * k, 2.6, 5);
 }
 
-final _battle = <Act>[
+final battleActs = <Act>[
   // ------------------------------------------------- in and out, waiting
   _act(
     'battle_enter',
@@ -350,7 +350,7 @@ final _battle = <Act>[
       const up = 0.8, land = 1.5;
       p.heave = -0.09 * _on(t, 0.15, up, 0.4);
       p.y = hop(t, up, land - up, 1.15);
-      p.heave = _droop * _on(t, up, land, 0.06);
+      p.heave = wheelDroop * _on(t, up, land, 0.06);
       p.front +=
           0.12 * _on(t, up, up + 0.35, 0.1) -
           0.05 * _on(t, up + 0.35, land, 0.1);
@@ -828,7 +828,7 @@ final _battle = <Act>[
       p.spinR = -50.0 * g * t;
       p.y = hop(t, up, land - up, 1.7);
       p.yaw = key(t, [(up, 0, E.lin), (land, 4 * math.pi, E.io)]);
-      p.heave = _droop * _on(t, up, land, 0.06);
+      p.heave = wheelDroop * _on(t, up, land, 0.06);
       p.heave =
           -0.08 * _on(t, up - 0.25, up, 0.12) + spring(t, land, -0.13, 3, 5);
       final open = key(t, [
@@ -892,7 +892,8 @@ final _battle = <Act>[
       ]);
       p.y = hop(t, over, down - over, 0.25);
       p.heave =
-          _droop * (1 - key(t, [(down - 0.05, 0, E.lin), (down, 1, E.lin)]));
+          wheelDroop *
+          (1 - key(t, [(down - 0.05, 0, E.lin), (down, 1, E.lin)]));
       p.steer = 0.5 * (1 - key(t, [(cough, 0, E.lin), (down, 1, E.io)]));
       p.roll += spring(t, down, -0.09, 2.6, 4);
       p.heave = spring(t, down, -0.09, 3, 5);
@@ -939,7 +940,8 @@ final _battle = <Act>[
       p.heave = -0.13 * _on(t, up - 0.3, up, 0.15);
       p.y = hop(t, up, land - up, 0.95);
       p.yaw = key(t, [(up, 0, E.lin), (land, 2 * math.pi, E.io)]);
-      p.heave = _droop * _on(t, up, land, 0.06) + spring(t, land, -0.11, 3, 6);
+      p.heave =
+          wheelDroop * _on(t, up, land, 0.06) + spring(t, land, -0.11, 3, 6);
       final open = _on(t, up + 0.08, 3.1, 0.15);
       _arms(p, open);
       _mouth(p, 0.7 * open);

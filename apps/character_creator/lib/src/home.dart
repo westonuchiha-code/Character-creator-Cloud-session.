@@ -1461,6 +1461,17 @@ List<MenuPage> creatorMenuPages(
           onStep: (_) =>
               settings.set(carDamageSetting, !settings.get(carDamageSetting)),
         ),
+      // (A car's feelings and moves as clips in its .glb. EXPORTS.md,
+      // Cars: Feelings and moves.)
+      if (subject == SubjectKind.cars)
+        MenuEntry(
+          'carActs',
+          Icons.mood,
+          'Feelings in .glb',
+          value: () => settings.get(carActsSetting) ? 'On' : 'Off',
+          onStep: (_) =>
+              settings.set(carActsSetting, !settings.get(carActsSetting)),
+        ),
       // (Other colour sets of it in its .glb, for a game's enemy and NPC
       // variants. EXPORTS.md, Colour variants.)
       if (subject == SubjectKind.character)
