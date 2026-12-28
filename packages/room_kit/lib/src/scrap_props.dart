@@ -1,19 +1,27 @@
 part of 'street_objects.dart';
 
 // The scrapyard's junk (group `Industrial`), four plain models with
-// colourways, made of the Car Creator's own parts (scrap_parts.g.dart:
-// its door, bonnet, wing, bumper and wheel, written by car_kit's
-// tool/scrap_parts_test.dart):
+// colourways, made of the Car Creator's own parts:
 //
-//   spHeapBig   a heap of scrapped car parts, 9 x 6 m, near 5 m high
-//   spHeap      a smaller one, 4 x 4 m, over a person's head
+//   spHeapBig   scrapped cars and their parts in a heap, 9 x 6 m, 3.5 m
+//               high
+//   spHeap      a smaller one over one flattened car, 4 x 4 m, over a
+//               person's head
 //   spPanels    doors and bonnets sorted in piles, more leaning on them
 //   spTyres     stacks of old tyres, the tallest over a person's head
 //
-// Three paints a model (body, trim, accent), bare steel (metal) and
-// rubber; the tyres are all bare rubber until a colourway paints them. A heap is a dark mound with parts lying all over it, so there
-// is no hole to see through and nothing hangs in the air.
+// The heaps are piled up by car_kit's tool/scrap_heaps_test.dart from
+// nine cars, each in its own paint, beat up, damaged or wrecked, every
+// part lying on what is under it, with its own painted picture: dents,
+// scrapes, rust and dirt (scrap_heaps.g.dart). A colourway repaints six
+// of the nine.
+//
+// The panels are plain coloured shapes (scrap_parts.g.dart, written by
+// car_kit's tool/scrap_parts_test.dart) in three paints (body, trim,
+// accent), bare steel (metal) and rubber; the tyres are all bare rubber
+// until a colourway paints them.
 
+const _spEarth = 0xFF5E4833;
 const _spA = 0xFFE0A81E, _spB = 0xFF2A8C86, _spC = 0xFFB8443A;
 const _spSteel = 0xFF8E9298, _spPale = 0xFFD8D4C8;
 const _spRubber = 0xFF26262A, _spCore = 0xFF3E3632;
@@ -136,157 +144,100 @@ class _Scrap {
   }
 }
 
-/// The turn that takes [from] to [to] (unit vectors).
-Quaternion _spArc(Vector3 from, Vector3 to) {
-  final c = from.cross(to), d = from.dot(to);
-  if (c.length < 1e-6) {
-    return d > 0
-        ? Quaternion.identity()
-        : Quaternion.axisAngle(Vector3(1, 0, 0), math.pi);
-  }
-  return Quaternion.axisAngle(c.normalized(), math.atan2(c.length, d));
-}
+/// A heap of real scrapped car parts (scrap_heaps.g.dart, written by
+/// car_kit's tool/scrap_heaps_test.dart): its pictures, one a car's paint
+/// and one for all the rest, each with the triangles on it, and the bare
+/// earth it lies on.
+class ScrapHeap {
+  ScrapHeap(this.pages, this.earth);
 
-/// A heap [rx] by [rz] (half its size) and about [h] high, of [n] parts.
-void _spMound(ShapeKit k, double rx, double rz, double h, int n, int seed) {
-  final rnd = math.Random(seed);
-  final out = _Scrap();
-  // (Two humps, so it is a heap and not a cone.)
-  final hump = 0.3 * rx;
-  double top(double x, double z) {
-    double one(double cx, double cz, double hh, double s) {
-      final dx = (x - cx) / (rx * s), dz = (z - cz) / (rz * s);
-      final d = math.sqrt(dx * dx + dz * dz);
-      return d >= 1 ? 0 : hh * (1 - math.pow(d, 1.5));
+  /// Width, height, texels (15-bit) and triangles (a corner: x, y, z in
+  /// fifths of a millimetre, then its place on the picture in 32nds of a
+  /// texel; both zlib, then base64), by picture.
+  final List<(int, int, String, String)> pages;
+
+  /// Millimetres, nine a triangle.
+  final List<int> earth;
+
+  static Uint8List _open(String data) =>
+      Uint8List.fromList(zlib.decode(base64Decode(data)));
+
+  /// Its pictures by id, [name] first.
+  Map<String, RoomTexture> textures(String name) => {
+    for (final (i, (w, h, px, _)) in pages.indexed)
+      '$name$i': RoomTexture.made('$name$i', w, h, () {
+        final c = _open(px).buffer.asUint16List();
+        int up(int v) => (v & 31) * 255 ~/ 31;
+        return Uint32List.fromList([
+          for (final v in c)
+            0xFF000000 | up(v >> 10) << 16 | up(v >> 5) << 8 | up(v),
+        ]);
+      }),
+  };
+
+  void into(ShapeKit k, String name) {
+    for (final (i, (w, h, _, data)) in pages.indexed) {
+      final d = _open(data).buffer.asInt16List();
+      final n = d.length ~/ 5;
+      final pos = Float32List(n * 3), uv = Float32List(n * 2);
+      for (var c = 0; c < n; c++) {
+        for (var a = 0; a < 3; a++) {
+          pos[c * 3 + a] = d[c * 5 + a] / 5000;
+        }
+        uv[c * 2] = d[c * 5 + 3] / 32 / w;
+        uv[c * 2 + 1] = d[c * 5 + 4] / 32 / h;
+      }
+      k.mesh(
+        _flatMesh(pos, uv),
+        0xFFFFFFFF,
+        tex: '$name$i',
+        map: const TexMap.mesh(),
+      );
     }
-
-    return math.max(
-      one(-hump * 0.5, 0, h, 0.84),
-      one(hump * 1.4, 0.06 * rz, h * 0.68, 0.6),
+    final pos = Float32List.fromList([for (final v in earth) v / 1000]);
+    k.mesh(
+      _flatMesh(
+        pos,
+        Float32List.fromList([
+          for (var c = 0; c < pos.length; c += 3) ...[pos[c], pos[c + 2]],
+        ]),
+      ),
+      _spEarth,
+      tex: _tex('np_rock'),
+      map: const TexMap.mesh(),
     );
   }
-
-  Vector3 normal(double x, double z) {
-    const e = 0.08;
-    return Vector3(
-      (top(x - e, z) - top(x + e, z)) / (2 * e),
-      1,
-      (top(x, z - e) - top(x, z + e)) / (2 * e),
-    )..normalize();
-  }
-
-  // The mound itself.
-  const cols = 10, rows = 8;
-  Vector3 g(int i, int j) {
-    final x = (i / cols * 2 - 1) * rx * 0.92,
-        z = (j / rows * 2 - 1) * rz * 0.92;
-    return Vector3(x, math.max(0, top(x, z) - 0.12), z);
-  }
-
-  for (var i = 0; i < cols; i++) {
-    for (var j = 0; j < rows; j++) {
-      final a = g(i, j), b = g(i + 1, j), c = g(i + 1, j + 1), d = g(i, j + 1);
-      if (a.y + b.y + c.y + d.y <= 0) continue;
-      out
-        ..tri(_spCore, a, d, c)
-        ..tri(_spCore, a, c, b);
-    }
-  }
-  // The parts, evenly over it (a sunflower's spread), lying the way it
-  // slopes, each a little askew.
-  const kinds = [
-    'door', 'bonnet', 'tyre', 'wing', 'door', 'bumper', 'bonnet', 'tyre',
-    'door', 'wing', 'bonnet', 'bumper', 'door', 'bonnet', 'wheel', //
-  ];
-  const paints = [_spA, _spB, _spC, _spA, _spSteel, _spB, _spPale];
-  for (var i = 0; i < n; i++) {
-    final f = math.sqrt((i + 0.5) / n) * 0.97;
-    final a = i * 2.39996 + rnd.nextDouble() * 0.3;
-    final x = math.cos(a) * f * (rx - 0.35), z = math.sin(a) * f * (rz - 0.35);
-    final kind = kinds[i % kinds.length];
-    final paint = paints[rnd.nextInt(paints.length)];
-    final up =
-        (normal(x, z) +
-              Vector3(
-                    rnd.nextDouble() - 0.5,
-                    rnd.nextDouble() * 0.3,
-                    rnd.nextDouble() - 0.5,
-                  ) *
-                  0.4)
-          ..normalize();
-    // (Its flat side: a door's, a wing's and a wheel's is z, a bonnet's
-    // and a tyre's y; a bumper lies on its back.)
-    final flat = switch (kind) {
-      'bonnet' || 'tyre' => Vector3(0, 1, 0),
-      'bumper' => Vector3(1, 0, 0),
-      _ => Vector3(0, 0, 1),
-    };
-    final q =
-        _spArc(flat, up) *
-        Quaternion.axisAngle(flat, rnd.nextDouble() * 2 * math.pi);
-    // (Its low corner in the heap, or on the ground at the foot.)
-    final at = Vector3(x, top(x, z), z) + up * (rnd.nextDouble() * 0.2);
-    var low = double.infinity;
-    final m = Matrix4.compose(at, q, Vector3.all(1));
-    if (kind != 'tyre') {
-      final (corners, _) = scrapParts[kind]!;
-      for (var c = 0; c < corners.length; c += 3) {
-        low = math.min(
-          low,
-          m
-              .transform3(
-                Vector3(
-                  corners[c] / 1000,
-                  corners[c + 1] / 1000,
-                  corners[c + 2] / 1000,
-                ),
-              )
-              .y,
-        );
-      }
-    } else {
-      low = at.y - 0.31 * math.sqrt(1 - up.y * up.y) - 0.1 * up.y;
-    }
-    if (low < 0.01) at.y += 0.01 - low;
-    // (None reaches out of the heap's own ground.)
-    if (kind == 'tyre') {
-      at
-        ..x = at.x.clamp(0.36 - rx, rx - 0.36)
-        ..z = at.z.clamp(0.36 - rz, rz - 0.36);
-    } else {
-      final (corners, _) = scrapParts[kind]!;
-      final placed = Matrix4.compose(at, q, Vector3.all(1));
-      var ox = 0.0, oz = 0.0;
-      for (var c = 0; c < corners.length; c += 3) {
-        final p = placed.transform3(
-          Vector3(
-            corners[c] / 1000,
-            corners[c + 1] / 1000,
-            corners[c + 2] / 1000,
-          ),
-        );
-        if (p.x.abs() - rx + 0.03 > ox.abs()) {
-          ox = p.x.sign * (p.x.abs() - rx + 0.03);
-        }
-        if (p.z.abs() - rz + 0.03 > oz.abs()) {
-          oz = p.z.sign * (p.z.abs() - rz + 0.03);
-        }
-      }
-      at
-        ..x -= ox
-        ..z -= oz;
-    }
-    if (kind == 'tyre') {
-      out.tyre(at, q);
-    } else {
-      out.part(kind, paint, at, q);
-    }
-  }
-  out.into(k);
 }
 
-void _spHeapBig(ShapeKit k) => _spMound(k, 4.5, 3, 4.4, 104, 5);
-void _spHeap(ShapeKit k) => _spMound(k, 2, 2, 1.9, 38, 9);
+/// Loose triangles, each with its own flat normal.
+Mesh _flatMesh(Float32List pos, Float32List uv) {
+  final nor = Float32List(pos.length);
+  for (var t = 0; t < pos.length; t += 9) {
+    Vector3 at(int i) => Vector3(pos[t + i], pos[t + i + 1], pos[t + i + 2]);
+    final f = (at(3) - at(0)).cross(at(6) - at(0));
+    if (f.length > 1e-12) f.normalize();
+    for (var i = 0; i < 9; i += 3) {
+      nor[t + i] = f.x;
+      nor[t + i + 1] = f.y;
+      nor[t + i + 2] = f.z;
+    }
+  }
+  return Mesh(
+    positions: pos,
+    normals: nor,
+    uvs: uv,
+    indices: Uint32List.fromList([for (var i = 0; i < pos.length ~/ 3; i++) i]),
+  );
+}
+
+/// The heaps' pictures (spread into roomTextures).
+final scrapTextures = <String, RoomTexture>{
+  ..._heapBig.textures('sp_big'),
+  ..._heapSmall.textures('sp_small'),
+};
+
+void _spHeapBig(ShapeKit k) => _heapBig.into(k, 'sp_big');
+void _spHeap(ShapeKit k) => _heapSmall.into(k, 'sp_small');
 
 /// Bonnets in one pile, doors in another, a few more leaning on them.
 void _spPanels(ShapeKit k) {
@@ -380,7 +331,7 @@ final scrapObjects = <RoomObjectType>[
     'Industrial',
     18,
     12,
-    4.9,
+    3.5,
     _spHeapBig,
   ),
   RoomObjectType('spHeap', 'Scrap heap', 'Industrial', 8, 8, 2.2, _spHeap),
@@ -411,9 +362,25 @@ const _spSlots = <ColourSlot>[
   ColourSlot('metal', [_spSteel]),
 ];
 
-const _scrapSlots = <String, List<ColourSlot>>{
-  'spHeapBig': _spSlots,
-  'spHeap': _spSlots,
+/// A heap's nine paints, three cars a slot: a colourway paints the first
+/// three slots and leaves the rest of the cars as they came.
+List<ColourSlot> _heapSlots(String name) => [
+  for (final (slot, cars) in const [
+    ('body', [2, 5]),
+    ('trim', [1, 8]),
+    ('accent', [0, 3]),
+    ('metal', [4, 6, 7]),
+  ])
+    ColourSlot(
+      slot,
+      const [_spSteel],
+      textures: {for (final c in cars) '$name$c'},
+    ),
+];
+
+final _scrapSlots = <String, List<ColourSlot>>{
+  'spHeapBig': _heapSlots('sp_big'),
+  'spHeap': _heapSlots('sp_small'),
   'spPanels': _spSlots,
   'spTyres': [
     ColourSlot('body', [_spRubber]),

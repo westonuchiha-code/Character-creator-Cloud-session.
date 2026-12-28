@@ -2634,7 +2634,7 @@ straight away.
 **Ready-made boss battle place: The scrapyard.** Also in Load >
 Ready-made: a 64 m × 64 m fenced yard for a boss fight, made from things
 the creator already has. A worn asphalt pad in the dirt; heaps of scrapped
-car parts up to 5 m high behind the boss and down both sides, stacks of
+cars and their parts up to 3.5 m high behind the boss and down both sides, stacks of
 old tyres taller than a person, piles of doors and bonnets, junk rolled
 off the heaps at their feet; six wrecked cars from the Car Creator, each
 a different body; shipping containers along the sides, the
@@ -2661,8 +2661,9 @@ room for a parked vehicle, and its own camera.
   beamed ceiling, a row of pillars, tables and benches, an open archway at
   each end. The fight runs along the hall.
 The huge enemy's spot and the vehicle's place come with these set-ups and
-are saved and exported with them; the Battle page moves only the party,
-the enemies and the camera.
+are saved and exported with them. On the Battle page all of it can be
+changed: the party, the enemies, the huge enemy, the parked vehicles and
+the camera.
 
 **Ready-made outdoor areas: Beach town and Snowy mountain town.** Also
 in Load > Ready-made. Beach town is the Lakeside edge of town with its
