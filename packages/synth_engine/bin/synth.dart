@@ -9,6 +9,8 @@ dart run synth_engine:synth <sound.json> [more.json ...] [options]
   --out FILE|FOLDER    where the WAV goes (default: beside the sound file)
   --notes "C3 E3@0.5:2:0.9"  note, @start s, :length s, :velocity (0 to 1)
   --set filter.cutoff=900    change a control (as often as you like)
+  --link "velocity>echo.mix=0.4"  let something move a control (also
+                       "lfo1*wheel>filter.cutoff=0.3": as far as the wheel lets it)
   --recording FILE     use this WAV as its recording
   --bits 24            24 bit instead of 16
 dart run synth_engine:synth --measure <file.wav>   measure any WAV
@@ -17,6 +19,7 @@ pitch, brightness. Leaves with an error if a sound file has a mistake.''';
 
 void main(List<String> args) {
   final files = <String>[], change = <String, String>{};
+  final links = <Map<String, Object?>>[];
   String? out, notes, recording;
   var bits = 16, measure = false;
   for (var i = 0; i < args.length; i++) {
@@ -40,6 +43,16 @@ void main(List<String> args) {
         final kv = next().split('=');
         if (kv.length != 2) _stop('--set control=value');
         change[kv[0]] = kv[1];
+      case '--link':
+        final m = RegExp(r'^(\w+)(?:\*(\w+))?>([\w.]+)=(-?[\d.]+)$')
+            .firstMatch(next());
+        if (m == null) _stop('--link "from>control=amount"');
+        links.add({
+          'from': m[1],
+          'to': m[3],
+          'by': num.tryParse(m[4]!) ?? _stop('--link: ${m[4]} is no number'),
+          'through': ?m[2],
+        });
       default:
         if (args[i].startsWith('--')) _stop('no option ${args[i]}\n$_help');
         files.add(args[i]);
@@ -64,6 +77,7 @@ void main(List<String> args) {
             : num.tryParse(e.value) ??
                   _stop('${e.key}: ${e.value} is no number');
       }
+      if (links.isNotEmpty) j['links'] = [...?j['links'] as List?, ...links];
       final p = Patch.fromText(jsonEncode(j));
       final wav =
           recording ??

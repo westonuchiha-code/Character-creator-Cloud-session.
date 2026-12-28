@@ -42,10 +42,36 @@ exact number. The arrow at the top undoes your last changes.
   note.
 - **Motion**: two slow or fast wobbles for pitch, filter, loudness and
   more.
+- **Connections**: lets anything move anything (below).
 - **Recording**: your own sounds (below).
 - **Effects**: overdrive, tone, ensemble, phaser, echo, reverb.
 - **Voice**: volume, how many notes sound at once, unison (several
   copies stacked for a big sound), glide, drift.
+
+## Connections
+
+A connection lets one thing turn a knob for you while you play. How hard
+you press a key can change the echo; a wobble can sweep the reverb; the
+mod wheel can open anything you like.
+
+- On **Connections**, press **Add a connection**, choose what does the
+  moving, then what it should move. Or hold a finger on any knob and
+  choose **Let something move it**.
+- The slider says how far, and which way: right turns the knob up, left
+  turns it down. Under it you read from where to where it goes.
+- **Always** can be changed to something else that decides how much. With
+  the mod wheel there, nothing happens until you push the wheel up.
+- A thin violet line on a knob shows that something moves it, and how far.
+- **Touch** is how hard a key is pressed. On the screen's keys, press
+  near the bottom of a key for hard and near the top for soft.
+
+What can do the moving: the three envelopes, both wobbles, touch, which
+key it is, the mod wheel, the bender, a slow wander, and chance (another
+value on every note). Echo, reverb, the other effects and the volume are
+shared by all the notes, so they follow the last note you played.
+
+**Voice** has **Wheel vibrato** (turn it to 0 to keep the wheel for other
+things) and **Tune**, which moves the whole sound up or down.
 
 ## Your own recordings
 

@@ -121,6 +121,37 @@ class SynthController extends ChangeNotifier {
     if (v.keys.any(Recording.controls.contains)) _makeReady();
   }
 
+  // --- what moves what
+
+  List<Link> get links => _patch.links;
+
+  void _setLinks(List<Link> l) {
+    _remember();
+    _change(_patch.copyWith(links: l));
+  }
+
+  void addLink(Link l) {
+    if (links.length < Link.most) _setLinks([...links, l]);
+  }
+
+  void setLink(int i, Link l) {
+    if (links[i] != l) _setLinks([...links]..[i] = l);
+  }
+
+  void removeLink(int i) => _setLinks([...links]..removeAt(i));
+
+  /// Turns how far a link goes; one drag is one step to undo, as with
+  /// [turn].
+  void turnLink(int i, double by) {
+    if (links[i].by == by) return;
+    final what = 'link $i';
+    if (_turning != what) _remember();
+    _turning = what;
+    _change(
+      _patch.copyWith(links: [...links]..[i] = links[i].copyWith(by: by)),
+    );
+  }
+
   void rename(String name) => _change(_patch.copyWith(name: name));
 
   void _remember() {

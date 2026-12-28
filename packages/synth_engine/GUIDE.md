@@ -27,6 +27,7 @@ It prints one line for each file:
     --out FILE or FOLDER      where the WAV goes
     --notes "C3 E3@0.5:2:0.9" play these: note, @start, :length, :velocity (0 to 1)
     --set filter.cutoff=900   try a change without editing the file; as many as you like
+    --link "wheel>filter.cutoff=0.4"  let something move a control; as many as you like
     --recording door.wav      use this WAV as its recording
     --bits 24                 24 bit instead of 16
     --measure any.wav         only measure a WAV
@@ -63,6 +64,41 @@ the loudness envelope (`amp`). `fenv` moves the filter, `menv` the pitch
 and more, `lfo1` and `lfo2` make things wobble. All notes together then
 go through `dirt`, `eq`, `phaser`, `echo`, `ensemble` and `room`, and a
 limiter that never lets it clip.
+
+## Anything can move anything
+
+    "links": [
+      {"from": "velocity", "to": "echo.mix", "by": 0.4},
+      {"from": "lfo1", "to": "filter.cutoff", "by": 0.2, "through": "wheel"}
+    ]
+
+A link turns a control as a hand on its knob would. `by` is how much of
+the knob's whole travel: 1 from one end to the other, below 0 the other
+way. It starts from where the control is set and stops at its ends.
+`through` is a second mover that decides how much gets through: above,
+the wobble is only heard once the wheel is up. Several links on one
+control add up; a sound can have 24.
+
+| `from` / `through` | goes | what it is |
+|---|---|---|
+| `amp` | 0 to 1 | Follows the loudness of the note. |
+| `fenv` | 0 to 1 | Follows the filter's envelope. |
+| `menv` | 0 to 1 | Follows the third envelope. |
+| `lfo1` | -1 to 1 | Back and forth with LFO 1. |
+| `lfo2` | -1 to 1 | Back and forth with LFO 2. |
+| `velocity` | 0 to 1 | How hard the key was pressed. |
+| `keys` | -1 to 1 | Nothing at C4, all the way at four octaves above, the other way below. |
+| `wheel` | 0 to 1 | The modulation wheel. |
+| `bend` | -1 to 1 | The pitch bender. |
+| `wander` | -1 to 1 | Slow and aimless, different for every note. |
+| `chance` | -1 to 1 | Different on every note. |
+
+Any control in the list below can be `to`, except switches and choices,
+`voice.notes`, `voice.unison`, `rec.root`, `rec.start`, `rec.end`, `rec.stretch`, `rec.loopStart`, `rec.loopEnd`, `rec.loopFade`, `rec.copies`. The effects and the volume belong to all notes together, so they
+follow the last note played. Links can move envelope times and the
+wobbles' own controls too. To use the wheel for something else than
+vibrato, set `voice.wheel` to 0; to bend the whole sound use
+`voice.tune`.
 
 ## Where to begin
 
@@ -116,6 +152,8 @@ Leave out what you don't need: a control that isn't in the file has its default.
 | `glide` | 0 to 5 seconds | 0 | Time to slide from the last note to the new one. |
 | `drift` | 0 to 1 | 0.3 | How much pitch, filter and envelopes wander from note to note, as warm hardware does. |
 | `bend` | 0 to 24 semitones, whole | 2 | What the pitch bender does at its end. |
+| `wheel` | 0 to 2 semitones | 0.35 | How much the modulation wheel shakes the pitch. 0 leaves the wheel free to move other things. |
+| `tune` | -24 to 24 semitones | 0 | Everything up or down together, recording and all. |
 | `velocity` | 0 to 1 | 0.5 | How much softer a soft key press is. |
 
 ### `osc1`: Oscillator 1

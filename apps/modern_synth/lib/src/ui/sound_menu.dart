@@ -18,6 +18,10 @@ const readySounds = {
   'glass_bell': 'Glass bell',
   'drifting_pad': 'Drifting pad',
   'growl_bass': 'Growl bass',
+  'touch_pluck': 'Touch pluck',
+  'speeding_wobble': 'Speeding wobble',
+  'restless_bells': 'Restless bells',
+  'moving_choir': 'Moving choir',
 };
 
 /// Everything the menu does. [context] is the panel's own.

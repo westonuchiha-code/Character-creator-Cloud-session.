@@ -26,6 +26,7 @@ const synthPages = [
   SynthPage('filter', 'Filter', Look.coral),
   SynthPage('env', 'Envelopes', Look.mint),
   SynthPage('motion', 'Motion', Look.violet),
+  SynthPage('links', 'Connections', Look.violet),
   SynthPage('rec', 'Recording', Look.sky),
   SynthPage('fx', 'Effects', Look.rose),
   SynthPage('voice', 'Voice', Look.pearl),

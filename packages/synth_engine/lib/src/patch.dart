@@ -2,6 +2,7 @@
 // it uses and the notes that show it off, as a readable text file.
 import 'dart:convert';
 
+import 'links.dart';
 import 'params.dart';
 
 /// A note to play: [key] (60 = C4), at [at] seconds for [length].
@@ -53,6 +54,7 @@ class Patch {
     this.about = '',
     Map<String, double>? values,
     this.recording,
+    this.links = const [],
     this.play = const [],
   }) : _values = {
          for (final e in (values ?? const <String, double>{}).entries)
@@ -69,6 +71,9 @@ class Patch {
   final String? recording;
   final List<PlayedNote> play;
 
+  /// What moves what (see [Link]).
+  final List<Link> links;
+
   double operator [](String id) => _values[id] ?? paramById[id]!.def;
 
   Patch copyWith({
@@ -76,12 +81,14 @@ class Patch {
     String? about,
     Map<String, double>? change,
     String? recording,
+    List<Link>? links,
     List<PlayedNote>? play,
   }) => Patch(
     name: name ?? this.name,
     about: about ?? this.about,
     values: {..._values, ...?change},
     recording: recording ?? this.recording,
+    links: links ?? this.links,
     play: play ?? this.play,
   );
 
@@ -102,6 +109,7 @@ class Patch {
       if (about.isNotEmpty) 'about': about,
       'recording': ?recording,
       ...out,
+      if (links.isNotEmpty) 'links': [for (final l in links) l.toJson()],
       if (play.isNotEmpty) 'play': [for (final n in play) n.toJson()],
     };
   }
@@ -126,6 +134,7 @@ class Patch {
         'name',
         'about',
         'recording',
+        'links',
         'play',
       }.contains(key)) {
         continue;
@@ -164,6 +173,20 @@ class Patch {
         values[id] = v;
       }
     }
+    final links = <Link>[];
+    final all = j['links'] ?? const [];
+    if (all is! List) bad('"links" is a list');
+    for (final l in all is List ? all : const []) {
+      if (links.length == Link.most) {
+        bad('a sound has at most ${Link.most} links');
+        break;
+      }
+      try {
+        links.add(Link.fromJson(l));
+      } on FormatException catch (e) {
+        bad(e.message);
+      }
+    }
     final play = <PlayedNote>[];
     for (final n in j['play'] as List? ?? const []) {
       final m = n as Map;
@@ -181,6 +204,7 @@ class Patch {
       about: '${j['about'] ?? ''}',
       values: values,
       recording: j['recording'] as String?,
+      links: links,
       play: play,
     );
   }

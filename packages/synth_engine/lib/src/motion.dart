@@ -77,7 +77,11 @@ class Lfo {
     _far = _dice.both();
   }
 
-  double next(double dt, int shape, double rate, double fade) {
+  /// Comes in again as slowly as it is told to.
+  void fadeAgain() => _age = 0;
+
+  /// Where it is at this moment.
+  double value(int shape, double fade) {
     final p = _phase;
     final v = switch (shape) {
       0 => math.sin(2 * math.pi * p),
@@ -93,6 +97,11 @@ class Lfo {
       5 => _from,
       _ => _from + (_to - _from) * p * p * (3 - 2 * p),
     };
+    return fade <= 0 ? v : v * math.min(1, _age / fade);
+  }
+
+  double next(double dt, int shape, double rate, double fade) {
+    final v = value(shape, 0);
     _phase += rate * dt;
     while (_phase >= 1) {
       _phase -= 1;
@@ -116,6 +125,8 @@ class Drift {
     _at = _dice.both() * 0.6;
     _pull = _at;
   }
+
+  double get now => _at;
 
   double next(double dt) {
     _pull += -_pull * dt * 0.7 + _dice.both() * math.sqrt(dt) * 1.1;

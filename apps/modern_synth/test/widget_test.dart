@@ -294,6 +294,109 @@ void main() {
     await b.close();
   });
 
+  testWidgets('connections: made, changed and taken away on their page, '
+      'each one step to undo', (tester) async {
+    final b = await openScreen(tester, phone);
+    final c = b.c;
+    Future<void> tap(String k) async {
+      await tester.ensureVisible(_key(k));
+      await tester.pumpAndSettle();
+      await tester.tap(_key(k));
+      await tester.pumpAndSettle();
+    }
+
+    await _goTo(tester, 'links');
+    await tap('link-add');
+    await tap('mover:velocity');
+    await tap('part:osc1');
+    expect(_key('to:osc1.level'), findsOneWidget);
+    // What can't be moved isn't offered.
+    expect(_key('to:osc1.wave'), findsNothing);
+    await tap('part:echo');
+    await tap('to:echo.mix');
+    expect(c.links, const [Link('velocity', 'echo.mix', 0.3)]);
+    expect(find.text('0.00 to 0.30'), findsOneWidget);
+    expect(find.text('Echo: Amount'), findsOneWidget);
+
+    await tester.drag(_key('link:0:by'), const Offset(80, 0));
+    await tester.pumpAndSettle();
+    expect(c.links.single.by, isNot(0.3));
+    c.undo();
+    await tester.pumpAndSettle();
+    expect(c.links.single.by, 0.3);
+
+    await tap('link:0:through');
+    await tap('mover:wheel');
+    expect(c.links.single.through, 'wheel');
+    await tap('link:0:novibrato');
+    expect(c['voice.wheel'], 0);
+    expect(_key('link:0:novibrato'), findsNothing);
+    await tap('link:0:through');
+    await tap('mover:none');
+    expect(c.links.single.through, isNull);
+    await tap('link:0:from');
+    await tap('mover:lfo2');
+    await tap('link:0:to');
+    await tap('part:filter');
+    await tap('to:filter.cutoff');
+    expect(c.links, const [Link('lfo2', 'filter.cutoff', 0.3)]);
+    // It is saved with the sound.
+    expect(c.patch.toText(), contains('"to": "filter.cutoff"'));
+    await tap('link:0:remove');
+    expect(c.links, isEmpty);
+    expect(_key('link:0:from'), findsNothing);
+    await b.close();
+  });
+
+  testWidgets('a knob\'s own window lets something move it, and the knob '
+      'shows how far', (tester) async {
+    final b = await openScreen(tester, phone);
+    final c = b.c;
+    await tester.longPress(
+      _dial(find.byKey(controlKey('filter.cutoff', 'main'))),
+    );
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(_key('move-this'));
+    await tester.pumpAndSettle();
+    await tester.tap(_key('move-this'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(_key('mover:lfo1'));
+    await tester.pumpAndSettle();
+    await tester.tap(_key('mover:lfo1'));
+    await tester.pumpAndSettle();
+    expect(c.links.single.to, 'filter.cutoff');
+    expect(_key('link:0:from'), findsOneWidget);
+    expect(_key('link:0:to'), findsNothing);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    KnobPainter painter(String id) =>
+        tester
+                .widget<CustomPaint>(
+                  find.descendant(
+                    of: find.byKey(controlKey(id, 'main')),
+                    matching: find.byWidgetPredicate(
+                      (w) => w is CustomPaint && w.painter is KnobPainter,
+                    ),
+                  ),
+                )
+                .painter!
+            as KnobPainter;
+    final (lo, hi) = painter('filter.cutoff').moved!;
+    expect(lo, lessThan(painter('filter.cutoff').u));
+    expect(hi, greaterThan(painter('filter.cutoff').u));
+    expect(painter('filter.resonance').moved, isNull);
+
+    // As many as there can be, and then no more are offered.
+    for (var i = 0; i < 40; i++) {
+      c.addLink(const Link('wheel', 'echo.mix', 0.1));
+    }
+    expect(c.links, hasLength(Link.most));
+    await _goTo(tester, 'links');
+    expect(_key('link-add'), findsNothing);
+    expect(tester.takeException(), isNull);
+    await b.close();
+  });
+
   testWidgets('the FM and wave pages: pictures of every choice, what each '
       'operator does, and a way to hear only this', (tester) async {
     final b = await openScreen(tester, phone);
@@ -517,7 +620,11 @@ void main() {
       ) async {
         final b = await openScreen(tester, size, textScale: letters);
         await giveRecording(b, knock());
-        b.c.setAll({'rec.loop': 2});
+        b.c
+          ..setAll({'rec.loop': 2})
+          ..addLink(const Link('wheel', 'filter.cutoff', 0.3, through: 'lfo1'))
+          ..addLink(const Link('amp', 'op6.sustain', -0.4))
+          ..addLink(const Link('chance', 'ensemble.rate', 0.1));
         for (final page in synthPages) {
           await _goTo(tester, page.id);
           expect(tester.takeException(), isNull, reason: page.id);

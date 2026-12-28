@@ -13,7 +13,10 @@ String guide() {
     File('tool/guide_intro.md')
         .readAsStringSync()
         .trimRight()
-        .replaceFirst('WIRINGS', _wirings()),
+        .replaceFirst('WIRINGS', _wirings())
+        .replaceFirst('MOST', '${Link.most}')
+        .replaceFirst('MOVERS', _movers())
+        .replaceFirst('FIXED', _fixed()),
   )..writeln('\n\n## Every control\n');
   b.writeln(
     'Leave out what you don\'t need: a control that isn\'t in the file has its '
@@ -39,6 +42,16 @@ String guide() {
   }
   return '${b.toString().trimRight()}\n';
 }
+
+String _movers() => [
+  for (final m in movers)
+    '| `${m.id}` | ${m.bothWays ? '-1 to 1' : '0 to 1'} | ${m.about} |',
+].join('\n');
+
+String _fixed() => [
+  for (final p in params)
+    if (p.choices == null && !Link.canMove(p)) '`${p.id}`',
+].join(', ');
 
 String _wirings() => [
   for (final (i, w) in fmWiring.indexed)

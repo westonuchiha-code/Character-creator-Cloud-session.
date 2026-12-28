@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:fx_kit/fx_kit.dart';
 
 import 'filter.dart';
+import 'links.dart';
 import 'motion.dart';
 import 'oscillator.dart';
 import 'params.dart';
@@ -54,6 +55,69 @@ class Settings {
     now.setAll(0, from == null ? _to : from.now);
     _moving = from != null;
     if (_moving) slide(0);
+    // A link that was there slides on from where it was, a new one comes
+    // in from nothing and one taken away goes out to it.
+    final were = [...?from?._links];
+    for (final l in p.links) {
+      final i = were.indexWhere((w) => w.same(l));
+      final was = i < 0 ? null : were.removeAt(i);
+      _links.add(_Moving(l, from == null ? l.by : was?.by ?? 0)..to = l.by);
+    }
+    for (final w in were) {
+      if (w.by != 0) _links.add(_Moving(w.link, w.by)..to = 0);
+    }
+    _sort();
+  }
+
+  final _links = <_Moving>[];
+
+  /// The controls the links turn: for each note by itself, and for all
+  /// notes together.
+  List<int> _turnedEach = const [], _turnedAll = const [];
+
+  void _sort() {
+    final each = {
+      for (final l in _links)
+        if (!_isShared(l.place) || _isLfo(l.place)) l.place,
+    };
+    final all = {
+      for (final l in _links)
+        if (_isShared(l.place)) l.place,
+    };
+    _turnedEach = [...each];
+    _turnedAll = [...all];
+  }
+
+  static bool _isLfo(int i) => params[i].section.startsWith('lfo');
+
+  /// Whether control [i] belongs to all notes together: the effects, the
+  /// volume, and the wobbles as the effects see them.
+  static bool _isShared(int i) =>
+      _isLfo(i) ||
+      i == _pVolume ||
+      const {
+        'dirt',
+        'eq',
+        'ensemble',
+        'phaser',
+        'echo',
+        'room',
+      }.contains(params[i].section);
+
+  bool get linked => _links.isNotEmpty;
+
+  /// Turns the controls in [x] as the links say, with everything that
+  /// moves where [felt] has it.
+  void turn(Float64List x, Float64List felt, {required bool all}) {
+    final which = all ? _turnedAll : _turnedEach;
+    for (final i in which) {
+      var turn = 0.0;
+      for (final l in _links) {
+        if (l.place != i) continue;
+        turn += l.by * felt[l.from] * (l.through < 0 ? 1 : felt[l.through]);
+      }
+      if (turn != 0) x[i] = Link.moved(params[i], x[i], turn);
+    }
   }
 
   final Float64List _to;
@@ -80,6 +144,17 @@ class Settings {
 
   /// Moves [now] a share [k] of the way to the knobs.
   void slide(double k) {
+    var gone = false;
+    for (final l in _links) {
+      final d = l.to - l.by;
+      if (d == 0) continue;
+      l.by = d.abs() < 1e-5 ? l.to : l.by + d * k;
+      if (l.by == 0 && l.to == 0) gone = true;
+    }
+    if (gone) {
+      _links.removeWhere((l) => l.by == 0 && l.to == 0);
+      _sort();
+    }
     if (!_moving) return;
     var far = false;
     for (var i = 0; i < now.length; i++) {
@@ -94,6 +169,23 @@ class Settings {
     }
     _moving = far;
   }
+}
+
+/// A [Link] at work, sliding to how far it was set.
+class _Moving {
+  _Moving(this.link, this.by)
+    : place = Settings.at(link.to),
+      from = _mover(link.from),
+      through = link.through == null ? -1 : _mover(link.through!);
+
+  final Link link;
+  final int place, from, through;
+  double by, to = 0;
+
+  bool same(Link l) =>
+      l.from == link.from && l.to == link.to && l.through == link.through;
+
+  static int _mover(String id) => movers.indexWhere((m) => m.id == id);
 }
 
 final _pWave = [for (var i = 1; i < 4; i++) Settings.at('osc$i.wave')];
@@ -111,6 +203,7 @@ final _pDetune = Settings.at('voice.detune');
 final _pSpread = Settings.at('voice.spread');
 final _pGlide = Settings.at('voice.glide'),
     _pDrift = Settings.at('voice.drift');
+final _pTune = Settings.at('voice.tune'), _pWheel = Settings.at('voice.wheel');
 final _pBend = Settings.at('voice.bend'), _pVel = Settings.at('voice.velocity');
 final _pType = Settings.at('filter.type'), _pCut = Settings.at('filter.cutoff');
 final _pRes = Settings.at('filter.resonance');
@@ -413,12 +506,39 @@ class RecordingSource implements Source {
 
 double hz(double key) => 440 * math.pow(2, (key - 69) / 12).toDouble();
 
-/// What moves inside a voice, by its place in [Voice.moves]. The fixed
-/// routes below read these; a modulation matrix would read the same.
+/// What moves inside a voice, by its place in [Voice.moves], in the order
+/// of [movers]. The fixed routes below read these, and so do the links.
 abstract final class Moves {
   static const amp = 0, filter = 1, third = 2, lfo1 = 3, lfo2 = 4;
   static const velocity = 5, keys = 6, wheel = 7, bend = 8, wander = 9;
   static const chance = 10, count = 11;
+
+  /// Writes what the links feel of [m] into [felt]: the same, except that
+  /// what jumps eases away and in again, by way of [half], [k] a step, so
+  /// that nothing it moves clicks.
+  static void feel(
+    Float64List m,
+    Float64List half,
+    Float64List felt,
+    double k, {
+    required bool jumps1,
+    required bool jumps2,
+  }) {
+    for (var i = 0; i < count; i++) {
+      final x = i == keys ? (m[i] / 4).clamp(-1.0, 1.0) : m[i];
+      final jumps = switch (i) {
+        lfo1 => jumps1,
+        lfo2 => jumps2,
+        velocity || wheel || bend || keys || chance => true,
+        _ => false,
+      };
+      half[i] = jumps ? half[i] + (x - half[i]) * k : x;
+      felt[i] = jumps ? felt[i] + (half[i] - felt[i]) * k : x;
+    }
+  }
+
+  /// Whether a wobble of this shape has steps in it.
+  static bool jumps(double shape) => shape > 1.5 && shape < 5.5;
 }
 
 /// One note sounding.
@@ -453,6 +573,7 @@ class Voice {
 
   /// What moves in this voice, as of the last step (see [Moves]).
   final moves = Float64List(Moves.count);
+  final _half = Float64List(Moves.count), _felt = Float64List(Moves.count);
 
   double get dt => step * 2 / rate;
 
@@ -481,6 +602,8 @@ class Voice {
     int n,
     double velocity, {
     double? from,
+    double bend = 0,
+    double wheel = 0,
     bool legato = false,
   }) {
     set = s;
@@ -503,6 +626,22 @@ class Voice {
       l.start(restart: now[_pLfo[i] + 3] > 0.5);
     }
     _wander.start();
+    if (s.linked) {
+      // Everything that moves is where it starts, so that the note begins
+      // as it means to go on.
+      final m = moves;
+      m[Moves.velocity] = velocity;
+      m[Moves.wheel] = wheel;
+      m[Moves.bend] = bend;
+      m[Moves.keys] = ((now[_pGlide] > 0 ? _slide : n) - 60) / 12;
+      m[Moves.wander] = _wander.now;
+      for (var i = 0; i < 2; i++) {
+        final p = _pLfo[i];
+        m[Moves.lfo1 + i] = _lfo[i].value(now[p].round(), now[p + 2]);
+      }
+      Moves.feel(m, _half, _felt, 1, jumps1: true, jumps2: true);
+      s.turn(now, _felt, all: false);
+    }
     for (final f in _ladder) {
       f.reset();
     }
@@ -547,6 +686,19 @@ class Voice {
   void add(Float64List outL, Float64List outR, double bend, double wheel) {
     final s = now..setAll(0, set.now);
     final d = dt, m = moves;
+    if (set.linked) {
+      if (age > 0) {
+        Moves.feel(
+          m,
+          _half,
+          _felt,
+          0.18,
+          jumps1: Moves.jumps(s[_pLfo[0]]),
+          jumps2: Moves.jumps(s[_pLfo[1]]),
+        );
+      }
+      set.turn(s, _felt, all: false);
+    }
     final loose = 1 + 0.06 * s[_pDrift] * m[Moves.chance];
     _times(amp, _pEnv[0], loose);
     _times(_filterEnv, _pEnv[1], loose);
@@ -569,18 +721,20 @@ class Voice {
       level *= 1 - s[p + 7] * (0.5 - 0.5 * x);
       pan += x * s[p + 8];
     }
-    pitch += wheel * 0.35 * math.sin(age * d * 2 * math.pi * 5.4);
+    pitch += wheel * s[_pWheel] * math.sin(age * d * 2 * math.pi * 5.4);
     age++;
     final glide = s[_pGlide];
     _slide = glide <= 0
         ? note.toDouble()
         : _slide + (note - _slide) * (1 - math.exp(-d * 4 / glide));
-    moved = pitch + bend * s[_pBend] + s[_pMpitch] * third;
+    moved = pitch + bend * s[_pBend] + s[_pMpitch] * third + s[_pTune];
     key = _slide + moved;
     m[Moves.keys] = (_slide - 60) / 12;
 
     _l.fillRange(0, _over, 0);
-    var two = false;
+    // Once apart, left and right stay apart: a pan or width that is moved
+    // through the middle would cut one of them short.
+    var two = _two;
     for (final x in sources) {
       if (x.wide(this)) two = true;
     }
@@ -724,6 +878,19 @@ class Synth {
   Patch _patch = Patch(name: 'Init');
   Recording? _recording;
   late Settings _set = Settings(_patch, null);
+
+  /// What the links do to what all notes share: the controls as they turn
+  /// them, and what moves them. The wobbles run on by themselves here, so
+  /// that an echo or a reverb goes on moving after the last note.
+  final _all = Float64List(params.length);
+  final _moves = Float64List(Moves.count);
+  final _half = Float64List(Moves.count), _felt = Float64List(Moves.count);
+  final _own = Dice(4099);
+  late final _lfo = [
+    Lfo(_own)..start(restart: true),
+    Lfo(_own)..start(restart: true),
+  ];
+  Voice? _newest;
   final _held = <int>[];
   double _lastKey = -1, _volume = -1;
   int _count = 0;
@@ -756,7 +923,7 @@ class Synth {
   /// Sets tone, phaser and echo to where their controls are now. One that
   /// does nothing is left out, and starts empty when it comes back.
   void _tune() {
-    final s = _set.now;
+    final s = _shared;
     var same = true;
     for (var i = 0; i < _pChain.length; i++) {
       if (_tuned[i] == s[_pChain[i]]) continue;
@@ -812,12 +979,64 @@ class Synth {
     ]);
   }
 
+  /// The controls that all notes share, as they are this step.
+  Float64List get _shared =>
+      _set._turnedAll.isEmpty || !_turned ? _set.now : _all;
+  bool _turned = false;
+
+  /// Moves what all notes share, as the last note played has it.
+  void _turnShared() {
+    if (_set._turnedAll.isEmpty) {
+      _turned = false;
+      return;
+    }
+    final m = _moves, s = _set.now, was = _turned ? _all : s;
+    final last = _newest;
+    if (last != null) {
+      final x = last.moves;
+      for (final i in const [
+        Moves.amp, Moves.filter, Moves.third, Moves.velocity, //
+        Moves.keys, Moves.wander, Moves.chance,
+      ]) {
+        m[i] = x[i];
+      }
+      if (last.idle) m[Moves.amp] = m[Moves.filter] = m[Moves.third] = 0;
+    }
+    m[Moves.wheel] = wheel;
+    m[Moves.bend] = _bendNow;
+    for (var i = 0; i < 2; i++) {
+      final p = _pLfo[i];
+      m[Moves.lfo1 + i] = _lfo[i].next(
+        step / rate,
+        was[p].round(),
+        was[p + 1],
+        was[p + 2],
+      );
+    }
+    // The next note's envelopes and touch begin somewhere else, so all of
+    // it is drawn out here; from silence there is nothing to draw it from.
+    final k = _quiet ? 1.0 : 1 - math.exp(-step / (rate * 0.005));
+    for (var i = 0; i < Moves.count; i++) {
+      final x = i == Moves.keys ? (m[i] / 4).clamp(-1.0, 1.0) : m[i];
+      _half[i] += (x - _half[i]) * k;
+      _felt[i] += (_half[i] - _felt[i]) * k;
+    }
+    _quiet = false;
+    _all.setAll(0, s);
+    _set.turn(_all, _felt, all: true);
+    _turned = true;
+  }
+
+  bool _quiet = true;
+
   void noteOn(int key, double velocity) {
     _held
       ..remove(key)
       ..add(key);
     final most = _patch['voice.notes'].round();
-    final from = _patch['voice.glide'] > 0 && _lastKey >= 0 ? _lastKey : null;
+    final from = (_patch['voice.glide'] > 0 || _set.linked) && _lastKey >= 0
+        ? _lastKey
+        : null;
     _lastKey = key.toDouble();
     if (most == 1) {
       for (final v in _voices) {
@@ -848,8 +1067,13 @@ class Synth {
       _voices,
     )..sort((a, b) => a.amp.value.compareTo(b.amp.value))).first;
     free
-      ..start(_set, key, velocity, from: from)
+      ..start(_set, key, velocity, from: from, bend: _bendNow, wheel: wheel)
       ..order = _count++;
+    _newest = free;
+    for (var i = 0; i < 2; i++) {
+      if (_set.now[_pLfo[i] + 3] > 0.5) _lfo[i].start(restart: true);
+      _lfo[i].fadeAgain();
+    }
   }
 
   void noteOff(int key) {
@@ -879,7 +1103,6 @@ class Synth {
   /// of [step].
   void process(Float32List out, int frames) {
     assert(frames % step == 0);
-    final s = _set.now;
     for (var at = 0; at < frames; at += step) {
       _l.fillRange(0, _over, 0);
       _r.fillRange(0, _over, 0);
@@ -888,6 +1111,8 @@ class Synth {
       for (final v in _voices) {
         if (!v.idle) v.add(_l, _r, _bendNow, wheel);
       }
+      _turnShared();
+      final s = _shared;
       // Overdrive while still at twice the rate, where what it adds
       // above hearing can be taken off again.
       _dirt.process(_l, _r, _over, s[_pDirt], s[_pTone], rate * 2.0);
@@ -899,6 +1124,7 @@ class Synth {
       _chain.process(_bit, step);
       out.setRange(at * 2, (at + step) * 2, _bit);
     }
+    final s = _shared;
     _ensemble.process(out, frames, s[_pEns], s[_pEns + 1], s[_pEns + 2]);
     _room.process(
       out,

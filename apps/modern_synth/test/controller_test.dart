@@ -126,6 +126,8 @@ void main() {
     );
     await c.setRecording(await SynthController.read('door.wav', tone()));
     c.setAll({'osc1.level': 0, 'filter.cutoff': 2500, 'room.mix': 0.2});
+    final plain = await c.toWav(const [PlayedNote(60, 0, 0.5)]);
+    c.addLink(const Link('velocity', 'echo.mix', 0.5));
     const notes = [PlayedNote(60, 0, 0.5)];
     final info = await c.saveSound(
       locker,
@@ -140,6 +142,9 @@ void main() {
     expect(rec.existsSync(), isTrue);
     final same = render(p, recording: readWav(rec.readAsBytesSync()));
     expect(writeWav(same), wav);
+    // What moves what is in both files.
+    expect(p.links, c.links);
+    expect(wav, isNot(plain.$1));
     expect(says['clipped_samples'], 0);
     expect(says['peak_db']! as double, lessThan(0));
     expect((says['seconds']! as double), greaterThan(0.4));
@@ -149,6 +154,7 @@ void main() {
     expect(await c.openFrom(locker, info), isEmpty);
     expect(c['filter.cutoff'], 2500);
     expect(c.patch.name, 'Heavy door');
+    expect(c.links, const [Link('velocity', 'echo.mix', 0.5)]);
     expect(c.recording!.asset, isNotNull);
     // Saving again doesn't store the recording twice.
     await c.saveSound(locker, c.patch);

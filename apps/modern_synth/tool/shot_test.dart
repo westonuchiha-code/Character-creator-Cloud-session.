@@ -96,6 +96,7 @@ void main() {
       'filter',
       'env',
       'motion',
+      'links',
       'fx',
       'voice',
     ]) {
@@ -108,6 +109,8 @@ void main() {
           sound: switch (page) {
             'fm' => 'electric_piano',
             'morph' => 'drifting_pad',
+            'links' => 'speeding_wobble',
+            'filter' => 'speeding_wobble',
             _ => 'warm_pad',
           },
         );

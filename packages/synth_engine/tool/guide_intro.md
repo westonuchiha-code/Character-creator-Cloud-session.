@@ -27,6 +27,7 @@ It prints one line for each file:
     --out FILE or FOLDER      where the WAV goes
     --notes "C3 E3@0.5:2:0.9" play these: note, @start, :length, :velocity (0 to 1)
     --set filter.cutoff=900   try a change without editing the file; as many as you like
+    --link "wheel>filter.cutoff=0.4"  let something move a control; as many as you like
     --recording door.wav      use this WAV as its recording
     --bits 24                 24 bit instead of 16
     --measure any.wav         only measure a WAV
@@ -63,6 +64,31 @@ the loudness envelope (`amp`). `fenv` moves the filter, `menv` the pitch
 and more, `lfo1` and `lfo2` make things wobble. All notes together then
 go through `dirt`, `eq`, `phaser`, `echo`, `ensemble` and `room`, and a
 limiter that never lets it clip.
+
+## Anything can move anything
+
+    "links": [
+      {"from": "velocity", "to": "echo.mix", "by": 0.4},
+      {"from": "lfo1", "to": "filter.cutoff", "by": 0.2, "through": "wheel"}
+    ]
+
+A link turns a control as a hand on its knob would. `by` is how much of
+the knob's whole travel: 1 from one end to the other, below 0 the other
+way. It starts from where the control is set and stops at its ends.
+`through` is a second mover that decides how much gets through: above,
+the wobble is only heard once the wheel is up. Several links on one
+control add up; a sound can have MOST.
+
+| `from` / `through` | goes | what it is |
+|---|---|---|
+MOVERS
+
+Any control in the list below can be `to`, except switches and choices,
+FIXED. The effects and the volume belong to all notes together, so they
+follow the last note played. Links can move envelope times and the
+wobbles' own controls too. To use the wheel for something else than
+vibrato, set `voice.wheel` to 0; to bend the whole sound use
+`voice.tune`.
 
 ## Where to begin
 

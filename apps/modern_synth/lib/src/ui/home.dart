@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import '../controller.dart';
 import '../output.dart';
 import 'look.dart';
+import 'links_panel.dart';
 import 'pages.dart';
 import 'play_strip.dart';
 import 'recording_card.dart';
@@ -293,9 +294,14 @@ class _HomePageState extends State<HomePage> {
                         c: c,
                         page: _page,
                         short: short,
-                        lead: _page == 'rec'
-                            ? RecordingCard(c: c, recorder: widget.recorder)
-                            : null,
+                        lead: switch (_page) {
+                          'rec' => RecordingCard(
+                            c: c,
+                            recorder: widget.recorder,
+                          ),
+                          'links' => LinksPanel(c: c),
+                          _ => null,
+                        },
                       ),
                     );
                     return Column(

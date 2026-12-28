@@ -9,6 +9,7 @@ import 'package:synth_engine/synth_engine.dart';
 
 import '../controller.dart';
 import 'curves.dart';
+import 'links_panel.dart';
 import 'look.dart';
 import 'watch.dart';
 
@@ -111,16 +112,17 @@ class _ParamKnobState extends State<ParamKnob> {
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
               child: RepaintBoundary(
-                child: Watch<double>(
+                child: Watch<(double, (double, double)?)>(
                   on: c,
-                  pick: () => c[p.id],
+                  pick: () => (c[p.id], movedRange(c, p)),
                   builder: (context, v) => CustomPaint(
                     size: Size.square(widget.dial),
                     painter: KnobPainter(
-                      toUnit(p, v),
+                      toUnit(p, v.$1),
                       from,
                       widget.color,
                       _turning,
+                      moved: v.$2,
                     ),
                   ),
                 ),
@@ -184,12 +186,15 @@ class _NameAndValue extends StatelessWidget {
 }
 
 class KnobPainter extends CustomPainter {
-  KnobPainter(this.u, this.from, this.color, this.lit);
+  KnobPainter(this.u, this.from, this.color, this.lit, {this.moved});
 
   /// Where it points, 0 to 1, and where its lit arc begins.
   final double u, from;
   final Color color;
   final bool lit;
+
+  /// The ends something else moves it between.
+  final (double, double)? moved;
 
   static const _start = math.pi * 0.75, _sweep = math.pi * 1.5;
 
@@ -213,6 +218,19 @@ class KnobPainter extends CustomPainter {
       false,
       arc,
     );
+    if (moved case (final a, final b)) {
+      canvas.drawArc(
+        Rect.fromCircle(center: c, radius: r - 3.9),
+        _start + _sweep * a,
+        math.max(_sweep * (b - a), 0.05),
+        false,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2
+          ..strokeCap = StrokeCap.round
+          ..color = Look.violet,
+      );
+    }
     final cap = r - 6.5;
     canvas.drawCircle(
       c + const Offset(0, 2),
@@ -251,7 +269,11 @@ class KnobPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(KnobPainter old) =>
-      old.u != u || old.lit != lit || old.color != color || old.from != from;
+      old.u != u ||
+      old.lit != lit ||
+      old.color != color ||
+      old.from != from ||
+      old.moved != moved;
 }
 
 /// On or off.
@@ -638,6 +660,7 @@ class _ParamDialogState extends State<_ParamDialog> {
                   child: Text('Back to its default: ${showValue(p, p.def)}'),
                 ),
               ),
+            if (Link.canMove(p)) KnobLinks(c: c, param: p),
           ],
         ),
       ),
