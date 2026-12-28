@@ -17,11 +17,16 @@ class RBodyShape {
     this.seat = 0,
     this.thighs = 0,
     this.calves = 0,
+    this.abs = 0,
   });
 
   /// The waist (-1: a fifth narrower), the seat (how far the cheeks stand
   /// out), the thighs' and the calves' thickness.
   final double waist, seat, thighs, calves;
+
+  /// How much the stomach's muscles show on bare skin (-1: a smooth
+  /// stomach, 1: cut hard). Painted, so it moves no corner.
+  final double abs;
 
   /// The sliders' ids, in the order to show them, and their names.
   static const labels = {
@@ -29,6 +34,7 @@ class RBodyShape {
     'seat': 'Butt',
     'thighs': 'Thighs',
     'calves': 'Calves',
+    'abs': 'Abs',
   };
   static const min = -1.0, max = 1.0;
 
@@ -37,6 +43,7 @@ class RBodyShape {
     'seat': seat,
     'thighs': thighs,
     'calves': calves,
+    'abs': abs,
   };
 
   double operator [](String id) => values[id] ?? 0;
@@ -63,6 +70,7 @@ class RBodyShape {
       seat: v('seat'),
       thighs: v('thighs'),
       calves: v('calves'),
+      abs: v('abs'),
     );
   }
 
@@ -72,10 +80,11 @@ class RBodyShape {
       other.waist == waist &&
       other.seat == seat &&
       other.thighs == thighs &&
-      other.calves == calves;
+      other.calves == calves &&
+      other.abs == abs;
 
   @override
-  int get hashCode => Object.hash(waist, seat, thighs, calves);
+  int get hashCode => Object.hash(waist, seat, thighs, calves, abs);
 }
 
 /// How far the shared sliders reach on the low-poly figure: the base
@@ -262,6 +271,14 @@ V3 ps2Shaped(
         trunk *
         belly;
     z += on * 0.034 * s;
+  }
+  // (Seen from in front it is round too: widest a hand over the belt,
+  // the flanks coming in again under the chest and into the lap.)
+  if (belly > 0) {
+    final dy = y - (f.hipsY + 0.07 * s);
+    final on = rBell(dy, (dy > 0 ? 0.16 : 0.13) * s) * trunk * (1 - c.leg);
+    x *= 1 + (f.female ? 0.05 : 0.15) * belly * on;
+    if (z > 0) z *= 1 + (f.female ? 0.05 : 0.14) * belly * on;
   }
 
   // The thighs' own slider, and what the shared ones for the legs miss:

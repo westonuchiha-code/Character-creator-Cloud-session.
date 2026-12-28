@@ -124,13 +124,19 @@ class Ps2Picture {
 
   /// The picture of [model] with the face [look], [size] texels a side
   /// (512, or 256 for a console of the time). Kept: it is the same
-  /// however the body's sliders stand.
-  static Ps2Picture of(Ps2Model model, RFaceLook look, {int size = 512}) {
-    final key = '${model.sex.name} ${model.wear.paintKey} ${look.key} $size';
+  /// however the body's sliders stand, but for [abs] (`RBodyShape.abs`).
+  static Ps2Picture of(
+    Ps2Model model,
+    RFaceLook look, {
+    int size = 512,
+    double abs = 0,
+  }) {
+    final key =
+        '${model.sex.name} ${model.wear.paintKey} ${look.key} $size $abs';
     if (_made.length > 6) _made.clear();
     return _made.putIfAbsent(
       key,
-      () => Ps2Picture(size, _Ps2Painter(model, look).paint(size)),
+      () => Ps2Picture(size, (_Ps2Painter(model, look)..abs = abs).paint(size)),
     );
   }
 }
@@ -147,6 +153,9 @@ class _Ps2Painter {
   final RFaceLook look;
   final RFigure f;
   final RFacePainter face;
+
+  /// How much the stomach's muscles show (`RBodyShape.abs`).
+  double abs = 0;
 
   /// Whether it is the skirt's own picture that is painted.
   bool onSkirt = false;

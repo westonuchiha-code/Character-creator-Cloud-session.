@@ -5340,13 +5340,15 @@ A chooses, B closes):
   puts every slider back.
 - **Part by part**: **Neck length, Neck width, Torso width, Torso length,
   Bust, Belly, Hips, Arm thickness, Arm length, Hand size, Leg thickness,
-  Foot size, Muscle**, and four only these people have: **Waist, Butt,
-  Thighs, Calves**
+  Foot size, Muscle**, and five only these people have: **Waist, Butt,
+  Thighs, Calves, Abs**
   (-100 to +100). **Parts as measured** puts these back. Body types come
   from a few together. A game heroine: Legs 105%, Bust +75, Waist -55,
   Butt +30, Arm thickness -20. A slim skater: Head 108%, Build 92%,
   Bust -30, Hips -40. Curvy: Bust +80, Hips +80, Butt +90, Thighs +80.
-  Heavy: Build 112%, Belly and Waist up, Arm thickness +80.
+  Heavy: Build 112%, Belly and Waist up, Arm thickness +80, Abs -100.
+  **Abs** is how much the stomach's muscles show on bare skin: -100 is a
+  smooth stomach, +100 a hard six-pack.
 - **Face** (the view goes to the face): **Beard** (None, Goatee, Circle
   beard, Soul patch) and **Moustache** (Off / On). They are short,
   trimmed hair painted on the face, and they mix: a circle beard with the

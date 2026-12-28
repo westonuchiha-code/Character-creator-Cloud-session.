@@ -838,6 +838,7 @@ void main() {
         'hips': (f.hipsY - 0.1, f.hipsY - 0.03, side),
       };
       for (final id in [...RBodyShape.labels.keys, ...BodyTweaks.ids]) {
+        if (id == 'abs') continue; // (Painted: the test below.)
         final own = RBodyShape.labels.containsKey(id);
         final ends = <double>[];
         for (final v in const [-1.0, 1.0]) {
@@ -871,6 +872,36 @@ void main() {
       }
     });
   }
+
+  test('the Abs slider paints the stomach, is saved and is in the file', () {
+    for (final sex in RealisticSex.values) {
+      final d = RealisticDesign.fromJson({
+        'kind': 'character',
+        'version': 2,
+        'model': 'realistic',
+        'name': 'x',
+        'body': sex.name,
+        'outfit': sex == RealisticSex.male ? 'hoodie' : 'cropTank',
+        'top': 'none',
+      });
+      List<int> file(double v) {
+        final to = d.copyWith(shape: d.shape.withValue('abs', v));
+        final glb = exportRealisticBody(to, picture: 256, faces: false).glb;
+        expect(realisticGlbDesign(glb)!.shape.abs, v);
+        final low = RealisticBody.build(to).ps2!;
+        // (The body itself stays where it was.)
+        final (at, _) = low.place(to.spec, shape: to.shape, tweaks: to.tweaks);
+        final (own, _) = low.place(d.spec, shape: d.shape, tweaks: d.tweaks);
+        expect(at, own);
+        return Ps2Picture.of(low, to.face, size: 256, abs: v).rgba;
+      }
+
+      final plain = file(0), off = file(-1), hard = file(1);
+      expect(off, isNot(plain));
+      expect(hard, isNot(plain));
+      expect(file(0), plain);
+    }
+  });
 
   test('a design without an outfit is the earlier detailed body still', () {
     const d = RealisticDesign();

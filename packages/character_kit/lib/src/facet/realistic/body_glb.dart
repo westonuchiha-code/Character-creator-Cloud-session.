@@ -240,7 +240,12 @@ RealisticBodyExport exportRealisticBody(
   final low = body.ps2;
   final lowPicture = low == null
       ? null
-      : Ps2Picture.of(low, design.face, size: picture >= 512 ? 512 : 256);
+      : Ps2Picture.of(
+          low,
+          design.face,
+          size: picture >= 512 ? 512 : 256,
+          abs: design.shape.abs,
+        );
   final pics = low != null
       ? null
       : pictures != null &&

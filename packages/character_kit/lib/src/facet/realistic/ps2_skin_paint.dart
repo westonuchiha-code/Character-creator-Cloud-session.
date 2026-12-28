@@ -80,6 +80,9 @@ extension _SkinPaint on _Ps2Painter {
         0.1 * rBell(ax, 0.012) * rBell(y - nk + 0.034, 0.013);
   }
 
+  /// How deep the stomach's lines are cut, as [abs] says.
+  double get _cut => 1 + (abs > 0 ? 0.8 : 1.0) * abs;
+
   double _hisFront(_At p) {
     final ax = p.x.abs() / s, y = p.y, ch = f.chestY, hp = f.hipsY;
     var l = _collar(p.x.abs(), y);
@@ -102,6 +105,7 @@ extension _SkinPaint on _Ps2Painter {
     // The stomach: the line down it, three rows of soft blocks, the long
     // edge of them beside the flank.
     final top = ch - 0.05 * s, ny = hp + 0.056 * s;
+    final plain = l;
     final belly =
         rSmooth(ny - 0.03, ny + 0.02, y) * rSmooth(top + 0.02, top, y);
     l -=
@@ -127,12 +131,15 @@ extension _SkinPaint on _Ps2Painter {
       l += 0.035 * rBell2(ax - x, e, 0.017, 0.012);
       l -= 0.03 * rBell2(ax - x + 0.002, e + 0.014 * s, 0.018, 0.009);
     }
+    // (Their own slider: from a smooth stomach to a hard one.)
+    if (abs != 0) l = plain + (l - plain) * _cut;
+    if (abs < 0) l -= abs * 0.05 * rBell2(ax, y - hp - 0.11 * s, 0.1, 0.09);
     // Low down: the belly's own light, the two lines running in over the
     // hips.
     l += 0.045 * rBell(ax, 0.05) * rBell(y - ny + 0.028, 0.022);
     final v = _seg(ax, y, 0.128, hp + 0.062 * s, 0.075, hp - 0.01 * s);
     return l -
-        0.08 * rBell(v, 0.01) +
+        0.08 * _cut * rBell(v, 0.01) +
         0.04 * rBell2(ax - 0.115, y - hp - 0.085 * s, 0.025, 0.03);
   }
 
@@ -153,8 +160,16 @@ extension _SkinPaint on _Ps2Painter {
         rSmooth(ny + 0.01, ny + 0.05, y) * rSmooth(ch - 0.05, ch - 0.08, y);
     final waist = rSmooth(ch - 0.06, ch - 0.1, y);
     l += 0.055 * waist * rBell(ax / wide, 0.5);
-    l -= 0.045 * up * rBell(ax, 0.0095);
-    l -= 0.04 * up * rBell(ax - 0.6 * wide, 0.018);
+    l -= 0.045 * _cut * up * rBell(ax, 0.0095);
+    l -= 0.04 * _cut * up * rBell(ax - 0.6 * wide, 0.018);
+    // (Rows only as their slider brings them out.)
+    if (abs > 0) {
+      for (final h in const [0.1, 0.135, 0.17]) {
+        final row = y - hp - h * s - 0.1 * ax * s;
+        l -= 0.055 * abs * up * rBell(row, 0.008) * rBell(ax - 0.026, 0.02);
+        l += 0.05 * abs * up * rBell2(ax - 0.027, row - 0.017, 0.016, 0.012);
+      }
+    }
     // (The ribs' soft edge.)
     l -=
         0.03 *
