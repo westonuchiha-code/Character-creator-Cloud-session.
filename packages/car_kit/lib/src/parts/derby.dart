@@ -113,7 +113,7 @@ class DerbyFit {
     this.mouths = const [],
     this.stacksOn,
     this.stacksPart,
-    this.keepsShut = const [],
+    this.chainsOn,
   });
   static const none = DerbyFit();
   final List<PipeMouth> mouths;
@@ -122,8 +122,8 @@ class DerbyFit {
   /// they belong to.
   final String? stacksOn, stacksPart;
 
-  /// The parts the chains hold shut.
-  final List<String> keepsShut;
+  /// The part that opens which the chains' links go up with.
+  final String? chainsOn;
 }
 
 /// The file's `extras.derby` ([nodes]: every node's name; [at]: a point
@@ -184,8 +184,8 @@ Map<String, Object?> derbyGameData(
       'chains': {
         'id': s.chains.name,
         'nodes': of('derby.chains'),
-        // (The parts they hold shut.)
-        'keepsShut': f.keepsShut,
+        // (The links; the bolts stay on the car.)
+        'ridesOn': ?f.chainsOn,
         'damagePart': 'bonnet',
       },
   };

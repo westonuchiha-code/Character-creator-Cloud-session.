@@ -150,11 +150,13 @@ void main() {
           );
         }
         expect((file['numberBoard'] as Map)['number'], '35');
-        expect(
-          (file['chains'] as Map)['keepsShut'],
-          m.movers.any((v) => v.id == 'bonnet') ? ['bonnet'] : isEmpty,
-          reason: at,
-        );
+        // (The links go up with a bonnet that opens; the bolts stay.)
+        final lid = m.movers.any((v) => v.id == 'bonnet') ? 'bonnet' : null;
+        expect((file['chains'] as Map)['ridesOn'], lid, reason: at);
+        expect(parent[byName['derby.chains.bolts']], isNot(byName['bonnet']));
+        if (lid != null) {
+          expect(parent[byName['derby.chains.links']], byName[lid], reason: at);
+        }
         expect(
           ((extras['gameData'] as Map)['livery'] as Map)['numberStyle'],
           'sprayed',
@@ -181,27 +183,55 @@ void main() {
     }, timeout: Timeout.none);
   }
 
-  testWidgets('the chains come off while the bonnet is open', (tester) async {
+  testWidgets('the chains stay on and go up with the bonnet', (tester) async {
     await tester.runAsync(() async {
-      for (final body in ['hotHatch', 'keiTruck']) {
-        final car = await buildCar(
-          _with(body, {BonnetChains.slot: BonnetChains.corners.name}),
-        );
-        final chains = <Node>[];
-        void find(Node n) {
-          if (n.name.startsWith('derby.chains')) chains.add(n);
-          n.children.forEach(find);
-        }
+      for (final b in carBodies) {
+        for (final v in BonnetChains.values.skip(1)) {
+          final car = await buildCar(_with(b.id, {BonnetChains.slot: v.name}));
+          final parts = <String, Node>{};
+          void find(Node n) {
+            if (n.name.startsWith('derby.chains')) parts[n.name] = n;
+            n.children.forEach(find);
+          }
 
-        find(car.root);
-        expect(chains, isNotEmpty, reason: body);
-        bool on() => chains.every((n) => n.visible);
-        expect(on(), isTrue, reason: body);
-        car.pose = const CarPose({'bonnet': 1});
-        expect(on(), body == 'keiTruck', reason: body);
-        car.pose = CarPose.shut;
-        expect(on(), isTrue, reason: body);
+          find(car.root);
+          final links = parts['derby.chains.links']!;
+          final bolts = parts['derby.chains.bolts']!;
+          // (The links' foremost corner, on the car.)
+          final q = links.mesh!.positions;
+          var tip = Vector3(q[0], q[1], q[2]);
+          for (var i = 0; i + 2 < q.length; i += 3) {
+            if (q[i] > tip.x) tip = Vector3(q[i], q[i + 1], q[i + 2]);
+          }
+          Matrix4 world(Node of) {
+            late Matrix4 out;
+            car.root.visit(Matrix4.identity(), (n, w) {
+              if (n == of) out = w;
+            });
+            return out;
+          }
+
+          Vector3 at() => world(links).transform3(tip.clone());
+          Vector3 bolt() => world(bolts).getTranslation();
+          final low = at(), held = bolt();
+          final opens = car.model.movers.any((m) => m.id == 'bonnet');
+          var last = low.y;
+          for (final open in [0.1, 0.4, 1.0]) {
+            car.pose = CarPose({'bonnet': open});
+            expect(links.visible && bolts.visible, isTrue, reason: b.id);
+            expect((bolt() - held).length, lessThan(1e-6), reason: b.id);
+            if (opens) {
+              expect(at().y, greaterThan(last + 0.01), reason: '${b.id} $open');
+            } else {
+              expect((at() - low).length, lessThan(1e-6), reason: b.id);
+            }
+            last = at().y;
+          }
+          car.pose = CarPose.shut;
+          expect((at() - low).length, lessThan(1e-5), reason: b.id);
+          car.dispose();
+        }
       }
     });
-  });
+  }, timeout: Timeout.none);
 }

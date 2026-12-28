@@ -59,7 +59,7 @@ DerbyBuild buildDerby(
       mouths: b.mouths,
       stacksOn: b.stacksOn,
       stacksPart: b.stacksPart,
-      keepsShut: b.shut,
+      chainsOn: b.chainsOn,
     ),
   );
 }
@@ -99,7 +99,7 @@ class _Derby {
   final pieces = <CarPiece>[];
   final mouths = <PipeMouth>[];
   String? stacksOn, stacksPart;
-  List<String> shut = const [];
+  String? chainsOn;
 
   void _add(String name, Facets f, String part, {String? mover, int? tint}) {
     if (f.isEmpty) return;
@@ -462,7 +462,7 @@ class _Derby {
   // ---- the chains.
   void chains(BonnetChains s) {
     if (s == BonnetChains.none) return;
-    final f = Facets(page: weaponPage);
+    final f = Facets(page: weaponPage), bolts = Facets(page: weaponPage);
     final panel = _panel('bonnet');
 
     /// The car's side at ([x], [y]), a hand down from the bonnet's edge.
@@ -479,6 +479,7 @@ class _Derby {
         final a = Vector3((b.front.at(y, k * 0.2) ?? 1.65) + 0.012, y, k * 0.2);
         _chain(
           f,
+          bolts,
           a,
           flank(hinge + 0.05, top - (mouths.isEmpty ? 0.06 : 0.3), k),
           b.front,
@@ -489,6 +490,7 @@ class _Derby {
         final y = top - (mouths.isEmpty ? 0.13 : 0.24);
         _chain(
           f,
+          bolts,
           flank(hinge + 0.05, y, 1),
           flank(hinge + 0.05, y, -1),
           b.front,
@@ -504,7 +506,7 @@ class _Derby {
         final a = Vector3((b.front.at(y, z) ?? panel[3]) + 0.012, y, z);
         final x = panel[3] - math.min(0.42, long * 0.72);
         final side = (b.top.at(x, k * (half - 0.03)) ?? edge) - 0.15;
-        _chain(f, a, flank(x, side, k), b.top, 1);
+        _chain(f, bolts, a, flank(x, side, k), b.top, 1);
       }
       if (s == BonnetChains.three) {
         // (Behind any stacks, as near its back edge as it can.)
@@ -516,16 +518,26 @@ class _Derby {
             ? panel[0] + long * 0.42
             : math.max(panel[0] + 0.03, back.reduce(math.min) - 0.05);
         final y = (b.top.at(x, half - 0.03) ?? edge) - 0.15;
-        _chain(f, flank(x, y, 1), flank(x, y, -1), b.top, 1);
+        _chain(f, bolts, flank(x, y, 1), flank(x, y, -1), b.top, 1);
       }
-      if (b.opens.contains('bonnet')) shut = const ['bonnet'];
+      if (b.opens.contains('bonnet')) chainsOn = 'bonnet';
     }
-    _add('derby.chains.links', f, 'bonnet');
+    // (The links go up with a bonnet that opens, their ends off the bolts,
+    // which stay on the car.)
+    _add('derby.chains.links', f, 'bonnet', mover: chainsOn);
+    _add('derby.chains.bolts', bolts, 'bonnet');
   }
 
   /// A chain pulled tight from [a] to [e] over what [skin] (which looks
   /// along [axis]) finds between them, bolted down at each end.
-  void _chain(Facets f, Vector3 a, Vector3 e, _Skin skin, int axis) {
+  void _chain(
+    Facets f,
+    Facets bolts,
+    Vector3 a,
+    Vector3 e,
+    _Skin skin,
+    int axis,
+  ) {
     double high(Vector3 p) => axis == 1 ? p.y : p.x;
     Vector3 flat(Vector3 p) =>
         axis == 1 ? Vector3(p.x, 0, p.z) : Vector3(0, p.y, p.z);
@@ -587,7 +599,7 @@ class _Derby {
         for (final (x, y) in const [(-1, -1), (1, -1), (1, 1), (-1, 1)])
           o + d * (0.034 * x) + cross * (0.034 * y) + up * h,
       ];
-      f.loft([ring(0), ring(0.012)], const Whole(coatPlate), open: 'first');
+      bolts.loft([ring(0), ring(0.012)], const Whole(coatPlate), open: 'first');
     }
   }
 

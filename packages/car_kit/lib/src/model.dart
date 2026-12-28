@@ -922,13 +922,6 @@ class Car {
         _named[p.name]?.visible = pose.of(id) > 0;
       }
     }
-    // (Chains over a lid are off while it is open.)
-    if (model.derby.keepsShut.isNotEmpty) {
-      final shut = model.derby.keepsShut.every((id) => pose.of(id) <= 0);
-      for (final MapEntry(key: name, value: n) in _named.entries) {
-        if (name.startsWith('derby.chains')) n.visible = shut;
-      }
-    }
   }
 
   /// Sets [seat] for a sitter: its cushion [drop] lower, its backrest

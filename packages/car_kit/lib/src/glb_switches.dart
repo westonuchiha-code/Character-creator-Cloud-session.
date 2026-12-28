@@ -295,30 +295,7 @@ class CarGlbSwitches {
 
   /// Whether the engine bay is shown (with its cover open).
   bool get bayShown => _bay?.visible ?? false;
-  set bayShown(bool on) {
-    _bay?.visible = on;
-    // (Chains over the lid are off while it is open.)
-    if (on) {
-      for (final n in _chains) {
-        _chainsWere.putIfAbsent(n, () => n.visible);
-        n.visible = false;
-      }
-    } else {
-      _chainsWere.forEach((n, was) => n.visible = was);
-      _chainsWere.clear();
-    }
-  }
-
-  /// The chains that hold the engine bay's lid shut (`derby.chains`).
-  late final List<Node> _chains = () {
-    final chains = (_extras['derby'] as Map?)?['chains'] as Map?;
-    final lid = (_extras['bay'] as Map?)?['shownWhenOpen'];
-    if (!((chains?['keepsShut'] as List?)?.contains(lid) ?? false)) {
-      return const <Node>[];
-    }
-    return [for (final name in chains!['nodes']! as List) ?_named[name]];
-  }();
-  final _chainsWere = <Node, bool>{};
+  set bayShown(bool on) => _bay?.visible = on;
 
   /// Each damage part's nodes at each stage (EXPORTS.md, Cars: Damage).
   final _parts = <String, Map<DamageStage, List<Node>>>{};

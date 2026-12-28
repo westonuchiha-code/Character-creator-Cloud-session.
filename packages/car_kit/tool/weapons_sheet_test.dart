@@ -3,6 +3,7 @@
 //   SLOT=roofWeapon (default) | bonnetWeapon | sideWeapon | weaponFinish.
 //     derby: every derby part (parts/derby.dart), a column each (CHAINS=three:
 //     the third chain on the damage sheet).
+//     hood: the bonnet's chains (CHAINS=), the bonnet up a bit more each column.
 //   VIEW=front (default) | back | side | top | close (nearer the weapon).
 //   DAMAGE=true: a column each stage, one weapon of each slot fitted.
 //   OPEN=true: every door and lid open.
@@ -174,7 +175,8 @@ void main() {
   const text = String.fromEnvironment('NUMBER', defaultValue: '35');
   const only = String.fromEnvironment('BODIES');
   const slot = String.fromEnvironment('SLOT', defaultValue: RoofWeapon.slot);
-  const isDerbySheet = slot == 'derby';
+  const isHood = slot == 'hood';
+  const isDerbySheet = slot == 'derby' || isHood;
   const topId = String.fromEnvironment('TOP');
   const finish = String.fromEnvironment('FINISH');
   CarDesign design(String b) {
@@ -235,8 +237,16 @@ void main() {
       (BonnetChains.slot, 'three'),
       (RaceNumber.slot, 'sprayed'),
     ];
+    const lifts = [0.0, 0.12, 0.4, 1.0];
     final cols = <(Map<String, String>, DamageStage, String)>[
-      if (damage)
+      if (isHood)
+        for (final up in lifts)
+          (
+            {BonnetChains.slot: derby[BonnetChains.slot]!},
+            DamageStage.good,
+            'bonnet ${(up * 100).round()}% open',
+          )
+      else if (damage)
         for (final st in DamageStage.values)
           (isDerbySheet ? derby : one, st, st.label)
       else if (isDerbySheet)
@@ -282,9 +292,8 @@ void main() {
         } else {
           car = await instantiateCar(m);
           root = car.root;
-          if (open) {
-            car.pose = CarPose.allOpen;
-          }
+          if (open) car.pose = CarPose.allOpen;
+          if (isHood) car.pose = CarPose({'bonnet': lifts[col]});
         }
         if (aim != 0) {
           for (final g in m.weapons) {
