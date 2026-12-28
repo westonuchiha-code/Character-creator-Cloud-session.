@@ -3732,7 +3732,7 @@ export says each tyre's tread. Details: EXPORTS.md, Skid marks.
 
 Makes monsters on their own skeleton, with their own moves. Today the
 creator offers the **spider**, the **bat**, the **rat**, the **dog**, the **cat**, the **slime**, the
-**scorpion / crab**, the **walking mushroom** and four bosses, the
+**scorpion / crab**, the **walking mushroom**, the **junkyard dog** and four bosses, the
 **junkyard ape**, the **junkyard snake**, the **junkyard bird** and the
 **junkyard cat**. The **Monster** row at the top
 of each kind's first page switches between them (each starts from its own
@@ -4147,6 +4147,31 @@ eyes and wiper blades for whiskers.
 
 Camera shots: Whole monster, Face, Paws, Side, Tail from behind, From
 above, Moving room (the Moves page).
+
+### Junkyard dog
+
+A big guard dog, its back about as high as a person's waist, built like the
+ape out of the Car Creator's own parts: an engine in its chest, doors for
+ribs, a wing over a wheel for each shoulder, a quarter panel over a wheel
+for each haunch, shock absorbers in its legs, a tyre for a collar, headlamps
+for eyes. Nothing is under the parts: when it dies, all of it comes apart.
+
+- **Parts**: Head (Ears: door mirrors or traffic cones; Collar: a tyre, or a
+  tyre with cone spikes), Tail (an exhaust, a radio aerial or springs) and
+  Wear (the paint: scratched, fresh, weathered or rusty). Ready-made ones:
+  Scrap Hound, Sour Mutt, Rust Biter.
+- **Colours**: Colourway (Hot sauce, Sour grape, Night bus, Ice van) and
+  three paints: head, back, leg guards and springs; doors, haunches and
+  nose; shoulders, cheeks and tail panel.
+- **Moves**: idle (panting, wagging its tail), battle idle (growling), low
+  on health idle (one paw held up), walk, run, bite, pounce (leaps on its
+  foe and springs back), bark, hit, knocked back, guard, a howl for victory,
+  and its death: its tail, ears, eyes and jaw drop off, its legs go, and
+  every part falls, bounces and settles while the wheels roll away and tip
+  over.
+
+Camera shots: Whole monster, Face, Side, Tail and haunches, From above,
+Moving room (the Moves page).
 
 ### Saving and export (all kinds)
 
