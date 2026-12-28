@@ -1148,9 +1148,10 @@ double _area(WeaponModel m, bool Function(WeaponPiece p) mine) {
 WeaponDesign _withPart(WeaponPart part, [Map<String, double> opts = const {}]) {
   final kind = part.slot.kind;
   if (kind == WeaponKind.gun) {
-    return const WeaponDesign(
-      'pistol',
-    ).withPart(part).copyWith(options: opts).normalized;
+    return const WeaponDesign('pistol')
+        .withPart(part)
+        .copyWith(options: opts)
+        .normalized;
   }
   final sword = kind == WeaponKind.sword, stick = kind == WeaponKind.stick;
   final parts = sword
