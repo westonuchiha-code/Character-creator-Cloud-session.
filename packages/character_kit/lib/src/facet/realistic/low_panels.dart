@@ -69,6 +69,12 @@ abstract final class LowPanels {
   /// How far its inside seam is (0 above the fork).
   static double inside(double y) => _edge(y, false);
 
+  /// Where the hem of shorts ending [end] up the leg (`LowLegs.end`) is
+  /// down the picture: cut-offs 370, to the knee 520, long 650, capris 745.
+  static double shortsHem(double end) => rTab(const [
+    0.27, 745, 0.37, 650, 0.5, 520, 0.655, 370, //
+  ], end);
+
   /// Whether [part] can wear a picture on the trousers' template.
   static bool takes(LowPart? part) =>
       part != null &&
@@ -272,6 +278,21 @@ class _Panel {
   _Panel(this.top, this.fork, this.bottom, this.rows, this.inset);
   final double top, fork, bottom;
 
+  // Where its hem is on the template: trousers' floor, or the hem of the
+  // shorts it is most like by how long its legs are.
+  late final double hem = () {
+    const a = LowPanels.beltY, b = LowPanels.forkY;
+    final long = (bottom - fork) / (fork - top);
+    double off(double y) => math.log(long * (b - a) / (y - b)).abs();
+    return const [
+      370.0,
+      520.0,
+      650.0,
+      745.0,
+      LowPanels.floorY,
+    ].reduce((x, y) => off(y) < off(x) ? y : x);
+  }();
+
   // Each row's edges: the left side seam, the left leg's inside, the
   // right leg's inside, the right side seam.
   final List<(double, double, double, double)?> rows;
@@ -295,14 +316,14 @@ class _Panel {
     final all = [for (var y = 0; y < h; y++) runs(y)];
     final top = all.indexWhere((r) => r.isNotEmpty);
     final bottom = all.lastIndexWhere((r) => r.isNotEmpty);
-    if (top < 0 || bottom - top < h * 0.4) return null;
+    if (top < 0 || bottom - top < h * 0.2) return null;
     // The fork: from where on down there are two legs.
     var fork = bottom + 1;
     while (fork > top && all[fork - 1].length != 1) {
       fork--;
     }
     if (fork < top + (bottom - top) * 0.08 ||
-        fork > top + (bottom - top) * 0.5) {
+        fork > top + (bottom - top) * 0.7) {
       return null;
     }
     final mid = (all[fork].first.$2 + all[fork].last.$1) / 2;
@@ -324,7 +345,8 @@ class _Panel {
   }
 
   (double, double) at(double sign, double y, double t) {
-    const a = LowPanels.beltY, b = LowPanels.forkY, c = LowPanels.floorY;
+    const a = LowPanels.beltY, b = LowPanels.forkY;
+    final c = hem;
     final sy =
         (y <= b
                 ? top + (fork - top) * (y - a) / (b - a)
@@ -353,9 +375,17 @@ extension LowPanelPiece on Ps2Model {
   /// Whether a square of [s] is the trousers' (else the figure's own).
   bool isTrousers(PSheet s, int i, int j) => switch (s.name) {
     'trunk' => i >= trousersFrom,
-    'leg' => i < marks['legHem']!,
+    'leg' => i < _trousersTo(s),
     _ => false,
   };
+
+  // The leg's last row of trousers: the hem; the boot or the sock a tight
+  // leg is tucked in; or its end (the first jeans have nothing under them).
+  int _trousersTo(PSheet leg) {
+    final hem = marks['legHem'] ?? leg.rows - 1;
+    if (hem < leg.rows) return hem;
+    return legLayers.values.fold(leg.rows - 1, (a, l) => math.min(a, l.from));
+  }
 
   /// The trousers as a piece, each corner's place in the picture the
   /// template's.
@@ -400,16 +430,27 @@ extension LowPanelPiece on Ps2Model {
     final last = trunk.rows - 1, from = trousersFrom;
     final fork = pos(trunk.at(last, trunk.cols ~/ 2 ~/ 2)).$2;
     final floor = 0.012 * f.height;
+    final leg = sheets.firstWhere((s) => s.name == 'leg');
+    final shape = cut.shape;
+    final hem = shape == null || shape.hem != LowHem.cropped
+        ? null
+        : (leg.rowP[_trousersTo(leg)], LowPanels.shortsHem(shape.end));
     double down(double y) {
       const a = LowPanels.beltY, b = LowPanels.forkY;
       const k = LowPanels.kneeY, c = LowPanels.floorY;
       double to(double y0, double y1, double v0, double v1) =>
           v0 + (v1 - v0) * (y0 - y) / (y0 - y1);
-      return (y >= fork
-              ? to(belt, fork, a, b)
-              : y >= f.kneeY
-              ? to(fork, f.kneeY, b, k)
-              : to(f.kneeY, floor, k, c))
+      if (y >= fork) return to(belt, fork, a, b).clamp(a, c);
+      // (Shorts: their hem at one place on both bodies.)
+      if (hem case (final at, final v)) {
+        return (at > f.kneeY - 0.02
+                ? to(fork, at, b, v)
+                : y >= f.kneeY
+                ? to(fork, f.kneeY, b, k)
+                : to(f.kneeY, at, k, v))
+            .clamp(a, c);
+      }
+      return (y >= f.kneeY ? to(fork, f.kneeY, b, k) : to(f.kneeY, floor, k, c))
           .clamp(a, c);
     }
 
@@ -480,7 +521,7 @@ extension LowPanelPiece on Ps2Model {
       );
     }
     for (final leg in sheets.where((s) => s.name == 'leg')) {
-      final hem = marks['legHem']!;
+      final hem = _trousersTo(leg);
       final h = leg.cols ~/ 2;
       final x6 = pos(leg.at(2, h)).$1;
       var low = 0.0;
@@ -553,7 +594,7 @@ class LowPanelPicture {
 
   /// [packed] (`LowPanels.pack`) on [model]'s trousers. What is painted
   /// grey takes [color], the picture's middle grey becoming it (null:
-  /// left as painted); what is painted in a colour stays that colour.
+  /// left as painted); what is painted white or in a colour stays so.
   static LowPanelPicture of(
     Ps2Model model,
     String packed, {
@@ -601,6 +642,7 @@ class LowPanelPicture {
         }
       }
     }
+    final white = color == null ? null : _white(src, size);
     final out = Uint8List(size * size * 4);
     for (var y = 0; y < size; y++) {
       for (final (from, to) in [(0, size ~/ 2), (size ~/ 2, size)]) {
@@ -619,7 +661,9 @@ class LowPanelPicture {
             l = near < 0 ? 0.8 : light[y * size + near];
           }
           final c = src.getPixel(x, y);
-          final grey = color == null ? 0.0 : 1 - rSmooth(16, 44, _chroma(c));
+          final grey = color == null || white![y * size + x] == 1
+              ? 0.0
+              : 1 - rSmooth(16, 44, _chroma(c));
           double ch(num v, int shift) {
             if (color == null) return v * l;
             final tint = v / mid * ((color >> shift) & 255);
@@ -635,6 +679,39 @@ class LowPanelPicture {
       }
     }
     return LowPanelPicture(size, out);
+  }
+
+  // What is painted white (a stripe) stays white, its folds too: the light
+  // dots near a clean white one. Worn grey cloth has no clean white.
+  static Uint8List _white(img.Image p, int size) {
+    final near = Uint8List(size * size), out = Uint8List(size * size);
+    final r = math.max(1, size ~/ 128);
+    for (final c in p) {
+      if (c.g < 245 || _chroma(c) > 12) continue;
+      // (Not the glint on a zip or a button: white all round.)
+      if ([(-3, 0), (3, 0), (0, -3), (0, 3)].any((d) {
+        final x = c.x + d.$1, y = c.y + d.$2;
+        return x < 0 ||
+            y < 0 ||
+            x >= size ||
+            y >= size ||
+            p.getPixel(x, y).g < 215;
+      })) {
+        continue;
+      }
+      for (var y = math.max<int>(0, c.y - r); y < size && y <= c.y + r; y++) {
+        near.fillRange(
+          y * size + math.max<int>(0, c.x - r),
+          y * size + math.min<int>(size - 1, c.x + r) + 1,
+          1,
+        );
+      }
+    }
+    for (final c in p) {
+      final i = c.y * size + c.x;
+      if (near[i] == 1 && c.g > 200) out[i] = 1;
+    }
+    return out;
   }
 
   static double _chroma(img.Pixel c) =>

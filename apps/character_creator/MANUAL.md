@@ -5466,10 +5466,12 @@ A chooses, B closes):
   pocket, ripped, bleached, puddling, barrel, skinny, shredded, carpenter),
   flares, cargos, track trousers, capris, leggings and shorts, each with its
   own colours, stitching, buttons or metal to change. The low ones show the
-  waist under a cropped top; the high ones come up over it. **Faded dark
-  bootcut** lies right on the body from the waist to the knee, so it always has
-  the hips your sliders give; its cloth, stitching and button each have a
-  colour of their own. **Your own picture** goes on any trousers or shorts:
+  waist under a cropped top; the high ones come up over it. Every pair
+  lies right on the body from the waist to the top of the legs, so it always has
+  the hips your sliders give; slim pairs stay on the leg to the knee, wide ones
+  fall into their own width from there. A skirt's waist lies on the hips the
+  same way. **Faded dark bootcut** has its cloth, stitching and button each in
+  a colour of their own. **Your own picture** goes on any trousers or shorts:
   at the foot of the Bottoms page, **Save the template to paint on** gives a
   1536 x 1024 picture with the front laid flat on the left and the back on
   the right; paint it in anything, then **Your picture on them** (from the

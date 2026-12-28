@@ -51,20 +51,13 @@ extension _Ps2Trousers on Ps2Model {
     ]) {
       final t = part(y).clamp(-1.0, 1.0);
       double of(int col) => rTab(cut.wide, t, stride: 4, col: col);
-      final least = of(2) * s;
       var r = _slim(math.max(y, 0.085 * s), of(1), of(3));
       if (bottom.close) {
-        // (On the leg itself down to the knee, let go under it.)
-        final b = _skinLeg(y);
-        final k = rSmooth(kn - 0.16 * s, kn + 0.03 * s, y);
-        const e = LowBottomCut.cloth;
-        r = (
-          front: _lerp(r.front, b.front + e, k),
-          out: _lerp(r.out, b.out + e, k),
-          back: _lerp(r.back, b.back + e, k),
-          inn: _lerp(r.inn, b.inn + e, k),
-        );
+        // (On the leg itself, let go lower down.)
+        r = _hug(y, r, cut.hem == LowHem.cropped ? cut.end * s : 0);
       }
+      // (On the body it is no wider than the body.)
+      final least = of(2) * s * (bottom.close && loose ? 1 - _onLeg(y) : 1);
       return (
         front: math.max(r.front, least) + off,
         out: math.max(r.out, least) + off,

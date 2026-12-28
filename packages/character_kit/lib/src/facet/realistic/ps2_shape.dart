@@ -548,7 +548,8 @@ class Ps2Model {
     }
 
     // (Where the legs part, which the seat hangs from.)
-    _crotchY = top.crotch(this);
+    // (On the body the trousers' crotch is the body's.)
+    _crotchY = bottom.close && !overHips ? f.crotchY - 0.014 : top.crotch(this);
 
     // The trousers' own top, [ease] off the body.
     V3 Function(double) lower(double y, double off) {

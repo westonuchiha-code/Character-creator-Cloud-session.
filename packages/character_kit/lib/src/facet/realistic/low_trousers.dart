@@ -359,7 +359,7 @@ final lowTrousers = <LowPart>[
     id: 'low_jeans_bootcut',
     slot: PartSlot.bottom,
     label: 'Faded dark bootcut',
-    cut: LowBottomCut.close(LowLegCuts.boot),
+    cut: LowBottomCut(LowLegCuts.boot, loose: false, rise: 0.026),
     paint: LowBottomPaint(const LowTrousers(crisp: true)),
     own: const {
       ColorChannel.bottom: 0xFF2F4262,

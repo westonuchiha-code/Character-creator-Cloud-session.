@@ -162,11 +162,15 @@ class LowSkirtBody {
           ].reduce(math.max),
       ];
       final down = (step * i) / size;
+      // (Its waist lies on the hips as trousers' does.)
+      final off = under != null
+          ? k.ease
+          : 0.003 + (k.ease - 0.003) * rSmooth(0, k.hug + 0.02, down);
       final f = k.flare * rSmooth(k.hug - 0.02, k.hug + 0.03, down);
       out.add([
         for (var c = 0; c < cols; c++)
           math.max(
-            hull[c] + k.ease * size,
+            hull[c] + off * size,
             i == 0
                 ? 0.0
                 : out[i - 1][c] + (f > 0 || down > k.hug ? f : -9.0) * step,

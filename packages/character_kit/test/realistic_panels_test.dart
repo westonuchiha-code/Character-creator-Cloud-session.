@@ -122,12 +122,53 @@ void main() {
     }
   });
 
+  test('every pair takes a picture, in tall boots too', () {
+    for (final part in lowParts.where(LowPanels.takes)) {
+      for (final shoe in [null, 'low_boot_knee']) {
+        final d = design(RealisticSex.female, 0, part.id);
+        final b = RealisticBody.build(
+          shoe == null ? d : d.copyWith(clothes: {...d.clothes, 'shoes': shoe}),
+        );
+        expect(b.trousers!.idx.length, greaterThan(300), reason: part.id);
+      }
+    }
+  });
+
+  test('a shorts picture is found by its hem; white stays white', () {
+    final p = img.decodePng(LowPanels.template())!;
+    for (final c in p) {
+      if (c.y >= 520) {
+        c.setRgb(255, 0, 255);
+      } else if (c.g > 0) {
+        c.y > 480 ? c.setRgb(60, 60, 60) : c.setRgb(170, 170, 170);
+        if (c.y > 120 && c.y < 170) c.setRgb(255, 255, 255);
+      }
+    }
+    final d = design(
+      RealisticSex.male,
+      0,
+      'low_shorts_studded',
+    ).copyWith(pictures: {'bottom': LowPanels.pack(img.encodePng(p))!});
+    final g = _Glb(exportRealisticBody(d, faces: false, picture: 512).glb);
+    final made = g.picture('wear_low_shorts_studded');
+    img.Pixel at(double x, double y) => made.getPixel(
+      (x / LowPanels.width * made.width).floor(),
+      (y / LowPanels.height * made.height).floor(),
+    );
+    // The dark band at the hem, cloth over it, the stripe not dyed.
+    expect(at(230, 505).b, lessThan(at(230, 440).b * 0.7));
+    final stripe = at(300, 145);
+    expect((stripe.r - stripe.b).abs(), lessThan(20));
+    expect(at(300, 300).b - at(300, 300).r, greaterThan(40));
+  });
+
   for (final sex in RealisticSex.values) {
     for (final (v, id) in [
       (0.0, 'low_jeans_bootcut'),
       (-1.0, 'low_jeans_bootcut'),
       (1.0, 'low_jeans_bootcut'),
       (0.0, 'low_cargos_strings'),
+      (0.0, 'low_jeans_relaxed'),
     ]) {
       test('$id with a picture on the ${sex.name} body, sliders at $v', () {
         final d = design(sex, v, id);

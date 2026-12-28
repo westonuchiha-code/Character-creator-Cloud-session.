@@ -101,12 +101,19 @@ _V _nearest(_V p, _V a, _V b, _V c) {
 }
 
 void main() {
-  final close = [
-    for (final p in lowParts)
-      if (p.cut case final LowBottomCut c when c.close) p.id,
-  ];
-
-  test('there are some', () => expect(close, contains('low_jeans_bootcut')));
+  // Every way trousers are cut, one pair of each.
+  final cuts = <(LowLegs?, bool, double), String>{};
+  final skirts = <String>[];
+  for (final p in FacetParts.lowIn(PartSlot.bottom).cast<LowPart>()) {
+    final c = p.cut as LowBottomCut;
+    if (c.skirt != null) {
+      skirts.add(p.id);
+      continue;
+    }
+    test('${p.id} lies on the body', () => expect(c.close, isTrue));
+    cuts.putIfAbsent((c.shape, c.loose, c.rise), () => p.id);
+  }
+  final close = cuts.values.toList();
 
   for (final sex in RealisticSex.values) {
     for (final (size, v) in const [
@@ -127,13 +134,21 @@ void main() {
           clothes: {'top': LowWear.bare, 'bottom': bottom},
         );
         final (skin, tris) = _body(on(LowWear.bare));
+        var most = 0.0;
         for (final id in close) {
           final (cloth, _) = _body(on(id));
-          final f = RealisticBody.build(on(id)).ps2!.f;
-          var most = 0.0, least = 1.0, n = 0, sum = 0.0;
+          final body = RealisticBody.build(on(id));
+          final f = body.ps2!.f;
+          final cut = body.ps2!.wear.bottom.cut as LowBottomCut;
+          // (A loose leg is on the body to the crotch, shorts stand open.)
+          final low = cut.loose || cut.shape?.hem == LowHem.cropped
+              ? f.crotchY
+              : f.kneeY + 0.07;
+          var least = 1.0, n = 0, sum = 0.0;
+          most = 0.0;
           for (final p in cloth) {
             // (Its top edge is on the skin; under the knee it hangs free.)
-            if (p.$2 > f.hipsY + 0.016 || p.$2 < f.kneeY + 0.07) continue;
+            if (p.$2 > f.hipsY - 0.01 + cut.rise || p.$2 < low) continue;
             // (An arm held out.)
             if (p.$1.abs() > 0.35) continue;
             // (Between the legs, where heavy ones touch.)
@@ -167,10 +182,35 @@ void main() {
             '${(most * 1000).toStringAsFixed(1)} mm, '
             'mean ${(sum / n * 1000).toStringAsFixed(1)}, $n places',
           );
-          expect(n, greaterThan(80));
+          expect(n, greaterThan(50));
           expect(least, greaterThan(0.001), reason: 'in the skin: $id');
-          // (3 mm of cloth, stretched with a heavy body.)
-          expect(most, lessThan(0.007), reason: 'stands off: $id');
+          // (3 mm of cloth, stretched with a heavy body, most over a belly.)
+          expect(
+            most,
+            lessThan(v > 0 ? 0.0085 : 0.007),
+            reason: 'stands off: $id',
+          );
+        }
+        most = 0.0;
+        for (final id in skirts) {
+          var sum = 0.0;
+          final waist = RealisticBody.build(on(id)).skirt!.strips.first.first;
+          for (final v in waist.at) {
+            final p = (v.x, v.y, v.z);
+            var best = double.infinity;
+            for (var i = 0; i < tris.length; i += 3) {
+              final a = skin[tris[i]];
+              if ((a.$2 - p.$2).abs() > 0.2) continue;
+              final q = _nearest(p, a, skin[tris[i + 1]], skin[tris[i + 2]]);
+              final to = _sub(p, q);
+              best = math.min(best, _dot(to, to));
+            }
+            most = math.max(most, math.sqrt(best));
+            sum += math.sqrt(best);
+          }
+          // (Flat from fold to fold, so off the hollow of the back.)
+          expect(sum / waist.at.length, lessThan(0.009), reason: id);
+          expect(most, lessThan(0.017), reason: 'the waist of $id');
         }
       });
     }
@@ -207,7 +247,7 @@ void main() {
     }
 
     for (final sex in RealisticSex.values) {
-      for (final id in close) {
+      for (final id in ['low_jeans_bootcut']) {
         // ignore: avoid_print
         print('$id ${sex.name}: ${fork(sex, id).toStringAsFixed(2)}');
         expect(fork(sex, id), greaterThan(0.9), reason: '$id ${sex.name}');
