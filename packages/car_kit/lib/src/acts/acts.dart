@@ -136,11 +136,9 @@ class Pose {
   String? emote;
   double emoteK = 0;
 
-  /// Tears from its lamps (0..1), thrown up in two arcs if [fountain];
-  /// how far its fog lamps glow pink, its blush (0..1: only its own
+  /// How far its fog lamps glow pink, its blush (0..1: only its own
   /// lamps; nothing is drawn on its face).
-  double tears = 0, blush = 0;
-  bool fountain = false;
+  double blush = 0;
 
   /// Strands holding it to the ground (0..1).
   double web = 0;
@@ -150,9 +148,8 @@ class Pose {
   double grey = 0, tintK = 0;
   int tint = 0xFFFFFFFF;
 
-  /// Seconds since its washers began (null: no wipers drawn), and since
-  /// the first little arrow of fire left its exhaust (null: none).
-  double? wash, flameArrows;
+  /// Seconds since its washers began (null: no wipers drawn).
+  double? wash;
 
   /// How much of the rubber its driven wheels left is still there (0..1),
   /// laid from [marksFrom] on.
@@ -197,7 +194,8 @@ class Fx {
   final double at;
 
   /// The point of the car it starts at ('nose', 'roof', 'exhaust',
-  /// 'rearWheel', 'mid', 'screen': the windscreen's middle; 'ground': the ground under its middle), and how
+  /// 'rearWheel', 'mid', 'screen': the windscreen's middle; 'lampLeft',
+  /// 'lampRight': its head lamps; 'ground': the ground under its middle), and how
   /// far from it (along the car as it stands, not as it is tipped).
   final String on;
   final Vector3? off;
@@ -258,11 +256,32 @@ class Act {
   /// When and from where (off its nose) what it sends out leaves it: the
   /// spell itself is the game's.
   final (double, Vector3)? release;
+
+  /// `feeling`, `status` or `battle`.
+  String get group => name.startsWith('battle_')
+      ? 'battle'
+      : name.startsWith('status_') ||
+            const {'poisoned', 'asleep', 'knocked_out'}.contains(name)
+      ? 'status'
+      : 'feeling';
+
+  /// Its name in words: `status_burning` is "Burning".
+  String get label {
+    final words = name
+        .replaceFirst(RegExp('^(status|battle)_'), '')
+        .replaceAllMapped(RegExp('[A-Z]'), (m) => ' ${m[0]!.toLowerCase()}')
+        .replaceAll('_', ' ');
+    return words[0].toUpperCase() + words.substring(1);
+  }
 }
 
 /// Every feeling and status effect, with the attack, the hurt and the
 /// knock-out they began with.
 final feelingActs = <Act>[..._firstActs, ..._moreActs];
+
+/// Every act a car has, in the order its file lists them: the feelings and
+/// status effects, then its moves in a turn-based battle.
+final carActs = <Act>[...feelingActs, ...battleActs];
 
 Vector3 _turn(Quaternion q, Vector3 v) => q.asRotationMatrix().transformed(v);
 
@@ -278,3 +297,10 @@ double wipedAt(double age) => _sweep(age - washerSoak, wipeEach, 2);
 /// How long the washers spray before the wipers set off, and one wipe
 /// over and back (seconds).
 const washerSoak = 0.7, wipeEach = 0.9;
+
+/// When the first of their water lies on the glass (seconds after they
+/// began).
+const washerWets = 0.12;
+
+/// Where the sleeper's bubble comes out of the car, off its nose.
+final bubbleFrom = Vector3(-0.02, -0.1, 0.36);

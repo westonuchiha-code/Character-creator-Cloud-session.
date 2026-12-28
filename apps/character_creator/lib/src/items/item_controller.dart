@@ -163,7 +163,7 @@ List<int> itemBytes(GameItemDesign d) =>
     utf8.encode(const JsonEncoder.withIndent(' ').convert(d.toJson()));
 
 GameItemDesign itemFromBytes(List<int> bytes) =>
-    ItemKit.repair(GameItemDesign.fromJson(jsonDecode(utf8.decode(bytes))));
+    ItemKit.repair(GameItemDesign.fromJson(designJson(bytes)));
 
 bool isItemBytes(List<int> bytes) {
   try {

@@ -243,7 +243,7 @@ class ClipJob {
     final cap = r.caption;
     final overlay = cap == null
         ? null
-        : await _caption(cap, rw, rh, r.width / rw);
+        : await captionOverlay(cap, rw, rh, r.width / rw);
     if (overlay != null) {
       // The rows the words cover, plus a little air: shots keep them clear.
       var first = rh, last = -1;
@@ -309,7 +309,7 @@ class ClipJob {
       ..yaw += fx.yaw
       ..pitch += fx.pitch
       ..position.y += fx.dy;
-    var out = await paintFrame(
+    final out = await paintFrame(
       _renderer,
       place,
       _cam,
@@ -319,17 +319,7 @@ class ClipJob {
       film: recipe.film,
       frame: i,
     );
-    final o = overlay;
-    if (o != null) {
-      for (var k = 0; k < o.length; k += 4) {
-        final al = o[k + 3];
-        if (al == 0) continue;
-        for (var c = 0; c < 3; c++) {
-          // (The overlay is premultiplied.)
-          out[k + c] = (o[k + c] + out[k + c] * (255 - al) / 255).round();
-        }
-      }
-    }
+    if (overlay case final o?) blendOverlay(out, o);
     return out;
   }
 
@@ -672,8 +662,19 @@ Future<void> _loadFont() async {
   }
 }
 
+/// Lays [over] (premultiplied RGBA) on the picture [out].
+void blendOverlay(Uint8List out, Uint8List over) {
+  for (var k = 0; k < over.length; k += 4) {
+    final al = over[k + 3];
+    if (al == 0) continue;
+    for (var c = 0; c < 3; c++) {
+      out[k + c] = (over[k + c] + out[k + c] * (255 - al) / 255).round();
+    }
+  }
+}
+
 /// The caption, white with a dark outline, as premultiplied RGBA.
-Future<Uint8List> _caption(Caption c, int w, int h, double scale) async {
+Future<Uint8List> captionOverlay(Caption c, int w, int h, double scale) async {
   await _loadFont();
   final size = c.size / scale;
   ui.Paragraph para(ui.Paint paint) {

@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:math';
 
 import 'package:app_shell/app_shell.dart';
@@ -24,6 +25,17 @@ T? readDesign<T extends Object>(
   } on Object {
     return null; // (Broken anywhere inside.)
   }
+}
+
+/// The design in a saved file's [bytes], for a kind that reads past a wrong
+/// value: one with nothing of a design in it throws, so that a broken file
+/// says so instead of opening as a blank one over what is being made.
+Object? designJson(List<int> bytes) {
+  final j = jsonDecode(utf8.decode(bytes));
+  if (j is Map && j['parts'] is! Map && j['colors'] is! Map) {
+    throw const FormatException('Nothing of a design in it');
+  }
+  return j;
 }
 
 /// Which save a design is (null: none yet). One is shared by every step

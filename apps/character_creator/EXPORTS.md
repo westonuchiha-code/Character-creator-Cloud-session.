@@ -1768,6 +1768,7 @@ Character Creator file:
 | Told apart by | `extras.style` = `realistic`, `extras.model` = `realistic`, and `extras.look` = `lowPoly`; `extras.body` is `male` or `female`; `extras.outfit` is what it wears (`hoodie`: hoodie, relaxed jeans, skate sneakers, beanie; `cropTank`: crop tank, flared jeans, belt, wristband, sneakers, ponytail; `stripedTee`: striped tee over long sleeves, baggy jeans with turned-up cuffs, canvas low tops, shaggy hair, two chains, watch and beads), and `extras.clothes` says it piece by piece (next row) |
 | Clothes | `extras.clothes`: a list of `{slot, id, label, colors}`, one for each piece on the figure, in the Character Creator's own slot names (`hair`, `top`, `bottom`, `shoes`, `socks`, `neck`, `wrists`, and under them `underpants` and `bra`, always listed when worn; no `top` or `bottom` in the list: the underwear is what is seen) and colour channel names (`top`, `accent`, `bottom`, `bottomTrim`, `bottomMetal`, `shoe`, `lace`, `sock` ...), each colour `#RRGGBB` as it is painted. The ids start with `low_`: these are this creator's own clothes, not the Character Creator's. To give a person other clothes, export them in those (the clothes are the figure's skin and picture): the joints, moves, faces and hand shapes are the same in every file, so a game swaps the whole `body` mesh and its picture. Tops say what each colour is by the same channel names (`top` the cloth; `accent`, `trim` a print, stripes or a collar; `under` a shirt worn under it, or buttons) |
 | Size | about 2,200 triangles (`extras.triangles`, `extras.vertices`: what shows, the hidden hand shapes not counted), between 1,500 and 3,000 in most clothes; a skirt with tall boots or thick socks goes up to about 3,300. Hair and a hat that are pieces of their own come on top: hair up to about 1,300, a hat up to about 400 |
+| Hair (low-poly) | `hair` in `extras.clothes`: `low_hair_beanie`, `low_hair_ponytail`, `low_hair_shag` or `low_hair_shaved` (a shaved head: stubble in the `hair` colour painted on the head and the `cap` piece, the scalp part of the figure's own skin; nothing to hide or swing) |
 | Shoes, socks (low-poly) | Part of the figure's own mesh and picture like the other clothes. A shoe is on the `footL` / `footR` joint and stands at height 0, heels too. A boot's leg and a sock are the leg's own skin let out, so they bend with the knee; under a loose trouser they are not made at all. No `socks` in `extras.clothes`: none worn. `shoes` = `low_shoe_barefoot` is bare feet (no colours). In shoes `shoeShade` is the metal (buckles, studs, eyelets), in socks `sockShade` the stripes or pattern |
 | Mesh | one mesh for the figure, `body` (`extras.bodyZones` = [`body`]), skinned to the 17 joints; the front of the head as a small mesh of its own, `body_face` (the Face row), skinned the same and meeting the body corner to corner; and the hands' small meshes (next row). The clothes are the figure's own skin: a hem, a hood, a jeans leg, a shoe are corners of this mesh, so nothing worn can cut through anything in any move. There are no separate garment or skin-zone meshes to hide (`extras.wear` is empty) |
 | Skirts | The one piece that is not the figure's skin: a mesh of its own, `wear_<id>` (node extras `wear`, `slot: bottom`, `label`, `hangs: true`), on its own picture and material `skirt` (512 x 256, a dark lining under it; double the cloth, so no double-sided drawing is needed), cut to that body's own sliders. A skirt with holes in it (a fringe, laced sides, cut-outs) has them in its picture's alpha, on or off: its material is `alphaMode: MASK`. Hide the node to take it off: the bare legs and the underwear are under it. It hangs on cloth bones (`cloth_skirt_<chain>_<row>`, children of `hips`, joints of the same skin), keyed in every clip, and a clip that turns fast carries it out. In a clip that sits or kneels (both thighs up in front) it goes with the skin it lies on, in under the seat, its hem level: baked in the keys, nothing to do. `extras.cloth` is laid out as a Character Creator file's ("Cloth"), plus `fan`: how to carry it out in a turn the game makes itself (`amount`, `rise`, `settle`, `how`) |
@@ -1785,12 +1786,16 @@ Character Creator file:
 The body sliders reshape it as they do every character; they are baked
 into the mesh, the joints and every move. On this figure they reach
 further than on the base set (its clothes are its skin, so nothing can
-break), and it has four of its own: `extras.design.shape` holds `waist`,
-`seat`, `thighs` and `calves` (-1 to 1; only the moved ones), beside
+break), and it has seven of its own: `extras.design.shape` holds `waist`,
+`seat`, `thighs`, `calves`, `abs`, `tone` and `shoulderHeight` (-1 to 1;
+only the moved ones), beside
 `extras.design.proportions` and `extras.design.tweaks`. The bust is two
 forms of its own, not a wider chest. Every body has the same mesh
 layout, picture and joints, so one picture, one hand set and every move
-work on all of them. Every move in the file is fitted to the body it is
+work on all of them. (`abs` and `tone` move nothing: they are how much the
+stomach's and the other muscles show, painted into that file's own picture.
+`shoulderHeight` moves the shoulders' joints, so every move has it. A full `belly` also
+rounds the sides, not only the front.) Every move in the file is fitted to the body it is
 in: what is near the floor is kept on it, not under it (climbs, ledges
 and rides excepted: their floor is the game's), and the arms are kept
 off the trunk and thighs as this body measures. So are the legs: the
@@ -1834,6 +1839,8 @@ loads and exports as it did. What differs from a Character Creator file:
 | Pictures | `extras.textureSize` (1024); the light is painted into them (`extras.paintedLight`) |
 | Face | the mesh `body_face` on the `face` material. `extras.faces` is laid out as a character's (see Faces): `default`, `blink`, `lipSync`, `expressions`, `moods`, `sets`, `timing`, `textures`, plus this style's own `eyes`, `mouths`, `speech`, `blinkChain`, the `head` it started from (with an `age` marker) and `layers` (bare face, mouth, eyes, brows, over) for a game that mixes its own |
 | Beard, moustache, glasses | `extras.design.face`: `beard` (`none`, `goatee`, `circle`, `soulPatch`), `moustache`, `glasses`. The beard and moustache are painted into every face picture, so nothing needs doing to show them; for a game laying the layers itself the beard is in `layer_bare` (mouth tiles go over it) and the moustache is `layer_over` (only in the file when it has one). The glasses are a mesh of their own, `gear_glasses`: hide it to take them off |
+| Men's and women's eyes and mouths | a man's expression eyes and his expression and talking mouths are his own (narrower eyes, thinner lips, no lipstick); a woman keeps hers. The names are the same on both (`mouth_smile`, `en_ah`, `atlas_mouths`...), so a game plays them the same way |
+| Halfway faces (men so far) | `extras.faces.halfway`: `eyes` and `mouths` name the picture halfway from rest to each (`eyes_angry@50`, `mouth_laugh@50`), and every mood at 50 (`mood_anger@50`) is made of them. To change a face without a jump: the old mood at 50, the new mood at 50, the new mood, about 0.06 s each. Not in the file: that body has none yet, so go straight to the new mood |
 | Accessories (hat, glasses, earrings, necklace, wrist) | `extras.design.accessories`: a map of slot (`head`, `face`, `ears`, `neck`, `wrists`) to the accessory's id (the realistic style's own start with `r_`: `r_beanie_charcoal`, `r_beanie_rust`, `r_cap_black`, `r_cap_olive`, `r_shades_black`, `r_studs_diamond`, `r_studs_gold`, `r_chain_gold`, `r_chain_silver`, `r_watch_steel`, `r_watch_leather`, `r_bracelet_gold`; those kept from the base set, fitted to the realistic head and recoloured, start with `k_`: `k_snapback_navy`, `k_bucket_khaki`, `k_fedora_brown`, `k_glasses_round`, `k_glasses_square`, `k_hoops`). Each one worn is a mesh of its own, `wear_<slot>`, skinned to the same skeleton so it moves with the body, with its own picture (`accessory_<slot>` image, its own material). Its node's `extras` say what it is: `accessory` (the id), `slot`, `label`, and `depthBias` (draw it over the skin). Hide the node to take it off; a body wearing none has no such nodes. A kept piece with moving or metal parts can be more than one mesh (`wear_<slot>_<part>`, the same `extras`). Each is made on, or fitted to, that body, so it fits whatever the body's sliders |
 | Shoes (realistic) | `extras.design.accessories.shoes`: the pair's id (`r_sneaker_white`, `r_hightop_black`, `r_skate_navy`, `r_boot_tan`). Both shoes are one mesh, `wear_shoes`, skinned to the feet's joints, with its own picture (`accessory_shoes`). Its node's `extras`: `accessory` (the id), `slot` (`shoes`), `label`, `covers` (`footL`, `footR`: hide those skin zones, `body_footL` and `body_footR`, while it is worn), `depthBias`. The soles stand on the floor (y 0) and each shoe is made round that body's own foot, so it fits whatever its sliders. Hide the node (and show the feet) to go barefoot |
 | Clothes (realistic) | `extras.design.accessories.top` and `.bottom`: the garment's id (tops: `r_tee_white`, `r_tee_black`, `r_longsleeve_navy`, `r_hoodie_grey`, `r_hoodie_red`; bottoms: `r_jeans_blue`, `r_jeans_black`, `r_sweats_grey`, `r_shorts_denim`, `r_shorts_khaki`, `r_skirt_denim`, `r_skirt_black`). Each is one mesh, `wear_top` or `wear_bottom`, skinned to the body's joints (the cloth follows the joints of the skin under it, blended so it moves in one piece), with its own picture (`accessory_top`, `accessory_bottom`). Its node's `extras`: `accessory` (the id), `slot`, `label`, `covers` (the skin zones wholly under it, which a game may hide while it is worn: a long sleeve lists the arms, shorts and skirts only `hips`), `depthBias`. Built round that body's own shape, so it fits whatever its sliders. The underwear is still in the file under it; hide the node to take the garment off |
@@ -4045,6 +4052,10 @@ a game that wants none hides the nodes.
   24 mm off the glass all the way. `CarPose.allOpen` leaves them down.
 - **`washer.right`** and **`washer.left`**: the nozzles, on the bonnet
   (under its node, so they go up with it) or on the nose of a cab-over.
+- **Damage**: the wipers go with the `windscreen` part, bent further off the
+  glass at each stage and still there when it is smashed
+  (`wiper.driver.damaged`... under the wiper's own node, so they still
+  wipe); the nozzles go with `bonnet`.
 
 `extras.gameData.wipers` (file axes, metres, seconds):
 
@@ -4058,7 +4069,11 @@ a game that wants none hides the nodes.
 The water itself is two effects from the Effects screen (vfx_kit,
 `washer.dart`): **`washer_jet`**, its pivot at `position`, turned along
 `direction`, and **`washer_splash`** at `lands`, laid on the glass (facing
-`out`, its top up the slope). Both loop while the washers run. When they
+`out`, its top up the slope). Both loop while the washers run. A third is
+the water as it lies there, landing, creeping down and drying in two
+seconds: **`washer_drops`**, played once, laid on the glass with its pivot
+at the middle of `glass`; draw only what is on the glass and what no blade
+has wiped yet (`blades`). When they
 run, how fast the wipers go and whether rain starts them is the game's.
 
 Checked by `packages/car_kit/test/wipers_test.dart` on every body, driven
@@ -4066,16 +4081,52 @@ from either side, with every roof and nose: on the glass and inside its
 edges all the way over, the two never meeting, the jets landing where
 they say, and the same read back from the file.
 
+#### Cars: Lifted high
+
+A car on High lift or Sky lift (300 or 370 mm over stock) has suspension
+of its own under it, as nodes of its own:
+
+| Node | |
+|---|---|
+| `axle.<wheel>` (`axle.front.right`...) | that wheel's half of its axle, with the shock's rod; `extras.axleOf` says whose. It stays with its wheel: raise and lower it by as much as the wheel's hub, do not steer or roll it |
+| `lift.springs`, `lift.arms`, `lift.shafts` | the coils, the arms and the shafts: they stay with the body |
+
+The shock's rod slides inside its spring as the two move apart, so
+suspension travel needs nothing more. How far a wheel can rise is in
+`extras.tyres.wheels.<wheel>.room`, as on every car. A car at any other
+height has none of these nodes.
+
 ### Cars: Feelings and moves
 
-A car saved on its own as a `.glb` can act: 107 clips, the same names on
+A car saved on its own as a `.glb` can act: 131 clips, the same names on
 all nine bodies (Save menu, **Feelings in .glb**; off, the file is the
 plain one described above). Every mood the characters have (`happy`,
 `laughter`, `sadness`, `rage`...), every status effect (`status_burning`,
 `status_blinded`, `status_healing`..., `poisoned`, `asleep`,
-`knocked_out`), and `attack` and `hurt`. A body without a part an act uses
-(a bonnet, a back door) leaves that part of it out. **Cars in a game pack
-do not have them.**
+`knocked_out`), `attack` and `hurt`, and its moves in a turn-based battle
+(below). A body without a part an act uses
+(a bonnet, a back door) leaves that part of it out. A game pack's cars
+have them only when **Feelings and moves of each car packed** is ticked,
+with every effect and emote they play in `effects/`: a racing game that
+only drives its cars goes without (about 1 MB less a car).
+
+**In a turn-based battle** (`group` `battle`, 24 clips; the car faces its
+enemy along +Z):
+
+| Clips | |
+|---|---|
+| `battle_enter`, `battle_idle`, `battle_step_up_and_back`, `battle_flee` | drives in and stops; waiting its turn; up to the enemy and back; away |
+| `battle_attack_jab`, `battle_attack_tail`, `battle_attack_doors`, `battle_attack_stomp`, `battle_special` | attacks: bumper, tail swung round, doors, front wheels; its big one |
+| `battle_cast_charge`, `battle_cast` | gathering a spell; letting it go. The car's part only: start the game's own spell at `release` |
+| `battle_block_magic`, `battle_summon`, `battle_use_item`, `battle_throw_item` | the game brings the item, and what is summoned |
+| `battle_hit_heavy`, `battle_knocked_back`, `battle_dodge` | |
+| `battle_limit_break`, `battle_revive`, `battle_level_up` | |
+| `battle_victory_donuts`, `battle_victory_three_wheel`, `battle_victory_doors` | three ways to win |
+
+A light hit is `hurt`, going down is `knocked_out`. Where a clip drives
+(in, up, away) it is `act.move` that goes: the car's own node stays put,
+so a game that wants the car to stay where a clip left it moves the car's
+node there as the clip ends.
 
 **The nodes.** The clips move these, all under the car's own node, which
 is left to the game to place and drive:
@@ -4086,10 +4137,12 @@ is left to the game to place and drive:
 | `act.body` | the body on its springs, with everything on it (doors, seats, glass, lamps) |
 | `act.corner.<wheel>` | at each hub (`front.right`...): what steers, and hangs down when the car jumps |
 | `act.roll.<wheel>` | under it: the wheel, rolling, in all its tyre states |
+| `act.hold.*` | under those two; never move: they let each wheel and calliper keep its own place in its node |
+| `act.axle.<wheel>` | only on a car lifted high (Cars: Lifted high): its half of the axle, up and down with the wheel, never steered; named by `corners.<wheel>.axle` |
 
-So in such a file **a wheel's place is its corner's** and its own
-`translation` is 0: find a hub by the wheel's place in the car, not by its
-node's `translation`. With no clip playing everything stands where it does
+So **a wheel's own node still says where its hub is** in the car, the same
+as in a plain file: what drives a plain car drives this one. A driver sat
+in the car goes under `act.body` to rock with it. With no clip playing everything stands where it does
 in the plain file. Doors, bonnet, back door, wipers and pop-up lamps are
 moved on their own nodes. A clip holds only what it moves: put the rest
 back as saved when you change clips.
@@ -4099,22 +4152,24 @@ seconds):
 
 | Field | |
 |---|---|
-| `points` | where effects start: `nose`, `roof`, `mid`, `exhaust`, `rearWheel`, `screen` are places in `act.body`; `ground` is the ground under the car |
+| `points` | where effects start: `nose`, `roof`, `mid`, `exhaust`, `rearWheel`, `screen`, `lampLeft`, `lampRight` (its head lamps) are places in `act.body`; `ground` is the ground under the car |
 | `corners` | each wheel's two nodes and its `room`: how far it can go up into its arch. No clip goes further |
+| `strands` | what holds the car down in a clip that has `strands`: each `from` a place in `act.body` `to` a peg on the ground (the car's own space, it does not move). Draw a pale line from one to the other, about 3 cm thick, or a rope, a web, a chain |
 | `list` | one entry a clip, below |
 
 | In `list` | |
 |---|---|
-| `clip`, `group`, `seconds`, `loops` | `group`: `feeling` or `status`. `loops: false`: it does not end as it began; hold its last pose |
+| `clip`, `group`, `seconds`, `loops` | `group`: `feeling`, `status` or `battle`. `loops: false`: it does not end as it began; hold its last pose |
 | `lights` | which lamps are on from each time `at`: `beam` (`off`, `parking`, `low`, `high`), `brake`, `reverse`, `fogs`, `indicate` |
 | `effects` | effects from the Effects screen: `effect`, `at` (when it starts), `until`, `point` with `offset` (along the car as it stands on the ground), `scale`, `tint` and `opacity`, `rate` (how fast it plays), `aim` (which way it points), `drift` (metres a second it moves on by). `follows`: it stays on the car; otherwise it stays where it began. `behind`: the car hides it, and the ground hides what of it would be under the ground. `inside`: seen through the windows only. `flat`: it lies on the ground (see `cast_circle_flat`) |
 | `fogPink` | how far the fog lamps glow pink (its blush), as `[[seconds, 0..1], ...]`: only on a car with fog lamps |
 | `grey`, `tint` with `tintColor`, `flash` | the car's colour drained, laid over with a colour, and whitened by a hit, each 0..1 over time |
 | `emote` | the emote (`id`, the Effects screen's) over `roof`, and its `size` over time |
-| `tears`, `fountain`, `bubble`, `strands` | how strong its tears are from its head lamps (thrown up in two arcs with `fountain`), a sleeper's bubble (its radius), the strands holding it down |
-| `washers` | its washers spray from `at`, the wipers (in the clip) go from `wipeFrom`: Cars: Wipers has the water |
+| `bubble`, `bubbleFrom` | a sleeper's bubble: its radius over time, and where it comes out |
+| `strands` | how much of the strands above is there, 0..1 over time |
+| `washers` | its washers spray from `at`, the wipers (in the clip) go from `wipeFrom`, and `drops` is the water lying on the glass from its `at`: Cars: Wipers has all three |
 | `release` | in a casting clip: when, and where off which `point`, the spell leaves the car. The clip has no spell in it: start the game's own there |
-| `fireArrows`, `tyreMarks` | when little arrows of fire leave its exhaust; the rubber its rear wheels leave from `from` on, and how much of it is still there |
+| `tyreMarks` | the rubber its rear wheels leave from `from` on, and how much of it is still there |
 
 None of it has to be used: the clips stand on their own. When a car feels
 what, and what a status does, is the game's.
@@ -4128,7 +4183,7 @@ acts themselves are `packages/car_kit/lib/src/acts/`.
 ## Monsters: `<name>.glb`
 
 The Monster Creator (Start menu) exports the monster (package
-`monster_kit`: a spider, a bat, a rat, a dog, a cat, a slime, a scorpion / crab, a walking mushroom, a junkyard ape, a junkyard snake, a junkyard bird or a junkyard cat (bosses), each on its own skeleton; the Monster
+`monster_kit`: a spider, a bat, a rat, a dog, a cat, a slime, a scorpion / crab, a walking mushroom, a junkyard ape, a junkyard snake, a junkyard bird, a junkyard cat (bosses) or a junkyard dog, each on its own skeleton; the Monster
 row on the first page picks which) as one skinned .glb with every move. Written by monster_kit's `exportMonsterGlb`;
 checked on every ready-made spider and every leg count, PS1 and Clean
 (`packages/monster_kit/test/glb_export_test.dart`: size and bounds
@@ -4422,12 +4477,42 @@ Ready-made: Flamingo Buzzard, Motel Condor, Plum Vulture.
 | Colours | three paints (`paint`: feathers and back; `paint2`: bands and tail; `paint3`: head, beak and belly) and `lamps` (its eyes and radiator, lit); three colourways (Flamingo scrap, Motel pool, Plum soda) |
 
 
+**A junkyard dog** (a big guard dog: about 1.0 m at the shoulder, 1.5 m to
+the tips of its ears, 2.1 m from nose to tail, 4,700 to 5,500 triangles), built like the ape out
+of the Car Creator's own parts in three paints, round an engine: doors for
+ribs, a wing over a wheel for each shoulder, a quarter panel over a wheel
+for each haunch, coil-over shocks in its legs, bonnets down its back and on
+its chest, a tyre for a collar, headlamps for eyes, door mirrors for ears,
+an exhaust for a tail. Checked by `packages/monster_kit/test/junk_dog_test.dart`:
+every move of every option keeps every corner on or above the ground, loops
+close, planted paws slide back at exactly the walk's and run's `rootSpeed`,
+the death lays every part on the ground, and all of it is read back from the
+`.glb`.
+
+Its swappable parts (`parts` in the design the file carries): `ears`
+(`mirrors`, `cones`), `collar` (`tyre`, `spiked`: seven traffic cones on
+it), `tail` (`exhaust`, `aerial`, `spring`) and `wear` (`scratched`,
+`showroom`, `weathered`, `rusty`). Ready-made: Scrap Hound, Sour Mutt, Rust
+Biter.
+
+| What | In the file |
+|---|---|
+| Nodes | joints `root`, `body` (the hips), `chest`, `neck`, `head`, `jaw`, `ear_L`, `ear_R`, `tail_1` to `tail_3`, and a side (`_L`, `_R`) `shoulder`, `elbow`, `wrist`, `paw_front`, `hip`, `knee`, `hock`, `paw_back`. **Every part of it** is a piece of its own on a joint of its own, named `p_<piece>` (`p_door_L`, `p_engine`, `p_collar`, `p_hip_wheel_R`...), a child of the body joint it is bolted to: there is no frame left standing |
+| Attach points | the ones every monster has, `core` (on `chest`: the engine), `head_top`, `mouth` (on `head`), `back` (on `chest`), `feet` (on `root`, the ground under it, where a game puts its shadow); the ones the status and buff effects ask for, `hips` (on `body`), `chest`, `head`, `castPoint` (in front of its mouth); `claw_L`, `claw_R` (the front claws, where a pounce lands) and `tail_tip` |
+| Clips | `idle` (panting, looking about, tail wagging), `battleIdle` (head low, growling), `idleWeak` (low on health: head hanging, one front paw held up), `walk`, `run` (a gallop; both on the spot with a `rootSpeed`), `attack` (a bite: it lunges, snaps shut and shakes; `hit` on `mouth`), `attackPounce` (leaps 1.3 m forward, lands front claws first and springs back to where it began: its root moves; `jump` on `feet`, `hit` on `claw_L`), `castMagic` (barks twice: `cast` then `roar` on `mouth`), `hit`, `knockback` (shoved back 0.9 m: `rootOffset`), `guard` (hunkered down, a loop), `victory` (howls, a loop), `ko` (its death, 5 s: it shudders, its tail, ears, eyes and jaw drop off, its front legs go, then its back; every part falls, bounces and rattles flat, and the wheels, hubs and collar roll off, slow down and tip over; `break` on `core` at 0.45 s, `land` on `core` at 1.5 s). In `ko` each `p_` joint has a translation track of its own; in every clip `body` has one, and so have the parts at the waist (`p_prop_shaft`, `p_waist_spring`, `p_silencer`, `p_back_waist`) and the haunch panels, which take half of the bend beside them |
+| `game` | `rig` (`junkDog`), `boss` (false), `height`, `width`, `length` (metres), `sizeClass` (`large`), `loosePieces` (the `p_` joints: every part of it), `parts` (what a game can knock off it: `head`, `body`, `tail`, `leg_front_L`, `leg_front_R`, `leg_back_L`, `leg_back_R`, each `{id, label, at, pieces}`, as the ape's; a part is broken off by setting its joints to scale 0) |
+| Colours | three paints (`paint`: head, back, leg guards and springs; `paint2`: doors, haunches and nose; `paint3`: shoulders, cheeks and tail panel); four colourways |
+
+After `ko` a game can leave the parts where they lie: the wheels reach up
+to about 3.6 m from where it stood.
+
+
 Game choices left to the game: which attack it uses (`attack` or
 `capSpin`), whether it waits in `rest` and enters with `sprout`, what the
 `spores` cue does (poison, sleep, a cloud effect) and whether a glowing
 one gives light.
 
-File extras: `monster`, `kind` (`monster`), `type` (`spider`, `bat`, `rat`, `slime`, `scorpionCrab`, `mushroom`, `junkApe`, `junkSnake`, `junkBird` or `junkCat`), `rig`,
+File extras: `monster`, `kind` (`monster`), `type` (`spider`, `bat`, `rat`, `slime`, `scorpionCrab`, `mushroom`, `junkApe`, `junkSnake`, `junkBird`, `junkCat` or `junkDog`), `rig`,
 `look`, `units`, `up`, `forward`, `triangles`, `vertices`, `size`,
 `bounds` (see Size), `textureSize`, `textureSizes` (`monster`),
 `textureFilter`, `vertexColors`, `joints`, `jointParents`,
@@ -8453,7 +8538,7 @@ is added to the folder's name rather than writing into another).
   rooms/<name>.glb, <name>.skid_<set>.png      (its grounds' skid marks)
   items/<name>.glb, <name>.item.json
   vehicles/<name>.glb, <name>.vehicle.json
-  cars/<name>.glb
+  cars/<name>.glb                               (with their feelings when "Feelings and moves of each car packed" is ticked)
   monsters/<name>.glb, <name>.picture_<look>.png, <name>.icon_<look>.png, <name>.icon32_<look>.png
   characters/<name> - prop - <prop>.glb         (the held props its clips show)
   characters/<name> - carried <slot>.glb        (the weapons and shield it carries)
@@ -9119,8 +9204,11 @@ effect:
   each with its `_end` view; `splash_shallows`, `water_wake`;
 - trails a game drops along the car's path: `trail_smoke`, `trail_dust`,
   `trail_mist`, `trail_powder`;
-- a windscreen washer's water: `washer_jet`, `washer_splash` (Cars:
-  Wipers);
+- a windscreen washer's water: `washer_jet`, `washer_splash`,
+  `washer_drops` (Cars: Wipers);
+- what a car's feelings use: `tears_light`, `tears_heavy`,
+  `tears_fountain` and `boost_arrow`, a little arrow of fire (Cars:
+  Feelings and moves);
 - debris: `debris_glass`, `debris_plastic`, `debris_metal`,
   `debris_sparks`;
 - the wreck: `wreck_flash`, `wreck_fireball`, `wreck_shockwave`,
@@ -9132,8 +9220,9 @@ Each sidecar's `anchor` names the car seat it belongs on: `bonnet` (the
 damage smoke: the `panel` seat), `exhaust` (boost, nitro, backfire: a
 `pipe` tip), `tyreContact` (tyre smoke, spray, trails: a `tyre` seat),
 `scrape` (a `scrape` seat), `impact` (debris: a break-off piece's
-`impact`), `wreck` (the `wreck` seat), and `washer` (no racing seat:
-`gameData.wipers.washers`, Cars: Wipers); Cars: Racing seats says where
+`impact`), `wreck` (the `wreck` seat), and two that are no racing seats:
+`washer` (`gameData.wipers.washers`, Cars: Wipers) and `headLamp` (tears:
+`lampLeft` and `lampRight`, Cars: Feelings and moves); Cars: Racing seats says where
 each is on a car.
 
 On a car they are laid out as **racing rigs**, like the fire rigs: many
@@ -9184,7 +9273,9 @@ ground under its point, the frame's right along the seat's x, its top
 along z. Draw every card as a billboard tested against the scene's depth,
 far ones first, blended as its effect says.
 
-**Sheet:** one row of square frames, transparent, straight (not
+**Sheet:** square frames in one row, or in several where one would be
+over 4096 pixels wide (some phones' graphics chips take no wider picture):
+left to right, then the next row down; transparent, straight (not
 premultiplied) alpha, PS1-era look: drawn at half resolution with hard
 pixels, 15-bit colour; smoke has Bayer-dithered transparency. Sample with
 nearest filtering.
@@ -9194,7 +9285,7 @@ nearest filtering.
 | key | meaning |
 |---|---|
 | `image` | the sheet's file name |
-| `frameWidth`, `frameHeight`, `frameCount`, `columns`, `rows` | layout (rows is 1) |
+| `frameWidth`, `frameHeight`, `frameCount`, `columns`, `rows` | layout: frame `k` is at column `k % columns`, row `k ~/ columns` from the top left. `rows` is 1 for most; 2 for the long or big ones (`trail_smoke`, `boss_end`, `wreck_fireball`...), whose last row may have empty places after the last frame |
 | `fps`, `loop` | playback; one-shots start empty and should be removed after the last frame |
 | `endingFrames` | on many one-shots: how many of the last frames only let the effect finish (see Endings) |
 | `seamless` | on loops: true when the last frame runs into the first like any other frame (play it round and round) |
@@ -9885,6 +9976,15 @@ A character's .glb carries every picture and a ready material for each
 | `parts` | each body part's place in the pictures (`rect` x, y, w, h in texels) and how many texels go once round it (`around`; the first quarter or so comes again after that, so paint both) |
 | `worn` | the blood the design wears, if any (`look`, `colour`, `dried`, `opacity`) |
 
+**On faces** (`face`, `head_wound`, `nose`) the blood is thin: many texels
+are partly see-through, so blend the picture, never cut it out at half
+alpha. The pictures' head rows are lined up with each character's own
+brows, eyes and mouth (0.48, 0.6 and 0.739 of the way down the head's
+`rect`), so a cut lip is on the lip on every head. The `face` attach node
+says where those are for anything else a game puts there: it is between
+the eyes, `extras.mouthBelow` metres straight above the mouth and
+`extras.browAbove` metres under the brows.
+
 **To put blood on in a game:** draw each mesh in `meshes` a second time
 with the look's material (Godot: `material_overlay` with a small shader that
 reads `UV2`, its own materials take colour from the first set only;
@@ -9902,7 +10002,7 @@ together, e.g. a hand shape and its blood). They share the material
 The looks, smallest first: `shot_chest`, `shot_belly`, `shot_shoulder`,
 `shot_back`, `shot_arm`, `shot_leg`, `shots` (three), `wiped_shirt`,
 `wiped_legs`, `hand_print`, `slash_chest`, `stab_side`, `claw_chest`,
-`cut_arm`, `cut_cheek`, `cut_brow`, `split_lip`, `cough`, `knuckles`,
+`cut_arm`, `cut_cheek`, `split_lip`, `cough`, `knuckles`,
 `knees`, `specks`; bigger, a place each: `hands`, `face`, `head_wound`,
 `nose`, `chest`, `belly`, `back`, `arms`, `legs`, `feet`; the whole body:
 `light`, `medium`, `heavy`, `drenched`.
@@ -10379,7 +10479,7 @@ from the battle stance and back to it.
 
 | Clip | Origin | Role | Seconds | Loop | What |
 |------|--------|------|---------|------|------|
-| `energyCharge` | `palms` | `charge` | 1.6 | no | into the coil: the knees sink, the body winds to its right, both hands cup a growing ball at the hip |
+| `energyCharge` | `palms` | `charge` | 1.6 | no | into the coil: the knees sink, the body winds to its right, both hands cup a growing ball at the hip (short arms that do not reach round: further to the front) |
 | `energyFire` | `palms` | `fire` | 0.5 | no | out of the coil: both palms thrust at the enemy; ends braced in the thrust |
 | `energyHold` | `palms` | `hold` | 0.4 | yes | braced in the thrust while the beam runs |
 | `energyRecoil` | `palms` | `recoil` | 0.9 | no | the beam cuts out: kicked back, then to the stance |

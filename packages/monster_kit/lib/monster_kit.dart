@@ -51,6 +51,10 @@ export 'src/junk_snake/rig.dart' hide quatFromAxes, quatSlerp, quatTurn;
 export 'src/junk_cat/build.dart' show buildJunkCatModel, junkCatSlotStarts;
 export 'src/junk_cat/moves.dart' show JunkCatMove, junkCatMove, junkCatMoves;
 export 'src/junk_cat/parts.dart';
+export 'src/junk_dog/build.dart' show buildJunkDogModel, junkDogSlotStarts;
+export 'src/junk_dog/moves.dart' show junkDogMove, junkDogMoves;
+export 'src/junk_dog/parts.dart';
+export 'src/junk_dog/rig.dart' hide DogPose;
 export 'src/model.dart';
 export 'src/mushroom/build.dart' show buildMushroomModel;
 export 'src/mushroom/moves.dart'

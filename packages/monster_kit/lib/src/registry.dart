@@ -18,6 +18,7 @@ import 'junk_ape/parts.dart';
 import 'junk_bird/parts.dart';
 import 'junk_snake/parts.dart';
 import 'junk_cat/parts.dart';
+import 'junk_dog/parts.dart';
 import 'spider/parts.dart';
 
 /// One choice in a slot.
@@ -215,6 +216,7 @@ abstract final class MonsterKit {
     junkSnakeType.id: junkSnakeType,
     junkBirdType.id: junkBirdType,
     junkCatType.id: junkCatType,
+    junkDogType.id: junkDogType,
   };
 
   static MonsterType? of(String type) => types[type];

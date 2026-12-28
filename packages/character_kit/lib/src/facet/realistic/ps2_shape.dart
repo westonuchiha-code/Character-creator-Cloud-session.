@@ -427,7 +427,7 @@ class Ps2Model {
   // The seat: two round cheeks standing out behind, each its own, fullest
   // low down and rounded under into the thigh, a dip between them.
   V3 _seat(V3 p, [double k = 1]) {
-    if (p.$3 > 0) return p;
+    if (p.$3 > 0) return _groin(p, k);
     final c = cheek;
     final dy = p.$2 - c.y;
     final high = rBell(dy, dy > 0 ? c.up : c.down);
@@ -436,6 +436,17 @@ class Ps2Model {
         (f.female ? 0.043 : 0.027) * k * high * round -
         (f.female ? 0.01 : 0.005) * k * high * rBell(p.$1, 0.02);
     return (p.$1, p.$2, p.$3 - out * rSmooth(0, -0.05, p.$3));
+  }
+
+  // The front of the pelvis is nothing like the seat: one round form,
+  // fullest in the middle, falling back on either side to a shallow fold
+  // where the thigh begins.
+  V3 _groin(V3 p, double k) {
+    final low = rBell(p.$2 - _crotchY - 0.012, 0.085);
+    final out =
+        (f.female ? 0.009 : 0.013) * rBell(p.$1, 0.05) -
+        0.005 * rBell(p.$1.abs() - 0.082, 0.045);
+    return (p.$1, p.$2, p.$3 + k * low * out * rSmooth(0, 0.05, p.$3));
   }
 
   // The same over her bare chest: two corners to each side's crown, one
@@ -489,7 +500,7 @@ class Ps2Model {
   // over the hips' joint.
   static const _hipIn = [
     -0.14, 0.965, -0.099, 0.96, -0.073, 0.95, -0.043, 0.945, //
-    -0.012, 0.92, 0.022, 1.0, 0.045, 1.035, 0.08, 1.06, 0.13, 1.07, 0.18, //
+    -0.012, 0.955, 0.022, 1.0, 0.045, 1.035, 0.08, 1.06, 0.13, 1.07, 0.18, //
     1.05, 0.23, 1.0,
   ];
 
@@ -1272,6 +1283,35 @@ class Ps2Model {
     }
   }
 
+  // The bare scalp: the skull's own shape on up from the head's last row,
+  // out of that row's very corners, so no edge shows.
+  void _scalp() {
+    final k = f.headH, head = sheets.firstWhere((s) => s.name == 'head');
+    int c(V3 p) => _c(p, const {FJ.head: 1.0}, head: 1);
+    final from = [
+      for (var j = 0; j < head.cols; j++) head.at(head.rows - 1, j),
+    ];
+    final grid = [from], rowP = [headRows.last];
+    for (final h in const [0.93, 0.972]) {
+      final row = <int>[
+        for (var j = 0; j < headCols; j++) c(_headAt(headDeg(j), h)),
+      ];
+      grid.add(row..add(row.first));
+      rowP.add(h);
+    }
+    final z = (corners[grid.last[0]].at.$3 + corners[grid.last[8]].at.$3) / 2;
+    final tip = c((0, f.chinY + 0.997 * k, z));
+    grid.add([for (var j = 0; j <= headCols; j++) tip]);
+    rowP.add(1);
+    _sheet(
+      'cap',
+      PAtlas.cap,
+      grid,
+      colP: [for (var j = 0; j <= headCols; j++) headDeg(j)],
+      rowP: rowP,
+    );
+  }
+
   // What is on the head (a beanie, or hair drawn back).
   void _capHair({required bool beanie}) {
     final k = f.headH;
@@ -1475,6 +1515,34 @@ class Ps2Model {
     ].fold(0, (a, s) => a + triangles(s, at).length ~/ 3);
   }();
 
+  // The sliders move the hips and the legs each by a rule of its own:
+  // over the thighs' upper part what they do passes smoothly from the one
+  // to the other, so the outline has no step where the legs begin.
+  void _blendThighs(List<V3> at) {
+    V3 moved(int id) => _sub(at[id], corners[id].at);
+    for (final s in sheets) {
+      if (s.name != 'leg') continue;
+      final end = f.crotchY - 0.17 * f.height / 1.7;
+      final side = s.cols ~/ 2;
+      double y(int row) => corners[s.ids[row * s.cols + side]].at.$2;
+      var last = 1;
+      while (last + 1 < s.rows && y(last) > end) {
+        last++;
+      }
+      // (Shorts that end up there have no thigh to pass on to.)
+      if (y(last) > end + 0.05) continue;
+      final top = y(0), low = y(last);
+      for (var j = 0; j + 1 < s.cols; j++) {
+        final a = moved(s.ids[j]), b = moved(s.ids[last * s.cols + j]);
+        for (var i = 1; i < last; i++) {
+          final id = s.ids[i * s.cols + j];
+          final k = ((top - y(i)) / (top - low)).clamp(0.0, 1.0);
+          at[id] = _add(corners[id].at, _add(_mul(a, 1 - k), _mul(b, k)));
+        }
+      }
+    }
+  }
+
   /// Where every corner is on [spec]'s body, and its normal.
   /// [shape] and [tweaks]: the figure's own sliders (`ps2_reach.dart`).
   (List<V3>, List<V3>) place(
@@ -1504,6 +1572,7 @@ class Ps2Model {
       }
       at.add(p);
     }
+    _blendThighs(at);
     if (tweaks.bust <= 0) {
       for (final b in _between) {
         at[b.id] = _add(_mul(at[b.over], 1 - b.k), _mul(at[b.under], b.k));

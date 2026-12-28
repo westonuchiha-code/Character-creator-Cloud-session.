@@ -21,6 +21,7 @@ import '../model.dart';
 import '../paint/page.dart' show Atlas, pageTexels;
 import '../parts/engine.dart' show EngineSpec;
 import '../parts/aero.dart' show RoofRack;
+import '../parts/wipers.dart' show ScreenPane;
 import '../parts/armour.dart'
     show
         armourPartOf,
@@ -401,7 +402,13 @@ String? damagePartOf(CarPiece p, String body) {
   }
   // (The exhaust: the stock pipe, tips, side pipes, tall pipes.)
   if (n == 'exhaust') return 'exhaust';
-  if (n == 'glass.windscreen' || n == 'sticker.banner') return 'windscreen';
+  if (n == 'glass.windscreen' ||
+      n == 'sticker.banner' ||
+      n.startsWith('wiper.')) {
+    return 'windscreen';
+  }
+  // (The washers' nozzles: on the bonnet, or the panel under the glass.)
+  if (n.startsWith('washer.')) return 'bonnet';
   if (n == 'glass.hatch' || n == 'glass.back' || n == 'sticker.rear') {
     return 'window.rear';
   }
@@ -2444,10 +2451,15 @@ class DamagePlan {
           final mesh = bentMesh(
             p.mesh,
             p.position,
-            hangs ? _loose(p) : move,
+            hangs
+                ? _loose(p)
+                : p.name.startsWith('washer.')
+                ? _nozzle(p)
+                : move,
             // (What hangs is small, or leans whole: cut only where it is
             // long.)
-            maxEdge: p.glass || lamp || p.plastic
+            maxEdge:
+                p.glass || lamp || p.plastic || p.name.startsWith('washer.')
                 ? null
                 : p.name == 'armour.bonnet'
                 ? 0.12
@@ -2536,6 +2548,71 @@ class DamagePlan {
     dark: dark && p.lamp != null,
   );
 
+  /// How a wiper is bent: up off the glass, more towards its blade's end,
+  /// and buckled along it; never into the glass.
+  Vector3 Function(Vector3) _wiper(CarPiece p) {
+    final pane = ScreenPane.of(source.pieces)!;
+    final m = p.mesh;
+    final pts = [
+      for (var i = 0; i < m.vertexCount; i++)
+        Vector3(
+          m.positions[i * 3],
+          m.positions[i * 3 + 1],
+          m.positions[i * 3 + 2],
+        )..add(p.position),
+    ];
+    final foot = pane.at(0, 0);
+    double off(Vector3 v) => (v - foot).dot(pane.out);
+    // Its two ends: the hinge's stands higher off the glass.
+    final a = pts.reduce(
+      (x, y) => (y - pts.first).length2 > (x - pts.first).length2 ? y : x,
+    );
+    final b = pts.reduce((x, y) => (y - a).length2 > (x - a).length2 ? y : x);
+    double top(Vector3 end) => [
+      for (final v in pts)
+        if ((v - end).length < 0.05) off(v),
+    ].reduce(math.max);
+    final (hinge, end) = top(a) > top(b) ? (a, b) : (b, a);
+    final way = end - hinge, long = way.length;
+    way.normalize();
+    // (Under a guard over the glass there is hardly room to bend.)
+    final guarded = source.pieces.any(
+      (p) => isArmour(p.name) && armourPartOf(p) == armourScreenPart,
+    );
+    final lift = guarded
+        ? 0.002 * stage
+        : const [0.0, 0.012, 0.035, 0.08][stage];
+    final wave = guarded ? 0.0 : const [0.0, 0.0, 0.006, 0.014][stage];
+    return (q) {
+      final t = ((q - hinge).dot(way) / long).clamp(0.0, 1.0);
+      return q +
+          pane.out *
+              (lift * t * t + wave * t * (1 + math.sin(t * 11 + _seed % 7)));
+    };
+  }
+
+  /// A washer's nozzle: its foot with the panel, its tip knocked over.
+  Vector3 Function(Vector3) _nozzle(CarPiece p) {
+    final m = p.mesh;
+    Vector3 at(int i) => Vector3(
+      m.positions[i * 3],
+      m.positions[i * 3 + 1],
+      m.positions[i * 3 + 2],
+    )..add(p.position);
+    // (Its four faces all meet at its tip.)
+    Vector3? tip;
+    for (var i = 0; i < m.vertexCount && tip == null; i++) {
+      var n = 0;
+      for (var j = 0; j < m.vertexCount; j++) {
+        if ((at(j) - at(i)).length2 < 1e-12) n++;
+      }
+      if (n >= 4) tip = at(i);
+    }
+    final over = Vector3(0, 0, const [0.0, 0.004, 0.008, 0.012][stage]);
+    return (q) =>
+        tip != null && (q - tip).length2 < 1e-10 ? move(q) + over : move(q);
+  }
+
   void _glass(
     List<CarPiece> group,
     List<CarPiece> out,
@@ -2546,8 +2623,18 @@ class DamagePlan {
       for (final p in group)
         if (p.glass) p,
     ];
-    if (stage < 3) {
-      for (final p in group) {
+    for (final p in group) {
+      if (p.name.startsWith('wiper.')) {
+        // (Bent off the glass; still there when the glass is gone.)
+        final mesh = bentMesh(
+          p.mesh,
+          p.position,
+          _wiper(p),
+          maxEdge: 0.09,
+          bends: (_) => true,
+        );
+        out.add(_variant(p, named(p.name), mesh));
+      } else if (stage < 3) {
         out.add(_variant(p, named(p.name), p.mesh));
       }
     }

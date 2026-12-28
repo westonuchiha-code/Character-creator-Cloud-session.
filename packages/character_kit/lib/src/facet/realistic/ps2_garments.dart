@@ -1201,6 +1201,10 @@ class LowHairCut extends LowCut {
   static final beanie = LowHairCut._((m) => m._capHair(beanie: true), const [
     0, 0.665, 45, 0.655, 90, 0.6, 135, 0.45, 180, 0.38, //
   ]);
+
+  /// The bare scalp, the ears showing: bald, or a shaved head's stubble
+  /// painted on it.
+  static final bald = LowHairCut._((m) => m._scalp(), const [0, 1, 180, 1]);
   static final ponytail = LowHairCut._(
     (m) => m._capHair(beanie: false),
     _hairline,

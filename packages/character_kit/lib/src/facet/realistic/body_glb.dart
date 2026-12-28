@@ -134,6 +134,9 @@ List<AttachPoint> realisticAttachPoints(
               own[a.name]!,
               a.rotation,
               gearScale: a.gearScale,
+              mouthBelow: a.mouthBelow,
+              // (Its painted brows, a share of its head.)
+              browAbove: a.browAbove == null ? null : s.head.height * 0.06,
             ),
   ];
 }
@@ -240,7 +243,13 @@ RealisticBodyExport exportRealisticBody(
   final low = body.ps2;
   final lowPicture = low == null
       ? null
-      : Ps2Picture.of(low, design.face, size: picture >= 512 ? 512 : 256);
+      : Ps2Picture.of(
+          low,
+          design.face,
+          size: picture >= 512 ? 512 : 256,
+          abs: design.shape.abs,
+          tone: design.shape.tone,
+        );
   final pics = low != null
       ? null
       : pictures != null &&
@@ -306,7 +315,7 @@ RealisticBodyExport exportRealisticBody(
   {
     final seen = <Uint8List, int>{};
     final list = faces
-        ? realisticFaceList(faceSets, moodSet)
+        ? realisticFaceList(faceSets, moodSet, design.sex)
         : [('face_neutral', RFaceParts.rest)];
     for (final (name, parts) in list) {
       final px = painter.picture(parts);
@@ -768,7 +777,12 @@ RealisticBodyExport exportRealisticBody(
       'name': a.name,
       'translation': v3(a.offset),
       if (q.w < 1 - 1e-9) 'rotation': [q.x, q.y, q.z, q.w],
-      'extras': {'attach': a.name, 'gearScale': ?a.gearScale},
+      'extras': {
+        'attach': a.name,
+        'gearScale': ?a.gearScale,
+        'mouthBelow': ?a.mouthBelow,
+        'browAbove': ?a.browAbove,
+      },
     });
     ((nodes[nodeOf[a.joint]!]['children'] ??= <int>[]) as List<int>).add(
       nodes.length - 1,
@@ -997,7 +1011,7 @@ RealisticBodyExport exportRealisticBody(
             'age': RFaceArt.headAges[design.face.head!].name,
           },
         if (moodSet != null) ...{
-          ...realisticFaceSetsJson(),
+          ...realisticFaceSetsJson(design.sex),
           // The pictures' layers, each laid out as the face's picture
           // is: `bare` (the face with no eyes, mouth or brows), an eyes
           // tile, a mouth tile, `brows`, then `over` (what is worn on

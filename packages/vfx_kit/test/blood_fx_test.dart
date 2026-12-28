@@ -484,6 +484,11 @@ void main() {
       'washer_splash': 639581731,
       'cast_circle_flat': 142648516,
       'cast_circle_rise': 1887204396,
+      'tears_light': 926835949,
+      'tears_heavy': 30921729,
+      'tears_fountain': 1587008187,
+      'boost_arrow': 1165689444,
+      'washer_drops': 1441158123,
     };
     final seen = <String, int>{};
     for (final fx in vfxLibrary) {

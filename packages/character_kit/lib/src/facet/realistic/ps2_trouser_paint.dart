@@ -131,7 +131,13 @@ extension _TrouserPaint on _Ps2Painter {
         final light = _mix(_cloth, (0.97, 0.985, 1), 0.62);
         final dark = _mul(_cloth, 0.5);
         // (Mottled, as washed denim is.)
-        final wash = _fbm(p.x * 34 + p.z * 27, p.y * 21) - 0.5;
+        // (Both legs share one picture: near them the hips' two sides are
+        // washed alike, or the cloth would not meet on one of them.)
+        final join = p.x < 0 ? atCrotch(p.y) : 0.0;
+        var wash = _fbm(p.x * 34 + p.z * 27, p.y * 21) - 0.5;
+        if (join > 0) {
+          wash += (_fbm(-p.x * 34 + p.z * 27, p.y * 21) - 0.5 - wash) * join;
+        }
         final k = (fade + 0.45 * wash) * w.fade;
         final grain = _fbm(p.x * 260 + p.z * 200, p.y * 60) - 0.5;
         final c = k >= 0
@@ -858,16 +864,7 @@ extension _TrouserPaint on _Ps2Painter {
 
   // The bare leg below the hem; its shade [dark] under the cloth.
   _Rgb _shin(_At p, double dark) {
-    final psi = p.col % 360, kn = f.kneeY;
-    var l = _Ps2Painter.lit(p);
-    final front = rBell(psi > 180 ? psi - 360 : psi, 45);
-    // The kneecap and the hollow behind it, the shin's long light, the
-    // calf round behind.
-    l += 0.05 * front * rBell(p.y - kn - 0.004, 0.03);
-    l -= 0.07 * front * rBell(p.y - kn + 0.045, 0.018);
-    l -= 0.07 * rBell(psi - 180, 40) * rBell(p.y - kn, 0.04);
-    l += 0.04 * front * rBell(p.y - kn * 0.55, 0.13);
-    l -= 0.07 * rBell(psi - 270, 45);
+    var l = _Ps2Painter.lit(p) + _legForm(p);
     l -= 0.28 * dark;
     return skinLit(l);
   }
@@ -901,8 +898,9 @@ extension _TrouserPaint on _Ps2Painter {
       LowCloth.marble,
     }.contains(w.cloth);
     final flat = w.waist == LowWaist.elastic || w.waist == LowWaist.drawstring;
-    var fade =
-        0.45 * rBell(deg - (front ? 35 : 150), 30) - 0.25 * rBell(ax, 0.02);
+    var fade = front
+        ? 0.18 * rBell(deg, 60)
+        : 0.45 * rBell(deg - 150, 30) - 0.25 * rBell(ax, 0.02);
     var l = _Ps2Painter.lit(p);
     var thread = 0.0;
     void sew(double x, [double deep = 0.2]) {
@@ -937,10 +935,13 @@ extension _TrouserPaint on _Ps2Painter {
     }
     if (front) {
       if (!soft) {
-        sew(p.x - 0.004);
-        if (d > 0.03 && d < 0.15 && w.waist != LowWaist.fly) {
-          final cx = 0.03 - 0.03 * rSmooth(0.1, 0.15, d);
-          l += _Ps2Painter.crease((p.x - cx).abs(), 0.0025, 0.12);
+        // (The fly's edge, then only a thin seam: a dark line all the way
+        // down would part the front in two.)
+        final fly = rSmooth(0.115, 0.095, d);
+        sew(p.x - 0.004, 0.05 + 0.13 * fly);
+        if (d > 0.03 && d < 0.125 && w.waist != LowWaist.fly) {
+          final cx = 0.034 * math.sqrt(1 - math.pow((d - 0.03) / 0.095, 4));
+          sew(p.x - 0.004 - cx, 0.13);
         }
       }
       if (w.waist == LowWaist.fly || w.waist == LowWaist.foldover) {
@@ -960,10 +961,10 @@ extension _TrouserPaint on _Ps2Painter {
         }
       }
       // The front pockets: a curve, or slanting on cloth trousers.
-      final px = ax - 0.055, py = d - 0.03;
+      final px = pocketOut(p), py = d - 0.03;
       if (px > 0 && py > -0.005 && !soft) {
         if (w.cloth == LowCloth.denim) {
-          final r = math.sqrt(px * px / 0.01 + py * py / 0.0049);
+          final r = pocketRound(px, py);
           sew((r - 1).abs() * 0.07);
           if (r < 1) {
             fade -= 0.12;

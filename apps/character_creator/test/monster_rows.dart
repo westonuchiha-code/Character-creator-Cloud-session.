@@ -10,7 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'row_walk.dart';
 
 /// The ready-made monsters of the kinds [ids] (a file for each few kinds,
-/// so none takes over three minutes).
+/// so none takes over ten minutes).
 void walkMonsters(Set<String> ids) =>
     test('every row changes the model or says why', () {
       final c = MonsterController();
@@ -37,7 +37,7 @@ void walkMonsters(Set<String> ids) =>
         json: (d) => d.toJson(),
         look: (d) => glbLook(monsterGlbJob((d.toJson(), 0))),
       );
-    }, timeout: const Timeout(Duration(minutes: 5)));
+    }, timeout: const Timeout(Duration(minutes: 20)));
 
 /// The kinds each file walks.
 const monsterFiles = [
@@ -46,4 +46,8 @@ const monsterFiles = [
   {'slime'},
   {'scorpionCrab'},
   {'junkApe'},
+  {'dog'},
+  {'cat'},
+  {'junkSnake', 'junkBird'},
+  {'junkCat', 'junkDog'},
 ];

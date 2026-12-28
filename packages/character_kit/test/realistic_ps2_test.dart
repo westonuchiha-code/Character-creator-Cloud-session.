@@ -838,6 +838,8 @@ void main() {
         'hips': (f.hipsY - 0.1, f.hipsY - 0.03, side),
       };
       for (final id in [...RBodyShape.labels.keys, ...BodyTweaks.ids]) {
+        // (Painted: the test below.)
+        if (id == 'abs' || id == 'tone') continue;
         final own = RBodyShape.labels.containsKey(id);
         final ends = <double>[];
         for (final v in const [-1.0, 1.0]) {
@@ -871,6 +873,80 @@ void main() {
       }
     });
   }
+
+  test('Abs and Muscle tone are painted, saved and in the file', () {
+    for (final (sex, id) in [
+      for (final s in RealisticSex.values)
+        for (final id in ['abs', 'tone']) (s, id),
+    ]) {
+      final d = RealisticDesign.fromJson({
+        'kind': 'character',
+        'version': 2,
+        'model': 'realistic',
+        'name': 'x',
+        'body': sex.name,
+        'outfit': sex == RealisticSex.male ? 'hoodie' : 'cropTank',
+        'top': 'none',
+      });
+      List<int> file(double v) {
+        final to = d.copyWith(shape: d.shape.withValue(id, v));
+        final glb = exportRealisticBody(to, picture: 256, faces: false).glb;
+        expect(realisticGlbDesign(glb)!.shape[id], v);
+        final low = RealisticBody.build(to).ps2!;
+        // (The body itself stays where it was.)
+        final (at, _) = low.place(to.spec, shape: to.shape, tweaks: to.tweaks);
+        final (own, _) = low.place(d.spec, shape: d.shape, tweaks: d.tweaks);
+        expect(at, own);
+        return Ps2Picture.of(
+          low,
+          to.face,
+          size: 256,
+          abs: to.shape.abs,
+          tone: to.shape.tone,
+        ).rgba;
+      }
+
+      final plain = file(0), off = file(-1), hard = file(1);
+      expect(off, isNot(plain));
+      expect(hard, isNot(plain));
+      expect(file(0), plain);
+    }
+  });
+
+  test('the front of the hips is one round form, not a second seat', () {
+    for (final sex in RealisticSex.values) {
+      for (final bottom in ['none', 'low_jeans']) {
+        final low = RealisticBody.build(
+          RealisticDesign.fromJson({
+            'kind': 'character',
+            'version': 2,
+            'model': 'realistic',
+            'name': 'x',
+            'body': sex.name,
+            'outfit': sex == RealisticSex.male ? 'hoodie' : 'cropTank',
+            'top': 'none',
+            'bottom': bottom,
+          }),
+        ).ps2!;
+        // (The trunk's last ring, where the legs part.)
+        final s = low.sheets.firstWhere((s) => s.name == 'trunk');
+        final ring = [
+          for (var j = 0; j < s.cols; j++)
+            low.corners[s.ids[(s.rows - 1) * s.cols + j]].at,
+        ];
+        final front = ring.where((p) => p.$3 > 0.03).toList()
+          ..sort((a, b) => a.$1.abs().compareTo(b.$1.abs()));
+        final back = ring.where((p) => p.$3 < -0.03).toList()
+          ..sort((a, b) => a.$1.abs().compareTo(b.$1.abs()));
+        final why = '${sex.name} $bottom';
+        for (final p in front.skip(1)) {
+          expect(p.$3, lessThan(front.first.$3 - 0.004), reason: why);
+        }
+        // (Behind it is two.)
+        expect(back[1].$3, lessThan(back.first.$3 - 0.004), reason: why);
+      }
+    }
+  });
 
   test('a design without an outfit is the earlier detailed body still', () {
     const d = RealisticDesign();

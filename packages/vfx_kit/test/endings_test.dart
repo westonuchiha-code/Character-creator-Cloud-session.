@@ -100,13 +100,14 @@ void main() {
       final png = img.decodePng(
         File('${dir.path}/${fx.name}.png').readAsBytesSync(),
       )!;
-      expect(png.width, w * n, reason: fx.name);
-      final ink = List.filled(n, 0.0);
+      final cols = j['columns']! as int;
+      expect(png.width, w * cols, reason: fx.name);
+      final ink = List.filled(cols * (j['rows']! as int), 0.0);
       for (final p in png) {
-        ink[p.x ~/ w] += p.a / 255;
+        ink[p.y ~/ w * cols + p.x ~/ w] += p.a / 255;
       }
       final most = ink.reduce((a, b) => a > b ? a : b);
-      expect(ink.last / most, lessThanOrEqualTo(_trace), reason: fx.name);
+      expect(ink[n - 1] / most, lessThanOrEqualTo(_trace), reason: fx.name);
     }
   });
 }
