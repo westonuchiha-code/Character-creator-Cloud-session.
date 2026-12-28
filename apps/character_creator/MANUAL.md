@@ -5509,11 +5509,13 @@ A chooses, B closes):
   shows them under shorts. They go in the shoe and are seen in sandals and
   low-cut shoes; legwarmers go over the shoe and over tight trousers.
   **Underwear**
-  (20: trunks, boxer briefs, loose boxers, briefs, boyshorts, lace, prints)
-  and **Bra** (12) are always on under the rest, on either body, each with
-  its own colours. They lie
+  (21: trunks, boxer briefs, loose boxers, briefs, boyshorts, lace, prints)
+  and **Bra** (13) are always on under the rest, on either body, each with
+  its own colours. A woman starts in everyday briefs and a T-shirt bra. They lie
   on the body's own skin, so every body slider resizes them. **Bust** goes from nearly flat to
-  very full under a bra, the middle a medium chest. A man's bra can
+  very full, the middle a medium chest. At every size it begins at the same
+  height and grows out and down, and every top follows it: the chest is as
+  high and as big in a shirt as in a bra. A man's bra can
   be None (a bare chest); a woman always has one on. **Outfit as it
   comes** puts everything back. At the page's foot are **Blood, Blood
   colour** and **Blood fade**, as in the Character Creator's Start menu
