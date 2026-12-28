@@ -20,6 +20,10 @@ class LowTopPaint extends LowPaint {
   /// How dark its hem's shade lies on the trousers' legs.
   final double hoodShade;
 
+  /// One of `ps2_top_paint.dart`'s.
+  LowTopPaint(LowTopLook look)
+    : this._((o, p) => o.topTrunk(look, p), (o, p) => o.topArm(look, p));
+
   /// No top on: a [bra], or the bare chest.
   LowTopPaint.bare([LowBra? bra])
     : this._((o, p) => o.trunkBare(p, bra), (o, p) => o.armBare(p));

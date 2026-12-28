@@ -5,6 +5,9 @@
 //   flutter test tool/realistic_skirt_moves_test.dart \
 //     --enable-impeller --enable-flutter-gpu --dart-define=OUT=/dir \
 //     [--dart-define=ONLY=low_skirt_tennis] [--dart-define=SEX=female]
+//
+// TOPS=low_tee_star,low_crop_boxy: those tops in motion instead, each with
+// the ONLY bottoms, the arms up and folded too.
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
@@ -21,6 +24,7 @@ const _out = String.fromEnvironment('OUT', defaultValue: 'build/skirts');
 const _only = String.fromEnvironment('ONLY', defaultValue: 'low_skirt');
 const _sexes = String.fromEnvironment('SEX', defaultValue: 'female,male');
 const _top = String.fromEnvironment('TOP', defaultValue: 'low_tank_crop');
+const _tops = String.fromEnvironment('TOPS');
 const _bg = 0xFF9A9CA2;
 
 /// [c] (a stand) with one whole turn of the hips in it, from 0.3 to 0.95 s.
@@ -60,7 +64,18 @@ void main() {
     final r = GpuRenderer();
     Directory(_out).createSync(recursive: true);
     // (move, time, seen from: degrees round)
-    const shots = [
+    const topShots = [
+      ('idle', 0.0, 25.0),
+      ('walk', 0.5, 205.0),
+      ('run', 0.08, 60.0),
+      ('run', 0.38, 205.0),
+      ('sit', 0.95, 45.0),
+      ('sit', 0.95, 215.0),
+      ('cheer', 0.5, 20.0),
+      ('cheer', 0.5, 200.0),
+      ('standArmsCrossed', 1.0, 20.0),
+    ];
+    const skirtShots = [
       ('idle', 0.0, 25.0),
       ('walk', 0.0, 60.0),
       ('walk', 0.5, 205.0),
@@ -75,19 +90,24 @@ void main() {
       ('turn', 0.7, 0.0),
       ('turn', 1.1, 0.0),
     ];
+    final shots = _tops.isEmpty ? skirtShots : topShots;
+    final moves = {for (final (m, _, _) in shots) m}
+      ..removeAll({'idle', 'turn'});
     const w = 200, h = 330, k = 2;
     final rows = [
       for (final p in lowParts)
         if (p.slot == PartSlot.bottom && _only.split(',').any(p.id.contains))
-          for (final s in _sexes.split(',')) (p, RealisticSex.values.byName(s)),
+          for (final t in _tops.isEmpty ? [_top] : _tops.split(','))
+            for (final s in _sexes.split(','))
+              (p, t, RealisticSex.values.byName(s)),
     ];
     final rec = ui.PictureRecorder();
     final c = ui.Canvas(rec)..scale(k + 0.0);
-    for (final (y, (p, sex)) in rows.indexed) {
+    for (final (y, (p, top, sex)) in rows.indexed) {
       final d = RealisticDesign(
         sex: sex,
         outfit: ROutfit.of(sex),
-        clothes: {'bottom': p.id, 'top': _top},
+        clothes: {'bottom': p.id, 'top': top},
       );
       final body = RealisticBody.build(d);
       final rig = realisticRig(body);
@@ -99,8 +119,7 @@ void main() {
         faces: false,
         clips: [
           idle,
-          for (final m in const ['walk', 'run', 'sit', 'kneel'])
-            bakeRealisticClip(m, rig),
+          for (final m in moves) bakeRealisticClip(m, rig),
           _turned(idle),
         ],
       );
@@ -143,7 +162,7 @@ void main() {
       rows.length * h * k,
     );
     final png = await img.toByteData(format: ui.ImageByteFormat.png);
-    File('$_out/moves_${_only}_$_sexes.png')
+    File('$_out/moves_${_only}_$_tops$_sexes.png')
         .writeAsBytesSync(png!.buffer.asUint8List());
   }, timeout: const Timeout(Duration(minutes: 10)));
 }

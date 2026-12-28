@@ -5104,6 +5104,14 @@ A chooses, B closes):
   colours**. **Outfit** puts on a whole ready-made look. The underwear pages
   show your character without the clothes over it; they stay on. Neck, Wrist,
   Top and Bottoms can be None.
+  **Top** has 24 more beside the first ones: printed tees (star, sunset,
+  comet, ball, zigzag), some with long sleeves or a white tee under them,
+  polos, a mock-neck and a scoop-neck tee that tuck in, crops (boxy, shiny,
+  net sleeves, frilled off the shoulder), striped and ribbed jumpers, a
+  roll-neck, a cropped sweatshirt, a chunky knit, a leaf shirt and a frilled
+  bib top. The print, stripes, collar and the shirt under it are colours of
+  their own. A long one hangs over trousers and skirts, a cropped one shows
+  the waist.
   **Bottoms** has 43 more pairs beside the first ones: jeans
   (balloon, panelled, deep-cuffed, fold-over, pinrolled, two-tone, star
   pocket, ripped, bleached, puddling, barrel, skinny, shredded, carpenter),

@@ -16,6 +16,7 @@ import 'low_skirt.dart' show LowSkirtBody;
 import 'ps2_shape.dart';
 
 part 'ps2_skirt_paint.dart';
+part 'ps2_top_paint.dart';
 part 'ps2_trouser_paint.dart';
 part 'ps2_under_paint.dart';
 part 'ps2_wear_paint.dart';
@@ -323,7 +324,7 @@ class _Ps2Painter {
       final pk = _poly(
         const [-0.04, 0, 0.04, 0, 0.037, 0.052, 0, 0.066, -0.037, 0.052],
         ax - 0.08,
-        d - (m.covered ? 0.085 : 0.052) - 0.1 * (ax - 0.08),
+        d - (m.overHips ? 0.085 : 0.052) - 0.1 * (ax - 0.08),
       );
       l += crease(pk.abs(), 0.0028, 0.17);
       if (pk < 0) fade += 0.03;

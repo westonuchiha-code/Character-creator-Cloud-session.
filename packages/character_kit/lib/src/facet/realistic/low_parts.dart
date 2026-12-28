@@ -8,6 +8,7 @@
 import '../parts.dart';
 import 'body_spec.dart';
 import 'low_skirts.dart';
+import 'low_tops.dart';
 import 'low_trousers.dart';
 import 'low_under.dart';
 import 'ps2_paint.dart';
@@ -353,6 +354,7 @@ final lowParts = <LowPart>[
     names: const {ColorChannel.bottomTrim: 'Cuffs'},
     colorways: _denims,
   ),
+  ...lowTops,
   ...lowTrousers,
   ...lowSkirts,
   ...lowUnderwear,

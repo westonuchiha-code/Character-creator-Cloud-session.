@@ -1666,14 +1666,16 @@ class RealisticBody {
     if (low == null || part == null) return null;
     // (A top that hangs over trousers hangs over a skirt too.)
     double? under;
-    if (low.covered) {
+    if (low.overHips) {
       final trunk = low.sheets.firstWhere((s) => s.name == 'trunk');
       final (at, _) = low.place(
         spec,
         shape: design.shape,
         tweaks: design.tweaks,
       );
-      final row = low.marks['hem']!;
+      // (And so does the tail of a shirt under it.)
+      final tail = low.top.shape?.tail ?? false;
+      final row = low.marks[tail ? 'low' : 'hem']!;
       under = [for (var j = 0; j < trunk.cols; j++) at[trunk.at(row, j)].$2]
           .reduce(math.min);
     }

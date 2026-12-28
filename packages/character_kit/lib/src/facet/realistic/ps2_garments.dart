@@ -193,7 +193,6 @@ extension _Ps2Garments on Ps2Model {
     bool tank = true,
   }) {
     final nk = f.neckY, sh = f.shoulderY, ch = f.chestY;
-    final sp = f.spineY, hp = f.hipsY, cr = f.crotchY;
     // The crop tank: the skin itself, a little off it, its hem
     // standing off; a bare waist; low jeans.
     // (Her neck is slim and runs out into the shoulders in a slope: as
@@ -254,17 +253,25 @@ extension _Ps2Garments on Ps2Model {
     } else {
       row(ch - 0.072, (deg) => _skin(deg, ch - 0.072, 0));
     }
-    // (The hip bones round the waist out into the hips, not a cone, and
-    // she is widest at the top of her thighs, not at her belt.)
-    // (Her belly is a little round, not hollow under the ribs.)
-    V3 hip(V3 p) => (
-      p.$1 * rTab(Ps2Model._hipIn, p.$2 - hp),
-      p.$2,
-      p.$3 +
-          (p.$3 > 0
-              ? 0.007 * rBell(p.$2 - hp - 0.045, 0.07) * rBell(p.$1, 0.09)
-              : 0),
-    );
+    _bareWaist(row);
+  }
+
+  // (The hip bones round the waist out into the hips, not a cone, and
+  // she is widest at the top of her thighs, not at her belt.)
+  // (Her belly is a little round, not hollow under the ribs.)
+  V3 _waistRound(V3 p) => (
+    p.$1 * rTab(Ps2Model._hipIn, p.$2 - f.hipsY),
+    p.$2,
+    p.$3 +
+        (p.$3 > 0
+            ? 0.007 * rBell(p.$2 - f.hipsY - 0.045, 0.07) * rBell(p.$1, 0.09)
+            : 0),
+  );
+
+  // The waist with nothing over it, and the trousers from their belt down
+  // ([from]: only what is lower than this).
+  void _bareWaist(_Row row, {double from = double.infinity}) {
+    final hp = f.hipsY, sp = f.spineY, cr = f.crotchY;
     // (High-waisted trousers come up over it, the rows above them closer.)
     final rise = bottom.rise, belt = hp - 0.004 + rise;
     double lift(double y) =>
@@ -276,17 +283,20 @@ extension _Ps2Garments on Ps2Model {
       (sp + hp) / 2 - 0.005,
       hp + 0.022,
     ].map((y) => rise == 0 ? y : lift(y))) {
-      row(y, (deg) => hip(_seat(_skin(deg, y, 0))));
+      if (y > from - 0.012) continue;
+      row(y, (deg) => _waistRound(_seat(_skin(deg, y, 0))));
     }
-    row(
-      belt,
-      (deg) => hip(_seat(_skin(Ps2Model._seatDeg(deg), belt, 0))),
-      mark: 'waist',
-    );
+    if (belt < from - 0.001) {
+      row(
+        belt,
+        (deg) => _waistRound(_seat(_skin(Ps2Model._seatDeg(deg), belt, 0))),
+        mark: 'waist',
+      );
+    }
     // (The jeans' top stands a little off the hip.)
     row(
       belt - 0.008,
-      (deg) => hip(
+      (deg) => _waistRound(
         _seat(
           _skin(Ps2Model._seatDeg(deg), belt - 0.008, bottom.bare ? 0 : 0.01),
         ),
@@ -297,7 +307,7 @@ extension _Ps2Garments on Ps2Model {
     if (rise > 0) {
       row(
         hp - 0.004 + rise * 0.3,
-        (deg) => hip(
+        (deg) => _waistRound(
           _seat(_skin(Ps2Model._seatDeg(deg), hp - 0.004 + rise * 0.3, 0.009)),
         ),
       );
@@ -319,7 +329,7 @@ extension _Ps2Garments on Ps2Model {
       row(
         y,
         (deg) => thigh(
-          hip(
+          _waistRound(
             _seat(
               _skin(
                 Ps2Model._seatDeg(deg),
@@ -343,7 +353,7 @@ extension _Ps2Garments on Ps2Model {
     row(
       _crotchY,
       (deg) => thigh(
-        hip(
+        _waistRound(
           _seat(
             Ps2Model._ring(
               Ps2Model._seatDeg(deg),
@@ -952,7 +962,27 @@ class LowTopCut extends LowCut {
     this.covered = true,
     this.neckFoot = (1, 1),
     this.overSleeve = 0,
-  });
+  }) : shape = null,
+       longSleeves = covered,
+       overHips = covered;
+
+  /// One of `ps2_tops.dart`'s.
+  LowTopCut(LowTop cut)
+    : shape = cut,
+      crotch = ((m) => m._topCrotch(cut)),
+      trunk = ((m, row, lower) => m._cutTrunk(row, lower, cut)),
+      sleeves = ((m, ring, hem) => m._cutSleeves(ring, hem, cut)),
+      armRoot = ((m) => m._topRoot(cut)),
+      armEase = cut.sleeve == 0 ? -0.002 : cut.wide * 0.75,
+      covered = cut.neck != LowNeck.open,
+      longSleeves = cut.long,
+      overHips = _Ps2Tops._overHips(cut),
+      neckFoot = cut.neck == LowNeck.crew || cut.neck == LowNeck.collar
+          ? const (1.06, 1.04)
+          : const (1, 1),
+      overSleeve = cut.long ? 0.009 : 0;
+
+  final LowTop? shape;
 
   /// Where the trousers' legs part under it.
   final double Function(Ps2Model m) crotch;
@@ -970,8 +1000,10 @@ class LowTopCut extends LowCut {
   final List<double> Function(Ps2Model m) armRoot;
   final double armEase;
 
-  /// See [Ps2Model.covered].
-  final bool covered;
+  /// Whether it has a collar the neck comes up out of (else the skin runs
+  /// on from the neck), long sleeves over the wrists, and a hem over the
+  /// trousers (else their waist is seen).
+  final bool covered, longSleeves, overHips;
 
   /// How wide and deep the neck is where it goes down into the collar.
   final (double, double) neckFoot;

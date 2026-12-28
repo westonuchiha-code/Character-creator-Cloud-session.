@@ -1024,7 +1024,7 @@ extension _TrouserPaint on _Ps2Painter {
     if (!front && !soft) {
       // The back pockets, on the cheeks.
       final x = ax - 0.08;
-      final y = d - (m.covered ? 0.085 : 0.052) - _cut.rise * 0.6 - 0.1 * x;
+      final y = d - (m.overHips ? 0.085 : 0.052) - _cut.rise * 0.6 - 0.1 * x;
       final pk = _poly(
         const [-0.04, 0, 0.04, 0, 0.037, 0.052, 0, 0.066, -0.037, 0.052],
         x,

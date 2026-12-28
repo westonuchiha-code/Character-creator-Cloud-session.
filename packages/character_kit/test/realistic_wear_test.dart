@@ -252,6 +252,51 @@ void main() {
     }
   });
 
+  for (final sex in RealisticSex.values) {
+    test('${sex.label}: every top is in its exported file, over a skirt '
+        'nothing of her shows between them', () {
+      for (final p in lowParts.where((p) => p.slot == PartSlot.top)) {
+        final d = RealisticDesign(
+          sex: sex,
+          outfit: ROutfit.of(sex),
+          clothes: {'top': p.id, 'bottom': 'low_skirt_tennis'},
+          colors: const {ColorChannel.top: 0xFF9BD12E},
+        );
+        final glb = exportRealisticBody(d, faces: false, picture: 128).glb;
+        final back = realisticGlbDesign(glb)!;
+        expect(back.clothes['top'], p.id);
+        expect(back.colors[ColorChannel.top], 0xFF9BD12E);
+
+        final body = RealisticBody.build(d), low = body.ps2!;
+        // (The first outfit's top is as the owner approved it.)
+        if (low.top.shape == null || !low.overHips) continue;
+        final trunk = low.sheets.firstWhere((s) => s.name == 'trunk');
+        final rows = body.skirt!.strips.first, z0 = rows.first.at[6].z;
+        final under = low.marks['under']!;
+        for (var r = under; r < trunk.rows; r++) {
+          for (var j = 0; j < trunk.cols; j++) {
+            final q = low.corners[trunk.at(r, j)].at;
+            for (var i = 0; i + 1 < rows.length; i++) {
+              const cols = LowSkirtBody.cols;
+              final way = math.atan2(q.$1, q.$3 - z0) + math.pi;
+              final c = (way / (2 * math.pi) * cols).round() % cols;
+              final a = rows[i].at[c], b = rows[i + 1].at[c];
+              if (q.$2 > a.y || q.$2 <= b.y) continue;
+              final f = (a.y - q.$2) / (a.y - b.y);
+              double far(double x, double z) =>
+                  math.sqrt(x * x + (z - z0) * (z - z0));
+              expect(
+                far(q.$1, q.$3),
+                lessThan(far(a.x, a.z) * (1 - f) + far(b.x, b.z) * f + 0.004),
+                reason: '${p.id} row $r, $j',
+              );
+            }
+          }
+        }
+      }
+    });
+  }
+
   test('every colour of every part shows in the picture', () {
     for (final p in lowParts) {
       final base = RealisticDesign(

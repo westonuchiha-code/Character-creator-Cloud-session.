@@ -26,6 +26,7 @@ import 'low_skirt.dart' show LowSkirt;
 part 'ps2_block_hands.dart';
 part 'ps2_garments.dart';
 part 'ps2_hands.dart';
+part 'ps2_tops.dart';
 part 'ps2_trousers.dart';
 
 /// A piece of the picture (texels of a [PAtlas.size] picture).
@@ -175,10 +176,12 @@ class Ps2Model {
   LowShoeCut get shoes => wear.shoes.cut as LowShoeCut;
   LowHairCut get hair => wear.hair.cut as LowHairCut;
 
-  /// Whether the top has a collar the neck comes up out of, long sleeves
-  /// over the wrists and a hem over the trousers (else its skin runs on
-  /// from the neck to a bare waist).
+  /// Whether the top has a collar the neck comes up out of (else the skin
+  /// runs on from the neck), long sleeves over the wrists, and a hem over
+  /// the trousers (else their waist is seen).
   bool get covered => top.covered;
+  bool get longSleeves => top.longSleeves;
+  bool get overHips => top.overHips;
 
   /// Whether the trousers are loose ones, stacking on the shoe.
   bool get loose => bottom.loose;
@@ -702,7 +705,7 @@ class Ps2Model {
   static const _wristFrom = 1.7;
   // (Up the arm where it is bare; at the very mouth of a sleeve, or the
   // hand has widened before it is out of the cuff and stands through it.)
-  double get _handStart => covered ? -0.003 : -0.02;
+  double get _handStart => longSleeves ? -0.003 : -0.02;
   double get _handFrom => 2 + _handStart / f.foreArm;
 
   // The arm where the hand begins: half how thick and half how wide the
@@ -710,7 +713,7 @@ class Ps2Model {
   // under the cuff).
   ({double out, double z, double zc}) get _wristSize {
     double v(int col) => rTab(f.arm, _handFrom, stride: 7, col: col);
-    final e = covered ? -0.001 : 0.0005;
+    final e = longSleeves ? -0.001 : 0.0005;
     return (
       out: (v(1) + v(2)) / 2 + e,
       z: (v(3) + v(4)) / 2 + e,
@@ -767,7 +770,7 @@ class Ps2Model {
     }
 
     top.sleeves(this, ring, () => marks['sleeve'] = grid.length);
-    if (!covered) {
+    if (!longSleeves) {
       // (The very corners the hand's own skin begins with.)
       final cuff = _wristSize;
       final end = _add(

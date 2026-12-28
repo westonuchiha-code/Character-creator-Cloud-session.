@@ -1,0 +1,663 @@
+part of 'ps2_paint.dart';
+
+// How the tops of `ps2_tops.dart` are painted: a cloth, what is woven or
+// printed on it, and what is sewn on. The same rules run on over the
+// sleeves, so nothing breaks at the shoulder.
+
+/// What a top is made of.
+enum LowTopCloth { jersey, fleece, ribbed, chunky, shiny, cotton }
+
+/// What is woven in or printed all over ([LowTopLook.at] apart).
+enum LowTopWeave {
+  plain,
+
+  /// Even stripes, wide ones, thin lines far apart, bands of four colours.
+  stripes,
+  wide,
+  lines,
+  bands,
+  leaves,
+  skulls,
+}
+
+/// The one big picture on its chest (all our own).
+enum LowTopPrint { none, star, sunset, comet, ball, waves, badge }
+
+/// What is sewn on.
+enum LowTopSewn {
+  /// Three buttons down from the collar; buttons all the way.
+  placket,
+  buttons,
+
+  /// A chest pocket.
+  pocket,
+
+  /// A checked band round the hem.
+  checkHem,
+
+  /// Sleeves of net the skin shows through.
+  sheerSleeves,
+
+  /// Turned-up sleeves.
+  rolled,
+
+  /// Frills along its edge, and shirred cloth under them.
+  frills,
+
+  /// A white frilled bib top over it, its straps over the shoulders.
+  bib,
+}
+
+/// How a top without a collar is cut away at the neck.
+enum LowTopLine { none, scoop, vee, shoulders }
+
+class LowTopLook {
+  const LowTopLook({
+    this.cloth = LowTopCloth.jersey,
+    this.weave = LowTopWeave.plain,
+    this.at = 0.03,
+    this.print = LowTopPrint.none,
+    this.sewn = const {},
+    this.line = LowTopLine.none,
+    this.folds = 1,
+  });
+  final LowTopCloth cloth;
+  final LowTopWeave weave;
+
+  /// How far apart its stripes are (metres).
+  final double at;
+  final LowTopPrint print;
+  final Set<LowTopSewn> sewn;
+  final LowTopLine line;
+
+  /// How deep its folds are.
+  final double folds;
+}
+
+extension _TopPaint on _Ps2Painter {
+  _Rgb _topColour(String ch) {
+    final has = m.wear.at(PartSlot.top)!.own;
+    return own(PartSlot.top, has.containsKey(ch) ? ch : ColorChannel.top);
+  }
+
+  // The cloth's colour [u] metres round and [v] metres down it.
+  _Rgb _topWeave(LowTopLook w, double u, double v) {
+    final main = _topColour(ColorChannel.top);
+    final second = _topColour(ColorChannel.accent);
+    final third = _topColour(ColorChannel.trim);
+    final at = w.at * s;
+    switch (w.weave) {
+      case LowTopWeave.plain:
+        return main;
+      case LowTopWeave.stripes:
+        final t = (v / at) % 1.0;
+        return _mix(
+          main,
+          second,
+          rSmooth(0.0, 0.07, t) * rSmooth(0.45, 0.38, t),
+        );
+      case LowTopWeave.wide:
+        final t = (v / at) % 1.0;
+        return _mix(
+          main,
+          second,
+          rSmooth(0.0, 0.035, t) * rSmooth(0.5, 0.465, t),
+        );
+      case LowTopWeave.lines:
+        // (Two thin lines of one colour, one of the other.)
+        final t = (v / at) % 1.0;
+        var c = main;
+        if (t > 0.1 && t < 0.22) c = second;
+        if (t > 0.3 && t < 0.36) c = third;
+        return c;
+      case LowTopWeave.bands:
+        final t = (v / at) % 1.0;
+        final fourth = _topColour(ColorChannel.under);
+        return t < 0.34
+            ? main
+            : t < 0.56
+            ? second
+            : t < 0.8
+            ? third
+            : fourth;
+      case LowTopWeave.leaves:
+        // (Broad leaves lying every way, in two shades.)
+        var c = main;
+        const cell = 0.075;
+        final i0 = (u / cell).floor(), j0 = (v / cell).floor();
+        for (var i = i0 - 1; i <= i0 + 1; i++) {
+          for (var j = j0 - 1; j <= j0 + 1; j++) {
+            final a = _hash(i, j) * 2 * math.pi;
+            final x0 = (i + 0.5 + 0.5 * (_hash(i + 7, j) - 0.5)) * cell;
+            final y0 = (j + 0.5 + 0.5 * (_hash(i, j + 7) - 0.5)) * cell;
+            final dx = u - x0, dy = v - y0;
+            final along = (dx * math.cos(a) + dy * math.sin(a)) / 0.046;
+            final off = (dy * math.cos(a) - dx * math.sin(a)) / 0.017;
+            if (along.abs() >= 1) continue;
+            final edge = 1 - along * along;
+            if (off.abs() < edge) {
+              c = _hash(j, i + 3) < 0.5 ? second : third;
+              if (off.abs() < 0.1) c = _mul(c, 0.86);
+            }
+          }
+        }
+        return c;
+      case LowTopWeave.skulls:
+        const cell = 0.036;
+        final j = (v / cell).floor();
+        final x = u / cell + 0.5 * (j % 2), i = x.floor();
+        final dx = (x - i - 0.5) * 2, dy = (v / cell - j - 0.5) * 2;
+        final head = dx * dx / 0.3 + (dy + 0.12) * (dy + 0.12) / 0.26 < 1;
+        final jaw = dx.abs() < 0.27 && dy > 0 && dy < 0.62;
+        if (!head && !jaw) return main;
+        final eye = math.pow(dx.abs() - 0.24, 2) + math.pow(dy + 0.05, 2);
+        return eye < 0.026 ? main : second;
+    }
+  }
+
+  // The light on its cloth: its grain, its ribs, its shine.
+  _Rgb _topCloth(LowTopLook w, _Rgb c, double u, double v, double l) {
+    switch (w.cloth) {
+      case LowTopCloth.jersey || LowTopCloth.cotton:
+        l *= 1 + 0.05 * (_noise(u * 420, v * 420) - 0.5);
+      case LowTopCloth.fleece:
+        l *= 1 + 0.09 * (_noise(u * 240, v * 240) - 0.5);
+      case LowTopCloth.ribbed:
+        l *= 1 + 0.085 * math.sin(u * 2 * math.pi / 0.014);
+      case LowTopCloth.chunky:
+        // (Knit stitches leaning in to each other, rib by rib.)
+        final rib = u / 0.03, k = (rib % 1.0 - 0.5).abs() * 2;
+        l *= 0.8 + 0.3 * (1 - k * k);
+        l += 0.1 * math.sin((v / 0.02 + k * 0.7) * 2 * math.pi);
+      case LowTopCloth.shiny:
+        // (Broad soft streaks of light, running with its folds.)
+        final streak = _fbm(u * 24 + 3, v * 5) - 0.5;
+        final t = ((l - 0.62) / 0.42 + 0.9 * streak).clamp(0.0, 1.0);
+        return _mix(_mul(c, 0.45 + 0.5 * t), (1, 1, 1), 0.3 * t * t);
+    }
+    // (Dark cloth still shows its folds: a little of the light lies on it.)
+    final lum = 0.3 * c.$1 + 0.59 * c.$2 + 0.11 * c.$3;
+    final lift = 0.3 * rSmooth(0.3, 0.05, lum) * (l - 0.72).clamp(0.0, 0.5);
+    final lit = _mul(c, l.clamp(0.3, 1.12));
+    return (lit.$1 + lift, lit.$2 + lift, lit.$3 + lift * 1.1);
+  }
+
+  // The print at ([x], [y]) in its own units (1: half its size), or null.
+  _Rgb? _topPrint(LowTopPrint w, double x, double y) {
+    if (x.abs() > 1.5 || y.abs() > 1.4) return null;
+    final a = _topColour(ColorChannel.accent);
+    final b = _topColour(ColorChannel.trim);
+    final r = math.sqrt(x * x + y * y);
+    switch (w) {
+      case LowTopPrint.none:
+        return null;
+      case LowTopPrint.star:
+        final d = _poly(
+          [
+            for (var i = 0; i < 10; i++) ...[
+              (i.isEven ? 1.05 : 0.48) * math.sin(i * math.pi / 5),
+              (i.isEven ? 1.05 : 0.48) * math.cos(i * math.pi / 5),
+            ],
+          ],
+          x,
+          y,
+        );
+        if (d > 0.03) return null;
+        return d > -0.09 ? b : a;
+      case LowTopPrint.sunset:
+        // (The sun going down behind bars of itself, a line of sea.)
+        if (y < -0.55) {
+          final sea = y > -0.72 && x.abs() < 1.3 || y < -0.84 && y > -0.95;
+          return sea && x.abs() < 1.3 ? b : null;
+        }
+        if (r > 1) return null;
+        final slit = y < 0.25 && ((y + 0.55) / 0.27) % 1.0 < 0.3;
+        return slit ? null : _mix(b, a, rSmooth(-0.5, 0.7, y));
+      case LowTopPrint.comet:
+        final hx = x - 0.42, hy = y - 0.4;
+        final head = math.sqrt(hx * hx + hy * hy);
+        if (head < 0.42) return head < 0.27 ? b : a;
+        // (Three tails.)
+        for (final (off, end) in const [
+          (0.3, 0.75),
+          (0.0, 1.1),
+          (-0.3, 0.75),
+        ]) {
+          final cx = 0.42 + off * 0.7, cy = 0.4 - off * 0.7;
+          final d = _seg(x, y, cx, cy, cx - end, cy - end);
+          if (d < 0.085) return off == 0 ? b : a;
+        }
+        for (final (sx, sy) in const [(-0.75, 0.65), (0.75, -0.55)]) {
+          final dx = (x - sx).abs(), dy = (y - sy).abs();
+          if (math.sqrt(dx) + math.sqrt(dy) < 0.45) return b;
+        }
+        return null;
+      case LowTopPrint.ball:
+        if (r < 0.62) {
+          final seam =
+              x.abs() < 0.05 ||
+              y.abs() < 0.05 ||
+              ((x.abs() - 0.78).abs() < 0.42 &&
+                  (math.sqrt(math.pow(x.abs() - 0.85, 2) + y * y) - 0.5).abs() <
+                      0.045);
+          return seam ? null : a;
+        }
+        // (Three speed bars each side.)
+        for (final (h, end) in const [(0.3, 1.2), (0.0, 1.4), (-0.3, 1.2)]) {
+          if ((y - h).abs() < 0.085 && x.abs() > 0.78 && x.abs() < end) {
+            return b;
+          }
+        }
+        return null;
+      case LowTopPrint.waves:
+        for (final (h, c) in [(0.45, a), (0.0, b), (-0.45, a)]) {
+          final t = (x / 0.66) % 1.0;
+          final z = h + 0.32 * ((t - 0.5).abs() * 2 - 0.5);
+          if (x.abs() < 1.1 && (y - z).abs() < 0.15) return c;
+        }
+        return null;
+      case LowTopPrint.badge:
+        // (An arch of blocks over a shield.)
+        final cy = y + 0.75, arc = math.sqrt(x * x + cy * cy);
+        final ang = math.atan2(x, cy);
+        if (arc > 1.3 && arc < 1.75 && ang.abs() < 0.78) {
+          if (((ang + 0.78) / 0.26) % 1.0 < 0.16) return null;
+          return arc > 1.37 && arc < 1.68 ? a : b;
+        }
+        final d = _poly(
+          const [
+            -0.5, 0.35, 0.5, 0.35, 0.5, -0.35, 0, -0.95, -0.5, -0.35, //
+          ],
+          x,
+          y,
+        );
+        if (d > 0) return null;
+        if (d > -0.09) return b;
+        return (x + y).abs() < 0.13 ? b : a;
+    }
+  }
+
+  // How far below its neck's line a place is (above it: skin).
+  double _topLine(LowTopLook w, _At p) {
+    final front = p.nz > 0;
+    final sh = f.shoulderY, ch = f.chestY, ax = p.x.abs() / s;
+    final y = switch (w.line) {
+      LowTopLine.none => double.infinity,
+      LowTopLine.scoop =>
+        ax > 0.093
+            ? double.infinity
+            : front
+            ? ch +
+                  (0.052 + 0.115 * (1 - math.sqrt(1 - math.pow(ax / 0.093, 3))))
+            : sh -
+                  0.022 * s +
+                  0.05 * (1 - math.sqrt(1 - math.pow(ax / 0.093, 3))),
+      LowTopLine.vee =>
+        ax > 0.078
+            ? double.infinity
+            : front
+            ? ch + 0.032 * s + 1.75 * ax * s
+            : sh - 0.004 * s + 0.4 * ax * s,
+      LowTopLine.shoulders => sh - 0.058 * s + 0.008 * s * math.cos(ax * 20),
+    };
+    return y - p.y;
+  }
+
+  // The trousers (or the skin) under its hem.
+  _Rgb _belowTop(_At p, double hem) {
+    final cut = m.top.shape!;
+    if (cut.hem == LowTopHem.tucked) {
+      // (Going in at the belt, not a line of skin.)
+      if (p.row < hem + 1) {
+        return _mul(own(PartSlot.top, ColorChannel.top), 0.5);
+      }
+      if (jeans._under case final under?) {
+        return _wearing(under, p, bareLight(p));
+      }
+      return trunkBare(p, null);
+    }
+    final edge = own(PartSlot.top, ColorChannel.top);
+    if (!m.overHips) {
+      if (p.row < hem + 1) return _mul(edge, 0.3);
+      return _mul(
+        trunkBare(p, null),
+        1 - 0.28 * rSmooth(hem + 1.7, hem + 1, p.row),
+      );
+    }
+    var from = hem;
+    if (cut.tail) {
+      final white = _topColour(ColorChannel.under);
+      final low = m.marks['low']! + 0.0;
+      if (p.row < hem + 1) return _mul(white, 0.4);
+      if (p.row <= low) {
+        final d = p.row - hem - 1;
+        return _mul(
+          white,
+          (_Ps2Painter.lit(p) + 0.03 - 0.3 * rSmooth(0.6, 0, d)).clamp(
+            0.3,
+            1.05,
+          ),
+        );
+      }
+      from = low;
+    }
+    if (p.row < from + 1) return _mul(edge, 0.35);
+    final c = jeansHips(p, f.hipsY + 0.02, belt: false);
+    return _mul(c, 1 - 0.36 * rSmooth(from + 2, from + 1, p.row));
+  }
+
+  _Rgb topTrunk(LowTopLook w, _At p) {
+    final cut = m.top.shape!;
+    final hem = m.marks['hem']! + 0.0;
+    if (p.row > hem) return _belowTop(p, hem);
+    final nk = f.neckY, sh = f.shoulderY, ch = f.chestY, sp = f.spineY;
+    final front = p.nz > 0, ax = p.x.abs();
+    final deg = _Ps2Painter._wrap(p.col);
+    final u = _TrouserPaint._across(p) * (p.x < 0 ? -1 : 1), v = nk - p.y;
+    final has = w.sewn.contains;
+    var c = _topWeave(w, u, v);
+    var l = _Ps2Painter.lit(p) + 0.03;
+
+    // The neck.
+    if (cut.neck == LowNeck.open) {
+      final down = _topLine(w, p);
+      if (p.row < 1.1 || down < 0) {
+        final near = p.row < 1.1 ? 1.0 : -down;
+        return skinLit(bareLight(p) - 0.12 * rSmooth(0.012, 0, near));
+      }
+      if (down < (w.line == LowTopLine.vee ? 0.018 : 0.009) &&
+          w.line != LowTopLine.shoulders) {
+        c = _mix(c, _topColour(ColorChannel.accent), 1);
+        l -= down > 0.0075 && w.line == LowTopLine.scoop ? 0.1 : 0;
+      }
+    } else if (p.row < 2) {
+      final accent = cut.neck == LowNeck.collar
+          ? _topColour(ColorChannel.accent)
+          : _topColour(ColorChannel.top);
+      if (p.row < 1) {
+        final inside = cut.tail && cut.neck == LowNeck.crew
+            ? _topColour(ColorChannel.under)
+            : accent;
+        return _mul(inside, 0.5 + 0.3 * p.row);
+      }
+      l += _Ps2Painter.crease((p.row - 1.9).abs() * 0.02, 0.003, 0.25);
+      if (cut.neck == LowNeck.collar) {
+        // (Open at the throat.)
+        if (front && ax < 0.012 * s) return skinLit(0.72);
+        return _mul(accent, l.clamp(0.3, 1.1));
+      }
+      if (cut.neck == LowNeck.roll) {
+        l += _Ps2Painter.crease((p.row - 1.5).abs() * 0.03, 0.004, 0.14);
+      }
+      final rib = 0.95 + 0.05 * math.cos(deg * math.pi / 180 * 60);
+      return _mul(
+        w.cloth == LowTopCloth.shiny ? _mul(accent, 0.85) : accent,
+        (l * rib - 0.02).clamp(0.3, 1.1),
+      );
+    }
+
+    // Folds: long soft ones from the shoulders and the chest, in to the
+    // armpits, and gathered where a band or the belt draws it in.
+    final k = w.folds;
+    l += 0.17 * k * (_fbm(p.x * 10 + (front ? 0 : 5), p.y * 2.6) - 0.5);
+    l +=
+        0.07 *
+        k *
+        math.sin(deg * 0.2 + 4 * _noise(deg * 0.02, 7)) *
+        rSmooth(hem - 0.2, hem - 2.2, p.row) *
+        rSmooth(sp + 0.06, sp - 0.08, p.y);
+    for (final sx in const [1.0, -1.0]) {
+      final d = _seg(p.x, p.y, sx * 0.17, sh - 0.12, sx * 0.05, sp + 0.02);
+      l += _Ps2Painter.crease(d, 0.024, 0.045 * k) * (front ? 1 : 0.6);
+    }
+    if (f.female && front) {
+      final tight = w.cloth == LowTopCloth.shiny
+          ? -0.35
+          : rSmooth(0.014, 0.004, cut.ease);
+      final ex = (ax - 0.07 * s) / (0.06 * s), ey = (p.y - ch) / (0.056 * s);
+      l += (0.05 + 0.08 * tight) * rBell(ex, 0.85) * rBell(ey - 0.35, 0.8);
+      l -= (0.1 + 0.05 * tight) * rBell(ex, 0.85) * rBell(ey + 1.05, 0.3);
+      l -= 0.07 * tight * rBell(ax, 0.018 * s) * rBell(ey, 0.9);
+    }
+    l -=
+        0.2 *
+        rSmooth(0.75, 1.02, ax / (f.shoulderX + 0.03)) *
+        rSmooth(sp - 0.05, ch, p.y) *
+        rSmooth(sh - 0.02, sh - 0.1, p.y);
+    final up = hem - p.row;
+    if (cut.hem != LowTopHem.open) {
+      final pull = rSmooth(cut.hem == LowTopHem.tucked ? 1.4 : 2.4, 0.6, up);
+      l += 0.1 * pull * math.sin(deg * 0.32 + 5 * _noise(deg * 0.03, 11));
+    }
+
+    // Its print.
+    if (front && w.print != LowTopPrint.none) {
+      final size = 0.09 * s;
+      final cy = ch - (f.female ? 0.004 : 0.016) * s;
+      final ink = _topPrint(w.print, p.x / size, (p.y - cy) / size);
+      if (ink != null) {
+        c = ink;
+        l = 0.96 + 0.45 * (l - 0.96);
+      }
+    }
+
+    // What is sewn on.
+    if (cut.neck == LowNeck.collar && front) {
+      // The collar's points, turned down over the chest.
+      final wing = _poly(
+        [
+          0.008, nk - 0.032 * s, 0.05 * s, nk + 0.012, 0.088 * s, //
+          nk - 0.022 * s, 0.05 * s, nk - 0.08 * s,
+        ],
+        ax,
+        p.y,
+      );
+      if (wing < 0) {
+        c = _topColour(ColorChannel.accent);
+        l = _Ps2Painter.lit(p) + 0.05;
+        l += _Ps2Painter.crease((wing + 0.006).abs(), 0.0022, 0.1);
+      } else if (wing < 0.012) {
+        l -= 0.22 * (1 - wing / 0.012);
+      }
+      // (The skin in its opening.)
+      final throat = nk - 0.05 * s;
+      if (wing > 0 && p.y > throat && ax < (p.y - throat) * 0.55) {
+        return skinLit(0.82);
+      }
+    }
+    final all = has(LowTopSewn.buttons);
+    if (front && (all || has(LowTopSewn.placket))) {
+      final from = nk - 0.05 * s, to = all ? -1.0 : ch + 0.012 * s;
+      if (p.y < from && p.y > to) {
+        final x = p.x + 0.004;
+        l += _Ps2Painter.crease((x.abs() - 0.013).abs(), 0.0025, 0.2);
+        if (!all && (p.y - to).abs() < 0.003) l -= 0.15;
+        final step = (all ? 0.075 : 0.036) * s;
+        final t = ((from - p.y) / step) % 1.0 - 0.5;
+        if (x * x + math.pow(t * step, 2) < 0.000024 && x.abs() < 0.013) {
+          c = _topColour(ColorChannel.under);
+          l = 1.02;
+        }
+      }
+    }
+    if (front && has(LowTopSewn.pocket)) {
+      final d = _poly(
+        [
+          -0.036, 0.03, 0.036, 0.03, 0.036, -0.036, 0, -0.046, -0.036, //
+          -0.036,
+        ],
+        p.x - 0.085 * s,
+        p.y - ch - 0.012 * s,
+      );
+      l += _Ps2Painter.crease(d.abs(), 0.003, 0.18);
+    }
+    if (has(LowTopSewn.checkHem) && up < 0.6) {
+      final t = up * 6 / 0.6;
+      if (t < 4) {
+        final on = (u / 0.011).floor() + (t / 2).floor();
+        c = on.isEven
+            ? _topColour(ColorChannel.trim)
+            : _topColour(ColorChannel.top);
+      }
+    }
+    if (has(LowTopSewn.frills)) {
+      // Shirred: rows of small gathers, a frill at its top and its hem.
+      final ends = math.min(_topLine(w, p), up * 0.05);
+      final wave = math.sin(u * 2 * math.pi / 0.021 + 3 * _noise(u * 40, 2));
+      if (ends < 0.026) {
+        l += 0.13 * wave - 0.14 * rBell(ends - 0.026, 0.004);
+      } else {
+        l += 0.05 * wave + 0.05 * math.sin(p.y * 2 * math.pi / 0.0105);
+      }
+    }
+    if (has(LowTopSewn.bib)) {
+      final on = _bib(p, u, up);
+      if (on != null) return on;
+    }
+    if (cut.hem == LowTopHem.gathered) {
+      final band = m.marks['band']! + 0.0;
+      if (p.row >= band) {
+        l *= 0.93 + 0.07 * math.cos(deg * math.pi / 180 * 56);
+        l -= 0.04;
+        if (m.wear.at(PartSlot.top)!.own.containsKey(ColorChannel.trim) &&
+            w.weave == LowTopWeave.plain &&
+            w.print == LowTopPrint.none) {
+          c = _topColour(ColorChannel.trim);
+        }
+      }
+      l += _Ps2Painter.crease((p.row - band).abs() * 0.05, 0.004, 0.2);
+    } else if (cut.hem == LowTopHem.open && !has(LowTopSewn.frills)) {
+      l += _Ps2Painter.crease((up - 0.16).abs() * 0.07, 0.003, 0.14);
+    }
+    l += (shoulderLight(p) + 0.03 - l) * _Ps2Painter.atShoulder(p);
+    return _topCloth(w, c, u, v, l);
+  }
+
+  // The white bib top: ruffled round its low neck and its straps, drawn
+  // in at the waist, a short skirt to it.
+  _Rgb? _bib(_At p, double u, double up) {
+    final white = _topColour(ColorChannel.under);
+    final ch = f.chestY, sh = f.shoulderY, ax = p.x.abs();
+    final front = p.nz > 0;
+    final top = front ? ch + 0.05 * s : ch + 0.06 * s;
+    final strap = (ax - 0.092 * s).abs();
+    final on = p.y > top ? strap - 0.016 * s : p.y - top;
+    if (p.y > sh + 0.03 || on > 0.011) return null;
+    final frill = on > -0.013;
+    final wave = math.sin((p.y > top ? p.y : u) * 2 * math.pi / 0.017);
+    if (on > 0.004 * wave + 0.005) return null;
+    var l = _Ps2Painter.lit(p) + 0.05;
+    l += frill ? 0.12 * wave : 0.12 * (_fbm(u * 26, p.y * 7) - 0.5);
+    l -= 0.14 * rBell(on + 0.014, 0.003);
+    final waist = f.spineY + 0.012 * s;
+    l += _Ps2Painter.crease((p.y - waist).abs(), 0.005, 0.2);
+    l += 0.1 * math.sin(u * 2 * math.pi / 0.026) * rBell(p.y - waist, 0.045);
+    if (front && ax < 0.006 && p.y < top) {
+      final t = ((top - p.y) / (0.032 * s)) % 1.0;
+      l -= (t - 0.5).abs() < 0.16 ? 0.25 : 0.05;
+    }
+    return _mul(white, l.clamp(0.4, 1.06));
+  }
+
+  _Rgb topArm(LowTopLook w, _At p) {
+    final cut = m.top.shape!;
+    if (cut.sleeve == 0) return armBare(p);
+    final has = w.sewn.contains;
+    final psi = p.col % 360, t = p.rowP;
+    final last = p.sheet.rows - 2.0;
+    final short = cut.sleeve < 1.9;
+    final hem = short ? m.marks['sleeve']! + 0.0 : last;
+    if (w.line == LowTopLine.shoulders && _topLine(w, p) < 0) {
+      return armBare(p);
+    }
+    final turn = (psi - 90) * 0.00085;
+    final v = t <= 1 ? t * f.upperArm : f.upperArm + (t - 1) * f.foreArm;
+    if (p.row > hem) {
+      if (!cut.longUnder) {
+        if (short) {
+          if (p.row < hem + 1) {
+            return _mul(_topColour(ColorChannel.top), 0.35);
+          }
+          return _mul(armBare(p), 1 - 0.2 * rSmooth(hem + 1.8, hem + 1, p.row));
+        }
+        return _mul(_topColour(ColorChannel.top), 0.35);
+      }
+      if (p.row < hem + 1 || p.row >= last) {
+        return _mul(_topColour(ColorChannel.under), 0.4);
+      }
+      // The long sleeve of the shirt under it.
+      var c = _topColour(ColorChannel.under);
+      if (m.wear.at(PartSlot.top)!.own[ColorChannel.trim] != null &&
+          w.print == LowTopPrint.waves) {
+        final k = (v / (0.034 * s)) % 1.0;
+        if (k < 0.5) c = _topColour(ColorChannel.trim);
+      }
+      final l =
+          _sleeveLight(p, psi, t, 1) -
+          0.24 * rSmooth(hem + 1.9, hem + 1, p.row);
+      return _mul(c, l.clamp(0.35, 1.08));
+    }
+    var c = _topWeave(w, turn, v + 0.03 * s);
+    var l = short
+        ? _Ps2Painter.lit(p) + 0.03
+        : _sleeveLight(p, psi, t, w.folds);
+    if (short) {
+      l -= 0.14 * rBell(psi - 270, 70) * rSmooth(0.7, 0.1, t);
+      l += 0.15 * w.folds * (_fbm(psi * 0.035, t * 2.2) - 0.5);
+      for (final (a, b) in const [(60.0, 0.1), (200.0, 0.2), (330.0, 0.05)]) {
+        final d = _seg(psi, t * 160, a, b * 160, a + 50, 110);
+        l += _Ps2Painter.crease(d * 0.0011, 0.009, 0.1 * w.folds);
+      }
+      final up = hem - p.row;
+      if (has(LowTopSewn.rolled)) {
+        l += _Ps2Painter.crease((up - 0.45).abs() * 0.07, 0.004, 0.25);
+        if (up < 0.45) l += 0.05;
+      } else if (has(LowTopSewn.frills)) {
+        l += 0.12 * math.sin(psi * math.pi / 180 * 14);
+      } else {
+        l += _Ps2Painter.crease((up - 0.2).abs() * 0.06, 0.003, 0.14);
+      }
+      if (cut.neck == LowNeck.collar &&
+          w.weave != LowTopWeave.leaves &&
+          up < 0.35) {
+        c = _topColour(ColorChannel.accent);
+      }
+    } else if (t > 1.885) {
+      if (cut.cuffed) {
+        l *= 0.92 + 0.08 * math.cos(psi * math.pi / 180 * 22);
+        l -= 0.03 + 0.14 * rBell(t - 1.89, 0.02);
+      } else {
+        l += _Ps2Painter.crease((t - 1.955).abs() * 0.25, 0.003, 0.18);
+      }
+    }
+    l += (shoulderLight(p) + 0.03 - l) * _Ps2Painter.atShoulder(p);
+    final cloth = _topCloth(w, c, turn, v, l);
+    if (has(LowTopSewn.sheerSleeves) && t > 0.12 && t < 1.885) {
+      // (Net: the arm through it, darkest where it turns away.)
+      final skinny = armBare(p);
+      final net = 0.5 + 0.09 * math.sin(psi * 1.1) * math.sin(t * 210);
+      final away = 0.3 * (1 - p.nz.abs());
+      return _mix(skinny, cloth, net + away * 0.5);
+    }
+    return cloth;
+  }
+
+  // A long sleeve: creased at the elbow, bunched above the wrist.
+  double _sleeveLight(_At p, double psi, double t, double k) {
+    var l = _Ps2Painter.lit(p) + 0.03;
+    l -= 0.14 * rBell(psi - 270, 70) * rSmooth(0.7, 0.1, t);
+    l += 0.09 * k * (_fbm(psi * 0.03, t * 3) - 0.5);
+    for (final (at, deep) in const [(0.93, 0.1), (1.02, 0.15), (1.12, 0.1)]) {
+      final wob = 0.05 * math.sin(psi * math.pi / 180 + at * 9);
+      l +=
+          _Ps2Painter.crease((t - at - wob).abs() * 0.27, 0.009, deep * k) *
+          (0.3 + 0.7 * _noise(psi * 0.03, at * 40));
+    }
+    return l +
+        0.12 *
+            k *
+            rSmooth(1.35, 1.7, t) *
+            rSmooth(1.93, 1.87, t) *
+            math.sin(t * 2 * math.pi / 0.11 + 2.5 * _noise(psi * 0.02, t * 5));
+  }
+}
