@@ -21,13 +21,14 @@ import '../cloth.dart' show legBends;
 import '../face_sets.dart';
 import '../gltf_export.dart' show FacetClip, facetBendExtras, facetFacesExtras;
 import '../mesh.dart' show facetJoints;
-import '../parts.dart' show PartSlot;
+import '../parts.dart' show ColorChannel, PartSlot;
 import '../spec.dart';
 import 'body_bends.dart';
 import 'body_figure.dart';
 import 'face_art.dart';
 import 'body_paint.dart';
 import 'body_shape.dart';
+import 'low_panels.dart';
 import 'low_skirt.dart';
 import 'body_spec.dart';
 import 'face_glb.dart';
@@ -429,6 +430,25 @@ RealisticBodyExport exportRealisticBody(
     materials.add(material('skirt', images.length - 1, cut: open));
   }
 
+  // Trousers in a picture of the design's own: a picture and a material.
+  final panel = body.trousers;
+  final panelMaterial = materials.length;
+  if (panel != null) {
+    final on = low!.wear.at(PartSlot.bottom)!;
+    final p = LowPanelPicture.of(
+      low,
+      body.panelPicture!,
+      size: lowPicture!.size * 2,
+      color: design.colors[ColorChannel.bottom] ?? on.own[ColorChannel.bottom],
+    );
+    images.add({
+      'name': 'bottom',
+      'mimeType': 'image/png',
+      'bufferView': bin.image(_pngRgb(p.rgba, p.size, p.size)),
+    });
+    materials.add(material('bottom', images.length - 1));
+  }
+
   // The hair and the hat: each a picture and a material of its own.
   final headMaterial = <RPart, int>{};
   for (final p in body.headgear) {
@@ -574,6 +594,7 @@ RealisticBodyExport exportRealisticBody(
         s,
         hands: false,
         face: false,
+        trousers: panel == null,
         shape: design.shape,
         tweaks: design.tweaks,
       ),
@@ -581,6 +602,7 @@ RealisticBodyExport exportRealisticBody(
     ] else
       ...body.parts,
     ?skirt?.mesh,
+    ?panel,
     ...body.headgear,
     for (final h in hands) h.part,
   ]) {
@@ -625,6 +647,7 @@ RealisticBodyExport exportRealisticBody(
             RPage.accessory => accessoryMaterial[p]!,
             RPage.under => 1,
             RPage.skirt => skirtMaterial,
+            RPage.panel => panelMaterial,
             RPage.hair ||
             RPage.hat ||
             RPage.frame ||
@@ -669,6 +692,14 @@ RealisticBodyExport exportRealisticBody(
           'slot': p.slot,
           'label': skirt.part.label,
           'hangs': true,
+        },
+        // (Trousers in a picture of their own: put another picture laid out
+        // as `template` on them to change them.)
+        if (p.page == RPage.panel) ...{
+          'wear': low!.wear.bottom.id,
+          'slot': p.slot,
+          'label': low.wear.bottom.label,
+          'template': 'trousers',
         },
         // (Hair and a hat: the same.)
         if (headMaterial.containsKey(p)) ...{

@@ -6,6 +6,7 @@
 library;
 
 import 'dart:convert';
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:app_shell/app_shell.dart';
@@ -115,8 +116,17 @@ class RealisticWearCtx extends PageCtx<RealisticDesign> {
     final shown = uncovered(d, slot);
     // (Its name is not in the picture.)
     final json = shown.copyWith(name: '').toJson();
+    // (A picture on it by its number: they are long.)
+    final told = {
+      ...json,
+      if (shown.pictures.isNotEmpty)
+        'pictures': {
+          for (final e in shown.pictures.entries)
+            e.key: '${e.value.length} ${e.value.hashCode}',
+        },
+    };
     return KeptPicture(
-      'realistic|${framing.name}|${look.name}|${jsonEncode(json)}',
+      'realistic|${framing.name}|${look.name}|${jsonEncode(told)}',
       (cache) => _draw(cache, shown, json, framing),
     );
   }
@@ -223,7 +233,96 @@ List<PageRow> realisticWearRows(RealisticWearCtx ctx, RealisticWearPage page) {
         'out below them. Chains need trousers.',
       ),
     if (worn != null) ...partColourRows(ctx, worn),
+    if (slot == PartSlot.bottom && LowPanels.takes(worn as LowPart?))
+      ..._pictureRows(ctx),
   ];
+}
+
+/// A picture of your own on the trousers (`LowPanels`): from the Asset
+/// Locker or a file, the template to paint it on, and off again.
+List<PageRow> _pictureRows(RealisticWearCtx ctx) {
+  final on = ctx.d.pictures['bottom'] != null;
+  return [
+    ActionRow(
+      'Your picture on them',
+      icon: Icons.image_outlined,
+      value: on ? 'On' : null,
+      key: const ValueKey('trousers picture'),
+      run: (context) async {
+        final locker = Shell.of(context).locker;
+        if (!locker.ready && !await locker.connect()) return;
+        if (!context.mounted) return;
+        final info = await pickFromLocker(
+          context,
+          locker,
+          types: const [AssetType.picture, AssetType.sprite],
+        );
+        if (info == null || !context.mounted) return;
+        final bytes = await locker.read(info);
+        if (!context.mounted) return;
+        await wearPicture(context, ctx, bytes);
+      },
+    ),
+    ActionRow(
+      'Your picture from a file',
+      icon: Icons.folder_open_outlined,
+      run: (context) async {
+        final file = await Shell.of(context).exporter.importFile(const [
+          'png',
+          'jpg',
+          'jpeg',
+          'webp',
+        ], label: 'Pictures');
+        if (file == null || !context.mounted) return;
+        await wearPicture(context, ctx, file.$2);
+      },
+    ),
+    if (on)
+      ActionRow(
+        'Take your picture off',
+        icon: Icons.layers_clear_outlined,
+        run: (_) => ctx.set(
+          ctx.d.copyWith(
+            pictures: {
+              for (final e in ctx.d.pictures.entries)
+                if (e.key != 'bottom') e.key: e.value,
+            },
+          ),
+        ),
+      ),
+    ActionRow(
+      'Save the template to paint on',
+      icon: Icons.download_outlined,
+      run: (context) => Shell.of(context).exporter.exportFile(
+        'trousers_template.png',
+        LowPanels.template(),
+        mimeType: 'image/png',
+      ),
+    ),
+    NoteRow(
+      'Front on the left, back on the right. Grey cloth takes the colour '
+      'above; painted colours stay as they are.',
+    ),
+  ];
+}
+
+/// Puts the picture file [bytes] on the trousers [ctx]'s character wears.
+Future<void> wearPicture(
+  BuildContext context,
+  RealisticWearCtx ctx,
+  Uint8List? bytes,
+) async {
+  final packed = bytes == null
+      ? null
+      : await runInBackground(LowPanels.pack, bytes);
+  if (packed == null) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('That is not a picture')));
+    }
+    return;
+  }
+  ctx.set(ctx.d.copyWith(pictures: {...ctx.d.pictures, 'bottom': packed}));
 }
 
 /// The blood on it: which, its colour and how faded (blood_layer.dart).

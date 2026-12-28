@@ -20,6 +20,7 @@ import 'body_figure.dart';
 import 'body_shape.dart';
 import 'body_spec.dart';
 import 'ps2_reach.dart';
+import 'low_panels.dart';
 import 'low_parts.dart';
 import 'low_skirt.dart' show LowSkirt;
 
@@ -1616,11 +1617,13 @@ class Ps2Model {
   ///
   /// Without [hands] it has none: they are pieces of their own
   /// ([handParts]). Without [face] it has a gap where the face goes, a
-  /// piece of its own too ([facePart]).
+  /// piece of its own too ([facePart]). Without [trousers] it has a gap
+  /// where they go (`LowPanelPiece.trousersPart`).
   RPart part(
     FacetSpec spec, {
     bool hands = true,
     bool face = true,
+    bool trousers = true,
     RBodyShape shape = const RBodyShape(),
     BodyTweaks tweaks = const BodyTweaks(),
   }) {
@@ -1633,7 +1636,11 @@ class Ps2Model {
         s,
         at,
         nor,
-        keep: face || s.name != 'head' ? null : (i, j) => !_inFace(i, j),
+        keep: !face && s.name == 'head'
+            ? (i, j) => !_inFace(i, j)
+            : !trousers && (s.name == 'trunk' || s.name == 'leg')
+            ? (i, j) => !isTrousers(s, i, j)
+            : null,
       );
     }
     return part;

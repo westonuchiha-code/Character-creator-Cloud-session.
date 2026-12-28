@@ -24,11 +24,13 @@ import 'dart:typed_data';
 
 import '../body.dart' show facetBindJoints;
 import '../mesh.dart' show facetJoints;
+import '../parts.dart' show PartSlot;
 import '../spec.dart';
 import 'body_figure.dart';
 import 'body_pelvis.dart';
 import 'body_spec.dart';
 import 'body_wear.dart';
+import 'low_panels.dart';
 import 'low_skirt.dart' show LowSkirtBody;
 import 'face_light.dart';
 import 'face_heads_shape.g.dart';
@@ -53,6 +55,7 @@ enum RPage {
   frame,
   lens,
   gear,
+  panel,
 }
 
 /// One piece of a body: a mesh of its own in the file.
@@ -1708,6 +1711,19 @@ class RealisticBody {
       under: under,
     );
   }();
+
+  /// The trousers it wears in a picture of the design's own
+  /// (`low_panels.dart`), a piece of its own, not one of [parts] (which
+  /// have the trousers in them); null: they are painted on the figure's
+  /// picture.
+  late final RPart? trousers = panelPicture == null
+      ? null
+      : ps2!.trousersPart(spec, shape: design.shape, tweaks: design.tweaks);
+
+  /// The picture on them, as the design keeps it.
+  String? get panelPicture => LowPanels.takes(ps2?.wear.at(PartSlot.bottom))
+      ? design.pictures[PartSlot.bottom.name]
+      : null;
 
   /// The skin zones, in the order they are written.
   List<String> get zones => [

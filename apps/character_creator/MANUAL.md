@@ -5469,7 +5469,18 @@ A chooses, B closes):
   waist under a cropped top; the high ones come up over it. **Faded dark
   bootcut** lies right on the body from the waist to the knee, so it always has
   the hips your sliders give; its cloth, stitching and button each have a
-  colour of their own. **Skirts** are
+  colour of their own. **Your own picture** goes on any trousers or shorts:
+  at the foot of the Bottoms page, **Save the template to paint on** gives a
+  1536 x 1024 picture with the front laid flat on the left and the back on
+  the right; paint it in anything, then **Your picture on them** (from the
+  Asset Locker) or **Your picture from a file** puts it on. Leave the ground
+  round the cloth one flat colour and the creator finds the cloth and lays it
+  on the outline itself, even if it came back moved or another size. Grey
+  cloth takes the colour of the cloth on the same page, so one picture gives
+  every colour; what is painted in a colour (gold stitching, copper, plaid)
+  stays as painted. The picture is kept in the character, stays when you
+  change to another pair, and **Take your picture off** goes back.
+  **Skirts** are
   on the same page, 24 of them (pleated, ruffled, plain and tight minis,
   denim, leather with fringe or lacing, satin, metallic, sequins, plaid,
   dots, stripes, herringbone, flowers, one long on one side), each with
