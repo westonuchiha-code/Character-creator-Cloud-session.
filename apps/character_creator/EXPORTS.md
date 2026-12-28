@@ -7104,6 +7104,33 @@ Beside it: `<name>.skid_<set>.png` for each set of skid marks its grounds
 take (see Skid marks), and `<name>.car_<object id>.glb` for each car
 standing in it (see Cars standing in a room).
 
+### A room's look (`style`): normal or realistic
+
+A room's design may say `"style": "realistic"` (absent: the normal look),
+and its .glb then has `style: "realistic"` in its file extras. It is the
+same room: the same nodes by the same names in the same places, with the
+same `extras`, states, moving parts and logic, so a game's code is the
+same for both. To let a game choose, export the room once in each look
+and load the file it wants (two files, `<name>.glb` each in a folder of
+its own, or renamed); the realistic characters
+(`"model": "realistic"`) belong with the realistic one.
+
+What differs in the file: things' pictures are the shared photo ones
+`tex:rl_<stuff>` (128 px, near white, tinted by `COLOR_0`:
+`rl_paintedMetal`, `rl_wood`, `rl_steel`...) and `tex:rp_<id>` (a drawn
+picture, greyed); a part of more than one stuff has the rest of its
+triangles in child nodes `<part>_<stuff>`, with no extras of their own
+(they move, show and hide with it); `floor`, `walls`, `ceiling`,
+`ground:` and `building:` pictures are the same names, 128 px or more;
+the sampler always blends (`textureFilter` `linear`), whatever the
+`look`; the shade where things meet is multiplied into `COLOR_0`; and a
+thing standing on an indoor floor has its soft shadow as a child
+`<id>_shadow` (material `shade:sh_shadow`, blended by multiplying: see
+the shadows outdoors), which a game with shadows of its own leaves
+hidden. Item Creator items and cars standing in the room are as in the
+normal look. Checked by `packages/room_kit/test/realistic_look_test.dart`,
+which reads the file back.
+
 ### Every option of a room is in its files
 
 Every option of the Room Creator changes what its files draw (the .glb,

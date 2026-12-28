@@ -37,6 +37,7 @@ import 'nature_photos.dart'
         streetPaint,
         waterFinish;
 import 'puddles.dart';
+import 'realistic_look.dart';
 import 'room_cars.dart';
 import 'room_items.dart';
 import 'rules.dart';
@@ -68,6 +69,7 @@ part 'landform_build.dart';
 part 'lining_build.dart';
 part 'openings.dart';
 part 'puddle_build.dart';
+part 'realistic_build.dart';
 part 'rough_build.dart';
 part 'snow_build.dart';
 part 'street_build.dart';
@@ -332,6 +334,18 @@ bool wallFacesCamera(RoomWall w, Vector3 forward) {
 /// own parts under a node `<id>_look_<n>` (the ones it does not show
 /// hidden: [RoomView.setLook] switches them), as its .glb has them.
 RoomModel buildRoomModel(
+  RoomDesign d, {
+  Vector3? cutaway,
+  FacetLook look = FacetLook.ps1,
+  bool allLooks = false,
+}) {
+  final m = _builtModel(d, cutaway: cutaway, look: look, allLooks: allLooks);
+  // (The realistic look: the very same room, its materials and shade
+  // changed: realistic_build.dart.)
+  return d.realistic ? _realisticModel(m) : m;
+}
+
+RoomModel _builtModel(
   RoomDesign d, {
   Vector3? cutaway,
   FacetLook look = FacetLook.ps1,
@@ -3248,7 +3262,8 @@ Future<RoomView> instantiateRoom(RoomModel m) async {
 /// node, standing on y = 0, facing +z, lit up if [on], in [colourway]
 /// (null: its own look), in state [value] (null: the one a new one
 /// starts in): only the parts of that state are shown (a fence's
-/// damage, an arcade cabinet's cracked screen).
+/// damage, an arcade cabinet's cracked screen). [realistic]: in the
+/// realistic look ([RoomStyle]).
 Node objectNode(
   RoomObjectType t, {
   bool on = true,
@@ -3256,6 +3271,7 @@ Node objectNode(
   Map<String, Object?>? state,
   String? colourway,
   String? value,
+  bool realistic = false,
 }) {
   final o = PlacedObject(
     id: 'x',
@@ -3267,7 +3283,8 @@ Node objectNode(
     value: value ?? t.tags.startValue,
     colourway: colourway,
   );
-  final p = _object(t, o);
+  final made = _object(t, o);
+  final p = realistic ? _realisticThing(made, t.id) : made;
   final glow = Surface(lit: false), body = Surface();
   final dim = Surface(color: dimColour);
   final clear = Surface(clear: Clear.plastic, doubleSided: true);

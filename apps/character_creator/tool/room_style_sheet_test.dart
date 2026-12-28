@@ -1,9 +1,9 @@
-// A MOCK-UP: the farmhouse kitchen and the loading yard, each as it is
-// today over the same place in a natural look (realistic_rooms_mockup/),
-// from the same camera, with a non-anime character in both.
+// A room in both of its looks (RoomStyle: normal over realistic), from
+// the same camera, as the Room Creator builds and lights it, with a
+// non-anime character in both.
 //
 //   flutter test --enable-impeller --enable-flutter-gpu \
-//     tool/realistic_rooms_mockup_test.dart --dart-define=OUT=/some/dir \
+//     tool/room_style_sheet_test.dart --dart-define=OUT=/some/dir \
 //     --dart-define=ONLY=kitchen
 import 'dart:io';
 import 'dart:math' as math;
@@ -18,9 +18,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:room_kit/room_kit.dart';
 
-import 'realistic_rooms_mockup/natural_look.dart';
-
-const _out = String.fromEnvironment('OUT', defaultValue: 'build/mockup');
+const _out = String.fromEnvironment('OUT', defaultValue: 'build/room_style');
 const _only = String.fromEnvironment('ONLY');
 
 class _Shot {
@@ -35,14 +33,12 @@ class _Shot {
     required this.yaw,
     required this.pitch,
     required this.dist,
-    required this.light,
   });
   final String file, title;
   final RoomDesign room;
   final RealisticDesign who;
   final Vector3 stand, look;
   final double facing, yaw, pitch, dist;
-  final NaturalLight light;
 }
 
 Future<void> _font() async {
@@ -72,12 +68,6 @@ void _text(ui.Canvas c, String s, double x, double y, double size) {
   );
 }
 
-int _c(Vector3 v) =>
-    0xFF000000 |
-    (v.x * 255).round().clamp(0, 255) << 16 |
-    (v.y * 255).round().clamp(0, 255) << 8 |
-    (v.z * 255).round().clamp(0, 255);
-
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   final shots = [
@@ -92,14 +82,6 @@ void main() {
       yaw: 0.3,
       pitch: -0.22,
       dist: 4.6,
-      light: NaturalLight(
-        sun: Vector3(1, -0.62, 0.12),
-        sunColour: Vector3(1.0, 0.84, 0.6),
-        sky: Vector3(0.86, 0.85, 0.84),
-        bounce: Vector3(0.72, 0.66, 0.58),
-        lamp: 0.7,
-        reach: 0.9,
-      ),
     ),
     _Shot(
       'yard',
@@ -112,18 +94,11 @@ void main() {
       yaw: 0.35,
       pitch: -0.1,
       dist: 7.2,
-      light: NaturalLight(
-        sun: Vector3(-0.75, -0.8, -0.55),
-        sunColour: Vector3(0.86, 0.76, 0.6),
-        sky: Vector3(0.6, 0.64, 0.7),
-        bounce: Vector3(0.42, 0.4, 0.37),
-        reach: 2.6,
-      ),
     ),
   ];
   for (final s in shots) {
     if (_only.isNotEmpty && _only != s.file) continue;
-    test('mock-up: ${s.file}', () async {
+    test('both looks: ${s.file}', () async {
       await _font();
       expect(await GpuRenderer.prepare(), isTrue);
       final r = GpuRenderer();
@@ -132,10 +107,19 @@ void main() {
       const w = 1200, h = 900;
       final cam = Camera(yaw: s.yaw, pitch: s.pitch, fov: 50, near: 0.05);
       cam.position = s.look - cam.forward * s.dist;
-      final d = s.room;
       final pics = <ui.Image>[];
       for (final after in [false, true]) {
+        final d = s.room.copyWith(
+          style: after ? RoomStyle.realistic : RoomStyle.normal,
+        );
+        final watch = Stopwatch()..start();
         final model = buildRoomModel(d);
+        var tris = 0;
+        for (final p in model.root.all) {
+          tris += p.mesh?.triangleCount ?? 0;
+        }
+        // ignore: avoid_print
+        print('${s.file} ${d.style.name}: $tris triangles, ${watch.elapsed}');
         final view = await instantiateRoom(model);
         view.cutaway(cam.forward);
         view.root.find('ceiling')?.visible = true;
@@ -146,7 +130,7 @@ void main() {
         if (d.outdoor) view.skyAt(cam.position, look.drawDistance);
         final scene = d.outdoor
             ? Scene(
-                sky: after ? 0xFFB0B4B4 : d.sky,
+                sky: d.sky,
                 ambient: outdoorLight(d).$1,
                 sunDirection: roomSunDirection,
                 sunColor: outdoorLight(d).$2,
@@ -161,27 +145,6 @@ void main() {
                 fogNear: 60,
                 fogFar: 90,
               );
-        if (after) {
-          final watch = Stopwatch()..start();
-          final n = await makeNatural(
-            view,
-            model,
-            cam.forward,
-            s.light,
-            figure: s.stand,
-          );
-          // ignore: avoid_print
-          print(
-            '${s.file}: $n triangles once cut for the light, ${watch.elapsed}',
-          );
-          scene
-            ..ambient = _c(
-              (s.light.sky + s.light.bounce) * (d.outdoor ? 0.45 : 0.36),
-            )
-            ..sunDirection = s.light.sun
-            ..sunColor = _c(s.light.sunColour * (d.outdoor ? 1.0 : 0.3));
-          if (!d.outdoor) scene.sky = 0xFFC9CCC6;
-        }
         scene.root.add(view.root);
         view.light(scene);
         final who = (await loadGltfModel(glb, name: 'who')).node;
@@ -206,7 +169,7 @@ void main() {
       for (final (i, p) in pics.indexed) {
         _text(
           c,
-          '${s.title}: ${i == 0 ? 'today' : 'natural look'}',
+          '${s.title}: ${RoomStyle.values[i].label.toLowerCase()}',
           16,
           i * 950 + 8,
           30,

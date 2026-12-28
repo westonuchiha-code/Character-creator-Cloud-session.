@@ -110,7 +110,13 @@ List<(double, double)> _shadowUv(int row) {
 /// The shadow of the object of [type] in [part] (placed: its place and turn set)
 /// on the ground of [d], to go inside it; null: it casts none (nothing
 /// of it near the ground, or flat on it).
-RoomPart? _objectShadow(RoomDesign d, String id, String type, RoomPart part) {
+RoomPart? _objectShadow(
+  RoomDesign d,
+  String id,
+  String type,
+  RoomPart part, {
+  double lift = shadowLift,
+}) {
   // What it is near the ground (its foot) and in all, in its own space.
   var fx0 = double.infinity, fx1 = -double.infinity;
   var fz0 = double.infinity, fz1 = -double.infinity;
@@ -161,7 +167,7 @@ RoomPart? _objectShadow(RoomDesign d, String id, String type, RoomPart part) {
   if (top < 0.15 || fx0 > fx1) return null;
   final here = Matrix4.compose(part.position, part.rotation, Vector3.all(1));
   final back = Matrix4.inverted(here);
-  double y(double x, double z) => groundHeight(d, x, z) + shadowLift;
+  double y(double x, double z) => groundHeight(d, x, z) + lift;
   Vector3 local(Vector3 w) => back.transform3(w);
   final out = _ShadowMesh();
   void blot(double x0, double z0, double x1, double z1, int row) {

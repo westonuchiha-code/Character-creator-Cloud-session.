@@ -777,7 +777,13 @@ class RoomStageState extends State<RoomStage>
       final (gx, gy, gz, ga) = objectPose(d, t, c.cursorX, c.cursorZ, turn, y);
       final ghost = h!.item != null
           ? _itemGhost(h)
-          : objectNode(t, turn: 0, state: h.state, colourway: h.colourway);
+          : objectNode(
+              t,
+              turn: 0,
+              state: h.state,
+              colourway: h.colourway,
+              realistic: d.realistic,
+            );
       if (ghost != null) {
         ghost
           ..position = Vector3(gx, gy - y - 0.015, gz)
@@ -1476,16 +1482,28 @@ class _RoomPainter extends CustomPainter {
 ///
 /// In [colourway] (null: its own look): the Place page's Colour grid.
 class ObjectPicture extends StatelessWidget {
-  const ObjectPicture(this.type, {super.key, this.colourway, this.look = 0});
+  const ObjectPicture(
+    this.type, {
+    super.key,
+    this.colourway,
+    this.look = 0,
+    this.realistic = false,
+  });
   final RoomObjectType type;
   final String? colourway;
 
   /// Which of its looks ([lookFlags]).
   final int look;
 
+  /// In the realistic look ([RoomStyle]), as the room in hand is.
+  final bool realistic;
+
   @override
-  Widget build(BuildContext context) =>
-      TilePicture('object:${type.id}:${colourway ?? ''}:$look', _shot);
+  Widget build(BuildContext context) => TilePicture(
+    'object:${type.id}:${colourway ?? ''}:$look'
+    '${realistic ? ':realistic' : ''}',
+    _shot,
+  );
 
   (Scene, Camera) _shot() {
     final t = type;
@@ -1493,6 +1511,7 @@ class ObjectPicture extends StatelessWidget {
       t,
       colourway: colourway,
       state: look == 0 ? null : {'on': true, ...lookFlags(look)},
+      realistic: realistic,
     );
     // (A road sign: close on its plate, from the front.)
     if (t.tags.sign?.signs[look] case final sign?) {

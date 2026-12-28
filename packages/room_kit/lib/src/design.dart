@@ -729,6 +729,20 @@ bool _mapEq(Map<String, Object?> a, Map<String, Object?> b) {
   return true;
 }
 
+/// The look a room is built in: the same room and things in either.
+enum RoomStyle {
+  /// Bright, painted: as every room was always made.
+  normal('Normal'),
+
+  /// Natural: worn wood, faded paint, the photo tiles on everything,
+  /// shade where things meet (realistic_look.dart, realistic_build.dart),
+  /// for the non-anime characters.
+  realistic('Realistic');
+
+  const RoomStyle(this.label);
+  final String label;
+}
+
 /// A room: its size in cells, its height, the floor, wall and ceiling
 /// finishes (ids of [roomFinishes]), its doors and windows, and the
 /// objects in it. Version 3 adds bigger spaces: a floor plan that is
@@ -781,6 +795,7 @@ class RoomDesign {
     this.snow = 0,
     this.wet = 0,
     this.backdrop = AreaBackdrop.none,
+    this.style = RoomStyle.normal,
   });
 
   /// The Asset Locker kind, and the file format's version (5:
@@ -966,6 +981,13 @@ class RoomDesign {
   /// mountains, a skyline or a harbour past its edge.
   final AreaBackdrop backdrop;
 
+  /// The look the whole room is built in ([RoomStyle]; saved with it, and
+  /// in its .glb).
+  final RoomStyle style;
+
+  /// Whether it is built in the realistic look.
+  bool get realistic => style == RoomStyle.realistic;
+
   /// The wet steps offered: (name, how wet).
   static const wetLevels = [('Dry', 0.0), ('Damp', 0.5), ('Wet, puddles', 1.0)];
 
@@ -1145,6 +1167,7 @@ class RoomDesign {
     double? snow,
     double? wet,
     AreaBackdrop? backdrop,
+    RoomStyle? style,
   }) => _onLandOf(
     RoomDesign(
       name: name ?? this.name,
@@ -1184,6 +1207,7 @@ class RoomDesign {
       snow: snow ?? this.snow,
       wet: wet ?? this.wet,
       backdrop: backdrop ?? this.backdrop,
+      style: style ?? this.style,
     ),
   );
 
@@ -1266,6 +1290,7 @@ class RoomDesign {
     if (outdoor && skyFade != null) 'skyFade': skyFade!.toJson(),
     if (outdoor && time != null) 'time': time!.name,
     if (lighting != null) 'lighting': lighting,
+    if (realistic) 'style': style.name,
     'openings': [for (final o in openings) o.toJson()],
     'objects': [for (final o in objects) o.toJson()],
     if (decks.isNotEmpty) 'decks': [for (final k in decks) k.toJson()],
@@ -1408,6 +1433,9 @@ class RoomDesign {
       backdrop: outdoor
           ? AreaBackdrop.byName(j['backdrop'])
           : AreaBackdrop.none,
+      style: j['style'] == RoomStyle.realistic.name
+          ? RoomStyle.realistic
+          : RoomStyle.normal,
     );
   }
 
@@ -1451,7 +1479,8 @@ class RoomDesign {
       other.vaulted == vaulted &&
       other.snow == snow &&
       other.wet == wet &&
-      other.backdrop == backdrop;
+      other.backdrop == backdrop &&
+      other.style == style;
 
   @override
   int get hashCode => Object.hash(
@@ -1494,6 +1523,7 @@ class RoomDesign {
       wet,
       backdrop,
       time,
+      style,
     ),
   );
 }
