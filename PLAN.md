@@ -947,3 +947,4 @@ What exists: ride heights in the Car Creator, Slammed -45 mm, Lowered -20, Stock
 257. **REALISTIC ITEMS: ENOUGH (owner, 2026-12-28):** the items' realistic look stays as it is (picture 6).
 258. **REALISTIC STICKERS AND PAINTED THINGS: YES (owner, 2026-12-28):** Marco's before/after picture: the drawings are back on stickers, decks, graffiti and painted furniture. The realistic look is done (cars, items, drawings all answered).
 259. **NEW ROPE, LADDER AND WALL CLIMBS: YES (owner, 2026-12-28, in Walter's chat).** Made from the owner's GIFs; f3a1f3c5 on older-people.
+260. **SONNY'S 99 NEW SOUNDS (second filter and touch pad): YES (owner, 2026-12-28, in Sonny's chat).**
