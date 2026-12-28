@@ -265,10 +265,10 @@ right change a setting on the spot; B or Start closes.
 - **Lighting** (characters, cars, rooms and outdoor areas): the lighting
   look the design is shown in: None, every look, every shot set-up
   (section 23). Kept with the design and named in its .glb.
-- **Blood** (characters): blood on the character: None, 21 small ones
+- **Blood** (characters): blood on the character: None, 20 small ones
   (shot in the chest, belly, shoulder, back, arm or leg, three shots,
   blood wiped on the shirt or the trousers, a hand print, slashed,
-  stabbed, clawed, cut arm, cheek or brow, split lip, coughed up,
+  stabbed, clawed, cut arm or cheek, split lip, coughed up,
   knuckles, knees, specks), 10 bigger ones (hands, face, head wound,
   bloody nose...) and four over the whole body. It goes on any body and
   any clothes. **Blood colour**: red, green, blue or yellow, wet or dried.
@@ -1171,7 +1171,13 @@ Categories and pages:
   beside it (EXPORTS.md, Cars: Windows). A damaged window winds down
   the same.
 - **Wheels**: Rims (rim, finish, colour, brakes and calliper colour) and
-  Fitment (tyre, wheel size, tyre width, offset, camber, ride height).
+  Fitment (tyre, wheel size, tyre width, tyre height, offset, camber,
+  ride height). **Lift or lower the car** with Ride height: from Slammed
+  through Stock to Lifted, then High lift and Sky lift, which stand it far
+  up over its wheels with the suspension showing underneath (axles, arms,
+  coils and shafts; pick its colour under Suspension). Tyre height (Tall,
+  Big) puts more rubber on: it needs a lifted car to fit. High and Sky lift
+  come only when you pick them, never from a shuffle of everything.
   **Rear rims**: Same as the front, or **Their own colour**: the back
   wheels take the **Rear rims** colour, the front keep **Rims** (painted
   rims of every style on all nine bodies; a polished lip stays polished;
@@ -1587,14 +1593,17 @@ Categories and pages:
   nothing to choose. In the exported car the wipers are parts a game can
   move across the glass, and the file says where the washers' water comes
   out and where it lands; the water is two effects on the Effects screen,
-  **washer_jet** and **washer_splash**. They take damage too: the wipers
+  **washer_jet** and **washer_splash**, and a third, **washer_drops**, is
+  the water lying on the glass for the wipers to clear. They take damage too: the wipers
   bend with the windscreen, the nozzles with the bonnet.
-- **Feelings**: a car saved as a .glb can act out 107 feelings and status
-  effects (happy, angry, asleep, poisoned, healing...) with its own parts:
+- **Feelings**: pick a feeling, a status effect or a battle move and the car plays it on
+  the preview, over and over, with its effects (None stops it; leaving
+  the page does too). A car saved as a .glb can act out 107 feelings and status
+  effects (happy, angry, asleep, poisoned, healing...) and 24 moves for a
+  turn-based battle (attacks, casting, items, winning...) with its own parts:
   it hops and leans on its springs, winks its pop-up lamps, flaps its
   doors, wipes its windscreen. A blush is its fog lamps glowing pink, so
-  give it fog lamps. They are clips in the file for a game to play; the
-  Car Creator itself does not play them yet. Save menu, **Feelings in
+  give it fog lamps. They are clips in the file for a game to play. Save menu, **Feelings in
   .glb**: turn it off for a car that only drives (a smaller file)
 - **Interior**: Seats (seats, covers, sides, colours, harness, rear cabin),
   Cabin (steering wheel, shifter, knob, dash, mats, dash ornament,
@@ -3842,7 +3851,8 @@ by the belly, hock back), so every move plays on every build.
 - **Legs & tail**: Legs (leg length) and Tail (otter, sickle, curled, whip,
   plume, bob, screw; tail length).
 - **Colours**: Colourway (13) and Colours (coat, pattern, underside, points,
-  nose and pads, eyes, claws, tongue and mouth, collar, tag and studs).
+  nose and pads, eyes, claws, tongue and mouth, collar, tag and studs; a
+  dog with no points or no collar says so in place of their colours).
 - **Moves**: friendly: idle, walk, trot, run, creep, sniff, sit, lie down,
   rest, sleep, bark, happy (tail wag), scratch, beg, nervous, scared,
   irritated, sick. Enemy: battle idle, threat, bite, howl, hit, guard,
@@ -4606,6 +4616,10 @@ things into one folder a game can load.
    style at a time because all ten together are 25 MB; **RPG menus and
    battle screens, every theme** and **Racing HUD, every style** tick the
    lot at once.
+   **Feelings and moves of each car packed** (off to begin with): tick it
+   for a game where the cars act (happy, angry, poisoned, asleep...), and
+   leave it off for a game that only drives them. Ticked, each car's file
+   is about 1 MB bigger and the effects those moves play come with it.
    **Our fonts** puts all eight pixel fonts in `fonts/` (section 24; about
    1 MB).
    Also above the lists: **Every effect and emote** (the flipbook sheets and

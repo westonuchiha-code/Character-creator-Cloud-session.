@@ -46,6 +46,9 @@ enum SpatterGroup {
 abstract final class SpatterTone {
   static const clear = 0, haze = 1, thin = 2, body = 3, deep = 4;
   static const shine = 5, outline = 6;
+
+  /// Blood lying thin on skin, what is under it showing through.
+  static const film = 7;
   static const names = [
     'clear',
     'haze',
@@ -54,11 +57,12 @@ abstract final class SpatterTone {
     'deep',
     'shine',
     'outline',
+    'film',
   ];
 
   /// Each tone's grey in the tintable picture (and its alpha).
-  static const grey = [0, 236, 236, 190, 140, 255, 40];
-  static const alpha = [0, 110, 255, 255, 255, 255, 255];
+  static const grey = [0, 236, 236, 190, 140, 255, 40, 200];
+  static const alpha = [0, 110, 255, 255, 255, 255, 255, 185];
 }
 
 /// A blood colour: its tones wet and dried, and the cartoon set's.
@@ -300,16 +304,30 @@ FxImage renderSpatter(Spatter s, BloodTones c, {bool dried = false}) {
   final t = s.tones;
   final List<int> rgb;
   if (s.toon) {
-    rgb = [0, c.toon, c.toon, c.toon, c.toonShade, c.toonShine, c.outline];
+    rgb = [
+      0,
+      c.toon,
+      c.toon,
+      c.toon,
+      c.toonShade,
+      c.toonShine,
+      c.outline,
+      c.toon,
+    ];
   } else if (dried) {
     // (Dried: its rim dark, no shine, no haze.)
-    rgb = [0, 0, c.driedDeep, c.driedBody, c.driedDeep, c.driedThin, c.outline];
+    rgb = [
+      0, c.driedThin, c.driedDeep, c.driedBody, c.driedDeep, c.driedThin, //
+      c.outline, c.driedBody,
+    ];
   } else {
-    rgb = [0, c.thin, c.thin, c.body, c.deep, c.shine, c.outline];
+    rgb = [0, c.thin, c.thin, c.body, c.deep, c.shine, c.outline, c.body];
   }
   for (var i = 0; i < t.length; i++) {
     final tone = t[i];
-    if (tone == 0 || (dried && !s.toon && tone == SpatterTone.haze)) continue;
+    if (tone == 0 || (dried && s.soft && !s.toon && tone == SpatterTone.haze)) {
+      continue;
+    }
     final v = rgb[tone];
     img.rgba
       ..[i * 4] = (v >> 16) & 0xFF
@@ -398,6 +416,10 @@ class _Pad {
   final bool mud, flat;
   final Float32List t, _tmp;
   final Uint8List hi;
+
+  /// Where it lies thin on skin (null: nowhere): see-through but where it
+  /// is thick, its edges soaking away.
+  Uint8List? sheer;
   int _state;
   int _x0 = 1 << 20, _x1 = -1, _y0 = 1 << 20, _y1 = -1;
 
@@ -936,6 +958,17 @@ class _Pad {
     for (var i = 0; i < out.length; i++) {
       final v = t[i];
       if (v < 0.04) continue;
+      if (sheer != null && sheer![i] != 0) {
+        if (v < 0.12) continue;
+        out[i] = v < 0.42
+            ? SpatterTone.haze
+            : v < 0.85
+            ? SpatterTone.film
+            : v < 1.5
+            ? SpatterTone.body
+            : SpatterTone.deep;
+        continue;
+      }
       if (v < 0.14) {
         if (soft) out[i] = SpatterTone.haze;
         continue;

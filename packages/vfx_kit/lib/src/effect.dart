@@ -90,6 +90,10 @@ enum SpriteShape {
   /// Electric arc: a short thin jagged crackle centred on the particle,
   /// along its motion (each particle jags its own way).
   zap,
+
+  /// Drop of water: round, its tail pointing back along its motion, with a
+  /// pale rim and a glint.
+  drop,
 }
 
 /// How a frame is meant to be composited in the game.

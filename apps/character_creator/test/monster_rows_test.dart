@@ -1,6 +1,6 @@
 // The Monster Creator offers what changes the monster: a tail's sliders
 // only on one with a tail, the tendrils' on one with tendrils, a glow's
-// colour on one that glows.
+// colour on one that glows, the points' on a coat that has some.
 import 'dart:io';
 
 import 'package:app_shell/app_shell.dart';
@@ -62,6 +62,8 @@ void main() {
         ('inside', ['size:insideSize']),
         ('arms', ['size:armLength']),
         ('glow', ['colour:glow']),
+        ('points', ['colour:points']),
+        ('collar', ['colour:collar', 'colour:tag']),
       ]) {
         final options = [
           for (final s in t.slots)
@@ -82,6 +84,6 @@ void main() {
         expect(its.where(without.contains), isEmpty, reason: '${t.id} $slot');
       }
     }
-    expect(checked, greaterThanOrEqualTo(6));
+    expect(checked, greaterThanOrEqualTo(10));
   });
 }

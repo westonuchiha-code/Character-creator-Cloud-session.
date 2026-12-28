@@ -957,7 +957,8 @@ class _Build {
       }
     }
 
-    // Axles and arms.
+    // Axles and arms (a car lifted high has its own: lift_kit.dart).
+    final lifted = w.ride >= liftKitFrom;
     final frame = part('frame');
     final bay = m.find(MountKind.engineBay) as BoxMount;
     if (liveF) {
@@ -969,11 +970,11 @@ class _Build {
         _alloy,
       );
       shaftFrom = t0 - 0.003;
-      _axle(frame, plan.front, c, fy, 1, to: t1 + 0.003);
+      if (!lifted) _axle(frame, plan.front, c, fy, 1, to: t1 + 0.003);
     }
-    if (liveR) _axle(frame, plan.rear, c, fy, -1, to: shaftFrom);
+    if (liveR && !lifted) _axle(frame, plan.rear, c, fy, -1, to: shaftFrom);
     for (final a in [plan.front, plan.rear]) {
-      if (plan.live(a.axle)) continue;
+      if (lifted || plan.live(a.axle)) continue;
       final trailing = a.axle == Axle.rear && plan.driven == DrivenWheels.front;
       for (final side in [1.0, -1.0]) {
         // The wheel's inner face, and how high the arm meets the hub:
