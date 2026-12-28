@@ -1131,4 +1131,89 @@ final lowHairs = <LowPart>[
     const LowHairLook(LowStrands.soft, texels: 64, tones: 0),
     0xFF8A3A22,
   ),
+  // ------------------------------------------------------------ parted
+  // One smooth shape; strands drawn falling from a parting, ends cut loose.
+  _hair(
+    'low_hair_fall_bob',
+    'Bob, side parting',
+    const LowHair(
+      ends: [
+        -180, -0.2, -120, -0.2, -90, -0.2, -75, -0.2, -62, -0.18, -52, -0.1, //
+        -42, 0.12, -30, 0.4, -15, 0.52, 0, 0.62, 14, 0.74, 26, 0.84, //
+        34, 0.62, 42, 0.14, 52, -0.1, 62, -0.18, 75, -0.2, 90, -0.2, //
+        120, -0.2, 180, -0.2,
+      ],
+      full: [0, 0.02, 45, 0.026, 80, 0.036, 180, 0.034],
+      lift: 0.03,
+      ragged: 0.02,
+      thin: 0.35,
+      rows: 7,
+      cols: 32,
+    ),
+    const LowHairLook(LowStrands.fall, part: 0.03, cut: 0.2, sweep: 90),
+    0xFF5A3A28,
+  ),
+  _hair(
+    'low_hair_fall_long',
+    'Long and straight, swept fringe',
+    const LowHair(
+      ends: [
+        -180, -1.3, -120, -1.25, -105, -1.0, -90, -0.45, -75, -1.0, //
+        -62, -0.9, -52, -0.5, -42, 0.1, -30, 0.4, -15, 0.52, 0, 0.62, //
+        14, 0.74, 26, 0.84, 34, 0.62, 42, 0.1, 52, -0.5, 62, -0.9, //
+        75, -1.0, 90, -0.45, 105, -1.0, 120, -1.25, 180, -1.3,
+      ],
+      full: [0, 0.018, 45, 0.022, 80, 0.028, 180, 0.028],
+      lift: 0.02,
+      ragged: 0.03,
+      thin: 0.4,
+      rows: 10,
+    ),
+    const LowHairLook(LowStrands.fall, part: 0.03, cut: 0.3, sweep: 90),
+    0xFFB09468,
+  ),
+  _hair(
+    'low_hair_fall_choppy',
+    'Short and choppy, loose fringe',
+    const LowHair(
+      ends: [
+        -180, -0.08, -140, 0.0, -110, 0.16, -88, 0.3, -70, 0.1, -56, 0.06, //
+        -44, 0.34, -30, 0.5, -14, 0.56, 0, 0.5, 14, 0.58, 30, 0.6, //
+        44, 0.4, 56, 0.1, 70, 0.14, 88, 0.3, 110, 0.16, 140, 0.0, 180, -0.08,
+      ],
+      full: [0, 0.02, 45, 0.022, 80, 0.026, 180, 0.024],
+      lift: 0.03,
+      ragged: 0.12,
+      thin: 0.6,
+      rows: 6,
+      cols: 32,
+    ),
+    const LowHairLook(LowStrands.fall, cut: 0.5, sweep: 60, wisp: 0.75),
+    0xFF1E1A1C,
+  ),
+  _hair(
+    'low_hair_fall_short',
+    'Short, textured top',
+    const LowHair(
+      ends: [
+        -180, 0.42, -130, 0.5, -95, 0.62, -70, 0.66, -55, 0.72, -40, 0.86, //
+        0, 0.86, 40, 0.86, 55, 0.72, 70, 0.66, 95, 0.62, 130, 0.5, 180, 0.42,
+      ],
+      full: [0, 0.016, 50, 0.01, 90, 0.006, 180, 0.007],
+      lift: 0.02,
+      ragged: 0.03,
+      thin: 0.9,
+      rows: 5,
+      cols: 32,
+      ears: true,
+    ),
+    const LowHairLook(
+      LowStrands.fall,
+      part: 0.035,
+      cut: 0.16,
+      sweep: 90,
+      short: _short,
+    ),
+    0xFF3A2A20,
+  ),
 ];
