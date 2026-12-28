@@ -8,8 +8,13 @@
 //  * the body winds towards the ball at its right hip, so the left arm
 //    gets there in front of the chest: clear of it on the realistic
 //    bodies (it went 12 to 16 cm through it, wound the other way);
+//  * short arms that do not get to the hip hold the ball further round to
+//    the front (they went through the chest), and thick sleeves lie side
+//    by side in the thrust. Both against the figure's own size: what is
+//    little on a tall figure is a whole arm on the shortest;
 //  * what a move leaves off in, the next takes up: the charge, the
 //    thrust, the hold and the recoil run on from each other.
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:character_creator/src/glb_moves.dart';
@@ -93,7 +98,7 @@ void main() {
         final c = back.animations[id]!;
         final frames = (c.duration * 60).round();
         var head = 0.0, leg = 0.0, headAt = 0.0, legAt = 0.0;
-        var chest = 0.0, chestAt = 0.0;
+        var chest = 0.0, chestAt = 0.0, arms = 0.0, armsAt = 0.0;
         for (var i = 0; i <= frames; i++) {
           final t = c.duration * i / frames - (i == frames ? 1e-5 : 0);
           c.apply(t);
@@ -101,6 +106,8 @@ void main() {
           final h = hits[kinds.indexOf('armHead')].depth;
           final l = hits[kinds.indexOf('armLeg')].depth;
           final b = hits[kinds.indexOf('armTrunk')].depth;
+          final a = hits[kinds.indexOf('hands')].depth;
+          if (a > arms) (arms, armsAt) = (a, t);
           if (b > chest) (chest, chestAt) = (b, t);
           if (h > head) (head, headAt) = (h, t);
           if (l > leg) (leg, legAt) = (l, t);
@@ -112,8 +119,17 @@ void main() {
         // (the base set's thick clothes and big hands leave some)
         expect(
           chest,
-          lessThan(name.startsWith('realistic') ? 0.005 : 0.095),
+          lessThan(
+            name.startsWith('realistic')
+                ? 0.005
+                : (id == 'energyHand' ? 0.095 : math.min(0.095, 0.121 * size)),
+          ),
           reason: '$id: in the trunk at $chestAt',
+        );
+        expect(
+          arms,
+          lessThan(size < 0.7 ? 0.03 * size : 0.037),
+          reason: '$id: in each other at $armsAt',
         );
       }
       for (final (a, b) in const [
