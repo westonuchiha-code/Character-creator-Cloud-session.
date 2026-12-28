@@ -739,7 +739,8 @@ Not tonight (new stuff for the morning): 10n3 realistic accessories/shoes/clothe
 **Mud splatters** (the same 61, wet and dried): owner, 2026-12-28: "No, the mud splatters are fine" (nothing to change).
 **Blood for walls and pavements** (130-154): owner, 2026-12-28: "the wall and pavement blood is good".
 **Small blood on characters** (21 kinds): owner, 2026-12-28: "Looks good".
-**Still to ask the owner, one at a time:** blood in one place (any place missing?), bloody shoe prints, the cat and dog move GIFs.
+**Blood in one place** (ten places): owner, 2026-12-28: "The stuff on the face doesn't look good". And: "I also just totally cover stuff up and just it looks too much like a pattern over a face and less like there is actually Blood on the face". Redoing Face, Head wound and Bloody nose.
+**Still to ask the owner, one at a time:** the redone face blood, bloody shoe prints, the cat and dog move GIFs.
 
 ## Road signs (owner, 2026-12-27; after the blood and the snow)
 
