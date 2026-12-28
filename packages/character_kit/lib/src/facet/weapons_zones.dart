@@ -163,6 +163,13 @@ List<(WeaponChannel, WeaponOption)> weaponMaterialOptions(WeaponPart p) {
     WeaponSlot.shaft ||
     WeaponSlot.stickTip ||
     WeaponSlot.stickCharm => _stickOwn(p),
+    WeaponSlot.gunBody ||
+    WeaponSlot.barrel ||
+    WeaponSlot.gunGrip ||
+    WeaponSlot.magazine ||
+    WeaponSlot.stock ||
+    WeaponSlot.sights ||
+    WeaponSlot.gunExtra => _gunOwn(p),
   };
   final ownId = make is _ExtraDef ? make.material : 'material';
   final out = <(WeaponChannel, WeaponOption)>[];

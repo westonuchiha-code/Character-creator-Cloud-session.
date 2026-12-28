@@ -63,7 +63,7 @@ All creators are inside the one app. Open them from the Start menu.
 |---|---|---|---|
 | Character Creator | People: body, face, hair, clothes, jewels, prints, gear | `character` | `.glb` with moves, `.png`, portraits |
 | Character Creator (non-anime) | People as a console of the early 2000s drew them: a low-poly man or woman, dressed, block hands to swap, one small painted picture; body sliders | `character` (model `realistic`) | `.glb` with moves |
-| Weapon Creator | Swords, shields and vape wands, built from parts | `weapon` | `.glb`, inventory icon |
+| Weapon Creator | Swords, shields, vape wands, brushes and guns, built from parts | `weapon` | `.glb`, inventory icon |
 | Ride Creator | Skateboards | `ride` | `.glb` |
 | Vehicle Creator | Karts, cars, monster trucks and boats (toy-like, mix and match) | `vehicle` | `.glb` + `.vehicle.json` |
 | Car Creator | Detailed road cars (nine bodies) with tuning parts | `car` | `.glb` |
@@ -602,7 +602,7 @@ the top.
 
 One page: **Weapons**. What the character carries in the preview:
 
-- **Right hand**: a sword or a vape wand.
+- **Right hand**: a sword, a gun or a vape wand.
 - **Left arm**: a shield, **or** **Left hand**: a second sword (never both).
 - Each has a colours row for the built-in designs.
 - Pick from the built-ins, your Weapon Creator saves, or **From the Asset
@@ -899,8 +899,8 @@ beside it changing as you paint.
 
 Makes weapons from parts. Any blade fits any guard, grip and pommel.
 
-**Type** (first category): **Blades, Shields, Wands** (vape wands) **or
-Brushes** (paintbrushes).
+**Type** (first category): **Blades, Shields, Wands** (vape wands),
+**Brushes** (paintbrushes), **Walking sticks** or **Guns**.
 Picking a type starts from its first ready-made design. Ready-made ones are
 in **Load sword or shield** (Start menu, page 1).
 
@@ -1026,6 +1026,34 @@ Then one category per part:
   - Review sheets: `flutter test tool/paintbrush_sheet_test.dart` and
     `tool/brush_moves_sheet_test.dart`.
 
+- **Gun:** Body, Barrel, Grip, Magazine, Stock, Sights, Extra. Any part
+  fits any other. They are drawn to match the characters (chunky, few
+  faces, everything else painted): panel lines, screws and worn edges are
+  in the picture. None is a copy of a real gun.
+  - **Five ready-made guns**, each with four colourways: **Pistol** (Tea
+    house, Night bus, Melon, Grape chrome), **Revolver** (Pine, Tea house,
+    Grape chrome, Soda stand), **Small machine gun** (Concrete, Melon,
+    Night bus, Grape chrome), **Pump shotgun** (Soda stand, Pine, Night
+    bus, Tea house) and **Sci-fi rifle** (Harbour lights, Grape chrome,
+    Concrete, Melon).
+  - **Body**: Slide, Revolver, Box, Long gun, Sci-fi hull. **Barrel**:
+    Short, Long, ribbed, Vented, With a pump, Flared. **Grip**: Wood
+    panels, Rubber, Stubby, Moulded. **Magazine**: In the grip, Curved,
+    Drum, Glowing cell, None. **Stock**: None, Wire, Solid, Block.
+    **Sights**: Post, Round sight, Scope, None. **Extra**: None, Torch,
+    Dice (a pair hanging from it).
+  - It is held in the **trigger hand**: a fist with the first finger along
+    the trigger. Every character has that hand, anime or not.
+  - The exported gun comes apart: the trigger, hammer, slide, bolt, pump,
+    cylinder and magazine it has are pieces a game can move, and the file
+    says how far each goes. It also says where the shots leave, where the
+    empty shells come out, where the other hand holds a long gun, and
+    which muzzle flashes, shot trails and shells of the effects suit it.
+    EXPORTS.md, "Gun".
+  - There are no aiming, shooting or reloading moves yet.
+  - Review sheets: `flutter test tool/gun_sheet_test.dart
+    --dart-define=OUT=<dir>`.
+
 Each part has up to three pages:
 
 - **Style**: which part, and its style choices.
@@ -1042,7 +1070,8 @@ switches the turntable spin on or off.
 Saving: Asset Locker Presets (kind `weapon`). Exports: `.glb`, `.png`, and
 **Make inventory icon** (a small menu picture, to the Locker's Pictures).
 
-The character carries weapons from its **Gear** page.
+The character carries weapons from its **Gear** page, the Character
+Creator's and the non-anime one's alike.
 
 ---
 
@@ -5369,7 +5398,8 @@ What a character is:
   brush goes through it), Cup (an open C: a vape wand lies in it),
   Relaxed, Flat, Grip (closed round a bar: a steering wheel, a handlebar,
   a rail), Pinch, Grab, Clasped and Chop, and the four gesture hands
-  (Point, Peace, Finger gun, Thumbs up). Eight more this creator adds:
+  (Point, Peace, Finger gun, Thumbs up), and Trigger (a fist with the
+  first finger along a gun's trigger). Eight more this creator adds:
   Straight + thumb, Spread, Three, Four, Horns, Shaka, OK sign and Two
   fingers (a cigarette between them). A hand is about 55 to 170
   triangles. Only the hands that are about a thumb have one (Finger gun,
@@ -5588,6 +5618,15 @@ A chooses, B closes):
   tips, the watch and the jewellery. They are cloth built round the body's own shape, so
   they fit any slider setting; the underwear stays on under them. All of them are in the exported file, each as its own piece
   (see EXPORTS.md).
+- **Gear**: what it carries, on the same rows as the Character Creator's
+  Gear page (section 4): **Right hand** (a sword, a gun, a vape wand, a
+  brush, a stick), **Left arm** (a shield) **or** **Left hand** (anything
+  held in a hand), each with its colours, from the built-ins, your Weapon
+  Creator saves or **From the Asset Locker…**. The thing is made to the
+  size of this body's own hand, the hand closes round it (a fist, a cup or
+  the trigger hand) and stays closed in every move. It is saved with the
+  character. The export writes each thing as a file of its own beside the
+  character's (`<name> - carried rightHand.glb`...).
 - **Save**: **Name**; **Save to Asset Locker** (Presets, with a picture;
   kind `character`, model `realistic`); **Load from Asset Locker** (only
   realistic characters load here: a Character Creator character is refused

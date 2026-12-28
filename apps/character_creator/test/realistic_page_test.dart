@@ -390,6 +390,64 @@ void main() {
     await tester.pump();
     expect(jsonEncode(page.shown.toJson()), jsonEncode(made.toJson()));
 
+    // The Gear page: a gun in the right hand and a sword in the left, each
+    // on the figure at the size its file says; saved with the character.
+    page.selectPage(realisticPages.indexOf('Gear'));
+    await tester.pump();
+    ChoiceRow gear(String id) =>
+        page.carriedRows().whereType<ChoiceRow>().firstWhere((r) => r.id == id);
+    void choose(String id, String label) =>
+        gear(id).choices.firstWhere((c) => c.label == label).pick();
+    choose('rightHand', 'Pistol');
+    await tester.pump();
+    choose('leftHand', 'Short sword');
+    await tester.pump();
+    expect(gear('rightColours').label, 'Gun colours');
+    expect(gear('rightColours').step(1), isTrue);
+    await tester.pump();
+    final armed = page.shown;
+    expect(armed.rightHand!.type, 'pistol');
+    expect(armed.leftHand!.type, 'shortSword');
+    await shown();
+    final file = _glbJson(stage.shownGlb!);
+    expect(((file['extras']! as Map)['hands'] as Map)['default'], {
+      'L': 'fist',
+      'R': 'trigger',
+    });
+    for (final (node, mesh) in [('grip_R', 'trigger'), ('grip_L', 'mesh')]) {
+      final held = stage.body!.find(node)!.children.single;
+      final says = (file['nodes']! as List).cast<Map>().firstWhere(
+        (n) => n['name'] == node,
+      );
+      expect(held.scale.x, (says['extras'] as Map)['gearScale']);
+      if (mesh == 'trigger') expect(held.find(mesh), isNotNull);
+    }
+    final written = realisticFromBytes(realisticBytes(armed));
+    expect(jsonEncode(written.toJson()), jsonEncode(armed.toJson()));
+    expect(written.rightHand, armed.rightHand);
+    // Exported with it: a file each, beside the character's.
+    await tester.runAsync(page.exportGlb);
+    await tester.pump();
+    final out = Directory('${dir.path}/exports').listSync(recursive: true);
+    for (final (slot, type) in [
+      ('rightHand', 'pistol'),
+      ('leftHand', 'shortSword'),
+    ]) {
+      final f = out.whereType<File>().firstWhere(
+        (f) => f.path.endsWith(' - carried $slot.glb'),
+      );
+      final x = _glbJson(f.readAsBytesSync())['extras']! as Map;
+      expect(x['type'], type);
+    }
+    // A shield takes the left hand's place, and Nothing empties a hand.
+    choose('leftArm', 'Round shield');
+    await tester.pump();
+    expect(page.shown.leftHand, isNull);
+    choose('leftArm', 'Nothing');
+    choose('rightHand', 'Nothing');
+    await tester.pump();
+    expect(jsonEncode(page.shown.toJson()), jsonEncode(made.toJson()));
+
     // A base-set character is not loaded here.
     page.loadBytes(characterBytes(junoDesign));
     await tester.pump();

@@ -215,9 +215,20 @@ Move _unsquashed(Move m) => Move(
 /// says which it starts with (`hands`) and when it changes
 /// (`handChanges`), and is posed with the hand it closes to.
 FacetClip bakeRealisticClip(String id, Character rig) {
-  final hands = _handsIn(gearMove(moveById(id)!));
-  var on = rig;
   final body = _bodyOf[rig];
+  // (A hand that carries something stays closed round it.)
+  final held = body?.ps2 == null
+      ? const <String, String>{}
+      : body!.design.heldHands;
+  final own = _handsIn(gearMove(moveById(id)!));
+  final hands = (
+    first: {...own.first, ...held},
+    then: [
+      for (final h in own.then)
+        if (!held.containsKey(h.hand)) h,
+    ],
+  );
+  var on = rig;
   if (hands.first.isNotEmpty && body?.ps2 != null) {
     // (Posed with the most closed shape it takes.)
     int closed(String s) => const ['open', 'relaxed'].indexOf(s) % 3;

@@ -331,7 +331,9 @@ wrist), with no joints of its own.
 | `chop` | a stiff flat blade |
 
 **Optional gesture hands**: `point`, `peace`, `fingerGun`, `thumbsUp`
-have a finger or two. No clip uses them. They are listed apart
+have a finger or two, and `trigger` is the fist with its first finger
+along a gun's trigger: a character exported with a gun shows it. No clip
+asks for them by itself. They are listed apart
 (`hands.optional`, never in `hands.shapes`) and each says
 `optional: true` in its mesh's extras: a game that wants only the
 standard set leaves them hidden, or deletes them.
@@ -1784,7 +1786,8 @@ Character Creator file:
 | Glasses (low-poly) | Two meshes: nodes `glasses` (the frame) and `glasses_lens` (both lenses), extras `wear` the part's id, `slot` `face`, `label`, `depthBias`; skinned to `head` only. Two materials of the same names share one picture, `glasses`. The lenses are `alphaMode: BLEND`, and so is the frame in clear plastic: `baseColorFactor`'s alpha is how much they cover, `extras.clear` the numbers engine3d draws them with (`kind`, `tint`, `cover`, `edge`, `shine`, see "See-through parts" above). Draw the lenses after the head and the hair. To take glasses off hide both nodes: nothing under them is changed. Shades pushed up on the head (`low_glasses_pushed_up`) are placed on the hair or hat they are exported with. In `extras.clothes` they are `face` |
 | Jewellery (low-poly) | A mesh for each place, nodes `necklace`, `earrings` and `bracelets` (extras `wear` the part's id, `slot` `neck`, `ears` or `wrists`, `label`, `depthBias`), all on one material and picture, `gear` (`alphaMode: MASK`, drawn from both sides: links, beads and crosses are cut out of it). Skinned to the same skeleton: a chain goes with the cloth or skin it lies on, earrings with `head`, bracelets with the forearms. No cloth bones. Hide a node to take that piece off; nothing under it is changed. A necklace is laid on the top it is exported with, so export again for another top. Under a loose long sleeve (a hoodie, a jacket) what is on the wrists is not in the file: its entry in `extras.clothes` has `covered: true`. The first necklace and wrist pieces (`low_neck_two_chains`, `low_wrist_band`, `low_wrist_watch_beads`) are part of the figure's own mesh |
 | Belts and hip chains (low-poly) | One mesh, node `belt` (extras `wear` the part's id, `slot` `waist`, `label`, `depthBias`), on the jewellery's material and picture `gear`. Skinned to the same skeleton: belts to the hips, a hanging chain to whatever hips and leg it lies on, so it follows every move with no bones of its own. Laid on the trousers or skirt it is exported with, so export again for others. Hide the node to take it off (the trousers then have no belt: one drawn on them is left out while a belt is worn). A long top hides a belt and only the chains that hang below it are in the mesh; when nothing of it can be seen (a belt under a long top, a hanging chain with a skirt) there is no node and its entry in `extras.clothes` has `covered: true` |
-| Hands | `extras.handStyle` = `mitten`: a hand is a few thick low-poly blocks, all on its hand joint; the lines between fingers and the knuckles are painted. No finger joints: a move's finger poses do nothing here. The hand shapes are laid out and swapped exactly as a Character Creator file's ("Hands" above): `mesh_hand_<L\|R>_<shape>`, one mesh a shape a side, on the `body` material and picture (the straight hand in the `hand` piece, the others in `fist`, `palm`, `fingers` and `thumb`; `extras.texture.pieces` says where each is); `extras.hands` has the same keys (`shapes`, `optional`, `oldNames`, `default`, `L`, `R`, `skin`, `hiddenSkin`, `how`), plus `tryOuts` (extra shapes beyond the shared set, which a game may leave out) and `holds` (what a shape is made to hold). The same shape names: `open` (the straight hand, about 55 triangles, the one that shows), `fist` (one solid block: a handle goes through it), `cup`, `relaxed`, `flat`, `grip` (round a bar, open right through), `pinch`, `grab`, `clasped`, `chop`, and the optional `point`, `peace`, `fingerGun`, `thumbsUp` (55 to 170 triangles each). The shapes in `tryOuts` (node extras `tryOut: true`) are this creator's own extras: `openThumb`, `spread`, `three`, `four`, `horns`, `shaka`, `ok`, `smoke` (two fingers out: a cigarette between them); read the list from the file, never from here. Hidden shapes carry `KHR_node_visibility` `{visible: false}` and are on skin 1 (`<name>_hiddenHands`: `handL_hidden`, `lowerArmL_hidden` ... at scale 0 at the wrist). `fist` and `grip` are closed on the `grip_L`/`grip_R` attach points and `cup` is open round them, as on every character, so held gear sits the same. Every shape starts inside the same cuff at the wrist, so a swap never changes the arm, cuff or wristband |
+| Hands | `extras.handStyle` = `mitten`: a hand is a few thick low-poly blocks, all on its hand joint; the lines between fingers and the knuckles are painted. No finger joints: a move's finger poses do nothing here. The hand shapes are laid out and swapped exactly as a Character Creator file's ("Hands" above): `mesh_hand_<L\|R>_<shape>`, one mesh a shape a side, on the `body` material and picture (the straight hand in the `hand` piece, the others in `fist`, `palm`, `fingers` and `thumb`; `extras.texture.pieces` says where each is); `extras.hands` has the same keys (`shapes`, `optional`, `oldNames`, `default`, `L`, `R`, `skin`, `hiddenSkin`, `how`), plus `tryOuts` (extra shapes beyond the shared set, which a game may leave out) and `holds` (what a shape is made to hold). The same shape names: `open` (the straight hand, about 55 triangles, the one that shows), `fist` (one solid block: a handle goes through it), `cup`, `relaxed`, `flat`, `grip` (round a bar, open right through), `pinch`, `grab`, `clasped`, `chop`, and the optional `point`, `peace`, `fingerGun`, `thumbsUp`, `trigger` (round a gun's grip, the first finger along its trigger) (55 to 170 triangles each). The shapes in `tryOuts` (node extras `tryOut: true`) are this creator's own extras: `openThumb`, `spread`, `three`, `four`, `horns`, `shaka`, `ok`, `smoke` (two fingers out: a cigarette between them); read the list from the file, never from here. Hidden shapes carry `KHR_node_visibility` `{visible: false}` and are on skin 1 (`<name>_hiddenHands`: `handL_hidden`, `lowerArmL_hidden` ... at scale 0 at the wrist). `fist` and `grip` are closed on the `grip_L`/`grip_R` attach points and `cup` is open round them, as on every character, so held gear sits the same. Every shape starts inside the same cuff at the wrist, so a swap never changes the arm, cuff or wristband |
+| What it carries | Files of their own beside the character's: `<name> - carried rightHand.glb`, `- carried leftArm.glb` (a shield) or `- carried leftHand.glb` (never both of the last two), each as "Weapon / shield" below. `extras.carried` lists them by the same words: `attach` (the node it goes on: `grip_R`, `shield_L`, `grip_L`), `gear` (its name), `type`, `weaponKind` and `hand` (the shape that holds it; none for a shield). Parent the file's root to that node and scale it by the node's `gearScale`: on this figure the grips' is the block hand's own width as drawn / 0.105 m, so a thing is as big in the hand as on any other body, whatever the hand size slider says. A carrying hand shows its shape from the start (`extras.hands.default`) and every clip's `hands` keeps it. The designs are in `extras.design.weapons` (`right`, `left`, `leftHand`). No `carried`: nothing is carried. Checked by `packages/character_kit/test/realistic_carry_test.dart` |
 | Skin | the figure's skin (0) and the hidden hands' (1, above); bound with the arms out in an A (`extras.bindPose`: `{arms: A, degrees: 40}`). The joints rest with the arms straight down, as on every character, so a move's rotations mean the same |
 | Materials | `body` (everything but the face) and `face` (the mesh `body_face`): unlit (`KHR_materials_unlit`), no vertex colours. The light is painted into the pictures (`extras.paintedLight`); draw them as they are |
 | Picture | `body`: 512 x 512, opaque (`extras.textureSize`, `extras.texture.size`). Everything is painted in it: folds, seams, pockets, the print, belt, laces, faded denim, the face. `extras.texture.pieces` says where each part is in it, in texels (`x, y, width, height`): `trunk`, `leg` and `arm`, `hand`, `shoe` (each pair shares one, mirrored), `neck`, `head` (the face is its middle), `cap` (the beanie or the hair), and with the ponytail `pony`, with something on the wrist `band`, or `watch` and `beads`. Draw it with smooth (bilinear) filtering for the look of that time, or nearest for an older one |
@@ -5215,7 +5218,7 @@ character_kit's `exportGearGlb(WeaponDesign)`.
 | Units / up | metres, +Y up |
 | Frame | the frame of the attach node it goes on: a sword's blade along **+Z**, edges up (+Y) and down (-Y); a shield's face looking out along **+X**, its top +Y |
 | Size | made for Juno; another character carries it scaled by the attach node's `gearScale` (a sword by its hand width, `weaponScale`: hand width / 0.105 m, 0.7-1.2; a shield by its fore arm, `shieldScale`) |
-| Nodes | a root named after it, holding one mesh node (`mesh_weapon` or `mesh_shield`) and one empty node at the origin: `grip` for a sword (the middle of the fist that holds it; `extras: {attach: 'grip_R'}`: it goes on a character's `grip_R`) or `strap` for a shield (where its back lies on the fore arm; `extras: {attach: 'shield_L'}`) |
+| Nodes | a root named after it, holding one mesh node (`mesh_weapon` or `mesh_shield`; a gun also one for each part that moves: "Gun" below) and one empty node at the origin: `grip` for a sword (the middle of the fist that holds it; `extras: {attach: 'grip_R'}`: it goes on a character's `grip_R`) or `strap` for a shield (where its back lies on the fore arm; `extras: {attach: 'shield_L'}`) |
 | Materials | unlit (`KHR_materials_unlit`), one PNG page (512 px, filtered as the look says: nearest up to 720, linear for 1080 and Clean), the baked light in `COLOR_0` (linear, 16 bits); see-through glass and plastic as blended `clear_<kind>` materials on the same page |
 
 The name (root node, scene, extras `gear`) is the gear's label with a
@@ -5223,8 +5226,8 @@ word the colourway and the type share said once (`Steel pen`, not
 "Steel steel pen"): character_kit's `gearName`.
 
 File extras: `gear` (its name), `kind` (`weapon`), `type` (the design's
-type id), `weaponKind` (`sword`, `shield`, `vape` or `brush`: a paintbrush,
-below), `carry`
+type id), `weaponKind` (`sword`, `shield`, `vape`, `stick`, `brush`: a paintbrush,
+below, or `gun`: below), `carry`
 (`rightHand` or `leftForearm`), `look`, `units`, `up`, `forward`, `holdNode`
 (`grip` or `strap`), `sizedFor`, `triangles`, `vertices`, `textureSize`,
 `textureSizes` (`gear: [512, 512]`), `textureFilter`, `vertexColors`, `size`, `bounds` (see Size), and `design` (the whole weapon design: it can be rebuilt from the
@@ -5261,6 +5264,50 @@ in the "all moves" export. Checked over every page's own rows by
 fails there. The few that change nothing, on the stage or in the file, are
 listed there with the reason (vent holes on the light saber and glass dome
 vapes; a part set to the material it is made of).
+
+## Gun: `<name>.glb`, `extras.gun`
+
+A gun is a weapon of `weaponKind` **`gun`** (Weapon Creator, type "Guns";
+`packages/character_kit/lib/src/facet/weapons_gun.dart`), exported as any
+weapon is ("Weapon / shield" above): the root goes on `grip_R` and is
+scaled by that node's `gearScale`. The hand that holds it is `trigger`
+("Hands"); show it on that side. Five type ids: `pistol`, `revolver`,
+`smallMachineGun`, `pumpShotgun`, `sciFiRifle`, 140 to 330 triangles each,
+on one 512 px picture.
+
+**Which way it points.** The origin is the middle of the fist and +Z runs
+up the grip, as for a sword, so the barrel does not lie on an axis:
+`extras.gun.aim` is the way it shoots, a unit vector in the file's own
+axes (about `[0, -0.94, 0.34]`). To aim it, turn the hand until `aim` is on
+the target. Its right side is -X.
+
+More nodes under the root:
+
+| Node | Where | `extras` |
+|------|-------|----------|
+| `muzzle` | the end of the barrel: where shots, flashes and tracers start | `role: "muzzle"`, `along` (the same as `aim`) |
+| `eject` | (a gun that throws empty shells) where they come out, on its right side | `role: "eject"`, `along: [-1, 0, 0]` |
+| `grip_second` | (a pump or a flared barrel) where the other hand holds it | `attach: "grip_L"`, `role: "secondHand"` |
+| `trigger`, `hammer`, `slide`, `bolt`, `pump`, `cylinder`, `magazine` | each part that moves, a mesh of its own; the node stands at the point it moves about | `role: "movingPart"` and how it moves, below |
+
+`extras.gun`:
+
+| Key | What |
+|-----|------|
+| `aim` | which way it shoots |
+| `hand` | the hand shape that holds it (`trigger`) |
+| `secondHand` | whether there is a `grip_second` |
+| `parts` | the parts that move, by node name: `{move: "turn", axis, degrees}` (about the node's own point, to the right about `axis`, as glTF's rotations are) or `{move: "slide", axis, metres}`. It goes that far and back; with `round: true` (a revolver's cylinder) it goes on by that much each shot and never back. `magazine`: that far out to take it off (hide it then) |
+| `effects` | effects of the library (`vfx_kit`, "Effects") that suit this barrel: `muzzle`, `tracer` and `shells`, each a list of names, the best first. The game picks. No `shells` key: it throws none, and there is no `eject` node |
+
+The parts at rest are where the Creator draws them; a game that moves
+nothing gets the whole gun. No moves for aiming, shooting or reloading are
+in the character files yet.
+
+Checked by `packages/character_kit/test/gun_export_test.dart` (every file
+read back: the points, the parts and how they move, the same triangles as
+the Creator shows) and `apps/character_creator/test/gun_effects_test.dart`
+(the effects exist, the icon and the hand).
 
 ## Paintbrush: `<name>.glb`, `extras.brush`
 
@@ -8452,7 +8499,8 @@ the character's own axes (+Y up, +Z forward, +X its left). character_kit's
 
 `grip_R`, `grip_L` and `shield_L` carry `extras.gearScale`: how much a
 weapon .glb (made for Juno's hands) is scaled on this character (by its
-hand width for the grips, its fore arm for the shield).
+hand width for the grips, its fore arm for the shield; on a non-anime
+character the grips go by the block hand as it is drawn).
 
 Putting gear on: parent the weapon .glb's root to `grip_R` (its `grip`
 node is the root's origin) or the shield's to `shield_L` (its `strap`),

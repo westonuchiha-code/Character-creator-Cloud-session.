@@ -28,7 +28,8 @@ import 'dart:ui' as ui;
 
 import 'package:engine3d/engine3d.dart';
 
-import 'body.dart' show cupInside, facetBindJoints, fistGrip, swordSlant;
+import 'body.dart'
+    show HandShape, cupInside, facetBindJoints, fistGrip, swordSlant;
 import 'character.dart';
 import 'clear.dart';
 import 'paint_marks.dart';
@@ -41,6 +42,7 @@ part 'weapons_brush.dart';
 part 'weapons_stick.dart';
 part 'weapons_colours.dart';
 part 'weapons_finish.dart';
+part 'weapons_gun.dart';
 part 'weapons_hilts.dart';
 part 'weapons_mesh.dart';
 part 'weapons_parts.dart';
@@ -56,8 +58,9 @@ enum WeaponCarry { rightHand, leftForearm }
 /// What a weapon is: a sword (held in the fist) or a shield (on the fore
 /// arm), or a vape wand (held in the fist like a sword: weapons_vape.dart).
 /// (A club like the glass paddle is held as a sword.) A paintbrush is
-/// held in the fist too, from a hand brush to a staff (weapons_brush.dart).
-enum WeaponKind { sword, shield, vape, brush, stick }
+/// held in the fist too, from a hand brush to a staff (weapons_brush.dart);
+/// a gun by its grip (weapons_gun.dart).
+enum WeaponKind { sword, shield, vape, brush, stick, gun }
 
 /// One colourway: [main] and [second] are the blade's edge and core, or
 /// a shield's two fields; [metal] the guard, pommel, rim and boss; [wrap]
@@ -94,6 +97,7 @@ class WeaponType {
     this.vape = false,
     this.brush = false,
     this.stick = false,
+    this.gun = false,
   });
   final String id, label;
   final WeaponCarry carry;
@@ -108,6 +112,9 @@ class WeaponType {
   /// A walking stick (held by its handle, made of its own parts).
   final bool stick;
 
+  /// A gun (held by its grip, made of its own parts).
+  final bool gun;
+
   /// The first is the default.
   final List<WeaponColors> colourways;
 
@@ -117,6 +124,8 @@ class WeaponType {
       ? WeaponKind.brush
       : stick
       ? WeaponKind.stick
+      : gun
+      ? WeaponKind.gun
       : carry == WeaponCarry.rightHand
       ? WeaponKind.sword
       : WeaponKind.shield;
@@ -135,6 +144,7 @@ const weaponTypes = <WeaponType>[
   ..._vapeDesigns,
   ..._brushDesigns,
   ..._stickDesigns,
+  ..._gunDesigns,
 ];
 
 WeaponType? weaponType(String? id) {
@@ -495,17 +505,20 @@ WeaponModel _buildModel(WeaponType type, WeaponDesign n) {
   if (type.kind == WeaponKind.brush) _brushMeshes[mesh] = brushInfo(n)!;
   // (A walking stick: where its foot is.)
   if (type.kind == WeaponKind.stick) _stickMeshes[mesh] = stickInfo(n)!;
+  final pageColors = _withColours(built, null, zones.custom);
+  final page = _page(
+    pageColors,
+    paint,
+    type.kind == WeaponKind.shield ? b.body : null,
+    paintColors,
+    b.glass,
+  );
+  b.gun.paint(page, pageColors);
   return WeaponModel._(
     type,
     colors,
     mesh,
-    _page(
-      _withColours(built, null, zones.custom),
-      paint,
-      type.kind == WeaponKind.shield ? b.body : null,
-      paintColors,
-      b.glass,
-    ),
+    page,
     settles: settles,
     clear: b.clearRanges,
     pieces: List.unmodifiable(b.pieces),
@@ -526,6 +539,7 @@ WeaponModel _buildModel(WeaponType type, WeaponDesign n) {
   WeaponKind.vape => _buildVape(b, d, colors),
   WeaponKind.brush => _buildBrush(b, d, colors),
   WeaponKind.stick => _buildStick(b, d, colors),
+  WeaponKind.gun => _buildGun(b, d, colors),
 };
 
 /// The part whose zones' colours the painted face is painted in.
@@ -535,6 +549,7 @@ String _paintKey(WeaponKind kind) => switch (kind) {
   WeaponKind.vape => 'body',
   WeaponKind.brush => 'paint',
   WeaponKind.stick => 'shaft',
+  WeaponKind.gun => 'gunBody',
 };
 
 /// A weapon in a scene: [node] goes on a figure with [attachWeapon] (or
@@ -656,6 +671,15 @@ double foreArmRadius(FacetSpec s) {
   }
   return best.rx;
 }
+
+/// The shape a hand takes to hold a [kind] of thing: a fist; a cup round a
+/// vape wand (so it shows); a gun with a finger on its trigger.
+HandShape handFor(WeaponKind? kind) => switch (kind) {
+  null => HandShape.open,
+  WeaponKind.vape => HandShape.cup,
+  WeaponKind.gun => HandShape.trigger,
+  _ => HandShape.fist,
+};
 
 /// The size a [kind] of thing is held at in [s]'s fist: as big as the hand
 /// ([weaponScale]); a walking stick is cut to its owner's height besides

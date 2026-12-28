@@ -110,7 +110,7 @@ class RealisticWearCtx extends PageCtx<RealisticDesign> {
 
   @override
   Widget picture(RealisticDesign d, Framing framing) {
-    final shown = uncovered(d, slot);
+    final shown = uncovered(d, slot).emptyHanded;
     // (Its name is not in the picture.)
     final json = shown.copyWith(name: '').toJson();
     return KeptPicture(

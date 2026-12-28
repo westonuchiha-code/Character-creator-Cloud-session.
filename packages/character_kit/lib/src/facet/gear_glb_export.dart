@@ -18,6 +18,12 @@ part of 'gltf_export.dart';
 //   `grip_second` (the other hand); `brush` in the extras
 //   (character_kit's brushInfo: its paint, its stroke, the marks it
 //   leaves, paint_marks.dart).
+// - a gun: grip too, its barrel along -Y and leaning to +Z (`aim` in the
+//   extras' `gun`), its right side -X. Also `muzzle`, `eject` (where the
+//   empty shells come out), `grip_second` (the other hand, on a long gun)
+//   and a node with a mesh of its own for each part that moves (`trigger`,
+//   `hammer`, `slide`, `bolt`, `pump`, `cylinder`, `magazine`), at the
+//   point it moves about; `gun.parts` says how each moves.
 // - a shield: `strap`, where its back lies on the fore arm (the origin);
 //   its face looks out along +X, its top is +Y, the fore arm runs down Y
 //   behind it.
@@ -63,61 +69,74 @@ GearGlbInfo? exportGearGlbInfo(
   final m = model.mesh;
   final n = m.vertexCount;
 
-  // ---- one primitive for the solid triangles, one per see-through run.
-  final pos = Float32List.fromList(m.positions);
+  // ---- a gun's parts that move: each its own triangles, about its own
+  // point (the rest: everything that stays).
+  final gun = gunInfo(design);
+  final own = <String, List<int>>{
+    for (final role in gun?.moves.keys ?? const <String>[]) role: [],
+  };
+  final stays = <int>[];
+  for (var t = 0; t < model.triangleCount; t++) {
+    final role = own.isEmpty ? '' : model.pieces[model.trianglePieces[t]].role;
+    (own[role] ?? stays).add(t);
+  }
+
+  // ---- the vertices, as they are or from a point.
   final lo = [double.infinity, double.infinity, double.infinity];
   final hi = [-double.infinity, -double.infinity, -double.infinity];
   for (var i = 0; i < n; i++) {
     for (var a = 0; a < 3; a++) {
-      final v = pos[i * 3 + a];
+      final v = m.positions[i * 3 + a];
       lo[a] = math.min(lo[a], v);
       hi[a] = math.max(hi[a], v);
     }
   }
-  final colours = Uint16List(n * 4);
   final cols = m.colors;
-  for (var i = 0; i < n; i++) {
-    final c = cols == null ? 0xFFFFFFFF : cols[i];
-    colours[i * 4] = _linear[(c >> 16) & 0xFF];
-    colours[i * 4 + 1] = _linear[(c >> 8) & 0xFF];
-    colours[i * 4 + 2] = _linear[c & 0xFF];
-    colours[i * 4 + 3] = 0xFFFF;
+  // The vertices [use] (all of them in order for a gear of one piece).
+  Map<String, Object?> attributes(List<int> use, Vector3 from) {
+    final count = use.length, o = [from.x, from.y, from.z];
+    final pos = Float32List(count * 3), nor = Float32List(count * 3);
+    final uv = Float32List(count * 2), colours = Uint16List(count * 4);
+    final low = [double.infinity, double.infinity, double.infinity];
+    final high = [-double.infinity, -double.infinity, -double.infinity];
+    for (final (i, v) in use.indexed) {
+      for (var a = 0; a < 3; a++) {
+        pos[i * 3 + a] = m.positions[v * 3 + a] - o[a];
+        nor[i * 3 + a] = m.normals[v * 3 + a];
+        low[a] = math.min(low[a], pos[i * 3 + a]);
+        high[a] = math.max(high[a], pos[i * 3 + a]);
+      }
+      uv[i * 2] = m.uvs[v * 2];
+      uv[i * 2 + 1] = m.uvs[v * 2 + 1];
+      final c = cols == null ? 0xFFFFFFFF : cols[v];
+      colours[i * 4] = _linear[(c >> 16) & 0xFF];
+      colours[i * 4 + 1] = _linear[(c >> 8) & 0xFF];
+      colours[i * 4 + 2] = _linear[c & 0xFF];
+      colours[i * 4 + 3] = 0xFFFF;
+    }
+    int put(TypedData d, int type, String shape, {bool normal = false}) =>
+        b.accessor(
+          b.view(d.buffer.asUint8List(), target: _arrayBuffer),
+          type,
+          count,
+          shape,
+          normalized: normal,
+        );
+    return {
+      'POSITION': b.accessor(
+        b.view(pos.buffer.asUint8List(), target: _arrayBuffer),
+        _float,
+        count,
+        'VEC3',
+        min: low,
+        max: high,
+      ),
+      'NORMAL': put(nor, _float, 'VEC3'),
+      'TEXCOORD_0': put(uv, _float, 'VEC2'),
+      'COLOR_0': put(colours, _ushort, 'VEC4', normal: true),
+    };
   }
-  final attrs = <String, Object?>{
-    'POSITION': b.accessor(
-      b.view(pos.buffer.asUint8List(), target: _arrayBuffer),
-      _float,
-      n,
-      'VEC3',
-      min: lo,
-      max: hi,
-    ),
-    'NORMAL': b.accessor(
-      b.view(
-        Float32List.fromList(m.normals).buffer.asUint8List(),
-        target: _arrayBuffer,
-      ),
-      _float,
-      n,
-      'VEC3',
-    ),
-    'TEXCOORD_0': b.accessor(
-      b.view(
-        Float32List.fromList(m.uvs).buffer.asUint8List(),
-        target: _arrayBuffer,
-      ),
-      _float,
-      n,
-      'VEC2',
-    ),
-    'COLOR_0': b.accessor(
-      b.view(colours.buffer.asUint8List(), target: _arrayBuffer),
-      _ushort,
-      n,
-      'VEC4',
-      normalized: true,
-    ),
-  };
+
   final big = n > 65535;
   final materials = <Map<String, Object?>>[
     {
@@ -135,47 +154,79 @@ GearGlbInfo? exportGearGlbInfo(
       'extensions': {'KHR_materials_unlit': <String, Object?>{}},
     },
   ];
-  final primitives = <Map<String, Object?>>[];
-  void primitive(int start, int count, int material) {
-    if (count <= 0) return;
-    final tri = m.indices.sublist(start * 3, (start + count) * 3);
-    final bytes = big
-        ? Uint32List.fromList(tri).buffer.asUint8List()
-        : Uint16List.fromList(tri).buffer.asUint8List();
-    primitives.add({
-      'attributes': attrs,
-      'indices': b.accessor(
-        b.view(bytes, target: _elementBuffer),
-        big ? _uint : _ushort,
-        tri.length,
-        'SCALAR',
-      ),
-      'material': material,
-      'mode': 4,
-    });
+  final clear = model.clear;
+  final clearMaterial = <ClearKind, int>{};
+  int materialOf(int t) {
+    for (final (start, count, kind) in clear) {
+      if (t < start || t >= start + count) continue;
+      return clearMaterial[kind] ??= () {
+        materials.add({
+          'name': 'clear_${kind.name}',
+          'pbrMetallicRoughness': {
+            'baseColorTexture': {'index': 0},
+            'baseColorFactor': [1, 1, 1, kind == ClearKind.glass ? 0.3 : 0.45],
+            'metallicFactor': 0,
+            'roughnessFactor': kind == ClearKind.glass ? 0.05 : 0.2,
+          },
+          'doubleSided': true,
+          'alphaMode': 'BLEND',
+          'extensions': {'KHR_materials_unlit': <String, Object?>{}},
+        });
+        return materials.length - 1;
+      }();
+    }
+    return 0;
   }
 
-  final clear = model.clear;
-  primitive(0, clear.isEmpty ? model.triangleCount : clear.first.$1, 0);
-  final clearMaterial = <ClearKind, int>{};
-  for (final (start, count, kind) in clear) {
-    final mat = clearMaterial[kind] ??= () {
-      materials.add({
-        'name': 'clear_${kind.name}',
-        'pbrMetallicRoughness': {
-          'baseColorTexture': {'index': 0},
-          'baseColorFactor': [1, 1, 1, kind == ClearKind.glass ? 0.3 : 0.45],
-          'metallicFactor': 0,
-          'roughnessFactor': kind == ClearKind.glass ? 0.05 : 0.2,
+  // The mesh of the triangles [of] (in their order: one primitive a run
+  // of one material), from the point [from].
+  List<Map<String, Object?>> primitivesOf(List<int> of, Vector3 from) {
+    final List<int> use;
+    if (own.isEmpty) {
+      use = [for (var i = 0; i < n; i++) i];
+    } else {
+      use = {
+        for (final t in of)
+          for (var k = 0; k < 3; k++) m.indices[t * 3 + k],
+      }.toList()..sort();
+    }
+    final at = {for (final (i, v) in use.indexed) v: i};
+    final attrs = attributes(use, from);
+    final runs = <(int, List<int>)>[];
+    for (final t in of) {
+      final mat = materialOf(t);
+      if (runs.isEmpty || runs.last.$1 != mat) runs.add((mat, []));
+      for (var k = 0; k < 3; k++) {
+        runs.last.$2.add(at[m.indices[t * 3 + k]]!);
+      }
+    }
+    return [
+      for (final (mat, tri) in runs)
+        {
+          'attributes': attrs,
+          'indices': b.accessor(
+            b.view(
+              big
+                  ? Uint32List.fromList(tri).buffer.asUint8List()
+                  : Uint16List.fromList(tri).buffer.asUint8List(),
+              target: _elementBuffer,
+            ),
+            big ? _uint : _ushort,
+            tri.length,
+            'SCALAR',
+          ),
+          'material': mat,
+          'mode': 4,
         },
-        'doubleSided': true,
-        'alphaMode': 'BLEND',
-        'extensions': {'KHR_materials_unlit': <String, Object?>{}},
-      });
-      return materials.length - 1;
-    }();
-    primitive(start, count, mat);
+    ];
   }
+
+  final primitives = primitivesOf(stays, Vector3.zero());
+  final moving = [
+    for (final e in own.entries)
+      if (e.value.isNotEmpty)
+        (e.key, primitivesOf(e.value, gun!.pivots[e.key]!)),
+  ];
 
   final image = b.view(_png(model.page, WeaponModel.pageW, WeaponModel.pageH));
   final holdNode = sword ? 'grip' : 'strap';
@@ -207,6 +258,47 @@ GearGlbInfo? exportGearGlbInfo(
         'translation': [s.tip.x, s.tip.y, s.tip.z],
         'extras': {'role': 'stickTip', 'along': '-Y'},
       },
+    // A gun: where its shots leave it, where its empty shells come out,
+    // its other hand's place, and the parts that move.
+    if (gun != null) ...[
+      for (final (name, at, extras) in [
+        (
+          'muzzle',
+          gun.muzzle,
+          {
+            'role': 'muzzle',
+            'along': [_r5(gun.aim.x), _r5(gun.aim.y), _r5(gun.aim.z)],
+          },
+        ),
+        if (gun.effects.containsKey('shells'))
+          (
+            'eject',
+            gun.eject,
+            {
+              'role': 'eject',
+              'along': [-1, 0, 0],
+            },
+          ),
+        if (gun.second case final s?)
+          ('grip_second', s, {'attach': 'grip_L', 'role': 'secondHand'}),
+      ])
+        {
+          'name': name,
+          'translation': [at.x, at.y, at.z],
+          'extras': extras,
+        },
+      for (final (i, (role, _)) in moving.indexed)
+        {
+          'name': role,
+          'mesh': 1 + i,
+          'translation': [
+            gun.pivots[role]!.x,
+            gun.pivots[role]!.y,
+            gun.pivots[role]!.z,
+          ],
+          'extras': {'role': 'movingPart', ...gun.moves[role]!.toJson()},
+        },
+    ],
   ];
 
   final json = <String, Object?>{
@@ -244,6 +336,18 @@ GearGlbInfo? exportGearGlbInfo(
       'flag': ?flagInfo(design),
       // A paintbrush: what it paints with (its tip, stroke and marks).
       if (brush != null) 'brush': brush.toJson(),
+      // A gun: which way it shoots, its parts that move, the effects of
+      // the library that suit it (a game picks) and the hand that holds it.
+      if (gun != null)
+        'gun': {
+          'aim': [_r5(gun.aim.x), _r5(gun.aim.y), _r5(gun.aim.z)],
+          'hand': handFor(WeaponKind.gun).name,
+          'secondHand': gun.second != null,
+          'parts': {
+            for (final (role, _) in moving) role: gun.moves[role]!.toJson(),
+          },
+          'effects': gun.effects,
+        },
     },
     'extensionsUsed': ['KHR_materials_unlit'],
     'scene': 0,
@@ -267,6 +371,7 @@ GearGlbInfo? exportGearGlbInfo(
     ],
     'meshes': [
       {'name': 'mesh_${sword ? 'weapon' : 'shield'}', 'primitives': primitives},
+      for (final (role, p) in moving) {'name': 'mesh_$role', 'primitives': p},
     ],
     'materials': materials,
     'textures': [
@@ -291,3 +396,5 @@ GearGlbInfo? exportGearGlbInfo(
   };
   return FacetGlbInfo(_glb(json, b.bytes()), json);
 }
+
+double _r5(double v) => (v * 1e5).round() / 1e5;

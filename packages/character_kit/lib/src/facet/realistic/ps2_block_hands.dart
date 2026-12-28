@@ -141,6 +141,19 @@ const _blockHands = <String, _BlockHand>{
   ),
   'fingerGun': _BlockHand({2, 3}, _thumbUp, [_Fingers(0, 1, _straight)]),
   'thumbsUp': _BlockHand({0, 1, 2, 3}, _thumbUp),
+  // A fist round a gun's grip, the first finger on the trigger.
+  'trigger': _BlockHand(
+    {1, 2, 3},
+    null,
+    [
+      _Fingers(0, 0, [
+        (0.078, 0.0125, 0.0130),
+        (0.112, 0.0100, 0.0125),
+        (0.133, -0.0010, 0.0110),
+        (0.137, -0.0150, 0.0080),
+      ]),
+    ],
+  ),
   'openThumb': _BlockHand({}, _thumbOut, [
     _Fingers(0, 3, [
       (0.078, 0.013, 0.0125),
