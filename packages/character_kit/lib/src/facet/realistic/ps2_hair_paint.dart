@@ -22,6 +22,7 @@ class LowHairLook {
     this.short,
     this.sweep = 0,
     this.wisp = 0.5,
+    this.picture,
   });
   final LowStrands strands;
 
@@ -55,6 +56,9 @@ class LowHairLook {
   /// hair over the brow is swept to one side, and how much of each cut end
   /// is loose thin strands (0-1).
   final double sweep, wisp;
+
+  /// Its painted picture ([LowHairPictures]), for a plain haircut.
+  final String? picture;
 
   /// How strong the band of light round the crown is.
   final double sheen;
@@ -124,7 +128,8 @@ class LowHeadPicture {
   }
 
   /// Whether some of it is cut away (its picture has holes).
-  bool get open => _hair && _o.hairPaint.look!.cut > 0;
+  bool get open => _hair && (_plain || _o.hairPaint.look!.cut > 0);
+  bool get _plain => _hair && _o.m.hair.shape?.plain != null;
 
   static final _made = <String, Uint8List>{};
 
@@ -134,12 +139,13 @@ class LowHeadPicture {
     final key =
         '${m.sex.name} ${m.form.hashCode} ${m.wear.paintKey} '
         '${_slot.name} $size '
-        '${_o.look.key}';
+        '${_o.look.key}${_plain ? ' ${LowHairPictures._turn}' : ''}';
     if (_made.length > 8) _made.clear();
     return _made.putIfAbsent(key, () => _paint(size));
   }
 
   Uint8List _paint(int size) {
+    if (_plain) return _o.plainPicture(size);
     final px = Float32List(size * size * 4);
     const n = _Ps2Painter.sub * _Ps2Painter.sub;
     final all = _hair
@@ -631,7 +637,7 @@ extension _HairPaint on _Ps2Painter {
       line - 0.005,
       h + 0.02 * (_noise(deg * 0.5, 1) - 0.5),
     );
-    if (look.fade) {
+    if (look.fade && m.hair.shape!.plain == null) {
       // Shaved close round the back and the sides, up to the box.
       final low = rTab(const [
         55, 0.72, 70, 0.6, 80, 0.42, 92, 0.58, 106, 0.5, 125, 0.28, 180, 0.2, //
@@ -652,7 +658,21 @@ extension _HairPaint on _Ps2Painter {
             (0.9 + 0.1 * _noise(deg * 0.5, h * 30)),
       );
     }
-    return _mix(c, _mul(hairBrown, 0.6 + 0.3 * l), grow);
+    var on = 0.6 + 0.3 * l;
+    if (m.hair.shape!.plain != null) {
+      on = plainShort(p) * (0.88 + 0.24 * _strand(deg * 1.6, 3 * h));
+      if (look.fade && look.short != null) {
+        // Clipped shorter and shorter down to its edge.
+        final low = rTab(look.short!, deg.abs());
+        final top = m.hair.ends!(deg);
+        grow *= _lerpN(
+          0.35,
+          1,
+          math.max(rSmooth(low, top - 0.04, h), rSmooth(62, 48, deg.abs())),
+        );
+      }
+    }
+    return _mix(c, _mul(hairBrown, on), grow);
   }
 
   // ------------------------------------------------------------ hats

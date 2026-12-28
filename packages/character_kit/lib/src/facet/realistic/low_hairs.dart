@@ -24,12 +24,13 @@ LowPart _hair(
   own: {_h: colour, _s: ?streaks},
   names: {if (streaks != null) _s: 'Streaks'},
   colorways: [
-    for (final (name, a, b) in _colours)
+    for (final (name, a, b) in lowHairColours)
       Colorway(name, {_h: a, if (streaks != null) _s: b}),
   ],
 );
 
-const _colours = [
+/// The colours every hairstyle comes in: its own and its streaks'.
+const lowHairColours = [
   ('Black', 0xFF1E1A1C, 0xFF7A3FA8),
   ('Dark brown', 0xFF3A2418, 0xFFB27A42),
   ('Copper', 0xFFA9502A, 0xFFF2B35C),

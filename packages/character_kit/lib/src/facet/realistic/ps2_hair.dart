@@ -27,6 +27,7 @@ class LowHair {
     this.puff,
     this.tails = const [],
     this.chunks = const [],
+    this.plain,
   });
 
   /// Where the locks end, and how far they stand off the head.
@@ -62,6 +63,9 @@ class LowHair {
   /// Pointed pieces of hair lying over the locks, which are then only what
   /// shows between them.
   final List<LowChunk> chunks;
+
+  /// A plain base with flat strips, in place of all of it.
+  final LowPlain? plain;
 
   static double _tab(List<double> t, double deg) =>
       t.length == 2 ? t[1] : rTab(t, t.first < 0 ? deg : deg.abs());
@@ -285,6 +289,7 @@ extension Ps2Hair on Ps2Model {
   }
 
   void _hair(LowHair s) {
+    if (s.plain case final p?) return _plain(s, p);
     if (s.puff case final p?) {
       _puff(s, p);
     } else {

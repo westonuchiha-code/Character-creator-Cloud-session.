@@ -28,6 +28,7 @@ part 'ps2_garments.dart';
 part 'ps2_glasses.dart';
 part 'ps2_hair.dart';
 part 'ps2_hands.dart';
+part 'ps2_plain_hair.dart';
 part 'ps2_shoes.dart';
 part 'ps2_tops.dart';
 part 'ps2_trousers.dart';
@@ -110,6 +111,13 @@ class PSheet {
   /// seen from outside; 2: seen from in front.
   int face = 0;
 
+  /// Each corner's own place in the picture (0-1), where its columns and
+  /// rows are not laid out evenly.
+  List<(double, double)>? uv;
+
+  /// The corner it faces away from (else each row's own middle).
+  int? mid;
+
   int at(int i, int j) => ids[i * cols + j];
 }
 
@@ -174,6 +182,10 @@ class Ps2Model {
 
   /// The glasses' frame and their lenses ([GAtlas], `ps2_glasses.dart`).
   final glassSheets = <PSheet>[], lensSheets = <PSheet>[];
+
+  // Corners lit as another one is, and ones lit straight out from another
+  // (`ps2_plain_hair.dart`).
+  final _likeBase = <int, int>{}, _outward = <int, int>{};
 
   // The body so far, as triangles: what hair lies on.
   late final List<(V3, V3, V3)> _solid = () {
@@ -1443,6 +1455,7 @@ class Ps2Model {
         mid = _add(mid, _add(p(i, j), p(i + 1, j)));
       }
       mid = _mul(mid, 1 / (2 * (s.cols - 1)));
+      if (s.mid case final id?) mid = at[id];
       for (var j = 0; j + 1 < s.cols; j++) {
         if (s.hole?.call(i, j) ?? false) continue;
         final a = i * s.cols + j, b = a + s.cols, c = b + 1, d = a + 1;
@@ -1554,6 +1567,11 @@ class Ps2Model {
         at[b.id] = _add(_mul(at[b.over], 1 - b.k), _mul(at[b.under], b.k));
       }
     }
+    return (at, normalsAt(at));
+  }
+
+  /// Every corner's normal with the corners at [at].
+  List<V3> normalsAt(List<V3> at) {
     final nor = List<V3>.filled(at.length, (0.0, 0.0, 0.0));
     for (final s in [
       ...sheets,
@@ -1573,7 +1591,9 @@ class Ps2Model {
         }
       }
     }
-    return (at, [for (final n in nor) _unit(n)]);
+    _outward.forEach((c, mid) => nor[c] = _sub(at[c], at[mid]));
+    _likeBase.forEach((c, base) => nor[c] = nor[base]);
+    return [for (final n in nor) _unit(n)];
   }
 
   /// The one piece a body of [spec] is: every sheet, each corner written
@@ -1720,6 +1740,16 @@ class Ps2Model {
         final c = i * s.cols + j;
         if (used != null && !used.contains(c)) continue;
         final n = s.ids[c];
+        if (s.uv case final uv?) {
+          to[c] = part.add(
+            at[n],
+            nor[n],
+            uv[c].$1,
+            uv[c].$2,
+            corners[n].weight,
+          );
+          continue;
+        }
         to[c] = part.add(
           at[n],
           nor[n],
