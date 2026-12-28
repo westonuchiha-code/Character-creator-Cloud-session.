@@ -602,7 +602,11 @@ extension Ps2Hair on Ps2Model {
         final u = i / rows;
         final ends = i == 0 || i == rows;
         // Out from its tie, then down.
-        final o = t.out * z * rSmooth(0, 0.3, u) * (1 - 0.35 * u);
+        // (A hat's tie goes out over thick hair coming from under it.)
+        final over = into == hatSheets && t.deg > 120 && _thick(d) ? 0.045 : 0;
+        final o =
+            t.out * z * rSmooth(0, 0.3, u) * (1 - 0.35 * u) +
+            over * z * rSmooth(0, 0.35, u);
         final y = t.from - t.length * math.pow(u, 1.3);
         var c = _add((root.$1, f.chinY + y * k, root.$3), _mul(out, o));
         final r =
