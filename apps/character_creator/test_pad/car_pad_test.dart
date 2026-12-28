@@ -165,13 +165,19 @@ class _Walk {
       await _grid(key, why);
     }
     if (r is ActionRow && r.enabled) {
-      // (The keyboard opens; B backs out of it.)
+      // (An armour set goes on the car; else the keyboard opens, and B
+      // backs out of it.)
+      final before = state();
       await press(PadButton.south, 8);
-      expect(
-        padScopes.isNotEmpty || _canPop,
-        isTrue,
-        reason: '$why: A opens the keyboard',
-      );
+      if (key.contains('armour:set:')) {
+        expect(state(), isNot(before), reason: '$why: A changes the car');
+      } else {
+        expect(
+          padScopes.isNotEmpty || _canPop,
+          isTrue,
+          reason: '$why: A opens the keyboard',
+        );
+      }
       await backOut();
       for (var i = 0; i < 4; i++) {
         await tester.pump(const Duration(milliseconds: 60));
@@ -278,7 +284,12 @@ void main() {
         ) async {
           final car = await _pump(tester, cat: ci, page: pi, size: size);
           car.setInputMode(InputMode.pad);
-          car.ctl.load(_tuned);
+          // (Armour's materials are rows only with armour on.)
+          car.ctl.load(
+            c.label == 'Armour' && p.label == 'Materials'
+                ? armourSets.first.applyTo(_tuned)
+                : _tuned,
+          );
           await tester.pump();
           final w = _Walk(tester, car, '$screen car ${c.label} › ${p.label}');
           await w.reach();
