@@ -8739,7 +8739,10 @@ goblins and the like) that do a few simple things, not for a character that
 is played. Its .glb says so in `extras.fitMarkers.body`: `marker` `yellow`,
 `use` `"npc"`, `blocks: false`, and one conflict with `code` `small` (the
 Mini frame), `veryShort` or `veryTall` (the height and legs sliders both at
-their far end) and `says`. Every move is still in the file, but not every
+their far end) and `says`, the same note the creator shows by the size sliders:
+"Really only for certain types of NPCs (kids, goblins and the like): it
+doesn't work with everything. Some moves, clothes, spells and cars won't look
+right on it." Every move is still in the file, but not every
 move, garment, spell or vehicle looks right on it, and those are not worked
 on further: pick from what does. Any other body has no `fitMarkers.body`.
 Test: `test/body_use_test.dart`.

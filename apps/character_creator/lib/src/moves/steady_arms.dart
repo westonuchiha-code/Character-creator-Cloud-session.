@@ -413,19 +413,10 @@ void _steady(
       double top() =>
           [for (var x = a; x < b; x += 1 / 60) step(x, 2)].fold(0.0, math.max);
       final speed = fast > 0 ? 0.0 : top() * 0.93;
-      // Where the hand has to be all the same: at a blow or a touch
-      // ([marks]), and, while there is a choice of ways ([calm]), where the
-      // move turns it round or lands it.
-      final kept = <(double, Vector3, double)>[
+      // At a blow or a touch ([marks]) the hand is where it was.
+      final kept = [
         for (final m in marks)
-          if (m > a && m < b) (m, handAt(m), 0.01 * size),
-        for (var x = a + 1 / 60; calm && x < b - 1 / 60; x += 1 / 60)
-          if ((x - t).abs() > 0.07)
-            if ((handAt(x) - handAt(x - 1 / 30), handAt(x + 1 / 30) - handAt(x))
-                case (final came, final goes)
-                when came.length > 0.03 * size &&
-                    (came.dot(goes) < 0 || goes.length < came.length * 0.35))
-              (x, handAt(x), 0.02 * size),
+          if (m > a && m < b) (m, handAt(m)),
       ];
       bool good() {
         for (final half in const [false, true]) {
@@ -441,8 +432,8 @@ void _steady(
           if (step(x, 1) > most[0] || step(x, 2) > most[1]) return false;
         }
         if (speed > 0 && top() < speed) return false;
-        for (final (x, at, room) in kept) {
-          if ((handAt(x) - at).length > room) return false;
+        for (final (x, at) in kept) {
+          if ((handAt(x) - at).length > 0.01 * size) return false;
         }
         if (calm && sharpest(a, b) > math.max(30, sharp * 0.45)) return false;
         for (final (i, x) in times.indexed) {

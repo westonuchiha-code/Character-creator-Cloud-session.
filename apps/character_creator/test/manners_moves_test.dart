@@ -29,6 +29,7 @@ import 'package:character_kit/facet.dart';
 import 'package:engine3d/engine3d.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'npc_bodies.dart';
 import 'equip_fit_common.dart' show equipBases;
 
 /// A base as the stage builds it: its parts, each point's main joint and
@@ -220,7 +221,7 @@ void main() {
   // the export's own skin: the forehead down (or, on a big head on short
   // arms, bowed low and clear of it), nothing through the floor.
   for (final (name, design) in equipBases) {
-    test('$name: dogeza in the export keeps to the floor', () async {
+    bodyTest(name, '$name: dogeza in the export keeps to the floor', () async {
       final model = FacetModel.build(design.toSpec(), FacetLook.ps1);
       final rig = facetRig(model, skinned: true);
       final s = model.spec.hipsY / FacetCharacter.liftRef;
@@ -286,7 +287,7 @@ void main() {
   }
 
   for (final (name, design) in [...equipBases, ..._clothed()]) {
-    test('$name: the manners moves keep to the floor', () async {
+    bodyTest(name, '$name: the manners moves keep to the floor', () async {
       final b = await _Body.of(design);
       final s = b.size;
       final report = StringBuffer();

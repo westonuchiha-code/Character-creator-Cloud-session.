@@ -17,6 +17,7 @@ import 'package:character_kit/realistic.dart';
 import 'package:engine3d/engine3d.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'npc_bodies.dart';
 import 'equip_fit_common.dart' show equipBases;
 
 /// The turn between frames [i] and [k] of [r], degrees.
@@ -196,7 +197,7 @@ void main() {
       ),
   ];
   for (final (name, make) in bases) {
-    test('$name: no joint and no hand jumps in any clip', () {
+    bodyTest(name, '$name: no joint and no hand jumps in any clip', () {
       final rig = make();
       final clips = [
         for (final id in glbMoveIds(all: true, loadout: Loadout.vape))

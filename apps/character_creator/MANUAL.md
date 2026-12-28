@@ -319,7 +319,8 @@ The **Origins** page is where you begin.
   frame** (a short body type), plus the skin rows. The Mini frame, and a
   body with Height and Legs both at their far end, are for background
   characters (children, goblins): not every move, garment, spell or vehicle
-  works on them, and their exported file says so.
+  works on them. A note by the sliders says so, and so does the exported
+  file; nothing is locked.
 - **Shape**: five proportions in percent: **Height, Head, Legs,
   Shoulders, Build**. Under "Part by part" are thirteen finer sliders, neck
   down to feet (-10 to +10; 0 is the body type's own). Three of them shape

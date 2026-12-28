@@ -29,6 +29,7 @@ import 'package:character_kit/realistic.dart';
 import 'package:engine3d/engine3d.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'npc_bodies.dart';
 import 'equip_fit_common.dart' show equipBases;
 
 const _report = bool.fromEnvironment('REPORT');
@@ -332,136 +333,142 @@ void main() {
   }, timeout: const Timeout(Duration(minutes: 10)));
 
   for (final (name, design) in equipBases) {
-    test('$name: the model poses stand, sit and lay their hands', () async {
-      final (rig, skins, model) = await _figure(design);
-      final s = model.spec.hipsY / 0.865;
-      // (the arms' own size, for the hands: short legs leave them long)
-      final a = rig.joints['handL']!.position.length / 0.235;
-      final bad = <String>[];
-      final report = StringBuffer();
-      for (final id in photoPoseIds) {
-        final m = moveById(id)!;
-        final clip = buildClip(m, rig);
-        final seat = photoSeat[id];
-        final standing = seat == null;
-        final hipHands = _handsOnHip(id);
-        final start = <String, Vector3>{};
-        final planted = <String>[];
-        var low = double.infinity, off = -double.infinity, slid = 0.0;
-        var out = 0.0, near = 0.0, deep = 0.0;
-        var handLow = double.infinity, handHigh = -double.infinity;
-        var seatLow = double.infinity, seatHigh = -double.infinity;
-        var seatFoot = -double.infinity;
-        for (var k = 0; k < 4; k++) {
-          restPose(rig);
-          clip.apply(m.duration * k / 4);
-          updateSkins(rig.root);
-          low = math.min(low, _low(skins, _leg));
-          off = math.max(off, _low(skins, _foot));
-          for (final side in ['L', 'R']) {
-            final at = _at(rig, 'foot$side');
-            if (k == 0) {
-              start[side] = at;
-              if (_low(skins, _footOf(side)) < 0.015 * s) planted.add(side);
-            } else if (planted.contains(side)) {
-              final d = at - start[side]!;
-              slid = math.max(slid, math.sqrt(d.x * d.x + d.z * d.z));
+    bodyTest(
+      name,
+      '$name: the model poses stand, sit and lay their hands',
+      () async {
+        final (rig, skins, model) = await _figure(design);
+        final s = model.spec.hipsY / 0.865;
+        // (the arms' own size, for the hands: short legs leave them long)
+        final a = rig.joints['handL']!.position.length / 0.235;
+        final bad = <String>[];
+        final report = StringBuffer();
+        for (final id in photoPoseIds) {
+          final m = moveById(id)!;
+          final clip = buildClip(m, rig);
+          final seat = photoSeat[id];
+          final standing = seat == null;
+          final hipHands = _handsOnHip(id);
+          final start = <String, Vector3>{};
+          final planted = <String>[];
+          var low = double.infinity, off = -double.infinity, slid = 0.0;
+          var out = 0.0, near = 0.0, deep = 0.0;
+          var handLow = double.infinity, handHigh = -double.infinity;
+          var seatLow = double.infinity, seatHigh = -double.infinity;
+          var seatFoot = -double.infinity;
+          for (var k = 0; k < 4; k++) {
+            restPose(rig);
+            clip.apply(m.duration * k / 4);
+            updateSkins(rig.root);
+            low = math.min(low, _low(skins, _leg));
+            off = math.max(off, _low(skins, _foot));
+            for (final side in ['L', 'R']) {
+              final at = _at(rig, 'foot$side');
+              if (k == 0) {
+                start[side] = at;
+                if (_low(skins, _footOf(side)) < 0.015 * s) planted.add(side);
+              } else if (planted.contains(side)) {
+                final d = at - start[side]!;
+                slid = math.max(slid, math.sqrt(d.x * d.x + d.z * d.z));
+              }
             }
-          }
-          if (standing && !photoWall.containsKey(id)) {
-            // (what is on the floor, by the same measure as a foot that
-            // stands: one held just over it carries nothing)
-            final under = [
-              for (final p in _points(skins, _foot))
-                if (p.y < 0.015 * s) p,
-            ];
-            out = math.max(out, _outside(_at(rig, 'hips'), under));
-          }
-          if (hipHands.isNotEmpty) {
-            final body = _triangles(skins, (j) => !_arm(j));
-            for (final side in hipHands.split('')) {
-              final (n, d) = _contact(
-                _points(skins, (j) => j == 'hand$side'),
-                body,
+            if (standing && !photoWall.containsKey(id)) {
+              // (what is on the floor, by the same measure as a foot that
+              // stands: one held just over it carries nothing)
+              final under = [
+                for (final p in _points(skins, _foot))
+                  if (p.y < 0.015 * s) p,
+              ];
+              out = math.max(out, _outside(_at(rig, 'hips'), under));
+            }
+            if (hipHands.isNotEmpty) {
+              final body = _triangles(skins, (j) => !_arm(j));
+              for (final side in hipHands.split('')) {
+                final (n, d) = _contact(
+                  _points(skins, (j) => j == 'hand$side'),
+                  body,
+                );
+                near = math.max(near, n);
+                deep = math.max(deep, d);
+              }
+            }
+            if (!standing) {
+              for (final side in ['L', 'R']) {
+                final y = _low(skins, (j) => j == 'hand$side');
+                handLow = math.min(handLow, y);
+                handHigh = math.max(handHigh, y);
+              }
+              final y = _low(
+                skins,
+                (j) => j == 'hips' || j.startsWith('upperLeg'),
               );
-              near = math.max(near, n);
-              deep = math.max(deep, d);
+              seatLow = math.min(seatLow, y);
+              seatHigh = math.max(seatHigh, y);
+              for (final side in seat.split('')) {
+                seatFoot = math.max(seatFoot, _low(skins, _footOf(side)));
+              }
             }
+          }
+          // The loop closes.
+          final ends = <Map<String, Quaternion>>[];
+          for (final t in [0.0, m.duration - 1e-6]) {
+            restPose(rig);
+            clip.apply(t);
+            ends.add({
+              for (final j in rig.joints.entries)
+                j.key: j.value.rotation.clone(),
+            });
+          }
+          var open = 0.0, openAt = '';
+          for (final j in ends[0].keys) {
+            final p = ends[0][j]!, q = ends[1][j]!;
+            final dot = p.x * q.x + p.y * q.y + p.z * q.z + p.w * q.w;
+            final deg = 360 / math.pi * math.acos(math.min(1, dot.abs()));
+            if (deg > open) (open, openAt) = (deg, j);
+          }
+          report.writeln(
+            '$id: legs low ${_cm(low)} feet ${_cm(off)} slid ${_cm(slid)} '
+            '(${planted.join()}) hips out ${_cm(out)} loop '
+            '${open.toStringAsFixed(2)} deg'
+            '${hipHands.isEmpty ? '' : ' hand off ${_cm(near)} '
+                      'in ${_cm(deep)}'}'
+            '${standing ? '' : ' hands ${_cm(handLow)}..${_cm(handHigh)} '
+                      'seat ${_cm(seatLow)}..${_cm(seatHigh)} '
+                      'foot ${_cm(seatFoot)}'}',
+          );
+          // (the floor and the touch as emotion_moves_test.dart has them,
+          // by the figure's size)
+          final floor = -0.012 * s;
+          if (low < floor) bad.add('$id through the floor ${_cm(low)}');
+          if (standing && off > 0.015 * s) bad.add('$id floats ${_cm(off)}');
+          if (slid > 0.01) bad.add('$id foot slides ${_cm(slid)}');
+          if (out > 0.08 * s) bad.add('$id off balance ${_cm(out)}');
+          if (open > 0.1) bad.add('$id loop open $open deg at $openAt');
+          if (near > math.max(0.035 * a, 0.032)) {
+            bad.add('$id hand off the hip ${_cm(near)}');
+          }
+          if (deep > 0.025 * math.max(a, 1)) {
+            bad.add('$id hand in the hip ${_cm(deep)}');
           }
           if (!standing) {
-            for (final side in ['L', 'R']) {
-              final y = _low(skins, (j) => j == 'hand$side');
-              handLow = math.min(handLow, y);
-              handHigh = math.max(handHigh, y);
+            if (handLow < floor || handHigh > 0.02) {
+              bad.add('$id hands ${_cm(handLow)}..${_cm(handHigh)}');
             }
-            final y = _low(
-              skins,
-              (j) => j == 'hips' || j.startsWith('upperLeg'),
-            );
-            seatLow = math.min(seatLow, y);
-            seatHigh = math.max(seatHigh, y);
-            for (final side in seat.split('')) {
-              seatFoot = math.max(seatFoot, _low(skins, _footOf(side)));
+            if (seatLow < floor || seatHigh > 0.02) {
+              bad.add('$id seat ${_cm(seatLow)}..${_cm(seatHigh)}');
             }
+            if (seatFoot > 0.015 * s) bad.add('$id foot off ${_cm(seatFoot)}');
           }
         }
-        // The loop closes.
-        final ends = <Map<String, Quaternion>>[];
-        for (final t in [0.0, m.duration - 1e-6]) {
-          restPose(rig);
-          clip.apply(t);
-          ends.add({
-            for (final j in rig.joints.entries) j.key: j.value.rotation.clone(),
-          });
-        }
-        var open = 0.0, openAt = '';
-        for (final j in ends[0].keys) {
-          final p = ends[0][j]!, q = ends[1][j]!;
-          final dot = p.x * q.x + p.y * q.y + p.z * q.z + p.w * q.w;
-          final deg = 360 / math.pi * math.acos(math.min(1, dot.abs()));
-          if (deg > open) (open, openAt) = (deg, j);
-        }
-        report.writeln(
-          '$id: legs low ${_cm(low)} feet ${_cm(off)} slid ${_cm(slid)} '
-          '(${planted.join()}) hips out ${_cm(out)} loop '
-          '${open.toStringAsFixed(2)} deg'
-          '${hipHands.isEmpty ? '' : ' hand off ${_cm(near)} '
-                    'in ${_cm(deep)}'}'
-          '${standing ? '' : ' hands ${_cm(handLow)}..${_cm(handHigh)} '
-                    'seat ${_cm(seatLow)}..${_cm(seatHigh)} '
-                    'foot ${_cm(seatFoot)}'}',
-        );
-        // (the floor and the touch as emotion_moves_test.dart has them,
-        // by the figure's size)
-        final floor = -0.012 * s;
-        if (low < floor) bad.add('$id through the floor ${_cm(low)}');
-        if (standing && off > 0.015 * s) bad.add('$id floats ${_cm(off)}');
-        if (slid > 0.01) bad.add('$id foot slides ${_cm(slid)}');
-        if (out > 0.08 * s) bad.add('$id off balance ${_cm(out)}');
-        if (open > 0.1) bad.add('$id loop open $open deg at $openAt');
-        if (near > math.max(0.035 * a, 0.032)) {
-          bad.add('$id hand off the hip ${_cm(near)}');
-        }
-        if (deep > 0.025 * math.max(a, 1)) {
-          bad.add('$id hand in the hip ${_cm(deep)}');
-        }
-        if (!standing) {
-          if (handLow < floor || handHigh > 0.02) {
-            bad.add('$id hands ${_cm(handLow)}..${_cm(handHigh)}');
-          }
-          if (seatLow < floor || seatHigh > 0.02) {
-            bad.add('$id seat ${_cm(seatLow)}..${_cm(seatHigh)}');
-          }
-          if (seatFoot > 0.015 * s) bad.add('$id foot off ${_cm(seatFoot)}');
-        }
-      }
-      final head =
-          '$name (size ${s.toStringAsFixed(2)}, arms '
-          '${a.toStringAsFixed(2)})';
-      // ignore: avoid_print
-      if (_report) print('$head\n$report');
-      expect(bad, isEmpty, reason: '$head\n$report');
-    }, timeout: const Timeout(Duration(minutes: 10)));
+        final head =
+            '$name (size ${s.toStringAsFixed(2)}, arms '
+            '${a.toStringAsFixed(2)})';
+        // ignore: avoid_print
+        if (_report) print('$head\n$report');
+        expect(bad, isEmpty, reason: '$head\n$report');
+      },
+      timeout: const Timeout(Duration(minutes: 10)),
+    );
   }
 
   test('a mirrored twin is its pose in a mirror', () async {

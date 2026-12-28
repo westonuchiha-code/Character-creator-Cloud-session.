@@ -26,6 +26,7 @@ import 'package:character_kit/facet.dart';
 import 'package:engine3d/engine3d.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'npc_bodies.dart';
 import 'equip_fit_common.dart' show equipBases;
 
 Map<String, Object?> _json(Uint8List glb) {
@@ -184,149 +185,155 @@ void main() {
   });
 
   for (final (name, design) in equipBases) {
-    test('$name: the emotion poses keep to the floor, the arms clear '
-        'and the hands where they are laid', () async {
-      final model = FacetModel.build(design.toSpec(), FacetLook.ps1);
-      final c = await instantiateFacet(model);
-      final rig = Character(
-        'human',
-        c.root,
-        c.joints,
-        c.rest,
-        c.hipsY,
-        liftRef: FacetCharacter.liftRef,
-      );
-      final s = model.spec.hipsY / FacetCharacter.liftRef;
-      // (the arms' own size, for the hands: short legs leave them long)
-      final a = c.joints['handL']!.position.length / 0.235;
-      final skins = _skins(c);
-      // (spaceArms measures the figure: any spaced clip does)
-      buildClip(moveById('idle')!, rig);
-      // Seiza as the manners moves kneel (hand_place.dart sets the hips
-      // on the heels for both): the floor as for them.
-      double peak(String id, double from, double to, {bool legs = true}) {
-        final m = moveById(id)!;
-        final clip = buildClip(m, rig);
-        var most = 0.0;
-        for (var k = 0; k <= 6; k++) {
-          restPose(rig);
-          clip.apply(from + (to - from) * k / 6);
-          most = math.max(most, armOverlap(rig.root, legs: legs).$1);
-        }
-        return most;
-      }
-
-      // The hands as the manners moves lay them (the same hand_place.dart
-      // solvers): low folded, palm to palm, on the thighs in seiza. A big
-      // round body on short arms (the Mini frame's puffer vest, the short
-      // sliders) has them sink into it there too: the emotion poses must
-      // be no deeper than the manners moves on the same body.
-      // Kneeling: no lower than seiza as the manners moves kneel.
-      final seiza = buildClip(moveById('seizaBow')!, rig);
-      restPose(rig);
-      seiza.apply(0);
-      updateSkins(rig.root);
-      final kneelLow = _points(
-        skins,
-        (_) => true,
-      ).map((p) => p.y).reduce(math.min);
-      final asManners = {
-        'low': peak('eshakuFolded', 0.5, 1.8),
-        'palms': peak('gassho', 0.8, 3.9),
-        'lap': peak('seizaBow', 0, 0.5, legs: false),
-      };
-      final bad = <String>[];
-      final report = StringBuffer();
-      String cm(double v) => (v * 100).toStringAsFixed(1);
-      for (final id in [for (final m in emotionPoses) m.id]) {
-        final m = moveById(id)!;
-        final clip = buildClip(m, rig);
-        final touches = emotionTouch[id] ?? const <EmotionTouch>[];
-        final down =
-            emotionKneel.contains(id) ||
-            emotionLap.containsKey(id) ||
-            emotionKnees.contains(id);
-        final touching = {for (final t in touches) t.side};
-        var lowest = double.infinity, low = '', feet = -double.infinity;
-        var overlap = 0.0, where = '';
-        var far = 0.0;
-        const n = 8;
-        for (var k = 0; k < n; k++) {
-          restPose(rig);
-          clip.apply(m.duration * k / n);
-          updateSkins(rig.root);
-          for (final (node, main) in skins) {
-            final p = node.mesh!.positions;
-            for (var v = 0; v < main.length; v++) {
-              if (p[v * 3 + 1] < lowest) {
-                (lowest, low) = (p[v * 3 + 1], main[v]);
-              }
-            }
-          }
-          if (!down) {
-            feet = math.max(
-              feet,
-              _points(skins, _foot).map((p) => p.y).reduce(math.min),
-            );
-          }
-          // (an arm laid on the figure touches it: the other one is kept
-          // out of the body)
-          final (o, w) = armOverlap(
-            rig.root,
-            head: !emotionAtHead.contains(id),
-            legs: !down,
-          );
-          if (o > overlap && !touching.contains(w.isEmpty ? '' : w[0])) {
-            (overlap, where) = (o, w);
-          }
-          for (final t in touches) {
-            final hand = _points(skins, (j) => j == 'hand${t.side}');
-            final on = _triangles(skins, _on(t));
-            var near = double.infinity;
-            for (final h in hand) {
-              for (final (a, b, c) in on) {
-                near = math.min(near, (h - _closest(h, a, b, c)).length2);
-              }
-            }
-            far = math.max(far, math.sqrt(near));
-          }
-        }
-        report.writeln(
-          '$id: lowest ${cm(lowest)} ($low) feet ${cm(feet)} '
-          'arms in ${cm(overlap)} $where hand off ${cm(far)}',
+    bodyTest(
+      name,
+      '$name: the emotion poses keep to the floor, the arms clear '
+      'and the hands where they are laid',
+      () async {
+        final model = FacetModel.build(design.toSpec(), FacetLook.ps1);
+        final c = await instantiateFacet(model);
+        final rig = Character(
+          'human',
+          c.root,
+          c.joints,
+          c.rest,
+          c.hipsY,
+          liftRef: FacetCharacter.liftRef,
         );
-        final floor = emotionKneel.contains(id) || emotionLap.containsKey(id)
-            ? math.min(-0.012 * s, kneelLow - 0.01 * s)
-            : -0.012 * s;
-        if (lowest < floor) {
-          bad.add('$id through the floor ${cm(lowest)} ($low)');
+        final s = model.spec.hipsY / FacetCharacter.liftRef;
+        // (the arms' own size, for the hands: short legs leave them long)
+        final a = c.joints['handL']!.position.length / 0.235;
+        final skins = _skins(c);
+        // (spaceArms measures the figure: any spaced clip does)
+        buildClip(moveById('idle')!, rig);
+        // Seiza as the manners moves kneel (hand_place.dart sets the hips
+        // on the heels for both): the floor as for them.
+        double peak(String id, double from, double to, {bool legs = true}) {
+          final m = moveById(id)!;
+          final clip = buildClip(m, rig);
+          var most = 0.0;
+          for (var k = 0; k <= 6; k++) {
+            restPose(rig);
+            clip.apply(from + (to - from) * k / 6);
+            most = math.max(most, armOverlap(rig.root, legs: legs).$1);
+          }
+          return most;
         }
-        if (!down && feet > 0.03 * s) bad.add('$id feet off ${cm(feet)}');
-        // (folded arms lie on the chest: their touch allowed, at least as
-        // much as a small body's round front gives)
-        final allowed = emotionFolded.contains(id)
-            ? math.max(0.055 * a, 0.045)
-            : 0.02 * a +
-                  switch (id) {
-                    _ when emotionLowHands.containsKey(id) => asManners['low']!,
-                    _ when emotionPalms.containsKey(id) => asManners['palms']!,
-                    _ when emotionLap.containsKey(id) => asManners['lap']!,
-                    _ => 0.0,
-                  };
-        if (overlap > allowed) {
-          bad.add('$id arm in body ${cm(overlap)} $where');
+
+        // The hands as the manners moves lay them (the same hand_place.dart
+        // solvers): low folded, palm to palm, on the thighs in seiza. A big
+        // round body on short arms (the Mini frame's puffer vest, the short
+        // sliders) has them sink into it there too: the emotion poses must
+        // be no deeper than the manners moves on the same body.
+        // Kneeling: no lower than seiza as the manners moves kneel.
+        final seiza = buildClip(moveById('seizaBow')!, rig);
+        restPose(rig);
+        seiza.apply(0);
+        updateSkins(rig.root);
+        final kneelLow = _points(
+          skins,
+          (_) => true,
+        ).map((p) => p.y).reduce(math.min);
+        final asManners = {
+          'low': peak('eshakuFolded', 0.5, 1.8),
+          'palms': peak('gassho', 0.8, 3.9),
+          'lap': peak('seizaBow', 0, 0.5, legs: false),
+        };
+        final bad = <String>[];
+        final report = StringBuffer();
+        String cm(double v) => (v * 100).toStringAsFixed(1);
+        for (final id in [for (final m in emotionPoses) m.id]) {
+          final m = moveById(id)!;
+          final clip = buildClip(m, rig);
+          final touches = emotionTouch[id] ?? const <EmotionTouch>[];
+          final down =
+              emotionKneel.contains(id) ||
+              emotionLap.containsKey(id) ||
+              emotionKnees.contains(id);
+          final touching = {for (final t in touches) t.side};
+          var lowest = double.infinity, low = '', feet = -double.infinity;
+          var overlap = 0.0, where = '';
+          var far = 0.0;
+          const n = 8;
+          for (var k = 0; k < n; k++) {
+            restPose(rig);
+            clip.apply(m.duration * k / n);
+            updateSkins(rig.root);
+            for (final (node, main) in skins) {
+              final p = node.mesh!.positions;
+              for (var v = 0; v < main.length; v++) {
+                if (p[v * 3 + 1] < lowest) {
+                  (lowest, low) = (p[v * 3 + 1], main[v]);
+                }
+              }
+            }
+            if (!down) {
+              feet = math.max(
+                feet,
+                _points(skins, _foot).map((p) => p.y).reduce(math.min),
+              );
+            }
+            // (an arm laid on the figure touches it: the other one is kept
+            // out of the body)
+            final (o, w) = armOverlap(
+              rig.root,
+              head: !emotionAtHead.contains(id),
+              legs: !down,
+            );
+            if (o > overlap && !touching.contains(w.isEmpty ? '' : w[0])) {
+              (overlap, where) = (o, w);
+            }
+            for (final t in touches) {
+              final hand = _points(skins, (j) => j == 'hand${t.side}');
+              final on = _triangles(skins, _on(t));
+              var near = double.infinity;
+              for (final h in hand) {
+                for (final (a, b, c) in on) {
+                  near = math.min(near, (h - _closest(h, a, b, c)).length2);
+                }
+              }
+              far = math.max(far, math.sqrt(near));
+            }
+          }
+          report.writeln(
+            '$id: lowest ${cm(lowest)} ($low) feet ${cm(feet)} '
+            'arms in ${cm(overlap)} $where hand off ${cm(far)}',
+          );
+          final floor = emotionKneel.contains(id) || emotionLap.containsKey(id)
+              ? math.min(-0.012 * s, kneelLow - 0.01 * s)
+              : -0.012 * s;
+          if (lowest < floor) {
+            bad.add('$id through the floor ${cm(lowest)} ($low)');
+          }
+          if (!down && feet > 0.03 * s) bad.add('$id feet off ${cm(feet)}');
+          // (folded arms lie on the chest: their touch allowed, at least as
+          // much as a small body's round front gives)
+          final allowed = emotionFolded.contains(id)
+              ? math.max(0.055 * a, 0.045)
+              : 0.02 * a +
+                    switch (id) {
+                      _ when emotionLowHands.containsKey(id) =>
+                        asManners['low']!,
+                      _ when emotionPalms.containsKey(id) =>
+                        asManners['palms']!,
+                      _ when emotionLap.containsKey(id) => asManners['lap']!,
+                      _ => 0.0,
+                    };
+          if (overlap > allowed) {
+            bad.add('$id arm in body ${cm(overlap)} $where');
+          }
+          // On it: within a few centimetres of the surface (a low-poly face
+          // curves away under a flat hand; a big head on short arms, the Mini
+          // frame's, is held at its side), or as far out as the touch says.
+          final out = touches.fold(0.0, (a, t) => math.max(a, t.out));
+          if (far > math.max(0.035 * a, 0.032) + out * a) {
+            bad.add('$id hand off its spot ${cm(far)}');
+          }
         }
-        // On it: within a few centimetres of the surface (a low-poly face
-        // curves away under a flat hand; a big head on short arms, the Mini
-        // frame's, is held at its side), or as far out as the touch says.
-        final out = touches.fold(0.0, (a, t) => math.max(a, t.out));
-        if (far > math.max(0.035 * a, 0.032) + out * a) {
-          bad.add('$id hand off its spot ${cm(far)}');
-        }
-      }
-      // ignore: avoid_print
-      if (const bool.fromEnvironment('REPORT')) print('$name\n$report');
-      expect(bad, isEmpty, reason: '$name\n$report');
-    });
+        // ignore: avoid_print
+        if (const bool.fromEnvironment('REPORT')) print('$name\n$report');
+        expect(bad, isEmpty, reason: '$name\n$report');
+      },
+    );
   }
 }
