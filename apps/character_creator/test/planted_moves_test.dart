@@ -24,7 +24,7 @@ import 'dance_body_common.dart';
 import 'equip_fit_common.dart' show equipBases;
 import 'npc_bodies.dart';
 
-const _ids = [
+const plantedIds = [
   ...shortDanceIds,
   ...cheerIds,
   ...tumbleIds,
@@ -40,7 +40,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test('listed for the exports', () {
-    for (final id in _ids) {
+    for (final id in plantedIds) {
       expect(moveById(id), isNotNull, reason: id);
       expect(glbMoveIds(all: true), contains(id));
     }
@@ -64,7 +64,7 @@ void main() {
       final c = await instantiateFacet(model);
       final rig = rigOf(c);
       final h = model.spec.height, bad = <String>[];
-      for (final id in _ids) {
+      for (final id in plantedIds) {
         final m = moveById(id)!, clip = buildClip(m, rig);
         Map<String, Vector3> at(double t) {
           restPose(rig);
@@ -164,7 +164,7 @@ void main() {
   for (final MapEntry(key: name, value: make) in danceBodies().entries) {
     bodyTest(name, '$name: arms and legs clear of the body', () {
       final body = DanceBody(make()), bad = <String>[];
-      for (final id in _ids) {
+      for (final id in plantedIds) {
         final m = moveById(id)!, clip = buildClip(m, body.c);
         var deep = 0.0, what = '';
         final n = (m.duration * 20).ceil();
@@ -188,7 +188,7 @@ void main() {
   for (final d in [junoDesign, keiDesign]) {
     test('${d.name}: a baked clip each, with its hands', () {
       final rig = facetRig(FacetModel.build(d.toSpec(), FacetLook.ps1));
-      for (final id in _ids) {
+      for (final id in plantedIds) {
         final clip = bakeGlbClip(id, rig, use: gameClips[id]);
         final hands = clip.extras['hands'] as Map;
         for (final side in ['L', 'R']) {

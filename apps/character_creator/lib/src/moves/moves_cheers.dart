@@ -573,7 +573,7 @@ final cheers = <Move>[
     ),
     Beat(
       0.48,
-      lift: 0.1,
+      lift: 0.04,
       z: 0.05,
       flip: 12,
       left: _lToe,

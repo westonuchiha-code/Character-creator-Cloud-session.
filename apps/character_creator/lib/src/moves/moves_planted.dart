@@ -321,12 +321,19 @@ Move plantedMove(
       final way = a - h;
       final d = way.length.clamp(0.16, _thigh + _shin - 0.002);
       way.normalize();
-      // The knee goes over the toes.
-      final yaw = f[o + 3] * _deg;
-      final pole =
-          Vector3(math.sin(yaw), 0, math.cos(yaw)) +
-          body.transformed3(Vector3(0, 0, 0.35));
-      final out = (pole - way * pole.dot(way)).normalized();
+      // The knee goes over the toes (most of the way there from where the
+      // hips face), carried along by the leg's own swing from straight
+      // down under the hips: a leg kicked up ahead keeps its knee on top,
+      // never rolling over on the way.
+      final yaw = (f[o + 3] - f[5]) / 1.35 * _deg;
+      final front = Vector3(math.sin(yaw), 0, math.cos(yaw));
+      final leg = body.transposed().transformed3(way.clone());
+      // (the shortest turn from straight down to the leg, on [front])
+      final out = body.transformed3(
+        front -
+            (leg + Vector3(0, -1, 0)) *
+                (leg.dot(front) / math.max(1 - leg.y, 1e-3)),
+      );
       final c = (_thigh * _thigh + d * d - _shin * _shin) / (2 * _thigh * d);
       final u = math.acos(c.clamp(-1.0, 1.0));
       final k = math.acos(

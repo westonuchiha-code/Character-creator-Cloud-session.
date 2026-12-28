@@ -22,7 +22,7 @@ const shortDanceIds = [
 // Arms: (out, up, ahead) of the upper arm, then of the fore arm.
 const _down = Arm((0.22, -1, 0.02), (0.1, -1, 0.3));
 const _loose = Arm((0.4, -1, -0.1), (0.35, -0.8, 0.45));
-const _hip = Arm((0.85, -0.65, -0.45), (-0.62, -0.75, 0.3));
+const _hip = Arm((0.87, -0.63, -0.45), (-0.58, -0.75, 0.32));
 const _up = Arm((0.35, 1, 0.1), (0.05, 1, 0.15));
 const _upWide = Arm((0.75, 0.8, 0.1), (0.4, 1, 0.1));
 const _wide = Arm((1, -0.05, 0.15), (1, 0.12, 0.35));
