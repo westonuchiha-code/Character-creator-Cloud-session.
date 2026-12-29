@@ -62,7 +62,8 @@ const _onceFiles = {
 /// time's file is worked out from its tile's own). [progress]: told what
 /// it is doing. [weatherApart] false: a tile's wet films and puddles in
 /// the tile's own file, as an area's .glb has them, not in a file of
-/// their own beside it.
+/// their own beside it. [merge] false: every mesh of a tile on its own
+/// node, as an area's .glb has them ([worldTileMerged]).
 Map<String, Object?> exportRoomWorld(
   RoomDesign d, {
   required WorldWrite write,
@@ -76,6 +77,7 @@ Map<String, Object?> exportRoomWorld(
   (int, int)? part,
   bool join = false,
   bool weatherApart = true,
+  bool merge = true,
 }) {
   if (!d.outdoor) throw ArgumentError('a world is an outdoor area');
   final grid = WorldGrid(d.widthM, d.depthM, tileSize.toDouble());
@@ -168,7 +170,8 @@ Map<String, Object?> exportRoomWorld(
   // A tile's own file, at the time the area is set to.
   void tile(_World w, int i) {
     pictures.used.clear();
-    final (glb, box) = w.tile(i, pictures, wet: weatherApart ? false : null)!;
+    final (built, box) = w.tile(i, pictures, wet: weatherApart ? false : null)!;
+    final glb = merge ? worldTileMerged(built) : built;
     final json = glbJson(glb);
     final extras = json['extras']! as Map;
     tileMaterials[i] = {
@@ -376,7 +379,10 @@ Map<String, Object?> exportRoomWorld(
     other(
       'tiles/${grid.id(i)}',
       tiles[i],
-      w.tile(i, pictures, wet: weatherApart ? false : null)!.$1,
+      () {
+        final built = w.tile(i, pictures, wet: weatherApart ? false : null)!.$1;
+        return merge ? worldTileMerged(built) : built;
+      }(),
       time,
       on,
     );
@@ -1965,4 +1971,357 @@ String sha256Hex(Uint8List bytes) {
     }
   }
   return [for (final x in h) x.toRadixString(16).padLeft(8, '0')].join();
+}
+
+/// A tile's .glb with its plain meshes that share a material as one
+/// mesh each (fewer draws for the same triangles): node `merged_<n>`
+/// under the root, its corners in the tile's own metres, their colours
+/// the very ones they had. A node whose mesh went into one keeps its
+/// name, place and children, and names it (`extras.mergedInto`).
+///
+/// Left as they are, for a game to find, switch, move or draw in their
+/// order: any mesh whose node has data of its own (extras: a ground
+/// layer, a street's dry and wet looks, a lit twin, a glow part and its
+/// dark copy, a shadow, a halo, a state of a building, a door) or is
+/// hidden or under such a node; everything under a node one of the
+/// tile's lists names (what breaks, a ramp, a lining, a mark) or under
+/// an object with states, a switch or logic of its own (a lamp, a tree
+/// with two looks); a mesh in a see-through material; a material's only
+/// mesh.
+Uint8List worldTileMerged(Uint8List glb) {
+  final (json, bin) = worldGlbParts(glb);
+  final nodes = ((json['nodes'] as List?) ?? const [])
+      .cast<Map<String, Object?>>();
+  final meshes = ((json['meshes'] as List?) ?? const [])
+      .cast<Map<String, Object?>>();
+  final materials = ((json['materials'] as List?) ?? const []).cast<Map>();
+  final accessors = ((json['accessors'] as List?) ?? const [])
+      .cast<Map<String, Object?>>();
+  final views = ((json['bufferViews'] as List?) ?? const [])
+      .cast<Map<String, Object?>>();
+  if (nodes.isEmpty || meshes.isEmpty) return glb;
+  final root =
+      (((json['scenes']! as List)[json['scene']! as int] as Map)['nodes']!
+                  as List)
+              .first
+          as int;
+
+  // (The nodes the tile's lists name.)
+  final names = {for (final n in nodes) n['name']};
+  final named = <Object?>{};
+  void scan(Object? v) {
+    if (v is String) {
+      if (names.contains(v)) named.add(v);
+    } else if (v is Map) {
+      v.keys.forEach(scan);
+      v.values.forEach(scan);
+    } else if (v is List) {
+      v.forEach(scan);
+    }
+  }
+
+  // (Not the lists of what a time of day lights: a tile is merged the
+  // same at every time, or a time's file could not be laid on it.)
+  scan({
+    for (final e in (json['extras']! as Map).entries)
+      if (!const {'lightPools', 'light', 'time'}.contains(e.key))
+        e.key: e.value,
+  });
+
+  bool plain(Map<String, Object?> n) =>
+      (n['extras'] == null || (n['extras']! as Map).isEmpty) &&
+      n['extensions'] == null;
+  bool fits(int accessor, int component, String type) {
+    final a = accessors[accessor];
+    return a['componentType'] == component &&
+        a['type'] == type &&
+        a['sparse'] == null;
+  }
+
+  // (Each material's plain meshes, in the nodes' order: the node and
+  // its place in the tile.)
+  final groups = <int, List<(int, Matrix4)>>{};
+  void walk(int i, Matrix4 parent, bool free, int depth) {
+    final n = nodes[i];
+    var at = parent, open = free;
+    if (i != root) {
+      if (n['matrix'] != null || n['scale'] != null) open = false;
+      final t = (n['translation'] as List?)?.cast<num>();
+      final r = (n['rotation'] as List?)?.cast<num>();
+      at =
+          parent *
+          Matrix4.compose(
+            t == null
+                ? Vector3.zero()
+                : Vector3(t[0].toDouble(), t[1].toDouble(), t[2].toDouble()),
+            r == null
+                ? Quaternion.identity()
+                : Quaternion(
+                    r[0].toDouble(),
+                    r[1].toDouble(),
+                    r[2].toDouble(),
+                    r[3].toDouble(),
+                  ),
+            Vector3.all(1),
+          );
+      if (named.contains(n['name'])) open = false;
+      final e = n['extras'] as Map?;
+      if (e?['visible'] == false || n['extensions'] != null) open = false;
+      // (An object with states, a switch or logic of its own: a lamp, a
+      // door, a machine. A game works it as a whole.)
+      bool some(Object? v) =>
+          v != null && !(v is Map && v.isEmpty) && !(v is List && v.isEmpty);
+      if (e != null &&
+          e.containsKey('object') &&
+          (some(e['logic']) ||
+              some(e['switch']) ||
+              some(e['flags']) ||
+              some(e['states']))) {
+        open = false;
+      }
+      // (A thing's own node has its data; a node inside it with data
+      // of its own is a part a game may switch.)
+      // (But a building's wing: a building in it.)
+      if (depth > 1 && !plain(n) && e?.containsKey('building') != true) {
+        open = false;
+      }
+    }
+    if (n['mesh'] case final int m when open && plain(n) && n['skin'] == null) {
+      final ps = (meshes[m]['primitives']! as List).cast<Map>();
+      if (ps.length == 1) {
+        final p = ps.single;
+        final a = (p['attributes']! as Map).cast<String, int>();
+        final material = p['material'];
+        if ((p['mode'] ?? 4) == 4 &&
+            p['targets'] == null &&
+            p['indices'] is int &&
+            material is int &&
+            materials[material]['alphaMode'] == null &&
+            materials[material]['extras'] == null &&
+            a.length == 4 &&
+            a.containsKey('POSITION') &&
+            a.containsKey('NORMAL') &&
+            a.containsKey('TEXCOORD_0') &&
+            a.containsKey('COLOR_0') &&
+            fits(a['POSITION']!, 5126, 'VEC3') &&
+            fits(a['NORMAL']!, 5126, 'VEC3') &&
+            fits(a['TEXCOORD_0']!, 5126, 'VEC2') &&
+            fits(a['COLOR_0']!, 5123, 'VEC4') &&
+            (fits(p['indices'] as int, 5123, 'SCALAR') ||
+                fits(p['indices'] as int, 5125, 'SCALAR'))) {
+          (groups[material] ??= []).add((i, at));
+        }
+      }
+    }
+    for (final c in ((n['children'] as List?) ?? const []).cast<int>()) {
+      walk(c, at, open, depth + 1);
+    }
+  }
+
+  walk(root, Matrix4.identity(), true, 0);
+  groups.removeWhere((_, list) => list.length < 2);
+  if (groups.isEmpty) return glb;
+
+  // The merged meshes' lists.
+  final added = <(Map<String, Object?>, Uint8List, int)>[];
+  int accessor(
+    Uint8List bytes,
+    int component,
+    String type,
+    int count,
+    int target, [
+    Map<String, Object?> more = const {},
+  ]) {
+    added.add((
+      {'componentType': component, 'count': count, 'type': type, ...more},
+      bytes,
+      target,
+    ));
+    return accessors.length + added.length - 1;
+  }
+
+  final rootKids = (nodes[root]['children']! as List).cast<int>().toList();
+  final mergedNames = <String>[];
+  var k = 0;
+  for (final e in groups.entries) {
+    final pos = <double>[], nrm = <double>[], uv = <double>[];
+    final col = BytesBuilder(copy: false);
+    final idx = <int>[];
+    final name = 'merged_${k++}';
+    for (final (i, at) in e.value) {
+      final p =
+          ((meshes[nodes[i]['mesh']! as int]['primitives']! as List).single
+              as Map);
+      final a = (p['attributes']! as Map).cast<String, int>();
+      // (Copies: a list may not start on its numbers' boundary.)
+      Float32List floats(int acc) => Float32List.sublistView(
+        Uint8List.fromList(_accessorBytes(json, bin, acc)),
+      );
+      final ps = floats(a['POSITION']!), ns = floats(a['NORMAL']!);
+      final base = pos.length ~/ 3;
+      final still = at.isIdentity();
+      final turn = at.getRotation();
+      for (var v = 0; v + 2 < ps.length; v += 3) {
+        if (still) {
+          pos.addAll([ps[v], ps[v + 1], ps[v + 2]]);
+          nrm.addAll([ns[v], ns[v + 1], ns[v + 2]]);
+          continue;
+        }
+        final w = at.transformed3(Vector3(ps[v], ps[v + 1], ps[v + 2]));
+        final d = turn.transformed(Vector3(ns[v], ns[v + 1], ns[v + 2]));
+        pos.addAll([w.x, w.y, w.z]);
+        nrm.addAll([d.x, d.y, d.z]);
+      }
+      uv.addAll(floats(a['TEXCOORD_0']!));
+      col.add(_accessorBytes(json, bin, a['COLOR_0']!));
+      final ia = p['indices']! as int;
+      final ib = Uint8List.fromList(_accessorBytes(json, bin, ia));
+      final own = accessors[ia]['componentType'] == 5125
+          ? Uint32List.sublistView(ib)
+          : Uint16List.sublistView(ib);
+      for (final v in own) {
+        idx.add(base + v);
+      }
+      nodes[i]
+        ..remove('mesh')
+        ..['extras'] = {'mergedInto': name};
+    }
+    final n = pos.length ~/ 3;
+    final positions = Float32List.fromList(pos);
+    final lo = [double.infinity, double.infinity, double.infinity];
+    final hi = [-double.infinity, -double.infinity, -double.infinity];
+    for (var v = 0; v < positions.length; v++) {
+      lo[v % 3] = math.min(lo[v % 3], positions[v]);
+      hi[v % 3] = math.max(hi[v % 3], positions[v]);
+    }
+    Uint8List bytes(TypedData d) => Uint8List.sublistView(d);
+    final wide = n > 65535;
+    meshes.add({
+      'name': name,
+      'primitives': [
+        {
+          'attributes': {
+            'POSITION': accessor(bytes(positions), 5126, 'VEC3', n, 34962, {
+              'min': lo,
+              'max': hi,
+            }),
+            'NORMAL': accessor(
+              bytes(Float32List.fromList(nrm)),
+              5126,
+              'VEC3',
+              n,
+              34962,
+            ),
+            'TEXCOORD_0': accessor(
+              bytes(Float32List.fromList(uv)),
+              5126,
+              'VEC2',
+              n,
+              34962,
+            ),
+            'COLOR_0': accessor(col.toBytes(), 5123, 'VEC4', n, 34962, {
+              'normalized': true,
+            }),
+          },
+          'indices': accessor(
+            bytes(wide ? Uint32List.fromList(idx) : Uint16List.fromList(idx)),
+            wide ? 5125 : 5123,
+            'SCALAR',
+            idx.length,
+            34963,
+          ),
+          'material': e.key,
+        },
+      ],
+    });
+    nodes.add({
+      'name': name,
+      'mesh': meshes.length - 1,
+      'extras': {
+        'merged': true,
+        'material': materials[e.key]['name'],
+        'nodes': e.value.length,
+      },
+    });
+    rootKids.add(nodes.length - 1);
+    mergedNames.add(name);
+  }
+  nodes[root]['children'] = rootKids;
+
+  // The file again with only the lists still used: the meshes a node
+  // has, their lists, the views those and the pictures are in.
+  final meshAt = <int, int>{};
+  for (final n in nodes) {
+    if (n['mesh'] case final int m) n['mesh'] = meshAt[m] ??= meshAt.length;
+  }
+  final keptMeshes = List<Map<String, Object?>>.filled(meshAt.length, const {});
+  meshAt.forEach((from, to) => keptMeshes[to] = meshes[from]);
+  final accAt = <int, int>{};
+  for (final m in keptMeshes) {
+    for (final p in (m['primitives']! as List).cast<Map>()) {
+      final a = p['attributes']! as Map;
+      for (final key in a.keys.toList()) {
+        a[key] = accAt[a[key] as int] ??= accAt.length;
+      }
+      if (p['indices'] case final int i) {
+        p['indices'] = accAt[i] ??= accAt.length;
+      }
+    }
+  }
+  final out = BytesBuilder(copy: false);
+  final newViews = <Map<String, Object?>>[];
+  int view(Uint8List bytes, Map<String, Object?> more) {
+    if (out.length % 4 != 0) out.add(Uint8List(4 - out.length % 4));
+    newViews.add({
+      'buffer': 0,
+      'byteOffset': out.length,
+      'byteLength': bytes.length,
+      ...more,
+    });
+    out.add(bytes);
+    return newViews.length - 1;
+  }
+
+  final viewAt = <int, int>{};
+  int oldView(int v) => viewAt[v] ??= () {
+    final old = views[v];
+    final from = old['byteOffset'] as int? ?? 0;
+    return view(
+      Uint8List.sublistView(bin, from, from + (old['byteLength']! as int)),
+      {...old}
+        ..remove('buffer')
+        ..remove('byteOffset')
+        ..remove('byteLength'),
+    );
+  }();
+  final newAccessors = List<Map<String, Object?>>.filled(
+    accAt.length,
+    const {},
+  );
+  for (final e
+      in accAt.entries.toList()..sort((a, b) => a.value.compareTo(b.value))) {
+    if (e.key < accessors.length) {
+      final a = {...accessors[e.key]};
+      if (a['bufferView'] case final int v) a['bufferView'] = oldView(v);
+      newAccessors[e.value] = a;
+    } else {
+      final (a, bytes, target) = added[e.key - accessors.length];
+      newAccessors[e.value] = {
+        'bufferView': view(bytes, {'target': target}),
+        ...a,
+      };
+    }
+  }
+  for (final i in ((json['images'] as List?) ?? const []).cast<Map>()) {
+    if (i['bufferView'] case final int v) i['bufferView'] = oldView(v);
+  }
+  json['meshes'] = keptMeshes;
+  json['accessors'] = newAccessors;
+  json['bufferViews'] = newViews;
+  final bytes = out.toBytes();
+  json['buffers'] = [
+    {'byteLength': bytes.length},
+  ];
+  (json['extras']! as Map)['merged'] = mergedNames;
+  return _packGlb(json, bytes);
 }

@@ -6,19 +6,23 @@ import 'dart:typed_data';
 
 import 'package:room_kit/room_kit.dart';
 
-/// A world's files in memory, by their paths.
+/// A world's files in memory, by their paths. [merge] false (the tests
+/// of how an area is cut look at each of its nodes): every mesh on its
+/// own node.
 class WorldFiles {
   WorldFiles(
     RoomDesign d, {
     int tileSize = worldTileSize,
     List<String>? times,
     bool weatherApart = true,
+    bool merge = false,
   }) {
     map = exportRoomWorld(
       d,
       tileSize: tileSize,
       times: times,
       weatherApart: weatherApart,
+      merge: merge,
       write: (path, bytes) {
         if (files.containsKey(path)) throw StateError('$path written twice');
         files[path] = bytes;

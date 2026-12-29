@@ -17,6 +17,7 @@
 // metres: every tile it touches).
 // Several runs at once, each its share of the tiles: PART=1/3, PART=2/3,
 // PART=3/3 into the same folder, then JOIN=1 for the map.
+// MERGE=false: every mesh of a tile on its own node.
 // STEPS=1: prints how long each step of each tile took.
 // ignore_for_file: avoid_print
 import 'dart:convert';
@@ -129,6 +130,7 @@ void main() {
       only: only,
       part: part,
       join: join,
+      merge: const bool.fromEnvironment('MERGE', defaultValue: true),
       progress: (doing) {
         if (!doing.contains('/') && !doing.startsWith('tile ')) {
           print('${sw.elapsed.inSeconds}s $doing');

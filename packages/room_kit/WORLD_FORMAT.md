@@ -153,6 +153,33 @@ A .glb with no nodes. Its buffer holds only the lists that differ. In `extras`:
 - To blend two times, mix the two `COLOR_0` lists per vertex, and mix the map
   file's `timeOfDay` numbers, as an area already does.
 
+## One mesh for a material
+
+In a tile, the plain meshes that share a material are one mesh: node
+`merged_<n>` under the root (`extras: {merged: true, material, nodes}`), its
+corners in the tile's own metres, the same triangles with the very same
+`COLOR_0`, picture places and normals. The file's `extras.merged` lists these
+nodes. A node whose mesh went into one is still there, with its name, place
+and children, no mesh, and `extras.mergedInto: "merged_<n>"`.
+
+Never merged, so a game can still find, switch, move or order them:
+
+- a mesh whose node has extras of its own: a ground layer (the land, streets,
+  road paint, water, shadows), a lit twin, a glow part and its dark copy, a halo,
+  a building's lit windows and screens, a door, a look of an object;
+- anything hidden, or under a node with such data;
+- everything under a node that one of the tile's lists names (`breakables`,
+  `ramps`, `linings`, `marks`, ...);
+- everything under an object that has `logic`, a `switch`, `flags` or `states`
+  (a lamp, a tree with two looks);
+- a mesh in a see-through material, and a material's only mesh.
+
+So what merges is mostly buildings' walls and roofs and plain props. A tile is
+merged the same way at every time, so its time files fit it. An object or a
+building whose meshes were merged cannot be moved or hidden on its own:
+`exportRoomWorld(..., merge: false)` (the tool: `MERGE=false`) keeps every mesh on
+its own node, as an area's file has them.
+
 ## A tile's wet weather file: `tiles/<col>_<row>.wet.glb`
 
 A street's wet film (`<street>_shine`) and the puddles (`puddle_<n>` with its

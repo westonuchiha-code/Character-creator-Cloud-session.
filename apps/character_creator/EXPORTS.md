@@ -9048,6 +9048,10 @@ for only some of the other times.)
   (`tiles/<col>_<row>.wet.glb`, with its own times' files; the map's tile entry
   `weather.wet`): a game with rain loads it with the tile, a game without
   leaves it.
+- In a tile the plain meshes that share a material are one mesh
+  (`merged_<n>`; walls, roofs, plain props), for fewer draws; what a game
+  finds, switches or moves stays on its own node. `MERGE=false` leaves every mesh
+  on its own node.
 - A world past 100 m a side (up to about 2 km) is exported a tile at a time
   and never built whole. Part of it again after a change: `TILES=2_1,3_1` or
   `RECT=x0,z0,x1,z1` into the same folder. Several runs at once: `PART=1/3`,
