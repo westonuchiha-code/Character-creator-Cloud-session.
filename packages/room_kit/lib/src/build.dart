@@ -17,7 +17,7 @@ import 'dart:ui' as ui;
 import 'package:character_kit/facet.dart' show FacetLook;
 import 'package:engine3d/engine3d.dart';
 import 'package:item_kit/item_kit.dart' show ItemModel;
-import 'package:landscape/landscape.dart' show noise;
+import 'package:landscape/landscape.dart' show mixColor, noise;
 
 import 'catalogue.dart';
 import 'colourways.dart';
@@ -27,6 +27,7 @@ import 'wet_ground.dart';
 import 'ground_edges.dart';
 import 'ground_variety.dart';
 import 'night_art.dart';
+import 'pack_art.dart' show to15;
 import 'shadow_art.dart';
 import 'nature_photos.dart'
     show
@@ -75,6 +76,7 @@ part 'rough_build.dart';
 part 'snow_build.dart';
 part 'street_build.dart';
 part 'track_build.dart';
+part 'sky_track_build.dart';
 part 'wire_build.dart';
 part 'terrain_build.dart';
 part 'sky_build.dart';
@@ -3244,6 +3246,12 @@ Future<RoomView> instantiateRoom(RoomModel m) async {
     clear: Clear.glass,
     doubleSided: true,
     name: 'glass',
+  );
+  // (A race track's see-through deck.)
+  surfaces[trackClearMaterial] = Surface(
+    clear: trackClear,
+    doubleSided: true,
+    name: trackClearMaterial,
   );
   surfaces['clear'] = Surface(
     clear: Clear.plastic,

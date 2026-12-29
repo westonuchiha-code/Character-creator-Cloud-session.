@@ -261,6 +261,7 @@ Uint8List exportRoomModelGlb(
         (name.contains(':') ||
             name == 'backdrop' ||
             name == 'dim' ||
+            name == trackClearMaterial ||
             name == haloMaterial ||
             name == wetShineMaterial ||
             name == skyMaterial ||
@@ -858,17 +859,30 @@ Uint8List exportRoomModelGlb(
       'pbrMetallicRoughness': {
         if (tex >= 0) 'baseColorTexture': {'index': tex},
         if (name == 'glass') 'baseColorFactor': [1, 1, 1, 0.35],
+        if (name == trackClearMaterial)
+          'baseColorFactor': [1, 1, 1, trackClearAlpha],
         if (dim) 'baseColorFactor': [roomGlbDim, roomGlbDim, roomGlbDim, 1],
         'metallicFactor': 0,
         'roughnessFactor': 1,
       },
       'extensions': {'KHR_materials_unlit': <String, Object?>{}},
       if (name == 'glass' ||
+          name == trackClearMaterial ||
           name == haloMaterial ||
           name == wetShineMaterial ||
           name == skyGlowMaterial ||
           name == shadowMaterial)
         'alphaMode': 'BLEND',
+      // (A race track's see-through deck, as engine3d draws it.)
+      if (name == trackClearMaterial)
+        'extras': {
+          'clear': {
+            'tint': trackClear.tint,
+            'cover': trackClear.cover,
+            'edge': trackClear.edge,
+            'shine': trackClear.shine,
+          },
+        },
       // (A shadow: what is under it multiplied by its picture, as
       // engine3d's clear surfaces filter; white changes nothing.)
       if (name == shadowMaterial)
@@ -882,6 +896,7 @@ Uint8List exportRoomModelGlb(
           'blend': 'multiply',
         },
       if (name == 'glass' ||
+          name == trackClearMaterial ||
           name == 'backdrop' ||
           name == haloMaterial ||
           name == skyMaterial ||

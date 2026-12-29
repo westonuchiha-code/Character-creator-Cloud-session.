@@ -322,6 +322,8 @@ void _edgeParts(
     for (var i = 0; i + 1 < n + (l.joined ? 1 : 0); i++) {
       final a = q[i], b = q[(i + 1) % n];
       if (a.gap || b.gap) continue;
+      // (Up in the air: nothing under it.)
+      if (a.float || b.float) continue;
       final kerbs =
           a.piece >= 0 &&
           t.pieces[a.piece].kind == TrackPieceKind.curve &&

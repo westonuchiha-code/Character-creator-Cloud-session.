@@ -99,6 +99,7 @@ class TrackPiece {
     this.boost = false,
     this.left,
     this.right,
+    this.floats,
   });
 
   final TrackPieceKind kind;
@@ -130,6 +131,9 @@ class TrackPiece {
 
   /// The barrier along its left and right side (null: the track's own).
   final TrackSide? left, right;
+
+  /// Whether it leaves the ground (null: as the track, sky_tracks.dart).
+  final bool? floats;
 
   static const minLength = 4.0, maxLength = 60.0;
   static const minRadius = 6.0, maxRadius = 60.0;
@@ -180,6 +184,7 @@ class TrackPiece {
     bool? boost,
     TrackSide? Function()? left,
     TrackSide? Function()? right,
+    bool? Function()? floats,
   }) => TrackPiece(
     kind: kind ?? this.kind,
     length: length ?? this.length,
@@ -192,6 +197,7 @@ class TrackPiece {
     boost: boost ?? this.boost,
     left: left == null ? this.left : left(),
     right: right == null ? this.right : right(),
+    floats: floats == null ? this.floats : floats(),
   );
 
   /// Its sizes kept within their limits.
@@ -232,6 +238,7 @@ class TrackPiece {
     if (boost) 'boost': true,
     if (left != null) 'left': left!.name,
     if (right != null) 'right': right!.name,
+    'floats': ?floats,
   };
 
   static TrackPiece? fromJson(Object? j) {
@@ -255,6 +262,7 @@ class TrackPiece {
       boost: j['boost'] == true,
       left: side(j['left']),
       right: side(j['right']),
+      floats: j['floats'] is bool ? j['floats'] as bool : null,
     ).fitted;
   }
 
@@ -271,7 +279,8 @@ class TrackPiece {
       other.width == width &&
       other.boost == boost &&
       other.left == left &&
-      other.right == right;
+      other.right == right &&
+      other.floats == floats;
 
   @override
   int get hashCode => Object.hash(
@@ -286,6 +295,7 @@ class TrackPiece {
     boost,
     left,
     right,
+    floats,
   );
 }
 
@@ -309,6 +319,8 @@ class RoomTrack {
     this.laps = 3,
     this.grid = 8,
     this.pieces = const [],
+    this.floats = false,
+    this.sky = const TrackSky(),
   });
   final String id;
 
@@ -350,6 +362,15 @@ class RoomTrack {
   final int grid;
   final List<TrackPiece> pieces;
 
+  /// Whether its pieces leave the ground (each may say otherwise), and
+  /// how what floats is made (sky_tracks.dart).
+  final bool floats;
+  final TrackSky sky;
+
+  /// Whether piece [i] floats, and whether any does.
+  bool pieceFloats(int i) => pieces[i].floats ?? floats;
+  bool get anyFloats => pieces.any((p) => p.floats ?? floats);
+
   static const minWidth = 4.0, maxWidth = 20.0;
   static const maxPieces = 48, maxLaps = 99, maxGrid = 16;
 
@@ -375,6 +396,8 @@ class RoomTrack {
     int? laps,
     int? grid,
     List<TrackPiece>? pieces,
+    bool? floats,
+    TrackSky? sky,
   }) => RoomTrack(
     id: id ?? this.id,
     x: x ?? this.x,
@@ -393,6 +416,8 @@ class RoomTrack {
     laps: laps ?? this.laps,
     grid: grid ?? this.grid,
     pieces: pieces ?? this.pieces,
+    floats: floats ?? this.floats,
+    sky: sky ?? this.sky,
   );
 
   /// Its sizes kept within their limits, at most [maxPieces] pieces.
@@ -402,6 +427,7 @@ class RoomTrack {
     laps: laps.clamp(1, maxLaps),
     grid: grid.clamp(0, maxGrid),
     pieces: [for (final p in pieces.take(maxPieces)) p.fitted],
+    sky: sky.fitted,
   );
 
   /// Kept inside [d] (its start), fitted.
@@ -426,6 +452,8 @@ class RoomTrack {
     'laps': laps,
     'grid': grid,
     'pieces': [for (final p in pieces) p.toJson()],
+    if (floats) 'floats': true,
+    if (sky != const TrackSky()) 'sky': sky.toJson(),
   };
 
   static RoomTrack? fromJson(Object? j) {
@@ -455,6 +483,8 @@ class RoomTrack {
         if (j['pieces'] is List)
           for (final p in j['pieces'] as List) ?TrackPiece.fromJson(p),
       ],
+      floats: j['floats'] == true,
+      sky: TrackSky.fromJson(j['sky']),
     ).fitted;
   }
 
@@ -477,6 +507,8 @@ class RoomTrack {
         other.closed != closed ||
         other.laps != laps ||
         other.grid != grid ||
+        other.floats != floats ||
+        other.sky != sky ||
         other.pieces.length != pieces.length) {
       return false;
     }
@@ -505,6 +537,8 @@ class RoomTrack {
     laps,
     grid,
     Object.hashAll(pieces),
+    floats,
+    sky,
   );
 }
 
@@ -549,6 +583,12 @@ class TrackSample {
   final int piece;
   double base = 0, lift = 0, bank = 0;
   bool gap = false, boost = false;
+
+  /// Whether it floats (sky_tracks.dart: [base] is then the deck's own
+  /// height), the land under it, and how far the land still meets it (1
+  /// on the ground, 0 where it is in the air).
+  bool float = false;
+  double land = 0, hold = 1;
 
   /// The way to its right (level).
   (double, double) get right => (-fz, fx);
@@ -723,6 +763,9 @@ class TrackLine {
     final pieces = track.pieces;
     var lift = 0.0;
     for (final (i, p) in pieces.indexed) {
+      // (A floating piece runs on its own height: only a jump lifts it.)
+      final floats = track.pieceFloats(i);
+      if (floats) lift = 0;
       for (final q in samples) {
         if (q.piece != i) continue;
         final f = q.t;
@@ -741,10 +784,13 @@ class TrackLine {
           q.lift = lift + p.rise * _ease(f);
         }
       }
-      if (p.kind != TrackPieceKind.jump) lift += p.rise;
+      if (p.kind != TrackPieceKind.jump && !floats) lift += p.rise;
     }
     // (A loop comes back down to where it started over its last piece.)
-    if (loop && lift.abs() > 1e-6 && pieces.isNotEmpty) {
+    if (loop &&
+        lift.abs() > 1e-6 &&
+        pieces.isNotEmpty &&
+        !track.pieceFloats(0)) {
       final lastPiece = pieces.length - 1;
       for (final q in samples) {
         if (q.piece == lastPiece) q.lift -= lift * _ease(q.t);
@@ -753,6 +799,7 @@ class TrackLine {
     for (final q in samples) {
       if (q.lift < 0) q.lift = 0;
     }
+    if (track.anyFloats) layFloating(this);
     // The banking: each curve's own, easing in from where it joins (level
     // from a straight or a jump: they lie flat; half way to a curve next
     // to it) and out again over its first and last few metres
@@ -894,6 +941,9 @@ class TrackLine {
     _reach = widest / 2 + trackShoulder + 1.5;
     for (var i = 0; i + 1 < samples.length + (joined ? 1 : 0); i++) {
       final a = samples[i], b = samples[(i + 1) % samples.length];
+      // (Up in the air: the land and what stands on it know nothing of
+      // it.)
+      if (a.hold == 0 || b.hold == 0) continue;
       final x0 = ((math.min(a.x, b.x) - _reach) / _cell).floor();
       final x1 = ((math.max(a.x, b.x) + _reach) / _cell).floor();
       final z0 = ((math.min(a.z, b.z) - _reach) / _cell).floor();
@@ -981,11 +1031,26 @@ class TrackLine {
     if (n == null) return null;
     final (w, base, _, _) = _between(n.i, n.f, n.o);
     final out = n.o.abs() - (w / 2 + trackShoulder + 0.3);
+    final qa = samples[n.i], qb = samples[(n.i + 1) % samples.length];
+    final hold = qa.hold + (qb.hold - qa.hold) * n.f;
+    if (hold < 1) return _landIn(soil, base, out, hold);
     if (out <= 0) return base;
     final bank = ((base - soil).abs() * 1.6 + 0.6).clamp(1.0, 10.0);
     if (out >= bank || out > _reach) return null;
     final t = out / bank;
     return soil + (base - soil) * (1 - t * t * (3 - 2 * t));
+  }
+
+  /// The land where a floating stretch leaves the ground ([hold] of the
+  /// way still on it; its height [base]; [out] metres past its side):
+  /// eased from the track's height back to its own, never over the deck.
+  double? _landIn(double soil, double base, double out, double hold) {
+    final bank = ((base - soil).abs() * 1.6 + 0.6).clamp(1.0, 10.0);
+    if (out >= bank || out > _reach) return null;
+    final t = (out / bank).clamp(0.0, 1.0);
+    final h = soil + (base - soil) * hold;
+    final under = math.min(h, base);
+    return soil + (under - soil) * (1 - t * t * (3 - 2 * t));
   }
 
   /// The point [s] metres along it (wrapping round a joined loop): the
@@ -1030,7 +1095,10 @@ class TrackLine {
       ..lift = l(a.lift, b.lift)
       ..bank = l(a.bank, b.bank)
       ..gap = (a.gap && b.gap) || (a.gap && f < 1) || (b.gap && f > 0)
-      ..boost = a.boost && b.boost;
+      ..boost = a.boost && b.boost
+      ..float = b.float || (a.float && f < 1e-9)
+      ..land = l(a.land, b.land)
+      ..hold = l(a.hold, b.hold);
   }
 }
 
@@ -1100,7 +1168,7 @@ String? trackProblem(RoomDesign d, RoomTrack t) {
           'track narrower).';
     }
   }
-  return null;
+  return skyTrackProblem(l);
 }
 
 // ------------------------------------------------------------ game data
@@ -1204,6 +1272,7 @@ Map<String, Object?> trackGameData(TrackLine l, {String? skidSet}) {
       'position': _p3(x, y, z),
       'forward': _dir(q.fx, q.fz),
       'yaw': _yaw(q.fx, q.fz),
+      if (q.float) 'fallY': round4(y - skyFall),
     });
   }
 
@@ -1371,6 +1440,7 @@ Map<String, Object?> trackGameData(TrackLine l, {String? skidSet}) {
     'boostZones': boosts,
     'rampZones': ramps,
     'barriers': barriers,
+    'sky': ?skyTrackData(l),
     'pieces': [
       for (final (i, (a, e)) in l.pieceSpans.indexed)
         {
