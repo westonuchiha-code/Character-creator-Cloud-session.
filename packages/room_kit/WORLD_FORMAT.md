@@ -43,14 +43,20 @@ points, normals, colours and ground pictures, and nothing has to be matched.
     "streets": ["<id>", ...], "neighbours": {"left": "1_1", "right": "3_1", "back": "2_0", "front": "2_2"}
   }],
   "roads": [...],                      // an area's extras.roads, for the whole world, in world metres
-  "skidMarks": {...},                  // an area's extras.skidMarks, once for the world; its pictures are in pictures/
-  "backdrop": {"file": "backdrop.glb"}, "sky": {"file": "sky.glb"}   // once for the world, never per tile
+  "skidMarks": {...},                  // an area's extras.skidMarks, once for the world, without `terrain`; each set has `file: "<hash>.png"` (in pictures/) in place of `suffix`
+  // once for the world, never per tile; the sky file's extras keep `skyThings`
+  "backdrop": {"file": "backdrop.glb", "bytes": n, "triangles": n, "pictures": [...], "times": {"dusk": {"file": ..., "bytes": n}, ...}},
+  "sky": {"file": "sky.glb", ...the same}
 }
 ```
 
 - `far` and each entry of `times` have a `pictures` list of their own when they
   use a picture the tile's list doesn't have.
-- `skidMarks` is only here: a tile's `extras` leave it out, like `roads`.
+- `skidMarks` is only here: a tile's `extras` leave it out, like `roads`, but keep
+  `skidTerrain: {grounds, sets, grid}` beside their `terrain` (an area's
+  `skidMarks.terrain`, in the tile's own squares).
+- The keys of `times` are the names in `timeOfDay.looks`, and `dawn.lightsoff`. The
+  time a file itself shows has no entry.
 - `roads` is one network. A lane's `points` run on across tiles without a
   break: there is no join to make and no end at an edge. `open` ends are only
   where a road leaves the whole world.
@@ -83,8 +89,13 @@ A .glb with no nodes. Its buffer holds only the lists that differ. In `extras`:
 
 - `replace`: accessor `accessor` of the tile's own .glb takes the data of
   accessor `with` of this file. Same count and type: nearly always `COLOR_0`.
+- Two meshes share a colour list in a tile only when they are equal at EVERY time
+  (else `replace` could not tell them apart).
 - `set`: a JSON Pointer into the tile's own glTF JSON, and its new value.
-  `null` as the value takes the member away.
+  `null` as the value takes an object's member away (nothing is ever set to
+  JSON null). An index equal to the array's length adds to it; an array that gets
+  shorter is set whole. A light that switches shows as entries on its nodes'
+  `extras.visible` / `KHR_node_visibility`.
 - Tile + this = that time's full file, value for value (a test holds it to that).
 - To blend two times, mix the two `COLOR_0` lists per vertex, and mix the map
   file's `timeOfDay` numbers, as an area already does.
