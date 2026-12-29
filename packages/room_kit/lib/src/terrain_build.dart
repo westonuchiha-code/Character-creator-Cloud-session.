@@ -31,72 +31,17 @@ const terrainSortBack = 1.0;
 /// ground, `ground_ID` for the rest), the blended chunks
 /// (`terrain_I_J`, material `terrain:I_J`) and the banks round
 /// the edge ('terrain_edge'). Adds the pictures it uses to [textures]
-/// (all but the base ground's 'floor').
+/// (all but the base ground's 'floor'). [only]: just its chunks.
 List<RoomPart> _terrainParts(
   RoomDesign d,
   RoomTerrain t,
-  Map<String, (RoomFinish, Uint32List)> textures,
-) {
-  final nx = t.nx, nz = t.nz, np = nx * nz;
+  Map<String, (RoomFinish, Uint32List)> textures, [
+  RoomRegion? only,
+]) {
+  final (ids, w) = _weights[d.land] ??= _groundWeights(d, t);
+  final nx = t.nx, nz = t.nz;
   final sx = d.widthM / (nx - 1), sz = d.depthM / (nz - 1);
   final hw = d.widthM / 2, hd = d.depthM / 2;
-  // The grounds, each once (the base first), and each point's weights.
-  final ids = <String>[d.floor];
-  final layerOf = <int>[];
-  for (final g in t.grounds) {
-    var k = ids.indexOf(g);
-    if (k < 0) {
-      ids.add(g);
-      k = ids.length - 1;
-    }
-    layerOf.add(k);
-  }
-  final w = List.generate(ids.length, (_) => Uint8List(np));
-  for (var p = 0; p < np; p++) {
-    var rest = 255;
-    for (var l = 0; l < t.grounds.length; l++) {
-      final v = t.paint[l * np + p];
-      w[layerOf[l]][p] = math.min(255, w[layerOf[l]][p] + v);
-      rest -= v;
-    }
-    w[0][p] = math.min(255, w[0][p] + math.max(0, rest));
-  }
-  // (Each water's shore painted out from its edge, over the paint, in
-  // its shore's ground, then its wet band over that: water.dart.)
-  for (final (ws, shore, beach) in [
-    for (final ws in waterShapesOf(d)) ...[
-      (ws, ws.water.shore, ws.water.beach),
-      (ws, RoomWater.wetGround, ws.water.wet),
-    ],
-  ]) {
-    if (shore.isEmpty || beach <= 0) continue;
-    var k = ids.indexOf(shore);
-    if (k < 0) {
-      ids.add(shore);
-      w.add(Uint8List(np));
-      k = ids.length - 1;
-    }
-    final i0 = math.max(0, ((ws.x0 + hw) / sx).floor());
-    final i1 = math.min(nx - 1, ((ws.x1 + hw) / sx).ceil());
-    final j0 = math.max(0, ((ws.z0 + hd) / sz).floor());
-    final j1 = math.min(nz - 1, ((ws.z1 + hd) / sz).ceil());
-    for (var j = j0; j <= j1; j++) {
-      for (var i = i0; i <= i1; i++) {
-        final p = j * nx + i;
-        final o = ws.at(i * sx - hw, j * sz - hd).$1;
-        final v = ((beach + 0.5 - o) / 1.0).clamp(0.0, 1.0);
-        final target = (v * 255).round();
-        if (target <= w[k][p]) continue;
-        // (The other grounds share what is left as they did.)
-        final others = 255 - w[k][p], rest = 255 - target;
-        for (var l = 0; l < w.length; l++) {
-          if (l == k) continue;
-          w[l][p] = others <= 0 ? 0 : (w[l][p] * rest / others).round();
-        }
-        w[k][p] = target;
-      }
-    }
-  }
   final finishes = [for (final id in ids) _groundOr(d, id)];
   final sheets = [for (final f in finishes) f.pixels()];
 
@@ -110,18 +55,47 @@ List<RoomPart> _terrainParts(
       d.paths.isNotEmpty ||
       levelledPatches(d).isNotEmpty ||
       buildingPadsOf(d).isNotEmpty;
-  double h(int i, int j) => graded
-      ? soilAtGrid(
-          d,
-          i.clamp(0, nx - 1) / (nx - 1) * d.width,
-          j.clamp(0, nz - 1) / (nz - 1) * d.depth,
-        )
-      : t.at(i, j);
+  // (Which chunks, and their points: all of them, or [only]'s.)
+  int chunk(double at, double size, int most, {required bool end}) =>
+      (end ? (at / size - 1e-6).ceil() : (at / size + 1e-6).floor()).clamp(
+        0,
+        most,
+      );
+  final cx = ((nx - 1) / terrainChunk).ceil(),
+      cz = ((nz - 1) / terrainChunk).ceil();
+  final r = only ?? RoomRegion.of(d);
+  final ci0 = chunk(r.x0 + hw, terrainChunk * sx, cx, end: false);
+  final ci1 = chunk(r.x1 + hw, terrainChunk * sx, cx, end: true);
+  final cj0 = chunk(r.z0 + hd, terrainChunk * sz, cz, end: false);
+  final cj1 = chunk(r.z1 + hd, terrainChunk * sz, cz, end: true);
+  final pi0 = ci0 * terrainChunk, pi1 = math.min(nx - 1, ci1 * terrainChunk);
+  final pj0 = cj0 * terrainChunk, pj1 = math.min(nz - 1, cj1 * terrainChunk);
+  final row = math.max(0, pi1 - pi0 + 1);
+  final rows = math.max(0, pj1 - pj0 + 1), np = row * rows;
+  int at(int i, int j) => (j - pj0) * row + i - pi0;
+  // (The land at each of them and two round: each asked for once.)
+  final hi0 = math.max(0, pi0 - 2), hi1 = math.min(nx - 1, pi1 + 2);
+  final hj0 = math.max(0, pj0 - 2), hj1 = math.min(nz - 1, pj1 + 2);
+  final wide = math.max(0, hi1 - hi0 + 1), deep = math.max(0, hj1 - hj0 + 1);
+  final heights = Float64List(wide * deep);
+  for (var j = hj0, k = 0; j <= hj1; j++) {
+    for (var i = hi0; i <= hi1; i++) {
+      heights[k++] = graded
+          ? soilAtGrid(d, i / (nx - 1) * d.width, j / (nz - 1) * d.depth)
+          : t.at(i, j);
+    }
+  }
+  double h(int i, int j) {
+    final a = i < 0 ? 0 : (i >= nx ? nx - 1 : i);
+    final b = j < 0 ? 0 : (j >= nz ? nz - 1 : j);
+    return heights[(b - hj0) * wide + a - hi0];
+  }
+
   final pos = Float32List(np * 3), nor = Float32List(np * 3);
   final shade = Uint32List(np);
-  for (var j = 0; j < nz; j++) {
-    for (var i = 0; i < nx; i++) {
-      final p = j * nx + i;
+  for (var j = pj0; j <= pj1; j++) {
+    for (var i = pi0; i <= pi1; i++) {
+      final p = at(i, j);
       final y = h(i, j);
       pos
         ..[p * 3] = i * sx - hw
@@ -167,10 +141,8 @@ List<RoomPart> _terrainParts(
   final fine = terrainGraded(d) ? fineLandOf(d) : null;
   final tops = <int, _TerrainMesh>{};
   final parts = <RoomPart>[];
-  final cx = ((nx - 1) / terrainChunk).ceil(),
-      cz = ((nz - 1) / terrainChunk).ceil();
-  for (var cj = 0; cj < cz; cj++) {
-    for (var ci = 0; ci < cx; ci++) {
+  for (var cj = cj0; cj < cj1; cj++) {
+    for (var ci = ci0; ci < ci1; ci++) {
       final i0 = ci * terrainChunk, j0 = cj * terrainChunk;
       final i1 = math.min(nx - 1, i0 + terrainChunk);
       final j1 = math.min(nz - 1, j0 + terrainChunk);
@@ -192,7 +164,7 @@ List<RoomPart> _terrainParts(
           pos,
           nor,
           shade,
-          nx,
+          at,
           i0,
           i1,
           j0,
@@ -215,7 +187,7 @@ List<RoomPart> _terrainParts(
           pos,
           nor,
           shade,
-          nx,
+          at,
           i0,
           i1,
           j0,
@@ -373,10 +345,10 @@ List<RoomPart> _terrainParts(
 
   // (Each run goes the way that keeps its faces outward: checked by the
   // triangle's own normal in the test.)
-  side([for (var i = nx - 1; i >= 0; i--) i], 0, -1); // back
-  side([for (var i = 0; i < nx; i++) (nz - 1) * nx + i], 0, 1); // front
-  side([for (var j = 0; j < nz; j++) j * nx], -1, 0); // left
-  side([for (var j = nz - 1; j >= 0; j--) j * nx + nx - 1], 1, 0); // right
+  if (pj0 == 0) side([for (var i = pi1; i >= pi0; i--) at(i, 0)], 0, -1);
+  if (pj1 == nz - 1) side([for (var i = pi0; i <= pi1; i++) at(i, pj1)], 0, 1);
+  if (pi0 == 0) side([for (var j = pj0; j <= pj1; j++) at(0, j)], -1, 0);
+  if (pi1 == nx - 1) side([for (var j = pj1; j >= pj0; j--) at(pi1, j)], 1, 0);
   final bm = groundSideMaterial(d, bank);
   if (bm != 'floor') textures[bm] = (bf, bf.pixels());
   parts.add(
@@ -387,8 +359,76 @@ List<RoomPart> _terrainParts(
       extras: const {'ground': 'edge'},
     ),
   );
-  parts.addAll(_waterParts(d, t, textures));
+  parts.addAll(_waterParts(d, t, textures, only));
   return parts;
+}
+
+final _weights = Expando<(List<String>, List<Uint8List>)>();
+
+/// The grounds of terrain [t] (the base first) and how much of each lies
+/// at each of its points (0..255), its waters' shores painted out.
+(List<String>, List<Uint8List>) _groundWeights(RoomDesign d, RoomTerrain t) {
+  final nx = t.nx, nz = t.nz, np = nx * nz;
+  final sx = d.widthM / (nx - 1), sz = d.depthM / (nz - 1);
+  final hw = d.widthM / 2, hd = d.depthM / 2;
+  // The grounds, each once (the base first), and each point's weights.
+  final ids = <String>[d.floor];
+  final layerOf = <int>[];
+  for (final g in t.grounds) {
+    var k = ids.indexOf(g);
+    if (k < 0) {
+      ids.add(g);
+      k = ids.length - 1;
+    }
+    layerOf.add(k);
+  }
+  final w = List.generate(ids.length, (_) => Uint8List(np));
+  for (var p = 0; p < np; p++) {
+    var rest = 255;
+    for (var l = 0; l < t.grounds.length; l++) {
+      final v = t.paint[l * np + p];
+      w[layerOf[l]][p] = math.min(255, w[layerOf[l]][p] + v);
+      rest -= v;
+    }
+    w[0][p] = math.min(255, w[0][p] + math.max(0, rest));
+  }
+  // (Each water's shore painted out from its edge, over the paint, in
+  // its shore's ground, then its wet band over that: water.dart.)
+  for (final (ws, shore, beach) in [
+    for (final ws in waterShapesOf(d)) ...[
+      (ws, ws.water.shore, ws.water.beach),
+      (ws, RoomWater.wetGround, ws.water.wet),
+    ],
+  ]) {
+    if (shore.isEmpty || beach <= 0) continue;
+    var k = ids.indexOf(shore);
+    if (k < 0) {
+      ids.add(shore);
+      w.add(Uint8List(np));
+      k = ids.length - 1;
+    }
+    final i0 = math.max(0, ((ws.x0 + hw) / sx).floor());
+    final i1 = math.min(nx - 1, ((ws.x1 + hw) / sx).ceil());
+    final j0 = math.max(0, ((ws.z0 + hd) / sz).floor());
+    final j1 = math.min(nz - 1, ((ws.z1 + hd) / sz).ceil());
+    for (var j = j0; j <= j1; j++) {
+      for (var i = i0; i <= i1; i++) {
+        final p = j * nx + i;
+        final o = ws.at(i * sx - hw, j * sz - hd).$1;
+        final v = ((beach + 0.5 - o) / 1.0).clamp(0.0, 1.0);
+        final target = (v * 255).round();
+        if (target <= w[k][p]) continue;
+        // (The other grounds share what is left as they did.)
+        final others = 255 - w[k][p], rest = 255 - target;
+        for (var l = 0; l < w.length; l++) {
+          if (l == k) continue;
+          w[l][p] = others <= 0 ? 0 : (w[l][p] * rest / others).round();
+        }
+        w[k][p] = target;
+      }
+    }
+  }
+  return (ids, w);
 }
 
 /// [d]'s lakes and rivers (water.dart): each a part `water_<id>`, its
@@ -398,8 +438,9 @@ List<RoomPart> _terrainParts(
 List<RoomPart> _waterParts(
   RoomDesign d,
   RoomTerrain t,
-  Map<String, (RoomFinish, Uint32List)> textures,
-) {
+  Map<String, (RoomFinish, Uint32List)> textures, [
+  RoomRegion? only,
+]) {
   final shapes = waterShapesOf(d);
   if (shapes.isEmpty) return const [];
   final nx = t.nx, nz = t.nz;
@@ -409,14 +450,23 @@ List<RoomPart> _waterParts(
   final parts = <RoomPart>[];
   for (final ws in shapes) {
     final w = ws.water;
+    if (only != null && !only.touches(ws.x0, ws.z0, ws.x1, ws.z1)) continue;
     // (Frozen over: ice in its colour, material `water:ice_rrggbb`.)
     final f = w.frozen ? iceFinish(w.colour) : waterFinish(w.colour);
     final name = w.frozen ? 'water:${f.id}' : 'water:${f.id.substring(6)}';
     textures[name] = (f, f.pixels());
-    final i0 = math.max(0, ((ws.x0 + hw) / sx).floor());
-    final i1 = math.min(nx - 1, ((ws.x1 + hw) / sx).ceil());
-    final j0 = math.max(0, ((ws.z0 + hd) / sz).floor());
-    final j1 = math.min(nz - 1, ((ws.z1 + hd) / sz).ceil());
+    final b = only == null
+        ? RoomRegion(ws.x0, ws.z0, ws.x1, ws.z1)
+        : RoomRegion(
+            math.max(ws.x0, only.x0),
+            math.max(ws.z0, only.z0),
+            math.min(ws.x1, only.x1),
+            math.min(ws.z1, only.z1),
+          );
+    final i0 = math.max(0, ((b.x0 + hw) / sx).floor());
+    final i1 = math.min(nx - 1, ((b.x1 + hw) / sx).ceil());
+    final j0 = math.max(0, ((b.z0 + hd) / sz).floor());
+    final j1 = math.min(nz - 1, ((b.z1 + hd) / sz).ceil());
     if (i1 <= i0 || j1 <= j0) continue;
     final m = _TerrainMesh();
     final cols = i1 - i0 + 1;
@@ -474,7 +524,7 @@ List<RoomPart> _waterParts(
       ),
     );
     // (No surf on ice.)
-    if (w.foam && !w.frozen) parts.add(_foamPart(ws, textures));
+    if (w.foam && !w.frozen) parts.add(_foamPart(ws, textures, only));
   }
   return parts;
 }
@@ -487,8 +537,9 @@ List<RoomPart> _waterParts(
 /// material `foam:rrggbb` (foamFinish: thick at the shore, lace outward).
 RoomPart _foamPart(
   WaterShape ws,
-  Map<String, (RoomFinish, Uint32List)> textures,
-) {
+  Map<String, (RoomFinish, Uint32List)> textures, [
+  RoomRegion? only,
+]) {
   final w = ws.water;
   final f = foamFinish(w.colour);
   final name = 'foam:${f.id.substring(5)}';
@@ -547,6 +598,8 @@ RoomPart _foamPart(
     }
     for (var k = 0; k + 1 < run.length; k++) {
       final a = first + k * 2;
+      final p = run[k], q = run[k + 1];
+      if (only != null && !only.grown(2).touches(p.x, p.z, q.x, q.z)) continue;
       tri(a, a + 1, a + 2);
       tri(a + 2, a + 1, a + 3);
     }
@@ -675,12 +728,13 @@ double Function(double x, double z)? _landHidden(RoomDesign d) {
   double soil(double x, double z) => soilAtGrid(d, (x + hw) / c, (z + hd) / c);
   return (x, z) {
     var v = double.negativeInfinity;
-    if (net != null && !net.isEmpty) v = -net.paved(x, z) - 0.1;
+    if (net != null && !net.isEmpty) v = -net.paved(x, z, past: 0) - 0.1;
     // (Under a building: a little in from its walls.)
-    for (final b in blocks) {
+    for (final b in buildingsNear(d, x, z)) {
       v = math.max(v, buildingInsideAny(d, b, x, z) - 0.1);
     }
-    for (final s in forms.shapes) {
+    for (final i in forms.near(x, z)) {
+      final s = forms.shapes[i];
       final below = soil(x, z);
       if (s.slope.isInfinite) {
         // (A wall's edge is sharp: by the distance in from it.)
@@ -756,7 +810,7 @@ class _TerrainMesh {
     Float32List pos,
     Float32List nor,
     Uint32List shade,
-    int nx,
+    int Function(int i, int j) at,
     int i0,
     int i1,
     int j0,
@@ -768,7 +822,7 @@ class _TerrainMesh {
     final base = _n, w = i1 - i0 + 1;
     for (var j = j0; j <= j1; j++) {
       for (var i = i0; i <= i1; i++) {
-        final p = j * nx + i;
+        final p = at(i, j);
         final (u, v) = uv(p);
         _vert(
           pos[p * 3],
@@ -794,7 +848,14 @@ class _TerrainMesh {
           tri(e, b, a);
           continue;
         }
-        _fineSquare(fine, i0 + i, j0 + j, [a, b, c, e], uv, tri);
+        _fineSquare(
+          fine,
+          i0 + i,
+          j0 + j,
+          [a, b, c, e],
+          (i, j) => uv(at(i, j)),
+          tri,
+        );
       }
     }
   }
@@ -810,14 +871,14 @@ class _TerrainMesh {
     int i,
     int j,
     List<int> corner,
-    (double, double) Function(int p) uv,
+    (double, double) Function(int i, int j) uv,
     void Function(int a, int b, int c) tri,
   ) {
     final made = <int, int>{};
-    final (u00, v00) = uv(i + j * fine.nx);
-    final (u10, v10) = uv(i + 1 + j * fine.nx);
-    final (u01, v01) = uv(i + (j + 1) * fine.nx);
-    final (u11, v11) = uv(i + 1 + (j + 1) * fine.nx);
+    final (u00, v00) = uv(i, j);
+    final (u10, v10) = uv(i + 1, j);
+    final (u01, v01) = uv(i, j + 1);
+    final (u11, v11) = uv(i + 1, j + 1);
     int point(int qx, int qz) {
       if (qx == 0 && qz == 0) return corner[0];
       if (qx == FineLand.n && qz == 0) return corner[1];

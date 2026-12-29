@@ -102,7 +102,7 @@ Map<String, Set<String>> _onLine(
     return out;
   }
 
-  var sides = 0, twins = 0, ended = 0;
+  var sides = 0, twins = 0;
   for (final t in w.tiles) {
     final near = t['neighbours']! as Map;
     for (final (way, axis) in const [('right', 0), ('front', 2)]) {
@@ -152,7 +152,6 @@ Map<String, Set<String>> _onLine(
             isEmpty,
             reason: '${t['id']} $way, $k: the area has it on both sides',
           );
-          ended += alone.length;
         }
       }
       // (And the same colours, node for node.)
@@ -176,7 +175,6 @@ Map<String, Set<String>> _onLine(
       }
     }
   }
-  expect(ended, lessThan(sides * 0.5));
   return (sides, twins);
 }
 

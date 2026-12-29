@@ -771,8 +771,13 @@ class BuildingPiece {
   final bool onTop, joined;
 }
 
+final _piecesOf = Expando<List<BuildingPiece>>();
+
 /// [b]'s pieces: itself (or, a terraced row, each house), then each wing.
-List<BuildingPiece> buildingPieces(AreaBuilding b) {
+List<BuildingPiece> buildingPieces(AreaBuilding b) =>
+    _piecesOf[b] ??= List.unmodifiable(_buildingPieces(b));
+
+List<BuildingPiece> _buildingPieces(AreaBuilding b) {
   if (b.wings.isEmpty && b.units <= 1) return [BuildingPiece(b, '')];
   final out = <BuildingPiece>[];
   // (A footprint offset (cells from its back left, in its own space)

@@ -103,8 +103,8 @@ void main() {
       );
       const park = RoomDesign(
         name: 'P',
-        width: RoomDesign.maxOutdoorSize,
-        depth: RoomDesign.maxOutdoorSize,
+        width: RoomDesign.areaSize,
+        depth: RoomDesign.areaSize,
         outdoor: true,
       );
       expect(park.objectCap, RoomDesign.maxObjectsBig);
