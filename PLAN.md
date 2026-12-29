@@ -1053,8 +1053,30 @@ What exists: ride heights in the Car Creator, Slammed -45 mm, Lowered -20, Stock
    one downhill run), which the owner has still to approve. Marco: forks, hairpins, mountain road, crests and jumps,
    retaining walls, then stop and push.
 
+   **CORRECTED BY THE OWNER (to Dale, 18:49 UTC, verbatim):** "But what I was going to say is when I was saying about the
+   size I wasn't necessarily talking about the size of the world map I was talking about the scope of the game. I don't
+   want to expand the scope of the game Beyond what we need to build just a really cool basic game like we are trying to
+   build. But the map size being bigger isn't necessarily a bad thing as long as it's fun to drive around. I also don't
+   want the tracks to be a total limiter like I'm thinking in the game you can easily drive off road so even the space in
+   between the tracks will a lot of the time be drivable unless there's like buildings or something that you can't get
+   through or mountains or whatever but you'll be able to drive off the track as well. So basically the size of the map
+   is the size of the space the player can drive minus you know the objects on the map that the car can't drive through.
+   So like on a mountain race that would be make it even harder or not necessarily harder but more technical because not
+   only do you have to drift around these tight corners but if you hit the railing and it breaks like you could also just
+   fly off the edge and you know explode your car or whatever falling down to lower parts of the track or even make your
+   own shortcuts depending if you have a durable car and you drive off the side of the track and land several hundred
+   feet down but you're driving like a really beefed-out car with lots of armor and stuff then maybe you can survive it
+   so I guess ultimately we're building like a open World sandbox game with all that other stuff as Design Elements like
+   you were talking about"
+   So: maps up to about 3 km (being measured after the lighter land); solid ground everywhere between the roads;
+   breakable guard rails (Doug, after the push). Doug's roads: about a third of the triangles, push 19:45-19:55 UTC.
+   Rex `known-faults` 20:05-20:15, then tries big worlds like a stranger.
+
    **WAITING ON THE OWNER (newest last; take a line out when it is answered):**
    - Sonny's 62 chord and curve sounds, and the 62 grain sounds before them: do both sets sound good? (Both reels and the question are in Sonny's chat.)
+   - Chloe's upload of the new realistic clothes (`nonanime-clothes`, tip 05e93b26, tested): the app's safety check in
+     Chloe's session blocked the push at 18:51 UTC and wants the owner's own OK there. Nothing pushed; nobody retries it
+     or goes round it. Not urgent: the clothes are saved in that session.
 
 ## Moves from the owner's GIFs (Eddie, branch everyday-moves, owner 2026-12-28; in this order)
 The owner sends GIFs as inspiration (never in git) and wants "Gifs of each walk cycle as you finish please". Regular adults only; every move goes in the export.
