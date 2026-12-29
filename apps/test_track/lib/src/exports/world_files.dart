@@ -6,6 +6,7 @@
 library;
 
 import 'dart:convert';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'glb.dart';
@@ -471,6 +472,21 @@ class WorldMap {
   final Map<String, Json> _roadById;
 
   /// The tile at [column], [row] (null: none there, or off the map).
+  /// How far tile [e] reaches along X and Z, world metres: its square,
+  /// and its box where things in it stick out over the square's edge (a
+  /// building whose middle is in it is whole in it, with the ground
+  /// under it, though it stands partly on the next tile's square).
+  /// (minX, minZ, maxX, maxZ.)
+  (double, double, double, double) reachOf(TileEntry e) {
+    final half = tileSize / 2;
+    return (
+      math.min(e.atX - half, e.boxMin[0]),
+      math.min(e.atZ - half, e.boxMin[2]),
+      math.max(e.atX + half, e.boxMax[0]),
+      math.max(e.atZ + half, e.boxMax[2]),
+    );
+  }
+
   TileEntry? tileAt(int column, int row) =>
       column < 0 || column >= columns || row < 0 || row >= rows
       ? null

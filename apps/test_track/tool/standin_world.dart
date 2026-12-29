@@ -25,7 +25,7 @@ import 'package:test_track/src/sim/ground.dart';
 const standinName = 'standin';
 
 /// What the stand-in's files hold: written again when this changes.
-const standinVersion = 2;
+const standinVersion = 3;
 
 /// Which sample stands where: a letter a tile, rows from the back (-Z)
 /// to the front, columns from the left (-X). T: Town streets, I:
@@ -756,9 +756,11 @@ Future<void> buildStandinWorld(
       tiles.add({
         ...tile,
         'at': [x, 0, z],
+        // (The tile's own square: a sample's `bounds` takes in its
+        // backdrop, far beyond what the tile holds.)
         'box': {
-          'min': [lo[0] + x, lo[1], lo[2] + z],
-          'max': [hi[0] + x, hi[1], hi[2] + z],
+          'min': [x - _tile / 2, lo[1], z - _tile / 2],
+          'max': [x + _tile / 2, hi[1], z + _tile / 2],
         },
         ...written('tiles/$l.glb', base[l]!),
         'triangles': base[l]!.extras['triangles'],

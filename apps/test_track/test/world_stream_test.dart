@@ -155,7 +155,7 @@ Future<int> _drive(
       }
     }
     for (final c in s.held) {
-      if (c.full != null && c.far != null && c.full!.shown) {
+      if (c.full != null && c.far != null && c.up) {
         expect(c.far!.root.visible, isFalse, reason: c.entry.id);
       }
     }

@@ -17,9 +17,20 @@ import '../world.dart' show WorldSpot, PlacedArea;
 
 /// A tile's ground in the world.
 class PlacedTile extends PlacedArea {
-  PlacedTile(this.entry, Area area)
-    : super(area, offset: Vec3(entry.atX, entry.atY, entry.atZ));
+  PlacedTile(this.entry, Area area, (double, double, double, double) reach)
+    : minX = reach.$1,
+      minZ = reach.$2,
+      maxX = reach.$3,
+      maxZ = reach.$4,
+      super(area, offset: Vec3(entry.atX, entry.atY, entry.atZ));
   final TileEntry entry;
+
+  /// How far it reaches in the world (`WorldMap.reachOf`).
+  final double minX, minZ, maxX, maxZ;
+
+  /// Whether ([x], [z]) is within [by] of where it reaches.
+  bool reaches(double x, double z, double by) =>
+      x >= minX - by && x <= maxX + by && z >= minZ - by && z <= maxZ + by;
 }
 
 class TiledWorld implements DriveGround {
@@ -46,7 +57,11 @@ class TiledWorld implements DriveGround {
 
   /// Puts tile [entry]'s ground in.
   void add(TileEntry entry, Area area) =>
-      _tiles[_key(entry.column, entry.row)] = PlacedTile(entry, area);
+      _tiles[_key(entry.column, entry.row)] = PlacedTile(
+        entry,
+        area,
+        map.reachOf(entry),
+      );
 
   /// Takes it out.
   void remove(TileEntry entry) => _tiles.remove(_key(entry.column, entry.row));
@@ -61,22 +76,41 @@ class TiledWorld implements DriveGround {
   bool onMap(double x, double z) =>
       map.tileAt(map.columnOf(x), map.rowOf(z)) != null;
 
-  /// Whether the ground at ([x], [z]) can be asked for: its tile is
-  /// here, or there is none there to wait for.
+  /// Whether the ground and the walls at ([x], [z]) can be asked for:
+  /// its tile is here (or there is none there to wait for), and so is
+  /// every tile round it, corners too, that reaches to within a car's
+  /// length of the point (a building on a seam and the ground under it
+  /// are in one of the two tiles only).
   bool ready(double x, double z) {
     final c = map.columnOf(x), r = map.rowOf(z);
-    return map.tileAt(c, r) == null || _tiles.containsKey(_key(c, r));
+    for (var dr = -1; dr <= 1; dr++) {
+      for (var dc = -1; dc <= 1; dc++) {
+        final e = map.tileAt(c + dc, r + dr);
+        if (e == null || _tiles.containsKey(_key(c + dc, r + dr))) continue;
+        if (dc == 0 && dr == 0) return false;
+        final (x0, z0, x1, z1) = map.reachOf(e);
+        const by = _readyReach;
+        if (x >= x0 - by && x <= x1 + by && z >= z0 - by && z <= z1 + by) {
+          return false;
+        }
+      }
+    }
+    return true;
   }
+
+  /// How near a point a neighbouring tile must reach to be waited for.
+  static const _readyReach = 5.0;
 
   @override
   bool surfaceBelow(double x, double z, double yMax, GroundHit out) {
-    final c0 = map.columnOf(x - _seam), c1 = map.columnOf(x + _seam);
-    final r0 = map.rowOf(z - _seam), r1 = map.rowOf(z + _seam);
+    // (The point's own tile and any of the eight round it that reaches
+    // over it: what stands on a seam is whole in one of them.)
+    final c0 = map.columnOf(x), r0 = map.rowOf(z);
     var found = false;
-    for (var r = r0; r <= r1; r++) {
-      for (var c = c0; c <= c1; c++) {
+    for (var r = r0 - 1; r <= r0 + 1; r++) {
+      for (var c = c0 - 1; c <= c0 + 1; c++) {
         final p = tileAt(c, r);
-        if (p == null) continue;
+        if (p == null || !p.reaches(x, z, _seam)) continue;
         final h = found ? _hit : out;
         final o = p.offset;
         if (!p.area.surfaceBelow(x - o.x, z - o.z, yMax - o.y, h)) continue;
@@ -97,13 +131,12 @@ class TiledWorld implements DriveGround {
 
   @override
   bool ceilingAbove(double x, double z, double yMin, GroundHit out) {
-    final c0 = map.columnOf(x - _seam), c1 = map.columnOf(x + _seam);
-    final r0 = map.rowOf(z - _seam), r1 = map.rowOf(z + _seam);
+    final c0 = map.columnOf(x), r0 = map.rowOf(z);
     var found = false;
-    for (var r = r0; r <= r1; r++) {
-      for (var c = c0; c <= c1; c++) {
+    for (var r = r0 - 1; r <= r0 + 1; r++) {
+      for (var c = c0 - 1; c <= c0 + 1; c++) {
         final p = tileAt(c, r);
-        if (p == null) continue;
+        if (p == null || !p.reaches(x, z, _seam)) continue;
         final h = found ? _hit : out;
         final o = p.offset;
         if (!p.area.ceilingAbove(x - o.x, z - o.z, yMin - o.y, h)) continue;
@@ -134,14 +167,13 @@ class TiledWorld implements DriveGround {
     double leanZ,
     WallHit out,
   ) {
-    final c0 = map.columnOf(x - _wallReach), c1 = map.columnOf(x + _wallReach);
-    final r0 = map.rowOf(z - _wallReach), r1 = map.rowOf(z + _wallReach);
+    final c0 = map.columnOf(x), r0 = map.rowOf(z);
     var found = false;
     var depth = 0.0;
-    for (var r = r0; r <= r1; r++) {
-      for (var c = c0; c <= c1; c++) {
+    for (var r = r0 - 1; r <= r0 + 1; r++) {
+      for (var c = c0 - 1; c <= c0 + 1; c++) {
         final p = tileAt(c, r);
-        if (p == null) continue;
+        if (p == null || !p.reaches(x, z, _wallReach)) continue;
         final h = found ? _wall : out;
         final o = p.offset;
         if (!p.area.deepestWall(
@@ -178,12 +210,27 @@ class TiledWorld implements DriveGround {
 
   /// Every ground height at ([x], [z]), lowest first.
   List<double> heightsAt(double x, double z) {
-    final p = tileAt(map.columnOf(x), map.rowOf(z));
-    if (p == null) return const [];
-    return [
-      for (final h in p.area.heightsAt(x - p.offset.x, z - p.offset.z))
-        h + p.offset.y,
-    ];
+    final c0 = map.columnOf(x), r0 = map.rowOf(z);
+    List<double>? all;
+    for (var r = r0 - 1; r <= r0 + 1; r++) {
+      for (var c = c0 - 1; c <= c0 + 1; c++) {
+        final p = tileAt(c, r);
+        // (Not on a seam itself: there both tiles have the same ground.)
+        if (p == null || !p.reaches(x, z, c == c0 && r == r0 ? 0 : -_seam)) {
+          continue;
+        }
+        final hs = p.area.heightsAt(x - p.offset.x, z - p.offset.z);
+        if (hs.isEmpty) continue;
+        (all ??= []).addAll([for (final h in hs) h + p.offset.y]);
+      }
+    }
+    if (all == null) return const [];
+    all.sort();
+    // (The same ground from two tiles that both reach here: once.)
+    for (var i = all.length - 1; i > 0; i--) {
+      if (all[i] - all[i - 1] < 1e-3) all.removeAt(i);
+    }
+    return all;
   }
 
   /// The safe place on a road to put a car that is at [near]: as

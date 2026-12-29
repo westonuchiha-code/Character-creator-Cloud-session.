@@ -286,7 +286,9 @@ folder's own files only: the folder, its `tiles/`, its `pictures/`, and
 is not offered. The folder is what room_kit's `exportRoomWorld` writes
 (`flutter test tool/world_export_test.dart --dart-define=OUT=...` in
 packages/room_kit); `test/world_real_test.dart` exports Town streets
-that way and reads, drives and re-lights it.
+that way and reads, drives and re-lights it. What a reader does not know in
+a map file or a tile's extras (`railRuns` and whatever comes later) is
+left alone: `WorldMap.parse` and `Area` read by name.
 
 **The types.**
 
@@ -392,7 +394,23 @@ road below (tested from 300 m, 69 m/s). A bank's face steeper than a car
 can stand on is a wall from below and still ground under a car that comes
 down on it (`SurfaceInfo.steep`: no wheel stands on it, the body slides
 off). Tiles load by where the car is and is going along the ground, so a
-fall never leaves the loaded tiles.
+fall never leaves the loaded tiles. A car that falls with ground under
+it is never put back, however far it falls (`DriveSession._catchFall`: a
+plunge off a mountain road onto the road below lands and drives on); one
+with nothing under it, or off the map, is.
+
+**What stands on a seam** (a building whose middle is in one tile is
+whole in that tile, with the ground under it, and the next tile has a
+hole there). A tile's `box` in the map file says how far it reaches
+(`WorldMap.reachOf`). So: the ground and the walls at a point are asked
+of the point's tile and of any of the eight round it that reaches there
+(`TiledWorld`); the car is held until every such tile within a car's
+length of it, and of where it will be in `holdSeconds`, has its ground
+(`TiledWorld.ready`); tiles are wanted by how near their reach is, not
+their square; a tile wanted in full brings the tiles that reach over it
+(`_Cell.leans`, `pulled`), and near the car it is shown in full only once
+they are on the card too (`WorldStreamer._up`; its light version stands
+in till then). A thing may reach one tile over, not two.
 
 **What the next developer connects.**
 

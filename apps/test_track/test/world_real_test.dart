@@ -15,6 +15,7 @@ import 'package:test_track/src/exports/world_source.dart';
 import 'package:test_track/src/game/drive_session.dart';
 import 'package:test_track/src/game/world_place.dart';
 import 'package:test_track/src/scene/car_view.dart';
+import 'package:test_track/src/scene/world/world_streamer.dart';
 import 'package:test_track/src/sim/controls.dart';
 import 'package:test_track/src/sim/ground.dart';
 import 'package:test_track/src/world/roads.dart';
@@ -214,5 +215,136 @@ void main() {
       'dusk, night and noon again: now ${st.measure()}, '
       '${st.stats.tableLoads} time files read',
     );
+  }, timeout: const Timeout(Duration(minutes: 10)));
+
+  test('what stands on a seam: a tile near the car always has the tiles '
+      'round it that reach over it, for the ground and on screen', () async {
+    // Which tiles reach over which (a building whose middle is in one
+    // tile is whole in it, with the ground under it).
+    final half = map.tileSize / 2;
+    bool over(TileEntry n, TileEntry t, double by) {
+      final (x0, z0, x1, z1) = map.reachOf(n);
+      return x0 < t.atX + half - by &&
+          x1 > t.atX - half + by &&
+          z0 < t.atZ + half - by &&
+          z1 > t.atZ - half + by;
+    }
+
+    List<TileEntry> round(TileEntry t) => [
+      for (var dr = -1; dr <= 1; dr++)
+        for (var dc = -1; dc <= 1; dc++)
+          if ((dc != 0 || dr != 0) &&
+              map.tileAt(t.column + dc, t.row + dr) != null)
+            map.tileAt(t.column + dc, t.row + dr)!,
+    ];
+    final leaning = [
+      for (final t in map.tiles)
+        for (final n in round(t))
+          if (over(n, t, 0.1)) (n, t),
+    ];
+    expect(leaning, isNotEmpty, reason: 'nothing stands on a seam here');
+
+    // Small rings, so that the 32 m tiles come and go as it drives.
+    const budgets = WorldBudgets(nearRadius: 24, noFarRadius: 24);
+    final st = await WorldStreamer.open(
+      FolderSource(dir.path),
+      file,
+      gpu: false,
+      hour: 12,
+      budgets: budgets,
+    );
+    addTearDown(st.dispose);
+    st.clock.hoursPerSecond = 0;
+    final scene = Scene();
+    final camera = Camera();
+    final hit = GroundHit();
+    const speed = 69.0;
+    var frames = 0, held = 0, checkedGround = 0, checkedShown = 0;
+    final w = map.width / 2 - 2, d = map.depth / 2 - 2;
+    // Along and across, and corner to corner, there and back.
+    for (final (x0, z0, x1, z1) in [
+      (-w, 1.5, w, 1.5),
+      (w, 30.0, -w, 30.0),
+      (1.5, -d, 1.5, d),
+      (-w, -d, w, d),
+      (w, -d, -w, d),
+      (-w, 1.5, w, 1.5),
+    ]) {
+      await st.settle(x0, z0);
+      final length = math.sqrt((x1 - x0) * (x1 - x0) + (z1 - z0) * (z1 - z0));
+      final vx = (x1 - x0) / length * speed, vz = (z1 - z0) / length * speed;
+      var gone = 0.0;
+      while (gone < length) {
+        final x = x0 + vx / speed * gone, z = z0 + vz / speed * gone;
+        st.update(_frame, x, z, vx, vz);
+        final ready = st.groundReady(x, z, vx, vz);
+        camera
+          ..position = Vector3(x, 3, z)
+          ..yaw = math.atan2(-vx, -vz);
+        st.show(scene, camera, 16 / 9);
+        frames++;
+        expect(st.error, isNull);
+        if (ready) {
+          gone += speed * _frame;
+          // The ground: the car's tile, and every tile round it that
+          // reaches to within a car's length of the car.
+          final t = map.tileAt(map.columnOf(x), map.rowOf(z));
+          if (t != null) {
+            expect(st.world.tileAt(t.column, t.row), isNotNull);
+            expect(st.world.surfaceBelow(x, z, 1e9, hit), isTrue);
+            for (final n in round(t)) {
+              final (a, b, c, e) = map.reachOf(n);
+              if (x > a - 4 && x < c + 4 && z > b - 4 && z < e + 4) {
+                checkedGround++;
+                expect(
+                  st.world.tileAt(n.column, n.row),
+                  isNotNull,
+                  reason:
+                      'at (${x.round()}, ${z.round()}) tile ${n.id} '
+                      'reaches the car and is not here',
+                );
+              }
+            }
+          }
+        } else {
+          held++;
+        }
+        // On screen: a tile near the car shows in full only with the
+        // tiles that reach over it.
+        final cells = {for (final c in st.held) c.entry.id: c};
+        for (final c in cells.values) {
+          if (!c.up) continue;
+          final dx = math.max(0.0, (x - c.entry.atX).abs() - half);
+          final dz = math.max(0.0, (z - c.entry.atZ).abs() - half);
+          if (dx * dx + dz * dz > budgets.nearRadius * budgets.nearRadius) {
+            continue;
+          }
+          for (final n in round(c.entry)) {
+            if (!over(n, c.entry, 0.1)) continue;
+            checkedShown++;
+            expect(
+              cells[n.id]?.full?.shown ?? false,
+              isTrue,
+              reason:
+                  'tile ${c.entry.id} is shown without ${n.id}, which '
+                  'reaches over it',
+            );
+          }
+        }
+        await Future<void>.delayed(const Duration(milliseconds: 4));
+      }
+    }
+    // ignore: avoid_print
+    print(
+      '${leaning.length} pairs of tiles where one reaches over the other '
+      '(${leaning.take(4).map((p) => '${p.$1.id} over ${p.$2.id}').join(', ')}...); '
+      '$frames frames at ${speed.round()} m/s, held $held; $checkedGround '
+      'times a tile that reaches the car was looked for and was there, '
+      '$checkedShown times a tile on screen had the one that reaches over '
+      'it; ${st.stats.loads} loads, ${st.stats.drops} drops',
+    );
+    expect(checkedGround, greaterThan(0));
+    expect(checkedShown, greaterThan(0));
+    expect(st.stats.drops, greaterThan(10));
   }, timeout: const Timeout(Duration(minutes: 10)));
 }

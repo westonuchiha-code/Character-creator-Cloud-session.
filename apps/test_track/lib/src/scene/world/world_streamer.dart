@@ -180,6 +180,15 @@ class _Cell {
   bool loadingFar = false, loadingFull = false;
   bool wantFar = false, wantFull = false;
 
+  /// Wanted in full for being near the car's way ([wantFull] is this,
+  /// or [pulled]: wanted because a near tile needs it beside it).
+  bool wantNear = false, pulled = false;
+
+  /// The tiles round it (their keys) that reach over its square: what
+  /// stands on a seam is whole in one tile only, with the ground under
+  /// it, so this tile is not whole on screen without them.
+  List<int> leans = const [];
+
   /// The far block that stands in for it, when one is kept.
   _Block? block;
 
@@ -269,6 +278,9 @@ class WorldStreamer {
 
   final _cells = HashMap<int, _Cell>();
   final _blocks = HashMap<BlockEntry, _Block>.identity();
+  late final _tileIndex = <int, int>{
+    for (final (i, t) in map.tiles.indexed) _key(t.column, t.row): i,
+  };
   late final _blockIndex = Map<BlockEntry, int>.identity()
     ..addAll({for (final (i, b) in map.blocks.indexed) b: i});
   int _evaluation = 0;
@@ -295,6 +307,7 @@ class WorldStreamer {
   bool _rollPending = false, _rollMissing = false;
   int _rollAt = 0;
   Vector3 _evaluatedAt = Vector3(double.nan, 0, 0);
+  Vector3 _evaluatedLead = Vector3.zero();
   bool _dirty = true;
   bool _disposed = false;
 
@@ -348,21 +361,46 @@ class WorldStreamer {
   int _key(int c, int r) => r * map.columns + c;
 
   double _toRect(TileEntry e, double x, double z) {
-    final half = map.tileSize / 2;
-    final dx = math.max(0.0, (x - e.atX).abs() - half);
-    final dz = math.max(0.0, (z - e.atZ).abs() - half);
+    final (x0, z0, x1, z1) = map.reachOf(e);
+    final dx = math.max(0.0, math.max(x0 - x, x - x1));
+    final dz = math.max(0.0, math.max(z0 - z, z - z1));
     return math.sqrt(dx * dx + dz * dz);
+  }
+
+  /// The keys of the tiles round [e] that reach more than a hand's
+  /// width over its square.
+  List<int> _leansOn(TileEntry e) {
+    final half = map.tileSize / 2 - 0.1;
+    List<int>? out;
+    for (var dr = -1; dr <= 1; dr++) {
+      for (var dc = -1; dc <= 1; dc++) {
+        if (dc == 0 && dr == 0) continue;
+        final n = map.tileAt(e.column + dc, e.row + dr);
+        if (n == null) continue;
+        final (x0, z0, x1, z1) = map.reachOf(n);
+        if (x0 < e.atX + half &&
+            x1 > e.atX - half &&
+            z0 < e.atZ + half &&
+            z1 > e.atZ - half) {
+          (out ??= []).add(_key(n.column, n.row));
+        }
+      }
+    }
+    return out ?? const [];
   }
 
   /// How far tile [e]'s square is from the line (x, z) to (lx, lz).
   double _toWay(TileEntry e, double x, double z, double lx, double lz) {
-    final half = map.tileSize / 2;
-    // In the tile's own square: is the line through it, or how near
+    // (As far as the tile reaches: its square, and what sticks out.)
+    final (x0, z0, x1, z1) = map.reachOf(e);
+    final mx = (x0 + x1) / 2, mz = (z0 + z1) / 2;
+    final halfX = (x1 - x0) / 2, halfZ = (z1 - z0) / 2;
+    // In the tile's own space: is the line through it, or how near
     // does it come to its corners, and its ends to its sides?
-    final ax = x - e.atX, az = z - e.atZ, bx = lx - e.atX, bz = lz - e.atZ;
+    final ax = x - mx, az = z - mz, bx = lx - mx, bz = lz - mz;
     double end(double px, double pz) {
-      final dx = math.max(0.0, px.abs() - half);
-      final dz = math.max(0.0, pz.abs() - half);
+      final dx = math.max(0.0, px.abs() - halfX);
+      final dz = math.max(0.0, pz.abs() - halfZ);
       return dx * dx + dz * dz;
     }
 
@@ -386,14 +424,14 @@ class WorldStreamer {
       return true;
     }
 
-    if (clip(-ex, ax + half) &&
-        clip(ex, half - ax) &&
-        clip(-ez, az + half) &&
-        clip(ez, half - az)) {
+    if (clip(-ex, ax + halfX) &&
+        clip(ex, halfX - ax) &&
+        clip(-ez, az + halfZ) &&
+        clip(ez, halfZ - az)) {
       return 0;
     }
-    for (final cx in [-half, half]) {
-      for (final cz in [-half, half]) {
+    for (final cx in [-halfX, halfX]) {
+      for (final cz in [-halfZ, halfZ]) {
         final t = (((cx - ax) * ex + (cz - az) * ez) / l2).clamp(0.0, 1.0);
         final dx = ax + ex * t - cx, dz = az + ez * t - cz;
         best = math.min(best, dx * dx + dz * dz);
@@ -487,10 +525,13 @@ class WorldStreamer {
         final under = blockEntry != null;
         final wantFar = under ? (block?.near ?? false) : toCar <= b.farRadius;
         final wantFull = toWay <= b.nearRadius;
+        final alone = entry.far == null;
         var cell = _cells[_key(c, r)];
         if (cell == null) {
-          if (!wantFar && !wantFull) continue;
-          cell = _cells[_key(c, r)] = _Cell(entry);
+          if (!wantFar && !wantFull && !(alone && toWay <= b.noFarRadius)) {
+            continue;
+          }
+          cell = _cells[_key(c, r)] = _Cell(entry)..leans = _leansOn(entry);
         }
         cell
           ..seen = true
@@ -506,19 +547,42 @@ class WorldStreamer {
         // car instead, and as far round where it will be in
         // `leadSeconds`, so that it is there before the fog lets it be
         // seen.)
-        final alone = entry.far == null;
         if (wantFull || (alone && toWay <= b.noFarRadius)) {
-          cell.wantFull = true;
+          cell.wantNear = true;
         } else if (toWay > b.nearRadius + b.keepMargin &&
             !(alone && toWay <= b.noFarRadius + b.keepMargin)) {
-          cell.wantFull = false;
+          cell.wantNear = false;
         }
       }
+    }
+    // A tile wanted in full brings the tiles that reach over it.
+    for (final cell in _cells.values) {
+      cell.pulled = false;
+      if (!cell.seen) cell.wantFar = cell.wantNear = false;
+    }
+    List<_Cell>? fresh;
+    for (final cell in _cells.values) {
+      if (!cell.wantNear) continue;
+      for (final k in cell.leans) {
+        var n = _cells[k];
+        if (n == null) {
+          final entry = map.tiles[_tileIndex[k]!];
+          n = _Cell(entry)
+            ..leans = _leansOn(entry)
+            ..toCar = _toRect(entry, x, z)
+            ..toWay = _toWay(entry, x, z, lx, lz);
+          (fresh ??= []).add(n);
+        }
+        n.pulled = true;
+      }
+    }
+    for (final n in fresh ?? const <_Cell>[]) {
+      _cells[_key(n.entry.column, n.entry.row)] = n;
     }
     final gone = <int>[];
     for (final e in _cells.entries) {
       final cell = e.value;
-      if (!cell.seen) cell.wantFar = cell.wantFull = false;
+      cell.wantFull = cell.wantNear || cell.pulled;
       if (!cell.wantFull && cell.full != null) _dropFull(cell);
       // (Its light version goes once the block that stands in for it
       // is on screen: never a hole between the two.)
@@ -1052,13 +1116,17 @@ class WorldStreamer {
     _loadParts();
     final lx = x + vx * budgets.leadSeconds, lz = z + vz * budgets.leadSeconds;
     // (Looked at again every few metres: an eighth of a tile at most.)
+    // (Or when where it is heading has moved: a car held at a tile's
+    // edge still turns and gathers speed.)
+    final step = math.min(4.0, map.tileSize / 8);
     final moved =
-        (x - _evaluatedAt.x).abs() + (z - _evaluatedAt.z).abs() >
-            math.min(4.0, map.tileSize / 8) ||
+        (x - _evaluatedAt.x).abs() + (z - _evaluatedAt.z).abs() > step ||
+        (lx - _evaluatedLead.x).abs() + (lz - _evaluatedLead.z).abs() > step ||
         _evaluatedAt.x.isNaN;
     final watch = _watch..reset();
     if (moved || _dirty) {
       _evaluatedAt = Vector3(x, 0, z);
+      _evaluatedLead = Vector3(lx, 0, lz);
       _dirty = false;
       _evaluate(x, z, lx, lz);
     }
@@ -1142,6 +1210,19 @@ class WorldStreamer {
   /// Shows the tiles and the pieces of them [camera] can see, with the
   /// lights as the hour has them, and hides the rest. A tile in full
   /// stands in for its far version once all of it is on the card.
+  /// Whether [cell]'s tile is on screen in full: all of it is on the
+  /// card, and so is every tile that reaches over it (near the car;
+  /// a tile only here for its neighbour's sake shows as it comes).
+  bool _up(_Cell cell) {
+    final full = cell.full;
+    if (full == null || !full.shown) return false;
+    if (!cell.wantNear) return true;
+    for (final k in cell.leans) {
+      if (!(_cells[k]?.full?.shown ?? false)) return false;
+    }
+    return true;
+  }
+
   void cull(Camera camera, double aspect) {
     final f = camera.forward;
     final right = Vector3(math.cos(camera.yaw), 0, -math.sin(camera.yaw));
@@ -1192,8 +1273,8 @@ class WorldStreamer {
 
     for (final cell in _cells.values) {
       final full = cell.full, far = cell.far;
-      final whole = full != null && full.shown;
-      if (full != null) tile(full, true);
+      final whole = _up(cell);
+      if (full != null) tile(full, whole);
       if (far != null) tile(far, !whole);
     }
     // A far block shows until every tile it stands in for is on screen
@@ -1205,8 +1286,7 @@ class WorldStreamer {
       if (covered) {
         for (final t in block.entry.entries) {
           final cell = _cells[_key(t.column, t.row)];
-          if (cell == null ||
-              !((cell.full?.shown ?? false) || (cell.far?.shown ?? false))) {
+          if (cell == null || !(_up(cell) || (cell.far?.shown ?? false))) {
             covered = false;
             break;
           }
@@ -1308,8 +1388,11 @@ class WorldStreamer {
   int get cells => _cells.length;
 
   /// Every tile here with its views (for tests).
-  Iterable<({TileEntry entry, TileView? full, TileView? far})> get held => [
-    for (final c in _cells.values) (entry: c.entry, full: c.full, far: c.far),
+  /// (`up`: its tile in full is the one on screen.)
+  Iterable<({TileEntry entry, TileView? full, TileView? far, bool up})>
+  get held => [
+    for (final c in _cells.values)
+      (entry: c.entry, full: c.full, far: c.far, up: _up(c)),
   ];
 
   /// The ids of the tiles here in full and in their far version.
@@ -1335,7 +1418,7 @@ class WorldStreamer {
   /// stands in for it.
   bool covered(int column, int row) {
     final cell = _cells[_key(column, row)];
-    if ((cell?.full?.shown ?? false) || (cell?.far?.shown ?? false)) {
+    if (cell != null && (_up(cell) || (cell.far?.shown ?? false))) {
       return true;
     }
     final block = map.blockAt(column, row);

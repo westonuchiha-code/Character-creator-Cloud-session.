@@ -15,6 +15,7 @@ import '../scene/tyre_smoke.dart';
 import '../sim/car_body.dart';
 import '../sim/controls.dart';
 import '../sim/driving_sim.dart';
+import '../sim/ground.dart';
 import '../sim/tuning.dart';
 import '../sim/vec.dart';
 import '../world/tracks.dart';
@@ -122,9 +123,13 @@ class DriveSession {
     _pose(0);
   }
 
-  /// It went over the edge of the ground: put back on a road a little
-  /// way in from there, as soon as it is well under where it left; the
-  /// lane that leads in when there is one beside it.
+  final _under = GroundHit();
+
+  /// It went over the edge of the ground, or has no ground under it:
+  /// put back on a road a little way in from there, as soon as it is
+  /// well under where it left; the lane that leads in when there is one
+  /// beside it. A car with ground under it is left to fall however far
+  /// (off a mountain road onto the road below): it lands and drives on.
   void _catchFall() {
     if (car.wheelsOnGround > 0) {
       _lastGround = car.origin;
@@ -132,6 +137,9 @@ class DriveSession {
     }
     final at = car.origin;
     final gone = place.gone(at);
+    if (!gone && place.ground.surfaceBelow(at.x, at.z, at.y + 1.5, _under)) {
+      return;
+    }
     if (at.y > _lastGround.y - (gone ? 1.5 : 12)) return;
     final middle = place.middle;
     final inward = Vec3(
