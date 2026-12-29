@@ -187,6 +187,10 @@ BuiltTrack buildTrack(RaceTrack t, {bool things = true}) {
       double h(int a, int b) =>
           land.height[(j + b).clamp(0, nz - 1) * nx + (i + a).clamp(0, nx - 1)];
       final gx = (h(1, 0) - h(-1, 0)) / 2, gz = (h(0, 1) - h(0, -1)) / 2;
+      // (Not the cliffs round the outside: far off, and long.)
+      if (math.min(math.min(i, nx - 1 - i), math.min(j, nz - 1 - j)) < 28) {
+        continue;
+      }
       steep[j * nx + i] =
           math.sqrt(gx * gx + gz * gz) +
           landNoise((land.x0 + i) / 9, (land.z0 + j) / 9, 9) * 0.1;
@@ -288,6 +292,29 @@ RoomDesign _dress(RaceTrack t, RoomDesign d, Land land, double ox, double oz) {
     return true;
   }
 
+  // The ways down from a leg to the next are kept clear.
+  if (d.streets.isNotEmpty) {
+    final net = streetNetOf(d);
+    for (final (s, _) in t.plunges) {
+      final (x, z, ux, uz) = net.frameAt(0, s);
+      double low(double side) {
+        final o = (t.width / 2 + 12) * side;
+        return land.at(x - uz * o + ox, z + ux * o + oz);
+      }
+
+      final side = low(1) < low(-1) ? 1.0 : -1.0;
+      for (var far = t.width / 2 + 3; far < 44; far += 4) {
+        for (final on in [0.5, 1.2]) {
+          taken.add((
+            x + (-uz * side + ux * on) * far + ox,
+            z + (ux * side + uz * on) * far + oz,
+            4,
+          ));
+        }
+      }
+    }
+  }
+
   // Blocks of the town, in rows along the road where the land is level
   // enough, their fronts to it.
   final blocks = <AreaBuilding>[];
@@ -353,8 +380,45 @@ RoomDesign _dress(RaceTrack t, RoomDesign d, Land land, double ox, double oz) {
     }
   }
 
-  final many = t.race == 6 ? 90 : 230;
-  for (var k = 0; k < many * 40 && objects.length < many; k++) {
+  // Trees that close the views: thick inside the bends and past their far
+  // side, and up the bank wherever the land climbs from the road.
+  final road = streetNetOf(d);
+  void grove(double s, bool right, double near, double far, int tries) {
+    for (var k = 0; k < tries; k++) {
+      final at = (s + rnd.nextDouble() * 16 - 8).clamp(0.0, road.length(0));
+      final (x, z, ux, uz) = road.frameAt(0, at);
+      final out =
+          (t.width / 2 + near + rnd.nextDouble() * (far - near)) *
+          (right ? 1 : -1);
+      final stand = rnd.nextInt(3) > 0;
+      put(
+        stand ? 'ntfCedarStand' : 'ntfCedar',
+        x - uz * out + ox,
+        z + ux * out + oz,
+        stand ? 3.6 : 2.8,
+      );
+    }
+  }
+
+  for (final p in t.line.pieces) {
+    if (p.radius == 0 || p.radius > 110) continue;
+    for (var s = p.s; s < p.end; s += 14) {
+      grove(s, p.angle > 0, 5, 18, 7);
+      grove(s, p.angle < 0, 7, 20, 4);
+    }
+  }
+  for (var s = 5.0; s < road.length(0); s += 12) {
+    final (x, z, ux, uz) = road.frameAt(0, s);
+    final here = land.at(x + ox, z + oz);
+    for (final right in [true, false]) {
+      final out = (t.width / 2 + 11) * (right ? 1 : -1);
+      if (land.at(x - uz * out + ox, z + ux * out + oz) > here + 2.5) {
+        grove(s, right, 8, 26, 5);
+      }
+    }
+  }
+  final many = objects.length + (t.race == 6 ? 70 : 160);
+  for (var k = 0; k < 8000 && objects.length < many; k++) {
     final x = land.x0 + rnd.nextDouble() * (land.nx - 1);
     final z = land.z0 + rnd.nextDouble() * (land.nz - 1);
     if (landNoise(x / 34, z / 34, 21) < -0.05) continue;

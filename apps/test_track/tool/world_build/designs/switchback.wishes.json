@@ -26,15 +26,15 @@
   },
   {
    "piece": 25,
-   "degrees": 6.0
+   "degrees": 8.0
   },
   {
    "piece": 26,
    "degrees": 6.0
   },
   {
-   "piece": 27,
-   "degrees": 6.0
+   "piece": 35,
+   "degrees": 9.0
   }
  ],
  "hairpins": [
@@ -47,72 +47,106 @@
    "from": 526.5,
    "to": 579.0,
    "radius": 16.0
+  },
+  {
+   "from": 1267.6,
+   "to": 1316.5,
+   "radius": 17.0
   }
  ],
  "sides": [
   {
-   "from": 430.1,
-   "to": 512.1,
+   "from": 2.0,
+   "to": 50.0,
    "side": "right",
    "kind": "rock"
   },
   {
-   "from": 596.1,
-   "to": 664.1,
+   "from": 92.0,
+   "to": 283.9,
+   "side": "right",
+   "kind": "rock"
+  },
+  {
+   "from": 421.8,
+   "to": 521.8,
+   "side": "right",
+   "kind": "rock"
+  },
+  {
+   "from": 587.8,
+   "to": 659.8,
    "side": "right",
    "kind": "rail"
   },
   {
-   "from": 1136.2,
-   "to": 1206.2,
+   "from": 1047.6,
+   "to": 1161.6,
    "side": "right",
    "kind": "rail"
   },
   {
-   "from": 270.1,
-   "to": 300.1,
+   "from": 1271.5,
+   "to": 1379.5,
+   "side": "right",
+   "kind": "rail"
+  },
+  {
+   "from": 1575.4,
+   "to": 1589.4,
+   "side": "right",
+   "kind": "rock"
+  },
+  {
+   "from": 269.9,
+   "to": 297.9,
    "side": "left",
    "kind": "rail"
   },
   {
-   "from": 376.1,
-   "to": 408.1,
+   "from": 325.9,
+   "to": 415.8,
    "side": "left",
    "kind": "rock"
   },
   {
-   "from": 488.1,
-   "to": 578.1,
+   "from": 477.8,
+   "to": 625.8,
    "side": "left",
    "kind": "rail"
   },
   {
-   "from": 746.1,
-   "to": 1070.2,
+   "from": 695.7,
+   "to": 989.6,
    "side": "left",
    "kind": "rail"
   },
   {
-   "from": 1176.2,
-   "to": 1198.2,
+   "from": 1075.6,
+   "to": 1261.5,
    "side": "left",
    "kind": "rail"
   },
   {
-   "from": 1316.3,
-   "to": 1332.3,
+   "from": 1323.5,
+   "to": 1419.5,
    "side": "left",
-   "kind": "rail"
+   "kind": "rock"
   }
  ],
  "jumps": [
   {
-   "from": 1163.6,
-   "lip": 1181.6,
-   "landingEnds": 1241.6
+   "from": 1070.9,
+   "lip": 1086.9,
+   "landingEnds": 1160.9
   }
  ],
  "forks": [
+  {
+   "road": "q_front3",
+   "at": 0.0,
+   "side": "right"
+  },
   {
    "road": "q_front1",
    "at": 63.0,
@@ -140,33 +174,18 @@
   },
   {
    "road": "c_north",
-   "at": 837.0,
+   "at": 828.0,
    "side": "left"
-  },
-  {
-   "road": "c_east2",
-   "at": 1074.0,
-   "side": "right"
-  },
-  {
-   "road": "t_sw",
-   "at": 1074.0,
-   "side": "right"
   },
   {
    "road": "t_mid",
-   "at": 1251.0,
-   "side": "right"
-  },
-  {
-   "road": "c_lantern",
-   "at": 1386.0,
+   "at": 1188.0,
    "side": "left"
   },
   {
-   "road": "q_front3",
-   "at": 1476.0,
-   "side": "right"
+   "road": "c_market",
+   "at": 1392.0,
+   "side": "left"
   }
  ]
 }

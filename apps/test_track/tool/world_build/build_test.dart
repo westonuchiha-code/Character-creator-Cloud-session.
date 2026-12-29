@@ -71,6 +71,9 @@ void main() {
           if (some && !all) mixed++;
         }
       }
+      say(
+        '${b.design.objects.length} trees, ${b.design.buildings.length} blocks',
+      );
       say('$mixed squares where grounds meet');
       final wishes = KitWishes.of(b, WorldPlan.read(WorldPlan.file));
       File('tool/world_build/designs/${t.id}.wishes.json')

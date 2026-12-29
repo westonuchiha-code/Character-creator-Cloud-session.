@@ -18,6 +18,7 @@ class LandShape {
     this.reach = 20,
     this.hills = 2.2,
     this.hillsFrom = 14,
+    this.rim = 15,
   });
 
   /// How far past the road's edge the ground stays level with it.
@@ -30,6 +31,10 @@ class LandShape {
   /// Bumps in the open ground (metres), none nearer the road than half
   /// [hillsFrom].
   final double hills, hillsFrom;
+
+  /// How high the cliffs stand that shut the area in, 14 to 20 m from its
+  /// outside: too steep to drive up, so its edge is never reached or seen.
+  final double rim;
 }
 
 class Land {
@@ -210,6 +215,18 @@ class Land {
                 shape.hills *
                 (_noise(x / 26, z / 26, seed) * 1.4 +
                     _noise(x / 9, z / 9, seed + 1) * 0.5);
+          }
+        }
+        if (shape.rim > 0) {
+          final edge =
+              math.min(math.min(i, nx - 1 - i), math.min(j, nz - 1 - j)) * step;
+          final at = edge - 14 - 5 * _noise(x / 31, z / 31, seed + 7);
+          if (at < 6) {
+            y +=
+                shape.rim *
+                (1 - (at / 6).clamp(0.0, 1.0)) *
+                (1 + 0.35 * _noise(x / 17, z / 17, seed + 8)) *
+                smooth((d - 14) / 10);
           }
         }
         height[q] = y;

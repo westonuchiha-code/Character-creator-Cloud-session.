@@ -9,7 +9,7 @@ import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:room_kit/room_kit.dart' show streetNetOf;
+import 'package:room_kit/room_kit.dart' show StreetRails, streetNetOf;
 import 'package:test_track/src/sim/controls.dart';
 import 'package:test_track/src/sim/driving_sim.dart';
 import 'package:test_track/src/sim/ground.dart';
@@ -43,7 +43,7 @@ DriveGround _ground(BuiltTrack b, {required bool rails}) {
       b.track.width / 2,
       b.centre.$1,
       b.centre.$2,
-      rails: rails,
+      rails: rails ? b.track.rails : StreetRails.none,
     );
   }
   final id = '${b.track.id}${rails ? '' : '_open'}';
@@ -63,7 +63,7 @@ void _race(
   String id, {
   bool back = false,
   bool drifts = true,
-  double driftFrom = 1 / 62,
+  double driftFrom = 1 / 70,
 }) {
   final t = b.track;
   var road = b.points(1);
@@ -315,9 +315,9 @@ void main() {
         }
       }
       if (t.id == 'switchback') {
-        say(' The hilltop circle held in one slide:');
+        say(' Gripping the whole way:');
         for (final id in _cars.split(',')) {
-          _race(b, ground, id, driftFrom: 1 / 90);
+          _race(b, ground, id, drifts: false);
         }
       }
       if (!_plunges) return;

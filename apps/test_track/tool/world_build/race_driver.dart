@@ -6,6 +6,7 @@ library;
 
 import 'dart:math' as math;
 
+import 'package:room_kit/room_kit.dart' show StreetRails;
 import 'package:test_track/src/sim/car_body.dart';
 import 'package:test_track/src/sim/controls.dart';
 import 'package:test_track/src/sim/ground.dart';
@@ -80,7 +81,7 @@ class RaceDriver {
     this.line,
     CarBody car, {
     this.pace = 0.86,
-    this.driftFrom = 1 / 62,
+    this.driftFrom = 1 / 70,
     this.drifts = true,
     this.jumps = const [],
   }) : bends = line.bends() {
@@ -213,7 +214,7 @@ class RaceDriver {
 }
 
 /// The land and its road as ground, straight from the shaping (no export):
-/// for trying lines. [rails]: walls at the road's edges.
+/// for trying lines. [rails]: walls at its edges.
 class DraftGround implements DriveGround {
   DraftGround(
     this.land,
@@ -221,14 +222,14 @@ class DraftGround implements DriveGround {
     this.half,
     this.ox,
     this.oz, {
-    this.rails = true,
+    this.rails = StreetRails.both,
   });
   final Land land;
 
   /// The road in the area's metres, evenly spaced.
   final List<RoadPoint> road;
   final double half, ox, oz;
-  final bool rails;
+  final StreetRails rails;
 
   static const _grass = SurfaceInfo(
     material: 'floor',
@@ -319,9 +320,10 @@ class DraftGround implements DriveGround {
     double leanZ,
     WallHit out,
   ) {
-    if (!rails) return false;
     final p = _spot(x, z);
-    if (p == null || p.$1.abs() > half + 3) return false;
+    if (p == null || p.$1.abs() > half + 3 || !rails.on(right: p.$1 > 0)) {
+      return false;
+    }
     if (yLow > p.$2 + 0.8 || yHigh < p.$2) return false;
     final depth = p.$1.abs() + radius - (half + 0.35);
     if (depth <= 0) return false;

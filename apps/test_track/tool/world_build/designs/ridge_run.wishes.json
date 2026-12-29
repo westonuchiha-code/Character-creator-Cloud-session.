@@ -34,38 +34,38 @@
  ],
  "sides": [
   {
-   "from": 10.0,
-   "to": 223.9,
+   "from": 2.0,
+   "to": 227.9,
    "side": "right",
    "kind": "rock"
   },
   {
-   "from": 241.9,
+   "from": 243.9,
    "to": 747.7,
    "side": "right",
    "kind": "rail"
   },
   {
    "from": 857.7,
-   "to": 1685.3,
+   "to": 1681.3,
    "side": "right",
    "kind": "rock"
   },
   {
-   "from": 1709.3,
-   "to": 1813.3,
+   "from": 1705.3,
+   "to": 1819.3,
    "side": "right",
    "kind": "rail"
   },
   {
-   "from": 1939.2,
-   "to": 1963.2,
+   "from": 1929.2,
+   "to": 1981.2,
    "side": "right",
    "kind": "rail"
   },
   {
-   "from": 2217.1,
-   "to": 2287.1,
+   "from": 2189.1,
+   "to": 2301.1,
    "side": "right",
    "kind": "rail"
   },
@@ -77,12 +77,12 @@
   },
   {
    "from": 293.9,
-   "to": 795.7,
+   "to": 799.7,
    "side": "left",
    "kind": "rock"
   },
   {
-   "from": 811.7,
+   "from": 815.7,
    "to": 1569.4,
    "side": "left",
    "kind": "rail"
@@ -96,9 +96,9 @@
  ],
  "jumps": [
   {
-   "from": 1226.7,
-   "lip": 1250.7,
-   "landingEnds": 1328.7
+   "from": 1220.7,
+   "lip": 1244.7,
+   "landingEnds": 1332.7
   }
  ],
  "forks": [

@@ -135,9 +135,9 @@ void main() {
       final hi = Vec3(b.design.widthM / 2, 40, b.design.depthM / 2);
       final lo = Vec3(-hi.x, 0, -hi.z);
       final mid = Vec3(0, b.points(1)[b.points(1).length ~/ 2].y, 0);
-      final size = math.max((hi.x - lo.x) * 0.6, hi.z - lo.z);
+      final size = math.max((hi.x - lo.x) * 0.72, hi.z - lo.z);
       final eye = mid + Vec3(-size * 0.25, size * 0.56, size * 0.86);
-      final look = lookAt(eye, mid + Vec3(0, 0, size * 0.03), fov: 44);
+      final look = lookAt(eye, mid + Vec3(0, 0, size * 0.13), fov: 44);
       open.seenFrom(look, w / h);
       open.scene
         ..fogNear = 1e5
