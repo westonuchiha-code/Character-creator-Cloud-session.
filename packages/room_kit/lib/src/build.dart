@@ -3158,6 +3158,57 @@ class RoomView {
     }
   }
 
+  final _platforms = <String, (PlatformMotion, PlatformState, double)>{};
+
+  /// Poses every moving platform [t] seconds in. With [riders], the ones
+  /// that wait for something get it, to show what they do: someone on
+  /// for 3 seconds in every 8, a lever thrown and thrown back. Cheap:
+  /// call it every frame.
+  void animatePlatforms(double t, {bool riders = false}) {
+    for (final o in model.design.objects) {
+      if (o.platform == null) continue;
+      final (m, s, last) = _platforms[o.id] ??= () {
+        final m = platformMotionIn(model.design, o)!;
+        // (One running by the clock is as far as it would be by now.)
+        final s = PlatformState(m);
+        if (m.kind.clock && m.on) s.time = t;
+        return (m, s, t);
+      }();
+      _platforms[o.id] = (m, s, t);
+      final by = riders && !m.kind.clock && t % 8 < 3;
+      if (m.kind == PlatformKind.drop) s.on = riders ? t % 8 < 4 : m.on;
+      _posePlatform(o, platformAt(m, s, (t - last).clamp(0.0, 0.1), by));
+    }
+  }
+
+  /// Puts every moving platform back where it starts.
+  void restPlatforms() {
+    if (_platforms.isEmpty) return;
+    _platforms.clear();
+    for (final o in model.design.objects) {
+      if (o.platform == null) continue;
+      final m = platformMotionIn(model.design, o)!;
+      _posePlatform(o, platformAt(m, PlatformState(m), 0, false));
+    }
+  }
+
+  void _posePlatform(PlacedObject o, PlatformNow now) {
+    final (x, y, z) = now.offset;
+    final (sx, sz) = now.shake;
+    // (A spring pressed down.)
+    final down = 0.12 * now.squash;
+    for (final n in _named['${o.id}_platform'] ?? const <Node>[]) {
+      n
+        ..position.setValues(x + sx, o.platform!.top + y - down, z + sz)
+        ..visible = now.shown;
+    }
+    for (var i = 0; i < 2; i++) {
+      for (final n in _named['${o.id}_chain$i'] ?? const <Node>[]) {
+        n.rotation = Quaternion.axisAngle(Vector3(0, 0, 1), now.chain);
+      }
+    }
+  }
+
   final _rides = <String, List<(String, Movable, Vector3)>>{};
 
   /// Poses ride [id]'s moving parts [t] seconds into running. False: it

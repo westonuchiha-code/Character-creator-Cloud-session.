@@ -51,6 +51,7 @@ export 'src/design.dart';
 export 'src/dungeon_finishes.dart' show dungeonFinishes, dungeonKindFinishes;
 export 'src/dungeons.dart';
 export 'src/platform_fit.dart';
+export 'src/platform_hall.dart';
 export 'src/platform_motion.dart';
 export 'src/platforms.dart';
 export 'src/room_cars.dart';

@@ -1597,11 +1597,11 @@ void _platform(_W b, PlatformBuild s) {
           b.metal(rim, deck, deep, e * (w - rim) / 2, top - deck / 2, z, g: g);
         }
       }
-      final (bars, _) = _cut(d - 2 * rim, 0.125);
+      final (bars, _) = _cut(d - 2 * rim, 0.17);
       final (bx, bl) = _cut(w - 2 * rim, 1.5);
       for (final z in bars) {
         for (final x in bx) {
-          b.metal(bl, 0.04, 0.045, x, top - 0.022, z, g: g);
+          b.metal(bl, 0.04, 0.08, x, top - 0.022, z, g: g);
         }
       }
       final (ribs, _) = _cut(w - 2 * rim, 0.5);

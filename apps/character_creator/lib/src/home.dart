@@ -12,6 +12,7 @@ import 'package:pad_input/pad_input.dart' show PadButton, PadInput;
 import 'package:room_kit/room_kit.dart'
     show
         OpeningKind,
+        PlatformMade,
         RoomBuilding,
         RoomDesign,
         apartmentBuilding,

@@ -31,8 +31,9 @@ bool _meet(_Box a, _Box b) =>
 /// the lowest it comes there (an arch, rough rock's lumps).
 double? _ceilingAt(RoomDesign d, double x, double z) {
   if (d.outdoor || d.crumbled) return null;
-  if (d.rough)
+  if (d.rough) {
     return d.height - math.min(roughSag, math.max(0, d.height - 2.3));
+  }
   final (alongX, rise) = vaultRise(d);
   if (rise <= 0) return d.height;
   final half = (alongX ? d.depthM : d.widthM) / 2;

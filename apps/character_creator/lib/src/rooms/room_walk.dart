@@ -337,6 +337,7 @@ class RoomWalk {
       if (_sayLeft <= 0) say = null;
     }
     _view?.animateRides(time);
+    _view?.animatePlatforms(time);
     _swing(dt);
     final c = char;
     if (c == null) return;

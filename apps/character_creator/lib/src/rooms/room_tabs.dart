@@ -8,6 +8,7 @@ import 'package:room_kit/room_kit.dart';
 import '../rows.dart';
 import 'room_buildings.dart';
 import 'room_controller.dart';
+import 'room_platforms.dart';
 import 'room_stage.dart';
 import 'room_surround.dart';
 
@@ -41,10 +42,12 @@ class RoomCtx {
     List<String> Function()? roomsOf,
     ValueChanged<Map<String, Object?>>? onHoldItem,
     ValueChanged<Map<String, Object?>>? onHoldCar,
+    ValueChanged<PlatformMade>? onHoldPlatform,
   }) : onHoldOpening = onHoldOpening ?? ((_) {}),
        onHoldItem = onHoldItem ?? ((_) {}),
        _roomsOf = roomsOf ?? (() => rooms),
-       onHoldCar = onHoldCar ?? ((_) {});
+       onHoldCar = onHoldCar ?? ((_) {}),
+       onHoldPlatform = onHoldPlatform ?? ((_) {});
 
   /// By touch: Place's controller buttons, as rows to tap (null: there
   /// are buttons or keys for them).
@@ -53,6 +56,9 @@ class RoomCtx {
   /// The Car Creator's cars to stand as wrecks (saved, then ready-made).
   final List<SavedRoomItem> cars;
   final ValueChanged<Map<String, Object?>> onHoldCar;
+
+  /// Puts a new moving platform in hand and goes to Place.
+  final ValueChanged<PlatformMade> onHoldPlatform;
   final RoomController controller;
   final ValueChanged<String> onHold;
   final List<SavedRoomItem> items;
@@ -143,6 +149,13 @@ final roomCategories = <RoomCategory>[
     Icons.chair_outlined,
     'corner',
     _objectRows,
+  ),
+  RoomCategory(
+    'platforms',
+    'Platforms',
+    Icons.swap_horiz,
+    'corner',
+    platformRows,
   ),
   RoomCategory(
     'buildings',
@@ -2849,6 +2862,10 @@ String? _swap(RoomDesign d, String id) {
   final t = o == null ? null : roomObjectType(o.type)?.tags;
   return t == null || t.swapAlike ? null : t.swap;
 }
+
+/// The row that changes which of its looks thing [id] has.
+PageRow thingLookRow(RoomCtx ctx, String id, String label) =>
+    _swapRow(ctx, id, label, 'alt:$id');
 
 PageRow _swapRow(RoomCtx ctx, String id, String label, String rowId) {
   final o = ctx.d.object(id)!;

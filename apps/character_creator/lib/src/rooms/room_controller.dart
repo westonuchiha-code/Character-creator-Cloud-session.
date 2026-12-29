@@ -49,6 +49,16 @@ class RoomController extends ChangeNotifier with SaveSlots {
     notifyListeners();
   }
 
+  /// The moving platform the Platforms page is changing (an id; null or
+  /// gone: the first).
+  String? platform;
+
+  /// Makes [id] the platform being changed.
+  void pickPlatform(String id) {
+    platform = id;
+    notifyListeners();
+  }
+
   /// What a change could not do, in words (shown once, then cleared).
   String? problem;
 
@@ -276,6 +286,16 @@ class RoomController extends ChangeNotifier with SaveSlots {
     return true;
   }
 
+  /// Puts a moving platform made as [made] in hand.
+  void holdPlatform(PlatformMade made) {
+    heldOpening = null;
+    _incoming = const [];
+    held = platformObject(RoomPlatform.of(made))
+        .copyWith(x: cursorX, z: cursorZ);
+    clampCursor();
+    notifyListeners();
+  }
+
   /// Puts a Car Creator car in hand as scenery (its design's JSON, its
   /// damage in it): false if it cannot be built.
   bool holdCar(Map<String, Object?> car) {
@@ -345,6 +365,12 @@ class RoomController extends ChangeNotifier with SaveSlots {
       return false;
     }
     held = null;
+    // (A platform put down is the one its page changes.)
+    if (h.platform != null) {
+      platform = h.id.isNotEmpty
+          ? h.id
+          : d.objects.lastWhere((o) => o.platform != null).id;
+    }
     set(restoreLinks(d, _incoming));
     _incoming = const [];
     return true;
