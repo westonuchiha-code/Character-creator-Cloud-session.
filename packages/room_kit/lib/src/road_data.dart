@@ -12,6 +12,7 @@ import 'dart:math' as math;
 
 import 'design.dart';
 import 'road_bank.dart';
+import 'road_stunts.dart' show rampGravity;
 
 List<double> _p3(double x, double y, double z) => [
   round4(x),
@@ -324,6 +325,7 @@ List<Map<String, Object?>> streetGameData(RoomDesign d) {
           'degrees': [for (final s in ss) round4(net.bankAt(i, s))],
         },
       if (net.hills(i).isNotEmpty) ..._hillData(d, net, i),
+      if (net.crests(i).isNotEmpty) 'crests': _crestData(d, net, i),
       'lanes': lanes,
       'ends': ends,
       'bridges': bridges,
@@ -971,6 +973,130 @@ Map<String, Object?> _hillData(RoomDesign d, StreetNet net, int i) {
           },
     ],
   };
+}
+
+/// The speeds a crest's or a jump's flights are worked out at (metres a
+/// second): about 45 to 150 km/h.
+const crestSpeeds = [12.0, 16.0, 20.0, 25.0, 30.0, 36.0, 42.0];
+
+/// Street [i]'s crests and jumps: where, how high, and each way a car may
+/// take one (a jump: the way it faces) the speed it leaves the ground
+/// from and its flight at each of [crestSpeeds] (no air drag; it keeps to
+/// the road until the road falls away under it faster than it would fall).
+List<Map<String, Object?>> _crestData(RoomDesign d, StreetNet net, int i) {
+  const by = 0.25, g = rampGravity;
+  final len = net.length(i);
+  double y(double s) => streetSurfaceAt(d, net, i, s);
+  Map<String, Object?> way(double a, double b, int dir) {
+    final from = dir > 0 ? a : b, long = b - a;
+    double at(double u) => from + dir * u;
+    double h(double u) => y(at(u).clamp(0, len));
+    double slope(double u) => (h(u + by) - h(u - by)) / (2 * by);
+    double bend(double u) => (h(u + by) + h(u - by) - 2 * h(u)) / (by * by);
+    var sharpest = 1e-9, lip = 0.0;
+    for (var u = by; u < long; u += by) {
+      if (-bend(u) > sharpest) {
+        sharpest = -bend(u);
+        lip = u;
+      }
+    }
+    // A flight at [v] leaving [u] along it (null: it touches again at once,
+    // only light on its wheels there).
+    Map<String, Object?>? flight(double v, double u) {
+      final m = slope(u), vh = v / math.sqrt(1 + m * m);
+      final (x0, z0, fx, fz) = net.frameAt(i, at(u));
+      final y0 = h(u);
+      var t = 0.0, over = 0.0;
+      while (t < 12) {
+        t += 0.01;
+        final x = x0 + fx * dir * vh * t, z = z0 + fz * dir * vh * t;
+        final yy = y0 + vh * m * t - g / 2 * t * t;
+        Map<String, Object?> ends(double y, {double? on, double? impact}) => {
+          'speed': v,
+          'speedKmh': (v * 3.6).round(),
+          'leaves': round4(at(u)),
+          'at': _p3(x, y, z),
+          'distance': round4(vh * t),
+          'airtime': round4(t),
+          'height': round4(over),
+          'onRoad': on != null,
+          if (on != null) 'lands': round4(on),
+          if (impact != null) 'impact': round4(impact) else 'offArea': true,
+        };
+        if (x.abs() > d.widthM / 2 || z.abs() > d.depthM / 2) return ends(yy);
+        final sp = net.spot(i, x, z);
+        final sc = net.sectionAt(i, sp.s);
+        final on =
+            sp.o > -sc.left &&
+            sp.o < sc.right &&
+            sp.s < len - 0.01 &&
+            sp.s > 0.01;
+        final ground = on
+            ? streetSurfaceAt(d, net, i, sp.s, sp.o)
+            : groundHeight(d, x, z);
+        over = math.max(over, yy - ground);
+        if (yy > ground) continue;
+        if (t < 0.15) return null;
+        final run = on
+            ? (y((sp.s + by).clamp(0, len)) - y((sp.s - by).clamp(0, len))) /
+                  (2 * by) *
+                  dir
+            : 0.0;
+        return ends(
+          ground,
+          on: on ? sp.s : null,
+          impact: math.max(
+            0,
+            (vh * run - (vh * m - g * t)) / math.sqrt(1 + run * run),
+          ),
+        );
+      }
+      return null;
+    }
+
+    final flights = <Map<String, Object?>>[];
+    for (final v in crestSpeeds) {
+      for (var u = by; u < long; u += by) {
+        final m = slope(u);
+        if (-bend(u) * v * v / (1 + m * m) <= g) continue;
+        if (flight(v, u) case final f?) {
+          flights.add(f);
+          break;
+        }
+      }
+    }
+    final (lx, lz, fx, fz) = net.frameAt(i, at(lip));
+    return {
+      'way': dir > 0 ? 'forward' : 'backward',
+      'lip': round4(at(lip)),
+      'lipAt': _p3(lx, h(lip), lz),
+      'direction': [round4(fx * dir), 0, round4(fz * dir)],
+      'angle': round4(
+        math.atan(
+              [for (var u = by; u < lip + 4 && u < long; u += by) slope(u)]
+                  .reduce(math.max),
+            ) *
+            180 /
+            math.pi,
+      ),
+      'airKmh': round4(math.sqrt(g / sharpest) * 3.6),
+      'flights': flights,
+    };
+  }
+
+  return [
+    for (final (a, b, c) in net.crests(i))
+      {
+        'kind': c.kind.name,
+        'from': round4(a),
+        'to': round4(b),
+        'height': round4(c.height),
+        'ways': [
+          if (c.kind == CrestKind.crest || !c.back) way(a, b, 1),
+          if (c.kind == CrestKind.crest || c.back) way(a, b, -1),
+        ],
+      },
+  ];
 }
 
 /// Street [i]'s guardrails: each run of rail along each side (`right`:

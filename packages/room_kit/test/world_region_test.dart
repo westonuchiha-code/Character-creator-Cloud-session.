@@ -251,7 +251,12 @@ RoomDesign _raceRoads() {
             rise: 3,
             hill: RoadHill(down: HillFace.wall),
           ),
-          RoadPiece(length: 50, rise: 4, hill: RoadHill()),
+          RoadPiece(
+            length: 50,
+            rise: 4,
+            hill: RoadHill(),
+            crest: RoadCrest.jump(),
+          ),
         ],
       ).withLanes(forward: 1, backward: 1, lane: 3.5),
       const RoomStreet(

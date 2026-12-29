@@ -2455,6 +2455,13 @@ Categories: **Room, Terrain, Openings, Objects, Buildings, Surroundings, Place, 
     **Bank** of 6 to 12 and a **Climb** folds a road back above itself.
     An area without a terrain gets one by itself as soon as a road climbs,
     banks or tunnels.
+  - **Crests and jumps** (pieces): under **Hump**, a crest makes cars go
+    light, or fly at speed; a jump has a kicker and a long landing (the way
+    the road is laid, or **the way back**). **How high** goes up to 6 m; a
+    longer piece allows a higher one. The road is whole all along, so slow
+    traffic drives over. Give the piece a **Climb** below 0 to land lower
+    and hang longer. A 5 m jump 80 m long flies about 45 m at 90 km/h. Put
+    a straight after it to land on.
   - **Mountain roads** (pieces): under **Under it**, **A mountain road: cut
     into the hill, a drop below** cuts the piece into the hillside it runs
     through: rock close on the higher side, a guardrail and a steep slope

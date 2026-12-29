@@ -123,6 +123,34 @@ void main() {
     expect(street(c).pieces[1].toJson().containsKey('bank'), isFalse);
   });
 
+  test('a crest and a jump: chosen, their height, in the export', () {
+    final c = RoomController(
+      _area.copyWith(
+        streets: const [
+          RoomStreet(
+            id: 'r',
+            points: [(150, 10)],
+            walk: 0,
+            pieces: [RoadPiece(length: 60)],
+          ),
+        ],
+      ),
+    );
+    choice(c, 'roadCrest:r:0', 'A jump, the way it is laid').pick();
+    final high = row<NumberRow>(c, 'crestHigh:r:0');
+    expect(high.max, closeTo(4.2, 1e-9));
+    high.onChanged(4);
+    expect(street(c).pieces.single.crest, const RoadCrest.jump(height: 4));
+    final r =
+        ((glbJson(exportRoomGlb(c.design))['extras']! as Map)['roads'] as List)
+                .single
+            as Map;
+    final j = (r['crests'] as List).single as Map;
+    expect((j['kind'], j['height']), ('jump', 4));
+    choice(c, 'roadCrest:r:0', 'None').pick();
+    expect(street(c).pieces.single.toJson().containsKey('crest'), isFalse);
+  });
+
   test('a mountain road piece: its choices, saved and in the export', () {
     final c = RoomController(
       _area.copyWith(
@@ -185,6 +213,15 @@ void main() {
         rise: 4,
       ),
     ),
+    ('a jump', RoadPiece(length: 60, crest: RoadCrest.jump(height: 4))),
+    ('a sharp little jump', RoadPiece(length: 20, crest: RoadCrest.jump())),
+    ('a big jump', RoadPiece(length: 100, crest: RoadCrest.jump(height: 6))),
+    (
+      'the shortest jump there is',
+      RoadPiece(length: 14, crest: RoadCrest.jump(height: 6)),
+    ),
+    ('a crest', RoadPiece(length: 30, crest: RoadCrest(height: 6))),
+    ('a short crest', RoadPiece(length: 14, crest: RoadCrest(height: 6))),
   ]) {
     test('all nine cars on $name: four wheels down, clear underneath', () {
       final d = _area.copyWith(
@@ -195,7 +232,7 @@ void main() {
             walk: 0,
             pieces: [
               RoadPiece(length: 15, rise: bend.rise / 4),
-              bend,
+              bend.fitted,
               RoadPiece(length: 15, rise: bend.rise / 4),
             ],
           ).withLanes(forward: 1, backward: 1, lane: 3.5),

@@ -2113,7 +2113,8 @@ List<PageRow> _roadPieceRows(
         '${p.bank > 0 ? ' · banked ${deg(p.bank)}' : ''}'
         '${p.bridge ? ' · bridge' : ''}'
         '${p.tunnel ? ' · tunnel' : ''}'
-        '${p.hill != null ? ' · mountain road' : ''}',
+        '${p.hill != null ? ' · mountain road' : ''}'
+        '${p.crest != null ? ' · ${p.crest!.kind.label.toLowerCase()}' : ''}',
       ),
       ChoiceRow('Kind', [
         for (final v in RoadPieceKind.values)
@@ -2246,6 +2247,41 @@ List<PageRow> _roadPieceRows(
           pick: () => setPiece(k, p.copyWith(bridge: false, tunnel: true)),
         ),
       ], id: 'roadBridge:${s.id}:$k'),
+      if (!p.tunnel && p.lengthM >= RoadCrest.minLength) ...[
+        ChoiceRow('Hump', [
+          Choice(
+            'None',
+            selected: p.crest == null,
+            pick: () => setPiece(k, p.copyWith(crest: () => null)),
+          ),
+          for (final (label, c) in const [
+            ('A crest: cars go light over it', RoadCrest()),
+            ('A jump, the way it is laid', RoadCrest.jump()),
+            ('A jump, the way back', RoadCrest.jump(back: true)),
+          ])
+            if (!curve || c.kind == CrestKind.crest)
+              Choice(
+                label,
+                selected: p.crest?.kind == c.kind && p.crest?.back == c.back,
+                pick: () => setPiece(k, p.copyWith(crest: () => c)),
+              ),
+        ], id: 'roadCrest:${s.id}:$k'),
+        if (p.crest case final c?)
+          NumberRow(
+            'How high',
+            id: 'crestHigh:${s.id}:$k',
+            value: c.height,
+            min: RoadCrest.minHeight,
+            max: math.max(
+              RoadCrest.minHeight + 0.1,
+              RoadCrest.maxHeightFor(c.kind, p.lengthM),
+            ),
+            steps: 28,
+            format: _metres,
+            onChanged: (v) =>
+                setPiece(k, p.copyWith(crest: () => c.copyWith(height: v))),
+          ),
+      ],
       if (p.hill case final h?)
         ..._hillRows(
           '${s.id}:$k',

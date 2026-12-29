@@ -6943,7 +6943,7 @@ Each one:
 | `median` | the median's width at its start in metres (0-8; default 0, written only when not 0): a raised strip between the two ways, kerbed and paved like the pavements, `kerb` high |
 | `drive` | `right` (default, not written) or `left`: the side traffic keeps to; on the right the `forward` lanes are right of the way it is laid |
 | `speed` | `residential`, `town`, `main`, `highway` (missing: from its lanes, see Roads and traffic) |
-| `heading`, `pieces` | (only when laid in pieces) the way it sets off from its start (degrees about +Y, 0 = +Z, 90 = +X, steps of 15) and its pieces end to end: `{kind: straight, length}` (2-100 m) or `{kind: curve, radius, angle}` (radius 6-600 m to its middle line, grown to keep its inside edge 3 m from the curve's middle; angle up to ±180°, + turns right), each with optional `forward`, `backward`, `median`: the lanes and median by its end (missing: as before), changing smoothly (eased) along it; optional `rise` (metres it climbs, below 0 falls; at most its length × tan 12° / 1.5, the Track kit's limit; missing: 0) and `bridge` (`true`: a deck on piers) or `tunnel` (`true`: in a tunnel, see Roads and traffic for both); on a curve, optional `bank` (degrees, 0-12: how far it leans into its turn, its outside the higher; missing: level) and with it `bankEase` (5-40 m, 15 unless changed: how far it takes to lean in and to level out at each end); optional `hill` (a mountain road, not on a bridge or in a tunnel: `{up, down, slope, rail, side, high, colourway}`, **Mountain roads** under Roads and traffic) |
+| `heading`, `pieces` | (only when laid in pieces) the way it sets off from its start (degrees about +Y, 0 = +Z, 90 = +X, steps of 15) and its pieces end to end: `{kind: straight, length}` (2-100 m) or `{kind: curve, radius, angle}` (radius 6-600 m to its middle line, grown to keep its inside edge 3 m from the curve's middle; angle up to ±180°, + turns right), each with optional `forward`, `backward`, `median`: the lanes and median by its end (missing: as before), changing smoothly (eased) along it; optional `rise` (metres it climbs, below 0 falls; at most its length × tan 12° / 1.5, the Track kit's limit; missing: 0) and `bridge` (`true`: a deck on piers) or `tunnel` (`true`: in a tunnel, see Roads and traffic for both); on a curve, optional `bank` (degrees, 0-12: how far it leans into its turn, its outside the higher; missing: level) and with it `bankEase` (5-40 m, 15 unless changed: how far it takes to lean in and to level out at each end); optional `hill` (a mountain road, not on a bridge or in a tunnel: `{up, down, slope, rail, side, high, colourway}`, **Mountain roads** under Roads and traffic); optional `crest` (a hump: `{kind, height, back}`, **Crests and jumps** there) |
 | `tunnel` | how its tunnels look: `{mouth: concrete or rock, light: amber, white, green, blue or pink}` (missing: concrete, amber); its pieces with `tunnel: true` are in one |
 | `viaduct` | its bridges built as viaducts: `{barrierLamps, underLamps: true or false, light: amber, white, green, blue or pink, lit}` (missing: plain bridges; `lit` missing: its lamps are off) |
 | `rails` | guardrails along its sides: `both`, `left`, `right` (of the way it is laid; missing: none). A steel W-beam on posts out past its pavement (or its edge), built as `street_rails_<street>` (extras `street: rails`, `of`); up its ramps and across its bridges (where the bridge is widened to hold it); broken where another street meets it, inside a slip road's taper and at the area's edge. Its lengths are mitred where they meet, so on a curve neighbours share their corners (no gap); the worn steel tile (`tex:worn`) runs on along the rail, a quarter metre a repeat |
@@ -7134,6 +7134,29 @@ the nine car bodies keep four wheels down on it).
 A road that climbs, leans, tunnels or has a `hill` in an area with no
 `terrain` gets one made from the ground there, so there is always land under
 and beside it.
+
+**Crests and jumps.** A piece with a `crest` has a hump in it, on top of
+its own climb: `{kind: crest | jump, height, back}`. The road is whole all
+along, land under it: a slow car drives over, a fast one flies. A jump is
+a kicker (the first 35%), a rounded lip and a long landing falling away;
+`back: true` turns it round for traffic coming back. On a piece that falls
+(`rise` below 0) the flight is longer. `height` is 0.4-6 m, kept to 7% of a
+jump's length and 8% of a crest's, less on pieces under about 30 m
+(`RoadCrest.maxHeightFor`), so all nine car bodies clear the lip and the
+landing. The piece is 14 m or longer; a jump only on a straight, neither
+in a tunnel. In a street's road data:
+
+| `crests` | |
+|---|---|
+| `kind`, `from`, `to`, `height` | which, and its stretch along the street |
+| `ways` | how it is taken: a crest `forward` and `backward`, a jump only the way it faces |
+| `way`, `direction`, `lip`, `lipAt`, `angle` | the way along the street, its world direction, where the road bends away the sharpest (along the street, and the point), the steepest climb before it (degrees) |
+| `airKmh` | a car faster than this goes light over it, and a little faster leaves the road |
+| `flights` | at 12-42 m/s (43-151 km/h), those that fly: `speed`, `speedKmh`, `leaves` and `lands` (along the street), `at` (the landing point), `distance`, `airtime`, `height` (the most over the road under it), `impact` (how fast it meets the ground, m/s square to it: 2-5 is soft, past 10 hard), `onRoad` (missing `lands`: beside the road), `offArea: true` (it leaves the area first) |
+
+The flights are a point's, with no air drag and gravity 9.81; a game with
+its own gravity or lift works out its own from the surface. Checked by
+`packages/room_kit/test/road_crest_test.dart` (the exported file).
 
 **Mountain roads.** A piece with a `hill` lies in a hillside. Where the
 land beside it is higher it is cut back close to the road's edge; where it

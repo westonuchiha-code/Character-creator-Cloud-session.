@@ -114,6 +114,7 @@ class RoadPiece {
     this.bank = 0,
     this.bankEase = 15,
     this.hill,
+    this.crest,
   });
 
   final RoadPieceKind kind;
@@ -155,6 +156,10 @@ class RoadPiece {
   /// drop on the other, road_hill.dart; null: the ordinary banks). Not on
   /// a bridge or in a tunnel.
   final RoadHill? hill;
+
+  /// A crest or a jump in it (road_crest.dart; null: none). A jump only
+  /// on a straight, neither in a tunnel.
+  final RoadCrest? crest;
 
   /// Its bank with its way: more than 0, its right side is the lower.
   double get lean => bank * turn;
@@ -200,6 +205,7 @@ class RoadPiece {
     double? bank,
     double? bankEase,
     RoadHill? Function()? hill,
+    RoadCrest? Function()? crest,
   }) => RoadPiece(
     kind: kind ?? this.kind,
     length: length ?? this.length,
@@ -214,6 +220,7 @@ class RoadPiece {
     bank: bank ?? this.bank,
     bankEase: bankEase ?? this.bankEase,
     hill: hill == null ? this.hill : hill(),
+    crest: crest == null ? this.crest : crest(),
   );
 
   /// Its sizes kept within their limits.
@@ -222,9 +229,10 @@ class RoadPiece {
     if (a.abs() < 1) a = a < 0 ? -1 : 1;
     final len = length.clamp(minLength, maxLength);
     final r = radius.clamp(minRadius, maxRadius);
-    final most = maxRiseFor(
-      kind == RoadPieceKind.curve ? r * a.abs() * math.pi / 180 : len,
-    );
+    final long = kind == RoadPieceKind.curve
+        ? r * a.abs() * math.pi / 180
+        : len;
+    final most = maxRiseFor(long);
     return copyWith(
       length: len,
       radius: r,
@@ -234,6 +242,11 @@ class RoadPiece {
       bank: kind == RoadPieceKind.curve ? bank.clamp(0.0, maxBank) : 0,
       bankEase: bankEase.clamp(minBankEase, maxBankEase),
       hill: () => bridge || tunnel ? null : hill?.fitted,
+      crest: () =>
+          tunnel ||
+              (kind == RoadPieceKind.curve && crest?.kind == CrestKind.jump)
+          ? null
+          : crest?.fittedTo(long),
       forward: () => forward?.clamp(0, RoomStreet.maxLanes),
       backward: () => backward?.clamp(0, RoomStreet.maxLanes),
       median: () => median?.clamp(0.0, RoomStreet.maxMedian),
@@ -252,6 +265,7 @@ class RoadPiece {
     if (tunnel) 'tunnel': true,
     if (bank != 0) ...{'bank': bank, 'bankEase': bankEase},
     'hill': ?hill?.toJson(),
+    'crest': ?crest?.toJson(),
   };
 
   static RoadPiece? fromJson(Object? j) {
@@ -275,6 +289,7 @@ class RoadPiece {
       bank: n('bank', 0),
       bankEase: n('bankEase', 15),
       hill: RoadHill.fromJson(j['hill']),
+      crest: RoadCrest.fromJson(j['crest']),
     ).fitted;
   }
 
@@ -287,6 +302,7 @@ class RoadPiece {
       other.bank == bank &&
       other.bankEase == bankEase &&
       other.hill == hill &&
+      other.crest == crest &&
       other.kind == kind &&
       other.length == length &&
       other.radius == radius &&
@@ -310,6 +326,7 @@ class RoadPiece {
     bank,
     bankEase,
     hill,
+    crest,
   );
 }
 
@@ -1055,6 +1072,7 @@ class StreetNet {
     net._spans.addAll(List.filled(n, const []));
     net._lanes.addAll([for (final s in net.streets) s.pieceLanes]);
     net._rises.addAll(List.filled(n, const []));
+    net._crests.addAll(List.filled(n, const []));
     net._bridges.addAll(List.filled(n, const []));
     net._tunnels.addAll(List.filled(n, const []));
     net._offLand.addAll(List.filled(n, const []));
@@ -1298,6 +1316,12 @@ class StreetNet {
     _pts[i] = p;
     _stops[i] = stop;
     _spans[i] = span;
+    _crests[i] = [
+      if (st.byPieces)
+        for (final (k, q) in st.pieces.indexed)
+          if (q.crest case final c? when k < span.length)
+            (span[k].$1, span[k].$2, c),
+    ];
     // Its heights at its joints and the slopes through them: level at
     // its ends and wherever the climb turns (or a level piece meets
     // one); else the slopes either side blended (harmonic mean), so a
@@ -1490,10 +1514,23 @@ class StreetNet {
   /// rises; a slip road starts at its street's).
   double elevAt(int i, double s) {
     final lead = _leads[i];
-    if (lead == null) return _rise(i, s);
+    if (lead == null) return _rise(i, s) + _hump(i, s);
     if (s <= lead.len) return _beside(lead, s);
-    return _rise(i, s) + _leanLeft(lead, i, s);
+    return _rise(i, s) + _leanLeft(lead, i, s) + _hump(i, s);
   }
+
+  /// How far over its climb street [i] is [s] metres along it: its crests
+  /// and jumps.
+  double _hump(int i, double s) {
+    for (final (a, b, c) in _crests[i]) {
+      if (s > a && s < b) return c.at(s - a, b - a);
+    }
+    return 0;
+  }
+
+  /// Street [i]'s crests and jumps: (from, to, which) along it.
+  List<(double, double, RoadCrest)> crests(int i) => _crests[i];
+  final _crests = <List<(double, double, RoadCrest)>>[];
 
   double _rise(int i, double s) {
     final r = _rises[i];
@@ -1524,6 +1561,7 @@ class StreetNet {
   /// slip road of a raised road).
   bool raised(int i) =>
       _rises[i].isNotEmpty ||
+      _crests[i].isNotEmpty ||
       _base[i] != 0 ||
       (_leads[i] != null &&
           (raised(_leads[i]!.host) || banked(_leads[i]!.host)));

@@ -38,6 +38,7 @@
 //   MODE=viaduct: a long viaduct by night and day (road_viaduct.png).
 //   MODE=mountain: mountain roads (road_mountain.png): one cut into a
 //     hillside, and three legs above one another.
+//   MODE=jumps: crests and jumps (road_jumps.png).
 //   MODE=hairpins: banked hairpins on a slope (road_hairpins.png).
 //   MODE=mountainlooks: the same in every look: rock, walls and earth,
 //     snow, rain, night, realistic (road_mountain_looks.png).
@@ -1418,6 +1419,88 @@ void main() {
       row++;
     }
     await _save(rec, w, (vh + 34) * 4, 'road_hairpins.png');
+  }, timeout: const Timeout(Duration(minutes: 10)));
+
+  test('crests and jumps sheet', skip: !on('jumps'), () async {
+    const w = 1400.0, vh = 560.0;
+    final d = RoomDesign(
+      name: 'Jumps',
+      width: 300,
+      depth: 640,
+      floor: 'phGrass',
+      outdoor: true,
+      streets: [
+        _road(
+          const [
+            RoadPiece(length: 50),
+            RoadPiece(length: 60, crest: RoadCrest(height: 3)),
+            RoadPiece(length: 20),
+            RoadPiece(length: 80, crest: RoadCrest.jump(height: 5)),
+            RoadPiece(length: 80),
+          ],
+          forward: 1,
+          backward: 1,
+          lane: 4,
+          walk: 0,
+          centre: StreetLine.double,
+          edges: true,
+          start: (150, 20),
+        ),
+      ],
+    );
+    final (node, roads) = await _area(d, 'jumps');
+    final s = _scene(d)..root.add(node);
+    // (A car in the air every 0.15 s of its flight at 90 km/h.)
+    final jump = (roads.single['crests'] as List)[1] as Map;
+    final way = (jump['ways'] as List).single as Map;
+    final flight = (way['flights'] as List).cast<Map>().firstWhere(
+      (f) => f['speedKmh'] == 90,
+    );
+    final net = streetNetOf(d);
+    final off = (flight['leaves'] as num).toDouble();
+    final slope =
+        (streetSurfaceAt(d, net, 0, off + 0.2) -
+            streetSurfaceAt(d, net, 0, off - 0.2)) /
+        0.4;
+    final vh2 = 25 / math.sqrt(1 + slope * slope);
+    for (var t = 0.0, k = 0; t < (flight['airtime'] as num); t += 0.3, k++) {
+      final (x, z, fx, fz) = net.frameAt(0, off);
+      final body = await _car(
+        carBodies[k % 9].id,
+        [
+          x + fx * vh2 * t,
+          streetSurfaceAt(d, net, 0, off) + slope * vh2 * t - 4.905 * t * t,
+          z + fz * vh2 * t,
+        ],
+        0,
+        paint: k,
+      );
+      s.root.add(body);
+    }
+    final rec = ui.PictureRecorder();
+    final c = _start(rec, w, (vh + 34) * 2);
+    _text(
+      c,
+      'A crest, then a jump 5 m high: from the seat, and the flight at 90 km/h '
+      '(${(flight['distance'] as num).round()} m, '
+      '${(flight['airtime'] as num).toStringAsFixed(1)} s)',
+      10,
+      8,
+      size: 17,
+    );
+    for (final (i, f) in const [0.08, 0.42].indexed) {
+      c.drawImage(
+        await _shot(s, _seat(roads, _laneOf(roads, 'r_f0'), f), w / 2 - 4, vh),
+        ui.Offset(i * w / 2 + 2, 34),
+        ui.Paint(),
+      );
+    }
+    c.drawImage(
+      await _shot(s, _look(Vector3(-48, 9, 22), Vector3(0, 4, 24), 62), w, vh),
+      const ui.Offset(0, vh + 68),
+      ui.Paint(),
+    );
+    await _save(rec, w, (vh + 34) * 2, 'road_jumps.png');
   }, timeout: const Timeout(Duration(minutes: 10)));
 
   test('mountain roads in every look', skip: !on('mountainlooks'), () async {

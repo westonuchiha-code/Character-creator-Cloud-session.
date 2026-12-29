@@ -360,7 +360,12 @@ RoomDesign withRoadLand(RoomDesign d) {
       d.terrain != null ||
       !d.streets.any(
         (s) => s.pieces.any(
-          (p) => p.rise != 0 || p.bank != 0 || p.tunnel || p.hill != null,
+          (p) =>
+              p.rise != 0 ||
+              p.bank != 0 ||
+              p.tunnel ||
+              p.hill != null ||
+              p.crest != null,
         ),
       )) {
     return d;
