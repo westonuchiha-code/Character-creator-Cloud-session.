@@ -31,3 +31,14 @@ The game's progression should emphasize emotional attachment, personal expressio
 The owner sent four pictures of Carbon's map with it (not in git). They are for learning how such a map works; its roads, outlines and names are never copied.
 
 **On the second drawing (owner, 2026-12-29, word for word; roads only, 1.92 x 1.73 km):** "Oh yeah this looks a lot more like I had imagined. These are all the main roads I'm assuming correct? The note I have though I think is that while this is a big map and it's good I think it's a lot better than before these roads still seem a lot more like normal roads meant from for getting from point A to point B and a lot less like racetracks."
+
+**"Game Feel inspiration" (owner, 2026-12-29, with 20 short moving clips, not in git).** What they show, as Dale read them (the owner's only words are the title):
+- Small old cars sliding through corners with thick tyre smoke; flames from the exhaust on a boost; a hero view of the car parked, lamps on, before the race.
+- Cars side by side and touching: bumps, sparks, one car knocked into the air.
+- A low camera close behind the car that swings wide and tilts in a slide; blurred edges at speed; cameras low by the road as cars fly past.
+- Big jumps with hang time and a heavy, dusty landing; a tumble you drive out of.
+- Dirt and gravel: rally slides, dust trails, a road along a cliff.
+- Wet streets at night with lamps and brake lights shining on the road and mist; a mountain road in the rain with guard rails; a storm.
+- Kart racing colour: steep banked bends, big lit arrows, glowing boosts. A "drift total" score on screen while sliding.
+- Things over the road to drive through (an arch, a tunnel, a giant tyre); a calm daytime highway with a mountain and blossom.
+References for feel only: no cars, characters, brands or places from them.
