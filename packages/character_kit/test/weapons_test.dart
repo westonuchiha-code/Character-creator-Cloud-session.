@@ -61,12 +61,15 @@ void main() {
     final vapes = weaponTypesOf(WeaponKind.vape);
     final brushes = weaponTypesOf(WeaponKind.brush);
     final sticks = weaponTypesOf(WeaponKind.stick);
+    final guns = weaponTypesOf(WeaponKind.gun);
+    expect(guns.length, greaterThanOrEqualTo(5));
     expect(
       swords.length +
           shields.length +
           vapes.length +
           brushes.length +
-          sticks.length,
+          sticks.length +
+          guns.length,
       weaponTypes.length,
     );
     for (final t in brushes) {

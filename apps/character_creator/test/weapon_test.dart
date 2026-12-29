@@ -604,6 +604,7 @@ void main() {
       'Wands',
       'Brushes',
       'Walking sticks',
+      'Guns',
     ]);
     expect(w.ctl.type.kind, WeaponKind.sword);
     // Walking sticks: their own parts, the handle first.
