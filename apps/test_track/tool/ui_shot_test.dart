@@ -19,7 +19,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:test_track/main.dart';
+import 'package:test_track/src/exports/asset_catalog.dart';
 import 'package:test_track/src/exports/ui_look.dart';
+import 'package:test_track/src/exports/world_source.dart';
 import 'package:test_track/src/game/android_pad.dart';
 import 'package:test_track/src/game/drive_page.dart';
 import 'package:test_track/src/game/game_assets.dart';
@@ -230,4 +232,9 @@ class _LookAssets extends GameAssets {
   final UiKit _kit;
   @override
   Future<UiKit> ui() async => _kit;
+  @override
+  Future<List<AssetEntry>> worlds() async => [
+    for (final w in tiledWorlds.skip(1))
+      AssetEntry(AssetKind.area, w.id, w.name, w.mapFile),
+  ];
 }

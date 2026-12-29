@@ -9,6 +9,7 @@ import 'package:app_shell/app_shell.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../exports/asset_catalog.dart';
+import '../exports/world_source.dart' show tiledWorlds;
 import '../scene/car_view.dart';
 import '../ui/kit_widgets.dart';
 import '../ui/ui_kit.dart';
@@ -158,7 +159,15 @@ class _PickPageState extends State<PickPage> {
 
   Widget _picker(BuildContext context, AssetCatalog c, UiKit kit) {
     final car = c.cars.firstWhere((e) => e.id == _car, orElse: () => c.cars[0]);
-    final areas = [...c.areas, ..._worlds];
+    // The race tracks first, the stand-in world last.
+    final standIn = tiledWorlds.first.id;
+    final areas = [
+      for (final w in _worlds)
+        if (w.id != standIn) w,
+      ...c.areas,
+      for (final w in _worlds)
+        if (w.id == standIn) w,
+    ];
     final area = areas.firstWhere((e) => e.id == _area, orElse: () => areas[0]);
     if (!_away) _show.show(car);
     void go() => _drive(kit, area, car.name, () => _show.take(car));
@@ -201,6 +210,9 @@ class _PickPageState extends State<PickPage> {
                       child: k >= all.length
                           ? const SizedBox()
                           : KitButton(
+                              // (The tiled places come a moment later: a
+                              // button keeps its focus when it moves.)
+                              key: GlobalObjectKey(all[k]),
                               text: all[k].name,
                               chosen: all[k].id == chosen,
                               // (Where a controller starts.)
@@ -311,15 +323,13 @@ class _PickPageState extends State<PickPage> {
             context,
           ).push(MaterialPageRoute<void>(builder: (_) => const SettingsPage())),
         ),
-        // (The kit has no "about" icon yet: as it was.)
-        IconButtonTheme(
-          data: IconButtonThemeData(
-            style: IconButton.styleFrom(
-              foregroundColor: Color(kit.inkOn(kit.panel)),
-              iconSize: 20 * dot,
-            ),
+        SizedBox(width: 4 * dot),
+        KitRoundButton(
+          tip: 'About',
+          icon: 'icon_talk',
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const AboutShellPage()),
           ),
-          child: shellActions(context).last,
         ),
       ],
     );
@@ -342,7 +352,8 @@ class _PickPageState extends State<PickPage> {
             child: KitButton(
               text: 'Drive the ${car.name}',
               title: true,
-              prompt: const KitPrompt(PromptFor.start, label: 'Start'),
+              main: true,
+              prompt: KitPrompt(PromptFor.start, label: 'Start', ground: plate),
               onTap: go,
             ),
           ),
@@ -377,8 +388,8 @@ class _PickPageState extends State<PickPage> {
                             Expanded(child: stage),
                             SizedBox(width: 6 * dot),
                             SizedBox(
-                              width: w * 0.56 * dot,
-                              child: lists(w * 0.56 - 20, middle),
+                              width: w * 0.6 * dot,
+                              child: lists(w * 0.6 - 20, middle),
                             ),
                           ],
                         )

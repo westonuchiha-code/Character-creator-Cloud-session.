@@ -13,6 +13,7 @@ import 'package:test_track/main.dart';
 import 'package:test_track/src/exports/asset_catalog.dart';
 import 'package:test_track/src/exports/ui_export.dart';
 import 'package:test_track/src/exports/ui_look.dart';
+import 'package:test_track/src/exports/world_source.dart';
 import 'package:test_track/src/game/game_assets.dart';
 import 'package:test_track/src/game/input.dart';
 import 'package:test_track/src/game/pause_menu.dart';
@@ -53,6 +54,16 @@ class _DiskBundle extends CachingAssetBundle {
   @override
   Future<ByteData> load(String key) async =>
       ByteData.sublistView(File(key).readAsBytesSync());
+}
+
+/// With every tiled place in the build.
+class _Assets extends GameAssets {
+  _Assets() : super(bundle: _DiskBundle());
+  @override
+  Future<List<AssetEntry>> worlds() async => [
+    for (final w in tiledWorlds)
+      AssetEntry(AssetKind.area, w.id, w.name, w.mapFile),
+  ];
 }
 
 void main() {
@@ -344,7 +355,7 @@ void main() {
         final services = (await tester.runAsync(
           () => ShellServices.create(appConfig, root: dir),
         ))!;
-        final assets = GameAssets(bundle: _DiskBundle());
+        final assets = _Assets();
         await tester.runAsync(() => (assets.catalog(), assets.ui()).wait);
         await tester.pumpWidget(
           ShellApp(
@@ -367,12 +378,30 @@ void main() {
         );
         await tester.pump();
         final all = find.byType(KitButton).evaluate().length;
-        expect(all, exports().entries.length + 2);
+        expect(all, exports().entries.length + tiledWorlds.length + 2);
+        // The race tracks first; every name whole, on one line.
+        final names = [
+          for (final e in find.byType(KitButton).evaluate())
+            (e.widget as KitButton).text,
+        ];
+        expect(names.skip(9).take(2), ['Switchback', 'Ridge run']);
+        final kit = (await tester.runAsync(assets.ui))!;
+        final line = kit.text.file.lineHeight * KitScope.dotFor(size, ratio);
+        for (final n in names.take(names.length - 2)) {
+          final words = find.byWidgetPredicate(
+            (w) => w is KitText && w.text == n,
+          );
+          expect(tester.getSize(words.first).height, line, reason: n);
+          expect(
+            tester.getSize(words.first).width,
+            closeTo(kit.text.file.width(n) * KitScope.dotFor(size, ratio), 0.1),
+            reason: n,
+          );
+        }
         final seen = await walk(tester);
         expect(under(seen, KitButton), all);
-        // (Settings, and the shell's About beside it.)
-        expect(under(seen, KitRoundButton), 1);
-        expect(under(seen, IconButton), 1);
+        // (Settings and About.)
+        expect(under(seen, KitRoundButton), 2);
         // Everything is on the page (or scrolled to, in the lists).
         for (final e in find.byType(KitButton).evaluate()) {
           final box = e.renderObject! as RenderBox;

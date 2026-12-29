@@ -407,6 +407,7 @@ class KitButton extends StatefulWidget {
     this.focusNode,
     this.autofocus = false,
     this.title = false,
+    this.main = false,
     this.prompt,
   });
 
@@ -425,6 +426,10 @@ class KitButton extends StatefulWidget {
   /// In the title font.
   final bool title;
 
+  /// The one this page is for: on the kit's bright plate, a hand
+  /// pointing at the words while it has the focus.
+  final bool main;
+
   /// After the words: which button does the same from anywhere.
   final Widget? prompt;
 
@@ -441,7 +446,9 @@ class _KitButtonState extends State<KitButton> {
     final piece = scope.kit.piece('button').file;
     final frame = _down ? 'pressed' : (_on || _hover ? 'hover' : 'normal');
     final chosen = widget.chosen;
-    final ground = scope.kit.piece('button').middles[piece.frame(frame)!];
+    final ground = widget.main
+        ? scope.kit.piece('title_plate').middles[0]
+        : scope.kit.piece('button').middles[piece.frame(frame)!];
     Widget body = Row(
       mainAxisAlignment: chosen == null
           ? MainAxisAlignment.center
@@ -450,6 +457,10 @@ class _KitButtonState extends State<KitButton> {
         if (chosen != null) ...[
           KitPicture('radio', frameName: chosen ? 'on' : 'off'),
           SizedBox(width: 3 * scope.dot),
+        ],
+        if (widget.main && _on) ...[
+          const KitAnimation('hand_theme'),
+          SizedBox(width: 4 * scope.dot),
         ],
         if (widget.icon case final Widget i) ...[
           i,
@@ -473,8 +484,8 @@ class _KitButtonState extends State<KitButton> {
       ],
     );
     body = KitSlice(
-      'button',
-      frameName: frame,
+      widget.main ? 'title_plate' : 'button',
+      frameName: widget.main ? null : frame,
       pad: EdgeInsets.fromLTRB(5, _down ? 4 : 3, 5, _down ? 2 : 3),
       child: body,
     );
@@ -621,9 +632,12 @@ enum PromptFor { pick, back, start }
 /// no such key. A controller's face button is shown by its place, which
 /// is the same on every make.
 class KitPrompt extends StatelessWidget {
-  const KitPrompt(this.what, {super.key, this.label});
+  const KitPrompt(this.what, {super.key, this.label, this.ground});
   final PromptFor what;
   final String? label;
+
+  /// What the label stands on (null: a window).
+  final int? ground;
 
   @override
   Widget build(BuildContext context) => ValueListenableBuilder(
@@ -657,7 +671,7 @@ class KitPrompt extends StatelessWidget {
           picture,
           if (label != null) ...[
             SizedBox(width: 3 * dot),
-            Flexible(child: KitText(label!)),
+            Flexible(child: KitText(label!, ground: ground)),
           ],
         ],
       );
