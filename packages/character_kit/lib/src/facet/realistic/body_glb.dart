@@ -32,6 +32,8 @@ import 'body_paint.dart';
 import 'body_shape.dart';
 import 'clip_keys.dart';
 import 'low_panels.dart';
+import 'low_shoe_panels.dart';
+import 'low_top_panels.dart';
 import 'low_skirt.dart';
 import 'body_spec.dart';
 import 'face_glb.dart';
@@ -265,17 +267,19 @@ RealisticBodyExport exportRealisticBody(
   // The low-poly figure: one piece, one small picture.
   final low = body.ps2;
   final marks = low == null ? null : SkinMarkPlaces.of(design, low);
-  final lowPicture = low == null
-      ? null
-      : Ps2Picture.of(
-          low,
-          design.face,
-          size: picture >= 512 ? 512 : 256,
-          abs: design.shape.abs,
-          tone: design.shape.tone,
-          bust: design.tweaks.bust,
-          marks: marks,
-        );
+  Ps2Picture paintLow({bool openJacket = false, bool openShoe = false}) =>
+      Ps2Picture.of(
+        low!,
+        design.face,
+        size: picture >= 512 ? 512 : 256,
+        abs: design.shape.abs,
+        tone: design.shape.tone,
+        bust: design.tweaks.bust,
+        marks: marks,
+        openJacket: openJacket,
+        openShoe: openShoe,
+      );
+  final lowPicture = low == null ? null : paintLow();
   final sided = lowPicture?.right != null;
   final pics = low != null
       ? null
@@ -489,6 +493,49 @@ RealisticBodyExport exportRealisticBody(
     materials.add(material('bottom', images.length - 1));
   }
 
+  // A top in a picture: the same. (Where it has no cloth the figure's own
+  // paint shows through.)
+  final topPiece = body.topPiece;
+  final topMaterial = materials.length;
+  if (topPiece != null) {
+    final on = low!.wear.at(PartSlot.top)!;
+    final p = lowTopPicture(
+      low,
+      LowTopStrip.of(body.topPicture!),
+      (low.top.shape?.gap ?? const []).isEmpty
+          ? lowPicture!
+          : paintLow(openJacket: true),
+      size: lowPicture!.size * 2,
+      color: design.colors[ColorChannel.top] ?? on.own[ColorChannel.top],
+    );
+    images.add({
+      'name': 'top',
+      'mimeType': 'image/png',
+      'bufferView': bin.image(_pngRgb(p.rgba, p.size, p.size)),
+    });
+    materials.add(material('top', images.length - 1));
+  }
+
+  // Shoes in a picture: the same (where it has no shoe, the foot).
+  final shoePiece = body.shoePiece;
+  final shoeMaterial = materials.length;
+  if (shoePiece != null) {
+    final on = low!.wear.at(PartSlot.shoes)!;
+    final p = lowShoePicture(
+      low,
+      LowShoeStrip.of(body.shoePicture!),
+      paintLow(openShoe: true),
+      size: lowPicture!.size,
+      color: design.colors[ColorChannel.shoe] ?? on.own[ColorChannel.shoe],
+    );
+    images.add({
+      'name': 'shoes',
+      'mimeType': 'image/png',
+      'bufferView': bin.image(_pngRgb(p.rgba, p.size, p.size)),
+    });
+    materials.add(material('shoes', images.length - 1));
+  }
+
   // The hair and the hat: each a picture and a material of its own.
   final headMaterial = <RPart, int>{};
   for (final p in body.headgear) {
@@ -637,6 +684,8 @@ RealisticBodyExport exportRealisticBody(
         hands: false,
         face: false,
         trousers: panel == null,
+        top: topPiece == null,
+        shoes: shoePiece == null,
         sided: sided,
         shape: design.shape,
         tweaks: design.tweaks,
@@ -646,6 +695,8 @@ RealisticBodyExport exportRealisticBody(
       ...body.parts,
     ?skirt?.mesh,
     ?panel,
+    ?topPiece,
+    ?shoePiece,
     ...body.headgear,
     for (final h in hands) h.part,
   ]) {
@@ -693,6 +744,8 @@ RealisticBodyExport exportRealisticBody(
             RPage.under => 1,
             RPage.skirt => skirtMaterial,
             RPage.panel => panelMaterial,
+            RPage.top => topMaterial,
+            RPage.shoe => shoeMaterial,
             RPage.hair ||
             RPage.hat ||
             RPage.frame ||
@@ -746,6 +799,20 @@ RealisticBodyExport exportRealisticBody(
           'slot': p.slot,
           'label': low.wear.bottom.label,
           'template': 'trousers',
+        },
+        if (p.page == RPage.top) ...{
+          'wear': low!.wear.top.id,
+          'slot': p.slot,
+          'label': low.wear.top.label,
+          'template': 'top',
+        },
+        if (p.page == RPage.shoe) ...{
+          'wear': low!.wear.shoes.id,
+          'slot': p.slot,
+          'label': low.wear.shoes.label,
+          'template': LowShoeStrip.of(body.shoePicture!).scale == 1
+              ? 'shoe'
+              : 'boot',
         },
         // (Hair and a hat: the same.)
         if (headMaterial.containsKey(p)) ...{

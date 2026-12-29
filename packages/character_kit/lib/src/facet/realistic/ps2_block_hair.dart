@@ -184,6 +184,15 @@ extension Ps2BlockHair on Ps2Model {
         along[i * cols + j] = l;
       }
     }
+    if (!crown) {
+      // (Each side goes a little past the parting, under the other: their
+      // corners there are not the same ones, and it showed between them.)
+      for (var j = 0; j < cols; j++) {
+        final p = at[j], back = _sub(p, at[cols + j]);
+        if (_len(back) < 1e-6) continue;
+        at[j] = _add(p, _mul(_unit(back), 0.002 * _size));
+      }
+    }
     // Across the picture by how wide it really is between its columns.
     int? gap;
     if (b.gap case final g?) {

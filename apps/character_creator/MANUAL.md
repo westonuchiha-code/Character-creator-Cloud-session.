@@ -5480,6 +5480,11 @@ A chooses, B closes):
   beard, Soul patch) and **Moustache** (Off / On). They are short,
   trimmed hair painted on the face, and they mix: a circle beard with the
   moustache joins round the mouth. Any head can have them.
+  **Eyes** gives them a creature's or a machine's (Cat, Goat, Frog, Snake,
+  Lens implant, Titanium implant...) and **Teeth** a creature's mouth
+  (Vampire fangs, Shark teeth, Serpent fangs and tongue, Orc tusks, Steel
+  teeth); **Their own** puts them back. They blink, talk and show every mood
+  like any face, and they are in the exported file's faces.
 - **Skin marks** puts marks on the skin, up to 12 on a character; nobody has
   any to begin with. **Add a mark**, then: **Mark** (A or a tap opens all 16
   as pictures on your character's own skin colour): Light freckles, Dense
@@ -5591,8 +5596,8 @@ A chooses, B closes):
   trousers or shorts out of one of seven painted cloths: dark, faded, worn
   light or smooth denim, cargo twill, striped track nylon, leather. The cloth
   takes the pair's colour; stitching, buttons and white stripes keep theirs.
-  **Its own paint** is the pair as it was drawn before, with its stitching and
-  button colours. **Your own picture** goes on any trousers or shorts:
+  Every pair comes in **Its own paint**, with its stitching and button
+  colours; choose that to go back to it. **Your own picture** goes on any trousers or shorts:
   at the foot of the Bottoms page, **Save the template to paint on** gives a
   1536 x 1024 picture with the front laid flat on the left and the back on
   the right; paint it in anything, then **Your picture on them** (from the
@@ -5613,7 +5618,20 @@ A chooses, B closes):
   legs and the underwear under it; a longer top hangs over its waist.
   Your own picture goes on a skirt too, the same way: its template is one
   strip that goes all the way round, the front in the middle and the back at
-  both ends. A character keeps one picture for trousers and one for skirts.
+  both ends. **Tops and jackets** take one as well, on the Tops page: every
+  one but *No top*. Their template has the front on the left and the back on
+  the right with the sleeves hanging beside them. Leave the pink ground round
+  the cloth as it is; where a neckline or an arm hole is cut deeper, the skin
+  shows. For an open jacket paint the gap pure green (0, 255, 0): the top it
+  has under it shows there, in its own colour. A shorter hem or sleeve in the
+  picture is fitted to the top it is put on. A character keeps one picture for
+  tops, one for trousers, one for skirts and one for shoes.
+  **Shoes and boots** take one on the Shoes page. Their template has the shoe
+  from its outer side on the left and from its inner side on the right, each
+  side opened up to the line along the top (paint half the laces on each);
+  boots have a template of their own with the leg on it. Where the picture
+  leaves the pink ground (a court shoe's opening, sandals) the foot or the
+  sock shows. Both feet wear the same picture, mirrored.
   **Shoes** has 22 more beside the first three: mesh runners, plain
   leather, two-tone, puffy, chunky and star trainers, canvas and leather
   high-tops, platform clogs, moccasins, mary janes, kitten heels, stilettos,

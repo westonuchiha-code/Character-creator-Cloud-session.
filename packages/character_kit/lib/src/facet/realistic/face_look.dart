@@ -30,7 +30,9 @@ enum RBeard {
 }
 
 /// A fantasy or sci-fi iris in place of the head's own, kept through
-/// every expression (the sheet's order).
+/// every expression (the sheet's order). The cat's and the snake's, the
+/// lens implant and the titanium implant are whole painted eyes, lids
+/// and all ([painted]).
 enum RIris {
   cat('Cat'),
   goat('Goat'),
@@ -49,28 +51,49 @@ enum RIris {
   star('Star'),
   twin('Double'),
 
+  /// A lens in each eye: a steel ring, a red light in the dark of it.
+  camera('Lens implant'),
+
   // Robot eyes: metal sockets of their own, shutters for lids.
-  camera('Robot: camera'),
   android('Robot: android'),
-  screen('Robot: screen');
+  screen('Robot: screen'),
+
+  /// One eye the face's own, the other grey under a titanium plate
+  /// riveted round its outer corner.
+  titanium('Titanium implant');
 
   const RIris(this.label);
   final String label;
 
-  /// Which robot eyes it is (null: an iris in the eye's own lids).
-  int? get machine => index < camera.index ? null : index - camera.index;
+  /// Which robot eyes it is (null: eyes in the face's own lids).
+  int? get machine => switch (this) {
+    android => 1,
+    screen => 2,
+    _ => null,
+  };
+
+  /// Which whole painted eyes it is (the painted sheet's row), or null:
+  /// an iris laid in the eye's own lids, or robot eyes.
+  int? get painted => switch (this) {
+    cat => 0,
+    snake => 1,
+    camera => 2,
+    titanium => 3,
+    _ => null,
+  };
 
   static RIris? of(Object? j) => values.where((v) => v.name == j).firstOrNull;
 }
 
-/// Fantasy teeth (and tongue) in every mouth, the lips the head's own
-/// colour as ever (the sheet's order).
+/// Fantasy teeth (and tongue) in every mouth: whole painted mouths,
+/// their lips brought to the head's own colour (the painted sheet's
+/// order).
 enum RTeeth {
   vampire('Vampire fangs'),
   shark('Shark teeth'),
   serpent('Serpent fangs and tongue'),
   orc('Orc tusks'),
-  robot('Metal grille');
+  robot('Steel teeth');
 
   const RTeeth(this.label);
   final String label;

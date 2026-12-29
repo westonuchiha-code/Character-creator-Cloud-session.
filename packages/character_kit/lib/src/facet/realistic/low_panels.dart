@@ -319,7 +319,7 @@ class LowPanelPicture {
       height: rows,
       interpolation: img.Interpolation.average,
     );
-    final dye = _Dye(src, color, (_) => true);
+    final dye = LowDye(src, color, (_) => true);
     final out = Uint8List(size * h * 4);
     // (What is up under a top's hem is not built: the picture starts lower.
     // Tiers keep to their lines.)
@@ -362,7 +362,7 @@ class LowPanelPicture {
       interpolation: img.Interpolation.average,
     );
     final light = _light(model, size);
-    final dye = _Dye(src, color, (i) => light[i] > 0);
+    final dye = LowDye(src, color, (i) => light[i] > 0);
     final out = Uint8List(size * size * 4);
     for (var y = 0; y < size; y++) {
       for (final (from, to) in [(0, size ~/ 2), (size ~/ 2, size)]) {
@@ -410,39 +410,53 @@ class LowPanelPicture {
       final x = [for (final a in p.at) a.$2 / LowPanels.width * size];
       final y = [for (final a in p.at) a.$3 / LowPanels.height * size];
       final l = [for (final a in p.at) lit(a.$1)];
-      for (var t = 0; t < p.tris.length; t += 3) {
-        final a = p.tris[t], b = p.tris[t + 1], c = p.tris[t + 2];
-        final area =
-            (x[b] - x[a]) * (y[c] - y[a]) - (x[c] - x[a]) * (y[b] - y[a]);
-        if (area.abs() < 1e-6) continue;
-        final x0 = [x[a], x[b], x[c]].reduce(math.min).floor() - 1;
-        final x1 = [x[a], x[b], x[c]].reduce(math.max).ceil() + 1;
-        final y0 = [y[a], y[b], y[c]].reduce(math.min).floor() - 1;
-        final y1 = [y[a], y[b], y[c]].reduce(math.max).ceil() + 1;
-        for (var py = math.max(0, y0); py < math.min(size, y1); py++) {
-          for (var px = math.max(0, x0); px < math.min(size, x1); px++) {
-            final dx = px + 0.5, dy = py + 0.5;
-            final u =
-                ((x[b] - dx) * (y[c] - dy) - (x[c] - dx) * (y[b] - dy)) / area;
-            final v =
-                ((x[c] - dx) * (y[a] - dy) - (x[a] - dx) * (y[c] - dy)) / area;
-            final w = 1 - u - v;
-            const e = -0.002;
-            if (u < e || v < e || w < e) continue;
-            out[py * size + px] = u * l[a] + v * l[b] + w * l[c];
-          }
-        }
-      }
+      lowRaster(x, y, p.tris, size, (i, a, b, c, wa, wb, wc) {
+        out[i] = wa * l[a] + wb * l[b] + wc * l[c];
+      });
     }
     return out;
   }
 }
 
-// How a painted picture takes a garment's colour: what is grey takes it,
-// the picture's middle grey becoming it (no colour: left as painted); what
-// is painted white or in a colour stays so.
-class _Dye {
-  _Dye(this.src, this.color, bool Function(int i) cloth) {
+/// Every dot of a picture [size] by [size] the triangles [tris] cover (their
+/// corners at [x], [y]), with its triangle's corners and their shares in it.
+void lowRaster(
+  List<double> x,
+  List<double> y,
+  List<int> tris,
+  int size,
+  void Function(int i, int a, int b, int c, double wa, double wb, double wc)
+  put,
+) {
+  for (var t = 0; t < tris.length; t += 3) {
+    final a = tris[t], b = tris[t + 1], c = tris[t + 2];
+    final area = (x[b] - x[a]) * (y[c] - y[a]) - (x[c] - x[a]) * (y[b] - y[a]);
+    if (area.abs() < 1e-6) continue;
+    final x0 = [x[a], x[b], x[c]].reduce(math.min).floor() - 1;
+    final x1 = [x[a], x[b], x[c]].reduce(math.max).ceil() + 1;
+    final y0 = [y[a], y[b], y[c]].reduce(math.min).floor() - 1;
+    final y1 = [y[a], y[b], y[c]].reduce(math.max).ceil() + 1;
+    for (var py = math.max(0, y0); py < math.min(size, y1); py++) {
+      for (var px = math.max(0, x0); px < math.min(size, x1); px++) {
+        final dx = px + 0.5, dy = py + 0.5;
+        final u =
+            ((x[b] - dx) * (y[c] - dy) - (x[c] - dx) * (y[b] - dy)) / area;
+        final v =
+            ((x[c] - dx) * (y[a] - dy) - (x[a] - dx) * (y[c] - dy)) / area;
+        final w = 1 - u - v;
+        const e = -0.002;
+        if (u < e || v < e || w < e) continue;
+        put(py * size + px, a, b, c, u, v, w);
+      }
+    }
+  }
+}
+
+/// How a painted picture takes a garment's colour: what is grey takes it,
+/// the picture's middle grey becoming it (no colour: left as painted); what
+/// is painted white or in a colour stays so.
+class LowDye {
+  LowDye(this.src, this.color, bool Function(int i) cloth) {
     if (color == null) return;
     final count = List.filled(256, 0);
     var all = 0;

@@ -194,10 +194,29 @@ void main() {
     await pad(PadButton.down);
     await pad(PadButton.south);
     expect(page.shown.face.moustache, isTrue);
+    // Creatures' and machines' eyes and teeth: each one there is, and its
+    // own again; the cat's and the orc's are kept (saved and exported below).
+    await pad(PadButton.down);
+    for (final e in [...RIris.values, null]) {
+      await pad(PadButton.right);
+      expect(page.shown.face.iris, e);
+    }
+    await pad(PadButton.right);
+    expect(page.shown.face.iris, RIris.cat);
+    await pad(PadButton.down);
+    for (final t in [...RTeeth.values, null]) {
+      await pad(PadButton.right);
+      expect(page.shown.face.teeth, t);
+    }
+    await pad(PadButton.left);
+    await pad(PadButton.left);
+    expect(page.shown.face.teeth, RTeeth.orc);
     await pad(PadButton.l1);
     expect(page.cam.shot, RealisticShot.body);
     final made = page.shown;
     expect(made.face.beard, RBeard.circle);
+    expect(made.face.iris, RIris.cat);
+    expect(made.face.teeth, RTeeth.orc);
     expect(made.proportions.height, greaterThan(1));
     expect(made.tweaks[BodyTweaks.ids.first], greaterThan(0));
     await shown();
@@ -309,6 +328,16 @@ void main() {
     await tester.runAsync(() => wearPicture(here, ctx, LowPanels.template()));
     await tester.pump();
     expect(page.shown.pictures['bottom'], isNotEmpty);
+    // One on the top is kept beside it.
+    await tester.runAsync(
+      () => wearPicture(here, ctx, LowTopStrip.template(), slot: PartSlot.top),
+    );
+    await tester.pump();
+    expect(page.shown.pictures['top'], isNotEmpty);
+    ctx.set(
+      page.shown.copyWith(pictures: {'bottom': page.shown.pictures['bottom']!}),
+    );
+    await tester.pump();
     page.nav.setCursor(page.wearRows(), rowOf('Take your picture off'));
     await pad(PadButton.south);
     expect(page.shown.pictures, isEmpty);

@@ -13,7 +13,6 @@ final lowTrousers = <LowPart>[
     label: 'Worn light jeans',
     cut: LowBottomCut(LowLegCuts.straight, rise: 0.02),
     paint: LowBottomPaint(const LowTrousers(fade: 1, stitch: true)),
-    picture: 'jeans_light',
     own: const {
       ColorChannel.bottom: 0xFF9DB9D6,
       ColorChannel.bottomTrim: 0xFFD9C4A0,
@@ -35,7 +34,6 @@ final lowTrousers = <LowPart>[
     label: 'Slim black jeans',
     cut: LowBottomCut(LowLegCuts.skinny, loose: false, rise: 0.01),
     paint: LowBottomPaint(const LowTrousers(fade: 0.1, stitch: true)),
-    picture: 'jeans_black',
     own: const {
       ColorChannel.bottom: 0xFF2A2A2E,
       ColorChannel.bottomTrim: 0xFF5A5A62,
@@ -59,7 +57,6 @@ final lowTrousers = <LowPart>[
     paint: LowBottomPaint(
       const LowTrousers(cloth: LowCloth.twill, stitch: true),
     ),
-    picture: 'cargo',
     own: const {
       ColorChannel.bottom: 0xFF8A8457,
       ColorChannel.bottomTrim: 0xFF5E5A3C,
@@ -83,7 +80,6 @@ final lowTrousers = <LowPart>[
     paint: LowBottomPaint(
       const LowTrousers(cloth: LowCloth.jersey, sewn: {LowSewn.sides}),
     ),
-    picture: 'track',
     own: const {
       ColorChannel.bottom: 0xFF1F6F8B,
       ColorChannel.bottomTrim: 0xFFF4F4F2,
@@ -105,7 +101,6 @@ final lowTrousers = <LowPart>[
     label: 'Leather trousers',
     cut: LowBottomCut(LowLegCuts.boot, loose: false, rise: 0.02),
     paint: LowBottomPaint(const LowTrousers(stitch: true)),
-    picture: 'leather',
     own: const {
       ColorChannel.bottom: 0xFF3A2A26,
       ColorChannel.bottomTrim: 0xFF1E1614,
@@ -475,7 +470,6 @@ final lowTrousers = <LowPart>[
     label: 'Faded dark bootcut',
     cut: LowBottomCut(LowLegCuts.boot, loose: false, rise: 0.026),
     paint: LowBottomPaint(const LowTrousers(crisp: true)),
-    picture: 'jeans_dark',
     own: const {
       ColorChannel.bottom: 0xFF2F4262,
       ColorChannel.bottomTrim: 0xFFD6AE72,
