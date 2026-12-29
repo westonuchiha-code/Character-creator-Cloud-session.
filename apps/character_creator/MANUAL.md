@@ -316,7 +316,11 @@ The **Origins** page is where you begin.
 ### Body
 
 - **Type**: the body type: **Small frame**, **Large frame** or **Mini
-  frame** (a short body type), plus the skin rows.
+  frame** (a short body type), plus the skin rows. The Mini frame, and a
+  body with Height and Legs both at their far end, are for background
+  characters (children, goblins): not every move, garment, spell or vehicle
+  works on them. A note by the sliders says so, and so does the exported
+  file; nothing is locked.
 - **Shape**: five proportions in percent: **Height, Head, Legs,
   Shoulders, Build**. Under "Part by part" are thirteen finer sliders, neck
   down to feet (-10 to +10; 0 is the body type's own). Three of them shape
@@ -645,6 +649,14 @@ character: they only change how it is shown.*
   (bar and rest, work, shops, with
   things), Japanese manners, Older people (a stooped
   stand and a slow, short-stepped walk: any character can play them),
+  Short dances (thirteen little loops), Celebration jumps (twelve, from
+  small happy hops to a front flip), Kicks (eleven, from a quick snap to a
+  flying kick and one from a handstand), Boxing (seven: bouncing, jabs, a
+  hook, a duck, knees, covering up), Gestures (thirteen: thumbs up, a
+  salute, come here, watching you...; the hands take the right shape by
+  themselves), Falls (sixteen ways to go down, off balance, sky diving),
+  Goofy walks (seven silly ways to walk: long and loose, head back, big
+  lunges, too cool, high knees and punches, bouncy, flinging the arms),
   the JRPG battle
   groups (idle, attack and magic, enter and flee, damage, knocked back, guard
   and dodge, summon, confused, status, victory), JRPG down, JRPG limit

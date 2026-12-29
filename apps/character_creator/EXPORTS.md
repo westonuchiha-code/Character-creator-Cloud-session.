@@ -782,6 +782,17 @@ arms and the legs touch y = 0 (thick hair and a hat give up to about
 needs no lift of its own for them. Test: `test/floor_rest_test.dart`; no
 joint jumps between two frames of any clip: `test/clip_smooth_test.dart`.
 
+**No arm snaps.** Where fitting a move to a body would throw an arm
+somewhere for a frame or two (an elbow flipping over as the hand passes
+its shoulder, the arm sent round the other side of a thick jacket), those
+few frames are led across in the file; the poses, the timing and a throw's
+own speed are the move's (`moves/steady_arms.dart`). Where no way round the
+body was found the clip's extras carry `armFit`: `marker` (`yellow`),
+`conflicts` (`code` `armJumps`, `level`, `part` `left arm` or `right arm`,
+`at`: the second it happens, `says`) and `blocks: false`: the clip is there
+and plays either way. Only the shortest body the sliders make has any
+(`bedGetUp`, `clubSpread`). Test: `test/clip_smooth_test.dart`.
+
 A big jump (`jumpBig`, `jumpBigForward`) is on it too, whatever the size
 and the shoes: crouching and after the landing the feet stand on it, and
 pushing off and landing on the toes nothing goes under it. Checked, with
@@ -791,7 +802,7 @@ the others, on every base size in `test/floor_rest_test.dart`.
 locomotion clip stays on the spot and has `rootSpeed`: metres a second
 the game moves the root along +Z (negative: backwards), measured off a
 planted foot for this character, so the feet do not slide (`walk`,
-`run`, `walkBack`, `elderWalk`, `push`, `pull`). A turn, the run's skid stop
+`run`, `walkBack`, `elderWalk`, the goofy walks, `push`, `pull`). A turn, the run's skid stop
 and the startled jump back move the body inside the clip; at the clip's
 end the game adds `rootTurnDegrees` to the root's yaw (+ turns to the
 left) and moves the root by `rootOffset` (`[x, z]` metres in the clip's
@@ -920,15 +931,15 @@ The game set (`glb_moves.dart`, `gameClips`), by scene and group:
 |-------|-------|-------|
 | battle | showcase | `gearStance` |
 | battle | enter | `battleEnter` (from standing into the stance) |
-| battle | idle | `battleIdle`, `battleIdleHigh`, `battleIdleEase`, `idleRap`, `idleBounce`, `idleScratch`, `idleTwoStep`, `swordStance` |
+| battle | idle | `battleIdle`, `battleIdleHigh`, `battleIdleEase`, `idleRap`, `idleBounce`, `idleScratch`, `idleTwoStep`, `swordStance`, `boxBounce`, `boxShuffle` (boxing) |
 | battle | step | `stepForward` (out of the line to act), `stepBack` (back into it) |
-| battle | attack | `attack`, `special`, `swordCut`, `punch`, `kick` |
+| battle | attack | `attack`, `special`, `swordCut`, `punch`, `kick`; the kicks: `kickSnap`, `kickFront`, `kickHighRound`, `kickSpinBack`, `kickSpinHigh`, `kickSideDouble`, `kickLowFlurry`, `kickJump`, `kickKungFu`, `kickHandstand`, `kickPunt`; boxing: `boxJab`, `boxHook`, `boxKnees` |
 | battle | magic | `castChant` (loop: the charge before a cast), `castMagic`, `defendMagic`, `heal`; a vape wand's `vapeCast`, `vapeCastBig`, `vapeHeal` |
 | battle | item | `useItem` (a potion held up), `throwItem` |
 | battle | damage | `hit`, `hitHeavy`, `hurt` |
 | battle | knockback | `knockedBack` |
-| battle | guard | `guard` |
-| battle | dodge | `dodgeStep`, `dodgeSlide` |
+| battle | guard | `guard`, `boxCover` |
+| battle | dodge | `dodgeStep`, `dodgeSlide`, `boxDuck` |
 | battle | summon | `summon`, `summonShimmy`; a vape wand's `vapeSummon`, `vapeSummonGround`, `vapeSummonRing` |
 | battle | status | `confused`, `poisoned`, `dozing`, `lowHealth` (the weak idle at low HP), `stunned`, `petrified`, `berserk` |
 | battle | victory | `victory`, `victoryClap`, `victoryDance`, `victoryDanceSword`, `victoryRap`, `victoryRapSword`, `victoryMic` |
@@ -936,11 +947,13 @@ The game set (`glb_moves.dart`, `gameClips`), by scene and group:
 | battle | down | `ko`, `koLying`, `dead`, `revive` |
 | battle | flee | `flee` (turning tail), `fleeRun` (loop: running away) |
 | field | idle | `selectIdle`, `idle`, `idleLong`, `fidget`, `elderIdle` (older: stooped, loop) |
-| field | locomotion | `walk`, `run`, `elderWalk` (older: slow and stooped), `walkBack`, `runStop` (skid), `push`, `pull` (a block), `strafeLeft`, `strafeRight`, `ladderClimb`, `ladderClimbTop`, `ropeClimb`, `wallClimb` |
+| field | cheer | the celebration jumps: `cheerWideJump`, `cheerWaveHop`, `cheerClaspHop`, `cheerHeelJump`, `cheerFists`, `cheerOneArm`, `cheerFloatHop`, `cheerFlip`, `cheerPrance`, `cheerBunnyHop`, `cheerBigLeap`, `cheerTwirl` |
+| field | fall | falling down: `fallBackSplash`, `fallKneesHands`, `fallBuckle`, `fallDiveOver`, `fallCurlUp`, `fallWornOut`, `fallTripReach`, `fallBellySlide`, `fallFaceFirst`, `fallSlipGetUp`, `fallSlipFeetUp`, `fallCollapse`, `fallDespair`, `fallThrownBack`, `offBalance`, `skyDive` |
+| field | locomotion | `walk`, `run`, `elderWalk` (older: slow and stooped), `walkLoose`, `walkHeadBack`, `walkStomp`, `walkCool`, `walkPunch`, `walkBouncy`, `walkFling` (goofy walks), `walkBack`, `runStop` (skid), `push`, `pull` (a block), `strafeLeft`, `strafeRight`, `ladderClimb`, `ladderClimbTop`, `ropeClimb`, `wallClimb` |
 | field | turn | `turnLeft`, `turnRight`, `turnAround` (on the spot) |
 | field | jump | `jump` (the small hop), `jumpBig`, `jumpBigForward`, `joyHop`, `jumpBack` (startled, "!"), `fall` (loop), `land` |
 | field | talk | `talk`, `nod`, `shake`, `shrug`, `think`, `point` |
-| field | gesture | `wave`, `bigWave`, `cheer`, `clap`, `fistPump`, `bowSmall`, `bow`, `bowDeep` |
+| field | gesture | `wave`, `bigWave`, `cheer`, `clap`, `fistPump`, `bowSmall`, `bow`, `bowDeep`; `gestThumbsUp`, `gestConfetti`, `gestHipSwing`, `gestSalute`, `gestPerfect`, `gestShyFingers`, `gestBeckon`, `gestWatching`, `gestShoulderRoll`, `gestPalmTap`, `gestSnapStick`, `gestThroat`, `gestFistChin` |
 | field | emote | `taunt`, `angryFists`, `startled`, `shyTwist`, `sad`, `sadKneel` |
 | field | world | `lookAround`, `inspect`, `openChest`, `pickUp`, `leanWall`, `doorOpen`, `doorPull`, `ledgeClimbUp`, `ledgeGrab`, `ledgeHang`, `ledgeShimmyLeft`, `ledgeShimmyRight`, `ledgeDrop`, `giveItem`, `receiveItem` |
 | field | item | `drinkPotion` |
@@ -1068,6 +1081,60 @@ bent; the walk takes short low steps at about a third of `walk`'s
 foot for this character). Test: `test/elder_moves_test.dart` (all eleven
 bases, and read back from the file); sheets:
 `tool/elder_moves_sheet_test.dart`.
+
+**Goofy walks** (`moves/moves_goofy.dart`). Seven looping walks in every
+character's file, to play in place of `walk` for whoever it suits, each
+with its own `rootSpeed`: `walkLoose` (long loose steps), `walkHeadBack`
+(slow, head thrown back, arms wobbling out), `walkStomp` (leaning in, big
+lunges), `walkCool` (hunched, a hand at the jacket, one arm swinging
+across), `walkPunch` (high knees and punches), `walkBouncy` (deep bouncy
+steps, arms pumping) and `walkFling` (long steps, the arms flung about).
+`walkPunch` and `walkBouncy` are posed for closed fists (the clip's
+`hands`: `L` and `R` `fist`). They are for empty hands: a character with a
+weapon puts it away (`gear`). Test: `test/goofy_walks_test.dart`.
+
+**Celebration jumps** (`moves/moves_cheers.dart`, scene `field`, group
+`cheer`). Twelve, in every character's file: `cheerWideJump`,
+`cheerWaveHop`, `cheerClaspHop`, `cheerHeelJump`, `cheerFists`,
+`cheerOneArm`, `cheerFloatHop`, `cheerPrance`, `cheerBunnyHop` and
+`cheerTwirl` loop; `cheerFlip` (a front flip) and `cheerBigLeap` play once,
+standing at both ends. `cheerPrance` and `cheerTwirl` go once round and end
+facing as they began. All stay on the spot (the flip lands about 0.3 m
+ahead inside the clip). `hands` says which are posed for fists.
+
+**Short dances** (`moves/moves_short_dances.dart`, scene `dance`, in the
+all-moves file). Thirteen loops of a step or two (`shortKickSpin`,
+`shortLeanBack`, `shortHipsLow`, `shortHipSway`, `shortWideRock`,
+`shortSpinDrop`, `shortKissKick`, `shortElbowFrame`, `shortHipHitch`,
+`shortLeanStep`, `shortKneeTurn`, `shortDropBounce`, `shortCrossKick`),
+1.6 to 4 seconds, to play alone or one after another.
+
+**Falls** (`moves/moves_falls.dart`, scene `field`, group `fall`).
+Sixteen. They play once and end where the figure comes to lie, kneel or
+sit: hold the last key for as long as it stays down (`fallSlipGetUp` gets
+back up by itself). `offBalance` (arms going round at the edge of
+something) and `skyDive` (falling through the air, belly down, no floor
+under it) loop. The travel of a trip, a slide or a dive is inside the clip.
+
+**Kicks and boxing** (`moves/moves_kicks.dart`, `moves/moves_boxing.dart`,
+scene `battle`). Eleven kicks and seven boxing moves for bare hands, on the
+spot, from a guard and back to it (`boxBounce` and `boxShuffle` loop; the
+rest play once). Every blow has its cue in `events`:
+`{"t": 0.42, "event": "hit", "at": "footR"}`, `at` being the joint that
+lands it (`footR`, `footL`, `handL`, `handR`, or `lowerLegR` for a knee), so
+a game knows when to deal the damage and where to put its spark.
+
+**Gestures** (`moves/moves_gestures.dart`, scene `field`, group `gesture`).
+Thirteen. `gestHipSwing`, `gestShyFingers`, `gestBeckon`,
+`gestShoulderRoll`, `gestPalmTap` and `gestFistChin` loop; the others play
+once from standing and back. Several are posed for a hand shape of their
+own (the clip's `hands`: `thumbsUp`, `point`, `peace`, `pinch`, `flat`,
+`chop`, `fist`): show that shape while the clip plays (Hands, above). With
+a hand shape left out of a game's files the open hand still reads.
+
+All of these are written by where the feet stand (`moves/moves_planted.dart`), so a
+standing foot keeps its spot on every body, and a fall comes to rest on the
+floor by the figure's own skin. Test: `test/planted_moves_test.dart`.
 
 **Walking stick** (`moves/moves_stick.dart`). A character exported
 **with a walking stick in its right hand** (Weapon Creator, type
@@ -8969,6 +9036,21 @@ Of the 11 base sizes: the quilted platform hi-tops on the Mini frame
 kneeling; and the fattest legs over the smallest feet are
 marked in every shoe with a collar but the puffy skate shoes and the grind
 shoes.
+
+### What a body is meant for: `fitMarkers.body`
+
+A small or far-stretched body is for **background characters** (children,
+goblins and the like) that do a few simple things, not for a character that
+is played. Its .glb says so in `extras.fitMarkers.body`: `marker` `yellow`,
+`use` `"npc"`, `blocks: false`, and one conflict with `code` `small` (the
+Mini frame), `veryShort` or `veryTall` (the height and legs sliders both at
+their far end) and `says`, the same note the creator shows by the size sliders:
+"Really only for certain types of NPCs (kids, goblins and the like): it
+doesn't work with everything. Some moves, clothes, spells and cars won't look
+right on it." Every move is still in the file, but not every
+move, garment, spell or vehicle looks right on it, and those are not worked
+on further: pick from what does. Any other body has no `fitMarkers.body`.
+Test: `test/body_use_test.dart`.
 
 ### Moves (a body running into itself): `fitMarkers.moves`
 

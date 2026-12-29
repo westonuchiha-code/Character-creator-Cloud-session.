@@ -22,6 +22,7 @@ import 'package:character_kit/facet.dart';
 import 'package:engine3d/engine3d.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'npc_bodies.dart';
 import 'equip_fit_common.dart' show equipBases;
 
 void main() {
@@ -47,7 +48,7 @@ void main() {
   });
 
   for (final (name, base) in equipBases) {
-    test('$name: the puffs and summons', () {
+    bodyTest(name, '$name: the puffs and summons', () {
       final d = base.withWeapon(WeaponCarry.rightHand, pen);
       final model = buildModelJob((d.toJson(), FacetLook.ps1.index));
       final wand = buildWeaponModel(pen)!;

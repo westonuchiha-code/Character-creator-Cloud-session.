@@ -23,6 +23,7 @@ import '../gltf_export.dart'
     show FacetClip, facetBendExtras, facetFacesExtras, gearName;
 import '../mesh.dart' show facetJoints;
 import '../parts.dart' show PartSlot;
+import '../move_fit_markers.dart' show bodyUseExtras, bodyUseProfile;
 import '../spec.dart';
 import 'body_bends.dart';
 import 'body_figure.dart';
@@ -1036,6 +1037,9 @@ RealisticBodyExport exportRealisticBody(
       'vertices': vertices,
       'pieces': triangles,
       'joints': facetJoints,
+      // (What the body is meant for: EXPORTS.md, Fit markers.)
+      if (bodyUseExtras(design.toJson()) case final use?)
+        'fitMarkers': {bodyUseProfile: use},
       'legBends': {
         ...facetBendExtras,
         'keyed': [
