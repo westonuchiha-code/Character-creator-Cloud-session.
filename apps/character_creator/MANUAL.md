@@ -705,6 +705,8 @@ character: they only change how it is shown.*
   gear is put away while they play. The exported .glb says the same in
   each clip (`gear: held` or `stowed`), so a game or Clip Studio hides
   the gear for exactly those moves.
+  A game can also keep it out: `gearCan` in each clip says where the gear
+  could stay in the hands (standing, walking, running, falling and more).
 - **Which moves fit which body**: every move plays on every character,
   but some bodies can't do some moves cleanly (a short, wide body's arms
   don't get round its head; a padded vest or a long coat is thicker than

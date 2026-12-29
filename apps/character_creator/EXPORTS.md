@@ -747,7 +747,7 @@ Each animation's `extras`: `moveId`, `label`, `loop` (bool), `duration`
 set), `group` (below), `weaponClass` (what the move's hands are posed to
 hold: `sword`, `swordShield`, `staff` or `unarmed`), `loadout`
 (`asCarried`, or the variant's), `role` on `battleIdle` (`battleIdle`)
-and `gearStance` (`showcase`), `gear` (`held` or `stowed`: below), and for the big jumps `jump`
+and `gearStance` (`showcase`), `gear` and `gearCan` (`held` or `stowed`: below), and for the big jumps `jump`
 (`takeOff`, `apex`, `land`, `end` in seconds, `height` in metres for this
 character, `distance` the game moves it forward along +Z in the air),
 for vape magic `events` (below), and on a clip that carries a mood (the
@@ -778,6 +778,24 @@ nothing has nothing to hide. The file extras `clipSet.gear` lists the
 same by move id (`held`, `stowed`), and a variant `<move>@<loadout>`
 has the flag of its loadout. (A file from before this has no `gear`:
 treat as `held`.) Test: `test/gear_flag_test.dart`.
+
+**Whether it could stay in the hands.** `gear` is what our own stage does;
+a game chooses for itself. Beside it every clip of a character carrying
+something has `gearCan`: `held` when the gear can stay where it is while
+the clip plays (the hands are free, and an ordinary weapon keeps out of the
+head, the body, the legs, the other arm and the floor to within 3 cm) or
+`stowed` when it can't (the hand climbs, swims, drinks or claps, or the
+blade would cut in). So a hero who keeps the sword or wand out while
+standing, walking, running and falling: show the gear on every clip whose
+`gearCan` is `held`, and hide it on the rest. `clipSet.gear.canHold` lists
+the move ids that are `stowed` on our stage but can be held. The hand is
+already closed for it in the file (`hands`). It is measured with the
+ordinary short and long sword, both shields and two vape wands, on a small,
+a large and a kid's body: a much longer weapon may still touch, and a
+shorter one may be fine where this says `stowed` (`jump` on a kid: a long
+sword dips into the floor). No `gearCan` (the car clips): `stowed`. Rule:
+`moves/gear_state.dart`, `gearCan`; measured by `tool/gear_can_test.dart`,
+run again when moves change.
 
 **On the floor.** `ko`, `koLying`, `dead`, `revive`, `sleep`, `lie`,
 `getUp` and `sadKneel` are put on the floor by the character's own skin,

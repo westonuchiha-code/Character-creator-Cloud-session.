@@ -752,6 +752,10 @@ FacetClip bakeGlbClip(
         shield: shield,
       ),
       'gear': gearState(id, loadout ?? loadoutOf(sword: sword, shield: shield)),
+      // (whether it could stay in the hands, whatever our stage does)
+      if ((loadout ?? loadoutOf(sword: sword, shield: shield)) case final l
+          when l != Loadout.unarmed)
+        'gearCan': gearCan(id, l) ? 'held' : 'stowed',
       if (jt != null)
         'jump': {
           'takeOff': jt.takeOff,
