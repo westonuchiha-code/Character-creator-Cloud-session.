@@ -141,8 +141,9 @@ Future<ui.Image> landImage(Land land) async {
           col = _mix(0xFFD3A9BE, 0xFFB98FB0, n);
         default:
           col = _mix(0xFF8FD16C, 0xFFC5DC78, ((y - 3) / 26).clamp(0.0, 1.0));
-          if (y > 30)
-            col = _mix(col, 0xFFCDB6C8, ((y - 30) / 8).clamp(0.0, 1.0));
+          if (y > 30) {
+            col = _mix(col, 0xFFCDB6C8, ((y - 30) / 30).clamp(0.0, 1.0));
+          }
           col = _mix(col, _shade(col, 0.95), n);
       }
       if (cover != 'sea') {
@@ -603,6 +604,7 @@ void main() {
       ('12 m', -8.0, -45.0),
       ('4 m', 0.0, 97.0),
       ('26 m', -190.0, -138.0),
+      ('74 m', 188.0, -126.0),
       ('15 m', -6.0, -170.0),
     ]) {
       text(
@@ -654,7 +656,7 @@ void main() {
     );
     text(
       c,
-      'Working plan, drawn to scale: 480 x 384 m, 5 x 4 tiles of 96 m, sea level to 42 m. Lines of height every 5 m. '
+      'Working plan, drawn to scale: 480 x 384 m, 5 x 4 tiles of 96 m, sea level to 74 m. Lines of height every 5 m. '
       'Town, highway, beach and mountain pass on one ring.',
       const ui.Offset(left + 2, 64),
       size: 14,

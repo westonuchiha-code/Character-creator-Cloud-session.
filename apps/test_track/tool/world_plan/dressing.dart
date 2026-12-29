@@ -1461,11 +1461,11 @@ const missing = <Map<String, Object>>[
   {
     'n': 3,
     'what': 'Land above 30 m and a world bigger than one area',
-    'size': 'heights -4 to 42 m; 480 x 384 m; 15 streets and 2 roundabouts, up to 32 pieces a street, about 75 buildings, about 500 objects, 10 paths',
+    'size': 'heights -3 to 74 m; 480 x 384 m; 15 streets and 2 roundabouts, up to 32 pieces a street, about 75 buildings, about 500 objects, 10 paths',
     'where': 'the whole map',
     'count': 1,
     'why': 'Today: land -10 to 30 m, 12 streets, 24 pieces, 48 buildings, 200 objects, 12 paths an area.',
-    'instead': 'Lower the peak to 30 m (no road goes there).',
+    'instead': 'Lower the peak to 30 m (no road goes there). (Being made: land from -50 to 250 m, counts that grow with the ground.)',
   },
   {
     'n': 4,
