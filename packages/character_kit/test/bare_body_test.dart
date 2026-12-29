@@ -357,7 +357,9 @@ void main() {
     // bring, every mesh named as it always was.
     for (final d in [...facetBaseDesigns, ...castDesigns.take(12)]) {
       if (d.validate().isNotEmpty) continue;
-      final json = exportFacetGlbInfo(FacetModel.build(d.toSpec())).json;
+      final json = glbJsonWithoutShadow(
+        exportFacetGlbInfo(FacetModel.build(d.toSpec())).json,
+      );
       for (final n in json['nodes'] as List) {
         final name = (n as Map)['name'] as String;
         // (Moving parts are nodes named after them: mover_export.dart.)

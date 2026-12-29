@@ -42,7 +42,7 @@ double _r(double v) => (v * 10000).round() / 10000;
 /// [file] with the shadow of what is in it (`<name>_shadow`).
 ///
 /// [lift]: how far over the ground it lies. [upTo]: only what is lower
-/// than this (metres) makes the outline: a person's feet, not their
+/// than this (of its height) makes the outline: a person's feet, not their
 /// arms. [open]: what is thinner than this (metres) is left out of the
 /// outline (an aerial, a mirror's arm). [pose]: the clip whose first
 /// moment it stands as (none, or not in the file: as it is bound).
@@ -63,7 +63,11 @@ Uint8List withGroundShadow(
   final root = scene.first as int;
   final nodes = g.list('nodes');
   final look = g.pose(pose);
-  final outline = _Outline.of(look.triangles, upTo: upTo, open: open);
+  final outline = _Outline.of(
+    look.triangles,
+    upTo: upTo == null ? null : upTo * look.top,
+    open: open,
+  );
   if (outline == null) return file;
   final mesh = outline.mesh(look.top, reach);
   if (mesh.indices.isEmpty) return file;
@@ -179,9 +183,34 @@ Uint8List withGroundShadow(
   return g.write();
 }
 
-/// How high up a person counts towards their shadow (metres): the feet,
-/// the shins, a hem that hangs that low.
-const personShadowUpTo = 0.45;
+/// A character's or monster's glTF [json] as it is without its shadow (its
+/// node, mesh, material, texture and picture, the last of each): what a
+/// file says of the thing itself, for checking it against another's.
+Map<String, Object?> glbJsonWithoutShadow(Map<String, Object?> json) {
+  final j = (jsonDecode(jsonEncode(json)) as Map).cast<String, Object?>();
+  final nodes = (j['nodes']! as List).cast<Map<String, Object?>>();
+  if ((nodes.last['extras'] as Map?)?['shadow'] != true) return j;
+  final at = nodes.length - 1;
+  for (final n in nodes) {
+    final c = n['children'];
+    if (c is! List || !c.remove(at)) continue;
+    if (c.isEmpty) n.remove('children');
+  }
+  for (final key in const [
+    'nodes',
+    'meshes',
+    'materials',
+    'textures',
+    'images',
+  ]) {
+    (j[key]! as List).removeLast();
+  }
+  return j;
+}
+
+/// How high up a person counts towards their shadow, of their height: the
+/// feet, the shins, a hem that hangs that low (not a child's hands).
+const personShadowUpTo = 0.15;
 
 /// [withGroundShadow] of a character's [file], anime or non-anime: a soft
 /// blot round the feet, as they stand, under the hips in a clip.

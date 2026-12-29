@@ -107,7 +107,9 @@ void main() {
         final shadow = file.find('${m.design.name}_shadow')!;
         shadow.visible = true;
         if (!car) {
-          file.find(m.design.name)!.visible = false;
+          for (final n in file.find(m.design.name)!.children) {
+            n.visible = n == shadow;
+          }
         }
         final scene =
             Scene(

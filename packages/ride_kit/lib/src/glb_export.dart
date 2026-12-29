@@ -10,7 +10,13 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:character_kit/facet.dart'
-    show ExportBox, argbToPng, turnNoseXToZ, turnNoseXToZList;
+    show
+        ExportBox,
+        argbToPng,
+        groundShadowLowLift,
+        turnNoseXToZ,
+        turnNoseXToZList,
+        withGroundShadow;
 
 import 'package:engine3d/engine3d.dart' show Vector3, renderLookJson;
 
@@ -335,5 +341,7 @@ Uint8List exportRideGlb(RideModel m) {
   bd.setUint32(o, binLen, Endian.little);
   bd.setUint32(o + 4, 0x004E4942, Endian.little); // 'BIN\0'
   out.setRange(o + 8, o + 8 + bin.length, bin);
-  return out;
+  // (The shadow it stands in, hidden: EXPORTS.md, Shadows under what
+  // moves.)
+  return withGroundShadow(out, lift: groundShadowLowLift);
 }

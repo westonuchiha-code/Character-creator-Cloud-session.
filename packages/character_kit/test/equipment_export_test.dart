@@ -316,7 +316,8 @@ void main() {
       Map<String, List<String>> tris(FacetGlbInfo info) {
         final w = _worlds(info.json);
         return {
-          for (final n in (info.json['nodes'] as List).cast<Map>())
+          for (final n
+              in (glbJsonWithoutShadow(info.json)['nodes'] as List).cast<Map>())
             if (n['mesh'] != null)
               n['name'] as String: [
                 for (final t in _drawn(info.json, info.bytes, n, w, bind))

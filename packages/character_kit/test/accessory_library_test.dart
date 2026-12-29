@@ -140,7 +140,7 @@ void main() {
       ];
       expect(names(glb).take(3), ['body', 'face_neutral', 'gear']);
       expect(
-        (glb.json['materials'] as List).last,
+        (glbJsonWithoutShadow(glb.json)['materials'] as List).last,
         containsPair('name', 'gear'),
       );
       final loaded = await loadGltfModel(glb.bytes, name: 'x');

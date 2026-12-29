@@ -43,6 +43,8 @@ Uint8List? realisticFirstPersonJob((Map<String, Object?>, int) job) {
       d,
       picture: job.$2,
       faces: false,
+      // (Only its arms: nobody stands in it.)
+      shadow: false,
       clips: [
         for (final id in firstPersonIds(gun)) bakeRealisticClip(id, rig),
         for (final e in everydayFirst) bakeRealisticClip(e.id, empty),
