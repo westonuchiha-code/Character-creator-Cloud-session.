@@ -678,7 +678,6 @@ CarModel _build(CarDesign d, bool fit) {
       lift: wheels.ride,
       add: _extraMass(interior) + (back.place == null ? 0 : backFit.kg),
       exhaust: kit.exhaust.name,
-      body: body.id,
     ),
     seats: seats,
   );

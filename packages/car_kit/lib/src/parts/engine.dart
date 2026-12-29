@@ -24,22 +24,6 @@ T _named<T extends Enum>(List<T> values, String? name) {
 
 String _mm(double m) => '${(m * 1000).round()}';
 
-/// What each body's stock engine gives (kilowatts): the same small three,
-/// tuned as it leaves the factory: revvy in the sports cars, for pulling
-/// from low down in the vans and the truck. (A body not here: the
-/// engine's own [Engine.kw].) All of them under the turbo's.
-const stockTuneKw = <String, int>{
-  'roadster': 45,
-  'gullwingCoupe': 44,
-  'hotHatch': 41,
-  'kei4x4': 38,
-  'tallWagon': 36,
-  'keiVan': 35,
-  'retroCoupe': 34,
-  'microVan': 33,
-  'keiTruck': 32,
-};
-
 /// The engine. [cylinders]: 0 for a motor; [kw]: its rough power;
 /// [mass]: with its gearbox, kilograms; [sound]: the class of sound a
 /// game plays for it.
@@ -438,8 +422,7 @@ String driveLayout(EnginePlace place, DrivenWheels driven) {
 /// What a game needs to know about a car's drivetrain, engine and
 /// weight: labels and estimates, no physics. [size]: the body's length,
 /// height and width; [lift]: its ride height over stock; [add]: what
-/// the other choices weigh (a cage), kilograms; [body]: the car body's id,
-/// for its stock engine's tune.
+/// the other choices weigh (a cage), kilograms.
 Map<String, Object?> engineGameData(
   EngineSpec s,
   CarMounts m, {
@@ -447,7 +430,6 @@ Map<String, Object?> engineGameData(
   double lift = 0,
   double add = 0,
   String exhaust = 'stock',
-  String? body,
 }) {
   final bay = _bay(m);
   final plan = UnderPlan.of(m);
@@ -456,7 +438,7 @@ Map<String, Object?> engineGameData(
   final e = s.engine;
   // Rough power: an intercooler helps a turbo, a pod filter a little.
   final kw =
-      (e == Engine.stockThree ? stockTuneKw[body] ?? e.kw : e.kw) +
+      e.kw +
       switch (s.cooler) {
         Intercooler.none => 0,
         Intercooler.top => 4,
