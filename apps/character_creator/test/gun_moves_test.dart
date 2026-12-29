@@ -432,6 +432,11 @@ void main() {
           'gunBody.receiver+barrel.brake+stock.thumbhole+sights.longScope',
         ),
         ('pistol', 'barrel.brake+sights.longScope'),
+        (
+          'smallMachineGun',
+          'gunBody.receiver+barrel.ribbed+magazine.belt+stock.block',
+        ),
+        ('pistol', 'barrel.ribbed'),
         ('sciFiRifle', 'barrel.rocket+stock.shoulder'),
       ]) {
         var gun = WeaponDesign(type);

@@ -1044,7 +1044,8 @@ Then one category per part:
     barrel out between its teeth), Holed shroud, Coils (a lit rod through
     rings), Glowing prongs (two lit blades), Heavy, lit windows, Rocket
     tube, Two side by side, Long and thin with
-    a muzzle brake. **Grip**: Wood panels,
+    a muzzle brake, Heavy with cooling ribs (and a carrying handle; with a
+    belt and two legs, a heavy machine gun). **Grip**: Wood panels,
     Rubber, Stubby, Moulded, Curled, inlaid (a round butt, a flower let
     into the wood), Knuckle rings. **Magazine**: In the grip, Curved, Drum,
     Side drum (its rounds fanned out on its face), Glowing cell, Belt from

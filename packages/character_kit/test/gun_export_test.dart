@@ -465,6 +465,28 @@ void main() {
       }
     });
 
+    test('a heavy machine gun: a ribbed barrel, fed from a belt, goes on by '
+        'itself; the barrel on any body has a hand under it', () {
+      final barrel = part(WeaponSlot.barrel, 'ribbed');
+      for (final body in weaponPartsOf(WeaponSlot.gunBody)) {
+        final d = const WeaponDesign('smallMachineGun')
+            .withPart(body)
+            .withPart(barrel);
+        expect(gunOf(d)['secondHand'], isTrue, reason: body.id);
+        expect(gunPictureFits(d), isTrue, reason: body.id);
+      }
+      final shot =
+          gunOf(
+                const WeaponDesign('smallMachineGun')
+                    .withPart(part(WeaponSlot.gunBody, 'receiver'))
+                    .withPart(part(WeaponSlot.magazine, 'belt'))
+                    .withPart(barrel),
+              )['shot']
+              as Map;
+      expect(shot['ammo'], 'rifle');
+      expect(shot['auto'], isTrue);
+    });
+
     test('four barrels go off together, a belt goes on by itself', () {
       for (final type in weaponTypesOf(WeaponKind.gun)) {
         final d = WeaponDesign(type.id);

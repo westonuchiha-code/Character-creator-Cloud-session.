@@ -222,6 +222,13 @@ const _gunBarrels = <WeaponPart>[
     options: [_gnLength, _gnMaterial],
   ),
   WeaponPart(
+    'ribbed',
+    'Heavy, cooling ribs',
+    WeaponSlot.barrel,
+    'ribbed',
+    options: [_gnLength, _gnMaterial],
+  ),
+  WeaponPart(
     'vented',
     'Vented',
     WeaponSlot.barrel,
@@ -2462,6 +2469,61 @@ List<(double, double)> _round(double cu, double cv, double r, int n) => [
             ..wear(wood, wear);
         });
       });
+    case 'ribbed':
+      // (Thick, ringed all along to keep it cool, a cone on its end and a
+      // carrying handle leant over to the side, out of the sights' way.)
+      muzzle = from + 0.12 + 0.08 * long;
+      second = kind == 'hull'
+          ? _g(0.205, 0.058)
+          : _g(from + 0.05, line - 0.0215);
+      made(WeaponSlot.barrel, () {
+        final end = muzzle - 0.03, last = end - 0.012;
+        b
+          ..tube(from, end, line, 0.0135, _metal, joined: true, steel)
+          ..tube(end, muzzle, line, 0.0115, _second, r2: 0.0185, mouth: true, (
+            g,
+          ) {
+            g
+              ..fill(_second, _Finish.metal)
+              ..light(1.15, 0.65)
+              ..seam([(end + 0.006, 0), (end + 0.006, 1)], dark: 0.4);
+          });
+        final n = ((last - from - 0.012) / 0.0165).floor();
+        for (var i = 0; i <= n; i++) {
+          final u = from + 0.012 + (last - from - 0.012) / n * i;
+          b.tube(u - 0.0035, u + 0.0035, line, 0.0205, _metal, tail: true, (g) {
+            steel(g);
+            g.wear([(u, -1), (u, 1)], math.min(wear, 2));
+          });
+        }
+        // (Its handle: two posts and a grip.)
+        final a = from + 0.028, z = a + 0.075;
+        final mid = _g(0, line);
+        final turn = Quaternion.axisAngle(_g(1, 0), -0.75);
+        b.with_(warp: (p) => turn.rotated(p - mid) + mid, () {
+          for (final u in [a, z - 0.008]) {
+            final post = [
+              (u, line + 0.0125),
+              (u + 0.008, line + 0.0125),
+              (u + 0.008, line + 0.046),
+              (u, line + 0.046),
+            ];
+            b.slab(post, 0.0035, _metal, bevel: 0.001, open: {0}, steel);
+          }
+          final bar = [
+            (a - 0.004, line + 0.046),
+            (z + 0.004, line + 0.046),
+            (z + 0.004, line + 0.0575),
+            (a - 0.004, line + 0.0575),
+          ];
+          b.slab(bar, 0.0065, _wrap, bevel: 0.0025, (g) {
+            g
+              ..fill(_wrap, _Finish.leather, gain: 0.7)
+              ..light(1.15, 0.7)
+              ..wear(bar, math.min(wear, 2));
+          });
+        });
+      });
     case 'twin':
       // (Two shotgun barrels side by side with a rib between them and a
       // wooden piece under for the hand: all of it tips down at the
@@ -3542,6 +3604,7 @@ List<(double, double)> _round(double cu, double cv, double r, int n) => [
                 'rocket',
                 'twin',
                 'brake',
+                'ribbed',
               }.contains(barrelId));
   if (sight != 'none') {
     void stand({required bool fore}) => made(
@@ -3733,6 +3796,7 @@ List<(double, double)> _round(double cu, double cv, double r, int n) => [
                   'lit',
                   'twin',
                   'brake',
+                  'ribbed',
                   'rocket',
                 }.contains(barrelId)
                 ? (
@@ -3745,6 +3809,7 @@ List<(double, double)> _round(double cu, double cv, double r, int n) => [
                               'rocket': 0.024,
                               'twin': 0.013,
                               'brake': 0.0125,
+                              'ribbed': 0.0145,
                             }[part(WeaponSlot.barrel).id] ??
                             0.012),
                   )
@@ -3797,6 +3862,7 @@ List<(double, double)> _round(double cu, double cv, double r, int n) => [
     'lit' => (from, line - 0.0255, 0.001),
     'twin' => (from + 0.012, line - 0.0235, 0.001),
     'brake' => (from, line - 0.0245, 0.001),
+    'ribbed' => (from + 0.012, line - 0.0215, 0.001),
     'rocket' => (from + 0.012, line - 0.0265, 0.001),
     'prongs' => (from + 0.013, line - 0.034, 0.003),
     'coils' => (from, line - 0.0225, 0.0145),
@@ -3866,6 +3932,7 @@ List<(double, double)> _round(double cu, double cv, double r, int n) => [
         'rocket' => (from + 0.075, line - 0.0225),
         'twin' => (from + 0.06, line - 0.0215),
         'brake' => (from + 0.06, line - 0.0225),
+        'ribbed' => (from + 0.055, line - 0.0205),
         'prongs' => (from + 0.02, line - 0.031),
         'beast' => (from + 0.022, line - 0.031),
         'four' => (from + 0.05, line - 0.0245),
@@ -4120,7 +4187,7 @@ List<(double, double)> _round(double cu, double cv, double r, int n) => [
         'tracer': ['tracer_burst', 'tracer_shot'],
         'shells': ['casings_stream', 'casings_burst'],
       },
-      'spinning' => const {
+      'spinning' || 'ribbed' => const {
         'muzzle': ['muzzle_flash_rapid', 'muzzle_flash_small'],
         'tracer': ['tracer_burst', 'tracer_shot'],
         'shells': ['casings_stream', 'casings_burst'],

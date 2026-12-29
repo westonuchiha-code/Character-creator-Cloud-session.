@@ -189,6 +189,7 @@ GunShot _gunShot(
       quiet = barrel == 'silencer' || barrel == 'popgun';
   // (Fed from a belt it goes on for as long as the trigger is held.)
   final belt = magazine == 'belt';
+  final auto = ammo == 'smg' || spins || belt;
   // (Four barrels go off at once.)
   final four = barrel == 'fan' || barrel == 'four';
   final flashes = quiet
@@ -308,15 +309,16 @@ GunShot _gunShot(
       pellets: four ? 4 : 1,
       round: ammo == 'rifle' ? 'cartridge' : '${ammo}Round',
       every: ammo == 'pistol' && !spins && !belt ? 0.2 : 0.095,
-      auto: ammo == 'smg' || spins || belt,
+      auto: auto,
       flash: flashes,
       flashScale: const {'pistol': 0.7, 'smg': 0.8}[ammo] ?? 1.1,
       parts: parts,
       casing: GunCasing('${ammo}Casing', thrown(1.5, 2.1, 0.7), at: 0.03),
-      climb: const {'pistol': 14.0, 'smg': 4.0}[ammo] ?? 9,
-      back: ammo == 'pistol' ? 0.02 : 0.015,
-      up: ammo == 'smg' ? 0.03 : 0.06,
-      settle: ammo == 'smg' ? 0.09 : 0.2,
+      // (One that goes on by itself is over each kick before the next.)
+      climb: auto ? 4 : (ammo == 'pistol' ? 14 : 9),
+      back: ammo == 'pistol' && !auto ? 0.02 : 0.015,
+      up: auto ? 0.03 : 0.06,
+      settle: auto ? 0.09 : 0.2,
     ),
   };
 }
