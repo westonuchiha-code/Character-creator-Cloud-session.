@@ -5632,8 +5632,10 @@ shot once the gun's `every` is over.
 
 The clips are made for the very body and gun exported: the right hand
 turned so the gun's `aim` is straight ahead and it stands upright, the left
-on its `grip_second`, or round the right fist on a gun without one. The
-kick is the gun's own (`shot.recoil`). Another gun put in the hand by the
+on its `grip_second`, or round the right fist on a gun without one. A broad
+figure, or one with a belly, carries a long gun further out and up in
+`gunReady`, so both hands stay on it; a very big belly is still marked
+`secondHandOff` there. The kick is the gun's own (`shot.recoil`). Another gun put in the hand by the
 game: export the character once with each kind (a short one, a long one)
 and use the clips that go with it.
 
@@ -5649,7 +5651,7 @@ Each clip's `hands` are `{L: "fist", R: "trigger"}`: show those hands
 | `shots`, `every` | when each shot goes off; `gunFireHold`'s time between two |
 | `parts` | how the gun's own moving parts go in this clip, `[time, 0 to 1]` by node name, as `extras.gun.shot.parts` in the gun's file but in the clip's time: set the gun's nodes by them |
 | `things` | a reload's loose pieces (below) |
-| `fits`, `why` | a marker, never a lock: `armShort`, `secondHandOff` (a hand is over 2 cm from its place), `aimOff` (over 3 degrees off), `leftHandFull` |
+| `fits`, `why` | a marker, never a lock: `armShort`, `secondHandOff` (a hand is over 2 cm from its place; the moment of a kick is not counted), `aimOff` (over 3 degrees off), `leftHandFull` |
 
 Its `events`, as other clips' (`t` seconds):
 

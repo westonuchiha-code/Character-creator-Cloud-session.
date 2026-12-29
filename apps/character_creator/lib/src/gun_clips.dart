@@ -51,6 +51,25 @@ class GunTrack {
   final _aim = <Vector3>[], _muzzle = <Vector3>[];
   final _gun = <Matrix4>[], _left = <Matrix4>[];
 
+  // How far the left hand is from its place in the clip as it came out
+  // (the arms are given room from the body after they are put there):
+  // standing ready, aiming, and on an empty gun. (Not in a shot: at the top
+  // of a rocket's kick it gives by a few centimetres for a moment.)
+  double get _leftOff {
+    final spot = gun.second;
+    final holds = const {'gunReady', 'gunAim', 'gunEmpty'}.contains(id);
+    if (spot == null || !holds) return 0;
+    final fist = Vector3(-gun.grip.x, gun.grip.y, gun.grip.z);
+    var most = 0.0;
+    for (final (k, held) in _gun.indexed) {
+      final off =
+          held.transformed3(spot / gun.scale) -
+          _left[k].transformed3(fist.clone());
+      most = math.max(most, off.length);
+    }
+    return most;
+  }
+
   bool get leftOn => solve?.leftOn ?? false;
 
   void sample(int k, double t) {
@@ -197,7 +216,8 @@ class GunTrack {
       if (gun.info == null) 'noGun',
       if (s != null && !s.leftOn) 'leftHandFull',
       if (s != null && s.rightOff > 0.02) 'armShort',
-      if (s != null && s.leftOff > 0.02) 'secondHandOff',
+      if (s != null && s.leftOn && math.max(s.leftOff, _leftOff) > 0.02)
+        'secondHandOff',
       if (off > 3) 'aimOff',
     ];
     final m = _muzzle.first;

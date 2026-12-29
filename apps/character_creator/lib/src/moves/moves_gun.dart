@@ -39,7 +39,19 @@ const gunHoldEvery = 0.1;
 
 /// The gun in a figure's right hand, at the figure's own size (metres).
 class HeldGun {
-  HeldGun(this.grip, this.seat, this.scale, this.info, this.size, [this.mesh]);
+  HeldGun(
+    this.grip,
+    this.seat,
+    this.scale,
+    this.info,
+    this.size, [
+    this.mesh,
+    this.out = 0,
+  ]);
+
+  /// How much further ahead and up a broad figure, or one with a belly,
+  /// carries a long one when it is not aiming ([gunLeftOff]), in reaches.
+  final double out;
 
   /// Its shape (none: an empty hand).
   final Mesh? mesh;
@@ -156,6 +168,7 @@ HeldGun heldGun(Node hand, double size) {
       gunOfMesh(mesh),
       size,
       mesh,
+      gunOut[hand] ?? 0,
     );
   }
   return HeldGun(
@@ -165,6 +178,37 @@ HeldGun heldGun(Node hand, double size) {
     null,
     size,
   );
+}
+
+/// [HeldGun.out] for the figure whose right hand joint it is.
+final gunOut = Expando<double>();
+
+/// How far the left hand is from its place on the gun at most, metres, in
+/// a [clip] that holds it all along: 0 for a gun with no such place.
+double gunLeftOff(
+  Node root,
+  Map<String, Node> joints,
+  AnimationClip clip,
+  double size,
+) {
+  final right = joints['handR'], left = joints['handL'];
+  if (right == null || left == null) return 0;
+  final gun = heldGun(right, size), second = gun.second;
+  if (second == null) return 0;
+  var most = 0.0;
+  for (var i = 0; i < 8; i++) {
+    clip.apply(clip.duration * i / 8);
+    final at = <Node, Matrix4>{};
+    root.visit(Matrix4.identity(), (n, w) => at[n] = w.clone());
+    final held = at[right]!
+      ..multiply(Matrix4.compose(gun.grip, gun.seat, Vector3.all(1)));
+    final spot = held.transformed3(second.clone());
+    final fist = at[left]!.transformed3(
+      Vector3(-gun.grip.x, gun.grip.y, gun.grip.z),
+    );
+    most = math.max(most, (spot - fist).length);
+  }
+  return most;
 }
 
 /// The figure a gun move is solved on.
@@ -319,7 +363,7 @@ final gunHolds = <String, GunHold>{
     final b = 0.012 * math.sin(t / 2.4 * 2 * math.pi);
     return f.long
         ? GunPose(
-            f.at(-f.hx * 0.75, -0.62 + b, 0.36),
+            f.at(-f.hx * 0.75, -0.62 + b + f.gun.out, 0.36 + f.gun.out),
             Vector3(0.62, 0.62, 0.5),
             up: Vector3(-0.3, 0.7, 0.2),
           )

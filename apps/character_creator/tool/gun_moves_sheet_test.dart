@@ -9,29 +9,38 @@
 //     [--dart-define=YAW=-0.9] [--dart-define=GIF=true]
 //     [--dart-define=PARTS=@soda:magazine.cartridge~shape=12]
 //     [--dart-define=MOVES=gunReload] [--dart-define=FIRST=true]
+//
+// LINEUP=true: the enemies that carry guns (lib/src/realistic/shooters.dart),
+// numbered, ready and aiming, on one sheet. SHOOTER=drummer: the frames of
+// that one from ready to aim, firing and back.
 import 'dart:io';
 import 'dart:math' as math;
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:character_creator/src/first_person.dart';
 import 'package:character_creator/src/glb_moves.dart';
 import 'package:character_creator/src/moves/gear_moves.dart' show Loadout;
 import 'package:character_creator/src/moves/moves_gun.dart';
+import 'package:character_creator/src/realistic/shooters.dart';
 import 'package:character_creator/src/realistic_moves.dart';
 import 'package:character_creator/src/render.dart' show buildModelJob;
 import 'package:character_kit/facet.dart';
 import 'package:character_kit/realistic.dart';
 import 'package:engine3d/engine3d.dart';
 import 'package:engine3d/gpu.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:item_kit/item_kit.dart' as items;
+import 'package:material_ui/material_ui.dart'
+    show Color, FontWeight, TextPainter, TextSpan, TextStyle;
 import 'package:vfx_kit/vfx_kit.dart' as fx;
 
 const _out = String.fromEnvironment('OUT', defaultValue: 'build/gun_moves');
 const _who = String.fromEnvironment('WHO', defaultValue: 'woman');
 const _types = String.fromEnvironment('TYPES');
 const _gif = bool.fromEnvironment('GIF');
+const _lineup = bool.fromEnvironment('LINEUP');
+const _shooter = String.fromEnvironment('SHOOTER');
 
 /// Other parts on the guns, options and colourway with them:
 /// `@soda:barrel.prongs+magazine.cartridge~shape=12`.
@@ -128,8 +137,9 @@ RealisticDesign _body(String who) => who == 'woman'
     for (final id in gunHolds.keys)
       if (gunPlays(id, gunInfo(gun))) id,
   ];
-  if (who == 'woman' || who == 'man') {
-    final d = _body(who).withWeapon(WeaponCarry.rightHand, gun);
+  final enemy = shooters.where((s) => s.id == who).firstOrNull?.design;
+  if (enemy != null || who == 'woman' || who == 'man') {
+    final d = enemy ?? _body(who).withWeapon(WeaponCarry.rightHand, gun);
     final rig = realisticRig(RealisticBody.build(d));
     final e = exportRealisticBody(
       d,
@@ -272,9 +282,36 @@ class _Shown {
     return shown;
   }
 
-  void pose(String id, double t) {
+  /// Clip [id] at [t]; [from] and [mix]: that much of it over another
+  /// clip's place, as a game blends from one to the next.
+  void pose(String id, double t, {(String, double)? from, double mix = 1}) {
     final e = clips[id]!;
-    model.animations[id]!.apply(t);
+    if (from != null && mix < 1) {
+      model.animations[from.$1]!.apply(from.$2);
+      final was = {
+        for (final n in _all(model.node))
+          n: (n.position.clone(), n.rotation.clone()),
+      };
+      model.animations[id]!.apply(t);
+      for (final MapEntry(key: n, value: (at, turn)) in was.entries) {
+        final to = n.rotation;
+        final sign =
+            turn.x * to.x + turn.y * to.y + turn.z * to.z + turn.w * to.w < 0
+            ? -mix
+            : mix;
+        double of(double a, double b) => a * (1 - mix) + b * sign;
+        n
+          ..position = at * (1 - mix) + n.position * mix
+          ..rotation = (Quaternion(
+            of(turn.x, to.x),
+            of(turn.y, to.y),
+            of(turn.z, to.z),
+            of(turn.w, to.w),
+          )..normalize());
+      }
+    } else {
+      model.animations[id]!.apply(t);
+    }
     final hands = {...e['hands'] as Map};
     for (final c in (e['handChanges'] as List? ?? const []).cast<Map>()) {
       if (_d(c['at']) <= t + 1e-6) hands[c['hand']] = c['shape'];
@@ -409,7 +446,9 @@ double _d(Object? n) => (n! as num).toDouble();
 /// The frames of [p] with the gun up, fired and found empty: the flash,
 /// smoke and cases where the clip's own events say.
 Future<void> _film(GpuRenderer r, _Shown p, String name, double yaw) async {
-  const w = 560, h = 400, fps = 25;
+  const fps = 25;
+  final whole = _shooter.isNotEmpty;
+  final w = 560, h = whole ? 560 : 400;
   final auto = (p.gunJson['shot'] as Map)['auto'] == true;
   // (A rocket tube holds one; two barrels are fired twice and loaded once.)
   final two = (p.gunJson['reload'] as Map)['rounds'] == 2;
@@ -418,7 +457,14 @@ Future<void> _film(GpuRenderer r, _Shown p, String name, double yaw) async {
       : (two ? 2 : 3);
   final play =
       [
-        if (_first) ...[
+        if (_shooter.isNotEmpty) ...[
+          ('gunReady', 1.0),
+          ('gunAim', 0.8),
+          for (var i = 0; i < times; i++)
+            auto ? ('gunFireHold', 0.4) : ('gunFire', 0.8),
+          ('gunAim', 0.4),
+          ('gunReady', 0.8),
+        ] else if (_first) ...[
           ('fpIdle', 0.8),
           for (var i = 0; i < times; i++)
             auto ? ('fpFireHold', 0.4) : ('fpFire', 0.8),
@@ -459,7 +505,7 @@ Future<void> _film(GpuRenderer r, _Shown p, String name, double yaw) async {
   final pick = (flash['pick'] as List).cast<String>();
   final muzzle = _named(p.gun, 'muzzle')!;
   final eject = _named(p.gun, 'eject');
-  final span = p.tall * 0.62 * double.parse(_near);
+  final span = p.tall * (whole ? 1.12 : 0.62) * double.parse(_near);
   final fov = _first ? 60.0 : 22.0;
   final cam = Camera(
     yaw: _first ? 0 : yaw,
@@ -467,7 +513,7 @@ Future<void> _film(GpuRenderer r, _Shown p, String name, double yaw) async {
     fov: fov,
     near: 0.02,
   );
-  final target = Vector3(0, p.tall * 0.76, p.tall * 0.2);
+  final target = Vector3(0, p.tall * (whole ? 0.52 : 0.76), p.tall * 0.2);
   final tan = math.tan(fov / 2 * math.pi / 180);
   if (_first) {
     if (cam.forward.z < 0) cam.yaw = math.pi;
@@ -488,12 +534,21 @@ Future<void> _film(GpuRenderer r, _Shown p, String name, double yaw) async {
   final cases = <(double, Vector3, Vector3)>[];
   final drops = <(double, Vector3, Quaternion, Node, double)>[];
   var f = 0, base = 0.0;
-  for (final (id, long) in play) {
+  for (final (c, (id, long)) in play.indexed) {
     final events = (p.clips[id]!['events'] as List? ?? const []).cast<Map>();
     final done = <int>{};
     for (var k = 0; k < (long * fps).round(); k++) {
       final t = k / fps, now = base + t;
-      p.pose(id, t);
+      final last = c > 0 ? play[c - 1] : null;
+      final blend =
+          last != null && (last.$1 == 'gunReady') != (id == 'gunReady');
+      final m = (t / 0.3).clamp(0.0, 1.0);
+      p.pose(
+        id,
+        t,
+        from: blend ? last : null,
+        mix: _shooter.isEmpty ? 1 : m * m * (3 - 2 * m),
+      );
       final at = <Node, Matrix4>{};
       p.model.node.visit(Matrix4.identity(), (n, m) => at[n] = m.clone());
       final held = at[p.gun]!;
@@ -574,7 +629,7 @@ Future<void> _film(GpuRenderer r, _Shown p, String name, double yaw) async {
       // The effects: over the picture from outside; in the first-person view
       // stood in the scene at the muzzle, facing the eye, so the gun and
       // the hands hide what is behind them, as in a game.
-      ui.Canvas? c;
+      ui.Canvas? canvas;
       Future<void> effects() async {
         for (final (i, (s, from, aim)) in shots.indexed) {
           Future<void> put(
@@ -620,7 +675,7 @@ Future<void> _film(GpuRenderer r, _Shown p, String name, double yaw) async {
             }
             final (x, y, ppm) = seen(at);
             final side = e.frameMetres * ppm * scale;
-            c!
+            canvas!
               ..save()
               ..translate(x, y)
               ..rotate(-math.atan2(a.dot(up), a.dot(right)))
@@ -663,7 +718,7 @@ Future<void> _film(GpuRenderer r, _Shown p, String name, double yaw) async {
       );
       scene.root.children.clear();
       final rec = ui.PictureRecorder();
-      c = ui.Canvas(rec)..drawImage(img, ui.Offset.zero, ui.Paint());
+      canvas = ui.Canvas(rec)..drawImage(img, ui.Offset.zero, ui.Paint());
       if (!_first) await effects();
       final out = await rec.endRecording().toImage(w, h);
       final png = await out.toByteData(format: ui.ImageByteFormat.png);
@@ -675,6 +730,61 @@ Future<void> _film(GpuRenderer r, _Shown p, String name, double yaw) async {
   }
 }
 
+/// The enemies side by side, numbered: standing ready, and aiming.
+Future<void> _sheet(GpuRenderer r) async {
+  final font = File('/usr/share/fonts/opentype/inter/Inter-Bold.otf');
+  if (font.existsSync()) {
+    final l = FontLoader('Inter')
+      ..addFont(Future.value(ByteData.sublistView(font.readAsBytesSync())));
+    await l.load();
+  }
+  const w = 520, h = 640, foot = 44;
+  final rec = ui.PictureRecorder();
+  final canvas = ui.Canvas(rec)
+    ..drawColor(const ui.Color(_bg), ui.BlendMode.src);
+  for (final (i, s) in shooters.indexed) {
+    final p = await _Shown.load(s.id, s.design.rightHand!);
+    for (final e in p.clips.entries) {
+      final g = e.value['gun'] as Map?;
+      if (g != null && g['fits'] != true) {
+        // ignore: avoid_print
+        print('${s.id} ${e.key}: ${g['why']}');
+      }
+    }
+    for (final (row, (id, yaw)) in const [
+      ('gunReady', 0.35),
+      ('gunAim', -0.75),
+    ].indexed) {
+      p.pose(id, 0);
+      canvas.drawImage(
+        // (One size for all, so the big ones are big.)
+        await p.draw(r, yaw, w: w, h: h, span: 2.12, y: 0.96),
+        ui.Offset(i * w * 1.0, row * h * 1.0),
+        ui.Paint(),
+      );
+    }
+    final text = TextPainter(
+      text: TextSpan(
+        text: '${i + 1}  ${s.label}',
+        style: const TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 28,
+          fontWeight: FontWeight.bold,
+          color: Color(0xFF1C1F24),
+        ),
+      ),
+      textDirection: ui.TextDirection.ltr,
+    )..layout();
+    text.paint(canvas, ui.Offset((i + 0.5) * w - text.width / 2, h * 2 + 4));
+  }
+  final img = await rec.endRecording().toImage(
+    w * shooters.length,
+    h * 2 + foot,
+  );
+  final png = await img.toByteData(format: ui.ImageByteFormat.png);
+  File('$_out/lineup.png').writeAsBytesSync(png!.buffer.asUint8List());
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -683,6 +793,12 @@ void main() {
     final r = GpuRenderer();
     Directory(_out).createSync(recursive: true);
     final yaw = double.parse(_yaw), near = double.parse(_near);
+    if (_lineup) return _sheet(r);
+    if (_shooter.isNotEmpty) {
+      final s = shooters.firstWhere((s) => s.id == _shooter);
+      final p = await _Shown.load(s.id, s.design.rightHand!);
+      return _film(r, p, s.id, yaw);
+    }
     final types = [
       for (final t in weaponTypesOf(WeaponKind.gun))
         if (_types.isEmpty || _types.split(',').contains(t.id)) t.id,
