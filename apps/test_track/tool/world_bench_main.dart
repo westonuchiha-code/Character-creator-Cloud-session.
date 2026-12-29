@@ -136,10 +136,12 @@ class _BenchState extends State<_Bench> {
       _place = place;
     });
     if (!_draw) {
-      Timer.periodic(
-        const Duration(microseconds: 16667),
-        (_) => _frame(1 / 60),
-      );
+      // (Frames still come, empty: pictures let go are only disposed
+      // of some frames later.)
+      Timer.periodic(const Duration(microseconds: 16667), (_) {
+        _frame(1 / 60);
+        SchedulerBinding.instance.scheduleFrame();
+      });
     }
   }
 
@@ -171,7 +173,11 @@ class _BenchState extends State<_Bench> {
       'the card at most; ${st.tableLoads} colour tables read; now '
       '${s.measure()}; ${ProcessInfo.currentRss >> 20} MB; hour '
       '${s.clock.hour.toStringAsFixed(1)}\n'
-      'BENCH memory after each of $_laps laps, MB: $_rss; frames over '
+      'BENCH memory after each of $_laps laps, MB: $_rss; pictures read '
+      '${s.pictures.loads.values.fold(0, (a, b) => a + b)} times, let go '
+      '${s.pictures.released}, ${ImageReleaser.instance.pending} still '
+      'waiting to be disposed of (${ImageReleaser.instance.bytes >> 20} '
+      'MB); frames over '
       '16.7 ms of the game\'s own work: '
       '${_game.where((g) => g > 16.7).length}, over 8 ms: '
       '${_game.where((g) => g > 8).length}',
