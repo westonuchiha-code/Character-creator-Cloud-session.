@@ -162,7 +162,8 @@ double doorSwingLimit(RoomDesign d, RoomOpening o) {
   }
   for (final ob in d.objects) {
     final ty = roomObjectType(ob.type);
-    if (ty == null || ty.cover || ob.on != null || ob.level != 0) continue;
+    if (ty == null || ty.cover || ob.on != null || ob.level != o.level)
+      continue;
     final (w, dd) = ty.footprint(ob.turn);
     blockers.add((
       ob.x * c - hw,
@@ -1527,15 +1528,37 @@ List<(double, double, double, double)> floorRects(RoomDesign d) {
   ]..sort((x, y) => x.$2.compareTo(y.$2));
 
   // Columns along the wall: (u0, u1, the opening in it or null).
-  final cols = <(double, double, RoomOpening?)>[];
-  var u = convex ? -t : t;
-  for (final (o, a, b) in openings) {
-    if (a > u + 1e-6) cols.add((u, a, null));
-    cols.add((a, b, o));
-    u = b;
+  // (Doors and windows over one another, off a deck and under it, are one
+  // column, by its first: [stacked].)
+  List<(double, double, RoomOpening?)> columns(
+    List<(RoomOpening, double, double)> openings,
+    double from,
+    double to, {
+    Map<RoomOpening, List<(RoomOpening, double, double)>>? stacks,
+  }) {
+    final cols = <(double, double, RoomOpening?)>[];
+    var u = from;
+    for (final (o, a, b) in openings) {
+      if (a < u - 1e-6 && cols.isNotEmpty && cols.last.$3 != null) {
+        final (p, _, first) = cols.removeLast();
+        (stacks![first!] ??= [
+          openings.firstWhere((x) => x.$1 == first),
+        ]).add((o, a, b));
+        u = math.max(u, b);
+        cols.add((p, u, first));
+        continue;
+      }
+      if (a > u + 1e-6) cols.add((u, a, null));
+      cols.add((a, b, o));
+      u = b;
+    }
+    if (to > u + 1e-6) cols.add((u, to, null));
+    return cols;
   }
-  final end = f.len;
-  if (end > u + 1e-6) cols.add((u, end, null));
+
+  final stacked = <RoomOpening, List<(RoomOpening, double, double)>>{};
+  final start = convex ? -t : t, end = f.len;
+  final cols = columns(openings, start, end, stacks: stacked);
 
   final inner = MeshBuilder(), shell = MeshBuilder();
   final edge = shade(finish.colour, 0.82);
@@ -1623,73 +1646,103 @@ List<(double, double, double, double)> floorRects(RoomDesign d) {
   }
 
   final doors = <RoomPart>[];
-  for (final (i, (u0, u1, o)) in cols.indexed) {
-    final prevOpen = i > 0 && cols[i - 1].$3 != null;
-    final nextOpen = i < cols.length - 1 && cols[i + 1].$3 != null;
-    if (o == null) {
-      rect(
-        u0,
-        u1,
-        0,
-        h,
-        // (Ends: only a reached-over start shows; the other ends lie
-        // against the next run.)
-        left: (i == 0 && convex) || prevOpen,
-        right: nextOpen,
-        top: true,
-        bottom: false,
-      );
-      continue;
-    }
-    // (A gateway in a fence: a gap.)
-    if (d.outdoor) continue;
-    final (y0, y1) = o.style == null
-        ? (o.bottom, o.top)
-        : openingSpan(o, u1 - u0, _roomOver(d, run, o, u0, u1));
-    final shape = _holeShape(o, u0, u1 - u0, y0, y1);
-    if (y0 > 0) {
-      rect(
-        u0,
-        u1,
-        0,
-        y0,
-        left: false,
-        right: false,
-        // (Under a round hole the wall goes on up round it.)
-        top:
-            shape == null ||
-            o.style == 'arch' ||
-            (o.styleInfo?.tall ?? TallShape.round) != TallShape.round,
-        bottom: false,
-      );
-    }
-    if (y1 < h) {
-      rect(
-        u0,
-        u1,
-        y1,
-        h,
-        left: false,
-        right: false,
-        top: true,
-        bottom: shape == null,
-      );
-    }
-    if (shape != null) {
-      _shapedWall(
-        inner,
-        shell,
-        shape.$1,
-        shape.$2,
-        u0,
-        u1,
-        y0,
-        y1,
-        finish.metres,
-      );
-    }
-    doors.add(
-      o.style == null
+  // The columns [cols] of the wall from [low] up to [h].
+  void build(
+    List<(double, double, RoomOpening?)> cols,
+    double low,
+    double h, {
+    bool whole = true,
+  }) {
+    for (final (i, (u0, u1, o)) in cols.indexed) {
+      final prevOpen = i > 0 && cols[i - 1].$3 != null;
+      final nextOpen = i < cols.length - 1 && cols[i + 1].$3 != null;
+      if (o == null) {
+        rect(
+          u0,
+          u1,
+          low,
+          h,
+          // (Ends: only a reached-over start shows; the other ends lie
+          // against the next run.)
+          left: (i == 0 && convex && whole) || prevOpen,
+          right: nextOpen,
+          top: true,
+          bottom: false,
+        );
+        continue;
+      }
+      // (A gateway in a fence: a gap.)
+      if (d.outdoor) continue;
+      if (whole && stacked[o] != null) {
+        // (One over another: the wall under the upper ones' floor, with
+        // the lower ones in it, and the wall over it.)
+        final all = stacked[o]!;
+        final cut = all
+            .where((x) => x.$1.level == 1)
+            .map((x) => d.floorOf(x.$1))
+            .reduce(math.min);
+        for (final level in const [0, 1]) {
+          build(
+            columns(
+              [
+                for (final x in all)
+                  if (x.$1.level == level) x,
+              ],
+              u0,
+              u1,
+            ),
+            level == 0 ? 0 : cut,
+            level == 0 ? cut : h,
+            whole: false,
+          );
+        }
+        continue;
+      }
+      final foot = d.floorOf(o);
+      final (y0, y1) = _spanOver(d, run, o, u0, u1);
+      final shape = _holeShape(o, u0, u1 - u0, y0, y1);
+      if (y0 > low) {
+        rect(
+          u0,
+          u1,
+          low,
+          y0,
+          left: false,
+          right: false,
+          // (Under a round hole the wall goes on up round it.)
+          top:
+              shape == null ||
+              o.style == 'arch' ||
+              (o.styleInfo?.tall ?? TallShape.round) != TallShape.round,
+          bottom: false,
+        );
+      }
+      if (y1 < h) {
+        rect(
+          u0,
+          u1,
+          y1,
+          h,
+          left: false,
+          right: false,
+          top: true,
+          bottom: shape == null,
+        );
+      }
+      if (shape != null) {
+        _shapedWall(
+          inner,
+          shell,
+          shape.$1,
+          shape.$2,
+          u0,
+          u1,
+          y0,
+          y1,
+          finish.metres,
+        );
+      }
+      final part = o.style == null
           ? _openingPart(o, u0, u1, doorSwingLimit(d, o))
           : _styledOpening(
               o,
@@ -1697,19 +1750,38 @@ List<(double, double, double, double)> floorRects(RoomDesign d) {
               u1,
               _roomOver(d, run, o, u0, u1),
               doorSwingLimit(d, o),
-            ),
-    );
+            );
+      // (Over a deck: up at its floor.)
+      if (foot > 0) {
+        part.position.y = foot;
+        part.extras['floor'] = round4(foot);
+      }
+      doors.add(part);
+    }
   }
+
+  build(cols, 0, h);
 
   // The stub: a low band, open at the doors.
   final stubB = MeshBuilder(), stubShell = MeshBuilder();
   final sh = math.min(stubHeight, h);
-  for (final (i, (u0, u1, o)) in cols.indexed) {
+  // (Those over a deck do not come down to it.)
+  final low = openings.every((x) => x.$1.level == 0)
+      ? cols
+      : columns(
+          [
+            for (final x in openings)
+              if (x.$1.level == 0) x,
+          ],
+          start,
+          end,
+        );
+  for (final (i, (u0, u1, o)) in low.indexed) {
     if (o != null && o.kind == OpeningKind.door) continue;
     final l = u1 - u0;
-    final prevDoor = i > 0 && cols[i - 1].$3?.kind == OpeningKind.door;
+    final prevDoor = i > 0 && low[i - 1].$3?.kind == OpeningKind.door;
     final nextDoor =
-        i < cols.length - 1 && cols[i + 1].$3?.kind == OpeningKind.door;
+        i < low.length - 1 && low[i + 1].$3?.kind == OpeningKind.door;
     final iu0 = i == 0 ? 0.0 : u0;
     _face(
       stubB,
@@ -1765,9 +1837,7 @@ List<(double, double, double, double)> floorRects(RoomDesign d) {
   final holes = [
     for (final (o, a, b) in openings)
       () {
-        final (y0, y1) = o.style == null
-            ? (o.bottom, o.top)
-            : openingSpan(o, b - a, _roomOver(d, run, o, a, b));
+        final (y0, y1) = _spanOver(d, run, o, a, b);
         return (a, b, y0, y1);
       }(),
   ];
@@ -3306,7 +3376,7 @@ class RoomView {
       // (The curtain was built [o.lift] up: scaled from there.)
       final d = model.design;
       final l = o.width * RoomDesign.cell - 2 * openingInset;
-      final (y0, y1) = openingSpan(o, l, d.wallHeight);
+      final (y0, y1) = openingSpan(o, l, d.wallHeight - d.floorOf(o));
       final down = (1 - k).clamp(0.0, 1.0);
       final hh = y1 - y0;
       final drop = shutterDrop(hh, down);
@@ -3340,8 +3410,8 @@ class RoomView {
     final a = (o.at + o.width / 2) * RoomDesign.cell;
     final l = d.lineOf(o) * RoomDesign.cell;
     final p = o.wall.alongX
-        ? Vector3(a - d.widthM / 2, 0, l - d.depthM / 2)
-        : Vector3(l - d.widthM / 2, 0, a - d.depthM / 2);
+        ? Vector3(a - d.widthM / 2, d.floorOf(o), l - d.depthM / 2)
+        : Vector3(l - d.widthM / 2, d.floorOf(o), a - d.depthM / 2);
     return (p, o.wall.inward);
   }
 

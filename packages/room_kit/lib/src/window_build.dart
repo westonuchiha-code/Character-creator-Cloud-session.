@@ -37,8 +37,9 @@ double openingInsetOf(RoomOpening o) => o.style == null
     ? openingInset
     : tallInset;
 
-/// How high the wall of [run] is over opening [o], its hole from [u0] to
-/// [u1]: the wall's height; under the end of an arched ceiling, as high
+/// How high the wall of [run] is over the floor opening [o] is on
+/// ([RoomDesign.floorOf]), its hole from [u0] to [u1]: the wall's
+/// height; under the end of an arched ceiling, as high
 /// as a tall window's own shape stays clear of the arch.
 double _roomOver(
   RoomDesign d,
@@ -47,7 +48,8 @@ double _roomOver(
   double u0,
   double u1,
 ) {
-  final h = d.wallHeight, shape = o.styleInfo?.tall;
+  final foot = d.floorOf(o);
+  final h = d.wallHeight - foot, shape = o.styleInfo?.tall;
   if (shape == null) return h;
   final (alongX, rise) = vaultRise(d);
   if (rise <= 0 || run.side.alongX == alongX) return h;
@@ -62,12 +64,30 @@ double _roomOver(
     return h - rise + rise * math.sqrt(1 - s * s);
   }
 
+  // (All of it over that floor: the arch springs that much lower.)
+
   for (var top = h; top > h - rise; top -= 0.05) {
     final (y0, y1) = openingSpan(o, u1 - u0, top);
     final (line, _) = tallOutline(shape, u0, u1 - u0, y0, y1);
     if (line.every((p) => p.$2 <= arch(p.$1) - 0.15)) return top;
   }
   return h - rise;
+}
+
+/// Opening [o]'s hole up the wall of [run] over the room's floor, its
+/// bottom and top, from [u0] to [u1] along it.
+(double, double) _spanOver(
+  RoomDesign d,
+  WallRun run,
+  RoomOpening o,
+  double u0,
+  double u1,
+) {
+  final foot = d.floorOf(o);
+  final (y0, y1) = o.style == null
+      ? (o.bottom, o.top)
+      : openingSpan(o, u1 - u0, _roomOver(d, run, o, u0, u1));
+  return (foot + y0, foot + y1);
 }
 
 /// Opening [o]'s place: its run of wall and frame, its hole along the
@@ -86,9 +106,7 @@ _holeOf(RoomDesign d, RoomOpening o) {
   final f = _wallFrame(d, run);
   final a = f.u(o.at), b = f.u(o.at + o.width), inset = openingInsetOf(o);
   final u0 = math.min(a, b) + inset, u1 = math.max(a, b) - inset;
-  final (y0, y1) = o.style == null
-      ? (o.bottom, o.top)
-      : openingSpan(o, u1 - u0, _roomOver(d, run, o, u0, u1));
+  final (y0, y1) = _spanOver(d, run, o, u0, u1);
   return (run: run, f: f, u0: u0, u1: u1, y0: y0, y1: y1);
 }
 

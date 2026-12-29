@@ -2443,6 +2443,18 @@ List<PageRow> _openingRows(RoomCtx ctx) {
           format: (v) => _metres((v - run.from) * RoomDesign.cell),
           onChanged: (v) => change(o.copyWith(at: v.round())),
         ),
+      if (o.level == 1 || raisedProblem(d, o) == null)
+        ChoiceRow('Stands on', [
+          for (final (level, label) in const [
+            (0, 'The floor'),
+            (1, 'The deck'),
+          ])
+            Choice(
+              label,
+              selected: o.level == level,
+              pick: () => change(o.copyWith(level: level)),
+            ),
+        ], id: 'onLevel:${o.id}'),
       if (o.style == null)
         NumberRow(
           'Width',
@@ -2533,7 +2545,8 @@ List<PageRow> _tallRows(
 ) {
   final s = o.styleInfo!;
   final wide = math.min(s.maxCells, len - 2);
-  final room = ctx.d.wallHeight - 0.15 - RoomOpening.minSill;
+  final foot = ctx.d.floorOf(o);
+  final room = ctx.d.wallHeight - foot - 0.15 - RoomOpening.minSill;
   double most(double v) =>
       (math.min(v, room) / RoomOpening.tallStep + 1e-6).floor() *
       RoomOpening.tallStep;
@@ -2588,11 +2601,11 @@ List<PageRow> _tallRows(
       (v) => o.copyWith(sillAt: () => v),
     ),
     if (built != null &&
-        ((built.top - o.top).abs() > 0.01 ||
-            (built.bottom - o.bottom).abs() > 0.01))
+        ((built.top - foot - o.top).abs() > 0.01 ||
+            (built.bottom - foot - o.bottom).abs() > 0.01))
       NoteRow(
-        'This wall takes it from ${_metres(built.bottom)} '
-        'to ${_metres(built.top)} up.',
+        'This wall takes it from ${_metres(built.bottom - foot)} '
+        'to ${_metres(built.top - foot)} up.',
       ),
     ChoiceRow('Glass', [
       for (final (id, label) in windowGlass)

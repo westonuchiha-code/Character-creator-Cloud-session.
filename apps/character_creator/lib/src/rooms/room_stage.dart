@@ -721,19 +721,20 @@ class RoomStageState extends State<RoomStage>
           b.grid([x0 + ox, 0, z0 + oz + sz], [sx, 0, 0], [0, 0, -sz], 1, 1);
         }
       }
-      final root = Node(name: 'cursor', position: Vector3(0, 0.015, 0))
-        ..add(
-          Node(
-            name: 'frame',
-            mesh: b.build(),
-            material: Surface(
-              color: fits ? 0xFF3CE0FF : 0xFFFF4A4A,
-              lit: false,
-              fogged: false,
-            ),
-            layer: 1,
-          ),
-        );
+      final root =
+          Node(name: 'cursor', position: Vector3(0, d.floorOf(spot) + 0.015, 0))
+            ..add(
+              Node(
+                name: 'frame',
+                mesh: b.build(),
+                material: Surface(
+                  color: fits ? 0xFF3CE0FF : 0xFFFF4A4A,
+                  lit: false,
+                  fogged: false,
+                ),
+                layer: 1,
+              ),
+            );
       _cursor = root;
       _scene.root.add(root);
       return;
@@ -1172,7 +1173,7 @@ class RoomStageState extends State<RoomStage>
           for (final (x, z) in openingCells(d, w)) (x, z, 1, 1),
       ],
       d,
-      0,
+      w == null ? 0 : d.floorOf(w),
       colour,
       e,
     );

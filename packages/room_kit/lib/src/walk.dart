@@ -192,7 +192,7 @@ class WalkMap {
       final (cx, cz) = cells[cells.length ~/ 2];
       final (ix, iz) = o.wall.inward;
       final (x, z) = d.cellCentre(cx + ix * 1.5, cz + iz * 1.5);
-      final p = nearestFit(x, z, 0, reach: 3);
+      final p = nearestFit(x, z, d.floorOf(o), reach: 3);
       if (p != null) return p;
     }
     return nearestFit(0, 0, 0, reach: math.max(d.widthM, d.depthM)) ??
@@ -449,9 +449,11 @@ String? thingInReach(
     final (x0, z0, x1, z1) = rect(o.x, o.z, w, dd);
     consider(o.id, x0, z0, x1, z1);
   }
-  if (y < 0.5) {
+  {
     for (final w in d.openings) {
       if (w.kind != OpeningKind.door) continue;
+      // (Off a deck, from the deck.)
+      if (w.level == 0 ? y >= 0.5 : (d.floorOf(w) - y).abs() > 0.5) continue;
       final cells = openingCells(d, w);
       final (ax, az) = cells.first;
       final (bx, bz) = cells.last;

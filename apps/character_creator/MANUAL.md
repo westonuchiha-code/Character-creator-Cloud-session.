@@ -2896,6 +2896,14 @@ coloured window** (a round head). Each has its own rows:
 Under an arched ceiling a tall window in the end walls keeps clear of the
 arch; one in the long walls makes the arch start higher, so it is flatter.
 
+**Over a deck.** With the cursor on a deck's level in Place, a door or window
+goes on the wall over the deck: a real door off the gallery, a window over it.
+Its heights count from the deck. **Stands on** (The floor / The deck) moves one
+up or down later. One over a deck and one under it can share the same stretch
+of wall. A deck needs 2.2 m over it for one, and a door keeps the deck in front
+of it clear. Torches, posters, paintings and every other wall thing go on the
+wall over a deck the same way, and under a deck where they are low enough.
+
 Every window indoors, tall or not, has a **Light** row: the colour of the
 light it throws into the room (**None**: no light), and **Strength**. The
 window's own shape and glass fall in light on the floor, on decks and on the

@@ -256,6 +256,7 @@ class RoomOpening {
     this.tint,
     this.light,
     this.power = 1,
+    this.level = 0,
   });
   final String id;
   final OpeningKind kind;
@@ -287,6 +288,11 @@ class RoomOpening {
   /// on what stands round (window_build.dart).
   final int? light;
   final double power;
+
+  /// The floor it is over: the room's (0), or the deck along its wall
+  /// there (1: a door onto a gallery, a window over it): its heights are
+  /// from that floor ([RoomDesign.floorOf]).
+  final int level;
 
   /// The range of a tall window's height and sill, their step, and the
   /// steps of [power].
@@ -404,6 +410,7 @@ class RoomOpening {
     String? Function()? tint,
     int? Function()? light,
     double? power,
+    int? level,
   }) => RoomOpening(
     id: id ?? this.id,
     kind: kind ?? this.kind,
@@ -423,6 +430,7 @@ class RoomOpening {
     tint: tint == null ? this.tint : tint(),
     light: light == null ? this.light : light(),
     power: power ?? this.power,
+    level: level ?? this.level,
   );
 
   Map<String, Object?> toJson() => {
@@ -447,6 +455,7 @@ class RoomOpening {
       'tint': ?tint,
     },
     if (shines) ...{'light': colourHex(light!), if (power != 1) 'power': power},
+    if (level != 0) 'level': level,
   };
 
   static RoomOpening? fromJson(Object? j) {
@@ -479,6 +488,7 @@ class RoomOpening {
       tint: s?.tall != null && j['tint'] is String ? j['tint'] as String : null,
       light: colourFromHex(j['light']),
       power: (numOf(j['power'])?.toDouble() ?? 1).clamp(minPower, maxPower),
+      level: numOf(j['level']) == 1 ? 1 : 0,
     );
   }
 
@@ -502,7 +512,8 @@ class RoomOpening {
       other.glass == glass &&
       other.tint == tint &&
       other.light == light &&
-      other.power == power;
+      other.power == power &&
+      other.level == level;
 
   @override
   int get hashCode => Object.hash(
@@ -518,7 +529,7 @@ class RoomOpening {
     lift,
     locked,
     line,
-    Object.hash(tall, sillAt, glass, tint, light, power),
+    Object.hash(tall, sillAt, glass, tint, light, power, level),
   );
 }
 
@@ -1233,6 +1244,20 @@ class RoomDesign {
 
   /// The run [o] is in (null: it is not on a wall).
   WallRun? runOf(RoomOpening o) => runAt(o.wall, lineOf(o), o.at, o.width);
+
+  /// How high the floor is that [o] is over (metres): 0, or the top of
+  /// the deck along its wall there ([RoomOpening.level]).
+  double floorOf(RoomOpening o) {
+    if (o.level == 0) return 0;
+    final l = lineOf(o);
+    final (x, z) = switch (o.wall) {
+      RoomWall.back => (o.at, l),
+      RoomWall.front => (o.at, l - 1),
+      RoomWall.left => (l, o.at),
+      RoomWall.right => (l - 1, o.at),
+    };
+    return deckAt(x, z)?.height ?? 0;
+  }
 
   /// The deck over cell ([x], [z]), if any.
   RoomDeck? deckAt(int x, int z) {

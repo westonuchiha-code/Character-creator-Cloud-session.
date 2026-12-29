@@ -27,5 +27,25 @@ void main() => walkRooms(
             ],
           ),
         ),
+    repairRoom(
+      RoomDesign(
+        name: 'Gallery',
+        width: 20,
+        depth: 16,
+        height: 6,
+        decks: const [
+          RoomDeck(id: 'k', x: 0, z: 0, width: 20, depth: 5, height: 2.8),
+        ],
+        openings: [
+          for (final (i, s) in const ['plank', 'tallPointed'].indexed)
+            RoomOpening.of(
+              'o$i',
+              openingStyle(s),
+              RoomWall.back,
+              3 + i * 7,
+            ).copyWith(level: 1),
+        ],
+      ),
+    ),
   ],
 );
