@@ -2277,6 +2277,7 @@ const fieldRoot = <String, String>{
   'turnAround': 'end',
   'runStop': 'end',
   'jumpBack': 'end',
+  'dramaCartwheel': 'end',
   'sitChair': 'seat',
   'strafeLeft': 'side',
   'strafeRight': 'side',

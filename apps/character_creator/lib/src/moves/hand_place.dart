@@ -4470,6 +4470,7 @@ void _touch(
           double rub,
           int rubs,
           bool backOf,
+          double Function(double time) on,
         })
       >[];
   final arms = {
@@ -4599,6 +4600,7 @@ void _touch(
       rub: t.rub * size,
       rubs: t.rubs,
       backOf: t.backOf,
+      on: t.on,
     ));
   }
   // (both hands on one spot come out together: one lies on the other)
@@ -4618,6 +4620,8 @@ void _touch(
     final b = r.transformed(p.back.clone());
     final x = b * (p.backOf ? -p.arm.sign : p.arm.sign), y = -f;
     final time = left.cu.times[i];
+    final on = p.on(time);
+    if (on == 0) return;
     final rub = p.rub * math.sin(2 * math.pi * p.rubs * time / d);
     final centre = m.transformed3(centres[n].clone()) + f * rub;
     _placeBy(
@@ -4627,7 +4631,7 @@ void _touch(
       centre - f * (p.long * 0.5),
       _frame(x, y, x.cross(y)) * p.arm.rh.conjugated(),
       w[p.poleOf]!.getRotation().transformed(pole.clone()),
-      1,
+      on,
       clip: clip,
       root: root,
     );
@@ -4649,6 +4653,7 @@ void _touch(
         var deep = 0.0;
         for (var l = 0; l < looks; l++) {
           final i = ((count - 1) * l / looks).round();
+          if (p.on(left.cu.times[i]) < 1) continue;
           clip.apply(left.cu.times[i]);
           lay(n, i, _worlds(root), pole);
           deep = math.max(deep, armInBody(root, p.arm.side));

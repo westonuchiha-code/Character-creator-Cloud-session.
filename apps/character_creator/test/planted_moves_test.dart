@@ -13,6 +13,8 @@ import 'package:character_creator/src/moves/moves_falls.dart';
 import 'package:character_creator/src/moves/moves_boxing.dart';
 import 'package:character_creator/src/moves/moves_gestures.dart';
 import 'package:character_creator/src/moves/moves_swagger.dart';
+import 'package:character_creator/src/moves/moves_drama.dart';
+import 'package:character_creator/src/moves/moves_party.dart';
 import 'package:character_creator/src/moves/moves_kicks.dart';
 import 'package:character_creator/src/moves/moves_planted.dart';
 import 'package:character_creator/src/moves/moves_short_dances.dart';
@@ -33,6 +35,8 @@ const plantedIds = [
   ...boxingIds,
   ...gestureIds,
   ...swaggerIds,
+  ...dramaIds,
+  ...partyIds,
 ];
 
 /// The deepest (cm) a part may go into another (dance_room_test.dart's).
@@ -53,6 +57,8 @@ void main() {
       (kickIds, 'attack'),
       (gestureIds, 'gesture'),
       (swaggerIds, 'gesture'),
+      (dramaIds, 'gesture'),
+      (partyIds, 'gesture'),
     ]) {
       for (final id in ids) {
         expect(glbMoveIds(), contains(id), reason: 'in every file');
@@ -123,7 +129,7 @@ void main() {
       final c = await instantiateFacet(model);
       final rig = rigOf(c);
       final size = c.hipsY / FacetCharacter.liftRef, bad = <String>[];
-      for (final id in tumbleIds) {
+      for (final id in [...tumbleIds, ...dramaIds, ...partyIds]) {
         final rest = plantedRest[id];
         if (rest == null) continue;
         final m = moveById(id)!, clip = buildClip(m, rig);

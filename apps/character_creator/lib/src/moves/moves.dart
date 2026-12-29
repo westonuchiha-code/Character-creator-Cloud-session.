@@ -30,6 +30,8 @@ import 'moves_gestures.dart' show gestureIds, gestures;
 import 'moves_kicks.dart' show kickIds, kicks;
 import 'moves_short_dances.dart' show shortDanceIds, shortDances;
 import 'moves_swagger.dart' show swagger, swaggerIds;
+import 'moves_drama.dart' show drama, dramaIds;
+import 'moves_party.dart' show party, partyIds;
 import 'moves_goofy.dart';
 import 'moves_human.dart';
 import 'moves_jrpg.dart';
@@ -1871,6 +1873,8 @@ final moves = <Move>[
   ...boxing,
   ...gestures,
   ...swagger,
+  ...drama,
+  ...party,
   ...stickMoves,
 ];
 
@@ -2647,7 +2651,9 @@ bool footed(String id) =>
     kickIds.contains(id) ||
     boxingIds.contains(id) ||
     gestureIds.contains(id) ||
-    swaggerIds.contains(id);
+    swaggerIds.contains(id) ||
+    dramaIds.contains(id) ||
+    partyIds.contains(id);
 const _footed = {
   'pushUp', 'fidget', 'angryFists', 'joyHop', 'startled', //
   'energyFire', 'energyChest',

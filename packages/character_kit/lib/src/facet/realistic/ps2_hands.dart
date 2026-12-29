@@ -48,6 +48,7 @@ const ps2HandShapes = <PHandShape>[
   PHandShape('peace', 'Peace', optional: true),
   PHandShape('fingerGun', 'Finger gun', optional: true),
   PHandShape('thumbsUp', 'Thumbs up', optional: true),
+  PHandShape('middle', 'Middle finger', optional: true),
   // (Beside the set every character has.)
   PHandShape('openThumb', 'Straight + thumb', tryOut: true),
   PHandShape('spread', 'Spread', tryOut: true),

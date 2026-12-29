@@ -1083,6 +1083,8 @@ void buildHand(
       return buildFingerGunHand(b, s, side);
     case HandShape.thumbsUp:
       return buildThumbsUpHand(b, s, side);
+    case HandShape.middle:
+      return buildMiddleHand(b, s, side);
   }
   final fist = shape == HandShape.fist;
   final wrist = Vector3(s.shoulderX, s.shoulderY - s.upperArm - s.foreArm, 0);
