@@ -1,0 +1,12 @@
+name: export_assets
+publish_to: none
+environment:
+  sdk: ^3.14.0
+dependencies:
+  flutter: {sdk: flutter}
+  character_creator: {path: "../../../../apps/character_creator"}
+  character_kit: {path: "../../../../packages/character_kit"}
+  engine3d: {path: "../../../../packages/engine3d"}
+  room_kit: {path: "../../../../packages/room_kit"}
+dev_dependencies:
+  flutter_test: {sdk: flutter}

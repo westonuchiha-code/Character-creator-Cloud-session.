@@ -91,7 +91,7 @@ From Rat Quest's own files. The rat is 1.1 tall, our stand-in girl 1.56 m: 1.42 
 | Fair running gap, level | 6.3 | 8.9 m | 5.6 m |
 | Step up without jumping | 0.35 | 0.5 m | 0.4 m |
 | Highest ledge, with the grab | 3.6 (one jump) | 5.0 m | 3.4 m |
-| Camera behind / aim height | 3.5 / 0.8 | 5.0 / 1.1 m | 3.6 / 1.1 m |
+| Camera behind / aim height | 3.5 / 0.8 | 5.0 / 1.1 m | 3.6 / 1.4 m |
 
 - **Why not straight 1.42x:** she would jump over twice her height and run 8.8 m/s, too much for rooms of 5 to 16 m and close cameras like the screenshots'. "Start with" keeps what makes it floaty (a full second in the air). My guess, for the owner to feel; both columns go in one table so they can be tried side by side.
 - **The same for both:** 0.1 s of grace after an edge, 0.12 s early press, letting go early halves the rise, one fixed jump height at any speed, 0.12 s landing, 0.5 s pull-up onto a ledge.
@@ -149,7 +149,7 @@ So ours is a bit slower, lower and floatier, and in the same family: nothing say
 Duke: no session has studied Spyro's or Croc's code, and we do not open other people's repositories.
 
 **What this changes: put in from the start, because adding it later means redoing work**
-1. The camera does not rise or tilt with a jump; it only follows once she lands higher or falls below. One button puts it behind her. (The rule that it never turns by itself stands: that is Spyro's "passive"; "active" can be an option.)
+1. The camera does not tilt with a jump, nor rise with a hop; at the top of a full jump it rises up to 0.6 m, or her head leaves the picture (seen in the first pictures). Otherwise it only follows once she lands higher or falls below. One button puts it behind her. (The rule that it never turns by itself stands: that is Spyro's "passive"; "active" can be an option.)
 2. A shadow under her at all times, to judge landings.
 3. The jump is a button, and walking off an edge never jumps. Slow stick pushes walk, so a twitch does not kill.
 4. Every place is its own scene with a start point, and every scene has checkpoints. The bus, hall, yard, class and fight each load alone. What is saved (coins, discs, spells, doors opened) is one list, made at the start.
@@ -172,6 +172,11 @@ Read: the Wikipedia article on the PS1 version. From search summaries of players
 - Spyro (second reference): a glide that stretches a jump, a camera that follows by itself and can be turned by hand, open levels with gems leading the way, far views that show where to jump.
 
 Not reachable from here: GameFAQs, Neoseeker and five other guide sites, MobyGames, TCRF, IGN, GameSpot. No decompilation was looked at (what exists: "Research, second round").
+
+## Built (first piece, 2026-12-29)
+Running, jumping, solid ground, camera, keyboard and controller, loading, in a plain practice yard. 23 tests. Numbers: `lib/src/feel/tuning.dart`.
+Gaps left on purpose: ledge pull-up (Walter), shadow under her (Penny), touch stick and buttons (Gunner; a tap jumps until then), hat and hair standing still, moving platforms (Xavier), the real yard (Tess).
+Fault for Duke, Room Creator: where two raised blocks of the same height meet at an inner corner, half of the last side panel of each is missing, bottom to top, so the sky shows through (`tool/export/lib/try_out_yard.dart`, the four corners). The game takes what is solid from the file's `landforms` list, so nobody falls through.
 
 ## Who is making what (Duke, 2026-12-29 21:39 UTC): leave plain, marked gaps for these
 - Kurt: tall windows with light, doors and windows on decks, wall things above a deck, arches, banister, second wall finish, lamp brightness.

@@ -23,6 +23,11 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
 
   flutter::DartProject project(L"data");
 
+  // Impeller with Flutter GPU: the game draws with engine3d's GPU
+  // renderer (it falls back to the Classic renderer if it can't start).
+  project.set_impeller_switch(flutter::ImpellerSwitch::Enabled);
+  project.set_enable_flutter_gpu(true);
+
   std::vector<std::string> command_line_arguments =
       GetCommandLineArguments();
 

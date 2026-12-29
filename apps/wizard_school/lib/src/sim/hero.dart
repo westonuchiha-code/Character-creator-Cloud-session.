@@ -1,0 +1,289 @@
+/// Her running, jumping and falling: one fixed step at a time, nothing
+/// drawn. Pure Dart, so it can be tested.
+library;
+
+import 'dart:math' as math;
+
+import '../feel/tuning.dart';
+import 'solids.dart';
+
+/// What the player asks of her for one step: which way (in the world, 0
+/// to 1 long) and whether jump is held.
+class HeroWish {
+  const HeroWish({this.x = 0, this.z = 0, this.jump = false});
+  final double x, z;
+  final bool jump;
+}
+
+enum HeroState { ground, rising, falling, sliding, fallen }
+
+class Hero {
+  Hero(this.solids, {this.tuning = const Tuning(), this.fallenBelow = -1000});
+
+  final Solids solids;
+  final Tuning tuning;
+
+  /// Lower than this she has fallen out of the course.
+  final double fallenBelow;
+
+  /// The fixed step.
+  static const step = 1 / 120;
+
+  double x = 0, y = 0, z = 0;
+  double vx = 0, vy = 0, vz = 0;
+
+  /// Which way she faces: 0 along +Z, toward +X.
+  double facing = 0;
+  HeroState state = HeroState.falling;
+
+  /// Where she goes back to after a fall.
+  double safeX = 0, safeY = 0, safeZ = 0;
+
+  /// Counted up: jumps, landings and falls (for sounds and moves).
+  int jumps = 0, landings = 0, falls = 0;
+
+  /// How long she has been in the air, and how fast she last landed.
+  double airTime = 0, landedAt = 0;
+
+  /// How much higher than drawn she was just stepped (eased away by the
+  /// picture so steps and kerbs do not jerk).
+  double stepped = 0;
+
+  double _sinceGround = 1, _sincePress = 1, _fallenFor = 0, _safeIn = 0;
+  bool _held = false, _cut = false;
+
+  bool get grounded => state == HeroState.ground;
+  double get speed => math.sqrt(vx * vx + vz * vz);
+
+  void placeAt(double px, double pz, {double from = 100, double face = 0}) {
+    x = px;
+    z = pz;
+    y = solids.floorBelow(px, pz, from)?.y ?? 0;
+    safeX = x;
+    safeY = y;
+    safeZ = z;
+    facing = face;
+    _stand();
+  }
+
+  void _stand() {
+    vx = vy = vz = 0;
+    state = HeroState.ground;
+    _sinceGround = 0;
+    _sincePress = 1;
+    airTime = stepped = _fallenFor = 0;
+    _cut = false;
+  }
+
+  void advance(HeroWish w) {
+    const dt = step;
+    final t = tuning;
+    final pressed = w.jump && !_held;
+    _held = w.jump;
+    if (state == HeroState.fallen) {
+      _fallenFor += dt;
+      if (_fallenFor >= t.fallenWait) {
+        x = safeX;
+        y = safeY;
+        z = safeZ;
+        _stand();
+      }
+      return;
+    }
+    _sincePress = pressed ? 0 : _sincePress + dt;
+    _sinceGround = grounded ? 0 : _sinceGround + dt;
+
+    // Which way, how fast.
+    var push = math.sqrt(w.x * w.x + w.z * w.z);
+    final wx = push > 1e-6 ? w.x / push : 0.0;
+    final wz = push > 1e-6 ? w.z / push : 0.0;
+    push = math.min(1, push);
+    // (The first half of the stick walks.)
+    final want = push <= 0.5
+        ? t.walkSpeed * push * 2
+        : t.walkSpeed + (t.runSpeed - t.walkSpeed) * (push - 0.5) * 2;
+    final air = !grounded;
+    // (Nothing asked in the air: she keeps going, only a little less.)
+    final rate = air
+        ? (push > 0 ? t.airSteer : t.airSteer * 0.35)
+        : (want >= speed - 0.01 || _against(wx, wz) ? t.speedUp : t.slowDown);
+    if (state != HeroState.sliding) {
+      final dx = wx * want - vx, dz = wz * want - vz;
+      final d = math.sqrt(dx * dx + dz * dz), most = rate * dt;
+      final k = d <= most ? 1.0 : most / d;
+      vx += dx * k;
+      vz += dz * k;
+    }
+    if (push > 0.05) {
+      final to = math.atan2(wx, wz);
+      facing = wrap(
+        facing + wrap(to - facing) * (1 - math.exp(-t.turnRate * dt)),
+      );
+    }
+
+    // The jump.
+    if (_sincePress <= t.earlyPress &&
+        _sinceGround <= t.edgeGrace &&
+        state != HeroState.rising) {
+      vy = t.jumpSpeed;
+      state = HeroState.rising;
+      jumps++;
+      airTime = 0;
+      _sincePress = 1;
+      _sinceGround = 1;
+      // (Pressed early and already let go: a short hop.)
+      _cut = false;
+    }
+    if (state == HeroState.rising && !w.jump && !_cut && vy > 0) {
+      _cut = true;
+      vy *= t.shortHop;
+    }
+    if (!grounded) {
+      airTime += dt;
+      vy -= t.gravity * (vy > 0 ? 1 : t.fallFaster) * dt;
+      vy = math.max(vy, -t.fastestFall);
+      if (vy <= 0 && state == HeroState.rising) state = HeroState.falling;
+    }
+
+    // Sideways, out of walls, then up or down.
+    final up = grounded ? t.stepUp : t.airStepUp;
+    final nx = x + vx * dt, nz = z + vz * dt;
+    final (ox, oz) = solids.pushOut(
+      nx,
+      nz,
+      t.radius,
+      y + up,
+      y + t.height,
+      steepest: t.steepest,
+      most: math.max(0.05, speed * dt * 1.5),
+    );
+    // (What the wall took: she slides along it.)
+    final px = ox - nx, pz = oz - nz, pl = math.sqrt(px * px + pz * pz);
+    if (pl > 1e-6) {
+      final into = (vx * px + vz * pz) / pl;
+      if (into < 0) {
+        vx -= px / pl * into;
+        vz -= pz / pl * into;
+      }
+    }
+    x = ox;
+    z = oz;
+    _vertical(dt, up);
+
+    if (y < fallenBelow) {
+      state = HeroState.fallen;
+      falls++;
+      _fallenFor = 0;
+      vx = vy = vz = 0;
+    }
+  }
+
+  bool _against(double wx, double wz) => wx * vx + wz * vz < 0;
+
+  void _vertical(double dt, double up) {
+    final t = tuning;
+    if (vy > 0) {
+      final clear = solids.clear(
+        x,
+        y + t.height * 0.5,
+        z,
+        x,
+        y + t.height + vy * dt,
+        z,
+      );
+      if (clear < 1) {
+        vy = 0;
+        state = HeroState.falling;
+      } else {
+        y += vy * dt;
+      }
+      return;
+    }
+    final ny = y + vy * dt;
+    final f = _under(y + up);
+    if (f == null) {
+      y = ny;
+      if (grounded) _leave();
+      return;
+    }
+    final steep = f.ny < t.steepest;
+    if (grounded) {
+      // (Down a kerb or a slope she stays on it; off an edge she falls.)
+      if (steep || f.y < y - t.stepUp * 0.6) {
+        _leave();
+        return;
+      }
+      stepped += f.y - y;
+      y = f.y;
+      _mindSafe(dt);
+      return;
+    }
+    if (ny > f.y) {
+      y = ny;
+      if (state == HeroState.sliding) state = HeroState.falling;
+      return;
+    }
+    if (steep) {
+      // Down the slope.
+      state = HeroState.sliding;
+      final l = math.sqrt(f.nx * f.nx + f.nz * f.nz);
+      vx = f.nx / l * t.slideSpeed * f.ny;
+      vz = f.nz / l * t.slideSpeed * f.ny;
+      vy = -t.slideSpeed * l;
+      y = f.y;
+      return;
+    }
+    landedAt = -vy;
+    if (f.y > y) stepped += f.y - y;
+    y = f.y;
+    vy = 0;
+    state = HeroState.ground;
+    landings++;
+  }
+
+  void _leave() {
+    state = HeroState.falling;
+    airTime = 0;
+    vy = 0;
+  }
+
+  /// The ground under her middle, or under an edge she still has a foot
+  /// on.
+  Floor? _under(double from) {
+    final mid = solids.floorBelow(x, z, from);
+    if (mid != null && mid.ny >= tuning.steepest && mid.y > y - 0.24) {
+      return mid;
+    }
+    Floor? best = mid;
+    final r = tuning.edgeStand;
+    for (final (dx, dz) in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
+      final f = solids.floorBelow(x + dx * r, z + dz * r, from);
+      if (f == null || f.ny < tuning.steepest) continue;
+      if (best == null || f.y > best.y) best = f;
+    }
+    return best;
+  }
+
+  /// Remembers a place to come back to: level ground all round.
+  void _mindSafe(double dt) {
+    _safeIn -= dt;
+    if (_safeIn > 0) return;
+    _safeIn = 0.2;
+    for (final (dx, dz) in const [
+      (1, 0), (-1, 0), (0, 1), (0, -1), //
+      (0.7, 0.7), (-0.7, 0.7), (0.7, -0.7), (-0.7, -0.7),
+    ]) {
+      final f = solids.floorBelow(x + dx * 0.7, z + dz * 0.7, y + 0.5);
+      if (f == null || f.ny < tuning.steepest || (f.y - y).abs() > 0.5) return;
+    }
+    safeX = x;
+    safeY = y;
+    safeZ = z;
+  }
+}
+
+/// An angle brought to -pi..pi.
+double wrap(double a) {
+  final r = (a + math.pi) % (2 * math.pi);
+  return (r < 0 ? r + 2 * math.pi : r) - math.pi;
+}
