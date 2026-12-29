@@ -7,6 +7,9 @@
 // Step 3: a roundabout, guardrails, lining a street with lamps, a
 // building's paved lot. Step 10j4: wet after rain (the streets' wet
 // look and the puddles).
+import 'dart:math' as math;
+
+import 'package:car_kit/car_kit.dart' show carBodies;
 import 'package:character_creator/src/rooms/room_controller.dart';
 import 'package:character_creator/src/rooms/room_tabs.dart';
 import 'package:character_creator/src/rows.dart';
@@ -87,6 +90,181 @@ void main() {
     expect(s.points, hasLength(2));
   });
 
+  test('a curve banked, and how it eases; in the .glb', () {
+    final c = RoomController(
+      _area.copyWith(
+        streets: const [
+          RoomStreet(
+            id: 'r',
+            points: [(150, 10)],
+            pieces: [
+              RoadPiece(length: 10),
+              RoadPiece(kind: RoadPieceKind.curve, radius: 40, angle: 90),
+            ],
+          ),
+        ],
+      ),
+    );
+    // (Only a curve banks; its ease only once it does.)
+    bool has(String id) => rows(c).any((r) => r.id == id);
+    expect(has('roadBank:r:0'), isFalse);
+    expect(has('roadBankEase:r:1'), isFalse);
+    row<NumberRow>(c, 'roadBank:r:1').onChanged(9);
+    row<NumberRow>(c, 'roadBankEase:r:1').onChanged(20);
+    expect(street(c).pieces[1].bank, 9);
+    expect(street(c).pieces[1].bankEase, 20);
+    final r =
+        ((glbJson(exportRoomGlb(c.design))['extras']! as Map)['roads'] as List)
+                .single
+            as Map;
+    expect((r['bank'] as Map)['most'], closeTo(9, 0.05));
+    expect(((r['pieces'] as List)[1] as Map)['bankEase'], 20);
+    row<NumberRow>(c, 'roadBank:r:1').onChanged(0);
+    expect(street(c).pieces[1].toJson().containsKey('bank'), isFalse);
+  });
+
+  test('a mountain road piece: its choices, saved and in the export', () {
+    final c = RoomController(
+      _area.copyWith(
+        streets: const [
+          RoomStreet(
+            id: 'r',
+            points: [(150, 10)],
+            walk: 0,
+            pieces: [RoadPiece(length: 40), RoadPiece(length: 30)],
+          ),
+        ],
+      ),
+    );
+    bool has(String id) => rows(c).any((r) => r.id == id);
+    expect(has('hillUp:r:0'), isFalse);
+    choice(
+      c,
+      'roadBridge:r:0',
+      'A mountain road: cut into the hill, a drop below',
+    ).pick();
+    expect(street(c).pieces.first.hill, const RoadHill());
+    expect(has('hillHigh:r:0'), isFalse);
+    choice(c, 'hillSide:r:0', 'Left').pick();
+    row<NumberRow>(c, 'hillHigh:r:0').onChanged(8);
+    choice(c, 'hillUp:r:0', 'Retaining wall').pick();
+    row<NumberRow>(c, 'hillSlope:r:0').onChanged(45);
+    row<SwitchRow>(c, 'hillRail:r:0').onChanged(false);
+    // (The next piece takes after it.)
+    choice(
+      c,
+      'roadBridge:r:1',
+      'A mountain road: cut into the hill, a drop below',
+    ).pick();
+    expect(street(c).pieces[1].hill, street(c).pieces[0].hill);
+    final r =
+        ((glbJson(exportRoomGlb(c.design))['extras']! as Map)['roads'] as List)
+                .single
+            as Map;
+    final h = (r['hills'] as List).first as Map;
+    expect((h['up'], h['slope'], h['high'], h['rail']), ('wall', 45, 8, false));
+    final f = (r['faces'] as List).single as Map;
+    expect((f['side'], f['kind']), ('left', 'wall'));
+    expect((f['height'] as List).cast<num>().reduce(math.max), greaterThan(7));
+    choice(c, 'roadBridge:r:0', 'The land (built up or cut away)').pick();
+    expect(street(c).pieces.first.toJson().containsKey('hill'), isFalse);
+  });
+
+  test('all nine cars on the steepest bank: four wheels down, clear '
+      'underneath', () {
+    final d = _area.copyWith(
+      streets: [
+        const RoomStreet(
+          id: 'r',
+          points: [(150, 10)],
+          walk: 0,
+          pieces: [
+            RoadPiece(length: 15),
+            RoadPiece(
+              kind: RoadPieceKind.curve,
+              radius: 40,
+              angle: 90,
+              bank: 12,
+            ),
+            RoadPiece(length: 15),
+          ],
+        ).withLanes(forward: 1, backward: 1, lane: 3.5),
+      ],
+    );
+    final net = streetNetOf(d);
+    expect(carBodies, hasLength(9));
+    for (final b in carBodies) {
+      for (final o in const [-1.75, 1.75]) {
+        for (var s = 3.0; s < net.length(0) - 3; s += 0.5) {
+          double y(double ds, double dO) =>
+              streetSurfaceAt(d, net, 0, s + ds, o + dO);
+          final w = b.wheelbase / 2, f = b.trackF / 2, r = b.trackR / 2;
+          // (How far one wheel hangs with the other three down: under
+          // what any of their springs give.)
+          final front = (y(w, f) - y(w, -f)) / b.trackF;
+          final back = (y(-w, r) - y(-w, -r)) / b.trackR;
+          expect(
+            ((front - back) * b.trackF).abs(),
+            lessThan(0.09),
+            reason: '${b.id} at $s',
+          );
+          // (The road never rises to its belly between the wheels.)
+          final belly = (y(w, 0) + y(-w, 0)) / 2 + b.clearance;
+          expect(belly - y(0, 0), greaterThan(0.08), reason: '${b.id} at $s');
+        }
+      }
+    }
+  });
+
+  test('a piece in a tunnel, its mouths and lamps; every car body passes '
+      'under its lamps; in the .glb', () {
+    final c = RoomController(
+      _area.copyWith(
+        streets: const [
+          RoomStreet(
+            id: 'r',
+            points: [(150, 10)],
+            walk: 0,
+            pieces: [
+              RoadPiece(length: 14),
+              RoadPiece(kind: RoadPieceKind.curve, radius: 40, angle: 60),
+              RoadPiece(length: 14),
+            ],
+          ),
+        ],
+      ),
+    );
+    bool has(String id) => rows(c).any((r) => r.id == id);
+    expect(has('tunnelMouth:r'), isFalse);
+    const inTunnel = 'In a tunnel: the land closed over it';
+    choice(c, 'roadBridge:r:1', 'A bridge: a deck on piers').pick();
+    choice(c, 'roadBridge:r:1', inTunnel).pick();
+    expect(
+      (street(c).pieces[1].tunnel, street(c).pieces[1].bridge),
+      (true, false),
+    );
+    choice(c, 'tunnelMouth:r', 'Cut rock').pick();
+    choice(c, 'tunnelLight:r', 'Green').pick();
+    expect(
+      street(c).tunnel,
+      const TunnelLook(mouth: TunnelMouth.rock, light: TunnelLight.green),
+    );
+    final r =
+        ((glbJson(exportRoomGlb(c.design))['extras']! as Map)['roads'] as List)
+                .single
+            as Map;
+    final t = (r['tunnels'] as List).single as Map;
+    expect((t['mouth'], t['light']), ('rock', '#8CF0A0'));
+    expect(carBodies, hasLength(9));
+    for (final b in carBodies) {
+      // (With as much again on its roof as the tallest load.)
+      expect(b.height + 1, lessThan(t['clearance'] as num), reason: b.id);
+    }
+    choice(c, 'roadBridge:r:1', 'The land (built up or cut away)').pick();
+    expect(street(c).pieces[1].toJson().containsKey('tunnel'), isFalse);
+    expect(has('tunnelMouth:r'), isFalse);
+  });
+
   test('climbs, bridges and slip roads; in the .glb', () {
     final c = RoomController(
       _area.copyWith(
@@ -132,6 +310,36 @@ void main() {
     expect((r['bridges'] as List), hasLength(1));
     final lane = (r['lanes'] as List).single as Map;
     expect(lane['mergesInto'], 'hw_b1');
+    // Its bridge as a viaduct, its lamps.
+    expect(rows(c).where((r) => r.id.startsWith('viaductL')), isEmpty);
+    choice(c, 'viaduct:ramp', 'Viaduct: round piers, solid barriers').pick();
+    expect(ramp().viaduct, const ViaductLook());
+    choice(c, 'viaductLight:ramp', 'Blue').pick();
+    row<SwitchRow>(c, 'viaductUnderLamps:ramp').onChanged(false);
+    row<SwitchRow>(c, 'viaductLit:ramp').onChanged(true);
+    expect(
+      ramp().viaduct,
+      const ViaductLook(underLamps: false, light: TunnelLight.blue, lit: true),
+    );
+    final deck =
+        (((glbJson(exportRoomGlb(c.design))['extras']! as Map)['roads'] as List)
+                        .cast<Map>()
+                        .firstWhere((x) => x['id'] == 'ramp')['bridges']
+                    as List)
+                .single
+            as Map;
+    expect((deck['viaduct'] as Map)['colour'], '#86B8FF');
+    choice(c, 'viaduct:ramp', 'Plain bridge').pick();
+    expect(ramp().viaduct, isNull);
+    // How far it runs beside the highway first.
+    expect(ramp().slip!.beside, 0);
+    row<NumberRow>(c, 'streetSlipBeside:ramp').onChanged(18);
+    expect(ramp().slip!.beside, 18);
+    final again =
+        ((glbJson(exportRoomGlb(c.design))['extras']! as Map)['roads'] as List)
+            .cast<Map>()
+            .firstWhere((x) => x['id'] == 'ramp');
+    expect((again['slip'] as Map)['beside'], 18);
     choice(c, 'streetSlip:ramp', 'From its own start').pick();
     expect(ramp().slip, isNull);
   });

@@ -357,6 +357,26 @@ void main() {
           if (c.r > c.b * 3 && c.r > 90) red++;
           if (c.b > c.r * 1.5) blue++;
         }
+        // (And in the middle of each triangle: a long one's rows are far
+        // apart.)
+        final idx = g.read(g.piece(name)['indices'] as int).cast<int>();
+        for (var t = 0; t < idx.length; t += 3) {
+          var u = 0.0, v = 0.0, x = 0.0;
+          for (final i in idx.skip(t).take(3)) {
+            u += uv[i * 2] / 3;
+            v += uv[i * 2 + 1] / 3;
+            x += pos[i * 3] / 3;
+          }
+          if (v > 0.75) continue;
+          final c = made.getPixel(
+            (u * made.width).floor().clamp(0, made.width - 1),
+            (v * made.height).floor().clamp(0, made.height - 1),
+          );
+          if (c.r > c.b * 3 && c.r > 90) {
+            red++;
+            expect(x, lessThan(0.005), reason: part.id);
+          }
+        }
         expect(red, greaterThan(0), reason: part.id);
         expect(blue, greaterThan(20), reason: part.id);
         // The stripe stays white, all of it whole.

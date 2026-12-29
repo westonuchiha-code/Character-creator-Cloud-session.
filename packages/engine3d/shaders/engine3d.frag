@@ -158,10 +158,12 @@ void main() {
     if (mode < 0.5 && t.a < 0.5) {
       discard;
     }
-    if (mode < 0.5 && t.a > 0.0) {
-      // (A cut-out's kept texels beside its see-through ones are part
-      // see-through themselves, their colour stored times that: given
-      // back whole here, or every cut edge has a dark line along it.)
+    if (t.a > 0.0) {
+      // (A picture's part see-through texels have their colour stored
+      // times that: given back whole here. A cut-out's edge would have a
+      // dark line along it otherwise, and a see-through surface, which
+      // takes its picture's alpha below, would take it twice: soft white
+      // smoke drawn grey.)
       t.rgb /= t.a;
     }
   }
