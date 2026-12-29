@@ -1411,6 +1411,32 @@ List<PageRow> _streetRows(RoomCtx ctx) {
             pick: () => setStreet(s.copyWith(rails: v)),
           ),
       ], id: 'streetRails:${s.id}'),
+      if (s.pieces.any((p) => p.tunnel)) ...[
+        ChoiceRow('Tunnel mouths', [
+          for (final v in TunnelMouth.values)
+            Choice(
+              v.label,
+              selected: s.tunnel.mouth == v,
+              pick: () => setStreet(
+                s.copyWith(
+                  tunnel: TunnelLook(mouth: v, light: s.tunnel.light),
+                ),
+              ),
+            ),
+        ], id: 'tunnelMouth:${s.id}'),
+        ChoiceRow('Tunnel lamps', [
+          for (final v in TunnelLight.values)
+            Choice(
+              v.label,
+              selected: s.tunnel.light == v,
+              pick: () => setStreet(
+                s.copyWith(
+                  tunnel: TunnelLook(mouth: s.tunnel.mouth, light: v),
+                ),
+              ),
+            ),
+        ], id: 'tunnelLight:${s.id}'),
+      ],
       ..._lineRows(ctx, s),
       ...fenceRows(ctx, street: s.id),
       ...closureRows(ctx, s.id),
@@ -2002,7 +2028,8 @@ List<PageRow> _roadPieceRows(
         ' · ${_metres(p.lengthM)}${p.changes ? ' · lanes change' : ''}'
         '${p.rise != 0 ? ' · ${p.rise > 0 ? 'climbs' : 'falls'} ${_metres(p.rise.abs())}' : ''}'
         '${p.bank > 0 ? ' · banked ${deg(p.bank)}' : ''}'
-        '${p.bridge ? ' · bridge' : ''}',
+        '${p.bridge ? ' · bridge' : ''}'
+        '${p.tunnel ? ' · tunnel' : ''}',
       ),
       ChoiceRow('Kind', [
         for (final v in RoadPieceKind.values)
@@ -2102,13 +2129,18 @@ List<PageRow> _roadPieceRows(
       ChoiceRow('Under it', [
         Choice(
           'The land (built up or cut away)',
-          selected: !p.bridge,
-          pick: () => setPiece(k, p.copyWith(bridge: false)),
+          selected: !p.bridge && !p.tunnel,
+          pick: () => setPiece(k, p.copyWith(bridge: false, tunnel: false)),
         ),
         Choice(
           'A bridge: a deck on piers',
           selected: p.bridge,
-          pick: () => setPiece(k, p.copyWith(bridge: true)),
+          pick: () => setPiece(k, p.copyWith(bridge: true, tunnel: false)),
+        ),
+        Choice(
+          'In a tunnel: the land closed over it',
+          selected: p.tunnel,
+          pick: () => setPiece(k, p.copyWith(bridge: false, tunnel: true)),
         ),
       ], id: 'roadBridge:${s.id}:$k'),
       NumberRow(

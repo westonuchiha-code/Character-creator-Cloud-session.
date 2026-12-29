@@ -29,6 +29,10 @@
 //     12 degrees and climbing, on the land and on a bridge, from the
 //     driver's seat and from beside it, all nine cars on its lanes
 //     leaning as its exported `bank` says.
+//   MODE=tunnels: road tunnels (road_tunnels.png): a two-lane one curving
+//     and falling under flat land (concrete mouths, amber lamps) and a
+//     four-lane one banked through a hill (cut rock, white lamps), from
+//     the driver's seat and from outside.
 //   MODE=all: every sheet.
 //
 //   flutter test --enable-impeller --enable-flutter-gpu \
@@ -868,6 +872,123 @@ void main() {
       c.drawImage(await _shot(s, cam, w, vh), ui.Offset(0, y + 34), ui.Paint());
     }
     await _save(rec, w, (vh + 34) * views.length, 'road_banked.png');
+  });
+
+  test('tunnels sheet', skip: !on('tunnels'), () async {
+    const w = 1400.0, vh = 560.0;
+    final flat = _with([
+      _road(
+        const [
+          RoadPiece(length: 16),
+          RoadPiece(
+            kind: RoadPieceKind.curve,
+            radius: 34,
+            angle: 60,
+            tunnel: true,
+            rise: -2.2,
+          ),
+          RoadPiece(
+            kind: RoadPieceKind.curve,
+            radius: 34,
+            angle: -40,
+            tunnel: true,
+            rise: 1.6,
+          ),
+          RoadPiece(length: 14),
+        ],
+        lane: 3.5,
+        walk: 0,
+        centre: StreetLine.double,
+        edges: true,
+        start: (150, 14),
+      ),
+    ]);
+    // (A hill 13 m high across the middle.)
+    final base = _with([
+      _road(
+        const [
+          RoadPiece(length: 14),
+          RoadPiece(
+            kind: RoadPieceKind.curve,
+            radius: 55,
+            angle: 65,
+            bank: 7,
+            tunnel: true,
+          ),
+          RoadPiece(length: 14),
+        ],
+        forward: 2,
+        backward: 2,
+        lane: 3.5,
+        walk: 0,
+        style: StreetStyle.plain,
+        centre: StreetLine.double,
+        edges: true,
+        start: (166, 6),
+      ).copyWith(
+        tunnel: const TunnelLook(
+          mouth: TunnelMouth.rock,
+          light: TunnelLight.white,
+        ),
+      ),
+    ]);
+    final t = RoomTerrain.flat(base);
+    for (var k = 0; k < t.nz; k++) {
+      for (var i = 0; i < t.nx; i++) {
+        final x = i * RoomTerrain.spacing - 50 - 14;
+        final z = k * RoomTerrain.spacing - 50 + 2;
+        final r = (x * x / 900 + z * z / 420);
+        t.heights[k * t.nx + i] = 13 * math.exp(-r * r);
+      }
+    }
+    final hill = base.copyWith(terrain: () => t);
+    final rec = ui.PictureRecorder();
+    final c = _start(rec, w, (vh + 34) * 4);
+    var row = 0;
+    for (final (name, d, eyes, from, to) in [
+      (
+        'Two lanes, curving and falling under flat land: concrete mouth, '
+            'amber lamps',
+        flat,
+        const [('r_f0', 0.0), ('r_f0', 0.34)],
+        Vector3(38, 15, -48),
+        Vector3(14, 1, -14),
+      ),
+      (
+        'Four lanes, banked, through a hill: cut rock mouth, white lamps',
+        hill,
+        const [('r_f1', 0.0), ('r_f1', 0.32)],
+        Vector3(52, 20, -58),
+        Vector3(20, 3, -14),
+      ),
+    ]) {
+      final (node, roads) = await _area(d, 'tunnel$row');
+      final s = _scene(d)..root.add(node);
+      var k = 0;
+      for (final l in (roads.single['lanes'] as List).cast<Map>()) {
+        for (final f in const [0.14, 0.47, 0.8]) {
+          s.root.add(await _leaning(roads, l, f, carBodies[k % 9].id, k));
+          k++;
+        }
+      }
+      _text(c, name, 10, row * (vh + 34) + 8, size: 17);
+      for (final (i, (id, f)) in eyes.indexed) {
+        c.drawImage(
+          await _shot(s, _seat(roads, _laneOf(roads, id), f), w / 2 - 4, vh),
+          ui.Offset(i * w / 2 + 2, row * (vh + 34) + 34),
+          ui.Paint(),
+        );
+      }
+      row++;
+      _text(c, 'The same from outside', 10, row * (vh + 34) + 8, size: 17);
+      c.drawImage(
+        await _shot(s, _look(from, to, 58), w, vh),
+        ui.Offset(0, row * (vh + 34) + 34),
+        ui.Paint(),
+      );
+      row++;
+    }
+    await _save(rec, w, (vh + 34) * 4, 'road_tunnels.png');
   });
 
   test('interchange sheet', skip: !on('interchange'), () async {

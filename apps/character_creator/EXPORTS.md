@@ -6878,7 +6878,8 @@ Each one:
 | `median` | the median's width at its start in metres (0-8; default 0, written only when not 0): a raised strip between the two ways, kerbed and paved like the pavements, `kerb` high |
 | `drive` | `right` (default, not written) or `left`: the side traffic keeps to; on the right the `forward` lanes are right of the way it is laid |
 | `speed` | `residential`, `town`, `main`, `highway` (missing: from its lanes, see Roads and traffic) |
-| `heading`, `pieces` | (only when laid in pieces) the way it sets off from its start (degrees about +Y, 0 = +Z, 90 = +X, steps of 15) and its pieces end to end: `{kind: straight, length}` (2-100 m) or `{kind: curve, radius, angle}` (radius 6-250 m to its middle line, grown to keep its inside edge 3 m from the curve's middle; angle up to ±180°, + turns right), each with optional `forward`, `backward`, `median`: the lanes and median by its end (missing: as before), changing smoothly (eased) along it; optional `rise` (metres it climbs, below 0 falls; at most its length × tan 12° / 1.5, the Track kit's limit; missing: 0) and `bridge` (`true`: a deck on piers, see Roads and traffic); on a curve, optional `bank` (degrees, 0-12: how far it leans into its turn, its outside the higher; missing: level) and with it `bankEase` (5-40 m, 15 unless changed: how far it takes to lean in and to level out at each end) |
+| `heading`, `pieces` | (only when laid in pieces) the way it sets off from its start (degrees about +Y, 0 = +Z, 90 = +X, steps of 15) and its pieces end to end: `{kind: straight, length}` (2-100 m) or `{kind: curve, radius, angle}` (radius 6-250 m to its middle line, grown to keep its inside edge 3 m from the curve's middle; angle up to ±180°, + turns right), each with optional `forward`, `backward`, `median`: the lanes and median by its end (missing: as before), changing smoothly (eased) along it; optional `rise` (metres it climbs, below 0 falls; at most its length × tan 12° / 1.5, the Track kit's limit; missing: 0) and `bridge` (`true`: a deck on piers) or `tunnel` (`true`: in a tunnel, see Roads and traffic for both); on a curve, optional `bank` (degrees, 0-12: how far it leans into its turn, its outside the higher; missing: level) and with it `bankEase` (5-40 m, 15 unless changed: how far it takes to lean in and to level out at each end) |
+| `tunnel` | how its tunnels look: `{mouth: concrete or rock, light: amber, white, green, blue or pink}` (missing: concrete, amber); its pieces with `tunnel: true` are in one |
 | `rails` | guardrails along its sides: `both`, `left`, `right` (of the way it is laid; missing: none). A steel W-beam on posts out past its pavement (or its edge), built as `street_rails_<street>` (extras `street: rails`, `of`); up its ramps and across its bridges (where the bridge is widened to hold it); broken where another street meets it, inside a slip road's taper and at the area's edge. Its lengths are mitred where they meet, so on a curve neighbours share their corners (no gap); the worn steel tile (`tex:worn`) runs on along the rail, a quarter metre a repeat |
 | `slip` | (only when laid in pieces) a slip road of another street: `{street, at, side, kind}`: that street's `id`, metres along it, `right` or `left` of the way it is laid, `off` (an off-ramp: starts there beside its outermost lane, laid the way that side's traffic goes, all its lanes `forward`) or `on` (an on-ramp: laid back from where it joins, all its lanes `backward`, driving towards that street); its start and heading come from that street (its own `points` and `heading` are kept but not used) |
 | `walk` | each pavement's width in metres (0-5; default 2.5) |
@@ -6999,8 +7000,9 @@ or in pieces):
 | `joined` | the streets ending on its road, in order along it: `{street, end, s}` (that street's `end`, `start` or `end`, joins this one `s` metres along it). On a roundabout: where each road comes in, so traffic knows where to leave the ring. A street ending on a roundabout stops at the ring's outer edge (its lanes still run to the ring's middle line) |
 | `rails` | its guardrails, each run along one side: `side` (`left`, `right` of the way it is laid), `from`, `to` (`s`), `height` (0.78 m, the rail's top over its foot), `postGap` (2 m), `s` and `points` (about every metre: `[x, y, z]` the rail's foot at the road's height, 0.45 m out past the pavement or the road's edge), `ground` (each point's lowest reach for a post: the ground, or the deck's own height on a bridge). A barrier a car hits |
 | `bridges` | its bridges (bridge pieces in a row): `id` (`<street>_<n>`), `from`, `to`, `length` (`s`, metres), `deck` (`{lowest, highest}`: its road's height; `depth` 0.6 m under it, `parapet` 0.9 m high along each side), `piers` (`{position: [x, y, z] at its foot, height, size: 0.8}`, square, under its middle on a deck under 10 m wide, else two; none on a road or pavement), `over` (each street under it: `{street, s, clearance}`, the least room in metres between that road and the deck's underside), `longestSpan` (metres between its ends and piers), `marks` |
+| `tunnels` | its tunnels (tunnel pieces in a row): `id` (`<street>_<n>`), `from`, `to`, `length` (`s`, metres), `mouth` (`concrete`, `rock`), `mouths` (`{start, end}`: false where it runs on over the area's edge or round a ring), `clearance` (metres clear over the road's edges, the least anywhere), `crown` (the arch's top over the road), `wall` (3.4: how high its walls are straight), `inside` (every 2 m: `{s, left, right, crown}`, metres from the middle line to each wall), `light` (its lamps' colour), `lamps` (`{s, position}`: the underside of each). **Tunnels** below |
 | `crossings` | the zebra crossings as `[from, to]` in `s` |
-| `marks` | what does not work well, for a game's AI to read: `{kind, from, to, note}`: `pastAreaEdge` (its road runs past the area's edge and is cut off there); `heightGap` (with `gap`: an end meets the road it joins this many metres above it, below 0 below: traffic cannot drive across); `lowClearance` (with `street`, `clearance`: under 4 m over a road under its bridge: tall bodies and roof loads may not pass); `longSpan` (with `span`: over 30 m without a pier) |
+| `marks` | what does not work well, for a game's AI to read: `{kind, from, to, note}`: `pastAreaEdge` (its road runs past the area's edge and is cut off there); `heightGap` (with `gap`: an end meets the road it joins this many metres above it, below 0 below: traffic cannot drive across); `lowClearance` (with `street`, `clearance`: under 4 m over a road under its bridge: tall bodies and roof loads may not pass); `longSpan` (with `span`: over 30 m without a pier); `thinRoof` (with `street`, `gap`: another road runs over its tunnel with under 0.3 m between them); `joinsInTunnel` (with `street`, `s`: a street ends on its road inside a tunnel, whose wall has no opening) |
 
 **Banked curves.** A curve with a `bank` leans about its middle line,
 whose height stays as it was: it eases in from level over `bankEase`
@@ -7028,6 +7030,38 @@ Checked by `packages/room_kit/test/road_bank_test.dart` (the exported meshes
 measured across every road, no daylight between its faces) and
 `apps/character_creator/test/room_roads_test.dart` (all nine cars' wheels
 and bellies on a 12 degree bank).
+
+**Tunnels.** A piece with `tunnel: true` runs in one (never a `bridge` as
+well): straight or curved, climbing, falling or banked, as wide as its
+lanes, walkways and median. The street's `tunnel` (`{mouth, light}`; missing:
+`concrete`, `amber`) is how they look. The land is closed over it: a hill
+there already stays as it is, lower land is raised to 0.8 m over its crown.
+Its nodes, `street_tunnel_<street>_<n>_...` (extras `tunnel:
+<street>_<n>`):
+
+| Node | `extras.street` | What |
+|---|---|---|
+| `..._<finish>` | `surface` | its road, walkways and median: drive on these |
+| `..._paint_<colour>` | `paint` | its lines, `inRoad: true`; part of the road's face, so drive on these too |
+| `..._lining`, `..._lampboxes` | `tunnel` | walls, arch, ledges (0.2 m, where the street has no pavement): what a car hits |
+| `..._under` | `tunnel` | a second skin 12 cm under the road, for the joints; no collision needed |
+| `..._lamps`, `..._mouth_<start or end>_light` | `tunnelLamps` | glowing faces, no collision |
+| `..._mouth_<start or end>`, `_trim`, `_band` | `tunnelMouth` | the wall at each mouth |
+
+For a game:
+
+- **Its light is in its vertex colours already**, the same by day and night
+  but for the daylight in the first 15 m of each mouth. Draw those nodes as
+  they are (unlit), as the rest of the file. A car in it is the game's to
+  light: use `light` near `lamps`, and turn the sun off between `from` and
+  `to`.
+- **Keep the camera in**: `inside` gives the walls and the crown at each `s`.
+  Between `from` and `to` the land over the road is not its ground: ask the
+  `street` nodes first.
+- Lanes and traffic run through it like any road; rails stop at its mouths.
+
+Checked by `packages/room_kit/test/road_tunnel_test.dart` (the exported
+meshes: road whole, nothing in the way, closed over, no daylight).
 
 To join two areas' roads: put them side by side so an `open` end of one
 meets an `open` end of the other at the same `position`, `outward`

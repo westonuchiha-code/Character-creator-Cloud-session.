@@ -108,6 +108,7 @@ class RoadPiece {
     this.median,
     this.rise = 0,
     this.bridge = false,
+    this.tunnel = false,
     this.bank = 0,
     this.bankEase = 15,
   });
@@ -135,6 +136,11 @@ class RoadPiece {
   /// road, a dip), the land left as it is; elsewhere the land is built up
   /// (or cut) under the road.
   final bool bridge;
+
+  /// In a tunnel: the land closed over it, lamps along it, a mouth at each
+  /// end (road_tunnel.dart). Pieces after one another are one tunnel. Not a
+  /// bridge at once.
+  final bool tunnel;
 
   /// A curve's bank (degrees; 0: level): how far it leans into its turn,
   /// its outside the higher, eased in and out over [bankEase] metres at
@@ -182,6 +188,7 @@ class RoadPiece {
     double? Function()? median,
     double? rise,
     bool? bridge,
+    bool? tunnel,
     double? bank,
     double? bankEase,
   }) => RoadPiece(
@@ -194,6 +201,7 @@ class RoadPiece {
     median: median == null ? this.median : median(),
     rise: rise ?? this.rise,
     bridge: bridge ?? this.bridge,
+    tunnel: tunnel ?? this.tunnel,
     bank: bank ?? this.bank,
     bankEase: bankEase ?? this.bankEase,
   );
@@ -212,6 +220,7 @@ class RoadPiece {
       radius: r,
       angle: a,
       rise: rise.clamp(-most, most),
+      bridge: bridge && !tunnel,
       bank: kind == RoadPieceKind.curve ? bank.clamp(0.0, maxBank) : 0,
       bankEase: bankEase.clamp(minBankEase, maxBankEase),
       forward: () => forward?.clamp(0, RoomStreet.maxLanes),
@@ -229,6 +238,7 @@ class RoadPiece {
     'median': ?median,
     if (rise != 0) 'rise': rise,
     if (bridge) 'bridge': true,
+    if (tunnel) 'tunnel': true,
     if (bank != 0) ...{'bank': bank, 'bankEase': bankEase},
   };
 
@@ -249,6 +259,7 @@ class RoadPiece {
       median: numOf(j['median'])?.toDouble(),
       rise: n('rise', 0),
       bridge: j['bridge'] == true,
+      tunnel: j['tunnel'] == true,
       bank: n('bank', 0),
       bankEase: n('bankEase', 15),
     ).fitted;
@@ -259,6 +270,7 @@ class RoadPiece {
       other is RoadPiece &&
       other.rise == rise &&
       other.bridge == bridge &&
+      other.tunnel == tunnel &&
       other.bank == bank &&
       other.bankEase == bankEase &&
       other.kind == kind &&
@@ -280,6 +292,7 @@ class RoadPiece {
     median,
     rise,
     bridge,
+    tunnel,
     bank,
     bankEase,
   );
@@ -404,6 +417,7 @@ class RoomStreet {
     this.pieces = const [],
     this.slip,
     this.rails = StreetRails.none,
+    this.tunnel = const TunnelLook(),
   });
   final String id;
 
@@ -458,6 +472,9 @@ class RoomStreet {
   /// pavements (or its road's edge), following its curves and climbs,
   /// along its bridges too, open where another street meets it.
   final StreetRails rails;
+
+  /// How its tunnels look (its pieces that are in one).
+  final TunnelLook tunnel;
 
   static const maxPoints = 12, maxPieces = 24;
   static const minWidth = 3.0, maxWidth = 36.0;
@@ -549,6 +566,7 @@ class RoomStreet {
     List<RoadPiece>? pieces,
     RoadSlip? Function()? slip,
     StreetRails? rails,
+    TunnelLook? tunnel,
   }) => RoomStreet(
     id: id ?? this.id,
     points: points ?? this.points,
@@ -568,6 +586,7 @@ class RoomStreet {
     pieces: pieces ?? this.pieces,
     slip: slip == null ? this.slip : slip(),
     rails: rails ?? this.rails,
+    tunnel: tunnel ?? this.tunnel,
   );
 
   /// A roundabout: a one-way ring of [lanes] lanes [lane] metres wide
@@ -703,6 +722,7 @@ class RoomStreet {
     if (drive != DriveSide.right) 'drive': drive.name,
     if (speed != null) 'speed': speed!.name,
     if (rails != StreetRails.none) 'rails': rails.name,
+    if (tunnel != const TunnelLook()) 'tunnel': tunnel.toJson(),
     'points': [
       for (final (x, z) in points) [x, z],
     ],
@@ -739,6 +759,7 @@ class RoomStreet {
       heading: numOf(j['heading'])?.toInt() ?? 0,
       slip: RoadSlip.fromJson(j['slip']),
       rails: named(StreetRails.values, j['rails'], StreetRails.none),
+      tunnel: TunnelLook.fromJson(j['tunnel']),
       pieces: [
         if (j['pieces'] is List)
           for (final p in j['pieces'] as List) ?RoadPiece.fromJson(p),
@@ -774,6 +795,7 @@ class RoomStreet {
         other.heading != heading ||
         other.slip != slip ||
         other.rails != rails ||
+        other.tunnel != tunnel ||
         other.points.length != points.length ||
         other.pieces.length != pieces.length) {
       return false;
@@ -805,6 +827,7 @@ class RoomStreet {
     heading,
     slip,
     rails,
+    tunnel,
     Object.hashAll(points),
     Object.hashAll(pieces),
   );
@@ -979,6 +1002,8 @@ class StreetNet {
     net._lanes.addAll([for (final s in net.streets) s.pieceLanes]);
     net._rises.addAll(List.filled(n, const []));
     net._bridges.addAll(List.filled(n, const []));
+    net._tunnels.addAll(List.filled(n, const []));
+    net._offLand.addAll(List.filled(n, const []));
     net._base.addAll(List.filled(n, 0));
     net._slipOf.addAll(List.filled(n, -1));
     net._loop.addAll(List.filled(n, false));
@@ -1050,6 +1075,11 @@ class StreetNet {
   /// Each street's bridges: stretches (from, to along it) of bridge
   /// pieces in a row.
   final _bridges = <List<(double, double)>>[];
+
+  /// Each street's tunnels, and both: where its road does not lie on the
+  /// land.
+  final _tunnels = <List<(double, double)>>[];
+  final _offLand = <List<(double, double)>>[];
 
   /// Each street's height at its start over its land: a slip road's, its
   /// street's where it starts.
@@ -1187,17 +1217,26 @@ class StreetNet {
       }
       _rises[i] = out;
     }
-    final br = <(double, double)>[];
-    for (final (k, q) in st.pieces.indexed) {
-      if (!q.bridge) continue;
-      final (a, b) = span[k];
-      if (br.isNotEmpty && (br.last.$2 - a).abs() < 1e-6) {
-        br[br.length - 1] = (br.last.$1, b);
-      } else {
-        br.add((a, b));
+    List<(double, double)> runs(bool Function(RoadPiece q) on) {
+      final br = <(double, double)>[];
+      for (final (k, q) in st.pieces.indexed) {
+        if (!on(q)) continue;
+        final (a, b) = span[k];
+        if (br.isNotEmpty && (br.last.$2 - a).abs() < 1e-6) {
+          br[br.length - 1] = (br.last.$1, b);
+        } else {
+          br.add((a, b));
+        }
       }
+      return br;
     }
-    _bridges[i] = br;
+
+    _bridges[i] = runs((q) => q.bridge && !q.tunnel);
+    _tunnels[i] = runs((q) => q.tunnel);
+    _offLand[i] = _tunnels[i].isEmpty
+        ? _bridges[i]
+        : ([..._bridges[i], ..._tunnels[i]]
+            ..sort((a, b) => a.$1.compareTo(b.$1)));
     // (A ring: its pieces come back round to its start, the same way.)
     if (st.byPieces && sg.isNotEmpty) {
       final (x0, z0) = p.first;
@@ -1278,6 +1317,24 @@ class StreetNet {
   /// Whether [s] metres along street [i] is on one of its bridges.
   bool onBridge(int i, double s) {
     for (final (a, b) in _bridges[i]) {
+      if (s > a && s < b) return true;
+    }
+    return false;
+  }
+
+  /// Street [i]'s tunnels: (from, to) along it.
+  List<(double, double)> tunnels(int i) => _tunnels[i];
+
+  /// Whether any street has a tunnel.
+  late final hasTunnels = _tunnels.any((t) => t.isNotEmpty);
+
+  /// Street [i]'s bridges and tunnels: where its road is built on its own,
+  /// not on the land.
+  List<(double, double)> offLand(int i) => _offLand[i];
+
+  /// Whether [s] metres along street [i] is on a bridge or in a tunnel.
+  bool isOffLand(int i, double s) {
+    for (final (a, b) in _offLand[i]) {
       if (s > a && s < b) return true;
     }
     return false;
@@ -1461,7 +1518,7 @@ class StreetNet {
   /// start, its square end against its street.
   double _cut(int i, StreetSpot sp, double x, double z) {
     var v = double.negativeInfinity;
-    for (final (a, b) in _bridges[i]) {
+    for (final (a, b) in _offLand[i]) {
       if (sp.s > a - 1e-9 && sp.s < b + 1e-9) {
         // (How far in from its nearer end, along the street.)
         final (sl, _) = local(i, sp.seg, x, z);
@@ -1611,7 +1668,7 @@ class StreetNet {
             ? (s - streetCornerRadius - long, s - streetCornerRadius)
             : (s + streetCornerRadius, s + streetCornerRadius + long);
         // (Never on a bridge: the street it passes over is under it.)
-        final bridged = _bridges[i].any((r) => a < r.$2 + 1 && b > r.$1 - 1);
+        final bridged = _offLand[i].any((r) => a < r.$2 + 1 && b > r.$1 - 1);
         if (a >= 0 && b <= len && !bridged) out.add((a, b));
       }
       was = now;

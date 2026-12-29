@@ -78,6 +78,7 @@ part 'street_build.dart';
 part 'track_build.dart';
 part 'wire_build.dart';
 part 'terrain_build.dart';
+part 'tunnel_build.dart';
 part 'sky_build.dart';
 
 /// The engine's sort groups a room draws in ([Node.sortGroup]): where
@@ -3199,7 +3200,7 @@ Future<RoomView> instantiateRoom(RoomModel m) async {
       e.value.$1.size,
     );
     images.add(img);
-    surfaces[e.key] = Surface(texture: img, name: e.key);
+    surfaces[e.key] = Surface(texture: img, lit: !ownLit(e.key), name: e.key);
   }
   surfaces['shell'] = Surface(name: 'shell');
   surfaces['objects'] = Surface(name: 'objects');

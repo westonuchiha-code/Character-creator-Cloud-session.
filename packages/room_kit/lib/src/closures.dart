@@ -172,7 +172,7 @@ List<ClosureLayout> closureLayout(RoomDesign d) {
     final sc = net.sectionAt(i, s);
     // (A little past each edge of its road: no gap at the kerb.)
     final l = sc.left + 0.3, r = sc.right + 0.3;
-    double y(double px, double pz) => net.onBridge(i, s)
+    double y(double px, double pz) => net.isOffLand(i, s)
         ? streetSurfaceAt(d, net, i, s, net.spot(i, px, pz).o)
         : landAtGrid(
                 d,

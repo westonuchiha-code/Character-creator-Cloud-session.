@@ -286,7 +286,7 @@ LiningLayout _lay(RoomDesign d, RoomLining l) {
           z + bz * off,
           bx,
           bz,
-          !net.onBridge(i, s) && net.slipGrown(i, s) >= 1,
+          !net.isOffLand(i, s) && net.slipGrown(i, s) >= 1,
         );
       }
     }

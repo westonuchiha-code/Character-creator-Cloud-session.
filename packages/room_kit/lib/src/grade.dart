@@ -40,6 +40,7 @@ class GradeLine {
     this.raise,
     this.bridges = const [],
     this.tilt,
+    this.tunnels = const [],
   ]) : along = _lengths(pts);
 
   /// A road's own height over its grade [s] metres along it (its pieces'
@@ -51,6 +52,10 @@ class GradeLine {
   /// it; [past]: leaning on that far past them). Null: level across, all
   /// along it.
   final double Function(double x, double z, {double? from, double past})? tilt;
+
+  /// A road's tunnels (from, to along it; among its [bridges] too: the
+  /// land is not graded to it there).
+  final List<(double, double)> tunnels;
 
   /// A road's bridges (from, to along it): the land under them is left
   /// as it is (their ends' embankments easing down under them).
@@ -220,11 +225,12 @@ class GradeNet {
           s,
           s.byPieces ? net.stops(i) : null,
           net.raised(i) ? (v) => net.elevAt(i, v) : null,
-          net.bridges(i),
+          net.offLand(i),
           net.banked(i)
               ? (x, z, {from, past = 0}) =>
                     net.tiltAt(i, x, z, from: from, past: past)
               : null,
+          net.tunnels(i),
         ),
       );
     }
@@ -264,6 +270,12 @@ class GradeNet {
       // Its own points: a landing round each turn.
       for (var k = 0; k < l.pts.length; k++) {
         if (l.stops != null && !l.stops!.contains(k)) continue;
+        // (Through a hill it runs straight, whatever stands over it.)
+        if (l.tunnels.any(
+          (t) => l.along[k] > t.$1 + 0.1 && l.along[k] < t.$2 - 0.1,
+        )) {
+          continue;
+        }
         final (x, z) = l.pts[k];
         final turn = l.stops == null && k > 0 && k < l.pts.length - 1;
         found.add((
@@ -381,6 +393,7 @@ class GradeNet {
       for (var k = st.length - 1; k > 0; k--) {
         follow(k - 1, k);
       }
+      if (l.tunnels.isNotEmpty) _approach(l, st);
       // (Landings that would overlap: shrunk to leave a slope between.)
       for (var k = 0; k + 1 < st.length; k++) {
         final gap = st[k + 1].$1 - st[k].$1;
@@ -392,6 +405,33 @@ class GradeNet {
         }
       }
       l.stations.addAll([for (final (s, h, r, _) in st) (s, h, r)]);
+    }
+  }
+
+  /// [l]'s stations [st] by its tunnels: a mouth on a hillside is let down
+  /// into it, so the road comes out no steeper than [tunnelApproach] and
+  /// the land beside it is cut away (back to where it meets another road,
+  /// or 60 m).
+  static void _approach(GradeLine l, List<(double, double, double, int)> st) {
+    void side(double mouth, int way) {
+      final out = [
+        for (var k = 0; k < st.length; k++)
+          if ((mouth - st[k].$1) * way > -0.3 && (mouth - st[k].$1).abs() < 60)
+            k,
+      ];
+      final run = way > 0 ? out : out.reversed.toList();
+      final from = run.lastIndexWhere((k) => st[k].$4 == 2);
+      for (var q = math.max(0, from) + 1; q < run.length; q++) {
+        final (s0, h0, _, _) = st[run[q - 1]];
+        final (s1, h1, r, w) = st[run[q]];
+        final most = h0 + (s1 - s0).abs() * tunnelApproach;
+        if (h1 > most) st[run[q]] = (s1, most, r, w);
+      }
+    }
+
+    for (final (a, b) in l.tunnels) {
+      side(a, 1);
+      side(b, -1);
     }
   }
 
@@ -480,11 +520,18 @@ class GradeNet {
 
   /// The line whose footprint ([x], [z]) is nearest (how far outside it,
   /// below 0 inside), and its height there.
-  /// ([past]: a banked road leaning on that far past its edges).
-  (double, double, GradeLine) nearest(double x, double z, {double past = 0}) {
+  /// ([past]: a banked road leaning on that far past its edges; [without]:
+  /// that street or path left out).
+  (double, double, GradeLine) nearest(
+    double x,
+    double z, {
+    double past = 0,
+    Object? without,
+  }) {
     var best = double.infinity, h = 0.0;
     GradeLine? which;
     for (final l in lines) {
+      if (identical(l.source, without)) continue;
       final (dist, s) = l.spot(x, z);
       var o = dist - l.outer;
       var at = s;
@@ -567,6 +614,10 @@ const bankShoulder = 0.5;
 /// along).
 const bankRunOff = 0.1;
 
+/// The steepest a road runs up to a tunnel's mouth in a hillside (metres
+/// up a metre): the land is cut away for it.
+const tunnelApproach = 0.1;
+
 final _grades = Expando<GradeNet>();
 
 /// [d]'s straight-graded lines (made once per design).
@@ -588,6 +639,32 @@ double streetSoilAtGrid(RoomDesign d, double gx, double gz) {
   // (Level a hand's width past its edge, so its edge sits on it.)
   final o =
       g.outside(x, z) - (line.tilt == null ? gradeShoulder : bankShoulder);
+  final graded = _besideRoad(soil, h, o);
+  final net = g.streets;
+  if (net == null || !net.hasTunnels) return graded;
+  // (Closed over its tunnels, road_tunnel.dart; another road running over
+  // one lies on it.)
+  return tunnelLand(
+        d,
+        net,
+        x,
+        z,
+        base: (i) {
+          final own = net.streets[i];
+          if (g.lines.length == 1) return (soil, false);
+          final (o, h, other) = g.nearest(x, z, without: own);
+          final past = o - (other.tilt == null ? gradeShoulder : bankShoulder);
+          return (_besideRoad(soil, h, past), past <= 0);
+        },
+        road: (i, s) =>
+            g.lineOf(net.streets[i])?.surface(s) ?? net.elevAt(i, s),
+      ) ??
+      graded;
+}
+
+/// The land [soil] beside a road at height [h], [o] metres past its
+/// level strip (0 or less: on it).
+double _besideRoad(double soil, double h, double o) {
   if (o <= 0) return h;
   final bank = ((h - soil).abs() * 1.6 + 0.6).clamp(1.0, 10.0);
   if (o >= bank) return soil;
@@ -1037,6 +1114,10 @@ class FineLand {
   /// as drawn, a piece of bank only a little flatter or fuller.)
   static const tolerance = 0.05;
 
+  late final _mouths = design.streets.isEmpty
+      ? const <TunnelEnd>[]
+      : tunnelMouthsOf(design, streetNetOf(design));
+
   late final _banked = [
     if (design.streets.isNotEmpty)
       for (final l in gradeNetOf(design).lines)
@@ -1049,6 +1130,11 @@ class FineLand {
     for (final l in _banked) {
       final o = l.spot(x, z).$1 - l.outer;
       if (o > -0.5 && o < bankShoulder + 0.25) return true;
+    }
+    // (Or by a tunnel's mouth, where the land steps up behind its wall.)
+    if (_mouths.isNotEmpty &&
+        tunnelMouthAt(design, streetNetOf(design), x, z) > -0.6) {
+      return true;
     }
     for (final p in buildingPadsOf(design)) {
       if (x < p.x0 || x > p.x1 || z < p.z0 || z > p.z1) continue;

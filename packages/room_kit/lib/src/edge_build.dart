@@ -296,7 +296,11 @@ void _edgeParts(
     for (final (a, b, k) in roadsides) {
       final mx = (a.$1 + b.$1) / 2, mz = (a.$2 + b.$2) / 2;
       final (across, along) = _alongLine(lines[k], mx, mz);
-      if (net.onBridge(k, along)) continue;
+      if (net.isOffLand(k, along)) continue;
+      // (Across a tunnel's mouth its road goes on.)
+      if (net.tunnels(k).any((t) => along > t.$1 - 0.3 && along < t.$2 + 0.3)) {
+        continue;
+      }
       stretch(
         a,
         b,

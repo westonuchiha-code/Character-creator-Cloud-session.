@@ -39,6 +39,7 @@ export 'closures.dart';
 export 'linings.dart';
 export 'landforms.dart';
 export 'road_data.dart';
+export 'road_tunnel.dart';
 export 'streets.dart';
 export 'tracks.dart';
 export 'terrain.dart';

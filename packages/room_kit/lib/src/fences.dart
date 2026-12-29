@@ -338,7 +338,7 @@ FenceRunLayout _lay(RoomDesign d, RoomFence f) {
           final px = x - fz * out * sg, pz = z + fx * out * sg;
           final ok =
               inArea(px, pz) &&
-              !net.onBridge(i, s) &&
+              !net.isOffLand(i, s) &&
               net.slipGrown(i, s) >= 1 &&
               clearOfStreets(px, pz, i) &&
               net.outer(px, pz) > 0.1 &&

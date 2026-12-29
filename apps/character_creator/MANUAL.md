@@ -2434,6 +2434,18 @@ Categories: **Room, Terrain, Openings, Objects, Buildings, Surroundings, Place, 
     left goes level in between. About 4 degrees suits a fast road, 8 to 12
     a race track. On short curves the lean takes up to half the curve to
     come in: make the curve longer or the ease shorter for the full bank.
+  - **Tunnels** (pieces): under **Under it**, **In a tunnel: the land
+    closed over it**. Any piece can be in one, straight or curved, level,
+    climbing or banked, with one lane or eight; tunnel pieces after one
+    another are one tunnel. A hill that is there stays whole over it; flat
+    land is raised into one over it. Lamps run along its roof, lit by day
+    too, with daylight fading in from its mouths. For the whole street:
+    **Tunnel mouths** (**Concrete**, with a lit line round the arch, or
+    **Cut rock**) and **Tunnel lamps** (**Amber**, **White**, **Green**,
+    **Blue**, **Pink**). A tunnel that runs out at the area's edge has no
+    mouth there: the next area's tunnel goes on from it. Join other
+    streets to it outside the tunnel. Anything standing on the land over
+    it stands on top of the hill.
   - **Starts** (pieces): **From its own start**, or **Off-ramp of** /
     **On-ramp to** another street: a slip road. It starts beside that
     road's outermost lane (**Side**: right or left of the way that road

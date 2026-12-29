@@ -167,6 +167,55 @@ void main() {
     }
   });
 
+  test('a piece in a tunnel, its mouths and lamps; every car body passes '
+      'under its lamps; in the .glb', () {
+    final c = RoomController(
+      _area.copyWith(
+        streets: const [
+          RoomStreet(
+            id: 'r',
+            points: [(150, 10)],
+            walk: 0,
+            pieces: [
+              RoadPiece(length: 14),
+              RoadPiece(kind: RoadPieceKind.curve, radius: 40, angle: 60),
+              RoadPiece(length: 14),
+            ],
+          ),
+        ],
+      ),
+    );
+    bool has(String id) => rows(c).any((r) => r.id == id);
+    expect(has('tunnelMouth:r'), isFalse);
+    const inTunnel = 'In a tunnel: the land closed over it';
+    choice(c, 'roadBridge:r:1', 'A bridge: a deck on piers').pick();
+    choice(c, 'roadBridge:r:1', inTunnel).pick();
+    expect(
+      (street(c).pieces[1].tunnel, street(c).pieces[1].bridge),
+      (true, false),
+    );
+    choice(c, 'tunnelMouth:r', 'Cut rock').pick();
+    choice(c, 'tunnelLight:r', 'Green').pick();
+    expect(
+      street(c).tunnel,
+      const TunnelLook(mouth: TunnelMouth.rock, light: TunnelLight.green),
+    );
+    final r =
+        ((glbJson(exportRoomGlb(c.design))['extras']! as Map)['roads'] as List)
+                .single
+            as Map;
+    final t = (r['tunnels'] as List).single as Map;
+    expect((t['mouth'], t['light']), ('rock', '#8CF0A0'));
+    expect(carBodies, hasLength(9));
+    for (final b in carBodies) {
+      // (With as much again on its roof as the tallest load.)
+      expect(b.height + 1, lessThan(t['clearance'] as num), reason: b.id);
+    }
+    choice(c, 'roadBridge:r:1', 'The land (built up or cut away)').pick();
+    expect(street(c).pieces[1].toJson().containsKey('tunnel'), isFalse);
+    expect(has('tunnelMouth:r'), isFalse);
+  });
+
   test('climbs, bridges and slip roads; in the .glb', () {
     final c = RoomController(
       _area.copyWith(

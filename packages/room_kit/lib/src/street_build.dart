@@ -631,6 +631,7 @@ void _streetParts(
   }
 
   _bridgeParts(d, net, finishes, parts);
+  _tunnelParts(d, net, finishes, parts);
   _railParts(d, net, parts);
 
   final info = [

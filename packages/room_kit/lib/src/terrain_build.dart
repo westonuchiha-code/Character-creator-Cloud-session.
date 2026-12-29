@@ -676,6 +676,10 @@ double Function(double x, double z)? _landHidden(RoomDesign d) {
   return (x, z) {
     var v = double.negativeInfinity;
     if (net != null && !net.isEmpty) v = -net.paved(x, z) - 0.1;
+    // (Behind a tunnel's mouth's wall, where the land steps up.)
+    if (net != null && net.hasTunnels) {
+      v = math.max(v, tunnelMouthAt(d, net, x, z));
+    }
     // (Under a building: a little in from its walls.)
     for (final b in blocks) {
       v = math.max(v, buildingInsideAny(d, b, x, z) - 0.1);

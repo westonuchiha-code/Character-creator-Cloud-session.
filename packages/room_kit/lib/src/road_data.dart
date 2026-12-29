@@ -55,7 +55,7 @@ List<Map<String, Object?>> streetGameData(RoomDesign d) {
       final px = x - fz * o, pz = z + fx * o;
       return _p3(
         px,
-        net.onBridge(i, s) ? streetSurfaceAt(d, net, i, s, o) : y(px, pz),
+        net.isOffLand(i, s) ? streetSurfaceAt(d, net, i, s, o) : y(px, pz),
         pz,
       );
     }
@@ -265,6 +265,7 @@ List<Map<String, Object?>> streetGameData(RoomDesign d) {
       ...heightGaps,
       for (final b in bridges)
         ...(b['marks']! as List).cast<Map<String, Object?>>(),
+      ..._tunnelMarks(d, net, i),
     ];
     final spans = net.pieceSpans(i);
     final pl = st.pieceLanes;
@@ -317,6 +318,11 @@ List<Map<String, Object?>> streetGameData(RoomDesign d) {
       'lanes': lanes,
       'ends': ends,
       'bridges': bridges,
+      if (net.tunnels(i).isNotEmpty)
+        'tunnels': [
+          for (final (k, (a, b)) in net.tunnels(i).indexed)
+            _tunnelData(d, net, i, k, a, b),
+        ],
       'rails': [
         for (final r in streetRails(d, net, i))
           {
@@ -525,6 +531,131 @@ List<Map<String, Object?>> _bridgeData(RoomDesign d, StreetNet net, int i) {
   return out;
 }
 
+/// Street [i]'s tunnel [k] from [a] to [b] for a game: where it is, its
+/// inside across it, its mouths and its lamps.
+Map<String, Object?> _tunnelData(
+  RoomDesign d,
+  StreetNet net,
+  int i,
+  int k,
+  double a,
+  double b,
+) {
+  final st = net.streets[i];
+  final (ma, mb) = tunnelMouths(d, net, i, a, b);
+  String hex(int c) =>
+      '#${(c & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase()}';
+  final ss = [for (var s = a; s < b - 0.25; s += roadDataSpacing) s, b];
+  // (The least room over any lane: at its outer edges, where the arch
+  // comes down.)
+  var low = double.infinity, crown = double.infinity;
+  final inside = <Map<String, Object?>>[];
+  for (final s in ss) {
+    final sc = net.sectionAt(i, s);
+    final t = tunnelSection(net, i, s);
+    low = math.min(
+      low,
+      math.min(tunnelRoofAt(t, -sc.left), tunnelRoofAt(t, sc.right)),
+    );
+    crown = math.min(crown, tunnelWall + t.rise);
+    inside.add({
+      's': round4(s),
+      'left': round4(t.left),
+      'right': round4(t.right),
+      'crown': round4(tunnelWall + t.rise),
+    });
+  }
+  return {
+    'id': '${st.id}_$k',
+    'from': round4(a),
+    'to': round4(b),
+    'length': round4(b - a),
+    'mouth': st.tunnel.mouth.name,
+    'mouths': {'start': ma, 'end': mb},
+    'clearance': round4(low),
+    'crown': round4(crown),
+    'wall': tunnelWall,
+    'inside': inside,
+    'light': hex(st.tunnel.light.colour),
+    'lamps': [
+      for (final l in tunnelLamps(net, i, a, b))
+        () {
+          final (x, z, fx, fz) = net.frameAt(i, l.s);
+          return {
+            's': round4(l.s),
+            'position': _p3(
+              x - fz * l.o,
+              streetSurfaceAt(d, net, i, l.s, l.o) + l.y - 0.1,
+              z + fx * l.o,
+            ),
+          };
+        }(),
+    ],
+  };
+}
+
+/// What does not work well about street [i]'s tunnels: a road over one too
+/// low to leave a roof between them, a street ending on its road inside.
+List<Map<String, Object?>> _tunnelMarks(RoomDesign d, StreetNet net, int i) {
+  final out = <Map<String, Object?>>[];
+  for (final (a, b) in net.tunnels(i)) {
+    final thin = <int, (double, double)>{};
+    for (var s = a + 0.5; s < b; s += 1) {
+      final t = tunnelSection(net, i, s);
+      final (x, z, fx, fz) = net.frameAt(i, s);
+      for (final o in [-t.left, t.mid, t.right]) {
+        final px = x - fz * o, pz = z + fx * o;
+        for (var j = 0; j < net.streets.length; j++) {
+          if (j == i || net.outerOf(j, px, pz) > 0) continue;
+          final sj = net.spot(j, px, pz);
+          final roof =
+              streetSurfaceAt(d, net, j, sj.s, sj.o) -
+              streetSurfaceAt(d, net, i, s, o) -
+              tunnelRoofAt(t, o);
+          if (roof < (thin[j]?.$2 ?? 0.3)) thin[j] = (s, roof);
+        }
+      }
+    }
+    for (var j = 0; j < net.streets.length; j++) {
+      if (j == i) continue;
+      for (final s in [0.0, net.length(j)]) {
+        final (x, z, _, _) = net.frameAt(j, s);
+        final sp = net.spot(i, x, z);
+        if (sp.s <= a || sp.s >= b || sp.dist > 1) continue;
+        if ((streetSurfaceAt(d, net, j, s) - streetSurfaceAt(d, net, i, sp.s))
+                .abs() >
+            2) {
+          continue;
+        }
+        thin.remove(j);
+        out.add({
+          'kind': 'joinsInTunnel',
+          'from': round4(a),
+          'to': round4(b),
+          'street': net.streets[j].id,
+          's': round4(sp.s),
+          'note':
+              '${net.streets[j].id} joins it inside the tunnel, where its '
+              'wall has no opening: join it outside',
+        });
+      }
+    }
+    for (final e in thin.entries) {
+      out.add({
+        'kind': 'thinRoof',
+        'from': round4(a),
+        'to': round4(b),
+        'street': net.streets[e.key].id,
+        'gap': round4(e.value.$2),
+        'note':
+            '${net.streets[e.key].id} runs over this tunnel with too little '
+            'ground between them: raise it or lower the tunnel',
+      });
+    }
+  }
+  return out;
+}
+
 Map<String, Object?> _lanes(RoadLanes l) => {
   'forward': l.forward.round(),
   'backward': l.backward.round(),
@@ -653,6 +784,11 @@ streetRails(RoomDesign d, StreetNet net, int i) {
       // (A slip road's taper: none where it is still narrower than its
       // lane, beside its street.)
       if (clear && net.slipGrown(i, s) < 1) clear = false;
+      // (In a tunnel its walls stand there.)
+      if (clear &&
+          net.tunnels(i).any((t) => s > t.$1 - 0.4 && s < t.$2 + 0.4)) {
+        clear = false;
+      }
       if (!clear) {
         flush();
         continue;
@@ -661,7 +797,7 @@ streetRails(RoomDesign d, StreetNet net, int i) {
           streetSurfaceAt(d, net, i, s, o) -
           streetLift +
           (st.walk > 0 ? math.max(0.0, st.kerb) : 0.0);
-      final ground = net.onBridge(i, s)
+      final ground = net.isOffLand(i, s)
           ? foot
           : landAtGrid(
               d,

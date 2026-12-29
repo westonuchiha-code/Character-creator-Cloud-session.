@@ -324,6 +324,7 @@ Uint8List exportRoomModelGlb(
             p.material != skyGlowMaterial &&
             p.extras['glow'] != true &&
             !_glowish(p.material) &&
+            !ownLit(p.material) &&
             itemMaterialOf(p.material) == null);
     final colours = Uint16List(n * 4);
     // (Ground under a strong light at night: what the light makes of
