@@ -403,6 +403,126 @@ void main() {
     expect(px[i + 1], greaterThan(px[i]), reason: 'tinted green');
   });
 
+  /// [n] see-through things of every kind (glows, glass, plastic, thin
+  /// films) in one another's way, some reaching behind the camera.
+  Scene seeThrough(int n, {bool apart = false}) {
+    final rnd = math.Random(5);
+    final scene = Scene(sky: 0xFF202830, fogNear: 20, fogFar: 40);
+    final films = [
+      Clear.plastic,
+      Clear.glass,
+      const Clear(glow: true, tint: 0, cover: 0.3, edge: 0, shine: 0),
+      const Clear(glow: true, tint: 0, cover: 0.15, edge: 0, shine: 0),
+      const Clear(tint: 0.4, cover: 0, edge: 0, shine: 0),
+    ];
+    for (var i = 0; i < n; i++) {
+      final kind = i % films.length;
+      scene.root.add(
+        Node(
+          mesh: i.isEven
+              ? boxMesh(0.5, 0.9, 0.4)
+              : sphereMesh(0.3 + rnd.nextDouble() * 0.3),
+          material: Surface(
+            color: 0xFF000000 | rnd.nextInt(0xFFFFFF),
+            clear: films[kind],
+            lit: kind != 2,
+            doubleSided: i % 3 == 0,
+          ),
+          position: Vector3(
+            (rnd.nextDouble() * 8 - 4) * (apart ? 3 : 1),
+            rnd.nextDouble() * 2.5,
+            4.6 - rnd.nextDouble() * 12,
+          ),
+        ),
+      );
+    }
+    scene.root.add(
+      Node(
+        mesh: planeMesh(30, 30, split: 6),
+        material: Surface(color: 0xFF707860),
+        layer: -1,
+      ),
+    );
+    return scene;
+  }
+
+  test('see-through runs drawn together: the same picture to the last '
+      'pixel, in far fewer draws', () async {
+    if (!await GpuRenderer.prepare()) {
+      markTestSkipped('no Flutter GPU here');
+      return;
+    }
+    final scene = seeThrough(20, apart: true);
+    final cam = Camera(fov: 60)
+      ..position = Vector3(0, 1.4, 4)
+      ..pitch = -0.1;
+    addTearDown(() => GpuRenderer.mergeClear = true);
+    for (final sky in [0xFF202830, 0x00000000]) {
+      scene.sky = sky;
+      for (final o in [const RenderOptions(), RenderOptions.clean]) {
+        for (final yaw in [0.0, 0.7, 2.4]) {
+          cam.yaw = yaw;
+          final r = GpuRenderer();
+          GpuRenderer.mergeClear = false;
+          final a = await _pixels(r, scene, cam, o, w: 320, h: 240);
+          final (calls, tris) = (r.stats.drawCalls, r.stats.triangles);
+          GpuRenderer.mergeClear = true;
+          final b = await _pixels(r, scene, cam, o, w: 320, h: 240);
+          expect(r.stats.triangles, tris);
+          // ignore: avoid_print
+          print('see-through: $calls draws -> ${r.stats.drawCalls}');
+          expect(r.stats.drawCalls, lessThan(calls * 0.7));
+          var off = 0, most = 0;
+          for (var i = 0; i < a.length; i++) {
+            final d = (a[i] - b[i]).abs();
+            if (d > 0) off++;
+            most = math.max(most, d);
+          }
+          expect(off, 0, reason: 'yaw $yaw: $off differ, by up to $most');
+          r.dispose();
+        }
+      }
+    }
+  });
+
+  test('a frame with megabytes of passing data: its memory is used '
+      'again, not added to', () async {
+    if (!await GpuRenderer.prepare()) {
+      markTestSkipped('no Flutter GPU here');
+      return;
+    }
+    // Skinned tubes that never hold still pass their corners each frame.
+    final scene = Scene(sky: 0xFF202020);
+    final arms = [
+      for (var i = 0; i < 24; i++) _bendingTube(rings: 60, segments: 30),
+    ];
+    for (final (arm, _) in arms) {
+      scene.root.add(arm);
+    }
+    final cam = Camera(fov: 50)..position = Vector3(0, 0.9, 4);
+    final r = GpuRenderer();
+    var early = 0;
+    for (var f = 0; f < 60; f++) {
+      for (final (_, clip) in arms) {
+        clip.apply(0.01 * f);
+      }
+      // (On screen: a picture taken apart keeps corners of its own.)
+      await _pixels(r, scene, cam, const RenderOptions());
+      if (f == 9) early = r.frameBytes;
+    }
+    // ignore: avoid_print
+    print('passing data held: $early after 10 frames, ${r.frameBytes} at 60');
+    expect(early, greaterThan(8 << 20), reason: 'over a block a frame');
+    expect(r.frameBytes, early);
+    // Little to pass: the blocks no longer needed are let go.
+    scene.root.children.clear();
+    for (var f = 0; f < 600; f++) {
+      await _pixels(r, scene, cam, const RenderOptions(), w: 16, h: 12);
+    }
+    expect(r.frameBytes, lessThan(early ~/ 2));
+    r.dispose();
+  });
+
   test('depthBias: a flat piece on a surface wins on the GPU too', () async {
     if (!await GpuRenderer.prepare()) {
       markTestSkipped('no Flutter GPU here');
