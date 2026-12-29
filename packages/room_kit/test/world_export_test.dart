@@ -5,7 +5,6 @@
 // tile with another time's file on it is that time's whole file, value
 // for value; each picture is in the folder once and every tile finds
 // its own; the banks are only on the world's outside.
-import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
