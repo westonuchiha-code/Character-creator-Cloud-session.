@@ -944,6 +944,33 @@ void fitClimb(String id, Character c, AnimationClip clip) {
     clip.channels.add(Channel(node, AnimPath.rotation, keyed.times, values));
   }
 
+  // (an arm keyed anew on its own, as with a vape wand in the hand: all
+  // the limbs get the same keys, the closest there are)
+  final limbs = [
+    for (final ch in _chains.values)
+      for (final name in [ch.$2, ch.$3, ch.$4]) ?rot(name),
+  ];
+  final most = limbs.reduce((a, b) => b.times.length > a.times.length ? b : a);
+  if (limbs.any((ch) => ch.times.length != most.times.length)) {
+    final turns = {for (final ch in limbs) ch: <double>[]};
+    final q = [0.0, 0.0, 0.0, 0.0];
+    for (final t in most.times) {
+      for (final ch in limbs) {
+        ch.sample(t, q);
+        turns[ch]!.addAll(q);
+      }
+    }
+    for (final ch in limbs) {
+      if (ch.times.length == most.times.length) continue;
+      clip.channels[clip.channels.indexOf(ch)] = Channel(
+        ch.target,
+        AnimPath.rotation,
+        most.times,
+        Float32List.fromList(turns[ch]!),
+      );
+    }
+  }
+
   final hips = j['hips']!;
   final was = {for (final e in j.entries) e.key: e.value.rotation.clone()};
   final at = hips.position.clone();
