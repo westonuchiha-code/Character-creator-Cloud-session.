@@ -53,6 +53,9 @@ class TouchSpec {
 
 const _press = ['normal', 'pressed'];
 
+/// Those a mouse or a menu's cursor may stop on too.
+const _sign = ['normal', 'hover', 'pressed'];
+
 const touchSpecs = <TouchSpec>[
   TouchSpec(
     'touch_steer',
@@ -119,12 +122,22 @@ const touchSpecs = <TouchSpec>[
   TouchSpec(
     'touch_reset',
     'Back on the road',
-    44,
-    44,
-    _press,
+    48,
+    48,
+    _sign,
     icon: 'reset',
     thumb: 'none',
     use: 'Puts a stuck or lost car back on the road.',
+  ),
+  TouchSpec(
+    'touch_change_car',
+    'Change car',
+    48,
+    48,
+    _sign,
+    icon: 'change_car',
+    thumb: 'none',
+    use: 'Opens the choice of cars, or takes the next one.',
   ),
   TouchSpec(
     'touch_pause',
@@ -359,6 +372,20 @@ final _icons = <String, List<_S>>{
     _S.poly([-1.5, -3.4, 1.5, -3.4, 4.2, 5.6, -4.2, 5.6]),
     _S.poly([-0.4, -2.4, 0.4, -2.4, 0.55, -0.2, -0.55, -0.2], cut: true),
     _S.poly([-0.6, 1.4, 0.6, 1.4, 0.8, 4.2, -0.8, 4.2], cut: true),
+  ],
+  'change_car': const [
+    _S.line(1.7, [-6.6, -7.4, 3.4, -7.4]),
+    _S.poly([3, -10.4, 7.8, -7.4, 3, -4.4]),
+    _S.poly([
+      -8.8, 3.6, -8.8, 0.4, -5.8, -0.4, -3.4, -3.6, 2.4, -3.6, 5.4, -0.4, //
+      8.8, 0.6, 8.8, 3.6,
+    ]),
+    _S.poly([-3.9, -0.5, -2.6, -2.4, -0.7, -2.4, -0.7, -0.5], cut: true),
+    _S.poly([0.7, -0.5, 0.7, -2.4, 1.8, -2.4, 3.5, -0.5], cut: true),
+    _S.disc([-4.8, 3.6, 2.1]),
+    _S.disc([4.8, 3.6, 2.1]),
+    _S.line(1.7, [6.6, 8, -3.4, 8]),
+    _S.poly([-3, 5, -7.8, 8, -3, 11]),
   ],
   'pause': const [
     _S.poly([-6, -7.4, -2, -7.4, -2, 7.4, -6, 7.4]),

@@ -5251,11 +5251,13 @@ Groups (LB/RB flip them):
   which-button diamond, L and R shoulder buttons and triggers, a d-pad,
   a stick, a small pill button; key caps A-Z and 0-9, arrow keys and a
   blank wide key.
+  **Start** and **Select** have their own marks (a triangle, two squares).
 - **Numbers**: damage (white), critical (yellow to orange), heal (green),
   MP (blue), poison (violet) and guard (steel) digits with + - %, small
   HUD and menu digits, the words MISS, GUARD, WEAK and CRITICAL, and a
   yellow and a red burst to put behind a big hit.
-- **Icons**: menu commands (attack, magic, skills, items, defend, run,
+- **Icons**: menu commands (information, my saved things, attack, magic,
+  skills, items, defend, run,
   equip, status, save, map, settings, party, back, close, confirm, talk,
   look, use, get in, get out), a mail envelope (closed, open), and buy,
   sell and money for a shop; and for games with vehicles and guns: drive,
@@ -5345,7 +5347,7 @@ chips, a thick ring gauge), **Retro Pixel** (pixel art: leaning plates,
 block numerals), **TV Broadcast** (dark slabs, white name boxes, a timing
 tower), **Angular Sport** (red slashed blocks, a red disc gauge, dotted
 bars) and **Trip Computer** (grey-green liquid-crystal screens, bar
-digits). Every style has the same 52 kinds of piece: speedometer,
+digits). Every style has the same 53 kinds of piece: speedometer,
 tachometer, speed and gear readouts, shift lights, race position,
 running order, lap counter, times, sectors, progress, boost, fuel,
 temperature, damage, four kinds of map and their markers, countdown,
@@ -5354,12 +5356,13 @@ pop-ups, objectives, and the style's own digits and lettering.
 
 **Touch controls.** Every style also has the controls a game on a phone
 needs, drawn to match and see-through: a steering pad with its knob, gas,
-brake and reverse, drift, boost (empty, ready, pressed), back on the road
-and pause; and for any other game a thumb stick, jump, attack, use and
+brake and reverse, drift, boost (empty, ready, pressed), back on the
+road, change car and pause; and for any other game a thumb stick, jump, attack, use and
 talk buttons and two blank ones for whatever else. They are at the end of
 the Racing HUD group, each with its let go and pressed pictures, and the
 style's layout already has a place for each under the right thumb, with
-the rest of the HUD moved out from under them.
+the rest of the HUD moved out from under them and clear of the car. There
+is a second set of places for a narrow screen like the Retroid's.
 
 On the Racing HUD the **Style** row names all ten: tap one, or press
 left and right to step through them (on the way through Retro Pixel,

@@ -11666,7 +11666,7 @@ The racing HUD (group `Racing HUD`, `packages/game_ui_kit`
 `racing_hud.dart`; master list 10m) comes in ten **styles**. A style is a
 whole look (its lettering, line weight, plates or none, glow, glass,
 dials or bars), not a colour theme, so two games made with different
-styles look like different games. Every style gives the same 52 **kinds**
+styles look like different games. Every style gives the same 53 **kinds**
 of piece with the same kind of game data, so a game takes one style, or
 mixes pieces of several on one screen.
 
@@ -11698,7 +11698,7 @@ folder per run) and is the file a game reads first
 | key | what |
 |---|---|
 | `format` | `"racing-hud/2"` |
-| `kinds` | the 52 kinds, each with one line saying what it tells the player: `digits_big`, `digits`, `text`, `speedo`, `tacho`, `speed_digital`, `gear`, `rev_lights`, `position`, `ordinal`, `leaderboard_row`, `lap`, `time`, `lap_row`, `sector`, `stat`, `progress`, `boost`, `fuel`, `temp`, `damage`, `map_flat`, `map_tilted`, `map_outline`, `map_line`, `map_player`, `map_rival`, `map_checkpoint`, `countdown`, `start_lights`, `wrong_way`, `final_lap`, `finish`, `popup_money`, `popup_rep`, `objective`, and the 16 `touch_*` (Touch controls, below) |
+| `kinds` | the 53 kinds, each with one line saying what it tells the player: `digits_big`, `digits`, `text`, `speedo`, `tacho`, `speed_digital`, `gear`, `rev_lights`, `position`, `ordinal`, `leaderboard_row`, `lap`, `time`, `lap_row`, `sector`, `stat`, `progress`, `boost`, `fuel`, `temp`, `damage`, `map_flat`, `map_tilted`, `map_outline`, `map_line`, `map_player`, `map_rival`, `map_checkpoint`, `countdown`, `start_lights`, `wrong_way`, `final_lap`, `finish`, `popup_money`, `popup_rep`, `objective`, and the 17 `touch_*` (Touch controls, below) |
 | `themes` | Retro Pixel's themes: `id`, `name` |
 | `placing` | how layouts are read: `anchor`, `units`, `mixing`, `perPiece`, `touch` (below) |
 | `styles` | one entry a style: `id`, `name`, `about`, `designHeight` (720, or 240 for `retro`), `themes` (`["own"]` for the smooth ones), `file` (how its file names are made), `pieces`, `layout` |
@@ -11717,7 +11717,8 @@ folder per run) and is the file a game reads first
 | `show` | shown or hidden |
 | `frame` | which frame (variant) to show, when it matters (e.g. `time`, `kmh`, `round`) |
 | `rows` | how many rows of a list piece (`leaderboard_row`) to stack |
-| `withTouch` | (pieces that would lie under a thumb) the `anchor`, `offset` and `scale` to use instead while the touch controls are shown |
+| `withTouch` | (pieces a thumb would cover, or that would then cover the car) the `anchor`, `offset` and `scale` to use instead while the touch controls are shown |
+| `withTouchNarrow` | the same for a narrow screen (a handheld, a tablet), on every line, the controls too |
 | `touch` | (touch controls only) `set`, `thumb`, `spare` (below); these lines have `show: false` |
 
 A game may change `offset`, `scale`, `opacity` and `show` of every line
@@ -11785,7 +11786,8 @@ phone screen held sideways, 390 high:
 | `touch_brake` | 88 | `normal`, `pressed` | stop, then back up |
 | `touch_drift` | 88 | `normal`, `pressed` | drift |
 | `touch_boost` | 88 | `empty`, `ready`, `pressed` | nitro |
-| `touch_reset` | 44 | `normal`, `pressed` | back on the road |
+| `touch_reset` | 48 | `normal`, `hover`, `pressed` | back on the road |
+| `touch_change_car` | 48 | `normal`, `hover`, `pressed` | change car |
 | `touch_pause` | 44 | `normal`, `pressed` | pause |
 | `touch_stick`, `touch_stick_knob` | 132, 60 | `normal`, `held` | thumb stick: base and knob |
 | `touch_jump`, `touch_attack` | 88 | `normal`, `pressed` | |
@@ -11810,13 +11812,22 @@ in words how a piece is used, and `hud.touch` has:
 In a style's `layout` they are the lines with `touch`, all `show: false`.
 On a touch screen a game shows those whose `touch.set` is its own
 (`racing` or `action`) or `any`, leaves the `spare` ones (the blank
-buttons) until it needs them, and puts every other line that has
-`withTouch` there. The places are for a screen 390 points high and at
-least 844 wide; nothing of the style then lies under a thumb. For a
+buttons and change car) until it needs them, and puts every other line
+that has `withTouch` there. Those places are for a screen 390 points high
+and at least 844 wide (a phone held sideways). On a narrower one, down to
+450 (a Retroid is 450 x 390, a tablet about 520), use `withTouchNarrow`
+of every line instead: the controls are 0.8 of their size and the pieces
+a little smaller, Retro Pixel at 2/3 (three pixels a dot on 1080 lines).
+In both nothing of the style lies under a thumb or over a car seen from
+behind (the middle 190 points, 190 to 342 down). `hover` is for a mouse
+or a menu's cursor; a touch screen never needs it. For a
 left-handed player swap Left and Right in `anchor` and turn the sign of
 the first `offset`. Checked by
 `packages/game_ui_kit/test/touch_controls_test.dart` (every style, every
 control and state, sizes, see-through, and no overlaps, from the files).
+
+**Times.** The `time` piece's frames: `time`, `best`, `lap` (this lap),
+`last` (the last lap), and in the smooth styles `gap` and `sector`.
 
 Checked by `packages/game_ui_kit/test/racing_styles_test.dart` (the
 whole kit exported, then every style's pieces, slots, glyph sets, gauges
@@ -11831,8 +11842,13 @@ Two groups at the end of the Game UI page, exported the same way.
 
 **More command icons** (group Icons, 16 x 16, own colours):
 `icon_talk`, `icon_look`, `icon_use`, `icon_get_in`, `icon_get_out`,
-beside the older `icon_attack`, `icon_items`, `icon_defend`, `icon_run`,
+`icon_about` (information, about this game), `icon_saved` (a folder: my
+saved things), beside the older `icon_attack`, `icon_items`, `icon_defend`, `icon_run`,
 `icon_equip`, `icon_save`. `icon_mail` is two frames: `closed`, `open`.
+
+**Start and Select** (group Prompts, 23 x 13, frames `up`, `pressed`):
+`start_button` (a triangle) and `select_button` (two squares), told apart
+without words; `pill` is the plain one.
 
 **Item kinds** (group Item kinds, 16 x 16, own colours), one per kind of
 thing in a bag or shop list: `item_medicine`, `item_food`, `item_drink`,

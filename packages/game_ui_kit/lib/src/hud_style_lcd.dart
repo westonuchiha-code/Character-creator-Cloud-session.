@@ -265,6 +265,8 @@ class LcdStyle extends SmoothStyle {
   double get touchEase => 0;
   @override
   int touchInk(TouchBox b) => b.lit ? 0xFFC2CCA8 : dark;
+  @override
+  int touchHover(TouchBox b) => 0xFFF2F8DC;
 
   /// A key with a little screen in it: the glass goes dark when pressed.
   @override

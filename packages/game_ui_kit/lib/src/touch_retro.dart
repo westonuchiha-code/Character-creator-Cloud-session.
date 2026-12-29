@@ -21,7 +21,7 @@ Px _plate(HudLook l, int w, int h, String kind, String state) {
   final p = Px(w, h);
   final lit = state == 'pressed' || state == 'held';
   final off = state == 'empty';
-  final r = h / 2, rim = h < 30 ? 2.0 : 3.0;
+  final r = h / 2, rim = h <= 30 ? 2.0 : 3.0;
   final glow = kind == 'touch_boost' ? l.cool : l.pop;
   for (var y = 0; y < h; y++) {
     for (var x = 0; x < w; x++) {
@@ -37,7 +37,11 @@ Px _plate(HudLook l, int w, int h, String kind, String state) {
       if (d < 1 || (d >= rim + 1 && d < rim + 2)) {
         c = l.ink;
       } else if (d < rim + 1) {
-        final ramp = state == 'ready' ? l.cool : (off ? l.t.grey : l.rim);
+        final ramp = state == 'ready'
+            ? l.cool
+            : state == 'hover'
+            ? l.pop
+            : (off ? l.t.grey : l.rim);
         c = n > 0.55
             ? ramp[3]
             : n > 0.05
@@ -61,6 +65,35 @@ Px _plate(HudLook l, int w, int h, String kind, String state) {
 
 /// Picture [icon] [s] dots across, one colour, no soft edges.
 Px _icon(String icon, int s) {
+  // (Too fine to come out of the lines at this size.)
+  if (icon == 'change_car') {
+    final p = Px(17, 17);
+    p.stamp(
+      const [
+        '..........#......',
+        '..........##.....',
+        '...##########....',
+        '..........##.....',
+        '..........#......',
+        '.................',
+        '.....#####.......',
+        '....#..#..#......',
+        '..############...',
+        '.##############..',
+        '.##.########.##..',
+        '...##......##....',
+        '.....#...........',
+        '....##...........',
+        '...##########....',
+        '....##...........',
+        '.....#...........',
+      ],
+      const {'#': 0xFFFFFFFF},
+      0,
+      0,
+    );
+    return p;
+  }
   final g = Vg(s + 4, s + 4);
   touchIcon(
     g,
@@ -121,7 +154,7 @@ Px _art(HudLook l, TouchSpec spec, String state) {
     return p;
   }
   if (spec.icon case final icon?) {
-    put(icon, (h * (h < 30 ? 0.58 : 0.54)).round(), cx, cy, lit);
+    put(icon, (h * (h <= 30 ? 0.6 : 0.54)).round(), cx, cy, lit);
   } else if (spec.kind == 'touch_steer_knob') {
     for (final k in const [-1, 0, 1]) {
       final x = (cx + k * 5).round(), t = k == 0 ? 6 : 4;

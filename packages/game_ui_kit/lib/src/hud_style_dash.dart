@@ -289,12 +289,13 @@ class DashStyle extends SmoothStyle {
 
   @override
   List<Map<String, Object?>> layout() => [
-    at('speedo', 'bottom', -180, -4),
-    at('tacho', 'bottom', 180, -4),
-    at('speed_digital', 'bottom', 0, -150),
-    at('gear', 'bottom', 0, -96),
-    at('fuel', 'bottom', 0, -52),
-    at('temp', 'bottom', 0, -18),
+    // (The dials in the corners: a car seen from behind is in the middle.)
+    at('speedo', 'bottomLeft', 14, -4),
+    at('tacho', 'bottomRight', -14, -4),
+    at('speed_digital', 'bottom', -32, -14),
+    at('gear', 'bottom', 70, -14),
+    at('fuel', 'topLeft', 30, 214),
+    at('temp', 'topLeft', 30, 250),
     at('position', 'topLeft', 30, 26),
     at('lap', 'topLeft', 130, 26),
     at('time', 'topLeft', 30, 100, frame: 'time'),

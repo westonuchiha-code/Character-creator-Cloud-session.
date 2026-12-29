@@ -321,6 +321,9 @@ abstract class SmoothStyle extends HudStyle {
   /// The colour of the picture on touch button [b].
   int touchInk(TouchBox b) => ink;
 
+  /// The rim of a button a cursor is on.
+  int touchHover(TouchBox b) => touchInk(b);
+
   /// Touch pictures drawn as thin outlines (else filled).
   bool get touchLines => false;
 
@@ -885,13 +888,15 @@ abstract class SmoothStyle extends HudStyle {
       ),
       plate(
         'time',
-        'A time: the race, the best lap, this lap, the gap, a sector',
+        'A time: the race, the best lap, this lap, the gap, a sector, '
+            'the last lap',
         [
           variant('time', label: 'TIME'),
           variant('best', label: 'BEST', state: 'accent'),
           variant('lap', label: 'LAP'),
           variant('gap', label: 'GAP'),
           variant('sector', label: 'SECTOR'),
+          variant('last', label: 'LAST'),
         ],
         [field('time', 'mid', '1:17.42', 'right')],
       ),

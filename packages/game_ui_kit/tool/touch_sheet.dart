@@ -61,7 +61,13 @@ List<HudPiece> piecesOf(HudStyle s) => [
 /// A phone screen of style [s] from its line of racing_hud.json, [k] dots
 /// a dot of the style: the race, and the touch controls of [set], some
 /// under a thumb ([held]: a kind's frame).
-Px phone(HudStyle s, Px bg, double k, Map<String, String> held) {
+Px phone(
+  HudStyle s,
+  Px bg,
+  double k,
+  Map<String, String> held, {
+  bool narrow = false,
+}) {
   final o = bg.copy();
   final all = {for (final p in piecesOf(s)) p.id: p};
   final shower = s is SmoothStyle ? hud.Shower(s) : null;
@@ -74,7 +80,11 @@ Px phone(HudStyle s, Px bg, double k, Map<String, String> held) {
     if (touch != null && touch['set'] == 'action') continue;
     if (touch != null && touch['spare'] == true) continue;
     if (touch == null && l['show'] != true) continue;
-    final at = {...l, ...?(l['withTouch'] as Map?)};
+    final at = {
+      ...l,
+      ...?(l[narrow ? 'withTouchNarrow' : 'withTouch'] as Map?),
+    };
+    if (touch == null && at['show'] != true) continue;
     final p = all[l['id']]!;
     Px px;
     if (touch != null || shower == null) {
@@ -143,27 +153,62 @@ Px strip(HudStyle s, int w, int h) {
   put('touch_jump', 1);
   put('touch_boost', 0);
   put('touch_drift', 1);
+  put('touch_reset', 1);
+  for (var k = 0; k < 3; k++) {
+    put('touch_change_car', k);
+  }
   return o;
+}
+
+/// The car a race is seen from behind, where the layouts expect it.
+void car(Px o) {
+  final u = o.h / touchScreenHigh, g = Vg(o.w, o.h), cx = o.w / 2;
+  void box(num x, num y, num w, num h, int c, num r) =>
+      g.rect(cx + x * u, y * u, w * u, h * u, solid(c), r: r * u);
+  box(-80, 316, 34, 24, 0xFF17171C, 5);
+  box(46, 316, 34, 24, 0xFF17171C, 5);
+  g.poly([
+    for (final (x, y) in const [
+      (-52, 200), (52, 200), (66, 246), (-66, 246), //
+    ]) ...[cx + x * u, y * u],
+  ], solid(0xFF2A3440));
+  box(-56, 194, 112, 9, 0xFFC8662A, 4);
+  box(-82, 242, 164, 84, 0xFFE07A34, 12);
+  box(-74, 258, 34, 16, 0xFFB01E28, 5);
+  box(40, 258, 34, 16, 0xFFB01E28, 5);
+  box(-80, 302, 160, 18, 0xFF5A3420, 5);
+  hudBlit(o, g.toPx(), 0, 0);
 }
 
 void main(List<String> args) {
   final out = args.first;
   final only = args.skip(1).toList();
   Directory(out).createSync(recursive: true);
+  const held = {
+    'touch_steer': 'left',
+    'touch_gas': 'pressed',
+    'touch_boost': 'ready',
+  };
   for (final s in racingStyles) {
     if (only.isNotEmpty && !only.contains(s.id)) continue;
-    final high = 720, w = high * touchScreenWide ~/ touchScreenHigh;
-    final screen = phone(
-      s,
-      road(w, high, dusk: s is SmoothStyle && s.dusk),
-      high / s.designHeight,
-      const {
-        'touch_steer': 'left',
-        'touch_gas': 'pressed',
-        'touch_boost': 'ready',
-      },
-    );
+    const high = 720, gap = 12;
+    final screens = [
+      for (final (points, narrow) in const [
+        (touchScreenWide, false),
+        (touchNarrowWide, true),
+      ])
+        () {
+          final bg = road(
+            high * points ~/ touchScreenHigh,
+            high,
+            dusk: s is SmoothStyle && s.dusk,
+          );
+          car(bg);
+          return phone(s, bg, high / s.designHeight, held, narrow: narrow);
+        }(),
+    ];
     const label = StrokeFont(weight: 0.12, width: 0.56, round: 0.4);
+    final w = screens[0].w + gap + screens[1].w;
     final row = strip(s, w, 150);
     final o = Px(w, 44 + high + row.h);
     for (var i = 0; i < o.px.length; i++) {
@@ -172,7 +217,8 @@ void main(List<String> args) {
     final t = Vg(w, 44);
     label.draw(t, s.name.toUpperCase(), 12, 12, 20, solid(0xFFFFFFFF));
     hudBlit(o, t.toPx(), 0, 0);
-    hudBlit(o, screen, 0, 44);
+    hudBlit(o, screens[0], 0, 44);
+    hudBlit(o, screens[1], screens[0].w + gap, 44);
     hudBlit(o, row, 0, 44 + high);
     File('$out/${s.id}.png').writeAsBytesSync(pngOf(o));
   }

@@ -34,4 +34,5 @@ export 'src/screens.dart';
 export 'src/theme.dart';
 export 'src/touch_controls.dart' hide touchIcon;
 export 'src/touch_layout.dart';
+export 'src/touch_layout_data.dart' show TouchPlace;
 export 'src/windows.dart';

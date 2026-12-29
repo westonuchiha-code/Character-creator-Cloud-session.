@@ -37,7 +37,7 @@ const hudKinds = <String, String>{
   'ordinal': 'ST, ND, RD, TH',
   'leaderboard_row': 'A row of the running order: place, name, gap',
   'lap': 'Lap counter',
-  'time': 'Race, best, lap, gap and sector times',
+  'time': 'Race, best, lap, last lap, gap and sector times',
   'lap_row': 'A row of a list of lap times',
   'sector': 'Sector marks',
   'stat': 'Progress %, distance, time left, drift score, drift distance',
@@ -69,6 +69,7 @@ const hudKinds = <String, String>{
   'touch_drift': 'Touch: drift',
   'touch_boost': 'Touch: boost',
   'touch_reset': 'Touch: back on the road',
+  'touch_change_car': 'Touch: change car',
   'touch_pause': 'Touch: pause',
   'touch_stick': 'Touch: thumb stick, its base',
   'touch_stick_knob': 'Touch: thumb stick, its knob',
@@ -253,11 +254,13 @@ Map<String, Object?> racingHudIndex() => {
     'touch':
         'Lines with "touch" are for a phone and hidden: on a touch screen '
         'show those of the "set" the game needs ("racing" or "action") and '
-        'of "any", then put every other line that has "withTouch" there '
-        'instead, so no thumb covers it. "thumb" is the side they lie on '
-        '(mirror the offsets for a left-handed player); "spare" ones are '
-        'blank, for whatever else a game needs. Sizes are for a screen '
-        '$touchScreenHigh points high and at least $touchScreenWide wide.',
+        'of "any", but the "spare" ones only when the game has a use for '
+        'them, and put every line that has "withTouch" there instead, so no '
+        'thumb and no car in the middle is covered. On a screen narrower '
+        'than $touchScreenWide points for its $touchScreenHigh high (down to '
+        '$touchNarrowWide: a handheld, a tablet) use "withTouchNarrow" of '
+        'every line, the controls too. "thumb" is the side they lie on '
+        '(mirror anchor and offset for a left-handed player).',
   },
   'styles': [
     for (final s in racingStyles)

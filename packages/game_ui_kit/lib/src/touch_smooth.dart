@@ -164,5 +164,26 @@ Px _draw(SmoothStyle s, TouchSpec spec, TouchBox b, int fw, int fh) {
       g.arc(b.cx, b.cy, b.r * 0.42, b.u * 1.8, ink);
     }
   }
+  if (b.state == 'hover') {
+    // A thick bright rim just inside the edge.
+    final plate = Vg(fw, fh);
+    s.touchPlate(plate, b.as('normal'));
+    final shape = Vg(fw, fh), rim = Vg(fw, fh);
+    for (var i = 3; i < g.d.length; i += 4) {
+      shape.d[i] = (plate.d[i] * 20).clamp(0.0, 1.0);
+    }
+    final near = shape.blurred(b.u * 2.6);
+    final c = s.touchHover(b);
+    for (var i = 0; i < g.d.length; i += 4) {
+      final k =
+          shape.d[i + 3] * ((0.93 - near.d[i + 3]) / 0.08).clamp(0.0, 1.0);
+      if (k <= 0) continue;
+      rim.d[i] = (c >> 16 & 255) / 255 * k;
+      rim.d[i + 1] = (c >> 8 & 255) / 255 * k;
+      rim.d[i + 2] = (c & 255) / 255 * k;
+      rim.d[i + 3] = k;
+    }
+    g.over(rim);
+  }
   return s.touchFinish(g);
 }

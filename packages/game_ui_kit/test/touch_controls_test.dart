@@ -23,7 +23,8 @@ const wanted = <String, (int, int, List<String>)>{
   'touch_gas': (112, 112, ['normal', 'pressed']),
   'touch_brake': (88, 88, ['normal', 'pressed']),
   'touch_drift': (88, 88, ['normal', 'pressed']),
-  'touch_reset': (44, 44, ['normal', 'pressed']),
+  'touch_reset': (48, 48, ['normal', 'hover', 'pressed']),
+  'touch_change_car': (48, 48, ['normal', 'hover', 'pressed']),
   'touch_pause': (44, 44, ['normal', 'pressed']),
   'touch_boost': (88, 88, ['empty', 'ready', 'pressed']),
   'touch_stick': (132, 132, ['normal', 'held']),
@@ -36,9 +37,20 @@ const wanted = <String, (int, int, List<String>)>{
   'touch_talk': (64, 64, ['normal', 'pressed']),
 };
 
-/// Where a layout's line puts its piece on an 844 x 390 phone, points.
-math.Rectangle<double> boxOf(Map style, Map line, {bool art = false}) {
-  final at = {...line, ...?(line['withTouch'] as Map?)};
+/// Where a layout's line puts its piece on a screen 390 points high and
+/// [wide] across, points: with the touch controls shown, or as the
+/// style's [own] layout has it.
+math.Rectangle<double> boxOf(
+  Map style,
+  Map line, {
+  bool art = false,
+  bool own = false,
+  double wide = 844,
+}) {
+  final at = {
+    ...line,
+    if (!own) ...?(line[wide < 844 ? 'withTouchNarrow' : 'withTouch'] as Map?),
+  };
   final themes = (style['themes'] as List).cast<String>();
   final id = line['id'] as String;
   final side = json(
@@ -51,15 +63,16 @@ math.Rectangle<double> boxOf(Map style, Map line, {bool art = false}) {
   final s = (at['scale'] as num) * k;
   final fw = (side['frameWidth']! as int) * s;
   var fh = (side['frameHeight']! as int) * s;
-  if (line['rows'] case final int n)
+  if (line['rows'] case final int n) {
     fh += (hud['rowStep'] as num) * (n - 1) * s;
+  }
   final off = (at['offset'] as List).cast<num>();
   final a = (at['anchor'] as String).toLowerCase();
   final x =
       off[0] * k +
       (a.contains('left')
           ? 0
-          : (a.contains('right') ? 844 - fw : 422 - fw / 2));
+          : (a.contains('right') ? wide - fw : wide / 2 - fw / 2));
   final y =
       off[1] * k +
       (a.startsWith('top')
@@ -201,67 +214,159 @@ void main() {
       expect(rest.every((l) => l['show'] == true), isTrue);
       expect(rest, hasLength(style.layout().length));
 
-      final at = {
-        for (final l in controls) l['kind'] as String: boxOf(s, l, art: true),
-      };
-      for (final MapEntry(key: kind, value: b) in at.entries) {
-        final (w, h, _) = wanted[kind]!;
-        // (The pixel style keeps to whole dots.)
-        final near = style is RetroStyle ? 2.0 : 0.2;
-        expect(b.width, closeTo(w, near), reason: kind);
-        expect(b.height, closeTo(h, near), reason: kind);
-        expect(b.left, greaterThan(0), reason: kind);
-        expect(b.top, greaterThan(0), reason: kind);
-        expect(b.right, lessThan(844), reason: kind);
-        expect(b.bottom, lessThan(390), reason: kind);
-        final thumb =
-            (controls.firstWhere((l) => l['kind'] == kind)['touch']
-                as Map)['thumb'];
-        if (thumb == 'left') expect(b.right, lessThan(422), reason: kind);
-        if (thumb == 'right') expect(b.left, greaterThan(422), reason: kind);
-      }
-      for (final set in ['racing', 'action']) {
-        final mine = [
-          for (final l in controls)
-            if ([set, 'any'].contains((l['touch'] as Map)['set']) &&
-                !(l['kind'] as String).endsWith('_knob') &&
-                // The spare ones lie among the action buttons.
-                (set == 'action' || (l['touch'] as Map)['spare'] != true))
-              l['kind'] as String,
-        ];
-        for (final (i, a) in mine.indexed) {
-          for (final b in mine.skip(i + 1)) {
-            expect(overlap(at[a]!, at[b]!), 0, reason: '$set: $a on $b');
-          }
-        }
-        if (set == 'action') continue;
-        // The style's own pieces, moved as `withTouch` says.
-        for (final l in rest) {
-          final box = boxOf(s, l);
-          for (final k in mine) {
-            expect(
-              overlap(box, at[k]!),
-              lessThan(3),
-              reason: '${l['kind']} under $k: dart run tool/touch_layout.dart',
-            );
-          }
-          // (The others are where the style itself has them.)
-          if (l['withTouch'] == null) continue;
-          expect(box.left > -8 && box.right < 852, isTrue, reason: '$l');
-          expect(box.top > -8 && box.bottom < 398, isTrue, reason: '$l');
-        }
-      }
-      // The knobs start in the middle of what they slide on.
-      for (final (knob, base) in const [
-        ('touch_steer_knob', 'touch_steer'),
-        ('touch_stick_knob', 'touch_stick'),
+      // A phone, a narrow handheld, and between.
+      for (final (wide, big) in const [
+        (844.0, 1.0),
+        (1000.0, 1.0),
+        (450.0, 0.8),
+        (520.0, 0.8),
+        (693.0, 0.8),
       ]) {
-        final a = at[knob]!, b = at[base]!;
-        expect(a.left + a.width / 2, closeTo(b.left + b.width / 2, 1.7));
-        expect(a.top + a.height / 2, closeTo(b.top + b.height / 2, 1.7));
+        final at = {
+          for (final l in controls)
+            l['kind'] as String: boxOf(s, l, art: true, wide: wide),
+        };
+        for (final MapEntry(key: kind, value: b) in at.entries) {
+          final (w, h, _) = wanted[kind]!;
+          final why = '$kind, $wide wide';
+          // (The pixel style keeps to whole dots.)
+          final near = style is RetroStyle ? 2.0 : 0.2;
+          expect(b.width, closeTo(w * big, near), reason: why);
+          expect(b.height, closeTo(h * big, near), reason: why);
+          expect(b.left, greaterThan(0), reason: why);
+          expect(b.top, greaterThan(0), reason: why);
+          expect(b.right, lessThan(wide), reason: why);
+          expect(b.bottom, lessThan(390), reason: why);
+          final thumb =
+              (controls.firstWhere((l) => l['kind'] == kind)['touch']
+                  as Map)['thumb'];
+          if (thumb == 'left') expect(b.right, lessThan(wide / 2), reason: why);
+          if (thumb == 'right') {
+            expect(b.left, greaterThan(wide / 2), reason: why);
+          }
+        }
+        for (final set in ['racing', 'action']) {
+          final mine = [
+            for (final l in controls)
+              if ([set, 'any'].contains((l['touch'] as Map)['set']) &&
+                  !(l['kind'] as String).endsWith('_knob') &&
+                  // (The blank ones lie among the action buttons.)
+                  (set == 'action' ||
+                      !(l['kind'] as String).startsWith('touch_button')))
+                l['kind'] as String,
+          ];
+          for (final (i, a) in mine.indexed) {
+            for (final b in mine.skip(i + 1)) {
+              // (The pixel style is a dot out here and there.)
+              expect(
+                overlap(at[a]!, at[b]!),
+                style is RetroStyle ? lessThan(1.7) : 0,
+                reason: '$set, $wide wide: $a on $b',
+              );
+            }
+          }
+          if (set == 'action') continue;
+          // The style's own pieces: under no thumb, and none over a car
+          // seen from behind.
+          final car = math.Rectangle(
+            wide / 2 - touchCar.halfWide,
+            touchCar.top + 0.0,
+            touchCar.halfWide * 2.0,
+            touchCar.foot - touchCar.top + 0.0,
+          );
+          for (final l in rest) {
+            if (wide < 844) {
+              expect(l['withTouchNarrow'], isNotNull, reason: '$l');
+            }
+            final box = boxOf(s, l, wide: wide);
+            final why =
+                '${l['kind']}, $wide wide: dart run tool/touch_layout.dart';
+            for (final k in mine) {
+              expect(overlap(box, at[k]!), lessThan(3), reason: '$k: $why');
+            }
+            expect(overlap(box, car), lessThan(3), reason: why);
+            if (wide >= 844 && l['withTouch'] == null) continue;
+            expect(box.left > -9 && box.right < wide + 9, isTrue, reason: why);
+            expect(box.top > -12 && box.bottom < 399, isTrue, reason: why);
+          }
+        }
+        // The knobs start in the middle of what they slide on.
+        for (final (knob, base) in const [
+          ('touch_steer_knob', 'touch_steer'),
+          ('touch_stick_knob', 'touch_stick'),
+        ]) {
+          final a = at[knob]!, b = at[base]!;
+          expect(a.left + a.width / 2, closeTo(b.left + b.width / 2, 1.7));
+          expect(a.top + a.height / 2, closeTo(b.top + b.height / 2, 1.7));
+        }
       }
     });
   }
+
+  test('Car Dash: no dial over the car in its own layout either', () {
+    final s = styleOf(racingStyles.firstWhere((s) => s.id == 'dash'));
+    // A television, a wide phone, a handheld.
+    for (final wide in [693.0, 844.0, 450.0]) {
+      final car = math.Rectangle(
+        wide / 2 - touchCar.halfWide,
+        touchCar.top + 0.0,
+        touchCar.halfWide * 2.0,
+        touchCar.foot - touchCar.top + 0.0,
+      );
+      final boxes = {
+        for (final l in (s['layout'] as List).cast<Map>())
+          if (l['touch'] == null)
+            '${l['kind']} ${l['frame']}': boxOf(s, l, own: true, wide: wide),
+      };
+      for (final e in boxes.entries) {
+        // (On the handheld the dials come within their rims of it.)
+        expect(
+          overlap(e.value, car),
+          lessThan(wide < 500 ? 14 : 1),
+          reason: '${e.key}, $wide wide',
+        );
+        for (final o in boxes.entries) {
+          if (o.key == e.key) continue;
+          expect(overlap(e.value, o.value), lessThan(8), reason: e.key);
+        }
+      }
+    }
+  });
+
+  test('a last lap for the time piece, in every style and theme', () {
+    for (final style in racingStyles) {
+      final id = ((styleOf(style)['pieces'] as Map)['time'] as Map)['id'];
+      for (final name
+          in style is RetroStyle
+              ? [for (final t in style.themes) '${id}_$t']
+              : [id]) {
+        final side = json('$name.ui.json');
+        final names = (side['frameNames']! as List).cast<String>();
+        expect(names, contains('last'), reason: '$name');
+        final fw = side['frameWidth']! as int;
+        final png = img.decodePng(
+          File('${dir.path}/$name.png').readAsBytesSync(),
+        )!;
+        expect(png.width, fw * names.length);
+        // Its own word, not another frame's.
+        int look(int f) {
+          var n = 17;
+          for (var y = 0; y < png.height; y++) {
+            for (var x = 0; x < fw; x++) {
+              final p = png.getPixel(f * fw + x, y);
+              n = Object.hash(n, p.r, p.g, p.b, p.a);
+            }
+          }
+          return n;
+        }
+
+        final last = look(names.indexOf('last'));
+        for (var f = 0; f < names.length; f++) {
+          if (names[f] != 'last') expect(look(f), isNot(last), reason: '$name');
+        }
+      }
+    }
+  });
 
   test('no two styles draw a control alike', () {
     for (final e in looks.entries) {

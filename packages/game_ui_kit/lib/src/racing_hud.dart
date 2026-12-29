@@ -707,14 +707,19 @@ List<UiPiece> racingThemedPieces(UiTheme t) {
   }
 
   // Timers.
-  const timeLabels = ['TIME', 'BEST', 'LAP'];
+  const timeLabels = ['TIME', 'BEST', 'LAP', 'LAST'];
   Px time(int k) {
     final g = _tag(
       l,
       128,
       21,
       tab: 37,
-      tabRamp: k == 1 ? l.cool : (k == 2 ? l.rim : l.pop),
+      tabRamp: switch (k) {
+        1 => l.cool,
+        2 => l.rim,
+        3 => t.grey,
+        _ => l.pop,
+      },
     );
     g.onTab(textPx(timeLabels[k], 'comic', l.ink));
     return g.px;
@@ -968,10 +973,10 @@ List<UiPiece> racingThemedPieces(UiTheme t) {
     HudPiece(
       id: 'race_time_plate',
       theme: t,
-      frames: [for (var k = 0; k < 3; k++) _done(time(k), l)],
+      frames: [for (var k = 0; k < 4; k++) _done(time(k), l)],
       kind: UiKind.variants,
-      frameNames: const ['time', 'best', 'lap'],
-      about: 'Timer plate: race time, best lap or this lap',
+      frameNames: const ['time', 'best', 'lap', 'last'],
+      about: 'Timer plate: race time, best lap, this lap or the last lap',
       hud: {
         'slots': [
           {
