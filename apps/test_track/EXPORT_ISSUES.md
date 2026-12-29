@@ -118,7 +118,22 @@ creators: these are fixed at the root there. Newest first.
     see-through meshes being sent had been thousands of runs more), and
     `WorldBudgets.clearTriangles` / `frameDraws` can hold see-through pieces down; both
     are switched off, because they cost looks.
+    FIXED the same day in engine3d (4d1a8cfa: a frame's passing data reuses its memory;
+    see-through triangles drawn together). Measured after it, drawn, every frame read
+    back: the real Town streets folder, 3.2 km at night, by day and with the clock
+    running: 546, 545 and 625 MB in use at the end against 533, 534 and 575 after the
+    first leg, at most 525 draws a frame.
 25. **A world tile says `kind: "worldTile"`** (room_kit's WORLD_FORMAT.md says so; the
     game's copy did not): the game's reader took only `room` and refused the first real
     tile. It takes both now. Nothing else in a real folder (Town streets, 32 m tiles,
     every time) needed a change.
+26. **The background workers stop the frame now and then** (Dart, not an export): the
+    tile workers are isolates of the game's own group, so they share its memory
+    collector, and a collection started by a worker that is reading a tile stops the UI
+    thread too. In the real app (Linux, profile build, 4 cores, not drawn) the game's own
+    work in a frame is 0.5 ms on average and 4.3 ms at the 99th of a hundred, but 33
+    frames of 10,056 took over 16.7 ms and the longest 56 ms; which part of the frame it
+    lands in changes from run to run (making nodes, mixing colours), and frames with no
+    tile on its way never show it (the colours alone: 2.8 ms at most). Lighter tiles make
+    less rubbish in the workers; a worker in a group of its own is not to be had in
+    Flutter today.
