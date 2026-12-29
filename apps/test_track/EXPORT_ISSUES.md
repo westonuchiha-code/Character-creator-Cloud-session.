@@ -127,10 +127,11 @@ creators: these are fixed at the root there. Newest first.
     game's copy did not): the game's reader took only `room` and refused the first real
     tile. It takes both now. Nothing else in a real folder (Town streets, 32 m tiles,
     every time) needed a change.
-26. **The background workers stop the frame now and then** (Dart, not an export): the
-    tile workers are isolates of the game's own group, so they share its memory
-    collector, and a collection started by a worker that is reading a tile stops the UI
-    thread too. In the real app (Linux, profile build, 4 cores, not drawn) the game's own
+26. **Something stops the frame now and then while tiles are on their way** (most
+    likely Dart, not an export; not proved here): the tile workers are isolates of the
+    game's own group, so they share its memory collector, and a collection started by a
+    worker that is reading a tile stops the UI thread too. The machine's four cores were
+    also shared with other work while this was measured. In the real app (Linux, profile build, 4 cores, not drawn) the game's own
     work in a frame is 0.5 ms on average and 4.3 ms at the 99th of a hundred, but 33
     frames of 10,056 took over 16.7 ms and the longest 56 ms; which part of the frame it
     lands in changes from run to run (making nodes, mixing colours), and frames with no
