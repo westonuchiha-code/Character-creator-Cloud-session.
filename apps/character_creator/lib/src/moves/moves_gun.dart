@@ -249,9 +249,9 @@ double _ease(double u) {
   return c * c * (3 - 2 * c);
 }
 
-/// The aim: a short gun out before the eyes in both hands; a long one with
-/// a stock out from the shoulder, its sights up to the eye; a long one
-/// without one level before the chest. (A long gun's grip well ahead of
+/// The aim: a gun with a stock out from the shoulder, the stock beside the
+/// cheek and its sights up to the eye; a short gun without one out before
+/// the eyes in both hands; a long one without one level before the chest. (A long gun's grip well ahead of
 /// the shoulder, so the arm is not folded up.)
 GunPose _aimed(
   GunFigure f, {
@@ -262,17 +262,17 @@ GunPose _aimed(
 }) {
   final a = climb * math.pi / 180;
   final aim = Vector3(0, math.sin(a), math.cos(a));
-  final grip = !f.long
-      ? f.at(-f.hx * 0.12, 0.13 + y, 0.82)
-      : f.gun.stocked
+  final grip = f.gun.stocked
       ? f.at(
           -f.hx * 0.62,
           -0.05 + y,
           (f.gun.behind / f.reach + 0.17).clamp(0.7, 0.79),
         )
+      : !f.long
+      ? f.at(-f.hx * 0.12, 0.13 + y, 0.82)
       : f.at(-f.hx * 0.5, -0.4 + y, 0.68);
   // (A long gun's elbow out, clear of a thick coat.)
-  final elbow = f.long ? Vector3(-1, -0.95, 0.05) : null;
+  final elbow = f.long || f.gun.stocked ? Vector3(-1, -0.95, 0.05) : null;
   return GunPose(grip - Vector3(0, 0, back), aim, pump: pump, poleR: elbow);
 }
 

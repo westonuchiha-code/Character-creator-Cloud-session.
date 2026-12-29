@@ -7,6 +7,7 @@
 //     tool/gun_moves_sheet_test.dart --dart-define=OUT=/some/dir \
 //     [--dart-define=WHO=woman,man,anime,kid] [--dart-define=TYPES=pistol]
 //     [--dart-define=YAW=-0.9] [--dart-define=GIF=true]
+//     [--dart-define=PARTS=@soda:magazine.cartridge~shape=12]
 //     [--dart-define=MOVES=gunReload] [--dart-define=FIRST=true]
 import 'dart:io';
 import 'dart:math' as math;
@@ -31,6 +32,27 @@ const _out = String.fromEnvironment('OUT', defaultValue: 'build/gun_moves');
 const _who = String.fromEnvironment('WHO', defaultValue: 'woman');
 const _types = String.fromEnvironment('TYPES');
 const _gif = bool.fromEnvironment('GIF');
+
+/// Other parts on the guns, options and colourway with them:
+/// `@soda:barrel.prongs+magazine.cartridge~shape=12`.
+const _parts = String.fromEnvironment('PARTS');
+
+WeaponDesign _gun(String id) {
+  if (_parts.isEmpty) return WeaponDesign(id);
+  final [colours, parts] = _parts.split(':');
+  var d = WeaponDesign(id, colours.replaceFirst('@', ''));
+  for (final one in parts.split('+')) {
+    final [name, ...options] = one.split('~');
+    final [slot, which] = name.split('.');
+    final s = WeaponSlot.values.byName(slot);
+    final part = weaponPartsOf(s).firstWhere((p) => p.id == which);
+    d = d.withPart(part);
+    for (final [option, value] in options.map((o) => o.split('='))) {
+      d = d.withOption(s, part.option(option)!, double.parse(value));
+    }
+  }
+  return d;
+}
 
 /// The first-person file, seen through its own camera (with GIF).
 const _first = bool.fromEnvironment('FIRST');
@@ -663,7 +685,7 @@ void main() {
       final canvas = ui.Canvas(rec)
         ..drawColor(const ui.Color(_bg), ui.BlendMode.src);
       for (final (row, type) in types.indexed) {
-        final p = await _Shown.load(who, WeaponDesign(type));
+        final p = await _Shown.load(who, _gun(type));
         for (final id
             in _first
                 ? p.clips.keys

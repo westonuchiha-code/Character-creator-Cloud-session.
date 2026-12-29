@@ -3588,6 +3588,10 @@ _VFrame _vapeCart(
   int cap = 99,
   bool bare = false,
 }) {
+  // (On a wand it is the cartridge, its filling a piece by itself; a gun
+  // takes it as a piece of its own, whole.)
+  final own = b.slot ?? WeaponSlot.cart;
+  final filled = own == WeaponSlot.cart ? 'liquid' : b.role;
   // (Faceted: few broad flat sides; ribbed: many, light and dark by
   // turns.)
   final sides = math.min(
@@ -3696,13 +3700,13 @@ _VFrame _vapeCart(
     case 0 || 5:
       if (heart) {
         b.tagged(
-          WeaponSlot.cart,
+          own,
           () => _heartLiquid(b, f, cr, g0, glassLen, top),
-          role: 'liquid',
+          role: filled,
         );
       } else if (liquid.length >= 2) {
         b.tagged(
-          WeaponSlot.cart,
+          own,
           // (Its bottom, on the foot, left out.)
           () => _vLathe(
             b,
@@ -3713,13 +3717,13 @@ _VFrame _vapeCart(
             tone: 0.3,
             capLo: deck != null,
           ),
-          role: 'liquid',
+          role: filled,
         );
       }
       if (inside == 5) {
         // Bubbles rising up the glass's side through the liquid (white:
         // they show on any liquid).
-        b.tagged(WeaponSlot.cart, () {
+        b.tagged(own, () {
           for (var k = 0; k < 4; k++) {
             final z = g0 + (top - g0) * (0.18 + 0.2 * k);
             final r = heart ? cr * 0.6 : _radiusAt(prof, z) * 0.84;
@@ -3733,12 +3737,12 @@ _VFrame _vapeCart(
               6,
             );
           }
-        }, role: 'liquid');
+        }, role: filled);
       }
     case 1:
       // A glowing filament up the middle.
       b.tagged(
-        WeaponSlot.cart,
+        own,
         () => b.rod(
           f.at(0, 0, g0 + 0.002),
           f.at(0, 0, g1 - 0.003),
@@ -3747,11 +3751,11 @@ _VFrame _vapeCart(
           sides: 6,
           tone: 0.15,
         ),
-        role: 'liquid',
+        role: filled,
       );
     case 2:
       // Glass beads heaped in the bottom.
-      b.tagged(WeaponSlot.cart, () {
+      b.tagged(own, () {
         for (var k = 0; k < 5; k++) {
           final a = k * 2.4;
           final r = lo * 0.32;
@@ -3765,10 +3769,10 @@ _VFrame _vapeCart(
             k.isEven ? _gem : _second,
           );
         }
-      }, role: 'liquid');
+      }, role: filled);
     case 3:
       // A little flower on a stem.
-      b.tagged(WeaponSlot.cart, () {
+      b.tagged(own, () {
         final head = g0 + (g1 - g0) * 0.6;
         b.rod(f.at(0, 0, g0), f.at(0, 0, head), 0.0007, 15, sides: 4);
         b.rod(
@@ -3787,7 +3791,7 @@ _VFrame _vapeCart(
           _second,
         );
         b.ball(f.at(0, 0, head + lo * 0.2), lo * 0.18, _gem);
-      }, role: 'liquid');
+      }, role: filled);
   }
   if (deck != null) _rebuildDeck(b, f, cr, g0, deck, g1, sides);
   if (inside != 1 && inside != 3 && !heart && !bare && deck == null) {

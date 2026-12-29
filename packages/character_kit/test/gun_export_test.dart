@@ -251,6 +251,173 @@ void main() {
     },
   );
 
+  group('put together as a gun works', () {
+    WeaponPart part(WeaponSlot s, String id) =>
+        weaponPartsOf(s).firstWhere((p) => p.id == id);
+    Map gunOf(WeaponDesign d) =>
+        (glbJson(exportGearGlb(d)!)!['extras']! as Map)['gun'] as Map;
+
+    /// How far along the barrel node [name] of [d]'s file goes: its
+    /// hindmost and foremost points.
+    Future<(double, double)> along(WeaponDesign d, String name) async {
+      final aim = _v(gunOf(d)['aim']);
+      final root = (await loadGltfModel(exportGearGlb(d)!, name: 'gun')).node;
+      var a = double.infinity, b = -double.infinity;
+      final of = {
+        for (final n in _all(root))
+          if (n.name == name) ..._all(n),
+      };
+      root.visit(Matrix4.identity(), (n, w) {
+        final p = n.mesh?.positions;
+        if (!of.contains(n) || p == null) return;
+        for (var i = 0; i < p.length; i += 3) {
+          final u = w.transformed3(Vector3(p[i], p[i + 1], p[i + 2])).dot(aim);
+          a = math.min(a, u);
+          b = math.max(b, u);
+        }
+      });
+      return (a, b);
+    }
+
+    test('a pistol: its barrel in its slide, or on the frame ahead of a '
+        'short one', () async {
+      const pistol = WeaponDesign('pistol');
+      final (_, whole) = await along(pistol, 'slide');
+      final travel =
+          ((gunOf(pistol)['parts'] as Map)['slide'] as Map)['metres'] as num;
+      for (final barrel in weaponPartsOf(WeaponSlot.barrel)) {
+        if (const {'short', 'silencer'}.contains(barrel.id)) continue;
+        final d = pistol.withPart(barrel);
+        final (_, end) = await along(d, 'slide');
+        expect(end, lessThan(whole - travel), reason: barrel.id);
+        final muzzle = _v(
+          (glbJson(exportGearGlb(d)!)!['nodes']! as List)
+              .cast<Map>()
+              .firstWhere((n) => n['name'] == 'muzzle')['translation'],
+        ).dot(_v(gunOf(d)['aim']));
+        expect(muzzle, greaterThan(end + 0.03), reason: barrel.id);
+      }
+      // Fed from its side: the slide works behind the chamber.
+      for (final id in ['pan', 'bar', 'belt']) {
+        final d = pistol.withPart(part(WeaponSlot.magazine, id));
+        final (_, end) = await along(d, 'slide');
+        final (from, _) = await along(d, 'magazine');
+        expect(end, lessThan(whole - 0.1), reason: id);
+        if (id == 'bar') expect(end, lessThan(from), reason: id);
+      }
+    });
+
+    test('a revolver: its cylinder, or another magazine in its place', () {
+      for (final m in weaponPartsOf(WeaponSlot.magazine)) {
+        final d = const WeaponDesign('revolver').withPart(m);
+        final parts = gunOf(d)['parts'] as Map;
+        expect(
+          parts.containsKey('cylinder'),
+          const {'none', 'belt'}.contains(m.id),
+          reason: m.id,
+        );
+        expect(parts.containsKey('magazine'), m.id != 'none', reason: m.id);
+      }
+    });
+
+    test('whatever throws its cases out has a part that opens it', () {
+      for (final body in weaponPartsOf(WeaponSlot.gunBody)) {
+        if (body.id == 'revolver') continue;
+        for (final barrel in weaponPartsOf(WeaponSlot.barrel)) {
+          for (final sight in ['post', 'scope']) {
+            final d = const WeaponDesign('pistol')
+                .withPart(body)
+                .withPart(barrel)
+                .withPart(part(WeaponSlot.sights, sight));
+            final shot = gunOf(d)['shot'] as Map;
+            if (shot['casing'] == null) continue;
+            expect(
+              (shot['parts'] as Map).keys.toSet().intersection({
+                'slide',
+                'bolt',
+                'pump',
+              }),
+              isNotEmpty,
+              reason: '${body.id} ${barrel.id} $sight',
+            );
+          }
+        }
+      }
+    });
+
+    test('four barrels go off together, a belt goes on by itself', () {
+      for (final type in weaponTypesOf(WeaponKind.gun)) {
+        final d = WeaponDesign(type.id);
+        for (final id in ['fan', 'four']) {
+          final shot =
+              gunOf(d.withPart(part(WeaponSlot.barrel, id)))['shot'] as Map;
+          expect(shot['pellets'], 4, reason: '${type.id} $id');
+        }
+        if (const {'revolver', 'pumpShotgun', 'sciFiRifle'}.contains(type.id)) {
+          continue;
+        }
+        final fed =
+            gunOf(d.withPart(part(WeaponSlot.magazine, 'belt')))['shot'] as Map;
+        expect(fed['auto'], isTrue, reason: type.id);
+      }
+    });
+
+    test("a vape's cartridge: every shape, whole and in its own glass, on "
+        'every gun', () {
+      final cell = part(WeaponSlot.magazine, 'cartridge');
+      final shape = cell.option('shape')!, glass = cell.option('glass')!;
+      expect(shape.choices, [
+        for (final c in weaponPartsOf(WeaponSlot.cart)) c.label,
+      ]);
+      for (final type in weaponTypesOf(WeaponKind.gun)) {
+        for (var k = 0; k < shape.choices!.length; k++) {
+          final d = WeaponDesign(type.id)
+              .withPart(cell)
+              .withOption(WeaponSlot.magazine, shape, k * 1.0)
+              .withOption(WeaponSlot.magazine, glass, k % 12.0);
+          final why = '${type.id} ${shape.choices![k]}';
+          final json = glbJson(exportGearGlb(d)!)!;
+          final materials = json['materials']! as List;
+          // (Its glass see-through, and out with it.)
+          final mesh = (json['meshes']! as List).cast<Map>().firstWhere(
+            (m) => m['name'] == 'mesh_magazine',
+          );
+          expect(
+            [
+              for (final p in (mesh['primitives']! as List).cast<Map>())
+                (materials[p['material'] as int] as Map)['alphaMode'],
+            ],
+            contains('BLEND'),
+            reason: why,
+          );
+          final gun = gunOf(d);
+          expect((gun['parts'] as Map).keys, contains('magazine'), reason: why);
+          expect(
+            (gun['parts'] as Map).keys,
+            isNot(contains('cylinder')),
+            reason: why,
+          );
+          expect((gun['shot'] as Map)['ammo'], 'cell', reason: why);
+          expect(gunPictureFits(d), isTrue, reason: why);
+        }
+      }
+    });
+
+    test("every part's picture has room beside the others'", () {
+      for (final type in weaponTypesOf(WeaponKind.gun)) {
+        for (final s in weaponSlotsOf(WeaponKind.gun)) {
+          for (final p in weaponPartsOf(s)) {
+            expect(
+              gunPictureFits(WeaponDesign(type.id).withPart(p)),
+              isTrue,
+              reason: '${type.id} ${p.id}',
+            );
+          }
+        }
+      }
+    });
+  });
+
   test('every mix of parts exports, its points with it', () {
     for (final slot in weaponSlotsOf(WeaponKind.gun)) {
       for (final part in weaponPartsOf(slot)) {

@@ -1038,12 +1038,32 @@ Then one category per part:
     Concrete, Melon).
   - **Body**: Slide, Revolver, Box, Long gun, Sci-fi hull. **Barrel**:
     Short, Long, ribbed, Vented, With a pump, Spinning (six barrels that
-    turn as it fires), Silencer (a thin mist, no flash), Flared.
-    **Grip**: Wood panels, Rubber, Stubby, Moulded. **Magazine**: In the
-    grip, Curved, Drum, Side drum (its rounds fanned out on its face),
-    Glowing cell, None. **Stock**: None, Wire, Solid, Block.
-    **Sights**: Post, Round sight, Scope, None. **Extra**: None, Torch,
-    Front handle (for the other hand), Dice (a pair hanging from it).
+    turn as it fires), Silencer (a thin mist, no flash), Flared, Fan of
+    four (spread like fingers, all fired at once), Four together (two over
+    two, all at once), Popgun (painted wood and a cork), Beast's head (the
+    barrel out between its teeth), Holed shroud, Coils (a lit rod through
+    rings), Glowing prongs (two lit blades), Heavy, lit windows. **Grip**: Wood panels,
+    Rubber, Stubby, Moulded, Curled, inlaid (a round butt, a flower let
+    into the wood), Knuckle rings. **Magazine**: In the grip, Curved, Drum,
+    Side drum (its rounds fanned out on its face), Glowing cell, Belt from
+    a box (it keeps firing), Sliding bar (rounds in a bar right across the
+    gun), Vape cartridge, None. **Stock**: None, Wire, Solid, Block, Hooked butt, Cut-out
+    frame, Thumbhole (joined to the grip's foot). **Sights**: Post, Round sight, Scope, None. **Extra**: None,
+    Torch, Front handle (for the other hand), Dice (a pair hanging from
+    it), Two legs (to rest it on), Blade under the barrel.
+  - A **Vape cartridge** makes any gun an energy gun: all 18 shapes the
+    vapes have (skull, heart, flask, bulb...), in their 12 glasses, as full
+    as you like, with what is in it (liquid, a glowing filament, beads, a
+    flower, bubbles) and its surface. It lies in a pistol's chamber, in a
+    revolver's window or stands under a long gun, and comes out to reload.
+    The Coils and Glowing prongs shoot energy too.
+  - **They go together as a real gun does**, whatever you pick. A pistol's
+    barrel runs inside its slide and shows when the slide goes back; a
+    bigger barrel stands on the frame, with a short slide working behind
+    it. Rounds from the side go into a chamber that stays still. A
+    revolver's cylinder is its magazine: a bar, a drum or another magazine
+    takes its place (a belt feeds it). A long gun without a pump has a
+    bolt with a knob on its left side.
   - It is held in the **trigger hand**: a fist with the first finger along
     the trigger. Every character has that hand, anime or not.
   - The exported gun comes apart: the trigger, hammer, slide, bolt, pump,

@@ -156,7 +156,8 @@ const _tornFlashes = [
 
 /// What a gun of this body, barrel and magazine fires.
 String _gunAmmo(String body, String barrel, String magazine) =>
-    magazine == 'cell' || barrel == 'flared'
+    const {'cell', 'cartridge'}.contains(magazine) ||
+        const {'flared', 'prongs', 'coils'}.contains(barrel)
     ? 'cell'
     : barrel == 'pump'
     ? 'shell'
@@ -168,9 +169,23 @@ String _gunAmmo(String body, String barrel, String magazine) =>
     ? 'smg'
     : 'pistol';
 
-GunShot _gunShot(String ammo, String barrel, Set<String> moving) {
-  final spins = barrel == 'spinning', quiet = barrel == 'silencer';
-  final flashes = quiet ? const ['gun_mist'] : _tornFlashes;
+GunShot _gunShot(
+  String ammo,
+  String barrel,
+  String magazine,
+  Set<String> moving,
+) {
+  final spins = barrel == 'spinning',
+      quiet = barrel == 'silencer' || barrel == 'popgun';
+  // (Fed from a belt it goes on for as long as the trigger is held.)
+  final belt = magazine == 'belt';
+  // (Four barrels go off at once.)
+  final four = barrel == 'fan' || barrel == 'four';
+  final flashes = quiet
+      ? const ['gun_mist']
+      : four
+      ? const ['gun_flash_wide']
+      : _tornFlashes;
   // The trigger is pulled just before, and let go after.
   const pulled = [(-0.05, 0.0), (0.0, 1.0), (0.06, 1.0), (0.13, 0.0)];
   // A slide or a bolt, back and home by itself.
@@ -197,6 +212,7 @@ GunShot _gunShot(String ammo, String barrel, Set<String> moving) {
   return switch (ammo) {
     'cell' => GunShot(
       ammo: ammo,
+      pellets: four ? 4 : 1,
       round: 'energyCell',
       every: 0.24,
       flash: const ['muzzle_flash_energy'],
@@ -239,6 +255,7 @@ GunShot _gunShot(String ammo, String barrel, Set<String> moving) {
     ),
     'revolver' => GunShot(
       ammo: ammo,
+      pellets: four ? 4 : 1,
       round: 'revolverRound',
       every: 0.36,
       flash: flashes,
@@ -252,9 +269,10 @@ GunShot _gunShot(String ammo, String barrel, Set<String> moving) {
     ),
     _ => GunShot(
       ammo: ammo,
+      pellets: four ? 4 : 1,
       round: ammo == 'rifle' ? 'cartridge' : '${ammo}Round',
-      every: ammo == 'pistol' && !spins ? 0.2 : 0.095,
-      auto: ammo == 'smg' || spins,
+      every: ammo == 'pistol' && !spins && !belt ? 0.2 : 0.095,
+      auto: ammo == 'smg' || spins || belt,
       flash: flashes,
       flashScale: const {'pistol': 0.7, 'smg': 0.8}[ammo] ?? 1.1,
       parts: parts,
@@ -360,8 +378,9 @@ GunReload _gunReload(
   String magazine,
   GunShot shot,
   Map<String, Vector3> pivots,
-  Map<String, GunMove> moves,
-) {
+  Map<String, GunMove> moves, {
+  required bool sideways,
+}) {
   final rack = const [
     'slide',
     'bolt',
@@ -370,7 +389,7 @@ GunReload _gunReload(
   final left = Vector3(1, 0, 0);
   if (pivots['magazine'] case final at?) {
     final way = moves['magazine']!.axis;
-    if (magazine == 'pan') {
+    if (sideways) {
       return GunReload(
         kind: GunLoad.magazine,
         node: 'magazine',
@@ -399,6 +418,7 @@ GunReload _gunReload(
                 'curved' => 0.082,
                 'drum' => 0.05,
                 'cell' => 0.045,
+                'cartridge' => 0.05,
                 _ => 0.035,
               } +
           // (A curved one has gone ahead by there.)

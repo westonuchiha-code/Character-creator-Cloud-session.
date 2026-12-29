@@ -41,14 +41,23 @@ Map<String, Matrix4> _worlds(Node root) {
   return out;
 }
 
+bool _under(Node top, Node n) =>
+    identical(top, n) || top.children.any((c) => _under(c, n));
+
 Vector3 _v(Object? l) {
   final v = [for (final x in l! as List) (x as num).toDouble()];
   return Vector3(v[0], v[1], v[2]);
 }
 
-Future<void> _check(String who, String type, Uint8List glb) async {
+Future<void> _check(
+  String who,
+  WeaponDesign design,
+  Uint8List glb, {
+  String mix = '',
+}) async {
+  final type = '${design.type}$mix';
   final json = glbJson(glb)!;
-  final gunGlb = exportGearGlb(WeaponDesign(type))!;
+  final gunGlb = exportGearGlb(design)!;
   final gun = (glbJson(gunGlb)!['extras']! as Map)['gun'] as Map;
   final auto = (gun['shot'] as Map)['auto'] == true;
   final clips = {
@@ -157,6 +166,25 @@ Future<void> _check(String who, String type, Uint8List glb) async {
     final down = (j('handR') - elbow)..normalize();
     final bend = math.acos(up.dot(down).clamp(-1.0, 1.0)) * 180 / math.pi;
     expect(bend, greaterThan(70), reason: '$who $type');
+  }
+  // Its stock is beside the cheek, not in the face: whatever of the gun is
+  // as far back as the face and as high is well to the right of it.
+  {
+    final head = start['head']!.getTranslation();
+    figure.animations['gunAim']!.apply(0);
+    var nearest = double.infinity;
+    figure.node.visit(Matrix4.identity(), (n, w) {
+      final p = n.mesh?.positions;
+      if (p == null || !_under(held, n)) return;
+      for (var i = 0; i < p.length; i += 3) {
+        final v = w.transformed3(Vector3(p[i], p[i + 1], p[i + 2]));
+        if (v.y < head.y || v.z > head.z + 0.12) continue;
+        nearest = math.min(nearest, head.x - v.x);
+      }
+    });
+    expect(nearest, greaterThan(0.05), reason: '$who $type');
+    // (There is one there, on a rifle.)
+    if (design.type == 'sciFiRifle') expect(nearest, lessThan(0.25));
   }
   for (final id in ['gunFire', 'gunEmpty']) {
     for (final t in [0.0, (clips[id]!['duration'] as num).toDouble()]) {
@@ -381,7 +409,31 @@ void main() {
       for (final type in _guns) {
         final d = RealisticDesign.dressed(sex: sex)
             .withWeapon(WeaponCarry.rightHand, WeaponDesign(type));
-        await _check(sex.name, type, _realistic(d));
+        await _check(sex.name, WeaponDesign(type), _realistic(d));
+      }
+    });
+  }
+
+  for (final sex in RealisticSex.values) {
+    test('and guns of other parts, a ${sex.name}', () async {
+      for (final (type, mix) in const [
+        ('sciFiRifle', 'barrel.prongs+magazine.cartridge+stock.thumbhole'),
+        ('smallMachineGun', 'barrel.coils+magazine.belt+stock.cutOut'),
+        ('pumpShotgun', 'barrel.lit+magazine.cartridge+stock.hooked'),
+        ('pistol', 'barrel.fan+magazine.cartridge+stock.block'),
+        ('revolver', 'barrel.beast+magazine.cartridge'),
+      ]) {
+        var gun = WeaponDesign(type);
+        for (final one in mix.split('+')) {
+          final [slot, id] = one.split('.');
+          gun = gun.withPart(
+            weaponPartsOf(WeaponSlot.values.byName(slot))
+                .firstWhere((p) => p.id == id),
+          );
+        }
+        final d = RealisticDesign.dressed(sex: sex)
+            .withWeapon(WeaponCarry.rightHand, gun);
+        await _check(sex.name, gun, _realistic(d), mix: ' $mix');
       }
     });
   }
