@@ -256,6 +256,44 @@ final lowStrapTops = <LowPart>[
     ],
   ),
   lowTop(
+    'low_halter_face',
+    'Round halter, winking face',
+    const LowTop(
+      neck: LowNeck.open,
+      sleeve: 0,
+      end: -1.45,
+      ease: 0.004,
+      box: 0.1,
+    ),
+    const LowTopLook(
+      line: LowTopLine.disc,
+      print: LowTopPrint.face,
+      bound: 0.005,
+      folds: 0.2,
+    ),
+    const {
+      _top: 0xFFFFFFFF, _accent: 0xFF1C1C24, _trim: 0xFFF04A8A, //
+    },
+    const {_accent: 'Face', _trim: 'Edge, band and tongue'},
+    const [
+      Colorway('Lime and violet', {
+        _top: 0xFFB8EC3A,
+        _accent: 0xFF4A1F86,
+        _trim: 0xFFF2742A,
+      }),
+      Colorway('Peach and teal', {
+        _top: 0xFFFFB48A,
+        _accent: 0xFF0F5F66,
+        _trim: 0xFFE23A3A,
+      }),
+      Colorway('Midnight', {
+        _top: 0xFF22204A,
+        _accent: 0xFFFFE04A,
+        _trim: 0xFF4AE0D0,
+      }),
+    ],
+  ),
+  lowTop(
     'low_strings_dots',
     'Dotted triangle top',
     const LowTop(

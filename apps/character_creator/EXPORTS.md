@@ -783,6 +783,17 @@ arms and the legs touch y = 0 (thick hair and a hat give up to about
 needs no lift of its own for them. Test: `test/floor_rest_test.dart`; no
 joint jumps between two frames of any clip: `test/clip_smooth_test.dart`.
 
+**Falling with something in the hand.** On the realistic bodies a gun,
+sword or other held weapon does not go through the floor in the clips of
+the groups `damage`, `knockback`, `down` and `fall`: where it would, it is
+turned in the fist, only as far as it takes, towards lying on its side.
+The turn is keyed on `grip_R` (or `grip_L`) itself, so what hangs there
+follows with nothing to do; such a clip lists those nodes in
+`extras.gripTurns`. Every clip of a character that carries something keys
+the node (at rest elsewhere), so the next clip puts it back. It is made for
+the weapon exported with the character. A machine gun's box of rounds may
+sink in up to 3 cm. Test: `test/shooters_test.dart`.
+
 **No arm snaps.** Where fitting a move to a body would throw an arm
 somewhere for a frame or two (an elbow flipping over as the hand passes
 its shoulder, the arm sent round the other side of a thick jacket), those
@@ -1904,6 +1915,9 @@ Character Creator file:
 | Shoes, socks (low-poly) | Part of the figure's own mesh and picture like the other clothes. A shoe is on the `footL` / `footR` joint and stands at height 0, heels too. A boot's leg and a sock are the leg's own skin let out, so they bend with the knee; under a loose trouser they are not made at all. No `socks` in `extras.clothes`: none worn. `shoes` = `low_shoe_barefoot` is bare feet (no colours). In shoes `shoeShade` is the metal (buckles, studs, eyelets), in socks `sockShade` the stripes or pattern |
 | Mesh | one mesh for the figure, `body` (`extras.bodyZones` = [`body`]), skinned to the 17 joints; the front of the head as a small mesh of its own, `body_face` (the Face row), skinned the same and meeting the body corner to corner; and the hands' small meshes (next row). The clothes are the figure's own skin: a hem, a hood, a jeans leg, a shoe are corners of this mesh, so nothing worn can cut through anything in any move. There are no separate garment or skin-zone meshes to hide (`extras.wear` is empty) |
 | Trousers (low-poly) | Part of the figure's own mesh and picture (`bottom` in `extras.clothes`). All of them lie on the body: the body's own rows, 3 mm of cloth off them, from the waist to the knee (slim pairs) or to the crotch (loose pairs and shorts), so they keep the hips the sliders give. `low_jeans_bootcut`'s cloth, stitching and button are the colours `bottom`, `bottomTrim` and `bottomMetal`. |
+| Dungarees (low-poly) | `low_dungarees`, slot `bottom`: the legs and hips as any trousers; the bib and its straps are painted into the figure's own picture over the top they are exported with, no mesh or triangle of their own, so export again for another top. A top that hangs loose is exported tucked in; `low_hoodie_raglan`, `low_tee_layered` and jackets go over them. Colours `bottom` (denim), `bottomTrim` (stitching), `bottomMetal` (buckles and buttons). With a picture in `pictures.bottom` only the legs and hips change |
+| Dress (low-poly) | `low_dress_denim`, slot `bottom`: its skirt is a skirt as any (`wear_low_dress_denim`, on cloth bones, in every clip); its bodice is painted into the figure's own picture over the top it is exported with, so export again for another top, and hiding the skirt's node leaves the bodice. Colours `bottom` (denim), `bottomTrim` (stitching), `bottomMetal` (buttons), on both. With a picture in `pictures.skirt` only the skirt changes |
+| Gloves (low-poly) | `low_gloves_leather`, slot `wrists`: painted on the hands in the figure's own picture, in every hand shape, and up over the bare wrist; no mesh. Colours `wrist` (leather), `wrist2` (strap). On under long sleeves too: never `covered` |
 | Trousers in a picture (low-poly) | Any trousers or shorts with a painted cloth or a picture of the owner's own chosen in the design's `pictures.bottom` (`jeans_dark`, `jeans_mid`, `jeans_light`, `jeans_black`, `cargo`, `track`, `leather`; `plain` or no entry: their own paint, as every pair comes; `finer_denim`: see the end), are a node of their own, `wear_<id>` (`extras.wear`, `slot`, `template: trousers`), on their own material and image `bottom` (1024 x 1024, colour and painted light baked in); the figure's `body` mesh has a gap where they are, so swap the picture or the piece, don't only hide it. Every pair and both bodies share the one template (front on the left half as seen from in front, back on the right half as seen from behind), so another picture on that layout fits the same node. `finer_denim` (for every `low_jeans_*` pair) is their own paint in finer detail: it is painted into the figure's `body` picture as the plain one is, on the same mesh, with no node of its own; on a pair without a finer version it is the plain paint. |
 | Tops in a picture (low-poly) | Any top, hoodie or jacket with a picture of the owner's own in the design's `pictures.top` is a node of its own, `wear_<id>` (`extras.wear`, `slot: top`, `template: top`), on its own material and image `top` (1024 x 1024, colour and painted light baked in, opaque). The `body` mesh has a gap where it is, so swap the picture or the piece, don't only hide it. Every top and both bodies share the one template (1536 x 1024: front on the left half as seen from in front, back on the right half as seen from behind, sleeves beside the body). Where the picture has no cloth (a deep neckline, an open jacket's green gap) the skin or the top under it is already baked into the image: a game that paints its own picture on the node fills those places too. |
 | Shoes in a picture (low-poly) | Any shoes or boots with a picture of the owner's own in the design's `pictures.shoes` are a node of their own, `wear_<id>` (`extras.wear`, `slot: shoes`, `template: shoe` or `boot`), both feet in one mesh, on their own material and image `shoes` (512 x 512, or 256 on the smaller picture; colour and painted light baked in, opaque). The `body` mesh has a gap where they are: swap the picture or the piece, don't only hide it. Two templates (1536 x 1024): `shoe` for every low shoe and high-top, `boot` for boots with a leg. The outer side is on the left half with the toe to the left, the inner side on the right half with the toe to the right. Where the picture has no shoe, the foot or the sock is baked into the image. |
@@ -5240,6 +5254,28 @@ tint it or make it pulse. The front is +Z (the sneaker's toe is to +X).
 | `powerShades` | wraparound shades, the lens lit | 175 x 70 tall | `violet`, `sunset`, `toxic` | `power`, `medium`, `unseen` |
 | `powerMedal` | a shield on a heavy chain, lying on its back, a lit one on it | 225 x 306, 34 tall | `gold`, `silver`, `rose` | `power`, `medium`, `shield` |
 
+**Made for the realistic characters** (the ten above are made for the
+anime ones). Real things at their real sizes, painted as those
+characters' clothes are: a 512 x 512 page drawn blended (sampler linear,
+whatever look it is exported in), light going smoothly round what is
+round. Their files say `style` `realistic`, as the realistic characters',
+rooms' and cars' do. Nothing on them is lit: `glowNodes` is empty and
+there is no `glowColour`.
+
+| `thing` | What | Size, mm | Colourways (`colourway`) | `kind`, `size`, `gives` |
+|---------|------|----------|--------------------------|-------------------------|
+| `medicBag` | a soft zipped medic bag, a cross on its front pocket | 394 x 268 tall | `red`, `olive`, `navy`, `orange` | `health`, `large` |
+| `plateCarrier` | front and back plates in a webbed carrier, three magazines in their pouches, standing as if worn | 332 x 440 tall | `coyote`, `ranger`, `black`, `grey` | `armor`, `large` |
+| `beltCan` | a steel ammunition can, its lid up, a belt of rounds over its side, cartons in it. `ammo` is `any`, `fits` lists every gun | 382 x 452 tall (the can 287 x 165) | `olive`, `tan`, `grey` | `ammo`, `large` |
+| `adrenalineKit` | two injectors, a vial and wipes in an open zipped case | 237 x 181 tall | `black`, `red`, `green` | `power`, `medium`, `speed` |
+| `traumaPouch` | a belt pouch, a tourniquet across it, shears at its side | 172 x 176 tall | `coyote`, `green`, `black`, `red` | `health`, `small` |
+| `combatHelmet` | a helmet cut high over the ears, a rail each side, its chin strap inside | 231 x 168 tall | `tan`, `green`, `black`, `grey` | `armor`, `small` |
+| `ceramicPlate` | one bare armor plate, bowed, labelled, standing | 250 x 305 tall | `black`, `tan`, `green` | `armor`, `medium` |
+| `ammoCarton` | an opened carton, rounds in rows, two rolled out. `ammo` is `any`, `fits` lists every gun | 227 x 123 tall | `kraft`, `white`, `green` | `ammo`, `medium` |
+| `apRounds` | armor piercing rounds, their tips painted, in an open hard case | 220 x 183 tall | `black`, `green`, `tan` | `power`, `medium`, `damage` |
+| `camoRoll` | a camouflage net sewn with leaves, rolled in two straps | 380 x 170 tall | `woodland`, `desert`, `snow`, `city` | `power`, `medium`, `unseen` |
+| `ballisticShield` | a bowed shield with a window, a grip and an arm strap behind | 458 x 720 tall | `black`, `olive`, `navy` | `power`, `medium`, `shield` |
+
 Things of other families that make good pickups carry the same `pickup`
 block: health `pillBottle`, `bandage`, `injector` (small), `aidPouch`,
 `aidKit` (medium); ammunition `pistolMagazine`, `smgMagazine`,
@@ -5252,6 +5288,7 @@ block: health `pillBottle`, `bandage`, `injector` (small), `aidPouch`,
 | `kind` | `health`, `armor`, `ammo`, `power` |
 | `size` | how much of it it looks like: `small`, `medium`, `large` |
 | `gives` | a power-up's power, as it looks (a suggestion): `damage`, `speed`, `unseen`, `shield` |
+| `bodies` | which characters its look is made for, a marker and never a lock: `green` made for them, `yellow` made for the other kind. The realistic eleven `{realistic: "green", anime: "yellow"}`, the ten above them the other way round, things of other families green for both. A game picks one set by it, or mixes them |
 | `middle` | the point it turns about, metres (its box's middle) |
 | `footprint`, `height` | how wide and deep it stands, and how tall, metres |
 | `glowNodes` | the nodes that are lit (`glow`), or none |
@@ -5659,6 +5696,10 @@ markers: Gear").
 | `gunFire` | 0.8 | one shot, the kick and back to the aim; the left hand works a pump |
 | `gunFireHold` | 0.4, loop | four shots, 0.1 s apart (only a gun that goes on while the trigger is held) |
 | `gunEmpty` | 1.1 | the trigger pulled on an empty gun: a click, a look at the gun, back to the aim |
+| `gunHit` | 0.9 | hit, both hands staying on the gun, from `gunReady` and back to it |
+| `gunHitHeavy` | 1.5 | a heavy blow, the same way |
+| `gunHurt` | 1.3 | winded, the same way |
+| `gunKnockedBack` | 1.8 | knocked back a few steps, the same way |
 | `gunReload` | 2.2 | a gun with a magazine or a cell: the old one drops, the left hand brings a new one from the belt and pushes it home, then draws the slide or bolt back (a gun that has one) |
 | `gunReloadCylinder` | 2.5 | a revolver: the cylinder swings out, muzzle up and the cases fall, a speed loader goes in and drops away, the cylinder is shut |
 | `gunReloadStart` | 0.5 | a gun loaded one round at a time: down from the aim, the left hand under it |
@@ -5669,6 +5710,14 @@ A character has the reload its own gun is loaded by (`gunReload`, or
 `gunReloadCylinder`, or the last three in that order, the middle one as
 often as the game wants rounds in).
 
+**Hit and falling.** With a gun in the hands play the four gun hits in
+place of `hit`, `hitHeavy`, `hurt` and `knockedBack` (`clipSet.gun` lists
+them under those names); the plain ones are in the file too, the gun in one
+hand and the other arm up as with a shield. Falling, dying and getting up
+are the clips every character has (`ko`, `dead`, the `fall` group...): the
+gun stays in the right hand and lies on the floor ("Falling with something
+in the hand"). To drop it instead, take it off `grip_R` when you like.
+
 `gunAim`, `gunFire`, `gunFireHold` and `gunEmpty` all start and end in the
 one aim, so they follow each other without a blend; blend from and to
 `gunReady`. To aim up, down or aside, turn the `chest` (or the whole
@@ -5677,8 +5726,10 @@ shot once the gun's `every` is over.
 
 The clips are made for the very body and gun exported: the right hand
 turned so the gun's `aim` is straight ahead and it stands upright, the left
-on its `grip_second`, or round the right fist on a gun without one. The
-kick is the gun's own (`shot.recoil`). Another gun put in the hand by the
+on its `grip_second`, or round the right fist on a gun without one. A broad
+figure, or one with a belly, carries a long gun further out and up in
+`gunReady`, so both hands stay on it; a very big belly is still marked
+`secondHandOff` there. The kick is the gun's own (`shot.recoil`). Another gun put in the hand by the
 game: export the character once with each kind (a short one, a long one)
 and use the clips that go with it.
 
@@ -5689,12 +5740,12 @@ Each clip's `hands` are `{L: "fist", R: "trigger"}`: show those hands
 |-----|------|
 | `tool` | `muzzle`: the node on the gun's own `.glb` (on `grip_R`) the shot leaves from |
 | `hands` | 2, or 1 when the left hand or arm carries something of its own |
-| `aims` | false for `gunReady` and the reloads |
+| `aims` | false for `gunReady`, the hits and the reloads |
 | `muzzleAt` | where the muzzle is at the clip's start, metres from the root |
 | `shots`, `every` | when each shot goes off; `gunFireHold`'s time between two |
 | `parts` | how the gun's own moving parts go in this clip, `[time, 0 to 1]` by node name, as `extras.gun.shot.parts` in the gun's file but in the clip's time: set the gun's nodes by them |
 | `things` | a reload's loose pieces (below) |
-| `fits`, `why` | a marker, never a lock: `armShort`, `secondHandOff` (a hand is over 2 cm from its place), `aimOff` (over 3 degrees off), `leftHandFull` |
+| `fits`, `why` | a marker, never a lock: `armShort`, `secondHandOff` (a hand is over 2 cm from its place; the moment of a kick is not counted), `aimOff` (over 3 degrees off), `leftHandFull` |
 
 Its `events`, as other clips' (`t` seconds):
 
@@ -5788,6 +5839,20 @@ and its file extras have **`brush`**: what it paints with.
 Sizes are for Juno; on another character the brush is scaled by the
 attach node's `gearScale`, as a sword is, and every length above with
 it.
+
+### Ready-made characters with guns
+
+Six whole characters, each with its own gun, for enemies that shoot back
+(or anyone else): Corner lookout, Drum gunner, Door kicker, Rooftop sniper,
+Belt gunner, Energy gunner. In the Character Creator (non-anime): Save page,
+**Ready-made characters**. They are ordinary designs of that creator
+(`apps/character_creator/lib/src/realistic/shooters.dart`), so everything
+in this file about a realistic character is true of them: exported, each
+gives its `.glb` with the gun moves, hits and falls, the gun's own `.glb`
+and the first-person file.
+How they fight (health, aim, when they shoot) is the game's. Test:
+`test/shooters_test.dart`; pictures: `tool/gun_moves_sheet_test.dart`
+with `LINEUP=true` (the six) or `HITS=true` (hit and falling).
 
 ### First person
 
@@ -7067,19 +7132,19 @@ Track kit): race tracks laid as pieces end to end from a start line. Each:
 | `laps` | laps of a loop (1-99) |
 | `grid` | start grid slots (0-16) |
 | `floats` | `true`: its pieces run in the air (missing: on the ground); a piece's own `floats` wins |
-| `sky` | how its floating pieces are made (missing: the defaults): `look` (`plastic`, `painted`, `capsule`, `plain`), `deck`, `second`, `edge` (`#RRGGBB`; missing: the look's own), `lights`, `support` (`none`, `pylons`, `balloons`, `cables`), `clouds`, `height` (metres over the land it starts at when its first piece floats, 3-150). See Sky tracks |
-| `pieces` | up to 48, each below |
+| `sky` | how its floating pieces are made (missing: the defaults): `look` (`plastic`, `painted`, `capsule`, `plain`), `deck`, `second`, `edge` (`#RRGGBB`; missing: the look's own), `lights`, `support` (`none`, `pylons`, `balloons`, `cables`), `clouds`, `height` (metres over the land it starts at when its first piece floats, 3-400). See Sky tracks |
+| `pieces` | up to 48 (more in an area past 100 m a side: 48 for every 100 m of its longer side), each below |
 
 A piece:
 
 | Key | Value |
 |-----|-------|
 | `kind` | `straight`, `curve` or `jump` |
-| `length` | metres along it (a straight 4-60; a jump 12-30) |
-| `radius`, `angle` | a curve's radius (6-60 m) and turn (degrees, + right, − left, up to 180) |
+| `length` | metres along it (a straight 4-200; a jump 12-60) |
+| `radius`, `angle` | a curve's radius (6-300 m) and turn (degrees, + right, − left, up to 180) |
 | `bank` | a curve's banking (0-30°, its outside up); eased in and out over its ends (level where it meets a straight or a jump; half way where it meets another curve), and eased down where the curve is too short for that much at its width (the Creator says so; the .glb has `bankLaid`) |
 | `rise` | metres it climbs (− down) over its length, steepest at its middle (at most 12°) |
-| `height` | a jump's kicker height (0.4-2 m; a short jump's is lower: its kicker never bends up more sharply than a car clears). A jump is a kicker (the first 35 %), a gap (to 60 %) and a landing |
+| `height` | a jump's kicker height (0.4-4.2 m; up to 2 m on a jump of up to 28 m, then higher the longer it is; a short jump's is lower: its kicker never bends up more sharply than a car clears). A jump is a kicker (the first 35 %), a gap (to 60 %) and a landing |
 | `width` | its width at its end (tapering along it; absent: as before) |
 | `boost` | a boost pad at its middle (left out where it would lie on the start grid) |
 | `left`, `right` | a barrier of its own on that side (absent: the track's) |
@@ -8085,6 +8150,9 @@ sided, coloured by its corners); `extras.clear` holds how engine3d draws
 it (`tint`, `cover`, `edge`, `shine`). For collision use the surface
 nodes, not their pictures. In a tiled world the deck is cut at the tile
 lines like a road. The sample is "Sky track" (`skyTrackSample`).
+Size: about 45 triangles a metre with balloons and clouds. A closed 3 km lap
+(`test/sky_big_test.dart`) is 136,000 triangles: about 10 MB of a whole-area
+.glb, or up to 0.7 MB in any one 96 m tile. Without clouds it is 96,000.
 
 ### Room object states
 
@@ -9030,6 +9098,54 @@ cloudBase (#RRGGBB), stars (0..1), sun: {turn, height, colour}, moon:
   Nothing else depends on them.
 
 Checked by `packages/room_kit/test/sky_test.dart`.
+
+## Big worlds: `<name>.world.json` + `tiles/` + `pictures/`
+
+One big outdoor area (100 m up to about 2 km a side) as a folder a game
+streams: a map file, the area cut into square tiles, every picture once,
+and each other time of day as a small file of only what it changes. The
+format is in `packages/room_kit/WORLD_FORMAT.md` (the one place it is
+written down: read it there); `exportRoomWorld` in
+`packages/room_kit/lib/src/world_export.dart` writes it.
+
+```
+<name>.world.json            the map: the grid, every tile's box, files and
+                             neighbours, the roads as one network, the skid marks
+<name>.design.json           the area itself (what the Room Creator opens)
+pictures/<hash>.png          every picture, once (the hash is of its bytes)
+tiles/<col>_<row>.glb        a tile, at the time the area is set to
+tiles/<col>_<row>.<time>.glb only what another time changes in that tile
+backdrop.glb, sky.glb        once for the world, with their times beside them
+pieces.glb                   the loose pieces fences and closed roads throw
+```
+
+- Every tile is cut from the one built area along the grid's lines. Land,
+  roads, kerbs, lines, rails, water, bridges, paths and wires are cut on
+  the lines, and both sides of a line hold the same points, normals,
+  picture places and colours (`test/world_export_test.dart` reads the
+  files back and holds every shared edge to that). An object, a building,
+  a puddle or a mark is whole in the tile its middle is in.
+- A tile is an ordinary .glb, as an area's (Room: `<name>.glb`), with its
+  pictures as `uri`s into `pictures/`, its own part of the area's lists
+  in its own metres, and a `COLOR_0` list for every mesh.
+- Another time of day is `tiles/<col>_<row>.<time>.glb`: no nodes, only
+  the colour lists to put in place of the tile's (`replace`) and the JSON
+  to change (`set`). `worldTileAt(tile, time)` does it as a game should; a
+  tile with a time's file on it is that time's whole file, value for
+  value. An area set to no time of day has no such files.
+- The game chooses: the tile size is the exporter's `tileSize` (96 m
+  unless told), which times it loads, when it loads a tile.
+
+Write one from a design (from `packages/room_kit`):
+
+```
+flutter test --no-pub tool/world_export_test.dart \
+  --dart-define=FILE=<design.json> --dart-define=TILE=96 \
+  --dart-define=TIME=day --dart-define=OUT=<folder>
+```
+
+(`AREA="Town streets"` in place of `FILE` for a sample; `TIMES=dusk,night`
+for only some of the other times.)
 
 ## Attach points
 

@@ -139,6 +139,7 @@ RoomModel _realisticModel(RoomModel m) {
     },
     m.lights,
     items: {for (final e in m.items.entries) e.key: realisticItem(e.value)},
+    region: m.region,
   );
 }
 

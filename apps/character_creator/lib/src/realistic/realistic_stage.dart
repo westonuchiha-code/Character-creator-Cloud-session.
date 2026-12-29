@@ -130,6 +130,36 @@ class RealisticStage extends StatefulWidget {
   State<RealisticStage> createState() => RealisticStageState();
 }
 
+/// Hangs what [d] carries on [body], read from [glb], as a game does: each
+/// thing's own file ([file]) on the attach node, at the size the node says.
+/// Given up when [still] says no more.
+Future<void> hangGear(
+  Node body,
+  Uint8List glb,
+  RealisticDesign d,
+  Future<Uint8List?> Function(WeaponDesign w) file, {
+  bool Function()? still,
+}) async {
+  final all = [
+    ('grip_R', d.rightHand),
+    ('shield_L', d.leftArm),
+    ('grip_L', d.leftHand),
+  ];
+  if (all.every((e) => e.$2 == null)) return;
+  final nodes = (glbJson(glb)!['nodes']! as List).cast<Map>();
+  for (final (name, w) in all) {
+    if (w == null) continue;
+    final bytes = await file(w);
+    if (bytes == null || !(still?.call() ?? true)) continue;
+    final model = await GraphicsSafety.gpuWork(
+      () => loadGltfModel(bytes, name: 'gear $name'),
+    );
+    final extras = nodes.firstWhere((n) => n['name'] == name)['extras'];
+    final size = ((extras as Map)['gearScale'] as num?)?.toDouble() ?? 1;
+    body.find(name)?.add(model.node..scale = Vector3.all(size));
+  }
+}
+
 class RealisticStageState extends State<RealisticStage>
     with SingleTickerProviderStateMixin {
   late final Ticker _ticker;
@@ -184,29 +214,6 @@ class RealisticStageState extends State<RealisticStage>
   // The gear's files, by its design and look.
   final _gear = <String, Uint8List>{};
 
-  /// Hangs what [d] carries on [body] as a game does: each thing's own
-  /// file on the attach node, at the size the node in [glb] says.
-  Future<void> _carry(Node body, Uint8List glb, RealisticDesign d) async {
-    final all = [
-      ('grip_R', d.rightHand),
-      ('shield_L', d.leftArm),
-      ('grip_L', d.leftHand),
-    ];
-    if (all.every((e) => e.$2 == null)) return;
-    final nodes = (glbJson(glb)!['nodes']! as List).cast<Map>();
-    for (final (name, w) in all) {
-      if (w == null) continue;
-      final bytes = await _gearFile(w);
-      if (bytes == null || !mounted) continue;
-      final model = await GraphicsSafety.gpuWork(
-        () => loadGltfModel(bytes, name: 'gear $name'),
-      );
-      final extras = nodes.firstWhere((n) => n['name'] == name)['extras'];
-      final size = ((extras as Map)['gearScale'] as num?)?.toDouble() ?? 1;
-      body.find(name)?.add(model.node..scale = Vector3.all(size));
-    }
-  }
-
   Future<Uint8List?> _gearFile(WeaponDesign w) async {
     final job = (w.copyWith(name: '').toJson(), widget.look.index);
     final key = '$job';
@@ -232,7 +239,7 @@ class RealisticStageState extends State<RealisticStage>
           () => loadGltfModel(glb, name: d.name),
         );
         if (!mounted) return;
-        await _carry(model.node, glb, d);
+        await hangGear(model.node, glb, d, _gearFile, still: () => mounted);
         if (!mounted) return;
         final old = _body;
         if (old != null) _scene.root.children.remove(old);

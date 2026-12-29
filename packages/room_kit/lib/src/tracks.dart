@@ -135,11 +135,11 @@ class TrackPiece {
   /// Whether it leaves the ground (null: as the track, sky_tracks.dart).
   final bool? floats;
 
-  static const minLength = 4.0, maxLength = 60.0;
-  static const minRadius = 6.0, maxRadius = 60.0;
+  static const minLength = 4.0, maxLength = 200.0;
+  static const minRadius = 6.0, maxRadius = 300.0;
   static const maxAngle = 180.0, maxBank = 30.0;
-  static const minJump = 12.0, maxJump = 30.0;
-  static const minHeight = 0.4, maxHeight = 2.0;
+  static const minJump = 12.0, maxJump = 60.0;
+  static const minHeight = 0.4, maxHeight = 4.2;
 
   /// The steepest a ramp gets at its middle (degrees): a kei car's
   /// clearance clears it (packages/car_kit's bodies; a test checks).
@@ -157,9 +157,11 @@ class TrackPiece {
   static const maxBend = 0.1;
 
   /// The highest kicker a jump [length] metres long may have: its
-  /// kicker (a [jumpLip] of it) curves up no sharper than [maxBend].
+  /// kicker (a [jumpLip] of it) curves up no sharper than [maxBend], and
+  /// past 2 m high it leaves the lip at 22 degrees at most (the longer
+  /// the jump, the higher).
   static double maxHeightFor(double length) => math.min(
-    maxHeight,
+    math.min(maxHeight, math.max(2.0, length * 0.07)),
     math.max(minHeight, maxBend * math.pow(jumpLip * length, 2) / 2),
   );
 
@@ -421,18 +423,22 @@ class RoomTrack {
   );
 
   /// Its sizes kept within their limits, at most [maxPieces] pieces.
-  RoomTrack get fitted => copyWith(
+  RoomTrack get fitted => fittedIn(AreaLimits.usual);
+
+  /// As [fitted], in an area with [limits].
+  RoomTrack fittedIn(AreaLimits limits) => copyWith(
     heading: ((heading / 15).round() * 15) % 360,
     width: width.clamp(minWidth, maxWidth),
     laps: laps.clamp(1, maxLaps),
     grid: grid.clamp(0, maxGrid),
-    pieces: [for (final p in pieces.take(maxPieces)) p.fitted],
+    pieces: [for (final p in pieces.take(limits.trackPieces)) p.fitted],
     sky: sky.fitted,
   );
 
   /// Kept inside [d] (its start), fitted.
   RoomTrack fittedTo(RoomDesign d) =>
-      fitted.copyWith(x: x.clamp(0, d.width - 1), z: z.clamp(0, d.depth - 1));
+      fittedIn(d.limits)
+          .copyWith(x: x.clamp(0, d.width - 1), z: z.clamp(0, d.depth - 1));
 
   Map<String, Object?> toJson() => {
     'id': id,
@@ -456,7 +462,7 @@ class RoomTrack {
     if (sky != const TrackSky()) 'sky': sky.toJson(),
   };
 
-  static RoomTrack? fromJson(Object? j) {
+  static RoomTrack? fromJson(Object? j, [AreaLimits? limits]) {
     if (j is! Map) return null;
     final id = j['id'];
     if (id is! String || id.isEmpty) return null;
@@ -485,7 +491,7 @@ class RoomTrack {
       ],
       floats: j['floats'] == true,
       sky: TrackSky.fromJson(j['sky']),
-    ).fitted;
+    ).fittedIn(limits ?? AreaLimits.usual);
   }
 
   @override
@@ -624,7 +630,7 @@ class TrackLine {
 
   factory TrackLine.of(RoomDesign d, RoomTrack track) {
     // (Laid as fitted: in its limits however it was made.)
-    final t = track.fitted;
+    final t = track.fittedIn(d.limits);
     final samples = <TrackSample>[];
     var (x, z) = d.cellCentre(t.x, t.z);
     var h = t.heading * math.pi / 180;

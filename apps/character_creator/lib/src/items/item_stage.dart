@@ -376,7 +376,9 @@ class ItemStageState extends State<ItemStage>
       size,
       _scene,
       _ready(),
-      GraphicsSafety.stage(widget.look),
+      switch (GraphicsSafety.stage(widget.look)) {
+        final o => _ride?.model.options(o) ?? o,
+      },
       pixelRatio: pixelRatio,
     );
   }

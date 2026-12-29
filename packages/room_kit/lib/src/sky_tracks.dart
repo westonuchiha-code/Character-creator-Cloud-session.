@@ -161,7 +161,7 @@ class TrackSky {
   /// leads up to it.
   final double height;
 
-  static const minHeight = 3.0, maxHeight = 150.0;
+  static const minHeight = 3.0, maxHeight = 400.0;
 
   int get deckColour => deck ?? trackSkyColourways[look]!.first.deck;
   int get secondColour => second ?? trackSkyColourways[look]!.first.second;
@@ -669,7 +669,9 @@ String? _problem(TrackLine l) {
     }
   }
   for (final p in q) {
-    if (p.float && p.hold == 0 && p.base - l.track.sky.look.depth < p.land) {
+    // (Its road under the land: a gentle landing's underside may be in it,
+    // as a bridge's end is.)
+    if (p.float && p.hold == 0 && p.base < p.land + 0.02) {
       return 'Piece ${p.piece + 1} runs into the land: start higher, or '
           'let it fall less before there.';
     }

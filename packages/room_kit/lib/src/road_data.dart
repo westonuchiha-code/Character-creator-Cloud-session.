@@ -164,7 +164,7 @@ List<Map<String, Object?>> streetGameData(RoomDesign d) {
           'slip': st.slip!.kind.name,
         };
       } else {
-        for (var j = 0; j < net.streets.length; j++) {
+        for (final j in net.streetsNear(x, z)) {
           if (j == i || net.roadOf(j, x, z) > 0) continue;
           joins = {
             'street': net.streets[j].id,
@@ -429,7 +429,7 @@ List<Map<String, Object?>> _bridgeData(RoomDesign d, StreetNet net, int i) {
       final (x, z, fx, fz) = net.frameAt(i, s);
       for (var o = -l; o <= r + 1e-6; o += 1) {
         final px = x - fz * o, pz = z + fx * o;
-        for (var j = 0; j < net.streets.length; j++) {
+        for (final j in net.streetsNear(px, pz)) {
           if (j == i || net.roadOf(j, px, pz) > 0) continue;
           final sj = net.spot(j, px, pz).s;
           final c =
@@ -620,9 +620,7 @@ streetRails(RoomDesign d, StreetNet net, int i) {
           : -(sc.left + st.walk + railOut);
       final px = x - fz * o, pz = z + fx * o;
       var clear = px.abs() < hw - 0.2 && pz.abs() < hd - 0.2;
-      for (var j = 0; j < net.streets.length && clear; j++) {
-        if (j != i && net.outerOf(j, px, pz) < 1.5) clear = false;
-      }
+      if (clear && net.othersOuter(i, px, pz, past: 0) < 1.5) clear = false;
       // (A slip road's taper: none where it is still narrower than its
       // lane, beside its street.)
       if (clear && net.slipGrown(i, s) < 1) clear = false;
@@ -689,7 +687,8 @@ List<(double, double, double, double, double, double)> bridgePiers(
         (-1.0, 1.0),
         (-1.0, -1.0),
       ]) {
-        if (net.outer(px + ex * bridgePier, pz + ez * bridgePier) < 0.3) {
+        if (net.outer(px + ex * bridgePier, pz + ez * bridgePier, past: 0) <
+            0.3) {
           clear = false;
         }
       }

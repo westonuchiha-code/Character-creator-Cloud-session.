@@ -14,6 +14,7 @@ import 'package:character_creator/src/realistic/realistic_home.dart';
 import 'package:character_creator/src/realistic/realistic_jobs.dart';
 import 'package:character_creator/src/realistic/realistic_stage.dart';
 import 'package:character_creator/src/realistic/realistic_wear.dart';
+import 'package:character_creator/src/realistic/shooters.dart';
 import 'package:character_creator/src/render.dart';
 import 'package:character_creator/src/row_panel.dart';
 import 'package:character_creator/src/rows.dart';
@@ -534,6 +535,30 @@ void main() {
     choose('rightHand', 'Nothing');
     await tester.pump();
     expect(jsonEncode(page.shown.toJson()), jsonEncode(made.toJson()));
+
+    // The ready-made characters, from the Save page: a picture each; the
+    // one picked is itself, its gun in hand, to be saved as any.
+    page.selectPage(realisticPages.indexOf('Save'));
+    await tester.pump();
+    page.moveTo(page.rows.indexWhere((r) => r.label.startsWith('Ready-made')));
+    await pad(PadButton.south);
+    await tester.pump(const Duration(milliseconds: 300));
+    for (final s in shooters) {
+      expect(find.text(s.label), findsWidgets);
+    }
+    await tester.tap(find.text(shooters[2].label).last);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    final ready = shooters[2].design;
+    expect(jsonEncode(page.shown.toJson()), jsonEncode(ready.toJson()));
+    await shown();
+    expect(stage.body!.find('grip_R')!.children, isNotEmpty);
+    expect(
+      jsonEncode(realisticFromBytes(realisticBytes(page.shown)).toJson()),
+      jsonEncode(ready.toJson()),
+    );
+    page.set(made);
+    await tester.pump();
 
     // A base-set character is not loaded here.
     page.loadBytes(characterBytes(junoDesign));

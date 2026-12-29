@@ -363,6 +363,7 @@ void _streetParts(
   Map<String, RoomFinish> finishes,
   List<RoomPart> parts, [
   List<_Roadside>? roadsides,
+  RoomRegion? only,
 ]) {
   if (!d.outdoor || d.streets.isEmpty) return;
   final net = streetNetOf(d);
@@ -374,8 +375,9 @@ void _streetParts(
   double roadY(double x, double z) => land(x, z) + streetLift;
   double walkY(double x, double z) =>
       land(x, z) + math.max(streetLift, net.kerbAt(x, z));
-  double road(double x, double z) => net.road(x, z);
-  double outer(double x, double z) => net.paved(x, z);
+  // (Asked only beside the streets: what is far off may be any far.)
+  double road(double x, double z) => net.road(x, z, past: 0);
+  double outer(double x, double z) => net.paved(x, z, past: 0);
 
   // (Each material's mesh and how its picture repeats.)
   final meshes = <String, _StreetMesh>{};
@@ -416,6 +418,13 @@ void _streetParts(
     x1 = math.max(x1, e + c);
     z1 = math.max(z1, f + c);
   }
+  if (only != null) {
+    // (And a few metres round, for the roadsides that reach in.)
+    x0 = math.max(x0, only.x0 - 3);
+    z0 = math.max(z0, only.z0 - 3);
+    x1 = math.min(x1, only.x1 + 3);
+    z1 = math.min(z1, only.z1 + 3);
+  }
   final i0 = ((math.max(x0, -hw) + hw) / c).floor();
   final i1 = ((math.min(x1, hw) + hw) / c).ceil();
   final j0 = ((math.max(z0, -hd) + hd) / c).floor();
@@ -427,7 +436,7 @@ void _streetParts(
   final styles = {for (final s in net.streets) s.style};
   double styleBorder(StreetStyle mine, double x, double z) {
     var a = double.infinity, b = double.infinity;
-    for (var i = 0; i < net.streets.length; i++) {
+    for (final i in net.streetsNear(x, z)) {
       final v = net.roadOf(i, x, z);
       if (net.streets[i].style == mine) {
         a = math.min(a, v);
@@ -602,8 +611,8 @@ void _streetParts(
     }
   }
 
-  _bridgeParts(d, net, finishes, parts);
-  _railParts(d, net, parts);
+  _bridgeParts(d, net, finishes, parts, only);
+  _railParts(d, net, parts, only);
 
   final info = [
     for (var i = 0; i < net.streets.length; i++)
@@ -744,7 +753,7 @@ void _paintRoad(
   final crossing = crossings.any((r) => sp.s > r.$1 - 0.6 && sp.s < r.$2 + 0.6);
   // (A bridge's deck is on its own: what passes under it does not stop
   // its lines.)
-  final joined = !alone && net.others(k, cx, cz) < 1.0;
+  final joined = !alone && net.others(k, cx, cz, past: 0) < 1.0;
   // (Lines stop a little short of the road's ends.)
   final ends = !net.loop(k) && (sp.s < 1.0 || sp.s > net.length(k) - 1.0);
   if (!crossing && !joined && !ends && !bend) {
@@ -912,8 +921,9 @@ void _bridgeParts(
   RoomDesign d,
   StreetNet net,
   Map<String, RoomFinish> finishes,
-  List<RoomPart> parts,
-) {
+  List<RoomPart> parts, [
+  RoomRegion? only,
+]) {
   String groundMat(String id) {
     final m = groundMaterial(d, id);
     finishes[m] ??= _groundOr(d, id);
@@ -951,11 +961,20 @@ void _bridgeParts(
         return (x - fz * o, z + fx * o);
       }
 
+      // (Whether all of it at s is off away from what is built.)
+      final wide = net.maxHalf(k) + st.walk + 4;
+      bool far(double s) {
+        if (only == null) return false;
+        final (x, z, _, _) = net.frameAt(k, s);
+        return !only.holds(x, z, wide);
+      }
+
       final n = math.max(2, ((b - a) / 1.0).ceil());
       final kerb = math.max(st.kerb, 0.0);
       // Each metre along it: a band across.
       for (var j = 0; j < n; j++) {
         final s0 = a + (b - a) * j / n, s1 = a + (b - a) * (j + 1) / n;
+        if (far(s0)) continue;
         // (Its cross-section's breaks at both ends: the walkway, the
         // road, the median, the road, the walkway, the parapets.)
         List<double> cuts(double s) {
@@ -1089,6 +1108,7 @@ void _bridgeParts(
       }
       // Its ends' faces, under the road (where its embankments meet it).
       for (final (s, way) in [(a, -1.0), (b, 1.0)]) {
+        if (far(s)) continue;
         final (l, r) = bridgeEdges(net, k, s);
         final (_, _, fx, fz) = net.frameAt(k, s);
         final (lx, lz) = at(s, -l);
@@ -1106,6 +1126,7 @@ void _bridgeParts(
       // The piers: square columns from the land to a wider cap under
       // the deck.
       for (final (px, pz, foot, cap, fx, fz) in bridgePiers(d, net, k, a, b)) {
+        if (only != null && !only.holds(px, pz, 4)) continue;
         final along = Vector3(fx, 0, fz), across = Vector3(-fz, 0, fx);
         const h = bridgePier / 2;
         concrete.box(
@@ -1163,7 +1184,12 @@ void _bridgeParts(
 /// [streetRails], its face to the road and its back flat, on posts every
 /// [railPostGap] metres reaching down to the land (to the deck on a
 /// bridge), the Track kit's guardrail in the world's steel.
-void _railParts(RoomDesign d, StreetNet net, List<RoomPart> parts) {
+void _railParts(
+  RoomDesign d,
+  StreetNet net,
+  List<RoomPart> parts, [
+  RoomRegion? only,
+]) {
   final up = Vector3(0, 1, 0);
   for (var i = 0; i < net.streets.length; i++) {
     final mesh = _TrackMesh();
@@ -1192,21 +1218,25 @@ void _railParts(RoomDesign d, StreetNet net, List<RoomPart> parts) {
         if (outV == null) continue;
         final fwd = Vector3(outV.z, 0, -outV.x) * sgn;
         final pa = foot[k], pb = foot[k + 1];
-        _railBeam(
-          mesh,
-          pa,
-          pb,
-          joint[k]!,
-          joint[k + 1]!,
-          along[k],
-          along[k + 1],
-          outV,
-          railHeight,
-          _railSteel,
-        );
+        final far =
+            only != null && !only.grown(2).touches(pa.x, pa.z, pb.x, pb.z);
+        if (!far) {
+          _railBeam(
+            mesh,
+            pa,
+            pb,
+            joint[k]!,
+            joint[k + 1]!,
+            along[k],
+            along[k + 1],
+            outV,
+            railHeight,
+            _railSteel,
+          );
+        }
         // The posts behind it, down to the land.
         while (postNext <= sb + 1e-9) {
-          if (postNext >= sa - 1e-9) {
+          if (postNext >= sa - 1e-9 && !far) {
             final f = (postNext - sa) / math.max(1e-9, sb - sa);
             final foot = pa + (pb - pa) * f;
             final low = math.min(ga, foot.y) - 0.1;

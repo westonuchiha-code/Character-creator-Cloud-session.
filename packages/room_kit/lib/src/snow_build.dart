@@ -57,22 +57,43 @@ double snowHoldsOn(String material) =>
 /// little square.
 class _SnowSky {
   _SnowSky(this.x0, this.z0, this.cell, this.nx, this.nz)
-    : top = Float32List(nx * nz)..fillRange(0, nx * nz, -1e9);
+    : _across = (nx + _side - 1) ~/ _side,
+      _blocks = List.filled(
+        ((nx + _side - 1) ~/ _side) * ((nz + _side - 1) ~/ _side),
+        null,
+      );
   final double x0, z0, cell;
   final int nx, nz;
-  final Float32List top;
+
+  // (Kept in blocks, only where something stands: a big area is mostly
+  // open ground.)
+  static const _side = 64;
+  final int _across;
+  final List<Float32List?> _blocks;
+
+  double _top(int i, int j) {
+    final b = _blocks[(j ~/ _side) * _across + i ~/ _side];
+    return b == null ? -1e9 : b[(j % _side) * _side + i % _side];
+  }
+
+  void _raise(int i, int j, double y) {
+    final b = _blocks[(j ~/ _side) * _across + i ~/ _side] ??= Float32List(
+      _side * _side,
+    )..fillRange(0, _side * _side, -1e9);
+    final k = (j % _side) * _side + i % _side;
+    if (y > b[k]) b[k] = y;
+  }
 
   double at(double x, double z) {
     final i = ((x - x0) / cell).floor(), j = ((z - z0) / cell).floor();
     if (i < 0 || j < 0 || i >= nx || j >= nz) return -1e9;
-    return top[j * nx + i];
+    return _top(i, j);
   }
 
   void put(double x, double z, double y) {
     final i = ((x - x0) / cell).floor(), j = ((z - z0) / cell).floor();
     if (i < 0 || j < 0 || i >= nx || j >= nz) return;
-    final k = j * nx + i;
-    if (y > top[k]) top[k] = y;
+    _raise(i, j, y);
   }
 
   /// Triangle ([ax], [ay], [az]) .. ([cx], [cy], [cz]) laid in: its
@@ -134,8 +155,7 @@ class _SnowSky {
         final v = ((bx - ax) * (z - az) - (x - ax) * (bz - az)) / det;
         if (u < -1e-6 || v < -1e-6 || u + v > 1 + 1e-6) continue;
         final y = ay + (by - ay) * u + (cy - ay) * v;
-        final k = j * nx + i;
-        if (y > top[k]) top[k] = y;
+        _raise(i, j, y);
       }
     }
   }
@@ -192,7 +212,8 @@ void _snowCover(RoomDesign d, RoomPart root) {
   walk(root, Matrix4.identity(), true, false);
 
   // The area from above: everything that shows, but the ground.
-  final span = math.max(d.widthM, d.depthM);
+  // (As fine in a big area as in one 100 m a side.)
+  final span = d.limits.big ? 100.0 : math.max(d.widthM, d.depthM);
   final cell = math.max(0.1, span / 900);
   final x0 = -d.widthM / 2 - 3, z0 = -d.depthM / 2 - 3;
   final sky = _SnowSky(
