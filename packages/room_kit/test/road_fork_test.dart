@@ -248,7 +248,8 @@ void main() {
         .cast<num>();
     expect(
       math.sqrt(math.pow(a[0] - b[0], 2) + math.pow(a[2] - b[2], 2)),
-      lessThan(2.5),
+      // (Less than a car's width.)
+      lessThan(1.2),
     );
     expect((rails(fork, 'left').single['from'] as num), greaterThan(over));
     List kinds(RoomDesign d) => [

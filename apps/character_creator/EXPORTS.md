@@ -7136,6 +7136,11 @@ A road that climbs, leans, tunnels or has a `hill` in an area with no
 `terrain` gets one made from the ground there, so there is always land under
 and beside it.
 
+**An example to copy.** `packages/room_kit/example/race_roads.dart` is two
+mountain roads laid in code: a climb, a banked 15 m hairpin back above
+itself, a fork and a jump, with how a map's road becomes a street
+(`race_roads_example_test.dart` builds it).
+
 **Forks.** A street laid in pieces with a `fork` splits off another one, or
 runs into it, at a small angle and full speed, at any width (8 to 22 m
 checked): `{street, at, side, kind}`: that street's `id`, metres along it,

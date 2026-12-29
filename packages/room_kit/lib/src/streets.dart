@@ -1234,14 +1234,17 @@ class StreetNet {
   }
 
   /// The streets [i]'s [right] side may run on past, [s] metres along it: a
-  /// fork's street on its far side, a street's fork on its other one.
+  /// fork's street on its far side, a street's fork on its other one and
+  /// before it starts.
   List<int> forkFar(int i, double s, {required bool right}) => [
     for (final j in forkParts(i, s, more: 3))
       if (j != i)
         if (_forks[i]?.host == j
             ? right == (_forks[i]!.right == (_forks[i]!.way > 0))
             : _forks[j]?.host == i
-            ? right != _forks[j]!.right
+            ? right != _forks[j]!.right ||
+                  // (Its own rail goes on right up to the fork's.)
+                  (s - _forks[j]!.hostS(0)) * _forks[j]!.way <= 0
             : false)
           j,
   ];

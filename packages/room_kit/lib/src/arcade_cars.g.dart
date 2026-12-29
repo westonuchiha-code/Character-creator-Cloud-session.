@@ -2498,7 +2498,8 @@ const arcadeCarData = <String, String>{
       '/Kn1f0DX38+g/383nq71fWKdgI4XCPpe/2PxX+cEUxy2+M/1f+wTONnh57KfUMnPqf199LVeH9BU'
       '32PJg1fW/3XV313tg77589vRnv+Wzu/yHsDbQ/H/77IRNP91/R9sffC6jv9W7lB8ApkL/usY45re'
       'z6Fzc3o/P8u31/WAev2vtg9eXf/fVX93tQ/65s9vR9tavWqOsN2+gNb4R/n/3et/wP84X1fy3/F+'
-      'tU378LQGsC3/Ef//f7QmOHY=',
+      'tU378LQGsC3/Ef//f7QmOHY='
+      ,
   'hotHatch':
       'eJzsvXl8VdW5//8kIQlJSELCAZIQMgAiWGQQLA6loFVEAUVEWnFiSJgMBGJA5n0Og1pFJjGoICAq'
       'VKqIBApIEQIoxKEGHKFokDATIMwJJDnffp5nrbOn6G1/997e/u5t/sv7tT+f9azh2WuvvdfepxtF'
@@ -4274,7 +4275,8 @@ const arcadeCarData = <String, String>{
       's/9evb+N8+f6/0B9fz+/+v9nU7eYfZf3AGZqfjy5QfHCZ/f/ePi3OcEchj38c/0f+wQqOwIv+wmN'
       '/JzZ38de2/6Ae/U9njz4zPq/vvq7r33wbPz8dMr5/kPj/3u628N9572Bggx4Fu5z+Lf1f7D1ges2'
       '/Hu5Q/EJhBf4tzHGgt7PYXNzdj8/z7e39YC2/9faB59d/99Xf/e1D56Nn59ODb3t+O2d3wHMdv/d'
-      'mGF3/H91/w/wn+bravwr7hervA9PPYBd8Y/4//8DxElFmQ==',
+      'mGF3/H91/w/wn+bravwr7hervA9PPYBd8Y/4//8DxElFmQ=='
+      ,
   'retroCoupe':
       'eJzsnXd8VdW270cqkJBAdgKk7Z0AFiwkNHNQEFCO0gIKKFYUkNAlgSBEIVl7Q1RAxSBFkCpVEBQJ'
       'iigl9CLHE4rYaEJIgABJqIEE9nOMMeeeq2y83vveOe/cew9/6fczf78xZltrzbXnmukA1fu89mpa'
@@ -6066,7 +6068,8 @@ const arcadeCarData = <String, String>{
       '/3FOMI3hOv65/o99glJ2rGt+Qi0/p8730fe6P6CtvseSB8+s/+urv/vaB6/Gz2+nZvxTTKAt39/U'
       'I2zGC7d35/++Q1bU8K/q/2DrB1w34N/KHQrGy5rAKr/AMcaMvs+hc3P6PD/Lt9f1gLr/V9sHz67/'
       '76u/+9oHr8bPb6dKbyfs9o/dg98AbokZXLvn/767/yfgn/J1jH9Zkz7BpA9PPYBd8Y/4//8BKpOo'
-      '8w==',
+      '8w=='
+      ,
   'kei4x4':
       'eJzsvXl8FUW6//80WVhDyAJkI2GHhH10RhSBsAwgA4oDKjiDrAk7YRWQpc8RcGUgLCKKEhFhUGYF'
       'FBQlyCqKTuCKKCKgyCJLSMJOlvObZ6lT1d3gzL2ve+f6vb/hL32/+vOpp+qpqu7qU9W5D6oMnjxm'
@@ -7846,7 +7849,8 @@ const arcadeCarData = <String, String>{
       'gqfWuEHnDF7d/2PiX+UEkxg28M/1fxwTzCn25zihlp9T+/voa90f0FbfY+mDZ9b/9bXfff2DV+Pn'
       't0vK/gfbrfb0b+7vt/YGMnKGpANehfsk/lX9H3z9gOsG/Fu5Q8G4W0v5BeYYV/R9Dp2b0/v5WbG9'
       'rgfU/b/aP3h2/X9f+93XP3g1fn67aPw21eo14/+s/P6GfMGD+P/u/p+Af87XEf7dvbmBf6oTDDxh'
-      'R/yD//9/reJ/RQ==',
+      'R/yD//9/reJ/RQ=='
+      ,
   'keiTruck':
       'eJzsvXl8VUXW7r9yMjMnREkACSoiCILIqIig0ILKIE1EoUEGE5BBggyCgOxzFNFuFQUFW0ERBVTE'
       'VwVxZAgKahQVULqdEJUh0tAQQAmBJOf2s9aqU3sIdvfv3vvet/vX/Mf3s5+nVtVaVdm1p3M1VRs+'
@@ -9535,5 +9539,6 @@ const arcadeCarData = <String, String>{
       'c0b8z+UOFN5T7/fAmf1N9f46zp/q/wN1/f289P/vpnrML6+7k/m+ZL1wPmfQd/+Pjf84J5jGcB3/'
       'XP/HPsGMeNlPqOXn1Pk++l73BzTV91jy4Jn1f131d1f7oG/8/HZKxfxT9XrJ88BTZwNp20H1CPaF'
       '+yT+Vf0fbP2A6wz+rdyh+ATCO+P4P8UYl/R+Dp2b0+f5Wb69rgfU/b/aPnh2/X9X/d3VPugbP7+d'
-      'mvrzrTr/GP9x3H+iZEetN+gB/H93/0/A/9zGv4v7T+dpH556ANviH/H//wN7EqmE',
+      'mvrzrTr/GP9x3H+iZEetN+gB/H93/0/A/9zGv4v7T+dpH556ANviH/H//wN7EqmE'
+      ,
 };

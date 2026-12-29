@@ -39,6 +39,8 @@
 //   MODE=mountain: mountain roads (road_mountain.png): one cut into a
 //     hillside, and three legs above one another.
 //   MODE=forks: roads splitting and running together (road_forks.png).
+//   MODE=example: packages/room_kit/example/race_roads.dart
+//     (road_example.png).
 //   MODE=jumps: crests and jumps (road_jumps.png).
 //   MODE=hairpins: banked hairpins on a slope (road_hairpins.png).
 //   MODE=mountainlooks: the same in every look: rock, walls and earth,
@@ -60,6 +62,8 @@ import 'package:engine3d/gpu.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:room_kit/room_kit.dart';
+
+import '../../../packages/room_kit/example/race_roads.dart';
 
 const _out = String.fromEnvironment('OUT', defaultValue: '.');
 const _mode = String.fromEnvironment('MODE', defaultValue: 'all');
@@ -1470,8 +1474,12 @@ void main() {
             centre: StreetLine.double,
             edges: true,
             crossings: false,
-            fork: RoadFork(street: 'r', at: split ? 88 : 141,
-              right: split, kind: kind),
+            fork: RoadFork(
+              street: 'r',
+              at: split ? 88 : 141,
+              right: split,
+              kind: kind,
+            ),
             pieces: [
               bend(150, 30, split ? -1 : -4),
               const RoadPiece(length: 60, rise: -2),
@@ -1528,6 +1536,60 @@ void main() {
       );
     }
     await _save(rec, w, (vh + 34) * rows.length, 'road_forks.png');
+  }, timeout: const Timeout(Duration(minutes: 10)));
+
+  test('the race roads example', skip: !on('example'), () async {
+    const w = 1400.0, vh = 460.0;
+    final d = raceRoads();
+    final (node, roads) = await _area(d, 'example');
+    final s = _scene(d)..root.add(node);
+    s.fogNear = 900;
+    s.fogFar = 1000;
+    for (final (k, (lane, f)) in const [
+      ('pass_f0', 0.1),
+      ('pass_f0', 0.36),
+      ('pass_b0', 0.5),
+      ('ridge_f0', 0.75),
+      ('pass_b0', 0.12),
+    ].indexed) {
+      s.root.add(
+        await _leaning(roads, _laneOf(roads, lane), f, carBodies[k].id, k),
+      );
+    }
+    final rec = ui.PictureRecorder();
+    final c = _start(rec, w, vh * 3 + 34 * 3 + 200);
+    _text(
+      c,
+      'The example: a pass with a banked hairpin, a jump and a fork',
+      10,
+      8,
+      size: 17,
+    );
+    c.drawImage(
+      await _shot(
+        s,
+        _look(Vector3(-120, 95, 95), Vector3(0, 0, 15), 52),
+        w,
+        vh + 200,
+      ),
+      const ui.Offset(0, 34),
+      ui.Paint(),
+    );
+    for (final (k, (name, lane, f)) in const [
+      ('Up to the hairpin', 'pass_f0', 0.2),
+      ('Out of it, the drop on the right', 'pass_f0', 0.43),
+      ('The fork', 'pass_f0', 0.54),
+      ('The jump', 'pass_f0', 0.69),
+    ].indexed) {
+      final x = (k % 2) * w / 2 + 2, y = vh + 234 + (k ~/ 2) * (vh + 34);
+      _text(c, name, x + 8, y + 8, size: 17);
+      c.drawImage(
+        await _shot(s, _seat(roads, _laneOf(roads, lane), f), w / 2 - 4, vh),
+        ui.Offset(x, y + 34),
+        ui.Paint(),
+      );
+    }
+    await _save(rec, w, vh * 3 + 34 * 3 + 200, 'road_example.png');
   }, timeout: const Timeout(Duration(minutes: 10)));
 
   test('crests and jumps sheet', skip: !on('jumps'), () async {
