@@ -1007,9 +1007,16 @@ What exists: ride heights in the Car Creator, Slammed -45 mm, Lowered -20, Stock
    player". Marco (branch race-roads): banked curves to 600 m radius, curved sloping tunnels, slip roads and junctions
    on curves, viaducts. Doug (racing-gaps): lighter roads. Lucy (open-sea): the sea to the horizon.
 
+   **SECOND MAP, RIGHT DIRECTION (the owner to Dale, ~18:18 UTC, verbatim):** "Oh yeah this looks a lot more like I had
+   imagined. These are all the main roads I'm assuming correct? The note I have though I think is that while this is a
+   big map and it's good I think it's a lot better than before these roads still seem a lot more like normal roads
+   meant from for getting from point A to point B and a lot less like racetracks." So the layout stays (Beach, Centre,
+   Docks, Foothills, Island, two passes) and every road is shaped again as a race track, corner by corner. The owner is
+   sending more photos to Dale. Not yet a yes to build.
+   Gunner's real-world pickups: the first four "look good" (in Gunner's chat); seven more made, seen, not commented on.
+
    **WAITING ON THE OWNER (newest last; take a line out when it is answered):**
    - Sonny's 62 chord and curve sounds, and the 62 grain sounds before them: do both sets sound good? (Both reels and the question are in Sonny's chat.)
-   - Dale's NEW map (roads only, 1.9 x 1.7 km, 27 km of road, 15 races): right way and improve it, build it as it is, or not what they want? (The two pictures and the question are in Dale's chat, sent ~18:12 UTC.)
 
 ## Moves from the owner's GIFs (Eddie, branch everyday-moves, owner 2026-12-28; in this order)
 The owner sends GIFs as inspiration (never in git) and wants "Gifs of each walk cycle as you finish please". Regular adults only; every move goes in the export.
