@@ -665,6 +665,34 @@ bool clearWand(
   return moved;
 }
 
+/// Where a hand has hold of something in a clip, [placeHands] put it there
+/// and nothing after may take it off ([steadyArms]): at [t] seconds, the
+/// middle of its grip ([at]) and the way what it holds runs ([along]), both
+/// in the hand's own frame. The hand may be turned round it, not moved.
+typedef HandHold = ({double t, Vector3 at, Vector3 along});
+
+/// For each clip, the holds of each hand (`L`, `R`), in time order.
+final handHolds = Expando<Map<String, List<HandHold>>>();
+
+/// Notes that [arm]'s hand, as [clip] has it at [t], holds something that
+/// runs [along] (the world) through [grip] (the hand's own frame).
+void _holdsOn(
+  Node root,
+  AnimationClip clip,
+  _Arm arm,
+  double t,
+  Vector3 grip,
+  Vector3 along,
+) {
+  final hand = _turn(_worlds(root)[arm.hand.name]!);
+  final sides = handHolds[clip] ??= {};
+  (sides[arm.side] ??= []).add((
+    t: t,
+    at: grip.clone(),
+    along: _rot(hand.conjugated(), along.normalized()),
+  ));
+}
+
 /// Solves the arms of move [id], if it is one whose hands are placed, in
 /// every one of the [count] keys of [clip] for the figure under [root].
 /// [toRest] stands the figure as it was made.
@@ -1854,6 +1882,11 @@ void _brush(
       (offR, offL) = put(at, 1);
     }
     if (p.by >= 1) {
+      // (a staff in both hands: each stays on it)
+      if (two) {
+        _holdsOn(root, clip, left, t, gripL, a);
+        _holdsOn(root, clip, right, t, brush.grip, a);
+      }
       if (offR.length > solved.rightOff) {
         solved
           ..rightOff = offR.length

@@ -14,6 +14,9 @@
 //    on the ground;
 //  * with a staff brush the left fist is on the brush's `grip_second`
 //    all through the work, and the clip says its left hand is a fist;
+//  * a staff brush's arms do not jump between two of the file's frames, on
+//    any regular body: the only quick turn is an elbow opening as the
+//    staff takes the hand along (the slam's blow);
 //  * the brush never goes into the body: the head, the torso, the legs,
 //    the other arm (one-handed), any deeper than it is in the battle
 //    stance the move starts from and ends in (a stance that itself has
@@ -44,6 +47,24 @@ Vector3 _v3(Object? o) {
   final l = (o! as List).cast<num>();
   return Vector3(l[0].toDouble(), l[1].toDouble(), l[2].toDouble());
 }
+
+/// The degrees between two turns.
+double _between(Quaternion a, Quaternion b) {
+  final d = a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w;
+  return 2 * math.acos(d.abs().clamp(0.0, 1.0)) * 180 / math.pi;
+}
+
+/// How far the elbow of [side] is bent in the pose [w], degrees.
+double _elbow(Map<String, Matrix4> w, String side) {
+  final e = w['lowerArm$side']!.getTranslation();
+  final a = (w['upperArm$side']!.getTranslation() - e).normalized();
+  final b = (w['hand$side']!.getTranslation() - e).normalized();
+  return math.acos(a.dot(b).clamp(-1.0, 1.0)) * 180 / math.pi;
+}
+
+/// Bodies that are only ever simple NPCs: their arms are not held to it.
+bool _npcOnly(String base) =>
+    base.startsWith('Mini') || base.startsWith('Extreme');
 
 /// How far [p] is inside the capsule from [a] to [b], [r] round.
 double _inBone(Vector3 p, Vector3 a, Vector3 b, double r) {
@@ -253,6 +274,59 @@ void main() {
                   isTrue,
                   reason: '$who: tip speed $v',
                 );
+              }
+            }
+          }
+
+          // The arms on a staff: no joint jumps from one frame to the next.
+          if (staff && !_npcOnly(baseName)) {
+            final last = (x.model.animations[id]!.duration * 30).floor() - 1;
+            final poses = [
+              for (var f = 0; f <= last; f++)
+                {
+                  for (final s in ['L', 'R'])
+                    for (final j in [
+                      'chest',
+                      'upperArm$s',
+                      'lowerArm$s',
+                      'hand$s',
+                    ])
+                      j: x.pose(id, f / 30)[j]!.clone(),
+                },
+            ];
+            for (final s in ['L', 'R']) {
+              for (final (from, j) in [
+                ('chest', 'upperArm$s'),
+                ('upperArm$s', 'lowerArm$s'),
+              ]) {
+                final q = [
+                  for (final w in poses)
+                    Quaternion.fromRotation(
+                      (Matrix4.inverted(w[from]!) * w[j]! as Matrix4)
+                          .getRotation(),
+                    )..normalize(),
+                ];
+                for (var f = 1; f + 1 < q.length; f++) {
+                  final a = _between(q[f - 1], q[f]);
+                  final b = _between(q[f], q[f + 1]);
+                  final before = f > 1 ? _between(q[f - 2], q[f - 1]) : 0.0;
+                  final spike =
+                      math.min(a, b) > 25 &&
+                      _between(q[f - 1], q[f + 1]) < math.min(a, b) * 0.6;
+                  final snap = a > 45 && math.max(before, b) < a * 0.25;
+                  if (!spike && !snap) continue;
+                  final opens = (_elbow(poses[f], s) - _elbow(poses[f - 1], s))
+                      .abs();
+                  final what =
+                      '$who: $j turns ${a.round()} degrees in one frame at '
+                      '${(f / 30).toStringAsFixed(2)} s (the elbow opens '
+                      '${opens.round()})';
+                  if (j.startsWith('lowerArm') && opens > a * 0.8) {
+                    lines.add(what);
+                  } else {
+                    wrong.add(what);
+                  }
+                }
               }
             }
           }
