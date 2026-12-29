@@ -78,7 +78,13 @@ void main() {
           .where((m) => !m.hidden)
           .fold(0, (a, m) => a + m.triangles);
       expect(far['triangles'], triangles, reason: '$id: its count');
-      expect(triangles, lessThanOrEqualTo(farBudget), reason: id);
+      // (Its triangles: the things in it always have their share, so a
+      // tile whose land is heavy goes that much over.)
+      expect(
+        triangles,
+        lessThanOrEqualTo(farBudget * (1 + farThingsShare)),
+        reason: id,
+      );
       most = math.max(most, triangles);
       least = math.min(least, triangles);
 
@@ -335,7 +341,10 @@ void main() {
           .where((m) => !m.hidden)
           .fold(0, (a, m) => a + m.triangles);
       expect(b['triangles'], triangles);
-      expect(triangles, lessThanOrEqualTo(farBlockBudget));
+      expect(
+        triangles,
+        lessThanOrEqualTo(farBlockBudget * (1 + farThingsShare)),
+      );
       expect(triangles, greaterThan(5));
       // Its top: the highest land of its tiles.
       final at = (b['at']! as List).cast<num>();

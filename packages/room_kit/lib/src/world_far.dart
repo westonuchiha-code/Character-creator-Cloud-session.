@@ -28,6 +28,15 @@ const farBlockTiles = 4;
 
 /// The most triangles in a far tile and in a far block.
 const farBudget = 1500;
+
+/// The share of a far tile's or block's triangles its things always
+/// have (buildings, woods, lit windows), however many its land and roads
+/// take: where the land is heavy (a wide tile has many edge points) it
+/// goes that much over its triangles, not bare. And the share of the
+/// things' triangles kept for lit windows, when there are any (a tower
+/// dark at night in the distance is a step in the picture where the full
+/// tile takes over).
+const farThingsShare = 1 / 3, farWindowShare = 0.4;
 const farBlockBudget = 2000;
 
 /// How far a road's ribbon lies over the land under it, and how far the
@@ -657,8 +666,16 @@ List<FarMass> _woods(List<FarMass> masses, double cell, {int min = 2}) {
     for (final f in const [0.0, 0.4, 1.0]) {
       var x0 = double.infinity, z0 = double.infinity;
       var x1 = -double.infinity, z1 = -double.infinity;
+      var covered = 0.0, cx = 0.0, cz = 0.0;
       for (final (m, a, b) in boxes) {
         final e = m.extentAt(m.rings.first[0] + (b - a) * f);
+        final area = math.max(1e-6, (e[2] - e[0]) * (e[3] - e[1]));
+        final mid = m.at.transformed3(
+          Vector3((e[0] + e[2]) / 2, 0, (e[1] + e[3]) / 2),
+        );
+        covered += area;
+        cx += mid.x * area;
+        cz += mid.z * area;
         for (final (x, z) in [
           (e[0], e[1]),
           (e[2], e[1]),
@@ -672,7 +689,16 @@ List<FarMass> _woods(List<FarMass> masses, double cell, {int min = 2}) {
           z1 = math.max(z1, w.z);
         }
       }
-      rings.add([y0 + (top - y0) * f, x0, z0, x1, z1]);
+      // (No wider than what stands in it: a few trees far apart are a
+      // mass as big as their crowns together, at their middle, not a
+      // slab over the ground between them.)
+      final k = math.sqrt(
+        math.min(1.0, covered / math.max(1e-6, (x1 - x0) * (z1 - z0))),
+      );
+      final mx = cx / covered, mz = cz / covered;
+      final hx = (x1 - x0) / 2 * k, hz = (z1 - z0) / 2 * k;
+      final ox = mx.clamp(x0 + hx, x1 - hx), oz = mz.clamp(z0 + hz, z1 - hz);
+      rings.add([y0 + (top - y0) * f, ox - hx, oz - hz, ox + hx, oz + hz]);
     }
     int mean(int Function(FarMass) of) => _Out.mean(list.map(of));
 
@@ -1244,7 +1270,8 @@ FarTile buildFarTile({
     for (final m in masses)
       if (m.building || (m.height >= 2.5 && m.width >= 1.2)) m,
   ];
-  final room = math.max(0, budget - out.triangles);
+  final things = _thingsRoom(out, budget);
+  final room = things - _windowRoom(keep, things);
   int cost(List<FarMass> ms) => ms.fold(0, (a, m) => a + m.triangles);
   for (final cell in [step, step * 2, step * 4]) {
     if (cost(keep) <= room) break;
@@ -1257,7 +1284,7 @@ FarTile buildFarTile({
   for (final m in keep) {
     m._into(out, id, 1);
   }
-  final windows = _windows(keep, id, math.max(0, budget - out.triangles));
+  final windows = _windows(keep, id, things - cost(keep));
   return (
     parts: [
       RoomPart(
@@ -1434,12 +1461,18 @@ List<RoomPart> _windows(
   Matrix4 Function(FarMass)? tileOf,
 ]) {
   final groups = <String, (String, Map<String, Object?>, List<Mesh>)>{};
-  var used = 0;
+  // (More windows than there is room for: of each building's, the same
+  // share, spread evenly over it.)
+  final all = masses.fold(
+    0,
+    (n, m) => n + m.windows.fold(0, (k, w) => k + w.$1.triangleCount),
+  );
+  final share = all <= room ? 1.0 : room / all;
   for (final mass in masses) {
     final at = (tileOf?.call(mass) ?? m) * mass.at;
-    for (final (mesh, material, extras) in mass.windows) {
-      if (used + mesh.triangleCount > room) continue;
-      used += mesh.triangleCount;
+    for (final (whole, material, extras) in mass.windows) {
+      final mesh = share >= 1 ? whole : _thinned(whole, share);
+      if (mesh.indices.isEmpty) continue;
       final turn = at.getRotation();
       final n = mesh.positions.length ~/ 3;
       final pos = Float32List(n * 3), nrm = Float32List(n * 3);
@@ -1489,6 +1522,73 @@ List<RoomPart> _windows(
         extras: {...extras, 'far': true},
       ),
   ];
+}
+
+/// The triangles the things of a far tile or block of [budget] may
+/// have, its land and roads in [out]: what is left, and never less than
+/// [farThingsShare] of it.
+int _thingsRoom(_Out out, int budget) =>
+    math.max(budget - out.triangles, (budget * farThingsShare).floor());
+
+/// The triangles of [things] kept for the lit windows of [masses]: all
+/// of them, up to [farWindowShare] of it.
+int _windowRoom(List<FarMass> masses, int things) => math.min(
+  masses.fold(
+    0,
+    (n, m) => n + m.windows.fold(0, (k, w) => k + w.$1.triangleCount),
+  ),
+  (things * farWindowShare).floor(),
+);
+
+/// [share] of [mesh]'s windows, spread evenly over it in its own order
+/// (a window: the triangles that share corners).
+Mesh _thinned(Mesh mesh, double share) {
+  final n = mesh.positions.length ~/ 3;
+  final of = List.generate(n, (i) => i);
+  int root(int i) {
+    while (of[i] != i) {
+      i = of[i] = of[of[i]];
+    }
+    return i;
+  }
+
+  final idx = mesh.indices;
+  for (var t = 0; t + 2 < idx.length; t += 3) {
+    final a = root(idx[t]);
+    of[root(idx[t + 1])] = a;
+    of[root(idx[t + 2])] = a;
+  }
+  // (Each window in the order its first triangle comes.)
+  final order = <int, int>{};
+  for (var t = 0; t + 2 < idx.length; t += 3) {
+    order.putIfAbsent(root(idx[t]), () => order.length);
+  }
+  bool kept(int k) => ((k + 1) * share).floor() > (k * share).floor();
+  final map = <int, int>{};
+  final pos = <double>[], nrm = <double>[], uv = <double>[];
+  final col = <int>[], out = <int>[];
+  for (var t = 0; t + 2 < idx.length; t += 3) {
+    if (!kept(order[root(idx[t])]!)) continue;
+    for (var c = 0; c < 3; c++) {
+      final i = idx[t + c];
+      out.add(
+        map.putIfAbsent(i, () {
+          pos.addAll(mesh.positions.sublist(i * 3, i * 3 + 3));
+          nrm.addAll(mesh.normals.sublist(i * 3, i * 3 + 3));
+          uv.addAll(mesh.uvs.sublist(i * 2, i * 2 + 2));
+          if (mesh.colors case final cs?) col.add(cs[i]);
+          return map.length;
+        }),
+      );
+    }
+  }
+  return Mesh(
+    positions: Float32List.fromList(pos),
+    normals: Float32List.fromList(nrm),
+    uvs: Float32List.fromList(uv),
+    indices: Uint32List.fromList(out),
+    colors: mesh.colors == null ? null : Uint32List.fromList(col),
+  );
 }
 
 Mesh _joined(List<Mesh> meshes) {
@@ -1744,11 +1844,12 @@ List<RoomPart> buildFarBlock({
       // (A wood, or a building: a tree alone is too small from here.)
       if (m.building || m.at.isIdentity()) m,
   ]..sort((a, b) => b.volume.compareTo(a.volume));
-  final room = math.max(0, budget - out.triangles);
+  final things = _thingsRoom(out, budget);
+  final room = things - _windowRoom(masses, things);
   var used = 0;
   final keep = <FarMass>[];
   for (final m in masses) {
-    if (used + m.triangles > room * 0.85) continue;
+    if (used + m.triangles > room) continue;
     used += m.triangles;
     keep.add(m);
   }
@@ -1762,7 +1863,7 @@ List<RoomPart> buildFarBlock({
       mesh: out.mesh(),
       extras: {'far': true, 'land': landTriangles},
     ),
-    ..._windows(keep, id, math.max(0, budget - out.triangles)),
+    ..._windows(keep, id, things - used),
   ];
 }
 

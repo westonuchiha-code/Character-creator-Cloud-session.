@@ -190,7 +190,10 @@ beyond.
 
 ### A far tile: `tiles/<col>_<row>.far.glb`
 
-- Same place as its tile (put it at the tile's `at`). At most 1,500 triangles.
+- Same place as its tile (put it at the tile's `at`). About 1,500 triangles at
+  most: its buildings, woods and lit windows always have a third of that, so a
+  tile whose land and roads fill it (a wide tile has many edge points) goes up
+  to 2,000.
 - Two draws at most: node `far` (material `objects`: no picture, only
   `COLOR_0`: each corner's baked colour as the tile has it, light clamped
   the same way, times the mean colour of the picture it had) and
@@ -210,7 +213,11 @@ beyond.
 - Water: its own surface, coarser. Buildings, trees and other things 2.5 m
   high or more: plain masses (boxes one on another, their sides' and top's
   mean colours). Trees near each other become one mass when there are too
-  many; the smallest things are left out first. Lamps, signs, fences,
+  many (as wide as their crowns together, not as the ground between them); the
+  smallest things are left out first. Lit windows have up to two fifths of the
+  things' triangles: when a tile has more, each building shows the same share
+  of its own, spread evenly, so a tower is lit at night with fewer windows
+  than in the full tile. Lamps, signs, fences,
   shadows, puddles and marks are left out.
 - Its light is baked as in the tile, with the same lamps, so colours change
   over with no jump by day; at night a lamp's pool shows only as far as the
@@ -230,7 +237,8 @@ beyond.
 }]
 ```
 
-- 4 x 4 tiles (fewer at the world's far sides), at most 2,000 triangles, the
+- 4 x 4 tiles (fewer at the world's far sides), about 2,000 triangles (things
+  and windows as in a far tile, so 2,667 at most), the
   same two nodes as a far tile. `times[..].triangles` is the block's count at
   that time; `pictures` there are only those the block's own list lacks.
 - The land: a grid a third of a tile wide (32 m with 96 m tiles). Its edge
