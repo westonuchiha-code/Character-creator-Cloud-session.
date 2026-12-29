@@ -91,6 +91,9 @@ class SoundActions {
   Future<void> chooseLayer() =>
       _choose('Which sound should play along?', 'add', Use.layer);
 
+  Future<void> chooseRecording() =>
+      _choose('Which sound should be recorded?', 'record', Use.recording);
+
   /// Asks for a ready sound or one from the Locker. [front] is the front
   /// of the rows' keys.
   Future<void> _choose(String title, String front, Use as) async {

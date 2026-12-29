@@ -221,6 +221,15 @@ file** or **From the Locker**. The keys then play it at any pitch.
 Everything on the other pages works on the recording as well: filter,
 envelopes, motion and effects.
 
+### Recording the synthesizer itself
+
+- **Record this sound** plays one long note of the sound you have and makes
+  that the recording. The knobs start again from there, so you can turn it
+  round, slow it down, cut it into grains and send it through every effect a
+  second time. Undo brings the old sound back.
+- **Record another sound** does the same with any ready sound or one of your
+  own from the Locker, and leaves the rest of what you are making as it is.
+
 ### Grains
 
 **Grains** plays the recording as many tiny overlapping pieces instead of

@@ -651,6 +651,46 @@ void main() {
     await b.close();
   });
 
+  testWidgets('the synthesizer recorded into itself, and another sound', (
+    tester,
+  ) async {
+    final b = await openScreen(tester, retroid);
+    final c = b.c;
+    await _goTo(tester, 'rec');
+    Future<void> tapAndWait(String key) async {
+      await tester.ensureVisible(_key(key));
+      await tester.pumpAndSettle();
+      await tester.runAsync(() async {
+        await tester.tap(_key(key));
+        for (var i = 0; i < 100; i++) {
+          await tester.pump(const Duration(milliseconds: 20));
+          await Future<void>.delayed(const Duration(milliseconds: 20));
+          if (c.recording != null && !c.preparing) break;
+        }
+      });
+      await tester.pumpAndSettle();
+    }
+
+    final name = c.patch.name;
+    await tapAndWait('rec-itself');
+    expect(c.patch.made!.name, name);
+    expect(_key('trim'), findsOneWidget);
+    c.undo();
+    await tester.pumpAndSettle();
+    expect(_key('trim'), findsNothing);
+    await tester.ensureVisible(_key('rec-sound'));
+    await tester.pumpAndSettle();
+    await tester.runAsync(() async {
+      await tester.tap(_key('rec-sound'));
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    });
+    await tester.pumpAndSettle();
+    expect(find.text('Which sound should be recorded?'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await b.close();
+  });
+
   testWidgets('a file that is not a WAV is refused in plain words', (
     tester,
   ) async {

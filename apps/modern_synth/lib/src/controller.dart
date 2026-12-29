@@ -10,7 +10,17 @@ import 'output.dart';
 
 /// The WAV a sound uses, held in memory.
 class LoadedRecording {
-  LoadedRecording(this.name, this.bytes, this.audio, this.peaks, {this.asset});
+  LoadedRecording(this.name, this.bytes, this.audio, this.peaks, {this.asset})
+    : played = false;
+
+  /// Played in by another sound, whose text is in this one's: there is no
+  /// file to keep.
+  LoadedRecording.played(this.name, this.audio, this.peaks)
+    : bytes = Uint8List(0),
+      asset = null,
+      played = true;
+
+  final bool played;
 
   final String name;
   final Uint8List bytes;
@@ -28,8 +38,11 @@ class LoadedRecording {
       LoadedRecording(name, bytes, audio, peaks, asset: a);
 }
 
-(Audio, Float32List) _read(Uint8List b) {
-  final a = readWav(b);
+(Audio, Float32List) _read(Uint8List b) => _seen(readWav(b));
+
+(Audio, Float32List) _playIn(Patch made) => _seen(playedIn(made));
+
+(Audio, Float32List) _seen(Audio a) {
   if (a.length < 64) throw const FormatException('there is no sound in it');
   final peaks = Float32List(LoadedRecording.peakCount);
   for (var i = 0; i < a.length; i++) {
@@ -77,7 +90,7 @@ Recording _prepare((Audio, Patch) a) => Recording.prepare(a.$1, a.$2);
 typedef Recs = (LoadedRecording?, LoadedRecording?);
 
 /// What a sound that is picked is for.
-enum Use { sound, second, layer }
+enum Use { sound, second, layer, recording }
 
 /// The sound being made and the keys being played.
 class SynthController extends ChangeNotifier {
@@ -173,6 +186,7 @@ class SynthController extends ChangeNotifier {
           for (final (i, p) in _patch.sounds.indexed)
             (await _kept(p, _wav(i, 0)), await _kept(p.second, _wav(i, 1))),
         ];
+        _recs = await _playedIn(_patch, _recs);
       }
     } catch (e) {
       Breadcrumbs.note('last sound not read: $e');
@@ -189,6 +203,35 @@ class SynthController extends ChangeNotifier {
     if (b == null) return null;
     final (a, peaks) = await runInBackground(_read, b);
     return LoadedRecording(p!.recording!, b, a, peaks);
+  }
+
+  /// Whether [_playedIn] has anything to do; when not, a sound is there at
+  /// once.
+  static bool _toPlayIn(Patch p, List<Recs> r) {
+    for (final (i, s) in p.sounds.indexed) {
+      final (a, b) = r.elementAtOrNull(i) ?? _no;
+      if (s.made != null && a == null) return true;
+      if (s.second?.made != null && b == null) return true;
+    }
+    return false;
+  }
+
+  /// [r] with the recordings of [p] that other sounds play in.
+  static Future<List<Recs>> _playedIn(Patch p, List<Recs> r) async {
+    Future<LoadedRecording?> one(Patch? p, LoadedRecording? had) async {
+      final from = p?.made;
+      if (from == null || had != null) return had;
+      final (a, peaks) = await runInBackground(_playIn, from);
+      return LoadedRecording.played(from.name, a, peaks);
+    }
+
+    return [
+      for (final (i, s) in p.sounds.indexed)
+        (
+          await one(s, r.elementAtOrNull(i)?.$1),
+          await one(s.second, r.elementAtOrNull(i)?.$2),
+        ),
+    ];
   }
 
   // --- the sound
@@ -215,12 +258,18 @@ class SynthController extends ChangeNotifier {
     Map<String, double>? change,
     List<Link>? links,
     String? recording,
+    Patch? made,
   }) {
     final p = soundOf(_layer);
     if (_side == 0) {
       return _put(
         _layer,
-        p.copyWith(change: change, links: links, recording: recording),
+        p.copyWith(
+          change: change,
+          links: links,
+          recording: recording,
+          made: made,
+        ),
       );
     }
     return _put(
@@ -232,6 +281,7 @@ class SynthController extends ChangeNotifier {
               change: {...?change}..remove(place),
               links: links,
               recording: recording,
+              made: made,
             ),
           ),
     );
@@ -355,7 +405,7 @@ class SynthController extends ChangeNotifier {
     for (final (i, now) in r.indexed) {
       final old = was.elementAtOrNull(i);
       for (final (side, n, o) in [(0, now.$1, old?.$1), (1, now.$2, old?.$2)]) {
-        if (n != null && !identical(n, o)) {
+        if (n != null && !n.played && !identical(n, o)) {
           await storage.writeBytes(_wav(i, side), n.bytes);
         }
       }
@@ -388,15 +438,15 @@ class SynthController extends ChangeNotifier {
     LoadedRecording? recording,
     List<Recs> recs = const [],
   }) async {
+    var all = recs.isNotEmpty
+        ? recs
+        : [(recording, null), for (final _ in p.layers) _no];
+    if (_toPlayIn(p, all)) all = await _playedIn(p, all);
     silence();
     _layer = _side = 0;
     _undo.clear();
     _turning = null;
-    final kept = _setRecs(
-      recs.isNotEmpty
-          ? recs
-          : [(recording, null), for (final _ in p.layers) _no],
-    );
+    final kept = _setRecs(all);
     _change(p);
     await kept;
     _makeReady();
@@ -412,6 +462,7 @@ class SynthController extends ChangeNotifier {
     final all = p.sounds, room = Patch.mostLayers - layers;
     final many = all.length < room ? all.length : room;
     if (many > 0) {
+      if (_toPlayIn(p, recs)) recs = await _playedIn(p, recs);
       silence();
       _remember();
       _layer = layers + 1;
@@ -456,13 +507,16 @@ class SynthController extends ChangeNotifier {
 
   /// Takes [p] as the second sound.
   Future<void> setSecond(Patch p, {LoadedRecording? recording}) async {
-    silence();
-    _remember();
-    final kept = _setRecs([..._recs]..[_layer] = (_recs[_layer].$1, recording));
     final other = p
         .withSecond(null)
         .withLayers(const [])
         .copyWith(play: const []);
+    if (_toPlayIn(other, [(recording, null)])) {
+      recording = (await _playedIn(other, const [])).first.$1;
+    }
+    silence();
+    _remember();
+    final kept = _setRecs([..._recs]..[_layer] = (_recs[_layer].$1, recording));
     _change(_put(_layer, soundOf(_layer).withSecond(other)));
     await kept;
     _makeReady();
@@ -527,6 +581,56 @@ class SynthController extends ChangeNotifier {
     _makeReady();
   }
 
+  /// Records a long note of [p] and puts it into the sound being made; with
+  /// [alone], that becomes the whole sound, ready to be changed again. A
+  /// sound that has a recording itself ([recs]) is kept as a WAV, any other
+  /// as its own text.
+  Future<void> recordSound(
+    Patch p, {
+    List<Recs> recs = const [],
+    bool alone = false,
+  }) async {
+    final one = p.held(), key = one.play.single.key;
+    final LoadedRecording r;
+    if (one.records) {
+      final (wav, _) = await _toWav(one, one.play, null, 1, const [], recs);
+      r = await read('${p.name}.wav', wav);
+    } else {
+      r = (await _playedIn(Patch(name: '', made: one), const [])).first.$1!;
+    }
+    silence();
+    _remember();
+    final change = {
+      for (final c in Recording.controls) c: paramById[c]!.def,
+      'rec.root': key.toDouble(),
+      if (alone || this['rec.level'] == 0 && this['grain.level'] == 0)
+        'rec.level': 0.8,
+    };
+    final file = r.played ? null : r.name, made = r.played ? one : null;
+    final Future<void> kept;
+    if (alone) {
+      _layer = _side = 0;
+      kept = _setRecs([(r, null)]);
+      _change(
+        Patch(
+          name: p.name,
+          values: {'osc1.level': 0, 'amp.sustain': 1, ...change},
+          recording: file,
+          made: made,
+        ),
+      );
+    } else {
+      final (a, b) = _recs[_layer];
+      kept = _setRecs([..._recs]..[_layer] = _side == 1 ? (a, r) : (r, b));
+      _change(_with(change: change, recording: file, made: made));
+    }
+    await kept;
+    _makeReady();
+  }
+
+  /// The sound as it is now becomes its own recording.
+  Future<void> recordItself() => recordSound(_patch, recs: _recs, alone: true);
+
   static const (Recording?, Recording?) _none = (null, null);
 
   static Future<Recording?> _made(LoadedRecording? r, Patch? p) async =>
@@ -555,6 +659,7 @@ class SynthController extends ChangeNotifier {
       } finally {
         if (mine == _asked) {
           preparing = false;
+          if (_demoWaits) playDemo();
           notifyListeners();
         }
       }
@@ -755,10 +860,18 @@ class SynthController extends ChangeNotifier {
   final _demo = <Timer>[];
 
   /// Whether they are being played.
-  bool get demo => _demo.isNotEmpty;
+  bool get demo => _demo.isNotEmpty || _demoWaits;
+
+  /// Asked for while the recording was still being made ready.
+  bool _demoWaits = false;
 
   void playDemo() {
     stopDemo();
+    if (preparing) {
+      _demoWaits = true;
+      notifyListeners();
+      return;
+    }
     Duration at(double s) => Duration(microseconds: (s * 1e6).round());
     var end = 0.0;
     for (final n in _patch.play) {
@@ -778,6 +891,7 @@ class SynthController extends ChangeNotifier {
   }
 
   void stopDemo() {
+    _demoWaits = false;
     if (_demo.isEmpty) return;
     for (final t in _demo) {
       t.cancel();
@@ -832,10 +946,11 @@ class SynthController extends ChangeNotifier {
     List<PlayedNote> notes,
     double? loop,
     int seed,
-    List<Gesture> gestures,
-  ) => runInBackground(_render, (
+    List<Gesture> gestures, [
+    List<Recs>? recs,
+  ]) => runInBackground(_render, (
     p,
-    [for (final r in _recs) (r.$1?.audio, r.$2?.audio)],
+    [for (final r in recs ?? _recs) (r.$1?.audio, r.$2?.audio)],
     notes,
     loop,
     seed,
@@ -930,13 +1045,14 @@ class SynthController extends ChangeNotifier {
     );
   }
 
-  static Patch _named(Patch p, LoadedRecording? r) =>
-      r == null ? p : p.copyWith(recording: '../${r.asset!.dataPath}');
+  static Patch _named(Patch p, LoadedRecording? r) => r == null || r.played
+      ? p
+      : p.copyWith(recording: '../${r.asset!.dataPath}');
 
   Future<LoadedRecording?> _stored(
     AssetLocker locker,
     LoadedRecording? r,
-  ) async => r == null || r.asset != null
+  ) async => r == null || r.played || r.asset != null
       ? r
       : r.withAsset(
           await locker.save(
@@ -968,6 +1084,8 @@ class SynthController extends ChangeNotifier {
       case Use.layer:
         final left = await addLayer(p, recs: recs);
         if (left > 0) return ['$left of its layers did not fit'];
+      case Use.recording:
+        await recordSound(p, recs: await _playedIn(p, recs));
     }
     return const [];
   }

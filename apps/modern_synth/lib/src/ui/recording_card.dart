@@ -14,6 +14,7 @@ import '../controller.dart';
 import 'look.dart';
 import 'only_this.dart';
 import 'pages.dart';
+import 'sound_menu.dart';
 import 'watch.dart';
 
 /// The sources a sound has besides the recording.
@@ -134,6 +135,17 @@ class _RecordingCardState extends State<RecordingCard> {
     await _use(info.name, bytes, asset: info);
   }
 
+  Future<void> _itself() async {
+    setState(() => _busy = true);
+    try {
+      await _c.recordItself();
+    } catch (e) {
+      _say('This sound could not be recorded: $e');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = _c;
@@ -198,6 +210,22 @@ class _RecordingCardState extends State<RecordingCard> {
                       label: 'From the Locker',
                       color: Look.sky,
                       onTap: _busy ? null : _fromLocker,
+                    ),
+                    _Source(
+                      key: const ValueKey('rec-sound'),
+                      icon: Icons.library_music_outlined,
+                      label: 'Record another sound',
+                      color: Look.gold,
+                      onTap: _busy
+                          ? null
+                          : () => SoundActions(context, c).chooseRecording(),
+                    ),
+                    _Source(
+                      key: const ValueKey('rec-itself'),
+                      icon: Icons.replay_rounded,
+                      label: 'Record this sound',
+                      color: Look.gold,
+                      onTap: _busy ? null : _itself,
                     ),
                   ],
                 ],

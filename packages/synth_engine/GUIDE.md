@@ -151,6 +151,17 @@ and says which sound out of tune. The licence goes inside the file: only
 use sets whose maker's own words clearly allow it. The files are big: keep
 them out of git.
 
+The recording can also be another sound, written out in its place. It plays
+its own notes into it before the first key goes down, so no WAV is needed:
+
+    "recording": {
+      "name": "Glass", "fm": {"level": 0.8}, "osc1": {"level": 0},
+      "play": [{"note": "C4", "at": 0, "for": 4}]
+    },
+    "rec": {"root": 60, "level": 0}, "grain": {"level": 0.7, "travel": 0.1}
+
+It may have layers and a second sound, but no recording of its own.
+
 A bowed or blown note ends where its recording does. To hold it for as long
 as the key: `"rec": {"loop": "round", "loopStart": 0.3, "loopEnd": 0.8,
 "loopFade": 0.4}`.
