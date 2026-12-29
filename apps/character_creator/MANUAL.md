@@ -2613,6 +2613,21 @@ Categories: **Room, Terrain, Openings, Objects, Buildings, Surroundings, Place, 
   middle. It springs as low as it can while 2.3 m, the decks' headroom
   and the long walls' doors and windows stay clear; a thing on a long
   wall must fit under where it springs.
+- **Wall details** (Surfaces, any indoor room):
+  - **One wall different**: Back, Left, Right or Front in a finish of its
+    own (**That wall**); in an L- or T-shaped room, every wall that faces
+    the same way.
+  - **Lower band**: the walls' lower part in a second finish (any wall or
+    floor finish: boards, tiles, stone), **Band height** 0.4 to 2 m, with
+    or without a **Rail along the band**.
+  - **Skirting** (Plain board, Tall stepped, Stone blocks) along the floor
+    and along a deck's floor, and **Cornice** (Curved, Stepped, Row of
+    blocks) under the ceiling; under an arched ceiling it runs where the
+    arch springs. A crumbled ruin has no cornice.
+  - **Moulding colour**: the skirting, the rail and the cornice.
+  - They go round every corner and stop at doors, windows, stairs and
+    decks; the rail and the cornice also stop at a poster or a painting
+    hung over them. In a cave they follow the rock.
 
 ### Terrain (outdoor land)
 

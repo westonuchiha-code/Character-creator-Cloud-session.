@@ -70,6 +70,7 @@ part 'deck_build.dart';
 part 'halo_build.dart';
 part 'shadow_build.dart';
 part 'wet_shine_build.dart';
+part 'wall_trim_build.dart';
 part 'window_build.dart';
 part 'landform_build.dart';
 part 'lining_build.dart';
@@ -512,7 +513,7 @@ RoomModel _builtModel(
       continue;
     }
     final cut = cutaway != null && wallFacesCamera(run.side, cutaway);
-    final (full, stub) = _wall(d, run, walls);
+    final (full, stub) = _wall(d, run, wallFinishOf(d, run.side));
     full.visible = !cut;
     stub.visible = cut;
     fullWalls[run.name] = full;
@@ -740,6 +741,13 @@ RoomModel _builtModel(
       // (Ledges' own sides: [RoomDeck.finish].)
       for (final k in d.decks)
         if (k.finish case final f? when k.solid)
+          ledgeMaterial(f): (
+            roomFinish(f, FinishUse.walls),
+            roomFinish(f, FinishUse.walls).pixels(),
+          ),
+      // (The walls' second finishes: [WallTrim].)
+      if (!d.outdoor)
+        for (final f in d.trim.finishes)
           ledgeMaterial(f): (
             roomFinish(f, FinishUse.walls),
             roomFinish(f, FinishUse.walls).pixels(),
@@ -1889,6 +1897,7 @@ List<(double, double, double, double)> floorRects(RoomDesign d) {
   ];
   Mesh onGround(Mesh m) =>
       drape ? _fenceOnGround(m, d, f.at, f.turn) : _weathered(m, d, f, holes);
+  final faces = <(Mesh, Mesh)>[];
   final name = run.name, stubName = run.name.replaceFirst('wall_', 'stub_');
   final full = RoomPart(
     name,
@@ -1898,15 +1907,24 @@ List<(double, double, double, double)> floorRects(RoomDesign d) {
     run: run,
     extras: extras,
     children: [
-      RoomPart(
+      ..._wallInsides(
+        d,
+        wall,
         '${name}_inside',
-        mesh: onGround(inner.build()),
-        material: 'walls',
+        inner.build(),
+        onGround,
+        faces,
       ),
       RoomPart(
         '${name}_edge',
         mesh: _coloured(onGround(shell.build()), edge),
         material: 'shell',
+      ),
+      ..._wallMouldings(
+        d,
+        run,
+        f,
+        d.rough || d.crumbled ? _onFaces(faces) : (m) => m,
       ),
       ...doors,
     ],
@@ -1920,11 +1938,7 @@ List<(double, double, double, double)> floorRects(RoomDesign d) {
     stub: true,
     extras: {...extras, 'stub': true},
     children: [
-      RoomPart(
-        '${stubName}_inside',
-        mesh: onGround(stubB.build()),
-        material: 'walls',
-      ),
+      ..._wallInsides(d, wall, '${stubName}_inside', stubB.build(), onGround),
       RoomPart(
         '${stubName}_edge',
         mesh: _coloured(onGround(stubShell.build()), edge),

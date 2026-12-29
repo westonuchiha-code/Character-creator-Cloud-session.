@@ -4,7 +4,7 @@ import 'room_rows.dart';
 
 // The tall windows' rows, and the light a window throws in: every shape
 // in a high wall, an older window lit; a gallery's columns, arches and
-// rail.
+// rail; a room's wall details.
 void main() => walkRooms(
   const {},
   which: (c) => c == 'openings' || c == 'room',
@@ -28,6 +28,18 @@ void main() => walkRooms(
             ],
           ),
         ),
+    repairRoom(
+      const RoomDesign(
+        name: 'Wall details',
+        trim: WallTrim(
+          wall: RoomWall.back,
+          wallFinish: 'brick',
+          band: 'oak',
+          skirting: 'board',
+          cornice: 'cove',
+        ),
+      ),
+    ),
     repairRoom(
       RoomDesign(
         name: 'Gallery',

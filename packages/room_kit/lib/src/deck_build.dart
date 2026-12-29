@@ -111,11 +111,18 @@ class _Trim {
     quad(b, q + s + u, q - s + u, q - s - u, q + s - u, along);
   }
 
-  /// Its parts, named [name].
-  List<RoomPart> parts(String name) {
+  /// Its parts, named [name] ([shape]: how each mesh is bent to where it
+  /// is).
+  List<RoomPart> parts(String name, [Mesh Function(Mesh)? shape]) {
     final kit = ShapeKit();
     for (final MapEntry(key: (colour, tex), value: b) in by.entries) {
-      kit.mesh(b.build(), colour, tex: tex, map: const TexMap(1, 1));
+      final m = b.build();
+      kit.mesh(
+        shape == null ? m : shape(m),
+        colour,
+        tex: tex,
+        map: const TexMap(1, 1),
+      );
     }
     return kit.parts.isEmpty ? const [] : _kitParts(name, kit.parts);
   }

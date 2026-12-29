@@ -580,7 +580,7 @@ typedef _Lands = ({double y, WallRun? wall, double s});
   }
 
   final floorTint = tint(roomFinish(d.floor, FinishUse.floor).colour, 1);
-  final wallTint = tint(roomFinish(d.walls, FinishUse.walls).colour, 0.8);
+  int wallTint(RoomWall side) => tint(wallFinishOf(d, side).colour, 0.8);
   final parts = <(RoomPart, WallRun?)>[];
   for (final (i, e) in ends.indexed) {
     final b = MeshBuilder();
@@ -610,7 +610,7 @@ typedef _Lands = ({double y, WallRun? wall, double s});
     }
     var mesh = b.build();
     if (mesh.indices.isEmpty) continue;
-    mesh = _coloured(mesh, wall == null ? floorTint : wallTint);
+    mesh = _coloured(mesh, wall == null ? floorTint : wallTint(wall.side));
     parts.add((
       RoomPart(
         '${o.id}_cast${parts.isEmpty ? '' : '_${parts.length + 1}'}',

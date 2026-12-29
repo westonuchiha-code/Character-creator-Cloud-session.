@@ -1002,6 +1002,8 @@ Uint8List exportRoomModelGlb(
             'floor': d.floor,
             'walls': d.walls,
             'ceiling': d.ceiling,
+            // (The wall that differs, the lower band and the mouldings.)
+            if (!d.trim.plain) 'wallTrim': d.trim.toJson(),
             // (An arched ceiling: the way it runs, how far it rises and the
             // height it springs from on its long walls: vault.dart.)
             if (vaultRise(d) case (final alongX, final rise) when rise > 0)

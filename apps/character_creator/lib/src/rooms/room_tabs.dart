@@ -424,6 +424,7 @@ List<PageRow> _roomRows(RoomCtx ctx) {
         d.ceiling,
         (id) => d.copyWith(ceiling: id),
       ),
+    if (!d.outdoor) ..._wallTrimRows(ctx),
     // (Wall styles for any room: a cave's rock, a ruin's broken tops.)
     if (!d.outdoor) ...[
       SwitchRow(
@@ -2670,7 +2671,109 @@ List<PageRow> _tallRows(
   ];
 }
 
-/// A deck's style row: [none], or one of [styles].
+/// The walls' second finish and mouldings ([WallTrim]).
+List<PageRow> _wallTrimRows(RoomCtx ctx) {
+  final d = ctx.d, t = d.trim;
+  void set(WallTrim n) => ctx.set(d.copyWith(trim: n));
+  final other = finishesFor(FinishUse.walls)
+      .firstWhere((f) => f.id != d.walls)
+      .id;
+  // (Boards and tiles of the floors' make good panels too.)
+  final bands = {
+    ...finishesFor(FinishUse.walls),
+    ...finishesFor(FinishUse.floor),
+  };
+  return [
+    HeadingRow('Wall details'),
+    ChoiceRow('One wall different', [
+      Choice(
+        'None',
+        selected: t.wall == null,
+        pick: () => set(t.copyWith(wall: () => null, wallFinish: () => null)),
+      ),
+      for (final w in RoomWall.values)
+        Choice(
+          w.label,
+          selected: t.wall == w,
+          pick: () => set(
+            t.copyWith(wall: () => w, wallFinish: () => t.wallFinish ?? other),
+          ),
+        ),
+    ], id: 'ownWall'),
+    if (t.wall != null)
+      _finishRow(
+        ctx,
+        'That wall',
+        FinishUse.walls,
+        t.wallFinish ?? d.walls,
+        (id) => d.copyWith(trim: t.copyWith(wallFinish: () => id)),
+      ),
+    ChoiceRow('Lower band', [
+      Choice(
+        'None',
+        selected: t.band == null,
+        pick: () => set(t.copyWith(band: () => null)),
+      ),
+      for (final f in bands)
+        Choice(
+          f.label,
+          selected: f.id == t.band,
+          swatch: f.colour,
+          pick: () => set(t.copyWith(band: () => f.id)),
+          picture: () => FinishPicture(f),
+        ),
+    ], id: 'band'),
+    if (t.band != null) ...[
+      NumberRow(
+        'Band height',
+        id: 'bandHeight',
+        value: t.bandHeight,
+        min: WallTrim.minBand,
+        max: WallTrim.maxBand,
+        steps: ((WallTrim.maxBand - WallTrim.minBand) / WallTrim.bandStep)
+            .round(),
+        format: _metres,
+        onChanged: (v) => set(t.copyWith(bandHeight: (v * 10).round() / 10)),
+      ),
+      SwitchRow(
+        'Rail along the band',
+        id: 'bandRail',
+        value: t.rail,
+        onChanged: (v) => set(t.copyWith(rail: v)),
+      ),
+    ],
+    _deckStyle(
+      'Skirting',
+      'skirting',
+      'None',
+      WallTrim.skirtingStyles,
+      t.skirting,
+      (v) => set(t.copyWith(skirting: () => v)),
+    ),
+    if (!d.crumbled)
+      _deckStyle(
+        'Cornice',
+        'cornice',
+        'None',
+        WallTrim.corniceStyles,
+        t.cornice,
+        (v) => set(t.copyWith(cornice: () => v)),
+      ),
+    if (t.moulded)
+      ColourRow(
+        'Moulding colour',
+        id: 'mouldColour',
+        value: t.colour,
+        palette: deckTrimColours,
+        onPick: (v) => set(t.copyWith(colour: () => v)),
+        allowNone: true,
+        noneLabel: 'Cream',
+        help: 'The skirting, the rail and the cornice',
+      ),
+  ];
+}
+
+/// A row of styles: [none], or one of [styles].
 ChoiceRow _deckStyle(
   String label,
   String id,
@@ -2684,7 +2787,8 @@ ChoiceRow _deckStyle(
     Choice(name, selected: now == style, pick: () => pick(style)),
 ], id: id);
 
-/// The colours a deck's columns, arches and rail are offered in.
+/// The colours a deck's columns, arches and rail, and the walls'
+/// mouldings, are offered in.
 const deckTrimColours = <(String, int)>[
   ('Pale stone', 0xFFF0E8D8),
   ('Slate', 0xFF7A8494),

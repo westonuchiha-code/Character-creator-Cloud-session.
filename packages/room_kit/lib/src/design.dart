@@ -953,6 +953,7 @@ class RoomDesign {
     this.rough = false,
     this.crumbled = false,
     this.vaulted = false,
+    this.trim = WallTrim.none,
     this.snow = 0,
     this.wet = 0,
     this.backdrop = AreaBackdrop.none,
@@ -1122,6 +1123,10 @@ class RoomDesign {
   /// doorways allow ([vaultRise], rough_build.dart). Indoor rooms only;
   /// a rough or crumbled room keeps its own.
   final bool vaulted;
+
+  /// Its walls' second finish and mouldings ([WallTrim]). Indoor rooms
+  /// only.
+  final WallTrim trim;
 
   /// Snow lying over the whole area (outdoors; 0: none, up to 1: deep):
   /// it settles on whatever faces up (roofs, ledges, sills, fences,
@@ -1363,6 +1368,7 @@ class RoomDesign {
     bool? rough,
     bool? crumbled,
     bool? vaulted,
+    WallTrim? trim,
     double? snow,
     double? wet,
     AreaBackdrop? backdrop,
@@ -1403,6 +1409,7 @@ class RoomDesign {
       rough: rough ?? this.rough,
       crumbled: crumbled ?? this.crumbled,
       vaulted: vaulted ?? this.vaulted,
+      trim: trim ?? this.trim,
       snow: snow ?? this.snow,
       wet: wet ?? this.wet,
       backdrop: backdrop ?? this.backdrop,
@@ -1520,6 +1527,7 @@ class RoomDesign {
     if (rough && !outdoor) 'rough': true,
     if (crumbled && !outdoor) 'crumbled': true,
     if (vaulted && !outdoor) 'vaulted': true,
+    if (!trim.plain && !outdoor) 'wallTrim': trim.toJson(),
     if (snowy) 'snow': snow,
     if (outdoor && wet > 0) 'wet': wet,
     if (outdoor && backdrop != AreaBackdrop.none) 'backdrop': backdrop.name,
@@ -1641,6 +1649,7 @@ class RoomDesign {
       rough: !outdoor && j['rough'] == true,
       crumbled: !outdoor && j['crumbled'] == true,
       vaulted: !outdoor && j['vaulted'] == true,
+      trim: outdoor ? WallTrim.none : WallTrim.fromJson(j['wallTrim']),
       snow: outdoor ? (numOf(j['snow'])?.toDouble() ?? 0).clamp(0.0, 1.0) : 0,
       wet: outdoor ? (numOf(j['wet'])?.toDouble() ?? 0).clamp(0.0, 1.0) : 0,
       backdrop: outdoor
@@ -1690,6 +1699,7 @@ class RoomDesign {
       other.rough == rough &&
       other.crumbled == crumbled &&
       other.vaulted == vaulted &&
+      other.trim == trim &&
       other.snow == snow &&
       other.wet == wet &&
       other.backdrop == backdrop &&
@@ -1732,6 +1742,7 @@ class RoomDesign {
       rough,
       crumbled,
       vaulted,
+      trim,
       snow,
       wet,
       backdrop,
@@ -1792,6 +1803,144 @@ class WallRun {
     'to': to,
   };
 }
+
+/// An indoor room's dressed walls: one side in a finish of its own, a
+/// lower band in a second finish, a skirting and a cornice
+/// (wall_trim_build.dart). [none]: the walls in one finish, as they are.
+class WallTrim {
+  const WallTrim({
+    this.wall,
+    this.wallFinish,
+    this.band,
+    this.bandHeight = 1.0,
+    this.rail = true,
+    this.skirting,
+    this.cornice,
+    this.colour,
+  });
+  static const none = WallTrim();
+
+  /// The side whose walls are in [wallFinish] (every run of wall facing
+  /// that way); null: none.
+  final RoomWall? wall;
+  final String? wallFinish;
+
+  /// The lower band's finish (null: none), how high it reaches (metres),
+  /// and whether a rail runs along its top.
+  final String? band;
+  final double bandHeight;
+  final bool rail;
+
+  /// The skirting's and the cornice's style ([skirtingStyles],
+  /// [corniceStyles]; null: none), and the colour of both and the rail
+  /// (null: [wallTrimColour]).
+  final String? skirting, cornice;
+  final int? colour;
+
+  static const minBand = 0.4, maxBand = 2.0, bandStep = 0.1;
+  static const skirtingStyles = [
+    ('board', 'Plain board'),
+    ('tall', 'Tall, stepped'),
+    ('stone', 'Stone blocks'),
+  ];
+  static const corniceStyles = [
+    ('cove', 'Curved'),
+    ('stepped', 'Stepped'),
+    ('blocks', 'Row of blocks'),
+  ];
+
+  /// Whether it changes nothing.
+  bool get plain =>
+      (wall == null || wallFinish == null) && band == null && !moulded;
+
+  /// Whether it has a skirting, a rail or a cornice.
+  bool get moulded =>
+      skirting != null || cornice != null || (band != null && rail);
+
+  /// The finishes it adds to the walls'.
+  Set<String> get finishes => {if (wall != null) ?wallFinish, ?band};
+
+  WallTrim copyWith({
+    RoomWall? Function()? wall,
+    String? Function()? wallFinish,
+    String? Function()? band,
+    double? bandHeight,
+    bool? rail,
+    String? Function()? skirting,
+    String? Function()? cornice,
+    int? Function()? colour,
+  }) => WallTrim(
+    wall: wall == null ? this.wall : wall(),
+    wallFinish: wallFinish == null ? this.wallFinish : wallFinish(),
+    band: band == null ? this.band : band(),
+    bandHeight: bandHeight ?? this.bandHeight,
+    rail: rail ?? this.rail,
+    skirting: skirting == null ? this.skirting : skirting(),
+    cornice: cornice == null ? this.cornice : cornice(),
+    colour: colour == null ? this.colour : colour(),
+  );
+
+  Map<String, Object?> toJson() => {
+    if (wall != null && wallFinish != null) ...{
+      'wall': wall!.name,
+      'wallFinish': wallFinish,
+    },
+    if (band != null) ...{
+      'band': band,
+      'bandHeight': bandHeight,
+      if (!rail) 'rail': false,
+    },
+    'skirting': ?skirting,
+    'cornice': ?cornice,
+    if (colour != null) 'colour': colourHex(colour!),
+  };
+
+  static WallTrim fromJson(Object? j) {
+    if (j is! Map) return none;
+    String? one(List<(String, String)> styles, Object? id) =>
+        styles.any((s) => s.$1 == id) ? id! as String : null;
+    final wall = RoomWall.values.where((w) => w.name == j['wall']).firstOrNull;
+    final own = j['wallFinish'], band = j['band'];
+    final h = numOf(j['bandHeight'])?.toDouble() ?? 1.0;
+    return WallTrim(
+      wall: own is String ? wall : null,
+      wallFinish: own is String && wall != null ? own : null,
+      band: band is String ? band : null,
+      bandHeight: (h.clamp(minBand, maxBand) * 10).round() / 10,
+      rail: j['rail'] != false,
+      skirting: one(skirtingStyles, j['skirting']),
+      cornice: one(corniceStyles, j['cornice']),
+      colour: colourFromHex(j['colour']),
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is WallTrim &&
+      other.wall == wall &&
+      other.wallFinish == wallFinish &&
+      other.band == band &&
+      other.bandHeight == bandHeight &&
+      other.rail == rail &&
+      other.skirting == skirting &&
+      other.cornice == cornice &&
+      other.colour == colour;
+
+  @override
+  int get hashCode => Object.hash(
+    wall,
+    wallFinish,
+    band,
+    bandHeight,
+    rail,
+    skirting,
+    cornice,
+    colour,
+  );
+}
+
+/// The skirting, rail and cornice unless they have a colour of their own.
+const wallTrimColour = 0xFFF0E6D2;
 
 /// The runs of wall round [d]'s floor (see [RoomDesign.wallRuns]).
 List<WallRun> computeWallRuns(RoomDesign d) {
