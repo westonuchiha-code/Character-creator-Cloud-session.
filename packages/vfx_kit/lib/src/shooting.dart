@@ -26,6 +26,7 @@ part 'hits.dart';
 part 'junkyard.dart';
 part 'monsters.dart';
 part 'more.dart';
+part 'round_fx.dart';
 part 'spells_small.dart';
 part 'walking.dart';
 part 'wasteland.dart';

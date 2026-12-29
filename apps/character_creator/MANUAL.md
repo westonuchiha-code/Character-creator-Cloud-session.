@@ -4450,7 +4450,10 @@ Magic sizes, Weather, Guns.**
   hot barrel (looping), a **smoke ring**, a silencer's **mist**, and the
   flash's **light on the ground**. The casing is not drawn in: throw the
   model from Items, Ammunition. The flashes and the light can be
-  **coloured** with left/right. Flat effects only.
+  **coloured** with left/right. **Special rounds** for a
+  sci-fi gun come in **electric**, **fire** and **poison**: each has its
+  flash, its shot in flight (and a loop of it for a game that moves the
+  shot itself) and its hit, and can be coloured too. Flat effects only.
 
 **2D / Voxel**: effects with a voxel version (every battle effect and
 everything in Field; not the other field and world effects such as dust

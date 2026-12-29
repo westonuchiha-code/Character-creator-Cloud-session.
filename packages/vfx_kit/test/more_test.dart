@@ -76,6 +76,8 @@ void main() {
       'gun_smoke_ring',
       'gun_mist',
       'gun_ground_light',
+      for (final e in ['electric', 'fire', 'poison'])
+        for (final p in ['flash', 'shot', 'fly', 'hit']) 'gun_${e}_$p',
     ]);
     expect(weatherEffects.map((e) => e.name), [
       'rain_heavy',
@@ -236,6 +238,9 @@ void main() {
     expect(gunGroundLight.flat, isTrue);
     expect(gunEffects.where((e) => e.loop).map((e) => e.name), [
       'gun_smoke_thread',
+      'gun_electric_fly',
+      'gun_fire_fly',
+      'gun_poison_fly',
     ]);
     // Recoloured, a flash is that colour all through: no gold left in blue.
     final blue = renderFrame(
@@ -246,6 +251,62 @@ void main() {
     for (var i = 0; i < blue.rgba.length; i += 4) {
       if (blue.rgba[i + 3] < 200) continue;
       expect(blue.rgba[i + 2], greaterThanOrEqualTo(blue.rgba[i] - 8));
+    }
+  });
+
+  test('special rounds: each its own colour from flash to hit; the shot gets '
+      'there when its file says', () {
+    /// The mean colour of what is solid over an effect's frames.
+    (double, double, double) mean(VfxEffect fx) {
+      var r = 0, g = 0, b = 0, n = 0;
+      for (final f in renderFrames(fx, size: drawnFrameSize(fx))) {
+        for (var i = 0; i < f.rgba.length; i += 4) {
+          if (f.rgba[i + 3] < 200) continue;
+          r += f.rgba[i];
+          g += f.rgba[i + 1];
+          b += f.rgba[i + 2];
+          n++;
+        }
+      }
+      return (r / n, g / n, b / n);
+    }
+
+    for (final e in gunRounds.entries) {
+      final [flash, shot, fly, hit] = e.value;
+      for (final fx in e.value) {
+        final (r, g, b) = mean(fx);
+        final most = [r, g, b].reduce(math.max);
+        expect(most, switch (e.key) {
+          'electric' => b,
+          'fire' => r,
+          _ => g,
+        }, reason: fx.name);
+        expect(sidecar(fx)['tint'], isNotNull, reason: fx.name);
+      }
+      expect(flash.aimDegrees, 0);
+      expect(fly.aimDegrees, 0);
+      expect(fly.loop, isTrue);
+      expect(hit.anchorName, 'chest');
+      expect(shot.reachMetres, shotReach);
+      expect(sidecar(shot)['travelSeconds'], shot.travelSeconds);
+      final n = drawnFrameSize(shot);
+      double front(double t) {
+        final f = renderFrame(shot, t, size: n);
+        var x1 = 0;
+        for (var y = 0; y < n; y++) {
+          for (var x = 0; x < n; x++) {
+            if (f.rgba[(y * n + x) * 4 + 3] >= 90 && x > x1) x1 = x;
+          }
+        }
+        return (x1 / n - shot.pivotX) * shot.billboardMetres;
+      }
+
+      expect(front(0.001), lessThan(0.6), reason: shot.name);
+      expect(
+        front(shot.travelSeconds!),
+        closeTo(shotReach, 0.35),
+        reason: shot.name,
+      );
     }
   });
 

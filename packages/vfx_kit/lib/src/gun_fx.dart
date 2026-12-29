@@ -389,7 +389,8 @@ const gunSmokeRing = VfxEffect(
 /// A silencer's: no flash, a thin mist and one ember.
 const gunMist = VfxEffect(
   name: 'gun_mist',
-  frames: 8,
+  frames: 7,
+  endingFrames: 1,
   fps: 20,
   blend: BlendMode.alpha,
   dither: true,
@@ -404,8 +405,8 @@ const gunMist = VfxEffect(
     Emitter(
       burst: 6,
       offsetX: 0.03,
-      lifeMin: 0.28,
-      lifeMax: 0.42,
+      lifeMin: 0.26,
+      lifeMax: 0.37,
       speedMin: 0.6,
       speedMax: 2.6,
       direction: 3,
@@ -469,6 +470,7 @@ final gunTintable = {
     gunFlashWide,
     gunFlashBehind,
     gunGroundLight,
+    for (final r in gunRounds.values) ...r,
   ])
     fx.name,
 };
@@ -483,4 +485,5 @@ final gunEffects = [
   gunSmokeRing,
   gunMist,
   gunGroundLight,
+  for (final r in gunRounds.values) ...r,
 ];

@@ -9950,6 +9950,21 @@ biggest in its first frame. The flashes and the light can be recoloured
 Review sheet: `dart run tool/shooting_sheet.dart <dir>
 gun_flash,gun_smoke,gun_mist,gun_ground`.
 
+**Special rounds**, for a science fiction gun: `electric`, `fire` and
+`poison`, each a set of four.
+
+| effect | what | anchor and placing |
+|---|---|---|
+| `gun_electric_flash`, `gun_fire_flash`, `gun_poison_flash` | two crossed bars, a ring and arcs; flames that curl up; needles of slime and a green breath | the muzzle, `aimDegrees` 0, in place of a `gun_flash_*` |
+| `gun_electric_shot`, `gun_fire_shot`, `gun_poison_shot` | the round flying to its target: a ball between two bars, a burning ball, a dripping blob; each leaves its trail | as `tracer_shot` (Shooting): `reachMetres` 2.5, `travelSeconds` 0.18, then the hit |
+| `gun_electric_fly`, `gun_fire_fly`, `gun_poison_fly` | **loops** of the same three for a game that moves the round itself | pivot on the round, `aimDegrees` 0 |
+| `gun_electric_hit`, `gun_fire_hit`, `gun_poison_hit` | a burst, then what the round does: arcs crawling, flames licking up into smoke, a cloud that bubbles | where it struck (`chest`) |
+
+What a round does to what it hits is the game's; the status effects
+(`status_*`) can go on from the hit. All can be recoloured (an electric
+round in violet, a fire round in blue). Review sheet: `dart run
+tool/shooting_sheet.dart <dir> gun_electric,gun_fire,gun_poison`.
+
 ### Voxel effects: `<name>.voxel.glb` + `<name>.vox` + `<name>.voxel.json`
 
 The Effects screen's **Voxel** view (Select) exports an effect's voxel
