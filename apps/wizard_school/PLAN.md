@@ -31,6 +31,16 @@ A small PS1-style 3D platformer that tests the creators. Same kind of goals and 
 5. **A school seen from outside**, for the arrival. Try the Building kit first (walled compound, towers); nothing to make yet.
 Not needed for this piece: robes, capes and pointed hats (none exist). Everyday streetwear fits our look.
 
+**Wanted first, in this order** (whatever the screenshots show, a full 3D course needs these): (1) pits and deep water in a room's floor; (2) a 2 x 2 m platform that glides there and back; (3) a 2 x 2 m crumbling one that comes back; (4) a long 1 x 3 m one that turns. Each with its movement data in the export.
+
+## From Rat Quest (the owner's own platformer; its handoff page, read 2026-12-29)
+- Fix the jump before any room is built: every gap is measured to it. Its numbers are for a body 1.1 tall (up 9.5, gravity 18, falls 1.25 times faster, 0.1 s of grace after an edge, 0.12 s early press, let go early for a short hop): scale to the girl.
+- The owner likes a floaty jump that is easy to control. Hates clipping, a camera that flutters and walls you can't see.
+- The camera checks it can see her waist and sides, not one point, and rises over what is in the way.
+- Boxes and ramps are enough to walk on. All feel numbers in one table. A fall puts her back on the last ground.
+- Build the jump checker (with walls and ceilings) and a bot that runs about at random early.
+- Enemies take turns; each shows what it is about to do and leaves an opening.
+
 ## What is known about the PS1 game
 Read: the Wikipedia article on the PS1 version. From search summaries of players' guides, not the guides themselves, so less certain: the lines marked (s).
 - Order near the start (s): the head teacher's welcome, a friend's stolen owl rescued through a library with flying books and a hidden lever, a flying lesson through hoops, then the first charms class. The full level list was not found.
