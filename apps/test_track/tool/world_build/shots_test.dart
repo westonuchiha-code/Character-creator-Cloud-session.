@@ -12,7 +12,10 @@ import 'package:engine3d/engine3d.dart';
 import 'package:engine3d/gpu.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:test_track/src/exports/asset_catalog.dart';
+import 'package:test_track/src/exports/world_source.dart';
 import 'package:test_track/src/game/drive_session.dart';
+import 'package:test_track/src/game/world_place.dart';
 import 'package:test_track/src/scene/area_view.dart';
 import 'package:test_track/src/scene/car_view.dart';
 import 'package:test_track/src/sim/controls.dart';
@@ -180,4 +183,59 @@ void main() {
       );
     }, timeout: const Timeout(Duration(minutes: 30)));
   }
+
+  // As the app shows them: from their tiled folders, through its loader.
+  test(
+    'app',
+    () async {
+      final shots = <(ui.Image, String)>[];
+      for (final (make, stops) in [
+        (switchback, [440.0, 1108.0]),
+        (ridgeRun, [430.0, 1440.0]),
+      ]) {
+        final t = make();
+        final w = tiledWorlds.firstWhere((w) => w.id == t.id);
+        final place = await WorldPlace.open(
+          FolderSource('$exportsFolder/${w.folder}'),
+          w.mapFile,
+          gpu: true,
+          startX: w.startX,
+          startZ: w.startZ,
+          heading: w.heading,
+        );
+        final s = DriveSession.inPlace(
+          place,
+          await CarView.build(
+            await prepareCar(('car_hotHatch', exportBytes('car_hotHatch'))),
+          ),
+          smoke: await smokeKit(),
+        );
+        final line = RaceLine(
+          buildTrack(t, things: false).points(1),
+          t.width / 2 - 2.2,
+          loop: t.line.closed,
+        );
+        final d = RaceDriver(line, s.car);
+        for (final at in stops) {
+          while (line.s[d.index] < at) {
+            s.advance(1 / 60, d.drive(s.car, 1 / 60));
+            // (Drawn small every few frames: the loader's new meshes go to the
+            // card as they are drawn.)
+            if (s.sim.tick % 24 < 2) {
+              (await shoot(s, r, width: 160, height: 90)).dispose();
+            }
+            await Future<void>.delayed(const Duration(milliseconds: 4));
+          }
+          shots.add((
+            await shoot(s, r, width: 1280, height: 720),
+            '${w.name} in the app, ${at.round()} m',
+          ));
+        }
+        place.leave();
+      }
+      await sheet('$_out/in_app.png', shots);
+    },
+    skip: _only != 'app',
+    timeout: const Timeout(Duration(minutes: 20)),
+  );
 }
