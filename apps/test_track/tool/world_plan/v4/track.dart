@@ -437,22 +437,22 @@ class Net {
     List<Pt>? best;
     for (final l in lines.values) {
       for (var i = 0; i < l.gates.length - 1; i++) {
-       for (var j = i + 1; j < l.gates.length; j++) {
-        final g0 = l.gates[i], g1 = l.gates[j];
-        final fwd = g0.$1 == a && g1.$1 == b, rev = g0.$1 == b && g1.$1 == a;
-        if (!fwd && !rev) continue;
-        final part = [
-          for (final p in l.pts)
-            if (p.s >= g0.$2 - 0.01 && p.s <= g1.$2 + 0.01) p,
-        ];
-        final out = fwd
-            ? part
-            : [
-                for (final p in part.reversed)
-                  Pt(p.x, p.z, p.y, p.s, -p.hx, -p.hz, p.radius, -p.grade),
-              ];
-        if (best == null || out.length < best.length) best = out;
-       }
+        for (var j = i + 1; j < l.gates.length; j++) {
+          final g0 = l.gates[i], g1 = l.gates[j];
+          final fwd = g0.$1 == a && g1.$1 == b, rev = g0.$1 == b && g1.$1 == a;
+          if (!fwd && !rev) continue;
+          final part = [
+            for (final p in l.pts)
+              if (p.s >= g0.$2 - 0.01 && p.s <= g1.$2 + 0.01) p,
+          ];
+          final out = fwd
+              ? part
+              : [
+                  for (final p in part.reversed)
+                    Pt(p.x, p.z, p.y, p.s, -p.hx, -p.hz, p.radius, -p.grade),
+                ];
+          if (best == null || out.length < best.length) best = out;
+        }
       }
     }
     if (best == null) throw StateError('no road from $a to $b');

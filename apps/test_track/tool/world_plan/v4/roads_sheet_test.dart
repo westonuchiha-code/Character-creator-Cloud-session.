@@ -112,13 +112,19 @@ ui.Path polygon(List<List<double>> pts, View v) {
 void ground(ui.Canvas c, Net net, View v) {
   final steep = ui.Path();
   for (final h in v3.hills) {
-    steep.addOval(ui.Rect.fromCircle(center: v.at(h[0], h[1]), radius: h[2] * 0.82 * v.k));
+    steep.addOval(
+      ui.Rect.fromCircle(center: v.at(h[0], h[1]), radius: h[2] * 0.82 * v.k),
+    );
   }
   c.save();
   c.clipPath(steep);
   final hatch = stroke(0x59935F2A, 1.6 * v.k);
   for (var d = -mapH; d < mapW; d += 15) {
-    c.drawLine(v.at(v3.west + d, v3.north), v.at(v3.west + d + mapH, 864), hatch);
+    c.drawLine(
+      v.at(v3.west + d, v3.north),
+      v.at(v3.west + d + mapH, 864),
+      hatch,
+    );
   }
   c.restore();
   for (final r in v3.rocks) {
@@ -136,12 +142,18 @@ void ground(ui.Canvas c, Net net, View v) {
     ..close();
   final near = <(double, double, double)>[
     for (final l in net.lines.values)
-      for (var i = 0; i < l.pts.length; i += 2) (l.pts[i].x, l.pts[i].z, v3.widths[l.kind]! / 2 + 19),
+      for (var i = 0; i < l.pts.length; i += 2)
+        (l.pts[i].x, l.pts[i].z, v3.widths[l.kind]! / 2 + 19),
     for (final cut in net.cuts)
       for (final p in cut.$3) (p.x, p.z, 17.0),
     for (final r in v3.rivers)
       for (var i = 0; i < r.length - 1; i++)
-        for (var u = 0.0; u < 1; u += 0.04) (r[i][0] + (r[i + 1][0] - r[i][0]) * u, r[i][1] + (r[i + 1][1] - r[i][1]) * u, 40.0),
+        for (var u = 0.0; u < 1; u += 0.04)
+          (
+            r[i][0] + (r[i + 1][0] - r[i][0]) * u,
+            r[i][1] + (r[i + 1][1] - r[i][1]) * u,
+            40.0,
+          ),
   ];
   for (final b in v3.built) {
     final a = b[5] * math.pi / 180;
@@ -149,7 +161,8 @@ void ground(ui.Canvas c, Net net, View v) {
     for (var gx = -b[2].toDouble(); gx <= b[2]; gx += 29) {
       for (var gz = -b[3].toDouble(); gz <= b[3]; gz += 29) {
         if (gx * gx / (b[2] * b[2]) + gz * gz / (b[3] * b[3]) > 1) continue;
-        final x = b[0] + gx * math.cos(a) - gz * math.sin(a), z = b[1] + gx * math.sin(a) + gz * math.cos(a);
+        final x = b[0] + gx * math.cos(a) - gz * math.sin(a),
+            z = b[1] + gx * math.sin(a) + gz * math.cos(a);
         final o = v.at(x, z);
         if (sea.contains(o)) continue;
         var free = true;
@@ -165,7 +178,11 @@ void ground(ui.Canvas c, Net net, View v) {
         c.translate(o.dx, o.dy);
         c.rotate(a);
         final r = ui.RRect.fromRectAndRadius(
-          ui.Rect.fromCenter(center: ui.Offset.zero, width: 23 * v.k, height: 23 * v.k),
+          ui.Rect.fromCenter(
+            center: ui.Offset.zero,
+            width: 23 * v.k,
+            height: 23 * v.k,
+          ),
           ui.Radius.circular(4 * v.k),
         );
         c.drawRRect(r, paint);
@@ -177,9 +194,16 @@ void ground(ui.Canvas c, Net net, View v) {
   for (final r in v3.races) {
     final a = r['arena'] as List<double>?;
     if (a == null) continue;
-    final o = ui.Rect.fromCenter(center: v.at(a[0], a[1]), width: a[2] * 2 * v.k, height: a[3] * 2 * v.k);
+    final o = ui.Rect.fromCenter(
+      center: v.at(a[0], a[1]),
+      width: a[2] * 2 * v.k,
+      height: a[3] * 2 * v.k,
+    );
     c.drawOval(o, ui.Paint()..color = const ui.Color(0xFFCFA772));
-    c.drawPath(dashed(ui.Path()..addOval(o), 12 * v.k, 7 * v.k), stroke(0xFF5A3D1E, 4 * v.k, butt: true));
+    c.drawPath(
+      dashed(ui.Path()..addOval(o), 12 * v.k, 7 * v.k),
+      stroke(0xFF5A3D1E, 4 * v.k, butt: true),
+    );
   }
 }
 
@@ -209,8 +233,10 @@ void plunges(ui.Canvas c, Net net, View v) {
       }
       if (best == null) continue;
       final ux = (best.x - p.x) / bd, uz = (best.z - p.z) / bd;
-      final a = v.at(p.x + ux * 8, p.z + uz * 8), b = v.at(best.x - ux * 8, best.z - uz * 8);
-      final n = ui.Offset(-uz, ux) * (5 * v.k), back = ui.Offset(ux, uz) * (9 * v.k);
+      final a = v.at(p.x + ux * 8, p.z + uz * 8),
+          b = v.at(best.x - ux * 8, best.z - uz * 8);
+      final n = ui.Offset(-uz, ux) * (5 * v.k),
+          back = ui.Offset(ux, uz) * (9 * v.k);
       c.drawLine(a, b, paint);
       c.drawLine(b, b - back + n, paint);
       c.drawLine(b, b - back - n, paint);
@@ -263,14 +289,23 @@ void network(
         if (grey) {
           if (pass == 0) c.drawPath(p, stroke(0xFFC4C0CE, w));
         } else if (pass == 0) {
-          c.drawPath(p, stroke(kind == 'sky' ? 0xFFB5179E : 0xFF3A3550, w + (kind == 'sky' ? 5 : 3) * v.k * fat));
+          c.drawPath(
+            p,
+            stroke(
+              kind == 'sky' ? 0xFFB5179E : 0xFF3A3550,
+              w + (kind == 'sky' ? 5 : 3) * v.k * fat,
+            ),
+          );
         } else {
           c.drawPath(p, stroke(fills[kind]!, w));
           if (kind == 'highway') {
             c.drawPath(p, stroke(0xFF3A3550, 2 * v.k * fat));
           }
           if (kind == 'sky') {
-            c.drawPath(dashed(p, 10 * v.k * fat, 10 * v.k * fat), stroke(0xFFFFFFFF, 3 * v.k * fat, butt: true));
+            c.drawPath(
+              dashed(p, 10 * v.k * fat, 10 * v.k * fat),
+              stroke(0xFFFFFFFF, 3 * v.k * fat, butt: true),
+            );
           }
         }
       }
@@ -411,8 +446,22 @@ void main() {
       network(c, net, v);
       plunges(c, net, v);
       marks(c, net, v, 9);
-      c.drawPath(dashed(polygon(v3.firstPiece, v), 22, 12), stroke(0xFF0B7285, 6, butt: true));
-      text(c, 'FIRST PIECE', v.at(60, 452), size: 26, bold: true, centre: true, spacing: 4, color: 0xFF0B7285, halo: 0xEEFFFFFF, width: 400);
+      c.drawPath(
+        dashed(polygon(v3.firstPiece, v), 22, 12),
+        stroke(0xFF0B7285, 6, butt: true),
+      );
+      text(
+        c,
+        'FIRST PIECE',
+        v.at(60, 452),
+        size: 26,
+        bold: true,
+        centre: true,
+        spacing: 4,
+        color: 0xFF0B7285,
+        halo: 0xEEFFFFFF,
+        width: 400,
+      );
       for (final j in v3.jobs) {
         final o = v.at(j[0], j[1]);
         final d = ui.Path()
@@ -429,7 +478,16 @@ void main() {
         final r = ui.Rect.fromCenter(center: o, width: 34, height: 30);
         c.drawRect(r, ui.Paint()..color = const ui.Color(0xFF0B7285));
         c.drawRect(r, stroke(0xFFFFFFFF, 3));
-        text(c, 'H', o, size: 22, bold: true, color: 0xFFFFFFFF, centre: true, width: 40);
+        text(
+          c,
+          'H',
+          o,
+          size: 22,
+          bold: true,
+          color: 0xFFFFFFFF,
+          centre: true,
+          width: 40,
+        );
       }
       for (final d in v3.districtNames) {
         text(
@@ -491,7 +549,10 @@ void main() {
         final p = ui.Path()
           ..moveTo(kx, ky + 12)
           ..lineTo(kx + 60, ky + 12);
-        c.drawPath(p, stroke(kind == 'sky' ? 0xFFB5179E : 0xFF3A3550, v3.widths[kind]! + 3));
+        c.drawPath(
+          p,
+          stroke(kind == 'sky' ? 0xFFB5179E : 0xFF3A3550, v3.widths[kind]! + 3),
+        );
         c.drawPath(p, stroke(fills[kind]!, v3.widths[kind]!));
         text(c, label, ui.Offset(kx + 76, ky), size: 20);
         kx += 76 + label.length * 11.5 + 44;
@@ -540,38 +601,86 @@ void main() {
         // The ground.
         const ky3 = ky2 + 54, ky4 = ky3 + 50;
         var gx = m + 6.0;
-        void swatch(String label, void Function(ui.Rect) draw, [double y = ky3]) {
+        void swatch(
+          String label,
+          void Function(ui.Rect) draw, [
+          double y = ky3,
+        ]) {
           final r = ui.Rect.fromLTWH(gx, y, 46, 26);
           draw(r);
           c.drawRect(r, stroke(0xFF2B2740, 1.5));
           text(c, label, ui.Offset(gx + 56, y), size: 20, width: 700);
           gx += 56 + label.length * 10.6 + 36;
         }
-        swatch('Open ground: drive anywhere (fields, sand, scrub, shallow river)', (r) => c.drawRect(r, ui.Paint()..color = const ui.Color(0xFFF1ECD6)));
+
+        swatch(
+          'Open ground: drive anywhere (fields, sand, scrub, shallow river)',
+          (r) => c.drawRect(r, ui.Paint()..color = const ui.Color(0xFFF1ECD6)),
+        );
         swatch('Steep face: plunge down it', (r) {
           c.drawRect(r, ui.Paint()..color = const ui.Color(0xFFD5C9AC));
           c.save();
           c.clipRect(r);
           for (var d = -30.0; d < 50; d += 8) {
-            c.drawLine(r.topLeft + ui.Offset(d, 0), r.topLeft + ui.Offset(d + 26, 26), stroke(0x99935F2A, 1.6));
+            c.drawLine(
+              r.topLeft + ui.Offset(d, 0),
+              r.topLeft + ui.Offset(d + 26, 26),
+              stroke(0x99935F2A, 1.6),
+            );
           }
           c.restore();
         });
         swatch('Rock, buildings, stacks: no way through', (r) {
-          c.drawRect(ui.Rect.fromLTWH(r.left, r.top, 23, 26), ui.Paint()..color = const ui.Color(0xFF857B6E));
-          c.drawRect(ui.Rect.fromLTWH(r.left + 23, r.top, 23, 26), ui.Paint()..color = const ui.Color(0xFFE2A3AE));
+          c.drawRect(
+            ui.Rect.fromLTWH(r.left, r.top, 23, 26),
+            ui.Paint()..color = const ui.Color(0xFF857B6E),
+          );
+          c.drawRect(
+            ui.Rect.fromLTWH(r.left + 23, r.top, 23, 26),
+            ui.Paint()..color = const ui.Color(0xFFE2A3AE),
+          );
         });
         gx = m + 6.0;
         final ar = stroke(0xFFD9480F, 2.6);
         c.drawLine(ui.Offset(gx, ky4 + 13), ui.Offset(gx + 46, ky4 + 13), ar);
-        c.drawLine(ui.Offset(gx + 46, ky4 + 13), ui.Offset(gx + 37, ky4 + 8), ar);
-        c.drawLine(ui.Offset(gx + 46, ky4 + 13), ui.Offset(gx + 37, ky4 + 18), ar);
-        text(c, 'Through the rail here and you land on the road below', ui.Offset(gx + 56, ky4), size: 20, width: 700);
+        c.drawLine(
+          ui.Offset(gx + 46, ky4 + 13),
+          ui.Offset(gx + 37, ky4 + 8),
+          ar,
+        );
+        c.drawLine(
+          ui.Offset(gx + 46, ky4 + 13),
+          ui.Offset(gx + 37, ky4 + 18),
+          ar,
+        );
+        text(
+          c,
+          'Through the rail here and you land on the road below',
+          ui.Offset(gx + 56, ky4),
+          size: 20,
+          width: 700,
+        );
         gx += 640;
-        swatch('First piece to build', (r) => c.drawRect(r.deflate(3), stroke(0xFF0B7285, 5)), ky4);
-        swatch('Home garage', (r) => c.drawRect(r, ui.Paint()..color = const ui.Color(0xFF0B7285)), ky4);
-        swatch('Day-job stop', (r) => c.drawRect(r, ui.Paint()..color = const ui.Color(0xFFFFD43B)), ky4);
-        swatch('Derby ground', (r) => c.drawRect(r, ui.Paint()..color = const ui.Color(0xFFCFA772)), ky4);
+        swatch(
+          'First piece to build',
+          (r) => c.drawRect(r.deflate(3), stroke(0xFF0B7285, 5)),
+          ky4,
+        );
+        swatch(
+          'Home garage',
+          (r) => c.drawRect(r, ui.Paint()..color = const ui.Color(0xFF0B7285)),
+          ky4,
+        );
+        swatch(
+          'Day-job stop',
+          (r) => c.drawRect(r, ui.Paint()..color = const ui.Color(0xFFFFD43B)),
+          ky4,
+        );
+        swatch(
+          'Derby ground',
+          (r) => c.drawRect(r, ui.Paint()..color = const ui.Color(0xFFCFA772)),
+          ky4,
+        );
       }
       for (var i = 0; i < 4; i++) {
         c.drawRect(
@@ -729,8 +838,21 @@ void main() {
             size: 19,
             width: 620,
           );
-          text(c, r['idea']! as String, o + ui.Offset(2, ph + 6), size: 19, bold: true, width: pw - 4);
-          text(c, r['corners']! as String, o + ui.Offset(2, ph + 58), size: 16.5, width: pw - 4);
+          text(
+            c,
+            r['idea']! as String,
+            o + ui.Offset(2, ph + 6),
+            size: 19,
+            bold: true,
+            width: pw - 4,
+          );
+          text(
+            c,
+            r['corners']! as String,
+            o + ui.Offset(2, ph + 58),
+            size: 16.5,
+            width: pw - 4,
+          );
         } else {
           text(
             c,
