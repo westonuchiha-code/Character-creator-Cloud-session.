@@ -9444,7 +9444,8 @@ flutter test --no-pub tool/world_export_test.dart \
 ```
 
 (`AREA="Town streets"` in place of `FILE` for a sample; `TIMES=dusk,night`
-for only some of the other times.)
+for only some of the other times. `LOOK=clean` for a game that draws the files
+clean, not in the PS1 look: its streets are far lighter.)
 
 - For the distance each tile has a far tile (`tiles/<col>_<row>.far.glb`, at
   most 1,500 triangles: the land with every point of the tile's edges, roads
