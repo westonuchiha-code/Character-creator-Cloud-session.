@@ -2588,7 +2588,15 @@ Categories: **Room, Terrain, Openings, Objects, Buildings, Surroundings, Place, 
   solid ledge also has **Ledge sides** (its face in a finish of its own,
   or **Like the walls**: a sewer walkway's stone face along brick walls)
   and **Lip** (how high its edge stands: the full 1 m parapet, a low kerb,
-  or none).
+  or none). A deck on columns also has **Columns** (Slim posts, Stone
+  piers, Round columns, Twisted columns, Stacked blocks) and **Arches**
+  between them along its open edges (None, Round, Pointed, Low; they keep
+  room to walk under them, and a stretch where stairs come down has none).
+  Any deck's **Edge** is its solid parapet or lip, a **Banister**, an **Iron
+  rail**, or **Nothing**; a banister or a rail also goes down each side of
+  stairs 1 m wide or more, and stops where another deck goes on at the same
+  height, so two decks make one gallery round a corner. **Stone colour** is
+  the colour of the columns, arches and rail.
 - **Rough rock walls (a cave)** (Surfaces, any indoor room): the walls
   bulge into the room in low-poly rock facets, leaning in towards the top,
   the corners wandering, the ceiling hanging down in lumps (2 m and the

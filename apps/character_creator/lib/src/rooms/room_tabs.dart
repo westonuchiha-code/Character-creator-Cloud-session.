@@ -2250,20 +2250,62 @@ List<PageRow> _deckRows(RoomCtx ctx) {
               picture: () => FinishPicture(f),
             ),
         ], id: 'deckFinish:${k.id}'),
-        NumberRow(
-          'Lip',
-          id: 'deckLip:${k.id}',
-          value: k.parapetHeight,
-          min: 0,
-          max: RoomDeck.parapet,
-          steps: (RoomDeck.parapet * 20).round(),
-          format: _metres,
-          onChanged: (v) {
-            final lip = (v * 20).round() / 20;
-            change(k.copyWith(lip: () => lip >= RoomDeck.parapet ? null : lip));
-          },
+        if (k.rail == null)
+          NumberRow(
+            'Lip',
+            id: 'deckLip:${k.id}',
+            value: k.parapetHeight,
+            min: 0,
+            max: RoomDeck.parapet,
+            steps: (RoomDeck.parapet * 20).round(),
+            format: _metres,
+            onChanged: (v) {
+              final lip = (v * 20).round() / 20;
+              change(
+                k.copyWith(lip: () => lip >= RoomDeck.parapet ? null : lip),
+              );
+            },
+          ),
+      ],
+      if (!k.solid) ...[
+        _deckStyle(
+          'Columns',
+          'deckColumns:${k.id}',
+          'Slim posts',
+          RoomDeck.columnStyles,
+          k.columns,
+          (v) => change(k.copyWith(columns: () => v)),
+        ),
+        _deckStyle(
+          'Arches',
+          'deckArches:${k.id}',
+          'None',
+          RoomDeck.archStyles,
+          k.arches,
+          (v) => change(k.copyWith(arches: () => v)),
         ),
       ],
+      _deckStyle(
+        'Edge',
+        'deckRail:${k.id}',
+        k.solid ? 'Lip' : 'Solid parapet',
+        RoomDeck.railStyles,
+        k.rail,
+        (v) => change(k.copyWith(rail: () => v)),
+      ),
+      if (k.columns != null ||
+          k.arches != null ||
+          (k.rail != null && k.rail != 'open'))
+        ColourRow(
+          'Stone colour',
+          id: 'deckTrim:${k.id}',
+          value: k.trim,
+          palette: deckTrimColours,
+          onPick: (v) => change(k.copyWith(trim: () => v)),
+          allowNone: true,
+          noneLabel: 'Its own',
+          help: 'The columns, the arches and the rail',
+        ),
       if (k.stairs.length < RoomDeck.maxStairs) ...[
         ActionRow(
           'Add stairs',
@@ -2627,6 +2669,35 @@ List<PageRow> _tallRows(
     ], id: 'tint:${o.id}'),
   ];
 }
+
+/// A deck's style row: [none], or one of [styles].
+ChoiceRow _deckStyle(
+  String label,
+  String id,
+  String none,
+  List<(String, String)> styles,
+  String? now,
+  ValueChanged<String?> pick,
+) => ChoiceRow(label, [
+  Choice(none, selected: now == null, pick: () => pick(null)),
+  for (final (style, name) in styles)
+    Choice(name, selected: now == style, pick: () => pick(style)),
+], id: id);
+
+/// The colours a deck's columns, arches and rail are offered in.
+const deckTrimColours = <(String, int)>[
+  ('Pale stone', 0xFFF0E8D8),
+  ('Slate', 0xFF7A8494),
+  ('Coal', 0xFF4A4454),
+  ('Rose', 0xFFE8A0B0),
+  ('Terracotta', 0xFFD8784C),
+  ('Brass', 0xFFE0B040),
+  ('Moss', 0xFF7C9C5C),
+  ('Teal', 0xFF3CA8A0),
+  ('Cobalt', 0xFF3C64D0),
+  ('Violet', 0xFF8C5CD8),
+  ('Hot pink', 0xFFF04C98),
+];
 
 /// A roll-up shutter's height: down, half up or up.
 ChoiceRow _liftRow(RoomCtx ctx, RoomOpening o, [String label = 'Shutter']) =>

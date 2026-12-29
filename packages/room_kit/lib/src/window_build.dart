@@ -488,7 +488,9 @@ typedef _Lands = ({double y, WallRun? wall, double s});
         for (final e in [on, k]) {
           if (e == null || (e == k && n == 0)) continue;
           final low = e.solid ? 0.0 : e.height - RoomDeck.slab;
-          take(low + s0, e.height + e.parapetHeight + s0, null);
+          // (Through a banister or a rail it goes on.)
+          final wall = e.rail == null ? e.parapetHeight : 0.0;
+          take(low + s0, e.height + wall + s0, null);
         }
       }
       on = k;

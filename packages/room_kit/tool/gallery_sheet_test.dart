@@ -97,6 +97,51 @@ RoomDesign galleryHall() {
   return d;
 }
 
+/// A hall 14 by 9 m with a gallery round two sides in one set of styles.
+RoomDesign styledGallery(
+  String? columns,
+  String? arches,
+  String? rail, {
+  int? trim,
+  double height = 3,
+}) {
+  RoomDeck deck(String id, int x, int z, int w, int dd, [RoomStair? s]) =>
+      RoomDeck(
+        id: id,
+        x: x,
+        z: z,
+        width: w,
+        depth: dd,
+        height: height,
+        columns: columns,
+        arches: arches,
+        rail: rail,
+        trim: trim,
+        stairs: [?s],
+      );
+  return repairRoom(
+    RoomDesign(
+      name: 'Styles',
+      width: 28,
+      depth: 18,
+      height: 6.4,
+      floor: 'dgRuinFlags',
+      walls: 'dgRuinCourses',
+      decks: [
+        deck(
+          'k1',
+          0,
+          0,
+          28,
+          5,
+          const RoomStair(id: 'st', side: RoomWall.front, at: 21, width: 4),
+        ),
+        deck('k2', 0, 5, 4, 13),
+      ],
+    ),
+  );
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const out = String.fromEnvironment('OUT', defaultValue: 'build/gallery');
@@ -146,5 +191,52 @@ void main() {
     final b = await img.toByteData(format: ui.ImageByteFormat.png);
     Directory(out).createSync(recursive: true);
     File('$out/gallery.png').writeAsBytesSync(Uint8List.sublistView(b!));
+  }, timeout: const Timeout(Duration(minutes: 10)));
+
+  test('styles', () async {
+    await GpuRenderer.prepare();
+    final r = GpuRenderer.enabled ? GpuRenderer() : Renderer();
+    const w = 760, h = 520;
+    final rec = ui.PictureRecorder();
+    final canvas = ui.Canvas(rec);
+    for (final (i, (d, clean)) in [
+      (styledGallery('pier', 'round', 'banister'), true),
+      (styledGallery('round', 'pointed', 'banister', trim: 0xFFE8A0B0), false),
+      (styledGallery('twisted', 'low', 'iron', trim: 0xFF3CA8A0), true),
+      (styledGallery('blocks', null, 'iron'), false),
+      (styledGallery('round', null, 'banister', height: 2.4), true),
+      (styledGallery(null, 'round', null), false),
+    ].indexed) {
+      final v = await instantiateRoom(buildRoomModel(d));
+      final scene = Scene(
+        sky: 0xFF2A2834,
+        ambient: 0xFF6A6C74,
+        sunDirection: Vector3(-0.3, -1, -0.5),
+        sunColor: 0xFFE8E2D6,
+        fogNear: 60,
+        fogFar: 90,
+      )..root.add(v.root);
+      final at = Vector3(1.6, 2.3, 4.2);
+      final cam = Camera(yaw: 0.25, pitch: 0.0, fov: 72, near: 0.05)
+        ..position = at;
+      v.cutawayAt(at);
+      final img = await r.renderImage(
+        scene,
+        cam,
+        clean ? RenderOptions.clean : const RenderOptions(fog: false),
+        width: w,
+        height: h,
+      );
+      canvas.drawImage(
+        img,
+        ui.Offset((i % 2) * w + 0.0, (i ~/ 2) * h + 0.0),
+        ui.Paint(),
+      );
+      v.dispose();
+    }
+    final img = await rec.endRecording().toImage(2 * w, 3 * h);
+    final b = await img.toByteData(format: ui.ImageByteFormat.png);
+    Directory(out).createSync(recursive: true);
+    File('$out/styles.png').writeAsBytesSync(Uint8List.sublistView(b!));
   }, timeout: const Timeout(Duration(minutes: 10)));
 }

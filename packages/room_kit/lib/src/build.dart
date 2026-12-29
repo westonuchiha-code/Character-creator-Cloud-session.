@@ -66,6 +66,7 @@ part 'closure_build.dart';
 part 'edge_build.dart';
 part 'fence_build.dart';
 part 'ground_build.dart';
+part 'deck_build.dart';
 part 'halo_build.dart';
 part 'shadow_build.dart';
 part 'wet_shine_build.dart';
@@ -838,6 +839,10 @@ String ledgeMaterial(String id) => 'ledge:$id';
 /// darker, a concrete grey), its stairs' treads and risers.
 const deckShellColour = 0xFF8C8A86, deckRailColour = 0xFFC8D0DA;
 
+/// A deck's dressed stone (its column, arch and rail styles) unless it
+/// has a colour of its own.
+const deckTrimColour = 0xFFE4D6BE;
+
 /// Floor finish [id] of [d]: outdoors as ground that hides its repeat
 /// (ground_variety.dart), under its snow if it has any ([side]: a bank's
 /// or a step's face, only dusted: snow_ground.dart), indoors as it is.
@@ -990,7 +995,18 @@ RoomPart _deck(RoomDesign d, RoomDeck k, RoomFinish floor) {
   // slab (which hides what goes into it but is not drawn with them).
   final kit = ShapeKit();
   const pc = 0.3;
-  for (final (cx, cz) in deckColumnCells(d, k)) {
+  final trim = _Trim();
+  final dressed = k.columns != null || k.arches != null;
+  if (dressed) {
+    _deckColumns(
+      trim,
+      d,
+      k,
+      (side, a) => beyond(side, a) && !stairSpan[side]!.contains(a),
+    );
+  }
+  for (final (cx, cz)
+      in dressed ? const <(int, int)>[] : deckColumnCells(d, k)) {
     final (mx, mz) = d.cellCentre(cx, cz);
     kit.box(pc, y0, pc, deckShellColour, mx, y0 / 2, mz);
   }
@@ -998,7 +1014,33 @@ RoomPart _deck(RoomDesign d, RoomDeck k, RoomFinish floor) {
   final ph = k.parapetHeight;
   // (A solid ledge's parapet: a lip of its rock, a shade darker.)
   final rail = k.solid ? shade(sides.colour, 0.82) : deckRailColour;
+  if (k.rail == 'banister' || k.rail == 'iron') {
+    // (Not where another deck goes on at the same height.)
+    bool goesOn(RoomWall side, int a) {
+      final l = k.edgeLine(side);
+      final (x, z) = switch (side) {
+        RoomWall.back => (a, l - 1),
+        RoomWall.front => (a, l),
+        RoomWall.left => (l - 1, a),
+        RoomWall.right => (l, a),
+      };
+      return d.deckAt(x, z)?.height == h;
+    }
+
+    _deckRail(trim, d, k, [
+      for (final side in RoomWall.values)
+        for (final (a, b) in spans(
+          side,
+          (a) =>
+              beyond(side, a) &&
+              !stairSpan[side]!.contains(a) &&
+              !goesOn(side, a),
+        ))
+          (side, a, b),
+    ]);
+  }
   for (final side in RoomWall.values) {
+    if (k.rail != null) break;
     final l = k.edgeLine(side) * c;
     for (final (a, b) in spans(
       side,
@@ -1096,6 +1138,7 @@ RoomPart _deck(RoomDesign d, RoomDeck k, RoomFinish floor) {
         'deck_${k.id}_build',
         mesh: _merge(kit.parts, all: kit.parts, cull: [...kit.parts, slabBox]),
       ),
+    ...trim.parts('deck_${k.id}_trim'),
   ];
   return RoomPart('deck_${k.id}', children: children, extras: deckInfo(d, k));
 }
@@ -1121,6 +1164,9 @@ Map<String, Object?> deckInfo(RoomDesign d, RoomDeck k) {
     'slab': RoomDeck.slab,
     if (k.solid) 'solid': true,
     'parapet': k.parapetHeight,
+    'columnStyle': ?k.columns,
+    'arches': ?k.arches,
+    'rail': ?k.rail,
     'columns': [
       for (final (x, z) in deckColumnCells(d, k)) [x, z],
     ],

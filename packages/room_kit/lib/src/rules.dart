@@ -1178,6 +1178,8 @@ List<RoomDeck> _decks(RoomDesign d, List<RoomDeck> decks, Set<String> ids) {
       lip: () => k.solid && k.lip != null
           ? ((k.lip!.clamp(0.0, RoomDeck.parapet)) * 20).round() / 20
           : null,
+      columns: () => k.solid ? null : k.columns,
+      arches: () => k.solid ? null : k.arches,
     );
     final cells = {
       for (var i = r.x; i < r.x + w; i++)

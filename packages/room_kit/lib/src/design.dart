@@ -1913,6 +1913,9 @@ String? planProblem(Set<(int, int)> cut, int w, int d) {
 /// a solid parapet round its open edges, columns under it, and its
 /// [stairs] (stairs and ramps) down to the floor.
 class RoomDeck {
+  static String? _styleIn(List<(String, String)> styles, Object? id) =>
+      styles.any((s) => s.$1 == id) ? id! as String : null;
+
   const RoomDeck({
     required this.id,
     required this.x,
@@ -1924,6 +1927,10 @@ class RoomDeck {
     this.solid = false,
     this.finish,
     this.lip,
+    this.columns,
+    this.arches,
+    this.rail,
+    this.trim,
   });
   final String id;
   final int x, z, width, depth;
@@ -1939,8 +1946,38 @@ class RoomDeck {
   /// [parapet].
   final double? lip;
 
-  /// How high its parapet (or lip) stands over its top.
-  double get parapetHeight => solid && lip != null ? lip! : parapet;
+  /// The style of its columns ([columnStyles]; null: slim square posts),
+  /// the arches between them along its open edges ([archStyles]; null:
+  /// none), what stands along those edges ([railStyles]; null: the solid
+  /// parapet), and the colour of all three (null: [deckTrimColour], pale
+  /// stone). A solid ledge has no columns or arches.
+  final String? columns, arches, rail;
+  final int? trim;
+
+  /// The styles: (id, name).
+  static const columnStyles = [
+    ('pier', 'Stone piers'),
+    ('round', 'Round columns'),
+    ('twisted', 'Twisted columns'),
+    ('blocks', 'Stacked blocks'),
+  ];
+  static const archStyles = [
+    ('round', 'Round arches'),
+    ('pointed', 'Pointed arches'),
+    ('low', 'Low arches'),
+  ];
+  static const railStyles = [
+    ('banister', 'Banister'),
+    ('iron', 'Iron rail'),
+    ('open', 'Nothing'),
+  ];
+
+  /// How high its parapet (or lip, or rail) stands over its top.
+  double get parapetHeight => rail != null
+      ? (rail == 'open' ? 0 : parapet)
+      : solid && lip != null
+      ? lip!
+      : parapet;
 
   /// A solid ledge (a cave's rock shelf, a ruin's raised dais): filled
   /// down to the floor, its sides in the walls' finish, no columns and
@@ -1981,6 +2018,10 @@ class RoomDeck {
     bool? solid,
     String? Function()? finish,
     double? Function()? lip,
+    String? Function()? columns,
+    String? Function()? arches,
+    String? Function()? rail,
+    int? Function()? trim,
   }) => RoomDeck(
     id: id ?? this.id,
     x: x ?? this.x,
@@ -1992,6 +2033,10 @@ class RoomDeck {
     solid: solid ?? this.solid,
     finish: finish == null ? this.finish : finish(),
     lip: lip == null ? this.lip : lip(),
+    columns: columns == null ? this.columns : columns(),
+    arches: arches == null ? this.arches : arches(),
+    rail: rail == null ? this.rail : rail(),
+    trim: trim == null ? this.trim : trim(),
   );
 
   RoomDeck withStair(RoomStair s) =>
@@ -2008,6 +2053,9 @@ class RoomDeck {
     if (solid) 'solid': true,
     if (solid && finish != null) 'finish': finish,
     if (solid && lip != null) 'lip': lip,
+    if (!solid) ...{'columns': ?columns, 'arches': ?arches},
+    'rail': ?rail,
+    if (trim != null) 'trim': colourHex(trim!),
   };
 
   static RoomDeck? fromJson(Object? j) {
@@ -2032,6 +2080,10 @@ class RoomDeck {
       lip: j['solid'] == true && numOf(j['lip']) != null
           ? (j['lip'] as num).toDouble()
           : null,
+      columns: _styleIn(columnStyles, j['columns']),
+      arches: _styleIn(archStyles, j['arches']),
+      rail: _styleIn(railStyles, j['rail']),
+      trim: colourFromHex(j['trim']),
     );
   }
 
@@ -2047,6 +2099,10 @@ class RoomDeck {
       other.solid == solid &&
       other.finish == finish &&
       other.lip == lip &&
+      other.columns == columns &&
+      other.arches == arches &&
+      other.rail == rail &&
+      other.trim == trim &&
       _listEq(other.stairs, stairs);
 
   @override
@@ -2061,6 +2117,10 @@ class RoomDeck {
     solid,
     finish,
     lip,
+    columns,
+    arches,
+    rail,
+    trim,
   );
 }
 

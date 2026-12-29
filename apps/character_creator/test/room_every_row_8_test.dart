@@ -3,10 +3,11 @@ import 'package:room_kit/room_kit.dart';
 import 'room_rows.dart';
 
 // The tall windows' rows, and the light a window throws in: every shape
-// in a high wall, an older window lit.
+// in a high wall, an older window lit; a gallery's columns, arches and
+// rail.
 void main() => walkRooms(
   const {},
-  which: (c) => c == 'openings',
+  which: (c) => c == 'openings' || c == 'room',
   more: () => [
     for (final s in openingStyles)
       if (s.tall != null)
@@ -34,7 +35,17 @@ void main() => walkRooms(
         depth: 16,
         height: 6,
         decks: const [
-          RoomDeck(id: 'k', x: 0, z: 0, width: 20, depth: 5, height: 2.8),
+          RoomDeck(
+            id: 'k',
+            x: 0,
+            z: 0,
+            width: 20,
+            depth: 5,
+            height: 2.8,
+            columns: 'pier',
+            arches: 'round',
+            rail: 'banister',
+          ),
         ],
         openings: [
           for (final (i, s) in const ['plank', 'tallPointed'].indexed)
