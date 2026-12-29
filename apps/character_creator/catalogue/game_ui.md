@@ -1,0 +1,660 @@
+# Game UI and racing HUD
+
+Made by `packages/game_ui_kit`. A piece is `<name>.png` with `<name>.ui.json`. `<theme>` in a name is any of the themes.
+
+## Themes
+
+- **Theme**: PS1 Blue `ps1`, Clean Glass `clean`, Parchment `parchment`, Neon Arcade `neon`, Candy Pop `candy`, Iron & Ember `iron`
+- **More for the racing HUD**: Street Sticker `street`
+
+## Racing HUD styles
+
+- Clean Sim `sim`: Thin white lettering straight on the picture, no boxes, hairline bars and scales
+- Car Dash `dash`: A real car's instruments: chrome-rimmed dials with a lit needle, amber readouts in dark windows, a sat-nav screen
+- Neon Night `neon`: Glowing cyan and magenta lines, thin leaning lettering, a ticked rev arc: street racing after dark
+- Glass `glass`: Leaning panes of tinted glass with a lit edge, sharp italic lettering, gauges of glass blocks: a future racer
+- Minimal `minimal`: Hairlines and small thin lettering in one colour, no boxes: as little as can still tell the race
+- Mobile Arcade `arcade`: Fat leaning letters with a dark outline, bright chips with a colour tab, a thick ring gauge: loud and quick to read
+- Retro Pixel `retro`: Pixel art: leaning plates with colour tabs, block numerals, cut-out edges
+- TV Broadcast `tv`: A race on television: flat dark slabs, white name boxes, a timing tower, condensed heavy type
+- Angular Sport `sport`: Red blocks cut on a slash with a white edge, sharp leaning lettering, a red disc gauge, dots for bars
+- Trip Computer `lcd`: Grey-cased liquid-crystal screens: dark bar digits on grey-green glass, block bar graphs, a map in dots
+- **What each style has**: Big digits `digits_big` / Digits `digits` / Small letters and digits `text` / Speed on a gauge `speedo` / Revs on a gauge `tacho` / Speed as a number `speed_digital` / Gear `gear` / Shift lights `rev_lights` / Race position `position` / ST, ND, RD, TH `ordinal` / A row of the running order: place, name, gap `leaderboard_row` / Lap counter `lap` / Race, best, lap, gap and sector times `time` / A row of a list of lap times `lap_row` / Sector marks `sector` / Progress %, distance, time left, drift score, drift distance `stat` / Progress through the race as a bar `progress` / Boost or nitro `boost` / Fuel `fuel` / Engine temperature `temp` / Car damage `damage` / Map from above `map_flat` / Tilted map that turns with the car `map_tilted` / The course as an outline `map_outline` / The course as a line `map_line` / The player on a map `map_player` / A rival on a map `map_rival` / Checkpoints on a map `map_checkpoint` / 3, 2, 1, GO `countdown` / Start lights `start_lights` / Wrong way `wrong_way` / Final lap `final_lap` / Finish `finish` / Money earned `popup_money` / Reputation or heat gained `popup_rep` / A line of the objectives `objective`
+
+## Pieces: Arrows
+
+- arrow_triangle: Solid pointer, four ways (right, down, left, up)
+- arrow_chevron: Chevron, four ways (right, down, left, up)
+- arrow_double: Double chevron (fast / skip), four ways (right, down, left, up)
+- arrow_direction: Direction arrow, four ways (right, down, left, up)
+- arrow_scroll: Small scroll arrow, four ways (right, down, left, up)
+- arrow_next: Bouncing "more text" arrow at the end of a dialog box
+- arrow_target: Target arrow that bobs over a head (pivot: the tip)
+- marker_diamond: Small diamond marker or bullet
+
+## Pieces: Cursors
+
+- hand_theme: Menu pointing hand, bobbing (pivot: the fingertip)
+- hand_theme_down: Pointing hand over a target, bobbing (pivot: the fingertip)
+- select_brackets: Corner brackets round a picked target (9-slice, clear middle)
+- select_frame: Thin frame round a picked slot (9-slice, clear middle)
+- select_bar: Highlight behind the picked menu row (9-slice, see-through)
+- hand_glove: Menu pointing hand, bobbing (pivot: the fingertip)
+- hand_glove_down: Pointing hand over a target, bobbing (pivot: the fingertip)
+- hand_gauntlet: Menu pointing hand, bobbing (pivot: the fingertip)
+- hand_gauntlet_down: Pointing hand over a target, bobbing (pivot: the fingertip)
+
+## Pieces: Buttons
+
+- button: Menu button: normal, hover, pressed, disabled (9-slice) (normal, hover, pressed, disabled)
+- button_round: Round button: normal, hover, pressed, disabled (normal, hover, pressed, disabled)
+- checkbox: Check box: off, on, disabled (off, on, disabled)
+- radio: Radio button: off, on (off, on)
+- toggle: On/off switch (off, on)
+
+## Pieces: Windows
+
+- window: Window / panel (9-slice)
+- window_frame: Window border only, clear inside (9-slice)
+- panel_inset: Sunk panel inside a window, for lists and stats (9-slice)
+- title_plate: Title plate or name tag (9-slice)
+- dialog_tail: Speech tail: put its top row over a window's bottom edge
+- portrait_frame: Portrait frame, clear middle (9-slice)
+- turn_slot: Turn-order slot for a face: ally, the one acting now, enemy (ally, current, enemy)
+
+## Pieces: Bars
+
+- bar_frame: Bar frame (9-slice); the fill goes 2 dots in, 4 high
+- bar_fill: Bar fills: HP, low HP, MP, time, EXP (stretch across) (hp, hp_low, mp, time, exp)
+
+## Pieces: Animations
+
+- loading_spinner: Loading: dots going round
+- loading_arrow: Loading: a ring arrow going round
+- press_blink: "Press a button" prompt: pressed, with a ring going out
+
+## Pieces: Racing HUD
+
+- race_speedo_dial: Speedometer dial: km/h to 180, mph to 120, or ticks only (kmh, mph, plain)
+- race_tacho_dial: Tachometer, redline from 7000, a window for the gear
+- race_needle: Dial needle pointing right, for engines that turn sprites
+- race_needle_steps: The needle drawn at every 5 degrees (no sprite turning) (0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100, 105, 110, 115, 120, 125, 130, 135, 140, 145, 150, 155, 160, 165, 170, 175, 180, 185, 190, 195, 200, 205, 210, 215, 220, 225, 230, 235, 240, 245, 250, 255, 260, 265, 270, 275, 280, 285, 290, 295, 300, 305, 310, 315, 320, 325, 330, 335, 340, 345, 350, 355)
+- race_speed_digital: Digital speed readout: three big digits and the unit (kmh, mph)
+- race_gear_box: A window for the gear, for a HUD without the tachometer
+- race_lap_counter: Lap counter ("LAP 2/3"); the red one for the last lap (normal, final)
+- race_time_plate: Timer plate: race time, best lap or this lap (time, best, lap)
+- race_lap_row: One row of a list of lap times; "best" marks the fastest (lap, best)
+- race_minimap: Mini-map frame, round or square: a tinted back and a ring (round_back, round_ring, square_back, square_ring)
+- race_boost_meter: Boost meter filling up, empty to full (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10)
+- race_boost_burn: Boost meter while boosting (hot colours), empty to full (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10)
+- race_boost_ready: Full boost meter flashing: ready
+- race_popup_money: Money pop-up (a fare, a delivery, a race purse) (note, yen, dollar, coin)
+- race_popup_rep: Reputation pop-up: community, racing, police heat (community, racing, police)
+- race_leaderboard_row: One row of the running order: place, name, gap (normal, player, leader)
+- race_stat: A number with its name: progress, distance, time left, drift score, drift distance (progress, distance, time_left, drift, drift_distance)
+- race_progress: How far through the race, empty to full (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20)
+- race_fuel: Fuel; the "low" frames when nearly out (0, 1, 2, 3, 4, 5, 6, 7, 8, low_0, low_1, low_2, low_3, low_4, low_5, low_6, low_7, low_8)
+- race_temp: Engine temperature; "hot" when too high (0, 1, 2, 3, 4, 5, 6, 7, 8, hot_0, hot_1, hot_2, hot_3, hot_4, hot_5, hot_6, hot_7, hot_8)
+- race_damage: Car damage; "bad" when nearly wrecked (0, 1, 2, 3, 4, 5, 6, 7, 8, bad_0, bad_1, bad_2, bad_3, bad_4, bad_5, bad_6, bad_7, bad_8)
+- race_sector: A sector's mark: not yet, faster, the best of all, slower (none, faster, best, slower)
+- race_objective: One line of the objectives: to do, done (todo, done)
+- race_map_tilted: A tilted map that turns with the car: back and ring (back, ring)
+- race_map_outline: The whole course as an outline: back and ring (back, ring)
+- race_map_line: The course as a line: everyone by how far round they are
+- digits_race_big: Big racing digits (the digital speed)
+- digits_race_big_gold: Big racing digits, gold (top speed, boosting)
+- digits_race: Racing digits: laps, timers
+- digits_race_gold: Racing digits, gold: money, a new record
+- digits_race_green: Racing digits, green: gains, time made up
+- digits_race_red: Racing digits, red: losses, time lost
+- digits_race_small: Small racing digits: lists of lap times, "/8"
+- digits_gear: Gear glyphs: R, N, 1 to 6
+- race_position: Race position, 1st to 8th: gold, silver, bronze, then violet (1st, 2nd, 3rd, 4th, 5th, 6th, 7th, 8th)
+- race_rev_lights: Shift lights: green, yellow, red, then all flash "shift" (0, 1, 2, 3, 4, 5, 6, 7, 8, shift)
+- race_map_player: Mini-map: the player's arrow, 16 headings (0, 22, 45, 67, 90, 112, 135, 157, 180, 202, 225, 247, 270, 292, 315, 337)
+- race_map_rival: Mini-map: rival dots, eight colours (red, blue, green, orange, purple, pink, teal, white)
+- race_map_checkpoint: Mini-map: the next checkpoint, ones after it, the finish (next, later, finish)
+- race_countdown_3: Start countdown: "3" pops in and holds
+- race_countdown_2: Start countdown: "2" pops in and holds
+- race_countdown_1: Start countdown: "1" pops in and holds
+- race_countdown_go: Start countdown: "GO!" pops in and holds
+- race_start_lights: Start lights: three reds come on, then green (off, red_1, red_2, red_3, green)
+- race_boost_pip: A boost charge, spent or ready (for boosts counted, not metered) (empty, full)
+- race_wrong_way: "WRONG WAY" warning, flashing
+- race_final_lap: "FINAL LAP" flashing as the last lap starts
+- race_finish_banner: "FINISH!" banner, its chequers running
+- sim_digits_big: Big digits: the speed, the place
+- sim_digits: Digits: laps, times, scores
+- sim_text: Small letters and digits: names, gaps, labels
+- sim_speedo: Speedometer: km/h to 180, mph to 120, or no numbers (kmh, kmh_lit, mph, mph_lit, plain, plain_lit)
+- sim_tacho: Tachometer, in the red from 6500, with the gear (rpm, rpm_lit)
+- sim_speed_digital: Digital speed (kmh, mph)
+- sim_gear: The gear
+- sim_position: Race position and the size of the field
+- sim_leaderboard_row: One row of the running order: place, name, gap (normal, player, leader)
+- sim_lap: Lap counter; the alarmed one for the last lap (normal, final)
+- sim_time: A time: the race, the best lap, this lap, the gap, a sector (time, best, lap, gap, sector)
+- sim_lap_row: One row of a list of lap times (lap, best)
+- sim_stat: A number with its name: progress, distance, time left, drift score, drift distance (progress, distance, time_left, drift, drift_distance)
+- sim_popup_money: Money earned (coin, note)
+- sim_popup_rep: Reputation or heat gained (community, racing, police)
+- sim_objective: One line of the objectives: to do, done (todo, done)
+- sim_ordinal: ST, ND, RD, TH, to stand after the place (st, nd, rd, th)
+- sim_progress: How far through the race (track, lit)
+- sim_boost: Boost; "burn" while it is used, "ready" a flash when full (track, lit, burn, ready)
+- sim_fuel: Fuel; "low" when nearly out (track, lit, low)
+- sim_temp: Engine temperature; "hot" when too high (track, lit, hot)
+- sim_damage: Car damage; "bad" when nearly wrecked (track, lit, bad)
+- sim_rev_lights: Shift lights: green, then red, then blue (track, lit)
+- sim_sector: A sector's mark: not yet, faster, the best of all, slower (none, faster, best, slower)
+- sim_map_flat: A flat map seen from above, north up: back and ring (back, ring)
+- sim_map_tilted: A tilted map that turns with the car: back and ring (back, ring)
+- sim_map_outline: The whole course as an outline: back and ring (back, ring)
+- sim_map_line: The course as a line: everyone by how far round they are (track, lit)
+- sim_map_player: The player on a map, pointing up
+- sim_map_rival: A rival on a map, eight colours (red, blue, yellow, green, orange, violet, cyan, grey)
+- sim_map_checkpoint: Checkpoints on a map: the next, one passed, the finish (next, passed, finish)
+- sim_countdown: The start countdown: 3, 2, 1, GO (3, 2, 1, go)
+- sim_start_lights: Start lights: none, one, two, three red, then green (off, red_1, red_2, red_3, green)
+- sim_wrong_way: Wrong way: blink between the two (on, off)
+- sim_final_lap: Final lap: flash once, then hold (hold, flash)
+- sim_finish: The finish banner
+- dash_digits_big: Big digits: the speed, the place
+- dash_digits: Digits: laps, times, scores
+- dash_text: Small letters and digits: names, gaps, labels
+- dash_speedo: Speedometer: km/h to 180, mph to 120, or no numbers (kmh, mph, plain)
+- dash_tacho: Tachometer, in the red from 6500, with the gear (rpm)
+- dash_needle: The dials' needle, pointing right
+- dash_speed_digital: Digital speed (kmh, mph)
+- dash_gear: The gear
+- dash_position: Race position and the size of the field
+- dash_leaderboard_row: One row of the running order: place, name, gap (normal, player, leader)
+- dash_lap: Lap counter; the alarmed one for the last lap (normal, final)
+- dash_time: A time: the race, the best lap, this lap, the gap, a sector (time, best, lap, gap, sector)
+- dash_lap_row: One row of a list of lap times (lap, best)
+- dash_stat: A number with its name: progress, distance, time left, drift score, drift distance (progress, distance, time_left, drift, drift_distance)
+- dash_popup_money: Money earned (coin, note)
+- dash_popup_rep: Reputation or heat gained (community, racing, police)
+- dash_objective: One line of the objectives: to do, done (todo, done)
+- dash_ordinal: ST, ND, RD, TH, to stand after the place (st, nd, rd, th)
+- dash_progress: How far through the race (track, lit)
+- dash_boost: Boost; "burn" while it is used, "ready" a flash when full (track, lit, burn, ready)
+- dash_fuel: Fuel; "low" when nearly out (track, lit, low)
+- dash_temp: Engine temperature; "hot" when too high (track, lit, hot)
+- dash_damage: Car damage; "bad" when nearly wrecked (track, lit, bad)
+- dash_rev_lights: Shift lights: green, then red, then blue (track, lit)
+- dash_sector: A sector's mark: not yet, faster, the best of all, slower (none, faster, best, slower)
+- dash_map_flat: A flat map seen from above, north up: back and ring (back, ring)
+- dash_map_tilted: A tilted map that turns with the car: back and ring (back, ring)
+- dash_map_outline: The whole course as an outline: back and ring (back, ring)
+- dash_map_line: The course as a line: everyone by how far round they are (track, lit)
+- dash_map_player: The player on a map, pointing up
+- dash_map_rival: A rival on a map, eight colours (red, blue, yellow, green, orange, violet, cyan, grey)
+- dash_map_checkpoint: Checkpoints on a map: the next, one passed, the finish (next, passed, finish)
+- dash_countdown: The start countdown: 3, 2, 1, GO (3, 2, 1, go)
+- dash_start_lights: Start lights: none, one, two, three red, then green (off, red_1, red_2, red_3, green)
+- dash_wrong_way: Wrong way: blink between the two (on, off)
+- dash_final_lap: Final lap: flash once, then hold (hold, flash)
+- dash_finish: The finish banner
+- neon_digits_big: Big digits: the speed, the place
+- neon_digits: Digits: laps, times, scores
+- neon_text: Small letters and digits: names, gaps, labels
+- neon_speedo: Speedometer: km/h to 180, mph to 120, or no numbers (kmh, kmh_lit, mph, mph_lit, plain, plain_lit)
+- neon_tacho: Tachometer, in the red from 6500, with the gear (rpm, rpm_lit)
+- neon_speed_digital: Digital speed (kmh, mph)
+- neon_gear: The gear
+- neon_position: Race position and the size of the field
+- neon_leaderboard_row: One row of the running order: place, name, gap (normal, player, leader)
+- neon_lap: Lap counter; the alarmed one for the last lap (normal, final)
+- neon_time: A time: the race, the best lap, this lap, the gap, a sector (time, best, lap, gap, sector)
+- neon_lap_row: One row of a list of lap times (lap, best)
+- neon_stat: A number with its name: progress, distance, time left, drift score, drift distance (progress, distance, time_left, drift, drift_distance)
+- neon_popup_money: Money earned (coin, note)
+- neon_popup_rep: Reputation or heat gained (community, racing, police)
+- neon_objective: One line of the objectives: to do, done (todo, done)
+- neon_ordinal: ST, ND, RD, TH, to stand after the place (st, nd, rd, th)
+- neon_progress: How far through the race (track, lit)
+- neon_boost: Boost; "burn" while it is used, "ready" a flash when full (track, lit, burn, ready)
+- neon_fuel: Fuel; "low" when nearly out (track, lit, low)
+- neon_temp: Engine temperature; "hot" when too high (track, lit, hot)
+- neon_damage: Car damage; "bad" when nearly wrecked (track, lit, bad)
+- neon_rev_lights: Shift lights: green, then red, then blue (track, lit)
+- neon_sector: A sector's mark: not yet, faster, the best of all, slower (none, faster, best, slower)
+- neon_map_flat: A flat map seen from above, north up: back and ring (back, ring)
+- neon_map_tilted: A tilted map that turns with the car: back and ring (back, ring)
+- neon_map_outline: The whole course as an outline: back and ring (back, ring)
+- neon_map_line: The course as a line: everyone by how far round they are (track, lit)
+- neon_map_player: The player on a map, pointing up
+- neon_map_rival: A rival on a map, eight colours (red, blue, yellow, green, orange, violet, cyan, grey)
+- neon_map_checkpoint: Checkpoints on a map: the next, one passed, the finish (next, passed, finish)
+- neon_countdown: The start countdown: 3, 2, 1, GO (3, 2, 1, go)
+- neon_start_lights: Start lights: none, one, two, three red, then green (off, red_1, red_2, red_3, green)
+- neon_wrong_way: Wrong way: blink between the two (on, off)
+- neon_final_lap: Final lap: flash once, then hold (hold, flash)
+- neon_finish: The finish banner
+- glass_digits_big: Big digits: the speed, the place
+- glass_digits: Digits: laps, times, scores
+- glass_text: Small letters and digits: names, gaps, labels
+- glass_speedo: Speedometer: km/h to 180, mph to 120, or no numbers (kmh, kmh_lit, mph, mph_lit, plain, plain_lit)
+- glass_tacho: Tachometer, in the red from 6500, with the gear (rpm, rpm_lit)
+- glass_speed_digital: Digital speed (kmh, mph)
+- glass_gear: The gear
+- glass_position: Race position and the size of the field
+- glass_leaderboard_row: One row of the running order: place, name, gap (normal, player, leader)
+- glass_lap: Lap counter; the alarmed one for the last lap (normal, final)
+- glass_time: A time: the race, the best lap, this lap, the gap, a sector (time, best, lap, gap, sector)
+- glass_lap_row: One row of a list of lap times (lap, best)
+- glass_stat: A number with its name: progress, distance, time left, drift score, drift distance (progress, distance, time_left, drift, drift_distance)
+- glass_popup_money: Money earned (coin, note)
+- glass_popup_rep: Reputation or heat gained (community, racing, police)
+- glass_objective: One line of the objectives: to do, done (todo, done)
+- glass_ordinal: ST, ND, RD, TH, to stand after the place (st, nd, rd, th)
+- glass_progress: How far through the race (track, lit)
+- glass_boost: Boost; "burn" while it is used, "ready" a flash when full (track, lit, burn, ready)
+- glass_fuel: Fuel; "low" when nearly out (track, lit, low)
+- glass_temp: Engine temperature; "hot" when too high (track, lit, hot)
+- glass_damage: Car damage; "bad" when nearly wrecked (track, lit, bad)
+- glass_rev_lights: Shift lights: green, then red, then blue (track, lit)
+- glass_sector: A sector's mark: not yet, faster, the best of all, slower (none, faster, best, slower)
+- glass_map_flat: A flat map seen from above, north up: back and ring (back, ring)
+- glass_map_tilted: A tilted map that turns with the car: back and ring (back, ring)
+- glass_map_outline: The whole course as an outline: back and ring (back, ring)
+- glass_map_line: The course as a line: everyone by how far round they are (track, lit)
+- glass_map_player: The player on a map, pointing up
+- glass_map_rival: A rival on a map, eight colours (red, blue, yellow, green, orange, violet, cyan, grey)
+- glass_map_checkpoint: Checkpoints on a map: the next, one passed, the finish (next, passed, finish)
+- glass_countdown: The start countdown: 3, 2, 1, GO (3, 2, 1, go)
+- glass_start_lights: Start lights: none, one, two, three red, then green (off, red_1, red_2, red_3, green)
+- glass_wrong_way: Wrong way: blink between the two (on, off)
+- glass_final_lap: Final lap: flash once, then hold (hold, flash)
+- glass_finish: The finish banner
+- minimal_digits_big: Big digits: the speed, the place
+- minimal_digits: Digits: laps, times, scores
+- minimal_text: Small letters and digits: names, gaps, labels
+- minimal_speedo: Speedometer: km/h to 180, mph to 120, or no numbers (kmh, kmh_lit, mph, mph_lit, plain, plain_lit)
+- minimal_tacho: Tachometer, in the red from 6500, with the gear (rpm, rpm_lit)
+- minimal_speed_digital: Digital speed (kmh, mph)
+- minimal_gear: The gear
+- minimal_position: Race position and the size of the field
+- minimal_leaderboard_row: One row of the running order: place, name, gap (normal, player, leader)
+- minimal_lap: Lap counter; the alarmed one for the last lap (normal, final)
+- minimal_time: A time: the race, the best lap, this lap, the gap, a sector (time, best, lap, gap, sector)
+- minimal_lap_row: One row of a list of lap times (lap, best)
+- minimal_stat: A number with its name: progress, distance, time left, drift score, drift distance (progress, distance, time_left, drift, drift_distance)
+- minimal_popup_money: Money earned (coin, note)
+- minimal_popup_rep: Reputation or heat gained (community, racing, police)
+- minimal_objective: One line of the objectives: to do, done (todo, done)
+- minimal_ordinal: ST, ND, RD, TH, to stand after the place (st, nd, rd, th)
+- minimal_progress: How far through the race (track, lit)
+- minimal_boost: Boost; "burn" while it is used, "ready" a flash when full (track, lit, burn, ready)
+- minimal_fuel: Fuel; "low" when nearly out (track, lit, low)
+- minimal_temp: Engine temperature; "hot" when too high (track, lit, hot)
+- minimal_damage: Car damage; "bad" when nearly wrecked (track, lit, bad)
+- minimal_rev_lights: Shift lights: green, then red, then blue (track, lit)
+- minimal_sector: A sector's mark: not yet, faster, the best of all, slower (none, faster, best, slower)
+- minimal_map_flat: A flat map seen from above, north up: back and ring (back, ring)
+- minimal_map_tilted: A tilted map that turns with the car: back and ring (back, ring)
+- minimal_map_outline: The whole course as an outline: back and ring (back, ring)
+- minimal_map_line: The course as a line: everyone by how far round they are (track, lit)
+- minimal_map_player: The player on a map, pointing up
+- minimal_map_rival: A rival on a map, eight colours (red, blue, yellow, green, orange, violet, cyan, grey)
+- minimal_map_checkpoint: Checkpoints on a map: the next, one passed, the finish (next, passed, finish)
+- minimal_countdown: The start countdown: 3, 2, 1, GO (3, 2, 1, go)
+- minimal_start_lights: Start lights: none, one, two, three red, then green (off, red_1, red_2, red_3, green)
+- minimal_wrong_way: Wrong way: blink between the two (on, off)
+- minimal_final_lap: Final lap: flash once, then hold (hold, flash)
+- minimal_finish: The finish banner
+- arcade_digits_big: Big digits: the speed, the place
+- arcade_digits: Digits: laps, times, scores
+- arcade_text: Small letters and digits: names, gaps, labels
+- arcade_speedo: Speedometer: km/h to 180, mph to 120, or no numbers (kmh, kmh_lit, mph, mph_lit, plain, plain_lit)
+- arcade_tacho: Tachometer, in the red from 6500, with the gear (rpm, rpm_lit)
+- arcade_speed_digital: Digital speed (kmh, mph)
+- arcade_gear: The gear
+- arcade_position: Race position and the size of the field
+- arcade_leaderboard_row: One row of the running order: place, name, gap (normal, player, leader)
+- arcade_lap: Lap counter; the alarmed one for the last lap (normal, final)
+- arcade_time: A time: the race, the best lap, this lap, the gap, a sector (time, best, lap, gap, sector)
+- arcade_lap_row: One row of a list of lap times (lap, best)
+- arcade_stat: A number with its name: progress, distance, time left, drift score, drift distance (progress, distance, time_left, drift, drift_distance)
+- arcade_popup_money: Money earned (coin, note)
+- arcade_popup_rep: Reputation or heat gained (community, racing, police)
+- arcade_objective: One line of the objectives: to do, done (todo, done)
+- arcade_ordinal: ST, ND, RD, TH, to stand after the place (st, nd, rd, th)
+- arcade_progress: How far through the race (track, lit)
+- arcade_boost: Boost; "burn" while it is used, "ready" a flash when full (track, lit, burn, ready)
+- arcade_fuel: Fuel; "low" when nearly out (track, lit, low)
+- arcade_temp: Engine temperature; "hot" when too high (track, lit, hot)
+- arcade_damage: Car damage; "bad" when nearly wrecked (track, lit, bad)
+- arcade_rev_lights: Shift lights: green, then red, then blue (track, lit)
+- arcade_sector: A sector's mark: not yet, faster, the best of all, slower (none, faster, best, slower)
+- arcade_map_flat: A flat map seen from above, north up: back and ring (back, ring)
+- arcade_map_tilted: A tilted map that turns with the car: back and ring (back, ring)
+- arcade_map_outline: The whole course as an outline: back and ring (back, ring)
+- arcade_map_line: The course as a line: everyone by how far round they are (track, lit)
+- arcade_map_player: The player on a map, pointing up
+- arcade_map_rival: A rival on a map, eight colours (red, blue, yellow, green, orange, violet, cyan, grey)
+- arcade_map_checkpoint: Checkpoints on a map: the next, one passed, the finish (next, passed, finish)
+- arcade_countdown: The start countdown: 3, 2, 1, GO (3, 2, 1, go)
+- arcade_start_lights: Start lights: none, one, two, three red, then green (off, red_1, red_2, red_3, green)
+- arcade_wrong_way: Wrong way: blink between the two (on, off)
+- arcade_final_lap: Final lap: flash once, then hold (hold, flash)
+- arcade_finish: The finish banner
+- tv_digits_big: Big digits: the speed, the place
+- tv_digits: Digits: laps, times, scores
+- tv_text: Small letters and digits: names, gaps, labels
+- tv_speedo: Speedometer: km/h to 180, mph to 120, or no numbers (kmh, kmh_lit, mph, mph_lit, plain, plain_lit)
+- tv_tacho: Tachometer, in the red from 6500, with the gear (rpm, rpm_lit)
+- tv_speed_digital: Digital speed (kmh, mph)
+- tv_gear: The gear
+- tv_position: Race position and the size of the field
+- tv_leaderboard_row: One row of the running order: place, name, gap (normal, player, leader)
+- tv_lap: Lap counter; the alarmed one for the last lap (normal, final)
+- tv_time: A time: the race, the best lap, this lap, the gap, a sector (time, best, lap, gap, sector)
+- tv_lap_row: One row of a list of lap times (lap, best)
+- tv_stat: A number with its name: progress, distance, time left, drift score, drift distance (progress, distance, time_left, drift, drift_distance)
+- tv_popup_money: Money earned (coin, note)
+- tv_popup_rep: Reputation or heat gained (community, racing, police)
+- tv_objective: One line of the objectives: to do, done (todo, done)
+- tv_ordinal: ST, ND, RD, TH, to stand after the place (st, nd, rd, th)
+- tv_progress: How far through the race (track, lit)
+- tv_boost: Boost; "burn" while it is used, "ready" a flash when full (track, lit, burn, ready)
+- tv_fuel: Fuel; "low" when nearly out (track, lit, low)
+- tv_temp: Engine temperature; "hot" when too high (track, lit, hot)
+- tv_damage: Car damage; "bad" when nearly wrecked (track, lit, bad)
+- tv_rev_lights: Shift lights: green, then red, then blue (track, lit)
+- tv_sector: A sector's mark: not yet, faster, the best of all, slower (none, faster, best, slower)
+- tv_map_flat: A flat map seen from above, north up: back and ring (back, ring)
+- tv_map_tilted: A tilted map that turns with the car: back and ring (back, ring)
+- tv_map_outline: The whole course as an outline: back and ring (back, ring)
+- tv_map_line: The course as a line: everyone by how far round they are (track, lit)
+- tv_map_player: The player on a map, pointing up
+- tv_map_rival: A rival on a map, eight colours (red, blue, yellow, green, orange, violet, cyan, grey)
+- tv_map_checkpoint: Checkpoints on a map: the next, one passed, the finish (next, passed, finish)
+- tv_countdown: The start countdown: 3, 2, 1, GO (3, 2, 1, go)
+- tv_start_lights: Start lights: none, one, two, three red, then green (off, red_1, red_2, red_3, green)
+- tv_wrong_way: Wrong way: blink between the two (on, off)
+- tv_final_lap: Final lap: flash once, then hold (hold, flash)
+- tv_finish: The finish banner
+- sport_digits_big: Big digits: the speed, the place
+- sport_digits: Digits: laps, times, scores
+- sport_text: Small letters and digits: names, gaps, labels
+- sport_speedo: Speedometer: km/h to 180, mph to 120, or no numbers (kmh, kmh_lit, mph, mph_lit, plain, plain_lit)
+- sport_tacho: Tachometer, in the red from 6500, with the gear (rpm, rpm_lit)
+- sport_speed_digital: Digital speed (kmh, mph)
+- sport_gear: The gear
+- sport_position: Race position and the size of the field
+- sport_leaderboard_row: One row of the running order: place, name, gap (normal, player, leader)
+- sport_lap: Lap counter; the alarmed one for the last lap (normal, final)
+- sport_time: A time: the race, the best lap, this lap, the gap, a sector (time, best, lap, gap, sector)
+- sport_lap_row: One row of a list of lap times (lap, best)
+- sport_stat: A number with its name: progress, distance, time left, drift score, drift distance (progress, distance, time_left, drift, drift_distance)
+- sport_popup_money: Money earned (coin, note)
+- sport_popup_rep: Reputation or heat gained (community, racing, police)
+- sport_objective: One line of the objectives: to do, done (todo, done)
+- sport_ordinal: ST, ND, RD, TH, to stand after the place (st, nd, rd, th)
+- sport_progress: How far through the race (track, lit)
+- sport_boost: Boost; "burn" while it is used, "ready" a flash when full (track, lit, burn, ready)
+- sport_fuel: Fuel; "low" when nearly out (track, lit, low)
+- sport_temp: Engine temperature; "hot" when too high (track, lit, hot)
+- sport_damage: Car damage; "bad" when nearly wrecked (track, lit, bad)
+- sport_rev_lights: Shift lights: green, then red, then blue (track, lit)
+- sport_sector: A sector's mark: not yet, faster, the best of all, slower (none, faster, best, slower)
+- sport_map_flat: A flat map seen from above, north up: back and ring (back, ring)
+- sport_map_tilted: A tilted map that turns with the car: back and ring (back, ring)
+- sport_map_outline: The whole course as an outline: back and ring (back, ring)
+- sport_map_line: The course as a line: everyone by how far round they are (track, lit)
+- sport_map_player: The player on a map, pointing up
+- sport_map_rival: A rival on a map, eight colours (red, blue, yellow, green, orange, violet, cyan, grey)
+- sport_map_checkpoint: Checkpoints on a map: the next, one passed, the finish (next, passed, finish)
+- sport_countdown: The start countdown: 3, 2, 1, GO (3, 2, 1, go)
+- sport_start_lights: Start lights: none, one, two, three red, then green (off, red_1, red_2, red_3, green)
+- sport_wrong_way: Wrong way: blink between the two (on, off)
+- sport_final_lap: Final lap: flash once, then hold (hold, flash)
+- sport_finish: The finish banner
+- lcd_digits_big: Big digits: the speed, the place
+- lcd_digits: Digits: laps, times, scores
+- lcd_text: Small letters and digits: names, gaps, labels
+- lcd_speedo: Speedometer: km/h to 180, mph to 120, or no numbers (kmh, kmh_lit, mph, mph_lit, plain, plain_lit)
+- lcd_tacho: Tachometer, in the red from 6500, with the gear (rpm, rpm_lit)
+- lcd_speed_digital: Digital speed (kmh, mph)
+- lcd_gear: The gear
+- lcd_position: Race position and the size of the field
+- lcd_leaderboard_row: One row of the running order: place, name, gap (normal, player, leader)
+- lcd_lap: Lap counter; the alarmed one for the last lap (normal, final)
+- lcd_time: A time: the race, the best lap, this lap, the gap, a sector (time, best, lap, gap, sector)
+- lcd_lap_row: One row of a list of lap times (lap, best)
+- lcd_stat: A number with its name: progress, distance, time left, drift score, drift distance (progress, distance, time_left, drift, drift_distance)
+- lcd_popup_money: Money earned (coin, note)
+- lcd_popup_rep: Reputation or heat gained (community, racing, police)
+- lcd_objective: One line of the objectives: to do, done (todo, done)
+- lcd_ordinal: ST, ND, RD, TH, to stand after the place (st, nd, rd, th)
+- lcd_progress: How far through the race (track, lit)
+- lcd_boost: Boost; "burn" while it is used, "ready" a flash when full (track, lit, burn, ready)
+- lcd_fuel: Fuel; "low" when nearly out (track, lit, low)
+- lcd_temp: Engine temperature; "hot" when too high (track, lit, hot)
+- lcd_damage: Car damage; "bad" when nearly wrecked (track, lit, bad)
+- lcd_rev_lights: Shift lights: green, then red, then blue (track, lit)
+- lcd_sector: A sector's mark: not yet, faster, the best of all, slower (none, faster, best, slower)
+- lcd_map_flat: A flat map seen from above, north up: back and ring (back, ring)
+- lcd_map_tilted: A tilted map that turns with the car: back and ring (back, ring)
+- lcd_map_outline: The whole course as an outline: back and ring (back, ring)
+- lcd_map_line: The course as a line: everyone by how far round they are (track, lit)
+- lcd_map_player: The player on a map, pointing up
+- lcd_map_rival: A rival on a map, eight colours (red, blue, yellow, green, orange, violet, cyan, grey)
+- lcd_map_checkpoint: Checkpoints on a map: the next, one passed, the finish (next, passed, finish)
+- lcd_countdown: The start countdown: 3, 2, 1, GO (3, 2, 1, go)
+- lcd_start_lights: Start lights: none, one, two, three red, then green (off, red_1, red_2, red_3, green)
+- lcd_wrong_way: Wrong way: blink between the two (on, off)
+- lcd_final_lap: Final lap: flash once, then hold (hold, flash)
+- lcd_finish: The finish banner
+
+## Pieces: Screens
+
+- vehicle_panel: Vehicle status panel: a name line, then armour, main gun, sub gun, special, engine and load, each an icon, a slot for its number or bar and a spot for its state lamp (see areas)
+- mail_window: Mail / message window (9-slice): the header strip (the top inset) for who it is from, the envelope in its corner, the message below
+- badge_new: "New" badge for a list row or an icon's corner: a dot, a sparkle, and the word NEW (dot, burst, word)
+- money_counter: Money counter: a coin and a field for the amount (see areas)
+- shop_row: Shop row (9-slice: normal, selected, disabled): a slot for the item's icon, room for its name, a price field with a coin (see areas) (normal, selected, disabled)
+- shop_tab: Tab over a list (9-slice: off, on): Buy / Sell, or any others (off, on)
+- equip_slot: Equipment slot: empty, filled, selected, locked; a 16 x 16 icon goes in it (see areas), or an equip_ghost when empty (empty, filled, selected, locked)
+- place_banner: Place-name banner (9-slice, stretch it sideways): the name goes between the two studs
+- save_slot: Save / load slot (9-slice: empty, filled, selected): a field for a picture, lines for the title, the place and the time (see areas) (empty, filled, selected)
+- vehicle_armour: Vehicle part: armour
+- vehicle_main_gun: Vehicle part: main gun
+- vehicle_sub_gun: Vehicle part: sub gun
+- vehicle_special: Vehicle part: special
+- vehicle_engine: Vehicle part: engine
+- vehicle_load: Vehicle part: load
+- vehicle_state: A vehicle part's state lamp: ok, damaged, broken, not fitted (ok, damaged, broken, none)
+- wanted_poster: Wanted poster, empty: headline band, clear picture window, name line, reward plate (see areas); three papers (aged, pale, red)
+- equip_ghost: What an empty equipment slot is for (grey ghosts): weapon, head, body, hands, feet, accessory (weapon, head, body, hands, feet, accessory)
+- transition_iris: Screen change into battle (iris): stretch each frame over the whole screen (48 x 27, 16:9); the last frame covers it all
+- transition_slash: Screen change into battle (slash): stretch each frame over the whole screen (48 x 27, 16:9); the last frame covers it all
+- transition_blinds: Screen change into battle (blinds): stretch each frame over the whole screen (48 x 27, 16:9); the last frame covers it all
+- transition_squares: Screen change into battle (squares): stretch each frame over the whole screen (48 x 27, 16:9); the last frame covers it all
+- transition_out_tear: Screen change out of battle (tear): the dark splits along a jagged line and pulls apart; the first frame covers the whole screen, the last leaves only scraps at the sides (then take it away)
+- transition_iris_white: Screen change into battle (iris): stretch each frame over the whole screen (48 x 27, 16:9); the last frame covers it all. White: a flash, or tint it any colour
+- transition_slash_white: Screen change into battle (slash): stretch each frame over the whole screen (48 x 27, 16:9); the last frame covers it all. White: a flash, or tint it any colour
+- transition_blinds_white: Screen change into battle (blinds): stretch each frame over the whole screen (48 x 27, 16:9); the last frame covers it all. White: a flash, or tint it any colour
+- transition_squares_white: Screen change into battle (squares): stretch each frame over the whole screen (48 x 27, 16:9); the last frame covers it all. White: a flash, or tint it any colour
+- transition_out_tear_white: Screen change out of battle (tear): the dark splits along a jagged line and pulls apart; the first frame covers the whole screen, the last leaves only scraps at the sides (then take it away). White: a flash, or tint it any colour
+
+## Pieces: Prompts
+
+- face_a: Face button "A" (amber): up, pressed (up, pressed)
+- face_b: Face button "B" (teal): up, pressed (up, pressed)
+- face_x: Face button "X" (rose): up, pressed (up, pressed)
+- face_y: Face button "Y" (violet): up, pressed (up, pressed)
+- face_blank: Unlettered face buttons, four colours (put your own mark on) (amber, teal, rose, violet)
+- face_layout: Which face button: the one lit in a diamond of four (north, east, south, west)
+- shoulder_l: Shoulder button "L": up, pressed (up, pressed)
+- shoulder_r: Shoulder button "R": up, pressed (up, pressed)
+- trigger_l: Trigger "L": up, pressed (up, pressed)
+- trigger_r: Trigger "R": up, pressed (up, pressed)
+- dpad: D-pad with the pressed direction lit (neutral, up, right, down, left, up_down, left_right)
+- stick: Stick from above: neutral, pushed four ways, pressed in (neutral, up, right, down, left, press)
+- pill: Small unmarked pill button: up, pressed (up, pressed)
+- keys: Key caps A-Z and 0-9, one frame each
+- key_arrows: Arrow keys (right, down, left, up)
+- key_wide: Blank wide key (9-slice) for any label: up, pressed (up, pressed)
+
+## Pieces: Numbers
+
+- digits_damage: Damage digits, white
+- digits_critical: Critical-hit digits, yellow to orange
+- digits_heal: Heal digits
+- digits_mp: MP digits
+- digits_poison: Poison damage digits
+- digits_guard: Blocked or reduced damage digits
+- digits_hud: Small digits for HP / MP readouts
+- digits_menu: Menu digits (prices, stats)
+- word_miss: The word "MISS" for a hit pop-up
+- word_guard: The word "GUARD" for a hit pop-up
+- word_weak: The word "WEAK" for a hit pop-up
+- word_critical: The word "CRITICAL" for a hit pop-up
+- burst: Burst behind a big hit's number (pops in, holds)
+- burst_red: Red burst (a weak spot hit) behind a number
+
+## Pieces: Icons
+
+- icon_attack: Menu command: attack
+- icon_magic: Menu command: magic
+- icon_skills: Menu command: skills
+- icon_items: Menu command: items
+- icon_defend: Menu command: defend
+- icon_run: Menu command: run
+- icon_equip: Menu command: equip
+- icon_status: Menu command: status
+- icon_save: Menu command: save
+- icon_map: Menu command: map
+- icon_settings: Menu command: settings
+- icon_party: Menu command: party
+- icon_back: Menu command: back
+- icon_close: Menu command: close
+- icon_confirm: Menu command: confirm
+- icon_drive: Menu command: drive
+- icon_weapon: Menu command: weapon
+- icon_ammo: Menu command: ammo
+- icon_repair: Menu command: repair
+- icon_tow: Menu command: tow
+- icon_mail_2: Menu command: mail
+- icon_mail_new: Menu command: mail new
+- icon_wanted: Menu command: wanted
+- icon_money_2: Menu command: money (one coin)
+- money_plate: A money counter: icon_money_2 in the socket (at 0, 0, or a game's own coin 12 x 12 at 1, 1), digits in 38 x 8 at 15, 3
+- pause_badge: A badge for a paused game, and for one running (paused, playing)
+- icon_talk: Menu command: talk
+- icon_look: Menu command: look
+- icon_use: Menu command: use
+- icon_get_in: Menu command: get in
+- icon_get_out: Menu command: get out
+- icon_mail: Mail: an envelope, closed (unread) and open (read) (closed, open)
+- icon_buy: Shop: buy (a bag, a plus)
+- icon_sell: Shop: sell (a coin, an arrow out)
+- icon_money: Money (coins)
+
+## Pieces: Status
+
+- status_poison: Status: poison
+- status_sleep: Status: sleep
+- status_stun: Status: stun
+- status_burn: Status: burn
+- status_freeze: Status: freeze
+- status_silence: Status: silence
+- status_blind: Status: blind
+- status_regen: Status: regen
+- status_haste: Status: haste
+- status_slow: Status: slow
+- status_attack_up: Status: attack up
+- status_attack_down: Status: attack down
+- status_defense_up: Status: defense up
+- status_defense_down: Status: defense down
+- status_acid_2: Status: acid
+- status_down: Status: down
+- status_paralysis_2: Status: paralysis
+- status_confusion_2: Status: confusion
+- status_paralysis: Status: paralysis
+- status_confusion: Status: confusion
+- status_acid: Status: acid
+- status_part_broken: Status: part broken
+- status_out_of_shells: Status: out of shells
+
+## Pieces: Item kinds
+
+- kind_medicine: Kind of item: medicine
+- kind_food: Kind of item: food
+- kind_armour: Kind of item: armour
+- kind_part: Kind of item: part
+- kind_key_item: Kind of item: key item
+- kind_scrap: Kind of item: scrap
+- item_medicine: Item kind: medicine
+- item_food: Item kind: food
+- item_drink: Item kind: drink
+- item_ammo: Item kind: ammo
+- item_gun: Item kind: gun
+- item_blade: Item kind: blade
+- item_armour: Item kind: armour
+- item_hat: Item kind: hat
+- item_accessory: Item kind: accessory
+- item_key: Item kind: key
+- item_tool: Item kind: tool
+- item_part: Item kind: part
+- item_fuel: Item kind: fuel
+- item_scrap: Item kind: scrap
+- item_bomb: Item kind: bomb
+- item_book: Item kind: book
+
+## Pieces: Battle
+
+- trouble_lamps: A row of trouble lamps for a vehicle or a fighter: fire, acid, poison, stun, down; each dark or lit (burn_off, burn_on, acid_off, acid_on, poison_off, poison_on, stun_off, stun_on, down_off, down_on)
+- weapon_slot: A vehicle weapon slot: a socket for its picture and a window for the shells left (draw digits_hud in the window, 21 x 7 dots at 16, 4) (empty, loaded, picked, broken)
+- ride_tag: Whether a fighter is on foot or driving (on_foot, driving)
+- turn_faces: Faces for enemies in the turn order: person, beast, machine, vehicle, boss (person, beast, machine, vehicle, boss)
+- item_slot: A slot for a row of items or skills (a 16 x 16 icon at 2, 2): empty, picked, cooling down, locked (empty, picked, cooling, locked)
+- party_panel: A fighter panel: a face at 2, 2 (20 x 20) and three bar tracks 36 x 3 at 25, 5 / 12 / 18; idle, its turn, down (idle, turn, down)
+- enemy_tag: An enemy's tag: its name in 52 x 5 at 2, 2; a bar's track 52 x 2 at 2, 9 (empty for a game to fill, and three fills as drawn) (track, full, half, low)
+- command_row: A command with its button: a button's glyph in the socket (10 x 10 at 2, 2), the name in 46 x 8 at 16, 3; idle, picked, cannot be used (idle, picked, off)
+- timing_gauge: A timing gauge: 60 dots of track from 2; good from 18 to 45, best from 28 to 35. timing_marker runs along it
+- timing_marker: The timing gauge's marker: its point at 2, 11
+- hit_plate: A burst behind a hit count or a damage total (digits in 22 x 10 at 11, 7): cool, and hot for a long chain (cool, hot)
+- order_tag: A tag for a fighter's place in the order (a number in 18 x 6 at 2, 1): acting now, next, later, a foe (now, next, later, foe)
+- face_badge: A round badge for a face (16 x 16 at 6, 6): idle, the leader, and hurt (idle, lead, hurt)
+- party_head: A small frame for a row of party heads: the head goes in 10 x 10 at 2, 2 (ok, turn, hurt, down)
+
+## Pieces: Targets
+
+- lock_brackets: Lock-on brackets: four corners that close in on a target and turn red (hold the last frame while locked)
+- target_bar: An arrow to hang over a fighter, a bar track on top of it (fill 12 x 2 dots at 2, 1) (foe, friend, other, picked)
+- ground_ring: A ring to lay on the ground under a fighter (foe, friend, other, picked)
+- range_circle: A see-through circle for the ground: how far a move reaches (stretch it to the size needed) (foe, friend, other, picked)
+
+## Pieces: Maps
+
+- map_tiles: Tiles for a map built room by room, 8 x 8 each, laid edge to edge (room, room_here, room_unseen, hall_across, hall_up, door, door_locked, stairs_up, stairs_down, chest, exit)
+- map_markers: Markers to put on a map or a radar (you, friend, foe, boss, goal, shop, save, rest)
+- radar: A round radar: put map_markers on it, the player in the middle facing the notch
+- compass: A compass: the frame named for where its red end points on the screen (north, north_east, east, south_east, south, south_west, west, north_west)
+- time_badge: The time of day: morning, day, evening, night (morning, day, evening, night)
+- floor_badge: A floor's number on a map (12 x 10 at 4, 3): plain, with the way up, with the way down (plain, up, down)
+- ride_bubble: A bubble over a parked ride or a waiting helper, its tail ending at 11, 21: a tank, a car, an animal, or blank for a game's own picture (20 x 13 at 2, 2) (tank, car, animal, blank)
+
+## Pieces: Talk
+
+- name_tag: A name tag for the corner of a speech box, its point on the right or the left: the name goes in 38 x 9 at 3, 2 (7, 2 on the left one) (point_right, point_left)
+- choice_box: A two-choice box: rows 50 x 9 at 3, 4 and 3, 17; none picked, the first, the second (none, first, second)
+- place_plate: A place's name plate, shown on arriving: the name goes in 84 x 7 at 6, 5
+
+## Pieces: Map markers
+
+- marker_shop_items: Map marker: shop items
+- marker_shop_weapons: Map marker: shop weapons
+- marker_shop_armour: Map marker: shop armour
+- marker_shop_parts: Map marker: shop parts
+- marker_inn: Map marker: inn
+- marker_bar: Map marker: bar
+- marker_medic: Map marker: medic
+- marker_fuel: Map marker: fuel
+- marker_save: Map marker: save
+- marker_exit: Map marker: exit
+- marker_wanted: Map marker: wanted

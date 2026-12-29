@@ -131,11 +131,11 @@ class TrackPiece {
   /// The barrier along its left and right side (null: the track's own).
   final TrackSide? left, right;
 
-  static const minLength = 4.0, maxLength = 60.0;
-  static const minRadius = 6.0, maxRadius = 60.0;
+  static const minLength = 4.0, maxLength = 200.0;
+  static const minRadius = 6.0, maxRadius = 300.0;
   static const maxAngle = 180.0, maxBank = 30.0;
-  static const minJump = 12.0, maxJump = 30.0;
-  static const minHeight = 0.4, maxHeight = 2.0;
+  static const minJump = 12.0, maxJump = 60.0;
+  static const minHeight = 0.4, maxHeight = 4.2;
 
   /// The steepest a ramp gets at its middle (degrees): a kei car's
   /// clearance clears it (packages/car_kit's bodies; a test checks).
@@ -153,9 +153,11 @@ class TrackPiece {
   static const maxBend = 0.1;
 
   /// The highest kicker a jump [length] metres long may have: its
-  /// kicker (a [jumpLip] of it) curves up no sharper than [maxBend].
+  /// kicker (a [jumpLip] of it) curves up no sharper than [maxBend], and
+  /// past 2 m high it leaves the lip at 22 degrees at most (the longer
+  /// the jump, the higher).
   static double maxHeightFor(double length) => math.min(
-    maxHeight,
+    math.min(maxHeight, math.max(2.0, length * 0.07)),
     math.max(minHeight, maxBend * math.pow(jumpLip * length, 2) / 2),
   );
 

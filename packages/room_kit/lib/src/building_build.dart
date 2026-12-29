@@ -3838,6 +3838,10 @@ int _seedOf(String s) {
     'doors': doorInfo,
     'sign': ?signInfo,
     'screen': ?screenInfo,
+    // (In its own space: solids.dart.)
+    'solids': [
+      for (final x in buildingSolids(b, foot, prefix: prefix)) x.toJson(),
+    ],
     'states': {'lit': b.lit},
     if (breachBuilds.isNotEmpty)
       'breakWalls': [

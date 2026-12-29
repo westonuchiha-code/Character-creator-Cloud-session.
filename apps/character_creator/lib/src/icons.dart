@@ -177,7 +177,7 @@ Future<Uint8List> itemIconPng(
     }
     final i = m.iconView;
     final turn = iconTurn(yaw: i.yaw, pitch: i.pitch, roll: i.roll);
-    return await iconPng(v.root, turn, render, size: size);
+    return await iconPng(v.root, turn, m.options(render), size: size);
   } finally {
     v.dispose();
   }
