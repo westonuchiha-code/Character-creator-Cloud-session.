@@ -138,7 +138,8 @@ List<RoomPart> _terrainParts(
   // (Graded land bends faster than the 1 m points follow (a pad's bank,
   // two pads close together): those squares are cut finer, so the land
   // drawn is the ground's height everywhere, not only at the points.)
-  final fine = terrainGraded(d) ? fineLandOf(d) : null;
+  // (In a big area some are drawn several as one: [FineLand.size].)
+  final fine = terrainGraded(d) || d.limits.big ? fineLandOf(d) : null;
   final tops = <int, _TerrainMesh>{};
   final parts = <RoomPart>[];
   for (var cj = cj0; cj < cj1; cj++) {
@@ -729,6 +730,10 @@ double Function(double x, double z)? _landHidden(RoomDesign d) {
   return (x, z) {
     var v = double.negativeInfinity;
     if (net != null && !net.isEmpty) v = -net.paved(x, z, past: 0) - 0.1;
+    // (Behind a tunnel's mouth's wall, where the land steps up.)
+    if (net != null && net.hasTunnels) {
+      v = math.max(v, tunnelMouthAt(d, net, x, z));
+    }
     // (Under a building: a little in from its walls.)
     for (final b in buildingsNear(d, x, z)) {
       v = math.max(v, buildingInsideAny(d, b, x, z) - 0.1);
@@ -842,6 +847,26 @@ class _TerrainMesh {
     for (var j = 0; j < j1 - j0; j++) {
       for (var i = 0; i < i1 - i0; i++) {
         final a = base + j * w + i, b = a + 1, c = a + w, e = c + 1;
+        // (Part of a bigger piece: drawn once, from its back left.)
+        final n = fine?.size(i0 + i, j0 + j) ?? 1;
+        if (n > 1) {
+          if ((i0 + i) % n != 0 || (j0 + j) % n != 0) continue;
+          int v(int pi, int pj) => base + (pj - j0) * w + pi - i0;
+          final ring = fine!.bigRing(i0 + i, j0 + j, n);
+          if (ring.length == 4) {
+            final b = a + n, c = a + n * w, e = c + n;
+            tri(c, e, a);
+            tri(e, b, a);
+            continue;
+          }
+          final m = a + (n ~/ 2) * w + n ~/ 2;
+          for (var k = 0; k < ring.length; k++) {
+            final (px, pz) = ring[k];
+            final (qx, qz) = ring[(k + 1) % ring.length];
+            tri(m, v(qx, qz), v(px, pz));
+          }
+          continue;
+        }
         // (a back left, b back right, c front left, e front right.)
         if (fine == null || !fine.cut(i0 + i, j0 + j)) {
           tri(c, e, a);
@@ -1037,12 +1062,21 @@ class _TerrainMesh {
     if (sortBack > 0) {
       offsets = Float32List(_i.length);
       for (var t = 0; t < _i.length; t += 3) {
+        // (A triangle over more than a square: further, by its size.)
+        double span(int k) {
+          final a = _p[_i[t] * 3 + k], b = _p[_i[t + 1] * 3 + k];
+          final c = _p[_i[t + 2] * 3 + k];
+          return math.max(a, math.max(b, c)) - math.min(a, math.min(b, c));
+        }
+
+        final wide = math.max(span(0), span(2));
+        final back = wide > 1.5 ? sortBack * wide * 0.7 : sortBack;
         for (var k = 0; k < 3; k++) {
           var s = 0.0;
           for (var c = 0; c < 3; c++) {
             s += _nm[_i[t + c] * 3 + k];
           }
-          offsets[t + k] = -s / 3 * sortBack;
+          offsets[t + k] = -s / 3 * back;
         }
       }
     }
