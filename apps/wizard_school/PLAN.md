@@ -133,6 +133,21 @@ The guide, speedrun and making-of pages cannot be opened from this session (netw
 
 **Decompilations:** Spyro 1 has two complete or nearly complete ones and a PC version made from them; Croc has one under way; the wizard game has file-format notes and unfinished rebuilds, no finished decompilation found. All are in other people's repositories, outside what this session may open. NOT read: the exact speeds, jump and glide numbers and camera rules are still unknown. `CHATGPT_RESEARCH.md` asks for them.
 
+**Mario 64's jump, to check ours against** (s: the search tool, from Ukikipedia and Frame Advance; the pages themselves refuse automated reading). Lengths in body heights: Mario taken as 160 units (not confirmed), ours 1.56 m; the sums are mine, 30 frames a second.
+
+| | Mario 64 | Ours, to start with |
+|---|---|---|
+| Run | 32 a frame = 6.0 heights/s | 5.5 m/s = 3.5 |
+| Jump, standing | 42 up, less 4 each frame: 242 = 1.5 heights, 0.73 s | 1.9 m = 1.2 heights, 1.0 s |
+| Jump, full run | 42 + a quarter of the speed = 50: 338 = 2.1 heights, 0.87 s | the same as standing |
+| Speed kept on take-off | 0.8 of it | all |
+| Gap at a full run, level | about 666 = 4.2 heights | 5.6 m = 3.6 heights |
+| Ledge caught | its top 30 to 150 over his feet (0.2 to 0.9 heights), only once falling, not if its top is steeper than about 25 degrees | about 1.5 m (0.96), the same rules |
+| Collision | four small steps a frame | small steps too |
+
+So ours is a bit slower, lower and floatier, and in the same family: nothing says the start numbers are wrong. Every feel number lives in one file (`tuning.dart`), so whatever is learned later changes a number, not code. Articles agree: a camera that follows each jump feels heavy and can make people sick; it recentres after the landing (s).
+Duke: no session has studied Spyro's or Croc's code, and we do not open other people's repositories.
+
 **What this changes: put in from the start, because adding it later means redoing work**
 1. The camera does not rise or tilt with a jump; it only follows once she lands higher or falls below. One button puts it behind her. (The rule that it never turns by itself stands: that is Spyro's "passive"; "active" can be an option.)
 2. A shadow under her at all times, to judge landings.
