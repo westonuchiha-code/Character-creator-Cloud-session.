@@ -2864,8 +2864,8 @@ String? _swap(RoomDesign d, String id) {
 }
 
 /// The row that changes which of its looks thing [id] has.
-PageRow thingLookRow(RoomCtx ctx, String id, String label) =>
-    _swapRow(ctx, id, label, 'alt:$id');
+PageRow thingLookRow(RoomCtx ctx, String id, String rowId) =>
+    _swapRow(ctx, id, 'Look', rowId);
 
 PageRow _swapRow(RoomCtx ctx, String id, String label, String rowId) {
   final o = ctx.d.object(id)!;

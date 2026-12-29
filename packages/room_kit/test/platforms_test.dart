@@ -304,6 +304,10 @@ void main() {
         );
         expect(hi.y, closeTo(py + rest[1] + first.$2, 0.075), reason: k.name);
         expect(px.isFinite && pz.isFinite, isTrue);
+        // (Every number of its kind is there under its own name.)
+        for (final MapEntry(:key, :value) in own.toJson().entries) {
+          expect(motion[key], value, reason: '${k.name}: $key');
+        }
         expect(motion['carries'], isTrue);
         expect(motion['starts'], k.starts);
       }

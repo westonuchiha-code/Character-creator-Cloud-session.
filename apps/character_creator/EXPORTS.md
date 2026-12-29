@@ -8270,6 +8270,7 @@ Those that are not simply 0 to 1:
   itself instead.
 - The platform's `slide` is a lift of 2 m; a game may send it along any path.
   Its base stays on the floor.
+  (One that moves by itself, any size: "Moving platforms", below.)
 - The dart slot's three darts are one node; pose it back to 0 to load it
   again.
 - What slides down (the stone door, the spikes, the
@@ -8331,6 +8332,89 @@ what a switch opens, what may push a block and where it stops, when a tile
 shakes and falls and whether it comes back, what breaks the cracked wall, where
 a hatch, a ladder or a warp plate leads, and what blocks the way in each
 state.
+
+### Moving platforms
+
+A platform of any size, 1 to 8 m a side, that moves in one of eleven ways
+(the Room Creator's Platforms page; room_kit's `platforms.dart`,
+`platform_motion.dart`, `platform_fit.dart`; checked by
+`packages/room_kit/test/platforms_test.dart`, which reads each kind back from
+its `.glb`). In rooms and outdoor areas alike. The ready-made **Platform
+hall** has one of each to try.
+
+Each is an ordinary object of the room (`obj_<id>`: its `state`, finishes and
+links as "Dungeon workings" above). Its `extras.object` starts `platform-`;
+what a game needs is `extras.motion`:
+
+| Key | What it is |
+|-----|------------|
+| `kind` | How it moves (below) |
+| `node` | The node to move: `<id>_platform`, a child of `obj_<id>`; the origin is the middle of its top |
+| `rest` | Where that node stands when its offset is 0: `[0, top, 0]` |
+| the kind's numbers | Metres and seconds (below) |
+| `way` | The way it goes, as offsets from `rest`, joined by lines (`closed: true`: the last to the first too). To draw it, or to plan jumps; move it by the sums below |
+| `phase`, `loop` | Kinds that go by the clock: how far round its loop it starts (0 to 1), and the seconds a round takes |
+| `starts` | What sets it off: `clock` (by itself), `rider` (someone standing on it), `switch` (its state set to `on`) |
+| `on` | Whether it works as the room starts (also `extras.state`: `on` or `off`) |
+| `triggers` | The things linked to it: `[{node, action}]`, `action` as in `extras.logic.links` (`toggle`, `on`, `off`) |
+| `solid` | Its box, `min` and `max` from its node: what is stood on and bumped into |
+| `carries` | `true`: whoever stands on it goes with it |
+| `warning` | What it shows before it goes: `look` (`flicker` or `shake`), `seconds`, and `by`, metres a shake goes each way |
+| `headroom` | The least room over its top along its way, metres (none: open sky, or 10 m and more). Someone taller will not fit |
+| `chains` | `swing`: its two chain nodes and the axis they turn about |
+| `throughWalls` | `true`: its way may go through walls and things, as asked for |
+
+Offsets are in the object's own space (+Y up, +Z the way it faces): put on
+the node, a child of `obj_<id>`, they turn with it.
+
+The numbers in `extras.motion` are the way it really goes: where a wall, the
+ceiling, the floor, a deck, a building, a fence or another thing is in its
+way, it stops short, and the file has the shorter one. (What was asked for is
+kept in `extras.design`.) Only one with `throughWalls` goes through. Other
+platforms are not looked at: two whose ways cross are kept apart by their
+times.
+
+In a Dart game, use `platform_motion.dart` as it is (it needs nothing else):
+
+    final motion = PlatformMotion.fromJson(extras['motion'])!;
+    final state = PlatformState(motion);
+    // Every step:
+    state.on = ...;                      // its state, set by its links
+    final now = platformAt(motion, state, dt, ridden);
+    node.position = rest + now.offset;   // and now.shake on x and z
+    if (ridden) rider.position += now.moved;  // turned as obj_<id> is
+
+**The same sums for any engine.** `t` counts the seconds it has worked (it
+stops while the state is `off`, and the platform with it). For the kinds with
+a `loop`, `at = ((t / loop + phase) mod 1) x loop`. `ease(f) = f x f x (3 - 2
+x f)`. `ridden`: someone stands on it as the step begins.
+
+| `kind` | Its numbers | Offset from `rest` |
+|--------|-------------|--------------------|
+| `glide` | `to`, `speed`, `pause` | `go = length(to) / speed`. Waits `pause`, goes `go`, waits `pause`, comes back `go`: `to x ease(f)`, `f` 0 to 1 on the way out, 1 to 0 on the way back |
+| `circle` | `radius`, `speed` | `a = 2 pi x at / loop`: `[radius cos a, 0, -radius sin a]`. `rest` is the middle |
+| `ride` | `to`, `speed`, `pause` | `along` grows by `dt x speed / length(to)` while ridden, to 1; left for more than `pause` seconds, it shrinks as fast, to 0: `to x ease(along)` |
+| `sink` | `depth`, `speed` | `down` grows by `speed x dt` while ridden, to `depth`; else shrinks by `0.6 x speed x dt`, to 0: `[0, -down, 0]` |
+| `crumble` | `hold`, `depth`, `fall`, `back` | Stepped on, it shakes for `hold` seconds, still solid; then falls `fall x s x s / 2` (`s`: seconds falling), not solid; at `depth` it is hidden; `back` seconds later it is back at `rest` |
+| `spring` | `launch`, `again` | Stays. Ridden, it throws its rider `launch` metres up (a speed of `sqrt(2 x gravity x launch)`, your gravity), then not again for `again` seconds. (A little squash for show: down 0.12 m at once, back up in a sixth of a second) |
+| `swing` | `arc`, `period`, `hang` | `a = arc x sin(2 pi x at / period)`: `[hang sin a, hang (1 - cos a), 0]`. It stays level; each chain node turns by `a` about +Z |
+| `blink` | `hold`, `back` | Stays. There and solid while `at < hold`, else hidden and not solid. In the last `warning.seconds` it flickers: hidden while `floor(at x 14)` is odd, but still solid |
+| `path` | `path`, `speed` | From `[0, 0, 0]` through each of `path` in turn and back, `at x speed` metres along those lines |
+| `crush` | `hold`, `depth`, `fall`, `pause`, `speed` | Waits up `hold`; falls `fall x s x s / 2` to `depth`; sits `pause`; winds up at `speed`: `[0, -down, 0]`. It shakes for the last `warning.seconds` of the wait. While it falls it comes down on what is under it |
+| `drop` | `rise`, `time`, `wind` | `on`: `along` grows by `dt / time` to 1, `[0, rise x (1 - along x along), 0]`, solid once down. `off`: `along` shrinks by `dt / wind`, `[0, rise x (1 - along), 0]`. It starts up, `off` |
+
+A shake is `by x sin(67 t)` on x and `by x cos(51 t)` on z, on the picture
+only: the solid box stays still. (`crumble`'s `by` grows from 0.4 of it to
+all of it.)
+
+**In step order**: move the platforms first, move each rider by how far its
+platform moved, then move the characters. Take `ridden` from the step before.
+A rider on one that falls or goes (`crumble`, `blink`) is not carried once it
+is not solid.
+
+The file has each platform where its room starts: at its `phase`, a bridge
+hung up. How high a character jumps, what a crusher or a fall does to them,
+and what happens to someone between a platform and a wall are the game's.
 
 ### Fences that break
 

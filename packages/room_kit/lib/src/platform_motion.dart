@@ -334,7 +334,7 @@ class PlatformMotion {
           'depth': depth,
           'fall': crumbleFall,
         },
-        PlatformKind.spring => {'launch': launch, 'rest': springRest},
+        PlatformKind.spring => {'launch': launch, 'again': springRest},
         PlatformKind.swing => {'arc': arc, 'period': period, 'hang': hang},
         PlatformKind.blink => {'hold': hold, 'back': back},
         PlatformKind.path => {

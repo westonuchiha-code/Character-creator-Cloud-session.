@@ -276,7 +276,7 @@ List<PageRow> platformRows(RoomCtx ctx) {
           ),
         ),
     ], id: 'platformMade'),
-    thingLookRow(ctx, o.id, 'Finish'),
+    thingLookRow(ctx, o.id, 'platformLook'),
     for (final (label, id, v, set) in [
       ('Across', 'width', p.width, (int v) => p.copyWith(width: v)),
       ('Along', 'long', p.depth, (int v) => p.copyWith(depth: v)),

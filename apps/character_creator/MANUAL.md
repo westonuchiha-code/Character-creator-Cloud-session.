@@ -2272,7 +2272,7 @@ Builds rooms, yards and big spaces, fills them with objects, and gives the
 objects logic (a lamp that switches, a door that locks, a chest with things
 inside). A character can walk around in it.
 
-Categories: **Room, Terrain, Openings, Objects, Buildings, Surroundings, Place, Logic, Battle, Spots.**
+Categories: **Room, Terrain, Openings, Objects, Platforms, Buildings, Surroundings, Place, Logic, Battle, Spots.**
 
 ### Room
 
@@ -3432,6 +3432,46 @@ locks. A small room takes 8 doors and windows; a big one up to 32.
   and industrial areas".
 - A note shows how many objects are in the room against the limit: 60 for a
   room up to 12 m square, one more for every 12 m² over that (up to 200).
+
+### Platforms
+
+Platforms that move, for climbing and jumping games or any place that wants
+one: 1 to 8 m a side, in rooms and outdoors.
+
+- **Add a platform**: pick what it is made of (**Stone slab**, **Wooden
+  boards**, **Metal grid** or **Floating magic**, with its glowing ring).
+  It goes in your hand: put it down on Place, then come back here.
+- **Platform**: which one to change, when there are more than one.
+- **Moves**: how it moves, each with its own numbers under it:
+  - **Glide**: to a point and back, waiting at each end.
+  - **Circle**: round and round a middle.
+  - **Ride**: goes when someone stands on it, and back when they step off.
+  - **Sink**: sinks while stood on, and comes up again.
+  - **Crumble**: shakes when stood on, falls, and comes back later.
+  - **Spring**: throws whoever steps on it up.
+  - **Swing**: hung on two chains (from the ceiling where they reach it, else
+    from a frame of its own).
+  - **Blink**: there, then gone, with a flicker first.
+  - **Path**: round a loop of up to eight points (**Add a point**).
+  - **Crush**: waits up high, shakes, slams down and winds back up.
+  - **Drop**: a bridge hung up out of the way, let down by a lever.
+- **Starts part way**: how far round its loop it starts. Give several
+  different ones and they go out of step.
+- **Working** (a bridge: **Let down**): whether it goes from the start. A
+  lever, a plate or a switch can start and stop it: link one to it on Logic.
+- **Goes through walls**: off, it stops short of walls, the ceiling, the
+  floor and things, and the page says how much of its way is clear.
+- **Made of**, **Look** (the four dungeon finishes), **Across**, **Along**,
+  **Thick**, **Its top** (its height over the floor) and **Turn**.
+
+While this page is open the platforms move, and a line shows each one's way
+(the one you are changing in orange). The ones that wait for someone show
+what they do every few seconds. In walk mode the ones that go by themselves
+move too, but you cannot climb on: that is for the game.
+
+The Start menu's Load has a ready-made **Platform hall** with one of each.
+The file carries everything a game needs to move them (EXPORTS.md, Moving
+platforms); jumps, falls and what a crusher does are the game's.
 
 ### Buildings (outdoor areas)
 
