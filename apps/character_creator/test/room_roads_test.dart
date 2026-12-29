@@ -261,6 +261,15 @@ void main() {
     expect((r['bridges'] as List), hasLength(1));
     final lane = (r['lanes'] as List).single as Map;
     expect(lane['mergesInto'], 'hw_b1');
+    // How far it runs beside the highway first.
+    expect(ramp().slip!.beside, 0);
+    row<NumberRow>(c, 'streetSlipBeside:ramp').onChanged(18);
+    expect(ramp().slip!.beside, 18);
+    final again =
+        ((glbJson(exportRoomGlb(c.design))['extras']! as Map)['roads'] as List)
+            .cast<Map>()
+            .firstWhere((x) => x['id'] == 'ramp');
+    expect((again['slip'] as Map)['beside'], 18);
     choice(c, 'streetSlip:ramp', 'From its own start').pick();
     expect(ramp().slip, isNull);
   });

@@ -1924,6 +1924,16 @@ List<PageRow> _roadPieceRows(
   final host = slip == null
       ? -1
       : net.streets.indexWhere((o) => o.id == slip.street);
+  // (Off a curve it runs beside the road at first, unless told how far.)
+  RoadSlip fit(RoadSlip v) {
+    final t = net.streets.indexWhere((o) => o.id == v.street);
+    if (t < 0 || v.beside > 0 || net.length(t) <= 0) return v;
+    final at = v.at.clamp(0.0, net.length(t));
+    final (_, _, ax, az) = net.frameAt(t, math.max(0, at - 14));
+    final (_, _, bx, bz) = net.frameAt(t, math.min(net.length(t), at + 14));
+    return ax * bx + az * bz > 0.9995 ? v : v.copyWith(beside: 20);
+  }
+
   final rows = <PageRow>[
     ChoiceRow('Starts', [
       Choice(
@@ -1940,9 +1950,11 @@ List<PageRow> _roadPieceRows(
             pick: () => set(
               s
                   .copyWith(
-                    slip: () => (slip ?? RoadSlip(street: o.id)).copyWith(
-                      street: o.id,
-                      kind: kind,
+                    slip: () => fit(
+                      (slip ?? RoadSlip(street: o.id)).copyWith(
+                        street: o.id,
+                        kind: kind,
+                      ),
                     ),
                   )
                   .fitted,
@@ -1982,8 +1994,20 @@ List<PageRow> _roadPieceRows(
           max: math.max(1, net.length(host)),
           steps: math.max(1, net.length(host).round()),
           format: _metres,
-          onChanged: (v) => set(s.copyWith(slip: () => slip.copyWith(at: v))),
+          onChanged: (v) =>
+              set(s.copyWith(slip: () => fit(slip.copyWith(at: v)))),
         ),
+      NumberRow(
+        'Runs beside that road first',
+        id: 'streetSlipBeside:${s.id}',
+        value: slip.beside,
+        min: 0,
+        max: RoadSlip.maxBeside,
+        steps: 40,
+        format: (v) => v < 1 ? 'no' : _metres(v),
+        onChanged: (v) =>
+            set(s.copyWith(slip: () => slip.copyWith(beside: v < 1 ? 0 : v))),
+      ),
     ],
     if (slip == null) ...[
       NumberRow(

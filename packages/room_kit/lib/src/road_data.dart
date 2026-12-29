@@ -179,7 +179,14 @@ List<Map<String, Object?>> streetGameData(RoomDesign d) {
         final j = net.streets.indexWhere((o) => o.id == joins!['street']);
         final gap =
             streetSurfaceAt(d, net, i, s) -
-            streetSurfaceAt(d, net, j, (joins['s']! as num).toDouble());
+            streetSurfaceAt(
+              d,
+              net,
+              j,
+              (joins['s']! as num).toDouble(),
+              // (Beside a banked road: where it lies across it.)
+              atStart && slipOf == j ? net.spot(j, x, z).o : 0,
+            );
         if (gap.abs() > 0.3) {
           heightGaps.add({
             'kind': 'heightGap',
@@ -266,6 +273,7 @@ List<Map<String, Object?>> streetGameData(RoomDesign d) {
       for (final b in bridges)
         ...(b['marks']! as List).cast<Map<String, Object?>>(),
       ..._tunnelMarks(d, net, i),
+      ..._slipMarks(net, i),
     ];
     final spans = net.pieceSpans(i);
     final pl = st.pieceLanes;
@@ -401,6 +409,8 @@ void _linkSlips(StreetNet net, List<Map<String, Object?>> out) {
       }
     }
     if (outer == null) continue;
+    // (Beside it as far as there: traffic changes over anywhere between.)
+    final beside = net.leadOf(i)?.runs.last.$4;
     for (final ln in out[i]['lanes']! as List) {
       final m = ln as Map<String, Object?>;
       final s = m['s']! as List;
@@ -413,6 +423,7 @@ void _linkSlips(StreetNet net, List<Map<String, Object?>> out) {
         ((outer['exits'] ??= <Object?>[]) as List).add({
           'lane': m['id'],
           's': round4(at),
+          if (beside != null) 'to': round4(beside),
         });
       } else {
         if (((s.last as num) - 0).abs() > 0.01) continue;
@@ -423,6 +434,7 @@ void _linkSlips(StreetNet net, List<Map<String, Object?>> out) {
         ((outer['entries'] ??= <Object?>[]) as List).add({
           'lane': m['id'],
           's': round4(at),
+          if (beside != null) 'to': round4(beside),
         });
       }
     }
@@ -594,6 +606,55 @@ Map<String, Object?> _tunnelData(
   };
 }
 
+/// What does not work well about slip road [i]: it leaves its street on a
+/// curve without running beside it first (a gap or an overlap where they
+/// part), or inside a tunnel.
+List<Map<String, Object?>> _slipMarks(StreetNet net, int i) {
+  final t = net.slipOf(i);
+  if (t < 0) return const [];
+  final to = net.slipTaperOf(i);
+  final street = net.streets[t].id;
+  // (How far the street bends away from the way the slip road leaves it,
+  // over its taper.)
+  final at = net.streets[i].slip!.at.clamp(0.0, net.length(t));
+  final (x0, z0, fx, fz) = net.frameAt(t, at);
+  final (_, _, gx, gz) = net.frameAt(i, 0);
+  final way = fx * gx + fz * gz < 0 ? -1.0 : 1.0;
+  var worst = 0.0, inTunnel = false;
+  for (var s = 0.0; s <= to; s += 1) {
+    var h = at + way * s;
+    if (net.loop(t)) h %= net.length(t);
+    if (h < 0 || h > net.length(t)) break;
+    final (x, z, _, _) = net.frameAt(t, h);
+    worst = math.max(worst, ((x - x0) * -fz + (z - z0) * fx).abs());
+    inTunnel = inTunnel || net.tunnels(t).any((r) => h > r.$1 && h < r.$2);
+  }
+  return [
+    if (inTunnel)
+      {
+        'kind': 'slipInTunnel',
+        'from': 0,
+        'to': round4(to),
+        'street': street,
+        'note':
+            'it joins $street inside a tunnel, whose wall has no opening: '
+            'join it outside',
+      },
+    if (net.leadOf(i) == null && worst > 0.5)
+      {
+        'kind': 'slipOffCurve',
+        'from': 0,
+        'to': round4(to),
+        'street': street,
+        'gap': round4(worst),
+        'note':
+            'it leaves $street on a curve and the two part (or cross) by '
+            '${worst.toStringAsFixed(1)} m over its taper: give its slip a '
+            '`beside` of ${StreetNet.slipTaper.round()} m or more',
+      },
+  ];
+}
+
 /// What does not work well about street [i]'s tunnels: a road over one too
 /// low to leave a roof between them, a street ending on its road inside.
 List<Map<String, Object?>> _tunnelMarks(RoomDesign d, StreetNet net, int i) {
@@ -737,7 +798,101 @@ double streetSurfaceAt(
   final w = st.walk + bridgeParapetWidth;
   // (Room for its guardrail inside the parapet on a side that has one.)
   double rail(bool right) => st.rails.on(right: right) ? railOut + 0.3 : 0;
-  return (sc.left + w + rail(false), sc.right + w + rail(true));
+  final (lo, hi) = roadEdges(net, i, s, sc);
+  return (w + rail(false) - lo, hi + w + rail(true));
+}
+
+/// Street [i]'s road's edges [s] metres along it (offsets, right of its
+/// middle line more than 0): a slip road's as far as its taper has grown.
+(double, double) roadEdges(StreetNet net, int i, double s, [RoadSection? sc]) {
+  if (net.slipOf(i) >= 0 && s < net.slipTaperOf(i)) return net.slipSpan(i, s);
+  sc ??= net.sectionAt(i, s);
+  return (-sc.left, sc.right);
+}
+
+/// Whether street [i]'s deck is open on its [right] (or left) side [s]
+/// metres along it: a slip road of it lies against it there, or it is one
+/// and its street does. No parapet, pavement or rail between the two; past
+/// where they part, one each.
+bool deckOpen(
+  RoomDesign d,
+  StreetNet net,
+  int i,
+  double s, {
+  required bool right,
+}) {
+  bool meets(int j) {
+    final (l, r) = bridgeEdges(net, i, s);
+    final (lo, hi) = roadEdges(net, i, s);
+    final (x, z, fx, fz) = net.frameAt(i, s);
+    double? a, b, sj;
+    for (final o in right ? [hi, r] : [-l, lo]) {
+      final sp = net.spot(j, x - fz * o, z + fx * o);
+      if (sp.s < 0.02 || sp.s > net.length(j) - 0.02) return false;
+      if ((sp.dist - sp.o.abs()).abs() > 0.05) return false;
+      sj ??= sp.s;
+      a = a == null ? sp.o : math.min(a, sp.o);
+      b = b == null ? sp.o : math.max(b, sp.o);
+    }
+    final (jl, jr) = bridgeEdges(net, j, sj!);
+    if (a! > jr - 0.06 || b! < 0.06 - jl) return false;
+    final o = right ? hi : lo;
+    final oj = (a + b) / 2;
+    return (streetSurfaceAt(d, net, i, s, o) -
+                streetSurfaceAt(d, net, j, sj, oj.clamp(-jl, jr)))
+            .abs() <
+        1;
+  }
+
+  final host = net.slipOf(i);
+  if (host >= 0) {
+    return net.slipSide(i) > 0 == right && meets(host);
+  }
+  for (var j = 0; j < net.streets.length; j++) {
+    if (net.slipOf(j) == i && net.streets[j].slip!.right == right && meets(j)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/// Where the gap between street [i]'s road and the slip road (or the
+/// street) open to it on its [right] ([deckOpen]) ends, [s] metres along
+/// it: that road's near edge (x, its surface's height, z). Null where the
+/// two touch.
+(double, double, double)? deckGore(
+  RoomDesign d,
+  StreetNet net,
+  int i,
+  double s, {
+  required bool right,
+}) {
+  final (lo, hi) = roadEdges(net, i, s);
+  final (x, z, fx, fz) = net.frameAt(i, s);
+  final host = net.slipOf(i);
+  (double, double, double)? best;
+  var near = double.infinity;
+  for (var j = 0; j < net.streets.length; j++) {
+    if (host >= 0
+        ? j != host
+        : net.slipOf(j) != i || net.streets[j].slip!.right != right) {
+      continue;
+    }
+    final way = right ? 1.0 : -1.0, from = right ? hi : lo;
+    var out = 0.0;
+    late StreetSpot sp;
+    for (var n = 0; n < 6; n++) {
+      final o = from + out * way;
+      sp = net.spot(j, x - fz * o, z + fx * o);
+      final (jl, jr) = roadEdges(net, j, sp.s);
+      out += sp.o < 0 ? jl - sp.o : sp.o - jr;
+    }
+    if (out < 0.005 || out > near || out > 6) continue;
+    near = out;
+    final o = from + out * way;
+    best = (x - fz * o, streetSurfaceAt(d, net, j, sp.s, sp.o), z + fx * o);
+  }
+  return best;
 }
 
 /// How far out from a street's pavement's edge (its road's, with none)
@@ -784,6 +939,11 @@ streetRails(RoomDesign d, StreetNet net, int i) {
       // (A slip road's taper: none where it is still narrower than its
       // lane, beside its street.)
       if (clear && net.slipGrown(i, s) < 1) clear = false;
+      if (clear &&
+          net.isOffLand(i, s) &&
+          deckOpen(d, net, i, s, right: right)) {
+        clear = false;
+      }
       // (In a tunnel its walls stand there.)
       if (clear &&
           net.tunnels(i).any((t) => s > t.$1 - 0.4 && s < t.$2 + 0.4)) {

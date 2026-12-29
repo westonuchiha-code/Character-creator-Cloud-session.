@@ -2456,6 +2456,10 @@ Categories: **Room, Terrain, Openings, Objects, Buildings, Surroundings, Place, 
     the road and merges in). All its lanes run one way. Lay its pieces
     (and their climb) to where it meets the other road; a slip road
     meeting a road at another height is marked in the export.
+    **Runs beside that road first** (0 to 80 m) keeps it against the
+    road for that far, round a curve, up a climb, leaning with a bank and
+    over a bridge, before it goes its own way: for a slip road that leaves
+    on a curve (it is set to 20 m for you there) or next to a bridge.
     The sample **Interchange** has a divided highway in a cutting, a
     two-lane road crossing over it on a bridge and four slip roads
     joining them.

@@ -27,6 +27,7 @@ import 'dart:typed_data';
 
 import 'design.dart';
 import 'finishes.dart' show groundBends;
+import 'road_lead.dart';
 
 /// One straight-graded line of man-made ground: a street or a path.
 class GradeLine {
@@ -262,150 +263,178 @@ class GradeNet {
     return math.max(soil, landformHeight(d, x, z));
   }
 
+  /// Which lines have their stations (a slip road beside its street takes
+  /// that road's, so it is graded after every other).
+  late final _done = List.filled(lines.length, false);
+
+  SlipLead? _leadOf(int i) => streets != null && i < streets!.streets.length
+      ? streets!.leadOf(i)
+      : null;
+
   void _grade(RoomDesign d) {
-    for (var i = 0; i < lines.length; i++) {
-      final l = lines[i];
-      final found = <(double, double, double, int)>[];
-      final offBank = <(double, double)>[];
-      // Its own points: a landing round each turn.
-      for (var k = 0; k < l.pts.length; k++) {
-        if (l.stops != null && !l.stops!.contains(k)) continue;
-        // (Through a hill it runs straight, whatever stands over it.)
-        if (l.tunnels.any(
-          (t) => l.along[k] > t.$1 + 0.1 && l.along[k] < t.$2 - 0.1,
+    for (final late in const [false, true]) {
+      for (var i = 0; i < lines.length; i++) {
+        if ((_leadOf(i) != null) != late) continue;
+        _gradeLine(d, i);
+        _done[i] = true;
+      }
+    }
+  }
+
+  void _gradeLine(RoomDesign d, int i) {
+    final l = lines[i];
+    final lead = _leadOf(i);
+    final found = <(double, double, double, int)>[];
+    final offBank = <(double, double)>[];
+    // Its own points: a landing round each turn.
+    for (var k = 0; k < l.pts.length; k++) {
+      if (l.stops != null && !l.stops!.contains(k)) continue;
+      // (Through a hill it runs straight, whatever stands over it.)
+      if (l.tunnels.any(
+        (t) => l.along[k] > t.$1 + 0.1 && l.along[k] < t.$2 - 0.1,
+      )) {
+        continue;
+      }
+      final (x, z) = l.pts[k];
+      final turn = l.stops == null && k > 0 && k < l.pts.length - 1;
+      found.add((
+        l.along[k],
+        _heightFor(d, i, x, z),
+        turn ? l.outer * 2 + 1 : 0,
+        turn ? 1 : 0,
+      ));
+    }
+    // Where other lines meet it: a landing both share.
+    for (var j = 0; j < lines.length; j++) {
+      if (j == i) continue;
+      final o = lines[j];
+      final meet = <(double, double)>[
+        for (final (x, z) in o.pts)
+          if (l.spot(x, z).$1 < l.half + 1e-6) (x, z),
+        for (final (x, z) in l.pts)
+          if (o.spot(x, z).$1 < o.half + 1e-6) (x, z),
+        ..._crossings(l, o),
+      ];
+      for (final (x, z) in meet) {
+        final (_, s) = l.spot(x, z);
+        final (px, pz, _, _) = l.at(s);
+        // (One passing over the other on a bridge: they don't meet.)
+        if (l._bridged(s, 1) || o._bridged(o.spot(px, pz).$2, 1)) continue;
+        if (o.tilt != null) {
+          // (A banked road: it is not level across, so this one comes
+          // to the height of its edge on each side.)
+          l.ontoBank.add(o);
+          final at = _done[j]
+              ? o.profile(o.spot(px, pz).$2)
+              : _heightFor(d, i, px, pz);
+          for (final e in _offBank(l, o, s)) {
+            final (ex, ez, _, _) = l.at(e);
+            final h = at + o.tilt!(ex, ez);
+            found.add((e, h, 1.5, 2));
+            offBank.add((e, h));
+          }
+          continue;
+        }
+        found.add((
+          s,
+          _done[j] ? o.profile(o.spot(px, pz).$2) : _heightFor(d, i, px, pz),
+          math.max(l.outer, o.outer) + 1.5,
+          2,
+        ));
+      }
+    }
+    // Where it crosses a level's or a ramp's edge: it lies on them.
+    if (d.landforms.isNotEmpty) {
+      const step = 0.25;
+      double lf(double s) {
+        final (x, z, _, _) = l.at(s);
+        final h = landformHeight(d, x, z);
+        final gx = (x + d.widthM / 2) / RoomDesign.cell;
+        final gz = (z + d.depthM / 2) / RoomDesign.cell;
+        return h > levelledSoilAtGrid(d, gx, gz) + 1e-6 ? h : double.nan;
+      }
+
+      final n = (l.length / step).floor();
+      for (var k = 1; k < n; k++) {
+        final a = lf((k - 1) * step), b = lf(k * step);
+        final c = lf((k + 1) * step);
+        final edge = a.isNaN != b.isNaN || b.isNaN != c.isNaN;
+        final kink =
+            !a.isNaN && !b.isNaN && !c.isNaN && (a - 2 * b + c).abs() > 1e-4;
+        if (edge || kink) {
+          final (x, z, _, _) = l.at(k * step);
+          found.add((k * step, _land(d, x, z), 0, 0));
+        }
+      }
+    }
+    if (lead != null) {
+      // (Beside its street: that road's own grade, every metre.)
+      final host = lines[lead.host];
+      found.removeWhere((f) => f.$1 < lead.len + 0.3);
+      final n = math.max(1, lead.len.ceil());
+      for (var k = 0; k <= n; k++) {
+        final s = lead.len * k / n;
+        found.add((s, host.profile(lead.hostS(s)), 0, 3));
+      }
+    }
+    found.sort((a, b) => a.$1.compareTo(b.$1));
+    // (Stations close together are one: the more important kept.)
+    final st = <(double, double, double, int)>[];
+    for (final f in found) {
+      if (st.isNotEmpty && f.$1 - st.last.$1 < 0.3) {
+        if (f.$4 > st.last.$4) st[st.length - 1] = f;
+        continue;
+      }
+      st.add(f);
+    }
+    // Over long rises and dips: more stations where the land leaves the
+    // straight grade by much, so the line runs over a hill in a few
+    // straight pieces rather than cutting deep through it.
+    void follow(int a, int b) {
+      final (s0, h0, _, _) = st[a];
+      final (s1, h1, _, _) = st[b];
+      if (s1 - s0 < gradeMinPiece * 2) return;
+      if (lead != null && s1 <= lead.len + 1e-6) return;
+      var worst = 0.0, at = 0.0, ah = 0.0;
+      for (var t = s0 + gradeMinPiece; t <= s1 - gradeMinPiece; t += 0.5) {
+        // (A bridge runs straight over whatever is under it.)
+        if (l._bridged(t)) continue;
+        final (x, z, _, _) = l.at(t);
+        final h = _heightFor(d, i, x, z);
+        // (Off a banked road's edge: no steeper than it may run.)
+        if (offBank.any(
+          (e) => (t - e.$1).abs() * bankRunOff < (h - e.$2).abs(),
         )) {
           continue;
         }
-        final (x, z) = l.pts[k];
-        final turn = l.stops == null && k > 0 && k < l.pts.length - 1;
-        found.add((
-          l.along[k],
-          _heightFor(d, i, x, z),
-          turn ? l.outer * 2 + 1 : 0,
-          turn ? 1 : 0,
-        ));
-      }
-      // Where other lines meet it: a landing both share.
-      for (var j = 0; j < lines.length; j++) {
-        if (j == i) continue;
-        final o = lines[j];
-        final meet = <(double, double)>[
-          for (final (x, z) in o.pts)
-            if (l.spot(x, z).$1 < l.half + 1e-6) (x, z),
-          for (final (x, z) in l.pts)
-            if (o.spot(x, z).$1 < o.half + 1e-6) (x, z),
-          ..._crossings(l, o),
-        ];
-        for (final (x, z) in meet) {
-          final (_, s) = l.spot(x, z);
-          final (px, pz, _, _) = l.at(s);
-          // (One passing over the other on a bridge: they don't meet.)
-          if (l._bridged(s, 1) || o._bridged(o.spot(px, pz).$2, 1)) continue;
-          if (o.tilt != null) {
-            // (A banked road: it is not level across, so this one comes
-            // to the height of its edge on each side.)
-            l.ontoBank.add(o);
-            final at = j < i
-                ? o.profile(o.spot(px, pz).$2)
-                : _heightFor(d, i, px, pz);
-            for (final e in _offBank(l, o, s)) {
-              final (ex, ez, _, _) = l.at(e);
-              final h = at + o.tilt!(ex, ez);
-              found.add((e, h, 1.5, 2));
-              offBank.add((e, h));
-            }
-            continue;
-          }
-          found.add((
-            s,
-            j < i ? o.profile(o.spot(px, pz).$2) : _heightFor(d, i, px, pz),
-            math.max(l.outer, o.outer) + 1.5,
-            2,
-          ));
+        final dev = (h - (h0 + (h1 - h0) * (t - s0) / (s1 - s0))).abs();
+        if (dev > worst) {
+          worst = dev;
+          at = t;
+          ah = h;
         }
       }
-      // Where it crosses a level's or a ramp's edge: it lies on them.
-      if (d.landforms.isNotEmpty) {
-        const step = 0.25;
-        double lf(double s) {
-          final (x, z, _, _) = l.at(s);
-          final h = landformHeight(d, x, z);
-          final gx = (x + d.widthM / 2) / RoomDesign.cell;
-          final gz = (z + d.depthM / 2) / RoomDesign.cell;
-          return h > levelledSoilAtGrid(d, gx, gz) + 1e-6 ? h : double.nan;
-        }
-
-        final n = (l.length / step).floor();
-        for (var k = 1; k < n; k++) {
-          final a = lf((k - 1) * step), b = lf(k * step);
-          final c = lf((k + 1) * step);
-          final edge = a.isNaN != b.isNaN || b.isNaN != c.isNaN;
-          final kink =
-              !a.isNaN && !b.isNaN && !c.isNaN && (a - 2 * b + c).abs() > 1e-4;
-          if (edge || kink) {
-            final (x, z, _, _) = l.at(k * step);
-            found.add((k * step, _land(d, x, z), 0, 0));
-          }
-        }
-      }
-      found.sort((a, b) => a.$1.compareTo(b.$1));
-      // (Stations close together are one: the more important kept.)
-      final st = <(double, double, double, int)>[];
-      for (final f in found) {
-        if (st.isNotEmpty && f.$1 - st.last.$1 < 0.3) {
-          if (f.$4 > st.last.$4) st[st.length - 1] = f;
-          continue;
-        }
-        st.add(f);
-      }
-      // Over long rises and dips: more stations where the land leaves the
-      // straight grade by much, so the line runs over a hill in a few
-      // straight pieces rather than cutting deep through it.
-      void follow(int a, int b) {
-        final (s0, h0, _, _) = st[a];
-        final (s1, h1, _, _) = st[b];
-        if (s1 - s0 < gradeMinPiece * 2) return;
-        var worst = 0.0, at = 0.0, ah = 0.0;
-        for (var t = s0 + gradeMinPiece; t <= s1 - gradeMinPiece; t += 0.5) {
-          // (A bridge runs straight over whatever is under it.)
-          if (l._bridged(t)) continue;
-          final (x, z, _, _) = l.at(t);
-          final h = _heightFor(d, i, x, z);
-          // (Off a banked road's edge: no steeper than it may run.)
-          if (offBank.any(
-            (e) => (t - e.$1).abs() * bankRunOff < (h - e.$2).abs(),
-          )) {
-            continue;
-          }
-          final dev = (h - (h0 + (h1 - h0) * (t - s0) / (s1 - s0))).abs();
-          if (dev > worst) {
-            worst = dev;
-            at = t;
-            ah = h;
-          }
-        }
-        if (worst < gradeTolerance) return;
-        st.insert(b, (at, ah, 0, 0));
-        follow(b, b + 1);
-        follow(a, b);
-      }
-
-      for (var k = st.length - 1; k > 0; k--) {
-        follow(k - 1, k);
-      }
-      if (l.tunnels.isNotEmpty) _approach(l, st);
-      // (Landings that would overlap: shrunk to leave a slope between.)
-      for (var k = 0; k + 1 < st.length; k++) {
-        final gap = st[k + 1].$1 - st[k].$1;
-        final r0 = st[k].$3, r1 = st[k + 1].$3;
-        if (r0 + r1 > gap * 0.8) {
-          final f = gap * 0.8 / math.max(1e-9, r0 + r1);
-          st[k] = (st[k].$1, st[k].$2, r0 * f, st[k].$4);
-          st[k + 1] = (st[k + 1].$1, st[k + 1].$2, r1 * f, st[k + 1].$4);
-        }
-      }
-      l.stations.addAll([for (final (s, h, r, _) in st) (s, h, r)]);
+      if (worst < gradeTolerance) return;
+      st.insert(b, (at, ah, 0, 0));
+      follow(b, b + 1);
+      follow(a, b);
     }
+
+    for (var k = st.length - 1; k > 0; k--) {
+      follow(k - 1, k);
+    }
+    if (l.tunnels.isNotEmpty) _approach(l, st);
+    // (Landings that would overlap: shrunk to leave a slope between.)
+    for (var k = 0; k + 1 < st.length; k++) {
+      final gap = st[k + 1].$1 - st[k].$1;
+      final r0 = st[k].$3, r1 = st[k + 1].$3;
+      if (r0 + r1 > gap * 0.8) {
+        final f = gap * 0.8 / math.max(1e-9, r0 + r1);
+        st[k] = (st[k].$1, st[k].$2, r0 * f, st[k].$4);
+        st[k + 1] = (st[k + 1].$1, st[k + 1].$2, r1 * f, st[k + 1].$4);
+      }
+    }
+    l.stations.addAll([for (final (s, h, r, _) in st) (s, h, r)]);
   }
 
   /// [l]'s stations [st] by its tunnels: a mouth on a hillside is let down
@@ -454,7 +483,8 @@ class GradeNet {
   /// surface if it lies on one, else the land's.
   double _heightFor(RoomDesign d, int i, double x, double z) {
     final (_, own) = lines[i].spot(x, z);
-    for (var j = 0; j < i; j++) {
+    for (var j = 0; j < lines.length; j++) {
+      if (j == i || !_done[j]) continue;
       final (dist, s) = lines[j].spot(x, z);
       // (Not where one passes over the other on a bridge.)
       if (lines[i]._bridged(own, 1) || lines[j]._bridged(s, 1)) continue;

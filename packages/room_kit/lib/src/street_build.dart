@@ -770,6 +770,40 @@ void _paintRoad(
       if (dx * dx + dz * dz < (half + 0.6) * (half + 0.6)) bend = true;
     }
   }
+  // Where slip roads run beside it ([RoadSlip.beside]): a broken line
+  // between the two, no edge lines.
+  final slips = <({bool right, double a, double b, double from})>[
+    for (var j = 0; j < net.streets.length; j++)
+      if (net.slipOf(j) == k)
+        if (net.leadOf(j) case final l?)
+          (
+            right: net.streets[j].slip!.right,
+            a: math.min(l.hostS(0), l.hostS(l.len)),
+            b: math.max(l.hostS(0), l.hostS(l.len)),
+            from: l.hostS(0),
+          ),
+  ];
+  double besideSlip(double v, bool right) => [
+    -1.0,
+    for (final r in slips)
+      if (r.right == right) math.min(v - r.a, r.b - v),
+  ].reduce(math.max);
+  if (st.edges) {
+    for (final r in slips) {
+      // (From where the slip road is half its width.)
+      final a = r.a == r.from ? r.a + 4 : r.a;
+      final b = r.b == r.from ? r.b - 4 : r.b;
+      double edge(double v) => r.right ? sec(v).right - 0.12 : -sec(v).left;
+      dashes(
+        edge,
+        (v) => edge(v) + 0.12,
+        lineColour,
+        2,
+        2,
+        (v) => math.max(a - v, v - b),
+      );
+    }
+  }
   final crossing = crossings.any((r) => sp.s > r.$1 - 0.6 && sp.s < r.$2 + 0.6);
   // (A bridge's deck is on its own: what passes under it does not stop
   // its lines.)
@@ -875,6 +909,7 @@ void _paintRoad(
     if (st.edges && net.slipOf(k) >= 0) {
       // (A slip road's edges follow its taper out of its street's edge;
       // none where it is still too narrow for two lines.)
+      final lead = net.leadOf(k)?.len ?? 0;
       double wide(double v) {
         final (lo, hi) = net.slipSpan(k, v);
         return 1.2 - (hi - lo);
@@ -886,7 +921,7 @@ void _paintRoad(
         lineColour,
         null,
         null,
-        wide,
+        (v) => math.max(wide(v), net.slipSide(k) > 0 ? lead - v : -1),
       );
       band(
         (v) => net.slipSpan(k, v).$1 + 0.25,
@@ -894,11 +929,25 @@ void _paintRoad(
         lineColour,
         null,
         null,
-        wide,
+        (v) => math.max(wide(v), net.slipSide(k) < 0 ? lead - v : -1),
       );
     } else if (st.edges && half > 1.2) {
-      band((v) => sec(v).right - 0.4, (v) => sec(v).right - 0.25, lineColour);
-      band((v) => -sec(v).left + 0.25, (v) => -sec(v).left + 0.4, lineColour);
+      band(
+        (v) => sec(v).right - 0.4,
+        (v) => sec(v).right - 0.25,
+        lineColour,
+        null,
+        null,
+        slips.isEmpty ? null : (v) => besideSlip(v, true),
+      );
+      band(
+        (v) => -sec(v).left + 0.25,
+        (v) => -sec(v).left + 0.4,
+        lineColour,
+        null,
+        null,
+        slips.isEmpty ? null : (v) => besideSlip(v, false),
+      );
     }
   }
   // Zebra crossings: bars along the road, across its width.
@@ -1002,6 +1051,21 @@ void _bridgeParts(
 
       final n = math.max(2, ((b - a) / 1.0).ceil());
       final kerb = math.max(st.kerb, 0.0);
+      // (Which of its metres are open to a slip road beside it.)
+      final joins =
+          net.slipOf(k) >= 0 ||
+          [for (var q = 0; q < net.streets.length; q++) q]
+              .any((q) => net.slipOf(q) == k);
+      final opens = <(int, bool), bool>{};
+      bool open(int j, bool right) =>
+          joins &&
+          (opens[(j, right)] ??= deckOpen(
+            d,
+            net,
+            k,
+            a + (b - a) * (j + 0.5) / n,
+            right: right,
+          ));
       // Each metre along it: a band across.
       for (var j = 0; j < n; j++) {
         final s0 = a + (b - a) * j / n, s1 = a + (b - a) * (j + 1) / n;
@@ -1011,13 +1075,14 @@ void _bridgeParts(
           final sc = net.sectionAt(k, s);
           final m = net.lanesAt(k, s).median / 2;
           final (l, r) = bridgeEdges(net, k, s);
+          final (lo, hi) = roadEdges(net, k, s, sc);
           return [
             -l,
             -l + bridgeParapetWidth,
-            -sc.left,
-            sc.divide - m,
-            sc.divide + m,
-            sc.right,
+            lo,
+            (sc.divide - m).clamp(lo, hi),
+            (sc.divide + m).clamp(lo, hi),
+            hi,
             r - bridgeParapetWidth,
             r,
           ];
@@ -1057,8 +1122,11 @@ void _bridgeParts(
         // The walkways and the median, a kerb higher, their kerbs'
         // faces towards the road.
         double raised(double x, double z) => topAt(x, z) + kerb;
+        // (Open to a slip road beside it: no walkway or parapet there.)
+        final openL = open(j, false), openR = open(j, true);
         for (final (lo, hi, face) in const [(1, 2, 2), (3, 4, -1), (5, 6, 5)]) {
           if (!wide(lo, hi)) continue;
+          if (lo == 1 && openL || lo == 5 && openR) continue;
           lay(
             meshFor(lo == 3 ? kerbM : walkM),
             quad(lo, hi),
@@ -1104,6 +1172,40 @@ void _bridgeParts(
           final inner = side < 0 ? hi : lo, outer = side < 0 ? lo : hi;
           final out = Vector3(-fz * side, 0, fx * side);
           const t = bridgeParapet;
+          if (side < 0 ? openL : openR) {
+            // (The deck goes on to the other road's edge, whatever the
+            // two's heights and leans.)
+            final edge = side < 0 ? 2 : 5;
+            final g0 = deckGore(d, net, k, s0, right: side > 0);
+            final g1 = deckGore(d, net, k, s1, right: side > 0);
+            if (g0 == null && g1 == null) continue;
+            Vector3 gore(double s, (double, double, double)? g) => g == null
+                ? p(s, edge, -0.015)
+                : Vector3(g.$1, g.$2 - 0.015, g.$3);
+            concrete.quad(
+              p(s0, edge, -0.015),
+              p(s1, edge, -0.015),
+              gore(s1, g1),
+              gore(s0, g0),
+              _bcFace,
+              facing: up,
+              uvOf: uvTop,
+            );
+            continue;
+          }
+          // (Where it starts again past an open stretch: its end.)
+          for (final (s, q, way) in [(s0, j - 1, -1.0), (s1, j + 1, 1.0)]) {
+            if (q < 0 || q >= n || !open(q, side > 0)) continue;
+            concrete.quad(
+              p(s, lo, -bridgeDeck),
+              p(s, hi, -bridgeDeck),
+              p(s, hi, base + t),
+              p(s, lo, base + t),
+              _bcFace,
+              facing: Vector3(fx * way, 0, fz * way),
+              uvOf: uvSide,
+            );
+          }
           concrete.quad(
             p(s0, lo, base + t),
             p(s1, lo, base + t),

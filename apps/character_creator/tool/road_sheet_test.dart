@@ -33,6 +33,8 @@
 //     and falling under flat land (concrete mouths, amber lamps) and a
 //     four-lane one banked through a hill (cut rock, white lamps), from
 //     the driver's seat and from outside.
+//   MODE=slips: slip roads on curves (road_slips.png): an off-ramp out of
+//     a banked climbing bend, one off a curved bridge.
 //   MODE=all: every sheet.
 //
 //   flutter test --enable-impeller --enable-flutter-gpu \
@@ -989,6 +991,113 @@ void main() {
       row++;
     }
     await _save(rec, w, (vh + 34) * 4, 'road_tunnels.png');
+  });
+
+  test('slip roads on curves sheet', skip: !on('slips'), () async {
+    const w = 1400.0, vh = 560.0;
+    RoomStreet host(List<RoadPiece> pieces, [int x = 166]) => _road(
+      pieces,
+      forward: 2,
+      backward: 2,
+      lane: 3.5,
+      walk: 0,
+      style: StreetStyle.plain,
+      centre: StreetLine.double,
+      edges: true,
+      start: (x, 6),
+    );
+    RoomStreet slip(double at, double beside, List<RoadPiece> pieces) =>
+        RoomStreet(
+          id: 'off',
+          points: const [(10, 10)],
+          pieces: pieces,
+          walk: 0,
+          crossings: false,
+          style: StreetStyle.plain,
+          edges: true,
+          slip: RoadSlip(street: 'r', at: at, beside: beside),
+        ).withLanes(forward: 1, backward: 0, lane: 3.5);
+    const bend = RoadPieceKind.curve;
+    final bank = _with([
+      host(const [
+        RoadPiece(length: 14),
+        RoadPiece(kind: bend, radius: 60, angle: -90, bank: 8, rise: 3),
+        RoadPiece(length: 10),
+      ], 60),
+      slip(26, 26, const [
+        RoadPiece(kind: bend, radius: 40, angle: 50, rise: -2.5),
+        RoadPiece(length: 12),
+      ]),
+    ]);
+    final deck = _with([
+      host(const [
+        RoadPiece(length: 34, rise: 4.4),
+        RoadPiece(kind: bend, radius: 60, angle: 60, bridge: true),
+        RoadPiece(length: 34, rise: -4.4),
+      ]),
+      slip(40, 26, const [
+            RoadPiece(kind: bend, radius: 45, angle: -40, bridge: true),
+            RoadPiece(length: 34, rise: -4.4),
+          ])
+          .copyWith(
+            slip: () => const RoadSlip(
+              street: 'r',
+              at: 40,
+              beside: 26,
+              right: false,
+              kind: SlipKind.on,
+            ),
+          )
+          .withLanes(forward: 0, backward: 1, lane: 3.5),
+    ]);
+    final rec = ui.PictureRecorder();
+    final c = _start(rec, w, (vh + 34) * 4);
+    var row = 0;
+    for (final (name, d, lane, eyes, from, to) in [
+      (
+        'An off-ramp out of a banked, climbing bend',
+        bank,
+        'r_f1',
+        const [0.18, 0.4],
+        Vector3(-52, 26, -36),
+        Vector3(-10, 2, -14),
+      ),
+      (
+        'An on-ramp joining a curved bridge',
+        deck,
+        'off_b0',
+        const [0.36, 0.62],
+        Vector3(60, 24, -44),
+        Vector3(28, 4, -2),
+      ),
+    ]) {
+      final (node, roads) = await _area(d, 'slip$row');
+      final s = _scene(d)..root.add(node);
+      var k = 0;
+      for (final l in roads.expand((r) => (r['lanes'] as List).cast<Map>())) {
+        for (final f in const [0.3, 0.75]) {
+          s.root.add(await _leaning(roads, l, f, carBodies[k % 9].id, k));
+          k++;
+        }
+      }
+      _text(c, name, 10, row * (vh + 34) + 8, size: 17);
+      for (final (i, f) in eyes.indexed) {
+        c.drawImage(
+          await _shot(s, _seat(roads, _laneOf(roads, lane), f), w / 2 - 4, vh),
+          ui.Offset(i * w / 2 + 2, row * (vh + 34) + 34),
+          ui.Paint(),
+        );
+      }
+      row++;
+      _text(c, 'The same from above', 10, row * (vh + 34) + 8, size: 17);
+      c.drawImage(
+        await _shot(s, _look(from, to, 58), w, vh),
+        ui.Offset(0, row * (vh + 34) + 34),
+        ui.Paint(),
+      );
+      row++;
+    }
+    await _save(rec, w, (vh + 34) * 4, 'road_slips.png');
   });
 
   test('interchange sheet', skip: !on('interchange'), () async {

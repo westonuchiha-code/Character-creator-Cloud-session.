@@ -4,11 +4,11 @@
 // follow it; a street running onto one meets it. Everything is measured
 // on the exported .glb read back: its meshes and its `extras.roads`.
 import 'dart:math' as math;
-import 'dart:typed_data';
 
-import 'package:engine3d/engine3d.dart' show Matrix4, Node, Vector3, loadGltf;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:room_kit/room_kit.dart';
+
+import 'road_faces.dart';
 
 RoomDesign _area(List<RoomStreet> streets, {List<RoomClosure>? closures}) {
   const d = RoomDesign(
@@ -49,97 +49,6 @@ RoomStreet _road(
   pieces: pieces,
 ).withLanes(forward: lanes, backward: lanes, lane: 3.5);
 
-/// The upward faces of the meshes in a read-back .glb whose names [name]
-/// takes, to ask how high they are anywhere.
-class _Faces {
-  _Faces(Node root, bool Function(String) name) {
-    void walk(Node n, Matrix4 parent) {
-      final world = parent * n.local;
-      final m = n.mesh;
-      if (m != null && name(n.name)) {
-        for (var i = 0; i + 2 < m.indices.length; i += 3) {
-          Vector3 at(int k) {
-            final v = m.indices[i + k] * 3;
-            return world.transformed3(
-              Vector3(m.positions[v], m.positions[v + 1], m.positions[v + 2]),
-            );
-          }
-
-          final a = at(0), b = at(1), c = at(2);
-          final up = (b - a).cross(c - a);
-          if (up.y.abs() < 1e-7 || up.y.abs() / up.length < 0.3) continue;
-          _tris.add((a, b, c));
-          final t = _tris.length - 1;
-          for (
-            var x = _k([a.x, b.x, c.x], math.min);
-            x <= _k([a.x, b.x, c.x], math.max);
-            x++
-          ) {
-            for (
-              var z = _k([a.z, b.z, c.z], math.min);
-              z <= _k([a.z, b.z, c.z], math.max);
-              z++
-            ) {
-              (_at[(x, z)] ??= []).add(t);
-            }
-          }
-        }
-      }
-      for (final c in n.children) {
-        walk(c, world);
-      }
-    }
-
-    walk(root, Matrix4.identity());
-  }
-  final _tris = <(Vector3, Vector3, Vector3)>[];
-  final _at = <(int, int), List<int>>{};
-  static int _k(List<double> v, double Function(double, double) f) =>
-      v.reduce(f).floor();
-
-  /// The widest hair of daylight between two faces that touch: how far a
-  /// corner of one lies over or under another it stands on.
-  double get crack {
-    var worst = 0.0;
-    for (final (a, b, c) in _tris) {
-      for (final p in [a, b, c]) {
-        final hi = _over(p.x, p.z, math.max), lo = _over(p.x, p.z, math.min);
-        worst = math.max(worst, hi! - lo!);
-      }
-    }
-    return worst;
-  }
-
-  /// The highest face over ([x], [z]) (null: none).
-  double? top(double x, double z) => _over(x, z, math.max);
-
-  double? _over(double x, double z, double Function(double, double) pick) {
-    double? best;
-    for (final t in _at[(x.floor(), z.floor())] ?? const <int>[]) {
-      final (a, b, c) = _tris[t];
-      final den = (b.z - c.z) * (a.x - c.x) + (c.x - b.x) * (a.z - c.z);
-      if (den.abs() < 1e-12) continue;
-      final u = ((b.z - c.z) * (x - c.x) + (c.x - b.x) * (z - c.z)) / den;
-      final v = ((c.z - a.z) * (x - c.x) + (a.x - c.x) * (z - c.z)) / den;
-      final w = 1 - u - v;
-      if (u < -1e-4 || v < -1e-4 || w < -1e-4) continue;
-      final y = u * a.y + v * b.y + w * c.y;
-      best = best == null ? y : pick(best, y);
-    }
-    return best;
-  }
-}
-
-Future<({Node node, List<Map> roads, Map json})> _export(RoomDesign d) async {
-  final Uint8List glb = exportRoomGlb(d);
-  final j = glbJson(glb);
-  return (
-    node: await loadGltf(glb),
-    roads: ((j['extras']! as Map)['roads'] as List).cast<Map>(),
-    json: j,
-  );
-}
-
 bool _street(String n) =>
     n.startsWith('street_') &&
     !n.startsWith('street_rails') &&
@@ -147,7 +56,7 @@ bool _street(String n) =>
 
 /// The most the exported road of street 0 is off its bank anywhere on
 /// its road (metres), and the steepest it leans (degrees).
-(double, double) _offBank(RoomDesign d, _Faces f) {
+(double, double) _offBank(RoomDesign d, RoadFaces f) {
   final net = streetNetOf(d);
   var worst = 0.0, most = 0.0;
   for (var s = 0.6; s < net.length(0) - 0.6; s += 0.37) {
@@ -222,16 +131,16 @@ void main() {
   ]) {
     test('in the .glb, $what: road, land and lanes lean as one', () async {
       final d = _area([_road(pieces, walk: walk, lanes: lanes)]);
-      final e = await _export(d);
+      final e = await exportedRoads(d);
       final net = streetNetOf(d);
-      final road = _Faces(e.node, _street);
+      final road = RoadFaces(e.node, _street);
       final (worst, most) = _offBank(d, road);
       final bank = pieces[1].bank;
       printOnFailure('off by $worst m, leans $most');
       expect(worst, lessThan(0.03));
       expect(most, closeTo(bank, 0.4));
       // (Its asphalt and its painted lines: no daylight between them.)
-      final laid = _Faces(
+      final laid = RoadFaces(
         e.node,
         (n) =>
             n == 'street_ground_phAsphalt' ||
@@ -240,14 +149,14 @@ void main() {
       expect(laid.crack, lessThan(0.001));
       // The land beside it meets it (no gap, no wall) and never comes
       // through it.
-      final land = _Faces(e.node, (n) => n == 'floor');
+      final land = RoadFaces(e.node, (n) => n == 'floor');
       var gap = 0.0, through = 0.0;
       for (var s = 1.0; s < net.length(0) - 1; s += 0.7) {
         final (x, z, fx, fz) = net.frameAt(0, s);
         final sc = net.sectionAt(0, s);
         for (final sg in const [-1.0, 1.0]) {
           final edge = (sg > 0 ? sc.right : sc.left) + walk;
-          double? at(_Faces f, double o) =>
+          double? at(RoadFaces f, double o) =>
               f.top(x - fz * o * sg, z + fx * o * sg);
           final out = at(land, edge + 0.15);
           final rim = at(road, edge - 0.05);
@@ -291,13 +200,16 @@ void main() {
         const RoadPiece(length: 20, rise: -2),
       ], rails: StreetRails.both),
     ]);
-    final e = await _export(d);
+    final e = await exportedRoads(d);
     final net = streetNetOf(d);
-    final deck = _Faces(e.node, (n) => _street(n) && !n.endsWith('_concrete'));
+    final deck = RoadFaces(
+      e.node,
+      (n) => _street(n) && !n.endsWith('_concrete'),
+    );
     final (worst, most) = _offBank(d, deck);
     expect(worst, lessThan(0.04));
     expect(most, closeTo(9, 0.4));
-    final all = _Faces(e.node, (n) => n.startsWith('street_bridge'));
+    final all = RoadFaces(e.node, (n) => n.startsWith('street_bridge'));
     const s = 30 + 40 * math.pi / 4;
     final (x, z, fx, fz) = net.frameAt(0, s);
     final (l, r) = bridgeEdges(net, 0, s);
@@ -346,8 +258,8 @@ void main() {
           ),
         ],
       );
-      final e = await _export(d);
-      final f = _Faces(e.node, _street);
+      final e = await exportedRoads(d);
+      final f = RoadFaces(e.node, _street);
       final net = streetNetOf(d);
       final (worst, _) = _offBank(d, f);
       expect(worst, lessThan(0.04), reason: 'the banked road is left whole');
@@ -373,8 +285,8 @@ void main() {
       ],
       closures: const [RoomClosure(id: 'shut', street: 'r', at: 0.5)],
     );
-    final e = await _export(d);
-    final road = _Faces(e.node, _street);
+    final e = await exportedRoads(d);
+    final road = RoadFaces(e.node, _street);
     final pieces = closureLayout(d).single.pieces;
     expect(pieces, isNotEmpty);
     final nodes = (e.json['nodes'] as List).cast<Map>();
