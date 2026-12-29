@@ -36,7 +36,7 @@ extension _BibPaint on _Ps2Painter {
     final waist =
         f.hipsY - 0.004 + (m.wear.skirt!.cut as LowBottomCut).skirt!.rise * s;
     // (Under a jacket: on down to where the skirt comes out from it.)
-    if (p.y < waist - 0.03 * s && !m.overHips) return c;
+    if (p.y < waist - 0.07 * s && !m.overHips) return c;
     final (d, _) = _strapAt(LowTopLine.tank, p);
     if (d < -0.0021) return _mul(c, 1 - 0.3 * rSmooth(0.013, 0, -d));
     final front = p.nz > 0;
