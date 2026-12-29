@@ -12,7 +12,9 @@
 //
 // LINEUP=true: the enemies that carry guns (lib/src/realistic/shooters.dart),
 // numbered, ready and aiming, on one sheet. SHOOTER=drummer: the frames of
-// that one from ready to aim, firing and back.
+// that one from ready to aim, firing and back. HITS=true: being hit and
+// falling with the gun in hand, a sheet for each of SHOOTER (or all), a row
+// a move (HITMOVES=hit,ko).
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
@@ -40,6 +42,8 @@ const _who = String.fromEnvironment('WHO', defaultValue: 'woman');
 const _types = String.fromEnvironment('TYPES');
 const _gif = bool.fromEnvironment('GIF');
 const _lineup = bool.fromEnvironment('LINEUP');
+const _hits = bool.fromEnvironment('HITS');
+const _hitMoves = String.fromEnvironment('HITMOVES');
 const _shooter = String.fromEnvironment('SHOOTER');
 
 /// Other parts on the guns, options and colourway with them:
@@ -136,6 +140,9 @@ RealisticDesign _body(String who) => who == 'woman'
   final ids = [
     for (final id in gunHolds.keys)
       if (gunPlays(id, gunInfo(gun))) id,
+    if (_hits)
+      for (final id in _hitIds)
+        if (!gunHolds.containsKey(id)) id,
   ];
   final enemy = shooters.where((s) => s.id == who).firstOrNull?.design;
   if (enemy != null || who == 'woman' || who == 'man') {
@@ -730,14 +737,73 @@ Future<void> _film(GpuRenderer r, _Shown p, String name, double yaw) async {
   }
 }
 
-/// The enemies side by side, numbered: standing ready, and aiming.
-Future<void> _sheet(GpuRenderer r) async {
+Future<void> _font() async {
   final font = File('/usr/share/fonts/opentype/inter/Inter-Bold.otf');
   if (font.existsSync()) {
     final l = FontLoader('Inter')
       ..addFont(Future.value(ByteData.sublistView(font.readAsBytesSync())));
     await l.load();
   }
+}
+
+/// Being hit and falling: what [_hits] draws.
+final _hitIds = _hitMoves.isNotEmpty
+    ? _hitMoves.split(',')
+    : [
+        for (final e in gameClips.entries)
+          if (const {
+                'damage',
+                'knockback',
+                'down',
+                'fall',
+              }.contains(e.value.group) &&
+              e.key != 'skyDive')
+            e.key,
+      ];
+
+/// [s] in each of [_hitIds], from left to right in time.
+Future<void> _hitSheet(GpuRenderer r, Shooter s) async {
+  await _font();
+  const w = 260, h = 200, cols = 8;
+  final p = await _Shown.load(s.id, s.design.rightHand!);
+  final rec = ui.PictureRecorder();
+  final canvas = ui.Canvas(rec)
+    ..drawColor(const ui.Color(_bg), ui.BlendMode.src);
+  for (final (row, id) in _hitIds.indexed) {
+    final g = p.clips[id]!['gun'] as Map?;
+    if (g != null && g['fits'] != true) {
+      // ignore: avoid_print
+      print('${s.id} $id: ${g['why']}');
+    }
+    final long = p.model.animations[id]!.duration;
+    for (var c = 0; c < cols; c++) {
+      p.pose(id, long * c / (cols - 1));
+      canvas.drawImage(
+        await p.draw(r, double.parse(_yaw), w: w, h: h, span: 2.1, y: 0.85),
+        ui.Offset(c * w * 1.0, row * h * 1.0),
+        ui.Paint(),
+      );
+    }
+    (TextPainter(
+      text: TextSpan(
+        text: id,
+        style: const TextStyle(
+          fontFamily: 'Inter',
+          color: Color(0xFF202028),
+          fontSize: 14,
+        ),
+      ),
+      textDirection: ui.TextDirection.ltr,
+    )..layout()).paint(canvas, ui.Offset(4, row * h + 2));
+  }
+  final out = await rec.endRecording().toImage(cols * w, _hitIds.length * h);
+  final png = await out.toByteData(format: ui.ImageByteFormat.png);
+  File('$_out/hits_${s.id}.png').writeAsBytesSync(png!.buffer.asUint8List());
+}
+
+/// The enemies side by side, numbered: standing ready, and aiming.
+Future<void> _sheet(GpuRenderer r) async {
+  await _font();
   const w = 520, h = 640, foot = 44;
   final rec = ui.PictureRecorder();
   final canvas = ui.Canvas(rec)
@@ -794,6 +860,12 @@ void main() {
     Directory(_out).createSync(recursive: true);
     final yaw = double.parse(_yaw), near = double.parse(_near);
     if (_lineup) return _sheet(r);
+    if (_hits) {
+      for (final s in shooters) {
+        if (_shooter.isEmpty || s.id == _shooter) await _hitSheet(r, s);
+      }
+      return;
+    }
     if (_shooter.isNotEmpty) {
       final s = shooters.firstWhere((s) => s.id == _shooter);
       final p = await _Shown.load(s.id, s.design.rightHand!);

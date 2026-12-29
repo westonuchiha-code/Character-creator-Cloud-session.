@@ -7,6 +7,8 @@
 //   gunFire      one shot from the aim and back to it: the kick, and a
 //                pump worked by the left hand
 //   gunFireHold  a gun that goes on while the trigger is held (loop)
+//   gunHit, gunHitHeavy, gunHurt, gunKnockedBack
+//                being hit, from gunReady and back to it
 //   gunEmpty     the trigger pulled on an empty gun: a click, a look down
 //
 // The keys here are the body. The gun is put where each move wants it on
@@ -22,9 +24,12 @@ import 'package:character_kit/facet.dart'
 import 'package:engine3d/engine3d.dart';
 
 import 'moves.dart';
-import 'moves_jrpg.dart' show readyStance;
+import 'moves_jrpg.dart' show jrpgMoves, readyStance;
+import 'moves_more.dart' show lerpPose;
+import 'moves_remix.dart' show remixMoves;
 
 part 'moves_gun_first.dart';
+part 'moves_gun_hits.dart';
 part 'moves_gun_reload.dart';
 
 /// When the shots of a move go off (seconds), and its click.
@@ -47,7 +52,12 @@ class HeldGun {
     this.size, [
     this.mesh,
     this.out = 0,
+    this.bearer,
   ]);
+
+  /// Who carries it ([gunBearer]), and where their chest was at the start.
+  final (Node root, Node chest)? bearer;
+  Matrix4? chestStart;
 
   /// How much further ahead and up a broad figure, or one with a belly,
   /// carries a long one when it is not aiming ([gunLeftOff]), in reaches.
@@ -169,6 +179,7 @@ HeldGun heldGun(Node hand, double size) {
       size,
       mesh,
       gunOut[hand] ?? 0,
+      gunBearer[hand],
     );
   }
   return HeldGun(
@@ -399,6 +410,7 @@ final gunHolds = <String, GunHold>{
   },
   for (final ids in gunReloadIds.values)
     for (final id in ids) id: (t, f) => _loading(id, t, f),
+  for (final id in _gunHits.keys) id: (t, f) => _hitHold(id, t, f),
 };
 
 // ------------------------------------------------------------ the body
@@ -439,11 +451,15 @@ const _loops = {
 Pose _aimBody([double jolt = 0, double nod = 0]) =>
     _body(turn: -14, bend: 6 - 4 * jolt, nod: 1 + nod - 2 * jolt, tilt: 0);
 
+Pose _readyBody(double b) => _body(turn: -8, bend: 3 + 0.6 * b, nod: 1);
+
 final gunMoves = <Move>[
-  _move('gunReady', 'Gun: ready (loop; gun)', 2.4, (t) {
-    final b = math.sin(t / 2.4 * 2 * math.pi);
-    return _body(turn: -8, bend: 3 + 0.6 * b, nod: 1);
-  }),
+  _move(
+    'gunReady',
+    'Gun: ready (loop; gun)',
+    2.4,
+    (t) => _readyBody(math.sin(t / 2.4 * 2 * math.pi)),
+  ),
   _move('gunAim', 'Gun: aim (loop; gun)', 2.4, (t) => _aimBody()),
   _move('gunFire', 'Gun: one shot (once; gun)', 0.8, (t) {
     final a = t - gunFireAt;
@@ -462,4 +478,5 @@ final gunMoves = <Move>[
     return _aimBody(0, 16 * look);
   }),
   ..._reloadMoves,
+  ..._hitMoves,
 ];

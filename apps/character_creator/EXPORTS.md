@@ -783,6 +783,17 @@ arms and the legs touch y = 0 (thick hair and a hat give up to about
 needs no lift of its own for them. Test: `test/floor_rest_test.dart`; no
 joint jumps between two frames of any clip: `test/clip_smooth_test.dart`.
 
+**Falling with something in the hand.** On the realistic bodies a gun,
+sword or other held weapon does not go through the floor in the clips of
+the groups `damage`, `knockback`, `down` and `fall`: where it would, it is
+turned in the fist, only as far as it takes, towards lying on its side.
+The turn is keyed on `grip_R` (or `grip_L`) itself, so what hangs there
+follows with nothing to do; such a clip lists those nodes in
+`extras.gripTurns`. Every clip of a character that carries something keys
+the node (at rest elsewhere), so the next clip puts it back. It is made for
+the weapon exported with the character. A machine gun's box of rounds may
+sink in up to 3 cm. Test: `test/shooters_test.dart`.
+
 **No arm snaps.** Where fitting a move to a body would throw an arm
 somewhere for a frame or two (an elbow flipping over as the hand passes
 its shoulder, the arm sent round the other side of a thick jacket), those
@@ -5614,6 +5625,10 @@ markers: Gear").
 | `gunFire` | 0.8 | one shot, the kick and back to the aim; the left hand works a pump |
 | `gunFireHold` | 0.4, loop | four shots, 0.1 s apart (only a gun that goes on while the trigger is held) |
 | `gunEmpty` | 1.1 | the trigger pulled on an empty gun: a click, a look at the gun, back to the aim |
+| `gunHit` | 0.9 | hit, both hands staying on the gun, from `gunReady` and back to it |
+| `gunHitHeavy` | 1.5 | a heavy blow, the same way |
+| `gunHurt` | 1.3 | winded, the same way |
+| `gunKnockedBack` | 1.8 | knocked back a few steps, the same way |
 | `gunReload` | 2.2 | a gun with a magazine or a cell: the old one drops, the left hand brings a new one from the belt and pushes it home, then draws the slide or bolt back (a gun that has one) |
 | `gunReloadCylinder` | 2.5 | a revolver: the cylinder swings out, muzzle up and the cases fall, a speed loader goes in and drops away, the cylinder is shut |
 | `gunReloadStart` | 0.5 | a gun loaded one round at a time: down from the aim, the left hand under it |
@@ -5623,6 +5638,14 @@ markers: Gear").
 A character has the reload its own gun is loaded by (`gunReload`, or
 `gunReloadCylinder`, or the last three in that order, the middle one as
 often as the game wants rounds in).
+
+**Hit and falling.** With a gun in the hands play the four gun hits in
+place of `hit`, `hitHeavy`, `hurt` and `knockedBack` (`clipSet.gun` lists
+them under those names); the plain ones are in the file too, the gun in one
+hand and the other arm up as with a shield. Falling, dying and getting up
+are the clips every character has (`ko`, `dead`, the `fall` group...): the
+gun stays in the right hand and lies on the floor ("Falling with something
+in the hand"). To drop it instead, take it off `grip_R` when you like.
 
 `gunAim`, `gunFire`, `gunFireHold` and `gunEmpty` all start and end in the
 one aim, so they follow each other without a blend; blend from and to
@@ -5646,7 +5669,7 @@ Each clip's `hands` are `{L: "fist", R: "trigger"}`: show those hands
 |-----|------|
 | `tool` | `muzzle`: the node on the gun's own `.glb` (on `grip_R`) the shot leaves from |
 | `hands` | 2, or 1 when the left hand or arm carries something of its own |
-| `aims` | false for `gunReady` and the reloads |
+| `aims` | false for `gunReady`, the hits and the reloads |
 | `muzzleAt` | where the muzzle is at the clip's start, metres from the root |
 | `shots`, `every` | when each shot goes off; `gunFireHold`'s time between two |
 | `parts` | how the gun's own moving parts go in this clip, `[time, 0 to 1]` by node name, as `extras.gun.shot.parts` in the gun's file but in the clip's time: set the gun's nodes by them |
@@ -5745,6 +5768,20 @@ and its file extras have **`brush`**: what it paints with.
 Sizes are for Juno; on another character the brush is scaled by the
 attach node's `gearScale`, as a sword is, and every length above with
 it.
+
+### Ready-made characters with guns
+
+Six whole characters, each with its own gun, for enemies that shoot back
+(or anyone else): Corner lookout, Drum gunner, Door kicker, Rooftop sniper,
+Belt gunner, Energy gunner. In the Character Creator (non-anime): Save page,
+**Ready-made characters**. They are ordinary designs of that creator
+(`apps/character_creator/lib/src/realistic/shooters.dart`), so everything
+in this file about a realistic character is true of them: exported, each
+gives its `.glb` with the gun moves, hits and falls, the gun's own `.glb`
+and the first-person file.
+How they fight (health, aim, when they shoot) is the game's. Test:
+`test/shooters_test.dart`; pictures: `tool/gun_moves_sheet_test.dart`
+with `LINEUP=true` (the six) or `HITS=true` (hit and falling).
 
 ### First person
 

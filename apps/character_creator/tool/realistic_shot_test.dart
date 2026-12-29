@@ -4,6 +4,7 @@
 //
 //   flutter test --enable-impeller --enable-flutter-gpu \
 //     tool/realistic_shot_test.dart --dart-define=OUT=../../review/realistic
+import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -72,6 +73,7 @@ void main() {
       String? wear,
       bool grid = false,
       bool marksGrid = false,
+      bool ready = false,
     }) async {
       if (_only.isNotEmpty && !name.contains(_only)) return;
       t.view.physicalSize = size * ratio;
@@ -131,7 +133,11 @@ void main() {
         );
         await t.pump(const Duration(milliseconds: 50));
       }
-      if (grid) {
+      if (ready) {
+        unawaited(s.loadReady());
+        await t.pump(const Duration(milliseconds: 400));
+      }
+      if (grid || ready) {
         // (Until every picture on show is there.)
         for (var i = 0; i < 900; i++) {
           final got = find.byType(RawImage).evaluate().length;
@@ -164,6 +170,21 @@ void main() {
     const man = RealisticDesign(name: 'Man');
     const woman = RealisticDesign(name: 'Woman', sex: RealisticSex.female);
     final her = RealisticDesign.dressed(sex: RealisticSex.female);
+    for (final (name, size, ratio, pad) in const [
+      ('ready_tv', Size(1280, 720), 1.0, PadKind.xbox),
+      ('ready_retroid', Size(451, 393), 2.75, PadKind.xbox),
+      ('ready_phone', Size(390, 844), 2.0, null),
+    ]) {
+      await shot(
+        name,
+        size,
+        ratio,
+        pad: pad,
+        design: her,
+        page: realisticPages.indexOf('Save'),
+        ready: true,
+      );
+    }
     await shot(
       'clothes_tv',
       const Size(1280, 720),
