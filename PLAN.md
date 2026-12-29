@@ -1024,6 +1024,25 @@ What exists: ride heights in the Car Creator, Slammed -45 mm, Lowered -20, Stock
    time of day for 2 km. Asked for: far tiles, 4x4 far blocks, exporting only a part again, several processes at once,
    then fewer meshes a tile (148 draws for 59 materials in the heaviest).
 
+   **THIRD MAP ANSWERED: "Mix the two"** (the second's dense winding roads with the third's hairpins, straights and
+   forks, plus dirt and cliff roads and big jumps). Then the owner to Dale (18:42 UTC, verbatim): "Yeah I think that's
+   mostly what Need for Speed Carbon was it was like cities surrounded by mountains so there are a lot of really cool
+   Mountain tracks with a lot of drifting after opportunities and a lot of cool like downhill you know High adrenaline
+   stuff but you could also be in the city which had more like traditional style racetrack roads and you could be there
+   like running from cops and stuff. The game had like multiple gameplay Loops like there were different challenges on
+   different tracks some of them focused on drifting some of them focused on like time trials some of them focused on
+   like beating other Racers our game would have additional ones like Derby modes where you like destroy the other Racers
+   and stuff like that and our game would feel a lot more like a Mario Kart Style game or like an f-zero just because of
+   the tiny cars and the more cute feel but when it comes to the tracks and stuff we could use that same sort of
+   philosophy we could sort of make Mario Kart or whatever Style Kart race tracks and then turn those tracks into a
+   cohesive world with like a city and mountains and stuff like that and not all Mountain tracks have to be mountains you
+   could do like a rainbow road type of thing with a the Giant floating sky track or whatever have like a creative idea
+   that way but still just like follow the philosophy of a downhill track you know what I mean?"
+   Fourth drawing being made (up to about 3 km across). Gaps given out 18:46 UTC: Iris `sky-track` (the Track kit can
+   float), Eddie `derby-arena`, Marco: mountain roads, forks and hairpins, raising the Track kit's limits.
+   **SIZE (measured, 25 km of road, 2016 m):** 13.5 M triangles, about 950 MB: too big. Land (64%) being made lighter by
+   the size builder, the road by Doug, weather copies become own files by the tile builder. 4032 m waits for that.
+
    **WAITING ON THE OWNER (newest last; take a line out when it is answered):**
    - Sonny's 62 chord and curve sounds, and the 62 grain sounds before them: do both sets sound good? (Both reels and the question are in Sonny's chat.)
 
