@@ -1,0 +1,26 @@
+{
+  "format": "synth-sound/1",
+  "name": "Broken lighthouse",
+  "about": "A lamp that turns past, sticks, and turns past again",
+  "kind": "Atmosphere",
+  "voice": {"volume": -12.0, "notes": 16},
+  "osc1": {"wave": "saw", "level": 0.35},
+  "osc2": {"wave": "sine", "level": 0.5, "semis": -12},
+  "mix": {"noise": 0.25, "colour": 0.4},
+  "chord": {"kind": "minor_nine", "open": "on"},
+  "draw1": {"time": 4.4, "play": "round", "points": 7, "point": [-1, -0.7, 1, 0.8, -0.8, -0.6, -1], "wide": [1, 0.35, 0.2, 0.4, 0.6, 0.5], "line": "smooth"},
+  "draw2": {"time": 4.4, "play": "round", "points": 3, "point": [-1, 0, 1]},
+  "filter": {"type": "smooth_low", "cutoff": 900, "envelope": 0, "resonance": 0.25},
+  "amp": {"attack": 1, "decay": 1, "sustain": 1, "release": 2.5},
+  "room": {"mix": 0.5, "time": 6},
+  "links": [
+    {"from": "draw1", "to": "filter.cutoff", "by": 0.3},
+    {"from": "draw1", "to": "voice.volume", "by": 0.1},
+    {"from": "draw2", "to": "osc1.pan", "by": 0.45},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.25},
+    {"from": "pady", "to": "room.mix", "by": 0.35}
+  ],
+  "play": [
+    {"note": "A2", "at": 0, "for": 9, "velocity": 0.8}
+  ]
+}

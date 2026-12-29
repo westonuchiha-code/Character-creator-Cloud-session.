@@ -1,0 +1,21 @@
+{
+  "format": "synth-sound/1",
+  "name": "Does not fit",
+  "about": "Two notes that lean the wrong way",
+  "kind": "Game effects",
+  "voice": {"volume": 2.1, "notes": 16},
+  "osc1": {"wave": "triangle", "level": 0.8},
+  "osc2": {"wave": "pulse", "level": 0.2},
+  "chord": {"kind": "own", "own1": -1, "strum": 0.13, "way": "down"},
+  "draw1": {"time": 0.35, "points": 3, "point": [0, 0, -0.5], "wide": [0.6, 1]},
+  "filter": {"type": "smooth_low", "cutoff": 2800, "envelope": 0},
+  "amp": {"attack": 0.002, "decay": 0.25, "sustain": 0.3, "release": 0.12},
+  "links": [
+    {"from": "draw1", "to": "voice.tune", "by": 0.1},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.25},
+    {"from": "pady", "to": "filter.resonance", "by": 0.35}
+  ],
+  "play": [
+    {"note": "E4", "at": 0, "for": 0.35, "velocity": 0.9}
+  ]
+}

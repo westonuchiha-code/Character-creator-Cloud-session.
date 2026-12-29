@@ -1,0 +1,28 @@
+{
+  "format": "synth-sound/1",
+  "name": "Desert line",
+  "about": "A reedy lead in a scale with two wide steps",
+  "kind": "Lead",
+  "voice": {"volume": -8.7, "notes": 1, "glide": 0.07},
+  "osc1": {"wave": "pulse", "width": 0.18, "level": 0.8},
+  "scale": {"keep": "double_harmonic", "root": "D"},
+  "filter": {"type": "ladder_band", "cutoff": 1500, "resonance": 0.35, "envelope": 0.6},
+  "lfo1": {"rate": 5.8, "fade": 0.35, "pitch": 0.3},
+  "amp": {"attack": 0.02, "decay": 0.3, "sustain": 0.9, "release": 0.12},
+  "echo": {"mix": 0.2, "time": 0.3},
+  "room": {"mix": 0.2, "time": 2},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.25},
+    {"from": "pady", "to": "room.mix", "by": 0.35}
+  ],
+  "play": [
+    {"note": "D4", "at": 0, "for": 0.4, "velocity": 0.8},
+    {"note": "D#4", "at": 0.4, "for": 0.2, "velocity": 0.7},
+    {"note": "F#4", "at": 0.6, "for": 0.6, "velocity": 0.9},
+    {"note": "G4", "at": 1.2, "for": 0.2, "velocity": 0.7},
+    {"note": "A4", "at": 1.4, "for": 0.4, "velocity": 0.8},
+    {"note": "A#4", "at": 1.8, "for": 0.2, "velocity": 0.7},
+    {"note": "C#5", "at": 2, "for": 0.3, "velocity": 0.9},
+    {"note": "D5", "at": 2.3, "for": 1.4, "velocity": 1}
+  ]
+}

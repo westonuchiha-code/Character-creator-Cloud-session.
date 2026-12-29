@@ -1,0 +1,23 @@
+{
+  "format": "synth-sound/1",
+  "name": "Prize wheel",
+  "about": "Clicks that slow down, drawn until it stops",
+  "kind": "Game effects",
+  "voice": {"volume": -13.0, "notes": 16},
+  "osc1": {"wave": "pulse", "width": 0.2, "level": 0.7},
+  "mix": {"noise": 0.3},
+  "draw1": {"time": 3, "points": 5, "point": [1, 0.6, 0.1, -0.5, -1], "wide": [0.7, 0.8, 0.9, 1], "line": "smooth"},
+  "lfo1": {"shape": "saw_down", "rate": 5, "restart": "on", "level": 1},
+  "filter": {"type": "smooth_band", "cutoff": 2600, "resonance": 0.45, "envelope": 0},
+  "amp": {"attack": 0.03, "rise": 1, "decay": 0.2, "sustain": 1, "release": 0.02},
+  "links": [
+    {"from": "draw1", "to": "lfo1.rate", "by": 0.22},
+    {"from": "lfo1", "to": "voice.volume", "by": 0.5},
+    {"from": "draw1", "to": "voice.volume", "by": 0.12},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.25},
+    {"from": "pady", "to": "filter.resonance", "by": 0.35}
+  ],
+  "play": [
+    {"note": "C5", "at": 0, "for": 3.1, "velocity": 0.9}
+  ]
+}

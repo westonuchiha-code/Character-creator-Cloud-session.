@@ -1,0 +1,24 @@
+{
+  "format": "synth-sound/1",
+  "name": "Metal giving way",
+  "about": "A beam bends, catches, bends again and goes",
+  "kind": "Game effects",
+  "voice": {"volume": -7.9, "notes": 16, "drift": 0.8},
+  "osc1": {"wave": "saw", "level": 0.4},
+  "mix": {"ring": 0.6, "noise": 0.15},
+  "osc2": {"wave": "sine", "level": 0.5, "semis": 17, "cents": 30},
+  "draw1": {"time": 2.4, "points": 8, "point": [-0.4, -0.2, 0.3, 0.05, 0.1, 0.75, 0.4, -1], "wide": [0.8, 0.3, 0.15, 0.7, 0.35, 0.2, 0.6], "line": "smooth"},
+  "filter": {"type": "ladder_band", "cutoff": 1400, "resonance": 0.55, "drive": 0.6, "envelope": 0},
+  "amp": {"attack": 0.05, "decay": 0.2, "sustain": 1, "release": 0.25},
+  "dirt": {"drive": 14},
+  "room": {"mix": 0.35, "time": 2.6},
+  "links": [
+    {"from": "draw1", "to": "voice.tune", "by": 0.3},
+    {"from": "draw1", "to": "filter.cutoff", "by": 0.2},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.25},
+    {"from": "pady", "to": "room.mix", "by": 0.35}
+  ],
+  "play": [
+    {"note": "C3", "at": 0, "for": 2.4, "velocity": 1}
+  ]
+}

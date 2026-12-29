@@ -1,0 +1,23 @@
+{
+  "format": "synth-sound/1",
+  "name": "Back room chords",
+  "about": "Wide minor nines, rolled from the bottom like a tired player",
+  "kind": "Keys",
+  "voice": {"volume": -6.7, "notes": 16},
+  "string": {"level": 0.8, "ring": 5, "bright": 0.45, "hard": 0.35, "place": 0.12, "body": 0.5, "stiff": 0.2},
+  "osc1": {"level": 0},
+  "chord": {"kind": "minor_nine", "open": "on", "strum": 0.018},
+  "filter": {"type": "smooth_low", "cutoff": 4200, "envelope": 0},
+  "amp": {"attack": 0.001, "decay": 4, "sustain": 0.6, "release": 0.3},
+  "room": {"mix": 0.22, "time": 1.8},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.25},
+    {"from": "pady", "to": "room.mix", "by": 0.35}
+  ],
+  "play": [
+    {"note": "D3", "at": 0, "for": 0.7, "velocity": 0.6},
+    {"note": "D3", "at": 1.1, "for": 0.3, "velocity": 0.4},
+    {"note": "G3", "at": 1.6, "for": 0.8, "velocity": 0.7},
+    {"note": "C3", "at": 2.7, "for": 1.5, "velocity": 0.65}
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "format": "synth-sound/1",
+  "name": "Machine with a temper",
+  "about": "A plain pulse whose filter follows a drawn mood",
+  "kind": "Patterns",
+  "voice": {"volume": 3.5, "notes": 4},
+  "osc1": {"wave": "saw", "level": 0.7},
+  "osc2": {"wave": "pulse", "level": 0.12, "semis": -12},
+  "tempo": {"bpm": 130},
+  "arp": {"mode": "together", "length": "1/16", "gate": 0.45},
+  "seq": {"touch": [1, 0.5, 0.7, 0.5, 1, 0.4, 0.8, 0.6]},
+  "draw1": {"bars": 4, "play": "round", "points": 7, "point": [-1, -0.6, 0.1, -0.4, 0.6, 0.2, 1], "wide": [1, 0.6, 0.3, 1, 0.4, 0.8], "line": "smooth"},
+  "filter": {"type": "ladder_low24", "cutoff": 2400, "resonance": 0.5, "drive": 0.5, "envelope": 1.5},
+  "eq": {"low": -4},
+  "fenv": {"attack": 0.001, "decay": 0.1, "sustain": 0},
+  "amp": {"attack": 0.002, "decay": 0.2, "sustain": 0.6, "release": 0.04},
+  "dirt": {"drive": 8},
+  "echo": {"mix": 0.15, "sync": "1/8d"},
+  "links": [
+    {"from": "draw1", "to": "filter.cutoff", "by": 0.3},
+    {"from": "draw1", "to": "filter.resonance", "by": 0.2},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.25},
+    {"from": "pady", "to": "filter.resonance", "by": 0.35}
+  ],
+  "play": [
+    {"note": "E2", "at": 0, "for": 7.3, "velocity": 0.9}
+  ]
+}
