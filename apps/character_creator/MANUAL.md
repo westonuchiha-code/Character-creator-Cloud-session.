@@ -4245,7 +4245,7 @@ effects are made in code (no bought art).
 Groups (LB/RB flip them): **Effects, Smoke, Vape spells, Status, Magic,
 Field, Blood, Paint, Emotes, Shooting, Wasteland, Driving,
 Walking, Battle, Hits, Monster attacks, Junkyard,
-Magic sizes, Weather.**
+Magic sizes, Weather, Guns.**
 
 - Effects: hits, sparkles, magic rings, puffs and more, and the rim
   sparks a car on a bare rim throws on the road (light, steady, shower;
@@ -4443,6 +4443,14 @@ Magic sizes, Weather.**
   the ground (laid side by side). All loop, and can be **coloured** with
   left/right. Light rain, its splashes and snow are in Field, the
   sandstorm in Wasteland. Flat effects only.
+- Guns: the pieces of a shot apart, for a gun in a character's hand.
+  **Six flashes** in torn shapes, so no two shots running look the same,
+  a **wide** one for a shotgun and one **seen from behind** the gun (for a
+  first-person view); the **smoke** of a shot, a **thread** of smoke off a
+  hot barrel (looping), a **smoke ring**, a silencer's **mist**, and the
+  flash's **light on the ground**. The casing is not drawn in: throw the
+  model from Items, Ammunition. The flashes and the light can be
+  **coloured** with left/right. Flat effects only.
 
 **2D / Voxel**: effects with a voxel version (every battle effect and
 everything in Field; not the other field and world effects such as dust

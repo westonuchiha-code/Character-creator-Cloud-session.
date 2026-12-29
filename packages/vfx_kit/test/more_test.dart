@@ -60,6 +60,22 @@ void main() {
       'Junkyard',
       'Magic sizes',
       'Weather',
+      'Guns',
+    ]);
+    expect(gunEffects.map((e) => e.name), [
+      'gun_flash_ball',
+      'gun_flash_tongue',
+      'gun_flash_jets',
+      'gun_flash_split',
+      'gun_flash_hook',
+      'gun_flash_star',
+      'gun_flash_wide',
+      'gun_flash_behind',
+      'gun_smoke_puff',
+      'gun_smoke_thread',
+      'gun_smoke_ring',
+      'gun_mist',
+      'gun_ground_light',
     ]);
     expect(weatherEffects.map((e) => e.name), [
       'rain_heavy',
@@ -134,7 +150,12 @@ void main() {
     );
     for (final fx in moreEffects) {
       expect(moreGroupOf(fx.name), isNotNull);
-      expect(fx.blend, BlendMode.alpha, reason: fx.name);
+      // (A light on the ground is added to it, not laid over it.)
+      expect(
+        fx.blend,
+        fx.name == 'gun_ground_light' ? BlendMode.additive : BlendMode.alpha,
+        reason: fx.name,
+      );
       expect(isShooting(fx) || isWasteland(fx), isFalse, reason: fx.name);
     }
     expect(moreGroupOf('rain'), isNull);
@@ -165,7 +186,66 @@ void main() {
       if (!fx.name.startsWith('skid_mark') && fx.name != 'shadow_mist') {
         expect(light, greaterThan(12), reason: '${fx.name} light');
       }
-      expect(dark, greaterThan(12), reason: '${fx.name} dark');
+      // (A light has no dark of its own.)
+      if (fx.name != 'gun_ground_light') {
+        expect(dark, greaterThan(12), reason: '${fx.name} dark');
+      }
+    }
+  });
+
+  test('guns: flashes with no casing or smoke in them, no two alike, big in '
+      'their first frame, gone in a sixth of a second', () {
+    List<bool> solid(VfxEffect fx) {
+      final f = renderFrame(fx, 0.02, size: 64);
+      return [for (var i = 3; i < f.rgba.length; i += 4) f.rgba[i] >= 90];
+    }
+
+    for (final fx in [...gunFlashShapes, gunFlashWide]) {
+      expect(fx.aimDegrees, 0, reason: fx.name);
+      expect(fx.anchorName, 'hand', reason: fx.name);
+      expect(fx.duration, closeTo(1 / 6, 0.01), reason: fx.name);
+      // Out of the muzzle, not back over the gun (a side jet's root is
+      // round the muzzle itself).
+      final n = drawnFrameSize(fx);
+      final f = renderFrame(fx, 0.02, size: n);
+      final px = fx.pivotX * n;
+      var behind = 0, ahead = 0;
+      for (var y = 0; y < n; y++) {
+        for (var x = 0; x < n; x++) {
+          if (f.rgba[(y * n + x) * 4 + 3] < 90) continue;
+          x < px ? behind++ : ahead++;
+        }
+      }
+      expect(ahead, greaterThan(behind * 3), reason: fx.name);
+    }
+    // Any two of the six differ in at least a third of what they cover.
+    for (final (i, a) in gunFlashShapes.indexed) {
+      for (final b in gunFlashShapes.skip(i + 1)) {
+        final sa = solid(a), sb = solid(b);
+        var either = 0, both = 0;
+        for (var k = 0; k < sa.length; k++) {
+          if (sa[k] || sb[k]) either++;
+          if (sa[k] && sb[k]) both++;
+        }
+        expect(1 - both / either, greaterThan(1 / 3), reason: '$a $b');
+      }
+    }
+    // Seen from behind it goes all round the muzzle and is not aimed.
+    expect(gunFlashBehind.aimDegrees, isNull);
+    expect(gunFlashBehind.pivotX, 0.5);
+    expect(gunGroundLight.flat, isTrue);
+    expect(gunEffects.where((e) => e.loop).map((e) => e.name), [
+      'gun_smoke_thread',
+    ]);
+    // Recoloured, a flash is that colour all through: no gold left in blue.
+    final blue = renderFrame(
+      gunFlashStar.withTint(shootingTints['blue']!),
+      0.05,
+      size: 64,
+    );
+    for (var i = 0; i < blue.rgba.length; i += 4) {
+      if (blue.rgba[i + 3] < 200) continue;
+      expect(blue.rgba[i + 2], greaterThanOrEqualTo(blue.rgba[i] - 8));
     }
   });
 

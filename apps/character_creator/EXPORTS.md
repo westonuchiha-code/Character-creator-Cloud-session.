@@ -9925,6 +9925,31 @@ the hits above, 96 pixels for the 2 m. Tests as Hits above; review
 sheet: `dart run tool/shooting_sheet.dart <dir>
 rain_heavy,blizzard,ash_fall,fog_drift`.
 
+### Guns
+
+What a gun held by a character needs besides **Shooting**, whose flashes
+have their casing and their smoke drawn in. These are the pieces apart, so
+that a game can throw the casing's own model (Items, Ammunition) and never
+show the same flash twice running. The Effects screen's **Guns** group;
+the same files as every other effect.
+
+| effect | what | anchor and placing |
+|---|---|---|
+| `gun_flash_ball`, `gun_flash_tongue`, `gun_flash_jets`, `gun_flash_split`, `gun_flash_hook`, `gun_flash_star` | six torn flashes seen from the side, only the flash: a ball, a tongue, a tongue with a jet out of each side, split in two, a tongue with a jet under it, a ragged star | pivot on the muzzle (`hand`), `aimDegrees` 0. Pick one at random each shot, not the last one again; mirror it top to bottom for six more; scale it for the gun |
+| `gun_flash_wide` | a shotgun's: broad, torn, many sparks | as those |
+| `gun_flash_behind` | petals round the muzzle, as the shooter sees it: for first person, or a gun pointing straight away or straight at the camera | pivot on the muzzle, facing the camera, not aimed: turn it any way about the muzzle, a new way each shot |
+| `gun_smoke_puff` | one shot's smoke: blown forward, slows, hangs, climbs | the muzzle, `aimDegrees` 0; start it with the flash |
+| `gun_smoke_thread` | **loop**: a thread of smoke curling up off a hot barrel | the muzzle, always upright; for a second or two after the last shot |
+| `gun_smoke_ring` | a smoke ring out of the muzzle, opening | the muzzle, `aimDegrees` 0; now and then, after a big shot |
+| `gun_mist` | a silencer's: no flash, a thin mist and an ember | the muzzle, `aimDegrees` 0, in place of flash and smoke |
+| `gun_ground_light` | the flash's light on the ground (`additive`, `flat`) | laid flat on the ground under the muzzle; start it with the flash |
+
+A flash lasts a sixth of a second (5 frames at 30 a second) and is at its
+biggest in its first frame. The flashes and the light can be recoloured
+(`homeTint`: a blue flash is blue all through, palest in its heart).
+Review sheet: `dart run tool/shooting_sheet.dart <dir>
+gun_flash,gun_smoke,gun_mist,gun_ground`.
+
 ### Voxel effects: `<name>.voxel.glb` + `<name>.vox` + `<name>.voxel.json`
 
 The Effects screen's **Voxel** view (Select) exports an effect's voxel
