@@ -77,11 +77,14 @@ RoomModel mergeStreets(RoomModel m) {
 
 (String, StreetPlan)? _planned;
 
+/// The street mesh [p] follows: its own, or the one it is the film of.
+String _streetOf(RoomPart p) =>
+    p.extras['wetShine'] == true ? '${p.extras['of'] ?? p.name}' : p.name;
+
 bool _street(RoomPart p) =>
     p.mesh != null &&
     p.mesh!.indices.isNotEmpty &&
     p.extras['street'] != null &&
-    p.layer < 0 &&
     p.position.length2 == 0 &&
     (p.rotation.w - 1).abs() < 1e-12;
 
@@ -89,7 +92,7 @@ bool _street(RoomPart p) =>
 /// it keeps.
 RoomModel applyStreetPlan(RoomModel m, StreetPlan plan) {
   RoomPart lighter(RoomPart p) {
-    final (keep, ix) = plan[p.extras['of'] ?? p.name]!;
+    final (keep, ix) = plan[_streetOf(p)]!;
     final a = p.mesh!;
     Float32List pick(Float32List l, int w) {
       final out = Float32List(keep.length * w);
@@ -136,9 +139,7 @@ RoomModel applyStreetPlan(RoomModel m, StreetPlan plan) {
       layer: root.layer,
       children: [
         for (final p in root.children)
-          p.mesh != null && plan.containsKey(p.extras['of'] ?? p.name)
-              ? lighter(p)
-              : p,
+          p.mesh != null && plan.containsKey(_streetOf(p)) ? lighter(p) : p,
       ],
     ),
     m.textures,
@@ -171,8 +172,8 @@ class _Merge {
       for (final s in skies)
         {
           for (final p in s.root.children)
-            if (p.extras['of'] case final String of when p.mesh?.colors != null)
-              of: p.mesh!.colors!,
+            if (p.extras['wetShine'] == true && p.mesh?.colors != null)
+              _streetOf(p): p.mesh!.colors!,
         },
     ];
     var n = 0, t = 0;
@@ -372,6 +373,7 @@ class _Merge {
     }
     strong = List.filled(corners, false);
     for (var v = 0; v < corners; v++) {
+      final ground = parts[part[v]].layer < 0;
       final x = pos[v * 3], y = pos[v * 3 + 1], z = pos[v * 3 + 2];
       var sum = 0.0;
       final lamps = Float64List(skies.length * 3);
@@ -403,7 +405,7 @@ class _Merge {
           }
         }
       }
-      strong[v] = sum > roomLitReach;
+      strong[v] = ground && sum > roomLitReach;
       final facing = math.max(
         0.0,
         nor[v * 3] * sun.x + nor[v * 3 + 1] * sun.y + nor[v * 3 + 2] * sun.z,

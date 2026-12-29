@@ -51,7 +51,6 @@ Map<String, _Mesh> _streets(Uint8List glb) {
   for (final n in (json['nodes']! as List).cast<Map>()) {
     final name = '${n['name']}';
     if (n['mesh'] == null || !name.startsWith('street_')) continue;
-    if (name.contains('_bridge_') || name.contains('rails_')) continue;
     final p =
         (((json['meshes']! as List)[n['mesh'] as int] as Map)['primitives']
                     as List)
