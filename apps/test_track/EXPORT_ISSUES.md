@@ -3,6 +3,35 @@
 Found by the racing game while reading the exports. The game never edits the
 creators: these are fixed at the root there. Newest first.
 
+## 2026-12-29 (the new main, 37926af5)
+27. **Three objects' `solids` shut the road that runs through them**: `rdTunnelMouth`,
+    `rdTunnelBore` (a way 8.9 m wide) and `inPipeBridge` (8.8 m). The road's whole width is
+    inside a solid from the ground up. Example: `inPipeBridge` in The works, solid 1:
+    outline x -6.19 to 6.19, z -0.32 to -0.14, `bottom` 0, `top` 5.667, where the mesh has
+    only a leg at each end and pipes 5 m up. Cause: `packages/room_kit/lib/src/solids.dart`,
+    `_layers` puts all of one connected mesh within the same half metre of height into one
+    convex block, so both legs of an arch become a wall across it. Every catalogue object was
+    checked at car height for a way at least 2.2 m wide that its mesh leaves open and its
+    solids shut: these three, and 0.7 m and 0.4 m of the ways under `ntPalmLean` and
+    `ntPalmTwin`, which do not matter. The game stops cars by `solids`, so no tunnel can be
+    driven through until this is right.
+28. **A far tile gives a flat-roofed building a pitched roof when something stands on it**
+    (a water tank, AC units: all four buildings of Town streets). In
+    `tiles/<id>.far.glb` the red building's sides stop at 6.1 m and its roof runs up to the
+    tank's top at 8.7 m as a tent, where the full tile has a flat roof with a small tank.
+    It is the one thing that visibly jumps when a far tile gives way to the full one.
+29. **In a far block buildings and ground are not lit by the lamps, and it shows at dusk and
+    at night**: mean colour of the walls by night #121721 in `far/0_0.night.glb` against
+    #7A6854 in the far tile `tiles/2_2.far.night.glb` (dusk #393431 against #7D6048). A lit
+    town's buildings go from tan to nearly black at the block's edge, about 420 m off. (The
+    ground without pools is as WORLD_FORMAT.md says; the walls are what shows.)
+30. **A far tile's and a far block's `pictures` name pictures nothing there draws with**
+    (`floor`, `walls`, `ceiling`, `glass`: materials in the file that no mesh uses). A game
+    that loads the list loads them for nothing; this game reads what the meshes use.
+31. **`tool/world_export_test.dart` cannot be told the look**: it always writes the PS1 look
+    (street squares of half a metre), though the lighter streets are the Clean look's. A
+    `LOOK=clean` would do.
+
 ## 2026-12-29 (the big world)
 17. **engine3d cannot send a mesh's colours alone, nor mix two colour sets itself**
     (`packages/engine3d/lib/src/gpu/gpu_renderer.dart`, `_GpuMesh`): a mesh goes to the
@@ -44,7 +73,7 @@ creators: these are fixed at the root there. Newest first.
 1. **Every car has the same engine.** `gameData.engine` is `powerClass: economy`,
    `powerKw: 37` in all 9 stock cars, so power tells no car apart. Kei Truck / Kei Van
    and Roadster / Gullwing Coupe drive nearly alike because of it.
-2. **Bridge parapets have no collision line.** `extras.roads[].bridges[]` gives
+2. (FIXED in main 37926af5: `parapets`; read by the game.) **Bridge parapets have no collision line.** `extras.roads[].bridges[]` gives
    `deck.parapet: 0.9` but no points and no deck width (guardrails and track barriers
    have `points`). Example: `interchange.glb`, road `cross`, bridge `cross_0`. The game
    reads the concrete mesh instead.
@@ -57,7 +86,7 @@ creators: these are fixed at the root there. Newest first.
 5. **Street meshes are heavy.** `road_network.glb` `street_ground_phAsphaltGrey` has
    50,794 triangles; `interchange.glb`'s has 44,892, about 13,000 of them with no area.
    Areas are 10-12 MB, about 1.6 MB of it pictures.
-6. **Buildings and solid objects have no simple collision shape** (one `rect` a
+6. (FIXED in main 37926af5: `solids`; read by the game. See 27.) **Buildings and solid objects have no simple collision shape** (one `rect` a
    building). The game takes walls from the meshes: 4,292 pieces in Town streets.
 7. **A lit brake lamp hardly looks brighter than an unlit one.** The lit nodes work and
    are shown (`light.tail.right` hidden, `light.tail.right.lit` shown), but in the
@@ -87,15 +116,15 @@ creators: these are fixed at the root there. Newest first.
 13. **The Kei Truck's bed is close over its rear tyres.** `car_keiTruck.glb`: a rear wheel
     rising more than about 11 cm comes through the bed's floor. The game draws no wheel
     higher than 10.5 cm for that.
-14. **`trail_smoke.png` is one row 4,608 pixels wide** (32 frames of 144). Graphics chips
+14. (FIXED: two rows.) **`trail_smoke.png` is one row 4,608 pixels wide** (32 frames of 144). Graphics chips
     are only sure to take pictures up to 4,096; most phones take 8,192 or more, an old one
     may not show it. Two rows (the sidecar has `rows`) would do. The other tyre smoke
     sheets are 3,072 or less.
-15. **Soft pictures come out grey on see-through surfaces** (engine3d, not an export):
+15. (FIXED in engine3d; the game's `_straight` is gone.) **Soft pictures come out grey on see-through surfaces** (engine3d, not an export):
     `Clear` multiplies a texture's colour by its alpha again, though decoded pictures are
     already so, and thin white smoke draws dark. The game gives the smoke its colours
     undimmed (`lib/src/scene/tyre_smoke.dart`, `_straight`).
-16. **A stick's dead zone on the PC is a quarter of its way** (pad_input, not an export):
+16. (FIXED: `stickDeadZone`; the game sets 0.13.) **A stick's dead zone on the PC is a quarter of its way** (pad_input, not an export):
     `PadAxes.stick` drops the first 24% and cannot be told otherwise, so half a stick
     arrives as a third. On Android the game reads the stick itself, with 13%.
 24. **A frame with more than about a megabyte of passing data grows memory for good**

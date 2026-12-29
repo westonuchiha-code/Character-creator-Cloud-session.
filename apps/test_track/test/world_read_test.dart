@@ -4,6 +4,9 @@
 import 'dart:math' as math;
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:room_kit/room_kit.dart'
+    show PlacedObject, exportRoomGlb, roomSamples;
+import 'package:test_track/src/exports/glb.dart';
 import 'package:test_track/src/sim/ground.dart';
 import 'package:test_track/src/sim/vec.dart';
 import 'package:test_track/src/world/area.dart';
@@ -433,6 +436,74 @@ void main() {
     for (final b in town.breakables) {
       expect(wallAt(town, b.at, radius: 0.1), isNot(WallKind.object));
       expect(b.speed, greaterThan(0));
+    }
+  });
+
+  test('a bridge\'s parapet in several runs a side: each is a wall, the '
+      'way between them is open', () {
+    final glb = GlbFile.parse(exportBytes('interchange'));
+    final bridge =
+        ((((glb.extras['roads']! as List).cast<Json>().firstWhere(
+                      (r) => r['id'] == 'cross',
+                    )['bridges']!
+                    as List)
+                .single
+            as Json));
+    final runs = (bridge['parapets']! as List).cast<Json>();
+    final left = runs.firstWhere((p) => p['side'] == 'left');
+    final points = left['points']! as List, s = left['s']! as List;
+    bridge['parapets'] = [
+      {...left, 'points': points.sublist(0, 11), 's': s.sublist(0, 11)},
+      {...left, 'points': points.sublist(18), 's': s.sublist(18)},
+      ...runs.where((p) => p != left),
+    ];
+    final a = Area.fromGlb('two runs', glb);
+    for (final (i, p) in points.indexed) {
+      final (x, y, z) = jsonXyz(p, 'point');
+      final there = wallAt(a, Vec3(x, y, z), radius: 0.2);
+      if (i <= 10 || i >= 18) {
+        expect(there, WallKind.bridge, reason: 'point $i');
+      } else if (i > 11 && i < 17) {
+        expect(there, isNull, reason: 'point $i, in the gap');
+      }
+    }
+    // Both faces of the wall are where the export's thickness says.
+    final (x, y, z) = jsonXyz(points[4], 'point');
+    final t = (left['thickness']! as num).toDouble();
+    expect(wallAt(a, Vec3(x, y, z + 0.12), radius: 0.1), isNull);
+    expect(wallAt(a, Vec3(x, y, z + 0.08), radius: 0.1), WallKind.bridge);
+    expect(wallAt(a, Vec3(x, y, z - t - 0.08), radius: 0.1), WallKind.bridge);
+    expect(wallAt(a, Vec3(x, y, z - t - 0.12), radius: 0.1), isNull);
+  });
+
+  test('a ramp is driven up: its mesh is ground, not a thing in the way', () {
+    final town = roomSamples.firstWhere((s) => s.name == 'Town streets');
+    final design = town.copyWith(
+      objects: [
+        PlacedObject.fromJson({
+          'id': 'jump',
+          'type': 'rpDirt',
+          'x': 160,
+          'z': 160,
+          'turn': 0,
+        })!,
+      ],
+    );
+    final a = Area.read('ramp', exportRoomGlb(design));
+    final ramp = (a.extras['ramps']! as List).single as Json;
+    final (x, y, z) = jsonXyz(ramp['lip'], 'lip');
+    expect((ramp['lipHeight']! as num).toDouble(), greaterThan(0.5));
+    var top = double.negativeInfinity;
+    for (var d = -0.6; d <= 0.6; d += 0.05) {
+      if (a.surfaceBelow(x, z + d, y + 1, hit)) top = math.max(top, hit.y);
+    }
+    expect(top, closeTo(y, 0.08));
+    final (fx, _, fz) = jsonXyz(ramp['foot'], 'foot');
+    // Up it from its foot there is no wall at a car's height.
+    for (var i = 0; i <= 8; i++) {
+      final px = fx + (x - fx) * i / 10, pz = fz + (z - fz) * i / 10;
+      expect(a.surfaceBelow(px, pz, y + 0.2, hit), isTrue);
+      expect(wallAt(a, Vec3(px, hit.y, pz), radius: 0.2), isNull);
     }
   });
 

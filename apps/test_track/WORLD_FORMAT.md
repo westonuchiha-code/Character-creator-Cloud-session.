@@ -1,38 +1,56 @@
 # The world's files (settled with Duke, 2026-12-29)
 
-What the Room Creator will export for a big outdoor world, and what the game reads. When
-EXPORTS.md gets its own section for this, that one counts.
+What the Room Creator exports for a big outdoor world, and what the game reads of it. The
+exporter's own description, `packages/room_kit/WORLD_FORMAT.md`, counts wherever the two
+differ; this one says what the game does with each part. Both were compared line by line
+with real folders on 2026-12-29 (Town streets, 32 m and 96 m tiles).
 
     <name>.world.json              the map file
     pictures/<hash>.png            every picture, once
     tiles/<col>_<row>.glb          a tile
     tiles/<col>_<row>.<time>.glb   only what that time changes
+    tiles/<col>_<row>.wet.glb      its wet films and puddles, and .wet.<time>.glb (not loaded)
     tiles/<col>_<row>.far.glb      the light version
     tiles/<col>_<row>.far.<time>.glb
+    far/<col>_<row>.glb            a far block (4 x 4 tiles), and .<time>.glb
+    backdrop.glb, sky.glb          once for the world, and their times'
+    pieces.glb                     loose fence and closure pieces (only when there are any)
+    <name>.design.json             the area itself; work/ is the exporter's own, never shipped
 
 - Metres, +Y up, the world's middle at (0,0,0), columns along +X, rows along +Z.
   `tileSize` is 96 by default: read it, never assume it. A tile's own zero is its middle at
-  height 0; it stands at its `at`, unturned. Worlds may grow to about 2 km a side.
+  height 0; it stands at its `at`, unturned. Worlds go from 100 m to 3072 m a side.
 - **Map file:** `{kind: "world", version: 1, name, size: [w, d], tileSize, columns, rows,
   heights: [lo, hi], time, timeOfDay (as an area's extras), pictures: {"<hash>.png": {size,
   bytes}}, tiles: [...], roads: [...], backdrop: {file}, sky: {file}}`.
 - **A tile's entry:** `{id: "2_1", column, row, at: [x, 0, z], box: {min, max} (world
   metres; things may stick out over the edge), file, bytes, triangles, times: {dusk: {file,
-  bytes}, ..., "dawn.lightsoff": {...}}, far: {file, bytes, triangles} (left out when there
-  is none), pictures: [...], streets: [ids], neighbours: {left, right, back, front}}`.
+  bytes}, ..., "dawn.lightsoff": {...}}, far: {file, bytes, triangles, pictures, times} (left
+  out when there is none), weather: {wet: {file, bytes, triangles, pictures, times}} (a tile
+  with a street or a puddle; skipped), pictures: [...], streets: [ids], neighbours: {left, right, back, front}}`.
 - **roads:** one network for the whole world in world metres, shaped as `extras.roads`.
   Lanes run on across tiles; an `open` end is only where a road leaves the world.
 - **A tile** is a .glb like an area's, but its images have a `uri`
   `../pictures/<hash>.png`. Land, roads, lines, rails and water are cut on the edge;
   objects and buildings are whole, only in the tile their middle is in. `terrain_edge` only
-  on the world's outside. Extras as an area's for what is in the tile, in tile metres, plus
-  `tile: {id, column, row}`, without `roads`. Backdrop and sky are once for the world.
+  on the world's outside. Extras as an area's for what is in the tile, in tile metres, with
+  `kind: "worldTile"` and `tile: {id, column, row}`, without `roads`. Backdrop and sky are
+  once for the world.
+- **Joined meshes:** a tile's plain meshes of one material are one node `merged_<n>`
+  (`extras.merged` lists them); the nodes they came from keep name, place, children and
+  extras (`solids` among them) and have `mergedInto` in place of a mesh. The game draws the
+  joined ones and hits the `solids`.
+- **How far a tile reaches** is its `box`, and only that: the game takes the largest from
+  all the `box`es when a world opens and never assumes one tile.
+- **A bridge's `parapets`** (in `roads[].bridges[]`) may be several runs a side, each its
+  own wall. Lists the game does not know (`railRuns`...) are left alone.
 - **Another time's file** is a .glb without nodes; extras `{tile, time, base, lightsOn,
   replace: [{accessor, with}], set: [[jsonPointer, value], ...]}`. `replace`: that accessor
   of the tile takes the data of accessor `with` in this file (nearly always COLOR_0, same
   count and type). `set`: a JSON Pointer into the tile's glTF JSON and its new value; null
   removes the member. Tile + this = that time's full file exactly.
-- **Far tiles** have the same edges, about 5k triangles or less, and times the same way.
+- **Far tiles** have the same edges, about 1,500 triangles (2,000 at most), two draws
+  (`far` and its lit windows), and times the same way.
 - **Pictures of a far tile or a time** (added 2026-12-29): `far` and each entry in `times`
   have a `pictures` list of their own when they use pictures the tile's own list lacks.
 - **skidMarks** (added 2026-12-29): once in the map file, shaped as an area's
@@ -63,7 +81,7 @@ EXPORTS.md gets its own section for this, that one counts.
     not in the tiles (both optional).
   - Positions in a tile's extras and nodes are in the tile's own metres.
   - `times`, `time` and `timeOfDay` are only there when the design has a time set.
-  - `far` may be missing from every tile. `tileSize` varies (the first real sample: 32).
+  - `far` may be missing from an older folder's tiles. `tileSize` varies (32 in one sample).
 - **What the game does with those:** a tile's walls come from its own meshes plus the
   map's `roads[].rails` and `tracks[].barriers`; without `timeOfDay` the clock changes
   nothing; a tile without `far` is kept in full a set distance round the car and the fog
@@ -71,7 +89,7 @@ EXPORTS.md gets its own section for this, that one counts.
   not say what `floor` is (each tile's own `floor` finish decides through `grounds`).
 - **How distance looks in the files (settled 2026-12-29; all of it optional):**
   - Near: the tiles in full.
-  - Farther: `tiles/<c>_<r>.far.glb`, about 300 to 1,500 triangles, one draw plus one for
+  - Farther: `tiles/<c>_<r>.far.glb`, about 1,500 triangles, one draw plus one for
     lit windows, no pictures, colours in the points. Its edge points are exactly the full
     tile's (no gap beside a full tile); its colours are the full tile's average. Time
     files in the same replace/set form.
@@ -81,14 +99,14 @@ EXPORTS.md gets its own section for this, that one counts.
     world metres; its tiles' middle when left out), tiles: [ids], times: {...},
     pictures: [...]}]`.
   - A block shows only while none of its tiles is nearer than the far-tile distance;
-    otherwise its tiles show, all sixteen. The game picks the distances
+    otherwise its tiles show, all sixteen, changed over in one frame. The game picks the distances
     (`WorldBudgets`: `nearRadius`, `farRadius`, `blockRadius`, `noFarRadius`).
-- **Against the exporter's own description** (`packages/room_kit/WORLD_FORMAT.md`, read
-  2026-12-29 with a real folder: Town streets, 32 m tiles, every time): the same in all
-  that the game reads. What that file has and this one lacked: a tile's extras say
-  `kind: "worldTile"` (with `tileSize`, `at`, `size`, `bounds`, `triangles`, `vertices`);
-  the map file also has `look`, `units`, `up`, `forward`. What this file has and that
-  one lacks: `farBlocks` and `far/<c>_<r>.glb`, and a far tile as 300 to 1,500 triangles
-  without pictures (that file still says "a few thousand triangles, pictures from the
-  same folder"). A sample without a time of day set has no `time`, `timeOfDay` or
-  `times` at all: export it with a time (`TIME=day`) to get the other times.
+- **What the exporter's own copy has wrong or leaves out** (read against real folders,
+  2026-12-29; EXPORT_ISSUES.md 27 to 30):
+  - A far tile's and a far block's `pictures`: it says only pictures the tile's list lacks,
+    and that `far` has no picture. In the files each lists three or four pictures by day
+    that nothing drawn there uses (materials `floor`, `walls`, `ceiling`, `glass` left in).
+  - It does not say that a far tile's extras are `kind: "worldFarTile"`, nor that the map
+    has `look`, `units`, `up` and `forward`.
+  - "A tile with no street has none" (a wet file) is so; that a time without a change has no
+    entry in `times` is not said (the game takes the tile as it is then).

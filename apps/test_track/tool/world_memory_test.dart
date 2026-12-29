@@ -15,6 +15,7 @@
 // stands, so HOUR=0 DAY=0 is a drive at night); NOFAR=<metres> is how
 // far tiles without a light version are kept (180: a small world is
 // then all there at once; less, and its tiles come and go).
+// NEAR=<metres> how far tiles are in full; LEGS=<n> how many times across.
 // EVERY=<frames> prints a line every so many frames. CLEAR=<triangles>
 // switches the guard on see-through pieces on (WorldBudgets'
 // clearTriangles, with 3000 draws a frame), to see what they cost.
@@ -62,6 +63,7 @@ void main() {
   const mapFile = String.fromEnvironment('MAP');
   const hour = String.fromEnvironment('HOUR');
   const day = int.fromEnvironment('DAY', defaultValue: 14);
+  const near = int.fromEnvironment('NEAR');
   const noFar = int.fromEnvironment('NOFAR', defaultValue: 180);
 
   test('memory on a long drawn drive', () async {
@@ -75,6 +77,7 @@ void main() {
       gpu: gpu,
       hour: hour.isEmpty ? null : double.parse(hour),
       budgets: WorldBudgets(
+        nearRadius: near == 0 ? defaults.nearRadius : near.toDouble(),
         noFarRadius: noFar.toDouble(),
         clearTriangles: clear < 0 ? defaults.clearTriangles : clear,
         frameDraws: clear < 0 ? defaults.frameDraws : 3000,

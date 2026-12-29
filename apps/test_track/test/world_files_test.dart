@@ -11,6 +11,8 @@ import 'package:test_track/src/exports/glb.dart';
 import 'package:test_track/src/exports/world_files.dart';
 import 'package:test_track/src/exports/world_source.dart';
 import 'package:test_track/src/scene/world/tile_prepare.dart';
+import 'package:test_track/src/world/area.dart';
+import 'package:test_track/src/world/tiled/tiled_world.dart';
 
 import '../tool/standin_world.dart';
 import 'support/standin.dart';
@@ -110,6 +112,44 @@ void main() {
     expect(m.tiles, hasLength(map.tiles.length));
     expect(m.tiles.first.file, map.tiles.first.file);
     expect(m.roads.length, map.roads.length);
+  });
+
+  test('a tile\'s reach is what its box says, over any number of tiles', () {
+    // The longest any reaches is found from the boxes...
+    expect(map.tilesOver, 1);
+    final far = map.tiles.first;
+    expect((far.column, far.row), (0, 0));
+    // ...so one thing two and a half tiles long is waited for wherever
+    // it is.
+    final j = jsonDecode(text) as Json;
+    final box = ((j['tiles']! as List).first as Json)['box']! as Json;
+    final max = box['max']! as List;
+    box['max'] = [far.atX + 50 + 150, max[1], max[2]];
+    final long = WorldMap.parse(jsonEncode(j));
+    expect(long.overhang, closeTo(150, 1));
+    expect(long.tilesOver, 2);
+    expect(long.overCell(0, 0).first.id, far.id);
+    expect(long.overCell(1, 0).map((t) => t.id), contains(far.id));
+    expect(long.overCell(2, 0).map((t) => t.id), contains(far.id));
+    expect(long.overCell(3, 0).map((t) => t.id), isNot(contains(far.id)));
+    expect(map.overCell(2, 0).map((t) => t.id), isNot(contains(far.id)));
+    // Every tile is asked at its own square, first.
+    for (final t in long.tiles) {
+      expect(identical(long.overCell(t.column, t.row).first, t), isTrue);
+    }
+    final here = TiledWorld(long);
+    final area = Area.fromGlb(
+      'empty',
+      GlbFile.parse(_file(long.tiles.first.file)),
+    );
+    for (final t in long.tiles) {
+      if (t.id != far.id) here.add(t, area);
+    }
+    // (Over the far end of the long thing, two tiles off.)
+    expect(here.ready(far.atX + 190, far.atZ), isFalse);
+    expect(here.ready(far.atX + 210, far.atZ), isTrue);
+    here.add(far, area);
+    expect(here.ready(far.atX + 190, far.atZ), isTrue);
   });
 
   test('a wrong version or a broken map file is refused, and says why', () {

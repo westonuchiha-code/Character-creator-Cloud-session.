@@ -183,10 +183,14 @@ drift scoring can.
 `world/area.dart` says it at its top. In short: the land, streets with
 their painted lines, pavements and kerbs, bridge decks and track surfaces
 are ground (more than one at a place: a wheel finds the highest one not
-above it, so a bridge and the road under it both work); guardrails and
-track barriers are walls from the export's own collision lines; bridge
-parapets and piers, the gantry, buildings and objects that do not break
-are walls taken from their meshes; a deck's underside is a ceiling. Steep
+above it, so a bridge and the road under it both work), and so is a ramp to
+jump (`extras.ramps`); guardrails, track barriers and bridge parapets (each
+run of `parapets`, as many a side as there are) are walls from the export's
+own collision lines; buildings and objects that do not break are walls from
+the export's own simple shapes (`solids`: never their meshes, which a
+world's tile joins with others'; one without `solids` stops nothing);
+piers, a deck's sides, the gantry and fences are walls taken from their
+meshes; a deck's underside is a ceiling. Steep
 ground under 0.3 m is a step (a kerb), over it a wall. Things that break
 are listed and are not solid yet.
 
@@ -196,7 +200,8 @@ are listed and are not solid yet.
    background job (`prepareArea`, `prepareCar`). There engine3d's loader
    reads the .glb once for drawing and `Area` / `carSpecOf` once for
    driving. The meshes that stand still are joined, one per material
-   (areas also per 50 m square), and triangles with no area are left out:
+   (areas also per 50 m square, but the sky and the backdrop, which stand all
+   round, whole: the sky follows the camera), and triangles with no area are left out:
    tens of draw calls, the same picture. What breaks in an area
    (`extras.breakables`) keeps a node of its own under its name. Hidden
    nodes (puddles, damage stages, unlit twins of lamps that are not used)
@@ -383,7 +388,9 @@ last tile drops them); its nodes are made, one tile a frame; and its
 meshes are handed to the graphics card by the `Warmer`, `uploadVertices` a
 frame (engine3d sends a mesh the first time it is drawn, so each is first
 drawn tiny and behind the camera). Until the last is there the tile's far
-version, or its far block, stays in its place: there is never a hole.
+version, or its far block, stays in its place: there is never a hole. A
+far block and its tiles are never shown together: all sixteen change over
+in the same frame, once each of them has something to show.
 
 **Ahead of the car.** A tile is wanted in full when it is within
 `nearRadius` of the line from the car to where it will be in `leadSeconds`
@@ -460,7 +467,16 @@ length of it, and of where it will be in `holdSeconds`, has its ground
 their square; a tile wanted in full brings the tiles that reach over it
 (`_Cell.leans`, `pulled`), and near the car it is shown in full only once
 they are on the card too (`WorldStreamer._up`; its light version stands
-in till then). A thing may reach one tile over, not two.
+in till then). A thing may reach any number of tiles over: which
+tiles reach each square is worked out from every `box` as the map opens
+(`WorldMap.overCell`, `tilesOver`), so nothing assumes one.
+
+**What a tile's folder has that is not loaded.** The wet films and puddles
+(`tiles/<id>.wet.glb` and its times, under the tile's `weather.wet`): the
+game has no rain, so nothing asks for them. A game with rain loads one at
+its tile's place as another file, with the same time reader. Meshes joined
+over things (`merged_<n>`) are drawn as any mesh; the nodes they came from
+keep their `solids`, which is all the driving reads of them.
 
 **What the next developer connects.**
 
