@@ -1043,7 +1043,8 @@ Then one category per part:
     two, all at once), Popgun (painted wood and a cork), Beast's head (the
     barrel out between its teeth), Holed shroud, Coils (a lit rod through
     rings), Glowing prongs (two lit blades), Heavy, lit windows, Rocket
-    tube, Two side by side, Long and thin with
+    tube, Four rockets in a box (all fired at once, put in
+    again as one clip), Two side by side, Long and thin with
     a muzzle brake, Heavy with cooling ribs (and a carrying handle; with a
     belt and two legs, a heavy machine gun). **Grip**: Wood panels,
     Rubber, Stubby, Moulded, Curled, inlaid (a round butt, a flower let

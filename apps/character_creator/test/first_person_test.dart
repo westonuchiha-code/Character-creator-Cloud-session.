@@ -217,7 +217,7 @@ void main() {
       }
       // (A launcher and a double barrel made of any of them.)
       for (final (g, id) in [
-        for (final g in guns) ...[(g, 'rocket'), (g, 'twin')],
+        for (final g in guns) ...[(g, 'rocket'), (g, 'rockets'), (g, 'twin')],
       ]) {
         final tube = weaponPartsOf(WeaponSlot.barrel)
             .firstWhere((p) => p.id == id);

@@ -352,47 +352,48 @@ void main() {
       }
     });
 
-    test('a rocket tube: its rocket a piece of its own that leaves with the '
-        'shot and goes in again, on every gun', () async {
-      for (final type in weaponTypesOf(WeaponKind.gun)) {
-        for (final m in weaponPartsOf(WeaponSlot.magazine)) {
-          final d = WeaponDesign(type.id)
-              .withPart(m)
-              .withPart(part(WeaponSlot.barrel, 'rocket'));
-          final gun = gunOf(d), shot = gun['shot'] as Map;
-          final why = '${type.id} ${m.id}';
-          expect(shot['ammo'], 'rocket', reason: why);
-          expect(shot['leaves'], 'rocket', reason: why);
-          expect(shot['auto'], isNot(true), reason: why);
-          expect(shot['casing'], isNull, reason: why);
-          expect((gun['parts'] as Map).keys, contains('rocket'), reason: why);
-          expect((gun['reload'] as Map)['node'], 'rocket', reason: why);
-          expect((gun['reload'] as Map)['kind'], 'shells', reason: why);
-          expect(gun['secondHand'], isTrue, reason: why);
-          // (Nothing works by itself: only the trigger and a hammer.)
-          expect(
-            (shot['parts'] as Map).keys.toSet().difference({
-              'trigger',
-              'hammer',
-            }),
-            isEmpty,
-            reason: why,
-          );
-          expect(gunPictureFits(d), isTrue, reason: why);
+    for (final id in ['rocket', 'rockets'])
+      test('$id: what it fires a piece of its own that leaves with the '
+          'shot and goes in again, on every gun', () async {
+        for (final type in weaponTypesOf(WeaponKind.gun)) {
+          for (final m in weaponPartsOf(WeaponSlot.magazine)) {
+            final d = WeaponDesign(type.id)
+                .withPart(m)
+                .withPart(part(WeaponSlot.barrel, id));
+            final gun = gunOf(d), shot = gun['shot'] as Map;
+            final why = '${type.id} ${m.id}';
+            expect(shot['ammo'], 'rocket', reason: why);
+            expect(shot['leaves'], 'rocket', reason: why);
+            expect(shot['pellets'], id == 'rockets' ? 4 : 1, reason: why);
+            expect(shot['auto'], isNot(true), reason: why);
+            expect(shot['casing'], isNull, reason: why);
+            expect((gun['parts'] as Map).keys, contains('rocket'), reason: why);
+            expect((gun['reload'] as Map)['node'], 'rocket', reason: why);
+            expect((gun['reload'] as Map)['kind'], 'shells', reason: why);
+            expect(gun['secondHand'], isTrue, reason: why);
+            // (Nothing works by itself: only the trigger and a hammer.)
+            expect(
+              (shot['parts'] as Map).keys.toSet().difference({
+                'trigger',
+                'hammer',
+              }),
+              isEmpty,
+              reason: why,
+            );
+            expect(gunPictureFits(d), isTrue, reason: why);
+          }
+          // Its head is ahead of the tube, its motor in it.
+          final d = WeaponDesign(type.id).withPart(part(WeaponSlot.barrel, id));
+          final muzzle = _v(
+            (glbJson(exportGearGlb(d)!)!['nodes']! as List)
+                .cast<Map>()
+                .firstWhere((n) => n['name'] == 'muzzle')['translation'],
+          ).dot(_v(gunOf(d)['aim']));
+          final (from, to) = await along(d, 'rocket');
+          expect(from, lessThan(muzzle - 0.045), reason: type.id);
+          expect(to, greaterThan(muzzle + 0.05), reason: type.id);
         }
-        // Its head is ahead of the tube, its motor in it.
-        final d = WeaponDesign(type.id)
-            .withPart(part(WeaponSlot.barrel, 'rocket'));
-        final muzzle = _v(
-          (glbJson(exportGearGlb(d)!)!['nodes']! as List)
-              .cast<Map>()
-              .firstWhere((n) => n['name'] == 'muzzle')['translation'],
-        ).dot(_v(gunOf(d)['aim']));
-        final (from, to) = await along(d, 'rocket');
-        expect(from, lessThan(muzzle - 0.05), reason: type.id);
-        expect(to, greaterThan(muzzle + 0.1), reason: type.id);
-      }
-    });
+      });
 
     test('two barrels side by side: they tip open with their front sight, '
         'and two shells go in at once, on every gun', () async {

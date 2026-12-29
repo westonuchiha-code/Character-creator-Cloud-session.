@@ -162,7 +162,7 @@ const _tornFlashes = [
 
 /// What a gun of this body, barrel and magazine fires.
 String _gunAmmo(String body, String barrel, String magazine) =>
-    barrel == 'rocket'
+    const {'rocket', 'rockets'}.contains(barrel)
     ? 'rocket'
     : barrel == 'twin'
     ? 'shell'
@@ -257,7 +257,10 @@ GunShot _gunShot(
       flash: const ['gun_flash_wide'],
       flashScale: 1,
       leaves: 'rocket',
-      shot: const ['rocket_shot'],
+      pellets: barrel == 'rockets' ? 4 : 1,
+      shot: barrel == 'rockets'
+          ? const ['rocket_salvo']
+          : const ['rocket_shot'],
       fly: const ['rocket_fly'],
       thickness: 1,
       hits: const {

@@ -327,6 +327,13 @@ const _gunBarrels = <WeaponPart>[
     options: [_gnLength, _gnMaterial],
   ),
   WeaponPart(
+    'rockets',
+    'Four rockets in a box',
+    WeaponSlot.barrel,
+    'rockets',
+    options: [_gnLength, _gnMaterial],
+  ),
+  WeaponPart(
     'holed',
     'Holed shroud',
     WeaponSlot.barrel,
@@ -1294,6 +1301,9 @@ extension _GunBuild on _Builder {
 }
 
 // ---- the guns
+
+/// Two over two: up or down and left or right of the middle.
+const _fourAt = [(1, 1), (1, -1), (-1, 1), (-1, -1)];
 
 /// Where the other parts go on a body, in the gun's space.
 class _GunSeat {
@@ -2524,6 +2534,122 @@ List<(double, double)> _round(double cu, double cv, double r, int n) => [
           });
         });
       });
+    case 'rockets':
+      // (A square box of four tubes on a collar, a small rocket in each:
+      // all four, clipped together, are one piece of its own. They leave
+      // together and are put in together.)
+      final back = from + 0.02;
+      muzzle = back + 0.105 + 0.03 * long;
+      second = kind == 'hull'
+          ? _g(0.205, 0.058)
+          : _g(from + 0.055, line - 0.0345);
+      made(WeaponSlot.barrel, () {
+        b.tube(from, back + 0.002, line, 0.0145, _metal, joined: true, (g) {
+          steel(g);
+          g.seam([(from + 0.006, 0), (from + 0.006, 1)], dark: 0.4);
+        });
+        const wide = 0.0335;
+        final box = [
+          (back, line - wide),
+          (muzzle, line - wide),
+          (muzzle, line + wide),
+          (back, line + wide),
+        ];
+        b.slab(box, wide, _main, bevel: 0.0045, uses: const [_second], (g) {
+          g
+            ..fill(_main, _Finish.core, gain: 0.9)
+            ..light(1.15, 0.68)
+            ..fill(
+              _second,
+              _Finish.core,
+              gain: 0.8,
+              where: (u, v) => u > muzzle - 0.026 && u < muzzle - 0.014,
+            )
+            ..seam([(back + 0.012, -1), (back + 0.012, 1)], dark: 0.4)
+            ..seam([(back + 0.02, line), (muzzle - 0.03, line)], dark: 0.4);
+          for (final u in [back + 0.006, muzzle - 0.006]) {
+            for (final v in [line - 0.022, line + 0.022]) {
+              g.screw(u, v, 0.0028);
+            }
+          }
+          g
+            ..wear(box, wear)
+            ..damage(hurt, 67);
+        });
+        for (final (dv, dx) in _fourAt) {
+          final off = _g(0, dv * 0.0158, dx * 0.0158);
+          b.with_(warp: (p) => p + off, () {
+            b.tube(
+              muzzle - 0.002,
+              muzzle + 0.005,
+              line,
+              0.0145,
+              _metal,
+              steel,
+              mouth: true,
+            );
+          });
+        }
+      });
+      muzzle += 0.005;
+      b.tagged(WeaponSlot.barrel, role: 'rocket', () {
+        pivots['rocket'] = _g(muzzle, line);
+        void shell(_GunPanel g) => g
+          ..fill(_second, _Finish.core, gain: 0.75)
+          ..light(1.18, 0.62);
+        for (final (dv, dx) in _fourAt) {
+          final off = _g(0, dv * 0.0158, dx * 0.0158);
+          b.with_(warp: (p) => p + off, () {
+            b
+              ..tube(
+                muzzle - 0.05,
+                muzzle + 0.022,
+                line,
+                0.0098,
+                _metal,
+                joined: true,
+                tail: true,
+                uses: const [_gem],
+                (g) {
+                  steel(g);
+                  g.fill(
+                    _gem,
+                    _Finish.core,
+                    gain: 0.7,
+                    where: (u, v) => u > muzzle + 0.012,
+                  );
+                },
+              )
+              ..tube(
+                muzzle + 0.022,
+                muzzle + 0.036,
+                line,
+                0.0118,
+                _second,
+                joined: true,
+                tail: true,
+                shell,
+              )
+              ..tube(
+                muzzle + 0.036,
+                muzzle + 0.056,
+                line,
+                0.0118,
+                _second,
+                r2: 0.003,
+                shell,
+              );
+          });
+        }
+        // (The clip that holds them.)
+        final clip = [
+          (muzzle + 0.003, line - 0.008),
+          (muzzle + 0.01, line - 0.008),
+          (muzzle + 0.01, line + 0.008),
+          (muzzle + 0.003, line + 0.008),
+        ];
+        b.slab(clip, 0.008, _metal, bevel: 0.001, steel);
+      });
     case 'twin':
       // (Two shotgun barrels side by side with a rib between them and a
       // wooden piece under for the hand: all of it tips down at the
@@ -3603,6 +3729,7 @@ List<(double, double)> _round(double cu, double cv, double r, int n) => [
                 'lit',
                 'rocket',
                 'twin',
+                'rockets',
                 'brake',
                 'ribbed',
               }.contains(barrelId));
@@ -3795,6 +3922,7 @@ List<(double, double)> _round(double cu, double cv, double r, int n) => [
                   'holed',
                   'lit',
                   'twin',
+                  'rockets',
                   'brake',
                   'ribbed',
                   'rocket',
@@ -3808,6 +3936,7 @@ List<(double, double)> _round(double cu, double cv, double r, int n) => [
                               'lit': 0.022,
                               'rocket': 0.024,
                               'twin': 0.013,
+                              'rockets': 0.0335,
                               'brake': 0.0125,
                               'ribbed': 0.0145,
                             }[part(WeaponSlot.barrel).id] ??
@@ -3861,6 +3990,7 @@ List<(double, double)> _round(double cu, double cv, double r, int n) => [
     'fan' => (from + 0.008, line - 0.0165, 0.002),
     'lit' => (from, line - 0.0255, 0.001),
     'twin' => (from + 0.012, line - 0.0235, 0.001),
+    'rockets' => (from + 0.03, line - 0.0345, 0.001),
     'brake' => (from, line - 0.0245, 0.001),
     'ribbed' => (from + 0.012, line - 0.0215, 0.001),
     'rocket' => (from + 0.012, line - 0.0265, 0.001),
@@ -3931,6 +4061,7 @@ List<(double, double)> _round(double cu, double cv, double r, int n) => [
         'lit' => (from + 0.05, line - 0.0245),
         'rocket' => (from + 0.075, line - 0.0225),
         'twin' => (from + 0.06, line - 0.0215),
+        'rockets' => (from + 0.06, line - 0.0335),
         'brake' => (from + 0.06, line - 0.0225),
         'ribbed' => (from + 0.055, line - 0.0205),
         'prongs' => (from + 0.02, line - 0.031),
@@ -4200,7 +4331,7 @@ List<(double, double)> _round(double cu, double cv, double r, int n) => [
         'muzzle': ['gun_flash_split', 'gun_flash_jets'],
         'tracer': ['tracer_shot'],
       },
-      'rocket' => const {
+      'rocket' || 'rockets' => const {
         'muzzle': ['gun_flash_wide'],
         'tracer': ['rocket_fly', 'rocket_shot'],
       },

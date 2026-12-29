@@ -5358,7 +5358,9 @@ own, `rocket`. `shot.leaves` names it: hide it when the shot goes off (send
 `tracer.fly` or a copy of the node on from `muzzle`), and show it again when
 it is loaded. The clips' `gun.things` say when it is seen: until the shot in
 `gunFire`, not at all in `gunEmpty`, and from the belt to the tube's mouth
-in `gunReloadShell`, played once. The hits are `blast_medium`; how far it
+in `gunReloadShell`, played once. Four rockets in a box are the
+same, all four in the one node: `shot.pellets` is 4 and `tracer.shot` is
+`rocket_salvo`. The hits are `blast_medium`; how far it
 flies and what the blast does are the game's.
 
 **Two barrels side by side** fire a `shell` each and then are loaded: the part
