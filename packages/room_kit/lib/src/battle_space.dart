@@ -6,7 +6,7 @@ library;
 
 import 'dart:math' as math;
 
-import 'build.dart' show roomClearanceOk;
+import 'build.dart' show buildingsNear, roomClearanceOk;
 import 'catalogue.dart';
 import 'design.dart';
 import 'rules.dart';
@@ -160,7 +160,8 @@ class BattleSpace {
         if (to > y + 0.15 && from < y + tall) return false;
       }
     }
-    for (final b in d.outdoor ? d.buildings : const <AreaBuilding>[]) {
+    for (final b
+        in d.outdoor ? buildingsNear(d, x, z) : const <AreaBuilding>[]) {
       if (buildingInside(d, b, x, z) > -room) return false;
     }
     if (d.waters.isNotEmpty && waterEdge(d, x, z).$1 < room) return false;
@@ -222,7 +223,7 @@ class BattleSpace {
       if (to > y + 0.15 && from < y + 2) return true;
     }
     return waterSurfaceAt(d, x, z) != null ||
-        d.buildings.any((b) => buildingInside(d, b, x, z) > -0.2);
+        buildingsNear(d, x, z).any((b) => buildingInside(d, b, x, z) > -0.2);
   }
 
   /// Whether the air at ([x], [y], [z]) is free: over the ground and
@@ -242,7 +243,8 @@ class BattleSpace {
     for (final (from, to) in _cells[c] ?? const <(double, double)>[]) {
       if (y > from - wide && y < to + wide) return false;
     }
-    for (final b in d.outdoor ? d.buildings : const <AreaBuilding>[]) {
+    for (final b
+        in d.outdoor ? buildingsNear(d, x, z) : const <AreaBuilding>[]) {
       if (buildingInside(d, b, x, z) > 0) return false;
     }
     if (d.outdoor || !d.rough) return true;
