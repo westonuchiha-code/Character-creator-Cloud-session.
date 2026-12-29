@@ -2273,8 +2273,13 @@ Categories: **Room, Terrain, Openings, Objects, Buildings, Surroundings, Place, 
 
 ### Room
 
-- **Width, Depth**: from 3 m up to 40 m indoors, up to 100 m outdoors
-  (half-metre steps).
+- **Width, Depth**: from 3 m up to 40 m indoors, up to 3072 m (32 of
+  a world's 96 m tiles) outdoors (half-metre steps). Up to 100 m a side is
+  one area; bigger is a world, and may hold more of everything (streets,
+  buildings, objects...) the more ground it has. The 3D view still builds
+  the whole area after every change, so past a few hundred metres it is
+  slow here: a world that size is best made by a script and exported in
+  tiles.
 - **Height** (indoors): 2.2 m to 8 m.
 - **Look**: Normal or Realistic, for the whole room or area, indoors or
   out. **Normal** is the bright painted look every room was made in.
@@ -3546,7 +3551,11 @@ door, gets level ground in front of it, dug or built up. Streets and paths keep
 their own grade. Where the land bends faster than its 1 m squares (round
 a pad's edge, between two houses at very different heights) it is drawn
 in finer pieces, down to a quarter metre, and anything placed or walking
-on the land stands exactly on the land drawn, between the squares too. The land under a building is cut away, and each
+on the land stands exactly on the land drawn, between the squares too. In an area past 100 m a
+side the land is drawn in 2 m pieces instead of 1 m where that is within
+2.5 cm of its shape and at least 5 m from any road, paved path or lot; by
+roads, buildings, levels, water and the area's edge it keeps every metre.
+What is drawn is what is stood and driven on. The land under a building is cut away, and each
 building carries its own ground floor over exactly that cut, with a
 skirt down to the land beside it (between a terraced row's houses: the
 step), so if a game hides or swaps a building, the ground is still

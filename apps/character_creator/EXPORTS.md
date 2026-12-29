@@ -6074,9 +6074,9 @@ Room Creator's Load screen). `packages/room_kit/samples/` has ten
 
 | Key | Value |
 |-----|-------|
-| `kind`, `version` | `room`, 5 (older versions still load: see below) |
+| `kind`, `version` | `room`, 5 (older versions still load: see below); 6 for an outdoor area past 100 m a side (see Worlds) |
 | `name` | the room's name |
-| `width`, `depth` | the grid's size in cells (indoors 6-80: up to 40 m; outdoors 6-200: up to 100 m) |
+| `width`, `depth` | the grid's size in cells (indoors 6-80: up to 40 m; outdoors 6-6144: up to 3072 m; past 200, 100 m, see Worlds) |
 | `cell` | metres a cell (0.5) |
 | `height` | wall height in metres (2.2-8.0) |
 | `floor`, `walls`, `ceiling` | finish ids (room_kit's `roomFinishes`; outdoors `walls` is the fence's look) |
@@ -6116,7 +6116,7 @@ most.
   reaches on over the corner's square, at an inside corner it stops
   short of it, so walls never overlap. Openings and wall things go on
   any run.
-- **Big spaces.** Up to 80 × 80 cells (40 m) indoors, 200 × 200 (100 m)
+- **Big spaces.** Up to 80 × 80 cells (40 m) indoors, 200 × 200 (100 m; bigger: Worlds)
   outdoors. Floors, ceilings and
   walls are cut in coarser triangles over 12 m (1 m, then 2 m) so a hall
   costs about what a room does; the object budget grows with the floor.
@@ -6465,6 +6465,38 @@ it (its node's translation is where it hangs).
 
 The terrain's meshes carry per-triangle sort offsets (1 m into the
 ground) for renderers without a depth buffer; a glTF reader ignores them.
+
+### Worlds: outdoor areas past 100 m a side (version 6)
+
+An outdoor area may be up to 6144 cells (3072 m) a side: 32 of the 96 m
+tiles a world is exported in (`packages/room_kit/WORLD_FORMAT.md`). Up to
+200 cells (100 m) a side nothing is different: same limits, same file.
+Past that:
+
+- **More of everything.** The most streets, buildings, objects and so on
+  given in this document are a 100 m area's; a bigger one may hold as many
+  times more as it has more ground, and a street, river or path may be as
+  many times longer as its longer side is (`AreaLimits`,
+  `packages/room_kit/lib/src/limits.dart`; `design.limits`).
+- **Higher land.** From -50 to 250 m (a 100 m area: -10 to 30 m).
+- **Packed.** `terrain` has `packed: "zlib"`: `heights` and `paint` are the
+  numbers of the table above, deflated (zlib) and in base64. `paint` is the
+  bytes themselves. `heights` first holds each point as its step from a
+  guess: left + back - back left (first row: the left one, first column:
+  the back one, the first point: 0), wrapped to 16 bits and folded
+  (0, -1, 1, -2, 2... are 0, 1, 2, 3, 4...), all the low bytes and then
+  all the high ones (`packages/room_kit/lib/src/packed.dart` packs and
+  unpacks). A `plan` is packed the same way as `paint`.
+- **Lighter land.** Where a 2 m square of land is within 2.5 cm of its own
+  points and at least 5 m from any road, paved path or lot, it is drawn as
+  two triangles instead of eight. By roads, buildings, levels, water and
+  the area's edge every metre is kept. Neighbours share their points, so
+  there is no crack and no step.
+- **What is drawn is what is driven on.** For physics use the triangles of
+  the land's own nodes (`floor`, `ground_...`, `terrain_...`) and the
+  streets', not `design.terrain`: the design's heights are the land before
+  roads, buildings and water are dug into it. room_kit's `groundHeight`
+  gives the height drawn (a test holds them together).
 
 The ready-made outdoor area **Meadow hollow** (room_kit's
 `meadowHollowSample`, `samples/meadow_hollow.room.json`) is a full

@@ -820,10 +820,10 @@ class RoomDesign {
   /// Metres a cell.
   static const cell = 0.5;
 
-  /// Room sizes in cells (80: 40 m, a mall's hall; outdoors 4032:
-  /// 2016 m, a whole world, 21 of its export's 96 m tiles), and heights
+  /// Room sizes in cells (80: 40 m, a mall's hall; outdoors 6144:
+  /// 3072 m, a whole world, 32 of its export's 96 m tiles), and heights
   /// in metres (8 m: an atrium with a mezzanine).
-  static const minSize = 6, maxSize = 80, maxOutdoorSize = 4032;
+  static const minSize = 6, maxSize = 80, maxOutdoorSize = 6144;
 
   /// An outdoor area up to this many cells a side (100 m: a park or a few
   /// streets) is one area; bigger, it is a world: its [limits] grow with

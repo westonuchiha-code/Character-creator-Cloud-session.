@@ -43,7 +43,7 @@ void main() {
     expect(town.limits.streetPieces, RoomStreet.maxPieces * 5);
     final world = area(RoomDesign.maxOutdoorSize, RoomDesign.maxOutdoorSize);
     expect(world.objectCap, greaterThan(30000));
-    expect(world.widthM, 2016);
+    expect(world.widthM, 3072);
     // (A whole number of the world files' 96 m tiles.)
     expect(world.widthM % 96, 0);
   });
