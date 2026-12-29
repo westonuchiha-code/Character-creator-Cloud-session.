@@ -26,6 +26,7 @@ import 'lab_props.dart';
 import 'rail_props.dart';
 import 'road_signs.dart';
 import 'shore_props.dart';
+import 'school_props.dart' show schoolObjects;
 import 'inn_props.dart';
 import 'tavern_props.dart';
 import 'town_square_props.dart';
@@ -400,7 +401,15 @@ class RoomTags {
     this.afloat,
     this.breaks,
     this.sign,
+    this.ladder,
+    this.effect,
   });
+
+  /// How it is climbed (a ladder: [LadderTag]).
+  final LadderTag? ladder;
+
+  /// The effect that plays round it while it is on ([EffectTag]).
+  final EffectTag? effect;
 
   /// The road signs it can show, one a look ([RoadSignTag]).
   final RoadSignTag? sign;
@@ -520,6 +529,8 @@ class RoomTags {
     if (afloat != null) 'afloat',
     if (breaks != null) 'breaks',
     if (sign != null) 'sign',
+    if (ladder != null) 'ladder',
+    if (effect != null) 'effect',
   ];
 
   /// The flags it is drawn by and what a new one starts with: `on`
@@ -553,6 +564,8 @@ class RoomTags {
     if (afloat != null) 'afloat': {'draft': afloat},
     if (breaks != null) 'breaks': breaks!.toJson(),
     if (sign != null) 'sign': sign!.toJson(),
+    if (ladder != null) 'ladder': ladder!.toJson(),
+    if (effect != null) 'effect': effect!.toJson(),
   };
 }
 
@@ -569,6 +582,76 @@ class RoadSignTag {
     'region': region,
     'kind': kind,
     'signs': signs,
+  };
+}
+
+/// A ladder to climb (object space, metres): where its rails stand
+/// ([foot]) and end ([top]), the [first] rung's height, the [step] from
+/// one to the next and how many [rungs]; [rolls]: the axis it rolls along
+/// on its wheels (null: it stands still). Who climbs it, how fast and how
+/// far it rolls are the game's.
+class LadderTag {
+  const LadderTag({
+    required this.foot,
+    required this.top,
+    required this.first,
+    required this.step,
+    required this.rungs,
+    this.rolls,
+  });
+  final (double, double, double) foot, top;
+  final double first, step;
+  final int rungs;
+  final String? rolls;
+
+  Map<String, Object?> toJson() => {
+    'foot': [foot.$1, foot.$2, foot.$3],
+    'top': [top.$1, top.$2, top.$3],
+    'first': first,
+    'step': step,
+    'rungs': rungs,
+    'rolls': ?rolls,
+  };
+}
+
+/// The sparks round a spell ring [across] metres wide, for a game to start
+/// when it is turned on and stop when it is turned off: the Effects
+/// screen's `cast_circle_rise` (a few sparks rising over half a metre of a
+/// ring), one at each of [spots], each starting at another frame.
+class EffectTag {
+  const EffectTag(this.across);
+  final double across;
+
+  static const id = 'cast_circle_rise', frames = 12;
+
+  /// Where each stands (object space) and the frame it starts at.
+  List<((double, double, double), int)> get spots {
+    final r = across / 2 - 0.05;
+    final n = math.max(6, (2 * math.pi * r / 0.55).round());
+    return [
+      for (var i = 0; i < n; i++)
+        (
+          (
+            _r4(r * math.sin(i / n * 2 * math.pi)),
+            0.01,
+            _r4(r * math.cos(i / n * 2 * math.pi)),
+          ),
+          i * 5 % frames,
+        ),
+    ];
+  }
+
+  Map<String, Object?> toJson() => {
+    'effect': id,
+    'while': 'on',
+    'loop': true,
+    'spots': [
+      for (final ((x, y, z), frame) in spots)
+        {
+          'at': [x, y, z],
+          'frame': frame,
+        },
+    ],
   };
 }
 
@@ -1367,6 +1450,8 @@ final roomObjects = <RoomObjectType>[
   ...railObjects,
   ...labObjects,
   ...innObjects,
+  // A school's and a library's (blackboards, desks, bookcases, spell rings).
+  ...schoolObjects,
   ...workshopObjects,
   // A shooting range's.
   ...rangeObjects,

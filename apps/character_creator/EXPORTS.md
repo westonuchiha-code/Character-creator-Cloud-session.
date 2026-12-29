@@ -6684,6 +6684,50 @@ Seven more in the same file, for a dungeon (`avWallTorch`, `avLantern`,
 - `avWarnPosts` and `avHut` are scenery. The hut is a shell: its
   doorway (0.6 x 1.4 m, on +z) is a dark face, not an opening.
 
+School and library pieces (`school_props.dart`, group `School`;
+checked by `packages/room_kit/test/school_test.dart`), sixteen, each in
+five colourways:
+
+- `scBoardWall` (on the wall, 2.2 x 1.1 m of slate) and `scBoardStand`
+  (on a frame, 1.3 x 0.9 m): four pictures, as every changeable picture
+  (`alt`, `look`): wiped clean, chalk drawings, rune writing, a star
+  chart. No words: squiggles and our own runes.
+- `scLectern` (with or without an open book; its speaker stands on -z)
+  and `scTeacherDesk` (a surface at 0.784 m; its left top drawer is a
+  container that slides out on -z, the teacher's side).
+- `scPupilDesk` and `scPupilDesk2` (for two): desk and bench in one, a
+  surface at 0.74 m, a seat for each pupil in `logic.seats`, facing +z.
+  Turn them round (`turn` 2) to face a board on the back wall.
+- `scBookcase`: exactly 1 m wide and 2.4 m high, so a row of them stands
+  with no gap, its brass rail running on along the row. Full, empty, other
+  books, or scrolls, jars and books.
+- `scLadder`: in the cells in front of a bookcase it hangs on that rail.
+  `logic.ladder` is what a game needs to climb and roll it: `foot` and
+  `top` (where its rails stand and end), the `first` rung's height, the
+  `step` between them, how many `rungs`, and `rolls` (`x`: the axis it
+  rolls along). All in the object's own space, metres. How it is climbed,
+  how fast, and how far along it rolls are the game's.
+- `scFrameSquare`, `scFrameTall`, `scFrameWide`, `scFrameRound`: framed
+  pictures, four in each (items, people, landscapes, monsters, all from
+  our own creators). For a game's own picture, swap that material's
+  texture: 48 x 48, 54 x 72, 112 x 63 and 48 x 48 dots.
+- `scRingS`, `scRingM`, `scRingL`, `scRingXL`: spell rings 1.5, 2.5, 4
+  and 6 m across, flat on the floor and walked over like a rug; four
+  signs (star, record, sun and moon, bolts). States `off` and `on`: the
+  whole ring is a glow part (`<id>_glow` lit, `<id>_glow_off` dark), with
+  `logic.light`. `logic.effect` is its sparks, for a game to start and
+  stop:
+
+  ```json
+  "effect": {"effect": "cast_circle_rise", "while": "on", "loop": true,
+             "spots": [{"at": [0, 0.01, 0.7], "frame": 0}, ...]}
+  ```
+
+  Play that effect (the Effects screen's, exported there with its tints)
+  upright at each of `spots` (the object's own space, metres), each
+  starting at its `frame`, for as long as the ring is in the state
+  `while`. A game that wants no sparks leaves them out.
+
 Bar pieces (`tavern_props.dart`, group `Bar`; checked with the two sets
 below and the ready-made rooms by
 `packages/room_kit/test/jrpg_rooms_test.dart`):

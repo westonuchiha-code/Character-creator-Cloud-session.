@@ -3284,6 +3284,24 @@ locks. A small room takes 8 doors and windows; a big one up to 32.
   **Quilted sofa**, **Inn bed** (a flowered cover), **Bedside table**
   and **Round table with a cloth** (things can stand on both),
   **Glass-front cabinet** (see-through panes) and **Folding screen**.
+- **School pieces** (group **School**), each with four more colourways:
+  - **Blackboard** for the wall and **Blackboard on a frame**: wiped
+    clean, **Chalk drawings**, **Rune writing** or a **Star chart**.
+  - **Lectern** (add an **Open book**), **Teacher's desk** (a drawer
+    opens), **Pupil's desk and seat** and **Pupils' desk and bench for
+    two** (people sit at them; things can stand on all three desks).
+    Turn the pupils' desks round to face a board on the back wall.
+  - **Library bookcase**: full, **Empty**, **Other books** or **Scrolls,
+    jars and books**. Put them side by side: they join up with no gap and
+    the brass rail runs on. **Rolling library ladder**: put it right in
+    front of a bookcase and it hangs on that rail.
+  - **Framed picture, small** (items), **Framed portrait**, **Framed
+    landscape** and **Framed picture, round** (monsters), four pictures
+    each.
+  - **Spell ring** in four sizes, 1.5 to 6 m: a star, or swap it for a **Record**,
+    **Sun and moon** or **Bolts**. It lies flat, so people walk over it;
+    turn it on to make it glow. In a game sparks can rise round its edge
+    while it is on (EXPORTS.md).
 - **Workshop pieces** (group **Workshop**): **Vehicle bay marking**
   (floor paint for a 4 x 7 m bay, lies under things), **Bay plate** (a
   blank plate on a stand for a game's own number), **Fuel pump** (a

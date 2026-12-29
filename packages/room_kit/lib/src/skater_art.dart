@@ -31,6 +31,7 @@ import 'vape_pack_art.dart' show vapePackTextures;
 import 'vape_wands.dart' show vapeWandTextures;
 import 'bakery_art.dart' show bakeryTextures;
 import 'nature_art.dart' show natureTextures;
+import 'school_art.dart' show schoolTextures;
 import 'night_art.dart' show nightTextures;
 import 'shadow_art.dart' show shadowTextures;
 import 'tobacco_art.dart' show tobaccoTextures;
@@ -413,6 +414,7 @@ final Map<String, RoomTexture> roomTextures = {
   ...officeTextures,
   // The outdoor plants' and rocks' (nature_art.dart).
   ...natureTextures,
+  ...schoolTextures,
   // (The scrapyard's heaps: street_objects.dart.)
   ...scrapTextures,
   // The lit windows' rooms (night_art.dart).
