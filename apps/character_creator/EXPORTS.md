@@ -7564,11 +7564,11 @@ with a controller.
 | Objects | one node each (`obj_<id>`) placed and turned, `extras`: `object` (type), `id`, `label`, `cell`, `footprint`, `turn`, `standsOn`, `tags`, `logic` (each tag in full, object space: a light's `glow` point, `colour`, `range`; a seat's `spots` with `at` and `facing`; a surface's `top`; a container's moving `part`; a trigger's `kind` and `when: use`; a readable's `kind`; what breaks: `breaks` `{kind, speed, blast}`, see Track kit), `state` (its value), `states` (the values it can take), `flags`, `links` (each `{target, action, node}`: `node` is the target's node name, `obj_<id>` or `door_<id>`), `contents` (on everything that holds things, `[]` when empty), `text` |
 | Items | an Item Creator item in the room: `obj_<id>` as above, `extras`: `object: 'item'`, `id`, `label` (the item's name), `family`, `cell`, `footprint`, `turn`, `standsOn`, `tags` (`[]`), `item` (its whole design: the Item Creator loads it back), `game` (what a game needs of it, as in the item's own `.item.json`: a chest's `lid` node, pivot, axis and angles, its `lock`, `loot` spot and room, `points`...; points in the item's own space) and `itemOrigin` ([x, y, z]: where the item's own origin sits in this node, so `game` points + `itemOrigin` = node space); its pieces (a chest's lid turned as its state shows) are child nodes named as in the item's own .glb, standing on the object's feet, the middle of their box over the node, facing +Z before its `turn`; materials `item.<how>:<id>` (`how`: `solid`, `body`, `liquid`, `smoke`, `gem`; see-through ones blended as in the item's .glb, frosted plastic at 0.7, with the same `extras.clear`: `tint`, `cover`, `edge`, `shine`, and `glow` when it glows) on one picture `item:<id>` (256 px × the look's scale, its light already in `COLOR_0`) |
 | Shared lists | meshes that are copies of each other (every tyre of a stack) point at the same `accessors`: a list equal byte for byte is in the file once. Each mesh and node is still its own; a game that changes a mesh's vertices or colours in place copies that list first (`packages/room_kit/test/shared_lists_test.dart`) |
-| Moving parts | child nodes on their pivots (`<id>_lid`, `_doors`, `_drawer`), `extras`: `moves`, and `openAngle` + `axis` or `slide`; a ride's parts nest in the part they ride on (see Rides) |
+| Moving parts | child nodes on their pivots (`<id>_lid`, `_doors`, `_drawer`), `extras`: `moves`, `pivot`, and `openAngle` + `axis` or `slide`; one that opens stands as its object's `state` says, and it and what it opens out of are whole in the file, so a game opens and shuts it whichever way it was saved (from `pivot`, not from where the node now is); a ride's parts nest in the part they ride on (see Rides) |
 | Doors | `door_<id>` on its hinge, `extras`: `opening`, `tags: ['door']`, `state` (`closed`, `open`, `locked`; a shutter `half` too), `states`, `flags` (`{open}`; a shutter `{lift}`), `door: {width, height, swing, hinge, openAngle, axis}` |
 | Tracks | `track_<id>` (a group) holding `track_<id>_surface_<material>` (flat, layer -1) and `track_<id>_surface_raised_<material>` (ramps, banks, jumps: layer 0), `track_<id>_paint...` (kerbs, edge lines: laid in the surface, `inRoad: true`, see Streets), `track_<id>_lines` (start/finish line and grid boxes, layer -1), `track_<id>_boost_<piece>` (the pads, unlit `glow`), `track_<id>_barriers_<material>` (a guardrail's and a concrete wall's lengths mitred where they meet: no gap on a curve; the rail's steel tile runs on along it, a quarter metre a repeat) and `track_<id>_gantry`; each `extras`: `track`, `trackPart`. The game data is in the file extras `tracks` (see Track kit) |
 | Layers | a node drawn under the rest has `extras.layer` (-2 the terrain, -1 what lies flat on it: floor, streets, flat track): a reader that draws without a depth buffer (or with ground nudged back, as engine3d's loader does from it) keeps the ground's order as the Creator does |
-| Materials | unlit, the light baked into `COLOR_0` (linear, 16 bits a channel: `UNSIGNED_SHORT`, normalized, so dark colours keep their steps; the Room Creator's own light: ambient plus the sun's colour as much as a face turns to the sun, `roomSunDirection`; indoors `roomAmbient` and `roomSunColour`, outdoors the light under its sky, as the root's `extras.light` says: dimmer and cooler at dusk and night; outdoors at dusk and night also the pools of the lights that are on (street lamps, lantern posts, any object with a light: its `glow` point, `colour`, `range`, as the Creator's renderer lights round it, weighted by how much night it is, none in the day, and not on the light's own object, which switches with it; listed in the file extras `lightPools`); glow parts lit up unbaked, their dark copies baked, see Glow): `floor`, `walls`, `ceiling` (32 px PNG textures, repeating, filtered as the look says), `shell`, `objects`, `glow`, `glass` (blended); per object texture `tex:<id>`, and for glow parts `glow:<id>` / `dim:<id>` (and `dim`): the same picture, named `tex:<id>` once in `images` |
+| Materials | unlit, the light baked into `COLOR_0` (linear, 16 bits a channel: `UNSIGNED_SHORT`, normalized, so dark colours keep their steps; the Room Creator's own light: ambient plus the sun's colour as much as a face turns to the sun, `roomSunDirection`, as it stands in the room, its object turned any way (`packages/room_kit/test/turned_light_test.dart`); indoors `roomAmbient` and `roomSunColour`, outdoors the light under its sky, as the root's `extras.light` says: dimmer and cooler at dusk and night; outdoors at dusk and night also the pools of the lights that are on (street lamps, lantern posts, any object with a light: its `glow` point, `colour`, `range`, as the Creator's renderer lights round it, weighted by how much night it is, none in the day, and not on the light's own object, which switches with it; listed in the file extras `lightPools`); glow parts lit up unbaked, their dark copies baked, see Glow): `floor`, `walls`, `ceiling` (32 px PNG textures, repeating, filtered as the look says), `shell`, `objects`, `glow`, `glass` (blended); per object texture `tex:<id>`, and for glow parts `glow:<id>` / `dim:<id>` (and `dim`): the same picture, named `tex:<id>` once in `images` |
 | States | see "Room object states" below: every look's parts, glow parts with both materials, `extras.switch` on the object |
 
 File extras: `room`, `kind` (`room`), `look`, `units`, `up`, `forward`, `width`, `depth`,
@@ -8082,8 +8082,8 @@ wall 0.76 m at its narrowest). Every body fits as it comes (the tallest,
 on its `pivot` (object space, metres). Its `extras`: `moves` (its name
 without the id), `pivot`, then `axis` and `openAngle` (radians) if it turns
 or `slide` (`[x, y, z]` metres) if it slides, each the whole travel, and
-`at`: where along that travel each state is (0 as built, 1 the whole
-travel).
+`at`: where along that travel each state is (0 at its `pivot`, unturned, 1
+the whole travel).
 
 | `object` | `pivot` | Whole travel | `at` | Other keys |
 |----------|---------|--------------|------|------------|
@@ -8094,7 +8094,7 @@ travel).
 | `dwPortcullis` | `[0, 0, 0]` | `slide` `[0, 2.1, 0]`: up through its lintel, clear of the way | `closed` 0, `open` 1 | |
 | `dwCellDoor` | `[-0.5, 0, 0]` | `openAngle` -1.6, `axis` y: out toward +Z on its left hinges | `closed` 0, `open` 1, `locked` 0 | |
 | `dwStoneDoor` | `[0, 0, 0]` | `slide` `[0, -2.06, 0]`: down into the floor | `closed` 0, `open` 1 | |
-| `dwHatch` | `[0, 0.07, -0.36]` | `openAngle` -1.75, `axis` x: the lid's front edge lifts, up and over its back hinge | `closed` 0, `open` 1 | `climb: 'down'` |
+| `dwHatch` | `[0, 0.082, -0.36]` | `openAngle` -1.75, `axis` x: the lid's front edge lifts, up and over its back hinge | `closed` 0, `open` 1 | `climb: 'down'` |
 | `dwPlatform` | `[0, 0.2, 0]` | `slide` `[0, 2, 0]` | `low` 0, `high` 1 | `carries: true`, `any: 'a game may slide it any way'` |
 | `dwSpikes` | `[0, 0, 0]` | `slide` `[0, -0.5, 0]` | `up` 0, `down` 1 | `hazard: 'spikes'` |
 | `dwBlade` | `[0, 2.38, 0.22]` | `openAngle` 0.95, `axis` z: from hanging straight to one end of its swing | `still` 0, `swinging` 1 | `hazard: 'blade'`, `swings: 'both ways from the middle'` |
@@ -8103,9 +8103,19 @@ travel).
 | `dwCage` | `[0, -0.04, 0]` | `slide` `[0, -0.9, 0]`: let down on its chain | `up` 0, `down` 1 | `holds: 'a prisoner or a prize'` |
 | `dwWinch` | `[0, 0.55, 0]` | `openAngle` 6.2832, `axis` x: one whole turn | `stopped` 0, `turning` 1 | `turns: 'on and on'` |
 
-**A moving part is in the file as built, whatever `state` the object is in.**
-The Room Creator does not move it either: a portcullis set to `open` says
-`state: 'open'` and its gate still stands shut. The game poses it, on
+**A gate, a door or a hatch is in the file as its `state` says**
+(`dwPortcullis`, `dwCellDoor`, `dwStoneDoor`, `dwHatch`): one set to `open`
+stands open in the Room Creator and in the `.glb`, its node already moved
+or turned. `pivot`, `slide`, `axis` and `openAngle` are always those from
+shut, so pose it from `pivot` as below, never from where the node now is:
+the same code opens and shuts it whichever way it was saved. It and its
+frame are whole in the file, no face left out where one covers the other
+(checked by `packages/room_kit/test/open_state_test.dart`). The light in its
+`COLOR_0` is that of the state it was saved in.
+
+**The other moving parts are in the file at 0, whatever `state` the object
+is in** (levers, plate, platform, spikes, blade, darts, tile, cage, winch),
+and the Room Creator does not move them either. The game poses them, on
 loading the room too.
 
 **To drive one**: with `t` = `at[state]` (or anything from 0 to 1 on the way),

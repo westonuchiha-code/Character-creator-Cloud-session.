@@ -781,6 +781,7 @@ class RoomStageState extends State<RoomStage>
               t,
               turn: 0,
               state: h.state,
+              value: h.value,
               colourway: h.colourway,
               realistic: d.realistic,
             );

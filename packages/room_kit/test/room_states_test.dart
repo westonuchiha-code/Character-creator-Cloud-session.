@@ -222,11 +222,20 @@ void main() {
           d0.withObject(o.copyWith(state: {...o.state, ...lookFlags(l)})),
         );
         final why = '${t.id} look $l';
-        expect(
-          _lookTriangles(f, obj, 'o', l),
-          _liveTriangles(m, 'o'),
-          reason: why,
-        );
+        // (What opens is in the file whole, uncut by what it opens out of:
+        // open_state_test.dart.)
+        final whole =
+            t.tags.container != null ||
+            t.shape().moving.values.any(
+              (m) => (m.info['at'] as Map?)?.containsKey('open') ?? false,
+            );
+        if (!whole) {
+          expect(
+            _lookTriangles(f, obj, 'o', l),
+            _liveTriangles(m, 'o'),
+            reason: why,
+          );
+        }
         expect(
           _lookMaterials(f, obj, 'o', l),
           liveMaterials(m, 'o'),
