@@ -41,6 +41,8 @@ dependencies:
     path: ../../packages/engine3d
   pad_input:
     path: ../../packages/pad_input
+  # (The big world's files are copied out of the Android package once.)
+  path_provider: ^2.1.6
 
 dev_dependencies:
   # Only tool/export_assets.dart uses the creators (to write their exports).
@@ -78,6 +80,11 @@ flutter:
   # folder holds only its README and the build still works.
   assets:
     - assets/exports/
+    # The big world (tool/standin_world_test.dart): its map file, its
+    # tiles and its pictures.
+    - assets/exports/world/
+    - assets/exports/world/tiles/
+    - assets/exports/world/pictures/
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images
