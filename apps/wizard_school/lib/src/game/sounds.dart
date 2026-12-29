@@ -9,6 +9,7 @@ import 'package:flutter_soloud/flutter_soloud.dart';
 
 class Sounds {
   final _takes = <String, List<AudioSource>>{};
+  final _going = <String, SoundHandle>{};
   final _random = math.Random();
 
   /// Loads them all; a device without sound plays silently.
@@ -33,7 +34,25 @@ class Sounds {
     final t = _takes[name];
     if (t == null || t.isEmpty) return;
     try {
-      SoLoud.instance.play(t[_random.nextInt(t.length)]);
+      final loops = name.endsWith('_loop');
+      if (loops) hush(name);
+      final h = SoLoud.instance.play(
+        t[_random.nextInt(t.length)],
+        looping: loops,
+      );
+      if (loops) _going[name] = h;
+    } catch (_) {}
+  }
+
+  /// Ends a looping one, quickly faded.
+  void hush(String name) {
+    final h = _going.remove(name);
+    if (h == null) return;
+    try {
+      const fade = Duration(milliseconds: 120);
+      SoLoud.instance
+        ..fadeVolume(h, 0, fade)
+        ..scheduleStop(h, fade);
     } catch (_) {}
   }
 

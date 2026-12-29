@@ -176,6 +176,8 @@ Not reachable from here: GameFAQs, Neoseeker and five other guide sites, MobyGam
 ## Built (first piece, 2026-12-29)
 Running, jumping, solid ground, camera, keyboard and controller, loading, in a plain practice yard. 23 tests. Numbers: `lib/src/feel/tuning.dart`.
 Then: 14 coins (Gold Coin counts 1; silver could not be seen against grey stone; Holo Ghost POG 5) with sounds, the teacher to talk to (blinks, mouth moves, camera over her shoulder), talk box and coin count from the Game UI's Candy theme, our Dialog font.
+Then casting: hold to draw in (`vapeCast`, played 2.5 times as fast), let go to blow; held 0.75 s it is a big one that takes what stands near along. The nearest crate before her with nothing between is marked and she turns to it. It is violet smoke, not the star first planned: her wand is a vape stick, and the creators have the smoke for it. Five crates (`tkCrate`), two coins in each. 35 tests.
+Crates break into a flash, smoke and coins: no pieces of wood fly. The files say what breaks, not into what.
 What coins buy (decided before more are placed): new looks for her wand and hat, from a pupil in the class who sells them. The creators already make every one of those looks.
 Gaps left on purpose: ledge pull-up (Walter), shadow under her (Penny), touch stick and buttons (Gunner; a tap jumps until then), hat and hair standing still, moving platforms (Xavier), the real yard (Tess).
 Fault for Duke, Room Creator: where two raised blocks of the same height meet at an inner corner, half of the last side panel of each is missing, bottom to top, so the sky shows through (`tool/export/lib/try_out_yard.dart`, the four corners). The game takes what is solid from the file's `landforms` list, so nobody falls through.

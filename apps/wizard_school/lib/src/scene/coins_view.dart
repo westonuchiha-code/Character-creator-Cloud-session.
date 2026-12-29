@@ -52,7 +52,7 @@ class CoinsView {
     _time += dt;
     for (final (i, (c, n)) in _nodes.indexed) {
       n
-        ..visible = !c.taken
+        ..visible = !c.taken && c.inside == null
         ..position = Vector3(c.x, c.y + math.sin(_time * 2.4 + i) * 0.05, c.z)
         ..rotation = Quaternion.axisAngle(
           Vector3(0, 1, 0),

@@ -12,6 +12,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pad_input/pad_input.dart' show PadKeys, isGameButtonKey;
 
 import '../scene/coins_view.dart';
+import '../scene/effects_view.dart';
 import '../scene/hero_view.dart';
 import '../scene/person_view.dart';
 import '../scene/place_view.dart';
@@ -28,8 +29,11 @@ Future<(PlaySession, Hud)> loadPlay(
 ) async {
   final place = await PlaceView.load(await file('yard.glb'));
   final solids = place.data.solids;
-  final coins = Pickups(yardCoins(solids));
-  final (hero, coinsView, teacher, hud) = await (
+  final coins = Pickups([
+    ...yardCoins(solids),
+    ...crateCoins(place.data.breakables),
+  ]);
+  final (hero, coinsView, teacher, effects, hud) = await (
     (
       file('girl.glb'),
       file('wand.glb'),
@@ -46,9 +50,10 @@ Future<(PlaySession, Hud)> loadPlay(
         facing: teacherFacing,
       ),
     ),
+    EffectsView.load(gameEffects, file),
     Hud.load(file),
   ).wait;
-  return (PlaySession(place, hero, coins, coinsView, teacher), hud);
+  return (PlaySession(place, hero, coins, coinsView, teacher, effects), hud);
 }
 
 Future<Uint8List> _bundled(String path) async =>
@@ -106,7 +111,9 @@ class PlayPageState extends State<PlayPage> {
       final (s, hud) = await (widget.load ?? () => loadPlay(_bundled))();
       if (!mounted) return;
       _pad.start();
-      s.play = _sounds.play;
+      s
+        ..play = _sounds.play
+        ..hush = _sounds.hush;
       setState(() {
         session = s;
         _hud = hud;

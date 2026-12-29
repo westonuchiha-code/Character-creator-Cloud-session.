@@ -10,6 +10,15 @@ import 'package:engine3d/engine3d.dart';
 import '../exports/glb.dart';
 import '../sim/solids.dart';
 
+/// Something in a place that breaks (a crate): its node, which part of
+/// the solids it is, and the middle of it.
+class Breakable {
+  Breakable(this.node, this.part, this.x, this.y, this.z);
+  final String node;
+  final int part;
+  final double x, y, z;
+}
+
 /// The solid part of a place's file (nothing drawn: pure data).
 class PlaceData {
   PlaceData(
@@ -18,12 +27,29 @@ class PlaceData {
     this.startZ,
     this.startFacing,
     this.extras,
+    this.breakables,
   );
 
   factory PlaceData.read(Uint8List bytes) {
     final glb = GlbFile.parse(bytes);
     final solids = Solids();
     var x = 0.0, z = 0.0, facing = 0.0;
+    // Which part each node is of: those that break are their own.
+    final parts = <int, int>{};
+    final names = <String>[];
+    void own(int node, int part) {
+      parts[node] = part;
+      for (final c in glb.childrenOf(node)) {
+        own(c, part);
+      }
+    }
+
+    for (final b in (glb.extras['breakables'] as List?) ?? const []) {
+      final name = (b as Json)['node']! as String;
+      names.add(name);
+      own(glb.nodeNamed(name)!, names.length);
+    }
+    final tops = List.filled(names.length, double.negativeInfinity);
     for (var i = 0; i < glb.nodes.length; i++) {
       final e = glb.extrasOf(i);
       if (e['mark'] == 'start') {
@@ -51,18 +77,32 @@ class PlaceData {
       }
       // (The sky is not solid, nor is what the file hides.)
       if (e['sky'] != null || glb.hidden(i)) continue;
-      glb.forEachTriangle(
-        i,
-        (_, ax, ay, az, bx, by, bz, cx, cy, cz) =>
-            solids.add(ax, ay, az, bx, by, bz, cx, cy, cz),
-      );
+      final part = parts[i] ?? 0;
+      // (A shadow painted on the ground is nothing to stand on.)
+      if (glb.nameOf(i).endsWith('_shadow')) continue;
+      solids.part = part;
+      glb.forEachTriangle(i, (_, ax, ay, az, bx, by, bz, cx, cy, cz) {
+        solids.add(ax, ay, az, bx, by, bz, cx, cy, cz);
+        if (part > 0) {
+          tops[part - 1] = [tops[part - 1], ay, by, cy].reduce(math.max);
+        }
+      });
     }
-    return PlaceData(solids, x, z, facing, glb.extras);
+    solids.part = 0;
+    final breakables = [
+      for (final (k, name) in names.indexed)
+        () {
+          final (bx, by, bz) = glb.positionOf(glb.nodeNamed(name)!);
+          return Breakable(name, k + 1, bx, (by + tops[k]) / 2, bz);
+        }(),
+    ];
+    return PlaceData(solids, x, z, facing, glb.extras, breakables);
   }
 
   final Solids solids;
   final double startX, startZ, startFacing;
   final Json extras;
+  final List<Breakable> breakables;
 }
 
 class PlaceView {
@@ -78,6 +118,12 @@ class PlaceView {
   final PlaceData data;
   final Node root;
   final List<Node> _skies;
+
+  /// Broken: no longer drawn, no longer solid.
+  void smash(Breakable b) {
+    root.find(b.node)?.visible = false;
+    data.solids.gone.add(b.part);
+  }
 
   void light(Scene scene) {
     final sky = data.extras['sky'];

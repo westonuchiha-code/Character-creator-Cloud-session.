@@ -68,6 +68,7 @@ flutter:
   # The creators' exports, written by tool/export (not in git).
   assets:
     - assets/exports/
+    - assets/exports/effects/
     - assets/exports/fonts/
     - assets/exports/sounds/
     - assets/exports/ui/

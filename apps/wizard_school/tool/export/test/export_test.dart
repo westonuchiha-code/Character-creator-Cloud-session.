@@ -9,6 +9,7 @@ import 'dart:typed_data';
 
 import 'package:character_creator/src/fonts/font_export.dart';
 import 'package:character_creator/src/game_pack/game_pack.dart';
+import 'package:character_creator/src/game_pack/pack_extras.dart';
 import 'package:character_creator/src/items/item_render.dart';
 import 'package:character_creator/src/render.dart';
 import 'package:character_creator/src/sounds/sound_export.dart';
@@ -18,9 +19,18 @@ import 'package:export_assets/try_out_yard.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:item_kit/item_kit.dart';
 import 'package:room_kit/room_kit.dart';
+import 'package:vfx_kit/vfx_kit.dart';
 
 /// The moves the game plays (add one here when the game needs it).
-const girlMoves = {'idle', 'walk', 'run', 'jumpBig', 'fall', 'land'};
+const girlMoves = {
+  'idle',
+  'walk',
+  'run',
+  'jumpBig',
+  'fall',
+  'land',
+  'vapeCast',
+};
 const teacherMoves = {'idle', 'talkCalm', 'talkExplain', 'listenNod'};
 
 /// The coins lying about, by the Item Creator's own names.
@@ -33,10 +43,17 @@ const uiPieces = {
   'money_plate', 'icon_money_2', 'digits_hud', 'icon_talk',
 };
 
+/// The effects the game shows.
+const effects = ['crit_star_burst', 'landing_dust'];
+
+/// Smoke in its violet version, the colour of her spell.
+const violetSmoke = ['smoke_jet', 'smoke_burst_hand'];
+
 /// The sounds the game plays.
 const sounds = [
   'ui_coin', 'ui_pickup_rare_dry', 'ui_text_high', 'ui_text_low', //
-  'ui_text_next',
+  'ui_text_next', 'magic_wind_cast', 'magic_cast', 'magic_charge_loop',
+  'world_crate_break',
 ];
 
 void main() {
@@ -68,6 +85,7 @@ void main() {
       // (Nothing dropped or moved by the creator's own rules.)
       final fixed = repairRoom(d);
       expect(fixed.landforms.length, d.landforms.length);
+      expect(fixed.objects.length, d.objects.length);
       return exportRoomGlb(fixed, look: look);
     });
     final girl = saved('heroine');
@@ -130,6 +148,22 @@ void main() {
       files('sounds', {
         for (final s in made) ...s.files,
         'sounds.json': utf8.encode(jsonEncode([for (final s in made) s.entry])),
+      });
+    }
+    if (wanted('effects')) {
+      const enc = JsonEncoder.withIndent('  ');
+      files('effects', {
+        for (final e in effects) ...{
+          '$e.png': packEffectJob(e).png,
+          '$e.vfx.json': packEffectJob(e).json,
+        },
+        for (final f in vfxLibrary.where((f) => violetSmoke.contains(f.name)))
+          for (final v in [
+            f.withTint(smokeTints['violet']!, suffix: 'violet'),
+          ]) ...{
+            '${v.name}.png': encodePng(exportSheet(v)),
+            '${v.name}.vfx.json': utf8.encode(enc.convert(sidecar(v))),
+          },
       });
     }
     if (wanted('font')) files('fonts', fontFilesJob('dialog'));

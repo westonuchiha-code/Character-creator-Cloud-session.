@@ -1,3 +1,4 @@
+import 'package:engine3d/engine3d.dart' show Matrix4, Vector3;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wizard_school/src/game/input.dart';
 import 'package:wizard_school/src/game/play_session.dart';
@@ -87,13 +88,73 @@ void main() {
 
     test('every coin can be had where it lies', () {
       final n = s.coins.all.length;
+      s.place.data.breakables.forEach(s.place.smash);
       for (final c in [...s.coins.all]) {
+        c.inside = null;
         s.hero.placeAt(c.x, c.z);
         play(0.6);
         expect(c.taken, true, reason: '${c.x}, ${c.z}');
       }
-      expect(n, 14);
-      expect(s.coins.worth, 12 + 2 * 5);
+      expect(n, 24);
+      expect(s.coins.worth, 12 + 2 * 5 + 10);
+    });
+
+    test(
+      'a crate: aimed at, blown at, broken, its coins out, no wall left',
+      () {
+        final c = s.place.data.breakables.first;
+        s.hero.placeAt(c.x + 0.4, c.z + 4, face: 3.14);
+        play(0.2);
+        expect(s.aim?.id, c.node);
+        final heard = <String>{};
+        s.play = heard.add;
+        final from = s.coins.worth;
+        play(0.05, const Asked(cast: true));
+        final x = s.hero.x;
+        play(0.4, const Asked(x: 1));
+        expect(s.hero.x, closeTo(x, 0.02), reason: 'she stands to cast');
+        play(1.2);
+        expect(heard, containsAll(['magic_wind_cast', 'world_crate_break']));
+        expect(s.caster.busy, false);
+        expect(s.aim?.id, isNot(c.node));
+        final floor = s.place.data.solids.floorBelow(c.x, c.z, 5)!;
+        expect(floor.y, closeTo(0, 0.02));
+        // The coins lie where it stood: walked over, they are hers.
+        s.hero.placeAt(c.x, c.z);
+        play(1);
+        expect(s.coins.worth, from + 2);
+        play(3);
+        expect(s.effects.playing, 0);
+      },
+    );
+
+    test('drawing in, the wand is at her lips', () {
+      s.hero.placeAt(0, 16, face: 3.14);
+      play(0.4);
+      double gap() {
+        late Vector3 tip;
+        s.girl.root.visit(Matrix4.identity(), (n, w) {
+          // (The mouthpiece's end, in the wand's own file.)
+          if (n.name == 'wand') {
+            tip = w.transformed3(Vector3(0.009, 0.133, 0.3));
+          }
+        });
+        return tip.distanceTo(s.girl.mouth);
+      }
+
+      expect(gap(), greaterThan(0.3));
+      play(0.9, const Asked(cast: true));
+      expect(gap(), lessThan(0.06));
+      play(1.5);
+      expect(gap(), greaterThan(0.3));
+    });
+
+    test('she can stand on a crate', () {
+      final c = s.place.data.breakables.first;
+      s.hero.placeAt(c.x, c.z, from: 5);
+      play(0.3);
+      expect(s.hero.y, inInclusiveRange(0.7, 1.0));
+      expect(s.hero.grounded, true);
     });
   }, skip: haveExports ? false : noExports);
 }

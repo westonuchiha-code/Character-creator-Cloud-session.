@@ -12,6 +12,7 @@ import 'package:flutter/services.dart' show FontLoader;
 import 'package:material_ui/material_ui.dart';
 
 import '../exports/glb.dart' show Json;
+import '../sim/spell.dart' show Castable;
 import 'play_session.dart';
 
 class UiPiece {
@@ -223,6 +224,22 @@ class Hud {
 
   /// Over the teacher's head: an arrow, or the talk mark in reach.
   void _mark(Canvas c, Size size, PlaySession s, double dot) {
+    if (s.aim case final Castable aim) {
+      final on = _onScreen(
+        s.camera.camera,
+        Vector3(aim.x, aim.y + 0.75, aim.z),
+        size,
+      );
+      if (on != null) {
+        final a = _pieces['arrow_target_candy']!;
+        a.drawAt(
+          c,
+          Offset((on.dx / dot).round() * dot, (on.dy / dot).round() * dot),
+          dot,
+          a.frameAt(_time),
+        );
+      }
+    }
     final p = s.teacher.root.position;
     final at = _onScreen(
       s.camera.camera,
@@ -236,7 +253,7 @@ class Hud {
     );
     if (s.canTalk) {
       _pieces['icon_talk']!.draw(c, spot - Offset(8 * dot, 17 * dot), dot);
-    } else {
+    } else if (!s.met) {
       final a = _pieces['arrow_target_candy']!;
       a.drawAt(c, spot, dot, a.frameAt(_time));
     }

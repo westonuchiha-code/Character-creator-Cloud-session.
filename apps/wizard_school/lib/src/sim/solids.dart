@@ -20,6 +20,12 @@ class Solids {
   final _n = <double>[]; // 3 a triangle
   final _grid = <(int, int), List<int>>{};
   final _seen = <int>{};
+
+  /// What the triangles added now belong to (0: the place itself), and
+  /// whose are gone (a broken crate's).
+  int part = 0;
+  final _parts = <int>[];
+  final gone = <int>{};
   double lowest = double.infinity;
 
   int get count => _n.length ~/ 3;
@@ -46,6 +52,7 @@ class Solids {
     final id = count;
     _t.addAll([ax, ay, az, bx, by, bz, cx, cy, cz]);
     _n.addAll([nx, ny, nz]);
+    _parts.add(part);
     lowest = math.min(lowest, math.min(ay, math.min(by, cy)));
     int at(double v) => (v / cell).floor();
     final x0 = at(math.min(ax, math.min(bx, cx)) - 1e-6);
@@ -83,7 +90,7 @@ class Solids {
         final l = _grid[(i, j)];
         if (l == null) continue;
         for (final t in l) {
-          if (_seen.add(t)) yield t;
+          if (_seen.add(t) && !gone.contains(_parts[t])) yield t;
         }
       }
     }
@@ -96,7 +103,7 @@ class Solids {
     int? best;
     var bestY = double.negativeInfinity;
     for (final t in l) {
-      if (_n[t * 3 + 1] <= 0.05) continue;
+      if (_n[t * 3 + 1] <= 0.05 || gone.contains(_parts[t])) continue;
       final y = _heightAt(t, x, z);
       if (y != null && y <= from && y > bestY) {
         bestY = y;

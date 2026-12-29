@@ -10,6 +10,7 @@ import 'package:engine3d/engine3d.dart';
 import '../exports/glb.dart';
 import '../feel/tuning.dart';
 import '../sim/hero.dart';
+import '../sim/spell.dart';
 import 'faces.dart';
 
 class HeroView {
@@ -23,6 +24,13 @@ class HeroView {
     _takeOff = at('takeOff');
     _apex = at('apex');
     _land = at('land');
+    final blown =
+        (((extras['clips']! as Json)['vapeCast']! as Json)['events']! as List)
+                .first
+            as Json;
+    _blowAt = (blown['t']! as num).toDouble();
+    final o = (blown['offset']! as List).cast<num>();
+    _lips = Vector3(o[0].toDouble(), o[1].toDouble(), o[2].toDouble());
     _rises = at('height');
     _moves.play('idle');
   }
@@ -33,12 +41,15 @@ class HeroView {
     Tuning tuning = const Tuning(),
   }) async {
     final m = await loadGltfModel(girl, name: 'girl');
-    for (final once in ['land', 'jumpBig']) {
+    for (final once in ['land', 'jumpBig', 'vapeCast']) {
       m.animations[once]!.loop = false;
     }
     final w = await loadGltf(wand, name: 'wand');
-    _find(m.node, 'grip_R')!.add(w);
     final glb = GlbFile.parse(girl);
+    // (Made for one hand's size: the file says how much for hers.)
+    final own = glb.extrasOf(glb.nodeNamed('grip_R')!)['gearScale']! as num;
+    w.scale = w.scale * own.toDouble();
+    _find(m.node, 'grip_R')!.add(w);
     return HeroView._(
       Node(name: 'hero', children: [m.node]),
       Animator(m.animations),
@@ -54,7 +65,23 @@ class HeroView {
   final Tuning tuning;
   final Node _hips;
   final double _hipsY, _runs, _walks;
-  late final double _takeOff, _apex, _land, _rises;
+  late final double _takeOff, _apex, _land, _rises, _blowAt;
+  late final Vector3 _lips;
+  late final Node _head = _find(root, 'head')!;
+
+  /// Where her breath leaves her, and her mouth, in the world.
+  Vector3 get lips => _onHead(_lips);
+
+  /// (The breath starts 0.2 m before it, at her size.)
+  Vector3 get mouth => _onHead(Vector3(_lips.x, _lips.y, _lips.z - 0.2));
+
+  Vector3 _onHead(Vector3 p) {
+    var at = Vector3.zero();
+    root.visit(Matrix4.identity(), (n, world) {
+      if (identical(n, _head)) at = world.transformed3(p);
+    });
+    return at;
+  }
 
   String _doing = 'idle';
   double _in = 0, _stepped = 0, _falling = 0;
@@ -84,7 +111,14 @@ class HeroView {
   }
 
   /// Shows [h], drawn at ([x], [y], [z]), [dt] seconds on.
-  void pose(Hero h, double x, double y, double z, double dt) {
+  void pose(
+    Hero h,
+    double x,
+    double y,
+    double z,
+    double dt, {
+    CastStep cast = CastStep.none,
+  }) {
     _in += dt;
     _faces?.advance(dt);
     // (Steps up are eased, not jerked.)
@@ -119,11 +153,20 @@ class HeroView {
       case HeroState.ground || HeroState.fallen:
         _falling = 0;
         final v = h.speed;
-        if (h.landings != _landings && v < 1) {
+        if (cast != CastStep.none) {
+          // The clip's draw, quicker; held at its fullest; then the blow.
+          _play('vapeCast', fade: 0.1, from: 0.45);
+          const fullest = 0.12;
+          if (cast == CastStep.blow) {
+            rate = 1.6;
+          } else {
+            rate = (_blowAt - fullest - 0.45) / Caster.drawTime;
+            if (_moves.time + dt * rate > _blowAt - fullest) rate = 0;
+          }
+        } else if (h.landings != _landings && v < 1) {
           // (Standing: she takes the landing in her knees.)
           _play('land', fade: 0.05, from: h.landedAt > 9 ? 0.07 : 0.3);
-        }
-        if (v > (_runs + _walks) / 2) {
+        } else if (v > (_runs + _walks) / 2) {
           _play('run');
           rate = v / _runs;
         } else if (v > 0.2) {

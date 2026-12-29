@@ -46,6 +46,13 @@ RoomDesign tryOutYard() {
   return design.copyWith(
     terrain: () => flat,
     marks: const [RoomMark(MarkKind.start, 0, 15, facing: 180)],
+    // Crates to cast at.
+    objects: [
+      for (final (i, (x, z)) in const [
+        (27, 64), (24, 61), (44, 53), (62, 36), (25, 34), //
+      ].indexed)
+        PlacedObject(id: 'crate${i + 1}', type: 'tkCrate', x: x, z: z),
+    ],
     landforms: [
       // The walls round it.
       block('wallBack', 0, 0, w, 3, 6),

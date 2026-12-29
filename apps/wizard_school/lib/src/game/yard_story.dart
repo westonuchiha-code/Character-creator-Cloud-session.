@@ -4,6 +4,7 @@ library;
 
 import 'dart:math' as math;
 
+import '../scene/place_view.dart' show Breakable;
 import '../sim/pickups.dart';
 import '../sim/solids.dart';
 import '../sim/talk.dart';
@@ -27,6 +28,13 @@ List<Pickup> yardCoins(Solids s) => [
       Pickup(kind, worth, x, s.floorBelow(x, z, 50)!.y + 0.75, z),
 ];
 
+/// Two coins inside every crate.
+List<Pickup> crateCoins(List<Breakable> crates) => [
+  for (final c in crates)
+    for (var i = 0; i < 2; i++)
+      Pickup('coin', 1, c.x, c.y, c.z)..inside = c.node,
+];
+
 const teacherX = 3.2, teacherZ = 10.6;
 const teacherFacing = -math.pi * 0.15;
 
@@ -43,8 +51,8 @@ List<Line> teacherSays({required int left, required bool met}) => left == 0
     ? [
         Line(
           left == 1
-              ? 'One more coin out there. Try somewhere high.'
-              : '$left coins still out there. Try somewhere high.',
+              ? 'One more coin out there. Up high, or in a crate.'
+              : '$left coins still out there. Up high, or in the crates.',
           move: 'talkExplain',
         ),
       ]
@@ -55,5 +63,10 @@ List<Line> teacherSays({required int left, required bool met}) => left == 0
           'show me you can use yours.',
           move: 'talkExplain',
         ),
-        Line('Bring me every coin in this yard. Some of them are up high.'),
+        Line(
+          'Draw in, hold it, then blow it at those crates. '
+          'Hold it longer for a big one.',
+          move: 'talkExplain',
+        ),
+        Line('Then bring me every coin in this yard. Some are up high.'),
       ];

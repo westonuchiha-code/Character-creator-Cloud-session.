@@ -11,6 +11,22 @@ class Pickup {
   /// Its middle.
   double x, y, z;
   bool taken = false;
+
+  /// Still inside something (a crate's node), out of sight and reach.
+  String? inside;
+
+  // Thrown up out of it.
+  double _vx = 0, _vy = 0, _vz = 0, _ground = 0, _flying = 0;
+
+  void throwOut(double vx, double vz, double ground) {
+    inside = null;
+    _vx = vx;
+    _vy = 4.2;
+    _vz = vz;
+    _ground = ground;
+    _flying = 0.55;
+  }
+
   double _pull = 0;
 }
 
@@ -35,7 +51,15 @@ class Pickups {
     void Function(Pickup p) got,
   ) {
     for (final p in all) {
-      if (p.taken) continue;
+      if (p.taken || p.inside != null) continue;
+      if (p._flying > 0) {
+        p._flying -= dt;
+        p._vy -= 13 * dt;
+        p.x += p._vx * dt;
+        p.z += p._vz * dt;
+        p.y = math.max(p._ground, p.y + p._vy * dt);
+        continue;
+      }
       final dx = x - p.x, dy = y - p.y, dz = z - p.z;
       final d = math.sqrt(dx * dx + dy * dy + dz * dz);
       // (Once it has started, it comes all the way.)

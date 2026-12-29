@@ -24,6 +24,7 @@ void main() {
     final (s, hud) = await loadFromDisk();
     final shots = <ui.Image>[];
     Future<void> shot([Camera? from]) async {
+      if (from != null) s.effects.advance(0, from);
       // (Drawn twice: the first may still be putting pictures up.)
       for (var i = 0; i < 2; i++) {
         final img = await renderer.renderImage(
@@ -64,6 +65,23 @@ void main() {
       play(0.05, const Asked(talk: true));
       play(0.05, const Asked());
     }
+    // The spell.
+    s.hero.placeAt(-3.6, 16, face: 3.3);
+    s.camera.snap(-3.6, 0, 16, 3.3);
+    play(0.4, const Asked());
+    await shot();
+    play(0.5, const Asked(cast: true));
+    await shot(beside());
+    play(0.6, const Asked(cast: true));
+    play(0.14, const Asked());
+    await shot(beside());
+    play(0.1, const Asked());
+    await shot();
+    play(0.12, const Asked());
+    await shot();
+    play(0.25, const Asked());
+    await shot();
+    play(1, const Asked());
     // Up onto the first step, seen from beside.
     s.hero.placeAt(-0.5, 11.6, face: math.pi);
     s.camera.snap(-0.5, 0, 11.6, math.pi);

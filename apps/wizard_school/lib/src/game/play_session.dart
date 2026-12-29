@@ -8,15 +8,23 @@ import 'package:engine3d/engine3d.dart';
 
 import '../feel/tuning.dart';
 import '../scene/coins_view.dart';
+import '../scene/effects_view.dart';
 import '../scene/hero_view.dart';
 import '../scene/person_view.dart';
 import '../scene/place_view.dart';
 import '../sim/hero.dart';
 import '../sim/pickups.dart';
+import '../sim/spell.dart';
 import '../sim/talk.dart';
 import 'chase_camera.dart';
 import 'input.dart';
 import 'yard_story.dart';
+
+/// The effects used here, by the creators' names.
+const gameEffects = [
+  _jet, _puff, 'crit_star_burst', 'landing_dust', //
+];
+const _jet = 'smoke_jet_violet', _puff = 'smoke_burst_hand_violet';
 
 class PlaySession {
   PlaySession(
@@ -24,7 +32,8 @@ class PlaySession {
     this.girl,
     this.coins,
     this.coinsView,
-    this.teacher, {
+    this.teacher,
+    this.effects, {
     this.tuning = const Tuning(),
     double fallenBelow = -2.2,
   }) : hero = Hero(place.data.solids, tuning: tuning, fallenBelow: fallenBelow),
@@ -34,7 +43,8 @@ class PlaySession {
       ..add(place.root)
       ..add(girl.root)
       ..add(coinsView.root)
-      ..add(teacher.root);
+      ..add(teacher.root)
+      ..add(effects.root);
     final p = teacher.root.position;
     hero.others.add((p.x, p.z, 0.3));
     toStart();
@@ -45,13 +55,28 @@ class PlaySession {
   final Pickups coins;
   final CoinsView coinsView;
   final PersonView teacher;
+  final EffectsView effects;
+
+  /// Her spell, and the crates it breaks.
+  late final caster = Caster(place.data.solids, [
+    for (final b in place.data.breakables) Castable(b.node, b.x, b.y, b.z),
+  ]);
+
+  /// What a spell cast now would go to.
+  Castable? aim;
+  bool _castHeld = false;
+  double _trail = 0;
 
   /// Plays a sound of the library by its name.
   void Function(String name) play = (_) {};
 
+  /// Ends a looping one.
+  void Function(String name) hush = (_) {};
+
   /// What is being said (null: nobody talks).
   Talk? talk;
-  bool _met = false, _talkHeld = false, _jumpHeld = false;
+  bool met = false;
+  bool _talkHeld = false, _jumpHeld = false;
 
   /// In reach of the teacher, on her feet.
   bool get canTalk {
@@ -121,6 +146,28 @@ class PlaySession {
         _swallow = talk != null;
       }
     }
+    if (a.cast && !_castHeld && !caster.busy && hero.grounded && talk == null) {
+      caster.begin();
+      play('magic_charge_loop');
+    }
+    _castHeld = a.cast;
+    aim = talk == null && hero.grounded
+        ? caster.target(hero.x, hero.y + 1.1, hero.z, hero.facing)
+        : null;
+    if (caster.busy) {
+      // She stands to cast, and turns to what it is meant for.
+      if (aim case final Castable c) {
+        final to = math.atan2(c.x - hero.x, c.z - hero.z);
+        hero.facing += wrap(to - hero.facing) * (1 - math.exp(-12 * dt));
+      } else if (a.x != 0 || a.y != 0) {
+        final to = math.atan2(
+          a.x * math.cos(camera.yaw) - a.y * math.sin(camera.yaw),
+          -a.x * math.sin(camera.yaw) - a.y * math.cos(camera.yaw),
+        );
+        hero.facing += wrap(to - hero.facing) * (1 - math.exp(-6 * dt));
+      }
+      a = Asked(lookX: a.lookX, lookY: a.lookY, behind: a.behind);
+    }
     if (a.behind && !_behindHeld) camera.behind(hero.facing);
     _behindHeld = a.behind;
     // The stick as the camera sees it.
@@ -149,6 +196,56 @@ class PlaySession {
 
   bool _swallow = false;
 
+  Bolt _blow() {
+    final from = girl.lips;
+    final c = aim;
+    final to = c == null
+        ? Vector3(math.sin(hero.facing), 0, math.cos(hero.facing))
+        : (Vector3(c.x, c.y, c.z) - from).normalized();
+    hush('magic_charge_loop');
+    effects.play(_jet, from, size: caster.big ? 1.2 : 0.8, way: to);
+    play(caster.big ? 'magic_cast' : 'magic_wind_cast');
+    return Bolt(from.x, from.y, from.z, to.x, to.y, to.z, big: caster.big);
+  }
+
+  void _cast(double dt) {
+    if (hero.grounded || caster.step == CastStep.blow) {
+      caster.advance(dt, down: _castHeld, blow: _blow);
+    }
+    // (It is seen as the puffs it leaves behind.)
+    _trail += dt;
+    if (_trail > 0.045) {
+      _trail = 0;
+      for (final b in caster.bolts) {
+        effects.play(_puff, Vector3(b.x, b.y, b.z), size: b.big ? 0.7 : 0.4);
+      }
+    }
+    caster.fly(
+      dt,
+      hit: (c, b) => _smash(c),
+      lost: (b) =>
+          effects.play(_puff, Vector3(b.x, b.y, b.z), size: b.big ? 1.2 : 0.8),
+    );
+    effects.advance(dt, camera.camera);
+  }
+
+  void _smash(Castable c) {
+    final b = place.data.breakables.firstWhere((b) => b.node == c.id);
+    place.smash(b);
+    play('world_crate_break');
+    final at = Vector3(c.x, c.y, c.z);
+    final floor = place.data.solids.floorBelow(c.x, c.z, c.y + 0.5)?.y ?? 0;
+    effects
+      ..play('crit_star_burst', at)
+      ..play(_puff, at, size: 1.3)
+      ..play('landing_dust', Vector3(c.x, floor + 0.02, c.z), size: 1.5);
+    final mine = coins.all.where((p) => p.inside == c.id).toList();
+    for (final (i, p) in mine.indexed) {
+      final a = hero.facing + math.pi / 2 + i * math.pi;
+      p.throwOut(math.sin(a) * 1.3, math.cos(a) * 1.3, floor + 0.75);
+    }
+  }
+
   void _begin() {
     final p = teacher.root.position;
     final dx = p.x - hero.x, dz = p.z - hero.z;
@@ -168,8 +265,8 @@ class PlaySession {
       ),
       Vector3(p.x, p.y + teacher.height * 0.68, p.z),
     );
-    talk = Talk(teacherSays(left: coins.left, met: _met));
-    _met = true;
+    talk = Talk(teacherSays(left: coins.left, met: met));
+    met = true;
   }
 
   void _show(double dt, Asked a) {
@@ -178,7 +275,7 @@ class PlaySession {
     final x = between(_px, hero.x), z = between(_pz, hero.z);
     // (A step up is eased in the picture: hero.stepped.)
     final y = hero.grounded ? hero.y : between(_py, hero.y);
-    girl.pose(hero, x, y, z, dt);
+    girl.pose(hero, x, y, z, dt, cast: caster.step);
     if (hero.state != HeroState.fallen) {
       coins.advance(
         x,
@@ -208,6 +305,7 @@ class PlaySession {
     }
     // (Too close to see past her: she is left out.)
     if (camera.distance < 0.55 && talk == null) girl.root.visible = false;
+    _cast(dt);
     place.follow(camera.camera);
   }
 }

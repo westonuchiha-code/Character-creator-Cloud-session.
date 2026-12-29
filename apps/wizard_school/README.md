@@ -24,7 +24,7 @@ Not in git. Write them first (each person takes about two minutes):
 
     cd tool/export && flutter pub get && flutter test test/export_test.dart
 
-`--dart-define=ONLY=yard,wand` writes some of them (yard, wand, girl,
+`--dart-define=ONLY=yard,wand` writes some of them (yard, wand, girl, effects,
 teacher, coins, ui, sounds, font). A new move for her: add
 it to `girlMoves` in that file and run with `ONLY=girl` and `SLIM=true`.
 

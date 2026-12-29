@@ -858,7 +858,7 @@ packages:
     source: path
     version: "0.1.0"
   vfx_kit:
-    dependency: transitive
+    dependency: "direct main"
     description:
       path: "../../../../packages/vfx_kit"
       relative: true

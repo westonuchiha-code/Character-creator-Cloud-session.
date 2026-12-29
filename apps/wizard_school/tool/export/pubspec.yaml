@@ -9,5 +9,6 @@ dependencies:
   engine3d: {path: "../../../../packages/engine3d"}
   item_kit: {path: "../../../../packages/item_kit"}
   room_kit: {path: "../../../../packages/room_kit"}
+  vfx_kit: {path: "../../../../packages/vfx_kit"}
 dev_dependencies:
   flutter_test: {sdk: flutter}
