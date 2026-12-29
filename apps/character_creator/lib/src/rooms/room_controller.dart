@@ -7,6 +7,7 @@ import 'package:car_kit/car_kit.dart' show carTypeFor, roomCarCompanions;
 import 'package:room_kit/room_kit.dart';
 
 import '../saved_library.dart';
+import 'room_history.dart';
 
 export 'ready_rooms.dart';
 
@@ -21,9 +22,9 @@ class RoomController extends ChangeNotifier with SaveSlots {
     : _design = repairRoom(start ?? startRoom);
 
   RoomDesign _design;
-  final _undo = <(RoomDesign, SaveSlot)>[];
-  final _redo = <(RoomDesign, SaveSlot)>[];
   static const history = 100;
+  final _undo = RoomSteps(history);
+  final _redo = RoomSteps(history);
 
   RoomDesign get design => _design;
   bool get canUndo => _undo.isNotEmpty;
@@ -69,8 +70,7 @@ class RoomController extends ChangeNotifier with SaveSlots {
     if (gone.isNotEmpty) {
       notice = 'Taken away: ${gone.join(', ')}. Undo brings it all back';
     }
-    _undo.add((_design, slot));
-    if (_undo.length > history) _undo.removeAt(0);
+    _undo.add(_design, slot);
     _redo.clear();
     _design = d;
     // (A smaller room: the cursor stays in it.)
@@ -198,13 +198,10 @@ class RoomController extends ChangeNotifier with SaveSlots {
     endStroke();
   }
 
-  void _step(
-    List<(RoomDesign, SaveSlot)> from,
-    List<(RoomDesign, SaveSlot)> to,
-  ) {
+  void _step(RoomSteps from, RoomSteps to) {
     if (from.isEmpty) return;
-    to.add((_design, slot));
-    final (d, s) = from.removeLast();
+    final (d, s) = from.takeLast(_design);
+    to.add(_design, slot);
     _design = d;
     slot = s;
     _letGo();

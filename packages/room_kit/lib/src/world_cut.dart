@@ -175,11 +175,15 @@ _Corner _onLine(_Corner p, _Corner q, int axis, double c) {
 /// own corners kept shared as they were. A tile with nothing of it has
 /// no entry. Every triangle is in one tile or cut between the tiles it
 /// lies over; none is dropped and none is in two.
+///
+/// [only]: only that tile's piece (the same piece, value for value, as
+/// when every tile's is cut).
 Map<int, Mesh> cutMesh(
   Mesh mesh,
   WorldGrid grid, {
   double dx = 0,
   double dz = 0,
+  int? only,
 }) {
   final pos = mesh.positions, ix = mesh.indices;
   final x0 = -grid.width / 2, z0 = -grid.depth / 2;
@@ -226,8 +230,14 @@ Map<int, Mesh> cutMesh(
       grid.rows,
     );
     if (c0 == c1 && r0 == r1) {
-      (whole[grid.index(c0, r0)] ??= []).add(t);
+      if (only == null || only == grid.index(c0, r0)) {
+        (whole[grid.index(c0, r0)] ??= []).add(t);
+      }
       continue;
+    }
+    if (only != null) {
+      final oc = grid.columnOf(only), or = grid.rowOf(only);
+      if (oc < c0 || oc > c1 || or < r0 || or > r1) continue;
     }
     var rest = [corner(a), corner(b), corner(c)];
     for (var col = c0; col <= c1 && rest.isNotEmpty; col++) {
@@ -236,7 +246,8 @@ Map<int, Mesh> cutMesh(
       for (var row = r0; row <= r1 && strip.isNotEmpty; row++) {
         var piece = strip;
         if (row < r1) (piece, strip) = _part(strip, 2, grid.lineZ(row + 1));
-        if (piece.length >= 3) {
+        if (piece.length >= 3 &&
+            (only == null || only == grid.index(col, row))) {
           (pieces[grid.index(col, row)] ??= []).add(piece);
         }
       }

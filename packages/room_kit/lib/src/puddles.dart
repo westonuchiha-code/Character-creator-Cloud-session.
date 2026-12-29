@@ -115,7 +115,9 @@ List<StreetPuddle> _place(RoomDesign d) {
     // on its road ([road]) and clear of other streets' roads, or on a
     // pavement or a lot, off every road.)
     (double, double, double)? at(double s, double o, double r, bool road) {
-      if (s < 0 || s > len || net.onBridge(i, s)) return null;
+      if (s < 0 || s > len || net.isOffLand(i, s)) return null;
+      // (Off a banked curve the water runs away.)
+      if (net.bankAt(i, s).abs() > 2) return null;
       final (x, z, fx, fz) = net.frameAt(i, s);
       final px = x - fz * o, pz = z + fx * o;
       for (final j in net.streetsNear(px, pz)) {
@@ -124,8 +126,9 @@ List<StreetPuddle> _place(RoomDesign d) {
       if (road) {
         if (net.roadOf(i, px, pz) > -r * 0.6) return null;
       } else {
-        if (net.road(px, pz, past: 0) < r || net.paved(px, pz, past: 0) > -r)
+        if (net.road(px, pz, past: 0) < r || net.paved(px, pz, past: 0) > -r) {
           return null;
+        }
       }
       return (px, pz, math.atan2(fx, fz));
     }
@@ -226,8 +229,9 @@ List<StreetPuddle> _place(RoomDesign d) {
       final across = math.min(0.65, b.paving * 0.3);
       final along = 1.0 + 0.6 * _u(bi, k, 31);
       if (net.road(px, pz, past: 0) < along ||
-          net.paved(px, pz, past: 0) > -across)
+          net.paved(px, pz, past: 0) > -across) {
         continue;
+      }
       add(
         'lot',
         px,

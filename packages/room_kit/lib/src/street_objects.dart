@@ -36,6 +36,7 @@ import 'catalogue.dart';
 import 'colourways.dart';
 import 'design.dart' show RoomDesign;
 import 'low_detail.dart' show buildingLowDetail;
+import 'road_hill.dart' show HillPoint;
 import 'nature_photos.dart' show naturePhotoOf;
 import 'nature_shapes.dart';
 import 'photo_tiles.dart' show photoTexId;

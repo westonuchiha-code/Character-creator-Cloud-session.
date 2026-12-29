@@ -104,4 +104,62 @@ void main() {
       expect(const PadAxes(lx: 0.2).idle, isFalse);
     });
   });
+
+  group('an app sets its own dead zones', () {
+    tearDown(() {
+      stickDeadZone = defaultStickDeadZone;
+      triggerDeadZone = defaultTriggerDeadZone;
+    });
+
+    test('every pad on every platform follows them', () {
+      // (Half the way, as each kind of pad reports it.)
+      const half = 16384;
+      List<double> sticks() {
+        final sdl = sdlPadAxes((a) => a < 4 ? half : 0);
+        final linux = linuxPadAxes(const {
+          0: half,
+          1: half,
+          3: half,
+          4: half,
+        }, sony: false);
+        final joy = WindowsPadSource.joystickAxes(
+          x: 32767 + half,
+          y: 32767 + half,
+          z: 32767 + half,
+          r: 32767 + half,
+        );
+        return [
+          for (final a in [sdl, linux, joy]) ...[a.lx, a.ly, a.rx, a.ry],
+        ];
+      }
+
+      for (final v in sticks()) {
+        expect(v.abs(), closeTo(0.342, 0.002), reason: 'as it was');
+      }
+      stickDeadZone = 0.1;
+      for (final v in sticks()) {
+        expect(v.abs(), closeTo(0.444, 0.002));
+      }
+      stickDeadZone = 0;
+      for (final v in sticks()) {
+        expect(v.abs(), closeTo(0.5, 0.001));
+      }
+      // (All the way is still all the way.)
+      stickDeadZone = 0.13;
+      expect(PadAxes.stick(32767, 32767), 1);
+      expect(PadAxes.stick(-32767, 32767), -1);
+
+      double rt() => sdlPadAxes((a) => a == 5 ? 3277 : 0).rt;
+      expect(rt(), 0);
+      triggerDeadZone = 0.05;
+      expect(rt(), closeTo(0.0527, 0.001));
+    });
+
+    test('a dead zone of the whole way, or less than none, is refused', () {
+      expect(() => stickDeadZone = 1, throwsArgumentError);
+      expect(() => stickDeadZone = -0.1, throwsArgumentError);
+      expect(() => triggerDeadZone = double.nan, throwsArgumentError);
+      expect(stickDeadZone, defaultStickDeadZone);
+    });
+  });
 }

@@ -136,8 +136,8 @@ class BattleSpace {
         for (var s = a; s <= b; s += 0.4) {
           final (x, z, fx, fz) = net.frameAt(i, s);
           final (l, r) = bridgeEdges(net, i, s);
-          final y = streetSurfaceAt(d, net, i, s);
           for (var o = -l; o <= r; o += 0.4) {
+            final y = streetSurfaceAt(d, net, i, s, o);
             _put(_cell(x - fz * o, z + fx * o), y - 1.2, y + 1.2);
           }
         }

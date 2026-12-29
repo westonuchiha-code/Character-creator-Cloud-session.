@@ -32,6 +32,15 @@ RoomDesign withTimeOfDay(RoomDesign d, DayTime t, {bool? lightsOn}) {
           o,
     ],
     buildings: [for (final b in d.buildings) b.copyWith(lit: on)],
+    // (Viaducts' lamps.)
+    streets: d.streets.any((s) => s.viaduct != null)
+        ? [
+            for (final s in d.streets)
+              s.viaduct == null
+                  ? s
+                  : s.copyWith(viaduct: () => s.viaduct!.copyWith(lit: on)),
+          ]
+        : null,
   );
 }
 
@@ -49,9 +58,17 @@ String timeOfDaySuffix(DayTime t, {bool lightsOff = false}) =>
     for (final o in d.objects)
       if (roomObjectType(o.type)?.tags.light != null) o,
   ];
+  final decks = [
+    for (final s in d.streets)
+      if (s.viaduct case final v?
+          when v.lamps && s.pieces.any((p) => p.bridge && !p.tunnel))
+        v,
+  ];
   return (
-    lights.isNotEmpty || d.buildings.isNotEmpty,
-    d.buildings.any((b) => b.lit) || lights.any((o) => o.flag('on')),
+    lights.isNotEmpty || d.buildings.isNotEmpty || decks.isNotEmpty,
+    d.buildings.any((b) => b.lit) ||
+        lights.any((o) => o.flag('on')) ||
+        decks.any((v) => v.lit),
   );
 }
 
