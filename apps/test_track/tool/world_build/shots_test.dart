@@ -78,26 +78,32 @@ void main() {
       final line = RaceLine(road, t.width / 2 - 2.2, loop: t.line.closed);
       final shots = <(ui.Image, String)>[];
       final clock = Stopwatch()..start();
-      final s = await _session(t.id, car);
-      // ignore: avoid_print
-      print(
-        '${s.area.triangles} triangles, ready in ${clock.elapsed.inSeconds} s',
-      );
-      startOn(s, line.points, 0, 6);
-      final d = RaceDriver(line, s.car);
-      final views = [...t.views]..sort((a, b) => a.$1.compareTo(b.$1));
       const w = 1280, h = 720;
-      for (final (at, what) in views) {
-        for (var n = 0; n < 60 * 200 && line.s[d.index] < at; n++) {
-          s.advance(1 / 60, d.drive(s.car, 1 / 60));
+      Future<void> driven() async {
+        final s = await _session(t.id, car);
+        // ignore: avoid_print
+        print(
+          '${s.area.triangles} triangles, ready in ${clock.elapsed.inSeconds} s',
+        );
+        startOn(s, line.points, 0, 6);
+        final d = RaceDriver(line, s.car);
+        final views = [...t.views]..sort((a, b) => a.$1.compareTo(b.$1));
+        for (final (at, what) in views) {
+          for (var n = 0; n < 60 * 200 && line.s[d.index] < at; n++) {
+            s.advance(1 / 60, d.drive(s.car, 1 / 60));
+          }
+          final v = s.car.speedKmh.abs().round();
+          shots.add((
+            await shoot(s, r, width: w, height: h),
+            '$what   (${at.round()} m, $v km/h${s.car.drifting ? ', sliding ${(s.car.slideAngle.abs() * 57.3).round()} deg' : ''}'
+                '${s.car.airborne ? ', in the air' : ''})',
+          ));
         }
-        final v = s.car.speedKmh.abs().round();
-        shots.add((
-          await shoot(s, r, width: w, height: h),
-          '$what   (${at.round()} m, $v km/h${s.car.drifting ? ', sliding ${(s.car.slideAngle.abs() * 57.3).round()} deg' : ''}'
-              '${s.car.airborne ? ', in the air' : ''})',
-        ));
+        // (Let go before the next area is loaded: they are big.)
+        s.area.dispose();
       }
+
+      await driven();
       // Going over the edge, from the area without its rails.
       final open = await _session('${t.id}_open', car);
       final (from, speed) = t.fall;

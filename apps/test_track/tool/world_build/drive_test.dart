@@ -137,7 +137,9 @@ void _race(
       } else {
         rails++;
         hard = math.max(hard, i.speed);
-        where.add('${i.kind!.name} ${(s / 10).round() * 10}');
+        where.add(
+          '${i.kind!.name} ${i.kind!.name == 'rail' ? '' : i.source} ${(s / 10).round() * 10}',
+        );
       }
     }
     // The last lap counts (it comes to the first bend at speed).
