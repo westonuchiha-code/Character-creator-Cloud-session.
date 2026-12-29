@@ -43,10 +43,14 @@ points, normals, colours and ground pictures, and nothing has to be matched.
     "streets": ["<id>", ...], "neighbours": {"left": "1_1", "right": "3_1", "back": "2_0", "front": "2_2"}
   }],
   "roads": [...],                      // an area's extras.roads, for the whole world, in world metres
+  "skidMarks": {...},                  // an area's extras.skidMarks, once for the world; its pictures are in pictures/
   "backdrop": {"file": "backdrop.glb"}, "sky": {"file": "sky.glb"}   // once for the world, never per tile
 }
 ```
 
+- `far` and each entry of `times` have a `pictures` list of their own when they
+  use a picture the tile's list doesn't have.
+- `skidMarks` is only here: a tile's `extras` leave it out, like `roads`.
 - `roads` is one network. A lane's `points` run on across tiles without a
   break: there is no join to make and no end at an edge. `open` ends are only
   where a road leaves the whole world.
