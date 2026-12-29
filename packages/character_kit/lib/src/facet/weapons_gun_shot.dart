@@ -195,6 +195,9 @@ GunShot _gunShot(
       ? const ['gun_mist']
       : four
       ? const ['gun_flash_wide']
+      : barrel == 'brake'
+      // (Thrown out at both sides by its slots.)
+      ? const ['gun_flash_split', 'gun_flash_jets']
       : _tornFlashes;
   // The trigger is pulled just before, and let go after.
   const pulled = [(-0.05, 0.0), (0.0, 1.0), (0.06, 1.0), (0.13, 0.0)];

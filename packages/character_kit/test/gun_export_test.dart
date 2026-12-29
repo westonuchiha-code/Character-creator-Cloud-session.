@@ -443,6 +443,28 @@ void main() {
       }
     });
 
+    test('a long thin barrel with a brake: a hand under it, its flash out at '
+        'the sides, with a long scope over any body', () {
+      for (final type in weaponTypesOf(WeaponKind.gun)) {
+        for (final body in weaponPartsOf(WeaponSlot.gunBody)) {
+          final d = WeaponDesign(type.id)
+              .withPart(body)
+              .withPart(part(WeaponSlot.barrel, 'brake'))
+              .withPart(part(WeaponSlot.sights, 'longScope'));
+          final gun = gunOf(d), shot = gun['shot'] as Map;
+          final why = '${type.id} ${body.id}';
+          expect(gun['secondHand'], isTrue, reason: why);
+          expect(gunPictureFits(d), isTrue, reason: why);
+          if (shot['ammo'] == 'cell') continue;
+          expect(
+            (shot['flash'] as Map)['pick'],
+            contains('gun_flash_split'),
+            reason: why,
+          );
+        }
+      }
+    });
+
     test('four barrels go off together, a belt goes on by itself', () {
       for (final type in weaponTypesOf(WeaponKind.gun)) {
         final d = WeaponDesign(type.id);

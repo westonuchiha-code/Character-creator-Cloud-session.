@@ -215,6 +215,13 @@ const _gunBarrels = <WeaponPart>[
     options: [_gnLength, _gnMaterial],
   ),
   WeaponPart(
+    'brake',
+    'Long and thin, muzzle brake',
+    WeaponSlot.barrel,
+    'brake',
+    options: [_gnLength, _gnMaterial],
+  ),
+  WeaponPart(
     'vented',
     'Vented',
     WeaponSlot.barrel,
@@ -535,6 +542,13 @@ const _gunSights = <WeaponPart>[
     'Scope',
     WeaponSlot.sights,
     'scope',
+    options: [_gnMaterial],
+  ),
+  WeaponPart(
+    'longScope',
+    'Long scope',
+    WeaponSlot.sights,
+    'longScope',
     options: [_gnMaterial],
   ),
   WeaponPart('none', 'None', WeaponSlot.sights, 'none'),
@@ -1802,7 +1816,7 @@ List<(double, double)> _round(double cu, double cv, double r, int n) => [
         guard(wide: 0.0035);
       });
       // (Under a glass sight its knob is on the side.)
-      if (const {'dot', 'scope'}.contains(sight)) {
+      if (const {'dot', 'scope', 'longScope'}.contains(sight)) {
         sideBolt(0.036, 0.1, 0.0195);
         break;
       }
@@ -2379,6 +2393,74 @@ List<(double, double)> _round(double cu, double cv, double r, int n) => [
           at = u + 0.01;
         }
         b.tube(at, muzzle, line, 0.0115, _metal, steel, mouth: true);
+      });
+    case 'brake':
+      // (Thick at the body, thin and grooved along, a slotted brake on its
+      // end and a wooden fore end under it for the hand.)
+      muzzle = from + 0.13 + 0.09 * long;
+      second = kind == 'hull'
+          ? _g(0.205, 0.058)
+          : _g(from + 0.055, line - 0.0225);
+      made(WeaponSlot.barrel, () {
+        final neck = from + 0.034, end = muzzle - 0.038;
+        b
+          ..tube(from, neck, line, 0.0145, _metal, r2: 0.0098, joined: true, (
+            g,
+          ) {
+            steel(g);
+            g.seam([(from + 0.004, 0), (from + 0.004, 1)], dark: 0.35);
+          })
+          ..tube(neck, end, line, 0.0098, _metal, joined: true, (g) {
+            steel(g);
+            const half = math.pi * 0.0098;
+            for (final row in const [0.3, 0.7]) {
+              g.pit(
+                neck + 0.012,
+                half * row - 0.002,
+                end - 0.01,
+                half * row + 0.002,
+                floor: 0.35,
+              );
+            }
+          });
+        final brake = [
+          (end, line - 0.0125),
+          (muzzle, line - 0.0125),
+          (muzzle, line + 0.0125),
+          (end, line + 0.0125),
+        ];
+        b.slab(brake, 0.0155, _second, bevel: 0.004, (g) {
+          g
+            ..fill(_second, _Finish.metal)
+            ..light(1.15, 0.7);
+          for (final u in [end + 0.007, end + 0.0175]) {
+            g.pit(u, line - 0.0065, u + 0.006, line + 0.0065, floor: 0.12);
+          }
+          g.wear(brake, wear);
+        });
+        b.tube(
+          muzzle,
+          muzzle + 0.003,
+          line,
+          0.0085,
+          _metal,
+          steel,
+          mouth: true,
+        );
+        muzzle += 0.003;
+        final wood = [
+          (from, line - 0.024),
+          (from + 0.105, line - 0.0215),
+          (from + 0.115, line - 0.0125),
+          (from + 0.115, line - 0.007),
+          (from, line - 0.007),
+        ];
+        b.slab(wood, 0.0165, _wrap, bevel: 0.005, open: {4}, (g) {
+          g
+            ..fill(_wrap, _Finish.wood, grain: 0)
+            ..light(1.12, 0.65)
+            ..wear(wood, wear);
+        });
       });
     case 'twin':
       // (Two shotgun barrels side by side with a rib between them and a
@@ -3459,6 +3541,7 @@ List<(double, double)> _round(double cu, double cv, double r, int n) => [
                 'lit',
                 'rocket',
                 'twin',
+                'brake',
               }.contains(barrelId));
   if (sight != 'none') {
     void stand({required bool fore}) => made(
@@ -3497,6 +3580,103 @@ List<(double, double)> _round(double cu, double cv, double r, int n) => [
               glass: true,
               eyepiece: true,
             );
+          case 'longScope':
+            // (Wide at both ends, knobs to set it by in the middle.)
+            final a = seat.rear - 0.03, e = a + 0.185, v = top + 0.0305;
+            const thin = 0.0125;
+            for (final u in [a + 0.045, a + 0.108]) {
+              b.slab(
+                [
+                  (u, top),
+                  (u + 0.014, top),
+                  (u + 0.014, v - thin + 0.0022),
+                  (u, v - thin + 0.0022),
+                ],
+                0.008,
+                _metal,
+                plain,
+                open: {0, 2},
+              );
+            }
+            b
+              ..tube(
+                a,
+                a + 0.034,
+                v,
+                0.0175,
+                _metal,
+                joined: true,
+                sides: 6,
+                (g) {
+                  plain(g);
+                  g.fill(
+                    _second,
+                    _Finish.core,
+                    where: (u, v) => u > a + 0.006 && u < a + 0.013,
+                  );
+                },
+                eyepiece: true,
+                uses: const [_second],
+              )
+              ..tube(
+                a + 0.034,
+                a + 0.042,
+                v,
+                0.0175,
+                _metal,
+                r2: thin,
+                joined: true,
+                sides: 6,
+                plain,
+              )
+              ..tube(
+                a + 0.042,
+                e - 0.056,
+                v,
+                thin,
+                _metal,
+                joined: true,
+                sides: 6,
+                plain,
+              )
+              ..tube(
+                e - 0.056,
+                e - 0.036,
+                v,
+                thin,
+                _metal,
+                r2: 0.0215,
+                joined: true,
+                sides: 6,
+                plain,
+              )
+              ..tube(
+                e - 0.036,
+                e,
+                v,
+                0.0215,
+                _metal,
+                sides: 6,
+                plain,
+                glass: true,
+              );
+            for (final (up, side) in const [(true, 0.0), (false, -1.0)]) {
+              final m = a + 0.083;
+              final knob = [
+                (m - 0.0075, up ? v + thin - 0.0025 : v - 0.0075),
+                (m + 0.0075, up ? v + thin - 0.0025 : v - 0.0075),
+                (m + 0.0075, up ? v + thin + 0.009 : v + 0.0075),
+                (m - 0.0075, up ? v + thin + 0.009 : v + 0.0075),
+              ];
+              final off = _g(0, 0, side * (thin + 0.0035));
+              b.with_(warp: (p) => p + off, () {
+                b.slab(knob, up ? 0.0075 : 0.0055, _second, bevel: 0.002, (g) {
+                  g
+                    ..fill(_second, _Finish.metal)
+                    ..light(1.2, 0.7);
+                });
+              });
+            }
           case 'scope':
             final a = seat.rear - 0.012, e = a + 0.115;
             for (final u in [a + 0.026, e - 0.04]) {
@@ -3552,6 +3732,7 @@ List<(double, double)> _round(double cu, double cv, double r, int n) => [
                   'holed',
                   'lit',
                   'twin',
+                  'brake',
                   'rocket',
                 }.contains(barrelId)
                 ? (
@@ -3563,6 +3744,7 @@ List<(double, double)> _round(double cu, double cv, double r, int n) => [
                               'lit': 0.022,
                               'rocket': 0.024,
                               'twin': 0.013,
+                              'brake': 0.0125,
                             }[part(WeaponSlot.barrel).id] ??
                             0.012),
                   )
@@ -3614,6 +3796,7 @@ List<(double, double)> _round(double cu, double cv, double r, int n) => [
     'fan' => (from + 0.008, line - 0.0165, 0.002),
     'lit' => (from, line - 0.0255, 0.001),
     'twin' => (from + 0.012, line - 0.0235, 0.001),
+    'brake' => (from, line - 0.0245, 0.001),
     'rocket' => (from + 0.012, line - 0.0265, 0.001),
     'prongs' => (from + 0.013, line - 0.034, 0.003),
     'coils' => (from, line - 0.0225, 0.0145),
@@ -3682,6 +3865,7 @@ List<(double, double)> _round(double cu, double cv, double r, int n) => [
         'lit' => (from + 0.05, line - 0.0245),
         'rocket' => (from + 0.075, line - 0.0225),
         'twin' => (from + 0.06, line - 0.0215),
+        'brake' => (from + 0.06, line - 0.0225),
         'prongs' => (from + 0.02, line - 0.031),
         'beast' => (from + 0.022, line - 0.031),
         'four' => (from + 0.05, line - 0.0245),
@@ -3943,6 +4127,10 @@ List<(double, double)> _round(double cu, double cv, double r, int n) => [
       },
       'twin' => const {
         'muzzle': ['gun_flash_wide'],
+        'tracer': ['tracer_shot'],
+      },
+      'brake' => const {
+        'muzzle': ['gun_flash_split', 'gun_flash_jets'],
         'tracer': ['tracer_shot'],
       },
       'rocket' => const {

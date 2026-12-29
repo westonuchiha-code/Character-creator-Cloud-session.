@@ -394,7 +394,9 @@ List<(double, GunSpot)> gunLeftSpots(String id, GunInfo gun) {
 /// left hand where it is loaded, and back to the aim.
 GunPose _loading(String id, double t, GunFigure f) {
   final aim = _aimed(f);
-  final by = f.long
+  // (Loaded into its grip it is held out as a pistol is, long or not: close
+  // to the chest the other hand has no room under it.)
+  final by = f.long && f.gun.info?.reload.item != 'pistolMagazine'
       ? f.at(-f.hx * 0.7, -0.3, 0.42)
       : f.at(-f.hx * 0.25, -0.16, 0.6);
   // (Before the chest: tipped aside, level, muzzle up, muzzle down.)

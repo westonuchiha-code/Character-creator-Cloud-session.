@@ -427,6 +427,11 @@ void main() {
         ('revolver', 'barrel.twin+stock.solid'),
         ('pumpShotgun', 'barrel.twin+stock.solid'),
         ('sciFiRifle', 'barrel.twin'),
+        (
+          'smallMachineGun',
+          'gunBody.receiver+barrel.brake+stock.thumbhole+sights.longScope',
+        ),
+        ('pistol', 'barrel.brake+sights.longScope'),
         ('sciFiRifle', 'barrel.rocket+stock.shoulder'),
       ]) {
         var gun = WeaponDesign(type);
