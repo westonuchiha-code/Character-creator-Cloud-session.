@@ -240,17 +240,26 @@ class LowSkirtBody {
           final c = right ? cols - 1 - h : h;
           var most = 0.0025 * size, at = 0;
           for (var j = 1; j < split; j++) {
-            final more = short(c, right ? split - j : j);
+            final wide = turned[c + 1] - turned[c];
+            final more = short(c, right ? wide - j : j);
             if (more > most) (most, at) = (more, j);
           }
           if (at == 0) continue;
           final near = at <= split ~/ 2 ? h : h + 1;
           final to = right ? cols - near : near;
           if (near == cols ~/ 2 || turned[to] != to * split) continue;
-          final by = (h - near) * split + at;
+          // (How far round from its own place.)
+          final by = right
+              ? to * split - (turned[c + 1] - at)
+              : turned[c] + at - to * split;
           turned[to] += right ? -by : by;
+          // (Not away from one that went the other way, too wide between
+          // them: as far from it as any two are, and the next one out there.)
+          final last = turned[right ? to + 1 : to - 1];
+          final wide = (turned[to] - last).abs() > 1.7 * split;
+          if (wide) turned[to] = last + (right ? -split : split);
           out[0][to] = own[turned[to]] + 0.003 * size;
-          if (near > h) h++;
+          h += wide ? near - h - 1 : near - h;
         }
       }
       for (var pass = 0; pass < 6; pass++) {

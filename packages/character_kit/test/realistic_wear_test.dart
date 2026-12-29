@@ -516,7 +516,8 @@ void main() {
           if (p.slot == PartSlot.top) p.id,
       ]) {
         // Whether the middle of the chest and of the back is the dungarees'
-        // cloth: red there, over a green top.
+        // cloth: red there, over a green top. (Whole size: some jackets are
+        // open only a pixel or two there.)
         final d = RealisticDesign(
           sex: sex,
           outfit: ROutfit.of(sex),
@@ -534,7 +535,7 @@ void main() {
         );
         final body = RealisticBody.build(d), low = body.ps2!;
         final t = low.sheets.firstWhere((s) => s.name == 'trunk');
-        final glb = exportRealisticBody(d, faces: false, picture: 256).glb;
+        final glb = exportRealisticBody(d, faces: false, picture: 512).glb;
         final picture = _bodyPicture(glb);
         bool red(double deg, double y) {
           var r = 0;
