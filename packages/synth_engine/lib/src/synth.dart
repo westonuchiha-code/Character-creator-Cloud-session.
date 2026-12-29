@@ -47,6 +47,8 @@ final List<Source Function(Dice)> sourceKinds = [
   (_) => RecordingSource(),
   (_) => FmSource(),
   (_) => MorphSource(),
+  (_) => StringSource(),
+  (_) => BlowSource(),
 ];
 
 /// A sound's controls as numbers in the order of [params], and its
@@ -111,6 +113,8 @@ class Settings {
       'fm': fm,
       for (var i = 1; i < 7; i++) 'op$i': fm,
       'morph': on('morph.level'),
+      'string': on('string.level'),
+      'blow': on('blow.level'),
       'rec': on('rec.level'),
       for (final l in const ['lfo1', 'lfo2'])
         l:
@@ -150,7 +154,8 @@ class Settings {
           ? _Way.ratio
           : const {
               'osc1.level', 'osc2.level', 'osc3.level', 'mix.sub', //
-              'mix.noise', 'fm.level', 'morph.level', 'rec.level',
+              'mix.noise', 'fm.level', 'morph.level', 'rec.level', //
+              'string.level', 'blow.level',
             }.contains(p.id)
           ? _Way.power
           : _Way.straight,

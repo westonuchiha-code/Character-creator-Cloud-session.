@@ -94,6 +94,8 @@ void main() {
       'osc',
       'fm',
       'morph',
+      'string',
+      'blow',
       'filter',
       'env',
       'motion',
@@ -113,6 +115,8 @@ void main() {
           sound: switch (page) {
             'fm' => 'electric_piano',
             'morph' => 'drifting_pad',
+            'string' => 'steel_guitar',
+            'blow' => 'lone_fiddle',
             'links' => 'speeding_wobble',
             'blend' => 'cave_to_sky',
             'layers' => 'bass_and_lead',

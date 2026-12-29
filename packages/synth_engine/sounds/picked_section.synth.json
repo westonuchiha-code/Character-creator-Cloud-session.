@@ -1,0 +1,39 @@
+{
+  "format": "synth-sound/1",
+  "name": "Forty fingers",
+  "about": "A whole section plucks at once",
+  "kind": "Strings",
+  "voice": {"volume": -7.5, "unison": 5, "detune": 13, "spread": 0.9},
+  "osc1": {"level": 0},
+  "string": {"level": 0.8, "ring": 0.9, "bright": 0.4, "hard": 0.45, "place": 0.16, "scratch": 0.15, "body": 0.85, "size": 0.9},
+  "ensemble": {"mix": 0.35},
+  "room": {"mix": 0.3, "time": 2.2},
+  "amp": {"attack": 0.001, "sustain": 1, "release": 0.35},
+  "filter": {"type": "smooth_low", "cutoff": 16000, "keys": 0},
+  "links": [
+    {"from": "finger", "to": "filter.cutoff", "by": 0.18},
+    {"from": "padx", "to": "string.hard", "by": 0.45},
+    {"from": "pady", "to": "room.mix", "by": 0.4}
+  ],
+  "play": [
+    {"note": "C3", "at": 0, "for": 0.2, "velocity": 0.8},
+    {"note": "G3", "at": 0.004, "for": 0.2, "velocity": 0.8},
+    {"note": "E4", "at": 0.008, "for": 0.2, "velocity": 0.8},
+    {"note": "C5", "at": 0.012, "for": 0.2, "velocity": 0.8},
+    {"note": "A2", "at": 0.4, "for": 0.2, "velocity": 0.6},
+    {"note": "E3", "at": 0.404, "for": 0.2, "velocity": 0.6},
+    {"note": "C4", "at": 0.408, "for": 0.2, "velocity": 0.6},
+    {"note": "F2", "at": 0.8, "for": 0.2, "velocity": 0.8},
+    {"note": "C4", "at": 0.804, "for": 0.2, "velocity": 0.8},
+    {"note": "F4", "at": 0.808, "for": 0.2, "velocity": 0.8},
+    {"note": "A4", "at": 0.812, "for": 0.2, "velocity": 0.8},
+    {"note": "G2", "at": 1.2, "for": 0.2, "velocity": 0.9},
+    {"note": "B3", "at": 1.204, "for": 0.2, "velocity": 0.9},
+    {"note": "D4", "at": 1.208, "for": 0.2, "velocity": 0.9},
+    {"note": "G4", "at": 1.212, "for": 0.2, "velocity": 0.9},
+    {"note": "C3", "at": 1.8, "for": 0.5, "velocity": 1},
+    {"note": "G3", "at": 1.804, "for": 0.5, "velocity": 1},
+    {"note": "E4", "at": 1.808, "for": 0.5, "velocity": 1},
+    {"note": "C5", "at": 1.812, "for": 0.5, "velocity": 1}
+  ]
+}

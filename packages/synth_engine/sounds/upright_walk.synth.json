@@ -1,0 +1,26 @@
+{
+  "format": "synth-sound/1",
+  "name": "Upright walk",
+  "about": "A tall wooden bass, walking",
+  "kind": "Bass",
+  "voice": {"volume": -3.2, "notes": 1},
+  "osc1": {"level": 0},
+  "string": {"level": 0.8, "ring": 1.6, "bright": 0.32, "hard": 0.42, "place": 0.2, "scratch": 0.25, "body": 0.8, "size": 1.9},
+  "amp": {"attack": 0.001, "sustain": 1, "release": 0.1},
+  "filter": {"type": "smooth_low", "cutoff": 16000, "keys": 0},
+  "links": [
+    {"from": "padx", "to": "string.hard", "by": 0.45},
+    {"from": "pady", "to": "string.body", "by": 0.6}
+  ],
+  "play": [
+    {"note": "A1", "at": 0, "for": 0.36, "velocity": 0.85},
+    {"note": "C2", "at": 0.4, "for": 0.36, "velocity": 0.85},
+    {"note": "E2", "at": 0.8, "for": 0.36, "velocity": 0.85},
+    {"note": "F#2", "at": 1.2, "for": 0.36, "velocity": 0.85},
+    {"note": "G2", "at": 1.6, "for": 0.36, "velocity": 0.85},
+    {"note": "E2", "at": 2, "for": 0.36, "velocity": 0.85},
+    {"note": "D2", "at": 2.4, "for": 0.36, "velocity": 0.85},
+    {"note": "B1", "at": 2.8, "for": 0.36, "velocity": 0.85},
+    {"note": "A1", "at": 3.2, "for": 0.36, "velocity": 0.85}
+  ]
+}

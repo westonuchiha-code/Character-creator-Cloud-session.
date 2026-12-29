@@ -1,0 +1,19 @@
+{
+  "format": "synth-sound/1",
+  "name": "Rubber band",
+  "about": "Stretched and let go",
+  "kind": "Game effects",
+  "voice": {"volume": -4.3},
+  "osc1": {"level": 0},
+  "string": {"level": 0.8, "ring": 0.9, "bright": 0.6, "hard": 0.45, "place": 0.2, "scratch": 0.2, "body": 0.4, "size": 0.5},
+  "menv": {"attack": 0.03, "decay": 0.2, "pitch": 5},
+  "amp": {"attack": 0.001, "sustain": 1, "release": 0.2},
+  "filter": {"type": "smooth_low", "cutoff": 16000, "keys": 0},
+  "links": [
+    {"from": "padx", "to": "string.hard", "by": 0.25},
+    {"from": "pady", "to": "string.body", "by": 0.6}
+  ],
+  "play": [
+    {"note": "G3", "at": 0, "for": 0.4, "velocity": 1}
+  ]
+}

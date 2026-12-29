@@ -1,0 +1,27 @@
+{
+  "format": "synth-sound/1",
+  "name": "Bridge cable",
+  "about": "A string as thick as an arm",
+  "kind": "Bass",
+  "voice": {"volume": -5.2, "notes": 2},
+  "osc1": {"level": 0},
+  "string": {"level": 0.8, "ring": 9, "bright": 0.8, "hard": 0.8, "place": 0.07, "stiff": 0.32, "scratch": 0.3, "semis": -12, "body": 0.3, "size": 2.5},
+  "room": {"mix": 0.2, "time": 3},
+  "amp": {"attack": 0.001, "sustain": 1, "release": 0.5},
+  "filter": {"type": "smooth_low", "cutoff": 16000, "keys": 0},
+  "links": [
+    {"from": "padx", "to": "string.hard", "by": 0.45},
+    {"from": "pady", "to": "room.mix", "by": 0.4}
+  ],
+  "play": [
+    {"note": "E1", "at": 0, "for": 0.4, "velocity": 0.9},
+    {"note": "E1", "at": 0.5, "for": 0.2, "velocity": 0.6},
+    {"note": "G1", "at": 0.75, "for": 0.22, "velocity": 0.8},
+    {"note": "A1", "at": 1, "for": 0.7, "velocity": 1},
+    {"note": "E2", "at": 1.75, "for": 0.2, "velocity": 0.7},
+    {"note": "D2", "at": 2, "for": 0.4, "velocity": 0.9},
+    {"note": "B1", "at": 2.5, "for": 0.2, "velocity": 0.7},
+    {"note": "A1", "at": 2.75, "for": 0.2, "velocity": 0.6},
+    {"note": "E1", "at": 3, "for": 1, "velocity": 1}
+  ]
+}

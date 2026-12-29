@@ -1,0 +1,36 @@
+{
+  "format": "synth-sound/1",
+  "name": "Steam organ",
+  "about": "A fairground, slightly too hot",
+  "kind": "Organ",
+  "voice": {"volume": -9.0, "unison": 2, "detune": 16},
+  "osc1": {"level": 0},
+  "blow": {"level": 0.8, "kind": "flute", "push": 0.9, "place": 0.1, "bright": 0.8, "air": 0.4, "start": 0.015},
+  "lfo1": {"rate": 6, "pitch": 0.12},
+  "dirt": {"drive": 5, "tone": 8000},
+  "amp": {"attack": 0.004, "sustain": 1, "release": 0.05},
+  "filter": {"type": "smooth_low", "keys": 0, "envelope": 0, "cutoff": 16000},
+  "links": [
+    {"from": "wheel", "to": "blow.push", "by": 0.35},
+    {"from": "padx", "to": "blow.push", "by": 0.3},
+    {"from": "pady", "to": "blow.place", "by": 0.3}
+  ],
+  "play": [
+    {"note": "C3", "at": 0, "for": 1.4, "velocity": 0.7},
+    {"note": "G3", "at": 0.02, "for": 1.4, "velocity": 0.7},
+    {"note": "C4", "at": 0.04, "for": 1.4, "velocity": 0.7},
+    {"note": "E4", "at": 0.06, "for": 1.4, "velocity": 0.7},
+    {"note": "F3", "at": 1.5, "for": 0.7, "velocity": 0.7},
+    {"note": "A3", "at": 1.52, "for": 0.7, "velocity": 0.7},
+    {"note": "C4", "at": 1.54, "for": 0.7, "velocity": 0.7},
+    {"note": "F4", "at": 1.56, "for": 0.7, "velocity": 0.7},
+    {"note": "G3", "at": 2.25, "for": 0.7, "velocity": 0.7},
+    {"note": "B3", "at": 2.27, "for": 0.7, "velocity": 0.7},
+    {"note": "D4", "at": 2.29, "for": 0.7, "velocity": 0.7},
+    {"note": "G4", "at": 2.31, "for": 0.7, "velocity": 0.7},
+    {"note": "C3", "at": 3, "for": 1.5, "velocity": 0.7},
+    {"note": "G3", "at": 3.02, "for": 1.5, "velocity": 0.7},
+    {"note": "C4", "at": 3.04, "for": 1.5, "velocity": 0.7},
+    {"note": "E4", "at": 3.06, "for": 1.5, "velocity": 0.7}
+  ]
+}

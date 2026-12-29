@@ -1,0 +1,35 @@
+{
+  "format": "synth-sound/1",
+  "name": "Hall of players",
+  "about": "Rows and rows of them",
+  "kind": "Strings",
+  "voice": {"volume": -5.5, "unison": 4, "detune": 17, "spread": 1, "drift": 0.5},
+  "osc1": {"level": 0},
+  "blow": {"level": 0.8, "kind": "bow", "push": 0.38, "place": 0.14, "bright": 0.5, "air": 0.12, "body": 0.55, "size": 0.8, "start": 0.25},
+  "ensemble": {"mix": 0.4},
+  "lfo1": {"rate": 5.2, "fade": 0.35, "pitch": 0.1},
+  "room": {"mix": 0.35, "time": 3},
+  "amp": {"attack": 0.004, "sustain": 1, "release": 0.6},
+  "filter": {"type": "smooth_low", "keys": 0, "envelope": 0, "cutoff": 16000},
+  "links": [
+    {"from": "finger", "to": "blow.push", "by": 0.35},
+    {"from": "finger", "to": "lfo1.pitch", "by": 0.015},
+    {"from": "wheel", "to": "blow.push", "by": 0.35},
+    {"from": "padx", "to": "blow.push", "by": 0.3},
+    {"from": "pady", "to": "blow.place", "by": 0.3}
+  ],
+  "play": [
+    {"note": "C3", "at": 0, "for": 1.6, "velocity": 0.7},
+    {"note": "G3", "at": 0.02, "for": 1.6, "velocity": 0.7},
+    {"note": "E4", "at": 0.04, "for": 1.6, "velocity": 0.7},
+    {"note": "C5", "at": 0.06, "for": 1.6, "velocity": 0.7},
+    {"note": "A2", "at": 1.7, "for": 1.6, "velocity": 0.7},
+    {"note": "E3", "at": 1.72, "for": 1.6, "velocity": 0.7},
+    {"note": "C4", "at": 1.74, "for": 1.6, "velocity": 0.7},
+    {"note": "A4", "at": 1.76, "for": 1.6, "velocity": 0.7},
+    {"note": "F2", "at": 3.4, "for": 2, "velocity": 0.7},
+    {"note": "C4", "at": 3.42, "for": 2, "velocity": 0.7},
+    {"note": "F4", "at": 3.44, "for": 2, "velocity": 0.7},
+    {"note": "A4", "at": 3.46, "for": 2, "velocity": 0.7}
+  ]
+}
