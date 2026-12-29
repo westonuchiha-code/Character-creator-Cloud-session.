@@ -12,11 +12,13 @@ class WorldFiles {
     RoomDesign d, {
     int tileSize = worldTileSize,
     List<String>? times,
+    bool weatherApart = true,
   }) {
     map = exportRoomWorld(
       d,
       tileSize: tileSize,
       times: times,
+      weatherApart: weatherApart,
       write: (path, bytes) {
         if (files.containsKey(path)) throw StateError('$path written twice');
         files[path] = bytes;
@@ -35,6 +37,23 @@ class WorldFiles {
       tiles.firstWhere((t) => t['id'] == id);
 
   Uint8List glb(String id) => files['tiles/$id.glb']!;
+
+  /// Tile [id]'s wet weather file, if it has one.
+  Uint8List? wet(String id) => files['tiles/$id.wet.glb'];
+
+  /// Every mesh of tile [id]: its own file's and its wet weather file's.
+  List<ReadMesh> meshes(String id) => [
+    ...readMeshes(glb(id)),
+    if (wet(id) case final w?) ...readMeshes(w),
+  ];
+
+  /// Every node's name of tile [id], in its own file and its wet
+  /// weather file (a node over wet parts is in both).
+  Set<String> nodeNames(String id) => {
+    for (final f in [glb(id), ?wet(id)])
+      for (final n in jsonOf(f)['nodes']! as List)
+        (n as Map)['name']! as String,
+  };
 
   int get tileSize => map['tileSize']! as int;
 }

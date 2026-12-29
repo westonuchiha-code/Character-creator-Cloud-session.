@@ -8,6 +8,8 @@ game streams:
 pictures/<hash>.png            every picture, once
 tiles/<col>_<row>.glb          a tile, full detail, at the time the map was exported at
 tiles/<col>_<row>.<time>.glb   only what another time changes in that tile
+tiles/<col>_<row>.wet.glb      the tile's wet films and puddles, for a game with rain
+tiles/<col>_<row>.wet.<time>.glb   only what another time changes in them
 tiles/<col>_<row>.far.glb      the tile's light version, for the middle distance
 tiles/<col>_<row>.far.<time>.glb   only what another time changes in it
 far/<col>_<row>.glb            a far block: 4 x 4 tiles in one light file, for the far distance
@@ -103,7 +105,7 @@ An ordinary .glb, with the same nodes, materials and extras as an area's, but:
   the pictures' sizes, `time`, `light`, `lightPools`, `terrain` (the tile's own
   squares of the land's grid: `grid`, `from` its first point in the world's grid,
   `spacing`, `origin`), `skidTerrain`, `weather` (its own puddles and wet-shine
-  nodes) and, for what it holds, `breakables`, `ramps`, `linings`, `waters`,
+  nodes, and `file`: the wet weather file they are in) and, for what it holds, `breakables`, `ramps`, `linings`, `waters`,
   `fenceRuns: {runs}`, `closures: {closures}`, `poleWires`, `marks`.
 - An entry of a list is in the tile that has its node. An entry with parts in
   several tiles (a fence run's panels, a lining's spans, a closure's pieces) is in
@@ -150,6 +152,34 @@ A .glb with no nodes. Its buffer holds only the lists that differ. In `extras`:
 - Tile + this = that time's full file, value for value (a test holds it to that).
 - To blend two times, mix the two `COLOR_0` lists per vertex, and mix the map
   file's `timeOfDay` numbers, as an area already does.
+
+## A tile's wet weather file: `tiles/<col>_<row>.wet.glb`
+
+A street's wet film (`<street>_shine`) and the puddles (`puddle_<n>` with its
+mirror) are not in the tile's own file: they are in this one beside it, so a
+game with no rain never loads them. A tile with no street has none.
+
+- An ordinary .glb at the same place as its tile (`extras.kind:
+  "worldTileWeather"`, `weather: "wet"`, `base: "<id>.glb"`, `tile`, `at`,
+  `tileSize`; `wet`: the same list as the tile's `weather`). Put it under the
+  same parent as the tile; its nodes are the very nodes an area's file has, with
+  the same names, places, extras and colours, hidden or shown as the area was
+  exported (`extras.visible: false` when it was dry). A node over a wet part (a
+  group) is in both files under the same name, empty in this one.
+- The tile's `extras.weather` still lists the nodes (`puddles`, `shine`) and has
+  `file: "<id>.wet.glb"`. The dry and wet road materials (`extras.dry`, `wet` on
+  a street's node, `weather.wetMaterials`) stay in the tile's own file: they are
+  only names and pictures.
+- In the map, the tile's entry has `weather: {wet: {file, bytes, triangles,
+  pictures, times: {<time>: {file, bytes}}}}`. `triangles` counts them all,
+  shown or not.
+- Its time files (`<id>.wet.<time>.glb`) are exactly a tile's time files, with
+  `base: "<id>.wet.glb"`: the same reader.
+- Tile + wet file = the tile with everything in one, node for node and list for
+  list, at every time (a test holds it to that). `exportRoomWorld(...,
+  weatherApart: false)` writes that one file instead.
+- Snow is not a look inside a tile: an area is exported snowy or not (the design's
+  `snow`), and a tile of a snowy world is snowy.
 
 ## The light versions
 

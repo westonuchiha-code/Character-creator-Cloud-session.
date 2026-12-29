@@ -89,7 +89,7 @@ Map<String, Set<String>> _onLine(
 (int, int) expectEdgesMatch(WorldFiles w, List<ReadMesh> area) {
   final half = w.tileSize / 2;
   final meshes = {
-    for (final t in w.tiles) t['id']: readMeshes(w.glb(t['id']! as String)),
+    for (final t in w.tiles) t['id']: w.meshes(t['id']! as String),
   };
   String family(String k) =>
       k.split(' ').first.replaceFirst(RegExp(r'_lit$'), '');
@@ -191,7 +191,7 @@ Map<String, Set<String>> _onLine(
   final tiles = <String, (int, double)>{};
   final tilesOf = <String, Set<String>>{};
   for (final t in w.tiles) {
-    for (final m in readMeshes(w.glb(t['id']! as String))) {
+    for (final m in w.meshes(t['id']! as String)) {
       final (n, a) = tiles[m.top] ?? (0, 0.0);
       tiles[m.top] = (n + m.triangles, a + m.area);
       (tilesOf[m.top] ??= {}).add(t['id']! as String);
@@ -387,6 +387,20 @@ void main() {
     for (final t in world.tiles) {
       final id = t['id']! as String;
       check(world.glb(id), t, '../pictures/', const []);
+      // (Its wet weather file, and that at each time.)
+      if ((t['weather'] as Map?)?['wet'] case final Map wet) {
+        final file = world.files[wet['file']]!;
+        expect(wet['bytes'], file.length);
+        check(file, wet, '../pictures/', const []);
+        for (final e in (wet['times'] as Map? ?? const {}).entries) {
+          check(
+            worldTileAt(file, world.files[(e.value as Map)['file']]!),
+            wet,
+            '../pictures/',
+            ((e.value as Map)['pictures'] as List? ?? const []).cast<String>(),
+          );
+        }
+      }
       for (final e in (t['times']! as Map).entries) {
         check(
           worldTileAt(world.glb(id), world.files[(e.value as Map)['file']]!),

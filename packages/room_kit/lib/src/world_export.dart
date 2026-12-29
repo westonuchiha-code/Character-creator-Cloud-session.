@@ -60,7 +60,9 @@ const _onceFiles = {
 /// null: all), and last the map file, `<name>.world.json` ([name]: the
 /// area's own), which it returns. [read] gives back a file written (a
 /// time's file is worked out from its tile's own). [progress]: told what
-/// it is doing.
+/// it is doing. [weatherApart] false: a tile's wet films and puddles in
+/// the tile's own file, as an area's .glb has them, not in a file of
+/// their own beside it.
 Map<String, Object?> exportRoomWorld(
   RoomDesign d, {
   required WorldWrite write,
@@ -73,6 +75,7 @@ Map<String, Object?> exportRoomWorld(
   Set<String>? only,
   (int, int)? part,
   bool join = false,
+  bool weatherApart = true,
 }) {
   if (!d.outdoor) throw ArgumentError('a world is an outdoor area');
   final grid = WorldGrid(d.widthM, d.depthM, tileSize.toDouble());
@@ -165,7 +168,7 @@ Map<String, Object?> exportRoomWorld(
   // A tile's own file, at the time the area is set to.
   void tile(_World w, int i) {
     pictures.used.clear();
-    final (glb, box) = w.tile(i, pictures);
+    final (glb, box) = w.tile(i, pictures, wet: weatherApart ? false : null)!;
     final json = glbJson(glb);
     final extras = json['extras']! as Map;
     tileMaterials[i] = {
@@ -189,6 +192,23 @@ Map<String, Object?> exportRoomWorld(
         if (r < grid.rows - 1) 'front': grid.id(grid.index(c, r + 1)),
       },
     });
+    if (!weatherApart) return;
+    // (Its wet films and puddles: a file of their own beside it, for a
+    // game that has rain.)
+    pictures.used.clear();
+    final wet = w.tile(i, pictures, wet: true)?.$1;
+    if (wet == null) return;
+    final wetFile = 'tiles/${grid.id(i)}.wet.glb';
+    write(wetFile, wet);
+    tilePictures[i]!.addAll(pictures.used);
+    tiles[i]['weather'] = {
+      'wet': {
+        'file': wetFile,
+        'bytes': wet.length,
+        'triangles': _trianglesIn(glbJson(wet)),
+        'pictures': pictures.used.toList(),
+      },
+    };
   }
 
   // The files there are once, at the time the area is set to.
@@ -352,7 +372,24 @@ Map<String, Object?> exportRoomWorld(
 
   void otherTile(_World w, int i, String time, bool on) {
     pictures.used.clear();
-    other('tiles/${grid.id(i)}', tiles[i], w.tile(i, pictures).$1, time, on);
+    final wet = (tiles[i]['weather'] as Map?)?['wet'] as Map<String, Object?>?;
+    other(
+      'tiles/${grid.id(i)}',
+      tiles[i],
+      w.tile(i, pictures, wet: weatherApart ? false : null)!.$1,
+      time,
+      on,
+    );
+    tilePictures[i]!.addAll(pictures.used);
+    if (wet == null) return;
+    pictures.used.clear();
+    other(
+      'tiles/${grid.id(i)}.wet',
+      wet,
+      w.tile(i, pictures, wet: true)!.$1,
+      time,
+      on,
+    );
     tilePictures[i]!.addAll(pictures.used);
   }
 
@@ -924,12 +961,58 @@ class _World {
     ];
   }
 
-  /// Tile [i]'s .glb and its box in the world.
-  (Uint8List, Map<String, Object?>) tile(int i, _Pictures pictures) {
+  /// Whether [p] is of the wet weather alone: a street's wet film, a
+  /// puddle (with its mirror).
+  static bool _isWet(RoomPart p) =>
+      p.extras['wetShine'] == true || p.extras.containsKey('puddle');
+
+  /// [parts] without the wet weather's own ([wet] false), or only those
+  /// ([wet] true), each still under the parts it is under.
+  static List<RoomPart> _weatherOf(List<RoomPart> parts, bool wet) {
+    final out = <RoomPart>[];
+    for (final p in parts) {
+      if (_isWet(p)) {
+        if (wet) out.add(p);
+        continue;
+      }
+      if (!p.all.any(_isWet)) {
+        if (!wet) out.add(p);
+        continue;
+      }
+      final kids = _weatherOf(p.children, wet);
+      if (!wet) {
+        out.add(_copy(p, kids: kids));
+      } else if (kids.isNotEmpty) {
+        // (Only the nodes over them, with nothing of their own.)
+        out.add(
+          RoomPart(
+            p.name,
+            position: p.position,
+            rotation: p.rotation,
+            children: kids,
+            layer: p.layer,
+            visible: p.visible,
+          ),
+        );
+      }
+    }
+    return out;
+  }
+
+  /// Tile [i]'s .glb and its box in the world. [wet] false: without its
+  /// wet films and puddles; true: only those, the wet weather's own file
+  /// (null when it has none); null: all in one.
+  (Uint8List, Map<String, Object?>)? tile(
+    int i,
+    _Pictures pictures, {
+    bool? wet,
+  }) {
     final at = grid.at(i);
-    final parts = [for (final (_, p) in _parts[i]) p];
+    final all = [for (final (_, p) in _parts[i]) p];
+    final parts = wet == null ? all : _weatherOf(all, wet);
+    if (wet == true && parts.isEmpty) return null;
     final names = <String>{
-      for (final p in parts)
+      for (final p in all)
         for (final q in p.all) q.name,
     };
     final rootExtras = {...model.root.extras};
@@ -952,7 +1035,8 @@ class _World {
           box = counted['bounds']! as Map<String, Object?>;
           return {
             'room': design.name,
-            'kind': 'worldTile',
+            'kind': wet == true ? 'worldTileWeather' : 'worldTile',
+            if (wet == true) ...{'weather': 'wet', 'base': '${grid.id(i)}.glb'},
             'tile': {
               'id': grid.id(i),
               'column': grid.columnOf(i),
@@ -976,9 +1060,20 @@ class _World {
               },
             if (design.time case final t?) 'time': t.name,
             'light': ?model.root.extras['light'],
-            ...?_tileTerrain(i),
-            'weather': ?weather,
-            for (final e in _tileLists(names, at).entries) e.key: e.value,
+            if (wet == true)
+              'wet': weather
+            else ...{
+              ...?_tileTerrain(i),
+              if (weather != null)
+                'weather': {
+                  ...weather,
+                  if (wet == false &&
+                      ((weather['puddles']! as List).isNotEmpty ||
+                          (weather['shine']! as List).isNotEmpty))
+                    'file': '${grid.id(i)}.wet.glb',
+                },
+              for (final e in _tileLists(names, at).entries) e.key: e.value,
+            },
           };
         },
       ),
@@ -1495,6 +1590,20 @@ class _Pictures {
     }
     return n;
   }
+}
+
+/// The triangles in a .glb's meshes, shown or not.
+int _trianglesIn(Map<String, Object?> json) {
+  final accessors = (json['accessors'] as List?) ?? const [];
+  var n = 0;
+  for (final m in (json['meshes'] as List?) ?? const []) {
+    for (final p in (m as Map)['primitives']! as List) {
+      if ((p as Map)['indices'] case final int i) {
+        n += ((accessors[i] as Map)['count']! as int) ~/ 3;
+      }
+    }
+  }
+  return n;
 }
 
 /// The two chunks of a .glb: its JSON and its buffer.

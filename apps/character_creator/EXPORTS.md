@@ -9044,6 +9044,10 @@ for only some of the other times.)
   4 tiles a far block (`far/<col>_<row>.glb`, at most 2,000 triangles, the
   map's `farBlocks`); both have their times' files. The game chooses the
   distances.
+- A tile's wet films and puddles are in a file of their own beside it
+  (`tiles/<col>_<row>.wet.glb`, with its own times' files; the map's tile entry
+  `weather.wet`): a game with rain loads it with the tile, a game without
+  leaves it.
 - A world past 100 m a side (up to about 2 km) is exported a tile at a time
   and never built whole. Part of it again after a change: `TILES=2_1,3_1` or
   `RECT=x0,z0,x1,z1` into the same folder. Several runs at once: `PART=1/3`,
