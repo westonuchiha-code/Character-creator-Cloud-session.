@@ -431,6 +431,7 @@ J5. **Short jobs before the usage reset** (owner, 2026-12-26, verbatim: "anythin
 J6. **Dogs, then cats** (owner, 2026-12-26, verbatim: "could we start it on making cats and dogs? They could just be another monster in the monster Creator just like bats and rats ... we're going to do dogs and then we're going to do cats"): branch dogs-cats, Fable.
 J7. **Poses from the owner's photos** (owner, 2026-12-26, verbatim: "Here are some poses I would like to put into the Creator and we can use these as test poses when you're modeling stuff off"): branch photo-poses, Fable. Also: run the PS2-look bodies through every move, dance and pose and fix what clips (main session).
 J8. **Ammo, casings, firing effects, reloads, a shooting range** (owner, 2026-12-29, verbatim: "I want to make sure we also have bullets and ammo types and ammo boxes and ammo cases and ammo crates ... and anything else that you would expect to see it like a shooting range or somewhere where someone would take a gun"; "all the firing effects like the muzzle flash"; "reloading animations"; whole message: PLAN 264). IN PROGRESS (Gunner, branch ammo-range).
+J9. **More guns for first person shooters** (owner, 2026-12-29, verbatim: "I'd like to expand our assets for that type of game"; whole message and list: PLAN 278). After J8. Gunner.
 Waiting on the owner's ideas, one at a time (NOT started): the fighting vehicle, guns on foot, the dog and machine enemies, wasteland clothes. (The dog is J6 now.)
 
 ## Questions for the owner (not steps until the owner says)
