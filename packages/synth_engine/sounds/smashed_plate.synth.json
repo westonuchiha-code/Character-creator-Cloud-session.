@@ -1,0 +1,39 @@
+{
+  "format": "synth-sound/1",
+  "name": "Smashed plate",
+  "about": "A cymbal that falls apart as it rings",
+  "kind": "Drums",
+  "recording": {
+    "name": "Crash",
+    "voice": {"volume": 5.9, "notes": 2, "drift": 0.1, "velocity": 0.4, "unison": 3, "detune": 40, "spread": 1},
+    "osc1": {"level": 0},
+    "mix": {"noise": 0.6, "colour": 1},
+    "fm": {"level": 0.6, "wiring": "three_pairs", "keys": 0, "depth": 2},
+    "op1": {"level": 1, "ratio": 9, "fine": 0.4},
+    "op2": {"level": 1, "ratio": 6, "fine": 0.7},
+    "op3": {"level": 0.9, "ratio": 14, "fine": 0.3},
+    "op4": {"level": 1, "ratio": 4, "fine": 0.3},
+    "op5": {"level": 0.8, "ratio": 19, "fine": 0.1},
+    "op6": {"level": 1, "ratio": 3, "fine": 0.6},
+    "filter": {"type": "smooth_high", "cutoff": 3200, "keys": 0},
+    "amp": {"attack": 0.001, "decay": 2.6, "sustain": 0, "release": 1.6},
+    "room": {"mix": 0.15, "time": 1.8},
+    "play": [
+      {"note": "C4", "at": 0, "for": 4, "velocity": 0.85}
+    ]
+  },
+  "voice": {"volume": 11.1},
+  "osc1": {"level": 0},
+  "rec": {"root": 60},
+  "grain": {"level": 0.8, "place": 0, "travel": 0.3, "size": 0.05, "many": 7, "spray": 0.05, "loose": 1, "scatter": 5, "wide": 1},
+  "filter": {"type": "smooth_low", "keys": 0, "envelope": 0, "cutoff": 15000},
+  "amp": {"attack": 0.001, "sustain": 0, "release": 0.8, "decay": 1.4},
+  "links": [
+    {"from": "wheel", "to": "grain.travel", "by": 0.25},
+    {"from": "padx", "to": "grain.place", "by": 0.25},
+    {"from": "pady", "to": "filter.cutoff", "by": -0.35}
+  ],
+  "play": [
+    {"note": "C4", "at": 0, "for": 2.5, "velocity": 1}
+  ]
+}

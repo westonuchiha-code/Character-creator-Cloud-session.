@@ -53,6 +53,17 @@ void main() {
     }
   });
 
+  test('sprayed over the start it turns back, not to the silent end', () {
+    final knock = tone(300, 2);
+    knock.channels[0].fillRange(48000, 96000, 0);
+    double much(double place) => _loud(
+      _play(knock, {'grain.place': place, 'grain.spray': 0.2, 'grain.many': 9}),
+      .5,
+      2.5,
+    );
+    expect(much(0), closeTo(much(0.22), much(0.22) * .25));
+  });
+
   test('travels through it at the speed it is told, both ways', () {
     for (final (travel, place) in [(0.5, 0.0), (1.0, 0.0), (-1.0, 0.99)]) {
       final a = _play(_halves(), {

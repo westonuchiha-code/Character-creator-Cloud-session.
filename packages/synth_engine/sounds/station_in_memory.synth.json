@@ -1,0 +1,39 @@
+{
+  "format": "synth-sound/1",
+  "name": "Station in memory",
+  "about": "A platform bell, years later",
+  "kind": "Atmosphere",
+  "recording": {
+    "name": "Level crossing",
+    "voice": {"volume": 8.9, "notes": 4},
+    "osc1": {"level": 0},
+    "fm": {"level": 0.8, "wiring": "three_pairs"},
+    "op1": {"level": 1, "ratio": 1, "decay": 0.5, "sustain": 0, "release": 0.4},
+    "op2": {"level": 0.6, "ratio": 3, "fine": 0.5, "decay": 0.3, "sustain": 0},
+    "op3": {"level": 0.5, "ratio": 2, "fine": 0.7, "decay": 0.35, "sustain": 0, "release": 0.3},
+    "op4": {"level": 0.5, "ratio": 5, "fine": 0.4, "decay": 0.15, "sustain": 0},
+    "amp": {"attack": 0.001, "decay": 1, "sustain": 0, "release": 0.4},
+    "tempo": {"bpm": 100},
+    "arp": {"mode": "together", "length": "1/8", "gate": 0.5, "steps": 2},
+    "seq": {"touch": [1, 0.9], "shift": [0, -4]},
+    "room": {"mix": 0.12, "time": 1},
+    "play": [
+      {"note": "E5", "at": 0, "for": 4, "velocity": 0.85}
+    ]
+  },
+  "voice": {"volume": 3.2},
+  "osc1": {"level": 0},
+  "rec": {"root": 76},
+  "grain": {"level": 0.8, "place": 0.3, "travel": 0.02, "size": 0.5, "many": 10, "spray": 0.3, "scatter": 0.15, "semis": -12, "back": 0.5, "wide": 1},
+  "filter": {"type": "smooth_low", "keys": 0, "envelope": 0, "cutoff": 3000},
+  "amp": {"attack": 1.2, "sustain": 1, "release": 2},
+  "room": {"mix": 0.5, "time": 8},
+  "links": [
+    {"from": "wheel", "to": "grain.travel", "by": 0.25},
+    {"from": "padx", "to": "grain.place", "by": 0.3},
+    {"from": "pady", "to": "grain.spray", "by": 0.25}
+  ],
+  "play": [
+    {"note": "E5", "at": 0, "for": 6, "velocity": 0.8}
+  ]
+}

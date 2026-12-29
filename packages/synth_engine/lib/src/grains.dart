@@ -91,9 +91,14 @@ class GrainSource extends Source {
     final rate = speed * ratio;
     final size = math.min(s[_size] * v.rate, long / rate);
     final span = size * rate;
-    var p = s[_place] + _gone + s[_spray] * _dice.both();
-    // Past the end it goes on from the beginning.
-    if (p < 0 || p > 1) p -= p.floorToDouble();
+    // Travelling past the end it goes on from the beginning, but what is
+    // sprayed over an edge turns back: the start of a sound that dies away
+    // has nothing to do with its silent end.
+    var p = s[_place] + _gone;
+    if (p > 1) p -= 1;
+    p += s[_spray] * _dice.both();
+    if (p < 0) p = -p;
+    if (p > 1) p = 2 - p;
     final back = _dice.unit() < s[_back];
     final at = from + p * math.max(0, long - span);
     _on[i] = true;
