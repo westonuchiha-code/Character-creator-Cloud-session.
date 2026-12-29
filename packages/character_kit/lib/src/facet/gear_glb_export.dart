@@ -351,6 +351,7 @@ GearGlbInfo? exportGearGlbInfo(
           },
           'effects': gun.effects,
           'shot': gun.shot.toJson(),
+          'reload': gun.reload.toJson(),
         },
     },
     'extensionsUsed': ['KHR_materials_unlit'],

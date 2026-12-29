@@ -1955,17 +1955,42 @@ void _gun(
         clip: clip,
         root: root,
       );
-      final to = at + _rot(turn, gun.secondAt(p.pump) ?? gun.cupped);
-      var hl = heldL;
-      if (free) {
-        // (Turned round what it holds, a little, to straighten the wrist.)
+      // (Turned round what it holds, a little, to straighten the wrist.)
+      Quaternion eased(Vector3 to, Quaternion own, Vector3 axis, double by) {
+        var hl = own;
         for (var k = 0; k < 3; k++) {
           left.solve(w, to - _rot(hl, gripL), poleL, hl * left.rh.conjugated());
-          hl = _nlerpQ(
-            heldL,
-            _rollTo(heldL, axis, left.foreWay),
-            gun.second == null ? 0.35 : 0.7,
-          );
+          hl = _nlerpQ(own, _rollTo(own, axis, left.foreWay), by);
+        }
+        return hl;
+      }
+
+      // A place of a reload (moves_gun_reload.dart): on the gun, or by
+      // the body.
+      (Vector3, Quaternion) placed(GunSpot s) {
+        if (s.holds) {
+          final to = at + _rot(turn, gun.secondAt(p.pump) ?? gun.cupped);
+          final by = gun.second == null ? 0.35 : 0.7;
+          return (to, eased(to, heldL, axis, by));
+        }
+        final by = s.onGun;
+        Vector3 way(Vector3 v) => by == null ? v : _rot(turn, v);
+        final to = by == null
+            ? s.onBody!(fig)
+            : at + _rot(turn, by(t) * gun.scale);
+        final z = way(s.thumb!).normalized();
+        final x0 = way(s.back!), x = (x0 - z * x0.dot(z)).normalized();
+        return (to, eased(to, _frame(x, z.cross(x), z), z, 0.45));
+      }
+
+      var (to, hl) = free
+          ? placed(p.left?.from ?? const GunSpot.hold())
+          : (at, heldL);
+      if (free) {
+        if (p.left case final l? when l.u > 0) {
+          final (b, q) = placed(l.to);
+          to = to * (1 - l.u) + b * l.u;
+          hl = _nlerpQ(hl, q, l.u);
         }
         _placeBy(
           left,
@@ -1989,16 +2014,21 @@ void _gun(
       );
     }
 
+    // (A left hand away at the belt does not draw the gun to it.)
+    double on(GunSpot s) => s.onBody == null ? 1 : 0;
+    final pull = p.left == null
+        ? 1.0
+        : on(p.left!.from) * (1 - p.left!.u) + on(p.left!.to) * p.left!.u;
     var at = p.grip.clone();
     var (offR, offL) = put(at);
     for (var pass = 0; pass < 12; pass++) {
-      if (offR.length < 0.003 && offL.length < 0.003) break;
-      at -= offR + offL;
+      if (offR.length < 0.003 && offL.length * pull < 0.003) break;
+      at -= offR + offL * pull;
       (offR, offL) = put(at);
     }
     solved
       ..rightOff = math.max(solved.rightOff, offR.length)
-      ..leftOff = math.max(solved.leftOff, offL.length);
+      ..leftOff = math.max(solved.leftOff, pull < 1 ? 0 : offL.length);
   }
 }
 

@@ -266,3 +266,170 @@ GunShot _gunShot(String ammo, String barrel, Set<String> moving) {
     ),
   };
 }
+
+/// How a gun is loaded again: by its magazine, its cylinder swung out, or
+/// one round after another.
+enum GunLoad { magazine, cylinder, shells }
+
+/// What goes into a gun and how, in its own axes (metres).
+class GunReload {
+  const GunReload({
+    required this.kind,
+    required this.home,
+    required this.turn,
+    required this.out,
+    required this.hand,
+    required this.gripAlong,
+    this.node,
+    this.item,
+    this.spent,
+    this.rack,
+  });
+  final GunLoad kind;
+
+  /// The gun's own part that comes off (its magazine's node); or none, and
+  /// item_kit's [item] goes in, [spent] what drops out.
+  final String? node, item, spent;
+
+  /// Where that sits once it is in (its origin and turn), how far and which
+  /// way it comes [out], and where a hand holds it.
+  final Vector3 home, out, hand;
+  final Quaternion turn;
+
+  /// The way the holding hand's thumb points.
+  final Vector3 gripAlong;
+
+  /// The part drawn back to load the first round (`slide`, `bolt`,
+  /// `pump`), if it has one.
+  final String? rack;
+
+  Map<String, Object?> toJson() => {
+    'kind': kind.name,
+    'node': ?node,
+    'item': ?item,
+    'spent': ?spent,
+    'rack': ?rack,
+  };
+}
+
+/// How far a revolver's cylinder swings out (degrees), and about what
+/// point of the frame.
+const gunCraneDegrees = 82.0;
+final Vector3 gunCrane = _g(0.045, 0.052);
+
+/// Where a cylinder [k] of the way out (0 to 1) has gone, from where it
+/// sits: a turn about the crane, to the gun's left.
+Matrix4 gunSwing(double k) =>
+    Matrix4.translation(gunCrane) *
+            Matrix4.compose(
+              Vector3.zero(),
+              Quaternion.axisAngle(
+                _g(1, 0),
+                -k * gunCraneDegrees * math.pi / 180,
+              ),
+              Vector3.all(1),
+            ) *
+            Matrix4.translation(-gunCrane)
+        as Matrix4;
+
+Quaternion _gunAxes(Vector3 x, Vector3 y) {
+  final z = x.cross(y);
+  return Quaternion.fromRotation(
+    Matrix4(
+      x.x,
+      x.y,
+      x.z,
+      0, //
+      y.x,
+      y.y,
+      y.z,
+      0,
+      z.x,
+      z.y,
+      z.z,
+      0,
+      0,
+      0,
+      0,
+      1,
+    ).getRotation(),
+  )..normalize();
+}
+
+GunReload _gunReload(
+  String magazine,
+  GunShot shot,
+  Map<String, Vector3> pivots,
+  Map<String, GunMove> moves,
+) {
+  final rack = const [
+    'slide',
+    'bolt',
+    'pump',
+  ].where(pivots.containsKey).firstOrNull;
+  final left = Vector3(1, 0, 0);
+  if (pivots['magazine'] case final at?) {
+    final way = moves['magazine']!.axis;
+    if (magazine == 'pan') {
+      return GunReload(
+        kind: GunLoad.magazine,
+        node: 'magazine',
+        home: at,
+        turn: Quaternion.identity(),
+        out: way * 0.1,
+        hand: at + left * 0.045,
+        gripAlong: _g(0, 1),
+        rack: rack,
+      );
+    }
+    // (Only its foot shows under a grip: the whole one is item_kit's.)
+    final whole = magazine == 'inGrip' && way.z == -1;
+    return GunReload(
+      kind: GunLoad.magazine,
+      node: whole ? null : 'magazine',
+      item: whole ? 'pistolMagazine' : null,
+      spent: whole ? 'pistolMagazineEmpty' : null,
+      home: whole ? at - way * 0.0475 - left * 0.013 : at,
+      turn: whole ? _gunAxes(-way, left) : Quaternion.identity(),
+      out: way * (whole ? 0.13 : 0.11),
+      hand:
+          at +
+          way *
+              switch (magazine) {
+                'curved' => 0.082,
+                'drum' => 0.05,
+                'cell' => 0.045,
+                _ => 0.035,
+              } +
+          // (A curved one has gone ahead by there.)
+          _g(1, 0) * (magazine == 'curved' ? 0.021 : 0),
+      gripAlong: -way,
+      rack: rack,
+    );
+  }
+  final ahead = _g(1, 0), across = _gunAxes(left, ahead);
+  if (pivots.containsKey('cylinder')) {
+    // (Where they sit with the cylinder shut; both swing out with it.)
+    return GunReload(
+      kind: GunLoad.cylinder,
+      node: 'cylinder',
+      item: 'speedLoader',
+      spent: 'speedLoaderEmpty',
+      home: _g(-0.012, 0.0875),
+      turn: across,
+      out: ahead * -0.075,
+      hand: _g(-0.018, 0.0875),
+      gripAlong: ahead,
+    );
+  }
+  return GunReload(
+    kind: GunLoad.shells,
+    item: shot.round,
+    home: _g(0.098, 0.056),
+    turn: across,
+    out: _g(-0.02, -0.06),
+    hand: _g(0.104, 0.05),
+    gripAlong: ahead,
+    rack: rack,
+  );
+}

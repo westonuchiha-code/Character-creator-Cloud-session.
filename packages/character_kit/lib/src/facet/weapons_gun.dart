@@ -2323,34 +2323,37 @@ List<(double, double)> _round(double cu, double cv, double r, int n) => [
     part(WeaponSlot.barrel).id,
     part(WeaponSlot.magazine).id,
   );
+  final shot = _gunShot(ammo, part(WeaponSlot.barrel).id, {...pivots.keys});
+  final moves = {
+    for (final e in {
+      'trigger': GunMove.turn(Vector3(1, 0, 0), 18),
+      'hammer': GunMove.turn(Vector3(-1, 0, 0), 35),
+      'slide': GunMove.slide(_g(-1, 0), 0.034),
+      'bolt': GunMove.slide(_g(-1, 0), 0.034),
+      'pump': GunMove.slide(_g(-1, 0), 0.045),
+      'cylinder': GunMove.turn(_g(1, 0), 60, round: true),
+      'barrels': GunMove.turn(_g(1, 0), 60, round: true),
+      'magazine': GunMove.slide(
+        mag == 'pan'
+            ? Vector3(1, 0, 0)
+            : seat.well == null
+            ? Vector3(0, 0, -1)
+            : _g(0, -1),
+        0.14,
+      ),
+    }.entries)
+      if (pivots.containsKey(e.key)) e.key: e.value,
+  };
   b.gunPoints = GunInfo(
-    shot: _gunShot(ammo, part(WeaponSlot.barrel).id, {...pivots.keys}),
+    shot: shot,
+    reload: _gunReload(mag, shot, pivots, moves),
     muzzle: _g(muzzle, line + rise),
     eject: _g(seat.port.$1, seat.port.$2, -0.0195),
     aim: _g(1, 0),
     second: second,
     secondUpright: part(WeaponSlot.gunExtra).id == 'frontGrip',
     pivots: pivots,
-    moves: {
-      for (final e in {
-        'trigger': GunMove.turn(Vector3(1, 0, 0), 18),
-        'hammer': GunMove.turn(Vector3(-1, 0, 0), 35),
-        'slide': GunMove.slide(_g(-1, 0), 0.034),
-        'bolt': GunMove.slide(_g(-1, 0), 0.034),
-        'pump': GunMove.slide(_g(-1, 0), 0.045),
-        'cylinder': GunMove.turn(_g(1, 0), 60, round: true),
-        'barrels': GunMove.turn(_g(1, 0), 60, round: true),
-        'magazine': GunMove.slide(
-          mag == 'pan'
-              ? Vector3(1, 0, 0)
-              : seat.well == null
-              ? Vector3(0, 0, -1)
-              : _g(0, -1),
-          0.14,
-        ),
-      }.entries)
-        if (pivots.containsKey(e.key)) e.key: e.value,
-    },
+    moves: moves,
     effects: switch (ammo == 'cell' ? 'flared' : part(WeaponSlot.barrel).id) {
       'vented' => const {
         'muzzle': ['muzzle_flash_rapid', 'muzzle_flash_small'],
@@ -2413,6 +2416,7 @@ class GunInfo {
     required this.eject,
     required this.aim,
     required this.shot,
+    required this.reload,
     this.second,
     this.secondUpright = false,
     this.pivots = const {},
@@ -2423,6 +2427,9 @@ class GunInfo {
 
   /// One shot of it.
   final GunShot shot;
+
+  /// How it is loaded again.
+  final GunReload reload;
 
   /// Where the other hand holds it (null: one hand's gun).
   final Vector3? second;

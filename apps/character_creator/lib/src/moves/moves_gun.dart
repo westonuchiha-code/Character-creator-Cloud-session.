@@ -17,11 +17,14 @@
 // gunEmpty all start and end in the same aim.
 import 'dart:math' as math;
 
-import 'package:character_kit/facet.dart' show GunInfo, gunOfMesh, swordSeat;
+import 'package:character_kit/facet.dart'
+    show GunInfo, GunLoad, gunOfMesh, gunSwing, swordSeat;
 import 'package:engine3d/engine3d.dart';
 
 import 'moves.dart';
 import 'moves_jrpg.dart' show readyStance;
+
+part 'moves_gun_reload.dart';
 
 /// When the shots of a move go off (seconds), and its click.
 const gunFireAt = 0.06, gunClickAt = 0.16;
@@ -158,6 +161,7 @@ class GunPose {
     this.aim, {
     Vector3? up,
     this.pump = 0,
+    this.left,
     this.poleR,
     this.poleL,
   }) : up = up ?? Vector3(0, 1, 0);
@@ -166,6 +170,9 @@ class GunPose {
 
   /// How far back the pump is under the left hand, 0 to 1.
   final double pump;
+
+  /// Where the left hand is, when it is not just holding the gun.
+  final GunLeft? left;
 }
 
 typedef GunHold = GunPose Function(double t, GunFigure f);
@@ -184,7 +191,10 @@ final gunSolved = Expando<GunSolve>();
 
 /// Whether [gun] plays gun move [id] (none: no gun, no gun move).
 bool gunPlays(String id, GunInfo? gun) =>
-    gun != null && (id != 'gunFireHold' || gun.shot.auto);
+    gun != null &&
+    (isGunReload(id)
+        ? gunReloadIds[gun.reload.kind]!.contains(id)
+        : id != 'gunFireHold' || gun.shot.auto);
 
 // ------------------------------------------------------ where it goes
 
@@ -225,7 +235,12 @@ double _kick(GunFigure f, double age) {
 /// Where the pump is [age] seconds after a shot, by the gun's own file.
 double _pump(GunFigure f, double age) {
   final keys = f.gun.info?.shot.parts['pump'];
-  if (keys == null || age <= keys.first.$1) return 0;
+  return keys == null ? 0 : _along(keys, age);
+}
+
+/// The keys [keys] at [age], straight lines between.
+double _along(List<(double, double)> keys, double age) {
+  if (age <= keys.first.$1) return keys.first.$2;
   for (var i = 1; i < keys.length; i++) {
     final (a, from) = keys[i - 1];
     final (b, to) = keys[i];
@@ -282,6 +297,8 @@ final gunHolds = <String, GunHold>{
       poleR: p.poleR,
     );
   },
+  for (final ids in gunReloadIds.values)
+    for (final id in ids) id: (t, f) => _loading(id, t, f),
 };
 
 // ------------------------------------------------------------ the body
@@ -313,7 +330,7 @@ Move _move(String id, String label, double d, Pose Function(double t) at) {
   ]);
 }
 
-const _loops = {'gunReady', 'gunAim', 'gunFireHold'};
+const _loops = {'gunReady', 'gunAim', 'gunFireHold', 'gunReloadShell'};
 
 // (Turned a little side on, the gun's shoulder back.)
 Pose _aimBody([double jolt = 0, double nod = 0]) =>
@@ -341,4 +358,5 @@ final gunMoves = <Move>[
     final look = _ease((t - 0.34) / 0.2) - _ease((t - 0.8) / 0.25);
     return _aimBody(0, 16 * look);
   }),
+  ..._reloadMoves,
 ];

@@ -20,7 +20,7 @@ export 'moves/gear_moves.dart' show Loadout, designLoadout, loadoutOf;
 import 'moves/moves.dart';
 import 'moves/moves_stick.dart' show stickDown, stickMoveIds;
 import 'gun_clips.dart';
-import 'moves/moves_gun.dart' show gunHolds, gunPlays, gunSolved;
+import 'moves/moves_gun.dart' show gunHolds, gunPlays, gunSolved, isGunReload;
 import 'moves/moves_brush.dart'
     show brushMoveIds, brushPaint, brushPlays, brushSolved;
 import 'moves/moves_jrpg.dart' show jrpgLimit;
@@ -615,7 +615,8 @@ FacetClip bakeGlbClip(
         // (the left fist on a staff brush's second grip)
         if (paint != null && paint.two) 'L': HandShape.fist.name,
         // (and on a gun)
-        if (gun != null && gun.leftOn) 'L': HandShape.fist.name,
+        if (gun != null && gun.leftOn && !isGunReload(id))
+          'L': HandShape.fist.name,
       },
       // (A hand that opens or closes on the way: when, and to what.)
       if (handChanges.isNotEmpty)

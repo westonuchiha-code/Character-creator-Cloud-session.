@@ -5371,7 +5371,11 @@ its file alone this way: a plain example of reading it.
 
 The parts at rest are where the Creator draws them; a game that moves
 nothing gets the whole gun. A character holding a gun brings the moves to
-hold and fire it ("Gun moves", below); none for reloading yet.
+hold, fire and reload it ("Gun moves", below). `extras.gun.reload` says
+how it is loaded: `kind` (`magazine`, `cylinder` or `shells`), `node` (its
+own part that comes off or swings out), `item` and `spent` (the Item
+Creator models that go in and drop out, where it takes one) and `rack` (the
+part drawn back to load the first round).
 
 Checked by `packages/character_kit/test/gun_export_test.dart` (every file
 read back: the points, the parts and how they move, the same triangles as
@@ -5396,6 +5400,15 @@ markers: Gear").
 | `gunFire` | 0.8 | one shot, the kick and back to the aim; the left hand works a pump |
 | `gunFireHold` | 0.4, loop | four shots, 0.1 s apart (only a gun that goes on while the trigger is held) |
 | `gunEmpty` | 1.1 | the trigger pulled on an empty gun: a click, a look at the gun, back to the aim |
+| `gunReload` | 2.2 | a gun with a magazine or a cell: the old one drops, the left hand brings a new one from the belt and pushes it home, then draws the slide or bolt back (a gun that has one) |
+| `gunReloadCylinder` | 2.5 | a revolver: the cylinder swings out, muzzle up and the cases fall, a speed loader goes in and drops away, the cylinder is shut |
+| `gunReloadStart` | 0.5 | a gun loaded one round at a time: down from the aim, the left hand under it |
+| `gunReloadShell` | 0.76, loop | one round from the belt into the gun: play it once a round |
+| `gunReloadEnd` | 0.9 | the pump worked, back to the aim |
+
+A character has the reload its own gun is loaded by (`gunReload`, or
+`gunReloadCylinder`, or the last three in that order, the middle one as
+often as the game wants rounds in).
 
 `gunAim`, `gunFire`, `gunFireHold` and `gunEmpty` all start and end in the
 one aim, so they follow each other without a blend; blend from and to
@@ -5417,10 +5430,11 @@ Each clip's `hands` are `{L: "fist", R: "trigger"}`: show those hands
 |-----|------|
 | `tool` | `muzzle`: the node on the gun's own `.glb` (on `grip_R`) the shot leaves from |
 | `hands` | 2, or 1 when the left hand or arm carries something of its own |
-| `aims` | false for `gunReady` |
+| `aims` | false for `gunReady` and the reloads |
 | `muzzleAt` | where the muzzle is at the clip's start, metres from the root |
 | `shots`, `every` | when each shot goes off; `gunFireHold`'s time between two |
 | `parts` | how the gun's own moving parts go in this clip, `[time, 0 to 1]` by node name, as `extras.gun.shot.parts` in the gun's file but in the clip's time: set the gun's nodes by them |
+| `things` | a reload's loose pieces (below) |
 | `fits`, `why` | a marker, never a lock: `armShort`, `secondHandOff` (a hand is over 2 cm from its place), `aimOff` (over 3 degrees off), `leftHandFull` |
 
 Its `events`, as other clips' (`t` seconds):
@@ -5430,13 +5444,38 @@ Its `events`, as other clips' (`t` seconds):
 | `shot` | a shot goes off: play the gun's `shot.flash`, `smoke` and `tracer` | `at: "muzzle"` |
 | `casing` | the empty case comes out: throw the gun's `shot.casing` | `at: "eject"` |
 | `click` | the trigger of an empty gun | |
+| `magazineOut` | the old magazine or cell is free: let it fall | `drop` |
+| `open`, `casesOut` | a revolver opened; its empty cases fall | `drop`, `count` |
+| `take` | the left hand has the new one at the belt | |
+| `magazineIn`, `roundsIn`, `roundIn` | it is home: give the game's rounds here | |
+| `loaderOut` | the empty speed loader falls | `drop` |
+| `rack`, `shut` | the slide, bolt or pump goes home; the cylinder is shut | |
+| `ready` | it can fire again: a game may cut to `gunFire` from here | |
+
+**The loose pieces of a reload.** `extras.gun.things` is a list, each
+`{node or item, show, keys}`: `node` is a part of the gun's own `.glb` (its
+magazine, its cylinder), `item` an Item Creator model to load and hang on
+the gun beside its `grip` node (under the gun, so it takes the same
+`gearScale`). Set its place in the **gun's own axes** (the gun file's root)
+from `keys`, `[time, x, y, z, qx, qy, qz, qw]` (metres, straight between
+keys; one key: it stays there), and show it only within `show`
+(`[[from, to]]`). While the left hand carries it the keys go with the hand,
+so a game does not hang it on the hand itself. A `node` named in a reload is
+back where the gun's file has it when the clip is over. `drop` in a cue names
+the piece that falls there (a `node` or an `item`): put a copy where it is
+and let the game's own gravity have it, or leave it out.
+
+The left hand opens and closes on its way: the clip's `handChanges`
+("Hands").
 
 An anime character's file also lists the clips in **`clipSet.gun`**:
-`{ready, aim, fire, fireHold, empty}`; a realistic one's clips are found by
+`{ready, aim, fire, fireHold, empty, reload}` (`reload` a list, in the
+order they are played); a realistic one's clips are found by
 name.
 
 `apps/character_creator/tool/gun_moves_sheet_test.dart` plays them from the
-two files alone, with the flash, smoke and cases (`GIF=true`). Checked by
+two files alone, with the flash, smoke and cases (`GIF=true`;
+`MOVES=gunReload`: only the reloads). Checked by
 `apps/character_creator/test/gun_moves_test.dart`: every gun on the
 realistic man and woman, read back.
 

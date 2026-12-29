@@ -3,12 +3,13 @@
 // when a shot goes off, with every gun on the realistic man and woman (the
 // guns are for those: the owner); the left hand is on
 // its second place (and goes with the pump); each clip's parts are the
-// gun's own; and the clips meet end to end.
+// gun's own; and the clips meet end to end. The reloads: each gun has the
+// one it is loaded by, what is carried stays in the left hand and goes home
+// into the gun, the cues are in order, and every item named is there.
 import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:character_creator/src/glb_moves.dart';
-import 'package:character_creator/src/moves/gear_moves.dart' show Loadout;
 import 'package:character_creator/src/moves/moves_gun.dart';
 import 'package:character_creator/src/moves_picker.dart' show movesRows;
 import 'package:character_creator/src/rows.dart' show ChoiceRow;
@@ -18,6 +19,7 @@ import 'package:character_kit/facet.dart';
 import 'package:character_kit/realistic.dart';
 import 'package:engine3d/engine3d.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:item_kit/item_kit.dart' as items;
 
 final _guns = weaponTypesOf(WeaponKind.gun).map((t) => t.id).toList();
 
@@ -57,7 +59,11 @@ Future<void> _check(String who, String type, Uint8List glb) async {
     'gunReady', 'gunAim', 'gunFire', 'gunEmpty', //
     if (auto) 'gunFireHold',
   };
-  expect(clips.keys.where(gunHolds.containsKey).toSet(), ids, reason: who);
+  final kind = GunLoad.values.byName((gun['reload'] as Map)['kind'] as String);
+  expect(clips.keys.where(gunHolds.containsKey).toSet(), {
+    ...ids,
+    ...gunReloadIds[kind]!,
+  }, reason: who);
 
   final figure = await loadGltfModel(glb, name: who);
   final held = (await loadGltfModel(gunGlb, name: type)).node;
@@ -154,6 +160,7 @@ Future<void> _check(String who, String type, Uint8List glb) async {
       }
     }
   }
+  _checkReload('$who $type', kind, gun, held, clips, at);
   // The kick: the muzzle goes up after the shot.
   final up = (((gun['shot'] as Map)['recoil'] as Map)['up'] as num).toDouble();
   final kicked = aim(at('gunFire', gunFireAt + up));
@@ -170,6 +177,147 @@ Future<void> _check(String who, String type, Uint8List glb) async {
 
     expect(along(gunFireAt) - along(0.5), greaterThan(0.03 * size));
   }
+}
+
+void _checkReload(
+  String who,
+  GunLoad kind,
+  Map gun,
+  Node held,
+  Map<String, Map> clips,
+  Map<String, Matrix4> Function(String id, double t) at,
+) {
+  double d(Object? n) => (n! as num).toDouble();
+  final known = {for (final k in items.plainKinds) k.id};
+  final size = held.scale.x;
+  final nodes = <String>{};
+  held.visit(Matrix4.identity(), (n, w) => nodes.add(n.name));
+  final start = at('gunAim', 0);
+  void meets(String id, double t, Map<String, Matrix4> other) {
+    // (A hair before its end: a clip's own time is rounded, and past it
+    // the player starts over.)
+    final w = at(id, math.max(0, t - 1e-3));
+    for (final j in ['handR', 'handL', 'chest', 'head']) {
+      expect(
+        (w[j]!.getTranslation() - other[j]!.getTranslation()).length,
+        lessThan(0.012),
+        reason: '$who $id at $t: $j',
+      );
+    }
+  }
+
+  final ids = gunReloadIds[kind]!;
+  double long(String id) => d(clips[id]!['duration']);
+  // From the aim and back to it, each clip on from the one before.
+  meets(ids.first, 0, start);
+  meets(ids.last, long(ids.last), start);
+  for (var i = 1; i < ids.length; i++) {
+    meets(ids[i], 0, at(ids[i - 1], long(ids[i - 1]) - 1e-3));
+  }
+  if (kind == GunLoad.shells) {
+    meets('gunReloadShell', long('gunReloadShell'), at('gunReloadShell', 0));
+  }
+  final cues = <String>[];
+  for (final id in ids) {
+    final tag = '$who $id', e = clips[id]!, g = e['gun'] as Map;
+    final end = long(id);
+    expect(g['fits'], isTrue, reason: '$tag ${g['why']}');
+    expect(g['aims'], isFalse, reason: tag);
+    // The cues in order, within the clip, what drops a real thing.
+    var last = -1.0;
+    for (final c in ((e['events'] as List?) ?? const []).cast<Map>()) {
+      expect(d(c['t']), greaterThanOrEqualTo(last), reason: '$tag $c');
+      last = d(c['t']);
+      expect(last, lessThanOrEqualTo(end), reason: '$tag $c');
+      cues.add(c['event'] as String);
+      if (c['drop'] case final String what) {
+        expect(
+          nodes.contains(what) || known.contains(what),
+          isTrue,
+          reason: what,
+        );
+      }
+    }
+    // The left hand opens and closes on its way, and ends on the gun.
+    final shapes = ((e['handChanges'] as List?) ?? const []).cast<Map>();
+    expect(shapes, isNotEmpty, reason: tag);
+    for (final c in shapes) {
+      expect(c['hand'], 'L', reason: tag);
+      expect(d(c['at']), lessThan(end), reason: tag);
+    }
+    if (id == ids.last) expect(shapes.last['shape'], 'fist', reason: tag);
+    // What is loose.
+    for (final one in ((g['things'] as List?) ?? const []).cast<Map>()) {
+      final keys = (one['keys'] as List).cast<List>();
+      final show = (one['show'] as List).cast<List>();
+      final what = '$tag ${one['node'] ?? one['item']}';
+      expect(
+        one['node'] == null
+            ? known.contains(one['item'])
+            : nodes.contains(one['node']),
+        isTrue,
+        reason: what,
+      );
+      final times = [for (final k in keys) d(k[0])];
+      expect(times, [...times]..sort(), reason: what);
+      for (final s in show) {
+        expect(d(s[0]), lessThan(d(s[1])), reason: what);
+      }
+      for (final k in keys) {
+        final q = Quaternion(d(k[4]), d(k[5]), d(k[6]), d(k[7]));
+        expect(q.length, closeTo(1, 0.01), reason: what);
+      }
+      // (While it is seen it never jumps: a key to the next, the hand's
+      // own way.)
+      for (var i = 1; i < keys.length; i++) {
+        if (!show.any((s) => times[i - 1] >= d(s[0]) && times[i] <= d(s[1]))) {
+          continue;
+        }
+        final way = _v(keys[i].sublist(1, 4)) - _v(keys[i - 1].sublist(1, 4));
+        expect(way.length, lessThan(0.16), reason: '$what at ${times[i]}');
+      }
+    }
+    // What the hand brings is in it from the belt to the gun.
+    final take = ((e['events'] as List?) ?? const [])
+        .cast<Map>()
+        .where((c) => c['event'] == 'take')
+        .firstOrNull;
+    if (take == null) continue;
+    final own = gun['reload'] as Map;
+    final carried = (g['things'] as List).cast<Map>().firstWhere(
+      (o) => own['item'] != null && kind != GunLoad.magazine
+          ? o['item'] == own['item']
+          : (o['item'] ?? o['node']) == (own['item'] ?? own['node']),
+    );
+    final keys = (carried['keys'] as List).cast<List>();
+    final near = <double>[];
+    for (final k in keys) {
+      final t = d(k[0]);
+      if (t < d(take['t']) + 0.04 || t > d(take['t']) + 0.3) continue;
+      final w = at(id, t);
+      final p = w['grip_R']!.transformed3(_v(k.sublist(1, 4)) * size);
+      near.add((p - w['grip_L']!.getTranslation()).length);
+    }
+    expect(near.length, greaterThan(3), reason: tag);
+    // (One hold all the way: it does not slip in the fist.)
+    expect(near.reduce(math.max), lessThan(0.13 * size), reason: tag);
+    expect(
+      near.reduce(math.max) - near.reduce(math.min),
+      lessThan(0.012),
+      reason: tag,
+    );
+  }
+  expect(
+    cues,
+    containsAllInOrder(switch (kind) {
+      GunLoad.magazine => ['magazineOut', 'take', 'magazineIn', 'ready'],
+      GunLoad.cylinder => [
+        'open', 'casesOut', 'take', 'roundsIn', 'loaderOut', 'shut', 'ready', //
+      ],
+      GunLoad.shells => ['take', 'roundIn', 'ready'],
+    }),
+    reason: who,
+  );
 }
 
 void main() {
@@ -195,8 +343,9 @@ void main() {
           for (final o in choices) o.label,
     };
     expect(offered(null), isEmpty);
-    expect(offered(gunInfo(const WeaponDesign('pistol'))).length, 4);
-    expect(offered(gunInfo(const WeaponDesign('smallMachineGun'))).length, 5);
+    expect(offered(gunInfo(const WeaponDesign('pistol'))).length, 5);
+    expect(offered(gunInfo(const WeaponDesign('smallMachineGun'))).length, 6);
+    expect(offered(gunInfo(const WeaponDesign('pumpShotgun'))).length, 7);
     expect(
       (glbClipSet(
             all: false,
@@ -212,6 +361,7 @@ void main() {
         'fire': 'gunFire',
         'fireHold': 'gunFireHold',
         'empty': 'gunEmpty',
+        'reload': ['gunReload'],
       },
     );
   });

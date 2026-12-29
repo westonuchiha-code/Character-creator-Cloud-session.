@@ -196,6 +196,9 @@ class _Shown {
   final double tall;
   final rest = <String, Vector3>{};
 
+  /// The item models a reload brings, by id.
+  final loose = <String, Node>{};
+
   static Future<_Shown> load(String who, WeaponDesign d) async {
     final p = _person(who, d);
     final m = await loadGltfModel(p.glb, name: who);
@@ -208,16 +211,36 @@ class _Shown {
         ((k['extras'] as Map)['gearScale'] as num).toDouble(),
       );
     _named(m.node, 'grip_R')!.add(gun);
-    return _Shown(m, gun, (glbJson(glb)!['extras']! as Map)['gun'] as Map, {
-      for (final a in (json['animations']! as List).cast<Map>())
-        a['name'] as String: a['extras'] as Map,
-    }, p.tall);
+    final shown = _Shown(
+      m,
+      gun,
+      (glbJson(glb)!['extras']! as Map)['gun'] as Map,
+      {
+        for (final a in (json['animations']! as List).cast<Map>())
+          a['name'] as String: a['extras'] as Map,
+      },
+      p.tall,
+    );
+    for (final e in shown.clips.values) {
+      for (final one in ((e['gun'] as Map)['things'] as List?) ?? const []) {
+        final id = (one as Map)['item'] as String?;
+        if (id == null || shown.loose.containsKey(id)) continue;
+        final n = Node(name: 'loose $id', children: [await _case(id)])
+          ..visible = false;
+        shown.loose[id] = n;
+        gun.add(n);
+      }
+    }
+    return shown;
   }
 
   void pose(String id, double t) {
     final e = clips[id]!;
     model.animations[id]!.apply(t);
-    final hands = e['hands'] as Map;
+    final hands = {...e['hands'] as Map};
+    for (final c in (e['handChanges'] as List? ?? const []).cast<Map>()) {
+      if (_d(c['at']) <= t + 1e-6) hands[c['hand']] = c['shape'];
+    }
     for (final s in ['L', 'R']) {
       _hand(model.node, s, hands[s] as String);
     }
@@ -225,6 +248,7 @@ class _Shown {
     for (final m in (gunJson['parts'] as Map).entries) {
       final n = _named(gun, m.key as String);
       if (n == null) continue;
+      n.visible = true;
       final at = rest[m.key as String] ??= n.position.clone();
       final how = m.value as Map;
       final k = parts[m.key] == null ? 0.0 : _at(parts[m.key] as List, t);
@@ -235,9 +259,35 @@ class _Shown {
           axis,
           k * (how['degrees'] as num) * math.pi / 180,
         );
+        n.position = at.clone();
       } else {
         n.position = at + axis * (k * (how['metres'] as num)).toDouble();
       }
+    }
+    // What is loose in a reload: on its own path, or put away.
+    for (final n in loose.values) {
+      n.visible = false;
+    }
+    for (final one
+        in (((e['gun'] as Map)['things'] as List?) ?? const []).cast<Map>()) {
+      final n = one['node'] != null
+          ? _named(gun, one['node'] as String)!
+          : loose[one['item']]!;
+      final keys = (one['keys'] as List).cast<List>();
+      final seen = (one['show'] as List).cast<List>().any(
+        (s) => t >= _d(s[0]) - 1e-6 && t <= _d(s[1]) + 1e-6,
+      );
+      n.visible = seen;
+      if (!seen) continue;
+      var i = keys.lastIndexWhere((k) => _d(k[0]) <= t + 1e-6);
+      if (i < 0) i = 0;
+      final a = keys[i], b = keys[math.min(i + 1, keys.length - 1)];
+      final gap = _d(b[0]) - _d(a[0]);
+      final f = gap <= 0 ? 0.0 : ((t - _d(a[0])) / gap).clamp(0.0, 1.0);
+      double at(int c) => _d(a[c]) * (1 - f) + _d(b[c]) * f;
+      n
+        ..position = Vector3(at(1), at(2), at(3))
+        ..rotation = (Quaternion(at(4), at(5), at(6), at(7))..normalize());
     }
     updateSkins(model.node);
   }
@@ -270,6 +320,9 @@ class _Shown {
     return img;
   }
 }
+
+/// Only the moves that start so (`gunReload`), between two aims.
+const _only = String.fromEnvironment('MOVES');
 
 final _flips = <String, List<ui.Image>>{};
 
@@ -316,15 +369,26 @@ double _d(Object? n) => (n! as num).toDouble();
 /// smoke and cases where the clip's own events say.
 Future<void> _film(GpuRenderer r, _Shown p, String name, double yaw) async {
   const w = 560, h = 400, fps = 25;
-  final play = [
-    ('gunReady', 0.7),
-    ('gunAim', 0.4),
-    if (p.clips.containsKey('gunFireHold'))
-      for (var i = 0; i < 3; i++) ('gunFireHold', 0.4)
-    else
-      for (var i = 0; i < 3; i++) ('gunFire', 0.8),
-    ('gunEmpty', 1.12),
-  ];
+  final play =
+      [
+        ('gunReady', 0.7),
+        ('gunAim', 0.4),
+        if (p.clips.containsKey('gunFireHold'))
+          for (var i = 0; i < 3; i++) ('gunFireHold', 0.4)
+        else
+          for (var i = 0; i < 3; i++) ('gunFire', 0.8),
+        ('gunEmpty', 1.12),
+        ('gunReload', 2.2),
+        ('gunReloadCylinder', 2.52),
+        ('gunReloadStart', 0.52),
+        for (var i = 0; i < 3; i++) ('gunReloadShell', 0.76),
+        ('gunReloadEnd', 0.92),
+        if (_only.isNotEmpty) ('gunAim', 0.4),
+      ]..removeWhere(
+        (c) =>
+            !p.clips.containsKey(c.$1) ||
+            (_only.isNotEmpty && c.$1 != 'gunAim' && !c.$1.startsWith(_only)),
+      );
   final library = {for (final e in fx.vfxLibrary) e.name: e};
   final shot = p.gunJson['shot'] as Map;
   final casing = shot['casing'] as Map?;
@@ -333,7 +397,7 @@ Future<void> _film(GpuRenderer r, _Shown p, String name, double yaw) async {
   final pick = (flash['pick'] as List).cast<String>();
   final muzzle = _named(p.gun, 'muzzle')!;
   final eject = _named(p.gun, 'eject');
-  final span = p.tall * 0.62;
+  final span = p.tall * 0.62 * double.parse(_near);
   const fov = 22.0;
   final cam = Camera(yaw: yaw, pitch: -0.06, fov: fov, near: 0.02);
   final target = Vector3(0, p.tall * 0.76, p.tall * 0.2);
@@ -344,6 +408,7 @@ Future<void> _film(GpuRenderer r, _Shown p, String name, double yaw) async {
   final ppm = h / span;
   final shots = <(double, Vector3, Vector3)>[];
   final cases = <(double, Vector3, Vector3)>[];
+  final drops = <(double, Vector3, Quaternion, Node, double)>[];
   var f = 0, base = 0.0;
   for (final (id, long) in play) {
     final events = (p.clips[id]!['events'] as List? ?? const []).cast<Map>();
@@ -369,6 +434,30 @@ Future<void> _film(GpuRenderer r, _Shown p, String name, double yaw) async {
             at[eject]!.getTranslation(),
             way(_v(casing!['velocity'])),
           ));
+        } else if (e['drop'] case final String what) {
+          // (What drops: a copy, let go where it was.)
+          final own = _named(p.gun, what);
+          final from = own != null
+              ? at[own]!
+              : e['event'] == 'casesOut'
+              ? at[_named(p.gun, 'cylinder')!]!
+              : at[p.loose[what]!]!;
+          final count = (e['count'] as int?) ?? 1;
+          for (var n = 0; n < count; n++) {
+            final a = n * math.pi / 3;
+            drops.add((
+              now,
+              from.getTranslation() +
+                  (count == 1
+                      ? Vector3.zero()
+                      : way(Vector3(math.cos(a), 0, math.sin(a))) * 0.015),
+              Quaternion.fromRotation(from.getRotation())..normalize(),
+              own == null
+                  ? await _case(what)
+                  : Node(mesh: own.mesh, children: [...own.children]),
+              p.gun.scale.x,
+            ));
+          }
         }
       }
       final scene = Scene(sky: _bg, fogNear: 50, fogFar: 90)
@@ -387,6 +476,20 @@ Future<void> _film(GpuRenderer r, _Shown p, String name, double yaw) async {
               a * _d(casing['turnsPerSecond']) * 2 * math.pi,
             ),
             children: [shell!],
+          ),
+        );
+      }
+      for (final (i, (s, from, turn, made, k)) in drops.indexed) {
+        final a = now - s;
+        if (a > 0.6) continue;
+        scene.root.add(
+          Node(
+            position:
+                from + Vector3((i % 3 - 1) * 0.12 * a, -4.9 * a * a, 0.05 * a),
+            rotation:
+                Quaternion.axisAngle(Vector3(1, 0, 0), a * (3 + i % 4)) * turn,
+            scale: Vector3.all(k),
+            children: [made],
           ),
         );
       }

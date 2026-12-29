@@ -13,7 +13,7 @@ import 'package:engine3d/engine3d.dart';
 
 import 'glb_moves.dart';
 import 'moves/gear_moves.dart' show gearMove;
-import 'moves/moves_gun.dart' show gunHolds;
+import 'moves/moves_gun.dart' show gunHolds, gunLeftShapes, isGunReload;
 import 'moves/moves.dart' show Move, moveById;
 import 'moves/moves_remix.dart' show climbIds, rigSpecs;
 import 'moves/rig.dart';
@@ -243,12 +243,16 @@ FacetClip bakeRealisticClip(String id, Character rig) {
       if (gunHolds.containsKey(id) &&
           body?.design.leftArm == null &&
           body?.design.leftHand == null)
-        'L': 'fist',
+        'L': gunLeftShapes(id).first.$2,
       ...held,
     },
     then: [
       for (final h in own.then)
         if (!held.containsKey(h.hand)) h,
+      // (a reload: the left hand opens and closes on its way)
+      if (isGunReload(id) && !held.containsKey('L'))
+        for (final (at, shape) in gunLeftShapes(id).skip(1))
+          (at: at, hand: 'L', shape: shape),
     ],
   );
   var on = rig;

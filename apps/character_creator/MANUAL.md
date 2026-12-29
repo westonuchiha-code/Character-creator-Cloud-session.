@@ -1062,8 +1062,13 @@ Then one category per part:
     one works a pump, and each gun kicks as its own parts make it. The guns are
     made for the realistic bodies: on an anime character the Gear page
     and the exported file mark them as not compatible, and they still
-    work. EXPORTS.md, "Gun moves". There are
-    no reloading moves yet.
+    work. EXPORTS.md, "Gun moves".
+  - It gets the **reload** its gun is loaded by, too: a magazine or a cell
+    out and a new one in from the belt, then the slide or bolt drawn; a
+    revolver opened, its cases tipped out and a speed loader pushed in; a
+    pump gun loaded one shell after another (start, one shell as often as
+    wanted, end) and pumped. Change a gun's parts and it reloads as those
+    parts do.
   - Review sheets: `flutter test tool/gun_sheet_test.dart
     --dart-define=OUT=<dir>`.
 

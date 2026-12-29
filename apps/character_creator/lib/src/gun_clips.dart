@@ -49,19 +49,23 @@ class GunTrack {
   final HeldGun gun;
   final GunSolve? solve;
   final _aim = <Vector3>[], _muzzle = <Vector3>[];
+  final _gun = <Matrix4>[], _left = <Matrix4>[];
 
   bool get leftOn => solve?.leftOn ?? false;
 
   void sample(int k, double t) {
-    final hand = Matrix4.identity();
+    final hand = Matrix4.identity(), left = Matrix4.identity();
     rig.root.visit(Matrix4.identity(), (n, w) {
       if (n.name == 'handR') hand.setFrom(w);
+      if (n.name == 'handL') left.setFrom(w);
     });
     final held =
         hand * Matrix4.compose(gun.grip, gun.seat, Vector3.all(gun.scale));
     _aim.add(
       (held as Matrix4).getRotation().transformed(gun.aim.clone())..normalize(),
     );
+    _gun.add(held.clone());
+    _left.add(left);
     _muzzle.add(held.transformed3(gun.info?.muzzle.clone() ?? gun.aim * 0.18));
   }
 
@@ -75,6 +79,17 @@ class GunTrack {
   /// The gun's parts through the clip, `[time, 0 to 1]`, as its own file's
   /// `shot.parts`: a game sets the gun's nodes by them.
   Map<String, Object?> get _parts {
+    if (isGunReload(id)) {
+      final own = gun.info == null
+          ? const <String, List<(double, double)>>{}
+          : gunReloadParts(id, gun.info!);
+      return {
+        for (final e in own.entries)
+          e.key: [
+            for (final (t, k) in e.value) [_r(t), k],
+          ],
+      };
+    }
     final own = gun.info?.shot.parts ?? const {};
     if (id == 'gunEmpty') {
       // (Only the trigger, and a hammer falling on nothing.)
@@ -114,11 +129,68 @@ class GunTrack {
     };
   }
 
+  /// What is loose in a reload, key by key in the gun's own axes: a thing
+  /// the left hand carries goes as the hand does, held as it is when it
+  /// comes to the gun.
+  List<Map<String, Object?>> get _things {
+    if (!isGunReload(id) || gun.info == null) return const [];
+    final out = <Map<String, Object?>>[];
+    for (final thing in gunThings(id, gun.info!)) {
+      Matrix4? held;
+      if (thing.given case final given?) {
+        final k = times.lastIndexWhere((t) => t <= given + 1e-6);
+        held =
+            Matrix4.inverted(_left[k]) * _gun[k] * thing.at(times[k])
+                as Matrix4;
+      }
+      final keys = <(double, Vector3, Quaternion)>[];
+      for (final (k, t) in times.indexed) {
+        if (!thing.seen.any((s) => t >= s.$1 - 0.034 && t <= s.$2 + 0.034)) {
+          continue;
+        }
+        final m = held != null && t >= thing.taken! - 0.034 && t < thing.given!
+            ? Matrix4.inverted(_gun[k]) * _left[k] * held as Matrix4
+            : thing.at(t);
+        var q = Quaternion.fromRotation(m.getRotation())..normalize();
+        if (keys.isNotEmpty) {
+          final p = keys.last.$3;
+          if (p.x * q.x + p.y * q.y + p.z * q.z + p.w * q.w < 0) {
+            q = Quaternion(-q.x, -q.y, -q.z, -q.w);
+          }
+        }
+        keys.add((t, m.getTranslation(), q));
+      }
+      // (One that never moves: one key.)
+      final still = keys.every(
+        (k) =>
+            (k.$2 - keys.first.$2).length < 1e-5 &&
+            (k.$3.x - keys.first.$3.x).abs() +
+                    (k.$3.y - keys.first.$3.y).abs() +
+                    (k.$3.z - keys.first.$3.z).abs() <
+                1e-5,
+      );
+      out.add({
+        'node': ?thing.node,
+        'item': ?thing.item,
+        'show': [
+          for (final (a, b) in thing.seen) [_r(a), _r(b)],
+        ],
+        'keys': [
+          for (final (t, p, q) in still ? keys.take(1) : keys)
+            [
+              for (final v in [t, p.x, p.y, p.z, q.x, q.y, q.z, q.w]) _r(v),
+            ],
+        ],
+      });
+    }
+    return out;
+  }
+
   /// The clip's `gun` extras.
   Map<String, Object?> get extras {
     final s = solve;
     // (How far off straight ahead it points when it is to be aimed.)
-    final off = id == 'gunReady'
+    final off = id == 'gunReady' || isGunReload(id)
         ? 0.0
         : math.acos(_aim.first.z.clamp(-1.0, 1.0)) * 180 / math.pi;
     final why = [
@@ -132,12 +204,13 @@ class GunTrack {
     return {
       'tool': 'muzzle',
       'hands': leftOn ? 2 : 1,
-      'aims': id != 'gunReady',
+      'aims': id != 'gunReady' && !isGunReload(id),
       // (From the root, at the start: where a line of fire begins.)
       'muzzleAt': [_r(m.x), _r(m.y), _r(m.z)],
       if (shots.isNotEmpty) 'shots': shots,
       if (id == 'gunFireHold') 'every': gunHoldEvery,
       if (_parts.isNotEmpty) 'parts': _parts,
+      if (_things.isNotEmpty) 'things': _things,
       'fits': why.isEmpty,
       if (why.isNotEmpty) 'why': why,
     };
@@ -150,6 +223,23 @@ class GunTrack {
     if (id == 'gunEmpty') {
       return const [
         {'t': gunClickAt, 'event': 'click'},
+      ];
+    }
+    if (isGunReload(id) && gun.info != null) {
+      final r = gun.info!.reload;
+      return [
+        for (final (t, what) in gunReloadCues(id, gun.info!))
+          {
+            't': t,
+            'event': what,
+            // (What a game lets fall there, as a thing of its own.)
+            ...switch (what) {
+              'magazineOut' => {'drop': r.spent ?? 'magazine'},
+              'casesOut' => {'drop': gun.info!.shot.casing?.item, 'count': 6},
+              'loaderOut' => {'drop': r.spent},
+              _ => const <String, Object?>{},
+            },
+          },
       ];
     }
     if (shots.isEmpty) return null;
@@ -171,4 +261,6 @@ Map<String, Object?> gunClipSet(GunInfo gun) => {
   'fire': 'gunFire',
   if (gun.shot.auto) 'fireHold': 'gunFireHold',
   'empty': 'gunEmpty',
+  // (In the order they are played; `gunReloadShell` once a round.)
+  'reload': gunReloadIds[gun.reload.kind],
 };
