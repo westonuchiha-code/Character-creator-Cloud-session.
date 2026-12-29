@@ -31,7 +31,7 @@ Ideas for later pieces, not in this one: the chase, the flying rings, the floor 
 
 **The spell game:** a ring of buttons, a spark going round it; press each button as the spark passes. Three rounds, each faster and with more buttons. A miss restarts that round only. Works with a controller, keys or four big touch buttons.
 **On screen:** a wand tank for health and a coin count, top left. Nothing else.
-**Feel (my choices, to be tuned by play):** a jump button (the PS1 game jumped by itself, which reviewers disliked), kind ledges, a camera behind that turns by itself and by the right stick.
+**Feel (my choices, to be tuned by play):** a jump button (the PS1 game jumped by itself, which reviewers disliked), kind ledges, a camera close behind that only turns when the player turns it (right stick, or a drag on the right half of the screen). It moves, rises and pulls in by itself, but never turns by itself: the owner's rule from Rat Quest. Talking scenes set their own angle.
 **Collected:** coins everywhere; a few rare holographic milk-cap discs hidden, one set to complete.
 **Sound:** effects from sfx_kit, music from our synth (it has strings, brass and choir). Talk is text first; the owner's voice lines can go in later.
 **The girl:** a normal small-to-middle body. The Mini (child) frame is for background characters only, so classmates can use it but she can't. The people in the picture are stand-ins.
@@ -54,6 +54,35 @@ Not needed for this piece: robes, capes and pointed hats (none exist). Everyday 
 - Boxes and ramps are enough to walk on. All feel numbers in one table. A fall puts her back on the last ground.
 - Build the jump checker (with walls and ceilings) and a bot that runs about at random early.
 - Enemies take turns; each shows what it is about to do and leaves an opening.
+
+## Movement numbers, ready for a yes (no code yet)
+From Rat Quest's own files. The rat is 1.1 tall, our stand-in girl 1.56 m: 1.42 times. Scaling lengths, speeds and gravity together keeps every timing the same.
+
+| | Rat Quest | Straight 1.42x | Start with |
+|---|---|---|---|
+| Walk / run (a second) | 3.2 / 6.2 | 4.5 / 8.8 m | 2.6 / 5.5 m |
+| Speeding up / stopping / in the air | 30 / 26 / 14 | 43 / 37 / 20 | 27 / 23 / 13 |
+| Jump up / gravity | 9.5 / 18 | 13.5 / 25.5 | 7.2 / 13.6 |
+| Falls faster by | 1.25 | 1.25 | 1.25 |
+| Top of the jump | 2.5 | 3.6 m | 1.9 m |
+| Time in the air | 1.0 s | 1.0 s | 1.0 s |
+| Fair running gap, level | 6.3 | 8.9 m | 5.6 m |
+| Step up without jumping | 0.35 | 0.5 m | 0.4 m |
+| Highest ledge, with the grab | 3.6 (one jump) | 5.0 m | 3.4 m |
+| Camera behind / aim height | 3.5 / 0.8 | 5.0 / 1.1 m | 3.6 / 1.1 m |
+
+- **Why not straight 1.42x:** she would jump over twice her height and run 8.8 m/s, too much for rooms of 5 to 16 m and close cameras like the screenshots'. "Start with" keeps what makes it floaty (a full second in the air). My guess, for the owner to feel; both columns go in one table so they can be tried side by side.
+- **The same for both:** 0.1 s of grace after an edge, 0.12 s early press, letting go early halves the rise, one fixed jump height at any speed, 0.12 s landing, 0.5 s pull-up onto a ledge.
+- **Our `jumpBig` is in the air 1.0 s too** (off at 0.55, down at 1.55), so it fits. Its 0.55 s crouch must be skipped or the button feels late, and it lifts the body 1.2 m itself, which the game takes out.
+- **Second jump:** Rat Quest has one (up 9). Start without it; one line in the table turns it on.
+- **Walls and floors:** boxes and ramps; move along one axis at a time so she slides along walls; a wall never throws her out at its far side; she only grabs a ledge if there is room to stand on it.
+- **Camera:** never through a wall (in fast, out slowly); rises over low things; keeps her chest, waist and both sides in view; follows her up and down gently so hops don't shake it; comes down at once if she drops out of sight.
+- **Platforms:** crumbling shakes 0.7 s, gone 3 s, comes back. Gliding waits at each end. All carry her.
+- **Jump checker:** half-metre grid, walks and jumps from the start, 8% short of a perfect jump; also finds places she can get into but not out of.
+- **Fight:** one enemy attacks at a time (two when four or more are near), 0.7 s between. A lock-on lets go when the enemy is beaten, and the view does not jump to the next.
+- **Read:** the feel numbers, camera, jump checker, platforms, collision, turn-taking and lock-on files in full, and the jump, ledge, collision and landing parts of the controller. Not read: the rest of the controller and the other 15 files (shield riding, the rat's model, the level editor, sewer hazards and so on); read what a piece needs when it is built.
+
+**For the creators, from this:** a quick pull-up onto a ledge (`ledgeClimbUp` takes 2.6 s; a platformer wants about 0.5 s).
 
 ## What is known about the PS1 game
 Read: the Wikipedia article on the PS1 version. From search summaries of players' guides, not the guides themselves, so less certain: the lines marked (s).
