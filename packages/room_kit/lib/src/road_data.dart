@@ -494,7 +494,8 @@ List<Map<String, Object?>> _bridgeData(RoomDesign d, StreetNet net, int i) {
       },
       'parapets': [
         for (final right in const [false, true])
-          bridgeParapetLine(d, net, i, a, b, right: right),
+          for (final (from, to) in st.openTo(right: right, from: a, to: b))
+            bridgeParapetLine(d, net, i, from, to, right: right),
       ],
       'piers': [
         for (final (x, z, foot, top, _, _) in piers)
@@ -707,8 +708,24 @@ streetRails(RoomDesign d, StreetNet net, int i) {
       run = [];
     }
 
-    for (var k = 0; k <= n; k++) {
-      final s = len * k / n;
+    // (Every metre or so, and each gap's two ends and its middle.)
+    final gaps = [
+      for (final g in st.railGaps)
+        if (g.side.on(right: right) && g.from < len) g,
+    ];
+    final stations = <double>{
+      for (var k = 0; k <= n; k++) len * k / n,
+      for (final g in gaps) ...[
+        g.from,
+        (g.from + math.min(g.to, len)) / 2,
+        if (g.to < len) g.to,
+      ],
+    }.toList()..sort();
+    for (final s in stations) {
+      if (gaps.any((g) => s > g.from && s < g.to)) {
+        flush();
+        continue;
+      }
       final (x, z, fx, fz) = net.frameAt(i, s);
       final sc = net.sectionAt(i, s);
       final o = right
@@ -716,7 +733,15 @@ streetRails(RoomDesign d, StreetNet net, int i) {
           : -(sc.left + st.walk + railOut);
       final px = x - fz * o, pz = z + fx * o;
       var clear = px.abs() < hw - 0.2 && pz.abs() < hd - 0.2;
-      if (clear && net.othersOuter(i, px, pz, past: 0) < 1.5) clear = false;
+      if (clear && net.othersOuter(i, px, pz, past: 0) < 1.5) {
+        // (One passing well over or under it does not meet it.)
+        final here = streetSurfaceAt(d, net, i, s);
+        for (var j = 0; j < net.streets.length && clear; j++) {
+          if (j == i || net.outerOf(j, px, pz) >= 1.5) continue;
+          final there = streetSurfaceAt(d, net, j, net.spot(j, px, pz).s);
+          if ((there - here).abs() < 2) clear = false;
+        }
+      }
       // (A slip road's taper: none where it is still narrower than its
       // lane, beside its street.)
       if (clear && net.slipGrown(i, s) < 1) clear = false;

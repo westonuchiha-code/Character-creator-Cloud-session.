@@ -18,6 +18,12 @@ class _TrackMesh {
   final _p = <double>[], _n = <double>[], _uv = <double>[];
   final _c = <int>[], _i = <int>[];
 
+  /// Which piece what is drawn next is ([MeshTags]; -1: none), and where
+  /// each group of pieces stands (empty: the mesh has no pieces).
+  int tag = -1;
+  final _t = <int>[];
+  final groups = <int, (double, double)>{};
+
   bool get isEmpty => _i.isEmpty;
 
   int _v(Vector3 at, Vector3 n, double u, double v, int c) {
@@ -63,8 +69,14 @@ class _TrackMesh {
     final abc = some(a, b, c), acd = some(a, c, d);
     if (!abc && !acd) return;
     final ia = _v(a, n, ua, va, colour), ic = _v(c, n, uc, vc, colour);
-    if (abc) _i.addAll([ia, _v(b, n, ub, vb, colour), ic]);
-    if (acd) _i.addAll([ia, ic, _v(d, n, ud, vd, colour)]);
+    if (abc) {
+      _i.addAll([ia, _v(b, n, ub, vb, colour), ic]);
+      _t.add(tag);
+    }
+    if (acd) {
+      _i.addAll([ia, ic, _v(d, n, ud, vd, colour)]);
+      _t.add(tag);
+    }
   }
 
   /// A box round [centre], its sides along [right], [up] and [forward]
@@ -158,7 +170,7 @@ class _TrackMesh {
         }
       }
     }
-    return Mesh(
+    final mesh = Mesh(
       positions: Float32List.fromList(_p),
       normals: Float32List.fromList(_n),
       uvs: Float32List.fromList(_uv),
@@ -166,6 +178,10 @@ class _TrackMesh {
       colors: coloured ? Uint32List.fromList(_c) : null,
       sortOffsets: offsets,
     );
+    if (groups.isNotEmpty) {
+      MeshTags.put(mesh, MeshTags(Int32List.fromList(_t), groups));
+    }
+    return mesh;
   }
 }
 

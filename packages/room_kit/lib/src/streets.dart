@@ -359,6 +359,43 @@ enum StreetRails {
       this == both || this == (right ? StreetRails.right : StreetRails.left);
 }
 
+/// Where a street has no guardrail and its bridge no parapet, from [from]
+/// to [to] metres along it, on its [side] (both, left or right): a gap a
+/// road's edge is open at, to jump or fall through.
+class RailGap {
+  const RailGap(this.from, this.to, [this.side = StreetRails.both]);
+  final double from, to;
+  final StreetRails side;
+
+  Map<String, Object?> toJson() => {
+    'from': from,
+    'to': to,
+    if (side != StreetRails.both) 'side': side.name,
+  };
+
+  static RailGap? fromJson(Object? j) {
+    if (j is! Map) return null;
+    final a = numOf(j['from'])?.toDouble(), b = numOf(j['to'])?.toDouble();
+    if (a == null || b == null || !(b > a)) return null;
+    return RailGap(
+      math.max(0, a),
+      b,
+      StreetRails.values.where((v) => v.name == j['side']).firstOrNull ??
+          StreetRails.both,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is RailGap &&
+      other.from == from &&
+      other.to == to &&
+      other.side == side;
+
+  @override
+  int get hashCode => Object.hash(from, to, side);
+}
+
 /// A street: see the library comment.
 class RoomStreet {
   const RoomStreet({
@@ -380,6 +417,7 @@ class RoomStreet {
     this.pieces = const [],
     this.slip,
     this.rails = StreetRails.none,
+    this.railGaps = const [],
   });
   final String id;
 
@@ -434,6 +472,32 @@ class RoomStreet {
   /// pavements (or its road's edge), following its curves and climbs,
   /// along its bridges too, open where another street meets it.
   final StreetRails rails;
+
+  /// Where its sides are open: no guardrail there, and no parapet on a
+  /// bridge (at most [maxRailGaps]).
+  final List<RailGap> railGaps;
+  static const maxRailGaps = 24;
+
+  /// Its lengths from [from] to [to] metres along it that are no gap on
+  /// one side of it.
+  List<(double, double)> openTo({
+    required bool right,
+    required double from,
+    required double to,
+  }) {
+    final gaps = [
+      for (final g in railGaps)
+        if (g.side.on(right: right) && g.to > from && g.from < to) g,
+    ]..sort((a, b) => a.from.compareTo(b.from));
+    final out = <(double, double)>[];
+    var at = from;
+    for (final g in gaps) {
+      if (g.from > at) out.add((at, g.from));
+      at = math.max(at, g.to);
+    }
+    if (to > at) out.add((at, to));
+    return out;
+  }
 
   static const maxPoints = 12, maxPieces = 24;
   static const minWidth = 3.0, maxWidth = 36.0;
@@ -525,6 +589,7 @@ class RoomStreet {
     List<RoadPiece>? pieces,
     RoadSlip? Function()? slip,
     StreetRails? rails,
+    List<RailGap>? railGaps,
   }) => RoomStreet(
     id: id ?? this.id,
     points: points ?? this.points,
@@ -544,6 +609,7 @@ class RoomStreet {
     pieces: pieces ?? this.pieces,
     slip: slip == null ? this.slip : slip(),
     rails: rails ?? this.rails,
+    railGaps: railGaps ?? this.railGaps,
   );
 
   /// A roundabout: a one-way ring of [lanes] lanes [lane] metres wide
@@ -637,6 +703,9 @@ class RoomStreet {
       heading: ((heading / 15).round() * 15) % 360,
       pieces: [for (final p in pieces.take(maxPieces)) p.fitted],
       slip: () => sl,
+      railGaps: railGaps.length > maxRailGaps
+          ? railGaps.sublist(0, maxRailGaps)
+          : null,
     );
     if (!base.byPieces) return base;
     // (Each curve wide enough round for the road on it, and never all a
@@ -683,6 +752,7 @@ class RoomStreet {
     if (drive != DriveSide.right) 'drive': drive.name,
     if (speed != null) 'speed': speed!.name,
     if (rails != StreetRails.none) 'rails': rails.name,
+    if (railGaps.isNotEmpty) 'railGaps': [for (final g in railGaps) g.toJson()],
     'points': [
       for (final (x, z) in points) [x, z],
     ],
@@ -719,6 +789,10 @@ class RoomStreet {
       heading: numOf(j['heading'])?.toInt() ?? 0,
       slip: RoadSlip.fromJson(j['slip']),
       rails: named(StreetRails.values, j['rails'], StreetRails.none),
+      railGaps: [
+        if (j['railGaps'] case final List all)
+          for (final g in all) ?RailGap.fromJson(g),
+      ],
       pieces: [
         if (j['pieces'] is List)
           for (final p in j['pieces'] as List) ?RoadPiece.fromJson(p),
@@ -755,7 +829,8 @@ class RoomStreet {
         other.slip != slip ||
         other.rails != rails ||
         other.points.length != points.length ||
-        other.pieces.length != pieces.length) {
+        other.pieces.length != pieces.length ||
+        other.railGaps.length != railGaps.length) {
       return false;
     }
     for (var i = 0; i < points.length; i++) {
@@ -763,6 +838,9 @@ class RoomStreet {
     }
     for (var i = 0; i < pieces.length; i++) {
       if (other.pieces[i] != pieces[i]) return false;
+    }
+    for (var i = 0; i < railGaps.length; i++) {
+      if (other.railGaps[i] != railGaps[i]) return false;
     }
     return true;
   }
@@ -787,6 +865,7 @@ class RoomStreet {
     rails,
     Object.hashAll(points),
     Object.hashAll(pieces),
+    Object.hashAll(railGaps),
   );
 }
 
