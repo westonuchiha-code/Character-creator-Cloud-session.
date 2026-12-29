@@ -53,6 +53,8 @@ Ready-made rooms and areas, objects by page, finishes, buildings, dungeons, then
 - Reception room: indoors, 11 x 8 m
 - Loading yard: outdoors, 24 x 18 m
 - Dockside: outdoors, 28 x 20 m
+- Sunken hall: indoors, 16 x 20 m
+- Castle yard: a walled yard, 18 x 22 m
 
 ## Ready-made whole places (`roomBuildings`)
 
@@ -1141,7 +1143,7 @@ After each: where it goes.
 ## Page Room
 
 - **Look** (`style`): Normal, Realistic `realistic`
-- **Space** (`sky`): Indoors, Outdoors `#8CC8F0`
+- **Space**: Indoors, Walled yard, Outdoors
 - **Floor** (`floor`): any of Finishes, above, that says floor
 - **Walls** (`walls`): any of Finishes, above, that says walls
 - **Ceiling** (`ceiling`): any of Finishes, above, that says ceiling

@@ -177,7 +177,7 @@ String _hex8(int c) => '#${c.toRadixString(16).padLeft(8, '0').toUpperCase()}';
 /// night sky; 0 indoors), as [outdoorLight] dims the sun by it: how
 /// strongly the export bakes its lights' pools in (glb_export.dart).
 double outdoorNight(RoomDesign d) {
-  if (!d.outdoor) return 0;
+  if (!d.hasSky) return 0;
   // (Set to a time of day: its own.)
   if (d.time case final t?) return t.darkness;
   int luma(int c) =>
@@ -189,7 +189,7 @@ double outdoorNight(RoomDesign d) {
 }
 
 (int, int) outdoorLight(RoomDesign d) {
-  if (!d.outdoor) {
+  if (!d.hasSky) {
     // (A room with less light of its own: [RoomLamps.daylight].)
     final k = d.lamps.daylight;
     if (k == 1) return (roomAmbient, roomSunColour);

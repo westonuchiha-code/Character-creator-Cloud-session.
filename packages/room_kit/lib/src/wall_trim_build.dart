@@ -297,9 +297,15 @@ List<RoomPart> _wallMouldings(
           final l = e.edgeLine(s.side);
           final at = s.side.alongX ? z : x;
           final from = at >= l ? at - l : l - 1 - at;
-          final top = e.height * (1 - from / s.length(e.height));
-          if (y0 < top - 1e-6) out.add(cellSpan(a));
+          final rise = s.riseOf(e);
+          final top = s.base + rise * (1 - from / s.length(rise));
+          // (Down on a lower deck: under that, the way is clear.)
+          if (y0 < top - 1e-6 && y1 > s.base - 1e-6) out.add(cellSpan(a));
         }
+      }
+      // (Over a pit there is no floor for a skirting to stand on.)
+      if (y0 < 0.01 && d.pits.isNotEmpty && d.pitAt(x, z) != null) {
+        out.add(cellSpan(a));
       }
     }
     // (A poster or a painting hangs flat: nothing runs over it.)
@@ -461,12 +467,13 @@ List<RoomPart> _wallMouldings(
   if (t.cornice case final style? when !d.crumbled) {
     final line = _corniceProfile(style);
     final (_, rise) = vaultRise(d);
-    // (Under an arched ceiling: where the arch springs, all round.)
+    // (Under an arched ceiling: where the arch springs, all round; a
+    // yard's: round the top of its walls.)
     final top = d.height - rise;
     final tex = style == 'cove' ? _paintTex : _trimTex;
     final way = inTheWay(top + line.first.$2, top, rail: true);
     for (final (a, b) in free(0, len, way)) {
-      mould(line, top, a, b, tex, capped: rise > 0);
+      mould(line, top, a, b, tex, capped: rise > 0 || d.openSky);
       if (style != 'blocks') continue;
       // (Its row of blocks, clear of the corners.)
       final from = a < 1e-6 ? 0.2 : a + 0.04;

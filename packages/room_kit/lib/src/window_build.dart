@@ -152,9 +152,10 @@ void _tallFrame(
   double l,
   double y0,
   double y1,
-  WindowOutline line,
-) {
-  const w = tallInset, t = wallThickness, proud = 0.05;
+  WindowOutline line, [
+  double t = wallThickness,
+]) {
+  const w = tallInset, proud = 0.05;
   final (outline, c) = line;
   const stone = TexMap(1, 1);
   void block(
@@ -479,6 +480,7 @@ typedef _Lands = ({double y, WallRun? wall, double s});
 
     var (x, z) = run.insideCell(a);
     RoomDeck? on;
+    RoomPit? pit;
     for (var n = 0; n < 200 && left.isNotEmpty; n++) {
       final s0 = n * c * fall, s1 = (n + 1) * c * fall;
       final floor = d.isFloor(x, z);
@@ -494,6 +496,12 @@ typedef _Lands = ({double y, WallRun? wall, double s});
         }
       }
       on = k;
+      // (Out of a pit: what is still under the floor falls on its side.)
+      final p = floor && d.pits.isNotEmpty ? d.pitAt(x, z) : null;
+      if (pit != null && p != pit) {
+        take(double.negativeInfinity, s0, null);
+      }
+      pit = p;
       if (!floor) {
         final far = d.runAt(
           switch (o.wall) {
@@ -524,7 +532,15 @@ typedef _Lands = ({double y, WallRun? wall, double s});
       if (k != null) {
         take(k.height + s0, k.height + s1, (y: k.height, wall: null, s: 0));
       }
-      if (k == null || !k.solid) take(s0, s1, (y: 0, wall: null, s: 0));
+      if (p != null) {
+        // (Down into it: on its floor, or on what stands in it.)
+        if (!p.bottomless) {
+          final y = p.wet ? -p.level : -p.deep;
+          take(y + s0, y + s1, (y: y, wall: null, s: 0));
+        }
+      } else if (k == null || !k.solid) {
+        take(s0, s1, (y: 0, wall: null, s: 0));
+      }
       x += ix.toInt();
       z += iz.toInt();
     }
@@ -616,13 +632,20 @@ typedef _Lands = ({double y, WallRun? wall, double s});
         '${o.id}_cast${parts.isEmpty ? '' : '_${parts.length + 1}'}',
         mesh: wall == null ? mesh : onWall(wall, mesh),
         material: '$castMaterial$tex',
-        layer: wall == null ? -1 : 0,
+        // (In a pit: over its floor, under the room's.)
+        layer: wall != null
+            ? 0
+            : e.y < 0
+            ? pitLayer
+            : -1,
         extras: {
           'windowLight': o.id,
           'on': wall != null
               ? 'wall'
               : e.y > 0
               ? 'deck'
+              : e.y < 0
+              ? 'pit'
               : 'floor',
           if (wall == null && e.y > 0) 'liesOnTop': true,
         },

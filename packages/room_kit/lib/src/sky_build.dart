@@ -187,7 +187,7 @@ Map<String, Object?> thingLightJson(RoomDesign d) {
   }
 
   // (Indoors there is no sky: the room's own light and its way.)
-  if (!d.outdoor) {
+  if (!d.hasSky) {
     return {
       'multiply': colourHex(colour(1)),
       'tint': colourHex(colour(1 / strength)),

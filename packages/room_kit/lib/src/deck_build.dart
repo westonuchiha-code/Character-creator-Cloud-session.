@@ -466,7 +466,8 @@ void _deckRail(
   }
   for (final s in k.stairs) {
     if (!railed(s)) continue;
-    final len = s.length(h) * c, o = s.side.alongX ? hw : hd;
+    final rise = s.riseOf(k);
+    final len = s.length(rise) * c, o = s.side.alongX ? hw : hd;
     final l = k.edgeLine(s.side);
     for (final (cell, inward) in [(s.at, 1), (s.at + s.width, -1)]) {
       // (Against a wall: none.)
@@ -480,9 +481,9 @@ void _deckRail(
       final u = cell * c - o + inward * into;
       double floor(double w) {
         if (w <= 0) return h;
-        if (s.ramp) return h * (1 - w / len);
-        final j = (w / s.run(h)).floor().clamp(0, s.steps(h) - 1);
-        return h - j * s.rise(h);
+        if (s.ramp) return s.base + rise * (1 - w / len);
+        final j = (w / s.run(rise)).floor().clamp(0, s.steps(rise) - 1);
+        return h - j * s.rise(rise);
       }
 
       final foot = len + inset - 0.12;

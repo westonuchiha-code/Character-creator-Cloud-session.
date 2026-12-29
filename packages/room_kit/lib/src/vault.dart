@@ -11,7 +11,7 @@ import 'design.dart';
 /// headroom over its decks, 2.3 m over the floor, and the long walls'
 /// doors and windows clear. 0: no arch (a flat ceiling).
 (bool, double) vaultRise(RoomDesign d) {
-  if (!d.vaulted || d.outdoor || d.rough || d.crumbled) return (true, 0);
+  if (!d.vaulted || d.hasSky || d.rough || d.crumbled) return (true, 0);
   final alongX = d.width >= d.depth;
   final span = alongX ? d.depthM : d.widthM;
   final h = d.height;
