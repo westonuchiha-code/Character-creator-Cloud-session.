@@ -33,9 +33,9 @@ class GunTrack {
     GunSolve? solve,
   ) {
     final hand = rig.joints['handR'];
-    if (!gunHolds.containsKey(id) || hand == null) return null;
+    if (gunHoldOf(id) == null || hand == null) return null;
     return GunTrack._(
-      id,
+      gunMoveOf(id),
       rig,
       times,
       heldGun(hand, rig.hipsY / rig.liftRef),

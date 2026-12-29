@@ -51,7 +51,7 @@ const gunReloadIds = <GunLoad, List<String>>{
 };
 
 /// Whether [id] is a reload.
-bool isGunReload(String id) => id.startsWith('gunReload');
+bool isGunReload(String id) => gunMoveOf(id).startsWith('gunReload');
 
 double _between(double t, double a, double b) =>
     ((t - a) / (b - a)).clamp(0.0, 1.0);
@@ -81,7 +81,7 @@ const _sEnd = 0.76;
 /// The cues of reload [id] of [gun]: what happens when.
 List<(double, String)> gunReloadCues(String id, GunInfo gun) {
   final rack = gun.reload.rack;
-  return switch (id) {
+  return switch (gunMoveOf(id)) {
     'gunReload' => [
       (_mGone, 'magazineOut'),
       (_mTake, 'take'),
@@ -112,7 +112,7 @@ List<(double, String)> gunReloadCues(String id, GunInfo gun) {
 Map<String, List<(double, double)>> gunReloadParts(String id, GunInfo gun) {
   final rack = gun.reload.rack;
   if (rack == null) return const {};
-  return switch (id) {
+  return switch (gunMoveOf(id)) {
     'gunReload' => {
       rack: const [(_mPull, 0), (_mBack, 1), (_mGo, 1), (_mSnap, 0)],
     },
@@ -124,7 +124,7 @@ Map<String, List<(double, double)>> gunReloadParts(String id, GunInfo gun) {
 }
 
 /// The left hand's shapes in [id]: at its start, then each change.
-List<(double, String)> gunLeftShapes(String id) => switch (id) {
+List<(double, String)> gunLeftShapes(String id) => switch (gunMoveOf(id)) {
   'gunReload' => const [
     (0, 'fist'),
     (0.14, 'relaxed'),
@@ -152,7 +152,7 @@ List<(double, String)> gunLeftShapes(String id) => switch (id) {
 };
 
 /// How far out what goes in is: 1 all of its way, 0 home.
-double _outAt(String id, double t) => switch (id) {
+double _outAt(String id, double t) => switch (gunMoveOf(id)) {
   'gunReload' =>
     t < _mTake
         ? math.pow(_between(t, _mOut, _mGone), 2).toDouble()
@@ -169,7 +169,7 @@ List<GunThing> gunThings(String id, GunInfo gun) {
   final r = gun.reload;
   Matrix4 seated(double t) =>
       Matrix4.compose(r.home + r.out * _outAt(id, t), r.turn, Vector3.all(1));
-  switch (id) {
+  switch (gunMoveOf(id)) {
     case 'gunReload':
       if (r.node case final node?) {
         return [
@@ -257,7 +257,7 @@ List<(double, GunSpot)> gunLeftSpots(String id, GunInfo gun) {
     Vector3(1, 0.1, 0),
   );
   Matrix4 swung(double t) =>
-      id == 'gunReloadCylinder' ? gunSwing(1) : Matrix4.identity();
+      gunMoveOf(id) == 'gunReloadCylinder' ? gunSwing(1) : Matrix4.identity();
   // (On what goes in, wherever that is.)
   final load = GunSpot.gun(
     (t) => swung(t).transformed3(r.hand + r.out * _outAt(id, t)),
@@ -275,7 +275,7 @@ List<(double, GunSpot)> gunLeftSpots(String id, GunInfo gun) {
     -aim,
     up,
   );
-  switch (id) {
+  switch (gunMoveOf(id)) {
     case 'gunReload':
       final rack = r.rack;
       return [
@@ -351,7 +351,7 @@ GunPose _loading(String id, double t, GunFigure f) {
     up: Vector3(-0.15, 1, 0.45),
   );
   final side = GunPose(by, Vector3(0.28, 0.14, 1), up: Vector3(-0.75, 1, 0));
-  final keys = switch (id) {
+  final keys = switch (gunMoveOf(id)) {
     'gunReload' => [
       (0.0, aim), (0.24, tip), (_mOff, tip), (_mRack, flat), //
       (_mGo, flat), (_mEnd - 0.06, aim),
@@ -365,6 +365,17 @@ GunPose _loading(String id, double t, GunFigure f) {
     'gunReloadEnd' => [(0.0, side), (0.26, flat), (0.56, flat), (0.84, aim)],
     _ => [(0.0, side)],
   };
+  return _loaded(
+    id,
+    t,
+    f,
+    _through(keys, t),
+    poleR: f.long ? Vector3(-1, -0.8, -0.1) : null,
+  );
+}
+
+/// The gun on its way through [keys] at [t].
+GunPose _through(List<(double, GunPose)> keys, double t) {
   var p = keys.last.$2;
   for (var i = keys.length - 1; i > 0; i--) {
     final (a, from) = keys[i - 1];
@@ -379,9 +390,21 @@ GunPose _loading(String id, double t, GunFigure f) {
       up: mix(from.up, to.up),
     );
   }
+  return p;
+}
+
+/// [p] with what reload [id] does to the gun and the left hand at [t].
+GunPose _loaded(
+  String id,
+  double t,
+  GunFigure f,
+  GunPose p, {
+  Vector3? poleR,
+  Vector3? poleL,
+}) {
   // (A magazine or a round pushed home lifts the gun a little; a slide
   // drawn back pulls it.)
-  final push = switch (id) {
+  final push = switch (gunMoveOf(id)) {
     'gunReload' => _there(t, _mHome - 0.03, _mHome, _mHome, _mHome + 0.12),
     'gunReloadShell' => _there(t, _sHome - 0.04, _sHome, _sHome, _sEnd),
     'gunReloadCylinder' => _there(t, _cShut, _cClosed, _cClosed, 2.16),
@@ -396,7 +419,8 @@ GunPose _loading(String id, double t, GunFigure f) {
         ? _along(gunReloadParts(id, gun)['pump']!, t)
         : 0,
     left: gun == null ? null : gunLeftAt(id, gun, t),
-    poleR: f.long ? Vector3(-1, -0.8, -0.1) : null,
+    poleR: poleR,
+    poleL: poleL,
   );
 }
 

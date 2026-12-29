@@ -99,7 +99,7 @@ Set<String> placedHands(String id) =>
           photoSeat.containsKey(id) ||
           everydayHands.containsKey(id) ||
           brushHolds.containsKey(id) ||
-          gunHolds.containsKey(id) ||
+          gunHoldOf(id) != null ||
           emotionTouch.containsKey(id) ||
           foldedHands.containsKey(id) ||
           emotionLowHands.containsKey(id) ||
@@ -776,7 +776,7 @@ void placeHands(
     _energy(root, joints, clip, count, toRest, k.mode, k.keys);
   } else if (brushHolds[id] case final hold?) {
     _brush(root, joints, clip, count, toRest, hold);
-  } else if (gunHolds[id] case final hold?) {
+  } else if (gunHoldOf(id) case final hold?) {
     _gun(root, joints, clip, count, toRest, hold);
   } else if (_atLips(id) case final v?) {
     double weight(double t) {
@@ -1900,6 +1900,7 @@ void _gun(
     restR: rest[right.upper.name]!.getTranslation(),
     restL: rest[left.upper.name]!.getTranslation(),
     gun: gun,
+    eye: rest['eye']?.getTranslation(),
   );
   bool carries(Node n) => n.children.any((c) => c.name.startsWith('weapon'));
   final free = !carries(left.hand) && !carries(left.lower);
@@ -1920,7 +1921,6 @@ void _gun(
     }
     final t = right.cu.times[i];
     clip.apply(t);
-    final w = _worlds(root);
     final p = hold(t, fig);
     final a = p.aim.normalized();
     final side = p.up.cross(a).normalized(), up = a.cross(side).normalized();
@@ -1943,7 +1943,9 @@ void _gun(
     final poleR = p.poleR ?? Vector3(-0.8, -1, -0.2);
     final poleL = p.poleL ?? Vector3(0.7, -1, 0.1);
 
-    (Vector3, Vector3) put(Vector3 at) {
+    (Vector3, Vector3) put(Vector3 at, GunLeft? l) {
+      // (The arms as they stand now: put once, they are no longer as keyed.)
+      final w = _worlds(root);
       _placeBy(
         right,
         i,
@@ -1984,10 +1986,10 @@ void _gun(
       }
 
       var (to, hl) = free
-          ? placed(p.left?.from ?? const GunSpot.hold())
+          ? placed(l?.from ?? const GunSpot.hold())
           : (at, heldL);
       if (free) {
-        if (p.left case final l? when l.u > 0) {
+        if (l != null && l.u > 0) {
           final (b, q) = placed(l.to);
           to = to * (1 - l.u) + b * l.u;
           hl = _nlerpQ(hl, q, l.u);
@@ -2014,21 +2016,47 @@ void _gun(
       );
     }
 
-    // (A left hand away at the belt does not draw the gun to it.)
-    double on(GunSpot s) => s.onBody == null ? 1 : 0;
-    final pull = p.left == null
-        ? 1.0
-        : on(p.left!.from) * (1 - p.left!.u) + on(p.left!.to) * p.left!.u;
-    var at = p.grip.clone();
-    var (offR, offL) = put(at);
-    for (var pass = 0; pass < 12; pass++) {
-      if (offR.length < 0.003 && offL.length * pull < 0.003) break;
-      at -= offR + offL * pull;
-      (offR, offL) = put(at);
+    // Where the gun ends up with the left hand at [l]: drawn in until both
+    // hands reach it (a hand away at the belt draws nothing).
+    Vector3 settled(GunLeft? l) {
+      final pull = l != null && l.to.onBody != null ? 0.0 : 1.0;
+      var at = p.grip.clone();
+      var (offR, offL) = put(at, l);
+      bool there() => offR.length < 0.003 && offL.length * pull < 0.003;
+      for (var pass = 0; pass < 14 && !there(); pass++) {
+        at -= offR + offL * pull;
+        (offR, offL) = put(at, l);
+      }
+      return at;
     }
+
+    // (On its way from one place to the next, the gun is on its way too:
+    // from where the one lets it be to where the other does.)
+    final l = p.left;
+    final still = l == null || l.u <= 0 || l.u >= 1;
+    final Vector3 at;
+    if (still) {
+      at = settled(
+        l == null
+            ? null
+            : l.u <= 0
+            ? (from: l.from, to: l.from, u: 1)
+            : (from: l.to, to: l.to, u: 1),
+      );
+    } else {
+      at =
+          settled((from: l.from, to: l.from, u: 1)) * (1 - l.u) +
+          settled((from: l.to, to: l.to, u: 1)) * l.u;
+    }
+    final (offR, offL) = put(at, l);
     solved
       ..rightOff = math.max(solved.rightOff, offR.length)
-      ..leftOff = math.max(solved.leftOff, pull < 1 ? 0 : offL.length);
+      ..leftOff = math.max(
+        solved.leftOff,
+        still && (l == null || (l.u <= 0 ? l.from : l.to).onBody == null)
+            ? offL.length
+            : 0,
+      );
   }
 }
 

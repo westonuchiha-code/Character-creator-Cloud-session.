@@ -7,11 +7,13 @@
 //     tool/gun_moves_sheet_test.dart --dart-define=OUT=/some/dir \
 //     [--dart-define=WHO=woman,man,anime,kid] [--dart-define=TYPES=pistol]
 //     [--dart-define=YAW=-0.9] [--dart-define=GIF=true]
+//     [--dart-define=MOVES=gunReload] [--dart-define=FIRST=true]
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:character_creator/src/first_person.dart';
 import 'package:character_creator/src/glb_moves.dart';
 import 'package:character_creator/src/moves/gear_moves.dart' show Loadout;
 import 'package:character_creator/src/moves/moves_gun.dart';
@@ -29,6 +31,9 @@ const _out = String.fromEnvironment('OUT', defaultValue: 'build/gun_moves');
 const _who = String.fromEnvironment('WHO', defaultValue: 'woman');
 const _types = String.fromEnvironment('TYPES');
 const _gif = bool.fromEnvironment('GIF');
+
+/// The first-person file, seen through its own camera (with GIF).
+const _first = bool.fromEnvironment('FIRST');
 const _yaw = String.fromEnvironment('YAW', defaultValue: '-0.9');
 
 /// How much of the figure a sheet's pictures show (1: all of it).
@@ -90,6 +95,13 @@ RealisticDesign _body(String who) => who == 'woman'
       );
 
 ({Uint8List glb, double tall}) _person(String who, WeaponDesign gun) {
+  if (_first) {
+    final d = _body(who).withWeapon(WeaponCarry.rightHand, gun);
+    return (
+      glb: realisticFirstPersonJob((d.toJson(), 512))!,
+      tall: d.spec.height,
+    );
+  }
   final ids = [
     for (final id in gunHolds.keys)
       if (gunPlays(id, gunInfo(gun))) id,
@@ -369,21 +381,37 @@ double _d(Object? n) => (n! as num).toDouble();
 /// smoke and cases where the clip's own events say.
 Future<void> _film(GpuRenderer r, _Shown p, String name, double yaw) async {
   const w = 560, h = 400, fps = 25;
+  final auto = (p.gunJson['shot'] as Map)['auto'] == true;
   final play =
       [
-        ('gunReady', 0.7),
-        ('gunAim', 0.4),
-        if (p.clips.containsKey('gunFireHold'))
-          for (var i = 0; i < 3; i++) ('gunFireHold', 0.4)
-        else
-          for (var i = 0; i < 3; i++) ('gunFire', 0.8),
-        ('gunEmpty', 1.12),
-        ('gunReload', 2.2),
-        ('gunReloadCylinder', 2.52),
-        ('gunReloadStart', 0.52),
-        for (var i = 0; i < 3; i++) ('gunReloadShell', 0.76),
-        ('gunReloadEnd', 0.92),
-        if (_only.isNotEmpty) ('gunAim', 0.4),
+        if (_first) ...[
+          ('fpIdle', 0.8),
+          for (var i = 0; i < 3; i++)
+            auto ? ('fpFireHold', 0.4) : ('fpFire', 0.8),
+          ('fpIdle', 0.2),
+          ('fpAim', 0.5),
+          for (var i = 0; i < 2; i++)
+            auto ? ('fpAimFireHold', 0.4) : ('fpAimFire', 0.8),
+          ('fpEmpty', 1.12),
+          ('fpReload', 2.2),
+          ('fpReloadCylinder', 2.52),
+          ('fpReloadStart', 0.52),
+          for (var i = 0; i < 3; i++) ('fpReloadShell', 0.76),
+          ('fpReloadEnd', 0.92),
+          ('fpIdle', 0.4),
+        ] else ...[
+          ('gunReady', 0.7),
+          ('gunAim', 0.4),
+          for (var i = 0; i < 3; i++)
+            auto ? ('gunFireHold', 0.4) : ('gunFire', 0.8),
+          ('gunEmpty', 1.12),
+          ('gunReload', 2.2),
+          ('gunReloadCylinder', 2.52),
+          ('gunReloadStart', 0.52),
+          for (var i = 0; i < 3; i++) ('gunReloadShell', 0.76),
+          ('gunReloadEnd', 0.92),
+          if (_only.isNotEmpty) ('gunAim', 0.4),
+        ],
       ]..removeWhere(
         (c) =>
             !p.clips.containsKey(c.$1) ||
@@ -398,14 +426,30 @@ Future<void> _film(GpuRenderer r, _Shown p, String name, double yaw) async {
   final muzzle = _named(p.gun, 'muzzle')!;
   final eject = _named(p.gun, 'eject');
   final span = p.tall * 0.62 * double.parse(_near);
-  const fov = 22.0;
-  final cam = Camera(yaw: yaw, pitch: -0.06, fov: fov, near: 0.02);
+  final fov = _first ? 60.0 : 22.0;
+  final cam = Camera(
+    yaw: _first ? 0 : yaw,
+    pitch: _first ? 0 : -0.06,
+    fov: fov,
+    near: 0.02,
+  );
   final target = Vector3(0, p.tall * 0.76, p.tall * 0.2);
-  cam.position =
-      target - cam.forward * (span / 2 / math.tan(fov / 2 * math.pi / 180));
+  final tan = math.tan(fov / 2 * math.pi / 180);
+  if (_first) {
+    if (cam.forward.z < 0) cam.yaw = math.pi;
+    cam.position = _named(p.model.node, 'eye')!.position.clone();
+  } else {
+    cam.position = target - cam.forward * (span / 2 / tan);
+  }
   final right = cam.forward.cross(Vector3(0, 1, 0)).normalized();
   final up = right.cross(cam.forward).normalized();
-  final ppm = h / span;
+  // Where a point is in the picture, and how many pixels a metre is there.
+  (double, double, double) seen(Vector3 v) {
+    final d = v - cam.position;
+    final ppm = h / 2 / tan / d.dot(cam.forward);
+    return (w / 2 + d.dot(right) * ppm, h / 2 - d.dot(up) * ppm, ppm);
+  }
+
   final shots = <(double, Vector3, Vector3)>[];
   final cases = <(double, Vector3, Vector3)>[];
   final drops = <(double, Vector3, Quaternion, Node, double)>[];
@@ -514,11 +558,18 @@ Future<void> _film(GpuRenderer r, _Shown p, String name, double yaw) async {
           final n = ((now - s) * e.fps).floor();
           if (n >= e.frames) return;
           final im = (await _flip(e))[n];
-          final side = e.frameMetres * ppm * scale, d = at - target;
+          final (x, y, ppm) = seen(at);
+          final side = e.frameMetres * ppm * scale;
           c
             ..save()
-            ..translate(w / 2 + d.dot(right) * ppm, h / 2 - d.dot(up) * ppm)
-            ..rotate(-math.atan2(a.dot(up), a.dot(right)))
+            ..translate(x, y)
+            ..rotate(
+              !_first
+                  ? -math.atan2(a.dot(up), a.dot(right))
+                  : name == flash['behind']
+                  ? i * 2.4
+                  : -math.pi / 2,
+            )
             ..drawImageRect(
               im,
               ui.Rect.fromLTWH(0, 0, im.width * 1.0, im.height * 1.0),
@@ -538,7 +589,7 @@ Future<void> _film(GpuRenderer r, _Shown p, String name, double yaw) async {
         }
         // (The flash goes with the muzzle.)
         await put(
-          pick[(i * 5 + 2) % pick.length],
+          _first ? flash['behind'] as String : pick[(i * 5 + 2) % pick.length],
           _d(flash['scale']),
           at[muzzle]!.getTranslation(),
           way(_v(p.gunJson['aim'])),
@@ -577,7 +628,10 @@ void main() {
         ..drawColor(const ui.Color(_bg), ui.BlendMode.src);
       for (final (row, type) in types.indexed) {
         final p = await _Shown.load(who, WeaponDesign(type));
-        for (final id in ['gunReady', 'gunAim', 'gunFire', 'gunEmpty']) {
+        for (final id
+            in _first
+                ? p.clips.keys
+                : ['gunReady', 'gunAim', 'gunFire', 'gunEmpty']) {
           final g = p.clips[id]!['gun'] as Map;
           if (g['fits'] != true) {
             // ignore: avoid_print

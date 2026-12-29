@@ -1876,6 +1876,9 @@ Move? moveById(String id, [String rig = 'human']) {
       if (m.id == id) return _keyed(m);
     }
   }
+  if (firstPersonOf.containsKey(id)) {
+    return firstPersonMoves.firstWhere((m) => m.id == id);
+  }
   for (final m in movesFor(rig)) {
     if (m.id == id) return m;
   }

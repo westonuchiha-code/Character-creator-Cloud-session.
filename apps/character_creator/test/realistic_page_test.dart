@@ -439,6 +439,13 @@ void main() {
       final x = _glbJson(f.readAsBytesSync())['extras']! as Map;
       expect(x['type'], type);
     }
+    // And what it looks like from its own eyes, the gun being one.
+    final eyes = out.whereType<File>().singleWhere(
+      (f) => f.path.endsWith(' - first person.glb'),
+    );
+    final first = _glbJson(eyes.readAsBytesSync())['extras']! as Map;
+    expect(first['kind'], 'firstPerson');
+    expect(((first['clipSet'] as Map)['firstPerson'] as Map)['aim'], 'fpAim');
     // A shield takes the left hand's place, and Nothing empties a hand.
     choose('leftArm', 'Round shield');
     await tester.pump();

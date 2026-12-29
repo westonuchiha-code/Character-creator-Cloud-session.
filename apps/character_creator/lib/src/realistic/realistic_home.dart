@@ -24,6 +24,7 @@ import 'package:character_kit/facet.dart'
         Proportions,
         clipsSidecarSuffix,
         glbClipsSidecarBytes,
+        gunInfo,
         WeaponDesign;
 import 'package:character_kit/realistic.dart';
 import 'package:flutter/foundation.dart';
@@ -36,6 +37,7 @@ import '../chrome.dart' show PageTabs;
 import '../exports.dart';
 import '../look_setting.dart';
 import '../pad_core.dart';
+import '../first_person.dart';
 import '../render.dart' show Studio, gearGlbJob, shotOf;
 import '../row_panel.dart';
 import '../rows.dart' show NoteRow, PageRow;
@@ -743,6 +745,12 @@ class RealisticHomeState extends State<RealisticHome> {
               w.toJson(),
               savedLook(services.settings).index,
             )),
+        // (Its own arms and the camera, for a game seen through its eyes.)
+        if (design.rightHand case final w? when gunInfo(w) != null)
+          firstPersonSuffix: ?await runInBackground(realisticFirstPersonJob, (
+            design.toJson(),
+            1024,
+          )),
       },
     );
     _say(msg ?? '');

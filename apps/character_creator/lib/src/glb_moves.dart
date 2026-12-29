@@ -20,7 +20,8 @@ export 'moves/gear_moves.dart' show Loadout, designLoadout, loadoutOf;
 import 'moves/moves.dart';
 import 'moves/moves_stick.dart' show stickDown, stickMoveIds;
 import 'gun_clips.dart';
-import 'moves/moves_gun.dart' show gunHolds, gunPlays, gunSolved, isGunReload;
+import 'moves/moves_gun.dart'
+    show firstPersonOf, gunHolds, gunPlays, gunSolved, isGunReload;
 import 'moves/moves_brush.dart'
     show brushMoveIds, brushPaint, brushPlays, brushSolved;
 import 'moves/moves_jrpg.dart' show jrpgLimit;
@@ -239,7 +240,12 @@ String clipName(String moveId, [Loadout? loadout]) =>
 /// What [id] is for: the game set's own entry; a model pose's mirrored
 /// twin (only in the "all moves" file) is a pose like the one it mirrors.
 ClipUse? clipUse(String id) =>
-    gameClips[id] ?? (photoMirrorIds.contains(id) ? _f('pose') : null);
+    gameClips[id] ??
+    (photoMirrorIds.contains(id)
+        ? _f('pose')
+        : firstPersonOf.containsKey(id)
+        ? _b('firstPerson')
+        : null);
 
 /// The move ids an export carries ([all]: every human move, dances too);
 /// vape magic only for a vape wand's [loadout]; the paintbrush moves only

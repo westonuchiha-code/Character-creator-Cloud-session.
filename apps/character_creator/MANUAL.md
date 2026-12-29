@@ -1069,6 +1069,11 @@ Then one category per part:
     pump gun loaded one shell after another (start, one shell as often as
     wanted, end) and pumped. Change a gun's parts and it reloads as those
     parts do.
+  - **First person**: export a realistic character with a gun in the
+    right hand and a file `<name> - first person.glb` is written beside
+    it: its own arms and sleeves, a camera at its eyes, and the gun held,
+    aimed, fired, clicked empty and reloaded as seen through them.
+    EXPORTS.md, "First person".
   - Review sheets: `flutter test tool/gun_sheet_test.dart
     --dart-define=OUT=<dir>`.
 

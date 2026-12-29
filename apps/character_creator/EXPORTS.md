@@ -5530,6 +5530,46 @@ Sizes are for Juno; on another character the brush is scaled by the
 attach node's `gearScale`, as a sword is, and every length above with
 it.
 
+### First person
+
+A realistic character exported **with a gun in the right hand** gets one
+more file beside its own, `<name> - first person.glb`: what a game seen
+through its eyes draws (`lib/src/first_person.dart`; other tools:
+`realisticFirstPersonJob` in `exports_api.dart`). About 1 MB.
+
+- **The arms are the character's own**: its skin, sleeves, gloves and
+  bracelets, both hands with their shapes, on the same skeleton (same
+  joint names, `grip_R`, `grip_L`). No head, body or legs. Put the gun's
+  own file (`<name> - carried rightHand.glb`) on `grip_R` at its
+  `gearScale`, as on the whole character.
+- **The camera** is the node `eye`, between the eyes: a glTF camera
+  looking the way the character faces. It never moves in any clip. Put the
+  game's camera there, or hang the file on the game's camera with `eye` on
+  it. `extras.eye` = `{node, at, fovDegrees, near}`. The clips are posed
+  for 60 degrees up and down; a game may use another.
+- `extras.kind` is `firstPerson`; `extras.design` is the whole character.
+
+The clips (group `firstPerson`) are listed by what they are for in
+`extras.clipSet.firstPerson`:
+
+| Key | Clip | What |
+|-----|------|------|
+| `idle` | `fpIdle` | loop; the gun low on the right |
+| `aim` | `fpAim` | loop; the sights in the middle of the view |
+| `fire`, `aimFire` | `fpFire`, `fpAimFire` | one shot from either, and back to it |
+| `fireHold`, `aimFireHold` | `fpFireHold`, `fpAimFireHold` | loops; only a gun that goes on while the trigger is held |
+| `empty` | `fpEmpty` | a click, a look at the gun |
+| `reload` | a list, played in order | `[fpReload]`, `[fpReloadCylinder]`, or `[fpReloadStart, fpReloadShell, fpReloadEnd]` (the middle one once a round) |
+
+They last as long as the same moves in "Gun moves" and carry the same
+`events`, `hands`, `handChanges` and `extras.gun` (`shots`, `parts`,
+`things`...). `fpFire`, `fpEmpty` and the reloads start and end in `fpIdle`,
+`fpAimFire` in `fpAim`; blend between the two to raise the gun. Play the
+gun's flash seen from behind (`shot.flash`'s `behind`) at `muzzle`. Turn the
+whole file with the camera to look about; walking sway is the game's.
+
+Checked by `test/first_person_test.dart`.
+
 ### Paintbrush moves
 
 A character exported **with a brush in its right hand** carries the

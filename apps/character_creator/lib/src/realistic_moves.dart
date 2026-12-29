@@ -13,7 +13,8 @@ import 'package:engine3d/engine3d.dart';
 
 import 'glb_moves.dart';
 import 'moves/gear_moves.dart' show gearMove;
-import 'moves/moves_gun.dart' show gunHolds, gunLeftShapes, isGunReload;
+import 'moves/moves_gun.dart'
+    show firstPersonOf, gunHoldOf, gunLeftShapes, isGunReload;
 import 'moves/moves.dart' show Move, moveById;
 import 'moves/moves_remix.dart' show climbIds, rigSpecs;
 import 'moves/rig.dart';
@@ -220,8 +221,21 @@ Character _armed(Character rig, WeaponModel gun, RealisticBody body) {
       scale: Vector3.all(ps2HeldScale(body.ps2!, body.spec)),
     ),
   );
+  // (Between the eyes: where the first-person camera is.)
+  rig.joints['head']!.add(
+    Node(name: 'eye', position: realisticEye(body.design, body.spec)),
+  );
   return rig;
 }
+
+/// Between [d]'s eyes, from its head joint.
+Vector3 realisticEye(RealisticDesign d, FacetSpec s) =>
+    realisticAttachPoints(
+      s,
+      d.sex,
+      d.face.outline,
+    ).firstWhere((a) => a.name == 'face').offset -
+    Vector3(0, 0, 0.02);
 
 /// Move [id] baked for [rig] (a [realisticRig]) as a named animation, as
 /// every character's are (`bakeGlbClip`).
@@ -240,7 +254,7 @@ FacetClip bakeRealisticClip(String id, Character rig) {
     first: {
       ...own.first,
       // (the left hand on a gun)
-      if (gunHolds.containsKey(id) &&
+      if (gunHoldOf(id) != null &&
           body?.design.leftArm == null &&
           body?.design.leftHand == null)
         'L': gunLeftShapes(id).first.$2,
@@ -269,7 +283,7 @@ FacetClip bakeRealisticClip(String id, Character rig) {
     );
   }
   // (A gun's own move: the gun in the fist, as its file hangs it there.)
-  final gun = gunHolds.containsKey(id) ? body?.design.rightHand : null;
+  final gun = gunHoldOf(id) != null ? body?.design.rightHand : null;
   if (gun != null && body!.ps2 != null) {
     // (Kept: measuring a figure takes far longer than posing it.)
     on = (_handed[rig] ??= {})['gun ${hands.first}'] ??= _armed(
@@ -289,7 +303,10 @@ FacetClip bakeRealisticClip(String id, Character rig) {
         : {'L': 'open', 'R': 'open', ...hands.first},
     handChanges: body?.ps2 == null ? const [] : hands.then,
     settle:
-        climbIds.contains(id) || id.startsWith('ledge') || id.startsWith('ride')
+        firstPersonOf.containsKey(id) ||
+            climbIds.contains(id) ||
+            id.startsWith('ledge') ||
+            id.startsWith('ride')
         ? null
         : (clip) => keptOnFloor(
             // (The low-poly body's arms are folded against the wall, lying

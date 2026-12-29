@@ -24,6 +24,7 @@ import 'package:engine3d/engine3d.dart';
 import 'moves.dart';
 import 'moves_jrpg.dart' show readyStance;
 
+part 'moves_gun_first.dart';
 part 'moves_gun_reload.dart';
 
 /// When the shots of a move go off (seconds), and its click.
@@ -38,7 +39,27 @@ const gunHoldEvery = 0.1;
 
 /// The gun in a figure's right hand, at the figure's own size (metres).
 class HeldGun {
-  HeldGun(this.grip, this.seat, this.scale, this.info, this.size);
+  HeldGun(this.grip, this.seat, this.scale, this.info, this.size, [this.mesh]);
+
+  /// Its shape (none: an empty hand).
+  final Mesh? mesh;
+
+  /// How far its highest point (its sights) is over the grip's middle,
+  /// square to the way it shoots, metres.
+  late final double top = () {
+    final m = mesh, up = aim.cross(Vector3(1, 0, 0))..normalize();
+    if (m == null) return 0.12 * scale;
+    var best = 0.0;
+    for (var i = 0; i < m.vertexCount; i++) {
+      final v = Vector3(
+        m.positions[i * 3],
+        m.positions[i * 3 + 1],
+        m.positions[i * 3 + 2],
+      ).dot(up);
+      if (v > best) best = v;
+    }
+    return best * scale;
+  }();
 
   /// The middle of the fist, in the hand joint's frame, and how the gun is
   /// turned in it.
@@ -112,6 +133,7 @@ HeldGun heldGun(Node hand, double size) {
       n.scale.x,
       gunOfMesh(mesh),
       size,
+      mesh,
     );
   }
   return HeldGun(
@@ -131,13 +153,17 @@ class GunFigure {
     required this.restR,
     required this.restL,
     required this.gun,
-  });
+    Vector3? eye,
+  }) : eye = eye ?? (restR + restL) * 0.5 + Vector3(0, 0.22, 0.09) * size;
 
   /// Shoulder to wrist, and the figure's size (1: Juno's).
   final double reach, size;
 
   /// The shoulders as it stands at rest (+x its left, +y up, +z ahead).
   final Vector3 restR, restL;
+
+  /// Between its eyes, as it stands at rest.
+  final Vector3 eye;
   final HeldGun gun;
 
   /// Half the shoulders' width, in reaches.
@@ -330,7 +356,10 @@ Move _move(String id, String label, double d, Pose Function(double t) at) {
   ]);
 }
 
-const _loops = {'gunReady', 'gunAim', 'gunFireHold', 'gunReloadShell'};
+const _loops = {
+  'gunReady', 'gunAim', 'gunFireHold', 'gunReloadShell', //
+  'fpIdle', 'fpAim', 'fpFireHold', 'fpAimFireHold', 'fpReloadShell',
+};
 
 // (Turned a little side on, the gun's shoulder back.)
 Pose _aimBody([double jolt = 0, double nod = 0]) =>
