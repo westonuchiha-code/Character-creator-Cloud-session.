@@ -29,6 +29,7 @@ import 'body_figure.dart';
 import 'face_art.dart';
 import 'body_paint.dart';
 import 'body_shape.dart';
+import 'clip_keys.dart';
 import 'low_skirt.dart';
 import 'body_spec.dart';
 import 'face_glb.dart';
@@ -243,6 +244,9 @@ class RealisticBodyExport {
 /// lip-sync mouths, the named faces, every mood: [faceSets] as there),
 /// then the realistic style's own eyes, mouths and speech mouths, and
 /// the layers they are made of; `extras.faces` says which is which.
+///
+/// The keys of a move that the ones round them give back are left out
+/// (clip_keys.dart); [everyKey]: all are written as baked, to check that.
 RealisticBodyExport exportRealisticBody(
   RealisticDesign design, {
   List<FacetClip> clips = const [],
@@ -252,6 +256,7 @@ RealisticBodyExport exportRealisticBody(
   int picture = 1024,
   int fine = 2,
   RealisticPictures? pictures,
+  bool everyKey = false,
 }) {
   final body = RealisticBody.build(design);
   final s = body.spec;
@@ -597,6 +602,8 @@ RealisticBodyExport exportRealisticBody(
   final hands = low?.handParts(s, sided: sided) ?? const [];
   final handOf = {for (final h in hands) h.part: h};
   var shownTriangles = 0;
+  // The skin's joints some corner follows (a bend none does has no keys).
+  final followed = <int>{};
   for (final p in [
     if (low != null) ...[
       low.part(
@@ -638,6 +645,7 @@ RealisticBodyExport exportRealisticBody(
             weights: Float32List.fromList(p.weights),
           )
         : realisticBentSkin(p.joints, p.weights);
+    followed.addFollowed(skin.joints, skin.weights);
     meshes.add({
       'name': p.name,
       'primitives': [
@@ -824,16 +832,18 @@ RealisticBodyExport exportRealisticBody(
 
   // ---- the moves
   final animations = <Map<String, Object?>>[];
+  final keys = ClipKeys(bin, everyKey: everyKey);
   for (final c in clips) {
-    final input = bin.floats(c.times, 'SCALAR', bounds: true, target: null);
     final samplers = <Map<String, Object?>>[];
     final channels = <Map<String, Object?>>[];
-    void channel(int node, String path, List<double> v, String type) {
-      samplers.add({
-        'input': input,
-        'output': bin.floats(v, type, target: null),
-        'interpolation': 'LINEAR',
-      });
+    void channel(
+      int node,
+      String path,
+      List<double> v,
+      String type, {
+      bool exact = false,
+    }) {
+      samplers.add(keys.sampler(c.times, v, type, exact: exact));
       channels.add({
         'sampler': samplers.length - 1,
         'target': {'node': node, 'path': path},
@@ -842,9 +852,16 @@ RealisticBodyExport exportRealisticBody(
 
     channel(nodeOf['hips']!, 'translation', c.hips, 'VEC3');
     for (final j in facetJoints) {
-      channel(nodeOf[j]!, 'rotation', c.rotations[j]!, 'VEC4');
+      channel(
+        nodeOf[j]!,
+        'rotation',
+        c.rotations[j]!,
+        'VEC4',
+        exact: exactTurns.contains(j),
+      );
     }
     for (final (i, b) in legBends.indexed) {
+      if (!everyKey && !followed.contains(facetJoints.length + i)) continue;
       final q = c.rotations[facetJoints[b.child]]!;
       final v = <double>[];
       for (var k = 0; k < q.length; k += 4) {
@@ -876,6 +893,7 @@ RealisticBodyExport exportRealisticBody(
       final n = animated[e.key];
       if (n != null) channel(n, 'rotation', e.value, 'VEC4');
     }
+    keys.end();
     animations.add({
       'name': c.name,
       'samplers': samplers,
@@ -1018,7 +1036,18 @@ RealisticBodyExport exportRealisticBody(
       'vertices': vertices,
       'pieces': triangles,
       'joints': facetJoints,
-      'legBends': facetBendExtras,
+      'legBends': {
+        ...facetBendExtras,
+        'keyed': [
+          for (final (i, b) in legBends.indexed)
+            if (followed.contains(facetJoints.length + i)) b.name,
+        ],
+        'how':
+            'At the followed joint, a child of the parent, turned that '
+            'fraction of the followed joint\'s own turn (slerp from none). '
+            'Those in keyed have keys in every clip; no skin in this file '
+            'follows the others, so they have none.',
+      },
       // The skirt's chains, what they keep out of, how a turn lifts them.
       if (skirt != null) 'cloth': skirt.extras,
       // How the skin is bound: the arms held out from straight down by

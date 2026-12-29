@@ -18,6 +18,7 @@ import '../library.dart' show characterFromBytes;
 import '../monsters/monster_controller.dart' show monsterFromBytes;
 import '../monsters/monster_pictures.dart' show monsterPictures;
 import '../portraits.dart';
+import '../realistic/realistic_home.dart' show isRealisticBytes;
 import '../render.dart' show buildModelJob, facetPropsJob, gearGlbJob;
 import '../graphics_safety.dart';
 import '../weapons/weapon_controller.dart' show weaponBytes, weaponFromBytes;
@@ -196,6 +197,8 @@ Future<Uint8List?> packIconOf(
 /// (`rightHand`, `leftArm`, `leftHand`), each as the Weapon Creator
 /// saves it (for its icon: [packIconOf]).
 Map<String, Uint8List> carriedWeaponDesigns(Uint8List design) {
+  // (A non-anime character carries none.)
+  if (isRealisticBytes(design)) return const {};
   final d = characterFromBytes(design);
   return {
     for (final (slot, w) in [

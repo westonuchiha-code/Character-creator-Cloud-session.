@@ -530,7 +530,7 @@ name the picture it equals (`moodBlink.mood_contentment` is
 **Which sets go in** (`exportFacetGlb(..., faceSets:)`, the Creator's
 Save menu "Faces in .glb", also in Settings; an equip set's bare body,
 `exportEquipSet(..., faceSets:)`, gets the same choice from the Save
-menu, the standard sets in a game pack, as the pack's characters), listed
+menu; so do a game pack's anime characters and its equip sets), listed
 in `faces.sets`. The Creator paints the pictures on several isolates
 first (`paintFacePngs`, handed to the export as `facePngs:`): the file is
 the same, byte for byte (`packages/character_kit/test/face_pngs_parallel_test.dart`,
@@ -540,7 +540,7 @@ the same, byte for byte (`packages/character_kit/test/face_pngs_parallel_test.da
 | Option | Sets | Pictures | Size (PS1 look, 64 px faces) |
 |--------|------|----------|------------------------------|
 | `small` | the plain faces, every mood in full and `_talk` (the export before 2026-12-18) | 193 | about 220 KB |
-| `standard` (default) | small, plus `moodBlink`, `moodTalk`, `strengths: [50]` | about 890 | about 1 MB (a Creator export with clips: about 11.5 MB, was 10.7) |
+| `standard` (default) | small, plus `moodBlink`, `moodTalk`, `strengths: [50]` | about 890 | about 1 MB (a Creator export with clips: about 16 to 19 MB) |
 | `full` | standard, plus `strengths: [25, 50, 75]` with `strengthsMove` | about 3300 | about 3.8 MB |
 
 At 360 and 480 (128 px faces) and 720, 1080 and Clean (256 px) each
@@ -1464,7 +1464,11 @@ wants live cloth instead (wind, its own floor) can run its spring bones
 on the same chains with these settings; the baked keys are the default.
 File extras `legBends`: `joints` (each bend's `name`, `parent`, the
 joint it `follows` and its `fraction`) and `how`. (The name is from when
-only the legs had them; it lists every bend, the arms' too.) That limbs
+only the legs had them; it lists every bend, the arms' too.) A non-anime
+character's skin follows only the arms' bends: `legBends.keyed` names
+those, the only bends its clips key; its leg bends stay at rest in the
+skeleton with nothing on them. (To hang something of your own on one,
+turn it `fraction` of the joint it `follows`.) That limbs
 stay round is checked by `apps/character_creator/test/limb_shape_test.dart`:
 every arm, leg and neck, cut into slices, in every move, on the stage and
 in the file read back. A clip's extras `clothFloor`: where the cloth lies down, when
@@ -1494,7 +1498,13 @@ Keys (every character file): each clip's keys are in one buffer view of
 their own, each channel's an accessor in it (`byteOffset`), and a list
 of keys the file already holds (a clip's times, a joint held still) is
 written once and shared; samplers leave out `interpolation` (glTF's
-default, `LINEAR`). The cloth bones' and leg bends' keys are thinned
+default, `LINEAR`). Turns are normalized `SHORT`s (16-bit whole numbers,
+plain glTF 2.0, no extension: divide by 32767), but for the trunk's, the
+thighs' and the upper arms', which are floats: read each accessor's
+`componentType`, as any glTF loader does. They put every joint within a
+tenth of a millimetre of where floats do
+(`apps/character_creator/test/turns_short_test.dart`). An equip set's
+cloth clips are written the same way. The cloth bones' and leg bends' keys are thinned
 where a straight line between keys gives the same within 0.001
 (quaternion parts, about 0.1 degrees) and 0.3 mm. The Creator's Save menu
 solves the cloth and, for a figure with hanging cloth, bakes the clips
@@ -1810,7 +1820,13 @@ layout, picture and joints, so one picture, one hand set and every move
 work on all of them. (`abs` and `tone` move nothing: they are how much the
 stomach's and the other muscles show, painted into that file's own picture.
 `shoulderHeight` moves the shoulders' joints, so every move has it. A full `belly` also
-rounds the sides, not only the front.) Every move in the file is fitted to the body it is
+rounds the sides, not only the front.)
+A move's keys that the ones round them
+give back are left out, so each channel has its own times and a joint held
+still has two keys: read each sampler's own `input`, as glTF says, and
+play it `LINEAR`. What plays is the move as baked at 30 fps, on the keys
+and between them (every joint within a tenth of a millimetre;
+`apps/character_creator/test/non_anime_keys_test.dart`). Every move in the file is fitted to the body it is
 in: what is near the floor is kept on it, not under it (climbs, ledges
 and rides excepted: their floor is the game's), and the arms are kept
 off the trunk and thighs as this body measures (folded arms lie over each
@@ -8753,6 +8769,16 @@ emote also `sidecars.pixelforge`, its sprite to edit, and
 as the Effects page writes them, as authored (untinted, not voxel), and
 `rigs` when it uses any: `[{file, bytes, effects}]`, each rig's file and
 the effects it is for.
+
+An anime character carries the face pictures the Save menu's "Faces in
+.glb" asks for (Standard unless changed), and is made on every processor
+core, as the Save menu's own export is: the same file, byte for byte
+(`test/pack_faces_test.dart`).
+
+A non-anime character is packed as its own creator exports it (its .glb
+and `clips` sidecar, `kind` `character`; `extras.model` `realistic` in the
+file). It has no `portraits`, `props` or `carried`, and no equip set: its
+clothes are its own skin (`test/pack_non_anime_test.dart`).
 
 A thing that could not be made has `name`, `kind` and `error` instead, and
 no files. Every file in the folder is listed in `pack.json`.
