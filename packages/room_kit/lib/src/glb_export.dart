@@ -1039,7 +1039,7 @@ Uint8List exportRoomModelGlb(
       if (pools.isNotEmpty)
         'lightPools': {
           'night': round4(night),
-          'lights': [for (final l in pools) 'obj_${l.objectId}'],
+          'lights': {for (final l in pools) l.node}.toList(),
         },
       // (After rain, step 10j4: how wet it is, its puddles' count, and
       // each street material's wet twin, all in the file: a game shows

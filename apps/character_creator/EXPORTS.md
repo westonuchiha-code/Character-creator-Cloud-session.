@@ -6880,6 +6880,7 @@ Each one:
 | `speed` | `residential`, `town`, `main`, `highway` (missing: from its lanes, see Roads and traffic) |
 | `heading`, `pieces` | (only when laid in pieces) the way it sets off from its start (degrees about +Y, 0 = +Z, 90 = +X, steps of 15) and its pieces end to end: `{kind: straight, length}` (2-100 m) or `{kind: curve, radius, angle}` (radius 6-250 m to its middle line, grown to keep its inside edge 3 m from the curve's middle; angle up to ±180°, + turns right), each with optional `forward`, `backward`, `median`: the lanes and median by its end (missing: as before), changing smoothly (eased) along it; optional `rise` (metres it climbs, below 0 falls; at most its length × tan 12° / 1.5, the Track kit's limit; missing: 0) and `bridge` (`true`: a deck on piers) or `tunnel` (`true`: in a tunnel, see Roads and traffic for both); on a curve, optional `bank` (degrees, 0-12: how far it leans into its turn, its outside the higher; missing: level) and with it `bankEase` (5-40 m, 15 unless changed: how far it takes to lean in and to level out at each end) |
 | `tunnel` | how its tunnels look: `{mouth: concrete or rock, light: amber, white, green, blue or pink}` (missing: concrete, amber); its pieces with `tunnel: true` are in one |
+| `viaduct` | its bridges built as viaducts: `{barrierLamps, underLamps: true or false, light: amber, white, green, blue or pink, lit}` (missing: plain bridges; `lit` missing: its lamps are off) |
 | `rails` | guardrails along its sides: `both`, `left`, `right` (of the way it is laid; missing: none). A steel W-beam on posts out past its pavement (or its edge), built as `street_rails_<street>` (extras `street: rails`, `of`); up its ramps and across its bridges (where the bridge is widened to hold it); broken where another street meets it, inside a slip road's taper and at the area's edge. Its lengths are mitred where they meet, so on a curve neighbours share their corners (no gap); the worn steel tile (`tex:worn`) runs on along the rail, a quarter metre a repeat |
 | `slip` | (only when laid in pieces) a slip road of another street: `{street, at, side, kind, beside}`: that street's `id`, metres along it, `right` or `left` of the way it is laid, `off` (an off-ramp: starts there beside its outermost lane, laid the way that side's traffic goes, all its lanes `forward`) or `on` (an on-ramp: laid back from where it joins, all its lanes `backward`, driving towards that street); its start and heading come from that street (its own `points` and `heading` are kept but not used); `beside` (metres along that street, 0 to 80; missing: 0) how far it runs beside it before its own pieces begin: round its curves, up its climbs, leaning with its banking, on its bridges. Off a curve give it 12 or more |
 | `walk` | each pavement's width in metres (0-5; default 2.5) |
@@ -6999,7 +7000,7 @@ or in pieces):
 | `loop` | `true` on a ring (a roundabout): it ends where it starts, so it has no `ends`; its lanes have `loop: true` (their last point is their first) |
 | `joined` | the streets ending on its road, in order along it: `{street, end, s}` (that street's `end`, `start` or `end`, joins this one `s` metres along it). On a roundabout: where each road comes in, so traffic knows where to leave the ring. A street ending on a roundabout stops at the ring's outer edge (its lanes still run to the ring's middle line) |
 | `rails` | its guardrails, each run along one side: `side` (`left`, `right` of the way it is laid), `from`, `to` (`s`), `height` (0.78 m, the rail's top over its foot), `postGap` (2 m), `s` and `points` (about every metre: `[x, y, z]` the rail's foot at the road's height, 0.45 m out past the pavement or the road's edge), `ground` (each point's lowest reach for a post: the ground, or the deck's own height on a bridge). A barrier a car hits |
-| `bridges` | its bridges (bridge pieces in a row): `id` (`<street>_<n>`), `from`, `to`, `length` (`s`, metres), `deck` (`{lowest, highest}`: its road's height; `depth` 0.6 m under it, `parapet` 0.9 m high along each side), `piers` (`{position: [x, y, z] at its foot, height, size: 0.8}`, square, under its middle on a deck under 10 m wide, else two; none on a road or pavement), `over` (each street under it: `{street, s, clearance}`, the least room in metres between that road and the deck's underside), `longestSpan` (metres between its ends and piers), `marks` |
+| `bridges` | its bridges (bridge pieces in a row): `id` (`<street>_<n>`), `from`, `to`, `length` (`s`, metres), `deck` (`{lowest, highest}`: its road's height; `depth` 0.6 m under it, `parapet` 0.9 m high along each side), `piers` (`{position: [x, y, z] at its foot, height, size: 0.8}`, square, under its middle on a deck under 10 m wide, else two; none on a road or pavement; a viaduct's: "Viaducts" below), `over` (each street under it: `{street, s, clearance}`, the least room in metres between that road and the deck's underside), `longestSpan` (metres between its ends and piers), `marks` |
 | `tunnels` | its tunnels (tunnel pieces in a row): `id` (`<street>_<n>`), `from`, `to`, `length` (`s`, metres), `mouth` (`concrete`, `rock`), `mouths` (`{start, end}`: false where it runs on over the area's edge or round a ring), `clearance` (metres clear over the road's edges, the least anywhere), `crown` (the arch's top over the road), `wall` (3.4: how high its walls are straight), `inside` (every 2 m: `{s, left, right, crown}`, metres from the middle line to each wall), `light` (its lamps' colour), `lamps` (`{s, position}`: the underside of each). **Tunnels** below |
 | `crossings` | the zebra crossings as `[from, to]` in `s` |
 | `marks` | what does not work well, for a game's AI to read: `{kind, from, to, note}`: `pastAreaEdge` (its road runs past the area's edge and is cut off there); `heightGap` (with `gap`: an end meets the road it joins this many metres above it, below 0 below: traffic cannot drive across); `lowClearance` (with `street`, `clearance`: under 4 m over a road under its bridge: tall bodies and roof loads may not pass); `longSpan` (with `span`: over 30 m without a pier); `thinRoof` (with `street`, `gap`: another road runs over its tunnel with under 0.3 m between them); `joinsInTunnel` (with `street`, `s`: a street ends on its road inside a tunnel, whose wall has no opening); `slipInTunnel` (with `street`: a slip road starts beside its street inside a tunnel); `slipOffCurve` (with `street`, `gap`: a slip road leaves its street on a curve without running beside it first, so the two part or cross by this many metres over its taper) |
@@ -7030,6 +7031,26 @@ Checked by `packages/room_kit/test/road_bank_test.dart` (the exported meshes
 measured across every road, no daylight between its faces) and
 `apps/character_creator/test/room_roads_test.dart` (all nine cars' wheels
 and bellies on a 12 degree bank).
+
+**Viaducts.** A street with a `viaduct` has its bridges on a box girder
+(`deck.depth` 1.3 m under the road), round piers (`piers[].round: true`,
+`size` 1.3 m thick, one in a row under a deck less than 10 m wide, two or
+three under a wider one, a span of 24 m or less, moved along to clear the
+roads below) and a solid barrier either side (`deck.parapet` 1 m high,
+`deck.barrier` 0.45 m wide at its foot, its inner face leaning back 16 cm
+over the first 35 cm): what a car hits. All of it is in
+`street_bridge_<street>_<n>_concrete`. Its low lamps (every 8 m in the
+barriers) and the lamps under its deck (every 12 m, over the middle of a
+road that passes below) are `street_bridge_<street>_<n>_lampboxes`, with
+their faces twice: `..._lamps` (lit, material `glow`) and `..._lamps_off`
+(dark), `extras`: `street: viaductLamps`, `state: lit`, `litWhen` true /
+false, the one not shown with `visible: false` (KHR_node_visibility).
+They are lights like any other: on at dawn, dusk and night and off by day
+in the time-of-day files, their pools baked into `COLOR_0` at night. The
+bridge in `roads[].bridges` has `viaduct`: `{lit, light, colour,
+barrierLamps, underLamps}` (each `{range, power, positions: [[x, y, z]]}`
+for a game that lights the cars passing them) and `nodes` (`{lit, dark}`:
+the two to swap).
 
 **Slip roads on curves and bridges.** A slip road with a `beside` lies
 against its street's outermost lane for that far, on one surface with it

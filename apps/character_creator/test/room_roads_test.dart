@@ -261,6 +261,27 @@ void main() {
     expect((r['bridges'] as List), hasLength(1));
     final lane = (r['lanes'] as List).single as Map;
     expect(lane['mergesInto'], 'hw_b1');
+    // Its bridge as a viaduct, its lamps.
+    expect(rows(c).where((r) => r.id.startsWith('viaductL')), isEmpty);
+    choice(c, 'viaduct:ramp', 'Viaduct: round piers, solid barriers').pick();
+    expect(ramp().viaduct, const ViaductLook());
+    choice(c, 'viaductLight:ramp', 'Blue').pick();
+    row<SwitchRow>(c, 'viaductUnderLamps:ramp').onChanged(false);
+    row<SwitchRow>(c, 'viaductLit:ramp').onChanged(true);
+    expect(
+      ramp().viaduct,
+      const ViaductLook(underLamps: false, light: TunnelLight.blue, lit: true),
+    );
+    final deck =
+        (((glbJson(exportRoomGlb(c.design))['extras']! as Map)['roads'] as List)
+                        .cast<Map>()
+                        .firstWhere((x) => x['id'] == 'ramp')['bridges']
+                    as List)
+                .single
+            as Map;
+    expect((deck['viaduct'] as Map)['colour'], '#86B8FF');
+    choice(c, 'viaduct:ramp', 'Plain bridge').pick();
+    expect(ramp().viaduct, isNull);
     // How far it runs beside the highway first.
     expect(ramp().slip!.beside, 0);
     row<NumberRow>(c, 'streetSlipBeside:ramp').onChanged(18);

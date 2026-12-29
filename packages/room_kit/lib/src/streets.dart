@@ -432,6 +432,7 @@ class RoomStreet {
     this.slip,
     this.rails = StreetRails.none,
     this.tunnel = const TunnelLook(),
+    this.viaduct,
   });
   final String id;
 
@@ -489,6 +490,9 @@ class RoomStreet {
 
   /// How its tunnels look (its pieces that are in one).
   final TunnelLook tunnel;
+
+  /// Its bridges built as viaducts, how (null: plain bridges).
+  final ViaductLook? viaduct;
 
   static const maxPoints = 12, maxPieces = 24;
   static const minWidth = 3.0, maxWidth = 36.0;
@@ -581,6 +585,7 @@ class RoomStreet {
     RoadSlip? Function()? slip,
     StreetRails? rails,
     TunnelLook? tunnel,
+    ViaductLook? Function()? viaduct,
   }) => RoomStreet(
     id: id ?? this.id,
     points: points ?? this.points,
@@ -601,6 +606,7 @@ class RoomStreet {
     slip: slip == null ? this.slip : slip(),
     rails: rails ?? this.rails,
     tunnel: tunnel ?? this.tunnel,
+    viaduct: viaduct == null ? this.viaduct : viaduct(),
   );
 
   /// A roundabout: a one-way ring of [lanes] lanes [lane] metres wide
@@ -737,6 +743,7 @@ class RoomStreet {
     if (speed != null) 'speed': speed!.name,
     if (rails != StreetRails.none) 'rails': rails.name,
     if (tunnel != const TunnelLook()) 'tunnel': tunnel.toJson(),
+    if (viaduct case final v?) 'viaduct': v.toJson(),
     'points': [
       for (final (x, z) in points) [x, z],
     ],
@@ -774,6 +781,7 @@ class RoomStreet {
       slip: RoadSlip.fromJson(j['slip']),
       rails: named(StreetRails.values, j['rails'], StreetRails.none),
       tunnel: TunnelLook.fromJson(j['tunnel']),
+      viaduct: ViaductLook.fromJson(j['viaduct']),
       pieces: [
         if (j['pieces'] is List)
           for (final p in j['pieces'] as List) ?RoadPiece.fromJson(p),
@@ -810,6 +818,7 @@ class RoomStreet {
         other.slip != slip ||
         other.rails != rails ||
         other.tunnel != tunnel ||
+        other.viaduct != viaduct ||
         other.points.length != points.length ||
         other.pieces.length != pieces.length) {
       return false;
@@ -842,6 +851,7 @@ class RoomStreet {
     slip,
     rails,
     tunnel,
+    viaduct,
     Object.hashAll(points),
     Object.hashAll(pieces),
   );

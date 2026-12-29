@@ -468,7 +468,7 @@ List<Map<String, Object?>> _bridgeData(RoomDesign d, StreetNet net, int i) {
               top +
               net.tilt(i, s, o) -
               streetLift -
-              bridgeDeck -
+              deckDepth(st) -
               streetSurfaceAt(d, net, j, sj, net.spot(j, px, pz).o);
           final id = net.streets[j].id;
           if (c < (under[id]?.clearance ?? double.infinity)) {
@@ -517,17 +517,21 @@ List<Map<String, Object?>> _bridgeData(RoomDesign d, StreetNet net, int i) {
       'deck': {
         'lowest': round4(lowest),
         'highest': round4(highest),
-        'depth': bridgeDeck,
-        'parapet': bridgeParapet,
+        'depth': round4(deckDepth(st)),
+        'parapet': parapetHigh(st),
+        if (st.viaduct != null) 'barrier': viaductBarrierWidth,
       },
       'piers': [
         for (final (x, z, foot, top, _, _) in piers)
           {
             'position': _p3(x, foot, z),
             'height': round4(top - foot),
-            'size': bridgePier,
+            'size': pierWide(st),
+            if (st.viaduct != null) 'round': true,
           },
       ],
+      if (st.viaduct case final v?)
+        'viaduct': _viaductData(d, net, i, bi, a, b, v),
       'over': [
         for (final e in under.entries)
           {
@@ -541,6 +545,42 @@ List<Map<String, Object?>> _bridgeData(RoomDesign d, StreetNet net, int i) {
     });
   }
   return out;
+}
+
+/// A viaduct's lamps for a game: where each is, their colour, how far and
+/// how strongly they light, and the nodes of their lit and dark faces.
+Map<String, Object?> _viaductData(
+  RoomDesign d,
+  StreetNet net,
+  int i,
+  int bi,
+  double a,
+  double b,
+  ViaductLook look,
+) {
+  final lamps = viaductLamps(d, net, i, a, b);
+  Map<String, Object?> kind(bool under) {
+    final t = viaductLight(look, under: under);
+    return {
+      'range': t.range,
+      'power': t.power,
+      'positions': [
+        for (final l in lamps)
+          if (l.under == under) _p3(l.at.x, l.at.y, l.at.z),
+      ],
+    };
+  }
+
+  final node = 'street_bridge_${net.streets[i].id}_${bi}_lamps';
+  return {
+    'lit': look.lit,
+    'light': look.light.name,
+    'colour':
+        '#${(look.light.colour & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase()}',
+    if (look.barrierLamps) 'barrierLamps': kind(false),
+    if (look.underLamps) 'underLamps': kind(true),
+    if (lamps.isNotEmpty) 'nodes': {'lit': node, 'dark': '${node}_off'},
+  };
 }
 
 /// Street [i]'s tunnel [k] from [a] to [b] for a game: where it is, its
@@ -795,7 +835,7 @@ double streetSurfaceAt(
 (double, double) bridgeEdges(StreetNet net, int i, double s) {
   final st = net.streets[i];
   final sc = net.sectionAt(i, s);
-  final w = st.walk + bridgeParapetWidth;
+  final w = st.walk + parapetWide(st);
   // (Room for its guardrail inside the parapet on a side that has one.)
   double rail(bool right) => st.rails.on(right: right) ? railOut + 0.3 : 0;
   final (lo, hi) = roadEdges(net, i, s, sc);
@@ -985,6 +1025,7 @@ List<(double, double, double, double, double, double)> bridgePiers(
   double a,
   double b,
 ) {
+  if (net.streets[i].viaduct != null) return viaductPiers(d, net, i, a, b);
   final out = <(double, double, double, double, double, double)>[];
   final inner = b - a - 6;
   if (inner <= 0) return out;

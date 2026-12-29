@@ -35,6 +35,7 @@
 //     the driver's seat and from outside.
 //   MODE=slips: slip roads on curves (road_slips.png): an off-ramp out of
 //     a banked climbing bend, one off a curved bridge.
+//   MODE=viaduct: a long viaduct by night and day (road_viaduct.png).
 //   MODE=all: every sheet.
 //
 //   flutter test --enable-impeller --enable-flutter-gpu \
@@ -1099,6 +1100,98 @@ void main() {
     }
     await _save(rec, w, (vh + 34) * 4, 'road_slips.png');
   });
+
+  test('viaduct sheet', skip: !on('viaduct'), () async {
+    const w = 1400.0, vh = 560.0;
+    const g = RoomDesign(
+      name: 'Viaduct',
+      width: 300,
+      depth: 300,
+      floor: 'phGrass',
+      outdoor: true,
+    );
+    const bend = RoadPieceKind.curve;
+    final d = g.copyWith(
+      terrain: () => RoomTerrain.flat(g),
+      streets: [
+        _road(
+          const [
+            RoadPiece(length: 40, rise: 6.4),
+            RoadPiece(length: 30, bridge: true, rise: 1),
+            RoadPiece(
+              kind: bend,
+              radius: 60,
+              angle: -80,
+              bank: 6,
+              bridge: true,
+            ),
+            RoadPiece(length: 30, bridge: true),
+          ],
+          forward: 2,
+          backward: 2,
+          lane: 3.5,
+          walk: 0,
+          style: StreetStyle.plain,
+          centre: StreetLine.double,
+          edges: true,
+          start: (90, 4),
+        ).copyWith(viaduct: () => const ViaductLook()),
+        _road(
+          const [RoadPiece(length: 140)],
+          forward: 1,
+          backward: 1,
+          lane: 3.5,
+          walk: 1.5,
+          start: (4, 118),
+        ).copyWith(id: 'under', heading: 90),
+      ],
+    );
+    final rec = ui.PictureRecorder();
+    final c = _start(rec, w, (vh + 34) * 3);
+    for (final (row, (name, t)) in const [
+      ('By night, from the driver\'s seat', DayTime.night),
+      ('By day', DayTime.day),
+    ].indexed) {
+      final at = withTimeOfDay(d, t);
+      final (node, roads) = await _area(at, 'viaduct$row');
+      final s = _scene(at)..root.add(node);
+      s.ambient = outdoorLight(at).$1;
+      var k = 0;
+      for (final l in roads.expand((r) => (r['lanes'] as List).cast<Map>())) {
+        for (final f in const [0.42, 0.62, 0.8]) {
+          s.root.add(await _leaning(roads, l, f, carBodies[k % 9].id, k));
+          k++;
+        }
+      }
+      _text(c, name, 10, row * (vh + 34) + 8, size: 17);
+      for (final (i, cam) in [
+        _seat(roads, _laneOf(roads, 'r_f1'), 0.34),
+        row == 0
+            ? _seat(roads, _laneOf(roads, 'under_f0'), 0.12)
+            : _look(Vector3(-62, 3, 6), Vector3(-10, 5, -14), 60),
+      ].indexed) {
+        c.drawImage(
+          await _shot(s, cam, w / 2 - 4, vh),
+          ui.Offset(i * w / 2 + 2, row * (vh + 34) + 34),
+          ui.Paint(),
+        );
+      }
+      if (row == 0) {
+        _text(c, 'The whole of it', 10, 2 * (vh + 34) + 8, size: 17);
+        c.drawImage(
+          await _shot(
+            s,
+            _look(Vector3(-70, 34, 50), Vector3(-8, 3, -8), 58),
+            w,
+            vh,
+          ),
+          ui.Offset(0, 2 * (vh + 34) + 34),
+          ui.Paint(),
+        );
+      }
+    }
+    await _save(rec, w, (vh + 34) * 3, 'road_viaduct.png');
+  }, timeout: const Timeout(Duration(minutes: 10)));
 
   test('interchange sheet', skip: !on('interchange'), () async {
     final d = interchangeSample;

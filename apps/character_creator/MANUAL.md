@@ -2421,6 +2421,12 @@ Categories: **Room, Terrain, Openings, Objects, Buildings, Surroundings, Place, 
     (a concrete deck with low parapets and square piers; the land and any
     road under it are left as they are, and traffic over and under it
     never meets). A run of climbing pieces climbs smoothly as one ramp.
+    A road with a bridge has **Its bridges**: **Plain bridge**, or
+    **Viaduct: round piers, solid barriers** for a long one: a deeper
+    deck on round piers up to 24 m apart (they move aside for roads
+    below), **Lamps in its barriers**, **Lamps under its deck** (over
+    any road that passes below), their colour, and on or off (a time of
+    day switches them with every other light).
     For an overpass: climb (about 4.5 m over 35 m), a bridge piece
     across the road under it, then fall; or let the road under it fall
     into a cutting so the climb can be shorter. A bridge too low over a

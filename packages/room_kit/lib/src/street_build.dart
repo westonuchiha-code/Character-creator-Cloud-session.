@@ -1078,12 +1078,12 @@ void _bridgeParts(
           final (lo, hi) = roadEdges(net, k, s, sc);
           return [
             -l,
-            -l + bridgeParapetWidth,
+            -l + parapetWide(st),
             lo,
             (sc.divide - m).clamp(lo, hi),
             (sc.divide + m).clamp(lo, hi),
             hi,
-            r - bridgeParapetWidth,
+            r - parapetWide(st),
             r,
           ];
         }
@@ -1193,6 +1193,8 @@ void _bridgeParts(
             );
             continue;
           }
+          // (A viaduct's barriers: viaduct_build.dart.)
+          if (st.viaduct != null) continue;
           // (Where it starts again past an open stretch: its end.)
           for (final (s, q, way) in [(s0, j - 1, -1.0), (s1, j + 1, 1.0)]) {
             if (q < 0 || q >= n || !open(q, side > 0)) continue;
@@ -1240,6 +1242,7 @@ void _bridgeParts(
             );
           }
         }
+        if (st.viaduct != null) continue;
         concrete.quad(
           p(s0, 0, -bridgeDeck),
           p(s1, 0, -bridgeDeck),
@@ -1269,7 +1272,16 @@ void _bridgeParts(
       }
       // The piers: square columns from the land to a wider cap under
       // the deck.
-      for (final (px, pz, foot, cap, fx, fz) in bridgePiers(d, net, k, a, b)) {
+      if (st.viaduct != null) {
+        _viaduct(d, net, k, bi, a, b, concrete, parts, (s, right) {
+          final j = ((s - a) / (b - a) * n).floor().clamp(0, n - 1);
+          return open(j, right);
+        });
+      }
+      for (final (px, pz, foot, cap, fx, fz)
+          in st.viaduct != null
+              ? const <(double, double, double, double, double, double)>[]
+              : bridgePiers(d, net, k, a, b)) {
         final along = Vector3(fx, 0, fz), across = Vector3(-fz, 0, fx);
         const h = bridgePier / 2;
         // (Under a banked deck its cap leans with it.)

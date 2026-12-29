@@ -1437,6 +1437,8 @@ List<PageRow> _streetRows(RoomCtx ctx) {
             ),
         ], id: 'tunnelLight:${s.id}'),
       ],
+      if (s.byPieces && s.pieces.any((p) => p.bridge && !p.tunnel))
+        ..._viaductRows(d, s, setStreet),
       ..._lineRows(ctx, s),
       ...fenceRows(ctx, street: s.id),
       ...closureRows(ctx, s.id),
@@ -1606,6 +1608,63 @@ const _lineWith = [
   ('sfBollard', 'bollards', 4.0),
   ('sfHydrant', 'hydrants', 60.0),
 ];
+
+/// How a street's bridges are built: plain, or a viaduct and its lamps.
+List<PageRow> _viaductRows(
+  RoomDesign d,
+  RoomStreet s,
+  void Function(RoomStreet s) set,
+) {
+  final look = s.viaduct;
+  void to(ViaductLook v) => set(s.copyWith(viaduct: () => v));
+  return [
+    ChoiceRow('Its bridges', [
+      Choice(
+        'Plain bridge',
+        selected: look == null,
+        pick: () => set(s.copyWith(viaduct: () => null)),
+      ),
+      Choice(
+        'Viaduct: round piers, solid barriers',
+        selected: look != null,
+        // (Its lamps on when the area's lights are.)
+        pick: () => to(
+          look ?? ViaductLook(lit: d.time?.lightsOn ?? outdoorNight(d) > 0),
+        ),
+      ),
+    ], id: 'viaduct:${s.id}'),
+    if (look != null) ...[
+      SwitchRow(
+        'Lamps in its barriers',
+        id: 'viaductBarrierLamps:${s.id}',
+        value: look.barrierLamps,
+        onChanged: (v) => to(look.copyWith(barrierLamps: v)),
+      ),
+      SwitchRow(
+        'Lamps under its deck',
+        id: 'viaductUnderLamps:${s.id}',
+        value: look.underLamps,
+        onChanged: (v) => to(look.copyWith(underLamps: v)),
+      ),
+      if (look.lamps) ...[
+        ChoiceRow('Viaduct lamps', [
+          for (final v in TunnelLight.values)
+            Choice(
+              v.label,
+              selected: look.light == v,
+              pick: () => to(look.copyWith(light: v)),
+            ),
+        ], id: 'viaductLight:${s.id}'),
+        SwitchRow(
+          'Viaduct lamps on',
+          id: 'viaductLit:${s.id}',
+          value: look.lit,
+          onChanged: (v) => to(look.copyWith(lit: v)),
+        ),
+      ],
+    ],
+  ];
+}
 
 /// A street's "Line it with…" actions: lamps, poles, bollards set along
 /// its sides as ordinary objects (lamps lit at night).
