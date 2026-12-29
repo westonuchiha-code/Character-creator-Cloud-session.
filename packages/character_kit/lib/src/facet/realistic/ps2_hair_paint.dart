@@ -64,7 +64,7 @@ class LowHairLook {
   final double sheen;
 }
 
-enum LowHatStuff { knit, cap, bucket, newsboy, crochet, bandana, terry }
+enum LowHatStuff { knit, cap, bucket, newsboy, crochet, bandana, terry, cups }
 
 class LowHatLook {
   const LowHatLook(
@@ -700,6 +700,27 @@ extension _HairPaint on _Ps2Painter {
     final deg = _Ps2Painter._wrap(p.col), t = p.rowP;
     final name = p.sheet.name;
     var l = _Ps2Painter.lit(p) + 0.03;
+    if (look.stuff == LowHatStuff.cups) {
+      if (name == 'crown') {
+        // The arch: a padded band, a seam along each edge of its top.
+        l += 0.06 * (_noise(t * 260, p.col * 9) - 0.5);
+        if (p.col > 1 && p.col < 2) {
+          l -= 0.22 * rBell((p.col - 1.5).abs() - 0.34, 0.05);
+        } else {
+          l *= 0.82;
+        }
+        return _mul(_hatColor(2), l);
+      }
+      if (t < 2.5) {
+        // The cushion, dark where the shell stands on it.
+        l += 0.05 * (_noise(p.col * 0.7, t * 20) - 0.5);
+        return _mul(_hatColor(1), l * (t > 2 ? 0.55 : 1));
+      }
+      // The shell: hard and shiny, a pressed ring round its outer side.
+      l += 0.1 * rBell(t - 3.9, 0.22) - 0.26 * rBell(t - 5.05, 0.09);
+      if (t > 5.1) l += 0.05;
+      return _mul(_hatColor(0), l * (0.8 + 0.2 * rSmooth(2.5, 3.1, t)));
+    }
     final rad = deg * math.pi / 180;
     final hem = m.hat!.band > 0;
     // How far round from the front, in metres.
@@ -865,6 +886,8 @@ extension _HairPaint on _Ps2Painter {
         var c = _hatColor(0);
         if (look.stripes.isNotEmpty && (t - 1.5).abs() < 0.16) c = _hatColor(1);
         return _mul(c, l);
+      case LowHatStuff.cups:
+        return _hatColor(0);
     }
   }
 }
