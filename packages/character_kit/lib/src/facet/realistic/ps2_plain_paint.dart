@@ -45,14 +45,6 @@ extension _PlainPaint on _Ps2Painter {
     p.nz,
   ), LowHairPictures._of(hairLook.picture) != null);
 
-  // [c] so many [times] as bright, keeping its hue (a light colour nears
-  // white, never past it).
-  static _Rgb _bright(_Rgb c, double times) {
-    double up(double v) =>
-        1 - math.pow(1 - v.clamp(0.0, 0.98), times).toDouble();
-    return (up(c.$1), up(c.$2), up(c.$3));
-  }
-
   Uint8List plainPicture(int size) {
     final n = size * 2; // (Two by two for each texel.)
     final look = hairLook;
@@ -262,12 +254,8 @@ extension _PlainPaint on _Ps2Painter {
         for (var k = 0; k < 4; k++) {
           final i = (y * 2 + (k >> 1)) * n + x * 2 + (k & 1);
           final s = solid[i], q = tone[i] / 0.6;
-          // (A painted picture's bright strands are the hair's own colour,
-          // only brighter: 2.6 times it at white.)
           var c = q <= 1
               ? _mul(hairBrown, q)
-              : painted != null
-              ? _bright(hairBrown, 1 + (q - 1) * 2.4)
               : _mix(hairBrown, hairLight, math.min(1, (q - 1) * 1.6));
           c = _mul(c, light[i] == 0 ? 0.9 : light[i]);
           a += s / 4;

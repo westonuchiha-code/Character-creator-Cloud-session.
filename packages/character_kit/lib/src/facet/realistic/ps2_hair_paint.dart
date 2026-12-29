@@ -670,13 +670,14 @@ extension _HairPaint on _Ps2Painter {
     if (m.hair.shape!.plain != null) {
       on = plainShort(p) * (0.88 + 0.24 * _strand(deg * 1.6, 3 * h));
       if (look.fade && look.short != null) {
-        // Clipped shorter and shorter from the hair's edge down, to skin.
-        final low = rTab(look.short!, deg.abs()) - 0.03;
-        final top = math.max(m.hair.ends!(deg), low + 0.05);
-        final down = ((h - low) / (top - low)).clamp(0.0, 1.0);
-        grow =
-            math.pow(down, 1.1) *
-            (1 - 0.25 * (1 - down) * _noise(deg * 1.1, h * 60));
+        // Clipped shorter and shorter down to its edge.
+        final low = rTab(look.short!, deg.abs());
+        final top = m.hair.ends!(deg);
+        grow *= _lerpN(
+          0.35,
+          1,
+          math.max(rSmooth(low, top - 0.04, h), rSmooth(62, 48, deg.abs())),
+        );
       }
     }
     return _mix(c, _mul(hairBrown, on), grow);

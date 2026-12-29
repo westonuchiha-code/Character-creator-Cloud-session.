@@ -89,7 +89,11 @@ void main() {
       final g = p.y < 730 ? strand : 150;
       p.setRgba(g, g, g, 255);
     }
+    final grey = img.Image(width: 1024, height: 1024, numChannels: 4)
+      ..clear(img.ColorRgba8(150, 150, 150, 255));
     for (final id in const ['low_hair_plain_bob', 'low_hair_solid_buzz']) {
+      // (Beside a picture of nothing but grey: no strands of its own.)
+      LowHairPictures.put(id, img.encodePng(grey));
       final (_, bare, _) = hairOf(export(id));
       LowHairPictures.put(id, img.encodePng(flat));
       addTearDown(() => LowHairPictures.put(id, null));
