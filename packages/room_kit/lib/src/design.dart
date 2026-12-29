@@ -800,6 +800,7 @@ class RoomDesign {
     this.pits = const [],
     this.rough = false,
     this.crumbled = false,
+    this.openSky = false,
     this.vaulted = false,
     this.snow = 0,
     this.wet = 0,
@@ -969,6 +970,17 @@ class RoomDesign {
   /// by whatever is set against them). Indoor rooms only (build.dart,
   /// rough_build.dart).
   final bool crumbled;
+
+  /// A walled yard: an indoor room with no ceiling, its walls whole to
+  /// their full [height] and thick enough to have a top
+  /// ([roomWallDepth], build.dart), under a [sky] with its light and
+  /// [time] of day as an outdoor area has. Everything else is as in any
+  /// room (its finishes, doors, decks, [pits]); [rough] and [crumbled]
+  /// walls stay so.
+  final bool openSky;
+
+  /// Whether it stands under a [sky]: outdoors, or a yard ([openSky]).
+  bool get hasSky => outdoor || openSky;
 
   /// An arched (barrel-vaulted) ceiling along the room's length, rising
   /// from its long walls to the full height in the middle (a sewer's
@@ -1223,6 +1235,7 @@ class RoomDesign {
     List<RoomPit>? pits,
     bool? rough,
     bool? crumbled,
+    bool? openSky,
     bool? vaulted,
     double? snow,
     double? wet,
@@ -1264,6 +1277,7 @@ class RoomDesign {
       pits: pits ?? this.pits,
       rough: rough ?? this.rough,
       crumbled: crumbled ?? this.crumbled,
+      openSky: openSky ?? this.openSky,
       vaulted: vaulted ?? this.vaulted,
       snow: snow ?? this.snow,
       wet: wet ?? this.wet,
@@ -1353,8 +1367,9 @@ class RoomDesign {
     if (cut.isNotEmpty)
       'plan': limits.big ? packBytes(utf8.encode(planRows.join())) : planRows,
     if (outdoor) ...{'outdoor': true, 'fence': fence, 'sky': colourHex(sky)},
-    if (outdoor && skyFade != null) 'skyFade': skyFade!.toJson(),
-    if (outdoor && time != null) 'time': time!.name,
+    if (openSky && !outdoor) ...{'openSky': true, 'sky': colourHex(sky)},
+    if (hasSky && skyFade != null) 'skyFade': skyFade!.toJson(),
+    if (hasSky && time != null) 'time': time!.name,
     if (lighting != null) 'lighting': lighting,
     if (realistic) 'style': style.name,
     'openings': [for (final o in openings) o.toJson()],
@@ -1395,6 +1410,7 @@ class RoomDesign {
   static RoomDesign? fromJson(Object? j) {
     if (j is! Map || j['kind'] != kind) return null;
     final outdoor = j['outdoor'] == true;
+    final openSky = !outdoor && j['openSky'] == true;
     int size(Object? v, int fallback) =>
         (numOf(v)?.toInt() ?? fallback).clamp(minSize, maxSizeFor(outdoor));
     final w = size(j['width'], 10), dp = size(j['depth'], 8);
@@ -1446,9 +1462,11 @@ class RoomDesign {
           ? (numOf(j['fence'])?.toDouble() ?? 0).clamp(0.0, maxFence)
           : 0,
       // (As it is saved: a sky is an outdoor area's.)
-      sky: outdoor ? colourFromHex(j['sky']) ?? defaultSky : defaultSky,
-      skyFade: outdoor ? SkyFade.fromJson(j['skyFade']) : null,
-      time: outdoor
+      sky: outdoor || openSky
+          ? colourFromHex(j['sky']) ?? defaultSky
+          : defaultSky,
+      skyFade: outdoor || openSky ? SkyFade.fromJson(j['skyFade']) : null,
+      time: outdoor || openSky
           ? DayTime.values.where((t) => t.name == j['time']).firstOrNull
           : null,
       lighting: j['lighting'] is String ? j['lighting'] as String : null,
@@ -1510,6 +1528,7 @@ class RoomDesign {
       ],
       rough: !outdoor && j['rough'] == true,
       crumbled: !outdoor && j['crumbled'] == true,
+      openSky: openSky,
       vaulted: !outdoor && j['vaulted'] == true,
       snow: outdoor ? (numOf(j['snow'])?.toDouble() ?? 0).clamp(0.0, 1.0) : 0,
       wet: outdoor ? (numOf(j['wet'])?.toDouble() ?? 0).clamp(0.0, 1.0) : 0,
@@ -1560,6 +1579,7 @@ class RoomDesign {
       _listEq(other.pits, pits) &&
       other.rough == rough &&
       other.crumbled == crumbled &&
+      other.openSky == openSky &&
       other.vaulted == vaulted &&
       other.snow == snow &&
       other.wet == wet &&
@@ -1603,6 +1623,7 @@ class RoomDesign {
       Object.hashAll(pits),
       rough,
       crumbled,
+      openSky,
       vaulted,
       snow,
       wet,

@@ -240,6 +240,8 @@ Mesh _roughWall(
   for (var i = 0; i + 2 < p.length; i += 3) {
     final u = p[i], y = p[i + 1], w = p[i + 2];
     if (w < -1e-4) continue;
+    // (A yard's outer corners are seen from outside: they stay true.)
+    if (d.openSky && u < -1e-4) continue;
     var fade = 1.0;
     for (final (u0, u1, y0, y1) in holes) {
       final du = u < u0 ? u0 - u : (u > u1 ? u - u1 : 0.0);
@@ -372,6 +374,34 @@ double _crumbleDrop(
   fade *= _keepFade(d, x, z);
   final raw = most * fade * _rockField(x * 0.7 + 41, 3, z * 0.7 - 13);
   return (raw / 0.25 + 0.5).floor().clamp(0, (most / 0.25).floor()) * 0.25;
+}
+
+/// How high a crumbled room's run of wall [run] stands, stone by stone:
+/// each from and to in metres along its grid line (as [WallRun.from]
+/// counts, times the cell) and its top.
+List<(double, double, double)> crumbledTops(RoomDesign d, WallRun run) {
+  const c = RoomDesign.cell;
+  final f = _wallFrame(d, run);
+  final holes = [
+    for (final o in d.openings)
+      if (o.wall == run.side && d.runOf(o) == run)
+        () {
+          final a = f.u(o.at), b = f.u(o.at + o.width);
+          final inset = o.style == null ? 0.0 : openingInset;
+          return (math.min(a, b) + inset, math.max(a, b) - inset, 0.0, 0.0);
+        }(),
+  ];
+  final low = f.u(run.from) == 0;
+  return [
+    for (var i = 0; i * 0.5 < f.len - 1e-6; i++)
+      () {
+        final u0 = i * 0.5, u1 = math.min(f.len, u0 + 0.5);
+        final top = d.height - _crumbleDrop(d, f, u0 + 0.01, holes);
+        return low
+            ? (run.from * c + u0, run.from * c + u1, top)
+            : (run.to * c - u1, run.to * c - u0, top);
+      }(),
+  ];
 }
 
 /// [m] (a run's inside, edges or stub: wall space of frame [f]) with its

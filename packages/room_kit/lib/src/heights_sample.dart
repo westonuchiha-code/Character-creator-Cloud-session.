@@ -4,7 +4,6 @@
 library;
 
 import 'design.dart';
-import 'marks.dart';
 import 'rules.dart';
 
 /// The hall: 16 × 20 m, 12 m high (its ledges 1.6, 3.4 and 5.2 m up).

@@ -655,6 +655,18 @@ List<RoomAt> placeBases() {
         ],
       ),
     ),
+    // (A walled yard under the sky, a pit in it and a deck at its walls'
+    // tops.)
+    RoomAt(
+      emptyRoom(24, height: 6).copyWith(
+        openSky: true,
+        skyFade: () => const SkyFade(0xFFF2C47C, glow: 0x80FFB060),
+        pits: const [RoomPit(id: 'pit1', x: 10, z: 8, deep: 2)],
+        decks: const [
+          RoomDeck(id: 'deck1', x: 0, z: 0, width: 6, depth: 4, height: 6),
+        ],
+      ),
+    ),
     RoomAt(yard),
     RoomAt(land.copyWith(terrain: () => hills(land))),
     RoomAt(

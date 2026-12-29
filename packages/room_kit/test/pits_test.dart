@@ -5,6 +5,7 @@
 // no hole anyone could see out through.
 import 'dart:convert';
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:engine3d/engine3d.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -200,7 +201,12 @@ double? _solid(Vector3 o, Vector3 dir, Map<String, Object?> s) {
 
 /// Rays from the air of [d] in all directions: each meets something
 /// drawn, and what a game is told is solid starts where it is seen to.
-Future<void> _seenIsSolid(RoomDesign d, {int rays = 2500}) async {
+/// [over]: from over a yard's walls and outside them.
+Future<void> _seenIsSolid(
+  RoomDesign d, {
+  int rays = 2500,
+  bool over = false,
+}) async {
   final drawn = await _drawn(d);
   final solids = roomSolids(d);
   final rnd = math.Random(7);
@@ -215,15 +221,18 @@ Future<void> _seenIsSolid(RoomDesign d, {int rays = 2500}) async {
   });
   var met = 0;
   for (var tries = 0; met < rays && tries < rays * 20; tries++) {
-    final x = (rnd.nextDouble() - 0.5) * d.widthM;
-    final z = (rnd.nextDouble() - 0.5) * d.depthM;
+    final x = (rnd.nextDouble() - 0.5) * (d.widthM + (over ? 6 : 0));
+    final z = (rnd.nextDouble() - 0.5) * (d.depthM + (over ? 6 : 0));
     final cx = ((x + d.widthM / 2) / RoomDesign.cell).floor();
     final cz = ((z + d.depthM / 2) / RoomDesign.cell).floor();
-    if (!d.isFloor(cx, cz)) continue;
+    if (!over && !d.isFloor(cx, cz)) continue;
     final low = d.pitAt(cx, cz)?.built ?? 0;
     // (Under where an arch springs from.)
     final top = d.height - vaultRise(d).$2;
-    final o = Vector3(x, rnd.nextDouble() * (top + low) - low, z);
+    final y = over
+        ? d.height + 0.05 + rnd.nextDouble() * 3
+        : rnd.nextDouble() * (top + low) - low;
+    final o = Vector3(x, y, z);
     final dir = Vector3(
       rnd.nextDouble() * 2 - 1,
       rnd.nextDouble() * 2 - 1,
@@ -251,6 +260,31 @@ Future<void> _seenIsSolid(RoomDesign d, {int rays = 2500}) async {
         name = t.$4;
       }
     }
+    // (Round a yard, down past it: what is under its ground is not seen
+    // from anywhere in it.)
+    if (over && solid != null && dir.y < 0) {
+      final p = o + dir * (o.y / -dir.y + 0.01);
+      final fx = ((p.x + d.widthM / 2) / RoomDesign.cell).floor();
+      final fz = ((p.z + d.depthM / 2) / RoomDesign.cell).floor();
+      if (solid > (p - o).length && !d.isFloor(fx, fz)) continue;
+    }
+    // (Over the very edge of a flight's slope: it only just clips it.)
+    if (of.endsWith('wedge') &&
+        !solids.any(
+          (s) =>
+              '${s['of']}wedge' == of &&
+              s['shape'] == 'wedge' &&
+              _solid(o + Vector3(0, 0.02, 0), dir, s) != null,
+        )) {
+      continue;
+    }
+    // (A step's nose, up out of its flight's slope.)
+    if (seen != null && name.endsWith('_build')) {
+      final p = o + dir * seen;
+      if (inStep(p + dir * 0.02) || inStep(p - dir * 0.02)) continue;
+    }
+    // (Up into a yard's sky, or past it.)
+    if (d.openSky && solid == null && seen == null) continue;
     met++;
     String at() => 'from $o along $dir: solid $of $solid, seen $name $seen';
     // Out through a doorway?
@@ -277,6 +311,18 @@ Future<void> _seenIsSolid(RoomDesign d, {int rays = 2500}) async {
       continue;
     }
     if ((seen - solid).abs() <= 0.02) continue;
+    // (A broken wall's stones lean 3 cm either side of their edges: a ray
+    // past one meets what the boxes have a hair to one side of it.)
+    if (d.crumbled &&
+        [(0.05, 0.0), (-0.05, 0.0), (0.0, 0.05), (0.0, -0.05)].any((m) {
+          final hits = [
+            for (final s in solids) ?_solid(o + Vector3(m.$1, 0, m.$2), dir, s),
+          ];
+          return hits.isNotEmpty &&
+              (hits.reduce(math.min) - seen!).abs() <= 0.15;
+        })) {
+      continue;
+    }
     if (d.pits.any((p) => p.bottomless && name == 'pit_${p.id}_floor')) {
       continue;
     }
@@ -297,7 +343,6 @@ Future<void> _seenIsSolid(RoomDesign d, {int rays = 2500}) async {
     if (name == 'ceiling' && seen < solid && solids.any((s) => off(s) < 0.2)) {
       continue;
     }
-    if (name.endsWith('_build') && inStep(p + dir * 0.02)) continue;
     if (out()) continue;
     wrong.add(at());
   }
@@ -640,4 +685,216 @@ void main() {
       }
     });
   });
+
+  group('a walled yard', () {
+    // (An L, walls one cell apart in one place, a door at each kind of
+    // corner, a window, a pit, ledges.)
+    RoomDesign yard({bool notch = false, bool rough = false}) => repairRoom(
+      _room(height: 6, pits: _pits, decks: _decks, rough: rough).copyWith(
+        openSky: true,
+        cut: notch
+            ? {for (var x = 9; x < 12; x++) (x, 0)}
+            : {
+                for (var x = 16; x < 20; x++)
+                  for (var z = 16; z < 20; z++) (x, z),
+              },
+        openings: const [
+          RoomOpening(
+            id: 'gate',
+            kind: OpeningKind.door,
+            wall: RoomWall.right,
+            at: 8,
+            width: 3,
+            style: 'archway',
+          ),
+          RoomOpening(
+            id: 'win',
+            kind: OpeningKind.window,
+            wall: RoomWall.back,
+            at: 14,
+            width: 3,
+          ),
+        ],
+      ),
+    );
+
+    test('saved, read back; what cannot be with it goes', () {
+      final d = repairRoom(withTimeOfDay(yard(), DayTime.dusk));
+      expect(d.openSky && d.hasSky && !d.outdoor, isTrue);
+      expect(d.time, DayTime.dusk);
+      final back = RoomDesign.fromJson(jsonDecode(jsonEncode(d.toJson())));
+      expect(back, d);
+      expect(back.hashCode, d.hashCode);
+      expect(repairRoom(d), d);
+      expect(repairRoom(d.copyWith(vaulted: true)).vaulted, isFalse);
+      expect(repairRoom(d.copyWith(outdoor: true)).openSky, isFalse);
+      final (hung, why) = placeObject(
+        d,
+        roomObjects.firstWhere((t) => t.mount == RoomMount.ceiling).id,
+        10,
+        2,
+        0,
+      );
+      expect(hung, isNull);
+      expect(why, contains('no ceiling'));
+      final (_, indoors) = placeObject(
+        repairRoom(d.copyWith(openSky: false)),
+        roomObjects.firstWhere((t) => t.mount == RoomMount.ceiling).id,
+        10,
+        2,
+        0,
+      );
+      expect(indoors, isNot(contains('no ceiling')));
+    });
+
+    test('a room that is not one says nothing new', () {
+      final d = repairRoom(_room(height: 5));
+      expect(jsonEncode(d.toJson()), isNot(contains('sky')));
+      final x = glbJson(exportRoomGlb(d))['extras'] as Map;
+      for (final k in ['openSky', 'sky', 'skyThings', 'wallThickness']) {
+        expect(x.containsKey(k), isFalse, reason: k);
+      }
+      expect(roomWallDepth(d), wallThickness);
+    });
+
+    test('a deck reaches the walls\u2019 tops', () {
+      const k = RoomDeck(
+        id: 'k',
+        x: 0,
+        z: 0,
+        width: 6,
+        depth: 4,
+        height: 6,
+        solid: true, //
+      );
+      final d = _room(height: 6, decks: const [k]);
+      expect(repairRoom(d).decks.single.height, 4);
+      expect(
+        repairRoom(d.copyWith(openSky: true)).decks.single.height,
+        closeTo(6, 1e-9),
+      );
+    });
+
+    test('walls as thick as there is room for', () {
+      expect(roomWallDepth(yard()), yardWallThickness);
+      final thin = _room(height: 6).copyWith(
+        openSky: true,
+        openings: const [],
+        cut: {for (var z = 5; z < 15; z++) (10, z)},
+      );
+      expect(roomWallDepth(repairRoom(thin)), closeTo(0.24, 1e-9));
+    });
+
+    for (final (name, d) in [
+      ('an L', yard()),
+      ('a notch', yard(notch: true)),
+      ('the castle yard', castleYardSample),
+      ('crumbled', repairRoom(castleYardSample.copyWith(crumbled: true))),
+    ]) {
+      test('nothing solid unseen, nothing seen open: $name', () async {
+        await _seenIsSolid(d, rays: 1500);
+        await _seenIsSolid(d, rays: 1500, over: true);
+      });
+    }
+
+    test('exported: sky, light, thick walls, no ceiling; every time', () {
+      final d = castleYardSample;
+      final bytes = exportRoomGlb(d);
+      final j = glbJson(bytes);
+      final x = j['extras'] as Map;
+      expect(x['outdoor'], isFalse);
+      expect(x['openSky'], isTrue);
+      expect(x['sky'], colourHex(DayTime.day.sky));
+      expect(x['skyFade'], isNotNull);
+      expect(x['wallThickness'], yardWallThickness);
+      expect((x['skyThings'] as Map)['node'], skyNode);
+      expect((x['light'] as Map)['sunDirection'], hasLength(3));
+      expect(x['pits'], hasLength(2));
+      final names = [for (final n in j['nodes'] as List) (n as Map)['name']];
+      expect(names, contains(skyNode));
+      expect(names, isNot(contains('ceiling')));
+      final solids = (x['solids'] as List).cast<Map>();
+      expect(solids.map((s) => s['of']), isNot(contains('ceiling')));
+      final tops = [
+        for (final s in solids)
+          if ('${s['of']}'.startsWith('wall_')) (s['max'] as List)[1],
+      ];
+      expect(tops, contains(d.height));
+      for (final n in (j['nodes'] as List).cast<Map>()) {
+        final e = n['extras'];
+        if (e is Map && e['wall'] != null && e['line'] != null) {
+          expect(e['thickness'], yardWallThickness);
+          expect(e['height'], d.height);
+        }
+      }
+      expect((x['timeOfDay'] as Map)['now'], 'day');
+      final files = roomTimeOfDayFiles(d);
+      expect(files.keys, containsAll(['.dawn.glb', '.dusk.glb', '.night.glb']));
+      final night = glbJson(files['.night.glb']!)['extras'] as Map;
+      expect(night['lightPools'], isNotNull);
+      expect(jsonEncode(night['solids']), jsonEncode(x['solids']));
+      final real =
+          glbJson(
+                exportRoomGlb(d.copyWith(style: RoomStyle.realistic)),
+              )['extras']
+              as Map;
+      for (final k in ['sky', 'skyFade', 'pits', 'walk', 'solids', 'light']) {
+        expect(jsonEncode(real[k]), jsonEncode(x[k]), reason: k);
+      }
+    });
+
+    test('by day no paler floor round a lamp', () {
+      // (Its lit twin's colours by its gain are the floor's own.)
+      final j = glbJson(exportRoomGlb(castleYardSample));
+      final lit = (j['nodes'] as List).cast<Map>().where(
+        (n) => '${n['name']}'.endsWith('_lit') && n['extras'] != null,
+      );
+      expect(lit, isNotEmpty);
+      for (final n in lit) {
+        final gain = ((n['extras'] as Map)['gain'] as num).toDouble();
+        final mesh = (j['meshes'] as List)[n['mesh'] as int] as Map;
+        final top = _brightest(
+          exportRoomGlb(castleYardSample),
+          j,
+          ((mesh['primitives'] as List).first as Map)['attributes'] as Map,
+        );
+        final one = math.pow(1 / gain, 2.2);
+        expect(top, lessThan(one * 1.1), reason: '${n['name']}');
+      }
+    });
+
+    test('its steps suit a jump of 1.9 m, a grab of 3.4, a gap of 5.6', () {
+      for (final d in [castleYardSample, sunkenHallSample]) {
+        final tops = [0.0, for (final k in d.decks) k.height]..sort();
+        if (d.openSky) tops.add(d.height);
+        for (var i = 1; i < tops.length; i++) {
+          expect(tops[i] - tops[i - 1], lessThanOrEqualTo(3.4), reason: d.name);
+        }
+      }
+      final a = castleYardSample.decks.firstWhere((k) => k.id == 'walk2');
+      final b = castleYardSample.decks.firstWhere((k) => k.id == 'walk');
+      final gap = (b.x - a.x - a.width) * RoomDesign.cell;
+      expect(gap, inInclusiveRange(3, 5.6));
+    });
+  });
+}
+
+/// The brightest channel (0..1, linear) of a primitive's `COLOR_0`.
+double _brightest(Uint8List glb, Map j, Map attributes) {
+  final a = (j['accessors'] as List)[attributes['COLOR_0'] as int] as Map;
+  final v = (j['bufferViews'] as List)[a['bufferView'] as int] as Map;
+  final data = ByteData.sublistView(glb);
+  final bin = 20 + data.getUint32(12, Endian.little) + 8;
+  final at =
+      bin + (v['byteOffset'] as int? ?? 0) + (a['byteOffset'] as int? ?? 0);
+  var top = 0.0;
+  for (var i = 0; i < (a['count'] as int); i++) {
+    for (var k = 0; k < 3; k++) {
+      top = math.max(
+        top,
+        data.getUint16(at + i * 8 + k * 2, Endian.little) / 65535,
+      );
+    }
+  }
+  return top;
 }

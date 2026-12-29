@@ -127,7 +127,7 @@ where each is written; every row's section has the details.
 
 | The choice | What the file ships | How a game picks |
 |------------|--------------------|------------------|
-| **Time of day** (an outdoor area set to one) | one .glb a time, beside each other: `<name>.glb` as exported plus `.dawn.glb`, `.day.glb`, `.dusk.glb`, `.night.glb`; the file extras `timeOfDay`: `now` and `looks` (each time's `name`, suggested `hour`, sky, fog, light colours, `onThings` (the light to put on cars, people and items a game adds), `night`, `lightsOn`, `file`) | load the time's file by its `file` suffix; or, since every time's file has the same nodes and meshes vertex for vertex, load two and mix their `COLOR_0` per vertex and their sky, fog and light numbers by its own clock. The hours are suggestions. (Room: `<name>.glb`, file extras) |
+| **Time of day** (an outdoor area or a walled yard set to one) | one .glb a time, beside each other: `<name>.glb` as exported plus `.dawn.glb`, `.day.glb`, `.dusk.glb`, `.night.glb`; the file extras `timeOfDay`: `now` and `looks` (each time's `name`, suggested `hour`, sky, fog, light colours, `onThings` (the light to put on cars, people and items a game adds), `night`, `lightsOn`, `file`) | load the time's file by its `file` suffix; or, since every time's file has the same nodes and meshes vertex for vertex, load two and mix their `COLOR_0` per vertex and their sky, fog and light numbers by its own clock. The hours are suggestions. (Room: `<name>.glb`, file extras) |
 | **Lamps on or off at dawn** | dawn both ways (`lightsEitherWay: true`): `file` with the lamps on and their pools baked, `fileLightsOff` (`.dawn.lightsoff.glb`) with them off; top-level `lightsOn` says which this file is | use the one it wants, or crossfade from one to the other at the hour it switches them off |
 | **A lamp, sign, screen or window on or off** | both: each glow part is two nodes, `<id>_glow` (lit) and `<id>_glow_off` (dark); a building's `<pid>_windows` / `<pid>_windows_lit`; the object's `extras.switch.glowIn`; a light's halo `<id>_halo` inside its `<id>_glow` node | show one node, hide the other (Room object states); the halo goes with its glow node (Night lighting). The pools baked into the ground do not switch: a game that switches lamps lights them itself and uses the day or lights-off file (`lightPools` names the lamps whose pools are baked) |
 | **Ground under a strong light** | `<name>_lit` nodes in `~lit` materials | nothing to pick: draw them; keep them in step with dry / wet (Light pools) |
@@ -6122,6 +6122,7 @@ Room Creator's Load screen). `packages/room_kit/samples/` has ten
 | `plan` | only when the floor is not the whole grid: one string a row of cells, back row first, `#` floor and `.` not (an L, a T, a courtyard). The floor is one piece; no two floor cells meet at a corner only |
 | `outdoor`, `fence`, `sky` | only outdoors: `outdoor: true`, the fence's height in metres (0: none, else 0.6-2.0), the sky's colour (`#RRGGBB`). No ceiling; doors in the fence are gateways (gaps), no windows |
 | `skyFade` | only outdoors, optional: the sky fading from `sky` overhead to `horizon` (`#RRGGBB`) at the horizon, and maybe a `glow` (`#AARRGGBB`, alpha = strength) `glowTurn` degrees round from the area's back (-z, clockwise seen from above) and `glowHeight` degrees over the horizon; `fadeHeight` (degrees): the fade goes by how high one looks, the horizon colour at the horizon to `sky` from that high up (quickest near the horizon: `(1 - angle / fadeHeight)²` of the way to the horizon colour). Without it the sky is one colour |
+| `openSky` | `true` only for a walled yard (indoors otherwise): no ceiling, the walls whole to `height` and 0.48 m thick, in their finish inside, on top and outside; it has `sky`, `skyFade` and `time` as an outdoor area does. See A walled yard |
 | `openings` | doors and windows: `id`, `kind` (`door`/`window`), `wall` (`back`, `left`, `right`, `front`: the way the wall's inside faces is the opposite: a `back` wall has the room in front of it), `line` (the grid line of the wall: z for back and front, x for the sides; left out for the grid's outer wall on that side: 0 for back and left, `depth` or `width` for front and right), `at` (cells along the wall: +x for back and front, +z for the sides, counted from the grid's edge), `width` (cells), `style`; doors also `open`, `swing` (`in`/`out`), `hinge` (`left`/`right`, seen from inside), `locked: true` when locked; a roll-up shutter `lift` (0 down, 0.5, 1 up). Styles `passage` and `archway` are open doorways (3 cells; 2.4 m square-topped, 2.6 m arched): a bare hole lined by the wall's own finish, nothing in it, no states, never locked |
 | `objects` | `id`, `type` (room_kit's `roomObjects`), `x`, `z` (the footprint's first cell, after turning), `turn` (quarter turns anticlockwise from above; 0 faces +z), `on` (the id of what it stands on, or null for the floor), `tags`, `state` (its state's value, one of its type's states; left out when it has none), `flags` (the true/false flags it is drawn by: `on`, `open`, `alt`), `links`, `contents`, `text` (each left out when empty), `level: 1` when it stands on a deck, `colourway` (the id of one of its type's colourways, room_kit's `colourwaysOf`; left out for the type's own look, so older files read as they were), `item` (an Item Creator item: its whole item design JSON, kind `item`, any family; then `type` is `item-<w>x<d>-<cm>`, its footprint in cells and its height in centimetres, worked out from the built item; left out for the catalogue's objects), `car` (a Car Creator car standing as scenery: its whole car design JSON, kind `car`, its `damage` in it; then `type` is `car-<w>x<d>-<cm>`, the cells it is across and long and its height in centimetres, worked out from the built car; see Cars standing in a room) |
 | `streets` | only outdoors, when there are some (at most 12): see Streets |
@@ -7788,7 +7789,7 @@ standing in it (see Cars standing in a room).
 ### Pits and heights
 
 An indoor room with a pit, a flight from deck to deck, more than 4 decks,
-a deck over 4 m or a ceiling over 8 m has three more lists in its file
+a deck over 4 m or a ceiling over 8 m, and any walled yard, has three more lists in its file
 extras: `pits`, `walk` and `solids` (all three, `pits` maybe empty). Any
 other room's file is as it was. All in metres in the room's space, y = 0
 its floor. The ready-made one is the **Sunken hall**
@@ -7825,13 +7826,45 @@ it smoothly. The things in the room are not in the list: each has its node
 and `footprint`. What is solid is what is drawn (steps stand up to a
 step's height over their slope, an arch's strips start up to 0.2 m behind
 it), checked by rays through the exported file in
-`packages/room_kit/test/pits_test.dart`. Three things to know:
+`packages/room_kit/test/pits_test.dart`. Things to know:
 
 - A **rough** room's rock stands out from these boxes, up to 0.7 m: use
   the drawn walls, or both.
+- A **crumbled** wall is solid only as high as each of its stones stands
+  (half a metre at a time).
 - Decks do not stand over one another: one deck over any one spot.
 - A pit is darker the further down it goes, baked into `COLOR_0` like the
   rest of the light; a bottomless one goes to black.
+
+### A walled yard
+
+A room with **high walls and open sky** (`openSky: true` in the design and
+in the file extras; `outdoor` stays `false`): a castle yard, a prison
+yard, an arena, a roofless tower. It is an indoor room in every other way:
+2.2 to 30 m walls in any wall finish, doors, windows, pits, decks and
+stairs, `rough` or `crumbled` walls. An outdoor area's own fence stops at
+2 m; this is the way to higher ones. The ready-made one is the **Castle
+yard** (`packages/room_kit/samples/castle_yard.room.json`).
+
+| What | In the file |
+|------|-------------|
+| Sky | the node `area_sky` and the file extras `sky`, `skyFade`, `skyThings`, `light`, as an outdoor area's (see The sky). `sky` and `skyFade` are the colours to clear the screen to. Set to a time of day it ships every time's file too (`timeOfDay`) |
+| Light | baked for its sky; from dusk to dawn the lamps' pools as well (`lightPools`) |
+| Walls | `wall_...` nodes, whole to `height`; `thickness` in their extras and `wallThickness` in the file's (0.48 m; 0.24 where two walls stand back to back one cell apart; 0.12 where a doorway is right in an inner corner) |
+| No ceiling | no `ceiling` node, none in `solids`, nothing hangs from it |
+| Solid | always has `pits`, `walk` and `solids` (above); its walls are solid through their thickness and over the corners, so a character can stand and run along their tops |
+| Decks | up to the walls' own height: no room is kept over them |
+
+The tops are in `solids`, not in `walk`: whether a player may get up there
+is the game's choice. Shadows are not cast by the walls (nothing in a
+room's file is lit that way): a game that wants the sun's shadow lights
+the file itself with `light.sunDirection`.
+
+The Castle yard and the Sunken hall are measured for a hero who jumps
+1.9 m, grabs a ledge at 3.4 m, clears 5.6 m running and steps up 0.4 m.
+In the yard: ledges at 1.6 and 3.2 m, walkways at 6.4 m, the walls' tops
+at 8 m, and 5 m between the two walkways. Both have stairs to every level
+but the yard's left walkway, which is reached over the gap.
 
 ### A room's look (`style`): normal or realistic
 
@@ -9019,7 +9052,7 @@ outdoor area, read back from the file).
 
 ### The sky: `area_sky`
 
-Every outdoor area has a sky over it (`packages/room_kit/lib/src/sky_build.dart`):
+Every outdoor area, and every walled yard, has a sky over it (`packages/room_kit/lib/src/sky_build.dart`):
 low-poly clouds (a far row low round the horizon, a nearer bigger row
 over it, a few high ones, gaps of clear sky between), the sun, a
 crescent moon and 240 stars, on a dome past the backdrop. It is in
@@ -9050,7 +9083,7 @@ and where the sun and the moon stand (their nodes' turns).
   not set back as a ground layer is.
 - The sky is no part of the place's `size` or `bounds`, takes no snow.
 
-**File extras `skyThings`** (outdoors): `node` (`area_sky`), `radius`
+**File extras `skyThings`** (outdoors and in a walled yard): `node` (`area_sky`), `radius`
 (as on the node), `parts` (`["sky_stars", "sky_sun", "sky_moon",
 "sky_clouds"]`), `now` (the look as exported) and `times` (`dawn`,
 `day`, `dusk`, `night`: each time's look). A look is `{cloudTop,

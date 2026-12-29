@@ -526,7 +526,7 @@ PlaceCheck checkPlace(
     if (!d.isFloor(cx, cz)) return const PlaceCheck.no('Off the floor');
   }
   if (t.mount == RoomMount.ceiling) {
-    if (d.outdoor) return const PlaceCheck.no('There is no ceiling');
+    if (d.hasSky) return const PlaceCheck.no('There is no ceiling');
     if (cells.any((c) => d.deckAt(c.$1, c.$2) != null)) {
       return const PlaceCheck.no('The deck is in the way');
     }
@@ -976,8 +976,9 @@ RoomDesign repairRoom(RoomDesign d) {
     cut: cut.length == d.cut.length ? d.cut : cut,
     fence: d.outdoor ? fenceHeight(d.fence) : 0,
     sky: 0xFF000000 | d.sky,
-    // (A sky's fade and streets are outdoors only.)
-    skyFade: () => d.outdoor ? d.skyFade : null,
+    // (A sky's fade is for what has a sky; streets are outdoors only.)
+    openSky: d.openSky && !d.outdoor,
+    skyFade: () => d.hasSky ? d.skyFade : null,
     streets: d.outdoor
         ? [
             for (final s in d.streets.take(limits.streets))
@@ -1049,7 +1050,7 @@ RoomDesign repairRoom(RoomDesign d) {
   // (Rough rock is for indoor rooms: outdoors has no walls to roughen.)
   if (out.outdoor && out.rough) out = out.copyWith(rough: false);
   if (out.outdoor && out.crumbled) out = out.copyWith(crumbled: false);
-  if (out.outdoor && out.vaulted) out = out.copyWith(vaulted: false);
+  if (out.hasSky && out.vaulted) out = out.copyWith(vaulted: false);
   // (Lakes and rivers: on an outdoor terrain only, inside the area.)
   final waters = _waters(out, d.waters);
   if (!_sameWaters(waters, out.waters)) out = out.copyWith(waters: waters);
@@ -1251,7 +1252,9 @@ List<RoomDeck> _decks(RoomDesign d, List<RoomDeck> decks, Set<String> ids) {
         (k.height.clamp(RoomDeck.minHeight, RoomDeck.maxHeight) * 5).round() /
         5;
     if (!d.outdoor) {
-      final top = ((d.height - RoomDeck.headroom) * 5 + 1e-6).floor() / 5;
+      // (A yard has nothing over it: up to its walls' tops.)
+      final over = d.openSky ? 0 : RoomDeck.headroom;
+      final top = ((d.height - over) * 5 + 1e-6).floor() / 5;
       if (h > top) h = top;
     }
     if (h < RoomDeck.minHeight - 1e-9) continue;

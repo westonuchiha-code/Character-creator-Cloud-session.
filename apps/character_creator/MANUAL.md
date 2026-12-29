@@ -2295,10 +2295,18 @@ Categories: **Room, Terrain, Openings, Objects, Buildings, Surroundings, Place, 
   the thing in hand show in the room's look too. It is saved with the
   room and is in its exported `.glb`; to give a game both, export the
   room once in each look.
-- **Space**: Indoors or Outdoors. What the other one has no place for
+- **Space**: Indoors, Walled yard or Outdoors. What the other one has no place for
   goes (windows and ceiling lamps outdoors; streets, buildings and the
   terrain indoors). Whenever a choice takes something of yours away, the
   screen names it, and undo brings it all back.
+  - **Walled yard** is a room under the open sky: a castle yard, a prison
+    yard, an arena. No ceiling, walls from 2.2 m up to 30 m (**Height**) in
+    any wall look, thick enough to have a top to stand on, and the same
+    **Time of day**, **Sky**, **Horizon** and **Sun glow** as outdoors.
+    Doors, windows, pits, pools, decks and stairs work as in any room; a
+    deck may stand as high as the walls. Rough or crumbled walls too.
+    Load > Ready-made has the **Castle yard**. Use this when 2 m of fence
+    is not high enough.
   - Outdoors has no ceiling or windows. It has a **Fence** (None, 0.6 m,
     1 m, 1.5 m, 2 m; doors in a fence are gateways), a **Sky** (Clear day,
     Overcast, Sunset, Dusk, Night) and **Ground**.
@@ -2572,7 +2580,7 @@ Categories: **Room, Terrain, Openings, Objects, Buildings, Surroundings, Place, 
     arena corner of barrels, crates and tyre walls.
 - **Decks** (up to 24): a raised floor (a mezzanine, a stage, a ledge), 1 m
   to 24 m high, with **Add stairs** and **Add a ramp**. Indoors, 2 m must
-  stay clear under the ceiling. Stairs go down to the floor, or to a lower
+  stay clear under the ceiling (a walled yard has none to keep clear of). Stairs go down to the floor, or to a lower
   deck when there is one beside that edge (the heading says "down to a
   deck"): put ledges side by side, each higher than the last, to climb all
   the way up a hall. They follow when the lower deck's height is changed.
@@ -2619,6 +2627,7 @@ Categories: **Room, Terrain, Openings, Objects, Buildings, Surroundings, Place, 
 - **Crumbled, open to the sky (a ruin)** (Surfaces, any indoor room): no
   ceiling, and the walls' tops broken down in courses (up to 1.4 m, never
   below 2.2 m), the corners and round every door and window left whole.
+  In a walled yard it breaks down the yard's thick walls the same way.
 - **Arched ceiling (a tunnel, a vault)** (Surfaces, any indoor room that
   is not rough or crumbled): the ceiling is a barrel arch along the
   room's length, rising from the long walls to the full height in the

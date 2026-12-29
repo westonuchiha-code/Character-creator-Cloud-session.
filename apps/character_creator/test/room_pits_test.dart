@@ -182,4 +182,54 @@ void main() {
     _row<NumberRow>(c, 'deckH:$id').onChanged(20);
     expect(c.design.decks.last.height, 20);
   });
+
+  group('a walled yard', () {
+    void space(RoomController c, String label) => _row<ChoiceRow>(
+      c,
+      'space',
+    ).choices.firstWhere((x) => x.label == label).pick();
+    String on(RoomController c) => _row<ChoiceRow>(
+      c,
+      'space',
+    ).choices.singleWhere((x) => x.selected).label;
+
+    test('chosen, its sky set, and back', () {
+      final c = room()..addPit();
+      expect(on(c), 'Indoors');
+      space(c, 'Walled yard');
+      expect(on(c), 'Walled yard');
+      expect(c.design.openSky, isTrue);
+      expect(c.design.pits, hasLength(1));
+      _row<ChoiceRow>(
+        c,
+        'time',
+      ).choices.firstWhere((x) => x.label == DayTime.dusk.label).pick();
+      expect(c.design.time, DayTime.dusk);
+      expect(c.design.skyFade, isNotNull);
+      _row<ChoiceRow>(c, 'sky').choices.first.pick();
+      expect(c.design.time, isNull);
+      final ids = [for (final r in _rows(c)) r.id];
+      expect(ids, containsAll(['sky', 'horizon', 'rough', 'crumbled']));
+      for (final gone in ['fence', 'snow', 'vaulted', 'finish:Ceiling']) {
+        expect(ids, isNot(contains(gone)));
+      }
+      space(c, 'Outdoors');
+      expect((c.design.outdoor, c.design.openSky), (true, false));
+      c.undo();
+      expect(on(c), 'Walled yard');
+      space(c, 'Indoors');
+      expect(on(c), 'Indoors');
+      expect(c.design.hasSky, isFalse);
+    });
+
+    test('what hung from the ceiling goes, and is said', () {
+      final lamp = roomObjects.firstWhere((t) => t.mount == RoomMount.ceiling);
+      final (d, _) = placeObject(room().design, lamp.id, 4, 4, 0);
+      final c = RoomController(d!);
+      space(c, 'Walled yard');
+      expect(c.design.objects, isEmpty);
+      c.undo();
+      expect(c.design.objects, hasLength(1));
+    });
+  });
 }

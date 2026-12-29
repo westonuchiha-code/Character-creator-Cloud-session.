@@ -17,12 +17,13 @@ import 'vault.dart';
 /// before rooms had heights.
 const _plainHeight = 8.0, _plainDecks = 4, _plainDeck = 4.0;
 
-/// Whether [d] is an indoor room with pits, a flight from deck to deck,
+/// Whether [d] is a yard, or an indoor room with pits, a flight from deck to deck,
 /// or more, higher decks or a higher ceiling than rooms used to have:
 /// its .glb then carries `pits`, `walk` and `solids`.
 bool hasHeights(RoomDesign d) =>
     !d.outdoor &&
-    (d.pits.isNotEmpty ||
+    (d.openSky ||
+        d.pits.isNotEmpty ||
         d.height > _plainHeight ||
         d.decks.length > _plainDecks ||
         d.decks.any(
@@ -148,7 +149,8 @@ List<double> _metres(RoomDesign d, (int, int, int, int) r) {
 /// A rough room's rock stands out from these (its walls up to
 /// [roughBulge]): there the drawn walls are the solid.
 List<Map<String, Object?>> roomSolids(RoomDesign d) {
-  const c = RoomDesign.cell, t = wallThickness;
+  const c = RoomDesign.cell;
+  final t = roomWallDepth(d);
   final hw = d.widthM / 2, hd = d.depthM / 2, h = d.height;
   final out = <Map<String, Object?>>[];
   void put(String of, _Box b, [Map<String, Object?> more = const {}]) {
@@ -224,7 +226,7 @@ List<Map<String, Object?>> roomSolids(RoomDesign d) {
   // The walls, their doorways open.
   for (final run in d.wallRuns) {
     // (From [a] to [b] metres along the wall's grid line.)
-    void wall(String of, double a, double b, double y0, double y1) {
+    void piece(String of, double a, double b, double y0, double y1) {
       final l = run.line * c;
       put(of, switch (run.side) {
         RoomWall.back => (
@@ -242,11 +244,45 @@ List<Map<String, Object?>> roomSolids(RoomDesign d) {
       });
     }
 
+    // (A crumbled one's top, stone by stone.)
+    final tops = d.crumbled
+        ? crumbledTops(d, run)
+        : const <(double, double, double)>[];
+    void wall(String of, double a, double b, double y0, double y1) {
+      if (y1 < h - 1e-6 || tops.every((s) => s.$3 > h - 1e-6)) {
+        return piece(of, a, b, y0, y1);
+      }
+      double topAt(double m) => [
+        for (final s in tops)
+          if (m > s.$1 && m < s.$2) s.$3,
+      ].fold(h, math.min);
+      final cuts = {
+        a,
+        b,
+        for (final s in tops)
+          for (final e in [s.$1, s.$2])
+            if (e > a && e < b) e,
+      }.toList()..sort();
+      var from = a;
+      for (var i = 1; i < cuts.length; i++) {
+        final top = topAt((cuts[i - 1] + cuts[i]) / 2);
+        if (i + 1 < cuts.length && topAt((cuts[i] + cuts[i + 1]) / 2) == top) {
+          continue;
+        }
+        piece(of, from, cuts[i], y0, top);
+        from = cuts[i];
+      }
+    }
+
     final holes = [
       for (final o in d.openings)
         if (o.wall == run.side && d.runOf(o) == run) o,
     ]..sort((a, b) => a.at.compareTo(b.at));
-    var from = run.from * c;
+    // (A yard's walls have tops to stand on: the corner's square, which
+    // the run reaches over, is solid too.)
+    final reach = d.openSky && run.convexStart(d) ? t : 0.0;
+    final low = run.side == RoomWall.back || run.side == RoomWall.right;
+    var from = run.from * c - (low ? reach : 0);
     for (final o in holes) {
       final inset = o.style == null ? 0.0 : openingInset;
       final a = o.at * c + inset, b = (o.at + o.width) * c - inset;
@@ -259,11 +295,11 @@ List<Map<String, Object?>> roomSolids(RoomDesign d) {
       if (o.kind == OpeningKind.window) wall('window_${o.id}', a, b, y0, y1);
       from = b;
     }
-    wall(run.name, from, run.to * c, 0, h);
+    wall(run.name, from, run.to * c + (low ? 0 : reach), 0, h);
   }
 
   // The ceiling: flat, or an arch in strips across its span.
-  if (!d.crumbled) {
+  if (!d.crumbled && !d.openSky) {
     final (alongX, rise) = vaultRise(d);
     for (final r in planRects(d, d.isFloor)) {
       rect('ceiling', r, h, h + 0.2);

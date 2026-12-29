@@ -250,13 +250,21 @@ List<PageRow> _roomRows(RoomCtx ctx) {
     ChoiceRow('Space', [
       Choice(
         'Indoors',
-        selected: !d.outdoor,
+        selected: !d.hasSky,
         pick: () => ctx.controller.setKeeping(
           // (Indoors has no outdoor ground: patches, paths and streets
           // go, and the screen says so.)
-          d.copyWith(outdoor: false, fence: 0),
+          d.copyWith(outdoor: false, fence: 0, openSky: false),
           'Something would no longer fit',
         ),
+      ),
+      Choice(
+        'Walled yard',
+        selected: d.openSky,
+        // (A room with no ceiling, thick walls and a sky: what hung from
+        // the ceiling goes, the screen says so and undo brings it back.)
+        pick: () =>
+            ctx.set(d.copyWith(outdoor: false, fence: 0, openSky: true)),
       ),
       Choice(
         'Outdoors',
@@ -264,11 +272,15 @@ List<PageRow> _roomRows(RoomCtx ctx) {
         // (Outdoors has no windows and no ceiling: they go, the screen
         // says so and undo brings them back.)
         pick: () => ctx.set(
-          d.copyWith(outdoor: true, fence: d.outdoor ? d.fence : 1.0),
+          d.copyWith(
+            outdoor: true,
+            openSky: false,
+            fence: d.outdoor ? d.fence : 1.0,
+          ),
         ),
       ),
     ], id: 'space'),
-    if (d.outdoor) ...[
+    if (d.outdoor)
       ChoiceRow('Fence', [
         for (final (v, name) in const [
           (0.0, 'None'),
@@ -290,6 +302,7 @@ List<PageRow> _roomRows(RoomCtx ctx) {
                   ),
           ),
       ], id: 'fence'),
+    if (d.hasSky) ...[
       // A time of day in one go: the sky, the light, and the lamps,
       // lit signs and shop fronts on from dusk to dawn (room_kit's
       // time_of_day.dart); the export carries every time for a game to
@@ -380,6 +393,8 @@ List<PageRow> _roomRows(RoomCtx ctx) {
               ),
           ], id: 'glowSide'),
       ],
+    ],
+    if (d.outdoor) ...[
       // Snow over everything outdoors: roofs, ledges, things, trees and
       // the ground (room_kit's snow_build.dart).
       ChoiceRow('Snow', [
@@ -417,7 +432,7 @@ List<PageRow> _roomRows(RoomCtx ctx) {
         d.walls,
         (id) => d.copyWith(walls: id),
       ),
-    if (!d.outdoor && !d.crumbled)
+    if (!d.hasSky && !d.crumbled)
       _finishRow(
         ctx,
         'Ceiling',
@@ -437,7 +452,9 @@ List<PageRow> _roomRows(RoomCtx ctx) {
         ),
       ),
       SwitchRow(
-        'Crumbled, open to the sky (a ruin)',
+        d.openSky
+            ? 'Crumbled wall tops (a ruin)'
+            : 'Crumbled, open to the sky (a ruin)',
         id: 'crumbled',
         value: d.crumbled,
         onChanged: (v) => ctx.controller.setKeeping(
@@ -446,7 +463,7 @@ List<PageRow> _roomRows(RoomCtx ctx) {
         ),
       ),
       // (An arch along the room: a sewer's tunnel, a cellar, a crypt.)
-      if (!d.rough && !d.crumbled)
+      if (!d.rough && !d.crumbled && !d.openSky)
         SwitchRow(
           'Arched ceiling (a tunnel, a vault)',
           id: 'vaulted',

@@ -644,8 +644,10 @@ class RoomController extends ChangeNotifier with SaveSlots {
             ),
           ],
         );
-        if (!d.outdoor && d.height < h + RoomDeck.headroom) {
-          next = next.copyWith(height: h + RoomDeck.headroom);
+        // (A yard's walls need only reach the deck: no ceiling.)
+        final need = d.openSky ? h : h + RoomDeck.headroom;
+        if (!d.outdoor && d.height < need) {
+          next = next.copyWith(height: need);
         }
         final r = repairRoom(next);
         if (listEquals(r.decks, next.decks) &&
