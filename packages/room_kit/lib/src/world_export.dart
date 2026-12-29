@@ -150,6 +150,7 @@ Map<String, Object?> exportRoomWorld(
         );
   final lists = world.lists;
   final timeJson = timeOfDayJson(d);
+  final mapName = name ?? d.name;
 
   // Each other time: the same area built at it, cut the same way, and
   // each file as only what differs from the one written.
@@ -224,9 +225,15 @@ Map<String, Object?> exportRoomWorld(
     'backdrop': ?once['backdrop'],
     'sky': ?once['sky'],
     'pieces': ?once['pieces'],
+    // (The area itself, as the Room Creator opens it.)
+    'design': {'file': '$mapName.design.json'},
   };
   write(
-    '${name ?? d.name}.world.json',
+    '$mapName.design.json',
+    Uint8List.fromList(utf8.encode(jsonEncode(d.toJson()))),
+  );
+  write(
+    '$mapName.world.json',
     Uint8List.fromList(utf8.encode(jsonEncode(map))),
   );
   return map;
@@ -239,7 +246,8 @@ const _runLists = ['fenceRuns', 'linings', 'closures', 'poleWires', 'ramps'];
 
 /// The keys of the lists' entries that are places in the area's metres
 /// (`[x, y, z]`, or a list of them): moved into a tile's own metres in
-/// the tile's file. (Every other list of numbers there is a direction, a
+/// the tile's file (but not in `breakables`, whose pieces' places are
+/// their node's own). (Every other list of numbers there is a direction, a
 /// size or a count: a test holds every key to one or the other.)
 const worldPlaceKeys = {'at', 'foot', 'lip', 'from', 'to', 'line', 'centre'};
 
@@ -653,18 +661,19 @@ class _World {
     final d = design, root = model.root;
     final closures = closureGameData(d);
     final shortcuts = shortcutGameData(d, root);
-    final fences = d.fenceRuns.isEmpty
-        ? const <Map<String, Object?>>[]
-        : fenceGameData(d);
     final wires = d.wires ? poleWireLinks(d) : const [];
     return {
       if ([...breakables(d), ...wallBreakables(root), ...closureBreakables(d)]
           case final bs when bs.isNotEmpty)
         'breakables': bs,
-      if (fences.isNotEmpty || fenceLayout(d).isNotEmpty)
+      if (fenceLayout(d).isNotEmpty)
         'fenceRuns': {
-          'runs': fences.isEmpty ? fenceGameData(d) : fences,
-          'pieces': 'pieces.glb',
+          'runs': fenceGameData(d),
+          'pieces': {
+            for (final p in root.children)
+              if (p.name == 'fence_pieces')
+                for (final c in p.children) c.name: c.extras,
+          },
         },
       if (wires.isNotEmpty)
         'poleWires': {
@@ -676,7 +685,14 @@ class _World {
       if (liningGameData(d) case final ls when ls.isNotEmpty) 'linings': ls,
       if (rampGameData(d) case final rs when rs.isNotEmpty) 'ramps': rs,
       if (closures.isNotEmpty)
-        'closures': {'closures': closures, 'pieces': 'pieces.glb'},
+        'closures': {
+          'closures': closures,
+          'pieces': {
+            for (final p in root.children)
+              if (p.name == 'closure_pieces')
+                for (final c in p.children) c.name: c.extras,
+          },
+        },
       if (shortcuts.isNotEmpty) 'shortcuts': shortcuts,
       if (trackLinesOf(d).isNotEmpty)
         'tracks': [
@@ -712,7 +728,12 @@ class _World {
     final out = <String, Object?>{};
     for (final k in const ['breakables', 'ramps', 'linings', 'waters']) {
       if (lists[k] case final List all) {
-        final mine = [for (final e in all) ?worldListEntry(e, names, at)];
+        // (What breaks: its pieces' places are its node's own, not the
+        // area's.)
+        final mine = [
+          for (final e in all)
+            ?worldListEntry(e, names, k == 'breakables' ? Vector3.zero() : at),
+        ];
         if (mine.isNotEmpty) out[k] = mine;
       }
     }
@@ -724,7 +745,8 @@ class _World {
         final mine = [
           for (final e in all[inner]! as List) ?worldListEntry(e, names, at),
         ];
-        if (mine.isNotEmpty) out[k] = {...all, inner: mine};
+        // (The loose pieces they throw are the world's: pieces.glb.)
+        if (mine.isNotEmpty) out[k] = {inner: mine};
       }
     }
     if (lists['poleWires'] case final Map all

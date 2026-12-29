@@ -8990,6 +8990,54 @@ cloudBase (#RRGGBB), stars (0..1), sun: {turn, height, colour}, moon:
 
 Checked by `packages/room_kit/test/sky_test.dart`.
 
+## Big worlds: `<name>.world.json` + `tiles/` + `pictures/`
+
+One big outdoor area (100 m up to about 2 km a side) as a folder a game
+streams: a map file, the area cut into square tiles, every picture once,
+and each other time of day as a small file of only what it changes. The
+format is in `packages/room_kit/WORLD_FORMAT.md` (the one place it is
+written down: read it there); `exportRoomWorld` in
+`packages/room_kit/lib/src/world_export.dart` writes it.
+
+```
+<name>.world.json            the map: the grid, every tile's box, files and
+                             neighbours, the roads as one network, the skid marks
+<name>.design.json           the area itself (what the Room Creator opens)
+pictures/<hash>.png          every picture, once (the hash is of its bytes)
+tiles/<col>_<row>.glb        a tile, at the time the area is set to
+tiles/<col>_<row>.<time>.glb only what another time changes in that tile
+backdrop.glb, sky.glb        once for the world, with their times beside them
+pieces.glb                   the loose pieces fences and closed roads throw
+```
+
+- Every tile is cut from the one built area along the grid's lines. Land,
+  roads, kerbs, lines, rails, water, bridges, paths and wires are cut on
+  the lines, and both sides of a line hold the same points, normals,
+  picture places and colours (`test/world_export_test.dart` reads the
+  files back and holds every shared edge to that). An object, a building,
+  a puddle or a mark is whole in the tile its middle is in.
+- A tile is an ordinary .glb, as an area's (Room: `<name>.glb`), with its
+  pictures as `uri`s into `pictures/`, its own part of the area's lists
+  in its own metres, and a `COLOR_0` list for every mesh.
+- Another time of day is `tiles/<col>_<row>.<time>.glb`: no nodes, only
+  the colour lists to put in place of the tile's (`replace`) and the JSON
+  to change (`set`). `worldTileAt(tile, time)` does it as a game should; a
+  tile with a time's file on it is that time's whole file, value for
+  value. An area set to no time of day has no such files.
+- The game chooses: the tile size is the exporter's `tileSize` (96 m
+  unless told), which times it loads, when it loads a tile.
+
+Write one from a design (from `packages/room_kit`):
+
+```
+flutter test --no-pub tool/world_export_test.dart \
+  --dart-define=FILE=<design.json> --dart-define=TILE=96 \
+  --dart-define=TIME=day --dart-define=OUT=<folder>
+```
+
+(`AREA="Town streets"` in place of `FILE` for a sample; `TIMES=dusk,night`
+for only some of the other times.)
+
 ## Attach points
 
 What a game needs to hold a weapon or sit on a ride (approved by the
