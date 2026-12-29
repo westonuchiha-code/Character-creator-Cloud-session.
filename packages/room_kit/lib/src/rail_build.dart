@@ -125,11 +125,21 @@ void _brokenBlock(
 /// The broken pieces [d]'s rails and parapets need, or null (it has no
 /// rail and no bridge).
 RoomPart? _railPieces(RoomDesign d, List<RoomPart> parts) {
-  bool tagged(String prefix) => parts.any(
-    (p) => p.name.startsWith(prefix) && MeshTags.on(p.mesh) != null,
-  );
-  final rails = tagged('street_rails_'), walls = tagged('street_bridge_');
-  if (!rails && !walls) return null;
+  final styles = {
+    for (final p in parts)
+      if (MeshTags.on(p.mesh) != null) ...[
+        if (p.name.startsWith('street_rails_')) 'guardrail',
+        if (p.name.startsWith('street_bridge_')) 'parapet',
+      ],
+    for (final l in d.tracks.isEmpty ? const <TrackLine>[] : trackLinesOf(d))
+      if (parts.any((p) => p.name == 'track_${l.track.id}'))
+        for (final r in trackSections(l))
+          if (railKinds.contains(r.sections.first.style.name))
+            r.sections.first.style.name,
+  };
+  if (styles.isEmpty) return null;
+  final rails = styles.contains('guardrail');
+  final walls = styles.contains('parapet');
   final up = Vector3(0, 1, 0);
   RoomPart piece(
     String name,
@@ -316,8 +326,237 @@ RoomPart? _railPieces(RoomDesign d, List<RoomPart> parts) {
             },
           ),
       ],
+      if (styles.contains('concrete')) ...[
+        piece(
+          'concrete_shifted',
+          'Concrete wall, pushed back',
+          'tex:np_concrete',
+          length: l,
+          (m) {
+            _wallEnds(m);
+            _wallBlock(m, 0.03, l - 0.03, (x) => -0.42 + (x - l / 2) * 0.07);
+          },
+        ),
+        piece(
+          'concrete_ends',
+          'Concrete wall, the ends beside a gap',
+          'tex:np_concrete',
+          length: l,
+          _wallEnds,
+        ),
+        piece(
+          'loose_wall',
+          'Concrete wall, a length of it',
+          'tex:np_concrete',
+          mass: 2400,
+          (m) => _wallBlock(m, -l / 2 + 0.03, l / 2 - 0.03, (_) => 0, -0.41),
+        ),
+      ],
+      if (styles.contains('fence')) ...[
+        piece('fence_broken', 'Wooden fence, broken', 'tex:worn', length: l, (
+          m,
+        ) {
+          // (Each rail snapped off to a splinter, hanging.)
+          for (final (x0, x1, h, back, down) in const [
+            (0.0, 0.85, 0.85, 0.3, 0.12),
+            (0.0, 0.5, 0.45, 0.1, 0.05),
+            (l, l - 0.45, 0.85, 0.08, 0.02),
+            (l, l - 1.05, 0.45, 0.42, 0.36),
+          ]) {
+            _splinteredRail(
+              m,
+              Vector3(x0, h, 0),
+              Vector3(x1, h - down, -back),
+              snapped: (false, true),
+            );
+          }
+        }),
+        piece('fence_post_stub', 'Fence post, snapped', 'tex:worn', (m) {
+          m.box(
+            Vector3(0, 0.05, 0),
+            Vector3(1, 0, 0),
+            up,
+            Vector3(0, 0, 1),
+            Vector3(0.05, 0.15, 0.05),
+            _tkFence,
+          );
+          _spike(m, Vector3(0, 0.2, 0), 0.05, Vector3(0.02, 0.2, -0.05));
+        }),
+        piece(
+          'loose_fence_rail',
+          'Fence rail, broken off',
+          'tex:worn',
+          mass: 4,
+          (m) {
+            _splinteredRail(
+              m,
+              Vector3(-0.8, 0, 0),
+              Vector3(0.8, 0, 0),
+              snapped: (true, true),
+            );
+          },
+        ),
+        piece(
+          'loose_fence_post',
+          'Fence post, broken off',
+          'tex:worn',
+          mass: 5,
+          (m) {
+            m.box(
+              Vector3(0, 0.06, 0),
+              Vector3(1, 0, 0),
+              up,
+              Vector3(0, 0, 1),
+              Vector3(0.05, 0.36, 0.05),
+              _tkFence,
+            );
+            _spike(m, Vector3(0, -0.3, 0), 0.05, Vector3(0.02, -0.16, 0.02));
+          },
+        ),
+      ],
     ],
     // (Not in the scene: a game copies them when a section breaks.)
     extras: const {'visible': false, 'railPieces': true},
   );
+}
+
+/// A length of concrete safety wall from [x0] to [x1], its middle [back]
+/// of each end from the line it stood on, its foot at [y].
+void _wallBlock(
+  _TrackMesh m,
+  double x0,
+  double x1,
+  double Function(double x) back, [
+  double y = 0,
+]) {
+  const prof = _wallProfile;
+  Vector3 p(double x, int k) =>
+      Vector3(x, y + prof[k].$2, back(x) - prof[k].$1);
+  for (var k = 0; k + 1 < prof.length; k++) {
+    final o = (prof[k].$1 + prof[k + 1].$1) / 2;
+    m.quad(
+      p(x0, k),
+      p(x1, k),
+      p(x1, k + 1),
+      p(x0, k + 1),
+      k == 3 ? _tkWhite : _tkConcrete,
+      facing: k == 3 ? Vector3(0, 1, 0) : Vector3(0, 0.3, -o.sign),
+      metres: 0.6,
+    );
+  }
+  _wallEnd(m, [for (var k = 0; k < prof.length; k++) p(x0, k)], -1);
+  _wallEnd(m, [for (var k = 0; k < prof.length; k++) p(x1, k)], 1);
+  // (Its underside: it can roll over.)
+  m.quad(
+    p(x0, 0),
+    p(x1, 0),
+    p(x1, prof.length - 1),
+    p(x0, prof.length - 1),
+    _tkConcrete,
+    facing: Vector3(0, -1, 0),
+    metres: 0.6,
+  );
+}
+
+/// The end of a concrete safety wall, its outline [at], facing along x.
+void _wallEnd(_TrackMesh m, List<Vector3> at, double way) {
+  final facing = Vector3(way, 0, 0);
+  // (Its foot, its slope and its upright, each from side to side.)
+  for (final k in const [0, 1, 2]) {
+    m.quad(
+      at[k],
+      at[at.length - 1 - k],
+      at[at.length - 2 - k],
+      at[k + 1],
+      _tkConcrete,
+      facing: facing,
+      metres: 0.6,
+    );
+  }
+}
+
+/// The two ends a concrete wall shows either side of a section gone.
+void _wallEnds(_TrackMesh m) {
+  for (final (x, way) in const [(0.0, 1.0), (railSectionLength, -1.0)]) {
+    _wallEnd(m, [for (final (o, h) in _wallProfile) Vector3(x, h, -o)], way);
+  }
+}
+
+/// A fence's rail from [a] to [b], ending in splinters where [snapped].
+void _splinteredRail(
+  _TrackMesh m,
+  Vector3 a,
+  Vector3 b, {
+  required (bool, bool) snapped,
+}) {
+  final way = (b - a).normalized();
+  final out = way.cross(Vector3(0, 1, 0)).normalized();
+  final up = out.cross(way);
+  Vector3 p(Vector3 base, double o, double h) => base + out * o + up * h;
+  const ring = [(-0.025, -0.06), (-0.025, 0.06), (0.025, 0.06), (0.025, -0.06)];
+  for (var k = 0; k < 4; k++) {
+    final (o0, h0) = ring[k];
+    final (o1, h1) = ring[(k + 1) % 4];
+    m.quad(
+      p(a, o0, h0),
+      p(b, o0, h0),
+      p(b, o1, h1),
+      p(a, o1, h1),
+      _tkFence,
+      facing: out * (o0 + o1) + up * (h0 + h1),
+    );
+  }
+  for (final (base, along, broken) in [
+    (a, way * -1.0, snapped.$1),
+    (b, way, snapped.$2),
+  ]) {
+    if (!broken) continue;
+    // (Two long splinters, one over the other, of raw wood.)
+    for (final (lo, hi, tip, long) in const [
+      (-0.06, 0.01, -0.03, 0.2),
+      (0.01, 0.06, 0.05, 0.11),
+    ]) {
+      final end = p(base, 0.005, tip) + along * long;
+      final c = [
+        p(base, -0.025, lo),
+        p(base, -0.025, hi),
+        p(base, 0.025, hi),
+        p(base, 0.025, lo),
+      ];
+      for (var k = 0; k < 4; k++) {
+        final q = c[(k + 1) % 4];
+        m.quad(
+          c[k],
+          q,
+          end,
+          end,
+          _rawWood,
+          facing: (c[k] + q) / 2.0 - p(base, 0, (lo + hi) / 2) + along * 0.01,
+        );
+      }
+    }
+  }
+}
+
+/// Bare wood where a fence has snapped.
+const _rawWood = 0xFFD9B27C;
+
+/// A splintered end on a post: four faces from the square [half] about
+/// [base] to the point [tip] from it.
+void _spike(_TrackMesh m, Vector3 base, double half, Vector3 tip) {
+  final c = [
+    for (final (x, z) in const [(-1, -1), (1, -1), (1, 1), (-1, 1)])
+      base + Vector3(x * half, 0, z * half),
+  ];
+  for (var k = 0; k < 4; k++) {
+    final q = c[(k + 1) % 4];
+    m.quad(
+      c[k],
+      q,
+      base + tip,
+      base + tip,
+      _rawWood,
+      facing: (c[k] + q) / 2.0 - base + tip * 0.05,
+    );
+  }
 }

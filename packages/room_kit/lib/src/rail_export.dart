@@ -15,11 +15,14 @@ import 'street_objects.dart';
 import 'near_grid.dart';
 import 'rules.dart';
 import 'solids.dart';
+import 'tracks.dart';
 
 /// What a hit does to a section: at [speed] metres a second into it
 /// (across it, not along it) it goes to [state], from any before it.
 const railStages = [('bent', 5.0), ('torn', 9.0), ('gone', 14.0)];
 const parapetStages = [('broken', 12.0)];
+const wallStages = [('shifted', 8.0), ('loose', 16.0)];
+const fenceStages = [('broken', 4.0)];
 
 /// How each state is made of the section's own triangles and the shared
 /// pieces (EXPORTS.md says how to read it).
@@ -45,6 +48,36 @@ Map<String, Object?> _states(String kind) {
         'hide': ['section'],
         'show': [show('parapet_broken', 'section')],
         'loose': rubble,
+      },
+    };
+  }
+  if (kind == 'concrete') {
+    return {
+      'intact': {'solid': true},
+      'shifted': {
+        'solid': true,
+        'hide': ['section'],
+        'show': [show('concrete_shifted', 'section')],
+      },
+      'loose': {
+        'solid': false,
+        'hide': ['section'],
+        'show': [show('concrete_ends', 'section')],
+        'loose': [loose('loose_wall')],
+      },
+    };
+  }
+  if (kind == 'fence') {
+    return {
+      'intact': {'solid': true},
+      'broken': {
+        'solid': false,
+        'hide': ['beam', 'middlePosts'],
+        'show': [
+          show('fence_broken', 'section'),
+          show('fence_post_stub', 'middlePosts'),
+        ],
+        'loose': [loose('loose_fence_rail', 2), loose('loose_fence_post')],
       },
     };
   }
@@ -76,15 +109,84 @@ Map<String, Object?> _states(String kind) {
 /// by where.
 class _Standing {
   _Standing(this.d) {
-    void add(String node, GroundBox box) {
+    void add(String node, GroundBox box, double low, double high) {
       _names.add(node);
       _boxes.add(box);
+      _heights.add((low, high));
+    }
+
+    // (What stands in lengths along a road: a box a length.)
+    void along(
+      String name,
+      List<(double, double, double)> line,
+      double thick,
+      double high,
+    ) {
+      for (var k = 0; k + 1 < line.length; k++) {
+        final (ax, ay, az) = line[k];
+        final (bx, by, bz) = line[k + 1];
+        final n = math.max(
+          1,
+          (math.max((bx - ax).abs(), (bz - az).abs())).ceil(),
+        );
+        for (var j = 0; j < n; j++) {
+          (double, double) at(double f) =>
+              (ax + (bx - ax) * f, az + (bz - az) * f);
+          final (px, pz) = at(j / n);
+          final (qx, qz) = at((j + 1) / n);
+          final t = thick / 2;
+          add(
+            name,
+            (
+              math.min(px, qx) - t,
+              math.min(pz, qz) - t,
+              math.max(px, qx) + t,
+              math.max(pz, qz) + t,
+            ),
+            math.min(ay, by),
+            math.max(ay, by) + high,
+          );
+        }
+      }
+    }
+
+    if (d.streets.isNotEmpty) {
+      final net = streetNetOf(d);
+      for (var i = 0; i < net.streets.length; i++) {
+        final rails = railSections(d, net, i);
+        for (final s in rails.expand((r) => r)) {
+          along(
+            s.id,
+            [for (final (_, x, y, z, _) in s.points) (x, y, z)],
+            railThickness,
+            railHeight,
+          );
+        }
+        for (final (a, b) in net.bridges(i)) {
+          for (final p in parapetSections(d, net, i, a, b, rails)) {
+            if (p.rail != null) continue;
+            along(
+              'street_bridge_${net.streets[i].id}',
+              _parapetLine(d, net, i, p),
+              bridgeParapetWidth,
+              bridgeParapet,
+            );
+          }
+        }
+      }
+    }
+    if (d.tracks.isNotEmpty) {
+      for (final l in trackLinesOf(d)) {
+        for (final s in trackSections(l).expand((r) => r.sections)) {
+          along(s.id, s.line, s.style.thickness, s.style.height);
+        }
+      }
     }
 
     for (final o in d.objects) {
       final t = roomObjectType(o.type);
       if (t == null || objectSolids(t).isEmpty) continue;
-      final (x, _, z, yaw) = objectPlacement(d, o);
+      final (x, y, z, yaw) = objectPlacement(d, o);
       final c = math.cos(yaw), s = math.sin(yaw);
       var x0 = double.infinity, z0 = double.infinity;
       var x1 = -double.infinity, z1 = -double.infinity;
@@ -97,26 +199,47 @@ class _Standing {
           z1 = math.max(z1, wz);
         }
       }
-      add('obj_${o.id}', (x0, z0, x1, z1));
+      final solids = objectSolids(t);
+      add(
+        'obj_${o.id}',
+        (x0, z0, x1, z1),
+        y + solids.map((s) => s.bottom).reduce(math.min),
+        y + solids.map((s) => s.top).reduce(math.max),
+      );
     }
     for (final b in d.buildings) {
-      add('building_${b.id}', buildingRect(d, b));
+      add(
+        'building_${b.id}',
+        buildingRect(d, b),
+        double.negativeInfinity,
+        double.infinity,
+      );
     }
     for (final run in fenceLayout(d)) {
       for (final p in run.panels) {
-        add('obj_${p.id}', (
-          math.min(p.a.$1, p.b.$1),
-          math.min(p.a.$3, p.b.$3),
-          math.max(p.a.$1, p.b.$1),
-          math.max(p.a.$3, p.b.$3),
-        ));
+        add(
+          'obj_${p.id}',
+          (
+            math.min(p.a.$1, p.b.$1),
+            math.min(p.a.$3, p.b.$3),
+            math.max(p.a.$1, p.b.$1),
+            math.max(p.a.$3, p.b.$3),
+          ),
+          math.min(p.a.$2, p.b.$2),
+          math.max(p.a.$2, p.b.$2) + 2,
+        );
       }
     }
     for (final run in liningLayout(d)) {
       for (final s in run.spans) {
         final deep = liningDepth(run.lining.kind.object);
-        for (final (x, _, z) in s.line) {
-          add(liningNode(s.id), (x - deep, z - deep, x + deep, z + deep));
+        for (final (x, y, z) in s.line) {
+          add(
+            liningNode(s.id),
+            (x - deep, z - deep, x + deep, z + deep),
+            y - 1,
+            y + 8,
+          );
         }
       }
     }
@@ -125,14 +248,21 @@ class _Standing {
   final RoomDesign d;
   final _names = <String>[];
   final _boxes = <GroundBox>[];
+  final _heights = <(double, double)>[];
   late final BoxGrid _grid;
 
-  /// The nodes whose boxes hold any of [spots].
-  Set<String> at(Iterable<(double, double)> spots) => {
+  /// What holds any of [spots], in the way of a car going off at [foot]
+  /// (what is well under it, or over the car, is not).
+  Set<String> at(Iterable<(double, double)> spots, double foot) => {
     for (final (x, z) in spots)
       for (final k in _grid.at(x, z))
         if (_boxes[k] case (final x0, final z0, final x1, final z1)
-            when x >= x0 && x <= x1 && z >= z0 && z <= z1)
+            when x >= x0 &&
+                x <= x1 &&
+                z >= z0 &&
+                z <= z1 &&
+                _heights[k].$2 > foot + 0.15 &&
+                _heights[k].$1 < foot + 2)
           _names[k],
   };
 }
@@ -148,7 +278,8 @@ Map<String, Object?>? railGameData(
 }) {
   final tags = {
     for (final p in parts)
-      if (MeshTags.on(p.mesh) case final t?) p.name: t.ranges,
+      for (final q in [p, ...p.children])
+        if (MeshTags.on(q.mesh) case final t?) q.name: t.ranges,
   };
   if (tags.isEmpty || !d.outdoor) return null;
   final net = streetNetOf(d);
@@ -167,8 +298,9 @@ Map<String, Object?>? railGameData(
   Map<String, Object?> where(
     List<(double, double, double)> points,
     bool right,
-    double out,
-  ) {
+    double out, [
+    Set<String?> own = const {},
+  ]) {
     // (From its left end to its right as seen from the road, so its
     // front is +z along +x whichever side it is on.)
     final line = _bends(right ? points.reversed.toList() : points);
@@ -181,8 +313,9 @@ Map<String, Object?>? railGameData(
         for (var o = out + 0.4; o <= out + railClear; o += 0.6)
           (a.$1 + ux * f - fx * o, a.$3 + uz * f - fz * o),
     ];
-    final blocks = (_standing[d] ??= _Standing(d)).at(behind);
     final foot = math.min(a.$2, b.$2);
+    final blocks = (_standing[d] ??= _Standing(d)).at(behind, foot)
+      ..removeAll(own);
     final hw = d.widthM / 2, hd = d.depthM / 2;
     var low = double.infinity, high = -double.infinity;
     for (final (x, z) in behind) {
@@ -258,6 +391,7 @@ Map<String, Object?>? railGameData(
             [for (final (_, x, y, z, _) in s.points) (x, y, z)],
             right,
             wall == null ? 0 : 0.3 + bridgeParapetWidth,
+            {s.id, _beside(run, s.index, 1), _beside(run, s.index, -1)},
           ),
           'triangles': range(beam),
           'posts': [
@@ -302,35 +436,16 @@ Map<String, Object?>? railGameData(
       final sections = <Map<String, Object?>>[];
       final right = run.first.$2.right;
       final id = '${st.id}_parapet_${right ? 'right' : 'left'}_$n';
-      final foot = st.walk > 0 ? math.max(st.kerb, 0.0) : 0.0;
       for (final (k, (node, p, g)) in run.indexed) {
         final r = tags[node]?[g * MeshTags.parts];
         if (r == null) continue;
         String? beside(int j) => j < 0 || j >= run.length ? null : '${id}_$j';
-        final m = math.max(1, (p.to - p.from).round());
         sections.add({
           'id': '${id}_$k',
           'index': k,
-          ...where(
-            [
-              for (var j = 0; j <= m; j++)
-                () {
-                  final s = p.from + (p.to - p.from) * j / m;
-                  final (l, rr) = bridgeEdges(net, i, s);
-                  final o = right
-                      ? rr - bridgeParapetWidth
-                      : bridgeParapetWidth - l;
-                  final (x, z, fx, fz) = net.frameAt(i, s);
-                  return (
-                    x - fz * o,
-                    streetSurfaceAt(d, net, i, s) + foot,
-                    z + fx * o,
-                  );
-                }(),
-            ],
-            right,
-            bridgeParapetWidth,
-          ),
+          ...where(_parapetLine(d, net, i, p), right, bridgeParapetWidth, {
+            'street_bridge_${st.id}',
+          }),
           'node': node,
           'triangles': range(r),
           'prev': beside(right ? k + 1 : k - 1),
@@ -351,6 +466,94 @@ Map<String, Object?>? railGameData(
       });
     }
   }
+  for (final l in d.tracks.isEmpty ? const <TrackLine>[] : trackLinesOf(d)) {
+    final id = l.track.id;
+    for (final (sections: all, :ring) in trackSections(l)) {
+      final TrackSection(:style, :right) = all.first;
+      if (!railKinds.contains(style.name)) continue;
+      final node =
+          'track_${id}_barriers_'
+          '${style == TrackSide.concrete ? 'tex_np_concrete' : 'tex_worn'}';
+      final mine = tags[node];
+      if (mine == null) continue;
+      String? beside(int k) => ring
+          ? all[(k + all.length) % all.length].id
+          : k < 0 || k >= all.length
+          ? null
+          : all[k].id;
+      final sections = <Map<String, Object?>>[];
+      for (final s in all) {
+        final k = s.group * MeshTags.parts;
+        final body = mine[k];
+        if (body == null) continue;
+        final prev = beside(s.index + (right ? 1 : -1));
+        final next = beside(s.index + (right ? -1 : 1));
+        final a = s.line.first, b = s.line.last;
+        sections.add({
+          'id': s.id,
+          'index': s.index,
+          ...where(s.line, right, style.thickness / 2, {s.id, prev, next}),
+          'triangles': range(body),
+          if (style != TrackSide.concrete)
+            'posts': [
+              for (final (j, (i, f)) in s.posts.indexed)
+                if (mine[k + 1 + j] case final r?)
+                  () {
+                    final p = trackBarrierFoot(l, i, right: right);
+                    final q = trackBarrierFoot(l, i + 1, right: right);
+                    double mix(double u, double v) => u + (v - u) * f;
+                    final x = mix(p.$1, q.$1), z = mix(p.$3, q.$3);
+                    double off((double, double, double) e) => math.sqrt(
+                      math.pow(x - e.$1, 2) + math.pow(z - e.$3, 2),
+                    );
+                    final dx = q.$1 - p.$1, dz = q.$3 - p.$3;
+                    final long = math.sqrt(dx * dx + dz * dz);
+                    final o =
+                        (style == TrackSide.fence ? 0.06 : 0.15) *
+                        (right ? 1 : -1);
+                    return {
+                      'at': place(
+                        x - dz / long * o,
+                        mix(p.$2, q.$2),
+                        z + dx / long * o,
+                      ),
+                      'height': style == TrackSide.fence ? 1.0 : 0.76,
+                      if (math.min(off(a), off(b)) > 0.3) 'middle': true,
+                      'triangles': range(r),
+                    };
+                  }(),
+            ],
+          'prev': prev,
+          'next': next,
+        });
+      }
+      if (sections.isEmpty) continue;
+      kinds.add(style.name);
+      final first = all.first.id;
+      runs.add({
+        'id': first.substring(0, first.lastIndexOf('_')),
+        'kind': style.name,
+        'along': 'track',
+        'track': id,
+        'side': right ? 'right' : 'left',
+        'node': node,
+        'colour': switch (style) {
+          TrackSide.concrete => '#C4BEB2',
+          TrackSide.fence => '#E6E0D2',
+          _ => '#B4BAC2',
+        },
+        'solid': {
+          'height': style.height,
+          'thickness': style == TrackSide.guardrail
+              ? railThickness
+              : style.thickness,
+        },
+        if (ring) 'ring': true,
+        'count': all.length,
+        'sections': sections,
+      });
+    }
+  }
   if (runs.isEmpty) return null;
   final behind = runs.any(
     (r) => (r['sections']! as List).any((s) => (s as Map)['parapet'] != null),
@@ -362,14 +565,40 @@ Map<String, Object?>? railGameData(
       for (final k in [...kinds, if (behind) 'parapet'].toSet())
         k: {
           'stages': [
-            for (final (state, speed)
-                in k == 'parapet' ? parapetStages : railStages)
+            for (final (state, speed) in switch (k) {
+              'parapet' => parapetStages,
+              'concrete' => wallStages,
+              'fence' => fenceStages,
+              _ => railStages,
+            })
               {'state': state, 'speed': speed},
           ],
           'states': _states(k),
         },
     },
   };
+}
+
+/// Where parapet section [p] of street [i] stands, along its inner face.
+List<(double, double, double)> _parapetLine(
+  RoomDesign d,
+  StreetNet net,
+  int i,
+  ParapetSection p,
+) {
+  final st = net.streets[i];
+  final foot = st.walk > 0 ? math.max(st.kerb, 0.0) : 0.0;
+  final m = math.max(1, (p.to - p.from).round());
+  return [
+    for (var j = 0; j <= m; j++)
+      () {
+        final s = p.from + (p.to - p.from) * j / m;
+        final (l, r) = bridgeEdges(net, i, s);
+        final o = p.right ? r - bridgeParapetWidth : bridgeParapetWidth - l;
+        final (x, z, fx, fz) = net.frameAt(i, s);
+        return (x - fz * o, streetSurfaceAt(d, net, i, s) + foot, z + fx * o);
+      }(),
+  ];
 }
 
 /// The broken pieces' hidden nodes under [root], and what each is.

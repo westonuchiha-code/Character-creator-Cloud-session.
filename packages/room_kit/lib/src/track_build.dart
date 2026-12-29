@@ -155,8 +155,35 @@ class _TrackMesh {
     }
   }
 
+  /// Each piece's triangles one after another, in the pieces' order (as
+  /// they are when they were drawn so).
+  void _together() {
+    var sorted = true;
+    for (var t = 1; t < _t.length && sorted; t++) {
+      sorted = _t[t] >= _t[t - 1];
+    }
+    if (sorted) return;
+    final seen = <int>{};
+    var apart = false;
+    for (var t = 0; t < _t.length && !apart; t++) {
+      if (_t[t] >= 0 && (t == 0 || _t[t] != _t[t - 1]))
+        apart = !seen.add(_t[t]);
+    }
+    if (!apart) return;
+    final order = [for (var t = 0; t < _t.length; t++) t]
+      ..sort((a, b) => _t[a] != _t[b] ? _t[a] - _t[b] : a - b);
+    final ix = [..._i], of = [..._t];
+    for (final (k, t) in order.indexed) {
+      _t[k] = of[t];
+      for (var c = 0; c < 3; c++) {
+        _i[k * 3 + c] = ix[t * 3 + c];
+      }
+    }
+  }
+
   /// The mesh; each triangle sorts [sortBack] metres behind itself.
   Mesh build({double sortBack = 0}) {
+    if (groups.isNotEmpty) _together();
     Float32List? offsets;
     if (sortBack != 0) {
       offsets = Float32List(_i.length);
@@ -588,8 +615,31 @@ void _trackBarriers(
   final n = samples.length;
   final loop = l.joined;
   final up = Vector3(0, 1, 0);
+  // (Which section each length and each post is in, rails.dart.)
+  final sections = [for (final r in trackSections(l)) ...r.sections];
   for (final right in [false, true]) {
     final sgn = right ? 1.0 : -1.0;
+    final sides = trackLengthSides(l, right: right);
+    final posts = trackPosts(l, right: right);
+    final inSection = <int, TrackSection>{
+      for (final s in sections)
+        if (s.right == right)
+          for (final i in s.lengths) i: s,
+    };
+    // Marks what is drawn next in [m] as length [i]'s section's: that
+    // length's post number [post], or the rest of it.
+    _TrackMesh mark(_TrackMesh m, int i, {int? post}) {
+      final s = inSection[i]!;
+      m.groups[s.group] = s.middle;
+      m.tag = s.group * MeshTags.parts;
+      if (post != null) {
+        final n = 1 + s.posts.indexWhere((p) => p.$1 == i) + post;
+        assert(n < MeshTags.parts, 'too many posts in ${s.id}');
+        m.tag += n;
+      }
+      return m;
+    }
+
     // (Each barrier point, each length's way out from the track (level;
     // null: no barrier there), and how far along the barrier each point
     // is: its picture runs on along it.)
@@ -600,25 +650,22 @@ void _trackBarriers(
     final segOut = List<Vector3?>.filled(n, null);
     final run = List<double>.filled(n + 1, 0);
     for (var i = 0; i < segs; i++) {
-      final a = samples[i], b = samples[(i + 1) % n];
       final seg = foot[(i + 1) % n] - foot[i];
       final len = math.sqrt(seg.x * seg.x + seg.z * seg.z);
       run[i + 1] = run[i] + len;
-      if (a.gap || b.gap || len < 1e-6) continue;
-      if (l.sideAt(a.piece, right: right) == TrackSide.none) continue;
+      if ((sides[i] ?? TrackSide.none) == TrackSide.none) continue;
       segOut[i] = Vector3(-seg.z / len, 0, seg.x / len) * sgn;
     }
     // (At each point the two lengths meeting there share the way out,
     // mitred: their faces meet corner to corner, no gap on a curve.)
     final joint = _barrierJoints(segOut, segs, loop);
-    // Where along each piece's side the posts go (every [gap] metres).
-    var postNext = 0.0;
+    // Where along each piece's side the tyre stacks go.
     var tyreNext = 0.0;
     for (var i = 0; i < segs; i++) {
       final a = samples[i], b = samples[(i + 1) % n];
       final outV = segOut[i];
       if (outV == null) continue;
-      final style = l.sideAt(a.piece, right: right);
+      final style = sides[i]!;
       final pa = foot[i], pb = foot[(i + 1) % n];
       final seg = pb - pa;
       final segLen = math.sqrt(seg.x * seg.x + seg.z * seg.z);
@@ -628,15 +675,13 @@ void _trackBarriers(
       final bs = b.s + (b.s < a.s ? l.length : 0);
       // (Whether its run of this style starts or stops with this length:
       // next to it another style, a gap, or the track's end.)
-      bool other(int k) =>
-          segOut[k] == null ||
-          l.sideAt(samples[k].piece, right: right) != style;
+      bool other(int k) => sides[k] != style;
       final starts = i == 0 ? !loop || other(segs - 1) : other(i - 1);
       final stops = i == segs - 1 ? !loop || other(0) : other(i + 1);
       switch (style) {
         case TrackSide.guardrail:
           // The rail: a W-beam's face to the track, its back flat.
-          final mesh = obj('tex:worn');
+          final mesh = mark(obj('tex:worn'), i);
           _railBeam(
             mesh,
             pa,
@@ -650,34 +695,22 @@ void _trackBarriers(
             _tkSteel,
           );
           // The posts behind it, every 2 m.
-          while (postNext <= bs) {
-            if (postNext >= a.s) {
-              final f = (postNext - a.s) / math.max(1e-9, bs - a.s);
-              final foot = pa + (pb - pa) * f;
-              obj('tex:worn').box(
-                foot + outV * 0.15 + up * 0.38,
-                outV,
-                up,
-                fwd,
-                Vector3(0.05, 0.38, 0.06),
-                _tkPost,
-              );
-            }
-            postNext += 2;
+          for (final (j, s) in posts[i].indexed) {
+            final foot = pa + seg * ((s - a.s) / math.max(1e-9, bs - a.s));
+            mark(mesh, i, post: j).box(
+              foot + outV * 0.15 + up * 0.38,
+              outV,
+              up,
+              fwd,
+              Vector3(0.05, 0.38, 0.06),
+              _tkPost,
+            );
           }
+          mesh.tag = -1;
         case TrackSide.concrete:
           // A safety wall's profile, wide at its foot.
-          final mesh = obj('tex:np_concrete');
-          const prof = [
-            (-0.3, 0.0),
-            (-0.3, 0.08),
-            (-0.12, 0.3),
-            (-0.09, 0.82),
-            (0.09, 0.82),
-            (0.12, 0.3),
-            (0.3, 0.08),
-            (0.3, 0.0),
-          ];
+          final mesh = mark(obj('tex:np_concrete'), i);
+          const prof = _wallProfile;
           // (Its faces and its ends mitred at the joints, as the rail is.)
           Vector3 pj(Vector3 base, Vector3 j, double out, double h) =>
               base + j * out + up * h;
@@ -718,6 +751,7 @@ void _trackBarriers(
 
           if (starts) cap(pa, ja, -fwd);
           if (stops) cap(pb, jb, fwd);
+          mesh.tag = -1;
         case TrackSide.tyres:
           // Stacks of three tyres, every 0.62 m, the top one painted.
           final mesh = obj('tex:ph_rubber');
@@ -737,7 +771,7 @@ void _trackBarriers(
           }
         case TrackSide.fence:
           // Posts every 2.4 m, two rails along.
-          final mesh = obj('tex:worn');
+          final mesh = mark(obj('tex:worn'), i);
           for (final h in const [0.45, 0.85]) {
             // (Mitred at the joints and running up and down with the
             // surface, as the guardrail is.)
@@ -776,58 +810,52 @@ void _trackBarriers(
               );
             }
           }
-          while (postNext <= bs) {
-            if (postNext >= a.s) {
-              final f = (postNext - a.s) / math.max(1e-9, bs - a.s);
-              final foot = pa + (pb - pa) * f;
-              mesh.box(
-                foot + outV * 0.06 + up * 0.5,
-                outV,
-                up,
-                fwd,
-                Vector3(0.05, 0.5, 0.05),
-                _tkFence,
-              );
-            }
-            postNext += 2.4;
+          for (final (j, s) in posts[i].indexed) {
+            final foot = pa + seg * ((s - a.s) / math.max(1e-9, bs - a.s));
+            mark(mesh, i, post: j).box(
+              foot + outV * 0.06 + up * 0.5,
+              outV,
+              up,
+              fwd,
+              Vector3(0.05, 0.5, 0.05),
+              _tkFence,
+            );
           }
+          mesh.tag = -1;
         case TrackSide.posts:
           // A white post every 10 m on the land beside the edge: a black
           // band near its top, a red reflector facing the track.
           final mesh = obj('tex:worn');
-          while (postNext <= bs) {
-            if (postNext >= a.s) {
-              final q = l.sampleAt(postNext);
-              final foot = at(q, sgn * (q.width / 2 + 0.9));
-              foot.y = q.base;
-              final pf = Vector3(q.fx, 0, q.fz);
-              final po = Vector3(-q.fz, 0, q.fx) * sgn;
-              mesh.box(
-                foot + up * 0.45,
-                po,
-                up,
-                pf,
-                Vector3(0.06, 0.45, 0.06),
-                _tkWhite,
-              );
-              mesh.box(
-                foot + up * 0.97,
-                po,
-                up,
-                pf,
-                Vector3(0.062, 0.07, 0.062),
-                _tkBlack,
-              );
-              mesh.box(
-                foot + up * 0.8 - po * 0.064,
-                po,
-                up,
-                pf,
-                Vector3(0.004, 0.05, 0.03),
-                _tkRed,
-              );
-            }
-            postNext += 10;
+          for (final s in posts[i]) {
+            final q = l.sampleAt(s);
+            final foot = at(q, sgn * (q.width / 2 + 0.9));
+            foot.y = q.base;
+            final pf = Vector3(q.fx, 0, q.fz);
+            final po = Vector3(-q.fz, 0, q.fx) * sgn;
+            mesh.box(
+              foot + up * 0.45,
+              po,
+              up,
+              pf,
+              Vector3(0.06, 0.45, 0.06),
+              _tkWhite,
+            );
+            mesh.box(
+              foot + up * 0.97,
+              po,
+              up,
+              pf,
+              Vector3(0.062, 0.07, 0.062),
+              _tkBlack,
+            );
+            mesh.box(
+              foot + up * 0.8 - po * 0.064,
+              po,
+              up,
+              pf,
+              Vector3(0.004, 0.05, 0.03),
+              _tkRed,
+            );
           }
         case TrackSide.none:
           break;
@@ -835,6 +863,18 @@ void _trackBarriers(
     }
   }
 }
+
+/// A concrete safety wall's section, wide at its foot: (out, up).
+const _wallProfile = [
+  (-0.3, 0.0),
+  (-0.3, 0.08),
+  (-0.12, 0.3),
+  (-0.09, 0.82),
+  (0.09, 0.82),
+  (0.12, 0.3),
+  (0.3, 0.08),
+  (0.3, 0.0),
+];
 
 /// The way out from a barrier at each of its points, for the lengths
 /// [segOut] (length i from point i to the next, [count] of them, the

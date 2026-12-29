@@ -8387,22 +8387,24 @@ state.
 
 ### Guardrails that break
 
-Every guardrail along a street and every bridge's parapet can break a
+Every guardrail along a street, every bridge's parapet, and every
+guardrail, concrete wall and wooden fence along a race track can break a
 section at a time, so a car can go through it and over the edge. The rails
-stay one light mesh a street (one draw call); the file says which of its
-triangles are each section's.
+stay one light mesh a street (one a track and material); the file says
+which of its triangles are each section's.
 
-**The file extras `railRuns`** (missing: no rail and no bridge):
+**The file extras `railRuns`** (missing: none of them):
 `{runs, sectionLength, kinds, pieces}`. `runs`: one for each unbroken length
 of rail along one side:
 
 | Key | What it is |
 |---|---|
-| `id`, `kind` | `guardrail` (with the bridge's parapet behind it, where there is one) or `parapet` (a bridge's wall with no rail in front) |
-| `along`, `street`, `side` | `street`, its id, and which side of the way it is laid |
+| `id`, `kind` | `guardrail` (with the bridge's parapet behind it, where there is one) or `parapet` (a bridge's wall with no rail in front); on a track `guardrail`, `concrete` or `fence` |
+| `along`, `street` or `track`, `side` | `street` or `track`, its id, and which side of the way it is laid |
 | `node` | a guardrail's mesh node, `street_rails_<street>` (a parapet's sections name their own) |
 | `solid` | the wall to give each section: `{height, thickness}`, from its line's height up and out away from the road |
 | `colour` | a guardrail's steel; tint its material and the pieces' alike for another |
+| `ring` | `true`: it goes right round a track and meets itself |
 | `count`, `sections` | how many there are, and each in order |
 
 Each of `sections` is about 4 m, from post to post (a run's last one 2 to
@@ -8413,7 +8415,7 @@ Each of `sections` is about 4 m, from post to post (a run's last one 2 to
 | `id`, `index`, `prev`, `next` | its name, its place in the run, and the sections at its `from` and `to` ends (null at the run's end) |
 | `from`, `to`, `line`, `length` | its two ends at the rail's foot (metres), the points it bends at between them (`line`, only on a curve or a crest), and how long it is straight across |
 | `yaw`, `front` | how far to turn a piece about +Y so its +x runs from `from` to `to` and its +z faces the road; the way it faces |
-| `open`, `behind`, `drop` | `open: true`: nothing solid within 4 m behind it. Else `behind` names what is (nodes, or `land` that stands higher than the road). `drop`: how far below its foot the lowest ground there is (metres) |
+| `open`, `behind`, `drop` | `open: true`: nothing solid within 4 m behind it at the car's height (what is well below the edge does not count). Else `behind` names what is (nodes, another rail's section by its `id`, or `land` that stands higher than the road). `drop`: how far below its foot the lowest ground there is (metres) |
 | `triangles` | its own triangles in its node's mesh: `[first, count]` (its indices are `first * 3` to `(first + count) * 3`). A guardrail's beam; its posts have theirs |
 | `posts` | a guardrail's posts: `{at, height, triangles, middle?}`, `at` on the ground, `middle: true` for one that is not at the section's end |
 | `parapet` | on a bridge, the wall behind it: `[{node, triangles}]`. Give the wall no collision shape of its own from `roads`: this section stands for both |
@@ -8426,7 +8428,10 @@ parapet's `section`), `show` (`[{piece, at}]`: a piece at the `section`, or
 one at each of those posts), `loose` (`[{piece, count}]`: pieces to throw)
 and `parapet: broken` (the wall behind it goes to its own `broken`).
 A guardrail goes `bent` (still holds), `torn` (a gap a car goes through),
-`gone`; a parapet goes `broken`.
+`gone`; a parapet goes `broken`. A track's concrete wall does not tear: it is
+`shifted` back in one length, then `loose`, a 2.4 tonne block to throw. A
+wooden fence goes `broken`, splintered. Tyre walls and marker posts are not in
+`railRuns`.
 
 **`pieces`**: each piece's hidden node (under `rail_pieces`, once in the
 file) and its data. One with a `length` that goes at a `section` runs along

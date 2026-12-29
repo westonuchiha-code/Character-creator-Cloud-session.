@@ -10,9 +10,14 @@ library;
 import 'dart:math' as math;
 
 import 'design.dart';
+import 'tracks.dart';
 
 /// How long a section is (metres): two of a rail's posts apart.
 const railSectionLength = 4.0;
+
+/// What breaks a section at a time: a street's guardrail and a bridge's
+/// parapet, a track's guardrail, concrete wall and wooden fence.
+const railKinds = {'guardrail', 'parapet', 'concrete', 'fence'};
 
 /// How thick a rail is (metres), as a wall to run into.
 const railThickness = 0.14;
@@ -147,6 +152,190 @@ List<ParapetSection> parapetSections(
         }
       }
       plain(hi);
+    }
+  }
+  return out;
+}
+
+/// One section of what stands along a track's side ([trackSections]):
+/// its sample lengths ([lengths]: number k is from sample k to the next,
+/// the last back to the first on a loop), its line along its foot, and
+/// the posts that are its own.
+class TrackSection {
+  TrackSection(
+    this.id,
+    this.group,
+    this.right,
+    this.style,
+    this.index,
+    this.lengths,
+    this.line,
+    this.posts,
+  );
+  final String id;
+
+  /// Its number among all of its track's (its triangles' mark).
+  final int group;
+  final bool right;
+  final TrackSide style;
+  final int index;
+  final List<int> lengths;
+  final List<(double, double, double)> line;
+
+  /// Each post's length and how far along that it stands (0 to 1).
+  final List<(int, double)> posts;
+
+  /// Its middle, level.
+  (double, double) get middle =>
+      ((line.first.$1 + line.last.$1) / 2, (line.first.$3 + line.last.$3) / 2);
+}
+
+/// A run of one style along a track's side: its sections, and whether it
+/// goes right round and meets itself.
+typedef TrackRun = ({List<TrackSection> sections, bool ring});
+
+/// How far apart a style's posts stand (metres; null: it has none).
+double? trackPostGap(TrackSide? style) => switch (style) {
+  TrackSide.guardrail => 2,
+  TrackSide.fence => 2.4,
+  TrackSide.posts => 10,
+  _ => null,
+};
+
+/// The point at sample [i] of [l] a barrier's middle stands on.
+(double, double, double) trackBarrierFoot(
+  TrackLine l,
+  int i, {
+  required bool right,
+}) {
+  final q = l.samples[i % l.samples.length];
+  return q.at((q.width / 2 + trackBarrierOut) * (right ? 1 : -1));
+}
+
+/// What stands along each length between [l]'s samples on one side
+/// (none: a gap; null: the two samples are one place, as a loop's last
+/// and first are).
+List<TrackSide?> trackLengthSides(TrackLine l, {required bool right}) {
+  final n = l.samples.length;
+  return [
+    for (var i = 0; i < n - 1 + (l.joined ? 1 : 0); i++)
+      () {
+        final a = l.samples[i], b = l.samples[(i + 1) % n];
+        if (a.gap || b.gap) return TrackSide.none;
+        final p = trackBarrierFoot(l, i, right: right);
+        final q = trackBarrierFoot(l, i + 1, right: right);
+        final dx = q.$1 - p.$1, dz = q.$3 - p.$3;
+        if (math.sqrt(dx * dx + dz * dz) < 1e-6) return null;
+        return l.sideAt(a.piece, right: right);
+      }(),
+  ];
+}
+
+/// How far round the track each post along [l]'s side stands, by length.
+List<List<double>> trackPosts(TrackLine l, {required bool right}) {
+  final sides = trackLengthSides(l, right: right);
+  final out = <List<double>>[];
+  var next = 0.0;
+  for (final (i, style) in sides.indexed) {
+    final mine = <double>[];
+    out.add(mine);
+    final gap = trackPostGap(style);
+    if (gap == null) continue;
+    final a = l.samples[i], b = l.samples[(i + 1) % l.samples.length];
+    final to = b.s + (b.s < a.s ? l.length : 0);
+    while (next <= to) {
+      if (next >= a.s) mine.add(next);
+      next += gap;
+    }
+  }
+  return out;
+}
+
+/// What stands along [l]'s sides (marker posts apart) in sections about
+/// [railSectionLength] long, cut where its samples are, run by run.
+List<TrackRun> trackSections(TrackLine l) {
+  final out = <TrackRun>[];
+  var group = 0;
+  for (final right in const [false, true]) {
+    final sides = trackLengthSides(l, right: right);
+    final posts = trackPosts(l, right: right);
+    // (Each run's lengths; one over the start line is one run.)
+    final runs = <List<int>>[];
+    TrackSide? before;
+    for (final (i, style) in sides.indexed) {
+      if (style == null) continue;
+      if (style.solid) {
+        if (before == style) {
+          runs.last.add(i);
+        } else {
+          runs.add([i]);
+        }
+      }
+      before = style;
+    }
+    var ring = false;
+    if (l.joined && runs.isNotEmpty) {
+      final a = runs.first, b = runs.last;
+      if (a.first == sides.indexWhere((s) => s != null) &&
+          b.last == sides.lastIndexWhere((s) => s != null) &&
+          sides[a.first] == sides[b.last]) {
+        if (runs.length == 1) {
+          ring = true;
+        } else {
+          runs
+            ..removeLast()
+            ..[0] = [...b, ...a];
+        }
+      }
+    }
+    for (final (n, run) in runs.indexed) {
+      final along = <double>[0];
+      for (final i in run) {
+        final p = trackBarrierFoot(l, i, right: right);
+        final q = trackBarrierFoot(l, i + 1, right: right);
+        final dx = q.$1 - p.$1, dz = q.$3 - p.$3;
+        along.add(along.last + math.sqrt(dx * dx + dz * dz));
+      }
+      final count = math.max(1, (along.last / railSectionLength).round());
+      final name = '${l.track.id}_${right ? 'right' : 'left'}_$n';
+      final sections = <TrackSection>[];
+      var from = 0;
+      for (var k = 0; k < count && from < run.length; k++) {
+        final want = along.last * (k + 1) / count;
+        var to = from + 1;
+        while (to < run.length &&
+            (k == count - 1 ||
+                (along[to + 1] - want).abs() < (along[to] - want).abs())) {
+          to++;
+        }
+        final mine = run.sublist(from, to);
+        sections.add(
+          TrackSection(
+            '${name}_${sections.length}',
+            group++,
+            right,
+            sides[run.first]!,
+            sections.length,
+            mine,
+            [
+              for (final i in mine) trackBarrierFoot(l, i, right: right),
+              trackBarrierFoot(l, mine.last + 1, right: right),
+            ],
+            [
+              for (final i in mine)
+                for (final s in posts[i])
+                  () {
+                    final a = l.samples[i].s;
+                    var b = l.samples[(i + 1) % l.samples.length].s;
+                    if (b < a) b += l.length;
+                    return (i, (s - a) / math.max(1e-9, b - a));
+                  }(),
+            ],
+          ),
+        );
+        from = to;
+      }
+      out.add((sections: sections, ring: ring && sections.length > 1));
     }
   }
   return out;

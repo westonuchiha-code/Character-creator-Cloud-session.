@@ -2548,6 +2548,10 @@ Categories: **Room, Terrain, Openings, Objects, Buildings, Surroundings, Place, 
     (guardrail, concrete wall, tyre wall, wooden fence, marker posts or
     none), **Edge lines**, **Chevron boards on the curves** (on each
     curve's outside, facing the cars coming, pointing the way it turns).
+    In a game the guardrails, concrete walls and wooden fences break a
+    piece at a time, as a road's guardrails do: the exported file has
+    every piece and what is left of it (a concrete wall is pushed back,
+    then knocked loose).
   - **Start/finish gantry** over the start line (5 m clear, taller than
     every car) with a **Banner**: Racing stripes, Chequered, Sunburst or
     Zigzag (our own patterns, no words).

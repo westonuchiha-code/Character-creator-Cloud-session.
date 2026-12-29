@@ -640,7 +640,7 @@ RoomModel _builtModel(
   }
 
   // (What a broken guardrail or parapet leaves: pieces, hidden.)
-  if (d.outdoor && d.streets.isNotEmpty) {
+  if (d.outdoor && (d.streets.isNotEmpty || d.tracks.isNotEmpty)) {
     if (_railPieces(d, root.children) case final p?) root.children.add(p);
   }
 

@@ -359,7 +359,10 @@ class _World {
         final byTile = <int, List<RoomPart>>{};
         for (final c in p.children) {
           if (!c.visible || c.stub) continue;
-          _cut(c).forEach((tile, part) => (byTile[tile] ??= []).add(part));
+          final tags = MeshTags.on(c.mesh);
+          (tags == null ? _cut(c) : _cutTagged(c, tags)).forEach(
+            (tile, part) => (byTile[tile] ??= []).add(part),
+          );
         }
         byTile.forEach(
           (tile, parts) => _parts[tile].add((order, _copy(p, kids: parts))),

@@ -86,6 +86,9 @@ List<String> _check(Uint8List glb, Map rails) {
       final (fx, _, fz) = _p(s['front']);
       expect(fx, closeTo(math.sin(yaw), 1e-3));
       expect(fz, closeTo(math.cos(yaw), 1e-3));
+      // (A curve's mitres reach a little past its ends, more where a
+      // track's wall is thick and its curve tight.)
+      final slack = run['along'] == 'track' ? 0.3 : 0.12;
       void own(String node, Object? range, double lo, double hi) {
         final [first, count] = (range! as List).cast<int>();
         expect(count, greaterThan(0));
@@ -95,7 +98,7 @@ List<String> _check(Uint8List glb, Map rails) {
           for (final (x, y, z) in mesh[t]) {
             final along = (x - ax) * ux + (z - az) * uz;
             final off = (x - ax) * fx + (z - az) * fz;
-            expect(along, inInclusiveRange(lo - 0.12, hi + 0.12));
+            expect(along, inInclusiveRange(lo - slack, hi + slack));
             expect(off.abs(), lessThan(1.1));
             expect(y, greaterThan(math.min(ay, by) - 12));
           }
@@ -106,7 +109,7 @@ List<String> _check(Uint8List glb, Map rails) {
         own(s['node'] as String, s['triangles'], 0, l);
       } else {
         own(run['node'] as String, s['triangles'], 0, l);
-        for (final p in (s['posts'] as List).cast<Map>()) {
+        for (final p in (s['posts'] as List? ?? const []).cast<Map>()) {
           final (px, _, pz) = _p(p['at']);
           final at = (px - ax) * ux + (pz - az) * uz;
           own(run['node'] as String, p['triangles'], at, at);
@@ -119,7 +122,10 @@ List<String> _check(Uint8List glb, Map rails) {
   }
   // (Nothing of a rail that is no section's.)
   for (final e in taken.entries) {
-    if (!e.key.startsWith('street_rails_')) continue;
+    if (!e.key.startsWith('street_rails_') &&
+        !e.key.endsWith('barriers_tex_np_concrete')) {
+      continue;
+    }
     expect(e.value.length, meshes[e.key]!.length, reason: e.key);
   }
   expect(ids.toSet().length, ids.length);
@@ -143,13 +149,108 @@ RoomDesign _bridge() {
   );
 }
 
+/// The sample circuit with a wooden fence and concrete walls in turn
+/// outside, nothing along one piece, and one guardrail all the way round
+/// its inside.
+RoomDesign _track() {
+  final d = roomSamples.firstWhere((d) => d.tracks.isNotEmpty);
+  final t = d.tracks.first;
+  return d.copyWith(
+    tracks: [
+      t.copyWith(
+        left: TrackSide.guardrail,
+        right: TrackSide.fence,
+        pieces: [
+          for (final (i, p) in t.pieces.indexed)
+            TrackPiece.fromJson({
+              ...p.toJson()
+                ..remove('left')
+                ..remove('right'),
+              if (i.isOdd) 'right': 'concrete',
+              if (i == 2) 'right': 'none',
+              // (No jump: a rail can go right round.)
+              if (p.kind == TrackPieceKind.jump) 'kind': 'straight',
+            })!,
+        ],
+      ),
+    ],
+  );
+}
+
 void main() {
+  test('a track: its rails, walls and fences in sections, right round', () {
+    final d = _track();
+    final glb = exportRoomGlb(d, look: FacetLook.clean);
+    final x = glbJson(glb)['extras'] as Map;
+    final rails = x['railRuns'] as Map;
+    _check(glb, rails);
+    expect(
+      (rails['kinds'] as Map).keys,
+      containsAll(['guardrail', 'concrete', 'fence']),
+    );
+    final id = d.tracks.first.id;
+    final runs = [
+      for (final r in (rails['runs'] as List).cast<Map>())
+        if (r['track'] == id) r,
+    ];
+    // Its inside rail goes right round: every section has one each side.
+    final inside = runs.where((r) => r['side'] == 'left').toList();
+    expect(inside, hasLength(1));
+    expect(inside.single['ring'], isTrue);
+    for (final s in (inside.single['sections'] as List).cast<Map>()) {
+      expect(s['next'], isNotNull);
+      expect(s['prev'], isNotNull);
+    }
+    // Where one style stops the next one starts: no hole to slip through.
+    final outside = [
+      for (final b
+          in (((x['tracks'] as List).first as Map)['barriers'] as List)
+              .cast<Map>())
+        if (b['side'] == 'right') b,
+    ];
+    var met = 0;
+    for (var k = 0; k + 1 < outside.length; k++) {
+      if (outside[k]['to'] != outside[k + 1]['from']) continue;
+      met++;
+      expect(
+        (outside[k + 1]['points'] as List).first,
+        (outside[k]['points'] as List).last,
+      );
+    }
+    expect(met, greaterThan(5));
+    // Each side's sections are as long as its barriers' lines.
+    double line(List<(double, double, double)> p) =>
+        [for (var k = 0; k + 1 < p.length; k++) _apart(p[k], p[k + 1])]
+            .fold(0, (a, b) => a + b);
+    for (final side in const ['left', 'right']) {
+      final want = [
+        for (final b
+            in (((x['tracks'] as List).first as Map)['barriers'] as List)
+                .cast<Map>())
+          if (b['side'] == side && b['style'] != 'posts')
+            line([for (final p in b['points'] as List) _p(p)]),
+      ].fold(0.0, (a, b) => a + b);
+      final got = [
+        for (final r in runs)
+          if (r['side'] == side)
+            for (final s in (r['sections'] as List).cast<Map>())
+              line([
+                _p(s['from']),
+                for (final p in s['line'] as List? ?? const []) _p(p),
+                _p(s['to']),
+              ]),
+      ].fold(0.0, (a, b) => a + b);
+      expect(got, closeTo(want, want * 0.03), reason: side);
+    }
+  }, timeout: const Timeout(Duration(minutes: 3)));
+
   test('every guardrail and parapet in sections, its triangles its own', () {
     for (final look in [FacetLook.ps1, FacetLook.clean]) {
       for (final d in [
         roomSamples.firstWhere((d) => d.name == 'Town streets'),
         roomSamples.firstWhere((d) => d.name == 'Interchange'),
         _bridge(),
+        _track(),
       ]) {
         final glb = exportRoomGlb(d, look: look);
         final j = glbJson(glb);
@@ -167,6 +268,7 @@ void main() {
               expect(_apart(_p(s['to']), _p(n['from'])), lessThan(0.002));
             }
             expect(s['length'] as num, lessThan(6.01));
+            expect(s['drop'] as num, greaterThanOrEqualTo(0));
             expect(s['open'], s['behind'] == null);
           }
         }
@@ -229,43 +331,45 @@ void main() {
     expect(onBridge.any((s) => (s['drop'] as num) > 4), isTrue);
   }, timeout: const Timeout(Duration(minutes: 3)));
 
-  test('in a world every section is whole in one tile', () {
-    final d = _bridge();
-    final one =
-        (glbJson(exportRoomGlb(d, look: FacetLook.clean))['extras']
-                as Map)['railRuns']
-            as Map;
-    final want = [
-      for (final r in (one['runs'] as List).cast<Map>())
-        for (final s in (r['sections'] as List).cast<Map>()) s['id'],
-    ];
-    final w = WorldFiles(d, tileSize: 32, look: FacetLook.clean);
-    final got = <String>[];
-    var crossing = 0;
-    for (final t in (w.map['tiles'] as List).cast<Map>()) {
-      final glb = w.files[t['file']]!;
-      final rails = (glbJson(glb)['extras'] as Map)['railRuns'] as Map?;
-      if (rails == null) continue;
-      got.addAll(_check(glb, rails));
-      for (final r in (rails['runs'] as List).cast<Map>()) {
-        for (final s in (r['sections'] as List).cast<Map>()) {
-          for (final p in [_p(s['from']), _p(s['to'])]) {
-            if (p.$1.abs() > 16.01 || p.$3.abs() > 16.01) crossing++;
+  for (final (name, make) in [('streets', _bridge), ('a track', _track)]) {
+    test('in a world every section is whole in one tile: $name', () {
+      final d = make();
+      final one =
+          (glbJson(exportRoomGlb(d, look: FacetLook.clean))['extras']
+                  as Map)['railRuns']
+              as Map;
+      final want = [
+        for (final r in (one['runs'] as List).cast<Map>())
+          for (final s in (r['sections'] as List).cast<Map>()) s['id'],
+      ];
+      final w = WorldFiles(d, tileSize: 32, look: FacetLook.clean);
+      final got = <String>[];
+      var crossing = 0;
+      for (final t in (w.map['tiles'] as List).cast<Map>()) {
+        final glb = w.files[t['file']]!;
+        final rails = (glbJson(glb)['extras'] as Map)['railRuns'] as Map?;
+        if (rails == null) continue;
+        got.addAll(_check(glb, rails));
+        for (final r in (rails['runs'] as List).cast<Map>()) {
+          for (final s in (r['sections'] as List).cast<Map>()) {
+            for (final p in [_p(s['from']), _p(s['to'])]) {
+              if (p.$1.abs() > 16.01 || p.$3.abs() > 16.01) crossing++;
+            }
           }
         }
       }
-    }
-    expect(got.toSet(), want.toSet());
-    expect(got.length, want.length);
-    expect(crossing, greaterThan(0), reason: 'none crosses an edge');
-    final map = w.map['railRuns'] as Map;
-    expect((map['runs'] as List).length, (one['runs'] as List).length);
-    expect(map['kinds'], one['kinds']);
-    expect(map['pieces'], one['pieces']);
-    final pieces = glbJson(w.files['pieces.glb']!);
-    expect(
-      (pieces['nodes'] as List).map((n) => (n as Map)['name']),
-      containsAll((map['pieces'] as Map).keys),
-    );
-  }, timeout: const Timeout(Duration(minutes: 4)));
+      expect(got.toSet(), want.toSet());
+      expect(got.length, want.length);
+      expect(crossing, greaterThan(0), reason: 'none crosses an edge');
+      final map = w.map['railRuns'] as Map;
+      expect((map['runs'] as List).length, (one['runs'] as List).length);
+      expect(map['kinds'], one['kinds']);
+      expect(map['pieces'], one['pieces']);
+      final pieces = glbJson(w.files['pieces.glb']!);
+      expect(
+        (pieces['nodes'] as List).map((n) => (n as Map)['name']),
+        containsAll((map['pieces'] as Map).keys),
+      );
+    }, timeout: const Timeout(Duration(minutes: 4)));
+  }
 }
