@@ -11,12 +11,15 @@
 // where it is after, the hand keeping its place and its turn; only where
 // that does not do it is the arm itself eased. Nothing is taken that puts
 // the arm deeper in the body than it was, and what is fast on purpose (a
-// throw's release, a dancer's pop) stays fast.
+// throw's release, a dancer's pop) stays fast. A hand that has hold of
+// something (hand_place.dart's [handHolds]: the second hand on a staff)
+// stays on it: its elbow is led across, its grip never.
 import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:engine3d/engine3d.dart';
 
+import 'hand_place.dart' show HandHold, handHolds;
 import 'moves.dart' show restPose;
 import 'rig.dart';
 import 'spacing.dart';
@@ -211,6 +214,37 @@ void _steady(
     return step;
   }
 
+  // What the hand has hold of at [t] (between two keys that both hold,
+  // too), if anything.
+  final holds = handHolds[clip]?[side] ?? const <HandHold>[];
+  HandHold? holdAt(double t) {
+    for (final (i, h) in holds.indexed) {
+      if ((h.t - t).abs() < 1e-3) return h;
+      if (i > 0 &&
+          h.t > t &&
+          holds[i - 1].t < t &&
+          h.t - holds[i - 1].t < 0.05) {
+        return t - holds[i - 1].t < h.t - t ? holds[i - 1] : h;
+      }
+    }
+    return null;
+  }
+
+  // How much of a turn of the fore arm in the frame up to [t] is the elbow
+  // opening or closing between a shoulder and a hold that are where they
+  // are (degrees): that is the pace of the thing held (a staff brought
+  // down), not an arm thrown about.
+  double byHold(double t) {
+    if (holdAt(t) == null || holdAt(t - 1 / 30) == null) return 0;
+    double bend(double x) {
+      final hand = handAt(x), elbow = handAt(x, 1), top = handAt(x, 0);
+      final a = (top - elbow).normalized(), b = (hand - elbow).normalized();
+      return math.acos(a.dot(b).clamp(-1.0, 1.0)) * 180 / math.pi;
+    }
+
+    return (bend(t) - bend(t - 1 / 30)).abs();
+  }
+
   /// Where any of the arm's joints jumps, over the limits of [armJumps], or
   /// the hand does (joint 3, in millimetres), in the frames an export
   /// writes ([half]: in those halfway between them) from [lo] to [hi];
@@ -256,7 +290,8 @@ void _steady(
               spike: strict ? 20 : 25,
               snap: strict ? 36 : 45,
             ))
-              (t: times[i], joint: k, by: _between(q[i - 1], q[i])),
+              if (k != 1 || byHold(times[i]) < _between(q[i - 1], q[i]) * 0.8)
+                (t: times[i], joint: k, by: _between(q[i - 1], q[i])),
       ].where((j) => j.t >= lo && j.t <= hi).toList()
       ..sort((a, b) => a.t.compareTo(b.t));
   }
@@ -283,6 +318,13 @@ void _steady(
           )..normalize(),
       ],
     );
+  }
+
+  // The grip in the world, and the way what it holds runs, at [t].
+  (Vector3, Vector3) gripAt(double t, HandHold h) {
+    final p = look(end(t));
+    // (the hand's place and turn: a closed mitt's own scale is not in it)
+    return (p.wrist + p.world[2].rotated(h.at), p.world[2].rotated(h.along));
   }
 
   double deepAt(double t) {
@@ -418,7 +460,17 @@ void _steady(
         for (final m in marks)
           if (m > a && m < b) (m, handAt(m)),
       ];
+      // What the hand has hold of, it keeps hold of.
+      final grips = [
+        for (final x in times)
+          if (holdAt(x) case final h?) (x, h, gripAt(x, h)),
+      ];
       bool good() {
+        for (final (x, h, was) in grips) {
+          final now = gripAt(x, h);
+          if ((now.$1 - was.$1).length > 0.003 * size) return false;
+          if (now.$2.dot(was.$2) < 0.996) return false;
+        }
         for (final half in const [false, true]) {
           for (final j in near(half)) {
             final was = had[half ? 1 : 0].any(

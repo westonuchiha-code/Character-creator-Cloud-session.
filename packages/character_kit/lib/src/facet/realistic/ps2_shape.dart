@@ -111,6 +111,11 @@ class PSheet {
   /// Squares left out (where an arm leaves the trunk).
   bool Function(int i, int j)? hole;
 
+  /// What is drawn of its triangles (numbers into [ids], three a triangle)
+  /// where some are out of sight or lie in one plane; each corner keeps the
+  /// normal that all of them give it.
+  List<int> Function(List<int> tris)? thin;
+
   /// Rows the triangles run straight past, from the row over each to the
   /// one under it: they are out of sight under a skirt.
   Set<int> joined = const {};
@@ -1870,14 +1875,15 @@ class Ps2Model {
     PRect box = const PRect(0, 0, PAtlas.size, PAtlas.size, 0),
     bool whole = false,
   }) {
-    final tris = triangles(s, at, whole: whole);
+    final all = triangles(s, at, whole: whole);
+    final tris = s.thin?.call(all) ?? all;
     // (A triangle's first corner is its square's.)
     final use = [
       for (var t = 0; t < tris.length; t += 3)
         if (keep?.call(tris[t] ~/ s.cols, tris[t] % s.cols) ?? true)
           for (var k = 0; k < 3; k++) tris[t + k],
     ];
-    final used = keep == null && (whole || s.joined.isEmpty)
+    final used = keep == null && s.thin == null && (whole || s.joined.isEmpty)
         ? null
         : use.toSet();
     final to = <int, int>{};

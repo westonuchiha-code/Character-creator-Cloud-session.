@@ -667,6 +667,34 @@ bool clearWand(
   return moved;
 }
 
+/// Where a hand has hold of something in a clip, [placeHands] put it there
+/// and nothing after may take it off ([steadyArms]): at [t] seconds, the
+/// middle of its grip ([at]) and the way what it holds runs ([along]), both
+/// in the hand's own frame. The hand may be turned round it, not moved.
+typedef HandHold = ({double t, Vector3 at, Vector3 along});
+
+/// For each clip, the holds of each hand (`L`, `R`), in time order.
+final handHolds = Expando<Map<String, List<HandHold>>>();
+
+/// Notes that [arm]'s hand, as [clip] has it at [t], holds something that
+/// runs [along] (the world) through [grip] (the hand's own frame).
+void _holdsOn(
+  Node root,
+  AnimationClip clip,
+  _Arm arm,
+  double t,
+  Vector3 grip,
+  Vector3 along,
+) {
+  final hand = _turn(_worlds(root)[arm.hand.name]!);
+  final sides = handHolds[clip] ??= {};
+  (sides[arm.side] ??= []).add((
+    t: t,
+    at: grip.clone(),
+    along: _rot(hand.conjugated(), along.normalized()),
+  ));
+}
+
 /// Solves the arms of move [id], if it is one whose hands are placed, in
 /// every one of the [count] keys of [clip] for the figure under [root].
 /// [toRest] stands the figure as it was made.
@@ -1858,6 +1886,11 @@ void _brush(
       (offR, offL) = put(at, 1);
     }
     if (p.by >= 1) {
+      // (a staff in both hands: each stays on it)
+      if (two) {
+        _holdsOn(root, clip, left, t, gripL, a);
+        _holdsOn(root, clip, right, t, brush.grip, a);
+      }
       if (offR.length > solved.rightOff) {
         solved
           ..rightOff = offR.length
@@ -2061,6 +2094,14 @@ void _gun(
           settled((from: l.to, to: l.to, u: 1)) * l.u;
     }
     final (offR, offL) = put(at, l);
+    // (Each hand stays on the gun: the right one's grip, and the left
+    // one's wherever on it it is.)
+    _holdsOn(root, clip, right, t, gun.grip, _rot(turn, Vector3(0, 0, 1)));
+    if (free &&
+        still &&
+        (l == null || (l.u <= 0 ? l.from : l.to).onBody == null)) {
+      _holdsOn(root, clip, left, t, gripL, axis);
+    }
     solved
       ..rightOff = math.max(solved.rightOff, offR.length)
       ..leftOff = math.max(

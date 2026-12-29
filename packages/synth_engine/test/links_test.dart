@@ -105,6 +105,9 @@ void main() {
           'mix.sub': 0.3, 'mix.noise': 0.3, 'mix.ring': 0.3, 'mix.cross': 0.2,
           'fm.level': 0.4, 'fm.feedback': 0.3, 'fm.lfo': 0.3, 'fm.wiring': 0,
           'morph.level': 0.4, 'morph.wave': 1, 'morph.place': 0.3,
+          'string.level': 0.4, 'string.air': 0.3, 'string.body': 0.4, //
+          'blow.level': 0.4, 'blow.air': 0.3, 'blow.body': 0.4, //
+          'string.stiff': 0.4, 'string.velocity': 0.4,
           'morph.menv': 0.3, 'morph.lfo': 0.3, 'morph.velocity': 0.3,
           for (var i = 1; i < 7; i++) ...{
             'op$i.level': 0.5, 'op$i.ratio': 2, 'op$i.velocity': 0.4, //
@@ -123,7 +126,8 @@ void main() {
             '$l.rate': 5, '$l.fade': 0.1, '$l.pitch': 0.5, '$l.filter': 0.5, //
             '$l.width': 0.2, '$l.level': 0.3, '$l.pan': 0.3,
           },
-          'rec.level': 0.4, 'rec.copies': 2,
+          'rec.level': 0.4, 'rec.copies': 2, //
+          'grain.level': 0.4, 'grain.back': 0.4, 'grain.scatter': 2,
           'dirt.drive': 6, 'eq.low': 3, 'eq.mid': 3, 'eq.high': 3,
           'ensemble.mix': 0.3, 'phaser.mix': 0.3, 'echo.mix': 0.3,
           'echo.time': 0.05, 'room.mix': 0.3, 'room.time': 0.5,

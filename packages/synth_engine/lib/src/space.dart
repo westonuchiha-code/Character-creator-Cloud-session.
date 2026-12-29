@@ -49,6 +49,10 @@ class Dirt {
   double _xl = 0, _xr = 0, _al = math.ln2, _ar = math.ln2, _tl = 0, _tr = 0;
   double _pre = 1, _post = 1, _mix = 0;
 
+  /// A lopsided wave comes out of the ceiling off its middle; this is how
+  /// far, and it is taken away again.
+  double _offL = 0, _offR = 0;
+
   /// The area under tanh.
   static double _area(double x) {
     final a = x.abs();
@@ -77,7 +81,7 @@ class Dirt {
     // It comes in over the first 3 dB, so turning it on is not a jump.
     final mix = (db / 3).clamp(0.0, 1.0);
     if (mix <= 0 && _mix <= 0) {
-      _xl = _xr = _tl = _tr = 0;
+      _xl = _xr = _tl = _tr = _offL = _offR = 0;
       _al = _ar = _area(0);
       return;
     }
@@ -89,6 +93,7 @@ class Dirt {
     }
     final dp = (pre - _pre) / n, dq = (post - _post) / n, dm = (mix - _mix) / n;
     final a = 1 - math.exp(-2 * math.pi * tone / rate);
+    final slow = 2 * math.pi * 3 / rate;
     for (var i = 0; i < n; i++) {
       _pre += dp;
       _post += dq;
@@ -101,8 +106,11 @@ class Dirt {
       _xr = xr;
       _al = al;
       _ar = ar;
-      l[i] += (_tl * _post - l[i]) * _mix;
-      r[i] += (_tr * _post - r[i]) * _mix;
+      final wl = _tl * _post, wr = _tr * _post;
+      _offL += (wl - _offL) * slow;
+      _offR += (wr - _offR) * slow;
+      l[i] += (wl - _offL - l[i]) * _mix;
+      r[i] += (wr - _offR - r[i]) * _mix;
     }
     _pre = pre;
     _post = post;

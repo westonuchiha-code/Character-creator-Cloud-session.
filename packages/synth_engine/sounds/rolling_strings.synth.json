@@ -1,0 +1,25 @@
+{
+  "format": "synth-sound/1",
+  "name": "Rolling strings",
+  "about": "One chord held, the strings run by themselves",
+  "kind": "Patterns",
+  "voice": {"volume": -4.4},
+  "osc1": {"level": 0},
+  "string": {"level": 0.8, "ring": 3, "bright": 0.6, "hard": 0.5, "place": 0.15, "body": 0.55, "scratch": 0.15},
+  "tempo": {"bpm": 104},
+  "arp": {"mode": "up", "length": "1/16", "octaves": 2, "gate": 0.8},
+  "echo": {"mix": 0.25, "sync": "1/8d", "feedback": 0.4},
+  "room": {"mix": 0.2, "time": 2},
+  "amp": {"attack": 0.001, "sustain": 1, "release": 0.5},
+  "filter": {"type": "smooth_low", "cutoff": 16000, "keys": 0},
+  "links": [
+    {"from": "padx", "to": "string.hard", "by": 0.45},
+    {"from": "pady", "to": "room.mix", "by": 0.4}
+  ],
+  "play": [
+    {"note": "A2", "at": 0, "for": 4, "velocity": 0.85},
+    {"note": "C3", "at": 0, "for": 4, "velocity": 0.85},
+    {"note": "E3", "at": 0, "for": 4, "velocity": 0.85},
+    {"note": "G3", "at": 0, "for": 4, "velocity": 0.85}
+  ]
+}

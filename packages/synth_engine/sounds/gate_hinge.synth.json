@@ -1,0 +1,22 @@
+{
+  "format": "synth-sound/1",
+  "name": "Dry hinge",
+  "about": "A door that wants oil",
+  "kind": "Game effects",
+  "voice": {"volume": -8.3},
+  "osc1": {"level": 0},
+  "blow": {"level": 0.8, "kind": "bow", "push": 0.9, "place": 0.05, "bright": 0.7, "air": 0.5, "body": 0.9, "size": 0.8, "start": 0.05},
+  "lfo1": {"shape": "wander", "rate": 6},
+  "menv": {"attack": 0.7, "decay": 0.5, "pitch": 9},
+  "amp": {"attack": 0.004, "sustain": 1, "release": 0.1},
+  "filter": {"type": "smooth_low", "keys": 0, "envelope": 0, "cutoff": 16000},
+  "links": [
+    {"from": "lfo1", "to": "voice.tune", "by": 0.18},
+    {"from": "lfo1", "to": "blow.push", "by": 0.5},
+    {"from": "padx", "to": "blow.push", "by": 0.3},
+    {"from": "pady", "to": "blow.place", "by": 0.3}
+  ],
+  "play": [
+    {"note": "G2", "at": 0, "for": 1.2, "velocity": 1}
+  ]
+}

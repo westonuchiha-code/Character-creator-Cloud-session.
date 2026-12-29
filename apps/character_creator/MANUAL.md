@@ -2232,6 +2232,16 @@ Each family has its own categories:
     sticks to walls. The pin, lever, plate and light are separate pieces a
     game can move. (A round grenade with a pin and a sea mine are under
     Spike balls.)
+  - **Pickups:** things to walk over and grab in a first person game.
+    Health: a canister with a lit heart (a little) and a big case (a
+    lot). Armor: a helmet, a chest plate and a vest, from a little to a
+    lot. Ammo: a bag with something for every gun. Power-ups: a
+    four-finger ring (hits harder), a winged high-top (faster),
+    wraparound shades (unseen) and a shield medallion (nothing hurts).
+    Each one's light is a piece of its own. The first-aid kits,
+    bandages, magazines and ammunition boxes of the other families tell a
+    game they are pickups too. How much each gives, whether it floats,
+    turns or comes back is the game's.
   - Every plain item also exports a **suggestion** a game may ignore: what
     it is for (use, material, valuable, equip, key item), how rare (1 to
     5) and which monsters might drop it. Prices and effects are the

@@ -1,0 +1,35 @@
+{
+  "format": "synth-sound/1",
+  "name": "Tall harp",
+  "about": "Long soft strings, one after another",
+  "kind": "Pluck",
+  "voice": {"volume": -6.0},
+  "osc1": {"level": 0},
+  "string": {"level": 0.8, "ring": 6, "bright": 0.5, "hard": 0.4, "place": 0.35, "body": 0.4, "size": 1.6},
+  "room": {"mix": 0.3, "time": 2.6},
+  "amp": {"attack": 0.001, "sustain": 1, "release": 1.6},
+  "filter": {"type": "smooth_low", "cutoff": 16000, "keys": 0},
+  "links": [
+    {"from": "padx", "to": "string.hard", "by": 0.45},
+    {"from": "pady", "to": "room.mix", "by": 0.4}
+  ],
+  "play": [
+    {"note": "C3", "at": 0, "for": 0.5, "velocity": 0.7},
+    {"note": "G3", "at": 0.12, "for": 0.5, "velocity": 0.7},
+    {"note": "C4", "at": 0.24, "for": 0.5, "velocity": 0.7},
+    {"note": "D4", "at": 0.36, "for": 0.5, "velocity": 0.7},
+    {"note": "E4", "at": 0.48, "for": 0.5, "velocity": 0.7},
+    {"note": "G4", "at": 0.6, "for": 0.5, "velocity": 0.7},
+    {"note": "B4", "at": 0.72, "for": 0.5, "velocity": 0.7},
+    {"note": "D5", "at": 0.84, "for": 0.5, "velocity": 0.7},
+    {"note": "G5", "at": 0.96, "for": 0.5, "velocity": 0.7},
+    {"note": "A5", "at": 1.4, "for": 0.6, "velocity": 0.75},
+    {"note": "E5", "at": 1.52, "for": 0.6, "velocity": 0.75},
+    {"note": "C5", "at": 1.64, "for": 0.6, "velocity": 0.75},
+    {"note": "A4", "at": 1.76, "for": 0.6, "velocity": 0.75},
+    {"note": "E4", "at": 1.88, "for": 0.6, "velocity": 0.75},
+    {"note": "C4", "at": 2, "for": 0.6, "velocity": 0.75},
+    {"note": "A3", "at": 2.12, "for": 0.6, "velocity": 0.75},
+    {"note": "F3", "at": 2.24, "for": 0.6, "velocity": 0.75}
+  ]
+}

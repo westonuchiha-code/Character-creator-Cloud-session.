@@ -1,0 +1,36 @@
+{
+  "format": "synth-sound/1",
+  "name": "Barn dance",
+  "about": "Quick bow, rough strings, boots on wood",
+  "kind": "Strings",
+  "voice": {"volume": 1.6, "notes": 2},
+  "osc1": {"level": 0},
+  "blow": {"level": 0.8, "kind": "bow", "push": 0.62, "place": 0.1, "bright": 0.75, "air": 0.3, "body": 0.75, "size": 0.6, "start": 0.02},
+  "amp": {"attack": 0.004, "sustain": 1, "release": 0.05},
+  "filter": {"type": "smooth_low", "keys": 0, "envelope": 0, "cutoff": 16000},
+  "links": [
+    {"from": "finger", "to": "blow.push", "by": 0.35},
+    {"from": "wheel", "to": "blow.push", "by": 0.35},
+    {"from": "padx", "to": "blow.push", "by": 0.3},
+    {"from": "pady", "to": "blow.place", "by": 0.3}
+  ],
+  "play": [
+    {"note": "D5", "at": 0, "for": 0.136, "velocity": 0.9},
+    {"note": "F#5", "at": 0.14, "for": 0.136, "velocity": 0.8},
+    {"note": "A5", "at": 0.28, "for": 0.136, "velocity": 0.8},
+    {"note": "F#5", "at": 0.42, "for": 0.136, "velocity": 0.8},
+    {"note": "D5", "at": 0.56, "for": 0.136, "velocity": 0.9},
+    {"note": "F#5", "at": 0.7, "for": 0.136, "velocity": 0.8},
+    {"note": "A5", "at": 0.84, "for": 0.136, "velocity": 0.8},
+    {"note": "F#5", "at": 0.98, "for": 0.136, "velocity": 0.8},
+    {"note": "E5", "at": 1.12, "for": 0.136, "velocity": 0.9},
+    {"note": "G5", "at": 1.26, "for": 0.136, "velocity": 0.8},
+    {"note": "B5", "at": 1.4, "for": 0.136, "velocity": 0.8},
+    {"note": "G5", "at": 1.54, "for": 0.136, "velocity": 0.8},
+    {"note": "E5", "at": 1.68, "for": 0.136, "velocity": 0.8},
+    {"note": "C#5", "at": 1.82, "for": 0.136, "velocity": 0.8},
+    {"note": "A4", "at": 1.96, "for": 0.136, "velocity": 0.8},
+    {"note": "C#5", "at": 2.1, "for": 0.136, "velocity": 0.8},
+    {"note": "D5", "at": 2.24, "for": 0.679, "velocity": 1}
+  ]
+}

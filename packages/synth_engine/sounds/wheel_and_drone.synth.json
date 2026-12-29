@@ -1,0 +1,33 @@
+{
+  "format": "synth-sound/1",
+  "name": "Crank and drone",
+  "about": "A wheel rubs the strings, two of them never change",
+  "kind": "Strings",
+  "voice": {"volume": -5.3, "unison": 2, "detune": 5},
+  "osc1": {"level": 0},
+  "blow": {"level": 0.8, "kind": "bow", "push": 0.6, "place": 0.09, "bright": 0.78, "air": 0.3, "body": 0.6, "size": 0.8, "start": 0.05},
+  "lfo1": {"shape": "triangle", "rate": 3.2},
+  "amp": {"attack": 0.004, "sustain": 1, "release": 0.1},
+  "filter": {"type": "smooth_low", "keys": 0, "envelope": 0, "cutoff": 16000},
+  "links": [
+    {"from": "finger", "to": "blow.push", "by": 0.35},
+    {"from": "lfo1", "to": "blow.push", "by": 0.18},
+    {"from": "wheel", "to": "blow.push", "by": 0.35},
+    {"from": "padx", "to": "blow.push", "by": 0.3},
+    {"from": "pady", "to": "blow.place", "by": 0.3}
+  ],
+  "play": [
+    {"note": "A2", "at": 0, "for": 5, "velocity": 0.7},
+    {"note": "E3", "at": 0, "for": 5, "velocity": 0.6},
+    {"note": "A4", "at": 0, "for": 0.485, "velocity": 0.9},
+    {"note": "B4", "at": 0.5, "for": 0.242, "velocity": 0.8},
+    {"note": "C#5", "at": 0.75, "for": 0.728, "velocity": 0.9},
+    {"note": "E5", "at": 1.5, "for": 0.242, "velocity": 0.8},
+    {"note": "D5", "at": 1.75, "for": 0.242, "velocity": 0.8},
+    {"note": "C#5", "at": 2, "for": 0.242, "velocity": 0.8},
+    {"note": "B4", "at": 2.25, "for": 0.485, "velocity": 0.8},
+    {"note": "A4", "at": 2.75, "for": 0.242, "velocity": 0.8},
+    {"note": "B4", "at": 3, "for": 0.242, "velocity": 0.8},
+    {"note": "A4", "at": 3.25, "for": 1.552, "velocity": 0.9}
+  ]
+}

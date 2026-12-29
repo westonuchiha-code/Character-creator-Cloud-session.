@@ -1,0 +1,103 @@
+{
+  "format": "synth-sound/1",
+  "name": "Crumb groove",
+  "about": "A drum kit in pieces that still walks",
+  "kind": "Patterns",
+  "recording": {
+    "name": "Four-piece kit",
+    "voice": {"notes": 1, "drift": 0, "velocity": 0.5, "volume": -2.7},
+    "osc1": {"wave": "sine", "level": 1},
+    "filter": {"type": "smooth_low", "cutoff": 12000},
+    "amp": {"attack": 0.001, "decay": 0.2, "sustain": 0, "release": 0.06},
+    "menv": {"attack": 0.001, "decay": 0.03, "pitch": 48, "noise": 0.35},
+    "dirt": {"drive": 11, "tone": 7000},
+    "squeeze": {"much": 0.4, "attack": 0.01},
+    "zone": {"high": 47},
+    "layers": [
+      {
+        "name": "Snap snare",
+        "voice": {"notes": 1, "drift": 0.1, "velocity": 0.5, "tune": 12, "volume": -1.2000000000000002},
+        "osc1": {"wave": "triangle", "level": 0.35},
+        "osc2": {"wave": "sine", "level": 0.2, "semis": 7},
+        "mix": {"noise": 0.95, "colour": 1},
+        "filter": {"type": "smooth_low", "cutoff": 11000, "velocity": 0.6},
+        "amp": {"attack": 0.001, "decay": 0.3, "sustain": 0, "release": 0.08},
+        "menv": {"decay": 0.05, "pitch": 5},
+        "squeeze": {"much": 0.5, "attack": 0.001},
+        "room": {"mix": 0.12, "time": 0.5, "size": 0.2},
+        "zone": {"low": 48, "high": 59}
+      },
+      {
+        "name": "Closed hat",
+        "voice": {"notes": 1, "drift": 0.05, "velocity": 0.6, "tune": 0, "volume": 3.0},
+        "osc1": {"level": 0},
+        "mix": {"noise": 0.5, "colour": 1},
+        "fm": {"level": 0.5, "wiring": "three_pairs", "keys": 0, "depth": 1.6},
+        "op1": {"level": 1, "ratio": 13, "fine": 0.4},
+        "op2": {"level": 0.8, "ratio": 7, "fine": 0.7},
+        "op3": {"level": 0.8, "ratio": 17, "fine": 0.3},
+        "op4": {"level": 0.8, "ratio": 5, "fine": 0.3},
+        "filter": {"type": "smooth_high", "cutoff": 7500, "keys": 0},
+        "amp": {"attack": 0.001, "decay": 0.045, "sustain": 0, "release": 0.03},
+        "zone": {"low": 60, "high": 71}
+      },
+      {
+        "name": "Open hat",
+        "voice": {"notes": 1, "drift": 0.05, "velocity": 0.6, "tune": -12, "volume": 2.0},
+        "osc1": {"level": 0},
+        "mix": {"noise": 0.5, "colour": 1},
+        "fm": {"level": 0.5, "wiring": "three_pairs", "keys": 0, "depth": 1.6},
+        "op1": {"level": 1, "ratio": 13, "fine": 0.4},
+        "op2": {"level": 0.8, "ratio": 7, "fine": 0.7},
+        "op3": {"level": 0.8, "ratio": 17, "fine": 0.3},
+        "op4": {"level": 0.8, "ratio": 5, "fine": 0.3},
+        "filter": {"type": "smooth_high", "cutoff": 6800, "keys": 0},
+        "amp": {"attack": 0.001, "decay": 0.45, "sustain": 0, "release": 0.25},
+        "zone": {"low": 72}
+      }
+    ],
+    "play": [
+      {"note": "C2", "at": 0, "for": 0.2, "velocity": 1},
+      {"note": "C2", "at": 0.75, "for": 0.2, "velocity": 1},
+      {"note": "C2", "at": 1.25, "for": 0.2, "velocity": 1},
+      {"note": "C2", "at": 2, "for": 0.2, "velocity": 1},
+      {"note": "C2", "at": 2.75, "for": 0.2, "velocity": 1},
+      {"note": "C2", "at": 3.25, "for": 0.2, "velocity": 1},
+      {"note": "C3", "at": 0.5, "for": 0.2, "velocity": 1},
+      {"note": "C3", "at": 1.5, "for": 0.2, "velocity": 1},
+      {"note": "C3", "at": 2.5, "for": 0.2, "velocity": 1},
+      {"note": "C3", "at": 3.5, "for": 0.2, "velocity": 1},
+      {"note": "C4", "at": 0, "for": 0.05, "velocity": 0.9},
+      {"note": "C4", "at": 0.25, "for": 0.05, "velocity": 0.5},
+      {"note": "C4", "at": 0.5, "for": 0.05, "velocity": 0.9},
+      {"note": "C4", "at": 0.75, "for": 0.05, "velocity": 0.5},
+      {"note": "C4", "at": 1, "for": 0.05, "velocity": 0.9},
+      {"note": "C4", "at": 1.25, "for": 0.05, "velocity": 0.5},
+      {"note": "C4", "at": 1.5, "for": 0.05, "velocity": 0.9},
+      {"note": "C4", "at": 1.75, "for": 0.05, "velocity": 0.5},
+      {"note": "C4", "at": 2, "for": 0.05, "velocity": 0.9},
+      {"note": "C4", "at": 2.25, "for": 0.05, "velocity": 0.5},
+      {"note": "C4", "at": 2.5, "for": 0.05, "velocity": 0.9},
+      {"note": "C4", "at": 2.75, "for": 0.05, "velocity": 0.5},
+      {"note": "C4", "at": 3, "for": 0.05, "velocity": 0.9},
+      {"note": "C4", "at": 3.25, "for": 0.05, "velocity": 0.5},
+      {"note": "C5", "at": 3.5, "for": 0.4, "velocity": 0.8}
+    ]
+  },
+  "voice": {"volume": -5.1},
+  "osc1": {"level": 0},
+  "rec": {"root": 36},
+  "grain": {"level": 0.8, "place": 0, "travel": 1, "size": 0.12, "many": 1, "spray": 0.03, "loose": 0, "soft": 0.12, "keys": 0, "wide": 0.5},
+  "filter": {"type": "smooth_low", "keys": 0, "envelope": 0, "cutoff": 15000},
+  "amp": {"attack": 0.005, "sustain": 1, "release": 0.15},
+  "dirt": {"drive": 9},
+  "squeeze": {"much": 0.6},
+  "links": [
+    {"from": "wheel", "to": "grain.travel", "by": 0.25},
+    {"from": "padx", "to": "grain.place", "by": 0.3},
+    {"from": "pady", "to": "grain.spray", "by": 0.25}
+  ],
+  "play": [
+    {"note": "C4", "at": 0, "for": 4, "velocity": 0.9}
+  ]
+}

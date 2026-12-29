@@ -151,6 +151,17 @@ and says which sound out of tune. The licence goes inside the file: only
 use sets whose maker's own words clearly allow it. The files are big: keep
 them out of git.
 
+The recording can also be another sound, written out in its place. It plays
+its own notes into it before the first key goes down, so no WAV is needed:
+
+    "recording": {
+      "name": "Glass", "fm": {"level": 0.8}, "osc1": {"level": 0},
+      "play": [{"note": "C4", "at": 0, "for": 4}]
+    },
+    "rec": {"root": 60, "level": 0}, "grain": {"level": 0.7, "travel": 0.1}
+
+It may have layers and a second sound, but no recording of its own.
+
 A bowed or blown note ends where its recording does. To hold it for as long
 as the key: `"rec": {"loop": "round", "loopStart": 0.3, "loopEnd": 0.8,
 "loopFade": 0.4}`.
@@ -158,13 +169,24 @@ as the key: `"rec": {"loop": "round", "loopStart": 0.3, "loopEnd": 0.8,
 ## How a sound goes through it
 
 Each note: oscillators 1 to 3, sub, noise, the FM part, the morphing
-wave and the recording are mixed (`osc1` to `osc3`, `mix`, `fm` with
-`op1` to `op6`, `morph`, `rec`), go through the `filter`, then through
+wave, the string and the recording are mixed (`osc1` to `osc3`, `mix`,
+`fm` with `op1` to `op6`, `morph`, `string`, `blow`, `rec`, `grain`), go through the `filter`, then through
 the loudness envelope (`amp`). `fenv` moves the filter, `menv` the pitch
 and more, `lfo1` and `lfo2` make things wobble. All notes together then
 go through `dirt`, `crush`, `vowel`, `shift`, `flanger`, `eq`, `phaser`,
 `echo`, `ensemble`, `rotor`, `room`, `chop` and `squeeze`, and a limiter
 that never lets it clip.
+
+For anything plucked, struck or strummed start from the `string` with
+`osc1.level` 0, `amp.sustain` 1 and an open filter: `string.ring` then
+decides how long a note lasts, not the envelope. `string.stiff` is about
+0.05 for a guitar, 0.15 for a piano, 0.5 and up for bars and bells.
+`string.air` keeps it sounding while the key is down.
+
+For anything bowed or blown start from `blow` the same way: `blow.kind`
+0 bow, 1 reed, 2 flute, 3 brass. Its life is in `blow.push`: link `finger`,
+`wheel` or an envelope to it, and let a wobble move `blow.push` as well as
+the pitch. `blow.place` turns a reed from a clarinet (0.5) into a honk (0.1).
 
 An effect is off while its first control is 0 (`dirt.drive`, `crush.mix`,
 `chop.depth`, `squeeze.much`...), and all of them can be moved by links:
@@ -345,6 +367,12 @@ it is heard.
 - **A creature from a recording**: `rec.semis` down 5 to 12, `rec.stretch`
   1.5 to 3, `rec.copies` 2 or 3 with `rec.apart` 12, `filter.drive`,
   `menv.pitch` a few semitones for the snarl, a little `room`.
+- **A moment that never ends**: `grain.level` up and `rec.level` 0 plays the
+  recording as tiny overlapping pieces. `grain.place` is where, `grain.travel` 0
+  stays there as long as the key is down. `grain.size` 0.1 to 0.3 with
+  `grain.many` 8 or more is smooth, 0.02 with few is a rattle; `grain.spray`
+  makes one voice a crowd, one drop a rain. `grain.notes` turns any noise
+  with a pitch into a chord. Link `padx` to `grain.place` to search it by hand.
 - **For a phone speaker**: keep something between 300 and 3000 Hz;
   `share_under_200hz` near 1 means it will hardly be heard.
 
@@ -546,6 +574,43 @@ Leave out what you don't need: a control that isn't in the file has its default.
 | `cents` | -100 to 100 cents | 0 | Fine tuning. |
 | `pan` | -1 to 1 | 0 | Left (-1) to right (1). |
 
+### `string`: A string that is plucked, struck or blown
+
+| control | range | default | what it does |
+|---|---|---|---|
+| `level` | 0 to 1 | 0 | How loud the string is: one that is plucked, struck or blown, worked out as it moves. Turn oscillator 1 down to hear it alone. |
+| `ring` | 0.05 to 30 seconds | 4 | How long it sounds by itself on C4. Lower strings ring longer, higher ones shorter. |
+| `bright` | 0 to 1 | 0.6 | How long the high tones last beside the low ones. Low: nylon, gut, felt. High: steel. |
+| `hard` | 0 to 1 | 0.5 | What hits it. Low: a thumb or a felt hammer. High: a pick or metal. |
+| `velocity` | 0 to 1 | 0.25 | How much softer the hit is when the key is pressed gently. |
+| `place` | 0.02 to 0.5 | 0.15 | Where it is hit: close to the end is thin and nasal, the middle round and hollow. |
+| `stiff` | 0 to 1 | 0 | A thick or stiff string has high tones that are a little sharp: a touch for a piano, more for bars, bells and wires. |
+| `scratch` | 0 to 1 | 0.1 | The noise of the pick or the finger as it leaves. |
+| `air` | 0 to 1 | 0 | Air blown over it all the time, so it goes on as long as the key is down. |
+| `body` | 0 to 1 | 0 | The box it is mounted on, which answers some tones more than others. |
+| `size` | 0.3 to 3 | 1 | 1 is a guitar. Smaller for a small lute or fiddle, larger for a big bass. |
+| `semis` | -36 to 36 semitones, whole | 0 | Tuned up or down, in semitones. |
+| `cents` | -100 to 100 cents | 0 | Fine tuning. |
+| `pan` | -1 to 1 | 0 | Left (-1) to right (1). |
+
+### `blow`: A bow, a reed, a flute or brass, for as long as the key is down
+
+| control | range | default | what it does |
+|---|---|---|---|
+| `level` | 0 to 1 | 0 | How loud it is: a bowed string or a blown pipe, worked out as it sounds. Turn oscillator 1 down to hear it alone. |
+| `kind` | `"bow"` `"reed"` `"flute"` `"brass"` | `"bow"` | bow: a string that is bowed. reed: from hollow to a honk. flute: air across a hole. brass: lips and a bell, which blares when pushed. |
+| `push` | 0 to 1 | 0.5 | How hard the bow presses or how hard it is blown: louder, brighter and rougher. |
+| `velocity` | 0 to 1 | 0.4 | How much less push a gentle key press gives. |
+| `start` | 0.002 to 2 seconds | 0.05 | How long the bow or the breath takes to come up. |
+| `place` | 0.02 to 0.5 | 0.15 | Where it is bowed or blown. Low is thin and sharp, high is round and hollow. |
+| `bright` | 0 to 1 | 0.6 | How many high tones are left in it. |
+| `air` | 0 to 1 | 0.1 | Hiss of the breath, or the hair of the bow. |
+| `body` | 0 to 1 | 0 | The box it is mounted on, which answers some tones more than others. |
+| `size` | 0.3 to 3 | 1 | 1 is a guitar. About 0.6 is a fiddle, 2 a big bass. |
+| `semis` | -36 to 36 semitones, whole | 0 | Tuned up or down, in semitones. |
+| `cents` | -100 to 100 cents | 0 | Fine tuning. |
+| `pan` | -1 to 1 | 0 | Left (-1) to right (1). |
+
 ### `filter`: The filter every source goes through
 
 | control | range | default | what it does |
@@ -643,6 +708,25 @@ Leave out what you don't need: a control that isn't in the file has its default.
 | `level` | 0 to 1 | 0 | Moves the loudness (tremolo). |
 | `pan` | 0 to 1 | 0 | Moves it from side to side. |
 | `sync` | `"free"` `"1/1"` `"1/2d"` `"1/2"` `"1/2t"` `"1/4d"` `"1/4"` `"1/4t"` `"1/8d"` `"1/8"` `"1/8t"` `"1/16d"` `"1/16"` `"1/16t"` `"1/32"` | `"free"` | Once every note length of the tempo instead of the rate above. |
+
+### `grain`: The recording in grains: held still, smeared or scattered
+
+| control | range | default | what it does |
+|---|---|---|---|
+| `level` | 0 to 1 | 0 | How loud the recording is in grains: tiny overlapping pieces of it. Turn the recording itself down to hear them alone. |
+| `place` | 0 to 1 | 0.3 | Where in the recording (as trimmed) the grains are taken from. |
+| `travel` | -2 to 2 | 0 | How fast the place moves on: 0 stands still for as long as the key is down, 1 goes as fast as it was recorded, below 0 backwards. |
+| `size` | 0.004 to 0.6 seconds | 0.09 | How long each grain is. Tiny ones buzz, long ones keep words and rhythm. |
+| `many` | 0.3 to 24 | 5 | How many sound at once. Under 1 there are gaps between them. |
+| `spray` | 0 to 1 | 0.02 | How far around the place each one may come from. |
+| `loose` | 0 to 1 | 0.6 | 0: they come evenly, which hums. 1: they fall like rain. |
+| `scatter` | 0 to 24 semitones | 0 | How far each may be tuned from the rest. |
+| `notes` | `"as_played"` `"octaves"` `"fifths"` `"major"` `"minor"` `"five_notes"` | `"as_played"` | Each grain may jump to one of these notes round the key: octaves, fifths, a chord or a scale. |
+| `back` | 0 to 1 | 0 | How many of them are played backwards. |
+| `soft` | 0 to 1 | 1 | 1: each swells and fades. 0: each is cut out hard. |
+| `wide` | 0 to 1 | 0.4 | How far to the sides each may be. |
+| `semis` | -48 to 48 semitones | 0 | Played higher or lower, in semitones, without changing how fast it travels. |
+| `keys` | 0 to 1 | 1 | 1: every key plays its own note. 0: every key plays it the same. |
 
 ### `rec`: A recording as a sound source
 

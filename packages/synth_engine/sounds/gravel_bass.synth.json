@@ -1,0 +1,52 @@
+{
+  "format": "synth-sound/1",
+  "name": "Gravel bass",
+  "about": "Low notes with stones in them",
+  "kind": "Bass",
+  "recording": {
+    "name": "Growl bass",
+    "voice": {"volume": -3.5, "notes": 1, "unison": 2, "detune": 9, "spread": 0.6, "glide": 0.05, "drift": 0.25, "velocity": 0.3},
+    "osc1": {"level": 0},
+    "mix": {"sub": 0.3},
+    "morph": {"level": 0.85, "wave": "growl", "place": 0.12, "menv": 0.65, "lfo": 0.3, "velocity": 0.1},
+    "fm": {"level": 0.35, "wiring": "one_stack", "depth": 1.1, "feedback": 0.5, "lfo": 0.7, "keys": 0},
+    "op1": {"level": 1},
+    "op2": {"level": 0.42, "ratio": 1},
+    "op3": {"level": 0.3, "ratio": 3, "decay": 0.5, "sustain": 0.5},
+    "filter": {"type": "ladder_low24", "cutoff": 2300, "resonance": 0.22, "drive": 0.6, "envelope": 2.1, "velocity": 0.8},
+    "amp": {"attack": 0.003, "decay": 1, "sustain": 0.9, "release": 0.12},
+    "fenv": {"attack": 0.02, "decay": 0.5, "sustain": 0.55, "release": 0.15},
+    "menv": {"attack": 0.09, "decay": 0.45, "sustain": 0.35, "release": 0.2},
+    "lfo1": {"shape": "triangle", "rate": 5.6, "fade": 0.8, "restart": "on"},
+    "lfo2": {"shape": "sine", "rate": 5.6, "fade": 0.5, "restart": "on"},
+    "dirt": {"drive": 9, "tone": 11000},
+    "eq": {"low": 1, "mid": 2.5, "midFreq": 1300, "high": 5},
+    "room": {"mix": 0.07, "time": 0.7, "size": 0.25},
+    "play": [
+      {"note": "E1", "at": 0, "for": 4, "velocity": 0.85}
+    ]
+  },
+  "voice": {"volume": -5.1},
+  "osc1": {"level": 0},
+  "rec": {"root": 28},
+  "grain": {"level": 0.8, "place": 0.2, "size": 0.045, "many": 3, "spray": 0.1, "loose": 0.7, "soft": 0.6, "wide": 0.15},
+  "filter": {"type": "smooth_low", "keys": 0, "envelope": 0, "cutoff": 3500},
+  "amp": {"attack": 0.006, "sustain": 1, "release": 0.12},
+  "dirt": {"drive": 5},
+  "links": [
+    {"from": "wheel", "to": "grain.travel", "by": 0.25},
+    {"from": "padx", "to": "grain.place", "by": 0.3},
+    {"from": "pady", "to": "filter.cutoff", "by": -0.35}
+  ],
+  "play": [
+    {"note": "E1", "at": 0, "for": 0.4, "velocity": 0.9},
+    {"note": "E1", "at": 0.5, "for": 0.2, "velocity": 0.6},
+    {"note": "G1", "at": 0.75, "for": 0.22, "velocity": 0.8},
+    {"note": "A1", "at": 1, "for": 0.7, "velocity": 1},
+    {"note": "E2", "at": 1.75, "for": 0.2, "velocity": 0.7},
+    {"note": "D2", "at": 2, "for": 0.4, "velocity": 0.9},
+    {"note": "B1", "at": 2.5, "for": 0.2, "velocity": 0.7},
+    {"note": "A1", "at": 2.75, "for": 0.2, "velocity": 0.6},
+    {"note": "E1", "at": 3, "for": 1, "velocity": 1}
+  ]
+}

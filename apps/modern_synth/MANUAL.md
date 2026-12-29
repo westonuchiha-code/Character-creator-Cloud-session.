@@ -71,6 +71,20 @@ chooses it.
   **Level** up, choose a **Wave set**, and turn **Place** to travel
   through it. **By envelope 3** and **By wobble 1** make it travel by
   itself.
+- **String**: a string worked out as it moves, for guitars, harps, basses,
+  pianos and things that twang. Turn **Level** up and press *Hear only the
+  string*. **Ring** is how long it sounds, **Shine** runs from gut to steel,
+  **Hardness** from a thumb to a metal pick, and **Where** is the spot it is
+  hit: near the end is thin, the middle is hollow. **Stiffness** goes from a
+  guitar, past a piano, to bars and bells. **Body** puts it on a wooden box.
+  **Breath** blows on it, so it goes on for as long as you hold the key.
+- **Bow & breath**: a player who keeps going for as long as you hold the key.
+  Turn **Level** up, press *Hear only this player* and choose a **Kind**: bow,
+  reed, flute or brass. **Push** is how hard they lean in: louder, brighter,
+  rougher. **By touch** gives that to the keys, and the mod wheel or the touch
+  pad can have it too (hold the **Push** knob to connect them). **Start** is how
+  slowly the note comes up, **Where** goes from thin and sharp to round and
+  hollow, **Breath** is the hiss, and **Body** the wooden box.
 - **Filter**: takes away highs or lows. **Resonance** makes the edge
   sing, **Drive** makes it growl.
   Below it is a **second filter**, off until you pick a type. *After* works on
@@ -206,6 +220,31 @@ file** or **From the Locker**. The keys then play it at any pitch.
 
 Everything on the other pages works on the recording as well: filter,
 envelopes, motion and effects.
+
+### Recording the synthesizer itself
+
+- **Record this sound** plays one long note of the sound you have and makes
+  that the recording. The knobs start again from there, so you can turn it
+  round, slow it down, cut it into grains and send it through every effect a
+  second time. Undo brings the old sound back.
+- **Record another sound** does the same with any ready sound or one of your
+  own from the Locker, and leaves the rest of what you are making as it is.
+
+### Grains
+
+**Grains** plays the recording as many tiny overlapping pieces instead of
+straight through. Turn it up, and turn the recording's own **Level** down to
+hear it alone.
+
+- Drag the **dot** on the picture to choose where the pieces come from. With
+  **Travel** at 0 that one moment goes on for as long as you hold the key.
+- **Travel** moves through the recording by itself: 1 at its own speed, less
+  than 1 slower, below 0 backwards. The pitch stays the same.
+- **Size** and **How many** go from a rattle (small, few) to a smooth cloud
+  (long, many).
+- **Spray** takes them from all around the dot: one voice becomes a crowd,
+  one splash becomes a river.
+- **Notes** lets the pieces jump to octaves or the notes of a chord.
 
 Only WAV files can be opened.
 

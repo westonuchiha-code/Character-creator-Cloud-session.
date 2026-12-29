@@ -7,6 +7,7 @@ import 'package:fx_kit/fx_kit.dart';
 
 import 'effects.dart';
 import 'filter.dart';
+import 'grains.dart';
 import 'links.dart';
 import 'motion.dart';
 import 'oscillator.dart';
@@ -47,6 +48,9 @@ final List<Source Function(Dice)> sourceKinds = [
   (_) => RecordingSource(),
   (_) => FmSource(),
   (_) => MorphSource(),
+  (_) => StringSource(),
+  (_) => BlowSource(),
+  (_) => GrainSource(),
 ];
 
 /// A sound's controls as numbers in the order of [params], and its
@@ -111,7 +115,10 @@ class Settings {
       'fm': fm,
       for (var i = 1; i < 7; i++) 'op$i': fm,
       'morph': on('morph.level'),
-      'rec': on('rec.level'),
+      'string': on('string.level'),
+      'blow': on('blow.level'),
+      'grain': on('grain.level'),
+      'rec': on('rec.level') || on('grain.level'),
       for (final l in const ['lfo1', 'lfo2'])
         l:
             const [
@@ -150,7 +157,8 @@ class Settings {
           ? _Way.ratio
           : const {
               'osc1.level', 'osc2.level', 'osc3.level', 'mix.sub', //
-              'mix.noise', 'fm.level', 'morph.level', 'rec.level',
+              'mix.noise', 'fm.level', 'morph.level', 'rec.level', //
+              'string.level', 'blow.level', 'grain.level',
             }.contains(p.id)
           ? _Way.power
           : _Way.straight,

@@ -474,3 +474,64 @@ class MorphPainter extends CustomPainter {
   bool shouldRepaint(MorphPainter old) =>
       old.set != set || old.place != place || old.color != color;
 }
+
+/// The string just as it is let go: pulled aside where it is hit, sharp
+/// for a hard pick and round for a soft one, over the box it sits on.
+class StringPainter extends CustomPainter {
+  StringPainter(this.place, this.hard, this.body, this.color);
+
+  final double place, hard, body;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    _screen(canvas, size);
+    final w = size.width, h = size.height;
+    final left = w * 0.07, wide = w * 0.86, mid = h * 0.56, up = h * 0.34;
+    if (body > 0) {
+      canvas.drawRRect(
+        RRect.fromLTRBR(
+          left,
+          mid + h * 0.1,
+          left + wide,
+          mid + h * 0.32,
+          Radius.circular(h * 0.11),
+        ),
+        Paint()..color = color.withValues(alpha: 0.08 + 0.27 * body),
+      );
+    }
+    final round = 0.03 + 0.6 * (1 - hard);
+    Path draw(double by) {
+      final path = Path()..moveTo(left, mid);
+      for (var i = 1; i <= 96; i++) {
+        final t = i / 96;
+        // Two straight sides, with the corner between them rounded off.
+        final a = t / place, b = (1 - t) / (1 - place);
+        final apart = math.sqrt((a - b) * (a - b) + round * round);
+        final y = ((a + b - apart) / 2).clamp(0.0, 1.0);
+        path.lineTo(left + wide * t, mid - up * by * y);
+      }
+      return path;
+    }
+
+    Paint line(double alpha, double width) => Paint()
+      ..color = color.withValues(alpha: alpha)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = width
+      ..strokeJoin = StrokeJoin.round;
+    canvas
+      ..drawPath(draw(0), line(0.25, 1))
+      ..drawPath(draw(0.5), line(0.25, 1))
+      ..drawPath(draw(1), line(1, 2.2));
+    for (final x in [left, left + wide]) {
+      canvas.drawCircle(Offset(x, mid), 3, Paint()..color = color);
+    }
+  }
+
+  @override
+  bool shouldRepaint(StringPainter old) =>
+      old.place != place ||
+      old.hard != hard ||
+      old.body != body ||
+      old.color != color;
+}

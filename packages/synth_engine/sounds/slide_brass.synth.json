@@ -1,0 +1,29 @@
+{
+  "format": "synth-sound/1",
+  "name": "Sliding brass",
+  "about": "It never lands straight on a note",
+  "kind": "Brass",
+  "voice": {"volume": 2.4, "notes": 1, "glide": 0.16},
+  "osc1": {"level": 0},
+  "blow": {"level": 0.8, "kind": "brass", "push": 0.6, "place": 0.25, "bright": 0.55, "air": 0.12, "semis": -12, "start": 0.04},
+  "lfo1": {"rate": 5.2, "fade": 0.35, "pitch": 0.1},
+  "room": {"mix": 0.22, "time": 2},
+  "amp": {"attack": 0.004, "sustain": 1, "release": 0.1},
+  "filter": {"type": "smooth_low", "keys": 0, "envelope": 0, "cutoff": 16000},
+  "links": [
+    {"from": "finger", "to": "blow.push", "by": 0.35},
+    {"from": "wheel", "to": "blow.push", "by": 0.35},
+    {"from": "padx", "to": "blow.push", "by": 0.3},
+    {"from": "pady", "to": "blow.place", "by": 0.3}
+  ],
+  "play": [
+    {"note": "A4", "at": 0, "for": 0.485, "velocity": 0.6},
+    {"note": "C5", "at": 0.5, "for": 0.242, "velocity": 0.7},
+    {"note": "E5", "at": 0.75, "for": 0.97, "velocity": 0.95},
+    {"note": "D5", "at": 1.75, "for": 0.242, "velocity": 0.7},
+    {"note": "C5", "at": 2, "for": 0.242, "velocity": 0.7},
+    {"note": "B4", "at": 2.25, "for": 0.728, "velocity": 0.8},
+    {"note": "G4", "at": 3, "for": 0.242, "velocity": 0.6},
+    {"note": "A4", "at": 3.25, "for": 1.552, "velocity": 0.9}
+  ]
+}

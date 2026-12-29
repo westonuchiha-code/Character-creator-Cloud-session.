@@ -314,15 +314,27 @@ void main() {
     expect(c['rec.loopEnd'], lessThan(0.8));
     expect(c['rec.end'], closeTo(0.8, 0.08));
 
+    // Grains: the dot in the middle is where they come from.
+    c.setAll({'grain.level': 0.6, 'grain.place': 0.5});
+    await tester.pump();
+    final from = trim.left + trim.width * c['rec.start'];
+    final long = end - from;
+    await tester.dragFrom(
+      Offset(from + long / 2, trim.center.dy),
+      Offset(-long * 0.3, 0),
+    );
+    await tester.pump();
+    expect(c['grain.place'], closeTo(0.2, 0.08));
+    expect(c['rec.end'], closeTo(0.8, 0.08));
+
     // The new sound's oscillator is on, so the way out is offered.
     expect(c['osc1.level'], greaterThan(0));
     await tester.ensureVisible(_key('only:rec.level'));
     await tester.tap(_key('only:rec.level'));
     await tester.pumpAndSettle();
-    for (final id in sourceLevels.where((id) => id != 'rec.level')) {
-      expect(c[id], 0);
+    for (final id in sourceLevels) {
+      expect(c[id] > 0, id == 'rec.level' || id == 'grain.level', reason: id);
     }
-    expect(c['rec.level'], greaterThan(0));
     expect(_key('only:rec.level'), findsNothing);
     c.undo();
     await tester.pump();
@@ -617,6 +629,8 @@ void main() {
     for (final (page, level) in [
       ('fm', 'fm.level'),
       ('morph', 'morph.level'),
+      ('string', 'string.level'),
+      ('blow', 'blow.level'),
     ]) {
       await _goTo(tester, page);
       c.setAll({level: 0.7, 'osc1.level': 0.5});
@@ -634,6 +648,46 @@ void main() {
       await tester.pump();
       expect(tester.takeException(), isNull);
     }
+    await b.close();
+  });
+
+  testWidgets('the synthesizer recorded into itself, and another sound', (
+    tester,
+  ) async {
+    final b = await openScreen(tester, retroid);
+    final c = b.c;
+    await _goTo(tester, 'rec');
+    Future<void> tapAndWait(String key) async {
+      await tester.ensureVisible(_key(key));
+      await tester.pumpAndSettle();
+      await tester.runAsync(() async {
+        await tester.tap(_key(key));
+        for (var i = 0; i < 100; i++) {
+          await tester.pump(const Duration(milliseconds: 20));
+          await Future<void>.delayed(const Duration(milliseconds: 20));
+          if (c.recording != null && !c.preparing) break;
+        }
+      });
+      await tester.pumpAndSettle();
+    }
+
+    final name = c.patch.name;
+    await tapAndWait('rec-itself');
+    expect(c.patch.made!.name, name);
+    expect(_key('trim'), findsOneWidget);
+    c.undo();
+    await tester.pumpAndSettle();
+    expect(_key('trim'), findsNothing);
+    await tester.ensureVisible(_key('rec-sound'));
+    await tester.pumpAndSettle();
+    await tester.runAsync(() async {
+      await tester.tap(_key('rec-sound'));
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    });
+    await tester.pumpAndSettle();
+    expect(find.text('Which sound should be recorded?'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
     await b.close();
   });
 

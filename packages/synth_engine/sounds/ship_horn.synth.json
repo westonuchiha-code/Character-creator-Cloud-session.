@@ -1,0 +1,20 @@
+{
+  "format": "synth-sound/1",
+  "name": "Harbour horn",
+  "about": "Big ship, small harbour",
+  "kind": "Game effects",
+  "voice": {"volume": -6.5, "notes": 4, "unison": 2, "detune": 8},
+  "osc1": {"level": 0},
+  "blow": {"level": 0.8, "kind": "brass", "push": 0.8, "place": 0.35, "bright": 0.5, "air": 0.25, "start": 0.12},
+  "room": {"mix": 0.5, "time": 5, "size": 1},
+  "amp": {"attack": 0.004, "sustain": 1, "release": 0.5},
+  "filter": {"type": "smooth_low", "keys": 0, "envelope": 0, "cutoff": 16000},
+  "links": [
+    {"from": "padx", "to": "blow.push", "by": 0.3},
+    {"from": "pady", "to": "blow.place", "by": 0.3}
+  ],
+  "play": [
+    {"note": "F2", "at": 0, "for": 2.2, "velocity": 1},
+    {"note": "A2", "at": 0, "for": 2.2, "velocity": 0.9}
+  ]
+}

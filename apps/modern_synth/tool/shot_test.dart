@@ -94,6 +94,8 @@ void main() {
       'osc',
       'fm',
       'morph',
+      'string',
+      'blow',
       'filter',
       'env',
       'motion',
@@ -113,6 +115,8 @@ void main() {
           sound: switch (page) {
             'fm' => 'electric_piano',
             'morph' => 'drifting_pad',
+            'string' => 'steel_guitar',
+            'blow' => 'lone_fiddle',
             'links' => 'speeding_wobble',
             'blend' => 'cave_to_sky',
             'layers' => 'bass_and_lead',
@@ -141,6 +145,8 @@ void main() {
           'rec.loop': 1,
           'rec.loopStart': 0.45,
           'rec.loopEnd': 0.85,
+          'grain.level': 0.6,
+          'grain.spray': 0.08,
         });
         for (var i = 0; i < 100 && b.c.preparing; i++) {
           await Future<void>.delayed(const Duration(milliseconds: 50));
