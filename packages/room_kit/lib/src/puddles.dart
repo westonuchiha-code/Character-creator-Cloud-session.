@@ -10,13 +10,14 @@ library;
 
 import 'dart:math' as math;
 
+import 'arena_data.dart' show arenaClear;
 import 'design.dart';
 
 /// One puddle: its middle ([x], [z], room space metres), its half
 /// sizes along ([along]) and across ([across]) its long way, which
 /// points [yaw] radians about +y (0 along +z), the [seed] of its ragged
 /// edge, and what it lies in ([kind]: `kerbside`, `dip`, `pothole`,
-/// `pavement`, `lot`) and on ([street]'s or [building]'s).
+/// `pavement`, `lot`, `arena`) and on ([street]'s or [building]'s).
 class StreetPuddle {
   const StreetPuddle({
     required this.id,
@@ -41,7 +42,7 @@ class StreetPuddle {
 
 final _cache = Expando<List<StreetPuddle>>();
 
-/// [d]'s puddles (none indoors or without streets).
+/// [d]'s puddles (none indoors, or without streets or arenas).
 List<StreetPuddle> streetPuddles(RoomDesign d) => _cache[d.land] ??= _place(d);
 
 int _hash(int a, int b, int c) {
@@ -54,9 +55,8 @@ int _hash(int a, int b, int c) {
 double _u(int a, int b, int c) => (_hash(a, b, c) % 10007) / 10007;
 
 List<StreetPuddle> _place(RoomDesign d) {
-  if (!d.outdoor || d.streets.isEmpty) return const [];
+  if (!d.outdoor || (d.streets.isEmpty && d.arenas.isEmpty)) return const [];
   final net = streetNetOf(d);
-  if (net.isEmpty) return const [];
   final out = <StreetPuddle>[];
   final hw = d.widthM / 2, hd = d.depthM / 2;
   bool inside(double x, double z, double r) =>
@@ -225,6 +225,37 @@ List<StreetPuddle> _place(RoomDesign d) {
         b.facing.yaw + math.pi / 2,
         building: b.id,
       );
+    }
+  }
+  // On an arena's floor: ruts and hollows full of water, about one to
+  // every 120 square metres, clear of its middle and its pools.
+  for (final (ai, s) in arenaShapesOf(d).indexed) {
+    const each = 11.0;
+    var x0 = 0.0, x1 = 0.0, z0 = 0.0, z1 = 0.0;
+    for (final e in s.edge) {
+      x0 = math.min(x0, e.x - s.cx);
+      x1 = math.max(x1, e.x - s.cx);
+      z0 = math.min(z0, e.z - s.cz);
+      z1 = math.max(z1, e.z - s.cz);
+    }
+    var k = 0;
+    for (var gz = z0 + each / 2; gz < z1; gz += each) {
+      for (var gx = x0 + each / 2; gx < x1; gx += each) {
+        k++;
+        final x = s.cx + gx + (_u(ai, k, 41) - 0.5) * 6;
+        final z = s.cz + gz + (_u(ai, k, 42) - 0.5) * 6;
+        final along = 0.9 + 1.3 * _u(ai, k, 43);
+        if (!arenaClear(d, s, x, z, room: along + 0.4)) continue;
+        if (net.streets.isNotEmpty && net.road(x, z) < along) continue;
+        add(
+          'arena',
+          x,
+          z,
+          along,
+          along * (0.45 + 0.3 * _u(ai, k, 44)),
+          _u(ai, k, 45) * math.pi,
+        );
+      }
     }
   }
   return out;

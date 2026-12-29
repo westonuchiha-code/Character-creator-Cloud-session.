@@ -17,6 +17,7 @@ import 'dart:typed_data';
 import 'package:character_kit/facet.dart' show FacetLook, argbToPng;
 import 'package:engine3d/engine3d.dart';
 
+import 'arena_data.dart';
 import 'build.dart';
 import 'design.dart';
 import 'glb_export.dart';
@@ -46,6 +47,7 @@ const _onceFiles = {
   'area_sky': 'sky',
   'fence_pieces': 'pieces',
   'closure_pieces': 'pieces',
+  'arena_pieces': 'pieces',
 };
 
 /// [d] (outdoors) as a world's files, each handed to [write]: the tiles
@@ -220,6 +222,7 @@ Map<String, Object?> exportRoomWorld(
     for (final k in _runLists)
       if (lists[k] != null) k: lists[k],
     'tracks': ?lists['tracks'],
+    'arenas': ?lists['arenas'],
     'shortcuts': ?lists['shortcuts'],
     'backdrop': ?once['backdrop'],
     'sky': ?once['sky'],
@@ -658,7 +661,12 @@ class _World {
         : fenceGameData(d);
     final wires = d.wires ? poleWireLinks(d) : const [];
     return {
-      if ([...breakables(d), ...wallBreakables(root), ...closureBreakables(d)]
+      if ([
+            ...breakables(d),
+            ...wallBreakables(root),
+            ...closureBreakables(d),
+            ...arenaBreakables(d),
+          ]
           case final bs when bs.isNotEmpty)
         'breakables': bs,
       if (fences.isNotEmpty || fenceLayout(d).isNotEmpty)
@@ -678,6 +686,8 @@ class _World {
       if (closures.isNotEmpty)
         'closures': {'closures': closures, 'pieces': 'pieces.glb'},
       if (shortcuts.isNotEmpty) 'shortcuts': shortcuts,
+      if (arenaGameData(d) case final all when all.isNotEmpty)
+        'arenas': {'arenas': all, 'pieces': 'pieces.glb'},
       if (trackLinesOf(d).isNotEmpty)
         'tracks': [
           for (final l in trackLinesOf(d))

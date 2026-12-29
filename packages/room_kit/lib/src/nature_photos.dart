@@ -218,6 +218,36 @@ final natureGroundFinishes = <RoomFinish>[
     swing: 0.2,
     bends: true,
   ),
+  // An arena's (arena.dart): churned wet mud, and the painted plaster of
+  // an empty pool, which curves up its sides (poured concrete's grain).
+  _ground('phMud', 'Wet mud', 'earth', 0xFF59402F, swing: 0.3, bends: true),
+  _ground(
+    'phPoolAqua',
+    'Pool paint, aqua',
+    'concrete',
+    0xFF5CC4C0,
+    swing: 0.12,
+    soft: true,
+    bends: true,
+  ),
+  _ground(
+    'phPoolCream',
+    'Pool paint, cream',
+    'concrete',
+    0xFFEFE2C0,
+    swing: 0.12,
+    soft: true,
+    bends: true,
+  ),
+  _ground(
+    'phPoolCoral',
+    'Pool paint, coral',
+    'concrete',
+    0xFFEC8A78,
+    swing: 0.12,
+    soft: true,
+    bends: true,
+  ),
 ];
 
 /// The surf's foam along a lake's or a river's edge in water of [colour]

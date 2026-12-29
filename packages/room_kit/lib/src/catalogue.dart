@@ -1379,6 +1379,8 @@ final roomObjects = <RoomObjectType>[
   // North America's, Europe's and Japan's road signs (road_signs.dart).
   ...roadSignObjects,
   ...trackObjects,
+  // An arena's: ring walls, a gate's arch, a floodlight tower, a ramp.
+  ...arenaObjects,
   // Fences that break (picket, farm, steel bars and a gate) and the
   // pieces that fly off them.
   ...fenceObjects,

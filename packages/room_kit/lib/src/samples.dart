@@ -9,6 +9,7 @@ import 'beach_snow_samples.dart';
 import 'design.dart';
 import 'forest_sample.dart';
 import 'industrial_sample.dart';
+import 'arena_samples.dart';
 import 'junkyard_sample.dart';
 import 'outdoor_sample.dart';
 import 'pond_sample.dart';
@@ -29,6 +30,8 @@ export 'battle_places.dart'
         townStreetBattle;
 export 'forest_sample.dart' show forestSample;
 export 'industrial_sample.dart' show industrialSample;
+export 'arena_samples.dart'
+    show arenaSamplesMissed, bangerSample, drainedPoolSample;
 export 'junkyard_sample.dart'
     show junkyardSample, junkyardSampleMissed, junkyardWreckSpots;
 export 'outdoor_sample.dart' show meadowHollowSample;
@@ -793,6 +796,8 @@ List<RoomDesign> get roomSamples => [
   forestSample,
   industrialSample,
   junkyardSample,
+  bangerSample,
+  drainedPoolSample,
   ...battlePlaces,
   ...showcaseRooms,
   ...jrpgRooms,

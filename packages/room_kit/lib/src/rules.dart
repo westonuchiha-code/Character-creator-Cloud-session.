@@ -874,8 +874,16 @@ RoomDesign repairRoom(RoomDesign d) {
     decks: const [],
     areas: const [],
     paths: const [],
+    // (Arenas are worked into a terrain; each id once.)
+    arenas: d.outdoor && d.sculpted != null
+        ? [
+            for (final (i, a) in d.arenas.take(maxArenas).indexed)
+              if (d.arenas.indexWhere((b) => b.id == a.id) == i)
+                a.fittedTo(d.copyWith(width: w, depth: dp)),
+          ]
+        : const [],
     // (A terrain is outdoors only, fitted to the area's size.)
-    terrain: () => d.outdoor ? d.terrain?.fittedTo(w, dp) : null,
+    terrain: () => d.outdoor ? d.sculpted?.fittedTo(w, dp) : null,
   );
   // (The battle's spots kept inside the area.)
   final battle = d.battle?.fittedTo(out);

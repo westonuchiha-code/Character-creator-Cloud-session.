@@ -36,6 +36,7 @@ export 'src/office_objects.dart';
 export 'src/town_objects.dart';
 export 'src/road_signs.dart';
 export 'src/street_objects.dart';
+export 'src/arena_data.dart';
 export 'src/road_furniture.dart';
 export 'src/puddles.dart';
 export 'src/realistic_look.dart';

@@ -15,6 +15,7 @@ import 'package:engine3d/engine3d.dart';
 import 'package:item_kit/item_kit.dart'
     show Surf, itemAlpha, itemClearJson, straightPage;
 
+import 'arena_data.dart';
 import 'build.dart';
 import 'catalogue.dart';
 import 'design.dart';
@@ -42,6 +43,12 @@ int _linear16(double v) {
 /// picture (EXPORTS.md, "Light pools"): how far over its daytime
 /// brightness a strong light can lift it at night.
 const roomLitGain = 2.5;
+
+/// The least room over its own brightness ground needs to have a lit
+/// twin at all: bright ground (sand, snow, pool paint) shows a light well
+/// as it is, and a sheet of it lifted a little beside one that cannot be
+/// would show the line between them.
+const roomLitRoom = 1.3;
 
 /// How strongly an area's lights must light a corner of the ground, all
 /// on at full night (1: as bright as the day's sun makes it), for it to
@@ -407,6 +414,7 @@ Uint8List exportRoomModelGlb(
     for (var i = 0; i < n; i++) {
       final c = cols == null ? 0xFFFFFFFF : cols[i];
       var kr = 1.0, kg = 1.0, kb = 1.0;
+      var skyR = 1.0, skyG = 1.0, skyB = 1.0;
       if (baked) {
         final nn = turn.transformed(
           Vector3(
@@ -419,6 +427,7 @@ Uint8List exportRoomModelGlb(
         kr = chan(ambient, 16) + chan(sunColour, 16) * d;
         kg = chan(ambient, 8) + chan(sunColour, 8) * d;
         kb = chan(ambient, 0) + chan(sunColour, 0) * d;
+        (skyR, skyG, skyB) = (kr, kg, kb);
         if (pools.isNotEmpty && at != null) {
           final w = at.transform3(
             Vector3(
@@ -454,9 +463,20 @@ Uint8List exportRoomModelGlb(
       // the Creator's renderer has it: a dark glow part's dim shade.)
       int ch(int v, double k, int s) => _linear16(v * k * chan(shade, s));
       if (raw != null) {
-        raw[i * 3] = (c >> 16 & 0xFF) * kr * chan(shade, 16);
-        raw[i * 3 + 1] = (c >> 8 & 0xFF) * kg * chan(shade, 8);
-        raw[i * 3 + 2] = (c & 0xFF) * kb * chan(shade, 0);
+        // (The sky's own light stops at the picture's full brightness, as
+        // it does on the plain triangles beside these: only what a lamp
+        // adds goes past it. So by day a pool's ground is no paler than
+        // the ground round it, and the two meet without a line.)
+        double lift(int v, double k, double day, int s) {
+          final full = v * k * chan(shade, s);
+          if (reach![i] <= roomLitReach) return math.min(255, full);
+          final sky = v * day * chan(shade, s);
+          return sky > 255 ? 255 + full - sky : full;
+        }
+
+        raw[i * 3] = lift(c >> 16 & 0xFF, kr, skyR, 16);
+        raw[i * 3 + 1] = lift(c >> 8 & 0xFF, kg, skyG, 8);
+        raw[i * 3 + 2] = lift(c & 0xFF, kb, skyB, 0);
       }
       colours[i * 4] = ch(c >> 16 & 0xFF, kr, 16);
       colours[i * 4 + 1] = ch(c >> 8 & 0xFF, kg, 8);
@@ -534,7 +554,7 @@ Uint8List exportRoomModelGlb(
         (over(ix[t]) || over(ix[t + 1]) || over(ix[t + 2]) ? lit : plain)
             .addAll([ix[t], ix[t + 1], ix[t + 2]]);
       }
-      if (lit.isNotEmpty && gain > 1.02) {
+      if (lit.isNotEmpty && gain >= roomLitRoom) {
         final cols = Uint16List(n * 4);
         for (var i = 0; i < n; i++) {
           for (var k = 0; k < 3; k++) {
@@ -1124,6 +1144,7 @@ Uint8List exportRoomModelGlb(
                   ...breakables(d),
                   ...wallBreakables(m.root),
                   ...closureBreakables(d),
+                  ...arenaBreakables(d),
                 ]
                 case final bs when bs.isNotEmpty)
               'breakables': bs,
@@ -1165,6 +1186,18 @@ Uint8List exportRoomModelGlb(
                 'pieces': {
                   for (final p in m.root.children)
                     if (p.name == 'closure_pieces')
+                      for (final c in p.children) c.name: c.extras,
+                },
+              },
+            // (Arenas: each one's edge, walls, gates, start and respawn
+            // places, and the hidden loose chunks its walls throw,
+            // arena_data.dart.)
+            if (arenaGameData(d) case final all when all.isNotEmpty)
+              'arenas': {
+                'arenas': all,
+                'pieces': {
+                  for (final p in m.root.children)
+                    if (p.name == 'arena_pieces')
                       for (final c in p.children) c.name: c.extras,
                 },
               },

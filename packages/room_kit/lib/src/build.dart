@@ -19,6 +19,7 @@ import 'package:engine3d/engine3d.dart';
 import 'package:item_kit/item_kit.dart' show ItemModel;
 import 'package:landscape/landscape.dart' show noise;
 
+import 'arena_data.dart';
 import 'catalogue.dart';
 import 'colourways.dart';
 import 'design.dart';
@@ -56,6 +57,7 @@ import 'snow_ground.dart'
 import 'vault.dart';
 
 part 'area_backdrop_build.dart';
+part 'arena_build.dart';
 part 'battle_build.dart';
 part 'building_breaks.dart';
 part 'building_build.dart';
@@ -583,6 +585,11 @@ RoomModel _builtModel(
     root.children.addAll(_closureParts(d));
   }
 
+  // (Arenas: their ring walls and gates, and their loose chunks, hidden.)
+  if (d.outdoor && d.arenas.isNotEmpty) {
+    root.children.addAll(_arenaParts(d));
+  }
+
   // (What lines the roads at any angle: walls of cedars, rock faces.)
   if (d.outdoor && d.linings.isNotEmpty) {
     root.children.addAll(_liningParts(d));
@@ -610,9 +617,10 @@ RoomModel _builtModel(
     }
   }
 
-  // (Puddles after rain: on the streets, tinted by the lights near them;
+  // (Puddles after rain: on the streets and arenas' floors, tinted by the
+  // lights near them;
   // shown when wet, puddle_build.dart.)
-  if (d.outdoor && d.streets.isNotEmpty) {
+  if (d.outdoor && (d.streets.isNotEmpty || d.arenas.isNotEmpty)) {
     final puddles = _puddleParts(d, root, lights);
     root.children.addAll(puddles);
     // (The shine of the wet streets and puddles: wet_shine_build.dart.)

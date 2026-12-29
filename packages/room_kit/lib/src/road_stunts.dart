@@ -43,103 +43,108 @@ List<Map<String, Object?>> rampGameData(RoomDesign d) {
     final spec = rampSpecOf(o.type);
     final t = roomObjectType(o.type);
     if (spec == null || t == null) continue;
-    final (x, y, z, yaw) = objectPlacement(d, o);
-    final fx = math.sin(yaw), fz = math.cos(yaw);
-    final lip = Vector3(x + fx * spec.lipZ, y + spec.lip, z + fz * spec.lipZ);
-    final foot = Vector3(
-      x + fx * spec.foot,
-      groundHeight(d, x + fx * spec.foot, z + fz * spec.foot),
-      z + fz * spec.foot,
-    );
-    final a = spec.angle * math.pi / 180;
-    final landings = <Map<String, Object?>>[];
-    final blocked = <double>[], off = <double>[];
-    for (final v in rampSpeeds) {
-      final vh = v * math.cos(a), vy = v * math.sin(a);
-      var tt = 0.0;
-      var at = lip.clone();
-      String? hit;
-      String? building;
-      var peak = lip.y;
-      while (tt < 8) {
-        tt += 0.02;
-        at = Vector3(
-          lip.x + fx * vh * tt,
-          lip.y + vy * tt - rampGravity / 2 * tt * tt,
-          lip.z + fz * vh * tt,
-        );
-        peak = math.max(peak, at.y);
-        if (at.x.abs() > hw || at.z.abs() > hd) {
-          hit = 'areaEdge';
-          break;
-        }
-        for (final b in d.buildings) {
-          if (buildingInsideAny(d, b, at.x, at.z) > 0) {
-            hit = 'building';
-            building = b.id;
+    final (x, y, z, turned) = objectPlacement(d, o);
+    // (Jumped from any of its sides: each a ramp of its own.)
+    for (var way = 0; way < spec.ways; way++) {
+      final yaw = turned + way * 2 * math.pi / spec.ways;
+      final fx = math.sin(yaw), fz = math.cos(yaw);
+      final lip = Vector3(x + fx * spec.lipZ, y + spec.lip, z + fz * spec.lipZ);
+      final foot = Vector3(
+        x + fx * spec.foot,
+        groundHeight(d, x + fx * spec.foot, z + fz * spec.foot),
+        z + fz * spec.foot,
+      );
+      final a = spec.angle * math.pi / 180;
+      final landings = <Map<String, Object?>>[];
+      final blocked = <double>[], off = <double>[];
+      for (final v in rampSpeeds) {
+        final vh = v * math.cos(a), vy = v * math.sin(a);
+        var tt = 0.0;
+        var at = lip.clone();
+        String? hit;
+        String? building;
+        var peak = lip.y;
+        while (tt < 8) {
+          tt += 0.02;
+          at = Vector3(
+            lip.x + fx * vh * tt,
+            lip.y + vy * tt - rampGravity / 2 * tt * tt,
+            lip.z + fz * vh * tt,
+          );
+          peak = math.max(peak, at.y);
+          if (at.x.abs() > hw || at.z.abs() > hd) {
+            hit = 'areaEdge';
+            break;
+          }
+          for (final b in d.buildings) {
+            if (buildingInsideAny(d, b, at.x, at.z) > 0) {
+              hit = 'building';
+              building = b.id;
+              break;
+            }
+          }
+          if (hit != null) break;
+          if (tt > 0.05 && at.y <= groundHeight(d, at.x, at.z)) {
+            at.y = groundHeight(d, at.x, at.z);
             break;
           }
         }
-        if (hit != null) break;
-        if (tt > 0.05 && at.y <= groundHeight(d, at.x, at.z)) {
-          at.y = groundHeight(d, at.x, at.z);
-          break;
-        }
+        final dx = at.x - lip.x, dz = at.z - lip.z;
+        if (hit == 'building') blocked.add(v);
+        if (hit == 'areaEdge') off.add(v);
+        landings.add({
+          'speed': v,
+          'speedKmh': (v * 3.6).round(),
+          'at': _p3(at.x, at.y, at.z),
+          'distance': round4(math.sqrt(dx * dx + dz * dz)),
+          'airtime': round4(tt),
+          'peak': round4(peak - lip.y),
+          'clear': hit == null,
+          'blockedBy': ?hit,
+          'building': ?building,
+        });
       }
-      final dx = at.x - lip.x, dz = at.z - lip.z;
-      if (hit == 'building') blocked.add(v);
-      if (hit == 'areaEdge') off.add(v);
-      landings.add({
-        'speed': v,
-        'speedKmh': (v * 3.6).round(),
-        'at': _p3(at.x, at.y, at.z),
-        'distance': round4(math.sqrt(dx * dx + dz * dz)),
-        'airtime': round4(tt),
-        'peak': round4(peak - lip.y),
-        'clear': hit == null,
-        'blockedBy': ?hit,
-        'building': ?building,
+      final states = t.tags.stateList ?? const <String>[];
+      out.add({
+        'node': 'obj_${o.id}',
+        'object': o.type,
+        'label': t.label,
+        if (spec.ways > 1) 'side': way,
+        'foot': _p3(foot.x, foot.y, foot.z),
+        'lip': _p3(lip.x, lip.y, lip.z),
+        'lipHeight': round4(lip.y - groundHeight(d, lip.x, lip.z)),
+        'angle': round4(spec.angle),
+        'width': round4(spec.width),
+        'direction': [round4(fx), 0, round4(fz)],
+        'yaw': round4((yaw * 180 / math.pi + 360) % 360),
+        'gravity': rampGravity,
+        // (A ramp knocked down is no ramp: the states it still jumps in.)
+        if (states.isNotEmpty)
+          'jumpsIn': [
+            for (final s in states)
+              if (s != 'broken') s,
+          ],
+        'landings': landings,
+        'marks': [
+          if (blocked.isNotEmpty)
+            {
+              'kind': 'landingBlocked',
+              'speeds': blocked,
+              'note':
+                  'at ${blocked.map((v) => '${(v * 3.6).round()}').join(', ')} '
+                  'km/h a car leaving it hits or comes down on a building',
+            },
+          if (off.isNotEmpty)
+            {
+              'kind': 'landsOffArea',
+              'speeds': off,
+              'note':
+                  'at ${off.map((v) => '${(v * 3.6).round()}').join(', ')} '
+                  'km/h a car leaving it lands past the area\'s edge',
+            },
+        ],
       });
     }
-    final states = t.tags.stateList ?? const <String>[];
-    out.add({
-      'node': 'obj_${o.id}',
-      'object': o.type,
-      'label': t.label,
-      'foot': _p3(foot.x, foot.y, foot.z),
-      'lip': _p3(lip.x, lip.y, lip.z),
-      'lipHeight': round4(lip.y - groundHeight(d, lip.x, lip.z)),
-      'angle': round4(spec.angle),
-      'width': round4(spec.width),
-      'direction': [round4(fx), 0, round4(fz)],
-      'yaw': round4((yaw * 180 / math.pi + 360) % 360),
-      'gravity': rampGravity,
-      // (A ramp knocked down is no ramp: the states it still jumps in.)
-      if (states.isNotEmpty)
-        'jumpsIn': [
-          for (final s in states)
-            if (s != 'broken') s,
-        ],
-      'landings': landings,
-      'marks': [
-        if (blocked.isNotEmpty)
-          {
-            'kind': 'landingBlocked',
-            'speeds': blocked,
-            'note':
-                'at ${blocked.map((v) => '${(v * 3.6).round()}').join(', ')} '
-                'km/h a car leaving it hits or comes down on a building',
-          },
-        if (off.isNotEmpty)
-          {
-            'kind': 'landsOffArea',
-            'speeds': off,
-            'note':
-                'at ${off.map((v) => '${(v * 3.6).round()}').join(', ')} '
-                'km/h a car leaving it lands past the area\'s edge',
-          },
-      ],
-    });
   }
   return out;
 }

@@ -18,6 +18,7 @@ import 'water.dart';
 import 'room_sky.dart';
 import 'buildings.dart';
 import 'fences.dart';
+import 'arena.dart';
 import 'closures.dart';
 import 'linings.dart';
 import 'landforms.dart';
@@ -35,6 +36,7 @@ export 'water.dart';
 export 'room_sky.dart';
 export 'buildings.dart';
 export 'fences.dart';
+export 'arena.dart';
 export 'closures.dart';
 export 'linings.dart';
 export 'landforms.dart';
@@ -779,13 +781,14 @@ class RoomDesign {
     this.paths = const [],
     this.streets = const [],
     this.tracks = const [],
+    this.arenas = const [],
     this.landforms = const [],
     this.buildings = const [],
     this.fenceRuns = const [],
     this.closures = const [],
     this.linings = const [],
     this.wires = false,
-    this.terrain,
+    RoomTerrain? terrain,
     this.battle,
     this.marks = const [],
     this.waters = const [],
@@ -796,7 +799,7 @@ class RoomDesign {
     this.wet = 0,
     this.backdrop = AreaBackdrop.none,
     this.style = RoomStyle.normal,
-  });
+  }) : sculpted = terrain;
 
   /// The Asset Locker kind, and the file format's version (5:
   /// `terrain`, `battle`; 4: `areas`
@@ -893,6 +896,10 @@ class RoomDesign {
   /// barriers, kerbs, gantry and what a racing game needs (tracks.dart).
   final List<RoomTrack> tracks;
 
+  /// Arenas (outdoors, on a terrain): a floor with banked sides, a ring
+  /// wall and gates (arena.dart).
+  final List<RoomArena> arenas;
+
   /// Levels and ramps (outdoors, on a terrain): hard-edged ground
   /// (landforms.dart).
   final List<RoomLandform> landforms;
@@ -919,8 +926,12 @@ class RoomDesign {
   final bool wires;
 
   /// The sculpted, painted ground (outdoors; null: flat ground with
-  /// [areas]). With a terrain the area has no patches.
-  final RoomTerrain? terrain;
+  /// [areas]) as the brush left it. With a terrain the area has no
+  /// patches.
+  final RoomTerrain? sculpted;
+
+  /// The ground as it lies: [sculpted], with the [arenas] worked into it.
+  RoomTerrain? get terrain => arenas.isEmpty ? sculpted : arenaTerrain(this);
 
   /// The battle set-up (null: none): where the party and the enemies
   /// stand, the battle camera, outdoors a far backdrop.
@@ -1117,6 +1128,7 @@ class RoomDesign {
       for (final p in paths) p.id,
       for (final s in streets) s.id,
       for (final t in tracks) t.id,
+      for (final a in arenas) a.id,
       for (final f in landforms) f.id,
       for (final b in buildings) b.id,
       for (final f in fenceRuns) f.id,
@@ -1151,6 +1163,7 @@ class RoomDesign {
     List<RoomPath>? paths,
     List<RoomStreet>? streets,
     List<RoomTrack>? tracks,
+    List<RoomArena>? arenas,
     List<RoomLandform>? landforms,
     List<AreaBuilding>? buildings,
     List<RoomFence>? fenceRuns,
@@ -1191,13 +1204,14 @@ class RoomDesign {
       paths: paths ?? this.paths,
       streets: streets ?? this.streets,
       tracks: tracks ?? this.tracks,
+      arenas: arenas ?? this.arenas,
       landforms: landforms ?? this.landforms,
       buildings: buildings ?? this.buildings,
       fenceRuns: fenceRuns ?? this.fenceRuns,
       closures: closures ?? this.closures,
       linings: linings ?? this.linings,
       wires: wires ?? this.wires,
-      terrain: terrain == null ? this.terrain : terrain(),
+      terrain: terrain == null ? sculpted : terrain(),
       battle: battle == null ? this.battle : battle(),
       marks: marks ?? this.marks,
       waters: waters ?? this.waters,
@@ -1237,12 +1251,13 @@ class RoomDesign {
         identical(c.paths, paths) &&
         identical(c.streets, streets) &&
         identical(c.tracks, tracks) &&
+        identical(c.arenas, arenas) &&
         identical(c.landforms, landforms) &&
         identical(c.buildings, buildings) &&
         identical(c.fenceRuns, fenceRuns) &&
         identical(c.closures, closures) &&
         identical(c.linings, linings) &&
-        identical(c.terrain, terrain) &&
+        identical(c.sculpted, sculpted) &&
         identical(c.waters, waters)) {
       _land[c] = land;
     }
@@ -1300,8 +1315,10 @@ class RoomDesign {
       'streets': [for (final s in streets) s.toJson()],
     if (outdoor && tracks.isNotEmpty)
       'tracks': [for (final t in tracks) t.toJson()],
-    if (terrain != null) 'terrain': terrain!.toJson(),
-    if (outdoor && terrain != null && landforms.isNotEmpty)
+    if (sculpted != null) 'terrain': sculpted!.toJson(),
+    if (outdoor && sculpted != null && arenas.isNotEmpty)
+      'arenas': [for (final a in arenas) a.toJson()],
+    if (outdoor && sculpted != null && landforms.isNotEmpty)
       'landforms': [for (final f in landforms) f.toJson()],
     if (outdoor && buildings.isNotEmpty)
       'buildings': [for (final b in buildings) b.toJson()],
@@ -1394,6 +1411,10 @@ class RoomDesign {
         if (outdoor && j['tracks'] is List)
           for (final t in j['tracks'] as List) ?RoomTrack.fromJson(t),
       ],
+      arenas: [
+        if (outdoor && j['arenas'] is List)
+          for (final a in j['arenas'] as List) ?RoomArena.fromJson(a),
+      ],
       terrain: outdoor ? RoomTerrain.fromJson(j['terrain']) : null,
       landforms: [
         if (outdoor && j['landforms'] is List)
@@ -1464,13 +1485,14 @@ class RoomDesign {
       _listEq(other.paths, paths) &&
       _listEq(other.streets, streets) &&
       _listEq(other.tracks, tracks) &&
+      _listEq(other.arenas, arenas) &&
       _listEq(other.landforms, landforms) &&
       _listEq(other.buildings, buildings) &&
       _listEq(other.fenceRuns, fenceRuns) &&
       _listEq(other.closures, closures) &&
       _listEq(other.linings, linings) &&
       other.wires == wires &&
-      other.terrain == terrain &&
+      other.sculpted == sculpted &&
       other.battle == battle &&
       _listEq(other.marks, marks) &&
       _listEq(other.waters, waters) &&
@@ -1506,12 +1528,13 @@ class RoomDesign {
       Object.hashAll(landforms),
       Object.hashAll(buildings),
       Object.hashAll(tracks),
+      Object.hashAll(arenas),
       Object.hashAll(fenceRuns),
       Object.hashAll(closures),
       Object.hashAll(linings),
       wires,
     ),
-    terrain,
+    sculpted,
     Object.hash(
       battle,
       Object.hashAll(marks),

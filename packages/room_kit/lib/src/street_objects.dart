@@ -50,6 +50,7 @@ part 'beach_props.dart';
 part 'beach_shore.dart';
 part 'winter_props.dart';
 part 'track_props.dart';
+part 'arena_props.dart';
 part 'fence_props.dart';
 part 'stunt_props.dart';
 part 'garage_tools.dart';
@@ -514,6 +515,7 @@ const _cols = <String, _Cols>{
   ..._kerbCols,
   ..._utilityCols,
   ..._trackCols,
+  ..._arenaCols,
   ..._fenceCols,
   ..._stuntCols,
 };
@@ -590,6 +592,7 @@ final streetColourways = <String, List<RoomColourway>>{
   ..._kerbWays,
   ..._utilityWays,
   ..._trackWays,
+  ..._arenaWays,
   ..._fenceWays,
   ..._stuntWays,
   ..._gtWays,

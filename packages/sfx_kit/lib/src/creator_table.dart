@@ -1354,7 +1354,7 @@ const List<CreatorRule> creatorRules = [
   ),
   (
     'roomObject',
-    'group=Lights sfLampTall sfLampPost sfLampHook inYardLight inWallLamp wnStringLights rdTunnelBore grLights',
+    'group=Lights sfLampTall sfLampPost sfLampHook inYardLight arTower inWallLamp wnStringLights rdTunnelBore grLights',
     {
       'switching': 'world_switch ui_toggle_on ui_toggle_off',
       'near it': 'place_neon_loop place_room_tone_loop',
@@ -1745,10 +1745,10 @@ const List<CreatorRule> creatorRules = [
     'sfCone sfBarricade cbBarrierLamp',
     {'knocked over': 'thing:cone'},
   ),
-  ('roomObject', 'tkTyreWall', {'hit': 'thing:tyre_thud'}),
+  ('roomObject', 'tkTyreWall arTyre arTyres', {'hit': 'thing:tyre_thud'}),
   (
     'roomObject',
-    'tkJersey sfBollardStone inBarrier inWall cbBarrier',
+    'tkJersey arBlocks sfBollardStone inBarrier inWall cbBarrier',
     {'hit': 'battle_hit_stone car_crash'},
   ),
   (
@@ -1761,7 +1761,7 @@ const List<CreatorRule> creatorRules = [
   ),
   (
     'roomObject',
-    'tkChevronR tkChevronL tkMarkerPost sfBollard sfSignBlade sfSignPost sfSignRoad rsNa* rsEu* rsJp* sfMeter fcMetal* fcChain* fcGate* dgGirder dgPanel dgPipes inPipeRun inPipeBridge inTank inContainer inDock rpSteel',
+    'tkChevronR tkChevronL tkMarkerPost sfBollard sfSignBlade sfSignPost sfSignRoad rsNa* rsEu* rsJp* sfMeter fcMetal* fcChain* fcGate* dgGirder dgPanel dgPipes inPipeRun inPipeBridge inTank inContainer inDock rpSteel arTower arArch',
     {'hit': 'thing:clang car_crash battle_hit_metal'},
   ),
   (
@@ -1781,7 +1781,7 @@ const List<CreatorRule> creatorRules = [
   ),
   (
     'roomObject',
-    'rpPlank rpSteel rpDirt rpRoadEnd',
+    'rpPlank rpSteel rpDirt rpRoadEnd arRamp',
     {
       'landing on it': 'car_land board_land',
       'going over it': 'board_roll_wood_loop car_rumble_strip_loop',
@@ -2014,7 +2014,7 @@ const List<CreatorRule> creatorRules = [
   ),
   (
     'ground',
-    'concrete pkConcrete paving asphalt phSlabs phAsphalt phAsphaltGrey phPavement phConcrete phKerb dgFactoryConcrete dgFactoryCracked dgRuinFlags dgSewerGrime',
+    'concrete pkConcrete paving asphalt phSlabs phAsphalt phAsphaltGrey phPavement phConcrete phKerb phPoolAqua phPoolCream phPoolCoral dgFactoryConcrete dgFactoryCracked dgRuinFlags dgSewerGrime',
     {
       'walking': 'step_concrete',
       'running': 'step_concrete_run',
@@ -2035,7 +2035,7 @@ const List<CreatorRule> creatorRules = [
   ),
   (
     'ground',
-    'phDirt phEarth phLitter dgCaveDirt',
+    'phDirt phEarth phMud phLitter dgCaveDirt',
     {
       'walking': 'step_mud step_grass step_gravel',
       'running': 'step_mud_run step_grass_run step_gravel_run',

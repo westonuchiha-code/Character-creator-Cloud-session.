@@ -77,6 +77,46 @@ RoomDesign trackArea() => repairRoom(
   ),
 );
 
+/// A small area with two arenas: one of each kind of thing they have, the
+/// second drawn by its corners.
+RoomDesign arenaArea() {
+  const d = RoomDesign(name: 'Arena', width: 160, depth: 80, outdoor: true);
+  return repairRoom(
+    d.copyWith(
+      terrain: () => RoomTerrain.flat(d),
+      arenas: const [
+        RoomArena(
+          id: 'arena1',
+          x: 40,
+          z: 40,
+          width: 22,
+          length: 20,
+          bank: 1,
+          bankWidth: 3,
+          crest: 2,
+          gateTurn: 60,
+          middle: ArenaMiddle.mound,
+          middleSize: 7,
+          middleHeight: 1,
+          starts: 4,
+        ),
+        RoomArena(
+          id: 'arena2',
+          x: 118,
+          z: 40,
+          outline: ArenaOutline.drawn,
+          points: [(95, 25), (140, 22), (142, 55), (98, 58)],
+          bank: 1,
+          bankWidth: 3,
+          crest: 2,
+          gates: 1,
+          starts: 4,
+        ),
+      ],
+    ),
+  );
+}
+
 /// A bare area with a street, for the Surroundings page: no wall, no
 /// poles, no backdrop yet.
 RoomDesign roadArea() => repairRoom(
@@ -136,7 +176,7 @@ void walkRooms(
   final c = RoomController();
   final ctx = RoomCtx(c, onHold: (_) {});
   final rooms = [
-    for (final d in [...roomSamples, groundArea(), trackArea()])
+    for (final d in [...roomSamples, groundArea(), trackArea(), arenaArea()])
       if (names.contains(d.name)) (d.name, d),
     for (final d in more?.call() ?? const <RoomDesign>[]) (d.name, d),
   ];
