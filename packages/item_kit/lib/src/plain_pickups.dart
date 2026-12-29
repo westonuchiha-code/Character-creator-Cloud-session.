@@ -759,14 +759,29 @@ void _helmet(PlainBuild b) {
   for (final s in const [-1.0, 1.0]) {
     turned(
       b.s,
-      v3(s * 0.1325, 0.09, 0.018),
-      const [(0.021, 0), (0.021, 0.007), (0.015, 0.011)],
+      v3(s * 0.119, 0.09, 0.018),
+      const [(0.021, 0), (0.021, 0.013), (0.015, 0.018)],
       b.mat('metal', c[1], w: 24, h: 8, edge: 'none'),
       axis: v3(s, 0, 0),
       cap0: dark,
       cap1: b.art('metal', c[1], 16, 16, (a) {
         a.cross(8, 8, 10, 3, shade(c[1], 0.5));
       }, edge: 'none'),
+    );
+  }
+  // (An arm from the visor to each hinge.)
+  final arm = b.mat('metal', c[1], w: 16, h: 8, edge: 'none');
+  for (final s in const [-1.0, 1.0]) {
+    _sheet(
+      b.s,
+      s < 0 ? const [-1.32, -1.152] : const [1.152, 1.32],
+      const [0.083, 0.083],
+      const [0.097, 0.097],
+      0.006,
+      round(0.009),
+      front: arm,
+      back: dark,
+      edge: arm,
     );
   }
   final g = steps(1.3, 2 * math.pi - 1.3, 10);
@@ -939,10 +954,10 @@ void _vest(PlainBuild b) {
     extrude(
       b.s,
       [
-        (s * 0.142, -0.05),
-        (s * 0.16, -0.036),
-        (s * 0.16, 0.036),
-        (s * 0.142, 0.05),
+        (s * 0.1375, -0.05),
+        (s * 0.156, -0.036),
+        (s * 0.156, 0.036),
+        (s * 0.1375, 0.05),
       ],
       const [(0.05, 1), (0.2, 1)],
       frameUp(),
@@ -1454,7 +1469,7 @@ void _sneaker(PlainBuild b) {
       ..line(60, 44, 22, 36, c[1]);
   });
   for (final s in const [-1.0, 1.0]) {
-    placed(b.s, xf(ry: s * 0.2, at: v3(-0.035, 0.1, s * 0.0465)), () {
+    placed(b.s, xf(ry: s * 0.2, at: v3(-0.035, 0.1, s * 0.0395)), () {
       extrude(
         b.s,
         const [
@@ -1553,8 +1568,8 @@ void _glasses(PlainBuild b) {
       cap1: t,
     );
     rod(const [
-      (-0.0055, 0.034),
-      (-0.0055, 0.0625),
+      (-0.0022, 0.034),
+      (-0.0022, 0.0625),
       (-0.06, 0.054),
       (-0.06, 0.042),
     ], arm);

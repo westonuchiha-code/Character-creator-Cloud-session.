@@ -5231,9 +5231,9 @@ tint it or make it pulse. The front is +Z (the sneaker's toe is to +X).
 |---------|------|----------|--------------------------|-------------------------|
 | `healthCanister` | a lit heart in a clear tube between two bumpers, a handle on top (`shell`, `inside`) | 124 x 228 tall | `mint`, `grape`, `cream`, `navy` (all clear) | `health`, `small` |
 | `healthCase` | a ribbed hard case, lit along its seam, a lit heart on its front | 440 x 340 tall | `cream`, `orange`, `plum`, `teal` | `health`, `large` |
-| `armorHelmet` | a round helmet, its visor lit | 287 x 241 tall | `cobalt`, `olive`, `white`, `rust` | `armor`, `small` |
+| `armorHelmet` | a round helmet, its visor lit | 274 x 241 tall | `cobalt`, `olive`, `white`, `rust` | `armor`, `small` |
 | `armorPlate` | one bowed chest plate, three lit chevrons | 240 x 310 tall | the same | `armor`, `medium` |
-| `armorVest` | a padded vest with pouches, standing as if worn, a lit shield on its chest | 320 x 446 tall | the same | `armor`, `large` |
+| `armorVest` | a padded vest with pouches, standing as if worn, a lit shield on its chest | 312 x 446 tall | the same | `armor`, `large` |
 | `ammoBag` | an open shoulder bag of mixed rounds, one cell lit. `ammo` is `any`, `fits` lists every gun | 340 x 325 tall | `olive`, `denim`, `sand`, `plum` | `ammo`, `medium` |
 | `powerRing` | a ring for four fingers, a lit burst on it | 204 x 92 tall | `gold`, `silver`, `rose` | `power`, `medium`, `damage` |
 | `powerSneaker` | a winged high-top, a lit band in its sole | 318 x 219 tall | `sky`, `sunset`, `mint` | `power`, `medium`, `speed` |
