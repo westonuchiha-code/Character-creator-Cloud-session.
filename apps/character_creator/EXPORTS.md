@@ -11819,10 +11819,10 @@ racing HUD piece) and a list file **`ui.json`**:
 
 A game reads `ui/ui.json`, picks pieces by `id` and `theme`, and loads
 each `image` with its `sidecar`. Sizes: a theme about 130 KB, the pieces
-with their own colours about 500 KB once, a smooth racing HUD style 0.4 to 1.5 MB,
-Retro Pixel (seven themes) 28 MB (all ten: 36 MB, which is why they are
-ticked one by one), a style's touch controls alone 0.3 to 1 MB (Retro
-Pixel 5 MB). Checked by
+with their own colours about 500 KB once, a smooth racing HUD style 0.6 to 2.3 MB,
+Retro Pixel (seven themes) 30 MB (all ten: 43 MB, which is why they are
+ticked one by one), a style's touch controls alone 0.5 to 1.8 MB (Retro
+Pixel 7 MB). Checked by
 `packages/game_ui_kit/test/game_ui_kit_test.dart` (every theme and style
 together is the whole kit; the files are the ones the Game UI page
 writes) and `apps/character_creator/test/pack_ui_test.dart` (a theme and
@@ -11910,7 +11910,7 @@ The racing HUD (group `Racing HUD`, `packages/game_ui_kit`
 `racing_hud.dart`; master list 10m) comes in ten **styles**. A style is a
 whole look (its lettering, line weight, plates or none, glow, glass,
 dials or bars), not a colour theme, so two games made with different
-styles look like different games. Every style gives the same 53 **kinds**
+styles look like different games. Every style gives the same 64 **kinds**
 of piece with the same kind of game data, so a game takes one style, or
 mixes pieces of several on one screen.
 
@@ -11942,7 +11942,7 @@ folder per run) and is the file a game reads first
 | key | what |
 |---|---|
 | `format` | `"racing-hud/2"` |
-| `kinds` | the 53 kinds, each with one line saying what it tells the player: `digits_big`, `digits`, `text`, `speedo`, `tacho`, `speed_digital`, `gear`, `rev_lights`, `position`, `ordinal`, `leaderboard_row`, `lap`, `time`, `lap_row`, `sector`, `stat`, `progress`, `boost`, `fuel`, `temp`, `damage`, `map_flat`, `map_tilted`, `map_outline`, `map_line`, `map_player`, `map_rival`, `map_checkpoint`, `countdown`, `start_lights`, `wrong_way`, `final_lap`, `finish`, `popup_money`, `popup_rep`, `objective`, and the 17 `touch_*` (Touch controls, below) |
+| `kinds` | the 64 kinds, each with one line saying what it tells the player: `digits_big`, `digits`, `text`, `speedo`, `tacho`, `speed_digital`, `gear`, `rev_lights`, `position`, `ordinal`, `leaderboard_row`, `lap`, `time`, `lap_row`, `sector`, `stat`, `progress`, `boost`, `fuel`, `temp`, `damage`, `map_flat`, `map_tilted`, `map_outline`, `map_line`, `map_player`, `map_rival`, `map_checkpoint`, `countdown`, `start_lights`, `wrong_way`, `final_lap`, `finish`, `popup_money`, `popup_rep`, `objective`, and the 28 `touch_*` (Touch controls, below) |
 | `themes` | Retro Pixel's themes: `id`, `name` |
 | `placing` | how layouts are read: `anchor`, `units`, `mixing`, `perPiece`, `touch` (below) |
 | `styles` | one entry a style: `id`, `name`, `about`, `designHeight` (720, or 240 for `retro`), `themes` (`["own"]` for the smooth ones), `file` (how its file names are made), `pieces`, `layout` |
@@ -12036,6 +12036,11 @@ phone screen held sideways, 390 high:
 | `touch_stick`, `touch_stick_knob` | 132, 60 | `normal`, `held` | thumb stick: base and knob |
 | `touch_jump`, `touch_attack` | 88 | `normal`, `pressed` | |
 | `touch_use`, `touch_talk` | 64 | `normal`, `pressed` | |
+| `touch_cast`, `touch_shoot` | 88 | `normal`, `pressed` | a spell (held to charge, or a tap); a gun |
+| `touch_aim`, `touch_reload` | 64 | `normal`, `pressed` | |
+| `touch_throw`, `touch_guard`, `touch_dodge` | 64 | `normal`, `pressed` | throw; block; dodge or roll |
+| `touch_item`, `touch_swap`, `touch_crouch` | 64 | `normal`, `pressed` | use an item; the next weapon, spell or character; crouch or slide (left thumb) |
+| `touch_map` | 48 | `normal`, `pressed` | the map |
 | `touch_button_big`, `touch_button_small` | 88, 64 | `normal`, `pressed` | blank, for a game's own picture |
 
 The smooth styles draw them at three dots a point, so their sidecar's
@@ -12056,7 +12061,9 @@ in words how a piece is used, and `hud.touch` has:
 In a style's `layout` they are the lines with `touch`, all `show: false`.
 On a touch screen a game shows those whose `touch.set` is its own
 (`racing` or `action`) or `any`, leaves the `spare` ones (the blank
-buttons and change car) until it needs them, and puts every other line
+buttons, change car, and those only some games have: cast, shoot, aim,
+reload, throw, guard, dodge, item, swap, crouch, map) until it needs
+them, and puts every other line
 that has `withTouch` there. Those places are for a screen 390 points high
 and at least 844 wide (a phone held sideways). On a narrower one, down to
 450 (a Retroid is 450 x 390, a tablet about 520), use `withTouchNarrow`
@@ -12064,7 +12071,10 @@ of every line instead: the controls are 0.8 of their size and the pieces
 a little smaller, Retro Pixel at 2/3 (three pixels a dot on 1080 lines).
 In both nothing of the style lies under a thumb or over a car seen from
 behind (the middle 190 points, 190 to 342 down). `hover` is for a mouse
-or a menu's cursor; a touch screen never needs it. For a
+or a menu's cursor; a touch screen never needs it. Every
+button has a place clear of every other; a game with only a few of them
+puts them in the places nearest the thumb (cast where jump is, if nobody
+jumps). For a
 left-handed player swap Left and Right in `anchor` and turn the sign of
 the first `offset`. Checked by
 `packages/game_ui_kit/test/touch_controls_test.dart` (every style, every

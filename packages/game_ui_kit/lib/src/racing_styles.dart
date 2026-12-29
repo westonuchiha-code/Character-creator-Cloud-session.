@@ -79,6 +79,17 @@ const hudKinds = <String, String>{
   'touch_attack': 'Touch: attack',
   'touch_use': 'Touch: use',
   'touch_talk': 'Touch: talk',
+  'touch_cast': 'Touch: cast a spell',
+  'touch_shoot': 'Touch: shoot',
+  'touch_aim': 'Touch: aim',
+  'touch_reload': 'Touch: reload',
+  'touch_throw': 'Touch: throw',
+  'touch_guard': 'Touch: block, guard',
+  'touch_dodge': 'Touch: dodge, roll',
+  'touch_item': 'Touch: use an item',
+  'touch_swap': 'Touch: swap weapon, spell or character',
+  'touch_crouch': 'Touch: crouch, slide',
+  'touch_map': 'Touch: map',
 };
 
 /// One look of the racing HUD.

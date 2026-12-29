@@ -353,12 +353,14 @@ class ArcadeStyle extends SmoothStyle {
   double get touchTrack => 9;
 
   (int, int) _touchPaint(TouchBox b) => switch (b.kind) {
-    'touch_gas' || 'touch_jump' => (0xFF4AE87A, 0xFF16A04A),
-    'touch_brake' || 'touch_attack' => (0xFFFF5A6A, 0xFFD0142E),
-    'touch_drift' || 'touch_talk' => (0xFFB07AFF, 0xFF6A2AE0),
+    'touch_gas' || 'touch_jump' || 'touch_dodge' => (0xFF4AE87A, 0xFF16A04A),
+    'touch_brake' ||
+    'touch_attack' ||
+    'touch_shoot' => (0xFFFF5A6A, 0xFFD0142E),
+    'touch_drift' || 'touch_talk' || 'touch_cast' => (0xFFB07AFF, 0xFF6A2AE0),
     'touch_boost' when b.off => (0xFF8A84A8, 0xFF565076),
     'touch_boost' => (0xFFFFB03A, pink),
-    'touch_use' => (yellow, 0xFFFFA01A),
+    'touch_use' || 'touch_item' || 'touch_throw' => (yellow, 0xFFFFA01A),
     'touch_steer' || 'touch_stick' => (0xFF4A4478, 0xFF2A2450),
     _ => (0xFF5AD4FF, 0xFF2A7AF0),
   };
