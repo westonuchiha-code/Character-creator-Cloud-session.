@@ -11,11 +11,13 @@ import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../exports/asset_catalog.dart';
+import '../exports/ui_export.dart' show uiFolder;
 import '../exports/world_files.dart';
 import '../exports/world_source.dart';
 import '../scene/area_view.dart';
 import '../scene/car_view.dart';
 import '../scene/tyre_smoke.dart';
+import '../ui/ui_kit.dart';
 import 'world_place.dart';
 
 class GameAssets {
@@ -38,6 +40,14 @@ class GameAssets {
       await _bundle.loadString('$exportsFolder/$manifestFile'),
     );
   }();
+
+  Future<UiKit>? _ui;
+
+  /// The screens' pieces (racing HUD, windows, buttons, prompts, fonts),
+  /// kept for the whole game. (Failed, it can be asked again.)
+  Future<UiKit> ui() =>
+      _ui ??= UiKit.load((f) => _bytes('$uiFolder/$f'))
+        ..then((_) {}, onError: (Object _) => _ui = null);
 
   Future<SmokeKit>? _smoke;
 

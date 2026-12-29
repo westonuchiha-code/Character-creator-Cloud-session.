@@ -1,11 +1,13 @@
 /// Menus with a controller: the d-pad or the left stick moves the
 /// focus, the bottom face button presses what has it, the right one goes
-/// back. A bright ring shows what has the focus while a controller or
+/// back. The kit's buttons show which has the focus while a controller or
 /// the keyboard is used.
 library;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:pad_input/pad_input.dart';
+
+import '../ui/last_device.dart';
 
 class PadMenu extends StatefulWidget {
   const PadMenu({
@@ -34,7 +36,20 @@ class _PadMenuState extends State<PadMenu> {
   final _open = Stopwatch()..start();
   static const _settle = Duration(milliseconds: 200);
 
+  @override
+  void initState() {
+    super.initState();
+    LastDevice.instance.watch();
+  }
+
+  @override
+  void dispose() {
+    LastDevice.instance.unwatch();
+    super.dispose();
+  }
+
   void _button(PadButton b) {
+    LastDevice.instance.used(InputKind.pad);
     if (_open.elapsed < _settle) return;
     FocusManager.instance.highlightStrategy =
         FocusHighlightStrategy.alwaysTraditional;
@@ -66,7 +81,7 @@ class _PadMenuState extends State<PadMenu> {
   Widget build(BuildContext context) => widget.enabled
       ? PadListener(
           onButton: _button,
-          // (A touch: the ring is for whoever does not point.)
+          // (A touch: the highlight is for whoever does not point.)
           child: Listener(
             onPointerDown: (_) => FocusManager.instance.highlightStrategy =
                 FocusHighlightStrategy.automatic,
@@ -74,58 +89,4 @@ class _PadMenuState extends State<PadMenu> {
           ),
         )
       : widget.child;
-}
-
-/// A bright ring round [child] while it, or something in it, has the
-/// focus and is moved to by buttons or keys.
-class FocusRing extends StatefulWidget {
-  const FocusRing({super.key, required this.child, this.radius = 12});
-  final Widget child;
-  final double radius;
-
-  @override
-  State<FocusRing> createState() => _FocusRingState();
-}
-
-class _FocusRingState extends State<FocusRing> {
-  bool _on = false;
-
-  @override
-  void initState() {
-    super.initState();
-    FocusManager.instance.addHighlightModeListener(_mode);
-  }
-
-  @override
-  void dispose() {
-    FocusManager.instance.removeHighlightModeListener(_mode);
-    super.dispose();
-  }
-
-  void _mode(FocusHighlightMode _) {
-    if (mounted) setState(() {});
-  }
-
-  @override
-  Widget build(BuildContext context) => Focus(
-    canRequestFocus: false,
-    skipTraversal: true,
-    onFocusChange: (on) => setState(() => _on = on),
-    child: DecoratedBox(
-      position: DecorationPosition.foreground,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(widget.radius),
-        border: Border.all(
-          width: 3,
-          color:
-              _on &&
-                  FocusManager.instance.highlightMode ==
-                      FocusHighlightMode.traditional
-              ? const Color(0xFFFFD23C)
-              : const Color(0x00FFFFFF),
-        ),
-      ),
-      child: widget.child,
-    ),
-  );
 }

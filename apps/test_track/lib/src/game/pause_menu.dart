@@ -1,19 +1,23 @@
 /// The pause menu over a standing drive: go on, back on the road, or
-/// change car.
+/// change car. Drawn with the kit's window, buttons and icons.
 library;
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../ui/kit_widgets.dart';
+import '../ui/ui_kit.dart';
 import 'pad_menu.dart';
 
 class PauseMenu extends StatefulWidget {
   const PauseMenu({
     super.key,
+    required this.kit,
     required this.onResume,
     required this.onRoad,
     required this.onChange,
   });
+  final UiKit kit;
   final VoidCallback onResume, onRoad, onChange;
 
   @override
@@ -46,38 +50,68 @@ class _PauseMenuState extends State<PauseMenu> {
     child: PadMenu(
       onBack: widget.onResume,
       onStart: widget.onResume,
-      child: ColoredBox(
-        color: const Color(0xA0080C12),
-        child: Center(
-          child: SingleChildScrollView(
-            child: SizedBox(
-              width: 290,
+      child: KitScope.fit(
+        kit: widget.kit,
+        child: Builder(builder: _menu),
+      ),
+    ),
+  );
+
+  Widget _menu(BuildContext context) {
+    final dot = KitScope.of(context).dot;
+    final plate = widget.kit.piece('title_plate').middles[0];
+    return ColoredBox(
+      color: Color(widget.kit.panel).withAlpha(0x90),
+      child: Center(
+        child: SingleChildScrollView(
+          child: SizedBox(
+            width: 240 * dot,
+            child: KitSlice(
+              'window',
+              pad: const EdgeInsets.fromLTRB(16, 14, 16, 14),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Padding(
-                    padding: EdgeInsets.only(left: 6, bottom: 10),
-                    child: Text(
+                  KitSlice(
+                    'title_plate',
+                    pad: const EdgeInsets.fromLTRB(8, 6, 8, 6),
+                    child: KitText(
                       'Paused',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 28,
-                        fontWeight: FontWeight.w700,
-                      ),
+                      title: true,
+                      size: 2,
+                      align: TextAlign.center,
+                      ground: plate,
                     ),
                   ),
+                  SizedBox(height: 10 * dot),
                   _item(
-                    Icons.play_arrow,
+                    const KitPicture('pause_badge', frameName: 'playing'),
                     'Resume',
                     widget.onResume,
+                    dot,
                     focus: _first,
                   ),
-                  _item(Icons.replay, 'Back on the road', widget.onRoad),
                   _item(
-                    Icons.directions_car_filled,
+                    const KitPicture('icon_back'),
+                    'Back on the road',
+                    widget.onRoad,
+                    dot,
+                  ),
+                  _item(
+                    const KitPicture('icon_drive'),
                     'Change car',
                     widget.onChange,
+                    dot,
+                  ),
+                  SizedBox(height: 6 * dot),
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    spacing: 14 * dot,
+                    children: const [
+                      KitPrompt(PromptFor.pick, label: 'Pick'),
+                      KitPrompt(PromptFor.back, label: 'Resume'),
+                    ],
                   ),
                 ],
               ),
@@ -85,42 +119,20 @@ class _PauseMenuState extends State<PauseMenu> {
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 
   static Widget _item(
-    IconData icon,
+    Widget icon,
     String text,
-    VoidCallback tap, {
+    VoidCallback tap,
+    double dot, {
     FocusNode? focus,
   }) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 4),
-    child: FocusRing(
-      radius: 10,
-      child: Material(
-        color: const Color(0xFF2E3C4C),
-        borderRadius: BorderRadius.circular(10),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          focusNode: focus,
-          onTap: tap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-            child: Row(
-              children: [
-                Icon(icon, color: Colors.white, size: 24),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Text(
-                    text,
-                    style: const TextStyle(color: Colors.white, fontSize: 18),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
+    padding: EdgeInsets.symmetric(vertical: 2 * dot),
+    child: SizedBox(
+      height: 44 * dot,
+      child: KitButton(text: text, icon: icon, onTap: tap, focusNode: focus),
     ),
   );
 }

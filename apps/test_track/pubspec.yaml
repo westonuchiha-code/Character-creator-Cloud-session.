@@ -45,11 +45,15 @@ dependencies:
   path_provider: ^2.1.6
 
 dev_dependencies:
-  # Only tool/export_assets.dart uses the creators (to write their exports).
+  # Only tool/export_*.dart use the creators (to write their exports).
   car_kit:
     path: ../../packages/car_kit
   character_kit:
     path: ../../packages/character_kit
+  font_kit:
+    path: ../../packages/font_kit
+  game_ui_kit:
+    path: ../../packages/game_ui_kit
   room_kit:
     path: ../../packages/room_kit
   vfx_kit:
@@ -80,6 +84,8 @@ flutter:
   # folder holds only its README and the build still works.
   assets:
     - assets/exports/
+    # The screens' pieces (tool/export_ui.dart).
+    - assets/exports/ui/
     # The big world (tool/standin_world_test.dart): its map file, its
     # tiles and its pictures.
     - assets/exports/world/

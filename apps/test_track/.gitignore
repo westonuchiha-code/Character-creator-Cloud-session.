@@ -50,6 +50,9 @@ app.*.map.json
 # The creators' exports (tool/export_assets_test.dart): never committed.
 /assets/exports/*
 !/assets/exports/README.md
+!/assets/exports/ui/
+/assets/exports/ui/*
+!/assets/exports/ui/README.md
 !/assets/exports/world/
 /assets/exports/world/*
 !/assets/exports/world/README.md
