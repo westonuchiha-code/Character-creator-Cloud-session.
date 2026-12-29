@@ -159,7 +159,7 @@ as the key: `"rec": {"loop": "round", "loopStart": 0.3, "loopEnd": 0.8,
 
 Each note: oscillators 1 to 3, sub, noise, the FM part, the morphing
 wave, the string and the recording are mixed (`osc1` to `osc3`, `mix`,
-`fm` with `op1` to `op6`, `morph`, `string`, `rec`), go through the `filter`, then through
+`fm` with `op1` to `op6`, `morph`, `string`, `blow`, `rec`), go through the `filter`, then through
 the loudness envelope (`amp`). `fenv` moves the filter, `menv` the pitch
 and more, `lfo1` and `lfo2` make things wobble. All notes together then
 go through `dirt`, `crush`, `vowel`, `shift`, `flanger`, `eq`, `phaser`,
@@ -171,6 +171,11 @@ For anything plucked, struck or strummed start from the `string` with
 decides how long a note lasts, not the envelope. `string.stiff` is about
 0.05 for a guitar, 0.15 for a piano, 0.5 and up for bars and bells.
 `string.air` keeps it sounding while the key is down.
+
+For anything bowed or blown start from `blow` the same way: `blow.kind`
+0 bow, 1 reed, 2 flute, 3 brass. Its life is in `blow.push`: link `finger`,
+`wheel` or an envelope to it, and let a wobble move `blow.push` as well as
+the pitch. `blow.place` turns a reed from a clarinet (0.5) into a honk (0.1).
 
 An effect is off while its first control is 0 (`dirt.drive`, `crush.mix`,
 `chop.depth`, `squeeze.much`...), and all of them can be moved by links:

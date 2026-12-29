@@ -159,7 +159,7 @@ as the key: `"rec": {"loop": "round", "loopStart": 0.3, "loopEnd": 0.8,
 
 Each note: oscillators 1 to 3, sub, noise, the FM part, the morphing
 wave, the string and the recording are mixed (`osc1` to `osc3`, `mix`,
-`fm` with `op1` to `op6`, `morph`, `string`, `rec`), go through the `filter`, then through
+`fm` with `op1` to `op6`, `morph`, `string`, `blow`, `rec`), go through the `filter`, then through
 the loudness envelope (`amp`). `fenv` moves the filter, `menv` the pitch
 and more, `lfo1` and `lfo2` make things wobble. All notes together then
 go through `dirt`, `crush`, `vowel`, `shift`, `flanger`, `eq`, `phaser`,
@@ -171,6 +171,11 @@ For anything plucked, struck or strummed start from the `string` with
 decides how long a note lasts, not the envelope. `string.stiff` is about
 0.05 for a guitar, 0.15 for a piano, 0.5 and up for bars and bells.
 `string.air` keeps it sounding while the key is down.
+
+For anything bowed or blown start from `blow` the same way: `blow.kind`
+0 bow, 1 reed, 2 flute, 3 brass. Its life is in `blow.push`: link `finger`,
+`wheel` or an envelope to it, and let a wobble move `blow.push` as well as
+the pitch. `blow.place` turns a reed from a clarinet (0.5) into a honk (0.1).
 
 An effect is off while its first control is 0 (`dirt.drive`, `crush.mix`,
 `chop.depth`, `squeeze.much`...), and all of them can be moved by links:
@@ -567,6 +572,24 @@ Leave out what you don't need: a control that isn't in the file has its default.
 | `air` | 0 to 1 | 0 | Air blown over it all the time, so it goes on as long as the key is down. |
 | `body` | 0 to 1 | 0 | The box it is mounted on, which answers some tones more than others. |
 | `size` | 0.3 to 3 | 1 | 1 is a guitar. Smaller for a small lute or fiddle, larger for a big bass. |
+| `semis` | -36 to 36 semitones, whole | 0 | Tuned up or down, in semitones. |
+| `cents` | -100 to 100 cents | 0 | Fine tuning. |
+| `pan` | -1 to 1 | 0 | Left (-1) to right (1). |
+
+### `blow`: A bow, a reed, a flute or brass, for as long as the key is down
+
+| control | range | default | what it does |
+|---|---|---|---|
+| `level` | 0 to 1 | 0 | How loud it is: a bowed string or a blown pipe, worked out as it sounds. Turn oscillator 1 down to hear it alone. |
+| `kind` | `"bow"` `"reed"` `"flute"` `"brass"` | `"bow"` | bow: a string that is bowed. reed: from hollow to a honk. flute: air across a hole. brass: lips and a bell, which blares when pushed. |
+| `push` | 0 to 1 | 0.5 | How hard the bow presses or how hard it is blown: louder, brighter and rougher. |
+| `velocity` | 0 to 1 | 0.4 | How much less push a gentle key press gives. |
+| `start` | 0.002 to 2 seconds | 0.05 | How long the bow or the breath takes to come up. |
+| `place` | 0.02 to 0.5 | 0.15 | Where it is bowed or blown. Low is thin and sharp, high is round and hollow. |
+| `bright` | 0 to 1 | 0.6 | How many high tones are left in it. |
+| `air` | 0 to 1 | 0.1 | Hiss of the breath, or the hair of the bow. |
+| `body` | 0 to 1 | 0 | The box it is mounted on, which answers some tones more than others. |
+| `size` | 0.3 to 3 | 1 | 1 is a guitar. About 0.6 is a fiddle, 2 a big bass. |
 | `semis` | -36 to 36 semitones, whole | 0 | Tuned up or down, in semitones. |
 | `cents` | -100 to 100 cents | 0 | Fine tuning. |
 | `pan` | -1 to 1 | 0 | Left (-1) to right (1). |

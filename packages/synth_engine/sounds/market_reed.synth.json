@@ -1,0 +1,30 @@
+{
+  "format": "synth-sound/1",
+  "name": "Snake market",
+  "about": "Sharp, buzzing, bends every note",
+  "kind": "Winds",
+  "voice": {"volume": -4.9, "notes": 1, "glide": 0.07},
+  "osc1": {"level": 0},
+  "blow": {"level": 0.8, "kind": "reed", "push": 0.85, "place": 0.04, "bright": 0.85, "air": 0.15, "body": 0.3, "size": 0.45, "start": 0.02},
+  "menv": {"attack": 0.03, "decay": 0.09, "pitch": -0.8},
+  "lfo1": {"rate": 5.2, "fade": 0.35, "pitch": 0.4},
+  "amp": {"attack": 0.004, "sustain": 1, "release": 0.06},
+  "filter": {"type": "smooth_low", "keys": 0, "envelope": 0, "cutoff": 16000},
+  "links": [
+    {"from": "finger", "to": "blow.push", "by": 0.35},
+    {"from": "finger", "to": "lfo1.pitch", "by": 0.015},
+    {"from": "wheel", "to": "blow.push", "by": 0.35},
+    {"from": "padx", "to": "blow.push", "by": 0.3},
+    {"from": "pady", "to": "blow.place", "by": 0.3}
+  ],
+  "play": [
+    {"note": "A4", "at": 0, "for": 0.485, "velocity": 0.6},
+    {"note": "C5", "at": 0.5, "for": 0.242, "velocity": 0.7},
+    {"note": "E5", "at": 0.75, "for": 0.97, "velocity": 0.95},
+    {"note": "D5", "at": 1.75, "for": 0.242, "velocity": 0.7},
+    {"note": "C5", "at": 2, "for": 0.242, "velocity": 0.7},
+    {"note": "B4", "at": 2.25, "for": 0.728, "velocity": 0.8},
+    {"note": "G4", "at": 3, "for": 0.242, "velocity": 0.6},
+    {"note": "A4", "at": 3.25, "for": 1.552, "velocity": 0.9}
+  ]
+}

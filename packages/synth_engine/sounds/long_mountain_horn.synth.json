@@ -1,0 +1,24 @@
+{
+  "format": "synth-sound/1",
+  "name": "Mountain horn",
+  "about": "Four metres of wood, one breath",
+  "kind": "Brass",
+  "voice": {"volume": 3.9, "notes": 1, "glide": 0.12},
+  "osc1": {"level": 0},
+  "blow": {"level": 0.8, "kind": "brass", "push": 0.4, "place": 0.3, "bright": 0.45, "air": 0.25, "semis": -12, "start": 0.18},
+  "echo": {"mix": 0.3, "time": 0.7, "feedback": 0.35},
+  "room": {"mix": 0.5, "time": 5, "size": 1},
+  "amp": {"attack": 0.004, "sustain": 1, "release": 0.7},
+  "filter": {"type": "smooth_low", "keys": 0, "envelope": 0, "cutoff": 16000},
+  "links": [
+    {"from": "finger", "to": "blow.push", "by": 0.35},
+    {"from": "wheel", "to": "blow.push", "by": 0.35},
+    {"from": "padx", "to": "blow.push", "by": 0.3},
+    {"from": "pady", "to": "blow.place", "by": 0.3}
+  ],
+  "play": [
+    {"note": "C3", "at": 0, "for": 1.4, "velocity": 0.8},
+    {"note": "G3", "at": 1.5, "for": 0.9, "velocity": 0.7},
+    {"note": "C4", "at": 2.5, "for": 2, "velocity": 1}
+  ]
+}

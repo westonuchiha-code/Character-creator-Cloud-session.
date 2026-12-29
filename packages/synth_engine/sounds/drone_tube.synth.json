@@ -1,0 +1,26 @@
+{
+  "format": "synth-sound/1",
+  "name": "Hollow log",
+  "about": "A deep buzz that never needs air",
+  "kind": "Brass",
+  "voice": {"volume": 1.2, "notes": 1},
+  "osc1": {"level": 0},
+  "blow": {"level": 0.8, "kind": "brass", "push": 0.7, "place": 0.3, "bright": 0.7, "air": 0.3, "semis": -12, "start": 0.08},
+  "lfo1": {"shape": "triangle", "rate": 2.6},
+  "lfo2": {"shape": "wander", "rate": 1.1},
+  "filter2": {"type": "smooth_band", "route": "beside", "cutoff": 700, "resonance": 0.5, "keys": 0, "mix": 0.6},
+  "amp": {"attack": 0.004, "sustain": 1, "release": 0.2},
+  "filter": {"type": "smooth_low", "keys": 0, "envelope": 0, "cutoff": 16000},
+  "links": [
+    {"from": "finger", "to": "blow.push", "by": 0.35},
+    {"from": "lfo1", "to": "filter2.cutoff", "by": 0.22},
+    {"from": "lfo2", "to": "blow.push", "by": 0.3},
+    {"from": "lfo2", "to": "filter2.cutoff", "by": 0.12},
+    {"from": "wheel", "to": "blow.push", "by": 0.35},
+    {"from": "padx", "to": "blow.push", "by": 0.3},
+    {"from": "pady", "to": "blow.place", "by": 0.3}
+  ],
+  "play": [
+    {"note": "D2", "at": 0, "for": 5, "velocity": 0.9}
+  ]
+}

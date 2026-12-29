@@ -1,0 +1,27 @@
+{
+  "format": "synth-sound/1",
+  "name": "Floor shaker",
+  "about": "A tuba-sized thing, short and fat",
+  "kind": "Bass",
+  "voice": {"volume": 5.2, "notes": 1},
+  "osc1": {"level": 0},
+  "blow": {"level": 0.8, "kind": "brass", "push": 0.5, "place": 0.35, "bright": 0.3, "air": 0.12, "start": 0.03},
+  "amp": {"attack": 0.004, "sustain": 1, "release": 0.08},
+  "filter": {"type": "smooth_low", "keys": 0, "envelope": 0, "cutoff": 16000},
+  "links": [
+    {"from": "wheel", "to": "blow.push", "by": 0.35},
+    {"from": "padx", "to": "blow.push", "by": 0.3},
+    {"from": "pady", "to": "blow.place", "by": 0.3}
+  ],
+  "play": [
+    {"note": "E1", "at": 0, "for": 0.4, "velocity": 0.9},
+    {"note": "E1", "at": 0.5, "for": 0.2, "velocity": 0.6},
+    {"note": "G1", "at": 0.75, "for": 0.22, "velocity": 0.8},
+    {"note": "A1", "at": 1, "for": 0.7, "velocity": 1},
+    {"note": "E2", "at": 1.75, "for": 0.2, "velocity": 0.7},
+    {"note": "D2", "at": 2, "for": 0.4, "velocity": 0.9},
+    {"note": "B1", "at": 2.5, "for": 0.2, "velocity": 0.7},
+    {"note": "A1", "at": 2.75, "for": 0.2, "velocity": 0.6},
+    {"note": "E1", "at": 3, "for": 1, "velocity": 1}
+  ]
+}

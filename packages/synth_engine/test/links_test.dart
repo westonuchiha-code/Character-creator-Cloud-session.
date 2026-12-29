@@ -106,6 +106,7 @@ void main() {
           'fm.level': 0.4, 'fm.feedback': 0.3, 'fm.lfo': 0.3, 'fm.wiring': 0,
           'morph.level': 0.4, 'morph.wave': 1, 'morph.place': 0.3,
           'string.level': 0.4, 'string.air': 0.3, 'string.body': 0.4, //
+          'blow.level': 0.4, 'blow.air': 0.3, 'blow.body': 0.4, //
           'string.stiff': 0.4, 'string.velocity': 0.4,
           'morph.menv': 0.3, 'morph.lfo': 0.3, 'morph.velocity': 0.3,
           for (var i = 1; i < 7; i++) ...{

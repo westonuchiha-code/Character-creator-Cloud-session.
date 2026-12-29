@@ -25,6 +25,7 @@ const synthPages = [
   SynthPage('fm', 'FM', Look.gold),
   SynthPage('morph', 'Morphing wave', Look.gold),
   SynthPage('string', 'String', Look.gold),
+  SynthPage('blow', 'Bow & breath', Look.gold),
   SynthPage('filter', 'Filter', Look.coral),
   SynthPage('env', 'Envelopes', Look.mint),
   SynthPage('motion', 'Motion', Look.violet),
@@ -72,6 +73,7 @@ final _pageOfSection = {
   for (var i = 1; i < 7; i++) 'op$i': 'fm',
   'morph': 'morph',
   'string': 'string',
+  'blow': 'blow',
   'filter': 'filter',
   'filter2': 'filter',
   'pad': 'motion',
@@ -110,6 +112,7 @@ final _titles = {
   for (var i = 1; i < 7; i++) 'op$i': 'Operator $i',
   'morph': 'The wave',
   'string': 'The string',
+  'blow': 'The player',
   'filter': 'Filter',
   'filter2': 'Second filter',
   'pad': 'Touch pad',
@@ -207,6 +210,7 @@ List<Module> modulesOf(String page) {
           'fm.level',
           'morph.level',
           'string.level',
+          'blow.level',
         ],
         where: 'main',
         names: {
@@ -262,6 +266,7 @@ List<Module> modulesOf(String page) {
             'fm.level': 'Level',
             'morph.level': 'Level',
             'string.level': 'Level',
+            'blow.level': 'Level',
           },
         ),
   ];
@@ -386,6 +391,7 @@ class ModuleCard extends StatelessWidget {
               level: 'string.level',
               what: 'the string',
             ),
+            'blow' => OnlyThis(c: c, level: 'blow.level', what: 'this player'),
             _ => null,
           };
     final controls = only == null

@@ -14,6 +14,7 @@ const sourceLevels = [
   'fm.level',
   'morph.level',
   'string.level',
+  'blow.level',
   'rec.level',
 ];
 

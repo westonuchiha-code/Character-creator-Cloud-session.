@@ -1,0 +1,22 @@
+{
+  "format": "synth-sound/1",
+  "name": "Referee",
+  "about": "A pea whistle: stop",
+  "kind": "Game effects",
+  "voice": {"volume": -4.3, "unison": 2, "detune": 90},
+  "osc1": {"level": 0},
+  "blow": {"level": 0.8, "kind": "flute", "push": 1, "place": 0.1, "bright": 0.9, "air": 0.6, "semis": 24, "start": 0.01},
+  "lfo1": {"shape": "triangle", "rate": 34, "pitch": 0.7},
+  "amp": {"attack": 0.004, "sustain": 1, "release": 0.04},
+  "filter": {"type": "smooth_low", "keys": 0, "envelope": 0, "cutoff": 16000},
+  "links": [
+    {"from": "lfo1", "to": "blow.push", "by": 0.5},
+    {"from": "lfo1", "to": "voice.volume", "by": 0.2},
+    {"from": "padx", "to": "blow.push", "by": 0.3},
+    {"from": "pady", "to": "blow.place", "by": 0.3}
+  ],
+  "play": [
+    {"note": "E5", "at": 0, "for": 0.18, "velocity": 0.9},
+    {"note": "E5", "at": 0.28, "for": 0.75, "velocity": 1}
+  ]
+}

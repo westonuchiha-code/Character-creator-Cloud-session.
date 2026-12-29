@@ -1,0 +1,23 @@
+{
+  "format": "synth-sound/1",
+  "name": "Bowed floor",
+  "about": "The biggest string in the room, bowed",
+  "kind": "Bass",
+  "voice": {"volume": 4.6, "notes": 1},
+  "osc1": {"level": 0},
+  "blow": {"level": 0.8, "kind": "bow", "push": 0.5, "place": 0.13, "bright": 0.4, "air": 0.2, "body": 0.6, "size": 2, "start": 0.08},
+  "amp": {"attack": 0.004, "sustain": 1, "release": 0.2},
+  "filter": {"type": "smooth_low", "keys": 0, "envelope": 0, "cutoff": 16000},
+  "links": [
+    {"from": "wheel", "to": "blow.push", "by": 0.35},
+    {"from": "padx", "to": "blow.push", "by": 0.3},
+    {"from": "pady", "to": "blow.place", "by": 0.3}
+  ],
+  "play": [
+    {"note": "E1", "at": 0, "for": 0.97, "velocity": 0.8},
+    {"note": "G1", "at": 1, "for": 0.485, "velocity": 0.7},
+    {"note": "A1", "at": 1.5, "for": 1.164, "velocity": 0.95},
+    {"note": "D1", "at": 2.7, "for": 0.485, "velocity": 0.6},
+    {"note": "E1", "at": 3.2, "for": 1.552, "velocity": 0.9}
+  ]
+}

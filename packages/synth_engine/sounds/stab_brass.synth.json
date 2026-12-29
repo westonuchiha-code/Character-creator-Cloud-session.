@@ -1,0 +1,34 @@
+{
+  "format": "synth-sound/1",
+  "name": "Punch line",
+  "about": "Short, tight, right on the beat",
+  "kind": "Brass",
+  "voice": {"volume": 1.1, "unison": 3, "detune": 9, "spread": 0.7},
+  "osc1": {"level": 0},
+  "blow": {"level": 0.8, "kind": "brass", "push": 0.9, "place": 0.13, "bright": 0.85, "air": 0.12, "start": 0.008},
+  "menv": {"attack": 0.001, "decay": 0.06, "pitch": -1.2},
+  "squeeze": {"much": 0.3},
+  "room": {"mix": 0.15, "time": 1},
+  "amp": {"attack": 0.004, "sustain": 1, "release": 0.05},
+  "filter": {"type": "smooth_low", "keys": 0, "envelope": 0, "cutoff": 16000},
+  "links": [
+    {"from": "finger", "to": "blow.push", "by": 0.35},
+    {"from": "wheel", "to": "blow.push", "by": 0.35},
+    {"from": "padx", "to": "blow.push", "by": 0.3},
+    {"from": "pady", "to": "blow.place", "by": 0.3}
+  ],
+  "play": [
+    {"note": "C4", "at": 0, "for": 0.12, "velocity": 1},
+    {"note": "E4", "at": 0, "for": 0.12, "velocity": 1},
+    {"note": "A4", "at": 0, "for": 0.12, "velocity": 1},
+    {"note": "C4", "at": 0.3, "for": 0.1, "velocity": 0.8},
+    {"note": "E4", "at": 0.3, "for": 0.1, "velocity": 0.8},
+    {"note": "A4", "at": 0.3, "for": 0.1, "velocity": 0.8},
+    {"note": "D4", "at": 0.75, "for": 0.14, "velocity": 1},
+    {"note": "F4", "at": 0.75, "for": 0.14, "velocity": 1},
+    {"note": "B4", "at": 0.75, "for": 0.14, "velocity": 1},
+    {"note": "C4", "at": 1.2, "for": 0.5, "velocity": 1},
+    {"note": "E4", "at": 1.2, "for": 0.5, "velocity": 1},
+    {"note": "A4", "at": 1.2, "for": 0.5, "velocity": 1}
+  ]
+}

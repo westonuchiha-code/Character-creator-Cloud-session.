@@ -19,6 +19,7 @@ final sectionNames = {
   for (var i = 1; i < 7; i++) 'op$i': 'FM operator $i',
   'morph': 'Morphing wave',
   'string': 'String',
+  'blow': 'Bow and breath',
   'filter': 'Filter',
   'filter2': 'Second filter',
   'amp': 'Loudness envelope',

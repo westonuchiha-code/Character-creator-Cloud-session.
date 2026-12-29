@@ -1,0 +1,32 @@
+{
+  "format": "synth-sound/1",
+  "name": "Talking mute",
+  "about": "A hand over the bell, wah",
+  "kind": "Brass",
+  "voice": {"volume": 5.6, "notes": 1, "glide": 0.04},
+  "osc1": {"level": 0},
+  "blow": {"level": 0.8, "kind": "brass", "push": 0.65, "place": 0.12, "bright": 0.75, "air": 0.15, "start": 0.03},
+  "filter2": {"type": "smooth_band", "route": "after", "cutoff": 600, "resonance": 0.4, "envelope": 1.8, "keys": 0, "mix": 0.9},
+  "fenv": {"attack": 0.14, "decay": 0.3, "sustain": 0.35},
+  "lfo1": {"rate": 5.2, "fade": 0.35, "pitch": 0.15},
+  "room": {"mix": 0.2, "time": 1.5},
+  "amp": {"attack": 0.004, "sustain": 1, "release": 0.08},
+  "filter": {"type": "smooth_low", "keys": 0, "envelope": 0, "cutoff": 16000},
+  "links": [
+    {"from": "finger", "to": "blow.push", "by": 0.35},
+    {"from": "wheel", "to": "blow.push", "by": 0.35},
+    {"from": "padx", "to": "blow.push", "by": 0.3},
+    {"from": "pady", "to": "blow.place", "by": 0.3}
+  ],
+  "play": [
+    {"note": "D4", "at": 0, "for": 0.242, "velocity": 0.7},
+    {"note": "F4", "at": 0.25, "for": 0.242, "velocity": 0.8},
+    {"note": "G4", "at": 0.5, "for": 0.582, "velocity": 1},
+    {"note": "Ab4", "at": 1.2, "for": 0.194, "velocity": 0.7},
+    {"note": "G4", "at": 1.4, "for": 0.194, "velocity": 0.8},
+    {"note": "F4", "at": 1.6, "for": 0.339, "velocity": 0.9},
+    {"note": "D4", "at": 1.95, "for": 0.582, "velocity": 0.8},
+    {"note": "C4", "at": 2.75, "for": 0.194, "velocity": 0.6},
+    {"note": "D4", "at": 2.95, "for": 1.164, "velocity": 1}
+  ]
+}
