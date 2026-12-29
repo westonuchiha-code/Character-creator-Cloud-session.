@@ -25,6 +25,7 @@ import 'moves/moves_falls.dart' show tumbleIds;
 import 'moves/moves_goofy.dart' show goofyIds;
 import 'moves/moves_boxing.dart' show boxingIds;
 import 'moves/moves_gestures.dart' show gestureIds;
+import 'moves/moves_swagger.dart' show swaggerIds;
 import 'moves/moves_kicks.dart' show kickIds;
 import 'moves/moves_short_dances.dart' show shortDanceIds;
 import 'moves/moves_stick.dart' show stickMoveIds;
@@ -261,6 +262,7 @@ List<(String, List<Move>)> get moveGroups {
               !kickIds.contains(m.id) &&
               !boxingIds.contains(m.id) &&
               !gestureIds.contains(m.id) &&
+              !swaggerIds.contains(m.id) &&
               !stickMoveIds.contains(m.id) &&
               !emotions.contains(m.id) &&
               !photoPoseIds.contains(m.id) &&
@@ -293,6 +295,8 @@ List<(String, List<Move>)> get moveGroups {
     ('Boxing', these(boxingIds)),
     // Gestures (moves_gestures.dart).
     ('Gestures', these(gestureIds)),
+    // Showing off (moves_swagger.dart).
+    ('Swagger', these(swaggerIds)),
     // Falling down and being off balance (moves_falls.dart).
     ('Falls', these(tumbleIds)),
     // Silly ways to walk (moves_goofy.dart).

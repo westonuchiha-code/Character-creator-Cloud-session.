@@ -647,7 +647,7 @@ void main() {
                   );
                 }
               }
-              if (e.id == 'standArmsCrossed') {
+              if (e.id == 'standArmsCrossed' || e.id == 'standCrossedRock') {
                 // (each hand over on the other side, before the chest)
                 expect(r.x, greaterThan(l.x), reason: '$why at $t: crossed');
                 for (final h in [l, r]) {

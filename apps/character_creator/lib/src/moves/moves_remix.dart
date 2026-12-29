@@ -2268,6 +2268,7 @@ const fieldRoot = <String, String>{
   'walkPunch': 'speed',
   'walkBouncy': 'speed',
   'walkFling': 'speed',
+  'walkPocket': 'speed',
   'stickWalk': 'speed',
   'push': 'speed',
   'pull': 'speed',

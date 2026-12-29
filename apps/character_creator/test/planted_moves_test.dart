@@ -12,6 +12,7 @@ import 'package:character_creator/src/moves/moves_cheers.dart';
 import 'package:character_creator/src/moves/moves_falls.dart';
 import 'package:character_creator/src/moves/moves_boxing.dart';
 import 'package:character_creator/src/moves/moves_gestures.dart';
+import 'package:character_creator/src/moves/moves_swagger.dart';
 import 'package:character_creator/src/moves/moves_kicks.dart';
 import 'package:character_creator/src/moves/moves_planted.dart';
 import 'package:character_creator/src/moves/moves_short_dances.dart';
@@ -31,6 +32,7 @@ const plantedIds = [
   ...kickIds,
   ...boxingIds,
   ...gestureIds,
+  ...swaggerIds,
 ];
 
 /// The deepest (cm) a part may go into another (dance_room_test.dart's).
@@ -50,6 +52,7 @@ void main() {
       (tumbleIds, 'fall'),
       (kickIds, 'attack'),
       (gestureIds, 'gesture'),
+      (swaggerIds, 'gesture'),
     ]) {
       for (final id in ids) {
         expect(glbMoveIds(), contains(id), reason: 'in every file');

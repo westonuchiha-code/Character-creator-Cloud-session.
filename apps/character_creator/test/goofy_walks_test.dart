@@ -22,7 +22,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test('the goofy walks are listed for games', () {
-    expect(goofyIds, hasLength(7));
+    expect(goofyIds, hasLength(8));
     for (final id in goofyIds) {
       expect(moveById(id)?.loop, isTrue, reason: id);
       expect(gameClips[id]?.scene, 'field', reason: id);

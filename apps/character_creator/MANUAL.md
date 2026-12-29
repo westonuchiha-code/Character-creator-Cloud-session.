@@ -650,9 +650,12 @@ character: they only change how it is shown.*
   flying kick and one from a handstand), Boxing (seven: bouncing, jabs, a
   hook, a duck, knees, covering up), Gestures (thirteen: thumbs up, a
   salute, come here, watching you...; the hands take the right shape by
-  themselves), Falls (sixteen ways to go down, off balance, sky diving),
-  Goofy walks (seven silly ways to walk: long and loose, head back, big
-  lunges, too cool, high knees and punches, bouncy, flinging the arms),
+  themselves), Swagger (nine for showing off: high steps, tugging the
+  collar, whipping off the shades, a fist out ahead, a deadpan hop...),
+  Falls (sixteen ways to go down, off balance, sky diving),
+  Goofy walks (eight ways to walk: long and loose, head back, big
+  lunges, too cool, high knees and punches, bouncy, flinging the arms, and a slow one with
+  a thumb in the pocket),
   the JRPG battle
   groups (idle, attack and magic, enter and flee, damage, knocked back, guard
   and dodge, summon, confused, status, victory), JRPG down, JRPG limit

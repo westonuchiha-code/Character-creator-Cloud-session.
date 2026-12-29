@@ -146,6 +146,8 @@ class EmotionTouch {
 final emotionTouch = <String, List<EmotionTouch>>{
   for (final e in _every)
     if (e.touch.isNotEmpty) e.id: e.touch,
+  // (the walk with a thumb in the pocket, moves_goofy.dart)
+  'walkPocket': const [EmotionTouch('R', Spot.pocket, lift: -0.045)],
 };
 
 /// Moves with the hands palm to palm before the chest, as

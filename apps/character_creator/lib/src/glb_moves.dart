@@ -182,6 +182,7 @@ final Map<String, ClipUse> gameClips = {
   'walkPunch': _f('locomotion'),
   'walkBouncy': _f('locomotion'),
   'walkFling': _f('locomotion'),
+  'walkPocket': _f('locomotion'),
   // ---- falls (moves_falls.dart)
   'fallBackSplash': _f('fall'),
   'fallKneesHands': _f('fall'),
@@ -260,6 +261,16 @@ final Map<String, ClipUse> gameClips = {
   'gestSnapStick': _f('gesture'),
   'gestThroat': _f('gesture'),
   'gestFistChin': _f('gesture'),
+  // (moves_swagger.dart)
+  'swagHighStep': _f('gesture'),
+  'swagCollar': _f('gesture'),
+  'swagShades': _f('gesture'),
+  'swagTense': _f('gesture'),
+  'swagFistPoint': _f('gesture'),
+  'swagArmChop': _f('gesture'),
+  'swagHopOut': _f('gesture'),
+  'swagFoldAway': _f('gesture'),
+  'swagArmsUp': _f('gesture'),
   for (final id in mannerIds) id: _f('manners'),
   // ---- a body pose for every mood (moves_emotion.dart)
   for (final m in emotionPoses) m.id: _f('emotion'),
