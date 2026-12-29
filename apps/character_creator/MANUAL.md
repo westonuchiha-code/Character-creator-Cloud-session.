@@ -316,7 +316,11 @@ The **Origins** page is where you begin.
 ### Body
 
 - **Type**: the body type: **Small frame**, **Large frame** or **Mini
-  frame** (a short body type), plus the skin rows.
+  frame** (a short body type), plus the skin rows. The Mini frame, and a
+  body with Height and Legs both at their far end, are for background
+  characters (children, goblins): not every move, garment, spell or vehicle
+  works on them. A note by the sliders says so, and so does the exported
+  file; nothing is locked.
 - **Shape**: five proportions in percent: **Height, Head, Legs,
   Shoulders, Build**. Under "Part by part" are thirteen finer sliders, neck
   down to feet (-10 to +10; 0 is the body type's own). Three of them shape
@@ -645,6 +649,21 @@ character: they only change how it is shown.*
   (bar and rest, work, shops, with
   things), Japanese manners, Older people (a stooped
   stand and a slow, short-stepped walk: any character can play them),
+  Short dances (thirteen little loops), Celebration jumps (twelve, from
+  small happy hops to a front flip), Kicks (eleven, from a quick snap to a
+  flying kick and one from a handstand), Boxing (seven: bouncing, jabs, a
+  hook, a duck, knees, covering up), Gestures (thirteen: thumbs up, a
+  salute, come here, watching you...; the hands take the right shape by
+  themselves), Swagger (nine for showing off: high steps, tugging the
+  collar, whipping off the shades, a fist out ahead, a deadpan hop...),
+  Drama (sixteen: hiding the face, a villain's laugh, screaming at the
+  sky, the middle finger, a cartwheel, a leap into the splits, biting the
+  nails, shouting at a phone...), Party and stage (seven: stomping,
+  cheering, sharp arms, singing with the mic held out to the crowd...),
+  Falls (sixteen ways to go down, off balance, sky diving),
+  Goofy walks (eight ways to walk: long and loose, head back, big
+  lunges, too cool, high knees and punches, bouncy, flinging the arms, and a slow one with
+  a thumb in the pocket),
   the JRPG battle
   groups (idle, attack and magic, enter and flee, damage, knocked back, guard
   and dodge, summon, confused, status, victory), JRPG down, JRPG limit
@@ -726,7 +745,8 @@ character: they only change how it is shown.*
   the other groups.)
   *Sitting and talking*: sit down on a bench (starts standing with the
   bench behind, like the stool and the sofa), sit there (loop), talk and
-  listen on the bench (loops, turned to someone beside), talk and listen
+  listen on the bench (loops, turned to someone beside), laugh out loud
+  (loop, slapping the thigh), talk and listen
   at a table (loops, the fore arms on it: the table is drawn in close, and
   the exported file says where it stands while sitting down), get up. Every seated loop has
   the same hips and feet, so they cross-fade into one another.
@@ -1318,7 +1338,10 @@ Categories and pages:
   Waves, Sunset bands (five bands graded from one colour to the other),
   Swoosh two-tone and V front. Each is measured from the body's own
   lines, so all fit all nine bodies, and a pattern and a livery can be
-  worn together (the livery on top). Also on Colours:
+  worn together (the livery on top; a show paint job is painted over the
+  whole car and may hide the pattern or the second colour, and the page
+  says so). Also on
+  Colours:
   **Window
   tint**: Stock, or any of the suite's clear colours (the same list as
   glasses lenses and weapon parts). It tints all the window glass; lamp
@@ -1693,11 +1716,17 @@ Categories and pages:
   **washer_jet** and **washer_splash**, and a third, **washer_drops**, is
   the water lying on the glass for the wipers to clear. They take damage too: the wipers
   bend with the windscreen, the nozzles with the bonnet.
-- **Feelings**: pick a feeling, a status effect or a battle move and the car plays it on
+- **Feelings**: pick a feeling, a status effect, a battle move or a stunt and the car plays it on
   the preview, over and over, with its effects (None stops it; leaving
   the page does too). A car saved as a .glb can act out 107 feelings and status
   effects (happy, angry, asleep, poisoned, healing...) and 24 moves for a
-  turn-based battle (attacks, casting, items, winning...) with its own parts:
+  turn-based battle (attacks, casting, items, winning...) with its own parts,
+  and two driving stunts. **Spin wheelstand**: round in a tight spin with its
+  tail out, then up on its back wheels and round in a wide arc. **Swing
+  wheelstand**: it slides wide and never slows, and the speed of the spin throws
+  its nose up in mid-swing. The tyres smoke and leave their marks. Each car goes up until its tail (its bumper, its exhaust,
+  a tow hitch) is just off the road: about 28 degrees on the tall ones, about
+  13 on the lowest; **raised** it goes higher. In all of them
   it hops and leans on its springs, winks its pop-up lamps, flaps its
   doors, wipes its windscreen. A blush is its fog lamps glowing pink, so
   give it fog lamps. They are clips in the file for a game to play. Save menu, **Feelings in
@@ -4796,6 +4825,11 @@ set now. A `pack.json` lists everything. Each character also gets, beside its fi
 the props its moves hold (the potion bottle...) and the weapons and shield
 it carries, each as its own `.glb`. Each monster gets its pictures and
 icons beside its file.
+Anime characters carry the face pictures **Faces in .glb** on the Save menu
+asks for (Small makes each about 2.5 MB smaller in the Clean look), as do the
+equip sets' bodies.
+A non-anime character goes in as its own creator exports it. It has no
+portraits and no equip set (its clothes are part of its body).
 A pack with characters or cars also gets `fit_profiles/racing.json`: what
 the fit markers in their files mean (which sizes suit which cars).
 A pack with a character (or with every effect ticked) also gets `energy/`:
@@ -4925,9 +4959,9 @@ side, each its own small mesh, all simple mitts with no separate fingers:
 | Clasped | both hands together (one half on each side) |
 | Chop | a stiff flat hand |
 
-Four gesture hands come along as extras: point, peace sign, finger gun
-and thumbs up. They are marked optional in the file and no move uses
-them, so a game can ignore them. The character's own hands show; the
+Five gesture hands come along as extras: point, peace sign, finger gun,
+thumbs up and middle finger. They are marked optional in the file and
+only a few gestures use them, so a game can ignore them. The character's own hands show; the
 others are hidden, and a game switches a hand by showing another shape
 (no animation: the hand simply changes, old-school style). Each clip says
 which hands it is posed for: a fist while it holds a potion bottle, the
@@ -5495,13 +5529,13 @@ What a character is:
   open hand: waving, a handshake), Fist (one solid block; a sword, bat or
   brush goes through it), Cup (an open C: a vape wand lies in it),
   Relaxed, Flat, Grip (closed round a bar: a steering wheel, a handlebar,
-  a rail), Pinch, Grab, Clasped and Chop, and the four gesture hands
-  (Point, Peace, Finger gun, Thumbs up), and Trigger (a fist with the
-  first finger along a gun's trigger). Eight more this creator adds:
+  a rail), Pinch, Grab, Clasped and Chop, and the five gesture hands
+  (Point, Peace, Finger gun, Thumbs up, Middle finger), and Trigger (a
+  fist with the first finger along a gun's trigger). Eight more this creator adds:
   Straight + thumb, Spread, Three, Four, Horns, Shaka, OK sign and Two
   fingers (a cigarette between them). A hand is about 55 to 170
-  triangles. Only the hands that are about a thumb have one (Finger gun,
-  Thumbs up, Straight + thumb, Shaka, OK sign). Switching a hand never
+  triangles. Only the hands that show a thumb have one (Finger gun,
+  Thumbs up, Middle finger, Straight + thumb, Shaka, OK sign). Switching a hand never
   changes the arm, a cuff or a wristband. Both hands of both bodies have
   them all; the exported file carries every one, the straight hands
   showing.
@@ -5558,6 +5592,11 @@ A chooses, B closes):
   beard, Soul patch) and **Moustache** (Off / On). They are short,
   trimmed hair painted on the face, and they mix: a circle beard with the
   moustache joins round the mouth. Any head can have them.
+  **Eyes** gives them a creature's or a machine's (Cat, Goat, Frog, Snake,
+  Lens implant, Titanium implant...) and **Teeth** a creature's mouth
+  (Vampire fangs, Shark teeth, Serpent fangs and tongue, Orc tusks, Steel
+  teeth); **Their own** puts them back. They blink, talk and show every mood
+  like any face, and they are in the exported file's faces.
 - **Skin marks** puts marks on the skin, up to 12 on a character; nobody has
   any to begin with. **Add a mark**, then: **Mark** (A or a tap opens all 16
   as pictures on your character's own skin colour): Light freckles, Dense
@@ -5624,15 +5663,19 @@ A chooses, B closes):
   or any loose long sleeve covers them: they stay on, and are seen again with
   another top. The Wrist page shows them on a bare wrist. Metals, stones,
   beads, leather, cloth and prints are colours of their own.
-  **Belt** (9, or None): a leather belt with a square buckle, a web belt with a
+  **Belt** (12, or None): a leather belt with a square buckle, a web belt with a
   flat buckle, a belt with two rows of eyelets, a belt of studded plates slung
   low on the hips, a waist chain of ovals on the skin, a wallet chain, a short
   double chain, the web belt with the wallet chain, and the eyelet belt with
   four hip chains. A belt takes the place of one drawn on the trousers. Belts
   go round trousers and skirts; the hanging chains need trousers. A long top
   covers a belt (it stays on), and long chains hang out below it; the Belt
-  page shows them under a short top. Leather, edges, buckles, chains and the
-  ovals' middles are colours of their own.
+  page shows them under a short top. Here too are two shirts tied on by their
+  sleeves (a tartan flannel and a two-colour check) and a shiny bum bag; these
+  go over whatever is worn, long tops and skirts too (a skirt that fans out in
+  a spin comes through the tied shirt). Leather, edges, buckles, chains, the
+  ovals' middles, checks, the bag, its shine, strap and zips are colours of
+  their own.
   **Top** has 24 more beside the first ones: printed tees (star, sunset,
   comet, ball, zigzag), some with long sleeves or a white tee under them,
   polos, a mock-neck and a scoop-neck tee that tuck in, crops (boxy, shiny,
@@ -5657,7 +5700,29 @@ A chooses, B closes):
   pocket, ripped, bleached, puddling, barrel, skinny, shredded, carpenter),
   flares, cargos, track trousers, capris, leggings and shorts, each with its
   own colours, stitching, buttons or metal to change. The low ones show the
-  waist under a cropped top; the high ones come up over it. **Skirts** are
+  waist under a cropped top; the high ones come up over it. Every pair
+  lies right on the body from the waist to the top of the legs, so it always has
+  the hips your sliders give; slim pairs stay on the leg to the knee, wide ones
+  fall into their own width from there. A skirt's waist lies on the hips the
+  same way. **Cloth**, further down the Bottoms page, makes any pair of
+  trousers or shorts out of one of seven painted cloths: dark, faded, worn
+  light or smooth denim, cargo twill, striped track nylon, leather. The cloth
+  takes the pair's colour; stitching, buttons and white stripes keep theirs.
+  Every pair comes in **Its own paint**, with its stitching and button
+  colours; choose that to go back to it. **Finer denim**, beside it on the jeans
+  that have it (every pair of jeans), is the same paint with more in it: the
+  cloth's grain, stitched seams and pockets, creases and worn edges. **Your own picture** goes on any trousers or shorts:
+  at the foot of the Bottoms page, **Save the template to paint on** gives a
+  1536 x 1024 picture with the front laid flat on the left and the back on
+  the right; paint it in anything, then **Your picture on them** (from the
+  Asset Locker) or **Your picture from a file** puts it on. Leave the ground
+  round the cloth one flat colour and the creator finds the cloth and lays it
+  on the outline itself, even if it came back moved or another size. Grey
+  cloth takes the colour of the cloth on the same page, so one picture gives
+  every colour; what is painted in a colour (gold stitching, copper, plaid)
+  stays as painted. The picture is kept in the character, stays when you
+  change to another pair, and **Take your picture off** goes back.
+  **Skirts** are
   on the same page, 24 of them (pleated, ruffled, plain and tight minis,
   denim, leather with fringe or lacing, satin, metallic, sequins, plaid,
   dots, stripes, herringbone, flowers, one long on one side), each with
@@ -5665,6 +5730,22 @@ A chooses, B closes):
   sliders, that swings with the legs and flies out in a fast turn, and tucks in
   under them with its hem level when they sit or kneel, the bare
   legs and the underwear under it; a longer top hangs over its waist.
+  Your own picture goes on a skirt too, the same way: its template is one
+  strip that goes all the way round, the front in the middle and the back at
+  both ends. **Tops and jackets** take one as well, on the Tops page: every
+  one but *No top*. Their template has the front on the left and the back on
+  the right with the sleeves hanging beside them. Leave the pink ground round
+  the cloth as it is; where a neckline or an arm hole is cut deeper, the skin
+  shows. For an open jacket paint the gap pure green (0, 255, 0): the top it
+  has under it shows there, in its own colour. A shorter hem or sleeve in the
+  picture is fitted to the top it is put on. A character keeps one picture for
+  tops, one for trousers, one for skirts and one for shoes.
+  **Shoes and boots** take one on the Shoes page. Their template has the shoe
+  from its outer side on the left and from its inner side on the right, each
+  side opened up to the line along the top (paint half the laces on each);
+  boots have a template of their own with the leg on it. Where the picture
+  leaves the pink ground (a court shoe's opening, sandals) the foot or the
+  sock shows. Both feet wear the same picture, mirrored.
   **Shoes** has 22 more beside the first three: mesh runners, plain
   leather, two-tone, puffy, chunky and star trainers, canvas and leather
   high-tops, platform clogs, moccasins, mary janes, kitten heels, stilettos,

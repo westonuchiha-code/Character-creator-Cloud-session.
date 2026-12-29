@@ -24,7 +24,7 @@ import '../pad_core.dart' show PadScope;
 import '../render.dart' show buildModelJob;
 import '../theme.dart';
 import '../worn_icons.dart';
-import 'game_pack.dart' show packKindOf;
+import 'game_pack.dart' show hasEquipSet;
 
 /// One equip set to make, sent to the background: the player's design,
 /// the outfits' designs, the underclothes' index (null: the set it
@@ -273,7 +273,7 @@ class EquipSetPageState extends State<EquipSetPage> {
         setState(
           () => saved = [
             for (final a in all)
-              if (packKindOf(a) == 'character') a,
+              if (hasEquipSet(a)) a,
           ],
         );
       }

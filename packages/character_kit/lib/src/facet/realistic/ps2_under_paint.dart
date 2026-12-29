@@ -384,6 +384,15 @@ extension _UnderPaint on _Ps2Painter {
   // The pair [w] there, or null where the skin is bare; [l] the light.
   // Second: how close outside its edge, for its shade on the skin; on it,
   // how far inside.
+  // How high the pair goes: one that would end about at a skirt's waist
+  // ends a little lower, so its edge does not peep out over it.
+  double _high(LowUnder w) {
+    final cut = m.wear.skirt?.cut;
+    if (cut is! LowBottomCut) return w.high;
+    final waist = cut.skirt!.rise - 0.004 / s;
+    return (w.high - waist).abs() < 0.015 ? waist - 0.015 : w.high;
+  }
+
   (_Rgb?, double) _pair(LowUnder w, _At p, double l) {
     final cloth = own(PartSlot.underpants, ColorChannel.underpants);
     final has = m.wear.at(PartSlot.underpants)!.own;
@@ -401,7 +410,7 @@ extension _UnderPaint on _Ps2Painter {
     final half = m.form.trunkOutline(90, f.hipsY).$1;
     final top =
         f.hipsY +
-        w.high * s +
+        _high(w) * s +
         0.006 * (1 - fore) -
         w.dip *
             s *

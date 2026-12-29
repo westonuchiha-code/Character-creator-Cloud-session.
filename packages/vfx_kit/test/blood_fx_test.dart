@@ -513,7 +513,7 @@ void main() {
       'tears_light': 926835949,
       'tears_heavy': 30921729,
       'tears_fountain': 1587008187,
-      'boost_arrow': 1165689444,
+      'boost_arrow': 5964388,
       'washer_drops': 1441158123,
     };
     final seen = <String, int>{};

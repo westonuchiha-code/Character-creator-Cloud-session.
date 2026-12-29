@@ -24,6 +24,7 @@ import 'package:character_kit/facet.dart';
 import 'package:engine3d/engine3d.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'npc_bodies.dart';
 import 'equip_fit_common.dart' show equipBases;
 
 /// The joints compared.
@@ -300,10 +301,15 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   for (final (name, design) in equipBases) {
-    test('$name: every exported move plays as on the stage', () async {
-      final problems = await _check(design);
-      expect(problems, isEmpty, reason: problems.join('\n'));
-    }, timeout: const Timeout(Duration(minutes: 5)));
+    bodyTest(
+      name,
+      '$name: every exported move plays as on the stage',
+      () async {
+        final problems = await _check(design);
+        expect(problems, isEmpty, reason: problems.join('\n'));
+      },
+      timeout: const Timeout(Duration(minutes: 5)),
+    );
   }
 
   // Armed: a sword and a shield; a large vape wand (its own mouthpiece at
@@ -338,7 +344,8 @@ void main() {
   for (final (gear, arm, only) in armed) {
     for (final (name, design) in equipBases.where((b) => !b.$1.contains(','))) {
       if (name.startsWith('Extreme')) continue;
-      test(
+      bodyTest(
+        name,
         '$name with a $gear: the moves with gear play as on the stage',
         () async {
           final problems = await _check(arm(design), only: only);

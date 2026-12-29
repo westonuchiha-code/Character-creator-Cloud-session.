@@ -18,6 +18,7 @@ import 'low_shoes.dart';
 import 'low_skirts.dart';
 import 'low_strap_tops.dart';
 import 'low_tops.dart';
+import 'low_tied.dart';
 import 'low_trousers.dart';
 import 'low_under.dart';
 import 'ps2_paint.dart';
@@ -34,6 +35,7 @@ class LowPart extends FacetPart {
     required this.own,
     this.names = const {},
     this.listed = true,
+    this.picture,
     super.colorways,
   }) : super(fits: bodies, channels: [...own.keys]);
 
@@ -54,6 +56,16 @@ class LowPart extends FacetPart {
   /// still worn by a design that names it.
   final bool listed;
 
+  /// The painted cloth it is made of (`LowCloths`), if one.
+  final String? picture;
+
+  /// Whether its denim can be painted finer too (`LowBottomPaint.fine`):
+  /// the design's choice, `LowCloths.finer`.
+  bool get hasFiner => switch (paint) {
+    LowBottomPaint(:final fine) => fine,
+    _ => false,
+  };
+
   @override
   bool get lowPoly => true;
 }
@@ -61,31 +73,39 @@ class LowPart extends FacetPart {
 /// Everything a low-poly figure has on: a part to a slot, and the colours
 /// changed on it (by [ColorChannel], as `CharacterDesign.colors`).
 class LowWear {
-  LowWear(Map<String, String> worn, [this.colors = const {}])
-    : parts = {
-        for (final slot in slots)
-          slot: ?FacetParts.lowPart(slot, worn[slot.name]),
-      };
+  LowWear(
+    Map<String, String> worn, [
+    this.colors = const {},
+    this._finer = false,
+  ]) : parts = {
+         for (final slot in slots)
+           slot: ?FacetParts.lowPart(slot, worn[slot.name]),
+       };
 
   /// [outfit] on the body [sex], with other parts [worn] in some slots (a
   /// slot's name to a part's id; [bare]: nothing there) and the colours
-  /// [colors].
+  /// [colors]; [finer]: its jeans in finer denim, where they have it.
   factory LowWear.of(
     ROutfit outfit,
     RealisticSex sex, [
     Map<String, String> worn = const {},
     Map<String, int> colors = const {},
-  ]) => LowWear({
-    ...outfitParts(outfit, sex),
-    for (final e in worn.entries)
-      // (An id it does not know, a later version's or the detailed
-      // body's, leaves the outfit's own there.)
-      if (e.value == bare && !neededOn(sex).contains(e.key) ||
-          slots.any(
-            (s) => s.name == e.key && FacetParts.lowPart(s, e.value) != null,
-          ))
-        e.key: e.value,
-  }, colors);
+    bool finer = false,
+  ]) => LowWear(
+    {
+      ...outfitParts(outfit, sex),
+      for (final e in worn.entries)
+        // (An id it does not know, a later version's or the detailed
+        // body's, leaves the outfit's own there.)
+        if (e.value == bare && !neededOn(sex).contains(e.key) ||
+            slots.any(
+              (s) => s.name == e.key && FacetParts.lowPart(s, e.value) != null,
+            ))
+          e.key: e.value,
+    },
+    colors,
+    finer,
+  );
 
   /// The slots there are parts for, as a creator lists them.
   static const slots = [
@@ -127,6 +147,11 @@ class LowWear {
 
   final Map<PartSlot, LowPart> parts;
   final Map<String, int> colors;
+  final bool _finer;
+
+  /// Whether its jeans are painted in finer denim: chosen, and there is
+  /// one for them.
+  bool get finer => _finer && (parts[PartSlot.bottom]?.hasFiner ?? false);
 
   LowPart? at(PartSlot slot) => parts[slot];
 
@@ -157,7 +182,7 @@ class LowWear {
 
   /// What tells its shape apart, and its picture.
   String get key => [for (final p in parts.values) p.id].join(' ');
-  String get paintKey => '$key $used';
+  String get paintKey => '$key $used${finer ? ' finer' : ''}';
 }
 
 // A bare chest.
@@ -532,6 +557,7 @@ final lowParts = <LowPart>[
   ),
   ...lowJewellery,
   ...lowBelts,
+  ...lowTied,
 ];
 
 const _teeRed = {

@@ -53,6 +53,38 @@ void main() {
       t.state<CreatorHomeState>(find.byType(CreatorHome));
   final face = categories.indexWhere((c) => c.id == 'face');
 
+  testWidgets('the NPC note is by the size sliders of a small or '
+      'far-stretched body only', (t) async {
+    final body = categories.indexWhere((c) => c.id == 'body');
+    for (final (design, shown) in [
+      (keiDesign, false),
+      (facetBaseDesigns.firstWhere((d) => d.body == 'kid'), true),
+      (
+        keiDesign.copyWith(
+          proportions: const Proportions(
+            height: Proportions.max,
+            legs: Proportions.max,
+          ),
+        ),
+        true,
+      ),
+    ]) {
+      for (final sub in [0, 1]) {
+        await _pumpCreator(t, cat: body, sub: sub, size: const Size(451, 393));
+        home(t).ctl.set(design);
+        await t.pump();
+        await t.pump(const Duration(milliseconds: 300));
+        expect(t.takeException(), isNull);
+        expect(
+          find.text(npcBodyNote, skipOffstage: false),
+          shown ? findsOneWidget : findsNothing,
+          reason: '${design.name} $sub',
+        );
+        await t.pumpWidget(const SizedBox());
+      }
+    }
+  });
+
   testWidgets('every face row steps both ways, with no errors', (t) async {
     for (var sub = 0; sub < faceSubTabs.length; sub++) {
       await _pumpCreator(t, cat: face, sub: sub, size: const Size(451, 393));

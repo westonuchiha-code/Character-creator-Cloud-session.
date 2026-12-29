@@ -68,7 +68,7 @@ final lowUnderwear = <LowPart>[
     id: 'low_under_boxers_plaid',
     slot: PartSlot.underpants,
     label: 'Plaid boxers',
-    cut: LowBottomCut(LowLegCuts.boxers, rise: 0.02),
+    cut: LowBottomCut(LowLegCuts.boxers, rise: 0.02, close: false),
     paint: LowBottomPaint(
       const LowTrousers(
         cloth: LowCloth.check,
@@ -107,7 +107,7 @@ final lowUnderwear = <LowPart>[
     id: 'low_under_boxers_jersey',
     slot: PartSlot.underpants,
     label: 'Jersey boxers',
-    cut: LowBottomCut(LowLegCuts.boxers, rise: 0.02),
+    cut: LowBottomCut(LowLegCuts.boxers, rise: 0.02, close: false),
     paint: LowBottomPaint(
       const LowTrousers(
         cloth: LowCloth.jersey,

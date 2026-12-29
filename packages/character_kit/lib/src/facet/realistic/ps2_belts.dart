@@ -58,6 +58,7 @@ extension Ps2Belts on Ps2Model {
   /// Whether a belt of its own is seen on it: none is painted then.
   bool get beltWorn => switch (wear.at(PartSlot.waist)?.cut) {
     final LowWaistCut c => c.belt != null && c.belt!.low >= 0 && !overHips,
+    LowTiedCut() || LowBumBagCut() => true,
     _ => false,
   };
 

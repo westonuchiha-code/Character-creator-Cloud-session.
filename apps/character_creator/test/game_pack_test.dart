@@ -289,12 +289,15 @@ void main() {
       expect(bytes, skidFiles[skidSuffix(s['slot'] as String)]);
     }
 
+    // (The two Junos are one design: exported again once for both.)
+    final wanted = <String, Map<String, Uint8List>>{};
     for (final (i, t) in things.take(sources.length).indexed) {
       final kind = t['kind'] as String;
       final why = '${t['name']} ($kind)';
       final glb = File('${root.path}/${t['file']}').readAsBytesSync();
       // The same bytes the creator's Export menu writes.
-      final want = _exported(kind, sources[i].design, look.index);
+      final want = wanted['$kind ${base64Encode(sources[i].design)}'] ??=
+          _exported(kind, sources[i].design, look.index);
       expect(glb, want['.glb'], reason: why);
       final sidecars = (t['sidecars'] as Map?) ?? const {};
       expect(sidecars.length, want.length - 1, reason: why);
@@ -1413,14 +1416,14 @@ void main() {
       await t.pump();
       expect(t.takeException(), isNull);
       expect(find.text('Game pack'), findsOneWidget);
-      expect(find.text('Characters (2)'), findsOneWidget);
       // (Below the tick boxes above the lists: scrolled to on a small
       // screen.)
       await t.scrollUntilVisible(
-        find.text('All').first,
+        find.text('Characters (2)'),
         80,
         scrollable: find.byType(Scrollable).last,
       );
+      expect(find.text('Characters (2)'), findsOneWidget);
       await t.ensureVisible(find.text('All').first);
       await t.pump();
       await t.tap(find.text('All').first);

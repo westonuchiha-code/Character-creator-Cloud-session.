@@ -245,6 +245,41 @@ final _standArmsCrossed = () {
   );
 }();
 
+/// Arms crossed, rocking (loop): the weight thrown from leg to leg in
+/// time, the shoulders going with it, the chin up.
+final _standCrossedRock = () {
+  const w = [(0.0, _l), (0.7, _r), (1.4, _l)];
+  return BodyScore(
+    s: {
+      ..._weight(w),
+      'lx': [0, 0.1],
+      'rx': [0, -0.1],
+      'rz': [0, 0.0],
+      'lyaw': [0, 14],
+      'ryaw': [0, 14],
+      'py': [
+        0, -0.03, 0.35, -0.012, 0.7, -0.03, 1.05, -0.012, 1.4, -0.03, //
+      ],
+      'px': _over(w, 0.075),
+      'pr': _over(w, 6),
+      'pp': [0, -3],
+    },
+    j: {
+      'spine': [(0, -3, 0, -7), (0.7, -3, 0, 7), (1.4, -3, 0, -7)],
+      'chest': [(0, -3, 11, -7), (0.7, -3, -11, 7), (1.4, -3, 11, -7)],
+      'neck': [(0, -2, 0, 0)],
+      'head': [
+        (0, -4, -7, 11),
+        (0.35, -8, 0, 0),
+        (0.7, -4, 7, -11),
+        (1.05, -8, 0, 0),
+        (1.4, -4, -7, 11),
+      ],
+      ..._armsPlaced,
+    },
+  );
+}();
+
 /// Hands on the hips (loop): the feet apart, the chest up, looking
 /// from one side to the other, the weight going a little with the look.
 const _standHandsHips = BodyScore(
@@ -585,6 +620,16 @@ final everydayStand = <Everyday>[
     'Stand with the arms crossed (loop)',
     6.0,
     _standArmsCrossed,
+    loop: true,
+    left: (s) => _crossed(s, 1),
+    right: (s) => _crossed(s, -1),
+    group: 'townStand',
+  ),
+  Everyday(
+    'standCrossedRock',
+    'Arms crossed, rocking from side to side (loop)',
+    1.4,
+    _standCrossedRock,
     loop: true,
     left: (s) => _crossed(s, 1),
     right: (s) => _crossed(s, -1),

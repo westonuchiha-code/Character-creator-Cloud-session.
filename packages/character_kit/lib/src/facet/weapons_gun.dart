@@ -2681,52 +2681,57 @@ List<(double, double)> _round(double cu, double cv, double r, int n) => [
       });
       b.tagged(WeaponSlot.barrel, role: 'tipping', () {
         pivots['tipping'] = _g(from + 0.02, line - 0.02);
-        for (final dx in const [gunTwinApart, -gunTwinApart]) {
-          final off = _g(0, 0, dx);
-          b.with_(warp: (p) => p + off, () {
-            b.tube(
-              from + 0.0045,
-              muzzle,
-              line,
-              0.0122,
-              _metal,
-              mouth: true,
-              tail: true,
-              (g) {
-                steel(g);
-                g
-                  ..fill(
-                    _second,
-                    _Finish.metal,
-                    where: (u, v) =>
-                        u < from + 0.017 ||
-                        (u > muzzle - 0.012 && u < muzzle - 0.005),
-                  )
-                  ..seam([(from + 0.018, 0), (from + 0.018, 1)], dark: 0.4)
-                  ..seam([(muzzle - 0.013, 0), (muzzle - 0.013, 1)], dark: 0.4);
-              },
-              uses: const [_second],
-            );
+        b.with_(remap: _as(_metal, opts(WeaponSlot.barrel).material()), () {
+          for (final dx in const [gunTwinApart, -gunTwinApart]) {
+            final off = _g(0, 0, dx);
+            b.with_(warp: (p) => p + off, () {
+              b.tube(
+                from + 0.0045,
+                muzzle,
+                line,
+                0.0122,
+                _metal,
+                mouth: true,
+                tail: true,
+                (g) {
+                  steel(g);
+                  g
+                    ..fill(
+                      _second,
+                      _Finish.metal,
+                      where: (u, v) =>
+                          u < from + 0.017 ||
+                          (u > muzzle - 0.012 && u < muzzle - 0.005),
+                    )
+                    ..seam([(from + 0.018, 0), (from + 0.018, 1)], dark: 0.4)
+                    ..seam([
+                      (muzzle - 0.013, 0),
+                      (muzzle - 0.013, 1),
+                    ], dark: 0.4);
+                },
+                uses: const [_second],
+              );
+            });
+          }
+          final rib = [
+            (from + 0.0055, line + 0.004),
+            (muzzle - 0.004, line + 0.004),
+            (muzzle - 0.004, line + 0.0135),
+            (from + 0.0055, line + 0.0135),
+          ];
+          b.slab(rib, 0.004, _metal, bevel: 0.001, steel);
+          final wood = [
+            (from + 0.012, line - 0.0225),
+            (from + 0.1, line - 0.0205),
+            (from + 0.11, line - 0.008),
+            (from + 0.012, line - 0.008),
+          ];
+          b.slab(wood, 0.0195, _wrap, bevel: 0.006, (g) {
+            g
+              ..fill(_wrap, _Finish.wood, grain: 0)
+              ..light(1.12, 0.65)
+              ..wear(wood, wear);
           });
-        }
-        final rib = [
-          (from + 0.0055, line + 0.004),
-          (muzzle - 0.004, line + 0.004),
-          (muzzle - 0.004, line + 0.0135),
-          (from + 0.0055, line + 0.0135),
-        ];
-        b.slab(rib, 0.004, _metal, bevel: 0.001, steel);
-        final wood = [
-          (from + 0.012, line - 0.0225),
-          (from + 0.1, line - 0.0205),
-          (from + 0.11, line - 0.008),
-          (from + 0.012, line - 0.008),
-        ];
-        b.slab(wood, 0.0195, _wrap, bevel: 0.006, (g) {
-          g
-            ..fill(_wrap, _Finish.wood, grain: 0)
-            ..light(1.12, 0.65)
-            ..wear(wood, wear);
         });
       });
     case 'rocket':

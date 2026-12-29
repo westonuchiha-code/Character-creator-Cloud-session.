@@ -666,8 +666,17 @@ List<PageRow> _bodyType(TabCtx ctx) {
     for (final b in FacetParts.inSlot(PartSlot.body))
       Opt(b.label, withBody(d, b.id), d.body == b.id),
   ];
-  return [optRow(ctx, 'Body', opts, tile: 1.2), ..._skinRows(ctx)];
+  return [
+    optRow(ctx, 'Body', opts, tile: 1.2),
+    ..._npcNote(d),
+    ..._skinRows(ctx),
+  ];
 }
+
+/// The note on a small or far-stretched body (nothing is locked).
+List<PageRow> _npcNote(CharacterDesign d) => [
+  if (bodyUseExtras(d.toJson()) != null) NoteRow(npcBodyNote),
+];
 
 List<PageRow> _bodyShape(TabCtx ctx) {
   final p = ctx.d.proportions;
@@ -693,6 +702,7 @@ List<PageRow> _bodyShape(TabCtx ctx) {
           group: 'prop.$key',
         ),
       ),
+    ..._npcNote(ctx.d),
     HeadingRow('Part by part'),
     for (final id in BodyTweaks.ids)
       NumberRow(

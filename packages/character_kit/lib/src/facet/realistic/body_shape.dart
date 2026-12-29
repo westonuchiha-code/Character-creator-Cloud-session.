@@ -24,11 +24,16 @@ import 'dart:typed_data';
 
 import '../body.dart' show facetBindJoints;
 import '../mesh.dart' show facetJoints;
+import '../parts.dart' show PartSlot;
 import '../spec.dart';
 import 'body_figure.dart';
 import 'body_pelvis.dart';
 import 'body_spec.dart';
 import 'body_wear.dart';
+import 'low_cloths.dart';
+import 'low_panels.dart';
+import 'low_shoe_panels.dart';
+import 'low_top_panels.dart';
 import 'low_skirt.dart' show LowSkirtBody;
 import 'face_light.dart';
 import 'face_heads_shape.g.dart';
@@ -53,6 +58,9 @@ enum RPage {
   frame,
   lens,
   gear,
+  panel,
+  top,
+  shoe,
 }
 
 /// One piece of a body: a mesh of its own in the file.
@@ -1728,12 +1736,71 @@ class RealisticBody {
       facetBindJoints(spec),
       size: spec.height / (sex == RealisticSex.female ? 1.66 : 1.78),
       under: under,
+      painted: skirtPicture != null,
       thin:
           under != null &&
           low.f.female &&
           low.triangleCount + LowSkirtBody.most > Ps2Model.most,
     );
   }();
+
+  /// The painted picture on its skirt (`LowSkirtStrip`): the design's, or
+  /// the one it is made of; null: the skirt's own paint.
+  String? get skirtPicture {
+    final part = ps2?.wear.skirt;
+    if (part == null) return null;
+    return LowCloths.of(design.pictures[LowCloths.skirt] ?? part.picture);
+  }
+
+  /// The trousers it wears in a picture of the design's own
+  /// (`low_panels.dart`), a piece of its own, not one of [parts] (which
+  /// have the trousers in them); null: they are painted on the figure's
+  /// picture.
+  late final RPart? trousers = panelPicture == null
+      ? null
+      : ps2!.trousersPart(spec, shape: design.shape, tweaks: design.tweaks);
+
+  /// The picture on them: the design's, or the one they are made of.
+  String? get panelPicture {
+    final part = ps2?.wear.at(PartSlot.bottom);
+    if (!lowTakesPicture(part)) return null;
+    return LowCloths.of(design.pictures[PartSlot.bottom.name] ?? part!.picture);
+  }
+
+  /// The top it wears in a picture (`low_top_panels.dart`), as [trousers]
+  /// are; null: it is painted on the figure's picture.
+  late final RPart? topPiece = topPicture == null
+      ? null
+      : ps2!.topPart(
+          spec,
+          LowTopStrip.of(topPicture!),
+          shape: design.shape,
+          tweaks: design.tweaks,
+        );
+
+  /// The picture on it: the design's, or the one it is made of.
+  String? get topPicture {
+    final part = ps2?.wear.at(PartSlot.top);
+    if (!lowTopTakesPicture(part)) return null;
+    return LowCloths.of(design.pictures[PartSlot.top.name] ?? part!.picture);
+  }
+
+  /// The shoes it wears in a picture (`low_shoe_panels.dart`), the same.
+  late final RPart? shoePiece = shoePicture == null
+      ? null
+      : ps2!.shoePart(
+          spec,
+          LowShoeStrip.of(shoePicture!),
+          shape: design.shape,
+          tweaks: design.tweaks,
+        );
+
+  /// The picture on them: the design's, or the one they are made of.
+  String? get shoePicture {
+    final part = ps2?.wear.at(PartSlot.shoes);
+    if (!lowShoeTakesPicture(part)) return null;
+    return LowCloths.of(design.pictures[PartSlot.shoes.name] ?? part!.picture);
+  }
 
   /// The skin zones, in the order they are written.
   List<String> get zones => [

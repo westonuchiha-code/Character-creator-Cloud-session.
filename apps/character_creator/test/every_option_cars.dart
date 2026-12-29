@@ -8,6 +8,7 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:car_kit/acts.dart' show carActs;
 import 'package:car_kit/car_kit.dart';
 import 'package:character_creator/src/cars/car_controller.dart';
 import 'package:character_creator/src/cars/car_render.dart';
@@ -91,6 +92,7 @@ class Cars extends EveryOption<CarDesign> {
           onNight: (_) => showed = true,
           onService: (_) => showed = true,
           onWindows: (_) => showed = true,
+          onAct: (_) => showed = true,
           typeText: (_, t) async => typed,
           pickPicture: (_, {required character}) async => picture,
         ),
@@ -314,6 +316,25 @@ class Cars extends EveryOption<CarDesign> {
       'as window:all, one window',
       (f) => (_gameData(f)['windows'] as List).isNotEmpty,
     ),
+    'act:*': (
+      'a game plays them; the file saved with feelings has each as a clip',
+      (_) => carActs.every((a) => _actClips.contains(a.name)),
+    ),
+  };
+
+  /// The clips in the file of a car saved with its feelings.
+  late final Set<String> _actClips = {
+    for (final a
+        in glbHead(
+              carGlbActsJob((
+                states.first.toJson(),
+                FacetLook.ps1.index,
+                false,
+                true,
+              )),
+            )['animations']!
+            as List)
+      (a as Map)['name'] as String,
   };
 
   @override

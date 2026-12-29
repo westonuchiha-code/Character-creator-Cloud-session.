@@ -76,7 +76,12 @@ void main() {
 
     test('${sex.label}: one low-poly figure, mitten hands, one picture', () {
       expect(design.outfit, ROutfit.of(sex));
-      final e = exportRealisticBody(design, faces: false);
+      // (Trousers in a painted cloth are a piece and a picture more:
+      // `realistic_panels_test.dart`.)
+      final plain = design.copyWith(
+        pictures: const {'bottom': LowCloths.plain},
+      );
+      final e = exportRealisticBody(plain, faces: false);
       final g = _Glb(e.glb);
       final x = g.extras;
       expect(x['look'], 'lowPoly');
@@ -560,15 +565,15 @@ void main() {
       // The file says which design it is.
       expect(
         jsonEncode(realisticGlbDesign(e.glb)!.toJson()),
-        jsonEncode(design.toJson()),
+        jsonEncode(plain.toJson()),
       );
       expect(
         jsonEncode(
           RealisticDesign.fromJson(
-            jsonDecode(jsonEncode(design.toJson())) as Map<String, Object?>,
+            jsonDecode(jsonEncode(plain.toJson())) as Map<String, Object?>,
           ).toJson(),
         ),
-        jsonEncode(design.toJson()),
+        jsonEncode(plain.toJson()),
       );
     });
 
@@ -793,10 +798,13 @@ void main() {
       List<num> skin(RealisticDesign d, [void Function(_Glb)? also]) {
         final g = _Glb(exportRealisticBody(d, picture: 64, faces: false).glb);
         also?.call(g);
-        // (The body, then a hand: those are pieces of their own.)
+        // (The body, its trousers where they are in a picture, then a hand.)
         return [
           for (final mesh in [
             g.meshes.firstWhere((m) => m['name'] == 'body'),
+            ...g.meshes.where(
+              (m) => '${m['name']}'.startsWith('wear_low_jeans'),
+            ),
             g.meshes.firstWhere((m) => '${m['name']}'.contains('hand')),
           ])
             ...g.read(

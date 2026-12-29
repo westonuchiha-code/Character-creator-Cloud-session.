@@ -7,12 +7,13 @@ import 'dart:math' as math;
 
 import '../blood_wear.dart';
 import '../design.dart' show BodyTweaks, Proportions, proportionedSpec;
-import '../parts.dart' show FacetParts;
+import '../parts.dart' show FacetParts, PartSlot;
 import '../spec.dart';
 import '../weapons.dart';
 import 'body_figure.dart';
 import 'face_look.dart';
 import 'ps2_reach.dart';
+import 'low_cloths.dart';
 import 'low_parts.dart';
 import 'skin_marks.dart';
 
@@ -184,6 +185,7 @@ class RealisticDesign {
     this.accessories = const {},
     this.clothes = const {},
     this.colors = const {},
+    this.pictures = const {},
     this.outfit,
     this.blood,
     this.skinMarks = const [],
@@ -237,9 +239,22 @@ class RealisticDesign {
   /// as the base set's.
   final Map<String, int> colors;
 
+  /// Pictures of its own on its clothes: a slot's name to the picture as
+  /// `LowPanels.pack` gives it. 'bottom' on trousers and shorts, 'skirt'
+  /// on a skirt (`LowSkirtStrip.pack`). Or the name of one of the
+  /// creator's own (`LowCloths`).
+  final Map<String, String> pictures;
+
   /// Everything the low-poly figure has on (null: the detailed body).
-  LowWear? get wear =>
-      outfit == null ? null : LowWear.of(outfit!, sex, clothes, colors);
+  LowWear? get wear => outfit == null
+      ? null
+      : LowWear.of(
+          outfit!,
+          sex,
+          clothes,
+          colors,
+          pictures[PartSlot.bottom.name] == LowCloths.finer,
+        );
 
   /// The low-poly look: the whole figure dressed in this outfit, one
   /// mesh with mitten hands and one small painted picture
@@ -290,8 +305,8 @@ class RealisticDesign {
     rightHand: right,
     leftArm: arm,
     leftHand: left,
-    blood: blood,
     skinMarks: skinMarks,
+    blood: blood,
     outfit: outfit,
     name: name,
     sex: sex,
@@ -303,6 +318,7 @@ class RealisticDesign {
     accessories: accessories,
     clothes: clothes,
     colors: colors,
+    pictures: pictures,
     face: _face,
   );
 
@@ -347,6 +363,7 @@ class RealisticDesign {
     Map<String, String>? accessories,
     Map<String, String>? clothes,
     Map<String, int>? colors,
+    Map<String, String>? pictures,
     ROutfit? Function()? outfit,
     RFaceLook? face,
     BloodWear? Function()? blood,
@@ -368,6 +385,7 @@ class RealisticDesign {
     accessories: accessories ?? this.accessories,
     clothes: clothes ?? this.clothes,
     colors: colors ?? this.colors,
+    pictures: pictures ?? this.pictures,
     face: face ?? _face,
   );
 
@@ -391,6 +409,7 @@ class RealisticDesign {
           if (_onTop.contains(e.key)) e.key: e.value,
       },
     if (colors.isNotEmpty) 'colors': colors,
+    if (pictures.isNotEmpty) 'pictures': pictures,
     if (outfit != null) 'outfit': outfit!.name,
     if (_face != null) 'face': _face.toJson(),
     'blood': ?blood?.toJson(),
@@ -436,6 +455,11 @@ class RealisticDesign {
       if (j['colors'] case final Map m)
         for (final e in m.entries)
           if (e.value case final num c) '${e.key}': c.toInt(),
+    },
+    pictures: {
+      if (j['pictures'] case final Map m)
+        for (final e in m.entries)
+          if (e.value case final String p) '${e.key}': p,
     },
     outfit: ROutfit.named(j['outfit']),
     blood: BloodWear.fromJson(j['blood']),

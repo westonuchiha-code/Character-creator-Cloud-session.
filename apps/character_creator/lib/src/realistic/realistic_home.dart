@@ -22,10 +22,12 @@ import 'package:character_kit/facet.dart'
     show
         BodyTweaks,
         Proportions,
+        WeaponDesign,
+        bodyUseExtras,
         clipsSidecarSuffix,
         glbClipsSidecarBytes,
         gunInfo,
-        WeaponDesign;
+        npcBodyNote;
 import 'package:character_kit/realistic.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
@@ -240,11 +242,11 @@ class RealisticHomeState extends State<RealisticHome> {
   List<PageRow> wearRows() =>
       realisticWearRows(_wearCtx, realisticWearPages[wearPage]);
 
-  /// The rows of the page on show: the clothes' or the gear's.
-  List<PageRow> panelRows() => onGear
-      ? carriedRows()
-      : onMarks
+  /// The rows of the page on show: the marks', the gear's or the clothes'.
+  List<PageRow> panelRows() => onMarks
       ? marks.rows()
+      : onGear
+      ? carriedRows()
       : wearRows();
 
   /// The Gear page's: the Character Creator's own.
@@ -505,6 +507,19 @@ class RealisticHomeState extends State<RealisticHome> {
 
     void moustache(int _) =>
         set(design.copyWith(face: f.copyWith(moustache: !f.moustache)));
+    // (Its own first, then each creature's or machine's.)
+    void eyes(int d) {
+      const all = [null, ...RIris.values];
+      final next = all[(all.indexOf(f.iris) + d + all.length) % all.length];
+      set(design.copyWith(face: f.copyWith(iris: () => next)));
+    }
+
+    void teeth(int d) {
+      const all = [null, ...RTeeth.values];
+      final next = all[(all.indexOf(f.teeth) + d + all.length) % all.length];
+      set(design.copyWith(face: f.copyWith(teeth: () => next)));
+    }
+
     return [
       RealisticRow(
         'Beard',
@@ -519,6 +534,20 @@ class RealisticHomeState extends State<RealisticHome> {
         onStep: moustache,
         run: () async => moustache(1),
         icon: Icons.face_6_outlined,
+      ),
+      RealisticRow(
+        'Eyes',
+        value: () => f.iris?.label ?? 'Their own',
+        onStep: eyes,
+        run: () async => eyes(1),
+        icon: Icons.visibility_outlined,
+      ),
+      RealisticRow(
+        'Teeth',
+        value: () => f.teeth?.label ?? 'Their own',
+        onStep: teeth,
+        run: () async => teeth(1),
+        icon: Icons.mood_outlined,
       ),
     ];
   }
@@ -919,6 +948,9 @@ class RealisticHomeState extends State<RealisticHome> {
           overflow: TextOverflow.ellipsis,
           style: Cc.head(big ? 20 : 15, color: Cc.amber),
         ),
+        // (the note on a far-stretched body, by its size sliders)
+        if (page == 0 && bodyUseExtras(design.toJson()) != null)
+          Text(npcBodyNote, style: Cc.label(big ? 16 : 12, color: Cc.dim)),
         Text(
           busy ? 'Working…' : message,
           key: const Key('realisticMessage'),
@@ -932,7 +964,7 @@ class RealisticHomeState extends State<RealisticHome> {
         ? rowList
         : !clothes
         ? RowPanel(
-            key: const ValueKey('realistic/gear'),
+            key: ValueKey(onMarks ? 'realistic/marks' : 'realistic/gear'),
             nav: nav,
             rows: nav.rows(),
             showCursor: widget.pad != null,

@@ -29,9 +29,9 @@ part of 'body.dart';
 ///   plane, on which the other hand (the same shape, its mirror) meets it.
 /// * [chop]: a stiff flat blade.
 ///
-/// Gesture hands, [optional]: [point], [peace], [fingerGun], [thumbsUp];
-/// and [trigger], a fist round a gun's grip, the first finger on its
-/// trigger.
+/// Gesture hands, [optional]: [point], [peace], [fingerGun], [thumbsUp],
+/// [middle] (the middle finger); and [trigger], a fist round a gun's grip,
+/// the first finger on its trigger.
 enum HandShape {
   open,
   fist,
@@ -47,7 +47,8 @@ enum HandShape {
   peace(optional: true),
   fingerGun(optional: true),
   thumbsUp(optional: true),
-  trigger(optional: true);
+  trigger(optional: true),
+  middle(optional: true);
 
   const HandShape({this.optional = false});
 
@@ -125,6 +126,10 @@ void buildChopHand(FacetBuilder b, FacetSpec s, double side) =>
 /// Builds a [HandShape.point] hand on [side] (1 the left, -1 the right).
 void buildPointHand(FacetBuilder b, FacetSpec s, double side) =>
     _HandSet(b, s, side)._gesture(from: 3);
+
+/// Builds a [HandShape.middle] hand on [side] (1 the left, -1 the right).
+void buildMiddleHand(FacetBuilder b, FacetSpec s, double side) =>
+    _HandSet(b, s, side)._gesture(from: 2, to: 3, thumb: true);
 
 /// Builds a [HandShape.peace] hand on [side] (1 the left, -1 the right).
 void buildPeaceHand(FacetBuilder b, FacetSpec s, double side) =>
@@ -494,12 +499,13 @@ class _HandSet {
   }
 
   /// A gesture hand: the fingers from the [from]th on (0 the little
-  /// finger, 3 the first) straight, fanned apart by [fan] (a block of them
-  /// when 0), the rest folded to the palm; with a [thumb] standing up.
-  /// [hooked]: the straight finger bent at its end, over to the palm's
-  /// side (round a trigger).
+  /// finger, 3 the first), up to before the [to]th, straight, fanned apart
+  /// by [fan] (a block of them when 0), the rest folded to the palm; with a
+  /// [thumb] standing up. [hooked]: the straight finger bent at its end,
+  /// over to the palm's side (round a trigger).
   void _gesture({
     required int from,
+    int to = 4,
     double fan = 0,
     bool thumb = false,
     bool hooked = false,
@@ -551,14 +557,19 @@ class _HandSet {
       box(-wide, wide, -th * 0.2, th * 1.2, knuckle),
     ];
     _tube(palm);
-    if (from > 0) {
-      final z0 = edge(0), z1 = edge(from) - (from < 4 ? hw * 0.02 : 0);
+    // The folded ones, on the little finger's side and on the thumb's.
+    for (final (a, z) in [(0, from), (to, 4)]) {
+      if (a >= z) continue;
+      // (close up to a finger that stands between them)
+      final gap = to < 4 ? 0.0 : hw * 0.02;
+      final z0 = edge(a) + (a > 0 ? gap : 0);
+      final z1 = edge(z) - (z < 4 ? gap : 0);
       _tube([
         root(z0, z1, -th * 0.2, th * 1.14),
         box(z0, z1, -th * 0.75, th * 1.8, 0.72),
         box(
-          z0 + hw * 0.12,
-          z1 - (from < 4 ? 0 : hw * 0.12),
+          z0 + (a > 0 ? 0 : hw * 0.12),
+          z1 - (z < 4 ? 0 : hw * 0.12),
           -th * 0.75,
           th * 1.45,
           0.84,
@@ -566,10 +577,10 @@ class _HandSet {
       ]);
     }
     // The straight fingers: each its stripe of the picture, or one block.
-    final each = fan > 0 || from == 3;
-    for (var n = from; n < 4; n += each ? 1 : 4 - from) {
-      final z0 = edge(n) + hw * 0.02;
-      final z1 = edge(each ? n + 1 : 4);
+    final each = fan > 0 || to - from == 1;
+    for (var n = from; n < to; n += each ? 1 : to - from) {
+      final z0 = edge(n) + (to < 4 ? 0 : hw * 0.02);
+      final z1 = edge(each ? n + 1 : to);
       final lean = fan * hw * (n - from);
       final rings = [
         for (final (drop, thick, x, turn)
@@ -588,12 +599,14 @@ class _HandSet {
           () {
             final t = math.max(0.0, (drop - knuckle) / (1.12 - knuckle));
             final in_ = drop > 1.05 ? hw * 0.08 : 0.0;
+            // (the middle finger, on its own, is the longest)
+            final reach = to < 4 && drop > knuckle ? drop * 1.18 : drop;
             return box(
               z0 + lean * t + in_,
               z1 + lean * t - in_,
               th * x,
               th * thick,
-              drop,
+              reach,
               turn,
             );
           }(),
@@ -602,6 +615,16 @@ class _HandSet {
         for (final (k, i) in r.indexed) {
           final lo = 0.1 + 0.2 * n, hi = lo + (each ? 0.2 : 0.4);
           _across[i] = k < 2 ? lo : hi;
+        }
+      }
+      if (to < 4) {
+        // (between two others: the picture's plain skin, as the thumb,
+        // not the dark lines beside a finger)
+        for (final (j, r) in rings.indexed) {
+          for (final (k, i) in r.indexed) {
+            _across[i] = k == 1 || k == 2 ? 0.47 : 0.37;
+            _along[i] = 0.12 + 0.15 * j;
+          }
         }
       }
       _tube(rings);

@@ -58,6 +58,9 @@ class CarActor {
   /// The whole car as it acts, in the scene.
   Node get stage => _rig!.stage;
 
+  /// Where on the ground the car is now (a stunt drives round).
+  Vector3 get where => _rig!.where;
+
   /// Seconds into the act.
   double get time => _t;
 

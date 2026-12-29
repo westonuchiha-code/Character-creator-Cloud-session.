@@ -726,12 +726,23 @@ class CarStageState extends State<CarStage>
   /// The camera, with what is shown from it set.
   Camera _ready() {
     final cam = widget.cam.camera;
+    if (actor case final a? when a.act!.group == 'stunt') {
+      // (It drives all over the place: the camera steps back, and goes
+      // along with it, so that it is always in the picture.)
+      cam.position +=
+          a.where * 0.8 -
+          cam.forward * (0.35 * (widget.cam.at - cam.position).length);
+    }
     // (From underneath the turntable would hide the car, and from
     // straight above it is only a loud ring round it.)
     // (While it acts it is drawn flat, under the car: [_under].)
     _floor.visible = _floorShown(cam) && actor == null;
     return cam;
   }
+
+  /// The camera the car is shown by now.
+  @visibleForTesting
+  Camera get shownBy => _ready();
 
   /// The current frame as a picture ([size] in pixels).
   Future<ui.Image> snapshot(ui.Size size) async {

@@ -114,6 +114,13 @@ abstract final class WAtlas {
   static const sleeve = PRect(0, 168, 512, 88);
   static const belt = PRect(0, 256, 512, 56);
   static const buckle = PRect(0, 312, 96, 56);
+  // (One thing is worn at the waist at a time: these are where a belt's
+  // buckle and chains are.)
+  static const shirt = PRect(0, 256, 384, 208);
+  static const roll = PRect(0, 464, 512, 48);
+  static PRect tiedSleeve(int i) => PRect(384 + 48.0 * i, 256, 48, 208);
+  static const knot = PRect(480, 256, 32, 64);
+  static const pouch = PRect(0, 312, 320, 160);
   static const ring = PRect(96, 312, 40, 40);
   static PRect swag(int i) => PRect(0, 368 + 24.0 * i, 512, 24);
 }

@@ -27,6 +27,7 @@ extension _CoatPaint on _Ps2Painter {
   double _coatGap(_At p) {
     final cut = m.top.shape;
     if (cut == null || cut.gap.isEmpty) return 0;
+    if (openJacket) return 0.4;
     return cut.open((p.y - f.chestY) / (f.shoulderY - f.chestY) * 0.149) * s;
   }
 
@@ -240,6 +241,17 @@ extension _CoatPaint on _Ps2Painter {
         _ => _mul(main, 0.45),
       };
     }
+    return _flannel(main, second, third, u, v, at);
+  }
+
+  static _Rgb _flannel(
+    _Rgb main,
+    _Rgb second,
+    _Rgb third,
+    double u,
+    double v,
+    double at,
+  ) {
     // Flannel: broad bands both ways, half of each where only one runs,
     // and thin lines between them.
     double band(double t, double mid, double w) {

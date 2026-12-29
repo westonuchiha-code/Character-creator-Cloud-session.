@@ -24,14 +24,28 @@ import 'moves_energy.dart';
 import 'moves_everyday.dart';
 import 'moves_elder.dart';
 import 'moves_gait.dart';
+import 'moves_cheers.dart' show cheerIds, cheers;
+import 'moves_falls.dart' show tumbles;
+import 'moves_boxing.dart' show boxing, boxingIds;
+import 'moves_gestures.dart' show gestureIds, gestures;
+import 'moves_kicks.dart' show kickIds, kicks;
+import 'moves_short_dances.dart' show shortDanceIds, shortDances;
+import 'moves_swagger.dart' show swagger, swaggerIds;
+import 'moves_drama.dart' show drama, dramaIds;
+import 'moves_wheel.dart' show wheelId;
+import 'moves_party.dart' show party, partyIds;
+import 'moves_goofy.dart';
 import 'moves_human.dart';
 import 'moves_jrpg.dart';
+import 'moves_limit.dart' show limitEvents;
 import 'moves_manners.dart';
 import 'moves_more.dart';
 import 'moves_remix.dart';
 import 'leg_spacing.dart';
 import 'moves_stick.dart';
+import 'moves_vape.dart' show vapeEvents;
 import 'spacing.dart';
+import 'steady_arms.dart';
 
 /// Joint angles in degrees (x: bend, y: twist, z: side), any size (no joint
 /// has a limit); 'hips' turns the whole body. Special keys:
@@ -1854,6 +1868,16 @@ final moves = <Move>[
   ...gunMoves,
   ...everydayMoves,
   ...elderMoves,
+  ...goofyMoves,
+  ...shortDances,
+  ...cheers,
+  ...tumbles,
+  ...kicks,
+  ...boxing,
+  ...gestures,
+  ...swagger,
+  ...drama,
+  ...party,
   ...stickMoves,
 ];
 
@@ -1885,6 +1909,18 @@ Move? moveById(String id, [String rig = 'human']) {
   }
   return null;
 }
+
+/// When something happens in move [id] that its hands are there for: a
+/// blow of the work, a limit break's hits, a vape spell's breath.
+List<double> _landsAt(String id) => {
+  for (final (_, at) in everydayById[id]?.cues ?? const <(String, double)>[])
+    at,
+  for (final e in vapeEvents(id) ?? const <Map<String, Object?>>[])
+    e['t']! as double,
+  for (final l in Loadout.values)
+    for (final e in limitEvents(id, l) ?? const <Map<String, Object?>>[])
+      e['t']! as double,
+}.toList();
 
 /// Builds the clip of [m] for [c] (its joints, rest pose and size).
 AnimationClip buildClip(Move m, Character c) {
@@ -2049,6 +2085,7 @@ AnimationClip buildClip(Move m, Character c) {
   // given room, then the hand is laid)
   // (a fall onto the hands: the body on the floor first, the arms given
   // room on the way down, then the hands planted)
+  final keyed = armKeys(c, clip);
   final falls = c.rig == 'human' && fallOnHands.containsKey(m.id);
   if (falls) restOnFloor(c, clip, () => restPose(c));
   if (c.rig == 'human' &&
@@ -2165,9 +2202,30 @@ AnimationClip buildClip(Move m, Character c) {
       placedHands(m.id).isEmpty) {
     spaceArms(c.root, c.joints, clip, keys.length, () => restPose(c));
   }
+  // (an arm thrown out for a frame or two by any of this: led across)
+  if (c.rig == 'human') {
+    steadyArms(
+      c,
+      clip,
+      keyed,
+      head: !handAtHead.contains(m.id) && !emotionAtHead.contains(m.id),
+      legs: !handOnLegs.contains(m.id),
+      marks: _landsAt(m.id),
+    );
+  }
+  // (a cartwheel: carried by its hands and feet, one after the other)
+  if (c.rig == 'human' && m.id == wheelId) {
+    final n = _dense(c, clip, keys.length, const [
+      'upperArmL', 'lowerArmL', 'handL', 'upperArmR', 'lowerArmR', 'handR', //
+      'upperLegL', 'lowerLegL', 'footL', 'upperLegR', 'lowerLegR', 'footR',
+    ]);
+    wheelOver(c.root, c.joints, clip, n, () => restPose(c));
+  } else
   // (lying, falling and kneeling down: on the floor by the figure's own
   // skin)
-  if (c.rig == 'human' && floorRestMoves.contains(m.id) && !falls) {
+  if (c.rig == 'human' &&
+      (floorRestMoves.contains(m.id) || plantedRest.containsKey(m.id)) &&
+      !falls) {
     restOnFloor(c, clip, () => restPose(c));
   }
   // (a big jump: pushing off and landing on the toes)
@@ -2619,7 +2677,17 @@ void _ground(Character c, AnimationClip clip, int count, double slack) {
 /// The moves whose feet are set on the floor by the figure's own shoes
 /// (feetOnFloor): the dances, tracked on one pair of shoes, and the
 /// moves posed with a foot tipped on its toes or heel.
-bool footed(String id) => _footed.contains(id) || danceOrder.contains(id);
+bool footed(String id) =>
+    _footed.contains(id) ||
+    danceOrder.contains(id) ||
+    shortDanceIds.contains(id) ||
+    cheerIds.contains(id) ||
+    kickIds.contains(id) ||
+    boxingIds.contains(id) ||
+    gestureIds.contains(id) ||
+    swaggerIds.contains(id) ||
+    dramaIds.contains(id) ||
+    partyIds.contains(id);
 const _footed = {
   'pushUp', 'fidget', 'angryFists', 'joyHop', 'startled', //
   'energyFire', 'energyChest',

@@ -14,12 +14,13 @@ import 'package:character_kit/facet.dart';
 import 'package:engine3d/engine3d.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'npc_bodies.dart';
 import 'equip_fit_common.dart' show equipBases;
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   for (final (name, d) in equipBases) {
-    test('$name: the solve says the wrist bend it poses', () async {
+    bodyTest(name, '$name: the solve says the wrist bend it poses', () async {
       final spec = d.toSpec();
       final c = await instantiateFacet(FacetModel.build(spec, FacetLook.ps1));
       final rig = Character(

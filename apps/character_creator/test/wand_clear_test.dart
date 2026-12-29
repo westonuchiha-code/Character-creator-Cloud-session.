@@ -35,6 +35,7 @@ import 'package:character_kit/facet.dart';
 import 'package:engine3d/engine3d.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'npc_bodies.dart';
 import 'equip_fit_common.dart' show equipBases;
 import 'wand_clear_data.dart';
 
@@ -316,7 +317,7 @@ void main() {
       if (bases.isEmpty || bases.split(',').contains('$i')) b,
   ];
   for (final (base, design) in picked) {
-    test('$base: no wand in the arm that holds it, nor in the trunk', () {
+    bodyTest(base, '$base: no wand in the arm that holds it, nor in the trunk', () {
       final spec = design.toSpec();
       final model = FacetModel.holding(
         spec,
@@ -421,7 +422,7 @@ void main() {
       expect(bad, isEmpty, reason: bad.values.map((e) => e.$2).join('\n'));
     }, timeout: const Timeout(Duration(minutes: 20)));
 
-    test('$base: a sword in the hand plays as the move is keyed', () {
+    bodyTest(base, '$base: a sword in the hand plays as the move is keyed', () {
       final model = FacetModel.holding(
         design.toSpec(),
         FacetLook.ps1,
@@ -454,294 +455,315 @@ void main() {
       }
     });
 
-    test('$base: a wand hangs clear, standing as its .glb opens', () async {
-      final spec = design.toSpec();
-      final model = FacetModel.holding(
-        spec,
-        FacetLook.ps1,
-        right: true,
-        left: false,
-        rightHand: HandShape.cup,
-      );
-      final bad = <String>[];
-      for (final MapEntry(key: name, value: wand) in _wands.entries) {
-        final made = buildWeaponModel(wand)!;
-        final glb = exportFacetGlbInfo(
-          model,
-          faces: false,
-          stand: glbStand(model, made),
+    bodyTest(
+      base,
+      '$base: a wand hangs clear, standing as its .glb opens',
+      () async {
+        final spec = design.toSpec();
+        final model = FacetModel.holding(
+          spec,
+          FacetLook.ps1,
+          right: true,
+          left: false,
+          rightHand: HandShape.cup,
         );
-        final file = await loadGltfModel(glb.bytes, name: base);
-        final nodes = <String, Node>{};
-        file.node.visit(
-          Matrix4.identity(),
-          (n, _) => nodes.putIfAbsent(n.name, () => n),
-        );
-        final grip = (glb.json['nodes']! as List).cast<Map>().firstWhere(
-          (n) => n['name'] == 'grip_R',
-        );
-        final held = Node(name: 'weapon ${made.type.id}', mesh: made.mesh)
-          ..scale = Vector3.all(
-            ((grip['extras'] as Map)['gearScale'] as num).toDouble(),
+        final bad = <String>[];
+        for (final MapEntry(key: name, value: wand) in _wands.entries) {
+          final made = buildWeaponModel(wand)!;
+          final glb = exportFacetGlbInfo(
+            model,
+            faces: false,
+            stand: glbStand(model, made),
           );
-        nodes['grip_R']!.add(held);
-        updateSkins(file.node);
-        final ws = _worlds(file.node), points = _points(made.mesh);
-        for (final (what, joints, lo, hi, far) in [
-          ('its own arm', ['lowerArmR'], -spec.foreArm - 0.002, 0.02, 0.1),
-          ('the trunk', ['chest', 'hips', 'spine'], -0.5, 0.3, 0.25),
-          ('the leg', ['upperLegR', 'lowerLegR', 'footR'], -9.0, 9.0, 0.25),
-        ]) {
-          // (the ball that fills the bend of the wrist: by itself, below)
-          final of = _facesOf(file.node, joints.toSet())
-            ..removeWhere((f) => f.$1.name.startsWith('mesh_wrist'));
-          expect(of, isNotEmpty, reason: what);
-          final d =
-              1000 *
-              _inside(
-                of,
-                nodes[joints.first]!,
-                points,
-                held,
-                ws,
-                lo: lo,
-                hi: hi,
-                far: far,
-              );
-          if (d > _most) bad.add('$name in $what: ${d.toStringAsFixed(1)} mm');
+          final file = await loadGltfModel(glb.bytes, name: base);
+          final nodes = <String, Node>{};
+          file.node.visit(
+            Matrix4.identity(),
+            (n, _) => nodes.putIfAbsent(n.name, () => n),
+          );
+          final grip = (glb.json['nodes']! as List).cast<Map>().firstWhere(
+            (n) => n['name'] == 'grip_R',
+          );
+          final held = Node(name: 'weapon ${made.type.id}', mesh: made.mesh)
+            ..scale = Vector3.all(
+              ((grip['extras'] as Map)['gearScale'] as num).toDouble(),
+            );
+          nodes['grip_R']!.add(held);
+          updateSkins(file.node);
+          final ws = _worlds(file.node), points = _points(made.mesh);
+          for (final (what, joints, lo, hi, far) in [
+            ('its own arm', ['lowerArmR'], -spec.foreArm - 0.002, 0.02, 0.1),
+            ('the trunk', ['chest', 'hips', 'spine'], -0.5, 0.3, 0.25),
+            ('the leg', ['upperLegR', 'lowerLegR', 'footR'], -9.0, 9.0, 0.25),
+          ]) {
+            // (the ball that fills the bend of the wrist: by itself, below)
+            final of = _facesOf(file.node, joints.toSet())
+              ..removeWhere((f) => f.$1.name.startsWith('mesh_wrist'));
+            expect(of, isNotEmpty, reason: what);
+            final d =
+                1000 *
+                _inside(
+                  of,
+                  nodes[joints.first]!,
+                  points,
+                  held,
+                  ws,
+                  lo: lo,
+                  hi: hi,
+                  far: far,
+                );
+            if (d > _most)
+              bad.add('$name in $what: ${d.toStringAsFixed(1)} mm');
+          }
         }
-      }
-      expect(bad, isEmpty, reason: bad.join('\n'));
-    }, timeout: const Timeout(Duration(minutes: 5)));
+        expect(bad, isEmpty, reason: bad.join('\n'));
+      },
+      timeout: const Timeout(Duration(minutes: 5)),
+    );
 
-    test('$base: no wand in the ball at the wrist, in the .glb', () async {
-      final spec = design.toSpec();
-      final model = FacetModel.holding(
-        spec,
-        FacetLook.ps1,
-        right: true,
-        left: false,
-        rightHand: HandShape.cup,
-      );
-      final bad = <String>[];
-      for (final MapEntry(key: name, value: wand) in _every.entries) {
-        final made = buildWeaponModel(wand)!;
-        final rig = facetRig(model, skinned: true, rightHand: made);
-        final glb = exportFacetGlbInfo(
-          model,
-          faces: false,
-          stand: glbStand(model, made),
-          clips: [
-            for (final id in _bent)
+    bodyTest(
+      base,
+      '$base: no wand in the ball at the wrist, in the .glb',
+      () async {
+        final spec = design.toSpec();
+        final model = FacetModel.holding(
+          spec,
+          FacetLook.ps1,
+          right: true,
+          left: false,
+          rightHand: HandShape.cup,
+        );
+        final bad = <String>[];
+        for (final MapEntry(key: name, value: wand) in _every.entries) {
+          final made = buildWeaponModel(wand)!;
+          final rig = facetRig(model, skinned: true, rightHand: made);
+          final glb = exportFacetGlbInfo(
+            model,
+            faces: false,
+            stand: glbStand(model, made),
+            clips: [
+              for (final id in _bent)
+                bakeGlbClip(
+                  id,
+                  rig,
+                  sword: true,
+                  loadout: Loadout.vape,
+                  bigRight: gearBigness(made),
+                ),
+            ],
+          );
+          final file = await loadGltfModel(glb.bytes, name: base);
+          final nodes = <String, Node>{};
+          file.node.visit(
+            Matrix4.identity(),
+            (n, _) => nodes.putIfAbsent(n.name, () => n),
+          );
+          final grip = (glb.json['nodes']! as List).cast<Map>().firstWhere(
+            (n) => n['name'] == 'grip_R',
+          );
+          final held = Node(name: 'weapon ${made.type.id}', mesh: made.mesh)
+            ..scale = Vector3.all(
+              ((grip['extras'] as Map)['gearScale'] as num).toDouble(),
+            );
+          nodes['grip_R']!.add(held);
+          // (the ball turns with the fore arm about the middle of the wrist:
+          // only what is that near it can be in it)
+          final fore = nodes['lowerArmR']!;
+          var ball = nodes['mesh_wrist_R']!;
+          while (ball.mesh == null) {
+            ball = ball.children.single;
+          }
+          updateSkins(file.node);
+          var ws = _worlds(file.node);
+          Vector3 wrist() => ws[nodes['handR']!]!.getTranslation();
+          final tris = <_Tri>[];
+          var round = 0.0;
+          {
+            final p = ball.mesh!.positions, ix = ball.mesh!.indices;
+            final to = Matrix4.inverted(ws[fore]!) * ws[ball]! as Matrix4;
+            Vector3 v(int i) =>
+                to.transformed3(Vector3(p[i * 3], p[i * 3 + 1], p[i * 3 + 2]));
+            final at = Matrix4.inverted(ws[fore]!).transformed3(wrist());
+            for (var i = 0; i < ix.length; i += 3) {
+              final t = (v(ix[i]), v(ix[i + 1]), v(ix[i + 2]));
+              tris.add(t);
+              for (final c in [t.$1, t.$2, t.$3]) {
+                round = math.max(round, c.distanceTo(at));
+              }
+            }
+          }
+          expect(tris, hasLength(24));
+          final near = _points(made.mesh)
+            ..removeWhere(
+              (p) =>
+                  ws[held]!.transformed3(p.clone()).distanceTo(wrist()) > round,
+            );
+          var worst = 0.0, where = 'standing';
+          void look(String at) {
+            ws = _worlds(file.node);
+            final to = Matrix4.inverted(ws[fore]!) * ws[held]! as Matrix4;
+            for (final p in near) {
+              final d = 1000 * _deep(to.transformed3(p.clone()), tris);
+              if (d > worst) (worst, where) = (d, at);
+            }
+          }
+
+          look('standing');
+          for (final id in near.isEmpty ? const <String>[] : _bent) {
+            final clip = file.animations[id]!;
+            final n = math.max(12, (clip.duration * 10).round());
+            for (var i = 0; i < n; i++) {
+              final t = clip.duration * i / n;
+              clip.apply(t);
+              look('$id at ${t.toStringAsFixed(2)} s');
+            }
+          }
+          if (worst > _most) {
+            bad.add('$name: ${worst.toStringAsFixed(1)} mm ($where)');
+          }
+        }
+        expect(bad, isEmpty, reason: bad.join('\n'));
+      },
+      timeout: const Timeout(Duration(minutes: 20)),
+    );
+
+    bodyTest(
+      base,
+      '$base: the arm of the battle stance, in the .glb',
+      () async {
+        final model = FacetModel.holding(
+          design.toSpec(),
+          FacetLook.ps1,
+          right: true,
+          left: false,
+          rightHand: HandShape.cup,
+        );
+        final bad = <String>[];
+        for (final MapEntry(key: name, value: made0)
+            in wandStanceArm[base]!.entries) {
+          final made = buildWeaponModel(_wands[name] ?? WeaponDesign(name))!;
+          final glb = exportFacetGlbInfo(
+            model,
+            faces: false,
+            clips: [
               bakeGlbClip(
-                id,
-                rig,
+                'gearStance',
+                facetRig(model, skinned: true, rightHand: made),
                 sword: true,
                 loadout: Loadout.vape,
                 bigRight: gearBigness(made),
               ),
-          ],
-        );
-        final file = await loadGltfModel(glb.bytes, name: base);
-        final nodes = <String, Node>{};
-        file.node.visit(
-          Matrix4.identity(),
-          (n, _) => nodes.putIfAbsent(n.name, () => n),
-        );
-        final grip = (glb.json['nodes']! as List).cast<Map>().firstWhere(
-          (n) => n['name'] == 'grip_R',
-        );
-        final held = Node(name: 'weapon ${made.type.id}', mesh: made.mesh)
-          ..scale = Vector3.all(
-            ((grip['extras'] as Map)['gearScale'] as num).toDouble(),
+            ],
           );
-        nodes['grip_R']!.add(held);
-        // (the ball turns with the fore arm about the middle of the wrist:
-        // only what is that near it can be in it)
-        final fore = nodes['lowerArmR']!;
-        var ball = nodes['mesh_wrist_R']!;
-        while (ball.mesh == null) {
-          ball = ball.children.single;
-        }
-        updateSkins(file.node);
-        var ws = _worlds(file.node);
-        Vector3 wrist() => ws[nodes['handR']!]!.getTranslation();
-        final tris = <_Tri>[];
-        var round = 0.0;
-        {
-          final p = ball.mesh!.positions, ix = ball.mesh!.indices;
-          final to = Matrix4.inverted(ws[fore]!) * ws[ball]! as Matrix4;
-          Vector3 v(int i) =>
-              to.transformed3(Vector3(p[i * 3], p[i * 3 + 1], p[i * 3 + 2]));
-          final at = Matrix4.inverted(ws[fore]!).transformed3(wrist());
-          for (var i = 0; i < ix.length; i += 3) {
-            final t = (v(ix[i]), v(ix[i + 1]), v(ix[i + 2]));
-            tris.add(t);
-            for (final c in [t.$1, t.$2, t.$3]) {
-              round = math.max(round, c.distanceTo(at));
+          final file = await loadGltfModel(glb.bytes, name: base);
+          final nodes = <String, Node>{};
+          file.node.visit(
+            Matrix4.identity(),
+            (n, _) => nodes.putIfAbsent(n.name, () => n),
+          );
+          final clip = file.animations['gearStance']!;
+          // (the wrist and the fore arm, frame by frame)
+          final was = <String, Quaternion>{};
+          final most = {'handR': _stanceWrist, 'lowerArmR': _stanceFore(base)};
+          final worst = <String, (double, double)>{};
+          for (var f = 0; f / 60 <= clip.duration; f++) {
+            clip.apply(f / 60);
+            for (final n in most.keys) {
+              final now = nodes[n]!.rotation.normalized();
+              final a = was[n];
+              was[n] = now;
+              if (a == null) continue;
+              final dot = a.x * now.x + a.y * now.y + a.z * now.z + a.w * now.w;
+              final deg =
+                  2 * math.acos(dot.abs().clamp(0.0, 1.0)) * 180 / math.pi;
+              if (deg > (worst[n]?.$1 ?? 0)) worst[n] = (deg, f / 60);
             }
           }
-        }
-        expect(tris, hasLength(24));
-        final near = _points(made.mesh)
-          ..removeWhere(
-            (p) =>
-                ws[held]!.transformed3(p.clone()).distanceTo(wrist()) > round,
-          );
-        var worst = 0.0, where = 'standing';
-        void look(String at) {
-          ws = _worlds(file.node);
-          final to = Matrix4.inverted(ws[fore]!) * ws[held]! as Matrix4;
-          for (final p in near) {
-            final d = 1000 * _deep(to.transformed3(p.clone()), tris);
-            if (d > worst) (worst, where) = (d, at);
-          }
-        }
-
-        look('standing');
-        for (final id in near.isEmpty ? const <String>[] : _bent) {
-          final clip = file.animations[id]!;
-          final n = math.max(12, (clip.duration * 10).round());
-          for (var i = 0; i < n; i++) {
-            final t = clip.duration * i / n;
-            clip.apply(t);
-            look('$id at ${t.toStringAsFixed(2)} s');
-          }
-        }
-        if (worst > _most) {
-          bad.add('$name: ${worst.toStringAsFixed(1)} mm ($where)');
-        }
-      }
-      expect(bad, isEmpty, reason: bad.join('\n'));
-    }, timeout: const Timeout(Duration(minutes: 20)));
-
-    test('$base: the arm of the battle stance, in the .glb', () async {
-      final model = FacetModel.holding(
-        design.toSpec(),
-        FacetLook.ps1,
-        right: true,
-        left: false,
-        rightHand: HandShape.cup,
-      );
-      final bad = <String>[];
-      for (final MapEntry(key: name, value: made0)
-          in wandStanceArm[base]!.entries) {
-        final made = buildWeaponModel(_wands[name] ?? WeaponDesign(name))!;
-        final glb = exportFacetGlbInfo(
-          model,
-          faces: false,
-          clips: [
-            bakeGlbClip(
-              'gearStance',
-              facetRig(model, skinned: true, rightHand: made),
-              sword: true,
-              loadout: Loadout.vape,
-              bigRight: gearBigness(made),
-            ),
-          ],
-        );
-        final file = await loadGltfModel(glb.bytes, name: base);
-        final nodes = <String, Node>{};
-        file.node.visit(
-          Matrix4.identity(),
-          (n, _) => nodes.putIfAbsent(n.name, () => n),
-        );
-        final clip = file.animations['gearStance']!;
-        // (the wrist and the fore arm, frame by frame)
-        final was = <String, Quaternion>{};
-        final most = {'handR': _stanceWrist, 'lowerArmR': _stanceFore(base)};
-        final worst = <String, (double, double)>{};
-        for (var f = 0; f / 60 <= clip.duration; f++) {
-          clip.apply(f / 60);
-          for (final n in most.keys) {
-            final now = nodes[n]!.rotation.normalized();
-            final a = was[n];
-            was[n] = now;
-            if (a == null) continue;
-            final dot = a.x * now.x + a.y * now.y + a.z * now.z + a.w * now.w;
-            final deg =
-                2 * math.acos(dot.abs().clamp(0.0, 1.0)) * 180 / math.pi;
-            if (deg > (worst[n]?.$1 ?? 0)) worst[n] = (deg, f / 60);
-          }
-        }
-        for (final MapEntry(key: n, value: (deg, t)) in worst.entries) {
-          // ignore: avoid_print
-          print('$base, $name: $n ${deg.toStringAsFixed(2)} a frame');
-          if (deg > most[n]!) {
-            bad.add(
-              '$name at ${t.toStringAsFixed(2)} s: $n turns '
-              '${deg.toStringAsFixed(1)} degrees in a frame',
-            );
-          }
-        }
-        for (final (i, t) in wandStanceTimes.indexed) {
-          clip.apply(t);
-          final ws = _worlds(file.node);
-          Vector3 at(String n) => ws[nodes[n]!]!.getTranslation();
-          for (final (k, from, to) in [
-            (0, 'upperArmR', 'lowerArmR'),
-            (3, 'lowerArmR', 'handR'),
-          ]) {
-            final as = Vector3(
-              made0[i * 6 + k] / 100,
-              made0[i * 6 + k + 1] / 100,
-              made0[i * 6 + k + 2] / 100,
-            ).normalized();
-            final off =
-                math.acos(
-                  as.dot((at(to) - at(from)).normalized()).clamp(-1.0, 1.0),
-                ) *
-                180 /
-                math.pi;
-            if (off > _armOff) {
+          for (final MapEntry(key: n, value: (deg, t)) in worst.entries) {
+            // ignore: avoid_print
+            print('$base, $name: $n ${deg.toStringAsFixed(2)} a frame');
+            if (deg > most[n]!) {
               bad.add(
-                '$name at ${t.toStringAsFixed(1)} s: $from '
-                '${off.toStringAsFixed(1)} degrees off',
+                '$name at ${t.toStringAsFixed(2)} s: $n turns '
+                '${deg.toStringAsFixed(1)} degrees in a frame',
               );
             }
           }
+          for (final (i, t) in wandStanceTimes.indexed) {
+            clip.apply(t);
+            final ws = _worlds(file.node);
+            Vector3 at(String n) => ws[nodes[n]!]!.getTranslation();
+            for (final (k, from, to) in [
+              (0, 'upperArmR', 'lowerArmR'),
+              (3, 'lowerArmR', 'handR'),
+            ]) {
+              final as = Vector3(
+                made0[i * 6 + k] / 100,
+                made0[i * 6 + k + 1] / 100,
+                made0[i * 6 + k + 2] / 100,
+              ).normalized();
+              final off =
+                  math.acos(
+                    as.dot((at(to) - at(from)).normalized()).clamp(-1.0, 1.0),
+                  ) *
+                  180 /
+                  math.pi;
+              if (off > _armOff) {
+                bad.add(
+                  '$name at ${t.toStringAsFixed(1)} s: $from '
+                  '${off.toStringAsFixed(1)} degrees off',
+                );
+              }
+            }
+          }
         }
-      }
-      expect(bad, isEmpty, reason: bad.join('\n'));
-    }, timeout: const Timeout(Duration(minutes: 5)));
+        expect(bad, isEmpty, reason: bad.join('\n'));
+      },
+      timeout: const Timeout(Duration(minutes: 5)),
+    );
 
     // (how long it takes is told in the time a sword's clips take on the
     // same figure in the same run, turn about: the same on a slow machine)
-    test('$base: a wand\'s clips take no longer to make than they did', () {
-      final model = FacetModel.holding(
-        design.toSpec(),
-        FacetLook.ps1,
-        right: true,
-        left: false,
-      );
-      Character holding(WeaponDesign d) =>
-          facetRig(model, skinned: true, rightHand: buildWeaponModel(d));
-      final sword = holding(const WeaponDesign('shortSword', 'steel'));
-      final slow = <String>[];
-      _making(sword, null);
-      for (final name in wandPaced) {
-        final wand = holding(_wands[name]!);
-        final big = gearBigness(buildWeaponModel(_wands[name]!)!);
-        _making(wand, big);
-        final swords = <int>[], wands = <int>[];
-        for (var i = 0; i < 3; i++) {
-          swords.add(_making(sword, null));
-          wands.add(_making(wand, big));
-        }
-        swords.sort();
-        wands.sort();
-        final pace = wands[1] / swords[1];
-        final was = wandClipPace[base]![wandPaced.indexOf(name)];
-        // ignore: avoid_print
-        print(
-          '$base, $name: ${pace.toStringAsFixed(2)} times a sword\'s '
-          '($was before)',
+    bodyTest(
+      base,
+      '$base: a wand\'s clips take no longer to make than they did',
+      () {
+        final model = FacetModel.holding(
+          design.toSpec(),
+          FacetLook.ps1,
+          right: true,
+          left: false,
         );
-        if (pace > was * _slower) {
-          slow.add('$name: ${pace.toStringAsFixed(2)}, was $was');
+        Character holding(WeaponDesign d) =>
+            facetRig(model, skinned: true, rightHand: buildWeaponModel(d));
+        final sword = holding(const WeaponDesign('shortSword', 'steel'));
+        final slow = <String>[];
+        _making(sword, null);
+        for (final name in wandPaced) {
+          final wand = holding(_wands[name]!);
+          final big = gearBigness(buildWeaponModel(_wands[name]!)!);
+          _making(wand, big);
+          final swords = <int>[], wands = <int>[];
+          for (var i = 0; i < 3; i++) {
+            swords.add(_making(sword, null));
+            wands.add(_making(wand, big));
+          }
+          swords.sort();
+          wands.sort();
+          final pace = wands[1] / swords[1];
+          final was = wandClipPace[base]![wandPaced.indexOf(name)];
+          // ignore: avoid_print
+          print(
+            '$base, $name: ${pace.toStringAsFixed(2)} times a sword\'s '
+            '($was before)',
+          );
+          if (pace > was * _slower) {
+            slow.add('$name: ${pace.toStringAsFixed(2)}, was $was');
+          }
         }
-      }
-      expect(slow, isEmpty, reason: slow.join('\n'));
-    }, timeout: const Timeout(Duration(minutes: 10)));
+        expect(slow, isEmpty, reason: slow.join('\n'));
+      },
+      timeout: const Timeout(Duration(minutes: 10)),
+    );
   }
 }

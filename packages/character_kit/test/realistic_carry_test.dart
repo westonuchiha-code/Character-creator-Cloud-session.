@@ -86,12 +86,45 @@ double _wide(Uint8List glb, String name) {
 }
 
 void main() {
+  test('taking something in the hand changes nothing else of a design', () {
+    final d = RealisticDesign.dressed(sex: RealisticSex.female).copyWith(
+      pictures: const {'bottom': 'finer_denim'},
+      colors: const {'hair': 0xff884422},
+      stubble: 0.4,
+    );
+    final gun = WeaponDesign.fromJson(const {'type': 'pistol'});
+    for (final armed in [
+      d.withWeapon(WeaponCarry.rightHand, gun),
+      d.withLeftHand(gun),
+      d.withWeapon(WeaponCarry.rightHand, gun).emptyHanded,
+    ]) {
+      final got = armed.toJson(), was = d.toJson();
+      for (final k in was.keys) {
+        expect(got[k], was[k], reason: k);
+      }
+      expect(armed.pictures, d.pictures);
+    }
+  });
+
   const gun = WeaponDesign('pistol');
   final sizes = {
     'small': (0.86, -1.0),
     'average': (1.0, 0.0),
     'big': (1.14, 1.0),
   };
+
+  test('its skin marks stay when it takes a thing up or puts it down', () {
+    final marked = RealisticDesign.dressed(sex: RealisticSex.female).copyWith(
+      skinMarks: [SkinMark(SkinMarkKind.values.first, SkinMarkArea.all.first)],
+    );
+    final armed = marked
+        .withWeapon(WeaponCarry.rightHand, gun)
+        .withLeftHand(gun);
+    expect(armed.toJson()['skinMarks'], marked.toJson()['skinMarks']);
+    expect(armed.emptyHanded.toJson(), marked.toJson());
+    final back = realisticGlbDesign(_glb(armed))!;
+    expect(back.toJson(), armed.toJson());
+  });
 
   test('saved with it, read back from the save and the file', () {
     final d = RealisticDesign.dressed(sex: RealisticSex.female)

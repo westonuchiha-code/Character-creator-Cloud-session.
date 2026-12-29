@@ -22,13 +22,18 @@ import '../face_sets.dart';
 import '../gltf_export.dart'
     show FacetClip, facetBendExtras, facetFacesExtras, gearName;
 import '../mesh.dart' show facetJoints;
-import '../parts.dart' show PartSlot;
+import '../move_fit_markers.dart' show bodyUseExtras, bodyUseProfile;
+import '../parts.dart' show ColorChannel, PartSlot;
 import '../spec.dart';
 import 'body_bends.dart';
 import 'body_figure.dart';
 import 'face_art.dart';
 import 'body_paint.dart';
 import 'body_shape.dart';
+import 'clip_keys.dart';
+import 'low_panels.dart';
+import 'low_shoe_panels.dart';
+import 'low_top_panels.dart';
 import 'low_skirt.dart';
 import 'body_spec.dart';
 import 'face_glb.dart';
@@ -243,6 +248,9 @@ class RealisticBodyExport {
 /// lip-sync mouths, the named faces, every mood: [faceSets] as there),
 /// then the realistic style's own eyes, mouths and speech mouths, and
 /// the layers they are made of; `extras.faces` says which is which.
+///
+/// The keys of a move that the ones round them give back are left out
+/// (clip_keys.dart); [everyKey]: all are written as baked, to check that.
 RealisticBodyExport exportRealisticBody(
   RealisticDesign design, {
   List<FacetClip> clips = const [],
@@ -252,23 +260,26 @@ RealisticBodyExport exportRealisticBody(
   int picture = 1024,
   int fine = 2,
   RealisticPictures? pictures,
+  bool everyKey = false,
 }) {
   final body = RealisticBody.build(design);
   final s = body.spec;
   // The low-poly figure: one piece, one small picture.
   final low = body.ps2;
   final marks = low == null ? null : SkinMarkPlaces.of(design, low);
-  final lowPicture = low == null
-      ? null
-      : Ps2Picture.of(
-          low,
-          design.face,
-          size: picture >= 512 ? 512 : 256,
-          abs: design.shape.abs,
-          tone: design.shape.tone,
-          bust: design.tweaks.bust,
-          marks: marks,
-        );
+  Ps2Picture paintLow({bool openJacket = false, bool openShoe = false}) =>
+      Ps2Picture.of(
+        low!,
+        design.face,
+        size: picture >= 512 ? 512 : 256,
+        abs: design.shape.abs,
+        tone: design.shape.tone,
+        bust: design.tweaks.bust,
+        marks: marks,
+        openJacket: openJacket,
+        openShoe: openShoe,
+      );
+  final lowPicture = low == null ? null : paintLow();
   final sided = lowPicture?.right != null;
   final pics = low != null
       ? null
@@ -439,13 +450,18 @@ RealisticBodyExport exportRealisticBody(
   final skirt = body.skirt;
   final skirtMaterial = materials.length;
   if (skirt != null) {
-    final open = (skirt.part.paint as LowSkirtPaint).open;
-    final p = LowSkirtPicture.of(
-      low!,
-      skirt,
-      design.face,
-      size: lowPicture!.size,
-    );
+    final picture = body.skirtPicture;
+    final open = picture == null && (skirt.part.paint as LowSkirtPaint).open;
+    final p = picture == null
+        ? LowSkirtPicture.of(low!, skirt, design.face, size: lowPicture!.size)
+        : LowPanelPicture.skirt(
+            skirt,
+            picture,
+            size: lowPicture!.size * 2,
+            color:
+                design.colors[ColorChannel.bottom] ??
+                skirt.part.own[ColorChannel.bottom],
+          );
     images.add({
       'name': 'skirt',
       'mimeType': 'image/png',
@@ -456,6 +472,68 @@ RealisticBodyExport exportRealisticBody(
       ),
     });
     materials.add(material('skirt', images.length - 1, cut: open));
+  }
+
+  // Trousers in a picture of the design's own: a picture and a material.
+  final panel = body.trousers;
+  final panelMaterial = materials.length;
+  if (panel != null) {
+    final on = low!.wear.at(PartSlot.bottom)!;
+    final p = LowPanelPicture.of(
+      low,
+      body.panelPicture!,
+      size: lowPicture!.size * 2,
+      color: design.colors[ColorChannel.bottom] ?? on.own[ColorChannel.bottom],
+    );
+    images.add({
+      'name': 'bottom',
+      'mimeType': 'image/png',
+      'bufferView': bin.image(_pngRgb(p.rgba, p.size, p.size)),
+    });
+    materials.add(material('bottom', images.length - 1));
+  }
+
+  // A top in a picture: the same. (Where it has no cloth the figure's own
+  // paint shows through.)
+  final topPiece = body.topPiece;
+  final topMaterial = materials.length;
+  if (topPiece != null) {
+    final on = low!.wear.at(PartSlot.top)!;
+    final p = lowTopPicture(
+      low,
+      LowTopStrip.of(body.topPicture!),
+      (low.top.shape?.gap ?? const []).isEmpty
+          ? lowPicture!
+          : paintLow(openJacket: true),
+      size: lowPicture!.size * 2,
+      color: design.colors[ColorChannel.top] ?? on.own[ColorChannel.top],
+    );
+    images.add({
+      'name': 'top',
+      'mimeType': 'image/png',
+      'bufferView': bin.image(_pngRgb(p.rgba, p.size, p.size)),
+    });
+    materials.add(material('top', images.length - 1));
+  }
+
+  // Shoes in a picture: the same (where it has no shoe, the foot).
+  final shoePiece = body.shoePiece;
+  final shoeMaterial = materials.length;
+  if (shoePiece != null) {
+    final on = low!.wear.at(PartSlot.shoes)!;
+    final p = lowShoePicture(
+      low,
+      LowShoeStrip.of(body.shoePicture!),
+      paintLow(openShoe: true),
+      size: lowPicture!.size,
+      color: design.colors[ColorChannel.shoe] ?? on.own[ColorChannel.shoe],
+    );
+    images.add({
+      'name': 'shoes',
+      'mimeType': 'image/png',
+      'bufferView': bin.image(_pngRgb(p.rgba, p.size, p.size)),
+    });
+    materials.add(material('shoes', images.length - 1));
   }
 
   // The hair and the hat: each a picture and a material of its own.
@@ -597,12 +675,17 @@ RealisticBodyExport exportRealisticBody(
   final hands = low?.handParts(s, sided: sided) ?? const [];
   final handOf = {for (final h in hands) h.part: h};
   var shownTriangles = 0;
+  // The skin's joints some corner follows (a bend none does has no keys).
+  final followed = <int>{};
   for (final p in [
     if (low != null) ...[
       low.part(
         s,
         hands: false,
         face: false,
+        trousers: panel == null,
+        top: topPiece == null,
+        shoes: shoePiece == null,
         sided: sided,
         shape: design.shape,
         tweaks: design.tweaks,
@@ -611,6 +694,9 @@ RealisticBodyExport exportRealisticBody(
     ] else
       ...body.parts,
     ?skirt?.mesh,
+    ?panel,
+    ?topPiece,
+    ?shoePiece,
     ...body.headgear,
     for (final h in hands) h.part,
   ]) {
@@ -638,6 +724,7 @@ RealisticBodyExport exportRealisticBody(
             weights: Float32List.fromList(p.weights),
           )
         : realisticBentSkin(p.joints, p.weights);
+    followed.addFollowed(skin.joints, skin.weights);
     meshes.add({
       'name': p.name,
       'primitives': [
@@ -656,6 +743,9 @@ RealisticBodyExport exportRealisticBody(
             RPage.accessory => accessoryMaterial[p]!,
             RPage.under => 1,
             RPage.skirt => skirtMaterial,
+            RPage.panel => panelMaterial,
+            RPage.top => topMaterial,
+            RPage.shoe => shoeMaterial,
             RPage.hair ||
             RPage.hat ||
             RPage.frame ||
@@ -700,6 +790,29 @@ RealisticBodyExport exportRealisticBody(
           'slot': p.slot,
           'label': skirt.part.label,
           'hangs': true,
+          if (body.skirtPicture != null) 'template': 'skirt',
+        },
+        // (Trousers in a picture of their own: put another picture laid out
+        // as `template` on them to change them.)
+        if (p.page == RPage.panel) ...{
+          'wear': low!.wear.bottom.id,
+          'slot': p.slot,
+          'label': low.wear.bottom.label,
+          'template': 'trousers',
+        },
+        if (p.page == RPage.top) ...{
+          'wear': low!.wear.top.id,
+          'slot': p.slot,
+          'label': low.wear.top.label,
+          'template': 'top',
+        },
+        if (p.page == RPage.shoe) ...{
+          'wear': low!.wear.shoes.id,
+          'slot': p.slot,
+          'label': low.wear.shoes.label,
+          'template': LowShoeStrip.of(body.shoePicture!).scale == 1
+              ? 'shoe'
+              : 'boot',
         },
         // (Hair and a hat: the same.)
         if (headMaterial.containsKey(p)) ...{
@@ -824,16 +937,18 @@ RealisticBodyExport exportRealisticBody(
 
   // ---- the moves
   final animations = <Map<String, Object?>>[];
+  final keys = ClipKeys(bin, everyKey: everyKey);
   for (final c in clips) {
-    final input = bin.floats(c.times, 'SCALAR', bounds: true, target: null);
     final samplers = <Map<String, Object?>>[];
     final channels = <Map<String, Object?>>[];
-    void channel(int node, String path, List<double> v, String type) {
-      samplers.add({
-        'input': input,
-        'output': bin.floats(v, type, target: null),
-        'interpolation': 'LINEAR',
-      });
+    void channel(
+      int node,
+      String path,
+      List<double> v,
+      String type, {
+      bool exact = false,
+    }) {
+      samplers.add(keys.sampler(c.times, v, type, exact: exact));
       channels.add({
         'sampler': samplers.length - 1,
         'target': {'node': node, 'path': path},
@@ -842,9 +957,16 @@ RealisticBodyExport exportRealisticBody(
 
     channel(nodeOf['hips']!, 'translation', c.hips, 'VEC3');
     for (final j in facetJoints) {
-      channel(nodeOf[j]!, 'rotation', c.rotations[j]!, 'VEC4');
+      channel(
+        nodeOf[j]!,
+        'rotation',
+        c.rotations[j]!,
+        'VEC4',
+        exact: exactTurns.contains(j),
+      );
     }
     for (final (i, b) in legBends.indexed) {
+      if (!everyKey && !followed.contains(facetJoints.length + i)) continue;
       final q = c.rotations[facetJoints[b.child]]!;
       final v = <double>[];
       for (var k = 0; k < q.length; k += 4) {
@@ -876,6 +998,7 @@ RealisticBodyExport exportRealisticBody(
       final n = animated[e.key];
       if (n != null) channel(n, 'rotation', e.value, 'VEC4');
     }
+    keys.end();
     animations.add({
       'name': c.name,
       'samplers': samplers,
@@ -966,9 +1089,9 @@ RealisticBodyExport exportRealisticBody(
             },
         ],
         'handStyle': 'mitten',
-        'hands': _lowHandsExtras(held),
         // The marks painted on its skin, each with its place at rest.
         if (marks != null) 'skinMarks': marks.extras(),
+        'hands': _lowHandsExtras(held),
         'texture': {
           'material': 'body',
           'size': [lowPicture.width, lowPicture.size],
@@ -1018,7 +1141,21 @@ RealisticBodyExport exportRealisticBody(
       'vertices': vertices,
       'pieces': triangles,
       'joints': facetJoints,
-      'legBends': facetBendExtras,
+      // (What the body is meant for: EXPORTS.md, Fit markers.)
+      if (bodyUseExtras(design.toJson()) case final use?)
+        'fitMarkers': {bodyUseProfile: use},
+      'legBends': {
+        ...facetBendExtras,
+        'keyed': [
+          for (final (i, b) in legBends.indexed)
+            if (followed.contains(facetJoints.length + i)) b.name,
+        ],
+        'how':
+            'At the followed joint, a child of the parent, turned that '
+            'fraction of the followed joint\'s own turn (slerp from none). '
+            'Those in keyed have keys in every clip; no skin in this file '
+            'follows the others, so they have none.',
+      },
       // The skirt's chains, what they keep out of, how a turn lifts them.
       if (skirt != null) 'cloth': skirt.extras,
       // How the skin is bound: the arms held out from straight down by

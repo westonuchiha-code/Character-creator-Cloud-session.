@@ -18,6 +18,7 @@ import 'package:character_creator/src/rooms/room_controller.dart';
 import 'package:character_creator/src/sfx.dart';
 import 'package:character_creator/src/sounds/sounds_page.dart';
 import 'package:character_creator/src/subject.dart';
+import 'package:character_kit/facet.dart' show FaceSets;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pad_input/pad_input.dart';
@@ -33,6 +34,7 @@ void main() {
       final services = (await tester.runAsync(
         () => ShellServices.create(appConfig, root: dir),
       ))!;
+      services.settings.set(faceSetsSetting, 'small');
       final factory = ModelFactory(inline: true);
       await tester.pumpWidget(
         ShellApp(
@@ -111,6 +113,13 @@ void main() {
           findsOneWidget,
           reason: '${subject.name}: $row opens',
         );
+        // (The Save menu's choice of faces goes with it.)
+        if (page == GamePackPage) {
+          expect(
+            tester.widget<GamePackPage>(find.byType(GamePackPage)).faceSets,
+            FaceSets.small.toJson(),
+          );
+        }
         // B: back in the creator.
         await press(PadButton.east);
         // (Its page slides away: longer than a dialog takes.)
