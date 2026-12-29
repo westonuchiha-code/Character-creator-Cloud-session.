@@ -9,7 +9,7 @@ import 'dart:typed_data';
 
 /// [bytes] deflated (zlib), in base64.
 String packBytes(List<int> bytes) =>
-    base64Encode(ZLibEncoder(level: 9).convert(bytes));
+    base64Encode(ZLibEncoder(level: 6).convert(bytes));
 
 /// [text] ([packBytes]) as its bytes (null: not that, or not [length] of
 /// them).

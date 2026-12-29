@@ -5,9 +5,9 @@
 // tile with another time's file on it is that time's whole file, value
 // for value; each picture is in the folder once and every tile finds
 // its own; the banks are only on the world's outside.
-import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:character_kit/facet.dart' show FacetLook;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:room_kit/room_kit.dart';
 
@@ -90,7 +90,7 @@ Map<String, Set<String>> _onLine(
 (int, int) expectEdgesMatch(WorldFiles w, List<ReadMesh> area) {
   final half = w.tileSize / 2;
   final meshes = {
-    for (final t in w.tiles) t['id']: readMeshes(w.glb(t['id']! as String)),
+    for (final t in w.tiles) t['id']: w.meshes(t['id']! as String),
   };
   String family(String k) =>
       k.split(' ').first.replaceFirst(RegExp(r'_lit$'), '');
@@ -178,6 +178,89 @@ Map<String, Set<String>> _onLine(
   return (sides, twins);
 }
 
+/// Holds [w] against [area], the same area exported whole (and [d], its
+/// design): nothing is dropped and nothing doubled. Every thing has all
+/// its triangles, in one tile; what is cut keeps its whole surface; every
+/// object is there once. Returns how many things and how many cut parts
+/// it held.
+(int, int) expectNothingLost(WorldFiles w, List<ReadMesh> area, RoomDesign d) {
+  final whole = <String, (int, double)>{};
+  for (final m in area) {
+    final (n, a) = whole[m.top] ?? (0, 0.0);
+    whole[m.top] = (n + m.triangles, a + m.area);
+  }
+  final tiles = <String, (int, double)>{};
+  final tilesOf = <String, Set<String>>{};
+  for (final t in w.tiles) {
+    for (final m in w.meshes(t['id']! as String)) {
+      final (n, a) = tiles[m.top] ?? (0, 0.0);
+      tiles[m.top] = (n + m.triangles, a + m.area);
+      (tilesOf[m.top] ??= {}).add(t['id']! as String);
+    }
+  }
+  for (final (file, tops) in const [
+    ('backdrop.glb', ['area_backdrop']),
+    ('sky.glb', ['area_sky']),
+    ('pieces.glb', ['fence_pieces', 'closure_pieces']),
+  ]) {
+    // (An area with no backdrop has no file for one.)
+    if (!w.files.containsKey(file)) continue;
+    for (final m in readMeshes(w.files[file]!)) {
+      expect(tops, contains(m.top));
+      final (n, a) = tiles[m.top] ?? (0, 0.0);
+      tiles[m.top] = (n + m.triangles, a + m.area);
+    }
+  }
+  expect(tiles.keys.toSet(), whole.keys.toSet());
+  var things = 0, cut = 0, worst = 0.0;
+  var worstOf = '';
+  for (final e in whole.entries) {
+    final (n, a) = e.value;
+    final (tn, ta) = tiles[e.key]!;
+    if (isThing(e.key) ||
+        e.key.startsWith('area_') ||
+        e.key.endsWith('_pieces')) {
+      // (A thing: whole, in one file.)
+      expect(tn, n, reason: '${e.key}: its triangles');
+      if (isThing(e.key)) {
+        expect(tilesOf[e.key], hasLength(1), reason: '${e.key}: one tile');
+        things++;
+      }
+    } else {
+      // (What is cut: the same surface, in no fewer triangles.)
+      expect(tn, greaterThanOrEqualTo(n), reason: '${e.key}: its triangles');
+      expect(ta, closeTo(a, a * 1e-5 + 1e-4), reason: '${e.key}: its area');
+      if ((ta - a).abs() / a > worst) {
+        worst = (ta - a).abs() / a;
+        worstOf = '${e.key} $a m2, $n triangles';
+      }
+      cut++;
+    }
+  }
+  // (The points' own rounding, moved into their tiles: about 1e-6 of a
+  // ground's area, 6e-6 of the thin strips of road paint 100 m out.)
+  expect(worst, lessThan(2e-5), reason: worstOf);
+  // (Every object once, by its id.)
+  final ids = [
+    for (final t in w.tiles)
+      for (final n in (jsonOf(w.glb(t['id']! as String))['nodes']! as List))
+        if (((n as Map)['name'] as String).startsWith('obj_')) n['name'],
+  ]..sort();
+  // (The objects placed, and a fence's panels and a closure's pieces,
+  // which are nodes of the same kind.)
+  expect(ids.toSet(), hasLength(ids.length), reason: 'an object twice');
+  expect(
+    ids.toSet().containsAll([for (final o in d.objects) 'obj_${o.id}']),
+    isTrue,
+  );
+  expect(ids.toSet(), {
+    for (final m in area)
+      if (m.top.startsWith('obj_')) m.top,
+    for (final o in d.objects) 'obj_${o.id}',
+  });
+  return (things, cut);
+}
+
 void main() {
   final town = withTimeOfDay(
     roomSamples.firstWhere((s) => s.name == 'Town streets'),
@@ -245,62 +328,9 @@ void main() {
   });
 
   test('nothing is dropped or doubled against the area exported whole', () {
-    final whole = <String, (int, double)>{};
-    for (final m in area) {
-      final (n, a) = whole[m.top] ?? (0, 0.0);
-      whole[m.top] = (n + m.triangles, a + m.area);
-    }
-    final tiles = <String, (int, double)>{};
-    final tilesOf = <String, Set<String>>{};
-    for (final t in world.tiles) {
-      for (final m in readMeshes(world.glb(t['id']! as String))) {
-        final (n, a) = tiles[m.top] ?? (0, 0.0);
-        tiles[m.top] = (n + m.triangles, a + m.area);
-        (tilesOf[m.top] ??= {}).add(t['id']! as String);
-      }
-    }
-    for (final (file, tops) in const [
-      ('backdrop.glb', ['area_backdrop']),
-      ('sky.glb', ['area_sky']),
-    ]) {
-      for (final m in readMeshes(world.files[file]!)) {
-        expect(tops, contains(m.top));
-        final (n, a) = tiles[m.top] ?? (0, 0.0);
-        tiles[m.top] = (n + m.triangles, a + m.area);
-      }
-    }
-    expect(tiles.keys.toSet(), whole.keys.toSet());
-    var things = 0, cut = 0, worst = 0.0;
-    for (final e in whole.entries) {
-      final (n, a) = e.value;
-      final (tn, ta) = tiles[e.key]!;
-      if (isThing(e.key) || e.key.startsWith('area_')) {
-        // (A thing: whole, in one file.)
-        expect(tn, n, reason: '${e.key}: its triangles');
-        if (isThing(e.key)) {
-          expect(tilesOf[e.key], hasLength(1), reason: '${e.key}: one tile');
-          things++;
-        }
-      } else {
-        // (What is cut: the same surface, in no fewer triangles.)
-        expect(tn, greaterThanOrEqualTo(n), reason: '${e.key}: its triangles');
-        expect(ta, closeTo(a, a * 1e-5 + 1e-4), reason: '${e.key}: its area');
-        worst = math.max(worst, (ta - a).abs() / a);
-        cut++;
-      }
-    }
+    final (things, cut) = expectNothingLost(world, area, town);
     expect(things, greaterThan(30));
     expect(cut, greaterThan(10));
-    // (The points' own rounding, moved into their tiles: about 1e-6.)
-    expect(worst, lessThan(5e-6));
-    // (Every object once, by its id.)
-    final ids = [
-      for (final t in world.tiles)
-        for (final n
-            in (jsonOf(world.glb(t['id']! as String))['nodes']! as List))
-          if (((n as Map)['name'] as String).startsWith('obj_')) n['name'],
-    ]..sort();
-    expect(ids, [for (final o in town.objects) 'obj_${o.id}']..sort());
   });
 
   test('the banks are only on the outside of the world', () {
@@ -358,6 +388,20 @@ void main() {
     for (final t in world.tiles) {
       final id = t['id']! as String;
       check(world.glb(id), t, '../pictures/', const []);
+      // (Its wet weather file, and that at each time.)
+      if ((t['weather'] as Map?)?['wet'] case final Map wet) {
+        final file = world.files[wet['file']]!;
+        expect(wet['bytes'], file.length);
+        check(file, wet, '../pictures/', const []);
+        for (final e in (wet['times'] as Map? ?? const {}).entries) {
+          check(
+            worldTileAt(file, world.files[(e.value as Map)['file']]!),
+            wet,
+            '../pictures/',
+            ((e.value as Map)['pictures'] as List? ?? const []).cast<String>(),
+          );
+        }
+      }
       for (final e in (t['times']! as Map).entries) {
         check(
           worldTileAt(world.glb(id), world.files[(e.value as Map)['file']]!),
@@ -470,5 +514,65 @@ void main() {
       inTiles.addAll(t['streets']! as List);
     }
     expect(inTiles, ids);
+  });
+
+  test('the clean look: lighter streets, every tile meeting the next', () {
+    // (Streets hold only the corners they need, street_merge.dart: a tile
+    // at a time, its corners on its edges all kept.)
+    final clean = WorldFiles(
+      town,
+      tileSize: 32,
+      times: ['night'],
+      look: FacetLook.clean,
+    );
+    final built = readMeshes(
+      exportRoomModelGlb(
+        buildRoomModel(town, look: FacetLook.clean, allLooks: true),
+        look: FacetLook.clean,
+      ),
+    );
+    final (sides, _) = expectEdgesMatch(clean, built);
+    expect(sides, greaterThan(500));
+    (int, double) streets(WorldFiles w) {
+      var n = 0;
+      var area = 0.0;
+      for (final t in w.tiles) {
+        for (final m in readMeshes(w.glb(t['id']! as String))) {
+          if (!m.top.startsWith('street_') || m.top.endsWith('_shine')) {
+            continue;
+          }
+          n += m.triangles;
+          area += m.area;
+        }
+      }
+      return (n, area);
+    }
+
+    final (was, wide) = streets(world);
+    final (now, still) = streets(clean);
+    // ignore: avoid_print
+    print('street triangles in the tiles: $was, now $now');
+    expect(now, lessThan(was * 0.5));
+    expect(still, closeTo(wide, wide * 1e-4), reason: 'none of it lost');
+    // (Another time's file fits its tile, value for value.)
+    final full = WorldFiles(
+      withTimeOfDay(town, DayTime.night),
+      tileSize: 32,
+      times: const [],
+      look: FacetLook.clean,
+    );
+    for (final t in clean.tiles) {
+      final (json, bin) = worldGlbParts(
+        worldTileAt(
+          clean.files['tiles/${t['id']}.glb']!,
+          clean.files['tiles/${t['id']}.night.glb']!,
+        ),
+      );
+      final (wantJson, wantBin) = worldGlbParts(
+        full.files['tiles/${t['id']}.glb']!,
+      );
+      expect(json, wantJson, reason: '${t['id']}: its JSON');
+      expect(bin, wantBin, reason: '${t['id']}: its lists');
+    }
   });
 }
