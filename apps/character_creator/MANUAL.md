@@ -394,6 +394,11 @@ place").
 - **Style**: every hairstyle, Bald first. The camera swings round so you see
   the back.
   Among them: a **Side braid** worn forward over one shoulder.
+- More styles: hime cut, tomboy crop, mullet, pompadour, slicked back,
+  pageboy, pixie and choppy bobs; high-top fade, sponge curls, cornrows with
+  zigzag partings, goddess locs; mohawk, liberty spikes, undercut; twin
+  drills, pigtails, a cat-ear mane and long wavy or spiky manes. Every one
+  by name: `catalogue/characters.md`.
 - **Colour**: a hair **Colourway** (colour, shine and roots together), or
   "Mix your own" with **Hue, Colour, Light**. Then the shine colour
   (or None) and **roots** (or No roots).
@@ -574,6 +579,11 @@ Pages: **Top, Jacket, Bottoms, Shoes, Socks.**
   leather hat**. Each fits every body and goes over any hair.
 - A **wizard's hat** (Hats): tall and pointed, in midnight with gold
   stars, plum with silver stars or moss with cream stars.
+- Hats for fun and costume: a **king's crown**, a **queen's tiara**, a
+  **dunce cone**, a **hatter's hat**, a **conical straw hat**, a **cooking
+  pot**, a **UFO**, a **squid**, **alien antennae**, **devil's horns** and
+  **ram's horns**; and to wear every day a **durag**, a **scrunchie** and
+  **bobby pins**.
 - Each piece has colour rows. "Made of" can switch a part to a clear
   material.
 
@@ -588,6 +598,10 @@ Pages: **Neck, Own chains, Ears, Wrists, Rings, Bags, Belts, Hair.**
   "Take this one off" removes one.
 - **Ears**: earrings. Long hair can cover the ears.
 - **Wrists, Rings, Bags, Belts** (belts and straps).
+- Among them: a Cuban chain, kanji pendants, a pacifier necklace and a
+  tattoo choker (Neck); huggie hoops and critter studs (Ears); a jelly
+  digital watch and a friendship bracelet (Wrists); signet, smiley and
+  eyeball rings (Rings); mini backpacks in suede and patent (Bags).
 - **Hair**: hair jewels (cuffs, rings, beads, cowrie shells), each in its own
   colours. Offered on locs, box braids and twists; on other hair (cornrows
   too: their ends are too short) the page says which hair to pick.
@@ -598,6 +612,9 @@ Pages: **Chest, Words, Back, Sleeve, All over, Treatment.** Prints go on
 the top.
 
 - **Chest**: a chest print picture, a word, or **Paint your own**.
+- The prints run from tigers, raccoons, a parrot and an iguana skeleton to
+  title screens, sticker bombs, stencils and collages; every one by name:
+  `catalogue/characters.md`.
 - **Words**: a team word across the chest (COMETS, ROOKIES, NIGHT SHIFT...)
   or your own word.
 - **Back**: a back print, or **Name and number** (you type both). Paint your
@@ -949,6 +966,10 @@ Then one category per part:
     a sword; it is saved with the character and exported like other
     gear. Review sheets: `flutter test tool/flag_sheet_test.dart
     --dart-define=OUT=<dir>`.
+- Ready-made swords to know about: short sword, long sword, katana, kopis,
+  kampilan, knuckle cleaver, twin-fang sabre, basket blade, hook blade and a
+  **giant fork**. Shields: kite, heater, buckler, tourney, mosaic round and
+  pavise. Every design and part by name: `catalogue/weapons.md`.
 - **Shield:** Shape, Face, Rim, Boss, Extras (any number of extras at once).
   Tall shapes hang point down on the arm.
 - **Vape wand:** Body (the battery), Cartridge, Mouthpiece, Buttons, Port,
@@ -1181,6 +1202,9 @@ Categories and pages:
   by cross plates; snow only), the early fin board, swallowtail and
   pintail powder boards, the 80s freestyle, twin tip, all-mountain
   directional and the freeride.
+- The skateboard shapes: popsicle, kicktail, plank, mini cruiser, pintail
+  cruiser, fishtail, swallowtail, hammerhead and coffin among them. Every
+  shape, graphic, wheel and sticker by name: `catalogue/rides.md`.
 - **Graphic**: Art (the deck graphic, or **Paint your deck**; "On the top
   too" shows it where there is no grip) and Word (words go with the "Big
   type" graphic).
@@ -1742,6 +1766,8 @@ Categories and pages:
   doors, wipes its windscreen. A blush is its fog lamps glowing pink, so
   give it fog lamps. They are clips in the file for a game to play. Save menu, **Feelings in
   .glb**: turn it off for a car that only drives (a smaller file)
+- Every feeling and move, part, paint, livery and sticker by name:
+  `catalogue/cars.md`.
 - **Interior**: Seats (seats, covers, sides, colours, harness, rear cabin),
   Cabin (steering wheel, shifter, knob, dash, mats, dash ornament,
   curtains, roll cage), Condition and Back. **Dash ornament**: a little
@@ -2131,6 +2157,9 @@ Coming later (shown as a note): Accessories, Food, Bags.
 
 Each family has its own categories:
 
+- Every ready-made item, kind and part by name: `catalogue/items.md` (a sake
+  bottle, a stoneware jug, a tubular key, a marquise gem, a grimoire, a
+  diary, a pizza slice box, a mace head, a cannonball...).
 - **Potions & drinks:** Type (shape, size, neck, material, cap), Liquid
   (the liquid, Magic smoke, Floaties such as orbitz or boba; **Shake it**
   makes them move), Label (label and colours), Chill (dry, condensation or frosted),
@@ -2899,6 +2928,13 @@ locks. A small room takes 8 doors and windows; a big one up to 32.
   bathroom, office, arcade cabinets, fun-park rides, plants, decals and
   posters, logic things like switches, levers, keys and notes...). Pick one
   and it is in your hand in Place.
+- Every object by name, with its id, size and states: `catalogue/rooms.md`.
+  Among those not described below: bookshelves, wardrobes, dressers and CD
+  towers; boomboxes, CD players, hi-fi parts, cordless phones, oscilloscopes
+  and a pedestal fan; cookies, buns, croissants, danishes and cakes with a
+  bakery tray; banknotes, lighters, ashtrays, CDs and cassettes;
+  whiteboards, cubicle panels, a photocopier and mailboxes; a microwave, a
+  vending machine, a dryer, a carousel and arcade motorbikes.
 - **Items**: your saved Item Creator items, by their pictures. Pick one and
   place it like any object. It is saved and exported with the room.
 - **Wrecked cars**: your saved Car Creator cars, then the ready-made ones.
@@ -5672,6 +5708,8 @@ A chooses, B closes):
   clothes, hair and the eyes and lips, in a colour that shows on that skin,
   and they stay put in every move. What is worn over the area is left off in
   this page's view only.
+- Every hairstyle, garment and its colourways by name:
+  `catalogue/characters_non_anime.md`.
 - **Clothes** works like the Character Creator's own clothes pages. It has a
   page each for **Outfit, Hair, Hats, Glasses, Top, Bottoms, Shoes, Socks, Neck,
   Ears, Wrist, Belt, Underwear** and **Bra**: LT and RT go from one to the next (or tap its name). ◀ ▶ step
