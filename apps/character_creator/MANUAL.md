@@ -5783,6 +5783,9 @@ A chooses, B closes):
   argyle, spotted, thigh-high, fishnet stockings and legwarmers. The page
   shows them under shorts. They go in the shoe and are seen in sandals and
   low-cut shoes; legwarmers go over the shoe and over tight trousers.
+  Socks you pick cover the ones some shorts come with; the Bottoms page then
+  says so, as those socks' own colours change nothing until you pick **As the
+  bottom wears them**.
   **Underwear**
   (21: trunks, boxer briefs, loose boxers, briefs, boyshorts, lace, prints)
   and **Bra** (13) are always on under the rest, on either body, each with
