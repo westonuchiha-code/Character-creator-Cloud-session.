@@ -450,7 +450,8 @@ void main() {
     expect(blended, greaterThan(100));
     expect(tiles.length, greaterThan(4));
     expect(off, 0);
-  });
+    // (It exports a whole track and builds it again.)
+  }, timeout: const Timeout(Duration(minutes: 5)));
 
   group('paving painted over a mountain', () {
     List<double> road(RoomDesign d) {

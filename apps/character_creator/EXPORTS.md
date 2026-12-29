@@ -6518,8 +6518,9 @@ take up to 0.7 m of slope under them, others 0.26 m).
 In the .glb the terrain is the `floor` node (the base ground) plus
 `ground_<id>` nodes (all the squares of one painted ground) and
 `terrain_<i>_<j>` nodes for the 1 m squares a border between grounds runs
-in (past 100 m a side also the 2 m pieces smooth land is drawn in, whole): one node, one picture (material `terrain:<i>_<j>`) for each 96 m block
-of the area, counted from its back left corner, or one for the whole of an
+in (past 100 m a side, where smooth land is drawn in 2 m pieces, such a
+piece whole): one node, one picture (material `terrain:<i>_<j>`) for each
+96 m block of the area, counted from its back left corner, or one for the whole of an
 area up to 100 m a side. A world's tile (96 m) so has one at most. The
 picture holds only those squares, packed close, each piece with 4 texels
 of the ground next to it all round, so smooth filtering and the first
