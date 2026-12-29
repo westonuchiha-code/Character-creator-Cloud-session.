@@ -90,20 +90,22 @@ ItemModel? roomItemModel(
 /// [m] in the realistic look: its page's colours ([realisticPage]) and its
 /// pieces' light smoothed round ([softLight]); shapes, places, game data
 /// as they are.
-ItemModel realisticItem(ItemModel m) => _real[m] ??= ItemModel(
-  design: m.design,
-  look: m.look,
-  pieces: m.pieces,
-  page: realisticPage(m.page),
-  pageSize: m.pageSize,
-  info: m.info,
-  shots: m.shots,
-  room: m.room,
-  placing: m.placing,
-  clearBody: m.clearBody,
-  clarity: m.clarity,
-  frosted: m.frosted,
-);
+ItemModel realisticItem(ItemModel m) => m.realistic
+    ? m
+    : _real[m] ??= ItemModel(
+        design: m.design,
+        look: m.look,
+        pieces: m.pieces,
+        page: realisticPage(m.page),
+        pageSize: m.pageSize,
+        info: m.info,
+        shots: m.shots,
+        room: m.room,
+        placing: m.placing,
+        clearBody: m.clearBody,
+        clarity: m.clarity,
+        frosted: m.frosted,
+      );
 final _real = Expando<ItemModel>('an item in the realistic look');
 
 /// Where each of [m]'s pieces sits and how it is turned, in the item's

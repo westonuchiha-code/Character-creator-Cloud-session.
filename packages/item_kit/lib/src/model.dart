@@ -213,6 +213,7 @@ class ItemModel {
     required this.clearBody,
     required this.clarity,
     required this.frosted,
+    this.realistic = false,
   });
   final GameItemDesign design;
   final FacetLook look;
@@ -239,6 +240,18 @@ class ItemModel {
   final Clear? clearBody;
   final String clarity;
   final bool frosted;
+
+  /// Made for the realistic characters: painted and lit as they are, its
+  /// page drawn blended whatever the [look] ([nearest]).
+  final bool realistic;
+
+  /// Whether its page is drawn in crisp texels.
+  bool get nearest => look.nearest && !realistic;
+
+  /// [o] as this item is drawn with: a realistic one's page is blended in
+  /// every look, as its file says.
+  RenderOptions options(RenderOptions o) =>
+      realistic ? o.copyWith(smoothTextures: true) : o;
 
   late final bool seeThrough = page.any((c) => (c >> 24) & 255 != 255);
   int get triangleCount => pieces.fold(0, (n, p) => n + p.mesh.triangleCount);

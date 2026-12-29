@@ -158,9 +158,11 @@ class ItemThumbs {
       final img = await _renderer.renderImage(
         scene,
         v.shot(j.shot).camera(),
-        j.look.render.copyWith(
-          fog: false,
-          lowRes: GraphicsSafety.thumbLowRes(j.look, 120),
+        model.options(
+          j.look.render.copyWith(
+            fog: false,
+            lowRes: GraphicsSafety.thumbLowRes(j.look, 120),
+          ),
         ),
         width: size,
         height: size,

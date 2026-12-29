@@ -5240,6 +5240,21 @@ tint it or make it pulse. The front is +Z (the sneaker's toe is to +X).
 | `powerShades` | wraparound shades, the lens lit | 175 x 70 tall | `violet`, `sunset`, `toxic` | `power`, `medium`, `unseen` |
 | `powerMedal` | a shield on a heavy chain, lying on its back, a lit one on it | 225 x 306, 34 tall | `gold`, `silver`, `rose` | `power`, `medium`, `shield` |
 
+**Made for the realistic characters** (the ten above are made for the
+anime ones). Real things at their real sizes, painted as those
+characters' clothes are: a 512 x 512 page drawn blended (sampler linear,
+whatever look it is exported in), light going smoothly round what is
+round. Their files say `style` `realistic`, as the realistic characters',
+rooms' and cars' do. Nothing on them is lit: `glowNodes` is empty and
+there is no `glowColour`.
+
+| `thing` | What | Size, mm | Colourways (`colourway`) | `kind`, `size`, `gives` |
+|---------|------|----------|--------------------------|-------------------------|
+| `medicBag` | a soft zipped medic bag, a cross on its front pocket | 394 x 268 tall | `red`, `olive`, `navy`, `orange` | `health`, `large` |
+| `plateCarrier` | front and back plates in a webbed carrier, three magazines in their pouches, standing as if worn | 332 x 440 tall | `coyote`, `ranger`, `black`, `grey` | `armor`, `large` |
+| `beltCan` | a steel ammunition can, its lid up, a belt of rounds over its side, cartons in it. `ammo` is `any`, `fits` lists every gun | 382 x 452 tall (the can 287 x 165) | `olive`, `tan`, `grey` | `ammo`, `large` |
+| `adrenalineKit` | two injectors, a vial and wipes in an open zipped case | 237 x 181 tall | `black`, `red`, `green` | `power`, `medium`, `speed` |
+
 Things of other families that make good pickups carry the same `pickup`
 block: health `pillBottle`, `bandage`, `injector` (small), `aidPouch`,
 `aidKit` (medium); ammunition `pistolMagazine`, `smgMagazine`,
@@ -5252,6 +5267,7 @@ block: health `pillBottle`, `bandage`, `injector` (small), `aidPouch`,
 | `kind` | `health`, `armor`, `ammo`, `power` |
 | `size` | how much of it it looks like: `small`, `medium`, `large` |
 | `gives` | a power-up's power, as it looks (a suggestion): `damage`, `speed`, `unseen`, `shield` |
+| `bodies` | which characters its look is made for, a marker and never a lock: `green` made for them, `yellow` made for the other kind. The realistic four `{realistic: "green", anime: "yellow"}`, the ten above them the other way round, things of other families green for both. A game picks one set by it, or mixes them |
 | `middle` | the point it turns about, metres (its box's middle) |
 | `footprint`, `height` | how wide and deep it stands, and how tall, metres |
 | `glowNodes` | the nodes that are lit (`glow`), or none |
