@@ -643,11 +643,13 @@ void _everyday(
           goal.at -
           fingers * (long * (0.5 - 0.17 * goal.fist)) -
           palm * (under + 0.012 * size * goal.fist);
-      final asked = wrist;
       final atBrow = brow != null && goal.face == 'brow';
       if (atBrow) {
         wrist += _rot(_turn(w[head.name]!), Vector3(0, 0, ahead[i]));
       }
+      // (what the arm falls short of: the brow's own surface, not the place
+      // guessed from the lips and the eyes, which can lie inside the head)
+      final asked = wrist;
       final shoulder = w[arm.upper.name]!.getTranslation();
       final most = goal.reach * (arm.l1 + arm.l2);
       if ((wrist - shoulder).length > most) {
