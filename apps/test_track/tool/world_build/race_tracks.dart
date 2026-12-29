@@ -31,7 +31,7 @@ class RaceTrack {
     required this.country,
     required this.shape,
     required this.base,
-    this.start = 4,
+    this.start = 3,
     this.finish = 0,
     this.zone = (0, 60),
     this.warnings = const [],
@@ -40,6 +40,7 @@ class RaceTrack {
     this.rails = StreetRails.none,
     this.plunges = const [],
     this.views = const [],
+    this.nightViews = const [],
     this.fall = (0, 20),
     this.fallRight = true,
     this.fallTime = 0.5,
@@ -72,8 +73,8 @@ class RaceTrack {
   final StreetRails rails;
 
   /// Where its start line is and, on an open road, its finish (metres
-  /// along it; a stretch of 4 m there lies on the road's mean slope, for the
-  /// kit's gantry: see to_design.dart).
+  /// along it; 16 m of road either way lies level on open land, for the
+  /// kit's gantry stands on 4 m of track of its own).
   final double start, finish;
 
   /// The heights its plants change between, the lowest and the highest.
@@ -91,6 +92,9 @@ class RaceTrack {
   /// Where to take pictures (metres along it) and what each shows; where
   /// one goes over the edge, how fast (m/s) and to which side.
   final List<(double, String)> views;
+
+  /// The same at dusk and by night.
+  final List<(double, String)> nightViews;
   final (double, double) fall;
   final bool fallRight;
 
@@ -109,12 +113,12 @@ RaceTrack switchback() {
   final line = RoadLine.lay(
     const [
       // The bayfront: the grid, and the flat out bit. (The start line's
-      // 14 m lie level: the kit's gantry stands there.)
-      ['hill', 'earth', 34],
-      ['s', 14],
+      // stretch lies level: the kit's gantry stands there.)
+      ['s', 22],
       ['y', 6],
-      ['s', 28],
-      ['y', 5],
+      ['hill', 'earth', 34],
+      ['s', 20],
+      ['y', 5.2],
       ['mark', 'corner', 'Bayfront right'],
       ['r', 38, 62],
       ['y', 6],
@@ -223,13 +227,15 @@ RaceTrack switchback() {
       ['r', 40, 28],
       ['y', 15.4],
       ['mark', 'end'],
-      ['p', 6, 333, 180, 14],
+      ['p', 6, 333, 180, 13.4],
       ['hill', 'earth', 34],
       ['mark', 'corner', 'Front right'],
       ['r', 32, 90],
-      ['y', 9.5],
+      ['y', 8.3],
       ['mark', 'end'],
-      ['p', -66, 365, 270, 6],
+      ['p', -46, 365, 270, 6],
+      ['hill', 'none'],
+      ['s', 20],
     ],
     x: -66,
     z: 365,
@@ -261,6 +267,7 @@ RaceTrack switchback() {
     margin: 80,
     base: 0,
     zone: (4, 62),
+    pads: const [TrackPad(-70, 365, 22, 16, 6)],
     warnings: const [
       (20, 'turn_right'),
       (96, 'winding_right'),
@@ -286,6 +293,12 @@ RaceTrack switchback() {
       (1332, 'Fold hairpin'),
       (1452, 'Fold right again'),
     ],
+    nightViews: const [
+      (22, 'Off the line'),
+      (200, 'Third step'),
+      (882, 'The hilltop tightens'),
+      (1452, 'Fold right again'),
+    ],
     fall: (540, 17),
     fallRight: false,
     fallTime: 0.6,
@@ -305,10 +318,11 @@ RaceTrack switchback() {
 RaceTrack ridgeRun() {
   final line = RoadLine.lay(
     const [
+      // (The start line's stretch lies level, on open land.)
+      ['s', 36],
+      ['y', 200],
       ['hill', 'rock', 38],
-      ['s', 28],
-      ['y', 198.32],
-      ['s', 42],
+      ['s', 34],
       ['y', 196],
       ['mark', 'corner', 'Ridge kink'],
       ['p', 10, -1104, 254, 192],
@@ -365,7 +379,7 @@ RaceTrack ridgeRun() {
       ['y', 114.8],
       ['mark', 'jump'],
       ['s', 22],
-      ['y', 116.6],
+      ['y', 116.56],
       ['mark', 'lip'],
       ['s', 18],
       ['y', 114.1],
@@ -421,11 +435,13 @@ RaceTrack ridgeRun() {
       ['s', 24],
       ['y', 62.5],
       ['mark', 'corner', 'Last right'],
-      ['p', 130, -770, 90, 60],
+      ['p', 130, -770, 90, 58.8],
       ['mark', 'end'],
-      // The finish and its run-off: as steep as the whole road's mean, so
-      // it lies on the land (to_design.dart).
-      ['s', 100],
+      // The finish, level as the start is, and its run-off.
+      ['hill', 'none'],
+      ['s', 40],
+      ['y', 58.8],
+      ['s', 60],
       ['y', 54],
     ],
     x: 150,
@@ -458,12 +474,14 @@ RaceTrack ridgeRun() {
       hills: 3.4,
     ),
     base: 0,
-    start: 18,
+    start: 20,
     finish: 2371,
     zone: (58, 200),
     pads: const [
       TrackPad(-101, -1075, 9, 15, 184.9),
-      TrackPad(168, -755, 17, 9, 57.6),
+      TrackPad(150, -752, 19, 10, 58.8),
+      TrackPad(130, -1115, 20, 16, 200),
+      TrackPad(150, -772, 20, 15, 58.8),
     ],
     warnings: const [
       (150, 'turn_left'),
@@ -487,6 +505,12 @@ RaceTrack ridgeRun() {
       (1670, 'West hairpin'),
       (1836, 'First bowl'),
       (2050, 'Foot right'),
+    ],
+    nightViews: const [
+      (225, 'Into the lookout hairpin'),
+      (430, 'Face left'),
+      (805, 'East hairpin'),
+      (1836, 'First bowl'),
     ],
     fall: (1326, 28),
     fallRight: false,

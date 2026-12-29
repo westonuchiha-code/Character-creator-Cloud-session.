@@ -98,6 +98,23 @@ class _Dresser {
         : _Side.open;
   }
 
+  /// How far from the road's edge a building stands at ([x], [z]): behind a
+  /// cut face, or over a drop, far enough for its level pad to leave the
+  /// road's own land alone.
+  double _clear(double x, double z) {
+    final i = (x + ox - land.x0).round(), j = (z + oz - land.z0).round();
+    final k = land.near[j * land.nx + i];
+    if (k < 0) return 0;
+    final s = (k * 0.5).clamp(0.0, length);
+    final (px, pz, fx, fz) = net.frameAt(0, s);
+    final right = (x - px) * -fz + (z - pz) * fx > 0;
+    return switch (side(s, right)) {
+      _Side.rock => 8,
+      _Side.drop => 5.5,
+      _Side.open => 3.4,
+    };
+  }
+
   /// The quarter turn nearest facing ([dx], [dz]).
   static int facing(double dx, double dz) =>
       dx.abs() > dz.abs() ? (dx > 0 ? 1 : 3) : (dz > 0 ? 0 : 2);
@@ -140,7 +157,13 @@ class _Dresser {
         z: ((z + hd) / RoomDesign.cell - fd / 2).round(),
         turn: q,
         tags: kind.tags.names,
-        state: {...kind.tags.startState, if (look > 0) 'look': look},
+        // (Its looks as the kit counts them: the second is `alt`, the ones
+        // after it `look` 1, 2...)
+        state: {
+          ...kind.tags.startState,
+          if (look == 1) 'alt': true,
+          if (look > 1) 'look': look - 1,
+        },
         colourway: colourOf(kind, colour),
       ),
     );
@@ -448,7 +471,7 @@ class _Dresser {
   void lamp(double s, bool right, String type, String? colour) {
     for (final r in [right, !right]) {
       if (side(s, r) == _Side.rock) continue;
-      if (by(s, r, 1.8, type, colour: colour, room: 0.8, steep: 3)) return;
+      if (by(s, r, 2.3, type, colour: colour, room: 0.8, steep: 3)) return;
     }
   }
 
@@ -475,7 +498,7 @@ class _Dresser {
     lamp(t.finish - 14, true, 'sfLampTall', 'Grape');
     // The lookout: a pad outside the first hairpin, a bench and a map
     // facing the valley, a shrine under its tree.
-    final [lookout, rest] = t.pads;
+    final lookout = t.pads[0], rest = t.pads[1];
     {
       final x = lookout.x - ox, z = lookout.z - oz;
       put('rsNaBoard', x + 3, z + 13, look: _na('scenic'), turn: 1, room: 1.5);
@@ -551,12 +574,20 @@ class _Dresser {
     BuildingColourway? colours, {
     BuildingStyle? style,
     int? floors,
-    double level = 3.4,
+    double level = 2.8,
   }) {
     var b = type.make('b${buildings.length + 1}', 0, 0);
     if (floors != null) b = b.copyWith(floors: floors);
     if (style != null) b = style.on(b);
-    if (colours != null) b = colours.on(b);
+    if (colours != null) {
+      b = colours
+          .on(b)
+          .copyWith(
+            wings: [
+              for (final w in b.wings) w.copyWith(part: colours.on(w.part)),
+            ],
+          );
+    }
     b = b.copyWith(facing: facing);
     final (cw, cd) = b.cells;
     final gx = ((x + hw) / RoomDesign.cell - cw / 2).round();
@@ -568,14 +599,13 @@ class _Dresser {
       for (var c = -1.0; c <= 1; c += 0.5) {
         final px = x + a * (ex + 1.5), pz = z + c * (ez + 1.5);
         final o = off(px, pz);
-        if (o < half + 3.2) return false;
+        if (o < half + 3.4 || o < half + _clear(px, pz)) return false;
         final h = ground(px, pz);
         lo = math.min(lo, h);
         hi = math.max(hi, h);
       }
     }
     if (hi - lo > level) return false;
-    final r = math.max(ex, ez);
     if (taken.any(
       (k) =>
           (k.$1 - x).abs() < ex + k.$3 * 0.8 + 0.6 &&
@@ -603,7 +633,6 @@ class _Dresser {
       ));
     }
     buildings.add(b);
-    assert(r > 0);
     return true;
   }
 
@@ -625,11 +654,11 @@ class _Dresser {
       BuildingType.mainStreet,
       BuildingType.shop,
       BuildingType.capsule,
-      BuildingType.towerWing,
       BuildingType.shop,
       BuildingType.nightBlock,
       BuildingType.autoShop,
       BuildingType.mainStreet,
+      BuildingType.terrace,
       BuildingType.domeHouse,
     ];
     const homes = [
@@ -640,18 +669,26 @@ class _Dresser {
       BuildingType.inn,
       BuildingType.adobe,
       BuildingType.house,
-      BuildingType.towerWing,
+      BuildingType.workshop,
+      BuildingType.capsule,
+      BuildingType.house,
       BuildingType.cabin,
+      BuildingType.shop,
+      BuildingType.towerWing,
     ];
     const crown = [
       BuildingType.domeComplex,
       BuildingType.capsule,
       BuildingType.domeHouse,
       BuildingType.towerWing,
+      BuildingType.capsule,
       BuildingType.house,
     ];
-    final ways = buildingColourways.where((w) => w.id != 'plain').toList();
-    var n = 0, c = 0;
+    final ways = [
+      for (final w in buildingColourways)
+        if (w.id != 'plain' && w.id != 'neon') w,
+    ];
+    var n = 0;
     for (var s = 14.0; s < length; s += 9) {
       final kinds = s < 90 || s > 1470
           ? fronts
@@ -659,37 +696,12 @@ class _Dresser {
           ? crown
           : homes;
       for (final right in [false, true]) {
-        final type = kinds[n % kinds.length];
-        final b = type.make('', 0, 0);
-        final depth = b.depth * RoomDesign.cell;
-        for (final o in [4.6, 7.0]) {
-          final (x, z, fx, fz) = beside(s, right, o + depth / 2);
-          final sg = right ? 1.0 : -1.0;
-          final way = [
-            BuildingFacing.front,
-            BuildingFacing.right,
-            BuildingFacing.back,
-            BuildingFacing.left,
-          ][facing(fz * sg, -fx * sg)];
-          final colours = ways[c * 3 % ways.length];
-          if (!_building(
-            type,
-            x,
-            z,
-            way,
-            colours,
-            floors: type == BuildingType.house
-                ? 1 + c % 3
-                : type == BuildingType.nightBlock
-                ? 4
-                : null,
-          )) {
-            continue;
+        // (The next of its street's kinds that fits here.)
+        for (var skip = 0; skip < 3; skip++) {
+          if (_onStreet(kinds[(n + skip) % kinds.length], s, right, ways, n)) {
+            n += skip + 1;
+            break;
           }
-          n++;
-          c++;
-          _beforeShop(buildings.last, x, z, way, c);
-          break;
         }
       }
     }
@@ -705,6 +717,43 @@ class _Dresser {
       ('ntBushCone', 'Frosted mint', 0.9),
       ('sfBinSlat', 'Orange', 0.6),
     ]);
+  }
+
+  /// A building facing the road [s] metres along it, as near as it fits.
+  bool _onStreet(
+    BuildingType type,
+    double s,
+    bool right,
+    List<BuildingColourway> ways,
+    int n,
+  ) {
+    final deep = type.make('', 0, 0).depth * RoomDesign.cell;
+    for (final o in [4.8, 7.5, 10.5]) {
+      final (x, z, fx, fz) = beside(s, right, o + deep / 2);
+      final sg = right ? 1.0 : -1.0;
+      final way = [
+        BuildingFacing.front,
+        BuildingFacing.right,
+        BuildingFacing.back,
+        BuildingFacing.left,
+      ][facing(fz * sg, -fx * sg)];
+      if (_building(
+        type,
+        x,
+        z,
+        way,
+        type == BuildingType.nightBlock ? null : ways[n * 3 % ways.length],
+        floors: switch (type) {
+          BuildingType.house => 1 + n % 3,
+          BuildingType.nightBlock => 4,
+          _ => null,
+        },
+      )) {
+        _beforeShop(buildings.last, x, z, way, n);
+        return true;
+      }
+    }
+    return false;
   }
 
   /// A drinks machine, a post box, a bench or a planter by a shop's front.

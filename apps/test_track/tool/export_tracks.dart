@@ -18,8 +18,17 @@ const raceTracks = ['switchback', 'ridge_run'];
 const List<String>? trackTimes = null;
 
 /// Writes track [id]'s folder into [folder] (`<folder>/<id>/`): its map
-/// file is `<id>.world.json`. Answers how many bytes it came to.
-int exportTrack(String id, String folder, {void Function(String)? log}) {
+/// file is `<id>.world.json`. Answers how many bytes it came to. In parts:
+/// ([part]) 1 of n first, which empties the folder, then the others, then
+/// [join] for the map. [times]: only those times beside the day's.
+int exportTrack(
+  String id,
+  String folder, {
+  void Function(String)? log,
+  (int, int)? part,
+  bool join = false,
+  List<String>? times = trackTimes,
+}) {
   final clock = Stopwatch()..start();
   final design = RoomDesign.fromJson(
     (jsonDecode(
@@ -28,8 +37,10 @@ int exportTrack(String id, String folder, {void Function(String)? log}) {
   )!;
   final dir = Directory('$folder/$id')..createSync(recursive: true);
   // (What an older export left; the READMEs stay.)
-  for (final f in dir.listSync(recursive: true).whereType<File>()) {
-    if (!f.path.endsWith('.md')) f.deleteSync();
+  if (!join && (part == null || part.$1 == 1)) {
+    for (final f in dir.listSync(recursive: true).whereType<File>()) {
+      if (!f.path.endsWith('.md')) f.deleteSync();
+    }
   }
   File file(String path) => File('${dir.path}/$path');
   var bytes = 0;
@@ -37,7 +48,9 @@ int exportTrack(String id, String folder, {void Function(String)? log}) {
     withTimeOfDay(design, DayTime.day),
     name: id,
     look: FacetLook.clean,
-    times: trackTimes,
+    times: times,
+    part: part,
+    join: join,
     write: (path, data) {
       file(path)
         ..parent.createSync(recursive: true)
@@ -47,6 +60,9 @@ int exportTrack(String id, String folder, {void Function(String)? log}) {
     read: (path) => file(path).readAsBytesSync(),
   );
   // Its race, for the game (tool/world_build/race_data.dart).
+  // (What the runs left for each other is not the game's.)
+  final work = Directory('${dir.path}/work');
+  if (join && work.existsSync()) work.deleteSync(recursive: true);
   final race = File('tool/world_build/designs/$id.track.json')
       .readAsBytesSync();
   file('$id.track.json').writeAsBytesSync(race);

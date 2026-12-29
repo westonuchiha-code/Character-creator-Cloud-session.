@@ -46,15 +46,21 @@ class BuiltTrack {
   double tilt(double s, double o) => streetNetOf(design).tilt(0, s, o);
 }
 
-/// The land's height under the road's middle [s] metres along it: one even
-/// slope from its start to its end. The street's own height is the land's
-/// under it, its pieces' rises only how far the road leaves that slope (so
-/// the kit reads no hill of its own into it, and both ends lie on the land:
-/// the start and the finish stand there).
+/// The land's height under the road's middle [s] metres along it: the
+/// road's own along the start and the finish (level there: the kit's
+/// gantries stand on the land), one even slope between. The street's own
+/// height is the land's under it, its pieces' rises only how far the road
+/// leaves that (so the kit reads no hill of its own into it).
 double _bed(RaceTrack t, double s) {
   final l = t.line;
-  final a = l.heightAt(0), b = l.heightAt(l.length);
-  return a + (b - a) * s / l.length - t.base;
+  final at = [
+    0.0,
+    if (!l.closed) ...[t.start + 16, t.finish - 20, t.finish + 20],
+    l.length,
+  ];
+  final k = at.lastIndexWhere((a) => a <= s).clamp(0, at.length - 2);
+  final a = l.heightAt(at[k]), b = l.heightAt(at[k + 1]);
+  return a + (b - a) * (s - at[k]) / (at[k + 1] - at[k]) - t.base;
 }
 
 /// The line's pieces as the kit's.
