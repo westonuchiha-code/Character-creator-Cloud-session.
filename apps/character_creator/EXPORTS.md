@@ -7087,6 +7087,37 @@ banks) is graded level at its base (smoothed along it), so it never
 pokes through. Ramps, banks and kickers lift it; a raised part stands on
 skirts down to the land. Things placed on it stand on its surface.
 
+#### Solids: simple collision shapes for buildings and objects
+
+Every building piece's node (`building_<id>`) and every object's node
+(`obj_<id>`) that is in a car's or a walker's way has `solids` in its
+extras: a few upright convex blocks instead of its mesh's triangles (Town
+streets: 145 in all). They are in **that node's own space** (metres), so
+use the node's position and turn. Each one:
+
+| Key | Value |
+|-----|-------|
+| `outline` | its corners seen from above, `[[x, z], ...]` in order round it (3 to 16, always convex) |
+| `bottom`, `top` | its lowest and highest height (y) |
+| `door` | there only while that door is shut (a service bay's, `bay_1`: the door in the building's `doors`) |
+| `steps` | `true`: steps or a low walkway. A car is stopped by it; a walker goes up it, by its mesh |
+
+- A physics engine takes each as a convex shape: the outline at `bottom`
+  and again at `top`.
+- A building of several pieces (wings, a terrace) has them on each piece's
+  own node inside it. They are its walls: awnings, signs, the roof over the
+  walls and other trim are not in them. An auto shop's bays are open floor
+  behind their doors; a compound's yard is open, its gate a solid only when
+  it is shut; a broken-in wall (`breakWalls`) is still whole in them.
+- An object has at most 8, of at most 8 corners each, as it is placed (shut
+  and not broken). A tree is its trunk and its crown, a lamp its pole and
+  its arm overhead: a car passes under what is higher than it.
+- None on what stops nothing: coverings, things under 6 cm high or on the
+  ceiling, and the ramps, which are driven on (their `ramps` data and mesh).
+- Guardrails, track barriers and bridge parapets have their own lines
+  (`roads`' `rails` and `bridges`, `tracks`' barriers); the land and roads
+  are their meshes.
+
 ### Buildings (version 5)
 
 An outdoor room can have `buildings` (up to 48): buildings seen from
