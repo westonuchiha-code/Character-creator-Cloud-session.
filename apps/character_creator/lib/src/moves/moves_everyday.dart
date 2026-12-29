@@ -38,6 +38,7 @@ import 'moves_human.dart';
 import 'rig.dart';
 
 part 'moves_everyday_beats.dart';
+part 'moves_everyday_first.dart';
 part 'moves_everyday_hatch.dart';
 part 'moves_everyday_seat.dart';
 part 'moves_everyday_shop.dart';
@@ -1031,7 +1032,10 @@ final everydayAll = <Everyday>[
 ];
 
 /// The everyday moves by id.
-final everydayById = <String, Everyday>{for (final e in everydayAll) e.id: e};
+final everydayById = <String, Everyday>{
+  for (final e in everydayAll) e.id: e,
+  for (final e in everydayFirst) e.id: e,
+};
 
 /// The everyday moves' ids, in order.
 final everydayIds = [for (final e in everydayAll) e.id];
@@ -1061,7 +1065,7 @@ final everydayHands =
         DeckFeet? deck,
       })
     >{
-      for (final e in everydayAll)
+      for (final e in [...everydayAll, ...everydayFirst])
         if (e.left != null || e.right != null || e.seatAt != null)
           e.id: (
             left: e.left,

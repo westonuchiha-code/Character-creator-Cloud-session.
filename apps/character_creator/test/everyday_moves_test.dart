@@ -564,6 +564,70 @@ void main() {
                 );
               }
             }
+            if (e.id == 'grenadeThrow') {
+              // (The pin pulled out sideways before the chest, then the same
+              // throw as `throwWindup`.)
+              final ring = at(0.48), out = at(0.8);
+              double apart(Map<String, Vector3> p) =>
+                  (p['handL']! - p['handR']!).length;
+              expect(
+                apart(out),
+                greaterThan(apart(ring) + 0.08),
+                reason: '$why: the pin out',
+              );
+              for (final j in ['handL', 'handR']) {
+                expect(ring[j]!.z, greaterThan(ring['chest']!.z), reason: why);
+              }
+              final back = at(1.65), go = at(e.held.first.release!);
+              expect(
+                back['handR']!.z,
+                lessThan(back['chest']!.z - 0.1),
+                reason: '$why: pulled back',
+              );
+              expect(
+                go['handR']!.z,
+                greaterThan(go['chest']!.z + 0.2),
+                reason: '$why: let go ahead',
+              );
+            }
+            if (e.id == 'minePlace') {
+              final p = at(e.held.first.release!);
+              for (final j in ['handL', 'handR']) {
+                expect(p[j]!.y, lessThan(0.35), reason: '$why: $j down');
+                expect(p[j]!.z, greaterThan(0.1), reason: '$why: $j');
+              }
+              // (Its top pressed by the right hand, nearer its middle.)
+              final press = at(e.cues.first.$2);
+              expect(
+                press['handR']!.y,
+                lessThan(0.35),
+                reason: '$why: pressed',
+              );
+              expect(
+                press['handR']!.x.abs(),
+                lessThan(p['handR']!.x.abs()),
+                reason: '$why: pressed in its middle',
+              );
+              final end = at(e.duration - 1e-5);
+              expect(
+                end['handR']!.y,
+                greaterThan(0.6),
+                reason: '$why: up again',
+              );
+              // (No hand thrown about at the end of its reach.)
+              var was = at(0);
+              for (var i = 1; i < n; i++) {
+                final p = at(i / 30);
+                for (final j in ['handL', 'handR']) {
+                  expect(
+                    (p[j]! - was[j]!).length,
+                    lessThan(0.12),
+                    reason: '$why at frame $i: $j jumps',
+                  );
+                }
+                was = p;
+              }
+            }
             if (e.id == 'throwWindup') {
               final back = at(0.8), go = at(e.held.first.release!);
               expect(

@@ -721,7 +721,8 @@ character: they only change how it is shown.*
   map held in both hands (loop), type standing at a console (loop), look
   through binoculars (loop), carry a box (stand with it, walk with it,
   put it down, pick it up), pet an animal at knee height, throw with a
-  pull first.
+  pull first, pull the pin and throw a grenade, put a mine down and arm
+  it (the things themselves: Items, Grenades & mines).
   *Standing about* (all loops, for people waiting in a street): stand
   easy with the weight going from one leg to the other, arms crossed,
   hands on the hips, hands behind the back, check a wristwatch, tap a
@@ -1063,16 +1064,18 @@ Then one category per part:
     two, all at once), Popgun (painted wood and a cork), Beast's head (the
     barrel out between its teeth), Holed shroud, Coils (a lit rod through
     rings), Glowing prongs (two lit blades), Heavy, lit windows, Rocket
-    tube, Two side by side, Long and thin with
+    tube, Four rockets in a box (all fired at once, put in
+    again as one clip), Two side by side, Long and thin with
     a muzzle brake, Heavy with cooling ribs (and a carrying handle; with a
     belt and two legs, a heavy machine gun). **Grip**: Wood panels,
     Rubber, Stubby, Moulded, Curled, inlaid (a round butt, a flower let
     into the wood), Knuckle rings. **Magazine**: In the grip, Curved, Drum,
     Side drum (its rounds fanned out on its face), Glowing cell, Belt from
     a box (it keeps firing), Sliding bar (rounds in a bar right across the
-    gun), Vape cartridge, None. **Stock**: None, Wire, Solid, Block, Hooked butt, Cut-out
+    gun), Vape cartridge, Jar of energy balls, None. **Stock**: None, Wire, Solid, Block, Hooked butt, Cut-out
     frame, Thumbhole (joined to the grip's foot), Tube over the
-    shoulder. **Sights**: Post, Round sight, Scope, Long
+    shoulder, Wound coil and pipes (thick wire round a rod, a lit pipe on
+    each side). **Sights**: Post, Round sight, Scope, Long
     scope, None. **Extra**: None,
     Torch, Front handle (for the other hand), Dice (a pair hanging from
     it), Two legs (to rest it on), Blade under the barrel.
@@ -1082,6 +1085,10 @@ Then one category per part:
     flower, bubbles) and its surface. It lies in a pistol's chamber, in a
     revolver's window or stands under a long gun, and comes out to reload.
     The Coils and Glowing prongs shoot energy too.
+  - A **Jar of energy balls** makes any gun an energy gun too: a glass jar
+    stands on a pipe at its left side and lit balls roll down into the
+    gun. Pick its glass and how full it is; the whole jar comes off to
+    reload.
   - A **Rocket tube** makes any gun a rocket launcher (add the Tube over the
     shoulder for the whole look). The rocket sits in its mouth, leaves when
     it is fired, and the reload stands the launcher up and puts another in.
@@ -1124,7 +1131,8 @@ Then one category per part:
     right hand and a file `<name> - first person.glb` is written beside
     it: its own arms and sleeves, a camera at its eyes, and the gun held,
     aimed, fired, clicked empty and reloaded as seen through them.
-    EXPORTS.md, "First person".
+    EXPORTS.md, "First person". It also has both hands
+    throwing a grenade and putting a mine down (the gun away meanwhile).
   - Review sheets: `flutter test tool/gun_sheet_test.dart
     --dart-define=OUT=<dir>`.
 
@@ -2218,6 +2226,12 @@ Each family has its own categories:
     open; piles of brass, shells, bullets and live rounds. Each tells a
     game which gun it fits, how many rounds it holds and which model it
     swaps with.
+  - **Grenades & mines:** to throw, a stick grenade, a smoke grenade (its
+    band is the colour of its smoke) and an energy grenade; to put down, a
+    step mine, a mine on legs set off by a wire and a beam mine that
+    sticks to walls. The pin, lever, plate and light are separate pieces a
+    game can move. (A round grenade with a pin and a sea mine are under
+    Spike balls.)
   - Every plain item also exports a **suggestion** a game may ignore: what
     it is for (use, material, valuable, equip, key item), how rare (1 to
     5) and which monsters might drop it. Prices and effects are the

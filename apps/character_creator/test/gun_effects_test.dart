@@ -6,7 +6,7 @@ import 'package:character_creator/src/render.dart';
 import 'package:character_kit/facet.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
-import 'package:item_kit/item_kit.dart' show ammoFacts;
+import 'package:item_kit/item_kit.dart' show ammoFacts, bombFacts;
 import 'package:vfx_kit/vfx_kit.dart';
 
 void main() {
@@ -57,8 +57,11 @@ void main() {
     }
   });
 
-  test('every effect a gun names is in the library', () {
+  test('every effect a gun, a grenade or a mine names is in the library', () {
     final library = {for (final e in vfxLibrary) e.name};
+    for (final e in bombFacts.entries) {
+      expect(library, containsAll(e.value.effects), reason: e.key);
+    }
     for (final barrel in weaponPartsOf(WeaponSlot.barrel)) {
       final d = const WeaponDesign('pistol').withPart(barrel);
       final gun = (glbJson(exportGearGlb(d)!)!['extras']! as Map)['gun'] as Map;

@@ -1259,7 +1259,7 @@ stowed` when the character carries any).
 | `townRest` | `stoolSit` (once: a stool behind her, a counter ahead; a hand each side on the counter, one foot up on the stool's rest, pushed up and back onto the seat, ends as `stoolIdle` starts), `stoolIdle` (loop: seated, the fore arms on the counter, a glance aside), `stoolDrink` (once, from and back to `stoolIdle`: takes the `glass` standing by the right hand, drinks with the head back, puts it down), `stoolOff` (once: down off the stool, standing where `stoolSit` started), `sofaFlop` (once, then held: drops back onto a sofa behind her, worn out, and slumps; ends as `sofaSlump` starts), `sofaSlump` (loop: slumped, the legs out on their heels, the head back, slow breaths), `bedGetIn` (once: a bed behind her, lying across, the pillow to her right; sits on its edge, swings the legs up and round, lies back; ends as `bedSleep` starts), `bedSleep` (loop: asleep on the back, the right hand on the belly), `bedGetUp` (once: sits up, legs off the side, stands where `bedGetIn` started) |
 | `townWork` | all loops, the tool in the hand from start to end. `wrenchStand` (at a `bench`: the left hand braced flat on it, the right pulls a `wrench` round a bolt at `workAt` towards the body, the weight going back behind the pull, swings it back, pulls again), `repairCrouch` (down on the right knee at a low `workpiece`, the left hand holding it, the right turning a `wrench` on its near face), `underCarWork` (on the back on a `creeper`, the head and arms under the `vehicleUnderside` ahead of the root, one knee up; the left palm up against the underside, the right turning a `wrench` there), `weld` (bent over a `bench`: a `weldingMask` held before the face in the left hand, a `weldingTorch` in the right drawn along a seam from `sparksOn` to `sparksOff`, then the torch lifted and the mask aside for a look), `sweep` (a `broom` in both hands, drawn across the floor ahead from her right to her left with the weight and the chest going with it, lifted back, a shorter stroke), `hammer` (at a `bench`: the left hand steadies the work, the `hammer` comes up from the elbow and lands on `workAt` at each `hit`, twice a round, the body dropping in behind the blow) |
 | `townShop` | the keeper stands on the root behind a `counter` (lower than the bar's; the customer is on its far side, +Z). `counterStand` (loop: leaning on both hands flat on the counter, the weight going from foot to foot, a look along the shop), `counterBeckon` (once, from and back to `counterStand`: the right hand out over the counter at shoulder height, palm down, the fingers drawn down towards her twice, the body leaning in after it), `counterHand` (once, from and back to `counterStand`: takes the `goods` standing at `from` by the right hand, carries them across leaning out on the left arm, holds them out at `to` over the far side, where the customer takes them at `release`), `wipeGlass` (loop: a `glass` in the left hand before the chest, a `cloth` in the right worked round in its mouth, then the glass held up for a look), `cookStove` (loop, at a `stove`: a `pan`'s handle in the left hand, the pan at `workAt`; a `spoon` in the right stirs round in it, then is lifted while the pan is shaken to and fro twice, at each `shake`) |
-| `townThings` | `radioTalk` (loop: a `radio` in the right hand at the mouth, talking with small nods from `talkOn` to `talkOff`, then lowered a little and listened to, the eyes going round), `mapRead` (loop: a `map` open in both hands before the chest, the eyes over it, then up and off to her left at the land and back), `typeStand` (loop, at a `console`: both hands on the keys, each in its own time, the eyes on a screen over them with a look down at the hands), `binocularsLook` (loop: `binoculars` at the eyes in both hands, the elbows out, the body turning slowly from her right to her left and back), `boxIdle` (loop: a `box` in both arms before the belly, leaning back against its weight, a hitch for a better hold), `boxWalk` (loop on the spot, `rootSpeed` like `walk`: short steps with the box, the arms still), `boxPutDown` (once, from `boxIdle`: down on bent knees, the box set on the floor ahead at `to` and let go at `release`, up again with empty arms), `boxPickUp` (once, `boxPutDown` backwards: down to the box standing at `from`, hands on it at `take`, up into `boxIdle`), `petAnimal` (once, from and back to standing: down on bent knees, the right hand strokes back along the animal's back at `workAt` at each `stroke`, three times), `throwWindup` (once, from and back to standing: the weight back, the chest turned away, the right hand with the `thrown` thing drawn far back and up, the left arm out at the mark; then round and over the shoulder, let go at `release`, followed through down in front with the right heel up) |
+| `townThings` | `radioTalk` (loop: a `radio` in the right hand at the mouth, talking with small nods from `talkOn` to `talkOff`, then lowered a little and listened to, the eyes going round), `mapRead` (loop: a `map` open in both hands before the chest, the eyes over it, then up and off to her left at the land and back), `typeStand` (loop, at a `console`: both hands on the keys, each in its own time, the eyes on a screen over them with a look down at the hands), `binocularsLook` (loop: `binoculars` at the eyes in both hands, the elbows out, the body turning slowly from her right to her left and back), `boxIdle` (loop: a `box` in both arms before the belly, leaning back against its weight, a hitch for a better hold), `boxWalk` (loop on the spot, `rootSpeed` like `walk`: short steps with the box, the arms still), `boxPutDown` (once, from `boxIdle`: down on bent knees, the box set on the floor ahead at `to` and let go at `release`, up again with empty arms), `boxPickUp` (once, `boxPutDown` backwards: down to the box standing at `from`, hands on it at `take`, up into `boxIdle`), `petAnimal` (once, from and back to standing: down on bent knees, the right hand strokes back along the animal's back at `workAt` at each `stroke`, three times), `throwWindup` (once, from and back to standing: the weight back, the chest turned away, the right hand with the `thrown` thing drawn far back and up, the left arm out at the mark; then round and over the shoulder, let go at `release`, followed through down in front with the right heel up), `grenadeThrow` (once, from and back to standing: the `grenade` in the right hand brought up before the chest, the left hand on its ring, the pin out sideways at `pinOut`: hide the grenade's `pin` node then; then the same throw, let go at `release`: let its `lever` fly), `minePlace` (once, from holding a `mine` before the belly in both hands: down on bent knees, the mine set on the floor at `to` by `release`, the right hand down on its top at `armed`, standing up again) |
 | `townStand` | all loops, no furniture, empty hands, so several people in one street do not stand alike: `standEasy` (the weight on her left leg, over onto the right and back, arms loose, a look about), `standArmsCrossed` (weight on the right leg, leaning back a little, a slow look to her left), `standCrossedRock` (arms crossed, rocking from leg to leg in time, the chin up), `standHandsHips` (feet apart, chest up, looking from side to side), `standHandsBack` (upright, one hand in the other at the small of the back, a look up and round), `standCheckWatch` (the left wrist brought up before the chest and looked at, then a look along the street), `standTapFoot` (weight on the left leg, left hand on the hip, the right foot out and its toes tapping at each `tap` cue), `standRockHeels` (hands one over the other in front, up on the toes, back onto the heels), `standScratchHead` (the right hand up to the back of the head, a scratch, a look round), `standStretch` (both arms up over the head, up on the toes, let down out to the sides). Each can be cut or cross-faded at any time; the hands are placed on this character's own hips, chest and back |
 | `townTalk` | all loops, cut or cross-faded at any time, for two people facing each other. `workAt` is where the other one's face is: straight ahead at talking distance (1.1 m on the base figure, scaled to this character). Stand the two that far apart, each facing the other; nothing of either comes past half way, so they never touch, whichever clips they play (when the two differ in size, use the bigger one's distance). `talkCalm` (weight on one leg, one hand turning over low with the words, then the other leg and the other hand), `talkExcited` (leaning in, bouncing on the knees, both hands up and thrown open), `talkArgue` (a foot forward, the weight thrown onto it with each chop of the right hand at the `point` cues, left hand on the hip, then back on the heels with the hand wide), `talkExplain` (this on her right, that on her left, the two brought together, laid out wide; the chest and eyes go with the hands), `talkWhisper` (a look over each shoulder, then leaning in with the right hand stood beside the mouth from `whisperOn` to `whisperOff`), `listenNod` (hands one over the other in front, head a little to one side, nods), `listenDoubt` (leaning back, left arm across the belly, right hand at the chin, a slow shake of the head, the chin up), `laughAlong` (head back on the breath in, shoulders shaking, folding over a hand on the belly, up again) |
 | `townBeats` | once, from standing and back to standing, unless marked: `pointWay` (weight and head to her left first, then the left arm out along the road at `point`; `workAt` is a spot the arm points at, to her left and a little ahead, so turn the character until that lies on the road), `beckonCome` (chin up, the right hand out palm up at shoulder height, drawn in from the elbow to beside the face, fingers up, at each `beckon`), `surpriseBack` (head and chest jerk back, hands up, the right foot steps back and catches the weight, a stare, the foot brought back: the root does not move), `lookUpHuge` (the head up first, the chest after, a foot set back; `workAt` is where the huge thing is looked at), `lookDownEdge` (a half step to an edge at `workAt`, hips back, arms out for balance, head and chest out over the drop, back again), `kneelToChild` (down onto the right knee, left hand on the left knee; ends kneeling; `workAt` is a child's face before it), `kneelChildTalk` (loop on one knee: nods, the right hand talking), `kneelChildUp` (up again: `kneelToChild` backwards), `handToHeart` (the right hand onto the chest, the head bowed over it), `lookout` (loop: feet apart, the right hand shading the eyes, the body turning slowly from side to side), `shiverCold` (loop: arms hugged round the body, shoulders up, shaking, a stamp of each foot), `wipeBrow` (loop: sagging in the heat, the back of the right hand drawn across the brow), `cough` (the right fist before the lips, the chest jerking at each `cough`) |
@@ -4898,7 +4898,8 @@ Things a game needs one or two models of, not a maker of their own
 cures (family `cure`), repairs and supplies (family `supply`), key items (family `keyitem`), scrap to collect or sell (family `scrap`), what monsters leave behind
 (family `drop`), materials and valuables to craft with or sell (family
 `material`), things to equip that are not clothes or weapons (family
-`trinket`), ammunition for the Weapon Creator's guns (family `ammo`). Each kind is one model with its colourways and a
+`trinket`), ammunition for the Weapon Creator's guns (family `ammo`), grenades and
+mines (family `bomb`). Each kind is one model with its colourways and a
 wear slider (new to well used); nothing else is chosen. They export like
 the other items: one unlit texture page (the owner's photo tiles: moulded
 plastic, rubber, enamel paint, metal, brass, foil, paper, cardboard, cloth), baked
@@ -4913,9 +4914,9 @@ with `BLEND`), `inside` (what shows through it) and `liquid`.
 
 | Key | What |
 |-----|------|
-| `family` | `cure`, `supply`, `keyitem`, `scrap`, `drop`, `material`, `trinket`, `ammo` |
+| `family` | `cure`, `supply`, `keyitem`, `scrap`, `drop`, `material`, `trinket`, `ammo`, `bomb` |
 | `thing` | the model (below); the file's own `kind` stays `item` |
-| `use` | a hint for the game, never a rule: `heal`, `cure`; `repair`, `fuel`, `oil`, `power`, `ammo`; `key`; `scrap`; `material`; `craft`; `sell`; `equip` |
+| `use` | a hint for the game, never a rule: `heal`, `cure`; `repair`, `fuel`, `oil`, `power`, `ammo`; `key`; `scrap`; `material`; `craft`; `sell`; `equip`; `throw`, `place` |
 | `colourway` | the colourway's id (below) |
 | `clear` | `true` if this colourway's shell is clear plastic or glass you see into |
 | `wear` | 0 (new) .. 1 (well used), as exported |
@@ -5193,6 +5194,32 @@ model for the other. These keys are in every one, and in `shell`,
 
 An open thing stands where its shut one stood, its lid folded back past
 its own footprint.
+
+**Grenades and mines (`bomb`)**
+
+Three to throw (`use: throw`) and three to put down (`use: place`). What
+moves is a node of its own beside `item`: take `pin` off when it is
+pulled, let `lever` fly when it is let go, sink `plate` by `pressMetres`
+when it is trodden on, light `glow`. (The ball with a pin and a lever, and
+the sea mine, are Spike balls and bombs, below.)
+
+| Key | What |
+|-----|------|
+| `goesOff` | what sets it off: `fuse` (a while after it is thrown), `step`, `wire`, `beam` |
+| `effects` | the effects it plays there, by their exported names, together |
+| `blasts` | `round` (all ways) or `forward` (out of its front, +Z) |
+| `fuseSeconds`, `reachMetres`, `lastsSeconds` | suggestions; left out where they do not apply |
+| `holdUp`, `holdSide` | a grenade's: which way up a hand holds it, two directions of its own space. In the right hand put its `grip` on `grip_R`, `holdUp` along that node's +Z (the thumb's side) and `holdSide` along its +X (out of the palm: the ring to the left hand). `grip_L`: +Z and -X |
+| `smokeColour`, `glowColour` | `#RRGGBB`: tint the smoke; the light |
+
+| `thing` | What | Size, mm | Colourways (`colourway`) | Its own nodes and points |
+|---------|------|----------|--------------------------|--------------------------|
+| `stickGrenade` | a can on a wooden handle, lying, the can to +X | 280 long | `teal`, `plum`, `red`, `olive` | `pin` (the cap with its cord); `pin`, `head` |
+| `smokeGrenade` | a can, a pull ring, a lever down its side | 136 tall | `pink`, `green`, `violet`, `orange`, `grey` | `pin`, `lever`; `pin`, `lever`, `smoke` |
+| `energyGrenade` | two shells round a light, a button on top | 95 tall | `cyan`, `lime`, `pink`, `amber` | `glow`, `button`; `button`, `light` |
+| `stepMine` | a flat disc, a plate on top, a handle behind | 300 x 74 | `rust`, `olive`, `sand`, `navy` | `plate`; `plate` |
+| `wireMine` | a bowed box on four legs, a peg at each end of its top | 292 x 229 | the same | `pin` (the pegs); `wireLeft`, `wireRight`, `front` |
+| `beamMine` | a low drum with three claws; its underside goes on a floor or a wall | 260 x 71 | as `energyGrenade` | `glow`; `beam` (it leaves along +Y), `light` |
 
 The slime jelly's shell is clear (`shell`, with `inside`); the slime jar
 and the machine eye have a glass `shell` in every colourway.
@@ -5501,7 +5528,7 @@ More nodes under the root:
 which nodes there are, so read `parts`, not the type id. A pistol's barrel
 runs inside its `slide`; with a bigger barrel the slide is a short one and
 the barrel stands still on the frame ahead of it. Rounds from the side
-(side drum, belt from a box, sliding bar) go into a chamber that stays
+(side drum, belt from a box, sliding bar, jar of energy balls) go into a chamber that stays
 still. A revolver has its `cylinder` only with no magazine or a belt:
 another magazine takes its place. A long gun or hull that throws empty
 cases and has no pump has a `bolt`, its knob on the left side.
@@ -5511,7 +5538,9 @@ own, `rocket`. `shot.leaves` names it: hide it when the shot goes off (send
 `tracer.fly` or a copy of the node on from `muzzle`), and show it again when
 it is loaded. The clips' `gun.things` say when it is seen: until the shot in
 `gunFire`, not at all in `gunEmpty`, and from the belt to the tube's mouth
-in `gunReloadShell`, played once. The hits are `blast_medium`; how far it
+in `gunReloadShell`, played once. Four rockets in a box are the
+same, all four in the one node: `shot.pellets` is 4 and `tracer.shot` is
+`rocket_salvo`. The hits are `blast_medium`; how far it
 flies and what the blast does are the game's.
 
 **Two barrels side by side** fire a `shell` each and then are loaded: the part
@@ -5521,7 +5550,7 @@ stays down through `gunReloadShell`. That is played once, not once a round:
 barrel. `casesOut` in `gunReloadStart` has the two hulls to let fall.
 
 A **vape cartridge** (`magazine`, its glass a `BLEND` material as a vape's
-is), a glowing cell, **coils**, **glowing prongs** or a flared barrel make
+is), a **jar of energy balls** (`hopper`, glass too), a glowing cell, **coils**, **glowing prongs** or a flared barrel make
 it an energy gun: `shot.ammo` is `cell`, it throws no cases, and its
 flashes, tracers and rounds are the sci-fi ones.
 
@@ -5746,7 +5775,14 @@ The clips (group `firstPerson`) are listed by what they are for in
 | `empty` | `fpEmpty` | a click, a look at the gun |
 | `reload` | a list, played in order | `[fpReload]`, `[fpReloadCylinder]`, or `[fpReloadStart, fpReloadShell, fpReloadEnd]` (the middle one once a round) |
 
-They last as long as the same moves in "Gun moves" and carry the same
+| `throw` | `fpThrow` | once, the gun away: a `grenade` up before the eye, the pin out at `pinOut`, thrown at `release` |
+| `place` | `fpPlace` | once, the gun away: a `mine` brought up in both hands, let go ahead at `release` (it stays where it is then; the ground of the game goes under it, the eye crouched and looking down), its top pressed at `armed` |
+
+`fpThrow` and `fpPlace` start and end with the hands below the view: take
+the gun off `grip_R` as they start, put it back as they end (`fpIdle` up
+from there). They carry `extras.everyday` (`held`, `cues`) as the
+everyday moves do. The others are the gun's:
+they last as long as the same moves in "Gun moves" and carry the same
 `events`, `hands`, `handChanges` and `extras.gun` (`shots`, `parts`,
 `things`...). `fpFire`, `fpEmpty` and the reloads start and end in `fpIdle`,
 `fpAimFire` in `fpAim`; blend between the two to raise the gun. Play the

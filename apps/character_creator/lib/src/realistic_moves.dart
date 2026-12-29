@@ -13,6 +13,7 @@ import 'package:engine3d/engine3d.dart';
 
 import 'glb_moves.dart';
 import 'moves/gear_moves.dart' show gearMove;
+import 'moves/moves_everyday.dart' show everydayFirstMove;
 import 'moves/moves_gun.dart'
     show firstPersonOf, gunHoldOf, gunLeftShapes, isGunReload;
 import 'moves/moves.dart' show Move, moveById;
@@ -304,6 +305,7 @@ FacetClip bakeRealisticClip(String id, Character rig) {
     handChanges: body?.ps2 == null ? const [] : hands.then,
     settle:
         firstPersonOf.containsKey(id) ||
+            everydayFirstMove(id) != null ||
             climbIds.contains(id) ||
             id.startsWith('ledge') ||
             id.startsWith('ride')

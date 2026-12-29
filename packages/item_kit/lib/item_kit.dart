@@ -35,4 +35,5 @@ export 'src/paint.dart'
         bookFontShows,
         paintCover;
 export 'src/plain_ammo.dart' show AmmoFacts, ammoFacts;
+export 'src/plain_bombs.dart' show BombFacts, bombFacts;
 export 'src/registry.dart';

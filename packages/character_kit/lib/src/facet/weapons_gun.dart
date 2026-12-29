@@ -327,6 +327,13 @@ const _gunBarrels = <WeaponPart>[
     options: [_gnLength, _gnMaterial],
   ),
   WeaponPart(
+    'rockets',
+    'Four rockets in a box',
+    WeaponSlot.barrel,
+    'rockets',
+    options: [_gnLength, _gnMaterial],
+  ),
+  WeaponPart(
     'holed',
     'Holed shroud',
     WeaponSlot.barrel,
@@ -487,6 +494,13 @@ const _gunMagazines = <WeaponPart>[
     'belt',
     options: [_gnMaterial],
   ),
+  WeaponPart(
+    'hopper',
+    'Jar of energy balls',
+    WeaponSlot.magazine,
+    'hopper',
+    options: [_vGlass, _vFill, _gnMaterial],
+  ),
   WeaponPart('none', 'None', WeaponSlot.magazine, 'none'),
 ];
 const _gunStocks = <WeaponPart>[
@@ -532,6 +546,13 @@ const _gunStocks = <WeaponPart>[
     'Thumbhole',
     WeaponSlot.stock,
     'thumbhole',
+    options: [_gnMaterial],
+  ),
+  WeaponPart(
+    'wound',
+    'Wound coil and pipes',
+    WeaponSlot.stock,
+    'wound',
     options: [_gnMaterial],
   ),
 ];
@@ -654,7 +675,9 @@ const _gunPresets = <String, _Preset>{
 int? _gunOwn(WeaponPart p) => switch (p.slot) {
   WeaponSlot.gunBody => _main,
   WeaponSlot.stock when p.id == 'cutOut' => _metal,
-  WeaponSlot.stock when p.id == 'wire' || p.id == 'shoulder' => _metal,
+  WeaponSlot.stock
+      when p.id == 'wire' || p.id == 'shoulder' || p.id == 'wound' =>
+    _metal,
   WeaponSlot.gunGrip || WeaponSlot.stock => _wrap,
   WeaponSlot.gunExtra when p.id == 'blade' || p.id == 'legs' => _metal,
   WeaponSlot.gunExtra => _second,
@@ -1295,6 +1318,9 @@ extension _GunBuild on _Builder {
 
 // ---- the guns
 
+/// Two over two: up or down and left or right of the middle.
+const _fourAt = [(1, 1), (1, -1), (-1, 1), (-1, -1)];
+
 /// Where the other parts go on a body, in the gun's space.
 class _GunSeat {
   const _GunSeat({
@@ -1421,7 +1447,7 @@ List<(double, double)> _round(double cu, double cv, double r, int n) => [
   // short one working behind it. Rounds that come in from the side go into
   // a chamber of its own between the two, which stays still.
   final sideFed =
-      const {'pan', 'bar', 'belt'}.contains(mag) ||
+      const {'pan', 'bar', 'belt', 'hopper'}.contains(mag) ||
       (kind == 'slide' && mag == 'cartridge');
   // (Out to the left, not down.)
   final sideways = sideFed || (kind == 'revolver' && mag == 'cartridge');
@@ -2037,7 +2063,7 @@ List<(double, double)> _round(double cu, double cv, double r, int n) => [
       final pa = from + 0.05, pb = math.min(from + 0.175, tubeEnd - 0.045);
       b.tagged(WeaponSlot.barrel, role: 'pump', () {
         pivots['pump'] = _g((pa + pb) / 2, low);
-        second = _g((pa + pb) / 2, low - 0.004);
+        second = _g(pa + 0.046, low - 0.004);
         b.tube(pa, pb, low - 0.003, 0.0215, _second, sides: 8, (g) {
           const r = math.pi * 0.0215;
           g.fill(_second, _Finish.core, gain: 0.8);
@@ -2523,6 +2549,122 @@ List<(double, double)> _round(double cu, double cv, double r, int n) => [
               ..wear(bar, math.min(wear, 2));
           });
         });
+      });
+    case 'rockets':
+      // (A square box of four tubes on a collar, a small rocket in each:
+      // all four, clipped together, are one piece of its own. They leave
+      // together and are put in together.)
+      final back = from + 0.02;
+      muzzle = back + 0.105 + 0.03 * long;
+      second = kind == 'hull'
+          ? _g(0.205, 0.058)
+          : _g(from + 0.055, line - 0.0345);
+      made(WeaponSlot.barrel, () {
+        b.tube(from, back + 0.002, line, 0.0145, _metal, joined: true, (g) {
+          steel(g);
+          g.seam([(from + 0.006, 0), (from + 0.006, 1)], dark: 0.4);
+        });
+        const wide = 0.0335;
+        final box = [
+          (back, line - wide),
+          (muzzle, line - wide),
+          (muzzle, line + wide),
+          (back, line + wide),
+        ];
+        b.slab(box, wide, _main, bevel: 0.0045, uses: const [_second], (g) {
+          g
+            ..fill(_main, _Finish.core, gain: 0.9)
+            ..light(1.15, 0.68)
+            ..fill(
+              _second,
+              _Finish.core,
+              gain: 0.8,
+              where: (u, v) => u > muzzle - 0.026 && u < muzzle - 0.014,
+            )
+            ..seam([(back + 0.012, -1), (back + 0.012, 1)], dark: 0.4)
+            ..seam([(back + 0.02, line), (muzzle - 0.03, line)], dark: 0.4);
+          for (final u in [back + 0.006, muzzle - 0.006]) {
+            for (final v in [line - 0.022, line + 0.022]) {
+              g.screw(u, v, 0.0028);
+            }
+          }
+          g
+            ..wear(box, wear)
+            ..damage(hurt, 67);
+        });
+        for (final (dv, dx) in _fourAt) {
+          final off = _g(0, dv * 0.0158, dx * 0.0158);
+          b.with_(warp: (p) => p + off, () {
+            b.tube(
+              muzzle - 0.002,
+              muzzle + 0.005,
+              line,
+              0.0145,
+              _metal,
+              steel,
+              mouth: true,
+            );
+          });
+        }
+      });
+      muzzle += 0.005;
+      b.tagged(WeaponSlot.barrel, role: 'rocket', () {
+        pivots['rocket'] = _g(muzzle, line);
+        void shell(_GunPanel g) => g
+          ..fill(_second, _Finish.core, gain: 0.75)
+          ..light(1.18, 0.62);
+        for (final (dv, dx) in _fourAt) {
+          final off = _g(0, dv * 0.0158, dx * 0.0158);
+          b.with_(warp: (p) => p + off, () {
+            b
+              ..tube(
+                muzzle - 0.05,
+                muzzle + 0.022,
+                line,
+                0.0098,
+                _metal,
+                joined: true,
+                tail: true,
+                uses: const [_gem],
+                (g) {
+                  steel(g);
+                  g.fill(
+                    _gem,
+                    _Finish.core,
+                    gain: 0.7,
+                    where: (u, v) => u > muzzle + 0.012,
+                  );
+                },
+              )
+              ..tube(
+                muzzle + 0.022,
+                muzzle + 0.036,
+                line,
+                0.0118,
+                _second,
+                joined: true,
+                tail: true,
+                shell,
+              )
+              ..tube(
+                muzzle + 0.036,
+                muzzle + 0.056,
+                line,
+                0.0118,
+                _second,
+                r2: 0.003,
+                shell,
+              );
+          });
+        }
+        // (The clip that holds them.)
+        final clip = [
+          (muzzle + 0.003, line - 0.008),
+          (muzzle + 0.01, line - 0.008),
+          (muzzle + 0.01, line + 0.008),
+          (muzzle + 0.003, line + 0.008),
+        ];
+        b.slab(clip, 0.008, _metal, bevel: 0.001, steel);
       });
     case 'twin':
       // (Two shotgun barrels side by side with a rib between them and a
@@ -3041,6 +3183,106 @@ List<(double, double)> _round(double cu, double cv, double r, int n) => [
         },
       );
     });
+  } else if (mag == 'hopper') {
+    // A glass jar stood on a pipe at its left side, lit balls loose in it:
+    // they roll down the pipe into the chamber by their own weight.
+    final x =
+        const {'slide': 0.0185, 'revolver': 0.0165, 'hull': 0.0285}[kind] ??
+        0.0225;
+    final (cu, cv) = (feed, math.min(seat.port.$2, 0.094));
+    final o = opts(WeaponSlot.magazine);
+    final tint = clearTint(_glassIds[o.i('glass').clamp(0, 11)])!;
+    // (How far out the pipe stands: the jar clear of the sights.)
+    final out = x + 0.042;
+    made(WeaponSlot.magazine, role: 'magazine', () {
+      pivots['magazine'] = _g(cu, cv - 0.012, x);
+      final ez = _g(0, 1), ex = Vector3(1, 0, 0);
+      final f = _VFrame(_g(cu, cv, out), ex, ez.cross(ex), ez);
+      // The arm into the chamber.
+      final arm = [
+        (cu - 0.013, cv - 0.013),
+        (cu + 0.013, cv - 0.013),
+        (cu + 0.013, cv + 0.011),
+        (cu - 0.013, cv + 0.011),
+      ];
+      b.slab(arm, (out - 0.009 - x) / 2, x: (x + out - 0.009) / 2, _metal, (g) {
+        g
+          ..fill(_metal, _Finish.plate)
+          ..light(1.12, 0.75)
+          ..wear(arm, wear);
+      });
+      // The pipe, its cap below, a collar, the funnel the jar sits in.
+      _vLathe(
+        b,
+        f,
+        const [
+          (-0.036, 0.0095),
+          (-0.033, 0.0135),
+          (0.014, 0.0135),
+          (0.03, 0.029),
+          (0.036, 0.0315),
+          (0.041, 0.0315),
+        ],
+        8,
+        _metal,
+      );
+      _vLathe(b, f, const [(-0.021, 0.0155), (-0.017, 0.0155)], 8, _second);
+      const lo = 0.0415, hi = 0.106;
+      // The balls: ring on ring, each lying in the gaps of the one below.
+      final rings = (1 + o['fill'] * 2.6).floor().clamp(1, 3);
+      for (var k = 0; k < rings; k++) {
+        for (var i = 0; i < 5; i++) {
+          final a = (i + k * 0.5) * 2 * math.pi / 5;
+          const r = 0.0112;
+          final z = lo + 0.0116 + k * 0.0178;
+          _vLathe(
+            b,
+            _VFrame(
+              f.at(0.0188 * math.cos(a), 0.0188 * math.sin(a), 0),
+              f.ex,
+              f.ey,
+              f.ez,
+            ),
+            [
+              (z - r, r * 0.35),
+              (z - r * 0.5, r * 0.88),
+              (z + r * 0.5, r * 0.88),
+              (z + r, r * 0.35),
+            ],
+            6,
+            (i + k) % 3 == 1 ? _second : _gem,
+          );
+        }
+      }
+      _vLathe(
+        b,
+        f,
+        const [
+          (lo, 0.0295),
+          (lo + 0.008, 0.0345),
+          (hi - 0.012, 0.0345),
+          (hi, 0.0245),
+        ],
+        8,
+        _clearBase + clearTints.indexOf(tint),
+        capLo: false,
+        capHi: false,
+      );
+      // Its lid, a knob to lift it by.
+      _vLathe(
+        b,
+        f,
+        const [
+          (hi - 0.001, 0.0265),
+          (hi + 0.006, 0.0265),
+          (hi + 0.0085, 0.0215),
+          (hi + 0.0085, 0.0065),
+          (hi + 0.0145, 0.0075),
+        ],
+        8,
+        _metal,
+      );
+    });
   } else if (mag == 'cartridge') {
     // One of the vapes' cartridges, lit: lying in the chamber ahead of a
     // slide or where a cylinder would be, standing under a long gun.
@@ -3492,6 +3734,79 @@ List<(double, double)> _round(double cu, double cv, double r, int n) => [
             ..wear(pad, math.min(wear, 2));
         });
       });
+    case 'wound':
+      // (A thick wire wound round a rod between two collars, a lit pipe
+      // along each side of it from one collar to the other, a pad behind.)
+      made(WeaponSlot.stock, () {
+        final v = kind == 'slide' || kind == 'revolver' ? bv - 0.004 : bv;
+        final ez = _g(-1, 0), ex = Vector3(1, 0, 0);
+        final f = _VFrame(_g(bu, v), ex, ez.cross(ex), ez);
+        const near = 0.018, far = 0.134, turns = 9;
+        const each = (far - near) / turns;
+        _vLathe(
+          b,
+          f,
+          const [(-0.004, 0.0195), (near - 0.004, 0.0215), (near, 0.0195)],
+          8,
+          _metal,
+        );
+        _vLathe(
+          b,
+          f,
+          [
+            for (var k = 0; k < turns; k++) ...[
+              (near + each * k, 0.0125),
+              (near + each * (k + 0.3), 0.0185),
+              (near + each * (k + 0.7), 0.0185),
+            ],
+            (far, 0.0125),
+          ],
+          8,
+          _second,
+          capLo: false,
+          capHi: false,
+        );
+        _vLathe(
+          b,
+          f,
+          const [(far, 0.0195), (far + 0.004, 0.0215), (far + 0.016, 0.0195)],
+          8,
+          _metal,
+        );
+        for (final s in [1.0, -1.0]) {
+          final x = s * 0.0262;
+          b.rod(
+            f.at(x, 0, near - 0.002),
+            f.at(x, 0, far + 0.006),
+            0.0042,
+            _gem,
+            sides: 6,
+            tone: 0.15,
+          );
+          for (final z in [near - 0.008, far + 0.002]) {
+            b.rod(
+              f.at(x, 0, z),
+              f.at(x, 0, z + 0.012),
+              0.0062,
+              _metal,
+              sides: 6,
+            );
+          }
+        }
+        final pad = [
+          (bu - 0.186, v - 0.066),
+          (bu - 0.165, v - 0.068),
+          (bu - 0.147, v - 0.022),
+          (bu - 0.147, v + 0.022),
+          (bu - 0.18, v + 0.026),
+        ];
+        b.slab(pad, 0.0175, _wrap, bevel: 0.006, (g) {
+          g
+            ..fill(_wrap, _Finish.leather, gain: 0.55)
+            ..light(1.12, 0.7)
+            ..wear(pad, math.min(wear, 2));
+        });
+      });
     case 'cutOut':
       // (A frame with nothing in it: a top bar, a strut, a butt.)
       made(WeaponSlot.stock, () {
@@ -3608,6 +3923,7 @@ List<(double, double)> _round(double cu, double cv, double r, int n) => [
                 'lit',
                 'rocket',
                 'twin',
+                'rockets',
                 'brake',
                 'ribbed',
               }.contains(barrelId));
@@ -3800,6 +4116,7 @@ List<(double, double)> _round(double cu, double cv, double r, int n) => [
                   'holed',
                   'lit',
                   'twin',
+                  'rockets',
                   'brake',
                   'ribbed',
                   'rocket',
@@ -3813,6 +4130,7 @@ List<(double, double)> _round(double cu, double cv, double r, int n) => [
                               'lit': 0.022,
                               'rocket': 0.024,
                               'twin': 0.013,
+                              'rockets': 0.0335,
                               'brake': 0.0125,
                               'ribbed': 0.0145,
                             }[part(WeaponSlot.barrel).id] ??
@@ -3866,6 +4184,7 @@ List<(double, double)> _round(double cu, double cv, double r, int n) => [
     'fan' => (from + 0.008, line - 0.0165, 0.002),
     'lit' => (from, line - 0.0255, 0.001),
     'twin' => (from + 0.012, line - 0.0235, 0.001),
+    'rockets' => (from + 0.03, line - 0.0345, 0.001),
     'brake' => (from, line - 0.0245, 0.001),
     'ribbed' => (from + 0.012, line - 0.0215, 0.001),
     'rocket' => (from + 0.012, line - 0.0265, 0.001),
@@ -3936,6 +4255,7 @@ List<(double, double)> _round(double cu, double cv, double r, int n) => [
         'lit' => (from + 0.05, line - 0.0245),
         'rocket' => (from + 0.075, line - 0.0225),
         'twin' => (from + 0.06, line - 0.0215),
+        'rockets' => (from + 0.06, line - 0.0335),
         'brake' => (from + 0.06, line - 0.0225),
         'ribbed' => (from + 0.055, line - 0.0205),
         'prongs' => (from + 0.02, line - 0.031),
@@ -4205,7 +4525,7 @@ List<(double, double)> _round(double cu, double cv, double r, int n) => [
         'muzzle': ['gun_flash_split', 'gun_flash_jets'],
         'tracer': ['tracer_shot'],
       },
-      'rocket' => const {
+      'rocket' || 'rockets' => const {
         'muzzle': ['gun_flash_wide'],
         'tracer': ['rocket_fly', 'rocket_shot'],
       },
