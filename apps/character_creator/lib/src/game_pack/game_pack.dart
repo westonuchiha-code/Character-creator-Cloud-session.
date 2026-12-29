@@ -162,17 +162,15 @@ PackFiles packThingJob(PackJob job) {
   final (kind, bytes, look) = job;
   switch (kind) {
     case 'character':
-      // (A non-anime one: the file its own creator writes, with no props
-      // or gear beside it.)
+      // (A non-anime one: the files its own creator writes, with what it
+      // carries beside it.)
       if (isRealisticBytes(bytes)) {
-        final glb = realisticExportJob((
-          realisticFromBytes(bytes).toJson(),
-          false,
-        ));
+        final d = realisticFromBytes(bytes);
+        final glb = realisticExportJob((d.toJson(), false));
         return (
           glb: glb,
           sidecars: {clipsSidecarSuffix: ?glbClipsSidecarBytes(glb)},
-          companions: const [],
+          companions: realisticCompanions(d, look),
         );
       }
       final d = characterFromBytes(bytes);

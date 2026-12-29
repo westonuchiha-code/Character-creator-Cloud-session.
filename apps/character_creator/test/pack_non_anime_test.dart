@@ -11,7 +11,8 @@ import 'package:character_creator/src/game_pack/pack_extras.dart';
 import 'package:character_creator/src/library.dart';
 import 'package:character_creator/src/realistic/realistic_home.dart';
 import 'package:character_creator/src/realistic/realistic_jobs.dart';
-import 'package:character_creator/src/render.dart' show buildModelJob;
+import 'package:character_creator/src/render.dart'
+    show buildModelJob, gearGlbJob;
 import 'package:character_kit/facet.dart';
 import 'package:character_kit/realistic.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -56,6 +57,29 @@ void main() {
       File('$root/${clips['file']}').readAsBytesSync(),
       glbClipsSidecarBytes(glb),
     );
+  }, timeout: const Timeout(Duration(minutes: 5)));
+
+  test('what it carries is packed beside it, as its Save page writes it', () {
+    const gun = WeaponDesign('pistol'), shield = WeaponDesign('roundShield');
+    final look = FacetLook.clean.index;
+    final armed = rae
+        .withWeapon(WeaponCarry.rightHand, gun)
+        .withWeapon(WeaponCarry.leftForearm, shield);
+    final files = packThingJob(('character', realisticBytes(armed), look));
+    expect(
+      [for (final c in files.companions) (c.suffix, c.role, c.slot)],
+      [
+        (' - carried rightHand.glb', 'weapon', 'rightHand'),
+        (' - carried leftArm.glb', 'weapon', 'leftArm'),
+      ],
+    );
+    // (And each has its icon's design.)
+    expect(carriedWeaponDesigns(realisticBytes(armed)).keys, [
+      'rightHand',
+      'leftArm',
+    ]);
+    expect(files.companions[0].bytes, gearGlbJob((gun.toJson(), look)));
+    expect(files.companions[1].bytes, gearGlbJob((shield.toJson(), look)));
   }, timeout: const Timeout(Duration(minutes: 5)));
 
   test('no equip set is offered for one', () {

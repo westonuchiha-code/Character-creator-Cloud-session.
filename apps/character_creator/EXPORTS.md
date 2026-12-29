@@ -8777,8 +8777,9 @@ core, as the Save menu's own export is: the same file, byte for byte
 
 A non-anime character is packed as its own creator exports it (its .glb
 and `clips` sidecar, `kind` `character`; `extras.model` `realistic` in the
-file). It has no `portraits`, `props` or `carried`, and no equip set: its
-clothes are its own skin (`test/pack_non_anime_test.dart`).
+file), with what it carries in `carried`, as an anime one's. It has no
+`portraits` or `props`, and no equip set: its clothes are its own skin
+(`test/pack_non_anime_test.dart`).
 
 A thing that could not be made has `name`, `kind` and `error` instead, and
 no files. Every file in the folder is listed in `pack.json`.
