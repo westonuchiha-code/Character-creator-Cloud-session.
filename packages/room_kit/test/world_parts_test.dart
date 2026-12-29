@@ -5,6 +5,7 @@
 // there, as the changed area exported whole.
 import 'dart:typed_data';
 
+import 'package:character_kit/facet.dart' show FacetLook;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:room_kit/room_kit.dart';
 
@@ -19,10 +20,13 @@ class _Folder {
     Set<String>? only,
     (int, int)? part,
     bool join = false,
+    FacetLook look = FacetLook.ps1,
+    List<String> times = const [],
   }) => exportRoomWorld(
     d,
     tileSize: 48,
-    times: const [],
+    look: look,
+    times: times,
     only: only,
     part: part,
     join: join,
@@ -123,4 +127,38 @@ void main() {
       everyElement(startsWith('pictures/')),
     );
   }, timeout: const Timeout(Duration(minutes: 20)));
+
+  // The clean look's streets hold only the corners they need
+  // (street_merge.dart), weighed a tile at a time: what a tile keeps
+  // must not depend on which tiles a run writes, and its night file,
+  // its wet file, its far file and its merged meshes are made from the
+  // lighter streets.
+  test('the clean look: runs that share the tiles leave what one run '
+      'leaves, night files and all', () {
+    const look = FacetLook.clean, times = ['night'];
+    final one = _Folder()..export(d, look: look, times: times);
+    final parts = _Folder()
+      ..export(d, part: (1, 2), look: look, times: times)
+      ..export(d, part: (2, 2), look: look, times: times)
+      ..export(d, join: true, look: look, times: times);
+    _same(parts, one);
+    // (And one tile again into the whole folder leaves it as it was.)
+    final again = _Folder(one.files)
+      ..export(d, only: {'2_2'}, look: look, times: times);
+    _same(again, one);
+    // (Lighter than the streets of the other look's files.)
+    int streets(_Folder f) => [
+      for (final e in f.files.entries)
+        if (RegExp(r'^tiles/\d+_\d+\.glb$').hasMatch(e.key)) e.value.length,
+    ].fold(0, (a, b) => a + b);
+    expect(streets(one), lessThan(streets(whole)));
+    expect(
+      one.files.keys.where((k) => k.endsWith('.wet.night.glb')),
+      isNotEmpty,
+    );
+    expect(
+      one.files.keys.where((k) => k.endsWith('.far.night.glb')),
+      isNotEmpty,
+    );
+  }, timeout: const Timeout(Duration(minutes: 40)));
 }
