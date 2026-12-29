@@ -46,9 +46,25 @@ points, normals, colours and ground pictures, and nothing has to be matched.
   "skidMarks": {...},                  // an area's extras.skidMarks, once for the world, without `terrain`; each set has `file: "<hash>.png"` (in pictures/) in place of `suffix`
   // once for the world, never per tile; the sky file's extras keep `skyThings`
   "backdrop": {"file": "backdrop.glb", "bytes": n, "triangles": n, "pictures": [...], "times": {"dusk": {"file": ..., "bytes": n}, ...}},
-  "sky": {"file": "sky.glb", ...the same}
+  "sky": {"file": "sky.glb", ...the same},
+  "pieces": {"file": "pieces.glb", ...the same},     // only when the area has loose pieces
+  "fenceRuns": ..., "linings": ..., "closures": ..., "poleWires": ..., "ramps": ...,
+  "tracks": ..., "shortcuts": ...,     // an area's extras of these names, whole, in world metres
+  "design": {"file": "<name>.design.json"}             // the area itself, the JSON the Room Creator opens
 }
 ```
+
+- `time`, `timeOfDay` and every `times` are only there when the design has a
+  time of day set. A design with none has one file a tile.
+- What runs on from tile to tile is whole in the map file, in world metres, as an
+  area's extras have it: `fenceRuns` (a run's panels in order, with their
+  neighbours), `linings`, `closures`, `poleWires`, `ramps`, `tracks`,
+  `shortcuts`. Each is left out when the area has none.
+- `pieces.glb` is the loose pieces that fences and closed roads throw (the hidden
+  nodes `fence_pieces` and `closure_pieces` of an area's file): once for the
+  world, never in a tile. A game copies a piece from it. Its extras' `pieces` has
+  each piece's data by its node's name.
+- The design is not in any tile: it is the file `design` names, beside the map.
 
 - `far` and each entry of `times` have a `pictures` list of their own when they
   use a picture the tile's list doesn't have.
@@ -78,6 +94,34 @@ An ordinary .glb, with the same nodes, materials and extras as an area's, but:
 - `terrain_edge` banks are only on the world's outside, never on a shared edge.
 - `extras` has the area's lists for what is in this tile, in the tile's own
   metres, with `tile: {id, column, row}`. Not `roads`: the map file has them.
+  In full: `kind: "worldTile"`, `tile`, `tileSize`, `at` (the tile's place in the
+  world), `size` and `bounds` (the tile's own metres), `triangles`, `vertices`,
+  the pictures' sizes, `time`, `light`, `lightPools`, `terrain` (the tile's own
+  squares of the land's grid: `grid`, `from` its first point in the world's grid,
+  `spacing`, `origin`), `skidTerrain`, `weather` (its own puddles and wet-shine
+  nodes) and, for what it holds, `breakables`, `ramps`, `linings`, `waters`,
+  `fenceRuns: {runs}`, `closures: {closures}`, `poleWires`, `marks`.
+- An entry of a list is in the tile that has its node. An entry with parts in
+  several tiles (a fence run's panels, a lining's spans, a closure's pieces) is in
+  each of them, with only that tile's parts. Their places (`at`, `foot`, `lip`,
+  `from`, `to`, `line`) are in the tile's own metres. `breakables` are as the
+  area has them: their pieces' places are already their node's own.
+- A node's own extras that are places are in the tile's metres too: a puddle's
+  `centre`, a street's `line`, a path's `points` and `mouths`, a water's
+  `outline`, a building's doors' `position`. Counts of cells (`cell`, a street's
+  `points`) are the world's.
+- `COLOR_0` is never shared between two meshes of a tile: every mesh has its own
+  list, so `replace` is always one list for one mesh. `POSITION`, `NORMAL`,
+  `TEXCOORD_0` and indices are shared where equal, as in an area's file.
+- On an edge a zero may be `-0.0` on one side and `0.0` on the other (in a
+  normal): equal as numbers, not as bits.
+- Where the edge of a lamp's pool of light runs along a tile's edge, the
+  triangles on one side are in the ground's lit twin (`<node>_lit`, material
+  `...~lit`) and those on the other in the ground itself, as they are inside an
+  area: the same points, normals and picture places, each side in its own
+  material's colours.
+- A surface that stops on a tile's edge in the area (a kerb's end face, the join
+  of two grounds' meshes) stops there in the tiles: nothing is added to close it.
 - Ids are the world's: an id is the same in every file that names it.
 
 ## Another time's file

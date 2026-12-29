@@ -1000,8 +1000,86 @@ What exists: ride heights in the Car Creator, Slammed -45 mm, Lowered -20, Stock
    drawn again, bigger; the town-only pieces (storm channel, petrol station...) wait for the new one. (Idea of how
    the map works only: nothing copied from that game.)
 
+   **WORLD TOOL, where it is (18:15 UTC):** the exporter is on main (716a1220). Next up: worlds to 2016 m built a
+   piece at a time (branch world-size, ea36ebf0, joined, room tests running); far tiles, then 4 x 4 far blocks (Fable,
+   branch world-tiles); a 25 km road test, then 4 km a side (world-size). Chunk loading is the owner's own wish, to Dale:
+   "we basically just load the area we're in and the areas we're around ... you won't ever ever actually see it as the
+   player". Marco (branch race-roads): banked curves to 600 m radius, curved sloping tunnels, slip roads and junctions
+   on curves, viaducts. Doug (racing-gaps): lighter roads. Lucy (open-sea): the sea to the horizon.
+
+   **SECOND MAP, RIGHT DIRECTION (the owner to Dale, ~18:18 UTC, verbatim):** "Oh yeah this looks a lot more like I had
+   imagined. These are all the main roads I'm assuming correct? The note I have though I think is that while this is a
+   big map and it's good I think it's a lot better than before these roads still seem a lot more like normal roads
+   meant from for getting from point A to point B and a lot less like racetracks." So the layout stays (Beach, Centre,
+   Docks, Foothills, Island, two passes) and every road is shaped again as a race track, corner by corner. The owner is
+   sending more photos to Dale. Not yet a yes to build.
+   Gunner's real-world pickups: the first four "look good" (in Gunner's chat); seven more made, seen, not commented on.
+
+   **THIRD MAP DRAWN (18:36 UTC, by Dale's Fable designer):** 24.7 km of road, 17 races, every junction a fork, roads set
+   out as straights and arcs. The designer's own verdict: 13 read as real circuits; Belt, Container ring, Bay loop and
+   Cross town don't yet. Not shown to the owner yet at the time of writing. Road pieces it needs went to Marco in this
+   order after tunnels: forks, banked hairpins, banked ring, divided highway, crests and jumps, folded legs with
+   retaining walls, curved bridges. The owner also sent Dale clips for "Game Feel inspiration".
+   **WORLD TOOL (18:35 UTC):** exports a big world one tile at a time (cf789c50, `world-tiles`), but takes over an hour a
+   time of day for 2 km. Asked for: far tiles, 4x4 far blocks, exporting only a part again, several processes at once,
+   then fewer meshes a tile (148 draws for 59 materials in the heaviest).
+
+   **THIRD MAP ANSWERED: "Mix the two"** (the second's dense winding roads with the third's hairpins, straights and
+   forks, plus dirt and cliff roads and big jumps). Then the owner to Dale (18:42 UTC, verbatim): "Yeah I think that's
+   mostly what Need for Speed Carbon was it was like cities surrounded by mountains so there are a lot of really cool
+   Mountain tracks with a lot of drifting after opportunities and a lot of cool like downhill you know High adrenaline
+   stuff but you could also be in the city which had more like traditional style racetrack roads and you could be there
+   like running from cops and stuff. The game had like multiple gameplay Loops like there were different challenges on
+   different tracks some of them focused on drifting some of them focused on like time trials some of them focused on
+   like beating other Racers our game would have additional ones like Derby modes where you like destroy the other Racers
+   and stuff like that and our game would feel a lot more like a Mario Kart Style game or like an f-zero just because of
+   the tiny cars and the more cute feel but when it comes to the tracks and stuff we could use that same sort of
+   philosophy we could sort of make Mario Kart or whatever Style Kart race tracks and then turn those tracks into a
+   cohesive world with like a city and mountains and stuff like that and not all Mountain tracks have to be mountains you
+   could do like a rainbow road type of thing with a the Giant floating sky track or whatever have like a creative idea
+   that way but still just like follow the philosophy of a downhill track you know what I mean?"
+   Fourth drawing being made (up to about 3 km across). Gaps given out 18:46 UTC: Iris `sky-track` (the Track kit can
+   float), Eddie `derby-arena`, Marco: mountain roads, forks and hairpins, raising the Track kit's limits.
+   **SIZE (measured, 25 km of road, 2016 m):** 13.5 M triangles, about 950 MB: too big. Land (64%) being made lighter by
+   the size builder, the road by Doug, weather copies become own files by the tile builder. 4032 m waits for that.
+
+   **KEEP IT FROM SPRAWLING (the owner to Dale, 18:43 UTC, verbatim):** "I don't want to like scope creep the game until
+   like this giant f****** thing but that is the whole philosophy was that it's a Need for Speed Carbon type of game with
+   a Mario Kart type of feel and then a day and night cycle and then we were also going to add some like daily you know
+   life stuff and you're going to be able to go to the garage and customize your car and during the day I wanted to have
+   stuff like delivery missions and stuff to give it sort of like a Crazy Taxi feel so it would go between like Mario
+   Kart / Crazy Taxi to a Mario Kart / Need for Speed Carbon type game between the day and night."
+   So: map near 2 km (4032 m dropped); a first small piece first (garage, a knot of city roads with 3-4 races, day jobs,
+   one downhill run), which the owner has still to approve. Marco: forks, hairpins, mountain road, crests and jumps,
+   retaining walls, then stop and push.
+
+   **CORRECTED BY THE OWNER (to Dale, 18:49 UTC, verbatim):** "But what I was going to say is when I was saying about the
+   size I wasn't necessarily talking about the size of the world map I was talking about the scope of the game. I don't
+   want to expand the scope of the game Beyond what we need to build just a really cool basic game like we are trying to
+   build. But the map size being bigger isn't necessarily a bad thing as long as it's fun to drive around. I also don't
+   want the tracks to be a total limiter like I'm thinking in the game you can easily drive off road so even the space in
+   between the tracks will a lot of the time be drivable unless there's like buildings or something that you can't get
+   through or mountains or whatever but you'll be able to drive off the track as well. So basically the size of the map
+   is the size of the space the player can drive minus you know the objects on the map that the car can't drive through.
+   So like on a mountain race that would be make it even harder or not necessarily harder but more technical because not
+   only do you have to drift around these tight corners but if you hit the railing and it breaks like you could also just
+   fly off the edge and you know explode your car or whatever falling down to lower parts of the track or even make your
+   own shortcuts depending if you have a durable car and you drive off the side of the track and land several hundred
+   feet down but you're driving like a really beefed-out car with lots of armor and stuff then maybe you can survive it
+   so I guess ultimately we're building like a open World sandbox game with all that other stuff as Design Elements like
+   you were talking about"
+   So: maps up to about 3 km (being measured after the lighter land); solid ground everywhere between the roads;
+   breakable guard rails (Doug, after the push). Doug's roads: about a third of the triangles, push 19:45-19:55 UTC.
+   Rex `known-faults` 20:05-20:15, then tries big worlds like a stranger.
+
    **WAITING ON THE OWNER (newest last; take a line out when it is answered):**
    - Sonny's 62 chord and curve sounds, and the 62 grain sounds before them: do both sets sound good? (Both reels and the question are in Sonny's chat.)
+   - Dale's FOURTH map (question in Dale's chat, 19:03 UTC): 2.21 x 2.02 km, 37.4 km of road, 15 races and a derby bowl,
+     sky track, dirt rally, three mountain runs, 31 shortcuts. Is this the one, starting with the first part (city centre
+     with garage, 4 races, 8 day-job stops, and the 3 km Ridge run)?
+   - Chloe's upload of the new realistic clothes (`nonanime-clothes`, tip 05e93b26, tested): the app's safety check in
+     Chloe's session blocked the push at 18:51 UTC and wants the owner's own OK there. Nothing pushed; nobody retries it
+     or goes round it. Not urgent: the clothes are saved in that session.
 
 ## Moves from the owner's GIFs (Eddie, branch everyday-moves, owner 2026-12-28; in this order)
 The owner sends GIFs as inspiration (never in git) and wants "Gifs of each walk cycle as you finish please". Regular adults only; every move goes in the export.

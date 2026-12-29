@@ -45,11 +45,13 @@ RoomModel mergeStreets(RoomModel m) {
   // (Every time's file must have the same streets. The last area's plan
   // is kept: its other times' files follow it.)
   final weighed = streetPlanDesign(d);
-  final key = jsonEncode(weighed.toJson());
+  final json = jsonEncode(weighed.toJson());
+  final g = m.region;
+  final key = g == null ? json : '$json ${g.x0} ${g.z0} ${g.x1} ${g.z1}';
   if (_planned?.$1 != key) {
-    final w = identical(weighed, d) || jsonEncode(d.toJson()) == key
+    final w = identical(weighed, d) || jsonEncode(d.toJson()) == json
         ? m
-        : buildRoomModel(weighed, allLooks: true);
+        : buildRoomModel(weighed, allLooks: true, region: g);
     _planned = (key, planStreets(w, w.root.children));
   }
   final root = m.root;
@@ -68,6 +70,7 @@ RoomModel mergeStreets(RoomModel m) {
     m.textures,
     m.lights,
     items: m.items,
+    region: g,
   );
 }
 
@@ -172,17 +175,21 @@ double _step(double v) =>
 ///
 /// A tile's corners on its edges all stay, so the tiles beside it meet it
 /// corner for corner, and its streets come out the same whether the whole
-/// world was built or only the part it is in.
+/// world was built or only a region round it (big enough to hold every
+/// light that reaches it: four times the farthest one's range). So do
+/// all those of a region itself on its edges and past them.
 StreetPlan planStreets(
   RoomModel m,
   List<RoomPart> parts, {
   Vector3? at,
   double? tile,
 }) {
+  // (By name: a region's parts can come in another order than the whole
+  // world's, and what is taken out goes by the order they are weighed in.)
   final streets = [
     for (final p in parts)
       if (_street(p)) p,
-  ];
+  ]..sort((a, b) => a.name.compareTo(b.name));
   if (streets.isEmpty) return const {};
   return _Merge(streets, parts, m, at ?? Vector3.zero(), tile).run();
 }
@@ -323,13 +330,20 @@ class _Merge {
     }
 
     all.forEach(others);
-    // (And those on a tile's edges: the next tile has them too.)
-    if (tile != null) {
-      for (var v = 0; v < corners; v++) {
-        if ((pos[v * 3].abs() - tile / 2).abs() < 1e-4 ||
-            (pos[v * 3 + 2].abs() - tile / 2).abs() < 1e-4) {
-          held.add(weld[v]);
-        }
+    // (And those on a tile's edges, or on a region's and past them: what
+    // is beside it has them too.)
+    final g = m.region;
+    for (var v = 0; v < corners; v++) {
+      final x = pos[v * 3], z = pos[v * 3 + 2];
+      if (tile != null
+          ? (x.abs() - tile / 2).abs() < 1e-4 ||
+                (z.abs() - tile / 2).abs() < 1e-4
+          : g != null &&
+                (x < g.x0 + 1e-4 ||
+                    x > g.x1 - 1e-4 ||
+                    z < g.z0 + 1e-4 ||
+                    z > g.z1 - 1e-4)) {
+        held.add(weld[v]);
       }
     }
   }

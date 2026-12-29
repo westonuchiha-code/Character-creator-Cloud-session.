@@ -11,6 +11,10 @@ import 'dart:typed_data';
 import 'package:character_kit/facet.dart' show FacetLook;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:room_kit/room_kit.dart';
+import 'package:room_kit/src/street_merge.dart';
+import 'package:room_kit/src/world_cut.dart';
+
+import 'world_area.dart';
 
 /// One mesh of a file: its lists.
 class _Mesh {
@@ -302,6 +306,52 @@ void main() {
       }
     }
   }, timeout: const Timeout(Duration(minutes: 3)));
+
+  test('a tile of a big world has the same streets built whole or by '
+      'itself', () {
+    final d = withTimeOfDay(worldArea(420, 320, block: 130), DayTime.night);
+    final grid = WorldGrid(d.widthM, d.depthM, 48);
+    // (Its streets and their films, cut out of [m] along the grid.)
+    List<RoomPart> of(RoomModel m, int tile) => [
+      for (final p in m.root.children)
+        if (p.mesh != null && p.name.startsWith('street_'))
+          if (cutMesh(p.mesh!, grid)[tile] case final mesh?)
+            RoomPart(
+              p.name,
+              mesh: mesh,
+              material: p.material,
+              position: p.position,
+              extras: p.extras,
+              layer: p.layer,
+            ),
+    ];
+    final whole = buildRoomModel(d, look: FacetLook.clean, allLooks: true);
+    final far = whole.lights.fold(0.0, (f, l) => math.max(f, l.tag.range));
+    var was = 0, now = 0;
+    for (final tile in [6, 7, 12]) {
+      final at = grid.at(tile);
+      final alone = buildRoomModel(
+        d,
+        look: FacetLook.clean,
+        allLooks: true,
+        region: RoomRegion.round(at.x, at.z, 48 + 8 * far),
+      );
+      final a = of(whole, tile), b = of(alone, tile);
+      final x = planStreets(whole, a, at: at, tile: 48);
+      final y = planStreets(alone, b, at: at, tile: 48);
+      expect(x, isNotEmpty);
+      expect(y.keys, x.keys);
+      for (final k in x.keys) {
+        expect(y[k]!.$1, x[k]!.$1, reason: '$k in tile $tile: its corners');
+        expect(y[k]!.$2, x[k]!.$2, reason: '$k in tile $tile: its faces');
+        now += x[k]!.$2.length ~/ 3;
+        was += a.firstWhere((p) => p.name == k).mesh!.triangleCount;
+      }
+    }
+    // ignore: avoid_print
+    print('three tiles of a big world: $was street triangles, now $now');
+    expect(now, lessThan(was * 0.6));
+  }, timeout: const Timeout(Duration(minutes: 4)));
 
   test('the PS1 look keeps its small squares', () {
     final d = townStreetsSample;
