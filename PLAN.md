@@ -1000,8 +1000,16 @@ What exists: ride heights in the Car Creator, Slammed -45 mm, Lowered -20, Stock
    drawn again, bigger; the town-only pieces (storm channel, petrol station...) wait for the new one. (Idea of how
    the map works only: nothing copied from that game.)
 
+   **WORLD TOOL, where it is (18:15 UTC):** the exporter is on main (716a1220). Next up: worlds to 2016 m built a
+   piece at a time (branch world-size, ea36ebf0, joined, room tests running); far tiles, then 4 x 4 far blocks (Fable,
+   branch world-tiles); a 25 km road test, then 4 km a side (world-size). Chunk loading is the owner's own wish, to Dale:
+   "we basically just load the area we're in and the areas we're around ... you won't ever ever actually see it as the
+   player". Marco (branch race-roads): banked curves to 600 m radius, curved sloping tunnels, slip roads and junctions
+   on curves, viaducts. Doug (racing-gaps): lighter roads. Lucy (open-sea): the sea to the horizon.
+
    **WAITING ON THE OWNER (newest last; take a line out when it is answered):**
    - Sonny's 62 chord and curve sounds, and the 62 grain sounds before them: do both sets sound good? (Both reels and the question are in Sonny's chat.)
+   - Dale's NEW map (roads only, 1.9 x 1.7 km, 27 km of road, 15 races): right way and improve it, build it as it is, or not what they want? (The two pictures and the question are in Dale's chat, sent ~18:12 UTC.)
 
 ## Moves from the owner's GIFs (Eddie, branch everyday-moves, owner 2026-12-28; in this order)
 The owner sends GIFs as inspiration (never in git) and wants "Gifs of each walk cycle as you finish please". Regular adults only; every move goes in the export.
