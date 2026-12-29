@@ -24,11 +24,11 @@ import 'package:test_track/src/game/android_pad.dart';
 import 'package:test_track/src/game/drive_page.dart';
 import 'package:test_track/src/game/game_assets.dart';
 import 'package:test_track/src/game/pick_page.dart';
-import 'package:test_track/src/sim/controls.dart';
 import 'package:test_track/src/ui/last_device.dart';
 import 'package:test_track/src/ui/ui_kit.dart';
 
 import '../test/support/exports.dart';
+import '../test/support/driver.dart';
 import 'export_ui.dart';
 import 'shots.dart';
 
@@ -140,13 +140,28 @@ void main() {
           final s = (await tester.runAsync(
             () => session('track_circuit', 'car_retroCoupe'),
           ))!;
-          // A lap and a half, by a driver of its own.
+          // Two laps by a driver of its own, and into a drift on the
+          // third, so everything has something to show.
           final line = s.track!.racingLine;
-          startOn(s, line, 0, 14);
-          final d = along(line, 21, loop: true);
-          CarControls go(double _) => d.drive(s.car);
-          runUntil(s, () => s.laps!.laps >= 1, go, most: 240);
-          run(s, 16, go);
+          startOn(s, line, 0, 10);
+          for (final (lap, speed) in [(1, 12.5), (2, 13.5)]) {
+            final d = along(line, speed, loop: true)..index = 0;
+            runUntil(
+              s,
+              () => s.laps!.laps >= lap,
+              (_) => d.drive(s.car),
+              most: 120,
+            );
+          }
+          final drifts = DriftDriver(line, loop: true, speed: 17)..index = 0;
+          runUntil(
+            s,
+            () => s.car.drift.built > 0.6,
+            (_) => drifts.drive(s.car, frame),
+            most: 40,
+          );
+          expect(s.laps!.laps, 2);
+          expect(s.car.drift.built, greaterThan(0.5));
           await tester.pumpWidget(
             app(
               DrivePage(

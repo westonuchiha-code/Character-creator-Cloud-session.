@@ -11,7 +11,10 @@ laid out and what to connect next).
 The game reads the creators' own exports: four road areas (Town streets,
 Interchange, Road network, Track kit circuit) and the nine stock cars, each
 the .glb its creator exports in its Clean look, each area's skid mark
-pictures, the tyre smoke (flipbooks and racing rigs), and a `manifest.json` listing them. They are written by the
+pictures, the tyre smoke (flipbooks and racing rigs), the screens' pieces
+(one racing HUD style, one Game UI theme's windows, buttons, icons and
+button prompts, two fonts; 283 files, 0.65 MB in `ui/`), and a
+`manifest.json` listing them. They are written by the
 creators' exporters into `assets/exports`, which is gitignored: exports are
 never committed.
 
@@ -23,6 +26,12 @@ creators change (about 35 s; about 50 MB: each area 4-12 MB, each car
 1.3-1.8 MB). `--dart-define=OUT=<folder>` writes somewhere else. The tests
 write the files themselves when they are missing; the APK workflow
 (`.github/workflows/test_track.yml`) runs it before building.
+
+The look of every screen is one setting, `uiLook` in
+`lib/src/exports/ui_look.dart` (now the Mobile Arcade racing HUD with the
+Neon Arcade theme). After changing it write only its files again (a second):
+
+    flutter test tool/export_ui_test.dart
 
 ### The big world
 
@@ -70,6 +79,10 @@ the same way.
   ordinary driving.
 - Back on the road: one button; over the edge of an area it happens by
   itself.
+- On screen: speed, the push a drift builds, and on a track the lap, its
+  time, the best and last laps and a map. The picker shows the picked car
+  turning; the menus show the buttons of whatever was used last (controller
+  or keyboard).
 - The race track has a lap timer: the clock starts at the first crossing
   of the line; a lap counts only all the way round.
 - Look: the clean one (full resolution, smooth textures), engine3d's GPU
@@ -95,6 +108,13 @@ picks, the right one goes back; in the picker Start drives. The touch
 buttons hide while a controller is used and come back on a touch.
 
 ## Tools
+
+    flutter test tool/ui_shot_test.dart --enable-impeller --enable-flutter-gpu \
+      --dart-define=OUT=<folder> [--dart-define=LOOKS=neon,retro:candy]
+
+Pictures of the drive screen, the pause menu and the picker on the Retroid, a
+phone and a big screen, in the game's look or any others.
+
 
     flutter test tool/shot_test.dart --enable-impeller --enable-flutter-gpu \
       --dart-define=OUT=<folder> [--dart-define=SHEETS=drift,jump]

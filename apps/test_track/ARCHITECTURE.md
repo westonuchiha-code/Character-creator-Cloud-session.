@@ -16,6 +16,9 @@ creator, never patched here.
         car_export.dart     a car's .glb -> CarSpec (gameData + wheel nodes)
         effects_export.dart an effect's flipbook, a racing rig
         asset_catalog.dart  the manifest: which areas, cars and effects
+        ui_look.dart        THE LOOK: which racing HUD style, Game UI theme
+                            and fonts every screen wears (one setting)
+        ui_export.dart      the interface pieces' files, typed
         world_files.dart    a big world's map file, a time's small file
         world_source.dart   where a world's files are read from; WHICH
                             tiled worlds the game offers (`tiledWorlds`)
@@ -52,6 +55,12 @@ creator, never patched here.
           tile_view.dart        a prepared file as nodes
           picture_cache.dart    the shared pictures, counted
           warmer.dart           meshes to the graphics card, a few a frame
+      ui/         the screens' look, from the exported pieces (see below)
+        ui_kit.dart         the pieces and fonts with their pictures
+        kit_widgets.dart    windows, buttons, words, icons, prompts
+        hud_layout.dart     where the racing HUD's pieces go (no drawing)
+        hud_view.dart       the racing HUD, each piece filled and drawn
+        last_device.dart    controller, keyboard or touch: used last
       game/       the game itself
         game_assets.dart    the files from the asset bundle
         drive_place.dart    where a drive is: an area, or the world
@@ -66,11 +75,12 @@ creator, never patched here.
         drive_page.dart     the driving screen
         touch_controls.dart the steering pad and pedals
         pick_page.dart      picking a car and an area
+        car_stage.dart      the picked car turning on that page
     tool/         export_assets*.dart (writes assets/exports), shot_test
                   (review pictures), feel_test (the feel in numbers),
                   frame_time_test and bench_main (speed);
                   standin_world*.dart (writes the STAND-IN world, see
-                  below), world_bench_main and world_frame_time_test
+                  below), ui_shot_test (pictures of the screens), world_bench_main and world_frame_time_test
                   (the world's speed)
     test/         sim_test, world_read_test, world_drive_test, perf_test,
                   game_test, input_test, lap_timer_test, widget_test
@@ -227,6 +237,43 @@ Nothing of these is built; this is where each plugs in.
 - **Upgrades**: a changed `CarSpec` (power, weight, tyres) or a per-car
   `DrivingTuning`.
 
+## The screens
+
+Every window, button, icon, button prompt, letter and dial is a piece of the
+creators' (EXPORTS.md: Game UI, Racing HUD, Fonts). `tool/export_ui.dart`
+writes the ones the look needs into `assets/exports/ui`; `UiKit.load` reads
+them once (`GameAssets.ui`). Nothing the files carry is written in the code.
+
+**Changing the look** is `uiLook` in `lib/src/exports/ui_look.dart`, then
+`flutter test tool/export_ui_test.dart`: any of the ten racing HUD styles
+with any of the six themes.
+
+**The racing HUD.** `hudPlan` takes the style's own `layout` and leaves out
+what the game does not know (`hudKindsKnown`): the driving has no gears or
+revs, so a rev gauge becomes the style's speed gauge in its place; there are
+no rivals yet, so no race position. What is left closes up into its corner.
+The style's boost meter shows the push a drift builds (`Drift.built`) and,
+burning, what is left of it. The best lap and the last one go under the time
+when the style has no place for them. Without a track there are only speed
+and boost. `layOutHud` puts the pieces where the style means them; a corner
+moves together, by the least it can, off the touch controls and buttons
+(found by their keys each time the page is laid out, wherever they are
+drawn). On a small screen the pieces are up to 1.45 times the style's size.
+
+To show something new: a field in `HudValues`, its kind in `hudKindsKnown`,
+a case in `hudPlan`, in `HudPieceViewState._state` (what it shows, no finer
+than can be seen: the piece is drawn again only when that changes) and in
+the painter.
+
+**The menus** are laid out in the pieces' dots; a dot is a whole number of
+pixels and the screen's shorter side about 390 of them. `KitButton`: the
+green one has the focus, the framed one with its lamp lit is picked.
+`KitPrompt` shows the button of the device used last, a controller's face
+buttons by their place.
+
+**The car on the picker** is the view the drive would load; the drive takes
+it over (`CarOnShow.take`), so it is loaded once.
+
 ## Controllers
 
 Off Android `PadReader` reads pad_input's sources every frame while driving;
@@ -248,7 +295,10 @@ half as fast again; is put back on a road from anywhere; and the cars are
 shown to differ. `game_test` runs the whole session: everything the files
 show is drawn, wheels and lamps work, the camera stays out of walls and
 ground, marks are unbroken, laps count. `test/perf_test.dart` prints the
-speed numbers.
+speed numbers. `ui_test` reads every interface file back, lays all ten
+racing HUD styles out on three screens with and without the touch controls
+(nothing over anything, nothing off the screen), counts what is drawn again,
+and walks the menus with a controller.
 
 ## The big world
 
