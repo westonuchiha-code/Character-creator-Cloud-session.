@@ -9,7 +9,7 @@ another session's job, or they have probably made it already, don't make it agai
 | Chloe | Clothes for the realistic characters |
 | Kurt | Cloth: skirts, coats, how clothes move, kneeling |
 | Eddie | Everyday moves and animation glitches |
-| Walter | Old people: how they look and move |
+| Walter | Old people: how they look and move; now platformer moves |
 | Penny | Poses from photos; bird and snake moves |
 | Gunner | Guns, shooting effects, the ape boss |
 | Iris | JRPG items, doors, skin marks |

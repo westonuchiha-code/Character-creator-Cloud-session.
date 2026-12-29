@@ -1117,3 +1117,5 @@ The owner sends GIFs as inspiration (never in git) and wants "Gifs of each walk 
    **WAITING ON THE OWNER (one at a time when here):** (a) Chloe's push, a yes in Chloe's own chat; (b) Sonny's 124 new sounds; (c) Doug's lamp shadows on wet streets; (d) Lucy's sea picture.
 
    **Wizard game, the owner on Willa's first route picture (2026-12-29, ~19:36 UTC):** not the plan (side-on, "reminds me of Kirby 64"; keep as concept art, maybe a later game): "it's a 3D platformer like a full 3d". Screenshots of the PS1 game are coming in Willa's chat. **Owner is out for a few hours (~19:32 UTC):** "hopefully seeing some significant progress on both of the demos and maybe seeing some improvements in the character creator."
+
+   **Platformer moves (2026-12-29, ~19:45 UTC), Walter, branch `platformer-moves`:** the gap the wizard game would run into: double jump, wall slide and kick, long jump, teeter, crouch walk, crawl, swimming, skid, hard landing, glide hang, ground pound; every body. Wizard clothes (robes, hats, uniforms) wait for the owner's pictures: ask when Willa's plan needs them.
