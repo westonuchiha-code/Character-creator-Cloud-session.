@@ -1258,7 +1258,7 @@ class WorldStreamer {
         final s = (m.group == 0 || m.group == lights) && seen(m.box);
         m.node.visible = s;
         if (!s) continue;
-        triangles += m.prepared.mesh.triangleCount;
+        triangles += m.triangles;
         if (m.clear) {
           // (How far its box is from the eye.)
           final b = m.box;
@@ -1299,7 +1299,7 @@ class WorldStreamer {
       v.root.visible = v.shown;
       for (final m in v.meshes) {
         m.node.visible = m.group == 0 || m.group == lights;
-        triangles += m.prepared.mesh.triangleCount;
+        triangles += m.triangles;
       }
     }
     // The see-through pieces: the nearest, up to the budget.
@@ -1307,7 +1307,7 @@ class WorldStreamer {
     if (clear.isNotEmpty) {
       clear.sort((a, b) => a.toEye.compareTo(b.toEye));
       for (final m in clear) {
-        final n = m.prepared.mesh.triangleCount;
+        final n = m.triangles;
         if (seeThrough > 0 && seeThrough + n > _clearNow) {
           m.node.visible = false;
           triangles -= n;

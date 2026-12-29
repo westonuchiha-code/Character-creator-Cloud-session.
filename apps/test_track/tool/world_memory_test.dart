@@ -119,6 +119,9 @@ void main() {
       image.dispose();
       picture.dispose();
       frames++;
+      // (As the app's frames do: pictures let go are disposed of some
+      // frames later, and in the test runner no frame comes by itself.)
+      ImageReleaser.instance.frame();
       if (r.stats.drawCalls > draws) {
         draws = r.stats.drawCalls;
         // What is see-through in this view, by material.
@@ -161,7 +164,9 @@ void main() {
       print(
         'leg ${leg + 1}: $frames frames so far, ${rss.last} MB in use, '
         '${allocated.last} MB from the allocator; ${s.measure()}; '
-        '${s.stats.loads} loads, ${s.stats.drops} drops',
+        '${s.stats.loads} loads, ${s.stats.drops} drops; '
+        '${ImageReleaser.instance.pending} pictures let go and waiting to '
+        'be disposed of (${ImageReleaser.instance.bytes >> 20} MB)',
       );
     }
     // ignore: avoid_print

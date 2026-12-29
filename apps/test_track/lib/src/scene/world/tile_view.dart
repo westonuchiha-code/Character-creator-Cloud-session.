@@ -16,8 +16,13 @@ import 'tile_prepare.dart';
 
 /// One mesh of a tile.
 class TileMesh {
-  TileMesh(this.prepared, this.node, this.ids, this.group, this.box);
-  final PreparedMesh prepared;
+  TileMesh(PreparedMesh prepared, this.node, this.ids, this.group, this.box)
+    : triangles = prepared.mesh.triangleCount;
+
+  /// (The mesh it came with is not kept: once its colours have been
+  /// mixed again the node has a new one, and the first would stay on
+  /// the graphics card beside it for as long as the tile is here.)
+  final int triangles;
   final Node node;
 
   /// Each vertex's place in a colour table (null: never recoloured).

@@ -269,7 +269,7 @@ void main() {
     for (final c in s.held) {
       for (final mesh in c.full?.meshes ?? const <TileMesh>[]) {
         expect(
-          mesh.prepared.mesh.vertexCount,
+          mesh.node.mesh!.vertexCount,
           lessThanOrEqualTo(s.budgets.meshVertices + 3),
         );
       }
@@ -718,7 +718,7 @@ void main() {
         // (Its meshes are in the tile's own space: no big numbers in
         // what the graphics card gets.)
         for (final m in view.meshes) {
-          for (final p in m.prepared.mesh.positions) {
+          for (final p in m.node.mesh!.positions) {
             expect(p.abs(), lessThan(120));
           }
         }
