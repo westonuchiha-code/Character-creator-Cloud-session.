@@ -2695,6 +2695,13 @@ Categories: **Room, Terrain, Openings, Objects, Buildings, Surroundings, Place, 
   middle. It springs as low as it can while 2.3 m, the decks' headroom
   and the long walls' doors and windows stay clear; a thing on a long
   wall must fit under where it springs.
+- **Light** (Surfaces, any indoor room), all in percent of what it was:
+  - **Room light** (10 to 100%): the light the room has without its lamps.
+    At 100% the floor is already fully lit and lamps hardly show; turn it
+    down and they make pools of light.
+  - **Lamp brightness** (10 to 300%) and **Lamp reach** (30 to 300%):
+    every lamp in the room. In a small room, less reach keeps the light
+    round each lamp instead of washing over every wall.
 - **Wall details** (Surfaces, any indoor room):
   - **One wall different**: Back, Left, Right or Front in a finish of its
     own (**That wall**); in an L- or T-shaped room, every wall that faces

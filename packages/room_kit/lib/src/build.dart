@@ -421,8 +421,9 @@ RoomModel _builtModel(
     d.name,
     extras: {
       'room': d.name,
-      // (Outdoors: the light under its sky, dimmer and cooler at dusk.)
-      if (d.outdoor)
+      // (Outdoors: the light under its sky, dimmer and cooler at dusk;
+      // indoors: a room's own that is not the plain daylight.)
+      if (d.outdoor || d.lamps.daylight != 1)
         'light': {
           'ambient': colourHex(ambient),
           'sun': colourHex(sun),
@@ -573,7 +574,7 @@ RoomModel _builtModel(
           rot,
           Vector3.all(1),
         ).transformed3(Vector3(l.x, l.y, l.z)),
-        l,
+        l.inRoom(d.lamps),
         on: o.flag('on'),
       ),
     );
@@ -591,10 +592,26 @@ RoomModel _builtModel(
     if (item != null) items[o.id] = item;
     final part =
         (item != null
-              ? roomItemPart(o, t, item)
+              ? roomItemPart(
+                  o,
+                  t,
+                  item,
+                  shade: d.outdoor || d.lamps.daylight == 1
+                      ? null
+                      : colourFromHex(thingLightJson(d)['multiply']),
+                )
               : _object(t, o, doors: doors, allLooks: allLooks))
           ..position.setValues(x, y, z)
           ..rotation.setFrom(rot);
+    // (Its lamp as it is in this room, for a game that lights it.)
+    if (t.tags.light case final l? when d.lamps != RoomLamps.standard) {
+      if (part.extras['logic'] case final Map logic) {
+        part.extras['logic'] = {
+          ...logic.cast<String, Object?>(),
+          'light': l.inRoom(d.lamps).toJson(),
+        };
+      }
+    }
     final wall = t.mount == RoomMount.wall
         ? fullWalls[wallRunOfObject(d, o)?.name]
         : null;

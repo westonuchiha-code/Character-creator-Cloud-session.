@@ -957,6 +957,7 @@ class RoomDesign {
     this.crumbled = false,
     this.vaulted = false,
     this.trim = WallTrim.none,
+    this.lamps = RoomLamps.standard,
     this.snow = 0,
     this.wet = 0,
     this.backdrop = AreaBackdrop.none,
@@ -1130,6 +1131,10 @@ class RoomDesign {
   /// Its walls' second finish and mouldings ([WallTrim]). Indoor rooms
   /// only.
   final WallTrim trim;
+
+  /// How bright its lamps are, how far they reach and how much light it
+  /// has of its own ([RoomLamps]). Indoor rooms only.
+  final RoomLamps lamps;
 
   /// Snow lying over the whole area (outdoors; 0: none, up to 1: deep):
   /// it settles on whatever faces up (roofs, ledges, sills, fences,
@@ -1374,6 +1379,7 @@ class RoomDesign {
     bool? crumbled,
     bool? vaulted,
     WallTrim? trim,
+    RoomLamps? lamps,
     double? snow,
     double? wet,
     AreaBackdrop? backdrop,
@@ -1415,6 +1421,7 @@ class RoomDesign {
       crumbled: crumbled ?? this.crumbled,
       vaulted: vaulted ?? this.vaulted,
       trim: trim ?? this.trim,
+      lamps: lamps ?? this.lamps,
       snow: snow ?? this.snow,
       wet: wet ?? this.wet,
       backdrop: backdrop ?? this.backdrop,
@@ -1562,6 +1569,7 @@ class RoomDesign {
     if (crumbled && !outdoor) 'crumbled': true,
     if (vaulted && !outdoor) 'vaulted': true,
     if (!trim.plain && !outdoor) 'wallTrim': trim.toJson(),
+    if (lamps != RoomLamps.standard && !outdoor) 'lamps': lamps.toJson(),
     if (snowy) 'snow': snow,
     if (outdoor && wet > 0) 'wet': wet,
     if (outdoor && backdrop != AreaBackdrop.none) 'backdrop': backdrop.name,
@@ -1684,6 +1692,7 @@ class RoomDesign {
       crumbled: !outdoor && j['crumbled'] == true,
       vaulted: !outdoor && j['vaulted'] == true,
       trim: outdoor ? WallTrim.none : WallTrim.fromJson(j['wallTrim']),
+      lamps: outdoor ? RoomLamps.standard : RoomLamps.fromJson(j['lamps']),
       snow: outdoor ? (numOf(j['snow'])?.toDouble() ?? 0).clamp(0.0, 1.0) : 0,
       wet: outdoor ? (numOf(j['wet'])?.toDouble() ?? 0).clamp(0.0, 1.0) : 0,
       backdrop: outdoor
@@ -1734,6 +1743,7 @@ class RoomDesign {
       other.crumbled == crumbled &&
       other.vaulted == vaulted &&
       other.trim == trim &&
+      other.lamps == lamps &&
       other.snow == snow &&
       other.wet == wet &&
       other.backdrop == backdrop &&
@@ -1777,6 +1787,7 @@ class RoomDesign {
       crumbled,
       vaulted,
       trim,
+      lamps,
       snow,
       wet,
       backdrop,
@@ -1836,6 +1847,68 @@ class WallRun {
     'from': from,
     'to': to,
   };
+}
+
+/// An indoor room's light: how bright its lamps are and how far they
+/// reach (times what each lamp has of its own), and how much light the
+/// room has without them (1: soft daylight, the floor already fully
+/// lit; less: darker, so the lamps' pools show). [standard]: as every
+/// room was.
+class RoomLamps {
+  const RoomLamps({this.brightness = 1, this.reach = 1, this.daylight = 1});
+  static const standard = RoomLamps();
+  final double brightness, reach, daylight;
+
+  static const minBrightness = 0.1, maxBrightness = 3.0;
+  static const minReach = 0.3, maxReach = 3.0;
+  static const minDaylight = 0.1, maxDaylight = 1.0;
+  static const brightnessStep = 0.1, reachStep = 0.1, daylightStep = 0.05;
+
+  static double _on(double v, double low, double high, double step) {
+    final n = (1 / step).round();
+    return (v.clamp(low, high) * n).round() / n;
+  }
+
+  RoomLamps copyWith({double? brightness, double? reach, double? daylight}) =>
+      RoomLamps(
+        brightness: _on(
+          brightness ?? this.brightness,
+          minBrightness,
+          maxBrightness,
+          brightnessStep,
+        ),
+        reach: _on(reach ?? this.reach, minReach, maxReach, reachStep),
+        daylight: _on(
+          daylight ?? this.daylight,
+          minDaylight,
+          maxDaylight,
+          daylightStep,
+        ),
+      );
+
+  Map<String, Object?> toJson() => {
+    if (brightness != 1) 'brightness': brightness,
+    if (reach != 1) 'reach': reach,
+    if (daylight != 1) 'daylight': daylight,
+  };
+
+  static RoomLamps fromJson(Object? j) => j is! Map
+      ? standard
+      : standard.copyWith(
+          brightness: numOf(j['brightness'])?.toDouble(),
+          reach: numOf(j['reach'])?.toDouble(),
+          daylight: numOf(j['daylight'])?.toDouble(),
+        );
+
+  @override
+  bool operator ==(Object other) =>
+      other is RoomLamps &&
+      other.brightness == brightness &&
+      other.reach == reach &&
+      other.daylight == daylight;
+
+  @override
+  int get hashCode => Object.hash(brightness, reach, daylight);
 }
 
 /// An indoor room's dressed walls: one side in a finish of its own, a

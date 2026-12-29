@@ -31,6 +31,7 @@ void main() => walkRooms(
     repairRoom(
       const RoomDesign(
         name: 'Wall details',
+        lamps: RoomLamps(daylight: 0.5, brightness: 1.5, reach: 0.6),
         trim: WallTrim(
           wall: RoomWall.back,
           wallFinish: 'brick',

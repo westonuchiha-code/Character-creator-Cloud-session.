@@ -624,10 +624,11 @@ class RoomStageState extends State<RoomStage>
         if (d.outdoor) {
           roomSkyOn(_scene, d);
         } else {
+          final (ambient, sun) = outdoorLight(d);
           _scene
             ..sky = 0x00000000
-            ..ambient = roomAmbient
-            ..sunColor = roomSunColour
+            ..ambient = ambient
+            ..sunColor = sun
             ..skyHorizon = null
             ..skyGlow = null
             ..fogColor = fog;

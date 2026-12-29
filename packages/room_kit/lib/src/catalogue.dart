@@ -50,7 +50,7 @@ import 'office_objects.dart';
 import 'town_objects.dart';
 import 'street_objects.dart';
 import 'decal_objects.dart';
-import 'design.dart' show PlacedObject;
+import 'design.dart' show PlacedObject, RoomLamps;
 import 'garage_objects.dart';
 import 'handheld_objects.dart';
 import 'kitchen_objects.dart';
@@ -334,6 +334,19 @@ class LightTag {
   });
   final double x, y, z, range, power, beam;
   final int colour;
+
+  /// It in a room whose lamps are [lamps].
+  LightTag inRoom(RoomLamps lamps) => lamps.brightness == 1 && lamps.reach == 1
+      ? this
+      : LightTag(
+          x,
+          y,
+          z,
+          colour: colour,
+          range: range * lamps.reach,
+          power: power * lamps.brightness,
+          beam: beam,
+        );
 
   /// How much stronger a beamed light is inside its beam than the same
   /// light shining all round.

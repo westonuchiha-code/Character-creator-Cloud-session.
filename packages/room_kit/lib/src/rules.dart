@@ -938,6 +938,9 @@ RoomDesign repairRoom(RoomDesign d) {
   if (out.outdoor && out.crumbled) out = out.copyWith(crumbled: false);
   if (out.outdoor && out.vaulted) out = out.copyWith(vaulted: false);
   if (out.outdoor && !out.trim.plain) out = out.copyWith(trim: WallTrim.none);
+  if (out.outdoor && out.lamps != RoomLamps.standard) {
+    out = out.copyWith(lamps: RoomLamps.standard);
+  }
   // (Lakes and rivers: on an outdoor terrain only, inside the area.)
   final waters = _waters(out, d.waters);
   if (!_sameWaters(waters, out.waters)) out = out.copyWith(waters: waters);

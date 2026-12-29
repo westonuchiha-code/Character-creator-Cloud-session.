@@ -424,7 +424,7 @@ List<PageRow> _roomRows(RoomCtx ctx) {
         d.ceiling,
         (id) => d.copyWith(ceiling: id),
       ),
-    if (!d.outdoor) ..._wallTrimRows(ctx),
+    if (!d.outdoor) ...[..._lampRows(ctx), ..._wallTrimRows(ctx)],
     // (Wall styles for any room: a cave's rock, a ruin's broken tops.)
     if (!d.outdoor) ...[
       SwitchRow(
@@ -2902,6 +2902,65 @@ List<PageRow> _tallRows(
           picture: () => GlassPicture(o.glassPattern, id, s.tall!),
         ),
     ], id: 'tint:${o.id}'),
+  ];
+}
+
+/// A room's lamps and its own light ([RoomLamps]).
+List<PageRow> _lampRows(RoomCtx ctx) {
+  final d = ctx.d, l = d.lamps;
+  String percent(double v) => '${(v * 100).round()}%';
+  NumberRow row(
+    String label,
+    String id,
+    double value,
+    double min,
+    double max,
+    double step,
+    RoomLamps Function(double v) apply,
+    String help,
+  ) => NumberRow(
+    label,
+    id: id,
+    value: value,
+    min: min,
+    max: max,
+    steps: ((max - min) / step).round(),
+    format: percent,
+    help: help,
+    onChanged: (v) => ctx.set(d.copyWith(lamps: apply(v))),
+  );
+  return [
+    HeadingRow('Light'),
+    row(
+      'Room light',
+      'daylight',
+      l.daylight,
+      RoomLamps.minDaylight,
+      RoomLamps.maxDaylight,
+      RoomLamps.daylightStep,
+      (v) => l.copyWith(daylight: v),
+      'The light it has without its lamps: turn it down so they show',
+    ),
+    row(
+      'Lamp brightness',
+      'lampBrightness',
+      l.brightness,
+      RoomLamps.minBrightness,
+      RoomLamps.maxBrightness,
+      RoomLamps.brightnessStep,
+      (v) => l.copyWith(brightness: v),
+      'Every lamp in the room',
+    ),
+    row(
+      'Lamp reach',
+      'lampReach',
+      l.reach,
+      RoomLamps.minReach,
+      RoomLamps.maxReach,
+      RoomLamps.reachStep,
+      (v) => l.copyWith(reach: v),
+      'How far every lamp lights: less keeps a small room in pools',
+    ),
   ];
 }
 
