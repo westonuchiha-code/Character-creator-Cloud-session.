@@ -347,7 +347,13 @@ void main() {
         final shut = p.picture(_rest), grin = p.picture(_grin);
         final gritted = p.picture(_gritted), open = p.picture(_open);
         expect({shut, grin, gritted, open}.length, 4, reason: why);
-        expect(shut, isNot(plain.picture(_rest)), reason: why);
+        // Shut, a mouth shows no teeth: it is the face's own, byte for
+        // byte. An orc's has its tusks.
+        expect(
+          _same(shut, plain.picture(_rest)),
+          teeth != RTeeth.orc,
+          reason: why,
+        );
         final tooth = teeth == RTeeth.robot ? _steel : _bone;
         // Its teeth show wherever a mouth shows teeth, and are the
         // painted ones: bone tusks and fangs, or steel.
@@ -363,12 +369,17 @@ void main() {
               reason: '$why $name',
             );
           }
-          // (Shut, a mouth shows none, but an orc's: its tusks stand
-          // over the upper lip.)
+          // (Shut, an orc's tusks stand up from between its lips, big
+          // enough to be told: more of them than the plain face has
+          // of anything so light there.)
           if (teeth == RTeeth.orc) {
-            expect(_count(shut, 56, 108, 104, 120, _bone), greaterThan(5));
-          } else {
-            expect(_in(_mouth, shut, tooth), lessThan(3), reason: why);
+            expect(
+              _count(shut, 56, 104, 104, 123, _bone),
+              greaterThan(
+                _count(plain.picture(_rest), 56, 104, 104, 123, _bone) + 30,
+              ),
+              reason: why,
+            );
           }
         }
         if (teeth == RTeeth.robot) {
@@ -380,40 +391,68 @@ void main() {
         if (teeth == RTeeth.orc) {
           final own = plain.picture(_rest);
           var lighter = 0;
-          for (var y = 108; y < 120; y++) {
+          for (var y = 104; y < 123; y++) {
             for (var x = 56; x < 104; x++) {
               final o = (y * _n + x) * 4;
               if (shut[o + 1] > own[o + 1] + 12) lighter++;
             }
           }
-          expect(lighter, greaterThan(5), reason: why);
+          expect(lighter, greaterThan(30), reason: why);
         }
         if (teeth == RTeeth.serpent) {
           expect(_in(_mouth, open, _tongue), greaterThan(3), reason: why);
         }
-        // Every mouth the face system can ask for is one of the four
-        // painted ones (shut, grin, gritted, open), and nothing of it
-        // is outside the mouth's own part of the face.
-        final four = [shut, grin, gritted, open];
+        // Every mouth the face system can ask for is one of the three
+        // painted ones (grin, gritted, open) or, shut, the face's own
+        // as it is held then (a smile, a frown, a kiss: byte for byte
+        // the plain face's; an orc's with its tusks, and nothing else
+        // other), and nothing of it is outside the mouth's own part of
+        // the face.
+        final three = [grin, gritted, open];
+        int which(RFaceParts parts) {
+          final px = p.picture(parts), own = plain.picture(parts);
+          final painted = three.indexWhere((f) => _same(f, px));
+          if (painted >= 0) return painted;
+          if (teeth != RTeeth.orc) {
+            expect(_same(px, own), isTrue, reason: '$why ${parts.key}');
+            return 3;
+          }
+          var tusks = 0;
+          for (var k = 0; k < _n * _n; k++) {
+            if (px[k * 4] == own[k * 4] &&
+                px[k * 4 + 1] == own[k * 4 + 1] &&
+                px[k * 4 + 2] == own[k * 4 + 2]) {
+              continue;
+            }
+            final x = k % _n, y = k ~/ _n;
+            expect(
+              x >= 56 && x < 104 && y >= 104 && y < 124,
+              isTrue,
+              reason: '$why ${parts.key} at $x $y',
+            );
+            tusks++;
+          }
+          expect(tusks, greaterThan(30), reason: '$why ${parts.key}');
+          return 3;
+        }
+
         var seen = <int>{};
         for (final m in MouthShape.values) {
           final parts = RFaceParts.of(FaceState(mouth: m, mouthOpen: 0.5));
-          final px = p.picture(
-            RFaceParts(mouthSet: parts.mouthSet, mouth: parts.mouth),
+          seen.add(
+            which(RFaceParts(mouthSet: parts.mouthSet, mouth: parts.mouth)),
           );
-          final which = four.indexWhere((f) => _same(f, px));
-          expect(which, isNot(-1), reason: '$why ${m.name}');
-          seen.add(which);
         }
         expect(seen.length, 4, reason: why);
         for (final set in [RMouthSet.mouths, RMouthSet.en, RMouthSet.ja]) {
           seen = <int>{};
+          final shuts = <int>{};
           for (var i = 0; i < 16; i++) {
             final parts = RFaceParts(mouthSet: set, mouth: i);
             final px = p.picture(parts), own = plain.picture(parts);
-            final which = four.indexWhere((f) => _same(f, px));
-            expect(which, isNot(-1), reason: '$why ${set.name} $i');
-            seen.add(which);
+            final w = which(parts);
+            seen.add(w);
+            if (w == 3) shuts.add(Object.hashAll(px));
             for (var k = 0; k < _n * _n; k++) {
               final x = k % _n, y = k ~/ _n;
               if (x >= 48 && x < 112 && y >= 104 && y < 144) continue;
@@ -422,6 +461,9 @@ void main() {
           }
           // (Speech is told by all four: the mouth moves.)
           expect(seen.length, 4, reason: '$why ${set.name}');
+          // (And the shut ones keep their own shapes: not one mouth for
+          // all of them.)
+          expect(shuts.length, greaterThan(1), reason: '$why ${set.name}');
         }
         // Halfway to an open mouth is that mouth half open: less of
         // the face is other than with the mouth shut.
@@ -663,7 +705,12 @@ void main() {
             k ~/ _n < 100 ? eyes++ : mouth++;
           }
           expect(eyes, greaterThan(200), reason: '$why $name');
-          expect(mouth, greaterThan(20), reason: '$why $name');
+          // (Shut, the mouth is the face's own.)
+          if (name == 'face_neutral') {
+            expect(mouth, 0, reason: '$why $name');
+          } else if (name.startsWith('mouth_')) {
+            expect(mouth, greaterThan(20), reason: '$why $name');
+          }
         }
       });
       // The teeth in the file's open mouth.
@@ -732,8 +779,8 @@ void main() {
         expect(count(g, name, mark), greaterThan(3), reason: '$iris $name');
       }
       expect(count(g, 'face_blink', mark), 0, reason: '$iris');
-      // Its mouths are the painted ones (shut too: the painted lips),
-      // not the face's own.
+      // Its open mouths are the painted ones, not the face's own; shut,
+      // its mouth is the face's own.
       for (final name in ['face_neutral', 'mouth_shout', 'mouth_grin']) {
         final (px, side) = g.face(name);
         final (own, _) = ownMouth.face(name);
@@ -743,7 +790,11 @@ void main() {
             mouth++;
           }
         }
-        expect(mouth, greaterThan(20), reason: '$iris $name');
+        if (name == 'face_neutral') {
+          expect(mouth, 0, reason: '$iris $name');
+        } else {
+          expect(mouth, greaterThan(20), reason: '$iris $name');
+        }
       }
     }
   }, timeout: const Timeout(Duration(minutes: 15)));

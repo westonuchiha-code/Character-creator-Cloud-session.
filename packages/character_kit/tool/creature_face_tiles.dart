@@ -433,6 +433,27 @@ void _down(
   }
 }
 
+// A gritted mouth at ([tx], [ty]) of [p] with more between its lips,
+// its teeth and the dark round them: the teeth lighter, the dark
+// darker, the lips a little deeper (on a pale face the three were
+// near one tone).
+void _bolder(_Pic p, _Pic what, int tx, int ty) {
+  for (var y = 0; y < mouthH; y++) {
+    for (var x = 0; x < mouthW; x++) {
+      final o = ((ty + y) * p.w + tx + x) * 4;
+      if (p.px[o + 3] <= 0) continue;
+      final lip = what.px[o];
+      final l = _lum(p.px[o], p.px[o + 1], p.px[o + 2]);
+      // (Of what is not lip: the light go up, the dark down.)
+      final k = l > 0.42 ? 1.2 : 0.5 + 0.5 * _smooth(0.1, 0.42, l);
+      final by = lip * 0.78 + (1 - lip) * k;
+      for (var c = 0; c < 3; c++) {
+        p.px[o + c] = (p.px[o + c] * by).clamp(0.0, 1.0);
+      }
+    }
+  }
+}
+
 // The part [w] x [h] at ([tx], [ty]) of [p] made crisper by [much]
 // where [what] has no skin or lip (0): each texel further from the
 // mean of the ones round it.
@@ -550,7 +571,7 @@ void main(List<String> args) {
   // The mouths, in the order of the teeth's names: vampire, shark,
   // serpent, orc, steel; a man's, then a woman's (her lips fuller, as
   // her own are).
-  final mouths = _Pic(mouthW * 4, mouthH * 10);
+  final mouths = _Pic(mouthW * 5, mouthH * 10);
   final mouthsWhat = _Pic(mouths.w, mouths.h);
   final from = [
     (mouths1In, 0, true),
@@ -579,6 +600,38 @@ void main(List<String> args) {
         _down(what, mouthsWhat, tx, ty, mouthW, mouthH, at);
         // (The teeth crisp, the lips as they are.)
         _crisp(mouths, mouthsWhat, tx, ty, mouthW, mouthH, 0.7);
+        if (kind == 3 && c == 2) _bolder(mouths, mouthsWhat, tx, ty);
+      }
+      // The orc's tusks alone (a fifth picture): they stand up from
+      // between a face's own shut lips. Bigger than painted, to be
+      // told as tusks from where a game is played.
+      if (kind == 3 && c == 0) {
+        final tusks = _Pic(sq.w, sq.h), none = _Pic(sq.w, sq.h);
+        // (Where the painted tusks stand on the painted lip.)
+        const foot = 94.0;
+        for (var i = 0; i < sq.w * sq.h; i++) {
+          for (var k = 0; k < 3; k++) {
+            tusks.px[i * 4 + k] = sq.px[i * 4 + k];
+          }
+          // (Nothing but the tusks: no light speck of the lips.)
+          final a = i ~/ sq.w > foot + 2
+              ? 0.0
+              : sq.px[i * 4 + 3] * _smooth(0.5, 0.85, 1 - what.px[i * 4]);
+          tusks.px[i * 4 + 3] = a;
+          none.px[i * 4 + 3] = a;
+        }
+        // (Their feet in the line between the face's lips.)
+        const wide = 1.3, tall = 1.9, line = _mouthTileY + 0.4;
+        (double, double) at(double x, double y) => (
+          _mouthSrcX + (mouthX + x - _mouthTileX) / (_mouthScale * wide),
+          foot + (mouthY + y - line) / (_mouthScale * tall),
+        );
+        for (var woman = 0; woman < 2; woman++) {
+          final tx = 4 * mouthW, ty = (woman * 5 + kind) * mouthH;
+          _down(tusks, mouths, tx, ty, mouthW, mouthH, at);
+          _down(none, mouthsWhat, tx, ty, mouthW, mouthH, at);
+          _crisp(mouths, mouthsWhat, tx, ty, mouthW, mouthH, 0.7);
+        }
       }
     }
   }
@@ -600,8 +653,10 @@ void main(List<String> args) {
     ..writeln('// The eyes: $eyeStates pairs across (rest, angry, surprised,')
     ..writeln('// closed, half shut), each $eyeW x $eyeH; a row for each of')
     ..writeln("// cat, serpent, lens implant, titanium implant, a man's")
-    ..writeln("// then a woman's. The mouths: 4 across (shut, grin, gritted,")
-    ..writeln('// open), each $mouthW x $mouthH; a row for each of vampire,')
+    ..writeln("// then a woman's. The mouths: 5 across (shut, grin, gritted,")
+    ..writeln(
+      "// open, the orc's tusks alone), each $mouthW x $mouthH; a row for each of vampire,",
+    )
     ..writeln("// shark, serpent, orc, steel, a man's then a woman's. With")
     ..writeln('// each, what is what in it:')
     ..writeln('// red the skin (of the eyes) or the lips (of the mouths),')

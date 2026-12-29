@@ -1407,10 +1407,48 @@ class RFacePainter {
 
   /// Mouth [index] of [set] with this face's lips' colour.
   /// ([half]: halfway to it, an expression mouth of a man's.)
-  RTile mouth(RMouthSet set, int index, {bool half = false}) =>
-      look.teeth != null
-      ? _creatureMouth(look.teeth!.index, set, index, half)
-      : set == RMouthSet.own
+  RTile mouth(RMouthSet set, int index, {bool half = false}) {
+    final teeth = look.teeth;
+    if (teeth == null) return _plainMouth(set, index, half);
+    // (No teeth show in a shut mouth: it is the face's own, as it is
+    // held. An orc's tusks stand up from between its lips.)
+    final shape = _creatureShape(set, index);
+    if (shape != 0) return _creatureMouth(teeth.index, set, index, half);
+    final own = _plainMouth(set, index, half);
+    if (teeth != RTeeth.orc) return own;
+    return _tusked.putIfAbsent((set, index, half), () {
+      final t = own.copy();
+      final (tusks, _) = RFaceArt.creatureMouth(
+        teeth.index,
+        sex == RealisticSex.female,
+        4,
+      );
+      for (var i = 0; i < _n * _n; i++) {
+        final a = tusks.px[i * 4 + 3];
+        if (a <= 0) continue;
+        // (The lips' tile is see-through round them.)
+        final under = t.px[i * 4 + 3] * (1 - a), all = a + under;
+        for (var c = 0; c < 3; c++) {
+          t.px[i * 4 + c] =
+              (tusks.px[i * 4 + c] * a + t.px[i * 4 + c] * under) / all;
+        }
+        t.px[i * 4 + 3] = all;
+      }
+      return t;
+    });
+  }
+
+  final _tusked = <(RMouthSet, int, bool), RTile>{};
+
+  // Which painted mouth mouth [index] of [set] is (0: shut).
+  static int _creatureShape(RMouthSet set, int index) => switch (set) {
+    RMouthSet.own => 0,
+    RMouthSet.mouths => _creatureMouths[index],
+    RMouthSet.en => _creatureSpeech[index],
+    RMouthSet.ja => _creatureSpeech[_jaAsEn[index]],
+  };
+
+  RTile _plainMouth(RMouthSet set, int index, bool half) => set == RMouthSet.own
       ? _ownLips
       : _mouths.putIfAbsent((set, index, half), () {
           // (Each sheet's lips have their own colour: measured on its
@@ -1612,13 +1650,8 @@ class RFacePainter {
   // The painted mouth of [kind] that mouth [index] of [set] is, its
   // lips this face's own colour ([half]: halfway open to it).
   RTile _creatureMouth(int kind, RMouthSet set, int index, bool half) {
-    final shape = switch (set) {
-      RMouthSet.own => 0,
-      RMouthSet.mouths => _creatureMouths[index],
-      RMouthSet.en => _creatureSpeech[index],
-      RMouthSet.ja => _creatureSpeech[_jaAsEn[index]],
-    };
-    final halfway = half && set == RMouthSet.mouths && shape != 0;
+    final shape = _creatureShape(set, index);
+    final halfway = half && set == RMouthSet.mouths;
     return _creatureMouthTiles.putIfAbsent((shape, halfway), () {
       if (halfway) {
         // (Halfway to a mouth: that mouth, not so far open. The line
@@ -1639,8 +1672,32 @@ class RFacePainter {
       }
       final woman = sex == RealisticSex.female;
       final (t, what) = RFaceArt.creatureMouth(kind, woman, shape);
+      // (Each picture's lips have their own colour, a grin's redder
+      // than a shut mouth's: measured on its own, each comes to this
+      // face's lips' colour.)
+      var lr = 0.0, lg = 0.0, lb = 0.0, ln = 0.0, mean = 0.0, all = 0.0;
+      for (var pass = 0; pass < 2; pass++) {
+        for (var i = 0; i < _n * _n; i++) {
+          if (t.px[i * 4 + 3] < 0.9 || what.px[i * 4] < 0.9) continue;
+          final l = _lum(t.px[i * 4], t.px[i * 4 + 1], t.px[i * 4 + 2]);
+          if (pass == 0) {
+            mean += l;
+            all++;
+          } else if (l >= 0.8 * mean) {
+            // (Not the dark at their edges.)
+            lr += t.px[i * 4];
+            lg += t.px[i * 4 + 1];
+            lb += t.px[i * 4 + 2];
+            ln++;
+          }
+        }
+        if (all == 0) break;
+        if (pass == 0) mean /= all;
+      }
       final tint = _lipTint(
-        _lipColour(RFaceArt.creatureMouth(kind, woman, 0).$1),
+        ln < 12
+            ? _lipColour(RFaceArt.creatureMouth(kind, woman, 0).$1)
+            : (lr / ln, lg / ln, lb / ln),
         painted: true,
       );
       for (var i = 0; i < _n * _n; i++) {
@@ -1794,9 +1851,7 @@ class RFacePainter {
   RTile _compose(RFaceParts p) {
     final t = _under.copy();
     final set = p.mouthSet;
-    // (A painted mouth is a whole one: nothing of the head's own under
-    // it, at rest either.)
-    if ((set != RMouthSet.own || look.teeth != null) && _noMouth != null) {
+    if (set != RMouthSet.own && _noMouth != null) {
       _over(t, _noMouth!);
     }
     _over(t, mouth(set, p.mouth, half: p.mouthHalf), flip: p.mouthFlip);
