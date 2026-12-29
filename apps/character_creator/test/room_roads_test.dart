@@ -440,6 +440,22 @@ void main() {
     expect(streetNetOf(c.design).loop(1), isTrue);
     choice(c, 'streetRails:street1', 'Both sides').pick();
     expect(c.design.streets.first.rails, StreetRails.both);
+    // A gap in its rails, moved, on one side, exported, closed again.
+    row<ActionRow>(c, 'railGapAdd:street1').run(_NoContext());
+    row<NumberRow>(c, 'railGapFrom:street1:0').onChanged(10);
+    row<NumberRow>(c, 'railGapLong:street1:0').onChanged(12);
+    choice(c, 'railGapSide:street1:0', 'Left side').pick();
+    expect(c.design.streets.first.railGaps, const [
+      RailGap(10, 22, StreetRails.left),
+    ]);
+    final gapped = glbJson(exportRoomGlb(c.design))['extras']! as Map;
+    final sides = [
+      for (final r in ((gapped['railRuns'] as Map)['runs'] as List).cast<Map>())
+        if (r['street'] == 'street1') r['side'],
+    ];
+    expect(sides.where((s) => s == 'left').length, greaterThan(1));
+    row<ActionRow>(c, 'railGapClose:street1:0').run(_NoContext());
+    expect(c.design.streets.first.railGaps, isEmpty);
     row<ActionRow>(c, 'streetLine:street1:sfLampTall').run(_NoContext());
     final lamps = c.design.objects.where((o) => o.type == 'sfLampTall');
     expect(lamps, isNotEmpty);

@@ -12,6 +12,7 @@ import 'dart:math' as math;
 
 import 'design.dart';
 import 'road_bank.dart';
+import 'road_lead.dart' show joinRuns;
 import 'road_stunts.dart' show rampGravity;
 
 List<double> _p3(double x, double y, double z) => [
@@ -1106,6 +1107,14 @@ bool deckCarried(StreetNet net, int i, double s) {
   return hi - lo < forkDeckOwn;
 }
 
+/// Whether any slip road or fork may open street [i]'s deck ([deckOpen]):
+/// it is one, or has one.
+bool deckJoins(StreetNet net, int i) =>
+    net.slipOf(i) >= 0 ||
+    net.forkOf(i) != null ||
+    [for (var q = 0; q < net.streets.length; q++) q]
+        .any((q) => net.slipOf(q) == i || net.forkOf(q)?.host == i);
+
 /// Whether street [i]'s deck is open on its [right] (or left) side [s]
 /// metres along it: a slip road or a fork of it lies against it there, or it is one
 /// and its street does. No parapet, pavement or rail between the two; past
@@ -1199,12 +1208,37 @@ bool deckOpen(
   return best;
 }
 
+/// The stretches of street [i]'s bridge from [a] to [b] with a parapet on
+/// its [right] (or left): not where its deck is open to another road
+/// ([deckOpen], by the metre, as it is built) or its rails have a gap.
+List<(double, double)> parapetStretches(
+  RoomDesign d,
+  StreetNet net,
+  int i,
+  double a,
+  double b, {
+  required bool right,
+}) {
+  final n = math.max(2, (b - a).ceil());
+  if (!deckJoins(net, i))
+    return net.streets[i].openTo(right: right, from: a, to: b);
+  final runs = joinRuns([
+    for (var j = 0; j < n; j++)
+      if (!deckOpen(d, net, i, a + (b - a) * (j + 0.5) / n, right: right))
+        (a + (b - a) * j / n, a + (b - a) * (j + 1) / n),
+  ]);
+  return [
+    for (final (from, to) in runs)
+      ...net.streets[i].openTo(right: right, from: from, to: to),
+  ];
+}
+
 /// One side's parapet (a viaduct's barrier) of street [i]'s bridge from
 /// [a] to [b] as a game's walls: the foot of its inner face (what a car on
 /// the bridge hits) about every metre, leaning with a banked deck, as
 /// street_build and viaduct_build draw it; its height over that and how
 /// thick it is, outward. One wall, or more where it stops for a slip road
-/// running beside it ([deckOpen]).
+/// running beside it or a gap ([parapetStretches]).
 List<Map<String, Object?>> bridgeParapetLines(
   RoomDesign d,
   StreetNet net,
@@ -1217,15 +1251,17 @@ List<Map<String, Object?>> bridgeParapetLines(
   final foot = st.walk > 0 ? math.max(st.kerb, 0.0) : 0.0;
   final wide = parapetWide(st);
   final n = math.max(2, (b - a).ceil());
-  double at(int k) => a + (b - a) * k / n;
-  final runs = <List<double>>[];
-  var was = false;
-  for (var k = 0; k < n; k++) {
-    final stands = !deckOpen(d, net, i, at(k) + (b - a) / n / 2, right: right);
-    if (stands && !was) runs.add([at(k)]);
-    if (stands) runs.last.add(at(k + 1));
-    was = stands;
-  }
+  final runs = [
+    for (final (from, to) in parapetStretches(d, net, i, a, b, right: right))
+      [
+        from,
+        for (var k = 1; k < n; k++)
+          if (a + (b - a) * k / n case final s
+              when s > from + 1e-6 && s < to - 1e-6)
+            s,
+        to,
+      ],
+  ];
   return [
     for (final run in runs)
       {
@@ -1437,10 +1473,23 @@ streetRails(RoomDesign d, StreetNet net, int i) {
       run = [];
     }
 
-    for (var k = 0; k <= n; k++) {
-      final s = len * k / n;
-      // (Along a mountain road's drop.)
-      if (!all && !hills!.rail(i, s, right: right)) {
+    // (Every metre or so, and each gap's two ends and its middle.)
+    final gaps = [
+      for (final g in st.railGaps)
+        if (g.side.on(right: right) && g.from < len) g,
+    ];
+    final stations = <double>{
+      for (var k = 0; k <= n; k++) len * k / n,
+      for (final g in gaps) ...[
+        g.from,
+        (g.from + math.min(g.to, len)) / 2,
+        if (g.to < len) g.to,
+      ],
+    }.toList()..sort();
+    for (final s in stations) {
+      // (And along a mountain road's drop.)
+      if (gaps.any((g) => s > g.from && s < g.to) ||
+          (!all && !hills!.rail(i, s, right: right))) {
         flush();
         continue;
       }
@@ -1455,7 +1504,14 @@ streetRails(RoomDesign d, StreetNet net, int i) {
       // that face each other stop.)
       final skip = net.hasForks ? net.forkFar(i, s, right: right) : null;
       if (clear && net.othersOuter(i, px, pz, past: 0, skip: skip) < 1.5) {
-        clear = false;
+        // (One passing well over or under it does not meet it.)
+        final here = streetSurfaceAt(d, net, i, s);
+        for (var j = 0; j < net.streets.length && clear; j++) {
+          if (j == i || (skip?.contains(j) ?? false)) continue;
+          if (net.outerOf(j, px, pz) >= 1.5) continue;
+          final there = streetSurfaceAt(d, net, j, net.spot(j, px, pz).s);
+          if ((there - here).abs() < 2) clear = false;
+        }
       }
       // (A slip road's taper: none where it is still narrower than its
       // lane, beside its street.)

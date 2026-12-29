@@ -19,6 +19,9 @@
 ///    land has none, the drop is on the other side with its rail;
 ///  * a point is a cell, half a metre: metre 80 is cell 160. Metre 0 is a
 ///    corner of the area, not its middle;
+///  * a guardrail stands along every drop by itself, and breaks a section
+///    at a time (`railRuns` in the file); `railGaps` leave one open, for a
+///    shortcut down to the road below;
 ///  * a fork has no start of its own: it says which street it leaves, how
 ///    many metres along it, and to which side.
 ///
@@ -102,6 +105,8 @@ RoomDesign raceRoads() => RoomDesign(
       edges: true,
       crossings: false,
       speed: RoadSpeed.highway,
+      // (Open over the first leg: off the edge and down onto it.)
+      railGaps: const [RailGap(150, 166, StreetRails.left)],
       pieces: passPieces,
     ).withLanes(forward: 1, backward: 1, lane: 4),
     RoomStreet(

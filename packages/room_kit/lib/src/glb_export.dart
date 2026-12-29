@@ -18,6 +18,7 @@ import 'package:item_kit/item_kit.dart'
 import 'build.dart';
 import 'catalogue.dart';
 import 'design.dart';
+import 'rail_export.dart';
 import 'road_stunts.dart';
 import 'room_items.dart';
 import 'skater_art.dart';
@@ -1165,6 +1166,10 @@ Uint8List exportRoomModelGlb(
                       for (final c in p.children) c.name: c.extras,
                 },
               },
+            // (Guardrails and bridges' parapets that break: each run's
+            // sections, and the pieces' hidden nodes, rail_export.dart.)
+            if (railGameData(d, m.root.children) case final rails?)
+              'railRuns': {...rails, 'pieces': railPieceList(m.root)},
             // (Wires from pole to pole: their node and which poles each
             // set joins, wire_build.dart.)
             if (d.outdoor && d.wires)

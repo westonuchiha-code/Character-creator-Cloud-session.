@@ -28,6 +28,7 @@ import 'ground_edges.dart';
 import 'ground_variety.dart';
 import 'night_art.dart';
 import 'shadow_art.dart';
+import 'mesh_tags.dart';
 import 'near_grid.dart';
 import 'nature_photos.dart'
     show
@@ -39,6 +40,7 @@ import 'nature_photos.dart'
         waterFinish;
 import 'puddles.dart';
 import 'region.dart';
+import 'rail_export.dart' show railGameData;
 import 'realistic_look.dart';
 import 'realistic_pictures.dart' show softLight;
 import 'road_lead.dart' show joinRuns;
@@ -78,6 +80,7 @@ part 'lining_build.dart';
 part 'openings.dart';
 part 'puddle_build.dart';
 part 'realistic_build.dart';
+part 'rail_build.dart';
 part 'rough_build.dart';
 part 'snow_build.dart';
 part 'street_build.dart';
@@ -654,6 +657,11 @@ RoomModel _builtModel(
   // hidden.)
   if (d.outdoor && d.closures.isNotEmpty) {
     root.children.addAll(_closureParts(d, only));
+  }
+
+  // (What a broken guardrail or parapet leaves: pieces, hidden.)
+  if (d.outdoor && (d.streets.isNotEmpty || d.tracks.isNotEmpty)) {
+    if (_railPieces(d) case final p?) root.children.add(p);
   }
 
   // (What lines the roads at any angle: walls of cedars, rock faces.)

@@ -1411,6 +1411,7 @@ List<PageRow> _streetRows(RoomCtx ctx) {
             pick: () => setStreet(s.copyWith(rails: v)),
           ),
       ], id: 'streetRails:${s.id}'),
+      ..._railGapRows(ctx, s, setStreet),
       if (s.pieces.any((p) => p.tunnel)) ...[
         ChoiceRow('Tunnel mouths', [
           for (final v in TunnelMouth.values)
@@ -1681,6 +1682,90 @@ List<PageRow> _lineRows(RoomCtx ctx, RoomStreet s) {
           n > 0 ? c.set(next) : c.refuse('There is no room for $name along it');
         },
       ),
+  ];
+}
+
+/// Street [s]'s gaps, where its edge is open: no guardrail there and no
+/// parapet on a bridge. Each one's start, length and side.
+List<PageRow> _railGapRows(
+  RoomCtx ctx,
+  RoomStreet s,
+  void Function(RoomStreet s) setStreet,
+) {
+  final net = streetNetOf(ctx.d);
+  final i = net.streets.indexWhere((o) => o.id == s.id);
+  if (i < 0) return const [];
+  final gaps = s.railGaps;
+  if (gaps.isEmpty && s.rails == StreetRails.none && net.bridges(i).isEmpty) {
+    return const [];
+  }
+  final long = net.length(i);
+  void put(int k, RailGap? g) => setStreet(
+    s.copyWith(
+      railGaps: [
+        for (final (j, o) in gaps.indexed)
+          if (j != k) o else ?g,
+        if (k >= gaps.length) ?g,
+      ],
+    ),
+  );
+  String metres(double v) => '${v.round()} m';
+  return [
+    if (gaps.length < RoomStreet.maxRailGaps)
+      ActionRow(
+        'Add a gap in its rails',
+        icon: Icons.space_bar,
+        run: (_) {
+          final from = (long / 2 - 5).clamp(0.0, long).roundToDouble();
+          put(gaps.length, RailGap(from, from + 10));
+        },
+        id: 'railGapAdd:${s.id}',
+      ),
+    for (final (k, g) in gaps.indexed) ...[
+      NumberRow(
+        'Gap ${k + 1} starts',
+        id: 'railGapFrom:${s.id}:$k',
+        value: g.from.clamp(0, long),
+        min: 0,
+        max: long,
+        steps: math.max(1, long.round()),
+        format: metres,
+        onChanged: (v) => put(
+          k,
+          RailGap(
+            v.roundToDouble(),
+            v.roundToDouble() + (g.to - g.from),
+            g.side,
+          ),
+        ),
+      ),
+      NumberRow(
+        'Gap ${k + 1} is long',
+        id: 'railGapLong:${s.id}:$k',
+        value: (g.to - g.from).clamp(2, 60),
+        min: 2,
+        max: 60,
+        steps: 58,
+        format: metres,
+        onChanged: (v) =>
+            put(k, RailGap(g.from, g.from + v.roundToDouble(), g.side)),
+      ),
+      ChoiceRow('Gap ${k + 1} is on', [
+        for (final v in StreetRails.values)
+          if (v != StreetRails.none)
+            Choice(
+              v.label,
+              selected: g.side == v,
+              pick: () => put(k, RailGap(g.from, g.to, v)),
+            ),
+      ], id: 'railGapSide:${s.id}:$k'),
+      ActionRow(
+        'Close gap ${k + 1}',
+        icon: Icons.delete_outline,
+        run: (_) => put(k, null),
+        id: 'railGapClose:${s.id}:$k',
+      ),
+    ],
   ];
 }
 

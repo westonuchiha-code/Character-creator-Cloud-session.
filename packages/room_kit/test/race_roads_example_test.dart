@@ -15,7 +15,7 @@ void main() {
     final d = raceRoads();
     expect(RoomDesign.fromJson(d.toJson())!.streets, d.streets);
     expect(repairRoom(d).streets, d.streets);
-    final (:node, :roads, json: _) = await exportedRoads(d);
+    final (:node, :roads, :json) = await exportedRoads(d);
     final [pass, ridge] = roads;
     for (final r in roads) {
       expect(r['marks'], isEmpty, reason: '${r['id']}');
@@ -29,6 +29,21 @@ void main() {
                 as Map)['flights']
             as List;
     expect(flights.cast<Map>().where((f) => f['speedKmh'] == 90), isNotEmpty);
+    // (A rail that breaks along the drop over the first leg, but in its gap.)
+    bool railed(double s) => (pass['rails'] as List).cast<Map>().any(
+      (r) =>
+          r['side'] == 'left' &&
+          (r['from'] as num) <= s &&
+          (r['to'] as num) >= s,
+    );
+    expect(railed(140), isTrue);
+    expect(railed(158), isFalse);
+    expect(railed(175), isTrue);
+    final runs = ((json['extras']! as Map)['railRuns'] as Map)['runs'] as List;
+    expect(
+      runs.where((r) => r['street'] == 'pass' && r['side'] == 'left'),
+      hasLength(2),
+    );
     final all = RoadFaces(
       node,
       (n) => !n.endsWith('_shine') && !n.startsWith('sky'),

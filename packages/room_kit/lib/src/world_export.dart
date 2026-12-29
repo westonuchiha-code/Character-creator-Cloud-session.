@@ -22,6 +22,8 @@ import 'design.dart';
 import 'catalogue.dart';
 import 'finishes.dart';
 import 'glb_export.dart';
+import 'mesh_tags.dart';
+import 'rail_export.dart';
 import 'region.dart';
 import 'road_stunts.dart';
 import 'rules.dart';
@@ -52,6 +54,7 @@ const _onceFiles = {
   'area_sky': 'sky',
   'fence_pieces': 'pieces',
   'closure_pieces': 'pieces',
+  'rail_pieces': 'pieces',
 };
 
 /// [d] (outdoors) as a world's files, each handed to [write]: the tiles
@@ -592,6 +595,8 @@ Map<String, Object?> exportRoomWorld(
       'fenceRuns': {...f, 'pieces': pieces['fence'] ?? const {}},
     if (area.lists['closures'] case final Map c)
       'closures': {...c, 'pieces': pieces['closure'] ?? const {}},
+    if (area.lists['railRuns'] case final Map r)
+      'railRuns': {...r, 'pieces': pieces['rail'] ?? const {}},
     if (shortcuts.isNotEmpty) 'shortcuts': shortcuts,
   };
 
@@ -624,6 +629,7 @@ Map<String, Object?> exportRoomWorld(
       if (lists[k] != null) k: lists[k],
     'tracks': ?lists['tracks'],
     'shortcuts': ?lists['shortcuts'],
+    'railRuns': ?lists['railRuns'],
     'backdrop': ?once['backdrop'],
     'sky': ?once['sky'],
     'pieces': ?once['pieces'],
@@ -676,6 +682,7 @@ const worldOtherKeys = {
   'points',
   'speeds',
   'surface',
+  'triangles',
 };
 
 /// An area built, and how its parts go into [grid]'s tiles.
@@ -752,7 +759,11 @@ class _World {
   /// The loose pieces' data, by the kind of thing that throws them.
   Map<String, Object?> get pieces => {
     for (final p in model.root.children)
-      if (p.name == 'fence_pieces' || p.name == 'closure_pieces')
+      if (const {
+        'fence_pieces',
+        'closure_pieces',
+        'rail_pieces',
+      }.contains(p.name))
         p.name.split('_').first: {for (final c in p.children) c.name: c.extras},
   };
 
@@ -767,6 +778,13 @@ class _World {
         continue;
       }
       if (_runsOn(p)) {
+        if (MeshTags.on(p.mesh) case final tags?) {
+          _cutTagged(
+            p,
+            tags,
+          ).forEach((tile, part) => _parts[tile].add((order, part)));
+          continue;
+        }
         _cut(p).forEach((tile, part) => _parts[tile].add((order, part)));
         continue;
       }
@@ -781,7 +799,10 @@ class _World {
         final byTile = <int, List<RoomPart>>{};
         for (final c in p.children) {
           if (!c.visible || c.stub) continue;
-          _cut(c).forEach((tile, part) => (byTile[tile] ??= []).add(part));
+          final tags = MeshTags.on(c.mesh);
+          (tags == null ? _cut(c) : _cutTagged(c, tags)).forEach(
+            (tile, part) => (byTile[tile] ??= []).add(part),
+          );
         }
         byTile.forEach(
           (tile, parts) => _parts[tile].add((order, _copy(p, kids: parts))),
@@ -885,6 +906,97 @@ class _World {
   /// nothing under it, unturned, that is no thing.
   static bool _runsOn(RoomPart p) =>
       p.mesh != null && p.children.isEmpty && _unturned(p) && !_isThing(p);
+
+  /// [p], some of it in groups ([MeshTags]) that each go whole to the tile
+  /// they stand in, the rest cut: its piece in each tile, the groups'
+  /// triangles last, their tags with them.
+  Map<int, RoomPart> _cutTagged(RoomPart p, MeshTags tags) {
+    final m = p.mesh!, ix = m.indices;
+    // (The rest by itself, over the same corners.)
+    final rest = <int>[];
+    final byTile = <int, List<int>>{};
+    for (var t = 0; t < tags.of.length; t++) {
+      final k = tags.of[t];
+      if (k < 0) {
+        rest.addAll([ix[t * 3], ix[t * 3 + 1], ix[t * 3 + 2]]);
+        continue;
+      }
+      final (x, z) = tags.at[MeshTags.groupOf(k)]!;
+      final tile = grid.tileAt(x, z);
+      if (only == null || tile == only) (byTile[tile] ??= []).add(t);
+    }
+    final cut = rest.isEmpty
+        ? const <int, Mesh>{}
+        : cutMesh(
+            Mesh(
+              positions: m.positions,
+              normals: m.normals,
+              uvs: m.uvs,
+              indices: Uint32List.fromList(rest),
+              colors: m.colors,
+            ),
+            grid,
+            dx: p.position.x,
+            dz: p.position.z,
+            only: only,
+          );
+    final out = <int, RoomPart>{};
+    for (final tile in {...cut.keys, ...byTile.keys}.toList()..sort()) {
+      final at = grid.at(tile), was = cut[tile];
+      final mine = byTile[tile] ?? const <int>[];
+      final pos = <double>[...?was?.positions];
+      final nor = <double>[...?was?.normals];
+      final uv = <double>[...?was?.uvs];
+      final col = <int>[...?was?.colors];
+      final ii = <int>[...?was?.indices];
+      final placed = <int, int>{};
+      final r = _reach[tile];
+      for (final t in mine) {
+        for (var c = 0; c < 3; c++) {
+          final v = ix[t * 3 + c];
+          ii.add(
+            placed[v] ??= () {
+              final x = m.positions[v * 3] + p.position.x;
+              final z = m.positions[v * 3 + 2] + p.position.z;
+              r[0] = math.min(r[0], x);
+              r[1] = math.min(r[1], z);
+              r[2] = math.max(r[2], x);
+              r[3] = math.max(r[3], z);
+              pos.addAll([x - at.x, m.positions[v * 3 + 1], z - at.z]);
+              nor.addAll(m.normals.sublist(v * 3, v * 3 + 3));
+              uv.addAll(m.uvs.sublist(v * 2, v * 2 + 2));
+              if (m.colors case final cc?) col.add(cc[v]);
+              return pos.length ~/ 3 - 1;
+            }(),
+          );
+        }
+      }
+      final mesh = Mesh(
+        positions: Float32List.fromList(pos),
+        normals: Float32List.fromList(nor),
+        uvs: Float32List.fromList(uv),
+        indices: Uint32List.fromList(ii),
+        colors: m.colors == null ? null : Uint32List.fromList(col),
+      );
+      MeshTags.put(
+        mesh,
+        MeshTags(
+          Int32List.fromList([
+            for (var t = 0; t < (was?.triangleCount ?? 0); t++) -1,
+            for (final t in mine) tags.of[t],
+          ]),
+          tags.at,
+        ),
+      );
+      out[tile] = _copy(
+        p,
+        mesh: mesh,
+        position: Vector3(0, p.position.y, 0),
+        extras: _nodeExtras(p, at),
+      );
+    }
+    return out;
+  }
 
   /// [p] cut: its piece in each tile.
   Map<int, RoomPart> _cut(RoomPart p) => {
@@ -1141,6 +1253,7 @@ class _World {
                     'file': '${grid.id(i)}.wet.glb',
                 },
               for (final e in _tileLists(names, at).entries) e.key: e.value,
+              'railRuns': ?_tileRails(parts, at),
             },
           };
         },
@@ -1316,6 +1429,13 @@ class _World {
     return out;
   }
 
+  /// The rails' and parapets' sections among a tile's own [parts], its
+  /// middle at [at] (their kinds and pieces are the world's, in the map).
+  Map<String, Object?>? _tileRails(List<RoomPart> parts, Vector3 at) {
+    final rails = railGameData(design, parts, at: at);
+    return rails == null ? null : {'runs': rails['runs']};
+  }
+
   Map<String, Object?>? _tileWeather(Set<String> names) {
     final w = model.root.extras['weather'];
     if (w is! Map) return null;
@@ -1455,6 +1575,8 @@ class _Area {
       if (liningGameData(d) case final ls when ls.isNotEmpty) 'linings': ls,
       if (rampGameData(d) case final rs when rs.isNotEmpty) 'ramps': rs,
       if (closures.isNotEmpty) 'closures': {'closures': closures},
+      // (Each run whole, without its sections: a tile's file has its own.)
+      'railRuns': ?railGameData(d, null),
       if (trackLinesOf(d).isNotEmpty)
         'tracks': [
           for (final l in trackLinesOf(d))
@@ -2046,7 +2168,7 @@ String sha256Hex(Uint8List bytes) {
 /// layer, a street's dry and wet looks, a lit twin, a glow part and its
 /// dark copy, a shadow, a halo, a state of a building, a door) or is
 /// hidden or under such a node; everything under a node one of the
-/// tile's lists names (what breaks, a ramp, a lining, a mark) or under
+/// tile's lists names (what breaks, a rail, a ramp, a lining, a mark) or under
 /// an object with states, a switch or logic of its own (a lamp, a tree
 /// with two looks); a mesh in a see-through material; a material's only
 /// mesh.
@@ -2076,7 +2198,10 @@ Uint8List worldTileMerged(Uint8List glb) {
       if (names.contains(v)) named.add(v);
     } else if (v is Map) {
       v.keys.forEach(scan);
-      v.values.forEach(scan);
+      for (final e in v.entries) {
+        // (What stands behind a rail is only named, not worked.)
+        if (e.key != 'behind') scan(e.value);
+      }
     } else if (v is List) {
       v.forEach(scan);
     }
