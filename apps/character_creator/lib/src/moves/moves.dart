@@ -2136,6 +2136,18 @@ AnimationClip buildClip(Move m, Character c) {
         ..addAll(own);
     }
   }
+  if (isGunHit(m.id)) {
+    // (The gun goes with the chest, from where this figure carries it when
+    // ready: worked out with that move.)
+    final hand = c.joints['handR'], chest = c.joints['chest'];
+    if (hand != null && chest != null) {
+      if (gunOut[hand] == null) {
+        buildClip(moveById('gunReady')!, c);
+        restPose(c);
+      }
+      gunBearer[hand] = (c.root, chest);
+    }
+  }
   placeHands(
     m.id,
     c.root,
@@ -2154,23 +2166,51 @@ AnimationClip buildClip(Move m, Character c) {
   if (c.rig == 'human' &&
       measuredClosely(c.root) &&
       placedHands(m.id).isNotEmpty &&
+      // (Hit with a gun in the hands: they stay as far from the chest as
+      // they were made room for when ready.)
+      !isGunHit(m.id) &&
       !_legsPosed(m.id)) {
-    final own = List.of(clip.channels);
-    final n = _dense(c, clip, keys.length, const [
-      'upperArmL', 'lowerArmL', 'handL', 'upperArmR', 'lowerArmR', 'handR', //
-    ]);
-    if (!spaceArms(
-      c.root,
-      c.joints,
-      clip,
-      n,
-      () => restPose(c),
-      head: false,
-      slack: 0.02,
-    )) {
+    void room() {
+      final own = List.of(clip.channels);
+      final n = _dense(c, clip, keys.length, const [
+        'upperArmL', 'lowerArmL', 'handL', //
+        'upperArmR', 'lowerArmR', 'handR',
+      ]);
+      if (!spaceArms(
+        c.root,
+        c.joints,
+        clip,
+        n,
+        () => restPose(c),
+        head: false,
+        slack: 0.02,
+      )) {
+        clip.channels
+          ..clear()
+          ..addAll(own);
+      }
+    }
+
+    final placed = List.of(clip.channels);
+    final hand = c.joints['handR'];
+    if (m.id == 'gunReady' && hand != null) gunOut[hand] = 0;
+    room();
+    // (A broad trunk or a belly pushes the left hand off a gun held across
+    // it: the gun is carried further out and up, with both hands on it.)
+    for (
+      var out = 0.05;
+      m.id == 'gunReady' &&
+          hand != null &&
+          out < 0.36 &&
+          gunLeftOff(c.root, c.joints, clip, size) > 0.02;
+      out += 0.05
+    ) {
+      gunOut[hand] = out;
       clip.channels
         ..clear()
-        ..addAll(own);
+        ..addAll(placed);
+      placeHands(m.id, c.root, c.joints, clip, keys.length, () => restPose(c));
+      room();
     }
   }
   // (and in the moments an everyday hand hangs, its finger tips too)

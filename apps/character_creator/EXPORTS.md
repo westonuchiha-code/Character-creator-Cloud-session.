@@ -783,6 +783,17 @@ arms and the legs touch y = 0 (thick hair and a hat give up to about
 needs no lift of its own for them. Test: `test/floor_rest_test.dart`; no
 joint jumps between two frames of any clip: `test/clip_smooth_test.dart`.
 
+**Falling with something in the hand.** On the realistic bodies a gun,
+sword or other held weapon does not go through the floor in the clips of
+the groups `damage`, `knockback`, `down` and `fall`: where it would, it is
+turned in the fist, only as far as it takes, towards lying on its side.
+The turn is keyed on `grip_R` (or `grip_L`) itself, so what hangs there
+follows with nothing to do; such a clip lists those nodes in
+`extras.gripTurns`. Every clip of a character that carries something keys
+the node (at rest elsewhere), so the next clip puts it back. It is made for
+the weapon exported with the character. A machine gun's box of rounds may
+sink in up to 3 cm. Test: `test/shooters_test.dart`.
+
 **No arm snaps.** Where fitting a move to a body would throw an arm
 somewhere for a frame or two (an elbow flipping over as the hand passes
 its shoulder, the arm sent round the other side of a thick jacket), those
@@ -5659,6 +5670,10 @@ markers: Gear").
 | `gunFire` | 0.8 | one shot, the kick and back to the aim; the left hand works a pump |
 | `gunFireHold` | 0.4, loop | four shots, 0.1 s apart (only a gun that goes on while the trigger is held) |
 | `gunEmpty` | 1.1 | the trigger pulled on an empty gun: a click, a look at the gun, back to the aim |
+| `gunHit` | 0.9 | hit, both hands staying on the gun, from `gunReady` and back to it |
+| `gunHitHeavy` | 1.5 | a heavy blow, the same way |
+| `gunHurt` | 1.3 | winded, the same way |
+| `gunKnockedBack` | 1.8 | knocked back a few steps, the same way |
 | `gunReload` | 2.2 | a gun with a magazine or a cell: the old one drops, the left hand brings a new one from the belt and pushes it home, then draws the slide or bolt back (a gun that has one) |
 | `gunReloadCylinder` | 2.5 | a revolver: the cylinder swings out, muzzle up and the cases fall, a speed loader goes in and drops away, the cylinder is shut |
 | `gunReloadStart` | 0.5 | a gun loaded one round at a time: down from the aim, the left hand under it |
@@ -5669,6 +5684,14 @@ A character has the reload its own gun is loaded by (`gunReload`, or
 `gunReloadCylinder`, or the last three in that order, the middle one as
 often as the game wants rounds in).
 
+**Hit and falling.** With a gun in the hands play the four gun hits in
+place of `hit`, `hitHeavy`, `hurt` and `knockedBack` (`clipSet.gun` lists
+them under those names); the plain ones are in the file too, the gun in one
+hand and the other arm up as with a shield. Falling, dying and getting up
+are the clips every character has (`ko`, `dead`, the `fall` group...): the
+gun stays in the right hand and lies on the floor ("Falling with something
+in the hand"). To drop it instead, take it off `grip_R` when you like.
+
 `gunAim`, `gunFire`, `gunFireHold` and `gunEmpty` all start and end in the
 one aim, so they follow each other without a blend; blend from and to
 `gunReady`. To aim up, down or aside, turn the `chest` (or the whole
@@ -5677,8 +5700,10 @@ shot once the gun's `every` is over.
 
 The clips are made for the very body and gun exported: the right hand
 turned so the gun's `aim` is straight ahead and it stands upright, the left
-on its `grip_second`, or round the right fist on a gun without one. The
-kick is the gun's own (`shot.recoil`). Another gun put in the hand by the
+on its `grip_second`, or round the right fist on a gun without one. A broad
+figure, or one with a belly, carries a long gun further out and up in
+`gunReady`, so both hands stay on it; a very big belly is still marked
+`secondHandOff` there. The kick is the gun's own (`shot.recoil`). Another gun put in the hand by the
 game: export the character once with each kind (a short one, a long one)
 and use the clips that go with it.
 
@@ -5689,12 +5714,12 @@ Each clip's `hands` are `{L: "fist", R: "trigger"}`: show those hands
 |-----|------|
 | `tool` | `muzzle`: the node on the gun's own `.glb` (on `grip_R`) the shot leaves from |
 | `hands` | 2, or 1 when the left hand or arm carries something of its own |
-| `aims` | false for `gunReady` and the reloads |
+| `aims` | false for `gunReady`, the hits and the reloads |
 | `muzzleAt` | where the muzzle is at the clip's start, metres from the root |
 | `shots`, `every` | when each shot goes off; `gunFireHold`'s time between two |
 | `parts` | how the gun's own moving parts go in this clip, `[time, 0 to 1]` by node name, as `extras.gun.shot.parts` in the gun's file but in the clip's time: set the gun's nodes by them |
 | `things` | a reload's loose pieces (below) |
-| `fits`, `why` | a marker, never a lock: `armShort`, `secondHandOff` (a hand is over 2 cm from its place), `aimOff` (over 3 degrees off), `leftHandFull` |
+| `fits`, `why` | a marker, never a lock: `armShort`, `secondHandOff` (a hand is over 2 cm from its place; the moment of a kick is not counted), `aimOff` (over 3 degrees off), `leftHandFull` |
 
 Its `events`, as other clips' (`t` seconds):
 
@@ -5788,6 +5813,20 @@ and its file extras have **`brush`**: what it paints with.
 Sizes are for Juno; on another character the brush is scaled by the
 attach node's `gearScale`, as a sword is, and every length above with
 it.
+
+### Ready-made characters with guns
+
+Six whole characters, each with its own gun, for enemies that shoot back
+(or anyone else): Corner lookout, Drum gunner, Door kicker, Rooftop sniper,
+Belt gunner, Energy gunner. In the Character Creator (non-anime): Save page,
+**Ready-made characters**. They are ordinary designs of that creator
+(`apps/character_creator/lib/src/realistic/shooters.dart`), so everything
+in this file about a realistic character is true of them: exported, each
+gives its `.glb` with the gun moves, hits and falls, the gun's own `.glb`
+and the first-person file.
+How they fight (health, aim, when they shoot) is the game's. Test:
+`test/shooters_test.dart`; pictures: `tool/gun_moves_sheet_test.dart`
+with `LINEUP=true` (the six) or `HITS=true` (hit and falling).
 
 ### First person
 
@@ -8052,8 +8091,8 @@ back in, a wall round its rim, gates to come in by
 (`packages/room_kit/lib/src/arena.dart` shapes it, `arena_build.dart`
 builds its walls and gates, `arena_data.dart` writes the data below;
 checked by `packages/room_kit/test/arena_test.dart`, which reads it back
-from both samples' .glb and from their tiled world folders). At most 4 in
-an outdoor area. Points, `forward` and `yaw` are as in Track kit; every
+from both samples' .glb and from their tiled world folders, and from a 210 by 170 m bowl in a 300 m world). At
+most 4 in an outdoor area up to 100 m a side, more in a world (up to 24). Points, `forward` and `yaw` are as in Track kit; every
 point lies on the ground.
 
 The floor, banks and mounds are in the area's terrain, so the ground mesh,
@@ -8061,7 +8100,7 @@ collision, skid marks, wet look, snow and tiles need nothing new.
 Mud, dirt and pool paint are ground materials like any other.
 
 **`extras.arenas`** is `{arenas, pieces}`. (A tiled world's map file has the
-same `arenas`, with `pieces: "pieces.glb"`, the file the chunks are in.)
+same; the chunks themselves are in its `pieces.glb`.)
 `arenas` is one entry an arena:
 
 | Key | Value |
@@ -8072,7 +8111,9 @@ same `arenas`, with `pieces: "pieces.glb"`, the file the chunks are in.)
 | `bankSurface`, `bankSkidSet` | the same for the banks |
 | `edge`, `crest`, `limit` | three closed lines of points round it: where the floor ends and the bank begins, the top of the bank, and the outer side of its flat top. **A car past `limit` is out of the arena** |
 | `bank` | `{height, width, steepest}` (metres, metres, degrees) |
-| `walls` | the collision lines: `[{style, solid, breaks, height, thickness, closed, points, nodes}]`, one a run between two gates; `points` along its foot, the wall's middle; `nodes` its pieces in order; `breaks`: whether those pieces can be knocked away (big tyres can, concrete cannot) |
+| `rim` | the flat top of the bank: `{road, surface, skidSet, width, line}`: `road` true where it has a ground of its own to drive round on; `line` the closed line down its middle |
+| `drops` | `[{index, centre, left, right, forward, yaw, width, height}]`: where the rim is open (no wall), to drop in off it or drive out over it: `forward` goes in; `height` is the rim's height there over the floor (less than the bank's where it is lowered) |
+| `walls` | the collision lines: `[{style, solid, breaks, height, thickness, closed, points, nodes}]`, one a run between two gates or openings; `points` along its foot, the wall's middle; `nodes` its pieces in order; `breaks`: whether those pieces can be knocked away (big tyres can, concrete cannot) |
 | `gates` | `[{index, centre, left, right, forward, yaw, width, outside, inside, arch?, shut?}]`: `forward` drives in; `outside` and `inside` are the ends of the way through; `arch` is its arch's node, `shut` the nodes of its wire gate: hide them, and leave out their collision, to open it |
 | `middle` | `{kind (none, mound, table, ridge, crater), radius, height}` (a crater's height is below 0) |
 | `starts` | `[{slot, position, forward, yaw}]`: places round the floor facing its middle, clear of everything standing on it (2 to 24 asked for; fewer when no more fit) |
@@ -9054,6 +9095,54 @@ cloudBase (#RRGGBB), stars (0..1), sun: {turn, height, colour}, moon:
   Nothing else depends on them.
 
 Checked by `packages/room_kit/test/sky_test.dart`.
+
+## Big worlds: `<name>.world.json` + `tiles/` + `pictures/`
+
+One big outdoor area (100 m up to about 2 km a side) as a folder a game
+streams: a map file, the area cut into square tiles, every picture once,
+and each other time of day as a small file of only what it changes. The
+format is in `packages/room_kit/WORLD_FORMAT.md` (the one place it is
+written down: read it there); `exportRoomWorld` in
+`packages/room_kit/lib/src/world_export.dart` writes it.
+
+```
+<name>.world.json            the map: the grid, every tile's box, files and
+                             neighbours, the roads as one network, the skid marks
+<name>.design.json           the area itself (what the Room Creator opens)
+pictures/<hash>.png          every picture, once (the hash is of its bytes)
+tiles/<col>_<row>.glb        a tile, at the time the area is set to
+tiles/<col>_<row>.<time>.glb only what another time changes in that tile
+backdrop.glb, sky.glb        once for the world, with their times beside them
+pieces.glb                   the loose pieces fences and closed roads throw
+```
+
+- Every tile is cut from the one built area along the grid's lines. Land,
+  roads, kerbs, lines, rails, water, bridges, paths and wires are cut on
+  the lines, and both sides of a line hold the same points, normals,
+  picture places and colours (`test/world_export_test.dart` reads the
+  files back and holds every shared edge to that). An object, a building,
+  a puddle or a mark is whole in the tile its middle is in.
+- A tile is an ordinary .glb, as an area's (Room: `<name>.glb`), with its
+  pictures as `uri`s into `pictures/`, its own part of the area's lists
+  in its own metres, and a `COLOR_0` list for every mesh.
+- Another time of day is `tiles/<col>_<row>.<time>.glb`: no nodes, only
+  the colour lists to put in place of the tile's (`replace`) and the JSON
+  to change (`set`). `worldTileAt(tile, time)` does it as a game should; a
+  tile with a time's file on it is that time's whole file, value for
+  value. An area set to no time of day has no such files.
+- The game chooses: the tile size is the exporter's `tileSize` (96 m
+  unless told), which times it loads, when it loads a tile.
+
+Write one from a design (from `packages/room_kit`):
+
+```
+flutter test --no-pub tool/world_export_test.dart \
+  --dart-define=FILE=<design.json> --dart-define=TILE=96 \
+  --dart-define=TIME=day --dart-define=OUT=<folder>
+```
+
+(`AREA="Town streets"` in place of `FILE` for a sample; `TIMES=dusk,night`
+for only some of the other times.)
 
 ## Attach points
 

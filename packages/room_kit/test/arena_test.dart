@@ -321,6 +321,139 @@ void main() {
     }
   });
 
+  group('a big mud bowl, 210 by 170 m, in a world on a hillside', () {
+    const plain = RoomDesign(
+      name: 'Bowl',
+      width: 600,
+      depth: 520,
+      floor: 'phGrass',
+      outdoor: true,
+    );
+    // (The land falls from 34 m at the back to 20 at the front.)
+    final d = repairRoom(
+      plain.copyWith(
+        terrain: () =>
+            terrainFrom(plain, (x, z) => 27 - z / 130 * 7, (x, z) => 'phGrass'),
+        arenas: const [
+          RoomArena(
+            id: 'bowl',
+            x: 300,
+            z: 260,
+            width: 210,
+            length: 170,
+            level: 22,
+            bank: 5,
+            bankWidth: 14,
+            crest: 6,
+            floor: 'phMud',
+            patches: 'phDirt',
+            rim: 'phDirt',
+            gateTurn: 0,
+            gateWidth: 8,
+            drops: 3,
+            dropTurn: 30,
+            dropWidth: 16,
+            dropLow: 0.4,
+            starts: 12,
+          ),
+        ],
+      ),
+    );
+    final s = arenaShapesOf(d).single;
+    final a = s.arena;
+
+    test('keeps its size; the rim a level road all round it', () {
+      expect((a.width, a.length, a.level), (210, 170, 22));
+      expect(arenaProblem(d, a), isNull);
+      final data = arenaGameData(d).single;
+      final rim = data['rim']! as Map;
+      expect(rim['road'], isTrue);
+      expect(rim['surface'], 'phDirt');
+      expect(rim['width'], 6);
+      final line = (rim['line']! as List).cast<List<double>>();
+      // (Drivable all the way: the climbs into the gates and the lowered
+      // openings too.)
+      for (var i = 0; i < line.length; i++) {
+        final p = line[i], q = line[(i + 1) % line.length];
+        final rise = (p[1] - q[1]).abs() / _far(p, q);
+        expect(rise, lessThan(0.5), reason: '$i');
+        expect(groundFinishHere(d, p[0], p[2]), 'phDirt', reason: '$i');
+      }
+      expect(
+        line.where((p) => (p[1] - 27).abs() < 0.2).length,
+        greaterThan(line.length * 0.5),
+      );
+      expect(data['starts'], hasLength(12));
+    });
+
+    test('its openings: no wall, the rim lowered, the bank still a bank', () {
+      final data = arenaGameData(d).single;
+      final drops = (data['drops']! as List).cast<Map>();
+      expect(drops, hasLength(3));
+      expect(data['walls'], hasLength(5));
+      for (final g in drops) {
+        final c = (g['centre'] as List).cast<double>();
+        expect(g['height'], 3);
+        expect(c[1], closeTo(25, 0.3));
+        for (final (_, things) in arenaThings(d)) {
+          for (final t in things.where((t) => t.part == ArenaPart.wall)) {
+            expect(_far([t.x, 0.0, t.z], c), greaterThan(8));
+          }
+        }
+        // (In over it: down to the floor with no step.)
+        final f = (g['forward'] as List).cast<num>();
+        var last = c[1];
+        for (var m = 0.5; m < 18; m += 0.5) {
+          final y = groundHeight(d, c[0] + f[0] * m, c[2] + f[2] * m);
+          expect((last - y).abs(), lessThan(0.4));
+          last = y;
+        }
+        expect(last, closeTo(22, 0.3));
+      }
+    });
+
+    test('the bank is steeper the higher a car goes', () {
+      final e = s.edgeAt(s.around * 0.09);
+      double at(double o) => groundHeight(d, e.x + e.nx * o, e.z + e.nz * o);
+      expect(at(4) - at(1), lessThan(at(9) - at(6)));
+      expect(at(9) - at(6), lessThan(at(13) - at(10)));
+    });
+
+    test('a piece at a time, the same walls as whole; a world of tiles', () {
+      Set<String> walls(RoomPart root) => {
+        for (final p in root.children)
+          if (p.name.startsWith('obj_bowl_')) p.name,
+      };
+      final whole = walls(buildRoomModel(d).root);
+      expect(whole.length, greaterThan(100));
+      const part = RoomRegion(0, 0, 96, 96);
+      final some = walls(buildRoomModel(d, region: part).root);
+      expect(some.length, lessThan(whole.length));
+      expect(whole, containsAll(some));
+      for (final (_, things) in arenaThings(d)) {
+        for (final t in things) {
+          if (part.holds(t.x, t.z)) expect(some, contains(t.node));
+        }
+      }
+      final files = <String, Uint8List>{};
+      final map = exportRoomWorld(
+        d,
+        write: (p, b) => files[p] = b,
+        read: (p) => files[p]!,
+      );
+      final got = map['arenas']! as Map;
+      expect(jsonEncode(got['arenas']), jsonEncode(arenaGameData(d)));
+      expect(got['pieces'], isNotEmpty);
+      final nodes = <String>{
+        for (final e in files.entries)
+          if (e.key.endsWith('.glb'))
+            for (final n in (_json(e.value)['nodes']! as List).cast<Map>())
+              '${n['name']}',
+      };
+      expect(nodes, containsAll(whole));
+    });
+  });
+
   test('a four-way ramp is jumped from each of its sides', () {
     final d = drainedPoolSample;
     final o = d.objects.firstWhere((o) => o.type == 'arRamp');

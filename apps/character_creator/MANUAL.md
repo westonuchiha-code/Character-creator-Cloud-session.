@@ -1121,6 +1121,9 @@ Then one category per part:
     made for the realistic bodies: on an anime character the Gear page
     and the exported file mark them as not compatible, and they still
     work. EXPORTS.md, "Gun moves".
+  - **Hit** with a gun in the hands (hit, heavy hit, winded, knocked back)
+    both hands stay on it. In a fall the gun, or a sword, lies on the
+    floor instead of going through it.
   - It gets the **reload** its gun is loaded by, too: a magazine or a cell
     out and a new one in from the belt, then the slide or bolt drawn; a
     revolver opened, its cases tipped out and a speed loader pushed in; a
@@ -2567,16 +2570,23 @@ Categories: **Room, Terrain, Openings, Objects, Buildings, Surroundings, Place, 
     smashed (crates, chevron boards) or exploding (barrels), at what
     speed. The sample **Track kit circuit** has every piece kind and an
     arena corner of barrels, crates and tyre walls.
-- **Arenas** (outdoors, up to 4; for a derby): **Add an arena** puts a
+- **Arenas** (outdoors, up to 4, more past 100 m; for a derby): **Add an arena** puts a
   floor closed in by banked sides in the middle of the area, with a wall
   round its rim and gates to drive in by.
   - **Outline**: oval, long with round ends, rounded box, eight sides,
     kidney, peanut, or **Drawn** (move its corners, add and remove them).
-    **Floor across** and **Floor back to front** (20 m to 160 m),
+    **Floor across** and **Floor back to front** (20 m to 400 m),
     **Turned**, and where its middle is.
   - **Floor height**: at 0 the banks stand up from the land; below 0 it is
-    a pit. **Bank height** (up to 6 m), **Bank width**, **Flat top behind
-    the bank** and **Bumps**.
+    a pit. **Bank height** (up to 10 m), **Bank width** (up to 30 m), **Flat
+    top behind the bank** (up to 14 m) and **Bumps**. A bank gets steeper
+    the higher a car goes, so it throws cars back in.
+  - **A road round the flat top**: dirt, mud, gravel, sand, asphalt or
+    concrete. The gates' sides are then gentle enough to drive through on
+    it.
+  - **Openings in the rim to drop in by** (up to 8): no wall there, so a
+    car can drop in off the rim or drive out. How wide, where the first one
+    is, and how far the rim is lowered there.
   - **Floor**, **Patches on the floor** (wet mud, bare earth, gravel...)
     and **Banks**: any ground. New grounds: wet mud, and worn pool paint in
     aqua, cream and coral.
@@ -5553,6 +5563,12 @@ them, folded arms over each other and a wiping hand on the brow, whether the
 body is skinny, average, athletic, stocky, curvy or heavy), and it is kept separate from the Character Creator: its
 characters are saved, loaded and exported here. (In files and code it is
 still called `realistic`.)
+
+**Ready-made characters** (Save page): six people who carry guns, as
+pictures: Corner lookout, Drum gunner, Door kicker, Rooftop sniper, Belt
+gunner and Energy gunner. Pick one and it is on show in place of the one
+you were making (save that first), to change, save and export like any
+other. A controller: the d-pad moves, A loads, B closes.
 
 Changes show on the body as you make them; **Updating…** in the corner of the
 picture means one is on its way. The camera keeps its distance, so a taller

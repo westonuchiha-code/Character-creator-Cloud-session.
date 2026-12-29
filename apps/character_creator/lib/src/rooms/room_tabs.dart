@@ -889,9 +889,12 @@ List<PageRow> _arenaRows(RoomCtx ctx) {
   );
   String deg(double v) => '${v.round()}°';
   String cells(double v) => _metres(v * RoomDesign.cell);
+  final widest = math.max(d.widthM, d.depthM).clamp(100.0, RoomArena.maxSize);
+  // (A floor as high as any of the land, and a pit under all of it.)
+  final (low, high) = d.sculpted?.span ?? (0.0, 0.0);
   final rows = <PageRow>[
     HeadingRow('Arenas'),
-    if (d.arenas.length < maxArenas)
+    if (d.arenas.length < d.limits.arenas)
       ActionRow(
         'Add an arena',
         id: 'addArena',
@@ -1089,7 +1092,7 @@ List<PageRow> _arenaRows(RoomCtx ctx) {
           'W',
           a.width,
           RoomArena.minSize,
-          100,
+          widest,
           1,
           (v) => a.copyWith(width: v),
         ),
@@ -1098,7 +1101,7 @@ List<PageRow> _arenaRows(RoomCtx ctx) {
           'L',
           a.length,
           RoomArena.minSize,
-          100,
+          widest,
           1,
           (v) => a.copyWith(length: v),
         ),
@@ -1117,8 +1120,8 @@ List<PageRow> _arenaRows(RoomCtx ctx) {
         'Floor height (below 0: a pit)',
         'Level',
         a.level,
-        RoomArena.minLevel,
-        RoomArena.maxLevel,
+        math.min(RoomArena.minLevel, low.floorToDouble() + RoomArena.minLevel),
+        math.max(RoomArena.maxLevel, high.ceilToDouble() + RoomArena.maxLevel),
         0.25,
         (v) => a.copyWith(level: v),
       ),
@@ -1149,6 +1152,69 @@ List<PageRow> _arenaRows(RoomCtx ctx) {
         0.5,
         (v) => a.copyWith(crest: v),
       ),
+      ChoiceRow('A road round the flat top', [
+        for (final (g, label) in const [
+          ('', 'None'),
+          ('phDirt', 'Dirt'),
+          ('phMud', 'Mud'),
+          ('phGravel', 'Gravel'),
+          ('phSand', 'Sand'),
+          ('phAsphalt', 'Asphalt'),
+          ('phConcrete', 'Concrete'),
+        ])
+          Choice(
+            label,
+            selected: a.rim == g,
+            pick: () => setArena(
+              a.copyWith(
+                rim: g,
+                // (Wide enough for a car each way.)
+                crest: g.isEmpty ? null : math.max(a.crest, 6),
+              ),
+            ),
+          ),
+      ], id: 'arenaRim:${a.id}'),
+      size(
+        'Openings in the rim to drop in by',
+        'Drops',
+        a.drops.toDouble(),
+        0,
+        RoomArena.maxDrops.toDouble(),
+        1,
+        (v) => a.copyWith(drops: v.round()),
+        format: (v) => '${v.round()}',
+      ),
+      if (a.drops > 0) ...[
+        size(
+          'First opening, turned',
+          'DropTurn',
+          a.dropTurn,
+          0,
+          355,
+          5,
+          (v) => a.copyWith(dropTurn: v),
+          format: deg,
+        ),
+        size(
+          'Opening width',
+          'DropW',
+          a.dropWidth,
+          RoomArena.minDrop,
+          RoomArena.maxDrop,
+          1,
+          (v) => a.copyWith(dropWidth: v),
+        ),
+        size(
+          'Rim lowered there',
+          'DropLow',
+          a.dropLow,
+          0,
+          1,
+          0.1,
+          (v) => a.copyWith(dropLow: v),
+          format: (v) => '${(v * 100).round()}%',
+        ),
+      ],
       size(
         'Bumps',
         'Bumps',

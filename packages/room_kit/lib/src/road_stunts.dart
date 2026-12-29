@@ -76,7 +76,7 @@ List<Map<String, Object?>> rampGameData(RoomDesign d) {
             hit = 'areaEdge';
             break;
           }
-          for (final b in d.buildings) {
+          for (final b in buildingsNear(d, at.x, at.z)) {
             if (buildingInsideAny(d, b, at.x, at.z) > 0) {
               hit = 'building';
               building = b.id;
@@ -214,16 +214,9 @@ List<Map<String, Object?>> closureBreakables(RoomDesign d) => [
 Map<String, Object?>? _nearestRoad(RoomDesign d, double x, double z) {
   if (!d.outdoor || d.streets.isEmpty) return null;
   final net = streetNetOf(d);
-  var best = -1;
-  var off = double.infinity;
-  for (var i = 0; i < net.streets.length; i++) {
-    final o = net.roadOf(i, x, z);
-    if (o < off) {
-      off = o;
-      best = i;
-    }
-  }
-  if (best < 0) return null;
+  if (net.isEmpty) return null;
+  final best = net.nearest(x, z);
+  final off = net.roadOf(best, x, z);
   final sp = net.spot(best, x, z);
   final (cx, cz, _, _) = net.frameAt(best, sp.s);
   return {

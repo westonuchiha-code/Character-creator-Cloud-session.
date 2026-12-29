@@ -6,6 +6,7 @@
 //   MODE=data: each sample from straight above with what its export says
 //     drawn over it: edge, crest, limit, walls, gates, starts, respawns.
 //   MODE=options: the outlines, walls, gates and middles.
+//   MODE=bowl: a 210 by 170 m mud bowl with a road round its rim.
 //   MODE=times: the samples at each time of day, after rain, in snow and in
 //     the realistic look.
 //
@@ -406,6 +407,115 @@ void main() {
               );
             },
           ),
+      ],
+    );
+  });
+
+  test('bowl', skip: !on('bowl'), timeout: _long, () async {
+    const plain = RoomDesign(
+      name: 'Bowl',
+      width: 600,
+      depth: 520,
+      floor: 'phGrass',
+      outdoor: true,
+    );
+    final d = withTimeOfDay(
+      repairRoom(
+        plain.copyWith(
+          terrain: () => terrainFrom(
+            plain,
+            (x, z) => 27 - z / 130 * 7,
+            (x, z) => 'phGrass',
+          ),
+          arenas: const [
+            RoomArena(
+              id: 'bowl',
+              x: 300,
+              z: 260,
+              width: 210,
+              length: 170,
+              level: 22,
+              bank: 5,
+              bankWidth: 14,
+              crest: 7,
+              patches: 'phMud',
+              rim: 'phGravel',
+              gateTurn: 0,
+              gateWidth: 8,
+              drops: 3,
+              dropTurn: 30,
+              dropWidth: 16,
+              dropLow: 0.4,
+              starts: 12,
+            ),
+          ],
+        ),
+      ),
+      DayTime.day,
+    );
+    final (s, data) = await _ready(d);
+    final drop = (data['drops'] as List).first as Map;
+    final c = [for (final v in drop['centre'] as List) (v as num).toDouble()];
+    final f = [for (final v in drop['forward'] as List) (v as num).toDouble()];
+    await _sheet(
+      'arena_bowl.png',
+      'A big mud bowl, 210 by 170 m, a road round its rim',
+      cols: 2,
+      cw: 960,
+      ch: 560,
+      [
+        (
+          'The whole bowl',
+          (w, h) => _shot(
+            s,
+            _look(Vector3(0, 130, 165), Vector3(0, 20, 12), 55),
+            w,
+            h,
+          ),
+        ),
+        (
+          'Along the rim, an opening on the left',
+          (w, h) => _shot(
+            s,
+            _look(
+              Vector3(
+                c[0] - f[0] * 9 + f[2] * 26,
+                c[1] + 6,
+                c[2] - f[2] * 9 - f[0] * 26,
+              ),
+              Vector3(c[0], c[1], c[2]),
+              60,
+            ),
+            w,
+            h,
+          ),
+        ),
+        (
+          'Dropping in at an opening',
+          (w, h) => _shot(
+            s,
+            _look(
+              Vector3(c[0] - f[0] * 16, c[1] + 4, c[2] - f[2] * 16),
+              Vector3(c[0] + f[0] * 14, c[1] - 2, c[2] + f[2] * 14),
+              60,
+            ),
+            w,
+            h,
+          ),
+        ),
+        (
+          'Out of it, from the floor',
+          (w, h) => _shot(
+            s,
+            _look(
+              Vector3(c[0] + f[0] * 34, c[1] + 0.5, c[2] + f[2] * 34),
+              Vector3(c[0], c[1] + 0.5, c[2]),
+              60,
+            ),
+            w,
+            h,
+          ),
+        ),
       ],
     );
   });

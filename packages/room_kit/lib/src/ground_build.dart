@@ -61,21 +61,22 @@ String groundSideMaterial(RoomDesign d, String id) =>
 List<RoomPart> _ground(
   RoomDesign d,
   double g,
-  Map<String, (RoomFinish, Uint32List)> textures,
-) {
+  Map<String, (RoomFinish, Uint32List)> textures, [
+  RoomRegion? only,
+]) {
   // (A terrain, terrain_build.dart, in place of the patches; paths on
   // it.)
   final t = d.terrain;
   if (t != null) {
-    final parts = _terrainParts(d, t, textures);
+    final parts = _terrainParts(d, t, textures, only);
     final finishes = <String, RoomFinish>{};
-    _landformParts(d, finishes, parts);
-    _pathParts(d, finishes, parts);
+    _landformParts(d, finishes, parts, only);
+    _pathParts(d, finishes, parts, only);
     final roadsides = <_Roadside>[];
-    _streetParts(d, finishes, parts, roadsides);
-    _trackParts(d, finishes, parts);
-    _edgeParts(d, finishes, parts, roadsides);
-    _buildingParts(d, finishes, parts);
+    _streetParts(d, finishes, parts, roadsides, only);
+    _trackParts(d, finishes, parts, only);
+    _edgeParts(d, finishes, parts, roadsides, only);
+    _buildingParts(d, finishes, parts, only);
     for (final e in finishes.entries) {
       if (e.key == 'floor') continue;
       textures[e.key] ??= (e.value, e.value.pixels());
@@ -249,12 +250,12 @@ List<RoomPart> _ground(
   }
   finishes.addAll(stepFinish);
 
-  _pathParts(d, finishes, parts);
+  _pathParts(d, finishes, parts, only);
   final roadsides = <_Roadside>[];
-  _streetParts(d, finishes, parts, roadsides);
-  _trackParts(d, finishes, parts);
-  _edgeParts(d, finishes, parts, roadsides);
-  _buildingParts(d, finishes, parts);
+  _streetParts(d, finishes, parts, roadsides, only);
+  _trackParts(d, finishes, parts, only);
+  _edgeParts(d, finishes, parts, roadsides, only);
+  _buildingParts(d, finishes, parts, only);
 
   for (final e in finishes.entries) {
     if (e.key == 'floor') continue;
@@ -268,10 +269,12 @@ List<RoomPart> _ground(
 void _pathParts(
   RoomDesign d,
   Map<String, RoomFinish> finishes,
-  List<RoomPart> parts,
-) {
+  List<RoomPart> parts, [
+  RoomRegion? only,
+]) {
   const c = RoomDesign.cell;
   for (final p in d.paths) {
+    if (!_pathNear(d, p, only)) continue;
     final m = groundMaterial(d, p.ground);
     final f = finishes[m] ??= _groundOr(d, p.ground);
     final whole = pathMesh(d, p, f.metres);
@@ -300,6 +303,18 @@ void _pathParts(
       ),
     );
   }
+}
+
+/// Whether path [p] of [d] comes by [only] (null: always).
+bool _pathNear(RoomDesign d, RoomPath p, RoomRegion? only) {
+  if (only == null) return true;
+  final at = only.grown(p.width * RoomDesign.cell + 4);
+  for (var i = 0; i + 1 < p.points.length; i++) {
+    final (ax, az) = d.cellCentre(p.points[i].$1, p.points[i].$2);
+    final (bx, bz) = d.cellCentre(p.points[i + 1].$1, p.points[i + 1].$2);
+    if (at.touches(ax, az, bx, bz)) return true;
+  }
+  return false;
 }
 
 /// Path [p] of [d] as a strip lying on the ground (null: too short):

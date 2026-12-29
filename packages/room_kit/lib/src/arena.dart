@@ -27,7 +27,8 @@ import 'dart:typed_data';
 import 'design.dart';
 import 'read.dart';
 
-/// At most this many arenas in an area.
+/// At most this many arenas in an area up to 100 m a side (more in a bigger
+/// one: [AreaLimits.arenas]).
 const maxArenas = 4;
 
 /// The shape of an arena's floor.
@@ -120,6 +121,11 @@ class RoomArena {
     this.middleHeight = 1.5,
     this.middleSize = 14,
     this.starts = 8,
+    this.rim = '',
+    this.drops = 0,
+    this.dropTurn = 0,
+    this.dropWidth = 10,
+    this.dropLow = 0,
   });
 
   final String id;
@@ -167,14 +173,27 @@ class RoomArena {
   /// How many cars it has start places for.
   final int starts;
 
-  static const minSize = 20.0, maxSize = 160.0;
+  static const minSize = 20.0, maxSize = 400.0;
   static const minLevel = -6.0, maxLevel = 6.0;
-  static const maxBank = 6.0, minBankWidth = 2.0, maxBankWidth = 12.0;
-  static const minCrest = 1.5, maxCrest = 6.0, maxBumps = 0.4;
+  static const maxBank = 10.0, minBankWidth = 2.0, maxBankWidth = 30.0;
+  static const minCrest = 1.5, maxCrest = 14.0, maxBumps = 0.4;
   static const maxGates = 8, minGate = 3.5, maxGate = 12.0;
   static const minMiddle = 6.0, maxMiddle = 30.0;
   static const minMiddleHeight = 0.5, maxMiddleHeight = 4.0;
   static const minStarts = 2, maxStarts = 24;
+  static const maxDrops = 8, minDrop = 4.0, maxDrop = 40.0;
+
+  /// The ground of the flat top behind the bank, all round (empty: the
+  /// banks' own): a road round the rim, as wide as [crest]. With one, the
+  /// sides of the gates' ways in are gentle enough to drive over.
+  final String rim;
+
+  /// How many places round it the rim is open (no wall, evenly round from
+  /// [dropTurn] degrees), to drop in off the rim or drive out over it, how
+  /// wide, and how far down the rim comes there: 0, not at all, to 1, down
+  /// to the floor.
+  final int drops;
+  final double dropTurn, dropWidth, dropLow;
 
   RoomArena copyWith({
     String? id,
@@ -205,6 +224,11 @@ class RoomArena {
     double? middleHeight,
     double? middleSize,
     int? starts,
+    String? rim,
+    int? drops,
+    double? dropTurn,
+    double? dropWidth,
+    double? dropLow,
   }) => RoomArena(
     id: id ?? this.id,
     x: x ?? this.x,
@@ -234,6 +258,11 @@ class RoomArena {
     middleHeight: middleHeight ?? this.middleHeight,
     middleSize: middleSize ?? this.middleSize,
     starts: starts ?? this.starts,
+    rim: rim ?? this.rim,
+    drops: drops ?? this.drops,
+    dropTurn: dropTurn ?? this.dropTurn,
+    dropWidth: dropWidth ?? this.dropWidth,
+    dropLow: dropLow ?? this.dropLow,
   );
 
   /// Kept within its limits, its middle inside [d]'s grid.
@@ -254,7 +283,12 @@ class RoomArena {
       width: r(width.clamp(minSize, maxSize)),
       length: r(length.clamp(minSize, maxSize)),
       turn: turned(turn),
-      level: r(level.clamp(minLevel, maxLevel)),
+      level: r(
+        level.clamp(
+          d.sculpted?.lowest ?? minLevel,
+          (d.sculpted?.highest ?? maxLevel) - maxBank,
+        ),
+      ),
       bank: r(bank.clamp(0.0, maxBank)),
       bankWidth: r(bankWidth.clamp(minBankWidth, maxBankWidth)),
       crest: r(crest.clamp(minCrest, maxCrest)),
@@ -265,6 +299,10 @@ class RoomArena {
       middleHeight: r(middleHeight.clamp(minMiddleHeight, maxMiddleHeight)),
       middleSize: r(middleSize.clamp(minMiddle, maxMiddle)),
       starts: starts.clamp(minStarts, maxStarts).toInt(),
+      drops: drops.clamp(0, maxDrops).toInt(),
+      dropTurn: turned(dropTurn),
+      dropWidth: r(dropWidth.clamp(minDrop, maxDrop)),
+      dropLow: r(dropLow.clamp(0.0, 1.0)),
     );
   }
 
@@ -300,6 +338,13 @@ class RoomArena {
     'middleHeight': middleHeight,
     'middleSize': middleSize,
     'starts': starts,
+    if (rim.isNotEmpty) 'rim': rim,
+    if (drops > 0) ...{
+      'drops': drops,
+      'dropTurn': dropTurn,
+      'dropWidth': dropWidth,
+      'dropLow': dropLow,
+    },
   };
 
   static RoomArena? fromJson(Object? j) {
@@ -348,6 +393,11 @@ class RoomArena {
       middleHeight: n('middleHeight', a.middleHeight),
       middleSize: n('middleSize', a.middleSize),
       starts: i('starts', a.starts),
+      rim: j['rim'] is String ? j['rim'] as String : a.rim,
+      drops: i('drops', a.drops),
+      dropTurn: n('dropTurn', a.dropTurn),
+      dropWidth: n('dropWidth', a.dropWidth),
+      dropLow: n('dropLow', a.dropLow),
     );
   }
 
@@ -355,7 +405,7 @@ class RoomArena {
     id, x, z, outline, width, length, turn, level, bank, bankWidth, //
     crest, bumps, floor, patches, side, wall, wallAtFoot, wallColourway,
     gates, gateTurn, gateWidth, gate, gateColourway, middle, middleHeight,
-    middleSize, starts, ...points,
+    middleSize, starts, rim, drops, dropTurn, dropWidth, dropLow, ...points,
   ];
 
   @override
@@ -461,6 +511,10 @@ class ArenaShape {
         ),
       );
     }
+    for (var k = 0; k < a.drops; k++) {
+      final w = (a.turn + a.dropTurn + 360 * k / a.drops) * math.pi / 180;
+      drops.add(_toward(math.cos(w), math.sin(w)));
+    }
     var x0 = double.infinity, z0 = double.infinity;
     var x1 = -double.infinity, z1 = -double.infinity;
     for (final e in edge) {
@@ -482,6 +536,9 @@ class ArenaShape {
   final edge = <ArenaEdge>[];
   late final double around;
   final gates = <ArenaGateway>[];
+
+  /// Where its rim is open to drop in (or drive out) over.
+  final drops = <ArenaEdge>[];
   final double Function(double x, double z) _soil;
   late final (double, double, double, double) _box;
 
@@ -646,12 +703,49 @@ class ArenaShape {
     return inside ? -o : o;
   }
 
+  /// Whether ([x], [z]) is on it or within [round] metres of its floor (each
+  /// way).
+  bool near(double x, double z, double round) {
+    final (x0, z0, x1, z1) = _box;
+    return x > x0 - round && x < x1 + round && z > z0 - round && z < z1 + round;
+  }
+
   /// The top of its bank.
   double get top => arena.level + arena.bank;
 
   /// How far out the ground takes to come from the crest to the land.
-  double _fall(double x, double z) =>
-      math.max(1.5, (top - _soil(x, z)).abs() * 1.5);
+  double _fall(double x, double z) => _fallTo(_soil(x, z), top);
+  static double _fallTo(double soil, double top) =>
+      ((top - soil).abs() * 1.5).clamp(1.5, 90.0);
+
+  /// How far out its longest way in reaches.
+  late final double _reach = gates.fold(0, (m, g) => math.max(m, g.reach));
+
+  /// How wide the slope is either side of where the rim comes down.
+  double get dropSlope => 1 + arena.bank * arena.dropLow * 3;
+
+  /// How far down the rim is at ([x], [z]) (0..1).
+  double _lowAt(double x, double z) {
+    if (arena.dropLow == 0) return 0;
+    var most = 0.0;
+    for (final e in drops) {
+      final u = (x - e.x) * e.nx + (z - e.z) * e.nz;
+      final v = ((x - e.x) * -e.nz + (z - e.z) * e.nx).abs();
+      if (u < -2) continue;
+      final k = 1 - _smooth((v - arena.dropWidth / 2) / dropSlope);
+      most = math.max(most, k * arena.dropLow);
+    }
+    return most;
+  }
+
+  /// How much of the rim's road is at ([x], [z]) (0..1).
+  double rimAt(double x, double z) {
+    if (arena.rim.isEmpty) return 0;
+    final (x0, z0, x1, z1) = _box;
+    if (x < x0 - rim || x > x1 + rim || z < z0 - rim || z > z1 + rim) return 0;
+    final o = outside(x, z);
+    return _smooth(o - arena.bankWidth + 0.5) * _smooth(rim - o + 0.5);
+  }
 
   /// How steep the bank is at its top (degrees).
   double get steepest =>
@@ -712,12 +806,15 @@ class ArenaShape {
   ) {
     final a = arena;
     final (x0, z0, x1, z1) = _box;
-    final far = math.max(rim + 1.5 * 20, 30);
+    final far = math.max(rim + _fallTo(soil, this.top), _reach + 2);
     if (x < x0 - far || x > x1 + far || z < z0 - far || z > z1 + far) {
       return null;
     }
     final o = outside(x, z);
-    final fall = math.max(1.5, (top - soil).abs() * 1.5);
+    // (The rim comes down where it is open.)
+    final low = _lowAt(x, z);
+    final bank = a.bank * (1 - low), top = a.level + bank;
+    final fall = _fallTo(soil, top);
     double y, floor, side;
     if (o <= 0) {
       final m = middleAt(x, z);
@@ -732,7 +829,7 @@ class ArenaShape {
     } else {
       final t = o / a.bankWidth;
       if (o <= rim) {
-        y = a.level + (t < 1 ? a.bank * t * t : a.bank);
+        y = a.level + (t < 1 ? bank * t * t : bank);
       } else {
         y = top + (soil - top) * _smooth((o - rim) / fall);
       }
@@ -762,13 +859,28 @@ class ArenaShape {
     return here ? (y: y, floor: floor, side: side) : null;
   }
 
-  /// How wide the slope is either side of a gate's way in.
-  static const gateSlope = 1.6;
+  /// How wide the slope is either side of a gate's way in (long enough to
+  /// drive over where a road runs round the rim).
+  double get gateSlope =>
+      arena.rim.isEmpty ? 1.6 : math.max(1.6, arena.bank * 3.5);
 
   /// How much of its patches' ground lies at ([x], [z]) of its floor
   /// (0..1): wandering pools of it.
   double patchAt(double x, double z) {
+    // (On a big floor bigger pools, unevenly spread and none alike: small
+    // ones over and over would show as a pattern.)
+    final (x0, z0, x1, z1) = _box;
+    final big = (math.min(x1 - x0, z1 - z0) / 70 - 1).clamp(0.0, 3.0);
+    var more = 0.0;
+    if (big > 0) {
+      final wx = x + big * 9 * math.sin(z * 0.047 + 1.3 * math.sin(x * 0.029));
+      final wz = z + big * 9 * math.sin(x * 0.053 + 1.7 * math.sin(z * 0.023));
+      more = big * 0.9 * math.sin(wx * 0.037 + 0.8) * math.sin(wz * 0.043 + 2);
+      x = wx / (1 + big * 0.7);
+      z = wz / (1 + big * 0.7);
+    }
     final v =
+        more +
         math.sin(x * 0.19 + math.sin(z * 0.13) * 1.6) +
         math.sin(z * 0.23 + math.sin(x * 0.17 + 2) * 1.4) +
         0.5 * math.sin((x + z) * 0.41);
@@ -788,12 +900,21 @@ class ArenaShape {
     final beside = arena.wallAtFoot || arena.bank < 0.4 ? 0.35 : gateSlope;
     // (Open where a gate's way in is: by where the points are, so a wall
     // farther out than the edge leaves the same gap.)
-    bool open(double x, double z) => gates.any((g) {
-      final e = g.edge;
-      final u = (x - e.x) * e.nx + (z - e.z) * e.nz;
-      final v = ((x - e.x) * -e.nz + (z - e.z) * e.nx).abs();
-      return u > -2 && u < g.reach && v < g.width / 2 + beside;
-    });
+    bool open(double x, double z) =>
+        gates.any((g) {
+          final e = g.edge;
+          final u = (x - e.x) * e.nx + (z - e.z) * e.nz;
+          final v = ((x - e.x) * -e.nz + (z - e.z) * e.nx).abs();
+          return u > -2 && u < g.reach && v < g.width / 2 + beside;
+        }) ||
+        drops.any((e) {
+          final u = (x - e.x) * e.nx + (z - e.z) * e.nz;
+          final v = ((x - e.x) * -e.nz + (z - e.z) * e.nx).abs();
+          final side = arena.dropLow > 0 && !arena.wallAtFoot
+              ? dropSlope
+              : 0.35;
+          return u > -2 && v < arena.dropWidth / 2 + side;
+        });
     const step = 0.1;
     final n = (around / step).floor();
     final pts = [
@@ -952,6 +1073,7 @@ RoomTerrain _worked(RoomDesign d, RoomTerrain t) {
     final a = s.arena;
     final floor = layer(a.floor), side = layer(a.side);
     final patch = a.patches.isEmpty ? null : layer(a.patches);
+    final road = a.rim.isEmpty ? null : layer(a.rim);
     for (var j = 0; j < nz; j++) {
       for (var i = 0; i < nx; i++) {
         final p = j * nx + i;
@@ -959,13 +1081,12 @@ RoomTerrain _worked(RoomDesign d, RoomTerrain t) {
         final z = j * d.depthM / (nz - 1) - d.depthM / 2;
         final g = s.groundAt(x, z, heights[p]);
         if (g == null) continue;
-        heights[p] = g.y
-            .clamp(RoomTerrain.minHeight, RoomTerrain.maxHeight)
-            .toDouble();
+        heights[p] = g.y.clamp(t.lowest, t.highest).toDouble();
         final all = (g.floor + g.side).clamp(0.0, 1.0);
         paint(p, side, all);
         if (all > 0) paint(p, floor, g.floor / all);
         if (patch != null) paint(p, patch, g.floor * s.patchAt(x, z));
+        if (road != null) paint(p, road, s.rimAt(x, z));
       }
     }
   }

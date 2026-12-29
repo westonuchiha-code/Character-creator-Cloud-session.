@@ -191,17 +191,26 @@ bool arenaClear(
     return false;
   }
   if (waterEdge(d, x, z).$1 < room) return false;
-  for (final o in d.objects) {
-    if (o.on != null || o.level != 0) continue;
-    final t = roomObjectType(o.type);
-    if (t == null || t.cover || t.mount != RoomMount.floor) continue;
-    final (px, _, pz, _) = objectPlacement(d, o);
-    if (apart(px, pz) < room + math.max(t.w, t.d) * RoomDesign.cell / 2) {
-      return false;
-    }
+  for (final (px, pz, r) in _standing(d, s)) {
+    if (apart(px, pz) < room + r) return false;
   }
   return true;
 }
+
+final _stand = Expando<Map<ArenaShape, List<(double, double, double)>>>();
+
+/// What of [d] stands on arena [s]'s floor: where, and how far round (made
+/// once a design).
+List<(double, double, double)> _standing(RoomDesign d, ArenaShape s) =>
+    (_stand[d] ??= Map.identity())[s] ??= [
+      for (final o in d.objects)
+        if (o.on == null && o.level == 0)
+          if (roomObjectType(o.type) case final t?
+              when !t.cover && t.mount == RoomMount.floor)
+            if (objectPlacement(d, o) case (final x, _, final z, _)
+                when s.near(x, z, 20))
+              (x, z, math.max(t.w, t.d) * RoomDesign.cell / 2),
+    ];
 
 /// [n] places evenly round arena [s]'s floor, [inset] metres in from its
 /// edge, each facing its middle and [apart] metres or more from the
@@ -310,6 +319,33 @@ Map<String, Object?> _gameData(
       'width': round4(a.bankWidth),
       'steepest': round4(s.steepest),
     },
+    // (The flat top behind the bank, a road of its own ground where it has
+    // one: the line down its middle.)
+    'rim': {
+      'road': a.rim.isNotEmpty,
+      'surface': a.rim.isEmpty ? a.side : a.rim,
+      'skidSet': roomGroundSkidSet(d, a.rim.isEmpty ? a.side : a.rim),
+      'width': round4(a.crest),
+      'line': ring(a.bankWidth + a.crest / 2),
+    },
+    // (Where the rim is open: dropped in off it, or driven out over it.)
+    'drops': [
+      for (final (i, e) in s.drops.indexed)
+        () {
+          final x = e.x + e.nx * a.bankWidth, z = e.z + e.nz * a.bankWidth;
+          final h = a.dropWidth / 2;
+          return {
+            'index': i,
+            'centre': on(x, z),
+            'left': on(x - e.nz * h, z + e.nx * h),
+            'right': on(x + e.nz * h, z - e.nx * h),
+            'forward': [round4(-e.nx), 0, round4(-e.nz)],
+            'yaw': _yaw(-e.nx, -e.nz),
+            'width': round4(a.dropWidth),
+            'height': round4(a.bank * (1 - a.dropLow)),
+          };
+        }(),
+    ],
     'walls': [
       if (a.wall != ArenaWall.none)
         for (final (i, run) in s.wallRuns.indexed)
@@ -319,7 +355,7 @@ Map<String, Object?> _gameData(
             'breaks': roomObjectType(a.wall.object)?.tags.breaks != null,
             'height': a.wall.height,
             'thickness': a.wall.thickness,
-            'closed': s.gates.isEmpty,
+            'closed': s.gates.isEmpty && s.drops.isEmpty,
             'points': [
               for (final p in run)
                 on(p.x - p.dx * p.length / 2, p.z - p.dz * p.length / 2),

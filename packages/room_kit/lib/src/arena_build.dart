@@ -8,7 +8,7 @@ part of 'build.dart';
 // (The floor and its banks are in the terrain itself, arena.dart.)
 
 /// [d]'s arenas' things and loose chunks as parts.
-List<RoomPart> _arenaParts(RoomDesign d) {
+List<RoomPart> _arenaParts(RoomDesign d, [RoomRegion? only]) {
   final out = <RoomPart>[];
   final chunks = <(String, String?)>{};
   final up = Vector3(0, 1, 0);
@@ -19,6 +19,10 @@ List<RoomPart> _arenaParts(RoomDesign d) {
       final way = colourwaysOf(p.type).any((w) => w.id == p.colourway)
           ? p.colourway
           : null;
+      for (final b in p.type.tags.breaks?.pieces ?? const <BreakPiece>[]) {
+        chunks.add((b.object, way));
+      }
+      if (only != null && !only.holds(p.x, p.z, regionRound)) continue;
       final o = PlacedObject(
         id: p.id,
         type: p.type.id,
@@ -38,9 +42,6 @@ List<RoomPart> _arenaParts(RoomDesign d) {
       part.extras['arena'] = s.arena.id;
       part.extras['arenaPart'] = p.part.name;
       out.add(part);
-      for (final b in p.type.tags.breaks?.pieces ?? const <BreakPiece>[]) {
-        chunks.add((b.object, way));
-      }
     }
   }
   if (chunks.isEmpty) return out;
