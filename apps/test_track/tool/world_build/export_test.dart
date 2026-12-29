@@ -8,7 +8,7 @@
 //     --dart-define=TRACKS=switchback --dart-define=JOIN=true
 //
 // and the same for ridge_run. No PART and no JOIN: all in one run.
-// OUT: the exports' folder (assets/exports); TIMES=dusk,night: only those
+// TILES=2_1,3_1: only those again. OUT: the exports' folder (assets/exports); TIMES=dusk,night: only those
 // times beside the day's (none given: all).
 import 'package:flutter_test/flutter_test.dart';
 
@@ -19,6 +19,7 @@ void main() {
   const only = String.fromEnvironment('TRACKS');
   const partOf = String.fromEnvironment('PART');
   const join = bool.fromEnvironment('JOIN');
+  const tiles = String.fromEnvironment('TILES');
   const times = String.fromEnvironment('TIMES');
   final (int, int)? part = partOf.isEmpty
       ? null
@@ -32,6 +33,7 @@ void main() {
           out,
           part: part,
           join: join,
+          only: tiles.isEmpty ? null : tiles.split(',').toSet(),
           times: times.isEmpty ? trackTimes : times.split(','),
           // ignore: avoid_print
           log: print,

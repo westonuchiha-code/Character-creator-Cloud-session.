@@ -9,8 +9,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:test_track/src/exports/asset_catalog.dart';
 import 'package:test_track/src/exports/world_source.dart';
 import 'package:test_track/src/game/drive_session.dart';
+import 'package:test_track/src/game/lap_timer.dart';
 import 'package:test_track/src/game/world_place.dart';
 import 'package:test_track/src/scene/car_view.dart';
+import 'package:test_track/src/sim/vec.dart';
 
 import '../tool/world_build/race_driver.dart';
 import '../tool/world_build/race_tracks.dart';
@@ -60,30 +62,61 @@ void main() {
         final way = math.atan2(b.x - a.x, b.z - a.z);
         expect(math.cos(s.car.yaw - way), greaterThan(0.99));
 
+        // Its race, from the file beside its map: a drive starts on its
+        // grid, and its middle line is the road's.
+        final race = place.track!;
+        expect(race.closed, t.line.closed);
+        expect(race.width, t.width);
+        expect((race.grid.first.position - o).length, lessThan(1));
+        expect(race.checkpoints.length, greaterThan(race.length ~/ 130));
+        for (final p in race.centreLine) {
+          expect(
+            road.map((q) => (Vec3(q.x, q.y, q.z) - p).length).reduce(math.min),
+            lessThan(0.8),
+          );
+        }
+        expect(s.laps!.running, isFalse);
+
         final d = RaceDriver(line, s.car);
-        final n = line.points.length;
-        var time = 0.0, off = 0.0;
+        // (From where its grid is.)
+        d.index = [for (final p in line.middle) (p - o).length].indexed
+            .reduce((a, b) => b.$2 < a.$2 ? b : a)
+            .$1;
+        final n = line.points.length - (race.closed ? 0 : d.index);
+        var time = 0.0, off = 0.0, where = 0.0;
         while (time < 300 && d.passed < n - 8) {
           s.advance(1 / 60, d.drive(s.car, 1 / 60));
           time += 1 / 60;
           final m = line.middle[d.index], at = s.car.origin;
-          off = math.max(
-            off,
-            math.sqrt(math.pow(at.x - m.x, 2) + math.pow(at.z - m.z, 2)),
+          final now = math.sqrt(
+            math.pow(at.x - m.x, 2) + math.pow(at.z - m.z, 2),
           );
+          if (now > off) {
+            off = now;
+            where = line.s[d.index];
+          }
           // (The loader's own workers get a frame's time.)
           await Future<void>.delayed(const Duration(milliseconds: 8));
         }
         // ignore: avoid_print
         print(
           '${w.name}: ${time.toStringAsFixed(1)} s, at most '
-          '${off.toStringAsFixed(1)} m off its middle, held ${s.held}, put '
+          '${off.toStringAsFixed(1)} m off its middle (at ${where.round()} m), held ${s.held}, put '
           'back ${s.falls}',
         );
         expect(d.passed, greaterThanOrEqualTo(n - 8), reason: 'it got there');
         expect(off, lessThan(t.width / 2 + 0.5));
         expect(s.falls, 0);
         expect(s.held, 0);
+        if (race.closed) {
+          expect(s.laps!.running, isTrue);
+          expect(s.laps!.current, closeTo(time, 3));
+        } else {
+          expect(s.laps!.running, isFalse);
+          expect(s.laps!.last, closeTo(time, 6));
+          // ignore: avoid_print
+          print('its run: ${lapText(s.laps!.last)}');
+        }
         expect(place.problem, isNull);
         place.leave();
       },

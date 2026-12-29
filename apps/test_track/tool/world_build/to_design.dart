@@ -168,6 +168,22 @@ BuiltTrack buildTrack(RaceTrack t, {bool things = true}) {
     t.width / 2,
     (x, z) => t.country(x, z) - t.base,
     shape: t.shape,
+    // (A hillside's cut and drop come up over its first 45 m and go down
+    // over its last, so its rock begins and ends low.)
+    steep: (s) {
+      var d = 45.0;
+      for (final p in line.pieces) {
+        if (p.hill != null) continue;
+        final off = [
+          math.max(p.s - s, s - p.end),
+          if (line.closed) p.s + line.length - s,
+          if (line.closed) s + line.length - p.end,
+        ].reduce(math.min);
+        d = math.min(d, math.max(0.0, off));
+      }
+      final u = d / 45;
+      return u * u * (3 - 2 * u);
+    },
     hold: t.hold == null
         ? null
         : (x, z) {

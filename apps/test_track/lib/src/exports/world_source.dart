@@ -53,8 +53,8 @@ const tiledWorlds = [
     name: 'Switchback',
     folder: 'switchback',
     mapFile: 'switchback.world.json',
-    startX: -4.25,
-    startZ: 223.25,
+    startX: 8.75,
+    startZ: 225.45,
     heading: -math.pi / 2,
   ),
   TiledWorldEntry(
@@ -62,8 +62,8 @@ const tiledWorlds = [
     name: 'Ridge run',
     folder: 'ridge_run',
     mapFile: 'ridge_run.world.json',
-    startX: 124.75,
-    startZ: -172.75,
+    startX: 107.75,
+    startZ: -172.55,
     heading: -math.pi / 2,
   ),
 ];

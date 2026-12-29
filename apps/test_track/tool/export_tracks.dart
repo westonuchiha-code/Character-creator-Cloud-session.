@@ -21,12 +21,14 @@ const List<String>? trackTimes = null;
 /// file is `<id>.world.json`. Answers how many bytes it came to. In parts:
 /// ([part]) 1 of n first, which empties the folder, then the others, then
 /// [join] for the map. [times]: only those times beside the day's.
+/// [only]: those tiles again (`2_1`), into a folder that has them all.
 int exportTrack(
   String id,
   String folder, {
   void Function(String)? log,
   (int, int)? part,
   bool join = false,
+  Set<String>? only,
   List<String>? times = trackTimes,
 }) {
   final clock = Stopwatch()..start();
@@ -37,7 +39,7 @@ int exportTrack(
   )!;
   final dir = Directory('$folder/$id')..createSync(recursive: true);
   // (What an older export left; the READMEs stay.)
-  if (!join && (part == null || part.$1 == 1)) {
+  if (!join && only == null && (part == null || part.$1 == 1)) {
     for (final f in dir.listSync(recursive: true).whereType<File>()) {
       if (!f.path.endsWith('.md')) f.deleteSync();
     }
@@ -51,6 +53,7 @@ int exportTrack(
     times: times,
     part: part,
     join: join,
+    only: only,
     write: (path, data) {
       file(path)
         ..parent.createSync(recursive: true)
@@ -60,9 +63,6 @@ int exportTrack(
     read: (path) => file(path).readAsBytesSync(),
   );
   // Its race, for the game (tool/world_build/race_data.dart).
-  // (What the runs left for each other is not the game's.)
-  final work = Directory('${dir.path}/work');
-  if (join && work.existsSync()) work.deleteSync(recursive: true);
   final race = File('tool/world_build/designs/$id.track.json')
       .readAsBytesSync();
   file('$id.track.json').writeAsBytesSync(race);

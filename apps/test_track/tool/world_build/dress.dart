@@ -264,12 +264,25 @@ class _Dresser {
       for (final right in [true, false]) {
         final (gx, gz, _, _) = beside(s, right, 1.5);
         taken.add((gx, gz, 3));
-        // (Banners either side of the line.)
-        for (final back in [6.0, 12.0]) {
+        // (Painted tyres and a barrier by its feet, a line of cones and
+        // banners back from it.)
+        for (final (on, type, colour) in [
+          (4.0, 'tkTyreWall', 'Blue and white'),
+          (6.4, 'tkTyreWall', 'Lime and pink'),
+          (-3.0, 'cbBarrier', 'Yellow'),
+          (-9.0, 'cbBarrier', 'Blue'),
+          (-15.0, 'cbBarrier', 'Yellow'),
+        ]) {
+          by(s + on, right, 2.6, type, colour: colour, room: 0.9);
+        }
+        for (var k = 0; k < 5; k++) {
+          by(s - 4.0 - k * 3, right, 1.0, 'sfCone', colour: 'Hot', room: 0.3);
+        }
+        for (final back in [6.0, 12.0, 18.0]) {
           by(
             s - back,
             right,
-            2.4,
+            4.2,
             'avBanner',
             colour: const ['Plum and pink', 'Yellow and teal'][back ~/ 7 % 2],
             steep: 3,
@@ -338,7 +351,8 @@ class _Dresser {
           );
         }
       }
-      for (var s = from; s < to; s += 14) {
+      // (Closer round the hairpins, that read by night too.)
+      for (var s = from; s < to; s += tight <= 38 ? 7 : 14) {
         if (side(s, outside) == _Side.rock) continue;
         by(
           s + 3,
@@ -491,8 +505,9 @@ class _Dresser {
       }
       final mid = (c.from + c.to) / 2;
       final out = t.line.pieces.firstWhere((p) => p.end > mid).angle < 0;
-      lamp(mid - 24, out, 'sfLampTall', 'Cherry');
-      lamp(mid + 6, out, 'sfLampTall', 'Cherry');
+      for (final on in [-46.0, -24.0, 6.0, 32.0]) {
+        lamp(mid + on, out, 'sfLampTall', 'Cherry');
+      }
     }
     lamp(t.start + 10, false, 'sfLampTall', 'Grape');
     lamp(t.finish - 14, true, 'sfLampTall', 'Grape');
@@ -571,23 +586,13 @@ class _Dresser {
     double x,
     double z,
     BuildingFacing facing,
-    BuildingColourway? colours, {
-    BuildingStyle? style,
+    AreaBuilding Function(AreaBuilding)? look, {
     int? floors,
     double level = 2.8,
   }) {
     var b = type.make('b${buildings.length + 1}', 0, 0);
     if (floors != null) b = b.copyWith(floors: floors);
-    if (style != null) b = style.on(b);
-    if (colours != null) {
-      b = colours
-          .on(b)
-          .copyWith(
-            wings: [
-              for (final w in b.wings) w.copyWith(part: colours.on(w.part)),
-            ],
-          );
-    }
+    if (look != null) b = look(b);
     b = b.copyWith(facing: facing);
     final (cw, cd) = b.cells;
     final gx = ((x + hw) / RoomDesign.cell - cw / 2).round();
@@ -638,7 +643,7 @@ class _Dresser {
 
   void town() {
     // The lamps first: they keep their places by the road.
-    for (var s = 24.0, k = 0; s < length; s += 46, k++) {
+    for (var s = 24.0, k = 0; s < length; s += 54, k++) {
       final top = s > 700 && s < 1040;
       lamp(
         s,
@@ -658,7 +663,6 @@ class _Dresser {
       BuildingType.nightBlock,
       BuildingType.autoShop,
       BuildingType.mainStreet,
-      BuildingType.terrace,
       BuildingType.domeHouse,
     ];
     const homes = [
@@ -688,17 +692,29 @@ class _Dresser {
       for (final w in buildingColourways)
         if (w.id != 'plain' && w.id != 'neon') w,
     ];
+    AreaBuilding Function(AreaBuilding) look(int part, int n) {
+      final way = ways[(part * 2 + n % 3) % ways.length];
+      return (b) => way
+          .on(b)
+          .copyWith(
+            wings: [for (final w in b.wings) w.copyWith(part: way.on(w.part))],
+          );
+    }
+
     var n = 0;
-    for (var s = 14.0; s < length; s += 9) {
-      final kinds = s < 90 || s > 1470
+    for (var s = 14.0; s < length; s += 17) {
+      final kinds = s < 90 || s > 1500
           ? fronts
           : s > 700 && s < 1100
           ? crown
           : homes;
       for (final right in [false, true]) {
-        // (The next of its street's kinds that fits here.)
-        for (var skip = 0; skip < 3; skip++) {
-          if (_onStreet(kinds[(n + skip) % kinds.length], s, right, ways, n)) {
+        // (Every 150 m a neighbourhood of its own: four kinds of its street's,
+        // three colourways.)
+        final part = s ~/ 150;
+        for (var skip = 0; skip < 4; skip++) {
+          final type = kinds[(part * 2 + (n + skip) % 4) % kinds.length];
+          if (_onStreet(type, s, right, look(part, n), n)) {
             n += skip + 1;
             break;
           }
@@ -706,16 +722,15 @@ class _Dresser {
       }
     }
     by(24, false, 2.6, 'sfBusStop', colour: 'Lime', room: 2);
-    by(1500, true, 2.6, 'sfBusStop', colour: 'Pink', room: 2, steep: 2);
+    by(1530, true, 2.6, 'sfBusStop', colour: 'Pink', room: 2, steep: 2);
     trees(inside: 4, bank: 3, open: 70);
     low(11, const [
       ('ntBushRound', 'Azalea', 1.2),
       ('ntBushWide', 'Hydrangea', 1.3),
-      ('ntHedge', 'Gold tip', 0.8),
       ('ntFlowerMound', 'Sunny', 0.8),
-      ('ntFlowerSpikes', 'Coral', 0.6),
       ('ntBushCone', 'Frosted mint', 0.9),
-      ('sfBinSlat', 'Orange', 0.6),
+      ('ntHedge', 'Gold tip', 0.8),
+      ('ntFlowerSpikes', 'Coral', 0.6),
     ]);
   }
 
@@ -724,7 +739,7 @@ class _Dresser {
     BuildingType type,
     double s,
     bool right,
-    List<BuildingColourway> ways,
+    AreaBuilding Function(AreaBuilding) look,
     int n,
   ) {
     final deep = type.make('', 0, 0).depth * RoomDesign.cell;
@@ -742,7 +757,7 @@ class _Dresser {
         x,
         z,
         way,
-        type == BuildingType.nightBlock ? null : ways[n * 3 % ways.length],
+        type == BuildingType.nightBlock ? null : look,
         floors: switch (type) {
           BuildingType.house => 1 + n % 3,
           BuildingType.nightBlock => 4,
@@ -785,10 +800,9 @@ class _Dresser {
     }
 
     if (b.ground == GroundFloor.shop) {
-      at(wide, 'grVending', null);
-      if (k.isEven) at(-wide, 'sfPostBox', 'Yellow');
-    } else if (k % 3 == 0) {
-      at(wide, 'tsPlanter', const ['Coral', 'Teal', 'Butter'][k ~/ 3 % 3]);
+      if (k % 3 < 2) at(wide, 'grVending', null);
+    } else if (k % 5 == 0) {
+      at(wide, 'sfPostBox', 'Yellow');
     }
   }
 }

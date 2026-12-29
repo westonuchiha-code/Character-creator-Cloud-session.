@@ -134,7 +134,7 @@ void main() {
     String car,
     List<(ui.Image, String)> shots,
   ) async {
-    final s = await _session(t, car, 13);
+    final s = await _session(t, car, 12);
     final line = RaceLine(
       buildTrack(t, things: false).points(1),
       t.width / 2 - 2.2,
@@ -178,7 +178,7 @@ void main() {
     final s = await _session(
       t,
       car,
-      13,
+      12,
       budgets: const WorldBudgets(nearRadius: 900),
     );
     await (s.place as WorldPlace).streamer.settle(0, 0);
@@ -217,13 +217,13 @@ void main() {
       () async {
         final shots = <(ui.Image, String)>[];
         if (_at.isNotEmpty) {
-          await drive(t, car, 13, [
+          await drive(t, car, 12, [
             for (final v in _at.split(',')) (double.parse(v), 'Here'),
           ], shots);
           await sheet('$_out/${t.id}_at.png', shots);
           return;
         }
-        await drive(t, car, 13, t.views, shots);
+        await drive(t, car, 12, t.views, shots);
         await overTheEdge(t, car, shots);
         await above(t, car, shots);
         await sheet(

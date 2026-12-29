@@ -28,7 +28,8 @@ class LandShape {
   /// sheet does in its first [cliff] metres; by [reach] the two agree.
   final double cliff, over, reach;
 
-  /// Bumps in the open ground (metres), none nearer the road than half
+  /// Long swells in the open ground (metres; none short: the kit draws land
+  /// that hardly bends with a quarter of the triangles), none nearer the road than half
   /// [hillsFrom].
   final double hills, hillsFrom;
 
@@ -67,13 +68,15 @@ class Land {
 
   /// Shapes it round [road] ([half] metres wide each side), with [country]
   /// giving the height of the area's outside edge; [hold] fixes the height
-  /// of other places (null: free).
+  /// of other places (null: free); [steep] how much of its drop and cut
+  /// there is, 0 to 1, so many metres along the road (null: all).
   void shape(
     List<RoadPoint> road,
     double half,
     double Function(double x, double z) country, {
     LandShape shape = const LandShape(),
     double? Function(double x, double z)? hold,
+    double Function(double s)? steep,
     int seed = 3,
   }) {
     const far = 60.0;
@@ -196,8 +199,12 @@ class Land {
                     (shape.reach - shape.cliff) *
                         (d - shape.over) /
                         (shape.reach - shape.over);
-          final to = d + (far - d) * smooth((next[q] - off[q]) / 10);
           final n = road[near[q]];
+          final to =
+              d +
+              (far - d) *
+                  smooth((next[q] - off[q]) / 10) *
+                  (steep?.call(n.s) ?? 1);
           final l = math.max(0.01, off[q]);
           y = _sample(
             flat,
@@ -210,11 +217,7 @@ class Land {
             (d - shape.hillsFrom * 0.5) / (shape.hillsFrom * 0.5),
           );
           if (open > 0) {
-            y +=
-                open *
-                shape.hills *
-                (_noise(x / 26, z / 26, seed) * 1.4 +
-                    _noise(x / 9, z / 9, seed + 1) * 0.5);
+            y += open * shape.hills * _noise(x / 46, z / 46, seed) * 1.6;
           }
         }
         if (shape.rim > 0) {
