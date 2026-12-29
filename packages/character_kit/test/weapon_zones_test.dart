@@ -134,6 +134,26 @@ void main() {
     }
   }, timeout: const Timeout(Duration(minutes: 5)));
 
+  test("nor on a gun's small plain pieces (a vape's cartridge), its picture "
+      'with room for them all', () {
+    WeaponPart part(WeaponSlot slot, String id) =>
+        weaponPartsOf(slot).firstWhere((p) => p.id == id);
+    for (final t in weaponTypesOf(WeaponKind.gun)) {
+      var d = WeaponDesign(t.id)
+          .withPart(part(WeaponSlot.barrel, 'popgun'))
+          .withPart(part(WeaponSlot.gunGrip, 'moulded'))
+          .withPart(part(WeaponSlot.magazine, 'cartridge'))
+          .withPart(part(WeaponSlot.stock, 'block'))
+          .withPart(part(WeaponSlot.sights, 'scope'))
+          .withPart(part(WeaponSlot.gunExtra, 'legs'));
+      everyColourOut(d, weaponZones(d));
+      for (final (i, z) in weaponZones(d).indexed) {
+        d = d.withZoneColour(z, 0xFF102030 + i * 0x070503);
+      }
+      expect(gunPictureFits(d), isTrue, reason: t.id);
+    }
+  }, timeout: const Timeout(Duration(minutes: 5)));
+
   test('nor on the parts with the most zones, with more colours kept for '
       'parts not worn', () {
     for (final kind in WeaponKind.values) {

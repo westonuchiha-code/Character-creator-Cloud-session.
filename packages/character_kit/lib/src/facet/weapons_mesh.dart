@@ -175,7 +175,8 @@ Uint32List _page(
 ]) {
   const w = WeaponModel.pageW, h = WeaponModel.pageH;
   final out = Uint32List(w * h);
-  for (var k = 0; k < _customBase + c.custom.length; k++) {
+  final own = math.min(c.custom.length, _customCount);
+  for (var k = 0; k < _customBase + own; k++) {
     if (k >= _colsW ~/ _slotW && k < _customBase) continue;
     final base = _slotColor(c, k);
     final (x0, y0, rows) = _column(k);
@@ -564,7 +565,9 @@ class _Builder {
         _aside,
         rings: f == _Finish.leather || f == _Finish.cord,
       );
-      final (x0, y0) = _swatchAt(index);
+      final (x0, y0) = gun.on && slot >= _customBase + _customNear
+          ? gun.swatch(f, slot)
+          : _swatchAt(index);
       tex = [
         for (final (a, b) in tex)
           ((x0 + a) / WeaponModel.pageW, (y0 + b) / WeaponModel.pageH),

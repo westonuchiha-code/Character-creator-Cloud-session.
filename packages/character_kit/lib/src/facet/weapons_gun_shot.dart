@@ -26,7 +26,12 @@ class GunShot {
     this.thickness = 0.35,
     this.hits = _leadHits,
     this.smokes = true,
+    this.leaves,
   });
+
+  /// The gun's own part that leaves with the shot (a rocket): gone until
+  /// it is loaded again.
+  final String? leaves;
 
   /// What it fires: item_kit's ammunition ([ammo] its kind, [round] the
   /// item of one round).
@@ -74,6 +79,7 @@ class GunShot {
     'every': every,
     'auto': auto,
     'pellets': pellets,
+    'leaves': ?leaves,
     'flash': {
       'pick': flash,
       'behind': 'gun_flash_behind',
@@ -156,7 +162,12 @@ const _tornFlashes = [
 
 /// What a gun of this body, barrel and magazine fires.
 String _gunAmmo(String body, String barrel, String magazine) =>
-    magazine == 'cell' || barrel == 'flared'
+    barrel == 'rocket'
+    ? 'rocket'
+    : barrel == 'twin'
+    ? 'shell'
+    : const {'cell', 'cartridge'}.contains(magazine) ||
+          const {'flared', 'prongs', 'coils'}.contains(barrel)
     ? 'cell'
     : barrel == 'pump'
     ? 'shell'
@@ -168,9 +179,27 @@ String _gunAmmo(String body, String barrel, String magazine) =>
     ? 'smg'
     : 'pistol';
 
-GunShot _gunShot(String ammo, String barrel, Set<String> moving) {
-  final spins = barrel == 'spinning', quiet = barrel == 'silencer';
-  final flashes = quiet ? const ['gun_mist'] : _tornFlashes;
+GunShot _gunShot(
+  String ammo,
+  String barrel,
+  String magazine,
+  Set<String> moving,
+) {
+  final spins = barrel == 'spinning',
+      quiet = barrel == 'silencer' || barrel == 'popgun';
+  // (Fed from a belt it goes on for as long as the trigger is held.)
+  final belt = magazine == 'belt';
+  final auto = ammo == 'smg' || spins || belt;
+  // (Four barrels go off at once.)
+  final four = barrel == 'fan' || barrel == 'four';
+  final flashes = quiet
+      ? const ['gun_mist']
+      : four
+      ? const ['gun_flash_wide']
+      : barrel == 'brake'
+      // (Thrown out at both sides by its slots.)
+      ? const ['gun_flash_split', 'gun_flash_jets']
+      : _tornFlashes;
   // The trigger is pulled just before, and let go after.
   const pulled = [(-0.05, 0.0), (0.0, 1.0), (0.06, 1.0), (0.13, 0.0)];
   // A slide or a bolt, back and home by itself.
@@ -178,11 +207,13 @@ GunShot _gunShot(String ammo, String barrel, Set<String> moving) {
   final own = <String, List<(double, double)>>{
     'trigger': pulled,
     if (ammo != 'cell') ...{
-      'slide': cycled,
-      'bolt': cycled,
+      if (ammo != 'rocket' && barrel != 'twin') ...{
+        'slide': cycled,
+        'bolt': cycled,
+        'cylinder': const [(-0.12, 0), (-0.03, 1)],
+      },
       // Drawn back by the trigger, and down on the round.
       'hammer': const [(-0.12, 0), (-0.02, 1), (0, 0)],
-      'cylinder': const [(-0.12, 0), (-0.03, 1)],
     },
     // On by one barrel for the next shot.
     'barrels': const [(0.0, 0.0), (0.08, 1.0)],
@@ -197,6 +228,7 @@ GunShot _gunShot(String ammo, String barrel, Set<String> moving) {
   return switch (ammo) {
     'cell' => GunShot(
       ammo: ammo,
+      pellets: four ? 4 : 1,
       round: 'energyCell',
       every: 0.24,
       flash: const ['muzzle_flash_energy'],
@@ -218,20 +250,41 @@ GunShot _gunShot(String ammo, String barrel, Set<String> moving) {
       up: 0.05,
       settle: 0.2,
     ),
+    'rocket' => GunShot(
+      ammo: ammo,
+      round: 'rocket',
+      every: 1.2,
+      flash: const ['gun_flash_wide'],
+      flashScale: 1,
+      leaves: 'rocket',
+      shot: const ['rocket_shot'],
+      fly: const ['rocket_fly'],
+      thickness: 1,
+      hits: const {
+        'metal': 'blast_medium',
+        'earth': 'blast_medium',
+        'flesh': 'blast_medium',
+        'shield': 'blast_medium',
+        'miss': 'blast_small',
+      },
+      parts: parts,
+      climb: 12,
+      back: 0.06,
+      up: 0.08,
+      settle: 0.4,
+    ),
     'shell' => GunShot(
       ammo: ammo,
       round: 'shell',
-      every: 0.75,
+      every: barrel == 'twin' ? 0.32 : 0.75,
       pellets: 9,
       flash: const ['gun_flash_wide'],
       flashScale: 0.7,
       parts: parts,
-      casing: GunCasing(
-        'shotgunHull',
-        thrown(1.6, 1.5, 0.3),
-        at: 0.39,
-        spin: 5,
-      ),
+      // (Two barrels keep theirs until they are tipped open.)
+      casing: barrel == 'twin'
+          ? GunCasing('shotgunHull', thrown(0.15, 1.2, 1.1), spin: 3)
+          : GunCasing('shotgunHull', thrown(1.6, 1.5, 0.3), at: 0.39, spin: 5),
       climb: 20,
       back: 0.06,
       up: 0.08,
@@ -239,6 +292,7 @@ GunShot _gunShot(String ammo, String barrel, Set<String> moving) {
     ),
     'revolver' => GunShot(
       ammo: ammo,
+      pellets: four ? 4 : 1,
       round: 'revolverRound',
       every: 0.36,
       flash: flashes,
@@ -252,17 +306,19 @@ GunShot _gunShot(String ammo, String barrel, Set<String> moving) {
     ),
     _ => GunShot(
       ammo: ammo,
+      pellets: four ? 4 : 1,
       round: ammo == 'rifle' ? 'cartridge' : '${ammo}Round',
-      every: ammo == 'pistol' && !spins ? 0.2 : 0.095,
-      auto: ammo == 'smg' || spins,
+      every: ammo == 'pistol' && !spins && !belt ? 0.2 : 0.095,
+      auto: auto,
       flash: flashes,
       flashScale: const {'pistol': 0.7, 'smg': 0.8}[ammo] ?? 1.1,
       parts: parts,
       casing: GunCasing('${ammo}Casing', thrown(1.5, 2.1, 0.7), at: 0.03),
-      climb: const {'pistol': 14.0, 'smg': 4.0}[ammo] ?? 9,
-      back: ammo == 'pistol' ? 0.02 : 0.015,
-      up: ammo == 'smg' ? 0.03 : 0.06,
-      settle: ammo == 'smg' ? 0.09 : 0.2,
+      // (One that goes on by itself is over each kick before the next.)
+      climb: auto ? 4 : (ammo == 'pistol' ? 14 : 9),
+      back: ammo == 'pistol' && !auto ? 0.02 : 0.015,
+      up: auto ? 0.03 : 0.06,
+      settle: auto ? 0.09 : 0.2,
     ),
   };
 }
@@ -284,6 +340,7 @@ class GunReload {
     this.item,
     this.spent,
     this.rack,
+    this.rounds = 1,
   });
   final GunLoad kind;
 
@@ -303,14 +360,36 @@ class GunReload {
   /// `pump`), if it has one.
   final String? rack;
 
+  /// How many rounds the hand puts in at once, side by side.
+  final int rounds;
+
   Map<String, Object?> toJson() => {
     'kind': kind.name,
     'node': ?node,
     'item': ?item,
     'spent': ?spent,
     'rack': ?rack,
+    if (rounds > 1) 'rounds': rounds,
   };
 }
+
+/// How far two barrels side by side tip down to be loaded (degrees), and
+/// how far each is from the middle.
+const gunTipDegrees = 40.0, gunTwinApart = 0.0124;
+
+/// Where barrels tipped [k] of the way (0 to 1) about [pivot] have gone.
+Matrix4 gunTip(Vector3 pivot, double k) =>
+    Matrix4.translation(pivot) *
+            Matrix4.compose(
+              Vector3.zero(),
+              Quaternion.axisAngle(
+                Vector3(1, 0, 0),
+                k * gunTipDegrees * math.pi / 180,
+              ),
+              Vector3.all(1),
+            ) *
+            Matrix4.translation(-pivot)
+        as Matrix4;
 
 /// How far a revolver's cylinder swings out (degrees), and about what
 /// point of the frame.
@@ -360,17 +439,45 @@ GunReload _gunReload(
   String magazine,
   GunShot shot,
   Map<String, Vector3> pivots,
-  Map<String, GunMove> moves,
-) {
+  Map<String, GunMove> moves, {
+  required bool sideways,
+}) {
   final rack = const [
     'slide',
     'bolt',
     'pump',
   ].where(pivots.containsKey).firstOrNull;
   final left = Vector3(1, 0, 0);
+  if (pivots['rocket'] case final at?) {
+    // (Its own part, put in from ahead by its neck.)
+    return GunReload(
+      kind: GunLoad.shells,
+      node: 'rocket',
+      home: at,
+      turn: Quaternion.identity(),
+      out: _g(0.13, 0),
+      hand: at + _g(0.024, 0),
+      gripAlong: _g(1, 0),
+    );
+  }
+  if (pivots['tipping'] case final at?) {
+    // (Two at once from behind, the barrels tipped open.)
+    final open = gunTip(at, 1), way = open.rotated3(_g(1, 0));
+    final home = open.transformed3(at + _g(-0.0145, 0.02));
+    return GunReload(
+      kind: GunLoad.shells,
+      item: shot.round,
+      rounds: 2,
+      home: home,
+      turn: _gunAxes(left, way),
+      out: way * -0.075,
+      hand: home - way * 0.004,
+      gripAlong: -way,
+    );
+  }
   if (pivots['magazine'] case final at?) {
     final way = moves['magazine']!.axis;
-    if (magazine == 'pan') {
+    if (sideways) {
       return GunReload(
         kind: GunLoad.magazine,
         node: 'magazine',
@@ -399,6 +506,7 @@ GunReload _gunReload(
                 'curved' => 0.082,
                 'drum' => 0.05,
                 'cell' => 0.045,
+                'cartridge' => 0.05,
                 _ => 0.035,
               } +
           // (A curved one has gone ahead by there.)

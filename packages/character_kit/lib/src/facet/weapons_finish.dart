@@ -183,7 +183,7 @@ final _swatchCount =
     );
   }
   final k = _tintSlots.indexOf(slot);
-  final custom = slot >= _customBase && slot < _customBase + _customCount;
+  final custom = slot >= _customBase && slot < _customBase + _customMost;
   if (k < 0 && !custom) return null;
   var f = wanted;
   if (_ownFinish.containsValue(f)) f = _Finish.metal;
@@ -435,6 +435,31 @@ List<int> _ramp(_Look look, int c, {bool metal = false, double gain = 1}) {
   ];
 }
 
+/// Writes finish [f]'s swatch in page slot [slot]'s colour of [c] at [at]
+/// on [out] (the page, [w] wide).
+void _paintSwatch(
+  Uint32List out,
+  int w,
+  WeaponColors c,
+  (int, int) at,
+  _Finish f,
+  int slot,
+) {
+  final look = _looks[f]!;
+  final ramp = _ramp(
+    look,
+    _slotColor(c, slot),
+    metal: f == _Finish.cord && _metalSlot(slot),
+  );
+  final (tw, th, tile) = _tile(look.tile);
+  final (x0, y0) = at;
+  for (var y = 0; y < _swH; y++) {
+    for (var x = 0; x < _swW; x++) {
+      out[(y0 + y) * w + x0 + x] = ramp[tile[(y % th) * tw + x % tw]];
+    }
+  }
+}
+
 /// Writes every swatch in colourway [c] onto [out] (the page, [w] wide).
 void _paintSwatches(Uint32List out, int w, WeaponColors c) {
   assert(
@@ -445,21 +470,8 @@ void _paintSwatches(Uint32List out, int w, WeaponColors c) {
         _customFarSwX + _tinted.length * _swW <= WeaponModel.pageW &&
         _customFarY(_customCount) <= WeaponModel.pageH,
   );
-  void put(int index, _Finish f, int slot) {
-    final look = _looks[f]!;
-    final ramp = _ramp(
-      look,
-      _slotColor(c, slot),
-      metal: f == _Finish.cord && _metalSlot(slot),
-    );
-    final (tw, th, tile) = _tile(look.tile);
-    final (x0, y0) = _swatchAt(index);
-    for (var y = 0; y < _swH; y++) {
-      for (var x = 0; x < _swW; x++) {
-        out[(y0 + y) * w + x0 + x] = ramp[tile[(y % th) * tw + x % tw]];
-      }
-    }
-  }
+  void put(int index, _Finish f, int slot) =>
+      _paintSwatch(out, w, c, _swatchAt(index), f, slot);
 
   for (final (i, f) in _tinted.indexed) {
     for (final (k, slot) in _tintSlots.indexed) {

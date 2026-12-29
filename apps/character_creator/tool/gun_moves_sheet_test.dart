@@ -7,6 +7,7 @@
 //     tool/gun_moves_sheet_test.dart --dart-define=OUT=/some/dir \
 //     [--dart-define=WHO=woman,man,anime,kid] [--dart-define=TYPES=pistol]
 //     [--dart-define=YAW=-0.9] [--dart-define=GIF=true]
+//     [--dart-define=PARTS=@soda:magazine.cartridge~shape=12]
 //     [--dart-define=MOVES=gunReload] [--dart-define=FIRST=true]
 import 'dart:io';
 import 'dart:math' as math;
@@ -31,6 +32,27 @@ const _out = String.fromEnvironment('OUT', defaultValue: 'build/gun_moves');
 const _who = String.fromEnvironment('WHO', defaultValue: 'woman');
 const _types = String.fromEnvironment('TYPES');
 const _gif = bool.fromEnvironment('GIF');
+
+/// Other parts on the guns, options and colourway with them:
+/// `@soda:barrel.prongs+magazine.cartridge~shape=12`.
+const _parts = String.fromEnvironment('PARTS');
+
+WeaponDesign _gun(String id) {
+  if (_parts.isEmpty) return WeaponDesign(id);
+  final [colours, parts] = _parts.split(':');
+  var d = WeaponDesign(id, colours.replaceFirst('@', ''));
+  for (final one in parts.split('+')) {
+    final [name, ...options] = one.split('~');
+    final [slot, which] = name.split('.');
+    final s = WeaponSlot.values.byName(slot);
+    final part = weaponPartsOf(s).firstWhere((p) => p.id == which);
+    d = d.withPart(part);
+    for (final [option, value] in options.map((o) => o.split('='))) {
+      d = d.withOption(s, part.option(option)!, double.parse(value));
+    }
+  }
+  return d;
+}
 
 /// The first-person file, seen through its own camera (with GIF).
 const _first = bool.fromEnvironment('FIRST');
@@ -236,11 +258,15 @@ class _Shown {
     for (final e in shown.clips.values) {
       for (final one in ((e['gun'] as Map)['things'] as List?) ?? const []) {
         final id = (one as Map)['item'] as String?;
-        if (id == null || shown.loose.containsKey(id)) continue;
-        final n = Node(name: 'loose $id', children: [await _case(id)])
-          ..visible = false;
-        shown.loose[id] = n;
-        gun.add(n);
+        if (id == null) continue;
+        // (Two of the same at once: one more of it.)
+        for (final key in [id, '$id 2']) {
+          if (shown.loose.containsKey(key)) continue;
+          final n = Node(name: 'loose $key', children: [await _case(id)])
+            ..visible = false;
+          shown.loose[key] = n;
+          gun.add(n);
+        }
       }
     }
     return shown;
@@ -280,11 +306,14 @@ class _Shown {
     for (final n in loose.values) {
       n.visible = false;
     }
+    final used = <String>{};
     for (final one
         in (((e['gun'] as Map)['things'] as List?) ?? const []).cast<Map>()) {
       final n = one['node'] != null
           ? _named(gun, one['node'] as String)!
-          : loose[one['item']]!;
+          : loose[used.add(one['item'] as String)
+                ? one['item']
+                : '${one['item']} 2']!;
       final keys = (one['keys'] as List).cast<List>();
       final seen = (one['show'] as List).cast<List>().any(
         (s) => t >= _d(s[0]) - 1e-6 && t <= _d(s[1]) + 1e-6,
@@ -382,11 +411,16 @@ double _d(Object? n) => (n! as num).toDouble();
 Future<void> _film(GpuRenderer r, _Shown p, String name, double yaw) async {
   const w = 560, h = 400, fps = 25;
   final auto = (p.gunJson['shot'] as Map)['auto'] == true;
+  // (A rocket tube holds one; two barrels are fired twice and loaded once.)
+  final two = (p.gunJson['reload'] as Map)['rounds'] == 2;
+  final times = (p.gunJson['shot'] as Map)['leaves'] != null
+      ? 1
+      : (two ? 2 : 3);
   final play =
       [
         if (_first) ...[
           ('fpIdle', 0.8),
-          for (var i = 0; i < 3; i++)
+          for (var i = 0; i < times; i++)
             auto ? ('fpFireHold', 0.4) : ('fpFire', 0.8),
           ('fpIdle', 0.2),
           ('fpAim', 0.5),
@@ -396,19 +430,19 @@ Future<void> _film(GpuRenderer r, _Shown p, String name, double yaw) async {
           ('fpReload', 2.2),
           ('fpReloadCylinder', 2.52),
           ('fpReloadStart', 0.52),
-          for (var i = 0; i < 3; i++) ('fpReloadShell', 0.76),
+          for (var i = 0; i < (two ? 1 : times); i++) ('fpReloadShell', 0.76),
           ('fpReloadEnd', 0.92),
           ('fpIdle', 0.4),
         ] else ...[
           ('gunReady', 0.7),
           ('gunAim', 0.4),
-          for (var i = 0; i < 3; i++)
+          for (var i = 0; i < times; i++)
             auto ? ('gunFireHold', 0.4) : ('gunFire', 0.8),
           ('gunEmpty', 1.12),
           ('gunReload', 2.2),
           ('gunReloadCylinder', 2.52),
           ('gunReloadStart', 0.52),
-          for (var i = 0; i < 3; i++) ('gunReloadShell', 0.76),
+          for (var i = 0; i < (two ? 1 : times); i++) ('gunReloadShell', 0.76),
           ('gunReloadEnd', 0.92),
           if (_only.isNotEmpty) ('gunAim', 0.4),
         ],
@@ -484,7 +518,7 @@ Future<void> _film(GpuRenderer r, _Shown p, String name, double yaw) async {
           final from = own != null
               ? at[own]!
               : e['event'] == 'casesOut'
-              ? at[_named(p.gun, 'cylinder')!]!
+              ? at[_named(p.gun, e['from'] as String)!]!
               : at[p.loose[what]!]!;
           final count = (e['count'] as int?) ?? 1;
           for (var n = 0; n < count; n++) {
@@ -663,7 +697,7 @@ void main() {
       final canvas = ui.Canvas(rec)
         ..drawColor(const ui.Color(_bg), ui.BlendMode.src);
       for (final (row, type) in types.indexed) {
-        final p = await _Shown.load(who, WeaponDesign(type));
+        final p = await _Shown.load(who, _gun(type));
         for (final id
             in _first
                 ? p.clips.keys

@@ -5482,8 +5482,8 @@ More nodes under the root:
 |------|-------|----------|
 | `muzzle` | the end of the barrel: where shots, flashes and tracers start | `role: "muzzle"`, `along` (the same as `aim`) |
 | `eject` | (a gun that throws empty shells) where they come out, on its right side | `role: "eject"`, `along: [-1, 0, 0]` |
-| `grip_second` | (a pump, a flared barrel or a front handle) where the other hand holds it | `attach: "grip_L"`, `role: "secondHand"` |
-| `trigger`, `hammer`, `slide`, `bolt`, `pump`, `cylinder`, `barrels`, `magazine` | each part that moves, a mesh of its own; the node stands at the point it moves about | `role: "movingPart"` and how it moves, below |
+| `grip_second` | (a pump, a flared barrel, a front handle, or a long gun: under its nose or a barrel long enough) where the other hand holds it | `attach: "grip_L"`, `role: "secondHand"` |
+| `trigger`, `hammer`, `slide`, `bolt`, `pump`, `cylinder`, `barrels`, `magazine`, `rocket`, `tipping` | each part that moves, a mesh of its own; the node stands at the point it moves about | `role: "movingPart"` and how it moves, below |
 
 `extras.gun`:
 
@@ -5493,11 +5493,42 @@ More nodes under the root:
 | `hand` | the hand shape that holds it (`trigger`) |
 | `secondHand` | whether there is a `grip_second` |
 | `bodies` | which bodies it is made for, a marker and never a lock: `{realistic: "green", anime: "red"}` ("Fit markers: Gear") |
-| `parts` | the parts that move, by node name: `{move: "turn", axis, degrees}` (about the node's own point, to the right about `axis`, as glTF's rotations are) or `{move: "slide", axis, metres}`. It goes that far and back; with `round: true` (a revolver's cylinder, spinning barrels) it goes on by that much each shot and never back. `magazine`: that far out to take it off (hide it then); a side drum comes off to the gun's left |
+| `parts` | the parts that move, by node name: `{move: "turn", axis, degrees}` (about the node's own point, to the right about `axis`, as glTF's rotations are) or `{move: "slide", axis, metres}`. It goes that far and back; with `round: true` (a revolver's cylinder, spinning barrels) it goes on by that much each shot and never back. `magazine`: that far out to take it off (hide it then); a side drum, a belt's box and a sliding bar come off to the gun's left |
 | `effects` | effects of the library (`vfx_kit`, "Effects") that suit this barrel: `muzzle`, `tracer` and `shells`, each a list of names, the best first. The game picks. No `shells` key: it throws none, and there is no `eject` node |
 | `shot` | one shot from start to end, to be played as it stands: below |
 
-A **silencer**'s flash is only `gun_mist`. **Spinning barrels** fire for as
+**It works as it is put together.** The parts a gun is built of decide
+which nodes there are, so read `parts`, not the type id. A pistol's barrel
+runs inside its `slide`; with a bigger barrel the slide is a short one and
+the barrel stands still on the frame ahead of it. Rounds from the side
+(side drum, belt from a box, sliding bar) go into a chamber that stays
+still. A revolver has its `cylinder` only with no magazine or a belt:
+another magazine takes its place. A long gun or hull that throws empty
+cases and has no pump has a `bolt`, its knob on the left side.
+
+A **rocket tube** (`shot.ammo` `rocket`) has its rocket as a node of its
+own, `rocket`. `shot.leaves` names it: hide it when the shot goes off (send
+`tracer.fly` or a copy of the node on from `muzzle`), and show it again when
+it is loaded. The clips' `gun.things` say when it is seen: until the shot in
+`gunFire`, not at all in `gunEmpty`, and from the belt to the tube's mouth
+in `gunReloadShell`, played once. The hits are `blast_medium`; how far it
+flies and what the blast does are the game's.
+
+**Two barrels side by side** fire a `shell` each and then are loaded: the part
+`tipping` (the barrels with their front sight) turns down 40 degrees and
+stays down through `gunReloadShell`. That is played once, not once a round:
+`reload.rounds` is 2, and `gun.things` has the `shell` twice, one for each
+barrel. `casesOut` in `gunReloadStart` has the two hulls to let fall.
+
+A **vape cartridge** (`magazine`, its glass a `BLEND` material as a vape's
+is), a glowing cell, **coils**, **glowing prongs** or a flared barrel make
+it an energy gun: `shot.ammo` is `cell`, it throws no cases, and its
+flashes, tracers and rounds are the sci-fi ones.
+
+A **silencer**'s flash is only `gun_mist`, and a **popgun**'s. A **fan of
+four** and **four together** go off all at once (`pellets` 4, each barrel
+one; `muzzle` is the middle of them). A gun fed by a **belt** goes on while
+the trigger is held (not a revolver, a pump or an energy gun). **Spinning barrels** fire for as
 long as the trigger is held (not on a revolver or an energy gun)
 and turn on by one each shot; `muzzle` is at the top barrel.
 
@@ -5508,6 +5539,7 @@ start: how often it fires, how far it kicks and what it does are the game's.
 
 | Key | What |
 |-----|------|
+| `leaves` | (a rocket tube) the node that goes with the shot: gone until it is loaded again |
 | `ammo`, `round` | what it fires: the `ammo` kind of the Item Creator's ammunition ("Ammunition"), and the id of one round (`pistolRound`, `shell`, `energyCell` ...). Everything with this `ammo` is for it |
 | `every`, `auto`, `pellets` | the least seconds between two shots; whether it goes on while the trigger is held; how many leave it at once |
 | `flash` | `pick`: flashes to choose from, another each shot (turn every second one over too); `behind`: the one for a first-person view (drawn behind the gun, see "First person"); `light`: the glow on the ground; `scale`: how big to draw them beside their `billboardMetres` |
@@ -5598,7 +5630,7 @@ Its `events`, as other clips' (`t` seconds):
 | `casing` | the empty case comes out: throw the gun's `shot.casing` | `at: "eject"` |
 | `click` | the trigger of an empty gun | |
 | `magazineOut` | the old magazine or cell is free: let it fall | `drop` |
-| `open`, `casesOut` | a revolver opened; its empty cases fall | `drop`, `count` |
+| `open`, `casesOut` | a revolver or two barrels opened; the empty cases fall | `drop`, `count`, `from` (the part they fall out of: `cylinder` or `tipping`) |
 | `take` | the left hand has the new one at the belt | |
 | `magazineIn`, `roundsIn`, `roundIn` | it is home: give the game's rounds here | |
 | `loaderOut` | the empty speed loader falls | `drop` |
