@@ -2,6 +2,7 @@
 
 Notes on what happened. Not the plan: work lives in MASTER_LIST.md.
 
+- 2026-12-29: DALE (racing game): owner: "scope" meant the game, not the map; a bigger map is fine if it is fun to drive around, and the space between tracks is drivable (rails that break, falls onto lower road, own shortcuts, armour; full words in GAME_VISION.md). Both helpers (map designer, world loader) were stopped by an accidental tap about 18:45 UTC; the owner said yes to starting new ones on Fable from the files on disk.
 - 2026-12-29: DALE (racing game): owner: no scope creep; by day Mario Kart / Crazy Taxi, by night Mario Kart / Need for Speed Carbon, plus the garage (full words in GAME_VISION.md). The map stays near 2 km a side, and the designer marks a small first piece (garage, a knot of city roads, day jobs, one downhill run) to be proposed to the owner as what is built first.
 - 2026-12-29: DALE (racing game): the owner explained the track philosophy (full words in GAME_VISION.md): a city surrounded by mountains, kart-style tracks woven into one world, downhill drift runs, city roads for police chases, a floating sky track idea, and modes: drift, time trial, races, derby. Passed to the designer for the fourth map; no game mode is started.
 - 2026-12-29: DALE (racing game): owner on the third map drawing: mix the second (dense, winding) and the third (race-track corners); fourth pass with the designer. 8 more "game feel" clips, mostly mountain roads, written down in GAME_VISION.md. No map is approved for building yet.
