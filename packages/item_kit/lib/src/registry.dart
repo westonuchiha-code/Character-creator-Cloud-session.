@@ -122,6 +122,13 @@ const itemFamilies = <ItemFamily>[
     noun: 'Trinket',
   ),
   ItemFamily('ammo', 'Ammunition', ready: true, main: 'ammoKind', noun: 'Ammo'),
+  ItemFamily(
+    'bomb',
+    'Grenades & mines',
+    ready: true,
+    main: 'bombKind',
+    noun: 'Grenade or mine',
+  ),
   ItemFamily('accessory', 'Accessories'),
   ItemFamily('food', 'Food'),
   ItemFamily('bag', 'Bags'),

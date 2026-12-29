@@ -169,4 +169,11 @@ const plainIcons = <String, IconView>{
   'hullPile': IconView(yaw: 0.3, pitch: -0.8),
   'bulletPile': IconView(yaw: 0.3, pitch: -0.8),
   'roundPile': IconView(yaw: 0.3, pitch: -0.8),
+  // Grenades and mines.
+  'stickGrenade': _long,
+  'smokeGrenade': IconView(yaw: 0.3, pitch: -0.2),
+  'energyGrenade': _stands,
+  'stepMine': IconView(yaw: 0.4, pitch: -0.85),
+  'wireMine': IconView(yaw: 0.5, pitch: -0.25),
+  'beamMine': IconView(yaw: 0.4, pitch: -0.8),
 };

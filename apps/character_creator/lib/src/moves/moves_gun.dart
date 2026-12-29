@@ -18,14 +18,7 @@
 import 'dart:math' as math;
 
 import 'package:character_kit/facet.dart'
-    show
-        GunInfo,
-        GunLoad,
-        gunOfMesh,
-        gunSwing,
-        gunTipDegrees,
-        gunTwinApart,
-        swordSeat;
+    show GunInfo, GunLoad, gunOfMesh, gunSwing, gunTwinApart, swordSeat;
 import 'package:engine3d/engine3d.dart';
 
 import 'moves.dart';

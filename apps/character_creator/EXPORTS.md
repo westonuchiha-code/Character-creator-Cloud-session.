@@ -4745,7 +4745,8 @@ Things a game needs one or two models of, not a maker of their own
 cures (family `cure`), repairs and supplies (family `supply`), key items (family `keyitem`), scrap to collect or sell (family `scrap`), what monsters leave behind
 (family `drop`), materials and valuables to craft with or sell (family
 `material`), things to equip that are not clothes or weapons (family
-`trinket`), ammunition for the Weapon Creator's guns (family `ammo`). Each kind is one model with its colourways and a
+`trinket`), ammunition for the Weapon Creator's guns (family `ammo`), grenades and
+mines (family `bomb`). Each kind is one model with its colourways and a
 wear slider (new to well used); nothing else is chosen. They export like
 the other items: one unlit texture page (the owner's photo tiles: moulded
 plastic, rubber, enamel paint, metal, brass, foil, paper, cardboard, cloth), baked
@@ -4760,9 +4761,9 @@ with `BLEND`), `inside` (what shows through it) and `liquid`.
 
 | Key | What |
 |-----|------|
-| `family` | `cure`, `supply`, `keyitem`, `scrap`, `drop`, `material`, `trinket`, `ammo` |
+| `family` | `cure`, `supply`, `keyitem`, `scrap`, `drop`, `material`, `trinket`, `ammo`, `bomb` |
 | `thing` | the model (below); the file's own `kind` stays `item` |
-| `use` | a hint for the game, never a rule: `heal`, `cure`; `repair`, `fuel`, `oil`, `power`, `ammo`; `key`; `scrap`; `material`; `craft`; `sell`; `equip` |
+| `use` | a hint for the game, never a rule: `heal`, `cure`; `repair`, `fuel`, `oil`, `power`, `ammo`; `key`; `scrap`; `material`; `craft`; `sell`; `equip`; `throw`, `place` |
 | `colourway` | the colourway's id (below) |
 | `clear` | `true` if this colourway's shell is clear plastic or glass you see into |
 | `wear` | 0 (new) .. 1 (well used), as exported |
@@ -5040,6 +5041,31 @@ model for the other. These keys are in every one, and in `shell`,
 
 An open thing stands where its shut one stood, its lid folded back past
 its own footprint.
+
+**Grenades and mines (`bomb`)**
+
+Three to throw (`use: throw`) and three to put down (`use: place`). What
+moves is a node of its own beside `item`: take `pin` off when it is
+pulled, let `lever` fly when it is let go, sink `plate` by `pressMetres`
+when it is trodden on, light `glow`. (The ball with a pin and a lever, and
+the sea mine, are Spike balls and bombs, below.)
+
+| Key | What |
+|-----|------|
+| `goesOff` | what sets it off: `fuse` (a while after it is thrown), `step`, `wire`, `beam` |
+| `effects` | the effects it plays there, by their exported names, together |
+| `blasts` | `round` (all ways) or `forward` (out of its front, +Z) |
+| `fuseSeconds`, `reachMetres`, `lastsSeconds` | suggestions; left out where they do not apply |
+| `smokeColour`, `glowColour` | `#RRGGBB`: tint the smoke; the light |
+
+| `thing` | What | Size, mm | Colourways (`colourway`) | Its own nodes and points |
+|---------|------|----------|--------------------------|--------------------------|
+| `stickGrenade` | a can on a wooden handle, lying, the can to +X | 280 long | `teal`, `plum`, `red`, `olive` | `pin` (the cap with its cord); `pin`, `head` |
+| `smokeGrenade` | a can, a pull ring, a lever down its side | 136 tall | `pink`, `green`, `violet`, `orange`, `grey` | `pin`, `lever`; `pin`, `lever`, `smoke` |
+| `energyGrenade` | two shells round a light, a button on top | 95 tall | `cyan`, `lime`, `pink`, `amber` | `glow`, `button`; `button`, `light` |
+| `stepMine` | a flat disc, a plate on top, a handle behind | 300 x 74 | `rust`, `olive`, `sand`, `navy` | `plate`; `plate` |
+| `wireMine` | a bowed box on four legs, a peg at each end of its top | 200 x 194 | the same | `pin` (the pegs); `wireLeft`, `wireRight`, `front` |
+| `beamMine` | a low drum with three claws; its underside goes on a floor or a wall | 200 x 51 | as `energyGrenade` | `glow`; `beam` (it leaves along +Y), `light` |
 
 The slime jelly's shell is clear (`shell`, with `inside`); the slime jar
 and the machine eye have a glass `shell` in every colourway.

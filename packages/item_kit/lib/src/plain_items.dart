@@ -10,6 +10,7 @@ library;
 
 import 'design.dart';
 import 'plain_ammo_kinds.dart';
+import 'plain_bombs.dart';
 import 'plain_keyitems.dart' show photoPictures;
 import 'plain_papers.dart' show wantedPictures;
 import 'registry.dart';
@@ -80,6 +81,7 @@ String plainRoleOf(PlainKind k) =>
       'material': 'material',
       'trinket': 'equip',
       'ammo': 'use',
+      'bomb': 'use',
     }[k.family]!;
 
 /// How rare [k] might be, 1 .. 5 ([PlainKind.rarity]).
@@ -100,6 +102,7 @@ const plainFamilies = <(String, String, String)>[
   ('material', 'Materials & valuables', 'Material'),
   ('trinket', 'Charms & trinkets', 'Trinket'),
   ('ammo', 'Ammunition', 'Ammo'),
+  ('bomb', 'Grenades & mines', 'Grenade or mine'),
 ];
 
 bool isPlainFamily(String family) => plainFamilies.any((f) => f.$1 == family);
@@ -2832,6 +2835,7 @@ const plainKinds = <PlainKind>[
     rarity: 2,
   ),
   ...ammoKinds,
+  ...bombKinds,
 ];
 
 Iterable<PlainKind> plainKindsOf(String family) =>

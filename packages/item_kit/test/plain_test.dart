@@ -331,6 +331,37 @@ void main() {
     expect(fitted, guns, reason: 'every gun has something to load');
   });
 
+  test('grenades and mines tell a game what sets them off, and what moves '
+      'is a piece of its own, in the exported file', () {
+    const moving = {
+      'stickGrenade': ['pin'],
+      'smokeGrenade': ['pin', 'lever'],
+      'energyGrenade': ['glow', 'button'],
+      'stepMine': ['plate'],
+      'wireMine': ['pin'],
+      'beamMine': ['glow'],
+    };
+    expect({for (final k in plainKindsOf('bomb')) k.id}, moving.keys.toSet());
+    expect(bombFacts.keys.toSet(), moving.keys.toSet());
+    for (final k in plainKindsOf('bomb')) {
+      final m = buildItemModel(_of(k, k.ways.first));
+      final json = glbJson(exportItemGlb(m))!;
+      final e = json['extras'] as Map, f = bombFacts[k.id]!;
+      expect(e['use'], anyOf('throw', 'place'), reason: k.id);
+      expect(e['goesOff'], f.goesOff, reason: k.id);
+      expect(f.goesOff == 'fuse', e['use'] == 'throw', reason: k.id);
+      expect(e['fuseSeconds'], f.fuse, reason: k.id);
+      expect(e['effects'], f.effects, reason: k.id);
+      expect(e['blasts'], k.id == 'wireMine' ? 'forward' : 'round');
+      final nodes = {for (final n in json['nodes'] as List) (n as Map)['name']};
+      expect(nodes, containsAll(['item', 'grip', ...moving[k.id]!]));
+      // (A thing to throw fits a hand.)
+      if (e['use'] == 'throw') {
+        expect(m.info.holdRadius, lessThan(0.036), reason: k.id);
+      }
+    }
+  });
+
   test('a heap lies on the ground and on itself, never in itself', () {
     for (final (n, len, r) in [(22, 0.0285, 0.0079), (9, 0.0084, 0.0042)]) {
       final all = heap(n, len, r, 0.04, seed: 3);

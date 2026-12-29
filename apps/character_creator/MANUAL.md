@@ -2190,6 +2190,12 @@ Each family has its own categories:
     open; piles of brass, shells, bullets and live rounds. Each tells a
     game which gun it fits, how many rounds it holds and which model it
     swaps with.
+  - **Grenades & mines:** to throw, a stick grenade, a smoke grenade (its
+    band is the colour of its smoke) and an energy grenade; to put down, a
+    step mine, a mine on legs set off by a wire and a beam mine that
+    sticks to walls. The pin, lever, plate and light are separate pieces a
+    game can move. (A round grenade with a pin and a sea mine are under
+    Spike balls.)
   - Every plain item also exports a **suggestion** a game may ignore: what
     it is for (use, material, valuable, equip, key item), how rare (1 to
     5) and which monsters might drop it. Prices and effects are the
