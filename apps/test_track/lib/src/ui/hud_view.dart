@@ -115,6 +115,9 @@ class HudViewState extends State<HudView> {
       (id) => kit.maybe(id)?.file,
       (id, frame) => _inkOf(kit.piece(id), frame),
       laps: widget.course != null,
+      // (A run from a start to a finish has no laps to count.)
+    )..removeWhere(
+      (i) => i.shows == HudShows.lap && !(widget.course?.closed ?? true),
     );
   }
 

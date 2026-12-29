@@ -160,6 +160,11 @@ void main() {
         for (final (x, z) in const [(0, 0), (0, 200), (150, 200), (150, 0)])
           Vec3(x.toDouble(), 0, z.toDouble()),
       ], closed: true);
+      final run = HudCourse(const [
+        Vec3(0, 0, 0),
+        Vec3(0, 0, 200),
+        Vec3(150, 0, 200),
+      ], closed: false);
       final tick = ValueNotifier(0);
       addTearDown(tick.dispose);
       final values = HudValues()
@@ -246,6 +251,18 @@ void main() {
           }
         }
       }
+      // A run on an open road: its times, and no lap counter.
+      await tester.pumpWidget(
+        MaterialApp(
+          home: HudView(kit: kit, values: values, tick: tick, course: run),
+        ),
+      );
+      final shows = {
+        for (final p in tester.state<HudViewState>(find.byType(HudView)).placed)
+          p.item.shows,
+      };
+      expect(shows, containsAll([HudShows.now, HudShows.best, HudShows.last]));
+      expect(shows, isNot(contains(HudShows.lap)));
       await tester.pumpWidget(const SizedBox());
     });
   }
