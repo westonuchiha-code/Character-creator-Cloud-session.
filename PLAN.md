@@ -1072,11 +1072,28 @@ What exists: ride heights in the Car Creator, Slammed -45 mm, Lowered -20, Stock
    breakable guard rails (Doug, after the push). Doug's roads: about a third of the triangles, push 19:45-19:55 UTC.
    Rex `known-faults` 20:05-20:15, then tries big worlds like a stranger.
 
+   FOURTH MAP, the owner's answer in Dale's chat (19:07 UTC, verbatim): "I think that this is good enough it's going to be
+   hard to tell until I can start seeing real tracks like the overall map seems like it could work out but it just really
+   depends on the implementation". So: the map (2.21 x 2.02 km, 37.4 km of road) is the plan for now; Dale builds two real
+   tracks first (Switchback; the mountain part of the Ridge run), then the owner drives them. Roads are RoomStreets made of
+   RoadPieces; Marco's order on `race-roads`: mountain road, hairpins to 15 m, crests and a jump, forks, one worked example.
+   Main 9a59d2ad (19:05 UTC): 2 km worlds, region build, tiled exporter, Marco's six enemies. Track kit pieces made bigger
+   (straights 200 m, curves 300 m radius, jumps 60 m long and 4.2 m high; every car clears them): branch track-sizes.
+   SECOND TEST GAME, STARTED (the owner, 19:18 UTC: "Okay yeah ... I want you to be helping this new session just like
+   you're helping Dale with the racing game."): session WILLA (session_01TQrqJiSA8DUT29UxjLrHWi, branch wizard-school,
+   folder apps/wizard_school), first only a one-page plan and a drawn route for the owner's yes. The Rat Quest session
+   (session_01TQrqJk2fooc9UTZDK11jPh) writes a handoff in its own chat; I pass Willa the platform, player and camera parts
+   and take platforms, characters and skeletons worth having into the creators. The idea: a small PS1-style 3D platformer, "just sort of a test to see how well we can utilize this software". First candidate: the
+   first Harry Potter game on PS1 as the model for goals, levels and loop ("a bootleg Miss version"), with our own things
+   only: a young girl going to a wizard school; a little kei van/bus that's "way bigger on the inside"; our vape-stick
+   wands; a summoning class with platforming on the way, a mini-game to learn the spell, a summoned spider that can help
+   fight; cut scenes, text or the owner's own voice lines. "we would be only using elements from our own creators"; missing
+   pieces (platforms) get added to the creators "when we get there". Rat Quest (own repo): "a lot of stuff ... we could
+   incorporate into the Creator", platforms and moving platforms; helping finish Rat Quest is low priority. Another game
+   can be chosen. Looked up: extraction tools and guides exist for the PS1 Harry Potter, no decompilation found; Spyro 1 is
+   far along (88% of its functions). The creator has one moving platform (dwPlatform).
    **WAITING ON THE OWNER (newest last; take a line out when it is answered):**
    - Sonny's 62 chord and curve sounds, and the 62 grain sounds before them: do both sets sound good? (Both reels and the question are in Sonny's chat.)
-   - Dale's FOURTH map (question in Dale's chat, 19:03 UTC): 2.21 x 2.02 km, 37.4 km of road, 15 races and a derby bowl,
-     sky track, dirt rally, three mountain runs, 31 shortcuts. Is this the one, starting with the first part (city centre
-     with garage, 4 races, 8 day-job stops, and the 3 km Ridge run)?
    - Chloe's upload of the new realistic clothes (`nonanime-clothes`, tip 05e93b26, tested): the app's safety check in
      Chloe's session blocked the push at 18:51 UTC and wants the owner's own OK there. Nothing pushed; nobody retries it
      or goes round it. Not urgent: the clothes are saved in that session.
@@ -1094,3 +1111,15 @@ The owner sends GIFs as inspiration (never in git) and wants "Gifs of each walk 
 9. Seven more GIFs, no words with them (2026-12-29): nine moves made (four shown on non-anime characters), GIFs sent, waiting for the owner's word (moves_drama.dart; a new `middle` hand shape on every body): hiding the face in both hands, hips swaying with the hands framing them, a little hand dance, the middle finger thrown up, a cartwheel, a leap into the splits, a bounce with a hand in the hair, the villain's laugh with fists up, screaming at the sky on the knees. The owner (2026-12-29): "The middle finger has a weird hand and the cartwheel is lazily  implemented": both redone (a thumb and a clean finger, the back of the hand to the front; a cartwheel carried by its hands and feet, `moves_wheel.dart`, `hand_wheel.dart`, `test/cartwheel_test.dart`), new GIFs sent, waiting for the owner's word.
 10. Five more GIFs, no words with them (2026-12-29): five moves made, GIFs sent, waiting for the owner's word: `benchLaugh` (laughing hard on a sofa), `dramaNails`, `dramaWhat`, `dramaPhone`, `partyStageSing`.
 11. Ten more GIFs, no words with them (2026-12-29): ten moves made, GIFs sent, waiting for the owner's word: `partyStomp`, `dramaHairFlick`, `partyCheer`, `partySharp`, `partyHeadHands`, `partyWide`, `partyCrawl`, `dramaHairToss`, `dramaComeHere`, `dramaPresent` (moves_drama.dart, moves_party.dart). Seven of the fifteen shown on non-anime characters.
+
+   **Rat Quest's handoff is in (2026-12-29, ~19:25 UTC):** a private page on the owner's account (artifact 685ce794-07ed-4556-90e2-b706d62a197a) with 23 source files. Passed on to Willa. Decided for the creators: MOVING PLATFORMS come over first (glide, circle, ride, sink, crumble, spring, swing, blink, path, crush, drop), made by Xavier on branch `platforms`, any size, with their movement in the export and a sample hall. Next only if Willa's plan needs them: conveyor, fan, timed levers, rope, ledge marks. NOT brought over: the rat and the enemies (jointed boxes, not skinned; our own characters and monsters do that job), its movement and camera code (that is the game's own, Willa rebuilds it).
+
+   **WAITING ON THE OWNER (one at a time when here):** (a) Chloe's push, a yes in Chloe's own chat; (b) Sonny's 124 new sounds; (c) Doug's lamp shadows on wet streets; (d) Lucy's sea picture.
+
+   **Wizard game, the owner on Willa's first route picture (2026-12-29, ~19:36 UTC):** not the plan (side-on, "reminds me of Kirby 64"; keep as concept art, maybe a later game): "it's a 3D platformer like a full 3d". Screenshots of the PS1 game are coming in Willa's chat. **Owner is out for a few hours (~19:32 UTC):** "hopefully seeing some significant progress on both of the demos and maybe seeing some improvements in the character creator."
+
+   **Platformer moves (2026-12-29, ~19:45 UTC), Walter, branch `platformer-moves`:** the gap the wizard game would run into: double jump, wall slide and kick, long jump, teeter, crouch walk, crawl, swimming, skid, hard landing, glide hang, ground pound; every body. Wizard clothes (robes, hats, uniforms) wait for the owner's pictures: ask when Willa's plan needs them.
+
+   **Pits and deep water indoors (2026-12-29, ~19:52 UTC), Tess, branch `room-heights`:** Willa's first need; pits, liquid in them, more ledges, tall halls. Xavier's platforms in Willa's order: gliding, crumbling, turning, round first. Classroom and bus pieces held until the owner's yes to Willa's new plan.
+
+   **No questions piling up while the owner is out (2026-12-29, ~19:55 UTC, verbatim):** "Okay I'm really actually going away this time so try not to let questions and stuff pile up like that again if you can help it." So the working sessions open no question prompts to the owner today: questions come to Duke, who decides what can be decided; looks that need the owner's eyes go on the one WAITING list above, shortest possible, shown one at a time when the owner is back.
