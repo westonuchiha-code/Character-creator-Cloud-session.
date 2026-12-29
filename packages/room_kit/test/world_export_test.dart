@@ -201,7 +201,7 @@ Map<String, Set<String>> _onLine(
   for (final (file, tops) in const [
     ('backdrop.glb', ['area_backdrop']),
     ('sky.glb', ['area_sky']),
-    ('pieces.glb', ['fence_pieces', 'closure_pieces']),
+    ('pieces.glb', ['fence_pieces', 'closure_pieces', 'break_pieces']),
   ]) {
     // (An area with no backdrop has no file for one.)
     if (!w.files.containsKey(file)) continue;

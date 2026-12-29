@@ -19,6 +19,7 @@ import 'package:engine3d/engine3d.dart';
 import 'package:item_kit/item_kit.dart' show ItemModel;
 import 'package:landscape/landscape.dart' show noise;
 
+import 'break_pieces.dart';
 import 'catalogue.dart';
 import 'colourways.dart';
 import 'design.dart';
@@ -64,6 +65,7 @@ import 'vault.dart';
 part 'area_backdrop_build.dart';
 part 'bank_build.dart';
 part 'battle_build.dart';
+part 'break_build.dart';
 part 'building_breaks.dart';
 part 'building_build.dart';
 part 'closure_build.dart';
@@ -654,6 +656,9 @@ RoomModel _builtModel(
   if (d.outdoor && d.closures.isNotEmpty) {
     root.children.addAll(_closureParts(d, only));
   }
+
+  // (What smashes: the pieces it comes apart into, hidden.)
+  if (_breakParts(d) case final p?) root.children.add(p);
 
   // (What lines the roads at any angle: walls of cedars, rock faces.)
   if (d.outdoor && d.linings.isNotEmpty) {
@@ -2567,7 +2572,7 @@ RoomPart _object(
       if (isCarType(o.type) && o.car != null) 'car': roomCarExtras(o),
       'standsOn': o.on,
       'tags': t.tags.names,
-      'logic': t.tags.toJson(),
+      'logic': {...t.tags.toJson(), 'breaks': ?breaksJson(t, o)},
       // (What is in the way of a car or a walker: solids.dart.)
       if (objectSolids(t) case final solids when solids.isNotEmpty)
         'solids': [for (final x in solids) x.toJson()],

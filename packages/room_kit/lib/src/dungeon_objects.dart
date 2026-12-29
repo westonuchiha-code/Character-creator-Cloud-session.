@@ -620,7 +620,7 @@ final dungeonObjects = <RoomObjectType>[
     ]) {
       k.box(0.4, h, 0.4, c, x, y, z, tex: _card, map: _map);
     }
-  }),
+  }, tags: const RoomTags(breaks: BreakTag('smashes', speed: 4))),
   // A steel I-beam standing on a bolted base plate, a cap plate on top.
   RoomObjectType('dgGirder', 'Steel girder', 'Dungeon', 1, 1, 3.4, (k) {
     k.box(0.42, 0.03, 0.42, _iron, 0, 0.015, 0, tex: _rust, map: _map);

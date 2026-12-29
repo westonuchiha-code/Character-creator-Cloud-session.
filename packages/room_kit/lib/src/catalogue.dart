@@ -744,6 +744,7 @@ class BreakPiece {
     this.part,
     this.centre,
     this.node,
+    this.what,
   });
   final String object;
 
@@ -751,6 +752,10 @@ class BreakPiece {
   /// (a building wall's chunk: `<wall>_chunk_<n>`, placed where it sits);
   /// null: the hidden model of [object] (a fence's pieces).
   final String? node;
+
+  /// What it is (`board`, `stave`, `lid`, `shard`...), for a thing cut up
+  /// into pieces of its own (break_pieces.dart).
+  final String? what;
 
   /// Where the piece sits on its panel (its own origin), and where its
   /// middle is (its centre of mass; null: not worked out).
@@ -767,6 +772,7 @@ class BreakPiece {
     part: part,
     centre: c,
     node: node,
+    what: what,
   );
   final double mass, yaw;
   final List<String> goneIn;
@@ -776,6 +782,7 @@ class BreakPiece {
     double r(double v) => (v * 1000).round() / 1000;
     return {
       'object': object,
+      'what': ?what,
       'at': [r(at.$1), r(at.$2), r(at.$3)],
       if (centre case final c?) 'centre': [r(c.$1), r(c.$2), r(c.$3)],
       'yaw': r(yaw),
@@ -1357,17 +1364,30 @@ final roomObjects = <RoomObjectType>[
       stateList: ['off', 'on', 'static'],
     ),
   ),
-  RoomObjectType('crate', 'Crate', 'Storage', 1, 1, 0.48, (k) {
-    k.box(0.46, 0.42, 0.46, 0xFFC8A070, 0, 0.21, 0);
-    for (final x in [-0.21, 0.21]) {
-      k.box(0.05, 0.43, 0.47, 0xFF8A6A40, x, 0.21, 0);
-    }
-    k.movable(
-      'lid',
-      Movable(Vector3(0, 0.42, -0.23), axis: Vector3(1, 0, 0), angle: -1.9),
-    );
-    k.box(0.48, 0.06, 0.48, 0xFFB08A5A, 0, 0.45, 0, group: 'lid');
-  }, tags: const RoomTags(surfaceTop: 0.48, container: 'lid')),
+  RoomObjectType(
+    'crate',
+    'Crate',
+    'Storage',
+    1,
+    1,
+    0.48,
+    (k) {
+      k.box(0.46, 0.42, 0.46, 0xFFC8A070, 0, 0.21, 0);
+      for (final x in [-0.21, 0.21]) {
+        k.box(0.05, 0.43, 0.47, 0xFF8A6A40, x, 0.21, 0);
+      }
+      k.movable(
+        'lid',
+        Movable(Vector3(0, 0.42, -0.23), axis: Vector3(1, 0, 0), angle: -1.9),
+      );
+      k.box(0.48, 0.06, 0.48, 0xFFB08A5A, 0, 0.45, 0, group: 'lid');
+    },
+    tags: const RoomTags(
+      surfaceTop: 0.48,
+      container: 'lid',
+      breaks: BreakTag('smashes', speed: 2),
+    ),
+  ),
   RoomObjectType('wardrobe', 'Wardrobe', 'Storage', 2, 1, 1.9, (k) {
     k.box(0.96, 1.9, 0.44, _woodMid, 0, 0.95, -0.02);
     k.box(1.0, 0.05, 0.5, _woodDark, 0, 1.925, 0);
