@@ -165,6 +165,8 @@ Uint8List withGroundShadow(
       // (The whole blot, its faded rim with it.)
       'size': [_r(hi[0] - lo[0]), _r(hi[2] - lo[2])],
       'leaving': {'gone': gone, 'spread': groundShadowSpread},
+      // (As every mesh node says it: EXPORTS.md, Depth bias.)
+      'depthBias': 0.0,
       'follow': ?(g.nodeNamed(follow) == null ? null : follow),
       if (look.stands.isNotEmpty)
         'stands': [

@@ -8997,6 +8997,7 @@ over what is under it, white where there is no shadow.
 | `kinds` | `["contact"]` |
 | `size` | `[width, length]` in metres, across (x) and along (z), its faded rim with it |
 | `lift` | metres it lies over the ground (0.05; 0.02 for people, rides and small monsters); the node's own `translation` already has it |
+| `depthBias` | always 0: it is drawn just where it lies |
 | `leaving` | what it does as the thing leaves the ground: `gone`, the height in metres at which nothing is left of it; `spread`, how many times as wide it is by then |
 | `follow` | characters and monsters: the joint it stays under when a clip carries them along (x and z only). In a car saved with its feelings and moves that is `act.move` (`extras.acts`), which is not repeated here |
 | `stands` | characters and monsters: the joints it stands on (a bat: what hangs lowest), `[{node, y}]`, each with how high it is when its part touches the ground |
