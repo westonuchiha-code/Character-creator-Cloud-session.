@@ -86,6 +86,26 @@ double _wide(Uint8List glb, String name) {
 }
 
 void main() {
+  test('taking something in the hand changes nothing else of a design', () {
+    final d = RealisticDesign.dressed(sex: RealisticSex.female).copyWith(
+      pictures: const {'bottom': 'finer_denim'},
+      colors: const {'hair': 0xff884422},
+      stubble: 0.4,
+    );
+    final gun = WeaponDesign.fromJson(const {'type': 'pistol'});
+    for (final armed in [
+      d.withWeapon(WeaponCarry.rightHand, gun),
+      d.withLeftHand(gun),
+      d.withWeapon(WeaponCarry.rightHand, gun).emptyHanded,
+    ]) {
+      final got = armed.toJson(), was = d.toJson();
+      for (final k in was.keys) {
+        expect(got[k], was[k], reason: k);
+      }
+      expect(armed.pictures, d.pictures);
+    }
+  });
+
   const gun = WeaponDesign('pistol');
   final sizes = {
     'small': (0.86, -1.0),

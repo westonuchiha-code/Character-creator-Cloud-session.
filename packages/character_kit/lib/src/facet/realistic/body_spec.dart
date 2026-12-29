@@ -318,6 +318,7 @@ class RealisticDesign {
     accessories: accessories,
     clothes: clothes,
     colors: colors,
+    pictures: pictures,
     face: _face,
   );
 
