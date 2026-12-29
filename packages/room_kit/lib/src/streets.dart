@@ -2065,9 +2065,23 @@ class StreetNet {
 
   /// How far ([x], [z]) is outside street [i]'s road (less than 0:
   /// inside it; its median is outside it).
-  double roadOf(int i, double x, double z, [List<int>? stretches]) {
+  double roadOf(int i, double x, double z, [List<int>? stretches]) =>
+      _roadOf(i, x, z, stretches);
+
+  /// [roadOf] with its bridges and tunnels (which are no part of the
+  /// land's shape): what a fork of it or its street asks.
+  double roadOver(int i, double x, double z) =>
+      _roadOf(i, x, z, null, offLand: true);
+
+  double _roadOf(
+    int i,
+    double x,
+    double z,
+    List<int>? stretches, {
+    bool offLand = false,
+  }) {
     final sp = spot(i, x, z, stretches);
-    final v = math.max(_edgeOf(i, sp), _cut(i, sp, x, z));
+    final v = math.max(_edgeOf(i, sp), _cut(i, sp, x, z, offLand: offLand));
     if (_plain(i)) return v;
     final l = lanesAt(i, sp.s);
     if (l.median <= 1e-3) return v;
@@ -2086,9 +2100,16 @@ class StreetNet {
   /// (more than 0: left out): its bridges (built on their own, so what
   /// passes under them is not joined to them) and, before a slip road's
   /// start, its square end against its street.
-  double _cut(int i, StreetSpot sp, double x, double z) {
+  /// ([offLand]: its bridges left in.)
+  double _cut(
+    int i,
+    StreetSpot sp,
+    double x,
+    double z, {
+    bool offLand = false,
+  }) {
     var v = double.negativeInfinity;
-    for (final (a, b) in _offLand[i]) {
+    for (final (a, b) in offLand ? const <(double, double)>[] : _offLand[i]) {
       if (sp.s > a - 1e-9 && sp.s < b + 1e-9) {
         // (How far in from its nearer end, along the street.)
         final (sl, _) = local(i, sp.seg, x, z);

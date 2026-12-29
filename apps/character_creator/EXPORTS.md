@@ -7203,7 +7203,9 @@ lanes are linked as a slip road's are: `divergesFrom` / `divergesAt` or
 street's (`s` to `to`: change over anywhere between). `begins` or `ends` is
 `fork`. Marks: `forkNeverParts`, `forkWider` (wider than its street where it
 starts), `forkSteep` (over 23 in 100 getting back to its own climb),
-`forkOffLand` (on a bridge or in a tunnel: fork on the land). Checked by
+`forkOffLand` (in a tunnel, or only one of the two on a bridge there). On a
+bridge or a viaduct the two decks are one, open to each other until they
+part, with a wall round both (`road_walls_joined_test.dart`). Checked by
 `packages/room_kit/test/road_fork_test.dart` (the exported file: no hole,
 step or kink on slopes, climbs, banks and mountain roads).
 

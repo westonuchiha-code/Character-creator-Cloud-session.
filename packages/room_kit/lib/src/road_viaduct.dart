@@ -175,6 +175,7 @@ List<(double, double, double, double, double, double)> viaductPiers(
       : [for (var k = 0; k <= n; k++) a + 3 + inner * k / n];
   final step = inner / n;
   for (final s in along) {
+    if (deckCarried(net, i, s)) continue;
     var best = row(s);
     for (var by = 1.0; best.$2 > 0 && by <= step * 0.45; by += 1) {
       for (final q in [s - by, s + by]) {
@@ -276,6 +277,7 @@ List<ViaductLamp> viaductLamps(
           for (final j in net.streetsNear(x.x, x.z)) {
             if (j == i || net.roadOf(j, x.x, x.z) >= near) continue;
             if (net.slipOf(j) == i || net.slipOf(i) == j) continue;
+            if (net.forkOf(j)?.host == i || net.forkOf(i)?.host == j) continue;
             if (net.isOffLand(j, net.spot(j, x.x, x.z).s)) continue;
             near = net.roadOf(j, x.x, x.z);
             (s, o) = (q, wing(q, right));

@@ -1494,6 +1494,22 @@ void main() {
       );
     }
 
+    // (The same up on a deck.)
+    RoomDesign up(RoomDesign d, {ViaductLook? look}) => d.copyWith(
+      streets: [
+        for (final (k, st) in d.streets.indexed)
+          st.copyWith(
+            viaduct: () => look,
+            pieces: [
+              for (final (q, p) in st.pieces.indexed)
+                k == 0 && q == 0
+                    ? p.copyWith(length: 58, rise: 7)
+                    : p.copyWith(bridge: true, rise: 0),
+              if (k == 0) const RoadPiece(length: 10, bridge: true),
+            ],
+          ),
+      ],
+    );
     final rec = ui.PictureRecorder();
     final rows = [
       ('8 m, a lane each way', fork(1, 1, 4)),
@@ -1503,6 +1519,11 @@ void main() {
       (
         '14 m, two roads running into one',
         fork(2, 2, 3.5, kind: ForkKind.merge),
+      ),
+      ('14 m, up on a bridge', up(fork(2, 2, 3.5))),
+      (
+        '22 m, up on a viaduct',
+        up(fork(3, 3, 3.5, median: 1), look: const ViaductLook()),
       ),
     ];
     final c = _start(rec, w, (vh + 34) * rows.length);

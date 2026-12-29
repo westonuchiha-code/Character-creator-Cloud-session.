@@ -2,6 +2,7 @@
 
 Notes on what happened. Not the plan: work lives in MASTER_LIST.md.
 
+- 2026-12-29 (race roads, 11): forks up on bridges and viaducts: one deck, open between the two, walls round both, lines as on the ground. A world's tiles take their roads' land once for all of them. The catalogue printed again.
 - 2026-12-29 (race roads, 10): a worked example for the racing game to copy from, `packages/room_kit/example/race_roads.dart`: a banked 15 m hairpin on a slope, a fork and a jump. A rail now runs right up to a fork's own.
 - 2026-12-29 (race roads, 9): forks at every width (8 to 22 m): a road splits in two or two run into one at a small angle, as one surface with clean lines, kerbs and rails, on slopes, climbs, banks and mountain roads; lanes linked in the file. Checked in the exported file for holes, steps, kinks and the lowest car's belly.
 - 2026-12-29 (race roads, 8): crests and jumps, up to 6 m high, as a hump in a road piece: the road whole all along, all nine cars clear the lip and the landing, and the file says from what speed a car flies and where, how long and how hard it lands at 43 to 151 km/h. `race-roads` pushed at 21:15 UTC up to 6fd3f2ba (its full run: only the 8 known failures); the corner fix, the hairpins and this one come after.

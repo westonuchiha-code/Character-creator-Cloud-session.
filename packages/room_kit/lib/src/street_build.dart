@@ -713,7 +713,7 @@ void _paintRoad(
   final marks = <(_Shape, int)>[];
   // (A fork and its street are one road where they lie over each other:
   // both's lines.)
-  final one = alone || !net.hasForks
+  final one = !net.hasForks
       ? [k]
       : net.forkParts(k, net.spot(k, cx, cz).s, more: 2);
   for (final j in one) {
@@ -814,7 +814,7 @@ void _roadLines(
         if (when != null) (x, z) => when(s(x, z)),
         ?where,
         if (!over)
-          for (final j in under) (x, z) => 0.3 - net.roadOf(j, x, z),
+          for (final j in under) (x, z) => 0.3 - net.roadOver(j, x, z),
       ],
       colour,
     ));
@@ -1034,7 +1034,7 @@ void _roadLines(
           open.isEmpty
               ? null
               : (x, z) =>
-                    open.map((j) => -net.roadOf(j, x, z)).reduce(math.max),
+                    open.map((j) => -net.roadOver(j, x, z)).reduce(math.max),
           far,
         );
         for (final j in open) {
@@ -1045,7 +1045,7 @@ void _roadLines(
             2,
             3,
             null,
-            (x, z) => net.roadOf(j, x, z) + 1.2,
+            (x, z) => net.roadOver(j, x, z) + 1.2,
           );
         }
       }
@@ -1147,11 +1147,12 @@ void _bridgeParts(
 
       final n = math.max(2, ((b - a) / 1.0).ceil());
       final kerb = math.max(st.kerb, 0.0);
-      // (Which of its metres are open to a slip road beside it.)
+      // (Which of its metres are open to a slip road or fork beside it.)
       final joins =
           net.slipOf(k) >= 0 ||
+          net.forkOf(k) != null ||
           [for (var q = 0; q < net.streets.length; q++) q]
-              .any((q) => net.slipOf(q) == k);
+              .any((q) => net.slipOf(q) == k || net.forkOf(q)?.host == k);
       final opens = <(int, bool), bool>{};
       bool open(int j, bool right) =>
           joins &&
@@ -1172,7 +1173,7 @@ void _bridgeParts(
           final sc = net.sectionAt(k, s);
           final m = net.lanesAt(k, s).median / 2;
           final (l, r) = bridgeEdges(net, k, s);
-          final (lo, hi) = roadEdges(net, k, s, sc);
+          final (lo, hi) = deckRoad(net, k, s, sc);
           return [
             -l,
             -l + parapetWide(st),
@@ -1273,6 +1274,23 @@ void _bridgeParts(
             // (The deck goes on to the other road's edge, whatever the
             // two's heights and leans.)
             final edge = side < 0 ? 2 : 5;
+            // (A fork's against its street's: road under the seam, so no
+            // daylight shows through it.)
+            if (net.forkOf(k) case final f?
+                when s0 < f.len && forkHostRight(f) == side > 0) {
+              final e0 = c0[edge], e1 = c1[edge];
+              lay(
+                meshFor(roadM),
+                [
+                  at(s0, e0 - 0.3),
+                  at(s1, e1 - 0.3),
+                  at(s1, e1 + 0.3),
+                  at(s0, e0 + 0.3),
+                ],
+                (x, z) => topAt(x, z) - 0.02,
+                repeat[roadM]!,
+              );
+            }
             final g0 = deckGore(d, net, k, s0, right: side > 0);
             final g1 = deckGore(d, net, k, s1, right: side > 0);
             if (g0 == null && g1 == null) continue;

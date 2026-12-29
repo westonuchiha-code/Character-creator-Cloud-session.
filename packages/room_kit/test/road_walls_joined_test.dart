@@ -1,5 +1,5 @@
 // A bridge's walls in the road data (`parapets`) where its deck leans, is
-// a viaduct or has a slip road joining it: each point is at the foot of a
+// a viaduct or has a slip road or a fork joining it: each point is at the foot of a
 // wall that is drawn, and no wall is listed where the deck is open.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:room_kit/room_kit.dart';
@@ -52,13 +52,49 @@ void main() {
       RoadPiece(kind: RoadPieceKind.curve, radius: 40, angle: 45, bridge: true),
     ],
   ).withLanes(forward: 1, backward: 0, lane: 3.5).fitted;
+  // (A fork off the deck's start, the street bending the other way.)
+  RoomStreet fork({bool viaduct = false}) => RoomStreet(
+    id: 'y',
+    points: const [(0, 0)],
+    walk: 0,
+    crossings: false,
+    edges: true,
+    rails: StreetRails.none,
+    fork: const RoadFork(street: 'h', at: 34, right: false),
+    viaduct: viaduct ? const ViaductLook() : null,
+    pieces: const [
+      RoadPiece(
+        kind: RoadPieceKind.curve,
+        radius: 70,
+        angle: -45,
+        bridge: true,
+      ),
+    ],
+  ).withLanes(forward: 2, backward: 2, lane: 3.5);
   final cases = <String, List<RoomStreet>>{
     'level': [road()],
     'banked, with pavements': [road(bank: 9, walk: 1.5)],
     'a viaduct': [road(viaduct: true)],
     'a slip road joining on the deck': [road(), slip],
     'a slip road joining on a viaduct': [road(viaduct: true), slip],
+    'a fork on the deck': [road(), fork()],
+    'a fork on a viaduct': [road(viaduct: true), fork(viaduct: true)],
   };
+  test('a fork with only one of the two on a bridge is marked', () {
+    List<Object?> marks(RoomStreet y) => [
+      for (final m in streetGameData(area([road(), y])).last['marks']! as List)
+        (m as Map)['kind'],
+    ];
+    expect(marks(fork()), isNot(contains('forkOffLand')));
+    expect(
+      marks(
+        fork().copyWith(
+          pieces: [for (final p in fork().pieces) p.copyWith(bridge: false)],
+        ),
+      ),
+      contains('forkOffLand'),
+    );
+  });
   for (final e in cases.entries) {
     test('${e.key}: walls listed as drawn', () async {
       final d = area(e.value);
@@ -113,7 +149,7 @@ void main() {
         }
       }
       expect(seen, greaterThan(40));
-      expect(opened > 0, e.key.contains('slip'));
+      expect(opened > 0, e.key.contains('slip') || e.key.contains('fork'));
     });
   }
 }

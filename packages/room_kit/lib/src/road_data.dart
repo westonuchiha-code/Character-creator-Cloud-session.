@@ -561,6 +561,18 @@ List<Map<String, Object?>> _forkMarks(RoomDesign d, StreetNet net, int i) {
           2,
     );
   }
+  // (Both on a bridge where they are one road, or neither.)
+  bool on(List<(double, double)> runs, double s) =>
+      runs.any((r) => s > r.$1 && s < r.$2);
+  final tunnel =
+      net.tunnels(f.host).any((r) => r.$1 < to && r.$2 > from) ||
+      net.tunnels(i).any((r) => r.$1 < f.len);
+  var apart = 0.0;
+  for (var s = 0.25; s < f.len; s += 0.5) {
+    if (on(net.bridges(i), s) != on(net.bridges(f.host), f.hostS(s))) {
+      apart += 0.5;
+    }
+  }
   return [
     if (steep > 0.23)
       mark(
@@ -580,12 +592,15 @@ List<Map<String, Object?>> _forkMarks(RoomDesign d, StreetNet net, int i) {
         'it is wider than $street where it starts and sticks out past its '
             'other edge: give it that road\'s lanes there and widen it later',
       ),
-    if (net.offLand(f.host).any((r) => r.$1 < to && r.$2 > from) ||
-        net.offLand(i).any((r) => r.$1 < f.len))
+    if (tunnel || apart > 1.5)
       mark(
         'forkOffLand',
-        'it parts from $street on a bridge or in a tunnel, where the two are '
-            'not built as one: fork on the land',
+        tunnel
+            ? 'it parts from $street in a tunnel, where the two are not built '
+                  'as one: fork on the land or on a bridge'
+            : 'one of it and $street is on a bridge and the other is not '
+                  'where they are one road: make both bridges there, or '
+                  'neither',
       ),
   ];
 }
@@ -1041,7 +1056,7 @@ double streetSurfaceAt(
   final w = st.walk + parapetWide(st);
   // (Room for its guardrail inside the parapet on a side that has one.)
   double rail(bool right) => st.rails.on(right: right) ? railOut + 0.3 : 0;
-  final (lo, hi) = roadEdges(net, i, s, sc);
+  final (lo, hi) = deckRoad(net, i, s, sc);
   return (w + rail(false) - lo, hi + w + rail(true));
 }
 
@@ -1053,8 +1068,46 @@ double streetSurfaceAt(
   return (-sc.left, sc.right);
 }
 
+/// [roadEdges] of street [i]'s own deck: where a fork lies on its street's
+/// deck, only what is past that road's edge is its own (its street's deck
+/// carries the rest).
+(double, double) deckRoad(StreetNet net, int i, double s, [RoadSection? sc]) {
+  final (lo, hi) = roadEdges(net, i, s, sc);
+  final f = net.forkOf(i);
+  if (f == null || s > f.len) return (lo, hi);
+  final (x, z, fx, fz) = net.frameAt(i, s);
+  double edge(double hostS) {
+    final (l, r) = roadEdges(net, f.host, hostS);
+    return f.right ? r : l;
+  }
+
+  final (hs, ho) = f.at(s);
+  var o = (edge(hs) - ho) * f.way;
+  for (var n = 0; n < 5; n++) {
+    final sp = net.spot(f.host, x - fz * o, z + fx * o);
+    o += (edge(sp.s) - sp.o) * f.way;
+  }
+  o = o.clamp(lo, hi);
+  return forkHostRight(f) ? (lo, o) : (o, hi);
+}
+
+/// Whether a fork's street is on its right as it leaves it.
+bool forkHostRight(ForkLead f) => f.right != (f.way > 0);
+
+/// How wide a fork's own part of a deck is before piers stand under it
+/// (metres): its street's carry it till then.
+const forkDeckOwn = 5.0;
+
+/// Whether street [i]'s bridge has piers of its own [s] metres along it.
+bool deckCarried(StreetNet net, int i, double s) {
+  final f = net.forkOf(i);
+  if (f == null || s > f.len) return false;
+  final (lo, hi) = deckRoad(net, i, s);
+  return hi - lo < forkDeckOwn;
+}
+
 /// Whether street [i]'s deck is open on its [right] (or left) side [s]
-/// metres along it: a slip road of it lies against it there, or it is one
+/// metres along it: a slip road or a fork of it lies against it there, or it is one
 /// and its street does. No parapet, pavement or rail between the two; past
 /// where they part, one each.
 bool deckOpen(
@@ -1066,7 +1119,7 @@ bool deckOpen(
 }) {
   bool meets(int j) {
     final (l, r) = bridgeEdges(net, i, s);
-    final (lo, hi) = roadEdges(net, i, s);
+    final (lo, hi) = deckRoad(net, i, s);
     final (x, z, fx, fz) = net.frameAt(i, s);
     double? a, b, sj;
     for (final o in right ? [hi, r] : [-l, lo]) {
@@ -1091,7 +1144,13 @@ bool deckOpen(
   if (host >= 0) {
     return net.slipSide(i) > 0 == right && meets(host);
   }
+  if (net.forkOf(i) case final f?) {
+    if (forkHostRight(f) == right && meets(f.host)) return true;
+  }
   for (var j = 0; j < net.streets.length; j++) {
+    if (net.forkOf(j) case final f?) {
+      if (f.host == i && f.right == right && meets(j)) return true;
+    }
     if (net.slipOf(j) == i && net.streets[j].slip!.right == right && meets(j)) {
       return true;
     }
@@ -1110,24 +1169,26 @@ bool deckOpen(
   double s, {
   required bool right,
 }) {
-  final (lo, hi) = roadEdges(net, i, s);
+  final (lo, hi) = deckRoad(net, i, s);
   final (x, z, fx, fz) = net.frameAt(i, s);
   final host = net.slipOf(i);
+  final fork = net.forkOf(i);
   (double, double, double)? best;
   var near = double.infinity;
   for (var j = 0; j < net.streets.length; j++) {
-    if (host >= 0
-        ? j != host
-        : net.slipOf(j) != i || net.streets[j].slip!.right != right) {
-      continue;
-    }
+    final beside = host >= 0
+        ? j == host
+        : (net.slipOf(j) == i && net.streets[j].slip!.right == right) ||
+              (net.forkOf(j)?.host == i && net.forkOf(j)!.right == right) ||
+              (fork?.host == j && forkHostRight(fork!) == right);
+    if (!beside) continue;
     final way = right ? 1.0 : -1.0, from = right ? hi : lo;
     var out = 0.0;
     late StreetSpot sp;
     for (var n = 0; n < 6; n++) {
       final o = from + out * way;
       sp = net.spot(j, x - fz * o, z + fx * o);
-      final (jl, jr) = roadEdges(net, j, sp.s);
+      final (jl, jr) = deckRoad(net, j, sp.s);
       out += sp.o < 0 ? jl - sp.o : sp.o - jr;
     }
     if (out < 0.005 || out > near || out > 6) continue;
@@ -1455,6 +1516,7 @@ List<(double, double, double, double, double, double)> bridgePiers(
       ? [(a + b) / 2]
       : [for (var k = 0; k <= n; k++) a + 3 + inner * k / n];
   for (final s in along) {
+    if (deckCarried(net, i, s)) continue;
     final (x, z, fx, fz) = net.frameAt(i, s);
     final (l, r) = bridgeEdges(net, i, s);
     final w = l + r;
