@@ -330,8 +330,11 @@ wrist), with no joints of its own.
 | `clasped` | one half of two hands together: show it on both sides; their palm sides are planes (as `flat`'s) that meet when the hand joints are 0.432 of the hand's width apart, palms facing |
 | `chop` | a stiff flat blade |
 
-**Optional gesture hands**: `point`, `peace`, `fingerGun`, `thumbsUp`
-have a finger or two. No clip uses them. They are listed apart
+**Optional gesture hands**: `point`, `peace`, `fingerGun`, `thumbsUp`,
+`middle` (the middle finger, the thumb out at the side) have a finger
+or two, and `trigger` is the fist with its first finger along a gun's
+trigger: a character exported with a gun shows it. Only the clips that
+say so in their `hands` use them. They are listed apart
 (`hands.optional`, never in `hands.shapes`) and each says
 `optional: true` in its mesh's extras: a game that wants only the
 standard set leaves them hidden, or deletes them.
@@ -528,7 +531,7 @@ name the picture it equals (`moodBlink.mood_contentment` is
 **Which sets go in** (`exportFacetGlb(..., faceSets:)`, the Creator's
 Save menu "Faces in .glb", also in Settings; an equip set's bare body,
 `exportEquipSet(..., faceSets:)`, gets the same choice from the Save
-menu, the standard sets in a game pack, as the pack's characters), listed
+menu; so do a game pack's anime characters and its equip sets), listed
 in `faces.sets`. The Creator paints the pictures on several isolates
 first (`paintFacePngs`, handed to the export as `facePngs:`): the file is
 the same, byte for byte (`packages/character_kit/test/face_pngs_parallel_test.dart`,
@@ -538,7 +541,7 @@ the same, byte for byte (`packages/character_kit/test/face_pngs_parallel_test.da
 | Option | Sets | Pictures | Size (PS1 look, 64 px faces) |
 |--------|------|----------|------------------------------|
 | `small` | the plain faces, every mood in full and `_talk` (the export before 2026-12-18) | 193 | about 220 KB |
-| `standard` (default) | small, plus `moodBlink`, `moodTalk`, `strengths: [50]` | about 890 | about 1 MB (a Creator export with clips: about 11.5 MB, was 10.7) |
+| `standard` (default) | small, plus `moodBlink`, `moodTalk`, `strengths: [50]` | about 890 | about 1 MB (a Creator export with clips: about 16 to 19 MB) |
 | `full` | standard, plus `strengths: [25, 50, 75]` with `strengthsMove` | about 3300 | about 3.8 MB |
 
 At 360 and 480 (128 px faces) and 720, 1080 and Clean (256 px) each
@@ -780,6 +783,17 @@ arms and the legs touch y = 0 (thick hair and a hat give up to about
 needs no lift of its own for them. Test: `test/floor_rest_test.dart`; no
 joint jumps between two frames of any clip: `test/clip_smooth_test.dart`.
 
+**No arm snaps.** Where fitting a move to a body would throw an arm
+somewhere for a frame or two (an elbow flipping over as the hand passes
+its shoulder, the arm sent round the other side of a thick jacket), those
+few frames are led across in the file; the poses, the timing and a throw's
+own speed are the move's (`moves/steady_arms.dart`). Where no way round the
+body was found the clip's extras carry `armFit`: `marker` (`yellow`),
+`conflicts` (`code` `armJumps`, `level`, `part` `left arm` or `right arm`,
+`at`: the second it happens, `says`) and `blocks: false`: the clip is there
+and plays either way. Only the shortest body the sliders make has any
+(`bedGetUp`, `clubSpread`). Test: `test/clip_smooth_test.dart`.
+
 A big jump (`jumpBig`, `jumpBigForward`) is on it too, whatever the size
 and the shoes: crouching and after the landing the feet stand on it, and
 pushing off and landing on the toes nothing goes under it. Checked, with
@@ -789,7 +803,7 @@ the others, on every base size in `test/floor_rest_test.dart`.
 locomotion clip stays on the spot and has `rootSpeed`: metres a second
 the game moves the root along +Z (negative: backwards), measured off a
 planted foot for this character, so the feet do not slide (`walk`,
-`run`, `walkBack`, `elderWalk`, `push`, `pull`). A turn, the run's skid stop
+`run`, `walkBack`, `elderWalk`, the goofy walks, `push`, `pull`). A turn, the run's skid stop
 and the startled jump back move the body inside the clip; at the clip's
 end the game adds `rootTurnDegrees` to the root's yaw (+ turns to the
 left) and moves the root by `rootOffset` (`[x, z]` metres in the clip's
@@ -918,15 +932,15 @@ The game set (`glb_moves.dart`, `gameClips`), by scene and group:
 |-------|-------|-------|
 | battle | showcase | `gearStance` |
 | battle | enter | `battleEnter` (from standing into the stance) |
-| battle | idle | `battleIdle`, `battleIdleHigh`, `battleIdleEase`, `idleRap`, `idleBounce`, `idleScratch`, `idleTwoStep`, `swordStance` |
+| battle | idle | `battleIdle`, `battleIdleHigh`, `battleIdleEase`, `idleRap`, `idleBounce`, `idleScratch`, `idleTwoStep`, `swordStance`, `boxBounce`, `boxShuffle` (boxing) |
 | battle | step | `stepForward` (out of the line to act), `stepBack` (back into it) |
-| battle | attack | `attack`, `special`, `swordCut`, `punch`, `kick` |
+| battle | attack | `attack`, `special`, `swordCut`, `punch`, `kick`; the kicks: `kickSnap`, `kickFront`, `kickHighRound`, `kickSpinBack`, `kickSpinHigh`, `kickSideDouble`, `kickLowFlurry`, `kickJump`, `kickKungFu`, `kickHandstand`, `kickPunt`; boxing: `boxJab`, `boxHook`, `boxKnees` |
 | battle | magic | `castChant` (loop: the charge before a cast), `castMagic`, `defendMagic`, `heal`; a vape wand's `vapeCast`, `vapeCastBig`, `vapeHeal` |
 | battle | item | `useItem` (a potion held up), `throwItem` |
 | battle | damage | `hit`, `hitHeavy`, `hurt` |
 | battle | knockback | `knockedBack` |
-| battle | guard | `guard` |
-| battle | dodge | `dodgeStep`, `dodgeSlide` |
+| battle | guard | `guard`, `boxCover` |
+| battle | dodge | `dodgeStep`, `dodgeSlide`, `boxDuck` |
 | battle | summon | `summon`, `summonShimmy`; a vape wand's `vapeSummon`, `vapeSummonGround`, `vapeSummonRing` |
 | battle | status | `confused`, `poisoned`, `dozing`, `lowHealth` (the weak idle at low HP), `stunned`, `petrified`, `berserk` |
 | battle | victory | `victory`, `victoryClap`, `victoryDance`, `victoryDanceSword`, `victoryRap`, `victoryRapSword`, `victoryMic` |
@@ -934,11 +948,13 @@ The game set (`glb_moves.dart`, `gameClips`), by scene and group:
 | battle | down | `ko`, `koLying`, `dead`, `revive` |
 | battle | flee | `flee` (turning tail), `fleeRun` (loop: running away) |
 | field | idle | `selectIdle`, `idle`, `idleLong`, `fidget`, `elderIdle` (older: stooped, loop) |
-| field | locomotion | `walk`, `run`, `elderWalk` (older: slow and stooped), `walkBack`, `runStop` (skid), `push`, `pull` (a block), `strafeLeft`, `strafeRight`, `ladderClimb`, `ladderClimbTop`, `ropeClimb`, `wallClimb` |
+| field | cheer | the celebration jumps: `cheerWideJump`, `cheerWaveHop`, `cheerClaspHop`, `cheerHeelJump`, `cheerFists`, `cheerOneArm`, `cheerFloatHop`, `cheerFlip`, `cheerPrance`, `cheerBunnyHop`, `cheerBigLeap`, `cheerTwirl` |
+| field | fall | falling down: `fallBackSplash`, `fallKneesHands`, `fallBuckle`, `fallDiveOver`, `fallCurlUp`, `fallWornOut`, `fallTripReach`, `fallBellySlide`, `fallFaceFirst`, `fallSlipGetUp`, `fallSlipFeetUp`, `fallCollapse`, `fallDespair`, `fallThrownBack`, `offBalance`, `skyDive` |
+| field | locomotion | `walk`, `run`, `elderWalk` (older: slow and stooped), `walkLoose`, `walkHeadBack`, `walkStomp`, `walkCool`, `walkPunch`, `walkBouncy`, `walkFling` (goofy walks), `walkPocket` (slow, a thumb in the pocket), `walkBack`, `runStop` (skid), `push`, `pull` (a block), `strafeLeft`, `strafeRight`, `ladderClimb`, `ladderClimbTop`, `ropeClimb`, `wallClimb` |
 | field | turn | `turnLeft`, `turnRight`, `turnAround` (on the spot) |
 | field | jump | `jump` (the small hop), `jumpBig`, `jumpBigForward`, `joyHop`, `jumpBack` (startled, "!"), `fall` (loop), `land` |
 | field | talk | `talk`, `nod`, `shake`, `shrug`, `think`, `point` |
-| field | gesture | `wave`, `bigWave`, `cheer`, `clap`, `fistPump`, `bowSmall`, `bow`, `bowDeep` |
+| field | gesture | `wave`, `bigWave`, `cheer`, `clap`, `fistPump`, `bowSmall`, `bow`, `bowDeep`; `gestThumbsUp`, `gestConfetti`, `gestHipSwing`, `gestSalute`, `gestPerfect`, `gestShyFingers`, `gestBeckon`, `gestWatching`, `gestShoulderRoll`, `gestPalmTap`, `gestSnapStick`, `gestThroat`, `gestFistChin`; `swagHighStep`, `swagCollar`, `swagShades`, `swagTense`, `swagFistPoint`, `swagArmChop`, `swagHopOut`, `swagFoldAway`, `swagArmsUp`; `dramaHideFace`, `dramaHips`, `dramaHandPlay`, `dramaFinger`, `dramaHairBounce`, `dramaLaugh`, `dramaScream`, `dramaCartwheel`, `dramaSplits`, `dramaNails`, `dramaWhat`, `dramaPhone`, `dramaHairFlick`, `dramaHairToss`, `dramaComeHere`, `dramaPresent`; `partyStomp`, `partyCheer`, `partySharp`, `partyHeadHands`, `partyWide`, `partyStageSing`, `partyCrawl` |
 | field | emote | `taunt`, `angryFists`, `startled`, `shyTwist`, `sad`, `sadKneel` |
 | field | world | `lookAround`, `inspect`, `openChest`, `pickUp`, `leanWall`, `doorOpen`, `doorPull`, `ledgeClimbUp`, `ledgeGrab`, `ledgeHang`, `ledgeShimmyLeft`, `ledgeShimmyRight`, `ledgeDrop`, `giveItem`, `receiveItem` |
 | field | item | `drinkPotion` |
@@ -1067,6 +1083,104 @@ foot for this character). Test: `test/elder_moves_test.dart` (all eleven
 bases, and read back from the file); sheets:
 `tool/elder_moves_sheet_test.dart`.
 
+**Goofy walks** (`moves/moves_goofy.dart`). Eight looping walks in every
+character's file, to play in place of `walk` for whoever it suits, each
+with its own `rootSpeed`: `walkLoose` (long loose steps), `walkHeadBack`
+(slow, head thrown back, arms wobbling out), `walkStomp` (leaning in, big
+lunges), `walkCool` (hunched, a hand at the jacket, one arm swinging
+across), `walkPunch` (high knees and punches), `walkBouncy` (deep bouncy
+steps, arms pumping), `walkFling` (long steps, the arms flung about) and
+the calm one, `walkPocket` (upright, in no hurry, a thumb hooked in the
+pocket, put there on each body).
+`walkPunch` and `walkBouncy` are posed for closed fists (the clip's
+`hands`: `L` and `R` `fist`). They are for empty hands: a character with a
+weapon puts it away (`gear`). Test: `test/goofy_walks_test.dart`.
+
+**Celebration jumps** (`moves/moves_cheers.dart`, scene `field`, group
+`cheer`). Twelve, in every character's file: `cheerWideJump`,
+`cheerWaveHop`, `cheerClaspHop`, `cheerHeelJump`, `cheerFists`,
+`cheerOneArm`, `cheerFloatHop`, `cheerPrance`, `cheerBunnyHop` and
+`cheerTwirl` loop; `cheerFlip` (a front flip) and `cheerBigLeap` play once,
+standing at both ends. `cheerPrance` and `cheerTwirl` go once round and end
+facing as they began. All stay on the spot (the flip lands about 0.3 m
+ahead inside the clip). `hands` says which are posed for fists.
+
+**Short dances** (`moves/moves_short_dances.dart`, scene `dance`, in the
+all-moves file). Thirteen loops of a step or two (`shortKickSpin`,
+`shortLeanBack`, `shortHipsLow`, `shortHipSway`, `shortWideRock`,
+`shortSpinDrop`, `shortKissKick`, `shortElbowFrame`, `shortHipHitch`,
+`shortLeanStep`, `shortKneeTurn`, `shortDropBounce`, `shortCrossKick`),
+1.6 to 4 seconds, to play alone or one after another.
+
+**Falls** (`moves/moves_falls.dart`, scene `field`, group `fall`).
+Sixteen. They play once and end where the figure comes to lie, kneel or
+sit: hold the last key for as long as it stays down (`fallSlipGetUp` gets
+back up by itself). `offBalance` (arms going round at the edge of
+something) and `skyDive` (falling through the air, belly down, no floor
+under it) loop. The travel of a trip, a slide or a dive is inside the clip.
+
+**Kicks and boxing** (`moves/moves_kicks.dart`, `moves/moves_boxing.dart`,
+scene `battle`). Eleven kicks and seven boxing moves for bare hands, on the
+spot, from a guard and back to it (`boxBounce` and `boxShuffle` loop; the
+rest play once). Every blow has its cue in `events`:
+`{"t": 0.42, "event": "hit", "at": "footR"}`, `at` being the joint that
+lands it (`footR`, `footL`, `handL`, `handR`, or `lowerLegR` for a knee), so
+a game knows when to deal the damage and where to put its spark.
+
+**Gestures** (`moves/moves_gestures.dart`, scene `field`, group `gesture`).
+Thirteen. `gestHipSwing`, `gestShyFingers`, `gestBeckon`,
+`gestShoulderRoll`, `gestPalmTap` and `gestFistChin` loop; the others play
+once from standing and back. Several are posed for a hand shape of their
+own (the clip's `hands`: `thumbsUp`, `point`, `peace`, `pinch`, `flat`,
+`chop`, `fist`): show that shape while the clip plays (Hands, above). With
+a hand shape left out of a game's files the open hand still reads.
+
+**Swagger** (`moves/moves_swagger.dart`, scene `field`, group `gesture`).
+Nine for showing off. `swagHighStep` (knees up, arms thrown), `swagCollar`
+(tugging the collar) and `swagHopOut` (a deadpan hop out and in) loop.
+`swagShades` (glasses whipped off, the head tossed back; the glasses
+themselves stay with the game: hide them at about 1.4 s), `swagFistPoint`
+(a big wind-up, a fist out ahead) and `swagArmsUp` (arms flung up, a knee
+out) come back to standing. `swagTense` (fists drawn in, shaking),
+`swagArmChop` (a chop into a guard) and `swagFoldAway` (arms lifted wide
+and folded away) end in their last pose, to be held or followed by
+another clip. Hand shapes as with the gestures (`pinch`, `fist`,
+`point`). Arms crossed and rocking is `standCrossedRock` (Everyday,
+`townStand`).
+
+**Drama** (`moves/moves_drama.dart`, scene `field`, group `gesture`).
+Sixteen big feelings and showpieces. `dramaHips` (swaying, the hands framing
+the hips), `dramaHandPlay` (a little dance of the hands) and
+`dramaHairBounce` (a low bounce, a hand in the hair) loop.
+`dramaHideFace` (both hands over the face; they are put on each body's own
+face) and `dramaScream` (from hands and knees up to scream at the sky)
+end in their last pose. `dramaFinger` (the `middle` hand on the left),
+`dramaLaugh` (fists up, head back) and `dramaSplits` (a leap into the
+splits and up again) come back to standing. `dramaCartwheel` (a step
+into a lunge, one palm down, then the other, the legs over wide, one foot
+down, then the other) travels: each palm and foot that is down stays on
+its spot on the floor, placed for each body's own arms and legs, and its
+`rootOffset` says where it ends.
+`dramaNails` (biting the nails, the finger tips put on each body's own
+mouth), `dramaHairFlick` (a half turn, the hair flicked back),
+`dramaHairToss` (on the knees, both hands sweeping the hair back) and
+`dramaPresent` (arms swept wide) end in their last pose; `dramaWhat` (both
+palms out) and `dramaComeHere` (a slow look, a small wave) come back to
+standing. `dramaPhone` (reading a phone, shouting at it, looking up)
+loops, the right hand a `cup` a game lays a phone in.
+
+**Party and stage** (`moves/moves_party.dart`, scene `field`, group
+`gesture`). Six loops: `partyStomp`, `partyCheer`, `partySharp` (arms
+snapped and held), `partyHeadHands`, `partyWide` (arms rolled, then
+overhead) and `partyStageSing` (a mic at the mouth, then held up for the
+crowd: the right hand is a `grip`, the left `point`s). `partyCrawl` plays
+once: from a crouch onto all fours, a hair whip, and back up to sit on the
+heels.
+
+All of these are written by where the feet stand (`moves/moves_planted.dart`), so a
+standing foot keeps its spot on every body, and a fall comes to rest on the
+floor by the figure's own skin. Test: `test/planted_moves_test.dart`.
+
 **Walking stick** (`moves/moves_stick.dart`). A character exported
 **with a walking stick in its right hand** (Weapon Creator, type
 *Walking sticks*) also carries `stickLean` (idle, looping) and
@@ -1145,11 +1259,11 @@ stowed` when the character carries any).
 | `townRest` | `stoolSit` (once: a stool behind her, a counter ahead; a hand each side on the counter, one foot up on the stool's rest, pushed up and back onto the seat, ends as `stoolIdle` starts), `stoolIdle` (loop: seated, the fore arms on the counter, a glance aside), `stoolDrink` (once, from and back to `stoolIdle`: takes the `glass` standing by the right hand, drinks with the head back, puts it down), `stoolOff` (once: down off the stool, standing where `stoolSit` started), `sofaFlop` (once, then held: drops back onto a sofa behind her, worn out, and slumps; ends as `sofaSlump` starts), `sofaSlump` (loop: slumped, the legs out on their heels, the head back, slow breaths), `bedGetIn` (once: a bed behind her, lying across, the pillow to her right; sits on its edge, swings the legs up and round, lies back; ends as `bedSleep` starts), `bedSleep` (loop: asleep on the back, the right hand on the belly), `bedGetUp` (once: sits up, legs off the side, stands where `bedGetIn` started) |
 | `townWork` | all loops, the tool in the hand from start to end. `wrenchStand` (at a `bench`: the left hand braced flat on it, the right pulls a `wrench` round a bolt at `workAt` towards the body, the weight going back behind the pull, swings it back, pulls again), `repairCrouch` (down on the right knee at a low `workpiece`, the left hand holding it, the right turning a `wrench` on its near face), `underCarWork` (on the back on a `creeper`, the head and arms under the `vehicleUnderside` ahead of the root, one knee up; the left palm up against the underside, the right turning a `wrench` there), `weld` (bent over a `bench`: a `weldingMask` held before the face in the left hand, a `weldingTorch` in the right drawn along a seam from `sparksOn` to `sparksOff`, then the torch lifted and the mask aside for a look), `sweep` (a `broom` in both hands, drawn across the floor ahead from her right to her left with the weight and the chest going with it, lifted back, a shorter stroke), `hammer` (at a `bench`: the left hand steadies the work, the `hammer` comes up from the elbow and lands on `workAt` at each `hit`, twice a round, the body dropping in behind the blow) |
 | `townShop` | the keeper stands on the root behind a `counter` (lower than the bar's; the customer is on its far side, +Z). `counterStand` (loop: leaning on both hands flat on the counter, the weight going from foot to foot, a look along the shop), `counterBeckon` (once, from and back to `counterStand`: the right hand out over the counter at shoulder height, palm down, the fingers drawn down towards her twice, the body leaning in after it), `counterHand` (once, from and back to `counterStand`: takes the `goods` standing at `from` by the right hand, carries them across leaning out on the left arm, holds them out at `to` over the far side, where the customer takes them at `release`), `wipeGlass` (loop: a `glass` in the left hand before the chest, a `cloth` in the right worked round in its mouth, then the glass held up for a look), `cookStove` (loop, at a `stove`: a `pan`'s handle in the left hand, the pan at `workAt`; a `spoon` in the right stirs round in it, then is lifted while the pan is shaken to and fro twice, at each `shake`) |
-| `townThings` | `radioTalk` (loop: a `radio` in the right hand at the mouth, talking with small nods from `talkOn` to `talkOff`, then lowered a little and listened to, the eyes going round), `mapRead` (loop: a `map` open in both hands before the chest, the eyes over it, then up and off to her left at the land and back), `typeStand` (loop, at a `console`: both hands on the keys, each in its own time, the eyes on a screen over them with a look down at the hands), `binocularsLook` (loop: `binoculars` at the eyes in both hands, the elbows out, the body turning slowly from her right to her left and back), `boxIdle` (loop: a `box` in both arms before the belly, leaning back against its weight, a hitch for a better hold), `boxWalk` (loop on the spot, `rootSpeed` like `walk`: short steps with the box, the arms still), `boxPutDown` (once, from `boxIdle`: down on bent knees, the box set on the floor ahead at `to` and let go at `release`, up again with empty arms), `boxPickUp` (once, `boxPutDown` backwards: down to the box standing at `from`, hands on it at `take`, up into `boxIdle`), `petAnimal` (once, from and back to standing: down on bent knees, the right hand strokes back along the animal's back at `workAt` at each `stroke`, three times), `throwWindup` (once, from and back to standing: the weight back, the chest turned away, the right hand with the `thrown` thing drawn far back and up, the left arm out at the mark; then round and over the shoulder, let go at `release`, followed through down in front with the right heel up) |
-| `townStand` | all loops, no furniture, empty hands, so several people in one street do not stand alike: `standEasy` (the weight on her left leg, over onto the right and back, arms loose, a look about), `standArmsCrossed` (weight on the right leg, leaning back a little, a slow look to her left), `standHandsHips` (feet apart, chest up, looking from side to side), `standHandsBack` (upright, one hand in the other at the small of the back, a look up and round), `standCheckWatch` (the left wrist brought up before the chest and looked at, then a look along the street), `standTapFoot` (weight on the left leg, left hand on the hip, the right foot out and its toes tapping at each `tap` cue), `standRockHeels` (hands one over the other in front, up on the toes, back onto the heels), `standScratchHead` (the right hand up to the back of the head, a scratch, a look round), `standStretch` (both arms up over the head, up on the toes, let down out to the sides). Each can be cut or cross-faded at any time; the hands are placed on this character's own hips, chest and back |
+| `townThings` | `radioTalk` (loop: a `radio` in the right hand at the mouth, talking with small nods from `talkOn` to `talkOff`, then lowered a little and listened to, the eyes going round), `mapRead` (loop: a `map` open in both hands before the chest, the eyes over it, then up and off to her left at the land and back), `typeStand` (loop, at a `console`: both hands on the keys, each in its own time, the eyes on a screen over them with a look down at the hands), `binocularsLook` (loop: `binoculars` at the eyes in both hands, the elbows out, the body turning slowly from her right to her left and back), `boxIdle` (loop: a `box` in both arms before the belly, leaning back against its weight, a hitch for a better hold), `boxWalk` (loop on the spot, `rootSpeed` like `walk`: short steps with the box, the arms still), `boxPutDown` (once, from `boxIdle`: down on bent knees, the box set on the floor ahead at `to` and let go at `release`, up again with empty arms), `boxPickUp` (once, `boxPutDown` backwards: down to the box standing at `from`, hands on it at `take`, up into `boxIdle`), `petAnimal` (once, from and back to standing: down on bent knees, the right hand strokes back along the animal's back at `workAt` at each `stroke`, three times), `throwWindup` (once, from and back to standing: the weight back, the chest turned away, the right hand with the `thrown` thing drawn far back and up, the left arm out at the mark; then round and over the shoulder, let go at `release`, followed through down in front with the right heel up), `grenadeThrow` (once, from and back to standing: the `grenade` in the right hand brought up before the chest, the left hand on its ring, the pin out sideways at `pinOut`: hide the grenade's `pin` node then; then the same throw, let go at `release`: let its `lever` fly), `minePlace` (once, from holding a `mine` before the belly in both hands: down on bent knees, the mine set on the floor at `to` by `release`, the right hand down on its top at `armed`, standing up again) |
+| `townStand` | all loops, no furniture, empty hands, so several people in one street do not stand alike: `standEasy` (the weight on her left leg, over onto the right and back, arms loose, a look about), `standArmsCrossed` (weight on the right leg, leaning back a little, a slow look to her left), `standCrossedRock` (arms crossed, rocking from leg to leg in time, the chin up), `standHandsHips` (feet apart, chest up, looking from side to side), `standHandsBack` (upright, one hand in the other at the small of the back, a look up and round), `standCheckWatch` (the left wrist brought up before the chest and looked at, then a look along the street), `standTapFoot` (weight on the left leg, left hand on the hip, the right foot out and its toes tapping at each `tap` cue), `standRockHeels` (hands one over the other in front, up on the toes, back onto the heels), `standScratchHead` (the right hand up to the back of the head, a scratch, a look round), `standStretch` (both arms up over the head, up on the toes, let down out to the sides). Each can be cut or cross-faded at any time; the hands are placed on this character's own hips, chest and back |
 | `townTalk` | all loops, cut or cross-faded at any time, for two people facing each other. `workAt` is where the other one's face is: straight ahead at talking distance (1.1 m on the base figure, scaled to this character). Stand the two that far apart, each facing the other; nothing of either comes past half way, so they never touch, whichever clips they play (when the two differ in size, use the bigger one's distance). `talkCalm` (weight on one leg, one hand turning over low with the words, then the other leg and the other hand), `talkExcited` (leaning in, bouncing on the knees, both hands up and thrown open), `talkArgue` (a foot forward, the weight thrown onto it with each chop of the right hand at the `point` cues, left hand on the hip, then back on the heels with the hand wide), `talkExplain` (this on her right, that on her left, the two brought together, laid out wide; the chest and eyes go with the hands), `talkWhisper` (a look over each shoulder, then leaning in with the right hand stood beside the mouth from `whisperOn` to `whisperOff`), `listenNod` (hands one over the other in front, head a little to one side, nods), `listenDoubt` (leaning back, left arm across the belly, right hand at the chin, a slow shake of the head, the chin up), `laughAlong` (head back on the breath in, shoulders shaking, folding over a hand on the belly, up again) |
 | `townBeats` | once, from standing and back to standing, unless marked: `pointWay` (weight and head to her left first, then the left arm out along the road at `point`; `workAt` is a spot the arm points at, to her left and a little ahead, so turn the character until that lies on the road), `beckonCome` (chin up, the right hand out palm up at shoulder height, drawn in from the elbow to beside the face, fingers up, at each `beckon`), `surpriseBack` (head and chest jerk back, hands up, the right foot steps back and catches the weight, a stare, the foot brought back: the root does not move), `lookUpHuge` (the head up first, the chest after, a foot set back; `workAt` is where the huge thing is looked at), `lookDownEdge` (a half step to an edge at `workAt`, hips back, arms out for balance, head and chest out over the drop, back again), `kneelToChild` (down onto the right knee, left hand on the left knee; ends kneeling; `workAt` is a child's face before it), `kneelChildTalk` (loop on one knee: nods, the right hand talking), `kneelChildUp` (up again: `kneelToChild` backwards), `handToHeart` (the right hand onto the chest, the head bowed over it), `lookout` (loop: feet apart, the right hand shading the eyes, the body turning slowly from side to side), `shiverCold` (loop: arms hugged round the body, shoulders up, shaking, a stamp of each foot), `wipeBrow` (loop: sagging in the heat, the back of the right hand drawn across the brow), `cough` (the right fist before the lips, the chest jerking at each `cough`) |
-| `townSeat` | a `bench` behind (any seat of that height: a chair, a crate) and, for the table clips, a `table` ahead, both in `furniture` for this character. `benchSit` (once, starts standing like `stoolSit` and `sofaFlop`, so it follows anything that ends standing: a look back, hips back and chest forward, down, upright with the hands on the thighs; ends as `benchIdle` starts), `benchIdle` (loop: hands on the thighs, looking about), `benchTalk` (loop: turned to someone beside on her left at `workAt`, the right hand talking), `benchListen` (loop: leaning forward on the thighs, head turned to `workAt`, nods), `tableTalk` (loop: the left fore arm on the table, the right hand talking over it; `workAt` is the face of someone across the table), `tableListen` (loop: leaning on both fore arms, hands together on the table, nods), `benchUp` (once: `benchSit` backwards, ends standing). All the loops have the same hips and feet: cross-fade from one to another over about 0.2 s |
+| `townSeat` | a `bench` behind (any seat of that height: a chair, a crate) and, for the table clips, a `table` ahead, both in `furniture` for this character. `benchSit` (once, starts standing like `stoolSit` and `sofaFlop`, so it follows anything that ends standing: a look back, hips back and chest forward, down, upright with the hands on the thighs; ends as `benchIdle` starts), `benchIdle` (loop: hands on the thighs, looking about), `benchTalk` (loop: turned to someone beside on her left at `workAt`, the right hand talking), `benchListen` (loop: leaning forward on the thighs, head turned to `workAt`, nods), `benchLaugh` (loop: laughing hard, thrown back, folding over to slap the thigh), `tableTalk` (loop: the left fore arm on the table, the right hand talking over it; `workAt` is the face of someone across the table), `tableListen` (loop: leaning on both fore arms, hands together on the table, nods), `benchUp` (once: `benchSit` backwards, ends standing). All the loops have the same hips and feet: cross-fade from one to another over about 0.2 s |
 | `townHatch` | a `hatch`: an opening in a deck, square, `size` wide and deep for this character (the body and fitted clothes go through without touching; a long coat or a big pack on the back is not measured), its rim level with the deck and `at.y` over the floor inside (about the waist). The root is on that floor, under the middle of the opening, in all three clips, and never moves: put the character's root there once (or the hatch over the root) and play them one after the other. Only the opening's own space is needed: the deck is behind the rim (-Z) for `hatchIn` and `hatchOut`, and may be anything on the other sides. `hatchIn` (once: starts standing on the deck at `startsAt`, the toes at the rim, facing it; a look in, down to sit on the deck with the hands beside, the right leg over the rim, then the left, forward to the edge, off it on the hands, both feet on the floor inside at `land`, the hands on the rim; ends as `turretStand` starts), `turretStand` (loop: a hand on the rim each side, the weight going over, a long look to the left, then to the right), `hatchOut` (once, `hatchIn` backwards and slower: ends standing on the deck at `endsAt`). Coming from a walk on the deck, stop with the character at `startsAt` measured from the hatch's root; going back to one, move the root to `endsAt` as the next clip starts |
 
 Test: `test/everyday_moves_test.dart` (every base, the realistic bodies
@@ -1462,7 +1576,11 @@ wants live cloth instead (wind, its own floor) can run its spring bones
 on the same chains with these settings; the baked keys are the default.
 File extras `legBends`: `joints` (each bend's `name`, `parent`, the
 joint it `follows` and its `fraction`) and `how`. (The name is from when
-only the legs had them; it lists every bend, the arms' too.) That limbs
+only the legs had them; it lists every bend, the arms' too.) A non-anime
+character's skin follows only the arms' bends: `legBends.keyed` names
+those, the only bends its clips key; its leg bends stay at rest in the
+skeleton with nothing on them. (To hang something of your own on one,
+turn it `fraction` of the joint it `follows`.) That limbs
 stay round is checked by `apps/character_creator/test/limb_shape_test.dart`:
 every arm, leg and neck, cut into slices, in every move, on the stage and
 in the file read back. A clip's extras `clothFloor`: where the cloth lies down, when
@@ -1492,7 +1610,13 @@ Keys (every character file): each clip's keys are in one buffer view of
 their own, each channel's an accessor in it (`byteOffset`), and a list
 of keys the file already holds (a clip's times, a joint held still) is
 written once and shared; samplers leave out `interpolation` (glTF's
-default, `LINEAR`). The cloth bones' and leg bends' keys are thinned
+default, `LINEAR`). Turns are normalized `SHORT`s (16-bit whole numbers,
+plain glTF 2.0, no extension: divide by 32767), but for the trunk's, the
+thighs' and the upper arms', which are floats: read each accessor's
+`componentType`, as any glTF loader does. They put every joint within a
+tenth of a millimetre of where floats do
+(`apps/character_creator/test/turns_short_test.dart`). An equip set's
+cloth clips are written the same way. The cloth bones' and leg bends' keys are thinned
 where a straight line between keys gives the same within 0.001
 (quaternion parts, about 0.1 degrees) and 0.3 mm. The Creator's Save menu
 solves the cloth and, for a figure with hanging cloth, bakes the clips
@@ -1780,21 +1904,23 @@ Character Creator file:
 | Shoes, socks (low-poly) | Part of the figure's own mesh and picture like the other clothes. A shoe is on the `footL` / `footR` joint and stands at height 0, heels too. A boot's leg and a sock are the leg's own skin let out, so they bend with the knee; under a loose trouser they are not made at all. No `socks` in `extras.clothes`: none worn. `shoes` = `low_shoe_barefoot` is bare feet (no colours). In shoes `shoeShade` is the metal (buckles, studs, eyelets), in socks `sockShade` the stripes or pattern |
 | Mesh | one mesh for the figure, `body` (`extras.bodyZones` = [`body`]), skinned to the 17 joints; the front of the head as a small mesh of its own, `body_face` (the Face row), skinned the same and meeting the body corner to corner; and the hands' small meshes (next row). The clothes are the figure's own skin: a hem, a hood, a jeans leg, a shoe are corners of this mesh, so nothing worn can cut through anything in any move. There are no separate garment or skin-zone meshes to hide (`extras.wear` is empty) |
 | Trousers (low-poly) | Part of the figure's own mesh and picture (`bottom` in `extras.clothes`). All of them lie on the body: the body's own rows, 3 mm of cloth off them, from the waist to the knee (slim pairs) or to the crotch (loose pairs and shorts), so they keep the hips the sliders give. `low_jeans_bootcut`'s cloth, stitching and button are the colours `bottom`, `bottomTrim` and `bottomMetal`. |
-| Trousers in a picture (low-poly) | Any trousers or shorts with a painted cloth or a picture of the owner's own chosen in the design's `pictures.bottom` (`jeans_dark`, `jeans_mid`, `jeans_light`, `jeans_black`, `cargo`, `track`, `leather`; `plain` or no entry: their own paint, as every pair comes), are a node of their own, `wear_<id>` (`extras.wear`, `slot`, `template: trousers`), on their own material and image `bottom` (1024 x 1024, colour and painted light baked in); the figure's `body` mesh has a gap where they are, so swap the picture or the piece, don't only hide it. Every pair and both bodies share the one template (front on the left half as seen from in front, back on the right half as seen from behind), so another picture on that layout fits the same node. |
+| Trousers in a picture (low-poly) | Any trousers or shorts with a painted cloth or a picture of the owner's own chosen in the design's `pictures.bottom` (`jeans_dark`, `jeans_mid`, `jeans_light`, `jeans_black`, `cargo`, `track`, `leather`; `plain` or no entry: their own paint, as every pair comes; `finer_denim`: see the end), are a node of their own, `wear_<id>` (`extras.wear`, `slot`, `template: trousers`), on their own material and image `bottom` (1024 x 1024, colour and painted light baked in); the figure's `body` mesh has a gap where they are, so swap the picture or the piece, don't only hide it. Every pair and both bodies share the one template (front on the left half as seen from in front, back on the right half as seen from behind), so another picture on that layout fits the same node. `finer_denim` (for every `low_jeans_*` pair) is their own paint in finer detail: it is painted into the figure's `body` picture as the plain one is, on the same mesh, with no node of its own; on a pair without a finer version it is the plain paint. |
 | Tops in a picture (low-poly) | Any top, hoodie or jacket with a picture of the owner's own in the design's `pictures.top` is a node of its own, `wear_<id>` (`extras.wear`, `slot: top`, `template: top`), on its own material and image `top` (1024 x 1024, colour and painted light baked in, opaque). The `body` mesh has a gap where it is, so swap the picture or the piece, don't only hide it. Every top and both bodies share the one template (1536 x 1024: front on the left half as seen from in front, back on the right half as seen from behind, sleeves beside the body). Where the picture has no cloth (a deep neckline, an open jacket's green gap) the skin or the top under it is already baked into the image: a game that paints its own picture on the node fills those places too. |
 | Shoes in a picture (low-poly) | Any shoes or boots with a picture of the owner's own in the design's `pictures.shoes` are a node of their own, `wear_<id>` (`extras.wear`, `slot: shoes`, `template: shoe` or `boot`), both feet in one mesh, on their own material and image `shoes` (512 x 512, or 256 on the smaller picture; colour and painted light baked in, opaque). The `body` mesh has a gap where they are: swap the picture or the piece, don't only hide it. Two templates (1536 x 1024): `shoe` for every low shoe and high-top, `boot` for boots with a leg. The outer side is on the left half with the toe to the left, the inner side on the right half with the toe to the right. Where the picture has no shoe, the foot or the sock is baked into the image. |
 | Skirts | The one piece that is not the figure's skin: a mesh of its own, `wear_<id>` (node extras `wear`, `slot: bottom`, `label`, `hangs: true`), on its own picture and material `skirt` (512 x 256, or 1024 x 512 when it wears a painted picture, the design's `pictures.skirt`: node extras then have `template: skirt`, and any other picture laid out the same fits: one strip round it, the front in the middle, the back at both ends, in the top three quarters; a dark lining under it; double the cloth, so no double-sided drawing is needed), cut to that body's own sliders. A skirt with holes in it (a fringe, laced sides, cut-outs) has them in its picture's alpha, on or off: its material is `alphaMode: MASK`. Hide the node to take it off: the bare legs and the underwear are under it. (On the woman the hips under a skirt have about 100 triangles fewer, the same shape to within a cm: all of an outfit stays within 3,000.) It hangs on cloth bones (`cloth_skirt_<chain>_<row>`, children of `hips`, joints of the same skin), keyed in every clip, and a clip that turns fast carries it out. In a clip that sits or kneels (both thighs up in front) it goes with the skin it lies on, in under the seat, its hem level: baked in the keys, nothing to do. `extras.cloth` is laid out as a Character Creator file's ("Cloth"), plus `fan`: how to carry it out in a turn the game makes itself (`amount`, `rise`, `settle`, `how`) |
-| Hair, hats (low-poly) | All but the first three hairs (`low_hair_beanie`, `low_hair_ponytail`, `low_hair_shag`: part of the figure's own mesh) are a mesh of their own, and so is every hat: nodes `hair` and `hat` (extras `wear` the part's id, `slot` `hair` or `head`, `label`, `depthBias`), each on its own material and picture of the same name. Hair whose ends are cut into points has them in its picture's alpha, on or off (`alphaMode: MASK`). They are skinned to the same skeleton: the crown to `head`, long hair further down to `neck`, `chest` and `spine`, so no move needs anything more. No cloth bones. Hair in the file is already pressed flat under the hat it is worn with; hide `hat` and that flat hair is what shows, so for a character who takes a hat off export one with and one without (same skeleton, same moves) and swap the `hair` mesh. `extras.clothes` lists both |
-| Glasses (low-poly) | Two meshes: nodes `glasses` (the frame) and `glasses_lens` (both lenses), extras `wear` the part's id, `slot` `face`, `label`, `depthBias`; skinned to `head` only. Two materials of the same names share one picture, `glasses`. The lenses are `alphaMode: BLEND`, and so is the frame in clear plastic: `baseColorFactor`'s alpha is how much they cover, `extras.clear` the numbers engine3d draws them with (`kind`, `tint`, `cover`, `edge`, `shine`, see "See-through parts" above). Draw the lenses after the head and the hair. To take glasses off hide both nodes: nothing under them is changed. Shades pushed up on the head (`low_glasses_pushed_up`) are placed on the hair or hat they are exported with. In `extras.clothes` they are `face` |
+| Hair, hats (low-poly) | All but the first three hairs (`low_hair_beanie`, `low_hair_ponytail`, `low_hair_shag`: part of the figure's own mesh) are a mesh of their own, and so is every hat: nodes `hair` and `hat` (extras `wear` the part's id, `slot` `hair` or `head`, `label`, `depthBias`), each on its own material and picture of the same name. Hair whose ends are cut into points has them in its picture's alpha, on or off (`alphaMode: MASK`). They are skinned to the same skeleton: the crown to `head`, long hair further down to `neck`, `chest` and `spine`, so no move needs anything more. No cloth bones. Hair in the file is already pressed flat under the hat it is worn with; hide `hat` and that flat hair is what shows, Ear defenders (`low_hat_ear_defenders`) are a `hat` too: two cups over the ears and an arch, the hair pressed in under those only; so for a character who takes a hat off export one with and one without (same skeleton, same moves) and swap the `hair` mesh. `extras.clothes` lists both |
+| Glasses (low-poly) | Two meshes: nodes `glasses` (the frame) and `glasses_lens` (both lenses), extras `wear` the part's id, `slot` `face`, `label`, `depthBias`; skinned to `head` only. Two materials of the same names share one picture, `glasses`. The lenses are `alphaMode: BLEND`, and so is the frame in clear plastic: `baseColorFactor`'s alpha is how much they cover, `extras.clear` the numbers engine3d draws them with (`kind`, `tint`, `cover`, `edge`, `shine`, see "See-through parts" above). Draw the lenses after the head and the hair. To take glasses off hide both nodes: nothing under them is changed. Shooting glasses (`low_glasses_shooting`) are made the same way. Shades pushed up on the head (`low_glasses_pushed_up`) are placed on the hair or hat they are exported with. In `extras.clothes` they are `face` |
 | Jewellery (low-poly) | A mesh for each place, nodes `necklace`, `earrings` and `bracelets` (extras `wear` the part's id, `slot` `neck`, `ears` or `wrists`, `label`, `depthBias`), all on one material and picture, `gear` (`alphaMode: MASK`, drawn from both sides: links, beads and crosses are cut out of it). Skinned to the same skeleton: a chain goes with the cloth or skin it lies on, earrings with `head`, bracelets with the forearms. No cloth bones. Hide a node to take that piece off; nothing under it is changed. A necklace is laid on the top it is exported with, so export again for another top. Under a loose long sleeve (a hoodie, a jacket) what is on the wrists is not in the file: its entry in `extras.clothes` has `covered: true`. The first necklace and wrist pieces (`low_neck_two_chains`, `low_wrist_band`, `low_wrist_watch_beads`) are part of the figure's own mesh |
 | Belts and hip chains (low-poly) | One mesh, node `belt` (extras `wear` the part's id, `slot` `waist`, `label`, `depthBias`), on the jewellery's material and picture `gear`. Skinned to the same skeleton: belts to the hips, a hanging chain to whatever hips and leg it lies on, so it follows every move with no bones of its own. Laid on the trousers or skirt it is exported with, so export again for others. Hide the node to take it off (the trousers then have no belt: one drawn on them is left out while a belt is worn). A long top hides a belt and only the chains that hang below it are in the mesh; when nothing of it can be seen (a belt under a long top, a hanging chain with a skirt) there is no node and its entry in `extras.clothes` has `covered: true` |
 | Tied shirts and bum bags (low-poly) | The same node `belt` as a belt (one thing is worn at the waist at a time), ids `low_waist_flannel`, `low_waist_checked_shirt` and `low_waist_bum_bag`, on the picture `gear`. The bag and its strap go with `hips` alone. A tied shirt goes with the hips at its top and more and more with the thighs further down, so it follows walking, running and kneeling with no cloth bones. Both are laid over whatever is worn (long tops and skirts too), so export again for other clothes; they are never `covered`. A fanning skirt comes through a tied shirt while it spins |
-| Hands | `extras.handStyle` = `mitten`: a hand is a few thick low-poly blocks, all on its hand joint; the lines between fingers and the knuckles are painted. No finger joints: a move's finger poses do nothing here. The hand shapes are laid out and swapped exactly as a Character Creator file's ("Hands" above): `mesh_hand_<L\|R>_<shape>`, one mesh a shape a side, on the `body` material and picture (the straight hand in the `hand` piece, the others in `fist`, `palm`, `fingers` and `thumb`; `extras.texture.pieces` says where each is); `extras.hands` has the same keys (`shapes`, `optional`, `oldNames`, `default`, `L`, `R`, `skin`, `hiddenSkin`, `how`), plus `tryOuts` (extra shapes beyond the shared set, which a game may leave out) and `holds` (what a shape is made to hold). The same shape names: `open` (the straight hand, about 55 triangles, the one that shows), `fist` (one solid block: a handle goes through it), `cup`, `relaxed`, `flat`, `grip` (round a bar, open right through), `pinch`, `grab`, `clasped`, `chop`, and the optional `point`, `peace`, `fingerGun`, `thumbsUp` (55 to 170 triangles each). The shapes in `tryOuts` (node extras `tryOut: true`) are this creator's own extras: `openThumb`, `spread`, `three`, `four`, `horns`, `shaka`, `ok`, `smoke` (two fingers out: a cigarette between them); read the list from the file, never from here. Hidden shapes carry `KHR_node_visibility` `{visible: false}` and are on skin 1 (`<name>_hiddenHands`: `handL_hidden`, `lowerArmL_hidden` ... at scale 0 at the wrist). `fist` and `grip` are closed on the `grip_L`/`grip_R` attach points and `cup` is open round them, as on every character, so held gear sits the same. Every shape starts inside the same cuff at the wrist, so a swap never changes the arm, cuff or wristband |
+| Hands | `extras.handStyle` = `mitten`: a hand is a few thick low-poly blocks, all on its hand joint; the lines between fingers and the knuckles are painted. No finger joints: a move's finger poses do nothing here. The hand shapes are laid out and swapped exactly as a Character Creator file's ("Hands" above): `mesh_hand_<L\|R>_<shape>`, one mesh a shape a side, on the `body` material and picture (the straight hand in the `hand` piece, the others in `fist`, `palm`, `fingers` and `thumb`; `extras.texture.pieces` says where each is); `extras.hands` has the same keys (`shapes`, `optional`, `oldNames`, `default`, `L`, `R`, `skin`, `hiddenSkin`, `how`), plus `tryOuts` (extra shapes beyond the shared set, which a game may leave out) and `holds` (what a shape is made to hold). The same shape names: `open` (the straight hand, about 55 triangles, the one that shows), `fist` (one solid block: a handle goes through it), `cup`, `relaxed`, `flat`, `grip` (round a bar, open right through), `pinch`, `grab`, `clasped`, `chop`, and the optional `point`, `peace`, `fingerGun`, `thumbsUp`, `trigger` (round a gun's grip, the first finger along its trigger) (55 to 170 triangles each). The shapes in `tryOuts` (node extras `tryOut: true`) are this creator's own extras: `openThumb`, `spread`, `three`, `four`, `horns`, `shaka`, `ok`, `smoke` (two fingers out: a cigarette between them); read the list from the file, never from here. Hidden shapes carry `KHR_node_visibility` `{visible: false}` and are on skin 1 (`<name>_hiddenHands`: `handL_hidden`, `lowerArmL_hidden` ... at scale 0 at the wrist). `fist` and `grip` are closed on the `grip_L`/`grip_R` attach points and `cup` is open round them, as on every character, so held gear sits the same. Every shape starts inside the same cuff at the wrist, so a swap never changes the arm, cuff or wristband |
+| What it carries | Files of their own beside the character's: `<name> - carried rightHand.glb`, `- carried leftArm.glb` (a shield) or `- carried leftHand.glb` (never both of the last two), each as "Weapon / shield" below. `extras.carried` lists them by the same words: `attach` (the node it goes on: `grip_R`, `shield_L`, `grip_L`), `gear` (its name), `type`, `weaponKind` and `hand` (the shape that holds it; none for a shield). Parent the file's root to that node and scale it by the node's `gearScale`: on this figure the grips' is the block hand's own width as drawn / 0.105 m, so a thing is as big in the hand as on any other body, whatever the hand size slider says. A carrying hand shows its shape from the start (`extras.hands.default`) and every clip's `hands` keeps it. The designs are in `extras.design.weapons` (`right`, `left`, `leftHand`). No `carried`: nothing is carried. Checked by `packages/character_kit/test/realistic_carry_test.dart` |
 | Skin | the figure's skin (0) and the hidden hands' (1, above); bound with the arms out in an A (`extras.bindPose`: `{arms: A, degrees: 40}`). The joints rest with the arms straight down, as on every character, so a move's rotations mean the same |
 | Materials | `body` (everything but the face) and `face` (the mesh `body_face`): unlit (`KHR_materials_unlit`), no vertex colours. The light is painted into the pictures (`extras.paintedLight`); draw them as they are |
 | Picture | `body`: 512 x 512, opaque (`extras.textureSize`, `extras.texture.size`). Everything is painted in it: folds, seams, pockets, the print, belt, laces, faded denim, the face. `extras.texture.pieces` says where each part is in it, in texels (`x, y, width, height`): `trunk`, `leg` and `arm`, `hand`, `shoe` (each pair shares one, mirrored), `neck`, `head` (the face is its middle), `cap` (the beanie or the hair), and with the ponytail `pony`, with something on the wrist `band`, or `watch` and `beads`. Draw it with smooth (bilinear) filtering for the look of that time, or nearest for an older one |
 | Skin marks | Freckles, moles, stains, scars and the like: nothing to load or draw, they are in the skin's own picture (and in the face's, every expression). `extras.skinMarks` lists them, the lowest first (left out when there are none): `{mark, area, label, where, joint, at, normal, metres}` and, when set, `x`, `y`, `size`, `turn`, `mirror`, `heaviness` (0 faint to 1 heavy; left out at 0.5, as painted), as in `extras.design.skinMarks`; the heaviness is already in the picture. `mark` is one of `lightFreckles`, `denseFreckles`, `moles`, `ageSpots`, `birthmark`, `pigmentLoss`, `sunSpots`, `wineStain`, `acne`, `rash`, `scab`, `scrapes`, `fineScar`, `healedCut`, `stitches`, `raisedScar`. `at` and `normal` are its middle and the way out of the skin there at rest (the bind pose, metres), `metres` how wide it is, `joint` what carries it: enough to put an effect or a camera on a scar. A mark on an arm, a leg or a hand is on that side alone, so that file's `body` picture is **1024 x 512**: the left half as always, the right half the right arm's, leg's and hand's own pieces at the same places, `extras.texture.rightSide` (512) texels further on. The meshes' UVs already say so; only a game that paints on the picture itself needs to know. For a character with and without its marks, export both: same mesh, joints and moves |
 | Face | the mesh `body_face` on the `face` material, a square picture of its own (128 x 128 at the full size: `extras.faces.size`). Swap that material's picture for another of `extras.faces` and the face changes; every one meets the head round it without a seam. `extras.faces` is laid out, named and timed exactly as a character's (see Faces): `default`, `blink`, `lipSync`, `expressions`, `moods`, `sets`, `timing`, `textures`, plus `eyes`, `mouths`, `speech`, `blinkChain` and `layers` (bare face, mouth, eyes, brows, over) for a game that mixes its own. The same choice of face sets as a character's export decides how many are in the file. The face at rest is also in the `body` picture's `head` piece |
+| Creature eyes and teeth | `extras.design.face.iris` (`cat`, `snake`, `robot`...) and `.teeth` (`vampire`, `shark`, `serpent`, `orc`, `robot`), absent on an ordinary face. Nothing to load or fit: they are painted into every face picture in `extras.faces` (each expression, blink and talking mouth), under the same names, so a game plays them as any other face |
 | Design | `extras.design`: the design (sex, `outfit`, the pieces changed under `hair`, `top`, `bottom`, `shoes` and `accessories`, the changed colours under `colors` (ARGB numbers, as the Character Creator's), the body sliders, the face); `realisticGlbDesign` reads it back. The Asset Locker save is this same JSON (kind `character`, model `realistic`) |
 
 The body sliders reshape it as they do every character; they are baked
@@ -1812,7 +1938,13 @@ layout, picture and joints, so one picture, one hand set and every move
 work on all of them. (`abs` and `tone` move nothing: they are how much the
 stomach's and the other muscles show, painted into that file's own picture.
 `shoulderHeight` moves the shoulders' joints, so every move has it. A full `belly` also
-rounds the sides, not only the front.) Every move in the file is fitted to the body it is
+rounds the sides, not only the front.)
+A move's keys that the ones round them
+give back are left out, so each channel has its own times and a joint held
+still has two keys: read each sampler's own `input`, as glTF says, and
+play it `LINEAR`. What plays is the move as baked at 30 fps, on the keys
+and between them (every joint within a tenth of a millimetre;
+`apps/character_creator/test/non_anime_keys_test.dart`). Every move in the file is fitted to the body it is
 in: what is near the floor is kept on it, not under it (climbs, ledges
 and rides excepted: their floor is the game's), and the arms are kept
 off the trunk and thighs as this body measures (folded arms lie over each
@@ -4120,13 +4252,13 @@ height has none of these nodes.
 
 ### Cars: Feelings and moves
 
-A car saved on its own as a `.glb` can act: 131 clips, the same names on
+A car saved on its own as a `.glb` can act: 133 clips, the same names on
 all nine bodies (Save menu, **Feelings in .glb**; off, the file is the
 plain one described above). Every mood the characters have (`happy`,
 `laughter`, `sadness`, `rage`...), every status effect (`status_burning`,
 `status_blinded`, `status_healing`..., `poisoned`, `asleep`,
-`knocked_out`), `attack` and `hurt`, and its moves in a turn-based battle
-(below). A body without a part an act uses
+`knocked_out`), `attack` and `hurt`, its moves in a turn-based battle
+and two driving stunts (all below). A body without a part an act uses
 (a bonnet, a back door) leaves that part of it out. A game pack's cars
 have them only when **Feelings and moves of each car packed** is ticked,
 with every effect and emote they play in `effects/`: a racing game that
@@ -4150,12 +4282,28 @@ A light hit is `hurt`, going down is `knocked_out`. Where a clip drives
 so a game that wants the car to stay where a clip left it moves the car's
 node there as the clip ends.
 
+**Stunts** (`group` `stunt`, 2 clips of 5 seconds). `stunt_spin_wheelstand`:
+the car slides round once to its left in a tight spin with its tail out (0.3
+to 1.7 s), lifts its nose and goes round once more in a wider arc on its back
+wheels alone, front wheels hanging (1.7 to 3.95 s), then drops and settles
+where it began, facing the way it did. `stunt_swing_wheelstand`: the same spin
+thrown wider and never checked; its nose starts up in the middle of it (1.2
+s), carried by the speed of the spin, and it is down at 3.85 s. For both: from
+where the car stands it needs 6 m clear to its left, 3.5 m to its right and
+4.5 m ahead and behind (checked on every body, slammed to sky high).
+`act.move` carries it, pitched about the back wheels, which stay on the
+ground. How far it stands up is worked out for the car as built, with its own
+bumper, exhaust and tow hitch: at most about 30 degrees, and never so far that
+its tail touches the ground. Its tyre smoke is `smoke_puff` off `rearWheel` in
+`effects`, thicker as it goes, and its rubber is `tyreMarks`. It loops. A game
+picks when it plays.
+
 **The nodes.** The clips move these, all under the car's own node, which
 is left to the game to place and drive:
 
 | Node | |
 |---|---|
-| `act.move` | the whole car: hops, spins, knocked back, tipped on its side |
+| `act.move` | the whole car: hops, spins, knocked back, tipped on its side, up on its back wheels |
 | `act.body` | the body on its springs, with everything on it (doors, seats, glass, lamps) |
 | `act.corner.<wheel>` | at each hub (`front.right`...): what steers, and hangs down when the car jumps |
 | `act.roll.<wheel>` | under it: the wheel, rolling, in all its tyre states |
@@ -4181,7 +4329,7 @@ seconds):
 
 | In `list` | |
 |---|---|
-| `clip`, `group`, `seconds`, `loops` | `group`: `feeling`, `status` or `battle`. `loops: false`: it does not end as it began; hold its last pose |
+| `clip`, `group`, `seconds`, `loops` | `group`: `feeling`, `status`, `battle` or `stunt`. `loops: false`: it does not end as it began; hold its last pose |
 | `lights` | which lamps are on from each time `at`: `beam` (`off`, `parking`, `low`, `high`), `brake`, `reverse`, `fogs`, `indicate` |
 | `effects` | effects from the Effects screen: `effect`, `at` (when it starts), `until`, `point` with `offset` (along the car as it stands on the ground), `scale`, `tint` and `opacity`, `rate` (how fast it plays), `aim` (which way it points), `drift` (metres a second it moves on by). `follows`: it stays on the car; otherwise it stays where it began. `behind`: the car hides it, and the ground hides what of it would be under the ground. `inside`: seen through the windows only. `flat`: it lies on the ground (see `cast_circle_flat`) |
 | `fogPink` | how far the fog lamps glow pink (its blush), as `[[seconds, 0..1], ...]`: only on a car with fog lamps |
@@ -4195,6 +4343,9 @@ seconds):
 
 None of it has to be used: the clips stand on their own. When a car feels
 what, and what a status does, is the game's.
+
+The stunts on slammed, lifted and long-tailed builds is checked by
+`packages/car_kit/test/spin_wheelstand_test.dart`.
 
 Checked by `packages/car_kit/test/acts_export_test.dart` on every body:
 each clip played back from the file, its body, wheels, doors and lids
@@ -4747,7 +4898,8 @@ Things a game needs one or two models of, not a maker of their own
 cures (family `cure`), repairs and supplies (family `supply`), key items (family `keyitem`), scrap to collect or sell (family `scrap`), what monsters leave behind
 (family `drop`), materials and valuables to craft with or sell (family
 `material`), things to equip that are not clothes or weapons (family
-`trinket`). Each kind is one model with its colourways and a
+`trinket`), ammunition for the Weapon Creator's guns (family `ammo`), grenades and
+mines (family `bomb`). Each kind is one model with its colourways and a
 wear slider (new to well used); nothing else is chosen. They export like
 the other items: one unlit texture page (the owner's photo tiles: moulded
 plastic, rubber, enamel paint, metal, brass, foil, paper, cardboard, cloth), baked
@@ -4762,9 +4914,9 @@ with `BLEND`), `inside` (what shows through it) and `liquid`.
 
 | Key | What |
 |-----|------|
-| `family` | `cure`, `supply`, `keyitem`, `scrap`, `drop`, `material`, `trinket` |
+| `family` | `cure`, `supply`, `keyitem`, `scrap`, `drop`, `material`, `trinket`, `ammo`, `bomb` |
 | `thing` | the model (below); the file's own `kind` stays `item` |
-| `use` | a hint for the game, never a rule: `heal`, `cure`; `repair`, `fuel`, `oil`, `power`, `ammo`; `key`; `scrap`; `material`; `craft`; `sell`; `equip` |
+| `use` | a hint for the game, never a rule: `heal`, `cure`; `repair`, `fuel`, `oil`, `power`, `ammo`; `key`; `scrap`; `material`; `craft`; `sell`; `equip`; `throw`, `place` |
 | `colourway` | the colourway's id (below) |
 | `clear` | `true` if this colourway's shell is clear plastic or glass you see into |
 | `wear` | 0 (new) .. 1 (well used), as exported |
@@ -4831,7 +4983,7 @@ these.
 | `cell` | a fat torch battery | 61 mm tall | `copper`, `volt`, `lime`, `pink` | `volts`: 1.5; `plus` |
 | `bulletBox` | a card box of rounds, its tray pulled out a little | 10 x 5 x 3.6 cm | `buff`, `green`, `black`, `blue` | `rounds`: 20 |
 | `shell` | one shotgun shell, standing | 61 mm tall | `red`, `green`, `blue`, `black` | `rounds`: 1; `primer` |
-| `cartridge` | one rifle round, standing | 71 mm tall | `brass`, `tracer` (red tip), `steel`, `silver` | `rounds`: 1; `tip` |
+| `cartridge` | one rifle round, standing | 71 mm tall | `brass`, `tracer` (red tip), `steel`, `silver`, `copper` (green tip, red ring) | `rounds`: 1; `tip` |
 | `ammoBelt` | eleven linked rounds laid in a slow bend | 172 mm long | `brass`, `tracer`, `steel` | `rounds`: 11 |
 | `rocket` | a finned rocket, standing on its fins | 53 cm tall | `olive`, `white`, `grey`, `orange` | `rounds`: 1, `explosive`: true; `tip`, `nozzle` |
 
@@ -5000,6 +5152,74 @@ What it does when equipped is the game's.
 | `dogTags` | two stamped tags with rubber rims on a ball chain | 52 x 87 mm | `steel`, `gold`, `black`, `pink` | 2; `wornOn`: `neck` |
 
 The clear power chip shows its die on a little board (`inside`).
+
+**Ammunition (`ammo`)**
+
+What the Weapon Creator's five guns fire, throw out and are loaded with,
+and what it is kept in. A colourway of a full thing and of its empty one
+(or a shut box and its open one) has the same id, so a game swaps one
+model for the other. These keys are in every one, and in `shell`,
+`cartridge`, `bulletBox` and `ammoBelt` above (`null` keys are left out):
+
+| Key | What |
+|-----|------|
+| `ammo` | what kind: `pistol`, `revolver`, `smg`, `shell`, `rifle`, `cell`; `bullet`, `buckshot` (bare); `mixed` |
+| `fits` | the guns it loads, by the Weapon Creator's ids: `pistol`, `revolver`, `smallMachineGun`, `pumpShotgun`, `sciFiRifle` |
+| `rounds` | how many it holds as named (12 in a pistol magazine, 30, 6, 24 shots in a cell): a suggestion |
+| `state` | `live`, `spent`; `full`, `empty`; `shut`, `open` |
+| `swap` | the `thing` it turns into: a round and its spent case, full and empty, shut and open |
+| `leaves` | the `thing` thrown out for each shot |
+| `bullet` | the `thing` that flies: `leadBullet`, `buckshot` |
+
+| `thing` | What | Size, mm | Colourways (`colourway`) | Its own keys and points |
+|---------|------|----------|--------------------------|--------------------------|
+| `pistolRound` | round-nosed, standing | 31 tall | `brass`, `lead`, `silver`, `greenTip`, `redTip` | `tip`, `primer` |
+| `revolverRound` | rimmed, a flat nose with a shoulder, standing | 39 tall | the same | the same |
+| `smgRound` | necked and pointed, standing | 41 tall | the same | the same |
+| `pistolCasing`, `revolverCasing`, `smgCasing`, `rifleCasing` | the spent case on its side, hollow, struck, its mouth to +X | 21, 29, 29, 51 long | `brass`, `silver`, `copper`, `black` | `mouth`, `primer` |
+| `shotgunHull` | a spent shell on its side, its crimp open | 66 long | `red`, `green`, `blue`, `black` | `mouth`, `primer` |
+| `leadBullet` | one bare bullet on its side | 17 long | `lead`, `copper`, `silver` | `tip` |
+| `buckshot` | nine loose balls | 8 each | `lead`, `copper`, `silver` | `pieces` |
+| `pistolMagazine`, `pistolMagazineEmpty` | on its side, foot to -X; windows show brass, or dark | 122 x 48 | `steel`, `gold`, `black`, `grape` | `mouth`, `foot` |
+| `smgMagazine`, `smgMagazineEmpty` | the curved one, on its side | 133 x 87 | the same | the same |
+| `energyCell`, `energyCellSpent` | the sci-fi rifle's cell, contacts up | 50 x 67 x 36 | `teal`, `lime`, `pink`, `amber` | `glows`, `glowColour`; `mouth` |
+| `speedLoader`, `speedLoaderEmpty` | six revolver rounds on a disc with a knob | 56 across | `black`, `green`, `red` | `knob`, `tips` |
+| `shellHolder` | six shotgun shells in loops | 169 x 64 | `red`, `green`, `blue`, `black` | |
+| `roundBox`, `roundBoxOpen` | a card box of 40 pistol rounds; open, two are gone | 115 x 74 x 36 | `white`, `halves`, `navy`, `orange`, `sky` | |
+| `shellBox`, `shellBoxOpen` | a card box of 25 shells; open, two are gone | 124 x 124 x 66 | `halves`, `white`, `violet`, `pink`, `red` | |
+| `ammoTin`, `ammoTinOpen` | a steel case with a folding handle; open, rifle rounds | 289 x 150 x 211 | `olive`, `sand`, `orange`, `blue` | `handle` (shut), `catch` |
+| `ammoCase`, `ammoCaseOpen` | a moulded plastic case; open, loose pistol rounds | 330 x 171 x 219 | `black`, `teal`, `olive`, `purple` | `catch` |
+| `ammoCrate`, `ammoCrateOpen` | a plank crate, rope handles; open, packed with boxes | 568 x 294 x 250 | `pine`, `green`, `red`, `blue` | `handleRight`, `handleLeft` |
+| `brassPile`, `hullPile`, `bulletPile`, `roundPile` | heaps: 22 spent cases, 14 spent shells, 20 bullets, 18 live pistol rounds | 67 to 205 across | `brass`, `mixed`, `black`; `red`, `mixed`, `cool`; `lead`, `mixed`, `copper`; as `pistolRound` | `pieces` |
+
+An open thing stands where its shut one stood, its lid folded back past
+its own footprint.
+
+**Grenades and mines (`bomb`)**
+
+Three to throw (`use: throw`) and three to put down (`use: place`). What
+moves is a node of its own beside `item`: take `pin` off when it is
+pulled, let `lever` fly when it is let go, sink `plate` by `pressMetres`
+when it is trodden on, light `glow`. (The ball with a pin and a lever, and
+the sea mine, are Spike balls and bombs, below.)
+
+| Key | What |
+|-----|------|
+| `goesOff` | what sets it off: `fuse` (a while after it is thrown), `step`, `wire`, `beam` |
+| `effects` | the effects it plays there, by their exported names, together |
+| `blasts` | `round` (all ways) or `forward` (out of its front, +Z) |
+| `fuseSeconds`, `reachMetres`, `lastsSeconds` | suggestions; left out where they do not apply |
+| `holdUp`, `holdSide` | a grenade's: which way up a hand holds it, two directions of its own space. In the right hand put its `grip` on `grip_R`, `holdUp` along that node's +Z (the thumb's side) and `holdSide` along its +X (out of the palm: the ring to the left hand). `grip_L`: +Z and -X |
+| `smokeColour`, `glowColour` | `#RRGGBB`: tint the smoke; the light |
+
+| `thing` | What | Size, mm | Colourways (`colourway`) | Its own nodes and points |
+|---------|------|----------|--------------------------|--------------------------|
+| `stickGrenade` | a can on a wooden handle, lying, the can to +X | 280 long | `teal`, `plum`, `red`, `olive` | `pin` (the cap with its cord); `pin`, `head` |
+| `smokeGrenade` | a can, a pull ring, a lever down its side | 136 tall | `pink`, `green`, `violet`, `orange`, `grey` | `pin`, `lever`; `pin`, `lever`, `smoke` |
+| `energyGrenade` | two shells round a light, a button on top | 95 tall | `cyan`, `lime`, `pink`, `amber` | `glow`, `button`; `button`, `light` |
+| `stepMine` | a flat disc, a plate on top, a handle behind | 300 x 74 | `rust`, `olive`, `sand`, `navy` | `plate`; `plate` |
+| `wireMine` | a bowed box on four legs, a peg at each end of its top | 292 x 229 | the same | `pin` (the pegs); `wireLeft`, `wireRight`, `front` |
+| `beamMine` | a low drum with three claws; its underside goes on a floor or a wall | 260 x 71 | as `energyGrenade` | `glow`; `beam` (it leaves along +Y), `light` |
 
 The slime jelly's shell is clear (`shell`, with `inside`); the slime jar
 and the machine eye have a glass `shell` in every colourway.
@@ -5220,7 +5440,7 @@ character_kit's `exportGearGlb(WeaponDesign)`.
 | Units / up | metres, +Y up |
 | Frame | the frame of the attach node it goes on: a sword's blade along **+Z**, edges up (+Y) and down (-Y); a shield's face looking out along **+X**, its top +Y |
 | Size | made for Juno; another character carries it scaled by the attach node's `gearScale` (a sword by its hand width, `weaponScale`: hand width / 0.105 m, 0.7-1.2; a shield by its fore arm, `shieldScale`) |
-| Nodes | a root named after it, holding one mesh node (`mesh_weapon` or `mesh_shield`) and one empty node at the origin: `grip` for a sword (the middle of the fist that holds it; `extras: {attach: 'grip_R'}`: it goes on a character's `grip_R`) or `strap` for a shield (where its back lies on the fore arm; `extras: {attach: 'shield_L'}`) |
+| Nodes | a root named after it, holding one mesh node (`mesh_weapon` or `mesh_shield`; a gun also one for each part that moves: "Gun" below) and one empty node at the origin: `grip` for a sword (the middle of the fist that holds it; `extras: {attach: 'grip_R'}`: it goes on a character's `grip_R`) or `strap` for a shield (where its back lies on the fore arm; `extras: {attach: 'shield_L'}`) |
 | Materials | unlit (`KHR_materials_unlit`), one PNG page (512 px, filtered as the look says: nearest up to 720, linear for 1080 and Clean), the baked light in `COLOR_0` (linear, 16 bits); see-through glass and plastic as blended `clear_<kind>` materials on the same page |
 
 The name (root node, scene, extras `gear`) is the gear's label with a
@@ -5228,8 +5448,8 @@ word the colourway and the type share said once (`Steel pen`, not
 "Steel steel pen"): character_kit's `gearName`.
 
 File extras: `gear` (its name), `kind` (`weapon`), `type` (the design's
-type id), `weaponKind` (`sword`, `shield`, `vape` or `brush`: a paintbrush,
-below), `carry`
+type id), `weaponKind` (`sword`, `shield`, `vape`, `stick`, `brush`: a paintbrush,
+below, or `gun`: below), `carry`
 (`rightHand` or `leftForearm`), `look`, `units`, `up`, `forward`, `holdNode`
 (`grip` or `strap`), `sizedFor`, `triangles`, `vertices`, `textureSize`,
 `textureSizes` (`gear: [512, 512]`), `textureFilter`, `vertexColors`, `size`, `bounds` (see Size), and `design` (the whole weapon design: it can be rebuilt from the
@@ -5266,6 +5486,212 @@ in the "all moves" export. Checked over every page's own rows by
 fails there. The few that change nothing, on the stage or in the file, are
 listed there with the reason (vent holes on the light saber and glass dome
 vapes; a part set to the material it is made of).
+
+## Gun: `<name>.glb`, `extras.gun`
+
+A gun is a weapon of `weaponKind` **`gun`** (Weapon Creator, type "Guns";
+`packages/character_kit/lib/src/facet/weapons_gun.dart`), exported as any
+weapon is ("Weapon / shield" above): the root goes on `grip_R` and is
+scaled by that node's `gearScale`. The hand that holds it is `trigger`
+("Hands"); show it on that side. Five type ids: `pistol`, `revolver`,
+`smallMachineGun`, `pumpShotgun`, `sciFiRifle`, 140 to 330 triangles each,
+on one 512 px picture.
+
+**Which way it points.** The origin is the middle of the fist and +Z runs
+up the grip, as for a sword, so the barrel does not lie on an axis:
+`extras.gun.aim` is the way it shoots, a unit vector in the file's own
+axes (about `[0, -0.94, 0.34]`). To aim it, turn the hand until `aim` is on
+the target. Its right side is -X.
+
+More nodes under the root:
+
+| Node | Where | `extras` |
+|------|-------|----------|
+| `muzzle` | the end of the barrel: where shots, flashes and tracers start | `role: "muzzle"`, `along` (the same as `aim`) |
+| `eject` | (a gun that throws empty shells) where they come out, on its right side | `role: "eject"`, `along: [-1, 0, 0]` |
+| `grip_second` | (a pump, a flared barrel, a front handle, or a long gun: under its nose or a barrel long enough) where the other hand holds it | `attach: "grip_L"`, `role: "secondHand"` |
+| `trigger`, `hammer`, `slide`, `bolt`, `pump`, `cylinder`, `barrels`, `magazine`, `rocket`, `tipping` | each part that moves, a mesh of its own; the node stands at the point it moves about | `role: "movingPart"` and how it moves, below |
+
+`extras.gun`:
+
+| Key | What |
+|-----|------|
+| `aim` | which way it shoots |
+| `hand` | the hand shape that holds it (`trigger`) |
+| `secondHand` | whether there is a `grip_second` |
+| `bodies` | which bodies it is made for, a marker and never a lock: `{realistic: "green", anime: "red"}` ("Fit markers: Gear") |
+| `parts` | the parts that move, by node name: `{move: "turn", axis, degrees}` (about the node's own point, to the right about `axis`, as glTF's rotations are) or `{move: "slide", axis, metres}`. It goes that far and back; with `round: true` (a revolver's cylinder, spinning barrels) it goes on by that much each shot and never back. `magazine`: that far out to take it off (hide it then); a side drum, a belt's box and a sliding bar come off to the gun's left |
+| `effects` | effects of the library (`vfx_kit`, "Effects") that suit this barrel: `muzzle`, `tracer` and `shells`, each a list of names, the best first. The game picks. No `shells` key: it throws none, and there is no `eject` node |
+| `shot` | one shot from start to end, to be played as it stands: below |
+
+**It works as it is put together.** The parts a gun is built of decide
+which nodes there are, so read `parts`, not the type id. A pistol's barrel
+runs inside its `slide`; with a bigger barrel the slide is a short one and
+the barrel stands still on the frame ahead of it. Rounds from the side
+(side drum, belt from a box, sliding bar, jar of energy balls) go into a chamber that stays
+still. A revolver has its `cylinder` only with no magazine or a belt:
+another magazine takes its place. A long gun or hull that throws empty
+cases and has no pump has a `bolt`, its knob on the left side.
+
+A **rocket tube** (`shot.ammo` `rocket`) has its rocket as a node of its
+own, `rocket`. `shot.leaves` names it: hide it when the shot goes off (send
+`tracer.fly` or a copy of the node on from `muzzle`), and show it again when
+it is loaded. The clips' `gun.things` say when it is seen: until the shot in
+`gunFire`, not at all in `gunEmpty`, and from the belt to the tube's mouth
+in `gunReloadShell`, played once. Four rockets in a box are the
+same, all four in the one node: `shot.pellets` is 4 and `tracer.shot` is
+`rocket_salvo`. The hits are `blast_medium`; how far it
+flies and what the blast does are the game's.
+
+**Two barrels side by side** fire a `shell` each and then are loaded: the part
+`tipping` (the barrels with their front sight) turns down 40 degrees and
+stays down through `gunReloadShell`. That is played once, not once a round:
+`reload.rounds` is 2, and `gun.things` has the `shell` twice, one for each
+barrel. `casesOut` in `gunReloadStart` has the two hulls to let fall.
+
+A **vape cartridge** (`magazine`, its glass a `BLEND` material as a vape's
+is), a **jar of energy balls** (`hopper`, glass too), a glowing cell, **coils**, **glowing prongs** or a flared barrel make
+it an energy gun: `shot.ammo` is `cell`, it throws no cases, and its
+flashes, tracers and rounds are the sci-fi ones.
+
+A **silencer**'s flash is only `gun_mist`, and a **popgun**'s. A **fan of
+four** and **four together** go off all at once (`pellets` 4, each barrel
+one; `muzzle` is the middle of them). A gun fed by a **belt** goes on while
+the trigger is held (not a revolver, a pump or an energy gun). **Spinning barrels** fire for as
+long as the trigger is held (not on a revolver or an energy gun)
+and turn on by one each shot; `muzzle` is at the top barrel.
+
+**`extras.gun.shot`.** Worked out from the parts the gun is built of, so a
+mix of parts has its own. Times are seconds from the moment it goes off
+(negative: before it); directions are in the gun's own axes. All of it is a
+start: how often it fires, how far it kicks and what it does are the game's.
+
+| Key | What |
+|-----|------|
+| `leaves` | (a rocket tube) the node that goes with the shot: gone until it is loaded again |
+| `ammo`, `round` | what it fires: the `ammo` kind of the Item Creator's ammunition ("Ammunition"), and the id of one round (`pistolRound`, `shell`, `energyCell` ...). Everything with this `ammo` is for it |
+| `every`, `auto`, `pellets` | the least seconds between two shots; whether it goes on while the trigger is held; how many leave it at once |
+| `flash` | `pick`: flashes to choose from, another each shot (turn every second one over too); `behind`: the one for a first-person view (drawn behind the gun, see "First person"); `light`: the glow on the ground; `scale`: how big to draw them beside their `billboardMetres` |
+| `smoke` | `shot` (a puff at each shot), `hot` (a loop, off a barrel that has fired a lot), `ring`, `silenced` (in place of the flash). Not on an energy gun |
+| `tracer` | `shot`: its flight as one picture, muzzle to target; `fly`: a loop for a game that moves the round itself; `thickness`: how much of its height to draw it at (its length stays), so a bullet's streak is no thicker than the barrel |
+| `hits` | the hit for what was struck: `metal`, `earth`, `flesh`, `shield`, or `miss` |
+| `special` | `electric`, `fire` and `poison` rounds: each a `flash`, `shot`, `fly` and `hit` to use in place of the plain ones (at their own size). Any gun can fire them |
+| `parts` | for each part that moves in a shot, `[time, how far]` pairs, 0 at rest to 1 all of its move in `parts` above, straight lines between. A `round` part (the cylinder) keeps what it has turned. An `auto` gun's trigger is held for as long as it fires |
+| `casing` | the empty case: `item` (its model, an Item Creator id), `when`: `shot` (`at` seconds after it, from `eject`) or `reload` (a revolver keeps its cases until it is opened), `velocity` in metres a second, `turnsPerSecond`, `gravity`, `bounce` (the speed it keeps) and `bounces`. No `casing`: it throws none. Use this **or** the `shells` effect, not both |
+| `recoil` | the muzzle climbs `climbDegrees` and the gun comes back `backMetres`, by `up` seconds; over by `settle` |
+
+`apps/character_creator/tool/gun_fire_gif_test.dart` plays every gun from
+its file alone this way: a plain example of reading it.
+
+The parts at rest are where the Creator draws them; a game that moves
+nothing gets the whole gun. A character holding a gun brings the moves to
+hold, fire and reload it ("Gun moves", below). `extras.gun.reload` says
+how it is loaded: `kind` (`magazine`, `cylinder` or `shells`), `node` (its
+own part that comes off or swings out), `item` and `spent` (the Item
+Creator models that go in and drop out, where it takes one) and `rack` (the
+part drawn back to load the first round).
+
+Checked by `packages/character_kit/test/gun_export_test.dart` (every file
+read back: the points, the parts and how they move, the same triangles as
+the Creator shows) and `apps/character_creator/test/gun_effects_test.dart`
+(every effect, round and case named is there, for every mix of parts; the
+icon and the hand).
+
+### Gun moves
+
+A character exported **with a gun in the right hand** carries these clips
+in the same `.glb` as its others
+(`apps/character_creator/lib/src/moves/moves_gun.dart`, group `gun`, scene
+`battle`). A character without a gun has none of them. The guns are
+made for the realistic bodies. An anime character given one gets it and
+its clips all the same, with a red fit marker, `fitMarkers.gear` ("Fit
+markers: Gear").
+
+| Clip | Seconds | What |
+|------|---------|------|
+| `gunReady` | 2.4, loop | standing with it, not aiming: a short gun low before the hips, a long one across the chest, muzzle up |
+| `gunAim` | 2.4, loop | aiming straight ahead: a short gun out before the eyes in both hands, a long one with a stock at the shoulder by the cheek, a long one without a stock level before the chest |
+| `gunFire` | 0.8 | one shot, the kick and back to the aim; the left hand works a pump |
+| `gunFireHold` | 0.4, loop | four shots, 0.1 s apart (only a gun that goes on while the trigger is held) |
+| `gunEmpty` | 1.1 | the trigger pulled on an empty gun: a click, a look at the gun, back to the aim |
+| `gunReload` | 2.2 | a gun with a magazine or a cell: the old one drops, the left hand brings a new one from the belt and pushes it home, then draws the slide or bolt back (a gun that has one) |
+| `gunReloadCylinder` | 2.5 | a revolver: the cylinder swings out, muzzle up and the cases fall, a speed loader goes in and drops away, the cylinder is shut |
+| `gunReloadStart` | 0.5 | a gun loaded one round at a time: down from the aim, the left hand under it |
+| `gunReloadShell` | 0.76, loop | one round from the belt into the gun: play it once a round |
+| `gunReloadEnd` | 0.9 | the pump worked, back to the aim |
+
+A character has the reload its own gun is loaded by (`gunReload`, or
+`gunReloadCylinder`, or the last three in that order, the middle one as
+often as the game wants rounds in).
+
+`gunAim`, `gunFire`, `gunFireHold` and `gunEmpty` all start and end in the
+one aim, so they follow each other without a blend; blend from and to
+`gunReady`. To aim up, down or aside, turn the `chest` (or the whole
+figure) on top of the clip. A game may cut into `gunFire` with the next
+shot once the gun's `every` is over.
+
+The clips are made for the very body and gun exported: the right hand
+turned so the gun's `aim` is straight ahead and it stands upright, the left
+on its `grip_second`, or round the right fist on a gun without one. The
+kick is the gun's own (`shot.recoil`). Another gun put in the hand by the
+game: export the character once with each kind (a short one, a long one)
+and use the clips that go with it.
+
+Each clip's `hands` are `{L: "fist", R: "trigger"}`: show those hands
+("Hands"). Its `extras.gun`:
+
+| Key | What |
+|-----|------|
+| `tool` | `muzzle`: the node on the gun's own `.glb` (on `grip_R`) the shot leaves from |
+| `hands` | 2, or 1 when the left hand or arm carries something of its own |
+| `aims` | false for `gunReady` and the reloads |
+| `muzzleAt` | where the muzzle is at the clip's start, metres from the root |
+| `shots`, `every` | when each shot goes off; `gunFireHold`'s time between two |
+| `parts` | how the gun's own moving parts go in this clip, `[time, 0 to 1]` by node name, as `extras.gun.shot.parts` in the gun's file but in the clip's time: set the gun's nodes by them |
+| `things` | a reload's loose pieces (below) |
+| `fits`, `why` | a marker, never a lock: `armShort`, `secondHandOff` (a hand is over 2 cm from its place), `aimOff` (over 3 degrees off), `leftHandFull` |
+
+Its `events`, as other clips' (`t` seconds):
+
+| `event` | When | More |
+|---------|------|------|
+| `shot` | a shot goes off: play the gun's `shot.flash`, `smoke` and `tracer` | `at: "muzzle"` |
+| `casing` | the empty case comes out: throw the gun's `shot.casing` | `at: "eject"` |
+| `click` | the trigger of an empty gun | |
+| `magazineOut` | the old magazine or cell is free: let it fall | `drop` |
+| `open`, `casesOut` | a revolver or two barrels opened; the empty cases fall | `drop`, `count`, `from` (the part they fall out of: `cylinder` or `tipping`) |
+| `take` | the left hand has the new one at the belt | |
+| `magazineIn`, `roundsIn`, `roundIn` | it is home: give the game's rounds here | |
+| `loaderOut` | the empty speed loader falls | `drop` |
+| `rack`, `shut` | the slide, bolt or pump goes home; the cylinder is shut | |
+| `ready` | it can fire again: a game may cut to `gunFire` from here | |
+
+**The loose pieces of a reload.** `extras.gun.things` is a list, each
+`{node or item, show, keys}`: `node` is a part of the gun's own `.glb` (its
+magazine, its cylinder), `item` an Item Creator model to load and hang on
+the gun beside its `grip` node (under the gun, so it takes the same
+`gearScale`). Set its place in the **gun's own axes** (the gun file's root)
+from `keys`, `[time, x, y, z, qx, qy, qz, qw]` (metres, straight between
+keys; one key: it stays there), and show it only within `show`
+(`[[from, to]]`). While the left hand carries it the keys go with the hand,
+so a game does not hang it on the hand itself. A `node` named in a reload is
+back where the gun's file has it when the clip is over. `drop` in a cue names
+the piece that falls there (a `node` or an `item`): put a copy where it is
+and let the game's own gravity have it, or leave it out.
+
+The left hand opens and closes on its way: the clip's `handChanges`
+("Hands").
+
+An anime character's file also lists the clips in **`clipSet.gun`**:
+`{ready, aim, fire, fireHold, empty, reload}` (`reload` a list, in the
+order they are played); a realistic one's clips are found by
+name.
+
+`apps/character_creator/tool/gun_moves_sheet_test.dart` plays them from the
+two files alone, with the flash, smoke and cases (`GIF=true`;
+`MOVES=gunReload`: only the reloads). Checked by
+`apps/character_creator/test/gun_moves_test.dart`: every gun on the
+realistic man and woman, read back.
 
 ## Paintbrush: `<name>.glb`, `extras.brush`
 
@@ -5317,6 +5743,57 @@ and its file extras have **`brush`**: what it paints with.
 Sizes are for Juno; on another character the brush is scaled by the
 attach node's `gearScale`, as a sword is, and every length above with
 it.
+
+### First person
+
+A realistic character exported **with a gun in the right hand** gets one
+more file beside its own, `<name> - first person.glb`: what a game seen
+through its eyes draws (`lib/src/first_person.dart`; other tools:
+`realisticFirstPersonJob` in `exports_api.dart`). About 1 MB.
+
+- **The arms are the character's own**: its skin, sleeves, gloves and
+  bracelets, both hands with their shapes, on the same skeleton (same
+  joint names, `grip_R`, `grip_L`). No head, body or legs. Put the gun's
+  own file (`<name> - carried rightHand.glb`) on `grip_R` at its
+  `gearScale`, as on the whole character.
+- **The camera** is the node `eye`, between the eyes: a glTF camera
+  looking the way the character faces. It never moves in any clip. Put the
+  game's camera there, or hang the file on the game's camera with `eye` on
+  it. `extras.eye` = `{node, at, fovDegrees, near}`. The clips are posed
+  for 60 degrees up and down; a game may use another.
+- `extras.kind` is `firstPerson`; `extras.design` is the whole character.
+
+The clips (group `firstPerson`) are listed by what they are for in
+`extras.clipSet.firstPerson`:
+
+| Key | Clip | What |
+|-----|------|------|
+| `idle` | `fpIdle` | loop; the gun low on the right |
+| `aim` | `fpAim` | loop; the sights in the middle of the view |
+| `fire`, `aimFire` | `fpFire`, `fpAimFire` | one shot from either, and back to it |
+| `fireHold`, `aimFireHold` | `fpFireHold`, `fpAimFireHold` | loops; only a gun that goes on while the trigger is held |
+| `empty` | `fpEmpty` | a click, a look at the gun |
+| `reload` | a list, played in order | `[fpReload]`, `[fpReloadCylinder]`, or `[fpReloadStart, fpReloadShell, fpReloadEnd]` (the middle one once a round) |
+
+| `throw` | `fpThrow` | once, the gun away: a `grenade` up before the eye, the pin out at `pinOut`, thrown at `release` |
+| `place` | `fpPlace` | once, the gun away: a `mine` brought up in both hands, let go ahead at `release` (it stays where it is then; the ground of the game goes under it, the eye crouched and looking down), its top pressed at `armed` |
+
+`fpThrow` and `fpPlace` start and end with the hands below the view: take
+the gun off `grip_R` as they start, put it back as they end (`fpIdle` up
+from there). They carry `extras.everyday` (`held`, `cues`) as the
+everyday moves do. The others are the gun's:
+they last as long as the same moves in "Gun moves" and carry the same
+`events`, `hands`, `handChanges` and `extras.gun` (`shots`, `parts`,
+`things`...). `fpFire`, `fpEmpty` and the reloads start and end in `fpIdle`,
+`fpAimFire` in `fpAim`; blend between the two to raise the gun. Play the
+gun's flash seen from behind (`shot.flash`'s `behind`) at `muzzle`, stood in
+the world facing the camera and depth-tested like any other thing: the gun
+and the hands are nearer the eye than the muzzle, so they must hide the
+middle of it. Drawn over the finished picture it looks as if it came out of
+the back of the gun. The smoke the same. Turn the
+whole file with the camera to look about; walking sway is the game's.
+
+Checked by `test/first_person_test.dart`.
 
 ### Paintbrush moves
 
@@ -6149,6 +6626,36 @@ stripes across -z, a cover like a rug; `wkBayPlate` is a blank plate
 (no number: a game writes its own); `wkFuelPump` is a light with a
 glowing dial (no figures on it); `wkJack`, `wkHoist`, `wkClinicBed`
 (head at -z), `wkMedCabinet` and `wkCurtain` are scenery.
+
+Shooting range pieces (`range_props.dart`, group `Shooting range`;
+checked by `packages/room_kit/test/range_props_test.dart`, drawn by
+`tool/range_sheet_test.dart`):
+
+- Paper targets `rgRings`, `rgFigure` (on a stand, the paper's middle at
+  height 1.35) and `rgRail` (hung from the ceiling): look 0 is clean, look
+  1 `Shot` adds the holes, `<id>_look_1`. There is no `<id>_look_0`: a
+  look with no node of its own adds nothing. A game that puts its own
+  holes on keeps look 0.
+- `rgRail` is 2 m of rail along z. Its part `carrier` holds the paper and
+  slides by `slide` / `runs` (metres, from the +z end to the -z end); over
+  plain lengths `rgRailPlain` set end to end a game slides it on.
+- `rgPlates`: parts `plate1`-`plate5` (`falls: true`), each turned
+  `openAngle` about `axis` at its `pivot` when hit; when, and when it
+  stands up again, is the game's.
+- `rgCase` is a container with a `lid`. Its empty node `<id>_gun` is where
+  a gun's middle goes, `aim` the way the muzzle points and `top` the way
+  the gun's top faces, in the case's space. It holds each of the Weapon
+  Creator's guns at the size of its file (0.80 x 0.35 m inside).
+- `rgRack`: `<id>_gun1`-`<id>_gun5`, the same, but the place is the
+  butt's (`rests: butt`), the muzzle up.
+- `rgBench` is a surface (0.92; the targets at -z); `rgRest`, `rgKit`,
+  `rgCase`, `rgEars` and `rgGlasses` lie on it. `rgDivider` is 2 m of wall
+  between lanes along z; `rgBucket` is scenery.
+- `rgSign` (wall) has pictures only: ear defenders, look 1 glasses, look 2
+  `Blank` for a game's own.
+
+The ear defenders and glasses to wear are the non-anime figure's
+`low_hat_ear_defenders` and `low_glasses_shooting`.
 
 ### Ready-made rooms from the JRPG pictures
 
@@ -7093,11 +7600,11 @@ with a controller.
 | Objects | one node each (`obj_<id>`) placed and turned, `extras`: `object` (type), `id`, `label`, `cell`, `footprint`, `turn`, `standsOn`, `tags`, `logic` (each tag in full, object space: a light's `glow` point, `colour`, `range`; a seat's `spots` with `at` and `facing`; a surface's `top`; a container's moving `part`; a trigger's `kind` and `when: use`; a readable's `kind`; what breaks: `breaks` `{kind, speed, blast}`, see Track kit), `state` (its value), `states` (the values it can take), `flags`, `links` (each `{target, action, node}`: `node` is the target's node name, `obj_<id>` or `door_<id>`), `contents` (on everything that holds things, `[]` when empty), `text` |
 | Items | an Item Creator item in the room: `obj_<id>` as above, `extras`: `object: 'item'`, `id`, `label` (the item's name), `family`, `cell`, `footprint`, `turn`, `standsOn`, `tags` (`[]`), `item` (its whole design: the Item Creator loads it back), `game` (what a game needs of it, as in the item's own `.item.json`: a chest's `lid` node, pivot, axis and angles, its `lock`, `loot` spot and room, `points`...; points in the item's own space) and `itemOrigin` ([x, y, z]: where the item's own origin sits in this node, so `game` points + `itemOrigin` = node space); its pieces (a chest's lid turned as its state shows) are child nodes named as in the item's own .glb, standing on the object's feet, the middle of their box over the node, facing +Z before its `turn`; materials `item.<how>:<id>` (`how`: `solid`, `body`, `liquid`, `smoke`, `gem`; see-through ones blended as in the item's .glb, frosted plastic at 0.7, with the same `extras.clear`: `tint`, `cover`, `edge`, `shine`, and `glow` when it glows) on one picture `item:<id>` (256 px × the look's scale, its light already in `COLOR_0`) |
 | Shared lists | meshes that are copies of each other (every tyre of a stack) point at the same `accessors`: a list equal byte for byte is in the file once. Each mesh and node is still its own; a game that changes a mesh's vertices or colours in place copies that list first (`packages/room_kit/test/shared_lists_test.dart`) |
-| Moving parts | child nodes on their pivots (`<id>_lid`, `_doors`, `_drawer`), `extras`: `moves`, and `openAngle` + `axis` or `slide`; a ride's parts nest in the part they ride on (see Rides) |
+| Moving parts | child nodes on their pivots (`<id>_lid`, `_doors`, `_drawer`), `extras`: `moves`, `pivot`, and `openAngle` + `axis` or `slide`; one that opens stands as its object's `state` says, and it and what it opens out of are whole in the file, so a game opens and shuts it whichever way it was saved (from `pivot`, not from where the node now is); a ride's parts nest in the part they ride on (see Rides) |
 | Doors | `door_<id>` on its hinge, `extras`: `opening`, `tags: ['door']`, `state` (`closed`, `open`, `locked`; a shutter `half` too), `states`, `flags` (`{open}`; a shutter `{lift}`), `door: {width, height, swing, hinge, openAngle, axis}` |
 | Tracks | `track_<id>` (a group) holding `track_<id>_surface_<material>` (flat, layer -1) and `track_<id>_surface_raised_<material>` (ramps, banks, jumps: layer 0), `track_<id>_paint...` (kerbs, edge lines: laid in the surface, `inRoad: true`, see Streets), `track_<id>_lines` (start/finish line and grid boxes, layer -1), `track_<id>_boost_<piece>` (the pads, unlit `glow`), `track_<id>_barriers_<material>` (a guardrail's and a concrete wall's lengths mitred where they meet: no gap on a curve; the rail's steel tile runs on along it, a quarter metre a repeat) and `track_<id>_gantry`; each `extras`: `track`, `trackPart`. The game data is in the file extras `tracks` (see Track kit) |
 | Layers | a node drawn under the rest has `extras.layer` (-2 the terrain, -1 what lies flat on it: floor, streets, flat track): a reader that draws without a depth buffer (or with ground nudged back, as engine3d's loader does from it) keeps the ground's order as the Creator does |
-| Materials | unlit, the light baked into `COLOR_0` (linear, 16 bits a channel: `UNSIGNED_SHORT`, normalized, so dark colours keep their steps; the Room Creator's own light: ambient plus the sun's colour as much as a face turns to the sun, `roomSunDirection`; indoors `roomAmbient` and `roomSunColour`, outdoors the light under its sky, as the root's `extras.light` says: dimmer and cooler at dusk and night; outdoors at dusk and night also the pools of the lights that are on (street lamps, lantern posts, any object with a light: its `glow` point, `colour`, `range`, as the Creator's renderer lights round it, weighted by how much night it is, none in the day, and not on the light's own object, which switches with it; listed in the file extras `lightPools`); glow parts lit up unbaked, their dark copies baked, see Glow): `floor`, `walls`, `ceiling` (32 px PNG textures, repeating, filtered as the look says), `shell`, `objects`, `glow`, `glass` (blended); per object texture `tex:<id>`, and for glow parts `glow:<id>` / `dim:<id>` (and `dim`): the same picture, named `tex:<id>` once in `images` |
+| Materials | unlit, the light baked into `COLOR_0` (linear, 16 bits a channel: `UNSIGNED_SHORT`, normalized, so dark colours keep their steps; the Room Creator's own light: ambient plus the sun's colour as much as a face turns to the sun, `roomSunDirection`, as it stands in the room, its object turned any way (`packages/room_kit/test/turned_light_test.dart`); indoors `roomAmbient` and `roomSunColour`, outdoors the light under its sky, as the root's `extras.light` says: dimmer and cooler at dusk and night; outdoors at dusk and night also the pools of the lights that are on (street lamps, lantern posts, any object with a light: its `glow` point, `colour`, `range`, as the Creator's renderer lights round it, weighted by how much night it is, none in the day, and not on the light's own object, which switches with it; listed in the file extras `lightPools`); glow parts lit up unbaked, their dark copies baked, see Glow): `floor`, `walls`, `ceiling` (32 px PNG textures, repeating, filtered as the look says), `shell`, `objects`, `glow`, `glass` (blended); per object texture `tex:<id>`, and for glow parts `glow:<id>` / `dim:<id>` (and `dim`): the same picture, named `tex:<id>` once in `images` |
 | States | see "Room object states" below: every look's parts, glow parts with both materials, `extras.switch` on the object |
 
 File extras: `room`, `kind` (`room`), `look`, `units`, `up`, `forward`, `width`, `depth`,
@@ -7611,8 +8118,8 @@ wall 0.76 m at its narrowest). Every body fits as it comes (the tallest,
 on its `pivot` (object space, metres). Its `extras`: `moves` (its name
 without the id), `pivot`, then `axis` and `openAngle` (radians) if it turns
 or `slide` (`[x, y, z]` metres) if it slides, each the whole travel, and
-`at`: where along that travel each state is (0 as built, 1 the whole
-travel).
+`at`: where along that travel each state is (0 at its `pivot`, unturned, 1
+the whole travel).
 
 | `object` | `pivot` | Whole travel | `at` | Other keys |
 |----------|---------|--------------|------|------------|
@@ -7623,7 +8130,7 @@ travel).
 | `dwPortcullis` | `[0, 0, 0]` | `slide` `[0, 2.1, 0]`: up through its lintel, clear of the way | `closed` 0, `open` 1 | |
 | `dwCellDoor` | `[-0.5, 0, 0]` | `openAngle` -1.6, `axis` y: out toward +Z on its left hinges | `closed` 0, `open` 1, `locked` 0 | |
 | `dwStoneDoor` | `[0, 0, 0]` | `slide` `[0, -2.06, 0]`: down into the floor | `closed` 0, `open` 1 | |
-| `dwHatch` | `[0, 0.07, -0.36]` | `openAngle` -1.75, `axis` x: the lid's front edge lifts, up and over its back hinge | `closed` 0, `open` 1 | `climb: 'down'` |
+| `dwHatch` | `[0, 0.082, -0.36]` | `openAngle` -1.75, `axis` x: the lid's front edge lifts, up and over its back hinge | `closed` 0, `open` 1 | `climb: 'down'` |
 | `dwPlatform` | `[0, 0.2, 0]` | `slide` `[0, 2, 0]` | `low` 0, `high` 1 | `carries: true`, `any: 'a game may slide it any way'` |
 | `dwSpikes` | `[0, 0, 0]` | `slide` `[0, -0.5, 0]` | `up` 0, `down` 1 | `hazard: 'spikes'` |
 | `dwBlade` | `[0, 2.38, 0.22]` | `openAngle` 0.95, `axis` z: from hanging straight to one end of its swing | `still` 0, `swinging` 1 | `hazard: 'blade'`, `swings: 'both ways from the middle'` |
@@ -7632,9 +8139,19 @@ travel).
 | `dwCage` | `[0, -0.04, 0]` | `slide` `[0, -0.9, 0]`: let down on its chain | `up` 0, `down` 1 | `holds: 'a prisoner or a prize'` |
 | `dwWinch` | `[0, 0.55, 0]` | `openAngle` 6.2832, `axis` x: one whole turn | `stopped` 0, `turning` 1 | `turns: 'on and on'` |
 
-**A moving part is in the file as built, whatever `state` the object is in.**
-The Room Creator does not move it either: a portcullis set to `open` says
-`state: 'open'` and its gate still stands shut. The game poses it, on
+**A gate, a door or a hatch is in the file as its `state` says**
+(`dwPortcullis`, `dwCellDoor`, `dwStoneDoor`, `dwHatch`): one set to `open`
+stands open in the Room Creator and in the `.glb`, its node already moved
+or turned. `pivot`, `slide`, `axis` and `openAngle` are always those from
+shut, so pose it from `pivot` as below, never from where the node now is:
+the same code opens and shuts it whichever way it was saved. It and its
+frame are whole in the file, no face left out where one covers the other
+(checked by `packages/room_kit/test/open_state_test.dart`). The light in its
+`COLOR_0` is that of the state it was saved in.
+
+**The other moving parts are in the file at 0, whatever `state` the object
+is in** (levers, plate, platform, spikes, blade, darts, tile, cage, winch),
+and the Room Creator does not move them either. The game poses them, on
 loading the room too.
 
 **To drive one**: with `t` = `at[state]` (or anything from 0 to 1 on the way),
@@ -8457,7 +8974,8 @@ the character's own axes (+Y up, +Z forward, +X its left). character_kit's
 
 `grip_R`, `grip_L` and `shield_L` carry `extras.gearScale`: how much a
 weapon .glb (made for Juno's hands) is scaled on this character (by its
-hand width for the grips, its fore arm for the shield).
+hand width for the grips, its fore arm for the shield; on a non-anime
+character the grips go by the block hand as it is drawn).
 
 Putting gear on: parent the weapon .glb's root to `grip_R` (its `grip`
 node is the root's origin) or the shield's to `shield_L` (its `strap`),
@@ -8711,6 +9229,17 @@ as the Effects page writes them, as authored (untinted, not voxel), and
 `rigs` when it uses any: `[{file, bytes, effects}]`, each rig's file and
 the effects it is for.
 
+An anime character carries the face pictures the Save menu's "Faces in
+.glb" asks for (Standard unless changed), and is made on every processor
+core, as the Save menu's own export is: the same file, byte for byte
+(`test/pack_faces_test.dart`).
+
+A non-anime character is packed as its own creator exports it (its .glb
+and `clips` sidecar, `kind` `character`; `extras.model` `realistic` in the
+file), with what it carries in `carried`, as an anime one's. It has no
+`portraits` or `props`, and no equip set: its clothes are its own skin
+(`test/pack_non_anime_test.dart`).
+
 A thing that could not be made has `name`, `kind` and `error` instead, and
 no files. Every file in the folder is listed in `pack.json`.
 Checked by `apps/character_creator/test/game_pack_test.dart` (one of each
@@ -8761,6 +9290,16 @@ of the car: `steering wheel`, `steering column`, `dash`, `roof lining`...),
 right knee is 16 mm into the steering wheel"). Cut-off: a clip up to
 10 mm (`cutoffs.yellowClipMm`) is yellow, deeper is red; every conflict
 gives its mm, so a game can draw its own line.
+
+### Gear: `fitMarkers.gear`
+
+In an anime character's .glb when it carries something not made for an
+anime body: now, a gun. Nothing is refused: the gun, its attach point and
+its clips are all there. The usual block, `marker` `red`, one conflict an
+item: `code` `gunNotForAnimeBody`, `part` (`hand R`), `into` (the weapon's
+type id) and `says`. No block: everything carried suits the body. A game
+that hands guns out itself reads the gun's own file: `extras.gun.bodies`.
+Checked by `apps/character_creator/test/gun_moves_test.dart`.
 
 ### Racing (driving): `fitMarkers.racing`
 
@@ -8899,6 +9438,21 @@ Of the 11 base sizes: the quilted platform hi-tops on the Mini frame
 kneeling; and the fattest legs over the smallest feet are
 marked in every shoe with a collar but the puffy skate shoes and the grind
 shoes.
+
+### What a body is meant for: `fitMarkers.body`
+
+A small or far-stretched body is for **background characters** (children,
+goblins and the like) that do a few simple things, not for a character that
+is played. Its .glb says so in `extras.fitMarkers.body`: `marker` `yellow`,
+`use` `"npc"`, `blocks: false`, and one conflict with `code` `small` (the
+Mini frame), `veryShort` or `veryTall` (the height and legs sliders both at
+their far end) and `says`, the same note the creator shows by the size sliders:
+"Really only for certain types of NPCs (kids, goblins and the like): it
+doesn't work with everything. Some moves, clothes, spells and cars won't look
+right on it." Every move is still in the file, but not every
+move, garment, spell or vehicle looks right on it, and those are not worked
+on further: pick from what does. Any other body has no `fitMarkers.body`.
+Test: `test/body_use_test.dart`.
 
 ### Moves (a body running into itself): `fitMarkers.moves`
 
@@ -9887,6 +10441,46 @@ fog); the embers in the ash keep their glow. Files and frame sizes as
 the hits above, 96 pixels for the 2 m. Tests as Hits above; review
 sheet: `dart run tool/shooting_sheet.dart <dir>
 rain_heavy,blizzard,ash_fall,fog_drift`.
+
+### Guns
+
+What a gun held by a character needs besides **Shooting**, whose flashes
+have their casing and their smoke drawn in. These are the pieces apart, so
+that a game can throw the casing's own model (Items, Ammunition) and never
+show the same flash twice running. The Effects screen's **Guns** group;
+the same files as every other effect.
+
+| effect | what | anchor and placing |
+|---|---|---|
+| `gun_flash_ball`, `gun_flash_tongue`, `gun_flash_jets`, `gun_flash_split`, `gun_flash_hook`, `gun_flash_star` | six torn flashes seen from the side, only the flash: a ball, a tongue, a tongue with a jet out of each side, split in two, a tongue with a jet under it, a ragged star | pivot on the muzzle (`hand`), `aimDegrees` 0. Pick one at random each shot, not the last one again; mirror it top to bottom for six more; scale it for the gun |
+| `gun_flash_wide` | a shotgun's: broad, torn, many sparks | as those |
+| `gun_flash_behind` | petals round the muzzle, as the shooter sees it: for first person, or a gun pointing straight away or straight at the camera | pivot on the muzzle, facing the camera, not aimed: turn it any way about the muzzle, a new way each shot |
+| `gun_smoke_puff` | one shot's smoke: blown forward, slows, hangs, climbs | the muzzle, `aimDegrees` 0; start it with the flash |
+| `gun_smoke_thread` | **loop**: a thread of smoke curling up off a hot barrel | the muzzle, always upright; for a second or two after the last shot |
+| `gun_smoke_ring` | a smoke ring out of the muzzle, opening | the muzzle, `aimDegrees` 0; now and then, after a big shot |
+| `gun_mist` | a silencer's: no flash, a thin mist and an ember | the muzzle, `aimDegrees` 0, in place of flash and smoke |
+| `gun_ground_light` | the flash's light on the ground (`additive`, `flat`) | laid flat on the ground under the muzzle; start it with the flash |
+
+A flash lasts a sixth of a second (5 frames at 30 a second) and is at its
+biggest in its first frame. The flashes and the light can be recoloured
+(`homeTint`: a blue flash is blue all through, palest in its heart).
+Review sheet: `dart run tool/shooting_sheet.dart <dir>
+gun_flash,gun_smoke,gun_mist,gun_ground`.
+
+**Special rounds**, for a science fiction gun: `electric`, `fire` and
+`poison`, each a set of four.
+
+| effect | what | anchor and placing |
+|---|---|---|
+| `gun_electric_flash`, `gun_fire_flash`, `gun_poison_flash` | two crossed bars, a ring and arcs; flames that curl up; needles of slime and a green breath | the muzzle, `aimDegrees` 0, in place of a `gun_flash_*` |
+| `gun_electric_shot`, `gun_fire_shot`, `gun_poison_shot` | the round flying to its target: a ball between two bars, a burning ball, a dripping blob; each leaves its trail | as `tracer_shot` (Shooting): `reachMetres` 2.5, `travelSeconds` 0.18, then the hit |
+| `gun_electric_fly`, `gun_fire_fly`, `gun_poison_fly` | **loops** of the same three for a game that moves the round itself | pivot on the round, `aimDegrees` 0 |
+| `gun_electric_hit`, `gun_fire_hit`, `gun_poison_hit` | a burst, then what the round does: arcs crawling, flames licking up into smoke, a cloud that bubbles | where it struck (`chest`) |
+
+What a round does to what it hits is the game's; the status effects
+(`status_*`) can go on from the hit. All can be recoloured (an electric
+round in violet, a fire round in blue). Review sheet: `dart run
+tool/shooting_sheet.dart <dir> gun_electric,gun_fire,gun_poison`.
 
 ### Voxel effects: `<name>.voxel.glb` + `<name>.vox` + `<name>.voxel.json`
 

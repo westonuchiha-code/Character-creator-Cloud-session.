@@ -194,10 +194,29 @@ void main() {
     await pad(PadButton.down);
     await pad(PadButton.south);
     expect(page.shown.face.moustache, isTrue);
+    // Creatures' and machines' eyes and teeth: each one there is, and its
+    // own again; the cat's and the orc's are kept (saved and exported below).
+    await pad(PadButton.down);
+    for (final e in [...RIris.values, null]) {
+      await pad(PadButton.right);
+      expect(page.shown.face.iris, e);
+    }
+    await pad(PadButton.right);
+    expect(page.shown.face.iris, RIris.cat);
+    await pad(PadButton.down);
+    for (final t in [...RTeeth.values, null]) {
+      await pad(PadButton.right);
+      expect(page.shown.face.teeth, t);
+    }
+    await pad(PadButton.left);
+    await pad(PadButton.left);
+    expect(page.shown.face.teeth, RTeeth.orc);
     await pad(PadButton.l1);
     expect(page.cam.shot, RealisticShot.body);
     final made = page.shown;
     expect(made.face.beard, RBeard.circle);
+    expect(made.face.iris, RIris.cat);
+    expect(made.face.teeth, RTeeth.orc);
     expect(made.proportions.height, greaterThan(1));
     expect(made.tweaks[BodyTweaks.ids.first], greaterThan(0));
     await shown();
@@ -295,6 +314,34 @@ void main() {
     expect(page.shown.pictures['bottom'], isNotNull);
     page.nav.stepRow(page.wearRows(), rowOf('Cloth'), -1);
     expect(page.shown.pictures, isEmpty);
+    // Finer denim, right after the plain paint, on the pairs that have it.
+    final other = page.shown;
+    List<Choice> cloths() =>
+        (page.wearRows()[rowOf('Cloth')] as ChoiceRow).choices;
+    String clothOn() => cloths().firstWhere((c) => c.selected).label;
+    void putOn(String id) => page.set(
+      page.shown.copyWith(clothes: {...page.shown.clothes, 'bottom': id}),
+    );
+    putOn('low_jeans_flared');
+    await tester.pump();
+    expect(cloths()[0].label, 'Its own paint');
+    expect(cloths()[1].label, LowCloths.finerName);
+    expect(clothOn(), 'Its own paint');
+    page.nav.stepRow(page.wearRows(), rowOf('Cloth'), 1);
+    await tester.pump();
+    expect(page.shown.pictures, {'bottom': LowCloths.finer});
+    expect(page.shown.wear!.finer, isTrue);
+    expect(clothOn(), LowCloths.finerName);
+    expect(rowOf('Take your picture off'), -1);
+    putOn('low_track_striped');
+    await tester.pump();
+    expect([for (final c in cloths()) c.label], isNot(contains('Finer denim')));
+    expect(clothOn(), 'Its own paint');
+    putOn('low_jeans_flared');
+    page.nav.stepRow(page.wearRows(), rowOf('Cloth'), -1);
+    expect(page.shown.pictures, isEmpty);
+    page.set(other);
+    await tester.pump();
     // A picture of your own on them, and off again.
     expect(rowOf('Take your picture off'), -1);
     expect(rowOf('Save the template to paint on'), isNonNegative);
@@ -420,6 +467,71 @@ void main() {
     expect(page.shown.proportions.height, 1);
     expect(page.shown.sex, made.sex);
     page.loadBytes(bytes);
+    await tester.pump();
+    expect(jsonEncode(page.shown.toJson()), jsonEncode(made.toJson()));
+
+    // The Gear page: a gun in the right hand and a sword in the left, each
+    // on the figure at the size its file says; saved with the character.
+    page.selectPage(realisticPages.indexOf('Gear'));
+    await tester.pump();
+    ChoiceRow gear(String id) =>
+        page.carriedRows().whereType<ChoiceRow>().firstWhere((r) => r.id == id);
+    void choose(String id, String label) =>
+        gear(id).choices.firstWhere((c) => c.label == label).pick();
+    choose('rightHand', 'Pistol');
+    await tester.pump();
+    choose('leftHand', 'Short sword');
+    await tester.pump();
+    expect(gear('rightColours').label, 'Gun colours');
+    expect(gear('rightColours').step(1), isTrue);
+    await tester.pump();
+    final armed = page.shown;
+    expect(armed.rightHand!.type, 'pistol');
+    expect(armed.leftHand!.type, 'shortSword');
+    await shown();
+    final file = _glbJson(stage.shownGlb!);
+    expect(((file['extras']! as Map)['hands'] as Map)['default'], {
+      'L': 'fist',
+      'R': 'trigger',
+    });
+    for (final (node, mesh) in [('grip_R', 'trigger'), ('grip_L', 'mesh')]) {
+      final held = stage.body!.find(node)!.children.single;
+      final says = (file['nodes']! as List).cast<Map>().firstWhere(
+        (n) => n['name'] == node,
+      );
+      expect(held.scale.x, (says['extras'] as Map)['gearScale']);
+      if (mesh == 'trigger') expect(held.find(mesh), isNotNull);
+    }
+    final written = realisticFromBytes(realisticBytes(armed));
+    expect(jsonEncode(written.toJson()), jsonEncode(armed.toJson()));
+    expect(written.rightHand, armed.rightHand);
+    // Exported with it: a file each, beside the character's.
+    await tester.runAsync(page.exportGlb);
+    await tester.pump();
+    final out = Directory('${dir.path}/exports').listSync(recursive: true);
+    for (final (slot, type) in [
+      ('rightHand', 'pistol'),
+      ('leftHand', 'shortSword'),
+    ]) {
+      final f = out.whereType<File>().firstWhere(
+        (f) => f.path.endsWith(' - carried $slot.glb'),
+      );
+      final x = _glbJson(f.readAsBytesSync())['extras']! as Map;
+      expect(x['type'], type);
+    }
+    // And what it looks like from its own eyes, the gun being one.
+    final eyes = out.whereType<File>().singleWhere(
+      (f) => f.path.endsWith(' - first person.glb'),
+    );
+    final first = _glbJson(eyes.readAsBytesSync())['extras']! as Map;
+    expect(first['kind'], 'firstPerson');
+    expect(((first['clipSet'] as Map)['firstPerson'] as Map)['aim'], 'fpAim');
+    // A shield takes the left hand's place, and Nothing empties a hand.
+    choose('leftArm', 'Round shield');
+    await tester.pump();
+    expect(page.shown.leftHand, isNull);
+    choose('leftArm', 'Nothing');
+    choose('rightHand', 'Nothing');
     await tester.pump();
     expect(jsonEncode(page.shown.toJson()), jsonEncode(made.toJson()));
 

@@ -201,7 +201,9 @@ void _body(String id) {
         final s = e.value;
         _road(s, '$why ${e.key}');
         _inside(_v(s['origin']), lo, hi, '$why ${e.key}');
-        expect(s['clearance'], inInclusiveRange(0.05, 0.5), reason: why);
+        // (Half a metre at most, over what its ride height adds.)
+        final ride = math.max(0.0, CarKit.wheelsOf(d).ride);
+        expect(s['clearance'], inInclusiveRange(0.05, 0.5 + ride), reason: why);
         expect(s['width'], greaterThan(0.05), reason: why);
       }
       // (From the front bumper, not the car's end: a gun on a short nose

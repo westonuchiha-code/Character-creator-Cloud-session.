@@ -4,10 +4,12 @@
 // what is inside; and every one exports like every other item (.glb with
 // its game data and grip, and the sidecar), read back here.
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:character_kit/facet.dart' show glbJson, glbMeshBox;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:item_kit/item_kit.dart';
+import 'package:item_kit/src/plain_ammo.dart';
 import 'package:item_kit/src/plain_icons.dart';
 
 GameItemDesign _of(PlainKind k, PlainWay w, [double? wear]) => ItemKit.repair(
@@ -271,6 +273,125 @@ void main() {
           expect(r[2], greaterThan(r[0]));
           expect(r[3], greaterThan(r[1]));
           expect(extras['labelSize'], hasLength(2));
+        }
+      }
+    }
+  });
+
+  test('ammunition tells a game what it is, what it fits and what it '
+      'swaps with, in the exported file', () {
+    Map<String, Object?> extras(String id) {
+      final k = plainKind(id)!;
+      return glbJson(
+            exportItemGlb(buildItemModel(_of(k, k.ways.first))),
+          )!['extras']
+          as Map<String, Object?>;
+    }
+
+    const guns = {
+      'pistol', 'revolver', 'smallMachineGun', 'pumpShotgun', //
+      'sciFiRifle',
+    };
+    final fitted = <Object?>{};
+    for (final k in [...plainKindsOf('ammo'), plainKind('shell')!]) {
+      final e = extras(k.id), f = ammoFacts[k.id]!;
+      expect(e['ammo'], f.ammo, reason: k.id);
+      expect(e['fits'], f.fits, reason: k.id);
+      expect(guns, containsAll(f.fits), reason: k.id);
+      if (f.state == 'live' || f.state == 'full') {
+        fitted.addAll(f.fits);
+        expect(e['rounds'], greaterThan(0), reason: k.id);
+      }
+      expect(e['state'], f.state, reason: k.id);
+      // (What it names is there; full and empty, shut and open are the
+      // same thing of the same size, and point back at each other.)
+      for (final other in [f.swap, f.leaves, f.bullet].nonNulls) {
+        expect(plainKind(other), isNotNull, reason: '${k.id}: $other');
+      }
+      if (f.swap case final swap?) {
+        expect(extras(swap)['swap'], k.id, reason: k.id);
+        expect(ammoFacts[swap]!.ammo, f.ammo, reason: k.id);
+        expect(ammoFacts[swap]!.state, isNot(f.state), reason: k.id);
+        expect(
+          [for (final w in plainKind(swap)!.ways) w.id],
+          k.id == 'shell' ||
+                  swap == 'shell' ||
+                  f.ammo == 'rifle' ||
+                  f.state == 'live' ||
+                  f.state == 'spent'
+              ? isNotEmpty
+              : [for (final w in k.ways) w.id],
+          reason: '${k.id} and $swap come in the same colourways',
+        );
+      }
+      if (f.leaves case final l?) {
+        expect(ammoFacts[l]!.state, 'spent', reason: k.id);
+      }
+    }
+    expect(fitted, guns, reason: 'every gun has something to load');
+  });
+
+  test('grenades and mines tell a game what sets them off, and what moves '
+      'is a piece of its own, in the exported file', () {
+    const moving = {
+      'stickGrenade': ['pin'],
+      'smokeGrenade': ['pin', 'lever'],
+      'energyGrenade': ['glow', 'button'],
+      'stepMine': ['plate'],
+      'wireMine': ['pin'],
+      'beamMine': ['glow'],
+    };
+    expect({for (final k in plainKindsOf('bomb')) k.id}, moving.keys.toSet());
+    expect(bombFacts.keys.toSet(), moving.keys.toSet());
+    for (final k in plainKindsOf('bomb')) {
+      final m = buildItemModel(_of(k, k.ways.first));
+      final json = glbJson(exportItemGlb(m))!;
+      final e = json['extras'] as Map, f = bombFacts[k.id]!;
+      expect(e['use'], anyOf('throw', 'place'), reason: k.id);
+      expect(e['goesOff'], f.goesOff, reason: k.id);
+      expect(f.goesOff == 'fuse', e['use'] == 'throw', reason: k.id);
+      expect(e['fuseSeconds'], f.fuse, reason: k.id);
+      expect(e['effects'], f.effects, reason: k.id);
+      expect(e['blasts'], k.id == 'wireMine' ? 'forward' : 'round');
+      final nodes = {for (final n in json['nodes'] as List) (n as Map)['name']};
+      expect(nodes, containsAll(['item', 'grip', ...moving[k.id]!]));
+      // (A thing to throw fits a hand.)
+      if (e['use'] == 'throw') {
+        expect(m.info.holdRadius, lessThan(0.036), reason: k.id);
+        // (Which way up: two directions, square to each other.)
+        final [up, side] = [
+          for (final key in ['holdUp', 'holdSide'])
+            [for (final x in e[key] as List) (x as num).toDouble()],
+        ];
+        double dot(List<double> a, List<double> b) =>
+            a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+        expect(dot(up, up), closeTo(1, 1e-3), reason: k.id);
+        expect(dot(side, side), closeTo(1, 1e-3), reason: k.id);
+        expect(dot(up, side), closeTo(0, 1e-3), reason: k.id);
+      }
+    }
+  });
+
+  test('a heap lies on the ground and on itself, never in itself', () {
+    for (final (n, len, r) in [(22, 0.0285, 0.0079), (9, 0.0084, 0.0042)]) {
+      final all = heap(n, len, r, 0.04, seed: 3);
+      expect(all, hasLength(n));
+      // (Balls, or long things with flat ends.)
+      final half = len < r * 2.01 ? 0.0 : len / 2;
+      for (final (i, a) in all.indexed) {
+        final y = a.along.y;
+        expect(
+          a.mid.y - (y * half).abs(),
+          greaterThan(r * (half == 0 ? 1 : math.sqrt(1 - y * y)) * 0.999),
+        );
+        for (final b in all.skip(i + 1)) {
+          for (var s = -4; s <= 4; s++) {
+            for (var t = -4; t <= 4; t++) {
+              final p = a.mid + a.along * (half * s / 4);
+              final q = b.mid + b.along * (half * t / 4);
+              expect((p - q).length, greaterThan(r * 1.99));
+            }
+          }
         }
       }
     }

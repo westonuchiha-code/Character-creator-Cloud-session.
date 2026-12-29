@@ -7,6 +7,7 @@ import 'package:engine3d/engine3d.dart' show imageFromArgb;
 import 'package:material_ui/material_ui.dart';
 
 import 'brush_clips.dart' show brushSizeOf;
+import 'gun_clips.dart' show gunOf;
 import 'catalog.dart';
 import 'catalog_wear.dart'
     show
@@ -237,6 +238,7 @@ final List<Category> categories = [
         loadout: designLoadout(ctx.d),
         controller: ctx.controller,
         brush: brushSizeOf(ctx.d),
+        gun: gunOf(ctx.d),
         stick: holdsStick(ctx.d),
       ),
     ),
@@ -664,8 +666,17 @@ List<PageRow> _bodyType(TabCtx ctx) {
     for (final b in FacetParts.inSlot(PartSlot.body))
       Opt(b.label, withBody(d, b.id), d.body == b.id),
   ];
-  return [optRow(ctx, 'Body', opts, tile: 1.2), ..._skinRows(ctx)];
+  return [
+    optRow(ctx, 'Body', opts, tile: 1.2),
+    ..._npcNote(d),
+    ..._skinRows(ctx),
+  ];
 }
+
+/// The note on a small or far-stretched body (nothing is locked).
+List<PageRow> _npcNote(CharacterDesign d) => [
+  if (bodyUseExtras(d.toJson()) != null) NoteRow(npcBodyNote),
+];
 
 List<PageRow> _bodyShape(TabCtx ctx) {
   final p = ctx.d.proportions;
@@ -691,6 +702,7 @@ List<PageRow> _bodyShape(TabCtx ctx) {
           group: 'prop.$key',
         ),
       ),
+    ..._npcNote(ctx.d),
     HeadingRow('Part by part'),
     for (final id in BodyTweaks.ids)
       NumberRow(

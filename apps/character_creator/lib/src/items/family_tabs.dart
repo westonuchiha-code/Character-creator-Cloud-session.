@@ -944,6 +944,8 @@ const _plainRows = <String, (String, String?, String)>{
   'drop': ('dropWay', null, 'dropWear'),
   'material': ('materialWay', null, 'materialWear'),
   'trinket': ('trinketWay', null, 'trinketWear'),
+  'ammo': ('ammoWay', null, 'ammoWear'),
+  'bomb': ('bombWay', null, 'bombWear'),
 };
 
 final _plainCategories = <String, List<ItemCategory>>{};

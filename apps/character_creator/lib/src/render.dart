@@ -16,6 +16,7 @@ import 'package:engine3d/gpu.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'brush_clips.dart' show brushSizeOf;
+import 'gun_clips.dart' show gunOf;
 import 'cloth_markers.dart';
 import 'glb_moves.dart';
 import 'held_props.dart' show propFiles;
@@ -50,11 +51,7 @@ FacetModel buildModelJob(ModelJob job) {
     FacetLook.values[job.$2],
     right: r != null,
     left: d.leftHand != null,
-    rightHand: r == null
-        ? HandShape.open
-        : r.weaponTypeOf?.kind == WeaponKind.vape
-        ? HandShape.cup
-        : HandShape.fist,
+    rightHand: handFor(r?.weaponTypeOf?.kind),
   );
 }
 
@@ -266,6 +263,7 @@ Map<String, Object?> _markersShare(
       all: job.$3,
       loadout: designLoadout(d),
       brush: brushSizeOf(d),
+      gun: gunOf(d),
       stick: holdsStick(d),
     ),
     mini: d.body == 'kid',
@@ -340,6 +338,7 @@ _glbParts(
         loadout: loadout,
         allLoadouts: allLoadouts,
         brush: brushSizeOf(d),
+        gun: gunOf(d),
         stick: stickScaleOf(d),
       ),
       ...seats.extras,
@@ -352,6 +351,7 @@ _glbParts(
           all: all,
           loadout: loadout,
           brush: brushSizeOf(d),
+          gun: gunOf(d),
           stick: holdsStick(d),
         ),
         mini: d.body == 'kid',
@@ -398,6 +398,7 @@ _glbParts(
         loadout: loadout,
         allLoadouts: job.allLoadouts,
         brush: brushSizeOf(d),
+        gun: gunOf(d),
         stick: stickScaleOf(d),
       ),
       // (Where the shins stand out of the shoes: shoe_markers.dart.)
@@ -408,6 +409,7 @@ _glbParts(
         glbMoveIds(
           loadout: loadout,
           brush: brushSizeOf(d),
+          gun: gunOf(d),
           stick: holdsStick(d),
         ),
         mini: d.body == 'kid',

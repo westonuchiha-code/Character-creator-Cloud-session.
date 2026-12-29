@@ -46,7 +46,8 @@ void main() {
 
     test('colour channels: body, second, accent, trim, rim, calliper, '
         'interior, the seats and their inserts, the back\'s lining and '
-        'fit-out, the engine cover and the plug leads, the glow, three '
+        'fit-out, the engine cover and the plug leads, the glow, a high '
+        'lift\'s suspension, three '
         'for the livery, the taxi sign and its mark, the beacons, weapons, '
         'armour, splattered paint', () {
       expect(CarKit.channels.map((c) => c.id).toSet(), {
@@ -70,6 +71,7 @@ void main() {
         'camCover',
         'plugLeads',
         'glow',
+        'suspension',
         'livery1',
         'livery2',
         'livery3',

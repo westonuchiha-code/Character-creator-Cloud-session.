@@ -49,3 +49,45 @@ Map<String, Object?>? movesFitFileExtras(
     },
   };
 }
+
+/// The profile's name under `extras.fitMarkers` that says what a body is
+/// meant for.
+const bodyUseProfile = 'body';
+
+/// The note on such a body, shown beside its size sliders and written in its
+/// file.
+const npcBodyNote =
+    'Really only for certain types of NPCs (kids, goblins and the like): it '
+    'doesn\'t work with everything. Some moves, clothes, spells and cars '
+    'won\'t look right on it.';
+
+/// The file's `fitMarkers.body` for the character [design] (its JSON): the
+/// small body (children, goblins) and the sliders' far ends, short or tall,
+/// are for background characters that do a few simple things, not for one
+/// that is played; null for any other body.
+Map<String, Object?>? bodyUseExtras(Map<String, Object?>? design) {
+  if (design == null) return null;
+  final p = design['proportions'];
+  double slider(String k) => p is Map ? (p[k] as num?)?.toDouble() ?? 1 : 1;
+  final height = slider('height'), legs = slider('legs');
+  final String code;
+  if (height <= 0.87 && legs <= 0.87) {
+    code = 'veryShort';
+  } else if (height >= 1.13 && legs >= 1.13) {
+    code = 'veryTall';
+  } else if (design['body'] == 'kid') {
+    code = 'small';
+  } else {
+    return null;
+  }
+  return {
+    'profile': bodyUseProfile,
+    'version': 'fit-profile/1',
+    'blocks': false,
+    'marker': 'yellow',
+    'use': 'npc',
+    'conflicts': [
+      {'code': code, 'level': 'yellow', 'says': npcBodyNote},
+    ],
+  };
+}

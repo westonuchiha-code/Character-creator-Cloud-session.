@@ -23,6 +23,9 @@ const _long = IconView(pitch: -1.1, roll: _corner);
 /// A tall thin thing, its top to the top right.
 const _tall = IconView(yaw: 0.3, pitch: -0.15, roll: -_corner);
 
+/// A little empty case, its open mouth to the top right.
+const _spent = IconView(yaw: -0.7, pitch: -0.55, roll: _corner);
+
 const plainIcons = <String, IconView>{
   // Healing and cures.
   'pillBottle': _stands,
@@ -132,4 +135,45 @@ const plainIcons = <String, IconView>{
   'powerChip': _tipped,
   'sticker': IconView(pitch: -1.5),
   'dogTags': IconView(pitch: -1.35),
+  // Ammunition.
+  'pistolRound': _tall,
+  'revolverRound': _tall,
+  'smgRound': _tall,
+  'pistolCasing': _spent,
+  'revolverCasing': _spent,
+  'smgCasing': _spent,
+  'rifleCasing': _spent,
+  'shotgunHull': _spent,
+  'leadBullet': _spent,
+  'buckshot': IconView(yaw: 0.3, pitch: -0.8),
+  'pistolMagazine': _long,
+  'pistolMagazineEmpty': _long,
+  'smgMagazine': _long,
+  'smgMagazineEmpty': _long,
+  'energyCell': IconView(yaw: 0.35, pitch: -0.25),
+  'energyCellSpent': IconView(yaw: 0.35, pitch: -0.25),
+  'speedLoader': IconView(yaw: 0.3, pitch: -0.55),
+  'speedLoaderEmpty': IconView(yaw: 0.3, pitch: -0.8),
+  'shellHolder': IconView(pitch: -1.2, roll: 0.2),
+  'roundBox': IconView(yaw: 0.45, pitch: -0.75),
+  'roundBoxOpen': IconView(yaw: 0.45, pitch: -0.7),
+  'shellBox': IconView(yaw: 0.45, pitch: -0.55),
+  'shellBoxOpen': IconView(yaw: 0.45, pitch: -0.65),
+  'ammoTin': IconView(yaw: 0.45, pitch: -0.35),
+  'ammoTinOpen': IconView(yaw: 0.45, pitch: -0.5),
+  'ammoCase': IconView(yaw: 0.45, pitch: -0.35),
+  'ammoCaseOpen': IconView(yaw: 0.45, pitch: -0.55),
+  'ammoCrate': IconView(yaw: 0.45, pitch: -0.35),
+  'ammoCrateOpen': IconView(yaw: 0.45, pitch: -0.55),
+  'brassPile': IconView(yaw: 0.3, pitch: -0.8),
+  'hullPile': IconView(yaw: 0.3, pitch: -0.8),
+  'bulletPile': IconView(yaw: 0.3, pitch: -0.8),
+  'roundPile': IconView(yaw: 0.3, pitch: -0.8),
+  // Grenades and mines.
+  'stickGrenade': _long,
+  'smokeGrenade': IconView(yaw: 0.3, pitch: -0.2),
+  'energyGrenade': _stands,
+  'stepMine': IconView(yaw: 0.4, pitch: -0.85),
+  'wireMine': IconView(yaw: 0.5, pitch: -0.25),
+  'beamMine': IconView(yaw: 0.4, pitch: -0.8),
 };

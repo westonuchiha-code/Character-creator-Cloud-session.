@@ -19,6 +19,7 @@ import 'vape_pack_objects.dart';
 import 'bakery_objects.dart';
 import 'adventure_props.dart';
 import 'bunker_props.dart';
+import 'range_props.dart';
 import 'grave_props.dart';
 import 'hall_props.dart';
 import 'lab_props.dart';
@@ -1367,6 +1368,8 @@ final roomObjects = <RoomObjectType>[
   ...labObjects,
   ...innObjects,
   ...workshopObjects,
+  // A shooting range's.
+  ...rangeObjects,
   ...townSquareObjects,
   ...bunkerObjects,
   ...dungeonObjects,

@@ -29,7 +29,9 @@ part of 'body.dart';
 ///   plane, on which the other hand (the same shape, its mirror) meets it.
 /// * [chop]: a stiff flat blade.
 ///
-/// Gesture hands, [optional]: [point], [peace], [fingerGun], [thumbsUp].
+/// Gesture hands, [optional]: [point], [peace], [fingerGun], [thumbsUp],
+/// [middle] (the middle finger); and [trigger], a fist round a gun's grip,
+/// the first finger on its trigger.
 enum HandShape {
   open,
   fist,
@@ -44,7 +46,9 @@ enum HandShape {
   point(optional: true),
   peace(optional: true),
   fingerGun(optional: true),
-  thumbsUp(optional: true);
+  thumbsUp(optional: true),
+  trigger(optional: true),
+  middle(optional: true);
 
   const HandShape({this.optional = false});
 
@@ -123,6 +127,10 @@ void buildChopHand(FacetBuilder b, FacetSpec s, double side) =>
 void buildPointHand(FacetBuilder b, FacetSpec s, double side) =>
     _HandSet(b, s, side)._gesture(from: 3);
 
+/// Builds a [HandShape.middle] hand on [side] (1 the left, -1 the right).
+void buildMiddleHand(FacetBuilder b, FacetSpec s, double side) =>
+    _HandSet(b, s, side)._gesture(from: 2, to: 3, thumb: true);
+
 /// Builds a [HandShape.peace] hand on [side] (1 the left, -1 the right).
 void buildPeaceHand(FacetBuilder b, FacetSpec s, double side) =>
     _HandSet(b, s, side)._gesture(from: 2, fan: 0.8);
@@ -134,6 +142,10 @@ void buildFingerGunHand(FacetBuilder b, FacetSpec s, double side) =>
 /// Builds a [HandShape.thumbsUp] hand on [side] (1 the left, -1 the right).
 void buildThumbsUpHand(FacetBuilder b, FacetSpec s, double side) =>
     _HandSet(b, s, side)._gesture(from: 4, thumb: true);
+
+/// Builds a [HandShape.trigger] hand on [side] (1 the left, -1 the right).
+void buildTriggerHand(FacetBuilder b, FacetSpec s, double side) =>
+    _HandSet(b, s, side)._gesture(from: 3, hooked: true);
 
 /// One ring of a mitt: its middle ([x], [y]: from the wrist, +x the back
 /// of the hand), how far it is turned toward the palm ([turn], degrees),
@@ -487,23 +499,40 @@ class _HandSet {
   }
 
   /// A gesture hand: the fingers from the [from]th on (0 the little
-  /// finger, 3 the first) straight, fanned apart by [fan] (a block of them
-  /// when 0), the rest folded to the palm; with a [thumb] standing up.
-  void _gesture({required int from, double fan = 0, bool thumb = false}) {
+  /// finger, 3 the first), up to before the [to]th, straight, fanned apart
+  /// by [fan] (a block of them when 0), the rest folded to the palm; with a
+  /// [thumb] standing up. [hooked]: the straight finger bent at its end,
+  /// over to the palm's side (round a trigger).
+  void _gesture({
+    required int from,
+    int to = 4,
+    double fan = 0,
+    bool thumb = false,
+    bool hooked = false,
+  }) {
     const knuckle = 0.4;
     const w = Wt(FJ.handL);
     final wide = hw * 1.06, pitch = wide / 2;
     double edge(int n) => -wide + pitch * n;
-    // A box ring between z0 and z1.
-    List<int> box(double z0, double z1, double x, double thick, double drop) {
+    // A box ring between z0 and z1 (turned [turn] degrees to the palm).
+    List<int> box(
+      double z0,
+      double z1,
+      double x,
+      double thick,
+      double drop, [
+      double turn = 0,
+    ]) {
+      final ox = thick * math.cos(turn * math.pi / 180);
+      final oy = -thick * math.sin(turn * math.pi / 180);
       final y = wrist.y - drop * len;
       final idx = _ring(
         b,
         [
-          Vector3(wrist.x + x - thick, y, z0),
-          Vector3(wrist.x + x + thick, y, z0),
-          Vector3(wrist.x + x + thick, y, z1),
-          Vector3(wrist.x + x - thick, y, z1),
+          Vector3(wrist.x + x - ox, y - oy, z0),
+          Vector3(wrist.x + x + ox, y + oy, z0),
+          Vector3(wrist.x + x + ox, y + oy, z1),
+          Vector3(wrist.x + x - ox, y - oy, z1),
         ],
         drop == 0 ? wristShare : w,
         side: side,
@@ -528,14 +557,19 @@ class _HandSet {
       box(-wide, wide, -th * 0.2, th * 1.2, knuckle),
     ];
     _tube(palm);
-    if (from > 0) {
-      final z0 = edge(0), z1 = edge(from) - (from < 4 ? hw * 0.02 : 0);
+    // The folded ones, on the little finger's side and on the thumb's.
+    for (final (a, z) in [(0, from), (to, 4)]) {
+      if (a >= z) continue;
+      // (close up to a finger that stands between them)
+      final gap = to < 4 ? 0.0 : hw * 0.02;
+      final z0 = edge(a) + (a > 0 ? gap : 0);
+      final z1 = edge(z) - (z < 4 ? gap : 0);
       _tube([
         root(z0, z1, -th * 0.2, th * 1.14),
         box(z0, z1, -th * 0.75, th * 1.8, 0.72),
         box(
-          z0 + hw * 0.12,
-          z1 - (from < 4 ? 0 : hw * 0.12),
+          z0 + (a > 0 ? 0 : hw * 0.12),
+          z1 - (z < 4 ? 0 : hw * 0.12),
           -th * 0.75,
           th * 1.45,
           0.84,
@@ -543,26 +577,37 @@ class _HandSet {
       ]);
     }
     // The straight fingers: each its stripe of the picture, or one block.
-    final each = fan > 0 || from == 3;
-    for (var n = from; n < 4; n += each ? 1 : 4 - from) {
-      final z0 = edge(n) + hw * 0.02;
-      final z1 = edge(each ? n + 1 : 4);
+    final each = fan > 0 || to - from == 1;
+    for (var n = from; n < to; n += each ? 1 : to - from) {
+      final z0 = edge(n) + (to < 4 ? 0 : hw * 0.02);
+      final z1 = edge(each ? n + 1 : to);
       final lean = fan * hw * (n - from);
       final rings = [
-        for (final (drop, thick) in const [
-          (knuckle - 0.03, 0.78),
-          (1.0, 0.72),
-          (1.12, 0.5),
-        ])
+        for (final (drop, thick, x, turn)
+            in hooked
+                ? const [
+                    (knuckle - 0.03, 0.78, 0.2, 0.0),
+                    (0.76, 0.72, 0.2, 0.0),
+                    (0.9, 0.62, -0.05, 35.0),
+                    (0.95, 0.45, -0.8, 75.0),
+                  ]
+                : const [
+                    (knuckle - 0.03, 0.78, 0.2, 0.0),
+                    (1.0, 0.72, 0.2, 0.0),
+                    (1.12, 0.5, 0.2, 0.0),
+                  ])
           () {
             final t = math.max(0.0, (drop - knuckle) / (1.12 - knuckle));
             final in_ = drop > 1.05 ? hw * 0.08 : 0.0;
+            // (the middle finger, on its own, is the longest)
+            final reach = to < 4 && drop > knuckle ? drop * 1.18 : drop;
             return box(
               z0 + lean * t + in_,
               z1 + lean * t - in_,
-              th * 0.2,
+              th * x,
               th * thick,
-              drop,
+              reach,
+              turn,
             );
           }(),
       ];
@@ -570,6 +615,16 @@ class _HandSet {
         for (final (k, i) in r.indexed) {
           final lo = 0.1 + 0.2 * n, hi = lo + (each ? 0.2 : 0.4);
           _across[i] = k < 2 ? lo : hi;
+        }
+      }
+      if (to < 4) {
+        // (between two others: the picture's plain skin, as the thumb,
+        // not the dark lines beside a finger)
+        for (final (j, r) in rings.indexed) {
+          for (final (k, i) in r.indexed) {
+            _across[i] = k == 1 || k == 2 ? 0.47 : 0.37;
+            _along[i] = 0.12 + 0.15 * j;
+          }
         }
       }
       _tube(rings);

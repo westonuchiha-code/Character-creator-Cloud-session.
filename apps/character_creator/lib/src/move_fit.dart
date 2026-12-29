@@ -361,6 +361,7 @@ class MoveFitBody {
 
   /// The outline of part [s] as last measured, in words (to check it).
   String debugPart(int s) {
+    _outline(s);
     final n = _count[s];
     final out = StringBuffer(
       '${moveFitParts[s]}: ${_of[s].length} samples, $n slices of '
@@ -408,7 +409,9 @@ class MoveFitBody {
       ..addEntries([for (final j in _joints.values) MapEntry(j, all[j]!)]);
   }
 
-  // The outlines, made again at every moment.
+  // The outlines, made again at every moment: every part's box first
+  // ([_boxOf]), then the outline of a part something may be in, once
+  // ([_outline]). Most moments nothing is near most parts.
   static const _rings = 32;
   final _lo = Float64List(_parts), _slice = Float64List(_parts);
   final _count = Int32List(_parts);
@@ -416,47 +419,56 @@ class MoveFitBody {
   final _radius = List<Float32List?>.filled(_parts, null);
   final _mid = List<Float32List?>.filled(_parts, null);
   final _box = Float64List(_parts * 6);
+  final _outlined = List<bool>.filled(_parts, false);
+
+  /// Whether part [s] has an outline: enough samples, and a joint.
+  bool _hasOutline(int s) => _axes[s] != null && _of[s].length >= 24;
+
+  void _boxOf(int s) {
+    _outlined[s] = false;
+    if (!_hasOutline(s)) return;
+    var x0 = double.infinity, y0 = double.infinity, z0 = double.infinity;
+    var x1 = -double.infinity, y1 = -double.infinity, z1 = -double.infinity;
+    for (final i in _of[s]) {
+      final x = _pos[i * 3], y = _pos[i * 3 + 1], z = _pos[i * 3 + 2];
+      if (x < x0) x0 = x;
+      if (y < y0) y0 = y;
+      if (z < z0) z0 = z;
+      if (x > x1) x1 = x;
+      if (y > y1) y1 = y;
+      if (z > z1) z1 = z;
+    }
+    _box.setAll(s * 6, [x0, y0, z0, x1, y1, z1]);
+  }
 
   void _outline(int s) {
+    if (_outlined[s]) return;
+    _outlined[s] = true;
     _count[s] = 0;
-    final axes = _axes[s];
+    if (!_hasOutline(s)) return;
+    final axes = _axes[s]!;
     final own = _of[s];
-    if (axes == null || own.length < 24) return;
     final back = Matrix4.inverted(_frames[_joints[_frameJoint[s]]!]!);
     _backs[s] = back;
     final (a, u, w) = axes;
+    final ax = a.x, ay = a.y, az = a.z;
+    final ux = u.x, uy = u.y, uz = u.z;
+    final wx = w.x, wy = w.y, wz = w.z;
     final m = back.storage;
     final local = Float32List(own.length * 3);
     var lo = double.infinity, hi = -double.infinity;
-    final box = [
-      double.infinity,
-      double.infinity,
-      double.infinity,
-      -double.infinity,
-      -double.infinity,
-      -double.infinity,
-    ];
     for (var i = 0; i < own.length; i++) {
       final o = own[i] * 3;
       final x = _pos[o], y = _pos[o + 1], z = _pos[o + 2];
-      if (x < box[0]) box[0] = x;
-      if (y < box[1]) box[1] = y;
-      if (z < box[2]) box[2] = z;
-      if (x > box[3]) box[3] = x;
-      if (y > box[4]) box[4] = y;
-      if (z > box[5]) box[5] = z;
       final lx = m[0] * x + m[4] * y + m[8] * z + m[12];
       final ly = m[1] * x + m[5] * y + m[9] * z + m[13];
       final lz = m[2] * x + m[6] * y + m[10] * z + m[14];
-      final h = lx * a.x + ly * a.y + lz * a.z;
+      final h = lx * ax + ly * ay + lz * az;
       local[i * 3] = h;
-      local[i * 3 + 1] = lx * u.x + ly * u.y + lz * u.z;
-      local[i * 3 + 2] = lx * w.x + ly * w.y + lz * w.z;
+      local[i * 3 + 1] = lx * ux + ly * uy + lz * uz;
+      local[i * 3 + 2] = lx * wx + ly * wy + lz * wz;
       if (h < lo) lo = h;
       if (h > hi) hi = h;
-    }
-    for (var k = 0; k < 6; k++) {
-      _box[s * 6 + k] = box[k];
     }
     final n = ((hi - lo) / (0.025 * size)).ceil().clamp(1, 60);
     final slice = (hi - lo) / n + 1e-9;
@@ -532,8 +544,8 @@ class MoveFitBody {
   /// Whether a sample of part [f] can be in part [t]: their boxes meet (a
   /// part of too few samples for an outline has no box: it is tried).
   bool _boxesMeet(int f, int t) {
-    if (_count[t] == 0) return false;
-    if (_count[f] == 0) return true;
+    if (!_hasOutline(t)) return false;
+    if (!_hasOutline(f)) return true;
     for (var k = 0; k < 3; k++) {
       if (_box[f * 6 + k] > _box[t * 6 + 3 + k]) return false;
       if (_box[f * 6 + 3 + k] < _box[t * 6 + k]) return false;
@@ -623,7 +635,7 @@ class MoveFitBody {
       _pos[i * 3 + 2] = w[2] * x + w[6] * y + w[10] * z + w[14];
     }
     for (var s = 0; s < _parts; s++) {
-      _outline(s);
+      _boxOf(s);
     }
     final deep = 0.01 * size;
     final out = <MoveFitHit>[];
@@ -648,6 +660,7 @@ class MoveFitBody {
                 if (_boxesMeet(f, t)) t,
             ];
             if (near.isEmpty) continue;
+            near.forEach(_outline);
             for (final i in _of[f]) {
               var most = 0.0, mostIn = -1;
               for (final t in near) {

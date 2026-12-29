@@ -36,6 +36,21 @@ const _wheels = ['front.right', 'front.left', 'rear.right', 'rear.left'];
 }
 
 void main() {
+  test('what the lift adds to a file, on every body', () {
+    for (final b in carBodies) {
+      int size(String ride) => exportCarGlb(
+        buildCarModel(_car(b.id, {'ride': ride})),
+        damage: false,
+      ).length;
+      final stock = size('stock');
+      for (final ride in ['high', 'sky']) {
+        final adds = size(ride) - stock;
+        // (Measured: 112 kB to 181 kB, the Kei 4x4 on the Sky lift.)
+        expect(adds, inInclusiveRange(1, 185000), reason: '${b.id} $ride');
+      }
+    }
+  }, timeout: const Timeout(Duration(minutes: 3)));
+
   for (final b in carBodies) {
     test('${b.id}: high on suspension of its own, in the file too', () {
       final stock = buildCarModel(_car(b.id, const {}));

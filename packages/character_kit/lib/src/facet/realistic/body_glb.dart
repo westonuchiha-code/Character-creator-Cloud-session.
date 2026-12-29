@@ -19,8 +19,10 @@ import '../attach_points.dart';
 import '../body.dart' show facetBindJoints;
 import '../cloth.dart' show legBends;
 import '../face_sets.dart';
-import '../gltf_export.dart' show FacetClip, facetBendExtras, facetFacesExtras;
+import '../gltf_export.dart'
+    show FacetClip, facetBendExtras, facetFacesExtras, gearName;
 import '../mesh.dart' show facetJoints;
+import '../move_fit_markers.dart' show bodyUseExtras, bodyUseProfile;
 import '../parts.dart' show ColorChannel, PartSlot;
 import '../spec.dart';
 import 'body_bends.dart';
@@ -28,6 +30,7 @@ import 'body_figure.dart';
 import 'face_art.dart';
 import 'body_paint.dart';
 import 'body_shape.dart';
+import 'clip_keys.dart';
 import 'low_panels.dart';
 import 'low_shoe_panels.dart';
 import 'low_top_panels.dart';
@@ -102,10 +105,14 @@ Map<String, RealisticBindJoint> realisticBind(FacetSpec s) {
 /// Where a realistic body's attach points are: the same names on the
 /// same joints as every character's ([facetAttachNames]), set on this
 /// body's own head.
+///
+/// [low]: the low-poly figure's; what its hands hold goes by the hands as
+/// they are drawn, blocks bigger than the measures of the body they are on.
 List<AttachPoint> realisticAttachPoints(
   FacetSpec s,
   RealisticSex sex, [
   int? whole,
+  Ps2Model? low,
 ]) {
   final at = facetBindJoints(s);
   final form = RForm.of(sex, whole);
@@ -130,18 +137,27 @@ List<AttachPoint> realisticAttachPoints(
   };
   return [
     for (final a in facetAttachPoints(s))
-      own[a.name] == null
-          ? a
-          : AttachPoint(
-              a.name,
-              a.joint,
-              own[a.name]!,
-              a.rotation,
-              gearScale: a.gearScale,
-              mouthBelow: a.mouthBelow,
-              // (Its painted brows, a share of its head.)
-              browAbove: a.browAbove == null ? null : s.head.height * 0.06,
-            ),
+      if (low != null && a.name.startsWith('grip_'))
+        AttachPoint(
+          a.name,
+          a.joint,
+          a.offset,
+          a.rotation,
+          gearScale: ps2HeldScale(low, s),
+        )
+      else
+        own[a.name] == null
+            ? a
+            : AttachPoint(
+                a.name,
+                a.joint,
+                own[a.name]!,
+                a.rotation,
+                gearScale: a.gearScale,
+                mouthBelow: a.mouthBelow,
+                // (Its painted brows, a share of its head.)
+                browAbove: a.browAbove == null ? null : s.head.height * 0.06,
+              ),
   ];
 }
 
@@ -164,7 +180,7 @@ const _oldHandNames = {'claw': 'cup'};
 
 // The file's extras about the low-poly figure's hands, laid out as every
 // character's (hand_export.dart), with the shapes to try named too.
-Map<String, Object?> _lowHandsExtras() => {
+Map<String, Object?> _lowHandsExtras(Map<String, String> held) => {
   'shapes': [
     for (final h in ps2HandShapes)
       if (!h.optional && !h.tryOut) h.name,
@@ -178,7 +194,8 @@ Map<String, Object?> _lowHandsExtras() => {
       if (h.tryOut) h.name,
   ],
   'oldNames': _oldHandNames,
-  'default': {'L': 'open', 'R': 'open'},
+  // (A hand that carries something: closed round it.)
+  'default': {'L': 'open', 'R': 'open', ...held},
   for (final side in const ['L', 'R'])
     side: {
       for (final h in ps2HandShapes) h.name: 'mesh_hand_${side}_${h.name}',
@@ -231,6 +248,9 @@ class RealisticBodyExport {
 /// lip-sync mouths, the named faces, every mood: [faceSets] as there),
 /// then the realistic style's own eyes, mouths and speech mouths, and
 /// the layers they are made of; `extras.faces` says which is which.
+///
+/// The keys of a move that the ones round them give back are left out
+/// (clip_keys.dart); [everyKey]: all are written as baked, to check that.
 RealisticBodyExport exportRealisticBody(
   RealisticDesign design, {
   List<FacetClip> clips = const [],
@@ -240,6 +260,7 @@ RealisticBodyExport exportRealisticBody(
   int picture = 1024,
   int fine = 2,
   RealisticPictures? pictures,
+  bool everyKey = false,
 }) {
   final body = RealisticBody.build(design);
   final s = body.spec;
@@ -274,6 +295,7 @@ RealisticBodyExport exportRealisticBody(
           stubble: design.stubble,
           face: design.face,
         );
+  final held = low == null ? const <String, String>{} : design.heldHands;
   final bind = realisticBind(s);
   final bin = RBin();
   final images = [
@@ -653,6 +675,8 @@ RealisticBodyExport exportRealisticBody(
   final hands = low?.handParts(s, sided: sided) ?? const [];
   final handOf = {for (final h in hands) h.part: h};
   var shownTriangles = 0;
+  // The skin's joints some corner follows (a bend none does has no keys).
+  final followed = <int>{};
   for (final p in [
     if (low != null) ...[
       low.part(
@@ -678,7 +702,8 @@ RealisticBodyExport exportRealisticBody(
   ]) {
     if (p.triangles == 0) continue;
     final hand = handOf[p];
-    final hidden = hand != null && hand.shape.name != 'open';
+    final hidden =
+        hand != null && hand.shape.name != (held[hand.side] ?? 'open');
     for (var i = 0; i < p.count && !hidden; i++) {
       final v = Vector3(p.pos[i * 3], p.pos[i * 3 + 1], p.pos[i * 3 + 2]);
       lo = Vector3(
@@ -699,6 +724,7 @@ RealisticBodyExport exportRealisticBody(
             weights: Float32List.fromList(p.weights),
           )
         : realisticBentSkin(p.joints, p.weights);
+    followed.addFollowed(skin.joints, skin.weights);
     meshes.add({
       'name': p.name,
       'primitives': [
@@ -885,7 +911,12 @@ RealisticBodyExport exportRealisticBody(
 
   // ---- attach points: empty nodes on the joints.
   final animated = {...nodeOf};
-  for (final a in realisticAttachPoints(s, design.sex, design.face.outline)) {
+  for (final a in realisticAttachPoints(
+    s,
+    design.sex,
+    design.face.outline,
+    low,
+  )) {
     animated[a.name] = nodes.length;
     final q = a.rotation;
     nodes.add({
@@ -906,16 +937,18 @@ RealisticBodyExport exportRealisticBody(
 
   // ---- the moves
   final animations = <Map<String, Object?>>[];
+  final keys = ClipKeys(bin, everyKey: everyKey);
   for (final c in clips) {
-    final input = bin.floats(c.times, 'SCALAR', bounds: true, target: null);
     final samplers = <Map<String, Object?>>[];
     final channels = <Map<String, Object?>>[];
-    void channel(int node, String path, List<double> v, String type) {
-      samplers.add({
-        'input': input,
-        'output': bin.floats(v, type, target: null),
-        'interpolation': 'LINEAR',
-      });
+    void channel(
+      int node,
+      String path,
+      List<double> v,
+      String type, {
+      bool exact = false,
+    }) {
+      samplers.add(keys.sampler(c.times, v, type, exact: exact));
       channels.add({
         'sampler': samplers.length - 1,
         'target': {'node': node, 'path': path},
@@ -924,9 +957,16 @@ RealisticBodyExport exportRealisticBody(
 
     channel(nodeOf['hips']!, 'translation', c.hips, 'VEC3');
     for (final j in facetJoints) {
-      channel(nodeOf[j]!, 'rotation', c.rotations[j]!, 'VEC4');
+      channel(
+        nodeOf[j]!,
+        'rotation',
+        c.rotations[j]!,
+        'VEC4',
+        exact: exactTurns.contains(j),
+      );
     }
     for (final (i, b) in legBends.indexed) {
+      if (!everyKey && !followed.contains(facetJoints.length + i)) continue;
       final q = c.rotations[facetJoints[b.child]]!;
       final v = <double>[];
       for (var k = 0; k < q.length; k += 4) {
@@ -958,6 +998,7 @@ RealisticBodyExport exportRealisticBody(
       final n = animated[e.key];
       if (n != null) channel(n, 'rotation', e.value, 'VEC4');
     }
+    keys.end();
     animations.add({
       'name': c.name,
       'samplers': samplers,
@@ -1048,9 +1089,9 @@ RealisticBodyExport exportRealisticBody(
             },
         ],
         'handStyle': 'mitten',
-        'hands': _lowHandsExtras(),
         // The marks painted on its skin, each with its place at rest.
         if (marks != null) 'skinMarks': marks.extras(),
+        'hands': _lowHandsExtras(held),
         'texture': {
           'material': 'body',
           'size': [lowPicture.width, lowPicture.size],
@@ -1070,6 +1111,24 @@ RealisticBodyExport exportRealisticBody(
         },
       },
       'body': design.sex.name,
+      // What it carries: each a .glb of its own (the Weapon Creator's), to
+      // hang on the attach node named, scaled by that node's `gearScale`.
+      if (design.emptyHanded != design)
+        'carried': {
+          for (final (slot, on, w) in [
+            ('rightHand', 'grip_R', design.rightHand),
+            ('leftArm', 'shield_L', design.leftArm),
+            ('leftHand', 'grip_L', design.leftHand),
+          ])
+            if (w != null)
+              slot: {
+                'attach': on,
+                'gear': gearName(w),
+                'type': w.type,
+                'weaponKind': w.weaponTypeOf?.kind.name,
+                'hand': ?held[on.substring(5)],
+              },
+        },
       'units': 'metres',
       'up': '+Y',
       'forward': '+Z',
@@ -1082,7 +1141,21 @@ RealisticBodyExport exportRealisticBody(
       'vertices': vertices,
       'pieces': triangles,
       'joints': facetJoints,
-      'legBends': facetBendExtras,
+      // (What the body is meant for: EXPORTS.md, Fit markers.)
+      if (bodyUseExtras(design.toJson()) case final use?)
+        'fitMarkers': {bodyUseProfile: use},
+      'legBends': {
+        ...facetBendExtras,
+        'keyed': [
+          for (final (i, b) in legBends.indexed)
+            if (followed.contains(facetJoints.length + i)) b.name,
+        ],
+        'how':
+            'At the followed joint, a child of the parent, turned that '
+            'fraction of the followed joint\'s own turn (slerp from none). '
+            'Those in keyed have keys in every clip; no skin in this file '
+            'follows the others, so they have none.',
+      },
       // The skirt's chains, what they keep out of, how a turn lifts them.
       if (skirt != null) 'cloth': skirt.extras,
       // How the skin is bound: the arms held out from straight down by

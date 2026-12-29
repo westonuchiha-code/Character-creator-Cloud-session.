@@ -112,7 +112,21 @@ class EmotionTouch {
     this.rubs = 1,
     this.backOf = false,
     this.pole,
+    this.from = 0,
+    this.by = 0,
   });
+
+  /// When the hand sets off for the spot and when it is there (seconds):
+  /// until [from] the arm does what the move says. Both 0: there all along.
+  final double from, by;
+
+  /// How far the hand is on its way at [time]: 0 the move's own arm, 1 there.
+  double on(double time) {
+    if (by <= 0 || time >= by) return 1;
+    if (time <= from) return 0;
+    final k = (time - from) / (by - from);
+    return k * k * (3 - 2 * k);
+  }
 
   /// Where the elbow goes (x out to the hand's own side, y up, z
   /// forward), if not where the spot usually has it.
@@ -146,6 +160,18 @@ class EmotionTouch {
 final emotionTouch = <String, List<EmotionTouch>>{
   for (final e in _every)
     if (e.touch.isNotEmpty) e.id: e.touch,
+  // (the hands clapped over the face, moves_drama.dart)
+  'dramaHideFace': const [
+    EmotionTouch('L', Spot.eyes, from: 0.2, by: 0.6),
+    EmotionTouch('R', Spot.eyes, from: 0.2, by: 0.6),
+  ],
+  // (the finger tips at the teeth)
+  'dramaNails': const [
+    EmotionTouch('L', Spot.eyes, lift: -0.1, from: 0.35, by: 0.8),
+    EmotionTouch('R', Spot.eyes, lift: -0.1, from: 0.35, by: 0.8),
+  ],
+  // (the walk with a thumb in the pocket, moves_goofy.dart)
+  'walkPocket': const [EmotionTouch('R', Spot.pocket, lift: -0.045)],
 };
 
 /// Moves with the hands palm to palm before the chest, as

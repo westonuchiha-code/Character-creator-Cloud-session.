@@ -16,6 +16,10 @@ enum WeaponChannel { main, second, metal, wrap, gem }
 /// drawn (weapon_zones_test.dart), so none is ever lost.
 const _customBase = 32, _customCount = 22;
 
+/// How many a design can have at all: a gun has more zones than the page
+/// has room for, so its pieces' pictures carry them ([_GunSheet.swatch]).
+const _customMost = 48;
+
 /// The key of a part in the builder's zones: a slot's name, an extra's
 /// "extras:id".
 String _partKey(WeaponSlot slot, String? extra) =>
@@ -163,6 +167,13 @@ List<(WeaponChannel, WeaponOption)> weaponMaterialOptions(WeaponPart p) {
     WeaponSlot.shaft ||
     WeaponSlot.stickTip ||
     WeaponSlot.stickCharm => _stickOwn(p),
+    WeaponSlot.gunBody ||
+    WeaponSlot.barrel ||
+    WeaponSlot.gunGrip ||
+    WeaponSlot.magazine ||
+    WeaponSlot.stock ||
+    WeaponSlot.sights ||
+    WeaponSlot.gunExtra => _gunOwn(p),
   };
   final ownId = make is _ExtraDef ? make.material : 'material';
   final out = <(WeaponChannel, WeaponOption)>[];
@@ -189,6 +200,9 @@ class _ZoneBuild {
 
 _ZoneBuild _zoneBuild(WeaponDesign d, WeaponColors c) {
   final out = _ZoneBuild();
+  final room = weaponType(d.type)?.kind == WeaponKind.gun
+      ? _customMost
+      : _customCount;
   final colours = <(WeaponZone, int)>[];
   final materials = <(WeaponZone, int)>[];
   for (final e in d.options.entries) {
@@ -216,14 +230,14 @@ _ZoneBuild _zoneBuild(WeaponDesign d, WeaponColors c) {
   colours.sort((a, b) => a.$1.toString().compareTo(b.$1.toString()));
   // (Colours kept for zones the parts worn now are not drawn in take no
   // room from those that show.)
-  if ({for (final (_, colour) in colours) colour}.length > _customCount) {
+  if ({for (final (_, colour) in colours) colour}.length > room) {
     final drawn = weaponZones(d).toSet();
     colours.removeWhere((z) => !drawn.contains(z.$1));
   }
   for (final (z, colour) in colours) {
     var at = out.custom.indexOf(colour);
     if (at < 0) {
-      if (out.custom.length >= _customCount) continue;
+      if (out.custom.length >= room) continue;
       out.custom.add(colour);
       at = out.custom.length - 1;
     }

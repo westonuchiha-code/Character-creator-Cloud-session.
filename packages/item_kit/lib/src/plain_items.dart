@@ -9,6 +9,8 @@
 library;
 
 import 'design.dart';
+import 'plain_ammo_kinds.dart';
+import 'plain_bombs.dart';
 import 'plain_keyitems.dart' show photoPictures;
 import 'plain_papers.dart' show wantedPictures;
 import 'registry.dart';
@@ -78,6 +80,8 @@ String plainRoleOf(PlainKind k) =>
       'drop': 'material',
       'material': 'material',
       'trinket': 'equip',
+      'ammo': 'use',
+      'bomb': 'use',
     }[k.family]!;
 
 /// How rare [k] might be, 1 .. 5 ([PlainKind.rarity]).
@@ -97,6 +101,8 @@ const plainFamilies = <(String, String, String)>[
   ('drop', 'Monster drops', 'Drop'),
   ('material', 'Materials & valuables', 'Material'),
   ('trinket', 'Charms & trinkets', 'Trinket'),
+  ('ammo', 'Ammunition', 'Ammo'),
+  ('bomb', 'Grenades & mines', 'Grenade or mine'),
 ];
 
 bool isPlainFamily(String family) => plainFamilies.any((f) => f.$1 == family);
@@ -676,6 +682,13 @@ const plainKinds = <PlainKind>[
       0xFFC8CDD6,
       0xFFB9BEC6,
       0xFF2D9BFF,
+    ]),
+    // (And a ring of sealant at its mouth.)
+    PlainWay('copper', 'Copper, green tip', [
+      0xFFB8683E,
+      0xFFC8703A,
+      0xFF1F8C6E,
+      0xFFC81E3A,
     ]),
   ], note: 'One round, standing'),
   // c: case, bullet, tip, links.
@@ -2821,6 +2834,8 @@ const plainKinds = <PlainKind>[
     rests: 'side',
     rarity: 2,
   ),
+  ...ammoKinds,
+  ...bombKinds,
 ];
 
 Iterable<PlainKind> plainKindsOf(String family) =>

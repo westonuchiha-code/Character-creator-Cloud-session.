@@ -64,6 +64,12 @@ class PlainPage {
   Uint32List finish(int scale) => _scaled(_p, scale);
 }
 
+/// The chests' wood grain.
+final (int, int, Uint8List) _woodGrain = () {
+  final (w, h, b) = chestTileData['grain']!;
+  return (w, h, base64Decode(b));
+}();
+
 /// [c] as [kind] at texel ([x], [y]).
 int _plainTexel(String kind, int c, int x, int y) {
   switch (kind) {
@@ -83,6 +89,11 @@ int _plainTexel(String kind, int c, int x, int y) {
       return _boardTile.texel(c, x, y, gain: 1.0);
     case 'leather':
       return _leatherTile.texel(c, x, y, gain: 0.8);
+    case 'wood':
+      // (The grain runs across.)
+      final (w, h, g) = _woodGrain;
+      final k = (g[(x % h) * w + y % w] - 128) / 128 * 0.6;
+      return k < 0 ? shade(c, 1 + k) : mix(c, 0xFFFFFFFF, k * 0.6);
     case 'gauze' || 'canvas' || 'nylon':
       final k =
           (clothAt(
@@ -133,10 +144,10 @@ class PlainArt {
     }
   }
 
-  void rect(int x, int y, int w, int h, int c, {double a = 1}) {
+  void rect(int x, int y, int w, int h, int c, {double a = 1, String? as}) {
     for (var j = y; j < y + h; j++) {
       for (var i = x; i < x + w; i++) {
-        px(i, j, c, a: a);
+        px(i, j, c, a: a, as: as);
       }
     }
   }

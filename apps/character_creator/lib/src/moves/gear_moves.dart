@@ -32,6 +32,7 @@ import 'package:engine3d/engine3d.dart';
 
 import 'moves.dart';
 import 'moves_brush.dart' show brushPaint;
+import 'moves_gun.dart' show gunHoldOf;
 import 'moves_stick.dart' show stickMoveIds;
 import 'moves_jrpg.dart';
 import 'moves_limit.dart';
@@ -180,7 +181,9 @@ const weaponClassOf = <String, WeaponClass>{
 /// move, moves_brush.dart, holds its brush as a sword is held).
 WeaponClass weaponClass(String id) =>
     weaponClassOf[id] ??
-    (brushPaint.containsKey(id) || stickMoveIds.contains(id)
+    (brushPaint.containsKey(id) ||
+            gunHoldOf(id) != null ||
+            stickMoveIds.contains(id)
         ? WeaponClass.sword
         : WeaponClass.unarmed);
 
@@ -238,7 +241,10 @@ bool gearPlays(String id, Loadout l) {
   // (a paintbrush move: with a brush in the right fist, which the moves
   // see as a sword there; offered and exported only for a brush)
   // (and a walking stick's, with one)
-  if (brushPaint.containsKey(id) || stickMoveIds.contains(id)) {
+  // (and a gun's, with one)
+  if (brushPaint.containsKey(id) ||
+      gunHoldOf(id) != null ||
+      stickMoveIds.contains(id)) {
     return l != Loadout.unarmed && l != Loadout.vape;
   }
   if (l == Loadout.unarmed) return true;

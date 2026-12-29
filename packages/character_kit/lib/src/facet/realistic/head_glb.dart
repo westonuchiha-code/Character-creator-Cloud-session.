@@ -109,6 +109,9 @@ class RBin {
   }
 
   int image(Uint8List png) => _view(png, null);
+
+  /// A clip's keys (clip_keys.dart), one view for them all.
+  int keys(Uint8List data) => _view(data, null);
 }
 
 Uint8List rPng(Uint8List rgba, int w, int h) => img.encodePng(

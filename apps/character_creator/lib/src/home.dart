@@ -1071,6 +1071,8 @@ class CreatorHomeState extends State<CreatorHome>
         await openRealistic(
           context,
           pad: inputMode == InputMode.pad ? padKind : null,
+          weapons: weapons.library,
+          thumbs: weapons.thumbs,
         );
       case 'gameui':
         await openGameUi(

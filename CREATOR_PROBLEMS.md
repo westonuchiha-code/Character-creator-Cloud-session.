@@ -183,7 +183,7 @@ yet. **Open** = nobody has fixed it. **Being fixed** = a session is on it now.
 | 12-26 | equip_fit_test: the long coat pokes through baggy trousers, skirts and tassets | Test drive, Bug check | Closed 12-27: the coat is as long as the other jackets (cbc5fcc) | |
 | 12-26 | Confused's arm jumped up to 130 cm: an angle formula copied into several files | Test drive | Fixed 20d8ae15 | One copy of the formula |
 | 12-26 | Knocked-out bodies floated or sank: one fixed lift for every size | Test drive | Fixed 3e4bc2af | |
-| 12-26 | Forearms snap 45 to 76 degrees in some moves (spacing) | Test drive | Open | |
+| 12-26 | Forearms snap 45 to 76 degrees in some moves (spacing) | Test drive | Fixed on everyday-moves | See the 12-27 line on one arm snapping |
 | 12-26 | jumpBig dips 7 cm into the floor at the crouch | Test drive | Being fixed | |
 | 12-26 | Chests, crates, bombs and marbles were not listed as items: their own kind overwrote it | Test drive | Fixed b970a267 | |
 | 12-26 | The game pack left out smoke, summon, racing and fire effects unless ticked; some equip sets came out empty | Test drive | Fixed ffd4c179 | |
@@ -255,7 +255,7 @@ yet. **Open** = nobody has fixed it. **Being fixed** = a session is on it now.
 | 12-27 | Club wave: a hand 14 mm into the body on the tallest; victoryMic, rapMic and emoAdoration put the arms into a thick vest | Old men and women | Open | A fit marker |
 | 12-27 | The mop staff's strands are drawn in the wrong order from some sides | Old men and women | Open | |
 | 12-27 | Skateboard ollie (rideOllie_b51): a shin 68 mm under the floor on the shortest | Old men and women | Open, only that body | A fit marker |
-| 12-27 | One arm snaps in a frame or two: energyHand and energyFinger on the Mini frame, throwWindup on its small and big sizes, hammer and sweep at the sliders' ends (clip_smooth_test stays red for them) | Main | Open | Smooth single thrown-out keys in one place, after the arms are spaced |
+| 12-27 | One arm snaps in a frame or two: energyHand and energyFinger on the Mini frame, throwWindup on its small and big sizes, hammer and sweep at the sliders' ends (clip_smooth_test stays red for them) | Main | Fixed on everyday-moves for every body; two moves left on the shortest build, said in the file as `armFit` | `moves/steady_arms.dart` leads the arm across the few thrown-out frames, after everything has placed it; `clip_smooth_test` looks at every arm and hand on 13 bodies and in a written .glb |
 | 12-27 | Throwing something from the roadster, a tall Kei's arm goes 40 mm through the roof (one size, one car) | Main | Open | `driver_moves_export_test` stays red for it |
 | 12-27 | Kneeling in baggy jeans on the small and middle Small frame stretches one edge of the cloth over 4 times for a frame | Main | Open, small | `cloth_moves_test` stays red for it |
 | 12-27 | A long skirt stands a little further off a seat on the heels than the limit (Small frame, seizaBow); the owner chose that pose | Main | Left as it is | `manners_moves_test` |
@@ -279,3 +279,4 @@ yet. **Open** = nobody has fixed it. **Being fixed** = a session is on it now.
 | 12-28 | `room_items.dart` had its own copy of item_kit's page writer (`straightPage`) | Exports session | Fixed 1a36e1dc on export-gaps: shared, 281 items byte for byte the same | |
 | 12-28 | An emote went out without its sprite to edit and its palette | Exports session | Fixed b3d28251 on export-gaps | The every-option effects test |
 | 12-28 | The every-option room test failed on main: it listed three dungeon pieces that have no states (push block, push crate, wall ladder) | Exports session | Fixed d948ba8d on export-gaps | Run it after each merge |
+| 12-29 | Cars on High lift and Sky lift, underneath: the drive shaft runs through the engine's sump (Kei Truck; Micro Van on High lift only), and the lift's arms run through a side exit exhaust (Kei Truck on both; Roadster, Gullwing Coupe and Retro Coupe on High lift only) | Main, the lift's own work | Left as it is for now: only seen from under the car, nothing is locked | No marker yet: the car's fit markers judge only who sits in it, so this needs a small new kind (part into part) |

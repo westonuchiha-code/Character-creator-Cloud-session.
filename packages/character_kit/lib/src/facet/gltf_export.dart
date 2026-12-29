@@ -36,9 +36,11 @@ import 'hair.dart' show HairFit;
 import 'hand_shapes.dart';
 import 'layer.dart' show torsoOutlineAt;
 import 'mesh.dart';
+import 'gear_fit_markers.dart';
 import 'move_fit_markers.dart';
 import 'parts.dart';
 import 'png_write.dart';
+import 'realistic/clip_keys.dart' show exactTurns, shortTurns;
 import 'spec.dart';
 import 'weapons.dart';
 
@@ -175,6 +177,7 @@ Uint8List exportFacetGlb(
   bool hands = true,
   List<FacetColourVariant> colourVariants = const [],
   Map<String, Quaternion> stand = const {},
+  bool floatTurns = false,
 }) => exportFacetGlbInfo(
   model,
   clips: clips,
@@ -190,6 +193,7 @@ Uint8List exportFacetGlb(
   hands: hands,
   colourVariants: colourVariants,
   stand: stand,
+  floatTurns: floatTurns,
 ).bytes;
 
 /// With [hairVariants] (name: the hair part's corners, standing, as
@@ -235,8 +239,9 @@ FacetGlbInfo exportFacetGlbInfo(
   bool hands = true,
   List<FacetColourVariant> colourVariants = const [],
   Map<String, Quaternion> stand = const {},
+  bool floatTurns = false,
 }) {
-  final b = _Buffers();
+  final b = _Buffers(floatTurns: floatTurns);
   final name = model.spec.name;
   final at = model.bindJoints;
   final nearest = model.look.nearest;
@@ -992,16 +997,27 @@ FacetGlbInfo exportFacetGlbInfo(
       if (clips.isNotEmpty)
         'clips': {for (final c in clips) c.name: _clipExtras(c)},
       ...extras,
-      // (Which clips run the body into itself: EXPORTS.md, Fit markers.)
-      if (movesFitFileExtras({
-            for (final c in clips)
-              if (c.extras['fit'] case final Map<String, Object?> f) c.name: f,
-          })
-          case final moves?)
-        'fitMarkers': {
-          ...?(extras['fitMarkers'] as Map<String, Object?>?),
-          movesFitProfile: moves,
-        },
+      // (Which clips run the body into itself, and what it carries that is
+      // not made for it: EXPORTS.md, Fit markers.)
+      if ({
+            ...?(extras['fitMarkers'] as Map<String, Object?>?),
+            movesFitProfile: ?movesFitFileExtras({
+              for (final c in clips)
+                if (c.extras['fit'] case final Map<String, Object?> f)
+                  c.name: f,
+            }),
+            bodyUseProfile: ?bodyUseExtras(design),
+            gearFitProfile: ?animeGearFit({
+              if (design?['weapons'] case final Map<String, Object?> held)
+                for (final (hand, key) in const [
+                  ('R', 'right'),
+                  ('L', 'leftHand'),
+                ])
+                  hand: WeaponDesign.fromJson(held[key]),
+            }),
+          }
+          case final Map<String, Object?> fits when fits.isNotEmpty)
+        'fitMarkers': fits,
       // (The lighting look it was shown in: EXPORTS.md, Lighting.)
       if (design?['lighting'] case final String look) 'lighting': look,
       'design': ?design,
@@ -1556,6 +1572,7 @@ Map<String, Uint8List> facePngs(
 // -------------------------------------------------------------- internals
 
 const _float = 5126, _ubyte = 5121, _ushort = 5123, _uint = 5125;
+const _short = 5122;
 const _arrayBuffer = 34962, _elementBuffer = 34963;
 
 /// glTF vertex colours are linear; the engine multiplies the baked light
@@ -1639,6 +1656,12 @@ Uint8List _pngOf(Uint32List argb, int w, int h, {bool smallest = false}) {
 }
 
 class _Buffers {
+  _Buffers({this.floatTurns = false});
+
+  /// Every joint's turns as floats (what the 16-bit ones are checked
+  /// against).
+  final bool floatTurns;
+
   final _data = BytesBuilder(copy: false);
   final views = <Map<String, Object?>>[];
   final accessors = <Map<String, Object?>>[];
@@ -1679,13 +1702,15 @@ class _Buffers {
     String type, {
     List<double>? min,
     List<double>? max,
+    bool shorts = false,
   }) {
-    final key = '$type $count $min $max ${base64.encode(bytes)}';
+    final key = '$type $shorts $count $min $max ${base64.encode(bytes)}';
     final seen = _animSeen[key];
     if (seen != null) return seen;
     final a = <String, Object?>{
       'byteOffset': _anim.length,
-      'componentType': _float,
+      'componentType': shorts ? _short : _float,
+      if (shorts) 'normalized': true,
       'count': count,
       'type': type,
       'min': ?min,
@@ -1696,6 +1721,18 @@ class _Buffers {
     accessors.add(a);
     return _animSeen[key] = accessors.length - 1;
   }
+
+  /// The keys [v] of the joint [name] (null: any other node): turns, but
+  /// for the [exactTurns], as normalized 16-bit whole numbers
+  /// ([shortTurns]), the rest as floats.
+  int animKeys(Float32List v, int count, String type, String? name) =>
+      type != 'VEC4' || floatTurns || exactTurns.contains(name)
+      ? anim(
+          v.buffer.asUint8List(v.offsetInBytes, v.lengthInBytes),
+          count,
+          type,
+        )
+      : anim(Uint8List.sublistView(shortTurns(v)), count, type, shorts: true);
 
   /// Writes the keys [anim] gathered since the last call as one view.
   void endAnim() {
@@ -1775,18 +1812,21 @@ Map<String, Object?> _animation(
 
   final samplers = <Map<String, Object?>>[];
   final channels = <Map<String, Object?>>[];
-  void channel(int node, String path, Float32List v, int w, String type) {
+  void channel(
+    int node,
+    String path,
+    Float32List v,
+    int w,
+    String type, [
+    String? joint,
+  ]) {
     final flat = constant(v, w);
     final values = flat
         ? Float32List.fromList([...v.take(w), ...v.take(w)])
         : v;
     samplers.add({
       'input': input(flat),
-      'output': b.anim(
-        values.buffer.asUint8List(values.offsetInBytes, values.lengthInBytes),
-        values.length ~/ w,
-        type,
-      ),
+      'output': b.animKeys(values, values.length ~/ w, type, joint),
     });
     channels.add({
       'sampler': samplers.length - 1,
@@ -1845,7 +1885,7 @@ Map<String, Object?> _animation(
         min: [times.first.toDouble()],
         max: [times.last.toDouble()],
       ),
-      'output': b.anim(values.buffer.asUint8List(), keep.length, type),
+      'output': b.animKeys(values, keep.length, type, null),
     });
     channels.add({
       'sampler': samplers.length - 1,
@@ -1873,7 +1913,7 @@ Map<String, Object?> _animation(
   }
   channel(nodeOf['hips']!, 'translation', c.hips, 3, 'VEC3');
   for (final j in facetJoints) {
-    channel(nodeOf[j]!, 'rotation', c.rotations[j]!, 4, 'VEC4');
+    channel(nodeOf[j]!, 'rotation', c.rotations[j]!, 4, 'VEC4', j);
   }
   for (final e in c.scales.entries) {
     channel(nodeOf[e.key]!, 'scale', e.value, 3, 'VEC3');

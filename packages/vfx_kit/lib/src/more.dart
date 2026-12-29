@@ -13,6 +13,7 @@ final moreEffectGroups = <String, List<VfxEffect>>{
   'Junkyard': junkyardEffects,
   'Magic sizes': smallSpells,
   'Weather': weatherEffects,
+  'Guns': gunEffects,
 };
 
 /// The group of the [moreEffectGroups] effect called [name], or null.
@@ -42,6 +43,7 @@ final moreTintable = {
     ...weatherEffects,
   ])
     fx.name,
+  ...gunTintable,
 };
 
 /// Those of [moreTintable] a game wants in several colours at once (a hit

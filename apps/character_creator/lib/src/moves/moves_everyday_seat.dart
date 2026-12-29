@@ -307,6 +307,89 @@ final _tableListen = BodyScore(
   },
 );
 
+/// Laughing hard on a sofa or a bench (loop): thrown back, folding over
+/// to slap the thigh, thrown back again to the other side, the other hand
+/// on the belly or in the air.
+final _benchLaugh = BodyScore(
+  s: _seated(
+    pp: [0, 6, 0.6, -10, 1.2, -8, 1.9, 16, 2.6, 14, 3.3, -9, 3.9, -7, 4.8, 6],
+    px: [0, 0, 0.8, -0.012, 2.2, 0, 3.5, 0.012, 4.8, 0],
+  ),
+  j: {
+    'spine': [
+      (0, 6, 0, 0),
+      (0.7, -8, 0, -4),
+      (1.2, -6, 0, -4),
+      (1.9, 14, 0, 0),
+      (2.6, 12, 0, 0),
+      (3.4, -8, 0, 5),
+      (3.9, -6, 0, 5),
+      (4.8, 6, 0, 0),
+    ],
+    'chest': [
+      (0, 4, 0, 0),
+      for (var i = 1; i < 16; i++)
+        (
+          i * 0.3,
+          (i < 5 || (i > 9 && i < 14) ? -5.0 : 8.0) + (i.isEven ? 3 : -3),
+          0,
+          0,
+        ),
+      (4.8, 4, 0, 0),
+    ],
+    'neck': [(0, 0, 0, 0)],
+    'head': [
+      (0, 2, 0, 0),
+      (0.7, -22, 0, -8),
+      (0.95, -14, 6, -8),
+      (1.2, -22, 8, -6),
+      (1.9, 12, 0, 0),
+      (2.2, 4, 10, 0),
+      (2.6, 12, 14, 0),
+      (3.3, -20, -10, 8),
+      (3.6, -12, -14, 8),
+      (3.9, -20, -10, 6),
+      (4.8, 2, 0, 0),
+    ],
+    ..._armsPlaced,
+  },
+);
+
+/// The hand that slaps the thigh: up beside it, down, twice over.
+HandGoal? _laughSlap(HandScene s) {
+  final up = _key(const [
+    (0, 0),
+    (0.7, 1),
+    (1.5, 1),
+    (1.8, 0),
+    (2.0, 0.6),
+    (2.2, 0),
+    (2.4, 0.6),
+    (2.6, 0),
+    (4.8, 0),
+  ], s.t);
+  final on = _onThigh(s, -1, 1, along: 0.7)!;
+  return HandGoal(
+    on.at + _v(-0.05 * up, 0.24 * up, 0.02 * up) * s.k,
+    palm: on.palm,
+    fingers: on.fingers,
+    pole: on.pole,
+    by: 1,
+  );
+}
+
+const _laughL = <_Gest>[
+  (0.0, 0.16, -0.24, 0.24, 1),
+  (0.7, 0.3, -0.08, 0.24, 1),
+  (1.2, 0.26, -0.13, 0.26, 1),
+  (1.9, 0.14, -0.26, 0.26, 1),
+  (2.6, 0.16, -0.24, 0.26, 1),
+  (3.3, 0.34, -0.04, 0.2, 1),
+  (3.6, 0.3, -0.1, 0.24, 1),
+  (3.9, 0.34, -0.05, 0.2, 1),
+  (4.8, 0.16, -0.24, 0.24, 1),
+];
+
 Everyday _seatMove(
   String id,
   String label,
@@ -376,6 +459,14 @@ final everydaySeat = <Everyday>[
     left: (s) => _onThigh(s, 1, 1, along: 0.8),
     right: (s) => _onThigh(s, -1, 1, along: 0.8),
     workAt: (0.55, 0.95, -0.3),
+  ),
+  _seatMove(
+    'benchLaugh',
+    'Laugh out loud, sitting on a sofa or a bench (loop)',
+    4.8,
+    _benchLaugh,
+    left: (s) => _gesture(s, 1, _laughL, up: 0.3),
+    right: _laughSlap,
   ),
   _seatMove(
     'tableTalk',

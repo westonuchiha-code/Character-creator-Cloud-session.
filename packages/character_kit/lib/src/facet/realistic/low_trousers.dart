@@ -12,7 +12,7 @@ final lowTrousers = <LowPart>[
     slot: PartSlot.bottom,
     label: 'Worn light jeans',
     cut: LowBottomCut(LowLegCuts.straight, rise: 0.02),
-    paint: LowBottomPaint(const LowTrousers(fade: 1, stitch: true)),
+    paint: LowBottomPaint(const LowTrousers(fade: 1, stitch: true), fine: true),
     own: const {
       ColorChannel.bottom: 0xFF9DB9D6,
       ColorChannel.bottomTrim: 0xFFD9C4A0,
@@ -33,7 +33,10 @@ final lowTrousers = <LowPart>[
     slot: PartSlot.bottom,
     label: 'Slim black jeans',
     cut: LowBottomCut(LowLegCuts.skinny, loose: false, rise: 0.01),
-    paint: LowBottomPaint(const LowTrousers(fade: 0.1, stitch: true)),
+    paint: LowBottomPaint(
+      const LowTrousers(fade: 0.1, stitch: true),
+      fine: true,
+    ),
     own: const {
       ColorChannel.bottom: 0xFF2A2A2E,
       ColorChannel.bottomTrim: 0xFF5A5A62,
@@ -128,6 +131,7 @@ final lowTrousers = <LowPart>[
         fade: 0.7,
         folds: 1,
       ),
+      fine: true,
     ),
     own: const {
       ColorChannel.bottom: 0xFF5E84AD,
@@ -160,6 +164,7 @@ final lowTrousers = <LowPart>[
         fade: 0.9,
         folds: 0.6,
       ),
+      fine: true,
     ),
     own: const {
       ColorChannel.bottom: 0xFF7394B8,
@@ -195,6 +200,7 @@ final lowTrousers = <LowPart>[
     cut: LowBottomCut(LowLegCuts.deepCuff, rise: 0.02),
     paint: LowBottomPaint(
       const LowTrousers(sewn: {LowSewn.smallRips}, fade: 1, folds: 0.4),
+      fine: true,
     ),
     own: const {
       ColorChannel.bottom: 0xFF8FB4D2,
@@ -235,6 +241,7 @@ final lowTrousers = <LowPart>[
         fade: 1,
         folds: 0.6,
       ),
+      fine: true,
     ),
     own: const {
       ColorChannel.bottom: 0xFF9DB6CB,
@@ -268,7 +275,7 @@ final lowTrousers = <LowPart>[
     slot: PartSlot.bottom,
     label: 'High-waisted wide flares',
     cut: LowBottomCut(LowLegCuts.bigFlare, loose: false, rise: 0.055),
-    paint: LowBottomPaint(const LowTrousers(fade: 0.9, folds: 0.5)),
+    paint: LowBottomPaint(const LowTrousers(fade: 0.9, folds: 0.5), fine: true),
     own: const {
       ColorChannel.bottom: 0xFF6D95C6,
       ColorChannel.bottomMetal: 0xFFC9A25A,
@@ -296,6 +303,7 @@ final lowTrousers = <LowPart>[
     cut: LowBottomCut(LowLegCuts.flare, loose: false),
     paint: LowBottomPaint(
       const LowTrousers(sewn: {LowSewn.kneeSeam}, fade: 1, folds: 0.4),
+      fine: true,
     ),
     own: const {
       ColorChannel.bottom: 0xFF92B2D6,
@@ -325,6 +333,7 @@ final lowTrousers = <LowPart>[
         fade: 0.9,
         folds: 0.4,
       ),
+      fine: true,
     ),
     own: const {
       ColorChannel.bottom: 0xFF5F87B8,
@@ -364,6 +373,7 @@ final lowTrousers = <LowPart>[
         fade: 1,
         folds: 0.5,
       ),
+      fine: true,
     ),
     own: const {
       ColorChannel.bottom: 0xFF46607C,
@@ -469,7 +479,7 @@ final lowTrousers = <LowPart>[
     slot: PartSlot.bottom,
     label: 'Faded dark bootcut',
     cut: LowBottomCut(LowLegCuts.boot, loose: false, rise: 0.026),
-    paint: LowBottomPaint(const LowTrousers(crisp: true)),
+    paint: LowBottomPaint(const LowTrousers(crisp: true), fine: true),
     own: const {
       ColorChannel.bottom: 0xFF2F4262,
       ColorChannel.bottomTrim: 0xFFD6AE72,
@@ -499,6 +509,7 @@ final lowTrousers = <LowPart>[
     cut: LowBottomCut(LowLegCuts.straight),
     paint: LowBottomPaint(
       const LowTrousers(sewn: {LowSewn.sides}, fade: 0.25, folds: 0.4),
+      fine: true,
     ),
     own: const {
       ColorChannel.bottom: 0xFF5B3220,
@@ -538,6 +549,7 @@ final lowTrousers = <LowPart>[
         fade: 0.5,
         folds: 0.6,
       ),
+      fine: true,
     ),
     own: const {
       ColorChannel.bottom: 0xFF2F5BC0,
@@ -566,6 +578,7 @@ final lowTrousers = <LowPart>[
     cut: LowBottomCut(LowLegCuts.wide, rise: 0.02),
     paint: LowBottomPaint(
       const LowTrousers(sewn: {LowSewn.rips}, fade: 1.1, folds: 0.5),
+      fine: true,
     ),
     own: const {
       ColorChannel.bottom: 0xFF93B3D2,
@@ -598,6 +611,7 @@ final lowTrousers = <LowPart>[
         fade: 1.1,
         folds: 0.4,
       ),
+      fine: true,
     ),
     own: const {
       ColorChannel.bottom: 0xFF4F86C0,
@@ -757,6 +771,7 @@ final lowTrousers = <LowPart>[
     cut: LowBottomCut(LowLegCuts.puddle),
     paint: LowBottomPaint(
       const LowTrousers(sewn: {LowSewn.thighs}, fade: 1, folds: 1, stack: 1),
+      fine: true,
     ),
     own: const {
       ColorChannel.bottom: 0xFF4E7DB4,
@@ -785,6 +800,7 @@ final lowTrousers = <LowPart>[
     cut: LowBottomCut(LowLegCuts.barrelCuff),
     paint: LowBottomPaint(
       const LowTrousers(sewn: {LowSewn.kneeDarts}, fade: 0.8, folds: 0.9),
+      fine: true,
     ),
     own: const {
       ColorChannel.bottom: 0xFF7FA0BE,
@@ -818,7 +834,10 @@ final lowTrousers = <LowPart>[
     slot: PartSlot.bottom,
     label: 'Skinny jeans',
     cut: LowBottomCut(LowLegCuts.skinny, loose: false, rise: 0.01),
-    paint: LowBottomPaint(const LowTrousers(fade: 0.25, folds: 0.2)),
+    paint: LowBottomPaint(
+      const LowTrousers(fade: 0.25, folds: 0.2),
+      fine: true,
+    ),
     own: const {
       ColorChannel.bottom: 0xFF232328,
       ColorChannel.bottomMetal: 0xFFC0C2C8,
@@ -884,6 +903,7 @@ final lowTrousers = <LowPart>[
         folds: 0.9,
         stack: 0.7,
       ),
+      fine: true,
     ),
     own: const {
       ColorChannel.bottom: 0xFF2B3D74,
@@ -910,7 +930,10 @@ final lowTrousers = <LowPart>[
     slot: PartSlot.bottom,
     label: 'Straight jeans',
     cut: LowBottomCut(LowLegCuts.straight, rise: 0.02),
-    paint: LowBottomPaint(const LowTrousers(fade: 1, folds: 0.5, stack: 0.3)),
+    paint: LowBottomPaint(
+      const LowTrousers(fade: 1, folds: 0.5, stack: 0.3),
+      fine: true,
+    ),
     own: const {
       ColorChannel.bottom: 0xFF6C94C0,
       ColorChannel.bottomMetal: 0xFFB99A60,
@@ -999,6 +1022,7 @@ final lowTrousers = <LowPart>[
         fade: 0.45,
         folds: 0.7,
       ),
+      fine: true,
     ),
     own: const {
       ColorChannel.bottom: 0xFF232C44,
@@ -1040,6 +1064,7 @@ final lowTrousers = <LowPart>[
         folds: 0.8,
         stack: 0.8,
       ),
+      fine: true,
     ),
     own: const {
       ColorChannel.bottom: 0xFF24406A,
@@ -1107,6 +1132,7 @@ final lowTrousers = <LowPart>[
         fade: 0.6,
         folds: 0.9,
       ),
+      fine: true,
     ),
     own: const {
       ColorChannel.bottom: 0xFF7088A4,
@@ -1241,6 +1267,7 @@ final lowTrousers = <LowPart>[
         fade: 0.2,
         folds: 0.2,
       ),
+      fine: true,
     ),
     own: const {
       ColorChannel.bottom: 0xFF232328,
@@ -1308,6 +1335,7 @@ final lowTrousers = <LowPart>[
     cut: LowBottomCut(LowLegCuts.skinny, loose: false),
     paint: LowBottomPaint(
       const LowTrousers(sewn: {LowSewn.shreds}, fade: 0.2, folds: 0.2),
+      fine: true,
     ),
     own: const {
       ColorChannel.bottom: 0xFF212126,
@@ -1514,6 +1542,7 @@ final lowTrousers = <LowPart>[
         fade: 0.9,
         folds: 0.6,
       ),
+      fine: true,
     ),
     own: const {
       ColorChannel.bottom: 0xFF86A8CC,

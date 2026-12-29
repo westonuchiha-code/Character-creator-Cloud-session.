@@ -8,6 +8,7 @@ import 'package:character_creator/src/moves/moves.dart';
 import 'package:character_creator/src/moves/moves_dance.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'npc_bodies.dart';
 import 'dance_body_common.dart';
 
 /// The deepest (cm) a part may go into another: what is less only shows
@@ -22,7 +23,7 @@ const _tallMost = 2.8;
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   for (final MapEntry(key: name, value: make) in danceBodies().entries) {
-    test('$name: arms and legs clear of the body in every dance', () {
+    bodyTest(name, '$name: arms and legs clear of the body in every dance', () {
       final body = DanceBody(make());
       final bad = <String>[];
       for (final m in danceMoves) {

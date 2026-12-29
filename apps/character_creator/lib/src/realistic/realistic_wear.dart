@@ -113,7 +113,7 @@ class RealisticWearCtx extends PageCtx<RealisticDesign> {
 
   @override
   Widget picture(RealisticDesign d, Framing framing) {
-    final shown = uncovered(d, slot);
+    final shown = uncovered(d, slot).emptyHanded;
     // (Its name is not in the picture.)
     final json = shown.copyWith(name: '').toJson();
     // (A picture on it by its number: they are long.)
@@ -296,7 +296,10 @@ List<PageRow> _pictureRows(RealisticWearCtx ctx, PartSlot slot) {
       : skirt
       ? LowCloths.skirts
       : LowCloths.names;
-  final now = ctx.d.pictures[key];
+  // (A finer denim kept from another pair, on one that has none: its own.)
+  final finer = !skirt && (ctx._wear.at(slot)?.hasFiner ?? false);
+  final kept = ctx.d.pictures[key];
+  final now = kept == LowCloths.finer && !finer ? null : kept;
   final on = LowCloths.isOwn(now);
   final made = ctx._wear.at(slot)!.picture ?? LowCloths.plain;
   RealisticDesign cloth(String to) => ctx.d.copyWith(
@@ -311,7 +314,11 @@ List<PageRow> _pictureRows(RealisticWearCtx ctx, PartSlot slot) {
       ChoiceRow(
         'Cloth',
         [
-          for (final e in {LowCloths.plain: 'Its own paint', ...cloths}.entries)
+          for (final e in {
+            LowCloths.plain: 'Its own paint',
+            if (finer) LowCloths.finer: LowCloths.finerName,
+            ...cloths,
+          }.entries)
             Choice(
               e.value,
               selected: e.key == (now ?? made),

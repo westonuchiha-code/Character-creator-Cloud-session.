@@ -18,6 +18,13 @@ const _most = 700;
 List<String?> _states(RoomObjectType t) =>
     t.tags.states.isEmpty ? [null] : t.tags.states;
 
+/// Whether state [s] is a moving part of [t] standing open.
+bool _opens(RoomObjectType t, String? s) =>
+    s == 'open' &&
+    t.shape().moving.values.any(
+      (m) => ((m.info['at'] as Map?)?['open'] ?? 0) != 0,
+    );
+
 /// The flags of [t] in look [look] and state [value].
 Map<String, Object?> _flags(int look, String? value) => {
   'on': value != null && PlacedObject.glows(value),
@@ -161,6 +168,24 @@ class _Box {
   }
 }
 
+/// Where [t]'s moving parts reach in look [look], at the end of their
+/// travel (lowest x, y, z, highest x, y, z).
+List<double> _swept(RoomObjectType t, int look) {
+  final moving = t.shape().moving;
+  final out = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9];
+  for (final p in _inLook(t, look)) {
+    final m = moving[p.group];
+    if (m == null) continue;
+    for (final c in _Box(p, _posed(m, 1)).corners) {
+      for (var i = 0; i < 3; i++) {
+        out[i] = math.min(out[i], c[i]);
+        out[i + 3] = math.max(out[i + 3], c[i]);
+      }
+    }
+  }
+  return out;
+}
+
 /// An exported room's nodes, by its .glb's JSON.
 class _Glb {
   _Glb(RoomDesign d) : _j = glbJson(exportRoomGlb(d));
@@ -278,12 +303,31 @@ void main() {
 
       test('light, on the ground, inside its size', () {
         final counts = <String>[];
+        // (Open, a gate stands over its lintel, a door out in front, a
+        // lid up behind: further than its size by its own travel, no more.)
+        final shut = visibleBounds(_live(t, 0, t.tags.startValue))!;
         for (var l = 0; l < lookCount(t); l++) {
           var most = 0;
           for (final s in _states(t)) {
             final why = _where(t, l, s);
             final n = _live(t, l, s);
             most = math.max(most, _triangles(n));
+            if (_opens(t, s)) {
+              final far = _swept(t, l);
+              final b = visibleBounds(n)!;
+              for (var i = 0; i < 3; i++) {
+                final low = math.min(shut[i], far[i]);
+                final high = math.max(shut[i + 3], far[i + 3]);
+                // (What sinks stops at the floor.)
+                expect(
+                  b[i],
+                  greaterThan((i == 1 ? math.max(low, 0) : low) - 0.02),
+                  reason: why,
+                );
+                expect(b[i + 3], lessThan(high + 0.02), reason: why);
+              }
+              continue;
+            }
             final b = visibleBounds(n)!;
             // (Its footprint: about its middle; a wall thing's from the
             // wall's face out.)
@@ -426,6 +470,12 @@ void main() {
         for (var l = 0; l < lookCount(t); l++) {
           for (final s in _states(t)) {
             final file = g.shown(obj, l, s, glowIn);
+            // (A gate, a door or a lid and its frame are in the file
+            // whole, uncut by each other: open_state_test.dart.)
+            if (_opens(t, 'open')) {
+              expect(file, greaterThan(0), reason: _where(t, l, s));
+              continue;
+            }
             final live = _triangles(_live(t, l, s));
             if (file != live) {
               wrong.add('${_where(t, l, s)}: $file triangles, drawn $live');
@@ -536,7 +586,7 @@ void main() {
       if (ids.contains(id)) check(s);
     }
     // (The other finishes, and every finish in each other state that
-    // shows parts of its own.)
+    // shows parts of its own or stands open.)
     for (final t in dungeonWorkings) {
       final stated = t.shape().parts.any((p) => p.inStates != null);
       for (var l = 0; l < lookCount(t); l++) {
@@ -545,6 +595,7 @@ void main() {
           if (stated)
             for (final s in t.tags.states)
               if (s != t.tags.startValue) s,
+          if (!stated && _opens(t, 'open')) 'open',
         ]) {
           final n = objectNode(
             t,

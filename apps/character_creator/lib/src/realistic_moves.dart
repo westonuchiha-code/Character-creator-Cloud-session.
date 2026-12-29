@@ -13,6 +13,9 @@ import 'package:engine3d/engine3d.dart';
 
 import 'glb_moves.dart';
 import 'moves/gear_moves.dart' show gearMove;
+import 'moves/moves_everyday.dart' show everydayFirstMove;
+import 'moves/moves_gun.dart'
+    show firstPersonOf, gunHoldOf, gunLeftShapes, isGunReload;
 import 'moves/moves.dart' show Move, moveById;
 import 'moves/moves_remix.dart' show climbIds, rigSpecs;
 import 'moves/rig.dart';
@@ -208,6 +211,33 @@ Move _unsquashed(Move m) => Move(
   floorSlack: m.floorSlack,
 );
 
+/// [rig] with [gun] in its right fist.
+Character _armed(Character rig, WeaponModel gun, RealisticBody body) {
+  rig.joints['handR']!.add(
+    Node(
+      name: 'weapon ${gun.type.id}',
+      mesh: gun.mesh,
+      position: swordGripOffset(body.spec),
+      rotation: Quaternion.axisAngle(Vector3(1, 0, 0), swordSeat),
+      scale: Vector3.all(ps2HeldScale(body.ps2!, body.spec)),
+    ),
+  );
+  // (Between the eyes: where the first-person camera is.)
+  rig.joints['head']!.add(
+    Node(name: 'eye', position: realisticEye(body.design, body.spec)),
+  );
+  return rig;
+}
+
+/// Between [d]'s eyes, from its head joint.
+Vector3 realisticEye(RealisticDesign d, FacetSpec s) =>
+    realisticAttachPoints(
+      s,
+      d.sex,
+      d.face.outline,
+    ).firstWhere((a) => a.name == 'face').offset -
+    Vector3(0, 0, 0.02);
+
 /// Move [id] baked for [rig] (a [realisticRig]) as a named animation, as
 /// every character's are (`bakeGlbClip`).
 ///
@@ -215,9 +245,32 @@ Move _unsquashed(Move m) => Move(
 /// says which it starts with (`hands`) and when it changes
 /// (`handChanges`), and is posed with the hand it closes to.
 FacetClip bakeRealisticClip(String id, Character rig) {
-  final hands = _handsIn(gearMove(moveById(id)!));
-  var on = rig;
   final body = _bodyOf[rig];
+  // (A hand that carries something stays closed round it.)
+  final held = body?.ps2 == null
+      ? const <String, String>{}
+      : body!.design.heldHands;
+  final own = _handsIn(gearMove(moveById(id)!));
+  final hands = (
+    first: {
+      ...own.first,
+      // (the left hand on a gun)
+      if (gunHoldOf(id) != null &&
+          body?.design.leftArm == null &&
+          body?.design.leftHand == null)
+        'L': gunLeftShapes(id).first.$2,
+      ...held,
+    },
+    then: [
+      for (final h in own.then)
+        if (!held.containsKey(h.hand)) h,
+      // (a reload: the left hand opens and closes on its way)
+      if (isGunReload(id) && !held.containsKey('L'))
+        for (final (at, shape) in gunLeftShapes(id).skip(1))
+          (at: at, hand: 'L', shape: shape),
+    ],
+  );
+  var on = rig;
   if (hands.first.isNotEmpty && body?.ps2 != null) {
     // (Posed with the most closed shape it takes.)
     int closed(String s) => const ['open', 'relaxed'].indexOf(s) % 3;
@@ -230,9 +283,20 @@ FacetClip bakeRealisticClip(String id, Character rig) {
       hands: shapes,
     );
   }
+  // (A gun's own move: the gun in the fist, as its file hangs it there.)
+  final gun = gunHoldOf(id) != null ? body?.design.rightHand : null;
+  if (gun != null && body!.ps2 != null) {
+    // (Kept: measuring a figure takes far longer than posing it.)
+    on = (_handed[rig] ??= {})['gun ${hands.first}'] ??= _armed(
+      realisticRig(body, hands: hands.first),
+      buildWeaponModel(gun)!,
+      body,
+    );
+  }
   return bakeGlbClip(
     id,
     on,
+    sword: gun != null,
     use: clipUse(id),
     ready: body?.ps2 == null ? null : _unsquashed,
     handShapes: body?.ps2 == null
@@ -240,7 +304,11 @@ FacetClip bakeRealisticClip(String id, Character rig) {
         : {'L': 'open', 'R': 'open', ...hands.first},
     handChanges: body?.ps2 == null ? const [] : hands.then,
     settle:
-        climbIds.contains(id) || id.startsWith('ledge') || id.startsWith('ride')
+        firstPersonOf.containsKey(id) ||
+            everydayFirstMove(id) != null ||
+            climbIds.contains(id) ||
+            id.startsWith('ledge') ||
+            id.startsWith('ride')
         ? null
         : (clip) => keptOnFloor(
             // (The low-poly body's arms are folded against the wall, lying

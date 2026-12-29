@@ -19,6 +19,9 @@ import 'moves/gear_state.dart';
 export 'moves/gear_moves.dart' show Loadout, designLoadout, loadoutOf;
 import 'moves/moves.dart';
 import 'moves/moves_stick.dart' show stickDown, stickMoveIds;
+import 'gun_clips.dart';
+import 'moves/moves_gun.dart'
+    show firstPersonOf, gunHolds, gunPlays, gunSolved, isGunReload;
 import 'moves/moves_brush.dart'
     show brushMoveIds, brushPaint, brushPlays, brushSolved;
 import 'moves/moves_jrpg.dart' show jrpgLimit;
@@ -33,8 +36,9 @@ import 'moves/moves_emotion.dart'
         photoTwin,
         photoWall;
 import 'moves/moves_energy.dart' show energyUse;
+import 'moves/fists.dart';
 import 'moves/moves_everyday.dart'
-    show everydayAll, everydayExtras, everydayHandShapes;
+    show everydayAll, everydayExtras, everydayFirstMove, everydayHandShapes;
 import 'moves/moves_manners.dart' show mannerIds;
 import 'moves/moves_limit.dart' show limitEvents;
 import 'moves/moves_more.dart' show jumpTimings;
@@ -52,6 +56,7 @@ import 'moves/moves_remix.dart'
         rigSpecs;
 import 'moves/moves_vape.dart' show cuePoint, vapeEvents, vapeTiming;
 import 'moves/rig.dart';
+import 'moves/steady_arms.dart' show armJumpFit;
 import 'pose_export.dart';
 
 /// Keys per second in the baked clips.
@@ -87,6 +92,26 @@ final Map<String, ClipUse> gameClips = {
   'swordCut': _b('attack'),
   'punch': _b('attack'),
   'kick': _b('attack'),
+  // (moves_kicks.dart)
+  'kickSnap': _b('attack'),
+  'kickFront': _b('attack'),
+  'kickHighRound': _b('attack'),
+  'kickSpinBack': _b('attack'),
+  'kickSpinHigh': _b('attack'),
+  'kickSideDouble': _b('attack'),
+  'kickLowFlurry': _b('attack'),
+  'kickJump': _b('attack'),
+  'kickKungFu': _b('attack'),
+  'kickHandstand': _b('attack'),
+  'kickPunt': _b('attack'),
+  // (moves_boxing.dart)
+  'boxBounce': _b('idle'),
+  'boxShuffle': _b('idle'),
+  'boxJab': _b('attack'),
+  'boxHook': _b('attack'),
+  'boxDuck': _b('dodge'),
+  'boxKnees': _b('attack'),
+  'boxCover': _b('guard'),
   'castMagic': _b('magic'),
   'defendMagic': _b('magic'),
   'heal': _b('magic'),
@@ -109,6 +134,8 @@ final Map<String, ClipUse> gameClips = {
   'vapePuffSky': _b('idle'),
   // (paintbrush moves: a brush's export only; moves_brush.dart)
   for (final id in brushMoveIds) id: _b('paint'),
+  // (with a gun in the hand only: moves_gun.dart)
+  for (final id in gunHolds.keys) id: _b('gun'),
   'throwItem': _b('item'),
   'useItem': _b('item'),
   'hit': _b('damage'),
@@ -152,6 +179,45 @@ final Map<String, ClipUse> gameClips = {
   // ---- older people (moves_elder.dart)
   'elderIdle': _f('idle'),
   'elderWalk': _f('locomotion'),
+  // ---- goofy walks (moves_goofy.dart)
+  'walkLoose': _f('locomotion'),
+  'walkHeadBack': _f('locomotion'),
+  'walkStomp': _f('locomotion'),
+  'walkCool': _f('locomotion'),
+  'walkPunch': _f('locomotion'),
+  'walkBouncy': _f('locomotion'),
+  'walkFling': _f('locomotion'),
+  'walkPocket': _f('locomotion'),
+  // ---- falls (moves_falls.dart)
+  'fallBackSplash': _f('fall'),
+  'fallKneesHands': _f('fall'),
+  'fallBuckle': _f('fall'),
+  'fallDiveOver': _f('fall'),
+  'fallCurlUp': _f('fall'),
+  'fallWornOut': _f('fall'),
+  'fallTripReach': _f('fall'),
+  'fallBellySlide': _f('fall'),
+  'fallFaceFirst': _f('fall'),
+  'fallSlipGetUp': _f('fall'),
+  'fallSlipFeetUp': _f('fall'),
+  'fallCollapse': _f('fall'),
+  'fallDespair': _f('fall'),
+  'fallThrownBack': _f('fall'),
+  'offBalance': _f('fall'),
+  'skyDive': _f('fall'),
+  // ---- celebration jumps (moves_cheers.dart)
+  'cheerWideJump': _f('cheer'),
+  'cheerWaveHop': _f('cheer'),
+  'cheerClaspHop': _f('cheer'),
+  'cheerHeelJump': _f('cheer'),
+  'cheerFists': _f('cheer'),
+  'cheerOneArm': _f('cheer'),
+  'cheerFloatHop': _f('cheer'),
+  'cheerFlip': _f('cheer'),
+  'cheerPrance': _f('cheer'),
+  'cheerBunnyHop': _f('cheer'),
+  'cheerBigLeap': _f('cheer'),
+  'cheerTwirl': _f('cheer'),
   // (with a walking stick in the hand only: moves_stick.dart)
   'stickLean': _f('idle'),
   'stickWalk': _f('locomotion'),
@@ -186,6 +252,55 @@ final Map<String, ClipUse> gameClips = {
   'bowSmall': _f('gesture'),
   'bow': _f('gesture'),
   'bowDeep': _f('gesture'),
+  // (moves_gestures.dart)
+  'gestThumbsUp': _f('gesture'),
+  'gestConfetti': _f('gesture'),
+  'gestHipSwing': _f('gesture'),
+  'gestSalute': _f('gesture'),
+  'gestPerfect': _f('gesture'),
+  'gestShyFingers': _f('gesture'),
+  'gestBeckon': _f('gesture'),
+  'gestWatching': _f('gesture'),
+  'gestShoulderRoll': _f('gesture'),
+  'gestPalmTap': _f('gesture'),
+  'gestSnapStick': _f('gesture'),
+  'gestThroat': _f('gesture'),
+  'gestFistChin': _f('gesture'),
+  // (moves_swagger.dart)
+  'swagHighStep': _f('gesture'),
+  'swagCollar': _f('gesture'),
+  'swagShades': _f('gesture'),
+  'swagTense': _f('gesture'),
+  'swagFistPoint': _f('gesture'),
+  'swagArmChop': _f('gesture'),
+  'swagHopOut': _f('gesture'),
+  'swagFoldAway': _f('gesture'),
+  'swagArmsUp': _f('gesture'),
+  // (moves_drama.dart)
+  'dramaHideFace': _f('gesture'),
+  'dramaHips': _f('gesture'),
+  'dramaHandPlay': _f('gesture'),
+  'dramaFinger': _f('gesture'),
+  'dramaHairBounce': _f('gesture'),
+  'dramaLaugh': _f('gesture'),
+  'dramaScream': _f('gesture'),
+  'dramaCartwheel': _f('gesture'),
+  'dramaSplits': _f('gesture'),
+  'dramaNails': _f('gesture'),
+  'dramaWhat': _f('gesture'),
+  'dramaPhone': _f('gesture'),
+  'dramaHairFlick': _f('gesture'),
+  'dramaHairToss': _f('gesture'),
+  'dramaComeHere': _f('gesture'),
+  'dramaPresent': _f('gesture'),
+  // (moves_party.dart)
+  'partyStomp': _f('gesture'),
+  'partyCheer': _f('gesture'),
+  'partySharp': _f('gesture'),
+  'partyHeadHands': _f('gesture'),
+  'partyWide': _f('gesture'),
+  'partyStageSing': _f('gesture'),
+  'partyCrawl': _f('gesture'),
   for (final id in mannerIds) id: _f('manners'),
   // ---- a body pose for every mood (moves_emotion.dart)
   for (final m in emotionPoses) m.id: _f('emotion'),
@@ -235,17 +350,24 @@ String clipName(String moveId, [Loadout? loadout]) =>
 /// What [id] is for: the game set's own entry; a model pose's mirrored
 /// twin (only in the "all moves" file) is a pose like the one it mirrors.
 ClipUse? clipUse(String id) =>
-    gameClips[id] ?? (photoMirrorIds.contains(id) ? _f('pose') : null);
+    gameClips[id] ??
+    (photoMirrorIds.contains(id)
+        ? _f('pose')
+        : firstPersonOf.containsKey(id) || everydayFirstMove(id) != null
+        ? _b('firstPerson')
+        : null);
 
 /// The move ids an export carries ([all]: every human move, dances too);
 /// vape magic only for a vape wand's [loadout]; the paintbrush moves only
 /// with a brush in the right hand ([brush]: its size class), those for
-/// its size; the walking stick's only with one there ([stick]).
+/// its size; the walking stick's only with one there ([stick]), a gun's
+/// with that [gun].
 List<String> glbMoveIds({
   bool all = false,
   Loadout? loadout,
   BrushSize? brush,
   bool stick = false,
+  GunInfo? gun,
 }) => [
   for (final id in [
     ...gameClips.keys.where((id) => moveById(id) != null),
@@ -255,6 +377,7 @@ List<String> glbMoveIds({
   ])
     if ((!vapeTiming.containsKey(id) || loadout == Loadout.vape) &&
         (!brushPaint.containsKey(id) || brushPlays(id, brush)) &&
+        (!gunHolds.containsKey(id) || gunPlays(id, gun)) &&
         (stick || !stickMoveIds.contains(id)))
       id,
 ];
@@ -447,6 +570,8 @@ FacetClip bakeGlbClip(
     loadout ?? loadoutOf(sword: sword, shield: shield),
     brushSolved[built],
   );
+  // (a gun's move: where the gun points, key by key)
+  final gun = GunTrack.of(id, rig, times, gunSolved[built]);
   for (var k = 0; k < n; k++) {
     restPose(rig);
     // (A looping clip wraps to its start at its end: stop just short.)
@@ -489,6 +614,7 @@ FacetClip bakeGlbClip(
     hips.setAll(k * 3, [h.x, h.y, h.z]);
     energy?.sample(k, times[k]);
     paint?.sample(k, times[k]);
+    gun?.sample(k, times[k]);
     if (rootKind != null || handsAt != null) {
       rig.root.visit(Matrix4.identity(), (nd, w) {
         if (nd.name == 'footL' || nd.name == 'footR') {
@@ -511,7 +637,9 @@ FacetClip bakeGlbClip(
   final events =
       energy?.events ??
       paint?.events ??
+      gun?.events ??
       vapeEvents(m.id) ??
+      blowEvents(id) ??
       limitEvents(id, loadout ?? loadoutOf(sword: sword, shield: shield));
   // How it fits this body (EXPORTS.md, Fit markers: `fitMarkers.moves`):
   // measured on the stage's own skins, against the base bodies.
@@ -549,6 +677,9 @@ FacetClip bakeGlbClip(
       // A paintbrush move's clip (EXPORTS.md "Paintbrush moves"): the
       // marks it paints, where the tip is, whether it fits.
       if (paint != null) 'paint': paint.extras,
+      // A gun's move (EXPORTS.md "Gun moves"): its shots, how the gun's
+      // own parts move in it, whether it fits.
+      if (gun != null) 'gun': gun.extras,
       'moveId': id,
       'label': m.label,
       'loop': m.loop,
@@ -600,6 +731,9 @@ FacetClip bakeGlbClip(
         ...everydayHandShapes(id),
         // (the left fist on a staff brush's second grip)
         if (paint != null && paint.two) 'L': HandShape.fist.name,
+        // (and on a gun)
+        if (gun != null && gun.leftOn && !isGunReload(id))
+          'L': HandShape.fist.name,
       },
       // (A hand that opens or closes on the way: when, and to what.)
       if (handChanges.isNotEmpty)
@@ -658,6 +792,8 @@ FacetClip bakeGlbClip(
       // Everyday life: the furniture the move is played at and what the
       // hands hold (EXPORTS.md "Everyday moves").
       ...?everydayExtras(id, rig),
+      // An arm that still jumps on this body (EXPORTS.md `armFit`).
+      'armFit': ?armJumpFit(id, rig),
       if (rootKind == 'ledge') ...{
         'rootOffset': [_r(hips[(n - 1) * 3]), _r(hips[(n - 1) * 3 + 2])],
         'rootRise': _r(hips[(n - 1) * 3 + 1] - rig.hipsY),
@@ -744,7 +880,12 @@ Map<String, String> loadoutHands(Loadout l) => {
 /// [hands] for move [id]: a hand that holds one of its props a fist. (A
 /// shape's old name comes out as what it is now: [HandShape.named].)
 Map<String, String> clipHands(String id, Map<String, String> hands) => {
-  for (final e in hands.entries) e.key: HandShape.named(e.value).name,
+  for (final e in hands.entries)
+    e.key: switch (HandShape.named(e.value)) {
+      HandShape.open || HandShape.relaxed when moveHand(id, e.key) != null =>
+        moveHand(id, e.key)!,
+      final shape => shape.name,
+    },
   for (final p in clipProps(id) ?? const <Map<String, Object?>>[])
     (p['hand'] == 'left' ? 'L' : 'R'): HandShape.named(
       (p['handShape'] as String?) ?? 'fist',
@@ -811,6 +952,7 @@ List<FacetClip> glbClips(
   // (A brush in the right hand: the brush moves for its size.)
   final brush = rightHand == null ? null : brushOfMesh(rightHand.mesh)?.size;
   final stick = rightHand != null && stickOfMesh(rightHand.mesh) != null;
+  final gun = rightHand == null ? null : gunOfMesh(rightHand.mesh);
   // (The character's own clips use the hands it is built with.)
   final own = {'L': model.handL.name, 'R': model.handR.name};
   // (Other loadouts are posed on the figure with nothing in its hands:
@@ -823,6 +965,7 @@ List<FacetClip> glbClips(
       loadout: l,
       brush: brush,
       stick: stick,
+      gun: gun,
     )) ...[
       () => bakeGlbClip(
         id,
@@ -894,6 +1037,7 @@ bool hasLoadoutVariant(String id, Loadout l) =>
     weaponClass(id) != WeaponClass.unarmed &&
     !vapeTiming.containsKey(id) &&
     !brushPaint.containsKey(id) &&
+    !gunHolds.containsKey(id) &&
     !stickMoveIds.contains(id) &&
     gearSafe(id, l);
 
@@ -906,6 +1050,7 @@ Map<String, Object?> glbClipSet({
   bool allLoadouts = false,
   BrushSize? brush,
   List<double>? stick,
+  GunInfo? gun,
 }) => {
   'clipSet': {
     'set': all ? 'all' : 'game',
@@ -933,6 +1078,8 @@ Map<String, Object?> glbClipSet({
     // The paintbrush clips, with a brush in the right hand
     // (brush_clips.dart).
     if (brush != null) 'paint': brushClipSet(brush),
+    // A gun's clips, with one in the right hand (gun_clips.dart).
+    if (gun != null) 'gun': gunClipSet(gun),
     // The walking stick's clips, with one in the right hand: the stick
     // stands on the floor from the start of the walk to `down` of its
     // cycle (and all through the lean). `scale`: the stick cut to this
@@ -968,6 +1115,7 @@ Map<String, Object?> glbClipSet({
         loadout: loadout ?? loadoutOf(sword: sword, shield: shield),
         brush: brush,
         stick: stick != null,
+        gun: gun,
       ),
       loadout ?? loadoutOf(sword: sword, shield: shield),
     ),

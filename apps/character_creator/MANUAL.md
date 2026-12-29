@@ -63,7 +63,7 @@ All creators are inside the one app. Open them from the Start menu.
 |---|---|---|---|
 | Character Creator | People: body, face, hair, clothes, jewels, prints, gear | `character` | `.glb` with moves, `.png`, portraits |
 | Character Creator (non-anime) | People as a console of the early 2000s drew them: a low-poly man or woman, dressed, block hands to swap, one small painted picture; body sliders | `character` (model `realistic`) | `.glb` with moves |
-| Weapon Creator | Swords, shields and vape wands, built from parts | `weapon` | `.glb`, inventory icon |
+| Weapon Creator | Swords, shields, vape wands, brushes and guns, built from parts | `weapon` | `.glb`, inventory icon |
 | Ride Creator | Skateboards | `ride` | `.glb` |
 | Vehicle Creator | Karts, cars, monster trucks and boats (toy-like, mix and match) | `vehicle` | `.glb` + `.vehicle.json` |
 | Car Creator | Detailed road cars (nine bodies) with tuning parts | `car` | `.glb` |
@@ -316,7 +316,11 @@ The **Origins** page is where you begin.
 ### Body
 
 - **Type**: the body type: **Small frame**, **Large frame** or **Mini
-  frame** (a short body type), plus the skin rows.
+  frame** (a short body type), plus the skin rows. The Mini frame, and a
+  body with Height and Legs both at their far end, are for background
+  characters (children, goblins): not every move, garment, spell or vehicle
+  works on them. A note by the sliders says so, and so does the exported
+  file; nothing is locked.
 - **Shape**: five proportions in percent: **Height, Head, Legs,
   Shoulders, Build**. Under "Part by part" are thirteen finer sliders, neck
   down to feet (-10 to +10; 0 is the body type's own). Three of them shape
@@ -602,7 +606,7 @@ the top.
 
 One page: **Weapons**. What the character carries in the preview:
 
-- **Right hand**: a sword or a vape wand.
+- **Right hand**: a sword, a gun or a vape wand.
 - **Left arm**: a shield, **or** **Left hand**: a second sword (never both).
 - Each has a colours row for the built-in designs.
 - Pick from the built-ins, your Weapon Creator saves, or **From the Asset
@@ -645,10 +649,25 @@ character: they only change how it is shown.*
   (bar and rest, work, shops, with
   things), Japanese manners, Older people (a stooped
   stand and a slow, short-stepped walk: any character can play them),
+  Short dances (thirteen little loops), Celebration jumps (twelve, from
+  small happy hops to a front flip), Kicks (eleven, from a quick snap to a
+  flying kick and one from a handstand), Boxing (seven: bouncing, jabs, a
+  hook, a duck, knees, covering up), Gestures (thirteen: thumbs up, a
+  salute, come here, watching you...; the hands take the right shape by
+  themselves), Swagger (nine for showing off: high steps, tugging the
+  collar, whipping off the shades, a fist out ahead, a deadpan hop...),
+  Drama (sixteen: hiding the face, a villain's laugh, screaming at the
+  sky, the middle finger, a cartwheel, a leap into the splits, biting the
+  nails, shouting at a phone...), Party and stage (seven: stomping,
+  cheering, sharp arms, singing with the mic held out to the crowd...),
+  Falls (sixteen ways to go down, off balance, sky diving),
+  Goofy walks (eight ways to walk: long and loose, head back, big
+  lunges, too cool, high knees and punches, bouncy, flinging the arms, and a slow one with
+  a thumb in the pocket),
   the JRPG battle
   groups (idle, attack and magic, enter and flee, damage, knocked back, guard
   and dodge, summon, confused, status, victory), JRPG down, JRPG limit
-  breaks, Vape puffs (with a vape wand), Paintbrush (with a paintbrush),
+  breaks, Vape puffs (with a vape wand), Paintbrush (with a paintbrush), Gun (with a gun),
   Energy, JRPG world, the JRPG field
   groups (turn; step, strafe and push;
   jump back and fall; sit and get up; items; ladder and ledge; door and hand
@@ -702,7 +721,8 @@ character: they only change how it is shown.*
   map held in both hands (loop), type standing at a console (loop), look
   through binoculars (loop), carry a box (stand with it, walk with it,
   put it down, pick it up), pet an animal at knee height, throw with a
-  pull first.
+  pull first, pull the pin and throw a grenade, put a mine down and arm
+  it (the things themselves: Items, Grenades & mines).
   *Standing about* (all loops, for people waiting in a street): stand
   easy with the weight going from one leg to the other, arms crossed,
   hands on the hips, hands behind the back, check a wristwatch, tap a
@@ -725,7 +745,8 @@ character: they only change how it is shown.*
   the other groups.)
   *Sitting and talking*: sit down on a bench (starts standing with the
   bench behind, like the stool and the sofa), sit there (loop), talk and
-  listen on the bench (loops, turned to someone beside), talk and listen
+  listen on the bench (loops, turned to someone beside), laugh out loud
+  (loop, slapping the thigh), talk and listen
   at a table (loops, the fore arms on it: the table is drawn in close, and
   the exported file says where it stands while sitting down), get up. Every seated loop has
   the same hips and feet, so they cross-fade into one another.
@@ -899,8 +920,8 @@ beside it changing as you paint.
 
 Makes weapons from parts. Any blade fits any guard, grip and pommel.
 
-**Type** (first category): **Blades, Shields, Wands** (vape wands) **or
-Brushes** (paintbrushes).
+**Type** (first category): **Blades, Shields, Wands** (vape wands),
+**Brushes** (paintbrushes), **Walking sticks** or **Guns**.
 Picking a type starts from its first ready-made design. Ready-made ones are
 in **Load sword or shield** (Start menu, page 1).
 
@@ -1026,6 +1047,95 @@ Then one category per part:
   - Review sheets: `flutter test tool/paintbrush_sheet_test.dart` and
     `tool/brush_moves_sheet_test.dart`.
 
+- **Gun:** Body, Barrel, Grip, Magazine, Stock, Sights, Extra. Any part
+  fits any other. They are drawn to match the characters (chunky, few
+  faces, everything else painted): panel lines, screws and worn edges are
+  in the picture. None is a copy of a real gun.
+  - **Five ready-made guns**, each with four colourways: **Pistol** (Tea
+    house, Night bus, Melon, Grape chrome), **Revolver** (Pine, Tea house,
+    Grape chrome, Soda stand), **Small machine gun** (Concrete, Melon,
+    Night bus, Grape chrome), **Pump shotgun** (Soda stand, Pine, Night
+    bus, Tea house) and **Sci-fi rifle** (Harbour lights, Grape chrome,
+    Concrete, Melon).
+  - **Body**: Slide, Revolver, Box, Long gun, Sci-fi hull. **Barrel**:
+    Short, Long, ribbed, Vented, With a pump, Spinning (six barrels that
+    turn as it fires), Silencer (a thin mist, no flash), Flared, Fan of
+    four (spread like fingers, all fired at once), Four together (two over
+    two, all at once), Popgun (painted wood and a cork), Beast's head (the
+    barrel out between its teeth), Holed shroud, Coils (a lit rod through
+    rings), Glowing prongs (two lit blades), Heavy, lit windows, Rocket
+    tube, Four rockets in a box (all fired at once, put in
+    again as one clip), Two side by side, Long and thin with
+    a muzzle brake, Heavy with cooling ribs (and a carrying handle; with a
+    belt and two legs, a heavy machine gun). **Grip**: Wood panels,
+    Rubber, Stubby, Moulded, Curled, inlaid (a round butt, a flower let
+    into the wood), Knuckle rings. **Magazine**: In the grip, Curved, Drum,
+    Side drum (its rounds fanned out on its face), Glowing cell, Belt from
+    a box (it keeps firing), Sliding bar (rounds in a bar right across the
+    gun), Vape cartridge, Jar of energy balls, None. **Stock**: None, Wire, Solid, Block, Hooked butt, Cut-out
+    frame, Thumbhole (joined to the grip's foot), Tube over the
+    shoulder, Wound coil and pipes (thick wire round a rod, a lit pipe on
+    each side). **Sights**: Post, Round sight, Scope, Long
+    scope, None. **Extra**: None,
+    Torch, Front handle (for the other hand), Dice (a pair hanging from
+    it), Two legs (to rest it on), Blade under the barrel.
+  - A **Vape cartridge** makes any gun an energy gun: all 18 shapes the
+    vapes have (skull, heart, flask, bulb...), in their 12 glasses, as full
+    as you like, with what is in it (liquid, a glowing filament, beads, a
+    flower, bubbles) and its surface. It lies in a pistol's chamber, in a
+    revolver's window or stands under a long gun, and comes out to reload.
+    The Coils and Glowing prongs shoot energy too.
+  - A **Jar of energy balls** makes any gun an energy gun too: a glass jar
+    stands on a pipe at its left side and lit balls roll down into the
+    gun. Pick its glass and how full it is; the whole jar comes off to
+    reload.
+  - A **Rocket tube** makes any gun a rocket launcher (add the Tube over the
+    shoulder for the whole look). The rocket sits in its mouth, leaves when
+    it is fired, and the reload stands the launcher up and puts another in.
+  - **Two side by side** are shotgun barrels that tip open at the front of any
+    body: the empty hulls fall out, two shells go in together, and they snap
+    shut.
+  - **They go together as a real gun does**, whatever you pick. A pistol's
+    barrel runs inside its slide and shows when the slide goes back; a
+    bigger barrel stands on the frame, with a short slide working behind
+    it. Rounds from the side go into a chamber that stays still. A
+    revolver's cylinder is its magazine: a bar, a drum or another magazine
+    takes its place (a belt feeds it). A long gun without a pump has a
+    bolt with a knob on its left side.
+  - It is held in the **trigger hand**: a fist with the first finger along
+    the trigger. Every character has that hand, anime or not.
+  - The exported gun comes apart: the trigger, hammer, slide, bolt, pump,
+    cylinder and magazine it has are pieces a game can move, and the file
+    says how far each goes. It also says where the shots leave, where the
+    empty shells come out, where the other hand holds a long gun, and
+    which muzzle flashes, shot trails and shells of the effects suit it.
+    EXPORTS.md, "Gun".
+  - It also carries a whole **shot**, ready to play: the flash, smoke,
+    trail and hit, when the slide, bolt, pump, hammer or cylinder moves,
+    the empty case thrown out, the kick, and electric, fire and poison
+    rounds to use instead. A gun made of other parts has its own shot.
+  - A character holding a gun gets the **Gun** moves (Moves and poses):
+    ready, aim, one shot, trigger held (the small machine gun, or any gun
+    that keeps firing) and empty, a click. Both hands hold it, the left
+    one works a pump, and each gun kicks as its own parts make it. The guns are
+    made for the realistic bodies: on an anime character the Gear page
+    and the exported file mark them as not compatible, and they still
+    work. EXPORTS.md, "Gun moves".
+  - It gets the **reload** its gun is loaded by, too: a magazine or a cell
+    out and a new one in from the belt, then the slide or bolt drawn; a
+    revolver opened, its cases tipped out and a speed loader pushed in; a
+    pump gun loaded one shell after another (start, one shell as often as
+    wanted, end) and pumped. Change a gun's parts and it reloads as those
+    parts do.
+  - **First person**: export a realistic character with a gun in the
+    right hand and a file `<name> - first person.glb` is written beside
+    it: its own arms and sleeves, a camera at its eyes, and the gun held,
+    aimed, fired, clicked empty and reloaded as seen through them.
+    EXPORTS.md, "First person". It also has both hands
+    throwing a grenade and putting a mine down (the gun away meanwhile).
+  - Review sheets: `flutter test tool/gun_sheet_test.dart
+    --dart-define=OUT=<dir>`.
+
 Each part has up to three pages:
 
 - **Style**: which part, and its style choices.
@@ -1042,7 +1152,8 @@ switches the turntable spin on or off.
 Saving: Asset Locker Presets (kind `weapon`). Exports: `.glb`, `.png`, and
 **Make inventory icon** (a small menu picture, to the Locker's Pictures).
 
-The character carries weapons from its **Gear** page.
+The character carries weapons from its **Gear** page, the Character
+Creator's and the non-anime one's alike.
 
 ---
 
@@ -1228,7 +1339,10 @@ Categories and pages:
   Waves, Sunset bands (five bands graded from one colour to the other),
   Swoosh two-tone and V front. Each is measured from the body's own
   lines, so all fit all nine bodies, and a pattern and a livery can be
-  worn together (the livery on top). Also on Colours:
+  worn together (the livery on top; a show paint job is painted over the
+  whole car and may hide the pattern or the second colour, and the page
+  says so). Also on
+  Colours:
   **Window
   tint**: Stock, or any of the suite's clear colours (the same list as
   glasses lenses and weapon parts). It tints all the window glass; lamp
@@ -1603,11 +1717,17 @@ Categories and pages:
   **washer_jet** and **washer_splash**, and a third, **washer_drops**, is
   the water lying on the glass for the wipers to clear. They take damage too: the wipers
   bend with the windscreen, the nozzles with the bonnet.
-- **Feelings**: pick a feeling, a status effect or a battle move and the car plays it on
+- **Feelings**: pick a feeling, a status effect, a battle move or a stunt and the car plays it on
   the preview, over and over, with its effects (None stops it; leaving
   the page does too). A car saved as a .glb can act out 107 feelings and status
   effects (happy, angry, asleep, poisoned, healing...) and 24 moves for a
-  turn-based battle (attacks, casting, items, winning...) with its own parts:
+  turn-based battle (attacks, casting, items, winning...) with its own parts,
+  and two driving stunts. **Spin wheelstand**: round in a tight spin with its
+  tail out, then up on its back wheels and round in a wide arc. **Swing
+  wheelstand**: it slides wide and never slows, and the speed of the spin throws
+  its nose up in mid-swing. The tyres smoke and leave their marks. Each car goes up until its tail (its bumper, its exhaust,
+  a tow hitch) is just off the road: about 28 degrees on the tall ones, about
+  13 on the lowest; **raised** it goes higher. In all of them
   it hops and leans on its springs, winks its pop-up lamps, flaps its
   doors, wipes its windscreen. A blush is its fog lamps glowing pink, so
   give it fog lamps. They are clips in the file for a game to play. Save menu, **Feelings in
@@ -1995,7 +2115,8 @@ Makes small game items that a game needs many versions of.
 
 Pick the **Family** on the first page. Ready now: **Potions & drinks, Keys,
 Coins, Gems, Books, Boxes, Spiky balls, Orbs, Mushrooms, Desk toys, Chests,
-Healing & cures, Repairs & supplies, Key items, Scrap, Monster drops, Materials & valuables, Charms & trinkets.**
+Healing & cures, Repairs & supplies, Key items, Scrap, Monster drops, Materials & valuables, Charms & trinkets,
+Ammunition.**
 Coming later (shown as a note): Accessories, Food, Bags.
 
 Each family has its own categories:
@@ -2096,6 +2217,21 @@ Each family has its own categories:
     or weapons): Ring, Amulet, Lucky dice, Badge, Wristband, Power chip
     (also clear), Sticker, Dog tags. One shape each, many colourways; each
     exports where it might be worn.
+  - **Ammunition** (for the Weapon Creator's guns): the pistol's, the
+    revolver's and the machine gun's round, each one's spent case (and the
+    rifle's and the shotgun's), a bare lead bullet, buckshot; the pistol
+    and machine gun magazines, the energy cell and the speed loader, each
+    full and empty; a holder of six shells; card boxes of rounds and of
+    shells, a metal case, a plastic case and a plank crate, each shut and
+    open; piles of brass, shells, bullets and live rounds. Each tells a
+    game which gun it fits, how many rounds it holds and which model it
+    swaps with.
+  - **Grenades & mines:** to throw, a stick grenade, a smoke grenade (its
+    band is the colour of its smoke) and an energy grenade; to put down, a
+    step mine, a mine on legs set off by a wire and a beam mine that
+    sticks to walls. The pin, lever, plate and light are separate pieces a
+    game can move. (A round grenade with a pin and a sea mine are under
+    Spike balls.)
   - Every plain item also exports a **suggestion** a game may ignore: what
     it is for (use, material, valuable, equip, key item), how rare (1 to
     5) and which monsters might drop it. Prices and effects are the
@@ -3132,6 +3268,16 @@ locks. A small room takes 8 doors and windows; a big one up to 32.
   light), **Trolley jack** and **Engine hoist**. **Clinic pieces**
   (group **Clinic**): **Clinic bed**, **Medicine cabinet** and **Bed
   curtain**. Each with four more colourways.
+- **Shooting range pieces** (group **Shooting range**), each with four more
+  colourways: two **Paper targets** on stands, rings and a plain figure,
+  and a **Target rail** for the ceiling with a paper on a carrier (each
+  clean, or swapped to **Shot**; add **plain lengths** of rail to make a
+  lane), **Falling steel plates**, a **Lane divider**, a **Shooting
+  bench** (things can stand on it), a **Bucket of brass**, a **Sandbag
+  rest**, a **Gun cleaning kit**, a **Gun case** that opens, a **Gun rack**
+  for five, a **Range sign** (ear defenders, glasses or blank), and **Ear
+  defenders** and **Shooting glasses** to lie on the bench. To wear them,
+  see Hats and Glasses of the non-anime people.
 - **Ready-made rooms from the JRPG pictures** (Load > Ready-made), each
   full and with its marked spots already set (the way in, the way out,
   where people stand):
@@ -3657,10 +3803,13 @@ iron), **Ruin finish** (sandstone and brass), **Sewer finish** (stained
 concrete and green painted iron) and **Factory finish** (concrete, scratched
 steel and hazard yellow). The export carries all four.
 
-The Room Creator shows a flame or a glow as the state has it, but not
-movement: a portcullis set to **Open** still stands shut in the picture and
-in the `.glb`. Its state is saved, and its gate is a part of its own with how
-far it moves, so the game opens it (EXPORTS.md, Dungeon workings).
+The Room Creator shows a flame or a glow as the state has it, and the ways
+through as they are set: a portcullis, cell door, stone door or floor hatch
+set to **Open** stands open in the picture and in the `.glb`, and a game can
+still shut it and open it again. The rest (levers, plates, traps, the cage)
+are drawn as they start; their state is saved, and what moves is a part of
+its own with how far it goes, so the game moves it (EXPORTS.md, Dungeon
+workings).
 
 Rooms join by open passages; a ledge's stairs lead to the next level. In
 walk mode **Go in to ...**, **Go down to level 2** and **Go up to level 1**
@@ -4235,7 +4384,7 @@ effects are made in code (no bought art).
 Groups (LB/RB flip them): **Effects, Smoke, Vape spells, Status, Magic,
 Field, Blood, Paint, Emotes, Shooting, Wasteland, Driving,
 Walking, Battle, Hits, Monster attacks, Junkyard,
-Magic sizes, Weather.**
+Magic sizes, Weather, Guns.**
 
 - Effects: hits, sparkles, magic rings, puffs and more, and the rim
   sparks a car on a bare rim throws on the road (light, steady, shower;
@@ -4433,6 +4582,17 @@ Magic sizes, Weather.**
   the ground (laid side by side). All loop, and can be **coloured** with
   left/right. Light rain, its splashes and snow are in Field, the
   sandstorm in Wasteland. Flat effects only.
+- Guns: the pieces of a shot apart, for a gun in a character's hand.
+  **Six flashes** in torn shapes, so no two shots running look the same,
+  a **wide** one for a shotgun and one **seen from behind** the gun (for a
+  first-person view); the **smoke** of a shot, a **thread** of smoke off a
+  hot barrel (looping), a **smoke ring**, a silencer's **mist**, and the
+  flash's **light on the ground**. The casing is not drawn in: throw the
+  model from Items, Ammunition. The flashes and the light can be
+  **coloured** with left/right. **Special rounds** for a
+  sci-fi gun come in **electric**, **fire** and **poison**: each has its
+  flash, its shot in flight (and a loop of it for a game that moves the
+  shot itself) and its hit, and can be coloured too. Flat effects only.
 
 **2D / Voxel**: effects with a voxel version (every battle effect and
 everything in Field; not the other field and world effects such as dust
@@ -4669,6 +4829,11 @@ set now. A `pack.json` lists everything. Each character also gets, beside its fi
 the props its moves hold (the potion bottle...) and the weapons and shield
 it carries, each as its own `.glb`. Each monster gets its pictures and
 icons beside its file.
+Anime characters carry the face pictures **Faces in .glb** on the Save menu
+asks for (Small makes each about 2.5 MB smaller in the Clean look), as do the
+equip sets' bodies.
+A non-anime character goes in as its own creator exports it. It has no
+portraits and no equip set (its clothes are part of its body).
 A pack with characters or cars also gets `fit_profiles/racing.json`: what
 the fit markers in their files mean (which sizes suit which cars).
 A pack with a character (or with every effect ticked) also gets `energy/`:
@@ -4798,9 +4963,9 @@ side, each its own small mesh, all simple mitts with no separate fingers:
 | Clasped | both hands together (one half on each side) |
 | Chop | a stiff flat hand |
 
-Four gesture hands come along as extras: point, peace sign, finger gun
-and thumbs up. They are marked optional in the file and no move uses
-them, so a game can ignore them. The character's own hands show; the
+Five gesture hands come along as extras: point, peace sign, finger gun,
+thumbs up and middle finger. They are marked optional in the file and
+only a few gestures use them, so a game can ignore them. The character's own hands show; the
 others are hidden, and a game switches a hand by showing another shape
 (no animation: the hand simply changes, old-school style). Each clip says
 which hands it is posed for: a fist while it holds a potion bottle, the
@@ -5368,12 +5533,13 @@ What a character is:
   open hand: waving, a handshake), Fist (one solid block; a sword, bat or
   brush goes through it), Cup (an open C: a vape wand lies in it),
   Relaxed, Flat, Grip (closed round a bar: a steering wheel, a handlebar,
-  a rail), Pinch, Grab, Clasped and Chop, and the four gesture hands
-  (Point, Peace, Finger gun, Thumbs up). Eight more this creator adds:
+  a rail), Pinch, Grab, Clasped and Chop, and the five gesture hands
+  (Point, Peace, Finger gun, Thumbs up, Middle finger), and Trigger (a
+  fist with the first finger along a gun's trigger). Eight more this creator adds:
   Straight + thumb, Spread, Three, Four, Horns, Shaka, OK sign and Two
   fingers (a cigarette between them). A hand is about 55 to 170
-  triangles. Only the hands that are about a thumb have one (Finger gun,
-  Thumbs up, Straight + thumb, Shaka, OK sign). Switching a hand never
+  triangles. Only the hands that show a thumb have one (Finger gun,
+  Thumbs up, Middle finger, Straight + thumb, Shaka, OK sign). Switching a hand never
   changes the arm, a cuff or a wristband. Both hands of both bodies have
   them all; the exported file carries every one, the straight hands
   showing.
@@ -5430,6 +5596,11 @@ A chooses, B closes):
   beard, Soul patch) and **Moustache** (Off / On). They are short,
   trimmed hair painted on the face, and they mix: a circle beard with the
   moustache joins round the mouth. Any head can have them.
+  **Eyes** gives them a creature's or a machine's (Cat, Goat, Frog, Snake,
+  Lens implant, Titanium implant...) and **Teeth** a creature's mouth
+  (Vampire fangs, Shark teeth, Serpent fangs and tongue, Orc tusks, Steel
+  teeth); **Their own** puts them back. They blink, talk and show every mood
+  like any face, and they are in the exported file's faces.
 - **Skin marks** puts marks on the skin, up to 12 on a character; nobody has
   any to begin with. **Add a mark**, then: **Mark** (A or a tap opens all 16
   as pictures on your character's own skin colour): Light freckles, Dense
@@ -5470,17 +5641,17 @@ A chooses, B closes):
   eight colours, and streaked ones have the streaks as a colour of their own.
   They hang over the clothes and follow the head, and the ends lie on the
   chest and back.
-  **Hats** (14, or None): four beanies, a flat-peak and a curved-peak cap, a
+  **Hats** (15, or None): four beanies, a flat-peak and a curved-peak cap, a
   cap worn backwards, a newsboy cap, a bucket hat, a crochet cap, a bandana
-  over the head or as a wide headband, a sweatband and a soft headband. Any
+  over the head or as a wide headband, a sweatband, a soft headband and ear defenders. Any
   hat goes on any hair: the hair flattens under it by itself and comes out
   below its edge. Peaks, stripes and undersides are colours of their own.
   (The first hair with its own beanie takes that beanie off when you put a hat
   on.)
-  **Glasses** (8, or None): big round sunglasses, half-rim glasses with nearly
+  **Glasses** (9, or None): big round sunglasses, half-rim glasses with nearly
   clear lenses, big square aviators, round wire sunglasses, plastic shades,
-  the same in see-through plastic, metal wrap sunglasses, and shades pushed up
-  on the head. The lenses are see-through, and frame, metal and lens each have
+  the same in see-through plastic, metal wrap sunglasses, shooting glasses with a
+  yellow lens, and shades pushed up on the head. The lenses are see-through, and frame, metal and lens each have
   a colour of their own. They fit both bodies with any hair and any hat;
   pushed up they lie on whatever is on the head, and in tall hair with short
   sides they stick in the hair.
@@ -5542,7 +5713,9 @@ A chooses, B closes):
   light or smooth denim, cargo twill, striped track nylon, leather. The cloth
   takes the pair's colour; stitching, buttons and white stripes keep theirs.
   Every pair comes in **Its own paint**, with its stitching and button
-  colours; choose that to go back to it. **Your own picture** goes on any trousers or shorts:
+  colours; choose that to go back to it. **Finer denim**, beside it on the jeans
+  that have it (every pair of jeans), is the same paint with more in it: the
+  cloth's grain, stitched seams and pockets, creases and worn edges. **Your own picture** goes on any trousers or shorts:
   at the foot of the Bottoms page, **Save the template to paint on** gives a
   1536 x 1024 picture with the front laid flat on the left and the back on
   the right; paint it in anything, then **Your picture on them** (from the
@@ -5628,6 +5801,15 @@ A chooses, B closes):
   tips, the watch and the jewellery. They are cloth built round the body's own shape, so
   they fit any slider setting; the underwear stays on under them. All of them are in the exported file, each as its own piece
   (see EXPORTS.md).
+- **Gear**: what it carries, on the same rows as the Character Creator's
+  Gear page (section 4): **Right hand** (a sword, a gun, a vape wand, a
+  brush, a stick), **Left arm** (a shield) **or** **Left hand** (anything
+  held in a hand), each with its colours, from the built-ins, your Weapon
+  Creator saves or **From the Asset Locker…**. The thing is made to the
+  size of this body's own hand, the hand closes round it (a fist, a cup or
+  the trigger hand) and stays closed in every move. It is saved with the
+  character. The export writes each thing as a file of its own beside the
+  character's (`<name> - carried rightHand.glb`...).
 - **Save**: **Name**; **Save to Asset Locker** (Presets, with a picture;
   kind `character`, model `realistic`); **Load from Asset Locker** (only
   realistic characters load here: a Character Creator character is refused

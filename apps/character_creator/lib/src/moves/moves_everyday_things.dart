@@ -273,12 +273,13 @@ HandGoal _boxHand(
   double side, {
   double by = 1,
   double high = 0,
+  double? wide,
 }) {
   final left = s.way('hips', _v(1, 0, 0));
   final ahead = s.way('hips', _v(0, 0, 1));
   return HandGoal(
     mid +
-        left * (side * _boxSize.$1 / 2 * s.k) +
+        left * (side * (wide ?? _boxSize.$1) / 2 * s.k) +
         _v(0, (-0.05 + high) * s.k, 0) +
         (side > 0 ? s.pulled : Vector3.zero()),
     palm: left * -side,
@@ -549,19 +550,26 @@ const _throwWindup = BodyScore(
   },
 );
 
-HandGoal? _throwRight(HandScene s) {
+/// [from]: where the hand already is as the pull starts (null: hanging).
+HandGoal? _throwRight(HandScene s, {HandGoal? from}) {
   final t = s.t;
-  final by = _key([(0, 0), (0.3, 1), (1.5, 1), (1.95, 0)], t);
+  final by = _key([
+    (0, from == null ? 0 : 1),
+    (0.3, 1),
+    (1.5, 1),
+    (1.95, 0),
+  ], t);
   if (by <= 0) return null;
   final keys = <(double, HandGoal)>[
     (
       0.0,
-      HandGoal(
-        s.base(-0.24, 0.98, 0.12),
-        palm: _v(1, 0, 0),
-        fingers: _v(0, -0.3, 1),
-        pole: _v(-0.7, -0.3, -0.7),
-      ),
+      from ??
+          HandGoal(
+            s.base(-0.24, 0.98, 0.12),
+            palm: _v(1, 0, 0),
+            fingers: _v(0, -0.3, 1),
+            pole: _v(-0.7, -0.3, -0.7),
+          ),
     ),
     (
       0.7,
@@ -663,6 +671,185 @@ HandGoal? _throwLeft(HandScene s) {
     pole: _v(0.8, -0.4, -0.5),
   );
   return _blend(out, close, inn, by: by);
+}
+
+// --------------------------------------------------------- a grenade, a mine
+
+/// The pull with a pin out first: when the pin comes out, and how much
+/// later than in [_throwWindup] everything after it is.
+const _pinOut = 0.62, _pinFirst = 0.85;
+const _grenadeRelease = _throwRelease + _pinFirst;
+
+BodyScore _later(
+  BodyScore score,
+  double by,
+  Map<String, List<(double, double, double, double)>> before,
+) => BodyScore(
+  s: {
+    for (final e in score.s.entries)
+      e.key: [
+        for (var i = 0; i < e.value.length; i += 2) ...[
+          i == 0 ? 0.0 : e.value[i] + by,
+          e.value[i + 1],
+        ],
+      ],
+  },
+  j: {
+    for (final e in score.j.entries)
+      e.key: [
+        ...before[e.key] ?? [e.value.first],
+        for (final (t, x, y, z) in e.value.skip(1)) (t + by, x, y, z),
+      ],
+  },
+);
+
+final _grenadeThrow = () {
+  final late = _later(_throwWindup, _pinFirst, const {
+    'spine': [(0, 0, 0, 0), (_pinOut, 3, 0, 0), (_pinFirst, 0, 0, 0)],
+    'neck': [(0, 0, 0, 0), (0.35, 8, 0, 0), (_pinOut, 6, 0, 0)],
+    'head': [(0, 0, 0, 0), (0.35, 16, 0, 0), (_pinOut, 12, 0, 0)],
+    'fistR': [(0, 0.6, 0, 0)],
+  });
+  return BodyScore(
+    s: late.s,
+    j: {
+      ...late.j,
+      'fistL': const [
+        (0, 0, 0, 0),
+        (0.3, 0.2, 0, 0),
+        (0.48, 0.9, 0, 0),
+        (1.0, 0.9, 0, 0),
+        (1.2, 0, 0, 0),
+      ],
+    },
+  );
+}();
+
+/// The grenade before the chest, its ring to the left hand.
+HandGoal _grenadeAt(HandScene s, {double by = 1}) => HandGoal(
+  s.base(-0.09, 1.2, 0.3),
+  palm: _v(0.95, 0, -0.3),
+  fingers: _v(0.25, 0.25, 0.93),
+  pole: _v(-0.8, -0.6, -0.2),
+  by: by,
+);
+
+HandGoal? _grenadeRight(HandScene s) => s.t < _pinFirst
+    ? _grenadeAt(s, by: _key([(0, 0), (0.4, 1)], s.t))
+    : _throwRight(s.shifted(s.t - _pinFirst), from: _grenadeAt(s));
+
+HandGoal? _grenadeLeft(HandScene s) {
+  final t = s.t;
+  HandGoal at(double x, double y, double z) => HandGoal(
+    s.base(x, y, z),
+    palm: _v(-0.6, -0.5, -0.6),
+    fingers: _v(-0.85, 0.2, 0.45),
+    pole: _v(0.85, -0.5, -0.2),
+  );
+  // To the ring, and out sideways with the pin.
+  final pull = _blend(
+    at(0.07, 1.27, 0.31),
+    at(0.3, 1.3, 0.3),
+    _key([(0.5, 0), (_pinOut + 0.12, 1)], t),
+    by: _key([(0, 0), (0.42, 1)], t),
+  );
+  final mark = _throwLeft(s.shifted(math.max(0, t - _pinFirst)));
+  if (mark == null) return t < 1.2 ? pull : null;
+  final over = _key([(0.8, 0), (1.45, 1)], t);
+  if (over >= 1) return mark;
+  return _blend(pull, mark, over, by: 1);
+}
+
+/// Setting a mine down, from holding it before the belly: bent knees, the mine flat on the ground
+/// ahead, the hands off it, the right one pressing its top, up again.
+const _mineSize = (0.3, 0.07, 0.3), _mineOn = (0.0, 0.0, 0.36);
+const _mineDown = 1.5, _mineArmed = 2.2, _mineLength = 3.4;
+
+const _minePlace = BodyScore(
+  s: {
+    'lx': [0, 0.05],
+    'rx': [0, -0.05],
+    'lyaw': [0, 8],
+    'ryaw': [0, 10],
+    'lk': [0, 0, 1.3, 16, 2.4, 16, 3.4, 0],
+    'rk': [0, 0, 1.3, 16, 2.4, 16, 3.4, 0],
+    'py': [0, 0, 0.5, -0.1, 1.35, -0.46, 2.4, -0.46, 3.0, -0.06, 3.4, 0],
+    'pz': [0, 0, 1.35, -0.13, 2.4, -0.13, 3.4, 0],
+    'pp': [0, 0, 0.5, 6, 1.35, 52, 2.4, 52, 3.0, 8, 3.4, 0],
+  },
+  j: {
+    'spine': [
+      (0, 0, 0, 0),
+      (1.35, 16, 0, 0),
+      (1.8, 14, 0, 0),
+      (_mineArmed, 23, 5, 0),
+      (2.5, 14, 0, 0),
+      (3.4, 0, 0, 0),
+    ],
+    'chest': [
+      (0, 0, 0, 0),
+      (1.35, 8, 0, 0),
+      (1.8, 8, 0, 0),
+      (_mineArmed, 9, 8, 0),
+      (2.5, 8, 0, 0),
+      (3.4, 0, 0, 0),
+    ],
+    'neck': [(0, 0, 0, 0), (1.35, -10, 0, 0), (2.4, -10, 0, 0), (3.4, 0, 0, 0)],
+    'head': [
+      (0, 0, 0, 0),
+      (0.6, 14, 0, 0),
+      (1.35, -6, 0, 0),
+      (2.4, -6, 0, 0),
+      (3.4, 0, 0, 0),
+    ],
+    ..._armsPlaced,
+  },
+);
+
+HandGoal? _mineHand(HandScene s, double side) {
+  final t = s.t;
+  final down = _smooth(_key([(0.8, 0), (_mineDown - 0.1, 1)], t));
+  final floor = s.base(_mineOn.$1, _mineOn.$2 + 0.075, _mineOn.$3);
+  final mid = _boxCarried(s) * (1 - down) + floor * down;
+  final off = _key([(_mineDown, 0), (_mineDown + 0.3, 1)], t);
+  // (Held by its upper edge as it goes down: the arms are not at the end
+  // of their reach, where a hair more or less throws the hand about.)
+  final g = _boxHand(
+    s,
+    mid,
+    side,
+    high: 0.05 + 0.045 * down,
+    wide: _mineSize.$1,
+  );
+  final by = _smooth(_key([(2.25, 1), (3.35, 0)], t));
+  // (Off it: out and up, resting by the knees.)
+  final clear = HandGoal(
+    g.at +
+        s.way('hips', _v(side, 0, 0)) * (0.05 * s.k) +
+        _v(0, 0.12 * s.k, -0.06 * s.k),
+    palm: g.palm,
+    fingers: g.fingers,
+    pole: g.pole,
+  );
+  final free = _blend(g, clear, off, by: by);
+  if (side > 0) return free;
+  // The right hand over it, down on its top and off.
+  final press = HandGoal(
+    s.base(
+      _mineOn.$1 - 0.02,
+      0.082 + 0.12 * (1 - _key([(1.95, 0), (_mineArmed, 1), (2.4, 0)], t)),
+      _mineOn.$3 + 0.03,
+    ),
+    palm: _v(0, -1, 0.1),
+    fingers: _v(0.15, -0.25, 0.95),
+    pole: _v(-0.8, 0.1, -0.5),
+  );
+  return _blend(
+    free,
+    press,
+    _key([(_mineDown + 0.15, 0), (1.98, 1), (2.3, 1), (2.6, 0)], t),
+    by: by,
+  );
 }
 
 /// The moves with things.
@@ -796,6 +983,38 @@ final everydayThings = <Everyday>[
     right: _throwRight,
     held: const [Held('thrown', 'right', release: _throwRelease)],
     cues: const [('release', _throwRelease)],
+    group: 'townThings',
+  ),
+  Everyday(
+    'grenadeThrow',
+    'Pull the pin and throw a grenade',
+    2.0 + _pinFirst,
+    _grenadeThrow,
+    left: _grenadeLeft,
+    right: _grenadeRight,
+    held: const [Held('grenade', 'right', release: _grenadeRelease)],
+    cues: const [('pinOut', _pinOut), ('release', _grenadeRelease)],
+    group: 'townThings',
+  ),
+  Everyday(
+    'minePlace',
+    'Put a mine down and arm it (from holding it)',
+    _mineLength,
+    _minePlace,
+    left: (s) => _mineHand(s, 1),
+    right: (s) => _mineHand(s, -1),
+    held: const [
+      Held(
+        'mine',
+        'both',
+        release: _mineDown,
+        to: _mineOn,
+        size: _mineSize,
+        open: true,
+      ),
+    ],
+    workAt: _mineOn,
+    cues: const [('armed', _mineArmed)],
     group: 'townThings',
   ),
 ];

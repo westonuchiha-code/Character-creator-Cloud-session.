@@ -728,7 +728,13 @@ List<P2> _roundProfile(double r, double len) => [
 ];
 
 /// The page for [_roundProfile]: a band per step, brass then the bullet.
-List<Tex> _roundBands(PlainBuild b, int brass, int bullet, int tip) {
+List<Tex> _roundBands(
+  PlainBuild b,
+  int brass,
+  int bullet,
+  int tip, [
+  int? ring,
+]) {
   final cs = b.mat('brass', brass, w: 16, h: 8, edge: 'none');
   final dk = b.mat('brass', shade(brass, 0.7), w: 8, h: 8, edge: 'none');
   final bl = b.mat('brass', bullet, w: 16, h: 8, edge: 'none');
@@ -739,7 +745,8 @@ List<Tex> _roundBands(PlainBuild b, int brass, int bullet, int tip) {
     h: 8,
     edge: 'none',
   );
-  return [cs, dk, dk, cs, cs, cs, bl, bl, tp];
+  final rg = ring == null ? cs : b.mat('print', ring, w: 8, h: 8, edge: 'none');
+  return [cs, dk, dk, cs, cs, rg, bl, bl, tp];
 }
 
 void _bulletBox(PlainBuild b) {
@@ -880,7 +887,7 @@ void _cartridge(PlainBuild b) {
     prof,
     b.mat('brass', c[0]),
     sides: 8,
-    bands: _roundBands(b, c[0], c[1], c[2]),
+    bands: _roundBands(b, c[0], c[1], c[2], c.length > 3 ? c[3] : null),
     cap0: b.art('brass', c[0], 16, 16, (a) {
       a.ring(8, 8, 7.5, 1, shade(c[0], 0.6));
       a.disc(8, 8, 2.8, mix(c[0], _steel, 0.6));

@@ -15,6 +15,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../blood_layer.dart';
 import '../brush_clips.dart' show brushSizeOf;
+import '../gun_clips.dart' show gunOf;
 import '../exports.dart';
 import '../graphics_safety.dart';
 import '../glb_moves.dart';
@@ -23,7 +24,7 @@ import '../pad_core.dart' show PadScope;
 import '../render.dart' show buildModelJob;
 import '../theme.dart';
 import '../worn_icons.dart';
-import 'game_pack.dart' show packKindOf;
+import 'game_pack.dart' show hasEquipSet;
 
 /// One equip set to make, sent to the background: the player's design,
 /// the outfits' designs, the underclothes' index (null: the set it
@@ -112,6 +113,7 @@ _equipSetArgs(EquipSetJob job) {
       shield: shield,
       loadout: loadout,
       brush: brushSizeOf(player),
+      gun: gunOf(player),
     ),
     // (in its own clothes: they are thicker than the bare body)
     stand: loadout != Loadout.vape
@@ -271,7 +273,7 @@ class EquipSetPageState extends State<EquipSetPage> {
         setState(
           () => saved = [
             for (final a in all)
-              if (packKindOf(a) == 'character') a,
+              if (hasEquipSet(a)) a,
           ],
         );
       }

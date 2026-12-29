@@ -88,6 +88,7 @@ export 'src/facet/face_parts.dart'
 export 'src/facet/fit.dart';
 export 'src/facet/colour_variants.dart';
 export 'src/facet/gltf_export.dart';
+export 'src/facet/gear_fit_markers.dart';
 export 'src/facet/move_fit_markers.dart';
 export 'src/facet/export_size.dart';
 export 'src/facet/glb_design.dart';

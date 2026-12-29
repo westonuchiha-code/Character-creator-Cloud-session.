@@ -26,6 +26,7 @@ import 'package:character_kit/realistic.dart';
 import 'package:engine3d/engine3d.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'npc_bodies.dart';
 import 'equip_fit_common.dart' show equipBases;
 import 'move_fit_common.dart' show moveFitSpread;
 
@@ -78,74 +79,80 @@ void main() {
   ];
 
   for (final (name, size, export) in bodies) {
-    test('$name: the arms go round the body, from its .glb', () async {
-      final back = await loadGltfModel(export(), name: name);
-      final body = MoveFitBody(back.node, size: size);
-      final kinds = [for (final k in moveFitKinds) k];
-      Map<String, Vector3> hands(String id, double t) {
-        final c = back.animations[id]!;
-        c.apply(t < 0 ? c.duration - 1e-5 : t);
-        final at = <String, Vector3>{};
-        back.node.visit(Matrix4.identity(), (n, w) {
-          if (n.name == 'handL' || n.name == 'handR') {
-            at.putIfAbsent(n.name, w.getTranslation);
-          }
-        });
-        return at;
-      }
-
-      for (final id in _ids) {
-        final c = back.animations[id]!;
-        final frames = (c.duration * 60).round();
-        var head = 0.0, leg = 0.0, headAt = 0.0, legAt = 0.0;
-        var chest = 0.0, chestAt = 0.0, arms = 0.0, armsAt = 0.0;
-        for (var i = 0; i <= frames; i++) {
-          final t = c.duration * i / frames - (i == frames ? 1e-5 : 0);
-          c.apply(t);
-          final hits = body.measure();
-          final h = hits[kinds.indexOf('armHead')].depth;
-          final l = hits[kinds.indexOf('armLeg')].depth;
-          final b = hits[kinds.indexOf('armTrunk')].depth;
-          final a = hits[kinds.indexOf('hands')].depth;
-          if (a > arms) (arms, armsAt) = (a, t);
-          if (b > chest) (chest, chestAt) = (b, t);
-          if (h > head) (head, headAt) = (h, t);
-          if (l > leg) (leg, legAt) = (l, t);
+    bodyTest(
+      name,
+      '$name: the arms go round the body, from its .glb',
+      () async {
+        final back = await loadGltfModel(export(), name: name);
+        final body = MoveFitBody(back.node, size: size);
+        final kinds = [for (final k in moveFitKinds) k];
+        Map<String, Vector3> hands(String id, double t) {
+          final c = back.animations[id]!;
+          c.apply(t < 0 ? c.duration - 1e-5 : t);
+          final at = <String, Vector3>{};
+          back.node.visit(Matrix4.identity(), (n, w) {
+            if (n.name == 'handL' || n.name == 'handR') {
+              at.putIfAbsent(n.name, w.getTranslation);
+            }
+          });
+          return at;
         }
-        // (what is left is the shortest figure's: arms hardly longer than
-        // its head is wide)
-        expect(head, lessThan(0.032), reason: '$id: in the head at $headAt');
-        expect(leg, lessThan(0.018), reason: '$id: in a thigh at $legAt');
-        // (the base set's thick clothes and big hands leave some)
-        expect(
-          chest,
-          lessThan(
-            name.startsWith('realistic')
-                ? 0.005
-                : (id == 'energyHand' ? 0.095 : math.min(0.095, 0.121 * size)),
-          ),
-          reason: '$id: in the trunk at $chestAt',
-        );
-        expect(
-          arms,
-          lessThan(size < 0.7 ? 0.03 * size : 0.037),
-          reason: '$id: in each other at $armsAt',
-        );
-      }
-      for (final (a, b) in const [
-        ('energyCharge', 'energyFire'),
-        ('energyFire', 'energyHold'),
-        ('energyHold', 'energyRecoil'),
-      ]) {
-        final end = hands(a, -1), start = hands(b, 0);
-        for (final h in end.keys) {
+
+        for (final id in _ids) {
+          final c = back.animations[id]!;
+          final frames = (c.duration * 60).round();
+          var head = 0.0, leg = 0.0, headAt = 0.0, legAt = 0.0;
+          var chest = 0.0, chestAt = 0.0, arms = 0.0, armsAt = 0.0;
+          for (var i = 0; i <= frames; i++) {
+            final t = c.duration * i / frames - (i == frames ? 1e-5 : 0);
+            c.apply(t);
+            final hits = body.measure();
+            final h = hits[kinds.indexOf('armHead')].depth;
+            final l = hits[kinds.indexOf('armLeg')].depth;
+            final b = hits[kinds.indexOf('armTrunk')].depth;
+            final a = hits[kinds.indexOf('hands')].depth;
+            if (a > arms) (arms, armsAt) = (a, t);
+            if (b > chest) (chest, chestAt) = (b, t);
+            if (h > head) (head, headAt) = (h, t);
+            if (l > leg) (leg, legAt) = (l, t);
+          }
+          // (what is left is the shortest figure's: arms hardly longer than
+          // its head is wide)
+          expect(head, lessThan(0.032), reason: '$id: in the head at $headAt');
+          expect(leg, lessThan(0.018), reason: '$id: in a thigh at $legAt');
+          // (the base set's thick clothes and big hands leave some)
           expect(
-            (end[h]! - start[h]!).length,
-            lessThan(0.02 * size),
-            reason: '$h from $a to $b',
+            chest,
+            lessThan(
+              name.startsWith('realistic')
+                  ? 0.005
+                  : (id == 'energyHand'
+                        ? 0.095
+                        : math.min(0.095, 0.121 * size)),
+            ),
+            reason: '$id: in the trunk at $chestAt',
+          );
+          expect(
+            arms,
+            lessThan(size < 0.7 ? 0.03 * size : 0.037),
+            reason: '$id: in each other at $armsAt',
           );
         }
-      }
-    });
+        for (final (a, b) in const [
+          ('energyCharge', 'energyFire'),
+          ('energyFire', 'energyHold'),
+          ('energyHold', 'energyRecoil'),
+        ]) {
+          final end = hands(a, -1), start = hands(b, 0);
+          for (final h in end.keys) {
+            expect(
+              (end[h]! - start[h]!).length,
+              lessThan(0.02 * size),
+              reason: '$h from $a to $b',
+            );
+          }
+        }
+      },
+    );
   }
 }

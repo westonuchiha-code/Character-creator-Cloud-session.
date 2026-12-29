@@ -365,4 +365,36 @@ final lowHats = <LowPart>[
       Colorway('Jade', {_hat: 0xFF1E9E78}),
     ],
   ),
+  // ------------------------------------------------------ over the ears
+  _lowHat(
+    'low_hat_ear_defenders',
+    'Ear defenders',
+    // (The band's numbers: the hair goes on above and below them.)
+    const LowHat(line: [0, 0.9], band: 0.05, cups: true),
+    const LowHatLook(LowHatStuff.cups),
+    const {_hat: 0xFFE8482C, _accent: 0xFF2A2B33, _trim: 0xFF3A3C48},
+    const {_hat: 'Cups', _accent: 'Cushions', _trim: 'Headband'},
+    const [
+      Colorway('Lime and violet', {
+        _hat: 0xFFA8DC30,
+        _accent: 0xFF3A2A5C,
+        _trim: 0xFF6A48B0,
+      }),
+      Colorway('Sky, cream and coral', {
+        _hat: 0xFF4FB4E4,
+        _accent: 0xFFF4E8D0,
+        _trim: 0xFFFF7864,
+      }),
+      Colorway('Yellow and black', {
+        _hat: 0xFFF6C21C,
+        _accent: 0xFF1E1E22,
+        _trim: 0xFF26262B,
+      }),
+      Colorway('Olive and rust', {
+        _hat: 0xFF66703C,
+        _accent: 0xFF2C2A26,
+        _trim: 0xFFB4562C,
+      }),
+    ],
+  ),
 ];

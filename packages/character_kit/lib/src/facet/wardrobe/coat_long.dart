@@ -1,18 +1,15 @@
 import 'dart:math' as math;
 
-import 'package:engine3d/engine3d.dart';
 
 import '../body.dart';
 import '../fit.dart';
 import '../layer.dart';
-import '../mesh.dart';
 import '../paint.dart';
 import '../painter.dart';
 import '../parts.dart';
 import '../spec.dart';
 import 'fabric.dart';
 import 'jacket_paint.dart';
-import 'legwear.dart';
 
 const _white = 0xFFFFFFFF;
 

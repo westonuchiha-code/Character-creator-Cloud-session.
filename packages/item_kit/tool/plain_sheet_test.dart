@@ -6,6 +6,7 @@
 //
 //   flutter test tool/plain_sheet_test.dart --dart-define=OUT=/some/dir
 //       [--dart-define=FAMILY=cure] [--dart-define=ONLY=pillBottle]
+//       [--dart-define=WAYS=true]  (only the colourways)
 //
 // Writes plain_<family>.png.
 import 'dart:io';
@@ -126,6 +127,7 @@ void main() {
   const out = String.fromEnvironment('OUT', defaultValue: '.');
   const family = String.fromEnvironment('FAMILY');
   const only = String.fromEnvironment('ONLY');
+  const waysOnly = bool.fromEnvironment('WAYS');
 
   test('every kind asked for is a kind', () {
     for (final k in only.split(',').where((k) => k.isNotEmpty)) {
@@ -153,6 +155,7 @@ void main() {
         for (final w in k.ways) {
           await s.cell(of(w), w.label, yaw: 0.5, pitch: flat ? -0.7 : -0.3);
         }
+        if (waysOnly) continue;
         final d = of(k.ways.first);
         await s.cell(d, 'front', yaw: 0, pitch: -0.08);
         await s.cell(d, 'behind', yaw: 3.5, pitch: -0.35);

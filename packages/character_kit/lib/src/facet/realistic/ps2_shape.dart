@@ -940,7 +940,10 @@ class Ps2Model {
   /// blocks, as the consoles of that time built them. (The size they
   /// start at on a character is [realisticHands], through its
   /// measurements, so what is held goes with them.)
-  double get handScale => f.handW / 0.09 * (f.female ? 1.62 : 1.34);
+  double get handScale => f.handW / 0.09 * handBlock;
+
+  /// How much bigger that is than the hand's own measure.
+  double get handBlock => f.female ? 1.62 : 1.34;
 
   /// How wide a hand is for its length (owner, 2026-12-26: too big for
   /// the body, odd at the wrist): about half as wide again as the wrist,

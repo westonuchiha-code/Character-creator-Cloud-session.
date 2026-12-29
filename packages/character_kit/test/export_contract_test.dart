@@ -234,13 +234,24 @@ void main() {
         final kids = [
           for (final i in (root['children'] as List).cast<int>()) nodes[i],
         ];
-        expect(kids.where((n) => n['mesh'] != null), hasLength(1));
+        // One mesh; a gun's parts that move are one each, all listed.
+        final parts = ((extras['gun'] as Map?)?['parts'] as Map?)?.keys ?? [];
+        expect(parts.isNotEmpty, kind == WeaponKind.gun, reason: why);
+        expect(
+          [
+            for (final n in kids)
+              if (n['mesh'] != null) n['name'],
+          ],
+          [kind == WeaponKind.shield ? 'mesh_shield' : 'mesh_weapon', ...parts],
+          reason: why,
+        );
         final grip = kids.singleWhere((n) => n['name'] == hold);
         // An empty node at the origin: where it is held (or strapped on).
         expect(grip['mesh'], isNull, reason: why);
         expect(grip['translation'], isNull, reason: why);
-        final mesh = (json['meshes'] as List).single as Map;
-        for (final p in mesh['primitives'] as List) {
+        final meshes = (json['meshes'] as List).cast<Map>();
+        expect(meshes, hasLength(1 + parts.length), reason: why);
+        for (final p in meshes.expand((m) => m['primitives'] as List)) {
           final a = (p as Map)['attributes'] as Map;
           expect(a.keys, containsAll(['POSITION', 'COLOR_0', 'TEXCOORD_0']));
         }

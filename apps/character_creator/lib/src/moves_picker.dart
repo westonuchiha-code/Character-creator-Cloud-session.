@@ -15,11 +15,22 @@ import 'controller.dart';
 import 'graphics_safety.dart';
 import 'moves/gear_moves.dart';
 import 'moves/moves.dart';
+import 'moves/moves_gun.dart' show gunHolds, gunPlays;
 import 'moves/moves_brush.dart' show brushMoveIds, brushPaint, brushPlays;
 import 'moves/moves_energy.dart' show energyUse;
 import 'moves/moves_everyday.dart' show everydayGroups, everydayIds;
 import 'moves/moves_dance.dart';
 import 'moves/moves_elder.dart' show elderIds;
+import 'moves/moves_cheers.dart' show cheerIds;
+import 'moves/moves_falls.dart' show tumbleIds;
+import 'moves/moves_goofy.dart' show goofyIds;
+import 'moves/moves_boxing.dart' show boxingIds;
+import 'moves/moves_gestures.dart' show gestureIds;
+import 'moves/moves_swagger.dart' show swaggerIds;
+import 'moves/moves_drama.dart' show dramaIds;
+import 'moves/moves_party.dart' show partyIds;
+import 'moves/moves_kicks.dart' show kickIds;
+import 'moves/moves_short_dances.dart' show shortDanceIds;
 import 'moves/moves_stick.dart' show stickMoveIds;
 import 'moves/moves_emotion.dart'
     show emotionGroups, emotionMoveIds, moodOfMove, photoPoseIds, photoPoses;
@@ -185,6 +196,7 @@ List<(String, List<Move>)> get moveGroups {
     ...vapeTiming.keys,
     // (their own groups, below)
     ...brushMoveIds,
+    ...gunHolds.keys,
     ...energyUse.keys,
   };
   List<String> ids(Iterable<Move> list) => [for (final m in list) m.id];
@@ -247,6 +259,16 @@ List<(String, List<Move>)> get moveGroups {
               !jrpg.contains(m.id) &&
               !mannerIds.contains(m.id) &&
               !elderIds.contains(m.id) &&
+              !goofyIds.contains(m.id) &&
+              !shortDanceIds.contains(m.id) &&
+              !cheerIds.contains(m.id) &&
+              !tumbleIds.contains(m.id) &&
+              !kickIds.contains(m.id) &&
+              !boxingIds.contains(m.id) &&
+              !gestureIds.contains(m.id) &&
+              !swaggerIds.contains(m.id) &&
+              !dramaIds.contains(m.id) &&
+              !partyIds.contains(m.id) &&
               !stickMoveIds.contains(m.id) &&
               !emotions.contains(m.id) &&
               !photoPoseIds.contains(m.id) &&
@@ -269,6 +291,26 @@ List<(String, List<Move>)> get moveGroups {
     ('Japanese manners', these(mannerIds)),
     // Older people (moves_elder.dart): a stooped stand and a slow walk.
     ('Older people', these(elderIds)),
+    // Little loops of a step or two (moves_short_dances.dart).
+    ('Short dances', these(shortDanceIds)),
+    // Jumps for joy (moves_cheers.dart).
+    ('Celebration jumps', these(cheerIds)),
+    // Kicks (moves_kicks.dart).
+    ('Kicks', these(kickIds)),
+    // Boxing (moves_boxing.dart).
+    ('Boxing', these(boxingIds)),
+    // Gestures (moves_gestures.dart).
+    ('Gestures', these(gestureIds)),
+    // Showing off (moves_swagger.dart).
+    ('Swagger', these(swaggerIds)),
+    // Big feelings and showpieces (moves_drama.dart).
+    ('Drama', these(dramaIds)),
+    // Dancing at a party, holding a stage (moves_party.dart).
+    ('Party and stage', these(partyIds)),
+    // Falling down and being off balance (moves_falls.dart).
+    ('Falls', these(tumbleIds)),
+    // Silly ways to walk (moves_goofy.dart).
+    ('Goofy walks', these(goofyIds)),
     // With a walking stick held (moves_stick.dart).
     ('Walking stick', these(stickMoveIds)),
     // The JRPG set (moves_jrpg.dart): each label says loop or once and
@@ -281,6 +323,8 @@ List<(String, List<Move>)> get moveGroups {
     // A paintbrush's strokes, dabs and swings (moves_brush.dart): offered
     // with a brush held, those for its size.
     ('Paintbrush', these(brushMoveIds)),
+    // Holding, aiming and firing a gun (moves_gun.dart): with one held.
+    ('Gun', these(gunHolds.keys)),
     // The energy attacks' poses (moves_energy.dart): charging, firing,
     // holding and the recoil with both hands, and one clip each off a
     // palm, the finger tips, the chest and the mouth.
@@ -358,12 +402,15 @@ List<PageRow> movesRows({
   CreatorController? controller,
   BrushSize? brush,
   bool stick = false,
+  GunInfo? gun,
 }) => [
   for (final (name, all) in moveGroups)
     if ([
           for (final m in all)
             if (stickMoveIds.contains(m.id)
                 ? stick
+                : gunHolds.containsKey(m.id)
+                ? gunPlays(m.id, gun)
                 : brushPaint.containsKey(m.id)
                 ? brushPlays(m.id, brush)
                 : gearSafe(m.id, loadout) || gearSafe(m.id, Loadout.unarmed))

@@ -53,7 +53,14 @@ void main() {
           'open', 'fist', 'cup', 'relaxed', 'flat', 'grip', 'pinch', //
           'grab', 'clasped', 'chop',
         ]);
-        expect(hands['optional'], ['point', 'peace', 'fingerGun', 'thumbsUp']);
+        expect(hands['optional'], [
+          'point',
+          'peace',
+          'fingerGun',
+          'thumbsUp',
+          'trigger',
+          'middle',
+        ]);
         expect(hands['oldNames'], {'claw': 'cup'});
         final nodes = (json['nodes']! as List).cast<Map>();
         final skins = (json['skins']! as List).cast<Map>();

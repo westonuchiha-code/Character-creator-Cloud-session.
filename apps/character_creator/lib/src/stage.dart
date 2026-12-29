@@ -21,6 +21,8 @@ import 'mood_preview.dart';
 import 'moves/gear_moves.dart';
 import 'moves/gear_state.dart';
 import 'moves/moves.dart';
+import 'moves/fists.dart';
+import 'moves/moves_gun.dart' show gunHolds;
 import 'moves/potion_prop.dart';
 import 'moves/rig.dart';
 import 'pad_core.dart';
@@ -683,11 +685,39 @@ class CharacterStageState extends State<CharacterStage>
       potionMoves.contains(base.id) || potionLeftMoves.contains(base.id),
       left: potionLeftMoves.contains(base.id),
     );
+    // (The gun let go first, and taken last: each puts back what it found.)
+    _gripGun(false);
+    _shapeHands(base.id);
+    _gripGun(gunHolds.containsKey(base.id) && !_stowed);
     final m = _stowed ? base : _withGear(base);
     final clip = buildClip(m, rig);
     final anim = _anim ?? (_anim = Animator({}));
     anim.clips[m.id] = clip;
     anim.play(m.id, fade: fade, from: m.loop ? from % m.duration : 0);
+  }
+
+  /// The empty hands a move gave another shape, to give them back (side,
+  /// shape), and whose they are.
+  final _shaped = <String, HandShape>{};
+  FacetCharacter? _shapedOn;
+
+  /// Puts the figure's empty hands in the shapes of move [id] (moveHand),
+  /// after giving back those of the move before it.
+  void _shapeHands(String id) {
+    final c = _char;
+    if (identical(c, _shapedOn))
+      _shaped.forEach((s, h) => c?.setHandShape(s, h));
+    _shaped.clear();
+    _shapedOn = c;
+    if (c == null) return;
+    for (final side in ['L', 'R']) {
+      final to = moveHand(id, side), was = c.handShape(side);
+      if (to != null &&
+          (was == HandShape.open || was == HandShape.relaxed) &&
+          c.setHandShape(side, HandShape.named(to))) {
+        _shaped[side] = was;
+      }
+    }
   }
 
   /// Whether the carried gear is put away for the move played now.
@@ -709,6 +739,23 @@ class CharacterStageState extends State<CharacterStage>
 
   /// The potion bottle of a drinking move (potion_prop.dart).
   final Node _potion = potionBottle();
+
+  /// The figure whose left hand is closed on a gun, and its shape before.
+  (FacetCharacter, HandShape)? _onGun;
+
+  /// Closes the left hand on the gun for a gun move (unless it carries
+  /// something), or gives it back its own shape.
+  void _gripGun(bool hold) {
+    final c = _char;
+    if (c == null) return;
+    if (_onGun case (final was, final shape) when !hold || was != c) {
+      if (was == c) c.setHandShape('L', shape);
+      _onGun = null;
+    }
+    if (!hold || _onGun != null || _carried().loadout != Loadout.sword) return;
+    final shape = c.handShape('L');
+    if (c.setHandShape('L', HandShape.fist)) _onGun = (c, shape);
+  }
 
   /// Puts the potion bottle in the right hand (or the [left]), or takes
   /// it away.

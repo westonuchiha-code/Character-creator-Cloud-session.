@@ -7,11 +7,13 @@ import 'dart:math' as math;
 
 import '../blood_wear.dart';
 import '../design.dart' show BodyTweaks, Proportions, proportionedSpec;
-import '../parts.dart' show FacetParts;
+import '../parts.dart' show FacetParts, PartSlot;
 import '../spec.dart';
+import '../weapons.dart';
 import 'body_figure.dart';
 import 'face_look.dart';
 import 'ps2_reach.dart';
+import 'low_cloths.dart';
 import 'low_parts.dart';
 import 'skin_marks.dart';
 
@@ -187,6 +189,9 @@ class RealisticDesign {
     this.outfit,
     this.blood,
     this.skinMarks = const [],
+    this.rightHand,
+    this.leftArm,
+    this.leftHand,
     RFaceLook? face,
   }) : _face = face; // ignore: prefer_initializing_formals
 
@@ -236,12 +241,20 @@ class RealisticDesign {
 
   /// Pictures of its own on its clothes: a slot's name to the picture as
   /// `LowPanels.pack` gives it. 'bottom' on trousers and shorts, 'skirt'
-  /// on a skirt (`LowSkirtStrip.pack`).
+  /// on a skirt (`LowSkirtStrip.pack`). Or the name of one of the
+  /// creator's own (`LowCloths`).
   final Map<String, String> pictures;
 
   /// Everything the low-poly figure has on (null: the detailed body).
-  LowWear? get wear =>
-      outfit == null ? null : LowWear.of(outfit!, sex, clothes, colors);
+  LowWear? get wear => outfit == null
+      ? null
+      : LowWear.of(
+          outfit!,
+          sex,
+          clothes,
+          colors,
+          pictures[PartSlot.bottom.name] == LowCloths.finer,
+        );
 
   /// The low-poly look: the whole figure dressed in this outfit, one
   /// mesh with mitten hands and one small painted picture
@@ -254,6 +267,60 @@ class RealisticDesign {
 
   /// The marks on its skin, the first under the others.
   final List<SkinMark> skinMarks;
+
+  /// What it carries, as a base-set character's: a thing in the right
+  /// hand, a shield on the left arm or a thing in the left hand (any that
+  /// is held in a hand), never both ([withWeapon], [withLeftHand]).
+  final WeaponDesign? rightHand, leftArm, leftHand;
+
+  /// This design with [w] carried where its type goes (null with
+  /// [carry]: that place emptied).
+  RealisticDesign withWeapon(WeaponCarry carry, WeaponDesign? w) =>
+      carry == WeaponCarry.rightHand
+      ? _carrying(w, leftArm, leftHand)
+      : _carrying(rightHand, w, w == null ? leftHand : null);
+
+  /// This design with [w] in the left hand (null: the hand emptied).
+  RealisticDesign withLeftHand(WeaponDesign? w) =>
+      _carrying(rightHand, w == null ? leftArm : null, w);
+
+  /// This design carrying nothing.
+  RealisticDesign get emptyHanded =>
+      rightHand == null && leftArm == null && leftHand == null
+      ? this
+      : _carrying(null, null, null);
+
+  /// The hand shapes (`L`, `R`) it carries its things with (none for an
+  /// empty hand; a shield is on the arm).
+  Map<String, String> get heldHands => {
+    if (leftHand != null) 'L': handFor(leftHand!.weaponTypeOf?.kind).name,
+    if (rightHand != null) 'R': handFor(rightHand!.weaponTypeOf?.kind).name,
+  };
+
+  RealisticDesign _carrying(
+    WeaponDesign? right,
+    WeaponDesign? arm,
+    WeaponDesign? left,
+  ) => RealisticDesign(
+    rightHand: right,
+    leftArm: arm,
+    leftHand: left,
+    skinMarks: skinMarks,
+    blood: blood,
+    outfit: outfit,
+    name: name,
+    sex: sex,
+    proportions: proportions,
+    tweaks: tweaks,
+    shape: shape,
+    stubble: stubble,
+    underwear: underwear,
+    accessories: accessories,
+    clothes: clothes,
+    colors: colors,
+    pictures: pictures,
+    face: _face,
+  );
 
   final RFaceLook? _face;
 
@@ -303,6 +370,9 @@ class RealisticDesign {
     List<SkinMark>? skinMarks,
   }) => RealisticDesign(
     skinMarks: skinMarks ?? this.skinMarks,
+    rightHand: rightHand,
+    leftArm: leftArm,
+    leftHand: leftHand,
     blood: blood == null ? this.blood : blood(),
     outfit: outfit == null ? this.outfit : outfit(),
     name: name ?? this.name,
@@ -345,6 +415,12 @@ class RealisticDesign {
     'blood': ?blood?.toJson(),
     if (skinMarks.isNotEmpty)
       'skinMarks': [for (final m in skinMarks) m.toJson()],
+    if (rightHand != null || leftArm != null || leftHand != null)
+      'weapons': {
+        'right': ?rightHand?.toJson(),
+        'left': ?leftArm?.toJson(),
+        'leftHand': ?leftHand?.toJson(),
+      },
   };
 
   /// Whether [j] is a realistic character's file.
@@ -388,8 +464,20 @@ class RealisticDesign {
     outfit: ROutfit.named(j['outfit']),
     blood: BloodWear.fromJson(j['blood']),
     skinMarks: SkinMark.listFrom(j['skinMarks']),
+    rightHand: _held(j['weapons'], 'right', WeaponCarry.rightHand),
+    leftArm: _held(j['weapons'], 'left', WeaponCarry.leftForearm),
+    leftHand: _held(j['weapons'], 'left', WeaponCarry.leftForearm) != null
+        ? null
+        : _held(j['weapons'], 'leftHand', WeaponCarry.rightHand),
     face: j['face'] is Map ? RFaceLook.fromJson(j['face']) : null,
   );
+}
+
+/// The thing at [key] of a file's weapons, if it is one carried there.
+WeaponDesign? _held(Object? j, String key, WeaponCarry carry) {
+  if (j is! Map) return null;
+  final w = WeaponDesign.fromJson(j[key]);
+  return w?.carry == carry ? w : null;
 }
 
 // The clothes slots kept under `accessories`, as the base set's are.

@@ -16,6 +16,7 @@ import 'dart:typed_data';
 
 import 'package:engine3d/engine3d.dart';
 
+import 'moves_manners.dart' show fallOnHands;
 import 'rig.dart';
 import 'skin_bones.dart';
 
@@ -24,6 +25,11 @@ import 'skin_bones.dart';
 const floorRestMoves = {
   'ko', 'koLying', 'dead', 'revive', 'sleep', 'lie', 'getUp', 'sadKneel', //
 };
+
+/// The moves of moves_planted.dart put on the floor here: at each second,
+/// how far the body lies flat (0 to 1) and how high it is thrown off the
+/// floor (metres, Juno's size).
+final plantedRest = <String, (double, double) Function(double t)>{};
 
 /// When a move sits on the floor, its trunk upright but down on it all the
 /// same: (time, 0 to 1) keys.
@@ -155,7 +161,21 @@ void restOnFloor(Character c, AnimationClip clip, void Function() toRest) {
     }
     toRest();
     clip.apply(i == n ? clip.duration - 1e-6 : times[i]);
-    _settle(c, skins, size, _track(_sat[clip.name], times[i]));
+    if (plantedRest[clip.name] case final rest?) {
+      final (lies, air) = rest(times[i]);
+      // (hands that are planted after come down to it, they do not hold it up)
+      _settle(
+        c,
+        skins,
+        size,
+        0,
+        lies: lies,
+        arms: !fallOnHands.containsKey(clip.name),
+      );
+      hips.position = hips.position + Vector3(0, air * size, 0);
+    } else {
+      _settle(c, skins, size, _track(_sat[clip.name], times[i]));
+    }
     for (final e in rot.entries) {
       final q = e.key.rotation;
       e.value.setAll(i * 4, [q.x, q.y, q.z, q.w]);
@@ -242,10 +262,11 @@ void jumpOverFloor(
   hips.position = at;
 }
 
-/// The lowest of the figure (not the hair).
-double _lowest(Map<String, List<Vector3>> points) => [
+/// The lowest of the figure (not the hair; the [arms] or not).
+double _lowest(Map<String, List<Vector3>> points, {bool arms = true}) => [
   for (final e in points.entries)
-    if (e.key != 'hair') _low(e.value),
+    if (e.key != 'hair' && (arms || !e.key.startsWith('upperArm')))
+      _low(e.value),
 ].reduce(math.min);
 
 double _track(List<(double, double)>? keys, double t) {
@@ -258,8 +279,15 @@ double _track(List<(double, double)>? keys, double t) {
 }
 
 /// The pose [c] is in now, put on the floor ([sat]: as far as it sits on
-/// it, 0 to 1).
-void _settle(Character c, _Skins skins, double size, double sat) {
+/// it, 0 to 1; [lies]: how far it lies, said rather than seen).
+void _settle(
+  Character c,
+  _Skins skins,
+  double size,
+  double sat, {
+  double? lies,
+  bool arms = true,
+}) {
   final hips = c.joints['hips']!;
   var (points, worlds) = skins.now();
   // How far it lies: the hips tipped over from upright (a back bent down
@@ -267,7 +295,7 @@ void _settle(Character c, _Skins skins, double size, double sat) {
   final up = worlds[hips]!.getRotation().transformed(Vector3(0, 1, 0));
   final tipped = math.acos(up.y.clamp(-1.0, 1.0)) * 180 / math.pi;
   final u = ((tipped - 50) / 30).clamp(0.0, 1.0);
-  final lying = math.max(sat, u * u * (3 - 2 * u));
+  final lying = lies ?? math.max(sat, u * u * (3 - 2 * u));
   if (lying > 0) {
     _liftHead(c, points, worlds, size, lying);
     (points, worlds) = skins.now();
@@ -282,7 +310,7 @@ void _settle(Character c, _Skins skins, double size, double sat) {
     (points, worlds) = skins.now();
   }
   // Whatever is lowest (not the hair) touches the floor.
-  hips.position = hips.position - Vector3(0, _lowest(points), 0);
+  hips.position = hips.position - Vector3(0, _lowest(points, arms: arms), 0);
 }
 
 /// The way the chest faces.

@@ -146,6 +146,12 @@ void main() {
         final size = RealisticBody.build(d).spec.hipsY / FacetCharacter.liftRef;
         final figures = <String, MoveFitBody>{};
         final wrong = <String>[];
+        // (the hand is on the brow, so the file does not call the arm short)
+        final fit =
+            (file._extras['wipeBrow']!['everyday'] as Map)['fit'] as Map;
+        if (fit['handReachesFace'] != true || fit['short'] as num > 0.01) {
+          wrong.add('wipeBrow marked short of the face: $fit');
+        }
         for (final id in _most.keys) {
           for (final shapes in file.all(id)) {
             if (figures.containsKey(shapes)) continue;

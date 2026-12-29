@@ -916,7 +916,7 @@ final lowPlainHairs = <LowPart>[
       cut: 0,
     ),
   ),
-    // BLOCKS-OF-THE-REST: the other four as blocks too, beside the ones kept.
+  // BLOCKS-OF-THE-REST: the other four as blocks too, beside the ones kept.
   _cut(
     'low_hair_solid_long_fringe',
     const [
@@ -1167,12 +1167,14 @@ final lowPlainHairs = <LowPart>[
         round: [
           (-180, 0.22, 0),
           (-150, 0.27, 0),
+          // (Its edge goes over the ear, clear of it: the sideburn and the
+          // hair behind the ear are painted on the skin.)
           (-125, 0.32, 0),
-          (-104, 0.54, 0),
-          (-89, 0.6, 0),
-          (-82, 0.47, 0),
-          (-74, 0.5, 0),
-          (-68, 0.66, 0),
+          (-116, 0.6, 0),
+          (-104, 0.71, 0),
+          (-89, 0.71, 0),
+          (-74, 0.7, 0),
+          (-68, 0.7, 0),
           (-60, 0.73, 0),
           (-48, 0.8, 0),
           (-30, 0.835, 0),
@@ -1180,11 +1182,11 @@ final lowPlainHairs = <LowPart>[
           (30, 0.835, 0),
           (48, 0.8, 0),
           (60, 0.73, 0),
-          (68, 0.66, 0),
-          (74, 0.5, 0),
-          (82, 0.47, 0),
-          (89, 0.6, 0),
-          (104, 0.54, 0),
+          (68, 0.7, 0),
+          (74, 0.7, 0),
+          (89, 0.71, 0),
+          (104, 0.71, 0),
+          (116, 0.6, 0),
           (125, 0.32, 0),
           (150, 0.27, 0),
           (180, 0.22, 0),
