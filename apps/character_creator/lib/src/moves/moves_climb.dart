@@ -67,6 +67,7 @@ typedef _Climb = ({
   'ledge' => (_n(0, -0.4, 1), _n(0, -1, -0.4)),
   // (up along the fore arm as much as ahead: the wrist nearly straight)
   'rope' => (_n(-side * 0.34, 0.75, 0.75), _n(-side, 0, -0.45)),
+  'bar' => (_n(0, 1, 0.15), _n(0, -0.15, 1)),
   _ => (_n(0, 1, 0.5), _n(0, -0.5, 1)),
 };
 
@@ -85,6 +86,7 @@ Vector3? _elbowWay(String kind, String limb, double side) =>
     : switch (kind) {
         'rope' => _n(side * 0.75, -1, 0.1),
         'wall' => _n(side * 0.3, -1, 0),
+        'bar' => _n(side, 0, 0.4),
         _ => null,
       };
 
@@ -664,6 +666,8 @@ final _climbFits = <String, _ClimbFit>{
   'ledgeDrop': (kind: 'ledge', at: _dropAt, ref: _hangRef, feet: false),
   'ropeClimb': (kind: 'rope', at: _ropeAt, ref: _ropeAt(0), feet: true),
   'wallClimb': (kind: 'wall', at: _wallAt, ref: _wallAt(0), feet: true),
+  // (moves_platform.dart)
+  'glideHang': (kind: 'bar', at: _glideAt, ref: _glideAt(0), feet: false),
 };
 
 Move _climbMove(String id, String label, double d, {bool loop = true}) => _bake(
@@ -847,6 +851,37 @@ double? _torsoFront(Node root) {
   return front;
 }
 
+/// How far ahead of [bar] a bar held overhead goes to pass a head (hair,
+/// hat and all) that comes up higher than the arms reach; 0 when it is
+/// over the head. [w]: the joints as posed, [rest] as made.
+double _pastHead(
+  Node root,
+  Map<String, Matrix4> w,
+  Map<String, Matrix4> rest,
+  Vector3 bar,
+) {
+  final head = w['head']?.getTranslation();
+  final at = rest['head']?.getTranslation();
+  if (head == null || at == null) return 0;
+  var top = double.negativeInfinity, front = double.negativeInfinity;
+  for (final child in root.children) {
+    final skin = child.skin, mesh = child.mesh;
+    if (skin == null || mesh == null) continue;
+    final per = skin.jointIndices.length ~/ mesh.vertexCount;
+    for (var v = 0; v < mesh.vertexCount; v++) {
+      var best = 0;
+      for (var k = 1; k < per; k++) {
+        if (skin.weights[v * per + k] > skin.weights[v * per + best]) best = k;
+      }
+      if (boneAt(skin, v * per + best).name != 'head') continue;
+      top = math.max(top, skin.bindPositions[v * 3 + 1] - at.y + head.y);
+      front = math.max(front, skin.bindPositions[v * 3 + 2] - at.z + head.z);
+    }
+  }
+  if (top < bar.y - 0.01) return 0;
+  return math.max(0, front + 0.03 - bar.z);
+}
+
 /// The limbs a climbing move can hold with: the joint above, the two
 /// bones' joints and the end (wrist or ankle), and which way the elbow or
 /// knee bends (about its own x: an elbow -, a knee +).
@@ -965,6 +1000,7 @@ void fitClimb(String id, Character c, AnimationClip clip) {
   final surfZ = switch (fit.kind) {
     'ledge' => _edgeZ,
     'rope' => _ropeZ,
+    'bar' => _barZ,
     _ => _wallZ,
   };
   final chestB = _add(
@@ -974,11 +1010,14 @@ void fitClimb(String id, Character c, AnimationClip clip) {
   final frontF =
       refW['chest']!.getTranslation().z +
       (_torsoFront(c.root) ?? _chestFront * c.hipsY / _hipsUp);
-  final extra = math.max(
-    0.0,
-    (surfZ - chestB.$3 - _chestFront) * s -
-        (place0('handL', (0, 0, surfZ)).z - frontF),
-  );
+  // (a bar overhead is over the chest, not ahead of it)
+  final extra = fit.kind == 'bar'
+      ? _pastHead(c.root, refW, rest, place0('handL', (0, _barY, _barZ)))
+      : math.max(
+          0.0,
+          (surfZ - chestB.$3 - _chestFront) * s -
+              (place0('handL', (0, 0, surfZ)).z - frontF),
+        );
   double lift(String limb, Vector3 from) {
     final b = ref.holds[limb];
     if (b == null) return 0;
@@ -1000,7 +1039,7 @@ void fitClimb(String id, Character c, AnimationClip clip) {
   }
 
   final upHands = switch (fit.kind) {
-    'ledge' => lift('handL', sF[1.0]!),
+    'ledge' || 'bar' => lift('handL', sF[1.0]!),
     'rope' => hung(),
     _ => 0.0,
   };
