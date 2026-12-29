@@ -41,6 +41,14 @@ const uiTheme = 'candy';
 const uiPieces = {
   'window', 'title_plate', 'dialog_tail', 'arrow_next', 'arrow_target', //
   'money_plate', 'icon_money_2', 'digits_hud', 'icon_talk',
+  'icon_magic',
+};
+
+/// The touch controls: a style of the Game UI's, and what is used of it.
+const touchStyle = 'retro';
+const touchKinds = {
+  'touch_stick', 'touch_stick_knob', 'touch_jump', 'touch_talk', //
+  'touch_button_big', 'touch_pause', 'touch_attack',
 };
 
 /// The effects the game shows.
@@ -133,7 +141,11 @@ void main() {
     }
 
     if (wanted('ui')) {
-      final kit = packUiJob(([uiTheme], const []));
+      final kit = packUiJob((
+        themes: const [uiTheme],
+        styles: const [],
+        touch: const [],
+      ));
       final names = {
         for (final id in uiPieces)
           kit.containsKey('${id}_$uiTheme.png') ? '${id}_$uiTheme' : id,
@@ -141,6 +153,29 @@ void main() {
       files('ui', {
         for (final n in names)
           for (final f in ['$n.png', '$n.ui.json']) f: kit[f]!,
+      });
+    }
+    if (wanted('touch')) {
+      final kit = packUiJob((
+        themes: const [],
+        styles: const [],
+        touch: const [touchStyle],
+      ));
+      final index = jsonDecode(utf8.decode(kit['racing_hud.json']!)) as Map;
+      final style = (index['styles'] as List).cast<Map>().firstWhere(
+        (s) => s['id'] == touchStyle,
+      );
+      final lines = [
+        for (final l in (style['layout'] as List).cast<Map>())
+          if (touchKinds.contains(l['kind'])) l,
+      ];
+      expect(lines.length, touchKinds.length);
+      files('touch', {
+        for (final l in lines)
+          for (final f in ['png', 'ui.json'])
+            '${l['id']}_$uiTheme.$f': kit['${l['id']}_$uiTheme.$f']!,
+        // (Where they lie: the style's own lines.)
+        'layout.json': utf8.encode(jsonEncode(lines)),
       });
     }
     if (wanted('sounds')) {

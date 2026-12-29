@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:wizard_school/src/game/hud.dart';
 import 'package:wizard_school/src/game/input.dart';
 import 'package:wizard_school/src/game/play_session.dart';
+import 'package:wizard_school/src/game/touch.dart';
 
 import '../test/support/files.dart';
 
@@ -51,6 +52,43 @@ void main() {
     play(0.62, const Asked(y: 1));
     await shot();
     await shot(beside());
+    // On a phone and on the handheld, with the touch controls.
+    final touch = await TouchControls.load(
+      (f) => File('assets/exports/$f').readAsBytes(),
+    );
+    for (final (name, wide, high, ratio) in [
+      ('phone', 2400, 1080, 2.625),
+      ('handheld', 1240, 1080, 2.75),
+    ]) {
+      s.hero.placeAt(2.4, 11.9, face: 2.6);
+      s.camera.snap(2.4, 0, 11.9, 2.6);
+      play(0.5, const Asked());
+      ui.Image? img;
+      for (var i = 0; i < 2; i++) {
+        img = await renderer.renderImage(
+          s.scene,
+          s.camera.camera,
+          s.options,
+          width: wide,
+          height: high,
+        );
+      }
+      final size = ui.Size(wide / ratio, high / ratio);
+      touch
+        ..canTalk = s.canTalk
+        ..lay(size, ratio)
+        ..down(1, ui.Offset(size.width * 0.16, size.height * 0.76))
+        ..move(1, ui.Offset(size.width * 0.19, size.height * 0.66));
+      final rec = ui.PictureRecorder();
+      final c = ui.Canvas(rec)..drawImage(img!, ui.Offset.zero, ui.Paint());
+      c.scale(ratio);
+      hud.paint(c, size, s, ratio);
+      touch.paint(c);
+      touch.up(1);
+      final done = await rec.endRecording().toImage(wide, high);
+      final png = await done.toByteData(format: ui.ImageByteFormat.png);
+      File('$out/$name.png').writeAsBytesSync(png!.buffer.asUint8List());
+    }
     // The teacher.
     s.hero.placeAt(2.4, 11.9, face: 2.6);
     s.camera.snap(2.4, 0, 11.9, 2.6);

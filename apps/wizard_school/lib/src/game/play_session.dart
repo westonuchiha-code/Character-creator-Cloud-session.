@@ -151,7 +151,7 @@ class PlaySession {
       play('magic_charge_loop');
     }
     _castHeld = a.cast;
-    aim = talk == null && hero.grounded
+    aim = talk == null && hero.grounded && (caster.busy || !canTalk)
         ? caster.target(hero.x, hero.y + 1.1, hero.z, hero.facing)
         : null;
     if (caster.busy) {

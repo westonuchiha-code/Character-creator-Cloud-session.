@@ -1,5 +1,5 @@
 /// What the player asks for now, from the keyboard and a controller. (The
-/// touch stick and drags come through the engine's view.)
+/// touch controls are in touch.dart; drags come through the engine's view.)
 ///
 /// Controller, by where its buttons sit: left stick runs (a little: walks),
 /// right stick turns the camera, the bottom button jumps, the
@@ -37,6 +37,19 @@ class Asked {
   final double x, y;
   final double lookX, lookY;
   final bool jump, behind, talk, cast, walk, pause;
+
+  /// Whether anything is asked for at all.
+  bool get any =>
+      x != 0 ||
+      y != 0 ||
+      lookX != 0 ||
+      lookY != 0 ||
+      jump ||
+      behind ||
+      talk ||
+      cast ||
+      walk ||
+      pause;
 
   Asked merge(Asked o) {
     final mine = x * x + y * y >= o.x * o.x + o.y * o.y;

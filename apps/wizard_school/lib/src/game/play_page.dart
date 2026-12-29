@@ -21,6 +21,7 @@ import 'hud.dart';
 import 'input.dart';
 import 'play_session.dart';
 import 'sounds.dart';
+import 'touch.dart';
 import 'yard_story.dart';
 
 /// Everything a place needs, loaded.
@@ -60,10 +61,11 @@ Future<Uint8List> _bundled(String path) async =>
     Uint8List.sublistView(await rootBundle.load('assets/exports/$path'));
 
 class PlayPage extends StatefulWidget {
-  const PlayPage({super.key, this.load, this.android});
+  const PlayPage({super.key, this.load, this.touch, this.android});
 
   /// Loads the place (default: from the app's own files).
   final Future<(PlaySession, Hud)> Function()? load;
+  final Future<TouchControls> Function()? touch;
   final bool? android;
 
   @override
@@ -82,18 +84,8 @@ class PlayPageState extends State<PlayPage> {
   final _focus = FocusNode(debugLabel: 'play');
   bool paused = false, _pauseHeld = false;
 
-  /// A tap on the screen jumps, until the Game UI's own thumb stick and
-  /// buttons are there (GAP: Gunner's touch controls). Held this long.
-  double _tapJump = 0;
-
-  /// (A tap beside the teacher talks.)
-  bool _tapTalk = false;
-
-  void _tapped() {
-    final s = session;
-    _tapTalk = s != null && s.canTalk;
-    _tapJump = _tapTalk || s?.talk != null ? 0.1 : 0.6;
-  }
+  /// The thumb stick and buttons (a phone's; null elsewhere).
+  TouchControls? touch;
 
   @override
   void initState() {
@@ -109,6 +101,9 @@ class PlayPageState extends State<PlayPage> {
       final clock = Stopwatch()..start();
       await GpuRenderer.prepare();
       final (s, hud) = await (widget.load ?? () => loadPlay(_bundled))();
+      final t = _android
+          ? await (widget.touch ?? () => TouchControls.load(_bundled))()
+          : null;
       if (!mounted) return;
       _pad.start();
       s
@@ -117,6 +112,7 @@ class PlayPageState extends State<PlayPage> {
       setState(() {
         session = s;
         _hud = hud;
+        touch = t;
       });
       if (widget.load == null) unawaited(_sounds.load());
       Breadcrumbs.note('yard loaded in ${clock.elapsedMilliseconds} ms');
@@ -142,24 +138,31 @@ class PlayPageState extends State<PlayPage> {
     final s = session;
     if (s == null) return;
     final (x, y) = s.camera.takeStick();
-    final asked =
-        Asked(
-              x: x,
-              y: y,
-              jump: _tapJump > 0 && !_tapTalk,
-              talk: _tapJump > 0 && _tapTalk,
-            )
-            .merge(
-              askedByKeys(
-                HardwareKeyboard.instance.logicalKeysPressed,
-                android: _android,
-              ),
-            )
-            .merge(_pad.read());
-    _tapJump -= dt;
+    var asked = Asked(x: x, y: y)
+        .merge(
+          askedByKeys(
+            HardwareKeyboard.instance.logicalKeysPressed,
+            android: _android,
+          ),
+        )
+        .merge(_pad.read());
+    if (touch case final TouchControls t) {
+      if (asked.any) {
+        t
+          ..shown = false
+          ..letGo();
+      }
+      t
+        ..canTalk = s.canTalk
+        ..talking = s.talk != null && !paused;
+      asked = asked.merge(t.ask());
+    }
     if (asked.pause && !_pauseHeld) paused = !paused;
     _pauseHeld = asked.pause;
-    if (paused) return;
+    if (paused) {
+      _tick.value++;
+      return;
+    }
     s.advance(dt, asked);
     _hud?.advance(dt);
     _tick.value++;
@@ -205,7 +208,7 @@ class PlayPageState extends State<PlayPage> {
                     options: s.options,
                     renderer: _gpu,
                     onFrame: _frame,
-                    onTap: _android ? (_, _) => _tapped() : null,
+                    joystick: false,
                   ),
                   IgnorePointer(
                     child: CustomPaint(
@@ -217,6 +220,7 @@ class PlayPageState extends State<PlayPage> {
                       ),
                     ),
                   ),
+                  if (touch case final TouchControls t) TouchLayer(t, _tick),
                 ],
               ),
       ),

@@ -9,7 +9,7 @@ import 'package:wizard_school/src/game/play_session.dart';
 File exportFile(String path) => File('assets/exports/$path');
 bool get haveExports => [
   'yard.glb', 'girl.glb', 'wand.glb', 'teacher.glb', 'coin.glb', //
-  'ui/window_candy.png', 'fonts/dialog.ttf',
+  'ui/window_candy.png', 'fonts/dialog.ttf', 'touch/layout.json',
 ].every((i) => exportFile(i).existsSync());
 const noExports = 'no exports: run tool/export first (README)';
 

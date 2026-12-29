@@ -180,8 +180,9 @@ Then casting: hold to draw in (`vapeCast`, played 2.5 times as fast), let go to 
 Crates break into a flash, smoke and coins: no pieces of wood fly until Xavier's boards and `debris_wood` land.
 Then the rules of the spell game (`lib/src/sim/spell_ring.dart`: 4, 6 and 8 buttons, 0.16 s of kindness either way). Not on screen yet: it waits for the class.
 Ledges: her own hands are 1.56 m up when she hangs, and her jump lifts her 1.9 m, so 3.4 m stands for her (3.05 m is a kid's). Walter's `ledgeQuickUp` and `ledgeJumpUp` come after the next main; until then no pull-up.
+Touch controls (`lib/src/game/touch.dart`): Gunner's Retro Pixel set in Candy. The stick comes to the thumb; jump; cast (his blank button with `icon_magic`, held and let go, in the attack button's place); talk, only beside someone; pause. Any other drag turns the camera. Gone while a controller is used, back at a touch. Tested on five screen shapes.
 What coins buy (decided before more are placed): new looks for her wand and hat, from a pupil in the class who sells them. The creators already make every one of those looks.
-Gaps left on purpose: ledge pull-up (Walter), shadow under her (Penny), touch stick and buttons (Gunner; a tap jumps until then), hat and hair standing still, moving platforms (Xavier), the real yard (Tess).
+Gaps left on purpose: ledge pull-up (Walter), shadow under her (Penny), hat and hair standing still, moving platforms (Xavier), the real yard (Tess).
 Fault for Duke, Room Creator: where two raised blocks of the same height meet at an inner corner, half of the last side panel of each is missing, bottom to top, so the sky shows through (`tool/export/lib/try_out_yard.dart`, the four corners). The game takes what is solid from the file's `landforms` list, so nobody falls through.
 
 ## The complete list of assets (read first, and every agent reads it first)
