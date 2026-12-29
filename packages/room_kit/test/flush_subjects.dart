@@ -107,8 +107,9 @@ List<(String, RoomDesign)> shellDesigns() {
     ('wideWindow', [window(RoomWall.left, width: 4, at: 1)]),
     ('doorsAround', [for (final w in RoomWall.values) door(w)]),
     // Every door and window style: shut on the back wall, open (a
-    // shutter half up) on the left.
-    for (final s in openingStyles)
+    // shutter half up) on the left. (The tall windows need a higher room:
+    // below, so the pairs here stay as they were.)
+    for (final s in openingStyles.where((s) => s.tall == null))
       (
         s.id,
         [
@@ -141,6 +142,31 @@ List<(String, RoomDesign)> shellDesigns() {
           ),
         );
       }(),
+    for (final (i, s) in openingStyles.where((s) => s.tall != null).indexed)
+      for (final (j, w) in const [
+        'cream',
+        'brick',
+        'dgRuinBlocks',
+        'stripes',
+      ].indexed)
+        (
+          'shell:${s.id}:$w',
+          repairRoom(
+            RoomDesign(
+              name: s.id,
+              height: const [4.0, 5.2, 6.4, 8.0][j],
+              floor: floors[(i * 4 + j) % floors.length],
+              walls: w,
+              openings: [
+                RoomOpening.of('a', s, RoomWall.back, 2),
+                RoomOpening.of('b', s, RoomWall.left, 1).copyWith(
+                  tall: () => 3.2,
+                  glass: () => windowGlass[(i * 4 + j) % windowGlass.length].$1,
+                ),
+              ],
+            ),
+          ),
+        ),
     // Bigger spaces: an L (inner corners, a door and a window on the
     // inner walls), a fenced yard with a gateway, a deck with stairs and
     // a ramp (each in a finish of its own).
