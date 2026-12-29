@@ -1,0 +1,51 @@
+{
+  "format": "synth-sound/1",
+  "name": "Cave to sky",
+  "about": "Low keys are deep and rubbery, high ones airy, and it changes over on the way up",
+  "kind": "Atmosphere",
+  "voice": {"volume": -4, "velocity": 0.3, "drift": 0.2, "notes": 10},
+  "osc1": {"wave": "saw", "level": 0.55},
+  "osc2": {"wave": "pulse", "level": 0.4, "semis": -12, "width": 0.4},
+  "filter": {"type": "smooth_low", "cutoff": 420, "resonance": 0.4, "envelope": 2.8, "drive": 0.35},
+  "fenv": {"attack": 0.002, "decay": 0.3, "sustain": 0.15, "release": 0.25},
+  "amp": {"attack": 0.003, "decay": 1, "sustain": 0.7, "release": 0.35},
+  "echo": {"mix": 0.18, "time": 0.36, "feedback": 0.35, "dark": 0.4},
+  "room": {"mix": 0.2, "time": 2.5},
+  "blend": {"place": 0.5},
+  "links": [
+    {"from": "keys", "to": "blend.place", "by": 0.9},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
+  "second": {
+    "name": "Sky",
+    "voice": {"volume": -2, "unison": 3, "detune": 10, "spread": 0.8, "velocity": 0.3, "notes": 10},
+    "osc1": {"wave": "triangle", "level": 0.7},
+    "morph": {"level": 0.45, "wave": "glass", "place": 0.3, "menv": 0.3},
+    "mix": {"noise": 0.05, "colour": 0.8},
+    "filter": {"type": "smooth_low", "cutoff": 7000, "resonance": 0.05},
+    "amp": {"attack": 0.05, "decay": 1.5, "sustain": 0.7, "release": 1.2},
+    "lfo2": {"rate": 5, "fade": 0.5, "pitch": 0.08},
+    "ensemble": {"mix": 0.4, "rate": 0.5, "depth": 0.5},
+    "echo": {"mix": 0.25, "time": 0.36, "feedback": 0.4, "dark": 0.2},
+    "room": {"mix": 0.35, "time": 3.5},
+    "links": [{"from": "padx", "to": "filter.cutoff", "by": 0.22}, {"from": "pady", "to": "voice.tune", "by": 0.2}]
+  },
+  "play": [
+    {"note": "D2", "at": 0.0, "for": 0.22, "velocity": 0.8},
+    {"note": "A2", "at": 0.24, "for": 0.22, "velocity": 0.8},
+    {"note": "D3", "at": 0.48, "for": 0.22, "velocity": 0.8},
+    {"note": "F3", "at": 0.72, "for": 0.22, "velocity": 0.8},
+    {"note": "A3", "at": 0.96, "for": 0.22, "velocity": 0.8},
+    {"note": "C4", "at": 1.2, "for": 0.22, "velocity": 0.8},
+    {"note": "D4", "at": 1.44, "for": 0.22, "velocity": 0.8},
+    {"note": "F4", "at": 1.68, "for": 0.22, "velocity": 0.8},
+    {"note": "A4", "at": 1.92, "for": 0.22, "velocity": 0.8},
+    {"note": "C5", "at": 2.16, "for": 0.22, "velocity": 0.8},
+    {"note": "D5", "at": 2.4, "for": 0.22, "velocity": 0.8},
+    {"note": "F5", "at": 2.6399999999999997, "for": 0.22, "velocity": 0.8},
+    {"note": "A5", "at": 2.88, "for": 1.6, "velocity": 0.8},
+    {"note": "D5", "at": 2.88, "for": 1.6, "velocity": 0.7},
+    {"note": "D2", "at": 4.6, "for": 1.1, "velocity": 0.9}
+  ]
+}

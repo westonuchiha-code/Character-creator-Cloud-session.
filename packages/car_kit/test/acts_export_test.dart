@@ -101,18 +101,20 @@ void main() {
   final names = {for (final e in vfxLibrary) e.name};
 
   test('the same acts, each with a name of its own', () {
-    final names = [for (final a in feelingActs) a.name];
+    final names = [for (final a in carActs) a.name];
     expect(names.toSet(), hasLength(names.length));
-    expect(names.length, 107);
-    final battle = [for (final a in battleActs) a.name];
-    expect({...names, ...battle}, hasLength(names.length + battle.length));
+    int of(String group) => carActs.where((a) => a.group == group).length;
+    expect(of('feeling') + of('status'), 107);
+    expect(of('battle'), 24);
+    expect(of('stunt'), 2);
+    expect(names, hasLength(133));
   });
 
   test('engine3d loads it: the clips, the switches', () async {
     final m = buildCarModel(CarKit.start);
     final model = await loadGltfModel(withCarActs(exportCarGlb(m), m));
-    expect(model.animations, hasLength(feelingActs.length));
-    for (final a in feelingActs) {
+    expect(model.animations, hasLength(carActs.length));
+    for (final a in carActs) {
       expect(
         model.animations[a.name]!.duration,
         closeTo(a.seconds, 0.001),
@@ -132,8 +134,9 @@ void main() {
         ),
       );
       final plain = exportCarGlb(m);
-      final all = [...feelingActs, ...battleActs];
-      final glb = withCarActs(plain, m, acts: all);
+      // (What a file is saved with, nothing asked for: all of them.)
+      final all = carActs;
+      final glb = withCarActs(plain, m);
       final was = _File(plain), f = _File(glb);
       // ignore: avoid_print
       print('${b.id}: ${plain.length ~/ 1024} -> ${glb.length ~/ 1024} KB');
@@ -145,6 +148,9 @@ void main() {
             f.world(i, const {}).getTranslation() -
             was.world(i, const {}).getTranslation();
         expect(d.length, lessThan(0.0003), reason: '${n['name']}');
+        // (Its own place in its node, as a game reads a hub: untouched.)
+        expect(f.nodes[i]['translation'], n['translation']);
+        expect(f.nodes[i]['extras'], n['extras']);
       }
       expect(f.parent.length, f.nodes.length - 1, reason: 'one tree');
 
@@ -250,6 +256,16 @@ void main() {
           expect((acts['points'] as Map)[e['point']], isNotNull);
           expect(e['at'] as num, lessThanOrEqualTo(act.seconds));
         }
+        if (cue['washers'] case final Map w?) {
+          expect(names, contains((w['drops'] as Map)['effect']));
+        }
+        if (cue['strands'] != null) {
+          final all = (acts['strands'] as List).cast<Map>();
+          expect(all, hasLength(6));
+          for (final s in all) {
+            expect((s['to'] as List)[1], 0, reason: 'pegged to the ground');
+          }
+        }
         // One that goes round ends as it began.
         if (cue['loops'] == true) {
           final a = f.at(clip, 0), z = f.at(clip, act.seconds);
@@ -262,6 +278,65 @@ void main() {
             expect(d, lessThan(0.03), reason: '${act.name} $name');
           }
         }
+      }
+      // Up on its back wheels: as far as its tail lets it, the back wheels
+      // on the ground and the front ones off it, with smoke and rubber.
+      // (All that is on the body, in its node's space.)
+      final onBody = [
+        for (final p in m.pieces)
+          if (!p.wheel && !p.unsprung && !p.ground && p.kingpin == null)
+            for (var k = 0; k + 2 < p.mesh.positions.length; k += 3)
+              _file(
+                p.position +
+                    Vector3(
+                      p.mesh.positions[k],
+                      p.mesh.positions[k + 1],
+                      p.mesh.positions[k + 2],
+                    ),
+              ),
+      ];
+      for (final name in ['stunt_spin_wheelstand', 'stunt_swing_wheelstand']) {
+        final stand = clips[name]!, cue = cues[name]!;
+        expect(cue['group'], 'stunt');
+        var highest = 0.0;
+        for (var t = 1.8; t <= 3.8; t += 0.1) {
+          final now = f.at(stand, t);
+          for (final c in stance.corners) {
+            final hub = f.world(f.byName['wheel.${c.wheel}']!, now);
+            final up = hub.getTranslation().y - c.hub.y;
+            if (c.front) {
+              highest = math.max(highest, up);
+              if (t > 2.1 && t < 3.5) {
+                expect(up, greaterThan(0.25), reason: '${b.id} ${c.wheel} $t');
+              }
+            } else {
+              expect(up, closeTo(0, 0.006), reason: '${b.id} ${c.wheel} $t');
+            }
+          }
+          final body = f.world(f.byName['act.body']!, now);
+          var low = double.infinity;
+          for (final v in onBody) {
+            low = math.min(low, body.transformed3(v).y);
+          }
+          expect(
+            low,
+            greaterThan(0.005),
+            reason: '${b.id} at $t: off the road',
+          );
+        }
+        // ignore: avoid_print
+        print('${b.id} $name: front wheels ${highest.toStringAsFixed(2)} m up');
+        final smoke = [
+          for (final e in (cue['effects'] as List).cast<Map>())
+            if (e['effect'] == 'smoke_puff' && e['point'] == 'rearWheel')
+              e['at'] as num,
+        ];
+        expect(smoke.where((a) => a < 1.7), isNotEmpty);
+        expect(
+          smoke.where((a) => a > 1.7 && a < 3.95),
+          hasLength(greaterThan(40)),
+        );
+        expect((cue['tyreMarks'] as Map)['from'], lessThan(0.3));
       }
       expect(own.spare, greaterThan(-0.0005), reason: 'tyres in the arches');
     }, timeout: const Timeout(Duration(minutes: 5)));

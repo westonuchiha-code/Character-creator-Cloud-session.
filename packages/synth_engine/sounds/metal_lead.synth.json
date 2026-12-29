@@ -1,0 +1,33 @@
+{
+  "format": "synth-sound/1",
+  "name": "Alloy",
+  "about": "FM steel with an edge that moves while you hold it",
+  "kind": "Lead",
+  "voice": {"volume": 1.2, "notes": 1, "glide": 0.03, "drift": 0.1},
+  "osc1": {"level": 0},
+  "fm": {"level": 0.8, "wiring": "two_stacks", "keys": 0.4, "lfo": 0.25, "feedback": 0.3},
+  "op1": {"level": 0.9, "sustain": 0.9, "release": 0.15},
+  "op2": {"level": 0.55, "ratio": 2, "decay": 0.8, "sustain": 0.5},
+  "op3": {"level": 0.3, "ratio": 3, "decay": 0.4, "sustain": 0.2},
+  "op4": {"level": 0.6, "ratio": 1, "cents": 6, "sustain": 0.9, "release": 0.15},
+  "op5": {"level": 0.45, "ratio": 1, "decay": 1, "sustain": 0.5},
+  "op6": {"level": 0.3, "ratio": 4, "decay": 0.3, "sustain": 0.2},
+  "amp": {"attack": 0.004, "sustain": 0.9, "release": 0.15},
+  "lfo2": {"rate": 0.7},
+  "echo": {"mix": 0.18, "time": 0.25},
+  "room": {"mix": 0.15},
+  "links": [
+    {"from": "finger", "to": "filter.cutoff", "by": 0.18},
+    {"from": "padx", "to": "fm.depth", "by": 0.3},
+    {"from": "pady", "to": "echo.mix", "by": 0.35}
+  ],
+  "play": [
+    {"note": "E4", "at": 0, "for": 0.4, "velocity": 0.8},
+    {"note": "G4", "at": 0.4, "for": 0.2, "velocity": 0.7},
+    {"note": "A4", "at": 0.6, "for": 0.6, "velocity": 0.9},
+    {"note": "C5", "at": 1.25, "for": 0.2, "velocity": 0.7},
+    {"note": "B4", "at": 1.5, "for": 0.4, "velocity": 0.8},
+    {"note": "G4", "at": 2, "for": 0.4, "velocity": 0.7},
+    {"note": "D5", "at": 2.5, "for": 1.5, "velocity": 1}
+  ]
+}

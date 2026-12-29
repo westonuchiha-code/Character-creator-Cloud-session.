@@ -8,6 +8,7 @@ import 'dart:typed_data';
 import 'package:character_kit/facet.dart';
 import 'package:character_kit/realistic.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as img;
 
 Map<String, Object?> _json(Uint8List glb) {
   final n = ByteData.sublistView(glb).getUint32(12, Endian.little);
@@ -52,8 +53,13 @@ void main() {
           );
           expect(d.wear!.at(p.slot), same(p));
           final m = RealisticBody.build(d).ps2!;
+          // (Hair and a hat that are pieces of their own have a budget of
+          // their own: realistic_hair_test.dart.)
           expect(
-            m.triangleCount,
+            m.triangleCount -
+                m
+                    .headParts(d.spec)
+                    .fold<int>(0, (a, part) => a + part.triangles),
             inInclusiveRange(1500, 3000),
             reason: '${o.name} with ${p.id}',
           );
@@ -255,20 +261,62 @@ void main() {
   for (final sex in RealisticSex.values) {
     test('${sex.label}: every top is in its exported file, over a skirt '
         'nothing of her shows between them', () {
-      for (final p in lowParts.where((p) => p.slot == PartSlot.top)) {
+      final tops = [
+        'none',
+        for (final p in lowParts)
+          if (p.slot == PartSlot.top) p.id,
+      ];
+      for (final id in tops) {
         final d = RealisticDesign(
           sex: sex,
           outfit: ROutfit.of(sex),
-          clothes: {'top': p.id, 'bottom': 'low_skirt_tennis'},
+          clothes: {'top': id, 'bottom': 'low_skirt_tennis'},
           colors: const {ColorChannel.top: 0xFF9BD12E},
         );
         final glb = exportRealisticBody(d, faces: false, picture: 128).glb;
         final back = realisticGlbDesign(glb)!;
-        expect(back.clothes['top'], p.id);
+        expect(back.clothes['top'], id);
         expect(back.colors[ColorChannel.top], 0xFF9BD12E);
 
         final body = RealisticBody.build(d), low = body.ps2!;
-        expect(body.triangles, lessThanOrEqualTo(3000), reason: p.id);
+        expect(body.triangles, lessThanOrEqualTo(3000), reason: id);
+        expect(
+          (_json(glb)['extras']! as Map)['triangles'],
+          body.triangles,
+          reason: id,
+        );
+        // (The rows of her left out are under the skirt's waist, and the
+        // shape is the same without them.)
+        final hips = low.sheets.firstWhere((s) => s.name == 'trunk');
+        final waist = body.skirt!.strips.first.first.at.first.y;
+        for (final r in hips.joined) {
+          var up = r - 1, down = r + 1;
+          while (hips.joined.contains(up)) {
+            up--;
+          }
+          while (hips.joined.contains(down)) {
+            down++;
+          }
+          var far = 0.0;
+          for (var j = 0; j < hips.cols; j++) {
+            final at = [
+              for (final i in [up, r, down]) low.corners[hips.at(i, j)].at,
+            ];
+            final f = (at[0].$2 - at[1].$2) / (at[0].$2 - at[2].$2);
+            final x = at[0].$1 + (at[2].$1 - at[0].$1) * f - at[1].$1;
+            final z = at[0].$3 + (at[2].$3 - at[0].$3) * f - at[1].$3;
+            far = math.max(far, math.sqrt(x * x + z * z));
+            if (!low.overHips) {
+              expect(at[1].$2, lessThan(waist), reason: '$id row $r');
+            }
+          }
+          expect(
+            far,
+            lessThan(low.overHips ? 0.002 : 0.01),
+            reason: '$id row $r',
+          );
+        }
+
         // (The first outfit's top is as the owner approved it.)
         if (low.top.shape == null || !low.overHips) continue;
         final trunk = low.sheets.firstWhere((s) => s.name == 'trunk');
@@ -289,7 +337,7 @@ void main() {
               expect(
                 far(q.$1, q.$3),
                 lessThan(far(a.x, a.z) * (1 - f) + far(b.x, b.z) * f + 0.004),
-                reason: '${p.id} row $r, $j',
+                reason: '$id row $r, $j',
               );
             }
           }
@@ -533,13 +581,87 @@ void main() {
     );
   });
 
+  test('a shaved head: on both bodies, in the file, in the hair\'s colour', () {
+    final hairs = FacetParts.lowIn(PartSlot.hair).map((p) => p.id);
+    expect(hairs, contains('low_hair_shaved'));
+    expect(hairs, isNot(contains('low_hair_bald')));
+    for (final sex in RealisticSex.values) {
+      // What the exported picture has at a place of a piece of it.
+      (Map<String, Object?>, int Function(String, double, double)) file(
+        String hair, [
+        int? colour,
+      ]) {
+        final d = RealisticDesign(
+          sex: sex,
+          outfit: ROutfit.of(sex),
+          clothes: {'hair': hair},
+          colors: {ColorChannel.hair: ?colour},
+        );
+        final glb = exportRealisticBody(d, faces: false, picture: 256).glb;
+        expect(realisticGlbDesign(glb)!.wear!.at(PartSlot.hair)!.id, hair);
+        final json = _json(glb), extras = json['extras']! as Map;
+        final body = (json['images']! as List).cast<Map>().firstWhere(
+          (i) => i['name'] == 'body',
+        );
+        final view = (json['bufferViews']! as List)[body['bufferView'] as int];
+        final n = ByteData.sublistView(glb).getUint32(12, Endian.little);
+        final from = 28 + n + ((view as Map)['byteOffset'] as int? ?? 0);
+        final pic = img.decodePng(
+          Uint8List.sublistView(glb, from, from + (view['byteLength'] as int)),
+        )!;
+        final pieces = (extras['texture'] as Map)['pieces'] as Map;
+        return (
+          json,
+          (piece, u, v) {
+            final r = (pieces[piece] as List).cast<num>();
+            final c = pic.getPixel(
+              (r[0] + r[2] * u).round(),
+              (r[1] + r[3] * v).round(),
+            );
+            return (c.r + c.g + c.b).round();
+          },
+        );
+      }
+
+      final (json, dark) = file('low_hair_shaved');
+      final (_, fair) = file('low_hair_shaved', 0xFFE8CF8C);
+      final (_, bald) = file('low_hair_bald');
+      final worn = ((json['extras']! as Map)['clothes'] as List).cast<Map>();
+      final hair = worn.firstWhere((c) => c['slot'] == 'hair');
+      expect(hair['id'], 'low_hair_shaved');
+      expect(hair['label'], 'Shaved head');
+      expect((hair['colors'] as Map).keys, [ColorChannel.hair]);
+      // The crown and the back of the head, on either side of the join of
+      // the two pieces: hair, in its colour.
+      for (final (piece, u, v) in const [
+        ('cap', 0.5, 0.5),
+        ('cap', 0.1, 0.3),
+        ('head', 0.03, 0.9),
+        ('head', 0.03, 0.6),
+      ]) {
+        expect(dark(piece, u, v), lessThan(bald(piece, u, v) - 60));
+        expect(fair(piece, u, v), greaterThan(dark(piece, u, v) + 60));
+      }
+      // The face and the neck: the skin's own.
+      for (final (piece, u, v) in const [
+        ('head', 0.5, 0.35),
+        ('head', 0.5, 0.6),
+        ('neck', 0.5, 0.5),
+      ]) {
+        expect(dark(piece, u, v), bald(piece, u, v));
+      }
+    }
+  });
+
   test('every colour of every part shows in the picture', () {
     for (final p in lowParts) {
       final base = RealisticDesign(
         outfit: ROutfit.stripedTee,
-        // (A bottom's button and cord are seen under a cropped top.)
+        // (A bottom's button and cord, and a belt, are seen under a cropped
+        // top.)
         clothes: {
-          if (p.slot == PartSlot.bottom) 'top': 'low_tank_crop',
+          if (p.slot == PartSlot.bottom || p.slot == PartSlot.waist)
+            'top': 'low_tank_crop',
           // (Up a boot's leg, and socks, are seen on a bare one.)
           if (p.slot == PartSlot.shoes || p.slot == PartSlot.socks)
             'bottom': LowWear.bare,
@@ -552,6 +674,10 @@ void main() {
       );
       Uint8List painted(RealisticDesign d) {
         final body = RealisticBody.build(d);
+        for (final part in body.headgear) {
+          if (part.slot != p.slot.name) continue;
+          return LowHeadPicture.of(body.ps2!, part.page, d.face).at(256);
+        }
         return body.skirt == null || p.slot != PartSlot.bottom
             ? Ps2Picture.of(body.ps2!, d.face, size: 128).rgba
             : LowSkirtPicture.of(
@@ -650,6 +776,95 @@ void main() {
       }
     },
   );
+
+  for (final sex in RealisticSex.values) {
+    test('${sex.label}: underwear goes right round under a long shirt', () {
+      // How much of the pair is seen looking straight up between the legs.
+      int seen(String top) {
+        final d = RealisticDesign(
+          sex: sex,
+          outfit: ROutfit.of(sex),
+          clothes: {
+            'top': top,
+            'bottom': 'low_skirt_mini_plain',
+            'underpants': 'low_under_everyday',
+          },
+          colors: const {
+            ColorChannel.underpants: 0xFF00D000,
+            ColorChannel.underpantsTrim: 0xFF00D000,
+            ColorChannel.underpantsPrint: 0xFF00D000,
+          },
+        );
+        final glb = exportRealisticBody(d, faces: false, picture: 256).glb;
+        final j = _json(glb);
+        final view =
+            (j['bufferViews']! as List)[((j['images']! as List).first
+                        as Map)['bufferView']
+                    as int]
+                as Map;
+        final from =
+            28 +
+            ByteData.sublistView(glb).getUint32(12, Endian.little) +
+            ((view['byteOffset'] ?? 0) as int);
+        final pic = img.decodePng(
+          glb.sublist(from, from + (view['byteLength'] as int)),
+        )!;
+        final body = RealisticBody.build(d), part = body.parts.first;
+        final p = part.pos, low = body.ps2!.f.crotchY - 0.14;
+        var n = 0;
+        for (var zi = -80; zi <= 60; zi += 10) {
+          for (var xi = -28; xi <= 28; xi += 4) {
+            final x = xi / 1000 + 0.0003, z = zi / 1000 + 0.0003;
+            var best = double.infinity;
+            var on = false;
+            for (var t = 0; t < part.idx.length; t += 3) {
+              final i = part.idx.sublist(t, t + 3);
+              final a = i[0] * 3, b = i[1] * 3, c = i[2] * 3;
+              final den =
+                  (p[b + 2] - p[c + 2]) * (p[a] - p[c]) +
+                  (p[c] - p[b]) * (p[a + 2] - p[c + 2]);
+              if (den.abs() < 1e-12) continue;
+              final u =
+                  ((p[b + 2] - p[c + 2]) * (x - p[c]) +
+                      (p[c] - p[b]) * (z - p[c + 2])) /
+                  den;
+              final v =
+                  ((p[c + 2] - p[a + 2]) * (x - p[c]) +
+                      (p[a] - p[c]) * (z - p[c + 2])) /
+                  den;
+              final w = 1 - u - v;
+              if (u < 0 || v < 0 || w < 0) continue;
+              final y = u * p[a + 1] + v * p[b + 1] + w * p[c + 1];
+              if (y < low || y >= best) continue;
+              best = y;
+              int at(int k, int size) =>
+                  ((part.uv[i[0] * 2 + k] * u +
+                              part.uv[i[1] * 2 + k] * v +
+                              part.uv[i[2] * 2 + k] * w) *
+                          size)
+                      .floor()
+                      .clamp(0, size - 1);
+              final q = pic.getPixel(at(0, pic.width), at(1, pic.height));
+              on = q.g > q.r * 1.3 && q.g > q.b * 1.3;
+            }
+            if (on) n++;
+          }
+        }
+        return n;
+      }
+
+      final bare = seen('none');
+      expect(bare, greaterThan(40));
+      for (final top in const [
+        'low_tee_comet', // over the hips
+        'low_tee_star', // with a shirt's tail under it
+        'low_tee_layered',
+        'low_tee_waves',
+      ]) {
+        expect(seen(top), greaterThan(bare * 0.75), reason: top);
+      }
+    });
+  }
 
   test('her chest under a bra: small, medium and big, round over a fold', () {
     final out = <double>[];

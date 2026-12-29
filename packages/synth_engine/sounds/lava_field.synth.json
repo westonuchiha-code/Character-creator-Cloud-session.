@@ -1,0 +1,33 @@
+{
+  "format": "synth-sound/1",
+  "name": "Lava field",
+  "about": "Thick bubbles in something very hot",
+  "kind": "Atmosphere",
+  "voice": {"volume": 4.0, "notes": 2, "drift": 0.8},
+  "osc1": {"wave": "sine", "level": 0.12, "semis": -12},
+  "mix": {"noise": 0.6, "colour": 0.35},
+  "filter": {"cutoff": 650, "drive": 0.5, "keys": 0},
+  "amp": {"attack": 1.2, "decay": 1, "sustain": 0.9, "release": 1.8},
+  "lfo1": {"shape": "wander", "rate": 2.4, "level": 0.5, "filter": 0.9},
+  "room": {"mix": 0.25, "time": 3, "dark": 0.7},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "filter.resonance", "by": 0.35}
+  ],
+  "layers": [
+    {
+      "name": "Thick bubbles",
+      "voice": {"volume": -3, "notes": 4},
+      "osc1": {"wave": "sine", "level": 0.9, "semis": 17},
+      "filter": {"cutoff": 900},
+      "amp": {"attack": 0.012, "decay": 0.13, "sustain": 0, "release": 0.13},
+      "menv": {"attack": 0.12, "decay": 0.1, "pitch": 11},
+      "links": [{"from": "chance", "to": "voice.tune", "by": 0.3}, {"from": "chance", "to": "osc1.pan", "by": 0.4}, {"from": "padx", "to": "filter.cutoff", "by": 0.22}, {"from": "pady", "to": "voice.tune", "by": 0.2}],
+      "tempo": {"bpm": 80},
+      "arp": {"mode": "together", "length": "1/16", "gate": 0.7, "chance": 0.22}
+    }
+  ],
+  "play": [
+    {"note": "C2", "at": 0, "for": 7, "velocity": 0.9}
+  ]
+}

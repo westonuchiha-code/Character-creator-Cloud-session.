@@ -1,0 +1,28 @@
+{
+  "format": "synth-sound/1",
+  "name": "Pipe bass",
+  "about": "Air in a long plastic pipe",
+  "kind": "Bass",
+  "voice": {"volume": 1.1, "notes": 1},
+  "osc1": {"wave": "pulse", "level": 0.7, "width": 0.5},
+  "mix": {"noise": 0.07, "colour": 0.5},
+  "filter": {"type": "smooth_low", "cutoff": 700, "resonance": 0.2, "envelope": 1.5},
+  "filter2": {"type": "smooth_notch", "cutoff": 500, "resonance": 0.2, "keys": 1},
+  "fenv": {"attack": 0.01, "decay": 0.16, "sustain": 0.3},
+  "amp": {"attack": 0.012, "decay": 0.5, "sustain": 0.7, "release": 0.1},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "dirt.drive", "by": 0.3}
+  ],
+  "play": [
+    {"note": "E1", "at": 0, "for": 0.4, "velocity": 0.9},
+    {"note": "E1", "at": 0.5, "for": 0.2, "velocity": 0.6},
+    {"note": "G1", "at": 0.75, "for": 0.22, "velocity": 0.8},
+    {"note": "A1", "at": 1, "for": 0.7, "velocity": 1},
+    {"note": "E2", "at": 1.75, "for": 0.2, "velocity": 0.7},
+    {"note": "D2", "at": 2, "for": 0.4, "velocity": 0.9},
+    {"note": "B1", "at": 2.5, "for": 0.2, "velocity": 0.7},
+    {"note": "A1", "at": 2.75, "for": 0.2, "velocity": 0.6},
+    {"note": "E1", "at": 3, "for": 1, "velocity": 1}
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "format": "synth-sound/1",
+  "name": "Rail grind",
+  "about": "Metal on metal for as long as you keep your balance",
+  "kind": "Game effects",
+  "voice": {"volume": 8.9, "notes": 1, "drift": 0.7, "unison": 2, "detune": 60, "spread": 1},
+  "osc1": {"level": 0},
+  "fm": {"level": 0.8, "wiring": "three_pairs", "keys": 0, "depth": 1.7, "feedback": 0.6},
+  "op1": {"level": 0.7, "ratio": 7, "fine": 0.31},
+  "op2": {"level": 0.8, "ratio": 3, "fine": 0.77},
+  "op3": {"level": 0.6, "ratio": 11, "fine": 0.13},
+  "op4": {"level": 0.8, "ratio": 5, "fine": 0.59},
+  "mix": {"noise": 0.28, "colour": 0.8},
+  "filter": {"type": "smooth_band", "cutoff": 2600, "resonance": 0.12, "keys": 0},
+  "amp": {"attack": 0.012, "decay": 0.2, "sustain": 0.8, "release": 0.1},
+  "lfo1": {"shape": "wander", "rate": 14, "level": 0.5, "filter": 0.6, "pitch": 0.8},
+  "eq": {"low": -6},
+  "links": [
+    {"from": "padx", "to": "fm.depth", "by": 0.3},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
+  "play": [
+    {"note": "C4", "at": 0, "for": 1.6, "velocity": 1}
+  ]
+}

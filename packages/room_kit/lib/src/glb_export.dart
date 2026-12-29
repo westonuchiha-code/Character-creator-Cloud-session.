@@ -12,7 +12,8 @@ import 'dart:typed_data';
 
 import 'package:character_kit/facet.dart' show ExportBox, FacetLook, argbToPng;
 import 'package:engine3d/engine3d.dart';
-import 'package:item_kit/item_kit.dart' show Surf, itemAlpha, itemClearJson;
+import 'package:item_kit/item_kit.dart'
+    show Surf, itemAlpha, itemClearJson, straightPage;
 
 import 'build.dart';
 import 'catalogue.dart';
@@ -109,7 +110,8 @@ Uint8List exportRoomModelGlb(
   FacetLook look = FacetLook.ps1,
   bool shareLists = true,
 }) {
-  final nearest = look.nearest;
+  // (The realistic look's photo textures are always blended.)
+  final nearest = look.nearest && !m.design.realistic;
   final data = BytesBuilder(copy: false);
   final views = <Map<String, Object?>>[];
   final accessors = <Map<String, Object?>>[];
@@ -776,7 +778,7 @@ Uint8List exportRoomModelGlb(
       });
       continue;
     }
-    final t = roomTextures[n.split(':').last]!;
+    final t = roomTexture(n.split(':').last)!;
     sizes[n] = [t.w, t.h];
     images.add({
       'name': n,
@@ -897,6 +899,7 @@ Uint8List exportRoomModelGlb(
       'room': d.name,
       'kind': RoomDesign.kind,
       'look': look.name,
+      if (m.design.realistic) 'style': m.design.style.name,
       'units': 'metres',
       'up': '+Y',
       'forward': '+Z',

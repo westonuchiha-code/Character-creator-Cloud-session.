@@ -634,7 +634,8 @@ class CarGlbSwitches {
 
   static String? _cornerOf(String name) {
     final p = name.split('.');
-    if (p.length < 3 || !const {'wheel', 'tyre', 'caliper'}.contains(p[0])) {
+    if (p.length < 3 ||
+        !const {'wheel', 'tyre', 'caliper', 'axle'}.contains(p[0])) {
       return null;
     }
     return '${p[1]}.${p[2]}';

@@ -1,0 +1,29 @@
+{
+  "format": "synth-sound/1",
+  "name": "Clay whistle",
+  "about": "A round little whistle made of earth",
+  "kind": "Winds",
+  "voice": {"volume": -2.7, "notes": 1, "glide": 0.015, "velocity": 0.4, "drift": 0.4},
+  "osc1": {"wave": "sine", "level": 0.8},
+  "osc2": {"wave": "sine", "level": 0.08, "semis": 19},
+  "mix": {"noise": 0.05, "colour": 0.65},
+  "filter": {"type": "smooth_low", "cutoff": 3500},
+  "amp": {"attack": 0.025, "decay": 0.2, "sustain": 0.9, "release": 0.06},
+  "menv": {"decay": 0.04, "pitch": -2, "noise": 0.15},
+  "lfo1": {"rate": 5.5, "fade": 0.5, "pitch": 0.12},
+  "room": {"mix": 0.22, "time": 1.6},
+  "links": [
+    {"from": "finger", "to": "filter.cutoff", "by": 0.18},
+    {"from": "finger", "to": "lfo1.pitch", "by": 0.015},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "room.mix", "by": 0.4}
+  ],
+  "play": [
+    {"note": "E4", "at": 0, "for": 0.5, "velocity": 0.7},
+    {"note": "G4", "at": 0.55, "for": 0.3, "velocity": 0.7},
+    {"note": "A4", "at": 0.9, "for": 0.8, "velocity": 0.9},
+    {"note": "C5", "at": 1.75, "for": 0.3, "velocity": 0.7},
+    {"note": "B4", "at": 2.1, "for": 0.6, "velocity": 0.8},
+    {"note": "E5", "at": 2.75, "for": 1.6, "velocity": 0.95}
+  ]
+}

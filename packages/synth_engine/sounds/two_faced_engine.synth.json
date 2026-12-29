@@ -1,0 +1,37 @@
+{
+  "format": "synth-sound/1",
+  "name": "Two-faced engine",
+  "about": "Swings between a hollow hum and a grinding buzz while it is held",
+  "kind": "Machines",
+  "voice": {"volume": -4, "unison": 2, "detune": 9, "spread": 0.6, "drift": 0.3, "velocity": 0.2},
+  "osc1": {"wave": "triangle", "level": 0.7},
+  "osc2": {"wave": "sine", "level": 0.4, "semis": 7},
+  "mix": {"sub": 0.1},
+  "filter": {"type": "smooth_low", "cutoff": 1500, "resonance": 0.25},
+  "amp": {"attack": 0.05, "decay": 1, "sustain": 1, "release": 0.6},
+  "lfo1": {"shape": "sine", "rate": 0.8, "restart": "on"},
+  "room": {"mix": 0.15, "time": 1.5},
+  "blend": {"place": 0.5},
+  "links": [
+    {"from": "lfo1", "to": "blend.place", "by": 0.5},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
+  "second": {
+    "name": "Grind",
+    "voice": {"volume": -5, "unison": 2, "detune": 18, "spread": 0.6, "drift": 0.3, "velocity": 0.2},
+    "osc1": {"wave": "pulse", "level": 0.6, "width": 0.3},
+    "osc2": {"wave": "saw", "level": 0.5, "semis": -12},
+    "mix": {"sub": 0.1, "ring": 0.25},
+    "filter": {"type": "ladder_band", "cutoff": 2600, "resonance": 0.45, "drive": 0.6},
+    "amp": {"attack": 0.05, "decay": 1, "sustain": 1, "release": 0.6},
+    "lfo1": {"shape": "sine", "rate": 3.2, "restart": "on"},
+    "dirt": {"drive": 0.4},
+    "room": {"mix": 0.15, "time": 1.5},
+    "links": [{"from": "padx", "to": "filter.cutoff", "by": 0.22}, {"from": "pady", "to": "voice.tune", "by": 0.2}]
+  },
+  "play": [
+    {"note": "D3", "at": 0, "for": 5.4, "velocity": 0.8},
+    {"note": "A3", "at": 0, "for": 5.4, "velocity": 0.7}
+  ]
+}

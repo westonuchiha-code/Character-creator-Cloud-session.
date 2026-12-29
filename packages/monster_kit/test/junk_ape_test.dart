@@ -3,7 +3,8 @@
 // of its own on a joint of its own; every move keeps every corner on or
 // above the ground, loops close, its fists and feet stay planted while
 // it idles; its death lets every loose piece go and lays each one down
-// on the ground; its second phase bursts only its outer armour off and
+// on the ground, its frame going away under them (`f_` joints shrunk to
+// nothing); its second phase bursts only its outer armour off and
 // bares its heart; its parts list covers every loose piece; a knock back
 // ends where it says; and all of it is in
 // the exported .glb, which engine3d opens and plays.
@@ -39,6 +40,11 @@ Map<String, Matrix4> clipWorld(MonsterModel m, MonsterClip c, int i) {
   }
   return out;
 }
+
+/// Whether joint [name] is shrunk to nothing at the end of [c].
+bool _gone(MonsterClip c, String name) =>
+    c.scales[name]?.skip(c.scales[name]!.length - 3).every((v) => v == 0) ??
+    false;
 
 /// Going from [a] (at its key [from]) to [b]'s start as a game fades one
 /// into the other over [frames] frames, both playing on: the farthest a
@@ -478,18 +484,19 @@ void main() {
       );
       expect(far, lessThan(0.1), reason: '$a to $b');
     }
-    // The bare frame it leaves standing in its scrap.
+    // What it leaves is a low heap: nothing of its frame stands in it.
     final ko = model.clip('ko')!;
     final end = clipWorld(model, ko, ko.times.length - 1);
     var top = 0.0;
     for (final p in model.pieces) {
+      if (_gone(ko, p.joint)) continue;
       final pos = p.mesh.positions;
       for (var i = 0; i + 2 < pos.length; i += 3) {
         final v = Vector3(pos[i], pos[i + 1], pos[i + 2]);
         top = math.max(top, end[p.joint]!.transformed3(v).y);
       }
     }
-    expect(top, closeTo(5.1, 0.1));
+    expect(top, inInclusiveRange(1.0, 1.9));
   });
 
   test('death: every loose piece lets go and comes to lie on the ground', () {
@@ -541,6 +548,78 @@ void main() {
     expect(top, lessThan((model.facts['height'] as double) * 0.7));
   });
 
+  for (final d in {
+    for (final d in [t.start, ...t.presets]) d.name: d,
+  }.values) {
+    test('death: the dark frame goes away in mist, read back from the .glb '
+        '(${d.name})', () async {
+      final m = buildMonsterModel(MonsterKit.repair(d));
+      final frame = {
+        for (final p in m.pieces)
+          if (p.joint.startsWith('f_') && p.joint != 'f_heart') p.joint,
+      };
+      expect(frame, hasLength(greaterThan(10)), reason: d.name);
+      final ko = m.clip('ko')!;
+      // All of what does not fall is in the frame, and every bit of it goes.
+      final loose = (m.facts['loosePieces'] as List).toSet();
+      for (final p in m.pieces) {
+        if (loose.contains(p.joint) || p.joint == 'f_heart') continue;
+        expect(_gone(ko, p.joint), isTrue, reason: '${d.name} ${p.name}');
+      }
+      final glb = exportMonsterGlb(m);
+      final clips = (glbJson(glb)!['extras'] as Map)['clips'] as Map;
+      final mists = ((clips['ko'] as Map)['effects'] as List).cast<Map>();
+      expect(mists, isNotEmpty);
+      final g = await loadGltfModel(glb, name: d.name);
+      Map<String, Matrix4> at(String id, double time) {
+        g.animations[id]!
+          ..loop = false
+          ..apply(time);
+        final out = <String, Matrix4>{};
+        g.node.visit(Matrix4.identity(), (n, w) => out[n.name] = w.clone());
+        return out;
+      }
+
+      double size(Matrix4 w) =>
+          (w.transformed3(Vector3(1, 0, 0)) - w.getTranslation()).length;
+      final whole = at('ko', 0), end = at('ko', ko.duration);
+      for (final j in frame) {
+        expect(size(whole[j]!), closeTo(1, 1e-3), reason: j);
+        expect(size(end[j]!), lessThan(1e-4), reason: '${d.name} $j');
+      }
+      // Its parts and its heart stay as big as they were, on the ground.
+      for (final p in m.pieces) {
+        if (frame.contains(p.joint)) continue;
+        expect(size(end[p.joint]!), closeTo(1, 1e-3), reason: p.name);
+        expect(
+          lowest(p, end[p.joint]!),
+          inInclusiveRange(-0.03, 0.25),
+          reason: '${d.name} ${p.name}',
+        );
+      }
+      // Each mist is on a part of the frame that is there, and has begun
+      // before that part starts to go.
+      for (final e in mists) {
+        final j = e['at'] as String, time = (e['time'] as num).toDouble();
+        expect(e['effect'], 'shadow_mist');
+        expect(frame, contains(j));
+        expect(time, inInclusiveRange(0.5, ko.duration));
+        expect(e['metres'], inInclusiveRange(2, 14));
+        expect(size(at('ko', time + 0.1)[j]!), closeTo(1, 1e-3), reason: j);
+      }
+      // Whatever plays after it, the frame is whole again.
+      for (final c in m.clips) {
+        if (c.id == 'ko') continue;
+        expect(c.effects, isEmpty, reason: c.id);
+        at('ko', ko.duration);
+        final back = at(c.id, c.duration / 2);
+        for (final j in frame) {
+          expect(size(back[j]!), closeTo(1, 1e-3), reason: '${c.id} $j');
+        }
+      }
+    });
+  }
+
   test('second phase: the outer armour bursts off and bares its heart', () {
     final c = model.clip('phase2')!;
     expect(c.loop, isFalse);
@@ -584,7 +663,8 @@ void main() {
     expect(at.joint, 'chest');
     expect(model.pieces.where((p) => p.name == 'heart_glow'), hasLength(1));
     final heart = model.pieces.firstWhere((p) => p.name == 'heart_glow');
-    expect(heart.joint, 'chest');
+    // (On a joint of its own there: its death lets it go.)
+    expect(model.joint(heart.joint).parent, 'chest');
     // (It glows: full brightness whichever way it faces.)
     expect(heart.mesh.colors!.toSet(), {0xFFFFFFFF});
   });

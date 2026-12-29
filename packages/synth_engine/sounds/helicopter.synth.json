@@ -1,0 +1,22 @@
+{
+  "format": "synth-sound/1",
+  "name": "Rotor above",
+  "about": "Blades turning overhead",
+  "kind": "Machines",
+  "voice": {"volume": 3.7, "notes": 1, "drift": 0.3},
+  "osc1": {"wave": "saw", "level": 0.4},
+  "mix": {"noise": 0.85, "colour": 0.35},
+  "filter": {"type": "smooth_low", "cutoff": 500, "keys": 0, "resonance": 0.15},
+  "filter2": {"type": "smooth_band", "route": "beside", "cutoff": 1200, "resonance": 0.3, "keys": 0, "mix": 0.4},
+  "lfo1": {"shape": "saw_down", "rate": 11, "level": 0.9, "filter": 1.2},
+  "lfo2": {"rate": 0.3, "filter": 0.5},
+  "amp": {"attack": 0.7, "decay": 0.4, "sustain": 0.95, "release": 0.8},
+  "room": {"mix": 0.2, "time": 1.4},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
+  "play": [
+    {"note": "C2", "at": 0, "for": 4, "velocity": 1}
+  ]
+}

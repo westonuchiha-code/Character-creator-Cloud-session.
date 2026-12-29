@@ -89,6 +89,7 @@ class LowTrousers {
     this.stack = 0,
     this.stitch = false,
     this.girth = 0.0016,
+    this.crisp = false,
   });
   final LowCloth cloth;
   final LowWaist waist;
@@ -103,6 +104,10 @@ class LowTrousers {
 
   /// How many metres a degree round the leg is.
   final double girth;
+
+  /// Whether it is painted as `ps2_denim_paint.dart` does: dark even denim,
+  /// every seam sharp.
+  final bool crisp;
 }
 
 extension _TrouserPaint on _Ps2Painter {
@@ -131,7 +136,13 @@ extension _TrouserPaint on _Ps2Painter {
         final light = _mix(_cloth, (0.97, 0.985, 1), 0.62);
         final dark = _mul(_cloth, 0.5);
         // (Mottled, as washed denim is.)
-        final wash = _fbm(p.x * 34 + p.z * 27, p.y * 21) - 0.5;
+        // (Both legs share one picture: near them the hips' two sides are
+        // washed alike, or the cloth would not meet on one of them.)
+        final join = p.x < 0 ? atCrotch(p.y) : 0.0;
+        var wash = _fbm(p.x * 34 + p.z * 27, p.y * 21) - 0.5;
+        if (join > 0) {
+          wash += (_fbm(-p.x * 34 + p.z * 27, p.y * 21) - 0.5 - wash) * join;
+        }
         final k = (fade + 0.45 * wash) * w.fade;
         final grain = _fbm(p.x * 260 + p.z * 200, p.y * 60) - 0.5;
         final c = k >= 0
@@ -248,10 +259,13 @@ extension _TrouserPaint on _Ps2Painter {
 
   // A sewn line [d] metres off: the cloth drawn in, two rows of stitches
   // beside it. Returns how much of the stitch's colour shows.
+  // (Finer denim: a thinner row, in thread.)
   (double, double) _sew(LowTrousers w, double d, [double deep = 0.22]) => (
     _Ps2Painter.crease(d, 0.003, deep),
-    rBell(d - 0.0055, 0.0022) *
-        (w.stitch ? 0.75 : (w.cloth == LowCloth.denim ? 0.3 : 0.0)),
+    fineOf(w)
+        ? rBell(d - 0.0058, 0.0017) * (w.stitch ? 0.8 : 0.55)
+        : rBell(d - 0.0055, 0.0022) *
+              (w.stitch ? 0.75 : (w.cloth == LowCloth.denim ? 0.3 : 0.0)),
   );
 
   // A tear round (0, 0), [hw] by [hh]: how far inside it a place is (> 0
@@ -278,10 +292,12 @@ extension _TrouserPaint on _Ps2Painter {
   }
 
   _Rgb trouserLeg(LowTrousers w, _At p) {
+    if (w.crisp) return denimLeg(w, p);
     final psi = p.col % 360, kn = f.kneeY;
     final a = psi > 180 ? psi - 360 : psi;
     final hem = m.marks['legHem']! + 0.0, cuff = m.marks['legCuff'];
     final has = w.sewn.contains;
+    final fine = fineOf(w);
     // How far down the leg: 1 the crotch, 0 the knee, -1 the ground.
     final top = m.crotchTop;
     final t = p.y >= kn ? (p.y - kn) / (top - kn) : (p.y - kn) / kn;
@@ -327,7 +343,8 @@ extension _TrouserPaint on _Ps2Painter {
         0.28 * front * rBell(p.y - kn, 0.06);
     fade -= 0.35 * rBell(psi - 90, 18) + 0.4 * rBell(psi - 270, 32);
     fade += 0.24 * (_fbm(psi * 0.05, p.y * 9) - 0.5);
-    fade += 0.24 * (_noise(psi * 0.45, p.y * 2.5) - 0.5);
+    // (Brushed streaks: fewer on the finer denim, which has its yarns.)
+    fade += (fine ? 0.09 : 0.24) * (_noise(psi * 0.45, p.y * 2.5) - 0.5);
     l -= 0.12 * rBell(psi - 270, 55) * rSmooth(kn + 0.05, kn + 0.3, p.y);
     // Long soft folds hanging down it.
     final hang = _fbm(psi * 0.035 + p.y * 2.2, p.y * 1.7 + 4) - 0.5;
@@ -396,6 +413,20 @@ extension _TrouserPaint on _Ps2Painter {
       sew(d);
     } else if (!_TrouserPaint._thin(w.cloth)) {
       sew(off(90), w.cloth == LowCloth.jersey ? 0.08 : 0.22);
+      // (No bright rows all the way down the outside, unless the pair's
+      // own stitching is one of its colours.)
+      if (fine && !w.stitch) thread *= 0.3;
+    }
+    if (fine) {
+      // The cloth rubbed pale beside the seams, the knee's cap and folds.
+      final (dl, df) = fineLegSeams(
+        p,
+        g: g,
+        beside: has(LowSewn.sides) ? -1 : 0.0125,
+        knee: 0.3 + 0.5 * (1 - w.folds).clamp(0.0, 1.0),
+      );
+      l += dl;
+      fade += df;
     }
     if (has(LowSewn.stripes)) {
       final d = -off(90);
@@ -834,6 +865,12 @@ extension _TrouserPaint on _Ps2Painter {
           ), l * (0.75 + 0.35 * _noise(a * 3.1, 2)));
         }
         fade += 0.5 * rSmooth(0.05, 0.02, edge);
+      } else if (fine) {
+        // Turned up and sewn, twisted in ridges, its edge worn.
+        final (dl, df, sewn) = fineHem(p, edge);
+        l += dl;
+        fade += df;
+        thread = math.max(thread, (w.stitch ? 0.8 : 0.85) * sewn);
       } else if (!_TrouserPaint._thin(w.cloth)) {
         sew(edge - 0.014, 0.14);
         fade += 0.35 * rSmooth(0.007, 0, edge);
@@ -848,6 +885,17 @@ extension _TrouserPaint on _Ps2Painter {
     l = (l + seat).clamp(0.28, 1.14);
     if (solid != null) return solid!;
     fade += 0.6 * math.max(0.0, seat);
+    if (fine) {
+      return fineWoven(
+        w,
+        p,
+        fade,
+        l,
+        base: over,
+        thread: thread * (1 - join),
+        whiskers: !has(LowSewn.whiskers),
+      );
+    }
     var c = over != null ? _mul(over, l) : _woven(w, p, fade, l);
     if (thread > 0) {
       final ink = w.stitch ? _second : _mix(_cloth, (1, 0.93, 0.78), 0.6);
@@ -858,16 +906,7 @@ extension _TrouserPaint on _Ps2Painter {
 
   // The bare leg below the hem; its shade [dark] under the cloth.
   _Rgb _shin(_At p, double dark) {
-    final psi = p.col % 360, kn = f.kneeY;
-    var l = _Ps2Painter.lit(p);
-    final front = rBell(psi > 180 ? psi - 360 : psi, 45);
-    // The kneecap and the hollow behind it, the shin's long light, the
-    // calf round behind.
-    l += 0.05 * front * rBell(p.y - kn - 0.004, 0.03);
-    l -= 0.07 * front * rBell(p.y - kn + 0.045, 0.018);
-    l -= 0.07 * rBell(psi - 180, 40) * rBell(p.y - kn, 0.04);
-    l += 0.04 * front * rBell(p.y - kn * 0.55, 0.13);
-    l -= 0.07 * rBell(psi - 270, 45);
+    var l = _Ps2Painter.lit(p) + _legForm(p);
     l -= 0.28 * dark;
     return skinLit(l);
   }
@@ -889,11 +928,13 @@ extension _TrouserPaint on _Ps2Painter {
   // ------------------------------------------------ the hips
 
   _Rgb trouserHips(LowTrousers w, _At p, double top) {
+    if (w.crisp) return denimHips(w, p, top);
     final d = top - p.y;
     final front = p.nz > 0;
     final ax = p.x.abs();
     final deg = _Ps2Painter._wrap(p.col).abs();
     final has = w.sewn.contains;
+    final fine = fineOf(w);
     final soft = const {
       LowCloth.jersey,
       LowCloth.print,
@@ -901,8 +942,9 @@ extension _TrouserPaint on _Ps2Painter {
       LowCloth.marble,
     }.contains(w.cloth);
     final flat = w.waist == LowWaist.elastic || w.waist == LowWaist.drawstring;
-    var fade =
-        0.45 * rBell(deg - (front ? 35 : 150), 30) - 0.25 * rBell(ax, 0.02);
+    var fade = front
+        ? 0.18 * rBell(deg, 60)
+        : 0.45 * rBell(deg - 150, 30) - 0.25 * rBell(ax, 0.02);
     var l = _Ps2Painter.lit(p);
     var thread = 0.0;
     void sew(double x, [double deep = 0.2]) {
@@ -912,12 +954,28 @@ extension _TrouserPaint on _Ps2Painter {
     }
 
     _Rgb? over, solid;
+    // (Finer denim: a row of stitches [x] off, the cloth rubbed pale
+    // beside a seam, puckered; a rivet, lit from above.)
+    final sewn = w.stitch ? 0.8 : 0.85;
+    void row(double x, [double on = 1]) =>
+        thread = math.max(thread, on * sewn * rBell(x, 0.0017));
+    final pucker = fine ? 0.5 + _noise(p.y * 85, 5) : 0.0;
+    void rivet(double dx, double dy) {
+      if (math.sqrt(dx * dx + dy * dy) < 0.0045) {
+        solid = _mul(_third, 0.7 + 0.5 * l - 30 * dy);
+      }
+    }
+
     final side = (deg - 90).abs() * 0.0028;
     if (has(LowSewn.sides)) {
       if (side < 0.05) over = _second;
       sew(side - 0.05);
     } else if (!_TrouserPaint._thin(w.cloth)) {
       sew(side, soft ? 0.08 : 0.2);
+      if (fine) {
+        if (!w.stitch) thread *= 0.45;
+        fade += 0.14 * rBell(side - 0.0125, 0.0036) * pucker;
+      }
     }
     if (has(LowSewn.hoops)) {
       final v = (p.y / 0.052) % 3.0;
@@ -937,10 +995,33 @@ extension _TrouserPaint on _Ps2Painter {
     }
     if (front) {
       if (!soft) {
-        sew(p.x - 0.004);
-        if (d > 0.03 && d < 0.15 && w.waist != LowWaist.fly) {
-          final cx = 0.03 - 0.03 * rSmooth(0.1, 0.15, d);
-          l += _Ps2Painter.crease((p.x - cx).abs(), 0.0025, 0.12);
+        // (The fly's edge, then only a thin seam: a dark line all the way
+        // down would part the front in two.)
+        final fly = rSmooth(0.115, 0.095, d);
+        if (fine) {
+          // (Its edge is a fold, not sewn; the J in two rows.)
+          l += _Ps2Painter.crease(
+            (p.x - 0.004).abs(),
+            0.003,
+            0.05 + 0.13 * fly,
+          );
+        } else {
+          sew(p.x - 0.004, 0.05 + 0.13 * fly);
+        }
+        if (d > 0.03 && d < 0.125 && w.waist != LowWaist.fly) {
+          if (fine) {
+            double out(double d) =>
+                0.034 *
+                math.sqrt(math.max(0, 1 - math.pow((d - 0.03) / 0.095, 4)));
+            final turn = (out(d + 0.001) - out(d - 0.001)) / 0.002;
+            final j = (p.x - 0.004 - out(d)) / math.sqrt(1 + turn * turn);
+            l -= 0.05 * rBell(j + 0.004, 0.005);
+            row(j);
+            row(j + 0.0098, 0.5 * rSmooth(0.1, 0.08, d));
+          } else {
+            final cx = 0.034 * math.sqrt(1 - math.pow((d - 0.03) / 0.095, 4));
+            sew(p.x - 0.004 - cx, 0.13);
+          }
         }
       }
       if (w.waist == LowWaist.fly || w.waist == LowWaist.foldover) {
@@ -960,11 +1041,26 @@ extension _TrouserPaint on _Ps2Painter {
         }
       }
       // The front pockets: a curve, or slanting on cloth trousers.
-      final px = ax - 0.055, py = d - 0.03;
+      final px = pocketOut(p), py = d - 0.03;
       if (px > 0 && py > -0.005 && !soft) {
         if (w.cloth == LowCloth.denim) {
-          final r = math.sqrt(px * px / 0.01 + py * py / 0.0049);
-          sew((r - 1).abs() * 0.07);
+          final r = pocketRound(px, py);
+          if (fine) {
+            // Sewn in two rows outside its mouth, the cloth inside in
+            // its shade; a rivet where it meets the band.
+            final e = (r - 1) * 0.07;
+            l += _Ps2Painter.crease(e.abs(), 0.0034, 0.2);
+            if (r < 1) {
+              l -= 0.07 * rSmooth(-0.022, 0, e);
+            } else {
+              row(e - 0.0058);
+              row(e - 0.0158, 0.45);
+              fade += 0.15 * rBell(e - 0.0105, 0.006) * pucker;
+            }
+            rivet(px - 0.0745, py - 0.004);
+          } else {
+            sew((r - 1).abs() * 0.07);
+          }
           if (r < 1) {
             fade -= 0.12;
             if (has(LowSewn.sides)) over = _second;
@@ -979,7 +1075,7 @@ extension _TrouserPaint on _Ps2Painter {
           sew(_seg(ax, d, 0.07, 0.03, 0.125, 0.15));
         }
       }
-      if (w.cloth == LowCloth.denim) {
+      if (w.cloth == LowCloth.denim && !(fine && !has(LowSewn.whiskers))) {
         final rays = math.sin((ax * 0.9 + d * 1.6) * 150);
         fade +=
             (has(LowSewn.whiskers) ? 0.5 : 0.12) *
@@ -989,9 +1085,18 @@ extension _TrouserPaint on _Ps2Painter {
     } else {
       if (!soft) {
         final yoke = 0.045 + 0.035 * (1 - ax / 0.16).clamp(0.0, 1.0);
-        sew(d - yoke);
+        if (fine) {
+          // (Sewn under its seam: one row, a fainter second.)
+          l += _Ps2Painter.crease((d - yoke).abs(), 0.003, 0.2);
+          row(d - yoke - 0.0058);
+          row(d - yoke - 0.0155, 0.4);
+        } else {
+          sew(d - yoke);
+        }
       }
       l += _Ps2Painter.crease(ax, 0.003, soft ? 0.08 : 0.18);
+      // (Sewn either side as far as the seat.)
+      if (fine) row(ax - 0.0058, 0.9 * rSmooth(0.12, 0.09, d));
     }
     if (has(LowSewn.panels) && front) {
       sew(ax - rTab(const [0.03, 0.09, 0.1, 0.07, 0.2, 0.085], d));
@@ -1030,7 +1135,33 @@ extension _TrouserPaint on _Ps2Painter {
         x,
         y,
       );
-      sew(pk, 0.17);
+      if (fine) {
+        // Each a patch, its top turned down and sewn twice, sewn on
+        // round its edge: its shade on the cloth under its lower edges,
+        // its corners and edges rubbed.
+        l += _Ps2Painter.crease(pk.abs(), 0.0026, 0.1);
+        if (pk > 0) {
+          l -= 0.1 * rBell(pk - 0.003, 0.0042) * rSmooth(-0.004, 0.03, y);
+        } else {
+          fade += 0.06 * rBell(pk + 0.0015, 0.004) * pucker;
+          for (final (cx, cy) in const [
+            (0.0, 0.066),
+            (0.037, 0.052),
+            (-0.037, 0.052),
+            (0.04, 0.0),
+            (-0.04, 0.0),
+          ]) {
+            fade += 0.07 * rBell2(x - cx, y - cy, 0.009, 0.009);
+          }
+          l += 0.04 * rBell(y - 0.002, 0.004);
+          thread = 0;
+          if (y > 0.016) row(pk + 0.0062);
+          row(y - 0.0045, rSmooth(-0.003, -0.006, pk));
+          row(y - 0.0135, 0.5 * rSmooth(-0.003, -0.006, pk));
+        }
+      } else {
+        sew(pk, 0.17);
+      }
       if (pk < 0) {
         fade += 0.04;
         if (has(LowSewn.sides)) over = _second;
@@ -1054,12 +1185,32 @@ extension _TrouserPaint on _Ps2Painter {
     l += seat;
     fade += 0.6 * math.max(0.0, seat);
     final lift = l.clamp(0.28, 1.14);
-    var c = over != null ? _mul(over, lift) : _woven(w, p, fade, lift);
+    // The cloth there (finer: in its yarns), and its own colour of it.
+    final whiskers = !has(LowSewn.whiskers);
+    _Rgb woven(double fade, double l, [double thread = 0]) => fine
+        ? fineWoven(w, p, fade, l, thread: thread, whiskers: whiskers)
+        : _woven(w, p, fade, l);
+    _Rgb plain(_Rgb base, double l) => fine
+        ? fineWoven(w, p, 0, l, base: base, whiskers: whiskers)
+        : _mul(base, l);
+    var c = over != null ? plain(over, lift) : woven(fade, lift);
     if (thread > 0) {
-      final ink = w.stitch ? _second : _mix(_cloth, (1, 0.93, 0.78), 0.6);
-      c = _mix(c, _mul(ink, lift), thread);
+      if (fine) {
+        c = fineWoven(
+          w,
+          p,
+          fade,
+          lift,
+          base: over,
+          thread: thread,
+          whiskers: whiskers,
+        );
+      } else {
+        final ink = w.stitch ? _second : _mix(_cloth, (1, 0.93, 0.78), 0.6);
+        c = _mix(c, _mul(ink, lift), thread);
+      }
     }
-    if (solid != null) c = solid;
+    if (solid case final metal?) c = metal;
 
     // The waistband.
     final band = flat ? 0.04 : 0.034;
@@ -1071,30 +1222,66 @@ extension _TrouserPaint on _Ps2Painter {
             (soft && w.cloth != LowCloth.jersey ? 0.0 : 0.13);
         final base = has(LowSewn.stripes) || has(LowSewn.band) ? _second : null;
         final ll = (l + gather).clamp(0.35, 1.12);
-        c = base != null ? _mul(base, ll) : _woven(w, p, 0.15, ll);
+        c = base != null ? plain(base, ll) : woven(0.15, ll);
       } else {
+        // (Finer: sewn along both its edges, its top edge worn.)
+        final rows = fine
+            ? sewn *
+                  math.max(
+                    rBell(d - 0.0058, 0.0017),
+                    rBell(d - band + 0.0062, 0.0017),
+                  )
+            : 0.0;
         c = over != null || has(LowSewn.sides)
-            ? _mul(has(LowSewn.sides) ? _cloth : over!, l)
-            : _woven(w, p, 0.1, l * (0.93 + 0.1 * rBell(d - band / 2, 0.012)));
+            ? plain(has(LowSewn.sides) ? _cloth : over!, l)
+            : woven(
+                fine ? 0.1 + 0.25 * rSmooth(0.006, 0, d) : 0.1,
+                l * (0.93 + 0.1 * rBell(d - band / 2, 0.012)),
+                rows,
+              );
         final loop = [
           22.0,
           80.0,
           150.0,
         ].map((a) => (deg - a).abs() * 0.0026).reduce(math.min);
         if (loop < 0.006 && !(front && ax < 0.03)) {
-          c = _woven(w, p, 0.35, l * (loop < 0.004 ? 1.05 : 0.68));
+          c = woven(0.35, l * (loop < 0.004 ? 1.05 : 0.68));
+          if (fine && loop < 0.004) {
+            // (Tacked down at each end.)
+            c = _mul(c, 1 - 0.3 * rBell(d - 0.003, 0.0026));
+          }
         }
-        if (w.waist == LowWaist.belted) {
+        if (w.waist == LowWaist.belted && !m.beltWorn) {
           // A belt of its own cloth, a square buckle.
           if (d > 0.006 && d < band - 0.003) {
-            c = _woven(w, p, 0, l * (0.74 + 0.2 * rBell(d - 0.012, 0.008)));
+            c = woven(0, l * (0.74 + 0.2 * rBell(d - 0.012, 0.008)));
           }
           if (front && _box(p.x, d, 0, band / 2, 0.02, 0.015).abs() < 0.0032) {
             c = _mul(_third, 1);
           }
         } else if (front) {
           final r = math.sqrt(p.x * p.x + math.pow(d - band / 2, 2));
-          if (r < 0.0075) c = _mul(_third, 1.1 - 50 * r);
+          if (fine) {
+            // The button: round, lit from above, its shade under it;
+            // where the band laps over beside it.
+            c = _mul(
+              c,
+              1 + _Ps2Painter.crease((p.x - 0.022).abs(), 0.0026, 0.18),
+            );
+            if (r < 0.0075) {
+              c = _mul(
+                _third,
+                (0.78 + 0.4 * l - 26 * (d - band / 2)) * (r > 0.0054 ? 0.8 : 1),
+              );
+            } else if (r < 0.0115) {
+              c = _mul(
+                c,
+                1 - 0.3 * rSmooth(0.0115, 0.0075, r) * (d > band / 2 ? 1 : 0.5),
+              );
+            }
+          } else if (r < 0.0075) {
+            c = _mul(_third, 1.1 - 50 * r);
+          }
         }
       }
       c = _mul(c, 1 + _Ps2Painter.crease((d - band).abs(), 0.0025, 0.3));

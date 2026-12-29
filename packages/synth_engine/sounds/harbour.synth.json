@@ -1,0 +1,36 @@
+{
+  "format": "synth-sound/1",
+  "name": "Harbour morning",
+  "about": "Slow water, far horns",
+  "kind": "Atmosphere",
+  "voice": {"volume": 5.9, "notes": 3, "unison": 3, "spread": 1, "drift": 0.6},
+  "osc1": {"level": 0},
+  "mix": {"noise": 0.9, "colour": 0.45},
+  "filter": {"type": "smooth_low", "cutoff": 420, "keys": 0},
+  "filter2": {"type": "smooth_band", "route": "beside", "cutoff": 1300, "resonance": 0.2, "keys": 0, "mix": 0.35},
+  "lfo1": {"rate": 0.22, "level": 0.6, "filter": 0.9},
+  "lfo2": {"shape": "wander", "rate": 0.6, "filter": 0.6, "pan": 0.5},
+  "amp": {"attack": 1.2, "decay": 1, "sustain": 0.9, "release": 2.2},
+  "room": {"mix": 0.3, "time": 3},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "filter.resonance", "by": 0.35}
+  ],
+  "layers": [
+    {
+      "name": "Horns",
+      "voice": {"volume": -6, "notes": 4},
+      "osc1": {"wave": "pulse", "level": 0.5, "width": 0.3, "semis": 16},
+      "osc2": {"wave": "pulse", "level": 0.4, "width": 0.3, "semis": 20},
+      "filter": {"type": "smooth_low", "cutoff": 2200},
+      "amp": {"attack": 0.02, "decay": 0.1, "sustain": 0.9, "release": 0.08},
+      "links": [{"from": "chance", "to": "voice.tune", "by": 0.08}, {"from": "chance", "to": "osc1.pan", "by": 0.7}, {"from": "padx", "to": "filter.cutoff", "by": 0.22}, {"from": "pady", "to": "voice.tune", "by": 0.2}],
+      "room": {"mix": 0.6, "time": 2.4},
+      "tempo": {"bpm": 50},
+      "arp": {"mode": "together", "length": "1/4", "gate": 0.35, "chance": 0.28}
+    }
+  ],
+  "play": [
+    {"note": "C2", "at": 0, "for": 7, "velocity": 0.8}
+  ]
+}

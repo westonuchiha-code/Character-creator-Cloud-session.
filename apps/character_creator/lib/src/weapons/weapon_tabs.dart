@@ -74,6 +74,7 @@ List<WeaponCategory> weaponCategoriesFor(WeaponKind kind) => switch (kind) {
   WeaponKind.vape => _vapeCategories,
   WeaponKind.brush => _brushCategories,
   WeaponKind.stick => _stickCategories,
+  WeaponKind.gun => _gunCategories,
 };
 
 final _swordCategories = <WeaponCategory>[
@@ -98,6 +99,11 @@ final _stickCategories = <WeaponCategory>[
   for (final s in weaponSlotsOf(WeaponKind.stick)) _slotCategory(s),
 ];
 
+final _gunCategories = <WeaponCategory>[
+  _typeCategory,
+  for (final s in weaponSlotsOf(WeaponKind.gun)) _slotCategory(s),
+];
+
 /// The kinds of weapon the TYPE tab offers, in order: a new kind of
 /// weapon is a new entry here (and its types and parts).
 const weaponKindNames = <(WeaponKind, String)>[
@@ -106,6 +112,7 @@ const weaponKindNames = <(WeaponKind, String)>[
   (WeaponKind.vape, 'Wands'),
   (WeaponKind.brush, 'Brushes'),
   (WeaponKind.stick, 'Walking sticks'),
+  (WeaponKind.gun, 'Guns'),
 ];
 
 /// The first tab for every kind: which kind of weapon this is. Picking
@@ -161,6 +168,13 @@ const _icons = <WeaponSlot, IconData>{
   WeaponSlot.shaft: Icons.straighten,
   WeaponSlot.stickTip: Icons.arrow_downward,
   WeaponSlot.stickCharm: Icons.auto_awesome_outlined,
+  WeaponSlot.gunBody: Icons.widgets_outlined,
+  WeaponSlot.barrel: Icons.straighten,
+  WeaponSlot.gunGrip: Icons.back_hand_outlined,
+  WeaponSlot.magazine: Icons.inventory_2_outlined,
+  WeaponSlot.stock: Icons.view_stream_outlined,
+  WeaponSlot.sights: Icons.gps_fixed,
+  WeaponSlot.gunExtra: Icons.auto_awesome_outlined,
 };
 
 /// Whether option [o] is about colour (what a part is made of, or a
@@ -261,7 +275,8 @@ List<(String, WeaponDesign, bool)> readyWeapons(
 
 /// Where a weapon is carried, for the Load screen.
 const weaponCarryNote =
-    'Swords and vape wands go in the right hand, shields on the left arm. '
+    'Swords, guns and vape wands go in the right hand, shields on the left '
+    'arm. '
     'Save one and '
     'the Character Creator can carry it (Gear).';
 
@@ -667,6 +682,14 @@ const _help = <WeaponSlot, String>{
   WeaponSlot.body:
       'The battery the wand is held by. Its finish and size '
       'are in Style and Adjust; a see-through material shows its insides.',
+  WeaponSlot.gunBody:
+      'The middle of the gun: every barrel, grip, magazine and stock fits it.',
+  WeaponSlot.barrel:
+      'A flared barrel, or one with a pump, is held with the other hand too.',
+  WeaponSlot.magazine:
+      'Where the shots are kept. A revolver keeps them in its cylinder.',
+  WeaponSlot.stock: 'What rests on the shoulder.',
+  WeaponSlot.sights: 'What it is aimed with, on top of the body.',
   WeaponSlot.cart:
       'The glass cartridges: their count (Adjust) is the '
       'wand\'s slots.',

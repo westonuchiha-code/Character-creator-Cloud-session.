@@ -1,0 +1,26 @@
+{
+  "format": "synth-sound/1",
+  "name": "Toy parade",
+  "about": "Small, silly and marching",
+  "kind": "Patterns",
+  "voice": {"volume": 4.3, "notes": 4},
+  "osc1": {"wave": "pulse", "level": 0.5, "width": 0.3, "semis": 12},
+  "osc2": {"wave": "triangle", "level": 0.4},
+  "filter": {"type": "smooth_low", "cutoff": 4500},
+  "menv": {"attack": 0.001, "decay": 0.02, "pitch": 5},
+  "amp": {"attack": 0.001, "decay": 0.13, "sustain": 0.1, "release": 0.05},
+  "tempo": {"bpm": 132},
+  "arp": {"mode": "up", "length": "1/8", "gate": 0.4, "octaves": 2, "swing": 0.2},
+  "seq": {"touch": [1, 0.6, 0.8, 0.6, 1, 0.8, 0.8, 0], "shift": [0, 0, 0, 0, 12, 0, 0, 0]},
+  "room": {"mix": 0.14, "time": 0.8},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "echo.mix", "by": 0.35}
+  ],
+  "play": [
+    {"note": "A2", "at": 0, "for": 4, "velocity": 0.85},
+    {"note": "C3", "at": 0, "for": 4, "velocity": 0.85},
+    {"note": "E3", "at": 0, "for": 4, "velocity": 0.85},
+    {"note": "G3", "at": 0, "for": 4, "velocity": 0.85}
+  ]
+}

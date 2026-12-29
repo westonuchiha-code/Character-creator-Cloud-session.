@@ -13,7 +13,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'export_designs.dart';
 
 /// What takes none: the inside (it has its own condition), the wheels
-/// (their tyres have their own states), the engine bay, the underside,
+/// (their tyres have their own states), the engine bay, the underside (and
+/// a car's running gear, which shows when it is lifted high: its axles, arms,
+/// springs and shafts, moved by the wheels they carry),
 /// lights thrown on the road, and the load in the back.
 bool _spared(CarPiece p) =>
     p.wheel ||
@@ -34,6 +36,8 @@ bool _spared(CarPiece p) =>
       'chassis.spare',
     }.contains(p.name) ||
     p.name.startsWith('chassis.') ||
+    p.name.startsWith('axle.') ||
+    p.name.startsWith('lift.') ||
     p.name.startsWith('glow.') ||
     p.name.startsWith('back.');
 

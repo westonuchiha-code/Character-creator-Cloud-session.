@@ -1,0 +1,31 @@
+{
+  "format": "synth-sound/1",
+  "name": "Muted brass",
+  "about": "Pinched and talkative; the wheel opens and shuts the hand over it",
+  "kind": "Brass",
+  "voice": {"volume": -0.4, "notes": 1, "glide": 0.02, "velocity": 0.4},
+  "osc1": {"wave": "saw", "level": 0.7},
+  "filter": {"type": "ladder_band", "cutoff": 1250, "resonance": 0.3, "drive": 0.4, "envelope": 0.6, "keys": 0.5},
+  "amp": {"attack": 0.02, "decay": 0.4, "sustain": 0.8, "release": 0.09},
+  "fenv": {"attack": 0.05, "decay": 0.3, "sustain": 0.4},
+  "lfo1": {"rate": 5.5, "fade": 0.4, "pitch": 0.14},
+  "vowel": {"mix": 0.5, "place": 0.9},
+  "room": {"mix": 0.16, "time": 1.2},
+  "links": [
+    {"from": "finger", "to": "filter.cutoff", "by": 0.18},
+    {"from": "wheel", "to": "vowel.place", "by": -0.7},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.1},
+    {"from": "pady", "to": "filter.drive", "by": 0.4}
+  ],
+  "play": [
+    {"note": "F3", "at": 0, "for": 0.35, "velocity": 0.9},
+    {"note": "Bb3", "at": 0.02, "for": 0.35, "velocity": 0.9},
+    {"note": "D4", "at": 0.04, "for": 0.35, "velocity": 0.9},
+    {"note": "F3", "at": 0.5, "for": 0.2, "velocity": 0.7},
+    {"note": "Bb3", "at": 0.52, "for": 0.2, "velocity": 0.7},
+    {"note": "D4", "at": 0.54, "for": 0.2, "velocity": 0.7},
+    {"note": "G3", "at": 0.75, "for": 1.6, "velocity": 1},
+    {"note": "C4", "at": 0.77, "for": 1.6, "velocity": 1},
+    {"note": "E4", "at": 0.79, "for": 1.6, "velocity": 1}
+  ]
+}

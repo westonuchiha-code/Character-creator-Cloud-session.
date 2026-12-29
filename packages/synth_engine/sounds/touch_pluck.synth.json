@@ -1,0 +1,33 @@
+{
+  "format": "synth-sound/1",
+  "name": "Touch pluck",
+  "about": "Soft keys stay close and dry; hard ones open up and fly off into echoes",
+  "kind": "Pluck",
+  "voice": {"volume": 5, "unison": 2, "detune": 9, "spread": 0.6, "drift": 0.2, "velocity": 0.3},
+  "osc1": {"wave": "saw", "level": 0.5},
+  "osc2": {"wave": "pulse", "level": 0.35, "semis": 12, "width": 0.3},
+  "filter": {"type": "ladder_low24", "cutoff": 950, "resonance": 0.25, "drive": 0.25, "envelope": 2, "keys": 0.5},
+  "amp": {"attack": 0.002, "decay": 0.7, "sustain": 0, "release": 0.3},
+  "fenv": {"attack": 0.002, "decay": 0.28, "sustain": 0, "release": 0.2},
+  "eq": {"high": 3},
+  "echo": {"mix": 0, "time": 0.3, "feedback": 0.55, "dark": 0.35},
+  "room": {"mix": 0.08, "time": 2.2, "size": 0.6},
+  "links": [
+    {"from": "velocity", "to": "echo.mix", "by": 0.75, "through": "velocity"},
+    {"from": "velocity", "to": "filter.cutoff", "by": 0.32, "through": "velocity"},
+    {"from": "velocity", "to": "fenv.decay", "by": 0.12},
+    {"from": "velocity", "to": "room.mix", "by": 0.25, "through": "velocity"},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "echo.mix", "by": 0.35}
+  ],
+  "play": [
+    {"note": "A3", "at": 0, "for": 0.15, "velocity": 0.35},
+    {"note": "C4", "at": 0.3, "for": 0.15, "velocity": 0.4},
+    {"note": "E4", "at": 0.6, "for": 0.15, "velocity": 0.4},
+    {"note": "A4", "at": 0.9, "for": 0.3, "velocity": 1},
+    {"note": "G3", "at": 3, "for": 0.15, "velocity": 0.35},
+    {"note": "C4", "at": 3.3, "for": 0.15, "velocity": 0.4},
+    {"note": "D4", "at": 3.6, "for": 0.15, "velocity": 0.4},
+    {"note": "G4", "at": 3.9, "for": 0.4, "velocity": 1}
+  ]
+}

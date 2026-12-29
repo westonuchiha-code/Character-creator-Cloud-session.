@@ -49,6 +49,12 @@ typedef FaceReach = ({String hand, String place, double short});
 /// for it: measured on the solved arms, not known from the kind of body.
 final faceReach = Expando<Map<String, List<FaceReach>>>();
 
+/// For each everyday clip of a low-poly body: how much each arm (`L`, `R`)
+/// is put where its hand belongs, key by key (0: it hangs as keyed), with
+/// the keys' times.
+final everydayPlaced =
+    Expando<({List<double> times, Map<String, List<double>> by})>();
+
 /// What a move's hand reads to say where it goes: the figure as it is
 /// posed at this moment.
 class HandScene {
@@ -570,7 +576,21 @@ void _everyday(
   }
   final last = clip.loop && count > 2 ? count - 1 : count;
   final short = <(_Arm, String), double>{};
-  for (var i = 0; i < last; i++) {
+  final by = {
+    if (aims.left != null) 'L': List.filled(count, 0.0),
+    if (aims.right != null) 'R': List.filled(count, 0.0),
+  };
+  // (the low-poly bodies: a hand at the brow goes out to the head it is
+  // on. How far, key by key, is read off the arm as it was put there, and
+  // it is put there again that much further ahead.)
+  final brow = measuredClosely(root)
+      ? _HeadFront(facesOf((n) => n == 'head'), back)
+      : null;
+  final ahead = List.filled(last, 0.0), inHead = List.filled(last, 0.0);
+  final keyed = brow == null
+      ? null
+      : [for (final c in clip.channels) Float32List.fromList(c.values)];
+  for (var pass = 0, i = 0; i < last; i++) {
     final t = left.cu.times[i];
     final pulled = Vector3.zero();
     for (final (arm, aim) in [(right, aims.right), (left, aims.left)]) {
@@ -602,6 +622,7 @@ void _everyday(
         HandScene._(t, k, seatTop, w, lips, eyes, facesNow, pulled.clone()),
       );
       if (goal == null || goal.by <= 0) continue;
+      by[identical(arm, left) ? 'L' : 'R']![i] = goal.by.clamp(0.0, 1.0);
       final s = arm.sign;
       final (long, thick, skin) = shapes[arm]!;
       final palm = goal.palm.normalized();
@@ -623,6 +644,10 @@ void _everyday(
           fingers * (long * (0.5 - 0.17 * goal.fist)) -
           palm * (under + 0.012 * size * goal.fist);
       final asked = wrist;
+      final atBrow = brow != null && goal.face == 'brow';
+      if (atBrow) {
+        wrist += _rot(_turn(w[head.name]!), Vector3(0, 0, ahead[i]));
+      }
       final shoulder = w[arm.upper.name]!.getTranslation();
       final most = goal.reach * (arm.l1 + arm.l2);
       if ((wrist - shoulder).length > most) {
@@ -654,6 +679,31 @@ void _everyday(
         final key = (arm, place);
         short[key] = math.max(short[key] ?? 0, off);
       }
+      if (atBrow) {
+        clip.apply(t);
+        inHead[i] = brow.depth(
+          _worlds(root),
+          arm,
+          skin,
+          arm.thick(root, rest) * 0.8,
+        );
+      }
+    }
+    if (i == last - 1 && brow != null && pass < 5) {
+      if (inHead.every((d) => d < 0.006 * size)) break;
+      // (as far as each key needs, begun and ended over a few keys)
+      for (var k = 0; k < last; k++) {
+        ahead[k] += inHead[k];
+      }
+      final gentle = roomEased(ahead, left.cu.times, loop: clip.loop);
+      ahead.setAll(0, gentle);
+      inHead.fillRange(0, last, 0);
+      for (final (c, v) in keyed!.indexed) {
+        clip.channels[c].values.setAll(0, v);
+      }
+      short.clear();
+      pass++;
+      i = -1;
     }
   }
   if (short.isNotEmpty) {
@@ -663,4 +713,90 @@ void _everyday(
     ];
   }
   if (last < count) _closeLoop(clip, count);
+  if (measuredClosely(root)) {
+    for (final v in by.values) {
+      if (last < count) v[last] = v[0];
+    }
+    everydayPlaced[clip] = (times: List.of(left.cu.times), by: by);
+  }
+}
+
+/// [need] at every key of [times], and no sudden start: each key at least
+/// what it needs, falling off from it over [by] seconds.
+List<double> roomEased(
+  List<double> need,
+  List<double> times, {
+  required bool loop,
+  double by = 0.25,
+}) {
+  final n = need.length, d = times.last;
+  return [
+    for (var i = 0; i < n; i++)
+      () {
+        var most = 0.0;
+        for (var k = 0; k < n; k++) {
+          if (need[k] <= 0) continue;
+          var off = (times[k] - times[i]).abs();
+          if (loop) off = math.min(off, d - off);
+          final x = (1 - off / by).clamp(0.0, 1.0);
+          most = math.max(most, need[k] * x * x * (3 - 2 * x));
+        }
+        return most;
+      }(),
+  ];
+}
+
+/// The front of a head (its hair and hat with it), in the head's own axes.
+class _HeadFront {
+  _HeadFront(Map<Node, List<int>> faces, Matrix4 back) {
+    for (final MapEntry(key: node, value: ix) in faces.entries) {
+      final p = node.skin!.bindPositions;
+      Vector3 at(int v) =>
+          back.transformed3(Vector3(p[v * 3], p[v * 3 + 1], p[v * 3 + 2]));
+      for (var f = 0; f + 2 < ix.length; f += 3) {
+        _faces.add((at(ix[f]), at(ix[f + 1]), at(ix[f + 2])));
+      }
+    }
+  }
+  final _faces = <(Vector3, Vector3, Vector3)>[];
+
+  /// How far [q] is behind the front of the head and still in it (0: it is
+  /// out of it).
+  double behind(Vector3 q) {
+    double? front, rear;
+    for (final (a, b, c) in _faces) {
+      final bx = b.x - a.x, by = b.y - a.y, cx = c.x - a.x, cy = c.y - a.y;
+      final d = bx * cy - by * cx;
+      if (d.abs() < 1e-12) continue;
+      final px = q.x - a.x, py = q.y - a.y;
+      final u = (px * cy - py * cx) / d, v = (bx * py - by * px) / d;
+      if (u < 0 || v < 0 || u + v > 1) continue;
+      final z = a.z + (b.z - a.z) * u + (c.z - a.z) * v;
+      if (front == null || z > front) front = z;
+      if (rear == null || z < rear) rear = z;
+    }
+    if (front == null || q.z >= front || q.z <= rear!) return 0;
+    return front - q.z;
+  }
+
+  /// How far [arm] as posed in [w] is in the head: its hand's own [skin]
+  /// (in the hand's axes), and its fore arm, [r] thick, by the wrist.
+  double depth(Map<String, Matrix4> w, _Arm arm, List<Vector3> skin, double r) {
+    final head = w['head']!, back = Matrix4.inverted(head);
+    final hand = w[arm.hand.name]!;
+    var most = 0.0;
+    for (final p in skin) {
+      most = math.max(
+        most,
+        behind(back.transformed3(hand.transformed3(p.clone()))),
+      );
+    }
+    final wrist = back.transformed3(hand.getTranslation());
+    final elbow = back.transformed3(w[arm.lower.name]!.getTranslation());
+    for (final q in const [0.0, 0.15, 0.3, 0.45]) {
+      final p = wrist + (elbow - wrist) * q;
+      most = math.max(most, behind(p - Vector3(0, 0, r)));
+    }
+    return most;
+  }
 }

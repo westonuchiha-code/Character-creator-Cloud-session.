@@ -1,0 +1,27 @@
+{
+  "format": "synth-sound/1",
+  "name": "Stutter lead",
+  "about": "Hold a note and it stutters by itself",
+  "kind": "Lead",
+  "voice": {"volume": 2.4, "notes": 1, "glide": 0.02},
+  "osc1": {"wave": "saw", "level": 0.6},
+  "osc2": {"wave": "pulse", "level": 0.4, "width": 0.3, "semis": 12},
+  "filter": {"type": "smooth_low", "cutoff": 2600, "resonance": 0.2},
+  "amp": {"attack": 0.002, "decay": 0.085, "sustain": 0.05, "loop": "on", "release": 0.06},
+  "echo": {"mix": 0.2, "sync": "1/8d", "feedback": 0.35},
+  "room": {"mix": 0.15},
+  "links": [
+    {"from": "finger", "to": "filter.cutoff", "by": 0.18},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "echo.mix", "by": 0.35}
+  ],
+  "play": [
+    {"note": "E4", "at": 0, "for": 0.4, "velocity": 0.8},
+    {"note": "G4", "at": 0.4, "for": 0.2, "velocity": 0.7},
+    {"note": "A4", "at": 0.6, "for": 0.6, "velocity": 0.9},
+    {"note": "C5", "at": 1.25, "for": 0.2, "velocity": 0.7},
+    {"note": "B4", "at": 1.5, "for": 0.4, "velocity": 0.8},
+    {"note": "G4", "at": 2, "for": 0.4, "velocity": 0.7},
+    {"note": "D5", "at": 2.5, "for": 1.5, "velocity": 1}
+  ]
+}

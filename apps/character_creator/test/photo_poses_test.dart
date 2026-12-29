@@ -5,6 +5,8 @@
 //  * a hand on the hip is on it: touching, not sunk into it;
 //  * sitting back, the seat, both hands and the standing foot are on the
 //    floor;
+//  * an arm laid on nothing hangs: it does not stick out, or fold sideways
+//    at the elbow, and its hand is not in the clothes;
 //  * a standing pose is balanced: the hips over the feet;
 //  * the loop closes, and a mirrored twin is its pose in a mirror.
 // They are listed on the Moves and Pose pages and are in a game export,
@@ -230,6 +232,45 @@ Future<(Character, _Skins, FacetModel)> _figure(CharacterDesign design) async {
   );
   return (rig, _skinsOf(c.root), model);
 }
+
+/// How far (degrees) the elbow and the hand of the [side] arm swing out to
+/// the side, seen from the shoulder in the chest's own space (0: straight
+/// down).
+(double, double) _swing(Map<String, Node> joints, Node root, String side) {
+  final at = <String, Matrix4>{};
+  root.visit(Matrix4.identity(), (n, w) {
+    for (final j in ['chest', 'upperArm$side', 'lowerArm$side', 'hand$side']) {
+      if (n == joints[j]) at[j] = w.clone();
+    }
+  });
+  final chest = Matrix4.inverted(at['chest']!);
+  Vector3 local(String j) => chest.transformed3(at[j]!.getTranslation());
+  double out(String j) {
+    final v = local(j) - local('upperArm$side');
+    return math.atan2(side == 'L' ? v.x : -v.x, -v.y) * 180 / math.pi;
+  }
+
+  return (out('lowerArm$side'), out('hand$side'));
+}
+
+/// The standing poses' arms that are laid on nothing.
+final _hanging = {
+  for (final id in photoStand.keys)
+    if (emotionTouch.containsKey(id) || emotionSpaced.contains(id))
+      id: [
+        for (final side in ['L', 'R'])
+          if (!(emotionTouch[id]?.any((t) => t.side == side) ?? false)) side,
+      ],
+};
+
+/// What sticks out of the hanging arms of [joints] as posed.
+List<String> _sticksOut(String id, Map<String, Node> joints, Node root) => [
+  for (final side in _hanging[id]!)
+    if (_swing(joints, root, side) case (final elbow, final hand)
+        when hand > 45 || hand - elbow > 22)
+      '$id $side: elbow ${elbow.toStringAsFixed(0)}, '
+          'hand ${hand.toStringAsFixed(0)} degrees out',
+];
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -470,6 +511,57 @@ void main() {
       timeout: const Timeout(Duration(minutes: 10)),
     );
   }
+
+  // (on the widest, shortest body a turned pose's hanging arm stood out like
+  // a scarecrow's: 64 degrees, or folded sideways at the elbow)
+  test('an arm that hangs hangs, on every base', () async {
+    expect(_hanging.values.expand((s) => s), isNotEmpty);
+    final bad = <String>[];
+    for (final (name, design) in equipBases) {
+      final (rig, skins, _) = await _figure(design);
+      for (final id in _hanging.keys) {
+        final m = moveById(id)!, clip = buildClip(m, rig);
+        for (var k = 0; k < 4; k++) {
+          restPose(rig);
+          clip.apply(m.duration * k / 4);
+          for (final b in _sticksOut(id, rig.joints, rig.root)) {
+            bad.add('$name, $b');
+          }
+        }
+        // Brought in, its hand is not in the clothes.
+        // (Holding the elbow, its other arm was never lifted: on this body
+        // that hand is 4.3 cm in the jacket's front, as it always was.)
+        if (!name.endsWith('short') || id.startsWith('poseHoldElbow')) {
+          continue;
+        }
+        updateSkins(rig.root);
+        final body = _triangles(skins, (j) => !_arm(j));
+        for (final side in _hanging[id]!) {
+          final hand = _points(skins, (j) => j == 'hand$side');
+          final (_, deep) = _contact(hand, body);
+          if (deep > 0.01) bad.add('$name, $id $side in ${_cm(deep)}');
+        }
+      }
+    }
+    expect(bad, isEmpty);
+  }, timeout: const Timeout(Duration(minutes: 10)));
+
+  test('and in the exported file of the shortest body', () async {
+    final short = equipBases.firstWhere((b) => b.$1.endsWith('short')).$2;
+    final glb = facetGlbAllMovesJob((short.toJson(), FacetLook.ps1.index));
+    final file = await loadGltfModel(glb, name: 'short');
+    final joints = <String, Node>{};
+    file.node.visit(Matrix4.identity(), (n, _) => joints[n.name] = n);
+    final bad = <String>[];
+    for (final id in _hanging.keys) {
+      final clip = file.animations[id]!;
+      for (var k = 0; k < 4; k++) {
+        clip.apply(clip.duration * k / 4);
+        bad.addAll(_sticksOut(id, joints, file.node));
+      }
+    }
+    expect(bad, isEmpty);
+  }, timeout: const Timeout(Duration(minutes: 10)));
 
   test('a mirrored twin is its pose in a mirror', () async {
     final (rig, _, _) = await _figure(equipBases[1].$2);

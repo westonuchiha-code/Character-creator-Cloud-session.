@@ -22,6 +22,7 @@ import 'package:character_kit/facet.dart'
     show
         BodyTweaks,
         Proportions,
+        WeaponDesign,
         bodyUseExtras,
         clipsSidecarSuffix,
         glbClipsSidecarBytes,
@@ -37,15 +38,19 @@ import '../chrome.dart' show PageTabs;
 import '../exports.dart';
 import '../look_setting.dart';
 import '../pad_core.dart';
-import '../render.dart' show Studio, shotOf;
+import '../render.dart' show Studio, gearGlbJob, shotOf;
 import '../row_panel.dart';
-import '../rows.dart' show PageRow;
+import '../rows.dart' show NoteRow, PageRow;
 import '../saves.dart' show PickFrame, pickCreation;
 import '../stage.dart' show CharacterStageState;
+import '../tabs_gear.dart';
 import '../text_entry.dart';
 import '../theme.dart';
+import '../weapons/weapon_controller.dart' show WeaponLibrary, weaponFromBytes;
+import '../weapons/weapon_render.dart' show WeaponThumbs;
 import '../widgets.dart' show compactUi;
 import 'realistic_jobs.dart';
+import 'realistic_marks.dart';
 import 'realistic_stage.dart';
 import 'realistic_wear.dart';
 
@@ -53,11 +58,15 @@ import 'realistic_wear.dart';
 const realisticCreatorName = 'Character Creator (non-anime)';
 
 /// Shows the Character Creator (non-anime) ([pad]: the controller's kind,
-/// null for a mouse or fingers), on [start] if given.
+/// null for a mouse or fingers), on [start] if given. [weapons]: the
+/// Weapon Creator's saves, for its Gear page, and [thumbs] what pictures
+/// them.
 Future<void> openRealistic(
   BuildContext context, {
   PadKind? pad,
   RealisticDesign? start,
+  WeaponLibrary? weapons,
+  WeaponThumbs? thumbs,
 }) async {
   // (The pictures of the options are made and kept with the creator's.)
   final studio = Studio.of(context);
@@ -70,7 +79,12 @@ Future<void> openRealistic(
         thumbs: studio.thumbs,
         child: Theme(
           data: Cc.theme(),
-          child: RealisticHome(pad: pad, start: start),
+          child: RealisticHome(
+            pad: pad,
+            start: start,
+            weapons: weapons,
+            thumbs: thumbs,
+          ),
         ),
       ),
     );
@@ -109,7 +123,15 @@ const realisticLockerExtra = {
 };
 
 /// The pages, in tab order.
-const realisticPages = ['Body', 'Part by part', 'Face', 'Clothes', 'Save'];
+const realisticPages = [
+  'Body',
+  'Part by part',
+  'Face',
+  'Skin marks',
+  'Clothes',
+  'Gear',
+  'Save',
+];
 
 /// A row of a page: a choice or slider changed with left and right, or
 /// an action run with A.
@@ -140,8 +162,16 @@ class RealisticRow {
 }
 
 class RealisticHome extends StatefulWidget {
-  const RealisticHome({super.key, this.pad, this.start});
+  const RealisticHome({
+    super.key,
+    this.pad,
+    this.start,
+    this.weapons,
+    this.thumbs,
+  });
   final PadKind? pad;
+  final WeaponLibrary? weapons;
+  final WeaponThumbs? thumbs;
   final RealisticDesign? start;
 
   @override
@@ -172,6 +202,33 @@ class RealisticHomeState extends State<RealisticHome> {
   bool get onClothes =>
       realisticPages[page] == 'Clothes' && design.outfit != null;
 
+  // ---- the marks on the skin (realistic_marks.dart)
+
+  /// Whether the skin marks' page is on show.
+  bool get onMarks =>
+      realisticPages[page] == 'Skin marks' && design.outfit != null;
+
+  late final marks = RealisticMarks(
+    design: () => design,
+    onSet: set,
+    onPreview: (d) => setState(() => _preview = d),
+    look: _lookAtMark,
+  );
+
+  // The camera to the place of the mark chosen.
+  void _lookAtMark() {
+    final v = marks.area?.view;
+    cam.shot = RealisticShot.body;
+    if (v != null) cam.turnTo(v.yaw);
+  }
+
+  /// Whether the Gear page is on show (the low-poly figure's: the earlier
+  /// detailed body has no closed hands).
+  bool get onGear => realisticPages[page] == 'Gear' && design.outfit != null;
+
+  /// Whether the page on show is one of rows and grids ([nav]).
+  bool get _onPanel => onClothes || onMarks || onGear;
+
   RealisticWearCtx get _wearCtx => RealisticWearCtx(
     design: () => design,
     slot: realisticWearPages[wearPage].slot,
@@ -182,6 +239,68 @@ class RealisticHomeState extends State<RealisticHome> {
 
   List<PageRow> wearRows() =>
       realisticWearRows(_wearCtx, realisticWearPages[wearPage]);
+
+  /// The rows of the page on show: the marks', the gear's or the clothes'.
+  List<PageRow> panelRows() => onMarks
+      ? marks.rows()
+      : onGear
+      ? carriedRows()
+      : wearRows();
+
+  /// The Gear page's: the Character Creator's own.
+  List<PageRow> carriedRows() {
+    RealisticDesign put(GearSlot slot, WeaponDesign? w) =>
+        slot == GearSlot.leftHand
+        ? design.withLeftHand(w)
+        : design.withWeapon(slot.carry, w);
+    return [
+      ...gearRows(
+        GearPage(
+          on: (slot) => switch (slot) {
+            GearSlot.rightHand => design.rightHand,
+            GearSlot.leftArm => design.leftArm,
+            GearSlot.leftHand => design.leftHand,
+          },
+          put: (slot, w) => set(put(slot, w)),
+          preview: (slot, w) => setState(() => _preview = put(slot, w)),
+          endPreview: () => setState(() => _preview = null),
+          look: savedLook(Shell.of(context).settings),
+          mine: widget.weapons?.items ?? const [],
+          thumbs: widget.thumbs,
+          onLocker: () => unawaited(gearFromLocker()),
+        ),
+      ),
+      NoteRow(
+        'Make your own in the Weapon Creator (Start menu); its saves show '
+        'here. The left hand and a shield take each other\'s place.',
+      ),
+    ];
+  }
+
+  /// Puts a weapon from the Asset Locker where it is carried.
+  Future<void> gearFromLocker() async {
+    final locker = Shell.of(context).locker;
+    if (!locker.ready && !await locker.connect()) {
+      _say('The Asset Locker is not set up');
+      return;
+    }
+    if (!mounted) return;
+    final info = await pickCreation(
+      context,
+      locker,
+      pad: widget.pad,
+      kinds: const {WeaponDesign.kind},
+    );
+    if (info == null) return;
+    final bytes = await locker.read(info);
+    if (bytes == null || !mounted) return;
+    try {
+      final w = weaponFromBytes(bytes);
+      set(design.withWeapon(w.carry!, w));
+    } on Object {
+      _say('"${info.name}" is not a weapon');
+    }
+  }
 
   void _redraw() {
     if (mounted) setState(() {});
@@ -202,13 +321,23 @@ class RealisticHomeState extends State<RealisticHome> {
   // preview builds a new one's body.)
   RealisticDesign? _seenOf, _seen;
   int _seenPage = -1;
+  SkinMarkArea? _seenArea;
   RealisticDesign get seen {
-    if (!onClothes) return design;
+    if (onGear) return _preview ?? design;
+    if (!_onPanel) return design;
     final of = _preview ?? design;
-    if (!identical(of, _seenOf) || _seenPage != wearPage) {
+    final area = onMarks ? marks.areaOf(of) : null;
+    if (!identical(of, _seenOf) ||
+        _seenPage != (onMarks ? -2 : wearPage) ||
+        _seenArea != area) {
       _seenOf = of;
-      _seenPage = wearPage;
-      _seen = uncovered(of, realisticWearPages[wearPage].slot);
+      _seenPage = onMarks ? -2 : wearPage;
+      _seenArea = area;
+      _seen = onMarks
+          ? area == null
+                ? of
+                : uncoveredMark(of, area)
+          : uncovered(of, realisticWearPages[wearPage].slot);
     }
     return _seen!;
   }
@@ -217,7 +346,7 @@ class RealisticHomeState extends State<RealisticHome> {
   void initState() {
     super.initState();
     nav
-      ..source = wearRows
+      ..source = panelRows
       ..addListener(_redraw);
   }
 
@@ -234,11 +363,17 @@ class RealisticHomeState extends State<RealisticHome> {
 
   // ------------------------------------------------------------ rows
 
-  List<RealisticRow> rowsOf(int page) => switch (page) {
-    0 => _bodyRows(),
-    1 => _partRows(),
-    2 => _faceRows(),
-    3 => [..._accessoryRows(), ..._bloodRows()],
+  List<RealisticRow> rowsOf(int page) => switch (realisticPages[page]) {
+    'Body' => _bodyRows(),
+    'Part by part' => _partRows(),
+    'Face' => _faceRows(),
+    // (The marks have the shared rows; the earlier detailed body, which
+    // only an old file has, takes none.)
+    'Skin marks' => [
+      RealisticRow('This older body takes no marks', icon: Icons.info_outline),
+    ],
+    'Clothes' => [..._accessoryRows(), ..._bloodRows()],
+    'Gear' => [_plainBodyGearRow()],
     _ => _saveRows(),
   };
 
@@ -370,6 +505,19 @@ class RealisticHomeState extends State<RealisticHome> {
 
     void moustache(int _) =>
         set(design.copyWith(face: f.copyWith(moustache: !f.moustache)));
+    // (Its own first, then each creature's or machine's.)
+    void eyes(int d) {
+      const all = [null, ...RIris.values];
+      final next = all[(all.indexOf(f.iris) + d + all.length) % all.length];
+      set(design.copyWith(face: f.copyWith(iris: () => next)));
+    }
+
+    void teeth(int d) {
+      const all = [null, ...RTeeth.values];
+      final next = all[(all.indexOf(f.teeth) + d + all.length) % all.length];
+      set(design.copyWith(face: f.copyWith(teeth: () => next)));
+    }
+
     return [
       RealisticRow(
         'Beard',
@@ -384,6 +532,20 @@ class RealisticHomeState extends State<RealisticHome> {
         onStep: moustache,
         run: () async => moustache(1),
         icon: Icons.face_6_outlined,
+      ),
+      RealisticRow(
+        'Eyes',
+        value: () => f.iris?.label ?? 'Their own',
+        onStep: eyes,
+        run: () async => eyes(1),
+        icon: Icons.visibility_outlined,
+      ),
+      RealisticRow(
+        'Teeth',
+        value: () => f.teeth?.label ?? 'Their own',
+        onStep: teeth,
+        run: () async => teeth(1),
+        icon: Icons.mood_outlined,
       ),
     ];
   }
@@ -456,6 +618,13 @@ class RealisticHomeState extends State<RealisticHome> {
     ];
   }
 
+  // (What the Gear page says for the earlier detailed body.)
+  RealisticRow _plainBodyGearRow() => RealisticRow(
+    'Dress it to carry gear',
+    icon: Icons.checkroom_outlined,
+    run: () async => set(design.copyWith(outfit: () => ROutfit.of(design.sex))),
+  );
+
   List<RealisticRow> _saveRows() => [
     RealisticRow(
       'Name',
@@ -482,7 +651,10 @@ class RealisticHomeState extends State<RealisticHome> {
     RealisticRow(
       'New character',
       icon: Icons.person_add_alt,
-      run: () async => set(RealisticDesign.dressed(sex: design.sex)),
+      run: () async {
+        marks.forget();
+        set(RealisticDesign.dressed(sex: design.sex));
+      },
     ),
   ];
 
@@ -558,6 +730,7 @@ class RealisticHomeState extends State<RealisticHome> {
   /// [bytes] (a saved design) on show; a base-set character is refused.
   void loadBytes(List<int> bytes) {
     try {
+      marks.forget();
       set(realisticFromBytes(bytes));
       _say('Loaded "${design.name}"');
     } on FormatException {
@@ -586,7 +759,20 @@ class RealisticHomeState extends State<RealisticHome> {
       glb,
       pad: widget.pad != null,
       mimeType: 'model/gltf-binary',
-      companions: {clipsSidecarSuffix: ?glbClipsSidecarBytes(glb)},
+      companions: {
+        clipsSidecarSuffix: ?glbClipsSidecarBytes(glb),
+        // (What it carries: each its own file, named as in the packs.)
+        for (final (slot, w) in [
+          ('rightHand', design.rightHand),
+          ('leftArm', design.leftArm),
+          ('leftHand', design.leftHand),
+        ])
+          if (w != null)
+            ' - carried $slot.glb': ?await runInBackground(gearGlbJob, (
+              w.toJson(),
+              savedLook(services.settings).index,
+            )),
+      },
     );
     _say(msg ?? '');
   });
@@ -608,6 +794,7 @@ class RealisticHomeState extends State<RealisticHome> {
       } else if (was == face) {
         cam.shot = RealisticShot.body;
       }
+      if (onMarks) _lookAtMark();
     });
     _reveal();
   }
@@ -647,9 +834,9 @@ class RealisticHomeState extends State<RealisticHome> {
 
   bool onPad(PadButton b) {
     if (busy && b != PadButton.east) return true;
-    if (onClothes) {
+    if (_onPanel) {
       if (nav.layer != null) return nav.handle(b, context);
-      if (b == PadButton.l2 || b == PadButton.r2) {
+      if (onClothes && (b == PadButton.l2 || b == PadButton.r2)) {
         selectWear(wearPage + (b == PadButton.l2 ? -1 : 1));
         return true;
       }
@@ -692,15 +879,25 @@ class RealisticHomeState extends State<RealisticHome> {
     final settings = Shell.of(context).settings;
     final list = rows;
     if (at >= list.length) at = list.isEmpty ? 0 : list.length - 1;
-    final clothes = onClothes;
+    final clothes = onClothes, panel = _onPanel;
     final wear = realisticWearPages[wearPage];
     if (clothes) {
       nav.showPage('realistic/${wear.label}');
       final shot = shotOf(design.spec, wear.framing);
       cam.close = wear.slot == null ? null : (y: shot.y, span: shot.span);
+    } else if (onMarks) {
+      nav.showPage('realistic/marks');
+      final v = marks.areaOf(_preview ?? design)?.view;
+      final s = design.spec;
+      cam.close = v == null
+          ? null
+          : (y: v.y * s.height, span: v.span * s.height / 1.7);
+      cam.aside = v == null ? 0 : v.x * s.height / 1.7;
     } else {
       cam.close = null;
+      if (onGear) nav.showPage('realistic/gear');
     }
+    if (!onMarks) cam.aside = 0;
     // (A phone held upright: the preview above the rows, not squeezed
     // beside them.)
     final view = MediaQuery.sizeOf(context);
@@ -755,28 +952,37 @@ class RealisticHomeState extends State<RealisticHome> {
         ),
       ],
     );
-    final side = !clothes
+    final side = !panel
         ? rowList
+        : !clothes
+        ? RowPanel(
+            key: ValueKey(onMarks ? 'realistic/marks' : 'realistic/gear'),
+            nav: nav,
+            rows: nav.rows(),
+            showCursor: widget.pad != null,
+            compact: !big,
+          )
         : Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              PageTabs(
-                labels: [for (final p in realisticWearPages) p.label],
-                selected: wearPage,
-                onPick: selectWear,
-                mode: widget.pad == null ? InputMode.touch : InputMode.pad,
-                // (The bumpers flip the creator's own pages: the triggers
-                // flip these.)
-                hint: (b, key, {double size = 22}) => PadGlyph(
-                  b == PadButton.l1 ? PadButton.l2 : PadButton.r2,
-                  widget.pad!,
-                  size: size,
+              if (clothes)
+                PageTabs(
+                  labels: [for (final p in realisticWearPages) p.label],
+                  selected: wearPage,
+                  onPick: selectWear,
+                  mode: widget.pad == null ? InputMode.touch : InputMode.pad,
+                  // (The bumpers flip the creator's own pages: the triggers
+                  // flip these.)
+                  hint: (b, key, {double size = 22}) => PadGlyph(
+                    b == PadButton.l1 ? PadButton.l2 : PadButton.r2,
+                    widget.pad!,
+                    size: size,
+                  ),
+                  big: big,
                 ),
-                big: big,
-              ),
               Expanded(
                 child: RowPanel(
-                  key: ValueKey('realistic/${wear.label}'),
+                  key: ValueKey(nav.page),
                   nav: nav,
                   rows: nav.rows(),
                   showCursor: widget.pad != null,
@@ -796,12 +1002,12 @@ class RealisticHomeState extends State<RealisticHome> {
         tab: page,
         onTab: selectPage,
         prompts: [
-          if (clothes) ...[
+          if (panel) ...[
             for (final l in nav.legend())
               if (l.buttons.last != PadButton.down) (l.buttons.last, l.label),
           ] else
             (PadButton.south, list[at].run != null ? 'Choose' : 'Change'),
-          if (!clothes || nav.layer == null) ...[
+          if (!panel || nav.layer == null) ...[
             (PadButton.west, toFace),
             (PadButton.north, 'Turn'),
             (PadButton.east, 'Close'),
@@ -820,7 +1026,7 @@ class RealisticHomeState extends State<RealisticHome> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   SizedBox(
-                    width: clothes ? (big ? 500 : 236) : (big ? 360 : 200),
+                    width: panel ? (big ? 500 : 236) : (big ? 360 : 200),
                     child: side,
                   ),
                   const SizedBox(width: 10),

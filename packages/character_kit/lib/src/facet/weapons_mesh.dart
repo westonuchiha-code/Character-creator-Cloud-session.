@@ -50,16 +50,24 @@ ClearTint? _clearOf(int slot) =>
     ? clearTints[slot - _clearBase]
     : null;
 
-/// Where a design's own colours' columns are (texels across; their rows
-/// are the page's lower half), and their swatches' (texels across, on
-/// the lower half too: [_customSwPerRow] a row).
-const _customX = _colsW, _customSwX = _customX + _customCount * _slotW;
+/// Where a design's first [_customNear] own colours' columns are (texels
+/// across; their rows are the page's lower half), and their swatches'
+/// (texels across, on the lower half too: [_customSwPerRow] a row).
+const _customNear = 8;
+const _customX = _colsW, _customSwX = _customX + _customNear * _slotW;
 const _customSwPerRow = (_faceX - _customSwX) ~/ _swW;
+
+/// Where any more of them are: under the painted face, one a strip as
+/// high as a swatch, its column first and its swatches beside it.
+int _customFarY(int k) => _face + (k - _customNear) * _swH;
+const _customFarSwX = _faceX + _swW;
 
 /// Where on the page slot [slot]'s column is: its first texel across,
 /// its first row and how many rows.
 (int, int, int) _column(int slot) => slot < _customBase
     ? (slot * _slotW, 0, WeaponModel.pageH)
+    : slot >= _customBase + _customNear
+    ? (_faceX, _customFarY(slot - _customBase), _swH)
     : (
         _customX + (slot - _customBase) * _slotW,
         WeaponModel.pageH ~/ 2,
@@ -275,6 +283,10 @@ class _Builder {
   /// Slots swapped while a part is built (its material).
   Map<int, int> remap = const {};
 
+  /// A gun's picture, piece by piece, and its points (weapons_gun.dart).
+  final gun = _GunSheet();
+  GunInfo? gunPoints;
+
   /// The slots each part's zones are drawn in instead (by [_partKey]):
   /// over [remap].
   Map<String, Map<int, int>> zones = const {};
@@ -466,7 +478,8 @@ class _Builder {
   /// the page's painted face instead, each corner where [paint] puts it.
   /// With [strip] (a texel across, and each corner's place 0 to 1 down
   /// it) it shows that texel column of the page, each corner at its own
-  /// place: a fancy finish's smooth bands ([_fancyX]).
+  /// place: a fancy finish's smooth bands ([_fancyX]). With [texels] each
+  /// corner shows that place of the page (a gun's picture).
   void face(
     List<Vector3> pts,
     int slot, {
@@ -474,6 +487,7 @@ class _Builder {
     double tone = 0.5,
     _Project? paint,
     (int, List<double>)? strip,
+    List<(double, double)>? texels,
     bool dented = false,
   }) {
     if (hidden?.call(pts) ?? false) return;
@@ -494,6 +508,7 @@ class _Builder {
     }
     final wp = warp;
     final o = <Vector3>[], p = <Vector3>[], along = <double>[];
+    final on = <(double, double)>[];
     for (final (i, v) in pts.indexed) {
       final q = wp == null ? v : wp(v.clone());
       if (p.isEmpty ||
@@ -501,6 +516,7 @@ class _Builder {
         o.add(v);
         p.add(q);
         if (strip != null) along.add(strip.$2[i]);
+        if (texels != null) on.add(texels[i]);
       }
     }
     if (p.length < 3) return;
@@ -527,7 +543,7 @@ class _Builder {
     if (seat != null && n.dot(seat) < -0.35) return;
     final first = _p.length ~/ 3;
     final d = design;
-    final sw = paint != null || d == null || strip != null
+    final sw = paint != null || d == null || strip != null || texels != null
         ? null
         : _swatch(_wanted(d, this.slot, role, _kind, own, body), slot);
     final light = n.dot(_light);
@@ -560,6 +576,12 @@ class _Builder {
           : (0.8 + 0.24 * light).clamp(0.6, 1.0);
       final dim = 1 - 0.55 * math.max(0.0, tone - 0.3);
       shade = (lit * dim * 255).round();
+    }
+    if (texels != null) {
+      tex = [
+        for (final (a, b) in on) (a / WeaponModel.pageW, b / WeaponModel.pageH),
+      ];
+      shade = ((0.78 + 0.3 * light).clamp(0.5, 1.0) * 255).round();
     }
     for (final i in order) {
       _p.addAll([p[i].x, p[i].y, p[i].z]);

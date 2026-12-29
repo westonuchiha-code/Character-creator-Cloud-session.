@@ -1,0 +1,22 @@
+{
+  "format": "synth-sound/1",
+  "name": "Far thunder",
+  "about": "Rolls about behind the hills",
+  "kind": "Game effects",
+  "voice": {"volume": 8.5, "notes": 1, "drift": 0.6, "unison": 3, "detune": 50, "spread": 1},
+  "osc1": {"level": 0},
+  "mix": {"noise": 1, "colour": 0.15},
+  "filter": {"cutoff": 170, "resonance": 0.1, "drive": 0.5, "envelope": 1.6, "keys": 0},
+  "amp": {"attack": 0.25, "decay": 3.5, "sustain": 0.2, "release": 2.5},
+  "fenv": {"attack": 0.3, "decay": 2.5, "sustain": 0.1},
+  "lfo1": {"shape": "wander", "rate": 3.2, "level": 0.7, "filter": 1},
+  "eq": {"low": 8},
+  "room": {"mix": 0.4, "time": 6, "size": 1, "dark": 0.7},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "filter.resonance", "by": 0.35}
+  ],
+  "play": [
+    {"note": "C1", "at": 0, "for": 3, "velocity": 1}
+  ]
+}

@@ -5201,6 +5201,10 @@ double _frontRay(
   return best;
 }
 
+/// How far (metres on the base figure) a hand under a folded fore arm may
+/// press into it: they lie on each other.
+const _foldNear = 0.017;
+
 /// Arms folded on a body measured closely: the elbows hang at the sides,
 /// a little forward; the left fore arm lies across the ribs under the
 /// chest, its hand going on round the body under the right arm; the right
@@ -5230,81 +5234,178 @@ void _foldClose(
   final arms = {
     for (final a in [left, right]) ...[a.upper, a.lower, a.hand],
   };
+  final seen = <(double, double), double>{};
   double frontAt(double x, double y) =>
-      _frontRay(root, arms, x, y, mid.z - 0.05 * size);
+      seen[(x, y)] ??= _frontRay(root, arms, x, y, mid.z - 0.05 * size);
   final jr = rest[body.name]!;
   final inv = Matrix4.inverted(jr);
   final turnBack = jr.getRotation()..transpose();
-  final plan = <(_Arm, Vector3, Vector3, Vector3, Vector3)>[];
-  var under = sl; // (the left elbow, once it is known)
-  for (final (arm, over) in [(left, false), (right, true)]) {
-    final s = arm.sign;
-    final shoulder = rest[arm.upper.name]!.getTranslation();
-    // The elbow: down at the side, forward by about a third of the arm.
-    final ex = mid.x + s * (half + 0.4 * r);
-    final ez = shoulder.z + (over ? 0.56 : 0.38) * arm.l1;
-    final ey =
-        shoulder.y -
-        math.sqrt(
-          math.max(
-            0.0,
-            arm.l1 * arm.l1 -
-                math.pow(ex - shoulder.x, 2) -
-                math.pow(ez - shoulder.z, 2),
-          ),
+  final (long, thick, _) = _handShape(root, left, rest, size);
+  // (its fingers curl in as far as [thick]; it is not half that thick)
+  // How far the left hand is in the right fore arm (its middle at [elbow]
+  // to [wrist]) with its wrist at [at], its fingers along [way].
+  double through(Vector3 at, Vector3 way, Vector3 elbow, Vector3 wrist) {
+    var most = 0.0;
+    final ab = wrist - elbow;
+    for (final t in const [0.25, 0.45, 0.65, 0.85]) {
+      final p = at + way * (long * t);
+      final u = ((p - elbow).dot(ab) / ab.length2).clamp(0.0, 1.0);
+      final d = (p - (elbow + ab * u)).length;
+      most = math.max(most, r + thick * 0.4 - d);
+    }
+    return most;
+  }
+
+  // The two arms, the left hand bent round the body by [round] and up by
+  // [lift], the right elbow [on] further forward and its fore arm clear of
+  // the left hand if [apart], rising by [rise] more; how far they are in
+  // each other then, and how far the two hands are off the arms they lie
+  // on.
+  (List<(_Arm, Vector3, Vector3, Vector3, Vector3)>, double, double) laid(
+    double round,
+    double lift,
+    double on, {
+    double rise = 0,
+    required bool apart,
+  }) {
+    var under = sl; // (the left elbow, once it is known)
+    var way = Vector3.zero(), from = Vector3.zero(), deep = 0.0, off = 0.0;
+    final plan = <(_Arm, Vector3, Vector3, Vector3, Vector3)>[];
+    for (final (arm, over) in [(left, false), (right, true)]) {
+      final s = arm.sign;
+      final shoulder = rest[arm.upper.name]!.getTranslation();
+      // The elbow: down at the side, forward by about a third of the arm.
+      final ex = mid.x + s * (half + 0.4 * r);
+      final ez = shoulder.z + (over ? 0.56 + on : 0.38) * arm.l1;
+      final ey =
+          shoulder.y -
+          math.sqrt(
+            math.max(
+              0.0,
+              arm.l1 * arm.l1 -
+                  math.pow(ex - shoulder.x, 2) -
+                  math.pow(ez - shoulder.z, 2),
+            ),
+          );
+      final elbow = Vector3(ex, ey, ez);
+      // The wrist: across the body and a little up; the fore arm brought
+      // forward until it is clear all along.
+      final up = (over ? 0.05 + rise : 0.03) * size;
+      var wz = ez - 0.06 * size;
+      var wrist = elbow;
+      for (var k = 0; k < 40; k++) {
+        final dz = wz - ez;
+        final dx = math.sqrt(
+          math.max(0.0, arm.l2 * arm.l2 - dz * dz - up * up),
         );
-    final elbow = Vector3(ex, ey, ez);
-    // The wrist: across the body and a little up; the fore arm brought
-    // forward until it is clear all along.
-    final up = (over ? 0.05 : 0.03) * size;
-    var wz = ez - 0.06 * size;
-    var wrist = elbow;
-    for (var k = 0; k < 40; k++) {
-      final dz = wz - ez;
-      final dx = math.sqrt(math.max(0.0, arm.l2 * arm.l2 - dz * dz - up * up));
-      wrist = Vector3(ex - s * dx, ey + up, wz);
-      var clear = true;
-      for (var q = 0.35; q <= 1.0; q += 0.13) {
-        // (Over the other hand near the elbow, over its fore arm past the
-        // middle.)
-        final off = !over
-            ? 0.95 * r
-            : q < 0.55
-            ? 1.7 * r
-            : 2.7 * r;
-        final p = elbow + (wrist - elbow) * q;
-        for (final dy in [-0.6 * r, 0.6 * r]) {
-          if (p.z < frontAt(p.x, p.y + dy) + off) clear = false;
+        wrist = Vector3(ex - s * dx, ey + up, wz);
+        var clear = true;
+        for (var q = 0.35; q <= 1.0; q += 0.13) {
+          // (Over the other hand near the elbow, over its fore arm past the
+          // middle.)
+          final off = !over
+              ? 0.95 * r
+              : q < 0.55
+              ? 1.7 * r
+              : 2.7 * r;
+          final p = elbow + (wrist - elbow) * q;
+          for (final dy in [-0.6 * r, 0.6 * r]) {
+            if (p.z < frontAt(p.x, p.y + dy) + off) clear = false;
+          }
+        }
+        if (over && apart && through(from, way, elbow, wrist) > 0.002 * size) {
+          clear = false;
+        }
+        if (clear) break;
+        wz += 0.006 * size;
+      }
+      // The left hand goes on along the fore arm, bent round the body; the
+      // right one bends down onto the left arm, above its elbow.
+      final fore = (wrist - elbow).normalized();
+      var fingers = (fore + Vector3(0, lift, -round))..normalize();
+      if (over) {
+        final onto = sl + (under - sl) * 0.7 + Vector3(0, 0, r);
+        fingers = (onto - wrist).normalized();
+        const most = 0.95;
+        final bend = math.acos(fore.dot(fingers).clamp(-1.0, 1.0));
+        if (bend > most) {
+          final side = (fingers - fore * fore.dot(fingers)).normalized();
+          fingers = fore * math.cos(most) + side * math.sin(most);
+        }
+        deep = through(from, way, elbow, wrist);
+        for (final (h, a, b) in [
+          (wrist + fingers * (long * 0.5), sl, under),
+          (from + way * (long * 0.5), sr, elbow),
+        ]) {
+          final u = ((h - a).dot(b - a) / (b - a).length2).clamp(0.0, 1.0);
+          off += (h - (a + (b - a) * u)).length;
+        }
+      } else {
+        under = elbow;
+        (from, way) = (wrist, fingers);
+      }
+      final out = Vector3(-s * 0.45, 0, 1);
+      final back = (out - fingers * out.dot(fingers))..normalize();
+      plan.add((
+        arm,
+        inv.transformed3(wrist),
+        inv.transformed3(elbow),
+        turnBack.transformed(fingers),
+        turnBack.transformed(back),
+      ));
+    }
+    return (plan, deep, off);
+  }
+
+  // As it is on a slim body, where the two lie on each other. A thicker
+  // one brings the left hand up into the right fore arm: then the hand is
+  // bent closer round the body or passes lower under the arm, or the fore
+  // arm comes forward over it, whichever changes least and leaves the right
+  // hand on the arm it lies on.
+  final base = laid(0.55, 0.2, 0, apart: false);
+  var plan = base.$1;
+  if (base.$2 > _foldNear * size) {
+    var best = base.$2;
+    for (final round in const [0.55, 0.65, 0.75, 0.85]) {
+      for (final lift in const [0.2, 0.05, -0.1, -0.25]) {
+        for (final on in const [0.0, 0.02]) {
+          for (final (rise, apart) in const [
+            (0.0, false), (0.0, true), (0.03, false), (0.03, true), //
+            (0.06, false), (0.06, true),
+          ]) {
+            final (p, deep, off) = laid(
+              round,
+              lift,
+              on,
+              rise: rise,
+              apart: apart,
+            );
+            final cost =
+                math.max(0.0, deep) +
+                0.7 * math.max(0.0, off - base.$3) +
+                size *
+                    (0.03 * (round - 0.55) +
+                        0.01 * (0.2 - lift) +
+                        0.08 * on +
+                        0.05 * rise);
+            if (cost >= best) continue;
+            // (the left palm not into the body: its middle and its tips)
+            final (_, wrist, _, way, _) = p.first;
+            final at = jr.transformed3(wrist.clone());
+            final f = jr.getRotation().transformed(way.clone());
+            if ((round > 0.55 || lift < 0.2) &&
+                !const [0.5, 0.95].every((t) {
+                  final q = at + f * (long * t);
+                  return q.z >
+                      frontAt(q.x, q.y) + thick * (t < 0.9 ? 0.8 : 1.4);
+                })) {
+              continue;
+            }
+            (best, plan) = (cost, p);
+          }
         }
       }
-      if (clear) break;
-      wz += 0.006 * size;
     }
-    // The left hand goes on along the fore arm, bent round the body; the
-    // right one bends down onto the left arm, above its elbow.
-    final fore = (wrist - elbow).normalized();
-    var fingers = (fore + Vector3(0, 0.2, -0.55))..normalize();
-    if (over) {
-      final onto = sl + (under - sl) * 0.7 + Vector3(0, 0, r);
-      fingers = (onto - wrist).normalized();
-      const most = 0.95;
-      final bend = math.acos(fore.dot(fingers).clamp(-1.0, 1.0));
-      if (bend > most) {
-        final side = (fingers - fore * fore.dot(fingers)).normalized();
-        fingers = fore * math.cos(most) + side * math.sin(most);
-      }
-    } else {
-      under = elbow;
-    }
-    final out = Vector3(-s * 0.45, 0, 1);
-    final back = (out - fingers * out.dot(fingers))..normalize();
-    plan.add((
-      arm,
-      inv.transformed3(wrist),
-      inv.transformed3(elbow),
-      turnBack.transformed(fingers),
-      turnBack.transformed(back),
-    ));
   }
   for (var i = 0; i < count; i++) {
     clip.apply(left.cu.times[i]);

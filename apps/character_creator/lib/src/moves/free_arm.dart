@@ -193,3 +193,54 @@ Float32List _eased(Float32List from, Float32List to, int wide, bool loop) {
   }
   return out;
 }
+
+/// Makes room for the arms of an everyday move in the moments their hands
+/// hang ([everydayPlaced]), as every other move's hanging arms have it:
+/// finger tips too, out of the thigh beside them. Where a hand is placed
+/// its keys stay; between the two it goes over with the hand. [clip] has
+/// [count] keys close together (moves.dart).
+void spaceHangingArms(Character c, AnimationClip clip, int count) {
+  final placed = everydayPlaced[clip];
+  if (placed == null) return;
+  if (!placed.by.values.any((v) => v.any((b) => b < 1))) return;
+  final own = {
+    for (final ch in clip.channels) ch: Float32List.fromList(ch.values),
+  };
+  if (!spaceArms(c.root, c.joints, clip, count, () => restPose(c))) return;
+  double byAt(List<double> by, double t) {
+    final at = placed.times;
+    var i = 0;
+    while (i + 2 < at.length && at[i + 1] < t) {
+      i++;
+    }
+    final u = ((t - at[i]) / (at[i + 1] - at[i])).clamp(0.0, 1.0);
+    return by[i] + (by[i + 1] - by[i]) * u;
+  }
+
+  for (final MapEntry(key: ch, value: was) in own.entries) {
+    if (ch.path != AnimPath.rotation) continue;
+    final side = ch.target.name.endsWith('L') ? 'L' : 'R';
+    // (an arm with no hand to place is seen to by [spaceFreeArm])
+    final by = placed.by[side];
+    for (var i = 0; i < ch.times.length; i++) {
+      final keep = by == null ? 1.0 : byAt(by, ch.times[i]);
+      // (all of it while it hangs, none once it is well on its way)
+      final x = (1 - keep / 0.35).clamp(0.0, 1.0);
+      final w = x * x * (3 - 2 * x);
+      final v = ch.values, k = i * 4;
+      var dot = 0.0, long = 0.0;
+      for (var q = 0; q < 4; q++) {
+        dot += was[k + q] * v[k + q];
+      }
+      final sign = dot < 0 ? -1.0 : 1.0;
+      for (var q = 0; q < 4; q++) {
+        v[k + q] = was[k + q] * (1 - w) + v[k + q] * sign * w;
+        long += v[k + q] * v[k + q];
+      }
+      long = math.sqrt(long);
+      for (var q = 0; q < 4; q++) {
+        v[k + q] /= long;
+      }
+    }
+  }
+}

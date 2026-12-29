@@ -424,6 +424,20 @@ extension _TopPaint on _Ps2Painter {
     return y - p.y;
   }
 
+  // The light on her chest through cloth, where her chest is
+  // (`ps2ClothBust`): soft over each side, the shade round under each and
+  // between the two. [tight]: how close the cloth is (0-1).
+  double _herChest(_At p, double tight) {
+    final ax = p.x.abs() / s, dy = (p.y - f.chestY) / s - ps2BustLift;
+    final ex = (ax - 0.063) / 0.058;
+    final fold = dy + 0.068 - 0.02 * ex * ex;
+    return (0.05 + 0.08 * tight) * rBell(ex, 0.8) * rBell(dy - 0.012, 0.036) -
+        (0.09 + 0.06 * tight) *
+            rBell(fold, fold > 0 ? 0.024 : 0.034 - 0.018 * tight) *
+            rSmooth(1.35, 0.75, ex.abs()) -
+        (0.02 + 0.06 * tight) * rBell(ax, 0.016) * rBell(dy + 0.012, 0.045);
+  }
+
   // The trousers (or the skin) under its hem.
   _Rgb _belowTop(LowTopLook w, _At p, double hem) {
     if (suit(p) case final c?) return c;
@@ -492,7 +506,7 @@ extension _TopPaint on _Ps2Painter {
     if (down > soft) return _topAt(w, p);
     if (_hanging(w, p) case final c?) return c;
     final skin = skinLit(
-      bareLight(p) - 0.12 * rSmooth(0.012, 0, -down) - _hangShade(w, p),
+      skinLight(p) - 0.12 * rSmooth(0.012, 0, -down) - _hangShade(w, p),
     );
     if (down < -soft) return skin;
     return _mix(skin, _topAt(w, p), rSmooth(-soft, soft, down));
@@ -530,7 +544,7 @@ extension _TopPaint on _Ps2Painter {
           : (_topLine(w, p), false);
       if (!cuts && down < 0) {
         final near = -down;
-        return skinLit(bareLight(p) - 0.12 * rSmooth(0.012, 0, near));
+        return skinLit(skinLight(p) - 0.12 * rSmooth(0.012, 0, near));
       }
       if (cuts) {
         // (Its bound edge; its straps are of the same.)
@@ -595,13 +609,10 @@ extension _TopPaint on _Ps2Painter {
       l += _Ps2Painter.crease(d, 0.024, 0.045 * k) * (front ? 1 : 0.6);
     }
     if (f.female && front) {
-      final tight = w.cloth == LowTopCloth.shiny
-          ? -0.35
-          : rSmooth(0.014, 0.004, cut.ease);
-      final ex = (ax - 0.07 * s) / (0.06 * s), ey = (p.y - ch) / (0.056 * s);
-      l += (0.05 + 0.08 * tight) * rBell(ex, 0.85) * rBell(ey - 0.35, 0.8);
-      l -= (0.1 + 0.05 * tight) * rBell(ex, 0.85) * rBell(ey + 1.05, 0.3);
-      l -= 0.07 * tight * rBell(ax, 0.018 * s) * rBell(ey, 0.9);
+      // (Shiny cloth throws every shade back twice over.)
+      l += w.cloth == LowTopCloth.shiny
+          ? 0.5 * _herChest(p, 0)
+          : _herChest(p, rSmooth(0.014, 0.004, cut.ease));
     }
     l -=
         0.2 *

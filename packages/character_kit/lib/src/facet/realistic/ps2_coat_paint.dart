@@ -27,6 +27,7 @@ extension _CoatPaint on _Ps2Painter {
   double _coatGap(_At p) {
     final cut = m.top.shape;
     if (cut == null || cut.gap.isEmpty) return 0;
+    if (openJacket) return 0.4;
     return cut.open((p.y - f.chestY) / (f.shoulderY - f.chestY) * 0.149) * s;
   }
 
@@ -40,7 +41,7 @@ extension _CoatPaint on _Ps2Painter {
     final line = _upTo(inner.neck + inner.round * x * x * 9);
     if (p.y > line) {
       final near = rSmooth(0.01, 0, p.y - line);
-      return skinLit(bareLight(p) - _skinMarks(p) - shade - 0.1 * near);
+      return skinLit(skinLight(p) - _skinMarks(p) - shade - 0.1 * near);
     }
     final end = switch (inner.end) {
       LowInnerEnd.chest => ch - 0.066 * s,
@@ -55,9 +56,7 @@ extension _CoatPaint on _Ps2Painter {
     var l = _Ps2Painter.lit(p) + 0.05 - shade;
     l += 0.16 * (_fbm(p.x * 11 + 3, p.y * 4) - 0.5);
     if (f.female) {
-      final ey = (p.y - ch) / (0.056 * s);
-      l -= 0.1 * rBell(ax, 0.02 * s) * rBell(ey, 0.9);
-      l -= 0.09 * rBell(ey + 1.1, 0.35);
+      l += _herChest(p, 0.5);
     }
     if (inner.print != LowTopPrint.none) {
       final size = 0.052 * s;
@@ -242,6 +241,17 @@ extension _CoatPaint on _Ps2Painter {
         _ => _mul(main, 0.45),
       };
     }
+    return _flannel(main, second, third, u, v, at);
+  }
+
+  static _Rgb _flannel(
+    _Rgb main,
+    _Rgb second,
+    _Rgb third,
+    double u,
+    double v,
+    double at,
+  ) {
     // Flannel: broad bands both ways, half of each where only one runs,
     // and thin lines between them.
     double band(double t, double mid, double w) {

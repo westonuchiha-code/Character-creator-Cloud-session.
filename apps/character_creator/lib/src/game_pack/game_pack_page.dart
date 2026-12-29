@@ -15,6 +15,7 @@ import 'package:pad_input/pad_input.dart' show PadKind;
 
 import '../exports.dart';
 import '../pad_core.dart' show PadScope;
+import '../render.dart' show chosenFaceSets;
 import '../text_entry.dart';
 import '../theme.dart';
 import 'game_pack.dart';
@@ -27,13 +28,18 @@ Future<void> openGamePack(
   required FacetLook look,
   PadKind? pad,
 }) {
-  final locker = Shell.of(context).locker;
+  final services = Shell.of(context);
   return Navigator.of(context).push(
     MaterialPageRoute<void>(
       builder: (context) => Theme(
         data: Cc.theme(),
         child: PadScope(
-          child: GamePackPage(locker: locker, look: look, pad: pad),
+          child: GamePackPage(
+            locker: services.locker,
+            look: look,
+            pad: pad,
+            faceSets: chosenFaceSets(services.settings),
+          ),
         ),
       ),
     ),
@@ -71,6 +77,7 @@ class GamePackPage extends StatefulWidget {
     required this.look,
     this.pad,
     this.place,
+    this.faceSets,
   });
 
   final AssetLocker locker;
@@ -79,6 +86,10 @@ class GamePackPage extends StatefulWidget {
 
   /// Where packs go (null: [defaultPackPlace]).
   final Future<PackPlace> Function()? place;
+
+  /// The face pictures the characters packed carry (the Save menu's
+  /// "Faces in .glb": [chosenFaceSets]; null: the standard ones).
+  final Map<String, Object?>? faceSets;
 
   @override
   State<GamePackPage> createState() => GamePackPageState();
@@ -99,6 +110,10 @@ class GamePackPageState extends State<GamePackPage> {
 
   /// Also: our own pixel fonts.
   bool withFonts = false;
+
+  /// Each car packed with its feelings and moves (a game that only drives
+  /// them does without).
+  bool withCarActs = false;
 
   /// What [picked] holds for the Game UI pieces in theme [id], and for
   /// the racing HUD in style [id].
@@ -223,6 +238,7 @@ class GamePackPageState extends State<GamePackPage> {
         // (with every effect: the energy attacks' pieces too)
         energy: withEffects,
         fonts: withFonts,
+        carActs: withCarActs,
         uiThemes: [
           for (final t in uiThemes)
             if (picked.contains(uiThemeId(t.id))) t.id,
@@ -238,6 +254,7 @@ class GamePackPageState extends State<GamePackPage> {
             ? (kind, design) => packIconOf(kind, design, widget.look)
             : null,
         look: widget.look,
+        faceSets: widget.faceSets,
         onProgress: (d, n) {
           if (mounted) setState(() => _progress = (d, n));
         },
@@ -345,6 +362,7 @@ class GamePackPageState extends State<GamePackPage> {
   List<Widget> _list() {
     final all = things!;
     final characters = all['character']!;
+    final dressed = characters.where(hasEquipSet).toList();
     return [
       // Beside the designs: what no Locker design holds, and the pictures.
       CheckboxListTile(
@@ -378,6 +396,14 @@ class GamePackPageState extends State<GamePackPage> {
           value: withIcons,
           onChanged: busy ? null : (v) => setState(() => withIcons = v!),
           title: const Text('Inventory icons of each weapon and item packed'),
+        ),
+      if (all['car']!.isNotEmpty)
+        CheckboxListTile(
+          key: const ValueKey('pack car acts'),
+          dense: true,
+          value: withCarActs,
+          onChanged: busy ? null : (v) => setState(() => withCarActs = v!),
+          title: const Text('Feelings and moves of each car packed'),
         ),
       for (final (kind, label, _) in packKinds)
         if (all[kind]!.isNotEmpty) ...[
@@ -512,10 +538,10 @@ class GamePackPageState extends State<GamePackPage> {
         ),
       // An equip set per player character ticked: its bare body and the
       // clothes of every character packed (and its own), fitted to it.
-      if (characters.isNotEmpty) ...[
+      if (dressed.isNotEmpty) ...[
         Padding(
           padding: const EdgeInsets.fromLTRB(12, 10, 4, 0),
-          child: Text('Equip sets (${characters.length})', style: Cc.head(15)),
+          child: Text('Equip sets (${dressed.length})', style: Cc.head(15)),
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(12, 2, 12, 4),
@@ -525,7 +551,7 @@ class GamePackPageState extends State<GamePackPage> {
             style: Cc.label(12, color: Cc.dim),
           ),
         ),
-        for (final a in characters)
+        for (final a in dressed)
           CheckboxListTile(
             key: ValueKey('pack equip ${a.id}'),
             dense: true,

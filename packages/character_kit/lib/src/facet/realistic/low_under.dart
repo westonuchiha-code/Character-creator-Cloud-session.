@@ -68,7 +68,7 @@ final lowUnderwear = <LowPart>[
     id: 'low_under_boxers_plaid',
     slot: PartSlot.underpants,
     label: 'Plaid boxers',
-    cut: LowBottomCut(LowLegCuts.boxers, rise: 0.02),
+    cut: LowBottomCut(LowLegCuts.boxers, rise: 0.02, close: false),
     paint: LowBottomPaint(
       const LowTrousers(
         cloth: LowCloth.check,
@@ -107,7 +107,7 @@ final lowUnderwear = <LowPart>[
     id: 'low_under_boxers_jersey',
     slot: PartSlot.underpants,
     label: 'Jersey boxers',
-    cut: LowBottomCut(LowLegCuts.boxers, rise: 0.02),
+    cut: LowBottomCut(LowLegCuts.boxers, rise: 0.02, close: false),
     paint: LowBottomPaint(
       const LowTrousers(
         cloth: LowCloth.jersey,
@@ -259,6 +259,29 @@ final lowUnderwear = <LowPart>[
       Colorway('Sage', {ColorChannel.underpants: 0xFF9DBB9A}),
       Colorway('Marigold', {ColorChannel.underpants: 0xFFF2AE2E}),
       Colorway('Midnight', {ColorChannel.underpants: 0xFF272E56}),
+    ],
+  ),
+  LowPart(
+    id: 'low_under_everyday',
+    slot: PartSlot.underpants,
+    label: 'Everyday briefs',
+    cut: LowBottomCut.skin,
+    paint: LowBottomPaint.under(
+      const LowUnder(
+        high: 0.016,
+        dip: 0.03,
+        band: 0.008,
+        side: -0.03,
+        front: 0.72,
+        curved: true,
+      ),
+    ),
+    own: const {ColorChannel.underpants: 0xFFF2F2F0},
+    colorways: const [
+      Colorway('Beige', {ColorChannel.underpants: 0xFFE2C6B4}),
+      Colorway('Dove', {ColorChannel.underpants: 0xFFB9BCC4}),
+      Colorway('Black', {ColorChannel.underpants: 0xFF2A2A30}),
+      Colorway('Blush', {ColorChannel.underpants: 0xFFF0CDD4}),
     ],
   ),
   LowPart(
@@ -691,6 +714,20 @@ final lowUnderwear = <LowPart>[
       Colorway('Cloud', {ColorChannel.bra: 0xFFEEF0F2}),
       Colorway('Clay', {ColorChannel.bra: 0xFFB8664A}),
       Colorway('Pistachio', {ColorChannel.bra: 0xFFB4D08C}),
+      Colorway('Blush', {ColorChannel.bra: 0xFFF0CDD4}),
+    ],
+  ),
+  LowPart(
+    id: 'low_bra_tshirt',
+    slot: PartSlot.bra,
+    label: 'T-shirt bra',
+    cut: LowTopCut.bare,
+    paint: LowTopPaint.bare(const LowBra(LowCup.tshirt, strap: 0.009)),
+    own: const {ColorChannel.bra: 0xFFF2F2F0},
+    colorways: const [
+      Colorway('Beige', {ColorChannel.bra: 0xFFE2C6B4}),
+      Colorway('Dove', {ColorChannel.bra: 0xFFB9BCC4}),
+      Colorway('Black', {ColorChannel.bra: 0xFF2A2A30}),
       Colorway('Blush', {ColorChannel.bra: 0xFFF0CDD4}),
     ],
   ),

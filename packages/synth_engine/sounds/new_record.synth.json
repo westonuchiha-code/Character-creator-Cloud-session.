@@ -1,0 +1,36 @@
+{
+  "format": "synth-sound/1",
+  "name": "New best",
+  "about": "A quick, proud flourish for the top of the list",
+  "kind": "Game effects",
+  "voice": {"volume": 1.1, "notes": 6, "unison": 2, "detune": 9},
+  "osc1": {"wave": "saw", "level": 0.45},
+  "osc2": {"wave": "pulse", "level": 0.35, "width": 0.3},
+  "filter": {"cutoff": 1800, "envelope": 1.8},
+  "fenv": {"attack": 0.02, "decay": 0.2, "sustain": 0.5},
+  "amp": {"attack": 0.005, "decay": 0.25, "sustain": 0.7, "release": 0.35},
+  "tempo": {"bpm": 160},
+  "arp": {"mode": "together", "length": "1/16", "gate": 1},
+  "seq": {"touch": [0.9, 0.7, 0.7, 1, 0, 0.8, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0], "shift": [0, 0, 0, 5, 0, 2, 9, 9, 9, 9], "tie": [0, 0, 0, 0, 0, 0, 1, 1, 1]},
+  "room": {"mix": 0.24, "time": 1.8},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
+  "layers": [
+    {
+      "name": "Above",
+      "voice": {"volume": -7, "notes": 6, "tune": 4},
+      "osc1": {"wave": "saw", "level": 0.6},
+      "filter": {"cutoff": 2600},
+      "amp": {"attack": 0.005, "decay": 0.25, "sustain": 0.7, "release": 0.35},
+      "tempo": {"bpm": 160},
+      "arp": {"mode": "together", "length": "1/16", "gate": 1},
+      "seq": {"touch": [0.9, 0.7, 0.7, 1, 0, 0.8, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0], "shift": [0, 0, 0, 3, 0, 3, 8, 8, 8, 8], "tie": [0, 0, 0, 0, 0, 0, 1, 1, 1]},
+      "links": [{"from": "padx", "to": "filter.cutoff", "by": 0.22}, {"from": "pady", "to": "voice.tune", "by": 0.2}]
+    }
+  ],
+  "play": [
+    {"note": "G4", "at": 0, "for": 1.5, "velocity": 1}
+  ]
+}

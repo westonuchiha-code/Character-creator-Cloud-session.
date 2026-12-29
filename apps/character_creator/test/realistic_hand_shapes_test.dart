@@ -5,6 +5,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:character_creator/src/glb_moves.dart' show clipUse;
 import 'package:character_creator/src/realistic/realistic_jobs.dart';
 import 'package:character_kit/realistic.dart';
 import 'package:engine3d/engine3d.dart';
@@ -39,6 +40,12 @@ void main() {
       };
       for (final id in _moves) {
         final a = clips[id]!, e = a['extras'] as Map;
+        // What a game plays it for, as in every other character's file.
+        expect(
+          (e['scene'], e['group']),
+          (clipUse(id)!.scene, clipUse(id)!.group),
+          reason: id,
+        );
         for (final c in (a['channels'] as List).cast<Map>()) {
           final t = c['target'] as Map;
           if (t['path'] != 'scale') continue;

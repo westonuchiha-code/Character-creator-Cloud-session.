@@ -36,7 +36,7 @@ import 'package:vfx_kit/vfx_kit.dart'
 
 import '../blood_files.dart';
 import '../cars/car_controller.dart' show carFromBytes;
-import '../cars/car_render.dart' show carGlbJob;
+import '../cars/car_render.dart' show carGlbActsJob, carGlbJob;
 import '../exports.dart';
 import '../fonts/font_export.dart';
 import '../icons.dart' show inventoryIconSize;
@@ -45,7 +45,10 @@ import '../items/item_render.dart' show buildItemJob;
 import '../library.dart' show characterFromBytes;
 import '../monsters/monster_controller.dart' show monsterFromBytes;
 import '../monsters/monster_render.dart' show monsterGlbJob;
-import '../render.dart' show facetGlbJob, gearGlbJob;
+import '../realistic/realistic_home.dart'
+    show isRealisticBytes, realisticFromBytes, realisticLockerExtra;
+import '../realistic/realistic_jobs.dart' show realisticExportJob;
+import '../render.dart' show facetGlbExportJob, facetGlbJob, gearGlbJob;
 import '../rides/ride_controller.dart' show rideFromBytes;
 import '../rides/ride_render.dart' show rideGlbJob;
 import '../rooms/room_controller.dart'
@@ -88,6 +91,12 @@ String? packKindOf(AssetInfo info) {
   return packKinds.any((k) => k.$1 == kind) ? kind as String : null;
 }
 
+/// Whether an equip set can be made of the Locker's character [info]: a
+/// non-anime one's clothes are its own skin, with nothing to take off.
+bool hasEquipSet(AssetInfo info) =>
+    packKindOf(info) == 'character' &&
+    info.extra['model'] != realisticLockerExtra['model'];
+
 /// What the sidecar beside a .glb is called in the list file, by the
 /// suffix that replaces `.glb`.
 const _sidecarNames = {
@@ -97,8 +106,13 @@ const _sidecarNames = {
 };
 
 /// One thing to pack, sent to the background: its pack kind, its design
-/// as the Locker keeps it, and the look's index.
+/// as the Locker keeps it, and the look's index. ([packActingCar]: a car
+/// with its feelings.)
 typedef PackJob = (String kind, Uint8List design, int look);
+
+/// The [PackJob] kind of a car with its feelings and moves in its .glb
+/// (EXPORTS.md, Cars: Feelings and moves), where a pack is made with them.
+const packActingCar = 'car with feelings';
 
 /// One thing's files: its .glb, its sidecars by the suffix that
 /// replaces `.glb` (`.clips.json`, `.item.json`, `.vehicle.json`) and
@@ -110,6 +124,36 @@ typedef PackFiles = ({
   List<PackCompanion> companions,
 });
 
+/// A character's files round its [glb]: the clips sidecar, its props and
+/// what it carries.
+PackFiles _characterFiles(Uint8List glb, Uint8List design, int look) => (
+  glb: glb,
+  sidecars: {clipsSidecarSuffix: ?glbClipsSidecarBytes(glb)},
+  companions: characterCompanions(design, look),
+);
+
+/// [packThingJob] with a character made by the Save menu's own job
+/// ([facetGlbExportJob]: its faces, cloth and moves shared out over the
+/// processor's cores) and with the face pictures asked for
+/// ([FaceSets.toJson]; null: the standard ones). The same bytes as
+/// [packThingJob] with those.
+Future<PackFiles> packThingSharedJob(
+  (PackJob job, Map<String, Object?>? faceSets) a,
+) async {
+  final (job, faceSets) = a;
+  final (kind, bytes, look) = job;
+  if (kind != 'character' || isRealisticBytes(bytes)) return packThingJob(job);
+  final glb = await facetGlbExportJob((
+    characterFromBytes(bytes).toJson(),
+    look,
+    false,
+    faceSets ?? FaceSets.standard.toJson(),
+    false,
+    0,
+  ));
+  return _characterFiles(glb, bytes, look);
+}
+
 /// Builds one thing's game files as its creator's Export menu does
 /// (render.dart and each creator's `*_render.dart`), run in the
 /// background. Throws a [FormatException] if the design is not that
@@ -118,13 +162,19 @@ PackFiles packThingJob(PackJob job) {
   final (kind, bytes, look) = job;
   switch (kind) {
     case 'character':
+      // (A non-anime one: the files its own creator writes, with what it
+      // carries beside it.)
+      if (isRealisticBytes(bytes)) {
+        final d = realisticFromBytes(bytes);
+        final glb = realisticExportJob((d.toJson(), false));
+        return (
+          glb: glb,
+          sidecars: {clipsSidecarSuffix: ?glbClipsSidecarBytes(glb)},
+          companions: realisticCompanions(d, look),
+        );
+      }
       final d = characterFromBytes(bytes);
-      final glb = facetGlbJob((d.toJson(), look));
-      return (
-        glb: glb,
-        sidecars: {clipsSidecarSuffix: ?glbClipsSidecarBytes(glb)},
-        companions: characterCompanions(bytes, look),
-      );
+      return _characterFiles(facetGlbJob((d.toJson(), look)), bytes, look);
     case 'weapon':
       final glb = gearGlbJob((weaponFromBytes(bytes).toJson(), look));
       if (glb == null) throw const FormatException('Not a weapon it knows');
@@ -185,9 +235,12 @@ PackFiles packThingJob(PackJob job) {
         sidecars: {'.vehicle.json': utf8.encode(vehicleSidecar(m))},
         companions: const [],
       );
-    case 'car':
+    case 'car' || packActingCar:
+      final j = carFromBytes(bytes).toJson();
       return (
-        glb: carGlbJob((carFromBytes(bytes).toJson(), look)),
+        glb: kind == packActingCar
+            ? carGlbActsJob((j, look, true, true))
+            : carGlbJob((j, look)),
         sidecars: const {},
         companions: const [],
       );
@@ -240,9 +293,13 @@ typedef PackSource = ({String name, String kind, Uint8List design});
 /// Builds one thing's files (the background job; tests: on this thread).
 typedef PackBuilder = Future<PackFiles> Function(PackJob job);
 
-/// The packing runs off the UI thread, one thing at a time.
-Future<PackFiles> packInBackground(PackJob job) =>
-    runInBackground(packThingJob, job);
+/// The packing runs off the UI thread, one thing at a time. [faceSets]:
+/// the face pictures an anime character's file carries
+/// ([packThingSharedJob]).
+Future<PackFiles> packInBackground(
+  PackJob job, {
+  Map<String, Object?>? faceSets,
+}) => runInBackground(packThingSharedJob, (job, faceSets));
 
 /// The pack's folder for fit profiles (EXPORTS.md, Fit markers).
 const packFitProfilesFolder = 'fit_profiles';
@@ -399,16 +456,18 @@ const _effectsAfter = {
 };
 
 /// The library effects the clips of a file ([json]: its glTF) name in
-/// their `events`, and what is played after them. (An energy attack's
+/// their `events` and `effects` (a monster's), and what is played after them. (An energy attack's
 /// cues are not flipbooks: its pieces are in `energy/`.)
 Set<String> clipEffects(Map<String, Object?> json) {
   final library = {for (final (n, _) in allPackEffects()) n};
   final out = <String>{};
   for (final a in (json['animations'] as List?) ?? const []) {
     final clip = a as Map;
-    for (final e
-        in (((clip['extras'] as Map?)?['events'] as List?) ?? const [])
-            .cast<Map>()) {
+    final extras = clip['extras'] as Map?;
+    for (final e in [
+      ...?(extras?['events'] as List?)?.cast<Map>(),
+      ...?(extras?['effects'] as List?)?.cast<Map>(),
+    ]) {
       final name = e['effect'];
       if (!library.contains(name)) continue;
       out.add(name as String);
@@ -425,7 +484,8 @@ Set<String> clipEffects(Map<String, Object?> json) {
 /// The library effects a car's file ([json]: its glTF) names: those of
 /// every racing rig laid out for its seats (`racing.rigs`: tyre smoke,
 /// spray, sparks, boost, damage smoke, debris, the wreck) and, where it
-/// says where fires sit (`fire`), every fire with its rigs' parts.
+/// says where fires sit (`fire`), every fire with its rigs' parts; and
+/// what its feelings and moves play (`acts`), their emotes too.
 Set<String> carEffects(Map<String, Object?> json) {
   final extras = (json['extras'] as Map?) ?? const {};
   final prefixes = [
@@ -441,6 +501,17 @@ Set<String> carEffects(Map<String, Object?> json) {
           for (final r in rigs)
             for (final c in r.cards) c.effect,
         ],
+    if (extras['acts'] case {'list': final List acts})
+      for (final a in acts.cast<Map>()) ...[
+        for (final e in a['effects'] as List) (e as Map)['effect'] as String,
+        if (a['emote'] case {'id': final String id}) 'emote_$id',
+        // (Its washers' water.)
+        if (a['washers'] case {'drops': {'effect': final String drops}}) ...[
+          'washer_jet',
+          'washer_splash',
+          drops,
+        ],
+      ],
   };
 }
 
@@ -504,7 +575,9 @@ typedef PackEffectBuilder = Future<PackEffect> Function(String name);
 /// picked), also gets the energy attacks' effects, once, in `energy/`.
 /// With [uiThemes] or [uiStyles] (ids of game_ui_kit's themes and racing
 /// HUD styles), those Game UI pieces go in `ui/`, with `ui.json`.
-/// With [fonts], our own pixel fonts go in `fonts/` (each a .ttf and a
+/// With [carActs], each car has its feelings and moves in its .glb, and
+/// the effects they play are in the pack; a game that only drives them
+/// does without. With [fonts], our own pixel fonts go in `fonts/` (each a .ttf and a
 /// glyph sheet with its metrics, and `fonts.json`: font_export.dart).
 /// Each of [places] (whole buildings and dungeons: place_export.dart)
 /// goes in a folder of its own, `places/<name>/`: its join file, every
@@ -515,6 +588,8 @@ typedef PackEffectBuilder = Future<PackEffect> Function(String name);
 /// splatter textures, in `paint_splatter/`, the mud ones, in
 /// `mud_splatter/`, and the tyre tracks in paint
 /// and mud, in `tyre_tracks/`.
+/// [faceSets] ([FaceSets.toJson]; null: the standard ones): the face
+/// pictures the anime characters and the equip sets' bodies carry.
 /// [onProgress] hears each
 /// thing as it starts (done, of all).
 Future<PackResult> writeGamePack(
@@ -528,13 +603,15 @@ Future<PackResult> writeGamePack(
   List<RoomBuilding> places = const [],
   bool energy = false,
   bool fonts = false,
+  bool carActs = false,
   List<String> uiThemes = const [],
   List<String> uiStyles = const [],
   PackPortraits? portraits,
   PackIcon? icons,
   PackMonsterPictures monsterPictures = packMonsterPicturesOf,
   PackEffectBuilder buildEffect = packEffectInBackground,
-  PackBuilder build = packInBackground,
+  PackBuilder? build,
+  Map<String, Object?>? faceSets,
   Future<Map<String, Uint8List>> Function(EquipSetJob job) buildEquip =
       equipSetInBackground,
   Future<Map<String, Uint8List>> Function() buildFitProfiles =
@@ -587,7 +664,10 @@ Future<PackResult> writeGamePack(
     final dir = packKinds.firstWhere((k) => k.$1 == t.kind).$3;
     final PackFiles files;
     try {
-      files = await build((t.kind, t.design, look.index));
+      final acting = carActs && t.kind == 'car';
+      final job = (acting ? packActingCar : t.kind, t.design, look.index);
+      files =
+          await (build?.call(job) ?? packInBackground(job, faceSets: faceSets));
     } catch (e) {
       failed.add('${t.name} (${t.kind})');
       listed.add({'name': t.name, 'kind': t.kind, 'error': '$e'});
@@ -663,7 +743,9 @@ Future<PackResult> writeGamePack(
     }
     final pics = <Map<String, Object?>>[];
     String? picsError;
-    if (portraits != null && t.kind == 'character') {
+    if (portraits != null &&
+        t.kind == 'character' &&
+        !isRealisticBytes(t.design)) {
       try {
         for (final e in (await portraits(t)).entries) {
           final path = '$packPortraitsFolder/$stem/${e.key}.png';
@@ -723,10 +805,10 @@ Future<PackResult> writeGamePack(
     });
   }
   // Equip sets: each picked character's, its outfits every character
-  // packed (but itself).
+  // packed (but itself; a non-anime one's clothes are its own skin).
   final outfits = [
     for (final t in things)
-      if (t.kind == 'character') t,
+      if (t.kind == 'character' && !isRealisticBytes(t.design)) t,
   ];
   for (final (i, e) in equipSets.indexed) {
     onProgress?.call(order.length + i, steps);
@@ -742,8 +824,8 @@ Future<PackResult> writeGamePack(
         ],
         null,
         look.index,
-        // (the standard face pictures, as the pack's characters carry)
-        null,
+        // (the face pictures the pack's characters carry)
+        faceSets,
       ));
     } catch (err) {
       failed.add('${e.name} (equip set)');
@@ -807,6 +889,9 @@ Future<PackResult> writeGamePack(
     final json = '$packEffectsFolder/$name.vfx.json';
     await fs.write('$folder/$png', sheet.png);
     await fs.write('$folder/$json', sheet.json);
+    for (final e in sheet.editable.values) {
+      await fs.write('$folder/$packEffectsFolder/${e.file}', e.bytes);
+    }
     // The racing and fire rigs that use it (a car's extras.racing.rigs
     // and extras.fire.rigs name them), each written once.
     for (final r in sheet.rigs.entries) {
@@ -821,6 +906,11 @@ Future<PackResult> writeGamePack(
       'bytes': sheet.png.length,
       'sidecars': {
         'vfx': {'file': json, 'bytes': sheet.json.length},
+        for (final e in sheet.editable.entries)
+          e.key: {
+            'file': '$packEffectsFolder/${e.value.file}',
+            'bytes': e.value.bytes.length,
+          },
       },
       if (sheet.rigs.isNotEmpty)
         'rigs': [

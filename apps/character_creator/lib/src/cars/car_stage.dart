@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:car_kit/acts.dart' show ActView;
 import 'package:car_kit/car_kit.dart';
 import 'package:character_kit/facet.dart' show FacetLook;
 import 'package:engine3d/engine3d.dart';
@@ -18,6 +19,7 @@ import '../settle.dart';
 import '../stage.dart' show CharacterStageState, StageBackdrop;
 import '../theme.dart';
 import '../triangles.dart';
+import 'car_act.dart';
 import 'car_controller.dart';
 import 'car_render.dart';
 
@@ -162,7 +164,8 @@ class CarCam extends OrbitCam {
 /// on Engine, the doors on Interior) and switches the lights on (Lights);
 /// [night] darkens the scene and lights it with the car's own lamps;
 /// [service] lights the taxi sign, the meter and the beacons (flashing
-/// them in their pattern); [windows] winds the side windows down.
+/// them in their pattern); [windows] winds the side windows down; [act]
+/// plays a feeling or status effect, over and over.
 class CarStage extends StatefulWidget {
   const CarStage({
     super.key,
@@ -175,6 +178,7 @@ class CarStage extends StatefulWidget {
     this.night = false,
     this.service = const CarServiceShow(),
     this.windows = const {},
+    this.act,
   });
   final CarController controller;
   final CarFactory factory;
@@ -187,6 +191,9 @@ class CarStage extends StatefulWidget {
 
   /// How far down each side window is (by its part; none: shut).
   final Map<String, double> windows;
+
+  /// The act playing, by its name (null: none).
+  final String? act;
 
   @override
   State<CarStage> createState() => CarStageState();
@@ -227,6 +234,26 @@ class CarStageState extends State<CarStage>
 
   /// How far each moving part is open now (it glides to the view's).
   final _open = <String, double>{};
+
+  /// What plays an act on the car on show (made when one is first asked
+  /// for).
+  CarActor? _actor;
+
+  /// The act playing now (null: none, or its pictures are not made yet).
+  CarActor? get actor => (_actor?.playing ?? false) ? _actor : null;
+
+  /// Starts, changes or stops the act the page asks for.
+  void _setAct() {
+    final c = _car;
+    if (c == null) return;
+    final was = actor != null;
+    if (widget.act != null) {
+      (_actor ??= CarActor(c, _scene.root)).play(widget.act);
+    } else {
+      _actor?.play(null);
+    }
+    if (was && actor == null) c.pose = CarPose(Map.of(_open), _lights);
+  }
 
   /// The design the car on show was built from.
   CarDesign? get built => _built;
@@ -306,6 +333,12 @@ class CarStageState extends State<CarStage>
   /// The turntable's floor nodes, each with its day and night look.
   final _floorLooks = <(Node, Surface, Surface)>[];
 
+  static const _ringLooks = [
+    (2.8, 0xFF3CE6FF),
+    (3.4, 0xFF2A9CD8),
+    (4.1, 0xFF1C5C9C),
+  ];
+
   Node _makeFloor() {
     Surface flat(int c) => Surface(color: c, lit: false, fogged: false);
     // (Under layer -1, where the car's glow on the ground is drawn.)
@@ -325,11 +358,7 @@ class CarStageState extends State<CarStage>
       ..add((top, top.material!, flat(0xFF111228)))
       ..add((rim, rim.material!, flat(0xFF4A2A14)));
     _rings = [
-      for (final (r, c) in [
-        (2.8, 0xFF3CE6FF),
-        (3.4, 0xFF2A9CD8),
-        (4.1, 0xFF1C5C9C),
-      ])
+      for (final (r, c) in _ringLooks)
         Node(
           name: 'ring',
           mesh: _ringMesh(r, r + 0.04),
@@ -366,6 +395,7 @@ class CarStageState extends State<CarStage>
       widget.controller.addListener(_changed);
     }
     if (old.look != widget.look) _renderer.clearCache();
+    if (old.act != widget.act) _setAct();
     if (old.night != widget.night ||
         old.view != widget.view ||
         old.service != widget.service) {
@@ -383,6 +413,7 @@ class CarStageState extends State<CarStage>
     _preview.clear();
     _grade.dispose();
     if (_blots case final i?) releaseImage(i);
+    _actor?.dispose();
     _car?.dispose();
     super.dispose();
   }
@@ -466,6 +497,8 @@ class CarStageState extends State<CarStage>
   void _swap(Car c) {
     final old = _car;
     if (old != null) {
+      _actor?.dispose();
+      _actor = null;
       _scene.root.children.remove(old.root);
       // (Its pictures may be in a frame the driver is still drawing:
       // dispose() and clearCache() let go late, through ImageReleaser.)
@@ -486,6 +519,7 @@ class CarStageState extends State<CarStage>
     widget.cam.fit(c.model);
     _lightScene();
     _renderer.clearCache();
+    _setAct();
     if (first && mounted) setState(() {});
   }
 
@@ -611,8 +645,12 @@ class CarStageState extends State<CarStage>
     _settle.time(now);
     if (!_building && _settle.due()) _rebuild();
     widget.cam.update(dt);
-    _glide(dt);
-    _flash();
+    if (actor case final a?) {
+      a.step(dt);
+    } else {
+      _glide(dt);
+      _flash();
+    }
     _preview.update(_time, cameraTurn: _cameraTurn);
     for (final (i, r) in _rings.indexed) {
       final k = 1 + 0.06 * math.sin(_time * 1.6 - i * 0.9);
@@ -625,27 +663,86 @@ class CarStageState extends State<CarStage>
   double _pixelRatio = 1;
 
   void _paint(ui.Canvas canvas, ui.Size size, {double pixelRatio = 1}) {
+    final cam = _ready(), a = actor;
+    if (a != null) _under(canvas, size, cam, a);
+    final tone = a?.tone;
+    if (tone != null) canvas.saveLayer(null, Paint()..colorFilter = tone);
     _renderer.paint(
       canvas,
       size,
       _scene,
-      _ready(),
+      cam,
       GraphicsSafety.stage(widget.look),
       pixelRatio: pixelRatio,
     );
+    if (tone != null) canvas.restore();
+    a?.over(canvas, ActView(cam, size.width, size.height));
   }
+
+  /// What the car stands in front of while it acts: the turntable, flat
+  /// (so that what is behind the car can be drawn between them), and the
+  /// effects behind it.
+  void _under(ui.Canvas canvas, ui.Size size, Camera cam, CarActor a) {
+    final view = ActView(cam, size.width, size.height);
+    if (_floorShown(cam)) {
+      for (final (r0, r1, y, c) in [
+        for (final (i, (r, c)) in _ringLooks.reversed.indexed)
+          (
+            r * _rings[_rings.length - 1 - i].scale.x,
+            (r + 0.04) * _rings[_rings.length - 1 - i].scale.x,
+            -0.06,
+            c,
+          ),
+        (0.0, 2.4, -0.05, _floorColour(1)),
+        (0.0, 2.25, 0.0, _floorColour(0)),
+      ]) {
+        final disc = ui.Path()..fillType = ui.PathFillType.evenOdd;
+        for (final r in [r1, if (r0 > 0) r0]) {
+          disc.addPolygon([
+            for (var i = 0; i < 48; i++)
+              view.at(
+                Vector3(
+                  r * math.cos(i / 24 * math.pi),
+                  y,
+                  r * math.sin(i / 24 * math.pi),
+                ),
+              ),
+          ], true);
+        }
+        canvas.drawPath(disc, Paint()..color = Color(c));
+      }
+    }
+    a.under(canvas, view);
+  }
+
+  /// The podium's ([i] 0) or its rim's colour now.
+  int _floorColour(int i) => _floorLooks[i].$1.material!.color;
+
+  bool _floorShown(Camera cam) =>
+      _preview.look == null &&
+      cam.position.y > 0.01 &&
+      widget.cam.pitch > -1.15;
 
   /// The camera, with what is shown from it set.
   Camera _ready() {
     final cam = widget.cam.camera;
+    if (actor case final a? when a.act!.group == 'stunt') {
+      // (It drives all over the place: the camera steps back, and goes
+      // along with it, so that it is always in the picture.)
+      cam.position +=
+          a.where * 0.8 -
+          cam.forward * (0.35 * (widget.cam.at - cam.position).length);
+    }
     // (From underneath the turntable would hide the car, and from
     // straight above it is only a loud ring round it.)
-    _floor.visible =
-        _preview.look == null &&
-        cam.position.y > 0.01 &&
-        widget.cam.pitch > -1.15;
+    // (While it acts it is drawn flat, under the car: [_under].)
+    _floor.visible = _floorShown(cam) && actor == null;
     return cam;
   }
+
+  /// The camera the car is shown by now.
+  @visibleForTesting
+  Camera get shownBy => _ready();
 
   /// The current frame as a picture ([size] in pixels).
   Future<ui.Image> snapshot(ui.Size size) async {
@@ -655,7 +752,7 @@ class CarStageState extends State<CarStage>
     widget.cam.aspect = size.width / size.height;
     final cam = _ready();
     widget.cam.aspect = was;
-    final img = await snapshotOver(
+    var img = await snapshotOver(
       _renderer,
       size,
       (canvas) {
@@ -666,11 +763,19 @@ class CarStageState extends State<CarStage>
             Paint()..color = const Color(0xB0050814),
           );
         }
+        if (actor case final a?) _under(canvas, size, cam, a);
       },
       _scene,
       cam,
       GraphicsSafety.stage(widget.look),
+      tone: actor?.tone,
     );
+    if (actor case final a?) {
+      final rec = ui.PictureRecorder();
+      final canvas = ui.Canvas(rec)..drawImage(img, Offset.zero, Paint());
+      a.over(canvas, ActView(cam, size.width, size.height));
+      img = await rec.endRecording().toImage(img.width, img.height);
+    }
     _renderer.clearCache();
     return gradedImage(img, _preview.grade);
   }

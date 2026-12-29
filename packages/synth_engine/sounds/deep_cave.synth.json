@@ -1,0 +1,36 @@
+{
+  "format": "synth-sound/1",
+  "name": "Deep cave",
+  "about": "Cold air, a low note, and drops a long way off",
+  "kind": "Atmosphere",
+  "voice": {"volume": 0.1, "notes": 3, "unison": 2, "detune": 20, "spread": 1},
+  "osc1": {"wave": "sine", "level": 0.5},
+  "osc2": {"wave": "triangle", "level": 0.25, "semis": 19},
+  "mix": {"noise": 0.25, "colour": 0.4},
+  "filter": {"cutoff": 700, "resonance": 0.3, "keys": 0},
+  "amp": {"attack": 1.8, "decay": 2, "sustain": 0.9, "release": 3},
+  "lfo1": {"shape": "wander", "rate": 0.25, "filter": 1, "level": 0.3},
+  "room": {"mix": 0.5, "time": 9, "size": 1, "dark": 0.55},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
+  "layers": [
+    {
+      "name": "Drops",
+      "voice": {"volume": -16, "notes": 4},
+      "osc1": {"wave": "sine", "level": 0.8, "semis": 24},
+      "filter": {"type": "smooth_low", "cutoff": 6000},
+      "amp": {"attack": 0.001, "decay": 0.12, "sustain": 0, "release": 0.1},
+      "menv": {"attack": 0.05, "decay": 0.1, "pitch": 14},
+      "tempo": {"bpm": 70},
+      "arp": {"mode": "together", "length": "1/8", "gate": 0.3, "chance": 0.22},
+      "links": [{"from": "chance", "to": "voice.tune", "by": 0.2}, {"from": "chance", "to": "osc1.pan", "by": 0.4}, {"from": "padx", "to": "filter.cutoff", "by": 0.22}, {"from": "pady", "to": "voice.tune", "by": 0.2}],
+      "echo": {"mix": 0.4, "time": 0.47, "feedback": 0.5},
+      "room": {"mix": 0.6, "time": 7, "size": 1}
+    }
+  ],
+  "play": [
+    {"note": "C2", "at": 0, "for": 8, "velocity": 0.8}
+  ]
+}

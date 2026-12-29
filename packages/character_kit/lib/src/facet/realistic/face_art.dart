@@ -7,12 +7,16 @@ import 'dart:typed_data';
 
 import 'package:image/image.dart' as img;
 
+import 'face_creature.g.dart';
+import 'face_fantasy.g.dart';
+import 'hair_locks.g.dart';
 import 'face_backs.g.dart';
 import 'face_bases.g.dart';
 import 'face_heads_back.g.dart';
 import 'face_heads_front.g.dart';
 import 'face_heads_side.g.dart';
 import 'face_lab.g.dart';
+import 'face_lab_men.g.dart';
 import 'face_parts.g.dart';
 
 /// The sheets.
@@ -42,6 +46,21 @@ enum RFaceSheet {
   labMouths(4),
   speechEn(4),
   speechJa(4),
+
+  /// The same mouths on a man: thinner lips, no lipstick.
+  menMouths(4),
+  menSpeechEn(4),
+  menSpeechJa(4),
+
+  /// A man's expression eyes (narrower, no lashes), and his eyes and
+  /// mouths halfway from rest to each expression.
+  menEyes(4),
+  menEyesHalf(4),
+  menMouthsHalf(4),
+
+  /// The women's, halfway too.
+  labEyesHalf(4),
+  labMouthsHalf(4),
 
   /// One tile each.
   glasses(1),
@@ -127,6 +146,14 @@ abstract final class RFaceArt {
     RFaceSheet.labMouths => rFaceLabMouthsPng,
     RFaceSheet.speechEn => rFaceLabEnPng,
     RFaceSheet.speechJa => rFaceLabJaPng,
+    RFaceSheet.menMouths => rFaceMenMouthsPng,
+    RFaceSheet.menSpeechEn => rFaceMenEnPng,
+    RFaceSheet.menSpeechJa => rFaceMenJaPng,
+    RFaceSheet.menEyes => rFaceMenEyesPng,
+    RFaceSheet.menEyesHalf => rFaceMenEyesHalfPng,
+    RFaceSheet.menMouthsHalf => rFaceMenMouthsHalfPng,
+    RFaceSheet.labEyesHalf => rFaceWomenEyesHalfPng,
+    RFaceSheet.labMouthsHalf => rFaceWomenMouthsHalfPng,
     RFaceSheet.glasses => rFaceGlassesPng,
     RFaceSheet.beard => rFaceBeardPng,
     RFaceSheet.moustache => rFaceMoustachePng,
@@ -184,6 +211,143 @@ abstract final class RFaceArt {
         }(),
     ];
   }())[i];
+
+  static final _creature = <String, RTile>{};
+
+  static RTile _creatureSheet(String name, String png) =>
+      _creature.putIfAbsent(name, () {
+        final im = img.decodePng(base64.decode(png))!.convert(numChannels: 4);
+        return _read(im, 0, 0, im.width, im.height);
+      });
+
+  /// The painted skin round the creature eyes.
+  static const creatureSkin = rFaceCreatureSkin;
+
+  /// How the painted creature eyes are held: at rest, angry, wide,
+  /// shut, the lids half shut.
+  static const creatureEyeStates = 5;
+
+  /// Whole painted creature eyes [kind] ([RIris.painted]) for a man or
+  /// a [woman], the picture's left eye held as [left] and its right as
+  /// [right] (each 0..[creatureEyeStates] - 1): the eyes with their
+  /// lids and the skin round them (see-through away from them), and
+  /// what is what in them (red: how much is skin; green: how much is
+  /// the iris).
+  static (RTile, RTile) creatureEyes(
+    int kind,
+    bool woman,
+    int left,
+    int right,
+  ) {
+    final art = _creatureSheet('eyes', rFaceCreatureEyesPng);
+    final what = _creatureSheet('eyesWhat', rFaceCreatureEyesWhatPng);
+    final [x0, y0, w, h] = rFaceCreatureEyesBox;
+    final t = RTile(tile, tile), m = RTile(tile, tile);
+    final row = ((woman ? 4 : 0) + kind) * h;
+    for (var y = 0; y < h; y++) {
+      for (var x = 0; x < w; x++) {
+        final s =
+            ((row + y) * art.w + (x0 + x < tile ~/ 2 ? left : right) * w + x) *
+            4;
+        final o = ((y0 + y) * tile + x0 + x) * 4;
+        for (var c = 0; c < 4; c++) {
+          t.px[o + c] = art.px[s + c];
+          m.px[o + c] = what.px[s + c];
+        }
+      }
+    }
+    return (t, m);
+  }
+
+  /// Whole painted creature mouth [shape] (shut, grin, gritted, open)
+  /// of [kind] ([RTeeth]'s order) for a man or a [woman]: the lips and
+  /// all in them (nothing round them), and how much of each texel is
+  /// lip (red).
+  static (RTile, RTile) creatureMouth(int kind, bool woman, int shape) {
+    final art = _creatureSheet('mouths', rFaceCreatureMouthsPng);
+    final what = _creatureSheet('mouthsWhat', rFaceCreatureMouthsWhatPng);
+    final [x0, y0, w, h] = rFaceCreatureMouthsBox;
+    final t = RTile(tile, tile), m = RTile(tile, tile);
+    final row = ((woman ? 5 : 0) + kind) * h;
+    for (var y = 0; y < h; y++) {
+      for (var x = 0; x < w; x++) {
+        final s = ((row + y) * art.w + shape * w + x) * 4;
+        final o = ((y0 + y) * tile + x0 + x) * 4;
+        for (var c = 0; c < 4; c++) {
+          t.px[o + c] = art.px[s + c];
+          m.px[o + c] = what.px[s + c];
+        }
+      }
+    }
+    return (t, m);
+  }
+
+  static img.Image? _robotSheet;
+
+  /// Robot eyes [kind] in expression [i], nothing but them in the tile.
+  static RTile robotEyes(int kind, int i) {
+    final im = _robotSheet ??= img
+        .decodePng(base64.decode(rFaceRobotEyesPng))!
+        .convert(numChannels: 4);
+    final t = RTile(tile, tile);
+    for (final (e, cx) in const [(0, 59), (1, 101)]) {
+      for (var y = 0; y < 24; y++) {
+        for (var x = 0; x < 32; x++) {
+          final p = im.getPixel(
+            (i % 4 * 2 + e) * 32 + x,
+            (kind * 4 + i ~/ 4) * 24 + y,
+          );
+          if (p.a == 0) continue;
+          final o = ((y + 73 - 12) * tile + cx - 16 + x) * 4;
+          t.px[o] = p.rNormalized.toDouble();
+          t.px[o + 1] = p.gNormalized.toDouble();
+          t.px[o + 2] = p.bNormalized.toDouble();
+          t.px[o + 3] = p.aNormalized.toDouble();
+        }
+      }
+    }
+    return t;
+  }
+
+  static RTile? _locks;
+
+  /// A piece of hair's own drawing: [kind] straight, wavy, curly or tight
+  /// coils, [n] one of its four, at ([u], [v]) across and down it (0-1).
+  /// Into [out]: how light it is, and (at 3) how much is there.
+  static void hairLock(int kind, int n, double u, double v, Float64List out) {
+    final t = _locks ??= () {
+      final im = img
+          .decodePng(base64.decode(rHairLocksPng))!
+          .convert(numChannels: 4);
+      return _read(im, 0, 0, im.width, im.height);
+    }();
+    t.sample(
+      n * 64 + (u * 64).clamp(0.6, 63.4),
+      kind * 192 + (v * 192).clamp(0.6, 191.4),
+      out,
+    );
+  }
+
+  static img.Image? _irisSheet;
+
+  /// The colour of fantasy iris [i] at ([x], [y]) from its middle, its
+  /// edge at 1: the middle of the dots an eye's own dot covers.
+  static (double, double, double) iris(int i, double x, double y) {
+    final im = _irisSheet ??= img.decodePng(base64.decode(rFaceIrisesPng))!;
+    var r = 0.0, g = 0.0, b = 0.0;
+    for (var dy = -1; dy <= 1; dy++) {
+      for (var dx = -1; dx <= 1; dx++) {
+        final p = im.getPixel(
+          i % 4 * 40 + (20 + x * 20 + dx * 1.3).floor().clamp(0, 39),
+          i ~/ 4 * 40 + (20 + y * 20 + dy * 1.3).floor().clamp(0, 39),
+        );
+        r += p.rNormalized;
+        g += p.gNormalized;
+        b += p.bNormalized;
+      }
+    }
+    return (r / 9, g / 9, b / 9);
+  }
 
   static RTile? _earSide;
 

@@ -1,0 +1,33 @@
+{
+  "format": "synth-sound/1",
+  "name": "Plastic string",
+  "about": "A bright, thin string that knows it isn't real and doesn't mind",
+  "kind": "Pluck",
+  "voice": {"volume": 6.4, "velocity": 0.45, "drift": 0.2, "unison": 3, "detune": 9, "spread": 0.7},
+  "osc1": {"wave": "saw", "level": 0.5},
+  "osc2": {"wave": "saw", "level": 0.35, "semis": 12},
+  "filter": {"type": "ladder_low12", "cutoff": 1200, "resonance": 0.15, "envelope": 2.6, "velocity": 1.4, "keys": 0.5},
+  "amp": {"attack": 0.001, "decay": 1.4, "sustain": 0, "release": 0.4},
+  "fenv": {"attack": 0.001, "decay": 0.3, "sustain": 0},
+  "ensemble": {"mix": 0.4},
+  "room": {"mix": 0.18},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "echo.mix", "by": 0.35}
+  ],
+  "play": [
+    {"note": "A3", "at": 0, "for": 0.2, "velocity": 0.8},
+    {"note": "E4", "at": 0.22, "for": 0.2, "velocity": 0.6},
+    {"note": "A4", "at": 0.44, "for": 0.2, "velocity": 0.7},
+    {"note": "C5", "at": 0.66, "for": 0.2, "velocity": 0.95},
+    {"note": "B4", "at": 0.88, "for": 0.2, "velocity": 0.8},
+    {"note": "G4", "at": 1.1, "for": 0.2, "velocity": 0.6},
+    {"note": "E4", "at": 1.32, "for": 0.2, "velocity": 0.7},
+    {"note": "D4", "at": 1.54, "for": 0.2, "velocity": 0.95},
+    {"note": "C4", "at": 1.76, "for": 0.2, "velocity": 0.8},
+    {"note": "E4", "at": 1.98, "for": 0.2, "velocity": 0.6},
+    {"note": "G4", "at": 2.2, "for": 0.2, "velocity": 0.7},
+    {"note": "B4", "at": 2.42, "for": 0.2, "velocity": 0.95},
+    {"note": "A4", "at": 2.64, "for": 0.2, "velocity": 0.8}
+  ]
+}

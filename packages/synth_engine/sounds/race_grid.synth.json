@@ -1,0 +1,24 @@
+{
+  "format": "synth-sound/1",
+  "name": "Starting grid",
+  "about": "Fast sixteenths that open and close: engines warm",
+  "kind": "Patterns",
+  "voice": {"volume": 4.1, "notes": 1, "unison": 3, "detune": 12},
+  "osc1": {"wave": "saw", "level": 0.6},
+  "osc2": {"wave": "pulse", "level": 0.3, "width": 0.4, "semis": 12},
+  "filter": {"cutoff": 500, "resonance": 0.35, "envelope": 1.4, "drive": 0.35},
+  "fenv": {"attack": 0.001, "decay": 0.08, "sustain": 0.2},
+  "amp": {"attack": 0.001, "decay": 0.16, "sustain": 0.45, "release": 0.04},
+  "lfo1": {"sync": "1/1", "filter": 1.7, "restart": "on"},
+  "tempo": {"bpm": 150},
+  "arp": {"mode": "together", "length": "1/16", "gate": 0.7},
+  "seq": {"touch": [1, 0.6, 0.8, 0.6, 1, 0.6, 0.8, 0.7], "shift": [0, 0, 12, 0, 0, 7, 0, 10]},
+  "echo": {"mix": 0.14, "sync": "1/8d"},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "echo.mix", "by": 0.35}
+  ],
+  "play": [
+    {"note": "E2", "at": 0, "for": 3.9, "velocity": 0.9}
+  ]
+}

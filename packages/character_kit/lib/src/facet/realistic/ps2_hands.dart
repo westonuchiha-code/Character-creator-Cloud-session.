@@ -49,6 +49,7 @@ const ps2HandShapes = <PHandShape>[
   PHandShape('fingerGun', 'Finger gun', optional: true),
   PHandShape('thumbsUp', 'Thumbs up', optional: true),
   PHandShape('middle', 'Middle finger', optional: true),
+  PHandShape('trigger', 'Trigger finger', optional: true, holds: 'a gun'),
   // (Beside the set every character has.)
   PHandShape('openThumb', 'Straight + thumb', tryOut: true),
   PHandShape('spread', 'Spread', tryOut: true),
@@ -59,3 +60,9 @@ const ps2HandShapes = <PHandShape>[
   PHandShape('ok', 'OK sign', tryOut: true),
   PHandShape('smoke', 'Two fingers', tryOut: true, holds: 'a cigarette'),
 ];
+
+/// How much bigger or smaller what is held in [m]'s fist is on the body
+/// [s] than as it is made (for a fist 10.5 cm across): by the block hand as
+/// it is drawn, bigger than the hand's own measure ([FacetSpec.handW]: the
+/// height and hand size sliders in it).
+double ps2HeldScale(Ps2Model m, FacetSpec s) => s.handW * m.handBlock / 0.105;

@@ -2097,6 +2097,14 @@ AnimationClip buildClip(Move m, Character c) {
       evenLegs: _evenLegs.contains(m.id),
       held: m.id.startsWith('ledge'),
       dance: dancePlants.containsKey(m.id) && !measuredClosely(c.root),
+      // (a model pose's arm that is not laid on anything)
+      hanging: {
+        if (photoStand.containsKey(m.id) &&
+            (placedHands(m.id).isEmpty || emotionTouch.containsKey(m.id)))
+          for (final side in const ['L', 'R'])
+            if (!(emotionTouch[m.id]?.any((t) => t.side == side) ?? false))
+              side,
+      },
     );
     if (!moved) {
       clip.channels
@@ -2158,6 +2166,17 @@ AnimationClip buildClip(Move m, Character c) {
         ..clear()
         ..addAll(own);
     }
+  }
+  // (and in the moments an everyday hand hangs, its finger tips too)
+  if (c.rig == 'human' && everydayPlaced[clip] != null) {
+    spaceHangingArms(
+      c,
+      clip,
+      _dense(c, clip, keys.length, const [
+        'upperArmL', 'lowerArmL', 'handL', //
+        'upperArmR', 'lowerArmR', 'handR',
+      ]),
+    );
   }
   // (the arm a placed hand leaves free is given room too)
   final free = c.rig == 'human' ? freeArm(m.id) : null;

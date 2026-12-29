@@ -1,0 +1,29 @@
+{
+  "format": "synth-sound/1",
+  "name": "Skipping lights",
+  "about": "Hold a chord: it skips, and the two filters take turns",
+  "kind": "Patterns",
+  "voice": {"volume": 0.5, "unison": 2, "detune": 8},
+  "osc1": {"wave": "saw", "level": 0.55},
+  "osc2": {"wave": "pulse", "level": 0.35, "width": 0.3, "semis": 12},
+  "filter": {"type": "smooth_band", "cutoff": 700, "resonance": 0.5},
+  "filter2": {"type": "smooth_band", "route": "beside", "cutoff": 1800, "resonance": 0.5},
+  "amp": {"attack": 0.002, "decay": 0.2, "sustain": 0.2, "release": 0.15},
+  "tempo": {"bpm": 118},
+  "arp": {"mode": "up_down", "length": "1/16", "octaves": 2, "gate": 0.6},
+  "seq": {"touch": [1, 0, 0.7, 0.7, 0, 0.9, 0.6, 0], "turn": [0, 1, 0, -1, 1, 0, -1, 1]},
+  "echo": {"mix": 0.25, "sync": "1/8d", "feedback": 0.4},
+  "room": {"mix": 0.2},
+  "links": [
+    {"from": "steps", "to": "filter.cutoff", "by": 0.18},
+    {"from": "steps", "to": "filter2.cutoff", "by": -0.18},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "echo.mix", "by": 0.35}
+  ],
+  "play": [
+    {"note": "A2", "at": 0, "for": 4, "velocity": 0.85},
+    {"note": "C3", "at": 0, "for": 4, "velocity": 0.85},
+    {"note": "E3", "at": 0, "for": 4, "velocity": 0.85},
+    {"note": "G3", "at": 0, "for": 4, "velocity": 0.85}
+  ]
+}

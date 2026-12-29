@@ -1,0 +1,26 @@
+{
+  "format": "synth-sound/1",
+  "name": "Machine snare",
+  "about": "Hard, short and cut off",
+  "kind": "Drums",
+  "voice": {"volume": 0.5},
+  "osc1": {"wave": "triangle", "level": 0.5, "semis": -5},
+  "mix": {"noise": 0.8, "colour": 0.85},
+  "filter": {"type": "smooth_band", "cutoff": 1900, "resonance": 0.2, "keys": 0},
+  "filter2": {"type": "smooth_low", "route": "beside", "cutoff": 500, "keys": 0},
+  "menv": {"attack": 0.001, "decay": 0.025, "pitch": 14},
+  "amp": {"attack": 0.001, "decay": 0.13, "sustain": 0, "release": 0.08},
+  "dirt": {"drive": 22, "tone": 6000},
+  "squeeze": {"much": 0.4},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
+  "play": [
+    {"note": "C4", "at": 0, "for": 0.15, "velocity": 1},
+    {"note": "C4", "at": 0.5, "for": 0.15, "velocity": 0.8},
+    {"note": "C4", "at": 0.75, "for": 0.1, "velocity": 0.4},
+    {"note": "C4", "at": 1, "for": 0.15, "velocity": 1},
+    {"note": "C4", "at": 1.5, "for": 0.2, "velocity": 1}
+  ]
+}

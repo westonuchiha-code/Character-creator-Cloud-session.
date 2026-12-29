@@ -44,12 +44,17 @@ class LowTopPaint extends LowPaint {
 }
 
 class LowBottomPaint extends LowPaint {
-  const LowBottomPaint._(this._leg, this._denim, this._light, this._dark)
-    : _look = null,
-      _under = null;
+  const LowBottomPaint._(
+    this._leg,
+    this._denim,
+    this._light,
+    this._dark, {
+    this.fine = false,
+  }) : _look = null,
+       _under = null;
 
   /// A pair of `ps2_trouser_paint.dart`'s.
-  LowBottomPaint(LowTrousers look)
+  LowBottomPaint(LowTrousers look, {this.fine = false})
     : _look = look,
       _under = null,
       _leg = ((o, p) => o.trouserLeg(look, p)),
@@ -64,29 +69,44 @@ class LowBottomPaint extends LowPaint {
       _leg = ((o, p) => o.underLeg(pair, p)),
       _denim = (0, 0, 0),
       _light = (0, 0, 0),
-      _dark = (0, 0, 0);
+      _dark = (0, 0, 0),
+      fine = false;
   final _Paint _leg;
   final LowTrousers? _look;
   final LowUnder? _under;
   final _Rgb _denim, _light, _dark;
+
+  /// Whether there is a finer denim for it (`ps2_denim_paint.dart`'s
+  /// `_FineDenim`): the grain, sewn seams and pockets, creases and wear, on
+  /// the same light and shade. To switch a pair on, give its paint
+  /// `fine: true` (here, or in `low_trousers.dart`): "Finer denim" is then
+  /// in its cloth row, and a design that chooses it (`LowCloths.finer`) has
+  /// `fineDenim` true while it is painted. The painter asks that wherever
+  /// the two differ: `leg`, `legBaggy` and `jeansHips`, and for the
+  /// [LowTrousers] pairs of denim `trouserLeg` and `trouserHips` (`fineOf`;
+  /// a pair of another cloth has none).
+  final bool fine;
 
   static final relaxed = LowBottomPaint._(
     (o, p) => o.leg(p, stacks: true),
     (0.43, 0.54, 0.69),
     (0.79, 0.85, 0.91),
     (0.21, 0.28, 0.41),
+    fine: true,
   );
   static final flared = LowBottomPaint._(
     (o, p) => o.leg(p, stacks: false),
     (0.31, 0.49, 0.75),
     (0.8, 0.9, 0.97),
     (0.13, 0.22, 0.43),
+    fine: true,
   );
   static final baggy = LowBottomPaint._(
     (o, p) => o.legBaggy(p),
     (0.235, 0.345, 0.48),
     (0.52, 0.63, 0.74),
     (0.11, 0.16, 0.25),
+    fine: true,
   );
 }
 
@@ -105,7 +125,13 @@ class LowShoePaint extends LowPaint {
 }
 
 class LowHairPaint extends LowPaint {
-  const LowHairPaint._(this._cap, this._onHead);
+  const LowHairPaint._(this._cap, this._onHead) : look = null;
+
+  /// The locks of a style that is a piece of its own, drawn as [look].
+  LowHairPaint(LowHairLook this.look)
+    : _cap = ((o, p) => o.hairBrown),
+      _onHead = ((o, p, c, l, ear) => o.underHair(p, c, l));
+  final LowHairLook? look;
   final _Paint _cap;
 
   /// The hair (and its shade) on the head's own skin: the colour there
@@ -116,6 +142,15 @@ class LowHairPaint extends LowPaint {
   static final beanie = LowHairPaint._(
     (o, p) => o.capBeanie(p),
     (o, p, c, l, ear) => o.cropped(p, c, l, ear),
+  );
+  // (Under both, the face's picture gives way to plain skin over the brow.)
+  static final bald = LowHairPaint._(
+    (o, p) => o.skinLit(_Ps2Painter.lit(p) + 0.06),
+    (o, p, c, l, ear) => _mix(c, o.skinLit(l), rSmooth(0.65, 0.755, p.rowP)),
+  );
+  static final shaved = LowHairPaint._(
+    (o, p) => o.shaved(p, bald._cap(o, p), _Ps2Painter.lit(p) + 0.06),
+    (o, p, c, l, ear) => o.shaved(p, bald._onHead(o, p, c, l, ear), l),
   );
   static final ponytail = LowHairPaint._(
     (o, p) => o.capPonytail(p),
@@ -201,9 +236,7 @@ extension _WearPaint on _Ps2Painter {
       l += _Ps2Painter.crease(e, 0.014, 0.07);
     }
     if (f.female && front) {
-      // The shade under the chest.
-      final ey = (p.y - ch + 0.035) / 0.03;
-      l -= 0.1 * rBell(ey, 1) * rBell(ax - 0.06 * s, 0.05 * s);
+      l += _herChest(p, 0);
     }
     l -=
         0.2 *
@@ -287,6 +320,7 @@ extension _WearPaint on _Ps2Painter {
 
   _Rgb legBaggy(_At p) {
     final psi = p.col % 360, kn = f.kneeY;
+    final fine = fineDenim;
     final a = psi > 180 ? psi - 360 : psi;
     final rows = p.sheet.rows;
     if (p.row > rows - 2) return _mul(denimDark, 0.45);
@@ -310,9 +344,15 @@ extension _WearPaint on _Ps2Painter {
         0.3 * front * rBell(p.y - kn, 0.06);
     fade -= 0.35 * rBell(psi - 90, 18) + 0.4 * rBell(psi - 270, 32);
     fade += 0.26 * (_fbm(psi * 0.05, p.y * 9) - 0.5);
-    fade += 0.12 * (_noise(psi * 0.45, p.y * 2.5) - 0.5);
+    fade += (fine ? 0.05 : 0.12) * (_noise(psi * 0.45, p.y * 2.5) - 0.5);
     l -= 0.12 * rBell(psi - 270, 55) * rSmooth(kn + 0.05, kn + 0.3, p.y);
     l += _Ps2Painter.crease((psi - 90).abs() * 0.0021, 0.003, 0.22);
+    if (fine) {
+      // The cloth rubbed pale beside the seams, the knee's cap.
+      final (dl, df) = fineLegSeams(p, g: 0.0021, knee: 0.25);
+      l += dl;
+      fade += df;
+    }
     // So much cloth hangs in long soft folds, slanting a little, that
     // come and go down the leg.
     final hang = _fbm(psi * 0.035 + p.y * 2.2, p.y * 1.7 + 4) - 0.5;
@@ -343,6 +383,7 @@ extension _WearPaint on _Ps2Painter {
     fade += (crotchFade(p) - fade) * join;
     l += (_Ps2Painter.lit(p) - l) * join;
     final seat = seatLight(p);
+    if (fine) return fineDenimAt(p, fade + 0.6 * math.max(0.0, seat), l + seat);
     return denimAt(
       (fade + 0.6 * math.max(0.0, seat)).clamp(-1.0, 1.0),
       l + seat,

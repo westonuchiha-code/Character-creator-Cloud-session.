@@ -1,0 +1,22 @@
+{
+  "format": "synth-sound/1",
+  "name": "Broken signal",
+  "about": "The screen tears for a moment",
+  "kind": "Game effects",
+  "voice": {"volume": 1.4, "notes": 1, "drift": 0},
+  "osc1": {"wave": "pulse", "level": 0.6},
+  "mix": {"noise": 0.3, "colour": 1, "cross": 0.4},
+  "osc3": {"wave": "saw", "level": 0.2, "semis": 17},
+  "filter": {"type": "smooth_low", "cutoff": 9000},
+  "amp": {"attack": 0.001, "decay": 0.3, "sustain": 0.7, "release": 0.02},
+  "lfo1": {"shape": "steps", "rate": 28, "pitch": 20, "level": 0.8, "restart": "on"},
+  "lfo2": {"shape": "steps", "rate": 17, "filter": 3, "restart": "on"},
+  "crush": {"mix": 1, "rate": 5000, "bits": 4},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
+  "play": [
+    {"note": "C4", "at": 0, "for": 0.5, "velocity": 1}
+  ]
+}

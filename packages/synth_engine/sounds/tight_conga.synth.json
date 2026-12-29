@@ -1,0 +1,26 @@
+{
+  "format": "synth-sound/1",
+  "name": "High skin",
+  "about": "A small hand drum, fingertips",
+  "kind": "Drums",
+  "voice": {"volume": 5.4, "notes": 3},
+  "osc1": {"wave": "sine", "level": 0.8, "semis": 5},
+  "mix": {"noise": 0.18, "colour": 0.7},
+  "menv": {"attack": 0.001, "decay": 0.03, "pitch": 5},
+  "filter": {"type": "smooth_low", "cutoff": 2400, "velocity": 1.5},
+  "filter2": {"type": "smooth_band", "route": "beside", "cutoff": 1100, "resonance": 0.5, "mix": 0.4},
+  "amp": {"attack": 0.001, "decay": 0.16, "sustain": 0, "release": 0.12},
+  "room": {"mix": 0.12, "time": 0.6},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
+  "play": [
+    {"note": "C4", "at": 0, "for": 0.2, "velocity": 0.9},
+    {"note": "C4", "at": 0.2, "for": 0.2, "velocity": 0.7},
+    {"note": "G3", "at": 0.4, "for": 0.2, "velocity": 0.9},
+    {"note": "D3", "at": 0.6, "for": 0.2, "velocity": 0.9},
+    {"note": "C3", "at": 0.8, "for": 0.2, "velocity": 1},
+    {"note": "G2", "at": 1, "for": 0.3, "velocity": 1}
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "format": "synth-sound/1",
+  "name": "Block party bass",
+  "about": "Round and heavy with a soft knock at the front, for slow beats",
+  "kind": "Bass",
+  "voice": {"volume": -0.3, "notes": 1, "glide": 0.05},
+  "osc1": {"wave": "sine", "level": 0.8},
+  "osc2": {"wave": "triangle", "level": 0.55, "semis": 12},
+  "mix": {"sub": 0.12},
+  "filter": {"cutoff": 1000, "envelope": 2, "drive": 0.35},
+  "fenv": {"attack": 0.001, "decay": 0.07, "sustain": 0.15},
+  "amp": {"attack": 0.002, "decay": 0.6, "sustain": 0.65, "release": 0.09},
+  "menv": {"attack": 0.001, "decay": 0.03, "pitch": 9},
+  "squeeze": {"much": 0.35},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "dirt.drive", "by": 0.3}
+  ],
+  "play": [
+    {"note": "E1", "at": 0, "for": 0.4, "velocity": 0.9},
+    {"note": "E1", "at": 0.5, "for": 0.2, "velocity": 0.6},
+    {"note": "G1", "at": 0.75, "for": 0.22, "velocity": 0.8},
+    {"note": "A1", "at": 1, "for": 0.7, "velocity": 1},
+    {"note": "E2", "at": 1.75, "for": 0.2, "velocity": 0.7},
+    {"note": "D2", "at": 2, "for": 0.4, "velocity": 0.9},
+    {"note": "B1", "at": 2.5, "for": 0.2, "velocity": 0.7},
+    {"note": "A1", "at": 2.75, "for": 0.2, "velocity": 0.6},
+    {"note": "E1", "at": 3, "for": 1, "velocity": 1}
+  ]
+}

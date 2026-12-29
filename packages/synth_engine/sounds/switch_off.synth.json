@@ -1,0 +1,21 @@
+{
+  "format": "synth-sound/1",
+  "name": "Power down",
+  "about": "Everything runs out of breath",
+  "kind": "Game effects",
+  "voice": {"volume": 5.2, "notes": 2, "unison": 2, "detune": 8, "tune": -24},
+  "osc1": {"wave": "saw", "level": 0.5},
+  "osc2": {"wave": "pulse", "level": 0.35, "width": 0.3, "semis": 12},
+  "menv": {"attack": 0.001, "decay": 1.5, "sustain": 0, "pitch": 24},
+  "filter": {"cutoff": 160, "envelope": 4.6, "resonance": 0.3, "keys": 0},
+  "fenv": {"attack": 0.001, "decay": 1.4, "sustain": 0},
+  "amp": {"attack": 0.002, "decay": 2.2, "sustain": 0.2, "release": 0.25},
+  "room": {"mix": 0.2},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
+  "play": [
+    {"note": "C4", "at": 0, "for": 1.5, "velocity": 1}
+  ]
+}

@@ -30,7 +30,8 @@ import 'package:character_kit/facet.dart'
         turnNoseXToZList;
 import 'package:engine3d/engine3d.dart'
     show Clear, Vector3, linearChannel, renderLookJson;
-import 'package:room_kit/room_kit.dart' show roomTextures;
+import 'package:room_kit/room_kit.dart'
+    show realisticPage, realisticTexture, roomTextures;
 
 import 'damage/damage.dart';
 import 'damage/damage_paint.dart';
@@ -155,11 +156,13 @@ Uint8List _png(Uint32List page, int size) {
 /// in the file, the design's shown and the rest hidden, to be switched
 /// (EXPORTS.md, Cars: Damage) and every level of blood (Cars: Blood);
 /// without it, only the design's stages and its own level of blood, as
-/// the creator draws them, and nothing to switch.
+/// the creator draws them, and nothing to switch. [realistic]: as a room
+/// in the realistic look shows it ([instantiateCar]).
 Uint8List exportCarGlb(
   CarModel m, {
   FacetLook look = FacetLook.ps1,
   bool damage = true,
+  bool realistic = false,
 }) {
   m.keepPictures();
   final data = BytesBuilder(copy: false);
@@ -210,7 +213,7 @@ Uint8List exportCarGlb(
   );
 
   // ---- textures and materials: the pages as the creator draws them.
-  final nearest = look.nearest;
+  final nearest = look.nearest && !realistic;
   final images = <Map<String, Object?>>[];
   final textures = <Map<String, Object?>>[];
   final materials = <Map<String, Object?>>[];
@@ -218,7 +221,8 @@ Uint8List exportCarGlb(
 
   // (Each page's size, by its name: the extras' `textureSizes`.)
   final sizes = <String, List<int>>{};
-  int textured(String name, Uint32List page, int size) {
+  int textured(String name, Uint32List own, int size) {
+    final page = realistic ? realisticPage(own) : own;
     sizes[name] = [size, size];
     images.add({
       'name': name,
@@ -321,7 +325,10 @@ Uint8List exportCarGlb(
   final roomMats = <String, int>{};
   int roomMaterial(String name) => roomMats[name] ??= () {
     final at = name.indexOf(':');
-    final t = at < 0 ? null : roomTextures[name.substring(at + 1)];
+    final id = name.substring(at + 1);
+    final t = at < 0
+        ? null
+        : (realistic ? realisticTexture('rp_$id') : roomTextures[id]);
     int? tex;
     var cutout = false;
     if (t != null) {
@@ -568,7 +575,7 @@ Uint8List exportCarGlb(
   var triangles = 0, vertices = 0, bayTriangles = 0, glowTriangles = 0;
   var damageTriangles = 0, tyreTriangles = 0, wearTriangles = 0;
   for (final p in shown) {
-    final mesh = p.mesh;
+    final mesh = realistic ? realisticCarMesh(p) : p.mesh;
     final n = mesh.vertexCount;
     // (A damage stage or a tyre state the design does not show: hidden.)
     final tyreHidden = tyreStates.isHidden(p);
@@ -702,6 +709,9 @@ Uint8List exportCarGlb(
         }
       else if (p.kingpin != null)
         'extras': {'steer': true}
+      else if (p.name.startsWith('axle.'))
+        // (It stays with its wheel, up and down; it does not steer.)
+        'extras': {'axleOf': p.name.substring(5)}
       else if (lamp != null)
         'extras': {
           'lamp': lamp.kind.name,
@@ -901,6 +911,7 @@ Uint8List exportCarGlb(
       'kind': 'car',
       'body': m.body.id,
       'look': look.name,
+      if (realistic) 'style': 'realistic',
       'units': 'metres',
       'up': '+Y',
       'forward': '+Z',

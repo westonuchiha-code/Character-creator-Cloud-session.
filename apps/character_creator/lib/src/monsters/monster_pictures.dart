@@ -314,6 +314,23 @@ List<MonsterView> monsterViews(MonsterDesign d, String kind) {
               : null,
         ),
       ];
+    case 'junkDog':
+      // Stood on all fours, turned to show its length; the icon its face
+      // and ears.
+      return [
+        MonsterView(
+          yaw: icon ? 0.45 : 0.75,
+          pitch: icon ? 0 : -0.08,
+          fov: 35,
+          move: const ('idle', 0),
+          core: icon
+              ? const {
+                  'skull', 'crown', 'nose', 'jaw', 'jaw_bumper', //
+                  'cheek_L', 'cheek_R', 'eye_L', 'eye_R', 'ear_L', 'ear_R',
+                }
+              : null,
+        ),
+      ];
     default:
       final rig = SpiderRig(SpiderSpec(d));
       return [

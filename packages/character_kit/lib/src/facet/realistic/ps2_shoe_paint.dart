@@ -241,7 +241,7 @@ extension _ShoePaint on _Ps2Painter {
         final mid = (at[i] + at[i + 1]) / 2, wide = at[i + 1] - at[i];
         final n = _box(t, z, mid - (i == 0 ? 0.0 : 0), far, wide * 0.24, 0.022);
         if (n < 0 && side > 2.4) {
-          return _mix(skinLit(l + 0.05), (1, 0.9, 0.88), 0.35);
+          return _nailed(l + 0.03, 0.8);
         }
       }
     }
@@ -299,6 +299,7 @@ extension _ShoePaint on _Ps2Painter {
           return _mul(sole, l * (0.78 + 0.34 * g) - (side < 0.12 ? 0.2 : 0));
       }
     }
+    if (openShoe && side > 1.3) return _footIn(w, p, side);
     if (cut.foot && side < 1.3) {
       // The footbed's edge round the foot.
       return cut.sole == 0

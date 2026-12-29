@@ -1,0 +1,27 @@
+{
+  "format": "synth-sound/1",
+  "name": "Climbing lights",
+  "about": "Hold a chord and it runs up through three octaves and starts again",
+  "kind": "Patterns",
+  "voice": {"volume": 6.1, "unison": 2, "detune": 9, "velocity": 0.4},
+  "osc1": {"wave": "saw", "level": 0.5},
+  "osc2": {"wave": "pulse", "level": 0.35, "semis": 12, "width": 0.3},
+  "filter": {"cutoff": 1100, "resonance": 0.25, "envelope": 2.2, "velocity": 1},
+  "amp": {"attack": 0.002, "decay": 0.35, "sustain": 0.1, "release": 0.25},
+  "fenv": {"attack": 0.001, "decay": 0.16, "sustain": 0},
+  "tempo": {"bpm": 124},
+  "arp": {"mode": "up", "length": "1/16", "octaves": 3, "gate": 0.6},
+  "seq": {"touch": [1, 0.6, 0.8, 0.6]},
+  "echo": {"mix": 0.28, "sync": "1/8d", "feedback": 0.45},
+  "room": {"mix": 0.18},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "echo.mix", "by": 0.35}
+  ],
+  "play": [
+    {"note": "A2", "at": 0, "for": 4, "velocity": 0.85},
+    {"note": "C3", "at": 0, "for": 4, "velocity": 0.85},
+    {"note": "E3", "at": 0, "for": 4, "velocity": 0.85},
+    {"note": "G3", "at": 0, "for": 4, "velocity": 0.85}
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "format": "synth-sound/1",
+  "name": "Water spell",
+  "about": "A wave gathers, stands up and falls",
+  "kind": "Game effects",
+  "voice": {"volume": 1.9, "notes": 1, "unison": 3, "spread": 1},
+  "osc1": {"level": 0},
+  "mix": {"noise": 1, "colour": 0.55},
+  "filter": {"type": "smooth_low", "cutoff": 350, "envelope": 3.6, "resonance": 0.3, "keys": 0},
+  "filter2": {"type": "smooth_band", "route": "beside", "cutoff": 900, "resonance": 0.55, "envelope": 1.6, "keys": 0, "mix": 0.7},
+  "fenv": {"attack": 0.9, "decay": 0.6, "sustain": 0.2},
+  "lfo1": {"shape": "wander", "rate": 11, "filter": 1.1, "level": 0.3},
+  "amp": {"attack": 0.6, "decay": 0.5, "sustain": 0.6, "release": 0.9},
+  "flanger": {"mix": 0.35, "rate": 0.6, "feedback": 0.5},
+  "room": {"mix": 0.3, "time": 2.4},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "filter.resonance", "by": 0.35}
+  ],
+  "play": [
+    {"note": "C3", "at": 0, "for": 1.4, "velocity": 1}
+  ]
+}

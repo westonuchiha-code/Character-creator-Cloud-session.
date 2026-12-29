@@ -1,0 +1,14 @@
+{
+  "format": "synth-sound/1",
+  "name": "Driven strings",
+  "about": "A section that bites at the front of each note",
+  "voice": {"unison": 5, "detune": 14, "spread": 0.9, "drift": 0.4, "velocity": 0.5},
+  "osc1": {"wave": "saw", "level": 0.6},
+  "osc2": {"wave": "saw", "level": 0.35, "cents": 9},
+  "filter": {"type": "ladder_low24", "cutoff": 2100, "resonance": 0.12, "drive": 0.35, "envelope": 1.6, "velocity": 1.4, "keys": 0.4},
+  "amp": {"attack": 0.012, "decay": 0.9, "sustain": 0.75, "release": 0.18},
+  "fenv": {"attack": 0.015, "decay": 0.35, "sustain": 0.35, "release": 0.2},
+  "eq": {"low": -4, "mid": -1, "midFreq": 500, "high": 4},
+  "ensemble": {"mix": 0.3, "rate": 0.5, "depth": 0.4},
+  "room": {"mix": 0.18, "time": 1.8, "size": 0.6}
+}

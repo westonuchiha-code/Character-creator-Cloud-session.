@@ -23,6 +23,8 @@
 /// (docs/MODEL_RULES.md).
 library;
 
+import 'dart:convert' show base64Decode;
+import 'dart:io' show zlib;
 import 'dart:math' as math;
 import 'dart:typed_data';
 
@@ -38,6 +40,7 @@ import 'nature_photos.dart' show naturePhotoOf;
 import 'nature_shapes.dart';
 import 'photo_tiles.dart' show photoTexId;
 import 'scrap_parts.g.dart';
+import 'skater_art.dart' show RoomTexture;
 
 part 'street_signs.dart';
 part 'street_bins.dart';
@@ -57,6 +60,7 @@ part 'forest_masses.dart';
 part 'forest_props.dart';
 part 'industrial_props.dart';
 part 'scrap_props.dart';
+part 'scrap_heaps.g.dart';
 
 // ------------------------------------------------------------- helpers
 

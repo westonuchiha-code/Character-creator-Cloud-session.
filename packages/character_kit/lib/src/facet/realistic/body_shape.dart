@@ -24,11 +24,16 @@ import 'dart:typed_data';
 
 import '../body.dart' show facetBindJoints;
 import '../mesh.dart' show facetJoints;
+import '../parts.dart' show PartSlot;
 import '../spec.dart';
 import 'body_figure.dart';
 import 'body_pelvis.dart';
 import 'body_spec.dart';
 import 'body_wear.dart';
+import 'low_cloths.dart';
+import 'low_panels.dart';
+import 'low_shoe_panels.dart';
+import 'low_top_panels.dart';
 import 'low_skirt.dart' show LowSkirtBody;
 import 'face_light.dart';
 import 'face_heads_shape.g.dart';
@@ -41,7 +46,22 @@ import 'ps2_shape.dart';
 /// underwear is painted on (laid out exactly as the skin's, see-through
 /// where there is no cloth), and the face's (the front of the head seen
 /// from in front: the picture a game swaps for another expression).
-enum RPage { skin, under, face, glasses, accessory, skirt }
+enum RPage {
+  skin,
+  under,
+  face,
+  glasses,
+  accessory,
+  skirt,
+  hair,
+  hat,
+  frame,
+  lens,
+  gear,
+  panel,
+  top,
+  shoe,
+}
 
 /// One piece of a body: a mesh of its own in the file.
 class RPart {
@@ -530,12 +550,19 @@ class RForm {
   /// furrows: the figure's list), on the skin [x0] from the middle at
   /// height [y], facing [c] (1 the front, -1 the back): its place from
   /// the middle and its z with them.
-  (double, double) trunkForms(double x0, double y, double z, double c) {
+  (double, double) trunkForms(
+    double x0,
+    double y,
+    double z,
+    double c, {
+    bool breasts = true,
+  }) {
     final front = rSmooth(-0.1, 0.35, c), back = rSmooth(0.1, -0.35, c);
     var ax = x0;
     final side = (1 - front) * (1 - back);
     for (var i = 0; i < f.forms.length; i += 8) {
       final kind = f.forms[i];
+      if (kind == 3 && !breasts) continue;
       final dx = x0 - f.forms[i + 2], dy = y - f.forms[i + 3];
       final up = rBell(dy, f.forms[i + (dy >= 0 ? 6 : 7)]);
       if (kind == 2) {
@@ -557,9 +584,18 @@ class RForm {
   /// The trunk's skin at height [y] (the waist and up: the hips are
   /// [pelvis]'s), [deg] of a turn round its outline from the front
   /// (positive: the figure's left).
-  V3 trunkPoint(double deg, double y) {
+  ///
+  /// Without [breasts]: her ribs alone (the low-poly figure's chest is a
+  /// form of its own on them, `ps2BareBust`).
+  V3 trunkPoint(double deg, double y, {bool breasts = true}) {
     final o = trunkOutline(deg, y);
-    final (ax, z) = trunkForms(o.$1, y, o.$3, math.cos(deg * math.pi / 180));
+    final (ax, z) = trunkForms(
+      o.$1,
+      y,
+      o.$3,
+      math.cos(deg * math.pi / 180),
+      breasts: breasts,
+    );
     return (deg.sign * ax, y, z);
   }
 
@@ -1656,8 +1692,15 @@ class RealisticBody {
   List<RWornAccessory> accessories = const [];
 
   RealisticSex get sex => design.sex;
-  int get triangles =>
-      parts.fold(skirt?.mesh.triangles ?? 0, (a, p) => a + p.triangles);
+  int get triangles => [
+    ...parts,
+    ...headgear,
+  ].fold(skirt?.mesh.triangles ?? 0, (a, p) => a + p.triangles);
+
+  /// The hair and the hat that are pieces of their own (`ps2_hair.dart`).
+  late final List<RPart> headgear =
+      ps2?.headParts(spec, shape: design.shape, tweaks: design.tweaks) ??
+      const [];
 
   /// The skirt it wears, if any, cut to this very body: a piece of its own
   /// on cloth bones of its own (`low_skirt.dart`), not one of [parts].
@@ -1682,13 +1725,82 @@ class RealisticBody {
     return LowSkirtBody.build(
       part,
       (part.cut as LowBottomCut).skirt!,
-      parts.first,
+      low.part(
+        spec,
+        face: false,
+        whole: true,
+        shape: design.shape,
+        tweaks: design.tweaks,
+      ),
       spec,
       facetBindJoints(spec),
       size: spec.height / (sex == RealisticSex.female ? 1.66 : 1.78),
       under: under,
+      painted: skirtPicture != null,
+      thin:
+          under != null &&
+          low.f.female &&
+          low.triangleCount + LowSkirtBody.most > Ps2Model.most,
     );
   }();
+
+  /// The painted picture on its skirt (`LowSkirtStrip`): the design's, or
+  /// the one it is made of; null: the skirt's own paint.
+  String? get skirtPicture {
+    final part = ps2?.wear.skirt;
+    if (part == null) return null;
+    return LowCloths.of(design.pictures[LowCloths.skirt] ?? part.picture);
+  }
+
+  /// The trousers it wears in a picture of the design's own
+  /// (`low_panels.dart`), a piece of its own, not one of [parts] (which
+  /// have the trousers in them); null: they are painted on the figure's
+  /// picture.
+  late final RPart? trousers = panelPicture == null
+      ? null
+      : ps2!.trousersPart(spec, shape: design.shape, tweaks: design.tweaks);
+
+  /// The picture on them: the design's, or the one they are made of.
+  String? get panelPicture {
+    final part = ps2?.wear.at(PartSlot.bottom);
+    if (!lowTakesPicture(part)) return null;
+    return LowCloths.of(design.pictures[PartSlot.bottom.name] ?? part!.picture);
+  }
+
+  /// The top it wears in a picture (`low_top_panels.dart`), as [trousers]
+  /// are; null: it is painted on the figure's picture.
+  late final RPart? topPiece = topPicture == null
+      ? null
+      : ps2!.topPart(
+          spec,
+          LowTopStrip.of(topPicture!),
+          shape: design.shape,
+          tweaks: design.tweaks,
+        );
+
+  /// The picture on it: the design's, or the one it is made of.
+  String? get topPicture {
+    final part = ps2?.wear.at(PartSlot.top);
+    if (!lowTopTakesPicture(part)) return null;
+    return LowCloths.of(design.pictures[PartSlot.top.name] ?? part!.picture);
+  }
+
+  /// The shoes it wears in a picture (`low_shoe_panels.dart`), the same.
+  late final RPart? shoePiece = shoePicture == null
+      ? null
+      : ps2!.shoePart(
+          spec,
+          LowShoeStrip.of(shoePicture!),
+          shape: design.shape,
+          tweaks: design.tweaks,
+        );
+
+  /// The picture on them: the design's, or the one they are made of.
+  String? get shoePicture {
+    final part = ps2?.wear.at(PartSlot.shoes);
+    if (!lowShoeTakesPicture(part)) return null;
+    return LowCloths.of(design.pictures[PartSlot.shoes.name] ?? part!.picture);
+  }
 
   /// The skin zones, in the order they are written.
   List<String> get zones => [

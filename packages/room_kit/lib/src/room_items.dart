@@ -21,6 +21,7 @@ import 'package:item_kit/item_kit.dart';
 import 'build.dart' show RoomPart, roomSortGroupOf, roomSortSlack;
 import 'catalogue.dart';
 import 'design.dart';
+import 'realistic_pictures.dart';
 
 /// The start of every item type's id.
 const itemTypePrefix = 'item-';
@@ -85,6 +86,25 @@ ItemModel? roomItemModel(
   }
   return m;
 }
+
+/// [m] in the realistic look: its page's colours ([realisticPage]) and its
+/// pieces' light smoothed round ([softLight]); shapes, places, game data
+/// as they are.
+ItemModel realisticItem(ItemModel m) => _real[m] ??= ItemModel(
+  design: m.design,
+  look: m.look,
+  pieces: m.pieces,
+  page: realisticPage(m.page),
+  pageSize: m.pageSize,
+  info: m.info,
+  shots: m.shots,
+  room: m.room,
+  placing: m.placing,
+  clearBody: m.clearBody,
+  clarity: m.clarity,
+  frosted: m.frosted,
+);
+final _real = Expando<ItemModel>('an item in the realistic look');
 
 /// Where each of [m]'s pieces sits and how it is turned, in the item's
 /// own space (as the Item Creator shows it, still).
@@ -238,16 +258,21 @@ Map<Surf, Surface> itemSurfaces(ItemModel m, ui.Image page) {
 /// An item [o] on its own (the one in hand), built as the room builds
 /// it: its node, standing on y = 0, facing +z, and its page (release it
 /// with `releaseImage` when the node is gone). Null: not an item.
-Future<(Node, ui.Image)?> itemObjectNode(PlacedObject o) async {
+/// [realistic]: in the realistic look, as its room is.
+Future<(Node, ui.Image)?> itemObjectNode(
+  PlacedObject o, {
+  bool realistic = false,
+}) async {
   final t = itemObjectType(o.type);
-  final m = roomItemModel(o.item);
-  if (t == null || m == null) return null;
+  final own = roomItemModel(o.item);
+  if (t == null || own == null) return null;
+  final m = realistic ? realisticItem(own) : own;
   final part = roomItemPart(o.copyWith(turn: 0), t, m);
   final page = await imageFromArgb(m.page, m.pageSize, m.pageSize);
   final surfaces = itemSurfaces(m, page);
   Node make(RoomPart p) => Node(
     name: p.name,
-    mesh: p.mesh,
+    mesh: p.mesh == null || !realistic ? p.mesh : softLight(p.mesh!),
     material: p.mesh == null ? null : surfaces[itemMaterialOf(p.material)?.$2],
     position: p.position.clone(),
     rotation: Quaternion.copy(p.rotation),
@@ -256,24 +281,4 @@ Future<(Node, ui.Image)?> itemObjectNode(PlacedObject o) async {
     children: [for (final c in p.children) make(c)],
   );
   return (make(part), page);
-}
-
-/// [m]'s page as a file wants it: straight (not premultiplied) ARGB.
-Uint32List straightPage(ItemModel m) {
-  final page = Uint32List(m.page.length);
-  for (var k = 0; k < page.length; k++) {
-    final c = m.page[k], a = c >>> 24;
-    if (a == 0) continue;
-    if (a == 255) {
-      page[k] = c;
-      continue;
-    }
-    int un(int v) => math.min(255, (v * 255 / a).round());
-    page[k] =
-        (a << 24) |
-        (un((c >> 16) & 0xFF) << 16) |
-        (un((c >> 8) & 0xFF) << 8) |
-        un(c & 0xFF);
-  }
-  return page;
 }

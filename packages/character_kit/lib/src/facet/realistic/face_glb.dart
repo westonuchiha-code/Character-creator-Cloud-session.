@@ -35,13 +35,40 @@ final List<(String, RFaceParts)> realisticFaceSets = [
 List<(String, RFaceParts)> realisticFaceList([
   FaceSets sets = FaceSets.standard,
   MoodFaceSet? moods,
+  RealisticSex sex = RealisticSex.female,
 ]) => [
   for (final f in facetFaceOrder)
     ('face_${f.name}', RFaceParts.of(faceStateOf(f))),
   for (final (n, s) in (moods ?? moodFaceSet(sets)).pictures)
-    (n, RFaceParts.of(s.quantised)),
+    (n, _moodParts(n, s, sex)),
   ...realisticFaceSets,
+  if (RFaceParts.hasHalves(sex)) ...[
+    for (final (i, n) in realisticEyeNames.indexed)
+      ('eyes_$n@50', RFaceParts(eyeR: i, eyeL: i, eyesHalf: true)),
+    for (final (i, n) in realisticMouthNames.indexed)
+      (
+        'mouth_$n@50',
+        RFaceParts(mouthSet: RMouthSet.mouths, mouth: i, mouthHalf: true),
+      ),
+  ],
 ];
+
+// The mood picture [name] shows [s]. A mood at part strength on a body
+// with halfway pictures has the mood's own eyes and mouth halfway there
+// (the nearest whole tile would jump from rest straight to the full
+// expression), its brows at that strength.
+RFaceParts _moodParts(String name, FaceState s, RealisticSex sex) {
+  final p = RFaceParts.of(s.quantised);
+  final part = RegExp(r'^mood_([A-Za-z]+)@\d+(.*)$').firstMatch(name);
+  if (part == null || !RFaceParts.hasHalves(sex)) return p;
+  final (mood, moving) = (part[1]!, part[2]!);
+  // (A blink's lids are its own pictures.)
+  if (moving.startsWith('_blink') || moving.startsWith('_lids')) return p;
+  final full = RFaceParts.of(
+    FaceState.mood(Mood.values.byName(mood), 1).quantised,
+  );
+  return p.halfwayTo(full, mouth: moving.isEmpty);
+}
 
 /// Every face picture of [look] by name (RGBA, [RFacePainter.size]
 /// square), in file order.
@@ -52,14 +79,17 @@ List<(String, Uint8List)> realisticFacePictures(
 ]) {
   final p = RFacePainter.of(look, sex);
   return [
-    for (final (n, parts) in realisticFaceList(sets)) (n, p.picture(parts)),
+    for (final (n, parts) in realisticFaceList(sets, null, p.sex))
+      (n, p.picture(parts)),
   ];
 }
 
 /// The realistic sets as the file's `extras.faces` names them: which
 /// picture is which eyes and mouth, the speech mouths with their
 /// sounds, and how they chain (the owner's key).
-Map<String, Object?> realisticFaceSetsJson() => {
+Map<String, Object?> realisticFaceSetsJson([
+  RealisticSex sex = RealisticSex.female,
+]) => {
   'eyes': {for (final n in realisticEyeNames) n: 'eyes_$n'},
   'mouths': {for (final n in realisticMouthNames) n: 'mouth_$n'},
   'speech': {
@@ -86,6 +116,17 @@ Map<String, Object?> realisticFaceSetsJson() => {
         'for N use ja_pbm before P/B/M, ja_tdn before T/D, ja_kg before '
         'K/G, ja_n otherwise.',
   },
+  // From rest to each expression by way of its halfway picture.
+  if (RFaceParts.hasHalves(sex))
+    'halfway': {
+      'eyes': {for (final n in realisticEyeNames) n: 'eyes_$n@50'},
+      'mouths': {for (final n in realisticMouthNames) n: 'mouth_$n@50'},
+      'how':
+          'To change a face without a jump, show the old mood at 50, the '
+          'new mood at 50, then the new mood (faces.moodStrengths names '
+          'them), about 0.06 seconds each. From rest: the new mood at 50 '
+          'first. The same with the eyes and mouths on their own.',
+    },
   // A blink through the lids' own pictures.
   'blinkChain': [
     'eyes_neutral',

@@ -1,0 +1,33 @@
+{
+  "format": "synth-sound/1",
+  "name": "Shaking strings",
+  "about": "Bows trembling on the spot: danger is close",
+  "kind": "Strings",
+  "voice": {"volume": -1.1, "unison": 5, "detune": 22, "spread": 1, "drift": 0.7, "velocity": 0.4},
+  "osc1": {"wave": "saw", "level": 0.55},
+  "osc2": {"wave": "saw", "level": 0.35, "semis": 12},
+  "filter": {"type": "ladder_low12", "cutoff": 2100, "keys": 0.5},
+  "amp": {"attack": 0.25, "decay": 1, "sustain": 0.9, "release": 0.4},
+  "lfo1": {"shape": "triangle", "rate": 11, "level": 0.55, "pitch": 0.12},
+  "room": {"mix": 0.28, "time": 2.4},
+  "links": [
+    {"from": "finger", "to": "filter.cutoff", "by": 0.18},
+    {"from": "finger", "to": "lfo1.pitch", "by": 0.015},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "ensemble.mix", "by": 0.5}
+  ],
+  "play": [
+    {"note": "C3", "at": 0, "for": 1.6, "velocity": 0.7},
+    {"note": "G3", "at": 0.02, "for": 1.6, "velocity": 0.7},
+    {"note": "E4", "at": 0.04, "for": 1.6, "velocity": 0.7},
+    {"note": "C5", "at": 0.06, "for": 1.6, "velocity": 0.7},
+    {"note": "A2", "at": 1.7, "for": 1.6, "velocity": 0.7},
+    {"note": "E3", "at": 1.72, "for": 1.6, "velocity": 0.7},
+    {"note": "C4", "at": 1.74, "for": 1.6, "velocity": 0.7},
+    {"note": "A4", "at": 1.76, "for": 1.6, "velocity": 0.7},
+    {"note": "F2", "at": 3.4, "for": 2, "velocity": 0.7},
+    {"note": "C4", "at": 3.42, "for": 2, "velocity": 0.7},
+    {"note": "F4", "at": 3.44, "for": 2, "velocity": 0.7},
+    {"note": "A4", "at": 3.46, "for": 2, "velocity": 0.7}
+  ]
+}

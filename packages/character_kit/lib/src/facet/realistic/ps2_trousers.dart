@@ -51,8 +51,13 @@ extension _Ps2Trousers on Ps2Model {
     ]) {
       final t = part(y).clamp(-1.0, 1.0);
       double of(int col) => rTab(cut.wide, t, stride: 4, col: col);
-      final least = of(2) * s;
-      final r = _slim(math.max(y, 0.085 * s), of(1), of(3));
+      var r = _slim(math.max(y, 0.085 * s), of(1), of(3));
+      if (bottom.close) {
+        // (On the leg itself, let go lower down.)
+        r = _hug(y, r, cut.hem == LowHem.cropped ? cut.end * s : 0);
+      }
+      // (On the body it is no wider than the body.)
+      final least = of(2) * s * (bottom.close && loose ? 1 - _onLeg(y) : 1);
       return (
         front: math.max(r.front, least) + off,
         out: math.max(r.out, least) + off,
@@ -75,8 +80,15 @@ extension _Ps2Trousers on Ps2Model {
 
     // (Above, at and under the knee: three to go round its bend.)
     final places = [
-      top,
-      (top + kn) / 2 + 0.03 * s,
+      if (bottom.close) ...[
+        // (The bare leg's own rows.)
+        _crotchY - 0.05 * s,
+        _crotchY - 0.12 * s,
+        (_crotchY - 0.05 * s + kn) / 2,
+      ] else ...[
+        top,
+        (top + kn) / 2 + 0.03 * s,
+      ],
       kn + 0.055,
       kn,
       kn - 0.055,
@@ -91,8 +103,10 @@ extension _Ps2Trousers on Ps2Model {
       LowHem.gathered => end + 0.1 * s,
       LowHem.cropped => end + 0.025 * s,
     };
+    // (Straight cloth over a rolled hem needs no row close to it.)
+    final near = cut.hem == LowHem.cuff ? 0.045 : 0.015;
     for (final y in places) {
-      if (y > stop + 0.015 * s) go(y);
+      if (y > stop + near * s) go(y);
     }
     // Where it lies on the shoe it is up in front, the lower the more.
     double up(double y) => rTab(const [

@@ -251,4 +251,52 @@ void main() {
       }
     });
   });
+
+  for (final body in [carBodies.first, carBodies.last]) {
+    test('${body.id} in a realistic room: its file is in that look', () {
+      final json = sceneryCar(
+        CarKit.repair(CarKit.presets.first.withPart('body', body.id)),
+      );
+      final (placed, _) = placeObject(
+        area,
+        carTypeFor(json)!,
+        12,
+        14,
+        0,
+        from: PlacedObject(
+          id: '',
+          type: carTypeFor(json)!,
+          x: 12,
+          z: 14,
+          car: json,
+        ),
+      );
+      final d = placed!;
+      final plain = roomCarCompanions(d.toJson()).values.single;
+      final real = roomCarCompanions(
+        d.copyWith(style: RoomStyle.realistic).toJson(),
+      ).values.single;
+      // (A normal room's car is what it was, after the other too.)
+      expect(exportCarGlb(roomCarModel(json)!), plain);
+      final a = glbJson(plain), b = glbJson(real);
+      expect((a['extras']! as Map).containsKey('style'), isFalse);
+      expect((b['extras']! as Map)['style'], 'realistic');
+      expect((b['extras']! as Map)['textureFilter'], 'linear');
+      // (The same car: its parts, stages, triangles; only its pictures
+      // and colours are others.)
+      List<Object?> names(Map<String, Object?> j) => [
+        for (final n in j['nodes']! as List) (n as Map)['name'],
+      ];
+      expect(names(b), names(a));
+      expect(
+        (b['extras']! as Map)['triangles'],
+        (a['extras']! as Map)['triangles'],
+      );
+      expect((b['images']! as List).length, (a['images']! as List).length);
+      expect(real, isNot(plain));
+      // ignore: avoid_print
+      print('${body.id}: ${plain.length ~/ 1024} -> ${real.length ~/ 1024} KB');
+      expect(real.length, lessThan(plain.length * 1.6));
+    }, timeout: const Timeout(Duration(minutes: 2)));
+  }
 }

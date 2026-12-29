@@ -1,0 +1,37 @@
+{
+  "format": "synth-sound/1",
+  "name": "Bright stage",
+  "about": "A clean, glassy piano that cuts through a full band",
+  "kind": "Keys",
+  "voice": {"volume": 2.2, "velocity": 0.5, "drift": 0.05, "unison": 2, "detune": 6, "spread": 0.6},
+  "osc1": {"wave": "triangle", "level": 0.4},
+  "fm": {"level": 0.7, "wiring": "three_pairs", "keys": 0.35},
+  "op1": {"level": 1, "decay": 4, "sustain": 0, "release": 0.25},
+  "op2": {"level": 0.5, "ratio": 1, "decay": 0.9, "sustain": 0.1, "velocity": 0.7},
+  "op3": {"level": 0.5, "ratio": 2, "cents": 3, "decay": 2.2, "sustain": 0, "release": 0.25},
+  "op4": {"level": 0.42, "ratio": 4, "decay": 0.4, "sustain": 0, "velocity": 0.6},
+  "op5": {"level": 0.25, "ratio": 4, "decay": 1, "sustain": 0, "release": 0.2},
+  "op6": {"level": 0.3, "ratio": 11, "decay": 0.05, "sustain": 0},
+  "amp": {"attack": 0.001, "decay": 8, "sustain": 0, "release": 0.25},
+  "eq": {"high": 3},
+  "room": {"mix": 0.2, "time": 1.8},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "phaser.mix", "by": 0.5}
+  ],
+  "play": [
+    {"note": "D2", "at": 0, "for": 1.8, "velocity": 0.6},
+    {"note": "A3", "at": 0.02, "for": 1.8, "velocity": 0.6},
+    {"note": "C4", "at": 0.04, "for": 1.8, "velocity": 0.6},
+    {"note": "F4", "at": 0.06, "for": 1.8, "velocity": 0.6},
+    {"note": "E4", "at": 0.9, "for": 0.3, "velocity": 0.7},
+    {"note": "G4", "at": 1.2, "for": 0.3, "velocity": 0.8},
+    {"note": "A4", "at": 1.5, "for": 0.5, "velocity": 0.95},
+    {"note": "G2", "at": 2.1, "for": 1.9, "velocity": 0.75},
+    {"note": "F3", "at": 2.12, "for": 1.9, "velocity": 0.75},
+    {"note": "B3", "at": 2.14, "for": 1.9, "velocity": 0.75},
+    {"note": "D4", "at": 2.16, "for": 1.9, "velocity": 0.75},
+    {"note": "C5", "at": 2.8, "for": 0.3, "velocity": 0.7},
+    {"note": "B4", "at": 3.1, "for": 0.9, "velocity": 1}
+  ]
+}

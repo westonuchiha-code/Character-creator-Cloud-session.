@@ -278,7 +278,7 @@ extension _StrapPaint on _Ps2Painter {
       return _mul(_wearing(under, p, bareLight(p)), 0.86);
     }
     final belt = f.hipsY - 0.004 + m.bottom.rise;
-    if (p.y > belt) return skinLit(bareLight(p) - _skinMarks(p) - 0.08);
+    if (p.y > belt) return skinLit(skinLight(p) - _skinMarks(p) - 0.08);
     return _mul(jeansHips(p, f.hipsY - 0.004, belt: true), 0.86);
   }
 

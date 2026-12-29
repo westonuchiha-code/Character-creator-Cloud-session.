@@ -1,0 +1,26 @@
+{
+  "format": "synth-sound/1",
+  "name": "Press hall",
+  "about": "Heavy presses taking turns",
+  "kind": "Machines",
+  "voice": {"volume": 1.9, "notes": 4, "drift": 0.3},
+  "osc1": {"wave": "sine", "level": 0.4},
+  "osc2": {"wave": "pulse", "level": 0.3, "semis": 17, "width": 0.3},
+  "mix": {"noise": 0.6, "colour": 0.45, "ring": 0.4},
+  "filter": {"cutoff": 700, "envelope": 3, "drive": 0.5, "keys": 0},
+  "fenv": {"attack": 0.001, "decay": 0.09, "sustain": 0.15},
+  "amp": {"attack": 0.001, "decay": 0.3, "sustain": 0, "release": 0.2},
+  "menv": {"decay": 0.04, "pitch": 14},
+  "tempo": {"bpm": 100},
+  "arp": {"mode": "together", "length": "1/16", "gate": 1, "steps": 16},
+  "seq": {"touch": [1, 0, 0, 0.4, 0, 0, 0.8, 0, 0.9, 0, 0.4, 0, 0, 0.7, 0, 0.3], "shift": [0, 0, 0, 12, 0, 0, -5, 0, 0, 0, 12, 0, 0, 7, 0, 19]},
+  "echo": {"mix": 0.15, "time": 0.19, "feedback": 0.3},
+  "room": {"mix": 0.35, "time": 2.6, "size": 0.9},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
+  "play": [
+    {"note": "C2", "at": 0, "for": 4.2, "velocity": 1}
+  ]
+}

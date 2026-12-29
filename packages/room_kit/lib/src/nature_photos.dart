@@ -22,6 +22,13 @@ import 'skater_art.dart' show RoomTexture;
 
 part 'nature_photos.g.dart';
 
+/// Tile [name] as it was photographed (its size, its greys, 128 their
+/// middle), not cut to steps: for the realistic look. Null: no such tile.
+(int, Uint8List)? naturePhotoTile(String name) => switch (_tiles[name]) {
+  (final n, final data) => (n, base64Decode(data)),
+  null => null,
+};
+
 /// Tile [name]'s grain, -1 .. 1 in five steps, and its size.
 (Float32List, int) _grain(String name) {
   final (n, data) = _tiles[name]!;

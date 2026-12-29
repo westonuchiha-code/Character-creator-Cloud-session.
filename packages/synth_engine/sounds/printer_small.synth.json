@@ -1,0 +1,23 @@
+{
+  "format": "synth-sound/1",
+  "name": "Ticket printer",
+  "about": "Zip, zip, zip, tear",
+  "kind": "Machines",
+  "voice": {"volume": 10.6, "notes": 1, "drift": 0.2},
+  "osc1": {"wave": "pulse", "level": 0.45, "width": 0.2, "semis": 7},
+  "mix": {"noise": 0.4, "colour": 0.8},
+  "filter": {"type": "smooth_band", "cutoff": 2200, "resonance": 0.4, "keys": 0},
+  "filter2": {"type": "smooth_high", "cutoff": 600, "keys": 0},
+  "amp": {"attack": 0.002, "decay": 0.06, "sustain": 0.5, "release": 0.03},
+  "lfo1": {"shape": "square", "rate": 44, "level": 0.6},
+  "tempo": {"bpm": 150},
+  "arp": {"mode": "together", "length": "1/16", "gate": 0.75},
+  "seq": {"touch": [1, 0.8, 0, 1, 0.8, 0.9, 0, 1, 1, 0, 0.8, 0.9, 1, 0, 0, 0], "shift": [0, 2, 0, 0, 3, 0, 0, -2, 0, 0, 2]},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
+  "play": [
+    {"note": "C4", "at": 0, "for": 1.6, "velocity": 1}
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "format": "synth-sound/1",
+  "name": "Heavy laser",
+  "about": "A big gun: it charges for a moment, then tears",
+  "kind": "Game effects",
+  "voice": {"volume": -0.8, "notes": 1, "unison": 4, "detune": 30, "spread": 1, "drift": 0.3},
+  "osc1": {"wave": "saw", "level": 0.6},
+  "osc2": {"wave": "saw", "level": 0.5, "semis": 12, "sync": "on"},
+  "mix": {"noise": 0.1},
+  "filter": {"cutoff": 2500, "resonance": 0.3, "drive": 0.6, "envelope": 2},
+  "amp": {"attack": 0.12, "decay": 1, "sustain": 0.2, "release": 0.5},
+  "menv": {"attack": 0.14, "decay": 0.7, "pitch": 26, "osc2": 20, "noise": 0.4},
+  "dirt": {"drive": 14, "tone": 7000},
+  "room": {"mix": 0.25, "time": 2},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
+  "play": [
+    {"note": "C3", "at": 0, "for": 1.1, "velocity": 1}
+  ]
+}

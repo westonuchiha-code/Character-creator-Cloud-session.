@@ -1,0 +1,37 @@
+{
+  "format": "synth-sound/1",
+  "name": "Talking robot",
+  "about": "A buzz with a mouth: it says something else on every note",
+  "kind": "Voices",
+  "voice": {"volume": -2, "notes": 1, "glide": 0.04, "velocity": 0.2},
+  "osc1": {"wave": "saw", "level": 0.6},
+  "osc2": {"wave": "pulse", "level": 0.45, "width": 0.2, "semis": -12},
+  "filter": {"type": "smooth_low", "cutoff": 9000, "resonance": 0},
+  "amp": {"attack": 0.006, "decay": 0.6, "sustain": 0.9, "release": 0.09},
+  "menv": {"attack": 0.09, "decay": 0.35, "sustain": 0.25, "release": 0.2},
+  "dirt": {"drive": 12, "tone": 16000},
+  "eq": {"mid": 5, "midFreq": 1500, "high": 10},
+  "crush": {"mix": 0.35, "rate": 11000, "bits": 7},
+  "vowel": {"mix": 1, "place": 0.45, "size": -1},
+  "squeeze": {"much": 0.4},
+  "room": {"mix": 0.1, "time": 0.7, "size": 0.2},
+  "links": [
+    {"from": "chance", "to": "vowel.place", "by": 0.45},
+    {"from": "menv", "to": "vowel.place", "by": -0.4},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "vowel.place", "by": 0.35}
+  ],
+  "play": [
+    {"note": "A2", "at": 0, "for": 0.22, "velocity": 0.8},
+    {"note": "A2", "at": 0.27, "for": 0.16, "velocity": 0.8},
+    {"note": "C3", "at": 0.48, "for": 0.34, "velocity": 0.8},
+    {"note": "G2", "at": 0.95, "for": 0.5, "velocity": 0.8},
+    {"note": "E3", "at": 1.75, "for": 0.16, "velocity": 0.8},
+    {"note": "D3", "at": 1.95, "for": 0.16, "velocity": 0.8},
+    {"note": "C3", "at": 2.15, "for": 0.2, "velocity": 0.8},
+    {"note": "A2", "at": 2.4, "for": 0.75, "velocity": 0.8},
+    {"note": "A2", "at": 3.5, "for": 0.13, "velocity": 0.8},
+    {"note": "A2", "at": 3.68, "for": 0.13, "velocity": 0.8},
+    {"note": "E3", "at": 3.86, "for": 0.95, "velocity": 0.8}
+  ]
+}

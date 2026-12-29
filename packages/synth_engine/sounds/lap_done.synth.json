@@ -1,0 +1,32 @@
+{
+  "format": "synth-sound/1",
+  "name": "Lap done",
+  "about": "Across the line: one bright call and its answer",
+  "kind": "Game effects",
+  "voice": {"volume": 1.8, "notes": 4, "unison": 2, "detune": 8},
+  "osc1": {"wave": "saw", "level": 0.45},
+  "osc2": {"wave": "pulse", "level": 0.35, "width": 0.35, "semis": 12},
+  "filter": {"type": "smooth_low", "cutoff": 3200, "envelope": 1},
+  "fenv": {"attack": 0.004, "decay": 0.2, "sustain": 0.3},
+  "amp": {"attack": 0.003, "hold": 0.12, "decay": 0.3, "sustain": 0.2, "release": 0.2},
+  "room": {"mix": 0.25, "time": 1.6},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
+  "layers": [
+    {
+      "name": "Answer",
+      "voice": {"volume": -6, "notes": 6, "delay": 0.17, "tune": 5},
+      "osc1": {"wave": "saw", "level": 0.45},
+      "osc2": {"wave": "pulse", "level": 0.35, "width": 0.35, "semis": 12},
+      "filter": {"type": "smooth_low", "cutoff": 4200},
+      "amp": {"attack": 0.003, "hold": 0.2, "decay": 0.6, "sustain": 0.2, "release": 0.5},
+      "room": {"mix": 0.3, "time": 2},
+      "links": [{"from": "padx", "to": "filter.cutoff", "by": 0.22}, {"from": "pady", "to": "voice.tune", "by": 0.2}]
+    }
+  ],
+  "play": [
+    {"note": "G4", "at": 0, "for": 0.35, "velocity": 1}
+  ]
+}

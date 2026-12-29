@@ -1,0 +1,21 @@
+{
+  "format": "synth-sound/1",
+  "name": "Gear change",
+  "about": "A short metal clack and a sigh of air",
+  "kind": "Game effects",
+  "voice": {"volume": 0.8, "notes": 1, "drift": 0.2},
+  "osc1": {"wave": "triangle", "level": 0.6},
+  "osc2": {"wave": "pulse", "level": 0.3, "semis": 19, "width": 0.2},
+  "mix": {"noise": 0.6, "colour": 0.6, "ring": 0.5},
+  "filter": {"cutoff": 1400, "envelope": 3, "keys": 0},
+  "fenv": {"attack": 0.001, "decay": 0.04, "sustain": 0.2, "release": 0.15},
+  "amp": {"attack": 0.001, "decay": 0.07, "sustain": 0.12, "release": 0.16},
+  "menv": {"decay": 0.02, "pitch": 12},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
+  "play": [
+    {"note": "C3", "at": 0, "for": 0.12, "velocity": 1}
+  ]
+}

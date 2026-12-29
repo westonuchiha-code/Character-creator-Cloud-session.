@@ -55,7 +55,7 @@ Forward by creator, as written today:
 | Equip set piece | +Z (the body's axes) | `forward: '+Z'` | `packages/character_kit/lib/src/facet/equip_set_export.dart` |
 | Room | front +Z | `forward: '+Z'` | `packages/room_kit/lib/src/glb_export.dart:280` |
 | Item (potion, key, coin, gem) | label / face +Z | `forward: '+Z'` | `packages/item_kit/lib/src/item_json.dart:49,63` |
-| Weapon (sword, vape) | blade +Z (the `grip_R` frame) | `forward: '+Z'` | `packages/character_kit/lib/src/facet/gear_glb_export.dart:184` |
+| Weapon (sword, vape; a gun: its barrel along extras `gun.aim`) | blade +Z (the `grip_R` frame) | `forward: '+Z'` | `packages/character_kit/lib/src/facet/gear_glb_export.dart:184` |
 | Shield | face +X (the `shield_L` frame) | `forward: '+X'` | `gear_glb_export.dart:184` |
 | Ride (skateboard, snowboard...) | nose +Z, a rider stands across it facing -X; wheel axles along X (a snowboard has none; its `snowboard` extras: app EXPORTS.md "Snowboards") | `forward: '+Z'` | `ride_kit/lib/src/glb_export.dart:219` |
 | Vehicle | nose +Z, right side -X; wheel axles along X | `forward: '+Z'` | `packages/vehicle_kit/lib/src/vehicle_json.dart:52` |
@@ -122,7 +122,7 @@ their pieces.
 
 Hands: `mesh_body` has none; each hand shape (`open`, `fist`, `cup`,
 `relaxed`, `flat`, `grip`, `pinch`, `grab`, `clasped`, `chop`, and the
-optional `point`, `peace`, `fingerGun`, `thumbsUp`) is a
+optional `point`, `peace`, `fingerGun`, `thumbsUp`, `trigger`) is a
 mesh of its own per side, `mesh_hand_<L|R>_<shape>`, skinned to the hand
 and fore arm. The character's own show on skin 0; the rest are hidden
 and on a second skin `<name>_hiddenHands` (the same joints, the hands'
@@ -172,7 +172,8 @@ turned; the rest have the character's axes. Listed in file extras
 Putting gear on: parent the gear's root to the node, scale by the node's
 `extras.gearScale` (on `grip_R`, `grip_L`, `shield_L` only). Gear is made
 for Juno; `gearScale` = hand width / 0.105 m, clamped 0.7-1.2
-(`weapons.dart:595`). Gear files carry their own hold node at their
+(`weaponScale`); a non-anime character's grips say the width of the block
+hand as it is drawn / 0.105 m, not clamped (`ps2HeldScale`). Gear files carry their own hold node at their
 origin: `grip` (weapons, props) or `strap` (shields)
 (`gear_glb_export.dart:170,211`). Equipment pieces are named
 `piece_<attach>` and sit in their attach node's frame
@@ -190,6 +191,10 @@ mesh) whose `extras.attach` says what goes there:
 | `seat_0`, `seat_1`... | rides with a seat, vehicles | `seat` | where a seated rider's hips go (vehicles: `extras.driver`) |
 | `spout` | potions | `mouth` | where a mouth goes |
 | `prop` | vehicles (boats) | `prop` | the propeller |
+
+A gun also has `muzzle` (`role: muzzle`), `eject` (`role: eject`, if it
+throws shells), `grip_second` (`attach: grip_L`, a long gun) and a node with
+a mesh for each part that moves (`role: movingPart`); app EXPORTS.md "Gun".
 
 Weapons also name theirs in file extras `holdNode`. Sources:
 `gear_glb_export.dart`, `held_props.dart`, `item_kit/lib/src/glb_export.dart`,
@@ -256,7 +261,7 @@ the same word as the design's own `kind` and its Asset Locker kind
 for those that have no design of their own, `equipment`, `prop` and
 `equip_piece` (a garment of an equip set, whose list file `equip.json`
 says `kind: equip_set`). What sort of that kind it is goes in its own key:
-weapons `weaponKind` (`sword`, `shield`, `vape`) and `type`; rides and
+weapons `weaponKind` (`sword`, `shield`, `vape`, `brush`, `stick`, `gun`) and `type`; rides and
 props `type`; items `family`; cars and vehicles `body`; monsters `type`.
 (`extras.design.kind` says the same for files that carry a design.)
 Source: each exporter's file extras.
@@ -569,6 +574,67 @@ The manifest's fields, the list of sounds and the plan are in
 `apps/character_creator/test/sounds_page_test.dart` (the page's own
 export) and `packages/sfx_kit/test/library_test.dart` (every WAV against the
 manifest; every `fits` name looked up in the package that exports it).
+
+## Synthesizer sounds (`.json` + WAV)
+
+Modern Synth (`apps/modern_synth`) saves to the Asset Locker:
+
+| what | where | what it is |
+|---|---|---|
+| the sound as a WAV | `Samples/` | 44.1 kHz, 16 bit, stereo: any engine plays it. A note, a chord, what was just played, or a loop of whole bars that begins where it ends: set the game to loop the whole file |
+| the sound itself | `Presets/<id>.json`, tag `synth sound` | a readable text file, `"format": "synth-sound/1"` |
+| the recording it uses | `Recordings/<id>.wav` | named in the sound by its path from the sound file |
+| an instrument it uses | `Recordings/<id>.wav` | the same, with the map of its notes, its maker and its licence inside (`synI` chunk, JSON); other programs see an ordinary WAV of all its notes in a row |
+
+The ready sounds (over 160: instruments, drums, game effects, machines,
+atmospheres) are listed with their kind and a description in
+`packages/synth_engine/sounds/sounds.json`.
+
+A set (versions of one sound, or one sound over the keyboard) is a WAV each,
+named `<sound> 1`, `<sound> 2` or `<sound> C3`, `<sound> Ds3`. The details file
+beside each (`<id>.info.json`) says `set` (the sound), `version` and `key` (60 is
+C4) under `extra`. A game picks a version by chance, but not the same twice
+running; between two keys it plays the nearest one faster or slower.
+
+A game only needs the WAV. To change a sound or make versions of it
+(higher, longer, other notes) without the app:
+
+    cd packages/synth_engine
+    dart run synth_engine:synth <sound.json> --notes "C3" --out <file.wav>
+
+`--versions 5` and `--across C2-C6/3` write the same sets. `--moves "wheel@1:2=1 C4@0.5=0.8"`
+moves the wheel, the bender or a finger on its key while the note sounds; `padx` and `pady` are the touch pad. `--loop 2` instead makes a loop of two bars with those notes held; a pattern
+(`arp`, `seq` in the sound file) plays in it at the sound's `tempo.bpm`.
+
+It uses the app's own engine and prints the length, loudness, peak,
+clipping, pitch and brightness. Every control and its range is in
+`packages/synth_engine/GUIDE.md`. What moves what in a sound (touch the
+echo, a wobble the filter) is its `links` list, a sound it turns into is its
+`second` (with a recording of its own), the sounds that play along are its `layers`;
+all are heard in the WAV. Read back by
+`apps/modern_synth/test/controller_test.dart` (the saved files, opened as
+another program would, give the same WAV as the app).
+
+### Old sheet music, played by the synthesizer
+
+`packages/synth_engine/music/` holds public domain pieces as notes, and tunes
+that play them with our sounds. The recordings are ours to use; where each
+piece is from and why it is free is in its score file and in the folder's
+`README.md`.
+
+    cd packages/synth_engine
+    dart run synth_engine:score music/tunes/<name>.tune.json --out <file.wav> --parts <folder>
+
+The WAV is 44.1 kHz, stereo. `--parts` also writes each part on its own, all
+the same length: played together they are the whole (tested in
+`test/score_test.dart`), so a game can bring in the drums when a fight starts.
+How a tune loops or changes is the game's choice.
+
+The Modern Synth app makes the same files from its own screen (Menu > Old
+music, played by this instrument): the WAV, each instrument's WAV, and the
+tune as one file with its notes and sounds in it. All go to the Asset Locker,
+and the command above plays that file too. `apps/modern_synth/test/tunes_test.dart`
+saves all six and reads them back.
 
 ## Still open (the owner decides)
 

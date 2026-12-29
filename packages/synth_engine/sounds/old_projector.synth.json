@@ -1,0 +1,20 @@
+{
+  "format": "synth-sound/1",
+  "name": "Film projector",
+  "about": "Little claws pulling the film along",
+  "kind": "Machines",
+  "voice": {"volume": 5.5, "notes": 1, "drift": 0.4},
+  "osc1": {"wave": "pulse", "level": 0.25, "width": 0.1},
+  "mix": {"noise": 0.8, "colour": 0.75},
+  "filter": {"type": "smooth_band", "cutoff": 1900, "envelope": 1.2, "resonance": 0.35, "keys": 0},
+  "fenv": {"attack": 0.001, "decay": 0.04, "sustain": 0.05, "loop": "on"},
+  "amp": {"attack": 0.002, "decay": 0.05, "sustain": 0.2, "loop": "on", "release": 0.06},
+  "lfo1": {"shape": "wander", "rate": 3, "level": 0.15},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
+  "play": [
+    {"note": "C4", "at": 0, "for": 3, "velocity": 1}
+  ]
+}

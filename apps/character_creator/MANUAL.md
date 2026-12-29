@@ -63,7 +63,7 @@ All creators are inside the one app. Open them from the Start menu.
 |---|---|---|---|
 | Character Creator | People: body, face, hair, clothes, jewels, prints, gear | `character` | `.glb` with moves, `.png`, portraits |
 | Character Creator (non-anime) | People as a console of the early 2000s drew them: a low-poly man or woman, dressed, block hands to swap, one small painted picture; body sliders | `character` (model `realistic`) | `.glb` with moves |
-| Weapon Creator | Swords, shields and vape wands, built from parts | `weapon` | `.glb`, inventory icon |
+| Weapon Creator | Swords, shields, vape wands, brushes and guns, built from parts | `weapon` | `.glb`, inventory icon |
 | Ride Creator | Skateboards | `ride` | `.glb` |
 | Vehicle Creator | Karts, cars, monster trucks and boats (toy-like, mix and match) | `vehicle` | `.glb` + `.vehicle.json` |
 | Car Creator | Detailed road cars (nine bodies) with tuning parts | `car` | `.glb` |
@@ -265,10 +265,10 @@ right change a setting on the spot; B or Start closes.
 - **Lighting** (characters, cars, rooms and outdoor areas): the lighting
   look the design is shown in: None, every look, every shot set-up
   (section 23). Kept with the design and named in its .glb.
-- **Blood** (characters): blood on the character: None, 21 small ones
+- **Blood** (characters): blood on the character: None, 20 small ones
   (shot in the chest, belly, shoulder, back, arm or leg, three shots,
   blood wiped on the shirt or the trousers, a hand print, slashed,
-  stabbed, clawed, cut arm, cheek or brow, split lip, coughed up,
+  stabbed, clawed, cut arm or cheek, split lip, coughed up,
   knuckles, knees, specks), 10 bigger ones (hands, face, head wound,
   bloody nose...) and four over the whole body. It goes on any body and
   any clothes. **Blood colour**: red, green, blue or yellow, wet or dried.
@@ -433,6 +433,9 @@ Pages: **Top, Jacket, Bottoms, Shoes, Socks.**
     flowers.
   - **Low heels** (Shoes): glossy shoes with a block heel. Under wide or
     long trousers they sit a little taller so the hem rests on them.
+  - **Crew socks** (Socks): to mid calf, over bare legs or leggings, on
+    every body, the shortest and stoutest too; hidden under trousers, in
+    boots as tall as they are, and on bare feet (but the tallest body's).
   - **Opaque tights** (Socks): colour the whole leg; hidden under long
     trousers.
   - Jerseys and other print tops: a print of only 1 to 3 digits (for
@@ -520,8 +523,8 @@ Pages: **Top, Jacket, Bottoms, Shoes, Socks.**
   markers).
 - **Shoe markers**: every shoe can be worn on every body, but the
   thickest legs over the smallest feet can be wider than a shoe's collar
-  (the high-tops, for one), and on a kid the quilted platform hi-tops
-  reach the knee, so the leg comes out of them kneeling. Nothing is
+  (the high-tops, for one). A shoe's collar bends with the leg in it, so a
+  leg that goes into a shoe standing stays in it moving. Nothing is
   refused; the exported .glb says so, standing and in a walk, a run and
   a kneel, with how many millimetres: yellow (a little, or
   hidden under a hem), red (it clearly shows). No marker: the shoes take
@@ -578,8 +581,9 @@ Pages: **Neck, Own chains, Ears, Wrists, Rings, Bags, Belts, Hair.**
   "Take this one off" removes one.
 - **Ears**: earrings. Long hair can cover the ears.
 - **Wrists, Rings, Bags, Belts** (belts and straps).
-- **Hair**: hair jewels (cuffs, beads, shells). They only show on locs and
-  braids.
+- **Hair**: hair jewels (cuffs, rings, beads, cowrie shells), each in its own
+  colours. Offered on locs, box braids and twists; on other hair (cornrows
+  too: their ends are too short) the page says which hair to pick.
 
 ### Prints
 
@@ -602,7 +606,7 @@ the top.
 
 One page: **Weapons**. What the character carries in the preview:
 
-- **Right hand**: a sword or a vape wand.
+- **Right hand**: a sword, a gun or a vape wand.
 - **Left arm**: a shield, **or** **Left hand**: a second sword (never both).
 - Each has a colours row for the built-in designs.
 - Pick from the built-ins, your Weapon Creator saves, or **From the Asset
@@ -695,7 +699,9 @@ character: they only change how it is shown.*
   shimmy left or right along it (loops: the character really moves
   sideways), let go and drop, climb a rope (loop) and climb a wall or vines
   (loop). The hands grip the edge, the rope or the wall's holds on every
-  body and size; the feet push on the wall or wrap the rope. All of them go
+  body and size; the feet push on the wall or pinch the rope. On the rope
+  the character hangs off long arms with the knees up, stands up on the
+  rope, then reaches up one hand after the other. All of them go
   in the exported .glb with where the ledge, rope or wall is for that
   character (EXPORTS.md, Climbing). Long skirts lie over a
   knee raised high (rope, wall) and hang from it (see Hanging clothes, under
@@ -877,7 +883,8 @@ character: they only change how it is shown.*
   arm on the head with a thumb in the pocket. The one-sided ones also
   come mirrored. The hands are put on each character's own hips, head,
   thigh, belt, pocket or elbow, and on the floor when sitting, so they
-  fit every body and size. The wall of the leaning pose is not drawn
+  fit every body and size; an arm laid on nothing hangs, on the shortest
+  and widest body too. The wall of the leaning pose is not drawn
   here; the exported `.glb` says which side leans and where the wall
   stands (EXPORTS.md, Model poses). All of them are also on the Pose
   page. The poses as made go into every exported `.glb`; the mirrored
@@ -912,13 +919,13 @@ beside it changing as you paint.
 
 Makes weapons from parts. Any blade fits any guard, grip and pommel.
 
-**Type** (first category): **Blades, Shields, Wands** (vape wands) **or
-Brushes** (paintbrushes).
+**Type** (first category): **Blades, Shields, Wands** (vape wands),
+**Brushes** (paintbrushes), **Walking sticks** or **Guns**.
 Picking a type starts from its first ready-made design. Ready-made ones are
 in **Load sword or shield** (Start menu, page 1).
 
-A weapon can have up to 8 different colours of its own at once; the same
-colour on several parts counts once.
+Every part of a weapon can have colours of its own at once, all of them
+different if you like.
 
 Then one category per part:
 
@@ -1039,6 +1046,34 @@ Then one category per part:
   - Review sheets: `flutter test tool/paintbrush_sheet_test.dart` and
     `tool/brush_moves_sheet_test.dart`.
 
+- **Gun:** Body, Barrel, Grip, Magazine, Stock, Sights, Extra. Any part
+  fits any other. They are drawn to match the characters (chunky, few
+  faces, everything else painted): panel lines, screws and worn edges are
+  in the picture. None is a copy of a real gun.
+  - **Five ready-made guns**, each with four colourways: **Pistol** (Tea
+    house, Night bus, Melon, Grape chrome), **Revolver** (Pine, Tea house,
+    Grape chrome, Soda stand), **Small machine gun** (Concrete, Melon,
+    Night bus, Grape chrome), **Pump shotgun** (Soda stand, Pine, Night
+    bus, Tea house) and **Sci-fi rifle** (Harbour lights, Grape chrome,
+    Concrete, Melon).
+  - **Body**: Slide, Revolver, Box, Long gun, Sci-fi hull. **Barrel**:
+    Short, Long, ribbed, Vented, With a pump, Flared. **Grip**: Wood
+    panels, Rubber, Stubby, Moulded. **Magazine**: In the grip, Curved,
+    Drum, Glowing cell, None. **Stock**: None, Wire, Solid, Block.
+    **Sights**: Post, Round sight, Scope, None. **Extra**: None, Torch,
+    Dice (a pair hanging from it).
+  - It is held in the **trigger hand**: a fist with the first finger along
+    the trigger. Every character has that hand, anime or not.
+  - The exported gun comes apart: the trigger, hammer, slide, bolt, pump,
+    cylinder and magazine it has are pieces a game can move, and the file
+    says how far each goes. It also says where the shots leave, where the
+    empty shells come out, where the other hand holds a long gun, and
+    which muzzle flashes, shot trails and shells of the effects suit it.
+    EXPORTS.md, "Gun".
+  - There are no aiming, shooting or reloading moves yet.
+  - Review sheets: `flutter test tool/gun_sheet_test.dart
+    --dart-define=OUT=<dir>`.
+
 Each part has up to three pages:
 
 - **Style**: which part, and its style choices.
@@ -1055,7 +1090,8 @@ switches the turntable spin on or off.
 Saving: Asset Locker Presets (kind `weapon`). Exports: `.glb`, `.png`, and
 **Make inventory icon** (a small menu picture, to the Locker's Pictures).
 
-The character carries weapons from its **Gear** page.
+The character carries weapons from its **Gear** page, the Character
+Creator's and the non-anime one's alike.
 
 ---
 
@@ -1191,7 +1227,13 @@ Categories and pages:
   beside it (EXPORTS.md, Cars: Windows). A damaged window winds down
   the same.
 - **Wheels**: Rims (rim, finish, colour, brakes and calliper colour) and
-  Fitment (tyre, wheel size, tyre width, offset, camber, ride height).
+  Fitment (tyre, wheel size, tyre width, tyre height, offset, camber,
+  ride height). **Lift or lower the car** with Ride height: from Slammed
+  through Stock to Lifted, then High lift and Sky lift, which stand it far
+  up over its wheels with the suspension showing underneath (axles, arms,
+  coils and shafts; pick its colour under Suspension). Tyre height (Tall,
+  Big) puts more rubber on: it needs a lifted car to fit. High and Sky lift
+  come only when you pick them, never from a shuffle of everything.
   **Rear rims**: Same as the front, or **Their own colour**: the back
   wheels take the **Rear rims** colour, the front keep **Rims** (painted
   rims of every style on all nine bodies; a polished lip stays polished;
@@ -1235,7 +1277,10 @@ Categories and pages:
   Waves, Sunset bands (five bands graded from one colour to the other),
   Swoosh two-tone and V front. Each is measured from the body's own
   lines, so all fit all nine bodies, and a pattern and a livery can be
-  worn together (the livery on top). Also on Colours:
+  worn together (the livery on top; a show paint job is painted over the
+  whole car and may hide the pattern or the second colour, and the page
+  says so). Also on
+  Colours:
   **Window
   tint**: Stock, or any of the suite's clear colours (the same list as
   glasses lenses and weapon parts). It tints all the window glass; lamp
@@ -1607,14 +1652,23 @@ Categories and pages:
   nothing to choose. In the exported car the wipers are parts a game can
   move across the glass, and the file says where the washers' water comes
   out and where it lands; the water is two effects on the Effects screen,
-  **washer_jet** and **washer_splash**. They take damage too: the wipers
+  **washer_jet** and **washer_splash**, and a third, **washer_drops**, is
+  the water lying on the glass for the wipers to clear. They take damage too: the wipers
   bend with the windscreen, the nozzles with the bonnet.
-- **Feelings**: a car saved as a .glb can act out 107 feelings and status
-  effects (happy, angry, asleep, poisoned, healing...) with its own parts:
+- **Feelings**: pick a feeling, a status effect, a battle move or a stunt and the car plays it on
+  the preview, over and over, with its effects (None stops it; leaving
+  the page does too). A car saved as a .glb can act out 107 feelings and status
+  effects (happy, angry, asleep, poisoned, healing...) and 24 moves for a
+  turn-based battle (attacks, casting, items, winning...) with its own parts,
+  and two driving stunts. **Spin wheelstand**: round in a tight spin with its
+  tail out, then up on its back wheels and round in a wide arc. **Swing
+  wheelstand**: it slides wide and never slows, and the speed of the spin throws
+  its nose up in mid-swing. The tyres smoke and leave their marks. Each car goes up until its tail (its bumper, its exhaust,
+  a tow hitch) is just off the road: about 28 degrees on the tall ones, about
+  13 on the lowest; **raised** it goes higher. In all of them
   it hops and leans on its springs, winks its pop-up lamps, flaps its
   doors, wipes its windscreen. A blush is its fog lamps glowing pink, so
-  give it fog lamps. They are clips in the file for a game to play; the
-  Car Creator itself does not play them yet. Save menu, **Feelings in
+  give it fog lamps. They are clips in the file for a game to play. Save menu, **Feelings in
   .glb**: turn it off for a car that only drives (a smaller file)
 - **Interior**: Seats (seats, covers, sides, colours, harness, rear cabin),
   Cabin (steering wheel, shifter, knob, dash, mats, dash ornament,
@@ -2134,6 +2188,22 @@ Categories: **Room, Terrain, Openings, Objects, Buildings, Surroundings, Place, 
 - **Width, Depth**: from 3 m up to 40 m indoors, up to 100 m outdoors
   (half-metre steps).
 - **Height** (indoors): 2.2 m to 8 m.
+- **Look**: Normal or Realistic, for the whole room or area, indoors or
+  out. **Normal** is the bright painted look every room was made in.
+  **Realistic** is for the non-anime characters: the very same room and
+  things in worn wood, faded paint, dirty metal and concrete, with the
+  photo textures on them and soft
+  shade where things meet; drums, plates and stools are rounder. Posters
+  become landscapes; stickers, skateboard decks, graffiti and what is
+  painted on lockers and machines keep their own drawings, as real vinyl
+  or paint a little faded and scuffed; packets, cans and signs are clean
+  print; food, toys and tools keep their colours. Item
+  Creator items and cars standing in the room follow it too, in calmer
+  paint. Nothing moves and nothing is lost: switch back
+  at any time and the room is exactly as it was. The Objects pictures and
+  the thing in hand show in the room's look too. It is saved with the
+  room and is in its exported `.glb`; to give a game both, export the
+  room once in each look.
 - **Space**: Indoors or Outdoors. What the other one has no place for
   goes (windows and ceiling lamps outdoors; streets, buildings and the
   terrain indoors). Whenever a choice takes something of yours away, the
@@ -2640,7 +2710,7 @@ straight away.
 **Ready-made boss battle place: The scrapyard.** Also in Load >
 Ready-made: a 64 m × 64 m fenced yard for a boss fight, made from things
 the creator already has. A worn asphalt pad in the dirt; heaps of scrapped
-car parts up to 5 m high behind the boss and down both sides, stacks of
+cars and their parts up to 3.5 m high behind the boss and down both sides, stacks of
 old tyres taller than a person, piles of doors and bonnets, junk rolled
 off the heaps at their feet; six wrecked cars from the Car Creator, each
 a different body; shipping containers along the sides, the
@@ -2667,8 +2737,9 @@ room for a parked vehicle, and its own camera.
   beamed ceiling, a row of pillars, tables and benches, an open archway at
   each end. The fight runs along the hall.
 The huge enemy's spot and the vehicle's place come with these set-ups and
-are saved and exported with them; the Battle page moves only the party,
-the enemies and the camera.
+are saved and exported with them. On the Battle page all of it can be
+changed: the party, the enemies, the huge enemy, the parked vehicles and
+the camera.
 
 **Ready-made outdoor areas: Beach town and Snowy mountain town.** Also
 in Load > Ready-made. Beach town is the Lakeside edge of town with its
@@ -2693,7 +2764,8 @@ has a second look, **Photo**: its leaves, needles, bark and stone use
 grain from the owner's own photos instead of the painted pattern (pick
 it with the look switch, like any object with two looks). The painted
 look stays the default. Grass, reeds, ferns, tulips, daisies, sunflowers
-and flower spikes look the same in both. The ground list also has five
+and flower spikes look the same in both, so their page says so instead
+of offering the switch. The ground list also has five
 photo grounds:
 **Park grass**, **Bare earth**, **Leaf litter**, **Stony gravel** and
 **Pavement slabs**, laid without a visible repeat like the others. Both
@@ -3751,7 +3823,7 @@ export says each tyre's tread. Details: EXPORTS.md, Skid marks.
 
 Makes monsters on their own skeleton, with their own moves. Today the
 creator offers the **spider**, the **bat**, the **rat**, the **dog**, the **cat**, the **slime**, the
-**scorpion / crab**, the **walking mushroom** and four bosses, the
+**scorpion / crab**, the **walking mushroom**, the **junkyard dog** and four bosses, the
 **junkyard ape**, the **junkyard snake**, the **junkyard bird** and the
 **junkyard cat**. The **Monster** row at the top
 of each kind's first page switches between them (each starts from its own
@@ -3862,7 +3934,8 @@ by the belly, hock back), so every move plays on every build.
 - **Legs & tail**: Legs (leg length) and Tail (otter, sickle, curled, whip,
   plume, bob, screw; tail length).
 - **Colours**: Colourway (13) and Colours (coat, pattern, underside, points,
-  nose and pads, eyes, claws, tongue and mouth, collar, tag and studs).
+  nose and pads, eyes, claws, tongue and mouth, collar, tag and studs; a
+  dog with no points or no collar says so in place of their colours).
 - **Moves**: friendly: idle, walk, trot, run, creep, sniff, sit, lie down,
   rest, sleep, bark, happy (tail wag), scratch, beg, nervous, scared,
   irritated, sick. Enemy: battle idle, threat, bite, howl, hit, guard,
@@ -4063,7 +4136,9 @@ drop them all.
   paints (feathers and back; bands and tail; head, beak and belly) and the
   colour its eyes and radiator glow.
 - **Moves**: idle (hunched, wings shut), battle idle (wings raised), a hop,
-  flying, a peck, a leaping claw rake, a screech, hit, and its death: the
+  flying, a peck, a leaping claw rake, a screech, hit, guard (hunched under
+  its wings), stagger (goes down, stays dazed, gets back up), victory
+  (crowing, wings beating), and its death: the
   feathers go from the wing tips in, the legs give way and the body bursts
   as it lands.
 
@@ -4085,7 +4160,9 @@ them all.
   paints (head and scales; hood, lips and bands; pale bands and belly) and
   the colour its eyes shine.
 - **Moves**: idle (swaying, hood folded), battle idle (hood spread), a
-  slither, a striking bite, a tail sweep, a hiss, hit, and its death: the
+  slither, a striking bite, a tail sweep, a hiss, hit, guard (its head
+  tucked down, hood wide), stagger (goes down, stays dazed, gets back up),
+  victory (reared up and weaving), and its death: the
   neck gives way, the head bursts, the tyres roll off and fall over, and
   all of it stays lying there.
 
@@ -4099,7 +4176,8 @@ frame plated in the Car Creator's own doors, bonnets, bumpers, wings and
 wheels, with traffic cones down its spine and for teeth, tyres for
 shoulders, elbows and knees, four wheels a fist for knuckles and two
 exhaust stacks. Every plate is a piece of its own, so its death can drop
-them all.
+them all. The three doors on each forearm swing up on their hinges when it
+folds or throws its arms, out of the way of its hands, chest and head.
 
 - **Parts**: Back (Spine: traffic cones, tall cones, cut exhaust pipes or
   bare; Exhaust stacks: two, four or none), Arms (Shoulders: tyres under
@@ -4118,7 +4196,10 @@ them all.
   guard, a stagger (goes down, stays dazed, gets back up), a chest-beating
   victory, its second phase, and its
   death: it buckles and falls apart, every plate, cone, tyre and wheel
-  coming to lie on the ground.
+  coming to lie on the ground, while the black body under them fades
+  away into a dark mist that rises, until only the pile is left. (The
+  export says where and when a game plays the mist; the Moves page shows
+  the death without it.)
   More attacks: a leaping ground pound (both fists down together, a spot
   in the export for a shock ring), a thrown lump of scrap (dug out of its
   own chest; the lump is a piece of its own a game can fly anywhere), a
@@ -4162,6 +4243,31 @@ eyes and wiper blades for whiskers.
 
 Camera shots: Whole monster, Face, Paws, Side, Tail from behind, From
 above, Moving room (the Moves page).
+
+### Junkyard dog
+
+A big guard dog, its back about as high as a person's waist, built like the
+ape out of the Car Creator's own parts: an engine in its chest, doors for
+ribs, a wing over a wheel for each shoulder, a quarter panel over a wheel
+for each haunch, shock absorbers in its legs, a tyre for a collar, headlamps
+for eyes. Nothing is under the parts: when it dies, all of it comes apart.
+
+- **Parts**: Head (Ears: door mirrors or traffic cones; Collar: a tyre, or a
+  tyre with cone spikes), Tail (an exhaust, a radio aerial or springs) and
+  Wear (the paint: scratched, fresh, weathered or rusty). Ready-made ones:
+  Scrap Hound, Sour Mutt, Rust Biter.
+- **Colours**: Colourway (Hot sauce, Sour grape, Night bus, Ice van) and
+  three paints: head, back, leg guards and springs; doors, haunches and
+  nose; shoulders, cheeks and tail panel.
+- **Moves**: idle (panting, wagging its tail), battle idle (growling), low
+  on health idle (one paw held up), walk, run, bite, pounce (leaps on its
+  foe and springs back), bark, hit, knocked back, guard, a howl for victory,
+  and its death: its tail, ears, eyes and jaw drop off, its legs go, and
+  every part falls, bounces and settles while the wheels roll away and tip
+  over.
+
+Camera shots: Whole monster, Face, Side, Tail and haunches, From above,
+Moving room (the Moves page).
 
 ### Saving and export (all kinds)
 
@@ -4370,8 +4476,9 @@ Magic sizes, Weather.**
   black **oil** (a spurt, a gush) and three **oil splats** for the floor
   (round, thrown one way, drips; still pictures that stay), **bolts** and
   washers (a burst, a shower, a few dropping) and **rust dust** (a puff
-  for one part, a cloud for the whole heap, a fall from above). Flat
-  effects only.
+  for one part, a cloud for the whole heap, a fall from above), and the
+  dark **mist** a beaten one's black body fades away into. Flat effects
+  only.
 - Magic sizes: the **small** spell of each element (fire, ice,
   lightning, wind, earth, water, light, dark). The medium and the big of
   each are in Vape spells (`vape_fire`, `vape_fire_big` and so on), so
@@ -4601,6 +4708,10 @@ things into one folder a game can load.
    style at a time because all ten together are 25 MB; **RPG menus and
    battle screens, every theme** and **Racing HUD, every style** tick the
    lot at once.
+   **Feelings and moves of each car packed** (off to begin with): tick it
+   for a game where the cars act (happy, angry, poisoned, asleep...), and
+   leave it off for a game that only drives them. Ticked, each car's file
+   is about 1 MB bigger and the effects those moves play come with it.
    **Our fonts** puts all eight pixel fonts in `fonts/` (section 24; about
    1 MB).
    Also above the lists: **Every effect and emote** (the flipbook sheets and
@@ -4616,6 +4727,11 @@ set now. A `pack.json` lists everything. Each character also gets, beside its fi
 the props its moves hold (the potion bottle...) and the weapons and shield
 it carries, each as its own `.glb`. Each monster gets its pictures and
 icons beside its file.
+Anime characters carry the face pictures **Faces in .glb** on the Save menu
+asks for (Small makes each about 2.5 MB smaller in the Clean look), as do the
+equip sets' bodies.
+A non-anime character goes in as its own creator exports it. It has no
+portraits and no equip set (its clothes are part of its body).
 A pack with characters or cars also gets `fit_profiles/racing.json`: what
 the fit markers in their files mean (which sizes suit which cars).
 A pack with a character (or with every effect ticked) also gets `energy/`:
@@ -4687,7 +4803,7 @@ it can be rebuilt. Full details: `EXPORTS.md`.
 | Export 3D model with props | The `.glb` and, in a folder, each prop its moves hold (a potion bottle...) as its own `.glb` |
 | Export with separate equipment | The character without hats, glasses, bags and so on, and each of those as its own `.glb`, in a folder |
 | Export equip set | The character in its underclothes, and every garment worn by it and by the saved characters you tick, fitted to it, each its own `.glb`, with `equip.json` listing them, in a folder (see "Equip set" below) |
-| Export held sword / shield (.glb) | What it carries, each as its own `.glb` |
+| Export held sword / left-hand sword / shield (.glb) | What it carries, each as its own `.glb` |
 | Export picture (.png) | A 1024-pixel picture in the Pose you picked |
 
 The character `.glb` has a 17-joint skeleton, attach points for weapons and
@@ -5288,8 +5404,9 @@ Creator). The Character Creator's second style: ordinary people, not
 anime, drawn the way a console of the early 2000s drew them. Not
 realistic: low-poly. It is on the same skeleton as every character, so
 every move plays (fitted to the body: feet and knees stay on the floor, arms
-off the trunk, the legs off each other and the seat on the heels, not in
-them), and it is kept separate from the Character Creator: its
+off the trunk, the legs off each other, the seat on the heels and not in
+them, folded arms over each other and a wiping hand on the brow, whether the
+body is skinny, average, athletic, stocky, curvy or heavy), and it is kept separate from the Character Creator: its
 characters are saved, loaded and exported here. (In files and code it is
 still called `realistic`.)
 
@@ -5315,7 +5432,8 @@ What a character is:
   brush goes through it), Cup (an open C: a vape wand lies in it),
   Relaxed, Flat, Grip (closed round a bar: a steering wheel, a handlebar,
   a rail), Pinch, Grab, Clasped and Chop, and the five gesture hands
-  (Point, Peace, Finger gun, Thumbs up, Middle finger). Eight more this creator adds:
+  (Point, Peace, Finger gun, Thumbs up, Middle finger), and Trigger (a
+  fist with the first finger along a gun's trigger). Eight more this creator adds:
   Straight + thumb, Spread, Three, Four, Horns, Shaka, OK sign and Two
   fingers (a cigarette between them). A hand is about 55 to 170
   triangles. Only the hands that show a thumb have one (Finger gun,
@@ -5329,7 +5447,10 @@ What a character is:
 - **A face that moves**: every expression, mood, blink and talking mouth
   the Character Creator's people have, under the same names, each a small
   picture (128 px) a game swaps on the front of the head. All of them are
-  in the exported file.
+  in the exported file. The men have their own eyes and mouths
+  (narrower eyes, thinner lips, no lipstick); the women keep theirs. The
+  men also have a halfway picture for every expression, so a game can move
+  from one face to the next without a jump.
 - **Three outfits so far, and every piece mixes with every other, on
   either body.** *Hoodie and baggy jeans* (the man starts in it): a light grey
   pullover hoodie with darker raglan sleeves, a big blocky print on the
@@ -5358,29 +5479,105 @@ A chooses, B closes):
   puts every slider back.
 - **Part by part**: **Neck length, Neck width, Torso width, Torso length,
   Bust, Belly, Hips, Arm thickness, Arm length, Hand size, Leg thickness,
-  Foot size, Muscle**, and four only these people have: **Waist, Butt,
-  Thighs, Calves**
+  Foot size, Muscle**, and seven only these people have: **Waist, Butt,
+  Thighs, Calves, Abs, Muscle tone, Shoulder height**
   (-100 to +100). **Parts as measured** puts these back. Body types come
   from a few together. A game heroine: Legs 105%, Bust +75, Waist -55,
   Butt +30, Arm thickness -20. A slim skater: Head 108%, Build 92%,
   Bust -30, Hips -40. Curvy: Bust +80, Hips +80, Butt +90, Thighs +80.
-  Heavy: Build 112%, Belly and Waist up, Arm thickness +80.
+  Heavy: Build 112%, Belly and Waist up, Arm thickness +80, Abs -100.
+  **Abs** is how much the stomach's muscles show on bare skin: -100 is a
+  smooth stomach, +100 a hard six-pack. **Muscle tone** does the same for
+  the chest, back, arms and legs. **Shoulder height** slopes the shoulders
+  down (-100) or squares them (+100).
 - **Face** (the view goes to the face): **Beard** (None, Goatee, Circle
   beard, Soul patch) and **Moustache** (Off / On). They are short,
   trimmed hair painted on the face, and they mix: a circle beard with the
   moustache joins round the mouth. Any head can have them.
+  **Eyes** gives them a creature's or a machine's (Cat, Goat, Frog, Snake,
+  Lens implant, Titanium implant...) and **Teeth** a creature's mouth
+  (Vampire fangs, Shark teeth, Serpent fangs and tongue, Orc tusks, Steel
+  teeth); **Their own** puts them back. They blink, talk and show every mood
+  like any face, and they are in the exported file's faces.
+- **Skin marks** puts marks on the skin, up to 12 on a character; nobody has
+  any to begin with. **Add a mark**, then: **Mark** (A or a tap opens all 16
+  as pictures on your character's own skin colour): Light freckles, Dense
+  freckles, Moles, Age spots, Birthmark, Pigment loss, Sun spots, Wine stain,
+  Acne, Rash, Scab, Scrapes, Fine scar, Healed cut, Stitch marks and Raised
+  scar. **Area**: the forehead, nose, chin, top and back of the head, front
+  and back of the neck, belly, lower back, and on the left or the right the
+  temple, cheek, jaw, chest, upper back, shoulder, upper arm, forearm, hand,
+  thigh, knee, shin and calf; the view goes there. **Across** and **Up and
+  down** move it in that area (on an arm or a leg, all the way round), then
+  **Size**, **Turn**, **Heaviness** (each mark its own, from 0% faint to 100%
+  heavy; 50% is as it is painted; its soft edges stay soft) and **Mirrored**. **Which mark** goes
+  between them; one added later lies over the earlier ones. **Remove this
+  mark** takes one off, and **Undo** takes back the last change to the marks
+  (a slider's whole drag is one). Marks are painted in the skin: under
+  clothes, hair and the eyes and lips, in a colour that shows on that skin,
+  and they stay put in every move. What is worn over the area is left off in
+  this page's view only.
 - **Clothes** works like the Character Creator's own clothes pages. It has a
-  page each for **Outfit, Hair, Top, Bottoms, Shoes, Socks, Neck, Wrist,
-  Underwear** and **Bra**: LT and RT go from one to the next (or tap its name). ◀ ▶ step
+  page each for **Outfit, Hair, Hats, Glasses, Top, Bottoms, Shoes, Socks, Neck,
+  Ears, Wrist, Belt, Underwear** and **Bra**: LT and RT go from one to the next (or tap its name). ◀ ▶ step
   through what there is; **A** (or a tap) opens all of it as pictures of your
   character wearing each one. The one under the cursor shows on the big model;
   A puts it on, B goes back. Below are its **colours**: ready-made colourways
   first (Lime and violet, Tangerine and teal, Night bus...), then a row for
   every colour of its own (the tee: main, stripes, long sleeves, sleeve
   print), where A opens the palette and any colour you mix, and **Reset
-  colours**. **Outfit** puts on a whole ready-made look. The underwear pages
-  show your character without the clothes over it; they stay on. Neck, Wrist,
-  Top and Bottoms can be None.
+  colours**. **Hair** has a beanie, a ponytail, a shaggy cut and a **Shaved
+  head** (short stubble in the hair's colour, on either body). **Outfit** puts
+  on a whole ready-made look. The underwear pages show your character without
+  the clothes over it; they stay on. Neck, Ears, Wrist, Belt, Top and Bottoms
+  can be None.
+  **Hair** has 19 more beside the first three: long and straight, long with a
+  thick fringe, shoulder length, chin length with flicked ends, low bunches,
+  long waves, big streaked waves, messy curls, feathered, ringlets, curly to
+  the shoulder and to the chin, big crimped hair, very big curls, a big and a
+  short afro, curls piled up, a high top and long box braids. Each comes in
+  eight colours, and streaked ones have the streaks as a colour of their own.
+  They hang over the clothes and follow the head, and the ends lie on the
+  chest and back.
+  **Hats** (14, or None): four beanies, a flat-peak and a curved-peak cap, a
+  cap worn backwards, a newsboy cap, a bucket hat, a crochet cap, a bandana
+  over the head or as a wide headband, a sweatband and a soft headband. Any
+  hat goes on any hair: the hair flattens under it by itself and comes out
+  below its edge. Peaks, stripes and undersides are colours of their own.
+  (The first hair with its own beanie takes that beanie off when you put a hat
+  on.)
+  **Glasses** (8, or None): big round sunglasses, half-rim glasses with nearly
+  clear lenses, big square aviators, round wire sunglasses, plastic shades,
+  the same in see-through plastic, metal wrap sunglasses, and shades pushed up
+  on the head. The lenses are see-through, and frame, metal and lens each have
+  a colour of their own. They fit both bodies with any hair and any hat;
+  pushed up they lie on whatever is on the head, and in tall hair with short
+  sides they stick in the hair.
+  **Neck** (9, or None): two painted chains, dog tags with a longer chain, a
+  flower on a cord, a cross on a ball chain, a big cross with a drop chain,
+  two thick chains, a choker with a drop, a long string of beads and fine
+  chains in layers. They lie on whatever top is worn, over any chest, and come
+  out from under a collar or a hood. **Ears** (2, or None): lightning bolts
+  and chunky hoops; long hair hides them as it would. **Wrist** (8, or None):
+  a wristband, a watch with beads, two sweatbands, a stack of bangles, fine
+  bracelets, a spiked leather cuff, checked arm warmers and a bandana tied on.
+  They show on a bare wrist or over a close-fitting sleeve. A hoodie, a jacket
+  or any loose long sleeve covers them: they stay on, and are seen again with
+  another top. The Wrist page shows them on a bare wrist. Metals, stones,
+  beads, leather, cloth and prints are colours of their own.
+  **Belt** (12, or None): a leather belt with a square buckle, a web belt with a
+  flat buckle, a belt with two rows of eyelets, a belt of studded plates slung
+  low on the hips, a waist chain of ovals on the skin, a wallet chain, a short
+  double chain, the web belt with the wallet chain, and the eyelet belt with
+  four hip chains. A belt takes the place of one drawn on the trousers. Belts
+  go round trousers and skirts; the hanging chains need trousers. A long top
+  covers a belt (it stays on), and long chains hang out below it; the Belt
+  page shows them under a short top. Here too are two shirts tied on by their
+  sleeves (a tartan flannel and a two-colour check) and a shiny bum bag; these
+  go over whatever is worn, long tops and skirts too (a skirt that fans out in
+  a spin comes through the tied shirt). Leather, edges, buckles, chains, the
+  ovals' middles, checks, the bag, its shine, strap and zips are colours of
+  their own.
   **Top** has 24 more beside the first ones: printed tees (star, sunset,
   comet, ball, zigzag), some with long sleeves or a white tee under them,
   polos, a mock-neck and a scoop-neck tee that tuck in, crops (boxy, shiny,
@@ -5405,7 +5602,29 @@ A chooses, B closes):
   pocket, ripped, bleached, puddling, barrel, skinny, shredded, carpenter),
   flares, cargos, track trousers, capris, leggings and shorts, each with its
   own colours, stitching, buttons or metal to change. The low ones show the
-  waist under a cropped top; the high ones come up over it. **Skirts** are
+  waist under a cropped top; the high ones come up over it. Every pair
+  lies right on the body from the waist to the top of the legs, so it always has
+  the hips your sliders give; slim pairs stay on the leg to the knee, wide ones
+  fall into their own width from there. A skirt's waist lies on the hips the
+  same way. **Cloth**, further down the Bottoms page, makes any pair of
+  trousers or shorts out of one of seven painted cloths: dark, faded, worn
+  light or smooth denim, cargo twill, striped track nylon, leather. The cloth
+  takes the pair's colour; stitching, buttons and white stripes keep theirs.
+  Every pair comes in **Its own paint**, with its stitching and button
+  colours; choose that to go back to it. **Finer denim**, beside it on the jeans
+  that have it (every pair of jeans), is the same paint with more in it: the
+  cloth's grain, stitched seams and pockets, creases and worn edges. **Your own picture** goes on any trousers or shorts:
+  at the foot of the Bottoms page, **Save the template to paint on** gives a
+  1536 x 1024 picture with the front laid flat on the left and the back on
+  the right; paint it in anything, then **Your picture on them** (from the
+  Asset Locker) or **Your picture from a file** puts it on. Leave the ground
+  round the cloth one flat colour and the creator finds the cloth and lays it
+  on the outline itself, even if it came back moved or another size. Grey
+  cloth takes the colour of the cloth on the same page, so one picture gives
+  every colour; what is painted in a colour (gold stitching, copper, plaid)
+  stays as painted. The picture is kept in the character, stays when you
+  change to another pair, and **Take your picture off** goes back.
+  **Skirts** are
   on the same page, 24 of them (pleated, ruffled, plain and tight minis,
   denim, leather with fringe or lacing, satin, metallic, sequins, plaid,
   dots, stripes, herringbone, flowers, one long on one side), each with
@@ -5413,6 +5632,22 @@ A chooses, B closes):
   sliders, that swings with the legs and flies out in a fast turn, and tucks in
   under them with its hem level when they sit or kneel, the bare
   legs and the underwear under it; a longer top hangs over its waist.
+  Your own picture goes on a skirt too, the same way: its template is one
+  strip that goes all the way round, the front in the middle and the back at
+  both ends. **Tops and jackets** take one as well, on the Tops page: every
+  one but *No top*. Their template has the front on the left and the back on
+  the right with the sleeves hanging beside them. Leave the pink ground round
+  the cloth as it is; where a neckline or an arm hole is cut deeper, the skin
+  shows. For an open jacket paint the gap pure green (0, 255, 0): the top it
+  has under it shows there, in its own colour. A shorter hem or sleeve in the
+  picture is fitted to the top it is put on. A character keeps one picture for
+  tops, one for trousers, one for skirts and one for shoes.
+  **Shoes and boots** take one on the Shoes page. Their template has the shoe
+  from its outer side on the left and from its inner side on the right, each
+  side opened up to the line along the top (paint half the laces on each);
+  boots have a template of their own with the leg on it. Where the picture
+  leaves the pink ground (a court shoe's opening, sandals) the foot or the
+  sock shows. Both feet wear the same picture, mirrored.
   **Shoes** has 22 more beside the first three: mesh runners, plain
   leather, two-tone, puffy, chunky and star trainers, canvas and leather
   high-tops, platform clogs, moccasins, mary janes, kitten heels, stilettos,
@@ -5428,11 +5663,13 @@ A chooses, B closes):
   shows them under shorts. They go in the shoe and are seen in sandals and
   low-cut shoes; legwarmers go over the shoe and over tight trousers.
   **Underwear**
-  (20: trunks, boxer briefs, loose boxers, briefs, boyshorts, lace, prints)
-  and **Bra** (12) are always on under the rest, on either body, each with
-  its own colours. They lie
+  (21: trunks, boxer briefs, loose boxers, briefs, boyshorts, lace, prints)
+  and **Bra** (13) are always on under the rest, on either body, each with
+  its own colours. A woman starts in everyday briefs and a T-shirt bra. They lie
   on the body's own skin, so every body slider resizes them. **Bust** goes from nearly flat to
-  very full under a bra, the middle a medium chest. A man's bra can
+  very full, the middle a medium chest. At every size it begins at the same
+  height and grows out and down, and every top follows it: the chest is as
+  high and as big in a shirt as in a bra. A man's bra can
   be None (a bare chest); a woman always has one on. **Outfit as it
   comes** puts everything back. At the page's foot are **Blood, Blood
   colour** and **Blood fade**, as in the Character Creator's Start menu
@@ -5462,6 +5699,15 @@ A chooses, B closes):
   tips, the watch and the jewellery. They are cloth built round the body's own shape, so
   they fit any slider setting; the underwear stays on under them. All of them are in the exported file, each as its own piece
   (see EXPORTS.md).
+- **Gear**: what it carries, on the same rows as the Character Creator's
+  Gear page (section 4): **Right hand** (a sword, a gun, a vape wand, a
+  brush, a stick), **Left arm** (a shield) **or** **Left hand** (anything
+  held in a hand), each with its colours, from the built-ins, your Weapon
+  Creator saves or **From the Asset Locker…**. The thing is made to the
+  size of this body's own hand, the hand closes round it (a fist, a cup or
+  the trigger hand) and stays closed in every move. It is saved with the
+  character. The export writes each thing as a file of its own beside the
+  character's (`<name> - carried rightHand.glb`...).
 - **Save**: **Name**; **Save to Asset Locker** (Presets, with a picture;
   kind `character`, model `realistic`); **Load from Asset Locker** (only
   realistic characters load here: a Character Creator character is refused

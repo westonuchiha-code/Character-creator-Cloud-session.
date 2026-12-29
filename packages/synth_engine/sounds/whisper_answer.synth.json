@@ -1,0 +1,41 @@
+{
+  "format": "synth-sound/1",
+  "name": "Whispered twice",
+  "about": "A soft \"ah\", and a breath that repeats it",
+  "kind": "Voices",
+  "voice": {"volume": -1.9, "unison": 4, "detune": 14, "drift": 0.5, "spread": 0.7},
+  "osc1": {"wave": "saw", "level": 0.55},
+  "filter": {"type": "smooth_band", "cutoff": 750, "resonance": 0.55, "keys": 0},
+  "filter2": {"type": "smooth_band", "route": "beside", "cutoff": 1250, "resonance": 0.6, "keys": 0},
+  "amp": {"attack": 0.15, "decay": 0.8, "sustain": 0.8, "release": 0.4},
+  "lfo1": {"rate": 5, "pitch": 0.1, "fade": 0.5},
+  "room": {"mix": 0.4, "time": 3.5},
+  "links": [
+    {"from": "finger", "to": "filter.cutoff", "by": 0.18},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "room.mix", "by": 0.4}
+  ],
+  "layers": [
+    {
+      "name": "Breath",
+      "voice": {"volume": -5, "notes": 6, "delay": 0.6},
+      "osc1": {"level": 0},
+      "mix": {"noise": 1, "colour": 0.8},
+      "filter": {"type": "smooth_band", "cutoff": 800, "resonance": 0.6, "keys": 0},
+      "filter2": {"type": "smooth_band", "route": "beside", "cutoff": 1300, "resonance": 0.6, "keys": 0},
+      "amp": {"attack": 0.2, "decay": 0.6, "sustain": 0.3, "release": 0.6},
+      "room": {"mix": 0.5, "time": 4},
+      "links": [{"from": "padx", "to": "filter.cutoff", "by": 0.22}, {"from": "pady", "to": "room.mix", "by": 0.4}]
+    }
+  ],
+  "play": [
+    {"note": "C3", "at": 0, "for": 2, "velocity": 0.7},
+    {"note": "G3", "at": 0.02, "for": 2, "velocity": 0.7},
+    {"note": "C4", "at": 0.04, "for": 2, "velocity": 0.7},
+    {"note": "E4", "at": 0.06, "for": 2, "velocity": 0.7},
+    {"note": "F3", "at": 2.1, "for": 2, "velocity": 0.7},
+    {"note": "A3", "at": 2.12, "for": 2, "velocity": 0.7},
+    {"note": "C4", "at": 2.14, "for": 2, "velocity": 0.7},
+    {"note": "F4", "at": 2.16, "for": 2, "velocity": 0.7}
+  ]
+}

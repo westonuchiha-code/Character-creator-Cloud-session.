@@ -1,0 +1,29 @@
+{
+  "format": "synth-sound/1",
+  "name": "Glass bell",
+  "about": "A clear strike that rings out long, with partials between the notes",
+  "kind": "Bells",
+  "voice": {"volume": 3, "drift": 0.1, "velocity": 0.5, "notes": 12},
+  "osc1": {"level": 0},
+  "fm": {"level": 0.85, "wiring": "three_pairs", "keys": 0.2},
+  "op1": {"level": 0.9, "ratio": 1, "decay": 7, "sustain": 0, "release": 3.5},
+  "op2": {"level": 0.36, "ratio": 3, "fine": 0.5, "velocity": 0.5, "decay": 5, "sustain": 0, "release": 3},
+  "op3": {"level": 0.5, "ratio": 2, "fine": 0.76, "decay": 3.2, "sustain": 0, "release": 2},
+  "op4": {"level": 0.3, "ratio": 5, "fine": 0.4, "velocity": 0.6, "decay": 1.2, "sustain": 0, "release": 1},
+  "op5": {"level": 0.28, "ratio": 1, "cents": 5, "decay": 9, "sustain": 0, "release": 4},
+  "op6": {"level": 0.25, "ratio": 8, "fine": 0.2, "velocity": 0.6, "decay": 0.5, "sustain": 0, "release": 0.4},
+  "filter": {"type": "smooth_low", "cutoff": 14000, "resonance": 0},
+  "amp": {"attack": 0.001, "decay": 12, "sustain": 0, "release": 3.5},
+  "echo": {"mix": 0.16, "time": 0.42, "feedback": 0.35, "dark": 0.4},
+  "room": {"mix": 0.32, "time": 3.8, "size": 0.75, "dark": 0.3},
+  "links": [
+    {"from": "padx", "to": "fm.depth", "by": 0.3},
+    {"from": "pady", "to": "room.mix", "by": 0.4}
+  ],
+  "play": [
+    {"note": "E5", "at": 0, "for": 0.3, "velocity": 0.9},
+    {"note": "B4", "at": 0.7, "for": 0.3, "velocity": 0.7},
+    {"note": "F#5", "at": 1.4, "for": 0.3, "velocity": 0.8},
+    {"note": "E4", "at": 2.1, "for": 0.5, "velocity": 1}
+  ]
+}

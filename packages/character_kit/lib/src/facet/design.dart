@@ -18,6 +18,7 @@ import 'spec.dart';
 import 'weapons.dart';
 import 'wardrobe/fabric.dart';
 import 'wardrobe/legwear.dart' show bareLegR;
+import 'wardrobe/socks.dart' show snugAtSock;
 import 'wardrobe/print_panel.dart';
 
 /// Sliders on a body type (1: as measured). [height] scales the whole
@@ -1775,6 +1776,7 @@ class CharacterDesign {
       bareShin: leg.every(
         (r) => r.t < 1.4 || r.rx <= bareLegR(form, r.t) * 1.001,
       ),
+      snugShin: snugAtSock(leg, form),
     );
     return proportions.isIdentity && tweaks.isIdentity
         ? spec
@@ -2148,6 +2150,7 @@ FacetSpec _proportioned(FacetSpec s, Proportions p, BodyTweaks t) {
     headZ: s.headZ * k,
     stance: s.stance * k,
     bareShin: s.bareShin,
+    snugShin: s.snugShin,
   );
 }
 

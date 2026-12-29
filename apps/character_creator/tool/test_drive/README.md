@@ -19,6 +19,18 @@ is in the app. Run in `apps/character_creator`, with one `OUT` folder:
 Exporting twice into one `OUT` writes `Drive 2` beside the first pack;
 `pack_at.txt` names the newest, and steps 2 and 3 read that one.
 
+## The two demos' packs
+
+`demo_packs_test.dart` writes a JRPG's pack (three anime people, an old
+one and a child among them, a non-anime one, gear, items, a dog, the scrap
+ape, a town, a battle place, a dungeon, every effect, menus, fonts), a
+racing game's (a plain, an armed and a wrecked car, a driver, a track, a
+street, the HUD) and a fight's sounds, with the seconds and bytes of every
+file in `<dir>/<pack>.times.json` (about 6 minutes).
+`demo_packs_read_test.dart`, with the same `OUT`, opens every file and
+checks them against `pack.json`. `character_time_test.dart` says where a
+character's export time goes.
+
 ## The racing game
 
 The same for a racing game, with an `OUT` folder of its own:

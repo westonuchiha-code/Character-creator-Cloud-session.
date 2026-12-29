@@ -1,0 +1,37 @@
+{
+  "format": "synth-sound/1",
+  "name": "Two towers",
+  "about": "One bell calls, another answers from across town",
+  "kind": "Bells",
+  "voice": {"volume": 8.0},
+  "osc1": {"level": 0},
+  "fm": {"level": 0.85, "wiring": "three_pairs"},
+  "op1": {"level": 1, "ratio": 1, "decay": 3.2, "sustain": 0, "release": 2.4},
+  "op2": {"level": 0.45, "ratio": 3, "fine": 0.4, "decay": 1.6, "sustain": 0},
+  "op3": {"level": 0.5, "ratio": 2, "fine": 0.4, "decay": 2.2, "sustain": 0, "release": 1.8},
+  "amp": {"attack": 0.001, "decay": 4, "sustain": 0, "release": 2.6},
+  "room": {"mix": 0.4, "time": 4, "size": 1},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "room.mix", "by": 0.4}
+  ],
+  "layers": [
+    {
+      "name": "Across town",
+      "voice": {"volume": 3, "notes": 6, "delay": 0.8},
+      "osc1": {"level": 0},
+      "fm": {"level": 0.8, "semis": -5},
+      "op1": {"level": 1, "decay": 3, "sustain": 0, "release": 2.4},
+      "op2": {"level": 0.4, "ratio": 3, "fine": 0.4, "decay": 1.5, "sustain": 0},
+      "filter": {"type": "smooth_low", "cutoff": 1500},
+      "amp": {"attack": 0.01, "decay": 4, "sustain": 0, "release": 2.6},
+      "room": {"mix": 0.8, "time": 6, "size": 1},
+      "links": [{"from": "padx", "to": "filter.cutoff", "by": 0.22}, {"from": "pady", "to": "room.mix", "by": 0.4}]
+    }
+  ],
+  "play": [
+    {"note": "C4", "at": 0, "for": 0.4, "velocity": 1},
+    {"note": "G4", "at": 1.6, "for": 0.4, "velocity": 0.8},
+    {"note": "E4", "at": 3.2, "for": 0.4, "velocity": 0.9}
+  ]
+}

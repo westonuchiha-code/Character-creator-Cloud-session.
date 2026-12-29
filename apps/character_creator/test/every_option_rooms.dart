@@ -824,7 +824,7 @@ List<RoomAt> thingBases() {
 final drivenByGame = [
   'shWindmill',
   for (final t in roomObjects)
-    if (t.id.startsWith('dw')) t.id,
+    if (t.id.startsWith('dw') && t.tags.states.isNotEmpty) t.id,
 ];
 
 /// Things that open and close with nothing on them that moves.

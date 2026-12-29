@@ -32,7 +32,14 @@ enum WeaponSlot {
   stickHandle('Handle', WeaponKind.stick),
   shaft('Shaft', WeaponKind.stick),
   stickTip('Foot', WeaponKind.stick),
-  stickCharm('Charm', WeaponKind.stick);
+  stickCharm('Charm', WeaponKind.stick),
+  gunBody('Body', WeaponKind.gun),
+  barrel('Barrel', WeaponKind.gun),
+  gunGrip('Grip', WeaponKind.gun),
+  magazine('Magazine', WeaponKind.gun),
+  stock('Stock', WeaponKind.gun),
+  sights('Sights', WeaponKind.gun),
+  gunExtra('Extra', WeaponKind.gun);
 
   const WeaponSlot(this.label, this.kind);
   final String label;
@@ -238,6 +245,13 @@ final Map<WeaponSlot, List<WeaponPart>> _partLists = {
   WeaponSlot.shaft: _stickShafts,
   WeaponSlot.stickTip: _stickTips,
   WeaponSlot.stickCharm: _stickCharms,
+  WeaponSlot.gunBody: _gunBodies,
+  WeaponSlot.barrel: _gunBarrels,
+  WeaponSlot.gunGrip: _gunGrips,
+  WeaponSlot.magazine: _gunMagazines,
+  WeaponSlot.stock: _gunStocks,
+  WeaponSlot.sights: _gunSights,
+  WeaponSlot.gunExtra: _gunExtras,
 };
 
 /// Every part for [slot], in order.
@@ -459,6 +473,7 @@ const _presets = <String, _Preset>{
   ..._vapePresets,
   ..._brushPresets,
   ..._stickPresets,
+  ..._gunPresets,
 };
 
 // ---- reading a part's options while it is built

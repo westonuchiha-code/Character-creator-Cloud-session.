@@ -488,6 +488,9 @@ void _stamp(_Grid grid, VfxEffect fx, FxParticle p, VoxelLift lift) {
     case SpriteShape.flame:
       grid.line(pos - moving * (0.6 * r), pos, r * 0.3, r * 0.55);
       grid.line(pos, pos + moving * (1.3 * r), r * 0.55, 0);
+    case SpriteShape.drop:
+      grid.line(pos - moving * (1.9 * r), pos, 0, r * 0.75);
+      grid.line(pos, pos + moving * (0.4 * r), r * 0.75, r * 0.5);
     case SpriteShape.shard:
       grid.line(
         pos - moving * (0.55 * r),

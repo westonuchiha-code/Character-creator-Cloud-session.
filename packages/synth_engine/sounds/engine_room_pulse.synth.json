@@ -1,0 +1,29 @@
+{
+  "format": "synth-sound/1",
+  "name": "Engine room pulse",
+  "about": "Heavy machinery in time",
+  "kind": "Patterns",
+  "voice": {"volume": 0.5, "unison": 2, "detune": 10},
+  "osc1": {"wave": "saw", "level": 0.5, "semis": -12},
+  "osc2": {"wave": "pulse", "level": 0.4, "width": 0.2, "semis": -12},
+  "mix": {"noise": 0.15, "colour": 0.5},
+  "filter": {"cutoff": 380, "resonance": 0.3, "envelope": 2.4, "drive": 0.7},
+  "filter2": {"type": "smooth_band", "route": "beside", "cutoff": 1600, "resonance": 0.6, "keys": 0, "mix": 0.5},
+  "fenv": {"attack": 0.001, "decay": 0.08, "sustain": 0.05},
+  "amp": {"attack": 0.002, "decay": 0.15, "sustain": 0.25, "release": 0.06},
+  "tempo": {"bpm": 112},
+  "arp": {"mode": "together", "length": "1/16", "gate": 0.6},
+  "seq": {"touch": [1, 0, 0.5, 0, 1, 0.6, 0, 0.7, 1, 0, 0.5, 0.5, 1, 0, 0.9, 0]},
+  "dirt": {"drive": 8, "tone": 3500},
+  "room": {"mix": 0.12},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "echo.mix", "by": 0.35}
+  ],
+  "play": [
+    {"note": "A2", "at": 0, "for": 4, "velocity": 0.85},
+    {"note": "C3", "at": 0, "for": 4, "velocity": 0.85},
+    {"note": "E3", "at": 0, "for": 4, "velocity": 0.85},
+    {"note": "G3", "at": 0, "for": 4, "velocity": 0.85}
+  ]
+}

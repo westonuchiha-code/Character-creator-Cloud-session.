@@ -446,16 +446,25 @@ class PhaserFx extends Effect {
   final _y1 = List.generate(2, (_) => Float64List(_stages));
   final _fb = [0.0, 0.0];
   double _phase = 0;
+  double? _mixNow; // moves to a new mix over one block (no clicks)
+
+  @override
+  void set(EffectSpec s) {
+    super.set(s);
+    _mixNow ??= s['mix'];
+  }
 
   @override
   void process(Float32List buf, int frames) {
     final inc = spec['rate'] / sr;
     final depth = spec['depth'];
     final fb = spec['feedback'];
-    final mix = spec['mix'];
+    var mix = _mixNow ?? spec['mix'];
+    final move = (spec['mix'] - mix) / frames;
     final coeff = [0.0, 0.0];
     for (var f = 0; f < frames; f++) {
       _phase = (_phase + inc) % 1;
+      mix += move;
       if (f % 16 == 0) {
         for (var c = 0; c < 2; c++) {
           final lfo = 0.5 + 0.5 * math.sin(2 * math.pi * (_phase + c * 0.25));
@@ -480,6 +489,7 @@ class PhaserFx extends Effect {
         buf[i] = x * (1 - mix * 0.5) + y * mix * 0.7;
       }
     }
+    _mixNow = spec['mix'];
   }
 }
 
@@ -528,18 +538,27 @@ class EchoFx extends Effect {
   final List<_Delay> _d;
   final _lp = [0.0, 0.0];
   double? _time; // samples, glides to the target (no clicks)
+  double? _mixNow; // moves to a new mix over one block (no clicks)
+
+  @override
+  void set(EffectSpec s) {
+    super.set(s);
+    _mixNow ??= s['mix'];
+  }
 
   @override
   void process(Float32List buf, int frames) {
     final target = spec['time'] / 1000 * sr;
     final fb = spec['feedback'];
-    final mix = spec['mix'];
+    var mix = _mixNow ?? spec['mix'];
+    final move = (spec['mix'] - mix) / frames;
     final pingPong = spec['pingpong'] >= 0.5;
     final damp = 1 - spec['damp'] * 0.85; // one-pole coefficient
     var t = _time ?? target;
     final glide = 1 - math.exp(-1 / (0.05 * sr));
     for (var f = 0; f < frames; f++) {
       t += (target - t) * glide;
+      mix += move;
       final wl = _d[0].read(t), wr = _d[1].read(t);
       _lp[0] += (wl - _lp[0]) * damp;
       _lp[1] += (wr - _lp[1]) * damp;
@@ -555,6 +574,7 @@ class EchoFx extends Effect {
       buf[f * 2 + 1] = r + wr * mix;
     }
     _time = t;
+    _mixNow = spec['mix'];
   }
 }
 

@@ -1,0 +1,33 @@
+{
+  "format": "synth-sound/1",
+  "name": "Whispers",
+  "about": "Breath without voices: they talk about you",
+  "kind": "Voices",
+  "voice": {"volume": 12.0, "unison": 1, "drift": 0.9},
+  "osc1": {"wave": "saw", "level": 0.05},
+  "mix": {"noise": 0.9, "colour": 0.85},
+  "filter": {"type": "smooth_band", "cutoff": 2400, "resonance": 0.02},
+  "amp": {"attack": 0.09, "decay": 0.3, "sustain": 0.8, "release": 0.4},
+  "vowel": {"mix": 0.9, "place": 0.4, "size": 1},
+  "lfo1": {"shape": "wander", "rate": 5, "level": 0.5},
+  "lfo2": {"shape": "steps", "rate": 6},
+  "echo": {"mix": 0.3, "time": 0.23, "feedback": 0.45},
+  "room": {"mix": 0.35, "time": 3},
+  "links": [
+    {"from": "finger", "to": "filter.cutoff", "by": 0.18},
+    {"from": "lfo2", "to": "vowel.place", "by": 0.5},
+    {"from": "chance", "to": "voice.tune", "by": 0.1},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "vowel.place", "by": 0.35}
+  ],
+  "play": [
+    {"note": "C3", "at": 0, "for": 2, "velocity": 0.7},
+    {"note": "G3", "at": 0.02, "for": 2, "velocity": 0.7},
+    {"note": "C4", "at": 0.04, "for": 2, "velocity": 0.7},
+    {"note": "E4", "at": 0.06, "for": 2, "velocity": 0.7},
+    {"note": "F3", "at": 2.1, "for": 2, "velocity": 0.7},
+    {"note": "A3", "at": 2.12, "for": 2, "velocity": 0.7},
+    {"note": "C4", "at": 2.14, "for": 2, "velocity": 0.7},
+    {"note": "F4", "at": 2.16, "for": 2, "velocity": 0.7}
+  ]
+}

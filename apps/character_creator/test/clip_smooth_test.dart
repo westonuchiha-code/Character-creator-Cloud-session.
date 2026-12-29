@@ -5,9 +5,10 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:character_creator/src/glb_moves.dart';
+import 'package:character_creator/src/moves/gear_moves.dart'
+    show gearBigness, gearMove;
 import 'package:character_creator/src/moves/moves.dart'
     show Move, moveById, restPose;
-import 'package:character_creator/src/moves/gear_moves.dart' show gearMove;
 import 'package:character_creator/src/moves/rig.dart';
 import 'package:character_creator/src/moves/steady_arms.dart' show handJumps;
 import 'package:character_creator/src/realistic_moves.dart';
@@ -236,6 +237,91 @@ void main() {
     });
   }
 
+  // (A wand in the hand used to throw Confused's arm 100 to 120 degrees
+  // round in one frame, at 2.03 s, on every body: a turn at a quarter turn
+  // read back wrong, `turns.dart`.)
+  test('Confused with a wand in the hand turns the arm no more than without, '
+      'in the .glb', () async {
+    double most(Channel c) => [
+      for (var i = 1; i < c.values.length ~/ 4; i++) _turn(c.values, i - 1, i),
+    ].reduce(math.max);
+    for (final (name, design) in equipBases) {
+      final spec = design.toSpec();
+      final model = FacetModel.holding(
+        spec,
+        FacetLook.ps1,
+        right: true,
+        left: false,
+      );
+      Future<Map<String, double>> turns(WeaponDesign? wand) async {
+        final rig = facetRig(model, skinned: true);
+        var big = 0.0;
+        if (wand != null) {
+          final made = buildWeaponModel(wand)!;
+          big = gearBigness(made);
+          rig.joints['handR']!.add(
+            Node(name: 'weapon ${made.type.id}', mesh: made.mesh)
+              ..position = swordGripOffset(spec)
+              ..rotation = Quaternion.axisAngle(Vector3(1, 0, 0), swordSeat)
+              ..scale = Vector3.all(weaponScale(spec)),
+          );
+        }
+        final file = await loadGltfModel(
+          exportFacetGlb(
+            model,
+            clips: [
+              bakeGlbClip(
+                'confused',
+                rig,
+                sword: true,
+                loadout: Loadout.vape,
+                bigRight: big,
+              ),
+            ],
+            faces: false,
+          ),
+          name: 'file',
+        );
+        return {
+          for (final c in file.animations.values.single.channels)
+            if (c.path == AnimPath.rotation &&
+                const {
+                  'upperArmR',
+                  'lowerArmR',
+                  'handR',
+                }.contains(c.target.name))
+              c.target.name: most(c),
+        };
+      }
+
+      final bare = await turns(null);
+      expect(bare, contains('upperArmR'));
+      for (final (what, wand) in [
+        ('slim stick', const WeaponDesign('carbonStick')),
+        ('skull box', const WeaponDesign('skullBox')),
+        (
+          'big skull box',
+          const WeaponDesign('skullBox', '', '', {}, {'body.size': 1.6}),
+        ),
+        (
+          'largest axe wand',
+          const WeaponDesign('axeWand', '', '', {}, {
+            'body.size': 2.2,
+            'body.length': 1.4,
+          }),
+        ),
+      ]) {
+        final held = await turns(wand);
+        for (final MapEntry(:key, :value) in held.entries) {
+          expect(
+            value,
+            lessThan((bare[key] ?? 0) + 6),
+            reason: '$name, $what: $key',
+          );
+        }
+      }
+    }
+  });
   test(
     'a written .glb carries the arms steadied, and says where one is not',
     () async {

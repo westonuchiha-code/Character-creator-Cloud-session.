@@ -6,6 +6,7 @@ import 'dart:typed_data';
 
 import 'package:app_shell/app_shell.dart' show runInBackground;
 import 'package:character_kit/facet.dart';
+import 'package:character_kit/realistic.dart' show RealisticDesign;
 import 'package:vfx_kit/vfx_kit.dart' hide BlendMode, Key;
 
 import 'package:item_kit/item_kit.dart' show ItemModel;
@@ -18,6 +19,8 @@ import '../library.dart' show characterFromBytes;
 import '../monsters/monster_controller.dart' show monsterFromBytes;
 import '../monsters/monster_pictures.dart' show monsterPictures;
 import '../portraits.dart';
+import '../realistic/realistic_home.dart'
+    show isRealisticBytes, realisticFromBytes;
 import '../render.dart' show buildModelJob, facetPropsJob, gearGlbJob;
 import '../graphics_safety.dart';
 import '../weapons/weapon_controller.dart' show weaponBytes, weaponFromBytes;
@@ -44,29 +47,46 @@ List<PackCompanion> characterCompanions(Uint8List design, int look) {
   return [
     for (final (suffix, bytes) in facetPropsJob((d.toJson(), false)))
       (suffix: suffix, role: 'prop', slot: null, bytes: bytes),
-    for (final (slot, w) in [
-      ('rightHand', d.rightHand),
-      ('leftArm', d.leftArm),
-      ('leftHand', d.leftHand),
-    ])
-      if (w != null)
-        if (gearGlbJob((w.toJson(), look)) case final bytes?)
-          (
-            suffix: ' - carried $slot.glb',
-            role: 'weapon',
-            slot: slot,
-            bytes: bytes,
-          ),
+    ..._carried(look, d.rightHand, d.leftArm, d.leftHand),
   ];
 }
+
+/// What a non-anime character carries, each as its own .glb, as its own
+/// Save page writes them (its clips show no held props).
+List<PackCompanion> realisticCompanions(RealisticDesign d, int look) =>
+    _carried(look, d.rightHand, d.leftArm, d.leftHand);
+
+List<PackCompanion> _carried(
+  int look,
+  WeaponDesign? rightHand,
+  WeaponDesign? leftArm,
+  WeaponDesign? leftHand,
+) => [
+  for (final (slot, w) in [
+    ('rightHand', rightHand),
+    ('leftArm', leftArm),
+    ('leftHand', leftHand),
+  ])
+    if (w != null)
+      if (gearGlbJob((w.toJson(), look)) case final bytes?)
+        (
+          suffix: ' - carried $slot.glb',
+          role: 'weapon',
+          slot: slot,
+          bytes: bytes,
+        ),
+];
 
 /// An effect's files: its flipbook sheet and its description (the same
 /// as the Effects page writes, as authored: EXPORTS.md, "Effects"), and
 /// the rigs that use it ([rigs]: file name, `<rig>.racingrig.json` or
 /// `<rig>.firerig.json`, to its bytes and the effects it draws).
+/// [editable]: an emote's Pixel Forge sprite and palette, by what the
+/// pack's list calls them.
 typedef PackEffect = ({
   Uint8List png,
   Uint8List json,
+  Map<String, ({String file, Uint8List bytes})> editable,
   Map<String, ({Uint8List bytes, List<String> effects})> rigs,
 });
 
@@ -85,6 +105,7 @@ PackEffect packEffectJob(String name) {
     return (
       png: encodePng(exportSheet(fx)),
       json: utf8.encode(enc.convert(sidecar(fx))),
+      editable: const {},
       rigs: const {},
     );
   }
@@ -93,6 +114,7 @@ PackEffect packEffectJob(String name) {
     return (
       png: encodePng(exportSheet(fx)),
       json: utf8.encode(enc.convert(sidecar(fx))),
+      editable: const {},
       rigs: {
         for (final r in racingRigsOf(fx.name))
           '${r.name}.racingrig.json': (
@@ -107,10 +129,15 @@ PackEffect packEffectJob(String name) {
       },
     );
   }
-  final s = emoteSprite(name.substring(6));
+  final files = emoteFiles(name.substring(6));
+  final sprite = '$name.pixelforge.json';
   return (
-    png: encodePng(emoteSheet(s)),
-    json: utf8.encode(enc.convert(emoteSidecar(name.substring(6), s))),
+    png: files['$name.png']!,
+    json: files['$name.vfx.json']!,
+    editable: {
+      'pixelforge': (file: sprite, bytes: files[sprite]!),
+      'palette': (file: emotePaletteFile, bytes: files[emotePaletteFile]!),
+    },
     rigs: const {},
   );
 }
@@ -186,12 +213,19 @@ Future<Uint8List?> packIconOf(
 /// (`rightHand`, `leftArm`, `leftHand`), each as the Weapon Creator
 /// saves it (for its icon: [packIconOf]).
 Map<String, Uint8List> carriedWeaponDesigns(Uint8List design) {
-  final d = characterFromBytes(design);
+  final WeaponDesign? right, arm, left;
+  if (isRealisticBytes(design)) {
+    final d = realisticFromBytes(design);
+    (right, arm, left) = (d.rightHand, d.leftArm, d.leftHand);
+  } else {
+    final d = characterFromBytes(design);
+    (right, arm, left) = (d.rightHand, d.leftArm, d.leftHand);
+  }
   return {
     for (final (slot, w) in [
-      ('rightHand', d.rightHand),
-      ('leftArm', d.leftArm),
-      ('leftHand', d.leftHand),
+      ('rightHand', right),
+      ('leftArm', arm),
+      ('leftHand', left),
     ])
       if (w != null) slot: Uint8List.fromList(weaponBytes(w)),
   };

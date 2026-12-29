@@ -1,0 +1,18 @@
+{
+  "format": "synth-sound/1",
+  "name": "Beside the bed",
+  "about": "A soft machine beep, steady and patient",
+  "kind": "Machines",
+  "voice": {"volume": 2.3, "notes": 1, "drift": 0},
+  "osc1": {"wave": "sine", "level": 0.7},
+  "osc2": {"wave": "triangle", "level": 0.2, "semis": 12},
+  "filter": {"type": "smooth_low", "cutoff": 5000},
+  "amp": {"attack": 0.004, "hold": 0.09, "decay": 0.75, "sustain": 0, "loop": "on", "release": 0.05},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
+  "play": [
+    {"note": "A4", "at": 0, "for": 4, "velocity": 1}
+  ]
+}

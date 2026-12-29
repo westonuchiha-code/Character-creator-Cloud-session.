@@ -12,8 +12,9 @@ part of 'weapons.dart';
 enum WeaponChannel { main, second, metal, wrap, gem }
 
 /// The page slots a weapon's own colours are drawn in, and how many
-/// different ones a weapon can have.
-const _customBase = 32, _customCount = 8;
+/// different ones the page has room for: more than any weapon has zones
+/// drawn (weapon_zones_test.dart), so none is ever lost.
+const _customBase = 32, _customCount = 22;
 
 /// The key of a part in the builder's zones: a slot's name, an extra's
 /// "extras:id".
@@ -162,6 +163,13 @@ List<(WeaponChannel, WeaponOption)> weaponMaterialOptions(WeaponPart p) {
     WeaponSlot.shaft ||
     WeaponSlot.stickTip ||
     WeaponSlot.stickCharm => _stickOwn(p),
+    WeaponSlot.gunBody ||
+    WeaponSlot.barrel ||
+    WeaponSlot.gunGrip ||
+    WeaponSlot.magazine ||
+    WeaponSlot.stock ||
+    WeaponSlot.sights ||
+    WeaponSlot.gunExtra => _gunOwn(p),
   };
   final ownId = make is _ExtraDef ? make.material : 'material';
   final out = <(WeaponChannel, WeaponOption)>[];
@@ -213,6 +221,12 @@ _ZoneBuild _zoneBuild(WeaponDesign d, WeaponColors c) {
   }
   // (In a steady order: the same colours, the same slots.)
   colours.sort((a, b) => a.$1.toString().compareTo(b.$1.toString()));
+  // (Colours kept for zones the parts worn now are not drawn in take no
+  // room from those that show.)
+  if ({for (final (_, colour) in colours) colour}.length > _customCount) {
+    final drawn = weaponZones(d).toSet();
+    colours.removeWhere((z) => !drawn.contains(z.$1));
+  }
   for (final (z, colour) in colours) {
     var at = out.custom.indexOf(colour);
     if (at < 0) {
@@ -284,11 +298,16 @@ List<WeaponZone> weaponZones(WeaponDesign d) {
   ].join('|');
   final hit = _zonesCache[key];
   if (hit != null) return hit;
+  // (Built without its zones' own colours: they change no zone.)
+  final bare = WeaponDesign(n.type, n.colourway, n.name, n.parts, {
+    for (final e in n.options.entries)
+      if (_zoneOf(e.key) == null) e.key: e.value,
+  });
   final b = _Builder()
-    ..design = n
+    ..design = bare
     ..used = {};
   final colors = t.colourway(n.colourway);
-  final (paint, _, _) = _buildKind(t.kind, b, n, colors);
+  final (paint, _, _) = _buildKind(t.kind, b, bare, colors);
   final used = b.used!;
   if (paint != null) {
     used.putIfAbsent(_paintKey(t.kind), () => {}).addAll(_paintChannels(paint));

@@ -7,7 +7,14 @@ import 'dart:ui' as ui;
 
 import 'package:engine3d/engine3d.dart';
 import 'package:room_kit/room_kit.dart'
-    show RoomTexture, roomTextureImage, roomTextures;
+    show
+        RoomTexture,
+        goodsColour,
+        groundShade,
+        realisticPage,
+        roomTextureImage,
+        roomTextures,
+        softLight;
 
 import 'bodies/body.dart';
 import 'design.dart';
@@ -1021,15 +1028,22 @@ const carFilm = Clear(tint: 0.9, cover: 0.04, edge: 0.4, shine: 0.45);
 /// (baked into its colours) unless [lit] asks for the scene's. Each
 /// moving part is its own node (named as its mount: 'door.right',
 /// 'bonnet'...) with its pieces under it.
-Future<Car> instantiateCar(CarModel model, {bool lit = false}) async {
+/// [realistic]: in the realistic look a room it stands in has (room_kit's
+/// RoomStyle): its paint and pictures calmer, its light smooth.
+Future<Car> instantiateCar(
+  CarModel model, {
+  bool lit = false,
+  bool realistic = false,
+}) async {
+  Uint32List drawn(Uint32List page) => realistic ? realisticPage(page) : page;
   final page = model.page == null
       ? null
-      : await imageFromArgb(model.page!, model.pageSize, model.pageSize);
+      : await imageFromArgb(drawn(model.page!), model.pageSize, model.pageSize);
   final surface = Surface(texture: page, lit: lit, name: 'car');
   final cabinPage = model.cabinPage == null
       ? null
       : await imageFromArgb(
-          model.cabinPage!,
+          drawn(model.cabinPage!),
           model.cabinPageSize,
           model.cabinPageSize,
         );
@@ -1038,7 +1052,7 @@ Future<Car> instantiateCar(CarModel model, {bool lit = false}) async {
   final bayPicture = model.bayPicture == null
       ? null
       : await imageFromArgb(
-          model.bayPicture!,
+          drawn(model.bayPicture!),
           model.bayPictureSize,
           model.bayPictureSize,
         );
@@ -1046,11 +1060,15 @@ Future<Car> instantiateCar(CarModel model, {bool lit = false}) async {
   // The lamps lit: their pages made once, now, beside the others.
   final litPage = model.litPage == null
       ? null
-      : await imageFromArgb(model.litPage!, model.pageSize, model.pageSize);
+      : await imageFromArgb(
+          drawn(model.litPage!),
+          model.pageSize,
+          model.pageSize,
+        );
   final litCabinPage = model.litCabinPage == null
       ? null
       : await imageFromArgb(
-          model.litCabinPage!,
+          drawn(model.litCabinPage!),
           model.cabinPageSize,
           model.cabinPageSize,
         );
@@ -1091,7 +1109,11 @@ Future<Car> instantiateCar(CarModel model, {bool lit = false}) async {
   final damageImages = <ui.Image>[];
   final damaged = <int, Surface>{};
   for (final e in model.damagePages.entries) {
-    final img = await imageFromArgb(e.value, model.pageSize, model.pageSize);
+    final img = await imageFromArgb(
+      drawn(e.value),
+      model.pageSize,
+      model.pageSize,
+    );
     damageImages.add(img);
     damaged[e.key] = Surface(texture: img, lit: lit, name: 'car damage');
   }
@@ -1099,7 +1121,7 @@ Future<Car> instantiateCar(CarModel model, {bool lit = false}) async {
   Surface? worn;
   if (model.wearPage case final w?) {
     final img = await imageFromArgb(
-      w,
+      drawn(w),
       model.cabinPageSize,
       model.cabinPageSize,
     );
@@ -1113,7 +1135,9 @@ Future<Car> instantiateCar(CarModel model, {bool lit = false}) async {
   final rooms = <String, Surface>{};
   Surface roomSurface(String m) => rooms[m] ??= () {
     final at = m.indexOf(':');
-    final img = at < 0 ? null : roomTextureImage(m.substring(at + 1));
+    final img = at < 0
+        ? null
+        : roomTextureImage('${realistic ? 'rp_' : ''}${m.substring(at + 1)}');
     return Surface(
       texture: img,
       lit: !m.startsWith('glow') && lit,
@@ -1153,8 +1177,10 @@ Future<Car> instantiateCar(CarModel model, {bool lit = false}) async {
     final n = p.name.split('.');
     final id =
         tyrePieceOf(p.name)?.$1 ??
-        // (What stands on a wheel: its calliper.)
-        (n.length == 3 && n[0] == 'caliper' ? '${n[1]}.${n[2]}' : null);
+        // (What stands on a wheel: its calliper, its half of an axle.)
+        (n.length == 3 && (n[0] == 'caliper' || n[0] == 'axle')
+            ? '${n[1]}.${n[2]}'
+            : null);
     return Vector3(0, -(lean.wheel[id] ?? 0), 0);
   }
 
@@ -1180,7 +1206,7 @@ Future<Car> instantiateCar(CarModel model, {bool lit = false}) async {
     final n = (movers[p.mover] ?? root).add(
       Node(
         name: p.name,
-        mesh: p.mesh,
+        mesh: realistic ? realisticCarMesh(p) : p.mesh,
         material: p.room != null
             ? roomSurface(p.room!)
             : p.ground
@@ -1250,5 +1276,22 @@ Future<Car> instantiateCar(CarModel model, {bool lit = false}) async {
     litCabinPage,
     bayPicture,
     damageImages,
+  );
+}
+
+/// Piece [p]'s mesh in the realistic look: its light smooth over its
+/// curves, darker towards the ground, and the colours of what has no picture (a Room Creator
+/// object's piece) as goods are.
+Mesh realisticCarMesh(CarPiece p) {
+  final m = groundShade(softLight(p.mesh), p.position.y, 1.5);
+  final cols = m.colors;
+  if (p.room != 'objects' || cols == null) return m;
+  return Mesh(
+    positions: m.positions,
+    normals: m.normals,
+    uvs: m.uvs,
+    indices: m.indices,
+    colors: Uint32List.fromList([for (final c in cols) goodsColour(c)]),
+    sortOffsets: m.sortOffsets,
   );
 }

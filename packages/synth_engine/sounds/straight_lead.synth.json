@@ -1,0 +1,29 @@
+{
+  "format": "synth-sound/1",
+  "name": "Straight ahead",
+  "about": "A clear square lead that sits on top of anything",
+  "kind": "Lead",
+  "voice": {"volume": -3.9, "notes": 1, "glide": 0.03, "drift": 0.2},
+  "osc1": {"wave": "pulse", "level": 0.7},
+  "osc2": {"wave": "pulse", "level": 0.4, "cents": 9, "width": 0.4},
+  "filter": {"cutoff": 3800, "resonance": 0.2, "drive": 0.25, "envelope": 0.8, "keys": 0.6},
+  "amp": {"attack": 0.004, "decay": 0.4, "sustain": 0.8, "release": 0.12},
+  "lfo1": {"rate": 5.4, "fade": 0.5, "pitch": 0.16},
+  "echo": {"mix": 0.18, "time": 0.28, "feedback": 0.3},
+  "room": {"mix": 0.12},
+  "links": [
+    {"from": "finger", "to": "filter.cutoff", "by": 0.18},
+    {"from": "finger", "to": "lfo1.pitch", "by": 0.015},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "echo.mix", "by": 0.35}
+  ],
+  "play": [
+    {"note": "E4", "at": 0, "for": 0.4, "velocity": 0.8},
+    {"note": "G4", "at": 0.4, "for": 0.2, "velocity": 0.7},
+    {"note": "A4", "at": 0.6, "for": 0.6, "velocity": 0.9},
+    {"note": "C5", "at": 1.25, "for": 0.2, "velocity": 0.7},
+    {"note": "B4", "at": 1.5, "for": 0.4, "velocity": 0.8},
+    {"note": "G4", "at": 2, "for": 0.4, "velocity": 0.7},
+    {"note": "D5", "at": 2.5, "for": 1.5, "velocity": 1}
+  ]
+}

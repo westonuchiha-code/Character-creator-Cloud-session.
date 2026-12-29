@@ -1,0 +1,23 @@
+{
+  "format": "synth-sound/1",
+  "name": "Combo",
+  "about": "Four quick steps up, each one brighter",
+  "kind": "Game effects",
+  "voice": {"volume": 2.8, "notes": 4, "drift": 0},
+  "osc1": {"wave": "pulse", "level": 0.5, "width": 0.3},
+  "osc2": {"wave": "triangle", "level": 0.4, "semis": 12},
+  "filter": {"type": "smooth_low", "cutoff": 2500},
+  "amp": {"attack": 0.001, "hold": 0.03, "decay": 0.14, "sustain": 0, "release": 0.1},
+  "tempo": {"bpm": 180},
+  "arp": {"mode": "together", "length": "1/16", "gate": 0.8},
+  "seq": {"touch": [0.7, 0.8, 0.9, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "shift": [0, 4, 7, 12], "turn": [0, 0.3, 0.6, 1]},
+  "room": {"mix": 0.18, "time": 0.9},
+  "links": [
+    {"from": "steps", "to": "filter.cutoff", "by": 0.2},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
+  "play": [
+    {"note": "C5", "at": 0, "for": 0.7, "velocity": 1}
+  ]
+}

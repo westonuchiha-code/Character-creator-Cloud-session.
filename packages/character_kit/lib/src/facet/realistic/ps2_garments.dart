@@ -23,31 +23,51 @@ typedef _LegRing = void Function(
 typedef _ArmRing = void Function(double t, double ease);
 
 extension _Ps2Garments on Ps2Model {
-  // Rows for her chest between two of a top's own, on the straight line
-  // from one to the other: the top is as it was until a bigger chest is
-  // set, which then has rows enough to be round.
-  void _chestRows(
+  // The rows over her chest in whatever she wears, under the three her arm
+  // leaves the trunk between ([herUpper] is the last of those): at the
+  // bare chest's own heights, its own columns ([Ps2Model._bustDeg]).
+  // [cloth]: the cloth on her ribs, on [ps2ChestOn] already.
+  void _herRows(
     _Row row,
-    (double, V3 Function(double)) over,
-    (double, V3 Function(double)) under,
-    List<double> places,
-  ) {
-    if (!f.female) return;
-    const cols = Ps2Model.trunkCols;
-    final first = corners.length, next = first + places.length * cols;
-    for (final (i, d) in places.indexed) {
+    V3 Function(double) Function(double y) cloth, {
+    bool Function(double y)? keep,
+  }) {
+    final pit = f.shoulderY + top.armRoot(this)[3];
+    for (final (i, d) in _herChest.indexed) {
       final y = f.chestY + d * _size;
-      final k = (y - over.$1) / (under.$1 - over.$1);
-      for (var j = 0; j < cols; j++) {
-        _between.add((
-          id: first + i * cols + j,
-          over: first - cols + j,
-          under: next + j,
-          k: k,
-        ));
-      }
-      row(y, (deg) => _add(_mul(over.$2(deg), 1 - k), _mul(under.$2(deg), k)));
+      if (keep != null && !keep(y)) continue;
+      final at = cloth(y);
+      row(y, (deg) {
+        final p = at(Ps2Model._bustDeg(deg));
+        // (Under the arm its first rows keep under the armhole's edge.)
+        final a = deg > 180 ? 360 - deg : deg.abs();
+        final under = rSmooth(50, 67, a) * rSmooth(130, 113, a);
+        final over = math.max(0.0, y - (pit - 0.007 * (i + 1) * _size));
+        return (p.$1, p.$2 - over * under, p.$3);
+      });
     }
+  }
+
+  static const _herChest = [
+    0.069, 0.049, 0.031, 0.01, -0.012, -0.03, -0.044, //
+  ];
+
+  /// The last row over her chest: where nothing of it has begun.
+  double get herUpper => f.shoulderY - 0.052 * _size;
+
+  // How wide and how deep her ribs and waist are at [y], as her bare trunk
+  // has them (`_waistRound`; the hips are the trousers').
+  ({double w, double zf, double zb, double zm, double sq}) _herBody(double y) {
+    final b = _body(math.max(y, f.crotchY)), up = y - f.hipsY;
+    final k = rSmooth(0.022, 0.045, up) * rSmooth(0.185, 0.15, up);
+    if (k == 0) return b;
+    return (
+      w: b.w * _lerp(1, rTab(Ps2Model._hipIn, up), k),
+      zf: b.zf + 0.007 * k * rBell(up - 0.045, 0.07),
+      zb: b.zb,
+      zm: b.zm,
+      sq: b.sq,
+    );
   }
 
   // ------------------------------------------------ the hoodie
@@ -61,8 +81,9 @@ extension _Ps2Garments on Ps2Model {
     double front(double deg) => math.cos(deg * math.pi / 180);
     final wBox = math.max(_body(hp).w, _body(ch + 0.05).w);
     final zfBox = _body(ch).zf, zbBox = _body(ch).zb;
+    final her = f.female;
     V3 Function(double) cloth(double y, double ease, {double box = 0.3}) {
-      final b = _body(y);
+      final b = her ? _herBody(y) : _body(y);
       // (From the side the cloth hangs off the chest, falls in under it
       // and bags out over its band; without, a board from the collar to
       // the hem.)
@@ -81,6 +102,10 @@ extension _Ps2Garments on Ps2Model {
           2.7,
         );
         final ahead = rSmooth(0, 0.09, p.$3);
+        if (her) {
+          final q = (p.$1, p.$2, p.$3 + ahead * fall);
+          return ps2ChestOn(q, f, drape: top.drape);
+        }
         // (each side of the chest its own, a little flatter between)
         final chest = 0.7 + 0.55 * rBell(p.$1.abs() - 0.085, 0.07);
         return (p.$1, p.$2, p.$3 + ahead * (full * chest + fall));
@@ -161,18 +186,26 @@ extension _Ps2Garments on Ps2Model {
       final p = hood(cloth(sh - 0.028, 0.014, box: 0.1)(deg), deg, 0.08, 44);
       return (p.$1, p.$2 - 0.016 * rSmooth(0.2, 1, front(deg)), p.$3);
     });
-    V3 above(double deg) =>
-        hood(cloth(sh - 0.082, 0.022, box: 0.2)(deg), deg, 0.062, 50);
-    V3 chest(double deg) => hood(cloth(ch - 0.01, 0.026)(deg), deg, 0.02);
-    final below = cloth((ch + sp) / 2, 0.026);
-    row(sh - 0.082, above);
-    _chestRows(row, (sh - 0.082, above), (ch - 0.01, chest), const [0.027]);
-    row(ch - 0.01, chest);
-    _chestRows(row, (ch - 0.01, chest), ((ch + sp) / 2, below), const [
-      -0.036,
-      -0.062,
-    ]);
-    row((ch + sp) / 2, below);
+    if (her) {
+      final lie = [
+        (ch + sp) / 2, 0.0, ch - 0.01, 0.02, sh - 0.082, 0.062, sh, 0.075, //
+      ];
+      V3 Function(double) on(double y) {
+        final k = ((y - ch + 0.01) / 0.068).clamp(0.0, 1.0);
+        final at = cloth(y, 0.026 - 0.004 * k, box: 0.3 - 0.1 * k);
+        return (deg) => hood(at(deg), deg, math.max(0, rTab(lie, y)), 50);
+      }
+
+      row(herUpper, on(herUpper));
+      _herRows(row, on);
+    } else {
+      row(
+        sh - 0.082,
+        (deg) => hood(cloth(sh - 0.082, 0.022, box: 0.2)(deg), deg, 0.062, 50),
+      );
+      row(ch - 0.01, (deg) => hood(cloth(ch - 0.01, 0.026)(deg), deg, 0.02));
+    }
+    row((ch + sp) / 2, cloth((ch + sp) / 2, 0.026));
     row(sp, cloth(sp, 0.024));
     // (It blouses over its ribbed band.)
     final hem = hoodieHem;
@@ -241,21 +274,34 @@ extension _Ps2Garments on Ps2Model {
       (deg) => slope(_skin(deg, nk - 0.006, 0), 0.8),
       weight: (_) => {FJ.chest: 1},
     );
+    // (Her chest is one form of its own on the ribs, `ps2ChestOn`: the
+    // rows here are the ribs alone, flat from the collar bones down to
+    // where it begins.)
+    final own = !f.female;
     // (The three rows an arm leaves the trunk between.)
     row(
       sh + 0.014,
-      (deg) => _skin(deg, sh + 0.014, tank ? 0.002 : 0),
+      (deg) => _skin(deg, sh + 0.014, tank ? 0.002 : 0, breasts: own),
       mark: 'arm',
     );
-    row(sh - 0.018, (deg) => _skin(deg, sh - 0.018, tank ? 0.004 : 0));
-    row(sh - 0.052, (deg) => _skin(deg, sh - 0.052, tank ? 0.005 : 0));
+    row(
+      sh - 0.018,
+      (deg) => _skin(deg, sh - 0.018, tank ? 0.004 : 0, breasts: own),
+    );
+    row(sh - 0.052, (deg) {
+      final p = _skin(deg, sh - 0.052, tank ? 0.005 : 0, breasts: own);
+      return own ? p : ps2ChestOn(p, f, drape: top.drape);
+    });
     // (The cloth over the chest: smoother than the skin under it.)
     V3 Function(double) over(double y, double off) => (deg) {
       var p = (0.0, 0.0, 0.0);
       for (final d in const [-0.024, -0.012, 0.0, 0.012, 0.024]) {
-        p = _add(p, _mul(_skin(deg, y + d, tank ? off : 0.001), 0.2));
+        p = _add(
+          p,
+          _mul(_skin(deg, y + d, tank ? off : 0.001, breasts: own), 0.2),
+        );
       }
-      if (!tank && !f.female) return p;
+      if (!tank || f.female) return p;
       // (Round in front, not a point at its one fullest row.)
       final by =
           rBell(y - ch + 0.012, 0.018) * 0.007 -
@@ -266,14 +312,18 @@ extension _Ps2Garments on Ps2Model {
     if (!tank && f.female) {
       // Her chest with no top on: two round forms, a valley between them
       // and a fold under each, two columns to each one's crown.
-      for (final d in const [0.056, 0.024, -0.008, -0.036, -0.054]) {
-        final y = ch + d * _size;
-        row(y, (deg) {
-          final p = over(y, 0)(Ps2Model._bustDeg(deg));
-          final on = ps2BareBust(p, f);
-          return (p.$1, p.$2, p.$3 + on * ps2BustFull * _size);
-        });
+      for (final d in const [
+        0.026, 0.006, -0.012, -0.03, -0.047, -0.062, -0.074, -0.086, //
+      ]) {
+        final y = ch + (d + ps2BustLift) * _size;
+        row(y, (deg) => ps2ChestOn(over(y, 0)(Ps2Model._bustDeg(deg)), f));
       }
+    } else if (f.female) {
+      // The same chest under the tank's thin cloth.
+      _herRows(row, (y) {
+        final at = over(y, rTab([-0.043, 0.01, 0.069, 0.005], y - ch));
+        return (deg) => ps2ChestOn(at(deg), f, drape: top.drape);
+      });
     } else {
       row(ch + 0.052, over(ch + 0.052, 0.005));
       row(ch + 0.022, over(ch + 0.022, 0.007));
@@ -312,6 +362,8 @@ extension _Ps2Garments on Ps2Model {
     final hp = f.hipsY, sp = f.spineY, cr = f.crotchY;
     // (High-waisted trousers come up over it, the rows above them closer.)
     final rise = bottom.rise, belt = hp - 0.004 + rise;
+    const cloth = LowBottomCut.cloth;
+    if (bottom.close) off = cloth;
     double lift(double y) =>
         belt + (y - hp + 0.004) * (sp + 0.052 - belt) / (sp + 0.056 - hp);
     for (final y in [
@@ -320,8 +372,11 @@ extension _Ps2Garments on Ps2Model {
       sp - 0.022,
       (sp + hp) / 2 - 0.005,
       hp + 0.022,
-    ].map((y) => rise == 0 ? y : lift(y))) {
+    ].map((y) => rise == 0 || bottom.close ? y : lift(y))) {
       if (y > from - 0.012) continue;
+      // (On the body they stay the body's own rows, those under the belt
+      // the trousers'.)
+      if (bottom.close && y < belt + 0.012) continue;
       row(y, (deg) => _waistRound(_seat(_skin(deg, y, 0))));
     }
     if (belt < from - 0.001) {
@@ -342,11 +397,17 @@ extension _Ps2Garments on Ps2Model {
       weight: rise == 0 ? (_) => {FJ.hips: 1} : null,
       mark: 'jeans',
     );
-    if (rise > 0) {
-      row(
+    for (final y in [
+      if (bottom.close) ...[
+        for (final y in [(sp + hp) / 2 - 0.005, hp + 0.022, hp - 0.012])
+          if (y < belt - 0.02) y,
+      ] else if (rise > 0)
         hp - 0.004 + rise * 0.3,
+    ]) {
+      row(
+        y,
         (deg) => _waistRound(
-          _seat(_skin(Ps2Model._seatDeg(deg), hp - 0.004 + rise * 0.3, 0.009)),
+          _seat(_skin(Ps2Model._seatDeg(deg), y, bottom.close ? cloth : 0.009)),
         ),
       );
     }
@@ -374,6 +435,8 @@ extension _Ps2Garments on Ps2Model {
                 y,
                 bottom.bare
                     ? 0.001
+                    : bottom.close
+                    ? 0.001 + cloth
                     : loose
                     ? _lerp(0.012, 0.024, (hp - 0.03 - y) / 0.08)
                     : 0.008,
@@ -386,8 +449,13 @@ extension _Ps2Garments on Ps2Model {
         weight: (p) => _hipWeight(p.$2, p.$1),
       );
     }
-    final skin = bottom.bare ? 0.004 : 0.0;
+    final skin = bottom.bare
+        ? 0.004
+        : bottom.close
+        ? 0.004 - cloth
+        : 0.0;
     final b = _body(cr);
+    final wide = loose && !bottom.close;
     row(
       _crotchY,
       (deg) => thigh(
@@ -396,9 +464,9 @@ extension _Ps2Garments on Ps2Model {
             Ps2Model._ring(
               Ps2Model._seatDeg(deg),
               _crotchY,
-              b.w + (loose ? 0.024 : 0.006) - skin,
-              b.zf + (loose ? 0.022 : 0.004) - skin,
-              b.zb - (loose ? 0.024 : 0.011) + skin,
+              b.w + (wide ? 0.024 : 0.006) - skin,
+              b.zf + (wide ? 0.022 : 0.004) - skin,
+              b.zb - (wide ? 0.024 : 0.011) + skin,
               b.zm,
               2.5,
             ),
@@ -479,15 +547,51 @@ extension _Ps2Garments on Ps2Model {
       0.14 * s,
       0.05 * s,
     ]) {
-      final b = _legBody(math.max(y, 0.085 * s)), a = _slim(math.max(y, kn), 0);
-      final k = rSmooth(kn + 0.04, kn + 0.18 * s, y);
-      ring(y, (
-        front: _lerp(b.front, a.front, k),
-        out: _lerp(b.out, a.out, k),
-        back: _lerp(b.back, a.back, k),
-        inn: _lerp(b.inn, a.inn, k),
-      ));
+      ring(y, _skinLeg(y));
     }
+  }
+
+  // How much of the leg's own shape trousers on the body have at [y]: all
+  // of it at the hips, none from the knee down (slim) or a hand under the
+  // crotch (loose). [end]: where shorts stand open.
+  double _onLeg(double y, [double end = 0]) {
+    final kn = f.kneeY, s = _size, yc = _crotchY;
+    if (loose) return rSmooth(yc - 0.16 * s, yc - 0.01 * s, y);
+    final from = math.max(kn - 0.16 * s, end);
+    return rSmooth(from, math.min(from + 0.19 * s, yc), y);
+  }
+
+  // [r] as trousers on the body are at [y] ([_onLeg]).
+  ({double front, double out, double back, double inn}) _hug(
+    double y,
+    ({double front, double out, double back, double inn}) r, [
+    double end = 0,
+  ]) {
+    final k = _onLeg(y, end), b = _skinLeg(y);
+    const e = LowBottomCut.cloth;
+    return (
+      front: _lerp(r.front, b.front + e, k),
+      out: _lerp(r.out, b.out + e, k),
+      back: _lerp(r.back, b.back + e, k),
+      inn: _lerp(r.inn, b.inn + e, k),
+    );
+  }
+
+  _LegRing _fromHips(_LegRing ring) =>
+      (y, r, {shift = 0, weight, cz, rise = 0}) =>
+          ring(y, _hug(y, r), shift: shift, weight: weight, cz: cz, rise: rise);
+
+  // The bare leg at [y].
+  ({double front, double out, double back, double inn}) _skinLeg(double y) {
+    final kn = f.kneeY, s = _size;
+    final b = _legBody(math.max(y, 0.085 * s)), a = _slim(math.max(y, kn), 0);
+    final k = rSmooth(kn + 0.04, kn + 0.18 * s, y);
+    return (
+      front: _lerp(b.front, a.front, k),
+      out: _lerp(b.out, a.out, k),
+      back: _lerp(b.back, a.back, k),
+      inn: _lerp(b.inn, a.inn, k),
+    );
   }
 
   void _relaxedLegs(_LegRing ring) {
@@ -512,10 +616,10 @@ extension _Ps2Garments on Ps2Model {
   void _flaredLegs(_LegRing ring) {
     final kn = f.kneeY, yc = _crotchY, s = _size;
     // Slim to the knee, flared from it to the ground.
-    final top = yc - 0.06;
-    ring(yc - 0.026, _slim(yc - 0.026, 0.0065));
-    ring(top, _slim(top, 0.007));
-    ring((top + kn) / 2 + 0.03, _slim((top + kn) / 2 + 0.03, 0.007));
+    // (The bare leg's own rows.)
+    for (final y in [yc - 0.05 * s, yc - 0.12 * s, (yc - 0.05 * s + kn) / 2]) {
+      ring(y, _slim(y, 0.007));
+    }
     // (Above, at and under the knee: three to go round its bend.)
     ring(kn + 0.055, _slim(kn + 0.055, 0.007));
     ring(kn, _slim(kn, 0.0085));
@@ -580,10 +684,11 @@ extension _Ps2Garments on Ps2Model {
 
     // Jersey: it hangs from the shoulders and the chest, nearly straight
     // to the hem, a little in at the waist.
+    final her = f.female;
     V3 Function(double) cloth(double y, double ease, {double box = 0.6}) {
-      final b = _body(math.max(y, f.crotchY));
+      final b = her ? _herBody(y) : _body(math.max(y, f.crotchY));
       final hang = _lerp(b.zf, math.max(b.zf, zfBox), box);
-      final full = (f.female ? 0.016 : 0.009) * rBell(y - ch - 0.002, 0.06);
+      final full = 0.009 * rBell(y - ch - 0.002, 0.06);
       final fall = f.female
           ? 0.004 * rBell(y - _teeHem - 0.1, 0.08)
           : 0.004 * rBell(y - _teeHem - 0.08, 0.07);
@@ -598,6 +703,10 @@ extension _Ps2Garments on Ps2Model {
           2.5,
         );
         final ahead = rSmooth(0, 0.08 * s, p.$3);
+        if (her) {
+          final q = (p.$1, p.$2, p.$3 + ahead * fall);
+          return ps2ChestOn(q, f, drape: top.drape);
+        }
         final at = 0.45 + 0.75 * rBell(p.$1.abs() - 0.07 * s, 0.06 * s);
         return (p.$1, p.$2, p.$3 + ahead * (full * at + fall));
       };
@@ -639,14 +748,17 @@ extension _Ps2Garments on Ps2Model {
       final p = cloth(sh - 0.026 * s, 0.009, box: 0.08)(deg);
       return (p.$1, p.$2 - 0.016 * s * rSmooth(0.2, 1, front(deg)), p.$3);
     });
-    final above = cloth(sh - 0.076 * s, 0.013, box: 0.2);
-    final chest = cloth(ch, 0.015, box: 0.4);
-    final below = cloth((ch + sp) / 2, 0.016);
-    row(sh - 0.076 * s, above);
-    _chestRows(row, (sh - 0.076 * s, above), (ch, chest), const [0.03]);
-    row(ch, chest);
-    _chestRows(row, (ch, chest), ((ch + sp) / 2, below), const [-0.031, -0.06]);
-    row((ch + sp) / 2, below);
+    if (her) {
+      row(herUpper, cloth(herUpper, 0.012, box: 0.16));
+      _herRows(row, (y) {
+        final k = ((y - ch) / (0.064 * s)).clamp(0.0, 1.0);
+        return cloth(y, 0.015 - 0.002 * k, box: 0.4 - 0.2 * k);
+      });
+    } else {
+      row(sh - 0.076 * s, cloth(sh - 0.076 * s, 0.013, box: 0.2));
+      row(ch, cloth(ch, 0.015, box: 0.4));
+    }
+    row((ch + sp) / 2, cloth((ch + sp) / 2, 0.016));
     row(sp, cloth(sp, 0.017));
     // (Below the hips it goes with the thighs, as the cloth lying on them
     // does.)
@@ -1005,6 +1117,7 @@ class LowTopCut extends LowCut {
     this.covered = true,
     this.neckFoot = (1, 1),
     this.overSleeve = 0,
+    this.coversWrists = false,
     this.drape,
   }) : shape = null,
        longSleeves = covered,
@@ -1025,7 +1138,8 @@ class LowTopCut extends LowCut {
           ? const (1.06, 1.04)
           : const (1, 1),
       overSleeve = cut.long ? 0.009 : 0,
-      drape = rSmooth(0.007, 0.024, cut.ease);
+      coversWrists = cut.sleeve >= 1.9 && cut.wide > 0.0135,
+      drape = 0.12 + 0.73 * rSmooth(0.005, 0.024, cut.ease);
 
   final LowTop? shape;
 
@@ -1056,8 +1170,13 @@ class LowTopCut extends LowCut {
   /// How far a watch stands off the arm to clear its sleeve.
   final double overSleeve;
 
-  /// How loose it is on her chest (0-1): it falls from a big one, not in
-  /// under it. Null: skin.
+  /// Whether its sleeves are loose and come down over the wrists: what is
+  /// worn there is under them and not seen. (Over a close sleeve, or a
+  /// bare wrist, it shows.)
+  final bool coversWrists;
+
+  /// How loose it is on her chest (0-1): it bridges the two and falls from
+  /// them, not in under them (`ps2ClothBust`). Null: skin.
   final double? drape;
 
   static final hoodie = LowTopCut._(
@@ -1068,6 +1187,7 @@ class LowTopCut extends LowCut {
     armEase: 0.01,
     neckFoot: (1.2, 1.12),
     overSleeve: 0.013,
+    coversWrists: true,
     drape: 0.8,
   );
   static final cropTank = LowTopCut._(
@@ -1077,7 +1197,7 @@ class LowTopCut extends LowCut {
     (m) => m.f.armRoot,
     armEase: -0.002,
     covered: false,
-    drape: 0,
+    drape: 0.12,
   );
 
   /// No top on.
@@ -1102,14 +1222,19 @@ class LowTopCut extends LowCut {
 }
 
 class LowBottomCut extends LowCut {
+  /// How thick its cloth is.
+  static const cloth = 0.003;
+
   const LowBottomCut._(this.legs, {this.loose = true, this.bare = false})
     : rise = 0,
       shape = null,
+      close = !bare,
       skirt = null;
 
   /// A skirt (`low_skirt.dart`): a piece of its own over the bare legs.
   LowBottomCut.skirt(LowSkirt this.skirt)
     : shape = null,
+      close = false,
       rise = 0,
       loose = false,
       bare = true,
@@ -1117,16 +1242,26 @@ class LowBottomCut extends LowCut {
 
   /// A pair of `ps2_trousers.dart`'s: its [shape], and how much higher
   /// than low jeans its waist is ([rise], metres).
-  LowBottomCut(LowLegs cut, {this.loose = true, this.rise = 0})
-    : shape = cut,
-      skirt = null,
-      bare = false,
-      legs = ((m, ring) => m._cutLegs(ring, cut));
+  LowBottomCut(
+    LowLegs cut, {
+    this.loose = true,
+    this.rise = 0,
+    this.close = true,
+  }) : shape = cut,
+       skirt = null,
+       bare = false,
+       legs = ((m, ring) => m._cutLegs(ring, cut));
   final double rise;
   final LowLegs? shape;
   final LowSkirt? skirt;
   final void Function(Ps2Model m, _LegRing ring) legs;
   final bool loose;
+
+  /// Whether it lies on the body: from the waist to the crotch the body's
+  /// own rows, [cloth] off it, so whatever the hips are the trousers are
+  /// too. A slim leg stays on the body's to the knee, a [loose] one falls
+  /// from the top of the thigh into its own width.
+  final bool close;
 
   /// Nothing on the legs but the skin (and underwear painted on it).
   final bool bare;
@@ -1136,12 +1271,16 @@ class LowBottomCut extends LowCut {
     loose: false,
     bare: true,
   );
-  static final relaxed = LowBottomCut._((m, ring) => m._relaxedLegs(ring));
+  static final relaxed = LowBottomCut._(
+    (m, ring) => m._relaxedLegs(m._fromHips(ring)),
+  );
   static final flared = LowBottomCut._(
-    (m, ring) => m._flaredLegs(ring),
+    (m, ring) => m._flaredLegs(m._fromHips(ring)),
     loose: false,
   );
-  static final baggy = LowBottomCut._((m, ring) => m._baggyLegs(ring));
+  static final baggy = LowBottomCut._(
+    (m, ring) => m._baggyLegs(m._fromHips(ring)),
+  );
 }
 
 class LowShoeCut extends LowCut {
@@ -1164,7 +1303,16 @@ class LowSockCut extends LowCut {
 }
 
 class LowHairCut extends LowCut {
-  const LowHairCut._(this.build, this.line, {this.ears = true, this.ends});
+  const LowHairCut._(this.build, this.line, {this.ears = true, this.ends})
+    : shape = null;
+
+  /// One of `ps2_hair.dart`'s.
+  LowHairCut(LowHair this.shape)
+    : build = ((m) => m._hair(shape)),
+      line = shape.line,
+      ears = shape.ears,
+      ends = shape.endAt;
+  final LowHair? shape;
   final void Function(Ps2Model m) build;
 
   /// Where it begins on the head, by degrees round from the front.
@@ -1184,6 +1332,10 @@ class LowHairCut extends LowCut {
   static final beanie = LowHairCut._((m) => m._capHair(beanie: true), const [
     0, 0.665, 45, 0.655, 90, 0.6, 135, 0.45, 180, 0.38, //
   ]);
+
+  /// The bare scalp, the ears showing: bald, or a shaved head's stubble
+  /// painted on it.
+  static final bald = LowHairCut._((m) => m._scalp(), const [0, 1, 180, 1]);
   static final ponytail = LowHairCut._(
     (m) => m._capHair(beanie: false),
     _hairline,
@@ -1194,6 +1346,18 @@ class LowHairCut extends LowCut {
     ears: false,
     ends: _shagEnd,
   );
+}
+
+/// On the head, over the hair (`ps2_hair.dart`).
+class LowHatCut extends LowCut {
+  const LowHatCut(this.shape);
+  final LowHat shape;
+}
+
+/// Before the eyes, or up on the hair (`ps2_glasses.dart`).
+class LowGlassesCut extends LowCut {
+  const LowGlassesCut(this.shape);
+  final LowGlasses shape;
 }
 
 class LowWristCut extends LowCut {

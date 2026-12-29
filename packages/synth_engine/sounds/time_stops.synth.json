@@ -1,0 +1,23 @@
+{
+  "format": "synth-sound/1",
+  "name": "Time stops",
+  "about": "The world is pulled back and held",
+  "kind": "Game effects",
+  "voice": {"volume": 8.0, "notes": 1, "unison": 4, "detune": 22, "spread": 1},
+  "osc1": {"wave": "saw", "level": 0.5},
+  "mix": {"noise": 0.35, "colour": 0.8},
+  "menv": {"attack": 0.9, "decay": 0.2, "sustain": 0, "pitch": -19},
+  "filter": {"type": "smooth_low", "cutoff": 7000, "envelope": -5, "resonance": 0.35, "keys": 0},
+  "filter2": {"type": "smooth_notch", "cutoff": 1200, "resonance": 0.1, "envelope": 2},
+  "fenv": {"attack": 1, "decay": 0.4, "sustain": 1},
+  "amp": {"attack": 0.02, "decay": 1.2, "sustain": 0.5, "release": 0.5},
+  "flanger": {"mix": 0.5, "rate": 0.3, "feedback": 0.6},
+  "room": {"mix": 0.4, "time": 3},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
+  "play": [
+    {"note": "C4", "at": 0, "for": 1.4, "velocity": 1}
+  ]
+}

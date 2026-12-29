@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:engine3d/engine3d.dart';
 
 import 'ankle.dart';
+import 'fit.dart' show legRoundAt;
 import 'mesh.dart';
 import 'parts.dart';
 import 'spec.dart';
@@ -854,7 +855,15 @@ class LegSkin {
     // Round the shoe and on top of it, not through it (`ankle.dart`).
     final inCollar = <bool>[];
     final onFoot = drapeOverShoe(s, ts, pts, inCollar: inCollar);
-    final bend = ankleBlend(ts, onFoot, from: 1 + jointBand);
+    // (The body's own leg bends as one in a collar does however stout it is:
+    // one too wide to go into the shoe is no hem lying on it.)
+    final follow = [
+      for (final (i, r) in onFoot.indexed)
+        s.bareShin && ts[i] >= drapeFrom
+            ? [for (final p in pts[i]) 1 - collarGiveAt(s, p.y)]
+            : r,
+    ];
+    final bend = ankleBlend(ts, follow, from: 1 + jointBand);
     return LegSkin._(ts, pts, inCollar, onFoot, bend);
   }
 
@@ -901,6 +910,14 @@ class LegSkin {
     return up < 0.02
         ? of(i) * (1 - j) + of(i + 1) * j
         : ((of(i) * a + of(i + 1) * b) / up).clamp(0.0, 1.0).toDouble();
+  }
+
+  /// [shareAt] all round the leg at [t] down it, on average.
+  double meanShareAt(double t) {
+    double of(int i) => shares[i].reduce((a, b) => a + b) / shares[i].length;
+    final (i, j) = _between(t);
+    if (j <= 0) return of(i);
+    return of(i) * (1 - j) + of(i + 1) * j;
   }
 
   /// The corner points of ring [i] in [b] on [side], following the hip,
@@ -1085,6 +1102,8 @@ void buildHand(
       return buildThumbsUpHand(b, s, side);
     case HandShape.middle:
       return buildMiddleHand(b, s, side);
+    case HandShape.trigger:
+      return buildTriggerHand(b, s, side);
   }
   final fist = shape == HandShape.fist;
   final wrist = Vector3(s.shoulderX, s.shoulderY - s.upperArm - s.foreArm, 0);
@@ -1277,24 +1296,50 @@ const double _cupLean = 18, _cupKnuckle = 40, _cupTips = 110;
 /// ankle.
 void buildShoe(FacetBuilder b, FacetSpec s, double side) {
   final from = b.vertCount;
-  _buildShoe(b, s, side);
+  buildShoeShape(b, s, side);
   // The collar gives with the shin (a foot bent at the ankle does not
   // drive its stiff rim through the leg or the trousers): round the
   // ankle, from the joint's height up, it goes more and more with the leg.
-  final reach = s.footW * 0.75;
+  // (All of the collar that is built round a stout leg, the same as that
+  // leg: its sides, further out than the foot's, lagged behind it. A leg
+  // is stout from about a child's on; a grown one's needs none of this.)
+  double offOf(Vector3 p) {
+    final dx = p.x * side - s.footX;
+    return math.sqrt(dx * dx + p.z * p.z);
+  }
+
+  final shin = s.kneeY - s.ankleY;
+  final stout = legRoundAt(s, s.ankleY + 0.4 * shin) > 0.18 * shin;
+  var wide = 0.0;
+  if (s.bareShin && stout) {
+    for (var i = from; i < b.vertCount; i++) {
+      final p = b.pos(i);
+      if (p.y > (s.ankleY + s.shoeH) / 2) wide = math.max(wide, offOf(p));
+    }
+    wide = math.min(wide, legRoundAt(s, s.shoeH) * 1.8);
+  }
+  final reach = math.max(s.footW * 0.75, wide / 0.6);
+  // (Round the body's own leg just as much as that leg does at each height,
+  // its bend spread up the shin and all: `ankleBlend`.)
+  final skin = s.bareShin ? LegSkin.of(s) : null;
+  double give(double y) {
+    if (skin == null || y <= s.ankleY) return collarGiveAt(s, y);
+    return 1 - skin.meanShareAt(2 - (y - s.ankleY) / (s.kneeY - s.ankleY));
+  }
+
   for (var i = from; i < b.vertCount; i++) {
     final p = b.pos(i);
-    final dx = p.x * side - s.footX;
-    final off = math.sqrt(dx * dx + p.z * p.z);
-    final near = (1.6 - off / reach).clamp(0.0, 1.0);
-    final share = collarGiveAt(s, p.y) * near;
+    final near = (1.6 - offOf(p) / reach).clamp(0.0, 1.0);
+    final share = give(p.y) * near;
     if (share < 0.02) continue;
     final w = Wt(FJ.footL, FJ.lowerLegL, share);
     b.setWeight(i, side < 0 ? w.mirrored : w);
   }
 }
 
-void _buildShoe(FacetBuilder b, FacetSpec s, double side) {
+/// [buildShoe]'s shape alone, all of it on the foot (what the leg is laid
+/// round and into: `ShoeForm`).
+void buildShoeShape(FacetBuilder b, FacetSpec s, double side) {
   final own = FacetParts.shoeOf(s)?.build;
   if (own != null) return own(b, s, side);
   final len = s.footLen, hw = s.footW / 2;

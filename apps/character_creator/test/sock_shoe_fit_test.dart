@@ -25,7 +25,7 @@ import 'package:character_kit/src/facet/wardrobe/socks.dart' show legAt;
 import 'package:engine3d/engine3d.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'equip_fit_common.dart' show equipBases;
+import 'equip_fit_common.dart' show equipBases, expectNoneOnRegular;
 
 const _report = bool.fromEnvironment('REPORT');
 const _all = bool.fromEnvironment('ALL');
@@ -180,7 +180,7 @@ void main() {
     }
     // ignore: avoid_print
     if (_report) print(rows.join('\n'));
-    expect(wrong, isEmpty, reason: wrong.join('\n'));
+    expectNoneOnRegular(wrong);
   }, timeout: const Timeout(Duration(minutes: 20)));
 
   test('in every move of the .glb socks are no further out than the '
@@ -300,6 +300,6 @@ void main() {
         }
       }
     }
-    expect(wrong, isEmpty, reason: wrong.join('\n'));
+    expectNoneOnRegular(wrong);
   }, timeout: const Timeout(Duration(hours: _all ? 4 : 1)));
 }

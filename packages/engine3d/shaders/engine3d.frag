@@ -158,6 +158,12 @@ void main() {
     if (mode < 0.5 && t.a < 0.5) {
       discard;
     }
+    if (mode < 0.5 && t.a > 0.0) {
+      // (A cut-out's kept texels beside its see-through ones are part
+      // see-through themselves, their colour stored times that: given
+      // back whole here, or every cut edge has a dark line along it.)
+      t.rgb /= t.a;
+    }
   }
   if (mode > 2.5 && mode < 3.5) {
     // Clear glint: white added where the sun reflects, and along the rims.

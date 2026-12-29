@@ -1,0 +1,24 @@
+{
+  "format": "synth-sound/1",
+  "name": "Heavy door slides",
+  "about": "A stone door that opens for you, slowly",
+  "kind": "Game effects",
+  "voice": {"volume": -0.1, "notes": 1, "drift": 0.6},
+  "osc1": {"wave": "saw", "level": 0.3},
+  "mix": {"noise": 0.9, "colour": 0.35},
+  "filter": {"type": "smooth_low", "cutoff": 380, "resonance": 0.2, "keys": 0, "drive": 0.5},
+  "filter2": {"type": "smooth_band", "route": "beside", "cutoff": 900, "resonance": 0.55, "keys": 0, "mix": 0.4},
+  "lfo1": {"shape": "wander", "rate": 17, "level": 0.7, "filter": 0.8},
+  "lfo2": {"shape": "wander", "rate": 3, "filter": 0.6},
+  "menv": {"attack": 2, "decay": 0.4, "pitch": 3},
+  "amp": {"attack": 0.12, "decay": 0.4, "sustain": 0.9, "release": 0.25},
+  "dirt": {"drive": 8, "tone": 2600},
+  "room": {"mix": 0.3, "time": 2.4},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
+  "play": [
+    {"note": "C2", "at": 0, "for": 2.4, "velocity": 1}
+  ]
+}

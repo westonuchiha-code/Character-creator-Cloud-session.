@@ -1,0 +1,21 @@
+{
+  "format": "synth-sound/1",
+  "name": "Roll away",
+  "about": "Cloth and air, quick",
+  "kind": "Game effects",
+  "voice": {"volume": 9.9, "notes": 1},
+  "osc1": {"level": 0},
+  "mix": {"noise": 0.95, "colour": 0.65},
+  "filter": {"type": "smooth_band", "cutoff": 600, "resonance": 0.25, "envelope": 1.8, "keys": 0},
+  "filter2": {"type": "smooth_low", "cutoff": 3500, "keys": 0},
+  "fenv": {"attack": 0.13, "decay": 0.17, "sustain": 0},
+  "lfo1": {"rate": 9, "level": 0.6, "restart": "on"},
+  "amp": {"attack": 0.06, "decay": 0.25, "sustain": 0.4, "release": 0.12},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "filter.resonance", "by": 0.35}
+  ],
+  "play": [
+    {"note": "C4", "at": 0, "for": 0.32, "velocity": 1}
+  ]
+}
