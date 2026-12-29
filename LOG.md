@@ -2,6 +2,7 @@
 
 Notes on what happened. Not the plan: work lives in MASTER_LIST.md.
 
+- 2026-12-29 (hill faces): a mountain road's rock or wall is whole on the inside of bends that fall, climb, lean or are tight (it broke off: the face was measured against the road straight across, the land is cut by the lowest bit near). Every other face as it was. The test that the land never comes through a face looked for the land by a wrong name and checked nothing; it checks now.
 - 2026-12-29 (race roads, 11): forks up on bridges and viaducts: one deck, open between the two, walls round both, lines as on the ground. A world's tiles take their roads' land once for all of them. The catalogue printed again.
 - 2026-12-29 (race roads, 10): a worked example for the racing game to copy from, `packages/room_kit/example/race_roads.dart`: a banked 15 m hairpin on a slope, a fork and a jump. A rail now runs right up to a fork's own.
 - 2026-12-29 (race roads, 9): forks at every width (8 to 22 m): a road splits in two or two run into one at a small angle, as one surface with clean lines, kerbs and rails, on slopes, climbs, banks and mountain roads; lanes linked in the file. Checked in the exported file for holes, steps, kinks and the lowest car's belly.

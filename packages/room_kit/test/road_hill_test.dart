@@ -78,6 +78,38 @@ RoomDesign _legs({HillFace down = HillFace.earth, double climb = 9}) =>
       ],
     );
 
+/// A bend to the right with the hill raised on its inside.
+RoomDesign _bendIn(
+  HillFace up,
+  double r,
+  double angle,
+  double rise,
+  double bank,
+) {
+  final h = RoadHill(up: up, side: HillSide.right, high: 6);
+  final straight = RoadPiece(length: 40, rise: rise.sign * 3, hill: h);
+  return _g.copyWith(
+    terrain: () => RoomTerrain.flat(_g),
+    streets: [
+      _road(
+        [
+          straight,
+          RoadPiece(
+            kind: _bend,
+            radius: r,
+            angle: angle,
+            rise: rise,
+            bank: bank,
+            hill: h,
+          ),
+          straight,
+        ],
+        (180, 100),
+      ),
+    ],
+  );
+}
+
 void main() {
   test('saved with the design; a piece not in a hillside saves as it did', () {
     const h = RoadHill(
@@ -107,10 +139,7 @@ void main() {
       final (:roads, :node, json: _) = await exportedRoads(d);
       final r = roads.single;
       final all = RoadFaces(node, _solid);
-      final land = RoadFaces(
-        node,
-        (n) => n.startsWith('terrain') || n == 'floor',
-      );
+      final land = RoadFaces(node, _isLand, flat: 0);
       final net = streetNetOf(d);
       // (Every half metre along it, right across: its surface on top,
       // nothing over it.)
@@ -202,6 +231,100 @@ void main() {
     }
   });
 
+  // The inside of a bend, where the road falls, climbs, leans or is level:
+  // the hill stands all along it, no stretch left as a bare bank.
+  for (final face in HillFace.values) {
+    test('${face.name}: unbroken on the inside of every bend', () async {
+      for (final (r, angle, rise, bank) in const [
+        (30.0, 120.0, -4.4, 8.0),
+        (30.0, 120.0, 4.4, 8.0),
+        (30.0, 120.0, 0.0, 0.0),
+        (17.0, 180.0, -4.3, 9.0),
+        (17.0, 180.0, 5.0, 9.0),
+        (60.0, 60.0, 5.0, 6.0),
+      ]) {
+        final d = _bendIn(face, r, angle, rise, bank);
+        final why = '${face.name}, $r m round, rise $rise, bank $bank';
+        final (:node, roads: _, json: _) = await exportedRoads(d);
+        final land = RoadFaces(node, _isLand, flat: 0);
+        final hill = RoadFaces(
+          node,
+          (n) => n.startsWith('street_hill_m_right') && !n.contains('_ground'),
+          flat: 0,
+        );
+        final net = streetNetOf(d);
+        final (a, b) = net.pieceSpans(0)[1];
+        final runs = [
+          for (final q in hillLandOf(d)!.runs)
+            if (q.up && q.right) q,
+        ];
+        if (face == HillFace.earth) {
+          expect(runs, isEmpty);
+        } else {
+          final run = runs.single;
+          expect(run.points.first.s, lessThan(a), reason: why);
+          expect(run.points.last.s, greaterThan(b), reason: why);
+          for (var k = 1; k < run.points.length; k++) {
+            final p = run.points[k], q = run.points[k - 1];
+            if (p.s < a || q.s > b) continue;
+            expect(p.height, greaterThan(5), reason: '$why at ${p.s}');
+            expect(
+              (p.height - q.height).abs(),
+              lessThan(1),
+              reason: '$why at ${p.s}',
+            );
+          }
+        }
+        // (In the file: every half metre round it, the hill stands (sampled 3 to 4.5 m up its face), and
+        // the land not through its face.)
+        for (var s = a + 1; s < b - 1; s += 0.5) {
+          final (x, z, fx, fz) = net.frameAt(0, s);
+          const edge = 3.75;
+          (double, double) at(double out) =>
+              (x - fz * (edge + out), z + fx * (edge + out));
+          final y = streetSurfaceAt(d, net, 0, s, edge);
+          final foot = face == HillFace.earth ? hillVerge : hillFoot;
+          var top = double.negativeInfinity;
+          for (var h = 3.0; h < 5; h += 0.5) {
+            final (px, pz) = at(foot + h / face.tan);
+            top = math.max(
+              top,
+              (face == HillFace.earth ? land : hill).top(px, pz) ?? top,
+            );
+          }
+          expect(top - y, greaterThan(2), reason: '$why at $s');
+          if (face == HillFace.earth) continue;
+          final (px, pz) = at(foot + 3 / face.tan);
+          expect(land.top(px, pz)! - y, lessThan(3), reason: '$why at $s');
+        }
+      }
+    }, timeout: const Timeout(Duration(minutes: 5)));
+  }
+
+  test('the same faces in a region of it built alone', () {
+    final d = _bendIn(HillFace.rock, 30, 120, -4.4, 8);
+    Map<String, RoomPart> faces(RoomModel m) => {
+      for (final p in m.root.all)
+        if (p.name.startsWith('street_hill_') && p.extras['street'] == 'hill')
+          if (p.mesh != null || p.children.isNotEmpty) p.name: p,
+    };
+    final whole = faces(buildRoomModel(d));
+    final net = streetNetOf(d);
+    final (a, b) = net.pieceSpans(0)[1];
+    final (x, z, _, _) = net.frameAt(0, (a + b) / 2);
+    final part = faces(buildRoomModel(d, region: RoomRegion.round(x, z, 48)));
+    expect(part, isNotEmpty);
+    for (final e in part.entries) {
+      final w = whole[e.key]!;
+      expect(e.value.position, w.position, reason: e.key);
+      final (p, q) = (e.value.all.toList(), w.all.toList());
+      expect(p.length, q.length, reason: e.key);
+      for (var k = 0; k < p.length; k++) {
+        expect(p[k].mesh?.positions, q[k].mesh?.positions, reason: e.key);
+      }
+    }
+  });
+
   test('a street with none has the same land as ever', () {
     final d = _legs();
     final plain = d.copyWith(
@@ -219,5 +342,10 @@ void main() {
     expect(streetGameData(d).single['hills'], hasLength(3));
   });
 }
+
+/// The land's own meshes (its finish's, and each other one's painted on it).
+bool _isLand(String n) =>
+    (n == 'floor' || n.startsWith('ground_') || n.startsWith('edge_')) &&
+    !n.endsWith('_shine');
 
 bool _solid(String n) => !n.endsWith('_shine') && !n.startsWith('sky');
