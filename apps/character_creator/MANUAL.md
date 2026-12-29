@@ -2546,6 +2546,14 @@ Categories: **Room, Terrain, Openings, Objects, Buildings, Surroundings, Place, 
     over its bridges (the bridge widens to hold it), stopping where
     another road meets it. Round a curve its lengths meet corner to
     corner, with no gap between them.
+    In a game the rail breaks: every 4 metres of it is its own section in
+    the exported file, and the bent, torn and snapped pieces that go in
+    its place come with it (a bridge's concrete wall behind it breaks
+    too, so a car can go right over the edge).
+  - **Add a gap in its rails** (a road with guardrails or a bridge)
+    leaves a piece of its edge open, with no rail there and no wall
+    on a bridge, to jump or fall through. Set where it starts, how long
+    it is and which side it is on; **Close gap** fills it again.
   - **Line it with street lamps / lantern posts / utility poles /
     bollards / hydrants**: sets them along both sides of the street in
     one go, at a sensible spacing, near the kerb on a pavement (or out
@@ -2630,6 +2638,10 @@ Categories: **Room, Terrain, Openings, Objects, Buildings, Surroundings, Place, 
     (guardrail, concrete wall, tyre wall, wooden fence, marker posts or
     none), **Edge lines**, **Chevron boards on the curves** (on each
     curve's outside, facing the cars coming, pointing the way it turns).
+    In a game the guardrails, concrete walls and wooden fences break a
+    piece at a time, as a road's guardrails do: the exported file has
+    every piece and what is left of it (a concrete wall is pushed back,
+    then knocked loose).
   - **Start/finish gantry** over the start line (5 m clear, taller than
     every car) with a **Banner**: Racing stripes, Chequered, Sunburst or
     Zigzag (our own patterns, no words).

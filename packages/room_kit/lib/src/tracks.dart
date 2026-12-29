@@ -1388,17 +1388,25 @@ Map<String, Object?> trackGameData(TrackLine l, {String? skidSet}) {
       pts = [];
     }
 
+    var before = 0.0;
     for (final q in l.samples) {
       final st = q.gap ? TrackSide.none : l.sideAt(q.piece, right: right);
-      if (st != style) {
-        close(q.s);
-        style = st;
-        from = q.s;
-      }
       final o = (q.width / 2 + trackBarrierOut) * (right ? 1 : -1);
       final (x, _, z) = q.at(o);
       final y = q.y(q.width / 2 * (right ? 1 : -1));
+      if (st != style) {
+        // (The length up to here is still the one before's, as it is
+        // built, so the next one starts where it ends: no hole between.)
+        if (!q.gap && pts.isNotEmpty) {
+          pts.add(_p3(x, y, z));
+          before = q.s;
+        }
+        close(before);
+        style = st;
+        from = before;
+      }
       pts.add(_p3(x, y, z));
+      before = q.s;
     }
     close(len);
   }
