@@ -475,7 +475,6 @@ final lowTrousers = <LowPart>[
     label: 'Faded dark bootcut',
     cut: LowBottomCut(LowLegCuts.boot, loose: false, rise: 0.026),
     paint: LowBottomPaint(const LowTrousers(crisp: true)),
-    picture: 'jeans_dark',
     own: const {
       ColorChannel.bottom: 0xFF2F4262,
       ColorChannel.bottomTrim: 0xFFD6AE72,

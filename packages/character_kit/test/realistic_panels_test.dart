@@ -561,6 +561,37 @@ void main() {
     });
   }
 
+  test('her own jeans are in our own cloth, a picture changes no shape', () {
+    final own = RealisticDesign(
+      sex: RealisticSex.female,
+      outfit: ROutfit.of(RealisticSex.female),
+    );
+    expect(RealisticBody.build(own).trousers, isNull);
+    for (final id in ['low_jeans_flared', 'low_jeans_bootcut']) {
+      final d = onShown(own.copyWith(clothes: {'bottom': id}));
+      final plain = RealisticBody.build(d);
+      expect(plain.trousers, isNull, reason: id);
+      final piece = RealisticBody.build(
+        d.copyWith(pictures: const {'bottom': 'jeans_dark'}),
+      ).trousers!;
+      final at = plain.ps2!
+          .part(plain.spec, shape: d.shape, tweaks: d.tweaks)
+          .pos;
+      for (var i = 0; i < piece.count; i++) {
+        var near = 1.0;
+        for (var j = 0; j < at.length; j += 3) {
+          near = math.min(
+            near,
+            (at[j] - piece.pos[i * 3]).abs() +
+                (at[j + 1] - piece.pos[i * 3 + 1]).abs() +
+                (at[j + 2] - piece.pos[i * 3 + 2]).abs(),
+          );
+        }
+        expect(near, lessThan(1e-5), reason: '$id corner $i');
+      }
+    }
+  });
+
   test('a design keeps its picture, in its file and in the .glb', () {
     final d = design(RealisticSex.female, 0, 'low_jeans_bootcut');
     final again = RealisticDesign.fromJson(

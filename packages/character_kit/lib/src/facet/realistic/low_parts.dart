@@ -381,7 +381,6 @@ final lowParts = <LowPart>[
     label: 'Low flared jeans',
     cut: LowBottomCut.flared,
     paint: LowBottomPaint.flared,
-    picture: 'jeans_dark',
     own: const {ColorChannel.bottom: 0xFF4F7DBF},
     colorways: _plainDenims,
   ),
