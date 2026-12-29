@@ -466,7 +466,8 @@ class WorldStreamer {
     }
     // (A near block's tiles all show, so the squares looked at reach a
     // block's width past the far ring.)
-    final reach = b.farRadius + b.keepMargin + map.blockSpan;
+    final reach =
+        math.max(b.farRadius, b.noFarRadius) + b.keepMargin + map.blockSpan;
     final c0 = map.columnOf(math.min(x, lx) - reach);
     final c1 = map.columnOf(math.max(x, lx) + reach);
     final r0 = map.rowOf(math.min(z, lz) - reach);
@@ -502,12 +503,14 @@ class WorldStreamer {
           cell.wantFar = false;
         }
         // (A tile with no light version: in full a good way round the
-        // car instead.)
+        // car instead, and as far round where it will be in
+        // `leadSeconds`, so that it is there before the fog lets it be
+        // seen.)
         final alone = entry.far == null;
-        if (wantFull || (alone && toCar <= b.noFarRadius)) {
+        if (wantFull || (alone && toWay <= b.noFarRadius)) {
           cell.wantFull = true;
         } else if (toWay > b.nearRadius + b.keepMargin &&
-            !(alone && toCar <= b.noFarRadius + b.keepMargin)) {
+            !(alone && toWay <= b.noFarRadius + b.keepMargin)) {
           cell.wantFull = false;
         }
       }

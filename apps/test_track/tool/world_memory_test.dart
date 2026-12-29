@@ -9,6 +9,12 @@
 //   flutter test tool/world_memory_test.dart --enable-impeller \
 //     --enable-flutter-gpu [--dart-define=CLEAR=<triangles>]
 //
+// FOLDER=<folder> MAP=<map file> drive another world (a real exported
+// folder) in place of the stand-in; HOUR=<hour> starts the clock there
+// and DAY=<seconds> is how long a game day takes (14; 0: the clock
+// stands, so HOUR=0 DAY=0 is a drive at night); NOFAR=<metres> is how
+// far tiles without a light version are kept (180: a small world is
+// then all there at once; less, and its tiles come and go).
 // EVERY=<frames> prints a line every so many frames. CLEAR=<triangles>
 // switches the guard on see-through pieces on (WorldBudgets'
 // clearTriangles, with 3000 draws a frame), to see what they cost.
@@ -20,6 +26,7 @@ import 'dart:ui' as ui;
 import 'package:engine3d/engine3d.dart';
 import 'package:engine3d/gpu.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:test_track/src/exports/world_source.dart';
 import 'package:test_track/src/scene/world/world_streamer.dart';
 
 import '../test/support/standin.dart';
@@ -51,36 +58,44 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const clear = int.fromEnvironment('CLEAR', defaultValue: -1);
   const every = int.fromEnvironment('EVERY');
+  const folder = String.fromEnvironment('FOLDER');
+  const mapFile = String.fromEnvironment('MAP');
+  const hour = String.fromEnvironment('HOUR');
+  const day = int.fromEnvironment('DAY', defaultValue: 14);
+  const noFar = int.fromEnvironment('NOFAR', defaultValue: 180);
 
   test('memory on a long drawn drive', () async {
-    await standinMap();
+    if (folder.isEmpty) await standinMap();
     await GpuRenderer.prepare();
     final gpu = GpuRenderer.enabled && GpuRenderer.available;
     const defaults = WorldBudgets();
     final s = await WorldStreamer.open(
-      standinSource,
-      '$standinName.world.json',
+      folder.isEmpty ? standinSource : const FolderSource(folder),
+      folder.isEmpty ? '$standinName.world.json' : mapFile,
       gpu: gpu,
-      budgets: clear < 0
-          ? defaults
-          : WorldBudgets(
-              clearTriangles: clear,
-              frameDraws: 3000,
-              clearStart: 1500,
-            ),
+      hour: hour.isEmpty ? null : double.parse(hour),
+      budgets: WorldBudgets(
+        noFarRadius: noFar.toDouble(),
+        clearTriangles: clear < 0 ? defaults.clearTriangles : clear,
+        frameDraws: clear < 0 ? defaults.frameDraws : 3000,
+        clearStart: clear < 0 ? defaults.clearStart : 1500,
+      ),
     );
     // The clock runs too: a game day every two legs.
-    s.clock.hoursPerSecond = 24 / 14;
+    s.clock.hoursPerSecond = day == 0 ? 0 : 24 / day;
     final r = GpuRenderer();
     final scene = Scene()..root.add(s.root);
     final camera = Camera();
     final options = RenderOptions.clean.copyWith(
       drawDistance: s.budgets.drawDistance,
     );
-    const w = 480, h = 240, z = -51.5, speed = 69.0, dt = 1 / 30;
+    const w = 480, h = 240, speed = 69.0, dt = 1 / 30;
+    // (Along the stand-in's street; through another world's middle.)
+    final z = folder.isEmpty ? -51.5 : 1.5;
     final edge = s.map.width / 2 - 10;
     await s.settle(-edge, z);
     var x = -edge, frames = 0, draws = 0, seeThrough = 0;
+    var seen = '';
     Future<void> frame(double dir) async {
       s.update(dt, x, z, dir * speed, 0);
       camera
@@ -104,7 +119,22 @@ void main() {
       image.dispose();
       picture.dispose();
       frames++;
-      draws = math.max(draws, r.stats.drawCalls);
+      if (r.stats.drawCalls > draws) {
+        draws = r.stats.drawCalls;
+        // What is see-through in this view, by material.
+        final by = <String, int>{};
+        void go(Node n) {
+          if (!n.visible) return;
+          final m = n.mesh, c = n.material;
+          if (m != null && c?.clear != null) {
+            by[c!.name] = (by[c.name] ?? 0) + m.triangleCount;
+          }
+          n.children.forEach(go);
+        }
+
+        go(scene.root);
+        seen = '$by at hour ${s.clock.hour.toStringAsFixed(1)}';
+      }
       seeThrough = math.max(seeThrough, s.shownClearTriangles);
       if (s.groundReady(x, z, dir * speed, 0)) x += dir * speed * dt;
       if (every > 0 && frames % every == 0) {
@@ -139,7 +169,8 @@ void main() {
       'drawn drive of ${(legs * 2 * edge / 1000).toStringAsFixed(1)} km: '
       '$frames frames (${r.onGpu ? 'GPU' : 'Classic'} at ${w}x$h), at most '
       '$draws draws and $seeThrough see-through triangles in a frame '
-      '(${s.clearLeftOut} left out in all); in use after each leg: '
+      '(${s.clearLeftOut} left out in all; see-through triangles by '
+      'material in the frame of most draws: $seen); in use after each leg: '
       '$rss MB; from the allocator: $allocated MB',
     );
     s.dispose();
