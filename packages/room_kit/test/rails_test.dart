@@ -253,6 +253,53 @@ RoomDesign _deck(ViaductLook? look, StreetRails rails) => _wide.copyWith(
 );
 
 void main() {
+  test('inside a tight bend of a track, every width: each post its own', () {
+    var most = 0;
+    for (var r = 6.0; r <= 15; r += 1.5) {
+      for (final w in const [4.0, 8.0, 12.0, 16.0, 20.0]) {
+        final d = repairRoom(
+          RoomDesign(
+            name: 'Bend',
+            width: 200,
+            depth: 200,
+            floor: 'phGrass',
+            outdoor: true,
+            tracks: [
+              RoomTrack(
+                id: 'track1',
+                x: 100,
+                z: 60,
+                width: w,
+                left: TrackSide.guardrail,
+                right: TrackSide.guardrail,
+                pieces: [
+                  const TrackPiece(length: 20),
+                  TrackPiece(kind: TrackPieceKind.curve, radius: r, angle: 180),
+                  const TrackPiece(length: 20),
+                ],
+              ),
+            ],
+          ),
+        );
+        final extras = glbJson(exportRoomGlb(d))['extras']! as Map;
+        for (final run
+            in ((extras['railRuns'] as Map)['runs'] as List).cast<Map>()) {
+          final seen = <int>{};
+          for (final s in (run['sections'] as List).cast<Map>()) {
+            final posts = (s['posts'] as List).cast<Map>();
+            most = math.max(most, posts.length);
+            for (final p in posts) {
+              final [first, count] = (p['triangles'] as List).cast<int>();
+              expect(count, 10, reason: '${s['id']}, $r m, $w wide');
+              expect(seen.add(first), isTrue, reason: '${s['id']}');
+            }
+          }
+        }
+      }
+    }
+    expect(most, inInclusiveRange(9, 40));
+  });
+
   test('a mountain road: its drop side breaks, all of it open', () {
     final d = _mountain();
     final glb = exportRoomGlb(d, look: FacetLook.clean);
