@@ -5339,6 +5339,7 @@ More nodes under the root:
 | `aim` | which way it shoots |
 | `hand` | the hand shape that holds it (`trigger`) |
 | `secondHand` | whether there is a `grip_second` |
+| `bodies` | which bodies it is made for, a marker and never a lock: `{realistic: "green", anime: "red"}` ("Fit markers: Gear") |
 | `parts` | the parts that move, by node name: `{move: "turn", axis, degrees}` (about the node's own point, to the right about `axis`, as glTF's rotations are) or `{move: "slide", axis, metres}`. It goes that far and back; with `round: true` (a revolver's cylinder, spinning barrels) it goes on by that much each shot and never back. `magazine`: that far out to take it off (hide it then); a side drum comes off to the gun's left |
 | `effects` | effects of the library (`vfx_kit`, "Effects") that suit this barrel: `muzzle`, `tracer` and `shells`, each a list of names, the best first. The game picks. No `shells` key: it throws none, and there is no `eject` node |
 | `shot` | one shot from start to end, to be played as it stands: below |
@@ -5369,14 +5370,75 @@ start: how often it fires, how far it kicks and what it does are the game's.
 its file alone this way: a plain example of reading it.
 
 The parts at rest are where the Creator draws them; a game that moves
-nothing gets the whole gun. No moves for aiming, shooting or reloading are
-in the character files yet.
+nothing gets the whole gun. A character holding a gun brings the moves to
+hold and fire it ("Gun moves", below); none for reloading yet.
 
 Checked by `packages/character_kit/test/gun_export_test.dart` (every file
 read back: the points, the parts and how they move, the same triangles as
 the Creator shows) and `apps/character_creator/test/gun_effects_test.dart`
 (every effect, round and case named is there, for every mix of parts; the
 icon and the hand).
+
+### Gun moves
+
+A character exported **with a gun in the right hand** carries these clips
+in the same `.glb` as its others
+(`apps/character_creator/lib/src/moves/moves_gun.dart`, group `gun`, scene
+`battle`). A character without a gun has none of them. The guns are
+made for the realistic bodies. An anime character given one gets it and
+its clips all the same, with a red fit marker, `fitMarkers.gear` ("Fit
+markers: Gear").
+
+| Clip | Seconds | What |
+|------|---------|------|
+| `gunReady` | 2.4, loop | standing with it, not aiming: a short gun low before the hips, a long one across the chest, muzzle up |
+| `gunAim` | 2.4, loop | aiming straight ahead: a short gun out before the eyes in both hands, a long one by the cheek |
+| `gunFire` | 0.8 | one shot, the kick and back to the aim; the left hand works a pump |
+| `gunFireHold` | 0.4, loop | four shots, 0.1 s apart (only a gun that goes on while the trigger is held) |
+| `gunEmpty` | 1.1 | the trigger pulled on an empty gun: a click, a look at the gun, back to the aim |
+
+`gunAim`, `gunFire`, `gunFireHold` and `gunEmpty` all start and end in the
+one aim, so they follow each other without a blend; blend from and to
+`gunReady`. To aim up, down or aside, turn the `chest` (or the whole
+figure) on top of the clip. A game may cut into `gunFire` with the next
+shot once the gun's `every` is over.
+
+The clips are made for the very body and gun exported: the right hand
+turned so the gun's `aim` is straight ahead and it stands upright, the left
+on its `grip_second`, or round the right fist on a gun without one. The
+kick is the gun's own (`shot.recoil`). Another gun put in the hand by the
+game: export the character once with each kind (a short one, a long one)
+and use the clips that go with it.
+
+Each clip's `hands` are `{L: "fist", R: "trigger"}`: show those hands
+("Hands"). Its `extras.gun`:
+
+| Key | What |
+|-----|------|
+| `tool` | `muzzle`: the node on the gun's own `.glb` (on `grip_R`) the shot leaves from |
+| `hands` | 2, or 1 when the left hand or arm carries something of its own |
+| `aims` | false for `gunReady` |
+| `muzzleAt` | where the muzzle is at the clip's start, metres from the root |
+| `shots`, `every` | when each shot goes off; `gunFireHold`'s time between two |
+| `parts` | how the gun's own moving parts go in this clip, `[time, 0 to 1]` by node name, as `extras.gun.shot.parts` in the gun's file but in the clip's time: set the gun's nodes by them |
+| `fits`, `why` | a marker, never a lock: `armShort`, `secondHandOff` (a hand is over 2 cm from its place), `aimOff` (over 3 degrees off), `leftHandFull` |
+
+Its `events`, as other clips' (`t` seconds):
+
+| `event` | When | More |
+|---------|------|------|
+| `shot` | a shot goes off: play the gun's `shot.flash`, `smoke` and `tracer` | `at: "muzzle"` |
+| `casing` | the empty case comes out: throw the gun's `shot.casing` | `at: "eject"` |
+| `click` | the trigger of an empty gun | |
+
+An anime character's file also lists the clips in **`clipSet.gun`**:
+`{ready, aim, fire, fireHold, empty}`; a realistic one's clips are found by
+name.
+
+`apps/character_creator/tool/gun_moves_sheet_test.dart` plays them from the
+two files alone, with the flash, smoke and cases (`GIF=true`). Checked by
+`apps/character_creator/test/gun_moves_test.dart`: every gun on the
+realistic man and woman, read back.
 
 ## Paintbrush: `<name>.glb`, `extras.brush`
 
@@ -8873,6 +8935,16 @@ of the car: `steering wheel`, `steering column`, `dash`, `roof lining`...),
 right knee is 16 mm into the steering wheel"). Cut-off: a clip up to
 10 mm (`cutoffs.yellowClipMm`) is yellow, deeper is red; every conflict
 gives its mm, so a game can draw its own line.
+
+### Gear: `fitMarkers.gear`
+
+In an anime character's .glb when it carries something not made for an
+anime body: now, a gun. Nothing is refused: the gun, its attach point and
+its clips are all there. The usual block, `marker` `red`, one conflict an
+item: `code` `gunNotForAnimeBody`, `part` (`hand R`), `into` (the weapon's
+type id) and `says`. No block: everything carried suits the body. A game
+that hands guns out itself reads the gun's own file: `extras.gun.bodies`.
+Checked by `apps/character_creator/test/gun_moves_test.dart`.
 
 ### Racing (driving): `fitMarkers.racing`
 

@@ -343,6 +343,9 @@ GearGlbInfo? exportGearGlbInfo(
           'aim': [_r5(gun.aim.x), _r5(gun.aim.y), _r5(gun.aim.z)],
           'hand': handFor(WeaponKind.gun).name,
           'secondHand': gun.second != null,
+          // (Which bodies it is made for; never a lock: EXPORTS.md, Fit
+          // markers.)
+          'bodies': gunBodies,
           'parts': {
             for (final (role, _) in moving) role: gun.moves[role]!.toJson(),
           },

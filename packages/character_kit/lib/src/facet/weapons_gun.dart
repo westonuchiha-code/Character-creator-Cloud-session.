@@ -2329,6 +2329,7 @@ List<(double, double)> _round(double cu, double cv, double r, int n) => [
     eject: _g(seat.port.$1, seat.port.$2, -0.0195),
     aim: _g(1, 0),
     second: second,
+    secondUpright: part(WeaponSlot.gunExtra).id == 'frontGrip',
     pivots: pivots,
     moves: {
       for (final e in {
@@ -2413,6 +2414,7 @@ class GunInfo {
     required this.aim,
     required this.shot,
     this.second,
+    this.secondUpright = false,
     this.pivots = const {},
     this.moves = const {},
     this.effects = const {},
@@ -2424,6 +2426,9 @@ class GunInfo {
 
   /// Where the other hand holds it (null: one hand's gun).
   final Vector3? second;
+
+  /// Whether that hand holds an upright handle (not the barrel from under).
+  final bool secondUpright;
 
   /// The point each part that moves goes about (its piece's role).
   final Map<String, Vector3> pivots;
@@ -2456,6 +2461,12 @@ class GunMove {
     if (round) 'round': true,
   };
 }
+
+final _gunMeshes = Expando<GunInfo>();
+
+/// How the gun built as [mesh] (a [WeaponModel]'s own mesh) shoots, for
+/// the moves that hold it (null: not a gun's).
+GunInfo? gunOfMesh(Mesh mesh) => _gunMeshes[mesh];
 
 /// [d]'s points (null: not a gun).
 GunInfo? gunInfo(WeaponDesign d) {

@@ -17,6 +17,7 @@ import 'free_arm.dart';
 import 'hand_place.dart';
 import 'moves_body.dart';
 import 'moves_brush.dart';
+import 'moves_gun.dart';
 import 'moves_dance.dart';
 import 'moves_emotion.dart';
 import 'moves_energy.dart';
@@ -1850,6 +1851,7 @@ final moves = <Move>[
   ...rideMoves,
   ...energyMoves,
   ...brushMoves,
+  ...gunMoves,
   ...everydayMoves,
   ...elderMoves,
   ...stickMoves,

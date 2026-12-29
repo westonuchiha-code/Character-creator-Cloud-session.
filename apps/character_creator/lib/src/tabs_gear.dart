@@ -186,6 +186,9 @@ List<PageRow> _weapons(TabCtx ctx) {
       ? ctx.d.withLeftHand(w)
       : ctx.d.withWeapon(slot.carry, w);
   return [
+    // (Its fit marker, as in the exported file; nothing is refused.)
+    for (final w in [ctx.d.rightHand, ctx.d.leftHand])
+      if (animeGearNote(w) case final note?) NoteRow(note, warn: true),
     ...gearRows(
       GearPage(
         on: (slot) => slot == GearSlot.leftHand

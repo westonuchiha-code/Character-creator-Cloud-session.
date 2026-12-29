@@ -36,6 +36,7 @@ import 'hair.dart' show HairFit;
 import 'hand_shapes.dart';
 import 'layer.dart' show torsoOutlineAt;
 import 'mesh.dart';
+import 'gear_fit_markers.dart';
 import 'move_fit_markers.dart';
 import 'parts.dart';
 import 'png_write.dart';
@@ -992,16 +993,26 @@ FacetGlbInfo exportFacetGlbInfo(
       if (clips.isNotEmpty)
         'clips': {for (final c in clips) c.name: _clipExtras(c)},
       ...extras,
-      // (Which clips run the body into itself: EXPORTS.md, Fit markers.)
-      if (movesFitFileExtras({
-            for (final c in clips)
-              if (c.extras['fit'] case final Map<String, Object?> f) c.name: f,
-          })
-          case final moves?)
-        'fitMarkers': {
-          ...?(extras['fitMarkers'] as Map<String, Object?>?),
-          movesFitProfile: moves,
-        },
+      // (Which clips run the body into itself, and what it carries that is
+      // not made for it: EXPORTS.md, Fit markers.)
+      if ({
+            ...?(extras['fitMarkers'] as Map<String, Object?>?),
+            movesFitProfile: ?movesFitFileExtras({
+              for (final c in clips)
+                if (c.extras['fit'] case final Map<String, Object?> f)
+                  c.name: f,
+            }),
+            gearFitProfile: ?animeGearFit({
+              if (design?['weapons'] case final Map<String, Object?> held)
+                for (final (hand, key) in const [
+                  ('R', 'right'),
+                  ('L', 'leftHand'),
+                ])
+                  hand: WeaponDesign.fromJson(held[key]),
+            }),
+          }
+          case final Map<String, Object?> fits when fits.isNotEmpty)
+        'fitMarkers': fits,
       // (The lighting look it was shown in: EXPORTS.md, Lighting.)
       if (design?['lighting'] case final String look) 'lighting': look,
       'design': ?design,

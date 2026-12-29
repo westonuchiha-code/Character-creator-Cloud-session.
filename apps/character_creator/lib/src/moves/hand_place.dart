@@ -31,6 +31,7 @@ import 'package:engine3d/engine3d.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 
 import 'energy_clear.dart';
+import 'moves_gun.dart';
 import 'moves_brush.dart'
     show BrushFigure, BrushHold, BrushSolve, brushHolds, brushSolved, heldBrush;
 import 'moves_energy.dart' show energyHands;
@@ -98,6 +99,7 @@ Set<String> placedHands(String id) =>
           photoSeat.containsKey(id) ||
           everydayHands.containsKey(id) ||
           brushHolds.containsKey(id) ||
+          gunHolds.containsKey(id) ||
           emotionTouch.containsKey(id) ||
           foldedHands.containsKey(id) ||
           emotionLowHands.containsKey(id) ||
@@ -774,6 +776,8 @@ void placeHands(
     _energy(root, joints, clip, count, toRest, k.mode, k.keys);
   } else if (brushHolds[id] case final hold?) {
     _brush(root, joints, clip, count, toRest, hold);
+  } else if (gunHolds[id] case final hold?) {
+    _gun(root, joints, clip, count, toRest, hold);
   } else if (_atLips(id) case final v?) {
     double weight(double t) {
       if (t < v.from - _wandBlend || t > v.to + _wandBlend) return 0;
@@ -1863,6 +1867,138 @@ void _brush(
     } else {
       put(at, p.by);
     }
+  }
+}
+
+// ---- guns (moves_gun.dart; added here)
+
+/// A gun put where its move wants it ([hold]), key by key: the right arm
+/// solved so the grip in its fist is there, the barrel points that way
+/// and the gun stands upright on it. The left hand (unless it carries
+/// something) goes on the gun's second place, or round the right fist
+/// where the gun has none; a gun held too far out for it is drawn in
+/// until both reach.
+void _gun(
+  Node root,
+  Map<String, Node> joints,
+  AnimationClip clip,
+  int count,
+  void Function() toRest,
+  GunHold hold,
+) {
+  final left = _Arm.of('L', joints, clip), right = _Arm.of('R', joints, clip);
+  if (left == null || right == null) return;
+  toRest();
+  final rest = _worlds(root);
+  left.measure(rest);
+  right.measure(rest);
+  final size = right.l2 / 0.235;
+  final gun = heldGun(right.hand, size);
+  final fig = GunFigure(
+    reach: right.l1 + right.l2,
+    size: size,
+    restR: rest[right.upper.name]!.getTranslation(),
+    restL: rest[left.upper.name]!.getTranslation(),
+    gun: gun,
+  );
+  bool carries(Node n) => n.children.any((c) => c.name.startsWith('weapon'));
+  final free = !carries(left.hand) && !carries(left.lower);
+  final solved = GunSolve(leftOn: free);
+  gunSolved[clip] = solved;
+  final unseat = gun.seat.conjugated();
+  final gripL = Vector3(-gun.grip.x, gun.grip.y, gun.grip.z);
+  for (var i = 0; i < count; i++) {
+    if (clip.loop && i == count - 1) {
+      // (A loop played at its end is at its start: the same arms.)
+      for (final c in [
+        for (final arm in [right, if (free) left]) ...[arm.cu, arm.cl, arm.ch],
+      ]) {
+        final n = c.values.length ~/ c.times.length;
+        c.values.setRange(i * n, (i + 1) * n, c.values);
+      }
+      break;
+    }
+    final t = right.cu.times[i];
+    clip.apply(t);
+    final w = _worlds(root);
+    final p = hold(t, fig);
+    final a = p.aim.normalized();
+    final side = p.up.cross(a).normalized(), up = a.cross(side).normalized();
+    final turn = gun.turnTo(side, up, a);
+    final hr = turn * unseat;
+    // The left hand's own frame: +z its thumb's side, along what it holds;
+    // -x its palm; its fingers along -y.
+    final Quaternion heldL;
+    final Vector3 axis;
+    if (gun.second != null && !gun.upright) {
+      // (Under the barrel, the palm up.)
+      axis = a;
+      heldL = _frame(-up, a.cross(-up), a);
+    } else {
+      // (Round a handle, or round the right fist.)
+      axis = _rot(turn, Vector3(0, 0, 1));
+      final x = (side - axis * side.dot(axis)).normalized();
+      heldL = _frame(x, axis.cross(x), axis);
+    }
+    final poleR = p.poleR ?? Vector3(-0.8, -1, -0.2);
+    final poleL = p.poleL ?? Vector3(0.7, -1, 0.1);
+
+    (Vector3, Vector3) put(Vector3 at) {
+      _placeBy(
+        right,
+        i,
+        w,
+        at - _rot(hr, gun.grip),
+        hr * right.rh.conjugated(),
+        poleR,
+        1,
+        clip: clip,
+        root: root,
+      );
+      final to = at + _rot(turn, gun.secondAt(p.pump) ?? gun.cupped);
+      var hl = heldL;
+      if (free) {
+        // (Turned round what it holds, a little, to straighten the wrist.)
+        for (var k = 0; k < 3; k++) {
+          left.solve(w, to - _rot(hl, gripL), poleL, hl * left.rh.conjugated());
+          hl = _nlerpQ(
+            heldL,
+            _rollTo(heldL, axis, left.foreWay),
+            gun.second == null ? 0.35 : 0.7,
+          );
+        }
+        _placeBy(
+          left,
+          i,
+          w,
+          to - _rot(hl, gripL),
+          hl * left.rh.conjugated(),
+          poleL,
+          1,
+          clip: clip,
+          root: root,
+        );
+      }
+      clip.apply(t);
+      final now = _worlds(root);
+      return (
+        at - now[right.hand.name]!.transformed3(gun.grip.clone()),
+        free
+            ? to - (now[left.hand.name]!.getTranslation() + _rot(hl, gripL))
+            : Vector3.zero(),
+      );
+    }
+
+    var at = p.grip.clone();
+    var (offR, offL) = put(at);
+    for (var pass = 0; pass < 12; pass++) {
+      if (offR.length < 0.003 && offL.length < 0.003) break;
+      at -= offR + offL;
+      (offR, offL) = put(at);
+    }
+    solved
+      ..rightOff = math.max(solved.rightOff, offR.length)
+      ..leftOff = math.max(solved.leftOff, offL.length);
   }
 }
 

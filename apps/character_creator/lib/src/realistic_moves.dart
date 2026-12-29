@@ -13,6 +13,7 @@ import 'package:engine3d/engine3d.dart';
 
 import 'glb_moves.dart';
 import 'moves/gear_moves.dart' show gearMove;
+import 'moves/moves_gun.dart' show gunHolds;
 import 'moves/moves.dart' show Move, moveById;
 import 'moves/moves_remix.dart' show climbIds, rigSpecs;
 import 'moves/rig.dart';
@@ -208,6 +209,20 @@ Move _unsquashed(Move m) => Move(
   floorSlack: m.floorSlack,
 );
 
+/// [rig] with [gun] in its right fist.
+Character _armed(Character rig, WeaponModel gun, RealisticBody body) {
+  rig.joints['handR']!.add(
+    Node(
+      name: 'weapon ${gun.type.id}',
+      mesh: gun.mesh,
+      position: swordGripOffset(body.spec),
+      rotation: Quaternion.axisAngle(Vector3(1, 0, 0), swordSeat),
+      scale: Vector3.all(ps2HeldScale(body.ps2!, body.spec)),
+    ),
+  );
+  return rig;
+}
+
 /// Move [id] baked for [rig] (a [realisticRig]) as a named animation, as
 /// every character's are (`bakeGlbClip`).
 ///
@@ -222,7 +237,15 @@ FacetClip bakeRealisticClip(String id, Character rig) {
       : body!.design.heldHands;
   final own = _handsIn(gearMove(moveById(id)!));
   final hands = (
-    first: {...own.first, ...held},
+    first: {
+      ...own.first,
+      // (the left hand on a gun)
+      if (gunHolds.containsKey(id) &&
+          body?.design.leftArm == null &&
+          body?.design.leftHand == null)
+        'L': 'fist',
+      ...held,
+    },
     then: [
       for (final h in own.then)
         if (!held.containsKey(h.hand)) h,
@@ -241,9 +264,20 @@ FacetClip bakeRealisticClip(String id, Character rig) {
       hands: shapes,
     );
   }
+  // (A gun's own move: the gun in the fist, as its file hangs it there.)
+  final gun = gunHolds.containsKey(id) ? body?.design.rightHand : null;
+  if (gun != null && body!.ps2 != null) {
+    // (Kept: measuring a figure takes far longer than posing it.)
+    on = (_handed[rig] ??= {})['gun ${hands.first}'] ??= _armed(
+      realisticRig(body, hands: hands.first),
+      buildWeaponModel(gun)!,
+      body,
+    );
+  }
   return bakeGlbClip(
     id,
     on,
+    sword: gun != null,
     use: clipUse(id),
     ready: body?.ps2 == null ? null : _unsquashed,
     handShapes: body?.ps2 == null

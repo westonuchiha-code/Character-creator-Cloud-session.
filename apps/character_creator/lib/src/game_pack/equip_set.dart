@@ -15,6 +15,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../blood_layer.dart';
 import '../brush_clips.dart' show brushSizeOf;
+import '../gun_clips.dart' show gunOf;
 import '../exports.dart';
 import '../graphics_safety.dart';
 import '../glb_moves.dart';
@@ -112,6 +113,7 @@ _equipSetArgs(EquipSetJob job) {
       shield: shield,
       loadout: loadout,
       brush: brushSizeOf(player),
+      gun: gunOf(player),
     ),
     // (in its own clothes: they are thicker than the bare body)
     stand: loadout != Loadout.vape

@@ -648,7 +648,7 @@ character: they only change how it is shown.*
   the JRPG battle
   groups (idle, attack and magic, enter and flee, damage, knocked back, guard
   and dodge, summon, confused, status, victory), JRPG down, JRPG limit
-  breaks, Vape puffs (with a vape wand), Paintbrush (with a paintbrush),
+  breaks, Vape puffs (with a vape wand), Paintbrush (with a paintbrush), Gun (with a gun),
   Energy, JRPG world, the JRPG field
   groups (turn; step, strafe and push;
   jump back and fall; sit and get up; items; ladder and ledge; door and hand
@@ -1056,7 +1056,14 @@ Then one category per part:
     trail and hit, when the slide, bolt, pump, hammer or cylinder moves,
     the empty case thrown out, the kick, and electric, fire and poison
     rounds to use instead. A gun made of other parts has its own shot.
-  - There are no aiming, shooting or reloading moves yet.
+  - A character holding a gun gets the **Gun** moves (Moves and poses):
+    ready, aim, one shot, trigger held (the small machine gun, or any gun
+    that keeps firing) and empty, a click. Both hands hold it, the left
+    one works a pump, and each gun kicks as its own parts make it. The guns are
+    made for the realistic bodies: on an anime character the Gear page
+    and the exported file mark them as not compatible, and they still
+    work. EXPORTS.md, "Gun moves". There are
+    no reloading moves yet.
   - Review sheets: `flutter test tool/gun_sheet_test.dart
     --dart-define=OUT=<dir>`.
 

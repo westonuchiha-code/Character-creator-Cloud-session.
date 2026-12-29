@@ -4,7 +4,8 @@
 // that very file read back, so what the screen shows is what exports.
 import 'dart:typed_data';
 
-import 'package:character_kit/facet.dart' show FacetClip, realisticSole;
+import 'package:character_kit/facet.dart'
+    show FacetClip, gunInfo, realisticSole;
 import 'package:character_kit/realistic.dart';
 
 import '../blood_layer.dart';
@@ -22,7 +23,16 @@ typedef RealisticGlbJob = (
 
 /// The move ids a realistic export carries: the same as every
 /// character's ([all]: every human move, the dances too).
-List<String> realisticMoveIds({bool all = false}) => glbMoveIds(all: all);
+/// [design]: whose (a gun in its right hand brings the gun moves).
+List<String> realisticMoveIds({
+  bool all = false,
+  Map<String, Object?>? design,
+}) {
+  final held = design == null
+      ? null
+      : RealisticDesign.fromJson(design).rightHand;
+  return glbMoveIds(all: all, gun: held == null ? null : gunInfo(held));
+}
 
 /// What the preview plays.
 const realisticPreviewMove = 'idle';
@@ -59,4 +69,9 @@ Uint8List realisticThumbJob(Map<String, Object?> design) =>
 /// The export: every game move baked ([all]: the dances too), every face
 /// picture, full-size pictures.
 Uint8List realisticExportJob((Map<String, Object?>, bool) job) =>
-    realisticGlbJob((job.$1, realisticMoveIds(all: job.$2), true, 1024));
+    realisticGlbJob((
+      job.$1,
+      realisticMoveIds(all: job.$2, design: job.$1),
+      true,
+      1024,
+    ));

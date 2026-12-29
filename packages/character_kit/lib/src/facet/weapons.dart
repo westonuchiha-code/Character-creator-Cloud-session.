@@ -504,6 +504,8 @@ WeaponModel _buildModel(WeaponType type, WeaponDesign n) {
   final mesh = b.build();
   // (A paintbrush: what it paints with, for whoever holds this mesh.)
   if (type.kind == WeaponKind.brush) _brushMeshes[mesh] = brushInfo(n)!;
+  // (A gun: how it shoots, for the moves that hold it.)
+  if (type.kind == WeaponKind.gun) _gunMeshes[mesh] = gunInfo(n)!;
   // (A walking stick: where its foot is.)
   if (type.kind == WeaponKind.stick) _stickMeshes[mesh] = stickInfo(n)!;
   final pageColors = _withColours(built, null, zones.custom);
