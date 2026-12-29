@@ -52,10 +52,11 @@ int _linear16(double v) {
 /// brightness a strong light can lift it at night.
 const roomLitGain = 2.5;
 
-/// The least room over its own brightness ground needs to have a lit
-/// twin at all: bright ground (sand, snow, pool paint) shows a light well
-/// as it is, and a sheet of it lifted a little beside one that cannot be
-/// would show the line between them.
+/// The least room over its own brightness an arena area's ground needs to
+/// have a lit twin at all: bright ground (sand, snow, pool paint) shows a
+/// light well as it is, and a sheet of it lifted a little beside one that
+/// cannot be would show the line between them. (Not the streets:
+/// street_merge.dart weighs them as they are lit without this.)
 const roomLitRoom = 1.3;
 
 /// How strongly an area's lights must light a corner of the ground, all
@@ -389,6 +390,9 @@ Uint8List exportRoomModelGlb(
         ? litTwin(material ?? p.material)
         : null;
     final raw = twin == null ? null : Float64List(n * 3);
+    // (An arena's floodlights over its open ground: [roomLitRoom].)
+    final arenaGround =
+        m.design.arenas.isNotEmpty && p.extras['street'] == null;
     // (How strongly the area's lights would light each corner at full
     // night, all of them on: which corners go to the twin. The same at
     // every time of day and with the lights off, so every time's file
@@ -483,12 +487,14 @@ Uint8List exportRoomModelGlb(
       // the Creator's renderer has it: a dark glow part's dim shade.)
       int ch(int v, double k, int s) => _linear16(v * k * chan(shade, s));
       if (raw != null) {
-        // (The sky's own light stops at the picture's full brightness, as
-        // it does on the plain triangles beside these: only what a lamp
-        // adds goes past it. So by day a pool's ground is no paler than
-        // the ground round it, and the two meet without a line.)
+        // (On an arena's ground the sky's own light stops at the picture's
+        // full brightness, as it does on the plain triangles beside these:
+        // only what a lamp adds goes past it. So by day a pool's ground is
+        // no paler than the ground round it, and the two meet without a
+        // line.)
         double lift(int v, double k, double day, int s) {
           final full = v * k * chan(shade, s);
+          if (!arenaGround) return full;
           if (reach![i] <= roomLitReach) return math.min(255, full);
           final sky = v * day * chan(shade, s);
           return sky > 255 ? 255 + full - sky : full;
@@ -581,7 +587,7 @@ Uint8List exportRoomModelGlb(
         (over(ix[t]) || over(ix[t + 1]) || over(ix[t + 2]) ? lit : plain)
             .addAll([ix[t], ix[t + 1], ix[t + 2]]);
       }
-      if (lit.isNotEmpty && gain >= roomLitRoom) {
+      if (lit.isNotEmpty && gain > (arenaGround ? roomLitRoom : 1.02)) {
         final cols = Uint16List(n * 4);
         for (var i = 0; i < n; i++) {
           for (var k = 0; k < 3; k++) {
