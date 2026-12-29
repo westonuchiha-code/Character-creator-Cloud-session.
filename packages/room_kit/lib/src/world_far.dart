@@ -831,7 +831,7 @@ class FarBits {
   /// Its roads' colours: carriageway, a raised road's side.
   var road = 0x55565AFFFFFF;
 
-  /// Its floating tracks' colours ([FarDecks.coloursIn]).
+  /// Its tracks' colours ([FarDecks.coloursIn]).
   var decks = <int, int>{};
   int at(int i, int j) => j * xs.length + i;
 
@@ -933,8 +933,8 @@ typedef FarTile = ({List<RoomPart> parts, FarBits bits});
 /// metres; [roads]: the world's ribbons cut to it ([FarRoads.fine], the
 /// tile's metres); [heightAt]: the land's height at a place of the tile
 /// (its metres), for where the tile has no ground of its own (under a
-/// building's plot, which is the building's); [deck]: the world's floating
-/// tracks ([decks]) cut to it, lit as [design]'s time of day has them.
+/// building's plot, which is the building's); [deck]: the world's tracks
+/// ([decks]) cut to it, lit as [design]'s time of day has them.
 FarTile buildFarTile({
   required List<RoomPart> parts,
   required Map<String, (RoomFinish, Uint32List)> textures,
@@ -974,6 +974,7 @@ FarTile buildFarTile({
     }
   }
   final land = _Sampler(landSoup), streets = _Sampler(streetSoup);
+  final tracks = decks == null ? null : FarDecks.groundIn(parts, means);
   final ground = _Sampler(groundSoup);
   final x0 = box[0], z0 = box[1], x1 = box[2], z1 = box[3];
   List<double> lines(double a, double b) => [
@@ -1175,7 +1176,7 @@ FarTile buildFarTile({
           if (claim(i + di, j + dj).$1 > mine.$1) top = false;
         }
       }
-      final road = streets.hit(x, z);
+      final road = streets.hit(x, z) ?? tracks?.hit(x, z);
       if (top) {
         (y, px, pz) = mine;
       } else if (road != null && (road.y - y).abs() < 0.6) {
@@ -1313,7 +1314,8 @@ FarTile buildFarTile({
         extras: {'far': true, 'land': landTriangles},
       ),
       ...windows,
-      if (decks != null && deck != null) decks.part(deck, bits.decks),
+      if (decks != null && deck != null)
+        decks.part(deck, bits.decks, far, _lift, 4),
     ],
     bits: bits,
   );
@@ -1891,6 +1893,9 @@ List<RoomPart> buildFarBlock({
       decks.part(
         deck,
         FarDecks.meanOf([for (final (bits, _) in tiles) bits.decks]),
+        far,
+        _blockLift,
+        8,
       ),
   ];
 }

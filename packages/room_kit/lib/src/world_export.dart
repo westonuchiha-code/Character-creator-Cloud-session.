@@ -1441,7 +1441,7 @@ class _Area {
   /// The roads as ribbons, for the far versions.
   late final FarRoads farRoads = FarRoads(d, roads);
 
-  /// Its floating tracks, for the far versions.
+  /// Its tracks, for the far versions.
   late final FarDecks farDecks = FarDecks(d);
 
   /// The lists of its .glb's extras that need nothing built (the loose
