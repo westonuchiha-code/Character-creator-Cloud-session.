@@ -9091,7 +9091,7 @@ Checked by `packages/room_kit/test/sky_test.dart`.
 
 ## Big worlds: `<name>.world.json` + `tiles/` + `pictures/`
 
-One big outdoor area (100 m up to about 2 km a side) as a folder a game
+One big outdoor area (100 m up to 3072 m a side) as a folder a game
 streams: a map file, the area cut into square tiles, every picture once,
 and each other time of day as a small file of only what it changes. The
 format is in `packages/room_kit/WORLD_FORMAT.md` (the one place it is
@@ -9136,6 +9136,25 @@ flutter test --no-pub tool/world_export_test.dart \
 
 (`AREA="Town streets"` in place of `FILE` for a sample; `TIMES=dusk,night`
 for only some of the other times.)
+
+- For the distance each tile has a far tile (`tiles/<col>_<row>.far.glb`, at
+  most 1,500 triangles: the land with every point of the tile's edges, roads
+  as ribbons, buildings and trees as plain masses, lit windows) and every 4 x
+  4 tiles a far block (`far/<col>_<row>.glb`, at most 2,000 triangles, the
+  map's `farBlocks`); both have their times' files. The game chooses the
+  distances.
+- A tile's wet films and puddles are in a file of their own beside it
+  (`tiles/<col>_<row>.wet.glb`, with its own times' files; the map's tile entry
+  `weather.wet`): a game with rain loads it with the tile, a game without
+  leaves it.
+- In a tile the plain meshes that share a material are one mesh
+  (`merged_<n>`; walls, roofs, plain props), for fewer draws; what a game
+  finds, switches or moves stays on its own node. `MERGE=false` leaves every mesh
+  on its own node.
+- A world past 100 m a side (up to 3072 m, 32 tiles of 96) is exported a tile at a time
+  and never built whole. Part of it again after a change: `TILES=2_1,3_1` or
+  `RECT=x0,z0,x1,z1` into the same folder. Several runs at once: `PART=1/3`,
+  `PART=2/3`, `PART=3/3`, then `JOIN=1` for the map.
 
 ## Attach points
 
