@@ -321,7 +321,14 @@ void main() {
         ...r.trails.map((t) => t.effect),
       ]) {
         final picture = kit.pictures[e]!;
-        expect(picture.width, kit.books[e]!.frames * picture.height);
+        final book = kit.books[e]!;
+        expect(picture.width * book.rows, book.columns * picture.height);
+        expect(book.columns * book.rows, greaterThanOrEqualTo(book.frames));
+        expect(
+          book.columns * (book.rows - 1),
+          lessThan(book.frames),
+          reason: 'no row is left empty',
+        );
       }
     }
     final flat = FlatGround();

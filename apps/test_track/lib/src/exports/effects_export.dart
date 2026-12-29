@@ -8,12 +8,14 @@ import 'dart:convert';
 import '../sim/vec.dart';
 import 'glb.dart';
 
-/// An effect's sheet: one row of square frames.
+/// An effect's sheet: square frames in rows.
 class Flipbook {
   Flipbook._(Json j)
     : name = j['name']! as String,
       image = j['image']! as String,
       frames = (j['frameCount']! as num).toInt(),
+      columns = ((j['columns'] ?? j['frameCount'])! as num).toInt(),
+      rows = ((j['rows'] ?? 1) as num).toInt(),
       fps = (j['fps']! as num).toDouble(),
       loop = j['loop'] == true,
       metres = (j['billboardMetres']! as num).toDouble(),
@@ -31,6 +33,9 @@ class Flipbook {
   /// Its name and its picture's file.
   final String name, image;
   final int frames;
+
+  /// How the picture lays its frames out, from the top left.
+  final int columns, rows;
   final double fps;
   final bool loop;
 

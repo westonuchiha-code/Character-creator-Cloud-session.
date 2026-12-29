@@ -344,13 +344,16 @@ class TyreSmoke {
       _squares[(book.name, frame, mirrored)] ??= () {
         final l = -book.pivotX, r = 1 - book.pivotX;
         final t = book.pivotY, b = book.pivotY - 1;
-        var u0 = (frame + 0.004) / book.frames;
-        var u1 = (frame + 0.996) / book.frames;
+        final column = frame % book.columns, row = frame ~/ book.columns;
+        var u0 = (column + 0.004) / book.columns;
+        var u1 = (column + 0.996) / book.columns;
+        final v0 = (row + (row == 0 ? 0 : 0.004)) / book.rows;
+        final v1 = (row + (row == book.rows - 1 ? 1 : 0.996)) / book.rows;
         if (mirrored) (u0, u1) = (u1, u0);
         return Mesh(
           positions: Float32List.fromList([l, t, 0, r, t, 0, l, b, 0, r, b, 0]),
           normals: Float32List.fromList([0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1]),
-          uvs: Float32List.fromList([u0, 0, u1, 0, u0, 1, u1, 1]),
+          uvs: Float32List.fromList([u0, v0, u1, v0, u0, v1, u1, v1]),
           indices: Uint32List.fromList([0, 2, 1, 1, 2, 3]),
           // (Both halves sort where the square's middle is.)
           sortOffsets: Float32List.fromList([
