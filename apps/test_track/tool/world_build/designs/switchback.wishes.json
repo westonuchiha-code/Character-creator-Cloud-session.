@@ -1,0 +1,172 @@
+{
+ "banks": [
+  {
+   "piece": 12,
+   "degrees": 9.0
+  },
+  {
+   "piece": 13,
+   "degrees": 9.0
+  },
+  {
+   "piece": 18,
+   "degrees": 9.0
+  },
+  {
+   "piece": 19,
+   "degrees": 9.0
+  },
+  {
+   "piece": 23,
+   "degrees": 6.0
+  },
+  {
+   "piece": 24,
+   "degrees": 6.0
+  },
+  {
+   "piece": 25,
+   "degrees": 6.0
+  },
+  {
+   "piece": 26,
+   "degrees": 6.0
+  },
+  {
+   "piece": 27,
+   "degrees": 6.0
+  }
+ ],
+ "hairpins": [
+  {
+   "from": 417.9,
+   "to": 471.9,
+   "radius": 17.0
+  },
+  {
+   "from": 526.5,
+   "to": 579.0,
+   "radius": 16.0
+  }
+ ],
+ "sides": [
+  {
+   "from": 430.1,
+   "to": 512.1,
+   "side": "right",
+   "kind": "rock"
+  },
+  {
+   "from": 596.1,
+   "to": 664.1,
+   "side": "right",
+   "kind": "rail"
+  },
+  {
+   "from": 1136.2,
+   "to": 1206.2,
+   "side": "right",
+   "kind": "rail"
+  },
+  {
+   "from": 270.1,
+   "to": 300.1,
+   "side": "left",
+   "kind": "rail"
+  },
+  {
+   "from": 376.1,
+   "to": 408.1,
+   "side": "left",
+   "kind": "rock"
+  },
+  {
+   "from": 488.1,
+   "to": 578.1,
+   "side": "left",
+   "kind": "rail"
+  },
+  {
+   "from": 746.1,
+   "to": 1070.2,
+   "side": "left",
+   "kind": "rail"
+  },
+  {
+   "from": 1176.2,
+   "to": 1198.2,
+   "side": "left",
+   "kind": "rail"
+  },
+  {
+   "from": 1316.3,
+   "to": 1332.3,
+   "side": "left",
+   "kind": "rail"
+  }
+ ],
+ "jumps": [
+  {
+   "from": 1163.6,
+   "lip": 1181.6,
+   "landingEnds": 1241.6
+  }
+ ],
+ "forks": [
+  {
+   "road": "q_front1",
+   "at": 63.0,
+   "side": "left"
+  },
+  {
+   "road": "c_market",
+   "at": 177.0,
+   "side": "right"
+  },
+  {
+   "road": "b_w",
+   "at": 306.0,
+   "side": "left"
+  },
+  {
+   "road": "t_sw",
+   "at": 720.0,
+   "side": "right"
+  },
+  {
+   "road": "c_nw",
+   "at": 720.0,
+   "side": "left"
+  },
+  {
+   "road": "c_north",
+   "at": 837.0,
+   "side": "left"
+  },
+  {
+   "road": "c_east2",
+   "at": 1074.0,
+   "side": "right"
+  },
+  {
+   "road": "t_sw",
+   "at": 1074.0,
+   "side": "right"
+  },
+  {
+   "road": "t_mid",
+   "at": 1251.0,
+   "side": "right"
+  },
+  {
+   "road": "c_lantern",
+   "at": 1386.0,
+   "side": "left"
+  },
+  {
+   "road": "q_front3",
+   "at": 1476.0,
+   "side": "right"
+  }
+ ]
+}

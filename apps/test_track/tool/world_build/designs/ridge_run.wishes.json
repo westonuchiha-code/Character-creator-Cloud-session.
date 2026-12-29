@@ -1,0 +1,116 @@
+{
+ "banks": [
+  {
+   "piece": 9,
+   "degrees": 10.0
+  },
+  {
+   "piece": 10,
+   "degrees": 10.0
+  },
+  {
+   "piece": 19,
+   "degrees": 10.0
+  },
+  {
+   "piece": 20,
+   "degrees": 10.0
+  },
+  {
+   "piece": 39,
+   "degrees": 10.0
+  },
+  {
+   "piece": 40,
+   "degrees": 10.0
+  }
+ ],
+ "hairpins": [
+  {
+   "from": 213.6,
+   "to": 285.9,
+   "radius": 23.0
+  }
+ ],
+ "sides": [
+  {
+   "from": 10.0,
+   "to": 223.9,
+   "side": "right",
+   "kind": "rock"
+  },
+  {
+   "from": 241.9,
+   "to": 747.7,
+   "side": "right",
+   "kind": "rail"
+  },
+  {
+   "from": 857.7,
+   "to": 1685.3,
+   "side": "right",
+   "kind": "rock"
+  },
+  {
+   "from": 1709.3,
+   "to": 1813.3,
+   "side": "right",
+   "kind": "rail"
+  },
+  {
+   "from": 1939.2,
+   "to": 1963.2,
+   "side": "right",
+   "kind": "rail"
+  },
+  {
+   "from": 2217.1,
+   "to": 2287.1,
+   "side": "right",
+   "kind": "rail"
+  },
+  {
+   "from": 2.0,
+   "to": 207.9,
+   "side": "left",
+   "kind": "rail"
+  },
+  {
+   "from": 293.9,
+   "to": 795.7,
+   "side": "left",
+   "kind": "rock"
+  },
+  {
+   "from": 811.7,
+   "to": 1569.4,
+   "side": "left",
+   "kind": "rail"
+  },
+  {
+   "from": 1731.3,
+   "to": 2319.1,
+   "side": "left",
+   "kind": "rock"
+  }
+ ],
+ "jumps": [
+  {
+   "from": 1226.7,
+   "lip": 1250.7,
+   "landingEnds": 1328.7
+  }
+ ],
+ "forks": [
+  {
+   "road": "d_n2",
+   "at": 2289.0,
+   "side": "right"
+  },
+  {
+   "road": "d_n3",
+   "at": 2289.0,
+   "side": "left"
+  }
+ ]
+}
