@@ -871,6 +871,42 @@ while walking: `walk`, `run` and `idle` have no `@<loadout>` variants
 and are `gear: stowed`: the stage puts the gear away for them, so a game
 does too (see "Gear held or stowed").
 
+**Platformer moves** (`moves/moves_platform.dart`), for a 3D platformer.
+A clip's `from` and `next` (`{"clip": "run", "at": 0.31}`) name the clip
+it follows and the one to play after it, and the second to start that
+one at. A clip played once begins and ends in exactly those poses, so a
+game can cut straight over; the loops (`wallSlide...`, `crouchWalk`) are
+faded into over about 0.1 s. (With gear in the hand the weapon arm is
+held up out of the legs' way, so fade those over 0.1 s as well.)
+`airborne: true`: the root is in the air and the game moves it up, down
+and along; the clip only poses the body. Everything else keeps the root
+on the ground (or, swimming, `waterline` under the surface).
+
+| Clip | What it is | What the file says for it |
+|---|---|---|
+| `doubleJump`, `secondHop` | a second jump in the air: a tuck and once round forwards, or a plain hop | `airborne`, `pushAt`: when to throw the root up again |
+| `longJump` | off one foot from the run, stretched out, landing back into the run | `jump` (`takeOff`, `apex`, `land`, `end`, `height`, `distance`) as the other jumps |
+| `wallSlideLeft`, `wallSlideRight` | loops: a hand and a foot on a wall at her left or right | `grip`: `kind: sideWall`, `side`, `at` (a point on the wall's face, metres from the root); `rootClimb` (below 0: down) |
+| `wallKickLeft`, `wallKickRight` | off that wall and round to face away from it | `grip`, `kickAt`: when the foot leaves the wall (throw the root then); `rootTurnDegrees`: turn the root by it when the clip ends |
+| `runTurn` | the feet brake, and she runs back the way she came | `rootTurnDegrees` 180, `rootOffset` |
+| `teeterFront`, `teeterBack` | loops on an edge, facing out over it or with her back to it, the arms windmilling | `edge`: `at` (a point on the edge, metres from the root) and `way` (out over it) |
+| `crouchWalk`, `crawl` | loops under something low | `rootSpeed` (metres a second, this character's) |
+| `swimIdle`, `swimForward`, `swimUnder` | loops: treading water, on the surface, under it | `waterline`: metres from the root up to the surface, the same in all four (`swimUnder`: at least that deep); `rootSpeed` |
+| `swimOut` | up onto a bank she faces | `waterline`, `gripAt`: when the hands have the edge; `rootRise` (the bank's top over the root) and `rootOffset`, as `ledgeClimbUp` |
+| `landHard` | from high up: down on the knees and hands, then up | `rootOffset` |
+| `glideHang` | a loop, hanging by both hands | `airborne`, `grip`: `kind: bar`, `at` (the middle between the fists: put the glider's bar there) |
+| `groundPoundStart`, `groundPoundFall` (loop), `groundPoundLand` | round in the air, straight down, both feet into the ground | `airborne` on the first two |
+
+The skid to a stop is `runStop`, the plain jump `jump` or `jumpBig`,
+hanging from a ledge the climbing clips above. On a character whose arms
+are shorter than its head is tall (kids, big hats) the glider's bar is
+held in front of the forehead or face instead of over it: read `grip.at`.
+A sword, a shield or a wand stays in the hand (`gear: held`,
+`@<loadout>` variants) in all of these but `crawl`, `swimForward`,
+`swimUnder`, `swimOut`, `landHard` and `glideHang`, which need both
+hands (`stowed`), and `wallSlideLeft` and `wallKickLeft` with two swords
+(the left hand is on the wall).
+
 **Vape magic** (`moves/moves_vape.dart`). With a vape wand (loadout
 `vape`) the magic attack, healing and summons are vape spells: the wand
 to the lips, a draw (the chest rises, the shoulders lift), a held beat,
@@ -958,12 +994,13 @@ The game set (`glb_moves.dart`, `gameClips`), by scene and group:
 | battle | limit | `limitOverdrive`, `limitSteelRush`, `limitStarfall`, `limitWildWings` |
 | battle | down | `ko`, `koLying`, `dead`, `revive` |
 | battle | flee | `flee` (turning tail), `fleeRun` (loop: running away) |
-| field | idle | `selectIdle`, `idle`, `idleLong`, `fidget`, `elderIdle` (older: stooped, loop) |
+| field | idle | `selectIdle`, `idle`, `idleLong`, `fidget`, `elderIdle` (older: stooped, loop), `teeterFront`, `teeterBack` (on an edge, loops) |
+| field | swim | `swimIdle`, `swimForward`, `swimUnder` (loops), `swimOut` (onto a bank): Platformer moves |
 | field | cheer | the celebration jumps: `cheerWideJump`, `cheerWaveHop`, `cheerClaspHop`, `cheerHeelJump`, `cheerFists`, `cheerOneArm`, `cheerFloatHop`, `cheerFlip`, `cheerPrance`, `cheerBunnyHop`, `cheerBigLeap`, `cheerTwirl` |
 | field | fall | falling down: `fallBackSplash`, `fallKneesHands`, `fallBuckle`, `fallDiveOver`, `fallCurlUp`, `fallWornOut`, `fallTripReach`, `fallBellySlide`, `fallFaceFirst`, `fallSlipGetUp`, `fallSlipFeetUp`, `fallCollapse`, `fallDespair`, `fallThrownBack`, `offBalance`, `skyDive` |
-| field | locomotion | `walk`, `run`, `elderWalk` (older: slow and stooped), `walkLoose`, `walkHeadBack`, `walkStomp`, `walkCool`, `walkPunch`, `walkBouncy`, `walkFling` (goofy walks), `walkPocket` (slow, a thumb in the pocket), `walkBack`, `runStop` (skid), `push`, `pull` (a block), `strafeLeft`, `strafeRight`, `ladderClimb`, `ladderClimbTop`, `ropeClimb`, `wallClimb` |
+| field | locomotion | `walk`, `run`, `elderWalk` (older: slow and stooped), `walkLoose`, `walkHeadBack`, `walkStomp`, `walkCool`, `walkPunch`, `walkBouncy`, `walkFling` (goofy walks), `walkPocket` (slow, a thumb in the pocket), `walkBack`, `runStop` (skid), `push`, `pull` (a block), `strafeLeft`, `strafeRight`, `ladderClimb`, `ladderClimbTop`, `ropeClimb`, `wallClimb`, `runTurn`, `crouchWalk`, `crawl` (Platformer moves) |
 | field | turn | `turnLeft`, `turnRight`, `turnAround` (on the spot) |
-| field | jump | `jump` (the small hop), `jumpBig`, `jumpBigForward`, `joyHop`, `jumpBack` (startled, "!"), `fall` (loop), `land` |
+| field | jump | `jump` (the small hop), `jumpBig`, `jumpBigForward`, `joyHop`, `jumpBack` (startled, "!"), `fall` (loop), `land`, `doubleJump`, `secondHop`, `longJump`, `wallSlideLeft`, `wallSlideRight`, `wallKickLeft`, `wallKickRight`, `landHard`, `glideHang`, `groundPoundStart`, `groundPoundFall`, `groundPoundLand` (Platformer moves) |
 | field | talk | `talk`, `nod`, `shake`, `shrug`, `think`, `point` |
 | field | gesture | `wave`, `bigWave`, `cheer`, `clap`, `fistPump`, `bowSmall`, `bow`, `bowDeep`; `gestThumbsUp`, `gestConfetti`, `gestHipSwing`, `gestSalute`, `gestPerfect`, `gestShyFingers`, `gestBeckon`, `gestWatching`, `gestShoulderRoll`, `gestPalmTap`, `gestSnapStick`, `gestThroat`, `gestFistChin`; `swagHighStep`, `swagCollar`, `swagShades`, `swagTense`, `swagFistPoint`, `swagArmChop`, `swagHopOut`, `swagFoldAway`, `swagArmsUp`; `dramaHideFace`, `dramaHips`, `dramaHandPlay`, `dramaFinger`, `dramaHairBounce`, `dramaLaugh`, `dramaScream`, `dramaCartwheel`, `dramaSplits`, `dramaNails`, `dramaWhat`, `dramaPhone`, `dramaHairFlick`, `dramaHairToss`, `dramaComeHere`, `dramaPresent`; `partyStomp`, `partyCheer`, `partySharp`, `partyHeadHands`, `partyWide`, `partyStageSing`, `partyCrawl` |
 | field | emote | `taunt`, `angryFists`, `startled`, `shyTwist`, `sad`, `sadKneel` |

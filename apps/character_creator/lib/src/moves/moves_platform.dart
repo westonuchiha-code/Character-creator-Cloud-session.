@@ -292,9 +292,9 @@ final _longJump = _joined(
         head: (-10, 0, 0),
       ),
       Beat(
-        0.1,
-        lift: -0.18,
-        left: Foot(0.08, -0.07),
+        0.066,
+        lift: -0.245,
+        left: Foot(0.08, 0.05),
         right: Foot(-0.09, -0.08, up: 0.14, toes: 45),
         armL: _pBack,
         armR: _pBack,
@@ -303,9 +303,9 @@ final _longJump = _joined(
         head: (-26, 0, 0),
       ),
       Beat(
-        0.2,
+        0.22,
         lift: -0.02,
-        left: Foot(0.08, -0.42, toes: 52),
+        left: Foot(0.08, -0.47, toes: 55),
         right: Foot(-0.1, 0.2, up: 0.3, toes: 15),
         armL: Arm((0.35, -0.1, 1), (0.1, 0.2, 1)),
         armR: Arm((0.35, -0.1, 1), (0.1, 0.2, 1)),
@@ -371,7 +371,7 @@ final _longJump = _joined(
     ],
   ),
   from: _running(-0.31),
-  inFor: 0.08,
+  inFor: 0.06,
   to: _running(0.98),
   outFor: 0.2,
 );
@@ -669,79 +669,83 @@ final _wallSlideLeft = plantedMove(
 /// Kicking off it: the knee gives, the leg drives off the wall as the body
 /// turns its back to it, and into the fall facing away.
 const _kickAt = 0.2;
-final _wallKickLeft = _joined(
-  plantedMove(
-    'wallKickLeft',
-    'Kick off a wall on the left (once; root goes right)',
-    0.7,
-    loop: false,
-    [
-      _slideLeft.first,
-      const Beat(
-        0.12,
-        lift: -0.05,
-        x: 0.09,
-        turn: 8,
-        left: Foot(0.14, 0.14, up: 0.42, yaw: 25, toes: -30),
-        right: Foot(-0.1, 0.0, up: 0.2, yaw: -8, toes: 35),
-        armL: _slideArm,
-        armR: _pTuck,
-        hips: (10, 0, 6),
-        spine: (8, 0, 4),
-        chest: (4, -10, 4),
-        head: (0, -34, 0),
-      ),
-      const Beat(
-        _kickAt,
-        x: 0.02,
-        turn: -28,
-        left: Foot(0.3, -0.12, up: 0.3, yaw: 25, toes: 20),
-        right: Foot(-0.1, 0.12, up: 0.3, yaw: -5, toes: 20),
-        armR: _pUp,
-        hips: (12, 0, 10),
-        spine: (4, 0, 6),
-        chest: (0, -8, 4),
-        head: (-4, -24, 0),
-      ),
-      const Beat(
-        0.36,
-        lift: 0.02,
-        x: 0,
-        turn: -78,
-        left: Foot(0.1, -0.42, up: 0.22, yaw: 5, toes: 65),
-        right: Foot(-0.1, 0.2, up: 0.4, toes: 15),
-        armL: _pWide,
-        armR: _pUp,
-        hips: (16, 0, 0),
-        spine: (2, 0, 0),
-        chest: (-2, 0, 0),
-        head: (-10, 0, 0),
-      ),
-      const Beat(
-        0.7,
-        lift: 0,
-        turn: -90,
-        left: Foot(0.09, -0.1, up: 0.2, toes: 40),
-        right: Foot(-0.09, 0.12, up: 0.26, toes: 25),
-        armL: _pWide,
-        armR: _pWide,
-        hips: (4, 0, 0),
-        head: (-6, 0, 0),
-      ),
-    ],
-  ),
+final _kickOff = plantedMove(
+  'wallKickLeft',
+  'Kick off a wall on the left (once; root goes right)',
+  0.7,
+  loop: false,
+  [
+    _slideLeft.first,
+    const Beat(
+      0.12,
+      lift: -0.05,
+      x: 0.09,
+      turn: 8,
+      left: Foot(0.14, 0.14, up: 0.42, yaw: 25, toes: -30),
+      right: Foot(-0.1, 0.0, up: 0.2, yaw: -8, toes: 35),
+      armL: _slideArm,
+      armR: _pTuck,
+      hips: (10, 0, 6),
+      spine: (8, 0, 4),
+      chest: (4, -10, 4),
+      head: (0, -34, 0),
+    ),
+    const Beat(
+      _kickAt,
+      x: 0.02,
+      turn: -28,
+      left: Foot(0.3, -0.12, up: 0.3, yaw: 25, toes: 20),
+      right: Foot(-0.1, 0.12, up: 0.3, yaw: -5, toes: 20),
+      armR: _pUp,
+      hips: (12, 0, 10),
+      spine: (4, 0, 6),
+      chest: (0, -8, 4),
+      head: (-4, -24, 0),
+    ),
+    const Beat(
+      0.36,
+      lift: 0.02,
+      x: 0,
+      turn: -78,
+      left: Foot(0.1, -0.42, up: 0.22, yaw: 5, toes: 65),
+      right: Foot(-0.1, 0.2, up: 0.4, toes: 15),
+      armL: _pWide,
+      armR: _pUp,
+      hips: (16, 0, 0),
+      spine: (2, 0, 0),
+      chest: (-2, 0, 0),
+      head: (-10, 0, 0),
+    ),
+    const Beat(
+      0.7,
+      lift: 0,
+      turn: -90,
+      left: Foot(0.09, -0.1, up: 0.2, toes: 40),
+      right: Foot(-0.09, 0.12, up: 0.26, toes: 25),
+      armL: _pWide,
+      armR: _pWide,
+      hips: (4, 0, 0),
+      head: (-6, 0, 0),
+    ),
+  ],
+);
+
+/// Into the fall as it is from any clip, the root turned [turn] degrees.
+Move _kickedOff(Move m, double turn) => _joined(
+  m,
   to: (t) {
     final p = _falling(t - 0.7);
     final h = p['hips'] ?? _zero;
     return {
       ...p,
       // (the fall's own lean, turned with it)
-      'hips': (h.$1, h.$2 - 90, h.$3),
+      'hips': (h.$1, h.$2 + turn, h.$3),
       'slide': (0, 0, 0),
     };
   },
   outFor: 0.25,
 );
+final _wallKickLeft = _kickedOff(_kickOff, -90);
 
 /// How fast a game slides her down a wall if it has no speed of its own
 /// (base figure, m/s).
@@ -1199,6 +1203,40 @@ final _poundLand = _joined(
   outFor: 0.3,
 );
 
+/// The moves whose own arm swing takes a weapon through the body, by the
+/// hand that holds it: that arm is held up and out instead, the gear clear
+/// behind it ([platformGeared]).
+const _raisedR = {
+  'doubleJump', 'secondHop', 'longJump', 'wallKickLeft', 'runTurn', //
+  'groundPoundStart', 'groundPoundLand',
+};
+const _raisedL = {..._raisedR, 'wallKickRight'};
+const _raisedShield = {..._raisedL, 'teeterFront', 'teeterBack'};
+
+/// The poses of platformer move [id] with something in the right hand
+/// ([right]), in the left ([left]) or a shield on the left arm: the arms
+/// that carry it up and out, a little of their own swing left in them.
+Pose Function(Pose)? platformGeared(
+  String id, {
+  bool right = false,
+  bool left = false,
+  bool shield = false,
+}) {
+  final sides = [
+    if (right && _raisedR.contains(id)) 'R',
+    if (left && _raisedL.contains(id) || shield && _raisedShield.contains(id))
+      'L',
+  ];
+  if (sides.isEmpty) return null;
+  final up = _at(_poundFall, 0);
+  return (k) => {
+    ...k,
+    for (final s in sides)
+      for (final j in ['upperArm$s', 'lowerArm$s', 'hand$s'])
+        j: turnBetween(k[j] ?? _zero, up[j] ?? _zero, 0.9),
+  };
+}
+
 final platformMoves = <Move>[
   _swimIdle,
   _swimForward,
@@ -1228,10 +1266,13 @@ final platformMoves = <Move>[
     'Slide down a wall on the right (loop; root goes down)',
   ),
   _wallKickLeft,
-  _mirrored(
-    _wallKickLeft,
-    'wallKickRight',
-    'Kick off a wall on the right (once; root goes left)',
+  _kickedOff(
+    _mirrored(
+      _kickOff,
+      'wallKickRight',
+      'Kick off a wall on the right (once; root goes left)',
+    ),
+    90,
   ),
 ];
 

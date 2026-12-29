@@ -792,7 +792,7 @@ const jumpTimings = <String, JumpTiming>{
   ),
   // (moves_platform.dart)
   'longJump': JumpTiming(
-    takeOff: 0.2,
+    takeOff: 0.22,
     apex: 0.58,
     land: 0.98,
     end: 1.3,

@@ -128,6 +128,22 @@ const weaponClassOf = <String, WeaponClass>{
   'leanWall': WeaponClass.unarmed,
   'sad': WeaponClass.unarmed,
   'sleep': WeaponClass.unarmed,
+  // The platformer moves with the right hand free (moves_platform.dart).
+  'doubleJump': WeaponClass.sword,
+  'secondHop': WeaponClass.sword,
+  'longJump': WeaponClass.sword,
+  'wallSlideLeft': WeaponClass.sword,
+  'wallSlideRight': WeaponClass.sword,
+  'wallKickLeft': WeaponClass.sword,
+  'wallKickRight': WeaponClass.sword,
+  'runTurn': WeaponClass.sword,
+  'teeterFront': WeaponClass.sword,
+  'teeterBack': WeaponClass.sword,
+  'crouchWalk': WeaponClass.sword,
+  'swimIdle': WeaponClass.sword,
+  'groundPoundStart': WeaponClass.sword,
+  'groundPoundFall': WeaponClass.sword,
+  'groundPoundLand': WeaponClass.sword,
   'swordStance': WeaponClass.sword,
   'swordCut': WeaponClass.sword,
   gearStanceId: WeaponClass.swordShield,
@@ -214,7 +230,10 @@ const _freeShieldHand = {'useItem'};
 /// head with the smallest gear even as played for a loadout (the
 /// envelope checker's list, test/gear_envelope_test.dart): they need new
 /// animation, and the Moves page leaves them out for that loadout.
-const needsReanimation = <Loadout, Set<String>>{};
+// (On a wall to the left, that hand is flat on it: no second sword there.)
+const needsReanimation = <Loadout, Set<String>>{
+  Loadout.dualSword: {'wallSlideLeft', 'wallKickLeft'},
+};
 
 /// Tagged moves clean with the smallest gear that the largest (the
 /// longest blade, the biggest kite shield, the biggest wand) still cuts
@@ -388,6 +407,10 @@ const _outFor = <String, (double, double, double, double)>{
   'useItem@swordShield': (10, 10, 30, 0),
   // Running away: the shield out and forward, clear of the knee.
   'fleeRun@swordShield': (10, 10, 40, 30),
+  // The tallest shield on a raised arm: further out from the head.
+  'wallKickLeft@swordShield': (10, 10, 40, 20),
+  'groundPoundStart@swordShield': (10, 10, 25, 0),
+  'groundPoundLand@swordShield': (10, 10, 25, 0),
   'gearStance@vape': (75, -45, 0, 0),
   // The nod before the draw, the fist by the chin: out and back, clear of
   // the nodding head.
@@ -458,6 +481,15 @@ Move _heldOut(Move m, Loadout l, double bigRight, double bigLeft) {
 
 /// [m] (not yet seated) as loadout [l] plays it.
 Move _variant(Move m, Loadout l, {required bool shield}) {
+  if (l != Loadout.unarmed) {
+    final arms = platformGeared(
+      m.id,
+      right: true,
+      left: l == Loadout.dualSword,
+      shield: l == Loadout.swordShield && shield,
+    );
+    if (arms != null) return _keyed(m, arms);
+  }
   // (A limit break: the loadout's own flourish.)
   if (limitIds.contains(m.id)) return limitMove(m.id, l);
   switch (l) {
