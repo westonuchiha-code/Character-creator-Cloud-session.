@@ -217,7 +217,8 @@ are listed and are not solid yet.
 The tyre smoke (`TyreSmoke`) lays vfx_kit's exported rigs on each tyre's
 exported seat, thrown back along the car's path: a pool of at most 90 cards,
 each a node showing a square made once, so only places are sent. Turn it to
-any other camera with `DriveSession.seenFrom`.
+any other camera with `DriveSession.seenFrom`. It is in the light the car is in
+(`TyreSmoke.light`, from `CarView.lightNow`): `onThings` multiplied, by the hour.
 
 Skid marks keep a fixed number of pieces (1,200), 48 to a mesh; only the
 mesh being laid is sent to the card again, never a picture.
@@ -446,7 +447,8 @@ first: "World (stand-in)") when its files are in the build:
 and decks, one over another where roads cross (`TiledWorld.surfaceBelow`
 answers the highest not above the height asked). A falling car's body
 looks for the ground from where it was a step ago (`CarBody._bodyOnGround`),
-so no speed of fall takes it through the land or through a deck onto the
+so no speed of fall takes it through the land (nor does a push off a steep
+bank: `CarBody._neverUnder`) or through a deck onto the
 road below (tested from 300 m, 69 m/s). A bank's face steeper than a car
 can stand on is a wall from below and still ground under a car that comes
 down on it (`SurfaceInfo.steep`: no wheel stands on it, the body slides

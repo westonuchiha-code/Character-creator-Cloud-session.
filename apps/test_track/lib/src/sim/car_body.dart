@@ -730,8 +730,11 @@ class CarBody {
     airTime = touching == 0 ? airTime + dt : 0;
 
     _bodyOnGround(ground, dt);
+    // (In the air only, and only when it was the walls' push that did it.)
+    final clear = touching == 0 && _landOver(ground) == null;
+    final before = position;
     _bodyOnWalls(ground);
-    _neverUnder(ground);
+    if (clear) _neverUnder(ground, before);
     for (final hit in impacts) {
       if (hit.kind != null) d.knocked(hit.speed);
     }
@@ -829,28 +832,26 @@ class CarBody {
     }
   }
 
-  /// The last guard: a car whose middle has gone under the land is put
-  /// back over where it was a step ago. (Landing on its nose between two
-  /// steep banks, the walls push it sideways into a slope, where the land
-  /// is higher than its corners look for it. In ordinary driving its
-  /// middle is never under.)
-  void _neverUnder(DriveGround ground) {
-    double? landOver() {
-      final p = position;
-      if (!ground.surfaceBelow(p.x, p.z, p.y + 2.2, _ground)) return null;
-      final y = _ground.y;
-      if (y <= p.y) return null;
-      // (A bridge's deck overhead is no land it is under.)
-      if (ground.ceilingAbove(p.x, p.z, p.y, _ground) && _ground.y < y) {
-        return null;
-      }
-      return y;
+  /// The height of the land over the car's middle, when that is under it
+  /// (null: it is not). A bridge's deck overhead is no land it is under.
+  double? _landOver(DriveGround ground) {
+    final p = position;
+    if (!ground.surfaceBelow(p.x, p.z, p.y + 2.2, _ground)) return null;
+    final y = _ground.y;
+    if (y <= p.y) return null;
+    if (ground.ceilingAbove(p.x, p.z, p.y, _ground) && _ground.y < y) {
+      return null;
     }
+    return y;
+  }
 
-    if (landOver() == null) return;
-    position = Vec3(_prevPosition.x, position.y, _prevPosition.z);
-    final still = landOver();
-    if (still != null) position = Vec3(position.x, still + 0.1, position.z);
+  /// The last guard: a falling car whose middle the walls' push has put
+  /// under the land goes back to where it was [before] the push. (Landing
+  /// on its nose between two steep banks, it is pushed sideways into a
+  /// slope, where the land is higher than its corners look for it.)
+  void _neverUnder(DriveGround ground, Vec3 before) {
+    if (_landOver(ground) == null) return;
+    position = before;
     if (velocity.y < 0) velocity = Vec3(velocity.x, 0, velocity.z);
   }
 

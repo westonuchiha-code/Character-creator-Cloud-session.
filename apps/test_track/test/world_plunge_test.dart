@@ -142,28 +142,32 @@ void main() {
       // comes down, wedged on its nose between two banks even, it is
       // never pushed under the land.
       final hit = GroundHit();
-      for (final speed in [8.0, 15.0, 25.0]) {
-        for (var turn = 0; turn < 8; turn++) {
-          final low = b.points.reduce(
-            (a, c) =>
-                (top.y - a.y - 100).abs() < (top.y - c.y - 100).abs() ? a : c,
+      final from = b.points.reduce(
+        (a, c) => (top.y - a.y - 100).abs() < (top.y - c.y - 100).abs() ? a : c,
+      );
+      final then =
+          b.points[math.min(b.points.indexOf(from) + 1, b.points.length - 1)];
+      final along = math.atan2(then.x - from.x, then.z - from.z);
+      for (final (speed, turn, height) in [
+        (8.0, 0.0, top.y - from.y),
+        for (var k = 0; k < 8; k++) (15.0, k * math.pi / 4, 70.0),
+        for (var k = 0; k < 8; k++) (25.0, k * math.pi / 4, 70.0),
+      ]) {
+        await st.settle(from.x, from.z);
+        s.car.place(from + Vec3(0, height, 0), along + turn);
+        s.car.velocity = s.car.forward * speed;
+        final falls = s.falls;
+        for (var k = 0; k < 60 * 7; k++) {
+          s.advance(_frame, CarControls.none);
+          await Future<void>.delayed(Duration.zero);
+          final m = s.car.origin + s.car.up * 0.5;
+          final where = '$speed m/s, turned $turn, frame $k at $m';
+          expect(s.falls, falls, reason: where);
+          expect(
+            place.ground.surfaceBelow(m.x, m.z, m.y + 0.3, hit),
+            isTrue,
+            reason: 'no land under it: $where',
           );
-          await st.settle(low.x, low.z);
-          s.car.place(Vec3(low.x, low.y + 70, low.z), turn * math.pi / 4);
-          s.car.velocity = s.car.forward * speed;
-          final falls = s.falls;
-          for (var k = 0; k < 60 * 7; k++) {
-            s.advance(_frame, CarControls.none);
-            await Future<void>.delayed(Duration.zero);
-            final m = s.car.origin + s.car.up * 0.5;
-            final where = '$speed m/s, way $turn, frame $k at $m';
-            expect(s.falls, falls, reason: where);
-            expect(
-              place.ground.surfaceBelow(m.x, m.z, m.y + 0.3, hit),
-              isTrue,
-              reason: 'no land under it: $where',
-            );
-          }
         }
       }
       // Off the world's edge there is no ground to land on: caught.
