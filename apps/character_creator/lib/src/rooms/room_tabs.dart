@@ -2812,6 +2812,10 @@ List<PageRow> _openingRows(RoomCtx ctx) {
   return rows;
 }
 
+/// [v] metres down to a tall window's step.
+double _onStep(double v) =>
+    (v / RoomOpening.tallStep + 1e-6).floor() * RoomOpening.tallStep;
+
 /// A tall window's rows: its size, its sill, its glass and the glass's
 /// colours ([len]: the cells of its run of wall).
 List<PageRow> _tallRows(
@@ -2845,6 +2849,9 @@ List<PageRow> _tallRows(
     onChanged: (v) => change(set((v * 5).round() / 5)),
   );
   final built = openingHole(ctx.d, o.id);
+  final stands = _onStep(
+    built == null ? s.top - s.bottom : built.top - built.bottom,
+  );
   return [
     if (wide > s.minCells)
       NumberRow(
@@ -2861,10 +2868,22 @@ List<PageRow> _tallRows(
       metres(
         'Height',
         'tall',
-        o.tall ?? s.top - s.bottom,
+        // (As tall as it stands, up to what the wall takes over its sill.)
+        stands,
         RoomOpening.minTall,
-        most(RoomOpening.maxTall),
-        (v) => o.copyWith(tall: () => v),
+        math.max(
+          RoomOpening.minTall + RoomOpening.tallStep,
+          _onStep(
+            math.min(
+              RoomOpening.maxTall,
+              ctx.d.wallHeight -
+                  0.15 -
+                  (built?.bottom ?? foot + RoomOpening.minSill),
+            ),
+          ),
+        ),
+        // (Left where it stands: no change.)
+        (v) => (v - stands).abs() < 0.01 ? o : o.copyWith(tall: () => v),
       ),
     metres(
       'Sill',
