@@ -31,6 +31,8 @@ import 'time_of_day.dart';
 import 'world_cut.dart';
 import 'world_far.dart';
 
+part 'world_view.dart';
+
 /// Writes one file of a world: its path in the world's folder
 /// (`tiles/2_1.glb`) and its bytes.
 typedef WorldWrite = void Function(String path, Uint8List bytes);
@@ -678,15 +680,25 @@ const worldOtherKeys = {
 class _World {
   /// [only]: only that tile, from its own square of the area built
   /// (a world: an area past 100 m, never built whole).
-  _World(this.design, this.grid, this.look, this.area, {this.only})
-    : model = buildRoomModel(
-        design,
-        look: look,
-        allLooks: true,
-        region: only == null
-            ? null
-            : RoomRegion.round(grid.at(only).x, grid.at(only).z, grid.tileSize),
-      ) {
+  _World(
+    this.design,
+    this.grid,
+    this.look,
+    this.area, {
+    this.only,
+    bool allLooks = true,
+  }) : model = buildRoomModel(
+         design,
+         look: look,
+         allLooks: allLooks,
+         region: only == null
+             ? null
+             : RoomRegion.round(
+                 grid.at(only).x,
+                 grid.at(only).z,
+                 grid.tileSize,
+               ),
+       ) {
     _sort();
   }
 
@@ -853,7 +865,7 @@ class _World {
           p.position.y,
           p.position.z - at.z,
         ),
-        extras: _nodeExtras(p, at),
+        extras: _nodeExtras(p, at, _streetsOf(tile)),
       ),
     ));
     if (box != null) {
@@ -895,7 +907,7 @@ class _World {
         p,
         mesh: e.value,
         position: Vector3(0, p.position.y, 0),
-        extras: _nodeExtras(p, grid.at(e.key)),
+        extras: _nodeExtras(p, grid.at(e.key), _streetsOf(e.key)),
       ),
   };
 
@@ -920,11 +932,21 @@ class _World {
     stub: p.stub,
   );
 
+  /// The streets with any of their road in each tile, by id.
+  Set<String> _streetsOf(int tile) =>
+      _streets[tile] ??= area.streetsIn(grid, tile).toSet();
+  final _streets = <int, Set<String>>{};
+
   /// The places in a part's own extras that are the area's metres, in a
   /// tile's own (the tile's middle at [at]): a puddle's `centre`, a
   /// path's `points` and its mouths, a street's `line`, a water's
-  /// `outline`, a building's doors.
-  static Map<String, Object?> _nodeExtras(RoomPart p, Vector3 at) {
+  /// `outline`, a building's doors. Of the area's streets only the
+  /// tile's own ([streets]).
+  static Map<String, Object?> _nodeExtras(
+    RoomPart p,
+    Vector3 at,
+    Set<String> streets,
+  ) {
     final e = p.extras;
     List<Object?> moved(Object? list) => [
       for (final v in list! as List)
@@ -942,13 +964,11 @@ class _World {
       if (e['mouths'] is List) 'mouths': moved(e['mouths']),
       if (e.containsKey('water') && e['outline'] is List)
         'outline': moved(e['outline']),
-      if (e['streets'] case final List streets)
+      if (e['streets'] case final List all)
         'streets': [
-          for (final s in streets)
-            if (s is Map && s['line'] is List)
-              {...s, 'line': moved(s['line'])}
-            else
-              s,
+          for (final s in all.cast<Map>())
+            if (streets.contains(s['id']))
+              {...s, if (s['line'] is List) 'line': moved(s['line'])},
         ],
       if (e.containsKey('building'))
         if (e['doors'] case final List doors)

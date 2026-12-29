@@ -60,6 +60,7 @@ import 'solids.dart';
 import 'snow_ground.dart'
     show frostedWall, iceFinish, slushRoadFinish, slushedPaint, snowyGround;
 import 'vault.dart';
+import 'world_far.dart' show pictureMean;
 
 part 'area_backdrop_build.dart';
 part 'bank_build.dart';
@@ -384,6 +385,37 @@ RoomModel buildRoomModel(
   // (The realistic look: the very same room, its materials and shade
   // changed: realistic_build.dart.)
   return d.realistic ? _realisticModel(m) : m;
+}
+
+/// What stands round area [d] and over it (its far backdrop, its sky) as
+/// a model with nothing of the area itself, and a ground's colour from far
+/// off by its finish's name, as [d]'s style and snow have it.
+(RoomModel, int Function(String finish)) areaSurroundings(RoomDesign d) {
+  RoomModel styled(RoomModel m) => d.realistic ? _realisticModel(m) : m;
+  final round = styled(
+    RoomModel(
+      d,
+      RoomPart(
+        d.name,
+        children: [
+          if (d.outdoor && d.backdrop != AreaBackdrop.none) _areaBackdrop(d),
+          if (d.outdoor) _skyPart(d),
+        ],
+      ),
+      {},
+      const [],
+    ),
+  );
+  final seen = <String, int>{};
+  int colour(String id) => seen[id] ??= () {
+    final m = groundMaterial(d, id), f = _groundOr(d, id);
+    final t = <String, (RoomFinish, Uint32List)>{m: (f, f.pixels())};
+    if (d.snowy) _snowTextures(d, t);
+    // (On a part of its own, as the style finishes what is used.)
+    final model = styled(RoomModel(d, RoomPart(d.name), t, const []));
+    return pictureMean((model.textures[m] ?? t[m]!).$2);
+  }();
+  return (round, colour);
 }
 
 RoomModel _builtModel(

@@ -21,6 +21,7 @@ import '../moves/moves.dart' show buildClip, moveById, restPose;
 import '../moves/rig.dart';
 import '../stage.dart' show StageBackdrop;
 import '../theme.dart';
+import 'big_area_view.dart';
 import 'room_stage.dart' show roomScene;
 
 /// What the walker is doing.
@@ -53,6 +54,10 @@ class RoomWalk {
   final scene = roomScene();
   final renderer = GpuRenderer();
   RoomView? _view;
+
+  /// A big area's tiles round the walker, in place of [_view].
+  BigAreaView? _big;
+  List<PointLight> _bigLights = const [];
   RoomCars? _cars;
   RoomDesign? _built;
   bool _building = false;
@@ -81,8 +86,8 @@ class RoomWalk {
   /// Puts the room's look on the scene round where the walker stands
   /// (none: the room's own light).
   void _lookOn() {
-    final v = _view, look = _lightLook;
-    if (v == null || look == null) {
+    final lamps = _big != null ? _bigLights : _view?.lights, look = _lightLook;
+    if (lamps == null || look == null) {
       _preview.clear();
       return;
     }
@@ -100,7 +105,7 @@ class RoomWalk {
       ),
       cameraTurn: _cameraTurn,
       time: time,
-      lamps: v.lights,
+      lamps: lamps,
       ground: scene.root,
       groundY: _shownY,
       under: c == null || _blots == null
@@ -124,7 +129,7 @@ class RoomWalk {
   bool wentOn = false;
 
   /// Ready to walk: the room and the character are built.
-  bool get ready => _view != null && char != null;
+  bool get ready => (_view ?? _big?.base) != null && char != null;
 
   /// Where they stand (room space, metres), the height they stand at
   /// (the floor, a deck, a stair) and the way they face (radians about
@@ -267,6 +272,10 @@ class RoomWalk {
     try {
       while (!_disposed && _built != design) {
         final d = design;
+        if (shownByTiles(d)) {
+          await _rebuildBig(d);
+          continue;
+        }
         final v = await GraphicsSafety.gpuWork(
           // (Without the battle set-up: its far backdrop stands past the
           // walk's fog.)
@@ -288,6 +297,7 @@ class RoomWalk {
         // goes back on over it.)
         _preview.clear();
         if (old != null) scene.root.children.remove(old.root);
+        _dropBig();
         scene.root.children.insert(0, v.root);
         v.light(scene, previous: old?.lights ?? const []);
         _view = v;
@@ -295,28 +305,93 @@ class RoomWalk {
         old?.dispose();
         _cars?.dispose();
         _cars = cars;
-        final (near, far) = roomWalkFogRange(d);
-        scene
-          ..fogNear = near
-          ..fogFar = far;
-        if (d.outdoor) {
-          roomSkyOn(scene, d);
-        } else {
-          scene
-            ..sky = 0x00000000
-            ..ambient = roomAmbient
-            ..sunColor = roomSunColour
-            ..skyHorizon = null
-            ..skyGlow = null;
-        }
-        _lookOn();
-        renderer.clearCache();
-        _swings.clear();
+        _airOn(d);
       }
     } finally {
       _building = false;
     }
   }
+
+  /// The air round [d] once it is on the scene, and its look.
+  void _airOn(RoomDesign d) {
+    final (near, far) = roomWalkFogRange(d);
+    scene
+      ..fogNear = near
+      ..fogFar = far;
+    if (d.outdoor) {
+      roomSkyOn(scene, d);
+    } else {
+      scene
+        ..sky = 0x00000000
+        ..ambient = roomAmbient
+        ..sunColor = roomSunColour
+        ..skyHorizon = null
+        ..skyGlow = null;
+    }
+    _lookOn();
+    renderer.clearCache();
+    _swings.clear();
+  }
+
+  /// Shows the big area [d] by its tiles round the walker, those near
+  /// them built.
+  Future<void> _rebuildBig(RoomDesign d) async {
+    if (_big == null) {
+      final (x0, z0, _) = map.start();
+      final fog = roomWalkFogRange(d).$2;
+      final big = _big = BigAreaView(
+        onChanged: _bigChanged,
+        close: math.min(fog + 5, 65),
+        farToo: fog > 100,
+      )..onFar = renderer.clearCache;
+      big.lookAt(char == null ? x0 : x, char == null ? z0 : z);
+    }
+    // (Without the battle set-up, as a room's.)
+    final big = _big!..show(d.copyWith(battle: () => null));
+    await big.settled;
+    if (_disposed) return;
+    if (!scene.root.children.contains(big.root)) {
+      // (Out of a room of one of its buildings.)
+      if (_view case final old?) {
+        _preview.clear();
+        scene.root.children.remove(old.root);
+        scene.lights.removeWhere(old.lights.contains);
+        old.dispose();
+        _cars?.dispose();
+        _view = null;
+        _cars = null;
+      }
+      scene.root.children.insert(0, big.root);
+    }
+    _built = d;
+    _bigChanged();
+    _airOn(d);
+  }
+
+  /// Other tiles of the big area came or went: their lights.
+  void _bigChanged() {
+    final big = _big;
+    if (_disposed || big == null || _built == null) return;
+    _preview.clear();
+    scene.lights.removeWhere(_bigLights.contains);
+    _bigLights = big.lights;
+    scene.lights.addAll(_bigLights);
+    _lookOn();
+    renderer.clearCache();
+  }
+
+  void _dropBig() {
+    final big = _big;
+    if (big == null) return;
+    scene.root.children.remove(big.root);
+    scene.lights.removeWhere(_bigLights.contains);
+    _bigLights = const [];
+    _big = null;
+    big.dispose();
+  }
+
+  bool _setLight(String id, bool on) =>
+      _big?.setLight(id, on) ?? _view!.setLight(id, on);
 
   // ------------------------------------------------------------ each frame
 
@@ -337,6 +412,9 @@ class RoomWalk {
       if (_sayLeft <= 0) say = null;
     }
     _view?.animateRides(time);
+    _big
+      ?..animateRides(time)
+      ..lookAt(x, z);
     _swing(dt);
     final c = char;
     if (c == null) return;
@@ -496,7 +574,7 @@ class RoomWalk {
   void _apply(WalkUse u) {
     final before = design;
     design = u.design;
-    final v = _view;
+    final v = _view ?? _big?.base;
     final relook = u.changed.isNotEmpty && _preview.look != null;
     if (relook) _preview.clear();
     var rebuild = v == null;
@@ -523,10 +601,10 @@ class RoomWalk {
           t.tags.ride == null &&
           t.tags.container == null &&
           (now == 'on' || now == 'off') &&
-          v.setLight(id, now == 'on')) {
+          _setLight(id, now == 'on')) {
         // (Switched in place: its glow, and its parts of other states
         // hidden, a broken cabinet's cracked screen.)
-        v.setState(id, now);
+        _big?.setState(id, now) ?? v.setState(id, now);
       } else {
         rebuild = true;
       }
@@ -539,13 +617,17 @@ class RoomWalk {
   }
 
   void _swing(double dt) {
-    final v = _view;
-    if (_swings.isEmpty || v == null) return;
+    final v = _view, big = _big;
+    if (_swings.isEmpty || (v == null && big == null)) return;
     _swingT = math.min(1, _swingT + dt / 0.45);
     final k = 0.5 - 0.5 * math.cos(math.pi * _swingT);
     for (final (id, door, from, to) in _swings) {
       final at = from + (to - from) * k;
-      door ? v.setDoor(id, at) : v.setOpen(id, at);
+      if (door) {
+        big?.setDoor(id, at) ?? v!.setDoor(id, at);
+      } else {
+        big?.setOpen(id, at) ?? v!.setOpen(id, at);
+      }
     }
     if (_swingT >= 1) _swings.clear();
   }
@@ -746,6 +828,7 @@ class RoomWalk {
     final camera = readyCamera(size);
     // (The sky round the camera, inside how far the view draws.)
     _view?.skyAt(camera.position, o.drawDistance);
+    _big?.ready(camera.position, o.drawDistance);
     renderer.paint(canvas, size, scene, camera, o, pixelRatio: pixelRatio);
   }
 
@@ -776,6 +859,8 @@ class RoomWalk {
     _blots = null;
     _view?.dispose();
     _view = null;
+    _big?.dispose();
+    _big = null;
     _cars?.dispose();
     _cars = null;
     char?.dispose();

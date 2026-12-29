@@ -2326,10 +2326,13 @@ Categories: **Room, Terrain, Openings, Objects, Buildings, Surroundings, Place, 
   metres: A with a controller (it opens a small box of figures), Enter on a
   keyboard, or the little keyboard button beside the bar with a finger. Up
   to 100 m a side is one area; bigger is a world, and may hold more of
-  everything (streets, buildings, objects...) the more ground it has. The 3D
-  view still builds the whole area after every change, so past a few hundred
-  metres it is slow here: a world that size is best made by a script and
-  exported in tiles.
+  everything (streets, buildings, objects...) the more ground it has. Past
+  200 m the 3D view (and walk mode) shows it a square at a time: first all of
+  it roughly (its land, roads and buildings as plain shapes), then, round the
+  cursor or the building you are changing, as it really is, and the rest as
+  a game shows it from far off (*Export in tiles*). After a change only the
+  squares it reaches are built again, the one you are at first; the old ones
+  stay until then. Move the cursor to see another place close to.
 - **Height** (indoors): 2.2 m to 8 m.
 - **Look**: Normal or Realistic, for the whole room or area, indoors or
   out. **Normal** is the bright painted look every room was made in.

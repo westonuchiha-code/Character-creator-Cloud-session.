@@ -375,7 +375,16 @@ class FarMass {
     return v;
   }
 
-  int get triangles => (rings.length - 1) * 8 + 2;
+  int get triangles {
+    var n = 2;
+    for (var k = 0; k + 1 < rings.length; k++) {
+      n += _ledge(k) ? 2 : 8;
+    }
+    return n;
+  }
+
+  /// Whether ring [k] and the next are at one height: a ledge.
+  bool _ledge(int k) => rings[k + 1][0] - rings[k][0] < 1e-6;
 
   /// Its middle on the ground, in its tile's metres.
   Vector3 get middle => at.transformed3(
@@ -408,6 +417,20 @@ class FarMass {
       Vector3(0, 0, -1),
       Vector3(0, 0, 1),
     ];
+    // (Its top, or a ledge's: whole, what stands on it hides the rest.)
+    void lid(List<double> t) {
+      final up = Vector3(0, 1, 0);
+      final i = [
+        o.vert(t[1], t[0], t[2], up, top),
+        o.vert(t[3], t[0], t[2], up, top),
+        o.vert(t[3], t[0], t[4], up, top),
+        o.vert(t[1], t[0], t[4], up, top),
+      ];
+      o
+        ..tri(i[0], i[1], i[2])
+        ..tri(i[0], i[2], i[3]);
+    }
+
     List<Vector3> side(List<double> r, int s, double y) => switch (s) {
       0 => [Vector3(r[1], y, r[2]), Vector3(r[1], y, r[4])],
       1 => [Vector3(r[3], y, r[2]), Vector3(r[3], y, r[4])],
@@ -416,6 +439,10 @@ class FarMass {
     };
     for (var k = 0; k + 1 < rings.length; k++) {
       final a = rings[k], b = rings[k + 1];
+      if (_ledge(k)) {
+        lid(a);
+        continue;
+      }
       for (var s = 0; s < 4; s++) {
         final lo = side(a, s, a[0] - (k == 0 ? down : 0));
         final hi = side(b, s, b[0]);
@@ -428,16 +455,7 @@ class FarMass {
           ..tri(i[1], i[3], i[2], normals[s]);
       }
     }
-    final t = rings.last, up = Vector3(0, 1, 0);
-    final i = [
-      o.vert(t[1], t[0], t[2], up, top),
-      o.vert(t[3], t[0], t[2], up, top),
-      o.vert(t[3], t[0], t[4], up, top),
-      o.vert(t[1], t[0], t[4], up, top),
-    ];
-    o
-      ..tri(i[0], i[1], i[2])
-      ..tri(i[0], i[2], i[3]);
+    lid(rings.last);
     out.addAll(o, m * at);
   }
 }
@@ -500,6 +518,42 @@ FarMass? _massOf(RoomPart p, _Means means) {
     rings.add([y0 + h * at, ...c]);
   }
   if (rings.length < 2) return null;
+  // (Where it goes in all at once, a tank on a flat roof, a tower on a
+  // hall: a ledge there, not a slope from ring to ring.)
+  double apart(List<double> a, List<double> b) {
+    var most = 0.0;
+    for (var i = 0; i < 4; i++) {
+      most = math.max(most, (a[i] - b[i]).abs());
+    }
+    return most;
+  }
+
+  final building =
+      p.name.startsWith('building_') || p.extras['building'] != null;
+  for (var k = building ? rings.length - 1 : 0; k > 0; k--) {
+    final a = rings[k - 1].sublist(1), b = rings[k].sublist(1);
+    final far = apart(a, b);
+    if (far < 1) continue;
+    var lo = math.max(rings[k - 1][0], y0 + h * 0.04);
+    var hi = math.min(rings[k][0], y0 + h * 0.96);
+    var below = a, above = b;
+    for (var n = 0; n < 7 && hi - lo > 0.05; n++) {
+      final y = (lo + hi) / 2;
+      final c = cut(y);
+      if (c == null) break;
+      if (apart(c, a) <= apart(c, b)) {
+        lo = y;
+        below = c;
+      } else {
+        hi = y;
+        above = c;
+      }
+    }
+    if (hi - lo > h * 0.02 + 0.05 || apart(below, above) < far * 0.6) continue;
+    rings
+      ..insert(k, [hi, ...above])
+      ..insert(k, [hi, ...below]);
+  }
   // (A ring between two it lies straight between says nothing.)
   for (var k = rings.length - 2; k > 0; k--) {
     final a = rings[k - 1], b = rings[k], c = rings[k + 1];
@@ -551,14 +605,9 @@ FarMass? _massOf(RoomPart p, _Means means) {
     );
   }
 
-  final mass = FarMass(
-    p.name,
-    p.name.startsWith('building_') || p.extras['building'] != null,
-    at,
-    rings,
-    [for (var s = 0; s < 4; s++) colourOf(sum[s])],
-    colourOf(sum[4]),
-  );
+  final mass = FarMass(p.name, building, at, rings, [
+    for (var s = 0; s < 4; s++) colourOf(sum[s]),
+  ], colourOf(sum[4]));
   if (mass.building) {
     void windows(RoomPart q, Matrix4 m) {
       if (!q.visible || q.stub) return;

@@ -7,6 +7,7 @@
 // time's far file.
 import 'dart:math' as math;
 
+import 'package:engine3d/engine3d.dart' show Mesh, MeshBuilder;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:room_kit/room_kit.dart';
 
@@ -301,6 +302,58 @@ void main() {
       }
     }
     expect(windows, greaterThan(0));
+  });
+
+  test('a tank on a flat roof stands on it: no slope up from the walls', () {
+    Mesh box(double w, double h, double y) {
+      final b = MeshBuilder();
+      for (final (o, u, v) in [
+        ([-w, y, w], [2 * w, 0.0, 0.0], [0.0, h, 0.0]),
+        ([w, y, -w], [-2 * w, 0.0, 0.0], [0.0, h, 0.0]),
+        ([w, y, w], [0.0, 0.0, -2 * w], [0.0, h, 0.0]),
+        ([-w, y, -w], [0.0, 0.0, 2 * w], [0.0, h, 0.0]),
+        ([-w, y + h, w], [2 * w, 0.0, 0.0], [0.0, 0.0, -2 * w]),
+      ]) {
+        b.grid(o, u, v, 1, 1);
+      }
+      return b.build();
+    }
+
+    final land = MeshBuilder()
+      ..grid([-48, 0, 48], [96, 0, 0], [0, 0, -96], 12, 12);
+    final far = buildFarTile(
+      parts: [
+        RoomPart('floor', mesh: land.build(), material: 'floor', layer: -2),
+        RoomPart(
+          'building_hall',
+          children: [
+            RoomPart('walls', mesh: box(6, 9, 0)),
+            RoomPart('tank', mesh: box(1, 3, 9)),
+          ],
+        ),
+      ],
+      textures: const {},
+      box: const [-48, -48, 48, 48],
+      step: 8,
+      heightAt: (x, z) => 0,
+    );
+    final mesh = far.parts.first.mesh!, pos = mesh.positions;
+    var high = 0, wide = 0;
+    for (var t = 0; t < mesh.indices.length; t += 3) {
+      final c = [for (var k = 0; k < 3; k++) mesh.indices[t + k] * 3];
+      final top = c.map((i) => pos[i + 1]).reduce(math.max);
+      if (top < 9.5) {
+        if (top > 8.5) wide++;
+        continue;
+      }
+      high++;
+      for (final i in c) {
+        expect(pos[i].abs(), lessThan(1.2));
+        expect(pos[i + 2].abs(), lessThan(1.2));
+      }
+    }
+    expect(high, 10);
+    expect(wide, greaterThanOrEqualTo(10));
   });
 
   test('a far file with another time\'s on it is that time\'s far file', () {

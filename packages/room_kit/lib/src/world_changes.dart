@@ -43,12 +43,23 @@ const _placed = {
 ///
 /// It may name a tile that comes out the same; it never leaves out one
 /// that does not.
+///
+/// [landStep]: how far apart (metres) the land as graded is compared; as
+/// sculpted and painted it is compared at every point. What grades it (a
+/// road, a plot, a level) reaches metres round itself, so nothing slips
+/// between.
 Set<String>? worldTilesChanged(
   RoomDesign was,
   RoomDesign now, {
   int tileSize = worldTileSize,
+  int landStep = 4,
 }) {
-  final a = was.toJson(), b = now.toJson();
+  // (A land of a million points is long to write out: not when it is the
+  // very same.)
+  final land = !identical(was.terrain, now.terrain);
+  Map<String, Object?> written(RoomDesign d) =>
+      (land ? d : d.copyWith(terrain: () => null)).toJson();
+  final a = written(was), b = written(now);
   final keys = {
     for (final k in {...a.keys, ...b.keys})
       if (jsonEncode(a[k]) != jsonEncode(b[k])) k,
@@ -193,23 +204,29 @@ Set<String>? worldTilesChanged(
     }
   }
 
-  // The land, at every metre: its height as graded and what it is
-  // painted with.
+  // The land: as sculpted and painted, at every point of it.
+  if (keys.contains('terrain')) {
+    final a = was.terrain, b = now.terrain;
+    final paint = _paintChanged(a, b);
+    if (paint == null) return null;
+    final stepX = now.widthM / (b!.nx - 1), stepZ = now.depthM / (b.nz - 1);
+    for (var j = 0; j < b.nz; j++) {
+      for (var i = 0; i < b.nx; i++) {
+        final p = j * b.nx + i;
+        if (!paint[p] && a!.heights[p] == b.heights[p]) continue;
+        mark(i * stepX - hw, j * stepZ - hd, RoomTerrain.spacing);
+      }
+    }
+  }
+  // And as graded.
   if (roadsToo) {
-    final (nx, nz) = RoomTerrain.pointsFor(now.width, now.depth);
-    final paint = keys.contains('terrain')
-        ? _paintChanged(was.terrain, now.terrain)
-        : null;
-    if (keys.contains('terrain') && paint == null) return null;
-    final stepX = now.width / (nx - 1), stepZ = now.depth / (nz - 1);
-    for (var j = 0; j < nz; j++) {
-      for (var i = 0; i < nx; i++) {
-        final gx = i * stepX, gz = j * stepZ;
-        if (!(paint?[j * nx + i] ?? false) &&
-            landAtGrid(was, gx, gz) == landAtGrid(now, gx, gz)) {
-          continue;
-        }
-        mark(gx * cell - hw, gz * cell - hd, RoomTerrain.spacing);
+    final nx = (now.widthM / landStep).ceil();
+    final nz = (now.depthM / landStep).ceil();
+    for (var j = 0; j <= nz; j++) {
+      for (var i = 0; i <= nx; i++) {
+        final gx = i * now.width / nx, gz = j * now.depth / nz;
+        if (landAtGrid(was, gx, gz) == landAtGrid(now, gx, gz)) continue;
+        mark(gx * cell - hw, gz * cell - hd, landStep.toDouble());
       }
     }
   }

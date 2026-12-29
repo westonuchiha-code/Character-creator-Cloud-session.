@@ -1,6 +1,7 @@
 // Which tiles a change touches (world_changes.dart): after each kind of
 // change made on the page, no tile it leaves out may come out otherwise
 // when the changed area is exported whole.
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:character_kit/facet.dart' show FacetLook;
@@ -40,6 +41,7 @@ void main() {
   // (256 m a side: eight tiles each way.)
   final d = withTimeOfDay(worldArea(512, 512), DayTime.day);
   late Map<String, Uint8List> base;
+  late Map<String, Object?> map;
 
   T far<T>(List<T> l, bool Function(T) at) => l.firstWhere(at);
 
@@ -102,13 +104,45 @@ void main() {
     ),
   };
 
-  setUpAll(() => base = _export(d));
+  setUpAll(() {
+    base = _export(d);
+    map = jsonDecode(
+      utf8.decode(
+        base.entries.firstWhere((e) => e.key.endsWith('.world.json')).value,
+      ),
+    ) as Map<String, Object?>;
+  });
 
   test('nothing changed: no tile; the sky or the size: every tile', () {
     expect(worldTilesChanged(d, d, tileSize: _tile), isEmpty);
     expect(worldTilesChanged(d, RoomDesign.fromJson(d.toJson())!), isEmpty);
     expect(worldTilesChanged(d, d.copyWith(wet: 0.5)), isNull);
     expect(worldTilesChanged(d, withTimeOfDay(d, DayTime.dusk)), isNull);
+  });
+
+  test('a tile has its own streets\' data, not the whole area\'s', () {
+    var fewer = 0;
+    for (final e in base.entries) {
+      if (!RegExp(r'^tiles/\d+_\d+\.glb$').hasMatch(e.key)) continue;
+      final json = glbJson(e.value);
+      final got = <String>{
+        for (final n in (json['nodes']! as List).cast<Map>())
+          if ((n['extras'] as Map?)?['streets'] case final List l)
+            for (final s in l) (s as Map)['id']! as String,
+      };
+      final lists = [
+        for (final n in (json['nodes']! as List).cast<Map>())
+          if ((n['extras'] as Map?)?['streets'] is List) n,
+      ];
+      if (lists.isEmpty) continue;
+      final id = e.key.split('/').last.split('.').first;
+      final entry = (map['tiles']! as List).cast<Map>().firstWhere(
+        (t) => t['id'] == id,
+      );
+      expect(got, {...(entry['streets']! as List)}, reason: id);
+      if (got.length < d.streets.length) fewer++;
+    }
+    expect(fewer, greaterThan(20));
   });
 
   for (final (i, e) in changes.entries.indexed) {
