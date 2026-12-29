@@ -266,7 +266,7 @@ GunPose _aimed(
       ? f.at(
           -f.hx * 0.62,
           -0.05 + y,
-          (f.gun.behind / f.reach + 0.17).clamp(0.7, 0.79),
+          (f.gun.behind / f.reach + 0.22).clamp(0.7, 0.79),
         )
       : !f.long
       ? f.at(-f.hx * 0.12, 0.13 + y, 0.82)

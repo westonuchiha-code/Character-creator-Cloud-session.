@@ -178,6 +178,18 @@ Future<void> _check(String tag, RealisticDesign d) async {
         c['event'],
   ];
   expect(cues, containsAllInOrder(['take', 'ready']), reason: tag);
+
+  // A rocket is seen going in: it comes to the tube before the eye.
+  if ((gun['shot'] as Map)['leaves'] == null) return;
+  final home = (clips['fpReloadShell']!['events'] as List)
+      .cast<Map>()
+      .firstWhere((c) => c['event'] == 'roundIn');
+  final w = at('fpReloadShell', _d(home['t']));
+  final seen = w['muzzle']!.getTranslation() - eye;
+  expect(seen.z, greaterThan(0.2), reason: tag);
+  final half = math.tan(firstPersonFov * math.pi / 360);
+  expect((seen.y / seen.z).abs(), lessThan(half * 0.8), reason: tag);
+  expect((seen.x / seen.z).abs(), lessThan(half * 0.8), reason: tag);
 }
 
 void main() {
@@ -202,6 +214,17 @@ void main() {
     test('first person, ${sex.name}: every gun', () async {
       for (final g in guns) {
         await _check('${sex.name} $g', _with(sex, g));
+      }
+      // (A launcher made of any of them.)
+      final tube = weaponPartsOf(WeaponSlot.barrel)
+          .firstWhere((p) => p.id == 'rocket');
+      for (final g in guns) {
+        await _check(
+          '${sex.name} $g, rocket tube',
+          RealisticDesign.dressed(
+            sex: sex,
+          ).withWeapon(WeaponCarry.rightHand, WeaponDesign(g).withPart(tube)),
+        );
       }
     }, timeout: const Timeout(Duration(minutes: 5)));
   }

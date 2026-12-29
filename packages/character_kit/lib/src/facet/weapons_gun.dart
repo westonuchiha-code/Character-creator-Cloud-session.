@@ -299,6 +299,13 @@ const _gunBarrels = <WeaponPart>[
     options: [_gnLength, _gnMaterial],
   ),
   WeaponPart(
+    'rocket',
+    'Rocket tube',
+    WeaponSlot.barrel,
+    'rocket',
+    options: [_gnLength, _gnMaterial],
+  ),
+  WeaponPart(
     'holed',
     'Holed shroud',
     WeaponSlot.barrel,
@@ -493,6 +500,13 @@ const _gunStocks = <WeaponPart>[
     options: [_gnMaterial],
   ),
   WeaponPart(
+    'shoulder',
+    'Tube over the shoulder',
+    WeaponSlot.stock,
+    'shoulder',
+    options: [_gnMaterial],
+  ),
+  WeaponPart(
     'thumbhole',
     'Thumbhole',
     WeaponSlot.stock,
@@ -612,7 +626,7 @@ const _gunPresets = <String, _Preset>{
 int? _gunOwn(WeaponPart p) => switch (p.slot) {
   WeaponSlot.gunBody => _main,
   WeaponSlot.stock when p.id == 'cutOut' => _metal,
-  WeaponSlot.stock when p.id == 'wire' => _metal,
+  WeaponSlot.stock when p.id == 'wire' || p.id == 'shoulder' => _metal,
   WeaponSlot.gunGrip || WeaponSlot.stock => _wrap,
   WeaponSlot.gunExtra when p.id == 'blade' || p.id == 'legs' => _metal,
   WeaponSlot.gunExtra => _second,
@@ -1171,7 +1185,7 @@ extension _GunBuild on _Builder {
   }
 
   /// A barrel from [ua] to [ub] at height [v], [sides] round; [mouth]: its
-  /// end is an open muzzle.
+  /// end is an open muzzle; [tail]: its back end is one.
   void tube(
     double ua,
     double ub,
@@ -1185,6 +1199,7 @@ extension _GunBuild on _Builder {
     bool glass = false,
     bool eyepiece = false,
     bool joined = false,
+    bool tail = false,
     List<int> uses = const [],
   }) {
     final rb = r2 ?? r;
@@ -1224,15 +1239,15 @@ extension _GunBuild on _Builder {
     // Glass is the end itself, not a thing laid on it.)
     for (final (end, u, rr) in [
       if (!joined) (true, ub, rb),
-      if (eyepiece) (false, ua, r),
+      if (eyepiece || tail) (false, ua, r),
     ]) {
-      final clear = glass || !end;
+      final clear = glass || (!end && !tail);
       final cap = panel(-rr, -rr, rr, rr, uses: [if (clear) _gem], (g) {
         g.fill(own, _Finish.metal);
         if (clear) return _glassArt(g, rr * 0.86);
         g.each((u, v, c) {
           final d = math.sqrt(u * u + v * v) / rr;
-          if (!mouth) return _GunPanel.times(c, 0.9);
+          if (end ? !mouth : !tail) return _GunPanel.times(c, 0.9);
           if (d < 0.62) return _GunPanel.times(0xFF17141A, 0.5 + 0.5 * d);
           return _GunPanel.times(c, d < 0.74 ? 0.5 : 1.15);
         });
@@ -2358,6 +2373,114 @@ List<(double, double)> _round(double cu, double cv, double r, int n) => [
         }
         b.tube(at, muzzle, line, 0.0115, _metal, steel, mouth: true);
       });
+    case 'rocket':
+      // (A launching tube, its rocket in the mouth of it: a piece of its
+      // own, that leaves with the shot and is put in again from ahead.)
+      muzzle = from + 0.17 + 0.03 * long;
+      made(WeaponSlot.barrel, () {
+        const wide = 0.0245;
+        b.tube(from, muzzle - 0.016, line, wide, _metal, (g) {
+          const half = math.pi * wide;
+          g
+            ..fill(_metal, _Finish.metal)
+            ..fill(
+              _wrap,
+              _Finish.wood,
+              grain: 0,
+              where: (u, v) => u > from + 0.035 && u < from + 0.115,
+            )
+            ..light(1.15, 0.62);
+          for (final u in [from + 0.012, from + 0.035, from + 0.115]) {
+            g.seam([(u, 0), (u, half)], dark: 0.35);
+          }
+          g.wear(const [(0, -1), (1, -1), (1, 1), (0, 1)], wear);
+        }, uses: const [_wrap]);
+        b.tube(muzzle - 0.016, muzzle, line, 0.0285, _metal, mouth: true, (g) {
+          steel(g);
+          g.seam([(muzzle - 0.005, 0), (muzzle - 0.005, 1)], dark: 0.4);
+        });
+      });
+      // (Under the long nose of the hull, or under the tube.)
+      second = kind == 'hull'
+          ? _g(0.205, 0.058)
+          : _g(from + 0.05, line - 0.0225);
+      b.tagged(WeaponSlot.barrel, role: 'rocket', () {
+        pivots['rocket'] = _g(muzzle, line);
+        void shell(_GunPanel g) => g
+          ..fill(_second, _Finish.core, gain: 0.7)
+          ..light(1.18, 0.62);
+        // (Its motor, in the tube, then its head: a neck, a round belly
+        // with a band on it and a fuse.)
+        b
+          ..tube(
+            muzzle - 0.1,
+            muzzle + 0.002,
+            line,
+            0.0165,
+            _metal,
+            joined: true,
+            tail: true,
+            steel,
+          )
+          ..tube(
+            muzzle + 0.002,
+            muzzle + 0.038,
+            line,
+            0.0165,
+            _second,
+            r2: 0.036,
+            joined: true,
+            shell,
+          )
+          ..tube(
+            muzzle + 0.038,
+            muzzle + 0.072,
+            line,
+            0.036,
+            _second,
+            r2: 0.0375,
+            joined: true,
+            uses: const [_gem],
+            (g) {
+              shell(g);
+              g.fill(
+                _gem,
+                _Finish.core,
+                gain: 0.7,
+                where: (u, v) => u > muzzle + 0.047 && u < muzzle + 0.06,
+              );
+            },
+          )
+          ..tube(
+            muzzle + 0.072,
+            muzzle + 0.118,
+            line,
+            0.0375,
+            _second,
+            r2: 0.028,
+            joined: true,
+            shell,
+          )
+          ..tube(
+            muzzle + 0.118,
+            muzzle + 0.152,
+            line,
+            0.028,
+            _second,
+            r2: 0.0125,
+            joined: true,
+            shell,
+          )
+          ..tube(
+            muzzle + 0.152,
+            muzzle + 0.168,
+            line,
+            0.0125,
+            _metal,
+            r2: 0.007,
+            steel,
+          );
+      });
     case 'popgun':
       // (A toy's: two turned lengths of painted wood, a cork in its end.)
       muzzle = from + 0.17 * long;
@@ -3100,6 +3223,47 @@ List<(double, double)> _round(double cu, double cv, double r, int n) => [
           }, uses: const [_second, _gem]);
         }
       });
+    case 'shoulder':
+      // (A tube back over the shoulder, open behind in a cone, with a pad
+      // under it to rest there.)
+      made(WeaponSlot.stock, () {
+        final v = kind == 'slide' || kind == 'revolver' ? bv - 0.004 : bv;
+        const wide = 0.0215;
+        b.tube(bu - 0.205, bu, v, wide, _metal, joined: true, (g) {
+          steel(g);
+          for (final u in [bu - 0.012, bu - 0.19]) {
+            g.seam([(u, 0), (u, 1)], dark: 0.35);
+          }
+          g.wear(const [(-1, -1), (1, -1), (1, 1), (-1, 1)], wear);
+        });
+        b.tube(
+          bu - 0.245,
+          bu - 0.205,
+          v,
+          0.032,
+          _second,
+          r2: wide,
+          joined: true,
+          tail: true,
+          (g) {
+            g
+              ..fill(_second, _Finish.core, gain: 0.8)
+              ..light(1.15, 0.65);
+          },
+        );
+        final pad = [
+          (bu - 0.16, v - 0.043),
+          (bu - 0.085, v - 0.043),
+          (bu - 0.07, v - wide + 0.002),
+          (bu - 0.175, v - wide + 0.002),
+        ];
+        b.slab(pad, 0.0145, _wrap, bevel: 0.005, open: {2}, (g) {
+          g
+            ..fill(_wrap, _Finish.leather, gain: 0.55)
+            ..light(1.12, 0.7)
+            ..wear(pad, math.min(wear, 2));
+        });
+      });
     case 'cutOut':
       // (A frame with nothing in it: a top bar, a strut, a butt.)
       made(WeaponSlot.stock, () {
@@ -3207,7 +3371,8 @@ List<(double, double)> _round(double cu, double cv, double r, int n) => [
   // or the chamber.)
   final foreFixed =
       cut &&
-      (sideFed || const {'long', 'pump', 'holed', 'lit'}.contains(barrelId));
+      (sideFed ||
+          const {'long', 'pump', 'holed', 'lit', 'rocket'}.contains(barrelId));
   if (sight != 'none') {
     void stand({required bool fore}) => made(
       WeaponSlot.sights,
@@ -3290,7 +3455,13 @@ List<(double, double)> _round(double cu, double cv, double r, int n) => [
             );
           default:
             final front =
-                const {'long', 'pump', 'holed', 'lit'}.contains(barrelId)
+                const {
+                  'long',
+                  'pump',
+                  'holed',
+                  'lit',
+                  'rocket',
+                }.contains(barrelId)
                 ? (
                     muzzle - 0.026,
                     line +
@@ -3348,6 +3519,7 @@ List<(double, double)> _round(double cu, double cv, double r, int n) => [
     'flared' => (from + 0.004, line - 0.035, 0.0175),
     'fan' => (from + 0.008, line - 0.0165, 0.002),
     'lit' => (from, line - 0.0255, 0.001),
+    'rocket' => (from + 0.012, line - 0.0265, 0.001),
     'prongs' => (from + 0.013, line - 0.034, 0.003),
     'coils' => (from, line - 0.0225, 0.0145),
     'popgun' => (from + 0.024, line - 0.0205, 0.002),
@@ -3413,6 +3585,7 @@ List<(double, double)> _round(double cu, double cv, double r, int n) => [
         'flared' => (from + 0.02, line - 0.018),
         'popgun' => (from + 0.04, line - 0.0195),
         'lit' => (from + 0.05, line - 0.0245),
+        'rocket' => (from + 0.075, line - 0.0225),
         'prongs' => (from + 0.02, line - 0.031),
         'beast' => (from + 0.022, line - 0.031),
         'four' => (from + 0.05, line - 0.0245),
@@ -3637,6 +3810,7 @@ List<(double, double)> _round(double cu, double cv, double r, int n) => [
       'bolt': GunMove.slide(_g(-1, 0), 0.034),
       'pump': GunMove.slide(_g(-1, 0), 0.045),
       'cylinder': GunMove.turn(_g(1, 0), 60, round: true),
+      'rocket': GunMove.slide(_g(1, 0), 0.2),
       'barrels': GunMove.turn(_g(1, 0), 60, round: true),
       'magazine': GunMove.slide(
         sideways
@@ -3669,6 +3843,10 @@ List<(double, double)> _round(double cu, double cv, double r, int n) => [
         'muzzle': ['muzzle_flash_rapid', 'muzzle_flash_small'],
         'tracer': ['tracer_burst', 'tracer_shot'],
         'shells': ['casings_stream', 'casings_burst'],
+      },
+      'rocket' => const {
+        'muzzle': ['gun_flash_wide'],
+        'tracer': ['rocket_fly', 'rocket_shot'],
       },
       'silencer' || 'popgun' => const {
         'muzzle': ['gun_mist'],

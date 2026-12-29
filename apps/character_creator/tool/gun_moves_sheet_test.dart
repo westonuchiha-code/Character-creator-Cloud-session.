@@ -404,11 +404,13 @@ double _d(Object? n) => (n! as num).toDouble();
 Future<void> _film(GpuRenderer r, _Shown p, String name, double yaw) async {
   const w = 560, h = 400, fps = 25;
   final auto = (p.gunJson['shot'] as Map)['auto'] == true;
+  // (A rocket tube holds one.)
+  final times = (p.gunJson['shot'] as Map)['leaves'] == null ? 3 : 1;
   final play =
       [
         if (_first) ...[
           ('fpIdle', 0.8),
-          for (var i = 0; i < 3; i++)
+          for (var i = 0; i < times; i++)
             auto ? ('fpFireHold', 0.4) : ('fpFire', 0.8),
           ('fpIdle', 0.2),
           ('fpAim', 0.5),
@@ -418,19 +420,19 @@ Future<void> _film(GpuRenderer r, _Shown p, String name, double yaw) async {
           ('fpReload', 2.2),
           ('fpReloadCylinder', 2.52),
           ('fpReloadStart', 0.52),
-          for (var i = 0; i < 3; i++) ('fpReloadShell', 0.76),
+          for (var i = 0; i < times; i++) ('fpReloadShell', 0.76),
           ('fpReloadEnd', 0.92),
           ('fpIdle', 0.4),
         ] else ...[
           ('gunReady', 0.7),
           ('gunAim', 0.4),
-          for (var i = 0; i < 3; i++)
+          for (var i = 0; i < times; i++)
             auto ? ('gunFireHold', 0.4) : ('gunFire', 0.8),
           ('gunEmpty', 1.12),
           ('gunReload', 2.2),
           ('gunReloadCylinder', 2.52),
           ('gunReloadStart', 0.52),
-          for (var i = 0; i < 3; i++) ('gunReloadShell', 0.76),
+          for (var i = 0; i < times; i++) ('gunReloadShell', 0.76),
           ('gunReloadEnd', 0.92),
           if (_only.isNotEmpty) ('gunAim', 0.4),
         ],

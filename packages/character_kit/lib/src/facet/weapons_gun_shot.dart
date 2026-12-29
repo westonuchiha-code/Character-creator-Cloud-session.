@@ -26,7 +26,12 @@ class GunShot {
     this.thickness = 0.35,
     this.hits = _leadHits,
     this.smokes = true,
+    this.leaves,
   });
+
+  /// The gun's own part that leaves with the shot (a rocket): gone until
+  /// it is loaded again.
+  final String? leaves;
 
   /// What it fires: item_kit's ammunition ([ammo] its kind, [round] the
   /// item of one round).
@@ -74,6 +79,7 @@ class GunShot {
     'every': every,
     'auto': auto,
     'pellets': pellets,
+    'leaves': ?leaves,
     'flash': {
       'pick': flash,
       'behind': 'gun_flash_behind',
@@ -156,8 +162,10 @@ const _tornFlashes = [
 
 /// What a gun of this body, barrel and magazine fires.
 String _gunAmmo(String body, String barrel, String magazine) =>
-    const {'cell', 'cartridge'}.contains(magazine) ||
-        const {'flared', 'prongs', 'coils'}.contains(barrel)
+    barrel == 'rocket'
+    ? 'rocket'
+    : const {'cell', 'cartridge'}.contains(magazine) ||
+          const {'flared', 'prongs', 'coils'}.contains(barrel)
     ? 'cell'
     : barrel == 'pump'
     ? 'shell'
@@ -193,11 +201,13 @@ GunShot _gunShot(
   final own = <String, List<(double, double)>>{
     'trigger': pulled,
     if (ammo != 'cell') ...{
-      'slide': cycled,
-      'bolt': cycled,
+      if (ammo != 'rocket') ...{
+        'slide': cycled,
+        'bolt': cycled,
+        'cylinder': const [(-0.12, 0), (-0.03, 1)],
+      },
       // Drawn back by the trigger, and down on the round.
       'hammer': const [(-0.12, 0), (-0.02, 1), (0, 0)],
-      'cylinder': const [(-0.12, 0), (-0.03, 1)],
     },
     // On by one barrel for the next shot.
     'barrels': const [(0.0, 0.0), (0.08, 1.0)],
@@ -233,6 +243,29 @@ GunShot _gunShot(
       back: 0.02,
       up: 0.05,
       settle: 0.2,
+    ),
+    'rocket' => GunShot(
+      ammo: ammo,
+      round: 'rocket',
+      every: 1.2,
+      flash: const ['gun_flash_wide'],
+      flashScale: 1,
+      leaves: 'rocket',
+      shot: const ['rocket_shot'],
+      fly: const ['rocket_fly'],
+      thickness: 1,
+      hits: const {
+        'metal': 'blast_medium',
+        'earth': 'blast_medium',
+        'flesh': 'blast_medium',
+        'shield': 'blast_medium',
+        'miss': 'blast_small',
+      },
+      parts: parts,
+      climb: 12,
+      back: 0.06,
+      up: 0.08,
+      settle: 0.4,
     ),
     'shell' => GunShot(
       ammo: ammo,
@@ -387,6 +420,18 @@ GunReload _gunReload(
     'pump',
   ].where(pivots.containsKey).firstOrNull;
   final left = Vector3(1, 0, 0);
+  if (pivots['rocket'] case final at?) {
+    // (Its own part, put in from ahead by its neck.)
+    return GunReload(
+      kind: GunLoad.shells,
+      node: 'rocket',
+      home: at,
+      turn: Quaternion.identity(),
+      out: _g(0.13, 0),
+      hand: at + _g(0.024, 0),
+      gripAlong: _g(1, 0),
+    );
+  }
   if (pivots['magazine'] case final at?) {
     final way = moves['magazine']!.axis;
     if (sideways) {

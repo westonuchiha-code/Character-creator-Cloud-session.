@@ -5330,7 +5330,7 @@ More nodes under the root:
 | `muzzle` | the end of the barrel: where shots, flashes and tracers start | `role: "muzzle"`, `along` (the same as `aim`) |
 | `eject` | (a gun that throws empty shells) where they come out, on its right side | `role: "eject"`, `along: [-1, 0, 0]` |
 | `grip_second` | (a pump, a flared barrel, a front handle, or a long gun: under its nose or a barrel long enough) where the other hand holds it | `attach: "grip_L"`, `role: "secondHand"` |
-| `trigger`, `hammer`, `slide`, `bolt`, `pump`, `cylinder`, `barrels`, `magazine` | each part that moves, a mesh of its own; the node stands at the point it moves about | `role: "movingPart"` and how it moves, below |
+| `trigger`, `hammer`, `slide`, `bolt`, `pump`, `cylinder`, `barrels`, `magazine`, `rocket` | each part that moves, a mesh of its own; the node stands at the point it moves about | `role: "movingPart"` and how it moves, below |
 
 `extras.gun`:
 
@@ -5353,6 +5353,14 @@ still. A revolver has its `cylinder` only with no magazine or a belt:
 another magazine takes its place. A long gun or hull that throws empty
 cases and has no pump has a `bolt`, its knob on the left side.
 
+A **rocket tube** (`shot.ammo` `rocket`) has its rocket as a node of its
+own, `rocket`. `shot.leaves` names it: hide it when the shot goes off (send
+`tracer.fly` or a copy of the node on from `muzzle`), and show it again when
+it is loaded. The clips' `gun.things` say when it is seen: until the shot in
+`gunFire`, not at all in `gunEmpty`, and from the belt to the tube's mouth
+in `gunReloadShell`, played once. The hits are `blast_medium`; how far it
+flies and what the blast does are the game's.
+
 A **vape cartridge** (`magazine`, its glass a `BLEND` material as a vape's
 is), a glowing cell, **coils**, **glowing prongs** or a flared barrel make
 it an energy gun: `shot.ammo` is `cell`, it throws no cases, and its
@@ -5372,6 +5380,7 @@ start: how often it fires, how far it kicks and what it does are the game's.
 
 | Key | What |
 |-----|------|
+| `leaves` | (a rocket tube) the node that goes with the shot: gone until it is loaded again |
 | `ammo`, `round` | what it fires: the `ammo` kind of the Item Creator's ammunition ("Ammunition"), and the id of one round (`pistolRound`, `shell`, `energyCell` ...). Everything with this `ammo` is for it |
 | `every`, `auto`, `pellets` | the least seconds between two shots; whether it goes on while the trigger is held; how many leave it at once |
 | `flash` | `pick`: flashes to choose from, another each shot (turn every second one over too); `behind`: the one for a first-person view (drawn behind the gun, see "First person"); `light`: the glow on the ground; `scale`: how big to draw them beside their `billboardMetres` |

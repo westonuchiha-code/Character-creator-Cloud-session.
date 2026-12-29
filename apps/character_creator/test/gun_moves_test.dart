@@ -422,6 +422,9 @@ void main() {
         ('pumpShotgun', 'barrel.lit+magazine.cartridge+stock.hooked'),
         ('pistol', 'barrel.fan+magazine.cartridge+stock.block'),
         ('revolver', 'barrel.beast+magazine.cartridge'),
+        ('smallMachineGun', 'barrel.rocket+stock.shoulder+magazine.none'),
+        ('pistol', 'barrel.rocket'),
+        ('sciFiRifle', 'barrel.rocket+stock.shoulder'),
       ]) {
         var gun = WeaponDesign(type);
         for (final one in mix.split('+')) {

@@ -169,6 +169,27 @@ List<GunThing> gunThings(String id, GunInfo gun) {
   final r = gun.reload;
   Matrix4 seated(double t) =>
       Matrix4.compose(r.home + r.out * _outAt(id, t), r.turn, Vector3.all(1));
+  // (A rocket is the gun's own part: gone with the shot, until another is
+  // put in.)
+  if (gun.pivots['rocket'] case final at?) {
+    final (seen, home) = switch (gunMoveOf(id)) {
+      'gunFire' => (const [(0.0, gunFireAt)], true),
+      'gunEmpty' || 'gunReloadStart' => (const <(double, double)>[], true),
+      'gunReloadShell' => (const [(_sTake, _sEnd)], false),
+      'gunReloadEnd' => (const [(0.0, 1.0)], true),
+      _ => (null, true),
+    };
+    if (seen == null) return const [];
+    return [
+      GunThing(
+        node: 'rocket',
+        at: home ? (t) => Matrix4.translation(at) : seated,
+        seen: seen,
+        taken: home ? null : _sTake,
+        given: home ? null : _sIn,
+      ),
+    ];
+  }
   switch (gunMoveOf(id)) {
     case 'gunReload':
       if (r.node case final node?) {
@@ -252,7 +273,10 @@ List<(double, GunSpot)> gunLeftSpots(String id, GunInfo gun) {
   final aim = gun.aim, left = Vector3(1, 0, 0), up = aim.cross(left);
   const hold = GunSpot.hold();
   final belt = GunSpot.body(
-    (f) => f.at(f.hx * 1.2, -0.9, 0.2),
+    // (A rocket is carried higher, at the side: less far to swing it.)
+    (f) => gun.pivots['rocket'] == null
+        ? f.at(f.hx * 1.2, -0.9, 0.2)
+        : f.at(f.hx * 1.2, -0.58, 0.33),
     Vector3(0, 0.5, 0.85),
     Vector3(1, 0.1, 0),
   );
@@ -350,7 +374,14 @@ GunPose _loading(String id, double t, GunFigure f) {
     Vector3(0.25, -0.45, 1),
     up: Vector3(-0.15, 1, 0.45),
   );
-  final side = GunPose(by, Vector3(0.28, 0.14, 1), up: Vector3(-0.75, 1, 0));
+  // (What is loaded from ahead is stood up close by, its mouth in reach.)
+  final side = f.gun.info?.pivots['rocket'] != null
+      ? GunPose(
+          f.at(-f.hx * 0.75, -0.55, 0.32),
+          Vector3(0.34, 0.8, 0.8),
+          up: Vector3(-0.35, 0.8, -0.7),
+        )
+      : GunPose(by, Vector3(0.28, 0.14, 1), up: Vector3(-0.75, 1, 0));
   final keys = switch (gunMoveOf(id)) {
     'gunReload' => [
       (0.0, aim), (0.24, tip), (_mOff, tip), (_mRack, flat), //

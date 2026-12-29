@@ -90,7 +90,7 @@ const _gSmg = ['smallMachineGun'], _gShotgun = ['pumpShotgun'];
 const _gCell = ['sciFiRifle'];
 
 const Map<String, AmmoFacts> ammoFacts = {
-  // (The three older kinds, in Repairs & supplies.)
+  // (The older kinds, in Repairs & supplies.)
   'shell': AmmoFacts(
     'shell',
     fits: _gShotgun,
@@ -108,6 +108,8 @@ const Map<String, AmmoFacts> ammoFacts = {
     leaves: 'rifleCasing',
     bullet: 'leadBullet',
   ),
+  // (For any gun with a rocket tube.)
+  'rocket': AmmoFacts('rocket', rounds: 1, state: 'live'),
   'bulletBox': AmmoFacts('rifle', rounds: 20),
   'ammoBelt': AmmoFacts('rifle', rounds: 11, leaves: 'rifleCasing'),
   'pistolRound': AmmoFacts(

@@ -129,11 +129,11 @@ class GunTrack {
     };
   }
 
-  /// What is loose in a reload, key by key in the gun's own axes: a thing
+  /// What is loose in a reload (or leaves with a shot), key by key in the gun's own axes: a thing
   /// the left hand carries goes as the hand does, held as it is when it
   /// comes to the gun.
   List<Map<String, Object?>> get _things {
-    if (!isGunReload(id) || gun.info == null) return const [];
+    if (gun.info == null) return const [];
     final out = <Map<String, Object?>>[];
     for (final thing in gunThings(id, gun.info!)) {
       Matrix4? held;

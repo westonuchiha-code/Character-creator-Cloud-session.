@@ -1042,13 +1042,15 @@ Then one category per part:
     four (spread like fingers, all fired at once), Four together (two over
     two, all at once), Popgun (painted wood and a cork), Beast's head (the
     barrel out between its teeth), Holed shroud, Coils (a lit rod through
-    rings), Glowing prongs (two lit blades), Heavy, lit windows. **Grip**: Wood panels,
+    rings), Glowing prongs (two lit blades), Heavy, lit windows, Rocket
+    tube. **Grip**: Wood panels,
     Rubber, Stubby, Moulded, Curled, inlaid (a round butt, a flower let
     into the wood), Knuckle rings. **Magazine**: In the grip, Curved, Drum,
     Side drum (its rounds fanned out on its face), Glowing cell, Belt from
     a box (it keeps firing), Sliding bar (rounds in a bar right across the
     gun), Vape cartridge, None. **Stock**: None, Wire, Solid, Block, Hooked butt, Cut-out
-    frame, Thumbhole (joined to the grip's foot). **Sights**: Post, Round sight, Scope, None. **Extra**: None,
+    frame, Thumbhole (joined to the grip's foot), Tube over the
+    shoulder. **Sights**: Post, Round sight, Scope, None. **Extra**: None,
     Torch, Front handle (for the other hand), Dice (a pair hanging from
     it), Two legs (to rest it on), Blade under the barrel.
   - A **Vape cartridge** makes any gun an energy gun: all 18 shapes the
@@ -1057,6 +1059,9 @@ Then one category per part:
     flower, bubbles) and its surface. It lies in a pistol's chamber, in a
     revolver's window or stands under a long gun, and comes out to reload.
     The Coils and Glowing prongs shoot energy too.
+  - A **Rocket tube** makes any gun a rocket launcher (add the Tube over the
+    shoulder for the whole look). The rocket sits in its mouth, leaves when
+    it is fired, and the reload stands the launcher up and puts another in.
   - **They go together as a real gun does**, whatever you pick. A pistol's
     barrel runs inside its slide and shows when the slide goes back; a
     bigger barrel stands on the frame, with a short slide working behind

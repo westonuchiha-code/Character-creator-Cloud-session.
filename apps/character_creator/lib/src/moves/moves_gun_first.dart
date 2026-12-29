@@ -183,11 +183,18 @@ GunPose _firstLoading(String id, double t, GunFigure f) {
     Vector3(0.2, -0.5, 1),
     Vector3(0, 1, 0.5),
   );
-  final side = at(
-    Vector3(-0.1, -0.12, 0.36),
-    Vector3(0.24, 0.16, 1),
-    Vector3(-0.9, 1, 0),
-  );
+  // (What is loaded from ahead is stood up, its mouth before the eye.)
+  final side = f.gun.info?.pivots['rocket'] != null
+      ? at(
+          Vector3(-0.17, -0.4, 0.34),
+          Vector3(0.24, 0.85, 0.5),
+          Vector3(-0.35, 0.5, -0.85),
+        )
+      : at(
+          Vector3(-0.1, -0.12, 0.36),
+          Vector3(0.24, 0.16, 1),
+          Vector3(-0.9, 1, 0),
+        );
   final p = _through(switch (id) {
     'gunReload' => [
       (0.0, hip), (0.24, tip), (_mOff, tip), (_mRack, flat), //
