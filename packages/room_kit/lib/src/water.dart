@@ -159,10 +159,14 @@ class RoomWater {
 
   /// Its sizes within their limits; a lake one point, a river 2 to
   /// [maxPoints] (null: none left).
-  RoomWater? get fitted {
+  RoomWater? get fitted => fittedIn(AreaLimits.usual);
+
+  /// As [fitted], in an area with [limits].
+  RoomWater? fittedIn(AreaLimits limits) {
+    final maxWidth = limits.waterWidth;
     final p = kind == WaterKind.lake
         ? points.take(1).toList()
-        : points.take(maxPoints).toList();
+        : points.take(limits.waterPoints).toList();
     if (p.isEmpty || (kind == WaterKind.river && p.length < 2)) return null;
     return copyWith(
       points: p,
@@ -193,7 +197,7 @@ class RoomWater {
     if (frozen) 'frozen': true,
   };
 
-  static RoomWater? fromJson(Object? j) {
+  static RoomWater? fromJson(Object? j, [AreaLimits? limits]) {
     if (j is! Map) return null;
     final id = j['id'];
     if (id is! String || id.isEmpty) return null;
@@ -227,7 +231,7 @@ class RoomWater {
       foam: j['foam'] == true,
       flat: j['flat'] == true,
       frozen: j['frozen'] == true,
-    ).fitted;
+    ).fittedIn(limits ?? AreaLimits.usual);
   }
 
   @override

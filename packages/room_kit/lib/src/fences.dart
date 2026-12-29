@@ -139,7 +139,7 @@ class RoomFence {
     },
   };
 
-  static RoomFence? fromJson(Object? j) {
+  static RoomFence? fromJson(Object? j, [AreaLimits? limits]) {
     if (j is! Map) return null;
     final id = j['id'], kind = FenceKind.byName(j['kind']);
     if (id is! String || id.isEmpty || kind == null) return null;
@@ -170,7 +170,7 @@ class RoomFence {
       gate: j['gate'] != false,
       points: street is String || building is String
           ? const []
-          : pts.take(maxPoints).toList(),
+          : pts.take((limits ?? AreaLimits.usual).fencePoints).toList(),
     );
   }
 

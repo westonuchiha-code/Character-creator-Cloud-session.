@@ -1317,6 +1317,9 @@ double meshGrain(RoomDesign d) {
 List<(double, double, double, double)> floorRects(RoomDesign d) {
   const c = RoomDesign.cell;
   final hw = d.widthM / 2, hd = d.depthM / 2;
+  if (d.rectangular) {
+    return [(0 * c - hw, 0 * c - hd, d.width * c - hw, d.depth * c - hd)];
+  }
   List<(int, int)> runs(int z) {
     final out = <(int, int)>[];
     int? s;

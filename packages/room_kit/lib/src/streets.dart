@@ -604,10 +604,14 @@ class RoomStreet {
     ).fitted;
   }
 
+  /// [fittedIn] an area up to 100 m a side.
+  RoomStreet get fitted => fittedIn(AreaLimits.usual);
+
   /// Its sizes kept within their limits, at most [maxPoints] points and
-  /// [maxPieces] pieces; a curve's radius grown where its road is too
-  /// wide for it ([RoadPiece.minInside]).
-  RoomStreet get fitted {
+  /// [maxPieces] pieces (more in a big area: [limits]); a curve's radius
+  /// grown where its road is too wide for it ([RoadPiece.minInside]).
+  RoomStreet fittedIn(AreaLimits limits) {
+    final maxPoints = limits.streetPoints, maxPieces = limits.streetPieces;
     var f = forward.clamp(0, maxLanes), b = backward.clamp(0, maxLanes);
     if (f + b == 0) f = 1;
     // (A slip road's lanes all one way: an off-ramp's forward, an
@@ -689,7 +693,7 @@ class RoomStreet {
     },
   };
 
-  static RoomStreet? fromJson(Object? j) {
+  static RoomStreet? fromJson(Object? j, [AreaLimits? limits]) {
     if (j is! Map) return null;
     final id = j['id'];
     if (id is! String || id.isEmpty) return null;
@@ -727,7 +731,7 @@ class RoomStreet {
                 numOf(p[1]) != null)
               ((p[0] as num).toInt(), (p[1] as num).toInt()),
       ],
-    ).fitted;
+    ).fittedIn(limits ?? AreaLimits.usual);
   }
 
   @override

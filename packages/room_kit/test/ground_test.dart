@@ -131,7 +131,7 @@ void main() {
 
   test('outdoor areas are bigger; the ground stays light', () {
     expect(
-      RoomDesign.fromJson({'kind': 'room', 'width': 999, 'outdoor': true})!
+      RoomDesign.fromJson({'kind': 'room', 'width': 9999, 'outdoor': true})!
           .width,
       RoomDesign.maxOutdoorSize,
     );
@@ -139,7 +139,7 @@ void main() {
       RoomDesign.fromJson({'kind': 'room', 'width': 999})!.width,
       RoomDesign.maxSize,
     );
-    const s = RoomDesign.maxOutdoorSize;
+    const s = RoomDesign.areaSize;
     final big = RoomDesign(
       name: 'Big',
       width: s,
