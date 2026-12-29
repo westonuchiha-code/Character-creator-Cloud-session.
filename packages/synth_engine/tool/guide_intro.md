@@ -159,7 +159,7 @@ as the key: `"rec": {"loop": "round", "loopStart": 0.3, "loopEnd": 0.8,
 
 Each note: oscillators 1 to 3, sub, noise, the FM part, the morphing
 wave, the string and the recording are mixed (`osc1` to `osc3`, `mix`,
-`fm` with `op1` to `op6`, `morph`, `string`, `blow`, `rec`), go through the `filter`, then through
+`fm` with `op1` to `op6`, `morph`, `string`, `blow`, `rec`, `grain`), go through the `filter`, then through
 the loudness envelope (`amp`). `fenv` moves the filter, `menv` the pitch
 and more, `lfo1` and `lfo2` make things wobble. All notes together then
 go through `dirt`, `crush`, `vowel`, `shift`, `flanger`, `eq`, `phaser`,
@@ -333,5 +333,11 @@ WIRINGS
 - **A creature from a recording**: `rec.semis` down 5 to 12, `rec.stretch`
   1.5 to 3, `rec.copies` 2 or 3 with `rec.apart` 12, `filter.drive`,
   `menv.pitch` a few semitones for the snarl, a little `room`.
+- **A moment that never ends**: `grain.level` up and `rec.level` 0 plays the
+  recording as tiny overlapping pieces. `grain.place` is where, `grain.travel` 0
+  stays there as long as the key is down. `grain.size` 0.1 to 0.3 with
+  `grain.many` 8 or more is smooth, 0.02 with few is a rattle; `grain.spray`
+  makes one voice a crowd, one drop a rain. `grain.notes` turns any noise
+  with a pitch into a chord. Link `padx` to `grain.place` to search it by hand.
 - **For a phone speaker**: keep something between 300 and 3000 Hz;
   `share_under_200hz` near 1 means it will hardly be heard.

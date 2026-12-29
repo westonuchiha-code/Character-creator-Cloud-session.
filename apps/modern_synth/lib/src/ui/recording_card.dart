@@ -260,11 +260,14 @@ class _Loaded extends StatelessWidget {
         const SizedBox(height: 8),
         TrimView(c: c, peaks: r.peaks),
         const SizedBox(height: 6),
-        Watch<bool>(
+        Watch<(bool, bool)>(
           on: c,
-          pick: () => c['rec.loop'] > 0.5,
-          builder: (context, loop) => Text(
-            loop
+          pick: () => (c['rec.loop'] > 0.5, c['grain.level'] > 0),
+          builder: (context, on) => Text(
+            on.$2
+                ? 'Drag the dot to choose where the grains come from, the '
+                      'tabs to trim it.'
+                : on.$1
                 ? 'Drag the top tabs to trim it, the bottom tabs to set '
                       'the loop.'
                 : 'Drag the tabs to trim it. Turn Loop on to keep it '
@@ -466,6 +469,11 @@ class _TrimViewState extends State<TrimView> {
           )
         : (start, end);
     final first = (u - a).abs() <= (u - b).abs();
+    // The dot in the middle, unless a tab is what was reached for.
+    if (_c['grain.level'] > 0 && (at.dy - _height / 2).abs() < 26) {
+      _held = 'grain.place';
+      return _drag(at, width);
+    }
     _held = loop
         ? (first ? 'rec.loopStart' : 'rec.loopEnd')
         : (first ? 'rec.start' : 'rec.end');
@@ -481,6 +489,7 @@ class _TrimViewState extends State<TrimView> {
     _c.turn(id, switch (id) {
       'rec.start' => math.min(u, end - 0.005),
       'rec.end' => math.max(u, start + 0.005),
+      'grain.place' => inside,
       'rec.loopStart' => math.min(inside, _c['rec.loopEnd'] - 0.01),
       _ => math.max(inside, _c['rec.loopStart'] + 0.01),
     });
@@ -503,27 +512,34 @@ class _TrimViewState extends State<TrimView> {
         onHorizontalDragEnd: (_) => _drop(),
         onHorizontalDragCancel: _drop,
         child: RepaintBoundary(
-          child: Watch<(double, double, double, double, double)>(
-            on: _c,
-            pick: () => (
-              _c['rec.start'],
-              _c['rec.end'],
-              _c['rec.loop'],
-              _c['rec.loopStart'],
-              _c['rec.loopEnd'],
-            ),
-            builder: (context, v) => CustomPaint(
-              size: Size(w, _height),
-              painter: _TrimPainter(
-                widget.peaks,
-                v.$1,
-                v.$2,
-                v.$3 > 0.5,
-                v.$4,
-                v.$5,
+          child:
+              Watch<
+                (double, double, double, double, double, (double, double)?)
+              >(
+                on: _c,
+                pick: () => (
+                  _c['rec.start'],
+                  _c['rec.end'],
+                  _c['rec.loop'],
+                  _c['rec.loopStart'],
+                  _c['rec.loopEnd'],
+                  _c['grain.level'] > 0
+                      ? (_c['grain.place'], _c['grain.spray'])
+                      : null,
+                ),
+                builder: (context, v) => CustomPaint(
+                  size: Size(w, _height),
+                  painter: _TrimPainter(
+                    widget.peaks,
+                    v.$1,
+                    v.$2,
+                    v.$3 > 0.5,
+                    v.$4,
+                    v.$5,
+                    v.$6,
+                  ),
+                ),
               ),
-            ),
-          ),
         ),
       );
     },
@@ -538,8 +554,11 @@ class _TrimPainter extends CustomPainter {
     this.loop,
     this.loopStart,
     this.loopEnd,
+    this.grains,
   );
 
+  /// Where the grains come from and how far around it, if there are any.
+  final (double, double)? grains;
   final Float32List peaks;
   final double start, end, loopStart, loopEnd;
   final bool loop;
@@ -585,6 +604,17 @@ class _TrimPainter extends CustomPainter {
       );
       _handle(canvas, l0, h, Look.violet, bottom: true, right: true);
       _handle(canvas, l1, h, Look.violet, bottom: true, right: false);
+    }
+    if (grains case (final place, final spray)) {
+      final x = x0 + (x1 - x0) * place, far = (x1 - x0) * spray;
+      final color = Paint()..color = Look.gold;
+      canvas.drawRect(
+        Rect.fromLTRB(math.max(x0, x - far), 0, math.min(x1, x + far), h),
+        Paint()..color = Look.gold.withValues(alpha: 0.16),
+      );
+      canvas
+        ..drawRect(Rect.fromLTWH(x - 0.75, 0, 1.5, h), color)
+        ..drawCircle(Offset(x, mid), 9, color);
     }
     _handle(canvas, x0, h, Look.text, bottom: false, right: true);
     _handle(canvas, x1, h, Look.text, bottom: false, right: false);
@@ -636,5 +666,6 @@ class _TrimPainter extends CustomPainter {
       old.end != end ||
       old.loop != loop ||
       old.loopStart != loopStart ||
-      old.loopEnd != loopEnd;
+      old.loopEnd != loopEnd ||
+      old.grains != grains;
 }

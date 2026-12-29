@@ -159,7 +159,7 @@ as the key: `"rec": {"loop": "round", "loopStart": 0.3, "loopEnd": 0.8,
 
 Each note: oscillators 1 to 3, sub, noise, the FM part, the morphing
 wave, the string and the recording are mixed (`osc1` to `osc3`, `mix`,
-`fm` with `op1` to `op6`, `morph`, `string`, `blow`, `rec`), go through the `filter`, then through
+`fm` with `op1` to `op6`, `morph`, `string`, `blow`, `rec`, `grain`), go through the `filter`, then through
 the loudness envelope (`amp`). `fenv` moves the filter, `menv` the pitch
 and more, `lfo1` and `lfo2` make things wobble. All notes together then
 go through `dirt`, `crush`, `vowel`, `shift`, `flanger`, `eq`, `phaser`,
@@ -356,6 +356,12 @@ it is heard.
 - **A creature from a recording**: `rec.semis` down 5 to 12, `rec.stretch`
   1.5 to 3, `rec.copies` 2 or 3 with `rec.apart` 12, `filter.drive`,
   `menv.pitch` a few semitones for the snarl, a little `room`.
+- **A moment that never ends**: `grain.level` up and `rec.level` 0 plays the
+  recording as tiny overlapping pieces. `grain.place` is where, `grain.travel` 0
+  stays there as long as the key is down. `grain.size` 0.1 to 0.3 with
+  `grain.many` 8 or more is smooth, 0.02 with few is a rattle; `grain.spray`
+  makes one voice a crowd, one drop a rain. `grain.notes` turns any noise
+  with a pitch into a chord. Link `padx` to `grain.place` to search it by hand.
 - **For a phone speaker**: keep something between 300 and 3000 Hz;
   `share_under_200hz` near 1 means it will hardly be heard.
 
@@ -691,6 +697,25 @@ Leave out what you don't need: a control that isn't in the file has its default.
 | `level` | 0 to 1 | 0 | Moves the loudness (tremolo). |
 | `pan` | 0 to 1 | 0 | Moves it from side to side. |
 | `sync` | `"free"` `"1/1"` `"1/2d"` `"1/2"` `"1/2t"` `"1/4d"` `"1/4"` `"1/4t"` `"1/8d"` `"1/8"` `"1/8t"` `"1/16d"` `"1/16"` `"1/16t"` `"1/32"` | `"free"` | Once every note length of the tempo instead of the rate above. |
+
+### `grain`: The recording in grains: held still, smeared or scattered
+
+| control | range | default | what it does |
+|---|---|---|---|
+| `level` | 0 to 1 | 0 | How loud the recording is in grains: tiny overlapping pieces of it. Turn the recording itself down to hear them alone. |
+| `place` | 0 to 1 | 0.3 | Where in the recording (as trimmed) the grains are taken from. |
+| `travel` | -2 to 2 | 0 | How fast the place moves on: 0 stands still for as long as the key is down, 1 goes as fast as it was recorded, below 0 backwards. |
+| `size` | 0.004 to 0.6 seconds | 0.09 | How long each grain is. Tiny ones buzz, long ones keep words and rhythm. |
+| `many` | 0.3 to 24 | 5 | How many sound at once. Under 1 there are gaps between them. |
+| `spray` | 0 to 1 | 0.02 | How far around the place each one may come from. |
+| `loose` | 0 to 1 | 0.6 | 0: they come evenly, which hums. 1: they fall like rain. |
+| `scatter` | 0 to 24 semitones | 0 | How far each may be tuned from the rest. |
+| `notes` | `"as_played"` `"octaves"` `"fifths"` `"major"` `"minor"` `"five_notes"` | `"as_played"` | Each grain may jump to one of these notes round the key: octaves, fifths, a chord or a scale. |
+| `back` | 0 to 1 | 0 | How many of them are played backwards. |
+| `soft` | 0 to 1 | 1 | 1: each swells and fades. 0: each is cut out hard. |
+| `wide` | 0 to 1 | 0.4 | How far to the sides each may be. |
+| `semis` | -48 to 48 semitones | 0 | Played higher or lower, in semitones, without changing how fast it travels. |
+| `keys` | 0 to 1 | 1 | 1: every key plays its own note. 0: every key plays it the same. |
 
 ### `rec`: A recording as a sound source
 

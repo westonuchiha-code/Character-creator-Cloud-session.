@@ -518,7 +518,8 @@ class SynthController extends ChangeNotifier {
         recording: r.name,
         change: {
           for (final c in Recording.controls) c: paramById[c]!.def,
-          if (this['rec.level'] == 0) 'rec.level': 0.8,
+          if (this['rec.level'] == 0 && this['grain.level'] == 0)
+            'rec.level': 0.8,
         },
       ),
     );
