@@ -197,7 +197,10 @@ void main() {
         sw.damage = {};
         _same(_shown(loaded.node), good, '$why back to good');
         rows.add('$why: ${ids.length} parts, ${glb.length} bytes');
-      });
+        // (A kitted car is built here once for each part at each stage, about
+        // a hundred times, and its file of 7 to 9 seconds is made four
+        // times: minutes, not the usual 30 seconds.)
+      }, timeout: Timeout.none);
 
       // Exported without the damage stages: only what the design shows.
       test('$why without damage', () async {
@@ -335,7 +338,7 @@ void main() {
             '$w: ${bare.length} bytes without damage, ${full.length} with',
           );
         }
-      });
+      }, timeout: Timeout.none);
     }
   }
 
