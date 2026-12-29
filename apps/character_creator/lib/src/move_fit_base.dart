@@ -166,7 +166,7 @@ const moveFitBase = <String, List<int>>{
   'dozing@swordShield': [0, 0, 0, 0, 0, 2, 0, 0],
   'dozing@unarmed': [0, 0, 0, 0, 0, 2, 0, 0],
   'dozing@vape': [0, 0, 0, 0, 0, 2, 0, 0],
-  'dramaCartwheel': [0, 0, 0, 0, 0, 2, 19, 0],
+  'dramaCartwheel': [0, 0, 0, 0, 0, 2, 25, 0],
   'dramaComeHere': [9, 0, 19, 0, 0, 0, 0, 0],
   'dramaFinger': [0, 0, 0, 0, 0, 0, 0, 0],
   'dramaHairBounce': [0, 16, 0, 0, 0, 0, 39, 0],

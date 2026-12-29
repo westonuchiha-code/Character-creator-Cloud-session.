@@ -229,44 +229,76 @@ void wheelOver(
     ])
       n: turns(n)!,
   };
-  for (var i = 0; i < count; i++) {
-    toRest();
-    clip.apply(times[i]);
-    for (final e in legs.entries) {
-      final foot = feet[e.key]!;
-      final (upper, lower) = e.value;
-      final u0 = upper.rotation.clone(), l0 = lower.rotation.clone();
-      final flat = _turn(_worlds(root)[foot.name]!);
-      double low(double bend) {
-        Quaternion x(double deg) =>
-            Quaternion.axisAngle(Vector3(1, 0, 0), deg * math.pi / 180);
-        upper.rotation = (u0 * x(-bend / 2))..normalize();
-        lower.rotation = (l0 * x(bend))..normalize();
-        // (the foot keeps the way it is turned)
-        foot.rotation = (_turn(_worlds(root)[lower.name]!).conjugated() * flat)
-          ..normalize();
-        final m = _worlds(root)[foot.name]!;
-        return soles[e.key]!.fold(
-          double.infinity,
-          (a, p) => math.min(a, m.transformed3(p.clone()).y),
-        );
+  // (how far each has to, a moment at a time; then eased in and out over a
+  // tenth of a second, so no knee snaps)
+  final bends = {for (final side in legs.keys) side: Float32List(count)};
+  final eased = 0.13 * (count - 1) / clip.duration;
+  for (final ease in const [false, true]) {
+    if (ease) {
+      for (final side in bends.keys) {
+        final need = bends[side]!;
+        bends[side] = Float32List.fromList([
+          for (var i = 0; i < count; i++)
+            math.max(
+              need[i],
+              // (never in a foot that stands)
+              (1 - wheelAt(downs[side]!, times[i])) *
+                  [
+                    for (var k = 0; k < count; k++)
+                      if ((k - i).abs() < eased)
+                        need[k] *
+                            (0.5 +
+                                0.5 *
+                                    math.cos(math.pi * (k - i).abs() / eased)),
+                  ].reduce(math.max),
+            ),
+        ]);
       }
-
-      var bend = 0.0;
-      if (low(0) < -0.002 * size) {
-        var most = 110.0;
-        for (var k = 0; k < 12; k++) {
-          final m = (bend + most) / 2;
-          low(m) < 0 ? bend = m : most = m;
+    }
+    for (var i = 0; i < count; i++) {
+      toRest();
+      clip.apply(times[i]);
+      for (final e in legs.entries) {
+        final foot = feet[e.key]!;
+        final (upper, lower) = e.value;
+        final u0 = upper.rotation.clone(), l0 = lower.rotation.clone();
+        final flat = _turn(_worlds(root)[foot.name]!);
+        double low(double bend) {
+          Quaternion x(double deg) =>
+              Quaternion.axisAngle(Vector3(1, 0, 0), deg * math.pi / 180);
+          upper.rotation = (u0 * x(-bend / 2))..normalize();
+          lower.rotation = (l0 * x(bend))..normalize();
+          // (the foot keeps the way it is turned)
+          foot.rotation =
+              (_turn(_worlds(root)[lower.name]!).conjugated() * flat)
+                ..normalize();
+          final m = _worlds(root)[foot.name]!;
+          return soles[e.key]!.fold(
+            double.infinity,
+            (a, p) => math.min(a, m.transformed3(p.clone()).y),
+          );
         }
-        low(most);
+
+        if (!ease) {
+          if (low(0) < -0.002 * size) {
+            var least = 0.0, most = 110.0;
+            for (var k = 0; k < 12; k++) {
+              final m = (least + most) / 2;
+              low(m) < 0 ? least = m : most = m;
+            }
+            bends[e.key]![i] = most;
+          }
+          continue;
+        }
+        if (bends[e.key]![i] < 0.01) continue;
+        low(bends[e.key]![i]);
+        for (final n in [upper, lower]) {
+          final q = n.rotation;
+          legTurns[n]!.values.setAll(i * 4, [q.x, q.y, q.z, q.w]);
+        }
+        final q = foot.rotation;
+        footTurns[e.key]!.values.setAll(i * 4, [q.x, q.y, q.z, q.w]);
       }
-      for (final n in [upper, lower]) {
-        final q = n.rotation;
-        legTurns[n]!.values.setAll(i * 4, [q.x, q.y, q.z, q.w]);
-      }
-      final q = foot.rotation;
-      footTurns[e.key]!.values.setAll(i * 4, [q.x, q.y, q.z, q.w]);
     }
   }
 
