@@ -5092,6 +5092,10 @@ and every object standing in it has a few simple blocks round it to bump
 into, bridges have their side walls as lines, and each lane says where a
 whole car can be put.
 
+In the Clean look its streets are saved light: about a third of the
+triangles, looking the same by day, at night and in the rain, so a big
+world runs faster.
+
 ### Using exports in Clip Studio
 
 Clip Studio (the clip and skit maker) uses these same files, so what it

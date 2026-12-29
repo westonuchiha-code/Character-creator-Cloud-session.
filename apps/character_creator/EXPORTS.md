@@ -7087,7 +7087,25 @@ banks) is graded level at its base (smoothed along it), so it never
 pokes through. Ramps, banks and kickers lift it; a raised part stands on
 skirts down to the land. Things placed on it stand on its surface.
 
-#### Solids: simple collision shapes for buildings and objects
+#### Light streets in the Clean look
+
+A `.glb` written in the Clean look has its streets (road, pavement, kerbs
+and paint, at any time of day, wet or dry) with only the corners they
+need: half to nine tenths of the triangles go (Town streets 170 to 43 a
+metre, Interchange 109 to 40, Road network 259 to 90, a straight desert
+road 87 to 8; Cedar pass, all bends on a mountain, 117 to 78). At every
+corner taken out the road is within half a millimetre of where it was,
+its picture is in its place, and the baked light and the wet film
+(`_shine`) are within 2 steps of 255. Sides are at most 4 m long. Node
+names, materials and extras are the same, and every time of day's file
+still has the same meshes, corner for corner. The PS1 look keeps its
+half-metre squares: its warping pictures and corner lighting need them.
+A game that lights the road itself should light it per pixel, as the
+Clean look does: the corners are too far apart for a light worked out at
+each. Bridges' decks and guardrails are as they were. Checked by
+`packages/room_kit/test/street_merge_test.dart`.
+
+## Solids: simple collision shapes for buildings and objects
 
 Every building piece's node (`building_<id>`) and every object's node
 (`obj_<id>`) that is in a car's or a walker's way has `solids` in its
