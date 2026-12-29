@@ -548,6 +548,13 @@ const _gunStocks = <WeaponPart>[
     'thumbhole',
     options: [_gnMaterial],
   ),
+  WeaponPart(
+    'wound',
+    'Wound coil and pipes',
+    WeaponSlot.stock,
+    'wound',
+    options: [_gnMaterial],
+  ),
 ];
 const _gunSights = <WeaponPart>[
   WeaponPart('post', 'Post', WeaponSlot.sights, 'post', options: [_gnMaterial]),
@@ -668,7 +675,9 @@ const _gunPresets = <String, _Preset>{
 int? _gunOwn(WeaponPart p) => switch (p.slot) {
   WeaponSlot.gunBody => _main,
   WeaponSlot.stock when p.id == 'cutOut' => _metal,
-  WeaponSlot.stock when p.id == 'wire' || p.id == 'shoulder' => _metal,
+  WeaponSlot.stock
+      when p.id == 'wire' || p.id == 'shoulder' || p.id == 'wound' =>
+    _metal,
   WeaponSlot.gunGrip || WeaponSlot.stock => _wrap,
   WeaponSlot.gunExtra when p.id == 'blade' || p.id == 'legs' => _metal,
   WeaponSlot.gunExtra => _second,
@@ -3719,6 +3728,79 @@ List<(double, double)> _round(double cu, double cv, double r, int n) => [
           (bu - 0.175, v - wide + 0.002),
         ];
         b.slab(pad, 0.0145, _wrap, bevel: 0.005, open: {2}, (g) {
+          g
+            ..fill(_wrap, _Finish.leather, gain: 0.55)
+            ..light(1.12, 0.7)
+            ..wear(pad, math.min(wear, 2));
+        });
+      });
+    case 'wound':
+      // (A thick wire wound round a rod between two collars, a lit pipe
+      // along each side of it from one collar to the other, a pad behind.)
+      made(WeaponSlot.stock, () {
+        final v = kind == 'slide' || kind == 'revolver' ? bv - 0.004 : bv;
+        final ez = _g(-1, 0), ex = Vector3(1, 0, 0);
+        final f = _VFrame(_g(bu, v), ex, ez.cross(ex), ez);
+        const near = 0.018, far = 0.134, turns = 9;
+        const each = (far - near) / turns;
+        _vLathe(
+          b,
+          f,
+          const [(-0.004, 0.0195), (near - 0.004, 0.0215), (near, 0.0195)],
+          8,
+          _metal,
+        );
+        _vLathe(
+          b,
+          f,
+          [
+            for (var k = 0; k < turns; k++) ...[
+              (near + each * k, 0.0125),
+              (near + each * (k + 0.3), 0.0185),
+              (near + each * (k + 0.7), 0.0185),
+            ],
+            (far, 0.0125),
+          ],
+          8,
+          _second,
+          capLo: false,
+          capHi: false,
+        );
+        _vLathe(
+          b,
+          f,
+          const [(far, 0.0195), (far + 0.004, 0.0215), (far + 0.016, 0.0195)],
+          8,
+          _metal,
+        );
+        for (final s in [1.0, -1.0]) {
+          final x = s * 0.0262;
+          b.rod(
+            f.at(x, 0, near - 0.002),
+            f.at(x, 0, far + 0.006),
+            0.0042,
+            _gem,
+            sides: 6,
+            tone: 0.15,
+          );
+          for (final z in [near - 0.008, far + 0.002]) {
+            b.rod(
+              f.at(x, 0, z),
+              f.at(x, 0, z + 0.012),
+              0.0062,
+              _metal,
+              sides: 6,
+            );
+          }
+        }
+        final pad = [
+          (bu - 0.186, v - 0.066),
+          (bu - 0.165, v - 0.068),
+          (bu - 0.147, v - 0.022),
+          (bu - 0.147, v + 0.022),
+          (bu - 0.18, v + 0.026),
+        ];
+        b.slab(pad, 0.0175, _wrap, bevel: 0.006, (g) {
           g
             ..fill(_wrap, _Finish.leather, gain: 0.55)
             ..light(1.12, 0.7)

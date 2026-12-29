@@ -1074,7 +1074,8 @@ Then one category per part:
     a box (it keeps firing), Sliding bar (rounds in a bar right across the
     gun), Vape cartridge, Jar of energy balls, None. **Stock**: None, Wire, Solid, Block, Hooked butt, Cut-out
     frame, Thumbhole (joined to the grip's foot), Tube over the
-    shoulder. **Sights**: Post, Round sight, Scope, Long
+    shoulder, Wound coil and pipes (thick wire round a rod, a lit pipe on
+    each side). **Sights**: Post, Round sight, Scope, Long
     scope, None. **Extra**: None,
     Torch, Front handle (for the other hand), Dice (a pair hanging from
     it), Two legs (to rest it on), Blade under the barrel.
