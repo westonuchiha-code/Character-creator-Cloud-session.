@@ -6496,7 +6496,9 @@ Past that:
   the land's own nodes (`floor`, `ground_...`, `terrain_...`) and the
   streets', not `design.terrain`: the design's heights are the land before
   roads, buildings and water are dug into it. room_kit's `groundHeight`
-  gives the height drawn (a test holds them together).
+  is the land as drawn, but on and right beside a road that crosses a very
+  steep slope it can be 20-30 cm from the road's own triangles: there too,
+  the triangles are the ones to drive on.
 
 The ready-made outdoor area **Meadow hollow** (room_kit's
 `meadowHollowSample`, `samples/meadow_hollow.room.json`) is a full
