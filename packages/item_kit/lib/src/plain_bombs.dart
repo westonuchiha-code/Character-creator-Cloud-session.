@@ -179,6 +179,16 @@ const Map<String, BombFacts> bombFacts = {
 String _hex(int c) =>
     '#${(c & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase()}';
 
+/// Which way up a hand holds it: [up] on the thumb's side, [side] (square
+/// to it) out of the palm, where the other hand takes the ring.
+void _held(PlainBuild b, Vector3 up, Vector3 side) {
+  List<double> r(Vector3 v) => [
+    for (final x in v.storage) (x * 10000).round() / 10000,
+  ];
+  b.game['holdUp'] = r(up);
+  b.game['holdSide'] = r(side);
+}
+
 Facets _piece(PlainBuild b, String name) => b.parts.of(name, Surf.solid);
 
 /// On its side, the can to +X, resting on the can's back rim and on the
@@ -267,6 +277,7 @@ void _stick(PlainBuild b) {
   b.holdRadius = 0.0125;
   b.points['pin'] = to(v3(-0.19, 0, 0));
   b.points['head'] = to(v3(0.038, 0, 0));
+  _held(b, v3(co, si, 0), v3(0, 0, 1));
 }
 
 /// A can standing up: the lever down its right side, the ring on its left.
@@ -362,6 +373,7 @@ void _smoke(PlainBuild b) {
   b.points['pin'] = v3(-0.0195 - ring, 0.1205, 0);
   b.points['lever'] = v3(0.036, 0.07, 0);
   b.points['smoke'] = Vector3.zero();
+  _held(b, v3(0, 1, 0), v3(-1, 0, 0));
   b.game['smokeColour'] = _hex(c[1]);
 }
 
@@ -431,6 +443,7 @@ void _energy(PlainBuild b) {
   b.hold = v3(0, 0.043, 0);
   b.holdRadius = 0.035;
   b.points['button'] = v3(0, 0.095, 0);
+  _held(b, v3(0, 1, 0), v3(-1, 0, 0));
   b.points['light'] = v3(0, 0.043, 0);
   b.game['glowColour'] = _hex(c[2]);
 }

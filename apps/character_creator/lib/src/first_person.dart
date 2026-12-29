@@ -7,11 +7,12 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:character_kit/facet.dart'
-    show GunInfo, facetBindJoints, gunInfo;
+    show GunInfo, WeaponCarry, facetBindJoints, gunInfo;
 import 'package:character_kit/realistic.dart';
 import 'package:engine3d/engine3d.dart' show Vector3;
 
 import 'blood_layer.dart' show bloodyGlb;
+import 'moves/moves_everyday.dart' show everydayFirst;
 import 'moves/moves_gun.dart' show firstPersonIds, gunReloadIds;
 import 'realistic_moves.dart';
 
@@ -33,12 +34,19 @@ Uint8List? realisticFirstPersonJob((Map<String, Object?>, int) job) {
   final body = RealisticBody.build(d);
   if (body.ps2 == null) return null;
   final rig = realisticRig(body);
+  // (Thrown and put down with the gun away: both hands their own.)
+  final empty = realisticRig(
+    RealisticBody.build(d.withWeapon(WeaponCarry.rightHand, null)),
+  );
   final glb = bloodyGlb(
     exportRealisticBody(
       d,
       picture: job.$2,
       faces: false,
-      clips: [for (final id in firstPersonIds(gun)) bakeRealisticClip(id, rig)],
+      clips: [
+        for (final id in firstPersonIds(gun)) bakeRealisticClip(id, rig),
+        for (final e in everydayFirst) bakeRealisticClip(e.id, empty),
+      ],
     ).glb,
     worn: d.blood,
   );
@@ -65,6 +73,9 @@ Map<String, Object?> firstPersonClipSet(GunInfo gun) => {
     for (final id in gunReloadIds[gun.reload.kind]!)
       id.replaceFirst('gun', 'fp'),
   ],
+  // (With the gun away.)
+  'throw': 'fpThrow',
+  'place': 'fpPlace',
 };
 
 bool _arm(String joint) =>

@@ -8,11 +8,13 @@
 //     tool/thrown_sheet_test.dart --dart-define=OUT=/some/dir \
 //     [--dart-define=WHO=woman,man]
 //     [--dart-define=ITEMS=smokeGrenade.pink,stepMine.rust]
+//     [--dart-define=FIRST=true]  (the first-person file, through its eye)
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:character_creator/src/first_person.dart';
 import 'package:character_creator/src/realistic_moves.dart';
 import 'package:character_kit/facet.dart';
 import 'package:character_kit/realistic.dart';
@@ -28,6 +30,7 @@ const _items = String.fromEnvironment(
   'ITEMS',
   defaultValue: 'smokeGrenade.pink,stepMine.rust',
 );
+const _first = bool.fromEnvironment('FIRST');
 const _w = 640, _h = 360, _fps = 25, _bg = 0xFF9A9CA2;
 
 double _d(Object? n) => (n! as num).toDouble();
@@ -126,18 +129,30 @@ Future<void> _film(GpuRenderer r, String who, String item) async {
   );
   final told = glbJson(glb)!['extras']! as Map;
   final throws = told['use'] == 'throw';
-  final clip = throws ? 'grenadeThrow' : 'minePlace';
+  final clip = _first
+      ? (throws ? 'fpThrow' : 'fpPlace')
+      : (throws ? 'grenadeThrow' : 'minePlace');
 
   final design = RealisticDesign.dressed(
     sex: who == 'woman' ? RealisticSex.female : RealisticSex.male,
   );
-  final rig = realisticRig(RealisticBody.build(design));
-  final person = exportRealisticBody(
-    design,
-    picture: 512,
-    faces: false,
-    clips: [bakeRealisticClip(clip, rig)],
-  ).glb;
+  final Uint8List person;
+  if (_first) {
+    // (A gun in hand: only then is there such a file. It is put away.)
+    final d = design.withWeapon(
+      WeaponCarry.rightHand,
+      const WeaponDesign('pistol'),
+    );
+    person = realisticFirstPersonJob((d.toJson(), 512))!;
+  } else {
+    final rig = realisticRig(RealisticBody.build(design));
+    person = exportRealisticBody(
+      design,
+      picture: 512,
+      faces: false,
+      clips: [bakeRealisticClip(clip, rig)],
+    ).glb;
+  }
   final m = await loadGltfModel(person, name: who);
   final e =
       ((glbJson(person)!['animations']! as List).cast<Map>().firstWhere(
@@ -160,24 +175,63 @@ Future<void> _film(GpuRenderer r, String who, String item) async {
   final glow = _named(thing, 'glow');
   final pinAt = pin?.position.clone(), leverAt = lever?.position.clone();
 
+  // (Which way up it is held: its own two directions along the hand's.)
+  Quaternion inHand(Quaternion hand) {
+    if (told['holdUp'] == null) return hand;
+    Vector3 v(String k) =>
+        Vector3.array([for (final x in told[k] as List) _d(x)]);
+    final up = v('holdUp'), side = v('holdSide');
+    final mid = up.cross(side);
+    // (Its rows: the way back from those directions to the hand's own.)
+    final own = Matrix4(
+      side.x,
+      mid.x,
+      up.x,
+      0, //
+      side.y,
+      mid.y,
+      up.y,
+      0, //
+      side.z,
+      mid.z,
+      up.z,
+      0, //
+      0,
+      0,
+      0,
+      1, //
+    );
+    return hand * (Quaternion.fromRotation(own.getRotation())..normalize());
+  }
+
   final gripR = _named(m.node, 'grip_R')!, gripL = _named(m.node, 'grip_L')!;
   final tall = design.spec.height;
   // (Wide enough for a short throw, or for the mine and a step back.)
   final span = throws ? 2.7 : 2.1;
-  final cam = Camera(yaw: -math.pi / 2, pitch: -0.1, fov: 24, near: 0.05);
+  const fov = _first ? firstPersonFov : 24.0;
+  final cam = Camera(
+    yaw: _first ? 0 : -math.pi / 2,
+    pitch: _first ? 0 : -0.1,
+    fov: fov,
+    near: 0.02,
+  );
+  if (_first && cam.forward.z < 0) cam.yaw = math.pi;
+  final tan = math.tan(fov / 2 * math.pi / 180);
+  final eye = _first ? _named(m.node, 'eye')!.position.clone() : null;
   cam.position =
+      eye ??
       Vector3(0, tall * (throws ? 0.62 : 0.52), throws ? 1.25 : 0.5) -
-      cam.forward * (span / 2 / math.tan(12 * math.pi / 180));
+          cam.forward * (span / 2 / tan);
   final right = cam.forward.cross(Vector3(0, 1, 0)).normalized();
   final up = right.cross(cam.forward).normalized();
   (double, double, double) seen(Vector3 p) {
     final v = p - cam.position;
-    final ppm = _h / (2 * v.dot(cam.forward) * math.tan(12 * math.pi / 180));
+    final ppm = _h / (2 * v.dot(cam.forward) * tan);
     return (_w / 2 + v.dot(right) * ppm, _h / 2 - v.dot(up) * ppm, ppm);
   }
 
   final duration = m.animations[clip]!.duration;
-  const land = 2.7, flight = 0.62;
+  const land = _first ? 5.0 : 2.7, flight = _first ? 0.8 : 0.62;
   // (A mine is only put down: nobody is near when it goes off.)
   final boom = throws ? release + flight + 0.45 : double.infinity;
   final library = {for (final x in fx.vfxLibrary) x.name: x};
@@ -206,7 +260,7 @@ Future<void> _film(GpuRenderer r, String who, String item) async {
       if (now < release) {
         at(
           hr.getTranslation(),
-          Quaternion.fromRotation(hr.getRotation())..normalize(),
+          inHand(Quaternion.fromRotation(hr.getRotation())..normalize()),
         );
         from = hr.getTranslation();
       } else {
@@ -232,13 +286,13 @@ Future<void> _film(GpuRenderer r, String who, String item) async {
         lever.position = leverAt!;
       }
     } else {
-      final low = Vector3(0, hold.y, _d((held['to'] as List)[2]));
+      final low = Vector3(0, hold.y, _d((held['to'] as List?)?[2] ?? 0));
       if (now < release) {
         final mid = (hr.getTranslation() + hl.getTranslation()) * 0.5;
         at(mid, Quaternion.identity());
         // (A mine with a handle is held by its rim: over its middle.)
         thing.position = mid - Vector3(0, 0.03, 0);
-      } else {
+      } else if (!_first) {
         thing
           ..rotation = Quaternion.identity()
           ..position = Vector3(low.x, 0, low.z);

@@ -5056,6 +5056,7 @@ the sea mine, are Spike balls and bombs, below.)
 | `effects` | the effects it plays there, by their exported names, together |
 | `blasts` | `round` (all ways) or `forward` (out of its front, +Z) |
 | `fuseSeconds`, `reachMetres`, `lastsSeconds` | suggestions; left out where they do not apply |
+| `holdUp`, `holdSide` | a grenade's: which way up a hand holds it, two directions of its own space. In the right hand put its `grip` on `grip_R`, `holdUp` along that node's +Z (the thumb's side) and `holdSide` along its +X (out of the palm: the ring to the left hand). `grip_L`: +Z and -X |
 | `smokeColour`, `glowColour` | `#RRGGBB`: tint the smoke; the light |
 
 | `thing` | What | Size, mm | Colourways (`colourway`) | Its own nodes and points |
@@ -5621,7 +5622,14 @@ The clips (group `firstPerson`) are listed by what they are for in
 | `empty` | `fpEmpty` | a click, a look at the gun |
 | `reload` | a list, played in order | `[fpReload]`, `[fpReloadCylinder]`, or `[fpReloadStart, fpReloadShell, fpReloadEnd]` (the middle one once a round) |
 
-They last as long as the same moves in "Gun moves" and carry the same
+| `throw` | `fpThrow` | once, the gun away: a `grenade` up before the eye, the pin out at `pinOut`, thrown at `release` |
+| `place` | `fpPlace` | once, the gun away: a `mine` brought up in both hands, let go ahead at `release` (it stays where it is then; the ground of the game goes under it, the eye crouched and looking down), its top pressed at `armed` |
+
+`fpThrow` and `fpPlace` start and end with the hands below the view: take
+the gun off `grip_R` as they start, put it back as they end (`fpIdle` up
+from there). They carry `extras.everyday` (`held`, `cues`) as the
+everyday moves do. The others are the gun's:
+they last as long as the same moves in "Gun moves" and carry the same
 `events`, `hands`, `handChanges` and `extras.gun` (`shots`, `parts`,
 `things`...). `fpFire`, `fpEmpty` and the reloads start and end in `fpIdle`,
 `fpAimFire` in `fpAim`; blend between the two to raise the gun. Play the

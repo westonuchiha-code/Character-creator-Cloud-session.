@@ -1879,6 +1879,7 @@ Move? moveById(String id, [String rig = 'human']) {
   if (firstPersonOf.containsKey(id)) {
     return firstPersonMoves.firstWhere((m) => m.id == id);
   }
+  if (everydayFirstMove(id) case final m?) return m;
   for (final m in movesFor(rig)) {
     if (m.id == id) return m;
   }

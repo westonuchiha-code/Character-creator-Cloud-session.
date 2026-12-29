@@ -358,6 +358,16 @@ void main() {
       // (A thing to throw fits a hand.)
       if (e['use'] == 'throw') {
         expect(m.info.holdRadius, lessThan(0.036), reason: k.id);
+        // (Which way up: two directions, square to each other.)
+        final [up, side] = [
+          for (final key in ['holdUp', 'holdSide'])
+            [for (final x in e[key] as List) (x as num).toDouble()],
+        ];
+        double dot(List<double> a, List<double> b) =>
+            a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+        expect(dot(up, up), closeTo(1, 1e-3), reason: k.id);
+        expect(dot(side, side), closeTo(1, 1e-3), reason: k.id);
+        expect(dot(up, side), closeTo(0, 1e-3), reason: k.id);
       }
     }
   });

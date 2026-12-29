@@ -20,6 +20,82 @@ RealisticDesign _with(RealisticSex sex, String gun) =>
     RealisticDesign.dressed(sex: sex)
         .withWeapon(WeaponCarry.rightHand, WeaponDesign(gun));
 
+/// The grenade thrown and the mine put down: the hands come up from under
+/// the view and go back there, what they hold is in sight while it is
+/// held, the pin comes away sideways, and the throw goes ahead.
+void _thrown(
+  String tag,
+  GltfModel figure,
+  Map<String, Map> clips,
+  Vector3 eye,
+) {
+  Map<String, Vector3> at(String id, double t) {
+    figure.animations[id]!.apply(t);
+    final out = <String, Vector3>{};
+    figure.node.visit(Matrix4.identity(), (n, w) {
+      if (n.name.isNotEmpty) out[n.name] = w.getTranslation() - eye;
+    });
+    return out;
+  }
+
+  final half = math.tan(firstPersonFov * math.pi / 360);
+  bool seen(Vector3 p) => p.z > 0.1 && (p.y / p.z).abs() < half;
+  for (final (id, inSight) in [('fpThrow', 0.55), ('fpPlace', 0.5)]) {
+    final e = clips[id]!, town = e['everyday'] as Map;
+    expect(e['gun'], isNull, reason: '$tag $id');
+    final long = _d(e['duration']) - 1e-3;
+    for (final t in [0.0, long]) {
+      final p = at(id, t);
+      for (final j in ['grip_R', 'grip_L']) {
+        expect(seen(p[j]!), isFalse, reason: '$tag $id at $t: $j');
+      }
+    }
+    final p = at(id, inSight);
+    for (final j in ['grip_R', 'grip_L']) {
+      expect(seen(p[j]!), isTrue, reason: '$tag $id: $j in sight');
+    }
+    Map<String, Vector3>? was;
+    for (var i = 0; i <= long * 30; i++) {
+      final now = at(id, i / 30);
+      expect(now['eye']!.length, lessThan(1e-6), reason: '$tag $id: the eye');
+      for (final j in ['handR', 'handL']) {
+        if (was == null) break;
+        expect(
+          (now[j]! - was[j]!).length,
+          lessThan(0.2),
+          reason: '$tag $id at frame $i: $j jumps',
+        );
+      }
+      was = now;
+    }
+    final go = at(id, _d(((town['held'] as List).single as Map)['release']));
+    double cue(String name) => _d(
+      (town['cues'] as List).cast<Map>().firstWhere(
+        (c) => c['name'] == name,
+      )['at'],
+    );
+    if (id == 'fpThrow') {
+      expect(seen(go['grip_R']!), isTrue, reason: '$tag let go in sight');
+      expect(go['grip_R']!.z, greaterThan(0.35), reason: tag);
+      final out = at(id, cue('pinOut') + 0.12);
+      expect(
+        out['grip_L']!.x - out['grip_R']!.x,
+        greaterThan(p['grip_L']!.x - p['grip_R']!.x + 0.08),
+        reason: '$tag: the pin out',
+      );
+    } else {
+      expect(seen(go['grip_R']!), isTrue, reason: '$tag put down in sight');
+      final press = at(id, cue('armed'));
+      expect(seen(press['grip_R']!), isTrue, reason: '$tag pressed');
+      expect(
+        press['grip_R']!.x.abs(),
+        lessThan(go['grip_R']!.x.abs() - 0.05),
+        reason: '$tag: pressed in its middle',
+      );
+    }
+  }
+}
+
 Future<void> _check(String tag, RealisticDesign d) async {
   final glb = realisticFirstPersonJob((d.toJson(), 64))!;
   final gunGlb = exportGearGlb(d.rightHand!)!;
@@ -109,9 +185,13 @@ Future<void> _check(String tag, RealisticDesign d) async {
     return math.atan2(math.sqrt(v.x * v.x + v.y * v.y), v.z) * 180 / math.pi;
   }
 
+  _thrown(tag, figure, clips, eye);
   for (final e in clips.entries) {
-    final id = e.key, says = e.value['gun'] as Map;
+    final id = e.key;
     expect(e.value['group'], 'firstPerson', reason: '$tag $id');
+    // (Thrown and put down with the gun away: checked in [_thrown].)
+    if (id == set['throw'] || id == set['place']) continue;
+    final says = e.value['gun'] as Map;
     expect(says['fits'], isTrue, reason: '$tag $id ${says['why']}');
     final long = _d(e.value['duration']);
     Vector3? was;

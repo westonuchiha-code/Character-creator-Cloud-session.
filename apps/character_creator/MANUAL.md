@@ -1106,7 +1106,8 @@ Then one category per part:
     right hand and a file `<name> - first person.glb` is written beside
     it: its own arms and sleeves, a camera at its eyes, and the gun held,
     aimed, fired, clicked empty and reloaded as seen through them.
-    EXPORTS.md, "First person".
+    EXPORTS.md, "First person". It also has both hands
+    throwing a grenade and putting a mine down (the gun away meanwhile).
   - Review sheets: `flutter test tool/gun_sheet_test.dart
     --dart-define=OUT=<dir>`.
 

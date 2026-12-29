@@ -37,7 +37,7 @@ import 'moves/moves_emotion.dart'
         photoWall;
 import 'moves/moves_energy.dart' show energyUse;
 import 'moves/moves_everyday.dart'
-    show everydayAll, everydayExtras, everydayHandShapes;
+    show everydayAll, everydayExtras, everydayFirstMove, everydayHandShapes;
 import 'moves/moves_manners.dart' show mannerIds;
 import 'moves/moves_limit.dart' show limitEvents;
 import 'moves/moves_more.dart' show jumpTimings;
@@ -243,7 +243,7 @@ ClipUse? clipUse(String id) =>
     gameClips[id] ??
     (photoMirrorIds.contains(id)
         ? _f('pose')
-        : firstPersonOf.containsKey(id)
+        : firstPersonOf.containsKey(id) || everydayFirstMove(id) != null
         ? _b('firstPerson')
         : null);
 
