@@ -2,6 +2,7 @@
 
 Notes on what happened. Not the plan: work lives in MASTER_LIST.md.
 
+- 2026-12-29 (race roads, 13): the test of every room option has a mountain road with a rail, a banked bend and a viaduct to try them on: all 24 choices it could not see are drawn (1310 of 1310 reach the file). A track's rail inside a tight bend broke off the export (more than 7 posts to a section): fixed.
 - 2026-12-29 (race roads, 12): joined with the breakable rails (`racing-rails`): they break round forks and on their decks too; the example has a gap in its rail over the road below (`railGaps`).
 - 2026-12-29 (hill faces): a mountain road's rock or wall is whole on the inside of bends that fall, climb, lean or are tight (it broke off: the face was measured against the road straight across, the land is cut by the lowest bit near). Every other face as it was. The test that the land never comes through a face looked for the land by a wrong name and checked nothing; it checks now.
 - 2026-12-29 (race roads, 11): forks up on bridges and viaducts: one deck, open between the two, walls round both, lines as on the ground. A world's tiles take their roads' land once for all of them. The catalogue printed again.
