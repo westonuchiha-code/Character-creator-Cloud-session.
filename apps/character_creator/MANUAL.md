@@ -77,6 +77,11 @@ All creators are inside the one app. Open them from the Start menu.
 | Poster maker | Posters of characters and cars | (picture) | `.png` in the Asset Locker |
 | Game pack | One folder with many saved things for a game | (folder) | `pack.json` + files |
 
+**Everything you can pick, by name:** `CATALOGUE.md` (beside this
+manual) and the lists in `catalogue/` have every hat, coin, object, car
+part, move, effect and sound, with its id for a game's code. Search them
+for a plain word to see if a thing exists.
+
 Every creator saves to this device and to the **Asset Locker**, the shared
 library all the apps in the suite use (see section 16).
 
@@ -567,6 +572,8 @@ Pages: **Top, Jacket, Bottoms, Shoes, Socks.**
   (wide floppy brim), a **brain visor** (the wobbling brain on a sun
   visor), a **tall bowler** (striped band with studs) and a **slouchy
   leather hat**. Each fits every body and goes over any hair.
+- A **wizard's hat** (Hats): tall and pointed, in midnight with gold
+  stars, plum with silver stars or moss with cream stars.
 - Each piece has colour rows. "Made of" can switch a part to a clear
   material.
 
