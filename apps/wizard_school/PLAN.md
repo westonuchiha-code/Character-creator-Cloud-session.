@@ -9,6 +9,12 @@ So: full 3D, seen from behind the girl, simple like the PS1 game. Pictures are d
 So, for EVERYTHING seen or heard (models, items, coins, bars, buttons, numbers, fonts, effects, sounds), pictures and sketches included: (1) look in `WHAT_WE_HAVE.md` and the manual; (2) not there: ask Duke whether it exists or can be added; (3) wait, or use a real creator piece as a stand-in. Never draw, model or fake anything here.
 **The owner on the better rooms:** "these look a lot better I don't like the yellow orbs whatever they are" (hand-drawn coins). **Then:** "we really need to stop back up and reassess what we're doing". So the picture is on hold; the creators are studied first.
 
+**The reassessment (after studying the creators):**
+- In the picture, rooms, props, people and monsters were already the creators' own. Drawn by hand: coins, health tank, counter, buttons (now replaced by the creators' own) and the spell ring with its spark (still hand-drawn, not to be used in the game; asked of Duke). The talking scene's black bars are the screen left empty; its words go in Game UI's window with a name tag and the speaker's portrait.
+- The heroine is Juno off the shelf. She gets made in the Character Creator as a pupil: wizard's hat, tie, button shirt, pleated skirt, crew socks, her own colours, a vape wand built in the Weapon Creator.
+- Rooms start from ready-made ones where one is close (Palace hall, The great hall, Moss Ruin for the cellar), and the yard's jumps use the dungeon workings.
+- Every piece of the game begins with a list: what it needs, which creator makes it, what is missing. The missing go to Duke before anything is built.
+
 A small PS1-style 3D platformer that tests the creators. Same kind of goals and pacing as the 2001 PS1 wizard-school game; our own names, places, people, spells, story and layouts.
 
 **Fable (owner, 2026-12-29 19:26 UTC, verbatim):** "you have permission to use fable for building this mostly just try to use it for art stuff or things Opus isn't really as good at or things that are complicated or if you just want to start things off with a really good foundation you can use Fable to do that try not to overuse it". By the owner's 12-hour rule it runs out 2026-12-30 07:26 UTC; ask again after.

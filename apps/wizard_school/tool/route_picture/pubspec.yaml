@@ -10,6 +10,7 @@ dependencies:
   room_kit: {path: "../../../../packages/room_kit"}
   car_kit: {path: "../../../../packages/car_kit"}
   monster_kit: {path: "../../../../packages/monster_kit"}
+  game_ui_kit: {path: "../../../../packages/game_ui_kit"}
   item_kit: {path: "../../../../packages/item_kit"}
   font_kit: {path: "../../../../packages/font_kit"}
   pixel_kit: {path: "../../../../packages/pixel_kit"}

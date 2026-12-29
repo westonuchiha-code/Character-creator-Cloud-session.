@@ -3,6 +3,7 @@
 import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:character_kit/facet.dart';
@@ -10,6 +11,8 @@ import 'package:engine3d/engine3d.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:font_kit/font_kit.dart';
+import 'package:game_ui_kit/game_ui_kit.dart';
+import 'package:item_kit/item_kit.dart';
 import 'package:room_kit/room_kit.dart';
 
 import 'route_test.dart' show beast, person, put, text;
@@ -54,38 +57,116 @@ Future<void> pixels(
   );
 }
 
-void coin(ui.Canvas c, double x, double y, double r) {
-  c
-    ..drawCircle(
-      ui.Offset(x, y),
-      r,
-      ui.Paint()..color = const ui.Color(0xFF6A3C08),
+/// A coin from the Item Creator, [r] metres across half, turned to [yaw].
+Future<Node> coin(
+  String name,
+  Vector3 at, {
+  double r = 0.2,
+  double yaw = 0,
+}) async {
+  final d = ItemKit.presetsOf('coin').firstWhere((p) => p.name == name);
+  final item = await buildItemNode(ItemKit.repair(d));
+  const real = 0.021;
+  return Node(
+      name: 'coin',
+      position: at - v(0, r, 0),
+      rotation: Quaternion.axisAngle(v(0, 1, 0), yaw),
     )
-    ..drawCircle(
-      ui.Offset(x, y),
-      r * 0.85,
-      ui.Paint()..color = const ui.Color(0xFFFFC62E),
-    )
-    ..drawCircle(
-      ui.Offset(x - r * .2, y - r * .2),
-      r * 0.4,
-      ui.Paint()..color = const ui.Color(0xFFFFF0A0),
-    );
+    ..scale = Vector3.all(r / real)
+    ..add(item.root);
 }
 
-/// Health (a wand's tank) and coins, all the player ever sees on screen.
-Future<void> hud(ui.Canvas c, double full, int coins) async {
-  void box(double x, double y, double bw, double bh, int col) => c.drawRect(
-    ui.Rect.fromLTWH(x, y, bw, bh),
-    ui.Paint()..color = ui.Color(col),
+/// One picture of a Game UI piece, [k] screen dots to a dot.
+Future<void> piece(
+  ui.Canvas c,
+  Px p,
+  double x,
+  double y,
+  double k, {
+  int cut = 0,
+  double? width,
+}) async {
+  final done = Completer<ui.Image>();
+  final argb = Uint32List.fromList([
+    for (final q in p.px)
+      if (q >> 24 == 0) 0 else q,
+  ]);
+  ui.decodeImageFromPixels(
+    argb.buffer.asUint8List(),
+    p.w,
+    p.h,
+    ui.PixelFormat.bgra8888,
+    done.complete,
   );
-  box(40, 32, 44, 132, 0xFF1A1428);
-  box(52, 20, 20, 16, 0xFFE8E0F0);
-  box(46, 38, 32, 120, 0xFF4A4460);
-  box(46, 38 + 120 * (1 - full), 32, 120 * full, 0xFFB45CFF);
-  box(50, 38 + 120 * (1 - full), 6, 120 * full, 0xFFE4BCFF);
-  coin(c, 122, 58, 22);
-  await pixels(c, '$coins', 154, 30, k: 4);
+  final img = await done.future;
+  final wide = width ?? p.w * k;
+  void part(double sx, double sw, double dx, double dw) => c.drawImageRect(
+    img,
+    ui.Rect.fromLTWH(sx, 0, sw, p.h * 1.0),
+    ui.Rect.fromLTWH(x + dx, y, dw, p.h * k),
+    ui.Paint(),
+  );
+  final e = cut * k;
+  if (cut > 0) {
+    part(0, cut * 1.0, 0, e);
+    part(p.w - cut * 1.0, cut * 1.0, wide - e, e);
+  }
+  part(cut * 1.0, p.w - cut * 2.0, e, wide - e * 2);
+}
+
+UiPiece uiPiece(String id) =>
+    uiPieces(uiThemes.firstWhere((t) => t.id == 'neon'))
+        .firstWhere((p) => p.id == id);
+
+/// Health and coins, in Game UI pieces, with the coin's own model beside
+/// its count.
+Future<void> hud(ui.Canvas c, double full, int coins) async {
+  const k = 5.0, wide = 300.0;
+  final fill = uiPiece('bar_fill');
+  await piece(
+    c,
+    uiPiece('bar_frame').frames.first,
+    36,
+    32,
+    k,
+    cut: 3,
+    width: wide,
+  );
+  await piece(
+    c,
+    fill.frames[fill.frameNames!.indexOf('hp')],
+    36 + 2 * k,
+    32 + 2 * k,
+    k,
+    width: (wide - 4 * k) * full,
+  );
+  const o = ui.Rect.fromLTWH(38, 88, 68, 68);
+  final scene = Scene(
+    sky: 0xFF000000,
+    ambient: 0xFFFFFFFF,
+    sunColor: 0xFF000000,
+    fogNear: 200,
+    fogFar: 300,
+  )..root.add(await coin('Holo Ghost POG', v(0, 0, 0)));
+  c
+    ..save()
+    ..clipPath(ui.Path()..addOval(o))
+    ..translate(o.left, o.top);
+  Renderer().paint(
+    c,
+    o.size,
+    scene,
+    Camera(position: v(0, 0, 0.57), fov: 40, near: 0.05),
+    const RenderOptions(lowRes: 34),
+  );
+  c.restore();
+  final digits = uiPiece('digits_hud');
+  var x = 122.0;
+  for (final ch in '$coins'.split('')) {
+    final i = digits.glyphs!.indexOf(ch);
+    await piece(c, digits.frames[i], x, 122 - digits.frames[i].h * 2.5, 5);
+    x += (digits.glyphWidths![i] + 1) * 5;
+  }
 }
 
 Future<void> talk(ui.Canvas c, String s) async {
@@ -539,18 +620,6 @@ void main() {
       state: on,
     );
 
-    Future<void> coins(
-      ui.Canvas c,
-      ui.Offset? Function(Vector3) at,
-      Vector3 eye,
-      List<Vector3> list,
-    ) async {
-      for (final p in list) {
-        final o = at(p);
-        if (o != null) coin(c, o.dx, o.dy, 150 / (p - eye).length);
-      }
-    }
-
     final busEye = v(0.35, 1.75, 6.6), yardEye = v(-0.5, 3.45, 9.3);
     final shots = [
       Shot(
@@ -560,13 +629,12 @@ void main() {
         busEye,
         v(-0.1, 1.05, 0),
         () async => [
+          for (final (i, z) in [2.2, 1.2, 0.2, -0.8].indexed)
+            await coin('Holo Ghost POG', v(-1.55, 0.6, z), yaw: 0.5 - i * 0.25),
           await person(girl, 'walk', 0.2, v(-0.05, 0, 3.9), away),
           await person(friend, 'wave', 0.45, v(0.75, 0, -0.6), -0.2),
         ],
         over: (c, at) async {
-          await coins(c, at, busEye, [
-            for (final z in [2.2, 1.2, 0.2, -0.8]) v(-1.75, 0.45, z),
-          ]);
           await hud(c, 1, 4);
         },
       ),
@@ -600,6 +668,20 @@ void main() {
         yardEye,
         v(0.35, 1.7, 0),
         () async => [
+          for (final (i, p) in [
+            v(-1.5, 1.8, 3.5),
+            v(1.5, 1.8, 1),
+            v(-1, 1.8, -1.5),
+            v(1, 2.0, -3.25),
+            v(-0.5, 2.0, -4.75),
+            v(0.5, 2.3, -6.25),
+          ].indexed)
+            await coin(
+              i == 5 ? 'Chrome Slammer' : 'Holo Ghost POG',
+              p,
+              r: i == 5 ? 0.32 : 0.24,
+              yaw: 0.5 - i * 0.2,
+            ),
           await person(girl, 'jumpBig', 0.5, v(-1.5, 1.35, 5.6), away),
         ],
         sky: 0xFF2C6CD8,
@@ -611,14 +693,6 @@ void main() {
         far: yardFar,
         lift: {'dwPlatform': v(0, 1.0, 0), 'dwCrumbleTile': v(0, 1.4, 0)},
         over: (c, at) async {
-          await coins(c, at, yardEye, [
-            v(-1.5, 1.8, 3.5),
-            v(1.5, 1.8, 1),
-            v(-1, 1.8, -1.5),
-            v(1, 2.0, -3.25),
-            v(-0.5, 2.0, -4.75),
-            v(0.5, 2.3, -6.25),
-          ]);
           await hud(c, 0.8, 23);
         },
       ),
@@ -679,24 +753,11 @@ void main() {
               ..strokeWidth = 12
               ..color = const ui.Color(0xFFE4A8FF),
           );
-          const keys = [
-            ('A', 0xFF3FBF5A),
-            ('B', 0xFFE0483C),
-            ('X', 0xFF3C7CE8),
-            ('Y', 0xFFF0B828),
-            ('A', 0xFF3FBF5A),
-          ];
-          for (final (i, (s, col)) in keys.indexed) {
+          for (final (i, id) in const ['a', 'b', 'x', 'y', 'a'].indexed) {
             final a = -math.pi / 2 + i * 2 * math.pi / 5;
             final p = o + ui.Offset(math.cos(a), math.sin(a)) * r;
-            c
-              ..drawCircle(
-                p,
-                42,
-                ui.Paint()..color = const ui.Color(0xFF1A1428),
-              )
-              ..drawCircle(p, 36, ui.Paint()..color = ui.Color(col));
-            await pixels(c, s, p.dx - 14, p.dy - 30, k: 5);
+            final b = uiPiece('face_$id').frames[i == 0 ? 1 : 0];
+            await piece(c, b, p.dx - b.w * 3, p.dy - b.h * 3, 6);
           }
           const sa = -math.pi / 2 + 2.05;
           final s = o + ui.Offset(math.cos(sa), math.sin(sa)) * r;
