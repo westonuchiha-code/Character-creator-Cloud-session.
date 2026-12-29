@@ -303,31 +303,41 @@ void main() {
     });
   }
 
-  test('Car Dash: no dial over the car in its own layout either', () {
-    final s = styleOf(racingStyles.firstWhere((s) => s.id == 'dash'));
-    // A television, a wide phone, a handheld.
-    for (final wide in [693.0, 844.0, 450.0]) {
-      final car = math.Rectangle(
-        wide / 2 - touchCar.halfWide,
-        touchCar.top + 0.0,
-        touchCar.halfWide * 2.0,
-        touchCar.foot - touchCar.top + 0.0,
-      );
-      final boxes = {
-        for (final l in (s['layout'] as List).cast<Map>())
-          if (l['touch'] == null)
-            '${l['kind']} ${l['frame']}': boxOf(s, l, own: true, wide: wide),
-      };
-      for (final e in boxes.entries) {
-        // (On the handheld the dials come within their rims of it.)
-        expect(
-          overlap(e.value, car),
-          lessThan(wide < 500 ? 14 : 1),
-          reason: '${e.key}, $wide wide',
+  test('nothing over the car in the styles\' own layouts either', () {
+    for (final style in racingStyles) {
+      final s = styleOf(style);
+      // Made to go round the car on any screen; the others graze it by the
+      // room round a piece on a television.
+      final round = ['dash', 'sim', 'tv'].contains(style.id);
+      // A television, a wide phone, a handheld.
+      for (final wide in [693.0, 844.0, if (style.id == 'dash') 450.0]) {
+        final car = math.Rectangle(
+          wide / 2 - touchCar.halfWide,
+          touchCar.top + 0.0,
+          touchCar.halfWide * 2.0,
+          touchCar.foot - touchCar.top + 0.0,
         );
-        for (final o in boxes.entries) {
-          if (o.key == e.key) continue;
-          expect(overlap(e.value, o.value), lessThan(8), reason: e.key);
+        final boxes = {
+          for (final l in (s['layout'] as List).cast<Map>())
+            if (l['touch'] == null)
+              '${l['kind']} ${l['frame']}': boxOf(s, l, own: true, wide: wide),
+        };
+        for (final e in boxes.entries) {
+          // (On the handheld the dials come within their rims of it.)
+          expect(
+            overlap(e.value, car),
+            lessThan(wide < 500 ? 14 : (round || wide > 800 ? 1 : 13)),
+            reason: '${style.id} ${e.key}, $wide wide',
+          );
+          if (!round) continue;
+          for (final o in boxes.entries) {
+            if (o.key == e.key) continue;
+            expect(
+              overlap(e.value, o.value),
+              lessThan(8),
+              reason: '${e.key} on ${o.key}',
+            );
+          }
         }
       }
     }

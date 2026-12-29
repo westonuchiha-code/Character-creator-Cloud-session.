@@ -287,9 +287,10 @@ class TvStyle extends SmoothStyle {
     at('sector', 'topRight', -124, 76, frame: 'best'),
     at('sector', 'topRight', -38, 76, frame: 'slower'),
     at('time', 'topRight', -38, 102, frame: 'best'),
-    at('rev_lights', 'bottom', 0, -92, scale: 1.3),
-    at('position', 'bottom', -180, -36),
-    at('gear', 'bottom', -60, -44),
-    at('speed_digital', 'bottom', 90, -36),
+    // (One row under a car seen from behind.)
+    at('position', 'bottom', -302, -30),
+    at('gear', 'bottom', -190, -38),
+    at('rev_lights', 'bottom', 12, -40, scale: 1.1),
+    at('speed_digital', 'bottom', 236, -30),
   ];
 }

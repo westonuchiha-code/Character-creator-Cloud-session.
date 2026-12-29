@@ -18,35 +18,35 @@ typedef TouchRoom = ({
 const touchRoomOf = <String, TouchRoom>{
   'sim': (
     moved: {
-      7: ('topLeft', 269.5, 354.5, 1.0), // tacho
-      8: ('bottomLeft', 297.5, -237.5, 1.0), // speed_digital
-      9: ('bottomLeft', 438.2, -237.5, 1.4), // gear
-      10: ('bottomLeft', 409.8, -4.5, 1.0), // fuel
-      11: ('bottomRight', -441.4, -39.8, 1.0), // boost
+      7: ('top', -188.5, 273.2, 1.0), // tacho
+      8: ('top', 61.5, 260.2, 1.0), // speed_digital
+      9: ('top', 173.5, 263.2, 1.0), // gear
+      10: ('topLeft', 440.1, 234.2, 1.0), // fuel
+      11: ('topRight', -358.5, 225.2, 1.0), // boost
     },
     narrow: {
-      0: ('topLeft', 27.6, 20.2, 0.92), // position
+      0: ('topLeft', 25.8, 177.2, 0.92), // position
       1: ('topLeft', 125.1, 20.2, 0.92), // lap
-      2: ('topLeft', 33.1, 103.0, 0.92), // leaderboard_row
-      3: ('topRight', -134.2, 14.8, 0.92), // time
-      4: ('topRight', -158.4, 64.4, 0.552), // time
-      5: ('topRight', -164.5, 184.6, 0.828), // map_outline
-      6: ('topRight', -55.4, 96.0, 0.644), // stat
-      7: ('top', -0.5, 59.1, 0.92), // tacho
-      8: ('top', -57.6, 115.2, 0.92), // speed_digital
-      9: ('top', 40.0, 94.4, 1.288), // gear
-      10: ('bottomLeft', 73.8, -176.4, 0.92), // fuel
-      11: ('topRight', -10.0, 144.0, 0.92), // boost
+      2: ('topLeft', 31.4, 260.0, 0.92), // leaderboard_row
+      3: ('top', 0.0, 14.7, 0.92), // time
+      4: ('top', 0.0, 64.4, 0.552), // time
+      5: ('topRight', -164.5, 180.9, 0.828), // map_outline
+      6: ('topRight', -62.8, 118.2, 0.644), // stat
+      7: ('topLeft', 29.5, 125.4, 0.92), // tacho
+      8: ('top', -3.1, 113.4, 0.92), // speed_digital
+      9: ('top', 99.9, 116.2, 0.92), // gear
+      10: ('topLeft', 43.8, 89.5, 0.92), // fuel
+      11: ('topRight', -88.2, 81.2, 0.92), // boost
     },
     places: {
       'touch_pause': ('topRight', -126.0, 12.0),
       'touch_reset': ('topRight', -98.0, 100.0),
-      'touch_change_car': ('topRight', -150.0, 86.0),
+      'touch_change_car': ('topRight', -150.0, 70.0),
     },
     narrowPlaces: {
       'touch_pause': ('topRight', -8.8, 8.0),
-      'touch_reset': ('topRight', -19.6, 98.0),
-      'touch_change_car': ('topRight', -87.6, 190.0),
+      'touch_reset': ('topRight', -19.6, 90.0),
+      'touch_change_car': ('topRight', -47.6, 2.0),
     },
   ),
   'dash': (
@@ -223,23 +223,23 @@ const touchRoomOf = <String, TouchRoom>{
   ),
   'tv': (
     moved: {
-      7: ('topLeft', 260.4, 384.0, 1.3), // rev_lights
-      8: ('bottomLeft', 192.0, -237.1, 1.0), // position
-      9: ('bottomLeft', 325.5, -245.1, 1.0), // gear
-      10: ('bottomLeft', 451.5, -237.1, 1.0), // speed_digital
+      7: ('topLeft', 417.2, 118.2, 1.0), // position
+      8: ('top', -189.8, 124.2, 1.0), // gear
+      9: ('top', 12.2, 129.9, 1.1), // rev_lights
+      10: ('topRight', -472.4, 118.2, 1.0), // speed_digital
     },
     narrow: {
-      0: ('topLeft', 35.0, 35.0, 0.92), // lap
-      1: ('topLeft', 35.0, 69.9, 0.92), // leaderboard_row
-      2: ('topRight', -161.4, 184.6, 0.92), // time
-      3: ('top', 52.5, 219.6, 0.92), // sector
-      4: ('topRight', -240.6, 219.6, 0.92), // sector
-      5: ('topRight', -161.4, 219.6, 0.92), // sector
-      6: ('topRight', -161.4, 243.5, 0.92), // time
-      7: ('top', 1.1, 84.9, 1.196), // rev_lights
-      8: ('topLeft', 195.7, 122.6, 0.92), // position
-      9: ('top', -54.1, 128.1, 0.92), // gear
-      10: ('top', 83.9, 122.6, 0.92), // speed_digital
+      0: ('topLeft', 33.2, 180.9, 0.92), // lap
+      1: ('topLeft', 33.2, 215.9, 0.92), // leaderboard_row
+      2: ('topRight', -87.6, 14.8, 0.92), // time
+      3: ('topRight', -245.8, 49.7, 0.92), // sector
+      4: ('topRight', -166.7, 49.7, 0.92), // sector
+      5: ('topRight', -87.6, 49.7, 0.92), // sector
+      6: ('topRight', -87.6, 73.6, 0.92), // time
+      7: ('topLeft', 81.2, 121.8, 0.92), // position
+      8: ('topLeft', 196.7, 127.4, 0.92), // gear
+      9: ('top', 9.9, 132.6, 1.012), // rev_lights
+      10: ('topRight', -134.5, 121.8, 0.92), // speed_digital
     },
     places: {
       'touch_pause': ('topRight', -16.0, 84.0),
@@ -249,7 +249,7 @@ const touchRoomOf = <String, TouchRoom>{
     narrowPlaces: {
       'touch_pause': ('topRight', -8.8, 8.0),
       'touch_reset': ('topRight', -19.6, 90.0),
-      'touch_change_car': ('topRight', -19.6, 48.0),
+      'touch_change_car': ('topRight', -61.6, 98.0),
     },
   ),
   'sport': (

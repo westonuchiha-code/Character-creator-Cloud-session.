@@ -202,10 +202,11 @@ class SimStyle extends SmoothStyle {
     at('time', 'top', 0, 70, frame: 'best', scale: 0.6),
     at('map_outline', 'topRight', -30, 16, scale: 0.9),
     at('stat', 'topRight', -70, 196, frame: 'progress', scale: 0.7),
-    at('tacho', 'bottom', 0, -100),
-    at('speed_digital', 'bottom', -62, -22),
-    at('gear', 'bottom', 44, -22, scale: 1.4),
-    at('fuel', 'bottom', -300, -40),
-    at('boost', 'bottom', 320, -40),
+    // (One row under a car seen from behind, two bars at its sides.)
+    at('tacho', 'bottom', -190, -26),
+    at('speed_digital', 'bottom', 60, -22),
+    at('gear', 'bottom', 172, -22),
+    at('fuel', 'bottom', -270, -90),
+    at('boost', 'bottom', 300, -90),
   ];
 }
