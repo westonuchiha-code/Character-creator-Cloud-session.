@@ -106,6 +106,47 @@ From Rat Quest's own files. The rat is 1.1 tall, our stand-in girl 1.56 m: 1.42 
 
 **For the creators, from this:** a quick pull-up onto a ledge (`ledgeClimbUp` takes 2.6 s; a platformer wants about 0.5 s).
 
+## Research, second round (2026-12-29; the owner: "I just want to make sure we cover all the bases before we start building stuff we're going to end up having to redo")
+The guide, speedrun and making-of pages cannot be opened from this session (network list). What follows was read out of them by the search tool, so **(s)** = second-hand, not read in full. Read in full: Wikipedia on Spyro and Croc (parts), the Insomniac artists' colour article.
+
+**The PS1 wizard game, new facts**
+- Seven sections; four can be revisited freely (s). Each day has its own goals, usually a class (s). A fast run is about 1 h 16 min, a normal one 5 to 7 hours (s).
+- Order, as far as found (s): flying lesson; Charms class (the lifting spell); an errand for the groundskeeper; beans and cards in the great hall, foyer and armour corridor; the rival's cracker duel; the bird-statue spell; Herbology class (the fire spell) and fire seeds; dungeons to Potions; the troll; a second broom match; the forest at night; then the last run: the three-headed dog, the strangling plant, the flying keys, the chess board, a second troll, the ice potion, the last boss.
+- Controls (s; guides disagree a little): one button casts, held longer it charges (three strengths); the game picks the spell for what is in front of you; one button looks and aims in first person; one locks on, sometimes by itself; shoulder buttons turn the camera; running at an edge jumps; a near miss catches the ledge.
+- Spell class (s): repeat a row of buttons in time, "Simon" style; a mistake starts that row again.
+- Bosses are mostly "use his own thing against him" (s): throw the rival's crackers back (a helper joins when he is low); charged shots at what the troll throws; knock pillars onto the last boss, then turn the mirror on him.
+- Health is refilled at cauldrons by a three-button brewing game (s). Beans of one colour buy one reward (about 50 yellow: the better broom). Cards hide behind discoloured walls and bookcases. All cards and points: a special ending (s). Being caught sneaking costs no points (s).
+- Complaints (s): it sometimes does not jump and drops you to your death; one twitch of the stick does the same; the camera spins in tight places and hides where you are running; timed runs and the race were the most hated parts; players could not explore much.
+- Inside: the same engine as Croc 2 (s). Each file is a self-contained scene: textures, sounds, models with their scripts, layout, then speech and music (s).
+
+**Spyro, Croc and Mario 64, new facts**
+- Spyro's camera first tilted with every jump; testers felt sick. The fix: the camera stays steady and he moves up and down on the screen.
+- Two camera modes, chosen in the options (s): "passive" stays where you leave it (the default), "active" swings round behind him. A button puts it behind him at once.
+- Gems move and sparkle, always the brightest thing on screen; the helper picks up what he passes near. The hero was recoloured because he vanished against the grass.
+- Players got lost: each level then got one landmark seen from everywhere, gateways that mark progress, and its own two or three colours.
+- No fog: far things are hidden behind big solid things. Edges are water, cliffs and drops.
+- Large enemies need one attack, armoured ones the other: you read an enemy by its look.
+- Saving at the freed dragons, which also give the hint for that place. Croc: a hit scatters what you carry; with nothing, you restart that segment.
+- Croc: the camera made jumps hard to judge; the stick, added late, sent him off ledges.
+- Being shot from behind in 3D is very frustrating: attacks come from where the player can see (s).
+- Usual windows: 0.08 to 0.12 s of grace after an edge, 0.1 to 0.15 s early press (s). Ours are 0.1 and 0.12.
+
+**Decompilations:** Spyro 1 has two complete or nearly complete ones and a PC version made from them; Croc has one under way; the wizard game has file-format notes and unfinished rebuilds, no finished decompilation found. All are in other people's repositories, outside what this session may open. NOT read: the exact speeds, jump and glide numbers and camera rules are still unknown. `CHATGPT_RESEARCH.md` asks for them.
+
+**What this changes: put in from the start, because adding it later means redoing work**
+1. The camera does not rise or tilt with a jump; it only follows once she lands higher or falls below. One button puts it behind her. (The rule that it never turns by itself stands: that is Spyro's "passive"; "active" can be an option.)
+2. A shadow under her at all times, to judge landings.
+3. The jump is a button, and walking off an edge never jumps. Slow stick pushes walk, so a twitch does not kill.
+4. Every place is its own scene with a start point, and every scene has checkpoints. The bus, hall, yard, class and fight each load alone. What is saved (coins, discs, spells, doors opened) is one list, made at the start.
+5. The controls leave room now for: cast (held = charged), lock on, look, talk or use, and the spider.
+6. Things you can cast on or use are marked, and the game picks the action.
+7. Each place gets one landmark, a gateway in and out, and two or three colours; she must stand out from every floor. Coins move, shine and come to her when near.
+8. Coins must buy something: decide before placing them.
+9. Enemies: a clear look for "cast at this" and "send the spider at this"; nothing attacks from behind the camera.
+10. The goal is one short line that can be asked for again, and a friend who gives the hint.
+11. Spell game: rows of buttons, each mistake only restarts that row (our ring with the spark already does this).
+Left out on purpose: timed runs and sneaking (the most hated), first-person aiming.
+
 ## What is known about the PS1 game
 Read: the Wikipedia article on the PS1 version. From search summaries of players' guides, not the guides themselves, so less certain: the lines marked (s).
 - Order near the start (s): the head teacher's welcome, a friend's stolen owl rescued through a library with flying books and a hidden lever, a flying lesson through hoops, then the first charms class. The full level list was not found.
@@ -115,7 +156,9 @@ Read: the Wikipedia article on the PS1 version. From search summaries of players
 - About seven hours in all, by one reviewer. Length of each part: not found.
 - Spyro (second reference): a glide that stretches a jump, a camera that follows by itself and can be turned by hand, open levels with gems leading the way, far views that show where to jump.
 
-Not reachable from here: GameFAQs, Neoseeker and five other guide sites, MobyGames, TCRF, IGN, GameSpot. No decompilation was found or looked at.
+Not reachable from here: GameFAQs, Neoseeker and five other guide sites, MobyGames, TCRF, IGN, GameSpot. No decompilation was looked at (what exists: "Research, second round").
 
 ## After a yes
+The owner, 2026-12-29: "Yes you can start building the game", then asked for the research to be finished first ("Research, second round"). Clothes: "you could probably ask Duke to get Chloe to come up with some Wizarding outfits ... I don't want to make it too generic and have everybody wearing like one type of robe ... We've also had a lot of trouble in the past with long coats and robes and long skirts ... so if we do create things they'll probably be similar to what we already have in shape and form".
+The yard can be an outdoor area: the Room Creator's levels are solid blocks up to 12 m and its land dips to 10 m down, so walls, stone blocks, pits and water are all there (at most 16 levels an area).
 Movement, jump and camera in the yard first (it decides whether the game is fun), then the class, the fight, the hall and the bus.
