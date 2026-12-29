@@ -136,7 +136,7 @@ List<RoomPart> _puddleParts(
 ) {
   final puddles = streetPuddles(d);
   if (puddles.isEmpty) return const [];
-  final tints = _puddleTints(d, root, lights);
+  final all = _puddleTints(d, root, lights);
   const c = RoomDesign.cell;
   final hw = d.widthM / 2, hd = d.depthM / 2;
   final night = outdoorNight(d);
@@ -150,6 +150,14 @@ List<RoomPart> _puddleParts(
   final sky = mixC(0xFF14171D, d.skyFade?.horizon ?? d.sky, 0.55);
   final parts = <RoomPart>[];
   for (final p in puddles) {
+    // (The lights that can reach any of it.)
+    final wide = math.max(p.along, p.across) + 0.5;
+    final tints = [
+      for (final t in all)
+        if ((t.at.x - p.x).abs() <= 2 * t.range + wide &&
+            (t.at.z - p.z).abs() <= 2 * t.range + wide)
+          t,
+    ];
     double y(double x, double z) =>
         landAtGrid(d, (x + hw) / c, (z + hd) / c) +
         math.max(streetLift, streetRaise(d, x, z)) +

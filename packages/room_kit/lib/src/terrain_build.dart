@@ -675,12 +675,13 @@ double Function(double x, double z)? _landHidden(RoomDesign d) {
   double soil(double x, double z) => soilAtGrid(d, (x + hw) / c, (z + hd) / c);
   return (x, z) {
     var v = double.negativeInfinity;
-    if (net != null && !net.isEmpty) v = -net.paved(x, z) - 0.1;
+    if (net != null && !net.isEmpty) v = -net.paved(x, z, past: 0) - 0.1;
     // (Under a building: a little in from its walls.)
-    for (final b in blocks) {
+    for (final b in buildingsNear(d, x, z)) {
       v = math.max(v, buildingInsideAny(d, b, x, z) - 0.1);
     }
-    for (final s in forms.shapes) {
+    for (final i in forms.near(x, z)) {
+      final s = forms.shapes[i];
       final below = soil(x, z);
       if (s.slope.isInfinite) {
         // (A wall's edge is sharp: by the distance in from it.)

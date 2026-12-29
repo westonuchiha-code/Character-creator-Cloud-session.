@@ -32,7 +32,7 @@ void _landformParts(
   // an earlier one wins a tie, so two at one height are not both drawn.)
   double besides(int i, double x, double z) {
     var h = soil(x, z);
-    for (var j = 0; j < set.shapes.length; j++) {
+    for (final j in set.near(x, z)) {
       if (j == i) continue;
       final v = set.shapes[j].heightAt(x, z) + (j < i ? 0.002 : 0);
       if (v > h) h = v;

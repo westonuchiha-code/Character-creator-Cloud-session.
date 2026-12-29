@@ -793,6 +793,41 @@ double buildingInsideAny(RoomDesign d, AreaBuilding b, double x, double z) {
   return v;
 }
 
+/// How far from a building's footprint (metres) [buildingsNear] still
+/// lists it: one left out is more than 2 outside ([buildingInside], which
+/// counts slower than metres from a long dome).
+const buildingNear = 16.0;
+
+final _buildingGrids = Expando<BoxGrid>();
+
+/// [d]'s buildings with a piece standing within [buildingNear] metres of
+/// ([x], [z]), in order (and a few further off).
+Iterable<AreaBuilding> buildingsNear(RoomDesign d, double x, double z) {
+  if (d.buildings.isEmpty) return const [];
+  final grid = _buildingGrids[d.land] ??= BoxGrid([
+    for (final b in d.buildings)
+      () {
+        var x0 = double.infinity, z0 = double.infinity;
+        var x1 = -double.infinity, z1 = -double.infinity;
+        for (final pc in buildingPieces(b)) {
+          // (A half dome's flat back counts as near all along the line it
+          // is on. An area up to 100 m keeps that.)
+          if (!d.limits.big && pc.body.form == BuildingForm.halfDome) {
+            return endlessBox;
+          }
+          final (ax, az, bx, bz) = buildingRect(d, pc.body);
+          x0 = math.min(x0, ax);
+          z0 = math.min(z0, az);
+          x1 = math.max(x1, bx);
+          z1 = math.max(z1, bz);
+        }
+        const r = buildingNear;
+        return (x0 - r, z0 - r, x1 + r, z1 + r);
+      }(),
+  ]);
+  return grid.at(x, z).map((i) => d.buildings[i]);
+}
+
 /// A stable number from [s] (its windows' scatter).
 int _seedOf(String s) {
   var h = 0x811C9DC5;

@@ -1106,10 +1106,20 @@ class RoomDesign {
   }
 
   PlacedObject? object(String id) {
+    if (objects.length > 64) return (_byId[this] ??= _objectsById())[id];
     for (final o in objects) {
       if (o.id == id) return o;
     }
     return null;
+  }
+
+  static final _byId = Expando<Map<String, PlacedObject>>('objects');
+  Map<String, PlacedObject> _objectsById() {
+    final out = <String, PlacedObject>{};
+    for (final o in objects) {
+      out.putIfAbsent(o.id, () => o);
+    }
+    return out;
   }
 
   RoomOpening? opening(String id) {

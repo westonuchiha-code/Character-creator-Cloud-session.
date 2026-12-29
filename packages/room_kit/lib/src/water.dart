@@ -25,6 +25,7 @@ library;
 import 'dart:math' as math;
 
 import 'design.dart';
+import 'near_grid.dart';
 import 'read.dart';
 
 /// A lake or a river.
@@ -420,9 +421,14 @@ class WaterShape {
 
   /// A lake's edge, as a share of its ellipse, at angle [a]: a little
   /// uneven, the same each time for its id.
+  late final double _turn =
+      water.id.codeUnits.fold(7, (h, c) => (h * 31 + c) & 0xFFFF) /
+      0xFFFF *
+      2 *
+      math.pi;
+
   double _wobble(double a) {
-    final seed = water.id.codeUnits.fold(7, (h, c) => (h * 31 + c) & 0xFFFF);
-    final p = seed / 0xFFFF * 2 * math.pi;
+    final p = _turn;
     return 1 +
         0.07 * math.sin(3 * a + p) +
         0.05 * math.sin(5 * a + p * 2.3) +
@@ -442,7 +448,10 @@ class WaterShape {
   /// How far ([x], [z]) is outside the water's edge (metres; below 0:
   /// inside), and its surface there (a river's at the nearest point of
   /// its line).
-  (double, double) at(double x, double z) {
+  (double, double) at(double x, double z) => _at(x, z, double.infinity);
+
+  /// [at]; past [past] metres from its edge as any distance past it.
+  (double, double) _at(double x, double z, double past) {
     if (water.kind == WaterKind.lake) {
       final dx = (x - _cx) / _rx, dz = (z - _cz) / _rz;
       final e = math.sqrt(dx * dx + dz * dz);
@@ -455,7 +464,7 @@ class WaterShape {
       return ((e - r) * size, _level);
     }
     var best = double.infinity, level = _levels.first;
-    for (var i = 0; i + 1 < _line.length; i++) {
+    void look(int i) {
       final (ax, az) = _line[i];
       final (bx, bz) = _line[i + 1];
       final dx = bx - ax, dz = bz - az;
@@ -470,8 +479,30 @@ class WaterShape {
         level = _levels[i] + (_levels[i + 1] - _levels[i]) * t;
       }
     }
+
+    _stretches.at(x, z).forEach(look);
+    if (best > _reach && best - water.width / 2 < past) {
+      best = double.infinity;
+      for (var i = 0; i + 1 < _line.length; i++) {
+        look(i);
+      }
+    }
     return (best - water.width / 2, level);
   }
+
+  /// A river's stretches filed by square: every one within [_reach] of a
+  /// point.
+  late final double _reach =
+      water.width / 2 + math.max(bank, water.beach + water.wet) + 4;
+  late final BoxGrid _stretches = BoxGrid([
+    for (var i = 0; i + 1 < _line.length; i++)
+      (
+        math.min(_line[i].$1, _line[i + 1].$1) - _reach,
+        math.min(_line[i].$2, _line[i + 1].$2) - _reach,
+        math.max(_line[i].$1, _line[i + 1].$1) + _reach,
+        math.max(_line[i].$2, _line[i + 1].$2) + _reach,
+      ),
+  ], cell: 4);
 
   /// Its edge in runs (a lake's one loop, its first point again at its
   /// end; a river's two banks, from where it comes in to where it goes),
@@ -558,7 +589,7 @@ class WaterShape {
   /// shoreline in jogs.)
   double dig(double x, double z, double soil) {
     if (x < x0 || x > x1 || z < z0 || z > z1) return soil;
-    final (o, level) = at(x, z);
+    final (o, level) = _at(x, z, bank);
     if (o >= bank) return soil;
     if (o >= 0) {
       final lip = shoreLip * (o / shoreRamp).clamp(0.0, 1.0);
@@ -598,7 +629,7 @@ class WaterShape {
   /// The surface over ([x], [z]) where it is in the water (null: not).
   double? surfaceAt(double x, double z) {
     if (x < x0 || x > x1 || z < z0 || z > z1) return null;
-    final (o, level) = at(x, z);
+    final (o, level) = _at(x, z, 0);
     return o < 0 ? level : null;
   }
 
@@ -631,12 +662,24 @@ List<WaterShape> waterShapesOf(RoomDesign d) => _shapes[d.land] ??= [
     for (final w in d.waters) WaterShape.of(d, w),
 ];
 
+final _grids = Expando<BoxGrid>();
+
+/// The waters whose boxes ([WaterShape.x0]...) may hold ([x], [z]), in
+/// order.
+Iterable<WaterShape> watersNear(RoomDesign d, double x, double z) {
+  final shapes = waterShapesOf(d);
+  final grid = _grids[d.land] ??= BoxGrid([
+    for (final s in shapes) (s.x0, s.z0, s.x1, s.z1),
+  ]);
+  return grid.at(x, z).map((i) => shapes[i]);
+}
+
 /// The land at room-space ([x], [z]) dug for [d]'s waters ([soil]: the
 /// land before).
 double digWater(RoomDesign d, double x, double z, double soil) {
   if (d.waters.isEmpty) return soil;
   var h = soil;
-  for (final s in waterShapesOf(d)) {
+  for (final s in watersNear(d, x, z)) {
     h = s.dig(x, z, h);
   }
   return h;
@@ -647,7 +690,7 @@ double digWater(RoomDesign d, double x, double z, double soil) {
 double? waterSurfaceAt(RoomDesign d, double x, double z) {
   if (d.waters.isEmpty) return null;
   double? best;
-  for (final s in waterShapesOf(d)) {
+  for (final s in watersNear(d, x, z)) {
     final v = s.surfaceAt(x, z);
     if (v != null && (best == null || v > best)) best = v;
   }
@@ -659,7 +702,7 @@ double? waterSurfaceAt(RoomDesign d, double x, double z) {
 (double, WaterShape?) waterEdge(RoomDesign d, double x, double z) {
   var best = double.infinity;
   WaterShape? which;
-  for (final s in waterShapesOf(d)) {
+  for (final s in watersNear(d, x, z)) {
     if (x < s.x0 || x > s.x1 || z < s.z0 || z > s.z1) continue;
     final o = s.at(x, z).$1;
     if (o < best) {

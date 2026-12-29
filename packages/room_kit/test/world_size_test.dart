@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:room_kit/room_kit.dart';
@@ -96,4 +97,78 @@ void main() {
     expect(j['plan'], isA<String>());
     expect(RoomDesign.fromJson(j)!.cut, cut);
   });
+
+  test('what is near a point: the lookups say what every one asked would', () {
+    final d = worldArea(700, 500, block: 90);
+    final net = streetNetOf(d), grades = gradeNetOf(d);
+    expect(net.streets.length, greaterThan(10));
+    final forms = landformsOf(d), waters = waterShapesOf(d);
+    final rnd = math.Random(3);
+    var close = 0;
+    for (var n = 0; n < 6000; n++) {
+      final x = (rnd.nextDouble() - 0.5) * (d.widthM + 60);
+      final z = (rnd.nextDouble() - 0.5) * (d.depthM + 60);
+      double fold(double Function(int i) of, double k) {
+        var f = double.infinity;
+        for (var i = 0; i < net.streets.length; i++) {
+          f = f.isInfinite ? of(i) : smoothMin(f, of(i), k);
+        }
+        return f;
+      }
+
+      final outer = fold((i) => net.outerOf(i, x, z), streetCornerRadius * 0.5);
+      expect(net.outer(x, z), outer);
+      expect(
+        net.road(x, z),
+        fold((i) => net.roadOf(i, x, z), streetCornerRadius),
+      );
+      // (Told how far matters: the same up to there, past it past it.)
+      final quick = net.outer(x, z, past: 12);
+      expect(outer < 12 ? quick == outer : quick >= 12, isTrue);
+      var best = 0;
+      for (var i = 1; i < net.streets.length; i++) {
+        if (net.roadOf(i, x, z) < net.roadOf(best, x, z)) best = i;
+      }
+      expect(net.nearest(x, z), best);
+      expect(
+        net.others(2, x, z),
+        [
+          for (var i = 0; i < net.streets.length; i++)
+            if (i != 2) net.roadOf(i, x, z),
+        ].reduce(math.min),
+      );
+      if (outer < 10) close++;
+
+      var o = double.infinity;
+      for (final l in grades.lines) {
+        final (dist, s) = l.spot(x, z);
+        if (l.bridges.any((b) => s > b.$1 && s < b.$2)) continue;
+        o = math.min(o, dist - l.outer);
+      }
+      expect(grades.nearest(x, z).$1, o);
+
+      final inside = {
+        for (final b in d.buildings)
+          // (A half dome's flat back is near all along its line: only
+          // what is really beside one counts.)
+          if (buildingInsideAny(d, b, x, z) > -2 &&
+              _off(buildingRect(d, b), x, z) < buildingNear)
+            b.id,
+      };
+      expect(buildingsNear(d, x, z).map((b) => b.id), containsAll(inside));
+      final wet = [
+        for (final w in waters)
+          if (w.surfaceAt(x, z) case final s?) s,
+      ];
+      expect(
+        waterSurfaceAt(d, x, z),
+        wet.isEmpty ? null : wet.reduce(math.max),
+      );
+    }
+    expect(forms.isEmpty, isTrue);
+    expect(close, greaterThan(500));
+  });
 }
+
+double _off((double, double, double, double) box, double x, double z) => math
+    .max(math.max(box.$1 - x, x - box.$3), math.max(box.$2 - z, z - box.$4));

@@ -118,7 +118,7 @@ Mesh _pathOffRoads(RoomDesign d, RoomPath p, Mesh m) {
   final pos = m.positions, uv = m.uvs, ix = m.indices;
   final f = [
     for (var i = 0; i < m.vertexCount; i++)
-      net.road(pos[i * 3], pos[i * 3 + 2]),
+      net.road(pos[i * 3], pos[i * 3 + 2], past: 0),
   ];
   if (!f.any((v) => v < 0.5)) return m;
   // (Long pieces first cut to 1 m, so the cut follows a road's curve.)
@@ -201,7 +201,7 @@ void _edgeParts(
   bool free(double x, double z) {
     if (!inside(x, z)) return false;
     if (d.waters.isNotEmpty && waterEdge(d, x, z).$1 < 0.3) return false;
-    for (final b in d.buildings) {
+    for (final b in buildingsNear(d, x, z)) {
       if (buildingInsideAny(d, b, x, z) > -0.2) return false;
     }
     for (final l in tracks) {
@@ -241,7 +241,7 @@ void _edgeParts(
     final px = mx + nm.x * 0.8, pz = mz + nm.z * 0.8;
     if (!free(px, pz) || !free(mx + nm.x * 0.2, mz + nm.z * 0.2)) return;
     // (A road's pavement or a paved lot there: no shoulder.)
-    if (net != null && net.paved(px, pz) < 0.3) return;
+    if (net != null && net.paved(px, pz, past: 0) < 0.3) return;
     final ground = _edgeGround(d, px, pz);
     if (shoulderKind(ground) == null) return;
     final mat = roadEdgeMaterial(roadId, ground);
@@ -291,7 +291,7 @@ void _edgeParts(
   }
 
   if (net != null && roadsides.isNotEmpty) {
-    double road(double x, double z) => net.road(x, z);
+    double road(double x, double z) => net.road(x, z, past: 0);
     final lines = [for (var i = 0; i < net.streets.length; i++) net.line(i)];
     for (final (a, b, k) in roadsides) {
       final mx = (a.$1 + b.$1) / 2, mz = (a.$2 + b.$2) / 2;
@@ -383,7 +383,8 @@ void _edgeParts(
     final pts = [for (final (x, z) in p.points) d.cellCentre(x, z)];
     final seed = p.id.hashCode & 0xFFF;
     double pathY(double x, double z) => groundHeight(d, x, z) + RoomPath.lift;
-    bool onRoadAt(double x, double z) => net != null && net.road(x, z) < 0.15;
+    bool onRoadAt(double x, double z) =>
+        net != null && net.road(x, z, past: 0) < 0.15;
     // (Its middle line every half metre: where, which way it runs.)
     final line = <(double, double, double, double)>[];
     for (var i = 0; i + 1 < pts.length; i++) {
@@ -451,7 +452,7 @@ void _edgeParts(
       final rx = -fz, rz = fx;
       const steps = 0.25;
       final n = math.max(2, (2 * half / steps).round());
-      if (net == null || net.road(x, z) > 0.6) {
+      if (net == null || net.road(x, z, past: 0) > 0.6) {
         // (Its end pushed on a ragged way, least at its corners.)
         if (groundFinishHere(d, x + fx * 0.6, z + fz * 0.6) == p.ground) {
           continue;

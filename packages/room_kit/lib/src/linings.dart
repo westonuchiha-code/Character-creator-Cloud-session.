@@ -11,7 +11,7 @@ library;
 
 import 'dart:math' as math;
 
-import 'build.dart' show buildingInsideAny;
+import 'build.dart' show buildingInsideAny, buildingsNear;
 import 'design.dart';
 import 'street_objects.dart' show LiningPoint, liningDepth, liningFront;
 import 'read.dart';
@@ -246,9 +246,9 @@ LiningLayout _lay(RoomDesign d, RoomLining l) {
   final front = liningFront(l.kind.object);
   bool free(double x, double z) {
     if (x.abs() > hw - 0.1 || z.abs() > hd - 0.1) return false;
-    if (net != null && net.paved(x, z) < 0.15) return false;
+    if (net != null && net.paved(x, z, past: 0) < 0.15) return false;
     if (waterSurfaceAt(d, x, z) != null) return false;
-    for (final b in d.buildings) {
+    for (final b in buildingsNear(d, x, z)) {
       if (buildingInsideAny(d, b, x, z) > -0.3) return false;
     }
     return true;

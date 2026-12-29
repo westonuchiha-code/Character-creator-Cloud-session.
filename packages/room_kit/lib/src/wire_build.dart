@@ -19,13 +19,17 @@ List<((String, String), List<List<Vector3>>)> poleWireLinks(RoomDesign d) {
     final (x, y, z, turn) = objectPlacement(d, o);
     poles.add((o, Vector3(x, y, z), Quaternion.axisAngle(up, turn)));
   }
+  const r = poleWireReach;
+  final near = BoxGrid([
+    for (final (_, p, _) in poles) (p.x - r, p.z - r, p.x + r, p.z + r),
+  ], cell: 32);
   final pairs = <(int, int)>{};
   for (var i = 0; i < poles.length; i++) {
     final at = poles[i].$2;
     int? nearest(bool Function(Vector3 to) ok) {
       int? best;
       var bestD = poleWireReach;
-      for (var j = 0; j < poles.length; j++) {
+      for (final j in near.at(at.x, at.z)) {
         if (j == i) continue;
         final to = poles[j].$2 - at;
         final l = math.sqrt(to.x * to.x + to.z * to.z);
@@ -34,7 +38,7 @@ List<((String, String), List<List<Vector3>>)> poleWireLinks(RoomDesign d) {
         var clear = true;
         for (var q = 1; q < 8 && clear; q++) {
           final px = at.x + to.x * q / 8, pz = at.z + to.z * q / 8;
-          for (final b in d.buildings) {
+          for (final b in buildingsNear(d, px, pz)) {
             if (buildingInsideAny(d, b, px, pz) > 0) clear = false;
           }
         }

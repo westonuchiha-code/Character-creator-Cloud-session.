@@ -13,7 +13,7 @@ library;
 
 import 'dart:math' as math;
 
-import 'build.dart' show buildingInsideAny;
+import 'build.dart' show buildingInsideAny, buildingsNear;
 import 'design.dart';
 import 'street_objects.dart'
     show fenceDefaultLength, fenceGates, gateLength, fenceStates, gateStates;
@@ -279,7 +279,7 @@ FenceRunLayout _lay(RoomDesign d, RoomFence f) {
   // (Every building, its wings and terraced houses too, by its own
   // shape: a fence stops 0.3 m short of any wall, its own lot's too.)
   bool clearOfBuildings(double x, double z) {
-    for (final b in d.buildings) {
+    for (final b in buildingsNear(d, x, z)) {
       if (buildingInsideAny(d, b, x, z) > -0.3) return false;
     }
     return true;
@@ -287,11 +287,11 @@ FenceRunLayout _lay(RoomDesign d, RoomFence f) {
 
   bool clearOfStreets(double x, double z, [int? own]) {
     if (net == null) return true;
-    for (var j = 0; j < net.streets.length; j++) {
+    for (final j in net.streetsNear(x, z)) {
       if (j == own) continue;
       if (net.outerOf(j, x, z) < 1.0) return false;
     }
-    return net.paved(x, z) > 0.1;
+    return net.paved(x, z, past: 0) > 0.1;
   }
 
   /// A straight leg from [p] to [q], each point checked by [ok].
@@ -341,7 +341,7 @@ FenceRunLayout _lay(RoomDesign d, RoomFence f) {
               !net.onBridge(i, s) &&
               net.slipGrown(i, s) >= 1 &&
               clearOfStreets(px, pz, i) &&
-              net.outer(px, pz) > 0.1 &&
+              net.outer(px, pz, past: 0) > 0.1 &&
               clearOfBuildings(px, pz);
           leg.add((px, pz, ok));
         }

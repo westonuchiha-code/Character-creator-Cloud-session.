@@ -30,6 +30,7 @@ library;
 import 'dart:math' as math;
 
 import 'design.dart';
+import 'near_grid.dart';
 import 'read.dart';
 
 /// A street's look: the town's own (asphalt with a blue-black cast, warm
@@ -881,6 +882,18 @@ class _Seg {
     return (s0 + r * (a * sweep.sign + sweep.abs() / 2), turn * (r - d));
   }
 
+  /// The box it lies in (an arc's: its whole circle's).
+  GroundBox get box {
+    if (arc) return (cx - r, cz - r, cx + r, cz + r);
+    final bx = ax + ux * len, bz = az + uz * len;
+    return (
+      math.min(ax, bx),
+      math.min(az, bz),
+      math.max(ax, bx),
+      math.max(az, bz),
+    );
+  }
+
   /// Its nearest point to ([x], [z]): (how far, metres along it).
   (double, double) nearest(double x, double z) {
     if (!arc) {
@@ -1194,23 +1207,26 @@ class StreetNet {
     final r = _rises[i];
     if (r.isEmpty) return _base[i];
     final sp = _spans[i];
-    for (var k = 0; k < sp.length; k++) {
-      final (a, b) = sp[k];
-      if (s <= b || k == sp.length - 1) {
-        final len = math.max(1e-9, b - a);
-        final t = ((s - a) / len).clamp(0.0, 1.0);
-        final (h0, m0) = r[k];
-        final (h1, m1) = r[k + 1];
-        final t2 = t * t, t3 = t2 * t;
-        return _base[i] +
-            (2 * t3 - 3 * t2 + 1) * h0 +
-            (t3 - 2 * t2 + t) * len * m0 +
-            (-2 * t3 + 3 * t2) * h1 +
-            (t3 - t2) * len * m1;
-      }
-    }
-    return _base[i] + r.last.$1;
+    if (sp.isEmpty) return _base[i] + r.last.$1;
+    final k = _spanAt(sp, s);
+    final (a, b) = sp[k];
+    final len = math.max(1e-9, b - a);
+    final t = ((s - a) / len).clamp(0.0, 1.0);
+    final (h0, m0) = r[k];
+    final (h1, m1) = r[k + 1];
+    final t2 = t * t, t3 = t2 * t;
+    return _base[i] +
+        (2 * t3 - 3 * t2 + 1) * h0 +
+        (t3 - 2 * t2 + t) * len * m0 +
+        (-2 * t3 + 3 * t2) * h1 +
+        (t3 - t2) * len * m1;
   }
+
+  /// Which of [spans] [s] metres along is on (the last: past them all).
+  static int _spanAt(List<(double, double)> spans, double s) => math.min(
+    spans.length - 1,
+    firstWhere(spans.length, (k) => s <= spans[k].$2),
+  );
 
   /// Whether street [i] climbs or falls anywhere (or starts raised: a
   /// slip road of a raised road).
@@ -1265,12 +1281,12 @@ class StreetNet {
       final (x, z) = _pts[i].first;
       return (x, z, 0, 1);
     }
-    for (final g in sg) {
-      if (s <= g.s0 + g.len || identical(g, sg.last)) {
-        return g.at((s - g.s0).clamp(0.0, g.len));
-      }
-    }
-    return sg.last.at(sg.last.len);
+    final g =
+        sg[math.min(
+          sg.length - 1,
+          firstWhere(sg.length, (k) => s <= sg[k].s0 + sg[k].len),
+        )];
+    return g.at((s - g.s0).clamp(0.0, g.len));
   }
 
   /// Street [i]'s lanes [s] metres along it.
@@ -1278,19 +1294,17 @@ class StreetNet {
     final l = _lanes[i];
     final spans = _spans[i];
     if (spans.isEmpty || s <= 0) return l.first;
-    for (var k = 0; k < spans.length; k++) {
-      final (a, b) = spans[k];
-      if (s <= b || k == spans.length - 1) {
-        final p = l[k], q = l[k + 1];
-        final t = _ease((s - a) / math.max(1e-9, b - a));
-        return (
-          forward: p.forward + (q.forward - p.forward) * t,
-          backward: p.backward + (q.backward - p.backward) * t,
-          median: p.median + (q.median - p.median) * t,
-        );
-      }
-    }
-    return l.last;
+    final k = _spanAt(spans, s);
+    final (a, b) = spans[k];
+    final p = l[k], q = l[k + 1];
+    // (The same all along it: nothing to blend.)
+    if (p == q) return p;
+    final t = _ease((s - a) / math.max(1e-9, b - a));
+    return (
+      forward: p.forward + (q.forward - p.forward) * t,
+      backward: p.backward + (q.backward - p.backward) * t,
+      median: p.median + (q.median - p.median) * t,
+    );
   }
 
   /// Street [i]'s cross-section [s] metres along it.
@@ -1306,11 +1320,84 @@ class StreetNet {
     return h;
   }
 
-  /// Where ([x], [z]) is next to street [i]'s middle line.
-  StreetSpot spot(int i, double x, double z) {
+  /// How far from a point (metres) the squares' lists of streets reach:
+  /// near it, and further off. A street not in a point's list has its
+  /// road and its pavements at least this far from it.
+  static const near = 32.0, _far = 160.0;
+
+  /// Where the lists' answers stand: a street left out is too far to
+  /// change (by its joins' rounding, [smoothMin]) one nearer than this.
+  static const _nearSure = near - 12, _farSure = _far - 12;
+
+  late final LineGrid _nearGrid = _grid(16, near);
+  late final LineGrid _farGrid = _grid(64, _far);
+
+  LineGrid _grid(double cell, double reach) {
+    final out = [
+      for (var i = 0; i < _n; i++)
+        reach +
+            math.max(maxHalf(i), streets[i].width / 2) +
+            streets[i].walk +
+            1,
+    ];
+    return LineGrid(
+      [for (final sg in _segs) sg.length],
+      cell: cell,
+      reach: (i, k) => out[i],
+      box: (i, k) => _segs[i][k].box,
+      distance: (i, k, x, z) => _segs[i][k].nearest(x, z).$1,
+    );
+  }
+
+  /// The streets (their indexes, in order) whose road or pavement may be
+  /// within [near] metres of ([x], [z]): every one that is, and a few
+  /// more.
+  Iterable<int> streetsNear(double x, double z) =>
+      _nearGrid.at(x, z).map((n) => n.line);
+
+  /// The least of [of] over the streets near ([x], [z]) (all but
+  /// [except]), joined by [k] ([smoothMin]; 0: the plain least): from the
+  /// near list where it answers, else the far one, else every street. A
+  /// value of [past] metres or more may come back as any such.
+  double _least(
+    double x,
+    double z,
+    double k,
+    double Function(int i, double x, double z, List<int>? stretches) of,
+    double past, [
+    int except = -1,
+  ]) {
+    double over(List<NearLine> list) {
+      var f = double.infinity;
+      for (final n in list) {
+        if (n.line == except) continue;
+        final v = of(n.line, x, z, n.stretches);
+        f = f.isInfinite ? v : smoothMin(f, v, k);
+      }
+      return f;
+    }
+
+    var f = over(_nearGrid.at(x, z));
+    if (f < _nearSure || past <= _nearSure) return f;
+    f = over(_farGrid.at(x, z));
+    if (f < _farSure || past <= _farSure) return f;
+    f = double.infinity;
+    for (var i = 0; i < streets.length; i++) {
+      if (i == except) continue;
+      final v = of(i, x, z, null);
+      f = f.isInfinite ? v : smoothMin(f, v, k);
+    }
+    return f;
+  }
+
+  /// Where ([x], [z]) is next to street [i]'s middle line ([stretches]:
+  /// looking only at these of it).
+  StreetSpot spot(int i, double x, double z, [List<int>? stretches]) {
     final sg = _segs[i];
     StreetSpot? best;
-    for (var k = 0; k < sg.length; k++) {
+    final count = stretches?.length ?? sg.length;
+    for (var n = 0; n < count; n++) {
+      final k = stretches == null ? n : stretches[n];
       final g = sg[k];
       final (dist, t) = g.nearest(x, z);
       if (best != null && dist >= best.dist) continue;
@@ -1386,8 +1473,8 @@ class StreetNet {
 
   /// How far ([x], [z]) is outside street [i]'s road (less than 0:
   /// inside it; its median is outside it).
-  double roadOf(int i, double x, double z) {
-    final sp = spot(i, x, z);
+  double roadOf(int i, double x, double z, [List<int>? stretches]) {
+    final sp = spot(i, x, z, stretches);
     final v = math.max(_edgeOf(i, sp), _cut(i, sp, x, z));
     if (_plain(i)) return v;
     final l = lanesAt(i, sp.s);
@@ -1398,8 +1485,8 @@ class StreetNet {
 
   /// How far ([x], [z]) is outside street [i]'s road with its pavements
   /// (less than 0: on its road, its median or a pavement).
-  double outerOf(int i, double x, double z) {
-    final sp = spot(i, x, z);
+  double outerOf(int i, double x, double z, [List<int>? stretches]) {
+    final sp = spot(i, x, z, stretches);
     return math.max(_edgeOf(i, sp) - streets[i].walk, _cut(i, sp, x, z));
   }
 
@@ -1464,40 +1551,41 @@ class StreetNet {
   }
 
   /// How far ([x], [z]) is outside the roads (less than 0: on one), the
-  /// joins rounded off.
-  double road(double x, double z) {
-    var f = double.infinity;
-    for (var i = 0; i < streets.length; i++) {
-      final v = roadOf(i, x, z);
-      f = f.isInfinite ? v : smoothMin(f, v, streetCornerRadius);
-    }
-    return f;
-  }
+  /// joins rounded off ([past]: 20 metres or more off may come back as
+  /// any distance past it, which is quicker).
+  double road(double x, double z, {double past = double.infinity}) =>
+      _least(x, z, streetCornerRadius, roadOf, past);
 
   /// How far ([x], [z]) is outside the streets with their pavements
-  /// (less than 0: on a road, a median or a pavement).
-  double outer(double x, double z) {
-    var f = double.infinity;
-    for (var i = 0; i < streets.length; i++) {
-      final v = outerOf(i, x, z);
-      f = f.isInfinite ? v : smoothMin(f, v, streetCornerRadius * 0.5);
-    }
-    return f;
-  }
+  /// (less than 0: on a road, a median or a pavement; [past] as
+  /// [road]'s).
+  double outer(double x, double z, {double past = double.infinity}) =>
+      _least(x, z, streetCornerRadius * 0.5, outerOf, past);
 
   /// [outer] with the buildings' paved lots (AreaBuilding.paving): how
   /// far ([x], [z]) is outside every pavement, the streets' and the
   /// lots' (theirs joined to the streets'). The land is graded for the
   /// streets alone ([outer]); a lot's pavement lies on its building's
-  /// levelled pad.
-  double paved(double x, double z) {
-    var f = outer(x, z);
-    if (streets.isEmpty) return f;
+  /// levelled pad. ([past] as [road]'s.)
+  double paved(double x, double z, {double past = double.infinity}) {
+    final streetsOnly = outer(x, z, past: past);
+    if (streets.isEmpty || _lots.isEmpty) return streetsOnly;
+    var f = streetsOnly;
+    for (final i in _lotGrid.at(x, z)) {
+      f = smoothMin(f, _lots[i].outside(x, z), streetCornerRadius * 0.5);
+    }
+    if (f < _nearSure || past <= _nearSure) return f;
+    f = streetsOnly;
     for (final l in _lots) {
       f = smoothMin(f, l.outside(x, z), streetCornerRadius * 0.5);
     }
     return f;
   }
+
+  late final BoxGrid _lotGrid = BoxGrid([
+    for (final (x0, z0, x1, z1) in lotBoxes)
+      (x0 - near, z0 - near, x1 + near, z1 + near),
+  ]);
 
   /// The buildings' paved lots (AreaBuilding.paving).
   final _lots = <_Lot>[];
@@ -1512,6 +1600,16 @@ class StreetNet {
   /// The street whose road ([x], [z]) is nearest (its index).
   int nearest(double x, double z) {
     var best = 0, d = double.infinity;
+    for (final n in _nearGrid.at(x, z)) {
+      final v = roadOf(n.line, x, z, n.stretches);
+      if (v < d) {
+        d = v;
+        best = n.line;
+      }
+    }
+    if (d < near) return best;
+    best = 0;
+    d = double.infinity;
     for (var i = 0; i < streets.length; i++) {
       final v = roadOf(i, x, z);
       if (v < d) {
@@ -1523,13 +1621,17 @@ class StreetNet {
   }
 
   /// How far ([x], [z]) is outside every road but street [i]'s.
-  double others(int i, double x, double z) {
-    var f = double.infinity;
-    for (var j = 0; j < streets.length; j++) {
-      if (j != i) f = math.min(f, roadOf(j, x, z));
-    }
-    return f;
-  }
+  double others(int i, double x, double z, {double past = double.infinity}) =>
+      _least(x, z, 0, roadOf, past, i);
+
+  /// How far ([x], [z]) is outside every street with its pavements but
+  /// street [i].
+  double othersOuter(
+    int i,
+    double x,
+    double z, {
+    double past = double.infinity,
+  }) => _least(x, z, 0, outerOf, past, i);
 
   /// The kerb's height at ([x], [z]): the nearest street's.
   double kerbAt(double x, double z) => streets[nearest(x, z)].kerb;
@@ -1544,10 +1646,7 @@ class StreetNet {
     final len = length(i);
     bool inside(double s) {
       final (x, z) = at(i, s);
-      for (var j = 0; j < streets.length; j++) {
-        if (j != i && outerOf(j, x, z) < 0) return true;
-      }
-      return false;
+      return othersOuter(i, x, z, past: 0) < 0;
     }
 
     final out = <(double, double)>[];
@@ -1579,8 +1678,8 @@ double streetRaise(RoomDesign d, double x, double z) {
   if (d.streets.isEmpty) return 0;
   final n = streetNetOf(d);
   if (n.isEmpty) return 0;
-  final o = n.paved(x, z);
+  final o = n.paved(x, z, past: 0);
   if (o >= 0) return 0;
-  if (n.road(x, z) < 0) return 0;
+  if (n.road(x, z, past: 0) < 0) return 0;
   return n.kerbAt(x, z);
 }

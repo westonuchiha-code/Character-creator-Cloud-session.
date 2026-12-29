@@ -11,6 +11,7 @@ library;
 
 import 'dart:math' as math;
 
+import 'build.dart' show buildingsNear;
 import 'catalogue.dart';
 import 'design.dart';
 import 'finishes.dart' show FinishUse, roomFinish;
@@ -558,7 +559,7 @@ const doorwayClearDepth = 1.5, doorwayClearSide = 0.3;
 /// buildings' ground-floor doors (a gate, a garage door), where nothing
 /// may stand; [margin] (metres) widens it.
 bool inDoorway(RoomDesign d, double x, double z, {double margin = 0}) {
-  for (final b in d.buildings) {
+  for (final b in buildingsNear(d, x, z)) {
     for (final pc in buildingPieces(b)) {
       if (pc.onTop) continue;
       final body = pc.body;

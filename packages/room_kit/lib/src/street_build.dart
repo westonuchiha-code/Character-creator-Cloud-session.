@@ -374,8 +374,9 @@ void _streetParts(
   double roadY(double x, double z) => land(x, z) + streetLift;
   double walkY(double x, double z) =>
       land(x, z) + math.max(streetLift, net.kerbAt(x, z));
-  double road(double x, double z) => net.road(x, z);
-  double outer(double x, double z) => net.paved(x, z);
+  // (Asked only beside the streets: what is far off may be any far.)
+  double road(double x, double z) => net.road(x, z, past: 0);
+  double outer(double x, double z) => net.paved(x, z, past: 0);
 
   // (Each material's mesh and how its picture repeats.)
   final meshes = <String, _StreetMesh>{};
@@ -427,7 +428,7 @@ void _streetParts(
   final styles = {for (final s in net.streets) s.style};
   double styleBorder(StreetStyle mine, double x, double z) {
     var a = double.infinity, b = double.infinity;
-    for (var i = 0; i < net.streets.length; i++) {
+    for (final i in net.streetsNear(x, z)) {
       final v = net.roadOf(i, x, z);
       if (net.streets[i].style == mine) {
         a = math.min(a, v);
@@ -744,7 +745,7 @@ void _paintRoad(
   final crossing = crossings.any((r) => sp.s > r.$1 - 0.6 && sp.s < r.$2 + 0.6);
   // (A bridge's deck is on its own: what passes under it does not stop
   // its lines.)
-  final joined = !alone && net.others(k, cx, cz) < 1.0;
+  final joined = !alone && net.others(k, cx, cz, past: 0) < 1.0;
   // (Lines stop a little short of the road's ends.)
   final ends = !net.loop(k) && (sp.s < 1.0 || sp.s > net.length(k) - 1.0);
   if (!crossing && !joined && !ends && !bend) {
