@@ -7,6 +7,7 @@ import 'package:engine3d/engine3d.dart' show imageFromArgb;
 import 'package:material_ui/material_ui.dart';
 
 import 'brush_clips.dart' show brushSizeOf;
+import 'gun_clips.dart' show gunOf;
 import 'catalog.dart';
 import 'catalog_wear.dart'
     show
@@ -237,6 +238,7 @@ final List<Category> categories = [
         loadout: designLoadout(ctx.d),
         controller: ctx.controller,
         brush: brushSizeOf(ctx.d),
+        gun: gunOf(ctx.d),
         stick: holdsStick(ctx.d),
       ),
     ),

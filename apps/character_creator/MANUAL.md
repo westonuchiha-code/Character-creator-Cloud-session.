@@ -660,7 +660,7 @@ character: they only change how it is shown.*
   the JRPG battle
   groups (idle, attack and magic, enter and flee, damage, knocked back, guard
   and dodge, summon, confused, status, victory), JRPG down, JRPG limit
-  breaks, Vape puffs (with a vape wand), Paintbrush (with a paintbrush),
+  breaks, Vape puffs (with a vape wand), Paintbrush (with a paintbrush), Gun (with a gun),
   Energy, JRPG world, the JRPG field
   groups (turn; step, strafe and push;
   jump back and fall; sit and get up; items; ladder and ledge; door and hand
@@ -1049,11 +1049,13 @@ Then one category per part:
     bus, Tea house) and **Sci-fi rifle** (Harbour lights, Grape chrome,
     Concrete, Melon).
   - **Body**: Slide, Revolver, Box, Long gun, Sci-fi hull. **Barrel**:
-    Short, Long, ribbed, Vented, With a pump, Flared. **Grip**: Wood
-    panels, Rubber, Stubby, Moulded. **Magazine**: In the grip, Curved,
-    Drum, Glowing cell, None. **Stock**: None, Wire, Solid, Block.
+    Short, Long, ribbed, Vented, With a pump, Spinning (six barrels that
+    turn as it fires), Silencer (a thin mist, no flash), Flared.
+    **Grip**: Wood panels, Rubber, Stubby, Moulded. **Magazine**: In the
+    grip, Curved, Drum, Side drum (its rounds fanned out on its face),
+    Glowing cell, None. **Stock**: None, Wire, Solid, Block.
     **Sights**: Post, Round sight, Scope, None. **Extra**: None, Torch,
-    Dice (a pair hanging from it).
+    Front handle (for the other hand), Dice (a pair hanging from it).
   - It is held in the **trigger hand**: a fist with the first finger along
     the trigger. Every character has that hand, anime or not.
   - The exported gun comes apart: the trigger, hammer, slide, bolt, pump,
@@ -1062,7 +1064,28 @@ Then one category per part:
     empty shells come out, where the other hand holds a long gun, and
     which muzzle flashes, shot trails and shells of the effects suit it.
     EXPORTS.md, "Gun".
-  - There are no aiming, shooting or reloading moves yet.
+  - It also carries a whole **shot**, ready to play: the flash, smoke,
+    trail and hit, when the slide, bolt, pump, hammer or cylinder moves,
+    the empty case thrown out, the kick, and electric, fire and poison
+    rounds to use instead. A gun made of other parts has its own shot.
+  - A character holding a gun gets the **Gun** moves (Moves and poses):
+    ready, aim, one shot, trigger held (the small machine gun, or any gun
+    that keeps firing) and empty, a click. Both hands hold it, the left
+    one works a pump, and each gun kicks as its own parts make it. The guns are
+    made for the realistic bodies: on an anime character the Gear page
+    and the exported file mark them as not compatible, and they still
+    work. EXPORTS.md, "Gun moves".
+  - It gets the **reload** its gun is loaded by, too: a magazine or a cell
+    out and a new one in from the belt, then the slide or bolt drawn; a
+    revolver opened, its cases tipped out and a speed loader pushed in; a
+    pump gun loaded one shell after another (start, one shell as often as
+    wanted, end) and pumped. Change a gun's parts and it reloads as those
+    parts do.
+  - **First person**: export a realistic character with a gun in the
+    right hand and a file `<name> - first person.glb` is written beside
+    it: its own arms and sleeves, a camera at its eyes, and the gun held,
+    aimed, fired, clicked empty and reloaded as seen through them.
+    EXPORTS.md, "First person".
   - Review sheets: `flutter test tool/gun_sheet_test.dart
     --dart-define=OUT=<dir>`.
 
@@ -2045,7 +2068,8 @@ Makes small game items that a game needs many versions of.
 
 Pick the **Family** on the first page. Ready now: **Potions & drinks, Keys,
 Coins, Gems, Books, Boxes, Spiky balls, Orbs, Mushrooms, Desk toys, Chests,
-Healing & cures, Repairs & supplies, Key items, Scrap, Monster drops, Materials & valuables, Charms & trinkets.**
+Healing & cures, Repairs & supplies, Key items, Scrap, Monster drops, Materials & valuables, Charms & trinkets,
+Ammunition.**
 Coming later (shown as a note): Accessories, Food, Bags.
 
 Each family has its own categories:
@@ -2146,6 +2170,15 @@ Each family has its own categories:
     or weapons): Ring, Amulet, Lucky dice, Badge, Wristband, Power chip
     (also clear), Sticker, Dog tags. One shape each, many colourways; each
     exports where it might be worn.
+  - **Ammunition** (for the Weapon Creator's guns): the pistol's, the
+    revolver's and the machine gun's round, each one's spent case (and the
+    rifle's and the shotgun's), a bare lead bullet, buckshot; the pistol
+    and machine gun magazines, the energy cell and the speed loader, each
+    full and empty; a holder of six shells; card boxes of rounds and of
+    shells, a metal case, a plastic case and a plank crate, each shut and
+    open; piles of brass, shells, bullets and live rounds. Each tells a
+    game which gun it fits, how many rounds it holds and which model it
+    swaps with.
   - Every plain item also exports a **suggestion** a game may ignore: what
     it is for (use, material, valuable, equip, key item), how rare (1 to
     5) and which monsters might drop it. Prices and effects are the
@@ -3182,6 +3215,16 @@ locks. A small room takes 8 doors and windows; a big one up to 32.
   light), **Trolley jack** and **Engine hoist**. **Clinic pieces**
   (group **Clinic**): **Clinic bed**, **Medicine cabinet** and **Bed
   curtain**. Each with four more colourways.
+- **Shooting range pieces** (group **Shooting range**), each with four more
+  colourways: two **Paper targets** on stands, rings and a plain figure,
+  and a **Target rail** for the ceiling with a paper on a carrier (each
+  clean, or swapped to **Shot**; add **plain lengths** of rail to make a
+  lane), **Falling steel plates**, a **Lane divider**, a **Shooting
+  bench** (things can stand on it), a **Bucket of brass**, a **Sandbag
+  rest**, a **Gun cleaning kit**, a **Gun case** that opens, a **Gun rack**
+  for five, a **Range sign** (ear defenders, glasses or blank), and **Ear
+  defenders** and **Shooting glasses** to lie on the bench. To wear them,
+  see Hats and Glasses of the non-anime people.
 - **Ready-made rooms from the JRPG pictures** (Load > Ready-made), each
   full and with its marked spots already set (the way in, the way out,
   where people stand):
@@ -4285,7 +4328,7 @@ effects are made in code (no bought art).
 Groups (LB/RB flip them): **Effects, Smoke, Vape spells, Status, Magic,
 Field, Blood, Paint, Emotes, Shooting, Wasteland, Driving,
 Walking, Battle, Hits, Monster attacks, Junkyard,
-Magic sizes, Weather.**
+Magic sizes, Weather, Guns.**
 
 - Effects: hits, sparkles, magic rings, puffs and more, and the rim
   sparks a car on a bare rim throws on the road (light, steady, shower;
@@ -4483,6 +4526,17 @@ Magic sizes, Weather.**
   the ground (laid side by side). All loop, and can be **coloured** with
   left/right. Light rain, its splashes and snow are in Field, the
   sandstorm in Wasteland. Flat effects only.
+- Guns: the pieces of a shot apart, for a gun in a character's hand.
+  **Six flashes** in torn shapes, so no two shots running look the same,
+  a **wide** one for a shotgun and one **seen from behind** the gun (for a
+  first-person view); the **smoke** of a shot, a **thread** of smoke off a
+  hot barrel (looping), a **smoke ring**, a silencer's **mist**, and the
+  flash's **light on the ground**. The casing is not drawn in: throw the
+  model from Items, Ammunition. The flashes and the light can be
+  **coloured** with left/right. **Special rounds** for a
+  sci-fi gun come in **electric**, **fire** and **poison**: each has its
+  flash, its shot in flight (and a loop of it for a game that moves the
+  shot itself) and its hit, and can be coloured too. Flat effects only.
 
 **2D / Voxel**: effects with a voxel version (every battle effect and
 everything in Field; not the other field and world effects such as dust
@@ -5531,17 +5585,17 @@ A chooses, B closes):
   eight colours, and streaked ones have the streaks as a colour of their own.
   They hang over the clothes and follow the head, and the ends lie on the
   chest and back.
-  **Hats** (14, or None): four beanies, a flat-peak and a curved-peak cap, a
+  **Hats** (15, or None): four beanies, a flat-peak and a curved-peak cap, a
   cap worn backwards, a newsboy cap, a bucket hat, a crochet cap, a bandana
-  over the head or as a wide headband, a sweatband and a soft headband. Any
+  over the head or as a wide headband, a sweatband, a soft headband and ear defenders. Any
   hat goes on any hair: the hair flattens under it by itself and comes out
   below its edge. Peaks, stripes and undersides are colours of their own.
   (The first hair with its own beanie takes that beanie off when you put a hat
   on.)
-  **Glasses** (8, or None): big round sunglasses, half-rim glasses with nearly
+  **Glasses** (9, or None): big round sunglasses, half-rim glasses with nearly
   clear lenses, big square aviators, round wire sunglasses, plastic shades,
-  the same in see-through plastic, metal wrap sunglasses, and shades pushed up
-  on the head. The lenses are see-through, and frame, metal and lens each have
+  the same in see-through plastic, metal wrap sunglasses, shooting glasses with a
+  yellow lens, and shades pushed up on the head. The lenses are see-through, and frame, metal and lens each have
   a colour of their own. They fit both bodies with any hair and any hat;
   pushed up they lie on whatever is on the head, and in tall hair with short
   sides they stick in the hair.

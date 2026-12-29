@@ -6,10 +6,56 @@ import 'package:character_creator/src/render.dart';
 import 'package:character_kit/facet.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
+import 'package:item_kit/item_kit.dart' show ammoFacts;
 import 'package:vfx_kit/vfx_kit.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('one shot: every effect and item it names is there, whatever parts '
+      'the gun is made of, and the ammunition says the same guns', () {
+    final library = {for (final e in vfxLibrary) e.name};
+    void check(WeaponDesign d, String why) {
+      final gun = (glbJson(exportGearGlb(d)!)!['extras']! as Map)['gun'] as Map;
+      final shot = gun['shot'] as Map;
+      final flash = shot['flash'] as Map;
+      final names = [
+        ...flash['pick'] as List,
+        flash['behind'],
+        flash['light'],
+        ...?(shot['smoke'] as Map?)?.values,
+        ...(shot['tracer'] as Map)['shot'] as List,
+        ...(shot['tracer'] as Map)['fly'] as List,
+        ...(shot['hits'] as Map).values,
+        for (final s in (shot['special'] as Map).values) ...(s as Map).values,
+      ];
+      for (final n in names) {
+        expect(library, contains(n), reason: why);
+      }
+      final round = ammoFacts[shot['round']]!;
+      expect(round.ammo, shot['ammo'], reason: why);
+      final casing = shot['casing'] as Map?;
+      expect(casing?['item'], round.leaves, reason: why);
+      if (casing != null) expect(ammoFacts, contains(casing['item']));
+    }
+
+    for (final type in weaponTypesOf(WeaponKind.gun)) {
+      final d = WeaponDesign(type.id);
+      check(d, type.id);
+      for (final slot in weaponSlotsOf(WeaponKind.gun)) {
+        for (final part in weaponPartsOf(slot)) {
+          check(d.withPart(part), '${type.id} ${slot.name} ${part.id}');
+        }
+      }
+      // Its rounds fit it, and nothing fits a gun that is not there.
+      final shot = gunInfo(d)!.shot;
+      expect(ammoFacts[shot.round]!.fits, contains(type.id));
+    }
+    final guns = {for (final t in weaponTypesOf(WeaponKind.gun)) t.id};
+    for (final e in ammoFacts.entries) {
+      expect(guns, containsAll(e.value.fits), reason: e.key);
+    }
+  });
 
   test('every effect a gun names is in the library', () {
     final library = {for (final e in vfxLibrary) e.name};

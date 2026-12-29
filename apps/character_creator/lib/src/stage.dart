@@ -22,6 +22,7 @@ import 'moves/gear_moves.dart';
 import 'moves/gear_state.dart';
 import 'moves/moves.dart';
 import 'moves/fists.dart';
+import 'moves/moves_gun.dart' show gunHolds;
 import 'moves/potion_prop.dart';
 import 'moves/rig.dart';
 import 'pad_core.dart';
@@ -684,7 +685,10 @@ class CharacterStageState extends State<CharacterStage>
       potionMoves.contains(base.id) || potionLeftMoves.contains(base.id),
       left: potionLeftMoves.contains(base.id),
     );
+    // (The gun let go first, and taken last: each puts back what it found.)
+    _gripGun(false);
     _shapeHands(base.id);
+    _gripGun(gunHolds.containsKey(base.id) && !_stowed);
     final m = _stowed ? base : _withGear(base);
     final clip = buildClip(m, rig);
     final anim = _anim ?? (_anim = Animator({}));
@@ -735,6 +739,23 @@ class CharacterStageState extends State<CharacterStage>
 
   /// The potion bottle of a drinking move (potion_prop.dart).
   final Node _potion = potionBottle();
+
+  /// The figure whose left hand is closed on a gun, and its shape before.
+  (FacetCharacter, HandShape)? _onGun;
+
+  /// Closes the left hand on the gun for a gun move (unless it carries
+  /// something), or gives it back its own shape.
+  void _gripGun(bool hold) {
+    final c = _char;
+    if (c == null) return;
+    if (_onGun case (final was, final shape) when !hold || was != c) {
+      if (was == c) c.setHandShape('L', shape);
+      _onGun = null;
+    }
+    if (!hold || _onGun != null || _carried().loadout != Loadout.sword) return;
+    final shape = c.handShape('L');
+    if (c.setHandShape('L', HandShape.fist)) _onGun = (c, shape);
+  }
 
   /// Puts the potion bottle in the right hand (or the [left]), or takes
   /// it away.

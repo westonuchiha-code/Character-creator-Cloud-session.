@@ -16,6 +16,7 @@ import 'geometry.dart';
 import 'kit_build.dart';
 import 'model.dart';
 import 'paint.dart';
+import 'plain_ammo.dart';
 import 'plain_cures.dart';
 import 'plain_drops.dart';
 import 'plain_icons.dart';
@@ -103,6 +104,7 @@ final Map<String, PlainBuilder> _builders = {
   ...dropBuilders,
   ...materialBuilders,
   ...trinketBuilders,
+  ...ammoBuilders,
 };
 
 /// [d] (a plain item) as a model.
@@ -160,6 +162,7 @@ ItemModel buildPlain(GameItemDesign d, FacetLook look) {
         'rarityName': plainRarityNames[plainRarityOf(kind) - 1],
         'droppedBy': kind.from,
       },
+      ...?ammoFacts[kind.id]?.toJson(),
       ...b.game,
     },
   );

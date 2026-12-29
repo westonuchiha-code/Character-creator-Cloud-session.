@@ -23,11 +23,17 @@ void main() {
       final m = buildItemModel(d);
       // (A thin soft-cover book is a plain slab: a dozen triangles; a shut
       // box is its walls and a top; a card, a photograph or a bent plate
-      // is as flat.)
+      // is as flat; a shut card box of rounds is six printed sides.)
       expect(
         m.triangleCount,
         greaterThan(
-          const {'book': 10, 'box': 6, 'keyitem': 10, 'scrap': 10}[d.family] ??
+          const {'roundBox': 10, 'shellBox': 10}[d.parts['ammoKind']] ??
+              const {
+                'book': 10,
+                'box': 6,
+                'keyitem': 10,
+                'scrap': 10,
+              }[d.family] ??
               50,
         ),
         reason: d.name,

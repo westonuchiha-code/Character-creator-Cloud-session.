@@ -26,6 +26,11 @@ const _touch = 0.0022;
 const _heaps = {
   'bolts': 'a handful of screws and bolts',
   'coinPouch': 'coins spilled beside the pouch',
+  'buckshot': 'nine loose balls',
+  'brassPile': 'spent cases swept up',
+  'hullPile': 'spent shells swept up',
+  'bulletPile': 'loose bullets',
+  'roundPile': 'loose rounds',
 };
 
 /// Kinds looked at on the sheet and found whole, with what is reported:

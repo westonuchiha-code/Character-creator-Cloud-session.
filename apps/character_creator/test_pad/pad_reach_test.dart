@@ -771,6 +771,7 @@ void main() {
       ('drop', ['Fang', 'Slime jelly']),
       ('material', ['Ore lump', 'Camera (clear grape)']),
       ('trinket', ['Ring', 'Power chip (clear orange)']),
+      ('ammo', ['Pistol round', 'Open ammo crate']),
     ]) {
       for (final (ci, c) in itemCategoriesFor(fam).indexed) {
         for (final (pi, p) in c.pages.indexed) {

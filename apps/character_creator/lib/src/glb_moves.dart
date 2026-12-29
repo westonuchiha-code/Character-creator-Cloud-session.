@@ -19,6 +19,9 @@ import 'moves/gear_state.dart';
 export 'moves/gear_moves.dart' show Loadout, designLoadout, loadoutOf;
 import 'moves/moves.dart';
 import 'moves/moves_stick.dart' show stickDown, stickMoveIds;
+import 'gun_clips.dart';
+import 'moves/moves_gun.dart'
+    show firstPersonOf, gunHolds, gunPlays, gunSolved, isGunReload;
 import 'moves/moves_brush.dart'
     show brushMoveIds, brushPaint, brushPlays, brushSolved;
 import 'moves/moves_jrpg.dart' show jrpgLimit;
@@ -131,6 +134,8 @@ final Map<String, ClipUse> gameClips = {
   'vapePuffSky': _b('idle'),
   // (paintbrush moves: a brush's export only; moves_brush.dart)
   for (final id in brushMoveIds) id: _b('paint'),
+  // (with a gun in the hand only: moves_gun.dart)
+  for (final id in gunHolds.keys) id: _b('gun'),
   'throwItem': _b('item'),
   'useItem': _b('item'),
   'hit': _b('damage'),
@@ -309,17 +314,24 @@ String clipName(String moveId, [Loadout? loadout]) =>
 /// What [id] is for: the game set's own entry; a model pose's mirrored
 /// twin (only in the "all moves" file) is a pose like the one it mirrors.
 ClipUse? clipUse(String id) =>
-    gameClips[id] ?? (photoMirrorIds.contains(id) ? _f('pose') : null);
+    gameClips[id] ??
+    (photoMirrorIds.contains(id)
+        ? _f('pose')
+        : firstPersonOf.containsKey(id)
+        ? _b('firstPerson')
+        : null);
 
 /// The move ids an export carries ([all]: every human move, dances too);
 /// vape magic only for a vape wand's [loadout]; the paintbrush moves only
 /// with a brush in the right hand ([brush]: its size class), those for
-/// its size; the walking stick's only with one there ([stick]).
+/// its size; the walking stick's only with one there ([stick]), a gun's
+/// with that [gun].
 List<String> glbMoveIds({
   bool all = false,
   Loadout? loadout,
   BrushSize? brush,
   bool stick = false,
+  GunInfo? gun,
 }) => [
   for (final id in [
     ...gameClips.keys.where((id) => moveById(id) != null),
@@ -329,6 +341,7 @@ List<String> glbMoveIds({
   ])
     if ((!vapeTiming.containsKey(id) || loadout == Loadout.vape) &&
         (!brushPaint.containsKey(id) || brushPlays(id, brush)) &&
+        (!gunHolds.containsKey(id) || gunPlays(id, gun)) &&
         (stick || !stickMoveIds.contains(id)))
       id,
 ];
@@ -521,6 +534,8 @@ FacetClip bakeGlbClip(
     loadout ?? loadoutOf(sword: sword, shield: shield),
     brushSolved[built],
   );
+  // (a gun's move: where the gun points, key by key)
+  final gun = GunTrack.of(id, rig, times, gunSolved[built]);
   for (var k = 0; k < n; k++) {
     restPose(rig);
     // (A looping clip wraps to its start at its end: stop just short.)
@@ -563,6 +578,7 @@ FacetClip bakeGlbClip(
     hips.setAll(k * 3, [h.x, h.y, h.z]);
     energy?.sample(k, times[k]);
     paint?.sample(k, times[k]);
+    gun?.sample(k, times[k]);
     if (rootKind != null || handsAt != null) {
       rig.root.visit(Matrix4.identity(), (nd, w) {
         if (nd.name == 'footL' || nd.name == 'footR') {
@@ -585,6 +601,7 @@ FacetClip bakeGlbClip(
   final events =
       energy?.events ??
       paint?.events ??
+      gun?.events ??
       vapeEvents(m.id) ??
       blowEvents(id) ??
       limitEvents(id, loadout ?? loadoutOf(sword: sword, shield: shield));
@@ -624,6 +641,9 @@ FacetClip bakeGlbClip(
       // A paintbrush move's clip (EXPORTS.md "Paintbrush moves"): the
       // marks it paints, where the tip is, whether it fits.
       if (paint != null) 'paint': paint.extras,
+      // A gun's move (EXPORTS.md "Gun moves"): its shots, how the gun's
+      // own parts move in it, whether it fits.
+      if (gun != null) 'gun': gun.extras,
       'moveId': id,
       'label': m.label,
       'loop': m.loop,
@@ -675,6 +695,9 @@ FacetClip bakeGlbClip(
         ...everydayHandShapes(id),
         // (the left fist on a staff brush's second grip)
         if (paint != null && paint.two) 'L': HandShape.fist.name,
+        // (and on a gun)
+        if (gun != null && gun.leftOn && !isGunReload(id))
+          'L': HandShape.fist.name,
       },
       // (A hand that opens or closes on the way: when, and to what.)
       if (handChanges.isNotEmpty)
@@ -893,6 +916,7 @@ List<FacetClip> glbClips(
   // (A brush in the right hand: the brush moves for its size.)
   final brush = rightHand == null ? null : brushOfMesh(rightHand.mesh)?.size;
   final stick = rightHand != null && stickOfMesh(rightHand.mesh) != null;
+  final gun = rightHand == null ? null : gunOfMesh(rightHand.mesh);
   // (The character's own clips use the hands it is built with.)
   final own = {'L': model.handL.name, 'R': model.handR.name};
   // (Other loadouts are posed on the figure with nothing in its hands:
@@ -905,6 +929,7 @@ List<FacetClip> glbClips(
       loadout: l,
       brush: brush,
       stick: stick,
+      gun: gun,
     )) ...[
       () => bakeGlbClip(
         id,
@@ -976,6 +1001,7 @@ bool hasLoadoutVariant(String id, Loadout l) =>
     weaponClass(id) != WeaponClass.unarmed &&
     !vapeTiming.containsKey(id) &&
     !brushPaint.containsKey(id) &&
+    !gunHolds.containsKey(id) &&
     !stickMoveIds.contains(id) &&
     gearSafe(id, l);
 
@@ -988,6 +1014,7 @@ Map<String, Object?> glbClipSet({
   bool allLoadouts = false,
   BrushSize? brush,
   List<double>? stick,
+  GunInfo? gun,
 }) => {
   'clipSet': {
     'set': all ? 'all' : 'game',
@@ -1015,6 +1042,8 @@ Map<String, Object?> glbClipSet({
     // The paintbrush clips, with a brush in the right hand
     // (brush_clips.dart).
     if (brush != null) 'paint': brushClipSet(brush),
+    // A gun's clips, with one in the right hand (gun_clips.dart).
+    if (gun != null) 'gun': gunClipSet(gun),
     // The walking stick's clips, with one in the right hand: the stick
     // stands on the floor from the start of the walk to `down` of its
     // cycle (and all through the lean). `scale`: the stick cut to this
@@ -1050,6 +1079,7 @@ Map<String, Object?> glbClipSet({
         loadout: loadout ?? loadoutOf(sword: sword, shield: shield),
         brush: brush,
         stick: stick != null,
+        gun: gun,
       ),
       loadout ?? loadoutOf(sword: sword, shield: shield),
     ),

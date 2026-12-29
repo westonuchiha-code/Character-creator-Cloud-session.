@@ -57,7 +57,8 @@ ItemModel buildItem(GameItemDesign raw, FacetLook look) {
     'scrap' ||
     'drop' ||
     'material' ||
-    'trinket' => buildPlain(d, look),
+    'trinket' ||
+    'ammo' => buildPlain(d, look),
     _ => _Builder(d, look).build(),
   };
 }

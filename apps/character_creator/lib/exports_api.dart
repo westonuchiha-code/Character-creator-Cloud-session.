@@ -4,6 +4,7 @@
 /// props' .glb files, and any other kind's files from its design.
 library;
 
+export 'src/first_person.dart' show firstPersonSuffix, realisticFirstPersonJob;
 export 'src/game_pack/game_pack.dart' show PackFiles, PackJob, packThingJob;
 export 'src/glb_moves.dart' show glbMoveIds;
 export 'src/held_props.dart' show propFiles;

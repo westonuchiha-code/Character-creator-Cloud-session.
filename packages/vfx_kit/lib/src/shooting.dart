@@ -21,10 +21,12 @@ import 'spells.dart' show vapeDark, vapeHoly, vapeWind;
 
 part 'battle_more.dart';
 part 'driving.dart';
+part 'gun_fx.dart';
 part 'hits.dart';
 part 'junkyard.dart';
 part 'monsters.dart';
 part 'more.dart';
+part 'round_fx.dart';
 part 'spells_small.dart';
 part 'walking.dart';
 part 'wasteland.dart';

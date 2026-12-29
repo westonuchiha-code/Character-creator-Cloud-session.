@@ -355,6 +355,7 @@ void main() {
             hallObjects.length -
             innObjects.length -
             workshopObjects.length -
+            rangeObjects.length -
             shoreObjects.length -
             graveObjects.length -
             railObjects.length -

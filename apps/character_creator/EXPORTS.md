@@ -1863,8 +1863,8 @@ Character Creator file:
 | Tops in a picture (low-poly) | Any top, hoodie or jacket with a picture of the owner's own in the design's `pictures.top` is a node of its own, `wear_<id>` (`extras.wear`, `slot: top`, `template: top`), on its own material and image `top` (1024 x 1024, colour and painted light baked in, opaque). The `body` mesh has a gap where it is, so swap the picture or the piece, don't only hide it. Every top and both bodies share the one template (1536 x 1024: front on the left half as seen from in front, back on the right half as seen from behind, sleeves beside the body). Where the picture has no cloth (a deep neckline, an open jacket's green gap) the skin or the top under it is already baked into the image: a game that paints its own picture on the node fills those places too. |
 | Shoes in a picture (low-poly) | Any shoes or boots with a picture of the owner's own in the design's `pictures.shoes` are a node of their own, `wear_<id>` (`extras.wear`, `slot: shoes`, `template: shoe` or `boot`), both feet in one mesh, on their own material and image `shoes` (512 x 512, or 256 on the smaller picture; colour and painted light baked in, opaque). The `body` mesh has a gap where they are: swap the picture or the piece, don't only hide it. Two templates (1536 x 1024): `shoe` for every low shoe and high-top, `boot` for boots with a leg. The outer side is on the left half with the toe to the left, the inner side on the right half with the toe to the right. Where the picture has no shoe, the foot or the sock is baked into the image. |
 | Skirts | The one piece that is not the figure's skin: a mesh of its own, `wear_<id>` (node extras `wear`, `slot: bottom`, `label`, `hangs: true`), on its own picture and material `skirt` (512 x 256, or 1024 x 512 when it wears a painted picture, the design's `pictures.skirt`: node extras then have `template: skirt`, and any other picture laid out the same fits: one strip round it, the front in the middle, the back at both ends, in the top three quarters; a dark lining under it; double the cloth, so no double-sided drawing is needed), cut to that body's own sliders. A skirt with holes in it (a fringe, laced sides, cut-outs) has them in its picture's alpha, on or off: its material is `alphaMode: MASK`. Hide the node to take it off: the bare legs and the underwear are under it. (On the woman the hips under a skirt have about 100 triangles fewer, the same shape to within a cm: all of an outfit stays within 3,000.) It hangs on cloth bones (`cloth_skirt_<chain>_<row>`, children of `hips`, joints of the same skin), keyed in every clip, and a clip that turns fast carries it out. In a clip that sits or kneels (both thighs up in front) it goes with the skin it lies on, in under the seat, its hem level: baked in the keys, nothing to do. `extras.cloth` is laid out as a Character Creator file's ("Cloth"), plus `fan`: how to carry it out in a turn the game makes itself (`amount`, `rise`, `settle`, `how`) |
-| Hair, hats (low-poly) | All but the first three hairs (`low_hair_beanie`, `low_hair_ponytail`, `low_hair_shag`: part of the figure's own mesh) are a mesh of their own, and so is every hat: nodes `hair` and `hat` (extras `wear` the part's id, `slot` `hair` or `head`, `label`, `depthBias`), each on its own material and picture of the same name. Hair whose ends are cut into points has them in its picture's alpha, on or off (`alphaMode: MASK`). They are skinned to the same skeleton: the crown to `head`, long hair further down to `neck`, `chest` and `spine`, so no move needs anything more. No cloth bones. Hair in the file is already pressed flat under the hat it is worn with; hide `hat` and that flat hair is what shows, so for a character who takes a hat off export one with and one without (same skeleton, same moves) and swap the `hair` mesh. `extras.clothes` lists both |
-| Glasses (low-poly) | Two meshes: nodes `glasses` (the frame) and `glasses_lens` (both lenses), extras `wear` the part's id, `slot` `face`, `label`, `depthBias`; skinned to `head` only. Two materials of the same names share one picture, `glasses`. The lenses are `alphaMode: BLEND`, and so is the frame in clear plastic: `baseColorFactor`'s alpha is how much they cover, `extras.clear` the numbers engine3d draws them with (`kind`, `tint`, `cover`, `edge`, `shine`, see "See-through parts" above). Draw the lenses after the head and the hair. To take glasses off hide both nodes: nothing under them is changed. Shades pushed up on the head (`low_glasses_pushed_up`) are placed on the hair or hat they are exported with. In `extras.clothes` they are `face` |
+| Hair, hats (low-poly) | All but the first three hairs (`low_hair_beanie`, `low_hair_ponytail`, `low_hair_shag`: part of the figure's own mesh) are a mesh of their own, and so is every hat: nodes `hair` and `hat` (extras `wear` the part's id, `slot` `hair` or `head`, `label`, `depthBias`), each on its own material and picture of the same name. Hair whose ends are cut into points has them in its picture's alpha, on or off (`alphaMode: MASK`). They are skinned to the same skeleton: the crown to `head`, long hair further down to `neck`, `chest` and `spine`, so no move needs anything more. No cloth bones. Hair in the file is already pressed flat under the hat it is worn with; hide `hat` and that flat hair is what shows, Ear defenders (`low_hat_ear_defenders`) are a `hat` too: two cups over the ears and an arch, the hair pressed in under those only; so for a character who takes a hat off export one with and one without (same skeleton, same moves) and swap the `hair` mesh. `extras.clothes` lists both |
+| Glasses (low-poly) | Two meshes: nodes `glasses` (the frame) and `glasses_lens` (both lenses), extras `wear` the part's id, `slot` `face`, `label`, `depthBias`; skinned to `head` only. Two materials of the same names share one picture, `glasses`. The lenses are `alphaMode: BLEND`, and so is the frame in clear plastic: `baseColorFactor`'s alpha is how much they cover, `extras.clear` the numbers engine3d draws them with (`kind`, `tint`, `cover`, `edge`, `shine`, see "See-through parts" above). Draw the lenses after the head and the hair. To take glasses off hide both nodes: nothing under them is changed. Shooting glasses (`low_glasses_shooting`) are made the same way. Shades pushed up on the head (`low_glasses_pushed_up`) are placed on the hair or hat they are exported with. In `extras.clothes` they are `face` |
 | Jewellery (low-poly) | A mesh for each place, nodes `necklace`, `earrings` and `bracelets` (extras `wear` the part's id, `slot` `neck`, `ears` or `wrists`, `label`, `depthBias`), all on one material and picture, `gear` (`alphaMode: MASK`, drawn from both sides: links, beads and crosses are cut out of it). Skinned to the same skeleton: a chain goes with the cloth or skin it lies on, earrings with `head`, bracelets with the forearms. No cloth bones. Hide a node to take that piece off; nothing under it is changed. A necklace is laid on the top it is exported with, so export again for another top. Under a loose long sleeve (a hoodie, a jacket) what is on the wrists is not in the file: its entry in `extras.clothes` has `covered: true`. The first necklace and wrist pieces (`low_neck_two_chains`, `low_wrist_band`, `low_wrist_watch_beads`) are part of the figure's own mesh |
 | Belts and hip chains (low-poly) | One mesh, node `belt` (extras `wear` the part's id, `slot` `waist`, `label`, `depthBias`), on the jewellery's material and picture `gear`. Skinned to the same skeleton: belts to the hips, a hanging chain to whatever hips and leg it lies on, so it follows every move with no bones of its own. Laid on the trousers or skirt it is exported with, so export again for others. Hide the node to take it off (the trousers then have no belt: one drawn on them is left out while a belt is worn). A long top hides a belt and only the chains that hang below it are in the mesh; when nothing of it can be seen (a belt under a long top, a hanging chain with a skirt) there is no node and its entry in `extras.clothes` has `covered: true` |
 | Tied shirts and bum bags (low-poly) | The same node `belt` as a belt (one thing is worn at the waist at a time), ids `low_waist_flannel`, `low_waist_checked_shirt` and `low_waist_bum_bag`, on the picture `gear`. The bag and its strap go with `hips` alone. A tied shirt goes with the hips at its top and more and more with the thighs further down, so it follows walking, running and kneeling with no cloth bones. Both are laid over whatever is worn (long tops and skirts too), so export again for other clothes; they are never `covered`. A fanning skirt comes through a tied shirt while it spins |
@@ -4853,7 +4853,7 @@ Things a game needs one or two models of, not a maker of their own
 cures (family `cure`), repairs and supplies (family `supply`), key items (family `keyitem`), scrap to collect or sell (family `scrap`), what monsters leave behind
 (family `drop`), materials and valuables to craft with or sell (family
 `material`), things to equip that are not clothes or weapons (family
-`trinket`). Each kind is one model with its colourways and a
+`trinket`), ammunition for the Weapon Creator's guns (family `ammo`). Each kind is one model with its colourways and a
 wear slider (new to well used); nothing else is chosen. They export like
 the other items: one unlit texture page (the owner's photo tiles: moulded
 plastic, rubber, enamel paint, metal, brass, foil, paper, cardboard, cloth), baked
@@ -4868,7 +4868,7 @@ with `BLEND`), `inside` (what shows through it) and `liquid`.
 
 | Key | What |
 |-----|------|
-| `family` | `cure`, `supply`, `keyitem`, `scrap`, `drop`, `material`, `trinket` |
+| `family` | `cure`, `supply`, `keyitem`, `scrap`, `drop`, `material`, `trinket`, `ammo` |
 | `thing` | the model (below); the file's own `kind` stays `item` |
 | `use` | a hint for the game, never a rule: `heal`, `cure`; `repair`, `fuel`, `oil`, `power`, `ammo`; `key`; `scrap`; `material`; `craft`; `sell`; `equip` |
 | `colourway` | the colourway's id (below) |
@@ -4937,7 +4937,7 @@ these.
 | `cell` | a fat torch battery | 61 mm tall | `copper`, `volt`, `lime`, `pink` | `volts`: 1.5; `plus` |
 | `bulletBox` | a card box of rounds, its tray pulled out a little | 10 x 5 x 3.6 cm | `buff`, `green`, `black`, `blue` | `rounds`: 20 |
 | `shell` | one shotgun shell, standing | 61 mm tall | `red`, `green`, `blue`, `black` | `rounds`: 1; `primer` |
-| `cartridge` | one rifle round, standing | 71 mm tall | `brass`, `tracer` (red tip), `steel`, `silver` | `rounds`: 1; `tip` |
+| `cartridge` | one rifle round, standing | 71 mm tall | `brass`, `tracer` (red tip), `steel`, `silver`, `copper` (green tip, red ring) | `rounds`: 1; `tip` |
 | `ammoBelt` | eleven linked rounds laid in a slow bend | 172 mm long | `brass`, `tracer`, `steel` | `rounds`: 11 |
 | `rocket` | a finned rocket, standing on its fins | 53 cm tall | `olive`, `white`, `grey`, `orange` | `rounds`: 1, `explosive`: true; `tip`, `nozzle` |
 
@@ -5106,6 +5106,48 @@ What it does when equipped is the game's.
 | `dogTags` | two stamped tags with rubber rims on a ball chain | 52 x 87 mm | `steel`, `gold`, `black`, `pink` | 2; `wornOn`: `neck` |
 
 The clear power chip shows its die on a little board (`inside`).
+
+**Ammunition (`ammo`)**
+
+What the Weapon Creator's five guns fire, throw out and are loaded with,
+and what it is kept in. A colourway of a full thing and of its empty one
+(or a shut box and its open one) has the same id, so a game swaps one
+model for the other. These keys are in every one, and in `shell`,
+`cartridge`, `bulletBox` and `ammoBelt` above (`null` keys are left out):
+
+| Key | What |
+|-----|------|
+| `ammo` | what kind: `pistol`, `revolver`, `smg`, `shell`, `rifle`, `cell`; `bullet`, `buckshot` (bare); `mixed` |
+| `fits` | the guns it loads, by the Weapon Creator's ids: `pistol`, `revolver`, `smallMachineGun`, `pumpShotgun`, `sciFiRifle` |
+| `rounds` | how many it holds as named (12 in a pistol magazine, 30, 6, 24 shots in a cell): a suggestion |
+| `state` | `live`, `spent`; `full`, `empty`; `shut`, `open` |
+| `swap` | the `thing` it turns into: a round and its spent case, full and empty, shut and open |
+| `leaves` | the `thing` thrown out for each shot |
+| `bullet` | the `thing` that flies: `leadBullet`, `buckshot` |
+
+| `thing` | What | Size, mm | Colourways (`colourway`) | Its own keys and points |
+|---------|------|----------|--------------------------|--------------------------|
+| `pistolRound` | round-nosed, standing | 31 tall | `brass`, `lead`, `silver`, `greenTip`, `redTip` | `tip`, `primer` |
+| `revolverRound` | rimmed, a flat nose with a shoulder, standing | 39 tall | the same | the same |
+| `smgRound` | necked and pointed, standing | 41 tall | the same | the same |
+| `pistolCasing`, `revolverCasing`, `smgCasing`, `rifleCasing` | the spent case on its side, hollow, struck, its mouth to +X | 21, 29, 29, 51 long | `brass`, `silver`, `copper`, `black` | `mouth`, `primer` |
+| `shotgunHull` | a spent shell on its side, its crimp open | 66 long | `red`, `green`, `blue`, `black` | `mouth`, `primer` |
+| `leadBullet` | one bare bullet on its side | 17 long | `lead`, `copper`, `silver` | `tip` |
+| `buckshot` | nine loose balls | 8 each | `lead`, `copper`, `silver` | `pieces` |
+| `pistolMagazine`, `pistolMagazineEmpty` | on its side, foot to -X; windows show brass, or dark | 122 x 48 | `steel`, `gold`, `black`, `grape` | `mouth`, `foot` |
+| `smgMagazine`, `smgMagazineEmpty` | the curved one, on its side | 133 x 87 | the same | the same |
+| `energyCell`, `energyCellSpent` | the sci-fi rifle's cell, contacts up | 50 x 67 x 36 | `teal`, `lime`, `pink`, `amber` | `glows`, `glowColour`; `mouth` |
+| `speedLoader`, `speedLoaderEmpty` | six revolver rounds on a disc with a knob | 56 across | `black`, `green`, `red` | `knob`, `tips` |
+| `shellHolder` | six shotgun shells in loops | 169 x 64 | `red`, `green`, `blue`, `black` | |
+| `roundBox`, `roundBoxOpen` | a card box of 40 pistol rounds; open, two are gone | 115 x 74 x 36 | `white`, `halves`, `navy`, `orange`, `sky` | |
+| `shellBox`, `shellBoxOpen` | a card box of 25 shells; open, two are gone | 124 x 124 x 66 | `halves`, `white`, `violet`, `pink`, `red` | |
+| `ammoTin`, `ammoTinOpen` | a steel case with a folding handle; open, rifle rounds | 289 x 150 x 211 | `olive`, `sand`, `orange`, `blue` | `handle` (shut), `catch` |
+| `ammoCase`, `ammoCaseOpen` | a moulded plastic case; open, loose pistol rounds | 330 x 171 x 219 | `black`, `teal`, `olive`, `purple` | `catch` |
+| `ammoCrate`, `ammoCrateOpen` | a plank crate, rope handles; open, packed with boxes | 568 x 294 x 250 | `pine`, `green`, `red`, `blue` | `handleRight`, `handleLeft` |
+| `brassPile`, `hullPile`, `bulletPile`, `roundPile` | heaps: 22 spent cases, 14 spent shells, 20 bullets, 18 live pistol rounds | 67 to 205 across | `brass`, `mixed`, `black`; `red`, `mixed`, `cool`; `lead`, `mixed`, `copper`; as `pistolRound` | `pieces` |
+
+An open thing stands where its shut one stood, its lid folded back past
+its own footprint.
 
 The slime jelly's shell is clear (`shell`, with `inside`); the slime jar
 and the machine eye have a glass `shell` in every colourway.
@@ -5395,8 +5437,8 @@ More nodes under the root:
 |------|-------|----------|
 | `muzzle` | the end of the barrel: where shots, flashes and tracers start | `role: "muzzle"`, `along` (the same as `aim`) |
 | `eject` | (a gun that throws empty shells) where they come out, on its right side | `role: "eject"`, `along: [-1, 0, 0]` |
-| `grip_second` | (a pump or a flared barrel) where the other hand holds it | `attach: "grip_L"`, `role: "secondHand"` |
-| `trigger`, `hammer`, `slide`, `bolt`, `pump`, `cylinder`, `magazine` | each part that moves, a mesh of its own; the node stands at the point it moves about | `role: "movingPart"` and how it moves, below |
+| `grip_second` | (a pump, a flared barrel or a front handle) where the other hand holds it | `attach: "grip_L"`, `role: "secondHand"` |
+| `trigger`, `hammer`, `slide`, `bolt`, `pump`, `cylinder`, `barrels`, `magazine` | each part that moves, a mesh of its own; the node stands at the point it moves about | `role: "movingPart"` and how it moves, below |
 
 `extras.gun`:
 
@@ -5405,17 +5447,145 @@ More nodes under the root:
 | `aim` | which way it shoots |
 | `hand` | the hand shape that holds it (`trigger`) |
 | `secondHand` | whether there is a `grip_second` |
-| `parts` | the parts that move, by node name: `{move: "turn", axis, degrees}` (about the node's own point, to the right about `axis`, as glTF's rotations are) or `{move: "slide", axis, metres}`. It goes that far and back; with `round: true` (a revolver's cylinder) it goes on by that much each shot and never back. `magazine`: that far out to take it off (hide it then) |
+| `bodies` | which bodies it is made for, a marker and never a lock: `{realistic: "green", anime: "red"}` ("Fit markers: Gear") |
+| `parts` | the parts that move, by node name: `{move: "turn", axis, degrees}` (about the node's own point, to the right about `axis`, as glTF's rotations are) or `{move: "slide", axis, metres}`. It goes that far and back; with `round: true` (a revolver's cylinder, spinning barrels) it goes on by that much each shot and never back. `magazine`: that far out to take it off (hide it then); a side drum comes off to the gun's left |
 | `effects` | effects of the library (`vfx_kit`, "Effects") that suit this barrel: `muzzle`, `tracer` and `shells`, each a list of names, the best first. The game picks. No `shells` key: it throws none, and there is no `eject` node |
+| `shot` | one shot from start to end, to be played as it stands: below |
+
+A **silencer**'s flash is only `gun_mist`. **Spinning barrels** fire for as
+long as the trigger is held (not on a revolver or an energy gun)
+and turn on by one each shot; `muzzle` is at the top barrel.
+
+**`extras.gun.shot`.** Worked out from the parts the gun is built of, so a
+mix of parts has its own. Times are seconds from the moment it goes off
+(negative: before it); directions are in the gun's own axes. All of it is a
+start: how often it fires, how far it kicks and what it does are the game's.
+
+| Key | What |
+|-----|------|
+| `ammo`, `round` | what it fires: the `ammo` kind of the Item Creator's ammunition ("Ammunition"), and the id of one round (`pistolRound`, `shell`, `energyCell` ...). Everything with this `ammo` is for it |
+| `every`, `auto`, `pellets` | the least seconds between two shots; whether it goes on while the trigger is held; how many leave it at once |
+| `flash` | `pick`: flashes to choose from, another each shot (turn every second one over too); `behind`: the one for a first-person view (drawn behind the gun, see "First person"); `light`: the glow on the ground; `scale`: how big to draw them beside their `billboardMetres` |
+| `smoke` | `shot` (a puff at each shot), `hot` (a loop, off a barrel that has fired a lot), `ring`, `silenced` (in place of the flash). Not on an energy gun |
+| `tracer` | `shot`: its flight as one picture, muzzle to target; `fly`: a loop for a game that moves the round itself; `thickness`: how much of its height to draw it at (its length stays), so a bullet's streak is no thicker than the barrel |
+| `hits` | the hit for what was struck: `metal`, `earth`, `flesh`, `shield`, or `miss` |
+| `special` | `electric`, `fire` and `poison` rounds: each a `flash`, `shot`, `fly` and `hit` to use in place of the plain ones (at their own size). Any gun can fire them |
+| `parts` | for each part that moves in a shot, `[time, how far]` pairs, 0 at rest to 1 all of its move in `parts` above, straight lines between. A `round` part (the cylinder) keeps what it has turned. An `auto` gun's trigger is held for as long as it fires |
+| `casing` | the empty case: `item` (its model, an Item Creator id), `when`: `shot` (`at` seconds after it, from `eject`) or `reload` (a revolver keeps its cases until it is opened), `velocity` in metres a second, `turnsPerSecond`, `gravity`, `bounce` (the speed it keeps) and `bounces`. No `casing`: it throws none. Use this **or** the `shells` effect, not both |
+| `recoil` | the muzzle climbs `climbDegrees` and the gun comes back `backMetres`, by `up` seconds; over by `settle` |
+
+`apps/character_creator/tool/gun_fire_gif_test.dart` plays every gun from
+its file alone this way: a plain example of reading it.
 
 The parts at rest are where the Creator draws them; a game that moves
-nothing gets the whole gun. No moves for aiming, shooting or reloading are
-in the character files yet.
+nothing gets the whole gun. A character holding a gun brings the moves to
+hold, fire and reload it ("Gun moves", below). `extras.gun.reload` says
+how it is loaded: `kind` (`magazine`, `cylinder` or `shells`), `node` (its
+own part that comes off or swings out), `item` and `spent` (the Item
+Creator models that go in and drop out, where it takes one) and `rack` (the
+part drawn back to load the first round).
 
 Checked by `packages/character_kit/test/gun_export_test.dart` (every file
 read back: the points, the parts and how they move, the same triangles as
 the Creator shows) and `apps/character_creator/test/gun_effects_test.dart`
-(the effects exist, the icon and the hand).
+(every effect, round and case named is there, for every mix of parts; the
+icon and the hand).
+
+### Gun moves
+
+A character exported **with a gun in the right hand** carries these clips
+in the same `.glb` as its others
+(`apps/character_creator/lib/src/moves/moves_gun.dart`, group `gun`, scene
+`battle`). A character without a gun has none of them. The guns are
+made for the realistic bodies. An anime character given one gets it and
+its clips all the same, with a red fit marker, `fitMarkers.gear` ("Fit
+markers: Gear").
+
+| Clip | Seconds | What |
+|------|---------|------|
+| `gunReady` | 2.4, loop | standing with it, not aiming: a short gun low before the hips, a long one across the chest, muzzle up |
+| `gunAim` | 2.4, loop | aiming straight ahead: a short gun out before the eyes in both hands, a long one with a stock at the shoulder by the cheek, a long one without a stock level before the chest |
+| `gunFire` | 0.8 | one shot, the kick and back to the aim; the left hand works a pump |
+| `gunFireHold` | 0.4, loop | four shots, 0.1 s apart (only a gun that goes on while the trigger is held) |
+| `gunEmpty` | 1.1 | the trigger pulled on an empty gun: a click, a look at the gun, back to the aim |
+| `gunReload` | 2.2 | a gun with a magazine or a cell: the old one drops, the left hand brings a new one from the belt and pushes it home, then draws the slide or bolt back (a gun that has one) |
+| `gunReloadCylinder` | 2.5 | a revolver: the cylinder swings out, muzzle up and the cases fall, a speed loader goes in and drops away, the cylinder is shut |
+| `gunReloadStart` | 0.5 | a gun loaded one round at a time: down from the aim, the left hand under it |
+| `gunReloadShell` | 0.76, loop | one round from the belt into the gun: play it once a round |
+| `gunReloadEnd` | 0.9 | the pump worked, back to the aim |
+
+A character has the reload its own gun is loaded by (`gunReload`, or
+`gunReloadCylinder`, or the last three in that order, the middle one as
+often as the game wants rounds in).
+
+`gunAim`, `gunFire`, `gunFireHold` and `gunEmpty` all start and end in the
+one aim, so they follow each other without a blend; blend from and to
+`gunReady`. To aim up, down or aside, turn the `chest` (or the whole
+figure) on top of the clip. A game may cut into `gunFire` with the next
+shot once the gun's `every` is over.
+
+The clips are made for the very body and gun exported: the right hand
+turned so the gun's `aim` is straight ahead and it stands upright, the left
+on its `grip_second`, or round the right fist on a gun without one. The
+kick is the gun's own (`shot.recoil`). Another gun put in the hand by the
+game: export the character once with each kind (a short one, a long one)
+and use the clips that go with it.
+
+Each clip's `hands` are `{L: "fist", R: "trigger"}`: show those hands
+("Hands"). Its `extras.gun`:
+
+| Key | What |
+|-----|------|
+| `tool` | `muzzle`: the node on the gun's own `.glb` (on `grip_R`) the shot leaves from |
+| `hands` | 2, or 1 when the left hand or arm carries something of its own |
+| `aims` | false for `gunReady` and the reloads |
+| `muzzleAt` | where the muzzle is at the clip's start, metres from the root |
+| `shots`, `every` | when each shot goes off; `gunFireHold`'s time between two |
+| `parts` | how the gun's own moving parts go in this clip, `[time, 0 to 1]` by node name, as `extras.gun.shot.parts` in the gun's file but in the clip's time: set the gun's nodes by them |
+| `things` | a reload's loose pieces (below) |
+| `fits`, `why` | a marker, never a lock: `armShort`, `secondHandOff` (a hand is over 2 cm from its place), `aimOff` (over 3 degrees off), `leftHandFull` |
+
+Its `events`, as other clips' (`t` seconds):
+
+| `event` | When | More |
+|---------|------|------|
+| `shot` | a shot goes off: play the gun's `shot.flash`, `smoke` and `tracer` | `at: "muzzle"` |
+| `casing` | the empty case comes out: throw the gun's `shot.casing` | `at: "eject"` |
+| `click` | the trigger of an empty gun | |
+| `magazineOut` | the old magazine or cell is free: let it fall | `drop` |
+| `open`, `casesOut` | a revolver opened; its empty cases fall | `drop`, `count` |
+| `take` | the left hand has the new one at the belt | |
+| `magazineIn`, `roundsIn`, `roundIn` | it is home: give the game's rounds here | |
+| `loaderOut` | the empty speed loader falls | `drop` |
+| `rack`, `shut` | the slide, bolt or pump goes home; the cylinder is shut | |
+| `ready` | it can fire again: a game may cut to `gunFire` from here | |
+
+**The loose pieces of a reload.** `extras.gun.things` is a list, each
+`{node or item, show, keys}`: `node` is a part of the gun's own `.glb` (its
+magazine, its cylinder), `item` an Item Creator model to load and hang on
+the gun beside its `grip` node (under the gun, so it takes the same
+`gearScale`). Set its place in the **gun's own axes** (the gun file's root)
+from `keys`, `[time, x, y, z, qx, qy, qz, qw]` (metres, straight between
+keys; one key: it stays there), and show it only within `show`
+(`[[from, to]]`). While the left hand carries it the keys go with the hand,
+so a game does not hang it on the hand itself. A `node` named in a reload is
+back where the gun's file has it when the clip is over. `drop` in a cue names
+the piece that falls there (a `node` or an `item`): put a copy where it is
+and let the game's own gravity have it, or leave it out.
+
+The left hand opens and closes on its way: the clip's `handChanges`
+("Hands").
+
+An anime character's file also lists the clips in **`clipSet.gun`**:
+`{ready, aim, fire, fireHold, empty, reload}` (`reload` a list, in the
+order they are played); a realistic one's clips are found by
+name.
+
+`apps/character_creator/tool/gun_moves_sheet_test.dart` plays them from the
+two files alone, with the flash, smoke and cases (`GIF=true`;
+`MOVES=gunReload`: only the reloads). Checked by
+`apps/character_creator/test/gun_moves_test.dart`: every gun on the
+realistic man and woman, read back.
 
 ## Paintbrush: `<name>.glb`, `extras.brush`
 
@@ -5467,6 +5637,50 @@ and its file extras have **`brush`**: what it paints with.
 Sizes are for Juno; on another character the brush is scaled by the
 attach node's `gearScale`, as a sword is, and every length above with
 it.
+
+### First person
+
+A realistic character exported **with a gun in the right hand** gets one
+more file beside its own, `<name> - first person.glb`: what a game seen
+through its eyes draws (`lib/src/first_person.dart`; other tools:
+`realisticFirstPersonJob` in `exports_api.dart`). About 1 MB.
+
+- **The arms are the character's own**: its skin, sleeves, gloves and
+  bracelets, both hands with their shapes, on the same skeleton (same
+  joint names, `grip_R`, `grip_L`). No head, body or legs. Put the gun's
+  own file (`<name> - carried rightHand.glb`) on `grip_R` at its
+  `gearScale`, as on the whole character.
+- **The camera** is the node `eye`, between the eyes: a glTF camera
+  looking the way the character faces. It never moves in any clip. Put the
+  game's camera there, or hang the file on the game's camera with `eye` on
+  it. `extras.eye` = `{node, at, fovDegrees, near}`. The clips are posed
+  for 60 degrees up and down; a game may use another.
+- `extras.kind` is `firstPerson`; `extras.design` is the whole character.
+
+The clips (group `firstPerson`) are listed by what they are for in
+`extras.clipSet.firstPerson`:
+
+| Key | Clip | What |
+|-----|------|------|
+| `idle` | `fpIdle` | loop; the gun low on the right |
+| `aim` | `fpAim` | loop; the sights in the middle of the view |
+| `fire`, `aimFire` | `fpFire`, `fpAimFire` | one shot from either, and back to it |
+| `fireHold`, `aimFireHold` | `fpFireHold`, `fpAimFireHold` | loops; only a gun that goes on while the trigger is held |
+| `empty` | `fpEmpty` | a click, a look at the gun |
+| `reload` | a list, played in order | `[fpReload]`, `[fpReloadCylinder]`, or `[fpReloadStart, fpReloadShell, fpReloadEnd]` (the middle one once a round) |
+
+They last as long as the same moves in "Gun moves" and carry the same
+`events`, `hands`, `handChanges` and `extras.gun` (`shots`, `parts`,
+`things`...). `fpFire`, `fpEmpty` and the reloads start and end in `fpIdle`,
+`fpAimFire` in `fpAim`; blend between the two to raise the gun. Play the
+gun's flash seen from behind (`shot.flash`'s `behind`) at `muzzle`, stood in
+the world facing the camera and depth-tested like any other thing: the gun
+and the hands are nearer the eye than the muzzle, so they must hide the
+middle of it. Drawn over the finished picture it looks as if it came out of
+the back of the gun. The smoke the same. Turn the
+whole file with the camera to look about; walking sway is the game's.
+
+Checked by `test/first_person_test.dart`.
 
 ### Paintbrush moves
 
@@ -6299,6 +6513,36 @@ stripes across -z, a cover like a rug; `wkBayPlate` is a blank plate
 (no number: a game writes its own); `wkFuelPump` is a light with a
 glowing dial (no figures on it); `wkJack`, `wkHoist`, `wkClinicBed`
 (head at -z), `wkMedCabinet` and `wkCurtain` are scenery.
+
+Shooting range pieces (`range_props.dart`, group `Shooting range`;
+checked by `packages/room_kit/test/range_props_test.dart`, drawn by
+`tool/range_sheet_test.dart`):
+
+- Paper targets `rgRings`, `rgFigure` (on a stand, the paper's middle at
+  height 1.35) and `rgRail` (hung from the ceiling): look 0 is clean, look
+  1 `Shot` adds the holes, `<id>_look_1`. There is no `<id>_look_0`: a
+  look with no node of its own adds nothing. A game that puts its own
+  holes on keeps look 0.
+- `rgRail` is 2 m of rail along z. Its part `carrier` holds the paper and
+  slides by `slide` / `runs` (metres, from the +z end to the -z end); over
+  plain lengths `rgRailPlain` set end to end a game slides it on.
+- `rgPlates`: parts `plate1`-`plate5` (`falls: true`), each turned
+  `openAngle` about `axis` at its `pivot` when hit; when, and when it
+  stands up again, is the game's.
+- `rgCase` is a container with a `lid`. Its empty node `<id>_gun` is where
+  a gun's middle goes, `aim` the way the muzzle points and `top` the way
+  the gun's top faces, in the case's space. It holds each of the Weapon
+  Creator's guns at the size of its file (0.80 x 0.35 m inside).
+- `rgRack`: `<id>_gun1`-`<id>_gun5`, the same, but the place is the
+  butt's (`rests: butt`), the muzzle up.
+- `rgBench` is a surface (0.92; the targets at -z); `rgRest`, `rgKit`,
+  `rgCase`, `rgEars` and `rgGlasses` lie on it. `rgDivider` is 2 m of wall
+  between lanes along z; `rgBucket` is scenery.
+- `rgSign` (wall) has pictures only: ear defenders, look 1 glasses, look 2
+  `Blank` for a game's own.
+
+The ear defenders and glasses to wear are the non-anime figure's
+`low_hat_ear_defenders` and `low_glasses_shooting`.
 
 ### Ready-made rooms from the JRPG pictures
 
@@ -8924,6 +9168,16 @@ right knee is 16 mm into the steering wheel"). Cut-off: a clip up to
 10 mm (`cutoffs.yellowClipMm`) is yellow, deeper is red; every conflict
 gives its mm, so a game can draw its own line.
 
+### Gear: `fitMarkers.gear`
+
+In an anime character's .glb when it carries something not made for an
+anime body: now, a gun. Nothing is refused: the gun, its attach point and
+its clips are all there. The usual block, `marker` `red`, one conflict an
+item: `code` `gunNotForAnimeBody`, `part` (`hand R`), `into` (the weapon's
+type id) and `says`. No block: everything carried suits the body. A game
+that hands guns out itself reads the gun's own file: `extras.gun.bodies`.
+Checked by `apps/character_creator/test/gun_moves_test.dart`.
+
 ### Racing (driving): `fitMarkers.racing`
 
 Which character sizes look right in which cars. Only what a player sees
@@ -10064,6 +10318,46 @@ fog); the embers in the ash keep their glow. Files and frame sizes as
 the hits above, 96 pixels for the 2 m. Tests as Hits above; review
 sheet: `dart run tool/shooting_sheet.dart <dir>
 rain_heavy,blizzard,ash_fall,fog_drift`.
+
+### Guns
+
+What a gun held by a character needs besides **Shooting**, whose flashes
+have their casing and their smoke drawn in. These are the pieces apart, so
+that a game can throw the casing's own model (Items, Ammunition) and never
+show the same flash twice running. The Effects screen's **Guns** group;
+the same files as every other effect.
+
+| effect | what | anchor and placing |
+|---|---|---|
+| `gun_flash_ball`, `gun_flash_tongue`, `gun_flash_jets`, `gun_flash_split`, `gun_flash_hook`, `gun_flash_star` | six torn flashes seen from the side, only the flash: a ball, a tongue, a tongue with a jet out of each side, split in two, a tongue with a jet under it, a ragged star | pivot on the muzzle (`hand`), `aimDegrees` 0. Pick one at random each shot, not the last one again; mirror it top to bottom for six more; scale it for the gun |
+| `gun_flash_wide` | a shotgun's: broad, torn, many sparks | as those |
+| `gun_flash_behind` | petals round the muzzle, as the shooter sees it: for first person, or a gun pointing straight away or straight at the camera | pivot on the muzzle, facing the camera, not aimed: turn it any way about the muzzle, a new way each shot |
+| `gun_smoke_puff` | one shot's smoke: blown forward, slows, hangs, climbs | the muzzle, `aimDegrees` 0; start it with the flash |
+| `gun_smoke_thread` | **loop**: a thread of smoke curling up off a hot barrel | the muzzle, always upright; for a second or two after the last shot |
+| `gun_smoke_ring` | a smoke ring out of the muzzle, opening | the muzzle, `aimDegrees` 0; now and then, after a big shot |
+| `gun_mist` | a silencer's: no flash, a thin mist and an ember | the muzzle, `aimDegrees` 0, in place of flash and smoke |
+| `gun_ground_light` | the flash's light on the ground (`additive`, `flat`) | laid flat on the ground under the muzzle; start it with the flash |
+
+A flash lasts a sixth of a second (5 frames at 30 a second) and is at its
+biggest in its first frame. The flashes and the light can be recoloured
+(`homeTint`: a blue flash is blue all through, palest in its heart).
+Review sheet: `dart run tool/shooting_sheet.dart <dir>
+gun_flash,gun_smoke,gun_mist,gun_ground`.
+
+**Special rounds**, for a science fiction gun: `electric`, `fire` and
+`poison`, each a set of four.
+
+| effect | what | anchor and placing |
+|---|---|---|
+| `gun_electric_flash`, `gun_fire_flash`, `gun_poison_flash` | two crossed bars, a ring and arcs; flames that curl up; needles of slime and a green breath | the muzzle, `aimDegrees` 0, in place of a `gun_flash_*` |
+| `gun_electric_shot`, `gun_fire_shot`, `gun_poison_shot` | the round flying to its target: a ball between two bars, a burning ball, a dripping blob; each leaves its trail | as `tracer_shot` (Shooting): `reachMetres` 2.5, `travelSeconds` 0.18, then the hit |
+| `gun_electric_fly`, `gun_fire_fly`, `gun_poison_fly` | **loops** of the same three for a game that moves the round itself | pivot on the round, `aimDegrees` 0 |
+| `gun_electric_hit`, `gun_fire_hit`, `gun_poison_hit` | a burst, then what the round does: arcs crawling, flames licking up into smoke, a cloud that bubbles | where it struck (`chest`) |
+
+What a round does to what it hits is the game's; the status effects
+(`status_*`) can go on from the hit. All can be recoloured (an electric
+round in violet, a fire round in blue). Review sheet: `dart run
+tool/shooting_sheet.dart <dir> gun_electric,gun_fire,gun_poison`.
 
 ### Voxel effects: `<name>.voxel.glb` + `<name>.vox` + `<name>.voxel.json`
 

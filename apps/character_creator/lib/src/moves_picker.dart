@@ -15,6 +15,7 @@ import 'controller.dart';
 import 'graphics_safety.dart';
 import 'moves/gear_moves.dart';
 import 'moves/moves.dart';
+import 'moves/moves_gun.dart' show gunHolds, gunPlays;
 import 'moves/moves_brush.dart' show brushMoveIds, brushPaint, brushPlays;
 import 'moves/moves_energy.dart' show energyUse;
 import 'moves/moves_everyday.dart' show everydayGroups, everydayIds;
@@ -192,6 +193,7 @@ List<(String, List<Move>)> get moveGroups {
     ...vapeTiming.keys,
     // (their own groups, below)
     ...brushMoveIds,
+    ...gunHolds.keys,
     ...energyUse.keys,
   };
   List<String> ids(Iterable<Move> list) => [for (final m in list) m.id];
@@ -309,6 +311,8 @@ List<(String, List<Move>)> get moveGroups {
     // A paintbrush's strokes, dabs and swings (moves_brush.dart): offered
     // with a brush held, those for its size.
     ('Paintbrush', these(brushMoveIds)),
+    // Holding, aiming and firing a gun (moves_gun.dart): with one held.
+    ('Gun', these(gunHolds.keys)),
     // The energy attacks' poses (moves_energy.dart): charging, firing,
     // holding and the recoil with both hands, and one clip each off a
     // palm, the finger tips, the chest and the mouth.
@@ -386,12 +390,15 @@ List<PageRow> movesRows({
   CreatorController? controller,
   BrushSize? brush,
   bool stick = false,
+  GunInfo? gun,
 }) => [
   for (final (name, all) in moveGroups)
     if ([
           for (final m in all)
             if (stickMoveIds.contains(m.id)
                 ? stick
+                : gunHolds.containsKey(m.id)
+                ? gunPlays(m.id, gun)
                 : brushPaint.containsKey(m.id)
                 ? brushPlays(m.id, brush)
                 : gearSafe(m.id, loadout) || gearSafe(m.id, Loadout.unarmed))
