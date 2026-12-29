@@ -9091,6 +9091,14 @@ pieces.glb                   the loose pieces fences and closed roads throw
   value. An area set to no time of day has no such files.
 - The game chooses: the tile size is the exporter's `tileSize` (96 m
   unless told), which times it loads, when it loads a tile.
+- **Load a tile with all 8 tiles round it, the corner ones too.** A
+  building that stands on a line is whole in one tile, and the ground under
+  it is left out in every tile it stands on. So a tile shown without the one
+  that has the building shows a hole there, and at a crossing of two lines
+  the building can be the diagonal tile's. For any size of tile, exactly:
+  a tile's `box` in the map file takes in all that sticks out of it, so to
+  show a piece of ground whole, load every tile whose `box` touches it, not
+  only those whose square does. Take a tile away by the same rule.
 
 Write one from a design (from `packages/room_kit`):
 
