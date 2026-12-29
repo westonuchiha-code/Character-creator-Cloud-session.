@@ -9,6 +9,7 @@ enum LowSkirtSewn {
   band, // a waistband
   hemStripes, // two stripes round the hem
   snaps, // a row of press studs down the front, off the middle
+  buttons, // a row of buttons all down the middle of the front
   topstitch, // sewn lines in the second colour: seams, hem, waistband
   belt, // a leather belt, eyelets, a heart for a buckle
   chains, // two chains of stars from the belt round to the side
@@ -321,6 +322,10 @@ extension _SkirtPaint on _Ps2Painter {
       sewnIn = math.max(sewnIn, rBell(d - 0.005, 0.0015));
       sewnIn = math.max(sewnIn, rBell(d - deep + 0.016, 0.0017));
     }
+    if (has(LowSkirtSewn.buttons)) {
+      l -= 0.26 * rBell(x.abs() - 0.016 * s, 0.002);
+      sewnIn = math.max(sewnIn, 0.7 * rBell(x.abs() - 0.0215 * s, 0.0016));
+    }
     if (has(LowSkirtSewn.snaps)) {
       // The front's edge laid over, a line sewn beside it.
       l -= 0.3 * rBell(x - snapX - 0.014, 0.0022);
@@ -383,6 +388,10 @@ extension _SkirtPaint on _Ps2Painter {
     if (has(LowSkirtSewn.topstitch)) {
       final gap = (x + d) * 150 % 1.0 < 0.72 ? 1.0 : 0.45;
       c = _mix(c, _mul(_second, lit.clamp(0.5, 1.05)), 0.8 * sewnIn * gap);
+    }
+    if (has(LowSkirtSewn.buttons)) {
+      final step = 0.074 * s, y = (d / step) % 1.0 - 0.5;
+      c = _stud(c, x, y * step, 0.0076);
     }
     if (has(LowSkirtSewn.snaps)) {
       for (var y = 0.016; y < deep - 0.02; y += 0.043) {

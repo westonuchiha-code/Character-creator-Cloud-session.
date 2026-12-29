@@ -19,6 +19,29 @@ Map<String, Object?> _json(Uint8List glb) {
 String _hex(int c) =>
     '#${(c & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase()}';
 
+// The picture on the figure's own mesh in the file.
+img.Image _bodyPicture(Uint8List glb) {
+  final j = _json(glb);
+  final n = ByteData.sublistView(glb).getUint32(12, Endian.little);
+  final bin = Uint8List.sublistView(glb, 28 + n);
+  Map at(String list, Object? i) => (j[list]! as List)[i! as int] as Map;
+  final mesh = (j['meshes']! as List).cast<Map>().firstWhere(
+    (m) => m['name'] == 'body',
+  );
+  final material = at(
+    'materials',
+    ((mesh['primitives'] as List).first as Map)['material'],
+  );
+  final map =
+      (material['pbrMetallicRoughness'] as Map)['baseColorTexture'] as Map;
+  final image = at('images', at('textures', map['index'])['source']);
+  final view = at('bufferViews', image['bufferView']);
+  final from = (view['byteOffset'] ?? 0) as int;
+  return img.decodeImage(
+    Uint8List.sublistView(bin, from, from + (view['byteLength'] as int)),
+  )!;
+}
+
 void main() {
   test('the two creators share slots and registry, never the clothes', () {
     for (final slot in PartSlot.values) {
@@ -428,6 +451,125 @@ void main() {
             if (change < 10) cloth++;
           }
           expect(cloth, greaterThan(0), reason: '${sex.name} ${p.id} $deg');
+        }
+      }
+    }
+  });
+
+  test('gloves: on both hands and the wrists, under a sleeve, in the file', () {
+    for (final sex in RealisticSex.values) {
+      for (final top in ['low_tee_star', 'low_jacket_denim']) {
+        for (final on in [true, false]) {
+          final d = RealisticDesign(
+            sex: sex,
+            outfit: ROutfit.of(sex),
+            clothes: {
+              'top': top,
+              'wrists': on ? 'low_gloves_leather' : LowWear.bare,
+            },
+            colors: const {
+              ColorChannel.wrist: 0xFF10E010,
+              ColorChannel.wrist2: 0xFF10E010,
+            },
+          );
+          final low = RealisticBody.build(d).ps2!;
+          final glb = exportRealisticBody(d, faces: false, picture: 256).glb;
+          final picture = _bodyPicture(glb), k = picture.width / 512;
+          for (final s in low.sheets) {
+            if (!const {'palm', 'fingers', 'thumb', 'hand'}.contains(s.name)) {
+              continue;
+            }
+            var green = 0, all = 0;
+            for (var i = 1; i < 8; i++) {
+              for (var j = 1; j < 8; j++) {
+                final p = picture.getPixel(
+                  ((s.rect.x + s.rect.w * i / 8) * k).floor(),
+                  ((s.rect.y + s.rect.h * j / 8) * k).floor(),
+                );
+                all++;
+                if (p.g > p.r + 20) green++;
+              }
+            }
+            expect(
+              green / all,
+              on ? greaterThan(0.7) : 0,
+              reason: '${sex.name} $top ${s.name}',
+            );
+          }
+          if (on) {
+            final got = realisticGlbDesign(glb)!;
+            expect(got.clothes['wrists'], 'low_gloves_leather');
+          }
+        }
+      }
+    }
+  });
+
+  test('dungarees and a dress: over every top they can be, in the file', () {
+    for (final (sex, worn) in [
+      for (final sex in RealisticSex.values)
+        for (final id in ['low_dungarees', 'low_dress_denim']) (sex, id),
+    ]) {
+      for (final id in [
+        'none',
+        for (final p in lowParts)
+          if (p.slot == PartSlot.top) p.id,
+      ]) {
+        // Whether the middle of the chest and of the back is the dungarees'
+        // cloth: red there, over a green top. (Whole size where a jacket
+        // is open only a pixel or two there.)
+        final d = RealisticDesign(
+          sex: sex,
+          outfit: ROutfit.of(sex),
+          clothes: {'top': id, 'bottom': worn},
+          colors: const {
+            ColorChannel.top: 0xFF00FF00,
+            ColorChannel.accent: 0xFF00FF00,
+            ColorChannel.trim: 0xFF00FF00,
+            ColorChannel.under: 0xFF00FF00,
+            ColorChannel.outer: 0xFF00FF00,
+            ColorChannel.bottom: 0xFFE01010,
+            ColorChannel.bottomTrim: 0xFFE01010,
+            ColorChannel.bottomMetal: 0xFFE01010,
+          },
+        );
+        final body = RealisticBody.build(d), low = body.ps2!;
+        final t = low.sheets.firstWhere((s) => s.name == 'trunk');
+        final slit = low.top.shape?.open(-0.03) ?? 0;
+        final glb = exportRealisticBody(
+          d,
+          faces: false,
+          picture: slit > 0 && slit < 0.02 ? 512 : 256,
+        ).glb;
+        final picture = _bodyPicture(glb);
+        bool red(double deg, double y) {
+          var r = 0;
+          while (t.rowP[r + 1] > y) {
+            r++;
+          }
+          final f = (t.rowP[r] - y) / (t.rowP[r] - t.rowP[r + 1]);
+          final v = t.vs[r] + f * (t.vs[r + 1] - t.vs[r]);
+          final u = t.us[t.colP.indexOf(deg)], b = t.rect;
+          final k = picture.width / 512;
+          final p = picture.getPixel(
+            ((b.x + b.pad + u * (b.w - 2 * b.pad)) * k).floor(),
+            ((b.y + b.pad + v * (b.h - 2 * b.pad)) * k).floor(),
+          );
+          return p.r > p.g + 40;
+        }
+
+        final top = low.top, open = top.shape?.gap ?? const [];
+        final over = top.shape == null ? top.overHips : open.isNotEmpty;
+        final chest = body.spec.chestY - 0.03, spine = body.spec.spineY;
+        final back = t.colP.firstWhere((d) => d.abs() == 180);
+        final why = '${sex.name} $worn $id';
+        // (Worn over it: only where that is open.)
+        expect(red(back, spine), !over, reason: '$why, back');
+        final seen = !over || (top.shape?.open(-0.03) ?? 0) > 0.003;
+        expect(red(0, chest), seen, reason: '$why, chest');
+        expect(realisticGlbDesign(glb)!.clothes['bottom'], worn);
+        if (!over && top.shape != null) {
+          expect(low.overHips, isFalse, reason: '$why: inside them');
         }
       }
     }

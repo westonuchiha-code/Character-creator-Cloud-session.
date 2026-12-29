@@ -1916,6 +1916,9 @@ Character Creator file:
 | Shoes, socks (low-poly) | Part of the figure's own mesh and picture like the other clothes. A shoe is on the `footL` / `footR` joint and stands at height 0, heels too. A boot's leg and a sock are the leg's own skin let out, so they bend with the knee; under a loose trouser they are not made at all. No `socks` in `extras.clothes`: none worn. `shoes` = `low_shoe_barefoot` is bare feet (no colours). In shoes `shoeShade` is the metal (buckles, studs, eyelets), in socks `sockShade` the stripes or pattern |
 | Mesh | one mesh for the figure, `body` (`extras.bodyZones` = [`body`]), skinned to the 17 joints; the front of the head as a small mesh of its own, `body_face` (the Face row), skinned the same and meeting the body corner to corner; and the hands' small meshes (next row). The clothes are the figure's own skin: a hem, a hood, a jeans leg, a shoe are corners of this mesh, so nothing worn can cut through anything in any move. There are no separate garment or skin-zone meshes to hide (`extras.wear` is empty) |
 | Trousers (low-poly) | Part of the figure's own mesh and picture (`bottom` in `extras.clothes`). All of them lie on the body: the body's own rows, 3 mm of cloth off them, from the waist to the knee (slim pairs) or to the crotch (loose pairs and shorts), so they keep the hips the sliders give. `low_jeans_bootcut`'s cloth, stitching and button are the colours `bottom`, `bottomTrim` and `bottomMetal`. |
+| Dungarees (low-poly) | `low_dungarees`, slot `bottom`: the legs and hips as any trousers; the bib and its straps are painted into the figure's own picture over the top they are exported with, no mesh or triangle of their own, so export again for another top. A top that hangs loose is exported tucked in; `low_hoodie_raglan`, `low_tee_layered` and jackets go over them. Colours `bottom` (denim), `bottomTrim` (stitching), `bottomMetal` (buckles and buttons). With a picture in `pictures.bottom` only the legs and hips change |
+| Dress (low-poly) | `low_dress_denim`, slot `bottom`: its skirt is a skirt as any (`wear_low_dress_denim`, on cloth bones, in every clip); its bodice is painted into the figure's own picture over the top it is exported with, so export again for another top, and hiding the skirt's node leaves the bodice. Colours `bottom` (denim), `bottomTrim` (stitching), `bottomMetal` (buttons), on both. With a picture in `pictures.skirt` only the skirt changes |
+| Gloves (low-poly) | `low_gloves_leather`, slot `wrists`: painted on the hands in the figure's own picture, in every hand shape, and up over the bare wrist; no mesh. Colours `wrist` (leather), `wrist2` (strap). On under long sleeves too: never `covered` |
 | Trousers in a picture (low-poly) | Any trousers or shorts with a painted cloth or a picture of the owner's own chosen in the design's `pictures.bottom` (`jeans_dark`, `jeans_mid`, `jeans_light`, `jeans_black`, `cargo`, `track`, `leather`; `plain` or no entry: their own paint, as every pair comes; `finer_denim`: see the end), are a node of their own, `wear_<id>` (`extras.wear`, `slot`, `template: trousers`), on their own material and image `bottom` (1024 x 1024, colour and painted light baked in); the figure's `body` mesh has a gap where they are, so swap the picture or the piece, don't only hide it. Every pair and both bodies share the one template (front on the left half as seen from in front, back on the right half as seen from behind), so another picture on that layout fits the same node. `finer_denim` (for every `low_jeans_*` pair) is their own paint in finer detail: it is painted into the figure's `body` picture as the plain one is, on the same mesh, with no node of its own; on a pair without a finer version it is the plain paint. |
 | Tops in a picture (low-poly) | Any top, hoodie or jacket with a picture of the owner's own in the design's `pictures.top` is a node of its own, `wear_<id>` (`extras.wear`, `slot: top`, `template: top`), on its own material and image `top` (1024 x 1024, colour and painted light baked in, opaque). The `body` mesh has a gap where it is, so swap the picture or the piece, don't only hide it. Every top and both bodies share the one template (1536 x 1024: front on the left half as seen from in front, back on the right half as seen from behind, sleeves beside the body). Where the picture has no cloth (a deep neckline, an open jacket's green gap) the skin or the top under it is already baked into the image: a game that paints its own picture on the node fills those places too. |
 | Shoes in a picture (low-poly) | Any shoes or boots with a picture of the owner's own in the design's `pictures.shoes` are a node of their own, `wear_<id>` (`extras.wear`, `slot: shoes`, `template: shoe` or `boot`), both feet in one mesh, on their own material and image `shoes` (512 x 512, or 256 on the smaller picture; colour and painted light baked in, opaque). The `body` mesh has a gap where they are: swap the picture or the piece, don't only hide it. Two templates (1536 x 1024): `shoe` for every low shoe and high-top, `boot` for boots with a leg. The outer side is on the left half with the toe to the left, the inner side on the right half with the toe to the right. Where the picture has no shoe, the foot or the sock is baked into the image. |
@@ -5252,6 +5255,28 @@ tint it or make it pulse. The front is +Z (the sneaker's toe is to +X).
 | `powerShades` | wraparound shades, the lens lit | 175 x 70 tall | `violet`, `sunset`, `toxic` | `power`, `medium`, `unseen` |
 | `powerMedal` | a shield on a heavy chain, lying on its back, a lit one on it | 225 x 306, 34 tall | `gold`, `silver`, `rose` | `power`, `medium`, `shield` |
 
+**Made for the realistic characters** (the ten above are made for the
+anime ones). Real things at their real sizes, painted as those
+characters' clothes are: a 512 x 512 page drawn blended (sampler linear,
+whatever look it is exported in), light going smoothly round what is
+round. Their files say `style` `realistic`, as the realistic characters',
+rooms' and cars' do. Nothing on them is lit: `glowNodes` is empty and
+there is no `glowColour`.
+
+| `thing` | What | Size, mm | Colourways (`colourway`) | `kind`, `size`, `gives` |
+|---------|------|----------|--------------------------|-------------------------|
+| `medicBag` | a soft zipped medic bag, a cross on its front pocket | 394 x 268 tall | `red`, `olive`, `navy`, `orange` | `health`, `large` |
+| `plateCarrier` | front and back plates in a webbed carrier, three magazines in their pouches, standing as if worn | 332 x 440 tall | `coyote`, `ranger`, `black`, `grey` | `armor`, `large` |
+| `beltCan` | a steel ammunition can, its lid up, a belt of rounds over its side, cartons in it. `ammo` is `any`, `fits` lists every gun | 382 x 452 tall (the can 287 x 165) | `olive`, `tan`, `grey` | `ammo`, `large` |
+| `adrenalineKit` | two injectors, a vial and wipes in an open zipped case | 237 x 181 tall | `black`, `red`, `green` | `power`, `medium`, `speed` |
+| `traumaPouch` | a belt pouch, a tourniquet across it, shears at its side | 172 x 176 tall | `coyote`, `green`, `black`, `red` | `health`, `small` |
+| `combatHelmet` | a helmet cut high over the ears, a rail each side, its chin strap inside | 231 x 168 tall | `tan`, `green`, `black`, `grey` | `armor`, `small` |
+| `ceramicPlate` | one bare armor plate, bowed, labelled, standing | 250 x 305 tall | `black`, `tan`, `green` | `armor`, `medium` |
+| `ammoCarton` | an opened carton, rounds in rows, two rolled out. `ammo` is `any`, `fits` lists every gun | 227 x 123 tall | `kraft`, `white`, `green` | `ammo`, `medium` |
+| `apRounds` | armor piercing rounds, their tips painted, in an open hard case | 220 x 183 tall | `black`, `green`, `tan` | `power`, `medium`, `damage` |
+| `camoRoll` | a camouflage net sewn with leaves, rolled in two straps | 380 x 170 tall | `woodland`, `desert`, `snow`, `city` | `power`, `medium`, `unseen` |
+| `ballisticShield` | a bowed shield with a window, a grip and an arm strap behind | 458 x 720 tall | `black`, `olive`, `navy` | `power`, `medium`, `shield` |
+
 Things of other families that make good pickups carry the same `pickup`
 block: health `pillBottle`, `bandage`, `injector` (small), `aidPouch`,
 `aidKit` (medium); ammunition `pistolMagazine`, `smgMagazine`,
@@ -5264,6 +5289,7 @@ block: health `pillBottle`, `bandage`, `injector` (small), `aidPouch`,
 | `kind` | `health`, `armor`, `ammo`, `power` |
 | `size` | how much of it it looks like: `small`, `medium`, `large` |
 | `gives` | a power-up's power, as it looks (a suggestion): `damage`, `speed`, `unseen`, `shield` |
+| `bodies` | which characters its look is made for, a marker and never a lock: `green` made for them, `yellow` made for the other kind. The realistic eleven `{realistic: "green", anime: "yellow"}`, the ten above them the other way round, things of other families green for both. A game picks one set by it, or mixes them |
 | `middle` | the point it turns about, metres (its box's middle) |
 | `footprint`, `height` | how wide and deep it stands, and how tall, metres |
 | `glowNodes` | the nodes that are lit (`glow`), or none |
@@ -7107,18 +7133,18 @@ Track kit): race tracks laid as pieces end to end from a start line. Each:
 | `closed` | `true`: a loop raced in laps; `false`: a stage from a start to a finish |
 | `laps` | laps of a loop (1-99) |
 | `grid` | start grid slots (0-16) |
-| `pieces` | up to 48, each below |
+| `pieces` | up to 48 (more in an area past 100 m a side: 48 for every 100 m of its longer side), each below |
 
 A piece:
 
 | Key | Value |
 |-----|-------|
 | `kind` | `straight`, `curve` or `jump` |
-| `length` | metres along it (a straight 4-60; a jump 12-30) |
-| `radius`, `angle` | a curve's radius (6-60 m) and turn (degrees, + right, − left, up to 180) |
+| `length` | metres along it (a straight 4-200; a jump 12-60) |
+| `radius`, `angle` | a curve's radius (6-300 m) and turn (degrees, + right, − left, up to 180) |
 | `bank` | a curve's banking (0-30°, its outside up); eased in and out over its ends (level where it meets a straight or a jump; half way where it meets another curve), and eased down where the curve is too short for that much at its width (the Creator says so; the .glb has `bankLaid`) |
 | `rise` | metres it climbs (− down) over its length, steepest at its middle (at most 12°) |
-| `height` | a jump's kicker height (0.4-2 m; a short jump's is lower: its kicker never bends up more sharply than a car clears). A jump is a kicker (the first 35 %), a gap (to 60 %) and a landing |
+| `height` | a jump's kicker height (0.4-4.2 m; up to 2 m on a jump of up to 28 m, then higher the longer it is; a short jump's is lower: its kicker never bends up more sharply than a car clears). A jump is a kicker (the first 35 %), a gap (to 60 %) and a landing |
 | `width` | its width at its end (tapering along it; absent: as before) |
 | `boost` | a boost pad at its middle (left out where it would lie on the start grid) |
 | `left`, `right` | a barrier of its own on that side (absent: the track's) |
