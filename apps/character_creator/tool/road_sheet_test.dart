@@ -36,6 +36,8 @@
 //   MODE=slips: slip roads on curves (road_slips.png): an off-ramp out of
 //     a banked climbing bend, one off a curved bridge.
 //   MODE=viaduct: a long viaduct by night and day (road_viaduct.png).
+//   MODE=hillbends: the hill inside bends that fall, climb and lean
+//     (road_hill_bends.png).
 //   MODE=mountain: mountain roads (road_mountain.png): one cut into a
 //     hillside, and three legs above one another.
 //   MODE=mountainlooks: the same in every look: rock, walls and earth,
@@ -1195,6 +1197,126 @@ void main() {
       }
     }
     await _save(rec, w, (vh + 34) * 3, 'road_viaduct.png');
+  }, timeout: const Timeout(Duration(minutes: 10)));
+
+  // The hill on the inside of bends that fall, climb and lean.
+  test('hill bends sheet', skip: !on('hillbends'), () async {
+    const w = 1400.0, vh = 460.0;
+    final rows = [
+      for (final (name, up, r, angle, rise, bank) in const [
+        (
+          'Rock, 30 m round, falling, banked',
+          HillFace.rock,
+          30.0,
+          120.0,
+          -4.4,
+          8.0,
+        ),
+        (
+          'Rock, a 17 m hairpin, climbing',
+          HillFace.rock,
+          17.0,
+          180.0,
+          4.3,
+          9.0,
+        ),
+        (
+          'A wall, 30 m round, falling, banked',
+          HillFace.wall,
+          30.0,
+          120.0,
+          -4.4,
+          8.0,
+        ),
+        (
+          'Steep earth, 30 m round, falling, banked',
+          HillFace.earth,
+          30.0,
+          120.0,
+          -4.4,
+          8.0,
+        ),
+      ])
+        (
+          name,
+          () {
+            const g = RoomDesign(
+              name: 'Bends',
+              width: 360,
+              depth: 360,
+              floor: 'phGrass',
+              outdoor: true,
+            );
+            final h = RoadHill(up: up, side: HillSide.right, high: 6);
+            final straight = RoadPiece(
+              length: 40,
+              rise: rise.sign * 3,
+              hill: h,
+            );
+            return g.copyWith(
+              terrain: () => RoomTerrain.flat(g),
+              streets: [
+                _road(
+                  [
+                    straight,
+                    RoadPiece(
+                      kind: RoadPieceKind.curve,
+                      radius: r,
+                      angle: angle,
+                      rise: rise,
+                      bank: bank,
+                      hill: h,
+                    ),
+                    straight,
+                  ],
+                  lane: 3.75,
+                  walk: 0,
+                  centre: StreetLine.double,
+                  edges: true,
+                  start: (180, 100),
+                ),
+              ],
+            );
+          }(),
+        ),
+    ];
+    final rec = ui.PictureRecorder();
+    final c = _start(rec, w, (vh + 34) * rows.length);
+    for (final (row, (name, d)) in rows.indexed) {
+      final (node, roads) = await _area(d, 'bends$row');
+      final s = _scene(d)..root.add(node);
+      _text(c, name, 10, row * (vh + 34) + 8, size: 17);
+      final net = streetNetOf(d);
+      final (a, b) = net.pieceSpans(0)[1];
+      final (x, z, fx, fz) = net.frameAt(0, (a + b) / 2);
+      final y = streetSurfaceAt(d, net, 0, (a + b) / 2);
+      c.drawImage(
+        await _shot(
+          s,
+          _seat(roads, _laneOf(roads, 'r_f0'), 0.33),
+          w / 2 - 4,
+          vh,
+        ),
+        ui.Offset(2, row * (vh + 34) + 34),
+        ui.Paint(),
+      );
+      // (From outside the bend, looking in at it.)
+      c.drawImage(
+        await _shot(
+          s,
+          _look(
+            Vector3(x + fz * 30, y + 17, z - fx * 30),
+            Vector3(x - fz * 6, y + 2, z + fx * 6),
+            62,
+          ),
+          w / 2 - 4,
+          vh,
+        ),
+        ui.Offset(w / 2 + 2, row * (vh + 34) + 34),
+        ui.Paint(),
+      );
+    }
+    await _save(rec, w, (vh + 34) * rows.length, 'road_hill_bends.png');
   }, timeout: const Timeout(Duration(minutes: 10)));
 
   test('mountain roads sheet', skip: !on('mountain'), () async {
