@@ -973,11 +973,30 @@ List<PageRow> _bottoms(TabCtx ctx) {
     // (Tassets of plates: those plates in glass. Leather stays leather.)
     if (part?.buildGlass != null)
       clearRow(ctx, CharacterDesign.bottomClear, framing: Framing.legs),
+    // (The socks picked are the shins there: what these bottoms paint on
+    // them is gone with the leg.)
+    if (_socksOverOwn(d) case final over?)
+      NoteRow(
+        '${over.label} cover the socks these bottoms have, and their '
+        'colours: pick "As the bottom wears them" on the Socks page to see '
+        'them.',
+      ),
     ..._partColours(ctx, part, ColorScope.bottom),
     if (part != null && !part.channels.contains(ColorChannel.bottom))
       channelRow(ctx, ColorChannel.bottom, scope: ColorScope.bottom),
     if (hasFinish(part)) finishRow(ctx, 'bottom'),
   ];
+}
+
+/// The socks (or greaves) [d] wears over the ones its bottoms paint on the
+/// legs, or null.
+SockPart? _socksOverOwn(CharacterDesign d) {
+  if (!(FacetParts.bottom(d.bottom)?.channels.contains(ColorChannel.sock) ??
+      false)) {
+    return null;
+  }
+  final socks = FacetParts.find(PartSlot.socks, d.socks) as SockPart?;
+  return socks?.linesFrom?.call(d.toSpec()) == null ? null : socks;
 }
 
 List<PageRow> _shoes(TabCtx ctx) {

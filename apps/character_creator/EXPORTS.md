@@ -22,6 +22,10 @@ bits a channel (`UNSIGNED_SHORT`, normalized), so dark shades keep every
 step. Voxel effects exported before 2026-12-19 wrote sRGB in `COLOR_0`
 (drawn washed out): export them again.
 
+**What there is to export**: `CATALOGUE.md` lists everything the creators
+can make, by name and id, and which function writes each kind of file. A
+game never draws or models an asset of its own: look there first.
+
 ## Start here for a turn-based RPG
 
 This file is long: search it for the headings named here rather than
@@ -6139,9 +6143,9 @@ Room Creator's Load screen). `packages/room_kit/samples/` has ten
 
 | Key | Value |
 |-----|-------|
-| `kind`, `version` | `room`, 5 (older versions still load: see below) |
+| `kind`, `version` | `room`, 5 (older versions still load: see below); 6 for an outdoor area past 100 m a side (see Worlds) |
 | `name` | the room's name |
-| `width`, `depth` | the grid's size in cells (indoors 6-80: up to 40 m; outdoors 6-200: up to 100 m) |
+| `width`, `depth` | the grid's size in cells (indoors 6-80: up to 40 m; outdoors 6-6144: up to 3072 m; past 200, 100 m, see Worlds) |
 | `cell` | metres a cell (0.5) |
 | `height` | wall height in metres (2.2-8.0) |
 | `floor`, `walls`, `ceiling` | finish ids (room_kit's `roomFinishes`; outdoors `walls` is the fence's look) |
@@ -6181,7 +6185,7 @@ most.
   reaches on over the corner's square, at an inside corner it stops
   short of it, so walls never overlap. Openings and wall things go on
   any run.
-- **Big spaces.** Up to 80 × 80 cells (40 m) indoors, 200 × 200 (100 m)
+- **Big spaces.** Up to 80 × 80 cells (40 m) indoors, 200 × 200 (100 m; bigger: Worlds)
   outdoors. Floors, ceilings and
   walls are cut in coarser triangles over 12 m (1 m, then 2 m) so a hall
   costs about what a room does; the object budget grows with the floor.
@@ -6530,6 +6534,40 @@ it (its node's translation is where it hangs).
 
 The terrain's meshes carry per-triangle sort offsets (1 m into the
 ground) for renderers without a depth buffer; a glTF reader ignores them.
+
+### Worlds: outdoor areas past 100 m a side (version 6)
+
+An outdoor area may be up to 6144 cells (3072 m) a side: 32 of the 96 m
+tiles a world is exported in (`packages/room_kit/WORLD_FORMAT.md`). Up to
+200 cells (100 m) a side nothing is different: same limits, same file.
+Past that:
+
+- **More of everything.** The most streets, buildings, objects and so on
+  given in this document are a 100 m area's; a bigger one may hold as many
+  times more as it has more ground, and a street, river or path may be as
+  many times longer as its longer side is (`AreaLimits`,
+  `packages/room_kit/lib/src/limits.dart`; `design.limits`).
+- **Higher land.** From -50 to 250 m (a 100 m area: -10 to 30 m).
+- **Packed.** `terrain` has `packed: "zlib"`: `heights` and `paint` are the
+  numbers of the table above, deflated (zlib) and in base64. `paint` is the
+  bytes themselves. `heights` first holds each point as its step from a
+  guess: left + back - back left (first row: the left one, first column:
+  the back one, the first point: 0), wrapped to 16 bits and folded
+  (0, -1, 1, -2, 2... are 0, 1, 2, 3, 4...), all the low bytes and then
+  all the high ones (`packages/room_kit/lib/src/packed.dart` packs and
+  unpacks). A `plan` is packed the same way as `paint`.
+- **Lighter land.** Where a 2 m square of land is within 2.5 cm of its own
+  points and at least 5 m from any road, paved path or lot, it is drawn as
+  two triangles instead of eight. By roads, buildings, levels, water and
+  the area's edge every metre is kept. Neighbours share their points, so
+  there is no crack and no step.
+- **What is drawn is what is driven on.** For physics use the triangles of
+  the land's own nodes (`floor`, `ground_...`, `terrain_...`) and the
+  streets', not `design.terrain`: the design's heights are the land before
+  roads, buildings and water are dug into it. room_kit's `groundHeight`
+  is the land as drawn, but on and right beside a road that crosses a very
+  steep slope it can be 20-30 cm from the road's own triangles: there too,
+  the triangles are the ones to drive on.
 
 The ready-made outdoor area **Meadow hollow** (room_kit's
 `meadowHollowSample`, `samples/meadow_hollow.room.json`) is a full
@@ -7060,13 +7098,13 @@ or in pieces):
 | `centreLine` | `{spacing: 2, s, points}`: its middle line every 2 m and its end |
 | `pieces` | (laid in pieces) each piece as in the design with `index`, `from`, `to` (`s`), `lanesStart` and `lanesEnd` (`{forward, backward, median}`), and on a curve `curveKmh`: the comfortable speed round it (a quarter of g sideways, never over `speedKmh`; faster round a banked one): what traffic slows to |
 | `bank` | (a road banked anywhere) `{most, s, degrees}`: how far it leans at each `s` of its `centreLine` (degrees; more than 0: its right side, the way it is laid, is the lower, as in a right turn; less than 0: its left). **Banked curves** below |
-| `lanes` | each lane (each run of it, if it comes and goes): `id` (`<street>_f<n>` forward, `<street>_b<n>` backward, `_2`... for a later run), `street`, `direction` (`forward`: the way the street is laid; `backward`), `index` (0 next to the middle or the median: the fast lane; higher outwards), `from`, `to` (`s`), `speedKmh`, `width` (its full width), `begins` / `ends` (`roadEnd`, or `taper`: it opens from the road's edge, `opensFrom` the lane inside it, or narrows away, `mergesInto` the lane inside it), `s`, `points` and `widths` (every 2 m **in the order its traffic drives**: a backward lane's run from high `s` to low), `full` (`[from, to]` in `s`: where it is its full width; traffic drives in it and cars are put in it only there, a taper is narrower than a car). Its points are at their real heights: on a ramp on the embankment or in the cutting, on a bridge on its deck, so traffic over and under a bridge never meets. A slip road's lane `begins` `slip` with `divergesFrom` (the lane of the street it leaves, its outermost on that side) and `divergesAt` (`s` on that street), or `ends` `slip` with `mergesInto` and `mergesAt`; `taper` (metres, 12, or 60% of a short slip road): over its first (or last) metres it widens from nothing at that lane's edge, quickly at first (width × (1 − (1 − t)²), t its share of the taper), its `full` span starting where the taper ends. That street's lane lists it in `exits` (`{lane, s}`: where traffic may leave for it) or `entries` (where traffic joins from it); with a `beside`, also `to`: the two lanes lie side by side from `s` to there (`to` is less than `s` where the slip road runs against the way its street is laid), so traffic may change over anywhere between |
+| `lanes` | each lane (each run of it, if it comes and goes): `id` (`<street>_f<n>` forward, `<street>_b<n>` backward, `_2`... for a later run), `street`, `direction` (`forward`: the way the street is laid; `backward`), `index` (0 next to the middle or the median: the fast lane; higher outwards), `from`, `to` (`s`), `speedKmh`, `width` (its full width), `begins` / `ends` (`roadEnd`, or `taper`: it opens from the road's edge, `opensFrom` the lane inside it, or narrows away, `mergesInto` the lane inside it), `s`, `points` and `widths` (every 2 m **in the order its traffic drives**: a backward lane's run from high `s` to low), `full` (`[from, to]` in `s`: where it is its full width; traffic drives in it and cars are put in it only there, a taper is narrower than a car. It can reach to the area's very edge), `cars` (`[from, to]` in `s`: where a car's **middle** can be put with the whole car on the road and in the area, 2.2 m or more from the road's ends and clear of the area's edge; null: nowhere). Its points are at their real heights: on a ramp on the embankment or in the cutting, on a bridge on its deck, so traffic over and under a bridge never meets. A slip road's lane `begins` `slip` with `divergesFrom` (the lane of the street it leaves, its outermost on that side) and `divergesAt` (`s` on that street), or `ends` `slip` with `mergesInto` and `mergesAt`; `taper` (metres, 12, or 60% of a short slip road): over its first (or last) metres it widens from nothing at that lane's edge, quickly at first (width × (1 − (1 − t)²), t its share of the taper), its `full` span starting where the taper ends. That street's lane lists it in `exits` (`{lane, s}`: where traffic may leave for it) or `entries` (where traffic joins from it); with a `beside`, also `to`: the two lanes lie side by side from `s` to there (`to` is less than `s` where the slip road runs against the way its street is laid), so traffic may change over anywhere between |
 | `ends` | its two ends: `end` (`start` or `end`), `s`, `position` (the middle line's end), `outward` (a level unit, out of the road) and its `yaw`, `lanes` (`{forward, backward, median, laneWidth, drive}`: the profile another road must have to join on), `left`, `right` (metres from `position` to the road's edges, looking out), `across` (the lanes there, left to right looking out: `{lane, offset, leaving}`, `offset` metres right of `position`, `leaving` true for traffic driving out of this end), `joins` (`{street, s}` when the end lies on another street's road: traffic turns into that street there; a slip road's start also has `slip`: `off` or `on`; else null) and `open` (no street there: where a road in another area can join on; end a road on the area's edge to join areas) |
 | `slip` | (a slip road) `{street, at, side, kind, beside}` as in the design |
 | `loop` | `true` on a ring (a roundabout): it ends where it starts, so it has no `ends`; its lanes have `loop: true` (their last point is their first) |
 | `joined` | the streets ending on its road, in order along it: `{street, end, s}` (that street's `end`, `start` or `end`, joins this one `s` metres along it). On a roundabout: where each road comes in, so traffic knows where to leave the ring. A street ending on a roundabout stops at the ring's outer edge (its lanes still run to the ring's middle line) |
 | `rails` | its guardrails, each run along one side: `side` (`left`, `right` of the way it is laid), `from`, `to` (`s`), `height` (0.78 m, the rail's top over its foot), `postGap` (2 m), `s` and `points` (about every metre: `[x, y, z]` the rail's foot at the road's height, 0.45 m out past the pavement or the road's edge), `ground` (each point's lowest reach for a post: the ground, or the deck's own height on a bridge). A barrier a car hits |
-| `bridges` | its bridges (bridge pieces in a row): `id` (`<street>_<n>`), `from`, `to`, `length` (`s`, metres), `deck` (`{lowest, highest}`: its road's height; `depth` 0.6 m under it, `parapet` 0.9 m high along each side), `piers` (`{position: [x, y, z] at its foot, height, size: 0.8}`, square, under its middle on a deck under 10 m wide, else two; none on a road or pavement; a viaduct's: "Viaducts" below), `over` (each street under it: `{street, s, clearance}`, the least room in metres between that road and the deck's underside), `longestSpan` (metres between its ends and piers), `marks` |
+| `bridges` | its bridges (bridge pieces in a row): `id` (`<street>_<n>`), `from`, `to`, `length` (`s`, metres), `deck` (`{lowest, highest}`: its road's height; `depth` 0.6 m under it, `parapet` 0.9 m high along each side, `width` its widest across, to the parapets' outsides), `parapets` (its walls, `left` and `right` of the way the street is laid, each side one wall, or more where a slip road joins it on the deck and there is none: `side`, `height`, `thickness` (0.25 m, a viaduct's barrier 0.45 m; outward), `s` and `points` about every metre, `[x, y, z]` at the foot of the **inner** face: what a car on the bridge hits), `piers` (`{position: [x, y, z] at its foot, height, size: 0.8}`, square, under its middle on a deck under 10 m wide, else two; none on a road or pavement; a viaduct's: "Viaducts" below), `over` (each street under it: `{street, s, clearance}`, the least room in metres between that road and the deck's underside), `longestSpan` (metres between its ends and piers), `marks` |
 | `tunnels` | its tunnels (tunnel pieces in a row): `id` (`<street>_<n>`), `from`, `to`, `length` (`s`, metres), `mouth` (`concrete`, `rock`), `mouths` (`{start, end}`: false where it runs on over the area's edge or round a ring), `clearance` (metres clear over the road's edges, the least anywhere), `crown` (the arch's top over the road), `wall` (3.4: how high its walls are straight), `inside` (every 2 m: `{s, left, right, crown}`, metres from the middle line to each wall), `light` (its lamps' colour), `lamps` (`{s, position}`: the underside of each). **Tunnels** below |
 | `crossings` | the zebra crossings as `[from, to]` in `s` |
 | `marks` | what does not work well, for a game's AI to read: `{kind, from, to, note}`: `pastAreaEdge` (its road runs past the area's edge and is cut off there); `heightGap` (with `gap`: an end meets the road it joins this many metres above it, below 0 below: traffic cannot drive across); `lowClearance` (with `street`, `clearance`: under 4 m over a road under its bridge: tall bodies and roof loads may not pass); `longSpan` (with `span`: over 30 m without a pier); `thinRoof` (with `street`, `gap`: another road runs over its tunnel with under 0.3 m between them); `joinsInTunnel` (with `street`, `s`: a street ends on its road inside a tunnel, whose wall has no opening); `slipInTunnel` (with `street`: a slip road starts beside its street inside a tunnel); `slipOffCurve` (with `street`, `gap`: a slip road leaves its street on a curve without running beside it first, so the two part or cross by this many metres over its taper) |
@@ -7345,6 +7383,57 @@ The track lies 3 cm over the land; the land under it (and up to its
 banks) is graded level at its base (smoothed along it), so it never
 pokes through. Ramps, banks and kickers lift it; a raised part stands on
 skirts down to the land. Things placed on it stand on its surface.
+
+#### Light streets in the Clean look
+
+A `.glb` written in the Clean look has its streets (road, pavement, kerbs
+and paint, at any time of day, wet or dry) with only the corners they
+need: half to nine tenths of the triangles go (Town streets 170 to 39 a
+metre, Interchange 109 to 38, Road network 259 to 90, a straight desert
+road 87 to 8; Cedar pass, all bends on a mountain, 117 to 73). At every
+corner taken out the road is within half a millimetre of where it was,
+its picture is in its place, and the baked light and the wet film
+(`_shine`) are within 2 steps of 255. Sides are at most 4 m long. Node
+names, materials and extras are the same, and every time of day's file
+still has the same meshes, corner for corner. The PS1 look keeps its
+half-metre squares: its warping pictures and corner lighting need them.
+A game that lights the road itself should light it per pixel, as the
+Clean look does: the corners are too far apart for a light worked out at
+each. Bridges and guardrails are lightened the same way, and so are
+a world's tiles, each by itself with every corner on its edges kept.
+Checked by
+`packages/room_kit/test/street_merge_test.dart`.
+
+## Solids: simple collision shapes for buildings and objects
+
+Every building piece's node (`building_<id>`) and every object's node
+(`obj_<id>`) that is in a car's or a walker's way has `solids` in its
+extras: a few upright convex blocks instead of its mesh's triangles (Town
+streets: 145 in all). They are in **that node's own space** (metres), so
+use the node's position and turn. Each one:
+
+| Key | Value |
+|-----|-------|
+| `outline` | its corners seen from above, `[[x, z], ...]` in order round it (3 to 16, always convex) |
+| `bottom`, `top` | its lowest and highest height (y) |
+| `door` | there only while that door is shut (a service bay's, `bay_1`: the door in the building's `doors`) |
+| `steps` | `true`: steps or a low walkway. A car is stopped by it; a walker goes up it, by its mesh |
+
+- A physics engine takes each as a convex shape: the outline at `bottom`
+  and again at `top`.
+- A building of several pieces (wings, a terrace) has them on each piece's
+  own node inside it. They are its walls: awnings, signs, the roof over the
+  walls and other trim are not in them. An auto shop's bays are open floor
+  behind their doors; a compound's yard is open, its gate a solid only when
+  it is shut; a broken-in wall (`breakWalls`) is still whole in them.
+- An object has at most 8, of at most 8 corners each, as it is placed (shut
+  and not broken). A tree is its trunk and its crown, a lamp its pole and
+  its arm overhead: a car passes under what is higher than it.
+- None on what stops nothing: coverings, things under 6 cm high or on the
+  ceiling, and the ramps, which are driven on (their `ramps` data and mesh).
+- Guardrails, track barriers and bridge parapets have their own lines
+  (`roads`' `rails` and `bridges`, `tracks`' barriers); the land and roads
+  are their meshes.
 
 ### Buildings (version 5)
 
@@ -9251,7 +9340,7 @@ Checked by `packages/room_kit/test/sky_test.dart`.
 
 ## Big worlds: `<name>.world.json` + `tiles/` + `pictures/`
 
-One big outdoor area (100 m up to about 2 km a side) as a folder a game
+One big outdoor area (100 m up to 3072 m a side) as a folder a game
 streams: a map file, the area cut into square tiles, every picture once,
 and each other time of day as a small file of only what it changes. The
 format is in `packages/room_kit/WORLD_FORMAT.md` (the one place it is
@@ -9285,6 +9374,14 @@ pieces.glb                   the loose pieces fences and closed roads throw
   value. An area set to no time of day has no such files.
 - The game chooses: the tile size is the exporter's `tileSize` (96 m
   unless told), which times it loads, when it loads a tile.
+- **Load a tile with all 8 tiles round it, the corner ones too.** A
+  building that stands on a line is whole in one tile, and the ground under
+  it is left out in every tile it stands on. So a tile shown without the one
+  that has the building shows a hole there, and at a crossing of two lines
+  the building can be the diagonal tile's. For any size of tile, exactly:
+  a tile's `box` in the map file takes in all that sticks out of it, so to
+  show a piece of ground whole, load every tile whose `box` touches it, not
+  only those whose square does. Take a tile away by the same rule.
 
 Write one from a design (from `packages/room_kit`):
 
@@ -9296,6 +9393,25 @@ flutter test --no-pub tool/world_export_test.dart \
 
 (`AREA="Town streets"` in place of `FILE` for a sample; `TIMES=dusk,night`
 for only some of the other times.)
+
+- For the distance each tile has a far tile (`tiles/<col>_<row>.far.glb`, at
+  most 1,500 triangles: the land with every point of the tile's edges, roads
+  as ribbons, buildings and trees as plain masses, lit windows) and every 4 x
+  4 tiles a far block (`far/<col>_<row>.glb`, at most 2,000 triangles, the
+  map's `farBlocks`); both have their times' files. The game chooses the
+  distances.
+- A tile's wet films and puddles are in a file of their own beside it
+  (`tiles/<col>_<row>.wet.glb`, with its own times' files; the map's tile entry
+  `weather.wet`): a game with rain loads it with the tile, a game without
+  leaves it.
+- In a tile the plain meshes that share a material are one mesh
+  (`merged_<n>`; walls, roofs, plain props), for fewer draws; what a game
+  finds, switches or moves stays on its own node. `MERGE=false` leaves every mesh
+  on its own node.
+- A world past 100 m a side (up to 3072 m, 32 tiles of 96) is exported a tile at a time
+  and never built whole. Part of it again after a change: `TILES=2_1,3_1` or
+  `RECT=x0,z0,x1,z1` into the same folder. Several runs at once: `PART=1/3`,
+  `PART=2/3`, `PART=3/3`, then `JOIN=1` for the map.
 
 ## Attach points
 

@@ -1,5 +1,8 @@
 // The worked example of race roads (example/race_roads.dart) builds as it
 // says, with nothing marked wrong, in one file and as a big world's tiles.
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:room_kit/room_kit.dart';
 
@@ -43,4 +46,29 @@ void main() {
       }
     }
   });
+
+  test('and as a world of tiles: every tile has the land its roads climb', () {
+    final d = raceRoads();
+    final files = <String, Uint8List>{};
+    final map = exportRoomWorld(
+      d,
+      write: (path, bytes) => files[path] = bytes,
+      read: (path) => files[path]!,
+    );
+    expect(
+      jsonDecode(utf8.decode(files['${d.name}.design.json']!)),
+      jsonDecode(jsonEncode(d.toJson())),
+    );
+    expect((map['roads'] as List).cast<Map>().map((r) => r['id']), [
+      'pass',
+      'ridge',
+    ]);
+    // (Under the hairpin's way back the land is raised, not flat at 0.)
+    final tiles = (map['tiles'] as List).cast<Map>();
+    final tops = [
+      for (final t in tiles) (((t['box'] as Map)['max'] as List)[1] as num),
+    ];
+    expect(tops.where((y) => y > 6).length, greaterThan(2));
+    expect(tiles.where((t) => (t['streets'] as List).isNotEmpty), isNotEmpty);
+  }, timeout: const Timeout(Duration(minutes: 10)));
 }

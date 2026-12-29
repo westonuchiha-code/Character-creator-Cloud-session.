@@ -56,6 +56,7 @@ import 'street_objects.dart'
         poleWiresType,
         hillFaceType,
         hillTopRough;
+import 'solids.dart';
 import 'snow_ground.dart'
     show frostedWall, iceFinish, slushRoadFinish, slushedPaint, snowyGround;
 import 'vault.dart';
@@ -600,8 +601,9 @@ RoomModel _builtModel(
           o.level == 0 &&
           o.on == null &&
           hasGround(d)) {
-        if (_objectShadow(d, o.id, o.type, part) case final s?)
+        if (_objectShadow(d, o.id, o.type, part) case final s?) {
           part.children.add(s);
+        }
       }
     }
     final l = t.tags.light;
@@ -2567,6 +2569,9 @@ RoomPart _object(
       'standsOn': o.on,
       'tags': t.tags.names,
       'logic': t.tags.toJson(),
+      // (What is in the way of a car or a walker: solids.dart.)
+      if (objectSolids(t) case final solids when solids.isNotEmpty)
+        'solids': [for (final x in solids) x.toJson()],
       if (o.value != null) 'state': o.value,
       if (t.tags.states.isNotEmpty) 'states': t.tags.states,
       'flags': o.state,

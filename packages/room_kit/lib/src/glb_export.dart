@@ -23,11 +23,19 @@ import 'room_items.dart';
 import 'skater_art.dart';
 import 'skid_grounds.dart';
 import 'street_objects.dart' show fencePanelType;
+import 'street_merge.dart';
 import 'time_of_day.dart';
 import 'vault.dart';
 
 const _float = 5126, _ushort = 5123, _uint = 5125;
 const _arrayBuffer = 34962, _elementBuffer = 34963;
+
+/// A colour for each corner of a mesh (sRGB, as its `colors`) that its
+/// baked colours are multiplied by as light, after the light on them is
+/// clamped: what a picture would have done there (a world's far versions
+/// have no pictures: each corner has its surface's own colour, lit as
+/// in the full tile, times its picture's colour from far off).
+final glbTints = Expando<Uint32List>();
 
 /// [v] (sRGB, 0-255) as a 16-bit linear value: COLOR_0 is linear, and
 /// 8 bits of linear lose the dark colours (a room at dusk) in steps.
@@ -47,6 +55,21 @@ const roomLitGain = 2.5;
 /// on at full night (1: as bright as the day's sun makes it), for it to
 /// go to its ground's lit twin.
 const roomLitReach = 0.8;
+
+/// How many times as bright a ground picture's lit twin is: at most
+/// [roomLitGain], less where its own brightest texels leave less room.
+double roomLitGainOf(Uint32List px) {
+  final tops = [
+    for (final c in px)
+      math.max(c >> 16 & 0xFF, math.max(c >> 8 & 0xFF, c & 0xFF)),
+  ]..sort();
+  // (Room over its very brightest texel where that leaves a good
+  // deal; else over all but its brightest two hundredth: those few
+  // clip, a speck each.)
+  final most = 255 / math.max(1, tops.last);
+  final top = math.max(1, tops[(tops.length * 0.995).floor()]);
+  return (most >= 1.6 ? most : 255 / top).clamp(1.0, roomLitGain);
+}
 
 /// The materials, in the file's order.
 const roomGlbMaterials = [
@@ -70,7 +93,11 @@ final roomGlbDim = (linearChannel(dimColour & 0xFF) * 10000).round() / 10000;
 /// them as the Room Creator does.
 Uint8List exportRoomGlb(RoomDesign d, {FacetLook look = FacetLook.ps1}) =>
     exportRoomModelGlb(
-      buildRoomModel(d, look: look, allLooks: true),
+      // (The clean look's streets hold only the corners they need:
+      // street_merge.dart. The PS1 look's keep their small squares.)
+      look == FacetLook.clean
+          ? mergeStreets(buildRoomModel(d, look: look, allLooks: true))
+          : buildRoomModel(d, look: look, allLooks: true),
       look: look,
     );
 
@@ -286,16 +313,7 @@ Uint8List exportRoomModelGlb(
     final t = m.textures[material];
     if (t == null) return null;
     final (f, px) = t;
-    final tops = [
-      for (final c in px)
-        math.max(c >> 16 & 0xFF, math.max(c >> 8 & 0xFF, c & 0xFF)),
-    ]..sort();
-    // (Room over its very brightest texel where that leaves a good
-    // deal; else over all but its brightest two hundredth: those few
-    // clip, a speck each.)
-    final most = 255 / math.max(1, tops.last);
-    final top = math.max(1, tops[(tops.length * 0.995).floor()]);
-    final gain = (most >= 1.6 ? most : 255 / top).clamp(1.0, roomLitGain);
+    final gain = roomLitGainOf(px);
     int up(int v) => math.min(255, (v * gain).round());
     lits[name] = (
       f.size,
@@ -357,6 +375,7 @@ Uint8List exportRoomModelGlb(
             !ownLit(p.material) &&
             itemMaterialOf(p.material) == null);
     final colours = Uint16List(n * 4);
+    final tints = glbTints[mesh];
     // (Ground under a strong light at night: what the light makes of
     // each corner before it is clamped, for its lit twin below.)
     final twin = baked && strong.isNotEmpty && at != null && p.layer < 0
@@ -463,6 +482,13 @@ Uint8List exportRoomModelGlb(
       colours[i * 4 + 1] = ch(c >> 8 & 0xFF, kg, 8);
       colours[i * 4 + 2] = ch(c & 0xFF, kb, 0);
       colours[i * 4 + 3] = 0xFFFF;
+      if (tints != null) {
+        final t = tints[i];
+        for (final (k, s) in const [(0, 16), (1, 8), (2, 0)]) {
+          colours[i * 4 + k] =
+              (colours[i * 4 + k] * linearChannel(t >> s & 0xFF)).round();
+        }
+      }
     }
     final b = mesh.bounds;
     final big = n > 65535;
