@@ -1667,6 +1667,52 @@ class _FinishPainter extends CustomPainter {
   bool shouldRepaint(_FinishPainter old) => old.finish != finish;
 }
 
+/// A window's glass ([pattern] in [tint]), in a window of [shape].
+class GlassPicture extends StatelessWidget {
+  const GlassPicture(this.pattern, this.tint, this.shape, {super.key});
+  final String pattern, tint;
+  final TallShape shape;
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+    painter: _GlassPainter(
+      windowGlassId(
+        pattern,
+        tint,
+        shape,
+        1.5,
+        shape == TallShape.round ? 1.5 : 2.2,
+      ),
+    ),
+    size: Size.infinite,
+  );
+}
+
+class _GlassPainter extends CustomPainter {
+  _GlassPainter(this.id);
+  final String id;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final t = windowGlassTexture(id)!, px = t.pixels;
+    final s = math.min(size.width / t.w, size.height / t.h);
+    final ox = (size.width - s * t.w) / 2, oy = (size.height - s * t.h) / 2;
+    final paint = Paint();
+    for (var y = 0; y < t.h; y++) {
+      for (var x = 0; x < t.w; x++) {
+        paint.color = Color(px[y * t.w + x]);
+        canvas.drawRect(
+          Rect.fromLTWH(ox + x * s, oy + y * s, s + 0.5, s + 0.5),
+          paint,
+        );
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_GlassPainter old) => old.id != id;
+}
+
 /// A picture of a door or window style ([style]: a style id, or
 /// 'plain:door' / 'plain:window'), in a piece of wall.
 class OpeningPicture extends StatelessWidget {

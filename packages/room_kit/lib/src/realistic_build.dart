@@ -39,6 +39,7 @@ bool _keepsMaterial(String material) =>
     material == wetShineMaterial ||
     material == shadowMaterial ||
     material == 'puddle' ||
+    material.startsWith(castMaterial) ||
     _glowPart(material) ||
     itemMaterialOf(material) != null;
 

@@ -2881,6 +2881,27 @@ doorways with nothing in them (3 cells wide): a bare hole through the wall
 in the wall's own finish, for caves, ruins and sewers; nothing opens or
 locks. A small room takes 8 doors and windows; a big one up to 32.
 
+**Tall windows** are for halls, chapels, towers and schools: **Tall leaded
+window** (square), **Tall pointed window**, **Big round window** and **Tall
+coloured window** (a round head). Each has its own rows:
+
+- **Width** and **Height** (a round one: **Size**), up to about 6 m high, and
+  **Sill**, how high it starts. It is built as tall as the wall takes; a line
+  under the rows says so when the wall is too low for what is set. Raise the
+  room's height and it grows to its own size.
+- **Glass**: Plain leaded, Sunrise, Shards, Sound waves, Record grooves, City
+  blocks or Zigzag, on any of the four shapes.
+- **Glass colours**: Honey, Frost, Candy, Sunset, Lagoon, Jewel or Arcade.
+
+Under an arched ceiling a tall window in the end walls keeps clear of the
+arch; one in the long walls makes the arch start higher, so it is flatter.
+
+Every window indoors, tall or not, has a **Light** row: the colour of the
+light it throws into the room (**None**: no light), and **Strength**. The
+window's own shape and glass fall in light on the floor, on decks and on the
+wall across, and the room is a little brighter round it. The light goes under
+a deck and stops at its edge, as real light does.
+
 ### Objects
 
 - **Add**: a picture grid of every object (furniture, electronics, kitchen,

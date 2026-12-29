@@ -74,6 +74,10 @@ Uint8List exportRoomGlb(RoomDesign d, {FacetLook look = FacetLook.ps1}) =>
       look: look,
     );
 
+/// The end of the name of the file beside a room's whose windows throw
+/// light: the same room, its windows dark.
+const windowsDarkSuffix = '.windowsdark.glb';
+
 /// An outdoor area set to a time of day ([RoomDesign.time]): its other
 /// times' files, to go beside its .glb, by their suffixes
 /// ([timeOfDaySuffix]: `.dawn.glb`, ...): the same area at each, built
@@ -82,6 +86,10 @@ Map<String, Uint8List> roomTimeOfDayFiles(
   RoomDesign d, {
   FacetLook look = FacetLook.ps1,
 }) {
+  // (Indoors: the room with its windows dark, if any throws light.)
+  if (!d.outdoor && d.openings.any((o) => o.shines)) {
+    return {windowsDarkSuffix: exportRoomGlb(withWindowsDark(d), look: look)};
+  }
   final now = d.time;
   if (now == null || !d.outdoor) return const {};
   // (This file: its time with its lights as they are; beside it every
@@ -241,6 +249,12 @@ Uint8List exportRoomModelGlb(
     if (m.design.outdoor && (pools.isNotEmpty || m.design.time != null))
       ...m.lights,
   ];
+  // (Indoors, the soft light round each window that throws some
+  // (window_build.dart), always baked: the room's own light.)
+  final windows = [
+    for (final l in m.lights)
+      if (l.on && l.direction != null) l,
+  ];
   double chan(int c, int s) => (c >> s & 0xFF) / 255;
   final nodes = <Map<String, Object?>>[];
   final cameras = <Map<String, Object?>>[];
@@ -347,6 +361,7 @@ Uint8List exportRoomModelGlb(
         bake ||
         (p.material != 'backdrop' &&
             p.material != 'puddle' &&
+            !p.material.startsWith(castMaterial) &&
             p.material != haloMaterial &&
             p.material != wetShineMaterial &&
             p.material != shadowMaterial &&
@@ -444,6 +459,28 @@ Uint8List exportRoomModelGlb(
                 l.tag.beamAt(dy / dist) *
                 night /
                 (1 + d2 / (r * r) * 4);
+            kr += chan(l.tag.colour, 16) * k;
+            kg += chan(l.tag.colour, 8) * k;
+            kb += chan(l.tag.colour, 0) * k;
+          }
+        }
+        if (windows.isNotEmpty && at != null) {
+          final w = at.transform3(
+            Vector3(
+              mesh.positions[i * 3],
+              mesh.positions[i * 3 + 1],
+              mesh.positions[i * 3 + 2],
+            ),
+          );
+          for (final l in windows) {
+            final v = l.position - w;
+            final dist = v.length + 1e-6, r = l.tag.range;
+            final k =
+                math.max(0.0, nn.dot(v) / dist) *
+                RoomView.lightIntensity *
+                l.tag.power *
+                lightCone(l, -v.x / dist, -v.y / dist, -v.z / dist) /
+                (1 + dist * dist / (r * r) * 4);
             kr += chan(l.tag.colour, 16) * k;
             kg += chan(l.tag.colour, 8) * k;
             kb += chan(l.tag.colour, 0) * k;
@@ -867,6 +904,7 @@ Uint8List exportRoomModelGlb(
           name == haloMaterial ||
           name == wetShineMaterial ||
           name == skyGlowMaterial ||
+          name.startsWith(castMaterial) ||
           name == shadowMaterial)
         'alphaMode': 'BLEND',
       // (A shadow: what is under it multiplied by its picture, as
@@ -884,6 +922,7 @@ Uint8List exportRoomModelGlb(
       if (name == 'glass' ||
           name == 'backdrop' ||
           name == haloMaterial ||
+          name.startsWith(castMaterial) ||
           name == skyMaterial ||
           name == skyGlowMaterial)
         'doubleSided': true,
@@ -895,12 +934,15 @@ Uint8List exportRoomModelGlb(
       if (name == skyMaterial || name == 'backdrop')
         'extras': {'fogged': false},
       if (name == haloMaterial ||
+          name.startsWith(castMaterial) ||
           name == wetShineMaterial ||
           name == skyGlowMaterial)
         'extras': {
           'clear': {
             for (final c in [
-              name == haloMaterial
+              name.startsWith(castMaterial)
+                  ? castClear
+                  : name == haloMaterial
                   ? haloClear
                   : name == skyGlowMaterial
                   ? skyGlowClear
@@ -1083,6 +1125,11 @@ Uint8List exportRoomModelGlb(
             'render': renderLookJson(nearest: nearest),
             'vertexColors':
                 'COLOR_0 = baked light, sRGB shade decoded to linear',
+            // (The windows that throw light: their casts, switched by a
+            // game, their colours and the soft light baked round each;
+            // the same room with them dark is a file beside it.)
+            if (windowLightData(m) case final ws when ws.isNotEmpty)
+              'windowLights': {'windows': ws, 'darkFile': windowsDarkSuffix},
             // (At night: the pools of the lights on, baked into COLOR_0 as
             // strongly as it is night; a game lighting them itself does not
             // light them twice.)

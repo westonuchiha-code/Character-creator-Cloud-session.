@@ -19,6 +19,7 @@ import 'logic.dart' show statesOf;
 import 'room_cars.dart' show isCarType;
 import 'room_items.dart' show isItemType, roomItemDesign;
 import 'vault.dart';
+import 'windows.dart' show windowGlass, windowTints;
 import 'read.dart';
 
 /// The cells [o] covers.
@@ -921,8 +922,14 @@ RoomDesign repairRoom(RoomDesign d) {
     final len = run.length;
     final style = o.styleInfo;
     // (A styled one keeps its size, or it does not fit.)
-    if (style != null && style.cells > len - 2) continue;
-    final width = style?.cells ?? o.width.clamp(1, len - 2);
+    // (A tall window is as wide as it is made, as its style allows.)
+    final tall = style?.tall != null;
+    if (style != null && (tall ? style.minCells : style.cells) > len - 2) {
+      continue;
+    }
+    final int width = tall
+        ? o.width.clamp(style!.minCells, math.min(style.maxCells, len - 2))
+        : style?.cells ?? o.width.clamp(1, len - 2);
     final at = o.at.clamp(run.from + 1, run.to - 1 - width);
     final r = o.copyWith(
       width: width,
@@ -930,6 +937,22 @@ RoomDesign repairRoom(RoomDesign d) {
       kind: style?.kind,
       lift: o.roll ? (o.lift * 2).round() / 2 : 0,
       line: () => line == out.outerLine(o.wall) ? null : line,
+      tall: () => !tall || o.tall == null
+          ? null
+          : _step(o.tall!, RoomOpening.minTall, RoomOpening.maxTall),
+      sillAt: () => !tall || o.sillAt == null
+          ? null
+          : _step(o.sillAt!, RoomOpening.minSill, RoomOpening.maxSill),
+      glass: () =>
+          tall && windowGlass.any((g) => g.$1 == o.glass) ? o.glass : null,
+      tint: () =>
+          tall && windowTints.any((t) => t.$1 == o.tint) ? o.tint : null,
+      light: () => (style?.kind ?? o.kind) == OpeningKind.window && !out.outdoor
+          ? o.light
+          : null,
+      power: o.light == null
+          ? 1
+          : o.power.clamp(RoomOpening.minPower, RoomOpening.maxPower),
     );
     final clash = openings.any(
       (x) =>
@@ -1001,6 +1024,10 @@ RoomDesign repairRoom(RoomDesign d) {
     ],
   );
 }
+
+/// [v] metres in whole steps of 0.2, in [lo]..[hi].
+double _step(double v, double lo, double hi) =>
+    (v.clamp(lo, hi) * 5).round() / 5;
 
 /// How far (cells) past an area's edge a street's points may lie.
 const streetOverrun = 200;

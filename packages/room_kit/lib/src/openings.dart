@@ -25,6 +25,18 @@ const _leafD = 0.045, _leafBack = 0.015;
 /// A round hole is square; a shutter leaves room for its housing.
 (double, double) openingSpan(RoomOpening o, double l, double h) {
   final top = math.min(o.top, h - (o.roll ? 0.32 : 0.08));
+  if (o.styleInfo?.tall case final shape?) {
+    // (As tall as the wall takes, its sill lower before it is squat.)
+    final top = math.min(o.top, h - 0.15);
+    final bottom = math.max(
+      RoomOpening.minSill,
+      math.min(o.bottom, top - RoomOpening.minTall),
+    );
+    if (shape != TallShape.round) return (bottom, top);
+    final across = math.min(l, h - 0.15 - RoomOpening.minSill);
+    final y0 = math.max(RoomOpening.minSill, math.min(bottom, top - across));
+    return (y0, y0 + across);
+  }
   if (o.style == 'round') {
     final mid = (o.bottom + top) / 2;
     return (mid - l / 2, mid + l / 2);
@@ -41,6 +53,9 @@ const _leafD = 0.045, _leafBack = 0.015;
   double y0,
   double y1,
 ) {
+  if (o.styleInfo?.tall case final t? when t != TallShape.rect) {
+    return tallOutline(t, a, l, y0, y1);
+  }
   switch (o.style) {
     case 'round':
       final c = (a + l / 2, (y0 + y1) / 2);
@@ -545,19 +560,32 @@ RoomPart _styledOpening(
       ),
     );
   } else {
-    final poly = _holeShape(o, 0, l, y0, y1);
-    _window(frame, s.id, l, y0, y1, poly);
+    if (s.tall case final shape?) {
+      final line = tallOutline(shape, 0, l, y0, y1);
+      _tallFrame(frame, shape, l, y0, y1, line);
+      children.add(_tallGlass(o, shape, l, y0, y1, line));
+    } else {
+      final poly = _holeShape(o, 0, l, y0, y1);
+      _window(frame, s.id, l, y0, y1, poly);
+    }
     extras['window'] = {
       'width': round4(l),
       'sill': round4(y0),
       'top': round4(y1),
+      if (s.tall != null) ...{
+        'shape': s.tall!.name,
+        'glass': o.glassPattern,
+        'tint': o.glassTint,
+      },
     };
   }
+  var frameParts = _kitParts('opening_${o.id}_frame', frame.parts);
+  if (o.shines) frameParts = _litPanes(o, frameParts);
   return RoomPart(
     '${s.kind == OpeningKind.door ? 'doorway' : 'window'}_${o.id}',
     position: Vector3(u0, 0, 0),
     extras: s.kind == OpeningKind.door && s.leaf ? {'style': s.id} : extras,
-    children: [..._kitParts('opening_${o.id}_frame', frame.parts), ...children],
+    children: [...frameParts, ...children],
   );
 }
 

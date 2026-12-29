@@ -97,6 +97,11 @@ class OpeningStyle {
     this.top, {
     this.roll = false,
     this.leaf = true,
+    this.tall,
+    this.minCells = 0,
+    this.maxCells = 0,
+    this.glass = 'leaded',
+    this.tint = 'honey',
   });
   final String id, label;
   final OpeningKind kind;
@@ -114,7 +119,17 @@ class OpeningStyle {
 
   /// Whether it has a leaf on hinges.
   bool get hinged => kind == OpeningKind.door && !roll && leaf;
+
+  /// A tall window's shape (null: not one). Its width ([minCells] to
+  /// [maxCells]), its height, its sill and its glass are each window's
+  /// own ([cells], [bottom], [top], [glass], [tint]: a new one's).
+  final TallShape? tall;
+  final int minCells, maxCells;
+  final String glass, tint;
 }
+
+/// The shapes of the tall windows ([OpeningStyle.tall]; windows.dart).
+enum TallShape { rect, arch, pointed, round }
 
 /// The door and window styles (after the plain door and window, which
 /// have no style id), in the order of the picture grid.
@@ -158,6 +173,52 @@ const openingStyles = <OpeningStyle>[
     2.6,
     leaf: false,
   ),
+  OpeningStyle(
+    'tallLeaded',
+    'Tall leaded window',
+    OpeningKind.window,
+    3,
+    0.8,
+    3.8,
+    tall: TallShape.rect,
+    minCells: 2,
+    maxCells: 12,
+  ),
+  OpeningStyle(
+    'tallPointed',
+    'Tall pointed window',
+    OpeningKind.window,
+    3,
+    0.8,
+    4.4,
+    tall: TallShape.pointed,
+    minCells: 2,
+    maxCells: 8,
+  ),
+  OpeningStyle(
+    'tallRound',
+    'Big round window',
+    OpeningKind.window,
+    5,
+    1.2,
+    3.7,
+    tall: TallShape.round,
+    minCells: 2,
+    maxCells: 12,
+  ),
+  OpeningStyle(
+    'tallColoured',
+    'Tall coloured window',
+    OpeningKind.window,
+    4,
+    0.8,
+    4.4,
+    tall: TallShape.arch,
+    minCells: 2,
+    maxCells: 8,
+    glass: 'shards',
+    tint: 'candy',
+  ),
 ];
 
 /// The style with [id] (null: none, or the plain door or window).
@@ -189,6 +250,12 @@ class RoomOpening {
     this.lift = 0,
     this.locked = false,
     this.line,
+    this.tall,
+    this.sillAt,
+    this.glass,
+    this.tint,
+    this.light,
+    this.power = 1,
   });
   final String id;
   final OpeningKind kind;
@@ -206,6 +273,33 @@ class RoomOpening {
   final bool locked;
   final String? style;
   final double lift;
+
+  /// A tall window's own height and sill (metres; null: its style's),
+  /// its glass's pattern and colours ([windowGlass], [windowTints] in
+  /// windows.dart; null: its style's). Where the wall is lower than it
+  /// is, it is built as tall as fits and keeps its own height.
+  final double? tall, sillAt;
+  final String? glass, tint;
+
+  /// The colour of the light a window throws into the room (null: none),
+  /// and how strong it is (1: as a lamp). It shines on the floor, the
+  /// decks and the walls in the window's own shape and glass, and softly
+  /// on what stands round (window_build.dart).
+  final int? light;
+  final double power;
+
+  /// The range of a tall window's height and sill, their step, and the
+  /// steps of [power].
+  static const minTall = 0.8, maxTall = 6.6, minSill = 0.2, maxSill = 4.0;
+  static const tallStep = 0.2;
+  static const minPower = 0.25, maxPower = 2.0;
+
+  /// Whether it throws light into the room.
+  bool get shines => kind == OpeningKind.window && light != null;
+
+  /// Its glass's pattern and colours (a tall window's).
+  String get glassPattern => glass ?? styleInfo?.glass ?? 'leaded';
+  String get glassTint => tint ?? styleInfo?.tint ?? 'honey';
 
   /// A new opening of style [s] (null: plain [kind]) at [at] on [wall].
   factory RoomOpening.of(
@@ -229,9 +323,23 @@ class RoomOpening {
   OpeningStyle? get styleInfo => openingStyle(style);
 
   double get bottom =>
-      styleInfo?.bottom ?? (kind == OpeningKind.door ? 0 : sill);
+      (styleInfo?.tall == null ? null : sillAt) ??
+      styleInfo?.bottom ??
+      (kind == OpeningKind.door ? 0 : sill);
   double get top =>
-      styleInfo?.top ?? (kind == OpeningKind.door ? doorHeight : windowTop);
+      _tallTop ??
+      styleInfo?.top ??
+      (kind == OpeningKind.door ? doorHeight : windowTop);
+
+  double? get _tallTop {
+    final s = styleInfo;
+    if (s?.tall == null) return null;
+    // (A round one is as high as it is wide.)
+    return bottom +
+        (s!.tall == TallShape.round
+            ? width * RoomDesign.cell - 0.3
+            : tall ?? s.top - s.bottom);
+  }
 
   /// Whether it is a door with a leaf on hinges (the plain door too).
   bool get hinged => kind == OpeningKind.door && (styleInfo?.hinged ?? true);
@@ -290,6 +398,12 @@ class RoomOpening {
     double? lift,
     bool? locked,
     int? Function()? line,
+    double? Function()? tall,
+    double? Function()? sillAt,
+    String? Function()? glass,
+    String? Function()? tint,
+    int? Function()? light,
+    double? power,
   }) => RoomOpening(
     id: id ?? this.id,
     kind: kind ?? this.kind,
@@ -303,6 +417,12 @@ class RoomOpening {
     lift: lift ?? this.lift,
     locked: locked ?? this.locked,
     line: line == null ? this.line : line(),
+    tall: tall == null ? this.tall : tall(),
+    sillAt: sillAt == null ? this.sillAt : sillAt(),
+    glass: glass == null ? this.glass : glass(),
+    tint: tint == null ? this.tint : tint(),
+    light: light == null ? this.light : light(),
+    power: power ?? this.power,
   );
 
   Map<String, Object?> toJson() => {
@@ -320,6 +440,13 @@ class RoomOpening {
     },
     if (roll) 'lift': lift,
     if (locked && kind == OpeningKind.door) 'locked': true,
+    if (styleInfo?.tall != null) ...{
+      'height': ?tall,
+      'sill': ?sillAt,
+      'glass': ?glass,
+      'tint': ?tint,
+    },
+    if (shines) ...{'light': colourHex(light!), if (power != 1) 'power': power},
   };
 
   static RoomOpening? fromJson(Object? j) {
@@ -334,7 +461,9 @@ class RoomOpening {
           (j['kind'] == 'window' ? OpeningKind.window : OpeningKind.door),
       wall: RoomWall.byName(j['wall']),
       at: numOf(j['at'])?.toInt() ?? 0,
-      width: s?.cells ?? numOf(j['width'])?.toInt() ?? 2,
+      width: s != null && s.tall == null
+          ? s.cells
+          : numOf(j['width'])?.toInt() ?? s?.cells ?? 2,
       open: j['open'] == true,
       swingIn: j['swing'] != 'out',
       hingeLeft: j['hinge'] != 'right',
@@ -342,6 +471,14 @@ class RoomOpening {
       lift: (numOf(j['lift'])?.toDouble() ?? 0).clamp(0.0, 1.0),
       locked: j['locked'] == true,
       line: numOf(j['line'])?.toInt(),
+      tall: s?.tall == null ? null : numOf(j['height'])?.toDouble(),
+      sillAt: s?.tall == null ? null : numOf(j['sill'])?.toDouble(),
+      glass: s?.tall != null && j['glass'] is String
+          ? j['glass'] as String
+          : null,
+      tint: s?.tall != null && j['tint'] is String ? j['tint'] as String : null,
+      light: colourFromHex(j['light']),
+      power: (numOf(j['power'])?.toDouble() ?? 1).clamp(minPower, maxPower),
     );
   }
 
@@ -359,7 +496,13 @@ class RoomOpening {
       other.style == style &&
       other.lift == lift &&
       other.locked == locked &&
-      other.line == line;
+      other.line == line &&
+      other.tall == tall &&
+      other.sillAt == sillAt &&
+      other.glass == glass &&
+      other.tint == tint &&
+      other.light == light &&
+      other.power == power;
 
   @override
   int get hashCode => Object.hash(
@@ -375,6 +518,7 @@ class RoomOpening {
     lift,
     locked,
     line,
+    Object.hash(tall, sillAt, glass, tint, light, power),
   );
 }
 

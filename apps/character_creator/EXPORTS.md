@@ -130,6 +130,7 @@ where each is written; every row's section has the details.
 | **Time of day** (an outdoor area set to one) | one .glb a time, beside each other: `<name>.glb` as exported plus `.dawn.glb`, `.day.glb`, `.dusk.glb`, `.night.glb`; the file extras `timeOfDay`: `now` and `looks` (each time's `name`, suggested `hour`, sky, fog, light colours, `onThings` (the light to put on cars, people and items a game adds), `night`, `lightsOn`, `file`) | load the time's file by its `file` suffix; or, since every time's file has the same nodes and meshes vertex for vertex, load two and mix their `COLOR_0` per vertex and their sky, fog and light numbers by its own clock. The hours are suggestions. (Room: `<name>.glb`, file extras) |
 | **Lamps on or off at dawn** | dawn both ways (`lightsEitherWay: true`): `file` with the lamps on and their pools baked, `fileLightsOff` (`.dawn.lightsoff.glb`) with them off; top-level `lightsOn` says which this file is | use the one it wants, or crossfade from one to the other at the hour it switches them off |
 | **A lamp, sign, screen or window on or off** | both: each glow part is two nodes, `<id>_glow` (lit) and `<id>_glow_off` (dark); a building's `<pid>_windows` / `<pid>_windows_lit`; the object's `extras.switch.glowIn`; a light's halo `<id>_halo` inside its `<id>_glow` node | show one node, hide the other (Room object states); the halo goes with its glow node (Night lighting). The pools baked into the ground do not switch: a game that switches lamps lights them itself and uses the day or lights-off file (`lightPools` names the lamps whose pools are baked) |
+| **Windows throwing light, or dark** | both: `<name>.glb` with each window's light baked in, `<name>.windowsdark.glb` beside it (the same room, no window lit); in the lit file each window's lit and dark glass (`<id>_glow`, `<id>_glow_off`) and what it casts (`<id>_cast`...) as nodes of their own, and the file extras `windowLights` (colour, strength, node names, the soft light baked round it) | use the file it wants, or crossfade between the two; or, in the lit file, show and hide the nodes and tint the casts' material by its own clock (Tall windows and window light) |
 | **Ground under a strong light** | `<name>_lit` nodes in `~lit` materials | nothing to pick: draw them; keep them in step with dry / wet (Light pools) |
 | **Dry or wet road** | both looks of every street surface: each street mesh's node extras `dry` and `wet` (two materials, both in the file), the file's `weather.wetMaterials` (dry name to wet name), the puddles as nodes `puddle_<n>` and the wet streets' shine as nodes `<street mesh>_shine` (`weather.shine`), all hidden when exported dry; `weather.wet` says how wet it was exported | swap each street mesh's material to its `wet` (and each `_lit` child's to its own `wet`), show the puddle nodes and the shine nodes; swap back to dry. No shine wanted: leave the `wetShine` nodes hidden. When and how fast is the game's |
 | **Shade under things outdoors** | a soft shadow under every standing thing, building and lining: nodes `<id>_shadow` (`extras.shadow: true`), shown at every time of day | nothing to pick: draw them. A game that casts its own shadows hides every node with `extras.shadow` (Shadows) |
@@ -6148,7 +6149,7 @@ Room Creator's Load screen). `packages/room_kit/samples/` has ten
 | `plan` | only when the floor is not the whole grid: one string a row of cells, back row first, `#` floor and `.` not (an L, a T, a courtyard). The floor is one piece; no two floor cells meet at a corner only |
 | `outdoor`, `fence`, `sky` | only outdoors: `outdoor: true`, the fence's height in metres (0: none, else 0.6-2.0), the sky's colour (`#RRGGBB`). No ceiling; doors in the fence are gateways (gaps), no windows |
 | `skyFade` | only outdoors, optional: the sky fading from `sky` overhead to `horizon` (`#RRGGBB`) at the horizon, and maybe a `glow` (`#AARRGGBB`, alpha = strength) `glowTurn` degrees round from the area's back (-z, clockwise seen from above) and `glowHeight` degrees over the horizon; `fadeHeight` (degrees): the fade goes by how high one looks, the horizon colour at the horizon to `sky` from that high up (quickest near the horizon: `(1 - angle / fadeHeight)²` of the way to the horizon colour). Without it the sky is one colour |
-| `openings` | doors and windows: `id`, `kind` (`door`/`window`), `wall` (`back`, `left`, `right`, `front`: the way the wall's inside faces is the opposite: a `back` wall has the room in front of it), `line` (the grid line of the wall: z for back and front, x for the sides; left out for the grid's outer wall on that side: 0 for back and left, `depth` or `width` for front and right), `at` (cells along the wall: +x for back and front, +z for the sides, counted from the grid's edge), `width` (cells), `style`; doors also `open`, `swing` (`in`/`out`), `hinge` (`left`/`right`, seen from inside), `locked: true` when locked; a roll-up shutter `lift` (0 down, 0.5, 1 up). Styles `passage` and `archway` are open doorways (3 cells; 2.4 m square-topped, 2.6 m arched): a bare hole lined by the wall's own finish, nothing in it, no states, never locked |
+| `openings` | doors and windows: `id`, `kind` (`door`/`window`), `wall` (`back`, `left`, `right`, `front`: the way the wall's inside faces is the opposite: a `back` wall has the room in front of it), `line` (the grid line of the wall: z for back and front, x for the sides; left out for the grid's outer wall on that side: 0 for back and left, `depth` or `width` for front and right), `at` (cells along the wall: +x for back and front, +z for the sides, counted from the grid's edge), `width` (cells), `style`; doors also `open`, `swing` (`in`/`out`), `hinge` (`left`/`right`, seen from inside), `locked: true` when locked; a roll-up shutter `lift` (0 down, 0.5, 1 up). Styles `passage` and `archway` are open doorways (3 cells; 2.4 m square-topped, 2.6 m arched): a bare hole lined by the wall's own finish, nothing in it, no states, never locked. The tall windows (`tallLeaded`, `tallPointed`, `tallRound`, `tallColoured`) also have, when set, `height` and `sill` (metres), `glass` (its pattern) and `tint` (its colours); any window that throws light has `light` (`#RRGGBB`) and `power` (when not 1): see Tall windows and window light |
 | `objects` | `id`, `type` (room_kit's `roomObjects`), `x`, `z` (the footprint's first cell, after turning), `turn` (quarter turns anticlockwise from above; 0 faces +z), `on` (the id of what it stands on, or null for the floor), `tags`, `state` (its state's value, one of its type's states; left out when it has none), `flags` (the true/false flags it is drawn by: `on`, `open`, `alt`), `links`, `contents`, `text` (each left out when empty), `level: 1` when it stands on a deck, `colourway` (the id of one of its type's colourways, room_kit's `colourwaysOf`; left out for the type's own look, so older files read as they were), `item` (an Item Creator item: its whole item design JSON, kind `item`, any family; then `type` is `item-<w>x<d>-<cm>`, its footprint in cells and its height in centimetres, worked out from the built item; left out for the catalogue's objects), `car` (a Car Creator car standing as scenery: its whole car design JSON, kind `car`, its `damage` in it; then `type` is `car-<w>x<d>-<cm>`, the cells it is across and long and its height in centimetres, worked out from the built car; see Cars standing in a room) |
 | `streets` | only outdoors, when there are some (at most 12): see Streets |
 | `landforms` | only outdoors with a terrain, when there are some (at most 16): see Levels and ramps |
@@ -6173,6 +6174,35 @@ square), one more for every 48 cells (12 m²) over that, 200 at most;
 doors and windows 8, one more for every 8 cells of wall over 96, 32 at
 most.
 
+
+### Tall windows and window light
+
+A tall window is `window_<id>` in its wall, as every styled opening: its
+surround and bars, and its glass, one sheet seen from both sides, its own
+picture (`wg_<pattern>_<tint>_<shape>_<cm wide>_<cm high>`, 40 texels a
+metre). The node's extras `window` have `width`, `sill`, `top` as built, and
+`shape` (`rect`, `arch`, `pointed`, `round`), `glass` and `tint`.
+
+A window with `light` in the design (any style, indoors) throws light:
+
+| Node | What |
+|------|------|
+| `<id>_glow`, `<id>_glow_off` | its glass lit from outside, and dark (hidden): extras `glow: true`, `windowGlass: true`; a plain window's clear glass has none |
+| `<id>_cast`, `<id>_cast_2`... | its shape and glass cast in light, one for each thing it falls on: extras `windowLight` (the window's id) and `on` (`floor`, `deck`, `wall`; one on a wall is that wall's child, so it hides with it). Material `cast:<picture>`: unlit, `alphaMode: BLEND`, `extras.blend: "add"`, double-sided; the light's colour and strength are in `COLOR_0` |
+
+The file's extras `windowLights`: `darkFile` (`.windowsdark.glb`, the same
+room with no window lit, written beside this one) and `windows`, each
+`opening`, `node`, `glass` (its lit node; none on a plain window), `casts`
+(node names), `colour`, `strength`, and `soft`: the soft light round it, a
+spot light at `position` going `direction`, `range` metres, `intensity`,
+whole within `inner` degrees and gone at `outer`. `soft.baked: true`: it is
+already in this file's `COLOR_0`; a game that lights its rooms itself takes
+the dark file and sets a light there instead.
+
+To switch a window off in the lit file: hide its `_cast` nodes and `_glow`,
+show `_glow_off`. To change its light over a day: multiply the `cast:`
+material's colour. The baked soft light stays; the dark file has none.
+Checked by `packages/room_kit/test/tall_windows_test.dart`.
 ### Bigger spaces (version 3)
 
 - **Walls follow the floor.** Each straight run of the floor's edge is
@@ -9350,7 +9380,7 @@ Each entry of `things`:
 | `props` | (characters, when its clips hold a prop) `[{file, bytes}]`: each held prop's own .glb beside the character, the files "Export 3D model with props" writes (the potion bottle...) |
 | `carried` | (characters carrying gear) `[{slot, file, bytes}]`, `slot` = `rightHand`, `leftArm` (shield) or `leftHand`: each weapon's own .glb, the weapon creator's file, so a game that does not read the character's `design` has the gear to attach at the character's attach points; with "Inventory icons" ticked each also has `icon` (`{file, size, bytes}`: `<name> - carried <slot> icon.png`) |
 | `skidMarks` | (rooms) `[{slot, file, bytes}]`, `slot` = the set (`rubber`, `turf`...): each skid marks picture its grounds take (see Skid marks) |
-| `timesOfDay` | (outdoor areas set to a time of day) `[{slot, file, bytes}]`, `slot` = the time's id (`dawn`, `day`, `dusk`, `night`, and `dawn.lightsoff`: dawn with its lamps off, when the area has lights): the area's own .glb at each other time, beside the room's (its .glb's `extras.timeOfDay` says what each one is) |
+| `timesOfDay` | (rooms whose windows throw light) `slot` = `windowsdark`: the same room, its windows dark. (Outdoor areas set to a time of day) `[{slot, file, bytes}]`, `slot` = the time's id (`dawn`, `day`, `dusk`, `night`, and `dawn.lightsoff`: dawn with its lamps off, when the area has lights): the area's own .glb at each other time, beside the room's (its .glb's `extras.timeOfDay` says what each one is) |
 | `cars` | (rooms with a car standing in them) `[{slot, file, bytes}]`, `slot` = the object's id: each car's own .glb beside the room's (see Cars standing in a room) |
 | `portraits` | (characters, when ticked) `[{emotion, file, bytes}]`: the face pictures, one PNG (256 px, transparent) for each basic emotion |
 | `pictures` | (monsters, always) `[{kind, look, size, file, bytes}]`: its picture (`picture`, 256 px) and icons (`icon`, 128 px; `icon32`, 32 px), transparent PNGs in the `ps1` and `clean` looks (see A monster's pictures) |

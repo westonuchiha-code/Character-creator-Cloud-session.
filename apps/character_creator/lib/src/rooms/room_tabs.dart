@@ -2454,6 +2454,30 @@ List<PageRow> _openingRows(RoomCtx ctx) {
           format: (v) => _metres(v * RoomDesign.cell),
           onChanged: (v) => change(o.copyWith(width: v.round())),
         ),
+      if (o.styleInfo?.tall != null) ..._tallRows(ctx, o, len, change),
+      if (o.kind == OpeningKind.window && !d.outdoor) ...[
+        ColourRow(
+          'Light',
+          id: 'light:${o.id}',
+          value: o.light,
+          palette: windowLightColours,
+          onPick: (v) => change(o.copyWith(light: () => v)),
+          allowNone: true,
+          noneLabel: 'None',
+          help: 'The light it throws into the room',
+        ),
+        if (o.light != null)
+          NumberRow(
+            'Strength',
+            id: 'power:${o.id}',
+            value: o.power,
+            min: RoomOpening.minPower,
+            max: RoomOpening.maxPower,
+            steps: 7,
+            format: (v) => '${(v * 100).round()}%',
+            onChanged: (v) => change(o.copyWith(power: (v * 4).round() / 4)),
+          ),
+      ],
       if (o.hinged) ...[
         ChoiceRow('Opens', [
           Choice(
@@ -2497,6 +2521,98 @@ List<PageRow> _openingRows(RoomCtx ctx) {
     ]);
   }
   return rows;
+}
+
+/// A tall window's rows: its size, its sill, its glass and the glass's
+/// colours ([len]: the cells of its run of wall).
+List<PageRow> _tallRows(
+  RoomCtx ctx,
+  RoomOpening o,
+  int len,
+  void Function(RoomOpening) change,
+) {
+  final s = o.styleInfo!;
+  final wide = math.min(s.maxCells, len - 2);
+  final room = ctx.d.wallHeight - 0.15 - RoomOpening.minSill;
+  double most(double v) =>
+      (math.min(v, room) / RoomOpening.tallStep + 1e-6).floor() *
+      RoomOpening.tallStep;
+  NumberRow metres(
+    String label,
+    String id,
+    double value,
+    double min,
+    double max,
+    RoomOpening Function(double v) set,
+  ) => NumberRow(
+    label,
+    id: '$id:${o.id}',
+    value: value,
+    min: min,
+    max: max,
+    steps: ((max - min) / RoomOpening.tallStep).round().clamp(1, 60),
+    format: _metres,
+    onChanged: (v) => change(set((v * 5).round() / 5)),
+  );
+  final built = openingHole(ctx.d, o.id);
+  return [
+    if (wide > s.minCells)
+      NumberRow(
+        s.tall == TallShape.round ? 'Size' : 'Width',
+        id: 'width:${o.id}',
+        value: o.width.toDouble(),
+        min: s.minCells.toDouble(),
+        max: wide.toDouble(),
+        steps: wide - s.minCells,
+        format: (v) => _metres(v * RoomDesign.cell),
+        onChanged: (v) => change(o.copyWith(width: v.round())),
+      ),
+    if (s.tall != TallShape.round)
+      metres(
+        'Height',
+        'tall',
+        o.tall ?? s.top - s.bottom,
+        RoomOpening.minTall,
+        most(RoomOpening.maxTall),
+        (v) => o.copyWith(tall: () => v),
+      ),
+    metres(
+      'Sill',
+      'sill',
+      o.sillAt ?? s.bottom,
+      RoomOpening.minSill,
+      math.max(
+        RoomOpening.minSill + RoomOpening.tallStep,
+        most(RoomOpening.maxSill + RoomOpening.minTall) - RoomOpening.minTall,
+      ),
+      (v) => o.copyWith(sillAt: () => v),
+    ),
+    if (built != null &&
+        ((built.top - o.top).abs() > 0.01 ||
+            (built.bottom - o.bottom).abs() > 0.01))
+      NoteRow(
+        'This wall takes it from ${_metres(built.bottom)} '
+        'to ${_metres(built.top)} up.',
+      ),
+    ChoiceRow('Glass', [
+      for (final (id, label) in windowGlass)
+        Choice(
+          label,
+          selected: o.glassPattern == id,
+          pick: () => change(o.copyWith(glass: () => id)),
+          picture: () => GlassPicture(id, o.glassTint, s.tall!),
+        ),
+    ], id: 'glass:${o.id}'),
+    ChoiceRow('Glass colours', [
+      for (final (id, label, _) in windowTints)
+        Choice(
+          label,
+          selected: o.glassTint == id,
+          pick: () => change(o.copyWith(tint: () => id)),
+          picture: () => GlassPicture(o.glassPattern, id, s.tall!),
+        ),
+    ], id: 'tint:${o.id}'),
+  ];
 }
 
 /// A roll-up shutter's height: down, half up or up.

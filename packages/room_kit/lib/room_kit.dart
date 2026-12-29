@@ -83,6 +83,7 @@ export 'src/skid_grounds.dart';
 export 'src/snow_ground.dart'
     show snowGroundIds, snowFinishes, snowyGround, slushRoadFinish, iceFinish;
 export 'src/walk.dart';
+export 'src/windows.dart';
 export 'src/adventure_props.dart'
     show adventureObjects, adventureSlots, adventureColourways;
 export 'src/tavern_props.dart'
