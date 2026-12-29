@@ -2,14 +2,14 @@
 // does, the jumps, and where a car lands that goes over the edge.
 //
 //   flutter test tool/world_build/drive_test.dart \
-//     [--dart-define=EXPORTS=<build_test's OUT>] (none: the shaped land)
+//     [--dart-define=EXPORTS=<build_test's OUT>] (none: the kit's own land, unexported)
 //     [--dart-define=TRACKS=..] [--dart-define=CARS=..]
 //     [--dart-define=PLUNGES=true]
 import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:room_kit/room_kit.dart' show StreetRails, streetNetOf;
+import 'package:room_kit/room_kit.dart' show streetNetOf;
 import 'package:test_track/src/sim/controls.dart';
 import 'package:test_track/src/sim/driving_sim.dart';
 import 'package:test_track/src/sim/ground.dart';
@@ -37,14 +37,14 @@ String f(double v, [int d = 0]) => v.toStringAsFixed(d);
 
 DriveGround _ground(BuiltTrack b, {required bool rails}) {
   if (_exports.isEmpty) {
-    return DraftGround(
-      b.land,
-      b.points(0.5),
-      b.track.width / 2,
-      b.centre.$1,
-      b.centre.$2,
-      rails: rails ? b.track.rails : StreetRails.none,
-    );
+    final g = DraftGround(b, rails: rails);
+    if (rails) {
+      say(
+        ' rail ${g.railed(false)} m left, ${g.railed(true)} m right; rock '
+        '${g.faced(false)} m left, ${g.faced(true)} m right',
+      );
+    }
+    return g;
   }
   final id = '${b.track.id}${rails ? '' : '_open'}';
   final t = Stopwatch()..start();

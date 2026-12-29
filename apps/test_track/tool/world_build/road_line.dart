@@ -10,6 +10,13 @@
 //                                  against the way it faces)
 //   ['y', y]                       the road's height here (level grades
 //                                  between two of these, eased by the kit)
+//   ['hill', kind, slope?, side?, high?]
+//                                  from here on the road lies in a hillside
+//                                  (rock, wall or earth over it, a drop of
+//                                  that slope under it; one raised on its
+//                                  left or right side, so high), until the
+//                                  next ('none': on open land)
+//   ['rock', colour]               its rock's colourway from here on
 //   ['mark', word, ...]            something to remember here (see below)
 //
 // Metres; heading in degrees, 0 north (-z), 90 east (+x), as the plan's.
@@ -22,6 +29,8 @@ library;
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
+
+import 'package:room_kit/room_kit.dart' show HillFace, HillSide, RoadHill;
 
 /// One straight or bend, and what is wanted of it.
 class LinePiece {
@@ -51,6 +60,10 @@ class LinePiece {
   /// Degrees it is banked (toward its inside).
   double bank = 0;
 
+  /// The hillside it lies in (null: open land), as the kit's road pieces
+  /// say it.
+  RoadHill? hill;
+
   double get end => s + length;
   double get grade => (y1 - y0) / length;
 }
@@ -69,13 +82,16 @@ class Corner {
 }
 
 class RoadLine {
-  RoadLine._(this.pieces, this.knots, this.marks, this.closed);
+  RoadLine._(this.pieces, this.knots, this.marks, this.closed, this.gaps);
 
   final List<LinePiece> pieces;
 
   /// (how far along, height).
   final List<(double, double)> knots;
   final List<RoadMark> marks;
+
+  /// Where its drops have no rail.
+  final List<(double, double)> gaps;
 
   /// It comes back to where it starts.
   final bool closed;
@@ -135,17 +151,26 @@ class RoadLine {
     double most = 100,
 
     /// The widest a bend may be.
-    double widest = 250,
+    double widest = 600,
+
+    /// Where its drops have no rail: from, to (metres along it).
+    List<(double, double)> gaps = const [],
   }) {
     final raw = <LinePiece>[];
     final knots = <(double, double)>[(0, y)];
     final marks = <RoadMark>[];
     var px = x, pz = z, h = heading, s = 0.0;
     var bank = 0.0;
+    RoadHill? hill;
+    String? rock;
 
     void put(double length, double radius, double angle) {
       if (length < 0.05) return;
-      raw.add(LinePiece(px, pz, h, length, radius, angle, s)..bank = bank);
+      raw.add(
+        LinePiece(px, pz, h, length, radius, angle, s)
+          ..bank = bank
+          ..hill = hill,
+      );
       (px, pz, h) = _along(px, pz, h, radius, angle, length, length);
       s += length;
     }
@@ -227,6 +252,21 @@ class RoadLine {
           bank = 0;
         case 'y':
           knots.add((s, n(e[1])));
+        case 'hill':
+          hill = e[1] == 'none'
+              ? null
+              : RoadHill(
+                  up: HillFace.byName(e[1])!,
+                  slope: e.length > 2 ? n(e[2]) : 38,
+                  side: e.length > 3
+                      ? HillSide.values.byName(e[3] as String)
+                      : HillSide.land,
+                  high: e.length > 4 ? n(e[4]) : 6,
+                  colourway: rock,
+                );
+        case 'rock':
+          rock = e[1] as String;
+          hill = hill?.copyWith(colourway: () => rock);
         case 'mark':
           final kind = e[1] as String;
           if (kind == 'bank') bank = e.length > 2 ? n(e[2]) : 8;
@@ -242,15 +282,18 @@ class RoadLine {
           throw FormatException('What is $e?');
       }
     }
-    final line = RoadLine._([], knots, marks, closed);
+    final line = RoadLine._([], knots, marks, closed, gaps);
     // Cut where the grade changes and where they are too long.
     for (final p in raw) {
       final cuts = <double>[
         p.s,
         for (final (k, _) in knots)
           if (k > p.s + 1 && k < p.end - 1) k,
+        for (final (a, b) in gaps)
+          for (final k in [a, b])
+            if (k > p.s + 2 && k < p.end - 2) k,
         p.end,
-      ];
+      ]..sort();
       for (var i = 0; i + 1 < cuts.length; i++) {
         final len = cuts[i + 1] - cuts[i];
         final parts = math.max(
@@ -280,7 +323,13 @@ class RoadLine {
               )
               ..y0 = line.heightAt(s0)
               ..y1 = line.heightAt(s0 + len / parts)
-              ..bank = p.bank,
+              ..bank = p.bank
+              ..hill = p.hill?.copyWith(
+                rail: !gaps.any((g) {
+                  final mid = s0 + len / parts / 2;
+                  return mid > g.$1 && mid < g.$2;
+                }),
+              ),
           );
         }
       }

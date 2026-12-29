@@ -5,14 +5,17 @@
 library;
 
 import 'dart:math' as math;
+import 'dart:typed_data';
 
-import 'package:room_kit/room_kit.dart' show StreetRails;
+import 'package:room_kit/room_kit.dart'
+    show HillRun, RoomDesign, hillLandOf, soilAtGrid;
 import 'package:test_track/src/sim/car_body.dart';
 import 'package:test_track/src/sim/controls.dart';
 import 'package:test_track/src/sim/ground.dart';
 import 'package:test_track/src/sim/vec.dart';
 
 import 'land.dart';
+import 'to_design.dart';
 
 /// The way through a road: [road] (a point a metre) drawn toward the
 /// inside of its bends, never nearer than [edge] to its middle's sides.
@@ -213,23 +216,72 @@ class RaceDriver {
   }
 }
 
-/// The land and its road as ground, straight from the shaping (no export):
-/// for trying lines. [rails]: walls at its edges.
+/// The kit's own land and road as ground, straight from the design (no
+/// export): for trying lines. [rails]: its guardrails are there.
 class DraftGround implements DriveGround {
-  DraftGround(
-    this.land,
-    this.road,
-    this.half,
-    this.ox,
-    this.oz, {
-    this.rails = StreetRails.both,
-  });
-  final Land land;
+  DraftGround(this.b, {this.rails = true})
+    : design = b.design,
+      road = b.points(0.5),
+      half = b.track.width / 2,
+      nx = (b.design.widthM * 2).round() + 1,
+      nz = (b.design.depthM * 2).round() + 1 {
+    _seen = Float32List(nx * nz)..fillRange(0, nx * nz, double.nan);
+    // Which of the road's points each square metre is nearest (none: -1).
+    final w = nx ~/ 2 + 1, h = nz ~/ 2 + 1;
+    _near = Int32List(w * h)..fillRange(0, w * h, -1);
+    final d = Float32List(w * h)..fillRange(0, w * h, 1e9);
+    for (var k = 0; k < road.length; k++) {
+      final p = road[k];
+      final ci = (p.x + design.widthM / 2).round();
+      final cj = (p.z + design.depthM / 2).round();
+      for (var j = math.max(0, cj - 11); j <= math.min(h - 1, cj + 11); j++) {
+        for (var i = math.max(0, ci - 11); i <= math.min(w - 1, ci + 11); i++) {
+          final ex = i - design.widthM / 2 - p.x;
+          final ez = j - design.depthM / 2 - p.z;
+          final e = ex * ex + ez * ez;
+          if (e < d[j * w + i]) {
+            d[j * w + i] = e;
+            _near[j * w + i] = k;
+          }
+        }
+      }
+    }
+    final hills = hillLandOf(design);
+    for (final right in [false, true]) {
+      _rail[right] = [
+        for (final p in road)
+          rails &&
+              (b.track.rails.on(right: right) ||
+                  (hills?.rail(0, p.s, right: right) ?? false)),
+      ];
+      final face = List.filled(road.length, false);
+      for (final r in hills?.runs ?? const <HillRun>[]) {
+        if (r.right != right || !r.up) continue;
+        for (
+          var k = (r.points.first.s * 2).floor();
+          k <= r.points.last.s * 2 && k < face.length;
+          k++
+        ) {
+          face[k] = true;
+        }
+      }
+      _face[right] = face;
+    }
+  }
 
-  /// The road in the area's metres, evenly spaced.
+  final BuiltTrack b;
+  final RoomDesign design;
   final List<RoadPoint> road;
-  final double half, ox, oz;
-  final StreetRails rails;
+  final double half;
+  final int nx, nz;
+  final bool rails;
+  late final Float32List _seen;
+  late final Int32List _near;
+  final _rail = <bool, List<bool>>{}, _face = <bool, List<bool>>{};
+
+  /// Metres with a rail, and with rock beside them, on each side.
+  int railed(bool right) => _rail[right]!.where((v) => v).length ~/ 2;
+  int faced(bool right) => _face[right]!.where((v) => v).length ~/ 2;
 
   static const _grass = SurfaceInfo(
     material: 'floor',
@@ -238,55 +290,60 @@ class DraftGround implements DriveGround {
     kind: SurfaceKind.turf,
   );
 
-  (double, double, double, double)? _spot(double x, double z) {
-    // (The land knows the nearest point of its own list, twice as fine.)
-    final i = ((x + ox - land.x0) / land.step).round();
-    final j = ((z + oz - land.z0) / land.step).round();
-    if (i < 0 || j < 0 || i >= land.nx || j >= land.nz) return null;
-    final q = land.near[j * land.nx + i];
+  /// Metres right of the road's middle, its height there, its way, its point.
+  (double, double, double, double, int)? _spot(double x, double z) {
+    final i = (x + design.widthM / 2).round();
+    final j = (z + design.depthM / 2).round();
+    if (i < 0 || j < 0 || i > nx ~/ 2 || j > nz ~/ 2) return null;
+    final q = _near[j * (nx ~/ 2 + 1) + i];
     if (q < 0) return null;
-    var k = (q * road.length ~/ _of).clamp(1, road.length - 2);
-    var best = double.infinity, at = k;
+    var best = double.infinity, k = 1;
     for (
-      var a = math.max(1, k - 6);
-      a <= math.min(road.length - 2, k + 6);
+      var a = math.max(1, q - 3);
+      a <= math.min(road.length - 2, q + 3);
       a++
     ) {
       final dx = road[a].x - x, dz = road[a].z - z;
-      final d = dx * dx + dz * dz;
-      if (d < best) {
-        best = d;
-        at = a;
+      if (dx * dx + dz * dz < best) {
+        best = dx * dx + dz * dz;
+        k = a;
       }
     }
-    k = at;
-    final a = road[k - 1], b = road[k + 1];
-    final ux = b.x - a.x, uz = b.z - a.z;
-    final l2 = ux * ux + uz * uz;
+    final a = road[k - 1], c = road[k + 1], m = road[k];
+    final ux = c.x - a.x, uz = c.z - a.z;
+    final l2 = ux * ux + uz * uz, l = math.sqrt(l2);
     final t = ((x - a.x) * ux + (z - a.z) * uz) / l2;
-    final l = math.sqrt(l2);
     final o = ((x - a.x) * -uz + (z - a.z) * ux) / l;
-    final m = road[k];
     final y = t < 0.5
         ? a.y + (m.y - a.y) * t * 2
-        : m.y + (b.y - m.y) * (t * 2 - 1);
-    return (o, y, ux / l, uz / l);
+        : m.y + (c.y - m.y) * (t * 2 - 1);
+    return (o, y, ux / l, uz / l, k);
   }
 
-  late final int _of = land.near.fold(0, math.max) + 1;
+  double _soil(int i, int j) {
+    final q = j * nx + i;
+    final v = _seen[q];
+    return v.isNaN
+        ? _seen[q] = soilAtGrid(design, i.toDouble(), j.toDouble())
+        : v;
+  }
 
   double _height(double x, double z) {
     final p = _spot(x, z);
-    if (p != null && p.$1.abs() <= half + 0.2) return p.$2;
-    return land.at(x + ox, z + oz);
+    if (p != null && p.$1.abs() <= half + 0.2) {
+      return p.$2 + b.tilt(road[p.$5].s, p.$1);
+    }
+    final fx = ((x + design.widthM / 2) * 2).clamp(0.0, nx - 1.001);
+    final fz = ((z + design.depthM / 2) * 2).clamp(0.0, nz - 1.001);
+    final i = fx.floor(), j = fz.floor();
+    final u = fx - i, v = fz - j;
+    return (_soil(i, j) * (1 - u) + _soil(i + 1, j) * u) * (1 - v) +
+        (_soil(i, j + 1) * (1 - u) + _soil(i + 1, j + 1) * u) * v;
   }
 
   @override
   bool surfaceBelow(double x, double z, double yMax, GroundHit out) {
-    if (x + ox < land.x0 ||
-        z + oz < land.z0 ||
-        x + ox > land.x0 + (land.nx - 1) * land.step ||
-        z + oz > land.z0 + (land.nz - 1) * land.step) {
+    if (x.abs() > design.widthM / 2 || z.abs() > design.depthM / 2) {
       return false;
     }
     final y = _height(x, z);
@@ -321,11 +378,12 @@ class DraftGround implements DriveGround {
     WallHit out,
   ) {
     final p = _spot(x, z);
-    if (p == null || p.$1.abs() > half + 3 || !rails.on(right: p.$1 > 0)) {
-      return false;
-    }
-    if (yLow > p.$2 + 0.8 || yHigh < p.$2) return false;
-    final depth = p.$1.abs() + radius - (half + 0.35);
+    if (p == null || p.$1.abs() > half + 3) return false;
+    final right = p.$1 > 0;
+    final rock = _face[right]![p.$5];
+    if (!rock && !_rail[right]![p.$5]) return false;
+    if (yLow > p.$2 + (rock ? 3 : 0.8) || yHigh < p.$2) return false;
+    final depth = p.$1.abs() + radius - (half + (rock ? 0.5 : 0.35));
     if (depth <= 0) return false;
     final side = p.$1.sign;
     // (Right of the way (ux, uz) is (-uz, ux).)
@@ -334,7 +392,7 @@ class DraftGround implements DriveGround {
       ..nz = -p.$3 * side
       ..depth = depth
       ..kind = WallKind.rail
-      ..source = 'rail';
+      ..source = rock ? 'rock' : 'rail';
     return true;
   }
 }

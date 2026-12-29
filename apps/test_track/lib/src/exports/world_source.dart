@@ -89,3 +89,8 @@ class FolderSource implements WorldSource {
 /// file's folder.
 String worldFileOf(String uri, {String from = 'tiles/'}) =>
     Uri.parse(from).resolve(uri).path;
+
+/// The race beside a world's map file (`<id>.world.json`:
+/// `<id>.track.json`), an entry as an area's `extras.tracks` has them.
+String raceFileOf(String mapFile) =>
+    mapFile.replaceFirst('.world.json', '.track.json');

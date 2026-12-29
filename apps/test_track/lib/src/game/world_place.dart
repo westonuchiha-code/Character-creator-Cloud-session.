@@ -2,7 +2,9 @@
 /// [WorldStreamer], the time of day on its clock.
 library;
 
+import 'dart:convert';
 import 'dart:math' as math;
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:engine3d/engine3d.dart';
@@ -24,6 +26,7 @@ class WorldPlace extends DrivePlace {
     this.skidPictures,
     this._start,
     this._heading,
+    this.track,
   );
 
   /// Where a drive starts, and the way to face there (null: as the
@@ -35,7 +38,8 @@ class WorldPlace extends DrivePlace {
   /// what stands round its middle (the first load: as long as it
   /// takes). [gpu]: it is drawn by a graphics card. Throws a
   /// [FormatException] naming the file when one cannot be read or is
-  /// not what the format says.
+  /// not what the format says. A world with a race has it beside its map
+  /// (`<id>.track.json`: [track]), and a drive starts on its grid.
   static Future<WorldPlace> open(
     WorldSource source,
     String mapFile, {
@@ -54,6 +58,11 @@ class WorldPlace extends DrivePlace {
       hour: hour,
     );
     try {
+      final track = await _race(source, mapFile);
+      if (track?.grid.firstOrNull?.position case final Vec3 at) {
+        startX = at.x;
+        startZ = at.z;
+      }
       // The skid marks' pictures, by their set.
       final files = <String, String>{};
       final sets = streamer.map.skidMarks?['sets'];
@@ -72,10 +81,30 @@ class WorldPlace extends DrivePlace {
         {for (final e in files.entries) e.key: held[e.value]!},
         Vec3(startX, 0, startZ),
         heading,
+        track,
       );
     } on Object {
       streamer.dispose();
       rethrow;
+    }
+  }
+
+  /// The race of the world whose map file is [mapFile] (null: it has
+  /// none).
+  static Future<Track?> _race(WorldSource source, String mapFile) async {
+    final file = raceFileOf(mapFile);
+    final Uint8List bytes;
+    try {
+      bytes = await source.read(file);
+    } on Object {
+      return null;
+    }
+    try {
+      return readTracks({
+        'tracks': [jsonDecode(utf8.decode(bytes))],
+      }).first;
+    } on Object catch (e) {
+      throw FormatException('$file: $e');
     }
   }
 
@@ -92,7 +121,7 @@ class WorldPlace extends DrivePlace {
   @override
   Json? get skidInfo => streamer.map.skidMarks;
   @override
-  Track? get track => null;
+  final Track? track;
   @override
   double get drawDistance => streamer.budgets.drawDistance;
 

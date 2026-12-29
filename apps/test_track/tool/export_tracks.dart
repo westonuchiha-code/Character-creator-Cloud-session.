@@ -2,7 +2,8 @@
 // by the creators' own exporter from their committed designs
 // (tool/world_build/designs/<id>.room.json, made by
 // tool/world_build/build_test.dart), in the Clean look, each into its own
-// folder among the exports. A build tool: the game reads the folders
+// folder among the exports, its race beside its map (<id>.track.json: line,
+// start, checkpoints). A build tool: the game reads the folders
 // through `tiledWorlds` (lib/src/exports/world_source.dart).
 import 'dart:convert';
 import 'dart:io';
@@ -45,6 +46,11 @@ int exportTrack(String id, String folder, {void Function(String)? log}) {
     },
     read: (path) => file(path).readAsBytesSync(),
   );
+  // Its race, for the game (tool/world_build/race_data.dart).
+  final race = File('tool/world_build/designs/$id.track.json')
+      .readAsBytesSync();
+  file('$id.track.json').writeAsBytesSync(race);
+  bytes += race.length;
   log?.call(
     '$id: ${(bytes / 1048576).round()} MB, '
     '${(clock.elapsedMilliseconds / 1000).round()} s',

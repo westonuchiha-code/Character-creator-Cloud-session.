@@ -15,7 +15,7 @@ import 'package:character_kit/facet.dart' show FacetLook;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:room_kit/room_kit.dart';
 
-import 'kit_wishes.dart';
+import 'race_data.dart';
 import 'race_tracks.dart';
 import 'road_line.dart';
 import 'to_design.dart';
@@ -23,6 +23,7 @@ import 'to_design.dart';
 const _out = String.fromEnvironment('OUT');
 const _only = String.fromEnvironment('TRACKS');
 const _openOnly = bool.fromEnvironment('OPEN_ONLY');
+const _open = bool.fromEnvironment('OPEN', defaultValue: true);
 const _export = bool.fromEnvironment('EXPORT', defaultValue: true);
 
 void main() {
@@ -56,37 +57,14 @@ void main() {
       for (final n in b.notes) {
         say('NOTE $n');
       }
-      final ter = b.design.terrain!;
-      var mixed = 0;
-      final perTile = <(int, int), int>{};
-      for (var j = 0; j + 8 < ter.nz; j += 8) {
-        for (var i = 0; i + 8 < ter.nx; i += 8) {
-          var some = false, all = true;
-          for (var b = 0; b <= 8; b++) {
-            for (var a = 0; a <= 8; a++) {
-              final v = ter.weight(0, i + a, j + b);
-              some |= v > 0;
-              all &= v == 255;
-            }
-          }
-          if (some && !all) {
-            mixed++;
-            perTile.update((i ~/ 96, j ~/ 96), (v) => v + 1, ifAbsent: () => 1);
-          }
-        }
-      }
       say(
-        '${b.design.objects.length} trees, ${b.design.buildings.length} blocks',
+        '${b.design.objects.length} things, ${b.design.buildings.length} buildings',
       );
-      say(
-        '$mixed squares where grounds meet, at most ${perTile.values.fold(0, math.max)} in a tile',
-      );
-      final wishes = KitWishes.of(b, WorldPlan.read(WorldPlan.file));
-      File('tool/world_build/designs/${t.id}.wishes.json')
+      final race = jsonEncode(raceData(b, WorldPlan.read(WorldPlan.file)));
+      File('tool/world_build/designs/${t.id}.track.json')
         ..parent.createSync(recursive: true)
-        ..writeAsStringSync(
-          const JsonEncoder.withIndent(' ').convert(wishes.toJson()),
-        );
+        ..writeAsStringSync(race);
+      say('its race: ${race.length ~/ 1024} KB');
       final json = jsonEncode(b.design.toJson());
       final file = File('tool/world_build/designs/${t.id}.room.json')
         ..parent.createSync(recursive: true)
@@ -96,15 +74,16 @@ void main() {
       // (With its rails, and without: to drive off its edges.)
       for (final (tag, d) in [
         if (!_openOnly) ('', b.design),
-        (
-          '_open',
-          b.design.copyWith(
-            backdrop: AreaBackdrop.none,
-            streets: [
-              b.design.streets.single.copyWith(rails: StreetRails.none),
-            ],
+        if (_open)
+          (
+            '_open',
+            b.design.copyWith(
+              backdrop: AreaBackdrop.none,
+              streets: [
+                b.design.streets.single.copyWith(rails: StreetRails.none),
+              ],
+            ),
           ),
-        ),
       ]) {
         final glb = exportRoomGlb(d, look: FacetLook.clean);
         final f = File('$_out/${t.id}$tag.glb')
