@@ -1043,6 +1043,16 @@ What exists: ride heights in the Car Creator, Slammed -45 mm, Lowered -20, Stock
    **SIZE (measured, 25 km of road, 2016 m):** 13.5 M triangles, about 950 MB: too big. Land (64%) being made lighter by
    the size builder, the road by Doug, weather copies become own files by the tile builder. 4032 m waits for that.
 
+   **KEEP IT FROM SPRAWLING (the owner to Dale, 18:43 UTC, verbatim):** "I don't want to like scope creep the game until
+   like this giant f****** thing but that is the whole philosophy was that it's a Need for Speed Carbon type of game with
+   a Mario Kart type of feel and then a day and night cycle and then we were also going to add some like daily you know
+   life stuff and you're going to be able to go to the garage and customize your car and during the day I wanted to have
+   stuff like delivery missions and stuff to give it sort of like a Crazy Taxi feel so it would go between like Mario
+   Kart / Crazy Taxi to a Mario Kart / Need for Speed Carbon type game between the day and night."
+   So: map near 2 km (4032 m dropped); a first small piece first (garage, a knot of city roads with 3-4 races, day jobs,
+   one downhill run), which the owner has still to approve. Marco: forks, hairpins, mountain road, crests and jumps,
+   retaining walls, then stop and push.
+
    **WAITING ON THE OWNER (newest last; take a line out when it is answered):**
    - Sonny's 62 chord and curve sounds, and the 62 grain sounds before them: do both sets sound good? (Both reels and the question are in Sonny's chat.)
 
