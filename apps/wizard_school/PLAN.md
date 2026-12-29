@@ -178,6 +178,9 @@ Running, jumping, solid ground, camera, keyboard and controller, loading, in a p
 Gaps left on purpose: ledge pull-up (Walter), shadow under her (Penny), touch stick and buttons (Gunner; a tap jumps until then), hat and hair standing still, moving platforms (Xavier), the real yard (Tess).
 Fault for Duke, Room Creator: where two raised blocks of the same height meet at an inner corner, half of the last side panel of each is missing, bottom to top, so the sky shows through (`tool/export/lib/try_out_yard.dart`, the four corners). The game takes what is solid from the file's `landforms` list, so nobody falls through.
 
+## The complete list of assets (read first, and every agent reads it first)
+`apps/character_creator/CATALOGUE.md` and its 15 lists in `catalogue/`: everything the creators make, and which function writes each file. It replaces `CREATOR_LISTS.md` where they differ. Not in it, or not sure: ask Duke.
+
 ## Who is making what (Duke, 2026-12-29 21:39 UTC): leave plain, marked gaps for these
 - Kurt: tall windows with light, doors and windows on decks, wall things above a deck, arches, banister, second wall finish, lamp brightness.
 - Xavier: blackboard, lectern, teacher's and pupils' desks, library bookcases, framed pictures, the spell ring with its spark. Done, waiting for a push: moving platforms, twelve ways to move (2 x 2 glide, 2 x 2 crumble that returns, 1 x 3 turner, a round one).
