@@ -314,6 +314,34 @@ void main() {
     expect(page.shown.pictures['bottom'], isNotNull);
     page.nav.stepRow(page.wearRows(), rowOf('Cloth'), -1);
     expect(page.shown.pictures, isEmpty);
+    // Finer denim, right after the plain paint, on the pairs that have it.
+    final other = page.shown;
+    List<Choice> cloths() =>
+        (page.wearRows()[rowOf('Cloth')] as ChoiceRow).choices;
+    String clothOn() => cloths().firstWhere((c) => c.selected).label;
+    void putOn(String id) => page.set(
+      page.shown.copyWith(clothes: {...page.shown.clothes, 'bottom': id}),
+    );
+    putOn('low_jeans_flared');
+    await tester.pump();
+    expect(cloths()[0].label, 'Its own paint');
+    expect(cloths()[1].label, LowCloths.finerName);
+    expect(clothOn(), 'Its own paint');
+    page.nav.stepRow(page.wearRows(), rowOf('Cloth'), 1);
+    await tester.pump();
+    expect(page.shown.pictures, {'bottom': LowCloths.finer});
+    expect(page.shown.wear!.finer, isTrue);
+    expect(clothOn(), LowCloths.finerName);
+    expect(rowOf('Take your picture off'), -1);
+    putOn('low_track_striped');
+    await tester.pump();
+    expect([for (final c in cloths()) c.label], isNot(contains('Finer denim')));
+    expect(clothOn(), 'Its own paint');
+    putOn('low_jeans_flared');
+    page.nav.stepRow(page.wearRows(), rowOf('Cloth'), -1);
+    expect(page.shown.pictures, isEmpty);
+    page.set(other);
+    await tester.pump();
     // A picture of your own on them, and off again.
     expect(rowOf('Take your picture off'), -1);
     expect(rowOf('Save the template to paint on'), isNonNegative);

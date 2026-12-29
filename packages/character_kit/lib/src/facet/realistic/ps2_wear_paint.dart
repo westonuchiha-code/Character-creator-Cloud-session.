@@ -44,12 +44,17 @@ class LowTopPaint extends LowPaint {
 }
 
 class LowBottomPaint extends LowPaint {
-  const LowBottomPaint._(this._leg, this._denim, this._light, this._dark)
-    : _look = null,
-      _under = null;
+  const LowBottomPaint._(
+    this._leg,
+    this._denim,
+    this._light,
+    this._dark, {
+    this.fine = false,
+  }) : _look = null,
+       _under = null;
 
   /// A pair of `ps2_trouser_paint.dart`'s.
-  LowBottomPaint(LowTrousers look)
+  LowBottomPaint(LowTrousers look, {this.fine = false})
     : _look = look,
       _under = null,
       _leg = ((o, p) => o.trouserLeg(look, p)),
@@ -64,11 +69,22 @@ class LowBottomPaint extends LowPaint {
       _leg = ((o, p) => o.underLeg(pair, p)),
       _denim = (0, 0, 0),
       _light = (0, 0, 0),
-      _dark = (0, 0, 0);
+      _dark = (0, 0, 0),
+      fine = false;
   final _Paint _leg;
   final LowTrousers? _look;
   final LowUnder? _under;
   final _Rgb _denim, _light, _dark;
+
+  /// Whether there is a finer denim for it (`ps2_denim_paint.dart`'s
+  /// `_FineDenim`): the grain, sewn seams and pockets, creases and wear, on
+  /// the same light and shade. To switch a pair on, give its paint
+  /// `fine: true` (here, or in `low_trousers.dart`): "Finer denim" is then
+  /// in its cloth row, and a design that chooses it (`LowCloths.finer`) has
+  /// `fineDenim` true while it is painted. The painter asks that wherever
+  /// the two differ, as `leg` and `jeansHips` do (`legBaggy`, and
+  /// `trouserLeg` and `trouserHips` for the [LowTrousers] pairs, do not yet).
+  final bool fine;
 
   static final relaxed = LowBottomPaint._(
     (o, p) => o.leg(p, stacks: true),
@@ -81,6 +97,7 @@ class LowBottomPaint extends LowPaint {
     (0.31, 0.49, 0.75),
     (0.8, 0.9, 0.97),
     (0.13, 0.22, 0.43),
+    fine: true,
   );
   static final baggy = LowBottomPaint._(
     (o, p) => o.legBaggy(p),

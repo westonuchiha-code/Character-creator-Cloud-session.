@@ -232,6 +232,9 @@ class _Ps2Painter {
   /// Whether it is the skirt's own picture that is painted.
   bool onSkirt = false;
 
+  // Whether what was painted last is finer denim (`fineDenimAt`).
+  bool _fineHere = false;
+
   /// The skin's own colour, and with the marks where it is painted now.
   late final _Rgb bare;
   _Rgb get skin =>
@@ -415,6 +418,7 @@ class _Ps2Painter {
     final top = under + m.bottom.rise;
     if (jeans._look case final look?) return trouserHips(look, p, top);
     if (jeans._under case final under?) return underHips(under, p);
+    if (fineDenim) return fineHips(p, top, belt: belt);
     final d = top - p.y;
     final front = p.nz > 0;
     final ax = p.x.abs();
@@ -474,42 +478,7 @@ class _Ps2Painter {
     if (d < band) {
       c = denimAt(0.1, l * (0.92 + 0.1 * rBell(d - band / 2, 0.012)), p.x, p.y);
       if (belt && !m.beltWorn) {
-        // A dark belt in its loops, a silver buckle.
-        if (d > 0.005 && d < band - 0.004) {
-          final sheen = 0.5 + 0.5 * rBell(d - 0.012, 0.007);
-          c = _mul((0.13, 0.11, 0.1), l * (0.7 + 0.6 * sheen));
-          // (Its holes' side: a stitched edge.)
-          c = _mul(c, 1 + crease((d - band + 0.008).abs(), 0.002, 0.3));
-        }
-        final loop = [
-          22.0,
-          80.0,
-          150.0,
-        ].map((a) => (deg.abs() - a).abs()).reduce(math.min);
-        if (loop * 0.0026 < 0.006 && !(front && ax < 0.03)) {
-          c = denimAt(0.25, l * (loop * 0.0026 < 0.004 ? 1.02 : 0.7), p.x, p.y);
-        }
-        if (front) {
-          final frame = _box(p.x, d, 0, band / 2, 0.026, 0.017);
-          if (frame < 0) {
-            final inner = _box(p.x, d, 0, band / 2, 0.016, 0.009);
-            c = inner < 0
-                ? (0.16, 0.14, 0.13)
-                : _mix(
-                    (0.52, 0.55, 0.6),
-                    (0.95, 0.96, 0.98),
-                    0.5 +
-                        0.5 * math.sin((p.x * 60 - d * 90)) +
-                        0.4 * rBell(d - 0.006, 0.004),
-                  );
-            // The prong.
-            if (_seg(p.x, d, -0.014, band / 2, 0.02, band / 2) < 0.003) {
-              c = (0.86, 0.88, 0.9);
-            }
-          } else if (frame < 0.003) {
-            c = _mul(c, 0.55);
-          }
-        }
+        c = _beltOn(c, p, l, d, band);
       } else {
         // A button, belt loops.
         if (front && _seg(p.x, d, 0.012, band / 2, 0.012, band / 2) < 0.006) {
@@ -517,6 +486,51 @@ class _Ps2Painter {
         }
       }
       c = _mul(c, 1 + crease((d - band).abs(), 0.0025, 0.3));
+    }
+    return c;
+  }
+
+  // A dark belt in the jeans' loops, a silver buckle: on the waistband
+  // [c], [d] under its top edge.
+  _Rgb _beltOn(_Rgb c, _At p, double l, double d, double band) {
+    final front = p.nz > 0;
+    final ax = p.x.abs();
+    final deg = _wrap(p.col);
+    // A dark belt in its loops, a silver buckle.
+    if (d > 0.005 && d < band - 0.004) {
+      final sheen = 0.5 + 0.5 * rBell(d - 0.012, 0.007);
+      c = _mul((0.13, 0.11, 0.1), l * (0.7 + 0.6 * sheen));
+      // (Its holes' side: a stitched edge.)
+      c = _mul(c, 1 + crease((d - band + 0.008).abs(), 0.002, 0.3));
+    }
+    final loop = [
+      22.0,
+      80.0,
+      150.0,
+    ].map((a) => (deg.abs() - a).abs()).reduce(math.min);
+    if (loop * 0.0026 < 0.006 && !(front && ax < 0.03)) {
+      c = denimAt(0.25, l * (loop * 0.0026 < 0.004 ? 1.02 : 0.7), p.x, p.y);
+    }
+    if (front) {
+      final frame = _box(p.x, d, 0, band / 2, 0.026, 0.017);
+      if (frame < 0) {
+        final inner = _box(p.x, d, 0, band / 2, 0.016, 0.009);
+        c = inner < 0
+            ? (0.16, 0.14, 0.13)
+            : _mix(
+                (0.52, 0.55, 0.6),
+                (0.95, 0.96, 0.98),
+                0.5 +
+                    0.5 * math.sin((p.x * 60 - d * 90)) +
+                    0.4 * rBell(d - 0.006, 0.004),
+              );
+        // The prong.
+        if (_seg(p.x, d, -0.014, band / 2, 0.02, band / 2) < 0.003) {
+          c = (0.86, 0.88, 0.9);
+        }
+      } else if (frame < 0.003) {
+        c = _mul(c, 0.55);
+      }
     }
     return c;
   }
@@ -781,6 +795,7 @@ class _Ps2Painter {
   _Rgb leg(_At p, {required bool stacks}) {
     final psi = p.col % 360;
     final kn = f.kneeY;
+    final fine = fineDenim;
     final last = p.sheet.rows - 2;
     if (p.row >= last) {
       return _mul(denimDark, 0.45);
@@ -807,16 +822,22 @@ class _Ps2Painter {
     // The side seam.
     l += crease((psi - 90).abs() * 0.0018, 0.003, 0.22);
     // Creases at the knee: in front and, deeper, behind.
-    for (final (dy, deep) in const [
-      (0.035, 0.12),
-      (-0.01, 0.16),
-      (-0.05, 0.11),
-    ]) {
-      // (Short soft folds running in from the sides, not closed rings.)
-      final wob = 0.014 * math.sin((psi - 180) * math.pi / 180 + dy * 30);
-      l +=
-          crease((p.y - kn - dy - wob).abs(), 0.009, deep * 0.6) *
-          (0.35 * front + back * rSmooth(4, 26, (psi - 180).abs()));
+    if (fine) {
+      final (dl, df) = fineLegSeams(p);
+      l += dl;
+      fade += df;
+    } else {
+      for (final (dy, deep) in const [
+        (0.035, 0.12),
+        (-0.01, 0.16),
+        (-0.05, 0.11),
+      ]) {
+        // (Short soft folds running in from the sides, not closed rings.)
+        final wob = 0.014 * math.sin((psi - 180) * math.pi / 180 + dy * 30);
+        l +=
+            crease((p.y - kn - dy - wob).abs(), 0.009, deep * 0.6) *
+            (0.35 * front + back * rSmooth(4, 26, (psi - 180).abs()));
+      }
     }
     if (stacks) {
       // It stacks over the shoe: folds one over the next, deeper toward
@@ -862,19 +883,24 @@ class _Ps2Painter {
     } else {
       // The flare's soft folds from the knee to the hem.
       final fl = rSmooth(kn - 0.05, 0.08, p.y);
-      l +=
-          0.08 *
-          fl *
-          math.sin(psi * math.pi / 180 * 5 + 3 * _noise(psi * 0.01, 2));
-      // Whiskers across the thigh's top.
-      final w = math.sin(
-        (p.y * 1.5 + (psi > 180 ? psi - 360 : psi) * 0.0012) * 170,
+      final hang = math.sin(
+        psi * math.pi / 180 * 5 + 3 * _noise(psi * 0.01, 2),
       );
-      fade +=
-          0.2 *
-          math.pow(math.max(0.0, w), 5) *
-          front *
-          rSmooth(kn + 0.2, kn + 0.32, p.y);
+      l += 0.08 * fl * hang;
+      if (fine) {
+        // (Each fold's ridge is rubbed paler.)
+        fade += 0.1 * fl * math.max(0.0, hang);
+      } else {
+        // Whiskers across the thigh's top.
+        final w = math.sin(
+          (p.y * 1.5 + (psi > 180 ? psi - 360 : psi) * 0.0012) * 170,
+        );
+        fade +=
+            0.2 *
+            math.pow(math.max(0.0, w), 5) *
+            front *
+            rSmooth(kn + 0.2, kn + 0.32, p.y);
+      }
       l -=
           0.1 *
           rSmooth(f.crotchY - 0.06, f.crotchY - 0.01, p.y) *
@@ -884,15 +910,25 @@ class _Ps2Painter {
     final hemY = (stacks ? 0.035 : 0.022) * s;
     // (By the row, not the height: in front the hem lies up on the shoe.)
     final low = p.y < 0.2 ? p.rowP : p.y;
-    l += crease((low - hemY - 0.018).abs(), 0.003, 0.2);
-    fade += 0.4 * rSmooth(hemY + 0.008, hemY, low);
+    var thread = 0.0;
+    if (fine) {
+      final (dl, df, sewn) = fineHem(p, low - hemY);
+      l += dl;
+      fade += df;
+      thread = sewn;
+    } else {
+      l += crease((low - hemY - 0.018).abs(), 0.003, 0.2);
+      fade += 0.4 * rSmooth(hemY + 0.008, hemY, low);
+    }
     final join = atCrotch(p.y);
     fade += (crotchFade(p) - fade) * join;
     l += (lit(p) - l) * join;
     final seat = seatLight(p);
     l += seat;
     fade += 0.6 * math.max(0.0, seat);
-    final c = denimAt(fade.clamp(-1.0, 1.0), l, p.x, p.y);
+    final c = fine
+        ? fineDenimAt(p, fade, l, thread * (1 - join))
+        : denimAt(fade.clamp(-1.0, 1.0), l, p.x, p.y);
     return shade > 0
         ? _mix(c, denimAt(0, lit(p) * 0.6, psi * 0.002, p.y), shade)
         : c;
@@ -1598,13 +1634,18 @@ class _Ps2Painter {
 
   /// Every piece as painted, before it is softened.
   Float32List pieces(int size) {
-    final px = Float32List(size * size * 3);
+    // (After the colours, where a pair's denim is finer: how much of each
+    // texel is that cloth, for [finish].)
+    final fine = fineDenim;
+    final px = Float32List(size * size * (fine ? 4 : 3));
     samples(size, [...m.sheets, ...m.handPaint], (sheet, tx, ty, p) {
+      _fineHere = false;
       final c = at(p);
       final o = (ty * size + tx) * 3;
       px[o] += c.$1 / (sub * sub);
       px[o + 1] += c.$2 / (sub * sub);
       px[o + 2] += c.$3 / (sub * sub);
+      if (_fineHere) px[size * size * 3 + ty * size + tx] += 1 / (sub * sub);
     });
     return px;
   }
@@ -1665,16 +1706,14 @@ class _Ps2Painter {
   /// [pieces] softened, the gaps between them filled ([px] is used up).
   Uint8List finish(Float32List px, int size) {
     final k = size / PAtlas.size;
+    final fine = px.length > size * size * 3;
     for (final s in [...m.sheets, ...m.handPaint]) {
       if (s.twin) continue;
-      _soften(
-        px,
-        size,
-        (s.rect.x * k).round(),
-        (s.rect.y * k).round(),
-        (s.rect.w * k).round(),
-        (s.rect.h * k).round(),
-      );
+      final x0 = (s.rect.x * k).round(), y0 = (s.rect.y * k).round();
+      final w = (s.rect.w * k).round(), h = (s.rect.h * k).round();
+      final was = fine ? fineKept(px, size, x0, y0, w, h) : null;
+      _soften(px, size, x0, y0, w, h);
+      if (was != null) fineSharp(px, was, size, x0, y0, w, h);
     }
     // (The gaps between the pieces take the nearest piece's edge, so
     // nothing dark comes in when a game shrinks or blurs the picture.)
