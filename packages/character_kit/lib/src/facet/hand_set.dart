@@ -127,7 +127,7 @@ void buildPointHand(FacetBuilder b, FacetSpec s, double side) =>
 
 /// Builds a [HandShape.middle] hand on [side] (1 the left, -1 the right).
 void buildMiddleHand(FacetBuilder b, FacetSpec s, double side) =>
-    _HandSet(b, s, side)._gesture(from: 2, to: 3);
+    _HandSet(b, s, side)._gesture(from: 2, to: 3, thumb: true);
 
 /// Builds a [HandShape.peace] hand on [side] (1 the left, -1 the right).
 void buildPeaceHand(FacetBuilder b, FacetSpec s, double side) =>
@@ -542,8 +542,10 @@ class _HandSet {
     // The folded ones, on the little finger's side and on the thumb's.
     for (final (a, z) in [(0, from), (to, 4)]) {
       if (a >= z) continue;
-      final z0 = edge(a) + (a > 0 ? hw * 0.02 : 0);
-      final z1 = edge(z) - (z < 4 ? hw * 0.02 : 0);
+      // (close up to a finger that stands between them)
+      final gap = to < 4 ? 0.0 : hw * 0.02;
+      final z0 = edge(a) + (a > 0 ? gap : 0);
+      final z1 = edge(z) - (z < 4 ? gap : 0);
       _tube([
         root(z0, z1, -th * 0.2, th * 1.14),
         box(z0, z1, -th * 0.75, th * 1.8, 0.72),
@@ -559,7 +561,7 @@ class _HandSet {
     // The straight fingers: each its stripe of the picture, or one block.
     final each = fan > 0 || to - from == 1;
     for (var n = from; n < to; n += each ? 1 : to - from) {
-      final z0 = edge(n) + hw * 0.02;
+      final z0 = edge(n) + (to < 4 ? 0 : hw * 0.02);
       final z1 = edge(each ? n + 1 : to);
       final lean = fan * hw * (n - from);
       final rings = [
@@ -586,6 +588,16 @@ class _HandSet {
         for (final (k, i) in r.indexed) {
           final lo = 0.1 + 0.2 * n, hi = lo + (each ? 0.2 : 0.4);
           _across[i] = k < 2 ? lo : hi;
+        }
+      }
+      if (to < 4) {
+        // (between two others: the picture's plain skin, as the thumb,
+        // not the dark lines beside a finger)
+        for (final (j, r) in rings.indexed) {
+          for (final (k, i) in r.indexed) {
+            _across[i] = k == 1 || k == 2 ? 0.47 : 0.37;
+            _along[i] = 0.12 + 0.15 * j;
+          }
         }
       }
       _tube(rings);

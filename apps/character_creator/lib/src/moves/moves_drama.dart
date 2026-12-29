@@ -2,6 +2,7 @@
 // (moves_planted.dart), some with a hand shape of their own (fists.dart).
 import 'moves.dart';
 import 'moves_planted.dart';
+import 'moves_wheel.dart' show cartwheel;
 
 const dramaIds = [
   'dramaHideFace',
@@ -230,7 +231,7 @@ final drama = <Move>[
       spine: (-2, 0, 0),
       chest: (-2, 10, 0),
       head: (-4, -12, -6),
-      armL: Arm((0.5, -0.3, 0.8), (-0.05, 1, 0), turn: 180),
+      armL: Arm((0.5, -0.3, 0.8), (-0.05, 1, 0), turn: 90),
     ),
     const Beat(
       0.72,
@@ -238,7 +239,7 @@ final drama = <Move>[
       z: 0.02,
       chest: (4, 10, 0),
       head: (6, -12, -8),
-      armL: Arm((0.45, -0.4, 0.85), (-0.05, 1, 0.1), turn: 180),
+      armL: Arm((0.45, -0.4, 0.85), (-0.05, 1, 0.1), turn: 90),
     ),
     const Beat(0.95, head: (4, -12, -5)),
     const Beat(1.35, head: (6, -12, -8)),
@@ -368,88 +369,8 @@ final drama = <Move>[
       const Beat(3.6),
     ],
   ),
-  // Hands down one after the other, the legs over wide, and up again a
-  // body's length on.
-  plantedMove(
-    'dramaCartwheel',
-    'Drama: cartwheel',
-    1.9,
-    loop: false,
-    rests: true,
-    const [
-      Beat(
-        0,
-        lift: -0.02,
-        z: 0,
-        left: Foot(0.1, 0, yaw: 6),
-        right: Foot(-0.1, 0, yaw: -6),
-        armL: _up,
-        armR: _up,
-      ),
-      Beat(
-        0.35,
-        lift: -0.1,
-        z: 0.2,
-        hips: (12, 0, 0),
-        spine: (4, 0, 0),
-        left: Foot(0.1, 0.42, yaw: 6),
-        right: Foot(-0.1, -0.12, yaw: -6, toes: 40),
-      ),
-      Beat(
-        0.62,
-        z: 0.5,
-        flip: 75,
-        spin: 60,
-        hips: (6, 0, 0),
-        spine: _zero,
-        head: (-14, 0, 0),
-        left: Foot(0.14, 0.14, up: 0.02, toes: 20),
-        right: Foot(-0.42, -0.1, up: 0.22, toes: 55),
-      ),
-      Beat(
-        0.85,
-        z: 0.85,
-        flip: 165,
-        spin: 90,
-        hips: _zero,
-        left: Foot(0.44, 0, up: 0.22, toes: 55),
-        right: Foot(-0.48, 0, up: 0.26, toes: 55),
-      ),
-      Beat(
-        1.08,
-        z: 1.2,
-        flip: 255,
-        spin: 90,
-        left: Foot(0.46, 0, up: 0.24, toes: 55),
-        right: Foot(-0.3, 0.02, up: 0.1, toes: 35),
-      ),
-      Beat(
-        1.32,
-        z: 1.45,
-        flip: 335,
-        spin: 60,
-        hips: (4, 0, 0),
-        head: _zero,
-        left: Foot(0.3, -0.1, up: 0.08, toes: 40),
-        right: Foot(-0.12, 0.1, up: 0, toes: 0),
-        armL: _up,
-        armR: _wide,
-      ),
-      Beat(
-        1.6,
-        lift: -0.04,
-        z: 1.55,
-        flip: 360,
-        spin: 0,
-        hips: _zero,
-        left: Foot(0.1, 0, yaw: 6),
-        right: Foot(-0.1, 0, yaw: -6),
-        armL: _wideLow,
-        armR: _wideLow,
-      ),
-      Beat(1.9, lift: -0.012, armL: _loose, armR: _loose),
-    ],
-  ),
+  // (moves_wheel.dart)
+  cartwheel,
   // A leap, straight down into the splits, an arm pumped, and up again.
   plantedMove(
     'dramaSplits',

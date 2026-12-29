@@ -331,7 +331,8 @@ wrist), with no joints of its own.
 | `chop` | a stiff flat blade |
 
 **Optional gesture hands**: `point`, `peace`, `fingerGun`, `thumbsUp`,
-`middle` (the middle finger) have a finger or two. Only the clips that
+`middle` (the middle finger, the thumb out at the side) have a finger
+or two. Only the clips that
 say so in their `hands` use them. They are listed apart
 (`hands.optional`, never in `hands.shapes`) and each says
 `optional: true` in its mesh's extras: a game that wants only the
@@ -1146,8 +1147,11 @@ the hips), `dramaHandPlay` (a little dance of the hands) and
 face) and `dramaScream` (from hands and knees up to scream at the sky)
 end in their last pose. `dramaFinger` (the `middle` hand on the left),
 `dramaLaugh` (fists up, head back) and `dramaSplits` (a leap into the
-splits and up again) come back to standing. `dramaCartwheel` travels: it
-ends a body's length ahead, and its `rootOffset` says where.
+splits and up again) come back to standing. `dramaCartwheel` (a step
+into a lunge, one palm down, then the other, the legs over wide, one foot
+down, then the other) travels: each palm and foot that is down stays on
+its spot on the floor, placed for each body's own arms and legs, and its
+`rootOffset` says where it ends.
 `dramaNails` (biting the nails, the finger tips put on each body's own
 mouth), `dramaHairFlick` (a half turn, the hair flicked back),
 `dramaHairToss` (on the knees, both hands sweeping the hair back) and

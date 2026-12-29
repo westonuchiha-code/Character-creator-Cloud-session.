@@ -5318,8 +5318,8 @@ What a character is:
   (Point, Peace, Finger gun, Thumbs up, Middle finger). Eight more this creator adds:
   Straight + thumb, Spread, Three, Four, Horns, Shaka, OK sign and Two
   fingers (a cigarette between them). A hand is about 55 to 170
-  triangles. Only the hands that are about a thumb have one (Finger gun,
-  Thumbs up, Straight + thumb, Shaka, OK sign). Switching a hand never
+  triangles. Only the hands that show a thumb have one (Finger gun,
+  Thumbs up, Middle finger, Straight + thumb, Shaka, OK sign). Switching a hand never
   changes the arm, a cuff or a wristband. Both hands of both bodies have
   them all; the exported file carries every one, the straight hands
   showing.

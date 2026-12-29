@@ -58,11 +58,13 @@ import 'moves_manners.dart'
         palmHands,
         thighHands;
 import 'moves_vape.dart' show wandAtLips;
+import 'moves_wheel.dart';
 import 'potion_prop.dart' show potionAxis, potionBody, potionHand, potionMouth;
 import 'skin_bones.dart';
 import 'spacing.dart' show armInBody, measureRoom, measuredClosely;
 
 part 'hand_everyday.dart';
+part 'hand_wheel.dart';
 
 /// The moves whose right hand holds a mic to the mouth.
 const _micMoves = {'rapMic', 'victoryMic'};
@@ -99,6 +101,7 @@ Set<String> placedHands(String id) =>
           everydayHands.containsKey(id) ||
           brushHolds.containsKey(id) ||
           emotionTouch.containsKey(id) ||
+          id == wheelId ||
           foldedHands.containsKey(id) ||
           emotionLowHands.containsKey(id) ||
           emotionPalms.containsKey(id) ||
@@ -674,7 +677,8 @@ void placeHands(
   void Function() toRest,
 ) {
   final clap = _clapMoves[id];
-  if (placedHands(id).isEmpty) return;
+  // (the cartwheel's are, once the body is on the floor: hand_wheel.dart)
+  if (placedHands(id).isEmpty || id == wheelId) return;
   final was = {for (final e in joints.entries) e.key: e.value.rotation.clone()};
   final hips = joints['hips'];
   final at = hips?.position.clone();
