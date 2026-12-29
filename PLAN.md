@@ -1074,6 +1074,9 @@ What exists: ride heights in the Car Creator, Slammed -45 mm, Lowered -20, Stock
 
    **WAITING ON THE OWNER (newest last; take a line out when it is answered):**
    - Sonny's 62 chord and curve sounds, and the 62 grain sounds before them: do both sets sound good? (Both reels and the question are in Sonny's chat.)
+   - Dale's FOURTH map (question in Dale's chat, 19:03 UTC): 2.21 x 2.02 km, 37.4 km of road, 15 races and a derby bowl,
+     sky track, dirt rally, three mountain runs, 31 shortcuts. Is this the one, starting with the first part (city centre
+     with garage, 4 races, 8 day-job stops, and the 3 km Ridge run)?
    - Chloe's upload of the new realistic clothes (`nonanime-clothes`, tip 05e93b26, tested): the app's safety check in
      Chloe's session blocked the push at 18:51 UTC and wants the owner's own OK there. Nothing pushed; nobody retries it
      or goes round it. Not urgent: the clothes are saved in that session.
