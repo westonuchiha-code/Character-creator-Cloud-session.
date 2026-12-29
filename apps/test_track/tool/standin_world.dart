@@ -25,7 +25,7 @@ import 'package:test_track/src/sim/ground.dart';
 const standinName = 'standin';
 
 /// What the stand-in's files hold: written again when this changes.
-const standinVersion = 3;
+const standinVersion = 4;
 
 /// Which sample stands where: a letter a tile, rows from the back (-Z)
 /// to the front, columns from the left (-X). T: Town streets, I:

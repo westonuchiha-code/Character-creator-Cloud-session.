@@ -1,8 +1,9 @@
 // The loader on a real folder from the Room Creator's own exporter
 // (room_kit's `exportRoomWorld`: Town streets cut into 32 m tiles, at
 // day with every other time beside it): read, driven with the real car
-// over its tile edges, and taken through the day and the night. Real
-// folders have no light versions of their tiles and no far blocks.
+// over its tile edges, and taken through the day and the night, with
+// its far tiles, its far block, its wet films left alone and its meshes
+// joined over things.
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
@@ -10,14 +11,18 @@ import 'dart:math' as math;
 import 'package:engine3d/engine3d.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:room_kit/room_kit.dart';
+import 'package:test_track/src/exports/glb.dart';
 import 'package:test_track/src/exports/world_files.dart';
 import 'package:test_track/src/exports/world_source.dart';
 import 'package:test_track/src/game/drive_session.dart';
 import 'package:test_track/src/game/world_place.dart';
 import 'package:test_track/src/scene/car_view.dart';
+import 'package:test_track/src/scene/world/tile_prepare.dart';
 import 'package:test_track/src/scene/world/world_streamer.dart';
 import 'package:test_track/src/sim/controls.dart';
 import 'package:test_track/src/sim/ground.dart';
+import 'package:test_track/src/sim/vec.dart' show Vec3;
+import 'package:test_track/src/world/area.dart';
 import 'package:test_track/src/world/roads.dart';
 
 import 'support/driver.dart';
@@ -52,11 +57,12 @@ void main() {
 
   tearDownAll(() => dir.deleteSync(recursive: true));
 
-  test('the map file reads: tiles of 32 m, every time, no light versions', () {
+  test('the map file reads: tiles of 32 m, every time, each with its '
+      'light version, one far block over all', () {
     expect(map.tileSize, 32);
     expect(map.columns * map.rows, map.tiles.length);
-    expect(map.hasFarTiles, isFalse);
-    expect(map.blocks, isEmpty);
+    expect(map.hasFarTiles, isTrue);
+    expect(map.blocks.single.entries.toSet(), map.tiles.toSet());
     expect(map.time, 'day');
     expect(
       map.looks.map((l) => l.name),
@@ -74,6 +80,8 @@ void main() {
         'night',
       }, reason: t.id);
       expect(File('${dir.path}/${t.file}').existsSync(), isTrue);
+      expect(t.far, isNotNull, reason: t.id);
+      expect(t.far!.times.keys.toSet(), t.times.keys.toSet());
     }
     // ignore: avoid_print
     print(
@@ -104,6 +112,21 @@ void main() {
       view.dispose();
     });
     expect(place.problem, isNull);
+    // The wet films and puddles are in files of their own that nothing
+    // here asks for: none of them is drawn.
+    var wet = 0;
+    for (final t in (map.raw['tiles']! as List).cast<Json>()) {
+      if (t['weather'] != null) wet++;
+    }
+    expect(wet, greaterThan(4));
+    for (final c in st.held) {
+      for (final v in [?c.full, ?c.far]) {
+        for (final m in v.meshes) {
+          final name = m.node.material!.name;
+          expect(name, isNot(anyOf(contains('wetshine'), contains('puddle'))));
+        }
+      }
+    }
     final first = st.measure().toString();
     for (var i = 0; i < 30; i++) {
       s.advance(_frame, CarControls.none);
@@ -216,6 +239,78 @@ void main() {
       '${st.stats.tableLoads} time files read',
     );
   }, timeout: const Timeout(Duration(minutes: 10)));
+
+  test('meshes joined over things (`merged_<n>`): all of a tile is drawn, '
+      'and what they were is hit where it stands', () async {
+    // Drawn: every shown triangle of every tile with any area.
+    var joined = 0;
+    final found = <WallKind, List<(String, List<double>)>>{};
+    for (final t in map.tiles) {
+      final bytes = File('${dir.path}/${t.file}').readAsBytesSync();
+      final glb = GlbFile.parse(bytes);
+      final merged = (glb.extras['merged'] as List?) ?? const [];
+      joined += merged.length;
+      var shown = 0;
+      void walk(int i) {
+        if (glb.hidden(i)) return;
+        glb.forEachTriangle(i, (_, ax, ay, az, bx, by, bz, cx, cy, cz) {
+          final a = Vec3(ax, ay, az);
+          final k = (Vec3(bx, by, bz) - a).cross(Vec3(cx, cy, cz) - a);
+          if (k.length > 1e-8) shown++;
+        });
+        glb.childrenOf(i).forEach(walk);
+      }
+
+      glb.roots.forEach(walk);
+      final p = await prepareTile(
+        tileJobFor(
+          map,
+          FolderSource(dir.path),
+          TileRequest(
+            column: t.column,
+            row: t.row,
+            fromKey: 'day',
+            toKey: 'day',
+            blend: 0,
+          ),
+        ),
+      );
+      final drawn = p.model.meshes
+          .where((m) => m.group != groupLightsOn)
+          .fold(0, (n, m) => n + m.mesh.triangleCount);
+      expect(drawn, closeTo(shown, 60), reason: t.id);
+      p.area!.forEachWall((ax, az, bx, bz, yMin, yMax, half, kind, source) {
+        (found[kind] ??= []).add((
+          source,
+          [ax + t.atX, az + t.atZ, bx + t.atX, bz + t.atZ, yMin, yMax],
+        ));
+      });
+    }
+    expect(joined, greaterThan(5));
+    // Hit: the very walls the same area has as one file.
+    final design = roomSamples.firstWhere((s) => s.name == 'Town streets');
+    final whole = Area.read('town', exportRoomGlb(design));
+    final want = <WallKind, List<(String, List<double>)>>{};
+    whole.forEachWall((ax, az, bx, bz, yMin, yMax, half, kind, source) {
+      (want[kind] ??= []).add((source, [ax, az, bx, bz, yMin, yMax]));
+    });
+    for (final kind in [WallKind.building, WallKind.object]) {
+      expect(want[kind], isNotEmpty);
+      expect(found[kind]!.length, want[kind]!.length, reason: kind.name);
+      for (final (source, at) in found[kind]!) {
+        expect(
+          want[kind]!.any(
+            (w) =>
+                w.$1 == source &&
+                [for (var i = 0; i < 6; i++) (w.$2[i] - at[i]).abs()]
+                    .every((d) => d < 0.005),
+          ),
+          isTrue,
+          reason: '$source at $at',
+        );
+      }
+    }
+  }, timeout: const Timeout(Duration(minutes: 5)));
 
   test('what stands on a seam: a tile near the car always has the tiles '
       'round it that reach over it, for the ground and on screen', () async {
