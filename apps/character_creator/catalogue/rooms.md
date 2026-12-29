@@ -55,6 +55,7 @@ Ready-made rooms and areas, objects by page, finishes, buildings, dungeons, then
 - Dockside: outdoors, 28 x 20 m
 - Sunken hall: indoors, 16 x 20 m
 - Castle yard: a walled yard, 18 x 22 m
+- Platform hall: indoors, 24 x 15 m
 
 ## Ready-made whole places (`roomBuildings`)
 
@@ -1250,6 +1251,16 @@ After each: where it goes.
 - **Hinges** (`openings[].hinge`): Left `left`, Right `right`
 - **Sliders**: Along 0.5m to 8.5m, Width 0.5m to 3m, Along 0.5m to 10m
 - **Also**: Move, Remove
+
+## Page Platforms
+
+- **Add a platform**: Stone slab, Wooden boards, Metal grid, Floating magic
+- **Moves**: Glide, Circle, Ride, Sink, Crumble, Spring, Swing, Blink, Path, Crush, Turn, Drop
+- **Made of**: Stone slab, Wooden boards, Metal grid, Floating magic
+- **Shape**: Square, Round
+- **Look** (`objects[].flags.look`): Original, Ruin finish, Sewer finish `1`, Factory finish `2`
+- **Sliders**: Chains 0.5m to 12m, Swings 6° to 69°, There and back in 1s to 12s, Starts part way 0% to 95%, Across 1m to 8m, Along 1m to 8m, Thick 0.1m to 3m, Its top 0.1m to 15m, Waits up 0.1s to 10s, Falls 0.5m to 15m, Stays down 0s to 10s, Winds up at 0.25m/s to 8m/s
+- **Also**: Working, Goes through walls, Turn, Remove platform
 
 ## Page Battle
 

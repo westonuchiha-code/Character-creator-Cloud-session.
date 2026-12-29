@@ -1450,9 +1450,14 @@ class _Bar extends StatelessWidget {
     child: Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        Text(
-          text,
-          style: Cc.head(compact ? 15 : 19, color: cursor ? Cc.text : Cc.dim),
+        // (On one line: a long value shrinks in a narrow panel.)
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            text,
+            softWrap: false,
+            style: Cc.head(compact ? 15 : 19, color: cursor ? Cc.text : Cc.dim),
+          ),
         ),
         const SizedBox(height: 4),
         SizedBox(

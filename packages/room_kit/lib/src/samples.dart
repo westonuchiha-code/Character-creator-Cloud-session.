@@ -19,6 +19,7 @@ import 'yard_sample.dart';
 import 'track_sample.dart';
 import 'rules.dart';
 import 'jrpg_rooms.dart';
+import 'platform_hall.dart';
 import 'showcase_rooms.dart';
 
 export 'battle_places.dart'
@@ -802,6 +803,7 @@ List<RoomDesign> get roomSamples => [
   ...jrpgRooms,
   sunkenHallSample,
   castleYardSample,
+  platformHallSample,
 ];
 
 /// What a new room starts as.
