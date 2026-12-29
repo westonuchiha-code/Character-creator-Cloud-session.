@@ -16,7 +16,7 @@ another session's job, or they have probably made it already, don't make it agai
 | Marco | Wasteland world, realistic places, car paint, what a JRPG still needs |
 | Rex | Dogs and cats, paint and blood spatter, big test runs |
 | Xavier | Exporting; now moving platforms for the Room Creator |
-| Tess | Tries the exports the way a game would |
+| Tess | Tries the exports the way a game would; now pits and deep water in rooms |
 | Doug | Finds bugs; lighter models; scrap piles |
 | Lucy | Lighting, outdoor places, the boss junkyard |
 | Sonny | Sounds and synths |
