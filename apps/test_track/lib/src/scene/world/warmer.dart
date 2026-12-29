@@ -70,7 +70,7 @@ class Warmer {
       _waiting -= n;
       sent += n;
       if (gpu) {
-        root.add(Node(mesh: next.mesh, material: next.surface));
+        root.add(Node(mesh: next.mesh, material: _plain(next.surface)));
         _sent.add(next);
       } else {
         next.ready();
@@ -82,6 +82,19 @@ class Warmer {
       root.position = camera.position - camera.forward * 50.0;
     }
   }
+
+  final _plainOf = Expando<Surface>();
+
+  /// The surface to send a mesh with: its own, or for a see-through one
+  /// a plain one with the same picture. (engine3d sorts every triangle
+  /// of a see-through mesh each frame and draws them in runs; a pile of
+  /// see-through meshes at one tiny place would cost thousands of
+  /// draws, only to be sent.)
+  Surface _plain(Surface s) =>
+      s.clear == null
+            ? s
+            : (_plainOf[s] ??= Surface(texture: s.texture, crisp: s.crisp))
+        ..texture = s.texture;
 
   /// Everything waiting is ready now (the first load, before anything
   /// is shown: nobody sees the pause).

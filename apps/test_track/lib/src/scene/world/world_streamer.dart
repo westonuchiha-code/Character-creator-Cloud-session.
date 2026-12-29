@@ -62,6 +62,7 @@ class WorldBudgets {
     this.blendVertices = 40000,
     this.blendChecks = 600,
     this.blendSteps = 96,
+    this.clearTriangles = 12000,
     this.drawDistance = 1500,
     this.fogNear = 0.55,
     this.fogFar = 1.0,
@@ -120,6 +121,15 @@ class WorldBudgets {
   /// The steps between two times of day: colours are mixed again each
   /// time the clock passes one.
   final int blendSteps;
+
+  /// The most see-through triangles (glass, wet shine, puddles, halos)
+  /// drawn in one frame: the nearest pieces first, the rest left out.
+  /// engine3d sorts and sends every see-through triangle in view again
+  /// each frame, in runs of a few; past about a megabyte of such passing
+  /// data a frame, Flutter GPU's buffer for it grows for good (see
+  /// EXPORT_ISSUES.md, 24), so this keeps a frame under that. Raise it
+  /// (or set it past any tile's count) once that is fixed.
+  final int clearTriangles;
 
   /// How far the camera draws, metres (the backdrop stands inside it).
   final double drawDistance;
@@ -279,8 +289,14 @@ class WorldStreamer {
   /// How many frames the car was held for a tile not here yet.
   int holds = 0;
 
-  /// Triangles the last [cull] left in.
-  int shownTriangles = 0;
+  /// Triangles the last [cull] left in, and the see-through ones among
+  /// them.
+  int shownTriangles = 0, shownClearTriangles = 0;
+
+  /// See-through triangles in view left out for the budget
+  /// ([WorldBudgets.clearTriangles]), added up over every frame.
+  int clearLeftOut = 0;
+  final _clearSeen = <TileMesh>[];
 
   // ---------------------------------------------------------- the clock
 
@@ -1115,6 +1131,7 @@ class WorldStreamer {
 
     final lights = _blend.lightsOn ? 1 : 2;
     var triangles = 0;
+    final clear = _clearSeen..clear();
     void tile(TileView v, bool show) {
       final visible = show && v.shown && seen(v.box);
       v.root.visible = visible;
@@ -1122,7 +1139,17 @@ class WorldStreamer {
       for (final m in v.meshes) {
         final s = (m.group == 0 || m.group == lights) && seen(m.box);
         m.node.visible = s;
-        if (s) triangles += m.prepared.mesh.triangleCount;
+        if (!s) continue;
+        triangles += m.prepared.mesh.triangleCount;
+        if (m.clear) {
+          // (How far its box is from the eye.)
+          final b = m.box;
+          final dx = math.max(0.0, math.max(b[0] - eye.x, eye.x - b[3]));
+          final dy = math.max(0.0, math.max(b[1] - eye.y, eye.y - b[4]));
+          final dz = math.max(0.0, math.max(b[2] - eye.z, eye.z - b[5]));
+          m.toEye = dx * dx + dy * dy + dz * dz;
+          clear.add(m);
+        }
       }
     }
 
@@ -1158,6 +1185,22 @@ class WorldStreamer {
         triangles += m.prepared.mesh.triangleCount;
       }
     }
+    // The see-through pieces: the nearest, up to the budget.
+    var seeThrough = 0;
+    if (clear.isNotEmpty) {
+      clear.sort((a, b) => a.toEye.compareTo(b.toEye));
+      for (final m in clear) {
+        final n = m.prepared.mesh.triangleCount;
+        if (seeThrough > 0 && seeThrough + n > budgets.clearTriangles) {
+          m.node.visible = false;
+          triangles -= n;
+          clearLeftOut += n;
+        } else {
+          seeThrough += n;
+        }
+      }
+    }
+    shownClearTriangles = seeThrough;
     shownTriangles = triangles;
   }
 

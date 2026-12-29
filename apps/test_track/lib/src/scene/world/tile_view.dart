@@ -31,6 +31,12 @@ class TileMesh {
 
   /// The colours it has now: which blend they were mixed for.
   int stamp = -1;
+
+  /// Drawn see-through (sorted and sent again by engine3d every frame).
+  late final bool clear = node.material?.clear != null;
+
+  /// How far it was from the eye when last in view, metres squared.
+  double toEye = 0;
 }
 
 class TileView {
