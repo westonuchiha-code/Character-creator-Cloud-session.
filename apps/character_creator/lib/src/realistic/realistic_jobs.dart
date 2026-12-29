@@ -66,6 +66,11 @@ Uint8List realisticPreviewJob(Map<String, Object?> design) =>
 Uint8List realisticThumbJob(Map<String, Object?> design) =>
     realisticGlbJob((design, const [], false, 256));
 
+/// The picture of a ready-made one with a gun: the body holding it ready.
+const realisticReadyMove = 'gunReady';
+Uint8List realisticReadyJob(Map<String, Object?> design) =>
+    realisticGlbJob((design, const [realisticReadyMove], false, 256));
+
 /// The export: every game move baked ([all]: the dances too), every face
 /// picture, full-size pictures.
 Uint8List realisticExportJob((Map<String, Object?>, bool) job) =>
