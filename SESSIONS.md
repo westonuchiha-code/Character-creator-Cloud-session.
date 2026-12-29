@@ -21,6 +21,7 @@ another session's job, or they have probably made it already, don't make it agai
 | Lucy | Lighting, outdoor places, the boss junkyard |
 | Sonny | Sounds and synths |
 | Dale | The racing game: how cars drive |
+| Willa | The wizard school game: a small 3D platformer test |
 | Carl | Car tests (finished) |
 
 **Passing work on.** When a job crosses into another session's, or another session could do it

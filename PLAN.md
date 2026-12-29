@@ -1079,8 +1079,11 @@ What exists: ride heights in the Car Creator, Slammed -45 mm, Lowered -20, Stock
    RoadPieces; Marco's order on `race-roads`: mountain road, hairpins to 15 m, crests and a jump, forks, one worked example.
    Main 9a59d2ad (19:05 UTC): 2 km worlds, region build, tiled exporter, Marco's six enemies. Track kit pieces made bigger
    (straights 200 m, curves 300 m radius, jumps 60 m long and 4.2 m high; every car clears them): branch track-sizes.
-   SECOND TEST GAME, an IDEA the owner asked my opinion on (not a yes to start): a small PS1-style 3D platformer, its own
-   session (new, or an idle one), "just sort of a test to see how well we can utilize this software". First candidate: the
+   SECOND TEST GAME, STARTED (the owner, 19:18 UTC: "Okay yeah ... I want you to be helping this new session just like
+   you're helping Dale with the racing game."): session WILLA (session_01TQrqJiSA8DUT29UxjLrHWi, branch wizard-school,
+   folder apps/wizard_school), first only a one-page plan and a drawn route for the owner's yes. The Rat Quest session
+   (session_01TQrqJk2fooc9UTZDK11jPh) writes a handoff in its own chat; I pass Willa the platform, player and camera parts
+   and take platforms, characters and skeletons worth having into the creators. The idea: a small PS1-style 3D platformer, "just sort of a test to see how well we can utilize this software". First candidate: the
    first Harry Potter game on PS1 as the model for goals, levels and loop ("a bootleg Miss version"), with our own things
    only: a young girl going to a wizard school; a little kei van/bus that's "way bigger on the inside"; our vape-stick
    wands; a summoning class with platforming on the way, a mini-game to learn the spell, a summoned spider that can help
