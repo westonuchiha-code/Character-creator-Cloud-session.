@@ -750,6 +750,27 @@ An object lists its own below; (world) means its first look and three or four of
 - Round table with a cloth `inClothTable`: 1 x 1 x 0.74 m; colours Lemon and hot pink, Aqua and navy, Cherry and cream, Night blue and lime
 - Folding screen `inScreen`: 1.5 x 0.5 x 1.7 m; colours Gold, violet dusk and pink sun / Teal, peach sky and red sun / Black, lime sky and yellow sun / Cherry, pale sky and orange sun
 
+## Objects: School
+
+- Blackboard `scBoardWall`: 2.5 x 0.5 x 2.12 m; on the wall; looks Rune writing, Star chart; colours Grape, lime and chrome / Cherry wood, aqua and gold / Mint, tangerine and copper / Midnight, bubblegum and brass
+- Blackboard on a frame `scBoardStand`: 2 x 1 x 1.93 m; looks Rune writing, Star chart; colours Grape, lime and chrome / Cherry wood, aqua and gold / Mint, tangerine and copper / Midnight, bubblegum and brass
+- Lectern `scLectern`: 1 x 0.5 x 1.21 m; colours Grape, lime and chrome / Cherry wood, aqua and gold / Mint, tangerine and copper / Midnight, bubblegum and brass
+- Teacher's desk `scTeacherDesk`: 2 x 1 x 0.78 m; colours Grape, lime and chrome / Cherry wood, aqua and gold / Mint, tangerine and copper / Midnight, bubblegum and brass
+- Pupil's desk and seat `scPupilDesk`: 1 x 1 x 0.81 m; colours Grape, lime and chrome / Cherry wood, aqua and gold / Mint, tangerine and copper / Midnight, bubblegum and brass
+- Pupils' desk and bench for two `scPupilDesk2`: 1.5 x 1 x 0.81 m; colours Grape, lime and chrome / Cherry wood, aqua and gold / Mint, tangerine and copper / Midnight, bubblegum and brass
+- Library bookcase `scBookcase`: 1 x 0.5 x 2.4 m; looks Other books, Scrolls, jars and books; colours Grape, lime and chrome / Cherry wood, aqua and gold / Mint, tangerine and copper / Midnight, bubblegum and brass
+- Rolling library ladder `scLadder`: 0.5 x 1 x 2.35 m; colours Grape, lime and chrome / Cherry wood, aqua and gold / Mint, tangerine and copper / Midnight, bubblegum and brass
+- Framed picture, small `scFrameSquare`: 0.5 x 0.5 x 1.8 m; on the wall; looks Orb, Mushroom; colours Grape, lime and chrome / Cherry wood, aqua and gold / Mint, tangerine and copper / Midnight, bubblegum and brass
+- Framed portrait `scFrameTall`: 1 x 0.5 x 2.1 m; on the wall; looks In pink, In black; colours Grape, lime and chrome / Cherry wood, aqua and gold / Mint, tangerine and copper / Midnight, bubblegum and brass
+- Framed landscape `scFrameWide`: 1.5 x 0.5 x 2.1 m; on the wall; looks Snowy peaks, Red canyon; colours Grape, lime and chrome / Cherry wood, aqua and gold / Mint, tangerine and copper / Midnight, bubblegum and brass
+- Framed picture, round `scFrameRound`: 1 x 0.5 x 1.9 m; on the wall; looks Slime, Walking mushroom; colours Grape, lime and chrome / Cherry wood, aqua and gold / Mint, tangerine and copper / Midnight, bubblegum and brass
+- Cauldron `scCauldron`: 1 x 1 x 0.76 m; states on, off; looks Pink brew, Gold brew; colours Grape, lime and chrome / Cherry wood, aqua and gold / Mint, tangerine and copper / Midnight, bubblegum and brass
+- Cauldron over a fire `scCauldronFire`: 1 x 1 x 1.16 m; states off, on; looks Pink brew, Gold brew; colours Grape, lime and chrome / Cherry wood, aqua and gold / Mint, tangerine and copper / Midnight, bubblegum and brass
+- Spell ring, 1.5 m `scRingS`: 1.5 x 1.5 x 0.01 m; states off, on; looks Sun and moon, Bolts; colours Ember, Slime, Violet, Chalk
+- Spell ring, 2.5 m `scRingM`: 2.5 x 2.5 x 0.01 m; states off, on; looks Sun and moon, Bolts; colours Ember, Slime, Violet, Chalk
+- Spell ring, 4 m `scRingL`: 4 x 4 x 0.01 m; states off, on; looks Sun and moon, Bolts; colours Ember, Slime, Violet, Chalk
+- Spell ring, 6 m `scRingXL`: 6 x 6 x 0.01 m; states off, on; looks Sun and moon, Bolts; colours Ember, Slime, Violet, Chalk
+
 ## Objects: Workshop
 
 - Vehicle bay marking `wkBay`: 4 x 7 x 0.01 m; colours Aqua, with coral and navy / White, with lime and violet / Hot pink, with yellow and navy / Pale stone, with rust
