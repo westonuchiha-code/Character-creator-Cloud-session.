@@ -14,9 +14,11 @@ import 'package:test_track/src/game/drive_session.dart';
 import 'package:test_track/src/game/world_place.dart';
 import 'package:test_track/src/scene/car_view.dart';
 import 'package:test_track/src/sim/controls.dart';
+import 'package:test_track/src/sim/ground.dart';
 import 'package:test_track/src/sim/vec.dart';
 import 'package:test_track/src/world/roads.dart';
 
+import 'support/driver.dart';
 import 'support/exports.dart';
 
 const _frame = 1 / 60;
@@ -24,20 +26,27 @@ const _frame = 1 / 60;
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   // The track with the most height between its roads.
-  ({TiledWorldEntry world, List<Vec3> points, double drop})? best;
+  ({
+    TiledWorldEntry world,
+    List<List<Vec3>> lanes,
+    List<Vec3> points,
+    double drop,
+  })?
+  best;
   for (final w in tiledWorlds) {
     final f = File('$exportsFolder/${w.folder}/${w.mapFile}');
     if (!f.existsSync()) continue;
     final map = jsonDecode(f.readAsStringSync()) as Map<String, Object?>;
-    final points = [
+    final lanes = [
       for (final r in readRoads({'roads': map['roads']}))
-        for (final l in r.lanes) ...l.points,
+        for (final l in r.lanes) l.points,
     ];
+    final points = [for (final l in lanes) ...l];
     if (points.isEmpty) continue;
     final ys = points.map((p) => p.y);
     final drop = ys.reduce(math.max) - ys.reduce(math.min);
     if (best == null || drop > best.drop) {
-      best = (world: w, points: points, drop: drop);
+      best = (world: w, lanes: lanes, points: points, drop: drop);
     }
   }
   final b = best;
@@ -88,13 +97,13 @@ void main() {
         expect(s.car.wheelsOnGround, greaterThan(0));
         final falls = s.falls;
         // ...then out in the air at that height over the low road,
-        // going forward: it plunges onto it.
+        // going forward (slowly: the road bends): it plunges onto it.
         await st.settle(low.x, low.z);
         final i = b.points.indexOf(low);
         final next = b.points[math.min(i + 1, b.points.length - 1)];
         final yaw = math.atan2(next.x - low.x, next.z - low.z);
         s.car.place(Vec3(low.x, top.y, low.z), yaw);
-        s.car.velocity = s.car.forward * 8;
+        s.car.velocity = s.car.forward * 2;
         var fastest = 0.0, landed = -1, frames = 0;
         for (; frames < 60 * 30 && landed < 0; frames++) {
           s.advance(_frame, CarControls.none);
@@ -111,8 +120,11 @@ void main() {
           s.advance(_frame, CarControls.none);
         }
         final from = s.car.origin;
+        // (Along its lane, which may bend there.)
+        final lane = b.lanes.firstWhere((l) => l.contains(low));
+        final d = LineDriver(lane)..index = lane.indexOf(low);
         for (var k = 0; k < 60 * 4; k++) {
-          s.advance(_frame, const CarControls(throttle: 1));
+          s.advance(_frame, d.drive(s.car));
           await Future<void>.delayed(const Duration(milliseconds: 1));
         }
         expect(s.car.origin.distanceTo(from), greaterThan(10));
@@ -125,6 +137,34 @@ void main() {
           '${fastest.toStringAsFixed(0)} m/s at most, landed and drove '
           '${s.car.origin.distanceTo(from).toStringAsFixed(0)} m on',
         );
+      }
+      // Thrown off the road into the mountain side, faster: wherever it
+      // comes down, wedged on its nose between two banks even, it is
+      // never pushed under the land.
+      final hit = GroundHit();
+      for (final speed in [8.0, 15.0, 25.0]) {
+        for (var turn = 0; turn < 8; turn++) {
+          final low = b.points.reduce(
+            (a, c) =>
+                (top.y - a.y - 100).abs() < (top.y - c.y - 100).abs() ? a : c,
+          );
+          await st.settle(low.x, low.z);
+          s.car.place(Vec3(low.x, low.y + 70, low.z), turn * math.pi / 4);
+          s.car.velocity = s.car.forward * speed;
+          final falls = s.falls;
+          for (var k = 0; k < 60 * 7; k++) {
+            s.advance(_frame, CarControls.none);
+            await Future<void>.delayed(Duration.zero);
+            final m = s.car.origin + s.car.up * 0.5;
+            final where = '$speed m/s, way $turn, frame $k at $m';
+            expect(s.falls, falls, reason: where);
+            expect(
+              place.ground.surfaceBelow(m.x, m.z, m.y + 0.3, hit),
+              isTrue,
+              reason: 'no land under it: $where',
+            );
+          }
+        }
       }
       // Off the world's edge there is no ground to land on: caught.
       final m = st.map;

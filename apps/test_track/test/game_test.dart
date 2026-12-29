@@ -3,7 +3,7 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:engine3d/engine3d.dart' show Camera, Vector3;
+import 'package:engine3d/engine3d.dart' show Camera, Surface, Vector3;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:test_track/src/exports/glb.dart';
 import 'package:test_track/src/game/drive_session.dart';
@@ -307,6 +307,47 @@ void main() {
     }
     expect(burnouts, greaterThan(2));
     expect(hardTurns, 9);
+  });
+
+  test('the smoke is in the same light as the car: whole by day, dimmed at '
+      'night, no new pictures or surfaces for it', () async {
+    final s = await session('track_circuit', 'car_roadster');
+    final line = s.area.area.tracks.single.centreLine;
+    s.car.placeOn(
+      s.world,
+      line[2].x,
+      line[2].z,
+      math.atan2(line[3].x - line[2].x, line[3].z - line[2].z),
+    );
+    final camera = Camera()..position = Vector3(line[2].x, 3, line[2].z + 8);
+    Set<Surface> drawn() => {
+      for (final n in s.smoke!.root.children)
+        if (n.visible) n.material!,
+    };
+    s.car.velocity = s.car.forward * 14;
+    for (var i = 0; i < 120 && drawn().length < 3; i++) {
+      s.advance(frame, const CarControls(throttle: 1, steer: 1, handbrake: 1));
+      s.seenFrom(camera, 16 / 9);
+    }
+    final day = drawn();
+    expect(day.length, greaterThan(2));
+    expect(day.map((m) => m.color).toSet(), {0xFFFFFFFF});
+    final pictures = day.map((m) => m.texture).toSet();
+    const night = 0xFF363A4B;
+    s.view.light(night);
+    s.seenFrom(camera, 16 / 9);
+    expect(drawn(), day);
+    expect(day.map((m) => m.color).toSet(), {night});
+    expect(day.map((m) => m.texture).toSet(), pictures);
+    // One first seen at night is in the same light.
+    for (var i = 0; i < 40; i++) {
+      s.advance(frame, const CarControls(throttle: 1, steer: 1, handbrake: 1));
+      s.seenFrom(camera, 16 / 9);
+      expect(drawn().every((m) => m.color == night), isTrue);
+    }
+    s.view.light(0xFFFFFFFF);
+    s.seenFrom(camera, 16 / 9);
+    expect(drawn().every((m) => m.color == 0xFFFFFFFF), isTrue);
   });
 
   test('the tyres smoke in a drift, thicker as it builds, on every car; '

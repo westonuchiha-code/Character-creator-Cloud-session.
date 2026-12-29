@@ -186,7 +186,9 @@ class DriveSession {
   /// The same for another camera (a picture from beside the car).
   void seenFrom(Camera from, double aspect) {
     place.show(scene, from, aspect, view);
-    smoke?.face(from);
+    smoke
+      ?..light(view.lightNow)
+      ..face(from);
   }
 
   /// How far round the track the car is, metres.

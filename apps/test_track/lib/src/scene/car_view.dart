@@ -178,6 +178,9 @@ class CarView {
     }
   }
 
+  /// The light it is in now (what [light] was last told).
+  int get lightNow => _light;
+
   /// Which wheels have a node (all of them, or the export is short).
   int get wheelNodes => _wheels.length;
 

@@ -731,6 +731,7 @@ class CarBody {
 
     _bodyOnGround(ground, dt);
     _bodyOnWalls(ground);
+    _neverUnder(ground);
     for (final hit in impacts) {
       if (hit.kind != null) d.knocked(hit.speed);
     }
@@ -826,6 +827,31 @@ class CarBody {
       }
       position += gn * (math.min(depth, 0.3) * 0.5);
     }
+  }
+
+  /// The last guard: a car whose middle has gone under the land is put
+  /// back over where it was a step ago. (Landing on its nose between two
+  /// steep banks, the walls push it sideways into a slope, where the land
+  /// is higher than its corners look for it. In ordinary driving its
+  /// middle is never under.)
+  void _neverUnder(DriveGround ground) {
+    double? landOver() {
+      final p = position;
+      if (!ground.surfaceBelow(p.x, p.z, p.y + 2.2, _ground)) return null;
+      final y = _ground.y;
+      if (y <= p.y) return null;
+      // (A bridge's deck overhead is no land it is under.)
+      if (ground.ceilingAbove(p.x, p.z, p.y, _ground) && _ground.y < y) {
+        return null;
+      }
+      return y;
+    }
+
+    if (landOver() == null) return;
+    position = Vec3(_prevPosition.x, position.y, _prevPosition.z);
+    final still = landOver();
+    if (still != null) position = Vec3(position.x, still + 0.1, position.z);
+    if (velocity.y < 0) velocity = Vec3(velocity.x, 0, velocity.z);
   }
 
   /// Three circles along the car stop on walls and slide along them.

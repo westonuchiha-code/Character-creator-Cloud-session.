@@ -340,8 +340,24 @@ class TyreSmoke {
         );
       }();
 
+  int _light = 0xFFFFFFFF;
+
+  /// The light it is in: its pictures' colours multiplied by [multiply]
+  /// (ARGB), as the car's are (EXPORTS.md, Light on added things:
+  /// `onThings`). Smoke and dust only: what shines by itself (fire,
+  /// sparks) is never dimmed. Only the few surfaces change.
+  void light(int multiply) {
+    final now = multiply | 0xFF000000;
+    if (now == _light) return;
+    _light = now;
+    for (final s in _surfaces.values) {
+      s.color = now;
+    }
+  }
+
   Surface _surface(Flipbook book, int step) =>
       _surfaces[(book.name, step)] ??= Surface(
+        color: _light,
         texture: kit.pictures[book.name],
         lit: false,
         doubleSided: true,
