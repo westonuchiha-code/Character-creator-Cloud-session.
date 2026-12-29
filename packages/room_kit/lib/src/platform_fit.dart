@@ -98,9 +98,12 @@ RoomPlatform platformIn(RoomDesign d, PlacedObject o, RoomPlatform p) {
 /// its numbers as they are.
 PlacedObject platformObject(RoomPlatform p, {String id = ''}) {
   final q = p.tidied();
+  final t = platformObjectType(q.typeId)!;
   return PlacedObject(
     id: id,
     type: q.typeId,
+    tags: t.tags.names,
+    state: t.tags.startState,
     x: 0,
     z: 0,
     value: q.motion.on ? 'on' : 'off',
@@ -187,6 +190,21 @@ final _fits = Expando<Map<PlacedObject, (PlatformMotion, double?, double)>>(
             if (!_meet(b, rest)) b,
         ];
 
+  List<(double, double)> corners(_Box b) => [
+    (b.$1, b.$3),
+    (b.$1, b.$6),
+    (b.$4, b.$3),
+    (b.$4, b.$6),
+    ((b.$1 + b.$4) / 2, (b.$3 + b.$6) / 2),
+  ];
+  // (No deeper in the ground than where it rests: a slope, a bump. And
+  // where it rests against rough rock, the rock is not looked at.)
+  var dug = -give + 0.001, rock = true;
+  for (final (px, pz) in corners(rest)) {
+    if (o.level == 0) dug = math.max(dug, groundHeight(d, px, pz) - rest.$2);
+    if (!roomClearanceOk(d, px, pz, 0.02, y: rest.$2)) rock = false;
+  }
+
   bool clear(_Box b) {
     for (final (cx, cz) in _cells(d, b)) {
       if (!d.isFloor(cx, cz)) return false;
@@ -194,17 +212,10 @@ final _fits = Expando<Map<PlacedObject, (PlatformMotion, double?, double)>>(
     for (final t in things) {
       if (_meet(t, b)) return false;
     }
-    final mx = (b.$1 + b.$4) / 2, mz = (b.$3 + b.$6) / 2;
-    for (final (px, pz) in [
-      (b.$1, b.$3),
-      (b.$1, b.$6),
-      (b.$4, b.$3),
-      (b.$4, b.$6),
-      (mx, mz),
-    ]) {
+    for (final (px, pz) in corners(b)) {
       if (_ceilingAt(d, px, pz) case final h? when b.$5 > h) return false;
-      if (o.level == 0 && groundHeight(d, px, pz) > b.$2 + 0.02) return false;
-      if (!roomClearanceOk(d, px, pz, 0.02, y: b.$2)) return false;
+      if (o.level == 0 && groundHeight(d, px, pz) - b.$2 > dug) return false;
+      if (rock && !roomClearanceOk(d, px, pz, 0.02, y: b.$2)) return false;
     }
     return true;
   }
@@ -231,12 +242,7 @@ final _fits = Expando<Map<PlacedObject, (PlatformMotion, double?, double)>>(
   for (final at in _steps(out)) {
     final b = box(at);
     var h = double.infinity;
-    for (final (px, pz) in [
-      (b.$1, b.$3),
-      (b.$4, b.$6),
-      (b.$1, b.$6),
-      (b.$4, b.$3),
-    ]) {
+    for (final (px, pz) in corners(b)) {
       h = math.min(h, _ceilingAt(d, px, pz) ?? h);
     }
     for (final (cx, cz) in _cells(d, b)) {
