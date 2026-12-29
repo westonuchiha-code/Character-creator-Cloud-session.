@@ -6810,7 +6810,7 @@ An outdoor room with a terrain can have `waters` (up to 8). Each one:
 | Key | Value |
 |-----|-------|
 | `id` | its name |
-| `kind` | `lake` (a rounded pool) or `river` (a channel along its points, flowing from the first to the last) |
+| `kind` | `lake` (a rounded pool), `river` (a channel along its points, flowing from the first to the last) or `sea` (The open sea, below) |
 | `points` | a lake: `[[x, z]]`, its middle cell; a river: `[[x, z], ...]` cells (2-12) its middle line runs through |
 | `width` | a lake's size across (x), a river's width (metres, 2-60) |
 | `length` | a lake only: its size back to front (z, metres, 2-60) |
@@ -6839,6 +6839,55 @@ edge, room space metres). The file's root extras list them: `waters`:
 `[{node, kind, surface}]`. The land is not drawn where it lies more than
 12 cm under the water. Checked by `packages/room_kit/test/water_test.dart`
 and `test/room_water_test.dart`.
+
+### The open sea (version 5)
+
+A `waters` entry of kind `sea` (one to an area) is open water from chosen
+sides of the area out to a horizon (`room_kit/lib/src/water.dart`,
+`sea_build.dart`; the Room Creator's Surroundings page). Its keys, beside
+`id`, `depth`, `colour`, `shore`, `beach`, `wet`, `foam`, `flat` and
+`frozen` as any water's:
+
+| Key | Value |
+|-----|-------|
+| `sides` | the sides it lies on and how far in from each it comes (metres), `{"front": 12, "right": 0}`: over 0 it digs its own shelving bed there; 0 it only fills land already lower than its level (a coast sculpted in the terrain) or goes on from a lake or river that reaches the side |
+| `level` | (when set) its surface, metres; else that of a lake or river reaching its side, else 0.3 m under the lowest of its shore |
+| `far` | what stands far off on it: `islets`, `headland` (with a lighthouse), `ships` |
+
+Inside the area it is a node `water_<id>` like a lake (extras `water` and
+`surface`), and the ground heights and `waterSurfaceAt` work the same.
+Deep, even water is in pieces 8 m across, so a big sea stays light. Past
+the edge:
+
+| Node | What |
+|------|------|
+| `area_sea` | the water on from the edge (140 to 700 m, by the area's size), same material, height and shade: no bank or edge between (layer -2) |
+| `area_sea_shore` | where the land at the edge stands over the water: its slope down into it |
+| `area_sea_foam` | the surf along that shore and on along the coast |
+| `area_sea_far` | the far sea to the horizon, the land of the sides without sea running down to it in a coast, and the far shapes; unlit, its light and haze in its colours (material `backdrop`, layer -3) |
+
+Each has extras `area: "sea"`, `of: "water_<id>"`. The far backdrop
+(`area_backdrop`) stands only on the sides without sea. The meshes are the
+same at every time of day (a time's file differs in its colours only).
+The whole outside is about 1,000 triangles round a 100 m area and 1,400
+round a 1 km one, its far shapes some hundreds more. The file's root extras have
+
+```json
+"sea": {"id": "sea", "node": "water_sea", "level": 0,
+        "sides": ["front", "right"],
+        "nodes": ["area_sea", "area_sea_shore", "area_sea_foam",
+                  "area_sea_far"],
+        "far": ["islets", "headland", "ships"],
+        "radius": 1110.7, "fog": {"near": 610.9, "far": 1443.9}}
+```
+
+(null when there is none): `radius` is how far from the area's middle it
+is drawn, so a game's camera must draw at least that far to show the
+horizon; `fog` is where fog may start and end without hiding it. Nothing
+outside the area is ground: a game stops cars and people at the edge, or
+lets boats go on over `level`. Checked by
+`packages/room_kit/test/sea_test.dart` (sheet: `tool/sea_sheet_test.dart`)
+and `apps/character_creator/test/room_surround_test.dart`.
 
 ### Man-made ground is graded (no bent paving)
 

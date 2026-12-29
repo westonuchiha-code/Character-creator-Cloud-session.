@@ -1351,12 +1351,26 @@ List<RoomWater> _waters(RoomDesign d, List<RoomWater> waters) {
   final out = <RoomWater>[];
   for (final w in waters) {
     if (out.length >= maxWaters || !ids.add(w.id)) continue;
+    // (One sea.)
+    if (w.kind == WaterKind.sea && out.any((o) => o.kind == WaterKind.sea)) {
+      continue;
+    }
     final f = w
         .copyWith(
           points: [
             for (final (x, z) in w.points)
               (x.clamp(0, d.width - 1), z.clamp(0, d.depth - 1)),
           ],
+          // (A sea comes in no farther than the area goes.)
+          sides: {
+            for (final MapEntry(:key, :value) in w.sides.entries)
+              key: math.min(
+                value,
+                key == RoomWall.left || key == RoomWall.right
+                    ? d.widthM
+                    : d.depthM,
+              ),
+          },
           // (A shore in a ground there is: pebbles otherwise.)
           shore:
               w.shore.isEmpty ||

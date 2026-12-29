@@ -3560,6 +3560,24 @@ Indoors the page only says so.
 
 - **Backdrop**: what stands far off all the way round the area: None, Far
   hills, Wooded hills, Mountains, City skyline or Harbour.
+- **Open sea**: the water goes on past the area's edge as sea, out to the
+  horizon.
+  - **Sea at the back / right / front / left**: which sides it is on. The
+    backdrop stays on the other sides and runs down to it in a coast. All
+    four sides make an island.
+  - **How far in** (one for each side): how far over the land it comes,
+    digging its own bed. At 0 it only fills land already lower than its
+    level, so a coast you shape with the brush (Terrain) is its shore.
+  - **Sea level**: From the land (just under the lowest of its shore), or
+    Set, with its **Height**.
+  - **Islets**, **Headland and lighthouse**, **Ships**: what stands far
+    out on the horizon.
+  - **Depth**, **Colour**, **Shore**, **Wet sand**, **Surf foam**,
+    **Frozen**: as for a lake.
+
+  If a lake or a river already reaches the side, the sea carries on from
+  it, at its height and in its colour. An area that has no terrain yet
+  gets one, its ground kept as it is. No side on: no sea.
 - **Wires**: Off or On. On hangs wires from pole to pole between the
   area's utility poles (Objects, Street group). With fewer than two poles
   near each other there is nothing to hang them on.
@@ -3582,7 +3600,7 @@ Indoors the page only says so.
   the area's edge it stops and starts again past it. A wall is solid: a
   car does not go through it.
 
-All three are saved with the area and are in its `.glb` (EXPORTS.md,
+All of these are saved with the area and are in its `.glb` (EXPORTS.md,
 "Forest and industrial areas").
 
 ### Place

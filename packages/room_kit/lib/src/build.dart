@@ -70,6 +70,7 @@ part 'landform_build.dart';
 part 'lining_build.dart';
 part 'openings.dart';
 part 'puddle_build.dart';
+part 'sea_build.dart';
 part 'realistic_build.dart';
 part 'rough_build.dart';
 part 'snow_build.dart';
@@ -1284,6 +1285,12 @@ void _face(
 /// clear (60 and 90 for a room up to 12 m, more for bigger spaces).
 (double, double) roomFogRange(RoomDesign d) {
   final span = math.max(d.widthM, d.depthM);
+  // (By the sea: its water clear to where the far sea takes over, seen to
+  // its horizon.)
+  final sea = areaSeaRadius(d);
+  if (sea > 0) {
+    return (math.min(math.max(span * 3.5, sea * 0.55), sea), sea * 1.3);
+  }
   return (math.max(60.0, span * 3.5), math.max(90.0, span * 5.0));
 }
 
@@ -1293,7 +1300,9 @@ void _face(
 /// as [roomFogRange].
 (double, double) roomWalkFogRange(RoomDesign d) {
   final span = math.max(d.widthM, d.depthM);
-  if (d.terrain == null || span <= 40) return roomFogRange(d);
+  if (d.terrain == null || span <= 40 || seaOf(d) != null) {
+    return roomFogRange(d);
+  }
   return (24.0, 60.0);
 }
 

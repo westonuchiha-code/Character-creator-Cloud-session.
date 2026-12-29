@@ -126,7 +126,11 @@ class RoomController extends ChangeNotifier with SaveSlots {
     ids((d) => d.closures, (c) => c.id, (_) => 'road closure');
     ids((d) => d.linings, (l) => l.id, (l) => l.kind.label.toLowerCase());
     ids((d) => d.landforms, (f) => f.id, (_) => 'level or ramp');
-    ids((d) => d.waters, (w) => w.id, (_) => 'lake or river');
+    ids(
+      (d) => d.waters,
+      (w) => w.id,
+      (w) => w.kind == WaterKind.sea ? 'sea' : 'lake or river',
+    );
     for (var i = now.marks.length; i < next.marks.length; i++) {
       if (i < had.marks.length) lost('marked spot');
     }

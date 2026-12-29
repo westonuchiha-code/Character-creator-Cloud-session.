@@ -951,6 +951,26 @@ Uint8List exportRoomModelGlb(
       // (The far backdrop round the area: its kind and its node.)
       if (d.outdoor && d.backdrop != AreaBackdrop.none)
         'backdrop': {'kind': d.backdrop.name, 'node': 'area_backdrop'},
+      // (The open sea: its level, its sides, its nodes past the area's
+      // edge, how far it is drawn from the area's middle, and the fog a
+      // view needs to show its horizon.)
+      if (seaOf(d) case final s?)
+        'sea': {
+          'id': s.water.id,
+          'node': 'water_${s.water.id}',
+          'level': round4(s.levels.first),
+          'sides': [for (final w in s.water.sides.keys) w.name],
+          'nodes': [
+            for (final p in m.root.children)
+              if (p.name.startsWith('area_sea')) p.name,
+          ],
+          'far': [for (final f in s.water.far) f.name],
+          'radius': round4(areaSeaRadius(d)),
+          'fog': {
+            'near': round4(roomFogRange(d).$1),
+            'far': round4(roomFogRange(d).$2),
+          },
+        },
       // (What is in the sky: its node (a game keeps it round its camera
       // and draws it first), its parts, and each time of day's look of
       // them: the clouds' colours, the stars' strength, where the sun

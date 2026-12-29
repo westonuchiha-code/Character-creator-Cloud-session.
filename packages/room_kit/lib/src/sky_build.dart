@@ -33,7 +33,8 @@ const skyNode = 'area_sky';
 
 /// How far out an area's sky stands from its middle (metres): past its
 /// backdrop. (A game moves it with its camera: [RoomView.skyAt].)
-double skyRadius(RoomDesign d) => areaBackdropRadii(d).$2 + 40;
+double skyRadius(RoomDesign d) =>
+    math.max(areaBackdropRadii(d).$2 + 40, areaSeaRadius(d) * 1.2);
 
 /// How far out a view keeps the sky's dome, of how far it draws: the
 /// stars, the sun and the moon stand a little past it (behind the

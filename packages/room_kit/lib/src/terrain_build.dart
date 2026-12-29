@@ -309,10 +309,12 @@ List<RoomPart> _terrainParts(
 
   // The banks round the edge, down to below the lowest point.
   final (lo, _) = t.span;
-  final bottom = math.min(0.0, lo) - 1;
+  final under = math.min(0.0, lo) - 1;
   final bank = groundBank(d.floor);
   final bf = _groundOr(d, bank, side: true);
   final edge = _TerrainMesh();
+  // (Where the sea goes on past the edge: only what stands over it.)
+  final coast = _SeaRim.of(d);
   void side(List<int> points, double nxv, double nzv) {
     // (Points along the edge, in an order whose faces look out.)
     for (var k = 0; k + 1 < points.length; k++) {
@@ -321,6 +323,16 @@ List<RoomPart> _terrainParts(
       final ya = pos[a * 3 + 1], yb = pos[b * 3 + 1];
       final s = edge._n;
       const dark = 0xFFB4B4B4;
+      var bottom = under;
+      if (coast != null &&
+          coast.inland(
+                (pos[a * 3] + pos[b * 3]) / 2 + nxv,
+                (pos[a * 3 + 2] + pos[b * 3 + 2]) / 2 + nzv,
+              ) <
+              0) {
+        if (ya <= coast.level && yb <= coast.level) continue;
+        bottom = math.min(coast.level, math.min(ya, yb)) - 0.05;
+      }
       edge
         .._vert(
           pos[a * 3],
@@ -388,6 +400,8 @@ List<RoomPart> _terrainParts(
     ),
   );
   parts.addAll(_waterParts(d, t, textures));
+  // (The sea past the area's edge.)
+  parts.addAll(_seaParts(d, textures));
   return parts;
 }
 
@@ -420,8 +434,15 @@ List<RoomPart> _waterParts(
     if (i1 <= i0 || j1 <= j0) continue;
     final m = _TerrainMesh();
     final cols = i1 - i0 + 1;
+    // (A sea lies over the whole area: only the points of squares it
+    // reaches; its deep, even water in bigger pieces.)
+    final sea = w.kind == WaterKind.sea ? _SeaSquares(ws, fine) : null;
     for (var j = j0; j <= j1; j++) {
       for (var i = i0; i <= i1; i++) {
+        if (sea != null && !sea.near(i, j)) {
+          m._vert(0, 0, 0, 0, 1, 0, 0, 0, 0);
+          continue;
+        }
         final x = i * sx - hw, z = j * sz - hd;
         final level = ws.levelAt(x, z);
         // (Darker where deeper: the bed showing through.)
@@ -448,6 +469,32 @@ List<RoomPart> _waterParts(
     for (var j = 0; j < j1 - j0; j++) {
       for (var i = 0; i < i1 - i0; i++) {
         final a = j * cols + i, b = a + 1, c = a + cols, e = c + 1;
+        if (sea != null) {
+          if (!sea.reached(i, j)) continue;
+          const n = _SeaSquares.size;
+          final bi = i ~/ n, bj = j ~/ n;
+          if (sea.whole(bi, bj)) {
+            if (i % n == 0 && j % n == 0) {
+              // (A fan from its middle: every point along a side it has
+              // to a cut one, only the corners to another whole one.)
+              final ring = [
+                for (var k = 0; k < n; k++)
+                  if (k == 0 || !sea.whole(bi, bj - 1)) a + k,
+                for (var k = 0; k < n; k++)
+                  if (k == 0 || !sea.whole(bi + 1, bj)) a + n + k * cols,
+                for (var k = n; k > 0; k--)
+                  if (k == n || !sea.whole(bi, bj + 1)) a + n * cols + k,
+                for (var k = n; k > 0; k--)
+                  if (k == n || !sea.whole(bi - 1, bj)) a + k * cols,
+              ];
+              final mid = a + (n ~/ 2) * cols + n ~/ 2;
+              for (var k = 0; k < ring.length; k++) {
+                m._tri(mid, ring[(k + 1) % ring.length], ring[k]);
+              }
+            }
+            continue;
+          }
+        }
         // (Each triangle clipped whole, not split: its sides stay shared
         // with its neighbours', so no hairline gap opens on the water.)
         m
@@ -477,6 +524,90 @@ List<RoomPart> _waterParts(
     if (w.foam && !w.frozen) parts.add(_foamPart(ws, textures));
   }
   return parts;
+}
+
+/// Which of the terrain's squares a sea lies on ([_waterParts]).
+class _SeaSquares {
+  _SeaSquares(this.ws, this.fine)
+    : _whole = Int8List((fine.nx ~/ size + 1) * (fine.nz ~/ size + 1));
+  final WaterShape ws;
+  final FineLand fine;
+
+  /// Squares a side of a bigger piece of its water.
+  static const size = 8;
+
+  // (0: not looked at yet, 1: whole, -1: not.)
+  final Int8List _whole;
+
+  double _off(int i, int j) =>
+      ws.at(i * fine.sx - fine.hw, j * fine.sz - fine.hd).$1;
+
+  /// Whether any of square ([i], [j]) is no farther from its water than
+  /// its banks.
+  bool reached(int i, int j) =>
+      _off(i, j) <= ws.bank ||
+      _off(i + 1, j) <= ws.bank ||
+      _off(i, j + 1) <= ws.bank ||
+      _off(i + 1, j + 1) <= ws.bank;
+
+  /// Whether point ([i], [j]) is a corner of such a square.
+  bool near(int i, int j) {
+    for (var b = math.max(0, j - 1); b <= math.min(fine.nz - 1, j + 1); b++) {
+      for (var a = math.max(0, i - 1); a <= math.min(fine.nx - 1, i + 1); a++) {
+        if (_off(a, b) <= ws.bank) return true;
+      }
+    }
+    return false;
+  }
+
+  /// Whether the piece ([bi], [bj]) is all water, its bed as even as its
+  /// corners and its middle show it.
+  bool whole(int bi, int bj) {
+    if (bi < 0 || bj < 0) return false;
+    if ((bi + 1) * size >= fine.nx || (bj + 1) * size >= fine.nz) return false;
+    final at = bj * (fine.nx ~/ size + 1) + bi;
+    if (_whole[at] == 0) _whole[at] = _look(bi, bj) ? 1 : -1;
+    return _whole[at] == 1;
+  }
+
+  bool _look(int bi, int bj) {
+    final i0 = bi * size, j0 = bj * size, level = ws.levels.first;
+    // (How deep it is at a point, as deep as its shade shows.)
+    double deep(int i, int j) =>
+        level -
+        fine.heightAt(
+          (i0 + i) * fine.sx - fine.hw,
+          (j0 + j) * fine.sz - fine.hd,
+        );
+    double shown(int i, int j) => deep(i, j).clamp(0.0, 3.0);
+    const h = size ~/ 2;
+    final mid = shown(h, h);
+    final corner = [
+      shown(0, 0),
+      shown(size, 0),
+      shown(0, size),
+      shown(size, size),
+    ];
+    for (var j = 0; j <= size; j++) {
+      for (var i = 0; i <= size; i++) {
+        if (deep(i, j) < 0.1 || _off(i0 + i, j0 + j) > -0.1) return false;
+        if (i < size && j < size && fine.cut(i0 + i, j0 + j)) return false;
+        // (On the fan: between the middle and the side it lies toward.)
+        final u = (i - h) / h, v = (j - h) / h;
+        final r = math.max(u.abs(), v.abs());
+        var on = mid;
+        if (r > 0) {
+          final x = (u / r + 1) / 2, z = (v / r + 1) / 2;
+          final side =
+              (corner[0] * (1 - x) + corner[1] * x) * (1 - z) +
+              (corner[2] * (1 - x) + corner[3] * x) * z;
+          on = mid + (side - mid) * r;
+        }
+        if ((shown(i, j) - on).abs() > 0.12) return false;
+      }
+    }
+    return true;
+  }
 }
 
 /// A water's surf foam ([RoomWater.foam]): a band lying 2 cm over its

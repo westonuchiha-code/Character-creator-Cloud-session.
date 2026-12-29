@@ -967,6 +967,7 @@ class FineLand {
   (double, double, double) at(int i, int j, int qx, int qz) {
     final gi = i * n + qx, gj = j * n + qz;
     final x = gi / n * sx - hw, z = gj / n * sz - hd;
+    if (gi % n == 0 && gj % n == 0) return (x, _point(gi ~/ n, gj ~/ n), z);
     final y = _heights[gj * (nx * n + 1) + gi] ??= surface(x, z);
     return (x, y, z);
   }
@@ -982,7 +983,8 @@ class FineLand {
 
   /// Whether square ([i], [j]) is drawn other than as its two triangles.
   bool cut(int i, int j) =>
-      pieces(i, j).length > 1 || ring(i, j, 0, 0, n).length > 4;
+      _nearPad(i, j) &&
+      (pieces(i, j).length > 1 || ring(i, j, 0, 0, n).length > 4);
 
   /// Square ([i], [j])'s pieces: (back left x, z, size), in steps.
   List<(int, int, int)> pieces(int i, int j) => _pieces[j * nx + i] ??= () {
@@ -999,9 +1001,39 @@ class FineLand {
       }
     }
 
+    // (Only a pad makes finer pieces ([_fits]): with none near, whole.)
+    if (!_nearPad(i, j)) return const [(0, 0, n)];
     piece(0, 0, n);
     return out;
   }();
+
+  // (The squares a building's pad may reach, and those beside them; the
+  // rest are drawn as their two triangles.)
+  late final Uint8List _near = () {
+    final out = Uint8List(nx * nz);
+    for (final p in buildingPadsOf(design)) {
+      final i0 = math.max(0, ((p.x0 + hw) / sx - 1e-6).floor() - 1);
+      final i1 = math.min(nx - 1, ((p.x1 + hw) / sx + 1e-6).floor() + 1);
+      final j0 = math.max(0, ((p.z0 + hd) / sz - 1e-6).floor() - 1);
+      final j1 = math.min(nz - 1, ((p.z1 + hd) / sz + 1e-6).floor() + 1);
+      for (var j = j0; j <= j1; j++) {
+        for (var i = i0; i <= i1; i++) {
+          out[j * nx + i] = 1;
+        }
+      }
+    }
+    return out;
+  }();
+  bool _nearPad(int i, int j) => _near[j * nx + i] == 1;
+
+  // (The land graded at the terrain's own points, each worked out once.)
+  late final Float64List _points = Float64List(nx * nz)
+    ..fillRange(0, nx * nz, double.nan);
+  double _point(int i, int j) {
+    final p = j * nx + i, y = _points[p];
+    if (!y.isNaN) return y;
+    return _points[p] = surface(i * n / n * sx - hw, j * n / n * sz - hd);
+  }
 
   /// Whether the piece at ([x0], [z0]) of size [s] (steps) follows the
   /// land as its two triangles.
@@ -1084,6 +1116,16 @@ class FineLand {
     final fx = ((x + hw) / sx).clamp(0.0, nx - 1.0);
     final fz = ((z + hd) / sz).clamp(0.0, nz - 1.0);
     final i = math.min(fx.floor(), nx - 2), j = math.min(fz.floor(), nz - 2);
+    if (!_nearPad(i, j)) {
+      final tx = fx - i, tz = fz - j;
+      final a = _point(i, j), e = _point(i + 1, j + 1);
+      if (tx >= tz) {
+        final b = _point(i + 1, j);
+        return a + (b - a) * tx + (e - b) * tz;
+      }
+      final c = _point(i, j + 1);
+      return a + (c - a) * tz + (e - c) * tx;
+    }
     // (In steps from the square's back left point.)
     final qx = (fx - i) * n, qz = (fz - j) * n;
     for (final (x0, z0, s) in pieces(i, j)) {
