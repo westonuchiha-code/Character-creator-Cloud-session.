@@ -25,6 +25,21 @@
 //     night (road_times.png), each read back from its own file (the
 //     dusk export and the three beside it): the sky and its glow from the
 //     file's design, the light and the lamps' pools baked in.
+//   MODE=banked: banked curves (road_banked.png): a four-lane road banked
+//     12 degrees and climbing, on the land and on a bridge, from the
+//     driver's seat and from beside it, all nine cars on its lanes
+//     leaning as its exported `bank` says.
+//   MODE=tunnels: road tunnels (road_tunnels.png): a two-lane one curving
+//     and falling under flat land (concrete mouths, amber lamps) and a
+//     four-lane one banked through a hill (cut rock, white lamps), from
+//     the driver's seat and from outside.
+//   MODE=slips: slip roads on curves (road_slips.png): an off-ramp out of
+//     a banked climbing bend, one off a curved bridge.
+//   MODE=viaduct: a long viaduct by night and day (road_viaduct.png).
+//   MODE=mountain: mountain roads (road_mountain.png): one cut into a
+//     hillside, and three legs above one another.
+//   MODE=mountainlooks: the same in every look: rock, walls and earth,
+//     snow, rain, night, realistic (road_mountain_looks.png).
 //   MODE=all: every sheet.
 //
 //   flutter test --enable-impeller --enable-flutter-gpu \
@@ -241,6 +256,65 @@ RoomStreet _road(
   drive: drive,
   pieces: pieces,
 ).withLanes(forward: forward, backward: backward, lane: lane, median: median);
+
+Map _laneOf(List<Map> roads, String id) => roads
+    .expand((r) => (r['lanes'] as List).cast<Map>())
+    .firstWhere((l) => l['id'] == id);
+
+/// Where a car is [f] of the way along lane [lane] of the export: the
+/// point, the way it drives (level or climbing) and its road's bank as it
+/// drives it (degrees; its right the lower over 0), all as a game reads
+/// them.
+(Vector3, Vector3, double) _place(List<Map> roads, Map lane, double f) {
+  final pts = (lane['points'] as List).cast<List>();
+  final k = ((pts.length - 2) * f).round();
+  final a = _v(pts[k]), b = _v(pts[k + 1]);
+  final road = roads.firstWhere((r) => r['id'] == lane['street']);
+  var bank = 0.0;
+  if (road['bank'] case final Map m) {
+    final at = ((lane['s'] as List)[k] as num).toDouble();
+    final ss = (m['s'] as List).cast<num>();
+    final i = ss.indexWhere((v) => v >= at - 1e-6);
+    bank = ((m['degrees'] as List)[i < 0 ? ss.length - 1 : i] as num)
+        .toDouble();
+    if (lane['direction'] == 'backward') bank = -bank;
+  }
+  return (a, (b - a)..normalize(), bank);
+}
+
+/// The car's own up there: square to its way, leaning with the road.
+Vector3 _upAt(Vector3 way, double bank) {
+  final right = way.cross(Vector3(0, 1, 0))..normalize();
+  final up = right.cross(way)..normalize();
+  final t = bank * math.pi / 180;
+  return (up * math.cos(t) + right * math.sin(t))..normalize();
+}
+
+/// Car [body] on lane [lane], leaning and climbing with its road.
+Future<Node> _leaning(
+  List<Map> roads,
+  Map lane,
+  double f,
+  String body,
+  int paint,
+) async {
+  final (at, way, bank) = _place(roads, lane, f);
+  final n = await _car(body, [at.x, at.y, at.z], 0, paint: paint);
+  final yaw = math.atan2(way.x, way.z);
+  final pitch = -math.asin(way.y.clamp(-1.0, 1.0));
+  n.rotation =
+      Quaternion.axisAngle(Vector3(0, 1, 0), yaw) *
+      Quaternion.axisAngle(Vector3(1, 0, 0), pitch) *
+      Quaternion.axisAngle(Vector3(0, 0, 1), bank * math.pi / 180);
+  return n;
+}
+
+/// The view from the driver's seat of a car there (its eyes 1.15 m up).
+Camera _seat(List<Map> roads, Map lane, double f, {double fov = 62}) {
+  final (at, way, bank) = _place(roads, lane, f);
+  final eye = at + _upAt(way, bank) * 1.15;
+  return _look(eye, eye + way * 10 - Vector3(0, 0.35, 0), fov);
+}
 
 /// Over a picture from [cam], from the export: each lane's middle line
 /// (forward lanes cyan, backward lanes orange) with an arrow the way it
@@ -731,6 +805,639 @@ void main() {
     }
     await _save(rec, w, h, 'road_bridges.png');
   });
+
+  test('banked sheet', skip: !on('banked'), () async {
+    const w = 1400.0, vh = 620.0;
+    final d = _with([
+      _road(
+        const [
+          RoadPiece(length: 14),
+          RoadPiece(
+            kind: RoadPieceKind.curve,
+            radius: 36,
+            angle: 80,
+            bank: 12,
+            rise: 3,
+          ),
+          RoadPiece(length: 8),
+          RoadPiece(
+            kind: RoadPieceKind.curve,
+            radius: 30,
+            angle: -75,
+            bank: 10,
+            bridge: true,
+          ),
+          RoadPiece(length: 10),
+        ],
+        forward: 2,
+        backward: 2,
+        lane: 3.5,
+        walk: 0,
+        style: StreetStyle.plain,
+        centre: StreetLine.double,
+        edges: true,
+        start: (176, 6),
+      ).copyWith(rails: StreetRails.both),
+    ]);
+    final (node, roads) = await _area(d, 'banked');
+    final s = _scene(d)..root.add(node);
+    var k = 0;
+    for (final (id, f) in const [
+      ('r_f0', 0.3),
+      ('r_f1', 0.42),
+      ('r_f0', 0.62),
+      ('r_f1', 0.8),
+      ('r_b0', 0.12),
+      ('r_b1', 0.3),
+      ('r_b0', 0.52),
+      ('r_b1', 0.66),
+      ('r_b0', 0.85),
+    ]) {
+      final lane = _laneOf(roads, id);
+      s.root.add(await _leaning(roads, lane, f, carBodies[k].id, k));
+      k++;
+    }
+    final views = [
+      (
+        'Coming into the bank, from the driver\'s seat',
+        _seat(roads, _laneOf(roads, 'r_f0'), 0.16),
+      ),
+      (
+        'On the banked bridge, from the driver\'s seat',
+        _seat(roads, _laneOf(roads, 'r_f1'), 0.62),
+      ),
+      (
+        'From beside it: the land, the bridge and the rails lean with it',
+        _look(Vector3(44, 13, 22), Vector3(8, 1, 6), 60),
+      ),
+    ];
+    final rec = ui.PictureRecorder();
+    final c = _start(rec, w, (vh + 34) * views.length);
+    for (final (i, (label, cam)) in views.indexed) {
+      final y = i * (vh + 34);
+      _text(c, label, 10, y + 8, size: 17);
+      c.drawImage(await _shot(s, cam, w, vh), ui.Offset(0, y + 34), ui.Paint());
+    }
+    await _save(rec, w, (vh + 34) * views.length, 'road_banked.png');
+  });
+
+  test('tunnels sheet', skip: !on('tunnels'), () async {
+    const w = 1400.0, vh = 560.0;
+    final flat = _with([
+      _road(
+        const [
+          RoadPiece(length: 16),
+          RoadPiece(
+            kind: RoadPieceKind.curve,
+            radius: 34,
+            angle: 60,
+            tunnel: true,
+            rise: -2.2,
+          ),
+          RoadPiece(
+            kind: RoadPieceKind.curve,
+            radius: 34,
+            angle: -40,
+            tunnel: true,
+            rise: 1.6,
+          ),
+          RoadPiece(length: 14),
+        ],
+        lane: 3.5,
+        walk: 0,
+        centre: StreetLine.double,
+        edges: true,
+        start: (150, 14),
+      ),
+    ]);
+    // (A hill 13 m high across the middle.)
+    final base = _with([
+      _road(
+        const [
+          RoadPiece(length: 14),
+          RoadPiece(
+            kind: RoadPieceKind.curve,
+            radius: 55,
+            angle: 65,
+            bank: 7,
+            tunnel: true,
+          ),
+          RoadPiece(length: 14),
+        ],
+        forward: 2,
+        backward: 2,
+        lane: 3.5,
+        walk: 0,
+        style: StreetStyle.plain,
+        centre: StreetLine.double,
+        edges: true,
+        start: (166, 6),
+      ).copyWith(
+        tunnel: const TunnelLook(
+          mouth: TunnelMouth.rock,
+          light: TunnelLight.white,
+        ),
+      ),
+    ]);
+    final t = RoomTerrain.flat(base);
+    for (var k = 0; k < t.nz; k++) {
+      for (var i = 0; i < t.nx; i++) {
+        final x = i * RoomTerrain.spacing - 50 - 14;
+        final z = k * RoomTerrain.spacing - 50 + 2;
+        final r = (x * x / 900 + z * z / 420);
+        t.heights[k * t.nx + i] = 13 * math.exp(-r * r);
+      }
+    }
+    final hill = base.copyWith(terrain: () => t);
+    final rec = ui.PictureRecorder();
+    final c = _start(rec, w, (vh + 34) * 4);
+    var row = 0;
+    for (final (name, d, eyes, from, to) in [
+      (
+        'Two lanes, curving and falling under flat land: concrete mouth, '
+            'amber lamps',
+        flat,
+        const [('r_f0', 0.0), ('r_f0', 0.34)],
+        Vector3(38, 15, -48),
+        Vector3(14, 1, -14),
+      ),
+      (
+        'Four lanes, banked, through a hill: cut rock mouth, white lamps',
+        hill,
+        const [('r_f1', 0.0), ('r_f1', 0.32)],
+        Vector3(52, 20, -58),
+        Vector3(20, 3, -14),
+      ),
+    ]) {
+      final (node, roads) = await _area(d, 'tunnel$row');
+      final s = _scene(d)..root.add(node);
+      var k = 0;
+      for (final l in (roads.single['lanes'] as List).cast<Map>()) {
+        for (final f in const [0.14, 0.47, 0.8]) {
+          s.root.add(await _leaning(roads, l, f, carBodies[k % 9].id, k));
+          k++;
+        }
+      }
+      _text(c, name, 10, row * (vh + 34) + 8, size: 17);
+      for (final (i, (id, f)) in eyes.indexed) {
+        c.drawImage(
+          await _shot(s, _seat(roads, _laneOf(roads, id), f), w / 2 - 4, vh),
+          ui.Offset(i * w / 2 + 2, row * (vh + 34) + 34),
+          ui.Paint(),
+        );
+      }
+      row++;
+      _text(c, 'The same from outside', 10, row * (vh + 34) + 8, size: 17);
+      c.drawImage(
+        await _shot(s, _look(from, to, 58), w, vh),
+        ui.Offset(0, row * (vh + 34) + 34),
+        ui.Paint(),
+      );
+      row++;
+    }
+    await _save(rec, w, (vh + 34) * 4, 'road_tunnels.png');
+  });
+
+  test('slip roads on curves sheet', skip: !on('slips'), () async {
+    const w = 1400.0, vh = 560.0;
+    RoomStreet host(List<RoadPiece> pieces, [int x = 166]) => _road(
+      pieces,
+      forward: 2,
+      backward: 2,
+      lane: 3.5,
+      walk: 0,
+      style: StreetStyle.plain,
+      centre: StreetLine.double,
+      edges: true,
+      start: (x, 6),
+    );
+    RoomStreet slip(double at, double beside, List<RoadPiece> pieces) =>
+        RoomStreet(
+          id: 'off',
+          points: const [(10, 10)],
+          pieces: pieces,
+          walk: 0,
+          crossings: false,
+          style: StreetStyle.plain,
+          edges: true,
+          slip: RoadSlip(street: 'r', at: at, beside: beside),
+        ).withLanes(forward: 1, backward: 0, lane: 3.5);
+    const bend = RoadPieceKind.curve;
+    final bank = _with([
+      host(const [
+        RoadPiece(length: 14),
+        RoadPiece(kind: bend, radius: 60, angle: -90, bank: 8, rise: 3),
+        RoadPiece(length: 10),
+      ], 60),
+      slip(26, 26, const [
+        RoadPiece(kind: bend, radius: 40, angle: 50, rise: -2.5),
+        RoadPiece(length: 12),
+      ]),
+    ]);
+    final deck = _with([
+      host(const [
+        RoadPiece(length: 34, rise: 4.4),
+        RoadPiece(kind: bend, radius: 60, angle: 60, bridge: true),
+        RoadPiece(length: 34, rise: -4.4),
+      ]),
+      slip(40, 26, const [
+            RoadPiece(kind: bend, radius: 45, angle: -40, bridge: true),
+            RoadPiece(length: 34, rise: -4.4),
+          ])
+          .copyWith(
+            slip: () => const RoadSlip(
+              street: 'r',
+              at: 40,
+              beside: 26,
+              right: false,
+              kind: SlipKind.on,
+            ),
+          )
+          .withLanes(forward: 0, backward: 1, lane: 3.5),
+    ]);
+    final rec = ui.PictureRecorder();
+    final c = _start(rec, w, (vh + 34) * 4);
+    var row = 0;
+    for (final (name, d, lane, eyes, from, to) in [
+      (
+        'An off-ramp out of a banked, climbing bend',
+        bank,
+        'r_f1',
+        const [0.18, 0.4],
+        Vector3(-52, 26, -36),
+        Vector3(-10, 2, -14),
+      ),
+      (
+        'An on-ramp joining a curved bridge',
+        deck,
+        'off_b0',
+        const [0.36, 0.62],
+        Vector3(60, 24, -44),
+        Vector3(28, 4, -2),
+      ),
+    ]) {
+      final (node, roads) = await _area(d, 'slip$row');
+      final s = _scene(d)..root.add(node);
+      var k = 0;
+      for (final l in roads.expand((r) => (r['lanes'] as List).cast<Map>())) {
+        for (final f in const [0.3, 0.75]) {
+          s.root.add(await _leaning(roads, l, f, carBodies[k % 9].id, k));
+          k++;
+        }
+      }
+      _text(c, name, 10, row * (vh + 34) + 8, size: 17);
+      for (final (i, f) in eyes.indexed) {
+        c.drawImage(
+          await _shot(s, _seat(roads, _laneOf(roads, lane), f), w / 2 - 4, vh),
+          ui.Offset(i * w / 2 + 2, row * (vh + 34) + 34),
+          ui.Paint(),
+        );
+      }
+      row++;
+      _text(c, 'The same from above', 10, row * (vh + 34) + 8, size: 17);
+      c.drawImage(
+        await _shot(s, _look(from, to, 58), w, vh),
+        ui.Offset(0, row * (vh + 34) + 34),
+        ui.Paint(),
+      );
+      row++;
+    }
+    await _save(rec, w, (vh + 34) * 4, 'road_slips.png');
+  });
+
+  test('viaduct sheet', skip: !on('viaduct'), () async {
+    const w = 1400.0, vh = 560.0;
+    const g = RoomDesign(
+      name: 'Viaduct',
+      width: 300,
+      depth: 300,
+      floor: 'phGrass',
+      outdoor: true,
+    );
+    const bend = RoadPieceKind.curve;
+    final d = g.copyWith(
+      terrain: () => RoomTerrain.flat(g),
+      streets: [
+        _road(
+          const [
+            RoadPiece(length: 40, rise: 6.4),
+            RoadPiece(length: 30, bridge: true, rise: 1),
+            RoadPiece(
+              kind: bend,
+              radius: 60,
+              angle: -80,
+              bank: 6,
+              bridge: true,
+            ),
+            RoadPiece(length: 30, bridge: true),
+          ],
+          forward: 2,
+          backward: 2,
+          lane: 3.5,
+          walk: 0,
+          style: StreetStyle.plain,
+          centre: StreetLine.double,
+          edges: true,
+          start: (90, 4),
+        ).copyWith(viaduct: () => const ViaductLook()),
+        _road(
+          const [RoadPiece(length: 140)],
+          forward: 1,
+          backward: 1,
+          lane: 3.5,
+          walk: 1.5,
+          start: (4, 118),
+        ).copyWith(id: 'under', heading: 90),
+      ],
+    );
+    final rec = ui.PictureRecorder();
+    final c = _start(rec, w, (vh + 34) * 3);
+    for (final (row, (name, t)) in const [
+      ('By night, from the driver\'s seat', DayTime.night),
+      ('By day', DayTime.day),
+    ].indexed) {
+      final at = withTimeOfDay(d, t);
+      final (node, roads) = await _area(at, 'viaduct$row');
+      final s = _scene(at)..root.add(node);
+      s.ambient = outdoorLight(at).$1;
+      var k = 0;
+      for (final l in roads.expand((r) => (r['lanes'] as List).cast<Map>())) {
+        for (final f in const [0.42, 0.62, 0.8]) {
+          s.root.add(await _leaning(roads, l, f, carBodies[k % 9].id, k));
+          k++;
+        }
+      }
+      _text(c, name, 10, row * (vh + 34) + 8, size: 17);
+      for (final (i, cam) in [
+        _seat(roads, _laneOf(roads, 'r_f1'), 0.34),
+        row == 0
+            ? _seat(roads, _laneOf(roads, 'under_f0'), 0.12)
+            : _look(Vector3(-62, 3, 6), Vector3(-10, 5, -14), 60),
+      ].indexed) {
+        c.drawImage(
+          await _shot(s, cam, w / 2 - 4, vh),
+          ui.Offset(i * w / 2 + 2, row * (vh + 34) + 34),
+          ui.Paint(),
+        );
+      }
+      if (row == 0) {
+        _text(c, 'The whole of it', 10, 2 * (vh + 34) + 8, size: 17);
+        c.drawImage(
+          await _shot(
+            s,
+            _look(Vector3(-70, 34, 50), Vector3(-8, 3, -8), 58),
+            w,
+            vh,
+          ),
+          ui.Offset(0, 2 * (vh + 34) + 34),
+          ui.Paint(),
+        );
+      }
+    }
+    await _save(rec, w, (vh + 34) * 3, 'road_viaduct.png');
+  }, timeout: const Timeout(Duration(minutes: 10)));
+
+  test('mountain roads sheet', skip: !on('mountain'), () async {
+    const w = 1400.0, vh = 560.0;
+    const bend = RoadPieceKind.curve;
+    const g = RoomDesign(
+      name: 'Mountain road',
+      width: 400,
+      depth: 400,
+      floor: 'phGrass',
+      outdoor: true,
+    );
+    // (A hillside, ribs and hollows along it.)
+    final t = RoomTerrain.flat(g);
+    for (var k = 0; k < t.nz; k++) {
+      for (var i = 0; i < t.nx; i++) {
+        final x = i * RoomTerrain.spacing - 100;
+        final z = k * RoomTerrain.spacing - 100;
+        t.heights[k * t.nx + i] =
+            22 * (1 + math.sin((x / 62).clamp(-1.0, 1.0) * math.pi / 2)) +
+            2.5 * math.sin(z / 14) +
+            1.2 * math.sin((x + z) / 9);
+      }
+    }
+    const h = RoadHill();
+    final along = g.copyWith(
+      terrain: () => t,
+      streets: [
+        _road(
+          const [
+            RoadPiece(length: 30, hill: h),
+            RoadPiece(kind: bend, radius: 40, angle: 40, bank: 5, hill: h),
+            RoadPiece(kind: bend, radius: 34, angle: -75, bank: 6, hill: h),
+            RoadPiece(kind: bend, radius: 40, angle: 60, bank: 5, hill: h),
+            RoadPiece(length: 40, hill: h),
+          ],
+          lane: 3.5,
+          walk: 0,
+          centre: StreetLine.double,
+          edges: true,
+          start: (200, 24),
+        ),
+      ],
+    );
+    const l = RoadHill(side: HillSide.left, high: 7);
+    const r = RoadHill(side: HillSide.right, high: 7);
+    final legs = g.copyWith(
+      terrain: () => RoomTerrain.flat(g),
+      streets: [
+        _road(
+          const [
+            RoadPiece(length: 100, rise: 9, hill: l),
+            RoadPiece(
+              kind: bend,
+              radius: 18,
+              angle: -180,
+              bank: 6,
+              rise: 4,
+              hill: h,
+            ),
+            RoadPiece(length: 90, rise: 8.5, hill: r),
+            RoadPiece(
+              kind: bend,
+              radius: 18,
+              angle: 180,
+              bank: 6,
+              rise: 4,
+              hill: h,
+            ),
+            RoadPiece(
+              length: 90,
+              rise: 8,
+              hill: RoadHill(side: HillSide.left, high: 6, up: HillFace.wall),
+            ),
+          ],
+          lane: 3.75,
+          walk: 0,
+          centre: StreetLine.double,
+          edges: true,
+          start: (110, 90),
+        ),
+      ],
+    );
+    final rec = ui.PictureRecorder();
+    final c = _start(rec, w, (vh + 34) * 4);
+    var row = 0;
+    for (final (name, d, eyes, from, to) in [
+      (
+        'Cut into a hillside: rock on one side, rail and drop on the other',
+        along,
+        const [('r_f0', 0.3), ('r_f0', 0.62)],
+        Vector3(-75, 34, -40),
+        Vector3(0, 20, 5),
+      ),
+      (
+        'Three legs above one another on flat land (rock; the top one a '
+            'retaining wall)',
+        legs,
+        const [('r_f0', 0.08), ('r_f0', 0.9)],
+        Vector3(-95, 48, -70),
+        Vector3(-10, 10, 10),
+      ),
+    ]) {
+      final (node, roads) = await _area(d, 'mountain$row');
+      final s = _scene(d)..root.add(node);
+      var k = 0;
+      for (final l in roads.expand((r) => (r['lanes'] as List).cast<Map>())) {
+        for (final f in const [0.2, 0.4, 0.55, 0.75]) {
+          s.root.add(await _leaning(roads, l, f, carBodies[k % 9].id, k));
+          k++;
+        }
+      }
+      for (final f in (roads.first['faces'] as List).cast<Map>()) {
+        final hs = (f['height'] as List).cast<num>();
+        // ignore: avoid_print
+        print(
+          '${f['side']} ${f['where']} ${f['kind']} ${f['from']}..${f['to']} '
+          'up to ${hs.reduce(math.max)}',
+        );
+      }
+      _text(c, name, 10, row * (vh + 34) + 8, size: 17);
+      for (final (i, (id, f)) in eyes.indexed) {
+        c.drawImage(
+          await _shot(s, _seat(roads, _laneOf(roads, id), f), w / 2 - 4, vh),
+          ui.Offset(i * w / 2 + 2, row * (vh + 34) + 34),
+          ui.Paint(),
+        );
+      }
+      row++;
+      c.drawImage(
+        await _shot(s, _look(from, to, 58), w, vh),
+        ui.Offset(0, row * (vh + 34) + 34),
+        ui.Paint(),
+      );
+      row++;
+    }
+    await _save(rec, w, (vh + 34) * 4, 'road_mountain.png');
+  }, timeout: const Timeout(Duration(minutes: 10)));
+
+  test('mountain roads in every look', skip: !on('mountainlooks'), () async {
+    const w = 1400.0, vw = 696.0, vh = 500.0, cell = vh + 34;
+    RoomDesign legs(
+      HillFace up,
+      HillFace down, {
+      String? rock,
+      String floor = 'phGrass',
+    }) {
+      final h = RoadHill(up: up, down: down, colourway: rock);
+      return RoomDesign(
+        name: 'Looks',
+        width: 300,
+        depth: 300,
+        floor: floor,
+        outdoor: true,
+        streets: [
+          _road(
+            [
+              RoadPiece(
+                length: 90,
+                rise: 8,
+                hill: h.copyWith(side: HillSide.left, high: 7),
+              ),
+              RoadPiece(
+                kind: RoadPieceKind.curve,
+                radius: 18,
+                angle: -180,
+                bank: 6,
+                rise: 4,
+                hill: h,
+              ),
+              RoadPiece(
+                length: 90,
+                rise: 8,
+                hill: h.copyWith(side: HillSide.right, high: 6),
+              ),
+            ],
+            lane: 3.75,
+            walk: 0,
+            centre: StreetLine.double,
+            edges: true,
+            start: (130, 60),
+          ),
+        ],
+      );
+    }
+
+    const rock = HillFace.rock, wall = HillFace.wall, earth = HillFace.earth;
+    final rec = ui.PictureRecorder();
+    final c = _start(rec, w, cell * 4);
+    for (final (i, (name, d, f)) in [
+      ('Rock over the road, rock under it', legs(rock, rock), 0.0),
+      ('Walls over it and under it', legs(wall, wall), 0.0),
+      (
+        'Steep earth, sand, canyon rock under it',
+        legs(earth, rock, rock: 'canyon', floor: 'sand'),
+        0.0,
+      ),
+      ('Snow', legs(rock, earth).copyWith(snow: 0.6), 0.1),
+      ('After rain', legs(rock, earth).copyWith(wet: 1), 0.1),
+      ('Night', legs(rock, earth).copyWith(time: () => DayTime.night), 0.1),
+      ('Realistic', legs(rock, earth).copyWith(style: RoomStyle.realistic), .1),
+      ('Realistic', legs(wall, wall).copyWith(style: RoomStyle.realistic), .0),
+    ].indexed) {
+      final (node, roads) = await _area(d, 'looks$i');
+      var tris = 0, faces = 0;
+      void count(Node n, bool on) {
+        final here = on || n.name.startsWith('street_hill');
+        final k = (n.mesh?.indices.length ?? 0) ~/ 3;
+        tris += k;
+        if (here) faces += k;
+        for (final e in n.children) {
+          count(e, here);
+        }
+      }
+
+      count(node, false);
+      // ignore: avoid_print
+      print('$name: $tris triangles, $faces in the faces');
+      final s = _scene(d)..root.add(node);
+      var k = 0;
+      for (final l in roads.expand((r) => (r['lanes'] as List).cast<Map>())) {
+        for (final f in const [0.2, 0.45, 0.75]) {
+          s.root.add(await _leaning(roads, l, f, carBodies[k % 9].id, k));
+          k++;
+        }
+      }
+      final x = (i % 2) * w / 2 + 2, y = (i ~/ 2) * cell;
+      _text(c, name, x + 8, y + 8, size: 17);
+      c.drawImage(
+        await _shot(
+          s,
+          f > 0
+              ? _seat(roads, _laneOf(roads, 'r_f0'), f)
+              : _look(Vector3(-46, 16, -40), Vector3(14, 9, 6), 60),
+          vw,
+          vh,
+        ),
+        ui.Offset(x, y + 34),
+        ui.Paint(),
+      );
+    }
+    await _save(rec, w, cell * 4, 'road_mountain_looks.png');
+  }, timeout: const Timeout(Duration(minutes: 10)));
 
   test('interchange sheet', skip: !on('interchange'), () async {
     final d = interchangeSample;

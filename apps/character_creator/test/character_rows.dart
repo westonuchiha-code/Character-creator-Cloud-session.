@@ -66,6 +66,7 @@ final walkedCharacters = <(String, CharacterDesign)>[
 const characterSaid = <Said>[
   ('Socks', 'cover the socks'),
   ('colour:sock', 'cover the socks'),
+  ('colour:accent', 'cover the socks these bottoms have'),
   ('colour:bottomMetal', 'some tops cover those'),
   ('colour:bottomTrim', 'some tops cover those'),
   ('print', 'worn over the top'),
