@@ -434,6 +434,7 @@ J8. **Ammo, casings, firing effects, reloads, a shooting range** (owner, 2026-12
 J9. **More guns for first person shooters** (owner, 2026-12-29, verbatim: "I'd like to expand our assets for that type of game"; whole message and list: PLAN 278). MADE and on main (2026-12-29): rocket launcher, double barrel, sniper rifle, heavy machine gun, four-rocket box, jar of energy balls, wound coil stock, three grenades, three mines, with throwing and placing moves. APPROVED by the owner 2026-12-29 ("Yes, all good").
 J10. **Pickups for first person games** (owner, 2026-12-29: asked for "health kits, armor, ammo and power-ups to grab in a first person game", "Yes, start pickups"). IN PROGRESS (Gunner, branch ammo-range).
 J11. **Enemies that shoot back** (owner, 2026-12-29: "Yes, start them" to "a few enemy types for first person games that hold the new guns, with aiming, shooting, getting hit and falling moves"). First designs shown to the owner before more are made. IN PROGRESS (Marco, branch shooting-enemies).
+J12. **New clothes for the realistic characters** (owner, 2026-12-29: "New clothes instead", asked about repainting the old ones), from the owner's photos, our own cloth; the first three shown before more. IN PROGRESS (Chloe, branch nonanime-clothes).
 Waiting on the owner's ideas, one at a time (NOT started): the fighting vehicle, guns on foot, the dog and machine enemies, wasteland clothes. (The dog is J6 now.)
 
 ## Questions for the owner (not steps until the owner says)
