@@ -143,6 +143,58 @@ class TileEntry {
   final PartRef? far;
 }
 
+/// A far block's entry in the map file: one light file for a block of
+/// tiles (4 x 4), shown in their place while all of them are far off.
+class BlockEntry {
+  BlockEntry._(
+    Json j,
+    String where,
+    TileEntry? Function(String id) tile,
+    double size,
+  ) : id = _need<String>(j, 'id', where),
+      part = PartRef._(j, where),
+      tiles = _strings(j['tiles'], where, 'tiles') {
+    if (tiles.isEmpty) _bad(where, 'covers no tiles');
+    var x0 = double.infinity, z0 = double.infinity;
+    var x1 = double.negativeInfinity, z1 = double.negativeInfinity;
+    for (final id in tiles) {
+      final t = tile(id);
+      if (t == null) _bad(where, 'covers tile $id, which the map lacks');
+      entries.add(t);
+      if (t.atX - size / 2 < x0) x0 = t.atX - size / 2;
+      if (t.atZ - size / 2 < z0) z0 = t.atZ - size / 2;
+      if (t.atX + size / 2 > x1) x1 = t.atX + size / 2;
+      if (t.atZ + size / 2 > z1) z1 = t.atZ + size / 2;
+    }
+    minX = x0;
+    minZ = z0;
+    maxX = x1;
+    maxZ = z1;
+    final at = j['at'] == null
+        ? [(x0 + x1) / 2, 0.0, (z0 + z1) / 2]
+        : _numbers(j['at'], 3, where, '"at"');
+    atX = at[0];
+    atY = at[1];
+    atZ = at[2];
+  }
+
+  /// `<column>_<row>` of the block.
+  final String id;
+
+  /// Its file, its other times' and its pictures.
+  final PartRef part;
+
+  /// The tiles it stands in for.
+  final List<String> tiles;
+  final List<TileEntry> entries = [];
+
+  /// Where its own zero stands in the world (its middle, unless said).
+  late final double atX, atY, atZ;
+
+  /// The square its tiles cover, world metres.
+  late final double minX, minZ, maxX, maxZ;
+}
+
 /// One time of day as the map's `timeOfDay.looks` gives it (EXPORTS.md,
 /// timeOfDay).
 class DayLook {
@@ -202,7 +254,12 @@ class WorldMap {
     required this.skidMarks,
     required this.backdrop,
     required this.sky,
+    required this.blocks,
   }) : _byCell = {for (final t in tiles) t.row * columns + t.column: t},
+       _blockOf = {
+         for (final b in blocks)
+           for (final t in b.entries) t.row * columns + t.column: b,
+       },
        _roadById = {
          for (final r in roads)
            if (r['id'] is String) r['id']! as String: r,
@@ -276,15 +333,32 @@ class WorldMap {
       }
     }
     looks.sort((a, b) => a.hour.compareTo(b.hour));
+    // (A world whose design has no time set has neither `time` nor
+    // `timeOfDay`: its files are simply as they are, called `day` here.)
     final time =
-        (j['time'] as String?) ?? (times is Json ? times['now'] : null);
-    if (time is! String) _bad(file, '"time" is missing');
+        (j['time'] as String?) ??
+        (times is Json ? times['now'] as String? : null) ??
+        'day';
 
     PartRef? part(String key) => j[key] is Json
         ? ((j[key]! as Json)['file'] == null
               ? null
               : PartRef._(j[key]! as Json, '$file, $key'))
         : null;
+
+    final byId = {for (final t in tiles) t.id: t};
+    final blocks = [
+      for (final (i, b) in ((j['farBlocks'] as List?) ?? const []).indexed)
+        if (b is Json)
+          BlockEntry._(
+            b,
+            '$file, far block ${b['id'] ?? i}',
+            (id) => byId[id],
+            tileSize,
+          )
+        else
+          _bad(file, 'far block $i is not an object'),
+    ];
 
     return WorldMap._(
       raw: j,
@@ -307,6 +381,7 @@ class WorldMap {
       skidMarks: j['skidMarks'] as Json?,
       backdrop: part('backdrop'),
       sky: part('sky'),
+      blocks: blocks,
     );
   }
 
@@ -339,6 +414,58 @@ class WorldMap {
   /// `pictures/`.
   final Json? skidMarks;
   final PartRef? backdrop, sky;
+
+  /// The race tracks, whole and in world metres, each shaped as an
+  /// area's `extras.tracks` entry.
+  List<Json> get tracks => list('tracks');
+
+  /// A member of the map file that is a list of things for the whole
+  /// world, in world metres, as an area's extras have it: `fenceRuns`,
+  /// `linings`, `closures`, `poleWires`, `ramps`, `tracks`,
+  /// `shortcuts` (empty when the map has none).
+  List<Json> list(String key) => [
+    for (final v in (raw[key] as List?) ?? const [])
+      if (v is Json) v,
+  ];
+
+  /// The loose fence and closure pieces to copy (`pieces: {file}`) and
+  /// the whole design (`design: {file}`), when the map names them.
+  String? get piecesFile => _fileOf('pieces');
+  String? get designFile => _fileOf('design');
+  String? _fileOf(String key) =>
+      raw[key] is Json ? (raw[key]! as Json)['file'] as String? : null;
+
+  /// Whether any tile has a light version.
+  late final bool hasFarTiles = tiles.any((t) => t.far != null);
+
+  /// The far blocks (`farBlocks`; empty: the world has none).
+  final List<BlockEntry> blocks;
+  final Map<int, BlockEntry> _blockOf;
+
+  /// The far block that stands in for the tile at [column], [row]
+  /// (null: none does).
+  BlockEntry? blockAt(int column, int row) =>
+      column < 0 || column >= columns || row < 0 || row >= rows
+      ? null
+      : _blockOf[row * columns + column];
+
+  /// The widest a block is, metres, and the narrowest in tiles.
+  late final double blockSpan = blocks.fold(
+    0.0,
+    (m, b) =>
+        [m, b.maxX - b.minX, b.maxZ - b.minZ].reduce((a, c) => a > c ? a : c),
+  );
+  late final int blockStride = blocks.isEmpty
+      ? 1
+      : blocks
+            .map(
+              (b) => [
+                (b.maxX - b.minX) / tileSize,
+                (b.maxZ - b.minZ) / tileSize,
+              ].reduce((a, c) => a < c ? a : c).round(),
+            )
+            .reduce((a, c) => a < c ? a : c)
+            .clamp(1, 1 << 20);
 
   final Map<int, TileEntry> _byCell;
   final Map<String, Json> _roadById;

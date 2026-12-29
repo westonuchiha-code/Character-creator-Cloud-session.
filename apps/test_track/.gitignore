@@ -59,3 +59,6 @@ app.*.map.json
 !/assets/exports/world/pictures/
 /assets/exports/world/pictures/*
 !/assets/exports/world/pictures/README.md
+!/assets/exports/world/far/
+/assets/exports/world/far/*
+!/assets/exports/world/far/README.md

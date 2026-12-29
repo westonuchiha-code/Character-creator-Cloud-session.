@@ -158,6 +158,26 @@ class CarView {
   int get triangles =>
       _model.nodes.fold(0, (n, m) => n + m.mesh.mesh.triangleCount);
 
+  int _light = 0xFFFFFFFF;
+  final _own = Map<Surface, int>.identity();
+
+  /// Stands the car in an area's light: its colours multiplied by
+  /// [multiply] (ARGB; EXPORTS.md, Light on added things: `onThings`).
+  /// What shines is left as it is (lit lamps), and glass keeps its
+  /// colour.
+  void light(int multiply) {
+    if (multiply == _light) return;
+    _light = multiply;
+    for (final (mesh: _, :node) in _model.nodes) {
+      final s = node.material;
+      if (s == null || s.clear != null || s.name.endsWith(' lit')) continue;
+      final own = _own[s] ??= s.color;
+      int part(int shift) =>
+          ((own >> shift) & 255) * ((multiply >> shift) & 255) ~/ 255 << shift;
+      s.color = (own & 0xFF000000) | part(16) | part(8) | part(0);
+    }
+  }
+
   /// Which wheels have a node (all of them, or the export is short).
   int get wheelNodes => _wheels.length;
 

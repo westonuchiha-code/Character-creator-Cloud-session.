@@ -24,6 +24,21 @@ creators change (about 35 s; about 50 MB: each area 4-12 MB, each car
 write the files themselves when they are missing; the APK workflow
 (`.github/workflows/test_track.yml`) runs it before building.
 
+### The big world
+
+One more place to drive, "World (stand-in)": one connected world of 5 x 4
+tiles, loaded round the car as it drives, by day and night. Its files are
+written the same way, apart:
+
+    flutter test tool/standin_world_test.dart
+
+(about a minute and a half; 95 MB into `assets/exports/world`, and the
+samples' whole files into `assets/exports/world_full` for the tests; never
+committed). It is a stand-in until the Room Creator exports real worlds:
+see ARCHITECTURE.md, "The big world". Without its files the app simply
+does not offer it. The APK workflow does not write it yet: it needs
+`flutter test tool/standin_world_test.dart` beside the other export step.
+
 ## What it does
 
 Pick one of the nine cars and one of the four areas and drive. A car saved

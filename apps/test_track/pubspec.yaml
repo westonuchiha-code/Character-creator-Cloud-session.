@@ -85,6 +85,7 @@ flutter:
     - assets/exports/world/
     - assets/exports/world/tiles/
     - assets/exports/world/pictures/
+    - assets/exports/world/far/
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

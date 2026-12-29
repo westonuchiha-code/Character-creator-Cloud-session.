@@ -3,6 +3,43 @@
 Found by the racing game while reading the exports. The game never edits the
 creators: these are fixed at the root there. Newest first.
 
+## 2026-12-29 (the big world)
+17. **engine3d cannot send a mesh's colours alone, nor mix two colour sets itself**
+    (`packages/engine3d/lib/src/gpu/gpu_renderer.dart`, `_GpuMesh`): a mesh goes to the
+    graphics card once, whole, the first time it is drawn, keyed by the `Mesh` object;
+    only skinned meshes are sent again. Day into night therefore makes a new `Mesh` for
+    every recoloured piece and sends positions, normals and texture places again with
+    the colours (12 floats a vertex for 1 that changed). Wanted, either: a second colour
+    per vertex with one number for the scene (how far from one to the other), mixed on
+    the card, which would make the time of day free; or a way to send only the colours.
+18. **engine3d has no way to send a mesh or a picture to the card before it is drawn**,
+    and no say in how much goes in one frame. The game draws new meshes tiny behind the
+    camera first, so many vertices a frame (`lib/src/scene/world/warmer.dart`). Wanted:
+    `GpuRenderer.upload(mesh, surface)` or a per-frame upload budget.
+19. **engine3d keeps three copies of every still mesh in memory beside the card's**
+    (`_GpuMesh.last`, `lastPositions`, `lastNormals`: 18 floats a vertex), which only
+    skinned meshes need. In a world tile of 700,000 vertices that is 50 MB.
+20. **See-through pieces are sorted on the UI thread every frame and drawn in runs**
+    (`_drawClear`): every triangle of every see-through mesh in the scene is given a
+    depth and sorted, and each run of triangles of one mesh is its own index buffer and
+    one to three draws. A wet area (The works: its road's shine film, puddles, glass,
+    halos) costs thousands of draws so: of 7,269 draws in one view of the stand-in,
+    about 760 are the loader's own joined meshes and the rest are these runs. The cost
+    grows with what is in view, whether it moved or not.
+21. **A map-wide `skidMarks.materials` cannot say what `floor` is**: an area's `floor`
+    material is each area's own ground finish (grass in Town streets, concrete in The
+    works). The game ignores a `floor` entry in the map's skid marks and reads each
+    tile's own `floor` finish through `grounds`.
+22. **Flutter on Android can read a bundled file only on the UI thread, whole**
+    (not an export): `rootBundle.load` does not work in a background isolate. The game
+    copies the world out of the package into its cache on the first start and reads it
+    from there in the background.
+23. **The stand-in's samples do not meet beside their lanes**: The works has pavements
+    with a 12 cm kerb where Town streets has none, its dock road ends at a tile's edge
+    with no road beyond, and the land differs by up to 24 cm along shared edges. Lanes
+    themselves join exactly (0.00 mm). A real world cut from one design has none of
+    this; it is only how three separate samples sit side by side.
+
 ## 2026-12-23
 1. **Every car has the same engine.** `gameData.engine` is `powerClass: economy`,
    `powerKw: 37` in all 9 stock cars, so power tells no car apart. Kei Truck / Kei Van

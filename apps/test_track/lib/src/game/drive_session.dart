@@ -8,7 +8,6 @@ import 'dart:math' as math;
 
 import 'package:engine3d/engine3d.dart';
 
-import '../exports/glb.dart' show Json;
 import '../scene/area_view.dart';
 import '../scene/car_view.dart';
 import '../scene/skid_marks.dart';
@@ -20,28 +19,34 @@ import '../sim/tuning.dart';
 import '../sim/vec.dart';
 import '../world/tracks.dart';
 import '../world/world.dart';
+import 'drive_place.dart';
 import 'follow_camera.dart';
 import 'lap_timer.dart';
 
 class DriveSession {
+  /// A drive in one exported area.
   DriveSession(
-    this.area,
+    AreaView area,
+    CarView view, {
+    DrivingTuning tuning = const DrivingTuning(),
+    SmokeKit? smoke,
+  }) : this.inPlace(AreaPlace(area), view, tuning: tuning, smoke: smoke);
+
+  /// A drive in any place (an area, or a big world).
+  DriveSession.inPlace(
+    this.place,
     this.view, {
     DrivingTuning tuning = const DrivingTuning(),
     SmokeKit? smoke,
-  }) : world = World.single(area.area),
-       skids = SkidMarks(
-         area.area.extras['skidMarks'] as Json?,
-         area.skidPictures,
-       ) {
-    sim = DrivingSim(world, tuning: tuning);
+  }) : skids = SkidMarks(place.skidInfo, place.skidPictures) {
+    sim = DrivingSim(place.ground, tuning: tuning);
     car = sim.addCar(view.spec);
-    camera = FollowCamera(world);
-    track = area.area.tracks.firstOrNull;
+    camera = FollowCamera(place.ground);
+    track = place.track;
     if (track case final Track t) laps = LapTimer(t.length);
-    area.lightScene(scene);
+    place.lightScene(scene);
     scene.root
-      ..add(area.root)
+      ..add(place.root)
       ..add(skids.root)
       ..add(view.shadow)
       ..add(view.root);
@@ -49,13 +54,18 @@ class DriveSession {
       this.smoke = TyreSmoke(smoke, view.tyreSeats);
       scene.root.add(this.smoke!.root);
     }
-    options = RenderOptions.clean.copyWith(drawDistance: area.reach * 1.3);
+    options = RenderOptions.clean.copyWith(drawDistance: place.drawDistance);
     toStart();
   }
 
-  final AreaView area;
+  /// Where the drive is.
+  final DrivePlace place;
+
+  /// The area and its world, when the drive is in one exported area.
+  AreaView get area => (place as AreaPlace).view;
+  World get world => (place as AreaPlace).world;
+
   final CarView view;
-  final World world;
   final SkidMarks skids;
 
   /// The tyres' smoke (null: its files were not given).
@@ -77,6 +87,10 @@ class DriveSession {
   /// Times the car was put back by itself (it fell off the area's edge).
   int falls = 0;
 
+  /// Frames the car stood still for ground that was not loaded yet (a
+  /// big world on a slow disk).
+  int held = 0;
+
   /// Where the car last stood on ground.
   Vec3 _lastGround = Vec3.zero;
 
@@ -88,18 +102,18 @@ class DriveSession {
       _put(g.position, math.atan2(g.forward.x, g.forward.z));
       return;
     }
-    final s = world.resetSpot(Vec3.zero);
+    final s = place.startSpot();
     if (s != null) _put(s.position, s.yaw);
   }
 
   /// Back on the road nearest the car, going the way it was going.
   void backOnRoad() {
-    final s = world.resetSpot(car.origin, facing: car.forward);
+    final s = place.resetSpot(car.origin, facing: car.forward);
     if (s != null) _put(s.position, s.yaw);
   }
 
   void _put(Vec3 at, double yaw) {
-    car.placeOn(world, at.x, at.z, yaw, below: at.y + 0.5);
+    car.placeOn(place.ground, at.x, at.z, yaw, below: at.y + 0.5);
     _lastGround = car.origin;
     skids.lift();
     smoke?.clear();
@@ -117,15 +131,15 @@ class DriveSession {
       return;
     }
     final at = car.origin;
-    final gone = world.areasAt(at.x, at.z).isEmpty;
+    final gone = place.gone(at);
     if (at.y > _lastGround.y - (gone ? 1.5 : 12)) return;
-    final middle = (area.area.boundsMin + area.area.boundsMax) / 2;
+    final middle = place.middle;
     final inward = Vec3(
       middle.x - _lastGround.x,
       0,
       middle.z - _lastGround.z,
     ).normalized(Vec3.unitZ);
-    final s = world.resetSpot(_lastGround + inward * 14, facing: inward);
+    final s = place.resetSpot(_lastGround + inward * 14, facing: inward);
     if (s == null) return;
     falls++;
     _put(s.position, s.yaw);
@@ -134,6 +148,12 @@ class DriveSession {
   /// Moves everything on by [dt] seconds with [controls] held.
   void advance(double dt, CarControls controls) {
     car.controls = controls;
+    if (!place.before(dt, car)) {
+      // (Held: nothing moves until the ground ahead is here.)
+      held++;
+      _pose(0);
+      return;
+    }
     sim.advance(dt);
     skids.follow(car);
     _catchFall();
@@ -142,7 +162,7 @@ class DriveSession {
   }
 
   void _pose(double dt) {
-    view.pose(car, sim.alpha, world);
+    view.pose(car, sim.alpha, place.ground);
     final (at, turned) = car.drawn(sim.alpha);
     camera.follow(car, at, turned, dt);
     smoke?.follow(car, at - car.origin, dt);
@@ -155,7 +175,7 @@ class DriveSession {
 
   /// The same for another camera (a picture from beside the car).
   void seenFrom(Camera from, double aspect) {
-    area.cull(from, aspect);
+    place.show(scene, from, aspect, view);
     smoke?.face(from);
   }
 

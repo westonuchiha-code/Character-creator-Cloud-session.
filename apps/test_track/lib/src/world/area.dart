@@ -148,12 +148,14 @@ class Area {
   /// [worldRoads] are the streets through it, in world metres, and
   /// ([atX], [atZ]) is where the tile's own zero stands in the world:
   /// their guardrails become its walls and their lanes its safe spots
-  /// (in the tile's own space; [Area.roads] stays empty). [skidMarks] is
-  /// the world's.
+  /// (in the tile's own space; [Area.roads] stays empty); the solid
+  /// barriers of [worldTracks] (the world's race tracks, world metres)
+  /// become walls the same way. [skidMarks] is the world's.
   factory Area.tile(
     String id,
     GlbFile glb, {
     required List<Road> worldRoads,
+    List<Track> worldTracks = const [],
     required double atX,
     required double atZ,
     Json? skidMarks,
@@ -163,6 +165,7 @@ class Area {
     glb,
     options,
     worldRoads: worldRoads,
+    worldTracks: worldTracks,
     atX: atX,
     atZ: atZ,
     worldSkid: skidMarks,
@@ -527,6 +530,7 @@ class _AreaBuilder {
     this.glb,
     this.options, {
     this.worldRoads,
+    this.worldTracks,
     this.atX = 0,
     this.atZ = 0,
     this.worldSkid,
@@ -535,6 +539,7 @@ class _AreaBuilder {
   /// A tile's: the world's streets through it and where it stands, and
   /// the world's skid marks (see [Area.tile]).
   final List<Road>? worldRoads;
+  final List<Track>? worldTracks;
   final double atX, atZ;
   final Json? worldSkid;
 
@@ -576,53 +581,85 @@ class _AreaBuilder {
     for (final r in glb.roots) {
       _visit(r, _Role.none, '');
     }
-    for (final r in worldRoads ?? const <Road>[]) {
-      for (final rail in r.rails) {
-        // (The lengths of it in this tile or just past its edge.)
-        final here = <Vec3>[];
-        final ground = <double>[];
-        void flush() {
-          if (here.length > 1) {
-            _line(
-              here,
-              WallKind.rail,
-              r.id,
-              options.railHalfThickness,
-              rail.height,
-              lowest: ground,
-            );
-          }
-          here.clear();
-          ground.clear();
+    // A tile: the world's guardrails and track barriers, the lengths
+    // of them in this tile or just past its edge.
+    void clipped(
+      List<Vec3> points,
+      List<double> lowest,
+      WallKind kind,
+      String source,
+      double half,
+      double height,
+    ) {
+      final here = <Vec3>[];
+      final ground = <double>[];
+      void flush() {
+        if (here.length > 1) {
+          _line(
+            here,
+            kind,
+            source,
+            half,
+            height,
+            lowest: ground.length == here.length ? ground : null,
+          );
         }
+        here.clear();
+        ground.clear();
+      }
 
-        final n = rail.points.length;
-        bool near(Vec3 p) =>
-            p.x >= minX - 4 &&
-            p.x <= maxX + 4 &&
-            p.z >= minZ - 4 &&
-            p.z <= maxZ + 4;
-        for (var i = 0; i < n; i++) {
-          final w = rail.points[i];
-          final p = Vec3(w.x - atX, w.y, w.z - atZ);
-          final before = i > 0 && here.isNotEmpty;
-          if (near(p) || before) {
-            here.add(p);
-            if (rail.ground.length == n) ground.add(rail.ground[i]);
-          }
-          if (!near(p)) {
-            flush();
-            // (The piece leading in from outside starts at this point.)
-            if (i + 1 < n) {
-              final next = rail.points[i + 1];
-              if (near(Vec3(next.x - atX, next.y, next.z - atZ))) {
-                here.add(p);
-                if (rail.ground.length == n) ground.add(rail.ground[i]);
-              }
+      final n = points.length;
+      bool near(Vec3 p) =>
+          p.x >= minX - 4 &&
+          p.x <= maxX + 4 &&
+          p.z >= minZ - 4 &&
+          p.z <= maxZ + 4;
+      for (var i = 0; i < n; i++) {
+        final w = points[i];
+        final p = Vec3(w.x - atX, w.y, w.z - atZ);
+        final before = i > 0 && here.isNotEmpty;
+        if (near(p) || before) {
+          here.add(p);
+          if (lowest.length == n) ground.add(lowest[i]);
+        }
+        if (!near(p)) {
+          flush();
+          // (The piece leading in from outside starts at this point.)
+          if (i + 1 < n) {
+            final next = points[i + 1];
+            if (near(Vec3(next.x - atX, next.y, next.z - atZ))) {
+              here.add(p);
+              if (lowest.length == n) ground.add(lowest[i]);
             }
           }
         }
-        flush();
+      }
+      flush();
+    }
+
+    for (final r in worldRoads ?? const <Road>[]) {
+      for (final rail in r.rails) {
+        clipped(
+          rail.points,
+          rail.ground,
+          WallKind.rail,
+          r.id,
+          options.railHalfThickness,
+          rail.height,
+        );
+      }
+    }
+    for (final t in worldTracks ?? const <Track>[]) {
+      for (final b in t.barriers) {
+        if (!b.solid) continue;
+        clipped(
+          b.points,
+          const [],
+          b.style == 'guardrail' ? WallKind.rail : WallKind.barrier,
+          t.id,
+          b.thickness / 2,
+          b.height,
+        );
       }
     }
     for (final r in roads) {

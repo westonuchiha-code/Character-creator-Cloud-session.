@@ -16,6 +16,7 @@ import 'package:pad_input/pad_input.dart' show PadKeys, isGameButtonKey;
 import '../scene/area_view.dart';
 import '../scene/car_view.dart';
 import '../scene/tyre_smoke.dart';
+import 'drive_place.dart';
 import 'drive_session.dart';
 import 'input.dart';
 import 'lap_timer.dart';
@@ -27,7 +28,8 @@ class DrivePage extends StatefulWidget {
     super.key,
     required this.carName,
     required this.areaName,
-    required this.loadArea,
+    this.loadArea,
+    this.loadPlace,
     required this.loadCar,
     this.loadSmoke,
     this.touch,
@@ -39,7 +41,12 @@ class DrivePage extends StatefulWidget {
 
   /// The area belongs to whoever loads it (it is kept for the next
   /// drive); the car is this page's.
-  final Future<AreaView> Function() loadArea;
+  final Future<AreaView> Function()? loadArea;
+
+  /// Instead of [loadArea]: any place to drive (the big world), told
+  /// whether a graphics card draws it. It is this page's: let go when
+  /// the page closes.
+  final Future<DrivePlace> Function(bool gpu)? loadPlace;
   final Future<CarView> Function() loadCar;
 
   /// The tyres' smoke, kept by whoever loads it (null: none).
@@ -95,24 +102,32 @@ class DrivePageState extends State<DrivePage> {
 
   Future<void> _load() async {
     CarView? car;
+    Future<DrivePlace>? own;
     try {
       final clock = Stopwatch()..start();
       await GpuRenderer.prepare();
-      final (area, view) = await (widget.loadArea(), widget.loadCar()).wait;
+      final place = widget.loadPlace != null
+          ? widget.loadPlace!(GpuRenderer.enabled && GpuRenderer.available)
+          : widget.loadArea!().then<DrivePlace>(AreaPlace.new);
+      // (Its own place is let go if anything else fails.)
+      own = widget.loadPlace == null ? null : place;
+      final (area, view) = await (place, widget.loadCar()).wait;
       car = view;
       final smoke = await widget.loadSmoke?.call();
       if (!mounted) {
         car.dispose();
+        if (own != null) area.leave();
         return;
       }
       _pad.start();
-      setState(() => session = DriveSession(area, view, smoke: smoke));
+      setState(() => session = DriveSession.inPlace(area, view, smoke: smoke));
       Breadcrumbs.note(
         '${widget.carName} in ${widget.areaName}: loaded in '
         '${clock.elapsedMilliseconds} ms',
       );
     } catch (e) {
       car?.dispose();
+      unawaited(own?.then((p) => p.leave(), onError: (Object _) {}));
       if (mounted) setState(() => _error = '$e');
     }
   }
@@ -127,6 +142,7 @@ class DrivePageState extends State<DrivePage> {
     _hud.dispose();
     _gpu.dispose();
     session?.view.dispose();
+    if (widget.loadPlace != null) session?.place.leave();
     super.dispose();
   }
 
@@ -260,6 +276,32 @@ class DrivePageState extends State<DrivePage> {
                 )
               else
                 Positioned.fill(child: _loading()),
+              if (s != null)
+                // (Positioned: a child that is not would decide the
+                // stack's size.)
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  top: 0,
+                  child: IgnorePointer(
+                    child: ValueListenableBuilder(
+                      valueListenable: _hud,
+                      builder: (context, _, _) => s.place.problem == null
+                          ? const SizedBox.shrink()
+                          : Padding(
+                              padding: const EdgeInsets.all(12),
+                              child: Text(
+                                s.place.problem!,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  backgroundColor: Colors.black54,
+                                ),
+                              ),
+                            ),
+                    ),
+                  ),
+                ),
               if (s != null && _touchUi && !_padUsed && !paused)
                 Positioned.fill(child: TouchControls(input: _touch)),
               if (s != null)

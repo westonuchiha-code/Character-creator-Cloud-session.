@@ -4,6 +4,7 @@
 // file makes only one of them write it.
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:test_track/src/exports/glb.dart';
 import 'package:test_track/src/exports/world_files.dart';
@@ -89,7 +90,15 @@ Future<TiledWorld> standinGround() async {
 /// files, so nothing new is written but a map file in a temporary
 /// folder that links to the stand-in's `tiles/` and `pictures/`). It has
 /// no roads. Answers the folder; delete it afterwards.
-Future<Directory> bigWorld(int columns, int rows, {String name = 'big'}) async {
+///
+/// [bare]: as a world exported without far tiles and without a time of
+/// day (no `far`, `times`, `time` or `timeOfDay`).
+Future<Directory> bigWorld(
+  int columns,
+  int rows, {
+  String name = 'big',
+  bool bare = false,
+}) async {
   final map = await standinMap();
   final raw = map.raw;
   final from = (raw['tiles']! as List).cast<Map<String, Object?>>();
@@ -97,7 +106,7 @@ Future<Directory> bigWorld(int columns, int rows, {String name = 'big'}) async {
   final wide = columns * size, deep = rows * size;
   final dir = Directory.systemTemp.createTempSync('test_track_big_world');
   final here = Directory(standinFolder).absolute.path;
-  for (final sub in const ['tiles', 'pictures']) {
+  for (final sub in const ['tiles', 'pictures', 'far']) {
     Link('${dir.path}/$sub').createSync('$here/$sub');
   }
   for (final f in Directory(here).listSync().whereType<File>()) {
@@ -107,12 +116,38 @@ Future<Directory> bigWorld(int columns, int rows, {String name = 'big'}) async {
   }
   File('${dir.path}/$name.world.json').writeAsStringSync(
     jsonEncode({
-      ...raw,
+      for (final e in raw.entries)
+        if (!bare || (e.key != 'time' && e.key != 'timeOfDay')) e.key: e.value,
       'name': name,
       'size': [wide, deep],
       'columns': columns,
       'rows': rows,
       'roads': <Object?>[],
+      // (Every block of 4 x 4 tiles drawn with the stand-in's first
+      // block's file: what it shows is beside the point here.)
+      'farBlocks': [
+        if (!bare && (raw['farBlocks'] as List?)?.isNotEmpty == true)
+          for (var r = 0; r * 4 < rows; r++)
+            for (var c = 0; c * 4 < columns; c++)
+              {
+                ...((raw['farBlocks']! as List)[0] as Map<String, Object?>),
+                'id': '${c}_$r',
+                'at': [
+                  (c * 4 + math.min(columns, c * 4 + 4)) / 2 * size - wide / 2,
+                  0,
+                  (r * 4 + math.min(rows, r * 4 + 4)) / 2 * size - deep / 2,
+                ],
+                'tiles': [
+                  for (var tr = r * 4; tr < math.min(rows, r * 4 + 4); tr++)
+                    for (
+                      var tc = c * 4;
+                      tc < math.min(columns, c * 4 + 4);
+                      tc++
+                    )
+                      '${tc}_$tr',
+                ],
+              },
+      ],
       'tiles': [
         for (var r = 0; r < rows; r++)
           for (var c = 0; c < columns; c++)
@@ -124,7 +159,9 @@ Future<Directory> bigWorld(int columns, int rows, {String name = 'big'}) async {
               final lo = (box['min']! as List).cast<num>();
               final hi = (box['max']! as List).cast<num>();
               return {
-                ...t,
+                for (final e in t.entries)
+                  if (!bare || (e.key != 'far' && e.key != 'times'))
+                    e.key: e.value,
                 'id': '${c}_$r',
                 'column': c,
                 'row': r,

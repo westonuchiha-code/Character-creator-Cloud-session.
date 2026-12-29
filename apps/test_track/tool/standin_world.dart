@@ -25,7 +25,7 @@ import 'package:test_track/src/sim/ground.dart';
 const standinName = 'standin';
 
 /// What the stand-in's files hold: written again when this changes.
-const standinVersion = 1;
+const standinVersion = 2;
 
 /// Which sample stands where: a letter a tile, rows from the back (-Z)
 /// to the front, columns from the left (-X). T: Town streets, I:
@@ -317,22 +317,52 @@ int _linear16(int byte) {
 /// The crude far version of a tile: its ground as a grid of 5 m
 /// squares, grey where there is road and green elsewhere, each colour
 /// multiplied by [tint] (a time's light).
-_Doc _farTile(Area area, int tint) {
-  const n = 20;
+_Doc _farTile(Area area, int tint) => _farGrid(
+  _tile,
+  _tile,
+  20,
+  20,
+  (x, z) => _groundAt(area, x, z, _tile / 2),
+  tint,
+  area.boundsMin.y,
+  area.boundsMax.y,
+);
+
+/// The lowest ground of [area] at ([x], [z]) (kept [half] - 5 cm from
+/// its middle at most: its edge is still its own) and whether it is
+/// road.
+(double, bool) _groundAt(Area area, double x, double z, double half) {
   final hit = GroundHit();
-  final pos = Float32List((n + 1) * (n + 1) * 3);
-  final nor = Float32List((n + 1) * (n + 1) * 3);
-  final col = Uint16List((n + 1) * (n + 1) * 4);
-  for (var r = 0; r <= n; r++) {
-    for (var c = 0; c <= n; c++) {
-      final i = r * (n + 1) + c;
-      final x = -_tile / 2 + c * _tile / n, z = -_tile / 2 + r * _tile / n;
-      final qx = x.clamp(-_tile / 2 + 0.05, _tile / 2 - 0.05);
-      final qz = z.clamp(-_tile / 2 + 0.05, _tile / 2 - 0.05);
-      // (The lowest ground there: not a bridge's deck.)
-      final heights = area.heightsAt(qx, qz);
-      final y = heights.isEmpty ? 0.0 : heights.first;
-      final road = area.surfaceBelow(qx, qz, y + 0.2, hit) && hit.surface.road;
+  final qx = x.clamp(-half + 0.05, half - 0.05);
+  final qz = z.clamp(-half + 0.05, half - 0.05);
+  // (The lowest ground there: not a bridge's deck.)
+  final heights = area.heightsAt(qx, qz);
+  final y = heights.isEmpty ? 0.0 : heights.first;
+  return (y, area.surfaceBelow(qx, qz, y + 0.2, hit) && hit.surface.road);
+}
+
+/// A grid of [nx] by [nz] squares, [width] by [depth] metres round its
+/// own zero; [at] gives the ground's height at a point of it and
+/// whether it is road.
+_Doc _farGrid(
+  double width,
+  double depth,
+  int nx,
+  int nz,
+  (double, bool) Function(double x, double z) at,
+  int tint,
+  double lowest,
+  double highest,
+) {
+  final count = (nx + 1) * (nz + 1);
+  final pos = Float32List(count * 3);
+  final nor = Float32List(count * 3);
+  final col = Uint16List(count * 4);
+  for (var r = 0; r <= nz; r++) {
+    for (var c = 0; c <= nx; c++) {
+      final i = r * (nx + 1) + c;
+      final x = -width / 2 + c * width / nx, z = -depth / 2 + r * depth / nz;
+      final (y, road) = at(x, z);
       pos
         ..[i * 3] = x
         ..[i * 3 + 1] = y
@@ -346,11 +376,11 @@ _Doc _farTile(Area area, int tint) {
       col[i * 4 + 3] = 65535;
     }
   }
-  final idx = Uint16List(n * n * 6);
+  final idx = Uint16List(nx * nz * 6);
   var k = 0;
-  for (var r = 0; r < n; r++) {
-    for (var c = 0; c < n; c++) {
-      final a = r * (n + 1) + c, b = a + 1, d = a + n + 1, e = d + 1;
+  for (var r = 0; r < nz; r++) {
+    for (var c = 0; c < nx; c++) {
+      final a = r * (nx + 1) + c, b = a + 1, d = a + nx + 1, e = d + 1;
       idx.setAll(k, [a, d, b, b, d, e]);
       k += 6;
     }
@@ -371,7 +401,6 @@ _Doc _farTile(Area area, int tint) {
 
   final vp = view(pos, 34962), vn = view(nor, 34962);
   final vc = view(col, 34962), vi = view(idx, 34963);
-  final count = (n + 1) * (n + 1);
   final bin = data.toBytes();
   return _Doc({
     'asset': {'version': '2.0'},
@@ -417,8 +446,8 @@ _Doc _farTile(Area area, int tint) {
         'componentType': 5126,
         'count': count,
         'type': 'VEC3',
-        'min': [-_tile / 2, area.boundsMin.y, -_tile / 2],
-        'max': [_tile / 2, area.boundsMax.y, _tile / 2],
+        'min': [-width / 2, lowest, -depth / 2],
+        'max': [width / 2, highest, depth / 2],
       },
       {'bufferView': vn, 'componentType': 5126, 'count': count, 'type': 'VEC3'},
       {
@@ -439,7 +468,7 @@ _Doc _farTile(Area area, int tint) {
     'buffers': [
       {'byteLength': bin.length},
     ],
-    'extras': <String, Object?>{'kind': 'far', 'triangles': n * n * 2},
+    'extras': <String, Object?>{'kind': 'far', 'triangles': nx * nz * 2},
   }, bin);
 }
 
@@ -500,7 +529,7 @@ Future<void> buildStandinWorld(
 }) async {
   final clock = Stopwatch()..start();
   final dir = Directory(folder)..createSync(recursive: true);
-  for (final sub in const ['pictures', 'tiles']) {
+  for (final sub in const ['pictures', 'tiles', 'far']) {
     final d = Directory.fromUri(dir.uri.resolve('$sub/'));
     if (d.existsSync()) {
       for (final f in d.listSync()) {
@@ -539,6 +568,7 @@ Future<void> buildStandinWorld(
   Json? looks;
   Json? skid;
   final lightsOn = <String, bool>{};
+  final areas = <String, Area>{};
 
   for (final l in letters) {
     final mine = <String, Uint8List>{};
@@ -590,6 +620,7 @@ Future<void> buildStandinWorld(
 
     // The far version, lit by each time's light on added things.
     final area = Area.fromGlb('far $l', GlbFile.parse(day.encode()));
+    areas[l] = area;
     int tint(String time) {
       final name = time.split('.').first;
       for (final look in (looks!['looks']! as List).cast<Json>()) {
@@ -759,6 +790,76 @@ Future<void> buildStandinWorld(
   for (final e in pictures.entries) {
     file('pictures/${e.key}').writeAsBytesSync(e.value);
   }
+
+  // The far blocks: one light file for each 4 x 4 tiles, a square of
+  // the grid every 20 m.
+  const span = 4;
+  final blocks = <Json>[];
+  for (var br = 0; br * span < rows; br++) {
+    for (var bc = 0; bc * span < columns; bc++) {
+      final c1 = math.min(columns, (bc + 1) * span);
+      final r1 = math.min(rows, (br + 1) * span);
+      final nc = c1 - bc * span, nr = r1 - br * span;
+      final x0 = bc * span * _tile - wide / 2,
+          z0 = br * span * _tile - deep / 2;
+      final w = nc * _tile, d = nr * _tile;
+      (double, bool) at(double x, double z) {
+        // (In the tile the point is in.)
+        final wx = (x + w / 2).clamp(0.0, w - 0.01);
+        final wz = (z + d / 2).clamp(0.0, d - 0.01);
+        final c = bc * span + wx ~/ _tile, r = br * span + wz ~/ _tile;
+        return _groundAt(
+          areas[standinLayout[r][c]]!,
+          wx % _tile - _tile / 2,
+          wz % _tile - _tile / 2,
+          _tile / 2,
+        );
+      }
+
+      _Doc grid(int tint) =>
+          _farGrid(w, d, nc * 5, nr * 5, at, tint, lowest, highest);
+      int tint(String time) {
+        final name = time.split('.').first;
+        for (final look in (looks!['looks']! as List).cast<Json>()) {
+          if (look['name'] == name) {
+            return hexColour((look['onThings'] as Json?)?['multiply']) ??
+                0xFFFFFFFF;
+          }
+        }
+        return 0xFFFFFFFF;
+      }
+
+      final id = '${bc}_$br';
+      final day = grid(0xFFFFFFFF);
+      Json written(String name, _Doc doc) {
+        file(name).writeAsBytesSync(doc.encode());
+        return {'file': name, 'bytes': file(name).lengthSync()};
+      }
+
+      blocks.add({
+        'id': id,
+        ...written('far/$id.glb', day),
+        'triangles': day.extras['triangles'],
+        'at': [x0 + w / 2, 0, z0 + d / 2],
+        'tiles': [
+          for (var r = br * span; r < r1; r++)
+            for (var c = bc * span; c < c1; c++) '${c}_$r',
+        ],
+        'times': {
+          for (final t in times.values.first.keys)
+            t: written(
+              'far/$id.$t.glb',
+              _timeFile(
+                day,
+                grid(tint(t)),
+                t,
+                lightsOn[t.split('.').first]! && !t.endsWith(lightsOffSuffix),
+              ),
+            ),
+        },
+      });
+    }
+  }
   // (Last: a folder with a map file is a whole world.)
   file('$standinName.world.json').writeAsStringSync(
     jsonEncode({
@@ -780,6 +881,7 @@ Future<void> buildStandinWorld(
       'roads': network,
       'skidMarks': skid,
       'backdrop': backdrop,
+      'farBlocks': blocks,
       'sky': sky,
     }),
   );

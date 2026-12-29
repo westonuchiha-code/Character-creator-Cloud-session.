@@ -187,10 +187,11 @@ class TiledWorld implements DriveGround {
   }
 
   /// The safe place on a road to put a car that is at [near]: as
-  /// `World.resetSpot`, among the tiles that are here within [reach]
-  /// tiles of it (the nearest ring that has a spot wins). Null: no
-  /// road near on a tile that is here.
-  WorldSpot? resetSpot(Vec3 near, {Vec3? facing, int reach = 3}) {
+  /// `World.resetSpot`, among the tiles that are here within [within]
+  /// metres of it (the nearest ring of tiles that has a spot wins).
+  /// Null: no road near on a tile that is here.
+  WorldSpot? resetSpot(Vec3 near, {Vec3? facing, double within = 300}) {
+    final reach = (within / map.tileSize).ceil();
     final c = map.columnOf(near.x).clamp(0, map.columns - 1);
     final r = map.rowOf(near.z).clamp(0, map.rows - 1);
     final f = facing == null

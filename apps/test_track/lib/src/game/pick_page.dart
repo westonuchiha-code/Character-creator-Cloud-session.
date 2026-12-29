@@ -23,6 +23,17 @@ class _PickPageState extends State<PickPage> {
   late Future<AssetCatalog> _catalog = widget.assets.catalog();
   String? _car, _area;
 
+  /// The big world, when its files are in this build: one more place.
+  AssetEntry? _world;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.assets.world().then((w) {
+      if (mounted && w != null) setState(() => _world = w);
+    }, onError: (Object _) {});
+  }
+
   /// A drive is on top: the controller is its own.
   bool _away = false;
   VoidCallback? _go;
@@ -37,7 +48,12 @@ class _PickPageState extends State<PickPage> {
         builder: (_) => DrivePage(
           carName: carName,
           areaName: area.name,
-          loadArea: () => widget.assets.area(area),
+          loadArea: area.id == GameAssets.worldId
+              ? null
+              : () => widget.assets.area(area),
+          loadPlace: area.id == GameAssets.worldId
+              ? (gpu) => widget.assets.worldPlace(gpu: gpu)
+              : null,
           loadCar: loadCar,
           loadSmoke: widget.assets.smoke,
         ),
@@ -116,10 +132,8 @@ class _PickPageState extends State<PickPage> {
 
   Widget _picker(BuildContext context, AssetCatalog c) {
     final car = c.cars.firstWhere((e) => e.id == _car, orElse: () => c.cars[0]);
-    final area = c.areas.firstWhere(
-      (e) => e.id == _area,
-      orElse: () => c.areas[0],
-    );
+    final areas = [...c.areas, ?_world];
+    final area = areas.firstWhere((e) => e.id == _area, orElse: () => areas[0]);
     void go() => _drive(area, car.name, () => widget.assets.car(car));
     _go = go;
     Widget choice(AssetEntry e, bool on, IconData icon, VoidCallback pick) =>
@@ -175,7 +189,7 @@ class _PickPageState extends State<PickPage> {
                   child: Text('Where'),
                 ),
                 grid([
-                  for (final e in c.areas)
+                  for (final e in areas)
                     choice(
                       e,
                       e.id == area.id,

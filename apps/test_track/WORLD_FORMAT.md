@@ -55,3 +55,31 @@ EXPORTS.md gets its own section for this, that one counts.
   The keys of a tile's `times` are the map's `timeOfDay.looks[].name`, plus
   `<name>.lightsoff` for a time whose lights come both ways; the time the tiles' own files
   are at (`time`) has no entry.
+- **From the exporter, once it wrote real folders (2026-12-29):**
+  - The map file also carries `fenceRuns`, `linings`, `closures`, `poleWires`, `ramps`,
+    `tracks` and `shortcuts`, whole and in world metres, like `roads`.
+  - `pieces: {file: "pieces.glb"}` is in the map file once when the area has loose fence
+    or closure pieces to copy; the design comes once beside the map as `design: {file}`,
+    not in the tiles (both optional).
+  - Positions in a tile's extras and nodes are in the tile's own metres.
+  - `times`, `time` and `timeOfDay` are only there when the design has a time set.
+  - `far` may be missing from every tile. `tileSize` varies (the first real sample: 32).
+- **What the game does with those:** a tile's walls come from its own meshes plus the
+  map's `roads[].rails` and `tracks[].barriers`; without `timeOfDay` the clock changes
+  nothing; a tile without `far` is kept in full a set distance round the car and the fog
+  closes in to it (`WorldBudgets.noFarRadius`). The map's `skidMarks.materials` should
+  not say what `floor` is (each tile's own `floor` finish decides through `grounds`).
+- **How distance looks in the files (settled 2026-12-29; all of it optional):**
+  - Near: the tiles in full.
+  - Farther: `tiles/<c>_<r>.far.glb`, about 300 to 1,500 triangles, one draw plus one for
+    lit windows, no pictures, colours in the points. Its edge points are exactly the full
+    tile's (no gap beside a full tile); its colours are the full tile's average. Time
+    files in the same replace/set form.
+  - Beyond about 400 m: `far/<c>_<r>.glb`, one file for a block of 4 x 4 tiles, 1,000 to
+    2,000 triangles, listed in the map file with the tiles it covers. As the game reads
+    it: `farBlocks: [{id, file, bytes, triangles, at: [x, 0, z] (the block's own zero in
+    world metres; its tiles' middle when left out), tiles: [ids], times: {...},
+    pictures: [...]}]`.
+  - A block shows only while none of its tiles is nearer than the far-tile distance;
+    otherwise its tiles show, all sixteen. The game picks the distances
+    (`WorldBudgets`: `nearRadius`, `farRadius`, `blockRadius`, `noFarRadius`).
