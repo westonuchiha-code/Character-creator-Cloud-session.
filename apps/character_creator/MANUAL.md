@@ -1050,6 +1050,10 @@ Then one category per part:
     empty shells come out, where the other hand holds a long gun, and
     which muzzle flashes, shot trails and shells of the effects suit it.
     EXPORTS.md, "Gun".
+  - It also carries a whole **shot**, ready to play: the flash, smoke,
+    trail and hit, when the slide, bolt, pump, hammer or cylinder moves,
+    the empty case thrown out, the kick, and electric, fire and poison
+    rounds to use instead. A gun made of other parts has its own shot.
   - There are no aiming, shooting or reloading moves yet.
   - Review sheets: `flutter test tool/gun_sheet_test.dart
     --dart-define=OUT=<dir>`.

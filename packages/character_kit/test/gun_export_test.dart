@@ -122,6 +122,51 @@ void main() {
         expect(_v(e.value['axis']).length, closeTo(1, 1e-3));
       }
 
+      // ---- one shot
+      final shot = gun['shot'] as Map;
+      final times = (shot['parts'] as Map).cast<String, List>();
+      expect(times.keys, contains('trigger'));
+      for (final e in times.entries) {
+        expect(parts.keys, contains(e.key), reason: type.id);
+        final at = [for (final k in e.value) ((k as List)[0] as num)];
+        expect(at, [...at]..sort(), reason: '${type.id} ${e.key}');
+        // All of it is over before the next shot, and it is back at rest
+        // (but for a cylinder, which goes on).
+        // An automatic's trigger stays pulled from shot to shot.
+        if (shot['auto'] != true || e.key != 'trigger') {
+          expect(
+            at.last - at.first,
+            lessThanOrEqualTo((shot['every'] as num) + 1e-9),
+          );
+        }
+        expect((e.value.first as List)[1], 0);
+        expect(
+          (e.value.last as List)[1],
+          parts[e.key]!['round'] == true ? 1 : 0,
+        );
+        expect(e.value.any((k) => (k as List)[1] == 1), isTrue);
+      }
+      final casing = shot['casing'] as Map?;
+      expect(casing != null, nodes.containsKey('eject'), reason: type.id);
+      if (casing != null && casing['when'] == 'shot') {
+        // Out to its right, up and back, while the part that lets it out
+        // is open.
+        final v = _v(casing['velocity']);
+        expect(v.x, lessThan(-1), reason: type.id);
+        expect(v.dot(aim), lessThan(0), reason: type.id);
+        final at = casing['at'] as num;
+        final out = times['slide'] ?? times['bolt'] ?? times['pump']!;
+        final open = [
+          for (final k in out)
+            if ((k as List)[1] == 1) k[0] as num,
+        ];
+        expect(at, inInclusiveRange(open.first - 0.02, open.last));
+      }
+      expect((shot['tracer'] as Map)['thickness'], inInclusiveRange(0.1, 1));
+      final kick = shot['recoil'] as Map;
+      expect(kick['climbDegrees'], inInclusiveRange(3, 35));
+      expect(kick['up'] as num, lessThan(kick['settle'] as num));
+
       // ---- in one piece it is the very mesh the Creator shows
       final whole = Node(mesh: buildWeaponModel(d)!.mesh);
       expect(_triangles(model.node), _triangles(whole), reason: type.id);

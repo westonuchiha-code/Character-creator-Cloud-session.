@@ -34,4 +34,5 @@ export 'src/paint.dart'
         coverPaletteSize,
         bookFontShows,
         paintCover;
+export 'src/plain_ammo.dart' show AmmoFacts, ammoFacts;
 export 'src/registry.dart';

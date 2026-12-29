@@ -270,7 +270,7 @@ GearGlbInfo? exportGearGlbInfo(
             'along': [_r5(gun.aim.x), _r5(gun.aim.y), _r5(gun.aim.z)],
           },
         ),
-        if (gun.effects.containsKey('shells'))
+        if (gun.shot.casing != null)
           (
             'eject',
             gun.eject,
@@ -347,6 +347,7 @@ GearGlbInfo? exportGearGlbInfo(
             for (final (role, _) in moving) role: gun.moves[role]!.toJson(),
           },
           'effects': gun.effects,
+          'shot': gun.shot.toJson(),
         },
     },
     'extensionsUsed': ['KHR_materials_unlit'],

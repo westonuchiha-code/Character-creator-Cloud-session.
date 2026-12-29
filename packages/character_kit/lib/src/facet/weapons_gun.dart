@@ -2115,7 +2115,13 @@ List<(double, double)> _round(double cu, double cv, double r, int n) => [
     for (final s in weaponSlotsOf(WeaponKind.gun)) s,
   }, WeaponSlot.sights);
 
+  final ammo = _gunAmmo(
+    kind,
+    part(WeaponSlot.barrel).id,
+    part(WeaponSlot.magazine).id,
+  );
   b.gunPoints = GunInfo(
+    shot: _gunShot(ammo, {...pivots.keys}),
     muzzle: _g(muzzle, line),
     eject: _g(seat.port.$1, seat.port.$2, -0.0195),
     aim: _g(1, 0),
@@ -2136,7 +2142,7 @@ List<(double, double)> _round(double cu, double cv, double r, int n) => [
       }.entries)
         if (pivots.containsKey(e.key)) e.key: e.value,
     },
-    effects: switch (part(WeaponSlot.barrel).id) {
+    effects: switch (ammo == 'cell' ? 'flared' : part(WeaponSlot.barrel).id) {
       'vented' => const {
         'muzzle': ['muzzle_flash_rapid', 'muzzle_flash_small'],
         'tracer': ['tracer_burst', 'tracer_shot'],
@@ -2187,12 +2193,16 @@ class GunInfo {
     required this.muzzle,
     required this.eject,
     required this.aim,
+    required this.shot,
     this.second,
     this.pivots = const {},
     this.moves = const {},
     this.effects = const {},
   });
   final Vector3 muzzle, eject, aim;
+
+  /// One shot of it.
+  final GunShot shot;
 
   /// Where the other hand holds it (null: one hand's gun).
   final Vector3? second;

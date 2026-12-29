@@ -5341,6 +5341,28 @@ More nodes under the root:
 | `secondHand` | whether there is a `grip_second` |
 | `parts` | the parts that move, by node name: `{move: "turn", axis, degrees}` (about the node's own point, to the right about `axis`, as glTF's rotations are) or `{move: "slide", axis, metres}`. It goes that far and back; with `round: true` (a revolver's cylinder) it goes on by that much each shot and never back. `magazine`: that far out to take it off (hide it then) |
 | `effects` | effects of the library (`vfx_kit`, "Effects") that suit this barrel: `muzzle`, `tracer` and `shells`, each a list of names, the best first. The game picks. No `shells` key: it throws none, and there is no `eject` node |
+| `shot` | one shot from start to end, to be played as it stands: below |
+
+**`extras.gun.shot`.** Worked out from the parts the gun is built of, so a
+mix of parts has its own. Times are seconds from the moment it goes off
+(negative: before it); directions are in the gun's own axes. All of it is a
+start: how often it fires, how far it kicks and what it does are the game's.
+
+| Key | What |
+|-----|------|
+| `ammo`, `round` | what it fires: the `ammo` kind of the Item Creator's ammunition ("Ammunition"), and the id of one round (`pistolRound`, `shell`, `energyCell` ...). Everything with this `ammo` is for it |
+| `every`, `auto`, `pellets` | the least seconds between two shots; whether it goes on while the trigger is held; how many leave it at once |
+| `flash` | `pick`: flashes to choose from, another each shot (turn every second one over too); `behind`: the one for a first-person view; `light`: the glow on the ground; `scale`: how big to draw them beside their `billboardMetres` |
+| `smoke` | `shot` (a puff at each shot), `hot` (a loop, off a barrel that has fired a lot), `ring`, `silenced` (in place of the flash). Not on an energy gun |
+| `tracer` | `shot`: its flight as one picture, muzzle to target; `fly`: a loop for a game that moves the round itself; `thickness`: how much of its height to draw it at (its length stays), so a bullet's streak is no thicker than the barrel |
+| `hits` | the hit for what was struck: `metal`, `earth`, `flesh`, `shield`, or `miss` |
+| `special` | `electric`, `fire` and `poison` rounds: each a `flash`, `shot`, `fly` and `hit` to use in place of the plain ones (at their own size). Any gun can fire them |
+| `parts` | for each part that moves in a shot, `[time, how far]` pairs, 0 at rest to 1 all of its move in `parts` above, straight lines between. A `round` part (the cylinder) keeps what it has turned. An `auto` gun's trigger is held for as long as it fires |
+| `casing` | the empty case: `item` (its model, an Item Creator id), `when`: `shot` (`at` seconds after it, from `eject`) or `reload` (a revolver keeps its cases until it is opened), `velocity` in metres a second, `turnsPerSecond`, `gravity`, `bounce` (the speed it keeps) and `bounces`. No `casing`: it throws none. Use this **or** the `shells` effect, not both |
+| `recoil` | the muzzle climbs `climbDegrees` and the gun comes back `backMetres`, by `up` seconds; over by `settle` |
+
+`apps/character_creator/tool/gun_fire_gif_test.dart` plays every gun from
+its file alone this way: a plain example of reading it.
 
 The parts at rest are where the Creator draws them; a game that moves
 nothing gets the whole gun. No moves for aiming, shooting or reloading are
@@ -5349,7 +5371,8 @@ in the character files yet.
 Checked by `packages/character_kit/test/gun_export_test.dart` (every file
 read back: the points, the parts and how they move, the same triangles as
 the Creator shows) and `apps/character_creator/test/gun_effects_test.dart`
-(the effects exist, the icon and the hand).
+(every effect, round and case named is there, for every mix of parts; the
+icon and the hand).
 
 ## Paintbrush: `<name>.glb`, `extras.brush`
 

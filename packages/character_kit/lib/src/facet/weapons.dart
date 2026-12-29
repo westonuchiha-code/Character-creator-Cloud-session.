@@ -43,6 +43,7 @@ part 'weapons_stick.dart';
 part 'weapons_colours.dart';
 part 'weapons_finish.dart';
 part 'weapons_gun.dart';
+part 'weapons_gun_shot.dart';
 part 'weapons_hilts.dart';
 part 'weapons_mesh.dart';
 part 'weapons_parts.dart';
