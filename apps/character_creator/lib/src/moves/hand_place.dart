@@ -2094,6 +2094,14 @@ void _gun(
           settled((from: l.to, to: l.to, u: 1)) * l.u;
     }
     final (offR, offL) = put(at, l);
+    // (Each hand stays on the gun: the right one's grip, and the left
+    // one's wherever on it it is.)
+    _holdsOn(root, clip, right, t, gun.grip, _rot(turn, Vector3(0, 0, 1)));
+    if (free &&
+        still &&
+        (l == null || (l.u <= 0 ? l.from : l.to).onBody == null)) {
+      _holdsOn(root, clip, left, t, gripL, axis);
+    }
     solved
       ..rightOff = math.max(solved.rightOff, offR.length)
       ..leftOff = math.max(
