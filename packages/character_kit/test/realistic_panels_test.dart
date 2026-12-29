@@ -136,25 +136,45 @@ void main() {
     }
   });
 
-  test('a pair made of a painted cloth exports it, and takes another', () {
-    for (final part in lowParts.where((p) => p.picture != null)) {
+  // What the painted cloths went on first.
+  const first = {
+    'low_jeans_bootcut': 'jeans_dark',
+    'low_jeans_flared': 'jeans_dark',
+    'low_jeans_relaxed': 'jeans_mid',
+    'low_jeans_worn': 'jeans_light',
+    'low_jeans_black': 'jeans_black',
+    'low_cargos_twill': 'cargo',
+    'low_track_striped': 'track',
+    'low_trousers_leather': 'leather',
+  };
+
+  test('clothes come in our own cloth, every painted cloth is a choice', () {
+    expect(lowParts.where((p) => p.picture != null), isEmpty);
+    expect(first.values.toSet(), LowCloths.names.keys.toSet());
+    for (final e in first.entries) {
       for (final sex in RealisticSex.values) {
-        final d = design(sex, 0, part.id);
-        Uint8List shown(Map<String, String> pictures) {
+        final d = design(sex, 0, e.key).copyWith(pictures: const {});
+        _Glb shown(Map<String, String> pictures) {
           final back = RealisticDesign.fromJson(
             jsonDecode(jsonEncode(d.copyWith(pictures: pictures).toJson()))
                 as Map<String, dynamic>,
           );
-          return _Glb(exportRealisticBody(back, faces: false, picture: 512).glb)
-              .picture('wear_${part.id}')
-              .toUint8List();
+          return _Glb(
+            exportRealisticBody(back, faces: false, picture: 512).glb,
+          );
         }
 
-        final own = shown(const {});
-        expect(own, shown({'bottom': part.picture!}));
+        final name = 'wear_${e.key}';
+        expect(shown(const {}).node(name), isNull, reason: e.key);
+        final chosen = shown({'bottom': e.value});
+        expect(chosen.node(name), isNotNull, reason: e.key);
         expect(
-          own,
-          isNot(shown({'bottom': part.picture == 'cargo' ? 'track' : 'cargo'})),
+          chosen.picture(name).toUint8List(),
+          isNot(
+            shown({'bottom': e.value == 'cargo' ? 'track' : 'cargo'})
+                .picture(name)
+                .toUint8List(),
+          ),
         );
       }
     }
@@ -561,19 +581,17 @@ void main() {
     });
   }
 
-  test('her own jeans are in our own cloth, a picture changes no shape', () {
+  test('a painted cloth changes no shape', () {
     final own = RealisticDesign(
       sex: RealisticSex.female,
       outfit: ROutfit.of(RealisticSex.female),
     );
-    expect(RealisticBody.build(own).trousers, isNull);
-    for (final id in ['low_jeans_flared', 'low_jeans_bootcut']) {
+    for (final MapEntry(key: id, value: cloth) in first.entries) {
       final d = onShown(own.copyWith(clothes: {'bottom': id}));
       final plain = RealisticBody.build(d);
       expect(plain.trousers, isNull, reason: id);
-      final piece = RealisticBody.build(
-        d.copyWith(pictures: const {'bottom': 'jeans_dark'}),
-      ).trousers!;
+      final piece = RealisticBody.build(d.copyWith(pictures: {'bottom': cloth}))
+          .trousers!;
       final at = plain.ps2!
           .part(plain.spec, shape: d.shape, tweaks: d.tweaks)
           .pos;

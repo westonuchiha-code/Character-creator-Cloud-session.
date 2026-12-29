@@ -5541,8 +5541,8 @@ A chooses, B closes):
   trousers or shorts out of one of seven painted cloths: dark, faded, worn
   light or smooth denim, cargo twill, striped track nylon, leather. The cloth
   takes the pair's colour; stitching, buttons and white stripes keep theirs.
-  **Its own paint** is the pair as it was drawn before, with its stitching and
-  button colours. **Your own picture** goes on any trousers or shorts:
+  Every pair comes in **Its own paint**, with its stitching and button
+  colours; choose that to go back to it. **Your own picture** goes on any trousers or shorts:
   at the foot of the Bottoms page, **Save the template to paint on** gives a
   1536 x 1024 picture with the front laid flat on the left and the back on
   the right; paint it in anything, then **Your picture on them** (from the

@@ -371,7 +371,6 @@ final lowParts = <LowPart>[
     label: 'Faded relaxed jeans',
     cut: LowBottomCut.relaxed,
     paint: LowBottomPaint.relaxed,
-    picture: 'jeans_mid',
     own: const {ColorChannel.bottom: 0xFF6E8AB0},
     colorways: _plainDenims,
   ),
