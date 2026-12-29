@@ -1051,8 +1051,10 @@ RoomPart _deck(RoomDesign d, RoomDeck k, RoomFinish floor) {
   for (final side in RoomWall.values) {
     final l = k.edgeLine(side) * c;
     for (final (a, b) in spans(side, (a) => parapetAt(d, k, side, a))) {
-      final ua = a * c - (side.alongX ? hw : hd);
-      final ub = b * c - (side.alongX ? hw : hd);
+      // (On over an inner corner it makes with a like deck's.)
+      final (more0, more1) = parapetCorners(d, k, side, a, b);
+      final ua = a * c - (side.alongX ? hw : hd) - (more0 ? pt : 0);
+      final ub = b * c - (side.alongX ? hw : hd) + (more1 ? pt : 0);
       // (Rough rock: the lip in uneven stones, rough_build.dart.)
       if (ph <= 0) continue;
       if (rough) {
@@ -1169,6 +1171,30 @@ bool parapetAt(RoomDesign d, RoomDeck k, RoomWall side, int a) {
   if (o == null) return true;
   if ((o.height - k.height).abs() < 1e-6) return false;
   return !o.stairs.any((s) => s.base > 0 && s.cells(o).contains((ix, iz)));
+}
+
+/// Whether deck [k]'s parapet along [side] from cell [a] to [b] runs on by
+/// its thickness past each end: where it meets a like deck's parapet round
+/// an inner corner, the two only touch at a line, and the square behind
+/// that line is one of theirs to fill (the one along X's).
+(bool, bool) parapetCorners(
+  RoomDesign d,
+  RoomDeck k,
+  RoomWall side,
+  int a,
+  int b,
+) {
+  if (!side.alongX) return (false, false);
+  final l = k.edgeLine(side);
+  // (The row of cells beyond the edge, and the row on the deck.)
+  final (out, on) = side == RoomWall.back ? (l - 1, l) : (l, l - 1);
+  bool like(RoomDeck? o) => o != null && (o.height - k.height).abs() < 1e-6;
+  bool corner(int x, RoomWall across) {
+    final o = d.deckAt(x, out);
+    return like(o) && like(d.deckAt(x, on)) && parapetAt(d, o!, across, out);
+  }
+
+  return (corner(a - 1, RoomWall.right), corner(b, RoomWall.left));
 }
 
 /// What a game needs to walk deck [k]: its id, level, cells (x, z,

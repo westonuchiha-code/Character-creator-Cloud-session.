@@ -375,7 +375,9 @@ List<Map<String, Object?>> roomSolids(RoomDesign d) {
         final on = a < a1 && parapetAt(d, k, side, a);
         if (on) from ??= a;
         if (on || from == null) continue;
-        final u0 = from * c, u1 = a * c;
+        final (more0, more1) = parapetCorners(d, k, side, from, a);
+        final u0 = from * c - (more0 ? pt : 0);
+        final u1 = a * c + (more1 ? pt : 0);
         from = null;
         put(
           of,
