@@ -3973,6 +3973,23 @@ Sunny Court about 26 MB. Where it goes: Windows and Linux:
 `Documents/Character Creator/<place>`; Android: `Asset Locker/Places/<place>`.
 The Game pack (section 15) can take whole places too.
 
+**Export in tiles** (Start menu, Save page; outdoor areas) writes a big area
+as a folder of square pieces, so a game loads only those round the player:
+- **Tile size**: 32 to 192 m a side (96 m unless you change it). Smaller
+  pieces are lighter to load, bigger ones are fewer.
+- **Other times of day**: which of them come too, when the area is set to a
+  time of day.
+- **Folder**: `<name> world` in `Documents/Character Creator` (Android:
+  `Asset Locker/Worlds`), or a new one beside it.
+- **Only what changed since the last export**: exporting again into the same
+  folder writes only the pieces your changes reach; the button says how many.
+  A change to the whole area (its size, sky, time, rain, a race track) writes
+  them all.
+
+It works in the background: a bar shows how far it is, you can leave the page
+and go on building, and Stop keeps what is finished, so the next export goes
+on from there. A big town takes minutes.
+
 Camera shots: From the corner, From the front, From above, Low down,
 Inside. The walls on the camera's side cut away so you can see in.
 
@@ -5189,6 +5206,7 @@ EXPORTS.md, "Equip set".
 | Item | `<name>.glb` + `<name>.item.json`, `.png`, inventory icon |
 | Room | `<name>.glb`, `.png` (the room design is in the Locker's Presets) |
 | Room: Export whole place | A folder: `<place>.building.json` (which door leads to which room) and every room's `<key>.room.json` and `<key>.glb` |
+| Room: Export in tiles | A folder: `<name>.world.json` (the map), `tiles/`, `far/`, `pictures/`, `backdrop.glb`, `sky.glb` (EXPORTS.md, Big worlds) |
 | Monster | `<name>.glb` with every move, `.png` |
 | Effects | `<name>.png` + `<name>.vfx.json`; Voxel: `<name>.voxel.glb` + `<name>.vox` + `<name>.voxel.json` |
 | Game UI | `<name>.png` + `<name>.ui.json` + `<name>.pixelforge.json` |

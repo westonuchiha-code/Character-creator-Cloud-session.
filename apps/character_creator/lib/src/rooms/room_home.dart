@@ -1481,6 +1481,10 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
   @visibleForTesting
   Future<PackPlace> Function()? placePlace;
 
+  /// Where worlds are written (tests: a folder of their own).
+  @visibleForTesting
+  Future<WorldPlace?> Function()? worldPlace;
+
   bool _placeBusy = false;
 
   /// Exports a whole place: asks which (the one this room is of first),
@@ -1585,6 +1589,7 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
         },
         onShot: (d) => _goShot(_shot + d + _shots.length),
         loadLabel: 'Load room',
+        tiles: ctl.design.outdoor,
         lighting: ctl.design.lighting,
         onLighting: (d) => ctl.set(
           ctl.design.copyWith(
@@ -1617,6 +1622,13 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
         await exportPng();
       case 'place':
         await exportPlace();
+      case 'tiles':
+        await openWorldExport(
+          context,
+          design: ctl.design,
+          look: s.look,
+          place: worldPlace,
+        );
       case 'random':
         final ready = await ReadyRooms.load();
         if (!mounted) return;

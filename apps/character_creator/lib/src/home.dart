@@ -76,6 +76,7 @@ import 'rooms/room_controller.dart';
 import 'rooms/room_stage.dart';
 import 'rooms/room_tabs.dart';
 import 'rooms/room_walk.dart';
+import 'rooms/world_page.dart';
 import 'row_panel.dart';
 import 'saves.dart';
 import 'sfx.dart';
@@ -1265,6 +1266,7 @@ List<MenuPage> creatorMenuPages(
   BloodWear? blood,
   ValueChanged<BloodWear?>? onBlood,
   ValueChanged<int>? onLighting,
+  bool tiles = false,
 }) {
   final settings = Shell.of(context).settings;
   final sizes = textSizes.keys.toList();
@@ -1382,6 +1384,8 @@ List<MenuPage> creatorMenuPages(
       // joins them. EXPORTS.md, Whole places.)
       if (subject == SubjectKind.rooms)
         const MenuEntry('place', Icons.apartment, 'Export whole place'),
+      // (A big outdoor area as the pieces a game loads: world_page.dart.)
+      if (tiles) const MenuEntry('tiles', Icons.grid_on, 'Export in tiles'),
       // (The plain export has the game's moves; this one every dance too.)
       if (subject == SubjectKind.character)
         const MenuEntry(
