@@ -581,6 +581,12 @@ Pages: **Top, Jacket, Bottoms, Shoes, Socks.**
   under it from behind or below, in the exported file too.
 - A **wizard's hat** (Hats): tall and pointed, in midnight with gold
   stars, plum with silver stars or moss with cream stars.
+- More hats for people who do magic: a **crumpled wizard's hat** (folds,
+  sewn-on patches), a **stargazer's floppy cap** (a star swings on its
+  end) and a **scholar's square cap** (a swinging tassel).
+- Glasses to go with them (Glasses): **half-moon glasses** worn low,
+  **star glasses**, a **monocle on a chain** and **potion goggles** with a
+  different lens for each eye.
 - Hats for fun and costume: a **king's crown**, a **queen's tiara**, a
   **dunce cone**, a **hatter's hat**, a **conical straw hat**, a **cooking
   pot**, a **UFO**, a **squid**, **alien antennae**, **devil's horns** and
@@ -595,6 +601,11 @@ Pages: **Neck, Own chains, Ears, Wrists, Rings, Bags, Belts, Hair.**
 
 - **Neck**: ready-made necklace sets, and a **skinny striped tie** (a
   button shirt buttons up under it).
+- **Long scarves** (Neck): stars, checks or zigzags; one end hangs in
+  front and one down the back.
+- A **potion belt** (Belts): six bottles; pick one potion's colour and
+  the others follow it. A **satchel of books** (Bags) hangs behind the
+  right hip.
 - **Own chains**: build up to 5 layered necklaces of your own, link by
   link: **Chain, Length, Thickness, Metal, Pendant**, and their colours.
   "Take this one off" removes one.

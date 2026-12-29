@@ -207,10 +207,17 @@ void _slab(
 }
 
 /// Where the clothes of [s] are at ([x], [y]): on the chest ([front]) or
-/// on the back.
-double _surf(FacetSpec s, double x, double y, bool front) {
+/// on the back; [rings]: of these on the back, not of the top's (an open
+/// jacket's).
+double torsoSurface(
+  FacetSpec s,
+  double x,
+  double y,
+  bool front, {
+  List<TorsoRing>? rings,
+}) {
   if (front) return chestSurface(s, x, y);
-  final r = torsoOutlineAt(s.torso, y) ?? s.torso.last;
+  final r = torsoOutlineAt(rings ?? s.torso, y) ?? (rings ?? s.torso).last;
   final pts = ringPoints(
     Vector3(0, y, r.z),
     Tex.torsoSides,
@@ -250,7 +257,11 @@ List<int> _strap(
       final vx = x + px * k, vy = y + py * k;
       list.add(
         b.vert(
-          Vector3(vx, vy, _surf(s, vx, vy, front) + (front ? pad : -pad)),
+          Vector3(
+            vx,
+            vy,
+            torsoSurface(s, vx, vy, front) + (front ? pad : -pad),
+          ),
           torsoWeight(s, vy),
         ),
       );
@@ -784,6 +795,77 @@ void _paintHolster(Painter p, _Colours c) {
   });
 }
 
+/// The colour a third ([k] 1) or two thirds (2) of the way round the wheel
+/// from [c]: the other bottles on a belt, so all of them go together.
+int _turn(int c, int k) {
+  final r = c >> 16 & 255, g = c >> 8 & 255, b = c & 255;
+  return 0xFF000000 | (k == 1 ? b << 16 | r << 8 | g : g << 16 | b << 8 | r);
+}
+
+/// A bottle at ([x], [y]) of its 8 by 8 picture: a cork, a neck with a
+/// ring of metal, glass filled two thirds up with [juice].
+int _bottle(_Colours c, int juice, double x, double y) {
+  if (y < 1.4) return x < 4 ? 0xFFD0A070 : 0xFFA87848;
+  if (y < 2.3) return _metal(c.metal, x < 4 ? 0.95 : 0.45);
+  if (y > 4.4 && y < 5.4) return _sh(c.main, y < 4.9 ? 0.15 : -0.3);
+  final glass = _sh(juice, 0.72);
+  if (x > 1.4 && x < 2.6 && y > 3.6 && y < 6.6) return _sh(juice, 0.85);
+  if (y < 4) return glass;
+  if (y < 4.6) return _sh(juice, 0.4);
+  if (x > 4.4 && x < 5.4 && y > 5 && y < 6) return _sh(juice, 0.5);
+  return _sh(juice, 0.05 - 0.45 * (y - 4.6) / 3.4);
+}
+
+/// The potion belt: leather, a buckle, three bottles.
+void _paintPotions(Painter p, _Colours c) {
+  _clearWaist(p);
+  _pic(p, _wBand, Tex.waist, (x, y) => _thinBand(c, x, y));
+  for (final (k, r) in _potionPics.indexed) {
+    final juice = k == 0 ? c.second : _turn(c.second, k);
+    _pic(p, r, Tex.waist, (x, y) => _bottle(c, juice, x, y));
+  }
+}
+
+/// The book satchel: a flap with two straps and buckles; over its top,
+/// the ends of books and a rolled map.
+void _paintSatchel(Painter p, _Colours c) {
+  _clearBag(p);
+  _pic(p, _bagFace, Tex.bags, (x, y) {
+    if (y < 7.4) {
+      if (y > 6.5) return _sh(c.main, -0.5);
+    }
+    for (final sx in [4.0, 12.0]) {
+      if ((x - sx).abs() < 1 && y > 1 && y < 10) {
+        if (y > 6.4 && y < 8.8) {
+          return (x - sx).abs() < 0.5 && y > 7 && y < 8.2
+              ? _sh(c.main, -0.5)
+              : _metal(c.metal, 0.9);
+        }
+        return _sh(c.main, -0.35);
+      }
+    }
+    // A star sewn on the flap.
+    final dx = (x - 8).abs(), dy = (y - 3.7).abs();
+    if (dx + dy < 1.3 || (dx < 0.5 && dy < 2.2) || (dy < 0.5 && dx < 2.2)) {
+      return c.second;
+    }
+    return _hide(c.main, x, y, 16, 12);
+  });
+  _bagSides(p, c);
+  _pic(p, _bagStrap, Tex.bags, (x, y) {
+    if (x < 1 || x > 7) return _sh(c.main, -0.5);
+    if ((x < 2.2 || x > 5.8) && y.floor().isEven) return _sh(c.main, 0.4);
+    return _sh(c.main, 0.05);
+  });
+  // The books' ends: two spines with bands, and paper.
+  _pic(p, _bagExtra, Tex.bags, (x, y) {
+    if (x > 5) return _sh(0xFFF2E6C8, y.floor().isEven ? 0 : -0.14);
+    final book = x < 2.5 ? c.second : _turn(c.second, 1);
+    if ((y - 2).abs() < 0.6) return _metal(c.metal, 0.9);
+    return _sh(book, 0.08 - 0.04 * y);
+  });
+}
+
 // ---------------------------------------------------------------------------
 // Build
 
@@ -842,7 +924,7 @@ void _buildPack(FacetBuilder b, FacetSpec s) {
   final yc = top - hh;
   var z = 0.0;
   for (final y in [top, yc, yc - hh]) {
-    z = math.min(z, _surf(s, 0, y, false));
+    z = math.min(z, torsoSurface(s, 0, y, false));
   }
   _slab(
     b,
@@ -986,6 +1068,109 @@ void _dagger(FacetBuilder b, FacetSpec s) {
       outline: shape,
     );
   }
+}
+
+/// The bottles' pictures; and each bottle in its loop: its picture, how far
+/// round the waist it is (see [_Hoop.at]), how wide and tall.
+const _potionPics = [_wCharm, _wPouch, _wBuckle];
+const _potionAt = [
+  (0, 0.4, 0.03, 0.044),
+  (1, 0.32, 0.026, 0.05),
+  (2, 0.61, 0.03, 0.04),
+  (1, 0.7, 0.026, 0.05),
+  (2, 0.07, 0.03, 0.044),
+  (0, 0.92, 0.03, 0.04),
+];
+
+const _roundBottle = [
+  (-0.4, 1.0),
+  (0.4, 1.0),
+  (0.4, 0.45),
+  (1.0, -0.1),
+  (0.8, -0.8),
+  (0.3, -1.0),
+  (-0.3, -1.0),
+  (-0.8, -0.8),
+  (-1.0, -0.1),
+  (-0.4, 0.45),
+];
+const _coneBottle = [
+  (-0.4, 1.0),
+  (0.4, 1.0),
+  (0.4, 0.4),
+  (1.0, -0.8),
+  (0.85, -1.0),
+  (-0.85, -1.0),
+  (-1.0, -0.8),
+  (-0.4, 0.4),
+];
+
+/// A bottle in each of the belt's loops (the belt itself is painted on the
+/// waistband, as they all are). They stand on it,
+/// half above it and half below, so a raised thigh passes under them.
+void _buildPotions(FacetBuilder b, FacetSpec s) {
+  final k = _unit(s);
+  final y = _beltMiddleY(s);
+  final h = _Hoop(s, y, y - 0.03 * k, y + 0.05 * k, 0.005);
+  for (final (i, u, hw, hh) in _potionAt) {
+    final pic = _potionPics[i];
+    _slab(
+      b,
+      h.wt,
+      h.at(u) + _up * (0.012 * k),
+      h.right(u),
+      h.out(u),
+      hw * k,
+      hh * k,
+      0.026 * k,
+      pic,
+      side: TexRect(pic.x + 6, pic.y + 5, 1, 2),
+      taper: 1,
+      outline: i == 1 ? _coneBottle : _roundBottle,
+    );
+  }
+}
+
+void _buildSatchel(FacetBuilder b, FacetSpec s) {
+  final k = _unit(s);
+  final h = _crossBody(b, s, 0.028);
+  const u = 0.84;
+  final at = h.at(u) + Vector3(0, -0.05 * k, 0);
+  final out = h.out(u), right = h.right(u);
+  // What is in it, first: a red book, a taller one, a rolled map.
+  for (final (x, y, hw, hh, deep, u0) in const [
+    (-0.046, 0.088, 0.022, 0.03, 0.04, 0.0),
+    (0.0, 0.098, 0.02, 0.036, 0.034, 2.5),
+    (0.044, 0.105, 0.013, 0.046, 0.034, 5.0),
+  ]) {
+    final pic = TexRect(56 + u0, 46, 2.5, 6);
+    _slab(
+      b,
+      h.wt,
+      at + right * (x * k) + _up * (y * k),
+      right,
+      out,
+      hw * k,
+      hh * k,
+      deep * k,
+      pic,
+      side: TexRect(56 + u0 + 0.6, 46, 1, 2),
+      taper: 1,
+    );
+  }
+  _slab(
+    b,
+    h.wt,
+    at,
+    right,
+    out,
+    0.088 * k,
+    0.07 * k,
+    0.055 * k,
+    _bagFace,
+    side: _bagSide,
+    taper: 0.9,
+  );
 }
 
 const _strapT = 0.46;
@@ -1155,6 +1340,7 @@ final _beltLooks = <String, _BeltLook>{
     0.018,
     0.016,
   ),
+  'belt_potions': const _BeltLook(_thinBand, _frameOf, 0.024, 0.022, 0.02),
   'strap_thigh_holster': _BeltLook(
     (c, x, y) => _web(c.main, c.second, x, y / 4),
     _clipBuckle,
@@ -1414,6 +1600,20 @@ final List<AccessoryPart> bagParts = [
     _buildPouch,
     triangles: 44,
   ),
+  _part(
+    PartSlot.back,
+    'bag_satchel_books',
+    'Satchel of books',
+    _paintSatchel,
+    const [
+      ('Chestnut, teal books', _Colours(0xFF8A4A26, _teal, _brass)),
+      ('Plum, lemon books', _Colours(_plum, _lemon, _gold)),
+      ('Moss, coral books', _Colours(0xFF4A6A34, 0xFFFF7A5A, _brass)),
+      ('Cobalt, pink books', _Colours(_cobalt, _hotPink, _silver)),
+    ],
+    _buildSatchel,
+    triangles: 70,
+  ),
 ];
 
 /// Belts, wallet chains and leg straps: the waist slot.
@@ -1531,5 +1731,19 @@ final List<AccessoryPart> waistParts = [
     ],
     _buildHolster,
     triangles: 62,
+  ),
+  _part(
+    PartSlot.waist,
+    'belt_potions',
+    'Potion belt',
+    _paintPotions,
+    const [
+      ('Tan, lime potion', _Colours(_tan, 0xFF7ADC2A, _brass)),
+      ('Oxblood, sky potion', _Colours(0xFF7A1E2A, 0xFF2AA8F0, _gold)),
+      ('Ink, pink potion', _Colours(_ink, 0xFFFF3A9A, _silver)),
+      ('Teal, orange potion', _Colours(0xFF157A80, 0xFFFF8A1E, _gold)),
+    ],
+    _buildPotions,
+    triangles: 60,
   ),
 ];

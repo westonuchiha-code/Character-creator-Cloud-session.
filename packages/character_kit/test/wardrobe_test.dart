@@ -247,7 +247,10 @@ void main() {
           socks: p.id,
           bottom: 'armour_tassets',
         ),
-        'neck_tie_skinny' => junoDesign.copyWith(
+        'neck_tie_skinny' ||
+        'neck_scarf_stars' ||
+        'neck_scarf_checks' ||
+        'neck_scarf_zigzag' => junoDesign.copyWith(
           accessories: {PartSlot.neck: p.id},
         ),
         // (Underwear shows under a bra, not under a long top.)

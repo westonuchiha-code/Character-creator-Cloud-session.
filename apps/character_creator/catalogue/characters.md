@@ -477,6 +477,9 @@ Bodies, faces, hair, clothes, hats, glasses, jewels, bags, prints, outfits and r
 - Brain visor `hat_brain_visor`: Pink, red visor / Zombie green, black visor / Electric blue, yellow visor / Lilac, mint visor
 - Tall bowler `hat_bowler_tall`: Teal, plum and moss / Berry, navy and mustard / Black, cream and orange / Mustard, ink and sky
 - Slouchy leather hat `hat_slouch_leather`: Cherry red, Ink black, Lilac, Lime
+- Crumpled wizard's hat `hat_wizard_crumpled`: Rust, teal patches / Violet, lime patches / Petrol, coral patches / Mustard, plum patches
+- Stargazer's floppy cap `hat_night_cap`: Cobalt and peach, Lagoon and coral, Forest and orange, Ink and lilac
+- Scholar's square cap `hat_scholar`: Teal and tangerine, Aubergine and lime, Brick and sky, Charcoal and rose
 - Butterfly clips `clip_butterflies`: Pink, sky, lemon / Lilac, mint, peach / Lime, UV, orange / Ice: white, sky, silver / Red, teal, lemon / Smoke, hot pink, lime
 - Scrunchie `clip_scrunchie`: Hot pink, lemon dots / Teal, orange dots / UV velvet, lime dots / Denim blue, white dots / Lemon, red dots / Ink, sky dots
 - Claw clip `clip_claw`: Tortoiseshell, Bubblegum shell, Sea glass shell, Grape soda shell, Lava shell, Lime shell
@@ -509,6 +512,10 @@ Bodies, faces, hair, clothes, hats, glasses, jewels, bags, prints, outfits and r
 - Paper 3D glasses, starry `face_3d_paper_stars`: Navy, gold stars / Black, silver stars / Purple, pink stars
 - Rainbow lens glasses `face_3d_rainbow`: Black, White, Hot pink
 - Shutter 3D visor `face_3d_shutter`: Black, LCD green / Grey, amber / Black, ice blue
+- Half-moon glasses `face_half_moon`: Gold, plum tips / Silver, teal tips / Copper, cream tips
+- Star glasses `face_star`: Lemon, violet lenses / Hot pink, aqua lenses / Cobalt, orange lenses / Mint, cherry lenses
+- Monocle on a chain `face_monocle`: Gold, Silver, Copper
+- Potion goggles, odd lenses `face_goggles_odd`: Brass, green and violet / Copper, aqua and orange / Steel, pink and lemon
 
 ## Extras > Masks
 
@@ -522,13 +529,16 @@ Bodies, faces, hair, clothes, hats, glasses, jewels, bags, prints, outfits and r
 ## Jewels > Neck
 
 - **Made of** (`clear.neck`) [with Necklace: Medallion chain]: Its own, Clear plastic `plastic.clear`, Smoke plastic `plastic.smoke`, Atomic purple `plastic.purple`, Jungle green `plastic.green`, Berry blue `plastic.blue`, Tangerine `plastic.orange`, Strawberry `plastic.pink`, Clear glass `glass.clear`, Smoked glass `glass.smoke`, Cobalt glass `glass.cobalt`, Emerald glass `glass.emerald`, Ruby glass `glass.ruby`, Amber glass `glass.amber`
-- **Colours of your own**: Metal, Tie, Stripes, Necklace, Second metal
+- **Colours of your own**: Metal, Tie, Stripes, Necklace, Pendant, Second metal
 
 ### Jewels > Neck: Necklace (`accessories.neck`)
 
 - None
 - Medallion chain `neck_gold_medallion`: Gold, Silver
 - Skinny tie `neck_tie_skinny`: Tangerine pinstripe / Teal, mustard stripes / Cherry, navy stripes / Lilac, mint stripes
+- Long scarf, stars `neck_scarf_stars`: Cobalt, lemon stars / Tangerine, plum stars / Mint, cherry stars / Ink, aqua stars
+- Long scarf, checks `neck_scarf_checks`: Pink and black, Lime and violet, Cream and teal, Orange and sky
+- Long scarf, zigzags `neck_scarf_zigzag`: Teal, peach zigzags / Lilac, moss zigzags / Mustard, cobalt zigzags / Rust, mint zigzags
 - Cuban chain `neck_cuban_chain`: Gold, Oil slick, Black chrome, Hot pink anodised, Pearl, Rose gold
 - Rope chain `neck_rope_chain`: Gold, Electric blue, Copper, Oil slick, Acid lime
 - Fine ball chain `neck_ball_chain`: Steel, Acid lime, Hot pink, Oil slick, Copper
@@ -626,6 +636,7 @@ Bodies, faces, hair, clothes, hats, glasses, jewels, bags, prints, outfits and r
 - Patent mini backpack `bag_mini_backpack_patent`: Black, Cherry, Bubblegum, Lilac
 - Round studded bag `bag_round_studded`: Black and steel, Oxblood and gold, White and pink, Cobalt and lime
 - Cross-body belt pouch `bag_crossbody_pouch`: Saddle, Fire engine, Teal and orange, Violet and mint
+- Satchel of books `bag_satchel_books`: Chestnut, teal books / Plum, lemon books / Moss, coral books / Cobalt, pink books
 
 ## Jewels > Belts
 
@@ -640,6 +651,7 @@ Bodies, faces, hair, clothes, hats, glasses, jewels, bags, prints, outfits and r
 - Wallet chain with a dagger `chain_wallet_dagger`: Steel, Gold and oxblood, Ice, Toxic
 - Leg strap with a heart `strap_leg_heart`: Black, red heart / Pink, lemon heart / White, sky heart / Violet, mint heart
 - Thigh holster straps `strap_thigh_holster`: Olive and tan, Black and orange, Sky and lemon, Plum and mint
+- Potion belt `belt_potions`: Tan, lime potion / Oxblood, sky potion / Ink, pink potion / Teal, orange potion
 
 ## Jewels > Hair
 

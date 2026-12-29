@@ -155,7 +155,7 @@ export 'src/facet/wardrobe/materials.dart'
         materialTexel,
         photoTile,
         photoTileIds;
-export 'src/facet/wardrobe/bags.dart' show bagParts, waistParts;
+export 'src/facet/wardrobe/bags.dart' show bagParts, torsoSurface, waistParts;
 export 'src/facet/wardrobe/earrings.dart' show earLobe, earringParts;
 export 'src/facet/wardrobe/clips.dart' show hairClipParts;
 export 'src/facet/wardrobe/socks.dart' show socksShow;
@@ -180,6 +180,7 @@ export 'src/facet/wardrobe/necklaces.dart'
 export 'src/facet/wardrobe/outfits.dart';
 export 'src/facet/wardrobe/treatments.dart' show Treatment;
 export 'src/facet/wardrobe/street_jp.dart';
+export 'src/facet/wardrobe/scarf.dart' show scarfParts;
 export 'src/facet/wardrobe/wardrobe.dart';
 export 'src/facet/wardrobe/underclothes.dart' show underclothes, bareParts;
 export 'src/facet/footprint.dart';
