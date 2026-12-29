@@ -105,12 +105,14 @@ Future<void> _sheet(
 RoomDesign _hall(
   List<(String, int, int, int, int, String?)> things, {
   bool on = true,
+  int depth = 20,
+  double height = 3.6,
 }) {
-  var d = const RoomDesign(
+  var d = RoomDesign(
     name: 'School',
     width: 24,
-    depth: 20,
-    height: 3.6,
+    depth: depth,
+    height: height,
     floor: 'dgRuinFlags',
     walls: 'phPaperLilac',
   );
@@ -182,6 +184,49 @@ void main() {
     await _fonts();
   });
   const long = Timeout(Duration(minutes: 10));
+
+  // Everything together, in one classroom with its library corner.
+  test('all', timeout: long, () async {
+    await _sheet(
+      'school_all',
+      const [],
+      4,
+      await _shot(
+        _hall(
+          [
+            ('scFrameSquare', 0, 0, 0, 0, null),
+            ('scFrameTall', 1, 0, 0, 2, null),
+            ('scBoardWall', 4, 0, 0, 1, null),
+            ('scFrameWide', 10, 0, 0, 3, null),
+            ('scFrameRound', 13, 0, 0, 2, null),
+            for (var i = 0; i < 4; i++)
+              ('scBookcase', 16 + i * 2, 0, 0, const [0, 2, 3, 0][i], null),
+            ('scLadder', 19, 1, 0, 0, null),
+            ('scBoardStand', 0, 3, 0, 2, 'mint'),
+            ('scTeacherDesk', 5, 3, 0, 0, null),
+            ('scLectern', 10, 3, 0, 1, null),
+            ('scPupilDesk2', 1, 8, 2, 0, null),
+            ('scPupilDesk', 5, 8, 2, 0, 'grape'),
+            ('scPupilDesk', 8, 8, 2, 0, 'cherry'),
+            ('scPupilDesk2', 1, 11, 2, 0, 'mint'),
+            ('scPupilDesk', 5, 11, 2, 0, null),
+            ('scPupilDesk', 8, 11, 2, 0, 'mint'),
+            ('scCauldron', 13, 4, 0, 0, null),
+            ('scCauldronFire', 21, 4, 0, 2, null),
+            ('scCauldron', 12, 12, 0, 3, 'grape'),
+            ('scRingL', 15, 6, 0, 0, null),
+          ],
+          depth: 40,
+          height: 5.4,
+        ),
+        Vector3(1.0, 4.4, 1.0),
+        Vector3(0.1, 0.55, -6.9),
+        fov: 56,
+        w: _tw * 4,
+        h: 1080,
+      ),
+    );
+  });
 
   test('boards', timeout: long, () async {
     await _sheet(
