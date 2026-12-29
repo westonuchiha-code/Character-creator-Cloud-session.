@@ -66,6 +66,29 @@ List<CarPiece> buildLiftKit(
     );
   }
 
+  // A long bar in short lengths, end to end: a renderer that sorts by each
+  // face's middle draws it in order beside the pipes and axles it passes.
+  void run(Facets f, Vector3 a, Vector3 b, double t, Cover cover) {
+    final n = ((b - a).length / 0.12).ceil();
+    Vector3 at(int i) => a + (b - a) * (i / n);
+    for (var i = 0; i < n; i++) {
+      final first = i == 0, last = i == n - 1;
+      f.bar(
+        at(i),
+        at(i + 1),
+        t,
+        cover,
+        open: first && last
+            ? ''
+            : first
+            ? 'last'
+            : last
+            ? 'first'
+            : 'both',
+      );
+    }
+  }
+
   final springs = Facets(page: weaponPage), arms = Facets(page: weaponPage);
   final shafts = Facets(page: weaponPage);
   final arches = [
@@ -187,8 +210,8 @@ List<CarPiece> buildLiftKit(
     );
     final low = Vector3(x + way * (tube + 0.01), y - 0.035, s * za);
     final up = Vector3(x + way * (tube + 0.01), y + tube, s * za);
-    arms.bar(low, eye - Vector3(0, 0.018, 0), 0.026, _coat);
-    arms.bar(up, eye + Vector3(0, 0.018, 0), 0.026, _coat);
+    run(arms, low, eye - Vector3(0, 0.018, 0), 0.026, _coat);
+    run(arms, up, eye + Vector3(0, 0.018, 0), 0.026, _coat);
     for (final (p, q) in [(0.3, 0.3), (0.3, 0.55)]) {
       arms.bar(
         low + (eye - Vector3(0, 0.018, 0) - low) * p,

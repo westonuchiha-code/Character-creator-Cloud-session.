@@ -270,11 +270,14 @@ void main() {
           // their picture, about 80 kB: to 1530000.
           // Whole armour on top of all that, about 600 kB, only here (a car
           // in one armour set is under 1000000): to 2350000.
+          // The kitted car now stands on the Sky lift: its axles, arms,
+          // shafts and four coils, about 150 kB on every body
+          // (test/lift_kit_test.dart holds them to that): to 2500000.
           // What is checked is that the damage data stays out, below.)
           if (look == 'good') {
             expect(
               bare.length,
-              lessThan(kind == 'plain' ? 425000 : 2350000),
+              lessThan(kind == 'plain' ? 425000 : 2500000),
               reason: '$w size',
             );
           }
