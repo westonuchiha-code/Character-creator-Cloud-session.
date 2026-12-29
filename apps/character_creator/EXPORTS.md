@@ -22,6 +22,10 @@ bits a channel (`UNSIGNED_SHORT`, normalized), so dark shades keep every
 step. Voxel effects exported before 2026-12-19 wrote sRGB in `COLOR_0`
 (drawn washed out): export them again.
 
+**What there is to export**: `CATALOGUE.md` lists everything the creators
+can make, by name and id, and which function writes each kind of file. A
+game never draws or models an asset of its own: look there first.
+
 ## Start here for a turn-based RPG
 
 This file is long: search it for the headings named here rather than
