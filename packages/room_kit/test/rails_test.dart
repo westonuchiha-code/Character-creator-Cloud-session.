@@ -545,7 +545,11 @@ void main() {
       expect(got.length, want.length);
       expect(crossing, greaterThan(0), reason: 'none crosses an edge');
       final map = w.map['railRuns'] as Map;
-      expect((map['runs'] as List).length, (one['runs'] as List).length);
+      // (Every run once, as in one file but for its sections.)
+      expect(map['runs'], [
+        for (final r in (one['runs'] as List).cast<Map>())
+          {...r}..remove('sections'),
+      ]);
       expect(map['kinds'], one['kinds']);
       expect(map['pieces'], one['pieces']);
       final pieces = glbJson(w.files['pieces.glb']!);

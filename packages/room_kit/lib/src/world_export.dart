@@ -806,7 +806,7 @@ class _World {
     final closures = closureGameData(d);
     final shortcuts = shortcutGameData(d, root);
     final wires = d.wires ? poleWireLinks(d) : const [];
-    final rails = railGameData(d, root.children);
+    final rails = railGameData(d, null);
     return {
       if ([...breakables(d), ...wallBreakables(root), ...closureBreakables(d)]
           case final bs when bs.isNotEmpty)
@@ -821,18 +821,7 @@ class _World {
           },
         },
       // (Each run whole, without its sections: a tile's file has its own.)
-      if (rails != null)
-        'railRuns': {
-          ...rails,
-          'runs': [
-            for (final r in rails['runs']! as List)
-              {
-                for (final e in (r as Map<String, Object?>).entries)
-                  if (e.key != 'sections') e.key: e.value,
-              },
-          ],
-          'pieces': railPieceList(root),
-        },
+      if (rails != null) 'railRuns': {...rails, 'pieces': railPieceList(root)},
       if (wires.isNotEmpty)
         'poleWires': {
           'node': 'pole_wires',

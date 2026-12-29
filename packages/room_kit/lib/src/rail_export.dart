@@ -163,7 +163,7 @@ class _Standing {
           );
         }
         for (final (a, b) in net.bridges(i)) {
-          for (final p in parapetSections(d, net, i, a, b, rails)) {
+          for (final p in parapetSections(d, net, i, a, b)) {
             if (p.rail != null) continue;
             along(
               'street_bridge_${net.streets[i].id}',
@@ -285,18 +285,23 @@ class _Standing {
 final _standing = Expando<_Standing>();
 
 /// The rails and parapets among [parts] (an area's own, or a tile's of a
-/// world, its middle at [at]) section by section, or null (none).
+/// world, its middle at [at]) section by section, or null (none). With no
+/// [parts]: every run of the whole area without its sections, from the
+/// design by itself (a world's map).
 Map<String, Object?>? railGameData(
   RoomDesign d,
-  Iterable<RoomPart> parts, {
+  Iterable<RoomPart>? parts, {
   Vector3? at,
 }) {
   final tags = {
-    for (final p in parts)
+    for (final p in parts ?? const <RoomPart>[])
       for (final q in [p, ...p.children])
         if (MeshTags.on(q.mesh) case final t?) q.name: t.ranges,
   };
-  if (tags.isEmpty || !d.outdoor) return null;
+  if (!d.outdoor || parts != null && tags.isEmpty) return null;
+  // The triangles of mark [k] in [node] (of the map's: none looked for).
+  (int, int)? marked(String node, int k) =>
+      parts == null ? (0, 0) : tags[node]?[k];
   final net = streetNetOf(d);
   final dx = at?.x ?? 0, dz = at?.z ?? 0;
   List<double> place(double x, double y, double z) => [
@@ -316,6 +321,7 @@ Map<String, Object?>? railGameData(
     double out, [
     Set<String?> own = const {},
   ]) {
+    if (parts == null) return const {};
     // (From its left end to its right as seen from the road, so its
     // front is +z along +x whichever side it is on.)
     final line = _bends(right ? points.reversed.toList() : points);
@@ -365,7 +371,7 @@ Map<String, Object?>? railGameData(
       final of = concrete.substring(0, concrete.length - '_concrete'.length);
       final out = [
         for (final n in ['${of}_lampboxes', '${of}_lamps', '${of}_lamps_off'])
-          if (tags[n]?[g * MeshTags.parts] case final r?)
+          if (marked(n, g * MeshTags.parts) case final r?)
             {'node': n, 'triangles': range(r)},
       ];
       return out.isEmpty ? null : out;
@@ -377,9 +383,9 @@ Map<String, Object?>? railGameData(
     for (final (bi, (a, b)) in net.bridges(i).indexed) {
       final node = 'street_bridge_${st.id}_${bi}_concrete';
       ParapetSection? before;
-      for (final (g, p) in parapetSections(d, net, i, a, b, rails).indexed) {
+      for (final (g, p) in parapetSections(d, net, i, a, b).indexed) {
         if (p.rail case final rail?) {
-          if (tags[node]?[g * MeshTags.parts] case final r?) {
+          if (marked(node, g * MeshTags.parts) case final r?) {
             // (Two bridges' ends can share one rail's section.)
             final list =
                 (behindRail[rail] ??= {'meshes': <Object?>[]})['meshes']!
@@ -412,8 +418,7 @@ Map<String, Object?>? railGameData(
       count[right] = n + 1;
       for (final s in run) {
         final k = group++ * MeshTags.parts;
-        final mine = tags[railNode];
-        final beam = mine?[k];
+        final beam = marked(railNode, k);
         if (beam == null) continue;
         final wall = behindRail[s.id];
         sections.add({
@@ -428,7 +433,7 @@ Map<String, Object?>? railGameData(
           'triangles': range(beam),
           'posts': [
             for (final (j, (at, x, y, z, ground)) in s.posts.indexed)
-              if (mine![k + 1 + j] case final r?)
+              if (marked(railNode, k + 1 + j) case final r?)
                 {
                   // (Behind the beam, where its box stands.)
                   'at': () {
@@ -469,7 +474,7 @@ Map<String, Object?>? railGameData(
       final right = run.first.$2.right;
       final id = '${st.id}_parapet_${right ? 'right' : 'left'}_$n';
       for (final (k, (node, p, g)) in run.indexed) {
-        final r = tags[node]?[g * MeshTags.parts];
+        final r = marked(node, g * MeshTags.parts);
         if (r == null) continue;
         String? beside(int j) => j < 0 || j >= run.length ? null : '${id}_$j';
         sections.add({
@@ -507,8 +512,6 @@ Map<String, Object?>? railGameData(
       final node =
           'track_${id}_barriers_'
           '${style == TrackSide.concrete ? 'tex_np_concrete' : 'tex_worn'}';
-      final mine = tags[node];
-      if (mine == null) continue;
       String? beside(int k) => ring
           ? all[(k + all.length) % all.length].id
           : k < 0 || k >= all.length
@@ -517,7 +520,7 @@ Map<String, Object?>? railGameData(
       final sections = <Map<String, Object?>>[];
       for (final s in all) {
         final k = s.group * MeshTags.parts;
-        final body = mine[k];
+        final body = marked(node, k);
         if (body == null) continue;
         final prev = beside(s.index + (right ? 1 : -1));
         final next = beside(s.index + (right ? -1 : 1));
@@ -530,7 +533,7 @@ Map<String, Object?>? railGameData(
           if (style != TrackSide.concrete)
             'posts': [
               for (final (j, (i, f)) in s.posts.indexed)
-                if (mine[k + 1 + j] case final r?)
+                if (marked(node, k + 1 + j) case final r?)
                   () {
                     final p = trackBarrierFoot(l, i, right: right);
                     final q = trackBarrierFoot(l, i + 1, right: right);
@@ -595,7 +598,10 @@ Map<String, Object?>? railGameData(
           (p as Map)['kind'] as String,
   };
   return {
-    'runs': runs,
+    'runs': [
+      for (final r in runs)
+        if (parts == null) {...r}..remove('sections') else r,
+    ],
     'sectionLength': railSectionLength,
     'kinds': {
       for (final k in {...kinds, ...behind})

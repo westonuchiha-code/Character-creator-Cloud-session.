@@ -124,24 +124,11 @@ void _brokenBlock(
 
 /// The broken pieces [d]'s rails and parapets need, or null (it has no
 /// rail and no bridge).
-RoomPart? _railPieces(RoomDesign d, List<RoomPart> parts) {
-  final styles = {
-    for (final p in parts)
-      if (MeshTags.on(p.mesh) != null) ...[
-        if (p.name.startsWith('street_rails_')) 'guardrail',
-        if (p.extras['bridge'] case final String of)
-          d.streets.any(
-                (st) => st.viaduct != null && of.startsWith('${st.id}_'),
-              )
-              ? 'viaduct'
-              : 'parapet',
-      ],
-    for (final l in d.tracks.isEmpty ? const <TrackLine>[] : trackLinesOf(d))
-      if (parts.any((p) => p.name == 'track_${l.track.id}'))
-        for (final r in trackSections(l))
-          if (railKinds.contains(r.sections.first.style.name))
-            r.sections.first.style.name,
-  };
+RoomPart? _railPieces(RoomDesign d) {
+  // (By the design, not by what is built: a tile's own region has the
+  // pieces of all of it.)
+  final styles = ((railGameData(d, null)?['kinds'] as Map?) ?? const {}).keys
+      .toSet();
   if (styles.isEmpty) return null;
   final rails = styles.contains('guardrail');
   final walls = styles.contains('parapet') || styles.contains('viaduct');

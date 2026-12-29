@@ -79,8 +79,16 @@ List<double> railCuts(double from, double to) {
   return [for (var k = 0; k < n; k++) from + k * railSectionLength, to];
 }
 
-/// Street [i]'s guardrails in sections, run by run (streetRails).
-List<List<RailSection>> railSections(RoomDesign d, StreetNet net, int i) {
+/// Street [i]'s guardrails in sections, run by run (streetRails), worked
+/// out once a design (every tile of a world asks).
+List<List<RailSection>> railSections(RoomDesign d, StreetNet net, int i) =>
+    (_railsOf[d.land] ??= {})[i] ??= _railSections(d, net, i);
+
+final _railsOf = Expando<Map<int, List<List<RailSection>>>>();
+final _wallsOf = Expando<Map<(int, double, double), List<ParapetSection>>>();
+final _trackOf = Expando<List<TrackRun>>();
+
+List<List<RailSection>> _railSections(RoomDesign d, StreetNet net, int i) {
   final out = <List<RailSection>>[];
   final count = {true: 0, false: 0};
   for (final run in streetRails(d, net, i)) {
@@ -124,8 +132,16 @@ List<ParapetSection> parapetSections(
   int i,
   double a,
   double b,
-  List<List<RailSection>> rails,
+) => (_wallsOf[d.land] ??= {})[(i, a, b)] ??= _parapetSections(d, net, i, a, b);
+
+List<ParapetSection> _parapetSections(
+  RoomDesign d,
+  StreetNet net,
+  int i,
+  double a,
+  double b,
 ) {
+  final rails = railSections(d, net, i);
   final out = <ParapetSection>[];
   // (No cut through a lamp set in a viaduct's barrier.)
   final lamps = net.streets[i].viaduct?.barrierLamps ?? false
@@ -268,7 +284,9 @@ List<List<double>> trackPosts(TrackLine l, {required bool right}) {
 
 /// What stands along [l]'s sides (marker posts apart) in sections about
 /// [railSectionLength] long, cut where its samples are, run by run.
-List<TrackRun> trackSections(TrackLine l) {
+List<TrackRun> trackSections(TrackLine l) => _trackOf[l] ??= _trackSections(l);
+
+List<TrackRun> _trackSections(TrackLine l) {
   final out = <TrackRun>[];
   var group = 0;
   for (final right in const [false, true]) {

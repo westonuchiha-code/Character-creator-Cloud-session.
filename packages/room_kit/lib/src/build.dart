@@ -40,6 +40,7 @@ import 'nature_photos.dart'
         waterFinish;
 import 'puddles.dart';
 import 'region.dart';
+import 'rail_export.dart' show railGameData;
 import 'realistic_look.dart';
 import 'realistic_pictures.dart' show softLight;
 import 'road_lead.dart' show joinRuns;
@@ -658,7 +659,7 @@ RoomModel _builtModel(
 
   // (What a broken guardrail or parapet leaves: pieces, hidden.)
   if (d.outdoor && (d.streets.isNotEmpty || d.tracks.isNotEmpty)) {
-    if (_railPieces(d, root.children) case final p?) root.children.add(p);
+    if (_railPieces(d) case final p?) root.children.add(p);
   }
 
   // (What lines the roads at any angle: walls of cedars, rock faces.)

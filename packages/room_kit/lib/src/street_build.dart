@@ -1077,7 +1077,7 @@ void _bridgeParts(
 
       final n = math.max(2, ((b - a) / 1.0).ceil());
       final kerb = math.max(st.kerb, 0.0);
-      final sections = parapetSections(d, net, k, a, b, rails);
+      final sections = parapetSections(d, net, k, a, b);
       for (final (g, p) in sections.indexed) {
         final (x, z) = at((p.from + p.to) / 2, 0);
         // (With the guardrail in front of it, in the same tile.)
