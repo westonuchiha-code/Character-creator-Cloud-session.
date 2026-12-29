@@ -222,7 +222,8 @@ final _fits = Expando<Map<PlacedObject, (PlatformMotion, double?, double)>>(
   }
 
   bool wayClear(PlatformMotion m) {
-    for (final at in _steps(m)) {
+    // (Its far end first: that is where most run into something.)
+    for (final at in _steps(m).toList().reversed) {
       if (!clear(box(at))) return false;
     }
     return true;
