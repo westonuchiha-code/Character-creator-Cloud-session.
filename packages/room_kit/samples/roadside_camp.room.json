@@ -272,7 +272,9 @@
       "z": 17,
       "turn": 0,
       "on": "wcDrumTable1",
-      "tags": [],
+      "tags": [
+        "breaks"
+      ],
       "flags": {}
     },
     {
@@ -283,7 +285,8 @@
       "turn": 0,
       "on": null,
       "tags": [
-        "surface"
+        "surface",
+        "breaks"
       ],
       "flags": {}
     },
@@ -294,7 +297,9 @@
       "z": 18,
       "turn": 0,
       "on": "wcCrateTable1",
-      "tags": [],
+      "tags": [
+        "breaks"
+      ],
       "flags": {},
       "colourway": "gold"
     },
@@ -489,7 +494,8 @@
       "turn": 0,
       "on": null,
       "tags": [
-        "surface"
+        "surface",
+        "breaks"
       ],
       "flags": {}
     },

@@ -123,11 +123,11 @@ An object lists its own below; (world) means its first look and three or four of
 
 - Bookshelf `shelf`: 1 x 0.5 x 1.8 m; (world)
 - TV stand `tvStand`: 1.5 x 0.5 x 0.5 m; (world)
-- Crate `crate`: 0.5 x 0.5 x 0.48 m; (world)
+- Crate `crate`: 0.5 x 0.5 x 0.48 m; breaks; (world)
 - Wardrobe `wardrobe`: 1 x 0.5 x 1.9 m; (world)
-- Pink crate `skCratePink`: 0.5 x 0.5 x 0.36 m; (world)
-- Lime crate `skCrateLime`: 0.5 x 0.5 x 0.36 m; (world)
-- Purple crate `skCratePurple`: 0.5 x 0.5 x 0.36 m; (world)
+- Pink crate `skCratePink`: 0.5 x 0.5 x 0.36 m; breaks; (world)
+- Lime crate `skCrateLime`: 0.5 x 0.5 x 0.36 m; breaks; (world)
+- Purple crate `skCratePurple`: 0.5 x 0.5 x 0.36 m; breaks; (world)
 - Cubby bookcase `skBookcase`: 0.5 x 0.5 x 0.78 m; (world)
 - Storage box `skBox`: 0.5 x 0.5 x 0.3 m; (world)
 - Painted lockers `grLockers`: 1.5 x 0.5 x 1.78 m; (world)
@@ -301,7 +301,7 @@ An object lists its own below; (world) means its first look and three or four of
 - Tall soda can `sdCanTall`: 0.5 x 0.5 x 0.17 m; colours Lime, gold metal / Teal, copper metal / Graphite
 - Six-pack of soda `sdSixPack`: 0.5 x 0.5 x 0.12 m; colours Lime, gold metal / Teal, copper metal / Graphite
 - 12-pack of soda `sdCase`: 0.5 x 0.5 x 0.14 m; colours Lime, Teal, Kraft
-- Glass soda bottle `sdGlass`: 0.5 x 0.5 x 0.23 m; colours Cherry red, teal label / Limeade, violet label / Blue raspberry, orange label / Root beer, cream label
+- Glass soda bottle `sdGlass`: 0.5 x 0.5 x 0.23 m; breaks; colours Cherry red, teal label / Limeade, violet label / Blue raspberry, orange label / Root beer, cream label
 - Soda bottle `sdBottle`: 0.5 x 0.5 x 0.21 m; colours Lemon-lime, green label / Orange, blue label / Cream soda, silver label
 - Two-litre soda bottle `sdBottle2L`: 0.5 x 0.5 x 0.33 m; colours Lemon-lime, green label / Orange, blue label / Cream soda, silver label
 - Audio cassette `tpCassette`: 0.5 x 0.5 x 0.01 m; looks Painted: Memphis squiggles, Painted: bold flowers, Painted: stripes and zigzags, Painted: cartoon face; colours Mint shell, pink label / Clear blue shell, lime label / Chalk
@@ -446,7 +446,7 @@ An object lists its own below; (world) means its first look and three or four of
 - Wire display rack `twMagRack`: 1 x 0.5 x 1.9 m; colours Chrome wire, Pink wire, Black wire, Gold wire
 - Crystal ball `avCrystalBall`: 0.5 x 0.5 x 1.2 m; colours Walnut and blue, Ebony and red, Birch and teal, Honey and black
 - Round counter `avRoundCounter`: 3 x 3 x 2.6 m; colours Blue and white, Green and gold, Plum and pink, Yellow and teal
-- Crate of fruit `hlFruitCrate`: 1 x 1 x 0.4 m; colours Blue crate, berries / White crate, citrus / Pink crate, melons / Black crate, plums
+- Crate of fruit `hlFruitCrate`: 1 x 1 x 0.4 m; breaks; colours Blue crate, berries / White crate, citrus / Pink crate, melons / Black crate, plums
 - Map board `hlMapBoard`: 1.5 x 0.5 x 1.62 m; colours Sunset sea, Night chart, Parchment, Candy isles
 
 ## Objects: Mall
@@ -624,7 +624,7 @@ An object lists its own below; (world) means its first look and three or four of
 
 - Steel drum `wcDrum`: 1 x 1 x 0.89 m; colours Rust red, Sun yellow, Plum, Lime
 - Drum table `wcDrumTable`: 1 x 1 x 0.94 m; colours Rust red, Sun yellow, Plum, Lime
-- Crate table `wcCrateTable`: 1.5 x 1 x 0.6 m; colours Flour white, Rice blue, Feed green, Rose
+- Crate table `wcCrateTable`: 1.5 x 1 x 0.6 m; breaks; colours Flour white, Rice blue, Feed green, Rose
 - Heap of sacks `wcSacks`: 1.5 x 1.5 x 0.67 m; colours Flour white, Rice blue, Feed green, Rose
 - Sandbag wall `wcSandbags`: 2 x 0.5 x 0.68 m; colours Flour white, Rice blue, Feed green, Rose
 - Stack of tyres `wcTyres`: 1 x 1 x 0.84 m; colours White top, Red top, Aqua top, Pink top
@@ -632,7 +632,7 @@ An object lists its own below; (world) means its first look and three or four of
 
 ## Objects: Village
 
-- Wooden barrel `vgBarrel`: 1 x 1 x 0.9 m; colours Wine red, Sea green, Ink blue, Tarred black
+- Wooden barrel `vgBarrel`: 1 x 1 x 0.9 m; breaks; colours Wine red, Sea green, Ink blue, Tarred black
 - Crossroads signpost `vgSignpost`: 1.5 x 1.5 x 2.3 m; colours Wine red, Sea green, Ink blue, Tarred black
 - Hanging sign `vgHangSign`: 1.5 x 0.5 x 2.5 m; colours Wine red, Sea green, Ink blue, Tarred black
 - Notice board `vgNotice`: 1.5 x 0.5 x 1.5 m; colours Wine red, Sea green, Ink blue, Tarred black
@@ -652,7 +652,7 @@ An object lists its own below; (world) means its first look and three or four of
 - Hand cart `avCart`: 1.5 x 3 x 0.86 m; colours Painted blue, Painted green, Painted red, Tarred black
 - Banner `avBanner`: 1 x 0.5 x 3.22 m; colours Blue and white, Green and gold, Plum and pink, Yellow and teal
 - Flower gate `hlFlowerGate`: 2.5 x 0.5 x 2.48 m; colours Black stone, Sandstone, Jade, Rose marble
-- Tall urn `hlUrn`: 0.5 x 0.5 x 0.92 m; colours Ruby and black, Jade and silver, Violet and copper, White and blue
+- Tall urn `hlUrn`: 0.5 x 0.5 x 0.92 m; breaks; colours Ruby and black, Jade and silver, Violet and copper, White and blue
 
 ## Objects: Dungeon
 
@@ -673,7 +673,7 @@ An object lists its own below; (world) means its first look and three or four of
 - Sewage water `dgSewage`: 4 x 2 x 0.02 m; (world)
 - Sewer channel `dgChannel`: 4 x 2 x 0.2 m; (world)
 - Press machine `dgPress`: 1.5 x 1.5 x 2.2 m; (world)
-- Loaded pallet `dgPallet`: 1 x 1 x 1.05 m; (world)
+- Loaded pallet `dgPallet`: 1 x 1 x 1.05 m; breaks; (world)
 - Steel girder `dgGirder`: 0.5 x 0.5 x 3.4 m; (world)
 - Control panel `dgPanel`: 1 x 0.5 x 1.7 m; on the wall; (world)
 - Conveyor `dgConveyor`: 3 x 1 x 1.1 m; (world)
@@ -708,7 +708,7 @@ An object lists its own below; (world) means its first look and three or four of
 - Bar stool `tvStool`: 0.5 x 0.5 x 0.77 m; colours Teal, Mustard and steel, Grape and copper, Black and chrome
 - Back-bar shelf `tvShelf`: 2 x 0.5 x 2 m; colours Teal, blue and pink glass / Plum, gold and aqua glass / Steel, red and clear glass / Black, lime and violet glass
 - Music box `tvMusicBox`: 1 x 0.5 x 1.48 m; colours Aqua and chrome, Gold and black, Violet and brass, Cream and copper
-- Huddle of bottles `tvBottles`: 0.5 x 0.5 x 0.3 m; colours Blue and pink glass, Gold and aqua glass, Red and clear glass, Lime and violet glass
+- Huddle of bottles `tvBottles`: 0.5 x 0.5 x 0.3 m; breaks; colours Blue and pink glass, Gold and aqua glass, Red and clear glass, Lime and violet glass
 
 ## Objects: Shore
 
