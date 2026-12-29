@@ -2241,7 +2241,15 @@ Each family has its own categories:
     lot. Ammo: a bag with something for every gun. Power-ups: a
     four-finger ring (hits harder), a winged high-top (faster),
     wraparound shades (unseen) and a shield medallion (nothing hurts).
-    Each one's light is a piece of its own. The first-aid kits,
+    Each one's light is a piece of its own. Those ten go with the anime
+    characters. Eleven more are made for the realistic ones, real things
+    painted the way their clothes are. Health: a trauma pouch (a little)
+    and a medic bag (a lot). Armor: a combat helmet, a bare armor plate
+    and a plate carrier, from a little to a lot. Ammo: a carton of rounds
+    and an open ammo can. Power-ups: an adrenaline kit (faster), armor
+    piercing rounds (hits harder), a rolled camouflage net (unseen) and
+    a ballistic shield (nothing hurts). Any of them works with
+    any character: the export only notes who each was made for. The first-aid kits,
     bandages, magazines and ammunition boxes of the other families tell a
     game they are pickups too. How much each gives, whether it floats,
     turns or comes back is the game's.
@@ -2588,12 +2596,13 @@ Categories: **Room, Terrain, Openings, Objects, Buildings, Surroundings, Place, 
     **Start grid** (none to 16 cars, two abreast); **Start across**,
     **Start back to front** and **Start heading** move and turn it.
   - Each piece: **Kind** (straight, curve or jump), a curve's **Turn**
-    (left − or right +, up to 180°), **Radius** (6-60 m) and **Banking**
+    (left − or right +, up to 180°), **Radius** (6-300 m) and **Banking**
     (up to 30°, its outside up; a curve too short for that much at its
-    width banks less, and a note says so), a straight's **Length**, a
+    width banks less, and a note says so), a straight's **Length** (up to 200 m;
+    a jump's up to 60 m), a
     **Rise** (up or down, at most 12° at its steepest), a jump's **Kicker
-    height** (a short jump's kicker is lower, so no car scrapes its
-    nose), **Width at its end** (it tapers along the piece), **Boost
+    height** (up to 4.2 m on the longest; a short jump's kicker is
+    lower, so no car scrapes its nose), **Width at its end** (it tapers along the piece), **Boost
     pad** (never on the start grid: a pad there is left out and a note
     says so), and its own barrier on either side. **Add a straight / curve
     right / curve left / jump** puts a piece on the end; **Remove this
@@ -5720,7 +5729,8 @@ A chooses, B closes):
   two thick chains, a choker with a drop, a long string of beads and fine
   chains in layers. They lie on whatever top is worn, over any chest, and come
   out from under a collar or a hood. **Ears** (2, or None): lightning bolts
-  and chunky hoops; long hair hides them as it would. **Wrist** (8, or None):
+  and chunky hoops; long hair hides them as it would. **Wrist** (9, or None):
+  leather gloves (on under any sleeve; one thing at the wrists at a time),
   a wristband, a watch with beads, two sweatbands, a stack of bangles, fine
   bracelets, a spiked leather cuff, checked arm warmers and a bandana tied on.
   They show on a bare wrist or over a close-fitting sleeve. A hoodie, a jacket
@@ -5740,7 +5750,9 @@ A chooses, B closes):
   a spin comes through the tied shirt). Leather, edges, buckles, chains, the
   ovals' middles, checks, the bag, its shine, strap and zips are colours of
   their own.
-  **Top** has 24 more beside the first ones: printed tees (star, sunset,
+  **Top** has 26 more beside the first ones: a boxy sports jersey (its panels,
+  number and stripes in colours of their own), a tie-dye tee (a spiral of four
+  dyes on a cloth, each a colour of its own), printed tees (star, sunset,
   comet, ball, zigzag), some with long sleeves or a white tee under them,
   polos, a mock-neck and a scoop-neck tee that tuck in, crops (boxy, shiny,
   net sleeves, frilled off the shoulder), striped and ribbed jumpers, a
@@ -5748,22 +5760,33 @@ A chooses, B closes):
   bib top. The print, stripes, collar and the shirt under it are colours of
   their own. A long one hangs over trousers and skirts, a cropped one shows
   the waist.
-  After them come 16 strappy and fitted ones: halters, camisoles, a bralet,
+  After them come 17 strappy and fitted ones: halters (one a round winking face on
+  a neck band), camisoles, a bralet,
   a ribbed tank, vests (one with long fringe), tied fronts, triangle tops on
   strings, a gym leotard (over leggings it goes on down between the legs;
   into trousers or a skirt it is tucked), a fringed bustier and two corsets.
   Their edges, laces, fringe and studs are colours of their own.
-  Last come 13 **jackets and open shirts**: a varsity jacket, a big diamond
+  Last come 15 **jackets and open shirts**: a short denim jacket (stitching,
+  buttons and the tee under it in colours of their own), a loose double-breasted suit
+  jacket (pinstripes, buttons, the silk square in its pocket and the tee
+  under it each a colour of its own), a varsity jacket, a big diamond
   cardigan, a long sleeveless one, flannels (open over a print tee, buttoned
   only at the top, long over a cami, tucked in), a short-sleeved check shirt,
   a plain open shirt, a marbled jacket, a leather one with lapels, a knit
   vest over a tee and a zipped colour-block track top. The top worn under one
   is part of it and has a colour of its own.
-  **Bottoms** has 43 more pairs beside the first ones: jeans
+  **Bottoms** has 46 more pairs beside the first ones: loose floral shorts,
+  tight high knit shorts with zigzags, jeans
   (balloon, panelled, deep-cuffed, fold-over, pinrolled, two-tone, star
   pocket, ripped, bleached, puddling, barrel, skinny, shredded, carpenter),
   flares, cargos, track trousers, capris, leggings and shorts, each with its
-  own colours, stitching, buttons or metal to change. The low ones show the
+  own colours, stitching, buttons or metal to change. **Denim dungarees** come
+  up as a bib on two straps over whatever top is worn, or bare skin: a loose
+  top is tucked into them, a cropped one shows the waist at the sides, a
+  hoodie, the layered striped tee or a jacket goes on over them (the bib
+  shows where a jacket is open). A painted cloth or a picture of your own
+  changes their legs and hips only; the bib keeps its own denim. The low
+  ones show the
   waist under a cropped top; the high ones come up over it. Every pair
   lies right on the body from the waist to the top of the legs, so it always has
   the hips your sliders give; slim pairs stay on the leg to the knee, wide ones
@@ -5794,6 +5817,10 @@ A chooses, B closes):
   sliders, that swings with the legs and flies out in a fast turn, and tucks in
   under them with its hem level when they sit or kneel, the bare
   legs and the underwear under it; a longer top hangs over its waist.
+  Beside them is a **long denim dress**, buttoned all down the front: its bodice
+  goes on over whatever top is worn (a tee under it, or bare skin), a jacket or
+  a hoodie goes on over it. Denim, stitching and buttons are colours of their
+  own; a picture of your own changes its skirt only.
   Your own picture goes on a skirt too, the same way: its template is one
   strip that goes all the way round, the front in the middle and the back at
   both ends. **Tops and jackets** take one as well, on the Tops page: every

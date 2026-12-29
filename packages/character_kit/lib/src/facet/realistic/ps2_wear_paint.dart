@@ -181,7 +181,47 @@ class LowWristPaint extends LowPaint {
   );
 }
 
+/// Leather gloves (`LowGloveCut`).
+class LowGlovePaint extends LowPaint {
+  const LowGlovePaint();
+}
+
 extension _WearPaint on _Ps2Painter {
+  // The gloves' leather where the bare hand is painted [c].
+  _Rgb _gloved(_At p, _Rgb c) {
+    if (!gloves) return c;
+    // (The hand's own light: its fingers, knuckles and the shade between.)
+    final light = ((c.$2 / skin.$2 - 0.5) / 0.5 * 0.45 + 0.55);
+    return _gloveLeather(p, light);
+  }
+
+  _Rgb _gloveLeather(_At p, double light) {
+    final c = own(PartSlot.wrists, ColorChannel.wrist);
+    final t = ((light - 0.6) / 0.5).clamp(0.0, 1.0);
+    final glint = rSmooth(0.55, 0.8, _fbm(p.x * 55 + 3, p.y * 38 + p.z * 30));
+    final l = 0.42 + 0.7 * t + 0.06 * (_fbm(p.x * 190, p.y * 190) - 0.5);
+    return _mix(_mul(c, l), (0.9, 0.93, 1), 0.07 * t + 0.16 * glint * t);
+  }
+
+  // The sleeve's end, or the bare wrist, with the glove's cuff over it.
+  _Rgb _wristWorn(_At p) {
+    final c = topPaint._arm(this, p);
+    if (!gloves || m.top.coversWrists || p.rowP < 1.66) return c;
+    final t = p.rowP;
+    if (t < 1.72) return _mul(c, 1 - 0.25 * rSmooth(1.66, 1.72, t));
+    var l = _Ps2Painter.lit(p) + 0.04;
+    l += _Ps2Painter.crease((t - 1.75).abs() * 0.24, 0.0024, 0.2);
+    l += _Ps2Painter.crease((t - 1.9).abs() * 0.24, 0.005, 0.16);
+    final band = _gloveLeather(p, l);
+    if ((t - 1.84).abs() < 0.035) {
+      return _mul(
+        own(PartSlot.wrists, ColorChannel.wrist2),
+        (l + 0.03).clamp(0.4, 1.1),
+      );
+    }
+    return band;
+  }
+
   // The colour [ch] of the part in [slot]: the one chosen, or its own.
   _Rgb own(PartSlot slot, String ch) =>
       _rgb(m.wear.colors[ch] ?? m.wear.at(slot)!.own[ch]!);

@@ -25,9 +25,25 @@ enum LowCloth {
 
   /// Tie-dyed: smoky rays of the second colour.
   marble,
+
+  /// Printed with flowers and leaves.
+  floral,
+
+  /// Knitted in bands of zigzags.
+  knit,
 }
 
-enum LowWaist { button, fly, elastic, drawstring, foldover, belted }
+enum LowWaist {
+  button,
+  fly,
+  elastic,
+  drawstring,
+  foldover,
+  belted,
+
+  /// Sewn on to a bib (`LowBottomCut.bib`): no fly, buttons at the sides.
+  bib,
+}
 
 /// What is sewn on, cut in or worn through.
 enum LowSewn {
@@ -171,6 +187,21 @@ extension _TrouserPaint on _Ps2Painter {
         return _mul(c, 0.08 + 0.94 * l);
       case LowCloth.print:
         return _mul(_printed(_across(p), p.y), 0.1 + 0.9 * l);
+      case LowCloth.floral:
+        return _mul(_flowers(_across(p) * 0.6, p.y * 0.6), 0.1 + 0.9 * l);
+      case LowCloth.knit:
+        final u = _across(p), v = p.y / 0.066;
+        final n = v.floor(), t = v - n;
+        final zig = ((u / 0.024) % 1.0 - 0.5).abs() * 2;
+        final at = t - 0.16 * (zig - 0.5);
+        var c = _cloth;
+        if ((at - 0.3).abs() < 0.1) c = _second;
+        if ((at - 0.52).abs() < 0.05) c = _third;
+        if ((at - 0.74).abs() < 0.1) c = n.isEven ? _third : _second;
+        // (Its stitches, leaning in to each other.)
+        final rib = ((u / 0.0085) % 1.0 - 0.5).abs() * 2;
+        final loop = math.sin((p.y / 0.007 + rib * 0.6) * 2 * math.pi);
+        return _mul(c, 0.08 + 0.93 * l * (0.95 + 0.07 * loop - 0.05 * rib));
       case LowCloth.animal:
         return _mul(_hides(_across(p), p.y), 0.1 + 0.9 * l);
       case LowCloth.marble:
@@ -912,7 +943,11 @@ extension _TrouserPaint on _Ps2Painter {
   }
 
   static bool _thin(LowCloth c) => switch (c) {
-    LowCloth.print || LowCloth.animal || LowCloth.marble => true,
+    LowCloth.print ||
+    LowCloth.animal ||
+    LowCloth.marble ||
+    LowCloth.floral ||
+    LowCloth.knit => true,
     _ => false,
   };
 
@@ -940,6 +975,8 @@ extension _TrouserPaint on _Ps2Painter {
       LowCloth.print,
       LowCloth.animal,
       LowCloth.marble,
+      LowCloth.floral,
+      LowCloth.knit,
     }.contains(w.cloth);
     final flat = w.waist == LowWaist.elastic || w.waist == LowWaist.drawstring;
     var fade = front
@@ -994,7 +1031,17 @@ extension _TrouserPaint on _Ps2Painter {
       if (side < 0.0055 || (side - 0.018).abs() < 0.0055) over = _second;
     }
     if (front) {
-      if (!soft) {
+      if (w.waist == LowWaist.bib) {
+        // (Open down the sides, on two buttons.)
+        sew(ax - 0.004, 0.12);
+        for (final y in const [0.055, 0.1]) {
+          final r = math.sqrt(
+            math.pow((deg - 74) * 0.0028, 2) + math.pow(d - y, 2),
+          );
+          if (r < 0.0078) solid = _mul(_third, 1.1 - 45 * r);
+          if (r >= 0.0078 && r < 0.0115) l -= 0.16;
+        }
+      } else if (!soft) {
         // (The fly's edge, then only a thin seam: a dark line all the way
         // down would part the front in two.)
         final fly = rSmooth(0.115, 0.095, d);
@@ -1244,7 +1291,9 @@ extension _TrouserPaint on _Ps2Painter {
           80.0,
           150.0,
         ].map((a) => (deg - a).abs() * 0.0026).reduce(math.min);
-        if (loop < 0.006 && !(front && ax < 0.03)) {
+        if (w.waist == LowWaist.bib) {
+          // (A plain band: no loops, no button.)
+        } else if (loop < 0.006 && !(front && ax < 0.03)) {
           c = woven(0.35, l * (loop < 0.004 ? 1.05 : 0.68));
           if (fine && loop < 0.004) {
             // (Tacked down at each end.)
@@ -1259,7 +1308,7 @@ extension _TrouserPaint on _Ps2Painter {
           if (front && _box(p.x, d, 0, band / 2, 0.02, 0.015).abs() < 0.0032) {
             c = _mul(_third, 1);
           }
-        } else if (front) {
+        } else if (front && w.waist != LowWaist.bib) {
           final r = math.sqrt(p.x * p.x + math.pow(d - band / 2, 2));
           if (fine) {
             // The button: round, lit from above, its shade under it;

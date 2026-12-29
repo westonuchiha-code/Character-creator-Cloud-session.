@@ -30,7 +30,97 @@ LowPart lowTop(
 );
 
 final lowTops = <LowPart>[
+  lowTop(
+    'low_jersey_sports',
+    'Boxy sports jersey',
+    const LowTop(
+      end: 0.86,
+      ease: 0.034,
+      box: 1,
+      sleeve: 0.96,
+      wide: 0.04,
+      straight: true,
+    ),
+    const LowTopLook(
+      cloth: LowTopCloth.mesh,
+      print: LowTopPrint.number,
+      sewn: {LowTopSewn.sporty},
+      ring: _accent,
+      folds: 1.2,
+    ),
+    const {_top: 0xFFFF8A2E, _accent: 0xFF14405E, _trim: 0xFFFFF0C8},
+    const {_accent: 'Panels and number', _trim: 'Number edge, stripe'},
+    const [
+      Colorway('Mint and grape', {
+        _top: 0xFF8FE0BE,
+        _accent: 0xFF56247E,
+        _trim: 0xFFFFE24A,
+      }),
+      Colorway('Hot pink and lime', {
+        _top: 0xFFF0408C,
+        _accent: 0xFF2A1A4A,
+        _trim: 0xFFC4F03C,
+      }),
+      Colorway('Sky and brick', {
+        _top: 0xFF7EC4F0,
+        _accent: 0xFF9C2F22,
+        _trim: 0xFFFFF4DC,
+      }),
+      Colorway('White and black', {
+        _top: 0xFFF2F2F0,
+        _accent: 0xFF1C1C20,
+        _trim: 0xFFE0284A,
+      }),
+    ],
+  ),
   // ------------------------------------------------------------ tees
+  lowTop(
+    'low_tee_tie_dye',
+    'Tie-dye tee',
+    const LowTop(ease: 0.024, box: 0.8, sleeve: 0.82, wide: 0.027, end: 0.85),
+    const LowTopLook(weave: LowTopWeave.tieDye, cloth: LowTopCloth.cotton),
+    const {
+      _top: 0xFFFFFBEA, _accent: 0xFF7EDC5A, _trim: 0xFFFF6FA8, //
+      _under: 0xFFFFD93A, ColorChannel.outer: 0xFF3AB4EA,
+    },
+    const {
+      _top: 'Cloth',
+      _accent: 'First dye',
+      _trim: 'Second dye',
+      _under: 'Third dye',
+      ColorChannel.outer: 'Fourth dye',
+    },
+    const [
+      Colorway('Sunburn', {
+        _top: 0xFFFFF0D0,
+        _accent: 0xFFE8382E,
+        _trim: 0xFFFF8A1E,
+        _under: 0xFF8A1E5A,
+        ColorChannel.outer: 0xFFFFC83A,
+      }),
+      Colorway('Deep sea', {
+        _top: 0xFFD8F4F0,
+        _accent: 0xFF14406E,
+        _trim: 0xFF1FA6A0,
+        _under: 0xFF5A3AB0,
+        ColorChannel.outer: 0xFF2A74D8,
+      }),
+      Colorway('Night bloom', {
+        _top: 0xFF1E1A2E,
+        _accent: 0xFFE83AA0,
+        _trim: 0xFF5A3AD8,
+        _under: 0xFF2AC8B0,
+        ColorChannel.outer: 0xFFF07A2A,
+      }),
+      Colorway('Orchard', {
+        _top: 0xFFFFF6DC,
+        _accent: 0xFF5A8A2A,
+        _trim: 0xFFD8443A,
+        _under: 0xFFF0B42A,
+        ColorChannel.outer: 0xFF8A4A2A,
+      }),
+    ],
+  ),
   lowTop(
     'low_tee_star',
     'Big star tee over a white one',

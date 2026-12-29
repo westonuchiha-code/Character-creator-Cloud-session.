@@ -13,6 +13,7 @@ import 'plain_ammo_kinds.dart';
 import 'plain_bombs.dart';
 import 'plain_keyitems.dart' show photoPictures;
 import 'plain_pickups.dart';
+import 'plain_real_pickups.dart';
 import 'plain_papers.dart' show wantedPictures;
 import 'registry.dart';
 
@@ -40,6 +41,7 @@ class PlainKind {
     this.role,
     this.rarity,
     this.from = const [],
+    this.realistic = false,
   });
   final String id, label, family, note;
 
@@ -68,6 +70,10 @@ class PlainKind {
   /// 'scorpionCrab', 'mushroom'; and 'dog', 'cat', 'bird', 'reptile',
   /// 'machine' for kinds still to come.
   final List<String> from;
+
+  /// Made for the realistic characters: real shapes, painted as their
+  /// clothes are (`soft_paint.dart`).
+  final bool realistic;
 }
 
 /// What a game might do with [k] ([PlainKind.role]).
@@ -2840,6 +2846,7 @@ const plainKinds = <PlainKind>[
   ...ammoKinds,
   ...bombKinds,
   ...pickupKinds,
+  ...realPickupKinds,
 ];
 
 Iterable<PlainKind> plainKindsOf(String family) =>

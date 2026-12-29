@@ -47,6 +47,7 @@ class LowTop {
     this.tail = false,
     this.longUnder = false,
     this.suit = false,
+    this.straight = false,
     this.gap = const [],
   });
   final LowNeck neck;
@@ -72,6 +73,10 @@ class LowTop {
   /// them; into anything else it is tucked.
   final bool suit;
 
+  /// It falls straight to a hem as wide as the hips are there, not in at
+  /// the waist and out again.
+  final bool straight;
+
   /// Worn open over another top: how high over the chest (metres on her
   /// figure, upwards) and half as wide as it is open there (0: shut).
   final List<double> gap;
@@ -80,6 +85,22 @@ class LowTop {
   double open(double v) => gap.isEmpty ? 0 : math.max(0, rTab(gap, v));
 
   bool get long => sleeve >= 1.9 || longUnder;
+
+  /// It worn inside dungarees: what hangs over the hips goes in at their
+  /// waist (what is worn open goes on over them).
+  LowTop get inside => gap.isNotEmpty || !_Ps2Tops._overHips(this)
+      ? this
+      : LowTop(
+          neck: neck,
+          hem: LowTopHem.tucked,
+          end: end,
+          ease: ease,
+          box: box,
+          sleeve: sleeve,
+          wide: wide,
+          cuffed: cuffed,
+          longUnder: longUnder,
+        );
 }
 
 extension _Ps2Tops on Ps2Model {
@@ -105,7 +126,10 @@ extension _Ps2Tops on Ps2Model {
     final sp = f.spineY, hp = f.hipsY;
     final k = f.headH, s = _size;
     final nw = f.neck.$1 * k, nd = f.neck.$3 * k, nz = f.neck.$5 * k;
-    final wBox = math.max(_body(hp).w, _body(ch + 0.03).w);
+    final wBox = math.max(
+      math.max(_body(hp).w, _body(ch + 0.03).w),
+      cut.straight ? _body(math.max(_topHem(cut), f.crotchY)).w : 0.0,
+    );
     final zfBox = _body(ch).zf, zbBox = _body(ch).zb;
     double front(double deg) => math.cos(deg * math.pi / 180);
     // (Worn open, what is between its two sides lies deeper than they do.)
