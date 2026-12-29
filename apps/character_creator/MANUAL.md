@@ -1037,11 +1037,13 @@ Then one category per part:
     bus, Tea house) and **Sci-fi rifle** (Harbour lights, Grape chrome,
     Concrete, Melon).
   - **Body**: Slide, Revolver, Box, Long gun, Sci-fi hull. **Barrel**:
-    Short, Long, ribbed, Vented, With a pump, Flared. **Grip**: Wood
-    panels, Rubber, Stubby, Moulded. **Magazine**: In the grip, Curved,
-    Drum, Glowing cell, None. **Stock**: None, Wire, Solid, Block.
+    Short, Long, ribbed, Vented, With a pump, Spinning (six barrels that
+    turn as it fires), Silencer (a thin mist, no flash), Flared.
+    **Grip**: Wood panels, Rubber, Stubby, Moulded. **Magazine**: In the
+    grip, Curved, Drum, Side drum (its rounds fanned out on its face),
+    Glowing cell, None. **Stock**: None, Wire, Solid, Block.
     **Sights**: Post, Round sight, Scope, None. **Extra**: None, Torch,
-    Dice (a pair hanging from it).
+    Front handle (for the other hand), Dice (a pair hanging from it).
   - It is held in the **trigger hand**: a fist with the first finger along
     the trigger. Every character has that hand, anime or not.
   - The exported gun comes apart: the trigger, hammer, slide, bolt, pump,

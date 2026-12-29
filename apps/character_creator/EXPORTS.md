@@ -5329,8 +5329,8 @@ More nodes under the root:
 |------|-------|----------|
 | `muzzle` | the end of the barrel: where shots, flashes and tracers start | `role: "muzzle"`, `along` (the same as `aim`) |
 | `eject` | (a gun that throws empty shells) where they come out, on its right side | `role: "eject"`, `along: [-1, 0, 0]` |
-| `grip_second` | (a pump or a flared barrel) where the other hand holds it | `attach: "grip_L"`, `role: "secondHand"` |
-| `trigger`, `hammer`, `slide`, `bolt`, `pump`, `cylinder`, `magazine` | each part that moves, a mesh of its own; the node stands at the point it moves about | `role: "movingPart"` and how it moves, below |
+| `grip_second` | (a pump, a flared barrel or a front handle) where the other hand holds it | `attach: "grip_L"`, `role: "secondHand"` |
+| `trigger`, `hammer`, `slide`, `bolt`, `pump`, `cylinder`, `barrels`, `magazine` | each part that moves, a mesh of its own; the node stands at the point it moves about | `role: "movingPart"` and how it moves, below |
 
 `extras.gun`:
 
@@ -5339,9 +5339,13 @@ More nodes under the root:
 | `aim` | which way it shoots |
 | `hand` | the hand shape that holds it (`trigger`) |
 | `secondHand` | whether there is a `grip_second` |
-| `parts` | the parts that move, by node name: `{move: "turn", axis, degrees}` (about the node's own point, to the right about `axis`, as glTF's rotations are) or `{move: "slide", axis, metres}`. It goes that far and back; with `round: true` (a revolver's cylinder) it goes on by that much each shot and never back. `magazine`: that far out to take it off (hide it then) |
+| `parts` | the parts that move, by node name: `{move: "turn", axis, degrees}` (about the node's own point, to the right about `axis`, as glTF's rotations are) or `{move: "slide", axis, metres}`. It goes that far and back; with `round: true` (a revolver's cylinder, spinning barrels) it goes on by that much each shot and never back. `magazine`: that far out to take it off (hide it then); a side drum comes off to the gun's left |
 | `effects` | effects of the library (`vfx_kit`, "Effects") that suit this barrel: `muzzle`, `tracer` and `shells`, each a list of names, the best first. The game picks. No `shells` key: it throws none, and there is no `eject` node |
 | `shot` | one shot from start to end, to be played as it stands: below |
+
+A **silencer**'s flash is only `gun_mist`. **Spinning barrels** fire for as
+long as the trigger is held (not on a revolver or an energy gun)
+and turn on by one each shot; `muzzle` is at the top barrel.
 
 **`extras.gun.shot`.** Worked out from the parts the gun is built of, so a
 mix of parts has its own. Times are seconds from the moment it goes off

@@ -168,7 +168,9 @@ String _gunAmmo(String body, String barrel, String magazine) =>
     ? 'smg'
     : 'pistol';
 
-GunShot _gunShot(String ammo, Set<String> moving) {
+GunShot _gunShot(String ammo, String barrel, Set<String> moving) {
+  final spins = barrel == 'spinning', quiet = barrel == 'silencer';
+  final flashes = quiet ? const ['gun_mist'] : _tornFlashes;
   // The trigger is pulled just before, and let go after.
   const pulled = [(-0.05, 0.0), (0.0, 1.0), (0.06, 1.0), (0.13, 0.0)];
   // A slide or a bolt, back and home by itself.
@@ -182,6 +184,8 @@ GunShot _gunShot(String ammo, Set<String> moving) {
       'hammer': const [(-0.12, 0), (-0.02, 1), (0, 0)],
       'cylinder': const [(-0.12, 0), (-0.03, 1)],
     },
+    // On by one barrel for the next shot.
+    'barrels': const [(0.0, 0.0), (0.08, 1.0)],
     'pump': const [(0.24, 0), (0.4, 1), (0.48, 1), (0.64, 0)],
   };
   final parts = {
@@ -237,7 +241,7 @@ GunShot _gunShot(String ammo, Set<String> moving) {
       ammo: ammo,
       round: 'revolverRound',
       every: 0.36,
-      flash: _tornFlashes,
+      flash: flashes,
       flashScale: 0.95,
       parts: parts,
       casing: GunCasing('revolverCasing', thrown(0.1, 0.2, 0.9), spin: 2),
@@ -249,9 +253,9 @@ GunShot _gunShot(String ammo, Set<String> moving) {
     _ => GunShot(
       ammo: ammo,
       round: ammo == 'rifle' ? 'cartridge' : '${ammo}Round',
-      every: ammo == 'pistol' ? 0.2 : 0.095,
-      auto: ammo == 'smg',
-      flash: _tornFlashes,
+      every: ammo == 'pistol' && !spins ? 0.2 : 0.095,
+      auto: ammo == 'smg' || spins,
+      flash: flashes,
       flashScale: const {'pistol': 0.7, 'smg': 0.8}[ammo] ?? 1.1,
       parts: parts,
       casing: GunCasing('${ammo}Casing', thrown(1.5, 2.1, 0.7), at: 0.03),

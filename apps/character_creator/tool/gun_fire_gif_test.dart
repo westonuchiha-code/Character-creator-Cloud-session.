@@ -8,6 +8,7 @@
 //     tool/gun_fire_gif_test.dart --dart-define=OUT=/some/dir \
 //     [--dart-define=TYPES=pistol] [--dart-define=SLOW=2]
 //     [--dart-define=ROUND=electric]
+//     [--dart-define=PARTS=barrel.spinning+magazine.pan]
 //   ffmpeg -framerate 30 -i pistol_%03d.png pistol.gif
 import 'dart:io';
 import 'dart:math' as math;
@@ -24,6 +25,20 @@ import 'package:vfx_kit/vfx_kit.dart' as fx;
 const _out = String.fromEnvironment('OUT', defaultValue: 'build/gun_fire');
 const _types = String.fromEnvironment('TYPES');
 const _round = String.fromEnvironment('ROUND');
+const _parts = String.fromEnvironment('PARTS');
+
+/// Gun [id], with the parts PARTS names (`barrel.spinning+magazine.pan`).
+WeaponDesign _gun(String id) {
+  var d = WeaponDesign(id);
+  for (final one in _parts.split('+')) {
+    if (one.isEmpty) continue;
+    final [slot, part] = one.split('.');
+    final all = weaponPartsOf(WeaponSlot.values.byName(slot));
+    d = d.withPart(all.firstWhere((p) => p.id == part));
+  }
+  return d;
+}
+
 const _slow = int.fromEnvironment('SLOW', defaultValue: 1);
 const _bg = 0xFF3A3D48;
 const _w = 560, _h = 320;
@@ -99,7 +114,7 @@ void main() {
     final library = {for (final e in fx.vfxLibrary) e.name: e};
     for (final type in weaponTypesOf(WeaponKind.gun)) {
       if (_types.isNotEmpty && !_types.split(',').contains(type.id)) continue;
-      final glb = exportGearGlb(WeaponDesign(type.id))!;
+      final glb = exportGearGlb(_gun(type.id))!;
       final json = glbJson(glb)!;
       final gun = (json['extras']! as Map)['gun'] as Map;
       final shot = gun['shot'] as Map, moves = gun['parts'] as Map;

@@ -210,6 +210,47 @@ void main() {
     }
   });
 
+  test(
+    'spinning barrels, side drum, front handle and silencer, on every gun',
+    () {
+      Map gunOf(WeaponDesign d) =>
+          (glbJson(exportGearGlb(d)!)!['extras']! as Map)['gun'] as Map;
+      Map<Object?, Map> nodesOf(WeaponDesign d) => {
+        for (final n in glbJson(exportGearGlb(d)!)!['nodes']! as List)
+          (n as Map)['name']: n,
+      };
+      WeaponPart part(WeaponSlot s, String id) =>
+          weaponPartsOf(s).firstWhere((p) => p.id == id);
+      for (final type in weaponTypesOf(WeaponKind.gun)) {
+        final d = WeaponDesign(type.id);
+        // The barrels turn on by one a shot, a mesh of their own.
+        final spin = d.withPart(part(WeaponSlot.barrel, 'spinning'));
+        final how = (gunOf(spin)['parts'] as Map)['barrels'] as Map;
+        expect(how['degrees'], 60, reason: type.id);
+        expect(how['round'], isTrue);
+        expect(nodesOf(spin)['barrels']!['mesh'], isNotNull);
+        final turns = ((gunOf(spin)['shot'] as Map)['parts'] as Map)['barrels'];
+        expect((turns as List).last[1], 1);
+        // The drum comes off to its left.
+        final pan = d.withPart(part(WeaponSlot.magazine, 'pan'));
+        expect(((gunOf(pan)['parts'] as Map)['magazine'] as Map)['axis'], [
+          1, 0, 0, //
+        ]);
+        // The other hand has a place on the handle, ahead of the fist.
+        final two = d.withPart(part(WeaponSlot.gunExtra, 'frontGrip'));
+        expect(gunOf(two)['secondHand'], isTrue, reason: type.id);
+        final at = _v(nodesOf(two)['grip_second']!['translation']);
+        expect(at.dot(_v(gunOf(two)['aim'])), greaterThan(0.08));
+        // Silenced: a mist, no flash (an energy gun keeps its own).
+        final quiet = d.withPart(part(WeaponSlot.barrel, 'silencer'));
+        if (type.id != 'sciFiRifle') {
+          final flash = (gunOf(quiet)['shot'] as Map)['flash'] as Map;
+          expect(flash['pick'], ['gun_mist'], reason: type.id);
+        }
+      }
+    },
+  );
+
   test('every mix of parts exports, its points with it', () {
     for (final slot in weaponSlotsOf(WeaponKind.gun)) {
       for (final part in weaponPartsOf(slot)) {
