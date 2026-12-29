@@ -1598,9 +1598,14 @@ Map<String, Object>? platformExtras(
   };
 }
 
-/// How high over the root the water comes on [rig]: its neck.
+/// How high over the root the water comes on [rig]: its neck, but always
+/// under the bank it climbs out on (a kid's neck is high for its legs).
 double _waterline(Character rig) {
+  final size = rig.hipsY / _hipsUp;
   restPose(rig);
   final neck = _climbWorlds(rig.root)['neck']?.getTranslation().y;
-  return (neck ?? _surface * rig.hipsY / _hipsUp) + 0.03 * rig.hipsY / _hipsUp;
+  return math.min(
+    (neck ?? _surface * size) + 0.03 * size,
+    (_bank - 0.08) * size,
+  );
 }

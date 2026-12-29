@@ -142,66 +142,80 @@ void main() {
     }
   });
 
-  test('exported: the clips and what a game needs with them', () {
-    for (final (i, (name, base)) in equipBases.indexed) {
-      final design = i == 1 ? base.copyWith(bottom: 'skirt_long_flowy') : base;
-      final json = _glbJson(
-        facetGlbJob((design.toJson(), FacetLook.ps1.index)),
-      );
+  // What a game needs with the clips: [e] a clip's extras.
+  void checkExtras(String name, Map Function(String id) e) {
+    for (final id in platformIds) {
+      expect(e(id)['loop'], moveById(id)!.loop, reason: '$name: $id');
+      final join = platformJoins[id];
+      expect((e(id)['from'] as Map?)?['clip'], join?.from?.$1, reason: id);
+      expect((e(id)['next'] as Map?)?['clip'], join?.next?.$1, reason: id);
+    }
+    for (final id in ['crouchWalk', 'crawl', 'swimForward', 'swimUnder']) {
+      expect(e(id)['rootSpeed'], greaterThan(0.1), reason: '$name: $id');
+    }
+    expect(e('longJump')['jump'], isA<Map>());
+    for (final (side, x) in [('Left', 1), ('Right', -1)]) {
+      final slide = e('wallSlide$side'), kick = e('wallKick$side');
+      final grip = slide['grip'] as Map;
+      expect(grip['kind'], 'sideWall');
+      expect(grip['side'], side.toLowerCase());
+      expect(((grip['at'] as List)[0] as num) * x, greaterThan(0.05));
+      expect(slide['rootClimb'], lessThan(0));
+      expect(kick['kickAt'], greaterThan(0));
+      expect(kick['rootTurnDegrees'], -90 * x);
+    }
+    expect(e('runTurn')['rootTurnDegrees'], 180);
+    expect((e('teeterFront')['edge'] as Map)['way'], [0, 0, 1]);
+    expect((e('teeterBack')['edge'] as Map)['way'], [0, 0, -1]);
+    // One water level through all the swimming.
+    final water = {
+      for (final id in platformIds)
+        if (id.startsWith('swim')) e(id)['waterline'],
+    };
+    expect(water, hasLength(1));
+    expect(water.single, greaterThan(0.3));
+    expect(e('swimOut')['rootRise'], greaterThan(water.single as num));
+    expect((e('glideHang')['grip'] as Map)['kind'], 'bar');
+    for (final id in [
+      'doubleJump', 'secondHop', 'wallSlideLeft', 'wallKickRight', //
+      'glideHang', 'groundPoundStart', 'groundPoundFall',
+    ]) {
+      expect(e(id)['airborne'], isTrue, reason: id);
+    }
+  }
+
+  test('what a game needs with the clips, on every base', () {
+    for (final (name, base) in equipBases) {
+      final rig = facetRig(FacetModel.build(base.toSpec(), FacetLook.ps1));
+      final baked = {
+        for (final id in platformIds)
+          id: bakeGlbClip(id, rig, use: gameClips[id]).extras,
+      };
+      checkExtras(name, (id) => baked[id]!);
+    }
+  });
+
+  // (the whole file, on each frame: about a minute each)
+  for (final frame in ['Small frame', 'Large frame', 'Mini frame']) {
+    test('exported on $frame: the clips read back from the .glb', () {
+      final base = equipBases.firstWhere((b) => b.$1 == frame).$2;
+      final json = _glbJson(facetGlbJob((base.toJson(), FacetLook.ps1.index)));
       final nodes = json['nodes'] as List;
       final clips = (json['extras'] as Map)['clips'] as Map;
       final anims = {
         for (final a in json['animations'] as List)
           (a as Map)['name'] as String: a,
       };
-      Map e(String id) => clips[id] as Map;
       for (final id in platformIds) {
-        expect(anims[id], isNotNull, reason: '$name: $id');
+        expect(anims[id], isNotNull, reason: '$frame: $id');
         final keyed = <String>{
           for (final c in anims[id]!['channels'] as List)
             (nodes[(c as Map)['target']['node'] as int] as Map)['name']
                 as String,
         };
-        expect(keyed, containsAll(facetJoints), reason: '$name: $id');
-        expect(e(id)['loop'], moveById(id)!.loop, reason: '$name: $id');
-        final join = platformJoins[id];
-        expect((e(id)['from'] as Map?)?['clip'], join?.from?.$1, reason: id);
-        expect((e(id)['next'] as Map?)?['clip'], join?.next?.$1, reason: id);
+        expect(keyed, containsAll(facetJoints), reason: '$frame: $id');
       }
-      for (final id in [
-        'crouchWalk', 'crawl', 'swimForward', 'swimUnder', //
-      ]) {
-        expect(e(id)['rootSpeed'], greaterThan(0.1), reason: '$name: $id');
-      }
-      expect(e('longJump')['jump'], isA<Map>());
-      for (final (side, x) in [('Left', 1), ('Right', -1)]) {
-        final slide = e('wallSlide$side'), kick = e('wallKick$side');
-        final grip = slide['grip'] as Map;
-        expect(grip['kind'], 'sideWall');
-        expect(grip['side'], side.toLowerCase());
-        expect(((grip['at'] as List)[0] as num) * x, greaterThan(0.05));
-        expect(slide['rootClimb'], lessThan(0));
-        expect(kick['kickAt'], greaterThan(0));
-        expect(kick['rootTurnDegrees'], -90 * x);
-      }
-      expect(e('runTurn')['rootTurnDegrees'], 180);
-      expect((e('teeterFront')['edge'] as Map)['way'], [0, 0, 1]);
-      expect((e('teeterBack')['edge'] as Map)['way'], [0, 0, -1]);
-      // One water level through all the swimming.
-      final water = {
-        for (final id in platformIds)
-          if (id.startsWith('swim')) e(id)['waterline'],
-      };
-      expect(water, hasLength(1));
-      expect(water.single, greaterThan(0.3));
-      expect(e('swimOut')['rootRise'], greaterThan(water.single as num));
-      expect((e('glideHang')['grip'] as Map)['kind'], 'bar');
-      for (final id in [
-        'doubleJump', 'secondHop', 'wallSlideLeft', 'wallKickRight', //
-        'glideHang', 'groundPoundStart', 'groundPoundFall',
-      ]) {
-        expect(e(id)['airborne'], isTrue, reason: id);
-      }
-    }
-  });
+      checkExtras(frame, (id) => clips[id] as Map);
+    }, timeout: const Timeout(Duration(minutes: 6)));
+  }
 }
