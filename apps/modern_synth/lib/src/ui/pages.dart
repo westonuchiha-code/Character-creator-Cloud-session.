@@ -24,6 +24,8 @@ const synthPages = [
   SynthPage('osc', 'Oscillators', Look.gold),
   SynthPage('fm', 'FM', Look.gold),
   SynthPage('morph', 'Morphing wave', Look.gold),
+  SynthPage('string', 'String', Look.gold),
+  SynthPage('blow', 'Bow & breath', Look.gold),
   SynthPage('filter', 'Filter', Look.coral),
   SynthPage('env', 'Envelopes', Look.mint),
   SynthPage('motion', 'Motion', Look.violet),
@@ -36,7 +38,7 @@ const synthPages = [
   SynthPage('voice', 'Voice', Look.pearl),
 ];
 
-enum Picture { none, filter, envelope, wiring, morph }
+enum Picture { none, filter, envelope, wiring, morph, string }
 
 class Module {
   const Module(
@@ -70,6 +72,8 @@ final _pageOfSection = {
   'fm': 'fm',
   for (var i = 1; i < 7; i++) 'op$i': 'fm',
   'morph': 'morph',
+  'string': 'string',
+  'blow': 'blow',
   'filter': 'filter',
   'filter2': 'filter',
   'pad': 'motion',
@@ -107,6 +111,8 @@ final _titles = {
   'fm': 'All six operators',
   for (var i = 1; i < 7; i++) 'op$i': 'Operator $i',
   'morph': 'The wave',
+  'string': 'The string',
+  'blow': 'The player',
   'filter': 'Filter',
   'filter2': 'Second filter',
   'pad': 'Touch pad',
@@ -139,6 +145,7 @@ final _pictures = {
   for (var i = 1; i < 7; i++) 'op$i': Picture.envelope,
   'fm': Picture.wiring,
   'morph': Picture.morph,
+  'string': Picture.string,
 };
 
 // The recording's controls, by what they are for.
@@ -202,6 +209,8 @@ List<Module> modulesOf(String page) {
           'mix.noise',
           'fm.level',
           'morph.level',
+          'string.level',
+          'blow.level',
         ],
         where: 'main',
         names: {
@@ -253,7 +262,12 @@ List<Module> modulesOf(String page) {
           color,
           _idsOf(s),
           picture: _pictures[s] ?? Picture.none,
-          names: const {'fm.level': 'Level', 'morph.level': 'Level'},
+          names: const {
+            'fm.level': 'Level',
+            'morph.level': 'Level',
+            'string.level': 'Level',
+            'blow.level': 'Level',
+          },
         ),
   ];
 }
@@ -328,6 +342,14 @@ class ModuleCard extends StatelessWidget {
             child: const SizedBox.expand(),
           ),
         ),
+        Picture.string => Watch<(double, double, double)>(
+          on: c,
+          pick: () => (c['string.place'], c['string.hard'], c['string.body']),
+          builder: (_, v) => CustomPaint(
+            painter: StringPainter(v.$1, v.$2, v.$3, color),
+            child: const SizedBox.expand(),
+          ),
+        ),
         Picture.none => const SizedBox(),
       },
     );
@@ -364,6 +386,12 @@ class ModuleCard extends StatelessWidget {
         : switch (section) {
             'fm' => OnlyThis(c: c, level: 'fm.level', what: 'the FM'),
             'morph' => OnlyThis(c: c, level: 'morph.level', what: 'this wave'),
+            'string' => OnlyThis(
+              c: c,
+              level: 'string.level',
+              what: 'the string',
+            ),
+            'blow' => OnlyThis(c: c, level: 'blow.level', what: 'this player'),
             _ => null,
           };
     final controls = only == null

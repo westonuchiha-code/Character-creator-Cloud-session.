@@ -773,6 +773,7 @@ void main() {
       ('trinket', ['Ring', 'Power chip (clear orange)']),
       ('ammo', ['Pistol round', 'Open ammo crate']),
       ('bomb', ['Smoke grenade', 'Mine on legs']),
+      ('pickup', ['Health canister', 'Power medallion']),
     ]) {
       for (final (ci, c) in itemCategoriesFor(fam).indexed) {
         for (final (pi, p) in c.pages.indexed) {

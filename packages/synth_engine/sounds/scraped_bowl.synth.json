@@ -1,0 +1,21 @@
+{
+  "format": "synth-sound/1",
+  "name": "Rubbed bowl",
+  "about": "A stick goes round and round the rim",
+  "kind": "Bells",
+  "voice": {"volume": 12.0, "unison": 2, "detune": 5, "spread": 0.8},
+  "osc1": {"level": 0},
+  "blow": {"level": 0.8, "kind": "bow", "push": 0.25, "place": 0.45, "bright": 0.12, "air": 0.15, "start": 1.2},
+  "room": {"mix": 0.5, "time": 6, "size": 1},
+  "amp": {"attack": 0.004, "sustain": 1, "release": 3},
+  "filter": {"type": "smooth_low", "keys": 0, "envelope": 0, "cutoff": 16000},
+  "links": [
+    {"from": "wheel", "to": "blow.push", "by": 0.35},
+    {"from": "padx", "to": "blow.push", "by": 0.3},
+    {"from": "pady", "to": "blow.place", "by": 0.3}
+  ],
+  "play": [
+    {"note": "C4", "at": 0, "for": 3.5, "velocity": 0.8},
+    {"note": "G4", "at": 3, "for": 3, "velocity": 0.7}
+  ]
+}

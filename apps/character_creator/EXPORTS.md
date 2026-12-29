@@ -4910,7 +4910,7 @@ cures (family `cure`), repairs and supplies (family `supply`), key items (family
 (family `drop`), materials and valuables to craft with or sell (family
 `material`), things to equip that are not clothes or weapons (family
 `trinket`), ammunition for the Weapon Creator's guns (family `ammo`), grenades and
-mines (family `bomb`). Each kind is one model with its colourways and a
+mines (family `bomb`), pickups for a first person game (family `pickup`). Each kind is one model with its colourways and a
 wear slider (new to well used); nothing else is chosen. They export like
 the other items: one unlit texture page (the owner's photo tiles: moulded
 plastic, rubber, enamel paint, metal, brass, foil, paper, cardboard, cloth), baked
@@ -4925,9 +4925,9 @@ with `BLEND`), `inside` (what shows through it) and `liquid`.
 
 | Key | What |
 |-----|------|
-| `family` | `cure`, `supply`, `keyitem`, `scrap`, `drop`, `material`, `trinket`, `ammo`, `bomb` |
+| `family` | `cure`, `supply`, `keyitem`, `scrap`, `drop`, `material`, `trinket`, `ammo`, `bomb`, `pickup` |
 | `thing` | the model (below); the file's own `kind` stays `item` |
-| `use` | a hint for the game, never a rule: `heal`, `cure`; `repair`, `fuel`, `oil`, `power`, `ammo`; `key`; `scrap`; `material`; `craft`; `sell`; `equip`; `throw`, `place` |
+| `use` | a hint for the game, never a rule: `heal`, `cure`; `repair`, `fuel`, `oil`, `power`, `ammo`; `key`; `scrap`; `material`; `craft`; `sell`; `equip`; `throw`, `place`; `armor`, `power` |
 | `colourway` | the colourway's id (below) |
 | `clear` | `true` if this colourway's shell is clear plastic or glass you see into |
 | `wear` | 0 (new) .. 1 (well used), as exported |
@@ -5231,6 +5231,51 @@ the sea mine, are Spike balls and bombs, below.)
 | `stepMine` | a flat disc, a plate on top, a handle behind | 300 x 74 | `rust`, `olive`, `sand`, `navy` | `plate`; `plate` |
 | `wireMine` | a bowed box on four legs, a peg at each end of its top | 292 x 229 | the same | `pin` (the pegs); `wireLeft`, `wireRight`, `front` |
 | `beamMine` | a low drum with three claws; its underside goes on a floor or a wall | 260 x 71 | as `energyGrenade` | `glow`; `beam` (it leaves along +Y), `light` |
+
+**Pickups (`pickup`)**
+
+Health, armor, ammunition and power-ups to walk over and grab. What is
+lit is the node `glow` beside `item` (its colour in `glowColour`): hide it,
+tint it or make it pulse. The front is +Z (the sneaker's toe is to +X).
+
+| `thing` | What | Size, mm | Colourways (`colourway`) | `kind`, `size`, `gives` |
+|---------|------|----------|--------------------------|-------------------------|
+| `healthCanister` | a lit heart in a clear tube between two bumpers, a handle on top (`shell`, `inside`) | 124 x 228 tall | `mint`, `grape`, `cream`, `navy` (all clear) | `health`, `small` |
+| `healthCase` | a ribbed hard case, lit along its seam, a lit heart on its front | 440 x 340 tall | `cream`, `orange`, `plum`, `teal` | `health`, `large` |
+| `armorHelmet` | a round helmet, its visor lit | 274 x 241 tall | `cobalt`, `olive`, `white`, `rust` | `armor`, `small` |
+| `armorPlate` | one bowed chest plate, three lit chevrons | 240 x 310 tall | the same | `armor`, `medium` |
+| `armorVest` | a padded vest with pouches, standing as if worn, a lit shield on its chest | 312 x 446 tall | the same | `armor`, `large` |
+| `ammoBag` | an open shoulder bag of mixed rounds, one cell lit. `ammo` is `any`, `fits` lists every gun | 340 x 325 tall | `olive`, `denim`, `sand`, `plum` | `ammo`, `medium` |
+| `powerRing` | a ring for four fingers, a lit burst on it | 204 x 92 tall | `gold`, `silver`, `rose` | `power`, `medium`, `damage` |
+| `powerSneaker` | a winged high-top, a lit band in its sole | 318 x 219 tall | `sky`, `sunset`, `mint` | `power`, `medium`, `speed` |
+| `powerShades` | wraparound shades, the lens lit | 175 x 70 tall | `violet`, `sunset`, `toxic` | `power`, `medium`, `unseen` |
+| `powerMedal` | a shield on a heavy chain, lying on its back, a lit one on it | 225 x 306, 34 tall | `gold`, `silver`, `rose` | `power`, `medium`, `shield` |
+
+Things of other families that make good pickups carry the same `pickup`
+block: health `pillBottle`, `bandage`, `injector` (small), `aidPouch`,
+`aidKit` (medium); ammunition `pistolMagazine`, `smgMagazine`,
+`speedLoader`, `shellHolder`, `energyCell`, `ammoBelt`, `rocket` (small),
+`bulletBox`, `roundBox`, `shellBox` (medium), `ammoTin`, `ammoCase`,
+`ammoCrate` (large).
+
+| `pickup.` | What |
+|-----------|------|
+| `kind` | `health`, `armor`, `ammo`, `power` |
+| `size` | how much of it it looks like: `small`, `medium`, `large` |
+| `gives` | a power-up's power, as it looks (a suggestion): `damage`, `speed`, `unseen`, `shield` |
+| `middle` | the point it turns about, metres (its box's middle) |
+| `footprint`, `height` | how wide and deep it stands, and how tall, metres |
+| `glowNodes` | the nodes that are lit (`glow`), or none |
+| `faceUpDegrees` | 90 for what lies on its back: floating, turn it this far about +X first and its face is to +Z; 0 for what stands |
+| `scaleToSee` | models are real sizes, and small ones are lost on a floor seen from standing height: scaled by this it is at least 38 cm across. Use 1 for real size |
+| `effects` | exported effects that suit it, by name: `idle` (a loop round it while it waits), `taken` (a list, played together when it is grabbed) |
+
+**How a game uses it.** Resting: put the item's origin on the floor.
+Floating: a parent at the height you like, turned about +Y at your speed;
+under it `faceUpDegrees` about +X; under that the item at minus `middle`.
+How much it gives, how long a power lasts, whether it floats, turns or
+comes back are the game's own. `apps/character_creator/tool/pickup_view_test.dart`
+does both from the exported files alone, in the first-person view.
 
 The slime jelly's shell is clear (`shell`, with `inside`); the slime jar
 and the machine eye have a glass `shell` in every colourway.

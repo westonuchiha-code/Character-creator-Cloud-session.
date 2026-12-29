@@ -1,0 +1,29 @@
+{
+  "format": "synth-sound/1",
+  "name": "No frets",
+  "about": "It sings and slides between notes",
+  "kind": "Bass",
+  "voice": {"volume": -6.0, "notes": 1, "glide": 0.09},
+  "osc1": {"level": 0},
+  "string": {"level": 0.8, "ring": 9, "bright": 0.45, "hard": 0.4, "place": 0.1, "scratch": 0.08, "body": 0.25, "size": 1.6},
+  "fenv": {"attack": 0.12, "decay": 0.8, "sustain": 0.3},
+  "filter2": {"type": "smooth_band", "route": "beside", "cutoff": 700, "envelope": 0.9, "resonance": 0.35, "keys": 0.3, "mix": 0.4},
+  "lfo1": {"rate": 5, "pitch": 0.12, "fade": 0.3},
+  "amp": {"attack": 0.001, "sustain": 1, "release": 0.1},
+  "filter": {"type": "smooth_low", "cutoff": 16000, "keys": 0, "envelope": 0},
+  "links": [
+    {"from": "padx", "to": "string.hard", "by": 0.45},
+    {"from": "pady", "to": "string.body", "by": 0.6}
+  ],
+  "play": [
+    {"note": "E1", "at": 0, "for": 0.4, "velocity": 0.9},
+    {"note": "E1", "at": 0.5, "for": 0.2, "velocity": 0.6},
+    {"note": "G1", "at": 0.75, "for": 0.22, "velocity": 0.8},
+    {"note": "A1", "at": 1, "for": 0.7, "velocity": 1},
+    {"note": "E2", "at": 1.75, "for": 0.2, "velocity": 0.7},
+    {"note": "D2", "at": 2, "for": 0.4, "velocity": 0.9},
+    {"note": "B1", "at": 2.5, "for": 0.2, "velocity": 0.7},
+    {"note": "A1", "at": 2.75, "for": 0.2, "velocity": 0.6},
+    {"note": "E1", "at": 3, "for": 1, "velocity": 1}
+  ]
+}

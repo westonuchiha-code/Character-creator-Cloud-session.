@@ -1,0 +1,31 @@
+{
+  "format": "synth-sound/1",
+  "name": "Low bamboo",
+  "about": "A long pipe, half of it is wind",
+  "kind": "Winds",
+  "voice": {"volume": -2.0, "notes": 1, "glide": 0.09},
+  "osc1": {"level": 0},
+  "blow": {"level": 0.8, "kind": "flute", "push": 0.3, "place": 0.3, "bright": 0.3, "air": 0.95, "start": 0.08},
+  "menv": {"attack": 0.05, "decay": 0.14, "pitch": -0.9},
+  "lfo1": {"rate": 5.2, "fade": 0.35, "pitch": 0.25},
+  "room": {"mix": 0.4, "time": 3.5},
+  "amp": {"attack": 0.004, "sustain": 1, "release": 0.25},
+  "filter": {"type": "smooth_low", "keys": 0, "envelope": 0, "cutoff": 16000},
+  "links": [
+    {"from": "finger", "to": "blow.push", "by": 0.35},
+    {"from": "finger", "to": "lfo1.pitch", "by": 0.015},
+    {"from": "wheel", "to": "blow.push", "by": 0.35},
+    {"from": "padx", "to": "blow.push", "by": 0.3},
+    {"from": "pady", "to": "blow.place", "by": 0.3}
+  ],
+  "play": [
+    {"note": "A4", "at": 0, "for": 0.485, "velocity": 0.6},
+    {"note": "C5", "at": 0.5, "for": 0.242, "velocity": 0.7},
+    {"note": "E5", "at": 0.75, "for": 0.97, "velocity": 0.95},
+    {"note": "D5", "at": 1.75, "for": 0.242, "velocity": 0.7},
+    {"note": "C5", "at": 2, "for": 0.242, "velocity": 0.7},
+    {"note": "B4", "at": 2.25, "for": 0.728, "velocity": 0.8},
+    {"note": "G4", "at": 3, "for": 0.242, "velocity": 0.6},
+    {"note": "A4", "at": 3.25, "for": 1.552, "velocity": 0.9}
+  ]
+}

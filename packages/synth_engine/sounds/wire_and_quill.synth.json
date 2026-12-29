@@ -1,0 +1,31 @@
+{
+  "format": "synth-sound/1",
+  "name": "Wire and quill",
+  "about": "Every key picks a wire",
+  "kind": "Keys",
+  "voice": {"volume": -5.2, "unison": 2, "detune": 3},
+  "osc1": {"level": 0},
+  "string": {"level": 0.8, "ring": 5, "bright": 0.86, "hard": 0.95, "velocity": 0, "place": 0.08, "stiff": 0.06, "scratch": 0.35, "body": 0.3},
+  "room": {"mix": 0.18, "time": 1.6},
+  "amp": {"attack": 0.001, "sustain": 1, "release": 0.12},
+  "filter": {"type": "smooth_low", "cutoff": 16000, "keys": 0},
+  "links": [
+    {"from": "padx", "to": "string.hard", "by": 0.45},
+    {"from": "pady", "to": "room.mix", "by": 0.4}
+  ],
+  "play": [
+    {"note": "D2", "at": 0, "for": 1.8, "velocity": 0.6},
+    {"note": "A3", "at": 0.02, "for": 1.8, "velocity": 0.6},
+    {"note": "C4", "at": 0.04, "for": 1.8, "velocity": 0.6},
+    {"note": "F4", "at": 0.06, "for": 1.8, "velocity": 0.6},
+    {"note": "E4", "at": 0.9, "for": 0.3, "velocity": 0.7},
+    {"note": "G4", "at": 1.2, "for": 0.3, "velocity": 0.8},
+    {"note": "A4", "at": 1.5, "for": 0.5, "velocity": 0.95},
+    {"note": "G2", "at": 2.1, "for": 1.9, "velocity": 0.75},
+    {"note": "F3", "at": 2.12, "for": 1.9, "velocity": 0.75},
+    {"note": "B3", "at": 2.14, "for": 1.9, "velocity": 0.75},
+    {"note": "D4", "at": 2.16, "for": 1.9, "velocity": 0.75},
+    {"note": "C5", "at": 2.8, "for": 0.3, "velocity": 0.7},
+    {"note": "B4", "at": 3.1, "for": 0.9, "velocity": 1}
+  ]
+}

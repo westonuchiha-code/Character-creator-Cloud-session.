@@ -1,0 +1,24 @@
+{
+  "format": "synth-sound/1",
+  "name": "Wire over a bowl",
+  "about": "Two tones that lean on each other",
+  "kind": "Bells",
+  "voice": {"volume": -3.8, "unison": 2, "detune": 9, "spread": 0.6},
+  "osc1": {"level": 0},
+  "string": {"level": 0.8, "ring": 12, "bright": 0.6, "hard": 0.4, "place": 0.3, "stiff": 0.4, "body": 0.4, "size": 0.8},
+  "room": {"mix": 0.4, "time": 5},
+  "amp": {"attack": 0.001, "sustain": 1, "release": 3},
+  "filter": {"type": "smooth_low", "cutoff": 16000, "keys": 0},
+  "links": [
+    {"from": "padx", "to": "string.hard", "by": 0.45},
+    {"from": "pady", "to": "room.mix", "by": 0.4}
+  ],
+  "play": [
+    {"note": "C5", "at": 0, "for": 0.3, "velocity": 0.8},
+    {"note": "G5", "at": 0.4, "for": 0.3, "velocity": 0.6},
+    {"note": "E5", "at": 0.8, "for": 0.3, "velocity": 0.7},
+    {"note": "B4", "at": 1.2, "for": 0.3, "velocity": 0.6},
+    {"note": "D5", "at": 1.6, "for": 0.3, "velocity": 0.8},
+    {"note": "C6", "at": 2.1, "for": 0.5, "velocity": 0.9}
+  ]
+}

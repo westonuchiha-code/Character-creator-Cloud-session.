@@ -1,0 +1,21 @@
+{
+  "format": "synth-sound/1",
+  "name": "Rubber bulb horn",
+  "about": "A squeeze: a-oo-gah's little cousin",
+  "kind": "Game effects",
+  "voice": {"volume": 6.6},
+  "osc1": {"level": 0},
+  "blow": {"level": 0.8, "kind": "brass", "push": 0.95, "place": 0.1, "bright": 0.75, "air": 0.3, "start": 0.015},
+  "menv": {"attack": 0.05, "decay": 0.12, "pitch": 2.5},
+  "filter2": {"type": "smooth_band", "route": "after", "cutoff": 900, "resonance": 0.3, "keys": 0, "mix": 0.7},
+  "amp": {"attack": 0.004, "sustain": 1, "release": 0.06},
+  "filter": {"type": "smooth_low", "keys": 0, "envelope": 0, "cutoff": 16000},
+  "links": [
+    {"from": "padx", "to": "blow.push", "by": 0.3},
+    {"from": "pady", "to": "blow.place", "by": 0.3}
+  ],
+  "play": [
+    {"note": "A3", "at": 0, "for": 0.22, "velocity": 1},
+    {"note": "A3", "at": 0.32, "for": 0.4, "velocity": 1}
+  ]
+}

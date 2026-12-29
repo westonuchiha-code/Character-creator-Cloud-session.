@@ -1,0 +1,24 @@
+{
+  "format": "synth-sound/1",
+  "name": "Wind under the door",
+  "about": "It finds a note, loses it, finds another",
+  "kind": "Atmosphere",
+  "voice": {"volume": -8.6, "notes": 2, "unison": 2, "detune": 30, "spread": 1},
+  "osc1": {"level": 0},
+  "mix": {"noise": 0.1, "colour": 0.5},
+  "blow": {"level": 0.8, "kind": "flute", "push": 0.35, "place": 0.4, "bright": 0.3, "air": 1, "start": 0.8},
+  "lfo1": {"shape": "wander", "rate": 0.7, "pitch": 3},
+  "lfo2": {"shape": "wander", "rate": 0.4},
+  "room": {"mix": 0.5, "time": 4},
+  "amp": {"attack": 0.004, "sustain": 1, "release": 1.5},
+  "filter": {"type": "smooth_low", "keys": 0, "envelope": 0, "cutoff": 16000},
+  "links": [
+    {"from": "lfo2", "to": "blow.level", "by": 0.5},
+    {"from": "padx", "to": "blow.push", "by": 0.3},
+    {"from": "pady", "to": "blow.place", "by": 0.3}
+  ],
+  "play": [
+    {"note": "A3", "at": 0, "for": 7, "velocity": 0.8},
+    {"note": "D4", "at": 0, "for": 7, "velocity": 0.6}
+  ]
+}
