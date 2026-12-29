@@ -851,6 +851,57 @@ void main() {
     r.dispose();
   });
 
+  test('a soft picture on a see-through surface keeps its colour', () async {
+    if (!await GpuRenderer.prepare()) {
+      markTestSkipped('no Flutter GPU here');
+      return;
+    }
+    // White smoke, 40% there all over, as every decoded picture is (its
+    // colour stored times its alpha), over a mid grey sky and glowing.
+    const alpha = 102;
+    final soft = await imageFromArgb(
+      Uint32List(64)..fillRange(0, 64, 0x66666666),
+      8,
+      8,
+    );
+    addTearDown(() => releaseImage(soft));
+    final cam = Camera(fov: 50)..position = Vector3(0, 0, 3);
+    for (final (clear, want) in [
+      // (White over 0x60, 40% of the way.)
+      (
+        const Clear(tint: 0, cover: 1, edge: 0, shine: 0),
+        (0x60 + (255 - 0x60) * alpha / 255),
+      ),
+      // (40% white added to it.)
+      (
+        const Clear(tint: 0, cover: 1, edge: 0, shine: 0, glow: true),
+        0x60 + 102.0,
+      ),
+      // (Filtered by white: as it was.)
+      (const Clear(tint: 1, cover: 0, edge: 0, shine: 0), 0x60 * 1.0),
+    ]) {
+      final scene = Scene(sky: 0xFF606060, ambient: 0xFFFFFFFF)
+        ..root.add(
+          Node(
+            mesh: boxMesh(8, 8, 0.1),
+            material: Surface(texture: soft, lit: false, clear: clear),
+          ),
+        );
+      for (final (name, r) in [
+        ('GPU', GpuRenderer()),
+        ('Classic', Renderer()),
+      ]) {
+        final px = await _pixels(r, scene, cam, RenderOptions.clean);
+        final mid = (60 * 160 + 80) * 4;
+        expect(
+          px[mid],
+          closeTo(want, 4),
+          reason: '$name, tint ${clear.tint}, glow ${clear.glow}',
+        );
+      }
+    }
+  });
+
   test('textures: let go after clearCache, made again when drawn', () async {
     if (!await GpuRenderer.prepare()) {
       markTestSkipped('no Flutter GPU here');
