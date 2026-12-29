@@ -2,7 +2,8 @@
 // shoes have their own lists): pictures on the template (`LowPanels`), any of them for any pair, in any colour. A
 // garment names the one it is made of (`LowPart.picture`); a design's
 // `pictures` may name another, [LowCloths.plain] for the garment's paint
-// without a picture, or hold a picture of the owner's own.
+// without a picture, [LowCloths.finer] for its finer one, or hold a
+// picture of the owner's own.
 import 'low_cloth_cargo.g.dart';
 import 'low_cloth_jeans_black.g.dart';
 import 'low_cloth_jeans_dark.g.dart';
@@ -14,6 +15,14 @@ import 'low_cloth_track.g.dart';
 abstract final class LowCloths {
   /// The garment's own paint, whatever picture it comes in.
   static const plain = 'plain';
+
+  /// The garment's own paint in finer denim, for a pair that has one
+  /// (`LowPart.hasFiner`; any other pair: its own paint). Painted on the
+  /// figure as the plain one is, no picture on the template.
+  static const finer = 'finer_denim';
+
+  /// What a creator calls it.
+  static const finerName = 'Finer denim';
 
   static const _all = {
     'jeans_dark': ('Dark denim', lowClothJeansDark),
@@ -62,13 +71,14 @@ abstract final class LowCloths {
   static bool isOwn(String? value) =>
       value != null &&
       value != plain &&
+      value != finer &&
       !_all.containsKey(value) &&
       !_skirts.containsKey(value) &&
       !_tops.containsKey(value) &&
       !_shoes.containsKey(value);
 
   /// The packed picture [value] stands for (null: none).
-  static String? of(String? value) => value == plain
+  static String? of(String? value) => value == plain || value == finer
       ? null
       : _all[value]?.$2 ??
             _skirts[value]?.$2 ??

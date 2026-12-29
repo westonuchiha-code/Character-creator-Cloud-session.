@@ -7,12 +7,13 @@ import 'dart:math' as math;
 
 import '../blood_wear.dart';
 import '../design.dart' show BodyTweaks, Proportions, proportionedSpec;
-import '../parts.dart' show FacetParts;
+import '../parts.dart' show FacetParts, PartSlot;
 import '../spec.dart';
 import '../weapons.dart';
 import 'body_figure.dart';
 import 'face_look.dart';
 import 'ps2_reach.dart';
+import 'low_cloths.dart';
 import 'low_parts.dart';
 import 'skin_marks.dart';
 
@@ -240,12 +241,20 @@ class RealisticDesign {
 
   /// Pictures of its own on its clothes: a slot's name to the picture as
   /// `LowPanels.pack` gives it. 'bottom' on trousers and shorts, 'skirt'
-  /// on a skirt (`LowSkirtStrip.pack`).
+  /// on a skirt (`LowSkirtStrip.pack`). Or the name of one of the
+  /// creator's own (`LowCloths`).
   final Map<String, String> pictures;
 
   /// Everything the low-poly figure has on (null: the detailed body).
-  LowWear? get wear =>
-      outfit == null ? null : LowWear.of(outfit!, sex, clothes, colors);
+  LowWear? get wear => outfit == null
+      ? null
+      : LowWear.of(
+          outfit!,
+          sex,
+          clothes,
+          colors,
+          pictures[PartSlot.bottom.name] == LowCloths.finer,
+        );
 
   /// The low-poly look: the whole figure dressed in this outfit, one
   /// mesh with mitten hands and one small painted picture

@@ -205,8 +205,9 @@ extension _DenimPaint on _Ps2Painter {
   }
 }
 
-// Finer denim (`LowBottomPaint.fine`): the same cloth in the same light
-// and shade as `leg` and `jeansHips` paint it, with what a pair of jeans
+// Finer denim (`LowBottomPaint.fine`, where the design chooses it): the
+// same cloth in the same light and shade as `leg` and `jeansHips` paint
+// it, with what a pair of jeans
 // has when it is looked at closely painted into it: the yarn's streaks,
 // seams sewn in thread, pockets that lie on the cloth, creases where it
 // pulls and paler cloth where it rubs. Nothing here makes its own light:
@@ -215,7 +216,7 @@ extension _DenimPaint on _Ps2Painter {
 // A texel is three to four millimetres of cloth, so a row of stitches is
 // one texel's line and two rows stand a good centimetre apart.
 extension _FineDenim on _Ps2Painter {
-  bool get fineDenim => jeans.fine && LowBottomPaint.finer;
+  bool get fineDenim => m.wear.finer && jeans.fine;
 
   // The thread: a worn tan, a little of the cloth's own pale in it.
   _Rgb get _fineThread => _mix(const (0.8, 0.56, 0.27), denimLight, 0.12);

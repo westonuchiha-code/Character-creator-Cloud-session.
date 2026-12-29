@@ -5597,7 +5597,9 @@ A chooses, B closes):
   light or smooth denim, cargo twill, striped track nylon, leather. The cloth
   takes the pair's colour; stitching, buttons and white stripes keep theirs.
   Every pair comes in **Its own paint**, with its stitching and button
-  colours; choose that to go back to it. **Your own picture** goes on any trousers or shorts:
+  colours; choose that to go back to it. **Finer denim**, beside it on the jeans
+  that have it (now Low flared jeans), is the same paint with more in it: the
+  cloth's grain, stitched seams and pockets, creases and worn edges. **Your own picture** goes on any trousers or shorts:
   at the foot of the Bottoms page, **Save the template to paint on** gives a
   1536 x 1024 picture with the front laid flat on the left and the back on
   the right; paint it in anything, then **Your picture on them** (from the

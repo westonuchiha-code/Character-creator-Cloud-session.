@@ -1,5 +1,6 @@
-// The finer denim (`LowBottomPaint.fine`), read back from the .glb a game
-// loads: it is paint only (the mesh is the same to the byte), it is in the
+// The finer denim (`LowCloths.finer`, a design's choice beside the plain
+// paint), read back from the .glb a game loads: the plain one stays what a
+// design without the choice has, the finer is paint only (the mesh is the same to the byte), it is in the
 // exported picture, it keeps the pair's light and shade and its colour
 // whatever colour is chosen, and no other pair's picture changes.
 import 'dart:convert';
@@ -49,51 +50,86 @@ class _Glb {
   ];
 }
 
+RealisticDesign _design(
+  String bottom,
+  String? cloth, {
+  RealisticSex sex = RealisticSex.female,
+  int? colour,
+}) => RealisticDesign.fromJson({
+  'kind': 'character',
+  'version': 2,
+  'model': 'realistic',
+  'body': sex.name,
+  'outfit': 'cropTank',
+  'face': {'head': 0, 'age': 0.2},
+  'hair': 'none',
+  'head': 'none',
+  'top': 'low_tank_ribbed',
+  'bottom': bottom,
+  'shoes': 'low_shoe_canvas',
+  ...shownBodies[sex]!,
+  'colors': {'bottom': ?colour},
+  if (cloth != null) 'pictures': {'bottom': cloth},
+});
+
 _Glb _export(
   String bottom, {
   bool fine = true,
   RealisticSex sex = RealisticSex.female,
   int? colour,
-}) {
-  LowBottomPaint.finer = fine;
-  try {
-    return _Glb(
-      exportRealisticBody(
-        RealisticDesign.fromJson({
-          'kind': 'character',
-          'version': 2,
-          'model': 'realistic',
-          'body': sex.name,
-          'outfit': 'cropTank',
-          'face': {'head': 0, 'age': 0.2},
-          'hair': 'none',
-          'head': 'none',
-          'top': 'low_tank_ribbed',
-          'bottom': bottom,
-          'shoes': 'low_shoe_canvas',
-          ...shownBodies[sex]!,
-          'colors': {'bottom': ?colour},
-          // (Its own paint, whatever picture the pair comes in.)
-          'pictures': {'bottom': LowCloths.plain},
-        }),
-        faces: false,
-      ).glb,
-    );
-  } finally {
-    LowBottomPaint.finer = true;
-  }
-}
+}) => _Glb(
+  exportRealisticBody(
+    _design(
+      bottom,
+      fine ? LowCloths.finer : LowCloths.plain,
+      sex: sex,
+      colour: colour,
+    ),
+    faces: false,
+  ).glb,
+);
 
 void main() {
-  test('only the low flared jeans are painted finer', () {
+  test('only the low flared jeans have a finer denim', () {
     expect(
       [
         for (final p in FacetParts.lowIn(PartSlot.bottom))
-          if (p.paint case LowBottomPaint(fine: true)) p.id,
+          if (p.hasFiner) p.id,
       ],
       [_fine],
     );
   });
+
+  test('it is the design\'s choice, saved with it; plain without', () {
+    // (One after the other in one run: neither is given the other's.)
+    final made = <String?, _Glb>{};
+    for (final cloth in [LowCloths.finer, null, LowCloths.plain]) {
+      final d = _design(_fine, cloth);
+      expect(d.wear!.finer, cloth == LowCloths.finer);
+      expect(d.toJson()['pictures'], cloth == null ? null : {'bottom': cloth});
+      final glb = exportRealisticBody(d, faces: false).glb;
+      made[cloth] = _Glb(glb);
+      final back = realisticGlbDesign(glb)!;
+      expect(back.pictures, d.pictures, reason: 'the design in the file');
+      expect(back.wear!.finer, d.wear!.finer);
+      expect(back.wear!.paintKey, d.wear!.paintKey);
+      expect(
+        _Glb(exportRealisticBody(back, faces: false).glb).picture,
+        made[cloth]!.picture,
+        reason: 'made again from the file',
+      );
+    }
+    expect(made[null]!.picture, made[LowCloths.plain]!.picture);
+    expect(made[null]!.picture, isNot(made[LowCloths.finer]!.picture));
+    // The choice is painted on the figure: no trousers of their own.
+    final d = _design(_fine, LowCloths.finer);
+    expect(LowCloths.isOwn(LowCloths.finer), isFalse);
+    expect(RealisticBody.build(d).trousers, isNull);
+    // Kept when another pair is put on, which has its own paint.
+    final other = d.copyWith(clothes: {...d.clothes, 'bottom': 'none'});
+    expect(other.wear!.finer, isFalse);
+    expect(other.pictures, d.pictures);
+  }, timeout: const Timeout(Duration(minutes: 5)));
 
   test('finer denim is paint only, and in the exported picture', () {
     for (final sex in RealisticSex.values) {

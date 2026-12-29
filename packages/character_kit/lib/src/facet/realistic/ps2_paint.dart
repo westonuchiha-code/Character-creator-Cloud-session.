@@ -175,8 +175,7 @@ class Ps2Picture {
     final full = model.f.female ? (bust * 10).round() / 10 : 0.0;
     final plain =
         '${model.sex.name} ${model.wear.paintKey} ${look.key} $size $abs $tone '
-        '$full${openJacket ? ' open' : ''}${openShoe ? ' foot' : ''}'
-        ' ${LowBottomPaint.finer}';
+        '$full${openJacket ? ' open' : ''}${openShoe ? ' foot' : ''}';
     final key = '$plain ${marks?.key ?? ''}';
     if (_made.length > 6) _made.clear();
     return _made.putIfAbsent(key, () {
