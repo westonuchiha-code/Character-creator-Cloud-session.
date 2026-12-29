@@ -2659,7 +2659,12 @@ Categories: **Room, Terrain, Openings, Objects, Buildings, Surroundings, Place, 
     boards (left and right), marker post, explosive barrel and crate.
     The export says what breaks: knocked over (cones, tyre walls, posts),
     smashed (crates, chevron boards) or exploding (barrels), at what
-    speed. The sample **Track kit circuit** has every piece kind and an
+    speed. What smashes brings its own pieces, in the colours you gave
+    it: a crate its boards and lid, a barrel its staves, an urn or a
+    bottle its shards (also the plain and the plastic crates, the crate of
+    fruit, the crate table, the loaded pallet and the bottles). They don't
+    show in the Room Creator: a game throws them and fades them out, with
+    the splinters or shards effect (**Effects**) that goes with them. The sample **Track kit circuit** has every piece kind and an
     arena corner of barrels, crates and tyre walls.
 - **Decks** (up to 4): a floor one level up (a mezzanine, a stage), 1 m to
   4 m high, with **Add stairs** and **Add a ramp**. Indoors, 2 m must stay

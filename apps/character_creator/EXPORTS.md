@@ -140,6 +140,7 @@ where each is written; every row's section has the details.
 | **Clouds, sun, moon, stars** | the sky's four parts under `area_sky` (`sky_clouds`, `sky_sun`, `sky_moon`, `sky_stars`), the same meshes at every time; `skyThings.times`: each time's colours and where the sun and moon stand | keep `area_sky` round its camera; hide the parts its weather does not want (no clouds on a clear night, no sun under cloud); blend times by `COLOR_0` like the rest (The sky) |
 | **An object's look or state** (open / shut, on / off / broken, a swap look, a ride running) | every look and state as nodes, the ones not shown hidden; `extras.switch` | show the nodes of the state wanted, hide the rest (Room object states) |
 | **A fence, a wall, a closed road broken or whole** | every stage and its loose pieces as hidden nodes; `breakables`, `fenceRuns` | show the stage wanted (Fences that break, Building walls that break) |
+| **A crate, barrel, urn or bottle broken or whole** | it whole, and its pieces as hidden nodes under `break_pieces`; `breakables[].pieces` | hide it, throw copies of its pieces, fade them out (What it breaks into) |
 | **Car lamps** | each lamp piece and, beside it, hidden, `<piece>.lit`; `gameData.lights`; `lampLevels` (`dim`, `low`, `full`) | hide the piece and show its `litNode`, at the level wanted; which switch lights which lamp is the game's (Cars) |
 | **Pop-up headlights** | the lamp boxes as a part that opens (`lamps`); each head lamp `behind: "lamps"` | raise `lamps` before lighting those lamps (Cars: Whole fronts) |
 | **Car doors, bonnet, hatch** | each a node at its hinge with `opens`, `axis`, `openAngle` (or `slide`) | turn or slide it, 0 shut to 1 open |
@@ -8366,9 +8367,49 @@ object in the room that breaks: `kind` is `knocks` (knocked over or sent
 flying whole: a cone, a tyre wall, a marker post), `smashes` (breaks into
 pieces: a crate, a chevron board) or `explodes` (an explosive barrel:
 `blast` is the radius in metres); `speed` is the impact speed (m/s) that
-does it. The same is on the object's node as `extras.logic.breaks`. How it
-breaks (pieces, fire) is the game's. Fence panels add `stages`,
+does it. The same is on the object's node as `extras.logic.breaks`. What
+`knocks` flies whole: it is its own only piece. What `smashes` or
+`explodes` says what it comes apart into (below); how hard its pieces are
+thrown, and any fire, is the game's. Fence panels add `stages`,
 `pieces`, `mass` and `fence` (see Fences that break).
+
+**What it breaks into** (`packages/room_kit/lib/src/break_pieces.dart`,
+`break_build.dart`; checked by
+`packages/room_kit/test/break_pieces_test.dart` for every such object in
+every colourway): the wooden crates (`tkCrate`, `crate`), the crate of
+fruit (`hlFruitCrate`), the crate table (`wcCrateTable`), the loaded
+pallet (`dgPallet`), the barrels (`vgBarrel`, `tkBarrel`), the plastic
+crates (`skCratePink`, `skCrateLime`, `skCratePurple`), the chevron
+boards, the tall urn (`hlUrn`) and the glass bottles (`sdGlass`,
+`tvBottles`) carry, in `breakables` and in `logic.breaks`:
+
+```
+"mass": 30,
+"pieces": [{"object": "tkCrate", "what": "board",
+            "at": [0, 0.645, 0.43], "centre": [0, 0.645, 0.43], "yaw": 0,
+            "mass": 2.4, "goneIn": [],
+            "node": "breakpiece_tkCrate_red_7"}, ...],
+"effect": {"effect": "debris_wood", "at": [0, 0.45, 0]}
+```
+
+The pieces are cut out of the thing's own model in the colourway and look
+it has here, with a back and broken edges, so they have its colours and
+textures and together fill its place exactly. `what` is `board`, `lid`,
+`base`, `stave`, `sheet` (a steel drum's), `shard`, `neck`, `foot`,
+`post`, `cloth`, `fruit`, `carton` or `packet`. Each is a hidden node of
+its own (`node`) under `break_pieces` (`extras: {visible: false,
+breakPieces: true}`; each piece's `extras: {breakPiece, what, colourway,
+look?}`), one set for each colourway and look in the room, its origin its
+middle. (A world has them once, in `pieces.glb`.)
+
+A game, when the thing takes a hit of `speed`: hides its node, puts a
+copy of each piece's `node` at `at` (the thing's own space, metres, so
+turned as it is), throws them out from the hit by `mass`, and fades them
+out when they have lain a while. Each is one to a few small meshes; a
+whole set is 250 to 1,750 triangles, 4 to 20 pieces: a game on a phone
+can drop the smallest by `mass`. `effect` is the Effects screen's effect
+that goes with it (`debris_wood`, `debris_metal`, `debris_plastic` or
+`debris_glass`), played once at `at`, in `tint` if there is one.
 
 **Track props** (Room Creator objects, group Track; each with 4
 colourways): `tkTyreWall` (a stack of tyres, knocks), `tkJersey` (a
@@ -9341,7 +9382,7 @@ pictures/<hash>.png          every picture, once (the hash is of its bytes)
 tiles/<col>_<row>.glb        a tile, at the time the area is set to
 tiles/<col>_<row>.<time>.glb only what another time changes in that tile
 backdrop.glb, sky.glb        once for the world, with their times beside them
-pieces.glb                   the loose pieces fences and closed roads throw
+pieces.glb                   the loose pieces fences, closed roads and what smashes throw
 ```
 
 - Every tile is cut from the one built area along the grid's lines. Land,
@@ -10309,6 +10350,7 @@ effect:
   `tears_fountain` and `boost_arrow`, a little arrow of fire (Cars:
   Feelings and moves);
 - debris: `debris_glass`, `debris_plastic`, `debris_metal`,
+  `debris_wood` (raw splinters and chips; no tint needed),
   `debris_sparks`;
 - the wreck: `wreck_flash`, `wreck_fireball`, `wreck_shockwave`,
   `wreck_dust`, `wreck_debris`, `wreck_smoke_column`.
@@ -10457,7 +10499,7 @@ their drawing (pixels square):
   `blast_large`;
 - 224: `junk_sparks_heavy`, `spray_gravel`, `sky_strike`, `wreck_fireball`;
 - 272: `debris_metal`, `wreck_debris`;
-- 288: `debris_plastic`.
+- 288: `debris_plastic`, `debris_wood`.
 
 `effect` holds `frames`, `fps`, `loop`, `blend`, `billboardMetres`,
 `pivot`, `pixelScale`, `dither`, `seed`, optional `room` (below), `tint`,
