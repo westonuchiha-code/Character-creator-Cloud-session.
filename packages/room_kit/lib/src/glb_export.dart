@@ -18,6 +18,7 @@ import 'package:item_kit/item_kit.dart'
 import 'build.dart';
 import 'catalogue.dart';
 import 'design.dart';
+import 'heights.dart';
 import 'road_stunts.dart';
 import 'room_items.dart';
 import 'skater_art.dart';
@@ -983,6 +984,13 @@ Uint8List exportRoomModelGlb(
               if (d.decks.isNotEmpty) {'level': 1, 'decks': d.decks.length},
             ],
             'decks': [for (final k in d.decks) deckInfo(d, k)],
+            // (Pits, and where a room with heights is solid and walked:
+            // heights.dart.)
+            if (hasHeights(d)) ...{
+              'pits': [for (final p in d.pits) pitInfo(d, p)],
+              'walk': roomWalkSurfaces(d),
+              'solids': roomSolids(d),
+            },
             // (Outdoor ground, version 4: the patches (the last on top: a
             // cell's height is its patch's plane, else 0) and the paths.)
             if (d.areas.isNotEmpty)

@@ -202,7 +202,28 @@ Vector3 _roughOffset(RoomDesign d, double x, double y, double z) {
   // the ceiling's edge meet there, so nothing sticks out as a flat
   // shelf over the room.)
   final top = ((d.height - y) / 0.5).clamp(0.0, 1.0);
-  return Vector3(nx / l * a + tx * along, 0, nz / l * a + tz * along) * top;
+  return Vector3(nx / l * a + tx * along, 0, nz / l * a + tz * along) *
+      (top * _pitFade(d, x, y, z));
+}
+
+/// How much of a rough wall's bulge is left at ([x], [y], [z]) by the
+/// pits: none at the foot over a pit against the wall (nothing to hide
+/// the bulge's underside there), all of it 0.8 m up or 0.6 m off.
+double _pitFade(RoomDesign d, double x, double y, double z) {
+  if (d.pits.isEmpty || y >= 0.8) return 1;
+  const c = RoomDesign.cell;
+  double ease(double t) => t * t * (3 - 2 * t);
+  final up = ease((y / 0.8).clamp(0.0, 1.0));
+  var fade = 1.0;
+  for (final p in d.pits) {
+    final x0 = p.x * c - d.widthM / 2, z0 = p.z * c - d.depthM / 2;
+    final x1 = x0 + p.width * c, z1 = z0 + p.depth * c;
+    final dx = x < x0 ? x0 - x : (x > x1 ? x - x1 : 0.0);
+    final dz = z < z0 ? z0 - z : (z > z1 ? z - z1 : 0.0);
+    final off = ease((math.sqrt(dx * dx + dz * dz) / 0.6).clamp(0.0, 1.0));
+    fade = math.min(fade, off + (1 - off) * up);
+  }
+  return fade;
 }
 
 /// [m] (a run of wall's inside, or its edges: wall space of frame [f])

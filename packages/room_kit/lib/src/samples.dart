@@ -8,6 +8,7 @@ import 'battle_places.dart';
 import 'beach_snow_samples.dart';
 import 'design.dart';
 import 'forest_sample.dart';
+import 'heights_sample.dart';
 import 'industrial_sample.dart';
 import 'junkyard_sample.dart';
 import 'outdoor_sample.dart';
@@ -28,6 +29,7 @@ export 'battle_places.dart'
         greatHallBattle,
         townStreetBattle;
 export 'forest_sample.dart' show forestSample;
+export 'heights_sample.dart' show sunkenHallSample;
 export 'industrial_sample.dart' show industrialSample;
 export 'junkyard_sample.dart'
     show junkyardSample, junkyardSampleMissed, junkyardWreckSpots;
@@ -796,6 +798,7 @@ List<RoomDesign> get roomSamples => [
   ...battlePlaces,
   ...showcaseRooms,
   ...jrpgRooms,
+  sunkenHallSample,
 ];
 
 /// What a new room starts as.

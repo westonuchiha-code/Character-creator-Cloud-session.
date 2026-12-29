@@ -6117,7 +6117,7 @@ Room Creator's Load screen). `packages/room_kit/samples/` has ten
 | `name` | the room's name |
 | `width`, `depth` | the grid's size in cells (indoors 6-80: up to 40 m; outdoors 6-200: up to 100 m) |
 | `cell` | metres a cell (0.5) |
-| `height` | wall height in metres (2.2-8.0) |
+| `height` | wall height in metres (2.2-30.0) |
 | `floor`, `walls`, `ceiling` | finish ids (room_kit's `roomFinishes`; outdoors `walls` is the fence's look) |
 | `plan` | only when the floor is not the whole grid: one string a row of cells, back row first, `#` floor and `.` not (an L, a T, a courtyard). The floor is one piece; no two floor cells meet at a corner only |
 | `outdoor`, `fence`, `sky` | only outdoors: `outdoor: true`, the fence's height in metres (0: none, else 0.6-2.0), the sky's colour (`#RRGGBB`). No ceiling; doors in the fence are gateways (gaps), no windows |
@@ -6126,7 +6126,8 @@ Room Creator's Load screen). `packages/room_kit/samples/` has ten
 | `objects` | `id`, `type` (room_kit's `roomObjects`), `x`, `z` (the footprint's first cell, after turning), `turn` (quarter turns anticlockwise from above; 0 faces +z), `on` (the id of what it stands on, or null for the floor), `tags`, `state` (its state's value, one of its type's states; left out when it has none), `flags` (the true/false flags it is drawn by: `on`, `open`, `alt`), `links`, `contents`, `text` (each left out when empty), `level: 1` when it stands on a deck, `colourway` (the id of one of its type's colourways, room_kit's `colourwaysOf`; left out for the type's own look, so older files read as they were), `item` (an Item Creator item: its whole item design JSON, kind `item`, any family; then `type` is `item-<w>x<d>-<cm>`, its footprint in cells and its height in centimetres, worked out from the built item; left out for the catalogue's objects), `car` (a Car Creator car standing as scenery: its whole car design JSON, kind `car`, its `damage` in it; then `type` is `car-<w>x<d>-<cm>`, the cells it is across and long and its height in centimetres, worked out from the built car; see Cars standing in a room) |
 | `streets` | only outdoors, when there are some (at most 12): see Streets |
 | `landforms` | only outdoors with a terrain, when there are some (at most 16): see Levels and ramps |
-| `decks` | only when there are some (at most 4): `id`, `x`, `z`, `width`, `depth` (cells), `height` (its top, metres: 1.0-4.0 in steps of 0.2; indoors 2 m stays clear under the ceiling), `stairs`: each `id`, `kind` (`stairs`/`ramp`), `side` (the deck's edge it leaves from), `at` (cells along that edge, counted like an opening's), `width` (1-8 cells). Stairs and ramps run out from the edge, away from the deck, down to the floor; `solid: true` (left out otherwise): a solid ledge, filled down to the floor (its sides in the walls' finish, its parapet a darker lip of it, its steps in the floor's colour), no columns, nothing under it; on a solid ledge only, `finish` (its sides and lip in this wall finish instead of the walls') and `lip` (its parapet's height, 0-1 m in 0.05 steps; 0: none; left out: the full 1 m) |
+| `decks` | only when there are some (at most 24): `id`, `x`, `z`, `width`, `depth` (cells), `height` (its top, metres: 1.0-24.0 in steps of 0.2; indoors 2 m stays clear under the ceiling), `stairs`: each `id`, `kind` (`stairs`/`ramp`), `side` (the deck's edge it leaves from), `at` (cells along that edge, counted like an opening's), `width` (1-8 cells). Stairs and ramps run out from the edge, away from the deck, down to the floor, or onto a lower deck: then `base` is that deck's height (left out for the floor); `solid: true` (left out otherwise): a solid ledge, filled down to the floor (its sides in the walls' finish, its parapet a darker lip of it, its steps in the floor's colour), no columns, nothing under it; on a solid ledge only, `finish` (its sides and lip in this wall finish instead of the walls') and `lip` (its parapet's height, 0-1 m in 0.05 steps; 0: none; left out: the full 1 m) |
+| `pits` | only indoors, when there are some (at most 24): holes in the floor, each `id`, `x`, `z`, `width`, `depth` (cells), `deep` (metres down to its floor, 0.5-20 in steps of 0.1), `bottomless` (`true`; left out otherwise), `walls`, `floor` (finish ids; left out: the room's own), `edge` (`border`, `kerb`, `none`), `edgeColour`, `liquid` (`water`, `sewage`; left out: dry), `level` (its surface, metres under the room's floor), `colour` (`#RRGGBB`), `stairs` (as a deck's: `side` is the pit's edge they go down from, running into the pit). Pits that touch open into each other. See Pits and heights |
 | `rough` | `true` only for rough rock walls (indoors: a cave): the walls' insides bulge into the room in flat-lit facets (up to 0.7 m, leaning in towards the top), the ceiling hangs down in lumps (2 m and the decks' headroom kept), a solid deck's sides bulge out (up to 0.3 m) and its parapet is uneven stones; doors, windows and placed things keep a true edge round them. The `.glb` carries the shapes; a game walking the room keeps people clear of the rock (room_kit's `roomClearanceOk`) |
 | `vaulted` | `true` only for an arched ceiling (indoors, not rough or crumbled): a barrel arch along the room's longer side, from where it springs off the long walls (as low as 2.3 m, the decks' headroom and the long walls' openings allow) to the room's `height` in the middle; the `.glb` extras' `vault` gives `along` (`x` or `z`), `rise` and `springs` (metres; room_kit's `vaultRise`) |
 | `crumbled` | `true` only for a ruin open to the sky (indoors): no ceiling (none in the `.glb`), the walls' tops broken down in 0.25 m courses a half metre at a time (up to 1.4 m, 2.2 m always left), whole at the corners, round every door and window and behind placed things |
@@ -7680,7 +7681,8 @@ with a controller.
 | Units / up | metres, +Y up; the room's front is +Z |
 | Floor | y = 0, the room centred on x = z = 0 |
 | Walls | whole, one node a run (`wall_back` ... when a side has one run, as in a rectangle; `wall_<side>_<line>_<from>` when it has more), `extras`: `wall` (its side), `inward` (a game cuts away the walls whose `inward` faces away from its camera), `line`, `cells` (from, to along it), `from`, `to` (its inside face's ends, [x, z] metres), `height`, `fence: true` outdoors; each with its cut-away stub (`stub_...`, `stub: true`) |
-| Decks | `deck_<id>` (its `_top` in the floor material, `_slab` (a solid ledge: `_rock`, its sides down to the floor and its lip in the `walls` material, or `ledge:<finish>` when it has a `finish` of its own: that picture is in the file under the same name), `_build`: columns, parapet, stairs and ramps), `extras`: `deck`, `level` (1), `cells` (x, z, width, depth), `height`, `top` (two corners [x, y, z]), `slab`, `solid` (a solid ledge only), `parapet` (its height: a solid ledge's `lip`), `columns` (cells), `stairs` (each `id`, `kind`, `side`, `cells` (floor cells it covers), `width`, `length`, `height`, `steps`, `stepRise`, `stepRun` (stairs) or `slope` (ramp), `down` (the way down, [x, y, z]), `bottom` and `top` (where its middle meets the floor and the deck: walk between them)) |
+| Decks | `deck_<id>` (its `_top` in the floor material, `_slab` (a solid ledge: `_rock`, its sides down to the floor and its lip in the `walls` material, or `ledge:<finish>` when it has a `finish` of its own: that picture is in the file under the same name), `_build`: columns, parapet, stairs and ramps), `extras`: `deck`, `level` (1), `cells` (x, z, width, depth), `height`, `top` (two corners [x, y, z]), `slab`, `solid` (a solid ledge only), `parapet` (its height: a solid ledge's `lip`), `columns` (cells), `stairs` (each `id`, `kind`, `side`, `cells` (floor cells it covers), `width`, `length`, `height`, `steps`, `stepRise`, `stepRun` (stairs) or `slope` (ramp), `down` (the way down, [x, y, z]), `bottom` and `top` (where its middle meets the floor and the deck: walk between them); one that comes down on a lower deck also `base` (that deck's height) and `onto` (its id)) |
+| Pits | `pit_<id>`: `_edge` (the border or kerb), `_sides`, `_floor`, `_build` (stairs), `_liquid` (the surface, seen from above and below); `extras` as in the file's `pits`: see Pits and heights |
 | Objects | one node each (`obj_<id>`) placed and turned, `extras`: `object` (type), `id`, `label`, `cell`, `footprint`, `turn`, `standsOn`, `tags`, `logic` (each tag in full, object space: a light's `glow` point, `colour`, `range`; a seat's `spots` with `at` and `facing`; a surface's `top`; a container's moving `part`; a trigger's `kind` and `when: use`; a readable's `kind`; what breaks: `breaks` `{kind, speed, blast}`, see Track kit), `state` (its value), `states` (the values it can take), `flags`, `links` (each `{target, action, node}`: `node` is the target's node name, `obj_<id>` or `door_<id>`), `contents` (on everything that holds things, `[]` when empty), `text` |
 | Items | an Item Creator item in the room: `obj_<id>` as above, `extras`: `object: 'item'`, `id`, `label` (the item's name), `family`, `cell`, `footprint`, `turn`, `standsOn`, `tags` (`[]`), `item` (its whole design: the Item Creator loads it back), `game` (what a game needs of it, as in the item's own `.item.json`: a chest's `lid` node, pivot, axis and angles, its `lock`, `loot` spot and room, `points`...; points in the item's own space) and `itemOrigin` ([x, y, z]: where the item's own origin sits in this node, so `game` points + `itemOrigin` = node space); its pieces (a chest's lid turned as its state shows) are child nodes named as in the item's own .glb, standing on the object's feet, the middle of their box over the node, facing +Z before its `turn`; materials `item.<how>:<id>` (`how`: `solid`, `body`, `liquid`, `smoke`, `gem`; see-through ones blended as in the item's .glb, frosted plastic at 0.7, with the same `extras.clear`: `tint`, `cover`, `edge`, `shine`, and `glow` when it glows) on one picture `item:<id>` (256 px × the look's scale, its light already in `COLOR_0`) |
 | Shared lists | meshes that are copies of each other (every tyre of a stack) point at the same `accessors`: a list equal byte for byte is in the file once. Each mesh and node is still its own; a game that changes a mesh's vertices or colours in place copies that list first (`packages/room_kit/test/shared_lists_test.dart`) |
@@ -7782,6 +7784,54 @@ room JSON: it can be rebuilt from the .glb).
 Beside it: `<name>.skid_<set>.png` for each set of skid marks its grounds
 take (see Skid marks), and `<name>.car_<object id>.glb` for each car
 standing in it (see Cars standing in a room).
+
+### Pits and heights
+
+An indoor room with a pit, a flight from deck to deck, more than 4 decks,
+a deck over 4 m or a ceiling over 8 m has three more lists in its file
+extras: `pits`, `walk` and `solids` (all three, `pits` maybe empty). Any
+other room's file is as it was. All in metres in the room's space, y = 0
+its floor. The ready-made one is the **Sunken hall**
+(`packages/room_kit/samples/sunken_hall.room.json`).
+
+`pits`, each:
+
+| Key | Value |
+|-----|-------|
+| `pit` | its id; its node is `pit_<id>` |
+| `kind` | what someone who goes over the edge meets: `fall` (bottomless), `water` (a liquid: see `liquid`) or `floor` (they land) |
+| `area`, `cells` | [x0, z0, x1, z1] in metres; [x, z, width, depth] in cells |
+| `depth` | metres down to its floor (a bottomless one: how far down it is drawn, black by there) |
+| `floorY` | its floor's height (below 0), or instead `bottomless: true`: no floor at all, so a game ends the fall where it likes |
+| `edge` | `style` (`border`, `kerb`, `none`), `width`, `height` (a kerb's), `loop` (the rim's four corners [x, y, z]), `opensInto` (ids of pits beside it with no wall between) |
+| `liquid` | only when it holds one: `kind` (`water`, `sewage`), `colour`, `surfaceY`, `depth` (surface to floor), `swim` (1.2 m or deeper), `node` (the surface's node, to move or animate) |
+| `stairs` | flights down into it, as a deck's |
+
+`walk`: everything to stand on. `surface` `floor`, `deck` or `pit`: `box`
+[x0, z0, x1, z1] at height `y` (a pit's with `water`, its surface's
+height). `stairs` or `ramp`: `box`, `from` (the middle of its foot), `to`
+(the middle of its top), `down`, `width`, and a stair's `steps`,
+`stepRise`, `stepRun`. `of` is the deck's or pit's node. A bottomless pit
+has none.
+
+`solids`: what is solid of the room itself, as boxes `min` and `max`
+[x, y, z]; `of` says what it is: `ground` (the floor and the earth under
+it: its sides are the pits' sides), `pit_<id>` (its floor), `kerb_<id>`,
+the walls' node names (doorways left open: a door has its own node),
+`window_<id>`, `ceiling` (an arch in narrow strips), `deck_<id>` (its
+railings with `part: parapet`). A flight has `shape: wedge`: its box cut
+by the slope from its top edge down along `down`, so a character runs up
+it smoothly. The things in the room are not in the list: each has its node
+and `footprint`. What is solid is what is drawn (steps stand up to a
+step's height over their slope, an arch's strips start up to 0.2 m behind
+it), checked by rays through the exported file in
+`packages/room_kit/test/pits_test.dart`. Three things to know:
+
+- A **rough** room's rock stands out from these boxes, up to 0.7 m: use
+  the drawn walls, or both.
+- Decks do not stand over one another: one deck over any one spot.
+- A pit is darker the further down it goes, baked into `COLOR_0` like the
+  rest of the light; a bottomless one goes to black.
 
 ### A room's look (`style`): normal or realistic
 

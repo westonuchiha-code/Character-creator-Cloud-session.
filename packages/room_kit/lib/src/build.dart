@@ -71,6 +71,7 @@ part 'wet_shine_build.dart';
 part 'landform_build.dart';
 part 'lining_build.dart';
 part 'openings.dart';
+part 'pit_build.dart';
 part 'puddle_build.dart';
 part 'realistic_build.dart';
 part 'rough_build.dart';
@@ -414,7 +415,13 @@ RoomModel _builtModel(
   final onGround =
       d.outdoor &&
       (d.streets.isNotEmpty || d.buildings.isNotEmpty || d.tracks.isNotEmpty);
-  if (d.areas.isEmpty && d.paths.isEmpty && d.terrain == null && !onGround) {
+  if (d.pits.isNotEmpty && !d.outdoor) {
+    // (With holes in it, and the pits under them: pit_build.dart.)
+    root.children.addAll(_pitFloor(d, floor, walls, g, groundTextures));
+  } else if (d.areas.isEmpty &&
+      d.paths.isEmpty &&
+      d.terrain == null &&
+      !onGround) {
     final fb = MeshBuilder();
     for (final (x0, z0, x1, z1) in rects) {
       _face(
@@ -863,6 +870,20 @@ RoomPart _deck(RoomDesign d, RoomDeck k, RoomFinish floor) {
     };
   }
 
+  // (Where a like deck at the same height lies against it the two are
+  // one: no parapet between them, and no side where the other's body is
+  // as deep.)
+  RoomDeck? beside(RoomWall side, int a) {
+    final l = k.edgeLine(side);
+    final o = switch (side) {
+      RoomWall.back => d.deckAt(a, l - 1),
+      RoomWall.front => d.deckAt(a, l),
+      RoomWall.left => d.deckAt(l - 1, a),
+      RoomWall.right => d.deckAt(l, a),
+    };
+    return o != null && (o.height - h).abs() < 1e-6 ? o : null;
+  }
+
   // The slab's underside and its sides where they show. (A solid
   // ledge: no underside; its sides go down to the floor in the walls'
   // finish.)
@@ -904,10 +925,11 @@ RoomPart _deck(RoomDesign d, RoomDeck k, RoomFinish floor) {
 
   for (final side in RoomWall.values) {
     final l = k.edgeLine(side) * c;
-    for (final (a, b) in spans(
-      side,
-      (a) => beyond(side, a) && !stairSpan[side]!.contains(a),
-    )) {
+    for (final (a, b) in spans(side, (a) {
+      if (!beyond(side, a) || stairSpan[side]!.contains(a)) return false;
+      final o = beside(side, a);
+      return o == null || (k.solid && !o.solid);
+    })) {
       final ua = a * c - (side.alongX ? hw : hd);
       final ub = b * c - (side.alongX ? hw : hd);
       final n = ((ub - ua) / (rough ? 0.5 : g)).ceil();
@@ -959,7 +981,7 @@ RoomPart _deck(RoomDesign d, RoomDeck k, RoomFinish floor) {
   // Columns, parapets and stairs: blocks, carved where they meet the
   // slab (which hides what goes into it but is not drawn with them).
   final kit = ShapeKit();
-  const pc = 0.3;
+  const pc = deckColumn;
   for (final (cx, cz) in deckColumnCells(d, k)) {
     final (mx, mz) = d.cellCentre(cx, cz);
     kit.box(pc, y0, pc, deckShellColour, mx, y0 / 2, mz);
@@ -970,10 +992,7 @@ RoomPart _deck(RoomDesign d, RoomDeck k, RoomFinish floor) {
   final rail = k.solid ? shade(sides.colour, 0.82) : deckRailColour;
   for (final side in RoomWall.values) {
     final l = k.edgeLine(side) * c;
-    for (final (a, b) in spans(
-      side,
-      (a) => beyond(side, a) && !stairSpan[side]!.contains(a),
-    )) {
+    for (final (a, b) in spans(side, (a) => parapetAt(d, k, side, a))) {
       final ua = a * c - (side.alongX ? hw : hd);
       final ub = b * c - (side.alongX ? hw : hd);
       // (Rough rock: the lip in uneven stones, rough_build.dart.)
@@ -989,8 +1008,7 @@ RoomPart _deck(RoomDesign d, RoomDeck k, RoomFinish floor) {
         bool lipAt(RoomWall across, int cell) =>
             k.edgeSpan(across).$1 <= cell &&
             cell < k.edgeSpan(across).$2 &&
-            beyond(across, cell) &&
-            !stairSpan[across]!.contains(cell);
+            parapetAt(d, k, across, cell);
         final lo = side.alongX
             ? false
             : a == a0 &&
@@ -1070,6 +1088,31 @@ RoomPart _deck(RoomDesign d, RoomDeck k, RoomFinish floor) {
   return RoomPart('deck_${k.id}', children: children, extras: deckInfo(d, k));
 }
 
+/// How wide a deck's columns are (metres).
+const deckColumn = 0.3;
+
+/// Whether deck [k]'s edge on [side] has its parapet at cell [a] along
+/// it: floor beyond it, no stairs of its own there, none coming down on
+/// it there from a higher deck, and no like deck at the same height
+/// against it.
+bool parapetAt(RoomDesign d, RoomDeck k, RoomWall side, int a) {
+  final l = k.edgeLine(side);
+  final ((ox, oz), (ix, iz)) = switch (side) {
+    RoomWall.back => ((a, l - 1), (a, l)),
+    RoomWall.front => ((a, l), (a, l - 1)),
+    RoomWall.left => ((l - 1, a), (l, a)),
+    RoomWall.right => ((l, a), (l - 1, a)),
+  };
+  if (!d.isFloor(ox, oz)) return false;
+  if (k.stairs.any((s) => s.side == side && a >= s.at && a < s.at + s.width)) {
+    return false;
+  }
+  final o = d.deckAt(ox, oz);
+  if (o == null) return true;
+  if ((o.height - k.height).abs() < 1e-6) return false;
+  return !o.stairs.any((s) => s.base > 0 && s.cells(o).contains((ix, iz)));
+}
+
 /// What a game needs to walk deck [k]: its id, level, cells (x, z,
 /// width, depth), height, its top's corners (room space), the slab's
 /// thickness, the parapet's height, the columns' cells, and each flight
@@ -1130,7 +1173,8 @@ List<List<List<double>>> floorOutline(RoomDesign d) {
   return loops;
 }
 
-/// Stairs or a ramp [s] from deck [k] down to the floor: blocks in [kit]
+/// Stairs or a ramp [s] from deck [k] down to the floor (or to the lower
+/// deck its foot is on, [RoomStair.base]): blocks in [kit]
 /// (room space; null: none), and what a game needs to walk it: its id,
 /// kind, the edge it leaves from, its floor cells, width, length and
 /// height (metres), its steps (count, rise, run) or a ramp's slope, the
@@ -1143,7 +1187,8 @@ Map<String, Object?> _stairs(
   ShapeKit? kit,
 ) {
   const c = RoomDesign.cell;
-  final hw = d.widthM / 2, hd = d.depthM / 2, h = k.height;
+  final hw = d.widthM / 2, hd = d.depthM / 2, h = s.riseOf(k);
+  final foot = s.base;
   final n = s.steps(h), len = s.length(h) * c, w = s.width * c;
   final l = k.edgeLine(s.side) * c - (s.side.alongX ? hd : hw);
   final mid = (s.at + s.width / 2) * c - (s.side.alongX ? hw : hd);
@@ -1155,9 +1200,10 @@ Map<String, Object?> _stairs(
     RoomWall.right => (1.0, 0.0),
   };
   // (A point [out] metres down the flight from the deck's edge.)
+  // ([y] metres over its foot.)
   Vector3 at(double out, double y) => s.side.alongX
-      ? Vector3(mid, y, l + oz * out)
-      : Vector3(l + ox * out, y, mid);
+      ? Vector3(mid, foot + y, l + oz * out)
+      : Vector3(l + ox * out, foot + y, mid);
   // (A solid ledge's steps are cut from it: the floor's colour.)
   final stone = k.solid
       ? roomFinish(d.floor, FinishUse.floor).colour
@@ -1268,6 +1314,10 @@ Map<String, Object?> _stairs(
       'stepRun': round4(s.run(h)),
     },
     if (s.ramp) 'slope': round4(h / len),
+    if (s.base > 0) ...{
+      'base': round4(s.base),
+      'onto': ?_deckUnder(d, k, s)?.id,
+    },
     // (Down the flight, along the floor.)
     'down': [ox, 0, oz],
     // (Where its middle meets the floor and the deck: a game walks
@@ -1275,6 +1325,13 @@ Map<String, Object?> _stairs(
     'bottom': pt(at(len, 0)),
     'top': pt(at(0, h)),
   };
+}
+
+/// The deck flight [s] from [k] comes down on (null: the floor).
+RoomDeck? _deckUnder(RoomDesign d, RoomDeck k, RoomStair s) {
+  if (s.base <= 0) return null;
+  final (x, z) = s.cells(k).first;
+  return d.deckAt(x, z);
 }
 
 /// Where each seat of the room is (room space) and which way a sitter

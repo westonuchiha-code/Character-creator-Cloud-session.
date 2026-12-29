@@ -269,7 +269,7 @@ double levelHeight(RoomDesign d, int level, int x, int z) =>
 
 /// The cells under deck [k] that its columns stand in: its corners and
 /// every [columnEvery] cells along an open edge (floor beyond it), each
-/// on such an edge, none on a stairs' landing.
+/// on such an edge, none on a stairs' landing nor in a pit it spans.
 List<(int, int)> deckColumnCells(RoomDesign d, RoomDeck k) {
   // (A solid ledge stands on its own: none.)
   if (k.solid) return const [];
@@ -282,7 +282,9 @@ List<(int, int)> deckColumnCells(RoomDesign d, RoomDeck k) {
   final landing = {for (final s in k.stairs) ...landingCells(k, s)};
   final out = <(int, int)>{};
   void at(int x, int z) {
-    if (open(x, z) && !landing.contains((x, z))) out.add((x, z));
+    if (open(x, z) && !landing.contains((x, z)) && d.isGround(x, z)) {
+      out.add((x, z));
+    }
   }
 
   for (var x = k.x; x <= x1; x++) {
@@ -306,8 +308,150 @@ const columnEvery = 6;
 /// The floor cells taken by stairs and ramps.
 Set<(int, int)> stairCells(RoomDesign d) => {
   for (final k in d.decks)
-    for (final s in k.stairs) ...s.cells(k),
+    for (final s in k.stairs)
+      if (s.base <= 0) ...s.cells(k),
 };
+
+/// The decks' cells taken by the stairs and ramps that come down on them
+/// from a higher deck ([RoomStair.base]).
+Set<(int, int)> deckStairCells(RoomDesign d) => {
+  for (final k in d.decks)
+    for (final s in k.stairs)
+      if (s.base > 0) ...s.cells(k),
+};
+
+/// The row of cells just past the foot of flight [s] from [k] (kept
+/// clear of pits and other flights: where someone steps off).
+Set<(int, int)> stairFoot(RoomDeck k, RoomStair s) {
+  final n = s.length(s.riseOf(k)), l = k.edgeLine(s.side);
+  return {
+    for (var a = s.at; a < s.at + s.width; a++)
+      switch (s.side) {
+        RoomWall.back => (a, l - 1 - n),
+        RoomWall.front => (a, l + n),
+        RoomWall.left => (l - 1 - n, a),
+        RoomWall.right => (l + n, a),
+      },
+  };
+}
+
+/// Why pit [p] cannot be in [d]'s floor where it is (null: it can);
+/// objects aside, which refuse to stand over it. A pit of the same id in
+/// [d] does not count against it.
+String? pitProblem(RoomDesign d, RoomPit p) {
+  if (d.outdoor) return 'Pits are for indoor rooms';
+  final cells = p.cells;
+  if (!cells.every((c) => d.isFloor(c.$1, c.$2))) return 'Off the floor';
+  if (doorCells(d).any(cells.contains)) return 'A door needs that space';
+  for (final k in d.decks) {
+    if (k.solid && cells.any((c) => k.covers(c.$1, c.$2))) {
+      return 'A solid ledge stands there';
+    }
+    for (final s in k.stairs) {
+      if (s.base > 0) continue;
+      if (s.cells(k).any(cells.contains) ||
+          stairFoot(k, s).any(cells.contains)) {
+        return 'Stairs stand there';
+      }
+    }
+  }
+  for (final o in d.pits) {
+    if (o.id == p.id) continue;
+    if (p.overlaps(o)) return 'Another pit is there';
+    if (p.spills(o)) return 'The liquid would run into the pit beside it';
+    if (o.stairs.any((s) => o.stairTop(s).any(cells.contains))) {
+      return 'The stairs beside it need that space';
+    }
+  }
+  return null;
+}
+
+/// Why flight [s] cannot go down into pit [p] of [d] (null: it can).
+String? pitStairProblem(RoomDesign d, RoomPit p, RoomStair s) {
+  if (p.bottomless) return 'A bottomless pit has no floor to go down to';
+  final (a0, a1) = p.edgeSpan(s.side);
+  if (s.width > a1 - a0 || s.at < a0 || s.at + s.width > a1) {
+    return 'Wider than the edge';
+  }
+  final run = s.length(p.deep);
+  if (run >= (s.side.alongX ? p.depth : p.width)) {
+    return 'The pit is too short for a flight that deep';
+  }
+  final solid = {
+    for (final k in d.decks) ...[
+      if (k.solid)
+        for (var i = k.x; i < k.x + k.width; i++)
+          for (var j = k.z; j < k.z + k.depth; j++) (i, j),
+    ],
+    ...stairCells(d),
+  };
+  for (final (x, z) in p.stairTop(s)) {
+    if (!d.isGround(x, z) || solid.contains((x, z))) {
+      return 'No floor at its top';
+    }
+  }
+  final cells = {...p.stairCells(s)};
+  for (final o in p.stairs) {
+    if (o.id != s.id && p.stairCells(o).any(cells.contains)) {
+      return 'Other stairs are there';
+    }
+  }
+  return null;
+}
+
+/// Pits made whole: inside the room, sizes and depths in range and in
+/// steps, known finishes, none where it cannot be ([pitProblem]), their
+/// flights where they fit.
+List<RoomPit> _pits(RoomDesign d, List<RoomPit> pits, Set<String> ids) {
+  double steps(double v, double lo, double hi, double by) =>
+      ((v.clamp(lo, hi) / by).round() * by * 1000).round() / 1000;
+  String? finish(String? id) =>
+      id != null &&
+          (roomFinish(id, FinishUse.walls).id == id ||
+              roomFinish(id, FinishUse.floor).id == id)
+      ? id
+      : null;
+  var out = d.copyWith(pits: const []);
+  final stairs = <String, List<RoomStair>>{};
+  for (final p in pits) {
+    if (out.pits.length >= RoomDesign.maxPits || !ids.add(p.id)) continue;
+    final w = p.width.clamp(1, d.width), dp = p.depth.clamp(1, d.depth);
+    final deep = steps(
+      p.deep,
+      RoomPit.minDeep,
+      RoomPit.maxDeep,
+      RoomPit.deepStep,
+    );
+    final r = p.copyWith(
+      x: p.x.clamp(0, d.width - w),
+      z: p.z.clamp(0, d.depth - dp),
+      width: w,
+      depth: dp,
+      deep: deep,
+      walls: () => finish(p.walls),
+      floor: () => finish(p.floor),
+      level: steps(p.level, RoomPit.minLevel, deep - 0.1, RoomPit.levelStep),
+      stairs: const [],
+    );
+    if (pitProblem(out, r) != null) continue;
+    stairs[r.id] = p.stairs;
+    out = out.copyWith(pits: [...out.pits, r]);
+  }
+  // (Their flights once every pit is known: a flight's top is floor.)
+  for (final p in out.pits) {
+    for (final s in stairs[p.id] ?? const <RoomStair>[]) {
+      final now = out.pit(p.id)!;
+      if (now.stairs.length >= RoomPit.maxStairs || !ids.add(s.id)) continue;
+      final (a0, a1) = p.edgeSpan(s.side);
+      final sw = s.width.clamp(RoomStair.minWidth, RoomStair.maxWidth);
+      if (sw > a1 - a0) continue;
+      final t = s.copyWith(width: sw, at: s.at.clamp(a0, a1 - sw), base: 0);
+      if (pitStairProblem(out, now, t) != null) continue;
+      out = out.withPit(now.copyWith(stairs: [...now.stairs, t]));
+    }
+  }
+  return out.pits;
+}
 
 /// The cells inside the room that each door needs clear: a cell deep in
 /// front of it, or as deep as it is wide when it swings in.
@@ -395,6 +539,16 @@ PlaceCheck checkPlace(
     }
     // (Its cursor stays on the floor; it hangs from the ceiling.)
     return const PlaceCheck.ok();
+  }
+  if (d.pits.isNotEmpty) {
+    if (cells.any((c) => d.pitAt(c.$1, c.$2) != null)) {
+      return const PlaceCheck.no('There is a pit there');
+    }
+    if (d.pits.any(
+      (p) => p.stairs.any((s) => p.stairTop(s).any(cells.contains)),
+    )) {
+      return const PlaceCheck.no('The stairs need that space');
+    }
   }
   if (stairCells(d).intersection(cells).isNotEmpty) {
     return const PlaceCheck.no('The stairs are there');
@@ -603,6 +757,9 @@ PlaceCheck _checkDeck(
     if (landingCells(k, s).intersection(cells).isNotEmpty) {
       return const PlaceCheck.no('The stairs need that space');
     }
+  }
+  if (deckStairCells(d).intersection(cells).isNotEmpty) {
+    return const PlaceCheck.no('The stairs are there');
   }
   return _crowned(
     d,
@@ -877,6 +1034,7 @@ RoomDesign repairRoom(RoomDesign d) {
     objects: const [],
     openings: const [],
     decks: const [],
+    pits: const [],
     areas: const [],
     paths: const [],
     // (A terrain is outdoors only, fitted to the area's size.)
@@ -942,6 +1100,12 @@ RoomDesign repairRoom(RoomDesign d) {
   }
   out = out.copyWith(openings: openings);
   out = out.copyWith(decks: _decks(out, d.decks, ids));
+  if (d.pits.isNotEmpty && !out.outdoor) {
+    out = out.copyWith(pits: _pits(out, d.pits, ids));
+    // (No marked spot in the air over a bottomless one.)
+    final clear = marksOffPits(out, out.marks);
+    if (!identical(clear, out.marks)) out = out.copyWith(marks: clear);
+  }
   final ordered = [
     for (final o in d.objects)
       if (o.on == null) o,
@@ -1133,6 +1297,8 @@ List<RoomDeck> _decks(RoomDesign d, List<RoomDeck> decks, Set<String> ids) {
     }
     final stairs = <RoomStair>[];
     for (final s in k.stairs) {
+      // (One down to a lower deck: when every deck is known, below.)
+      if (s.base > 0) continue;
       if (stairs.length >= RoomDeck.maxStairs || !ids.add(s.id)) continue;
       final sw = s.width.clamp(RoomStair.minWidth, RoomStair.maxWidth);
       final (a0, a1) = r.edgeSpan(s.side);
@@ -1153,7 +1319,83 @@ List<RoomDeck> _decks(RoomDesign d, List<RoomDeck> decks, Set<String> ids) {
     }
     out.add(r.copyWith(stairs: stairs));
   }
+  // The flights that come down on a lower deck: on whichever deck lies
+  // just outside their edge, all of the flight and the step off it on
+  // that deck, clear of its other flights and their landings. (The
+  // deck gone: down to the floor, if that is free.)
+  for (final k in decks) {
+    if (!k.stairs.any((s) => s.base > 0)) continue;
+    final i = out.indexWhere((o) => o.id == k.id);
+    if (i < 0) continue;
+    for (final s in k.stairs) {
+      final r = out[i];
+      if (s.base <= 0 || r.stairs.length >= RoomDeck.maxStairs) continue;
+      if (!ids.add(s.id)) continue;
+      final sw = s.width.clamp(RoomStair.minWidth, RoomStair.maxWidth);
+      final (a0, a1) = r.edgeSpan(s.side);
+      if (sw > a1 - a0) continue;
+      final t = deckFlight(
+        d.copyWith(decks: out),
+        r,
+        s.copyWith(width: sw, at: s.at.clamp(a0, a1 - sw)),
+      );
+      if (t == null || t.cells(r).any(doors.contains) && t.base <= 0) continue;
+      out[i] = r.copyWith(
+        stairs: [...r.stairs, t]
+          ..sort((a, b) {
+            int at(RoomStair x) => k.stairs.indexWhere((y) => y.id == x.id);
+            return at(a).compareTo(at(b));
+          }),
+      );
+    }
+  }
   return out;
+}
+
+/// Flight [s] from deck [k] of [d] with its foot on what lies just
+/// outside that edge: a lower deck's top, or the floor ([RoomStair.base]
+/// set to it); null: it does not fit there (all of it and the step off
+/// it must be on that one deck, or on free floor, clear of other
+/// flights and their landings).
+RoomStair? deckFlight(RoomDesign d, RoomDeck k, RoomStair s) {
+  final l = k.edgeLine(s.side);
+  final (ox, oz) = switch (s.side) {
+    RoomWall.back => (s.at, l - 1),
+    RoomWall.front => (s.at, l),
+    RoomWall.left => (l - 1, s.at),
+    RoomWall.right => (l, s.at),
+  };
+  final low = d.deckAt(ox, oz);
+  if (low != null && low.height > k.height - RoomDeck.heightStep + 1e-6) {
+    return null;
+  }
+  final t = s.copyWith(base: low?.height ?? 0);
+  final cells = t.cells(k), foot = stairFoot(k, t);
+  for (final (x, z) in cells) {
+    if (low == null
+        ? !d.isGround(x, z) || d.deckAt(x, z) != null
+        : !low.covers(x, z)) {
+      return null;
+    }
+  }
+  if (low != null && !foot.every((c) => low.covers(c.$1, c.$2))) return null;
+  final all = {...cells, if (low != null) ...foot};
+  for (final o in d.decks) {
+    for (final x in o.stairs) {
+      if (x.id == s.id) continue;
+      if (x.cells(o).any(cells.contains)) return null;
+      if (low != null &&
+          o.id == low.id &&
+          landingCells(o, x).any(all.contains)) {
+        return null;
+      }
+    }
+  }
+  if (low == null &&
+      d.pits.any((p) => p.stairs.any((x) => p.stairTop(x).any(all.contains)))) {
+    return null;
+  }
+  return t;
 }
 
 List<RoomLink> _links(RoomDesign d, PlacedObject o) {

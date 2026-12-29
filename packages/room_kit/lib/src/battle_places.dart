@@ -572,7 +572,7 @@ RoomDesign _greatHall() {
     name: 'The great hall',
     width: 80,
     depth: 68,
-    height: RoomDesign.maxHeight,
+    height: 8,
     floor: 'paving',
     walls: 'dgRuinCourses',
     ceiling: 'beams',

@@ -7,6 +7,7 @@ import 'package:room_kit/room_kit.dart';
 
 import '../rows.dart';
 import 'room_buildings.dart';
+import 'room_pits.dart';
 import 'room_controller.dart';
 import 'room_stage.dart';
 import 'room_surround.dart';
@@ -482,6 +483,7 @@ List<PageRow> _roomRows(RoomCtx ctx) {
     if (d.outdoor) ..._streetRows(ctx),
     if (d.outdoor) ..._trackRows(ctx),
     ..._deckRows(ctx),
+    ...pitRows(ctx),
     if (ctx.onInside case final on?)
       SwitchRow(
         'Inside view (the ceiling shows)',
@@ -2154,7 +2156,8 @@ List<PageRow> _deckRows(RoomCtx ctx) {
     NoteRow(
       d.decks.isEmpty
           ? 'A deck is a floor one level up (a mezzanine, a stage), with '
-                'stairs or a ramp down. Place puts things on it.'
+                'stairs or a ramp down to the floor, or to a lower deck '
+                'beside it. Place puts things on it.'
           : 'Place: Level (or Page Up, Page Down) puts the cursor on a deck.',
     ),
   ];
@@ -2285,7 +2288,8 @@ List<PageRow> _deckRows(RoomCtx ctx) {
       rows.addAll([
         HeadingRow(
           '${s.ramp ? 'Ramp' : 'Stairs'} · ${s.side.label.toLowerCase()} '
-          'edge · ${_metres(s.length(k.height) * RoomDesign.cell)} long',
+          'edge · ${_metres(s.length(s.riseOf(k)) * RoomDesign.cell)} long'
+          '${s.base > 0 ? ', down to a deck' : ''}',
         ),
         ChoiceRow('Side', [
           for (final w in RoomWall.values)
@@ -2294,12 +2298,11 @@ List<PageRow> _deckRows(RoomCtx ctx) {
               selected: s.side == w,
               pick: () {
                 final (b0, b1) = k.edgeSpan(w);
-                changeStair(
-                  s.copyWith(
-                    side: w,
-                    at: s.at.clamp(b0, (b1 - s.width).clamp(b0, b1)),
-                  ),
+                final t = s.copyWith(
+                  side: w,
+                  at: s.at.clamp(b0, (b1 - s.width).clamp(b0, b1)),
                 );
+                changeStair(deckFlight(d, k, t) ?? t);
               },
             ),
         ], id: 'stairSide:${s.id}'),
@@ -2312,7 +2315,10 @@ List<PageRow> _deckRows(RoomCtx ctx) {
             max: (a1 - s.width).toDouble(),
             steps: a1 - s.width - a0,
             format: (v) => _metres((v - a0) * RoomDesign.cell),
-            onChanged: (v) => changeStair(s.copyWith(at: v.round())),
+            onChanged: (v) {
+              final t = s.copyWith(at: v.round());
+              changeStair(deckFlight(d, k, t) ?? t);
+            },
           ),
         NumberRow(
           'Width',
