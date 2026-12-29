@@ -7363,6 +7363,10 @@ use the node's position and turn. Each one:
 - An object has at most 8, of at most 8 corners each, as it is placed (shut
   and not broken). A tree is its trunk and its crown, a lamp its pole and
   its arm overhead: a car passes under what is higher than it.
+- What goes about with someone on it (a moving platform, the dungeon's
+  `dwPlatform`, a swing's chains) has its solids on **its own moving
+  node** (`<id>_platform`), measured from that node, so they go where it
+  goes. Only what stands still (a frame, a base) is on `obj_<id>`.
 - None on what stops nothing: coverings, things under 6 cm high or on the
   ceiling, and the ramps, which are driven on (their `ramps` data and mesh).
 - Guardrails, track barriers and bridge parapets have their own lines
@@ -8601,7 +8605,7 @@ what a game needs is `extras.motion`:
 | `starts` | What sets it off: `clock` (by itself), `rider` (someone standing on it), `switch` (its state set to `on`) |
 | `on` | Whether it works as the room starts (also `extras.state`: `on` or `off`) |
 | `triggers` | The things linked to it: `[{node, action}]`, `action` as in `extras.logic.links` (`toggle`, `on`, `off`) |
-| `solid` | Its box, `min` and `max` from its node: what is stood on and bumped into. It turns with the node (`turn`). `round: true`: the upright cylinder inside that box |
+| `solid` | Its box, `min` and `max` from its node: what is stood on and bumped into. It turns with the node (`turn`). `round: true`: the upright cylinder inside that box. The node's own `extras.solids` is the same shape as every other solid is written (Solids) |
 | `carries` | `true`: whoever stands on it goes with it |
 | `warning` | What it shows before it goes: `look` (`flicker` or `shake`), `seconds`, and `by`, metres a shake goes each way |
 | `headroom` | The least room over its top along its way, metres (none: open sky, or 10 m and more). Someone taller will not fit |

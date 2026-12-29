@@ -2559,6 +2559,9 @@ RoomPart _object(
           // thing's object id and colourway, a claw, a puck.)
           ...?m?.info,
         },
+        // (What goes about with someone on it has its own: solids.dart.)
+        if (solidsMove(m))
+          'solids': [for (final s in _solidsOf(o, t, g)) s.toJson()],
       },
     );
   }
@@ -2615,6 +2618,16 @@ RoomPart _object(
         ],
     },
   );
+}
+
+/// The solids of [o]'s moving part [g], from its node: a platform's are
+/// its box (a grid's bars are one floor), like its `motion.solid`.
+List<Solid> _solidsOf(PlacedObject o, RoomObjectType t, String g) {
+  if (o.platform case final p? when g == 'platform') {
+    final (w, thick, d) = p.size;
+    return [platformSolid(w, thick, d, round: p.round)];
+  }
+  return movingSolids(t, g);
 }
 
 /// [m] with everything below [y] cut off.

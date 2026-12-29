@@ -390,6 +390,65 @@ void main() {
     }
   });
 
+  test('what it is solid by goes with it, and nothing stays behind', () {
+    Map<String, Map> extras(RoomDesign d) => {
+      for (final n in (json(exportRoomGlb(d))['nodes']! as List).cast<Map>())
+        if (n['extras'] case final Map e) '${n['name']}': e,
+    };
+    var frames = 0;
+    final hall = extras(
+      roomSamples.firstWhere((d) => d.name == 'Platform hall'),
+    );
+    final platforms = [
+      for (final n in hall.keys)
+        if (n.endsWith('_platform')) n,
+    ];
+    expect(platforms, hasLength(greaterThan(9)));
+    for (final n in platforms) {
+      final object = hall['obj_${n.replaceAll('_platform', '')}']!;
+      final box = (object['motion'] as Map)['solid'] as Map;
+      final own = ((hall[n]!['solids'] as List).single as Map);
+      expect(own['top'], 0, reason: n);
+      expect(own['bottom'], closeTo((box['min'] as List)[1] as num, 1e-3));
+      final xs = [for (final p in own['outline'] as List) (p as List)[0]];
+      expect(
+        xs.cast<num>().reduce((a, b) => a > b ? a : b),
+        closeTo((box['max'] as List)[0] as num, 1e-3),
+        reason: n,
+      );
+      // (What is left on the object is its frame, if it has one: outside
+      // the platform's own floor.)
+      final top = ((object['motion'] as Map)['rest'] as List)[1] as num;
+      for (final s in (object['solids'] as List? ?? []).cast<Map>()) {
+        frames++;
+        final z = [
+          for (final p in s['outline'] as List) ((p as List)[1] as num).abs(),
+        ].reduce((a, b) => a < b ? a : b);
+        expect(
+          z > ((box['max'] as List)[2] as num) - 0.1 ||
+              (s['bottom'] as num) > top + 1,
+          isTrue,
+          reason: '$n leaves $s',
+        );
+      }
+    }
+    expect(frames, greaterThan(0));
+    // The dungeon's own platform the same.
+    final d = placeObject(
+      const RoomDesign(name: 'x', width: 10, depth: 10),
+      'dwPlatform',
+      4,
+      4,
+      0,
+      id: 'p',
+    ).$1!;
+    final x = extras(d);
+    expect(x['p_platform']!['solids'], isNotEmpty);
+    for (final s in (x['obj_p']!['solids'] as List? ?? []).cast<Map>()) {
+      expect(s['top'], lessThan(0.15));
+    }
+  });
+
   test('a lever starts it, and the file says so', () {
     var n = put(hall, RoomPlatform.of(PlatformMade.boards, PlatformKind.drop));
     final (l, why) = placeObject(n, 'dwFloorLever', 4, 4, 0, id: 'lever');
