@@ -127,7 +127,9 @@ extension Ps2Tied on Ps2Model {
           (0.013 + (k.tiers.isEmpty ? 0.0 : k.ruffle * 1.7 + k.dip * 0.12)) *
               _size *
               rSmooth(0.01, 0.07, down) +
-          k.flare * math.max(0.0, down - k.hug * _size),
+          k.flare * math.max(0.0, down - k.hug * _size) +
+          // (A long one falls straight from what stands out over it.)
+          (k.long ? 0.022 * _size * rSmooth(0.03, 0.12, down) : 0),
     _ => 0,
   };
 
@@ -151,7 +153,10 @@ extension Ps2Tied on Ps2Model {
         final fold = math.sin(j * math.pi / 1.5 + math.sin(j * 2.1));
         out[j] = math.max(
           _reach(hull, zm, a) + _skirtOut(waist - y0),
-          out[j] - 0.12 * (last - y0),
+          // (A long skirt never comes in again further down.)
+          out[j] +
+              (_skirtWorn?.long ?? false ? _skirtWorn!.flare : -0.12) *
+                  (last - y0),
         );
         final edge = math.min(u, 1 - u);
         final r =

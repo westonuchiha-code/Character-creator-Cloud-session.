@@ -300,7 +300,14 @@ final Map<String, PlainBuilder> pickupBuilders = {
 /// What a game is told of a thing that can be picked up. How much it
 /// gives, whether it comes back, floats or turns is the game's own.
 class PickupFacts {
-  const PickupFacts(this.kind, this.size, {this.gives, this.lying = false});
+  const PickupFacts(
+    this.kind,
+    this.size, {
+    this.gives,
+    this.lying = false,
+    this.realistic = 'green',
+    this.anime = 'green',
+  });
 
   /// `health`, `armor`, `ammo` or `power`.
   final String kind;
@@ -315,6 +322,11 @@ class PickupFacts {
   /// It lies on its back on the ground: floating, it shows its face
   /// turned up about X by a quarter.
   final bool lying;
+
+  /// How well its look goes with each sort of character: `green` made for
+  /// them (or for both), `yellow` made for the other. A marker, never a
+  /// lock.
+  final String realistic, anime;
 
   /// The exported effect that suits it while it waits, by name.
   static const idle = 'interact_sparkle';
@@ -341,6 +353,7 @@ class PickupFacts {
       'kind': kind,
       'size': this.size,
       'gives': ?gives,
+      'bodies': {'realistic': realistic, 'anime': anime},
       'middle': [r(mid.x), r(mid.y), r(mid.z)],
       'footprint': [r(size.x), r(size.z)],
       'height': r(size.y),
@@ -354,16 +367,59 @@ class PickupFacts {
 }
 
 const Map<String, PickupFacts> pickupFacts = {
-  'healthCanister': PickupFacts('health', 'small'),
-  'healthCase': PickupFacts('health', 'large'),
-  'armorHelmet': PickupFacts('armor', 'small'),
-  'armorPlate': PickupFacts('armor', 'medium'),
-  'armorVest': PickupFacts('armor', 'large'),
-  'ammoBag': PickupFacts('ammo', 'medium'),
-  'powerRing': PickupFacts('power', 'medium', gives: 'damage'),
-  'powerSneaker': PickupFacts('power', 'medium', gives: 'speed'),
-  'powerShades': PickupFacts('power', 'medium', gives: 'unseen'),
-  'powerMedal': PickupFacts('power', 'medium', gives: 'shield', lying: true),
+  'healthCanister': PickupFacts('health', 'small', realistic: 'yellow'),
+  'healthCase': PickupFacts('health', 'large', realistic: 'yellow'),
+  'armorHelmet': PickupFacts('armor', 'small', realistic: 'yellow'),
+  'armorPlate': PickupFacts('armor', 'medium', realistic: 'yellow'),
+  'armorVest': PickupFacts('armor', 'large', realistic: 'yellow'),
+  'ammoBag': PickupFacts('ammo', 'medium', realistic: 'yellow'),
+  'powerRing': PickupFacts(
+    'power',
+    'medium',
+    gives: 'damage',
+    realistic: 'yellow',
+  ),
+  'powerSneaker': PickupFacts(
+    'power',
+    'medium',
+    gives: 'speed',
+    realistic: 'yellow',
+  ),
+  'powerShades': PickupFacts(
+    'power',
+    'medium',
+    gives: 'unseen',
+    realistic: 'yellow',
+  ),
+  'powerMedal': PickupFacts(
+    'power',
+    'medium',
+    gives: 'shield',
+    lying: true,
+    realistic: 'yellow',
+  ),
+  // Made for the realistic characters.
+  'medicBag': PickupFacts('health', 'large', anime: 'yellow'),
+  'plateCarrier': PickupFacts('armor', 'large', anime: 'yellow'),
+  'beltCan': PickupFacts('ammo', 'large', anime: 'yellow'),
+  'adrenalineKit': PickupFacts(
+    'power',
+    'medium',
+    gives: 'speed',
+    anime: 'yellow',
+  ),
+  'traumaPouch': PickupFacts('health', 'small', anime: 'yellow'),
+  'combatHelmet': PickupFacts('armor', 'small', anime: 'yellow'),
+  'ceramicPlate': PickupFacts('armor', 'medium', anime: 'yellow'),
+  'ammoCarton': PickupFacts('ammo', 'medium', anime: 'yellow'),
+  'apRounds': PickupFacts('power', 'medium', gives: 'damage', anime: 'yellow'),
+  'camoRoll': PickupFacts('power', 'medium', gives: 'unseen', anime: 'yellow'),
+  'ballisticShield': PickupFacts(
+    'power',
+    'medium',
+    gives: 'shield',
+    anime: 'yellow',
+  ),
   // Those of the other families.
   'pillBottle': PickupFacts('health', 'small'),
   'bandage': PickupFacts('health', 'small'),
