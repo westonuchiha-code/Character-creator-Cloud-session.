@@ -1,4 +1,4 @@
-// The spin into a wheelstand on the cars it is hardest for: low ones, high
+// The two spins into a wheelstand on the cars they are hardest for: low ones, high
 // ones, a tail that sticks out. While its nose is up the tail never touches
 // the road and the back tyres stay on it, and the move keeps to the room
 // EXPORTS.md says it needs.
@@ -10,9 +10,44 @@ import 'package:engine3d/engine3d.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  final act = carActs.firstWhere((a) => a.name == 'stunt_spin_wheelstand');
-  for (final b in carBodies) {
-    test('${b.id}: on any build', () {
+  test('the swing carries it up: it never slows before its nose lifts', () {
+    final act = carActs.firstWhere((a) => a.name == 'stunt_swing_wheelstand');
+    for (final b in carBodies) {
+      final stance = CarStance(
+        buildCarModel(
+          CarKit.repair(CarDesign(name: 'Stunt', parts: {'body': b.id})),
+        ),
+      );
+      (double, double) going(double t) {
+        final a = stance.poseOf(act, t - 0.02),
+            z = stance.poseOf(act, t + 0.02);
+        return (
+          math.sqrt(math.pow(z.x - a.x, 2) + math.pow(z.z - a.z, 2)) / 0.04,
+          (z.yaw - a.yaw) / 0.04,
+        );
+      }
+
+      final (_, spun) = going(1);
+      for (var t = 1.0; t < 2.6; t += 0.05) {
+        final (speed, turn) = going(t);
+        expect(speed, greaterThan(5), reason: '${b.id} at $t');
+        expect(turn, greaterThan(spun * 0.65), reason: '${b.id} at $t');
+      }
+      // (Up in the middle of the spin, before it is once round.)
+      final lifts = stance.poseOf(act, 1.6);
+      expect(lifts.stand, greaterThan(0.15));
+      expect(lifts.yaw, lessThan(2 * math.pi));
+    }
+  });
+
+  for (final (b, name) in [
+    for (final b in carBodies) ...[
+      (b, 'stunt_spin_wheelstand'),
+      (b, 'stunt_swing_wheelstand'),
+    ],
+  ]) {
+    test('${b.id}: $name on any build', () {
+      final act = carActs.firstWhere((a) => a.name == name);
       for (final parts in const [
         <String, String>{},
         {'ride': 'slammed', 'bumperR': 'diffuser', 'exhaust': 'takeyari'},
@@ -29,14 +64,14 @@ void main() {
         var left = 0.0, right = 0.0, along = 0.0, high = 0.0;
         for (var i = 0; i <= act.seconds * actRate; i++) {
           final t = i / actRate;
-          final s = stance.of(stance.poseOf(act, t));
+          final pose = stance.poseOf(act, t), s = stance.of(pose);
           final why = '${b.id} $parts at $t';
           final whole = Matrix4.compose(s.at, s.turn, Vector3.all(1));
           for (final (k, c) in stance.corners.indexed) {
             final up = whole.transformed3(s.corners[k].at).y - c.hub.y;
             if (c.front) {
               high = math.max(high, up);
-            } else if (t > 1.65 && t < 4) {
+            } else if (pose.stand > 0.1) {
               expect(up.abs(), lessThan(0.006), reason: '$why ${c.wheel}');
             }
           }
@@ -51,7 +86,7 @@ void main() {
               final at = body.transformed3(
                 p.position + Vector3(v[k], v[k + 1], v[k + 2]),
               );
-              if (t > 1.75 && t < 3.9 && at.y < 0.005) {
+              if (pose.stand > 0 && at.y < 0.005) {
                 fail('$why: ${p.name} at ${at.y}');
               }
               left = math.max(left, -at.z);

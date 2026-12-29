@@ -107,17 +107,19 @@ void main() {
       }
     }
     // A stunt drives round: the car stays in the picture all the way.
-    s = await stand(t, ctl, cam, 'stunt_spin_wheelstand');
-    var far = 0.0;
-    for (var i = 0; i < 50; i++) {
-      s.actor!.step(0.1);
-      final at = s.actor!.where, look = s.shownBy;
-      far = far > at.length ? far : at.length;
-      final v = ActView(look, 800, 600).at(at + Vector3(0, 0.7, 0));
-      expect(v.dx, inInclusiveRange(200, 600), reason: '${s.actor!.time}');
-      expect(v.dy, inInclusiveRange(150, 450), reason: '${s.actor!.time}');
+    for (final act in ['stunt_spin_wheelstand', 'stunt_swing_wheelstand']) {
+      s = await stand(t, ctl, cam, act);
+      var far = 0.0;
+      for (var i = 0; i < 50; i++) {
+        s.actor!.step(0.1);
+        final at = s.actor!.where, look = s.shownBy;
+        far = far > at.length ? far : at.length;
+        final v = ActView(look, 800, 600).at(at + Vector3(0, 0.7, 0));
+        expect(v.dx, inInclusiveRange(200, 600), reason: '${s.actor!.time}');
+        expect(v.dy, inInclusiveRange(150, 450), reason: '${s.actor!.time}');
+      }
+      expect(far, greaterThan(3));
     }
-    expect(far, greaterThan(3));
     // A changed car goes on with the act it was playing.
     s = await stand(t, ctl, cam, 'happy');
     ctl.set(ctl.design.withPart('body', 'keiVan'));

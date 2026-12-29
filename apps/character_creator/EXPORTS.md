@@ -4096,13 +4096,13 @@ height has none of these nodes.
 
 ### Cars: Feelings and moves
 
-A car saved on its own as a `.glb` can act: 132 clips, the same names on
+A car saved on its own as a `.glb` can act: 133 clips, the same names on
 all nine bodies (Save menu, **Feelings in .glb**; off, the file is the
 plain one described above). Every mood the characters have (`happy`,
 `laughter`, `sadness`, `rage`...), every status effect (`status_burning`,
 `status_blinded`, `status_healing`..., `poisoned`, `asleep`,
 `knocked_out`), `attack` and `hurt`, its moves in a turn-based battle
-and a driving stunt (both below). A body without a part an act uses
+and two driving stunts (all below). A body without a part an act uses
 (a bonnet, a back door) leaves that part of it out. A game pack's cars
 have them only when **Feelings and moves of each car packed** is ticked,
 with every effect and emote they play in `effects/`: a racing game that
@@ -4126,18 +4126,21 @@ A light hit is `hurt`, going down is `knocked_out`. Where a clip drives
 so a game that wants the car to stay where a clip left it moves the car's
 node there as the clip ends.
 
-**Stunts** (`group` `stunt`, 1 clip): `stunt_spin_wheelstand`, 5 seconds.
-The car slides round once to its left in a tight spin with its tail out
-(0.3 to 1.7 s), lifts its nose and goes round once more in a wider arc on its
-back wheels alone, front wheels hanging (1.7 to 3.95 s), then drops and
-settles where it began, facing the way it did. From where the car stands it
-needs 6 m clear to its left, 3.5 m to its right and 4.5 m ahead and behind
-(checked on every body, slammed to sky high). `act.move` carries it, pitched
-about the back wheels, which stay on the ground. How far it stands up is
-worked out for the car as built, with its own bumper, exhaust and tow hitch:
-at most about 30 degrees, and never so far that its tail touches the ground.
-Its tyre smoke is `smoke_puff` off `rearWheel` in `effects`, thicker as it
-goes, and its rubber is `tyreMarks`. It loops. A game picks when it plays.
+**Stunts** (`group` `stunt`, 2 clips of 5 seconds). `stunt_spin_wheelstand`:
+the car slides round once to its left in a tight spin with its tail out (0.3
+to 1.7 s), lifts its nose and goes round once more in a wider arc on its back
+wheels alone, front wheels hanging (1.7 to 3.95 s), then drops and settles
+where it began, facing the way it did. `stunt_swing_wheelstand`: the same spin
+thrown wider and never checked; its nose starts up in the middle of it (1.2
+s), carried by the speed of the spin, and it is down at 3.85 s. For both: from
+where the car stands it needs 6 m clear to its left, 3.5 m to its right and
+4.5 m ahead and behind (checked on every body, slammed to sky high).
+`act.move` carries it, pitched about the back wheels, which stay on the
+ground. How far it stands up is worked out for the car as built, with its own
+bumper, exhaust and tow hitch: at most about 30 degrees, and never so far that
+its tail touches the ground. Its tyre smoke is `smoke_puff` off `rearWheel` in
+`effects`, thicker as it goes, and its rubber is `tyreMarks`. It loops. A game
+picks when it plays.
 
 **The nodes.** The clips move these, all under the car's own node, which
 is left to the game to place and drive:
@@ -4185,7 +4188,7 @@ seconds):
 None of it has to be used: the clips stand on their own. When a car feels
 what, and what a status does, is the game's.
 
-The stunt on slammed, lifted and long-tailed builds is checked by
+The stunts on slammed, lifted and long-tailed builds is checked by
 `packages/car_kit/test/spin_wheelstand_test.dart`.
 
 Checked by `packages/car_kit/test/acts_export_test.dart` on every body:

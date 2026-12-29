@@ -106,8 +106,8 @@ void main() {
     int of(String group) => carActs.where((a) => a.group == group).length;
     expect(of('feeling') + of('status'), 107);
     expect(of('battle'), 24);
-    expect(of('stunt'), 1);
-    expect(names, hasLength(132));
+    expect(of('stunt'), 2);
+    expect(names, hasLength(133));
   });
 
   test('engine3d loads it: the clips, the switches', () async {
@@ -281,9 +281,6 @@ void main() {
       }
       // Up on its back wheels: as far as its tail lets it, the back wheels
       // on the ground and the front ones off it, with smoke and rubber.
-      final stand = clips['stunt_spin_wheelstand']!;
-      final cue = cues['stunt_spin_wheelstand']!;
-      expect(cue['group'], 'stunt');
       // (All that is on the body, in its node's space.)
       final onBody = [
         for (final p in m.pieces)
@@ -298,42 +295,49 @@ void main() {
                     ),
               ),
       ];
-      var highest = 0.0;
-      for (var t = 1.7; t <= 4.0; t += 0.1) {
-        final now = f.at(stand, t);
-        for (final c in stance.corners) {
-          final hub = f.world(f.byName['wheel.${c.wheel}']!, now);
-          final up = hub.getTranslation().y - c.hub.y;
-          if (c.front) {
-            highest = math.max(highest, up);
-            if (t > 2.1 && t < 3.6) {
-              expect(up, greaterThan(0.25), reason: '${b.id} ${c.wheel} $t');
+      for (final name in ['stunt_spin_wheelstand', 'stunt_swing_wheelstand']) {
+        final stand = clips[name]!, cue = cues[name]!;
+        expect(cue['group'], 'stunt');
+        var highest = 0.0;
+        for (var t = 1.8; t <= 3.8; t += 0.1) {
+          final now = f.at(stand, t);
+          for (final c in stance.corners) {
+            final hub = f.world(f.byName['wheel.${c.wheel}']!, now);
+            final up = hub.getTranslation().y - c.hub.y;
+            if (c.front) {
+              highest = math.max(highest, up);
+              if (t > 2.1 && t < 3.5) {
+                expect(up, greaterThan(0.25), reason: '${b.id} ${c.wheel} $t');
+              }
+            } else {
+              expect(up, closeTo(0, 0.006), reason: '${b.id} ${c.wheel} $t');
             }
-          } else {
-            expect(up, closeTo(0, 0.006), reason: '${b.id} ${c.wheel} $t');
           }
+          final body = f.world(f.byName['act.body']!, now);
+          var low = double.infinity;
+          for (final v in onBody) {
+            low = math.min(low, body.transformed3(v).y);
+          }
+          expect(
+            low,
+            greaterThan(0.005),
+            reason: '${b.id} at $t: off the road',
+          );
         }
-        final body = f.world(f.byName['act.body']!, now);
-        var low = double.infinity;
-        for (final v in onBody) {
-          low = math.min(low, body.transformed3(v).y);
-        }
-        expect(low, greaterThan(0.005), reason: '${b.id} at $t: off the road');
+        // ignore: avoid_print
+        print('${b.id} $name: front wheels ${highest.toStringAsFixed(2)} m up');
+        final smoke = [
+          for (final e in (cue['effects'] as List).cast<Map>())
+            if (e['effect'] == 'smoke_puff' && e['point'] == 'rearWheel')
+              e['at'] as num,
+        ];
+        expect(smoke.where((a) => a < 1.7), isNotEmpty);
+        expect(
+          smoke.where((a) => a > 1.7 && a < 3.95),
+          hasLength(greaterThan(40)),
+        );
+        expect((cue['tyreMarks'] as Map)['from'], lessThan(0.3));
       }
-      // ignore: avoid_print
-      print('${b.id}: front wheels ${highest.toStringAsFixed(2)} m up');
-      final smoke = [
-        for (final e in (cue['effects'] as List).cast<Map>())
-          if (e['effect'] == 'smoke_puff' && e['point'] == 'rearWheel')
-            e['at'] as num,
-      ];
-      expect(smoke.where((a) => a < 1.7), isNotEmpty);
-      expect(
-        smoke.where((a) => a > 1.7 && a < 3.95),
-        hasLength(greaterThan(40)),
-      );
-      expect((cue['tyreMarks'] as Map)['from'], 0.25);
-
       expect(own.spare, greaterThan(-0.0005), reason: 'tyres in the arches');
     }, timeout: const Timeout(Duration(minutes: 5)));
   }

@@ -1604,9 +1604,10 @@ Categories and pages:
   the page does too). A car saved as a .glb can act out 107 feelings and status
   effects (happy, angry, asleep, poisoned, healing...) and 24 moves for a
   turn-based battle (attacks, casting, items, winning...) with its own parts,
-  and one driving stunt, **Spin wheelstand**: round in a tight spin with its tail
-  out, then up on its back wheels and round in a wide arc, tyres smoking and
-  leaving their marks. Each car goes up until its tail (its bumper, its exhaust,
+  and two driving stunts. **Spin wheelstand**: round in a tight spin with its
+  tail out, then up on its back wheels and round in a wide arc. **Swing
+  wheelstand**: it slides wide and never slows, and the speed of the spin throws
+  its nose up in mid-swing. The tyres smoke and leave their marks. Each car goes up until its tail (its bumper, its exhaust,
   a tow hitch) is just off the road: about 28 degrees on the tall ones, about
   13 on the lowest; **raised** it goes higher. In all of them
   it hops and leans on its springs, winks its pop-up lamps, flaps its
