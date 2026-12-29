@@ -7,6 +7,7 @@ import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:character_kit/facet.dart' show glbJson, glbMeshBox;
+import 'package:engine3d/engine3d.dart' show Vector3;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:item_kit/item_kit.dart';
 import 'package:item_kit/src/plain_ammo.dart';
@@ -419,7 +420,16 @@ void main() {
           for (final n in json['nodes'] as List) (n as Map)['name'],
         };
         expect(nodes, containsAll(p['glowNodes'] as List), reason: why);
-        if (k.family == 'pickup') {
+        // (Which characters its look is made for: a marker, not a lock.)
+        final other = k.family == 'pickup' ? 'yellow' : 'green';
+        expect(p['bodies'], {
+          'realistic': k.family == 'pickup' && !k.realistic ? other : 'green',
+          'anime': k.realistic ? other : 'green',
+        }, reason: why);
+        if (k.realistic) {
+          // (Real things: nothing on them is lit.)
+          expect(p['glowNodes'], isEmpty, reason: why);
+        } else if (k.family == 'pickup') {
           expect(p['glowNodes'], ['glow'], reason: why);
           expect(
             (json['extras'] as Map)['glowColour'],
@@ -433,6 +443,60 @@ void main() {
     final e =
         glbJson(
               exportItemGlb(buildItemModel(_of(bag, bag.ways.first))),
+            )!['extras']
+            as Map;
+    expect(e['ammo'], 'any');
+    expect((e['fits'] as List).toSet(), {
+      for (final f in ammoFacts.values) ...f.fits,
+    });
+  });
+
+  test('the items made for the realistic characters say so in their files, '
+      'finely painted, blended and smoothly lit', () {
+    final real = [
+      for (final k in plainKinds)
+        if (k.realistic) k,
+    ];
+    expect({
+      for (final k in real) pickupFacts[k.id]?.kind,
+    }, containsAll(['health', 'armor', 'ammo', 'power']));
+    for (final k in plainKinds.where((k) => k.family == 'pickup')) {
+      for (final w in k.ways) {
+        // (In the PS1 look too: the file always says blended for these.)
+        final m = buildItemModel(_of(k, w));
+        final json = glbJson(exportItemGlb(m))!;
+        final extras = json['extras'] as Map;
+        expect(extras['style'], k.realistic ? 'realistic' : null);
+        for (final s in json['samplers'] as List) {
+          expect((s as Map)['magFilter'], k.realistic ? 9729 : 9728);
+        }
+        if (!k.realistic) continue;
+        expect(m.pageSize, 512, reason: k.id);
+        var tris = 0;
+        for (final p in m.pieces) {
+          tris += p.mesh.triangleCount;
+          final n = p.mesh.normals;
+          for (var i = 0; i < n.length; i += 3) {
+            final l = Vector3(n[i], n[i + 1], n[i + 2]).length;
+            expect(l, closeTo(1, 1e-3), reason: k.id);
+          }
+        }
+        expect(tris, lessThanOrEqualTo(1400), reason: k.id);
+      }
+      // (Each colourway is painted in its own colours, wear shows.)
+      if (!k.realistic) continue;
+      final pages = [
+        for (final w in k.ways) buildItemModel(_of(k, w)).page,
+        buildItemModel(_of(k, k.ways.first, 1)).page,
+      ];
+      for (var i = 1; i < pages.length; i++) {
+        expect(pages[i], isNot(pages.first), reason: '${k.id} $i');
+      }
+    }
+    final can = plainKind('beltCan')!;
+    final e =
+        glbJson(
+              exportItemGlb(buildItemModel(_of(can, can.ways.first))),
             )!['extras']
             as Map;
     expect(e['ammo'], 'any');
