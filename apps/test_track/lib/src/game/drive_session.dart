@@ -44,7 +44,9 @@ class DriveSession {
     car = sim.addCar(view.spec);
     camera = FollowCamera(place.ground);
     track = place.track;
-    if (track case final Track t) laps = LapTimer(t.length);
+    if (track case final Track t) {
+      laps = LapTimer(t.length, open: !t.closed);
+    }
     place.lightScene(scene);
     scene.root
       ..add(place.root)
@@ -203,6 +205,9 @@ class DriveSession {
     var bestD = double.infinity;
     final all = _nearTrack < 0;
     for (var k = all ? 0 : -8; k <= (all ? n - 1 : 8); k++) {
+      if (!all && !t.closed && (_nearTrack + k < 0 || _nearTrack + k >= n)) {
+        continue;
+      }
       final i = all ? k : (_nearTrack + k) % n;
       final p = line[i];
       final d = (p - o).length2;
@@ -217,6 +222,17 @@ class DriveSession {
       return;
     }
     _nearTrack = best;
+    if (!t.closed) {
+      // A run from start to finish: metres from the start line, less than 0
+      // before it, more than its length past the finish.
+      final a = line[math.max(0, best - 1)],
+          b = line[math.min(n - 1, best + 1)];
+      final along = (b - a).normalized(Vec3.unitZ);
+      final s = best * t.length / (n - 1) + (o - line[best]).dot(along);
+      laps!.update(s, dt);
+      trackDistance = s.clamp(0.0, t.length);
+      return;
+    }
     // How far past that point, along the line there.
     final a = line[(best - 1) % n], b = line[(best + 1) % n];
     final along = (b - a).normalized(Vec3.unitZ);
