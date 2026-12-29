@@ -424,7 +424,12 @@ class RoomTerrain {
   /// has what is left of 255). An area's past 100 m a side is packed
   /// (`packed: zlib`): the same numbers, `heights` by packed.dart's
   /// packHeights and `paint` by its packBytes.
-  Map<String, Object?> toJson() {
+  /// (A big one's is worked out once: it is saved after every edit.)
+  Map<String, Object?> toJson() =>
+      isBig(nx, nz) ? _json[this] ??= _toJson() : _toJson();
+  static final _json = Expando<Map<String, Object?>>('terrain json');
+
+  Map<String, Object?> _toJson() {
     final cm = Int16List(nx * nz);
     for (var p = 0; p < cm.length; p++) {
       cm[p] = (heights[p] * 100).round();

@@ -1,6 +1,6 @@
 # World files (a big outdoor world, cut into tiles)
 
-One outdoor design, from 100 m up to about 2 km a side, exported as a folder a
+One outdoor design, from 100 m up to 3072 m a side (32 tiles of 96 m), exported as a folder a
 game streams:
 
 ```
