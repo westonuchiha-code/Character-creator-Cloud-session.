@@ -25,6 +25,7 @@ class GameAssets {
     : _bundle = bundle ?? rootBundle,
       _worldSource = worldSource == null ? null : Future.value(worldSource);
   final AssetBundle _bundle;
+  final Future<WorldSource?>? _worldSource;
 
   Future<Uint8List> _bytes(String file) async =>
       Uint8List.sublistView(await _bundle.load('$exportsFolder/$file'));
@@ -91,43 +92,58 @@ class GameAssets {
   Future<CarView> car(AssetEntry e) async =>
       carFromBytes(e.id, await _bytes(e.file));
 
-  // ---- the big world (WORLD_FORMAT.md).
+  // ---- the tiled worlds (WORLD_FORMAT.md; the list is `tiledWorlds`
+  // in exports/world_source.dart).
 
-  /// The big world's id among the places to pick.
-  static const worldId = 'world';
+  final _worldSources = <String, Future<WorldSource?>>{};
 
-  Future<WorldSource?>? _worldSource;
+  /// Where tiled world [w]'s files are read from (null: they are not
+  /// in this build).
+  Future<WorldSource?> worldSource(TiledWorldEntry w) => _sourceOf(w);
 
-  /// The big world as a place to pick (null: its files are not in this
-  /// build).
-  Future<AssetEntry?> world() async {
-    final source = await (_worldSource ??= _findWorld());
-    if (source == null) return null;
-    return const AssetEntry(
-      AssetKind.area,
-      worldId,
-      'World (stand-in)',
-      worldMapFile,
+  Future<WorldSource?> _sourceOf(TiledWorldEntry w) =>
+      _worldSources[w.id] ??= _worldSource != null && w.id == tiledWorlds[0].id
+      ? _worldSource
+      : _findWorld(w);
+
+  /// The entry of the tiled world [id] (null: [id] is not one).
+  static TiledWorldEntry? tiledWorld(String id) =>
+      tiledWorlds.where((w) => w.id == id).firstOrNull;
+
+  /// The tiled worlds whose files are in this build, as places to pick.
+  Future<List<AssetEntry>> worlds() async => [
+    for (final w in tiledWorlds)
+      if (await _sourceOf(w) != null)
+        AssetEntry(AssetKind.area, w.id, w.name, w.mapFile),
+  ];
+
+  /// Opens the tiled world [id] (the first, when left out) for a drive
+  /// (the drive lets it go again: `DrivePlace.leave`). [gpu]: it is
+  /// drawn by a graphics card.
+  Future<WorldPlace> worldPlace({String? id, required bool gpu}) async {
+    final w = id == null ? tiledWorlds[0] : tiledWorld(id);
+    final source = w == null ? null : await _sourceOf(w);
+    if (w == null || source == null) {
+      throw const FormatException('The world is not in this build.');
+    }
+    return WorldPlace.open(
+      source,
+      w.mapFile,
+      gpu: gpu,
+      startX: w.startX,
+      startZ: w.startZ,
+      heading: w.heading,
     );
   }
 
-  /// Opens the big world for a drive (the drive lets it go again:
-  /// `DrivePlace.leave`). [gpu]: it is drawn by a graphics card.
-  Future<WorldPlace> worldPlace({required bool gpu}) async {
-    final source = await (_worldSource ??= _findWorld());
-    if (source == null) {
-      throw const FormatException('The world is not in this build.');
-    }
-    return WorldPlace.open(source, worldMapFile, gpu: gpu);
-  }
-
-  /// The world's files are read in the background straight from disk,
+  /// A world's files are read in the background straight from disk,
   /// tile by tile, while driving. On a PC the app's bundled files are
   /// plain files beside the program. On Android they are inside the
   /// app's package, where only the UI thread can read them (a whole
   /// file at a time): so they are copied out once into the app's cache.
-  Future<WorldSource?> _findWorld() async {
-    const key = '$exportsFolder/$worldFolder';
+  Future<WorldSource?> _findWorld(TiledWorldEntry w) async {
+    final key = '$exportsFolder/${w.folder}';
+    final worldMapFile = w.mapFile;
     if (!Platform.isAndroid) {
       final folder = Directory.fromUri(
         File(Platform.resolvedExecutable).parent.uri
@@ -147,13 +163,14 @@ class GameAssets {
     final map = WorldMap.parse(text, file: worldMapFile);
     final cache = await getApplicationCacheDirectory();
     final stamp = '${text.length}_${text.hashCode.toUnsigned(32)}';
-    final folder = Directory.fromUri(cache.uri.resolve('world_$stamp/'));
+    final mine = 'world_${w.folder}_';
+    final folder = Directory.fromUri(cache.uri.resolve('$mine$stamp/'));
     final whole = File.fromUri(folder.uri.resolve('.whole'));
     if (!whole.existsSync()) {
-      // (An older world's copy goes first: room for this one.)
+      // (An older copy of this world goes first: room for this one.)
       for (final old in cache.listSync()) {
         if (old is Directory &&
-            old.uri.pathSegments.any((s) => s.startsWith('world_'))) {
+            old.uri.pathSegments.any((s) => s.startsWith(mine))) {
           old.deleteSync(recursive: true);
         }
       }

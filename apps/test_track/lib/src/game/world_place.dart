@@ -2,6 +2,7 @@
 /// [WorldStreamer], the time of day on its clock.
 library;
 
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:engine3d/engine3d.dart';
@@ -17,7 +18,18 @@ import '../world/tracks.dart';
 import 'drive_place.dart';
 
 class WorldPlace extends DrivePlace {
-  WorldPlace._(this.streamer, this._skidFiles, this.skidPictures);
+  WorldPlace._(
+    this.streamer,
+    this._skidFiles,
+    this.skidPictures,
+    this._start,
+    this._heading,
+  );
+
+  /// Where a drive starts, and the way to face there (null: as the
+  /// road runs).
+  final Vec3 _start;
+  final double? _heading;
 
   /// Opens the world whose map file is [mapFile] in [source] and loads
   /// what stands round its middle (the first load: as long as it
@@ -30,6 +42,9 @@ class WorldPlace extends DrivePlace {
     WorldBudgets budgets = const WorldBudgets(),
     required bool gpu,
     double? hour,
+    double startX = 0,
+    double startZ = 0,
+    double? heading,
   }) async {
     final streamer = await WorldStreamer.open(
       source,
@@ -49,11 +64,15 @@ class WorldPlace extends DrivePlace {
         }
       }
       final held = await streamer.pictures.hold(files.values);
-      await streamer.settle(0, 0);
+      await streamer.settle(startX, startZ);
       if (streamer.error case final String e) throw FormatException(e);
-      return WorldPlace._(streamer, files.values.toList(), {
-        for (final e in files.entries) e.key: held[e.value]!,
-      });
+      return WorldPlace._(
+        streamer,
+        files.values.toList(),
+        {for (final e in files.entries) e.key: held[e.value]!},
+        Vec3(startX, 0, startZ),
+        heading,
+      );
     } on Object {
       streamer.dispose();
       rethrow;
@@ -83,7 +102,15 @@ class WorldPlace extends DrivePlace {
   }
 
   @override
-  PlaceSpot? startSpot() => _spot(Vec3.zero, null, 400);
+  PlaceSpot? startSpot() {
+    final h = _heading;
+    // (The height of the ground there, so that the road nearest in
+    // height too is found: a deck or the road under it.)
+    final heights = streamer.world.heightsAt(_start.x, _start.z);
+    final at = Vec3(_start.x, heights.isEmpty ? 0 : heights.last, _start.z);
+    return _spot(at, h == null ? null : Vec3(math.sin(h), 0, math.cos(h)), 400);
+  }
+
   @override
   PlaceSpot? resetSpot(Vec3 near, {Vec3? facing}) => _spot(near, facing, 300);
   @override
@@ -108,6 +135,9 @@ class WorldPlace extends DrivePlace {
     streamer.show(scene, camera, aspect);
     car.light(streamer.blend.onThings);
   }
+
+  @override
+  void drew(int drawCalls) => streamer.drew(drawCalls);
 
   @override
   void leave() {

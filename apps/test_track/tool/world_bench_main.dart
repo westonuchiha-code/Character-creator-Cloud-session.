@@ -11,6 +11,11 @@
 // machine with no graphics card (where the software renderer would
 // take a second a frame).
 //
+// WORLD_BENCH_LAPS=<n> drives the rectangle n times (1) and prints the
+// memory in use after each: a long drive. WORLD_BENCH_JOBS=<n> sets how
+// many tiles are made ready at once in the background (3), to see what
+// the background work costs the frames on a machine with few cores.
+//
 // "game" is the session's own work in a frame (the tiles' loading and
 // dropping, the colours, the physics, the camera), "show" hiding what
 // is out of view and handing new meshes over, "UI" all of the frame on
@@ -25,7 +30,9 @@ import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:test_track/src/game/drive_session.dart';
 import 'package:test_track/src/game/game_assets.dart';
+import 'package:test_track/src/exports/world_source.dart';
 import 'package:test_track/src/game/world_place.dart';
+import 'package:test_track/src/scene/world/world_streamer.dart';
 import 'package:test_track/src/sim/car_setup.dart';
 import 'package:test_track/src/sim/controls.dart';
 import 'package:test_track/src/sim/tuning.dart';
@@ -42,6 +49,11 @@ class _Bench extends StatefulWidget {
 class _BenchState extends State<_Bench> {
   final _gpu = GpuRenderer();
   final _draw = Platform.environment['WORLD_BENCH_DRAW'] != '0';
+  final _laps =
+      int.tryParse(Platform.environment['WORLD_BENCH_LAPS'] ?? '') ?? 1;
+  final _jobs = int.tryParse(Platform.environment['WORLD_BENCH_JOBS'] ?? '');
+  int _lap = 0;
+  final _rss = <int>[];
   final _assets = GameAssets();
   DriveSession? _s;
   WorldPlace? _place;
@@ -78,9 +90,16 @@ class _BenchState extends State<_Bench> {
     );
     final catalog = await _assets.catalog();
     final clock = Stopwatch()..start();
-    final place = await _assets.worldPlace(
-      gpu: GpuRenderer.enabled && GpuRenderer.available,
-    );
+    final jobs = _jobs;
+    final gpu = GpuRenderer.enabled && GpuRenderer.available;
+    final place = jobs == null
+        ? await _assets.worldPlace(gpu: gpu)
+        : await WorldPlace.open(
+            (await _assets.worldSource(tiledWorlds[0]))!,
+            tiledWorlds[0].mapFile,
+            gpu: gpu,
+            budgets: WorldBudgets(tileJobs: jobs),
+          );
     final car = await _assets.car(catalog.cars.first);
     final loaded = clock.elapsedMilliseconds;
     final s = DriveSession.inPlace(place, car);
@@ -151,7 +170,11 @@ class _BenchState extends State<_Bench> {
       '${st.blendVerticesMost} vertices; ${s.warmer.mostSent} vertices to '
       'the card at most; ${st.tableLoads} colour tables read; now '
       '${s.measure()}; ${ProcessInfo.currentRss >> 20} MB; hour '
-      '${s.clock.hour.toStringAsFixed(1)}',
+      '${s.clock.hour.toStringAsFixed(1)}\n'
+      'BENCH memory after each of $_laps laps, MB: $_rss; frames over '
+      '16.7 ms of the game\'s own work: '
+      '${_game.where((g) => g > 16.7).length}, over 8 ms: '
+      '${_game.where((g) => g > 8).length}',
     );
     exit(0);
   }
@@ -162,7 +185,13 @@ class _BenchState extends State<_Bench> {
     _paint.add(_gpu.stats.ms);
     _calls = _gpu.stats.drawCalls;
     _triangles = _gpu.stats.triangles;
-    if (_leg >= _route.length - 1) return _done();
+    if (_draw) s.place.drew(_gpu.stats.drawCalls);
+    if (_leg >= _route.length - 1) {
+      _rss.add(ProcessInfo.currentRss >> 20);
+      if (++_lap >= _laps) return _done();
+      _leg = 0;
+      _along = 0;
+    }
     final a = _route[_leg], b = _route[_leg + 1];
     final length = a.distanceTo(b);
     final way = (b - a) / length;

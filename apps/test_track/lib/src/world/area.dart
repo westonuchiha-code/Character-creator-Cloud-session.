@@ -571,7 +571,8 @@ class _AreaBuilder {
 
   Area build() {
     final x = glb.extras;
-    if (x['kind'] != 'room') {
+    // (A world's tile says `worldTile`; a whole area `room`.)
+    if (x['kind'] != 'room' && x['kind'] != 'worldTile') {
       throw FormatException('$id: not a room export (kind ${x['kind']})');
     }
     final bounds = x['bounds'];

@@ -103,4 +103,7 @@ Review pictures from scripted drives (`drift`, `drift_compare`: all nine
 cars on the same stick, `drift_cars`, `drift_lines`, `burnout`, `screen`...). `tool/feel_test.dart` prints the feel
 in numbers (lean, bounce, walls, kerbs, landings, drifts), for tuning;
 `tool/frame_time_test.dart` and `tool/bench_main.dart` measure loading and
-frame times.
+frame times. For the big world: `tool/world_bench_main.dart` (the real app on a
+drive, `WORLD_BENCH_LAPS` for a long one), `tool/world_frame_time_test.dart`
+(what sending a tile to the graphics card costs a frame) and
+`tool/world_memory_test.dart` (memory on a long drawn drive).

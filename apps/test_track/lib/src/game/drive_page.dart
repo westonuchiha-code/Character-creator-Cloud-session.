@@ -149,6 +149,7 @@ class DrivePageState extends State<DrivePage> {
   void _frame(double dt) {
     final s = session;
     if (s == null) return;
+    s.place.drew(_gpu.stats.drawCalls);
     if (paused) {
       s.cull(_aspect);
       return;

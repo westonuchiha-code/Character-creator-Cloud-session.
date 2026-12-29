@@ -63,6 +63,10 @@ abstract class DrivePlace {
   /// light and the [car]'s as they are now.
   void show(Scene scene, Camera camera, double aspect, CarView car);
 
+  /// Told after each frame drawn how many draws it took (a place that
+  /// keeps a frame's work within a budget).
+  void drew(int drawCalls) {}
+
   /// What went wrong with the place while driving, to tell the player
   /// (null: nothing).
   String? get problem => null;

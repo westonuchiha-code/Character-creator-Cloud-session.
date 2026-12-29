@@ -62,12 +62,18 @@ class WorldBudgets {
     this.blendVertices = 40000,
     this.blendChecks = 600,
     this.blendSteps = 96,
-    this.clearTriangles = 12000,
+    this.clearTriangles = unlimited,
+    this.frameDraws = unlimited,
+    this.clearStart = unlimited,
+    this.clearStep = 150,
     this.drawDistance = 1500,
     this.fogNear = 0.55,
     this.fogFar = 1.0,
     this.cell = 50,
   });
+
+  /// No limit, for the budgets that are switched off as they come.
+  static const unlimited = 1 << 40;
 
   /// A tile is in full when it is within this of the car's way: the
   /// line from the car to where it will be in [leadSeconds], metres.
@@ -122,14 +128,23 @@ class WorldBudgets {
   /// time the clock passes one.
   final int blendSteps;
 
-  /// The most see-through triangles (glass, wet shine, puddles, halos)
-  /// drawn in one frame: the nearest pieces first, the rest left out.
-  /// engine3d sorts and sends every see-through triangle in view again
-  /// each frame, in runs of a few; past about a megabyte of such passing
-  /// data a frame, Flutter GPU's buffer for it grows for good (see
-  /// EXPORT_ISSUES.md, 24), so this keeps a frame under that. Raise it
-  /// (or set it past any tile's count) once that is fixed.
+  /// Switched off as it comes ([unlimited]): the most see-through
+  /// triangles (glass, wet shine, puddles, halos) drawn in one frame,
+  /// the nearest pieces first, the rest left out. A guard for an
+  /// engine3d whose see-through pieces cost a frame too much
+  /// (EXPORT_ISSUES.md, 24): it costs looks, so it is only for a
+  /// machine or a build that needs it.
   final int clearTriangles;
+
+  /// Switched off as it comes too: the most draws a frame should
+  /// take. How many runs the see-through triangles in view break into
+  /// cannot be known beforehand, so the streamer is told what each
+  /// frame took ([WorldStreamer.drew]) and gives the see-through pieces
+  /// fewer triangles when it was more than this, and more again,
+  /// [clearStep] a frame up to [clearTriangles], while it is well
+  /// under. It starts at [clearStart].
+  final int frameDraws;
+  final int clearStart, clearStep;
 
   /// How far the camera draws, metres (the backdrop stands inside it).
   final double drawDistance;
@@ -297,6 +312,25 @@ class WorldStreamer {
   /// ([WorldBudgets.clearTriangles]), added up over every frame.
   int clearLeftOut = 0;
   final _clearSeen = <TileMesh>[];
+
+  /// See-through triangles a frame may show now (see
+  /// [WorldBudgets.frameDraws]).
+  late int _clearNow = math.min(budgets.clearStart, budgets.clearTriangles);
+
+  /// The most draws a frame was said to take ([drew]), ever.
+  int mostDraws = 0;
+
+  /// After a frame was drawn: how many draws it took.
+  void drew(int drawCalls) {
+    if (drawCalls > mostDraws) mostDraws = drawCalls;
+    final b = budgets;
+    if (drawCalls > b.frameDraws) {
+      // (Down at once, by as much as it was over and a little more.)
+      _clearNow = (_clearNow * b.frameDraws / drawCalls * 0.8).floor();
+    } else if (drawCalls < b.frameDraws * 0.6) {
+      _clearNow = math.min(b.clearTriangles, _clearNow + b.clearStep);
+    }
+  }
 
   // ---------------------------------------------------------- the clock
 
@@ -1191,7 +1225,7 @@ class WorldStreamer {
       clear.sort((a, b) => a.toEye.compareTo(b.toEye));
       for (final m in clear) {
         final n = m.prepared.mesh.triangleCount;
-        if (seeThrough > 0 && seeThrough + n > budgets.clearTriangles) {
+        if (seeThrough > 0 && seeThrough + n > _clearNow) {
           m.node.visible = false;
           triangles -= n;
           clearLeftOut += n;

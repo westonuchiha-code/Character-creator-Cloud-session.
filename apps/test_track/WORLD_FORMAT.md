@@ -83,3 +83,12 @@ EXPORTS.md gets its own section for this, that one counts.
   - A block shows only while none of its tiles is nearer than the far-tile distance;
     otherwise its tiles show, all sixteen. The game picks the distances
     (`WorldBudgets`: `nearRadius`, `farRadius`, `blockRadius`, `noFarRadius`).
+- **Against the exporter's own description** (`packages/room_kit/WORLD_FORMAT.md`, read
+  2026-12-29 with a real folder: Town streets, 32 m tiles, every time): the same in all
+  that the game reads. What that file has and this one lacked: a tile's extras say
+  `kind: "worldTile"` (with `tileSize`, `at`, `size`, `bounds`, `triangles`, `vertices`);
+  the map file also has `look`, `units`, `up`, `forward`. What this file has and that
+  one lacks: `farBlocks` and `far/<c>_<r>.glb`, and a far tile as 300 to 1,500 triangles
+  without pictures (that file still says "a few thousand triangles, pictures from the
+  same folder"). A sample without a time of day set has no `time`, `timeOfDay` or
+  `times` at all: export it with a time (`TIME=day`) to get the other times.

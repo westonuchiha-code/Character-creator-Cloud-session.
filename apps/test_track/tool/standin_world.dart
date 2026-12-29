@@ -6,7 +6,7 @@
 //
 // Temporary, and kept apart from everything else on purpose: the game
 // only reads the files this writes. When real worlds exist, the game
-// points at one (`worldMapFile` in lib/src/exports/world_source.dart)
+// points at one (`tiledWorlds` in lib/src/exports/world_source.dart)
 // and this file and its test can go. Nothing here cares how it looks.
 import 'dart:convert';
 import 'dart:io';

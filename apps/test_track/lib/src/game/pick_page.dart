@@ -23,14 +23,14 @@ class _PickPageState extends State<PickPage> {
   late Future<AssetCatalog> _catalog = widget.assets.catalog();
   String? _car, _area;
 
-  /// The big world, when its files are in this build: one more place.
-  AssetEntry? _world;
+  /// The tiled worlds whose files are in this build: more places.
+  List<AssetEntry> _worlds = const [];
 
   @override
   void initState() {
     super.initState();
-    widget.assets.world().then((w) {
-      if (mounted && w != null) setState(() => _world = w);
+    widget.assets.worlds().then((w) {
+      if (mounted && w.isNotEmpty) setState(() => _worlds = w);
     }, onError: (Object _) {});
   }
 
@@ -43,16 +43,15 @@ class _PickPageState extends State<PickPage> {
     String carName,
     Future<CarView> Function() loadCar,
   ) async {
+    final tiled = GameAssets.tiledWorld(area.id) != null;
     final there = Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => DrivePage(
           carName: carName,
           areaName: area.name,
-          loadArea: area.id == GameAssets.worldId
-              ? null
-              : () => widget.assets.area(area),
-          loadPlace: area.id == GameAssets.worldId
-              ? (gpu) => widget.assets.worldPlace(gpu: gpu)
+          loadArea: tiled ? null : () => widget.assets.area(area),
+          loadPlace: tiled
+              ? (gpu) => widget.assets.worldPlace(id: area.id, gpu: gpu)
               : null,
           loadCar: loadCar,
           loadSmoke: widget.assets.smoke,
@@ -132,7 +131,7 @@ class _PickPageState extends State<PickPage> {
 
   Widget _picker(BuildContext context, AssetCatalog c) {
     final car = c.cars.firstWhere((e) => e.id == _car, orElse: () => c.cars[0]);
-    final areas = [...c.areas, ?_world];
+    final areas = [...c.areas, ..._worlds];
     final area = areas.firstWhere((e) => e.id == _area, orElse: () => areas[0]);
     void go() => _drive(area, car.name, () => widget.assets.car(car));
     _go = go;

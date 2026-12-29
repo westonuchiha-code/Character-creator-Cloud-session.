@@ -18,7 +18,7 @@ creator, never patched here.
         asset_catalog.dart  the manifest: which areas, cars and effects
         world_files.dart    a big world's map file, a time's small file
         world_source.dart   where a world's files are read from; WHICH
-                            world the game opens (`worldMapFile`)
+                            tiled worlds the game offers (`tiledWorlds`)
       sim/        the driving (pure Dart, no Flutter, no drawing)
         tuning.dart         EVERY number that sets the feel, documented
         car_spec.dart       a car's own numbers, as exported
@@ -263,12 +263,30 @@ sample areas (Town streets, Interchange, The works) as 5 x 4 tiles of 100 m,
 shared pictures, a small file a time (dawn, dawn with the lamps off, dusk,
 night), a crude far version of each tile and of each block of 4 x 4, one
 road network. To keep it at 95 MB its repeated tiles name the same files.
-It is temporary and apart from everything else: to open a real world
-instead, put its folder in `assets/exports/` and change `worldFolder` /
-`worldMapFile` in `lib/src/exports/world_source.dart`; the tool and its
-test can then go (the tests in `test/world_*` read the stand-in through
-`test/support/standin.dart`: point that at the real one, or keep a small
-stand-in for them).
+It is temporary and apart from everything else; the tool and its test can
+go once real worlds have light versions and far blocks (the tests in
+`test/world_*` read the stand-in through `test/support/standin.dart`:
+point that at a real one, or keep a small stand-in for them).
+
+**Adding a tiled world to the pick page takes one entry**, in
+`tiledWorlds` (`lib/src/exports/world_source.dart`):
+
+    TiledWorldEntry(
+      id: 'first_track',            // its id among the places
+      name: 'First track',          // the name shown
+      folder: 'first_track',        // assets/exports/first_track
+      mapFile: 'First track.world.json',
+      startX: 120, startZ: -40,     // the drive starts on the road nearest
+      heading: 1.57,                // facing most nearly this (0: +Z)
+    ),
+
+and its folders under `assets:` in `pubspec.yaml` (Flutter bundles a
+folder's own files only: the folder, its `tiles/`, its `pictures/`, and
+`far/` when it has far blocks). A world whose files are not in the build
+is not offered. The folder is what room_kit's `exportRoomWorld` writes
+(`flutter test tool/world_export_test.dart --dart-define=OUT=...` in
+packages/room_kit); `test/world_real_test.dart` exports Town streets
+that way and reads, drives and re-lights it.
 
 **The types.**
 
@@ -346,7 +364,10 @@ with what it does: the distances (`nearRadius` 70 m, `farRadius` 420 m,
 version, `keepMargin`), how far ahead (`leadSeconds` 3, `holdSeconds`
 0.4), the workers (`tileJobs` 3), and a frame's work (`buildsPerFrame` 1,
 `meshVertices` 20,000, `uploadVertices` 60,000, `blendVertices` 40,000,
-`blendSteps` 96), `drawDistance` and the fog. Pass another set to
+`blendSteps` 96), `drawDistance` and the fog. Two guards are switched off
+as they come (`clearTriangles`, `frameDraws`: fewer see-through pieces
+when a frame takes too many draws; they cost looks and are only for an
+engine3d that needs them, EXPORT_ISSUES 24). Pass another set to
 `WorldPlace.open` / `WorldStreamer.open`. Nothing done in a frame looks
 past the far ring, so a frame costs the same in a 2 km world as in a
 small one (test: 1.2, 2 and 4 km maps).
@@ -358,9 +379,20 @@ whole file at a time, so `GameAssets` copies the world out into the app's
 cache once (the first start, behind the loading screen) and the workers
 read that.
 
-**In the app** the world is one more place on the pick page ("World
-(stand-in)") when its files are in the build: `GameAssets.world()` /
-`worldPlace()`, `DrivePage.loadPlace`.
+**In the app** each tiled world is one more place on the pick page (the
+first: "World (stand-in)") when its files are in the build:
+`GameAssets.worlds()` / `worldPlace(id:)`, `DrivePage.loadPlace`.
+
+**The ground everywhere.** A tile's ground is all of its land, roads
+and decks, one over another where roads cross (`TiledWorld.surfaceBelow`
+answers the highest not above the height asked). A falling car's body
+looks for the ground from where it was a step ago (`CarBody._bodyOnGround`),
+so no speed of fall takes it through the land or through a deck onto the
+road below (tested from 300 m, 69 m/s). A bank's face steeper than a car
+can stand on is a wall from below and still ground under a car that comes
+down on it (`SurfaceInfo.steep`: no wheel stands on it, the body slides
+off). Tiles load by where the car is and is going along the ground, so a
+fall never leaves the loaded tiles.
 
 **What the next developer connects.**
 

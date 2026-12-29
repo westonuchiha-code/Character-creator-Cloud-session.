@@ -12,10 +12,13 @@ import 'package:test_track/src/game/drive_page.dart';
 import 'package:test_track/src/game/game_assets.dart';
 import 'package:test_track/src/game/input.dart';
 import 'package:test_track/src/game/pick_page.dart';
+import 'package:test_track/src/exports/world_source.dart';
 import 'package:test_track/src/game/touch_controls.dart';
+import 'package:test_track/src/game/world_place.dart';
 import 'package:test_track/src/sim/vec.dart' show wrapAngle;
 
 import 'support/exports.dart';
+import 'support/standin.dart';
 
 /// The app's assets, read from the folder they are bundled from.
 class DiskBundle extends CachingAssetBundle {
@@ -106,6 +109,59 @@ void main() {
       () => assets.area(exports().byId('track_circuit')),
     );
     expect(identical(again, s.area), isTrue);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a tiled world is one more place to pick, and drives', (
+    tester,
+  ) async {
+    phone(tester);
+    await tester.runAsync(standinMap);
+    final dir = Directory.systemTemp.createTempSync('test_track_test');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final services = (await tester.runAsync(
+      () => ShellServices.create(appConfig, root: dir),
+    ))!;
+    final assets = GameAssets(bundle: DiskBundle(), worldSource: standinSource);
+    await tester.pumpWidget(
+      ShellApp(
+        services: services,
+        home: (_) => PickPage(assets: assets),
+      ),
+    );
+    final name = tiledWorlds.first.name;
+    await waitFor(tester, () => find.text(name).evaluate().isNotEmpty);
+    // The four areas are still there beside it.
+    for (final e in exports().areas) {
+      expect(find.text(e.name), findsOneWidget);
+    }
+    await tester.ensureVisible(find.text(name));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.text(name));
+    await tester.pump();
+    await tester.tap(find.text('Micro Van'));
+    await tester.pump();
+    await tester.tap(find.text('Drive the Micro Van'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    DrivePageState page() => tester.state(find.byType(DrivePage));
+    await waitFor(tester, () => page().session != null);
+    final s = page().session!;
+    expect(s.place, isA<WorldPlace>());
+    expect(s.track, isNull);
+    final from = s.car.origin;
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.keyW);
+    for (var i = 0; i < 90; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.keyW);
+    expect(s.car.wheelsOnGround, greaterThan(0));
+    expect(s.car.origin.distanceTo(from), greaterThan(1.5));
+    expect(s.place.problem, isNull);
+    await tester.tap(find.byTooltip('Pick another car or area'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(DrivePage), findsNothing);
     await tester.pumpWidget(const SizedBox());
   });
 

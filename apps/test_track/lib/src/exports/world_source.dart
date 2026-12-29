@@ -6,11 +6,47 @@ library;
 import 'dart:io';
 import 'dart:typed_data';
 
-/// The world the game opens: its folder among the exports and its map
-/// file there. The STAND-IN (tool/standin_world.dart) until the Room
-/// Creator exports real worlds: then this names the real one.
-const worldFolder = 'world';
-const worldMapFile = 'standin.world.json';
+/// A tiled world the game can open: one more place to pick.
+class TiledWorldEntry {
+  const TiledWorldEntry({
+    required this.id,
+    required this.name,
+    required this.folder,
+    required this.mapFile,
+    this.startX = 0,
+    this.startZ = 0,
+    this.heading,
+  });
+
+  /// Its id among the places to pick, and the name shown.
+  final String id, name;
+
+  /// Its folder among the exports (`assets/exports/<folder>`) and its
+  /// map file there.
+  final String folder, mapFile;
+
+  /// Where a drive starts: on the road nearest this place, world
+  /// metres, facing most nearly [heading] (radians, 0 along +Z, a
+  /// quarter turn along +X; null: as that road runs).
+  final double startX, startZ;
+  final double? heading;
+}
+
+/// The tiled worlds of this build. ADD A WORLD HERE: one entry, and its
+/// folders under `assets:` in pubspec.yaml (the folder itself and its
+/// `tiles/`, `pictures/` and, when it has far blocks, `far/`). A world
+/// whose files are not in the build is simply not offered.
+///
+/// The first is the STAND-IN (tool/standin_world.dart): three samples
+/// repeated, until real worlds replace it.
+const tiledWorlds = [
+  TiledWorldEntry(
+    id: 'world',
+    name: 'World (stand-in)',
+    folder: 'world',
+    mapFile: 'standin.world.json',
+  ),
+];
 
 abstract class WorldSource {
   /// The bytes of [file], named from the map file's folder
