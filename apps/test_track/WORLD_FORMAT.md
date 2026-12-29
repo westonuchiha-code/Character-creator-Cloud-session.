@@ -33,3 +33,25 @@ EXPORTS.md gets its own section for this, that one counts.
   count and type). `set`: a JSON Pointer into the tile's glTF JSON and its new value; null
   removes the member. Tile + this = that time's full file exactly.
 - **Far tiles** have the same edges, about 5k triangles or less, and times the same way.
+- **Pictures of a far tile or a time** (added 2026-12-29): `far` and each entry in `times`
+  have a `pictures` list of their own when they use pictures the tile's own list lacks.
+- **skidMarks** (added 2026-12-29): once in the map file, shaped as an area's
+  `extras.skidMarks`, its pictures in `pictures/`; tiles leave it out, like `roads`.
+- **Settled while the reader was built (2026-12-29, agreed by both sides):**
+  1. In a tile a list is shared between two meshes only when their lists are equal at
+     every time (COLOR_0 is simply never shared), so `replace` can always tell them apart.
+  2. `backdrop` and `sky` are entries like a tile's `far`: `{file, bytes, triangles, times:
+     {dusk: {file, bytes}, ...}, pictures}`, their times in the same replace/set form. The
+     sky's file keeps `skyThings` in its extras, the backdrop's `backdrop`.
+  3. A skid mark set in the map's `skidMarks.sets` has `file: "<hash>.png"` (in
+     `pictures/`, listed in the map's `pictures`) instead of an area's `suffix`.
+  4. `set`: a pointer whose last part is a list's index one past its end adds; a list that
+     gets shorter is set whole at its own pointer; null removes an object's member (nothing
+     is ever set to JSON null). The lights that switch are found by the `set` entries on a
+     node's `extras.visible` / `KHR_node_visibility`.
+  5. An area's `skidMarks.terrain` (`grounds`, `sets`, `grid`) is per tile: the map's
+     `skidMarks` has everything but `terrain`, and each tile's extras keep it as
+     `skidTerrain`, beside its `terrain`.
+  The keys of a tile's `times` are the map's `timeOfDay.looks[].name`, plus
+  `<name>.lightsoff` for a time whose lights come both ways; the time the tiles' own files
+  are at (`time`) has no entry.
