@@ -434,6 +434,9 @@ class GradeNet {
       ? streets!.leadOf(i)
       : null;
 
+  bool _ring(int i) =>
+      streets != null && i < streets!.streets.length && streets!.loop(i);
+
   void _grade(RoomDesign d) {
     for (final late in const [false, true]) {
       for (var i = 0; i < lines.length; i++) {
@@ -449,6 +452,8 @@ class GradeNet {
     final lead = _leadOf(i);
     final found = <(double, double, double, int)>[];
     final offBank = <(double, double)>[];
+    // (Its landings where it meets others: from, to.)
+    final level = <(double, double)>[];
     // Its own points: a landing round each turn.
     for (var k = 0; k < l.pts.length; k++) {
       if (l.stops != null && !l.stops!.contains(k)) continue;
@@ -463,7 +468,7 @@ class GradeNet {
       found.add((
         l.along[k],
         _heightFor(d, i, x, z),
-        turn ? l.outer * 2 + 1 : 0,
+        turn ? math.max(l.outer * 2 + 1, _wedge(l, k)) : 0,
         turn ? 1 : 0,
       ));
     }
@@ -498,10 +503,21 @@ class GradeNet {
           }
           continue;
         }
+        var r = math.max(l.outer, o.outer);
+        // (A slip road beside its street has that one's heights; a
+        // roundabout's arms meet it square.)
+        if (_leadOf(i)?.host != j &&
+            _leadOf(j)?.host != i &&
+            !_ring(i) &&
+            !_ring(j)) {
+          final both = _shared(l, o, s);
+          if (both > r + 0.5) r = both;
+          level.add((s - r - 1.5, s + r + 1.5));
+        }
         found.add((
           s,
           _done[j] ? o.profile(o.spot(px, pz).$2) : _heightFor(d, i, px, pz),
-          math.max(l.outer, o.outer) + 1.5,
+          r + 1.5,
           2,
         ));
       }
@@ -568,6 +584,8 @@ class GradeNet {
       for (var t = s0 + least; t <= s1 - least; t += 0.5) {
         // (A bridge runs straight over whatever is under it.)
         if (l._bridged(t)) continue;
+        // (Level where it lies over the road it meets.)
+        if (level.any((r) => t > r.$1 && t < r.$2)) continue;
         final (x, z, _, _) = l.at(t);
         final h = _heightFor(d, i, x, z);
         // (Off a banked road's edge: no steeper than it may run.)
@@ -637,6 +655,41 @@ class GradeNet {
       side(a, 1);
       side(b, -1);
     }
+  }
+
+  /// How far along [l] from where it meets [o], [s] metres along it, the
+  /// two lie over each other: further the sharper they meet. All of it is
+  /// one landing, or each would have its own height there and their
+  /// pavements would part in steps. (At most [landingMost].)
+  static double _shared(GradeLine l, GradeLine o, double s) {
+    var out = 0.0;
+    for (final way in const [-1.0, 1.0]) {
+      for (var e = 0.0; e <= landingMost; e += 0.25) {
+        final at = s + e * way;
+        if (at < 0 || at > l.length) break;
+        final (x, z, ux, uz) = l.at(at);
+        if (![
+          -l.outer,
+          0.0,
+          l.outer,
+        ].any((w) => o.spot(x - uz * w, z + ux * w).$1 < o.outer)) {
+          break;
+        }
+        out = math.max(out, e);
+      }
+    }
+    return out;
+  }
+
+  /// How far each way from its corner [k] the two arms of [l] lie over
+  /// each other, and a little more.
+  static double _wedge(GradeLine l, int k) {
+    final (ax, az) = l.pts[k - 1];
+    final (bx, bz) = l.pts[k];
+    final (cx, cz) = l.pts[k + 1];
+    final turn = (math.atan2(cx - bx, cz - bz) - math.atan2(bx - ax, bz - az));
+    final t = math.atan2(math.sin(turn), math.cos(turn)).abs() / 2;
+    return math.min(l.outer * math.tan(t), landingMost) + 1.5;
   }
 
   /// Where [l], meeting the banked road [o] [s] metres along itself,
@@ -815,6 +868,10 @@ class GradeNet {
     return o;
   }
 }
+
+/// The longest landing (metres each way) where two roads meet at a very
+/// sharp angle.
+const landingMost = 45.0;
 
 /// The shortest straight piece a line is broken into over the land,
 /// and how far the land may leave its grade before it is (metres).
