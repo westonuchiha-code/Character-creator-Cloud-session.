@@ -1,0 +1,42 @@
+{
+  "format": "synth-sound/1",
+  "name": "Torn bass",
+  "about": "Pieces of a slap, never in the same order",
+  "kind": "Bass",
+  "recording": {
+    "name": "Twang bass",
+    "voice": {"volume": 3.9, "notes": 2},
+    "osc1": {"wave": "saw", "level": 0.6},
+    "osc2": {"wave": "pulse", "level": 0.35, "width": 0.12},
+    "filter": {"cutoff": 700, "resonance": 0.12, "envelope": 3.6, "velocity": 1.5, "drive": 0.2},
+    "fenv": {"attack": 0.001, "decay": 0.14, "sustain": 0.1, "release": 0.1},
+    "amp": {"attack": 0.001, "decay": 1.4, "sustain": 0.15, "release": 0.1},
+    "menv": {"decay": 0.015, "pitch": 5, "noise": 0.35},
+    "eq": {"mid": 4, "midFreq": 1400},
+    "play": [
+      {"note": "E1", "at": 0, "for": 4, "velocity": 0.85}
+    ]
+  },
+  "voice": {"volume": -0.4},
+  "osc1": {"level": 0},
+  "rec": {"root": 28},
+  "grain": {"level": 0.8, "place": 0.01, "size": 0.09, "many": 2, "spray": 0.012, "loose": 0.2, "soft": 0.2, "wide": 0.2},
+  "filter": {"type": "smooth_low", "keys": 0, "envelope": 0, "cutoff": 6000},
+  "amp": {"attack": 0.006, "sustain": 1, "release": 0.06},
+  "links": [
+    {"from": "wheel", "to": "grain.travel", "by": 0.25},
+    {"from": "padx", "to": "grain.place", "by": 0.3},
+    {"from": "pady", "to": "filter.cutoff", "by": -0.35}
+  ],
+  "play": [
+    {"note": "E1", "at": 0, "for": 0.4, "velocity": 0.9},
+    {"note": "E1", "at": 0.5, "for": 0.2, "velocity": 0.6},
+    {"note": "G1", "at": 0.75, "for": 0.22, "velocity": 0.8},
+    {"note": "A1", "at": 1, "for": 0.7, "velocity": 1},
+    {"note": "E2", "at": 1.75, "for": 0.2, "velocity": 0.7},
+    {"note": "D2", "at": 2, "for": 0.4, "velocity": 0.9},
+    {"note": "B1", "at": 2.5, "for": 0.2, "velocity": 0.7},
+    {"note": "A1", "at": 2.75, "for": 0.2, "velocity": 0.6},
+    {"note": "E1", "at": 3, "for": 1, "velocity": 1}
+  ]
+}

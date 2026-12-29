@@ -396,17 +396,21 @@ class RoomTrack {
   );
 
   /// Its sizes kept within their limits, at most [maxPieces] pieces.
-  RoomTrack get fitted => copyWith(
+  RoomTrack get fitted => fittedIn(AreaLimits.usual);
+
+  /// As [fitted], in an area with [limits].
+  RoomTrack fittedIn(AreaLimits limits) => copyWith(
     heading: ((heading / 15).round() * 15) % 360,
     width: width.clamp(minWidth, maxWidth),
     laps: laps.clamp(1, maxLaps),
     grid: grid.clamp(0, maxGrid),
-    pieces: [for (final p in pieces.take(maxPieces)) p.fitted],
+    pieces: [for (final p in pieces.take(limits.trackPieces)) p.fitted],
   );
 
   /// Kept inside [d] (its start), fitted.
   RoomTrack fittedTo(RoomDesign d) =>
-      fitted.copyWith(x: x.clamp(0, d.width - 1), z: z.clamp(0, d.depth - 1));
+      fittedIn(d.limits)
+          .copyWith(x: x.clamp(0, d.width - 1), z: z.clamp(0, d.depth - 1));
 
   Map<String, Object?> toJson() => {
     'id': id,
@@ -428,7 +432,7 @@ class RoomTrack {
     'pieces': [for (final p in pieces) p.toJson()],
   };
 
-  static RoomTrack? fromJson(Object? j) {
+  static RoomTrack? fromJson(Object? j, [AreaLimits? limits]) {
     if (j is! Map) return null;
     final id = j['id'];
     if (id is! String || id.isEmpty) return null;
@@ -455,7 +459,7 @@ class RoomTrack {
         if (j['pieces'] is List)
           for (final p in j['pieces'] as List) ?TrackPiece.fromJson(p),
       ],
-    ).fitted;
+    ).fittedIn(limits ?? AreaLimits.usual);
   }
 
   @override
@@ -584,7 +588,7 @@ class TrackLine {
 
   factory TrackLine.of(RoomDesign d, RoomTrack track) {
     // (Laid as fitted: in its limits however it was made.)
-    final t = track.fitted;
+    final t = track.fittedIn(d.limits);
     final samples = <TrackSample>[];
     var (x, z) = d.cellCentre(t.x, t.z);
     var h = t.heading * math.pi / 180;

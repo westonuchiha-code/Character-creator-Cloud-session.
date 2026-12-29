@@ -43,7 +43,8 @@ import '../first_person.dart';
 import '../render.dart' show Studio, gearGlbJob, shotOf;
 import '../row_panel.dart';
 import '../rows.dart' show NoteRow, PageRow;
-import '../saves.dart' show PickFrame, pickCreation;
+import '../saves.dart'
+    show LoadTab, LoadTile, PickFrame, pickCreation, showLoad;
 import '../stage.dart' show CharacterStageState;
 import '../tabs_gear.dart';
 import '../text_entry.dart';
@@ -55,6 +56,7 @@ import 'realistic_jobs.dart';
 import 'realistic_marks.dart';
 import 'realistic_stage.dart';
 import 'realistic_wear.dart';
+import 'shooters.dart';
 
 /// What the Start menu calls it.
 const realisticCreatorName = 'Character Creator (non-anime)';
@@ -641,6 +643,11 @@ class RealisticHomeState extends State<RealisticHome> {
       run: load,
     ),
     RealisticRow(
+      'Ready-made characters',
+      icon: Icons.groups_outlined,
+      run: loadReady,
+    ),
+    RealisticRow(
       'Export 3D model (.glb)',
       icon: Icons.view_in_ar_outlined,
       run: () => exportGlb(),
@@ -727,6 +734,40 @@ class RealisticHomeState extends State<RealisticHome> {
     final bytes = await locker.read(info);
     if (bytes == null || !mounted) return;
     loadBytes(bytes);
+  }
+
+  /// The ready-made characters, as pictures: the one picked is on show, to
+  /// be changed, saved and exported like any other.
+  Future<void> loadReady() async {
+    final ctx = _wearCtx;
+    final studio = Studio.of(context);
+    final now = jsonEncode(design.toJson());
+    final pick = await showLoad<RealisticDesign>(
+      context,
+      title: 'READY-MADE CHARACTERS',
+      pad: widget.pad,
+      tabs: [
+        LoadTab('With guns', [
+          for (final s in shooters)
+            LoadTile(
+              s.label,
+              s.design,
+              icon: Icons.person_outline,
+              // (The pictures' maker does not reach into a dialog by itself.)
+              art: () => Studio(
+                factory: studio.factory,
+                thumbs: studio.thumbs,
+                child: ctx.armed(s.design),
+              ),
+              selected: jsonEncode(s.design.toJson()) == now,
+            ),
+        ], empty: 'No ready-made characters.'),
+      ],
+    );
+    if (pick == null || !mounted) return;
+    marks.forget();
+    set(pick);
+    _say('Loaded "${pick.name}"');
   }
 
   /// [bytes] (a saved design) on show; a base-set character is refused.

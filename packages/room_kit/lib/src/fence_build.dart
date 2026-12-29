@@ -8,7 +8,7 @@ part of 'build.dart';
 // in each colourway they use (`fence_pieces`), for a game to copy.
 
 /// [d]'s fence panels and loose pieces as parts.
-List<RoomPart> _fenceParts(RoomDesign d) {
+List<RoomPart> _fenceParts(RoomDesign d, [RoomRegion? only]) {
   final out = <RoomPart>[];
   final types = <String, RoomObjectType>{};
   final pieces = <(String, String?)>{};
@@ -26,7 +26,11 @@ List<RoomPart> _fenceParts(RoomDesign d) {
             left: p.left,
             right: p.right,
           );
+      for (final b in t.tags.breaks?.pieces ?? const <BreakPiece>[]) {
+        pieces.add((b.object, run.fence.colourway));
+      }
       final (mx, mz) = p.middle;
+      if (only != null && !only.holds(mx, mz, regionRound)) continue;
       final y = groundHeight(d, mx, mz);
       final o = PlacedObject(
         id: p.id,
@@ -44,9 +48,6 @@ List<RoomPart> _fenceParts(RoomDesign d) {
       part.extras['fence'] = run.fence.id;
       part.extras['fenceIndex'] = p.index;
       out.add(hasGround(d) ? _drape(d, part, y) : part);
-      for (final b in t.tags.breaks?.pieces ?? const <BreakPiece>[]) {
-        pieces.add((b.object, run.fence.colourway));
-      }
     }
   }
   if (pieces.isEmpty) return out;

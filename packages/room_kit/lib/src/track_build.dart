@@ -186,11 +186,15 @@ const _tkOver = 0.012;
 void _trackParts(
   RoomDesign d,
   Map<String, RoomFinish> finishes,
-  List<RoomPart> parts,
-) {
+  List<RoomPart> parts, [
+  RoomRegion? only,
+]) {
   if (!d.outdoor || d.tracks.isEmpty) return;
   for (final l in trackLinesOf(d)) {
     if (l.track.pieces.isEmpty) continue;
+    if (only != null && !l.samples.any((q) => only.holds(q.x, q.z, 16))) {
+      continue;
+    }
     parts.add(_track(d, l, finishes));
   }
 }

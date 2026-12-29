@@ -11,6 +11,7 @@ import 'package:character_kit/facet.dart';
 import 'package:character_kit/realistic.dart';
 import 'package:engine3d/engine3d.dart';
 
+import 'gear_floor.dart';
 import 'glb_moves.dart';
 import 'moves/gear_moves.dart' show gearMove;
 import 'moves/moves_everyday.dart' show everydayFirstMove;
@@ -293,7 +294,7 @@ FacetClip bakeRealisticClip(String id, Character rig) {
       body,
     );
   }
-  return bakeGlbClip(
+  final clip = bakeGlbClip(
     id,
     on,
     sword: gun != null,
@@ -319,7 +320,26 @@ FacetClip bakeRealisticClip(String id, Character rig) {
             on,
           ),
   );
+  return body?.ps2 == null ? clip : gearOffFloor(clip, on, _heldIn(body!));
 }
+
+/// What [body] holds in its hands, where its file hangs it.
+List<HeldThing> _heldIn(RealisticBody body) => _things[body] ??= [
+  for (final (side, d) in [
+    ('R', body.design.rightHand),
+    ('L', body.design.leftHand),
+  ])
+    if (d != null)
+      if (buildWeaponModel(d) case final w?)
+        HeldThing(
+          side,
+          w.mesh,
+          swordGripOffset(body.spec, left: side == 'L'),
+          Quaternion.axisAngle(Vector3(1, 0, 0), swordSeat),
+          ps2HeldScale(body.ps2!, body.spec),
+        ),
+];
+final _things = Expando<List<HeldThing>>();
 
 /// [clip] with nothing of the figure under the floor. The moves keep feet
 /// and knees on it by a shoe and a knee guessed from the ankle; this

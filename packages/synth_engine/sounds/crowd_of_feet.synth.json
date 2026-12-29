@@ -1,0 +1,39 @@
+{
+  "format": "synth-sound/1",
+  "name": "Crowd of feet",
+  "about": "An army going past on stone",
+  "kind": "Game effects",
+  "recording": {
+    "name": "Step on stone",
+    "voice": {"volume": 3.7, "notes": 2, "drift": 0.5, "velocity": 0.25},
+    "osc1": {"wave": "sine", "level": 0.2, "semis": -14},
+    "mix": {"noise": 0.75, "colour": 0.65},
+    "filter": {"type": "smooth_band", "cutoff": 1500, "resonance": 0.12, "keys": 0},
+    "amp": {"attack": 0.002, "decay": 0.11, "sustain": 0, "release": 0.06},
+    "menv": {"decay": 0.012, "pitch": 10},
+    "dirt": {"drive": 12, "tone": 9000},
+    "room": {"mix": 0.18, "time": 0.9},
+    "links": [
+      {"from": "chance", "to": "filter.cutoff", "by": 0.05},
+      {"from": "chance", "to": "voice.tune", "by": 0.05}
+    ],
+    "play": [
+      {"note": "C4", "at": 0, "for": 4, "velocity": 0.85}
+    ]
+  },
+  "voice": {"volume": 9.9},
+  "osc1": {"level": 0},
+  "rec": {"root": 60},
+  "grain": {"level": 0.8, "place": 0, "size": 0.13, "many": 5, "spray": 0.03, "loose": 1, "scatter": 3, "soft": 0.3, "wide": 1},
+  "filter": {"type": "smooth_low", "keys": 0, "envelope": 0, "cutoff": 15000},
+  "amp": {"attack": 0.5, "sustain": 1, "release": 0.9},
+  "room": {"mix": 0.15, "time": 1},
+  "links": [
+    {"from": "wheel", "to": "grain.travel", "by": 0.25},
+    {"from": "padx", "to": "grain.place", "by": 0.3},
+    {"from": "pady", "to": "grain.spray", "by": 0.25}
+  ],
+  "play": [
+    {"note": "C4", "at": 0, "for": 3.2, "velocity": 0.9}
+  ]
+}

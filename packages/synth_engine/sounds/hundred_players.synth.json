@@ -1,0 +1,50 @@
+{
+  "format": "synth-sound/1",
+  "name": "A hundred players",
+  "about": "One fiddle, a hundred times, none quite together",
+  "kind": "Strings",
+  "recording": {
+    "name": "Lone fiddle",
+    "voice": {"volume": 1.9, "notes": 1, "glide": 0.05},
+    "osc1": {"level": 0},
+    "blow": {"level": 0.8, "kind": "bow", "push": 0.42, "place": 0.12, "bright": 0.62, "air": 0.14, "body": 0.7, "size": 0.6, "start": 0.07},
+    "lfo1": {"rate": 5.2, "fade": 0.35, "pitch": 0.22},
+    "room": {"mix": 0.2, "time": 1.8},
+    "amp": {"attack": 0.004, "sustain": 1, "release": 0.18},
+    "filter": {"type": "smooth_low", "keys": 0, "envelope": 0, "cutoff": 16000},
+    "links": [
+      {"from": "finger", "to": "blow.push", "by": 0.35},
+      {"from": "finger", "to": "lfo1.pitch", "by": 0.015},
+      {"from": "wheel", "to": "blow.push", "by": 0.35}
+    ],
+    "play": [
+      {"note": "A3", "at": 0, "for": 4, "velocity": 0.85}
+    ]
+  },
+  "voice": {"volume": -5.1},
+  "osc1": {"level": 0},
+  "rec": {"root": 57},
+  "grain": {"level": 0.8, "place": 0.5, "size": 0.35, "many": 22, "spray": 0.35, "scatter": 0.28, "wide": 1},
+  "filter": {"type": "smooth_low", "keys": 0, "envelope": 0, "cutoff": 15000},
+  "amp": {"attack": 0.12, "sustain": 1, "release": 0.4},
+  "room": {"mix": 0.3, "time": 2.6},
+  "links": [
+    {"from": "wheel", "to": "grain.travel", "by": 0.25},
+    {"from": "padx", "to": "grain.place", "by": 0.3},
+    {"from": "pady", "to": "filter.cutoff", "by": -0.35}
+  ],
+  "play": [
+    {"note": "C3", "at": 0, "for": 1.6, "velocity": 0.7},
+    {"note": "G3", "at": 0.02, "for": 1.6, "velocity": 0.7},
+    {"note": "E4", "at": 0.04, "for": 1.6, "velocity": 0.7},
+    {"note": "C5", "at": 0.06, "for": 1.6, "velocity": 0.7},
+    {"note": "A2", "at": 1.7, "for": 1.6, "velocity": 0.7},
+    {"note": "E3", "at": 1.72, "for": 1.6, "velocity": 0.7},
+    {"note": "C4", "at": 1.74, "for": 1.6, "velocity": 0.7},
+    {"note": "A4", "at": 1.76, "for": 1.6, "velocity": 0.7},
+    {"note": "F2", "at": 3.4, "for": 2, "velocity": 0.7},
+    {"note": "C4", "at": 3.42, "for": 2, "velocity": 0.7},
+    {"note": "F4", "at": 3.44, "for": 2, "velocity": 0.7},
+    {"note": "A4", "at": 3.46, "for": 2, "velocity": 0.7}
+  ]
+}

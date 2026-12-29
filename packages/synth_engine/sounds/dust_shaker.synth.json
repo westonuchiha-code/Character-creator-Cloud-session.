@@ -1,0 +1,35 @@
+{
+  "format": "synth-sound/1",
+  "name": "Dust shaker",
+  "about": "A shaker made of sand and air",
+  "kind": "Drums",
+  "recording": {
+    "name": "Shaker",
+    "voice": {"volume": 10.9, "notes": 1, "velocity": 0.6, "drift": 0.2},
+    "osc1": {"level": 0},
+    "mix": {"noise": 0.8, "colour": 1},
+    "filter": {"type": "smooth_band", "cutoff": 6800, "resonance": 0.15, "keys": 0},
+    "amp": {"attack": 0.03, "decay": 0.06, "sustain": 0, "release": 0.05},
+    "play": [
+      {"note": "C4", "at": 0, "for": 4, "velocity": 0.85}
+    ]
+  },
+  "voice": {"volume": 10.6},
+  "osc1": {"level": 0},
+  "rec": {"root": 60},
+  "grain": {"level": 1, "place": 0, "travel": 0.6, "size": 0.02, "many": 9, "spray": 0.02, "loose": 1, "wide": 0.8},
+  "filter": {"type": "smooth_low", "keys": 0, "envelope": 0, "cutoff": 15000},
+  "amp": {"attack": 0.001, "sustain": 0, "release": 0.08, "decay": 0.16},
+  "links": [
+    {"from": "wheel", "to": "grain.travel", "by": 0.25},
+    {"from": "padx", "to": "grain.place", "by": 0.25},
+    {"from": "pady", "to": "filter.cutoff", "by": -0.35}
+  ],
+  "play": [
+    {"note": "C4", "at": 0, "for": 0.3, "velocity": 1},
+    {"note": "C4", "at": 0.25, "for": 0.1, "velocity": 0.5},
+    {"note": "C4", "at": 0.5, "for": 0.3, "velocity": 0.9},
+    {"note": "C4", "at": 0.75, "for": 0.1, "velocity": 0.5},
+    {"note": "C4", "at": 1, "for": 0.4, "velocity": 1}
+  ]
+}

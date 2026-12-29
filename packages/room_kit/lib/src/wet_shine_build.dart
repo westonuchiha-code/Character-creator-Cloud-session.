@@ -72,6 +72,11 @@ List<String> _wetShineParts(
     final key = (x.floor() + 4096) * 8192 + z.floor() + 4096;
     return ways[key] ??= () {
       if (net.streets.isEmpty) return (1.0, 0.0);
+      // (In a big area at its middle, so a region of it is the same.)
+      if (d.limits.big) {
+        x = x.floor() + 0.5;
+        z = z.floor() + 0.5;
+      }
       final i = net.nearest(x, z);
       final (_, _, fx, fz) = net.frameAt(i, net.spot(i, x, z).s);
       return (fx, fz);
