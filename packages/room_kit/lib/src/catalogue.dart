@@ -402,14 +402,14 @@ class RoomTags {
     this.breaks,
     this.sign,
     this.ladder,
-    this.effect,
+    this.effects = const [],
   });
 
   /// How it is climbed (a ladder: [LadderTag]).
   final LadderTag? ladder;
 
-  /// The effect that plays round it while it is on ([EffectTag]).
-  final EffectTag? effect;
+  /// The effects that play on it while it is on ([EffectTag]).
+  final List<EffectTag> effects;
 
   /// The road signs it can show, one a look ([RoadSignTag]).
   final RoadSignTag? sign;
@@ -530,7 +530,7 @@ class RoomTags {
     if (breaks != null) 'breaks',
     if (sign != null) 'sign',
     if (ladder != null) 'ladder',
-    if (effect != null) 'effect',
+    if (effects.isNotEmpty) 'effects',
   ];
 
   /// The flags it is drawn by and what a new one starts with: `on`
@@ -565,7 +565,7 @@ class RoomTags {
     if (breaks != null) 'breaks': breaks!.toJson(),
     if (sign != null) 'sign': sign!.toJson(),
     if (ladder != null) 'ladder': ladder!.toJson(),
-    if (effect != null) 'effect': effect!.toJson(),
+    if (effects.isNotEmpty) 'effects': [for (final e in effects) e.toJson()],
   };
 }
 
@@ -614,21 +614,26 @@ class LadderTag {
   };
 }
 
-/// The sparks round a spell ring [across] metres wide, for a game to start
-/// when it is turned on and stop when it is turned off: the Effects
-/// screen's `cast_circle_rise` (a few sparks rising over half a metre of a
-/// ring), one at each of [spots], each starting at another frame.
+/// An effect of the Effects screen's ([effect]) that plays on a thing
+/// while it is on, for a game to start when it is turned on and stop when
+/// it is turned off: it loops at each of [spots] (object space, metres),
+/// each from its own frame, [scale] times its own size, in [tint] if one
+/// is given; in the looks [inLooks] only (null: in all).
 class EffectTag {
-  const EffectTag(this.across);
-  final double across;
+  const EffectTag(
+    this.effect,
+    this.spots, {
+    this.scale = 1,
+    this.tint,
+    this.inLooks,
+  });
 
-  static const id = 'cast_circle_rise', frames = 12;
-
-  /// Where each stands (object space) and the frame it starts at.
-  List<((double, double, double), int)> get spots {
+  /// The sparks round a ring [across] metres wide: `cast_circle_rise`, a
+  /// few rising over half a metre of it, all the way round.
+  factory EffectTag.ring(double across) {
     final r = across / 2 - 0.05;
     final n = math.max(6, (2 * math.pi * r / 0.55).round());
-    return [
+    return EffectTag('cast_circle_rise', [
       for (var i = 0; i < n; i++)
         (
           (
@@ -636,15 +641,25 @@ class EffectTag {
             0.01,
             _r4(r * math.cos(i / n * 2 * math.pi)),
           ),
-          i * 5 % frames,
+          i * 5 % 12,
         ),
-    ];
+    ]);
   }
 
+  final String effect;
+  final List<((double, double, double), int)> spots;
+  final double scale;
+  final int? tint;
+  final Set<int>? inLooks;
+
   Map<String, Object?> toJson() => {
-    'effect': id,
+    'effect': effect,
     'while': 'on',
     'loop': true,
+    if (scale != 1) 'scale': scale,
+    if (tint case final t?)
+      'tint': '#${t.toRadixString(16).padLeft(8, '0').toUpperCase()}',
+    if (inLooks case final l?) 'looks': [...l],
     'spots': [
       for (final ((x, y, z), frame) in spots)
         {

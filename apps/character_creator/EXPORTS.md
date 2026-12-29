@@ -6685,7 +6685,7 @@ Seven more in the same file, for a dungeon (`avWallTorch`, `avLantern`,
   doorway (0.6 x 1.4 m, on +z) is a dark face, not an opening.
 
 School and library pieces (`school_props.dart`, group `School`;
-checked by `packages/room_kit/test/school_test.dart`), sixteen, each in
+checked by `packages/room_kit/test/school_test.dart`), eighteen, each in
 five colourways:
 
 - `scBoardWall` (on the wall, 2.2 x 1.1 m of slate) and `scBoardStand`
@@ -6715,18 +6715,26 @@ five colourways:
   and 6 m across, flat on the floor and walked over like a rug; four
   signs (star, record, sun and moon, bolts). States `off` and `on`: the
   whole ring is a glow part (`<id>_glow` lit, `<id>_glow_off` dark), with
-  `logic.light`. `logic.effect` is its sparks, for a game to start and
+  `logic.light`. `logic.effects` is its sparks, for a game to start and
   stop:
 
   ```json
-  "effect": {"effect": "cast_circle_rise", "while": "on", "loop": true,
-             "spots": [{"at": [0, 0.01, 0.7], "frame": 0}, ...]}
+  "effects": [{"effect": "cast_circle_rise", "while": "on", "loop": true,
+               "spots": [{"at": [0, 0.01, 0.7], "frame": 0}, ...]}]
   ```
 
-  Play that effect (the Effects screen's, exported there with its tints)
-  upright at each of `spots` (the object's own space, metres), each
-  starting at its `frame`, for as long as the ring is in the state
-  `while`. A game that wants no sparks leaves them out.
+  Play each effect (the Effects screen's, exported there with its tints)
+  upright at each of its `spots` (the object's own space, metres), each
+  starting at its `frame`, for as long as the thing is in the state
+  `while`. `scale` (none: 1) is how much bigger than its own size, `tint`
+  the colour to export or draw it in (none: its own), and `looks` the
+  looks it plays in (none: all). A game that wants none leaves them out.
+- `scCauldron` (on three short feet, 0.74 m) and `scCauldronFire` (on long
+  ones over a fire of logs, 1.14 m): a green, a pink or a gold brew, or
+  empty. States `on` and `off`: on, bubbles stand on the brew and the
+  fire burns (with `logic.light`). Its `logic.effects` are
+  `poison_bubbles` in the brew's tint and `food_steam`, neither when it is
+  empty.
 
 Bar pieces (`tavern_props.dart`, group `Bar`; checked with the two sets
 below and the ready-made rooms by

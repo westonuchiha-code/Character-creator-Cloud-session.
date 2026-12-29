@@ -264,6 +264,14 @@ void main() {
     );
   });
 
+  test('cauldrons', timeout: long, () async {
+    await _sheet(
+      'school_cauldrons',
+      await _each(['scCauldron', 'scCauldronFire']),
+      6,
+    );
+  });
+
   test('rings', timeout: long, () async {
     final tiles = await _each(['scRingS', 'scRingM', 'scRingL', 'scRingXL']);
     tiles.add((

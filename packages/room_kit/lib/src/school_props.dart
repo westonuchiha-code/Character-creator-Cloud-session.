@@ -1053,10 +1053,206 @@ RoomObjectType _ringType(String id, String size, double across) {
       stateList: const ['off', 'on'],
       swap: 'Record',
       looks: _ringLooks,
-      effect: EffectTag(across),
+      effects: [EffectTag.ring(across)],
     ),
   );
 }
+
+// ----------------------------------------------------------- cauldron
+
+const _Tones _iron = (light: 0xFF8088A0, mid: 0xFF5C6480, dark: 0xFF3C425C);
+
+/// The brews: each look's own (look 1 is empty), its surface and its
+/// bubbles.
+const _brews = <int, (int, int)>{
+  0: (0xFF6CD848, 0xFFC8FF80),
+  2: (0xFFF060B0, 0xFFFFB8E0),
+  3: (0xFFF8B030, 0xFFFFE890),
+};
+
+/// A shape turned round the middle: [rings] of (radius, height) from its
+/// foot up its outside, [seg] sides.
+Mesh _turned(List<(double, double)> rings, int seg, {double u = 1}) {
+  final m = MeshBuilder();
+  for (var j = 0; j + 1 < rings.length; j++) {
+    final (r0, y0) = rings[j];
+    final (r1, y1) = rings[j + 1];
+    final l = math.sqrt((r1 - r0) * (r1 - r0) + (y1 - y0) * (y1 - y0));
+    final out = (y1 - y0) / l, up = -(r1 - r0) / l;
+    for (var i = 0; i < seg; i++) {
+      final v = [
+        for (final (r, y, k) in [
+          (r0, y0, i),
+          (r0, y0, i + 1),
+          (r1, y1, i + 1),
+          (r1, y1, i),
+        ])
+          () {
+            final a = k / seg * 2 * math.pi;
+            final s = math.sin(a), c = math.cos(a);
+            return m.vertex(
+              r * s,
+              y,
+              r * c,
+              s * out,
+              up,
+              c * out,
+              k / seg * u,
+              y,
+            );
+          }(),
+      ];
+      if (r0 > 1e-6) m.triangle(v[0], v[1], v[2]);
+      if (r1 > 1e-6) m.triangle(v[0], v[2], v[3]);
+    }
+  }
+  return _facing(m.build());
+}
+
+/// A round iron pot on three feet, [up] off the floor by them: empty, or
+/// with one of three brews that bubble while it is on.
+void _cauldron(ShapeKit k, double up) {
+  final s = _S(k);
+  void ring(List<(double, double)> r, int c, {String? tex}) => s.mesh(
+    _turned([for (final (a, y) in r) (a, y + up)], 12, u: 4),
+    c,
+    tex: tex,
+  );
+  // Its outside, a painted band round its belly, its lip and its inside.
+  ring([(0, 0.13), (0.2, 0.15)], _iron.dark, tex: _paintTex);
+  ring([(0.2, 0.15), (0.34, 0.26), (0.39, 0.4)], _iron.dark, tex: _paintTex);
+  ring([(0.39, 0.4), (0.385, 0.5)], _teal.mid, tex: _paintTex);
+  ring([(0.385, 0.5), (0.35, 0.6), (0.32, 0.66)], _iron.mid, tex: _paintTex);
+  ring([(0.32, 0.66), (0.38, 0.7), (0.38, 0.74)], _iron.light, tex: _paintTex);
+  ring([(0.38, 0.74), (0.3, 0.74)], _iron.light, tex: _paintTex);
+  ring([(0.3, 0.74), (0.29, 0.66)], _iron.dark, tex: _paintTex);
+  // (Empty: the rest of its inside, down to the bottom.)
+  s.mesh(
+    _turned([
+      (0.29, 0.66 + up),
+      (0.31, 0.5 + up),
+      (0.2, 0.24 + up),
+      (0, 0.2 + up),
+    ], 12),
+    _iron.dark,
+    looks: const {1},
+  );
+  // Brass studs on the band, and a ring to lift it by at each side.
+  for (var i = 0; i < 6; i++) {
+    final a = (i + 0.25) / 6 * 2 * math.pi;
+    final at = Vector3(math.sin(a), 0, math.cos(a));
+    s.rod(
+      at * 0.3765 + Vector3(0, 0.45 + up, 0),
+      at * 0.4 + Vector3(0, 0.45 + up, 0),
+      0.028,
+      _brass.mid,
+    );
+  }
+  for (final e in const [-1.0, 1.0]) {
+    s.box(0.05, 0.03, 0.05, _brass.dark, e * 0.4, 0.6 + up, 0);
+    s.box(0.025, 0.11, 0.02, _brass.mid, e * 0.4375, 0.56 + up, -0.06);
+    s.box(0.025, 0.11, 0.02, _brass.mid, e * 0.4375, 0.56 + up, 0.06);
+    s.box(0.025, 0.02, 0.14, _brass.mid, e * 0.4375, 0.495 + up, 0);
+    s.box(0.025, 0.02, 0.14, _brass.mid, e * 0.4375, 0.625 + up, 0);
+  }
+  // Three feet, out from under it.
+  for (var i = 0; i < 3; i++) {
+    final a = i / 3 * 2 * math.pi;
+    final at = Vector3(math.sin(a), 0, math.cos(a));
+    s.rod(
+      at * 0.36 + Vector3(0, 0.03, 0),
+      at * 0.27 + Vector3(0, 0.19 + up, 0),
+      0.034,
+      _iron.mid,
+    );
+    s.rod(at * 0.36, at * 0.36 + Vector3(0, 0.03, 0), 0.05, _iron.light);
+  }
+  for (final MapEntry(key: look, value: (brew, bubble)) in _brews.entries) {
+    s.mesh(
+      _turned([(0.294, 0.71 + up), (0, 0.71 + up)], 12),
+      brew,
+      looks: {look},
+    );
+    for (final (x, z, r) in const [
+      (-0.12, 0.08, 0.055),
+      (0.09, -0.11, 0.045),
+      (0.13, 0.1, 0.035),
+      (-0.06, -0.15, 0.03),
+      (0.0, 0.19, 0.025),
+    ]) {
+      k.parts.add(
+        ShapePart(
+          'body',
+          _turned([(r, 0), (r * 0.7, r * 0.6), (0, r * 0.85)], 6),
+          bubble,
+          Matrix4.translation(Vector3(x, 0.713 + up, z)),
+          inLooks: {look},
+          inStates: const {'on'},
+        ),
+      );
+    }
+  }
+}
+
+/// The cauldron on long feet over a fire of logs, that burns while it is
+/// on.
+void _cauldronFire(ShapeKit k) {
+  _cauldron(k, 0.4);
+  final s = _S(k);
+  for (var i = 0; i < 3; i++) {
+    final a = (i + 0.5) / 3 * 2 * math.pi;
+    final at = Vector3(math.sin(a), 0, math.cos(a));
+    s.rod(
+      at * 0.44 + Vector3(0, 0.045, 0),
+      at * 0.23 + Vector3(0, 0.055, 0),
+      0.045,
+      i == 1 ? _oak.dark : _oak.mid,
+    );
+  }
+  for (final (x, z, r, h, c) in const [
+    (0.0, 0.0, 0.08, 0.36, 0xFFFFD850),
+    (-0.13, 0.05, 0.05, 0.26, 0xFFFF9838),
+    (0.12, 0.07, 0.05, 0.22, 0xFFFF8030),
+    (0.03, -0.14, 0.05, 0.27, 0xFFFF9838),
+    (-0.09, -0.11, 0.035, 0.18, 0xFFFF6C30),
+    (0.02, 0.14, 0.035, 0.17, 0xFFFF6C30),
+  ]) {
+    k.parts.add(
+      ShapePart(
+        'glow',
+        _turned([(r * 0.7, 0), (r, h * 0.3), (r * 0.45, h * 0.7), (0, h)], 6),
+        c,
+        Matrix4.translation(Vector3(x, 0.02, z)),
+        lit: true,
+        inStates: const {'on'},
+      ),
+    );
+  }
+}
+
+/// Bubbles in each brew's colour, and steam, [y] up.
+List<EffectTag> _brewing(double y) => [
+  for (final (look, tint) in const [
+    (0, null),
+    (2, 0xFFFF6EFF),
+    (3, 0xFFFFAA50),
+  ])
+    EffectTag(
+      'poison_bubbles',
+      [((0, y, 0), 0)],
+      scale: 0.8,
+      tint: tint,
+      inLooks: {look},
+    ),
+  EffectTag(
+    'food_steam',
+    [((0, y, 0), 0)],
+    scale: 1.5,
+    inLooks: const {0, 2, 3},
+  ),
+];
+
+const _brewLooks = ['Pink brew', 'Gold brew'];
 
 // ----------------------------------------------------------- the lists
 
@@ -1207,6 +1403,37 @@ final schoolObjects = <RoomObjectType>[
     mount: RoomMount.wall,
     tags: const RoomTags(swap: 'Bat', looks: ['Slime', 'Walking mushroom']),
   ),
+  RoomObjectType(
+    'scCauldron',
+    'Cauldron',
+    'School',
+    2,
+    2,
+    0.76,
+    (k) => _cauldron(k, 0),
+    tags: RoomTags(
+      stateList: const ['on', 'off'],
+      swap: 'Empty',
+      looks: _brewLooks,
+      effects: _brewing(0.71),
+    ),
+  ),
+  RoomObjectType(
+    'scCauldronFire',
+    'Cauldron over a fire',
+    'School',
+    2,
+    2,
+    1.16,
+    _cauldronFire,
+    tags: RoomTags(
+      light: const LightTag(0, 0.25, 0, colour: 0xFFFFB060, range: 5),
+      stateList: const ['off', 'on'],
+      swap: 'Empty',
+      looks: _brewLooks,
+      effects: _brewing(1.11),
+    ),
+  ),
   _ringType('scRingS', '1.5 m', 1.5),
   _ringType('scRingM', '2.5 m', 2.5),
   _ringType('scRingL', '4 m', 4),
@@ -1270,6 +1497,12 @@ final schoolSlots = <String, List<ColourSlot>>{
     ColourSlot('body', [_oak.mid, _oak.light]),
     ColourSlot('metal', [_brass.mid, _brass.light]),
   ],
+  for (final id in const ['scCauldron', 'scCauldronFire'])
+    id: [
+      ColourSlot('body', _all(_iron)),
+      ColourSlot('trim', [_teal.mid]),
+      ColourSlot('metal', _all(_brass)),
+    ],
   for (final id in const ['scRingS', 'scRingM', 'scRingL', 'scRingXL'])
     id: const [
       ColourSlot('body', [_ringLine], glows: true),

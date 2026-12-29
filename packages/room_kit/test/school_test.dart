@@ -43,7 +43,7 @@ Map<String, Object?> _extras(RoomDesign d, String id) {
 
 void main() {
   test('every piece is in the catalogue, in its footprint', () {
-    expect(schoolObjects, hasLength(16));
+    expect(schoolObjects, hasLength(18));
     for (final t in schoolObjects) {
       expect(roomObjectType(t.id), same(t));
       expect(t.group, 'School');
@@ -207,6 +207,29 @@ void main() {
     expect(y, closeTo(0, 1e-6));
   });
 
+  test('a cauldron bubbles and steams while it is on, unless it is empty', () {
+    for (final (id, y) in const [
+      ('scCauldron', 0.71),
+      ('scCauldronFire', 1.11),
+    ]) {
+      final t = roomObjectType(id)!;
+      final e = _extras(_one(t), 'o0');
+      expect(e['state'], 'on');
+      expect(e['states'], unorderedEquals(['on', 'off']));
+      final fx = ((e['logic']! as Map)['effects']! as List).cast<Map>();
+      for (var look = 0; look < 4; look++) {
+        final here = [
+          for (final f in fx)
+            if ((f['looks']! as List).contains(look)) f['effect'],
+        ];
+        expect(here, look == 1 ? isEmpty : ['poison_bubbles', 'food_steam']);
+      }
+      for (final f in fx) {
+        expect(((f['spots']! as List).single as Map)['at'], [0, y, 0]);
+      }
+    }
+  });
+
   test('rings, seats and the drawer are data a game can use', () {
     for (final (id, metres) in const [
       ('scRingS', 1.5),
@@ -218,7 +241,7 @@ void main() {
       expect(e['states'], containsAll(['off', 'on']));
       final logic = e['logic']! as Map;
       expect(logic['light'], isNotNull);
-      final fx = logic['effect']! as Map;
+      final fx = (logic['effects']! as List).single as Map;
       expect(fx['effect'], 'cast_circle_rise');
       expect(fx['while'], 'on');
       final spots = (fx['spots']! as List).cast<Map>();

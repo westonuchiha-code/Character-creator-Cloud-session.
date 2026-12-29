@@ -3298,6 +3298,10 @@ locks. A small room takes 8 doors and windows; a big one up to 32.
   - **Framed picture, small** (items), **Framed portrait**, **Framed
     landscape** and **Framed picture, round** (monsters), four pictures
     each.
+  - **Cauldron** and **Cauldron over a fire**: a green brew, a **Pink
+    brew**, a **Gold brew** or **Empty**. Turn it off and the brew goes
+    still and the fire goes out. In a game it can bubble and steam while
+    it is on.
   - **Spell ring** in four sizes, 1.5 to 6 m: a star, or swap it for a **Record**,
     **Sun and moon** or **Bolts**. It lies flat, so people walk over it;
     turn it on to make it glow. In a game sparks can rise round its edge
