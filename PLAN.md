@@ -994,6 +994,7 @@ What exists: ride heights in the Car Creator, Slammed -45 mm, Lowered -20, Stock
 
    **WAITING ON THE OWNER (newest last; take a line out when it is answered):**
    - Sonny's 62 grain sounds: does the reel sound good? (The reel and the question are in Sonny's chat.)
+   - Dale's map of the first racing world: build it, make it bigger first, or change something? (The picture and the question are in Dale's chat; the special pieces wait for it.)
 
 ## Moves from the owner's GIFs (Eddie, branch everyday-moves, owner 2026-12-28; in this order)
 The owner sends GIFs as inspiration (never in git) and wants "Gifs of each walk cycle as you finish please". Regular adults only; every move goes in the export.
