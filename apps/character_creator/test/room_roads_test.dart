@@ -123,6 +123,45 @@ void main() {
     expect(street(c).pieces[1].toJson().containsKey('bank'), isFalse);
   });
 
+  test('a fork: chosen, its side and place, in the export', () {
+    const pieces = [
+      RoadPiece(length: 60),
+      RoadPiece(kind: RoadPieceKind.curve, radius: 120, angle: -30),
+    ];
+    final c = RoomController(
+      _area.copyWith(
+        streets: const [
+          RoomStreet(id: 'a', points: [(150, 10)], walk: 0, pieces: pieces),
+          RoomStreet(
+            id: 'r',
+            points: [(20, 10)],
+            walk: 0,
+            pieces: [
+              RoadPiece(kind: RoadPieceKind.curve, radius: 120, angle: 30),
+            ],
+          ),
+        ],
+      ),
+    );
+    RoomStreet it() => c.design.streets.last;
+    row<ChoiceRow>(
+      c,
+      'streetSlip:r',
+    ).choices.firstWhere((x) => x.label.startsWith('Fork: splits off')).pick();
+    expect(it().fork, const RoadFork(street: 'a'));
+    row<NumberRow>(c, 'streetForkAt:r').onChanged(58);
+    choice(c, 'streetForkSide:r', 'Left').pick();
+    expect(it().fork, const RoadFork(street: 'a', at: 58, right: false));
+    choice(c, 'streetForkSide:r', 'Right of the way that road is laid').pick();
+    final roads =
+        ((glbJson(exportRoomGlb(c.design))['extras']! as Map)['roads'] as List)
+            .cast<Map>();
+    expect((roads.last['fork'] as Map)['street'], 'a');
+    expect((roads.first['forks'] as List).single, containsPair('street', 'r'));
+    choice(c, 'streetSlip:r', 'From its own start').pick();
+    expect(it().fork, isNull);
+  });
+
   test('a crest and a jump: chosen, their height, in the export', () {
     final c = RoomController(
       _area.copyWith(

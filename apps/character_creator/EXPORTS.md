@@ -6947,6 +6947,7 @@ Each one:
 | `tunnel` | how its tunnels look: `{mouth: concrete or rock, light: amber, white, green, blue or pink}` (missing: concrete, amber); its pieces with `tunnel: true` are in one |
 | `viaduct` | its bridges built as viaducts: `{barrierLamps, underLamps: true or false, light: amber, white, green, blue or pink, lit}` (missing: plain bridges; `lit` missing: its lamps are off) |
 | `rails` | guardrails along its sides: `both`, `left`, `right` (of the way it is laid; missing: none). A steel W-beam on posts out past its pavement (or its edge), built as `street_rails_<street>` (extras `street: rails`, `of`); up its ramps and across its bridges (where the bridge is widened to hold it); broken where another street meets it, inside a slip road's taper and at the area's edge. Its lengths are mitred where they meet, so on a curve neighbours share their corners (no gap); the worn steel tile (`tex:worn`) runs on along the rail, a quarter metre a repeat |
+| `fork` | (only when laid in pieces, not with `slip`) it splits off or runs into another street: `{street, at, side, kind}`, **Forks** under Roads and traffic; its own `points` and `heading` are not used |
 | `slip` | (only when laid in pieces) a slip road of another street: `{street, at, side, kind, beside}`: that street's `id`, metres along it, `right` or `left` of the way it is laid, `off` (an off-ramp: starts there beside its outermost lane, laid the way that side's traffic goes, all its lanes `forward`) or `on` (an on-ramp: laid back from where it joins, all its lanes `backward`, driving towards that street); its start and heading come from that street (its own `points` and `heading` are kept but not used); `beside` (metres along that street, 0 to 80; missing: 0) how far it runs beside it before its own pieces begin: round its curves, up its climbs, leaning with its banking, on its bridges. Off a curve give it 12 or more |
 | `walk` | each pavement's width in metres (0-5; default 2.5) |
 | `kerb` | the kerb's height in metres (0-0.25; default 0.12): the pavement's top over the land |
@@ -7134,6 +7135,34 @@ the nine car bodies keep four wheels down on it).
 A road that climbs, leans, tunnels or has a `hill` in an area with no
 `terrain` gets one made from the ground there, so there is always land under
 and beside it.
+
+**Forks.** A street laid in pieces with a `fork` splits off another one, or
+runs into it, at a small angle and full speed, at any width (8 to 22 m
+checked): `{street, at, side, kind}`: that street's `id`, metres along it,
+the side it parts to (`right` or `left` of the way that street is laid) and
+`split` (laid on the same way from there) or `merge` (laid back from where
+the two are one, its traffic driving towards it). Its start and heading come
+from that street: it begins inside it, edge on edge, and its own pieces
+curve it away. Curve the street the other way there for a Y that is as fast
+either side. A fork can fork again. Until their edges part the two are one
+road: the street's surface, lines and grade, one kerb or rail round both, a
+broken line across the mouth, a median open there; then the fork eases to
+its own climb. In a fork's road data:
+
+| `fork` | as in the design, with |
+|---|---|
+| `over`, `along` | how many metres of it are one road with its street, and that stretch along the street (from, to) |
+| `nose` | the point where the two part, for a sign or a crash cushion |
+
+Its street has `forks`: `{street, side, kind, from, to}` for each, and the
+lanes are linked as a slip road's are: `divergesFrom` / `divergesAt` or
+`mergesInto` / `mergesAt` on the fork's, `exits` / `entries` on the
+street's (`s` to `to`: change over anywhere between). `begins` or `ends` is
+`fork`. Marks: `forkNeverParts`, `forkWider` (wider than its street where it
+starts), `forkSteep` (over 23 in 100 getting back to its own climb),
+`forkOffLand` (on a bridge or in a tunnel: fork on the land). Checked by
+`packages/room_kit/test/road_fork_test.dart` (the exported file: no hole,
+step or kink on slopes, climbs, banks and mountain roads).
 
 **Crests and jumps.** A piece with a `crest` has a hump in it, on top of
 its own climb: `{kind: crest | jump, height, back}`. The road is whole all

@@ -38,6 +38,7 @@
 //   MODE=viaduct: a long viaduct by night and day (road_viaduct.png).
 //   MODE=mountain: mountain roads (road_mountain.png): one cut into a
 //     hillside, and three legs above one another.
+//   MODE=forks: roads splitting and running together (road_forks.png).
 //   MODE=jumps: crests and jumps (road_jumps.png).
 //   MODE=hairpins: banked hairpins on a slope (road_hairpins.png).
 //   MODE=mountainlooks: the same in every look: rock, walls and earth,
@@ -1419,6 +1420,114 @@ void main() {
       row++;
     }
     await _save(rec, w, (vh + 34) * 4, 'road_hairpins.png');
+  }, timeout: const Timeout(Duration(minutes: 10)));
+
+  test('forks sheet', skip: !on('forks'), () async {
+    const w = 1400.0, vh = 460.0;
+    RoadPiece bend(double r, double a, double rise) =>
+        RoadPiece(kind: RoadPieceKind.curve, radius: r, angle: a, rise: rise);
+    RoomDesign fork(
+      int f,
+      int b,
+      double lane, {
+      ForkKind kind = ForkKind.split,
+      double walk = 0,
+      double median = 0,
+    }) {
+      final split = kind == ForkKind.split;
+      return RoomDesign(
+        name: 'Forks',
+        width: 400,
+        depth: 560,
+        floor: 'phGrass',
+        outdoor: true,
+        streets: [
+          _road(
+            split
+                ? [
+                    const RoadPiece(length: 90, rise: 3),
+                    bend(150, -30, 4),
+                    const RoadPiece(length: 60),
+                  ]
+                : [
+                    const RoadPiece(length: 60),
+                    bend(150, 30, 4),
+                    const RoadPiece(length: 90, rise: 3),
+                  ],
+            forward: f,
+            backward: b,
+            lane: lane,
+            median: median,
+            walk: walk,
+            centre: StreetLine.double,
+            edges: true,
+            start: split ? (200, 40) : (160, 40),
+          ),
+          RoomStreet(
+            id: 'fork',
+            points: const [(0, 0)],
+            walk: walk,
+            centre: StreetLine.double,
+            edges: true,
+            crossings: false,
+            fork: RoadFork(street: 'r', at: split ? 88 : 141,
+              right: split, kind: kind),
+            pieces: [
+              bend(150, 30, split ? -1 : -4),
+              const RoadPiece(length: 60, rise: -2),
+            ],
+          ).withLanes(
+            forward: split ? f : b,
+            backward: split ? b : f,
+            lane: lane,
+            median: median,
+          ),
+        ],
+      );
+    }
+
+    final rec = ui.PictureRecorder();
+    final rows = [
+      ('8 m, a lane each way', fork(1, 1, 4)),
+      ('11 m, three lanes one way', fork(3, 0, 3.67)),
+      ('14 m, two lanes each way, with pavements', fork(2, 2, 3.5, walk: 2.5)),
+      ('22 m, three lanes each way', fork(3, 3, 3.5, median: 1)),
+      (
+        '14 m, two roads running into one',
+        fork(2, 2, 3.5, kind: ForkKind.merge),
+      ),
+    ];
+    final c = _start(rec, w, (vh + 34) * rows.length);
+    for (final (row, (name, d)) in rows.indexed) {
+      final (node, roads) = await _area(d, 'forks$row');
+      final s = _scene(d)..root.add(node);
+      final merge = row == 4;
+      _text(c, name, 10, row * (vh + 34) + 8, size: 17);
+      final from = merge ? _laneOf(roads, 'fork_b0') : _laneOf(roads, 'r_f0');
+      final fork = roads.last['fork'] as Map;
+      final nose = _v(fork['nose'] as List);
+      c.drawImage(
+        await _shot(s, _seat(roads, from, merge ? 0.72 : 0.42), w / 2 - 4, vh),
+        ui.Offset(2, row * (vh + 34) + 34),
+        ui.Paint(),
+      );
+      final back = merge ? 1.0 : -1.0;
+      c.drawImage(
+        await _shot(
+          s,
+          _look(
+            nose + Vector3(0, 46, 52 * back),
+            nose + Vector3(0, 0, 14 * back),
+            50,
+          ),
+          w / 2 - 4,
+          vh,
+        ),
+        ui.Offset(w / 2 + 2, row * (vh + 34) + 34),
+        ui.Paint(),
+      );
+    }
+    await _save(rec, w, (vh + 34) * rows.length, 'road_forks.png');
   }, timeout: const Timeout(Duration(minutes: 10)));
 
   test('crests and jumps sheet', skip: !on('jumps'), () async {

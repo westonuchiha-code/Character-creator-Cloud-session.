@@ -165,6 +165,12 @@ List<Map<String, Object?>> streetGameData(RoomDesign d) {
           's': round4(st.slip!.at.clamp(0.0, net.length(slipOf))),
           'slip': st.slip!.kind.name,
         };
+      } else if (net.forkOf(i) case final f? when atStart) {
+        joins = {
+          'street': net.streets[f.host].id,
+          's': round4(f.hostS(0)),
+          'fork': st.fork!.kind.name,
+        };
       } else {
         for (final j in net.streetsNear(x, z)) {
           if (j == i || net.roadOf(j, x, z) > 0) continue;
@@ -186,7 +192,9 @@ List<Map<String, Object?>> streetGameData(RoomDesign d) {
               j,
               (joins['s']! as num).toDouble(),
               // (Beside a banked road: where it lies across it.)
-              atStart && slipOf == j ? net.spot(j, x, z).o : 0,
+              atStart && (slipOf == j || net.forkOf(i)?.host == j)
+                  ? net.spot(j, x, z).o
+                  : 0,
             );
         if (gap.abs() > 0.3) {
           heightGaps.add({
@@ -275,6 +283,7 @@ List<Map<String, Object?>> streetGameData(RoomDesign d) {
         ...(b['marks']! as List).cast<Map<String, Object?>>(),
       ..._tunnelMarks(d, net, i),
       ..._slipMarks(net, i),
+      ..._forkMarks(d, net, i),
     ];
     final spans = net.pieceSpans(i);
     final pl = st.pieceLanes;
@@ -315,6 +324,7 @@ List<Map<String, Object?>> streetGameData(RoomDesign d) {
         ],
       if (net.slipOf(i) >= 0)
         'slip': {...st.slip!.toJson(), 'street': net.streets[net.slipOf(i)].id},
+      if (net.forkOf(i) case final f?) 'fork': _forkData(d, net, i, f),
       if (net.loop(i)) 'loop': true,
       if (net.banked(i))
         'bank': {
@@ -356,6 +366,7 @@ List<Map<String, Object?>> streetGameData(RoomDesign d) {
     });
   }
   _linkSlips(net, out);
+  _linkForks(net, out);
   _joined(net, out);
   return out;
 }
@@ -442,6 +453,136 @@ void _linkSlips(StreetNet net, List<Map<String, Object?>> out) {
       }
     }
   }
+}
+
+/// Fork [i] for a game: its place on its street, how far along each the
+/// two are one road ([ForkLead]), and the point where their edges part.
+Map<String, Object?> _forkData(RoomDesign d, StreetNet net, int i, ForkLead f) {
+  final side = net.streets[i].fork!.right == (f.way > 0) ? -1.0 : 1.0;
+  final (x, z, fx, fz) = net.frameAt(i, f.len);
+  final sc = net.sectionAt(i, f.len);
+  final o = side * ((side > 0 ? sc.right : sc.left) + net.streets[i].walk);
+  final px = x - fz * o, pz = z + fx * o;
+  return {
+    ...net.streets[i].fork!.toJson(),
+    'street': net.streets[f.host].id,
+    'over': round4(f.len),
+    'along': [round4(f.over.$1), round4(f.over.$2)],
+    if (f.parts) 'nose': _p3(px, groundHeight(d, px, pz), pz),
+  };
+}
+
+/// Links each fork's lanes with the lane of its street each one starts
+/// in: traffic leaves for it (`exits`, `divergesFrom`) or comes in from it
+/// (`entries`, `mergesInto`) anywhere along the stretch they share.
+void _linkForks(StreetNet net, List<Map<String, Object?>> out) {
+  for (var i = 0; i < net.streets.length; i++) {
+    final f = net.forkOf(i);
+    if (f == null) continue;
+    final (from, to) = f.over;
+    ((out[f.host]['forks'] ??= <Object?>[]) as List).add({
+      'street': net.streets[i].id,
+      'side': f.right ? 'right' : 'left',
+      'kind': net.streets[i].fork!.kind.name,
+      'from': round4(from),
+      'to': round4(to),
+    });
+    final at = f.hostS(0);
+    double offset(Map lane, double s, int street) {
+      final ss = (lane['s']! as List).cast<num>();
+      var k = 0;
+      for (var q = 1; q < ss.length; q++) {
+        if ((ss[q] - s).abs() < (ss[k] - s).abs()) k = q;
+      }
+      final p = ((lane['points']! as List)[k] as List).cast<num>();
+      return net.spot(street, p[0].toDouble(), p[2].toDouble()).o;
+    }
+
+    for (final m in (out[i]['lanes']! as List).cast<Map<String, Object?>>()) {
+      final ss = (m['s']! as List).cast<num>();
+      if (ss.every((v) => v.abs() > 0.01)) continue;
+      final away = m['direction'] == 'forward';
+      final way = away == (f.way > 0) ? 'forward' : 'backward';
+      final mine = offset(m, 0, f.host);
+      Map<String, Object?>? lane;
+      var near = net.streets[i].laneWidth * 0.75;
+      for (final o
+          in (out[f.host]['lanes']! as List).cast<Map<String, Object?>>()) {
+        if (o['direction'] != way) continue;
+        if (at < (o['from']! as num) - 0.5 || at > (o['to']! as num) + 0.5) {
+          continue;
+        }
+        final off = (offset(o, at, f.host) - mine).abs();
+        if (off < near) {
+          near = off;
+          lane = o;
+        }
+      }
+      if (lane == null) continue;
+      m[away ? 'begins' : 'ends'] = 'fork';
+      m[away ? 'divergesFrom' : 'mergesInto'] = lane['id'];
+      m[away ? 'divergesAt' : 'mergesAt'] = round4(at);
+      ((lane[away ? 'exits' : 'entries'] ??= <Object?>[]) as List).add({
+        'lane': m['id'],
+        's': round4(at),
+        'to': round4(f.hostS(f.len)),
+      });
+    }
+  }
+}
+
+/// What does not work well about fork [i]: it never leaves its street, is
+/// wider than it, gets too steep getting back to its own climb, or the two
+/// part on a bridge or in a tunnel.
+List<Map<String, Object?>> _forkMarks(RoomDesign d, StreetNet net, int i) {
+  final f = net.forkOf(i);
+  if (f == null) return const [];
+  final street = net.streets[f.host].id;
+  final (from, to) = f.over;
+  final mine = net.sectionAt(i, 0), its = net.sectionAt(f.host, f.hostS(0));
+  Map<String, Object?> mark(String kind, String note) => {
+    'kind': kind,
+    'from': 0,
+    'to': round4(f.len),
+    'street': street,
+    'note': note,
+  };
+  var steep = 0.0;
+  for (var s = f.len; s + 2 <= math.min(net.length(i), f.len + 150); s += 2) {
+    steep = math.max(
+      steep,
+      (streetSurfaceAt(d, net, i, s + 2) - streetSurfaceAt(d, net, i, s))
+              .abs() /
+          2,
+    );
+  }
+  return [
+    if (steep > 0.23)
+      mark(
+        'forkSteep',
+        'it gets ${(steep * 100).round()} in 100 steep past where it leaves '
+            '$street, which climbs or falls another way: give its first '
+            'pieces a rise nearer that road\'s, or make it longer',
+      ),
+    if (!f.parts)
+      mark(
+        'forkNeverParts',
+        'it lies over $street all the way: curve one of them away sooner',
+      ),
+    if (mine.left + mine.right > its.left + its.right + 0.1)
+      mark(
+        'forkWider',
+        'it is wider than $street where it starts and sticks out past its '
+            'other edge: give it that road\'s lanes there and widen it later',
+      ),
+    if (net.offLand(f.host).any((r) => r.$1 < to && r.$2 > from) ||
+        net.offLand(i).any((r) => r.$1 < f.len))
+      mark(
+        'forkOffLand',
+        'it parts from $street on a bridge or in a tunnel, where the two are '
+            'not built as one: fork on the land',
+      ),
+  ];
 }
 
 /// Street [i]'s bridges for a game: where each is along it, its deck's
@@ -1139,7 +1280,12 @@ streetRails(RoomDesign d, StreetNet net, int i) {
           : -(sc.left + st.walk + railOut);
       final px = x - fz * o, pz = z + fx * o;
       var clear = px.abs() < hw - 0.2 && pz.abs() < hd - 0.2;
-      if (clear && net.othersOuter(i, px, pz, past: 0) < 1.5) clear = false;
+      // (Round a fork and its street as round one road: only the sides
+      // that face each other stop.)
+      final skip = net.hasForks ? net.forkFar(i, s, right: right) : null;
+      if (clear && net.othersOuter(i, px, pz, past: 0, skip: skip) < 1.5) {
+        clear = false;
+      }
       // (A slip road's taper: none where it is still narrower than its
       // lane, beside its street.)
       if (clear && net.slipGrown(i, s) < 1) clear = false;

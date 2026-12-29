@@ -259,6 +259,17 @@ RoomDesign _raceRoads() {
           ),
         ],
       ).withLanes(forward: 1, backward: 1, lane: 3.5),
+      RoomStreet(
+        id: 'branch',
+        points: const [(0, 0)],
+        walk: 0,
+        edges: true,
+        fork: const RoadFork(street: 'pass', at: 5, right: false),
+        pieces: const [
+          RoadPiece(kind: RoadPieceKind.curve, radius: 60, angle: -40, rise: 2),
+          RoadPiece(length: 20),
+        ],
+      ).withLanes(forward: 1, backward: 1, lane: 3.5),
       const RoomStreet(
         id: 'off',
         points: [(0, 0)],
@@ -319,7 +330,8 @@ void main() {
     expect(net.hasTunnels, isTrue);
     expect(net.banked(0), isTrue);
     expect(net.bridges(1), isNotEmpty);
-    expect(net.slipOf(4), 0);
+    expect(net.slipOf(5), 0);
+    expect(net.forkOf(4)?.host, 3);
     expect(net.hasHills, isTrue);
     for (final (x, times) in [
       (d, 5),

@@ -2,6 +2,7 @@
 
 Notes on what happened. Not the plan: work lives in MASTER_LIST.md.
 
+- 2026-12-29 (race roads, 9): forks at every width (8 to 22 m): a road splits in two or two run into one at a small angle, as one surface with clean lines, kerbs and rails, on slopes, climbs, banks and mountain roads; lanes linked in the file. Checked in the exported file for holes, steps, kinks and the lowest car's belly.
 - 2026-12-29 (race roads, 8): crests and jumps, up to 6 m high, as a hump in a road piece: the road whole all along, all nine cars clear the lip and the landing, and the file says from what speed a car flies and where, how long and how hard it lands at 43 to 151 km/h. `race-roads` pushed at 21:15 UTC up to 6fd3f2ba (its full run: only the 8 known failures); the corner fix, the hairpins and this one come after.
 - 2026-12-29 (race roads, 7): banked hairpins 15 m round on a slope, 8 to 22 m wide, checked in the exported file and under all nine cars. A road that climbs in an area with no terrain floated over a flat floor (or was buried under it): the area now gets its terrain by itself, in the build, the export and the app.
 - 2026-12-29 (race roads, 6): where streets at different heights met at a sharp corner the pavement broke into steps (Rex's find): the level landing they share was only as long as a square corner's, and points added for the hill cut it shorter still. It is now as long as the two really overlap, a street's own sharp turn too. `road_corner_test.dart`: 25 to 120 degrees, on slopes, no step and no hole; the sample areas are the same byte for byte.

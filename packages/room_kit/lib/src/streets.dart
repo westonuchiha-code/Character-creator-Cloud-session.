@@ -461,6 +461,7 @@ class RoomStreet {
     this.heading = 0,
     this.pieces = const [],
     this.slip,
+    this.fork,
     this.rails = StreetRails.none,
     this.tunnel = const TunnelLook(),
     this.viaduct,
@@ -513,6 +514,10 @@ class RoomStreet {
   /// all run one way (an off-ramp's the way it is laid, an on-ramp's back
   /// towards that street).
   final RoadSlip? slip;
+
+  /// Laid in [pieces] as a fork of another street (road_fork.dart; null:
+  /// from its own start): it starts in that one, the same way.
+  final RoadFork? fork;
 
   /// Its guardrails: steel W-beam rails on posts just outside its
   /// pavements (or its road's edge), following its curves and climbs,
@@ -614,6 +619,7 @@ class RoomStreet {
     int? heading,
     List<RoadPiece>? pieces,
     RoadSlip? Function()? slip,
+    RoadFork? Function()? fork,
     StreetRails? rails,
     TunnelLook? tunnel,
     ViaductLook? Function()? viaduct,
@@ -635,6 +641,7 @@ class RoomStreet {
     heading: heading ?? this.heading,
     pieces: pieces ?? this.pieces,
     slip: slip == null ? this.slip : slip(),
+    fork: fork == null ? this.fork : fork(),
     rails: rails ?? this.rails,
     tunnel: tunnel ?? this.tunnel,
     viaduct: viaduct == null ? this.viaduct : viaduct(),
@@ -731,6 +738,7 @@ class RoomStreet {
       heading: ((heading / 15).round() * 15) % 360,
       pieces: [for (final p in pieces.take(maxPieces)) p.fitted],
       slip: () => sl,
+      fork: () => pieces.isEmpty || sl != null ? null : fork,
     );
     if (!base.byPieces) return base;
     // (Each curve wide enough round for the road on it, and never all a
@@ -787,6 +795,7 @@ class RoomStreet {
     if (byPieces) ...{
       'pieces': [for (final p in pieces) p.toJson()],
       if (slip != null) 'slip': slip!.toJson(),
+      if (fork != null) 'fork': fork!.toJson(),
     },
   };
 
@@ -814,6 +823,7 @@ class RoomStreet {
       speed: RoadSpeed.values.where((v) => v.name == j['speed']).firstOrNull,
       heading: numOf(j['heading'])?.toInt() ?? 0,
       slip: RoadSlip.fromJson(j['slip']),
+      fork: RoadFork.fromJson(j['fork']),
       rails: named(StreetRails.values, j['rails'], StreetRails.none),
       tunnel: TunnelLook.fromJson(j['tunnel']),
       viaduct: ViaductLook.fromJson(j['viaduct']),
@@ -851,6 +861,7 @@ class RoomStreet {
         other.speed != speed ||
         other.heading != heading ||
         other.slip != slip ||
+        other.fork != fork ||
         other.rails != rails ||
         other.tunnel != tunnel ||
         other.viaduct != viaduct ||
@@ -884,7 +895,7 @@ class RoomStreet {
     speed,
     heading,
     slip,
-    rails,
+    Object.hash(fork, rails),
     tunnel,
     viaduct,
     Object.hashAll(points),
@@ -1079,6 +1090,7 @@ class StreetNet {
     net._base.addAll(List.filled(n, 0));
     net._slipOf.addAll(List.filled(n, -1));
     net._leads.addAll(List.filled(n, null));
+    net._forks.addAll(List.filled(n, null));
     net._loop.addAll(List.filled(n, false));
     net._banks.addAll(List.filled(n, RoadBanks.none));
     net._slipSide.addAll(List.filled(n, 1));
@@ -1091,18 +1103,38 @@ class StreetNet {
         net._lots.add(_Lot(x0, z0, x1, z1, b.paving, b.pavingFront, fx, fz));
       }
     }
-    // (Streets first; then slip roads, which start from their street.)
-    for (final pass in [false, true]) {
+    // (Streets first; then slip roads and forks, which start from their
+    // street, each after the one it is on.)
+    final on = [
+      for (final st in net.streets)
+        if ((st.byPieces ? st.slip?.street ?? st.fork?.street : null)
+            case final id?)
+          net.streets.indexWhere(
+            (o) =>
+                o.id == id && o.id != st.id && !(o.byPieces && o.slip != null),
+          )
+        else
+          -1,
+    ];
+    for (var i = 0; i < n; i++) {
+      // (Round in a ring of forks: on its own.)
+      var k = 0, j = i;
+      while (j >= 0 && k <= n) {
+        j = on[j];
+        k++;
+      }
+      if (k > n) on[i] = -1;
+    }
+    for (var i = 0; i < n; i++) {
+      var k = 0;
+      for (var j = on[i]; j >= 0; j = on[j]) {
+        k++;
+      }
+      net._after.add(k);
+    }
+    for (var pass = 0; pass <= net._after.fold(0, math.max); pass++) {
       for (var i = 0; i < n; i++) {
-        final st = net.streets[i];
-        final slip = st.byPieces ? st.slip : null;
-        final target = slip == null
-            ? -1
-            : net.streets.indexWhere(
-                (o) => o.id == slip.street && !(o.byPieces && o.slip != null),
-              );
-        if ((target >= 0) != pass) continue;
-        net._lay(d, i, target);
+        if (net._after[i] == pass) net._lay(d, i, on[i]);
       }
     }
     // (A street ending on a roundabout's road stops at its outer edge, so
@@ -1164,6 +1196,67 @@ class StreetNet {
   /// Where each slip road runs beside its street (null: nowhere).
   final _leads = <SlipLead?>[];
 
+  /// How many streets each one starts from, one after another (a slip road
+  /// or a fork of a street: 1; a fork of that: 2).
+  final _after = <int>[];
+  int after(int i) => _after[i];
+
+  /// Where each fork lies over its street (null: not a fork).
+  final _forks = <ForkLead?>[];
+  ForkLead? forkOf(int i) => _forks[i];
+
+  /// Whether any street is a fork.
+  late final hasForks = _forks.any((f) => f != null);
+
+  /// The streets [i] is one road with [s] metres along it (it forks from
+  /// them there, or they from it), [i] too, the first laid first.
+  List<int> forkParts(int i, double s, {double more = 0}) {
+    if (!hasForks) return [i];
+    final out = {i};
+    void add(int k, double s) {
+      final f = _forks[k];
+      if (f != null && s <= f.len + more && out.add(f.host)) {
+        add(f.host, f.hostS(s));
+      }
+      for (var j = 0; j < _n; j++) {
+        final g = _forks[j];
+        if (g == null || g.host != k || out.contains(j)) continue;
+        if (s < g.over.$1 - more || s > g.over.$2 + more) continue;
+        out.add(j);
+      }
+    }
+
+    add(i, s);
+    return out.toList()..sort((a, b) {
+      final c = _after[a].compareTo(_after[b]);
+      return c != 0 ? c : a.compareTo(b);
+    });
+  }
+
+  /// The streets [i]'s [right] side may run on past, [s] metres along it: a
+  /// fork's street on its far side, a street's fork on its other one.
+  List<int> forkFar(int i, double s, {required bool right}) => [
+    for (final j in forkParts(i, s, more: 3))
+      if (j != i)
+        if (_forks[i]?.host == j
+            ? right == (_forks[i]!.right == (_forks[i]!.way > 0))
+            : _forks[j]?.host == i
+            ? right != _forks[j]!.right
+            : false)
+          j,
+  ];
+
+  /// Whether ([x], [z]) lies between the middle lines of [a] and [b], one
+  /// a fork of the other: where their two edges part.
+  bool _between(int a, StreetSpot sa, int b, StreetSpot sb) {
+    final f = _forks[a]?.host == b ? _forks[a]! : _forks[b]!;
+    final (h, k) = _forks[a]?.host == b ? (sb, sa) : (sa, sb);
+    final side = f.right ? 1.0 : -1.0;
+    return h.o * side > 0 && k.o * side * f.way < 0;
+  }
+
+  bool _forked(int a, int b) => _forks[a]?.host == b || _forks[b]?.host == a;
+
   /// Where slip road [i] runs beside its street (null: nowhere).
   SlipLead? leadOf(int i) => _leads[i];
 
@@ -1208,7 +1301,23 @@ class StreetNet {
     } else {
       var (x, z) = d.cellCentre(st.points.first.$1, st.points.first.$2);
       var h = st.heading * math.pi / 180;
-      if (target >= 0) {
+      if (target >= 0 && st.slip == null) {
+        // (In its street, edge on edge on the side it parts to.)
+        final f = st.fork!;
+        final at = f.at.clamp(0.0, length(target));
+        final (tx, tz, fx, fz) = frameAt(target, at);
+        final way = f.kind == ForkKind.split ? 1.0 : -1.0;
+        final side = f.right ? 1.0 : -1.0;
+        final sc = sectionAt(target, at), mine = st.section(_lanes[i].first);
+        final off =
+            side *
+            ((f.right ? sc.right : sc.left) -
+                (side * way > 0 ? mine.right : mine.left));
+        x = tx - fz * off;
+        z = tz + fx * off;
+        h = math.atan2(fx * way, fz * way);
+        _base[i] = elevAt(target, at) + tilt(target, at, off);
+      } else if (target >= 0) {
         // (Beside its street's outermost lane on its side, the way that
         // side's traffic goes, or back against it for an on-ramp.)
         final sl = st.slip!;
@@ -1368,7 +1477,7 @@ class StreetNet {
     }
 
     _bridges[i] = runs((q) => q.bridge && !q.tunnel);
-    if (target >= 0) {
+    if (target >= 0 && st.slip != null) {
       // (Beside its street, on its bridges with it: over its taper, or as
       // far as it runs beside it.)
       final host = bridges(target);
@@ -1412,6 +1521,67 @@ class StreetNet {
               end: _lengthOf(sg),
             ),
     );
+    if (target >= 0 && st.slip == null) _forks[i] = _over(i, target);
+  }
+
+  /// Where fork [i] lies over its street [t].
+  ForkLead _over(int i, int t) {
+    final f = streets[i].fork!;
+    final way = f.kind == ForkKind.split ? 1.0 : -1.0;
+    final side = f.right ? 1.0 : -1.0;
+    final on = <(double, double)>[];
+    final len = math.min(length(i), ForkLead.most);
+    for (var s = 0.0; s <= len + 1e-6; s += ForkLead.step) {
+      final (x, z, fx, fz) = frameAt(i, s);
+      final sp = spot(t, x, z);
+      on.add((sp.s, sp.o));
+      // (Its near edge, its pavement too, past that road's.)
+      final mine = sectionAt(i, s);
+      final o =
+          -side *
+          way *
+          ((side * way > 0 ? mine.left : mine.right) + streets[i].walk);
+      final e = spot(t, x - fz * o, z + fx * o);
+      final sc = sectionAt(t, e.s);
+      if (e.dist > (f.right ? sc.right : sc.left) + streets[t].walk &&
+          e.o * side > 0) {
+        return ForkLead(t, way, f.right, on, parts: true);
+      }
+    }
+    return ForkLead(t, way, f.right, on, parts: false);
+  }
+
+  /// How high fork [i] is over the land's grade: its street's height as
+  /// far as it lies over it, then easing to its own climb's.
+  double _forkElev(ForkLead l, int i, double s) {
+    double follow(double s) {
+      final (h, o) = l.at(s);
+      final sc = sectionAt(l.host, h);
+      // (On the edge of a banked one, about which its own lean goes.)
+      final edge = l.right ? sc.right : -sc.left;
+      return elevAt(l.host, h) +
+          tilt(l.host, h, edge) -
+          (o - edge) * l.way * math.tan(_forkLean(l, s) * math.pi / 180);
+    }
+
+    if (s <= l.len) return follow(s);
+    double own(double s) => _rise(i, s) + _hump(i, s);
+    final e = l.len;
+    final off = follow(e) - own(e);
+    final b = math.min(1.0, e);
+    final slope = b < 1e-6
+        ? 0.0
+        : ((follow(e) - follow(e - b)) - (own(e) - own(e - b))) / b;
+    if (off.abs() < 1e-6 && slope.abs() < 1e-6) return own(s);
+    final long = math.min(
+      length(i) - e,
+      math.max(math.max(40.0, off.abs() / 0.04), slope.abs() * 300),
+    );
+    final t = (s - e) / math.max(1e-9, long);
+    if (t >= 1) return own(s);
+    return own(s) +
+        off * (1 - 3 * t * t + 2 * t * t * t) +
+        slope * long * (t - 2 * t * t + t * t * t);
   }
 
   /// How long the stretches [sg] are together.
@@ -1485,24 +1655,45 @@ class StreetNet {
   final _banks = <RoadBanks>[];
 
   /// Whether street [i] is banked anywhere.
-  bool banked(int i) => !_banks[i].isEmpty;
+  bool banked(int i) {
+    final f = _forks[i];
+    return !_banks[i].isEmpty || (f != null && banked(f.host));
+  }
 
   /// Street [i]'s bank [s] metres along it (degrees): more than 0, its
   /// right side is the lower (a right turn).
-  double bankAt(int i, double s) => _banks[i].at(s);
+  double bankAt(int i, double s) {
+    final f = _forks[i];
+    if (f == null) return _banks[i].at(s);
+    // (As its street leans where it lies over it, then its own.)
+    if (s <= f.len) return _forkLean(f, s);
+    final t = ((s - f.len) / math.max(1e-9, math.min(15.0, length(i) - f.len)))
+        .clamp(0.0, 1.0);
+    return _banks[i].at(s) * _ease(t);
+  }
+
+  /// How a fork leans over its street, [s] metres along it (degrees): as
+  /// that does at first, level by where the two part.
+  double _forkLean(ForkLead l, double s) {
+    if (!banked(l.host)) return 0;
+    final (h, o) = l.at(s);
+    final last = l.on.last.$2.abs();
+    final t = last < 1e-6 ? 0.0 : (o.abs() / last).clamp(0.0, 1.0);
+    return bankAt(l.host, h) * l.way * (1 - _ease(t));
+  }
 
   /// How much higher than its middle line street [i] is [o] metres to its
   /// right [s] metres along it (its bank; 0 on a level one).
   double tilt(int i, double s, double o) {
-    if (_banks[i].isEmpty) return 0;
-    return -o * math.tan(_banks[i].at(s) * math.pi / 180);
+    if (!banked(i)) return 0;
+    return -o * math.tan(bankAt(i, s) * math.pi / 180);
   }
 
   /// [tilt] at ([x], [z]), as far out as its pavements' edges and level
   /// past them ([past]: leaning on as far past them); [from]: as [from]
   /// metres along it is.
   double tiltAt(int i, double x, double z, {double? from, double past = 0}) {
-    if (_banks[i].isEmpty) return 0;
+    if (!banked(i)) return 0;
     final sp = spot(i, x, z);
     final s = from ?? sp.s;
     final sc = sectionAt(i, s);
@@ -1513,6 +1704,8 @@ class StreetNet {
   /// Street [i]'s height over its land [s] metres along it (its pieces'
   /// rises; a slip road starts at its street's).
   double elevAt(int i, double s) {
+    final f = _forks[i];
+    if (f != null) return _forkElev(f, i, s);
     final lead = _leads[i];
     if (lead == null) return _rise(i, s) + _hump(i, s);
     if (s <= lead.len) return _beside(lead, s);
@@ -1564,7 +1757,9 @@ class StreetNet {
       _crests[i].isNotEmpty ||
       _base[i] != 0 ||
       (_leads[i] != null &&
-          (raised(_leads[i]!.host) || banked(_leads[i]!.host)));
+          (raised(_leads[i]!.host) || banked(_leads[i]!.host))) ||
+      (_forks[i] != null &&
+          (raised(_forks[i]!.host) || banked(_forks[i]!.host)));
 
   /// Street [i]'s bridges: (from, to) along it.
   List<(double, double)> bridges(int i) => _bridges[i];
@@ -1749,13 +1944,24 @@ class StreetNet {
     double Function(int i, double x, double z, List<int>? stretches) of,
     double past, [
     int except = -1,
+    List<int>? skip,
   ]) {
     double over(List<NearLine> list) {
       var f = double.infinity;
+      final near = <(int, StreetSpot)>[];
       for (final n in list) {
-        if (n.line == except) continue;
+        if (n.line == except || (skip?.contains(n.line) ?? false)) continue;
         final v = of(n.line, x, z, n.stretches);
-        f = f.isInfinite ? v : smoothMin(f, v, k);
+        // (A fork and its street: rounded only where their edges part.)
+        var by = k;
+        if (hasForks && k > 0) {
+          final sp = spot(n.line, x, z, n.stretches);
+          for (final (j, sj) in near) {
+            if (_forked(n.line, j) && !_between(n.line, sp, j, sj)) by = 0;
+          }
+          near.add((n.line, sp));
+        }
+        f = f.isInfinite ? v : smoothMin(f, v, by);
       }
       return f;
     }
@@ -1766,7 +1972,7 @@ class StreetNet {
     if (f < _farSure || past <= _farSure) return f;
     f = double.infinity;
     for (var i = 0; i < streets.length; i++) {
-      if (i == except) continue;
+      if (i == except || (skip?.contains(i) ?? false)) continue;
       final v = of(i, x, z, null);
       f = f.isInfinite ? v : smoothMin(f, v, k);
     }
@@ -1895,6 +2101,10 @@ class StreetNet {
         v = math.max(v, out + island * rp.o);
       }
     }
+    if (_forks[i] != null && sp.s < 1e-6 && sp.seg >= 0) {
+      // (Square at its start, in its street.)
+      v = math.max(v, -local(i, sp.seg, x, z).$1);
+    }
     if (_slipOf[i] >= 0 && sp.s < slipTaper && sp.seg >= 0) {
       // (Square against its street at its start; over its taper only as
       // wide as it has grown, out from its street's edge.)
@@ -2004,8 +2214,14 @@ class StreetNet {
   }
 
   /// How far ([x], [z]) is outside every road but street [i]'s.
-  double others(int i, double x, double z, {double past = double.infinity}) =>
-      _least(x, z, 0, roadOf, past, i);
+  /// ([skip]: nor these.)
+  double others(
+    int i,
+    double x,
+    double z, {
+    double past = double.infinity,
+    List<int>? skip,
+  }) => _least(x, z, 0, roadOf, past, i, skip);
 
   /// How far ([x], [z]) is outside every street with its pavements but
   /// street [i].
@@ -2014,7 +2230,8 @@ class StreetNet {
     double x,
     double z, {
     double past = double.infinity,
-  }) => _least(x, z, 0, outerOf, past, i);
+    List<int>? skip,
+  }) => _least(x, z, 0, outerOf, past, i, skip);
 
   /// The kerb's height at ([x], [z]): the nearest street's.
   double kerbAt(double x, double z) => streets[nearest(x, z)].kerb;
@@ -2029,7 +2246,14 @@ class StreetNet {
     final len = length(i);
     bool inside(double s) {
       final (x, z) = at(i, s);
-      return othersOuter(i, x, z, past: 0) < 0;
+      return othersOuter(
+            i,
+            x,
+            z,
+            past: 0,
+            skip: hasForks ? forkParts(i, s, more: 1) : null,
+          ) <
+          0;
     }
 
     final out = <(double, double)>[];

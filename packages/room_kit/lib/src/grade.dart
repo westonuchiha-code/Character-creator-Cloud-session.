@@ -27,7 +27,6 @@ import 'dart:typed_data';
 
 import 'design.dart';
 import 'finishes.dart' show groundBends;
-import 'road_lead.dart';
 import 'near_grid.dart';
 
 /// One straight-graded line of man-made ground: a street or a path.
@@ -89,6 +88,13 @@ class GradeLine {
 
   /// The banked roads it runs onto.
   final ontoBank = <GradeLine>{};
+
+  /// The streets it forks from, or that fork from it, and where along it
+  /// they lie over each other (from, to).
+  final forks = <(GradeLine, double, double)>[];
+
+  /// The street it forks from, and how far along it their edges part.
+  final forkEnds = <GradeLine, double>{};
 
   /// Its middle line's points (room space, metres).
   final List<(double, double)> pts;
@@ -341,6 +347,10 @@ class GradeLine {
   ]..sort();
 }
 
+/// The street a line takes its first metres' heights from: how many, and
+/// how far along that street each of them is.
+typedef _Beside = ({int host, double len, double Function(double s) hostS});
+
 /// A design's straight-graded lines (see the library comment).
 class GradeNet {
   GradeNet._(this.lines, this.streets);
@@ -430,20 +440,55 @@ class GradeNet {
   /// that road's, so it is graded after every other).
   late final _done = List.filled(lines.length, false);
 
-  SlipLead? _leadOf(int i) => streets != null && i < streets!.streets.length
-      ? streets!.leadOf(i)
-      : null;
+  _Beside? _leadOf(int i) {
+    final n = streets;
+    if (n == null || i >= n.streets.length) return null;
+    if (n.forkOf(i) case final f?) {
+      return (host: f.host, len: f.len, hostS: f.hostS);
+    }
+    final l = n.leadOf(i);
+    return l == null ? null : (host: l.host, len: l.len, hostS: l.hostS);
+  }
+
+  /// Whether [i] is a fork of [j] and still lies over it where [i] is [s]
+  /// metres along.
+  bool _forkOver(int i, int j, double x, double z) {
+    final n = streets;
+    if (n == null || i >= n.streets.length || j >= n.streets.length) {
+      return false;
+    }
+    final f = n.forkOf(i);
+    return f?.host == j && lines[i].spot(x, z).$2 < f!.len + 2;
+  }
 
   bool _ring(int i) =>
       streets != null && i < streets!.streets.length && streets!.loop(i);
 
   void _grade(RoomDesign d) {
-    for (final late in const [false, true]) {
+    // (0: the streets and paths on their own; then those that take
+    // another's heights, each after that one.)
+    int turn(int i) {
+      final n = streets;
+      if (n == null || i >= n.streets.length) return 0;
+      return n.after(i) > 1 || _leadOf(i) != null ? n.after(i) : 0;
+    }
+
+    final turns = [for (var i = 0; i < lines.length; i++) turn(i)];
+    for (var t = 0; t <= turns.fold(0, math.max); t++) {
       for (var i = 0; i < lines.length; i++) {
-        if ((_leadOf(i) != null) != late) continue;
+        if (turns[i] != t) continue;
         _gradeLine(d, i);
         _done[i] = true;
       }
+    }
+    for (var i = 0; i < (streets?.streets.length ?? 0); i++) {
+      final f = streets!.forkOf(i);
+      if (f == null) continue;
+      final l = lines[i], h = lines[f.host];
+      l.ontoBank.add(h);
+      l.forkEnds[h] = f.len;
+      l.forks.add((h, 0, f.len + forkOff));
+      h.forks.add((l, f.over.$1 - forkOff, f.over.$2 + forkOff));
     }
   }
 
@@ -484,6 +529,8 @@ class GradeNet {
         ..._crossings(l, o),
       ];
       for (final (x, z) in meet) {
+        // (One road there: the fork takes its street's heights.)
+        if (_forkOver(i, j, x, z) || _forkOver(j, i, x, z)) continue;
         final (_, s) = l.spot(x, z);
         final (px, pz, _, _) = l.at(s);
         // (One passing over the other on a bridge: they don't meet.)
@@ -555,6 +602,17 @@ class GradeNet {
         final s = lead.len * k / n;
         found.add((s, host.profile(lead.hostS(s)), 0, 3));
       }
+      if (streets!.forkOf(i) != null) {
+        // (From there to the land's own height no steeper than off a banked
+        // road's edge.)
+        final h0 = found.last.$2;
+        offBank.add((lead.len, h0));
+        for (final (k, (s, h, r, w)) in found.indexed) {
+          if (s <= lead.len || w >= 2) continue;
+          final by = (s - lead.len) * bankRunOff;
+          found[k] = (s, h.clamp(h0 - by, h0 + by), r, w);
+        }
+      }
     }
     found.sort((a, b) => a.$1.compareTo(b.$1));
     // (Stations close together are one: the more important kept.)
@@ -622,10 +680,18 @@ class GradeNet {
       }
     }
     l.stations.addAll([for (final (s, h, r, _) in st) (s, h, r)]);
-    for (final (a, b) in hills) {
+    final fork = l.isStreet ? streets!.forkOf(i) : null;
+    final rounded = [
+      ...hills,
+      // (Off its street in one easy wave.)
+      if (fork != null &&
+          !hills.any((r) => r.$1 < fork.len + 60 && r.$2 > fork.len))
+        (math.max(0.0, fork.len - 20), math.min(l.length, fork.len + 60)),
+    ];
+    for (final (a, b) in rounded) {
       l._round(a, b, [
         for (final (s, _, r, w) in st)
-          if (w >= 2) (s - r, s + r),
+          if (w == 2 || (w > 2 && fork == null)) (s - r, s + r),
       ]);
     }
   }
@@ -824,17 +890,32 @@ class GradeNet {
     }
     final line = which!;
     if (line.ontoBank.isNotEmpty) h = _besideBank(line, x, z, h);
+    if (best > 0) {
+      // (Between a road and its fork: from the one's height to the
+      // other's.)
+      for (final (o, _, _) in line.forks) {
+        if (identical(o.source, without)) continue;
+        final (dist, s) = o.spot(x, z);
+        final far = dist - o.outer;
+        if (far < best || o._bridged(s)) continue;
+        var other = o.surface(s) + (o.tilt?.call(x, z, past: past) ?? 0);
+        if (o.ontoBank.isNotEmpty) other = _besideBank(o, x, z, other);
+        h += (other - h) * 0.5 * best * best / (far * far);
+      }
+    }
     return (best, h, line);
   }
 
   /// Whether a banked road (or a street running onto one) lies within
   /// [reach] metres of ([x], [z]).
   bool byBank(double x, double z, double reach) {
-    assert(bankJoin + 1 + reach <= near);
+    assert(forkJoin + 1 + reach <= near);
     return _nearGrid.at(x, z).any((n) {
       final l = lines[n.line];
-      return l.tilt != null &&
-          l.spot(x, z, n.stretches).$1 - l.outer < bankJoin + 1 + reach;
+      if (l.tilt == null && l.forks.isEmpty) return false;
+      final (dist, s) = l.spot(x, z, n.stretches);
+      return (l.tilt != null || l.forks.any((f) => s > f.$2 && s < f.$3)) &&
+          dist - l.outer < (l.forks.isEmpty ? bankJoin : forkJoin) + 1 + reach;
     });
   }
 
@@ -845,10 +926,22 @@ class GradeNet {
     for (final b in l.ontoBank) {
       final (dist, s) = b.spot(x, z);
       final o = dist - b.outer;
-      if (o >= bankJoin || b._bridged(s)) continue;
-      final edge = b.surface(s) + b.tilt!(x, z);
-      final t = (o / bankJoin).clamp(0.0, 1.0);
-      h = edge + (h - edge) * t * t * (3 - 2 * t);
+      final end = l.forkEnds[b];
+      final join = end == null ? bankJoin : forkJoin;
+      if (o >= join || b._bridged(s)) continue;
+      // (A fork off a banked road: its lean carried on past its edge, so a
+      // car leaves it without a crease.)
+      final edge =
+          b.surface(s) +
+          (b.tilt?.call(x, z, past: end == null ? 0 : join) ?? 0);
+      final t = (o / join).clamp(0.0, 1.0);
+      var by = t * t * (3 - 2 * t);
+      if (end != null && o > 0) {
+        // (Past where a fork's edge has left its street's: its own.)
+        final u = ((l.spot(x, z).$2 - end) / forkOff).clamp(0.0, 1.0);
+        by += (1 - by) * u * u * (3 - 2 * u);
+      }
+      h = edge + (h - edge) * by;
     }
     return h;
   }
@@ -883,6 +976,11 @@ const hillPiece = 15.0, hillTolerance = 2.5;
 /// Over how far a road that runs onto a banked one eases from that one's
 /// lean to its own height (metres).
 const bankJoin = 4.0;
+
+/// The same where a fork spreads out from its street, and over how far
+/// along it, once their edges have parted, it lets go of that street's
+/// height (metres).
+const forkJoin = 10.0, forkOff = 16.0;
 
 /// How far past a graded line's edge the land stays at its height
 /// before the bank (metres).

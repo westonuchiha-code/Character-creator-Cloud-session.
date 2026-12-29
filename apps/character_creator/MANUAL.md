@@ -2455,6 +2455,12 @@ Categories: **Room, Terrain, Openings, Objects, Buildings, Surroundings, Place, 
     **Bank** of 6 to 12 and a **Climb** folds a road back above itself.
     An area without a terrain gets one by itself as soon as a road climbs,
     banks or tunnels.
+  - **Forks** (a road laid in pieces): under **Starts**, **Fork: splits
+    off** another road or **Fork: runs into** it. The two are one road at
+    first, then part at a small angle, so both sides are taken at speed.
+    Choose the side and where along the other road; give both the same
+    lanes and let the first piece curve away (a **Radius** of 100 to 200).
+    Curve the other road the opposite way there for a true Y.
   - **Crests and jumps** (pieces): under **Hump**, a crest makes cars go
     light, or fly at speed; a jump has a kicker and a long landing (the way
     the road is laid, or **the way back**). **How high** goes up to 6 m; a
