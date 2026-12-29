@@ -4,6 +4,7 @@
 library;
 
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 /// A tiled world the game can open: one more place to pick.
@@ -45,6 +46,25 @@ const tiledWorlds = [
     name: 'World (stand-in)',
     folder: 'world',
     mapFile: 'standin.world.json',
+  ),
+  // The race tracks (tool/export_tracks.dart).
+  TiledWorldEntry(
+    id: 'switchback',
+    name: 'Switchback',
+    folder: 'switchback',
+    mapFile: 'switchback.world.json',
+    startX: -4.25,
+    startZ: 223.25,
+    heading: -math.pi / 2,
+  ),
+  TiledWorldEntry(
+    id: 'ridge_run',
+    name: 'Ridge run',
+    folder: 'ridge_run',
+    mapFile: 'ridge_run.world.json',
+    startX: 124.75,
+    startZ: -172.75,
+    heading: -math.pi / 2,
   ),
 ];
 

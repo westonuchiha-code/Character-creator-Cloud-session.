@@ -58,6 +58,7 @@ void main() {
       }
       final ter = b.design.terrain!;
       var mixed = 0;
+      final perTile = <(int, int), int>{};
       for (var j = 0; j + 8 < ter.nz; j += 8) {
         for (var i = 0; i + 8 < ter.nx; i += 8) {
           var some = false, all = true;
@@ -68,13 +69,18 @@ void main() {
               all &= v == 255;
             }
           }
-          if (some && !all) mixed++;
+          if (some && !all) {
+            mixed++;
+            perTile.update((i ~/ 96, j ~/ 96), (v) => v + 1, ifAbsent: () => 1);
+          }
         }
       }
       say(
         '${b.design.objects.length} trees, ${b.design.buildings.length} blocks',
       );
-      say('$mixed squares where grounds meet');
+      say(
+        '$mixed squares where grounds meet, at most ${perTile.values.fold(0, math.max)} in a tile',
+      );
       final wishes = KitWishes.of(b, WorldPlan.read(WorldPlan.file));
       File('tool/world_build/designs/${t.id}.wishes.json')
         ..parent.createSync(recursive: true)

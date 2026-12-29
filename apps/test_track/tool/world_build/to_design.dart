@@ -210,7 +210,11 @@ BuiltTrack buildTrack(RaceTrack t, {bool things = true}) {
           if (steep[p] > 0.85) most++;
         }
       }
-      if (most < 10) continue;
+      // (Only faces that fill much of a square, and near enough the road to
+      // be looked at: each such picture is a draw of its own too.)
+      final int mid = math.min(nz - 1, cj + 4) * nx + math.min(nx - 1, ci + 4);
+      if (most < (land.off[mid] < t.width / 2 + 16 ? 13 : 34)) continue;
+      if (land.off[mid] > t.width / 2 + 34) continue;
       paint[q] = (((steep[q] - 0.7) / 0.2).clamp(0.0, 1.0) * 255).round();
     }
   }
