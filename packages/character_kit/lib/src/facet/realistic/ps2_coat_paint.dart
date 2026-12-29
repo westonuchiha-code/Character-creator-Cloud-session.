@@ -122,6 +122,7 @@ extension _CoatPaint on _Ps2Painter {
       if (yoke > 0) c = _topColour(ColorChannel.accent);
       l += line(yoke * s, 0.14);
     }
+    if (has(LowTopSewn.tailored)) return _tailored(w, p, c, l);
     if (!front) {
       if (w.cloth == LowTopCloth.cotton || w.cloth == LowTopCloth.leather) {
         l += line((v - 0.085) * s, 0.14);
@@ -213,6 +214,150 @@ extension _CoatPaint on _Ps2Painter {
       }
       l -= 0.12 * rSmooth(0.01, 0.004, star);
     }
+    return (c, l);
+  }
+
+  // A suit jacket's front and back.
+  (_Rgb, double) _tailored(LowTopLook w, _At p, _Rgb c, double l) {
+    final v = (p.y - _upTo(0)) / s, ax = p.x.abs(), x = ax / s;
+    double line(double d, [double deep = 0.18]) =>
+        _Ps2Painter.crease(d.abs() * s, 0.0026, deep);
+    final hem = (_topHemY - _upTo(0)) / s;
+    if (p.nz <= 0) {
+      // (The seam down its back, the slit it ends in.)
+      final slit = hem + 0.13;
+      l += line(x, v < slit ? 0.4 : 0.16);
+      if (v < slit && p.x > 0) l += 0.07 * rSmooth(0.014, 0.004, x);
+      // (The seams shaping it, from the arms down.)
+      l += line(x - 0.085 - 0.25 * math.max(0, v - 0.02), 0.1);
+      return (c, l);
+    }
+    final gap = _coatGap(p) / s, d = x - gap;
+    // Where the two sides cross, and the over one's edge from there: out to
+    // his right and straight down.
+    const low = -0.055, edge = 0.058;
+    final to = -p.x / s;
+    if (v < low) {
+      final at = edge * rSmooth(low, low - 0.05, v);
+      final e = to - at;
+      l += line(e, 0.3);
+      l -= 0.16 * rSmooth(0.016, 0, e) * (e > 0 ? 1 : 0);
+      l += 0.05 * rBell(e + 0.006, 0.004);
+    }
+    // Two rows of buttons, the top pair wider apart and only for show.
+    for (final (bx, by) in const [
+      (0.072, low - 0.012),
+      (0.05, low - 0.077),
+      (0.05, low - 0.142),
+    ]) {
+      final r = math.sqrt(math.pow(x - bx, 2) + math.pow(v - by, 2));
+      if (r < 0.0085) {
+        return (_topColour(ColorChannel.trim), 1.12 - 32 * r);
+      }
+      if (r < 0.012) l -= 0.18;
+    }
+    // The lapels: from where it closes up to a peak on the chest, the
+    // collar's end over it.
+    final lapel = _poly(
+      const [
+        0,
+        low,
+        0.066,
+        0.02,
+        0.122,
+        0.093,
+        0.088,
+        0.088,
+        0.082,
+        0.19,
+        0,
+        0.19, //
+      ],
+      x,
+      v,
+    );
+    final collar = _poly(
+      const [0.083, 0.097, 0.106, 0.115, 0.1, 0.19, 0, 0.19, 0, 0.14],
+      x,
+      v,
+    );
+    if (lapel < 0 || collar < 0) {
+      final near = math.min(lapel, collar);
+      l += 0.15 + 0.2 * rBell(near + 0.0035, 0.0022);
+      l += line(math.min(collar.abs(), 1), 0.26) * (lapel < 0 ? 1 : 0);
+      // (Rolling over at its fold.)
+      l += 0.09 * rBell(d - 0.012, 0.01) - 0.1 * rSmooth(0.006, 0, d);
+    } else {
+      l -= 0.3 * rSmooth(0.017, 0, math.min(lapel, collar));
+      // The breast pocket, on her left: a slanting welt, the silk in it.
+      if (p.x > 0) {
+        final y = v - 0.018 - 0.12 * (x - 0.105);
+        final silk = _poly(
+          const [0.094, 0.006, 0.101, 0.03, 0.119, 0.021, 0.122, 0.006],
+          x,
+          y,
+        );
+        if (silk < 0) return (_topColour(ColorChannel.outer), l + 0.08);
+        final welt = _box(x, y, 0.108, 0, 0.022, 0.006);
+        if (welt < 0) l += 0.07;
+        l += line(welt, 0.2);
+      }
+    }
+    // The hips' pockets, flaps over them; the long dart up from each.
+    final h = (f.hipsY - _upTo(0)) / s + 0.012;
+    final y = v - h + 0.1 * (x - 0.1);
+    final flap = _box(x, y, 0.108, 0, 0.036, 0.0155);
+    if (flap < 0) {
+      l += 0.06 + 0.08 * rBell(flap + 0.004, 0.0022);
+    } else {
+      l -= 0.26 * rSmooth(0.012, 0, flap) * (y < 0 ? 1 : 0.35);
+    }
+    if (v < 0.0 && y > 0.016) l += line(x - 0.098, 0.12);
+    return (c, l);
+  }
+
+  // A sports shirt's panels, on its body and on its sleeves.
+  // (A strip along the top of the shoulder and on down the sleeve.)
+  double _onShoulder(_At p) => (p.z + 0.008 * s).abs() - 0.03 * s;
+
+  (_Rgb, double) _sporty(LowTopLook w, _At p, _Rgb c, double l) {
+    final second = _topColour(ColorChannel.accent);
+    final deg = _Ps2Painter._wrap(p.col).abs();
+    final down = ((f.chestY - p.y) / (0.4 * s)).clamp(0.0, 1.0);
+    final side = (deg - 90).abs() - 17 - 12 * down;
+    if (p.y < f.shoulderY - 0.06 * s) {
+      if (side < 0) c = second;
+      l += _Ps2Painter.crease(side.abs() * 0.0028, 0.0026, 0.16);
+    } else {
+      final strip = _onShoulder(p);
+      if (strip < 0) c = second;
+      l += _Ps2Painter.crease(strip.abs(), 0.0024, 0.12);
+    }
+    if (p.nz > 0) {
+      final y = f.neckY - 0.05 * s - p.y;
+      final wedge = p.x.abs() - 0.034 * s + 1.1 * y;
+      if (wedge < 0) c = second;
+      if (y > -0.02) l += _Ps2Painter.crease(wedge.abs(), 0.0024, 0.16);
+    }
+    return (c, l);
+  }
+
+  (_Rgb, double) _sportySleeve(_At p, double t, _Rgb c, double l) {
+    final end = m.top.shape!.sleeve;
+    final second = _topColour(ColorChannel.accent);
+    final up = (end - t) * f.upperArm;
+    if (up < 0.05 * s) {
+      c = second;
+    } else if (up < 0.062 * s) {
+      c = _topColour(ColorChannel.top);
+    } else if (up < 0.074 * s) {
+      c = _topColour(ColorChannel.trim);
+    } else if (p.col % 360 < 180) {
+      final strip = _onShoulder(p);
+      if (strip < 0) c = second;
+      l += _Ps2Painter.crease(strip.abs(), 0.0024, 0.12);
+    }
+    l += _Ps2Painter.crease((up - 0.05 * s).abs(), 0.0026, 0.14);
     return (c, l);
   }
 

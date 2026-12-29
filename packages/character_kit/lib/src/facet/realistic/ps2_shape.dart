@@ -244,7 +244,11 @@ class Ps2Model {
   /// How many columns go round the trunk, a leg, an arm and the head.
   static const trunkCols = 16, armCols = 8, headCols = 16;
 
-  LowTopCut get top => wear.top.cut as LowTopCut;
+  LowTopCut get top {
+    final cut = wear.top.cut as LowTopCut;
+    return bottom.bib ? cut.inside : cut;
+  }
+
   LowBottomCut get bottom => wear.bottom.cut as LowBottomCut;
   LowShoeCut get shoes => wear.shoes.cut as LowShoeCut;
   LowHairCut get hair => wear.hair.cut as LowHairCut;

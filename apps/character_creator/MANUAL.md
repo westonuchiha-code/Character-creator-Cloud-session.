@@ -5680,7 +5680,8 @@ A chooses, B closes):
   a spin comes through the tied shirt). Leather, edges, buckles, chains, the
   ovals' middles, checks, the bag, its shine, strap and zips are colours of
   their own.
-  **Top** has 24 more beside the first ones: printed tees (star, sunset,
+  **Top** has 25 more beside the first ones: a boxy sports jersey (its panels,
+  number and stripes in colours of their own), printed tees (star, sunset,
   comet, ball, zigzag), some with long sleeves or a white tee under them,
   polos, a mock-neck and a scoop-neck tee that tuck in, crops (boxy, shiny,
   net sleeves, frilled off the shoulder), striped and ribbed jumpers, a
@@ -5693,17 +5694,25 @@ A chooses, B closes):
   strings, a gym leotard (over leggings it goes on down between the legs;
   into trousers or a skirt it is tucked), a fringed bustier and two corsets.
   Their edges, laces, fringe and studs are colours of their own.
-  Last come 13 **jackets and open shirts**: a varsity jacket, a big diamond
+  Last come 14 **jackets and open shirts**: a loose double-breasted suit
+  jacket (pinstripes, buttons, the silk square in its pocket and the tee
+  under it each a colour of its own), a varsity jacket, a big diamond
   cardigan, a long sleeveless one, flannels (open over a print tee, buttoned
   only at the top, long over a cami, tucked in), a short-sleeved check shirt,
   a plain open shirt, a marbled jacket, a leather one with lapels, a knit
   vest over a tee and a zipped colour-block track top. The top worn under one
   is part of it and has a colour of its own.
-  **Bottoms** has 43 more pairs beside the first ones: jeans
+  **Bottoms** has 44 more pairs beside the first ones: jeans
   (balloon, panelled, deep-cuffed, fold-over, pinrolled, two-tone, star
   pocket, ripped, bleached, puddling, barrel, skinny, shredded, carpenter),
   flares, cargos, track trousers, capris, leggings and shorts, each with its
-  own colours, stitching, buttons or metal to change. The low ones show the
+  own colours, stitching, buttons or metal to change. **Denim dungarees** come
+  up as a bib on two straps over whatever top is worn, or bare skin: a loose
+  top is tucked into them, a cropped one shows the waist at the sides, a
+  hoodie, the layered striped tee or a jacket goes on over them (the bib
+  shows where a jacket is open). A painted cloth or a picture of your own
+  changes their legs and hips only; the bib keeps its own denim. The low
+  ones show the
   waist under a cropped top; the high ones come up over it. Every pair
   lies right on the body from the waist to the top of the legs, so it always has
   the hips your sliders give; slim pairs stay on the leg to the knee, wide ones

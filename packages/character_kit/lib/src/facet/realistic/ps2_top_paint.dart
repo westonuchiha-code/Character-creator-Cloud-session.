@@ -5,7 +5,18 @@ part of 'ps2_paint.dart';
 // sleeves, so nothing breaks at the shoulder.
 
 /// What a top is made of.
-enum LowTopCloth { jersey, fleece, ribbed, chunky, shiny, cotton, leather }
+enum LowTopCloth {
+  jersey,
+  fleece,
+  ribbed,
+  chunky,
+  shiny,
+  cotton,
+  leather,
+
+  /// Sports cloth, knitted in small holes.
+  mesh,
+}
 
 /// What is woven in or printed all over ([LowTopLook.at] apart).
 enum LowTopWeave {
@@ -28,10 +39,24 @@ enum LowTopWeave {
   plaid,
   diamonds,
   swirl,
+
+  /// Thin lines down it, wide apart.
+  pins,
 }
 
 /// The one big picture on its chest (all our own).
-enum LowTopPrint { none, star, sunset, comet, ball, waves, badge }
+enum LowTopPrint {
+  none,
+  star,
+  sunset,
+  comet,
+  ball,
+  waves,
+  badge,
+
+  /// A number, on the back too.
+  number,
+}
 
 /// What is sewn on.
 enum LowTopSewn {
@@ -93,6 +118,15 @@ enum LowTopSewn {
   lapels,
   stripedRibs,
   blocks,
+
+  /// A suit jacket's: peaked lapels and a collar, one front over the other
+  /// on two rows of buttons, pockets with flaps, a silk square, buttons at
+  /// the wrists, a slit up the back.
+  tailored,
+
+  /// A sports shirt's: panels down its sides and along its shoulders,
+  /// bands round its sleeves, a wedge in its neck.
+  sporty,
 }
 
 /// How a top without a collar is cut away at the neck.
@@ -174,6 +208,9 @@ extension _TopPaint on _Ps2Painter {
         return _coatWeave(w.weave, u, v, at);
       case LowTopWeave.plain:
         return main;
+      case LowTopWeave.pins:
+        final t = ((u.abs() / at) % 1.0 - 0.5).abs() * at;
+        return _mix(main, second, 0.75 * rSmooth(0.0022, 0.0009, t));
       case LowTopWeave.stripes:
         final t = (v / at) % 1.0;
         return _mix(
@@ -262,6 +299,11 @@ extension _TopPaint on _Ps2Painter {
     switch (w.cloth) {
       case LowTopCloth.jersey || LowTopCloth.cotton:
         l *= 1 + 0.05 * (_noise(u * 420, v * 420) - 0.5);
+      case LowTopCloth.mesh:
+        final j = (v / 0.0065).floor();
+        final dx = (u / 0.0065 + 0.5 * (j % 2)) % 1.0 - 0.5;
+        final dy = v / 0.0065 - j - 0.5;
+        l *= 1.02 - 0.13 * rSmooth(0.34, 0.16, math.sqrt(dx * dx + dy * dy));
       case LowTopCloth.fleece:
         l *= 1 + 0.09 * (_noise(u * 240, v * 240) - 0.5);
       case LowTopCloth.ribbed:
@@ -303,6 +345,27 @@ extension _TopPaint on _Ps2Painter {
     switch (w) {
       case LowTopPrint.none:
         return null;
+      case LowTopPrint.number:
+        // (Six, four: square strokes, their corners cut, an edge round.)
+        var d = double.infinity;
+        for (final (cx, cy, w, h) in const [
+          (-0.86, 0.0, 0.15, 1.0),
+          (-0.22, -0.42, 0.15, 0.58),
+          (-0.54, 0.85, 0.47, 0.15),
+          (-0.54, 0.02, 0.47, 0.15),
+          (-0.54, -0.85, 0.47, 0.15),
+          (0.24, 0.42, 0.15, 0.58),
+          (0.88, 0.0, 0.15, 1.0),
+          (0.56, -0.02, 0.47, 0.15),
+        ]) {
+          d = math.min(d, _box(x, y, cx, cy, w, h));
+        }
+        if (x < 0) d = math.max(d, (x + 0.54).abs() + y.abs() - 1.33);
+        return d < 0
+            ? a
+            : d < 0.09
+            ? b
+            : null;
       case LowTopPrint.star:
         final d = _poly(
           [
@@ -531,7 +594,12 @@ extension _TopPaint on _Ps2Painter {
     final nk = f.neckY, sh = f.shoulderY, ch = f.chestY, sp = f.spineY;
     final front = p.nz > 0, ax = p.x.abs();
     final deg = _Ps2Painter._wrap(p.col);
-    final u = _TrouserPaint._across(p) * (p.x < 0 ? -1 : 1), v = nk - p.y;
+    // (Thin lines go by the figure's own columns: straight down it, however
+    // round it is.)
+    final u = w.weave == LowTopWeave.pins
+        ? deg * 0.0028
+        : _TrouserPaint._across(p) * (p.x < 0 ? -1 : 1);
+    final v = nk - p.y;
     final has = w.sewn.contains;
     var c = _topWeave(w, u, v);
     var l = _Ps2Painter.lit(p) + 0.03;
@@ -626,10 +694,12 @@ extension _TopPaint on _Ps2Painter {
     }
 
     // Its print.
-    if (front && w.print != LowTopPrint.none) {
-      final size = 0.09 * s;
+    final number = w.print == LowTopPrint.number;
+    if (w.print != LowTopPrint.none && (front || number)) {
+      final size = (number && !front ? 0.105 : 0.09) * s;
       final cy = ch - (f.female ? 0.004 : 0.016) * s;
-      final ink = _topPrint(w.print, p.x / size, (p.y - cy) / size);
+      final x = front ? p.x : -p.x;
+      final ink = _topPrint(w.print, x / size, (p.y - cy) / size);
       if (ink != null) {
         c = ink;
         l = 0.96 + 0.45 * (l - 0.96);
@@ -637,7 +707,10 @@ extension _TopPaint on _Ps2Painter {
     }
 
     // What is sewn on.
-    if (cut.neck == LowNeck.collar && front && !has(LowTopSewn.lapels)) {
+    if (cut.neck == LowNeck.collar &&
+        front &&
+        !has(LowTopSewn.lapels) &&
+        !has(LowTopSewn.tailored)) {
       // The collar's points, turned down over the chest.
       final wing = _poly(
         [
@@ -664,6 +737,7 @@ extension _TopPaint on _Ps2Painter {
       }
     }
     final all = has(LowTopSewn.buttons);
+    if (has(LowTopSewn.sporty)) (c, l) = _sporty(w, p, c, l);
     if (w.over != null || w.ring != null) (c, l) = _coatSewn(w, p, c, l);
     if (front && (all || has(LowTopSewn.placket)) && _coatGap(p) == 0) {
       final from = nk - 0.05 * s, to = all ? -1.0 : ch + 0.012 * s;
@@ -880,6 +954,17 @@ extension _TopPaint on _Ps2Painter {
     var l = short
         ? _Ps2Painter.lit(p) + 0.03
         : _sleeveLight(p, psi, t, w.folds);
+    if (has(LowTopSewn.sporty)) (c, l) = _sportySleeve(p, t, c, l);
+    if (has(LowTopSewn.tailored) && t > 1.6) {
+      // (Its buttons, behind the wrist.)
+      final dx = (psi - 135) * 0.0009;
+      for (final at in const [1.79, 1.85, 1.91]) {
+        final r = math.sqrt(dx * dx + math.pow((t - at) * f.foreArm, 2));
+        if (r < 0.0052) {
+          return _mul(_topColour(ColorChannel.trim), 1.1 - 40 * r);
+        }
+      }
+    }
     if (short) {
       l -= 0.14 * rBell(psi - 270, 70) * rSmooth(0.7, 0.1, t);
       l += 0.15 * w.folds * (_fbm(psi * 0.035, t * 2.2) - 0.5);

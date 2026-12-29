@@ -30,6 +30,49 @@ LowPart lowTop(
 );
 
 final lowTops = <LowPart>[
+  lowTop(
+    'low_jersey_sports',
+    'Boxy sports jersey',
+    const LowTop(
+      end: 0.86,
+      ease: 0.034,
+      box: 1,
+      sleeve: 0.96,
+      wide: 0.04,
+      straight: true,
+    ),
+    const LowTopLook(
+      cloth: LowTopCloth.mesh,
+      print: LowTopPrint.number,
+      sewn: {LowTopSewn.sporty},
+      ring: _accent,
+      folds: 1.2,
+    ),
+    const {_top: 0xFFFF8A2E, _accent: 0xFF14405E, _trim: 0xFFFFF0C8},
+    const {_accent: 'Panels and number', _trim: 'Number edge, stripe'},
+    const [
+      Colorway('Mint and grape', {
+        _top: 0xFF8FE0BE,
+        _accent: 0xFF56247E,
+        _trim: 0xFFFFE24A,
+      }),
+      Colorway('Hot pink and lime', {
+        _top: 0xFFF0408C,
+        _accent: 0xFF2A1A4A,
+        _trim: 0xFFC4F03C,
+      }),
+      Colorway('Sky and brick', {
+        _top: 0xFF7EC4F0,
+        _accent: 0xFF9C2F22,
+        _trim: 0xFFFFF4DC,
+      }),
+      Colorway('White and black', {
+        _top: 0xFFF2F2F0,
+        _accent: 0xFF1C1C20,
+        _trim: 0xFFE0284A,
+      }),
+    ],
+  ),
   // ------------------------------------------------------------ tees
   lowTop(
     'low_tee_star',

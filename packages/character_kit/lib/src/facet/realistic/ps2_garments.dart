@@ -1108,7 +1108,7 @@ sealed class LowCut {
 }
 
 class LowTopCut extends LowCut {
-  const LowTopCut._(
+  LowTopCut._(
     this.crotch,
     this.trunk,
     this.sleeves,
@@ -1142,6 +1142,12 @@ class LowTopCut extends LowCut {
       drape = 0.12 + 0.73 * rSmooth(0.005, 0.024, cut.ease);
 
   final LowTop? shape;
+
+  /// It as it is worn inside dungarees (`LowTop.inside`).
+  late final LowTopCut inside = switch (shape) {
+    final LowTop cut when !identical(cut.inside, cut) => LowTopCut(cut.inside),
+    _ => this,
+  };
 
   /// Where the trousers' legs part under it.
   final double Function(Ps2Model m) crotch;
@@ -1227,6 +1233,7 @@ class LowBottomCut extends LowCut {
 
   const LowBottomCut._(this.legs, {this.loose = true, this.bare = false})
     : rise = 0,
+      bib = false,
       shape = null,
       close = !bare,
       skirt = null;
@@ -1235,6 +1242,7 @@ class LowBottomCut extends LowCut {
   LowBottomCut.skirt(LowSkirt this.skirt)
     : shape = null,
       close = false,
+      bib = false,
       rise = 0,
       loose = false,
       bare = true,
@@ -1247,6 +1255,7 @@ class LowBottomCut extends LowCut {
     this.loose = true,
     this.rise = 0,
     this.close = true,
+    this.bib = false,
   }) : shape = cut,
        skirt = null,
        bare = false,
@@ -1256,6 +1265,10 @@ class LowBottomCut extends LowCut {
   final LowSkirt? skirt;
   final void Function(Ps2Model m, _LegRing ring) legs;
   final bool loose;
+
+  /// Whether it goes on up over the top as a bib on straps
+  /// (`ps2_bib_paint.dart`): what hangs loose is then worn inside it.
+  final bool bib;
 
   /// Whether it lies on the body: from the waist to the crotch the body's
   /// own rows, [cloth] off it, so whatever the hips are the trousers are

@@ -23,6 +23,7 @@ import 'ps2_reach.dart' show ps2BustLift;
 import 'ps2_shape.dart';
 import 'skin_mark_places.dart';
 
+part 'ps2_bib_paint.dart';
 part 'ps2_coat_paint.dart';
 part 'ps2_denim_paint.dart';
 part 'ps2_shoe_paint.dart';
@@ -1566,8 +1567,8 @@ class _Ps2Painter {
 
   _Rgb at(_At p) => switch (p.sheet.name) {
     'trunk' => switch (m.wear.at(PartSlot.neck)?.paint) {
-      final LowNeckPaint n => n._over(this, p, topPaint._trunk(this, p)),
-      _ => topPaint._trunk(this, p),
+      final LowNeckPaint n => n._over(this, p, _trunkWorn(p)),
+      _ => _trunkWorn(p),
     },
     'leg' => footwear(p) ?? suit(p) ?? jeans._leg(this, p),
     'arm' => topPaint._arm(this, p),

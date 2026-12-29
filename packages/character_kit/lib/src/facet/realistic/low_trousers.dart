@@ -8,6 +8,53 @@ import 'ps2_shape.dart';
 
 final lowTrousers = <LowPart>[
   LowPart(
+    id: 'low_dungarees',
+    slot: PartSlot.bottom,
+    label: 'Denim dungarees',
+    cut: LowBottomCut(LowLegCuts.loose, rise: 0.05, bib: true),
+    paint: LowBottomPaint(
+      const LowTrousers(
+        waist: LowWaist.bib,
+        stitch: true,
+        fade: 0.8,
+        folds: 0.8,
+        stack: 0.5,
+      ),
+      fine: true,
+    ),
+    own: const {
+      ColorChannel.bottom: 0xFF5F8CC4,
+      ColorChannel.bottomTrim: 0xFFE4E8EE,
+      ColorChannel.bottomMetal: 0xFFC2C4CA,
+    },
+    names: const {
+      ColorChannel.bottomTrim: 'Stitching',
+      ColorChannel.bottomMetal: 'Buckles and buttons',
+    },
+    colorways: const [
+      Colorway('Grape soda', {
+        ColorChannel.bottom: 0xFF7A54B8,
+        ColorChannel.bottomTrim: 0xFFFFD25A,
+        ColorChannel.bottomMetal: 0xFFE8B84A,
+      }),
+      Colorway('Tomato', {
+        ColorChannel.bottom: 0xFFD8482E,
+        ColorChannel.bottomTrim: 0xFFFFE2B0,
+        ColorChannel.bottomMetal: 0xFFD8DCE2,
+      }),
+      Colorway('Sea green', {
+        ColorChannel.bottom: 0xFF2C9A88,
+        ColorChannel.bottomTrim: 0xFFFFB38A,
+        ColorChannel.bottomMetal: 0xFFE8B84A,
+      }),
+      Colorway('Night with neon', {
+        ColorChannel.bottom: 0xFF2C3058,
+        ColorChannel.bottomTrim: 0xFFC4F03C,
+        ColorChannel.bottomMetal: 0xFFB8BCC8,
+      }),
+    ],
+  ),
+  LowPart(
     id: 'low_jeans_worn',
     slot: PartSlot.bottom,
     label: 'Worn light jeans',
