@@ -1,6 +1,9 @@
 # Wizard school (working name): the first small piece
 
-**Status, 2026-12-29: waiting for the owner's yes. No game code before it.** Picture: `route.png`.
+**Status, 2026-12-29: NOT approved as the piece to build. Waiting for the owner's screenshots of the PS1 game; then the plan and picture are redone. No game code before a yes.** Picture: `route.png` (kept as concept art).
+**The owner on the picture (2026-12-29, verbatim):** "Not really I mean this isn't bad I wouldn't get rid of any of this if you built any of this already these are cool concept images and I wouldn't throw them away or anything I do think that in the future we could build a game like this it reminds me of Kirby 64 the Crystal Shards the sort of like 2.5 D side scroller and I think that's cool but it's not what we're going for. I'm going to throw up some screenshots of the Harry Potter game for the PS1 which is the basic sort of gameplay and aesthetic I think we're trying to go for cuz it's so simplistic. But it's a 3D platformer like a full 3d just let me let me send the screenshots real quick"
+So: full 3D, seen from behind the girl, simple like the PS1 game. The next picture is drawn from the player's own view, never from the side. A side-on game like the first picture is an idea for later. The screenshots stay out of git.
+
 A small PS1-style 3D platformer that tests the creators. Same kind of goals and pacing as the 2001 PS1 wizard-school game; our own names, places, people, spells, story and layouts.
 
 **Fable (owner, 2026-12-29 19:26 UTC, verbatim):** "you have permission to use fable for building this mostly just try to use it for art stuff or things Opus isn't really as good at or things that are complicated or if you just want to start things off with a really good foundation you can use Fable to do that try not to overuse it". By the owner's 12-hour rule it runs out 2026-12-30 07:26 UTC; ask again after.
