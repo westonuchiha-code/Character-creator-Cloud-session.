@@ -502,10 +502,14 @@ class _Merge {
       for (final (i, ((ambient, sunColour), _)) in light.indexed) {
         for (var c = 0; c < 3; c++) {
           lit[v * _tones + i * 3 + c] = _lin(
-            chan(own, c) *
-                (chan(ambient, c) +
-                    chan(sunColour, c) * facing +
-                    lamps[i * 3 + c]),
+            // (The day's own light no further than the picture, as the
+            // export bakes it: only the lamps go past.)
+            math.min(
+                  1.0,
+                  chan(own, c) *
+                      (chan(ambient, c) + chan(sunColour, c) * facing),
+                ) +
+                chan(own, c) * lamps[i * 3 + c],
           );
         }
       }

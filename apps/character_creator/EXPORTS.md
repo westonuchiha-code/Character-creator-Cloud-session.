@@ -9071,6 +9071,9 @@ ground (`packages/room_kit/lib/src/glb_export.dart`):
   (image and `textureSizes` entry of the same name). The lit node's
   `COLOR_0` is that much lower, so **the two meet without a seam**, and
   the pool has room to shine past the picture's own brightness.
+  Only the lamps go past it: the day's light alone stops at the picture's
+  own brightness on both, so by day the ground near a lamp is the very
+  colour of the ground around it.
 
 The lit node's `extras`:
 

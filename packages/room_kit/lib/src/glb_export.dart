@@ -440,13 +440,16 @@ Uint8List exportRoomModelGlb(
         kr = chan(ambient, 16) + chan(sunColour, 16) * d;
         kg = chan(ambient, 8) + chan(sunColour, 8) * d;
         kb = chan(ambient, 0) + chan(sunColour, 0) * d;
-        // (A yard's floor in full sun is as bright as its picture, no
-        // more: its lit twin must be the same there, or a paler patch
-        // would lie round every lamp by day.)
-        if (raw != null && m.design.openSky) {
-          kr = math.min(kr, 1);
-          kg = math.min(kg, 1);
-          kb = math.min(kb, 1);
+        // (The day's light alone lifts ground to its own picture and no
+        // further, as [ch] has it: a lit twin's too, whose picture could
+        // show more, or a paler patch would lie round every lamp by day.
+        // Only the lamps go past it.)
+        if (raw != null) {
+          double most(double k, int s) =>
+              math.min(k, 1 / math.max(1e-6, chan(c, s) * chan(shade, s)));
+          kr = most(kr, 16);
+          kg = most(kg, 8);
+          kb = most(kb, 0);
         }
         if (pools.isNotEmpty && at != null) {
           final w = at.transform3(
