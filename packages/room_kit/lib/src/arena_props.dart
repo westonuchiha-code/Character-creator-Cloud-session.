@@ -160,7 +160,8 @@ void _arTower(ShapeKit k) {
       );
     }
   }
-  // Braces: a slant a storey on each face, turned about up the tower.
+  // Braces: a slant a storey on each face, turned about up the tower. (Each
+  // ends at the legs' faces: run into them, it could not be drawn in order.)
   const storeys = 5;
   for (var i = 0; i < storeys; i++) {
     final y0 = 0.5 + i * 2.05, y1 = y0 + 1.95;
@@ -169,8 +170,8 @@ void _arTower(ShapeKit k) {
       _tube(
         k,
         [
-          Vector3(-s * (at(y0) - 0.06), y0, f * at(y0)),
-          Vector3(s * (at(y1) - 0.06), y1, f * at(y1)),
+          Vector3(-s * (at(y0) - 0.1), y0, f * at(y0)),
+          Vector3(s * (at(y1) - 0.1), y1, f * at(y1)),
         ],
         0.04,
         _arSteel,
@@ -181,8 +182,8 @@ void _arTower(ShapeKit k) {
       _tube(
         k,
         [
-          Vector3(f * at(y0), y0, -s * (at(y0) - 0.06)),
-          Vector3(f * at(y1), y1, s * (at(y1) - 0.06)),
+          Vector3(f * at(y0), y0, -s * (at(y0) - 0.1)),
+          Vector3(f * at(y1), y1, s * (at(y1) - 0.1)),
         ],
         0.04,
         _arSteel,
@@ -432,13 +433,6 @@ List<RoomColourway> _ringWays(int body, int worn) => [
     accent: _arYellow,
     trim: 0xFF1E1E22,
   ),
-  _way(
-    'sunset',
-    'Orange and violet',
-    body: body,
-    accent: 0xFFF0802E,
-    trim: 0xFF6A4AB8,
-  ),
   _way('bare', 'Unpainted', body: worn, accent: worn, trim: worn, muted: true),
 ];
 
@@ -449,7 +443,6 @@ final _arenaWays = <String, List<RoomColourway>>{
     _way('teal', 'Painted teal', body: 0xFF2FA8A0),
     _way('candy', 'Painted pink', body: 0xFFF070A8),
     _way('hazard', 'Painted yellow', body: _arYellow),
-    _way('white', 'Painted white', body: _arWhite),
   ],
   'arBlocks': _ringWays(_arConcrete, 0xFFA8A298),
   'arArch': [
@@ -476,14 +469,6 @@ final _arenaWays = <String, List<RoomColourway>>{
       trim: _arYellow,
       accent: 0xFF1E1E22,
       metal: _arYellow,
-    ),
-    _way(
-      'sunset',
-      'Violet and orange',
-      body: 0xFF6A4AB8,
-      trim: 0xFFFFE0A8,
-      accent: 0xFFE0508C,
-      metal: 0xFFF0802E,
     ),
     _way(
       'old',

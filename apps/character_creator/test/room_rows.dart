@@ -190,6 +190,11 @@ void walkRooms(
       'logic:pick',
       'level',
       'lining',
+      // (The terrain's brush.)
+      'terrainTool',
+      'brushSize',
+      'brushStrength',
+      'paintGround',
     }.contains(r.id),
     everyChoice: false,
     refused: () {

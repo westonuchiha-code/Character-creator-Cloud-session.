@@ -663,6 +663,40 @@ List<RoomAt> placeBases() {
         ],
       ),
     ),
+    // (An arena with all it can have, and one drawn by its corners.)
+    for (final a in const [
+      RoomArena(
+        id: 'arena1',
+        x: 60,
+        z: 60,
+        width: 30,
+        length: 26,
+        gateTurn: 60,
+        patches: 'phMud',
+        rim: 'phGravel',
+        crest: 4,
+        drops: 1,
+        dropWidth: 6,
+        dropLow: 0.5,
+        middle: ArenaMiddle.mound,
+        middleSize: 8,
+        starts: 4,
+      ),
+      RoomArena(
+        id: 'arena1',
+        x: 60,
+        z: 60,
+        outline: ArenaOutline.drawn,
+        points: [(36, 36), (84, 38), (88, 60), (82, 84), (38, 82)],
+        starts: 4,
+      ),
+    ])
+      () {
+        final field = emptyRoom(120).copyWith(outdoor: true, floor: 'phGrass');
+        return RoomAt(
+          field.copyWith(terrain: () => RoomTerrain.flat(field), arenas: [a]),
+        );
+      }(),
     // (A track that climbs and comes down again, its sides unlike.)
     RoomAt(
       area(80).copyWith(

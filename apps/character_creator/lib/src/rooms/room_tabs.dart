@@ -894,7 +894,10 @@ List<PageRow> _arenaRows(RoomCtx ctx) {
   final (low, high) = d.sculpted?.span ?? (0.0, 0.0);
   final rows = <PageRow>[
     HeadingRow('Arenas'),
-    if (d.arenas.length < d.limits.arenas)
+    // (The smallest, with its banks round it, has to fit.)
+    if (math.min(d.widthM, d.depthM) < 40)
+      NoteRow('An arena needs an area at least 40 m by 40 m.')
+    else if (d.arenas.length < d.limits.arenas)
       ActionRow(
         'Add an arena',
         id: 'addArena',
