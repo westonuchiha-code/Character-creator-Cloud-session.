@@ -265,7 +265,12 @@ void _trackParts(
   if (!d.outdoor || d.tracks.isEmpty) return;
   for (final l in trackLinesOf(d)) {
     if (l.track.pieces.isEmpty) continue;
-    if (only != null && !l.samples.any((q) => only.holds(q.x, q.z, 16))) {
+    // (A floating track's clouds and balloons stand farther out than its
+    // own edge: a square with only those over it has them too.)
+    if (only != null &&
+        !l.samples.any((q) => only.holds(q.x, q.z, 16)) &&
+        !(l.track.anyFloats &&
+            skySupports(l).any((s) => only.holds(s.at.$1, s.at.$3, 24)))) {
       continue;
     }
     parts.add(_track(d, l, finishes));
