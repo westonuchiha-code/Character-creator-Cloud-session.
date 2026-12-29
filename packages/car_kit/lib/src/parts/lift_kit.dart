@@ -69,7 +69,7 @@ List<CarPiece> buildLiftKit(
   // A long bar in short lengths, end to end: a renderer that sorts by each
   // face's middle draws it in order beside the pipes and axles it passes.
   void run(Facets f, Vector3 a, Vector3 b, double t, Cover cover) {
-    final n = ((b - a).length / 0.12).ceil();
+    final n = ((b - a).length / 0.24).ceil();
     Vector3 at(int i) => a + (b - a) * (i / n);
     for (var i = 0; i < n; i++) {
       final first = i == 0, last = i == n - 1;

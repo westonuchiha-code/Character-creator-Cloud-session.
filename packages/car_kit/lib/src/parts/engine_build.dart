@@ -1213,7 +1213,7 @@ class _Build {
     // that sorts by each face's middle draws it in order beside the axles
     // and arms it passes (lift_kit.dart).
     int lengths(Vector3 p, Vector3 q) =>
-        w.ride < liftKitFrom ? 1 : math.max(1, ((q - p).length / 0.12).ceil());
+        w.ride < liftKitFrom ? 1 : math.max(1, ((q - p).length / 0.24).ceil());
     List<Vector3> short(List<Vector3> path) => [
       path.first,
       for (var i = 0; i + 1 < path.length; i++) ...[
