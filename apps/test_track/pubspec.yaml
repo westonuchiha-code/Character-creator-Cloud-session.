@@ -96,9 +96,11 @@ flutter:
     - assets/exports/switchback/
     - assets/exports/switchback/tiles/
     - assets/exports/switchback/pictures/
+    - assets/exports/switchback/far/
     - assets/exports/ridge_run/
     - assets/exports/ridge_run/tiles/
     - assets/exports/ridge_run/pictures/
+    - assets/exports/ridge_run/far/
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images
