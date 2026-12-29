@@ -84,7 +84,10 @@ the same way.
   turning; the menus show the buttons of whatever was used last (controller
   or keyboard).
 - The race track has a lap timer: the clock starts at the first crossing
-  of the line; a lap counts only all the way round.
+  of the line; a lap counts only all the way round. On an open road (Ridge
+  run) it times a run: from the start line to the finish, past every quarter;
+  behind the start line again, another run. A big world's race is the
+  `<id>.track.json` beside its map (tool/world_build/NOTES.md).
 - Look: the clean one (full resolution, smooth textures), engine3d's GPU
   renderer (Impeller + Flutter GPU on in this app's Windows runner,
   Android manifest and Linux runner); the Classic renderer where the GPU
