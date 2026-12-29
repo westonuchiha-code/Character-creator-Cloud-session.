@@ -138,7 +138,8 @@ List<RoomPart> _terrainParts(
   // (Graded land bends faster than the 1 m points follow (a pad's bank,
   // two pads close together): those squares are cut finer, so the land
   // drawn is the ground's height everywhere, not only at the points.)
-  final fine = terrainGraded(d) ? fineLandOf(d) : null;
+  // (In a big area some are drawn several as one: [FineLand.size].)
+  final fine = terrainGraded(d) || d.limits.big ? fineLandOf(d) : null;
   final tops = <int, _TerrainMesh>{};
   final blends = _Blends(d, t, w, finishes, sheets);
   final parts = <RoomPart>[];
@@ -184,12 +185,13 @@ List<RoomPart> _terrainParts(
       }
       // (Grounds meet in it: its squares that still show one ground are
       // that ground's; the rest are their block's, below.)
-      for (final (l, a0, b0, a1, b1) in _rectangles(
+      for (final (l, a0, b0, a1, b1) in blends.rectangles(
         i0,
         j0,
         i1,
         j1,
-        blends.plainAt,
+        fine,
+        (i, j, n) => blends.plainAt(i, j, n),
       )) {
         plain(l, a0, b0, a1, b1);
       }
@@ -730,11 +732,44 @@ class _Blends {
   final int side;
   final String _key;
 
-  /// The one ground square ([i], [j]) shows, or null where a border
-  /// runs in it.
-  int? plainAt(int i, int j) {
-    final p = j * t.nx + i;
-    final at = [p, p + 1, p + t.nx, p + t.nx + 1];
+  /// The most the noise moves two grounds' weights apart.
+  static const _most = 0.75;
+
+  /// [_rectangles] of the land's pieces: those of several squares
+  /// ([FineLand.size]) whole and together, then the single squares, each
+  /// as [of] says of the piece of n squares a side from (i, j).
+  Iterable<(int, int, int, int, int)> rectangles(
+    int i0,
+    int j0,
+    int i1,
+    int j1,
+    FineLand? fine,
+    int? Function(int i, int j, int n) of,
+  ) sync* {
+    for (final n in [
+      if (fine != null) ...FineLand.coarse.map((c) => c.$1),
+      1,
+    ]) {
+      for (final (l, a0, b0, a1, b1) in _rectangles(
+        i0 ~/ n,
+        j0 ~/ n,
+        i1 ~/ n,
+        j1 ~/ n,
+        (a, b) =>
+            (fine?.size(a * n, b * n) ?? 1) == n ? of(a * n, b * n, n) : null,
+      )) {
+        yield (l, a0 * n, b0 * n, a1 * n, b1 * n);
+      }
+    }
+  }
+
+  /// The one ground the [n] squares a side from ([i], [j]) show, or null
+  /// where a border runs in them.
+  int? plainAt(int i, int j, [int n = 1]) {
+    final at = [
+      for (var b = 0; b <= n; b++)
+        for (var a = 0; a <= n; a++) (j + b) * t.nx + i + a,
+    ];
     for (var l = 0; l < w.length; l++) {
       // (It weighs more than any other by more than the noise moves them
       // apart: [_most].)
@@ -749,9 +784,6 @@ class _Blends {
     }
     return null;
   }
-
-  /// The most the noise moves two grounds' weights apart.
-  static const _most = 0.75;
 
   /// Block ([bi], [bj])'s borders (null: none), the squares [hide]
   /// leaves nothing of not counted. The whole block's, whatever part of
@@ -768,21 +800,23 @@ class _Blends {
       final j1 = math.min(t.nz - 1, (bj + 1) * side);
       final grounds = <int>{};
       final pieces = [
-        for (final (_, a0, b0, a1, b1) in _rectangles(
+        for (final (_, a0, b0, a1, b1) in rectangles(
           bi * side,
           bj * side,
           i1,
           j1,
-          (i, j) {
-            if (plainAt(i, j) != null || !_shows(i, j, hide, fine)) return null;
-            for (final p in [
-              j * t.nx + i,
-              j * t.nx + i + 1,
-              (j + 1) * t.nx + i,
-              (j + 1) * t.nx + i + 1,
-            ]) {
-              for (var l = 0; l < w.length; l++) {
-                if (w[l][p] > 0) grounds.add(l);
+          fine,
+          (i, j, n) {
+            // (Nothing hides any of a piece of several squares.)
+            if (plainAt(i, j, n) != null ||
+                n == 1 && !_shows(i, j, hide, fine)) {
+              return null;
+            }
+            for (var b = 0; b <= n; b++) {
+              for (var a = 0; a <= n; a++) {
+                for (var l = 0; l < w.length; l++) {
+                  if (w[l][(j + b) * t.nx + i + a] > 0) grounds.add(l);
+                }
               }
             }
             return 0;
@@ -1041,6 +1075,10 @@ double Function(double x, double z)? _landHidden(RoomDesign d) {
   return (x, z) {
     var v = double.negativeInfinity;
     if (net != null && !net.isEmpty) v = -net.paved(x, z, past: 0) - 0.1;
+    // (Behind a tunnel's mouth's wall, where the land steps up.)
+    if (net != null && net.hasTunnels) {
+      v = math.max(v, tunnelMouthAt(d, net, x, z));
+    }
     // (Under a building: a little in from its walls.)
     for (final b in buildingsNear(d, x, z)) {
       v = math.max(v, buildingInsideAny(d, b, x, z) - 0.1);
@@ -1154,6 +1192,26 @@ class _TerrainMesh {
     for (var j = 0; j < j1 - j0; j++) {
       for (var i = 0; i < i1 - i0; i++) {
         final a = base + j * w + i, b = a + 1, c = a + w, e = c + 1;
+        // (Part of a bigger piece: drawn once, from its back left.)
+        final n = fine?.size(i0 + i, j0 + j) ?? 1;
+        if (n > 1) {
+          if ((i0 + i) % n != 0 || (j0 + j) % n != 0) continue;
+          int v(int pi, int pj) => base + (pj - j0) * w + pi - i0;
+          final ring = fine!.bigRing(i0 + i, j0 + j, n);
+          if (ring.length == 4) {
+            final b = a + n, c = a + n * w, e = c + n;
+            tri(c, e, a);
+            tri(e, b, a);
+            continue;
+          }
+          final m = a + (n ~/ 2) * w + n ~/ 2;
+          for (var k = 0; k < ring.length; k++) {
+            final (px, pz) = ring[k];
+            final (qx, qz) = ring[(k + 1) % ring.length];
+            tri(m, v(qx, qz), v(px, pz));
+          }
+          continue;
+        }
         // (a back left, b back right, c front left, e front right.)
         if (fine == null || !fine.cut(i0 + i, j0 + j)) {
           tri(c, e, a);
@@ -1349,12 +1407,21 @@ class _TerrainMesh {
     if (sortBack > 0) {
       offsets = Float32List(_i.length);
       for (var t = 0; t < _i.length; t += 3) {
+        // (A triangle over more than a square: further, by its size.)
+        double span(int k) {
+          final a = _p[_i[t] * 3 + k], b = _p[_i[t + 1] * 3 + k];
+          final c = _p[_i[t + 2] * 3 + k];
+          return math.max(a, math.max(b, c)) - math.min(a, math.min(b, c));
+        }
+
+        final wide = math.max(span(0), span(2));
+        final back = wide > 1.5 ? sortBack * wide * 0.7 : sortBack;
         for (var k = 0; k < 3; k++) {
           var s = 0.0;
           for (var c = 0; c < 3; c++) {
             s += _nm[_i[t + c] * 3 + k];
           }
-          offsets[t + k] = -s / 3 * sortBack;
+          offsets[t + k] = -s / 3 * back;
         }
       }
     }

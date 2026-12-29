@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:room_kit/room_kit.dart';
 
 import 'track_areas.dart';
+import 'world_files.dart';
 
 /// The parts of [m] that draw its land.
 List<RoomPart> _land(RoomModel m) => [
@@ -87,8 +88,9 @@ void main() {
       }
     }
     // (A picture for every 8 m square with a border in it was 59.6
-    // million texels here.)
-    expect(texels, lessThan(17e6));
+    // million texels here. Land drawn 2 m a piece ([FineLand.size]) is on
+    // the picture a whole piece at a time.)
+    expect(texels, lessThan(20e6));
   });
 
   test('every texel is a ground\'s own, where that ground lies there', () {
@@ -294,6 +296,161 @@ void main() {
       }
     },
   );
+
+  test('a world\'s tiles show the same grounds on both sides of an edge, and '
+      'the ones the whole area shows', () async {
+    // (As a game gets it: each tile built from its own region, its
+    // meshes merged.)
+    final area = switchbackTrack();
+    final world = WorldFiles(area, times: const ['day'], merge: true);
+    final whole = buildRoomModel(area);
+    // What the whole area shows at texel (gx, gz) of the world.
+    final cells = <(int, int), List<(RoomPart, int)>>{};
+    for (final p in _land(whole)) {
+      final pos = p.mesh!.positions, ix = p.mesh!.indices;
+      for (var t = 0; t < ix.length; t += 3) {
+        final xs = [for (var k = 0; k < 3; k++) pos[ix[t + k] * 3]];
+        final zs = [for (var k = 0; k < 3; k++) pos[ix[t + k] * 3 + 2]];
+        for (
+          var j = zs.reduce(math.min).floor();
+          j < zs.reduce(math.max);
+          j++
+        ) {
+          for (
+            var i = xs.reduce(math.min).floor();
+            i < xs.reduce(math.max);
+            i++
+          ) {
+            (cells[(i, j)] ??= []).add((p, t));
+          }
+        }
+      }
+    }
+    // (The uv of a triangle's point, or null outside it.)
+    (double, double)? uvAt(
+      List<double> pos,
+      List<double> uvs,
+      List<int> ix,
+      int t,
+      double x,
+      double z,
+    ) {
+      final a = ix[t], b = ix[t + 1], c = ix[t + 2];
+      final e1x = pos[b * 3] - pos[a * 3],
+          e1z = pos[b * 3 + 2] - pos[a * 3 + 2];
+      final e2x = pos[c * 3] - pos[a * 3],
+          e2z = pos[c * 3 + 2] - pos[a * 3 + 2];
+      final det = e1x * e2z - e2x * e1z;
+      if (det.abs() < 1e-9) return null;
+      final dx = x - pos[a * 3], dz = z - pos[a * 3 + 2];
+      final u = (dx * e2z - e2x * dz) / det, v = (e1x * dz - dx * e1z) / det;
+      if (u < 0 || v < 0 || u + v > 1) return null;
+      double of(int k) =>
+          uvs[a * 2 + k] +
+          (uvs[b * 2 + k] - uvs[a * 2 + k]) * u +
+          (uvs[c * 2 + k] - uvs[a * 2 + k]) * v;
+      return (of(0), of(1));
+    }
+
+    final pictures = <String, (int, ByteData)>{};
+    var checked = 0, blended = 0, off = 0;
+    final tiles = <String>{};
+    for (final tile in world.tiles) {
+      final id = tile['id']! as String;
+      final at = (tile['at']! as List).cast<num>();
+      final json = jsonOf(world.glb(id));
+      final materials = (json['materials']! as List).cast<Map>();
+      for (final m in readMeshes(world.glb(id))) {
+        // (The land's: a road's asphalt is not painted ground.)
+        final border = m.material.startsWith('terrain:');
+        if (!border &&
+            m.material != 'floor' &&
+            !area.terrain!.grounds.any((g) => m.material == 'ground:$g')) {
+          continue;
+        }
+        if (m.top == 'terrain_edge') continue;
+        final material = materials.firstWhere((o) => o['name'] == m.material);
+        final texture =
+            ((material['pbrMetallicRoughness'] as Map)['baseColorTexture']
+                    as Map)['index']
+                as int;
+        final uri =
+            ((json['images']! as List)[((json['textures']! as List)[texture]
+                            as Map)['source']
+                        as int]
+                    as Map)['uri']!
+                as String;
+        if (!pictures.containsKey(uri)) {
+          final codec = await ui.instantiateImageCodec(
+            world.files[uri.replaceFirst('../', '')]!,
+          );
+          final image = (await codec.getNextFrame()).image;
+          pictures[uri] = (image.width, (await image.toByteData())!);
+        }
+        final (size, px) = pictures[uri]!;
+        for (var t = 0; t < m.indices.length; t += 3) {
+          var x = 0.0, z = 0.0;
+          for (var k = 0; k < 3; k++) {
+            x += m.positions[m.indices[t + k] * 3] / 3;
+            z += m.positions[m.indices[t + k] * 3 + 2] / 3;
+          }
+          // (Only by an edge between two tiles; at a texel's middle.)
+          double edge(double v, double half) {
+            final o = (v + half) % worldTileSize;
+            return math.min(o, worldTileSize - o);
+          }
+
+          final wx = ((x + at[0]) * terrainTexels).floor() + 0.5;
+          final wz = ((z + at[2]) * terrainTexels).floor() + 0.5;
+          final gx = wx / terrainTexels, gz = wz / terrainTexels;
+          if (edge(gx, area.widthM / 2) > 2 && edge(gz, area.depthM / 2) > 2) {
+            continue;
+          }
+          final uv = uvAt(
+            m.positions,
+            m.uvs,
+            m.indices,
+            t,
+            gx - at[0],
+            gz - at[2],
+          );
+          if (uv == null) continue;
+          final hits = [
+            for (final (p, k)
+                in cells[(gx.floor(), gz.floor())] ?? const <(RoomPart, int)>[])
+              if (uvAt(
+                    p.mesh!.positions,
+                    p.mesh!.uvs,
+                    p.mesh!.indices,
+                    k,
+                    gx,
+                    gz,
+                  )
+                  case final o?)
+                _texel(whole, p, o.$1, o.$2),
+          ];
+          if (hits.isEmpty) continue;
+          int place(double v) =>
+              ((v - v.floorToDouble()) * size).floor() % size;
+          final got =
+              0xFF000000 |
+              px.getUint32((place(uv.$2) * size + place(uv.$1)) * 4) >>> 8;
+          checked++;
+          if (border) {
+            blended++;
+            tiles.add(id);
+          }
+          if (!hits.contains(got)) off++;
+        }
+      }
+    }
+    // ignore: avoid_print
+    print('tile edges: $checked places, $blended on borders, $off off');
+    expect(checked, greaterThan(2000));
+    expect(blended, greaterThan(100));
+    expect(tiles.length, greaterThan(4));
+    expect(off, 0);
+  });
 
   group('paving painted over a mountain', () {
     List<double> road(RoomDesign d) {
