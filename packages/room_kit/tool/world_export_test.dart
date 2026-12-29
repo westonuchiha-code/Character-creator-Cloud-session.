@@ -18,7 +18,8 @@
 // Several runs at once, each its share of the tiles: PART=1/3, PART=2/3,
 // PART=3/3 into the same folder, then JOIN=1 for the map.
 // MERGE=false: every mesh of a tile on its own node.
-// STEPS=1: prints how long each step of each tile took.
+// STEPS=true: prints when each step of each tile began, and the memory
+// in use then.
 // ignore_for_file: avoid_print
 import 'dart:convert';
 import 'dart:io';
@@ -135,7 +136,10 @@ void main() {
         if (!doing.contains('/') && !doing.startsWith('tile ')) {
           print('${sw.elapsed.inSeconds}s $doing');
         } else if (steps) {
-          print('${sw.elapsedMilliseconds} ms $doing');
+          print(
+            '${sw.elapsedMilliseconds} ms $doing '
+            '(${ProcessInfo.currentRss ~/ 1048576} MB)',
+          );
         }
       },
     );
