@@ -57,7 +57,7 @@ points, normals, colours and ground pictures, and nothing has to be matched.
   "backdrop": {"file": "backdrop.glb", "bytes": n, "triangles": n, "pictures": [...], "times": {"dusk": {"file": ..., "bytes": n}, ...}},
   "sky": {"file": "sky.glb", ...the same},
   "pieces": {"file": "pieces.glb", ...the same},     // only when the area has loose pieces
-  "fenceRuns": ..., "linings": ..., "closures": ..., "poleWires": ..., "ramps": ...,
+  "fenceRuns": ..., "linings": ..., "closures": ..., "poleWires": ..., "ramps": ..., "arenas": ...,
   "tracks": ..., "shortcuts": ...,     // an area's extras of these names, whole, in world metres
   "design": {"file": "<name>.design.json"}             // the area itself, the JSON the Room Creator opens
 }
@@ -67,10 +67,10 @@ points, normals, colours and ground pictures, and nothing has to be matched.
   time of day set. A design with none has one file a tile.
 - What runs on from tile to tile is whole in the map file, in world metres, as an
   area's extras have it: `fenceRuns` (a run's panels in order, with their
-  neighbours), `linings`, `closures`, `poleWires`, `ramps`, `tracks`,
+  neighbours), `linings`, `closures`, `poleWires`, `ramps`, `arenas`, `tracks`,
   `shortcuts`. Each is left out when the area has none.
-- `pieces.glb` is the loose pieces that fences and closed roads throw (the hidden
-  nodes `fence_pieces` and `closure_pieces` of an area's file): once for the
+- `pieces.glb` is the loose pieces that fences, closed roads and arena walls throw (the hidden
+  nodes `fence_pieces`, `closure_pieces` and `arena_pieces` of an area's file): once for the
   world, never in a tile. A game copies a piece from it. Its extras' `pieces` has
   each piece's data by its node's name.
 - The design is not in any tile: it is the file `design` names, beside the map.
