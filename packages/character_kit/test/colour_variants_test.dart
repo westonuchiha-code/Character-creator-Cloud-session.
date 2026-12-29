@@ -107,8 +107,9 @@ void main() {
         }
 
         // Every primitive: a material per variant, on that variant's
-        // pictures.
-        for (final mesh in (json['meshes']! as List).cast<Map>()) {
+        // pictures. (The shadow under it is the same in every one.)
+        for (final mesh
+            in (glbJsonWithoutShadow(json)['meshes']! as List).cast<Map>()) {
           for (final p in (mesh['primitives']! as List).cast<Map>()) {
             final maps =
                 (((p['extensions']! as Map)['KHR_materials_variants']!

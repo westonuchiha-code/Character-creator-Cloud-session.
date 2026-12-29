@@ -64,7 +64,10 @@ void main() {
         .cast<Map>();
     expect(variants.length, 3);
     expect(variants.first['name'], d.name);
-    final plain = json(facetGlbJob((d.toJson(), FacetLook.ps1.index)));
+    // (Without its shadow: that comes after all of these.)
+    final plain = glbJsonWithoutShadow(
+      json(facetGlbJob((d.toJson(), FacetLook.ps1.index))),
+    );
     // (the file's own colours as without variants: the same materials
     // first, the same clips)
     bool blood(Object? m) => '${(m! as Map)['name']}'.startsWith('blood_');

@@ -42,7 +42,11 @@ class _Read {
     final a = list('accessors')[accessor];
     final d = ByteData.sublistView(view(a['bufferView'] as int));
     return [
-      for (var i = 0; i < (a['count'] as int) * 2; i += 2)
+      for (
+        var i = 0;
+        i < (a['count'] as int) * (a['type'] == 'VEC2' ? 4 : 2);
+        i += 2
+      )
         d.getUint16(i, Endian.little),
     ];
   }
@@ -59,7 +63,7 @@ class _Read {
             as Map;
     final a = p['attributes'] as Map;
     final pos = floats(a['POSITION'] as int);
-    final uv = floats(a['TEXCOORD_0'] as int);
+    final uv = [for (final t in shorts(a['TEXCOORD_0'] as int)) t / 65535];
     final idx = shorts(p['indices'] as int);
     for (var t = 0; t < idx.length; t += 3) {
       final [i, j, k] = idx.sublist(t, t + 3);
@@ -195,8 +199,10 @@ void main() {
       ),
       greaterThan(0.05),
     );
-    // Counted in nothing the car says of itself.
-    final e = plain.json['extras'] as Map;
+    // Counted in nothing the car says of itself (its picture is only
+    // listed with the file's others).
+    final e = {...plain.json['extras'] as Map};
+    expect((e.remove('textureSizes') as Map)['tex:sh_shadow'], [64, 128]);
     expect(jsonEncode(e), isNot(contains('_shadow')));
   });
 }

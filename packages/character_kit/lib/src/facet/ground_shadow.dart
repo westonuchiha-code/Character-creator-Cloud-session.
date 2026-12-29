@@ -74,11 +74,6 @@ Uint8List withGroundShadow(
 
   final name = '${nodes[root]['name'] ?? 'thing'}_shadow';
   final n = mesh.positions.length ~/ 3;
-  final normals = Float32List(n * 3), white = Uint16List(n * 4);
-  for (var i = 0; i < n; i++) {
-    normals[i * 3 + 1] = 1;
-  }
-  white.fillRange(0, white.length, 0xFFFF);
   final lo = [double.infinity, 0.0, double.infinity];
   final hi = [-double.infinity, 0.0, -double.infinity];
   for (var i = 0; i < mesh.positions.length; i += 3) {
@@ -96,13 +91,12 @@ Uint8List withGroundShadow(
       target: 34962,
       more: {'min': lo, 'max': hi},
     ),
-    'NORMAL': g.accessor(normals, 5126, n, 'VEC3', target: 34962),
-    'TEXCOORD_0': g.accessor(mesh.uvs, 5126, n, 'VEC2', target: 34962),
-    'COLOR_0': g.accessor(
-      white,
+    // (No normals and no colours: it is unlit and all one shade.)
+    'TEXCOORD_0': g.accessor(
+      Uint16List.fromList([for (final t in mesh.uvs) (t * 65535).round()]),
       5123,
       n,
-      'VEC4',
+      'VEC2',
       target: 34962,
       more: {'normalized': true},
     ),
@@ -119,6 +113,9 @@ Uint8List withGroundShadow(
     'mimeType': 'image/png',
     'bufferView': g.view(_png),
   });
+  if ((g.json['extras'] as Map?)?['textureSizes'] case final Map sizes) {
+    sizes['tex:$shadowTexture'] = [shadowSize, shadowSize * 2];
+  }
   final texture = g.add('textures', {
     if (g.list('samplers').isNotEmpty) 'sampler': 0,
     'source': g.list('images').length - 1,

@@ -8988,7 +8988,8 @@ moves, so the thing's own clips never tilt or bounce it. It is hidden
 with `KHR_node_visibility`; an engine that does not read that extension
 shows it, so set it yourself. Flat, faces up, its middle at the thing's
 own zero point. Material `shade:sh_shadow`, as above: unlit, multiplied
-over what is under it, white where there is no shadow.
+over what is under it, white where there is no shadow (so its mesh has
+no normals and no `COLOR_0`).
 
 | `extras` | Value |
 |----------|-------|
@@ -9262,7 +9263,8 @@ differ (a variant of another shape is refused: `facetSameShape`,
 
 - `KHR_materials_variants` (glTF's own extension for this): the root's
   `extensions.KHR_materials_variants.variants` names them, the first the
-  file's own colours; every primitive's
+  file's own colours; every primitive's (but the ground shadow's, the
+  same in every variant)
   `extensions.KHR_materials_variants.mappings` gives its material in each
   variant. The materials are copies of the file's own (`v<n>_body`,
   `v<n>_face`, `v<n>_hair`, `v<n>_gear`, a see-through part's
