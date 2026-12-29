@@ -5563,7 +5563,14 @@ A chooses, B closes):
   legs and the underwear under it; a longer top hangs over its waist.
   Your own picture goes on a skirt too, the same way: its template is one
   strip that goes all the way round, the front in the middle and the back at
-  both ends. A character keeps one picture for trousers and one for skirts.
+  both ends. **Tops and jackets** take one as well, on the Tops page: every
+  one but *No top*. Their template has the front on the left and the back on
+  the right with the sleeves hanging beside them. Leave the pink ground round
+  the cloth as it is; where a neckline or an arm hole is cut deeper, the skin
+  shows. For an open jacket paint the gap pure green (0, 255, 0): the top it
+  has under it shows there, in its own colour. A shorter hem or sleeve in the
+  picture is fitted to the top it is put on. A character keeps one picture for
+  tops, one for trousers and one for skirts.
   **Shoes** has 22 more beside the first three: mesh runners, plain
   leather, two-tone, puffy, chunky and star trainers, canvas and leather
   high-tops, platform clogs, moccasins, mary janes, kitten heels, stilettos,

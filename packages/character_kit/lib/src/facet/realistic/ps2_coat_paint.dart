@@ -27,6 +27,7 @@ extension _CoatPaint on _Ps2Painter {
   double _coatGap(_At p) {
     final cut = m.top.shape;
     if (cut == null || cut.gap.isEmpty) return 0;
+    if (openJacket) return 0.4;
     return cut.open((p.y - f.chestY) / (f.shoulderY - f.chestY) * 0.149) * s;
   }
 

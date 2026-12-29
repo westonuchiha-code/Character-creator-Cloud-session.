@@ -309,6 +309,16 @@ void main() {
     await tester.runAsync(() => wearPicture(here, ctx, LowPanels.template()));
     await tester.pump();
     expect(page.shown.pictures['bottom'], isNotEmpty);
+    // One on the top is kept beside it.
+    await tester.runAsync(
+      () => wearPicture(here, ctx, LowTopStrip.template(), slot: PartSlot.top),
+    );
+    await tester.pump();
+    expect(page.shown.pictures['top'], isNotEmpty);
+    ctx.set(
+      page.shown.copyWith(pictures: {'bottom': page.shown.pictures['bottom']!}),
+    );
+    await tester.pump();
     page.nav.setCursor(page.wearRows(), rowOf('Take your picture off'));
     await pad(PadButton.south);
     expect(page.shown.pictures, isEmpty);
