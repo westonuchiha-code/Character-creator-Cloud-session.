@@ -19,7 +19,7 @@ Made by `packages/game_ui_kit`. A piece is `<name>.png` with `<name>.ui.json`. `
 - TV Broadcast `tv`: A race on television: flat dark slabs, white name boxes, a timing tower, condensed heavy type
 - Angular Sport `sport`: Red blocks cut on a slash with a white edge, sharp leaning lettering, a red disc gauge, dots for bars
 - Trip Computer `lcd`: Grey-cased liquid-crystal screens: dark bar digits on grey-green glass, block bar graphs, a map in dots
-- **What each style has**: Big digits `digits_big` / Digits `digits` / Small letters and digits `text` / Speed on a gauge `speedo` / Revs on a gauge `tacho` / Speed as a number `speed_digital` / Gear `gear` / Shift lights `rev_lights` / Race position `position` / ST, ND, RD, TH `ordinal` / A row of the running order: place, name, gap `leaderboard_row` / Lap counter `lap` / Race, best, lap, gap and sector times `time` / A row of a list of lap times `lap_row` / Sector marks `sector` / Progress %, distance, time left, drift score, drift distance `stat` / Progress through the race as a bar `progress` / Boost or nitro `boost` / Fuel `fuel` / Engine temperature `temp` / Car damage `damage` / Map from above `map_flat` / Tilted map that turns with the car `map_tilted` / The course as an outline `map_outline` / The course as a line `map_line` / The player on a map `map_player` / A rival on a map `map_rival` / Checkpoints on a map `map_checkpoint` / 3, 2, 1, GO `countdown` / Start lights `start_lights` / Wrong way `wrong_way` / Final lap `final_lap` / Finish `finish` / Money earned `popup_money` / Reputation or heat gained `popup_rep` / A line of the objectives `objective`
+- **What each style has**: Big digits `digits_big` / Digits `digits` / Small letters and digits `text` / Speed on a gauge `speedo` / Revs on a gauge `tacho` / Speed as a number `speed_digital` / Gear `gear` / Shift lights `rev_lights` / Race position `position` / ST, ND, RD, TH `ordinal` / A row of the running order: place, name, gap `leaderboard_row` / Lap counter `lap` / Race, best, lap, last lap, gap and sector times `time` / A row of a list of lap times `lap_row` / Sector marks `sector` / Progress %, distance, time left, drift score, drift distance `stat` / Progress through the race as a bar `progress` / Boost or nitro `boost` / Fuel `fuel` / Engine temperature `temp` / Car damage `damage` / Map from above `map_flat` / Tilted map that turns with the car `map_tilted` / The course as an outline `map_outline` / The course as a line `map_line` / The player on a map `map_player` / A rival on a map `map_rival` / Checkpoints on a map `map_checkpoint` / 3, 2, 1, GO `countdown` / Start lights `start_lights` / Wrong way `wrong_way` / Final lap `final_lap` / Finish `finish` / Money earned `popup_money` / Reputation or heat gained `popup_rep` / A line of the objectives `objective` / Touch: steering pad `touch_steer` / Touch: the knob on the steering pad `touch_steer_knob` / Touch: gas `touch_gas` / Touch: brake and reverse `touch_brake` / Touch: drift `touch_drift` / Touch: boost `touch_boost` / Touch: back on the road `touch_reset` / Touch: change car `touch_change_car` / Touch: pause `touch_pause` / Touch: thumb stick, its base `touch_stick` / Touch: thumb stick, its knob `touch_stick_knob` / Touch: a blank button, big `touch_button_big` / Touch: a blank button, small `touch_button_small` / Touch: jump `touch_jump` / Touch: attack `touch_attack` / Touch: use `touch_use` / Touch: talk `touch_talk`
 
 ## Pieces: Arrows
 
@@ -82,7 +82,7 @@ Made by `packages/game_ui_kit`. A piece is `<name>.png` with `<name>.ui.json`. `
 - race_speed_digital: Digital speed readout: three big digits and the unit (kmh, mph)
 - race_gear_box: A window for the gear, for a HUD without the tachometer
 - race_lap_counter: Lap counter ("LAP 2/3"); the red one for the last lap (normal, final)
-- race_time_plate: Timer plate: race time, best lap or this lap (time, best, lap)
+- race_time_plate: Timer plate: race time, best lap, this lap or the last lap (time, best, lap, last)
 - race_lap_row: One row of a list of lap times; "best" marks the fastest (lap, best)
 - race_minimap: Mini-map frame, round or square: a tinted back and a ring (round_back, round_ring, square_back, square_ring)
 - race_boost_meter: Boost meter filling up, empty to full (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10)
@@ -101,6 +101,23 @@ Made by `packages/game_ui_kit`. A piece is `<name>.png` with `<name>.ui.json`. `
 - race_map_tilted: A tilted map that turns with the car: back and ring (back, ring)
 - race_map_outline: The whole course as an outline: back and ring (back, ring)
 - race_map_line: The course as a line: everyone by how far round they are
+- race_touch_steer: Touch: Steering pad (normal, left, right)
+- race_touch_steer_knob: Touch: The knob that slides on the steering pad (normal, held)
+- race_touch_gas: Touch: Gas: go (normal, pressed)
+- race_touch_brake: Touch: Brake and reverse: stop and back up (normal, pressed)
+- race_touch_drift: Touch: Drift (normal, pressed)
+- race_touch_boost: Touch: Boost: nitro (empty, ready, pressed)
+- race_touch_reset: Touch: Back on the road (normal, hover, pressed)
+- race_touch_change_car: Touch: Change car (normal, hover, pressed)
+- race_touch_pause: Touch: Pause (normal, pressed)
+- race_touch_stick: Touch: Thumb stick, its base (normal, held)
+- race_touch_stick_knob: Touch: Thumb stick, its knob (normal, held)
+- race_touch_button_big: Touch: A blank button, big (normal, pressed)
+- race_touch_button_small: Touch: A blank button, small (normal, pressed)
+- race_touch_jump: Touch: Jump (normal, pressed)
+- race_touch_attack: Touch: Attack (normal, pressed)
+- race_touch_use: Touch: Use, pick up, open (normal, pressed)
+- race_touch_talk: Touch: Talk (normal, pressed)
 - digits_race_big: Big racing digits (the digital speed)
 - digits_race_big_gold: Big racing digits, gold (top speed, boosting)
 - digits_race: Racing digits: laps, timers
@@ -133,7 +150,7 @@ Made by `packages/game_ui_kit`. A piece is `<name>.png` with `<name>.ui.json`. `
 - sim_position: Race position and the size of the field
 - sim_leaderboard_row: One row of the running order: place, name, gap (normal, player, leader)
 - sim_lap: Lap counter; the alarmed one for the last lap (normal, final)
-- sim_time: A time: the race, the best lap, this lap, the gap, a sector (time, best, lap, gap, sector)
+- sim_time: A time: the race, the best lap, this lap, the gap, a sector, the last lap (time, best, lap, gap, sector, last)
 - sim_lap_row: One row of a list of lap times (lap, best)
 - sim_stat: A number with its name: progress, distance, time left, drift score, drift distance (progress, distance, time_left, drift, drift_distance)
 - sim_popup_money: Money earned (coin, note)
@@ -159,6 +176,23 @@ Made by `packages/game_ui_kit`. A piece is `<name>.png` with `<name>.ui.json`. `
 - sim_wrong_way: Wrong way: blink between the two (on, off)
 - sim_final_lap: Final lap: flash once, then hold (hold, flash)
 - sim_finish: The finish banner
+- sim_touch_steer: Touch: Steering pad (normal, left, right)
+- sim_touch_steer_knob: Touch: The knob that slides on the steering pad (normal, held)
+- sim_touch_gas: Touch: Gas: go (normal, pressed)
+- sim_touch_brake: Touch: Brake and reverse: stop and back up (normal, pressed)
+- sim_touch_drift: Touch: Drift (normal, pressed)
+- sim_touch_boost: Touch: Boost: nitro (empty, ready, pressed)
+- sim_touch_reset: Touch: Back on the road (normal, hover, pressed)
+- sim_touch_change_car: Touch: Change car (normal, hover, pressed)
+- sim_touch_pause: Touch: Pause (normal, pressed)
+- sim_touch_stick: Touch: Thumb stick, its base (normal, held)
+- sim_touch_stick_knob: Touch: Thumb stick, its knob (normal, held)
+- sim_touch_button_big: Touch: A blank button, big (normal, pressed)
+- sim_touch_button_small: Touch: A blank button, small (normal, pressed)
+- sim_touch_jump: Touch: Jump (normal, pressed)
+- sim_touch_attack: Touch: Attack (normal, pressed)
+- sim_touch_use: Touch: Use, pick up, open (normal, pressed)
+- sim_touch_talk: Touch: Talk (normal, pressed)
 - dash_digits_big: Big digits: the speed, the place
 - dash_digits: Digits: laps, times, scores
 - dash_text: Small letters and digits: names, gaps, labels
@@ -170,7 +204,7 @@ Made by `packages/game_ui_kit`. A piece is `<name>.png` with `<name>.ui.json`. `
 - dash_position: Race position and the size of the field
 - dash_leaderboard_row: One row of the running order: place, name, gap (normal, player, leader)
 - dash_lap: Lap counter; the alarmed one for the last lap (normal, final)
-- dash_time: A time: the race, the best lap, this lap, the gap, a sector (time, best, lap, gap, sector)
+- dash_time: A time: the race, the best lap, this lap, the gap, a sector, the last lap (time, best, lap, gap, sector, last)
 - dash_lap_row: One row of a list of lap times (lap, best)
 - dash_stat: A number with its name: progress, distance, time left, drift score, drift distance (progress, distance, time_left, drift, drift_distance)
 - dash_popup_money: Money earned (coin, note)
@@ -196,6 +230,23 @@ Made by `packages/game_ui_kit`. A piece is `<name>.png` with `<name>.ui.json`. `
 - dash_wrong_way: Wrong way: blink between the two (on, off)
 - dash_final_lap: Final lap: flash once, then hold (hold, flash)
 - dash_finish: The finish banner
+- dash_touch_steer: Touch: Steering pad (normal, left, right)
+- dash_touch_steer_knob: Touch: The knob that slides on the steering pad (normal, held)
+- dash_touch_gas: Touch: Gas: go (normal, pressed)
+- dash_touch_brake: Touch: Brake and reverse: stop and back up (normal, pressed)
+- dash_touch_drift: Touch: Drift (normal, pressed)
+- dash_touch_boost: Touch: Boost: nitro (empty, ready, pressed)
+- dash_touch_reset: Touch: Back on the road (normal, hover, pressed)
+- dash_touch_change_car: Touch: Change car (normal, hover, pressed)
+- dash_touch_pause: Touch: Pause (normal, pressed)
+- dash_touch_stick: Touch: Thumb stick, its base (normal, held)
+- dash_touch_stick_knob: Touch: Thumb stick, its knob (normal, held)
+- dash_touch_button_big: Touch: A blank button, big (normal, pressed)
+- dash_touch_button_small: Touch: A blank button, small (normal, pressed)
+- dash_touch_jump: Touch: Jump (normal, pressed)
+- dash_touch_attack: Touch: Attack (normal, pressed)
+- dash_touch_use: Touch: Use, pick up, open (normal, pressed)
+- dash_touch_talk: Touch: Talk (normal, pressed)
 - neon_digits_big: Big digits: the speed, the place
 - neon_digits: Digits: laps, times, scores
 - neon_text: Small letters and digits: names, gaps, labels
@@ -206,7 +257,7 @@ Made by `packages/game_ui_kit`. A piece is `<name>.png` with `<name>.ui.json`. `
 - neon_position: Race position and the size of the field
 - neon_leaderboard_row: One row of the running order: place, name, gap (normal, player, leader)
 - neon_lap: Lap counter; the alarmed one for the last lap (normal, final)
-- neon_time: A time: the race, the best lap, this lap, the gap, a sector (time, best, lap, gap, sector)
+- neon_time: A time: the race, the best lap, this lap, the gap, a sector, the last lap (time, best, lap, gap, sector, last)
 - neon_lap_row: One row of a list of lap times (lap, best)
 - neon_stat: A number with its name: progress, distance, time left, drift score, drift distance (progress, distance, time_left, drift, drift_distance)
 - neon_popup_money: Money earned (coin, note)
@@ -232,6 +283,23 @@ Made by `packages/game_ui_kit`. A piece is `<name>.png` with `<name>.ui.json`. `
 - neon_wrong_way: Wrong way: blink between the two (on, off)
 - neon_final_lap: Final lap: flash once, then hold (hold, flash)
 - neon_finish: The finish banner
+- neon_touch_steer: Touch: Steering pad (normal, left, right)
+- neon_touch_steer_knob: Touch: The knob that slides on the steering pad (normal, held)
+- neon_touch_gas: Touch: Gas: go (normal, pressed)
+- neon_touch_brake: Touch: Brake and reverse: stop and back up (normal, pressed)
+- neon_touch_drift: Touch: Drift (normal, pressed)
+- neon_touch_boost: Touch: Boost: nitro (empty, ready, pressed)
+- neon_touch_reset: Touch: Back on the road (normal, hover, pressed)
+- neon_touch_change_car: Touch: Change car (normal, hover, pressed)
+- neon_touch_pause: Touch: Pause (normal, pressed)
+- neon_touch_stick: Touch: Thumb stick, its base (normal, held)
+- neon_touch_stick_knob: Touch: Thumb stick, its knob (normal, held)
+- neon_touch_button_big: Touch: A blank button, big (normal, pressed)
+- neon_touch_button_small: Touch: A blank button, small (normal, pressed)
+- neon_touch_jump: Touch: Jump (normal, pressed)
+- neon_touch_attack: Touch: Attack (normal, pressed)
+- neon_touch_use: Touch: Use, pick up, open (normal, pressed)
+- neon_touch_talk: Touch: Talk (normal, pressed)
 - glass_digits_big: Big digits: the speed, the place
 - glass_digits: Digits: laps, times, scores
 - glass_text: Small letters and digits: names, gaps, labels
@@ -242,7 +310,7 @@ Made by `packages/game_ui_kit`. A piece is `<name>.png` with `<name>.ui.json`. `
 - glass_position: Race position and the size of the field
 - glass_leaderboard_row: One row of the running order: place, name, gap (normal, player, leader)
 - glass_lap: Lap counter; the alarmed one for the last lap (normal, final)
-- glass_time: A time: the race, the best lap, this lap, the gap, a sector (time, best, lap, gap, sector)
+- glass_time: A time: the race, the best lap, this lap, the gap, a sector, the last lap (time, best, lap, gap, sector, last)
 - glass_lap_row: One row of a list of lap times (lap, best)
 - glass_stat: A number with its name: progress, distance, time left, drift score, drift distance (progress, distance, time_left, drift, drift_distance)
 - glass_popup_money: Money earned (coin, note)
@@ -268,6 +336,23 @@ Made by `packages/game_ui_kit`. A piece is `<name>.png` with `<name>.ui.json`. `
 - glass_wrong_way: Wrong way: blink between the two (on, off)
 - glass_final_lap: Final lap: flash once, then hold (hold, flash)
 - glass_finish: The finish banner
+- glass_touch_steer: Touch: Steering pad (normal, left, right)
+- glass_touch_steer_knob: Touch: The knob that slides on the steering pad (normal, held)
+- glass_touch_gas: Touch: Gas: go (normal, pressed)
+- glass_touch_brake: Touch: Brake and reverse: stop and back up (normal, pressed)
+- glass_touch_drift: Touch: Drift (normal, pressed)
+- glass_touch_boost: Touch: Boost: nitro (empty, ready, pressed)
+- glass_touch_reset: Touch: Back on the road (normal, hover, pressed)
+- glass_touch_change_car: Touch: Change car (normal, hover, pressed)
+- glass_touch_pause: Touch: Pause (normal, pressed)
+- glass_touch_stick: Touch: Thumb stick, its base (normal, held)
+- glass_touch_stick_knob: Touch: Thumb stick, its knob (normal, held)
+- glass_touch_button_big: Touch: A blank button, big (normal, pressed)
+- glass_touch_button_small: Touch: A blank button, small (normal, pressed)
+- glass_touch_jump: Touch: Jump (normal, pressed)
+- glass_touch_attack: Touch: Attack (normal, pressed)
+- glass_touch_use: Touch: Use, pick up, open (normal, pressed)
+- glass_touch_talk: Touch: Talk (normal, pressed)
 - minimal_digits_big: Big digits: the speed, the place
 - minimal_digits: Digits: laps, times, scores
 - minimal_text: Small letters and digits: names, gaps, labels
@@ -278,7 +363,7 @@ Made by `packages/game_ui_kit`. A piece is `<name>.png` with `<name>.ui.json`. `
 - minimal_position: Race position and the size of the field
 - minimal_leaderboard_row: One row of the running order: place, name, gap (normal, player, leader)
 - minimal_lap: Lap counter; the alarmed one for the last lap (normal, final)
-- minimal_time: A time: the race, the best lap, this lap, the gap, a sector (time, best, lap, gap, sector)
+- minimal_time: A time: the race, the best lap, this lap, the gap, a sector, the last lap (time, best, lap, gap, sector, last)
 - minimal_lap_row: One row of a list of lap times (lap, best)
 - minimal_stat: A number with its name: progress, distance, time left, drift score, drift distance (progress, distance, time_left, drift, drift_distance)
 - minimal_popup_money: Money earned (coin, note)
@@ -304,6 +389,23 @@ Made by `packages/game_ui_kit`. A piece is `<name>.png` with `<name>.ui.json`. `
 - minimal_wrong_way: Wrong way: blink between the two (on, off)
 - minimal_final_lap: Final lap: flash once, then hold (hold, flash)
 - minimal_finish: The finish banner
+- minimal_touch_steer: Touch: Steering pad (normal, left, right)
+- minimal_touch_steer_knob: Touch: The knob that slides on the steering pad (normal, held)
+- minimal_touch_gas: Touch: Gas: go (normal, pressed)
+- minimal_touch_brake: Touch: Brake and reverse: stop and back up (normal, pressed)
+- minimal_touch_drift: Touch: Drift (normal, pressed)
+- minimal_touch_boost: Touch: Boost: nitro (empty, ready, pressed)
+- minimal_touch_reset: Touch: Back on the road (normal, hover, pressed)
+- minimal_touch_change_car: Touch: Change car (normal, hover, pressed)
+- minimal_touch_pause: Touch: Pause (normal, pressed)
+- minimal_touch_stick: Touch: Thumb stick, its base (normal, held)
+- minimal_touch_stick_knob: Touch: Thumb stick, its knob (normal, held)
+- minimal_touch_button_big: Touch: A blank button, big (normal, pressed)
+- minimal_touch_button_small: Touch: A blank button, small (normal, pressed)
+- minimal_touch_jump: Touch: Jump (normal, pressed)
+- minimal_touch_attack: Touch: Attack (normal, pressed)
+- minimal_touch_use: Touch: Use, pick up, open (normal, pressed)
+- minimal_touch_talk: Touch: Talk (normal, pressed)
 - arcade_digits_big: Big digits: the speed, the place
 - arcade_digits: Digits: laps, times, scores
 - arcade_text: Small letters and digits: names, gaps, labels
@@ -314,7 +416,7 @@ Made by `packages/game_ui_kit`. A piece is `<name>.png` with `<name>.ui.json`. `
 - arcade_position: Race position and the size of the field
 - arcade_leaderboard_row: One row of the running order: place, name, gap (normal, player, leader)
 - arcade_lap: Lap counter; the alarmed one for the last lap (normal, final)
-- arcade_time: A time: the race, the best lap, this lap, the gap, a sector (time, best, lap, gap, sector)
+- arcade_time: A time: the race, the best lap, this lap, the gap, a sector, the last lap (time, best, lap, gap, sector, last)
 - arcade_lap_row: One row of a list of lap times (lap, best)
 - arcade_stat: A number with its name: progress, distance, time left, drift score, drift distance (progress, distance, time_left, drift, drift_distance)
 - arcade_popup_money: Money earned (coin, note)
@@ -340,6 +442,23 @@ Made by `packages/game_ui_kit`. A piece is `<name>.png` with `<name>.ui.json`. `
 - arcade_wrong_way: Wrong way: blink between the two (on, off)
 - arcade_final_lap: Final lap: flash once, then hold (hold, flash)
 - arcade_finish: The finish banner
+- arcade_touch_steer: Touch: Steering pad (normal, left, right)
+- arcade_touch_steer_knob: Touch: The knob that slides on the steering pad (normal, held)
+- arcade_touch_gas: Touch: Gas: go (normal, pressed)
+- arcade_touch_brake: Touch: Brake and reverse: stop and back up (normal, pressed)
+- arcade_touch_drift: Touch: Drift (normal, pressed)
+- arcade_touch_boost: Touch: Boost: nitro (empty, ready, pressed)
+- arcade_touch_reset: Touch: Back on the road (normal, hover, pressed)
+- arcade_touch_change_car: Touch: Change car (normal, hover, pressed)
+- arcade_touch_pause: Touch: Pause (normal, pressed)
+- arcade_touch_stick: Touch: Thumb stick, its base (normal, held)
+- arcade_touch_stick_knob: Touch: Thumb stick, its knob (normal, held)
+- arcade_touch_button_big: Touch: A blank button, big (normal, pressed)
+- arcade_touch_button_small: Touch: A blank button, small (normal, pressed)
+- arcade_touch_jump: Touch: Jump (normal, pressed)
+- arcade_touch_attack: Touch: Attack (normal, pressed)
+- arcade_touch_use: Touch: Use, pick up, open (normal, pressed)
+- arcade_touch_talk: Touch: Talk (normal, pressed)
 - tv_digits_big: Big digits: the speed, the place
 - tv_digits: Digits: laps, times, scores
 - tv_text: Small letters and digits: names, gaps, labels
@@ -350,7 +469,7 @@ Made by `packages/game_ui_kit`. A piece is `<name>.png` with `<name>.ui.json`. `
 - tv_position: Race position and the size of the field
 - tv_leaderboard_row: One row of the running order: place, name, gap (normal, player, leader)
 - tv_lap: Lap counter; the alarmed one for the last lap (normal, final)
-- tv_time: A time: the race, the best lap, this lap, the gap, a sector (time, best, lap, gap, sector)
+- tv_time: A time: the race, the best lap, this lap, the gap, a sector, the last lap (time, best, lap, gap, sector, last)
 - tv_lap_row: One row of a list of lap times (lap, best)
 - tv_stat: A number with its name: progress, distance, time left, drift score, drift distance (progress, distance, time_left, drift, drift_distance)
 - tv_popup_money: Money earned (coin, note)
@@ -376,6 +495,23 @@ Made by `packages/game_ui_kit`. A piece is `<name>.png` with `<name>.ui.json`. `
 - tv_wrong_way: Wrong way: blink between the two (on, off)
 - tv_final_lap: Final lap: flash once, then hold (hold, flash)
 - tv_finish: The finish banner
+- tv_touch_steer: Touch: Steering pad (normal, left, right)
+- tv_touch_steer_knob: Touch: The knob that slides on the steering pad (normal, held)
+- tv_touch_gas: Touch: Gas: go (normal, pressed)
+- tv_touch_brake: Touch: Brake and reverse: stop and back up (normal, pressed)
+- tv_touch_drift: Touch: Drift (normal, pressed)
+- tv_touch_boost: Touch: Boost: nitro (empty, ready, pressed)
+- tv_touch_reset: Touch: Back on the road (normal, hover, pressed)
+- tv_touch_change_car: Touch: Change car (normal, hover, pressed)
+- tv_touch_pause: Touch: Pause (normal, pressed)
+- tv_touch_stick: Touch: Thumb stick, its base (normal, held)
+- tv_touch_stick_knob: Touch: Thumb stick, its knob (normal, held)
+- tv_touch_button_big: Touch: A blank button, big (normal, pressed)
+- tv_touch_button_small: Touch: A blank button, small (normal, pressed)
+- tv_touch_jump: Touch: Jump (normal, pressed)
+- tv_touch_attack: Touch: Attack (normal, pressed)
+- tv_touch_use: Touch: Use, pick up, open (normal, pressed)
+- tv_touch_talk: Touch: Talk (normal, pressed)
 - sport_digits_big: Big digits: the speed, the place
 - sport_digits: Digits: laps, times, scores
 - sport_text: Small letters and digits: names, gaps, labels
@@ -386,7 +522,7 @@ Made by `packages/game_ui_kit`. A piece is `<name>.png` with `<name>.ui.json`. `
 - sport_position: Race position and the size of the field
 - sport_leaderboard_row: One row of the running order: place, name, gap (normal, player, leader)
 - sport_lap: Lap counter; the alarmed one for the last lap (normal, final)
-- sport_time: A time: the race, the best lap, this lap, the gap, a sector (time, best, lap, gap, sector)
+- sport_time: A time: the race, the best lap, this lap, the gap, a sector, the last lap (time, best, lap, gap, sector, last)
 - sport_lap_row: One row of a list of lap times (lap, best)
 - sport_stat: A number with its name: progress, distance, time left, drift score, drift distance (progress, distance, time_left, drift, drift_distance)
 - sport_popup_money: Money earned (coin, note)
@@ -412,6 +548,23 @@ Made by `packages/game_ui_kit`. A piece is `<name>.png` with `<name>.ui.json`. `
 - sport_wrong_way: Wrong way: blink between the two (on, off)
 - sport_final_lap: Final lap: flash once, then hold (hold, flash)
 - sport_finish: The finish banner
+- sport_touch_steer: Touch: Steering pad (normal, left, right)
+- sport_touch_steer_knob: Touch: The knob that slides on the steering pad (normal, held)
+- sport_touch_gas: Touch: Gas: go (normal, pressed)
+- sport_touch_brake: Touch: Brake and reverse: stop and back up (normal, pressed)
+- sport_touch_drift: Touch: Drift (normal, pressed)
+- sport_touch_boost: Touch: Boost: nitro (empty, ready, pressed)
+- sport_touch_reset: Touch: Back on the road (normal, hover, pressed)
+- sport_touch_change_car: Touch: Change car (normal, hover, pressed)
+- sport_touch_pause: Touch: Pause (normal, pressed)
+- sport_touch_stick: Touch: Thumb stick, its base (normal, held)
+- sport_touch_stick_knob: Touch: Thumb stick, its knob (normal, held)
+- sport_touch_button_big: Touch: A blank button, big (normal, pressed)
+- sport_touch_button_small: Touch: A blank button, small (normal, pressed)
+- sport_touch_jump: Touch: Jump (normal, pressed)
+- sport_touch_attack: Touch: Attack (normal, pressed)
+- sport_touch_use: Touch: Use, pick up, open (normal, pressed)
+- sport_touch_talk: Touch: Talk (normal, pressed)
 - lcd_digits_big: Big digits: the speed, the place
 - lcd_digits: Digits: laps, times, scores
 - lcd_text: Small letters and digits: names, gaps, labels
@@ -422,7 +575,7 @@ Made by `packages/game_ui_kit`. A piece is `<name>.png` with `<name>.ui.json`. `
 - lcd_position: Race position and the size of the field
 - lcd_leaderboard_row: One row of the running order: place, name, gap (normal, player, leader)
 - lcd_lap: Lap counter; the alarmed one for the last lap (normal, final)
-- lcd_time: A time: the race, the best lap, this lap, the gap, a sector (time, best, lap, gap, sector)
+- lcd_time: A time: the race, the best lap, this lap, the gap, a sector, the last lap (time, best, lap, gap, sector, last)
 - lcd_lap_row: One row of a list of lap times (lap, best)
 - lcd_stat: A number with its name: progress, distance, time left, drift score, drift distance (progress, distance, time_left, drift, drift_distance)
 - lcd_popup_money: Money earned (coin, note)
@@ -448,6 +601,23 @@ Made by `packages/game_ui_kit`. A piece is `<name>.png` with `<name>.ui.json`. `
 - lcd_wrong_way: Wrong way: blink between the two (on, off)
 - lcd_final_lap: Final lap: flash once, then hold (hold, flash)
 - lcd_finish: The finish banner
+- lcd_touch_steer: Touch: Steering pad (normal, left, right)
+- lcd_touch_steer_knob: Touch: The knob that slides on the steering pad (normal, held)
+- lcd_touch_gas: Touch: Gas: go (normal, pressed)
+- lcd_touch_brake: Touch: Brake and reverse: stop and back up (normal, pressed)
+- lcd_touch_drift: Touch: Drift (normal, pressed)
+- lcd_touch_boost: Touch: Boost: nitro (empty, ready, pressed)
+- lcd_touch_reset: Touch: Back on the road (normal, hover, pressed)
+- lcd_touch_change_car: Touch: Change car (normal, hover, pressed)
+- lcd_touch_pause: Touch: Pause (normal, pressed)
+- lcd_touch_stick: Touch: Thumb stick, its base (normal, held)
+- lcd_touch_stick_knob: Touch: Thumb stick, its knob (normal, held)
+- lcd_touch_button_big: Touch: A blank button, big (normal, pressed)
+- lcd_touch_button_small: Touch: A blank button, small (normal, pressed)
+- lcd_touch_jump: Touch: Jump (normal, pressed)
+- lcd_touch_attack: Touch: Attack (normal, pressed)
+- lcd_touch_use: Touch: Use, pick up, open (normal, pressed)
+- lcd_touch_talk: Touch: Talk (normal, pressed)
 
 ## Pieces: Screens
 
@@ -495,6 +665,8 @@ Made by `packages/game_ui_kit`. A piece is `<name>.png` with `<name>.ui.json`. `
 - dpad: D-pad with the pressed direction lit (neutral, up, right, down, left, up_down, left_right)
 - stick: Stick from above: neutral, pushed four ways, pressed in (neutral, up, right, down, left, press)
 - pill: Small unmarked pill button: up, pressed (up, pressed)
+- start_button: Start button (a triangle): up, pressed (up, pressed)
+- select_button: Select button (two squares): up, pressed (up, pressed)
 - keys: Key caps A-Z and 0-9, one frame each
 - key_arrows: Arrow keys (right, down, left, up)
 - key_wide: Blank wide key (9-slice) for any label: up, pressed (up, pressed)
@@ -544,6 +716,8 @@ Made by `packages/game_ui_kit`. A piece is `<name>.png` with `<name>.ui.json`. `
 - icon_money_2: Menu command: money (one coin)
 - money_plate: A money counter: icon_money_2 in the socket (at 0, 0, or a game's own coin 12 x 12 at 1, 1), digits in 38 x 8 at 15, 3
 - pause_badge: A badge for a paused game, and for one running (paused, playing)
+- icon_about: About this game, information
+- icon_saved: My saved things (a folder)
 - icon_talk: Menu command: talk
 - icon_look: Menu command: look
 - icon_use: Menu command: use

@@ -2,6 +2,7 @@
 // rounded lettering, one colour, no boxes; numbers without their names
 // where they can do without.
 import 'hud_smooth.dart';
+import 'touch_smooth.dart';
 import 'vg.dart';
 
 class MinimalStyle extends SmoothStyle {
@@ -201,6 +202,34 @@ class MinimalStyle extends SmoothStyle {
     } else {
       g.disc(x, y, r * 0.55, solid(colour));
     }
+  }
+
+  @override
+  bool get touchLines => true;
+  @override
+  int touchInk(TouchBox b) => b.ready ? _blue : ink;
+
+  /// No button at all: two hairline brackets round the picture.
+  @override
+  void touchPlate(Vg g, TouchBox b) {
+    final p = solid(b.ready ? _blue : ink);
+    final r = b.r - b.u, line = b.u * (b.lit ? 2.6 : 0.9);
+    if (b.lit) {
+      g.rect(b.x, b.y, b.w, b.h, solid(0x47FFFFFF), r: b.r);
+    }
+    // (A little dark behind, or thin white is lost on a bright road.)
+    g.rect(
+      b.x,
+      b.y,
+      b.w,
+      b.h,
+      solid(b.knob ? 0x90000000 : 0x24000000),
+      r: b.r,
+      soft: b.u * 5,
+    );
+    final a = b.off ? 0.4 : 0.9, l = b.x + b.r, q = b.x + b.w - b.r;
+    g.arc(l, b.cy, r, line, p, a0: 125, a1: 235, alpha: a);
+    g.arc(q, b.cy, r, line, p, a0: -55, a1: 55, alpha: a);
   }
 
   @override

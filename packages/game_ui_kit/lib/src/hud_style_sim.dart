@@ -1,6 +1,7 @@
 // Clean Sim: thin white lettering straight on the picture, no boxes,
 // hairline bars. Reads like a driving simulator's overlay.
 import 'hud_smooth.dart';
+import 'touch_smooth.dart';
 import 'vg.dart';
 
 class SimStyle extends SmoothStyle {
@@ -161,6 +162,38 @@ class SimStyle extends SmoothStyle {
   }
 
   @override
+  bool get touchLines => true;
+  @override
+  double get touchTrack => 8;
+  @override
+  int touchInk(TouchBox b) => b.lit ? 0xFF101418 : ink;
+
+  /// A thin white ring on a breath of dark.
+  @override
+  void touchPlate(Vg g, TouchBox b) {
+    g.rect(
+      b.x,
+      b.y,
+      b.w,
+      b.h,
+      solid(b.lit ? 0xD8FFFFFF : (b.knob ? 0xC8101418 : 0x59101418)),
+      r: b.r,
+      alpha: b.off ? 0.6 : 1,
+    );
+    hudFrame(
+      g,
+      b.x,
+      b.y,
+      b.w,
+      b.h,
+      b.u * (b.ready ? 2.4 : 1.1),
+      solid(ink),
+      r: b.r,
+      alpha: b.off ? 0.35 : 1,
+    );
+  }
+
+  @override
   List<Map<String, Object?>> layout() => [
     at('position', 'topLeft', 30, 22),
     at('lap', 'topLeft', 136, 22),
@@ -169,10 +202,11 @@ class SimStyle extends SmoothStyle {
     at('time', 'top', 0, 70, frame: 'best', scale: 0.6),
     at('map_outline', 'topRight', -30, 16, scale: 0.9),
     at('stat', 'topRight', -70, 196, frame: 'progress', scale: 0.7),
-    at('tacho', 'bottom', 0, -100),
-    at('speed_digital', 'bottom', -62, -22),
-    at('gear', 'bottom', 44, -22, scale: 1.4),
-    at('fuel', 'bottom', -300, -40),
-    at('boost', 'bottom', 320, -40),
+    // (One row under a car seen from behind, two bars at its sides.)
+    at('tacho', 'bottom', -190, -26),
+    at('speed_digital', 'bottom', 60, -22),
+    at('gear', 'bottom', 172, -22),
+    at('fuel', 'bottom', -270, -90),
+    at('boost', 'bottom', 300, -90),
   ];
 }
