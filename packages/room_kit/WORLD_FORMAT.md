@@ -72,6 +72,9 @@ An ordinary .glb, with the same nodes, materials and extras as an area's, but:
 - What runs over an edge (land, roads, lines, kerbs, rails, water, long
   bridges) is cut on it. Things (objects, buildings, signs) are whole in the
   tile their middle is in, and only there.
+- In the Clean look a tile's streets hold only the corners they need
+  (`EXPORTS.md`, Light streets), the same ones at every time of day. Every
+  corner on a tile's edge stays, so tiles meet corner for corner.
 - `terrain_edge` banks are only on the world's outside, never on a shared edge.
 - `extras` has the area's lists for what is in this tile, in the tile's own
   metres, with `tile: {id, column, row}`. Not `roads`: the map file has them.

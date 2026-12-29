@@ -22,6 +22,7 @@ import 'design.dart';
 import 'glb_export.dart';
 import 'road_stunts.dart';
 import 'skid_grounds.dart';
+import 'street_merge.dart';
 import 'time_of_day.dart';
 import 'world_cut.dart';
 
@@ -71,8 +72,24 @@ Map<String, Object?> exportRoomWorld(
   final pictures = _Pictures(write);
   final say = progress ?? (_) {};
 
+  // (The clean look's streets hold only the corners they need, the same
+  // ones at every time: street_merge.dart, a tile at a time.)
   say('building');
   var world = _World(d, grid, look);
+  final plans = <StreetPlan>[];
+  if (look == FacetLook.clean && d.streets.isNotEmpty) {
+    final weighed = streetPlanDesign(d);
+    if (jsonEncode(weighed.toJson()) == jsonEncode(d.toJson())) {
+      plans.addAll(world.planStreetTiles());
+    } else {
+      // (One built area at a time.)
+      say('weighing the streets');
+      world = _World.empty(d, grid, look);
+      plans.addAll(_World(weighed, grid, look).planStreetTiles());
+      world = _World(d, grid, look);
+    }
+    world.lighten(plans);
+  }
   final tiles = <Map<String, Object?>>[
     for (var i = 0; i < grid.count; i++)
       {
@@ -167,7 +184,8 @@ Map<String, Object?> exportRoomWorld(
         say('building $time');
         // (One built area at a time: the last is let go first.)
         world = _World.empty(d, grid, look);
-        world = _World(withTimeOfDay(d, t, lightsOn: on), grid, look);
+        world = _World(withTimeOfDay(d, t, lightsOn: on), grid, look)
+          ..lighten(plans);
         pictures.used.clear();
         for (final (path, entry, full) in files(world)) {
           say('$path $time');
@@ -354,6 +372,27 @@ class _World {
     }
     for (final list in _parts) {
       list.sort((a, b) => a.$1.compareTo(b.$1));
+    }
+  }
+
+  /// What each tile's streets keep.
+  List<StreetPlan> planStreetTiles() => [
+    for (var i = 0; i < grid.count; i++)
+      planStreets(
+        model,
+        [for (final (_, p) in _parts[i]) p],
+        at: grid.at(i),
+        tile: grid.tileSize,
+      ),
+  ];
+
+  /// Each tile's streets holding only what [plans] keep (none: as built).
+  void lighten(List<StreetPlan> plans) {
+    for (final (i, plan) in plans.indexed) {
+      final light = applyStreetPlan([for (final (_, p) in _parts[i]) p], plan);
+      _parts[i] = [
+        for (final (k, (order, _)) in _parts[i].indexed) (order, light[k]),
+      ];
     }
   }
 

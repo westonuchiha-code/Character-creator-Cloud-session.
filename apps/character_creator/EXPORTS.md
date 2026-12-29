@@ -7102,7 +7102,9 @@ still has the same meshes, corner for corner. The PS1 look keeps its
 half-metre squares: its warping pictures and corner lighting need them.
 A game that lights the road itself should light it per pixel, as the
 Clean look does: the corners are too far apart for a light worked out at
-each. Bridges and guardrails are lightened the same way. Checked by
+each. Bridges and guardrails are lightened the same way, and so are
+a world's tiles, each by itself with every corner on its edges kept.
+Checked by
 `packages/room_kit/test/street_merge_test.dart`.
 
 ## Solids: simple collision shapes for buildings and objects

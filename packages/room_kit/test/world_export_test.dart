@@ -8,6 +8,7 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:character_kit/facet.dart' show FacetLook;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:room_kit/room_kit.dart';
 
@@ -472,5 +473,65 @@ void main() {
       inTiles.addAll(t['streets']! as List);
     }
     expect(inTiles, ids);
+  });
+
+  test('the clean look: lighter streets, every tile meeting the next', () {
+    // (Streets hold only the corners they need, street_merge.dart: a tile
+    // at a time, its corners on its edges all kept.)
+    final clean = WorldFiles(
+      town,
+      tileSize: 32,
+      times: ['night'],
+      look: FacetLook.clean,
+    );
+    final built = readMeshes(
+      exportRoomModelGlb(
+        buildRoomModel(town, look: FacetLook.clean, allLooks: true),
+        look: FacetLook.clean,
+      ),
+    );
+    final (sides, _) = expectEdgesMatch(clean, built);
+    expect(sides, greaterThan(500));
+    (int, double) streets(WorldFiles w) {
+      var n = 0;
+      var area = 0.0;
+      for (final t in w.tiles) {
+        for (final m in readMeshes(w.glb(t['id']! as String))) {
+          if (!m.top.startsWith('street_') || m.top.endsWith('_shine')) {
+            continue;
+          }
+          n += m.triangles;
+          area += m.area;
+        }
+      }
+      return (n, area);
+    }
+
+    final (was, wide) = streets(world);
+    final (now, still) = streets(clean);
+    // ignore: avoid_print
+    print('street triangles in the tiles: $was, now $now');
+    expect(now, lessThan(was * 0.5));
+    expect(still, closeTo(wide, wide * 1e-4), reason: 'none of it lost');
+    // (Another time's file fits its tile, value for value.)
+    final full = WorldFiles(
+      withTimeOfDay(town, DayTime.night),
+      tileSize: 32,
+      times: const [],
+      look: FacetLook.clean,
+    );
+    for (final t in clean.tiles) {
+      final (json, bin) = worldGlbParts(
+        worldTileAt(
+          clean.files['tiles/${t['id']}.glb']!,
+          clean.files['tiles/${t['id']}.night.glb']!,
+        ),
+      );
+      final (wantJson, wantBin) = worldGlbParts(
+        full.files['tiles/${t['id']}.glb']!,
+      );
+      expect(json, wantJson, reason: '${t['id']}: its JSON');
+      expect(bin, wantBin, reason: '${t['id']}: its lists');
+    }
   });
 }

@@ -42,38 +42,39 @@ typedef StreetPlan = Map<String, (List<int> keep, Uint32List indices)>;
 RoomModel mergeStreets(RoomModel m) {
   final d = m.design;
   if (!d.outdoor || d.streets.isEmpty) return m;
-  if (d.time == null) return applyStreetPlan(m, planStreets([m]));
-  // (Every time's file must have the same streets: weighed at them all.
-  // The last area's plan is kept: its other times' files follow it.)
-  final key = jsonEncode(withTimeOfDay(d, DayTime.day).toJson());
+  // (Every time's file must have the same streets. The last area's plan
+  // is kept: its other times' files follow it.)
+  final weighed = streetPlanDesign(d);
+  final key = jsonEncode(weighed.toJson());
   if (_planned?.$1 != key) {
-    final now = jsonEncode(d.toJson());
-    RoomModel at(DayTime t) {
-      final o = withTimeOfDay(d, t);
-      return jsonEncode(o.toJson()) == now
-          ? m
-          : buildRoomModel(o, allLooks: true);
-    }
-
-    final dusk = at(DayTime.dusk);
-    _planned = (
-      key,
-      planStreets([
-        at(DayTime.day),
-        dusk,
-        at(DayTime.night),
-        // (Dawn: dusk's lamps, a little dimmer, under its own sky.)
-        RoomModel(
-          withTimeOfDay(d, DayTime.dawn),
-          dusk.root,
-          dusk.textures,
-          dusk.lights,
-        ),
-      ]),
-    );
+    final w = identical(weighed, d) || jsonEncode(d.toJson()) == key
+        ? m
+        : buildRoomModel(weighed, allLooks: true);
+    _planned = (key, planStreets(w, w.root.children));
   }
-  return applyStreetPlan(m, _planned!.$2);
+  final root = m.root;
+  return RoomModel(
+    d,
+    RoomPart(
+      root.name,
+      mesh: root.mesh,
+      material: root.material,
+      position: root.position,
+      rotation: root.rotation,
+      extras: root.extras,
+      layer: root.layer,
+      children: applyStreetPlan(root.children, _planned!.$2),
+    ),
+    m.textures,
+    m.lights,
+    items: m.items,
+  );
 }
+
+/// The area [planStreets] weighs [d]'s streets on: with a time of day, at
+/// night with every lamp on, whichever time [d] is at; else [d] itself.
+RoomDesign streetPlanDesign(RoomDesign d) =>
+    d.time == null ? d : withTimeOfDay(d, DayTime.night);
 
 (String, StreetPlan)? _planned;
 
@@ -88,12 +89,16 @@ bool _street(RoomPart p) =>
     p.position.length2 == 0 &&
     (p.rotation.w - 1).abs() < 1e-12;
 
-/// [m] with the streets [plan] names (and their films) holding only what
-/// it keeps.
-RoomModel applyStreetPlan(RoomModel m, StreetPlan plan) {
+/// [parts] with the streets [plan] names (and their films) holding only
+/// what it keeps.
+List<RoomPart> applyStreetPlan(List<RoomPart> parts, StreetPlan plan) {
+  final streets = {
+    for (final p in parts)
+      if (plan.containsKey(p.name)) p.name: p.mesh!,
+  };
   RoomPart lighter(RoomPart p) {
     final (keep, ix) = plan[_streetOf(p)]!;
-    final a = p.mesh!;
+    final a = streets[_streetOf(p)] ?? p.mesh!;
     Float32List pick(Float32List l, int w) {
       final out = Float32List(keep.length * w);
       for (var k = 0; k < keep.length; k++) {
@@ -104,7 +109,7 @@ RoomModel applyStreetPlan(RoomModel m, StreetPlan plan) {
       return out;
     }
 
-    final cols = a.colors;
+    final cols = identical(a, p.mesh) ? a.colors : _filmOn(a, p.mesh!);
     return RoomPart(
       p.name,
       mesh: Mesh(
@@ -126,26 +131,33 @@ RoomModel applyStreetPlan(RoomModel m, StreetPlan plan) {
     );
   }
 
-  final root = m.root;
-  return RoomModel(
-    m.design,
-    RoomPart(
-      root.name,
-      mesh: root.mesh,
-      material: root.material,
-      position: root.position,
-      rotation: root.rotation,
-      extras: root.extras,
-      layer: root.layer,
-      children: [
-        for (final p in root.children)
-          p.mesh != null && plan.containsKey(_streetOf(p)) ? lighter(p) : p,
-      ],
-    ),
-    m.textures,
-    m.lights,
-    items: m.items,
-  );
+  return [
+    for (final p in parts)
+      p.mesh != null && plan.containsKey(_streetOf(p)) ? lighter(p) : p,
+  ];
+}
+
+/// The colours of [film] at each corner of its [street]: its own list
+/// where the two are corner for corner the same, else (a tile's, each cut
+/// by itself) found by where each corner is.
+Uint32List _filmOn(Mesh street, Mesh film) {
+  final cols = film.colors!, a = street.positions, b = film.positions;
+  var same = identical(a, b);
+  if (!same && a.length == b.length) {
+    same = true;
+    for (var i = 0; same && i < a.length; i++) {
+      same = a[i] == b[i];
+    }
+  }
+  if (same) return cols;
+  final at = <(double, double, double), int>{
+    for (var v = 0; v < film.vertexCount; v++)
+      (b[v * 3], b[v * 3 + 1], b[v * 3 + 2]): cols[v],
+  };
+  return Uint32List.fromList([
+    for (var v = 0; v < street.vertexCount; v++)
+      at[(a[v * 3], a[v * 3 + 1], a[v * 3 + 2])]!,
+  ]);
 }
 
 // (Light as the file blends it between corners: linear, not sRGB.)
@@ -154,28 +166,44 @@ double _lin(double v) =>
 double _step(double v) =>
     255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * math.pow(v, 1 / 2.4) - 0.055);
 
-/// What the streets of an area keep: [skies] is the area as each sky it
-/// is weighed under has it (the same streets, corner for corner).
-StreetPlan planStreets(List<RoomModel> skies) {
-  final parts = [
-    for (final p in skies.first.root.children)
+/// What the streets among [parts] keep: [m]'s own parts, or a tile's of
+/// a world ([tile] metres a side, its middle at [at], [parts] in its own
+/// metres). [m] is built from [streetPlanDesign].
+///
+/// A tile's corners on its edges all stay, so the tiles beside it meet it
+/// corner for corner, and its streets come out the same whether the whole
+/// world was built or only the part it is in.
+StreetPlan planStreets(
+  RoomModel m,
+  List<RoomPart> parts, {
+  Vector3? at,
+  double? tile,
+}) {
+  final streets = [
+    for (final p in parts)
       if (_street(p)) p,
   ];
-  if (parts.isEmpty) return const {};
-  return _Merge(parts, skies).run();
+  if (streets.isEmpty) return const {};
+  return _Merge(streets, parts, m, at ?? Vector3.zero(), tile).run();
 }
 
 class _Merge {
-  _Merge(this.parts, this.skies) : _tones = skies.length * 6 {
-    final m = skies.first;
-    final films = [
-      for (final s in skies)
-        {
-          for (final p in s.root.children)
-            if (p.extras['wetShine'] == true && p.mesh?.colors != null)
-              _streetOf(p): p.mesh!.colors!,
-        },
-    ];
+  _Merge(this.parts, List<RoomPart> all, RoomModel m, this.at, double? tile)
+    : skies = [
+        if (m.design.time == null)
+          m.design
+        else
+          for (final t in DayTime.values) withTimeOfDay(m.design, t),
+      ] {
+    _tones = skies.length * 6;
+    final own = {for (final p in parts) p.name: p.mesh!};
+    final films = <String, Uint32List>{
+      for (final p in all)
+        if (p.extras['wetShine'] == true && p.mesh?.colors != null)
+          if (own[_streetOf(p)] case final street?)
+            _streetOf(p): _filmOn(street, p.mesh!),
+    };
+    final wet = [for (final s in skies) _film(m.design, s)];
     var n = 0, t = 0;
     for (final p in parts) {
       first.add(n);
@@ -195,13 +223,13 @@ class _Merge {
     weld = Int32List(corners);
     tri = Int32List(t * 3);
     // (Corners within a fifth of a millimetre are in one place.)
-    final at = <(int, int, int), int>{};
+    final placed = <(int, int, int), int>{};
     int? spot(double x, double y, double z) {
       const g = 2500.0;
       for (final kx in {(x * g - 0.5).floor(), (x * g + 0.5).floor()}) {
         for (final ky in {(y * g - 0.5).floor(), (y * g + 0.5).floor()}) {
           for (final kz in {(z * g - 0.5).floor(), (z * g + 0.5).floor()}) {
-            final v = at[(kx, ky, kz)];
+            final v = placed[(kx, ky, kz)];
             if (v != null &&
                 (pos[v * 3] - x).abs() < 2e-4 &&
                 (pos[v * 3 + 1] - y).abs() < 2e-4 &&
@@ -217,7 +245,7 @@ class _Merge {
     var k = 0;
     for (final (i, p) in parts.indexed) {
       final e = p.mesh!, o = first[i];
-      final film = [for (final f in films) f[p.name]];
+      final film = films[p.name];
       for (var v = 0; v < e.vertexCount; v++) {
         for (var c = 0; c < 3; c++) {
           pos[(o + v) * 3 + c] = e.positions[v * 3 + c];
@@ -232,15 +260,17 @@ class _Merge {
         final there = spot(x, y, z);
         weld[o + v] = there ?? o + v;
         if (there == null) {
-          at[((x * 2500).floor(), (y * 2500).floor(), (z * 2500).floor())] =
+          placed[((x * 2500).floor(), (y * 2500).floor(), (z * 2500).floor())] =
               o + v;
         }
-        for (final (i, film) in film.indexed) {
-          if (film == null) continue;
-          for (var c = 0; c < 3; c++) {
-            lit[(o + v) * _tones + skies.length * 3 + i * 3 + c] = _lin(
-              (film[v] >> (16 - 8 * c) & 255) / 255,
-            );
+        if (film != null) {
+          for (final (i, of) in wet.indexed) {
+            final tone = of(film[v]);
+            for (var c = 0; c < 3; c++) {
+              lit[(o + v) * _tones + skies.length * 3 + i * 3 + c] = _lin(
+                tone[c] / 255,
+              );
+            }
           }
         }
       }
@@ -292,15 +322,66 @@ class _Merge {
       }
     }
 
-    m.root.children.forEach(others);
+    all.forEach(others);
+    // (And those on a tile's edges: the next tile has them too.)
+    if (tile != null) {
+      for (var v = 0; v < corners; v++) {
+        if ((pos[v * 3].abs() - tile / 2).abs() < 1e-4 ||
+            (pos[v * 3 + 2].abs() - tile / 2).abs() < 1e-4) {
+          held.add(weld[v]);
+        }
+      }
+    }
   }
 
   final List<RoomPart> parts;
 
-  /// The area under each sky it is weighed under, and how many tones are
-  /// kept of a corner: its colour under each, then its wet film's.
-  final List<RoomModel> skies;
-  final int _tones;
+  /// The middle of what [parts] are in, in the area.
+  final Vector3 at;
+
+  /// The area at each time it is weighed at, and how many tones are kept
+  /// of a corner: its colour at each, then its wet film's.
+  final List<RoomDesign> skies;
+  late final int _tones;
+
+  /// What a wet film's colour in [from] (as its film is baked) is at the
+  /// same corner in [to]: its lights' part taken back to before many
+  /// lights are held under [wetShineMost], as strong as [to]'s night is,
+  /// over [to]'s own sky (wet_shine_build.dart).
+  static List<double> Function(int colour) _film(
+    RoomDesign from,
+    RoomDesign to,
+  ) {
+    List<double> split(int c) => [
+      for (final s in const [16, 8, 0]) (c >> s & 255).toDouble(),
+    ];
+    if (identical(from, to)) return split;
+    List<double> sky(RoomDesign d) {
+      final h = split(d.skyFade?.horizon ?? d.sky), t = split(d.sky);
+      final level = wetShineSky * (d.rainy ? d.wet : 1.0);
+      return [for (var c = 0; c < 3; c++) (t[c] * 0.35 + h[c] * 0.65) * level];
+    }
+
+    final under = sky(from), over = sky(to);
+    final k = to.time!.lightsOn
+        ? outdoorNight(to) / math.max(1e-6, outdoorNight(from))
+        : 0.0;
+    return (colour) {
+      final f = split(colour);
+      for (var c = 0; c < 3; c++) {
+        f[c] = math.max(0, f[c] - under[c]);
+      }
+      final held = f.reduce(math.max);
+      var by = 0.0;
+      if (held > 0) {
+        final free =
+            -wetShineMost * math.log(1 - math.min(held / wetShineMost, 0.999));
+        by = wetShineMost * (1 - math.exp(-free * k / wetShineMost)) / held;
+      }
+      return [for (var c = 0; c < 3; c++) math.min(255, f[c] * by + over[c])];
+    };
+  }
+
   final first = <int>[];
   final held = <int>{};
 
@@ -341,17 +422,7 @@ class _Merge {
     }
     // (Each sky's light on a corner, and how strongly it shows the lamps.)
     final sun = -roomSunDirection.normalized();
-    final light = [
-      for (final s in skies)
-        (
-          outdoorLight(s.design),
-          outdoorNight(s.design),
-          {
-            for (final l in s.lights)
-              if (l.on) l.objectId,
-          },
-        ),
-    ];
+    final light = [for (final d in skies) (outdoorLight(d), outdoorNight(d))];
     double chan(int c, int k) => (c >> (16 - 8 * k) & 255) / 255;
     const cell = 16.0;
     final near = <(int, int), List<RoomLight>>{};
@@ -374,7 +445,9 @@ class _Merge {
     strong = List.filled(corners, false);
     for (var v = 0; v < corners; v++) {
       final ground = parts[part[v]].layer < 0;
-      final x = pos[v * 3], y = pos[v * 3 + 1], z = pos[v * 3 + 2];
+      final x = pos[v * 3] + at.x,
+          y = pos[v * 3 + 1] + at.y,
+          z = pos[v * 3 + 2] + at.z;
       var sum = 0.0;
       final lamps = Float64List(skies.length * 3);
       for (final l
@@ -398,8 +471,8 @@ class _Merge {
             l.tag.beamAt(dy / dist) /
             (1 + d2 / (r * r) * 4);
         sum += k;
-        for (final (i, (_, night, on)) in light.indexed) {
-          if (night == 0 || !on.contains(l.objectId)) continue;
+        if (!l.on) continue;
+        for (final (i, (_, night)) in light.indexed) {
           for (var c = 0; c < 3; c++) {
             lamps[i * 3 + c] += chan(l.tag.colour, c) * k * night;
           }
@@ -412,7 +485,7 @@ class _Merge {
       );
       final cols = parts[part[v]].mesh!.colors;
       final own = cols == null ? 0xFFFFFFFF : cols[v - first[part[v]]];
-      for (final (i, ((ambient, sunColour), _, _)) in light.indexed) {
+      for (final (i, ((ambient, sunColour), _)) in light.indexed) {
         for (var c = 0; c < 3; c++) {
           lit[v * _tones + i * 3 + c] = _lin(
             chan(own, c) *
