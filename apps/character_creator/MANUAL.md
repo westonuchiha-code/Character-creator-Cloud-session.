@@ -2456,6 +2456,14 @@ Categories: **Room, Terrain, Openings, Objects, Buildings, Surroundings, Place, 
     over its bridges (the bridge widens to hold it), stopping where
     another road meets it. Round a curve its lengths meet corner to
     corner, with no gap between them.
+    In a game the rail breaks: every 4 metres of it is its own section in
+    the exported file, and the bent, torn and snapped pieces that go in
+    its place come with it (a bridge's concrete wall behind it breaks
+    too, so a car can go right over the edge).
+  - **Add a gap in its rails** (a road with guardrails or a bridge)
+    leaves a piece of its edge open, with no rail there and no wall
+    on a bridge, to jump or fall through. Set where it starts, how long
+    it is and which side it is on; **Close gap** fills it again.
   - **Line it with street lamps / lantern posts / utility poles /
     bollards / hydrants**: sets them along both sides of the street in
     one go, at a sensible spacing, near the kerb on a pavement (or out

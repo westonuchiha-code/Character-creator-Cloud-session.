@@ -263,6 +263,7 @@ void main() {
     for (final (file, tops) in const [
       ('backdrop.glb', ['area_backdrop']),
       ('sky.glb', ['area_sky']),
+      ('pieces.glb', ['rail_pieces']),
     ]) {
       for (final m in readMeshes(world.files[file]!)) {
         expect(tops, contains(m.top));

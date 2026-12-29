@@ -284,6 +284,7 @@ const worldOtherKeys = {
   'points',
   'speeds',
   'surface',
+  'triangles',
 };
 
 /// An area built, and how its parts go into [grid]'s tiles.

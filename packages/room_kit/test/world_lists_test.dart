@@ -19,6 +19,7 @@ const _lists = [
   'fenceRuns',
   'closures',
   'poleWires',
+  'railRuns',
   'marks',
 ];
 
@@ -195,6 +196,7 @@ void _check(String name, int tileSize) {
   final pieces = {
     ...((area['fenceRuns'] as Map?)?['pieces'] as Map? ?? const {}).keys,
     ...((area['closures'] as Map?)?['pieces'] as Map? ?? const {}).keys,
+    ...((area['railRuns'] as Map?)?['pieces'] as Map? ?? const {}).keys,
   };
   if (pieces.isEmpty) {
     expect(world.files.containsKey('pieces.glb'), isFalse);
