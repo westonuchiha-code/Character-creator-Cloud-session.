@@ -1079,6 +1079,16 @@ What exists: ride heights in the Car Creator, Slammed -45 mm, Lowered -20, Stock
    RoadPieces; Marco's order on `race-roads`: mountain road, hairpins to 15 m, crests and a jump, forks, one worked example.
    Main 9a59d2ad (19:05 UTC): 2 km worlds, region build, tiled exporter, Marco's six enemies. Track kit pieces made bigger
    (straights 200 m, curves 300 m radius, jumps 60 m long and 4.2 m high; every car clears them): branch track-sizes.
+   SECOND TEST GAME, an IDEA the owner asked my opinion on (not a yes to start): a small PS1-style 3D platformer, its own
+   session (new, or an idle one), "just sort of a test to see how well we can utilize this software". First candidate: the
+   first Harry Potter game on PS1 as the model for goals, levels and loop ("a bootleg Miss version"), with our own things
+   only: a young girl going to a wizard school; a little kei van/bus that's "way bigger on the inside"; our vape-stick
+   wands; a summoning class with platforming on the way, a mini-game to learn the spell, a summoned spider that can help
+   fight; cut scenes, text or the owner's own voice lines. "we would be only using elements from our own creators"; missing
+   pieces (platforms) get added to the creators "when we get there". Rat Quest (own repo): "a lot of stuff ... we could
+   incorporate into the Creator", platforms and moving platforms; helping finish Rat Quest is low priority. Another game
+   can be chosen. Looked up: extraction tools and guides exist for the PS1 Harry Potter, no decompilation found; Spyro 1 is
+   far along (88% of its functions). The creator has one moving platform (dwPlatform).
    **WAITING ON THE OWNER (newest last; take a line out when it is answered):**
    - Sonny's 62 chord and curve sounds, and the 62 grain sounds before them: do both sets sound good? (Both reels and the question are in Sonny's chat.)
    - Chloe's upload of the new realistic clothes (`nonanime-clothes`, tip 05e93b26, tested): the app's safety check in
