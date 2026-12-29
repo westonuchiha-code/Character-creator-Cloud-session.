@@ -141,6 +141,11 @@ List<Map<String, Object?>> streetGameData(RoomDesign d) {
             'full': full.isEmpty
                 ? null
                 : [round4(full.first), round4(full.last)],
+            // (Where a whole car stands in it: clear of the road's ends
+            // and the area's edge.)
+            'cars': full.isEmpty
+                ? null
+                : _carsIn(d, net, i, full.first, full.last, laneAt),
           });
         }
       }
@@ -421,11 +426,13 @@ List<Map<String, Object?>> _bridgeData(RoomDesign d, StreetNet net, int i) {
     // What passes under it, every metre along and across it.
     final under = <String, ({double s, double clearance})>{};
     var lowest = double.infinity, highest = double.negativeInfinity;
+    var widest = 0.0;
     for (var s = a; s <= b + 1e-6; s += 1) {
       final top = streetSurfaceAt(d, net, i, s);
       lowest = math.min(lowest, top);
       highest = math.max(highest, top);
       final (l, r) = bridgeEdges(net, i, s);
+      widest = math.max(widest, l + r);
       final (x, z, fx, fz) = net.frameAt(i, s);
       for (var o = -l; o <= r + 1e-6; o += 1) {
         final px = x - fz * o, pz = z + fx * o;
@@ -483,7 +490,12 @@ List<Map<String, Object?>> _bridgeData(RoomDesign d, StreetNet net, int i) {
         'highest': round4(highest),
         'depth': bridgeDeck,
         'parapet': bridgeParapet,
+        'width': round4(widest),
       },
+      'parapets': [
+        for (final right in const [false, true])
+          bridgeParapetLine(d, net, i, a, b, right: right),
+      ],
       'piers': [
         for (final (x, z, foot, top, _, _) in piers)
           {
@@ -505,6 +517,53 @@ List<Map<String, Object?>> _bridgeData(RoomDesign d, StreetNet net, int i) {
     });
   }
   return out;
+}
+
+/// Half the length and width of the room a car takes in a lane (metres):
+/// the biggest kei body with its bumpers and a hand's breadth round it.
+const carRoomLong = 2.2, carRoomWide = 0.95;
+
+/// Between [from] and [to] along street [i], the stretch (from, to) of the
+/// lane at [laneAt] a whole car's middle can be on: the car is on the road
+/// and in the area from bumper to bumper (null: nowhere).
+List<double>? _carsIn(
+  RoomDesign d,
+  StreetNet net,
+  int i,
+  double from,
+  double to,
+  (double, double) Function(double s) laneAt,
+) {
+  final len = net.length(i);
+  final hw = d.widthM / 2, hd = d.depthM / 2;
+  bool fits(double s) {
+    if (!net.loop(i) &&
+        (s < carRoomLong - 1e-6 || s > len - carRoomLong + 1e-6)) {
+      return false;
+    }
+    final (x, z, fx, fz) = net.frameAt(i, s);
+    final o = laneAt(s).$2;
+    final cx = x - fz * o, cz = z + fx * o;
+    // (How far it reaches along x and z, either way round.)
+    final rx = fx.abs() * carRoomLong + fz.abs() * carRoomWide;
+    final rz = fz.abs() * carRoomLong + fx.abs() * carRoomWide;
+    return cx.abs() + rx <= hw + 1e-6 && cz.abs() + rz <= hd + 1e-6;
+  }
+
+  // (Its longest stretch, looked for every 10 cm.)
+  (double, double)? best;
+  double? start;
+  final n = math.max(1, ((to - from) / 0.1).ceil());
+  for (var k = 0; k <= n; k++) {
+    final s = from + (to - from) * k / n;
+    if (!fits(s)) {
+      start = null;
+      continue;
+    }
+    start ??= s;
+    if (best == null || s - start > best.$2 - best.$1) best = (start, s);
+  }
+  return best == null ? null : [round4(best.$1), round4(best.$2)];
 }
 
 Map<String, Object?> _lanes(RoadLanes l) => {
@@ -580,6 +639,43 @@ double streetSurfaceAt(RoomDesign d, StreetNet net, int i, double s) {
   // (Room for its guardrail inside the parapet on a side that has one.)
   double rail(bool right) => st.rails.on(right: right) ? railOut + 0.3 : 0;
   return (sc.left + w + rail(false), sc.right + w + rail(true));
+}
+
+/// One parapet of street [i]'s bridge from [a] to [b] as a game's wall:
+/// the foot of its inner face (what a car on the bridge hits) about every
+/// metre, as street_build draws it; its height over that and how thick it
+/// is, outward.
+Map<String, Object?> bridgeParapetLine(
+  RoomDesign d,
+  StreetNet net,
+  int i,
+  double a,
+  double b, {
+  required bool right,
+}) {
+  final st = net.streets[i];
+  final foot = st.walk > 0 ? math.max(st.kerb, 0.0) : 0.0;
+  final n = math.max(2, (b - a).ceil());
+  final at = [for (var k = 0; k <= n; k++) a + (b - a) * k / n];
+  return {
+    'side': right ? 'right' : 'left',
+    'height': bridgeParapet,
+    'thickness': bridgeParapetWidth,
+    's': [for (final s in at) round4(s)],
+    'points': [
+      for (final s in at)
+        () {
+          final (l, r) = bridgeEdges(net, i, s);
+          final o = right ? r - bridgeParapetWidth : bridgeParapetWidth - l;
+          final (x, z, fx, fz) = net.frameAt(i, s);
+          return _p3(
+            x - fz * o,
+            streetSurfaceAt(d, net, i, s) + foot,
+            z + fx * o,
+          );
+        }(),
+    ],
+  };
 }
 
 /// How far out from a street's pavement's edge (its road's, with none)
