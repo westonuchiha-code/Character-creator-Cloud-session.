@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:room_kit/room_kit.dart';
+import 'package:room_kit/src/object_index.dart';
 
 import 'world_area.dart';
 
@@ -42,7 +43,7 @@ void main() {
     expect(town.limits.streetPieces, RoomStreet.maxPieces * 5);
     final world = area(RoomDesign.maxOutdoorSize, RoomDesign.maxOutdoorSize);
     expect(world.objectCap, greaterThan(30000));
-    expect(world.widthM, inInclusiveRange(2000, 2100));
+    expect(world.widthM, 3072);
     // (A whole number of the world files' 96 m tiles.)
     expect(world.widthM % 96, 0);
   });
@@ -156,10 +157,7 @@ void main() {
             b.id,
       };
       expect(buildingsNear(d, x, z).map((b) => b.id), containsAll(inside));
-      final wet = [
-        for (final w in waters)
-          if (w.surfaceAt(x, z) case final s?) s,
-      ];
+      final wet = [for (final w in waters) ?w.surfaceAt(x, z)];
       expect(
         waterSurfaceAt(d, x, z),
         wet.isEmpty ? null : wet.reduce(math.max),
@@ -168,6 +166,43 @@ void main() {
     expect(forms.isEmpty, isTrue);
     expect(close, greaterThan(500));
   });
+
+  test('whether a thing fits: asked of those near it as of every one', () {
+    final d = worldArea(700, 500, block: 90);
+    final every = _Every(d.objects);
+    final rnd = math.Random(4);
+    final said = <String?, int>{};
+    void same(PlaceCheck a, PlaceCheck b) {
+      expect((a.problem, a.on, a.y, a.turn), (b.problem, b.on, b.y, b.turn));
+      said[a.problem] = (said[a.problem] ?? 0) + 1;
+    }
+
+    const types = ['ntTreePine', 'ntBushRound', 'sfLampTall', 'ntTreeSpread'];
+    for (var n = 0; n < 1500; n++) {
+      // (Beside one that is there, mostly.)
+      final o = d.objects[rnd.nextInt(d.objects.length)];
+      final x = o.x + rnd.nextInt(13) - 6, z = o.z + rnd.nextInt(13) - 6;
+      final type = types[n % types.length], turn = rnd.nextInt(4);
+      final moving = n.isEven ? o.id : null;
+      same(
+        checkPlace(d, type, x, z, turn, moving: moving),
+        checkPlace(d, type, x, z, turn, moving: moving, among: every),
+      );
+    }
+    expect(said[null], greaterThan(100));
+    expect(said.length, greaterThan(3));
+  });
+}
+
+/// Every object near everything.
+class _Every extends ObjectIndex {
+  _Every(super.objects);
+
+  @override
+  List<PlacedObject> near(Iterable<(int, int)> cells, {String? but}) => [
+    for (final o in objects)
+      if (o.id != but) o,
+  ];
 }
 
 double _off((double, double, double, double) box, double x, double z) => math

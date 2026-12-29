@@ -135,6 +135,37 @@ const _strapCuts = <LowTopLine, _Cut>{
     straps: [(true, 0.0635, 0.09, 0.05, 0.203, 0.0042)],
     tie: 0.0042,
   ),
+  LowTopLine.disc: _Cut(
+    [
+      -0.05,
+      -0.067,
+      0,
+      -0.067,
+      0.0417,
+      -0.0622,
+      0.0784,
+      -0.0485,
+      0.1057,
+      -0.0275,
+      0.1201,
+      -0.0017,
+      0.1201,
+      0.0257,
+      0.1057,
+      0.0515,
+      0.0784,
+      0.0725,
+      0.0417,
+      0.0862,
+      0,
+      0.091,
+      -0.05,
+      0.091,
+    ],
+    [9, 9, 9.1, 9, 9, 9.1],
+    straps: [(true, 0.034, 0.085, 0.05, 0.203, 0.0075)],
+    tie: 0.014,
+  ),
   LowTopLine.strapless: _Cut(
     [
       -0.05, 0.05, 0, 0.05, 0.04, 0.058, 0.08, 0.066, 0.115, 0.056, //
@@ -202,6 +233,12 @@ extension _StrapPaint on _Ps2Painter {
       // (Round the foot of the neck: as wide on its slope as on the back.)
       final steep = math.max(0.3, math.sqrt(1 - p.ny * p.ny));
       strap = math.max(strap, (cut.tie - (v - 0.203).abs() / steep) * s);
+    }
+    if (line == LowTopLine.disc) {
+      // (Its string round behind.)
+      if (!front || x > 0.1) {
+        strap = math.max(strap, (0.0055 - (v - 0.012).abs()) * s);
+      }
     }
     if (line == LowTopLine.strings) {
       // (Its string round the ribs.)

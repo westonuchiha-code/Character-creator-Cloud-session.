@@ -259,7 +259,7 @@ Uint8List exportItemGlb(ItemModel m) {
   }
 
   final image = view(argbToPng(straightPage(m), m.pageSize, m.pageSize));
-  final nearest = m.look.nearest;
+  final nearest = m.nearest;
 
   final json = <String, Object?>{
     'asset': {
@@ -269,6 +269,7 @@ Uint8List exportItemGlb(ItemModel m) {
     'extras': {
       'item': m.design.name,
       'kind': 'item',
+      if (m.realistic) 'style': 'realistic',
       'look': m.look.name,
       'triangles': triangles,
       'vertices': vertices,
