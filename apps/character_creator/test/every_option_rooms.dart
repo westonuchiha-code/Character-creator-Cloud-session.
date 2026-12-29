@@ -616,6 +616,57 @@ List<RoomAt> placeBases() {
         ],
       ),
     ),
+    // (A tall hall: a deck as high as they go.)
+    RoomAt(
+      emptyRoom(24, height: RoomDesign.maxHeight).copyWith(
+        decks: const [
+          RoomDeck(id: 'deck1', x: 8, z: 9, width: 8, depth: 6, height: 2.4),
+        ],
+      ),
+    ),
+    // (A shallow pit with stairs down, and a pool.)
+    RoomAt(
+      emptyRoom(24, height: 4).copyWith(
+        pits: const [
+          RoomPit(
+            id: 'pit1',
+            x: 4,
+            z: 5,
+            width: 12,
+            depth: 10,
+            deep: 1,
+            stairs: [RoomStair(id: 'stairs1', side: RoomWall.back, at: 6)],
+          ),
+        ],
+      ),
+    ),
+    RoomAt(
+      emptyRoom(24, height: 4).copyWith(
+        pits: const [
+          RoomPit(
+            id: 'pit1',
+            x: 4,
+            z: 5,
+            width: 6,
+            depth: 6,
+            deep: 2,
+            liquid: PitLiquid.water,
+          ),
+        ],
+      ),
+    ),
+    // (A walled yard under the sky, a pit in it and a deck at its walls'
+    // tops.)
+    RoomAt(
+      emptyRoom(24, height: 6).copyWith(
+        openSky: true,
+        skyFade: () => const SkyFade(0xFFF2C47C, glow: 0x80FFB060),
+        pits: const [RoomPit(id: 'pit1', x: 10, z: 8, deep: 2)],
+        decks: const [
+          RoomDeck(id: 'deck1', x: 0, z: 0, width: 6, depth: 4, height: 6),
+        ],
+      ),
+    ),
     RoomAt(yard),
     RoomAt(land.copyWith(terrain: () => hills(land))),
     RoomAt(

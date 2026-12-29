@@ -103,13 +103,49 @@ List<String> markNames(List<RoomMark> marks) {
   ];
 }
 
+/// [marks] with none over a bottomless pit of [d] that no deck covers:
+/// moved to the nearest floor's middle; the same list when none is.
+List<RoomMark> marksOffPits(RoomDesign d, List<RoomMark> marks) {
+  if (!d.pits.any((p) => p.bottomless)) return marks;
+  (int, int) cell(RoomMark m) => (
+    ((m.x + d.widthM / 2) / RoomDesign.cell).floor(),
+    ((m.z + d.depthM / 2) / RoomDesign.cell).floor(),
+  );
+  bool over((int, int) c) =>
+      (d.pitAt(c.$1, c.$2)?.bottomless ?? false) &&
+      d.deckAt(c.$1, c.$2) == null;
+  if (!marks.any((m) => over(cell(m)))) return marks;
+  return [
+    for (final m in marks)
+      if (!over(cell(m)))
+        m
+      else
+        () {
+          (double, double)? best;
+          var bestD = double.infinity;
+          for (var x = 0; x < d.width; x++) {
+            for (var z = 0; z < d.depth; z++) {
+              if (!d.isGround(x, z)) continue;
+              final (px, pz) = d.cellCentre(x, z);
+              final e = (px - m.x) * (px - m.x) + (pz - m.z) * (pz - m.z);
+              if (e < bestD) (best, bestD) = ((px, pz), e);
+            }
+          }
+          return best == null ? m : m.copyWith(x: best.$1, z: best.$2);
+        }(),
+  ];
+}
+
 /// Where [m] stands in [d]: x, the height it stands at (on a deck where
-/// one covers it, else the ground), z.
+/// one covers it, on a pit's floor in one, else the ground), z.
 (double, double, double) markAt(RoomDesign d, RoomMark m) {
   final cx = ((m.x + d.widthM / 2) / RoomDesign.cell).floor();
   final cz = ((m.z + d.depthM / 2) / RoomDesign.cell).floor();
   final deck = d.deckAt(cx, cz);
   if (deck != null) return (m.x, deck.height, m.z);
+  // (In a pit: on its floor.)
+  final pit = d.pits.isEmpty ? null : d.pitAt(cx, cz);
+  if (pit != null) return (m.x, -pit.built, m.z);
   return (m.x, groundHeight(d, m.x, m.z), m.z);
 }
 

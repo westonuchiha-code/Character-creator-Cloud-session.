@@ -166,9 +166,9 @@ List<(double, double, double, double)> _floorBoxes(RoomDesign d) {
   for (var z = 0; z <= d.depth; z++) {
     final now = <(int, int), int>{};
     for (var x = 0; z < d.depth && x < d.width; x++) {
-      if (!d.isFloor(x, z)) continue;
+      if (!d.isGround(x, z)) continue;
       final from = x;
-      while (x < d.width && d.isFloor(x, z)) {
+      while (x < d.width && d.isGround(x, z)) {
         x++;
       }
       now[(from, x)] = open.remove((from, x)) ?? z;

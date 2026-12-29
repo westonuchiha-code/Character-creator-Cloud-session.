@@ -7,6 +7,7 @@ import 'package:room_kit/room_kit.dart';
 
 import '../rows.dart';
 import 'room_buildings.dart';
+import 'room_pits.dart';
 import 'room_controller.dart';
 import 'room_stage.dart';
 import 'room_surround.dart';
@@ -249,13 +250,21 @@ List<PageRow> _roomRows(RoomCtx ctx) {
     ChoiceRow('Space', [
       Choice(
         'Indoors',
-        selected: !d.outdoor,
+        selected: !d.hasSky,
         pick: () => ctx.controller.setKeeping(
           // (Indoors has no outdoor ground: patches, paths and streets
           // go, and the screen says so.)
-          d.copyWith(outdoor: false, fence: 0),
+          d.copyWith(outdoor: false, fence: 0, openSky: false),
           'Something would no longer fit',
         ),
+      ),
+      Choice(
+        'Walled yard',
+        selected: d.openSky,
+        // (A room with no ceiling, thick walls and a sky: what hung from
+        // the ceiling goes, the screen says so and undo brings it back.)
+        pick: () =>
+            ctx.set(d.copyWith(outdoor: false, fence: 0, openSky: true)),
       ),
       Choice(
         'Outdoors',
@@ -263,11 +272,15 @@ List<PageRow> _roomRows(RoomCtx ctx) {
         // (Outdoors has no windows and no ceiling: they go, the screen
         // says so and undo brings them back.)
         pick: () => ctx.set(
-          d.copyWith(outdoor: true, fence: d.outdoor ? d.fence : 1.0),
+          d.copyWith(
+            outdoor: true,
+            openSky: false,
+            fence: d.outdoor ? d.fence : 1.0,
+          ),
         ),
       ),
     ], id: 'space'),
-    if (d.outdoor) ...[
+    if (d.outdoor)
       ChoiceRow('Fence', [
         for (final (v, name) in const [
           (0.0, 'None'),
@@ -289,6 +302,7 @@ List<PageRow> _roomRows(RoomCtx ctx) {
                   ),
           ),
       ], id: 'fence'),
+    if (d.hasSky) ...[
       // A time of day in one go: the sky, the light, and the lamps,
       // lit signs and shop fronts on from dusk to dawn (room_kit's
       // time_of_day.dart); the export carries every time for a game to
@@ -379,6 +393,8 @@ List<PageRow> _roomRows(RoomCtx ctx) {
               ),
           ], id: 'glowSide'),
       ],
+    ],
+    if (d.outdoor) ...[
       // Snow over everything outdoors: roofs, ledges, things, trees and
       // the ground (room_kit's snow_build.dart).
       ChoiceRow('Snow', [
@@ -416,7 +432,7 @@ List<PageRow> _roomRows(RoomCtx ctx) {
         d.walls,
         (id) => d.copyWith(walls: id),
       ),
-    if (!d.outdoor && !d.crumbled)
+    if (!d.hasSky && !d.crumbled)
       _finishRow(
         ctx,
         'Ceiling',
@@ -436,7 +452,9 @@ List<PageRow> _roomRows(RoomCtx ctx) {
         ),
       ),
       SwitchRow(
-        'Crumbled, open to the sky (a ruin)',
+        d.openSky
+            ? 'Crumbled wall tops (a ruin)'
+            : 'Crumbled, open to the sky (a ruin)',
         id: 'crumbled',
         value: d.crumbled,
         onChanged: (v) => ctx.controller.setKeeping(
@@ -445,7 +463,7 @@ List<PageRow> _roomRows(RoomCtx ctx) {
         ),
       ),
       // (An arch along the room: a sewer's tunnel, a cellar, a crypt.)
-      if (!d.rough && !d.crumbled)
+      if (!d.rough && !d.crumbled && !d.openSky)
         SwitchRow(
           'Arched ceiling (a tunnel, a vault)',
           id: 'vaulted',
@@ -482,6 +500,7 @@ List<PageRow> _roomRows(RoomCtx ctx) {
     if (d.outdoor) ..._streetRows(ctx),
     if (d.outdoor) ..._trackRows(ctx),
     ..._deckRows(ctx),
+    ...pitRows(ctx),
     if (ctx.onInside case final on?)
       SwitchRow(
         'Inside view (the ceiling shows)',
@@ -2621,7 +2640,8 @@ List<PageRow> _deckRows(RoomCtx ctx) {
     NoteRow(
       d.decks.isEmpty
           ? 'A deck is a floor one level up (a mezzanine, a stage), with '
-                'stairs or a ramp down. Place puts things on it.'
+                'stairs or a ramp down to the floor, or to a lower deck '
+                'beside it. Place puts things on it.'
           : 'Place: Level (or Page Up, Page Down) puts the cursor on a deck.',
     ),
   ];
@@ -2752,7 +2772,8 @@ List<PageRow> _deckRows(RoomCtx ctx) {
       rows.addAll([
         HeadingRow(
           '${s.ramp ? 'Ramp' : 'Stairs'} · ${s.side.label.toLowerCase()} '
-          'edge · ${_metres(s.length(k.height) * RoomDesign.cell)} long',
+          'edge · ${_metres(s.length(s.riseOf(k)) * RoomDesign.cell)} long'
+          '${s.base > 0 ? ', down to a deck' : ''}',
         ),
         ChoiceRow('Side', [
           for (final w in RoomWall.values)
@@ -2761,12 +2782,11 @@ List<PageRow> _deckRows(RoomCtx ctx) {
               selected: s.side == w,
               pick: () {
                 final (b0, b1) = k.edgeSpan(w);
-                changeStair(
-                  s.copyWith(
-                    side: w,
-                    at: s.at.clamp(b0, (b1 - s.width).clamp(b0, b1)),
-                  ),
+                final t = s.copyWith(
+                  side: w,
+                  at: s.at.clamp(b0, (b1 - s.width).clamp(b0, b1)),
                 );
+                changeStair(deckFlight(d, k, t) ?? t);
               },
             ),
         ], id: 'stairSide:${s.id}'),
@@ -2779,7 +2799,10 @@ List<PageRow> _deckRows(RoomCtx ctx) {
             max: (a1 - s.width).toDouble(),
             steps: a1 - s.width - a0,
             format: (v) => _metres((v - a0) * RoomDesign.cell),
-            onChanged: (v) => changeStair(s.copyWith(at: v.round())),
+            onChanged: (v) {
+              final t = s.copyWith(at: v.round());
+              changeStair(deckFlight(d, k, t) ?? t);
+            },
           ),
         NumberRow(
           'Width',
