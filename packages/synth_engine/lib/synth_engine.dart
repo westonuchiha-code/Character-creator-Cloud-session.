@@ -9,6 +9,7 @@ export 'src/patch.dart';
 export 'src/recording.dart';
 export 'src/render.dart';
 export 'src/report.dart';
+export 'src/scale.dart' show chords, rootNames, scales, tunings;
 export 'src/score.dart';
 export 'src/sources.dart' show fmWiring, FmWiring;
 export 'src/synth.dart';

@@ -30,6 +30,7 @@ const synthPages = [
   SynthPage('env', 'Envelopes', Look.mint),
   SynthPage('motion', 'Motion', Look.violet),
   SynthPage('steps', 'Patterns', Look.mint),
+  SynthPage('scale', 'Scale & chords', Look.mint),
   SynthPage('links', 'Connections', Look.violet),
   SynthPage('layers', 'Layers', Look.sky),
   SynthPage('blend', 'Two sounds', Look.coral),
@@ -97,6 +98,8 @@ final _pageOfSection = {
   'echo': 'fx',
   'room': 'fx',
   'voice': 'voice',
+  'scale': 'scale',
+  'chord': 'scale',
   'tempo': 'steps',
   'arp': 'steps',
   'seq': 'steps',
@@ -116,6 +119,8 @@ final _titles = {
   'filter': 'Filter',
   'filter2': 'Second filter',
   'pad': 'Touch pad',
+  'scale': 'Scale and tuning',
+  'chord': 'A chord on every key',
   'amp': 'Loudness envelope',
   'fenv': 'Filter envelope',
   'menv': 'Third envelope',
@@ -268,6 +273,15 @@ List<Module> modulesOf(String page) {
             for (final s in const ['rec', 'grain'])
               ..._idsOf(s).where((id) => !grouped.contains(id)),
         ]),
+    ];
+  }
+  if (page == 'scale') {
+    // The knobs for one's own tuning are many and seldom wanted: last.
+    bool own(String id) => id.startsWith('scale.own');
+    return [
+      for (final s in const ['scale', 'chord'])
+        Module(_titles[s]!, color, [..._idsOf(s).where((id) => !own(id))]),
+      Module('Your own tuning', color, [..._idsOf('scale').where(own)]),
     ];
   }
   return [

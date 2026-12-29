@@ -85,6 +85,8 @@ class Link {
       p.section != 'zone' &&
       p.section != 'seq' &&
       p.section != 'pad' &&
+      p.section != 'scale' &&
+      p.section != 'chord' &&
       !const {
         'voice.notes',
         'voice.unison',

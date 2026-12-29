@@ -13,6 +13,8 @@ const _color = Look.violet;
 final sectionNames = {
   'blend': 'Two sounds',
   'voice': 'Whole sound',
+  'scale': 'Scale and tuning',
+  'chord': 'Chord',
   for (var i = 1; i < 4; i++) 'osc$i': 'Oscillator $i',
   'mix': 'Mix',
   'fm': 'FM',

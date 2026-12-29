@@ -15,6 +15,7 @@ import 'params.dart';
 import 'patch.dart';
 import 'pattern.dart';
 import 'recording.dart';
+import 'scale.dart';
 import 'sources.dart';
 import 'space.dart';
 
@@ -79,8 +80,15 @@ class Settings {
       if (w.by != 0) _links.add(_Moving(w.link, w.by)..to = 0);
     }
     _sort();
+    _tuned = tunedKeys(p);
     apart = _differs();
   }
+
+  late final Float64List? _tuned;
+
+  /// The pitch of [key] in the sound's tuning.
+  double pitch(int key) =>
+      _tuned == null || key < 0 || key > 127 ? key.toDouble() : _tuned[key];
 
   /// The sound this one turns into.
   final Settings? second;
@@ -374,6 +382,7 @@ final _pLate = Settings.at('voice.delay');
 final _pGlide = Settings.at('voice.glide'),
     _pDrift = Settings.at('voice.drift');
 final _pArp = Settings.at('arp.mode');
+final _pStrum = Settings.at('chord.strum'), _pWay = Settings.at('chord.way');
 final _pTune = Settings.at('voice.tune'), _pWheel = Settings.at('voice.wheel');
 final _pBend = Settings.at('voice.bend'), _pVel = Settings.at('voice.velocity');
 final _pType = Settings.at('filter.type'), _pCut = Settings.at('filter.cutoff');
@@ -893,7 +902,7 @@ class Voice {
     _twinOn = false;
     _threw = _dice.place;
     s.fill(now, _between = 0, other: _other);
-    _slide = from ?? n.toDouble();
+    _slide = from ?? s.pitch(n);
     _fast = 1;
     moves.fillRange(0, Moves.count, 0);
     moves[Moves.chance] = _dice.both();
@@ -1105,9 +1114,10 @@ class Voice {
     pitch += wheel * s[_pWheel] * math.sin(age * d * 2 * math.pi * 5.4);
     age++;
     final glide = s[_pGlide];
+    final to = set.pitch(note);
     _slide = glide <= 0
-        ? note.toDouble()
-        : _slide + (note - _slide) * (1 - math.exp(-d * 4 / glide));
+        ? to
+        : _slide + (to - _slide) * (1 - math.exp(-d * 4 / glide));
     moved = pitch + bend * s[_pBend] + s[_pMpitch] * third + s[_pTune];
     key = _slide + moved;
     m[Moves.keys] = (_slide - 60) / 12;
@@ -1686,14 +1696,66 @@ class _Part {
   bool get _plays => _shared[_pArp] > 1;
 
   void finger(int key, double v) {
-    if (!_held.contains(key) && !_pattern.down.containsKey(key)) return;
-    _fingers[key] = _finger = v;
+    final notes = _chords[key];
+    if (notes == null) return;
+    _finger = v;
+    for (final n in notes) {
+      _fingers[n] = v;
+    }
     for (final x in _voices) {
-      if (x.held && (x.note == key || _plays)) x.finger = v;
+      if (x.held && (_plays || notes.contains(x.note))) x.finger = v;
     }
   }
 
+  /// The notes each key that is down plays, and those of them that a strum
+  /// has yet to reach: in how many samples, which, how hard and whose.
+  final _chords = <int, List<int>>{};
+  final _coming = <(int, int, double, int)>[];
+  bool _upNext = true;
+
   void noteOn(int key, double velocity) {
+    final s = _shared, notes = chordOf(_set.now, key);
+    // Pressed again while it is down: what it no longer plays is let go.
+    final had = _chords[key];
+    _chords[key] = notes;
+    if (had != null) {
+      _coming.removeWhere((c) => c.$4 == key);
+      for (final n in had) {
+        if (!_chords.values.any((c) => c.contains(n))) _release(n);
+      }
+    }
+    final apart = notes.length < 2 ? 0.0 : s[_pStrum];
+    final way = strumWays[s[_pWay].round()];
+    final up = way == 'by_turns' ? _upNext : way == 'up';
+    _upNext = !_upNext;
+    for (final (i, n) in (up ? notes : notes.reversed).indexed) {
+      final late = (i * apart * rate).round();
+      late == 0 ? _press(n, velocity) : _coming.add((late, n, velocity, key));
+    }
+  }
+
+  void noteOff(int key) {
+    _coming.removeWhere((c) => c.$4 == key);
+    // A note that another key plays as well goes on.
+    for (final n in _chords.remove(key) ?? const <int>[]) {
+      if (!_chords.values.any((c) => c.contains(n))) _release(n);
+    }
+  }
+
+  /// The strums' next notes, [step] samples on.
+  void _strum() {
+    for (var i = 0; i < _coming.length; i++) {
+      final (late, n, velocity, key) = _coming[i];
+      if (late > step) {
+        _coming[i] = (late - step, n, velocity, key);
+      } else {
+        _coming.removeAt(i--);
+        _press(n, velocity);
+      }
+    }
+  }
+
+  void _press(int key, double velocity) {
     _fingers.remove(key);
     if (_fingers.isEmpty) _finger = 0;
     _still = 0;
@@ -1701,7 +1763,7 @@ class _Part {
     if (!_pattern.press(_shared, key, velocity)) _on(key, velocity);
   }
 
-  void noteOff(int key) {
+  void _release(int key) {
     _fingers.remove(key);
     if (!_pattern.release(key)) _off(key);
   }
@@ -1716,7 +1778,7 @@ class _Part {
             _lastKey >= 0
         ? _lastKey
         : null;
-    _lastKey = key.toDouble();
+    _lastKey = _set.pitch(key);
     if (most == 1) {
       for (final v in _voices) {
         if (!v.idle && v.held) {
@@ -1762,14 +1824,15 @@ class _Part {
   void _off(int key) {
     _held.remove(key);
     if (_keys == 1 && _held.isNotEmpty) {
-      for (final v in _voices) {
-        if (v.held && v.note == key) {
-          v
-            ..note = _held.last
-            ..finger = _fingers[_held.last] ?? 0;
-          _lastKey = v.note.toDouble();
-          return;
-        }
+      // One line: it goes back to the key still down, unless that is heard
+      // already (the sound may have had more notes a moment ago).
+      final last = _held.last;
+      final back = _voices.where((v) => v.held && v.note == key).firstOrNull;
+      if (back != null && !_voices.any((v) => v.held && v.note == last)) {
+        back
+          ..note = last
+          ..finger = _fingers[last] ?? 0;
+        _lastKey = _set.pitch(last);
       }
     }
     for (final v in _voices) {
@@ -1778,6 +1841,8 @@ class _Part {
   }
 
   void allOff() {
+    _chords.clear();
+    _coming.clear();
     _held.clear();
     _pattern.clear();
     for (final v in _voices) {
@@ -1787,6 +1852,7 @@ class _Part {
 
   void process(Float32List out, int frames) {
     for (var at = 0; at < frames; at += step) {
+      if (_coming.isNotEmpty) _strum();
       _l.fillRange(0, _over, 0);
       _r.fillRange(0, _over, 0);
       _set.slide(_glide);

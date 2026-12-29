@@ -100,6 +100,7 @@ void main() {
       'env',
       'motion',
       'steps',
+      'scale',
       'links',
       'blend',
       'layers',

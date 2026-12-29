@@ -339,6 +339,13 @@ WIRINGS
 - **Something that answers**: a layer with `voice.delay` is heard whole that much
   later, however short the key press: a thunder after the flash, a second clang.
   `{"from": "chance", "to": "voice.delay", "by": 0.01}` puts each note a little off.
+- **One key, one chord**: `"chord": {"kind": "in_key", "strum": 0.03}` with
+  `"scale": {"keep": "minor", "root": "A"}`: each key plays the chord that belongs
+  there. It needs `voice.notes` 12 or more when chords overlap, and `voice.volume` a few
+  dB lower. With `arp.mode` on, the pattern plays the chord's notes.
+- **Another part of the world, another time**: `scale.tuning`, with `scale.root`
+  on the note the tune ends on. `pure` for slow chords in one key, `rast` or
+  `bayati` for a melody over a drone.
 - **For the touch pad**: links from `padx` and `pady`. Pick two things that are
   worth moving by hand; `pad.x` and `pad.y` say where it was left.
 - **A creature from a recording**: `rec.semis` down 5 to 12, `rec.stretch`

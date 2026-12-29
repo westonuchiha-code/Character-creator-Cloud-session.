@@ -206,6 +206,24 @@ is a sound too.
 The second sound is a copy: changing it here doesn't change the one you
 chose. Both are saved together as one sound, with both recordings.
 
+## Scales, tunings and chords
+
+On **Scale & chords**:
+
+- **Keep to** picks a scale. Keys outside it play the nearest note that is in
+  it, so whatever you press fits. **Root** is the note it starts from.
+- **Chord** makes one key play a whole chord. **In key** gives every key the
+  chord that belongs there in your scale, so you can play a song with one
+  finger.
+- **Turned**, **Open** and **With bass** move the chord's notes further apart.
+- **Strum** lets them come one after another, as on a guitar.
+- With a pattern on, the pattern plays the chord's notes.
+- A chord takes as many of **Notes at once** (page Voice) as it has notes.
+- **Tuning** changes how the keys are tuned: chords that ring without
+  beating, tunings from before the piano, notes between the keys, gamelan
+  tunings, or your own, set key by key in cents at the bottom of the page.
+  **Concert pitch** moves the whole instrument.
+
 ## Your own recordings
 
 On **Recording**, choose **Record** (the microphone), **Open a WAV

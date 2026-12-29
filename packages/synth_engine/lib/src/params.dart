@@ -1,6 +1,7 @@
 // Every control the synthesizer has: its range, its default and what it
 // does. The sound files, the app's knobs and the written guide are all
 // read from this one list, so they can't disagree.
+import 'scale.dart';
 
 /// One control.
 class Param {
@@ -547,6 +548,103 @@ final List<Param> params = [
     0.5,
     'How much softer a soft key press is.',
   ),
+  _choice(
+    'scale.tuning',
+    'Tuning',
+    tunings,
+    0,
+    'How the keys are tuned: `equal` as pianos are, `pure` with chords that do not beat, `fifths`, `meantone` and `old_organ` as before pianos, `rast` and `bayati` with notes between the keys, two gamelan tunings, nineteen notes or 24 `quarter_tones` to the octave, or your `own`.',
+  ),
+  _choice(
+    'scale.root',
+    'Root',
+    rootNames,
+    0,
+    'The note the tuning, the scale and the chords start from.',
+  ),
+  _choice(
+    'scale.keep',
+    'Keep to',
+    [...scales.keys],
+    0,
+    'Keys outside this scale play the nearest note in it, so no key is wrong.',
+  ),
+  Param(
+    'scale.a4',
+    'Concert pitch',
+    400,
+    480,
+    440,
+    'What the A above middle C is.',
+    unit: 'Hz',
+  ),
+  for (var i = 1; i <= 12; i++)
+    Param(
+      'scale.own$i',
+      i == 1 ? 'Root' : 'Key $i',
+      -100,
+      100,
+      0,
+      'For the tuning `own`: how far key $i, counted from the root, is out.',
+      unit: 'ct',
+    ),
+  _choice(
+    'chord.kind',
+    'Chord',
+    [...chords.keys],
+    0,
+    'One key plays a whole chord. `in_key` gives each key the chord that belongs to it in the scale it is kept to (major if none).',
+  ),
+  Param(
+    'chord.turn',
+    'Turned',
+    0,
+    3,
+    0,
+    'How many of its lowest notes go up an octave.',
+    whole: true,
+  ),
+  _choice(
+    'chord.open',
+    'Open',
+    _onOff,
+    0,
+    'Every second note an octave higher, for a wide chord.',
+  ),
+  _choice(
+    'chord.bass',
+    'With bass',
+    _onOff,
+    0,
+    'The key itself an octave lower, too.',
+  ),
+  Param(
+    'chord.strum',
+    'Strum',
+    0,
+    0.5,
+    0,
+    'How long after one note of it the next one comes, as on a guitar.',
+    unit: 's',
+  ),
+  _choice(
+    'chord.way',
+    'Strummed',
+    strumWays,
+    0,
+    'From the lowest note up, from the highest down, or each in turn.',
+  ),
+  for (var i = 1; i <= 4; i++)
+    Param(
+      'chord.own$i',
+      'Own note $i',
+      -24,
+      24,
+      0,
+      'For the chord `own`: another note, so far from the key. 0 is none.',
+      unit: 'st',
+      whole: true,
+    ),
   ..._osc(1, 0.8),
   ..._osc(2, 0),
   _choice(
@@ -1586,6 +1684,8 @@ final sections = <String, String>{
   'zone': 'Which notes it plays',
   'blend': 'Between two sounds',
   'voice': 'The whole instrument: notes at once, unison, glide, drift',
+  'scale': 'Which note each key is: tuning and scale',
+  'chord': 'What one key plays: a chord, struck or strummed',
   'osc1': 'Oscillator 1',
   'osc2': 'Oscillator 2',
   'osc3': 'Oscillator 3',

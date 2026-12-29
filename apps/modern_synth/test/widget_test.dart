@@ -651,6 +651,32 @@ void main() {
     await b.close();
   });
 
+  testWidgets('a scale and a chord are chosen by hand and are in the sound', (
+    tester,
+  ) async {
+    final b = await openScreen(tester, retroid);
+    await _goTo(tester, 'scale');
+    for (final (id, to) in [
+      ('scale.keep', 'dorian'),
+      ('scale.tuning', 'pure'),
+      ('chord.kind', 'in_key'),
+    ]) {
+      final control = find.byKey(controlKey(id, 'ctl'));
+      await tester.ensureVisible(control);
+      await tester.pumpAndSettle();
+      await tester.tap(control);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(_key('choice:$to'));
+      await tester.pumpAndSettle();
+      await tester.tap(_key('choice:$to'));
+      await tester.pumpAndSettle();
+    }
+    final j = b.c.patch.toJson();
+    expect(j['scale'], {'tuning': 'pure', 'keep': 'dorian'});
+    expect(j['chord'], {'kind': 'in_key'});
+    await b.close();
+  });
+
   testWidgets('the synthesizer recorded into itself, and another sound', (
     tester,
   ) async {
