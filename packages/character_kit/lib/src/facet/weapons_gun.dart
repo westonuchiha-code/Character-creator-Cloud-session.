@@ -2056,7 +2056,7 @@ List<(double, double)> _round(double cu, double cv, double r, int n) => [
     case 'silencer':
       muzzle = from + 0.155 * long;
       made(WeaponSlot.barrel, () {
-        b.tube(inner, from + 0.014, line, 0.0115, _metal, steel);
+        b.tube(from, from + 0.014, line, 0.0115, _metal, steel);
         b.tube(from + 0.014, muzzle, line, 0.0185, _metal, mouth: true, (g) {
           const r = math.pi * 0.0185;
           steel(g);
@@ -2502,8 +2502,16 @@ List<(double, double)> _round(double cu, double cv, double r, int n) => [
     default:
       muzzle = from + 0.014 * long;
       made(WeaponSlot.barrel, () {
-        b.tube(inner, muzzle, line, 0.0115, _metal, steel, mouth: true);
+        b.tube(from, muzzle, line, 0.0115, _metal, steel, mouth: true);
       });
+  }
+
+  // (In the slide the barrel is plain metal, whatever it is made of
+  // outside: only seen as the slide goes back.)
+  if (inner < from) {
+    b.tagged(WeaponSlot.barrel, () {
+      b.tube(inner, from, line, 0.0113, _metal, sides: 6, joined: true, steel);
+    });
   }
 
   // ---- the grip
