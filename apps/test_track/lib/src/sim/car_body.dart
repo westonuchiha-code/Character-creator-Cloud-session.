@@ -401,7 +401,8 @@ class CarBody {
       final at = foot + up * w.compression;
       final top = foot.y + up.y * t.bumpTravel + ws.radius;
       w.contact = false;
-      if (ground.surfaceBelow(at.x, at.z, top, _ground)) {
+      if (ground.surfaceBelow(at.x, at.z, top, _ground) &&
+          !_ground.surface.steep) {
         final gn = Vec3(_ground.nx, _ground.ny, _ground.nz);
         final un = up.dot(gn);
         if (un > 0.25) {
@@ -728,7 +729,7 @@ class CarBody {
     wheelsOnGround = touching;
     airTime = touching == 0 ? airTime + dt : 0;
 
-    _bodyOnGround(ground);
+    _bodyOnGround(ground, dt);
     _bodyOnWalls(ground);
     for (final hit in impacts) {
       if (hit.kind != null) d.knocked(hit.speed);
@@ -752,16 +753,21 @@ class CarBody {
 
   /// The body's corners stop on the ground (a nose into a ramp, a
   /// landing past the springs, a car on its roof).
-  void _bodyOnGround(DriveGround ground) {
+  void _bodyOnGround(DriveGround ground, double dt) {
     final t = tuning, s = setup;
     for (final c in s.bodyCorners) {
       final p = toWorld(c);
-      if (!ground.surfaceBelow(p.x, p.z, p.y + 0.25, _ground)) continue;
+      final r = p - position;
+      final vp = velocity + angularVelocity.cross(r);
+      // (The ground is looked for from where the corner was a step ago:
+      // a car falling fast moves more in a step than the 25 cm a corner
+      // may be under the ground, and would be through it, or through a
+      // bridge's deck onto the road below.)
+      final fell = vp.y < 0 ? -vp.y * dt : 0.0;
+      if (!ground.surfaceBelow(p.x, p.z, p.y + 0.25 + fell, _ground)) continue;
       final gn = Vec3(_ground.nx, _ground.ny, _ground.nz);
       final depth = (_ground.y - p.y) * gn.y;
       if (depth <= 0) continue;
-      final r = p - position;
-      final vp = velocity + angularVelocity.cross(r);
       final vn = vp.dot(gn);
       if (vn < 0) {
         final k = 1 / s.mass + gn.dot(_turned(r.cross(gn)).cross(r));
@@ -788,7 +794,8 @@ class CarBody {
           );
         }
       }
-      position += gn * (math.min(depth, 0.3) * 0.5);
+      // (Out of it: half way, and at least to within the 25 cm.)
+      position += gn * math.max(math.min(depth, 0.3) * 0.5, depth - 0.2);
     }
     // And under what is overhead: a bridge's deck from below.
     for (final c in s.bodyCorners) {

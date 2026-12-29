@@ -16,9 +16,12 @@
 ///    kerbs and lines, flat or raised (`track_*_surface_*`,
 ///    `track_*_paint_*`, `track_*_lines`), and the floor under each
 ///    building. Their faces steeper than
-///    [AreaOptions.steepest] are not ground: lower than a step they
-///    are climbed (kerbs), taller they are walls (a cutting's side, a
-///    raised track's skirt, a level's retaining wall).
+///    [AreaOptions.steepest] are not ground to drive on: lower than a
+///    step they are climbed (kerbs), taller they are walls (a cutting's
+///    side, a raised track's skirt, a level's retaining wall). Where
+///    such a face leans back it is still there under a car that comes
+///    down on it (`SurfaceInfo.steep`): no wheel stands on it, the body
+///    slides off it.
 ///  * walls from the export's own collision lines: guardrails
 ///    (`roads[].rails`) and track barriers (`tracks[].barriers`).
 ///  * walls from the meshes, where the export gives no line: a bridge's
@@ -810,6 +813,15 @@ class _AreaBuilder {
           _triSurface.add(_surfaceOf(material, road, cxm, czm));
         } else {
           _steep(ax, ay, az, bx, by, bz, cx, cy, cz, WallKind.ground, src);
+          if (ny > 0.03) {
+            // (A face that leans back, seen from above: the land goes
+            // on under a falling car there, though no wheel stands on
+            // it.)
+            final a = -nx / ny, b = -nz / ny;
+            _tris.addAll([ax, az, bx, bz, cx, cz, a, b, ay - a * ax - b * az]);
+            final cxm = (ax + bx + cx) / 3, czm = (az + bz + cz) / 3;
+            _triSurface.add(_surfaceOf(material, road, cxm, czm, steep: true));
+          }
         }
         return;
       }
@@ -849,7 +861,13 @@ class _AreaBuilder {
 
   /// The ground a triangle of [material] is: by the material, or on
   /// blended terrain by the ground painted heaviest there.
-  int _surfaceOf(String material, bool road, double x, double z) {
+  int _surfaceOf(
+    String material,
+    bool road,
+    double x,
+    double z, {
+    bool steep = false,
+  }) {
     var finish = material;
     var key = material;
     if (material.startsWith('ground:')) {
@@ -860,7 +878,7 @@ class _AreaBuilder {
       finish = _terrainGroundAt(x, z) ?? (glb.extras['floor'] as String?) ?? '';
       key = 'terrain>$finish';
     }
-    return _surfaceIndex.putIfAbsent('$key|$road', () {
+    return _surfaceIndex.putIfAbsent('$key|$road|$steep', () {
       String? set;
       var kind = SurfaceKind.hard;
       // (A world's skid marks are for every tile: its `floor` entry,
@@ -879,7 +897,8 @@ class _AreaBuilder {
           finish: finish,
           skidSet: set,
           kind: kind,
-          road: road,
+          road: road && !steep,
+          steep: steep,
         ),
       );
       return _surfaces.length - 1;

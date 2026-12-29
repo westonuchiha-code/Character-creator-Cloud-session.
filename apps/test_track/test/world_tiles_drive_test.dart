@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:test_track/src/exports/glb.dart';
 import 'package:test_track/src/exports/world_files.dart';
 import 'package:test_track/src/sim/car_setup.dart';
+import 'package:test_track/src/sim/controls.dart';
 import 'package:test_track/src/sim/driving_sim.dart';
 import 'package:test_track/src/sim/ground.dart';
 import 'package:test_track/src/sim/tuning.dart';
@@ -320,6 +321,292 @@ void main() {
     );
     expect(wall.kind, WallKind.rail);
     expect(wall.source, road.id);
+  });
+
+  test('the ground holds everywhere on every tile, off the roads too', () {
+    // Every 2.5 m over the whole map, and close along every tile's
+    // edges: there is ground under every point. (A bank's face too
+    // steep to stand on is there too, for a car's body: a wall to the
+    // car from below, `AreaOptions.steepest`.)
+    var points = 0, offRoad = 0, layered = 0, faces = 0;
+    final holes = <String>[];
+    void ask(double x, double z) {
+      points++;
+      if (!world.surfaceBelow(x, z, double.infinity, hit)) {
+        if (holes.length < 12) {
+          holes.add('(${x.toStringAsFixed(2)}, ${z.toStringAsFixed(2)})');
+        }
+        return;
+      }
+      if (hit.surface.steep) faces++;
+      if (!hit.surface.road) offRoad++;
+      if (world.heightsAt(x, z).length > 1) layered++;
+    }
+
+    final x0 = -map.width / 2, z0 = -map.depth / 2;
+    for (var z = z0 + 0.7; z < z0 + map.depth; z += 2.5) {
+      for (var x = x0 + 0.7; x < x0 + map.width; x += 2.5) {
+        ask(x, z);
+      }
+    }
+    for (final t in map.tiles) {
+      final half = map.tileSize / 2;
+      for (var k = -half + 0.01; k < half; k += 0.83) {
+        for (final e in [-half + 0.005, half - 0.005]) {
+          ask(t.atX + e, t.atZ + k);
+          ask(t.atX + k, t.atZ + e);
+        }
+      }
+    }
+    // ignore: avoid_print
+    print(
+      '$points points asked: ground under all but ${holes.length}, and '
+      '$faces on a steep bank\'s face; $offRoad off the roads, $layered '
+      'where one ground lies over another',
+    );
+    expect(holes, isEmpty, reason: 'no ground at $holes');
+    expect(offRoad, greaterThan(points ~/ 4));
+    expect(layered, greaterThan(0));
+  });
+
+  test('driven flat out across country, over tile edges and off the '
+      'roads, a car never goes through the ground', () {
+    const tuning = DrivingTuning();
+    final random = math.Random(41);
+    var runs = 0, edges = 0, offRoadSteps = 0, steps = 0;
+    var deepest = 0.0;
+    for (final spec in [car('car_hotHatch'), car('car_kei4x4')]) {
+      final top = CarSetup(spec, tuning).topSpeed;
+      for (var run = 0; run < 30; run++) {
+        final x = (random.nextDouble() - 0.5) * (map.width - 30);
+        final z = (random.nextDouble() - 0.5) * (map.depth - 30);
+        final yaw = random.nextDouble() * math.pi * 2;
+        final sim = DrivingSim(world);
+        final c = sim.addCar(spec);
+        if (!c.placeOn(world, x, z, yaw)) fail('no ground at ($x, $z)');
+        c.velocity = c.forward * top;
+        runs++;
+        var tile = (map.columnOf(x), map.rowOf(z));
+        for (var i = 0; i < 120 * 12; i++) {
+          c.controls = CarControls(
+            throttle: 1,
+            steer: math.sin(i / 90 + run) * 0.5,
+          );
+          sim.step();
+          final o = c.origin;
+          if (!world.onMap(o.x, o.z)) break;
+          steps++;
+          final now = (map.columnOf(o.x), map.rowOf(o.z));
+          if (now != tile) {
+            edges++;
+            tile = now;
+          }
+          // The ground it is over (the highest not above its roof), or
+          // the lowest there is when it is under everything.
+          final heights = world.heightsAt(o.x, o.z);
+          expect(
+            heights,
+            isNotEmpty,
+            reason: 'no ground at (${o.x}, ${o.z}) in run $run',
+          );
+          final under = world.surfaceBelow(o.x, o.z, o.y + 1.5, hit);
+          if (under && !hit.surface.road) offRoadSteps++;
+          final floor = under ? hit.y : heights.first;
+          deepest = math.max(deepest, floor - o.y);
+          expect(
+            o.y,
+            greaterThan(floor - 0.6),
+            reason:
+                'through the ground at (${o.x.toStringAsFixed(1)}, '
+                '${o.z.toStringAsFixed(1)}) in run $run of ${spec.body}: '
+                'at ${o.y.toStringAsFixed(2)}, the ground at '
+                '${floor.toStringAsFixed(2)}',
+          );
+        }
+      }
+    }
+    // ignore: avoid_print
+    print(
+      '$runs drives across country: $steps steps, $offRoadSteps of them '
+      'off the roads, $edges tile edges crossed; the car\'s floor at most '
+      '${(deepest * 100).toStringAsFixed(0)} cm under the ground',
+    );
+    expect(edges, greaterThan(40));
+    expect(offRoadSteps, greaterThan(steps ~/ 5));
+  });
+
+  test('over the edge of a steep bank, slowly and fast, a car comes down '
+      'on the ground below', () {
+    // Every place where the ground stops at a steep face with lower
+    // ground beyond it within a metre and a half: driven over the edge
+    // from 12 m back on the upper side.
+    final edges = <(double, double, double, double)>[];
+    bool ground(double x, double z) =>
+        world.surfaceBelow(x, z, double.infinity, hit);
+    for (var z = -map.depth / 2 + 6; z < map.depth / 2 - 6; z += 1.5) {
+      for (var x = -map.width / 2 + 6; x < map.width / 2 - 6; x += 0.25) {
+        if (!ground(x, z) || !hit.surface.steep) continue;
+        for (final (dx, dz) in const [(1.0, 0.0), (0.0, 1.0)]) {
+          final ax = x - dx * 1.5, az = z - dz * 1.5;
+          final bx = x + dx * 1.5, bz = z + dz * 1.5;
+          final a = world.heightsAt(ax, az), b = world.heightsAt(bx, bz);
+          if (a.length != 1 || b.length != 1) continue;
+          if ((a.first - b.first).abs() < 1.0) continue;
+          final up = a.first > b.first ? -1.0 : 1.0;
+          // (From the high side toward the low.)
+          if (edges.every((e) => (e.$1 - x).abs() + (e.$2 - z).abs() > 4)) {
+            edges.add((x, z, -up * dx, -up * dz));
+          }
+        }
+      }
+    }
+    expect(edges, isNotEmpty);
+    final spec = car('car_hotHatch');
+    var drives = 0, lowest = 0.0;
+    for (final (x, z, dx, dz) in edges.take(24)) {
+      for (final speed in [1.5, 6.0, 25.0]) {
+        final sx = x - dx * 12, sz = z - dz * 12;
+        if (world.heightsAt(sx, sz).length != 1) continue;
+        final sim = DrivingSim(world);
+        final c = sim.addCar(spec);
+        if (!c.placeOn(world, sx, sz, math.atan2(dx, dz))) continue;
+        c.velocity = c.forward * speed;
+        drives++;
+        for (var i = 0; i < 120 * 14; i++) {
+          c.controls = CarControls(
+            throttle: c.velocity.length < speed ? 0.6 : 0,
+          );
+          sim.step();
+          final o = c.origin;
+          if (!world.onMap(o.x, o.z)) break;
+          final heights = world.heightsAt(o.x, o.z);
+          final under = world.surfaceBelow(o.x, o.z, o.y + 1.5, hit);
+          final floor = under ? hit.y : heights.first;
+          lowest = math.max(lowest, floor - o.y);
+          // (The car's middle may be under a sharp crest it straddles:
+          // its body touches the ground at its corners and wheels. It
+          // must never be a car's height under, and must end on top.)
+          expect(
+            o.y,
+            greaterThan(floor - (i < 120 * 14 - 1 ? 1.2 : 0.6)),
+            reason:
+                'over the bank at (${x.toStringAsFixed(1)}, '
+                '${z.toStringAsFixed(1)}) at $speed m/s: the car at '
+                '(${o.x.toStringAsFixed(1)}, ${o.y.toStringAsFixed(2)}, '
+                '${o.z.toStringAsFixed(1)}), the ground at '
+                '${floor.toStringAsFixed(2)}',
+          );
+        }
+      }
+    }
+    // ignore: avoid_print
+    print(
+      '${edges.length} steep banks found, $drives drives over their edges; '
+      'the car\'s floor at most ${(lowest * 100).toStringAsFixed(0)} cm '
+      'under the ground',
+    );
+    expect(drives, greaterThan(0));
+  });
+
+  test('a fall from several hundred feet stops on the ground: on land, on '
+      'a road, and on the upper of two roads', () {
+    // Where to drop: open land, a road, a tile's edge, and the middle
+    // of a ground that lies over another (a bridge's deck).
+    final spots = <(String, double, double)>[];
+    final random = math.Random(9);
+    (double, double)? find(bool Function(double x, double z) ok) {
+      for (var i = 0; i < 20000; i++) {
+        final x = (random.nextDouble() - 0.5) * (map.width - 20);
+        final z = (random.nextDouble() - 0.5) * (map.depth - 20);
+        if (ok(x, z)) return (x, z);
+      }
+      return null;
+    }
+
+    /// The same ground (within 30 cm) under a car's whole length and
+    /// width there, with the same number of layers.
+    bool level(double x, double z, int layers) {
+      final top = world.heightsAt(x, z);
+      if (top.length != layers) return false;
+      for (final dx in const [-2.5, 0.0, 2.5]) {
+        for (final dz in const [-2.5, 0.0, 2.5]) {
+          final h = world.heightsAt(x + dx, z + dz);
+          if (h.length != layers || (h.last - top.last).abs() > 0.3) {
+            return false;
+          }
+        }
+      }
+      return true;
+    }
+
+    bool road(double x, double z) =>
+        world.surfaceBelow(x, z, double.infinity, hit) && hit.surface.road;
+    final land = find((x, z) => level(x, z, 1) && !road(x, z))!;
+    final street = find((x, z) => level(x, z, 1) && road(x, z))!;
+    final deck = find((x, z) => level(x, z, 2))!;
+    final edge = find(
+      (x, z) =>
+          level(x, z, 1) &&
+          ((x / map.tileSize) - (x / map.tileSize).roundToDouble()).abs() <
+              0.004,
+    )!;
+    spots
+      ..add(('land', land.$1, land.$2))
+      ..add(('a road', street.$1, street.$2))
+      ..add(('a tile edge', edge.$1, edge.$2))
+      ..add(('a road over a road', deck.$1, deck.$2));
+    // And onto a bank's steep face, where no wheel can stand: the car
+    // comes down on it and slides to the ground beside it.
+    final face = find(
+      (x, z) =>
+          world.surfaceBelow(x, z, double.infinity, hit) && hit.surface.steep,
+    )!;
+    spots.add(('a steep bank', face.$1, face.$2));
+    final lines = <String>[];
+    for (final spec in [car('car_hotHatch'), car('car_keiTruck')]) {
+      for (final (name, x, z) in spots) {
+        for (final height in [30.0, 100.0, 200.0, 300.0]) {
+          final ground = world.heightsAt(x, z).last;
+          final sim = DrivingSim(world);
+          final c = sim.addCar(spec);
+          c.place(Vec3(x, ground + height, z), 0.3);
+          var fastest = 0.0, lowest = double.infinity;
+          var landed = -1;
+          for (var i = 0; i < 120 * 40; i++) {
+            sim.step();
+            fastest = math.max(fastest, -c.velocity.y);
+            lowest = math.min(lowest, c.origin.y - ground);
+            if (c.wheelsOnGround > 0 && landed < 0) landed = i;
+            if (landed >= 0 && i > landed + 120 * 6) break;
+          }
+          final reason =
+              '${spec.body} dropped ${height.round()} m onto $name at '
+              '(${x.toStringAsFixed(1)}, ${z.toStringAsFixed(1)}): fell at '
+              '${fastest.toStringAsFixed(1)} m/s, lowest '
+              '${lowest.toStringAsFixed(2)} m from the ground';
+          expect(landed, greaterThanOrEqualTo(0), reason: reason);
+          // Never under the ground it fell on (by more than its springs
+          // and tyres give), and it stays on it.
+          if (name != 'a steep bank') {
+            expect(lowest, greaterThan(-0.6), reason: reason);
+          }
+          final o = c.origin;
+          final after = world.surfaceBelow(o.x, o.z, o.y + 1.5, hit);
+          expect(after, isTrue, reason: reason);
+          expect(o.y - hit.y, inInclusiveRange(-0.3, 2.0), reason: reason);
+          if (name == 'a road over a road') {
+            // (Still up on the deck, unless it rolled off its side.)
+            final here = world.heightsAt(o.x, o.z);
+            if (here.length == 2) {
+              expect(o.y, greaterThan(here.last - 0.5), reason: reason);
+            }
+          }
+          if (height == 300) lines.add(reason);
+        }
+      }
+    }
+    // ignore: avoid_print
+    print(lines.join('\n'));
   });
 
   test('numbers are as exact at the far corner of a 2 km world as at its '

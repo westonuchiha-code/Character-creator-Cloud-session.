@@ -34,6 +34,7 @@ class SurfaceInfo {
     required this.skidSet,
     required this.kind,
     this.road = false,
+    this.steep = false,
   });
 
   /// The .glb material's name (`ground:phAsphalt`, `floor`): the key of
@@ -51,6 +52,11 @@ class SurfaceInfo {
   /// A street's or a track's own surface (road, pavement, kerb, deck),
   /// not the land.
   final bool road;
+
+  /// A bank's or a cliff's face, too steep to drive on: no wheel
+  /// stands on it, but a car's body comes down on it and slides off
+  /// (so nothing falls through the land where it is steep).
+  final bool steep;
 
   static const plain = SurfaceInfo(
     material: 'ground:phAsphalt',
