@@ -123,6 +123,7 @@ extension _CoatPaint on _Ps2Painter {
       l += line(yoke * s, 0.14);
     }
     if (has(LowTopSewn.tailored)) return _tailored(w, p, c, l);
+    if (has(LowTopSewn.trucker)) return _trucker(p, c, l);
     if (!front) {
       if (w.cloth == LowTopCloth.cotton || w.cloth == LowTopCloth.leather) {
         l += line((v - 0.085) * s, 0.14);
@@ -314,6 +315,85 @@ extension _CoatPaint on _Ps2Painter {
     }
     if (v < 0.0 && y > 0.016) l += line(x - 0.098, 0.12);
     return (c, l);
+  }
+
+  // A denim jacket's sewing.
+  (_Rgb, double) _trucker(_At p, _Rgb c, double l) {
+    final v = (p.y - _upTo(0)) / s, x = p.x.abs() / s;
+    final hem = (_topHemY - _upTo(0)) / s, band = hem + 0.042;
+    var thread = 0.0;
+    void sew(double d, {bool twice = true, double deep = 0.22}) {
+      l += _Ps2Painter.crease(d.abs() * s, 0.0028, deep);
+      thread = math.max(thread, rBell((d.abs() - 0.0055) * s, 0.0016));
+      if (!twice) return;
+      thread = math.max(thread, 0.6 * rBell((d - 0.013) * s, 0.0016));
+    }
+
+    (_Rgb, double) done() =>
+        (_mix(c, _topColour(ColorChannel.accent), 0.85 * thread), l);
+    // The waistband.
+    sew(v - band, twice: false, deep: 0.28);
+    if (v < band) {
+      l -= 0.03;
+      thread = math.max(thread, rBell((v - hem - 0.008) * s, 0.0016));
+    }
+    if (p.nz <= 0) {
+      if (v > band) {
+        sew(v - 0.075);
+        // (Two seams in from the yoke to the band.)
+        if (v < 0.075) {
+          sew(x - 0.045 - 0.055 * (v - band) / (0.075 - band), twice: false);
+        }
+      }
+      return done();
+    }
+    final d = x - _coatGap(p) / s;
+    // Its edge, and its buttons down one side.
+    l += 0.08 * rSmooth(0.004, 0.0, d);
+    thread = math.max(thread, rBell((d - 0.027) * s, 0.0016));
+    l += _Ps2Painter.crease((d - 0.0285).abs() * s, 0.0026, 0.14);
+    if (p.x > 0) {
+      final t = ((0.12 - v) / 0.068) % 1.0 - 0.5;
+      final r = math.sqrt(math.pow(d - 0.0135, 2) + math.pow(t * 0.068, 2));
+      if (r < 0.0066) return (_topColour(ColorChannel.trim), 1.12 - 45 * r);
+      if (r < 0.01) l -= 0.18;
+    }
+    if (v < band) return done();
+    // The yoke, level with the flaps' tops; a flap with a point to it.
+    sew(v - 0.052, twice: false);
+    if (v < 0.052) {
+      final flap = _poly(
+        const [
+          0.062,
+          0.052,
+          0.128,
+          0.052,
+          0.128,
+          0.024,
+          0.095,
+          0.01,
+          0.062,
+          0.024,
+        ],
+        x,
+        v,
+      );
+      if (flap < 0) {
+        l += 0.07;
+        thread = math.max(thread, rBell((flap + 0.006) * s, 0.0016));
+        final r = math.sqrt(math.pow(x - 0.095, 2) + math.pow(v - 0.021, 2));
+        if (r < 0.006) return (_topColour(ColorChannel.trim), 1.12 - 45 * r);
+      } else {
+        l -= 0.26 * rSmooth(0.011, 0, flap);
+        // Two seams from it, slanting in to the band.
+        final k = (0.02 - v) / (0.02 - band);
+        if (k > 0) {
+          sew(x - 0.074 + 0.012 * k, twice: false);
+          sew(x - 0.118 + 0.03 * k, twice: false);
+        }
+      }
+    }
+    return done();
   }
 
   // A sports shirt's panels, on its body and on its sleeves.

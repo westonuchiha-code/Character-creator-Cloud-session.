@@ -8,6 +8,94 @@ import 'ps2_shape.dart';
 
 final lowTrousers = <LowPart>[
   LowPart(
+    id: 'low_shorts_floral',
+    slot: PartSlot.bottom,
+    label: 'Loose floral shorts',
+    cut: LowBottomCut(LowLegCuts.looseShorts, rise: 0.05),
+    paint: LowBottomPaint(
+      const LowTrousers(
+        cloth: LowCloth.floral,
+        waist: LowWaist.elastic,
+        folds: 0.9,
+      ),
+    ),
+    own: const {
+      ColorChannel.bottom: 0xFFF2D23A,
+      ColorChannel.bottomTrim: 0xFFE83A6A,
+      ColorChannel.bottomMetal: 0xFF1F8A5A,
+    },
+    names: const {
+      ColorChannel.bottomTrim: 'Flowers',
+      ColorChannel.bottomMetal: 'Leaves',
+    },
+    colorways: const [
+      Colorway('Midnight garden', {
+        ColorChannel.bottom: 0xFF22264E,
+        ColorChannel.bottomTrim: 0xFFFF7A5A,
+        ColorChannel.bottomMetal: 0xFF3AC0A0,
+      }),
+      Colorway('Pink lagoon', {
+        ColorChannel.bottom: 0xFFF48AB0,
+        ColorChannel.bottomTrim: 0xFFFFF0A0,
+        ColorChannel.bottomMetal: 0xFF1A5A8A,
+      }),
+      Colorway('Tangerine grove', {
+        ColorChannel.bottom: 0xFFF07A2A,
+        ColorChannel.bottomTrim: 0xFFFFF4E0,
+        ColorChannel.bottomMetal: 0xFF2A6A3A,
+      }),
+      Colorway('Parchment', {
+        ColorChannel.bottom: 0xFFEADFC4,
+        ColorChannel.bottomTrim: 0xFFB06A5A,
+        ColorChannel.bottomMetal: 0xFF7A7A4A,
+      }),
+    ],
+  ),
+  LowPart(
+    id: 'low_shorts_knit',
+    slot: PartSlot.bottom,
+    label: 'High knit shorts, zigzags',
+    cut: LowBottomCut(LowLegCuts.hotShorts, loose: false, rise: 0.09),
+    paint: LowBottomPaint(
+      const LowTrousers(
+        cloth: LowCloth.knit,
+        waist: LowWaist.elastic,
+        folds: 0.15,
+      ),
+    ),
+    own: const {
+      ColorChannel.bottom: 0xFF3A2A8A,
+      ColorChannel.bottomTrim: 0xFFFF8A3A,
+      ColorChannel.bottomMetal: 0xFF5AE0C8,
+    },
+    names: const {
+      ColorChannel.bottomTrim: 'First zigzag',
+      ColorChannel.bottomMetal: 'Second zigzag',
+    },
+    colorways: const [
+      Colorway('Fruit salad', {
+        ColorChannel.bottom: 0xFFF0486A,
+        ColorChannel.bottomTrim: 0xFFFFE05A,
+        ColorChannel.bottomMetal: 0xFF6AD06A,
+      }),
+      Colorway('Seaside', {
+        ColorChannel.bottom: 0xFFF4F0DC,
+        ColorChannel.bottomTrim: 0xFF1F7AC0,
+        ColorChannel.bottomMetal: 0xFFF0503A,
+      }),
+      Colorway('Moss and lilac', {
+        ColorChannel.bottom: 0xFF5A7030,
+        ColorChannel.bottomTrim: 0xFFC8A0F0,
+        ColorChannel.bottomMetal: 0xFFF4E4B0,
+      }),
+      Colorway('Chestnut', {
+        ColorChannel.bottom: 0xFF6A3428,
+        ColorChannel.bottomTrim: 0xFFC88A5A,
+        ColorChannel.bottomMetal: 0xFFE8D0B0,
+      }),
+    ],
+  ),
+  LowPart(
     id: 'low_dungarees',
     slot: PartSlot.bottom,
     label: 'Denim dungarees',

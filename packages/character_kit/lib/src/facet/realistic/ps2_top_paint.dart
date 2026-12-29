@@ -14,6 +14,9 @@ enum LowTopCloth {
   cotton,
   leather,
 
+  /// Denim, washed.
+  denim,
+
   /// Sports cloth, knitted in small holes.
   mesh,
 }
@@ -39,6 +42,9 @@ enum LowTopWeave {
   plaid,
   diamonds,
   swirl,
+
+  /// Tie-dyed: a spiral of four colours, bleeding into the pale cloth.
+  tieDye,
 
   /// Thin lines down it, wide apart.
   pins,
@@ -124,6 +130,10 @@ enum LowTopSewn {
   /// the wrists, a slit up the back.
   tailored,
 
+  /// A denim jacket's: a yoke, two pointed pocket flaps, two seams from each
+  /// slanting in to a waistband, all sewn in the second colour.
+  trucker,
+
   /// A sports shirt's: panels down its sides and along its shoulders,
   /// bands round its sleeves, a wedge in its neck.
   sporty,
@@ -208,6 +218,24 @@ extension _TopPaint on _Ps2Painter {
         return _coatWeave(w.weave, u, v, at);
       case LowTopWeave.plain:
         return main;
+      case LowTopWeave.tieDye:
+        // (Twisted up from the middle of the chest.)
+        final y = v - 0.19 * s, r = math.sqrt(u * u + y * y);
+        final bleed = _fbm(u * 24 + 2, v * 24) - 0.5;
+        final arm = math.atan2(y, u) / (2 * math.pi) * 2 + r / 0.115;
+        final t = (arm + 0.55 * bleed) % 1.0 * 4;
+        final inks = [
+          second,
+          third,
+          _topColour(ColorChannel.under),
+          _topColour(ColorChannel.outer),
+        ];
+        final ink = inks[t.floor() % 4], k = t - t.floor();
+        // (Pale where it was folded, in fine rays out from the middle.)
+        final ray = _noise(arm * 9 + 4 * bleed, r * 30);
+        final pale =
+            rSmooth(0.3, 0.02, k) + rSmooth(0.72, 1.0, k) + 0.9 * (ray - 0.55);
+        return _mix(ink, main, pale.clamp(0.0, 0.92));
       case LowTopWeave.pins:
         final t = ((u.abs() / at) % 1.0 - 0.5).abs() * at;
         return _mix(main, second, 0.75 * rSmooth(0.0022, 0.0009, t));
@@ -299,6 +327,13 @@ extension _TopPaint on _Ps2Painter {
     switch (w.cloth) {
       case LowTopCloth.jersey || LowTopCloth.cotton:
         l *= 1 + 0.05 * (_noise(u * 420, v * 420) - 0.5);
+      case LowTopCloth.denim:
+        final wash = _fbm(u * 30, v * 19) - 0.5;
+        final grain = _fbm(u * 260, v * 60) - 0.5;
+        c = wash > 0
+            ? _mix(c, (0.97, 0.985, 1), 0.35 * wash)
+            : _mul(c, 1 + 0.35 * wash);
+        l *= 1 + 0.16 * grain;
       case LowTopCloth.mesh:
         final j = (v / 0.0065).floor();
         final dx = (u / 0.0065 + 0.5 * (j % 2)) % 1.0 - 0.5;
@@ -955,6 +990,16 @@ extension _TopPaint on _Ps2Painter {
         ? _Ps2Painter.lit(p) + 0.03
         : _sleeveLight(p, psi, t, w.folds);
     if (has(LowTopSewn.sporty)) (c, l) = _sportySleeve(p, t, c, l);
+    if (has(LowTopSewn.trucker)) {
+      // (The seam behind it, the cuff's two rows.)
+      final seam = (psi - 150).abs() * 0.0009;
+      l += _Ps2Painter.crease(seam, 0.0026, 0.2);
+      final row = math.max(
+        rBell((psi - 143) * 0.0009, 0.0016),
+        rBell((t - 1.905) * f.foreArm, 0.0016),
+      );
+      c = _mix(c, _topColour(ColorChannel.accent), 0.8 * row);
+    }
     if (has(LowTopSewn.tailored) && t > 1.6) {
       // (Its buttons, behind the wrist.)
       final dx = (psi - 135) * 0.0009;

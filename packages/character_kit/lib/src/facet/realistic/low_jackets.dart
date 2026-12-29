@@ -98,6 +98,57 @@ final lowJackets = <LowPart>[
     ],
   ),
   lowTop(
+    'low_jacket_denim',
+    'Denim jacket, open',
+    const LowTop(
+      neck: LowNeck.collar,
+      end: 0.02,
+      ease: 0.021,
+      box: 0.8,
+      sleeve: 2,
+      wide: 0.021,
+      cuffed: true,
+      gap: _wide,
+    ),
+    const LowTopLook(
+      cloth: LowTopCloth.denim,
+      ring: ColorChannel.top,
+      sewn: {LowTopSewn.trucker, LowTopSewn.lapels},
+      over: LowInner(neck: 0.11),
+    ),
+    const {
+      _top: 0xFF34558C, _accent: 0xFFE8A04A, _trim: 0xFFD8B070, //
+      _under: 0xFFF4E8D0,
+    },
+    const {_accent: 'Stitching', _trim: 'Buttons', _under: 'Tee under it'},
+    const [
+      Colorway('Raspberry and sky', {
+        _top: 0xFFC83A6A,
+        _accent: 0xFF9FE0F4,
+        _trim: 0xFFF4F4F0,
+        _under: 0xFF8FD4F0,
+      }),
+      Colorway('Acid lime', {
+        _top: 0xFF9CC83A,
+        _accent: 0xFF3A2A6A,
+        _trim: 0xFFE8E8EE,
+        _under: 0xFF4A2F86,
+      }),
+      Colorway('Peach wash', {
+        _top: 0xFFF4A070,
+        _accent: 0xFFFFF4DC,
+        _trim: 0xFFB8683A,
+        _under: 0xFF1F7A78,
+      }),
+      Colorway('Black and cyan', {
+        _top: 0xFF2C2D36,
+        _accent: 0xFF4AE0E8,
+        _trim: 0xFFC8CAD2,
+        _under: 0xFFF05A9A,
+      }),
+    ],
+  ),
+  lowTop(
     'low_jacket_varsity',
     'Varsity jacket, open',
     const LowTop(

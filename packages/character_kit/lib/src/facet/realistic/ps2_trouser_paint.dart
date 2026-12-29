@@ -25,6 +25,12 @@ enum LowCloth {
 
   /// Tie-dyed: smoky rays of the second colour.
   marble,
+
+  /// Printed with flowers and leaves.
+  floral,
+
+  /// Knitted in bands of zigzags.
+  knit,
 }
 
 enum LowWaist {
@@ -181,6 +187,21 @@ extension _TrouserPaint on _Ps2Painter {
         return _mul(c, 0.08 + 0.94 * l);
       case LowCloth.print:
         return _mul(_printed(_across(p), p.y), 0.1 + 0.9 * l);
+      case LowCloth.floral:
+        return _mul(_flowers(_across(p) * 0.6, p.y * 0.6), 0.1 + 0.9 * l);
+      case LowCloth.knit:
+        final u = _across(p), v = p.y / 0.066;
+        final n = v.floor(), t = v - n;
+        final zig = ((u / 0.024) % 1.0 - 0.5).abs() * 2;
+        final at = t - 0.16 * (zig - 0.5);
+        var c = _cloth;
+        if ((at - 0.3).abs() < 0.1) c = _second;
+        if ((at - 0.52).abs() < 0.05) c = _third;
+        if ((at - 0.74).abs() < 0.1) c = n.isEven ? _third : _second;
+        // (Its stitches, leaning in to each other.)
+        final rib = ((u / 0.0085) % 1.0 - 0.5).abs() * 2;
+        final loop = math.sin((p.y / 0.007 + rib * 0.6) * 2 * math.pi);
+        return _mul(c, 0.08 + 0.93 * l * (0.95 + 0.07 * loop - 0.05 * rib));
       case LowCloth.animal:
         return _mul(_hides(_across(p), p.y), 0.1 + 0.9 * l);
       case LowCloth.marble:
@@ -922,7 +943,11 @@ extension _TrouserPaint on _Ps2Painter {
   }
 
   static bool _thin(LowCloth c) => switch (c) {
-    LowCloth.print || LowCloth.animal || LowCloth.marble => true,
+    LowCloth.print ||
+    LowCloth.animal ||
+    LowCloth.marble ||
+    LowCloth.floral ||
+    LowCloth.knit => true,
     _ => false,
   };
 
@@ -950,6 +975,8 @@ extension _TrouserPaint on _Ps2Painter {
       LowCloth.print,
       LowCloth.animal,
       LowCloth.marble,
+      LowCloth.floral,
+      LowCloth.knit,
     }.contains(w.cloth);
     final flat = w.waist == LowWaist.elastic || w.waist == LowWaist.drawstring;
     var fade = front
