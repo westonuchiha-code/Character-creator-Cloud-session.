@@ -1,6 +1,7 @@
 // Car Dash: the instruments of a real car. Chrome-rimmed dials with a
 // lit needle, amber readouts in dark windows, a sat-nav screen.
 import 'hud_smooth.dart';
+import 'touch_smooth.dart';
 import 'vg.dart';
 
 class DashStyle extends SmoothStyle {
@@ -249,6 +250,41 @@ class DashStyle extends SmoothStyle {
     final tw = lettersWide(text, size, heavy: true);
     _window(g, cx - tw / 2 - 18, y - 14, tw + 36, size + 28);
     callWord(g, text, cx, y, size, colour);
+  }
+
+  @override
+  int touchInk(TouchBox b) => b.lit ? 0xFFFFE0A0 : amber;
+
+  /// A small instrument: a chrome rim round a dark window.
+  @override
+  void touchPlate(Vg g, TouchBox b) {
+    final rim = b.u * (b.knob ? 3 : 4);
+    final i = b.inset(rim);
+    g.rect(
+      i.x,
+      i.y,
+      i.w,
+      i.h,
+      b.lit
+          ? vGrad(i.y, 0xE0704A0C, i.y + i.h, 0xE0A86A10)
+          : vGrad(i.y, 0x9C1A1206, i.y + i.h, 0x9C2A1D08),
+      r: i.r,
+    );
+    hudFrame(
+      g,
+      b.x,
+      b.y,
+      b.w,
+      b.h,
+      rim,
+      vBands(b.y, b.y + b.h, _chrome),
+      r: b.r,
+    );
+    hudFrame(g, i.x, i.y, i.w, i.h, b.u, solid(0xFF000000), r: i.r);
+    if (b.lit || b.ready) {
+      final k = b.inset(rim + b.u * 1.5);
+      hudFrame(g, k.x, k.y, k.w, k.h, b.u * 1.4, solid(amber), r: k.r);
+    }
   }
 
   @override

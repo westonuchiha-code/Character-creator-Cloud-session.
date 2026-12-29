@@ -2,6 +2,7 @@
 // name boxes with dark lettering, a timing tower, sector colours,
 // condensed heavy type.
 import 'hud_smooth.dart';
+import 'touch_smooth.dart';
 import 'vg.dart';
 
 class TvStyle extends SmoothStyle {
@@ -239,6 +240,42 @@ class TvStyle extends SmoothStyle {
       solid(colour),
     );
     callWord(g, text, cx, y, size, 0xFFFFFFFF);
+  }
+
+  int _touchBand(TouchBox b) => switch (b.kind) {
+    'touch_gas' || 'touch_jump' => good,
+    'touch_brake' || 'touch_attack' => red,
+    'touch_drift' || 'touch_talk' => violet,
+    'touch_boost' || 'touch_use' => gold,
+    _ => 0xFFFFFFFF,
+  };
+  @override
+  double get touchEase => 0;
+  @override
+  int touchInk(TouchBox b) => b.lit ? dark : ink;
+
+  /// A square slab with a coloured band at its foot; white when pressed.
+  @override
+  void touchPlate(Vg g, TouchBox b) {
+    final band = b.u * (b.h < 60 * b.u ? 3.5 : 5);
+    g.rect(
+      b.x,
+      b.y,
+      b.w,
+      b.h,
+      solid(b.lit ? 0xEBFFFFFF : (b.knob ? 0xEB14141C : 0xA814141C)),
+    );
+    g.rect(
+      b.x,
+      b.y + b.h - band,
+      b.w,
+      band,
+      solid(_touchBand(b)),
+      alpha: b.off ? 0.4 : 1,
+    );
+    if (b.ready) {
+      hudFrame(g, b.x, b.y, b.w, b.h, b.u * 2, solid(gold));
+    }
   }
 
   @override

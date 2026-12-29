@@ -32,4 +32,6 @@ export 'src/racing_styles.dart';
 export 'src/review.dart';
 export 'src/screens.dart';
 export 'src/theme.dart';
+export 'src/touch_controls.dart' hide touchIcon;
+export 'src/touch_layout.dart';
 export 'src/windows.dart';

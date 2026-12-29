@@ -13,6 +13,8 @@ import 'dart:math' as math;
 import 'piece.dart';
 import 'racing_hud.dart';
 import 'racing_styles.dart';
+import 'touch_controls.dart';
+import 'touch_smooth.dart';
 import 'vg.dart';
 
 /// One thing a game writes on a plate: [name], the size of lettering
@@ -310,6 +312,69 @@ abstract class SmoothStyle extends HudStyle {
   /// Big words standing alone: the countdown, the final lap.
   void shout(Vg g, String text, double cx, double y, double size, int colour) =>
       callWord(g, text, cx, y, size, colour);
+
+  // ---------------------------------------------------- touch controls
+
+  /// What a touch button is made of, see-through: it lies over the road.
+  void touchPlate(Vg g, TouchBox b);
+
+  /// The colour of the picture on touch button [b].
+  int touchInk(TouchBox b) => ink;
+
+  /// Touch pictures drawn as thin outlines (else filled).
+  bool get touchLines => false;
+
+  /// How round the corners of touch pictures are, 0 to 1.
+  double get touchEase => 0.5;
+
+  /// How thick the steering pad's track is, points.
+  double get touchTrack => 7;
+
+  /// Room round a touch control for its glow or shadow, dots.
+  int get touchRoom => 10;
+
+  /// Picture [icon] on touch button [b].
+  void touchPicture(
+    Vg g,
+    String icon,
+    double cx,
+    double cy,
+    double size,
+    TouchBox b,
+  ) => touchIcon(
+    g,
+    icon,
+    cx,
+    cy,
+    size,
+    solid(touchInk(b)),
+    // (Thin lines run together in a small one.)
+    line: touchLines && size > 30 * touchDots,
+    ease: touchEase,
+    alpha: b.off ? 0.4 : 1,
+  );
+
+  /// A finished touch picture: the style's glow and shadow, at the finer
+  /// size touch pictures are drawn.
+  Px touchFinish(Vg g) {
+    const k = touchScreenHigh * touchDots / 720;
+    if (glowR <= 0 && shadow <= 0) return g.toPx();
+    final o = Vg(g.w, g.h);
+    if (shadow > 0) {
+      final sh = Vg(g.w, g.h);
+      for (var i = 3; i < g.d.length; i += 4) {
+        sh.d[i] = g.d[i] * shadow;
+      }
+      // Not under the piece: a see-through face stays clear.
+      final under = sh.blurred(3 * k);
+      for (var i = 0; i < under.d.length; i++) {
+        under.d[i] *= 1 - math.min(1.0, g.d[i | 3] * 1.3);
+      }
+      o.over(under);
+    }
+    glowR > 0 ? o.glow(g, glowR * k, glowK) : o.over(g);
+    return o.toPx();
+  }
 
   // ------------------------------------------------------------- making
 
@@ -657,7 +722,7 @@ abstract class SmoothStyle extends HudStyle {
   List<HudPiece>? _made;
 
   @override
-  List<UiPiece> pieces() => _made ??= _build();
+  List<UiPiece> pieces() => _made ??= [..._build(), ...touchSmoothPieces(this)];
 
   List<HudPiece> _build() {
     const digits = '0123456789';

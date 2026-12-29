@@ -15,6 +15,7 @@ import 'numbers.dart' show NumberStyle;
 import 'piece.dart';
 import 'racing_draw.dart';
 import 'theme.dart';
+import 'touch_retro.dart';
 
 const racingGroup = 'Racing HUD';
 
@@ -84,6 +85,33 @@ class HudPiece extends UiPiece {
     }
     return out;
   }
+}
+
+/// A racing piece drawn when its pictures are first asked for: a page
+/// that lists many does not draw them all.
+class LateHudPiece extends HudPiece {
+  LateHudPiece({
+    required super.id,
+    required this.width,
+    required this.height,
+    required this.draw,
+    required super.hud,
+    super.style,
+    super.smooth,
+    super.theme,
+    super.kind,
+    super.frameNames,
+    super.about,
+  }) : super(frames: const []);
+
+  final List<Px> Function() draw;
+
+  /// The size of a frame, known before it is drawn.
+  @override
+  final int width, height;
+  late final List<Px> _frames = draw();
+  @override
+  List<Px> get frames => _frames;
 }
 
 /// The colours a theme gives the HUD.
@@ -2124,5 +2152,7 @@ List<UiPiece> racingMoreThemedPieces(UiTheme t) {
             'and "to".',
       },
     ),
+    // On a phone.
+    ...touchRetroPieces(t),
   ];
 }

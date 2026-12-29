@@ -4827,9 +4827,11 @@ things into one folder a game can load.
    Under **Game UI**, tick a theme (PS1, Clean, Parchment, Neon, Candy,
    Iron) to get the menu and battle pieces in that theme (arrows, cursors,
    buttons, prompts, numbers, icons, windows, bars: under 1 MB), and tick
-   a **Racing HUD** style to get that style (about 2.5 MB each). They go in
+   a **Racing HUD** style to get that style (1 MB or less; Retro Pixel, in
+   its seven themes, 28 MB). **Touch controls** of a style are in it
+   already; tick them alone for a game with no racing HUD. They go in
    `ui/` with `ui.json` listing them (section 22). The racing HUD is a
-   style at a time because all ten together are 25 MB; **RPG menus and
+   style at a time because all ten together are 36 MB; **RPG menus and
    battle screens, every theme** and **Racing HUD, every style** tick the
    lot at once.
    **Feelings and moves of each car packed** (off to begin with): tick it
@@ -5343,12 +5345,21 @@ chips, a thick ring gauge), **Retro Pixel** (pixel art: leaning plates,
 block numerals), **TV Broadcast** (dark slabs, white name boxes, a timing
 tower), **Angular Sport** (red slashed blocks, a red disc gauge, dotted
 bars) and **Trip Computer** (grey-green liquid-crystal screens, bar
-digits). Every style has the same 36 kinds of piece: speedometer,
+digits). Every style has the same 52 kinds of piece: speedometer,
 tachometer, speed and gear readouts, shift lights, race position,
 running order, lap counter, times, sectors, progress, boost, fuel,
 temperature, damage, four kinds of map and their markers, countdown,
 start lights, wrong way, final lap, finish, money and reputation
 pop-ups, objectives, and the style's own digits and lettering.
+
+**Touch controls.** Every style also has the controls a game on a phone
+needs, drawn to match and see-through: a steering pad with its knob, gas,
+brake and reverse, drift, boost (empty, ready, pressed), back on the road
+and pause; and for any other game a thumb stick, jump, attack, use and
+talk buttons and two blank ones for whatever else. They are at the end of
+the Racing HUD group, each with its let go and pressed pictures, and the
+style's layout already has a place for each under the right thumb, with
+the rest of the HUD moved out from under them.
 
 On the Racing HUD the **Style** row names all ten: tap one, or press
 left and right to step through them (on the way through Retro Pixel,

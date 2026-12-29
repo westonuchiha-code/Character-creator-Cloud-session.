@@ -84,6 +84,7 @@ fills a road with traffic, from the files alone, is in `tool/test_drive/`
 | day, dusk and night | the area's file for each time (Picking between the versions a file ships), then the rule below for the cars |
 | a sky | **The sky**: keep `area_sky` round the camera, scaled to fit inside its draw distance |
 | speedo, map, laps, position | **Racing HUD**: `ui/racing_hud.json` first, then a style's `layout` (tick a style, or "Racing HUD, every style", when making the pack; `pack.json`'s `ui`) |
+| touch buttons, thumb stick, steering on a phone | **Touch controls** (`touch_*`), in every racing HUD style: part of a style, or alone (tick "Touch controls: <style>"); `ui/racing_hud.json`, "Touch controls" below its styles |
 | a garage or a repair shop | **The garage set and the auto shop**: the lift's `pads` and `slide`, each bay's shut, open and lit door |
 | which people suit which car | **Fit markers** and `fit_profiles/racing.json` |
 
@@ -9331,7 +9332,7 @@ one name in a kind get `<name> 2`, `<name> 3`...
 | `mudSplatter` | (when "Every effect" is ticked) `{file, bytes, pictures, totalBytes}`: `mud_splatter/mud_splatter.json` and how many pictures lie beside it; see Effects: Mud splatter |
 | `tyreTracks` | (when "Every effect" is ticked) `{file, bytes, pictures, totalBytes}`: `tyre_tracks/tyre_tracks.json` and how many pictures lie beside it; see Effects: Tyre tracks in paint and mud |
 | `paintSplatter` | (when "Every effect" is ticked) `{file, bytes, pictures, totalBytes}`: `paint_splatter/paint_splatter.json` and how many pictures lie beside it; see Effects: Paint splatter |
-| `ui` | (when a Game UI theme or racing HUD style is ticked) `{file, bytes, themes, racingStyles, files}`: `ui/ui.json` (the list of the pieces), the theme and style ids packed, and every file of `ui/` (path: bytes); see Game UI |
+| `ui` | (when a Game UI theme or racing HUD style is ticked) `{file, bytes, themes, racingStyles, touchStyles, files}`: `ui/ui.json` (the list of the pieces), the theme and style ids packed (`touchStyles`: those with their touch controls there), and every file of `ui/` (path: bytes); see Game UI |
 | `fonts` | (when "Our fonts" is ticked) `{file, bytes, files}`: `fonts/fonts.json` (the list of the eight fonts) and every file of `fonts/` (path: bytes); see Fonts |
 | `lighting` | (every pack) `{file, bytes, files}`: `lighting/lighting.json` (every lighting look, shot set-up and light fixture) and `lighting/shadow_blots.png` (path: bytes); see the suite's `EXPORTS.md`, Lighting |
 | `fitProfiles` | (when it holds a character or a car) `[{profile, file, bytes}]`: each fit profile's file (`fit_profiles/racing.json`; see Fit markers) |
@@ -11558,7 +11559,8 @@ is a theme's palette. The sidecar:
 In a game pack (the Game pack's "Game UI" tick boxes): the menu and
 battle pieces of each theme ticked (with any theme, the pieces that have
 their own colours once) and the racing HUD of each style ticked (the
-Retro Pixel style in all its themes) go in the pack's `ui/` folder, the
+Retro Pixel style in all its themes), or only the touch controls of each
+style ticked under "Touch controls", go in the pack's `ui/` folder, the
 same files as above, with the theme palettes, `racing_hud.json` (with any
 racing HUD piece) and a list file **`ui.json`**:
 
@@ -11567,13 +11569,16 @@ racing HUD piece) and a list file **`ui.json`**:
 | `kind`, `version` | `game_ui`, 1 |
 | `themes` | the themes whose pieces are there (`ps1`, `clean`, `parchment`, `neon`, `candy`, `iron`) |
 | `racingStyles` | the racing HUD styles there (`sim`, `dash`, `neon`, `glass`, `minimal`, `arcade`, `retro`, `tv`, `sport`, `lcd`) |
+| `touchStyles` | the styles whose touch controls are there (every one of `racingStyles`, and those ticked for their touch controls alone) |
 | `racingHud` | (with any racing HUD piece) `racing_hud.json` |
 | `pieces` | every piece: `name` (its files' name), `id` (without the theme), `group`, `theme` (null: own colours), `kind` (as its sidecar's), `image` (the PNG), `sidecar` (the `.ui.json`), `editable` (the `.pixelforge.json`, pixel art only) |
 
 A game reads `ui/ui.json`, picks pieces by `id` and `theme`, and loads
 each `image` with its `sidecar`. Sizes: a theme about 130 KB, the pieces
-with their own colours about 500 KB once, a racing HUD style about 2.5 MB
-(all ten: 25 MB, which is why they are ticked one by one). Checked by
+with their own colours about 500 KB once, a smooth racing HUD style 0.4 to 1.5 MB,
+Retro Pixel (seven themes) 28 MB (all ten: 36 MB, which is why they are
+ticked one by one), a style's touch controls alone 0.3 to 1 MB (Retro
+Pixel 5 MB). Checked by
 `packages/game_ui_kit/test/game_ui_kit_test.dart` (every theme and style
 together is the whole kit; the files are the ones the Game UI page
 writes) and `apps/character_creator/test/pack_ui_test.dart` (a theme and
@@ -11661,7 +11666,7 @@ The racing HUD (group `Racing HUD`, `packages/game_ui_kit`
 `racing_hud.dart`; master list 10m) comes in ten **styles**. A style is a
 whole look (its lettering, line weight, plates or none, glow, glass,
 dials or bars), not a colour theme, so two games made with different
-styles look like different games. Every style gives the same 36 **kinds**
+styles look like different games. Every style gives the same 52 **kinds**
 of piece with the same kind of game data, so a game takes one style, or
 mixes pieces of several on one screen.
 
@@ -11693,9 +11698,9 @@ folder per run) and is the file a game reads first
 | key | what |
 |---|---|
 | `format` | `"racing-hud/2"` |
-| `kinds` | the 36 kinds, each with one line saying what it tells the player: `digits_big`, `digits`, `text`, `speedo`, `tacho`, `speed_digital`, `gear`, `rev_lights`, `position`, `ordinal`, `leaderboard_row`, `lap`, `time`, `lap_row`, `sector`, `stat`, `progress`, `boost`, `fuel`, `temp`, `damage`, `map_flat`, `map_tilted`, `map_outline`, `map_line`, `map_player`, `map_rival`, `map_checkpoint`, `countdown`, `start_lights`, `wrong_way`, `final_lap`, `finish`, `popup_money`, `popup_rep`, `objective` |
+| `kinds` | the 52 kinds, each with one line saying what it tells the player: `digits_big`, `digits`, `text`, `speedo`, `tacho`, `speed_digital`, `gear`, `rev_lights`, `position`, `ordinal`, `leaderboard_row`, `lap`, `time`, `lap_row`, `sector`, `stat`, `progress`, `boost`, `fuel`, `temp`, `damage`, `map_flat`, `map_tilted`, `map_outline`, `map_line`, `map_player`, `map_rival`, `map_checkpoint`, `countdown`, `start_lights`, `wrong_way`, `final_lap`, `finish`, `popup_money`, `popup_rep`, `objective`, and the 16 `touch_*` (Touch controls, below) |
 | `themes` | Retro Pixel's themes: `id`, `name` |
-| `placing` | how layouts are read: `anchor`, `units`, `mixing`, `perPiece` (below) |
+| `placing` | how layouts are read: `anchor`, `units`, `mixing`, `perPiece`, `touch` (below) |
 | `styles` | one entry a style: `id`, `name`, `about`, `designHeight` (720, or 240 for `retro`), `themes` (`["own"]` for the smooth ones), `file` (how its file names are made), `pieces`, `layout` |
 | `styles[].pieces` | for every kind: `id` (the piece's id; add `_<theme>` for a themed retro piece), `also` (more pieces that go with it: the needle of a dial, the other countdown numbers, the boost meter's burn/ready/pip), `note` (what a game must know, e.g. Retro Pixel's `text` is digits and signs only: words come from font_kit's pixel fonts) |
 | `styles[].layout` | where the style means its pieces to sit (below) |
@@ -11712,6 +11717,8 @@ folder per run) and is the file a game reads first
 | `show` | shown or hidden |
 | `frame` | which frame (variant) to show, when it matters (e.g. `time`, `kmh`, `round`) |
 | `rows` | how many rows of a list piece (`leaderboard_row`) to stack |
+| `withTouch` | (pieces that would lie under a thumb) the `anchor`, `offset` and `scale` to use instead while the touch controls are shown |
+| `touch` | (touch controls only) `set`, `thumb`, `spare` (below); these lines have `show: false` |
 
 A game may change `offset`, `scale`, `opacity` and `show` of every line
 and leave any piece out: the layouts are a starting point, not a rule.
@@ -11765,6 +11772,51 @@ marker pieces (`markers`: `<style>_map_player`, `_map_rival`,
 colour, casing), `view` (`top`, `tilted`, `outline`), and for the tilted
 map `tiltDegrees` and `turnsWithCar`. `map_line` is a bar: the lit frame
 up to the player, then each marker at its share of the race.
+
+**Touch controls.** For a game on a phone, drawn in every style to match
+it and see-through, as they lie over the picture. Sizes are points of a
+phone screen held sideways, 390 high:
+
+| kind | size | frames | what |
+|---|---|---|---|
+| `touch_steer` | 236 x 104 | `normal`, `left`, `right` | steering pad, an arrow each way |
+| `touch_steer_knob` | 56 | `normal`, `held` | the knob that slides on it |
+| `touch_gas` | 112 | `normal`, `pressed` | go |
+| `touch_brake` | 88 | `normal`, `pressed` | stop, then back up |
+| `touch_drift` | 88 | `normal`, `pressed` | drift |
+| `touch_boost` | 88 | `empty`, `ready`, `pressed` | nitro |
+| `touch_reset` | 44 | `normal`, `pressed` | back on the road |
+| `touch_pause` | 44 | `normal`, `pressed` | pause |
+| `touch_stick`, `touch_stick_knob` | 132, 60 | `normal`, `held` | thumb stick: base and knob |
+| `touch_jump`, `touch_attack` | 88 | `normal`, `pressed` | |
+| `touch_use`, `touch_talk` | 64 | `normal`, `pressed` | |
+| `touch_button_big`, `touch_button_small` | 88, 64 | `normal`, `pressed` | blank, for a game's own picture |
+
+The smooth styles draw them at three dots a point, so their sidecar's
+`hud.designHeight` is 1170 (390 x 3) and their layout `scale` about 0.6;
+Retro Pixel's are for its 240 lines like the rest of it. `hud.use` says
+in words how a piece is used, and `hud.touch` has:
+
+| key | what |
+|---|---|
+| `set` | `racing`, `action` (a game on foot) or `any` |
+| `thumb` | `left`, `right`, or `none` (pause, back on the road) |
+| `points`, `screenPointsHigh` | its size on a phone, and the 390 those are for |
+| `rect` | where the control itself is in the frame (glow and shadow go past it) |
+| `press` | where a touch counts, dots of the frame: `centre` and `radius`; on the steering pad the `left` and `right` halves as boxes |
+| `knob`, `travel` | (pad and stick) the knob's kind, and where its middle may go: a line `from`, `to` on the pad, a `radius` round the `centre` on the stick |
+| `fill` | (boost) how to show it filling: over `empty`, the part of the `to` frame inside `rect`, growing `grow` |
+
+In a style's `layout` they are the lines with `touch`, all `show: false`.
+On a touch screen a game shows those whose `touch.set` is its own
+(`racing` or `action`) or `any`, leaves the `spare` ones (the blank
+buttons) until it needs them, and puts every other line that has
+`withTouch` there. The places are for a screen 390 points high and at
+least 844 wide; nothing of the style then lies under a thumb. For a
+left-handed player swap Left and Right in `anchor` and turn the sign of
+the first `offset`. Checked by
+`packages/game_ui_kit/test/touch_controls_test.dart` (every style, every
+control and state, sizes, see-through, and no overlaps, from the files).
 
 Checked by `packages/game_ui_kit/test/racing_styles_test.dart` (the
 whole kit exported, then every style's pieces, slots, glyph sets, gauges
