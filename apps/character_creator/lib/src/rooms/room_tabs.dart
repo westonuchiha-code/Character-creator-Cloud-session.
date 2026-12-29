@@ -996,6 +996,13 @@ List<PageRow> _trackRows(RoomCtx ctx) {
             ),
         ], id: 'trackSide:${t.id}:${right ? 'r' : 'l'}'),
       SwitchRow(
+        'In the sky',
+        id: 'trackFloats:${t.id}',
+        value: t.floats,
+        onChanged: (v) => setTrack(t.copyWith(floats: v)),
+      ),
+      if (t.anyFloats) ..._skyRows(t, (v) => setTrack(t.copyWith(sky: v))),
+      SwitchRow(
         'Edge lines',
         id: 'trackLines:${t.id}',
         value: t.lines,
@@ -1184,6 +1191,18 @@ List<PageRow> _trackRows(RoomCtx ctx) {
             p.copyWith(width: () => v < RoomTrack.minWidth ? null : v),
           ),
         ),
+        ChoiceRow('Where it runs', [
+          for (final (label, v) in const [
+            ('As the track', null),
+            ('In the sky', true),
+            ('On the ground', false),
+          ])
+            Choice(
+              label,
+              selected: p.floats == v,
+              pick: () => setPiece(k, p.copyWith(floats: () => v)),
+            ),
+        ], id: 'trackPieceFloats:${t.id}:$k'),
         if (!jump)
           SwitchRow(
             'Boost pad',
@@ -1270,6 +1289,135 @@ List<PageRow> _trackRows(RoomCtx ctx) {
     );
   }
   return rows;
+}
+
+/// How [t]'s pieces in the sky are made (room_kit sky_tracks.dart).
+List<PageRow> _skyRows(RoomTrack t, void Function(TrackSky v) set) {
+  final sky = t.sky;
+  final own = trackSkyColourways[sky.look]!;
+  PageRow colour(
+    String label,
+    String key,
+    int? v,
+    int shows,
+    TrackSky Function(int?) to,
+  ) => ColourRow(
+    label,
+    id: 'trackSky$key:${t.id}',
+    value: v,
+    palette: [
+      for (final all in trackSkyColourways.values)
+        for (final c in all)
+          (
+            c.label,
+            switch (key) {
+              'Deck' => c.deck,
+              'Second' => c.second,
+              _ => c.edge,
+            },
+          ),
+    ],
+    allowNone: true,
+    noneLabel: 'The look\'s own',
+    noneShows: shows,
+    onPick: (c) => set(to(c)),
+  );
+  return [
+    ChoiceRow('Sky track look', [
+      for (final v in TrackSkyLook.values)
+        Choice(
+          v.label,
+          selected: sky.look == v,
+          swatch: trackSkyColourways[v]!.first.deck,
+          // (In its own colours: another look's rarely suit it.)
+          pick: () => set(
+            sky.copyWith(
+              look: v,
+              deck: () => null,
+              second: () => null,
+              edge: () => null,
+            ),
+          ),
+        ),
+    ], id: 'trackSkyLook:${t.id}'),
+    ChoiceRow('Colourway', [
+      for (final c in own)
+        Choice(
+          c.label,
+          selected:
+              sky.deckColour == c.deck &&
+              sky.secondColour == c.second &&
+              sky.edgeColour == c.edge,
+          swatch: c.deck,
+          pick: () => set(
+            sky.copyWith(
+              deck: () => c.deck,
+              second: () => c.second,
+              edge: () => c.edge,
+            ),
+          ),
+        ),
+    ], id: 'trackSkyWay:${t.id}'),
+    colour(
+      'Deck colour',
+      'Deck',
+      sky.deck,
+      own.first.deck,
+      (c) => sky.copyWith(deck: () => c),
+    ),
+    colour(
+      'Second colour',
+      'Second',
+      sky.second,
+      own.first.second,
+      (c) => sky.copyWith(second: () => c),
+    ),
+    colour(
+      'Edge colour',
+      'Edge',
+      sky.edge,
+      own.first.edge,
+      (c) => sky.copyWith(edge: () => c),
+    ),
+    SwitchRow(
+      'Lit edges',
+      id: 'trackSkyLights:${t.id}',
+      value: sky.lights,
+      onChanged: (v) => set(sky.copyWith(lights: v)),
+    ),
+    ChoiceRow('Held up by', [
+      for (final v in TrackSupport.values)
+        Choice(
+          v.label,
+          selected: sky.support == v,
+          pick: () => set(sky.copyWith(support: v)),
+        ),
+    ], id: 'trackSkySupport:${t.id}'),
+    SwitchRow(
+      'Clouds round it',
+      id: 'trackSkyClouds:${t.id}',
+      value: sky.clouds,
+      onChanged: (v) => set(sky.copyWith(clouds: v)),
+    ),
+    // (Only where it starts in the air: else the ground piece before it
+    // says where from.)
+    if (t.pieces.isNotEmpty && t.pieceFloats(0))
+      NumberRow(
+        'Starts how high',
+        id: 'trackSkyHeight:${t.id}',
+        value: sky.height,
+        min: TrackSky.minHeight,
+        max: TrackSky.maxHeight,
+        steps: (TrackSky.maxHeight - TrackSky.minHeight).round(),
+        format: _metres,
+        onChanged: (v) => set(sky.copyWith(height: v)),
+      ),
+    if (t.left == TrackSide.none || t.right == TrackSide.none)
+      NoteRow(
+        'Where a side has no barrier a car can drive off it. The export '
+        'says where those open edges are and where to put it back.',
+      ),
+  ];
 }
 
 List<PageRow> _streetRows(RoomCtx ctx) {

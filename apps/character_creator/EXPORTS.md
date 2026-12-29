@@ -7297,6 +7297,8 @@ Track kit): race tracks laid as pieces end to end from a start line. Each:
 | `closed` | `true`: a loop raced in laps; `false`: a stage from a start to a finish |
 | `laps` | laps of a loop (1-99) |
 | `grid` | start grid slots (0-16) |
+| `floats` | `true`: its pieces run in the air (missing: on the ground); a piece's own `floats` wins |
+| `sky` | how its floating pieces are made (missing: the defaults): `look` (`plastic`, `painted`, `capsule`, `plain`), `deck`, `second`, `edge` (`#RRGGBB`; missing: the look's own), `lights`, `support` (`none`, `pylons`, `balloons`, `cables`), `clouds`, `height` (metres over the land it starts at when its first piece floats, 3-400). See Sky tracks |
 | `pieces` | up to 48 (more in an area past 100 m a side: 48 for every 100 m of its longer side), each below |
 
 A piece:
@@ -7312,11 +7314,14 @@ A piece:
 | `width` | its width at its end (tapering along it; absent: as before) |
 | `boost` | a boost pad at its middle (left out where it would lie on the start grid) |
 | `left`, `right` | a barrier of its own on that side (absent: the track's) |
+| `floats` | `true`: this piece in the air, `false`: on the ground (absent: as the track). See Sky tracks |
 
 The track lies 3 cm over the land; the land under it (and up to its
 banks) is graded level at its base (smoothed along it), so it never
 pokes through. Ramps, banks and kickers lift it; a raised part stands on
-skirts down to the land. Things placed on it stand on its surface.
+skirts down to the land. Things placed on it stand on its surface. A
+floating piece lifts nothing and grades nothing: the land and the things
+under it stay as they are.
 
 #### Light streets in the Clean look
 
@@ -8326,6 +8331,45 @@ driver's right (+X) or left (-X) as they face them), `tkMarkerPost` (knocks), `t
 barrel, explodes), `tkCrate` (smashes); the street cone `sfCone` knocks.
 The sample "Track kit circuit" (`trackSample`) is a 258 m loop with every
 piece kind and an arena corner of barrels, crates and tyre walls.
+
+### Sky tracks
+
+A track, or any of its pieces, can run in the air (`floats`, see Race
+tracks; `packages/room_kit/lib/src/sky_tracks.dart`,
+`sky_track_build.dart`; checked by
+`packages/room_kit/test/sky_tracks_test.dart`, which reads the .glb and a
+world's tiles back). Everything in Track kit above is the same up there:
+the checkpoints, racing line, grid, boosts and barrier lines are on the
+deck. A track's entry in `extras.tracks` (and in a world's map file) also
+has:
+
+| Key | Value |
+|-----|-------|
+| `sky` | only when some of it floats: `look`, `colours` (`deck`, `second`, `edge`, `#RRGGBB`), `lights`, `support`, `deckDepth` (metres from the surface to its underside), and the three below |
+| `sky.stretches` | each run in the air: `pieces`, `from`, `to` (`s`), `lowest`, `highest` (the surface's height), `overLand` (the most it is over the land) |
+| `sky.openEdges` | where a car can drive off: `[{side, from, to, points}]`, `points` along the deck's rim. No barrier stands there. Put a wall along them if the game wants none to fall |
+| `sky.supports` | what stands under or beside it: `[{kind, s, side?, position, top, radius?}]`; `pylon` and `mast`: `position` is the foot, up to `top` (a post to collide with); `balloon`: `position` is its middle |
+| `respawns[].fallY` | on a floating stretch: a car lower than this has fallen off; put it back at that respawn's `position` and `yaw` |
+
+Its nodes, in the track's group, each `extras`: `track`, `trackPart`,
+`floats: true`:
+
+| Node | What |
+|------|------|
+| `track_<id>_sky_surface_<material>` | the road to drive on (`trackPart: surface`), with its kerbs and lines in `..._sky_paint_...` (`paint`). See-through plastic's surface node is its underside too |
+| `track_<id>_sky_deck_<material>` | its rim, sides, underside and ribs (`deck`; the rim is `skyRim`, 0.5 m, wide past the track's edge) |
+| `track_<id>_sky_lights` | the lit edges (`edgeLights`, unlit `glow`): hide them or change their colour at any time |
+| `track_<id>_sky_glow` | the light round them (`edgeGlow`, additive `halo`): faint by day, strong in the dusk and night files |
+| `track_<id>_sky_supports`, `_sky_clouds`, `_sky_snow` | pylons, balloons or masts; the clouds (unlit, in that time of day's colours); snow along its rims under snow. Each can be hidden; none is part of the road |
+
+The see-through deck's material is `trackclear` (`alphaMode: BLEND`, two
+sided, coloured by its corners); `extras.clear` holds how engine3d draws
+it (`tint`, `cover`, `edge`, `shine`). For collision use the surface
+nodes, not their pictures. In a tiled world the deck is cut at the tile
+lines like a road. The sample is "Sky track" (`skyTrackSample`).
+Size: about 45 triangles a metre with balloons and clouds. A closed 3 km lap
+(`test/sky_big_test.dart`) is 136,000 triangles: about 10 MB of a whole-area
+.glb, or up to 0.7 MB in any one 96 m tile. Without clouds it is 96,000.
 
 ### Room object states
 
