@@ -7090,13 +7090,13 @@ or in pieces):
 | `length` | metres along its middle line |
 | `centreLine` | `{spacing: 2, s, points}`: its middle line every 2 m and its end |
 | `pieces` | (laid in pieces) each piece as in the design with `index`, `from`, `to` (`s`), `lanesStart` and `lanesEnd` (`{forward, backward, median}`), and on a curve `curveKmh`: the comfortable speed round it (a quarter of g sideways, never over `speedKmh`): what traffic slows to |
-| `lanes` | each lane (each run of it, if it comes and goes): `id` (`<street>_f<n>` forward, `<street>_b<n>` backward, `_2`... for a later run), `street`, `direction` (`forward`: the way the street is laid; `backward`), `index` (0 next to the middle or the median: the fast lane; higher outwards), `from`, `to` (`s`), `speedKmh`, `width` (its full width), `begins` / `ends` (`roadEnd`, or `taper`: it opens from the road's edge, `opensFrom` the lane inside it, or narrows away, `mergesInto` the lane inside it), `s`, `points` and `widths` (every 2 m **in the order its traffic drives**: a backward lane's run from high `s` to low), `full` (`[from, to]` in `s`: where it is its full width; traffic drives in it and cars are put in it only there, a taper is narrower than a car). Its points are at their real heights: on a ramp on the embankment or in the cutting, on a bridge on its deck, so traffic over and under a bridge never meets. A slip road's lane `begins` `slip` with `divergesFrom` (the lane of the street it leaves, its outermost on that side) and `divergesAt` (`s` on that street), or `ends` `slip` with `mergesInto` and `mergesAt`; `taper` (metres, 12, or 60% of a short slip road): over its first (or last) metres it widens from nothing at that lane's edge, quickly at first (width × (1 − (1 − t)²), t its share of the taper), its `full` span starting where the taper ends. That street's lane lists it in `exits` (`{lane, s}`: where traffic may leave for it) or `entries` (where traffic joins from it) |
+| `lanes` | each lane (each run of it, if it comes and goes): `id` (`<street>_f<n>` forward, `<street>_b<n>` backward, `_2`... for a later run), `street`, `direction` (`forward`: the way the street is laid; `backward`), `index` (0 next to the middle or the median: the fast lane; higher outwards), `from`, `to` (`s`), `speedKmh`, `width` (its full width), `begins` / `ends` (`roadEnd`, or `taper`: it opens from the road's edge, `opensFrom` the lane inside it, or narrows away, `mergesInto` the lane inside it), `s`, `points` and `widths` (every 2 m **in the order its traffic drives**: a backward lane's run from high `s` to low), `full` (`[from, to]` in `s`: where it is its full width; traffic drives in it only there, a taper is narrower than a car. It can reach to the area's very edge), `cars` (`[from, to]` in `s`: where a car's **middle** can be put with the whole car on the road and in the area, 2.2 m or more from the road's ends and clear of the area's edge; null: nowhere). Its points are at their real heights: on a ramp on the embankment or in the cutting, on a bridge on its deck, so traffic over and under a bridge never meets. A slip road's lane `begins` `slip` with `divergesFrom` (the lane of the street it leaves, its outermost on that side) and `divergesAt` (`s` on that street), or `ends` `slip` with `mergesInto` and `mergesAt`; `taper` (metres, 12, or 60% of a short slip road): over its first (or last) metres it widens from nothing at that lane's edge, quickly at first (width × (1 − (1 − t)²), t its share of the taper), its `full` span starting where the taper ends. That street's lane lists it in `exits` (`{lane, s}`: where traffic may leave for it) or `entries` (where traffic joins from it) |
 | `ends` | its two ends: `end` (`start` or `end`), `s`, `position` (the middle line's end), `outward` (a level unit, out of the road) and its `yaw`, `lanes` (`{forward, backward, median, laneWidth, drive}`: the profile another road must have to join on), `left`, `right` (metres from `position` to the road's edges, looking out), `across` (the lanes there, left to right looking out: `{lane, offset, leaving}`, `offset` metres right of `position`, `leaving` true for traffic driving out of this end), `joins` (`{street, s}` when the end lies on another street's road: traffic turns into that street there; a slip road's start also has `slip`: `off` or `on`; else null) and `open` (no street there: where a road in another area can join on; end a road on the area's edge to join areas) |
 | `slip` | (a slip road) `{street, at, side, kind}` as in the design |
 | `loop` | `true` on a ring (a roundabout): it ends where it starts, so it has no `ends`; its lanes have `loop: true` (their last point is their first) |
 | `joined` | the streets ending on its road, in order along it: `{street, end, s}` (that street's `end`, `start` or `end`, joins this one `s` metres along it). On a roundabout: where each road comes in, so traffic knows where to leave the ring. A street ending on a roundabout stops at the ring's outer edge (its lanes still run to the ring's middle line) |
 | `rails` | its guardrails, each run along one side: `side` (`left`, `right` of the way it is laid), `from`, `to` (`s`), `height` (0.78 m, the rail's top over its foot), `postGap` (2 m), `s` and `points` (about every metre: `[x, y, z]` the rail's foot at the road's height, 0.45 m out past the pavement or the road's edge), `ground` (each point's lowest reach for a post: the ground, or the deck's own height on a bridge). A barrier a car hits |
-| `bridges` | its bridges (bridge pieces in a row): `id` (`<street>_<n>`), `from`, `to`, `length` (`s`, metres), `deck` (`{lowest, highest}`: its road's height; `depth` 0.6 m under it, `parapet` 0.9 m high along each side), `piers` (`{position: [x, y, z] at its foot, height, size: 0.8}`, square, under its middle on a deck under 10 m wide, else two; none on a road or pavement), `over` (each street under it: `{street, s, clearance}`, the least room in metres between that road and the deck's underside), `longestSpan` (metres between its ends and piers), `marks` |
+| `bridges` | its bridges (bridge pieces in a row): `id` (`<street>_<n>`), `from`, `to`, `length` (`s`, metres), `deck` (`{lowest, highest}`: its road's height; `depth` 0.6 m under it, `parapet` 0.9 m high along each side, `width` its widest across, to the parapets' outsides), `parapets` (its two walls, `left` and `right` of the way the street is laid: `side`, `height`, `thickness` (0.25 m, outward), `s` and `points` about every metre, `[x, y, z]` at the foot of the **inner** face: what a car on the bridge hits), `piers` (`{position: [x, y, z] at its foot, height, size: 0.8}`, square, under its middle on a deck under 10 m wide, else two; none on a road or pavement), `over` (each street under it: `{street, s, clearance}`, the least room in metres between that road and the deck's underside), `longestSpan` (metres between its ends and piers), `marks` |
 | `crossings` | the zebra crossings as `[from, to]` in `s` |
 | `marks` | what does not work well, for a game's AI to read: `{kind, from, to, note}`: `pastAreaEdge` (its road runs past the area's edge and is cut off there); `heightGap` (with `gap`: an end meets the road it joins this many metres above it, below 0 below: traffic cannot drive across); `lowClearance` (with `street`, `clearance`: under 4 m over a road under its bridge: tall bodies and roof loads may not pass); `longSpan` (with `span`: over 30 m without a pier) |
 
@@ -7185,6 +7185,57 @@ The track lies 3 cm over the land; the land under it (and up to its
 banks) is graded level at its base (smoothed along it), so it never
 pokes through. Ramps, banks and kickers lift it; a raised part stands on
 skirts down to the land. Things placed on it stand on its surface.
+
+#### Light streets in the Clean look
+
+A `.glb` written in the Clean look has its streets (road, pavement, kerbs
+and paint, at any time of day, wet or dry) with only the corners they
+need: half to nine tenths of the triangles go (Town streets 170 to 39 a
+metre, Interchange 109 to 38, Road network 259 to 90, a straight desert
+road 87 to 8; Cedar pass, all bends on a mountain, 117 to 73). At every
+corner taken out the road is within half a millimetre of where it was,
+its picture is in its place, and the baked light and the wet film
+(`_shine`) are within 2 steps of 255. Sides are at most 4 m long. Node
+names, materials and extras are the same, and every time of day's file
+still has the same meshes, corner for corner. The PS1 look keeps its
+half-metre squares: its warping pictures and corner lighting need them.
+A game that lights the road itself should light it per pixel, as the
+Clean look does: the corners are too far apart for a light worked out at
+each. Bridges and guardrails are lightened the same way, and so are
+a world's tiles, each by itself with every corner on its edges kept.
+Checked by
+`packages/room_kit/test/street_merge_test.dart`.
+
+## Solids: simple collision shapes for buildings and objects
+
+Every building piece's node (`building_<id>`) and every object's node
+(`obj_<id>`) that is in a car's or a walker's way has `solids` in its
+extras: a few upright convex blocks instead of its mesh's triangles (Town
+streets: 145 in all). They are in **that node's own space** (metres), so
+use the node's position and turn. Each one:
+
+| Key | Value |
+|-----|-------|
+| `outline` | its corners seen from above, `[[x, z], ...]` in order round it (3 to 16, always convex) |
+| `bottom`, `top` | its lowest and highest height (y) |
+| `door` | there only while that door is shut (a service bay's, `bay_1`: the door in the building's `doors`) |
+| `steps` | `true`: steps or a low walkway. A car is stopped by it; a walker goes up it, by its mesh |
+
+- A physics engine takes each as a convex shape: the outline at `bottom`
+  and again at `top`.
+- A building of several pieces (wings, a terrace) has them on each piece's
+  own node inside it. They are its walls: awnings, signs, the roof over the
+  walls and other trim are not in them. An auto shop's bays are open floor
+  behind their doors; a compound's yard is open, its gate a solid only when
+  it is shut; a broken-in wall (`breakWalls`) is still whole in them.
+- An object has at most 8, of at most 8 corners each, as it is placed (shut
+  and not broken). A tree is its trunk and its crown, a lamp its pole and
+  its arm overhead: a car passes under what is higher than it.
+- None on what stops nothing: coverings, things under 6 cm high or on the
+  ceiling, and the ramps, which are driven on (their `ramps` data and mesh).
+- Guardrails, track barriers and bridge parapets have their own lines
+  (`roads`' `rails` and `bridges`, `tracks`' barriers); the land and roads
+  are their meshes.
 
 ### Buildings (version 5)
 
