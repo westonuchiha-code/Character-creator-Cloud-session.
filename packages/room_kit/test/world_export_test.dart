@@ -278,10 +278,10 @@ void main() {
     expect(m['kind'], 'world');
     expect(m['version'], worldVersion);
     expect(m['size'], [100.0, 100.0]);
-    expect([m['tileSize'], m['columns'], m['rows']], [32, 4, 4]);
+    expect([m['tileSize'], m['columns'], m['rows']], [32, 3, 3]);
     expect(m['time'], 'day');
     expect((m['timeOfDay']! as Map)['now'], 'day');
-    expect(world.tiles, hasLength(16));
+    expect(world.tiles, hasLength(9));
     expect(
       jsonFile(world.files['Town streets.world.json']!),
       m,
@@ -312,9 +312,9 @@ void main() {
       }
       final near = t['neighbours']! as Map;
       expect(near['left'], c > 0 ? '${c - 1}_$r' : null);
-      expect(near['right'], c < 3 ? '${c + 1}_$r' : null);
+      expect(near['right'], c < 2 ? '${c + 1}_$r' : null);
       expect(near['back'], r > 0 ? '${c}_${r - 1}' : null);
-      expect(near['front'], r < 3 ? '${c}_${r + 1}' : null);
+      expect(near['front'], r < 2 ? '${c}_${r + 1}' : null);
       expect((t['times']! as Map).keys, ['dusk', 'night']);
     }
     // (The time the files themselves show has no entry.)
@@ -350,8 +350,8 @@ void main() {
         }
       }
     }
-    // (The twelve tiles round the outside, not the four in the middle.)
-    expect(banks, 12);
+    // (The eight tiles round the outside, not the one in the middle.)
+    expect(banks, 8);
   });
 
   test('each picture is in the folder once and every tile finds its own', () {

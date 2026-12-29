@@ -132,14 +132,14 @@ void main() {
     final s = await stage(t, c, cam);
     await until(t, () => s.shown != null);
     final big = s.bigArea!;
-    expect(big.grid!.count, 25);
+    expect(big.grid!.count, 16);
     await until(t, () => !s.busy);
     expect(big.nearTiles, isNotEmpty);
     expect(big.nearTiles.length, lessThanOrEqualTo(4));
     // The cursor in the middle: what is there, close to.
     c.moveCursor(400 - c.cursorX, 400 - c.cursorZ);
     await until(t, () => big.nearTiles.contains('2_2'));
-    await until(t, () => big.farTiles.length == 25);
+    await until(t, () => big.farTiles.length == 16);
     expect(big.lights, isNotEmpty);
     // A thing moved there: its tile again, the others left alone.
     final was = big.nearBuilds;

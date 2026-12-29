@@ -173,8 +173,8 @@ class WorldTiles {
   /// beside it is closer to the truth), a skirt down all round it.
   Mesh _roughLand(int i, double step, int Function(String) colours) {
     final d = design, at = grid.at(i), h = grid.tileSize / 2;
-    final x1 = math.min(h, grid.width / 2 - at.x);
-    final z1 = math.min(h, grid.depth / 2 - at.z);
+    final x1 = math.min(grid.box(i).$3, grid.width / 2) - at.x;
+    final z1 = math.min(grid.box(i).$4, grid.depth / 2) - at.z;
     final nx = math.max(1, ((x1 + h) / step).round());
     final nz = math.max(1, ((z1 + h) / step).round());
     final t = d.terrain;

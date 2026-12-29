@@ -20,13 +20,28 @@ import 'package:engine3d/engine3d.dart';
 /// The tiles of a world [width] by [depth] metres (its middle at 0, 0),
 /// each [tileSize] a side: columns along +X and rows along +Z, from 0 at
 /// the lowest X and Z. A world that is not a whole number of tiles has a
-/// narrower last column or row; its tiles' middles ([at]) are still a
-/// whole tile's.
+/// narrower last column or row, or, where that would be a sliver (less
+/// than a third of a tile), one that much wider; its tiles' middles
+/// ([at]) are still a whole tile's.
 class WorldGrid {
   WorldGrid(this.width, this.depth, this.tileSize)
     : assert(tileSize > 0),
-      columns = math.max(1, (width / tileSize - 1e-9).ceil()),
-      rows = math.max(1, (depth / tileSize - 1e-9).ceil());
+      columns = _strips(width, tileSize),
+      rows = _strips(depth, tileSize);
+
+  /// [tiles] in squares of [n] by [n] of them, the last ones what is left.
+  WorldGrid.over(WorldGrid tiles, int n)
+    : width = tiles.width,
+      depth = tiles.depth,
+      tileSize = tiles.tileSize * n,
+      columns = (tiles.columns / n).ceil(),
+      rows = (tiles.rows / n).ceil();
+
+  static int _strips(double length, double size) {
+    final whole = (length / size + 1e-9).floor();
+    final left = length - whole * size;
+    return math.max(1, whole + (left >= size / 3 - 1e-9 ? 1 : 0));
+  }
 
   final double width, depth, tileSize;
   final int columns, rows;
@@ -53,6 +68,19 @@ class WorldGrid {
     0,
     lineZ(rowOf(index)) + tileSize / 2,
   );
+
+  /// The ground tile [index] has: x0, z0, x1, z1 (a narrower last one's
+  /// as far as a whole tile's would be).
+  (double, double, double, double) box(int index) {
+    final c = columnOf(index), r = rowOf(index);
+    final x1 = lineX(c + 1), z1 = lineZ(r + 1);
+    return (
+      lineX(c),
+      lineZ(r),
+      c == columns - 1 ? math.max(x1, width / 2) : x1,
+      r == rows - 1 ? math.max(z1, depth / 2) : z1,
+    );
+  }
 
   /// The column a thing whose middle is at [x] is in (what is outside
   /// the world is in its outermost tiles).

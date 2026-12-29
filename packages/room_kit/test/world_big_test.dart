@@ -12,13 +12,13 @@ import 'world_export_test.dart' show expectEdgesMatch, expectNothingLost;
 import 'world_files.dart';
 
 void main() {
-  // (208 m a side: three tiles each way, the last 16 m wide.)
+  // (208 m a side: two tiles each way, the last with the 16 m left over.)
   final d = withTimeOfDay(worldArea(416, 416, block: 128), DayTime.day);
 
   test('a world is cut from its tiles\' own squares, as from the whole', () {
     expect(d.limits.big, isTrue);
     final world = WorldFiles(d, times: const ['night']);
-    expect([world.map['columns'], world.map['rows']], [3, 3]);
+    expect([world.map['columns'], world.map['rows']], [2, 2]);
     final whole = buildRoomModel(d, allLooks: true);
     final area = readMeshes(exportRoomModelGlb(whole));
     final (sides, _) = expectEdgesMatch(world, area);

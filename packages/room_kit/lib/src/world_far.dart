@@ -1918,5 +1918,4 @@ List<RoomPart> buildFarBlock({
 
 /// The grid of a world's far blocks: [farBlockTiles] of [grid]'s tiles a
 /// side.
-WorldGrid farBlockGrid(WorldGrid grid) =>
-    WorldGrid(grid.width, grid.depth, grid.tileSize * farBlockTiles);
+WorldGrid farBlockGrid(WorldGrid grid) => WorldGrid.over(grid, farBlockTiles);

@@ -178,9 +178,9 @@ class BigAreaView {
 
   /// How far tile [i]'s square is from ([x], [z]).
   double _from(int i, double x, double z) {
-    final g = _grid!, x0 = g.lineX(g.columnOf(i)), z0 = g.lineZ(g.rowOf(i));
-    final dx = math.max(0.0, math.max(x0 - x, x - x0 - g.tileSize));
-    final dz = math.max(0.0, math.max(z0 - z, z - z0 - g.tileSize));
+    final (x0, z0, x1, z1) = _grid!.box(i);
+    final dx = math.max(0.0, math.max(x0 - x, x - x1));
+    final dz = math.max(0.0, math.max(z0 - z, z - z1));
     return math.sqrt(dx * dx + dz * dz);
   }
 

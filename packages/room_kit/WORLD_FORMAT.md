@@ -28,6 +28,12 @@ points, normals, colours and ground pictures, and nothing has to be matched.
   along +Z, from 0 at the lowest X and Z.
 - `tileSize` is 96 by default (whole blocks of the land's 8 m chunks). Read it
   from the file; never assume it.
+- An area that is not a whole number of tiles: what is left at the right and
+  front is a narrower tile, or, less than a third of a tile, part of the tile
+  beside it, which is that much wider (200 m in 96 m tiles: 96 and 104). Such
+  a tile has `ground: [width, depth]` in the map file; its `at` is still where
+  a whole tile's middle would be. So the column at `x` is
+  `min(floor((x + size[0] / 2) / tileSize), columns - 1)`, rows the same.
 - A tile's own (0, 0, 0) is its middle at height 0: put the file at the tile's
   `at`, unturned. Heights are the world's.
 
@@ -49,6 +55,7 @@ points, normals, colours and ground pictures, and nothing has to be matched.
     "far": {"file": "tiles/2_1.far.glb", "bytes": n, "triangles": n, "pictures": [...],
             "times": {"dusk": {"file": "tiles/2_1.far.dusk.glb", "bytes": n}, ...}},
     "pictures": ["<hash>.png", ...],
+    "ground": [w, d],                      // only when it is not a whole square
     "streets": ["<id>", ...], "neighbours": {"left": "1_1", "right": "3_1", "back": "2_0", "front": "2_2"}
   }],
   "roads": [...],                      // an area's extras.roads, for the whole world, in world metres

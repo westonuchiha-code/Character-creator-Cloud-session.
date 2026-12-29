@@ -190,6 +190,7 @@ Map<String, Object?> exportRoomWorld(
       'bytes': glb.length,
       'triangles': extras['triangles'],
       'pictures': pictures.used.toList(),
+      if (_groundOf(grid, i) case final own?) 'ground': own,
       'streets': area.streetsIn(grid, i),
       'neighbours': {
         if (c > 0) 'left': grid.id(grid.index(c - 1, r)),
@@ -676,6 +677,23 @@ const worldOtherKeys = {
   'surface',
 };
 
+/// The size of tile [i]'s ground when it is not a whole square: one of
+/// the last ones, narrower or wider (null: a whole one).
+List<double>? _groundOf(WorldGrid grid, int i) {
+  final (x0, z0, x1, z1) = grid.box(i);
+  final w = math.min(x1, grid.width / 2) - x0;
+  final d = math.min(z1, grid.depth / 2) - z0;
+  return (w - grid.tileSize).abs() < 1e-6 && (d - grid.tileSize).abs() < 1e-6
+      ? null
+      : [round4(w), round4(d)];
+}
+
+/// Tile [i]'s own square of the area.
+RoomRegion _squareOf(WorldGrid grid, int i) {
+  final (x0, z0, x1, z1) = grid.box(i);
+  return RoomRegion(x0, z0, x1, z1);
+}
+
 /// An area built, and how its parts go into [grid]'s tiles.
 class _World {
   /// [only]: only that tile, from its own square of the area built
@@ -691,13 +709,7 @@ class _World {
          design,
          look: look,
          allLooks: allLooks,
-         region: only == null
-             ? null
-             : RoomRegion.round(
-                 grid.at(only).x,
-                 grid.at(only).z,
-                 grid.tileSize,
-               ),
+         region: only == null ? null : _squareOf(grid, only),
        ) {
     _sort();
   }
@@ -733,12 +745,8 @@ class _World {
   /// thing of it that sticks out.
   late final List<List<double>> _reach = [
     for (var i = 0; i < grid.count; i++)
-      [
-        grid.lineX(grid.columnOf(i)),
-        grid.lineZ(grid.rowOf(i)),
-        grid.lineX(grid.columnOf(i)) + grid.tileSize,
-        grid.lineZ(grid.rowOf(i)) + grid.tileSize,
-      ],
+      if (grid.box(i) case (final x0, final z0, final x1, final z1))
+        [x0, z0, x1, z1],
   ];
 
   /// The parts there are once, by their file.
@@ -1175,8 +1183,8 @@ class _World {
       box: [
         -h,
         -h,
-        math.min(h, grid.width / 2 - at.x),
-        math.min(h, grid.depth / 2 - at.z),
+        math.min(grid.box(i).$3, grid.width / 2) - at.x,
+        math.min(grid.box(i).$4, grid.depth / 2) - at.z,
       ],
       step: grid.tileSize / farCells,
       heightAt: (x, z) => groundHeight(design, x + at.x, z + at.z),
@@ -1355,19 +1363,13 @@ class _World {
     final d = design, t = d.terrain;
     if (t == null) return null;
     final sx = d.widthM / (t.nx - 1), sz = d.depthM / (t.nz - 1);
-    final x0 = grid.lineX(grid.columnOf(i)), z0 = grid.lineZ(grid.rowOf(i));
+    final (x0, z0, x1, z1) = grid.box(i);
     final at = grid.at(i);
     // (Every point in the tile or on its edges.)
     final i0 = ((x0 + d.widthM / 2) / sx - 1e-9).ceil().clamp(0, t.nx - 1);
-    final i1 = ((x0 + grid.tileSize + d.widthM / 2) / sx + 1e-9).floor().clamp(
-      0,
-      t.nx - 1,
-    );
+    final i1 = ((x1 + d.widthM / 2) / sx + 1e-9).floor().clamp(0, t.nx - 1);
     final j0 = ((z0 + d.depthM / 2) / sz - 1e-9).ceil().clamp(0, t.nz - 1);
-    final j1 = ((z0 + grid.tileSize + d.depthM / 2) / sz + 1e-9).floor().clamp(
-      0,
-      t.nz - 1,
-    );
+    final j1 = ((z1 + d.depthM / 2) / sz + 1e-9).floor().clamp(0, t.nz - 1);
     final skid = area.skidTerrain;
     return {
       'terrain': {
@@ -1500,7 +1502,7 @@ class _Area {
 
   /// The streets with any of their road in tile [i] of [grid], by id.
   List<String> streetsIn(WorldGrid grid, int i) {
-    final x0 = grid.lineX(grid.columnOf(i)), z0 = grid.lineZ(grid.rowOf(i));
+    final (x0, z0, x1, z1) = grid.box(i);
     final out = <String>[];
     for (final r in roads) {
       final half =
@@ -1510,9 +1512,9 @@ class _Area {
       for (final p in points.cast<List>()) {
         final x = p[0] as num, z = p[2] as num;
         if (x >= x0 - half &&
-            x <= x0 + grid.tileSize + half &&
+            x <= x1 + half &&
             z >= z0 - half &&
-            z <= z0 + grid.tileSize + half) {
+            z <= z1 + half) {
           out.add(r['id']! as String);
           break;
         }
