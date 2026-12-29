@@ -80,7 +80,8 @@ typedef Placing = ({String group, int? origin});
 /// file hides the node. [cell]: meshes are split into squares this wide
 /// (metres), each with its own box. [keepOrder]: meshes whose nodes differ
 /// in `depthBias` or `sortGroup` stay apart and keep them (a sky, a far
-/// backdrop). [maxVertices]: a joined mesh that has reached this many is
+/// backdrop). [whole]: the nodes that are never split into squares, and
+/// keep their order (an area's own sky and backdrop, all round it). [maxVertices]: a joined mesh that has reached this many is
 /// closed and another begun (so no single mesh is too big to hand to the
 /// graphics card in one frame).
 Future<PreparedModel> prepareModel(
@@ -89,6 +90,7 @@ Future<PreparedModel> prepareModel(
   required Placing? Function(int node, bool hidden) place,
   double? cell,
   bool keepOrder = false,
+  bool Function(int node)? whole,
   int? maxVertices,
 }) async {
   final model = await loadGltf(_numbered(glb, bytes));
@@ -99,6 +101,8 @@ Future<PreparedModel> prepareModel(
 
   void emit(Node n, int layer, int index, Placing to) {
     final mesh = n.mesh!;
+    final one = whole?.call(index) ?? false;
+    final ordered = keepOrder || one;
     final m = to.origin == null
         ? glb.worldMatrices[index]
         : _under(glb.worldMatrices[index], glb.worldMatrices[to.origin!]);
@@ -115,8 +119,8 @@ Future<PreparedModel> prepareModel(
           layer,
           cx,
           cz,
-          keepOrder ? n.depthBias : 0.0,
-          keepOrder ? n.sortGroup : 0,
+          ordered ? n.depthBias : 0.0,
+          ordered ? n.sortGroup : 0,
         );
         var serial = serials[key] ?? 0;
         var b =
@@ -149,7 +153,7 @@ Future<PreparedModel> prepareModel(
         return b;
       }
 
-      _join(mesh, start, count, m, cell, bucket, maxVertices);
+      _join(mesh, start, count, m, one ? null : cell, bucket, maxVertices);
     }
   }
 

@@ -90,6 +90,8 @@ class PadReader {
     if (_android) phone.start();
     // The left stick as a stick (steering), not as the d-pad.
     leftStickAsDpad = false;
+    // (The same slack as on Android: steering is fine work.)
+    stickDeadZone = AndroidPad.stickSlack;
     _open = [
       for (final s in GamepadInput.platformSources())
         if (s.open()) s,
@@ -106,6 +108,7 @@ class PadReader {
     _open = const [];
     _started = false;
     leftStickAsDpad = true;
+    stickDeadZone = defaultStickDeadZone;
   }
 
   /// What the controllers ask for now.

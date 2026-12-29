@@ -10,7 +10,6 @@
 /// than [TyreSmoke.mostCards].
 library;
 
-import 'dart:async';
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -41,34 +40,13 @@ class SmokeKit {
       books,
       {
         for (final b in books.values)
-          b.name: await _straight(await bytes(b.image)),
+          b.name: await imageFromBytes(await bytes(b.image)),
       },
       {
         for (final r in rigs)
           r: RacingRigFile.parse(await text('$r.racingrig.json')),
       },
     );
-  }
-
-  /// A picture whose colours are not dimmed by its own alpha: a decoded
-  /// one is, and the see-through surfaces it is drawn with here do that
-  /// themselves (thin white smoke would come out grey).
-  static Future<ui.Image> _straight(Uint8List png) async {
-    final decoded = await imageFromBytes(png);
-    final w = decoded.width, h = decoded.height;
-    final px = await decoded.toByteData(
-      format: ui.ImageByteFormat.rawStraightRgba,
-    );
-    releaseImage(decoded);
-    final done = Completer<ui.Image>();
-    ui.decodeImageFromPixels(
-      px!.buffer.asUint8List(),
-      w,
-      h,
-      ui.PixelFormat.rgba8888,
-      done.complete,
-    );
-    return done.future;
   }
 
   final Map<String, Flipbook> books;

@@ -169,6 +169,9 @@ class _Block {
   /// Within the block distance (loaded), and within the far-tile
   /// distance (its tiles show in its place).
   bool want = false, near = false;
+
+  /// It is what shows now, in place of all its tiles.
+  bool shown = false;
   int seen = -1;
   double toCar = 0;
 }
@@ -367,23 +370,19 @@ class WorldStreamer {
     return math.sqrt(dx * dx + dz * dz);
   }
 
-  /// The keys of the tiles round [e] that reach more than a hand's
+  /// The keys of the other tiles that reach more than a hand's
   /// width over its square.
   List<int> _leansOn(TileEntry e) {
     final half = map.tileSize / 2 - 0.1;
     List<int>? out;
-    for (var dr = -1; dr <= 1; dr++) {
-      for (var dc = -1; dc <= 1; dc++) {
-        if (dc == 0 && dr == 0) continue;
-        final n = map.tileAt(e.column + dc, e.row + dr);
-        if (n == null) continue;
-        final (x0, z0, x1, z1) = map.reachOf(n);
-        if (x0 < e.atX + half &&
-            x1 > e.atX - half &&
-            z0 < e.atZ + half &&
-            z1 > e.atZ - half) {
-          (out ??= []).add(_key(n.column, n.row));
-        }
+    for (final n in map.overCell(e.column, e.row)) {
+      if (identical(n, e)) continue;
+      final (x0, z0, x1, z1) = map.reachOf(n);
+      if (x0 < e.atX + half &&
+          x1 > e.atX - half &&
+          z0 < e.atZ + half &&
+          z1 > e.atZ - half) {
+        (out ??= []).add(_key(n.column, n.row));
       }
     }
     return out ?? const [];
@@ -503,9 +502,12 @@ class WorldStreamer {
       gone.forEach(_blocks.remove);
     }
     // (A near block's tiles all show, so the squares looked at reach a
-    // block's width past the far ring.)
+    // block's width past the far ring; and as far again as a tile may
+    // stick out over its square.)
     final reach =
-        math.max(b.farRadius, b.noFarRadius) + b.keepMargin + map.blockSpan;
+        math.max(b.farRadius, b.noFarRadius) +
+        b.keepMargin +
+        math.max(map.blockSpan, map.overhang);
     final c0 = map.columnOf(math.min(x, lx) - reach);
     final c1 = map.columnOf(math.max(x, lx) + reach);
     final r0 = map.rowOf(math.min(z, lz) - reach);
@@ -1271,14 +1273,9 @@ class WorldStreamer {
       }
     }
 
-    for (final cell in _cells.values) {
-      final full = cell.full, far = cell.far;
-      final whole = _up(cell);
-      if (full != null) tile(full, whole);
-      if (far != null) tile(far, !whole);
-    }
-    // A far block shows until every tile it stands in for is on screen
-    // itself.
+    // A far block shows until every tile it stands in for can show
+    // itself; then they all change over at once (never both: the
+    // block's land lies a little over or under theirs).
     for (final block in _blocks.values) {
       final view = block.view;
       if (view == null) continue;
@@ -1293,6 +1290,13 @@ class WorldStreamer {
         }
       }
       tile(view, !covered);
+      block.shown = view.shown && !covered;
+    }
+    for (final cell in _cells.values) {
+      final full = cell.full, far = cell.far;
+      final whole = _up(cell), mine = !(cell.block?.shown ?? false);
+      if (full != null) tile(full, mine && whole);
+      if (far != null) tile(far, mine && !whole);
     }
     for (final v in [_sky, _backdrop]) {
       if (v == null) continue;

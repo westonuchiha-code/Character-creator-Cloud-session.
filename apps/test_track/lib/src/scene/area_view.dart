@@ -10,6 +10,7 @@ import 'dart:ui' as ui;
 import 'package:engine3d/engine3d.dart';
 
 import '../exports/glb.dart';
+import '../sim/vec.dart' show Vec3;
 import '../world/area.dart';
 import 'loaded_model.dart';
 import 'prepared.dart';
@@ -24,6 +25,9 @@ class PreparedArea {
 /// How wide the squares are the ground is drawn in, metres: half of
 /// today's areas, so about half of one is behind the camera.
 const _cell = 50.0;
+
+/// The group of an area's sky: kept round the camera.
+const skyGroup = 'area_sky';
 
 /// Reads an area's file (a background job: [job] is its id and bytes).
 Future<PreparedArea> prepareArea((String id, Uint8List bytes) job) async {
@@ -42,14 +46,37 @@ Future<PreparedArea> prepareArea((String id, Uint8List bytes) job) async {
 
     under(top);
   }
+  // (The sky and the far backdrop stand all round the area: whole, not
+  // cut into the ground's squares.)
+  final sky = <int>{}, backdrop = <int>{};
+  void far(int i, Set<int>? within) {
+    final into = switch (glb.extrasOf(i)['area']) {
+      'sky' => sky,
+      'backdrop' => backdrop,
+      _ => within,
+    };
+    into?.add(i);
+    for (final c in glb.childrenOf(i)) {
+      far(c, into);
+    }
+  }
+
+  for (final r in glb.roots) {
+    far(r, null);
+  }
   final model = await prepareModel(
     glb,
     bytes,
     cell: _cell,
+    whole: (node) => sky.contains(node) || backdrop.contains(node),
     place: (node, hidden) => hidden
         ? null
         : (
-            group: apart[node] == null ? '' : glb.nameOf(apart[node]!),
+            group: sky.contains(node)
+                ? skyGroup
+                : apart[node] == null
+                ? ''
+                : glb.nameOf(apart[node]!),
             origin: null,
           ),
   );
@@ -92,8 +119,14 @@ class AreaView {
       _model.nodes.fold(0, (n, m) => n + m.mesh.mesh.triangleCount);
   int shownTriangles = 0;
 
-  /// How far there is anything to see: across the area.
-  double get reach => (area.boundsMax - area.boundsMin).length + 20;
+  /// How far there is anything to see: across everything the file
+  /// shows, its far backdrop too.
+  late final double reach = () {
+    final b = area.extras['bounds']! as Json;
+    final (x0, y0, z0) = jsonXyz(b['min'], 'bounds.min');
+    final (x1, y1, z1) = jsonXyz(b['max'], 'bounds.max');
+    return Vec3(x1 - x0, y1 - y0, z1 - z0).length + 20;
+  }();
 
   /// [scene]'s sky and fog as the export has them (its light is baked
   /// into the colours, so it needs none).
@@ -136,6 +169,13 @@ class AreaView {
     final eye = camera.position;
     shownTriangles = 0;
     for (final (:mesh, :node) in _model.nodes) {
+      if (mesh.group == skyGroup) {
+        node
+          ..position = eye.clone()
+          ..visible = true;
+        shownTriangles += mesh.mesh.triangleCount;
+        continue;
+      }
       final b = mesh.box;
       var seen = true;
       for (final p in planes) {

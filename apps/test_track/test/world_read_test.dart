@@ -369,6 +369,8 @@ void main() {
       WallKind? found;
       for (var out = 9.0; out < 20 && found == null; out += 0.25) {
         found = wallAt(a, Vec3(side * out, 0.2, 6));
+        // (A street lamp stands on the way: past it.)
+        if (found == WallKind.object) found = null;
       }
       expect(found, WallKind.ground, reason: 'the embankment, side $side');
     }
@@ -384,7 +386,8 @@ void main() {
     town.forEachWall((ax, az, bx, bz, yMin, yMax, half, kind, source) {
       if (kind == WallKind.building) solid++;
     });
-    expect(solid, greaterThan(200));
+    // (Four plain blocks, four sides each: the export's own shapes.)
+    expect(solid, 16);
     for (final b in buildings) {
       final x0 = (b['x']! as num) * 0.5 - 50, z0 = (b['z']! as num) * 0.5 - 50;
       final w = (b['width']! as num) * 0.5, d = (b['depth']! as num) * 0.5;

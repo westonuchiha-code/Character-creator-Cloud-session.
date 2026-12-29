@@ -23,12 +23,17 @@
 ///    down on it (`SurfaceInfo.steep`): no wheel stands on it, the body
 ///    slides off it.
 ///  * walls from the export's own collision lines: guardrails
-///    (`roads[].rails`) and track barriers (`tracks[].barriers`).
-///  * walls from the meshes, where the export gives no line: a bridge's
-///    concrete (parapets, piers), a track's gantry, buildings, fences
-///    and walls, and every object that does not break. The undersides
-///    of a bridge's deck and a gantry's beam are ceilings: solid from
-///    below.
+///    (`roads[].rails`), bridge parapets (`roads[].bridges[].parapets`,
+///    as many runs a side as there are) and track barriers
+///    (`tracks[].barriers`).
+///  * walls from the export's own simple shapes (`solids`, upright
+///    blocks): buildings, and every object that does not break. One
+///    without `solids` stops nothing.
+///  * walls from the meshes, where the export gives neither: a bridge's
+///    concrete (piers, the deck's faces), a track's gantry, fences and
+///    walls. The undersides of a bridge's deck and a gantry's beam are
+///    ceilings: solid from below.
+///  * ramps to jump (`extras.ramps`) are ground, by their mesh.
 ///  * things that break (cones, crates, barrels: `extras.breakables`)
 ///    are listed in [Area.breakables] and are not solid: breaking them
 ///    is a later step.
@@ -180,7 +185,8 @@ class Area {
   /// and all the rest).
   final Json extras;
 
-  /// The box round the area.
+  /// The box round the area: its ground's sides, its lowest and
+  /// highest point (a tile's: round everything in it).
   final Vec3 boundsMin, boundsMax;
 
   /// Every ground a wheel can stand on here.
@@ -569,6 +575,32 @@ class _AreaBuilder {
       (_skid['terrain'] ?? glb.extras['skidTerrain']) as Json?;
   late final Json? _terrain = glb.extras['terrain'] as Json?;
 
+  /// By bridge, the feet of the parapets whose lines are walls (in this
+  /// area's space): their concrete is not a second wall.
+  final _parapetFeet = <String, List<Vec3>>{};
+
+  /// Whether a face of [bridge]'s concrete reaching up to [top] at
+  /// ([x], [z]) is its parapet's: over the deck's road there.
+  bool _isParapet(String bridge, double x, double z, double top) {
+    final feet = _parapetFeet[bridge];
+    if (feet == null || feet.isEmpty) return false;
+    var best = double.infinity, y = 0.0;
+    for (final p in feet) {
+      final d = (p.x - x) * (p.x - x) + (p.z - z) * (p.z - z);
+      if (d < best) {
+        best = d;
+        y = p.y;
+      }
+    }
+    return top > y + 0.1;
+  }
+
+  /// The nodes of the jump ramps (EXPORTS.md, `extras.ramps`).
+  late final _ramps = {
+    for (final r in (glb.extras['ramps'] as List?) ?? const [])
+      if (r is Json) r['node'],
+  };
+
   Area build() {
     final x = glb.extras;
     // (A world's tile says `worldTile`; a whole area `room`.)
@@ -577,11 +609,31 @@ class _AreaBuilder {
     }
     final bounds = x['bounds'];
     if (bounds is! Json) throw FormatException('$id: extras.bounds missing');
-    final (minX, minY, minZ) = jsonXyz(bounds['min'], '$id: bounds.min');
-    final (maxX, maxY, maxZ) = jsonXyz(bounds['max'], '$id: bounds.max');
+    var (minX, minY, minZ) = jsonXyz(bounds['min'], '$id: bounds.min');
+    var (maxX, maxY, maxZ) = jsonXyz(bounds['max'], '$id: bounds.max');
+    // (A whole area's `bounds` take in its far backdrop too: its ground
+    // is `width` by `depth` round its middle.)
+    if ((x['width'], x['depth']) case (final num w, final num d)) {
+      (minX, maxX) = (-w / 2, w / 2);
+      (minZ, maxZ) = (-d / 2, d / 2);
+    }
 
     final roads = readRoads(x);
     final tracks = readTracks(x);
+    for (final r in [...roads, ...?worldRoads]) {
+      for (final b in r.bridges) {
+        if (b.parapets.isEmpty) continue;
+        _parapetFeet[b.id] = [
+          for (final p in b.parapets)
+            for (final q in p.points)
+              if (q.x - atX >= minX - 4 &&
+                  q.x - atX <= maxX + 4 &&
+                  q.z - atZ >= minZ - 4 &&
+                  q.z - atZ <= maxZ + 4)
+                Vec3(q.x - atX, q.y, q.z - atZ),
+        ];
+      }
+    }
     for (final r in glb.roots) {
       _visit(r, _Role.none, '');
     }
@@ -652,6 +704,18 @@ class _AreaBuilder {
           rail.height,
         );
       }
+      for (final b in r.bridges) {
+        for (final p in b.parapets) {
+          clipped(
+            p.middle,
+            [for (final q in p.middle) q.y - b.deckDepth],
+            WallKind.bridge,
+            b.id,
+            p.thickness / 2,
+            p.height,
+          );
+        }
+      }
     }
     for (final t in worldTracks ?? const <Track>[]) {
       for (final b in t.barriers) {
@@ -676,6 +740,18 @@ class _AreaBuilder {
           rail.height,
           lowest: rail.ground,
         );
+      }
+      for (final b in r.bridges) {
+        for (final p in b.parapets) {
+          _line(
+            p.middle,
+            WallKind.bridge,
+            b.id,
+            p.thickness / 2,
+            p.height,
+            lowest: [for (final q in p.middle) q.y - b.deckDepth],
+          );
+        }
       }
     }
     for (final t in tracks) {
@@ -719,7 +795,9 @@ class _AreaBuilder {
     final e = glb.extrasOf(node);
     var role = inherited;
     var source = owner;
-    if (e['object'] != null) {
+    if (e['object'] != null && _ramps.contains(name)) {
+      role = _Role.ground; // driven on, by its mesh
+    } else if (e['object'] != null) {
       // A Room Creator object: solid unless it breaks.
       final logic = e['logic'];
       final breaks = logic is Json ? logic['breaks'] : null;
@@ -777,10 +855,47 @@ class _AreaBuilder {
     } else if (name.startsWith('puddle_')) {
       role = _Role.skip;
     }
-    if (role != _Role.none && role != _Role.skip) _mesh(node, role, source);
+    if (role == _Role.object || role == _Role.building) {
+      // (Their meshes may be joined with others' in a world's tile:
+      // never asked.)
+      _solids(node, e['solids'], role, source);
+    } else if (role != _Role.none && role != _Role.skip) {
+      _mesh(node, role, source);
+    }
     if (role == _Role.skip) return;
     for (final c in glb.childrenOf(node)) {
       _visit(c, role, source);
+    }
+  }
+
+  /// The simple shapes of a building's or an object's node (EXPORTS.md,
+  /// Solids): each an outline seen from above, in the node's own space,
+  /// from its bottom to its top.
+  void _solids(int node, Object? solids, _Role role, String source) {
+    if (solids is! List || solids.isEmpty) return;
+    final src = _sourceOf(source);
+    final kind = role == _Role.building ? WallKind.building : WallKind.object;
+    final m = glb.worldMatrices[node];
+    for (final s in solids) {
+      if (s is! Json) continue;
+      final outline = s['outline'];
+      if (outline is! List) continue;
+      final bottom = (s['bottom']! as num).toDouble();
+      final top = (s['top']! as num).toDouble();
+      // (A node stands upright: turned round +Y, moved, sized.)
+      final y0 = m[5] * bottom + m[13], y1 = m[5] * top + m[13];
+      final at = [
+        for (final p in outline)
+          (
+            m[0] * ((p as List)[0] as num) + m[8] * (p[1] as num) + m[12],
+            m[2] * (p[0] as num) + m[10] * (p[1] as num) + m[14],
+          ),
+      ];
+      for (var i = 0; i < at.length; i++) {
+        final (ax, az) = at[i];
+        final (bx, bz) = at[(i + 1) % at.length];
+        _piece(ax, az, bx, bz, y0, y1, 0, kind, src);
+      }
     }
   }
 
@@ -844,12 +959,19 @@ class _AreaBuilder {
         return;
       }
       if (ny.abs() >= 0.75) return; // a top
+      if (role == _Role.bridge &&
+          _isParapet(
+            source,
+            (ax + bx + cx) / 3,
+            (az + bz + cz) / 3,
+            math.max(ay, math.max(by, cy)),
+          )) {
+        return;
+      }
       final kind = switch (role) {
         _Role.bridge => WallKind.bridge,
         _Role.gantry => WallKind.gantry,
-        _Role.building => WallKind.building,
-        _Role.fence => WallKind.fence,
-        _ => WallKind.object,
+        _ => WallKind.fence,
       };
       _steep(ax, ay, az, bx, by, bz, cx, cy, cz, kind, src);
     });

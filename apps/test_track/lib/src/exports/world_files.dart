@@ -468,10 +468,65 @@ class WorldMap {
             .reduce((a, c) => a < c ? a : c)
             .clamp(1, 1 << 20);
 
+  /// How far a tile's `box` counts beyond what it says when the squares
+  /// it reaches are worked out: a car's length, the most anything asks
+  /// round a point ([overCell]), metres.
+  static const reachMargin = 5.0;
+
+  /// The most any tile sticks out over its own square, metres, and how
+  /// many tiles over that (with [reachMargin]) can touch. (Worked out
+  /// from every tile's `box` as the world opens: a long bridge or a big
+  /// building may reach more than one tile over.)
+  late final double overhang = tiles.fold(0.0, (m, e) {
+    final (x0, z0, x1, z1) = reachOf(e);
+    final h = tileSize / 2;
+    return [
+      m,
+      e.atX - h - x0,
+      e.atZ - h - z0,
+      x1 - e.atX - h,
+      z1 - e.atZ - h,
+    ].reduce(math.max);
+  });
+  late final int tilesOver = ((overhang + reachMargin) / tileSize).ceil();
+
+  /// The tiles that reach to within [reachMargin] of each square, its
+  /// own first; squares off the map's sides count too ([tilesOver] of
+  /// them all round).
+  late final Map<int, List<TileEntry>> _over = () {
+    final out = <int, List<TileEntry>>{};
+    for (final t in tiles) {
+      (out[_overKey(t.column, t.row)] ??= []).add(t);
+    }
+    const by = reachMargin;
+    for (final t in tiles) {
+      final (x0, z0, x1, z1) = reachOf(t);
+      for (var r = rowOf(z0 - by); r <= rowOf(z1 + by); r++) {
+        for (var c = columnOf(x0 - by); c <= columnOf(x1 + by); c++) {
+          if (c == t.column && r == t.row) continue;
+          (out[_overKey(c, r)] ??= []).add(t);
+        }
+      }
+    }
+    return out;
+  }();
+  int _overKey(int c, int r) =>
+      (r + tilesOver + 1) * (columns + 2 * tilesOver + 2) + c + tilesOver + 1;
+
+  /// The tiles whose reach comes within [reachMargin] of the square at
+  /// [column], [row]: its own first, then the others, however far off
+  /// their own squares are.
+  List<TileEntry> overCell(int column, int row) =>
+      column < -tilesOver ||
+          column >= columns + tilesOver ||
+          row < -tilesOver ||
+          row >= rows + tilesOver
+      ? const []
+      : _over[_overKey(column, row)] ?? const [];
+
   final Map<int, TileEntry> _byCell;
   final Map<String, Json> _roadById;
 
-  /// The tile at [column], [row] (null: none there, or off the map).
   /// How far tile [e] reaches along X and Z, world metres: its square,
   /// and its box where things in it stick out over the square's edge (a
   /// building whose middle is in it is whole in it, with the ground
@@ -487,6 +542,7 @@ class WorldMap {
     );
   }
 
+  /// The tile at [column], [row] (null: none there, or off the map).
   TileEntry? tileAt(int column, int row) =>
       column < 0 || column >= columns || row < 0 || row >= rows
       ? null
