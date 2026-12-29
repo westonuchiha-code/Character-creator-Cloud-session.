@@ -916,7 +916,7 @@ final lowPlainHairs = <LowPart>[
       cut: 0,
     ),
   ),
-    // BLOCKS-OF-THE-REST: the other four as blocks too, beside the ones kept.
+  // BLOCKS-OF-THE-REST: the other four as blocks too, beside the ones kept.
   _cut(
     'low_hair_solid_long_fringe',
     const [
@@ -1150,7 +1150,11 @@ final lowPlainHairs = <LowPart>[
     ],
     0xFF2A2020,
     ears: true,
-    short: _close,
+    short: const [
+      0.0, 0.81, 45.0, 0.77, 60.0, 0.63, 70.0, 0.44, 80.0, 0.38, 88.0, 0.5, //
+      104.0, 0.42, 125.0, 0.16, 180.0, 0.05,
+    ],
+    fade: true,
     const LowPlain(
       label: 'Close crop, on the head',
       rootBack: 105,
