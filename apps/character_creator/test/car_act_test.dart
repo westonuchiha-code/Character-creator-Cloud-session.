@@ -6,7 +6,7 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
-import 'package:car_kit/acts.dart' show carActs;
+import 'package:car_kit/acts.dart' show ActView, carActs;
 import 'package:car_kit/car_kit.dart';
 import 'package:character_creator/src/cars/car_controller.dart';
 import 'package:character_creator/src/cars/car_render.dart';
@@ -106,6 +106,18 @@ void main() {
         expect(now[e.key]![k], closeTo(e.value[k], 1e-4), reason: e.key);
       }
     }
+    // A stunt drives round: the car stays in the picture all the way.
+    s = await stand(t, ctl, cam, 'stunt_spin_wheelstand');
+    var far = 0.0;
+    for (var i = 0; i < 50; i++) {
+      s.actor!.step(0.1);
+      final at = s.actor!.where, look = s.shownBy;
+      far = far > at.length ? far : at.length;
+      final v = ActView(look, 800, 600).at(at + Vector3(0, 0.7, 0));
+      expect(v.dx, inInclusiveRange(200, 600), reason: '${s.actor!.time}');
+      expect(v.dy, inInclusiveRange(150, 450), reason: '${s.actor!.time}');
+    }
+    expect(far, greaterThan(3));
     // A changed car goes on with the act it was playing.
     s = await stand(t, ctl, cam, 'happy');
     ctl.set(ctl.design.withPart('body', 'keiVan'));
@@ -154,7 +166,7 @@ void main() {
     ctl.set(ctl.design.withPart('headlights', 'popUp'));
     for (final act in want) {
       final s = await stand(t, ctl, cam, act);
-      for (final at in [0.6, 1.6, 2.4]) {
+      for (final at in [0.6, 1.6, 2.4, 3.4]) {
         s.actor!.step((at - s.actor!.time) % s.actor!.act!.seconds);
         await t.runAsync(() async {
           final img = await s.snapshot(const ui.Size(640, 480));

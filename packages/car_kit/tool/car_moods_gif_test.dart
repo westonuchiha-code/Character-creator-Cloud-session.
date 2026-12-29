@@ -22,7 +22,8 @@
 //
 // Run: flutter test tool/car_moods_gif_test.dart
 //        --enable-impeller --enable-flutter-gpu --dart-define=OUT=<dir>
-//      (ACTS=happy,asleep to choose; STRIPS=<dir> for the strips.)
+//      (ACTS=happy,asleep to choose; STRIPS=<dir> for the strips;
+//      BODY=<body id>: on that body instead of the act's own.)
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
@@ -43,6 +44,7 @@ part 'car_moods_glass.dart';
 const _out = String.fromEnvironment('OUT', defaultValue: '.');
 const _strips = String.fromEnvironment('STRIPS', defaultValue: '');
 const _acts = String.fromEnvironment('ACTS', defaultValue: '');
+const _onBody = String.fromEnvironment('BODY');
 const _fps = actRate;
 const _w = 480, _h = 360;
 const _floor = 0xFF7E7C8A, _line = 0xFF6E6C7A;
@@ -294,13 +296,15 @@ void main() {
     final rigs = <String, Rig>{};
     for (final act in _all) {
       if (want != null && !want.contains(act.name)) continue;
-      final rig = rigs['${act.body} ${act.parts}'] ??= Rig(
+      final body = _onBody.isEmpty ? act.body : _onBody;
+      final file = _onBody.isEmpty ? act.name : '${act.name}_$body';
+      final rig = rigs['$body ${act.parts}'] ??= Rig(
         await instantiateCar(
           buildCarModel(
             CarKit.repair(
               CarDesign(
-                name: act.body,
-                parts: {'body': act.body, ...act.parts},
+                name: body,
+                parts: {'body': body, ...act.parts},
                 colors: {'paint': act.paint},
               ),
             ),
@@ -493,10 +497,10 @@ void main() {
         samplingFactor: 1,
         dither: img.DitherKernel.none,
       );
-      File('$_out/${act.name}.gif').writeAsBytesSync(gif);
+      File('$_out/$file.gif').writeAsBytesSync(gif);
       // ignore: avoid_print
       print(
-        'wrote $_out/${act.name}.gif (${gif.length ~/ 1024} KB, $frames '
+        'wrote $_out/$file.gif (${gif.length ~/ 1024} KB, $frames '
         'frames; ${b.label}: arch room ${rig.room.toStringAsFixed(3)} m, '
         'least to spare ${rig.stance.spare.toStringAsFixed(3)} m)',
       );
@@ -529,8 +533,7 @@ void main() {
             dstY: (i ~/ cols) * sh,
           );
         }
-        File('$_strips/strip_${act.name}.png')
-            .writeAsBytesSync(img.encodePng(sheet));
+        File('$_strips/strip_$file.png').writeAsBytesSync(img.encodePng(sheet));
       }
     }
   }, timeout: const Timeout(Duration(minutes: 60)));

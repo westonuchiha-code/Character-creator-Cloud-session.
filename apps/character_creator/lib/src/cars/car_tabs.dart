@@ -701,6 +701,7 @@ final List<CarCategory> carCategories = [
     CarPage('Feelings', 'full', (c) => _acts(c, 'Feeling', 'feeling')),
     CarPage('Status effects', 'full', (c) => _acts(c, 'Status', 'status')),
     CarPage('Battle moves', 'full', (c) => _acts(c, 'Move', 'battle')),
+    CarPage('Stunts', 'full', (c) => _acts(c, 'Stunt', 'stunt')),
   ], const []),
   CarCategory(
     'weapons',
@@ -1125,8 +1126,8 @@ List<PageRow> _serviceLamps(CarCtx ctx) {
 /// The id of the category whose pages play the car's feelings.
 const carActsCategory = 'feelings';
 
-/// The feelings (or the status effects, or the battle moves) of [group], each played on the car
-/// when picked. A preview: the car's file carries them all as clips.
+/// The feelings (or the status effects, the battle moves or the stunts) of
+/// [group], each played on the car when picked. A preview: the car's file carries them all as clips.
 List<PageRow> _acts(CarCtx ctx, String label, String group) => [
   ChoiceRow(label, [
     Choice(
