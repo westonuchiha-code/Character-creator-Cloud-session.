@@ -110,6 +110,11 @@ class Shot {
     this.sun = 0xFFFFE8C8,
     this.open = false,
     this.lift = const {},
+    this.lights = const [],
+    this.lamps = 1,
+    this.fog = 0xFF2A3550,
+    this.horizon,
+    this.far,
     this.over,
   });
   final String title, sub;
@@ -120,6 +125,17 @@ class Shot {
   final int sky, ambient, sun;
   final bool open;
   final Map<String, Vector3> lift;
+
+  /// Extra lights: (x, y, z, colour, range, strength).
+  final List<(double, double, double, int, double, double)> lights;
+  final int fog;
+
+  /// How bright the room's own lamps burn (1: as built).
+  final double lamps;
+  final int? horizon;
+
+  /// An outdoor area drawn round the room, for what stands past its walls.
+  final RoomDesign? far;
   final Future<void> Function(ui.Canvas, ui.Offset? Function(Vector3))? over;
 }
 
@@ -201,7 +217,8 @@ void main() {
       for (final z in [6, 12, 18]) ('floorLamp', 11, z, 0),
     ], state: on);
 
-    // 2: 14 x 16 m, wide steps up to the head teacher.
+    // 2: 14 x 16 m: the head teacher's seat up wide steps, a gallery on
+    // columns down one side, windows down the other.
     var hall = RoomDesign(
       name: 'hall',
       width: 28,
@@ -209,55 +226,89 @@ void main() {
       height: 7,
       floor: 'palaceChecker',
       walls: 'dgRuinRose',
-      ceiling: 'beams',
-      openings: [hole('l', RoomWall.left, 14), hole('r', RoomWall.right, 14)],
+      ceiling: 'dgRuinRose',
+      vaulted: true,
+      openings: [
+        hole('l', RoomWall.left, 14),
+        for (final (i, z) in [9, 11, 19, 21, 25, 27].indexed)
+          hole(
+            'w$i',
+            RoomWall.left,
+            z,
+            kind: OpeningKind.window,
+            width: 2,
+            style: 'arch',
+          ),
+      ],
       decks: const [
         RoomDeck(
           id: 'd1',
           x: 0,
           z: 0,
           width: 28,
-          depth: 8,
-          height: 2,
+          depth: 7,
+          height: 1.4,
           solid: true,
           lip: 0,
-          stairs: [RoomStair(id: 's1', side: RoomWall.front, at: 10, width: 8)],
+          stairs: [RoomStair(id: 's1', side: RoomWall.front, at: 9, width: 10)],
         ),
+        RoomDeck(id: 'd2', x: 0, z: 8, width: 5, depth: 24, height: 3.2),
       ],
     );
     hall = put(hall, [
-      ('hlRunner', 12, 18, 0),
-      ('dgPillar', 5, 12, 0),
-      ('dgPillar', 21, 12, 0),
-      ('dgPillar', 5, 20, 0),
-      ('dgPillar', 21, 20, 0),
-      ('dwBrazier', 7, 9, 0),
-      ('dwBrazier', 19, 9, 0),
-      ('avChest', 24, 18, 3),
+      ('hlRunner', 12, 12, 0),
+      ('hlRunner', 12, 20, 0),
+      ('dwBrazier', 6, 8, 0),
+      ('dwBrazier', 20, 8, 0),
+      ('hlUrn', 9, 13, 0),
+      ('hlUrn', 18, 13, 0),
+      ('avChest', 25, 14, 3),
+      ('tsPlanter', 19, 22, 0),
     ], state: on);
-    hall = put(hall, [
-      ('hlThrone', 13, 0, 0),
-      ('avBanner', 4, 1, 0),
-      ('avBanner', 8, 1, 0),
-      ('avBanner', 18, 1, 0),
-      ('avBanner', 22, 1, 0),
-    ], level: 1);
+    hall = put(
+      hall,
+      [
+        ('hlThrone', 13, 0, 0),
+        ('tsColumn', 10, 1, 0),
+        ('tsColumn', 16, 1, 0),
+        ('avBanner', 4, 1, 0),
+        ('avBanner', 22, 1, 0),
+        ('avBanner', 8, 1, 0),
+        ('avBanner', 18, 1, 0),
+        ('dwBrazier', 1, 4, 0),
+        ('dwBrazier', 25, 4, 0),
+      ],
+      level: 1,
+      state: on,
+    );
 
-    // 3: a walled yard under the open sky, stones to hop across.
+    // 3: a cloistered yard under the open sky, stones to hop across to the
+    // door at the foot of the tower.
     var yard = RoomDesign(
       name: 'yard',
       width: 28,
-      depth: 48,
+      depth: 42,
       height: 6,
       floor: 'grass',
       walls: 'dgRuinBlocks',
-      openings: [],
+      openings: [
+        for (final wall in [RoomWall.left, RoomWall.right])
+          for (final z in [10, 15, 20, 25, 30])
+            hole(
+              '${wall.name}$z',
+              wall,
+              z,
+              kind: OpeningKind.window,
+              width: 2,
+              style: 'arch',
+            ),
+      ],
       decks: const [
         RoomDeck(
           id: 'd1',
-          x: 9,
-          z: 38,
-          width: 10,
+          x: 6,
+          z: 34,
+          width: 12,
           depth: 7,
           height: 1.2,
           solid: true,
@@ -269,79 +320,224 @@ void main() {
           x: 0,
           z: 0,
           width: 28,
-          depth: 6,
+          depth: 7,
           height: 1.8,
           solid: true,
           lip: 0,
           finish: 'dgRuinRose',
         ),
+        RoomDeck(id: 'd2', x: 0, z: 8, width: 4, depth: 26, height: 3),
+        RoomDeck(id: 'd3', x: 24, z: 8, width: 4, depth: 26, height: 3),
       ],
     );
     yard = put(yard, [
-      for (final (x, z) in [(12, 29), (17, 22), (10, 17)])
+      for (final (x, z) in [(9, 26), (15, 21), (10, 16)])
         for (final (a, b) in [(0, 0), (2, 0), (0, 2), (2, 2)])
           ('dwPushBlock', x + a, z + b, 0),
-      ('dwPlatform', 16, 14, 0),
+      ('dwPlatform', 15, 14, 0),
       ('dwPlatform', 12, 11, 0),
-      ('dwCrumbleTile', 15, 8, 0),
+      ('dwCrumbleTile', 14, 8, 0),
+      ('tsFountain', 18, 26, 0),
+      ('ntTreeCypress', 21, 9, 0),
+      ('tsPlanter', 5, 26, 1),
+      ('tsBench', 21, 18, 1),
+      ('ntFlowerMound', 7, 14, 0),
+      ('ntFlowerMound', 20, 14, 0),
+      ('ntFlowerMound', 6, 31, 0),
     ], state: on);
-    yard = put(
-      yard,
-      [('avBanner', 9, 1, 0), ('avBanner', 17, 1, 0), ('avChest', 13, 1, 0)],
-      level: 1,
-      state: on,
+    yard = put(yard, [
+      ('dwStoneDoor', 13, 0, 0),
+      ('vgArch', 11, 1, 0),
+      ('tsColumn', 8, 0, 0),
+      ('tsColumn', 18, 0, 0),
+      ('avBanner', 5, 0, 0),
+      ('avBanner', 21, 0, 0),
+      ('dwBrazier', 8, 4, 0),
+      ('dwBrazier', 18, 4, 0),
+      ('ntBushCone', 1, 1, 0),
+      ('ntBushCone', 25, 1, 0),
+    ], level: 1);
+    // What stands past the yard's walls: the school's towers and domes.
+    const yardFar = RoomDesign(
+      name: 'far',
+      width: 120,
+      depth: 120,
+      height: 3,
+      floor: 'grass',
+      walls: 'hedge',
+      outdoor: true,
+      fence: 0,
+      openings: [],
+      buildings: [
+        AreaBuilding(
+          id: 't1',
+          x: 53,
+          z: 20,
+          width: 14,
+          depth: 14,
+          form: BuildingForm.tower,
+          floors: 4,
+          storey: 4,
+          upper: UpperFloors.portholes,
+          ground: GroundFloor.plain,
+          wallColour: 0xFFF2D8B0,
+          roofColour: 0xFFE8663C,
+          accent: 0xFF2E9C94,
+          sign: false,
+        ),
+        AreaBuilding(
+          id: 't2',
+          x: 28,
+          z: 14,
+          width: 20,
+          depth: 20,
+          form: BuildingForm.cone,
+          floors: 2,
+          storey: 4,
+          upper: UpperFloors.portholes,
+          ground: GroundFloor.plain,
+          wallColour: 0xFFF0A890,
+          roofColour: 0xFF2E9C94,
+          sign: false,
+        ),
+        AreaBuilding(
+          id: 't3',
+          x: 72,
+          z: 16,
+          width: 20,
+          depth: 20,
+          form: BuildingForm.dome,
+          floors: 2,
+          storey: 4,
+          upper: UpperFloors.portholes,
+          ground: GroundFloor.plain,
+          wallColour: 0xFFB8D8E8,
+          roofColour: 0xFFF2B63C,
+          sign: false,
+        ),
+      ],
     );
 
-    // 4: a small round-topped classroom.
+    // 4: a small round-topped classroom: desks down both sides, the circle
+    // in the middle, the teacher's jars and tubes along the far wall.
     var cls = RoomDesign(
       name: 'class',
       width: 20,
       depth: 22,
       height: 4.6,
       floor: 'phBoardFloor',
-      walls: 'dgSewerGrape',
-      ceiling: 'beams',
-      openings: [],
+      walls: 'pkPaperStars',
+      ceiling: 'dgSewerBrick',
+      vaulted: true,
+      openings: [
+        for (final wall in [RoomWall.left, RoomWall.right])
+          for (final z in [3, 9, 15])
+            hole(
+              '${wall.name}$z',
+              wall,
+              z,
+              kind: OpeningKind.window,
+              width: 2,
+              style: 'arch',
+            ),
+      ],
     );
     cls = put(cls, [
-      ('shelf', 1, 0, 0),
-      ('shelf', 3, 0, 0),
-      ('shelf', 15, 0, 0),
-      ('shelf', 17, 0, 0),
-      ('avBanner', 7, 1, 0),
-      ('avBanner', 12, 1, 0),
-      ('avCrystalBall', 5, 1, 0),
-      ('desk', 1, 5, 1),
-      ('desk', 1, 9, 1),
-      ('desk', 17, 5, 3),
-      ('desk', 17, 9, 3),
+      ('skRug', 8, 8, 0),
       ('dwWarpPlate', 9, 9, 0),
+      ('bkTube', 1, 0, 0),
+      ('bkTube', 16, 0, 0),
+      ('shelf', 4, 0, 0),
+      ('inGlassCabinet', 13, 0, 0),
+      ('avBanner', 7, 0, 0),
+      ('avBanner', 11, 0, 0),
       ('dwBrazier', 9, 1, 0),
+      ('avCrystalBall', 6, 2, 0),
+      ('avCrystalBall', 13, 2, 0),
+      ('skDoorDesk', 2, 5, 1),
+      ('skDoorDesk', 2, 11, 1),
+      ('skDoorDesk', 16, 5, 3),
+      ('skDoorDesk', 16, 11, 3),
+      ('ktSchoolChair', 1, 6, 1),
+      ('ktSchoolChair', 1, 12, 1),
+      ('ktSchoolChair', 18, 7, 3),
+      ('ktSchoolChair', 18, 13, 3),
+      ('dgCrystals', 0, 16, 0),
+      ('dwCage', 4, 3, 0),
+      ('ktJarShelves', 0, 7, 1),
+      ('ktJarShelves', 19, 7, 3),
     ], state: on);
+    cls = put(cls, [('skPendant', 6, 7, 0), ('skPendant', 13, 7, 0)]);
 
-    // 5: the old cellar.
+    // 5: the old cellar: a brick vault, a ledge down each side, the gate
+    // under its arch at the far end.
     var cellar = RoomDesign(
       name: 'cellar',
       width: 20,
       depth: 30,
-      height: 4.4,
+      height: 4.6,
       floor: 'dgRuinFlags',
-      walls: 'dgRuinCourses',
-      ceiling: 'dgRuinCourses',
+      walls: 'dgSewerBrick',
+      ceiling: 'dgSewerBrick',
       vaulted: true,
       openings: [hole('out', RoomWall.back, 8, open: false)],
+      decks: const [
+        RoomDeck(
+          id: 'l',
+          x: 0,
+          z: 0,
+          width: 3,
+          depth: 30,
+          height: 1,
+          solid: true,
+          lip: 0,
+          finish: 'dgRuinCourses',
+        ),
+        RoomDeck(
+          id: 'r',
+          x: 17,
+          z: 0,
+          width: 3,
+          depth: 30,
+          height: 1,
+          solid: true,
+          lip: 0,
+          finish: 'dgRuinCourses',
+        ),
+      ],
     );
     cellar = put(cellar, [
-      ('dgPillar', 2, 4, 0),
-      ('dgPillar', 16, 4, 0),
-      ('dgPillar', 2, 14, 0),
-      ('dgPillar', 16, 14, 0),
-      ('dwBrazier', 5, 1, 0),
-      ('dwBrazier', 14, 1, 0),
       ('dwPortcullis', 8, 1, 0),
-      ('dgCrystals', 0, 9, 0),
-      ('dgRubble', 16, 9, 0),
+      ('vgArch', 7, 2, 0),
+      ('dwBrazier', 4, 3, 0),
+      ('dwBrazier', 14, 3, 0),
+      ('dgPillar', 3, 8, 0),
+      ('dgPillar', 15, 8, 0),
+      ('dgPillar', 3, 17, 0),
+      ('dgPillar', 15, 17, 0),
+      ('dgGrate', 9, 9, 0),
+      ('dgGrate', 9, 19, 0),
+      ('dgRubble', 13, 12, 0),
+      ('dgFallenBlocks', 4, 21, 0),
+      ('vgBarrel', 15, 22, 0),
+      ('dwCage', 5, 12, 0),
     ], state: on);
+    cellar = put(
+      cellar,
+      [
+        ('dgCrystals', 0, 12, 0),
+        ('dgCrystals', 18, 5, 0),
+        ('vgBarrel', 0, 3, 0),
+        ('vgBarrel', 0, 20, 0),
+        ('crate', 1, 6, 0),
+        ('vgBarrel', 18, 14, 0),
+        ('dgStalagmites', 18, 20, 0),
+        ('avLantern', 1, 16, 0),
+        ('avLantern', 18, 10, 0),
+      ],
+      level: 1,
+      state: on,
+    );
 
     Future<void> coins(
       ui.Canvas c,
@@ -355,7 +551,7 @@ void main() {
       }
     }
 
-    final busEye = v(0.35, 1.75, 6.6), yardEye = v(0.75, 3.35, 9.3);
+    final busEye = v(0.35, 1.75, 6.6), yardEye = v(-0.5, 3.45, 9.3);
     final shots = [
       Shot(
         '1  The bus',
@@ -381,7 +577,7 @@ void main() {
         v(1.9, 1.45, 3.6),
         v(-0.7, 1.45, -2),
         () async => [
-          await person(girl, 'idle', 0.3, v(1.35, 0, 1.5), away + 0.7),
+          await person(girl, 'idle', 0.3, v(1.75, 0, 1.6), away + 0.7),
           await person(teacher, 'talk', 0.4, v(-0.55, 0, 0.1), 0.75),
         ],
         over: (c, at) => talk(
@@ -389,28 +585,39 @@ void main() {
           'You are late. Good. Only boring people are on time. '
           'Your first class is across the yard. Mind the gaps.',
         ),
-        ambient: 0xFF6A6078,
-        sun: 0xFFB89A78,
+        ambient: 0xFF2C2844,
+        sun: 0xFF000000,
+        lights: [
+          (-6.3, 1.6, -2.5, 0xFF6FA8FF, 7, 1.5),
+          (-6.3, 1.6, 3.5, 0xFF6FA8FF, 7, 1.5),
+          (0, 2.6, -6.2, 0xFFFFC070, 4, 1.3),
+        ],
       ),
       Shot(
         '3  The yard',
         'The way to class: jump the stones. Some move, some fall.',
         yard,
         yardEye,
-        v(0.1, 1.55, 0),
+        v(0.35, 1.7, 0),
         () async => [
-          await person(girl, 'jumpBig', 0.5, v(0.15, 1.35, 5.7), away),
+          await person(girl, 'jumpBig', 0.5, v(-1.5, 1.35, 5.6), away),
         ],
         sky: 0xFF2C6CD8,
-        ambient: 0xFFA8A6B8,
+        horizon: 0xFFBFE4F4,
+        fog: 0xFFBFE4F4,
+        ambient: 0xFF8E90B0,
+        sun: 0xFFFFE6B8,
         open: true,
+        far: yardFar,
         lift: {'dwPlatform': v(0, 1.0, 0), 'dwCrumbleTile': v(0, 1.4, 0)},
         over: (c, at) async {
           await coins(c, at, yardEye, [
-            v(-0.9, 1.5, 3.2),
-            v(2.5, 1.6, 0),
-            v(-1.0, 1.7, -2.4),
-            v(2.0, 2.0, -4.5),
+            v(-1.5, 1.8, 3.5),
+            v(1.5, 1.8, 1),
+            v(-1, 1.8, -1.5),
+            v(1, 2.0, -3.25),
+            v(-0.5, 2.0, -4.75),
+            v(0.5, 2.3, -6.25),
           ]);
           await hud(c, 0.8, 23);
         },
@@ -440,6 +647,16 @@ void main() {
             0.3,
             1.5,
           ),
+        ],
+        ambient: 0xFF2E2850,
+        sun: 0xFF000000,
+        lamps: 0.5,
+        lights: [
+          (0, 0.9, -0.4, 0xFF7CF0FF, 5, 2),
+          (-4.6, 1.6, -3.5, 0xFF6FA8FF, 4, 1.3),
+          (4.6, 1.6, -3.5, 0xFF6FA8FF, 4, 1.3),
+          (-4.6, 1.6, 2.5, 0xFF6FA8FF, 4, 1.3),
+          (4.6, 1.6, 2.5, 0xFF6FA8FF, 4, 1.3),
         ],
         over: (c, at) async {
           const o = ui.Offset(w / 2, 330);
@@ -517,10 +734,18 @@ void main() {
             1.5,
           ),
           await beast('slime', '', 'idle', 0.2, v(0.7, 0, -0.6), 0, 1.7),
-          await beast('slime', '', 'idle', 0.6, v(-1.6, 0, -1.6), 0.3, 2.0),
+          await beast('slime', '', 'idle', 0.6, v(-1.0, 0, -2.4), 0.3, 2.0),
           await beast('slime', '', 'idle', 0.4, v(2.4, 0, -2.6), -0.3, 1.8),
         ],
-        ambient: 0xFF6E6888,
+        ambient: 0xFF2E3250,
+        sun: 0xFF000000,
+        lamps: 0.7,
+        lights: [
+          (-4.2, 1.9, -1.3, 0xFFB070FF, 4, 1.6),
+          (4.2, 1.9, -4.8, 0xFFB070FF, 4, 1.6),
+          (0, 1.2, -1.5, 0xFF70F090, 4, 0.9),
+          (0.5, 2.6, 5.5, 0xFFFFB878, 6, 0.9),
+        ],
         over: (c, at) => hud(c, 0.55, 31),
       ),
     ];
@@ -568,13 +793,36 @@ void main() {
       walk(view.root);
       final scene = Scene(
         sky: p.sky,
+        skyHorizon: p.horizon,
         ambient: p.ambient,
         sunDirection: Vector3(-0.3, -1, -0.5),
         sunColor: p.sun,
+        fogColor: p.fog,
         fogNear: 14,
         fogFar: 60,
-      )..root.add(view.root);
+      );
+      if (p.far != null) {
+        final far = await instantiateRoom(buildRoomModel(p.far!));
+        for (final n in far.root.children) {
+          if (!n.name.startsWith('building')) n.visible = false;
+        }
+        scene.root.add(far.root);
+      }
+      scene.root.add(view.root);
       view.light(scene);
+      for (final l in scene.lights) {
+        l.intensity *= p.lamps;
+      }
+      for (final (x, y, z, col, range, power) in p.lights) {
+        scene.lights.add(
+          PointLight(
+            position: Vector3(x, y, z),
+            color: col,
+            range: range,
+            intensity: power,
+          ),
+        );
+      }
       for (final n in await p.people()) {
         scene.root.add(n);
       }

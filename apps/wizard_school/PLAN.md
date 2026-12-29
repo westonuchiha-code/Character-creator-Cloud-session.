@@ -1,6 +1,7 @@
 # Wizard school (working name): the first small piece
 
 **Status, 2026-12-29: redone in full 3D from the owner's screenshots; waiting for the owner's yes. No game code before it.** Picture: `player_view.png` (what the player sees, PS1 look; drawn by `tool/route_picture/test/player_view_test.dart`). `route.png` is the first, side-on picture, kept as concept art.
+**The owner on the new picture (2026-12-29, verbatim):** "The bus looks all right and the environments aren't horrible but I think you could put a little more effort into them was that Fable or was that opus?" It was Opus; Fable then redid the hall, yard, class and cellar in the picture (the only Fable use so far). Waiting for the owner's look at it.
 **The owner on the first picture (2026-12-29, verbatim):** "Not really I mean this isn't bad I wouldn't get rid of any of this if you built any of this already these are cool concept images and I wouldn't throw them away or anything I do think that in the future we could build a game like this it reminds me of Kirby 64 the Crystal Shards the sort of like 2.5 D side scroller and I think that's cool but it's not what we're going for. I'm going to throw up some screenshots of the Harry Potter game for the PS1 which is the basic sort of gameplay and aesthetic I think we're trying to go for cuz it's so simplistic. But it's a 3D platformer like a full 3d just let me let me send the screenshots real quick"
 So: full 3D, seen from behind the girl, simple like the PS1 game. Pictures are drawn from the player's own view, never from the side. A side-on game like the first picture is an idea for later. The screenshots stay out of git.
 
@@ -43,6 +44,8 @@ Ideas for later pieces, not in this one: the chase, the flying rings, the floor 
 4. **Bus inside pieces.** No driver's place with a wheel, bus seats, grab poles or folding door for a room.
 5. **A school seen from outside**, for the arrival. Try the Building kit first (walled compound, towers); nothing to make yet.
 6. **A yard with high walls and open sky.** An outdoor area's own fence stops at 2 m; the picture uses an indoor room with its ceiling hidden, its platforms lifted by hand.
+7. **From the better rooms:** tall windows (all stop at 2.1 m) and windows that throw light; doors and windows on a deck or gallery; wall things over a deck; a trim or second finish on a room's walls; arches between gallery columns and a banister; how bright a room's lamps are; framed paintings; buildings seen over a yard's walls.
+In the picture only, set by hand: the yard's hidden ceiling, lifted platforms, buildings behind the walls and prop door; extra coloured lights in the hall, class and cellar; lamps turned down in the class and cellar.
 Not needed for this piece: robes, capes and pointed hats (none exist). Everyday streetwear fits our look.
 
 **Wanted first, in this order** (whatever the screenshots show, a full 3D course needs these): (1) pits and deep water in a room's floor; (2) a 2 x 2 m platform that glides there and back; (3) a 2 x 2 m crumbling one that comes back; (4) a long 1 x 3 m one that turns. Each with its movement data in the export.
