@@ -899,6 +899,7 @@ RoomDesign repairRoom(RoomDesign d) {
   final ids = <String>{};
   // (Outdoor ground first: what stands on it goes by its height.)
   if (out.outdoor) {
+    out = withRoadLand(out);
     out = out.copyWith(
       // (A terrain takes the place of the patches.)
       areas: out.terrain != null ? const [] : _areas(out, d.areas, ids),

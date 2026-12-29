@@ -170,51 +170,62 @@ void main() {
     expect(street(c).pieces.first.toJson().containsKey('hill'), isFalse);
   });
 
-  test('all nine cars on the steepest bank: four wheels down, clear '
-      'underneath', () {
-    final d = _area.copyWith(
-      streets: [
-        const RoomStreet(
-          id: 'r',
-          points: [(150, 10)],
-          walk: 0,
-          pieces: [
-            RoadPiece(length: 15),
-            RoadPiece(
-              kind: RoadPieceKind.curve,
-              radius: 40,
-              angle: 90,
-              bank: 12,
-            ),
-            RoadPiece(length: 15),
-          ],
-        ).withLanes(forward: 1, backward: 1, lane: 3.5),
-      ],
-    );
-    final net = streetNetOf(d);
-    expect(carBodies, hasLength(9));
-    for (final b in carBodies) {
-      for (final o in const [-1.75, 1.75]) {
-        for (var s = 3.0; s < net.length(0) - 3; s += 0.5) {
-          double y(double ds, double dO) =>
-              streetSurfaceAt(d, net, 0, s + ds, o + dO);
-          final w = b.wheelbase / 2, f = b.trackF / 2, r = b.trackR / 2;
-          // (How far one wheel hangs with the other three down: under
-          // what any of their springs give.)
-          final front = (y(w, f) - y(w, -f)) / b.trackF;
-          final back = (y(-w, r) - y(-w, -r)) / b.trackR;
-          expect(
-            ((front - back) * b.trackF).abs(),
-            lessThan(0.09),
-            reason: '${b.id} at $s',
-          );
-          // (The road never rises to its belly between the wheels.)
-          final belly = (y(w, 0) + y(-w, 0)) / 2 + b.clearance;
-          expect(belly - y(0, 0), greaterThan(0.08), reason: '${b.id} at $s');
+  for (final (name, bend) in const [
+    (
+      'the steepest bank',
+      RoadPiece(kind: RoadPieceKind.curve, radius: 40, angle: 90, bank: 12),
+    ),
+    (
+      'a banked hairpin 15 m round, climbing',
+      RoadPiece(
+        kind: RoadPieceKind.curve,
+        radius: 15,
+        angle: -180,
+        bank: 9,
+        rise: 4,
+      ),
+    ),
+  ]) {
+    test('all nine cars on $name: four wheels down, clear underneath', () {
+      final d = _area.copyWith(
+        streets: [
+          RoomStreet(
+            id: 'r',
+            points: const [(100, 10)],
+            walk: 0,
+            pieces: [
+              RoadPiece(length: 15, rise: bend.rise / 4),
+              bend,
+              RoadPiece(length: 15, rise: bend.rise / 4),
+            ],
+          ).withLanes(forward: 1, backward: 1, lane: 3.5),
+        ],
+      );
+      final net = streetNetOf(d);
+      expect(carBodies, hasLength(9));
+      for (final b in carBodies) {
+        for (final o in const [-1.75, 1.75]) {
+          for (var s = 3.0; s < net.length(0) - 3; s += 0.5) {
+            double y(double ds, double dO) =>
+                streetSurfaceAt(d, net, 0, s + ds, o + dO);
+            final w = b.wheelbase / 2, f = b.trackF / 2, r = b.trackR / 2;
+            // (How far one wheel hangs with the other three down: under
+            // what any of their springs give.)
+            final front = (y(w, f) - y(w, -f)) / b.trackF;
+            final back = (y(-w, r) - y(-w, -r)) / b.trackR;
+            expect(
+              ((front - back) * b.trackF).abs(),
+              lessThan(0.09),
+              reason: '${b.id} at $s',
+            );
+            // (The road never rises to its belly between the wheels.)
+            final belly = (y(w, 0) + y(-w, 0)) / 2 + b.clearance;
+            expect(belly - y(0, 0), greaterThan(0.08), reason: '${b.id} at $s');
+          }
         }
       }
-    }
-  });
+    });
+  }
 
   test('a piece in a tunnel, its mouths and lamps; every car body passes '
       'under its lamps; in the .glb', () {

@@ -7126,6 +7126,15 @@ off one, the two decks are one while the roads touch, joined by a strip
 of deck as they part, with no parapet or rail between; each has its own
 again once the decks are apart (`bridges` lists the slip road's stretch).
 
+**Hairpins.** Any width of road (8 to 22 m) turns 180 degrees round a 15 m
+`radius`, banked and climbing at once (`road_hairpin_test.dart`: its road in
+the exported file stays within 7 cm of the shape its data tells, all across;
+the nine car bodies keep four wheels down on it).
+
+A road that climbs, leans, tunnels or has a `hill` in an area with no
+`terrain` gets one made from the ground there, so there is always land under
+and beside it.
+
 **Mountain roads.** A piece with a `hill` lies in a hillside. Where the
 land beside it is higher it is cut back close to the road's edge; where it
 is lower it falls away as one steep slope from a metre past the edge until

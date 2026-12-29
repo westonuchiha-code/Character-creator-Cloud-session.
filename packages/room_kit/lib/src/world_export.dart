@@ -266,8 +266,9 @@ const worldOtherKeys = {
 
 /// An area built, and how its parts go into [grid]'s tiles.
 class _World {
-  _World(this.design, this.grid, this.look)
-    : model = buildRoomModel(design, look: look, allLooks: true) {
+  _World(RoomDesign d, this.grid, this.look)
+    : design = withRoadLand(d),
+      model = buildRoomModel(withRoadLand(d), look: look, allLooks: true) {
     _sort();
   }
 

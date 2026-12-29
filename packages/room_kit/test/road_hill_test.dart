@@ -107,7 +107,10 @@ void main() {
       final (:roads, :node, json: _) = await exportedRoads(d);
       final r = roads.single;
       final all = RoadFaces(node, _solid);
-      final land = RoadFaces(node, (n) => n.startsWith('terrain'));
+      final land = RoadFaces(
+        node,
+        (n) => n.startsWith('terrain') || n == 'floor',
+      );
       final net = streetNetOf(d);
       // (Every half metre along it, right across: its surface on top,
       // nothing over it.)
@@ -135,12 +138,14 @@ void main() {
         expect(f['solid'], isTrue);
         expect(names, containsAll((f['nodes'] as List).cast<String>()));
       }
+      var seen = 0;
       for (final run in hillLandOf(d)!.runs) {
         for (final p in run.points) {
           for (final part in const [0.25, 0.5, 0.75]) {
             final h = p.height * part, out = h / run.face.tan;
             final y = land.top(p.x + p.bx * out, p.z + p.bz * out);
             if (y == null) continue;
+            seen++;
             expect(
               y,
               lessThan(run.up ? p.y + h : p.y - h + 0.02),
@@ -149,6 +154,7 @@ void main() {
           }
         }
       }
+      expect(seen, greaterThan(100));
       // A rail along the drop, none against the rock.
       final rails = (r['rails'] as List).cast<Map>();
       expect(rails, isNotEmpty);

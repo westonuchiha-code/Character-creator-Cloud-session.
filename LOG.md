@@ -2,6 +2,7 @@
 
 Notes on what happened. Not the plan: work lives in MASTER_LIST.md.
 
+- 2026-12-29 (race roads, 7): banked hairpins 15 m round on a slope, 8 to 22 m wide, checked in the exported file and under all nine cars. A road that climbs in an area with no terrain floated over a flat floor (or was buried under it): the area now gets its terrain by itself, in the build, the export and the app.
 - 2026-12-29 (race roads, 6): where streets at different heights met at a sharp corner the pavement broke into steps (Rex's find): the level landing they share was only as long as a square corner's, and points added for the hill cut it shorter still. It is now as long as the two really overlap, a street's own sharp turn too. `road_corner_test.dart`: 25 to 120 degrees, on slopes, no step and no hole; the sample areas are the same byte for byte.
 - 2026-12-29 (race roads, 5): mountain roads: any road piece can lie in a hillside (`RoadPiece.hill`): cut rock, a retaining wall or steep earth above it, a rail and a solid drop below, down onto the next leg of a folded road; in the .glb and `roads[].hills` and `faces`. Curves to 600 m radius (was 250). Tunnels, viaducts and these build the same in a region of a big world.
 - 2026-12-29 (roads for racing, `race-roads`): tunnels: any street piece can run in one (`RoadPiece.tunnel`), curved, climbing, banked, any lanes; concrete or cut rock mouths, five lamp colours, the land closed over it; in the .glb and `roads[].tunnels`. The old straight tunnel pieces are as they were.

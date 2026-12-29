@@ -2451,6 +2451,10 @@ Categories: **Room, Terrain, Openings, Objects, Buildings, Surroundings, Place, 
     left goes level in between. About 4 degrees suits a fast road, 8 to 12
     a race track. On short curves the lean takes up to half the curve to
     come in: make the curve longer or the ease shorter for the full bank.
+  - **Hairpins** (pieces): a curve with **Turn** 180, **Radius** 15, a
+    **Bank** of 6 to 12 and a **Climb** folds a road back above itself.
+    An area without a terrain gets one by itself as soon as a road climbs,
+    banks or tunnels.
   - **Mountain roads** (pieces): under **Under it**, **A mountain road: cut
     into the hill, a drop below** cuts the piece into the hillside it runs
     through: rock close on the higher side, a guardrail and a steep slope

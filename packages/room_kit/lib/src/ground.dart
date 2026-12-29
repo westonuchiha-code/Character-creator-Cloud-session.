@@ -350,6 +350,37 @@ double groundUnder(RoomDesign d, Iterable<(int, int)> cells) {
   return n == 0 ? 0 : sum / n;
 }
 
+final _roadLand = Expando<RoomDesign>();
+
+/// [d] with land for its roads: a road that climbs, falls, leans, runs in
+/// a hillside or in a tunnel needs a terrain round it. An area without one
+/// gets its ground as it is made into one ([d] itself: nothing to do).
+RoomDesign withRoadLand(RoomDesign d) {
+  if (!d.outdoor ||
+      d.terrain != null ||
+      !d.streets.any(
+        (s) => s.pieces.any(
+          (p) => p.rise != 0 || p.bank != 0 || p.tunnel || p.hill != null,
+        ),
+      )) {
+    return d;
+  }
+  return _roadLand[d] ??= () {
+    final bare = d.copyWith(
+      streets: const [],
+      paths: const [],
+      buildings: const [],
+      tracks: const [],
+    );
+    final t = terrainFrom(
+      bare,
+      (x, z) => groundHeight(bare, x, z),
+      (x, z) => groundFinishHere(bare, x, z),
+    );
+    return d.copyWith(terrain: () => t, areas: const []);
+  }();
+}
+
 /// Whether [d]'s ground is anywhere but flat at 0.
 bool hasTerrain(RoomDesign d) =>
     d.terrain?.heights.any((h) => h != 0) ??

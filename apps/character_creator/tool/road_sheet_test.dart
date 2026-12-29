@@ -38,6 +38,7 @@
 //   MODE=viaduct: a long viaduct by night and day (road_viaduct.png).
 //   MODE=mountain: mountain roads (road_mountain.png): one cut into a
 //     hillside, and three legs above one another.
+//   MODE=hairpins: banked hairpins on a slope (road_hairpins.png).
 //   MODE=mountainlooks: the same in every look: rock, walls and earth,
 //     snow, rain, night, realistic (road_mountain_looks.png).
 //   MODE=all: every sheet.
@@ -1332,6 +1333,91 @@ void main() {
       row++;
     }
     await _save(rec, w, (vh + 34) * 4, 'road_mountain.png');
+  }, timeout: const Timeout(Duration(minutes: 10)));
+
+  test('hairpins sheet', skip: !on('hairpins'), () async {
+    const w = 1400.0, vh = 560.0;
+    RoomDesign pass(int f, int b, double lane, double bank) {
+      RoadPiece leg(HillSide side) =>
+          RoadPiece(length: 70, rise: 6, hill: RoadHill(side: side, high: 6));
+      RoadPiece bend(double angle) => RoadPiece(
+        kind: RoadPieceKind.curve,
+        radius: 15,
+        angle: angle,
+        bank: bank,
+        rise: 4,
+        hill: const RoadHill(),
+      );
+      return RoomDesign(
+        name: 'Hairpins',
+        width: 400,
+        depth: 400,
+        floor: 'phGrass',
+        outdoor: true,
+        streets: [
+          _road(
+            [
+              leg(HillSide.left),
+              bend(-180),
+              leg(HillSide.right),
+              bend(180),
+              leg(HillSide.left),
+            ],
+            forward: f,
+            backward: b,
+            lane: lane,
+            walk: 0,
+            centre: StreetLine.double,
+            edges: true,
+            start: (140, 130),
+          ),
+        ],
+      );
+    }
+
+    final rec = ui.PictureRecorder();
+    final c = _start(rec, w, (vh + 34) * 4);
+    var row = 0;
+    for (final (name, d) in [
+      ('Hairpins 15 m round, banked 9 degrees, 8 m wide', pass(1, 1, 4, 9)),
+      ('The same, 14 m wide, banked 12', pass(2, 2, 3.5, 12)),
+    ]) {
+      final (node, roads) = await _area(d, 'hairpins$row');
+      final s = _scene(d)..root.add(node);
+      var k = 0;
+      for (final l in roads.expand((r) => (r['lanes'] as List).cast<Map>())) {
+        for (final f in const [0.12, 0.3, 0.5, 0.68, 0.9]) {
+          s.root.add(await _leaning(roads, l, f, carBodies[k % 9].id, k));
+          k++;
+        }
+      }
+      _text(c, name, 10, row * (vh + 34) + 8, size: 17);
+      for (final (i, f) in const [0.2, 0.61].indexed) {
+        c.drawImage(
+          await _shot(
+            s,
+            _seat(roads, _laneOf(roads, 'r_f0'), f),
+            w / 2 - 4,
+            vh,
+          ),
+          ui.Offset(i * w / 2 + 2, row * (vh + 34) + 34),
+          ui.Paint(),
+        );
+      }
+      row++;
+      c.drawImage(
+        await _shot(
+          s,
+          _look(Vector3(-88, 52, -30), Vector3(-6, 8, 8), 58),
+          w,
+          vh,
+        ),
+        ui.Offset(0, row * (vh + 34) + 34),
+        ui.Paint(),
+      );
+      row++;
+    }
+    await _save(rec, w, (vh + 34) * 4, 'road_hairpins.png');
   }, timeout: const Timeout(Duration(minutes: 10)));
 
   test('mountain roads in every look', skip: !on('mountainlooks'), () async {
