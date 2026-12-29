@@ -1,0 +1,745 @@
+// What stands beside the race tracks, all of it from the Room Creator's
+// catalogue (apps/character_creator/catalogue/rooms.md): trees by how high
+// up they are, rocks, bushes, signs before the bends, chevrons round their
+// outsides, reflectors, lamps, houses and shops, a lookout, a rest stop and
+// the start and finish. Never on the way down from one leg to the next.
+library;
+
+import 'dart:math' as math;
+
+import 'package:room_kit/room_kit.dart';
+
+import 'land.dart';
+import 'race_tracks.dart';
+
+/// [d] (its road and land) with everything beside it. [ox], [oz]: the
+/// area's middle in the track's own metres.
+RoomDesign dressTrack(
+  RaceTrack t,
+  RoomDesign d,
+  Land land,
+  double ox,
+  double oz,
+) {
+  final k = _Dresser(t, d, land, ox, oz)
+    ..plunges()
+    ..gates()
+    ..signs();
+  t.race == 6 ? k.town() : k.pass();
+  return d.copyWith(
+    objects: k.objects,
+    buildings: k.buildings,
+    tracks: k.tracks,
+    wires: t.race == 6,
+  );
+}
+
+/// What a side of the road is.
+enum _Side { rock, drop, open }
+
+class _Dresser {
+  _Dresser(this.t, this.d, this.land, this.ox, this.oz)
+    : net = streetNetOf(d),
+      hills = hillLandOf(d),
+      half = t.width / 2,
+      hw = d.widthM / 2,
+      hd = d.depthM / 2 {
+    length = net.length(0);
+    for (final right in [false, true]) {
+      _faces[right] = [
+        for (final r in hills?.runs ?? const <HillRun>[])
+          if (r.right == right && r.up) (r.points.first.s, r.points.last.s),
+      ];
+    }
+  }
+
+  final RaceTrack t;
+  final RoomDesign d;
+  final Land land;
+  final double ox, oz, half, hw, hd;
+  final StreetNet net;
+  final HillLand? hills;
+  late final double length;
+  late final math.Random rnd = math.Random(t.race);
+  final _faces = <bool, List<(double, double)>>{};
+  final objects = <PlacedObject>[];
+  final buildings = <AreaBuilding>[];
+  final tracks = <RoomTrack>[];
+
+  /// What ground is taken: where, and how far round.
+  final taken = <(double, double, double)>[];
+
+  /// The land as the kit cuts and fills it.
+  double ground(double x, double z) =>
+      soilAtGrid(d, (x + hw) / RoomDesign.cell, (z + hd) / RoomDesign.cell);
+
+  /// Metres from the road's middle (up to 60).
+  double off(double x, double z) {
+    final i = (x + ox - land.x0).round(), j = (z + oz - land.z0).round();
+    if (i < 8 || j < 8 || i > land.nx - 9 || j > land.nz - 9) return -1;
+    return land.off[j * land.nx + i];
+  }
+
+  /// [o] metres past the road's edge [s] metres along it, and the way the
+  /// road runs there.
+  (double, double, double, double) beside(double s, bool right, double o) {
+    final at = net.loop(0) ? s % length : s.clamp(0.0, length);
+    final (x, z, fx, fz) = net.frameAt(0, at);
+    final a = (half + o) * (right ? 1 : -1);
+    return (x - fz * a, z + fx * a, fx, fz);
+  }
+
+  _Side side(double s, bool right) {
+    if (_faces[right]!.any((f) => s > f.$1 - 1 && s < f.$2 + 1)) {
+      return _Side.rock;
+    }
+    return (hills?.rail(0, s.clamp(0.0, length), right: right) ?? false)
+        ? _Side.drop
+        : _Side.open;
+  }
+
+  /// The quarter turn nearest facing ([dx], [dz]).
+  static int facing(double dx, double dz) =>
+      dx.abs() > dz.abs() ? (dx > 0 ? 1 : 3) : (dz > 0 ? 0 : 2);
+
+  static String? colourOf(RoomObjectType kind, String? label) => label == null
+      ? null
+      : colourwaysOf(kind).firstWhere((w) => w.label.startsWith(label)).id;
+
+  /// One [type] with its middle at ([x], [z]), in the colourway whose name
+  /// starts with [colour], if there is room: [room] metres clear round it,
+  /// [edge] past the road's edge, on land no steeper than [steep].
+  bool put(
+    String type,
+    double x,
+    double z, {
+    int? turn,
+    String? colour,
+    int look = 0,
+    double room = 1,
+    double edge = 1.6,
+    double steep = 1.1,
+  }) {
+    if (off(x, z) < half + edge) return false;
+    for (final (a, b, r) in taken) {
+      final e = (r + room) * (r + room) * 0.6;
+      if ((a - x) * (a - x) + (b - z) * (b - z) < e) return false;
+    }
+    if ((ground(x + 1, z) - ground(x - 1, z)).abs() > steep * 2 ||
+        (ground(x, z + 1) - ground(x, z - 1)).abs() > steep * 2) {
+      return false;
+    }
+    final kind = roomObjectType(type)!;
+    final q = turn ?? rnd.nextInt(4);
+    final (fw, fd) = kind.footprint(q);
+    objects.add(
+      PlacedObject(
+        id: 'o${objects.length + 1}',
+        type: type,
+        x: ((x + hw) / RoomDesign.cell - fw / 2).round(),
+        z: ((z + hd) / RoomDesign.cell - fd / 2).round(),
+        turn: q,
+        tags: kind.tags.names,
+        state: {...kind.tags.startState, if (look > 0) 'look': look},
+        colourway: colourOf(kind, colour),
+      ),
+    );
+    taken.add((x, z, room));
+    return true;
+  }
+
+  /// One [type] beside the road, facing it.
+  bool by(
+    double s,
+    bool right,
+    double o,
+    String type, {
+    String? colour,
+    double room = 1,
+    double steep = 1.1,
+    int look = 0,
+    int? turn,
+  }) {
+    final (x, z, fx, fz) = beside(s, right, o);
+    final sg = right ? 1.0 : -1.0;
+    return put(
+      type,
+      x,
+      z,
+      turn: turn ?? facing(fz * sg, -fx * sg),
+      colour: colour,
+      room: room,
+      steep: steep,
+      look: look,
+      edge: math.min(1.6, o - 0.2),
+    );
+  }
+
+  /// The ways down from a leg to the next are kept clear.
+  void plunges() {
+    void clear(double s) {
+      double low(bool right) {
+        final (x, z, _, _) = beside(s, right, 12);
+        return ground(x, z);
+      }
+
+      final right = low(true) < low(false);
+      final (x, z, fx, fz) = beside(s, right, 0);
+      final sg = right ? 1.0 : -1.0;
+      for (var far = 0.0; far < 46; far += 4) {
+        for (final on in [0.5, 1.2]) {
+          taken.add((
+            x + (-fz * sg + fx * on) * far,
+            z + (fx * sg + fz * on) * far,
+            4,
+          ));
+        }
+      }
+    }
+
+    for (final (s, _) in t.plunges) {
+      clear(s);
+    }
+    for (final (a, b) in t.line.gaps) {
+      for (var s = a; s <= b; s += 6) {
+        clear(s);
+      }
+    }
+  }
+
+  /// The start line under its gantry and, on an open road, the finish: the
+  /// Track kit's, each on 4 m of its own laid on the road.
+  void gates() {
+    for (final (id, s, banner) in [
+      (
+        'start',
+        t.start,
+        t.race == 6 ? TrackBanner.sunburst : TrackBanner.zigzag,
+      ),
+      if (!t.line.closed) ('finish', t.finish, TrackBanner.chequer),
+    ]) {
+      final (x, z, fx, fz) = net.frameAt(0, s);
+      tracks.add(
+        RoomTrack(
+          id: id,
+          x: ((x + hw) / RoomDesign.cell - 0.5).round(),
+          z: ((z + hd) / RoomDesign.cell - 0.5).round(),
+          heading: (math.atan2(fx, fz) * 180 / math.pi).round() % 360,
+          width: t.width,
+          surface: 'phAsphaltGrey',
+          kerbs: TrackKerbs.none,
+          lines: false,
+          left: TrackSide.none,
+          right: TrackSide.none,
+          chevrons: false,
+          banner: banner,
+          laps: t.line.closed ? 3 : 1,
+          grid: 0,
+          pieces: const [TrackPiece(length: 4)],
+        ),
+      );
+      for (final right in [true, false]) {
+        final (gx, gz, _, _) = beside(s, right, 1.5);
+        taken.add((gx, gz, 3));
+        // (Banners either side of the line.)
+        for (final back in [6.0, 12.0]) {
+          by(
+            s - back,
+            right,
+            2.4,
+            'avBanner',
+            colour: const ['Plum and pink', 'Yellow and teal'][back ~/ 7 % 2],
+            steep: 3,
+          );
+        }
+      }
+    }
+  }
+
+  /// Every bend: a sign before the tight ones, chevron boards round their
+  /// outsides, reflectors on the rest.
+  void signs() {
+    final warn = roadSignSets.firstWhere((s) => s.object == 'rsJpWarning');
+    int look(String id) => warn.signs.indexWhere((s) => s.id == id);
+    void sign(double s, String id, {bool? right}) {
+      for (final r in [right ?? true, !(right ?? true)]) {
+        if (side(s, r) == _Side.rock) continue;
+        for (final back in [0.0, 5.0, 10.0]) {
+          final (_, _, fx, fz) = beside(s - back, r, 2);
+          if (by(
+            s - back,
+            r,
+            1.7,
+            'rsJpWarning',
+            look: look(id),
+            turn: facing(-fx, -fz),
+            steep: 3,
+          )) {
+            return;
+          }
+        }
+      }
+    }
+
+    for (final (s, id) in t.warnings) {
+      sign(s, id);
+    }
+    final red = t.race == 6 ? 'Hot pink' : 'Red';
+    for (final c in t.line.corners) {
+      var turned = 0.0, tight = 1e9, from = -1.0, to = 0.0;
+      for (final p in t.line.pieces) {
+        if (p.s < c.from - 0.5 || p.end > c.to + 0.5 || p.radius == 0) {
+          continue;
+        }
+        turned += p.angle;
+        if (p.radius < tight) tight = p.radius;
+        if (from < 0) from = p.s;
+        to = p.end;
+      }
+      if (turned.abs() < 30) continue;
+      final outside = turned < 0;
+      if (tight <= 38 && turned.abs() > 60) {
+        // (Facing the cars that come in: back along the road.)
+        for (var s = from + 6; s < to - 4; s += 7) {
+          final (x, z, _, _) = beside(s, outside, 1.7);
+          final (px, pz, _, _) = net.frameAt(0, math.max(0, s - 17));
+          by(
+            s,
+            outside,
+            1.7,
+            outside ? 'tkChevronL' : 'tkChevronR',
+            colour: red,
+            turn: facing(px - x, pz - z),
+            room: 0.8,
+            steep: 3,
+          );
+        }
+      }
+      for (var s = from; s < to; s += 14) {
+        if (side(s, outside) == _Side.rock) continue;
+        by(
+          s + 3,
+          outside,
+          1.1,
+          'tkMarkerPost',
+          colour: t.race == 6 ? 'Orange' : null,
+          room: 0.4,
+          steep: 4,
+        );
+      }
+    }
+    for (var s = 20.0; s < length; s += 32) {
+      for (final right in [true, false]) {
+        if (side(s, right) == _Side.rock) continue;
+        by(s, right, 1.1, 'tkMarkerPost', room: 0.4, steep: 4);
+      }
+    }
+  }
+
+  // ------------------------------------------------------------ plants
+
+  /// What grows at ([x], [z]): (type, colourway, room), the same over a
+  /// patch, so a stand of trees is one colour. [tall]: only trees that
+  /// close a view.
+  (String, String?, double) tree(double x, double z, {bool tall = false}) {
+    final (lo, hi) = t.zone;
+    final up =
+        ((ground(x, z) - lo) / (hi - lo)).clamp(0.0, 1.0) +
+        landNoise(x / 40, z / 40, 31) * 0.14;
+    final patch = landNoise(x / 23, z / 23, 47);
+    final one = rnd.nextDouble();
+    if (t.race == 13) {
+      // Down the mountain: blue and frosted needles, then gold and red
+      // leaves, then blossom.
+      if (up > 0.68) {
+        if (tall && one < 0.4) return ('ntfCedar', 'Blue cedar', 2.6);
+        return patch > 0
+            ? ('ntTreePine', one < 0.7 ? 'Frosted mint' : 'Blue spruce', 2.2)
+            : ('ntfCedar', one < 0.4 ? 'Frosted mint' : null, 2.6);
+      }
+      if (up > 0.34) {
+        if (tall && one < 0.3) return ('ntfCedarStand', null, 3.6);
+        if (patch > 0.18) return ('ntfTreeThin', 'Ember fall', 2.2);
+        if (patch > -0.1) return ('ntTreeTall', 'Ember fall', 2.6);
+        if (patch > -0.3) return ('ntfTreeThin', 'Ginkgo gold', 2.2);
+        return ('ntfCedar', one < 0.3 ? 'Gold cedar' : null, 2.6);
+      }
+      if (tall && one < 0.3) return ('ntfCedar', null, 2.8);
+      if (patch > 0.12) return ('ntTreeRound', 'Blossom', 2.6);
+      if (patch > -0.12) return ('ntTreeTall', null, 2.6);
+      return ('ntfTreeThin', one < 0.5 ? 'Blossom' : null, 2.2);
+    }
+    if (tall && one < 0.3) return ('ntfCedar', null, 2.8);
+    if (patch > 0.25) return ('ntTreeRound', 'Jacaranda', 2.6);
+    if (patch > 0.05) return ('ntfTreeThin', 'Ginkgo gold', 2.2);
+    if (patch > -0.15) return ('ntTreeTall', null, 2.6);
+    if (patch > -0.35) return ('ntTreeCypress', null, 1.8);
+    return ('ntTreeSpread', one < 0.5 ? 'Ginkgo gold' : null, 2.6);
+  }
+
+  void grove(
+    double s,
+    bool right,
+    double near,
+    double far,
+    int tries, {
+    bool tall = false,
+  }) {
+    for (var k = 0; k < tries; k++) {
+      final at = s + rnd.nextDouble() * 16 - 8;
+      final (x, z, _, _) = beside(
+        at,
+        right,
+        near + rnd.nextDouble() * (far - near),
+      );
+      final (type, colour, room) = tree(x, z, tall: tall);
+      put(type, x, z, colour: colour, room: room, edge: near - 0.5);
+    }
+  }
+
+  /// Trees that close the views: inside the bends, past their far side,
+  /// and up the bank where the land climbs from the road.
+  void trees({required int inside, required int bank, required int open}) {
+    for (final p in t.line.pieces) {
+      if (p.radius == 0 || p.radius > 110) continue;
+      for (var s = p.s; s < p.end; s += 14) {
+        grove(s, p.angle > 0, 6, 18, inside, tall: true);
+        grove(s, p.angle < 0, 8, 22, inside ~/ 2, tall: true);
+      }
+    }
+    for (var s = 5.0; s < length; s += 12) {
+      for (final right in [true, false]) {
+        if (side(s, right) == _Side.rock) {
+          grove(s, right, 5.5, 24, bank);
+        } else {
+          grove(s, right, 9, 30, bank ~/ 2);
+        }
+      }
+    }
+    final many = objects.length + open;
+    for (var k = 0; k < 6000 && objects.length < many; k++) {
+      final x = (rnd.nextDouble() - 0.5) * d.widthM;
+      final z = (rnd.nextDouble() - 0.5) * d.depthM;
+      if (landNoise(x / 34, z / 34, 21) < 0) continue;
+      final (type, colour, room) = tree(x, z);
+      put(type, x, z, colour: colour, room: room + 0.6, edge: 12);
+    }
+  }
+
+  /// Bushes, flowers and rocks near the road, [each] metres apart.
+  void low(double each, List<(String, String?, double)> kinds) {
+    for (var s = 8.0; s < length; s += each * (0.6 + rnd.nextDouble() * 0.8)) {
+      final right = rnd.nextBool();
+      final (type, colour, room) = kinds[rnd.nextInt(kinds.length)];
+      final rock = side(s, right) == _Side.rock;
+      by(
+        s,
+        right,
+        (rock ? 4.6 : 2.4) + rnd.nextDouble() * 5,
+        type,
+        colour: colour,
+        room: room,
+        steep: 1.4,
+        turn: rnd.nextInt(4),
+      );
+    }
+  }
+
+  void lamp(double s, bool right, String type, String? colour) {
+    for (final r in [right, !right]) {
+      if (side(s, r) == _Side.rock) continue;
+      if (by(s, r, 1.8, type, colour: colour, room: 0.8, steep: 3)) return;
+    }
+  }
+
+  // ---------------------------------------------------- the mountain pass
+
+  void pass() {
+    for (final c in t.line.corners) {
+      if (!const {
+        'Lookout hairpin',
+        'East hairpin',
+        'The nose',
+        'West hairpin',
+        'First bowl',
+        'Second bowl',
+      }.contains(c.name)) {
+        continue;
+      }
+      final mid = (c.from + c.to) / 2;
+      final out = t.line.pieces.firstWhere((p) => p.end > mid).angle < 0;
+      lamp(mid - 24, out, 'sfLampTall', 'Cherry');
+      lamp(mid + 6, out, 'sfLampTall', 'Cherry');
+    }
+    lamp(t.start + 10, false, 'sfLampTall', 'Grape');
+    lamp(t.finish - 14, true, 'sfLampTall', 'Grape');
+    // The lookout: a pad outside the first hairpin, a bench and a map
+    // facing the valley, a shrine under its tree.
+    final [lookout, rest] = t.pads;
+    {
+      final x = lookout.x - ox, z = lookout.z - oz;
+      put('rsNaBoard', x + 3, z + 13, look: _na('scenic'), turn: 1, room: 1.5);
+      put('hlMapBoard', x - 5, z - 3, turn: 1, colour: 'Sunset sea');
+      put('sfBench', x - 5, z + 1, turn: 3, colour: 'Red slats', room: 1.2);
+      put('sfBench', x - 5, z + 5, turn: 3, colour: 'Yellow', room: 1.2);
+      put('frShrine', x - 3, z - 10, turn: 1, colour: 'Teal', room: 2);
+      put('ntTreeRound', x - 6, z - 13, colour: 'Blossom', room: 1.5);
+      put('grVending', x + 1, z - 13, turn: 0, room: 0.8);
+      put('sfLampPost', x - 2, z - 6, colour: 'Hot pink', room: 0.6);
+      put('sfLampPost', x - 5, z + 8, colour: 'Hot pink', room: 0.6);
+      for (var k = -10.0; k <= 10; k += 2) {
+        put(
+          'frRopeFence',
+          x - 7.5,
+          z + k,
+          turn: 1,
+          colour: 'Red posts',
+          room: 0.7,
+          steep: 3,
+        );
+      }
+    }
+    // The great cedar on the nose, over the blind bend.
+    final nose = t.line.corners.firstWhere((c) => c.name == 'The nose');
+    for (final o in [13.0, 16.0, 19.0]) {
+      final (x, z, _, _) = beside((nose.from + nose.to) / 2, true, o);
+      if (put('ntfCedarGiant', x, z, colour: 'Plum dusk', room: 3, steep: 2)) {
+        break;
+      }
+    }
+    // The rest stop beside the finish: a log cabin, drinks, a bus.
+    {
+      final x = rest.x - ox, z = rest.z - oz;
+      _building(BuildingType.cabin, x - 6, z + 5, BuildingFacing.back, null);
+      put('grVending', x + 3, z + 7, turn: 2, room: 0.6);
+      put('grVending', x + 4.2, z + 7, turn: 2, room: 0.5);
+      put('sfBench', x + 7, z + 6.5, turn: 2, colour: 'White slats', room: 1);
+      put('sfBinSlat', x + 9, z + 6.5, turn: 2, colour: 'Purple', room: 0.4);
+      put('tsPlanter', x + 11, z + 6, turn: 2, colour: 'Teal stone', room: 1);
+      put('ntTreeRound', x + 13, z + 7, colour: 'Blossom', room: 1.6);
+      put('sfLampPost', x + 1, z + 7, colour: 'Navy', room: 0.5);
+      put('sfLampPost', x + 12, z + 2, colour: 'Navy', room: 0.5);
+      put('vgSignpost', x + 14, z - 2, colour: 'Sea green', room: 1);
+    }
+    trees(inside: 6, bank: 6, open: 150);
+    low(9, const [
+      ('ntRockBoulder', 'Rose quartz', 1.0),
+      ('ntRockPile', 'Rose quartz', 1.2),
+      ('ntRockTall', 'Sandstone', 1.0),
+      ('ntRockMossy', null, 1.2),
+      ('ntBushRound', 'Ember fall', 1.2),
+      ('ntBushRound', 'Azalea', 1.2),
+      ('ntBushCone', 'Gold larch', 1.0),
+      ('ntGrassTall', 'Pink plume', 0.8),
+      ('ntGrassTall', 'Rust', 0.8),
+      ('ntFern', null, 1.0),
+    ]);
+  }
+
+  static int _na(String id) => roadSignSets
+      .firstWhere((s) => s.object == 'rsNaBoard')
+      .signs
+      .indexWhere((s) => s.id == id);
+
+  // ---------------------------------------------------------- the town
+
+  bool _building(
+    BuildingType type,
+    double x,
+    double z,
+    BuildingFacing facing,
+    BuildingColourway? colours, {
+    BuildingStyle? style,
+    int? floors,
+    double level = 3.4,
+  }) {
+    var b = type.make('b${buildings.length + 1}', 0, 0);
+    if (floors != null) b = b.copyWith(floors: floors);
+    if (style != null) b = style.on(b);
+    if (colours != null) b = colours.on(b);
+    b = b.copyWith(facing: facing);
+    final (cw, cd) = b.cells;
+    final gx = ((x + hw) / RoomDesign.cell - cw / 2).round();
+    final gz = ((z + hd) / RoomDesign.cell - cd / 2).round();
+    b = b.copyWith(x: gx, z: gz);
+    final ex = cw * RoomDesign.cell / 2, ez = cd * RoomDesign.cell / 2;
+    var lo = 1e9, hi = -1e9;
+    for (var a = -1.0; a <= 1; a += 0.5) {
+      for (var c = -1.0; c <= 1; c += 0.5) {
+        final px = x + a * (ex + 1.5), pz = z + c * (ez + 1.5);
+        final o = off(px, pz);
+        if (o < half + 3.2) return false;
+        final h = ground(px, pz);
+        lo = math.min(lo, h);
+        hi = math.max(hi, h);
+      }
+    }
+    if (hi - lo > level) return false;
+    final r = math.max(ex, ez);
+    if (taken.any(
+      (k) =>
+          (k.$1 - x).abs() < ex + k.$3 * 0.8 + 0.6 &&
+          (k.$2 - z).abs() < ez + k.$3 * 0.8 + 0.6,
+    )) {
+      return false;
+    }
+    // (Its ground, in squares, so what stands near it can.)
+    for (var a = -ex + 1; a < ex; a += 2) {
+      for (var c = -ez + 1; c < ez; c += 2) {
+        taken.add((x + a, z + c, 1.6));
+      }
+    }
+    final yaw = facing.yaw;
+    final front =
+        facing == BuildingFacing.front || facing == BuildingFacing.back
+        ? ez
+        : ex;
+    // (Its doorway kept clear.)
+    for (final far in [1.0, 2.5]) {
+      taken.add((
+        x + math.sin(yaw) * (front + far),
+        z + math.cos(yaw) * (front + far),
+        1.2,
+      ));
+    }
+    buildings.add(b);
+    assert(r > 0);
+    return true;
+  }
+
+  void town() {
+    // The lamps first: they keep their places by the road.
+    for (var s = 24.0, k = 0; s < length; s += 46, k++) {
+      final top = s > 700 && s < 1040;
+      lamp(
+        s,
+        k.isEven,
+        top ? 'sfLampPost' : 'sfLampTall',
+        top ? 'Hot pink' : const ['Grape', 'Cherry'][k % 2],
+      );
+    }
+    for (var s = 60.0; s < 330; s += 27) {
+      by(s, false, 2.6, 'sfUtilityPole', colour: 'Painted blue', steep: 3);
+    }
+    const fronts = [
+      BuildingType.mainStreet,
+      BuildingType.shop,
+      BuildingType.capsule,
+      BuildingType.towerWing,
+      BuildingType.shop,
+      BuildingType.nightBlock,
+      BuildingType.autoShop,
+      BuildingType.mainStreet,
+      BuildingType.domeHouse,
+    ];
+    const homes = [
+      BuildingType.house,
+      BuildingType.domeHouse,
+      BuildingType.house,
+      BuildingType.shop,
+      BuildingType.inn,
+      BuildingType.adobe,
+      BuildingType.house,
+      BuildingType.towerWing,
+      BuildingType.cabin,
+    ];
+    const crown = [
+      BuildingType.domeComplex,
+      BuildingType.capsule,
+      BuildingType.domeHouse,
+      BuildingType.towerWing,
+      BuildingType.house,
+    ];
+    final ways = buildingColourways.where((w) => w.id != 'plain').toList();
+    var n = 0, c = 0;
+    for (var s = 14.0; s < length; s += 9) {
+      final kinds = s < 90 || s > 1470
+          ? fronts
+          : s > 700 && s < 1100
+          ? crown
+          : homes;
+      for (final right in [false, true]) {
+        final type = kinds[n % kinds.length];
+        final b = type.make('', 0, 0);
+        final depth = b.depth * RoomDesign.cell;
+        for (final o in [4.6, 7.0]) {
+          final (x, z, fx, fz) = beside(s, right, o + depth / 2);
+          final sg = right ? 1.0 : -1.0;
+          final way = [
+            BuildingFacing.front,
+            BuildingFacing.right,
+            BuildingFacing.back,
+            BuildingFacing.left,
+          ][facing(fz * sg, -fx * sg)];
+          final colours = ways[c * 3 % ways.length];
+          if (!_building(
+            type,
+            x,
+            z,
+            way,
+            colours,
+            floors: type == BuildingType.house
+                ? 1 + c % 3
+                : type == BuildingType.nightBlock
+                ? 4
+                : null,
+          )) {
+            continue;
+          }
+          n++;
+          c++;
+          _beforeShop(buildings.last, x, z, way, c);
+          break;
+        }
+      }
+    }
+    by(24, false, 2.6, 'sfBusStop', colour: 'Lime', room: 2);
+    by(1500, true, 2.6, 'sfBusStop', colour: 'Pink', room: 2, steep: 2);
+    trees(inside: 4, bank: 3, open: 70);
+    low(11, const [
+      ('ntBushRound', 'Azalea', 1.2),
+      ('ntBushWide', 'Hydrangea', 1.3),
+      ('ntHedge', 'Gold tip', 0.8),
+      ('ntFlowerMound', 'Sunny', 0.8),
+      ('ntFlowerSpikes', 'Coral', 0.6),
+      ('ntBushCone', 'Frosted mint', 0.9),
+      ('sfBinSlat', 'Orange', 0.6),
+    ]);
+  }
+
+  /// A drinks machine, a post box, a bench or a planter by a shop's front.
+  void _beforeShop(
+    AreaBuilding b,
+    double x,
+    double z,
+    BuildingFacing way,
+    int k,
+  ) {
+    final yaw = way.yaw;
+    final wide = b.width * RoomDesign.cell / 2 - 1.2;
+    final deep = b.depth * RoomDesign.cell / 2 + 0.9;
+    void at(double along, String type, String? colour) {
+      put(
+        type,
+        x + math.cos(yaw) * along + math.sin(yaw) * deep,
+        z - math.sin(yaw) * along + math.cos(yaw) * deep,
+        turn: const {
+          BuildingFacing.front: 0,
+          BuildingFacing.right: 1,
+          BuildingFacing.back: 2,
+          BuildingFacing.left: 3,
+        }[way],
+        colour: colour,
+        room: 0.2,
+        steep: 2,
+      );
+    }
+
+    if (b.ground == GroundFloor.shop) {
+      at(wide, 'grVending', null);
+      if (k.isEven) at(-wide, 'sfPostBox', 'Yellow');
+    } else if (k % 3 == 0) {
+      at(wide, 'tsPlanter', const ['Coral', 'Teal', 'Butter'][k ~/ 3 % 3]);
+    }
+  }
+}
