@@ -702,7 +702,8 @@ character: they only change how it is shown.*
   map held in both hands (loop), type standing at a console (loop), look
   through binoculars (loop), carry a box (stand with it, walk with it,
   put it down, pick it up), pet an animal at knee height, throw with a
-  pull first.
+  pull first, pull the pin and throw a grenade, put a mine down and arm
+  it (the things themselves: Items, Grenades & mines).
   *Standing about* (all loops, for people waiting in a street): stand
   easy with the weight going from one leg to the other, arms crossed,
   hands on the hips, hands behind the back, check a wristwatch, tap a

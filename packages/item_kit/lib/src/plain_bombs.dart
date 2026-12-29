@@ -523,8 +523,8 @@ void _step(PlainBuild b) {
 /// end of its top and a sight between them.
 void _wire(PlainBuild b) {
   final c = b.c;
-  const lo = 0.06, hi = 0.17, half = 0.1, deep = 0.034;
-  double bow(double x) => 0.026 * (1 - (x / half) * (x / half));
+  const lo = 0.07, hi = 0.205, half = 0.146, deep = 0.044;
+  double bow(double x) => 0.036 * (1 - (x / half) * (x / half));
   const steps = 8;
   final front = [for (var i = 0; i <= steps; i++) -half + 2 * half * i / steps];
   // (Seen from above; b runs to -Z.)
@@ -564,7 +564,7 @@ void _wire(PlainBuild b) {
   final steel = b.mat('metal', _steel, w: 8, h: 24, edge: 'none');
   final foot = b.mat('rubber', _ink, w: 8, h: 8, edge: 'none');
   for (final s in const [-1.0, 1.0]) {
-    final x = s * 0.07, z = bow(0.07);
+    final x = s * 0.1, z = bow(0.1);
     pbox(
       b.s,
       v3(x - 0.008, lo - 0.008, z - 0.008),
@@ -593,7 +593,7 @@ void _wire(PlainBuild b) {
   }
   final peg = _piece(b, 'pin');
   for (final (name, s) in const [('wireLeft', -1.0), ('wireRight', 1.0)]) {
-    final o = v3(s * 0.068, 0, bow(0.068));
+    final o = v3(s * 0.1, 0, bow(0.1));
     turned(
       peg,
       o,
@@ -627,8 +627,12 @@ void _wire(PlainBuild b) {
 /// A low drum with three claws, its lamp in the middle of its top; its
 /// underside goes against a floor or a wall.
 void _beam(PlainBuild b) {
+  // (As wide as the hands hold a mine.)
+  const k = 1.4;
+  Vector3 big(Vector3 p) => p * k;
   final c = b.c;
   final dark = b.mat('metal', shade(c[0], 0.6), w: 24, h: 24, edge: 'none');
+  b.s.transform = big;
   turned(
     b.s,
     Vector3.zero(),
@@ -654,10 +658,12 @@ void _beam(PlainBuild b) {
     cap0: dark,
     cap1: dark,
   );
+  b.s.transform = null;
   final claw = b.mat('metal', c[1], w: 16, h: 16);
   for (var i = 0; i < 3; i++) {
     final a = i * 2 * math.pi / 3;
-    placed(b.s, xf(ry: a), () {
+    final turn = xf(ry: a);
+    placed(b.s, (p) => big(turn(p)), () {
       extrude(
         b.s,
         const [(0.0705, 0.003), (0.1, 0), (0.1, 0.006), (0.0705, 0.017)],
@@ -670,6 +676,7 @@ void _beam(PlainBuild b) {
     });
   }
   final lamp = _piece(b, 'glow');
+  lamp.transform = big;
   turned(
     lamp,
     Vector3.zero(),
@@ -678,10 +685,11 @@ void _beam(PlainBuild b) {
     end0: false,
     cap1: b.mat('flat', mix(c[2], 0xFFFFFFFF, 0.7), w: 8, h: 8, edge: 'none'),
   );
-  b.hold = v3(0, 0.02, 0);
-  b.holdRadius = 0.07;
-  b.points['beam'] = v3(0, 0.0505, 0);
-  b.points['light'] = v3(0, 0.043, 0);
+  lamp.transform = null;
+  b.hold = v3(0, 0.02 * k, 0);
+  b.holdRadius = 0.07 * k;
+  b.points['beam'] = v3(0, 0.0505 * k, 0);
+  b.points['light'] = v3(0, 0.043 * k, 0);
   b.game['glowColour'] = _hex(c[2]);
   b.game['sticksTo'] = 'walls';
 }
