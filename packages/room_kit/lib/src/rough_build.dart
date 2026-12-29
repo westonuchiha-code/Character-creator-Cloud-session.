@@ -202,7 +202,28 @@ Vector3 _roughOffset(RoomDesign d, double x, double y, double z) {
   // the ceiling's edge meet there, so nothing sticks out as a flat
   // shelf over the room.)
   final top = ((d.height - y) / 0.5).clamp(0.0, 1.0);
-  return Vector3(nx / l * a + tx * along, 0, nz / l * a + tz * along) * top;
+  return Vector3(nx / l * a + tx * along, 0, nz / l * a + tz * along) *
+      (top * _pitFade(d, x, y, z));
+}
+
+/// How much of a rough wall's bulge is left at ([x], [y], [z]) by the
+/// pits: none at the foot over a pit against the wall (nothing to hide
+/// the bulge's underside there), all of it 0.8 m up or 0.6 m off.
+double _pitFade(RoomDesign d, double x, double y, double z) {
+  if (d.pits.isEmpty || y >= 0.8) return 1;
+  const c = RoomDesign.cell;
+  double ease(double t) => t * t * (3 - 2 * t);
+  final up = ease((y / 0.8).clamp(0.0, 1.0));
+  var fade = 1.0;
+  for (final p in d.pits) {
+    final x0 = p.x * c - d.widthM / 2, z0 = p.z * c - d.depthM / 2;
+    final x1 = x0 + p.width * c, z1 = z0 + p.depth * c;
+    final dx = x < x0 ? x0 - x : (x > x1 ? x - x1 : 0.0);
+    final dz = z < z0 ? z0 - z : (z > z1 ? z - z1 : 0.0);
+    final off = ease((math.sqrt(dx * dx + dz * dz) / 0.6).clamp(0.0, 1.0));
+    fade = math.min(fade, off + (1 - off) * up);
+  }
+  return fade;
 }
 
 /// [m] (a run of wall's inside, or its edges: wall space of frame [f])
@@ -219,6 +240,8 @@ Mesh _roughWall(
   for (var i = 0; i + 2 < p.length; i += 3) {
     final u = p[i], y = p[i + 1], w = p[i + 2];
     if (w < -1e-4) continue;
+    // (A yard's outer corners are seen from outside: they stay true.)
+    if (d.openSky && u < -1e-4) continue;
     var fade = 1.0;
     for (final (u0, u1, y0, y1) in holes) {
       final du = u < u0 ? u0 - u : (u > u1 ? u - u1 : 0.0);
@@ -351,6 +374,34 @@ double _crumbleDrop(
   fade *= _keepFade(d, x, z);
   final raw = most * fade * _rockField(x * 0.7 + 41, 3, z * 0.7 - 13);
   return (raw / 0.25 + 0.5).floor().clamp(0, (most / 0.25).floor()) * 0.25;
+}
+
+/// How high a crumbled room's run of wall [run] stands, stone by stone:
+/// each from and to in metres along its grid line (as [WallRun.from]
+/// counts, times the cell) and its top.
+List<(double, double, double)> crumbledTops(RoomDesign d, WallRun run) {
+  const c = RoomDesign.cell;
+  final f = _wallFrame(d, run);
+  final holes = [
+    for (final o in d.openings)
+      if (o.wall == run.side && d.runOf(o) == run)
+        () {
+          final a = f.u(o.at), b = f.u(o.at + o.width);
+          final inset = o.style == null ? 0.0 : openingInset;
+          return (math.min(a, b) + inset, math.max(a, b) - inset, 0.0, 0.0);
+        }(),
+  ];
+  final low = f.u(run.from) == 0;
+  return [
+    for (var i = 0; i * 0.5 < f.len - 1e-6; i++)
+      () {
+        final u0 = i * 0.5, u1 = math.min(f.len, u0 + 0.5);
+        final top = d.height - _crumbleDrop(d, f, u0 + 0.01, holes);
+        return low
+            ? (run.from * c + u0, run.from * c + u1, top)
+            : (run.to * c - u1, run.to * c - u0, top);
+      }(),
+  ];
 }
 
 /// [m] (a run's inside, edges or stub: wall space of frame [f]) with its

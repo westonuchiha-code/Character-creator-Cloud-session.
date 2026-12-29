@@ -621,7 +621,7 @@ class RoomStageState extends State<RoomStage>
         _scene
           ..fogNear = near
           ..fogFar = far;
-        if (d.outdoor) {
+        if (d.hasSky) {
           roomSkyOn(_scene, d);
         } else {
           _scene

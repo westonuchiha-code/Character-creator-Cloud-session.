@@ -2327,7 +2327,7 @@ Categories: **Room, Terrain, Openings, Objects, Buildings, Surroundings, Place, 
   the whole area after every change, so past a few hundred metres it is
   slow here: a world that size is best made by a script and exported in
   tiles.
-- **Height** (indoors): 2.2 m to 8 m.
+- **Height** (indoors): 2.2 m to 30 m (a tower's hall).
 - **Look**: Normal or Realistic, for the whole room or area, indoors or
   out. **Normal** is the bright painted look every room was made in.
   **Realistic** is for the non-anime characters: the very same room and
@@ -2344,10 +2344,18 @@ Categories: **Room, Terrain, Openings, Objects, Buildings, Surroundings, Place, 
   the thing in hand show in the room's look too. It is saved with the
   room and is in its exported `.glb`; to give a game both, export the
   room once in each look.
-- **Space**: Indoors or Outdoors. What the other one has no place for
+- **Space**: Indoors, Walled yard or Outdoors. What the other one has no place for
   goes (windows and ceiling lamps outdoors; streets, buildings and the
   terrain indoors). Whenever a choice takes something of yours away, the
   screen names it, and undo brings it all back.
+  - **Walled yard** is a room under the open sky: a castle yard, a prison
+    yard, an arena. No ceiling, walls from 2.2 m up to 30 m (**Height**) in
+    any wall look, thick enough to have a top to stand on, and the same
+    **Time of day**, **Sky**, **Horizon** and **Sun glow** as outdoors.
+    Doors, windows, pits, pools, decks and stairs work as in any room; a
+    deck may stand as high as the walls. Rough or crumbled walls too.
+    Load > Ready-made has the **Castle yard**. Use this when 2 m of fence
+    is not high enough.
   - Outdoors has no ceiling or windows. It has a **Fence** (None, 0.6 m,
     1 m, 1.5 m, 2 m; doors in a fence are gateways), a **Sky** (Clear day,
     Overcast, Sunset, Dusk, Night) and **Ground**.
@@ -2661,9 +2669,13 @@ Categories: **Room, Terrain, Openings, Objects, Buildings, Surroundings, Place, 
     smashed (crates, chevron boards) or exploding (barrels), at what
     speed. The sample **Track kit circuit** has every piece kind and an
     arena corner of barrels, crates and tyre walls.
-- **Decks** (up to 4): a floor one level up (a mezzanine, a stage), 1 m to
-  4 m high, with **Add stairs** and **Add a ramp**. Indoors, 2 m must stay
-  clear under the ceiling. **Solid ledge** fills a deck down to the floor
+- **Decks** (up to 24): a raised floor (a mezzanine, a stage, a ledge), 1 m
+  to 24 m high, with **Add stairs** and **Add a ramp**. Indoors, 2 m must
+  stay clear under the ceiling (a walled yard has none to keep clear of). Stairs go down to the floor, or to a lower
+  deck when there is one beside that edge (the heading says "down to a
+  deck"): put ledges side by side, each higher than the last, to climb all
+  the way up a hall. They follow when the lower deck's height is changed.
+  Decks stand beside each other, never one over another. **Solid ledge** fills a deck down to the floor
   (a cave's rock shelf, a dais): its sides in the walls' finish, its lip a
   darker shade, its steps in the floor's colour (worn: each step in three
   stones dipped where feet went), no columns and nothing under it. A
@@ -2671,6 +2683,31 @@ Categories: **Room, Terrain, Openings, Objects, Buildings, Surroundings, Place, 
   or **Like the walls**: a sewer walkway's stone face along brick walls)
   and **Lip** (how high its edge stands: the full 1 m parapet, a low kerb,
   or none).
+- **Pits** (indoors, up to 24): holes in the floor. **Add a pit** digs one
+  where the cursor is (or as near as it fits), **Add a pool** one with
+  water in it; Undo fills it in again. Each has:
+  - **Across, Back to front, Width, Depth**: where it is and its size, in
+    half metres.
+  - **How deep**: 0.5 m to 20 m, or **Bottomless**: its sides go down into
+    the dark and there is no floor to land on.
+  - **In it**: Nothing, Water or Sewage, with **Surface below the floor**
+    (how full it is) and its colour. 1.2 m of it or more is for swimming.
+  - **Pit sides** and **Pit floor**: like the room's walls and floor, or
+    any other finish.
+  - **Edge**: a stone border, a low kerb or none, and its colour, so a
+    player sees where the floor stops.
+  - **Add stairs down**, **Add a ramp down**: the pit must be longer than
+    the flight (the message says so when it is not). **Side**, **Along**
+    and **Width** move them.
+  - Pits side by side open into each other: an L-shaped pit, or a pool with
+    a shallow and a deep end (the same liquid, at the same level).
+  - A pit cannot go under a door, a solid ledge or stairs, nor under
+    something standing there, and nothing can be put down over one.
+  - A game gets all of it: where each pit is, how deep, whether someone
+    falls, swims or lands, and what is solid round it (EXPORTS.md, "Pits
+    and heights").
+  - Load > Ready-made has the **Sunken hall**: a deep pit, a pool with a
+    shallow end and three ledges joined by stairs.
 - **Rough rock walls (a cave)** (Surfaces, any indoor room): the walls
   bulge into the room in low-poly rock facets, leaning in towards the top,
   the corners wandering, the ceiling hanging down in lumps (2 m and the
@@ -2681,6 +2718,7 @@ Categories: **Room, Terrain, Openings, Objects, Buildings, Surroundings, Place, 
 - **Crumbled, open to the sky (a ruin)** (Surfaces, any indoor room): no
   ceiling, and the walls' tops broken down in courses (up to 1.4 m, never
   below 2.2 m), the corners and round every door and window left whole.
+  In a walled yard it breaks down the yard's thick walls the same way.
 - **Arched ceiling (a tunnel, a vault)** (Surfaces, any indoor room that
   is not rough or crumbled): the ceiling is a barrel arch along the
   room's length, rising from the long walls to the full height in the
