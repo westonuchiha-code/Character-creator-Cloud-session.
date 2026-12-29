@@ -984,6 +984,119 @@ What exists: ride heights in the Car Creator, Slammed -45 mm, Lowered -20, Stock
 287. **ENEMIES, CLOTHES, PICKUPS SHOWN (the owner, 2026-12-29):** Marco's six enemies: "Keep all, that's enough" (finish them, no more made). Chloe's suit jacket, jersey and dungarees: "Good, make more" (goes on through the owner's photos in batches). Gunner's ten pickups: "They look great for the anime style but I would like some that are more suited to the realistic characters, and I don't want just recolors of the stuff you're currently working on to make them look more dull I would like them to actually look like more real world stuff so that it fits with our characters". The ten stay; Gunner makes a second set of new models, about four shown first.
 288. **PUSH YES ENDED:** the 12 hours of entry 275 ran out at 15:25 UTC on 2026-12-29. Asked again; the owner: "Yes, same rhythm" (finished and tested work, one normal push at a time, 15 to 30 minutes apart, stop at any GitHub warning). **This yes ends 05:00 UTC on 2026-12-30.**
 289. **DALE BUILDS THE RACING WORLD, THE CREATOR LEARNS TO MAKE IT (the owner, 2026-12-29):** in Dale's chat the owner picked "Start the world", then, asked about building one map in the game: "This is why we're working with the main session so if there's anything that the creator doesn't do that you need it to do I would like you to message Duke, or get a message to him so you guys can figure out how to improve the Creator in such a way that you are able to use it to create the things that you want to create." and "That way we are both building the game and improving the Creator at once". Dale writes the list in Dale's chat; Duke reads it there. **FABLE, only for what Dale needs:** "if Dale needs anything you're allowed to use Fable to help it out for the next 5 hours or so": ends about 22:10 UTC on 2026-12-29 (Dale's own: about 22:05 UTC).
+290. **THE OWNER IS IN AND OUT TODAY (2026-12-29, ~17:20 UTC):** "let me know if you need me for anything I will check in here throughout the day but will unfortunately probably not be as present as I was yesterday but I will be available so just keep a log of changes that need my approval or any questions or anything like that you would need me for and then just I'll be back when I'm back just try to stay busy". Dale's chat is read every 3 minutes ("just check in on it every 3 minutes or so"). Fable for other things than Dale's: "you can use Fable for other stuff too just let me know when you're planning on using it". Usage: "if you burn through two or three days worth of usage today I'm not going to be mad about it".
+   **Dale's missing pieces for the first map (2026-12-29, 17:41 UTC), who has what:** 1 open sea to the
+   horizon = Lucy (branch open-sea); 3 size limits = built on branch world-size; 17 lighter roads = Doug, after
+   the heavy meshes; 4 banked curves, 5 slip roads on a curve, 6 retaining walls, 8 hump bridges, 9 viaduct,
+   16 underpass = next, when world-size is out of the street code; 2 curved tunnel, 7 storm channel, 10 lighthouse,
+   11 petrol station, 12 sea cliffs, 13 mirrors and posts, 15 mast = wait for the owner's yes to Dale's map
+   drawing. (14 traffic lights exist.) Engine power stays with the game (Dale: the owner decided).
+
+   **THE FIRST MAP WAS TURNED DOWN (the owner, 2026-12-29, ~18:00 UTC, in Dale's chat, verbatim):** "So I don't like
+   it. I think this is too simplistic and it's too much of a town. I know the point is that it's a town but we're
+   trying to build a town for cars not for people. Need for Speed Carbon is one of the main inspirations for the
+   racing game I want to build. And the main reason is cuz it's got this big open world map but the big open world
+   map is basically just like a bunch of overlapping race tracks that are thoughtfully put together." So the map is
+   drawn again, bigger; the town-only pieces (storm channel, petrol station...) wait for the new one. (Idea of how
+   the map works only: nothing copied from that game.)
+
+   **WORLD TOOL, where it is (18:15 UTC):** the exporter is on main (716a1220). Next up: worlds to 2016 m built a
+   piece at a time (branch world-size, ea36ebf0, joined, room tests running); far tiles, then 4 x 4 far blocks (Fable,
+   branch world-tiles); a 25 km road test, then 4 km a side (world-size). Chunk loading is the owner's own wish, to Dale:
+   "we basically just load the area we're in and the areas we're around ... you won't ever ever actually see it as the
+   player". Marco (branch race-roads): banked curves to 600 m radius, curved sloping tunnels, slip roads and junctions
+   on curves, viaducts. Doug (racing-gaps): lighter roads. Lucy (open-sea): the sea to the horizon.
+
+   **SECOND MAP, RIGHT DIRECTION (the owner to Dale, ~18:18 UTC, verbatim):** "Oh yeah this looks a lot more like I had
+   imagined. These are all the main roads I'm assuming correct? The note I have though I think is that while this is a
+   big map and it's good I think it's a lot better than before these roads still seem a lot more like normal roads
+   meant from for getting from point A to point B and a lot less like racetracks." So the layout stays (Beach, Centre,
+   Docks, Foothills, Island, two passes) and every road is shaped again as a race track, corner by corner. The owner is
+   sending more photos to Dale. Not yet a yes to build.
+   Gunner's real-world pickups: the first four "look good" (in Gunner's chat); seven more made, seen, not commented on.
+
+   **THIRD MAP DRAWN (18:36 UTC, by Dale's Fable designer):** 24.7 km of road, 17 races, every junction a fork, roads set
+   out as straights and arcs. The designer's own verdict: 13 read as real circuits; Belt, Container ring, Bay loop and
+   Cross town don't yet. Not shown to the owner yet at the time of writing. Road pieces it needs went to Marco in this
+   order after tunnels: forks, banked hairpins, banked ring, divided highway, crests and jumps, folded legs with
+   retaining walls, curved bridges. The owner also sent Dale clips for "Game Feel inspiration".
+   **WORLD TOOL (18:35 UTC):** exports a big world one tile at a time (cf789c50, `world-tiles`), but takes over an hour a
+   time of day for 2 km. Asked for: far tiles, 4x4 far blocks, exporting only a part again, several processes at once,
+   then fewer meshes a tile (148 draws for 59 materials in the heaviest).
+
+   **THIRD MAP ANSWERED: "Mix the two"** (the second's dense winding roads with the third's hairpins, straights and
+   forks, plus dirt and cliff roads and big jumps). Then the owner to Dale (18:42 UTC, verbatim): "Yeah I think that's
+   mostly what Need for Speed Carbon was it was like cities surrounded by mountains so there are a lot of really cool
+   Mountain tracks with a lot of drifting after opportunities and a lot of cool like downhill you know High adrenaline
+   stuff but you could also be in the city which had more like traditional style racetrack roads and you could be there
+   like running from cops and stuff. The game had like multiple gameplay Loops like there were different challenges on
+   different tracks some of them focused on drifting some of them focused on like time trials some of them focused on
+   like beating other Racers our game would have additional ones like Derby modes where you like destroy the other Racers
+   and stuff like that and our game would feel a lot more like a Mario Kart Style game or like an f-zero just because of
+   the tiny cars and the more cute feel but when it comes to the tracks and stuff we could use that same sort of
+   philosophy we could sort of make Mario Kart or whatever Style Kart race tracks and then turn those tracks into a
+   cohesive world with like a city and mountains and stuff like that and not all Mountain tracks have to be mountains you
+   could do like a rainbow road type of thing with a the Giant floating sky track or whatever have like a creative idea
+   that way but still just like follow the philosophy of a downhill track you know what I mean?"
+   Fourth drawing being made (up to about 3 km across). Gaps given out 18:46 UTC: Iris `sky-track` (the Track kit can
+   float), Eddie `derby-arena`, Marco: mountain roads, forks and hairpins, raising the Track kit's limits.
+   **SIZE (measured, 25 km of road, 2016 m):** 13.5 M triangles, about 950 MB: too big. Land (64%) being made lighter by
+   the size builder, the road by Doug, weather copies become own files by the tile builder. 4032 m waits for that.
+
+   **KEEP IT FROM SPRAWLING (the owner to Dale, 18:43 UTC, verbatim):** "I don't want to like scope creep the game until
+   like this giant f****** thing but that is the whole philosophy was that it's a Need for Speed Carbon type of game with
+   a Mario Kart type of feel and then a day and night cycle and then we were also going to add some like daily you know
+   life stuff and you're going to be able to go to the garage and customize your car and during the day I wanted to have
+   stuff like delivery missions and stuff to give it sort of like a Crazy Taxi feel so it would go between like Mario
+   Kart / Crazy Taxi to a Mario Kart / Need for Speed Carbon type game between the day and night."
+   So: map near 2 km (4032 m dropped); a first small piece first (garage, a knot of city roads with 3-4 races, day jobs,
+   one downhill run), which the owner has still to approve. Marco: forks, hairpins, mountain road, crests and jumps,
+   retaining walls, then stop and push.
+
+   **CORRECTED BY THE OWNER (to Dale, 18:49 UTC, verbatim):** "But what I was going to say is when I was saying about the
+   size I wasn't necessarily talking about the size of the world map I was talking about the scope of the game. I don't
+   want to expand the scope of the game Beyond what we need to build just a really cool basic game like we are trying to
+   build. But the map size being bigger isn't necessarily a bad thing as long as it's fun to drive around. I also don't
+   want the tracks to be a total limiter like I'm thinking in the game you can easily drive off road so even the space in
+   between the tracks will a lot of the time be drivable unless there's like buildings or something that you can't get
+   through or mountains or whatever but you'll be able to drive off the track as well. So basically the size of the map
+   is the size of the space the player can drive minus you know the objects on the map that the car can't drive through.
+   So like on a mountain race that would be make it even harder or not necessarily harder but more technical because not
+   only do you have to drift around these tight corners but if you hit the railing and it breaks like you could also just
+   fly off the edge and you know explode your car or whatever falling down to lower parts of the track or even make your
+   own shortcuts depending if you have a durable car and you drive off the side of the track and land several hundred
+   feet down but you're driving like a really beefed-out car with lots of armor and stuff then maybe you can survive it
+   so I guess ultimately we're building like a open World sandbox game with all that other stuff as Design Elements like
+   you were talking about"
+   So: maps up to about 3 km (being measured after the lighter land); solid ground everywhere between the roads;
+   breakable guard rails (Doug, after the push). Doug's roads: about a third of the triangles, push 19:45-19:55 UTC.
+   Rex `known-faults` 20:05-20:15, then tries big worlds like a stranger.
+
+   FOURTH MAP, the owner's answer in Dale's chat (19:07 UTC, verbatim): "I think that this is good enough it's going to be
+   hard to tell until I can start seeing real tracks like the overall map seems like it could work out but it just really
+   depends on the implementation". So: the map (2.21 x 2.02 km, 37.4 km of road) is the plan for now; Dale builds two real
+   tracks first (Switchback; the mountain part of the Ridge run), then the owner drives them. Roads are RoomStreets made of
+   RoadPieces; Marco's order on `race-roads`: mountain road, hairpins to 15 m, crests and a jump, forks, one worked example.
+   Main 9a59d2ad (19:05 UTC): 2 km worlds, region build, tiled exporter, Marco's six enemies. Track kit pieces made bigger
+   (straights 200 m, curves 300 m radius, jumps 60 m long and 4.2 m high; every car clears them): branch track-sizes.
+   SECOND TEST GAME, STARTED (the owner, 19:18 UTC: "Okay yeah ... I want you to be helping this new session just like
+   you're helping Dale with the racing game."): session WILLA (session_01TQrqJiSA8DUT29UxjLrHWi, branch wizard-school,
+   folder apps/wizard_school), first only a one-page plan and a drawn route for the owner's yes. The Rat Quest session
+   (session_01TQrqJk2fooc9UTZDK11jPh) writes a handoff in its own chat; I pass Willa the platform, player and camera parts
+   and take platforms, characters and skeletons worth having into the creators. The idea: a small PS1-style 3D platformer, "just sort of a test to see how well we can utilize this software". First candidate: the
+   first Harry Potter game on PS1 as the model for goals, levels and loop ("a bootleg Miss version"), with our own things
+   only: a young girl going to a wizard school; a little kei van/bus that's "way bigger on the inside"; our vape-stick
+   wands; a summoning class with platforming on the way, a mini-game to learn the spell, a summoned spider that can help
+   fight; cut scenes, text or the owner's own voice lines. "we would be only using elements from our own creators"; missing
+   pieces (platforms) get added to the creators "when we get there". Rat Quest (own repo): "a lot of stuff ... we could
+   incorporate into the Creator", platforms and moving platforms; helping finish Rat Quest is low priority. Another game
+   can be chosen. Looked up: extraction tools and guides exist for the PS1 Harry Potter, no decompilation found; Spyro 1 is
+   far along (88% of its functions). The creator has one moving platform (dwPlatform).
+   **WAITING ON THE OWNER (newest last; take a line out when it is answered):**
+   - Sonny's 62 chord and curve sounds, and the 62 grain sounds before them: do both sets sound good? (Both reels and the question are in Sonny's chat.)
+   - Chloe's upload of the new realistic clothes (`nonanime-clothes`, tip 05e93b26, tested): the app's safety check in
+     Chloe's session blocked the push at 18:51 UTC and wants the owner's own OK there. Nothing pushed; nobody retries it
+     or goes round it. Not urgent: the clothes are saved in that session.
 
 ## Moves from the owner's GIFs (Eddie, branch everyday-moves, owner 2026-12-28; in this order)
 The owner sends GIFs as inspiration (never in git) and wants "Gifs of each walk cycle as you finish please". Regular adults only; every move goes in the export.
@@ -998,3 +1111,26 @@ The owner sends GIFs as inspiration (never in git) and wants "Gifs of each walk 
 9. Seven more GIFs, no words with them (2026-12-29): nine moves made (four shown on non-anime characters), GIFs sent, waiting for the owner's word (moves_drama.dart; a new `middle` hand shape on every body): hiding the face in both hands, hips swaying with the hands framing them, a little hand dance, the middle finger thrown up, a cartwheel, a leap into the splits, a bounce with a hand in the hair, the villain's laugh with fists up, screaming at the sky on the knees. The owner (2026-12-29): "The middle finger has a weird hand and the cartwheel is lazily  implemented": both redone (a thumb and a clean finger, the back of the hand to the front; a cartwheel carried by its hands and feet, `moves_wheel.dart`, `hand_wheel.dart`, `test/cartwheel_test.dart`), new GIFs sent, waiting for the owner's word.
 10. Five more GIFs, no words with them (2026-12-29): five moves made, GIFs sent, waiting for the owner's word: `benchLaugh` (laughing hard on a sofa), `dramaNails`, `dramaWhat`, `dramaPhone`, `partyStageSing`.
 11. Ten more GIFs, no words with them (2026-12-29): ten moves made, GIFs sent, waiting for the owner's word: `partyStomp`, `dramaHairFlick`, `partyCheer`, `partySharp`, `partyHeadHands`, `partyWide`, `partyCrawl`, `dramaHairToss`, `dramaComeHere`, `dramaPresent` (moves_drama.dart, moves_party.dart). Seven of the fifteen shown on non-anime characters.
+
+   **Rat Quest's handoff is in (2026-12-29, ~19:25 UTC):** a private page on the owner's account (artifact 685ce794-07ed-4556-90e2-b706d62a197a) with 23 source files. Passed on to Willa. Decided for the creators: MOVING PLATFORMS come over first (glide, circle, ride, sink, crumble, spring, swing, blink, path, crush, drop), made by Xavier on branch `platforms`, any size, with their movement in the export and a sample hall. Next only if Willa's plan needs them: conveyor, fan, timed levers, rope, ledge marks. NOT brought over: the rat and the enemies (jointed boxes, not skinned; our own characters and monsters do that job), its movement and camera code (that is the game's own, Willa rebuilds it).
+
+   **WAITING ON THE OWNER (one at a time when here):** (a) Chloe's push, a yes in Chloe's own chat; (b) Sonny's 124 new sounds; (c) Doug's lamp shadows on wet streets; (d) Lucy's sea picture.
+
+   **Wizard game, the owner on Willa's first route picture (2026-12-29, ~19:36 UTC):** not the plan (side-on, "reminds me of Kirby 64"; keep as concept art, maybe a later game): "it's a 3D platformer like a full 3d". Screenshots of the PS1 game are coming in Willa's chat. **Owner is out for a few hours (~19:32 UTC):** "hopefully seeing some significant progress on both of the demos and maybe seeing some improvements in the character creator."
+
+   **Platformer moves (2026-12-29, ~19:45 UTC), Walter, branch `platformer-moves`:** the gap the wizard game would run into: double jump, wall slide and kick, long jump, teeter, crouch walk, crawl, swimming, skid, hard landing, glide hang, ground pound; every body. Wizard clothes (robes, hats, uniforms) wait for the owner's pictures: ask when Willa's plan needs them.
+
+   **Pits and deep water indoors (2026-12-29, ~19:52 UTC), Tess, branch `room-heights`:** Willa's first need; pits, liquid in them, more ledges, tall halls. Xavier's platforms in Willa's order: gliding, crumbling, turning, round first. Classroom and bus pieces held until the owner's yes to Willa's new plan.
+
+   **No questions piling up while the owner is out (2026-12-29, ~19:55 UTC, verbatim):** "Okay I'm really actually going away this time so try not to let questions and stuff pile up like that again if you can help it." So the working sessions open no question prompts to the owner today: questions come to Duke, who decides what can be decided; looks that need the owner's eyes go on the one WAITING list above, shortest possible, shown one at a time when the owner is back.
+
+   **Main df7b620d pushed 20:04 UTC (2026-12-29):** engine3d fix, bigger Track kit pieces, Chloe's clothes, Gunner's pickups. It went up while realistic_wear_test, realistic_panels_test and item_kit's flush_test were still running: my mistake. item_kit then passed 81/81; the clothes run stopped at a 25 minute limit with no failure and its last tests are run again in parts. A push waits for every test to finish. Worlds to 3072 m joined here (ec9e7af2), for the next push.
+   **Dale:** Switchback (1:14 a lap) and Ridge run are built and going into the app's menu; the loader reads the real Town streets folder.
+
+   **WAITING ON THE OWNER, the list as of 20:18 UTC (nothing here is answered; one at a time when they're back, most needed first):**
+   1. Willa's new picture (apps/wizard_school/player_view.png, in Willa's chat with the question open): "Is this the first piece to build?" It holds up the second demo. No game code before the yes; my earlier go-ahead for a grey test room is taken back.
+   2. Dale's two tracks, Switchback and Ridge run (pictures in Dale's chat).
+   2b. Once both tracks drive in the app and are pushed: a yes to start the phone build (test_track.yml, started by hand).
+   3. Iris's sky track looks (review/sky_track/sky_track_looks.png in Iris's chat). 4. Lucy's sea. 5. Doug's lamp shadows on wet streets, and pictures of the breaking rails. 6. Sonny's 124 sounds.
+   **Push times (UTC):** Doug racing-gaps 20:22-20:32, Rex known-faults 20:40-20:50, main about 21:00, Doug racing-rails 21:15-21:25, Iris sky-track 21:35-21:45.
+   **Rex after 21:00:** the page's size steps, a tiled export button, a preview that builds only what is near. Marco: street corner at two heights, rails through railGaps.

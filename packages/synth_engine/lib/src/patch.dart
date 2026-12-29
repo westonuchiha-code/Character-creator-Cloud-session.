@@ -75,6 +75,7 @@ class Patch {
     this.kind = '',
     Map<String, double>? values,
     this.recording,
+    this.made,
     this.links = const [],
     this.second,
     this.layers = const [],
@@ -95,6 +96,10 @@ class Patch {
 
   /// The WAV it uses, as a path beside the sound file.
   final String? recording;
+
+  /// Or another sound that plays its own notes into the recording. (It has
+  /// no recording itself.)
+  final Patch? made;
   final List<PlayedNote> play;
 
   /// What moves what (see [Link]).
@@ -133,6 +138,7 @@ class Patch {
     String? kind,
     Map<String, double>? change,
     String? recording,
+    Patch? made,
     List<Link>? links,
     Patch? second,
     List<PlayedNote>? play,
@@ -141,7 +147,8 @@ class Patch {
     about: about ?? this.about,
     kind: kind ?? this.kind,
     values: {..._values, ...?change},
-    recording: recording ?? this.recording,
+    recording: made != null ? null : recording ?? this.recording,
+    made: recording != null ? null : made ?? this.made,
     links: links ?? this.links,
     second: second ?? this.second,
     layers: layers,
@@ -155,6 +162,7 @@ class Patch {
     kind: kind,
     values: _values,
     recording: recording,
+    made: made,
     links: links,
     second: other,
     layers: layers,
@@ -168,6 +176,7 @@ class Patch {
     kind: kind,
     values: _values,
     recording: recording,
+    made: made,
     links: links,
     second: second,
     layers: all,
@@ -180,6 +189,22 @@ class Patch {
     if (layers.isNotEmpty) 'layers': [for (final l in layers) l._both()],
     if (play.isNotEmpty) 'play': [for (final n in play) n.toJson()],
   };
+
+  Map<String, Object> _played() => toJson()..remove('format');
+
+  /// Whether any part of it plays a recording of any kind.
+  bool get records => [
+    for (final s in sounds) ...[s, ?s.second],
+  ].any((s) => s.recording != null || s.made != null);
+
+  /// This sound with one long note to play, the first of its own: what is
+  /// recorded of it to be played on every key.
+  Patch held([double seconds = 4]) {
+    final n = play.firstOrNull;
+    return copyWith(
+      play: [PlayedNote(n?.key ?? 60, 0, seconds, n?.velocity ?? 0.8)],
+    );
+  }
 
   Map<String, Object> _both() => {
     ..._body(),
@@ -215,7 +240,7 @@ class Patch {
       'name': name,
       if (about.isNotEmpty) 'about': about,
       if (kind.isNotEmpty) 'kind': kind,
-      'recording': ?recording,
+      'recording': ?made?._played() ?? recording,
       ...out,
       if (links.isNotEmpty) 'links': [for (final l in links) l.toJson()],
     };
@@ -323,6 +348,22 @@ class Patch {
     if (other is Map && other['layers'] != null) {
       bad('a second sound has no layers');
     }
+    var from = j['recording'];
+    if (from != null && from is! String && from is! Map) {
+      bad('"recording" is a WAV file\'s path or a sound: {...}');
+      from = null;
+    }
+    Patch? made;
+    if (from is Map) {
+      made = _read(from, (s) => bad('recording: $s'));
+      if (made.records) {
+        bad('recording: a sound that is recorded has no recording of its own');
+        made = null;
+      } else if (made.play.isEmpty) {
+        bad('recording: a sound that is recorded needs notes: "play": [...]');
+        made = null;
+      }
+    }
     final layers = <Patch>[];
     final along = j['layers'] ?? const [];
     if (along is! List) bad('"layers" is a list of sounds');
@@ -360,7 +401,8 @@ class Patch {
       about: '${j['about'] ?? ''}',
       kind: known ? kind : '',
       values: values,
-      recording: j['recording'] as String?,
+      recording: from is String ? from : null,
+      made: made,
       links: links,
       second: other is Map
           ? _read(

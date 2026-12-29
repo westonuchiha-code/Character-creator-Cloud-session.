@@ -783,6 +783,17 @@ arms and the legs touch y = 0 (thick hair and a hat give up to about
 needs no lift of its own for them. Test: `test/floor_rest_test.dart`; no
 joint jumps between two frames of any clip: `test/clip_smooth_test.dart`.
 
+**Falling with something in the hand.** On the realistic bodies a gun,
+sword or other held weapon does not go through the floor in the clips of
+the groups `damage`, `knockback`, `down` and `fall`: where it would, it is
+turned in the fist, only as far as it takes, towards lying on its side.
+The turn is keyed on `grip_R` (or `grip_L`) itself, so what hangs there
+follows with nothing to do; such a clip lists those nodes in
+`extras.gripTurns`. Every clip of a character that carries something keys
+the node (at rest elsewhere), so the next clip puts it back. It is made for
+the weapon exported with the character. A machine gun's box of rounds may
+sink in up to 3 cm. Test: `test/shooters_test.dart`.
+
 **No arm snaps.** Where fitting a move to a body would throw an arm
 somewhere for a frame or two (an elbow flipping over as the hand passes
 its shoulder, the arm sent round the other side of a thick jacket), those
@@ -1904,6 +1915,9 @@ Character Creator file:
 | Shoes, socks (low-poly) | Part of the figure's own mesh and picture like the other clothes. A shoe is on the `footL` / `footR` joint and stands at height 0, heels too. A boot's leg and a sock are the leg's own skin let out, so they bend with the knee; under a loose trouser they are not made at all. No `socks` in `extras.clothes`: none worn. `shoes` = `low_shoe_barefoot` is bare feet (no colours). In shoes `shoeShade` is the metal (buckles, studs, eyelets), in socks `sockShade` the stripes or pattern |
 | Mesh | one mesh for the figure, `body` (`extras.bodyZones` = [`body`]), skinned to the 17 joints; the front of the head as a small mesh of its own, `body_face` (the Face row), skinned the same and meeting the body corner to corner; and the hands' small meshes (next row). The clothes are the figure's own skin: a hem, a hood, a jeans leg, a shoe are corners of this mesh, so nothing worn can cut through anything in any move. There are no separate garment or skin-zone meshes to hide (`extras.wear` is empty) |
 | Trousers (low-poly) | Part of the figure's own mesh and picture (`bottom` in `extras.clothes`). All of them lie on the body: the body's own rows, 3 mm of cloth off them, from the waist to the knee (slim pairs) or to the crotch (loose pairs and shorts), so they keep the hips the sliders give. `low_jeans_bootcut`'s cloth, stitching and button are the colours `bottom`, `bottomTrim` and `bottomMetal`. |
+| Dungarees (low-poly) | `low_dungarees`, slot `bottom`: the legs and hips as any trousers; the bib and its straps are painted into the figure's own picture over the top they are exported with, no mesh or triangle of their own, so export again for another top. A top that hangs loose is exported tucked in; `low_hoodie_raglan`, `low_tee_layered` and jackets go over them. Colours `bottom` (denim), `bottomTrim` (stitching), `bottomMetal` (buckles and buttons). With a picture in `pictures.bottom` only the legs and hips change |
+| Dress (low-poly) | `low_dress_denim`, slot `bottom`: its skirt is a skirt as any (`wear_low_dress_denim`, on cloth bones, in every clip); its bodice is painted into the figure's own picture over the top it is exported with, so export again for another top, and hiding the skirt's node leaves the bodice. Colours `bottom` (denim), `bottomTrim` (stitching), `bottomMetal` (buttons), on both. With a picture in `pictures.skirt` only the skirt changes |
+| Gloves (low-poly) | `low_gloves_leather`, slot `wrists`: painted on the hands in the figure's own picture, in every hand shape, and up over the bare wrist; no mesh. Colours `wrist` (leather), `wrist2` (strap). On under long sleeves too: never `covered` |
 | Trousers in a picture (low-poly) | Any trousers or shorts with a painted cloth or a picture of the owner's own chosen in the design's `pictures.bottom` (`jeans_dark`, `jeans_mid`, `jeans_light`, `jeans_black`, `cargo`, `track`, `leather`; `plain` or no entry: their own paint, as every pair comes; `finer_denim`: see the end), are a node of their own, `wear_<id>` (`extras.wear`, `slot`, `template: trousers`), on their own material and image `bottom` (1024 x 1024, colour and painted light baked in); the figure's `body` mesh has a gap where they are, so swap the picture or the piece, don't only hide it. Every pair and both bodies share the one template (front on the left half as seen from in front, back on the right half as seen from behind), so another picture on that layout fits the same node. `finer_denim` (for every `low_jeans_*` pair) is their own paint in finer detail: it is painted into the figure's `body` picture as the plain one is, on the same mesh, with no node of its own; on a pair without a finer version it is the plain paint. |
 | Tops in a picture (low-poly) | Any top, hoodie or jacket with a picture of the owner's own in the design's `pictures.top` is a node of its own, `wear_<id>` (`extras.wear`, `slot: top`, `template: top`), on its own material and image `top` (1024 x 1024, colour and painted light baked in, opaque). The `body` mesh has a gap where it is, so swap the picture or the piece, don't only hide it. Every top and both bodies share the one template (1536 x 1024: front on the left half as seen from in front, back on the right half as seen from behind, sleeves beside the body). Where the picture has no cloth (a deep neckline, an open jacket's green gap) the skin or the top under it is already baked into the image: a game that paints its own picture on the node fills those places too. |
 | Shoes in a picture (low-poly) | Any shoes or boots with a picture of the owner's own in the design's `pictures.shoes` are a node of their own, `wear_<id>` (`extras.wear`, `slot: shoes`, `template: shoe` or `boot`), both feet in one mesh, on their own material and image `shoes` (512 x 512, or 256 on the smaller picture; colour and painted light baked in, opaque). The `body` mesh has a gap where they are: swap the picture or the piece, don't only hide it. Two templates (1536 x 1024): `shoe` for every low shoe and high-top, `boot` for boots with a leg. The outer side is on the left half with the toe to the left, the inner side on the right half with the toe to the right. Where the picture has no shoe, the foot or the sock is baked into the image. |
@@ -5240,6 +5254,28 @@ tint it or make it pulse. The front is +Z (the sneaker's toe is to +X).
 | `powerShades` | wraparound shades, the lens lit | 175 x 70 tall | `violet`, `sunset`, `toxic` | `power`, `medium`, `unseen` |
 | `powerMedal` | a shield on a heavy chain, lying on its back, a lit one on it | 225 x 306, 34 tall | `gold`, `silver`, `rose` | `power`, `medium`, `shield` |
 
+**Made for the realistic characters** (the ten above are made for the
+anime ones). Real things at their real sizes, painted as those
+characters' clothes are: a 512 x 512 page drawn blended (sampler linear,
+whatever look it is exported in), light going smoothly round what is
+round. Their files say `style` `realistic`, as the realistic characters',
+rooms' and cars' do. Nothing on them is lit: `glowNodes` is empty and
+there is no `glowColour`.
+
+| `thing` | What | Size, mm | Colourways (`colourway`) | `kind`, `size`, `gives` |
+|---------|------|----------|--------------------------|-------------------------|
+| `medicBag` | a soft zipped medic bag, a cross on its front pocket | 394 x 268 tall | `red`, `olive`, `navy`, `orange` | `health`, `large` |
+| `plateCarrier` | front and back plates in a webbed carrier, three magazines in their pouches, standing as if worn | 332 x 440 tall | `coyote`, `ranger`, `black`, `grey` | `armor`, `large` |
+| `beltCan` | a steel ammunition can, its lid up, a belt of rounds over its side, cartons in it. `ammo` is `any`, `fits` lists every gun | 382 x 452 tall (the can 287 x 165) | `olive`, `tan`, `grey` | `ammo`, `large` |
+| `adrenalineKit` | two injectors, a vial and wipes in an open zipped case | 237 x 181 tall | `black`, `red`, `green` | `power`, `medium`, `speed` |
+| `traumaPouch` | a belt pouch, a tourniquet across it, shears at its side | 172 x 176 tall | `coyote`, `green`, `black`, `red` | `health`, `small` |
+| `combatHelmet` | a helmet cut high over the ears, a rail each side, its chin strap inside | 231 x 168 tall | `tan`, `green`, `black`, `grey` | `armor`, `small` |
+| `ceramicPlate` | one bare armor plate, bowed, labelled, standing | 250 x 305 tall | `black`, `tan`, `green` | `armor`, `medium` |
+| `ammoCarton` | an opened carton, rounds in rows, two rolled out. `ammo` is `any`, `fits` lists every gun | 227 x 123 tall | `kraft`, `white`, `green` | `ammo`, `medium` |
+| `apRounds` | armor piercing rounds, their tips painted, in an open hard case | 220 x 183 tall | `black`, `green`, `tan` | `power`, `medium`, `damage` |
+| `camoRoll` | a camouflage net sewn with leaves, rolled in two straps | 380 x 170 tall | `woodland`, `desert`, `snow`, `city` | `power`, `medium`, `unseen` |
+| `ballisticShield` | a bowed shield with a window, a grip and an arm strap behind | 458 x 720 tall | `black`, `olive`, `navy` | `power`, `medium`, `shield` |
+
 Things of other families that make good pickups carry the same `pickup`
 block: health `pillBottle`, `bandage`, `injector` (small), `aidPouch`,
 `aidKit` (medium); ammunition `pistolMagazine`, `smgMagazine`,
@@ -5252,6 +5288,7 @@ block: health `pillBottle`, `bandage`, `injector` (small), `aidPouch`,
 | `kind` | `health`, `armor`, `ammo`, `power` |
 | `size` | how much of it it looks like: `small`, `medium`, `large` |
 | `gives` | a power-up's power, as it looks (a suggestion): `damage`, `speed`, `unseen`, `shield` |
+| `bodies` | which characters its look is made for, a marker and never a lock: `green` made for them, `yellow` made for the other kind. The realistic eleven `{realistic: "green", anime: "yellow"}`, the ten above them the other way round, things of other families green for both. A game picks one set by it, or mixes them |
 | `middle` | the point it turns about, metres (its box's middle) |
 | `footprint`, `height` | how wide and deep it stands, and how tall, metres |
 | `glowNodes` | the nodes that are lit (`glow`), or none |
@@ -5659,6 +5696,10 @@ markers: Gear").
 | `gunFire` | 0.8 | one shot, the kick and back to the aim; the left hand works a pump |
 | `gunFireHold` | 0.4, loop | four shots, 0.1 s apart (only a gun that goes on while the trigger is held) |
 | `gunEmpty` | 1.1 | the trigger pulled on an empty gun: a click, a look at the gun, back to the aim |
+| `gunHit` | 0.9 | hit, both hands staying on the gun, from `gunReady` and back to it |
+| `gunHitHeavy` | 1.5 | a heavy blow, the same way |
+| `gunHurt` | 1.3 | winded, the same way |
+| `gunKnockedBack` | 1.8 | knocked back a few steps, the same way |
 | `gunReload` | 2.2 | a gun with a magazine or a cell: the old one drops, the left hand brings a new one from the belt and pushes it home, then draws the slide or bolt back (a gun that has one) |
 | `gunReloadCylinder` | 2.5 | a revolver: the cylinder swings out, muzzle up and the cases fall, a speed loader goes in and drops away, the cylinder is shut |
 | `gunReloadStart` | 0.5 | a gun loaded one round at a time: down from the aim, the left hand under it |
@@ -5669,6 +5710,14 @@ A character has the reload its own gun is loaded by (`gunReload`, or
 `gunReloadCylinder`, or the last three in that order, the middle one as
 often as the game wants rounds in).
 
+**Hit and falling.** With a gun in the hands play the four gun hits in
+place of `hit`, `hitHeavy`, `hurt` and `knockedBack` (`clipSet.gun` lists
+them under those names); the plain ones are in the file too, the gun in one
+hand and the other arm up as with a shield. Falling, dying and getting up
+are the clips every character has (`ko`, `dead`, the `fall` group...): the
+gun stays in the right hand and lies on the floor ("Falling with something
+in the hand"). To drop it instead, take it off `grip_R` when you like.
+
 `gunAim`, `gunFire`, `gunFireHold` and `gunEmpty` all start and end in the
 one aim, so they follow each other without a blend; blend from and to
 `gunReady`. To aim up, down or aside, turn the `chest` (or the whole
@@ -5677,8 +5726,10 @@ shot once the gun's `every` is over.
 
 The clips are made for the very body and gun exported: the right hand
 turned so the gun's `aim` is straight ahead and it stands upright, the left
-on its `grip_second`, or round the right fist on a gun without one. The
-kick is the gun's own (`shot.recoil`). Another gun put in the hand by the
+on its `grip_second`, or round the right fist on a gun without one. A broad
+figure, or one with a belly, carries a long gun further out and up in
+`gunReady`, so both hands stay on it; a very big belly is still marked
+`secondHandOff` there. The kick is the gun's own (`shot.recoil`). Another gun put in the hand by the
 game: export the character once with each kind (a short one, a long one)
 and use the clips that go with it.
 
@@ -5689,12 +5740,12 @@ Each clip's `hands` are `{L: "fist", R: "trigger"}`: show those hands
 |-----|------|
 | `tool` | `muzzle`: the node on the gun's own `.glb` (on `grip_R`) the shot leaves from |
 | `hands` | 2, or 1 when the left hand or arm carries something of its own |
-| `aims` | false for `gunReady` and the reloads |
+| `aims` | false for `gunReady`, the hits and the reloads |
 | `muzzleAt` | where the muzzle is at the clip's start, metres from the root |
 | `shots`, `every` | when each shot goes off; `gunFireHold`'s time between two |
 | `parts` | how the gun's own moving parts go in this clip, `[time, 0 to 1]` by node name, as `extras.gun.shot.parts` in the gun's file but in the clip's time: set the gun's nodes by them |
 | `things` | a reload's loose pieces (below) |
-| `fits`, `why` | a marker, never a lock: `armShort`, `secondHandOff` (a hand is over 2 cm from its place), `aimOff` (over 3 degrees off), `leftHandFull` |
+| `fits`, `why` | a marker, never a lock: `armShort`, `secondHandOff` (a hand is over 2 cm from its place; the moment of a kick is not counted), `aimOff` (over 3 degrees off), `leftHandFull` |
 
 Its `events`, as other clips' (`t` seconds):
 
@@ -5788,6 +5839,20 @@ and its file extras have **`brush`**: what it paints with.
 Sizes are for Juno; on another character the brush is scaled by the
 attach node's `gearScale`, as a sword is, and every length above with
 it.
+
+### Ready-made characters with guns
+
+Six whole characters, each with its own gun, for enemies that shoot back
+(or anyone else): Corner lookout, Drum gunner, Door kicker, Rooftop sniper,
+Belt gunner, Energy gunner. In the Character Creator (non-anime): Save page,
+**Ready-made characters**. They are ordinary designs of that creator
+(`apps/character_creator/lib/src/realistic/shooters.dart`), so everything
+in this file about a realistic character is true of them: exported, each
+gives its `.glb` with the gun moves, hits and falls, the gun's own `.glb`
+and the first-person file.
+How they fight (health, aim, when they shoot) is the game's. Test:
+`test/shooters_test.dart`; pictures: `tool/gun_moves_sheet_test.dart`
+with `LINEUP=true` (the six) or `HITS=true` (hit and falling).
 
 ### First person
 
@@ -7025,13 +7090,13 @@ or in pieces):
 | `length` | metres along its middle line |
 | `centreLine` | `{spacing: 2, s, points}`: its middle line every 2 m and its end |
 | `pieces` | (laid in pieces) each piece as in the design with `index`, `from`, `to` (`s`), `lanesStart` and `lanesEnd` (`{forward, backward, median}`), and on a curve `curveKmh`: the comfortable speed round it (a quarter of g sideways, never over `speedKmh`): what traffic slows to |
-| `lanes` | each lane (each run of it, if it comes and goes): `id` (`<street>_f<n>` forward, `<street>_b<n>` backward, `_2`... for a later run), `street`, `direction` (`forward`: the way the street is laid; `backward`), `index` (0 next to the middle or the median: the fast lane; higher outwards), `from`, `to` (`s`), `speedKmh`, `width` (its full width), `begins` / `ends` (`roadEnd`, or `taper`: it opens from the road's edge, `opensFrom` the lane inside it, or narrows away, `mergesInto` the lane inside it), `s`, `points` and `widths` (every 2 m **in the order its traffic drives**: a backward lane's run from high `s` to low), `full` (`[from, to]` in `s`: where it is its full width; traffic drives in it and cars are put in it only there, a taper is narrower than a car). Its points are at their real heights: on a ramp on the embankment or in the cutting, on a bridge on its deck, so traffic over and under a bridge never meets. A slip road's lane `begins` `slip` with `divergesFrom` (the lane of the street it leaves, its outermost on that side) and `divergesAt` (`s` on that street), or `ends` `slip` with `mergesInto` and `mergesAt`; `taper` (metres, 12, or 60% of a short slip road): over its first (or last) metres it widens from nothing at that lane's edge, quickly at first (width × (1 − (1 − t)²), t its share of the taper), its `full` span starting where the taper ends. That street's lane lists it in `exits` (`{lane, s}`: where traffic may leave for it) or `entries` (where traffic joins from it) |
+| `lanes` | each lane (each run of it, if it comes and goes): `id` (`<street>_f<n>` forward, `<street>_b<n>` backward, `_2`... for a later run), `street`, `direction` (`forward`: the way the street is laid; `backward`), `index` (0 next to the middle or the median: the fast lane; higher outwards), `from`, `to` (`s`), `speedKmh`, `width` (its full width), `begins` / `ends` (`roadEnd`, or `taper`: it opens from the road's edge, `opensFrom` the lane inside it, or narrows away, `mergesInto` the lane inside it), `s`, `points` and `widths` (every 2 m **in the order its traffic drives**: a backward lane's run from high `s` to low), `full` (`[from, to]` in `s`: where it is its full width; traffic drives in it only there, a taper is narrower than a car. It can reach to the area's very edge), `cars` (`[from, to]` in `s`: where a car's **middle** can be put with the whole car on the road and in the area, 2.2 m or more from the road's ends and clear of the area's edge; null: nowhere). Its points are at their real heights: on a ramp on the embankment or in the cutting, on a bridge on its deck, so traffic over and under a bridge never meets. A slip road's lane `begins` `slip` with `divergesFrom` (the lane of the street it leaves, its outermost on that side) and `divergesAt` (`s` on that street), or `ends` `slip` with `mergesInto` and `mergesAt`; `taper` (metres, 12, or 60% of a short slip road): over its first (or last) metres it widens from nothing at that lane's edge, quickly at first (width × (1 − (1 − t)²), t its share of the taper), its `full` span starting where the taper ends. That street's lane lists it in `exits` (`{lane, s}`: where traffic may leave for it) or `entries` (where traffic joins from it) |
 | `ends` | its two ends: `end` (`start` or `end`), `s`, `position` (the middle line's end), `outward` (a level unit, out of the road) and its `yaw`, `lanes` (`{forward, backward, median, laneWidth, drive}`: the profile another road must have to join on), `left`, `right` (metres from `position` to the road's edges, looking out), `across` (the lanes there, left to right looking out: `{lane, offset, leaving}`, `offset` metres right of `position`, `leaving` true for traffic driving out of this end), `joins` (`{street, s}` when the end lies on another street's road: traffic turns into that street there; a slip road's start also has `slip`: `off` or `on`; else null) and `open` (no street there: where a road in another area can join on; end a road on the area's edge to join areas) |
 | `slip` | (a slip road) `{street, at, side, kind}` as in the design |
 | `loop` | `true` on a ring (a roundabout): it ends where it starts, so it has no `ends`; its lanes have `loop: true` (their last point is their first) |
 | `joined` | the streets ending on its road, in order along it: `{street, end, s}` (that street's `end`, `start` or `end`, joins this one `s` metres along it). On a roundabout: where each road comes in, so traffic knows where to leave the ring. A street ending on a roundabout stops at the ring's outer edge (its lanes still run to the ring's middle line) |
 | `rails` | its guardrails, each run along one side: `side` (`left`, `right` of the way it is laid), `from`, `to` (`s`), `height` (0.78 m, the rail's top over its foot), `postGap` (2 m), `s` and `points` (about every metre: `[x, y, z]` the rail's foot at the road's height, 0.45 m out past the pavement or the road's edge), `ground` (each point's lowest reach for a post: the ground, or the deck's own height on a bridge). A barrier a car hits |
-| `bridges` | its bridges (bridge pieces in a row): `id` (`<street>_<n>`), `from`, `to`, `length` (`s`, metres), `deck` (`{lowest, highest}`: its road's height; `depth` 0.6 m under it, `parapet` 0.9 m high along each side), `piers` (`{position: [x, y, z] at its foot, height, size: 0.8}`, square, under its middle on a deck under 10 m wide, else two; none on a road or pavement), `over` (each street under it: `{street, s, clearance}`, the least room in metres between that road and the deck's underside), `longestSpan` (metres between its ends and piers), `marks` |
+| `bridges` | its bridges (bridge pieces in a row): `id` (`<street>_<n>`), `from`, `to`, `length` (`s`, metres), `deck` (`{lowest, highest}`: its road's height; `depth` 0.6 m under it, `parapet` 0.9 m high along each side, `width` its widest across, to the parapets' outsides), `parapets` (its two walls, `left` and `right` of the way the street is laid: `side`, `height`, `thickness` (0.25 m, outward), `s` and `points` about every metre, `[x, y, z]` at the foot of the **inner** face: what a car on the bridge hits), `piers` (`{position: [x, y, z] at its foot, height, size: 0.8}`, square, under its middle on a deck under 10 m wide, else two; none on a road or pavement), `over` (each street under it: `{street, s, clearance}`, the least room in metres between that road and the deck's underside), `longestSpan` (metres between its ends and piers), `marks` |
 | `crossings` | the zebra crossings as `[from, to]` in `s` |
 | `marks` | what does not work well, for a game's AI to read: `{kind, from, to, note}`: `pastAreaEdge` (its road runs past the area's edge and is cut off there); `heightGap` (with `gap`: an end meets the road it joins this many metres above it, below 0 below: traffic cannot drive across); `lowClearance` (with `street`, `clearance`: under 4 m over a road under its bridge: tall bodies and roof loads may not pass); `longSpan` (with `span`: over 30 m without a pier) |
 
@@ -7100,18 +7165,18 @@ Track kit): race tracks laid as pieces end to end from a start line. Each:
 | `closed` | `true`: a loop raced in laps; `false`: a stage from a start to a finish |
 | `laps` | laps of a loop (1-99) |
 | `grid` | start grid slots (0-16) |
-| `pieces` | up to 48, each below |
+| `pieces` | up to 48 (more in an area past 100 m a side: 48 for every 100 m of its longer side), each below |
 
 A piece:
 
 | Key | Value |
 |-----|-------|
 | `kind` | `straight`, `curve` or `jump` |
-| `length` | metres along it (a straight 4-60; a jump 12-30) |
-| `radius`, `angle` | a curve's radius (6-60 m) and turn (degrees, + right, − left, up to 180) |
+| `length` | metres along it (a straight 4-200; a jump 12-60) |
+| `radius`, `angle` | a curve's radius (6-300 m) and turn (degrees, + right, − left, up to 180) |
 | `bank` | a curve's banking (0-30°, its outside up); eased in and out over its ends (level where it meets a straight or a jump; half way where it meets another curve), and eased down where the curve is too short for that much at its width (the Creator says so; the .glb has `bankLaid`) |
 | `rise` | metres it climbs (− down) over its length, steepest at its middle (at most 12°) |
-| `height` | a jump's kicker height (0.4-2 m; a short jump's is lower: its kicker never bends up more sharply than a car clears). A jump is a kicker (the first 35 %), a gap (to 60 %) and a landing |
+| `height` | a jump's kicker height (0.4-4.2 m; up to 2 m on a jump of up to 28 m, then higher the longer it is; a short jump's is lower: its kicker never bends up more sharply than a car clears). A jump is a kicker (the first 35 %), a gap (to 60 %) and a landing |
 | `width` | its width at its end (tapering along it; absent: as before) |
 | `boost` | a boost pad at its middle (left out where it would lie on the start grid) |
 | `left`, `right` | a barrier of its own on that side (absent: the track's) |
@@ -7120,6 +7185,57 @@ The track lies 3 cm over the land; the land under it (and up to its
 banks) is graded level at its base (smoothed along it), so it never
 pokes through. Ramps, banks and kickers lift it; a raised part stands on
 skirts down to the land. Things placed on it stand on its surface.
+
+#### Light streets in the Clean look
+
+A `.glb` written in the Clean look has its streets (road, pavement, kerbs
+and paint, at any time of day, wet or dry) with only the corners they
+need: half to nine tenths of the triangles go (Town streets 170 to 39 a
+metre, Interchange 109 to 38, Road network 259 to 90, a straight desert
+road 87 to 8; Cedar pass, all bends on a mountain, 117 to 73). At every
+corner taken out the road is within half a millimetre of where it was,
+its picture is in its place, and the baked light and the wet film
+(`_shine`) are within 2 steps of 255. Sides are at most 4 m long. Node
+names, materials and extras are the same, and every time of day's file
+still has the same meshes, corner for corner. The PS1 look keeps its
+half-metre squares: its warping pictures and corner lighting need them.
+A game that lights the road itself should light it per pixel, as the
+Clean look does: the corners are too far apart for a light worked out at
+each. Bridges and guardrails are lightened the same way, and so are
+a world's tiles, each by itself with every corner on its edges kept.
+Checked by
+`packages/room_kit/test/street_merge_test.dart`.
+
+## Solids: simple collision shapes for buildings and objects
+
+Every building piece's node (`building_<id>`) and every object's node
+(`obj_<id>`) that is in a car's or a walker's way has `solids` in its
+extras: a few upright convex blocks instead of its mesh's triangles (Town
+streets: 145 in all). They are in **that node's own space** (metres), so
+use the node's position and turn. Each one:
+
+| Key | Value |
+|-----|-------|
+| `outline` | its corners seen from above, `[[x, z], ...]` in order round it (3 to 16, always convex) |
+| `bottom`, `top` | its lowest and highest height (y) |
+| `door` | there only while that door is shut (a service bay's, `bay_1`: the door in the building's `doors`) |
+| `steps` | `true`: steps or a low walkway. A car is stopped by it; a walker goes up it, by its mesh |
+
+- A physics engine takes each as a convex shape: the outline at `bottom`
+  and again at `top`.
+- A building of several pieces (wings, a terrace) has them on each piece's
+  own node inside it. They are its walls: awnings, signs, the roof over the
+  walls and other trim are not in them. An auto shop's bays are open floor
+  behind their doors; a compound's yard is open, its gate a solid only when
+  it is shut; a broken-in wall (`breakWalls`) is still whole in them.
+- An object has at most 8, of at most 8 corners each, as it is placed (shut
+  and not broken). A tree is its trunk and its crown, a lamp its pole and
+  its arm overhead: a car passes under what is higher than it.
+- None on what stops nothing: coverings, things under 6 cm high or on the
+  ceiling, and the ramps, which are driven on (their `ramps` data and mesh).
+- Guardrails, track barriers and bridge parapets have their own lines
+  (`roads`' `rails` and `bridges`, `tracks`' barriers); the land and roads
+  are their meshes.
 
 ### Buildings (version 5)
 

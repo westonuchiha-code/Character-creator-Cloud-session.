@@ -26,6 +26,7 @@ import 'region.dart';
 import 'road_stunts.dart';
 import 'rules.dart';
 import 'skid_grounds.dart';
+import 'street_merge.dart';
 import 'time_of_day.dart';
 import 'world_cut.dart';
 import 'world_far.dart';
@@ -418,11 +419,32 @@ Map<String, Object?> exportRoomWorld(
 
   late final List<Map<String, Object?>> shortcuts;
   final any = [for (var i = 0; i < grid.count; i++) i].any(mine);
+  // (The clean look's streets hold only the corners they need, the same
+  // ones at every time: street_merge.dart, a tile at a time. A tile's
+  // plan is its own: the same whichever tiles a run writes.)
+  final lightStreets = look == FacetLook.clean && d.streets.isNotEmpty;
+  final weighed = streetPlanDesign(d);
+  final weighedIsOwn =
+      !lightStreets || jsonEncode(weighed.toJson()) == jsonEncode(d.toJson());
   if (!big) {
     // An area up to 100 m: built whole, once a time of day, and every
     // tile cut from that.
+    final plans = <int, StreetPlan>{};
+    if (lightStreets && any && !weighedIsOwn) {
+      say('weighing the streets');
+      final w = _World(weighed, grid, look, area);
+      for (var i = 0; i < grid.count; i++) {
+        if (mine(i)) plans[i] = w.planStreetTile(i);
+      }
+    }
     say('building');
     var world = _World(d, grid, look, area);
+    if (lightStreets) {
+      for (var i = 0; i < grid.count; i++) {
+        if (!mine(i)) continue;
+        world.lighten(i, plans[i] ??= world.planStreetTile(i));
+      }
+    }
     for (var i = 0; i < grid.count; i++) {
       if (!mine(i)) continue;
       say('tile ${grid.id(i)}');
@@ -439,6 +461,7 @@ Map<String, Object?> exportRoomWorld(
       world = _World(at, grid, look, area);
       for (var i = 0; i < grid.count; i++) {
         if (!mine(i)) continue;
+        if (plans[i] case final plan?) world.lighten(i, plan);
         otherTile(world, i, time, on);
         farTile(world, i, time, on);
       }
@@ -453,8 +476,14 @@ Map<String, Object?> exportRoomWorld(
     // (every triangle there as the whole build has it), at each time.
     for (var i = 0; i < grid.count; i++) {
       if (!mine(i)) continue;
+      StreetPlan? plan;
+      if (lightStreets && !weighedIsOwn) {
+        say('tile ${grid.id(i)}: weighing the streets');
+        plan = _World(weighed, grid, look, area, only: i).planStreetTile(i);
+      }
       say('tile ${grid.id(i)}: building');
       var world = _World(d, grid, look, area, only: i);
+      if (lightStreets) world.lighten(i, plan ??= world.planStreetTile(i));
       say('tile ${grid.id(i)}: its file');
       tile(world, i);
       say('tile ${grid.id(i)}: its far file');
@@ -465,6 +494,7 @@ Map<String, Object?> exportRoomWorld(
         say('tile ${grid.id(i)}: $time');
         world = _World.empty(d, grid, look, area);
         world = _World(at, grid, look, area, only: i);
+        if (plan != null) world.lighten(i, plan);
         otherTile(world, i, time, on);
         farTile(world, i, time, on);
         if (i == 0) otherOnce(world, time, on);
@@ -782,6 +812,34 @@ class _World {
     for (final list in _parts) {
       list.sort((a, b) => a.$1.compareTo(b.$1));
     }
+  }
+
+  /// What tile [i]'s streets keep (street_merge.dart): this area is
+  /// the one they are weighed on ([streetPlanDesign]). The same whether
+  /// the area is built whole or only the tile's own square: every light
+  /// of the area is weighed either way.
+  StreetPlan planStreetTile(int i) => planStreets(
+    only == null
+        ? model
+        : RoomModel(
+            design,
+            model.root,
+            model.textures,
+            lights,
+            items: model.items,
+            region: model.region,
+          ),
+    [for (final (_, p) in _parts[i]) p],
+    at: grid.at(i),
+    tile: grid.tileSize,
+  );
+
+  /// Tile [i]'s streets holding only what [plan] keeps.
+  void lighten(int i, StreetPlan plan) {
+    final light = applyStreetPlan([for (final (_, p) in _parts[i]) p], plan);
+    _parts[i] = [
+      for (final (k, (order, _)) in _parts[i].indexed) (order, light[k]),
+    ];
   }
 
   void _place(int order, RoomPart p, int tile, List<double>? box) {

@@ -23,6 +23,7 @@ import 'room_items.dart';
 import 'skater_art.dart';
 import 'skid_grounds.dart';
 import 'street_objects.dart' show fencePanelType;
+import 'street_merge.dart';
 import 'time_of_day.dart';
 import 'vault.dart';
 
@@ -55,6 +56,21 @@ const roomLitGain = 2.5;
 /// go to its ground's lit twin.
 const roomLitReach = 0.8;
 
+/// How many times as bright a ground picture's lit twin is: at most
+/// [roomLitGain], less where its own brightest texels leave less room.
+double roomLitGainOf(Uint32List px) {
+  final tops = [
+    for (final c in px)
+      math.max(c >> 16 & 0xFF, math.max(c >> 8 & 0xFF, c & 0xFF)),
+  ]..sort();
+  // (Room over its very brightest texel where that leaves a good
+  // deal; else over all but its brightest two hundredth: those few
+  // clip, a speck each.)
+  final most = 255 / math.max(1, tops.last);
+  final top = math.max(1, tops[(tops.length * 0.995).floor()]);
+  return (most >= 1.6 ? most : 255 / top).clamp(1.0, roomLitGain);
+}
+
 /// The materials, in the file's order.
 const roomGlbMaterials = [
   'floor',
@@ -77,7 +93,11 @@ final roomGlbDim = (linearChannel(dimColour & 0xFF) * 10000).round() / 10000;
 /// them as the Room Creator does.
 Uint8List exportRoomGlb(RoomDesign d, {FacetLook look = FacetLook.ps1}) =>
     exportRoomModelGlb(
-      buildRoomModel(d, look: look, allLooks: true),
+      // (The clean look's streets hold only the corners they need:
+      // street_merge.dart. The PS1 look's keep their small squares.)
+      look == FacetLook.clean
+          ? mergeStreets(buildRoomModel(d, look: look, allLooks: true))
+          : buildRoomModel(d, look: look, allLooks: true),
       look: look,
     );
 
@@ -293,16 +313,7 @@ Uint8List exportRoomModelGlb(
     final t = m.textures[material];
     if (t == null) return null;
     final (f, px) = t;
-    final tops = [
-      for (final c in px)
-        math.max(c >> 16 & 0xFF, math.max(c >> 8 & 0xFF, c & 0xFF)),
-    ]..sort();
-    // (Room over its very brightest texel where that leaves a good
-    // deal; else over all but its brightest two hundredth: those few
-    // clip, a speck each.)
-    final most = 255 / math.max(1, tops.last);
-    final top = math.max(1, tops[(tops.length * 0.995).floor()]);
-    final gain = (most >= 1.6 ? most : 255 / top).clamp(1.0, roomLitGain);
+    final gain = roomLitGainOf(px);
     int up(int v) => math.min(255, (v * gain).round());
     lits[name] = (
       f.size,

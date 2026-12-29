@@ -89,6 +89,50 @@ void main() {
     expect(odd.fittedTo(area).x, area.width - 1);
   });
 
+  test('big pieces: kept as made; the longer a jump, the higher', () {
+    for (final p in const [
+      TrackPiece(length: 200),
+      TrackPiece(kind: TrackPieceKind.curve, radius: 300, angle: 30),
+      TrackPiece(kind: TrackPieceKind.jump, length: 60, height: 4.2),
+      TrackPiece(kind: TrackPieceKind.jump, length: 28, height: 2),
+    ]) {
+      expect(TrackPiece.fromJson(p.toJson()), p);
+    }
+    for (var l = 28.0; l <= TrackPiece.maxJump; l++) {
+      final lip = 2 * TrackPiece.maxHeightFor(l) / (jumpLip * l);
+      expect(math.atan(lip) * 180 / math.pi, lessThan(22.5), reason: '$l m');
+    }
+    // (A bigger jump on the ground, in a bigger area: the land never
+    // pokes through, and it is exported with its gap.)
+    final a = _area(
+      const RoomTrack(
+        id: 'big',
+        x: 200,
+        z: 60,
+        closed: false,
+        pieces: [
+          TrackPiece(length: 60),
+          TrackPiece(kind: TrackPieceKind.jump, length: 60, height: 4.2),
+          TrackPiece(kind: TrackPieceKind.curve, radius: 80, angle: 60),
+        ],
+      ),
+      size: 640,
+    );
+    expect(trackProblem(a, a.tracks.single), isNull);
+    final l = trackLinesOf(a).single;
+    expect(l.samples.map((q) => q.lift).reduce(math.max), closeTo(4.2, 0.01));
+    for (final q in l.samples) {
+      if (q.gap) expect(trackSurfaceAt(a, q.x, q.z), isNull);
+      final (x, y, z) = q.at(0);
+      final land = landAtGrid(
+        a,
+        (x + a.widthM / 2) / RoomDesign.cell,
+        (z + a.depthM / 2) / RoomDesign.cell,
+      );
+      expect(y, greaterThan(land), reason: 'at ${q.s}');
+    }
+  });
+
   test('a curve too short for its bank: eased down, and said so', () {
     final a = _area(
       const RoomTrack(

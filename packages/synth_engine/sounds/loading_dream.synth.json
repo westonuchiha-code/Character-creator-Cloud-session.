@@ -1,0 +1,50 @@
+{
+  "format": "synth-sound/1",
+  "name": "Loading dream",
+  "about": "A save point, smeared while you wait",
+  "kind": "Game effects",
+  "recording": {
+    "name": "Resting place",
+    "voice": {"volume": -1.1, "notes": 4, "unison": 3, "detune": 9, "spread": 1},
+    "osc1": {"wave": "sine", "level": 0.5},
+    "osc2": {"wave": "triangle", "level": 0.3, "semis": 12},
+    "filter": {"type": "smooth_low", "cutoff": 1800},
+    "amp": {"attack": 0.5, "decay": 1, "sustain": 0.8, "release": 1.2},
+    "lfo1": {"rate": 0.8, "level": 0.4, "filter": 0.6},
+    "room": {"mix": 0.5, "time": 5, "shimmer": 0.35},
+    "layers": [
+      {
+        "name": "Twinkle",
+        "voice": {"volume": -11, "notes": 4},
+        "osc1": {"wave": "sine", "level": 0.8, "semis": 24},
+        "amp": {"attack": 0.002, "decay": 0.35, "sustain": 0, "release": 0.35},
+        "links": [
+          {"from": "chance", "to": "voice.tune", "by": 0.15},
+          {"from": "chance", "to": "osc1.pan", "by": 0.4}
+        ],
+        "echo": {"mix": 0.35, "time": 0.29, "feedback": 0.5},
+        "room": {"mix": 0.5, "time": 4, "shimmer": 0.3},
+        "tempo": {"bpm": 90},
+        "arp": {"mode": "together", "length": "1/16", "gate": 0.4, "chance": 0.35}
+      }
+    ],
+    "play": [
+      {"note": "C4", "at": 0, "for": 4, "velocity": 0.85}
+    ]
+  },
+  "voice": {"volume": 3.3},
+  "osc1": {"level": 0},
+  "rec": {"root": 60},
+  "grain": {"level": 0.8, "place": 0.2, "travel": 0.15, "size": 0.2, "many": 7, "spray": 0.08, "scatter": 0.08, "notes": "octaves", "wide": 0.9},
+  "filter": {"type": "smooth_low", "keys": 0, "envelope": 0, "cutoff": 15000},
+  "amp": {"attack": 0.2, "sustain": 1, "release": 1},
+  "room": {"mix": 0.3, "time": 2.5},
+  "links": [
+    {"from": "wheel", "to": "grain.travel", "by": 0.25},
+    {"from": "padx", "to": "grain.place", "by": 0.3},
+    {"from": "pady", "to": "grain.spray", "by": 0.25}
+  ],
+  "play": [
+    {"note": "C4", "at": 0, "for": 3, "velocity": 0.8}
+  ]
+}

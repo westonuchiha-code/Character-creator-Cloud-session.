@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:character_kit/facet.dart' show FacetLook;
 import 'package:room_kit/room_kit.dart';
 
 /// A world's files in memory, by their paths. [merge] false (the tests
@@ -16,6 +17,7 @@ class WorldFiles {
     List<String>? times,
     bool weatherApart = true,
     bool merge = false,
+    FacetLook look = FacetLook.ps1,
   }) {
     map = exportRoomWorld(
       d,
@@ -23,6 +25,7 @@ class WorldFiles {
       times: times,
       weatherApart: weatherApart,
       merge: merge,
+      look: look,
       write: (path, bytes) {
         if (files.containsKey(path)) throw StateError('$path written twice');
         files[path] = bytes;

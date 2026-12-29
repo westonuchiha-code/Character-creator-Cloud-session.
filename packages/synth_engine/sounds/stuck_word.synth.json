@@ -1,0 +1,44 @@
+{
+  "format": "synth-sound/1",
+  "name": "Stuck word",
+  "about": "A robot caught on half a syllable",
+  "kind": "Voices",
+  "recording": {
+    "name": "Talking robot",
+    "voice": {"volume": -2, "notes": 1, "glide": 0.04, "velocity": 0.2},
+    "osc1": {"wave": "saw", "level": 0.6},
+    "osc2": {"wave": "pulse", "level": 0.45, "width": 0.2, "semis": -12},
+    "filter": {"type": "smooth_low", "cutoff": 9000, "resonance": 0},
+    "amp": {"attack": 0.006, "decay": 0.6, "sustain": 0.9, "release": 0.09},
+    "menv": {"attack": 0.09, "decay": 0.35, "sustain": 0.25, "release": 0.2},
+    "dirt": {"drive": 12, "tone": 16000},
+    "eq": {"mid": 5, "midFreq": 1500, "high": 10},
+    "crush": {"mix": 0.35, "rate": 11000, "bits": 7},
+    "vowel": {"mix": 1, "place": 0.45, "size": -1},
+    "squeeze": {"much": 0.4},
+    "room": {"mix": 0.1, "time": 0.7, "size": 0.2},
+    "links": [
+      {"from": "chance", "to": "vowel.place", "by": 0.45},
+      {"from": "menv", "to": "vowel.place", "by": -0.4}
+    ],
+    "play": [
+      {"note": "C4", "at": 0, "for": 4, "velocity": 0.85}
+    ]
+  },
+  "voice": {"volume": 3.6},
+  "osc1": {"level": 0},
+  "rec": {"root": 60},
+  "grain": {"level": 0.8, "place": 0.3, "size": 0.11, "many": 0.75, "spray": 0.01, "loose": 0, "soft": 0.2, "wide": 0.2},
+  "filter": {"type": "smooth_low", "keys": 0, "envelope": 0, "cutoff": 15000},
+  "amp": {"attack": 0.1, "sustain": 1, "release": 0.5},
+  "links": [
+    {"from": "wheel", "to": "grain.travel", "by": 0.25},
+    {"from": "padx", "to": "grain.place", "by": 0.3},
+    {"from": "pady", "to": "filter.cutoff", "by": -0.35}
+  ],
+  "play": [
+    {"note": "C4", "at": 0, "for": 0.5, "velocity": 0.9},
+    {"note": "C4", "at": 1.1, "for": 0.5, "velocity": 0.7},
+    {"note": "G4", "at": 1.8, "for": 0.6, "velocity": 0.9}
+  ]
+}

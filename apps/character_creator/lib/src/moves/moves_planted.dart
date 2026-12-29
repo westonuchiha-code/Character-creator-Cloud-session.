@@ -380,7 +380,8 @@ Move plantedMove(
   ];
   // (its legs are given room on the figure as a dance's are; a fall's tuck
   // under it or lie on each other)
-  if (!rests)
+  if (!rests) {
     dancePlants[id] = [for (final f in frames) (f[18] < 0.005, f[23] < 0.005)];
+  }
   return Move(id, label, duration, keys, loop: loop);
 }
