@@ -992,9 +992,16 @@ What exists: ride heights in the Car Creator, Slammed -45 mm, Lowered -20, Stock
    11 petrol station, 12 sea cliffs, 13 mirrors and posts, 15 mast = wait for the owner's yes to Dale's map
    drawing. (14 traffic lights exist.) Engine power stays with the game (Dale: the owner decided).
 
+   **THE FIRST MAP WAS TURNED DOWN (the owner, 2026-12-29, ~18:00 UTC, in Dale's chat, verbatim):** "So I don't like
+   it. I think this is too simplistic and it's too much of a town. I know the point is that it's a town but we're
+   trying to build a town for cars not for people. Need for Speed Carbon is one of the main inspirations for the
+   racing game I want to build. And the main reason is cuz it's got this big open world map but the big open world
+   map is basically just like a bunch of overlapping race tracks that are thoughtfully put together." So the map is
+   drawn again, bigger; the town-only pieces (storm channel, petrol station...) wait for the new one. (Idea of how
+   the map works only: nothing copied from that game.)
+
    **WAITING ON THE OWNER (newest last; take a line out when it is answered):**
    - Sonny's 62 chord and curve sounds, and the 62 grain sounds before them: do both sets sound good? (Both reels and the question are in Sonny's chat.)
-   - Dale's map of the first racing world: build it, make it bigger first, or change something? (The picture and the question are in Dale's chat; the special pieces wait for it.)
 
 ## Moves from the owner's GIFs (Eddie, branch everyday-moves, owner 2026-12-28; in this order)
 The owner sends GIFs as inspiration (never in git) and wants "Gifs of each walk cycle as you finish please". Regular adults only; every move goes in the export.
