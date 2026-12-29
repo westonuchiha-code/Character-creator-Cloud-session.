@@ -5,6 +5,7 @@ library;
 import 'dart:math' as math;
 
 import '../feel/tuning.dart';
+import 'moving.dart';
 import 'solids.dart';
 
 /// What the player asks of her for one step: which way (in the world, 0
@@ -13,6 +14,15 @@ class HeroWish {
   const HeroWish({this.x = 0, this.z = 0, this.jump = false});
   final double x, z;
   final bool jump;
+}
+
+/// Somewhere to fall into (a pit, deep water): over this ground, below
+/// [y] she has fallen.
+class Drop {
+  const Drop(this.x0, this.z0, this.x1, this.z1, this.y, {this.water = false});
+  final double x0, z0, x1, z1, y;
+  final bool water;
+  bool over(double x, double z) => x >= x0 && x <= x1 && z >= z0 && z <= z1;
 }
 
 enum HeroState { ground, rising, falling, sliding, fallen }
@@ -28,6 +38,14 @@ class Hero {
 
   /// People standing about, that she walks round: where, and how wide.
   final List<(double x, double z, double radius)> others = [];
+
+  final List<Drop> drops = [];
+
+  /// What she last fell into (null: out of the course).
+  Drop? into;
+
+  /// The moving thing she stands on, or null. Her speed is over it.
+  MovingBox? on;
 
   /// The fixed step.
   static const step = 1 / 120;
@@ -71,6 +89,7 @@ class Hero {
 
   void _stand() {
     vx = vy = vz = 0;
+    on = null;
     state = HeroState.ground;
     _sinceGround = 0;
     _sincePress = 1;
@@ -95,6 +114,21 @@ class Hero {
     }
     _sincePress = pressed ? 0 : _sincePress + dt;
     _sinceGround = grounded ? 0 : _sinceGround + dt;
+
+    // What she stands on takes her along.
+    if (on case final MovingBox m when grounded) {
+      if (m.gone) {
+        _leave();
+      } else {
+        final (cx, cz) = m.carry(x, z);
+        _rideX = (cx - x) / dt;
+        _rideZ = (cz - z) / dt;
+        x = cx;
+        z = cz;
+        y += m.movedY;
+        facing = wrap(facing + m.turned);
+      }
+    }
 
     // Which way, how fast.
     var push = math.sqrt(w.x * w.x + w.z * w.z);
@@ -129,6 +163,7 @@ class Hero {
         _sinceGround <= t.edgeGrace &&
         state != HeroState.rising) {
       vy = t.jumpSpeed;
+      _getOff();
       state = HeroState.rising;
       jumps++;
       airTime = 0;
@@ -181,7 +216,9 @@ class Hero {
     z = oz;
     _vertical(dt, up);
 
-    if (y < fallenBelow) {
+    final drop = drops.where((d) => y < d.y && d.over(x, z)).firstOrNull;
+    if (drop != null || y < fallenBelow) {
+      into = drop;
       state = HeroState.fallen;
       falls++;
       _fallenFor = 0;
@@ -226,7 +263,11 @@ class Hero {
       }
       stepped += f.y - y;
       y = f.y;
-      _mindSafe(dt);
+      if (!identical(on, f.on)) {
+        _getOff();
+        _getOn(f.on);
+      }
+      if (on == null) _mindSafe(dt);
       return;
     }
     if (ny > f.y) {
@@ -250,9 +291,31 @@ class Hero {
     vy = 0;
     state = HeroState.ground;
     landings++;
+    _getOn(f.on);
+  }
+
+  /// How fast what she stands on goes.
+  double _rideX = 0, _rideZ = 0;
+
+  void _getOn(MovingBox? m) {
+    on = m;
+    _rideX = _rideZ = 0;
+    if (m == null) return;
+    final (cx, cz) = m.carry(x, z);
+    vx -= (cx - x) / step;
+    vz -= (cz - z) / step;
+  }
+
+  /// Off it, with its speed.
+  void _getOff() {
+    if (on == null) return;
+    vx += _rideX;
+    vz += _rideZ;
+    on = null;
   }
 
   void _leave() {
+    _getOff();
     state = HeroState.falling;
     airTime = 0;
     vy = 0;

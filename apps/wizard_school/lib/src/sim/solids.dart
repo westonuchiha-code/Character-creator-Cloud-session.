@@ -5,10 +5,15 @@ library;
 
 import 'dart:math' as math;
 
+import 'moving.dart';
+
 /// A floor found: how high, and how much its face points up (1: level).
 class Floor {
-  Floor(this.y, this.nx, this.ny, this.nz);
+  Floor(this.y, this.nx, this.ny, this.nz, [this.on]);
   final double y, nx, ny, nz;
+
+  /// The moving thing it is the top of, or null.
+  final MovingBox? on;
 }
 
 class Solids {
@@ -27,6 +32,9 @@ class Solids {
   final _parts = <int>[];
   final gone = <int>{};
   double lowest = double.infinity;
+
+  /// What moves about among the rest.
+  final moving = <MovingBox>[];
 
   int get count => _n.length ~/ 3;
 
@@ -99,10 +107,9 @@ class Solids {
   /// The highest ground under ([x], [z]) that is not over [from].
   Floor? floorBelow(double x, double z, double from) {
     final l = _grid[((x / cell).floor(), (z / cell).floor())];
-    if (l == null) return null;
     int? best;
     var bestY = double.negativeInfinity;
-    for (final t in l) {
+    for (final t in l ?? const <int>[]) {
       if (_n[t * 3 + 1] <= 0.05 || gone.contains(_parts[t])) continue;
       final y = _heightAt(t, x, z);
       if (y != null && y <= from && y > bestY) {
@@ -110,6 +117,13 @@ class Solids {
         best = t;
       }
     }
+    MovingBox? on;
+    for (final m in moving) {
+      if (m.gone || m.top > from || m.top <= bestY || !m.covers(x, z)) continue;
+      bestY = m.top;
+      on = m;
+    }
+    if (on != null) return Floor(bestY, 0, 1, 0, on);
     return best == null
         ? null
         : Floor(bestY, _n[best * 3], _n[best * 3 + 1], _n[best * 3 + 2]);
@@ -169,6 +183,13 @@ class Solids {
         }
         px += dx * (radius - d);
         pz += dz * (radius - d);
+        moved = true;
+      }
+      for (final m in moving) {
+        if (m.gone || m.top <= low || m.bottom >= high) continue;
+        final out = m.pushed(px, pz, radius);
+        if (out == null) continue;
+        (px, pz) = out;
         moved = true;
       }
       if (!moved) break;
@@ -241,6 +262,9 @@ class Solids {
   ) {
     final dx = bx - ax, dy = by - ay, dz = bz - az;
     var best = 1.0;
+    for (final m in moving) {
+      if (!m.gone) best = math.min(best, m.clear(ax, ay, az, bx, by, bz));
+    }
     for (final t in _near(
       math.min(ax, bx),
       math.min(az, bz),
