@@ -89,6 +89,7 @@ export 'src/rail_props.dart' show railObjects, railSlots, railColourways;
 export 'src/lab_props.dart' show labObjects, labSlots, labColourways;
 export 'src/hall_props.dart' show hallObjects, hallSlots, hallColourways;
 export 'src/shore_props.dart' show shoreObjects, shoreSlots, shoreColourways;
+export 'src/range_props.dart' show rangeObjects, rangeSlots, rangeColourways;
 export 'src/workshop_props.dart'
     show workshopObjects, workshopSlots, workshopColourways;
 export 'src/inn_props.dart' show innObjects, innSlots, innColourways;

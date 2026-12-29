@@ -163,7 +163,12 @@ class LowHat {
     this.band = 0,
     this.brim,
     this.tails = const [],
+    this.cups = false,
   });
+
+  /// Ear defenders: a cup over each ear and an arch between them over
+  /// whatever hair is there (nothing else of the hat is used).
+  final bool cups;
 
   /// Its lower edge.
   final List<double> line;
@@ -244,6 +249,7 @@ extension Ps2Hair on Ps2Model {
     var h = (p.$2 - f.chinY) / k;
     final r = math.sqrt(p.$1 * p.$1 + z * z);
     if (h < 0.05) return p;
+    if (hat!.cups) return _underCups(p);
     final deg = math.atan2(p.$1, z) * 180 / math.pi;
     final line = hatLine(deg), band = hat!.band;
     double to(double room, double on) {
@@ -828,7 +834,176 @@ extension Ps2Hair on Ps2Model {
 
   static const hatCols = 20;
 
+  // Where the cups of ear defenders sit (shares of the head's height, back
+  // from its middle and up) and how big they are (metres).
+  static const _cupZ = -0.075, _cupY = 0.485;
+  static const _cupWide = 0.029, _cupHigh = 0.037;
+
+  // Hair at [p] held in by ear defenders: flat under a cup, and not far
+  // out under the arch.
+  V3 _underCups(V3 p) {
+    final k = f.headH;
+    final y = (p.$2 - f.chinY) / k, back = (p.$3 - f.headZ) / k;
+    final far = math.sqrt(
+      math.pow(y - _cupY, 2) + math.pow((back - _cupZ) * 1.15, 2),
+    );
+    var x = p.$1, up = p.$2;
+    final cup = rSmooth(0.3, 0.17, far);
+    final room = (_sideAt(_cupZ, 0.5) + 0.03) * k;
+    if (x.abs() > room) x = _lerp(x, room * x.sign, cup);
+    final arch = rSmooth(0.17, 0.06, (back - _cupZ).abs());
+    final from = f.chinY + 0.6 * k;
+    if (up > from) {
+      final r = math.sqrt(x * x + (up - from) * (up - from));
+      final most = 0.5 * k;
+      if (r > most) {
+        final m = _lerp(1, most / r, arch);
+        x *= m;
+        up = from + (up - from) * m;
+      }
+    }
+    return (x, up, p.$3);
+  }
+
+  void _cups() {
+    final k = f.headH, z = _size;
+    int c(V3 p) => _c(p, const {FJ.head: 1}, head: 1);
+    final at = [for (final c in corners) c.at];
+    final solid = [
+      for (final s in [...sheets, ...hairSheets])
+        if (const {'head', 'cap'}.contains(s.name) || hairSheets.contains(s))
+          () {
+            final t = triangles(s, at);
+            return [
+              for (var i = 0; i < t.length; i += 3)
+                (at[s.ids[t[i]]], at[s.ids[t[i + 1]]], at[s.ids[t[i + 2]]]),
+            ];
+          }(),
+    ].expand((t) => t).toList();
+    // How far out the head or the hair goes from [from] along [way].
+    double out(V3 from, V3 way) {
+      var most = 0.0;
+      for (final (a, b, c) in solid) {
+        final hit = Ps2Glasses._along(from, way, a, b, c);
+        if (hit != null) most = math.max(most, hit);
+      }
+      return most;
+    }
+
+    final midY = f.chinY + _cupY * k, midZ = f.headZ + _cupZ * k;
+    double side(double y, double back) => math.max(
+      out((0, y, back), const (1, 0, 0)),
+      out((0, y, back), const (-1, 0, 0)),
+    );
+    const n = 10;
+    (double, double) edge(int j, double r) {
+      final a = 2 * math.pi * j / n;
+      return (
+        midY + math.sin(a) * _cupHigh * z * r,
+        midZ + math.cos(a) * _cupWide * z * r,
+      );
+    }
+
+    // (The cushion lies on the head all round, its outer side level.)
+    final lies = [
+      for (var j = 0; j < n; j++)
+        () {
+          final (y, back) = edge(j, 0.9);
+          return side(y, back);
+        }(),
+    ];
+    final face = lies.reduce(math.max);
+    for (final way in const [1.0, -1.0]) {
+      List<int> ring(double r, double Function(int j) x) {
+        final row = [
+          for (var j = 0; j < n; j++)
+            () {
+              final (y, back) = edge(j, r);
+              return c((way * x(j), y, back));
+            }(),
+        ];
+        return row..add(row.first);
+      }
+
+      final tip = c((way * (face + 0.05 * z), midY, midZ));
+      _sheet(
+        'cup',
+        HAtlas.brim,
+        [
+          ring(0.94, (j) => lies[j] - 0.004),
+          ring(1.04, (j) => _lerp(lies[j], face, 0.5) + 0.007 * z),
+          ring(1.0, (_) => face + 0.016 * z),
+          ring(0.88, (_) => face + 0.017 * z),
+          ring(0.97, (_) => face + 0.021 * z),
+          ring(0.9, (_) => face + 0.039 * z),
+          ring(0.62, (_) => face + 0.048 * z),
+          List.filled(n + 1, tip),
+        ],
+        colP: [for (var j = 0; j <= n; j++) j * 360 / n],
+        rowP: const [0, 1, 2, 2.5, 3, 4, 5, 6],
+        into: hatSheets,
+      );
+    }
+
+    // The arch, clear of all that is under it and level on both sides.
+    const steps = 16;
+    final r = [
+      for (var i = 0; i <= steps; i++)
+        () {
+          final a = math.pi * i / steps;
+          var most = 0.0;
+          for (final (over, back) in const [
+            (1.0, -0.013), (1.0, 0.0), (1.0, 0.013), //
+            (-1.0, -0.013), (-1.0, 0.0), (-1.0, 0.013),
+          ]) {
+            most = math.max(
+              most,
+              out(
+                (0, midY, midZ + back * z),
+                (over * math.cos(a), math.sin(a), 0),
+              ),
+            );
+          }
+          return most + 0.004 * z;
+        }(),
+    ];
+    r[0] = r[steps] = face + 0.03 * z;
+    r[1] = r[steps - 1] = math.max(r[1], face + 0.031 * z);
+    for (var pass = 0; pass < 12; pass++) {
+      for (var i = 1; i < steps; i++) {
+        r[i] = math.max(r[i], (r[i - 1] + r[i + 1]) / 2);
+      }
+    }
+    _sheet(
+      'crown',
+      HAtlas.crown,
+      [
+        for (var i = 0; i <= steps; i++)
+          () {
+            final a = math.pi * i / steps;
+            // (Narrower where it goes into the cups.)
+            final wide = (i < 2 || i > steps - 2 ? 0.007 : 0.013) * z;
+            final row = [
+              for (final (o, b) in const [
+                (0.0, -1.0), (1.0, -0.8), (1.0, 0.8), (0.0, 1.0), //
+              ])
+                c((
+                  math.cos(a) * (r[i] + o * 0.008 * z),
+                  midY + math.sin(a) * (r[i] + o * 0.008 * z),
+                  midZ + b * wide,
+                )),
+            ];
+            return row..add(row.first);
+          }(),
+      ],
+      colP: const [0, 1, 2, 3, 4],
+      rowP: [for (var i = 0; i <= steps; i++) i / steps],
+      into: hatSheets,
+    );
+  }
+
   void _hat(LowHat s) {
+    if (s.cups) return _cups();
     final k = f.headH, z = _size;
     double deg(int j) => -180 + 360 * j / hatCols;
     int c(V3 p) => _c(p, const {FJ.head: 1}, head: 1);

@@ -3194,6 +3194,16 @@ locks. A small room takes 8 doors and windows; a big one up to 32.
   light), **Trolley jack** and **Engine hoist**. **Clinic pieces**
   (group **Clinic**): **Clinic bed**, **Medicine cabinet** and **Bed
   curtain**. Each with four more colourways.
+- **Shooting range pieces** (group **Shooting range**), each with four more
+  colourways: two **Paper targets** on stands, rings and a plain figure,
+  and a **Target rail** for the ceiling with a paper on a carrier (each
+  clean, or swapped to **Shot**; add **plain lengths** of rail to make a
+  lane), **Falling steel plates**, a **Lane divider**, a **Shooting
+  bench** (things can stand on it), a **Bucket of brass**, a **Sandbag
+  rest**, a **Gun cleaning kit**, a **Gun case** that opens, a **Gun rack**
+  for five, a **Range sign** (ear defenders, glasses or blank), and **Ear
+  defenders** and **Shooting glasses** to lie on the bench. To wear them,
+  see Hats and Glasses of the non-anime people.
 - **Ready-made rooms from the JRPG pictures** (Load > Ready-made), each
   full and with its marked spots already set (the way in, the way out,
   where people stand):
@@ -5544,17 +5554,17 @@ A chooses, B closes):
   eight colours, and streaked ones have the streaks as a colour of their own.
   They hang over the clothes and follow the head, and the ends lie on the
   chest and back.
-  **Hats** (14, or None): four beanies, a flat-peak and a curved-peak cap, a
+  **Hats** (15, or None): four beanies, a flat-peak and a curved-peak cap, a
   cap worn backwards, a newsboy cap, a bucket hat, a crochet cap, a bandana
-  over the head or as a wide headband, a sweatband and a soft headband. Any
+  over the head or as a wide headband, a sweatband, a soft headband and ear defenders. Any
   hat goes on any hair: the hair flattens under it by itself and comes out
   below its edge. Peaks, stripes and undersides are colours of their own.
   (The first hair with its own beanie takes that beanie off when you put a hat
   on.)
-  **Glasses** (8, or None): big round sunglasses, half-rim glasses with nearly
+  **Glasses** (9, or None): big round sunglasses, half-rim glasses with nearly
   clear lenses, big square aviators, round wire sunglasses, plastic shades,
-  the same in see-through plastic, metal wrap sunglasses, and shades pushed up
-  on the head. The lenses are see-through, and frame, metal and lens each have
+  the same in see-through plastic, metal wrap sunglasses, shooting glasses with a
+  yellow lens, and shades pushed up on the head. The lenses are see-through, and frame, metal and lens each have
   a colour of their own. They fit both bodies with any hair and any hat;
   pushed up they lie on whatever is on the head, and in tall hair with short
   sides they stick in the hair.
