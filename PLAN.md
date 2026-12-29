@@ -1127,9 +1127,10 @@ The owner sends GIFs as inspiration (never in git) and wants "Gifs of each walk 
    **Main df7b620d pushed 20:04 UTC (2026-12-29):** engine3d fix, bigger Track kit pieces, Chloe's clothes, Gunner's pickups. It went up while realistic_wear_test, realistic_panels_test and item_kit's flush_test were still running: my mistake. item_kit then passed 81/81; the clothes run stopped at a 25 minute limit with no failure and its last tests are run again in parts. A push waits for every test to finish. Worlds to 3072 m joined here (ec9e7af2), for the next push.
    **Dale:** Switchback (1:14 a lap) and Ridge run are built and going into the app's menu; the loader reads the real Town streets folder.
 
-   **WAITING ON THE OWNER, the list as of 20:25 UTC (nothing here is answered; one at a time when they're back, most needed first):**
+   **WAITING ON THE OWNER, the list as of 20:18 UTC (nothing here is answered; one at a time when they're back, most needed first):**
    1. Willa's new picture (apps/wizard_school/player_view.png, in Willa's chat with the question open): "Is this the first piece to build?" It holds up the second demo. No game code before the yes; my earlier go-ahead for a grey test room is taken back.
    2. Dale's two tracks, Switchback and Ridge run (pictures in Dale's chat).
+   2b. Once both tracks drive in the app and are pushed: a yes to start the phone build (test_track.yml, started by hand).
    3. Iris's sky track looks (review/sky_track/sky_track_looks.png in Iris's chat). 4. Lucy's sea. 5. Doug's lamp shadows on wet streets, and pictures of the breaking rails. 6. Sonny's 124 sounds.
    **Push times (UTC):** Doug racing-gaps 20:22-20:32, Rex known-faults 20:40-20:50, main about 21:00, Doug racing-rails 21:15-21:25, Iris sky-track 21:35-21:45.
    **Rex after 21:00:** the page's size steps, a tiled export button, a preview that builds only what is near. Marco: street corner at two heights, rails through railGaps.
