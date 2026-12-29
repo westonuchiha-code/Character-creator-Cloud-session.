@@ -7,6 +7,8 @@
 // Step 3: a roundabout, guardrails, lining a street with lamps, a
 // building's paved lot. Step 10j4: wet after rain (the streets' wet
 // look and the puddles).
+import 'dart:math' as math;
+
 import 'package:car_kit/car_kit.dart' show carBodies;
 import 'package:character_creator/src/rooms/room_controller.dart';
 import 'package:character_creator/src/rooms/room_tabs.dart';
@@ -119,6 +121,53 @@ void main() {
     expect(((r['pieces'] as List)[1] as Map)['bankEase'], 20);
     row<NumberRow>(c, 'roadBank:r:1').onChanged(0);
     expect(street(c).pieces[1].toJson().containsKey('bank'), isFalse);
+  });
+
+  test('a mountain road piece: its choices, saved and in the export', () {
+    final c = RoomController(
+      _area.copyWith(
+        streets: const [
+          RoomStreet(
+            id: 'r',
+            points: [(150, 10)],
+            walk: 0,
+            pieces: [RoadPiece(length: 40), RoadPiece(length: 30)],
+          ),
+        ],
+      ),
+    );
+    bool has(String id) => rows(c).any((r) => r.id == id);
+    expect(has('hillUp:r:0'), isFalse);
+    choice(
+      c,
+      'roadBridge:r:0',
+      'A mountain road: cut into the hill, a drop below',
+    ).pick();
+    expect(street(c).pieces.first.hill, const RoadHill());
+    expect(has('hillHigh:r:0'), isFalse);
+    choice(c, 'hillSide:r:0', 'Left').pick();
+    row<NumberRow>(c, 'hillHigh:r:0').onChanged(8);
+    choice(c, 'hillUp:r:0', 'Retaining wall').pick();
+    row<NumberRow>(c, 'hillSlope:r:0').onChanged(45);
+    row<SwitchRow>(c, 'hillRail:r:0').onChanged(false);
+    // (The next piece takes after it.)
+    choice(
+      c,
+      'roadBridge:r:1',
+      'A mountain road: cut into the hill, a drop below',
+    ).pick();
+    expect(street(c).pieces[1].hill, street(c).pieces[0].hill);
+    final r =
+        ((glbJson(exportRoomGlb(c.design))['extras']! as Map)['roads'] as List)
+                .single
+            as Map;
+    final h = (r['hills'] as List).first as Map;
+    expect((h['up'], h['slope'], h['high'], h['rail']), ('wall', 45, 8, false));
+    final f = (r['faces'] as List).single as Map;
+    expect((f['side'], f['kind']), ('left', 'wall'));
+    expect((f['height'] as List).cast<num>().reduce(math.max), greaterThan(7));
+    choice(c, 'roadBridge:r:0', 'The land (built up or cut away)').pick();
+    expect(street(c).pieces.first.toJson().containsKey('hill'), isFalse);
   });
 
   test('all nine cars on the steepest bank: four wheels down, clear '

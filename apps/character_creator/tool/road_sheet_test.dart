@@ -36,6 +36,10 @@
 //   MODE=slips: slip roads on curves (road_slips.png): an off-ramp out of
 //     a banked climbing bend, one off a curved bridge.
 //   MODE=viaduct: a long viaduct by night and day (road_viaduct.png).
+//   MODE=mountain: mountain roads (road_mountain.png): one cut into a
+//     hillside, and three legs above one another.
+//   MODE=mountainlooks: the same in every look: rock, walls and earth,
+//     snow, rain, night, realistic (road_mountain_looks.png).
 //   MODE=all: every sheet.
 //
 //   flutter test --enable-impeller --enable-flutter-gpu \
@@ -1191,6 +1195,248 @@ void main() {
       }
     }
     await _save(rec, w, (vh + 34) * 3, 'road_viaduct.png');
+  }, timeout: const Timeout(Duration(minutes: 10)));
+
+  test('mountain roads sheet', skip: !on('mountain'), () async {
+    const w = 1400.0, vh = 560.0;
+    const bend = RoadPieceKind.curve;
+    const g = RoomDesign(
+      name: 'Mountain road',
+      width: 400,
+      depth: 400,
+      floor: 'phGrass',
+      outdoor: true,
+    );
+    // (A hillside, ribs and hollows along it.)
+    final t = RoomTerrain.flat(g);
+    for (var k = 0; k < t.nz; k++) {
+      for (var i = 0; i < t.nx; i++) {
+        final x = i * RoomTerrain.spacing - 100;
+        final z = k * RoomTerrain.spacing - 100;
+        t.heights[k * t.nx + i] =
+            22 * (1 + math.sin((x / 62).clamp(-1.0, 1.0) * math.pi / 2)) +
+            2.5 * math.sin(z / 14) +
+            1.2 * math.sin((x + z) / 9);
+      }
+    }
+    const h = RoadHill();
+    final along = g.copyWith(
+      terrain: () => t,
+      streets: [
+        _road(
+          const [
+            RoadPiece(length: 30, hill: h),
+            RoadPiece(kind: bend, radius: 40, angle: 40, bank: 5, hill: h),
+            RoadPiece(kind: bend, radius: 34, angle: -75, bank: 6, hill: h),
+            RoadPiece(kind: bend, radius: 40, angle: 60, bank: 5, hill: h),
+            RoadPiece(length: 40, hill: h),
+          ],
+          lane: 3.5,
+          walk: 0,
+          centre: StreetLine.double,
+          edges: true,
+          start: (200, 24),
+        ),
+      ],
+    );
+    const l = RoadHill(side: HillSide.left, high: 7);
+    const r = RoadHill(side: HillSide.right, high: 7);
+    final legs = g.copyWith(
+      terrain: () => RoomTerrain.flat(g),
+      streets: [
+        _road(
+          const [
+            RoadPiece(length: 100, rise: 9, hill: l),
+            RoadPiece(
+              kind: bend,
+              radius: 18,
+              angle: -180,
+              bank: 6,
+              rise: 4,
+              hill: h,
+            ),
+            RoadPiece(length: 90, rise: 8.5, hill: r),
+            RoadPiece(
+              kind: bend,
+              radius: 18,
+              angle: 180,
+              bank: 6,
+              rise: 4,
+              hill: h,
+            ),
+            RoadPiece(
+              length: 90,
+              rise: 8,
+              hill: RoadHill(side: HillSide.left, high: 6, up: HillFace.wall),
+            ),
+          ],
+          lane: 3.75,
+          walk: 0,
+          centre: StreetLine.double,
+          edges: true,
+          start: (110, 90),
+        ),
+      ],
+    );
+    final rec = ui.PictureRecorder();
+    final c = _start(rec, w, (vh + 34) * 4);
+    var row = 0;
+    for (final (name, d, eyes, from, to) in [
+      (
+        'Cut into a hillside: rock on one side, rail and drop on the other',
+        along,
+        const [('r_f0', 0.3), ('r_f0', 0.62)],
+        Vector3(-75, 34, -40),
+        Vector3(0, 20, 5),
+      ),
+      (
+        'Three legs above one another on flat land (rock; the top one a '
+            'retaining wall)',
+        legs,
+        const [('r_f0', 0.08), ('r_f0', 0.9)],
+        Vector3(-95, 48, -70),
+        Vector3(-10, 10, 10),
+      ),
+    ]) {
+      final (node, roads) = await _area(d, 'mountain$row');
+      final s = _scene(d)..root.add(node);
+      var k = 0;
+      for (final l in roads.expand((r) => (r['lanes'] as List).cast<Map>())) {
+        for (final f in const [0.2, 0.4, 0.55, 0.75]) {
+          s.root.add(await _leaning(roads, l, f, carBodies[k % 9].id, k));
+          k++;
+        }
+      }
+      for (final f in (roads.first['faces'] as List).cast<Map>()) {
+        final hs = (f['height'] as List).cast<num>();
+        // ignore: avoid_print
+        print(
+          '${f['side']} ${f['where']} ${f['kind']} ${f['from']}..${f['to']} '
+          'up to ${hs.reduce(math.max)}',
+        );
+      }
+      _text(c, name, 10, row * (vh + 34) + 8, size: 17);
+      for (final (i, (id, f)) in eyes.indexed) {
+        c.drawImage(
+          await _shot(s, _seat(roads, _laneOf(roads, id), f), w / 2 - 4, vh),
+          ui.Offset(i * w / 2 + 2, row * (vh + 34) + 34),
+          ui.Paint(),
+        );
+      }
+      row++;
+      c.drawImage(
+        await _shot(s, _look(from, to, 58), w, vh),
+        ui.Offset(0, row * (vh + 34) + 34),
+        ui.Paint(),
+      );
+      row++;
+    }
+    await _save(rec, w, (vh + 34) * 4, 'road_mountain.png');
+  }, timeout: const Timeout(Duration(minutes: 10)));
+
+  test('mountain roads in every look', skip: !on('mountainlooks'), () async {
+    const w = 1400.0, vw = 696.0, vh = 500.0, cell = vh + 34;
+    RoomDesign legs(
+      HillFace up,
+      HillFace down, {
+      String? rock,
+      String floor = 'phGrass',
+    }) {
+      final h = RoadHill(up: up, down: down, colourway: rock);
+      return RoomDesign(
+        name: 'Looks',
+        width: 300,
+        depth: 300,
+        floor: floor,
+        outdoor: true,
+        streets: [
+          _road(
+            [
+              RoadPiece(
+                length: 90,
+                rise: 8,
+                hill: h.copyWith(side: HillSide.left, high: 7),
+              ),
+              RoadPiece(
+                kind: RoadPieceKind.curve,
+                radius: 18,
+                angle: -180,
+                bank: 6,
+                rise: 4,
+                hill: h,
+              ),
+              RoadPiece(
+                length: 90,
+                rise: 8,
+                hill: h.copyWith(side: HillSide.right, high: 6),
+              ),
+            ],
+            lane: 3.75,
+            walk: 0,
+            centre: StreetLine.double,
+            edges: true,
+            start: (130, 60),
+          ),
+        ],
+      );
+    }
+
+    const rock = HillFace.rock, wall = HillFace.wall, earth = HillFace.earth;
+    final rec = ui.PictureRecorder();
+    final c = _start(rec, w, cell * 4);
+    for (final (i, (name, d, f)) in [
+      ('Rock over the road, rock under it', legs(rock, rock), 0.0),
+      ('Walls over it and under it', legs(wall, wall), 0.0),
+      (
+        'Steep earth, sand, canyon rock under it',
+        legs(earth, rock, rock: 'canyon', floor: 'sand'),
+        0.0,
+      ),
+      ('Snow', legs(rock, earth).copyWith(snow: 0.6), 0.1),
+      ('After rain', legs(rock, earth).copyWith(wet: 1), 0.1),
+      ('Night', legs(rock, earth).copyWith(time: () => DayTime.night), 0.1),
+      ('Realistic', legs(rock, earth).copyWith(style: RoomStyle.realistic), .1),
+      ('Realistic', legs(wall, wall).copyWith(style: RoomStyle.realistic), .0),
+    ].indexed) {
+      final (node, roads) = await _area(d, 'looks$i');
+      var tris = 0, faces = 0;
+      void count(Node n, bool on) {
+        final here = on || n.name.startsWith('street_hill');
+        final k = (n.mesh?.indices.length ?? 0) ~/ 3;
+        tris += k;
+        if (here) faces += k;
+        for (final e in n.children) {
+          count(e, here);
+        }
+      }
+
+      count(node, false);
+      // ignore: avoid_print
+      print('$name: $tris triangles, $faces in the faces');
+      final s = _scene(d)..root.add(node);
+      var k = 0;
+      for (final l in roads.expand((r) => (r['lanes'] as List).cast<Map>())) {
+        for (final f in const [0.2, 0.45, 0.75]) {
+          s.root.add(await _leaning(roads, l, f, carBodies[k % 9].id, k));
+          k++;
+        }
+      }
+      final x = (i % 2) * w / 2 + 2, y = (i ~/ 2) * cell;
+      _text(c, name, x + 8, y + 8, size: 17);
+      c.drawImage(
+        await _shot(
+          s,
+          f > 0
+              ? _seat(roads, _laneOf(roads, 'r_f0'), f)
+              : _look(Vector3(-46, 16, -40), Vector3(14, 9, 6), 60),
+          vw,
+          vh,
+        ),
+        ui.Offset(x, y + 34),
+        ui.Paint(),
+      );
+    }
+    await _save(rec, w, cell * 4, 'road_mountain_looks.png');
   }, timeout: const Timeout(Duration(minutes: 10)));
 
   test('interchange sheet', skip: !on('interchange'), () async {

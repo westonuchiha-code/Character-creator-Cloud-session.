@@ -323,6 +323,7 @@ List<Map<String, Object?>> streetGameData(RoomDesign d) {
           's': [for (final s in ss) round4(s)],
           'degrees': [for (final s in ss) round4(net.bankAt(i, s))],
         },
+      if (net.hills(i).isNotEmpty) ..._hillData(d, net, i),
       'lanes': lanes,
       'ends': ends,
       'bridges': bridges,
@@ -940,6 +941,38 @@ bool deckOpen(
 /// how far apart their posts are (metres).
 const railOut = 0.45, railHeight = 0.78, railPostGap = 2.0;
 
+/// Street [i]'s stretches in a hillside (`hills`) and the rock faces and
+/// walls beside it (`faces`: solid, `line` the foot of one uphill of it,
+/// the top of one that holds it up).
+Map<String, Object?> _hillData(RoomDesign d, StreetNet net, int i) {
+  final runs = hillLandOf(d)!.runs;
+  return {
+    'hills': [
+      for (final (a, b, l) in net.hills(i))
+        {'from': round4(a), 'to': round4(b), ...l.toJson()},
+    ],
+    'faces': [
+      for (final (k, r) in runs.indexed)
+        if (r.street == i)
+          {
+            'side': r.right ? 'right' : 'left',
+            'where': r.up ? 'uphill' : 'drop',
+            'kind': r.face.name,
+            'solid': true,
+            'from': round4(r.points.first.s),
+            'to': round4(r.points.last.s),
+            's': [for (final p in r.points) round4(p.s)],
+            'line': [for (final p in r.points) _p3(p.x, p.y, p.z)],
+            'height': [for (final p in r.points) round4(p.height)],
+            'nodes': [
+              for (final (n, _) in hillSpans(r).indexed)
+                hillNode(net, runs, k, n),
+            ],
+          },
+    ],
+  };
+}
+
 /// Street [i]'s guardrails: each run of rail along each side (`right`:
 /// right of the way it is laid), as points every metre or so along it
 /// (`s`; x, the rail's foot height (its road's surface, its pavement's on
@@ -952,12 +985,14 @@ streetRails(RoomDesign d, StreetNet net, int i) {
   final st = net.streets[i];
   final out =
       <({bool right, List<(double, double, double, double, double)> points})>[];
-  if (st.rails == StreetRails.none) return out;
+  final hills = net.hills(i).any((h) => h.$3.rail) ? hillLandOf(d) : null;
+  if (st.rails == StreetRails.none && hills == null) return out;
   final len = net.length(i);
   final hw = d.widthM / 2, hd = d.depthM / 2;
   final n = math.max(2, len.ceil());
   for (final right in const [false, true]) {
-    if (!st.rails.on(right: right)) continue;
+    final all = st.rails.on(right: right);
+    if (!all && hills == null) continue;
     var run = <(double, double, double, double, double)>[];
     void flush() {
       if (run.length >= 2) out.add((right: right, points: run));
@@ -966,6 +1001,11 @@ streetRails(RoomDesign d, StreetNet net, int i) {
 
     for (var k = 0; k <= n; k++) {
       final s = len * k / n;
+      // (Along a mountain road's drop.)
+      if (!all && !hills!.rail(i, s, right: right)) {
+        flush();
+        continue;
+      }
       final (x, z, fx, fz) = net.frameAt(i, s);
       final sc = net.sectionAt(i, s);
       final o = right

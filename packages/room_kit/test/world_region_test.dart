@@ -232,6 +232,28 @@ RoomDesign _raceRoads() {
           RoadPiece(length: 10),
         ],
       ).withLanes(forward: 1, backward: 1, lane: 3.5),
+      RoomStreet(
+        id: 'pass',
+        points: const [(330, 40)],
+        walk: 0,
+        edges: true,
+        pieces: const [
+          RoadPiece(
+            length: 60,
+            rise: 5,
+            hill: RoadHill(side: HillSide.left, high: 6),
+          ),
+          RoadPiece(
+            kind: RoadPieceKind.curve,
+            radius: 15,
+            angle: -180,
+            bank: 7,
+            rise: 3,
+            hill: RoadHill(down: HillFace.wall),
+          ),
+          RoadPiece(length: 50, rise: 4, hill: RoadHill()),
+        ],
+      ).withLanes(forward: 1, backward: 1, lane: 3.5),
       const RoomStreet(
         id: 'off',
         points: [(0, 0)],
@@ -292,9 +314,10 @@ void main() {
     expect(net.hasTunnels, isTrue);
     expect(net.banked(0), isTrue);
     expect(net.bridges(1), isNotEmpty);
-    expect(net.slipOf(3), 0);
+    expect(net.slipOf(4), 0);
+    expect(net.hasHills, isTrue);
     for (final (x, times) in [
-      (d, 4),
+      (d, 5),
       (d.copyWith(wet: 1, sky: 0xFF05060C), 2),
     ]) {
       final whole = buildRoomModel(x);
@@ -305,6 +328,7 @@ void main() {
           const RoomRegion(-16, 10, 24, 34),
           const RoomRegion(-8, 40, 24, 72),
           const RoomRegion(-90, 20, -60, 60),
+          const RoomRegion(56, -40, 88, -8),
         ][i];
         _same(whole, x, r);
         expect(
@@ -315,6 +339,7 @@ void main() {
                 'street_tunnel_tunnel_0_mouth',
                 'street_tunnel_tunnel_0_lining',
                 'street_bridge_viaduct',
+                'street_hill_pass_left',
               ][i],
             ),
           ),

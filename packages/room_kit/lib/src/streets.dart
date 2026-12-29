@@ -113,6 +113,7 @@ class RoadPiece {
     this.tunnel = false,
     this.bank = 0,
     this.bankEase = 15,
+    this.hill,
   });
 
   final RoadPieceKind kind;
@@ -150,6 +151,11 @@ class RoadPiece {
   final double bank, bankEase;
   static const maxBank = 12.0, minBankEase = 5.0, maxBankEase = 40.0;
 
+  /// How it lies in a hillside (a mountain road: rock on one side, the
+  /// drop on the other, road_hill.dart; null: the ordinary banks). Not on
+  /// a bridge or in a tunnel.
+  final RoadHill? hill;
+
   /// Its bank with its way: more than 0, its right side is the lower.
   double get lean => bank * turn;
 
@@ -163,7 +169,7 @@ class RoadPiece {
   /// The most a piece [length] metres long may climb.
   static double maxRiseFor(double length) =>
       length * math.tan(maxGrade * math.pi / 180) / 1.5;
-  static const minRadius = 6.0, maxRadius = 250.0, maxAngle = 180.0;
+  static const minRadius = 6.0, maxRadius = 600.0, maxAngle = 180.0;
 
   /// How far a curve's road's inside edge stays from its middle at the
   /// least (metres): the radius grows to keep it (RoomStreet.fitted).
@@ -193,6 +199,7 @@ class RoadPiece {
     bool? tunnel,
     double? bank,
     double? bankEase,
+    RoadHill? Function()? hill,
   }) => RoadPiece(
     kind: kind ?? this.kind,
     length: length ?? this.length,
@@ -206,6 +213,7 @@ class RoadPiece {
     tunnel: tunnel ?? this.tunnel,
     bank: bank ?? this.bank,
     bankEase: bankEase ?? this.bankEase,
+    hill: hill == null ? this.hill : hill(),
   );
 
   /// Its sizes kept within their limits.
@@ -225,6 +233,7 @@ class RoadPiece {
       bridge: bridge && !tunnel,
       bank: kind == RoadPieceKind.curve ? bank.clamp(0.0, maxBank) : 0,
       bankEase: bankEase.clamp(minBankEase, maxBankEase),
+      hill: () => bridge || tunnel ? null : hill?.fitted,
       forward: () => forward?.clamp(0, RoomStreet.maxLanes),
       backward: () => backward?.clamp(0, RoomStreet.maxLanes),
       median: () => median?.clamp(0.0, RoomStreet.maxMedian),
@@ -242,6 +251,7 @@ class RoadPiece {
     if (bridge) 'bridge': true,
     if (tunnel) 'tunnel': true,
     if (bank != 0) ...{'bank': bank, 'bankEase': bankEase},
+    'hill': ?hill?.toJson(),
   };
 
   static RoadPiece? fromJson(Object? j) {
@@ -264,6 +274,7 @@ class RoadPiece {
       tunnel: j['tunnel'] == true,
       bank: n('bank', 0),
       bankEase: n('bankEase', 15),
+      hill: RoadHill.fromJson(j['hill']),
     ).fitted;
   }
 
@@ -275,6 +286,7 @@ class RoadPiece {
       other.tunnel == tunnel &&
       other.bank == bank &&
       other.bankEase == bankEase &&
+      other.hill == hill &&
       other.kind == kind &&
       other.length == length &&
       other.radius == radius &&
@@ -297,6 +309,7 @@ class RoadPiece {
     tunnel,
     bank,
     bankEase,
+    hill,
   );
 }
 
@@ -1532,6 +1545,37 @@ class StreetNet {
 
   /// Street [i]'s tunnels: (from, to) along it.
   List<(double, double)> tunnels(int i) => _tunnels[i];
+
+  /// Street [i]'s pieces in a hillside: (from, to, how) along it.
+  late final List<List<(double, double, RoadHill)>> _hills = [
+    for (var i = 0; i < _n; i++)
+      [
+        for (final (k, q) in streets[i].pieces.indexed)
+          if (k < _spans[i].length)
+            if (q.hill case final h?)
+              // (A slip road's first metres may be its street's bridge.)
+              if (!isOffLand(i, (_spans[i][k].$1 + _spans[i][k].$2) / 2))
+                (_spans[i][k].$1, _spans[i][k].$2, h),
+      ],
+  ];
+  List<(double, double, RoadHill)> hills(int i) => _hills[i];
+
+  /// Whether any street runs in a hillside.
+  late final hasHills = _hills.any((h) => h.isNotEmpty);
+
+  /// Street [i]'s stretches of pieces in a hillside after one another.
+  List<(double, double)> hillRuns(int i) => _hillRuns[i];
+  late final List<List<(double, double)>> _hillRuns = [
+    for (final h in _hills) joinRuns([for (final (a, b, _) in h) (a, b)]),
+  ];
+
+  /// How tight street [i] turns [s] metres along it: its piece's radius
+  /// (below 0: a left turn; endless: straight on).
+  double tightAt(int i, double s) {
+    final k = _spanAt(_spans[i], s);
+    final p = streets[i].pieces[k];
+    return p.turn == 0 ? double.infinity : p.radius * p.turn;
+  }
 
   /// Whether any street has a tunnel.
   late final hasTunnels = _tunnels.any((t) => t.isNotEmpty);

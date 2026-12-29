@@ -53,7 +53,9 @@ import 'street_objects.dart'
         hoardingPanelType,
         liningSpanType,
         poleWirePoints,
-        poleWiresType;
+        poleWiresType,
+        hillFaceType,
+        hillTopRough;
 import 'snow_ground.dart'
     show frostedWall, iceFinish, slushRoadFinish, slushedPaint, snowyGround;
 import 'vault.dart';
@@ -83,6 +85,7 @@ part 'wire_build.dart';
 part 'terrain_build.dart';
 part 'tunnel_build.dart';
 part 'viaduct_build.dart';
+part 'hill_build.dart';
 part 'sky_build.dart';
 
 /// The engine's sort groups a room draws in ([Node.sortGroup]): where

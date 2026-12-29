@@ -2443,6 +2443,17 @@ Categories: **Room, Terrain, Openings, Objects, Buildings, Surroundings, Place, 
     left goes level in between. About 4 degrees suits a fast road, 8 to 12
     a race track. On short curves the lean takes up to half the curve to
     come in: make the curve longer or the ease shorter for the full bank.
+  - **Mountain roads** (pieces): under **Under it**, **A mountain road: cut
+    into the hill, a drop below** cuts the piece into the hillside it runs
+    through: rock close on the higher side, a guardrail and a steep slope
+    on the lower one, solid all the way down, so a car can go over the edge
+    and land on the road below. Choose rock, a retaining wall or steep
+    earth for either side, how steep the drop is, the rail on or off and
+    the rock's colour. With no hill there, **Raise a hill beside it** makes
+    one, left or right, as high as you like, and a road that climbs on flat
+    land (its pieces' **Climb**) gets its own slopes; fold it back beside
+    itself with a tight curve for legs above one another. The next piece
+    you make a mountain road starts with the same choices.
   - **Tunnels** (pieces): under **Under it**, **In a tunnel: the land
     closed over it**. Any piece can be in one, straight or curved, level,
     climbing or banked, with one lane or eight; tunnel pieces after one

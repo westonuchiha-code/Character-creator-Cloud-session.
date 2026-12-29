@@ -43,6 +43,7 @@ export 'linings.dart';
 export 'landforms.dart';
 export 'limits.dart';
 export 'road_data.dart';
+export 'road_hill.dart';
 export 'road_tunnel.dart';
 export 'road_viaduct.dart';
 export 'streets.dart';

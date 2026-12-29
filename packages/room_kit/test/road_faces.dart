@@ -9,7 +9,9 @@ import 'package:room_kit/room_kit.dart';
 /// The upward faces of the meshes in a read-back .glb whose names [name]
 /// takes, to ask how high they are anywhere.
 class RoadFaces {
-  RoadFaces(Node root, bool Function(String) name) {
+  /// [flat]: how level a face must be to count (its normal's height: 0,
+  /// every one but upright ones).
+  RoadFaces(Node root, bool Function(String) name, {double flat = 0.3}) {
     void walk(Node n, Matrix4 parent) {
       final world = parent * n.local;
       final m = n.mesh;
@@ -24,7 +26,7 @@ class RoadFaces {
 
           final a = at(0), b = at(1), c = at(2);
           final up = (b - a).cross(c - a);
-          if (up.y.abs() < 1e-7 || up.y.abs() / up.length < 0.3) continue;
+          if (up.y.abs() < 1e-7 || up.y.abs() / up.length < flat) continue;
           _tris.add((a, b, c));
           final t = _tris.length - 1;
           for (

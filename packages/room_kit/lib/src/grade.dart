@@ -266,6 +266,44 @@ class GradeLine {
   /// Its height [s] metres along it: flat on each station's landing,
   /// one straight slope between landings.
   double profile(double s) {
+    for (final (a, step, heights) in _rounded) {
+      final at = (s - a) / step;
+      if (at <= 0 || at >= heights.length - 1) continue;
+      final k = at.floor();
+      return heights[k] + (heights[k + 1] - heights[k]) * (at - k);
+    }
+    return _straight(s);
+  }
+
+  /// Its stretches rounded off: from where, how far apart, its heights.
+  final _rounded = <(double, double, Float64List)>[];
+
+  /// Rounds its crests and dips off between [a] and [b] (a mountain road
+  /// runs over the land in long easy waves), but not where it meets
+  /// another line ([meets]: from, to) or at its ends.
+  void _round(double a, double b, List<(double, double)> meets) {
+    const step = 1.0, most = 14.0;
+    final n = ((b - a) / step).ceil();
+    if (n < 4) return;
+    final by = (b - a) / n;
+    final out = Float64List(n + 1);
+    for (var k = 0; k <= n; k++) {
+      final s = a + by * k;
+      var w = math.min(most, math.min(s - a, b - s));
+      for (final (p, q) in meets) {
+        w = math.min(w, math.max(0.0, math.max(p - s, s - q)));
+      }
+      var sum = 0.0;
+      const m = 14;
+      for (var q = -m; q <= m; q++) {
+        sum += _straight(s + w * q / m);
+      }
+      out[k] = sum / (2 * m + 1);
+    }
+    _rounded.add((a, by, out));
+  }
+
+  double _straight(double s) {
     final st = stations;
     if (st.isEmpty) return 0;
     if (s <= st.first.$1 + st.first.$3) return st.first.$2;
@@ -515,13 +553,19 @@ class GradeNet {
     // Over long rises and dips: more stations where the land leaves the
     // straight grade by much, so the line runs over a hill in a few
     // straight pieces rather than cutting deep through it.
+    final hills = l.isStreet
+        ? streets!.hillRuns(i)
+        : const <(double, double)>[];
     void follow(int a, int b) {
       final (s0, h0, _, _) = st[a];
       final (s1, h1, _, _) = st[b];
-      if (s1 - s0 < gradeMinPiece * 2) return;
+      // (A mountain road cuts and fills its way: longer straights.)
+      final inHill = hills.any((r) => s1 > r.$1 && s0 < r.$2);
+      final least = inHill ? hillPiece : gradeMinPiece;
+      if (s1 - s0 < least * 2) return;
       if (lead != null && s1 <= lead.len + 1e-6) return;
       var worst = 0.0, at = 0.0, ah = 0.0;
-      for (var t = s0 + gradeMinPiece; t <= s1 - gradeMinPiece; t += 0.5) {
+      for (var t = s0 + least; t <= s1 - least; t += 0.5) {
         // (A bridge runs straight over whatever is under it.)
         if (l._bridged(t)) continue;
         final (x, z, _, _) = l.at(t);
@@ -539,7 +583,7 @@ class GradeNet {
           ah = h;
         }
       }
-      if (worst < gradeTolerance) return;
+      if (worst < (inHill ? hillTolerance : gradeTolerance)) return;
       st.insert(b, (at, ah, 0, 0));
       follow(b, b + 1);
       follow(a, b);
@@ -560,6 +604,12 @@ class GradeNet {
       }
     }
     l.stations.addAll([for (final (s, h, r, _) in st) (s, h, r)]);
+    for (final (a, b) in hills) {
+      l._round(a, b, [
+        for (final (s, _, r, w) in st)
+          if (w >= 2) (s - r, s + r),
+      ]);
+    }
   }
 
   /// [l]'s stations [st] by its tunnels: a mouth on a hillside is let down
@@ -770,6 +820,9 @@ class GradeNet {
 /// and how far the land may leave its grade before it is (metres).
 const gradeMinPiece = 3.0, gradeTolerance = 0.35;
 
+/// The same for a road in a hillside ([RoadPiece.hill]).
+const hillPiece = 15.0, hillTolerance = 2.5;
+
 /// Over how far a road that runs onto a banked one eases from that one's
 /// lean to its own height (metres).
 const bankJoin = 4.0;
@@ -807,12 +860,15 @@ GradeNet gradeNetOf(RoomDesign d) => _grades[d.land] ??= GradeNet.of(d);
 /// a bank as wide as it is high (at least a metre); the land's own
 /// elsewhere.
 double streetSoilAtGrid(RoomDesign d, double gx, double gz) {
-  final soil = levelledSoilAtGrid(d, gx, gz);
+  var soil = levelledSoilAtGrid(d, gx, gz);
   if (!d.outdoor || (d.streets.isEmpty && d.paths.isEmpty)) return soil;
   final g = gradeNetOf(d);
   if (g.isEmpty) return soil;
   final x = gx * RoomDesign.cell - d.widthM / 2;
   final z = gz * RoomDesign.cell - d.depthM / 2;
+  // (Cut and filled for its mountain roads: road_hill.dart.)
+  final hill = hillLandOf(d)?.at(x, z, soil);
+  if (hill != null) soil = hill.$1;
   final out = g.outside(x, z);
   // (Past the widest bank: the land's own.)
   var graded = soil;
@@ -821,6 +877,11 @@ double streetSoilAtGrid(RoomDesign d, double gx, double gz) {
     // (Level a hand's width past its edge, so its edge sits on it.)
     final o = out - (line.tilt == null ? gradeShoulder : bankShoulder);
     graded = _besideRoad(soil, h, o);
+    if (hill != null &&
+        o > 0 &&
+        identical(line.source, g.streets!.streets[hill.$2])) {
+      graded += (soil - graded) * hill.$3;
+    }
   }
   final net = g.streets;
   if (net == null || !net.hasTunnels) return graded;

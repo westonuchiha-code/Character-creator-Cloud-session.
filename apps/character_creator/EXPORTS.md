@@ -6917,7 +6917,7 @@ Each one:
 | `median` | the median's width at its start in metres (0-8; default 0, written only when not 0): a raised strip between the two ways, kerbed and paved like the pavements, `kerb` high |
 | `drive` | `right` (default, not written) or `left`: the side traffic keeps to; on the right the `forward` lanes are right of the way it is laid |
 | `speed` | `residential`, `town`, `main`, `highway` (missing: from its lanes, see Roads and traffic) |
-| `heading`, `pieces` | (only when laid in pieces) the way it sets off from its start (degrees about +Y, 0 = +Z, 90 = +X, steps of 15) and its pieces end to end: `{kind: straight, length}` (2-100 m) or `{kind: curve, radius, angle}` (radius 6-250 m to its middle line, grown to keep its inside edge 3 m from the curve's middle; angle up to ±180°, + turns right), each with optional `forward`, `backward`, `median`: the lanes and median by its end (missing: as before), changing smoothly (eased) along it; optional `rise` (metres it climbs, below 0 falls; at most its length × tan 12° / 1.5, the Track kit's limit; missing: 0) and `bridge` (`true`: a deck on piers) or `tunnel` (`true`: in a tunnel, see Roads and traffic for both); on a curve, optional `bank` (degrees, 0-12: how far it leans into its turn, its outside the higher; missing: level) and with it `bankEase` (5-40 m, 15 unless changed: how far it takes to lean in and to level out at each end) |
+| `heading`, `pieces` | (only when laid in pieces) the way it sets off from its start (degrees about +Y, 0 = +Z, 90 = +X, steps of 15) and its pieces end to end: `{kind: straight, length}` (2-100 m) or `{kind: curve, radius, angle}` (radius 6-600 m to its middle line, grown to keep its inside edge 3 m from the curve's middle; angle up to ±180°, + turns right), each with optional `forward`, `backward`, `median`: the lanes and median by its end (missing: as before), changing smoothly (eased) along it; optional `rise` (metres it climbs, below 0 falls; at most its length × tan 12° / 1.5, the Track kit's limit; missing: 0) and `bridge` (`true`: a deck on piers) or `tunnel` (`true`: in a tunnel, see Roads and traffic for both); on a curve, optional `bank` (degrees, 0-12: how far it leans into its turn, its outside the higher; missing: level) and with it `bankEase` (5-40 m, 15 unless changed: how far it takes to lean in and to level out at each end); optional `hill` (a mountain road, not on a bridge or in a tunnel: `{up, down, slope, rail, side, high, colourway}`, **Mountain roads** under Roads and traffic) |
 | `tunnel` | how its tunnels look: `{mouth: concrete or rock, light: amber, white, green, blue or pink}` (missing: concrete, amber); its pieces with `tunnel: true` are in one |
 | `viaduct` | its bridges built as viaducts: `{barrierLamps, underLamps: true or false, light: amber, white, green, blue or pink, lit}` (missing: plain bridges; `lit` missing: its lamps are off) |
 | `rails` | guardrails along its sides: `both`, `left`, `right` (of the way it is laid; missing: none). A steel W-beam on posts out past its pavement (or its edge), built as `street_rails_<street>` (extras `street: rails`, `of`); up its ramps and across its bridges (where the bridge is widened to hold it); broken where another street meets it, inside a slip road's taper and at the area's edge. Its lengths are mitred where they meet, so on a curve neighbours share their corners (no gap); the worn steel tile (`tex:worn`) runs on along the rail, a quarter metre a repeat |
@@ -7099,6 +7099,42 @@ out over 15 m and its slope carried on. On a bridge, or running onto or
 off one, the two decks are one while the roads touch, joined by a strip
 of deck as they part, with no parapet or rail between; each has its own
 again once the decks are apart (`bridges` lists the slip road's stretch).
+
+**Mountain roads.** A piece with a `hill` lies in a hillside. Where the
+land beside it is higher it is cut back close to the road's edge; where it
+is lower it falls away as one steep slope from a metre past the edge until
+it meets the land, or the rock over the next leg of a road folded back
+below it. It needs no hill made first: a road on flat land raised by its
+pieces' `rise` stands on such slopes, and `side` with `high` raises a hill
+beside it. Over its rises and dips it runs in long smooth waves.
+
+| `hill` | |
+|---|---|
+| `up` | what stands on the higher side: `rock` (75 degrees), `wall` (concrete, ribs and a coping, 84) or `earth` (the ground itself, 50; no part of its own) |
+| `down` | the same on the lower side; `earth` (the usual): an open slope, `slope` degrees steep (25-60, 38 unless changed), that a car off the road slides down |
+| `rail` | whether a guardrail runs wherever the land drops more than about 1.3 m in 4 (the streets' own rail: in `rails` with the others) |
+| `side`, `high` | only when a hill is raised: `left` or `right` of the way the road is laid, and how far over the road (2-30 m); it tapers off at the ends of the pieces that raise it |
+| `colourway` | the rock's: `ntfRockFace`'s (`sandstone`, `slate`, `canyon`, `chalk`; missing: its own) |
+
+In a street's road data: `hills`, its pieces' stretches (`from`, `to` and
+the values above), and `faces`, each run of rock or wall:
+
+| `faces` | |
+|---|---|
+| `side`, `where` | `left` or `right`; `uphill` (over the road) or `drop` (under its edge) |
+| `kind`, `solid` | `rock` or `wall`; always `true` |
+| `from`, `to`, `s` | along the street |
+| `line`, `height` | at each `s`: its foot, half a metre past the road's edge (at a `drop` its top, 2.4 m past it), and how high it stands |
+| `nodes` | its meshes, a dozen metres each: `street_hill_<street>_<side>_<run>_<n>` (`_drop_` before the run under a road), extras `street: hill`, with the ground on its top as a child `..._ground` |
+
+The land between is the terrain's own mesh (`terrain`, `terrain_<i>_<j>`),
+with no hole in it, so a game that takes the terrain, the faces and the
+rails as solid lets a car go through a rail, down the slope and land on the
+leg below. Leave the rails out of the solid things (or break them) for that.
+The land is kept 1.2 m behind a face. Checked by
+`packages/room_kit/test/road_hill_test.dart` (the exported file: the road
+clear right across, the drop solid down to the next leg, the land behind
+every face) and `world_region_test.dart` (the same in a part of a world).
 
 **Tunnels.** A piece with `tunnel: true` runs in one (never a `bridge` as
 well): straight or curved, climbing, falling or banked, as wide as its
