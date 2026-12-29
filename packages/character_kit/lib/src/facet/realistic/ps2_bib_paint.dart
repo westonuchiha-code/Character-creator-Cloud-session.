@@ -7,16 +7,68 @@ extension _BibPaint on _Ps2Painter {
   // The top as it is worn: with a bib over it, if the bottoms have one.
   _Rgb _trunkWorn(_At p) {
     final c = topPaint._trunk(this, p);
-    if (!m.bottom.bib) return c;
+    final dress = m.dress;
+    if (!m.bottom.bib && !dress) return c;
     final cut = m.top.shape;
+    final over = dress ? _bodiceOver : _bibOver;
     // (Under a hoodie, or a jacket: seen only where that is open.)
     if (cut == null && m.top.overHips) return c;
     if (cut != null && cut.gap.isNotEmpty) {
       final into = _coatGap(p) - p.x.abs();
       if (p.nz <= 0 || into < 0 || p.row > m.marks['hem']!) return c;
-      return _bibOver(p, c, 0.05 + 0.3 * rSmooth(0.026 * s, 0, into));
+      return over(p, c, 0.05 + 0.3 * rSmooth(0.026 * s, 0, into));
     }
-    return _bibOver(p, c, 0);
+    return over(p, c, 0);
+  }
+
+  // A dress's bodice: cut as a tank, down into its skirt's waist, sewn in
+  // the second colour, buttons of the third down the front.
+  _Rgb _bodiceOver(_At p, _Rgb c, double shade) {
+    // (In the dress's colours, not what is on under it.)
+    onSkirt = true;
+    final out = _bodice(p, c, shade);
+    onSkirt = false;
+    return out;
+  }
+
+  _Rgb _bodice(_At p, _Rgb c, double shade) {
+    final look = m.wear.at(PartSlot.bottom)!.paint as LowSkirtPaint;
+    final waist =
+        f.hipsY - 0.004 + (m.wear.skirt!.cut as LowBottomCut).skirt!.rise * s;
+    // (Under a jacket: on down to where the skirt comes out from it.)
+    if (p.y < waist - 0.03 * s && !m.overHips) return c;
+    final (d, _) = _strapAt(LowTopLine.tank, p);
+    if (d < -0.0021) return _mul(c, 1 - 0.3 * rSmooth(0.013, 0, -d));
+    final front = p.nz > 0;
+    var l = _Ps2Painter.lit(p) + 0.03 - shade, thread = 0.0;
+    void row(double off, [double on = 0.85]) =>
+        thread = math.max(thread, on * rBell(off, 0.0017));
+    // (Soft folds, drawn in to the waist.)
+    l += 0.16 * (_fbm(p.x * 11 + (front ? 1 : 6), p.y * 4) - 0.5);
+    l +=
+        0.09 *
+        rSmooth(waist + 0.09 * s, waist, p.y) *
+        math.sin(p.col * 0.3 + 4 * _noise(p.col * 0.03, 5));
+    if (f.female && front) l += 0.8 * _herChest(p, 0.2);
+    l += (shoulderLight(p) + 0.02 - shade - l) * _Ps2Painter.atShoulder(p);
+    row(d - 0.0065);
+    l += _Ps2Painter.crease((d - 0.0105).abs(), 0.0024, 0.14);
+    // The seam from under each arm, in over the chest, to the waist.
+    final up = (p.y - waist) / (f.chestY - waist);
+    final side = p.x.abs() - (0.062 + 0.03 * up.clamp(0.0, 1.6)) * s;
+    if (d > 0.012) {
+      l += _Ps2Painter.crease(side.abs(), 0.0026, 0.18);
+      row(side - 0.0055, 0.6);
+    }
+    l -= 0.16 * rBell(p.y - waist, 0.006);
+    final cloth = _woven(look.cloth, p, 0.12, l.clamp(0.3, 1.12));
+    var on = _mix(cloth, _mul(_second, l.clamp(0.5, 1.05)), thread);
+    if (front && look.sewn.contains(LowSkirtSewn.buttons)) {
+      if ((p.x.abs() - 0.016 * s).abs() < 0.0016) on = _mul(on, 0.8);
+      final step = 0.062 * s, t = ((p.y - waist) / step) % 1.0 - 0.5;
+      if (d > 0.012) on = _stud(on, p.x, t * step, 0.0068);
+    }
+    return _mix(c, on, rSmooth(-0.0021, 0.0021, d));
   }
 
   _Rgb _bibOver(_At p, _Rgb c, double shade) {

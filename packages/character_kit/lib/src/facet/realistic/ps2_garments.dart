@@ -1239,10 +1239,10 @@ class LowBottomCut extends LowCut {
       skirt = null;
 
   /// A skirt (`low_skirt.dart`): a piece of its own over the bare legs.
-  LowBottomCut.skirt(LowSkirt this.skirt)
+  /// ([bib]: a dress's, its bodice painted on over the top.)
+  LowBottomCut.skirt(LowSkirt this.skirt, {this.bib = false})
     : shape = null,
       close = false,
-      bib = false,
       rise = 0,
       loose = false,
       bare = true,
@@ -1379,6 +1379,12 @@ class LowWristCut extends LowCut {
 
   static final band = LowWristCut._((m) => m._wristband());
   static final watch = LowWristCut._((m) => m._watch());
+}
+
+/// Gloves: painted on the hands in every shape they take, and up over the
+/// wrist; no mesh of their own.
+class LowGloveCut extends LowCut {
+  const LowGloveCut();
 }
 
 /// Painted only: a chain lying on the chest.

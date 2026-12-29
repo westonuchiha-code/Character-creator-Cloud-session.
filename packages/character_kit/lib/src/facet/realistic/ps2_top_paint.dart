@@ -61,6 +61,10 @@ enum LowTopPrint {
   badge,
 
   /// A number, on the back too.
+  /// A round face, all of the front: a star for an eye, a wink, a
+  /// crooked grin with its tongue out.
+  face,
+
   number,
 }
 
@@ -160,6 +164,9 @@ enum LowTopLine {
   tieFront,
   strings,
   strapless,
+
+  // A round piece over the chest, on a wide band round the neck.
+  disc,
 
   // Up to the neck behind, open in front (a jacket with no sleeves).
   waistcoat,
@@ -401,6 +408,29 @@ extension _TopPaint on _Ps2Painter {
             : d < 0.09
             ? b
             : null;
+      case LowTopPrint.face:
+        y -= 0.16;
+        final star = _poly(
+          [
+            for (var i = 0; i < 10; i++) ...[
+              -0.42 + (i.isEven ? 0.27 : 0.12) * math.sin(i * math.pi / 5),
+              0.32 + (i.isEven ? 0.27 : 0.12) * math.cos(i * math.pi / 5),
+            ],
+          ],
+          x,
+          y,
+        );
+        if (star < 0) return a;
+        // (The wink: an arch.)
+        final wx = x - 0.42, wy = y - 0.2 - 0.17 * (1 - wx * wx / 0.05);
+        if (wx.abs() < 0.24 && wy.abs() < 0.055) return a;
+        final my = -0.2 - 0.2 * (1 - x * x / 0.36) + 0.1 * x;
+        if (x.abs() < 0.66 && (y - my).abs() < 0.05) return a;
+        final tx = (x - 0.22) / 0.15, ty = (y - my + 0.1) / 0.2;
+        if (y < my && tx * tx + ty * ty < 1) {
+          return tx.abs() < 0.12 && ty > -0.4 ? _mul(b, 0.75) : b;
+        }
+        return null;
       case LowTopPrint.star:
         final d = _poly(
           [
@@ -558,7 +588,9 @@ extension _TopPaint on _Ps2Painter {
       return trunkBare(p, null);
     }
     final edge = own(PartSlot.top, ColorChannel.top);
-    if (w.line == LowTopLine.strings) return trunkBare(p, null);
+    if (w.line == LowTopLine.strings || w.line == LowTopLine.disc) {
+      return trunkBare(p, null);
+    }
     if (!m.overHips) {
       if (p.row < hem + 1) return _mul(edge, 0.3);
       return _mul(

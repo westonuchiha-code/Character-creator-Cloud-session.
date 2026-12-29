@@ -246,8 +246,14 @@ class Ps2Model {
 
   LowTopCut get top {
     final cut = wear.top.cut as LowTopCut;
-    return bottom.bib ? cut.inside : cut;
+    return bottom.bib || dress ? cut.inside : cut;
   }
+
+  /// Whether its skirt is a dress's, with a bodice over the top.
+  bool get dress => switch (wear.skirt?.cut) {
+    final LowBottomCut c => c.bib,
+    _ => false,
+  };
 
   LowBottomCut get bottom => wear.bottom.cut as LowBottomCut;
   LowShoeCut get shoes => wear.shoes.cut as LowShoeCut;

@@ -63,6 +63,18 @@ class LowSkirt {
 
   /// How far a turn carries it out: 1 loose cloth, 0 a tight one.
   final double fan;
+
+  /// Whether it goes on down over the knees.
+  bool get long => length > 0.55;
+
+  /// How far down it (0-1) its cloth row [r] is: even, or on a long one
+  /// close together over the hips, one at the knees.
+  /// ([hung]: from in under a top's hem, one just below that.)
+  double at(int r, {bool hung = false}) => !long
+      ? r / LowSkirtBody.rows
+      : hung
+      ? const [0.0, 0.1, 0.33, 0.69, 1.0][r]
+      : const [0.0, 0.11, 0.31, 0.71, 1.0][r];
 }
 
 /// A row of a skirt's corners: the cloth row it hangs by, how far down the
@@ -147,8 +159,13 @@ class LowSkirtBody {
     var top = waist;
     if (under != null) top = math.min(top, under + 0.008);
     final hemY = spec.hipsY - 0.004 + (k.rise - k.length) * size;
-    final cut = under == null ? double.infinity : under - 0.006;
+    // (A long one falls straight from in under the hem, not out from it.)
+    final cut = under == null
+        ? double.infinity
+        : under - (k.long ? 0.055 * size : 0.006);
     final zMid = slices.middle(math.min(spec.hipsY, cut));
+
+    double down(int r) => k.at(r, hung: under != null);
 
     // How far out the cloth is each way, every centimetre down: on the
     // body, and out from there as it is cut.
@@ -184,19 +201,19 @@ class LowSkirtBody {
           hull[c] = all[c * 3] + (hull[c] - all[c * 3]) * over;
         }
       }
-      final down = (step * i) / size;
+      final far = (step * i) / size;
       // (Its waist lies on the hips as trousers' does.)
       final off = under != null
           ? k.ease
-          : 0.003 + (k.ease - 0.003) * rSmooth(0, k.hug + 0.02, down);
-      final f = k.flare * rSmooth(k.hug - 0.02, k.hug + 0.03, down);
+          : 0.003 + (k.ease - 0.003) * rSmooth(0, k.hug + 0.02, far);
+      final f = k.flare * rSmooth(k.hug - 0.02, k.hug + 0.03, far);
       out.add([
         for (var c = 0; c < cols; c++)
           math.max(
             hull[c] + off * size,
             i == 0
                 ? 0.0
-                : out[i - 1][c] + (f > 0 || down > k.hug ? f : -9.0) * step,
+                : out[i - 1][c] + (f > 0 || far > k.hug ? f : -9.0) * step,
           ),
       ]);
     }
@@ -255,7 +272,7 @@ class LowSkirtBody {
     for (var c = 0; c < cols; c++) {
       for (var pass = 0; pass < 3; pass++) {
         for (var r = 0; r < rows; r++) {
-          final a = r * n ~/ rows, b = (r + 1) * n ~/ rows;
+          final a = (down(r) * n).floor(), b = (down(r + 1) * n).floor();
           var more = 0.0;
           for (var i = a + 1; i < b; i++) {
             final f = (i - a) / (b - a);
@@ -310,9 +327,8 @@ class LowSkirtBody {
     if (k.tiers.isEmpty) {
       strips.add([
         for (var r = 0; r <= rows; r++)
-          SkirtRow(r, len * r / rows, [
-            for (var c = 0; c < cols; c++)
-              place(c, r / rows, fold(c, r / rows)),
+          SkirtRow(r, len * down(r), [
+            for (var c = 0; c < cols; c++) place(c, down(r), fold(c, down(r))),
           ]),
       ]);
     } else {
@@ -499,6 +515,7 @@ class LowSkirtBody {
       round(strips.last.last.at),
       waist - top,
       _Seat.of(body, spec, zMid, top, hemY)
+        ..long = k.long
         .._lay(rig, mesh, slices, zMid, size),
     );
   }
@@ -821,6 +838,9 @@ class _Seat {
   // Last, which way is out there.
   final _under = <(int, int, List<(int, double)>, Vector3)>[];
 
+  // Whether it goes on down over the knees (`LowSkirt.long`).
+  bool long = false;
+
   // How far in front each chain is (0 to 1).
   late final List<double> _front;
 
@@ -991,6 +1011,15 @@ class _Seat {
     for (var c = 0; c < g.chains; c++) {
       final b = g.bind[c].last;
       final left = rSmooth(-0.1, 0.1, b.x);
+      if (long) {
+        // (Below the knees it hangs with the shins.)
+        final way = Vector3.zero();
+        for (final (a, own) in [('lowerLegL', left), ('lowerLegR', 1 - left)]) {
+          way.add(pose[facetJoints.indexOf(a)].rotated3(Vector3(0, -own, 0)));
+        }
+        along[pose.length + g.bone(c, g.rows - 1)] = way.normalized();
+        continue;
+      }
       var by = Vector3.zero(), leg = Vector3.zero();
       for (final (a, e, own) in [
         ('upperLegL', 'lowerLegL', left),
@@ -1014,9 +1043,36 @@ class _Seat {
     for (var c = 0; c < g.chains; c++) {
       final front = _front[c];
       if (front <= 0) continue;
-      for (var k = 1; k < g.rows; k++) {
-        final f = k / g.rows;
-        final to = lies[c][0] * (1 - f) + lies[c][g.rows] * f;
+      // (A long one's: to over the knees, and down from there.)
+      final end = long ? g.rows - 1 : g.rows;
+      if (long) {
+        final size = 0.18 * (bind['lowerLegL']! - bind['upperLegL']!).length;
+        final x = g.bind[c][end].x, left = rSmooth(-0.1, 0.1, x);
+        final knee = Vector3.zero(), out = Vector3.zero();
+        for (final (hip, joint, own) in [
+          ('upperLegL', 'lowerLegL', left),
+          ('upperLegR', 'lowerLegR', 1 - left),
+        ]) {
+          final thigh = pose[facetJoints.indexOf(hip)];
+          final shin = pose[facetJoints.indexOf(joint)];
+          final side = Vector3(x - bind[joint]!.x, 0, 0);
+          knee.add((shin.getTranslation() + thigh.rotated3(side)) * own);
+          // (Out at the bend: on from the thigh, back from the shin.)
+          out
+            ..add(thigh.rotated3(Vector3(0, -own, 0)))
+            ..add(shin.rotated3(Vector3(0, own, 0)));
+        }
+        if (out.length > 0.2) {
+          final to = knee + out.normalized() * size;
+          lies[c][end] += (to - lies[c][end]) * front;
+        }
+      }
+      for (var k = 1; k < end; k++) {
+        final f = long
+            ? (g.bind[c][0] - g.bind[c][k]).length /
+                  (g.bind[c][0] - g.bind[c][end]).length
+            : k / end;
+        final to = lies[c][0] * (1 - f) + lies[c][end] * f;
         lies[c][k] += (to - lies[c][k]) * front;
       }
     }

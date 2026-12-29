@@ -5660,7 +5660,8 @@ A chooses, B closes):
   two thick chains, a choker with a drop, a long string of beads and fine
   chains in layers. They lie on whatever top is worn, over any chest, and come
   out from under a collar or a hood. **Ears** (2, or None): lightning bolts
-  and chunky hoops; long hair hides them as it would. **Wrist** (8, or None):
+  and chunky hoops; long hair hides them as it would. **Wrist** (9, or None):
+  leather gloves (on under any sleeve; one thing at the wrists at a time),
   a wristband, a watch with beads, two sweatbands, a stack of bangles, fine
   bracelets, a spiked leather cuff, checked arm warmers and a bandana tied on.
   They show on a bare wrist or over a close-fitting sleeve. A hoodie, a jacket
@@ -5690,7 +5691,8 @@ A chooses, B closes):
   bib top. The print, stripes, collar and the shirt under it are colours of
   their own. A long one hangs over trousers and skirts, a cropped one shows
   the waist.
-  After them come 16 strappy and fitted ones: halters, camisoles, a bralet,
+  After them come 17 strappy and fitted ones: halters (one a round winking face on
+  a neck band), camisoles, a bralet,
   a ribbed tank, vests (one with long fringe), tied fronts, triangle tops on
   strings, a gym leotard (over leggings it goes on down between the legs;
   into trousers or a skirt it is tucked), a fringed bustier and two corsets.
@@ -5746,6 +5748,10 @@ A chooses, B closes):
   sliders, that swings with the legs and flies out in a fast turn, and tucks in
   under them with its hem level when they sit or kneel, the bare
   legs and the underwear under it; a longer top hangs over its waist.
+  Beside them is a **long denim dress**, buttoned all down the front: its bodice
+  goes on over whatever top is worn (a tee under it, or bare skin), a jacket or
+  a hoodie goes on over it. Denim, stitching and buttons are colours of their
+  own; a picture of your own changes its skirt only.
   Your own picture goes on a skirt too, the same way: its template is one
   strip that goes all the way round, the front in the middle and the back at
   both ends. **Tops and jackets** take one as well, on the Tops page: every

@@ -253,6 +253,10 @@ class _Ps2Painter {
   late final Uint8List front;
 
   LowTopPaint get topPaint => m.wear.top.paint as LowTopPaint;
+
+  /// Whether it has gloves on.
+  late final bool gloves = m.wear.at(PartSlot.wrists)?.paint is LowGlovePaint;
+
   LowBottomPaint get jeans => m.wear.bottom.paint as LowBottomPaint;
   LowHairPaint get hairPaint => m.wear.hair.paint as LowHairPaint;
 
@@ -1030,8 +1034,13 @@ class _Ps2Painter {
 
   // What the hands' pieces are all painted with, so they are one hand in
   // every shape: [across] a finger is -0.5 to 0.5, [q] counts the fingers.
-  _Rgb _nailed(double l, double nail) =>
-      _mix(skinLit(l), _mul(_mix(skin, (1, 0.86, 0.82), 0.38), l + 0.06), nail);
+  _Rgb _nailed(double l, double nail) => gloves
+      ? skinLit(l)
+      : _mix(
+          skinLit(l),
+          _mul(_mix(skin, (1, 0.86, 0.82), 0.38), l + 0.06),
+          nail,
+        );
 
   // The cords down the back of the hand, [t] 0 the wrist to 1 the knuckles.
   static double _tendons(double q, double t) => q < -0.4 || q > 3.4
@@ -1571,12 +1580,12 @@ class _Ps2Painter {
       _ => _trunkWorn(p),
     },
     'leg' => footwear(p) ?? suit(p) ?? jeans._leg(this, p),
-    'arm' => topPaint._arm(this, p),
-    'hand' => hand(p),
-    'fist' => fist(p),
-    'thumb' => thumb(p),
-    'palm' => palm(p),
-    'fingers' => fingers(p),
+    'arm' => _wristWorn(p),
+    'hand' => _gloved(p, hand(p)),
+    'fist' => _gloved(p, fist(p)),
+    'thumb' => _gloved(p, thumb(p)),
+    'palm' => _gloved(p, palm(p)),
+    'fingers' => _gloved(p, fingers(p)),
     'shoe' => (m.wear.shoes.paint as LowShoePaint)._shoe(this, p),
     'heel' => heelPost(p),
     'neck' => neck(p),

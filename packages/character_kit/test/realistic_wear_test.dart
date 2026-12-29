@@ -456,8 +456,60 @@ void main() {
     }
   });
 
-  test('dungarees: the bib over every top it can be, in the file', () {
+  test('gloves: on both hands and the wrists, under a sleeve, in the file', () {
     for (final sex in RealisticSex.values) {
+      for (final top in ['low_tee_star', 'low_jacket_denim']) {
+        for (final on in [true, false]) {
+          final d = RealisticDesign(
+            sex: sex,
+            outfit: ROutfit.of(sex),
+            clothes: {
+              'top': top,
+              'wrists': on ? 'low_gloves_leather' : LowWear.bare,
+            },
+            colors: const {
+              ColorChannel.wrist: 0xFF10E010,
+              ColorChannel.wrist2: 0xFF10E010,
+            },
+          );
+          final low = RealisticBody.build(d).ps2!;
+          final glb = exportRealisticBody(d, faces: false, picture: 256).glb;
+          final picture = _bodyPicture(glb), k = picture.width / 512;
+          for (final s in low.sheets) {
+            if (!const {'palm', 'fingers', 'thumb', 'hand'}.contains(s.name)) {
+              continue;
+            }
+            var green = 0, all = 0;
+            for (var i = 1; i < 8; i++) {
+              for (var j = 1; j < 8; j++) {
+                final p = picture.getPixel(
+                  ((s.rect.x + s.rect.w * i / 8) * k).floor(),
+                  ((s.rect.y + s.rect.h * j / 8) * k).floor(),
+                );
+                all++;
+                if (p.g > p.r + 20) green++;
+              }
+            }
+            expect(
+              green / all,
+              on ? greaterThan(0.7) : 0,
+              reason: '${sex.name} $top ${s.name}',
+            );
+          }
+          if (on) {
+            final got = realisticGlbDesign(glb)!;
+            expect(got.clothes['wrists'], 'low_gloves_leather');
+          }
+        }
+      }
+    }
+  });
+
+  test('dungarees and a dress: over every top they can be, in the file', () {
+    for (final (sex, worn) in [
+      for (final sex in RealisticSex.values)
+        for (final id in ['low_dungarees', 'low_dress_denim']) (sex, id),
+    ]) {
       for (final id in [
         'none',
         for (final p in lowParts)
@@ -468,7 +520,7 @@ void main() {
         final d = RealisticDesign(
           sex: sex,
           outfit: ROutfit.of(sex),
-          clothes: {'top': id, 'bottom': 'low_dungarees'},
+          clothes: {'top': id, 'bottom': worn},
           colors: const {
             ColorChannel.top: 0xFF00FF00,
             ColorChannel.accent: 0xFF00FF00,
@@ -504,12 +556,12 @@ void main() {
         final over = top.shape == null ? top.overHips : open.isNotEmpty;
         final chest = body.spec.chestY - 0.03, spine = body.spec.spineY;
         final back = t.colP.firstWhere((d) => d.abs() == 180);
-        final why = '${sex.name} $id';
+        final why = '${sex.name} $worn $id';
         // (Worn over it: only where that is open.)
         expect(red(back, spine), !over, reason: '$why, back');
         final seen = !over || (top.shape?.open(-0.03) ?? 0) > 0.003;
         expect(red(0, chest), seen, reason: '$why, chest');
-        expect(realisticGlbDesign(glb)!.clothes['bottom'], 'low_dungarees');
+        expect(realisticGlbDesign(glb)!.clothes['bottom'], worn);
         if (!over && top.shape != null) {
           expect(low.overHips, isFalse, reason: '$why: inside them');
         }
