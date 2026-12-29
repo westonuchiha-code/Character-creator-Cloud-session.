@@ -15,8 +15,10 @@ class MeshTags {
   final Int32List of;
   final Map<int, (double, double)> at;
 
-  /// A group's pieces: its own number times [parts], and up.
-  static const parts = 8;
+  /// A group's pieces: its own number times [parts], and up. (A rail's
+  /// posts are set along its track's middle: inside a tight bend there are
+  /// a dozen and more to one section.)
+  static const parts = 64;
   static int groupOf(int tag) => tag ~/ parts;
 
   static final _all = Expando<MeshTags>('mesh tags');
