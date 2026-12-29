@@ -614,6 +614,19 @@ void main() {
                 greaterThan(0.6),
                 reason: '$why: up again',
               );
+              // (No hand thrown about at the end of its reach.)
+              var was = at(0);
+              for (var i = 1; i < n; i++) {
+                final p = at(i / 30);
+                for (final j in ['handL', 'handR']) {
+                  expect(
+                    (p[j]! - was[j]!).length,
+                    lessThan(0.12),
+                    reason: '$why at frame $i: $j jumps',
+                  );
+                }
+                was = p;
+              }
             }
             if (e.id == 'throwWindup') {
               final back = at(0.8), go = at(e.held.first.release!);

@@ -45,12 +45,14 @@ class HeldGun {
   final Mesh? mesh;
 
   /// How far its highest point (its sights) is over the grip's middle,
-  /// square to the way it shoots, metres.
+  /// square to the way it shoots, metres. (Not what stands beside the line
+  /// of sight, as a jar of rounds at its left: the eye looks past it.)
   late final double top = () {
     final m = mesh, up = aim.cross(Vector3(1, 0, 0))..normalize();
     if (m == null) return 0.12 * scale;
     var best = 0.0;
     for (var i = 0; i < m.vertexCount; i++) {
+      if (m.positions[i * 3].abs() > 0.022) continue;
       final v = Vector3(
         m.positions[i * 3],
         m.positions[i * 3 + 1],

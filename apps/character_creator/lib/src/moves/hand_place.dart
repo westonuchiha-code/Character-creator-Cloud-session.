@@ -1936,8 +1936,16 @@ void _gun(
     final Vector3 axis;
     if (gun.second != null && !gun.upright) {
       // (Under the barrel, the palm up.)
+      // (Held far out along it, by a pump, the hand comes at it slanting
+      // from behind, its wrist nearer the shoulder: laid straight across,
+      // the arm is too short, the gun drawn in and the trigger arm folded.)
       axis = a;
-      heldL = _frame(-up, a.cross(-up), a);
+      final far = gun.second!.dot(gun.aim) / fig.reach;
+      final slant = 0.5 * ((far - 0.33) / 0.035).clamp(0.0, 1.0);
+      final across = _frame(-up, a.cross(-up), a);
+      final fingers = _rot(across, Vector3(0, -1, 0));
+      heldL =
+          Quaternion.axisAngle(fingers.cross(a)..normalize(), slant) * across;
     } else {
       // (Round a handle, or round the right fist.)
       axis = _rot(turn, Vector3(0, 0, 1));

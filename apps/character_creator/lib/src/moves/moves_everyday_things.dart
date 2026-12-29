@@ -762,7 +762,7 @@ HandGoal? _grenadeLeft(HandScene s) {
 
 /// Setting a mine down, from holding it before the belly: bent knees, the mine flat on the ground
 /// ahead, the hands off it, the right one pressing its top, up again.
-const _mineSize = (0.3, 0.07, 0.3), _mineOn = (0.0, 0.0, 0.42);
+const _mineSize = (0.3, 0.07, 0.3), _mineOn = (0.0, 0.0, 0.36);
 const _mineDown = 1.5, _mineArmed = 2.2, _mineLength = 3.4;
 
 const _minePlace = BodyScore(
@@ -782,7 +782,7 @@ const _minePlace = BodyScore(
       (0, 0, 0, 0),
       (1.35, 16, 0, 0),
       (1.8, 14, 0, 0),
-      (_mineArmed, 17, 5, 0),
+      (_mineArmed, 23, 5, 0),
       (2.5, 14, 0, 0),
       (3.4, 0, 0, 0),
     ],
@@ -812,8 +812,16 @@ HandGoal? _mineHand(HandScene s, double side) {
   final floor = s.base(_mineOn.$1, _mineOn.$2 + 0.075, _mineOn.$3);
   final mid = _boxCarried(s) * (1 - down) + floor * down;
   final off = _key([(_mineDown, 0), (_mineDown + 0.3, 1)], t);
-  final g = _boxHand(s, mid, side, high: 0.05, wide: _mineSize.$1);
-  final by = _key([(2.5, 1), (3.1, 0)], t);
+  // (Held by its upper edge as it goes down: the arms are not at the end
+  // of their reach, where a hair more or less throws the hand about.)
+  final g = _boxHand(
+    s,
+    mid,
+    side,
+    high: 0.05 + 0.045 * down,
+    wide: _mineSize.$1,
+  );
+  final by = _smooth(_key([(2.25, 1), (3.35, 0)], t));
   // (Off it: out and up, resting by the knees.)
   final clear = HandGoal(
     g.at +
@@ -839,7 +847,7 @@ HandGoal? _mineHand(HandScene s, double side) {
   return _blend(
     free,
     press,
-    _key([(_mineDown + 0.15, 0), (1.98, 1), (2.42, 1), (2.75, 0)], t),
+    _key([(_mineDown + 0.15, 0), (1.98, 1), (2.3, 1), (2.6, 0)], t),
     by: by,
   );
 }

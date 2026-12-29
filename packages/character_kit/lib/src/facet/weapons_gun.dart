@@ -2063,7 +2063,7 @@ List<(double, double)> _round(double cu, double cv, double r, int n) => [
       final pa = from + 0.05, pb = math.min(from + 0.175, tubeEnd - 0.045);
       b.tagged(WeaponSlot.barrel, role: 'pump', () {
         pivots['pump'] = _g((pa + pb) / 2, low);
-        second = _g((pa + pb) / 2, low - 0.004);
+        second = _g(pa + 0.046, low - 0.004);
         b.tube(pa, pb, low - 0.003, 0.0215, _second, sides: 8, (g) {
           const r = math.pi * 0.0215;
           g.fill(_second, _Finish.core, gain: 0.8);
