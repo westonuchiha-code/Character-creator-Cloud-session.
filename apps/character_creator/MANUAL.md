@@ -1995,7 +1995,8 @@ Makes small game items that a game needs many versions of.
 
 Pick the **Family** on the first page. Ready now: **Potions & drinks, Keys,
 Coins, Gems, Books, Boxes, Spiky balls, Orbs, Mushrooms, Desk toys, Chests,
-Healing & cures, Repairs & supplies, Key items, Scrap, Monster drops, Materials & valuables, Charms & trinkets.**
+Healing & cures, Repairs & supplies, Key items, Scrap, Monster drops, Materials & valuables, Charms & trinkets,
+Ammunition.**
 Coming later (shown as a note): Accessories, Food, Bags.
 
 Each family has its own categories:
@@ -2096,6 +2097,15 @@ Each family has its own categories:
     or weapons): Ring, Amulet, Lucky dice, Badge, Wristband, Power chip
     (also clear), Sticker, Dog tags. One shape each, many colourways; each
     exports where it might be worn.
+  - **Ammunition** (for the Weapon Creator's guns): the pistol's, the
+    revolver's and the machine gun's round, each one's spent case (and the
+    rifle's and the shotgun's), a bare lead bullet, buckshot; the pistol
+    and machine gun magazines, the energy cell and the speed loader, each
+    full and empty; a holder of six shells; card boxes of rounds and of
+    shells, a metal case, a plastic case and a plank crate, each shut and
+    open; piles of brass, shells, bullets and live rounds. Each tells a
+    game which gun it fits, how many rounds it holds and which model it
+    swaps with.
   - Every plain item also exports a **suggestion** a game may ignore: what
     it is for (use, material, valuable, equip, key item), how rare (1 to
     5) and which monsters might drop it. Prices and effects are the

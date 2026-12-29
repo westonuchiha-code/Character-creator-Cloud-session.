@@ -4742,7 +4742,7 @@ Things a game needs one or two models of, not a maker of their own
 cures (family `cure`), repairs and supplies (family `supply`), key items (family `keyitem`), scrap to collect or sell (family `scrap`), what monsters leave behind
 (family `drop`), materials and valuables to craft with or sell (family
 `material`), things to equip that are not clothes or weapons (family
-`trinket`). Each kind is one model with its colourways and a
+`trinket`), ammunition for the Weapon Creator's guns (family `ammo`). Each kind is one model with its colourways and a
 wear slider (new to well used); nothing else is chosen. They export like
 the other items: one unlit texture page (the owner's photo tiles: moulded
 plastic, rubber, enamel paint, metal, brass, foil, paper, cardboard, cloth), baked
@@ -4757,7 +4757,7 @@ with `BLEND`), `inside` (what shows through it) and `liquid`.
 
 | Key | What |
 |-----|------|
-| `family` | `cure`, `supply`, `keyitem`, `scrap`, `drop`, `material`, `trinket` |
+| `family` | `cure`, `supply`, `keyitem`, `scrap`, `drop`, `material`, `trinket`, `ammo` |
 | `thing` | the model (below); the file's own `kind` stays `item` |
 | `use` | a hint for the game, never a rule: `heal`, `cure`; `repair`, `fuel`, `oil`, `power`, `ammo`; `key`; `scrap`; `material`; `craft`; `sell`; `equip` |
 | `colourway` | the colourway's id (below) |
@@ -4826,7 +4826,7 @@ these.
 | `cell` | a fat torch battery | 61 mm tall | `copper`, `volt`, `lime`, `pink` | `volts`: 1.5; `plus` |
 | `bulletBox` | a card box of rounds, its tray pulled out a little | 10 x 5 x 3.6 cm | `buff`, `green`, `black`, `blue` | `rounds`: 20 |
 | `shell` | one shotgun shell, standing | 61 mm tall | `red`, `green`, `blue`, `black` | `rounds`: 1; `primer` |
-| `cartridge` | one rifle round, standing | 71 mm tall | `brass`, `tracer` (red tip), `steel`, `silver` | `rounds`: 1; `tip` |
+| `cartridge` | one rifle round, standing | 71 mm tall | `brass`, `tracer` (red tip), `steel`, `silver`, `copper` (green tip, red ring) | `rounds`: 1; `tip` |
 | `ammoBelt` | eleven linked rounds laid in a slow bend | 172 mm long | `brass`, `tracer`, `steel` | `rounds`: 11 |
 | `rocket` | a finned rocket, standing on its fins | 53 cm tall | `olive`, `white`, `grey`, `orange` | `rounds`: 1, `explosive`: true; `tip`, `nozzle` |
 
@@ -4995,6 +4995,48 @@ What it does when equipped is the game's.
 | `dogTags` | two stamped tags with rubber rims on a ball chain | 52 x 87 mm | `steel`, `gold`, `black`, `pink` | 2; `wornOn`: `neck` |
 
 The clear power chip shows its die on a little board (`inside`).
+
+**Ammunition (`ammo`)**
+
+What the Weapon Creator's five guns fire, throw out and are loaded with,
+and what it is kept in. A colourway of a full thing and of its empty one
+(or a shut box and its open one) has the same id, so a game swaps one
+model for the other. These keys are in every one, and in `shell`,
+`cartridge`, `bulletBox` and `ammoBelt` above (`null` keys are left out):
+
+| Key | What |
+|-----|------|
+| `ammo` | what kind: `pistol`, `revolver`, `smg`, `shell`, `rifle`, `cell`; `bullet`, `buckshot` (bare); `mixed` |
+| `fits` | the guns it loads, by the Weapon Creator's ids: `pistol`, `revolver`, `smallMachineGun`, `pumpShotgun`, `sciFiRifle` |
+| `rounds` | how many it holds as named (12 in a pistol magazine, 30, 6, 24 shots in a cell): a suggestion |
+| `state` | `live`, `spent`; `full`, `empty`; `shut`, `open` |
+| `swap` | the `thing` it turns into: a round and its spent case, full and empty, shut and open |
+| `leaves` | the `thing` thrown out for each shot |
+| `bullet` | the `thing` that flies: `leadBullet`, `buckshot` |
+
+| `thing` | What | Size, mm | Colourways (`colourway`) | Its own keys and points |
+|---------|------|----------|--------------------------|--------------------------|
+| `pistolRound` | round-nosed, standing | 31 tall | `brass`, `lead`, `silver`, `greenTip`, `redTip` | `tip`, `primer` |
+| `revolverRound` | rimmed, a flat nose with a shoulder, standing | 39 tall | the same | the same |
+| `smgRound` | necked and pointed, standing | 41 tall | the same | the same |
+| `pistolCasing`, `revolverCasing`, `smgCasing`, `rifleCasing` | the spent case on its side, hollow, struck, its mouth to +X | 21, 29, 29, 51 long | `brass`, `silver`, `copper`, `black` | `mouth`, `primer` |
+| `shotgunHull` | a spent shell on its side, its crimp open | 66 long | `red`, `green`, `blue`, `black` | `mouth`, `primer` |
+| `leadBullet` | one bare bullet on its side | 17 long | `lead`, `copper`, `silver` | `tip` |
+| `buckshot` | nine loose balls | 8 each | `lead`, `copper`, `silver` | `pieces` |
+| `pistolMagazine`, `pistolMagazineEmpty` | on its side, foot to -X; windows show brass, or dark | 122 x 48 | `steel`, `gold`, `black`, `grape` | `mouth`, `foot` |
+| `smgMagazine`, `smgMagazineEmpty` | the curved one, on its side | 133 x 87 | the same | the same |
+| `energyCell`, `energyCellSpent` | the sci-fi rifle's cell, contacts up | 50 x 67 x 36 | `teal`, `lime`, `pink`, `amber` | `glows`, `glowColour`; `mouth` |
+| `speedLoader`, `speedLoaderEmpty` | six revolver rounds on a disc with a knob | 56 across | `black`, `green`, `red` | `knob`, `tips` |
+| `shellHolder` | six shotgun shells in loops | 169 x 64 | `red`, `green`, `blue`, `black` | |
+| `roundBox`, `roundBoxOpen` | a card box of 40 pistol rounds; open, two are gone | 115 x 74 x 36 | `white`, `halves`, `navy`, `orange`, `sky` | |
+| `shellBox`, `shellBoxOpen` | a card box of 25 shells; open, two are gone | 124 x 124 x 66 | `halves`, `white`, `violet`, `pink`, `red` | |
+| `ammoTin`, `ammoTinOpen` | a steel case with a folding handle; open, rifle rounds | 289 x 150 x 211 | `olive`, `sand`, `orange`, `blue` | `handle` (shut), `catch` |
+| `ammoCase`, `ammoCaseOpen` | a moulded plastic case; open, loose pistol rounds | 330 x 171 x 219 | `black`, `teal`, `olive`, `purple` | `catch` |
+| `ammoCrate`, `ammoCrateOpen` | a plank crate, rope handles; open, packed with boxes | 568 x 294 x 250 | `pine`, `green`, `red`, `blue` | `handleRight`, `handleLeft` |
+| `brassPile`, `hullPile`, `bulletPile`, `roundPile` | heaps: 22 spent cases, 14 spent shells, 20 bullets, 18 live pistol rounds | 67 to 205 across | `brass`, `mixed`, `black`; `red`, `mixed`, `cool`; `lead`, `mixed`, `copper`; as `pistolRound` | `pieces` |
+
+An open thing stands where its shut one stood, its lid folded back past
+its own footprint.
 
 The slime jelly's shell is clear (`shell`, with `inside`); the slime jar
 and the machine eye have a glass `shell` in every colourway.

@@ -5,6 +5,7 @@
 /// cap tops, the carton, and plain swatches.
 library;
 
+import 'dart:convert' show base64Decode;
 import 'dart:math' as math;
 import 'dart:typed_data';
 
@@ -20,6 +21,7 @@ import 'package:font_kit/font_kit.dart'
         PixelTextStyle,
         TextLayout;
 
+import 'chest_tiles.g.dart' show chestTileData;
 import 'design.dart';
 import 'geometry.dart';
 import 'registry.dart';
