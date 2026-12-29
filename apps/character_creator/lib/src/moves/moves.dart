@@ -30,6 +30,10 @@ import 'moves_boxing.dart' show boxing, boxingIds;
 import 'moves_gestures.dart' show gestureIds, gestures;
 import 'moves_kicks.dart' show kickIds, kicks;
 import 'moves_short_dances.dart' show shortDanceIds, shortDances;
+import 'moves_swagger.dart' show swagger, swaggerIds;
+import 'moves_drama.dart' show drama, dramaIds;
+import 'moves_wheel.dart' show wheelId;
+import 'moves_party.dart' show party, partyIds;
 import 'moves_goofy.dart';
 import 'moves_human.dart';
 import 'moves_jrpg.dart';
@@ -1871,6 +1875,9 @@ final moves = <Move>[
   ...kicks,
   ...boxing,
   ...gestures,
+  ...swagger,
+  ...drama,
+  ...party,
   ...stickMoves,
 ];
 
@@ -2205,6 +2212,14 @@ AnimationClip buildClip(Move m, Character c) {
       marks: _landsAt(m.id),
     );
   }
+  // (a cartwheel: carried by its hands and feet, one after the other)
+  if (c.rig == 'human' && m.id == wheelId) {
+    final n = _dense(c, clip, keys.length, const [
+      'upperArmL', 'lowerArmL', 'handL', 'upperArmR', 'lowerArmR', 'handR', //
+      'upperLegL', 'lowerLegL', 'footL', 'upperLegR', 'lowerLegR', 'footR',
+    ]);
+    wheelOver(c.root, c.joints, clip, n, () => restPose(c));
+  } else
   // (lying, falling and kneeling down: on the floor by the figure's own
   // skin)
   if (c.rig == 'human' &&
@@ -2668,7 +2683,10 @@ bool footed(String id) =>
     cheerIds.contains(id) ||
     kickIds.contains(id) ||
     boxingIds.contains(id) ||
-    gestureIds.contains(id);
+    gestureIds.contains(id) ||
+    swaggerIds.contains(id) ||
+    dramaIds.contains(id) ||
+    partyIds.contains(id);
 const _footed = {
   'pushUp', 'fidget', 'angryFists', 'joyHop', 'startled', //
   'energyFire', 'energyChest',

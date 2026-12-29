@@ -654,9 +654,16 @@ character: they only change how it is shown.*
   flying kick and one from a handstand), Boxing (seven: bouncing, jabs, a
   hook, a duck, knees, covering up), Gestures (thirteen: thumbs up, a
   salute, come here, watching you...; the hands take the right shape by
-  themselves), Falls (sixteen ways to go down, off balance, sky diving),
-  Goofy walks (seven silly ways to walk: long and loose, head back, big
-  lunges, too cool, high knees and punches, bouncy, flinging the arms),
+  themselves), Swagger (nine for showing off: high steps, tugging the
+  collar, whipping off the shades, a fist out ahead, a deadpan hop...),
+  Drama (sixteen: hiding the face, a villain's laugh, screaming at the
+  sky, the middle finger, a cartwheel, a leap into the splits, biting the
+  nails, shouting at a phone...), Party and stage (seven: stomping,
+  cheering, sharp arms, singing with the mic held out to the crowd...),
+  Falls (sixteen ways to go down, off balance, sky diving),
+  Goofy walks (eight ways to walk: long and loose, head back, big
+  lunges, too cool, high knees and punches, bouncy, flinging the arms, and a slow one with
+  a thumb in the pocket),
   the JRPG battle
   groups (idle, attack and magic, enter and flee, damage, knocked back, guard
   and dodge, summon, confused, status, victory), JRPG down, JRPG limit
@@ -737,7 +744,8 @@ character: they only change how it is shown.*
   the other groups.)
   *Sitting and talking*: sit down on a bench (starts standing with the
   bench behind, like the stool and the sofa), sit there (loop), talk and
-  listen on the bench (loops, turned to someone beside), talk and listen
+  listen on the bench (loops, turned to someone beside), laugh out loud
+  (loop, slapping the thigh), talk and listen
   at a table (loops, the fore arms on it: the table is drawn in close, and
   the exported file says where it stands while sitting down), get up. Every seated loop has
   the same hips and feet, so they cross-fade into one another.
@@ -4907,9 +4915,9 @@ side, each its own small mesh, all simple mitts with no separate fingers:
 | Clasped | both hands together (one half on each side) |
 | Chop | a stiff flat hand |
 
-Four gesture hands come along as extras: point, peace sign, finger gun
-and thumbs up. They are marked optional in the file and no move uses
-them, so a game can ignore them. The character's own hands show; the
+Five gesture hands come along as extras: point, peace sign, finger gun,
+thumbs up and middle finger. They are marked optional in the file and
+only a few gestures use them, so a game can ignore them. The character's own hands show; the
 others are hidden, and a game switches a hand by showing another shape
 (no animation: the hand simply changes, old-school style). Each clip says
 which hands it is posed for: a fist while it holds a potion bottle, the
@@ -5477,13 +5485,13 @@ What a character is:
   open hand: waving, a handshake), Fist (one solid block; a sword, bat or
   brush goes through it), Cup (an open C: a vape wand lies in it),
   Relaxed, Flat, Grip (closed round a bar: a steering wheel, a handlebar,
-  a rail), Pinch, Grab, Clasped and Chop, and the four gesture hands
-  (Point, Peace, Finger gun, Thumbs up), and Trigger (a fist with the
-  first finger along a gun's trigger). Eight more this creator adds:
+  a rail), Pinch, Grab, Clasped and Chop, and the five gesture hands
+  (Point, Peace, Finger gun, Thumbs up, Middle finger), and Trigger (a
+  fist with the first finger along a gun's trigger). Eight more this creator adds:
   Straight + thumb, Spread, Three, Four, Horns, Shaka, OK sign and Two
   fingers (a cigarette between them). A hand is about 55 to 170
-  triangles. Only the hands that are about a thumb have one (Finger gun,
-  Thumbs up, Straight + thumb, Shaka, OK sign). Switching a hand never
+  triangles. Only the hands that show a thumb have one (Finger gun,
+  Thumbs up, Middle finger, Straight + thumb, Shaka, OK sign). Switching a hand never
   changes the arm, a cuff or a wristband. Both hands of both bodies have
   them all; the exported file carries every one, the straight hands
   showing.

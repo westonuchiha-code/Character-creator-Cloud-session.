@@ -16,6 +16,7 @@ const goofyIds = [
   'walkPunch',
   'walkBouncy',
   'walkFling',
+  'walkPocket',
 ];
 
 /// Those walked with both hands closed into fists (a hand that carries
@@ -453,6 +454,54 @@ Move _fling() => _goofy(
   },
 );
 
+/// In no hurry at all: upright and slow, a thumb hooked in the pocket,
+/// the shoulders rolling a little over the other arm's easy swing.
+Move _pocket() => _goofy(
+  'walkPocket',
+  'Walk: a thumb in the pocket, no hurry',
+  1.24,
+  const Gait(
+    speed: 0.95,
+    onFloor: 0.6,
+    reach: 0.25,
+    heelOff: 28,
+    strike: -14,
+    clearance: 0.05,
+    high: 0.815,
+    dip: 0.03,
+    dipAt: 0.12,
+    turn: 8,
+    lean: 0,
+    armSwing: 0,
+    elbow: 0,
+    elbowSwing: 0,
+    armOut: 0,
+    kick: 0.15,
+    pullBack: 0.5,
+  ),
+  trunk: (p) {
+    final roll = _wave(p - 0.05);
+    return {
+      'spine': (-1, 0, 2.5 * roll),
+      'chest': (-2, 4 * roll, 3 * roll),
+      'neck': (2, 0, -1.5 * roll),
+      'head': (2 + 1.5 * _wave(2 * p - 0.15), -4 * roll, -2 * roll),
+    };
+  },
+  arms: (p) {
+    final (x, _, z) = _round(const [
+      (0.03, (22, 0, 8)),
+      (0.53, (-24, 0, 6)),
+    ], p);
+    return {
+      'upperArmL': (x, 0, z),
+      'lowerArmL': (-14 - 7 * _wave(p - 0.55), 0, 0),
+      'upperArmR': (13 - 2 * _wave(p), 0, -13),
+      'lowerArmR': (-32 - 2 * _wave(p), 14, 0),
+    };
+  },
+);
+
 /// The goofy walks as played.
 final goofyMoves = <Move>[
   _loose(),
@@ -462,4 +511,5 @@ final goofyMoves = <Move>[
   _punch(),
   _bouncy(),
   _fling(),
+  _pocket(),
 ];

@@ -59,6 +59,7 @@ void main() {
           'fingerGun',
           'thumbsUp',
           'trigger',
+          'middle',
         ]);
         expect(hands['oldNames'], {'claw': 'cup'});
         final nodes = (json['nodes']! as List).cast<Map>();
