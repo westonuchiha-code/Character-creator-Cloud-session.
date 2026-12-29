@@ -20,6 +20,7 @@ import 'package:engine3d/engine3d.dart';
 import 'build.dart';
 import 'design.dart';
 import 'catalogue.dart';
+import 'finishes.dart';
 import 'glb_export.dart';
 import 'region.dart';
 import 'road_stunts.dart';
@@ -27,6 +28,7 @@ import 'rules.dart';
 import 'skid_grounds.dart';
 import 'time_of_day.dart';
 import 'world_cut.dart';
+import 'world_far.dart';
 
 /// Writes one file of a world: its path in the world's folder
 /// (`tiles/2_1.glb`) and its bytes.
@@ -68,6 +70,9 @@ Map<String, Object?> exportRoomWorld(
   List<String>? times,
   String? name,
   void Function(String doing)? progress,
+  Set<String>? only,
+  (int, int)? part,
+  bool join = false,
 }) {
   if (!d.outdoor) throw ArgumentError('a world is an outdoor area');
   final grid = WorldGrid(d.widthM, d.depthM, tileSize.toDouble());
@@ -85,8 +90,58 @@ Map<String, Object?> exportRoomWorld(
         'at': [grid.at(i).x, 0, grid.at(i).z],
       },
   ];
-  final once = <String, Map<String, Object?>>{};
+  var once = <String, Map<String, Object?>>{};
   final materials = <String>{};
+  final mapName = name ?? d.name;
+
+  // What is exported in this run: every tile, or the tiles [only] names,
+  // or this run's share of them ([part]: one of several runs at once,
+  // each with whole far blocks), or none ([join]: only the map, from
+  // what the runs before left).
+  final blockGrid = farBlockGrid(grid);
+  int blockOf(int i) => blockGrid.index(
+    grid.columnOf(i) ~/ farBlockTiles,
+    grid.rowOf(i) ~/ farBlockTiles,
+  );
+  if (only != null) {
+    final known = {for (var i = 0; i < grid.count; i++) grid.id(i)};
+    if (only.difference(known) case final not when not.isNotEmpty) {
+      throw ArgumentError('no such tiles: ${not.join(', ')}');
+    }
+  }
+  bool mine(int i) =>
+      !join &&
+      (only == null || only.contains(grid.id(i))) &&
+      (part == null || blockOf(i) % part.$2 == part.$1 - 1);
+  final whole = !join && only == null && part == null;
+
+  // What a run leaves beside the world for the runs after it (`work/`,
+  // the exporter's own: a game does not need it): each tile's entry of
+  // the map with its materials and pictures, what its far version was
+  // made from, each far block's entry, the files there are once.
+  Object? hadJson(String path) {
+    final Uint8List bytes;
+    try {
+      bytes = read(path);
+    } on Object {
+      return null;
+    }
+    return jsonDecode(utf8.decode(bytes));
+  }
+
+  void writeJson(String path, Object? v) =>
+      write(path, Uint8List.fromList(utf8.encode(jsonEncode(v))));
+  Map<String, Object?> infoOf(Iterable<String> names) => {
+    for (final n in names.toList()..sort()) n: pictures.all[n],
+  };
+  final tileMaterials = <int, Set<String>>{};
+  final tilePictures = <int, Set<String>>{};
+  void keepTile(int i) => writeJson('work/tiles/${grid.id(i)}.json', {
+    'tileSize': tileSize,
+    'entry': tiles[i],
+    'materials': tileMaterials[i]!.toList()..sort(),
+    'pictures': infoOf(tilePictures[i]!),
+  });
   final timeJson = timeOfDayJson(d);
   // (The other times to write: each one's name, the area at it, and
   // whether its lights are on.)
@@ -113,9 +168,10 @@ Map<String, Object?> exportRoomWorld(
     final (glb, box) = w.tile(i, pictures);
     final json = glbJson(glb);
     final extras = json['extras']! as Map;
-    materials.addAll([
+    tileMaterials[i] = {
       for (final m in json['materials']! as List) (m as Map)['name']! as String,
-    ]);
+    };
+    (tilePictures[i] = {}).addAll(pictures.used);
     final file = 'tiles/${grid.id(i)}.glb';
     write(file, glb);
     final c = grid.columnOf(i), r = grid.rowOf(i);
@@ -136,6 +192,7 @@ Map<String, Object?> exportRoomWorld(
   }
 
   // The files there are once, at the time the area is set to.
+  final oncePictures = <String>{};
   void onceFiles(_World w) {
     for (final file in {..._onceFiles.values}) {
       pictures.used.clear();
@@ -148,6 +205,7 @@ Map<String, Object?> exportRoomWorld(
         'triangles': (glbJson(glb)['extras']! as Map)['triangles'],
         'pictures': pictures.used.toList(),
       };
+      oncePictures.addAll(pictures.used);
     }
   }
 
@@ -158,8 +216,9 @@ Map<String, Object?> exportRoomWorld(
     Map<String, Object?> entry,
     Uint8List full,
     String time,
-    bool on,
-  ) {
+    bool on, {
+    bool block = false,
+  }) {
     final base = '$path.glb';
     final has = {...(entry['pictures']! as List).cast<String>()};
     final changes = worldTimeFile(
@@ -168,7 +227,9 @@ Map<String, Object?> exportRoomWorld(
       time: time,
       lightsOn: on,
       base: base.split('/').last,
-      tile: path.startsWith('tiles/') ? path.substring(6) : null,
+      tile: path.startsWith('tiles/')
+          ? path.substring(6).split('.').first
+          : null,
     );
     final file = '$path.$time.glb';
     write(file, changes);
@@ -176,13 +237,123 @@ Map<String, Object?> exportRoomWorld(
     ((entry['times'] ??= <String, Object?>{}) as Map)[time] = {
       'file': file,
       'bytes': changes.length,
-      if (more.isNotEmpty) 'pictures': more.toList(),
+      if (block) 'triangles': (glbJson(full)['extras']! as Map)['triangles'],
+      if (more.isNotEmpty || block) 'pictures': more.toList(),
     };
+  }
+
+  // A tile's far version, at the time [w] is built at ([time] null: the
+  // area's own, the far file itself; else that time's as what differs).
+  final bits = <String?, List<FarBits?>>{};
+  final basics = <String?, Map<String, (RoomFinish, Uint32List)>>{};
+  void farTile(_World w, int i, [String? time, bool on = false]) {
+    pictures.used.clear();
+    final far = w.far(i);
+    (bits[time] ??= List.filled(grid.count, null))[i] = far.bits;
+    writeJson('work/bits/${grid.id(i)}.${time ?? 'own'}.json', {
+      'tileSize': tileSize,
+      ...far.bits.toJson(),
+    });
+    // (The pictures every file has, for the blocks' files.)
+    basics[time] ??= {
+      for (final k in const ['floor', 'walls', 'ceiling'])
+        k: w.model.textures[k]!,
+    };
+    final glb = w.farGlb(i, far.parts, pictures);
+    tilePictures[i]!.addAll(pictures.used);
+    final path = 'tiles/${grid.id(i)}.far';
+    if (time != null) {
+      other(path, tiles[i]['far']! as Map<String, Object?>, glb, time, on);
+      return;
+    }
+    write('$path.glb', glb);
+    tiles[i]['far'] = <String, Object?>{
+      'file': '$path.glb',
+      'bytes': glb.length,
+      'triangles': (glbJson(glb)['extras']! as Map)['triangles'],
+      'pictures': pictures.used.toList(),
+    };
+  }
+
+  // The far blocks: each from its tiles' far versions, at every time.
+  FarBits bitsOf(String? time, int i) {
+    if (bits[time]?[i] case final b?) return b;
+    final path = 'work/bits/${grid.id(i)}.${time ?? 'own'}.json';
+    final j = hadJson(path);
+    if (j is! Map<String, Object?> || j['tileSize'] != tileSize) {
+      throw StateError(
+        'tile ${grid.id(i)} has not been exported yet ($path): '
+        'export the whole world first',
+      );
+    }
+    return (bits[time] ??= List.filled(grid.count, null))[i] = FarBits.fromJson(
+      j,
+    );
+  }
+
+  void blocks() {
+    for (var b = 0; b < blockGrid.count; b++) {
+      final c0 = blockGrid.columnOf(b) * farBlockTiles;
+      final r0 = blockGrid.rowOf(b) * farBlockTiles;
+      final own = [
+        for (var r = r0; r < r0 + farBlockTiles && r < grid.rows; r++)
+          for (var c = c0; c < c0 + farBlockTiles && c < grid.columns; c++)
+            grid.index(c, r),
+      ];
+      if (!own.any(mine)) continue;
+      say('far block ${blockGrid.id(b)}');
+      final seen = <String>{};
+      final at = blockGrid.at(b);
+      final path = 'far/${blockGrid.id(b)}';
+      Uint8List glbAt(String? time, RoomDesign design) {
+        pictures.used.clear();
+        return _farBlockGlb(
+          design,
+          look,
+          blockGrid.id(b),
+          at,
+          [for (final i in own) grid.id(i)],
+          basics[time]!,
+          buildFarBlock(
+            tiles: [for (final i in own) (bitsOf(time, i), grid.at(i) - at)],
+            textures: const {},
+            step: grid.tileSize / farCells,
+            roads: area.farRoads.coarse == null
+                ? null
+                : cutMesh(area.farRoads.coarse!, blockGrid, only: b)[b],
+          ),
+          pictures,
+        );
+      }
+
+      final glb = glbAt(null, d);
+      write('$path.glb', glb);
+      final entry = <String, Object?>{
+        'id': blockGrid.id(b),
+        'file': '$path.glb',
+        'bytes': glb.length,
+        'triangles': (glbJson(glb)['extras']! as Map)['triangles'],
+        'at': [at.x, 0, at.z],
+        'tiles': [for (final i in own) grid.id(i)],
+        'pictures': pictures.used.toList(),
+      };
+      seen.addAll(pictures.used);
+      for (final (time, design, on) in others) {
+        other(path, entry, glbAt(time, design), time, on, block: true);
+        seen.addAll(pictures.used);
+      }
+      writeJson('work/blocks/${blockGrid.id(b)}.json', {
+        'tileSize': tileSize,
+        'entry': entry,
+        'pictures': infoOf(seen),
+      });
+    }
   }
 
   void otherTile(_World w, int i, String time, bool on) {
     pictures.used.clear();
     other('tiles/${grid.id(i)}', tiles[i], w.tile(i, pictures).$1, time, on);
+    tilePictures[i]!.addAll(pictures.used);
   }
 
   void otherOnce(_World w, String time, bool on) {
@@ -190,51 +361,73 @@ Map<String, Object?> exportRoomWorld(
       pictures.used.clear();
       if (w.once(file, pictures) case final glb?) {
         other(file, once[file]!, glb, time, on);
+        oncePictures.addAll(pictures.used);
       }
     }
   }
 
-  late final Map<String, Object?> pieces;
+  // (The files there are once are written with the first tile.)
+  void keepOnce(Map<String, Object?> pieces) => writeJson('work/once.json', {
+    'once': once,
+    'pieces': pieces,
+    'pictures': infoOf(oncePictures),
+  });
+
   late final List<Map<String, Object?>> shortcuts;
+  final any = [for (var i = 0; i < grid.count; i++) i].any(mine);
   if (!big) {
     // An area up to 100 m: built whole, once a time of day, and every
     // tile cut from that.
     say('building');
     var world = _World(d, grid, look, area);
     for (var i = 0; i < grid.count; i++) {
+      if (!mine(i)) continue;
       say('tile ${grid.id(i)}');
       tile(world, i);
+      farTile(world, i);
     }
-    onceFiles(world);
-    pieces = world.pieces;
+    if (mine(0)) onceFiles(world);
+    final pieces = world.pieces;
     shortcuts = shortcutGameData(d, world.model.root);
-    for (final (time, at, on) in others) {
+    for (final (time, at, on) in any ? others : const <Never>[]) {
       say('building $time');
       // (One built area at a time: the last is let go first.)
       world = _World.empty(d, grid, look, area);
       world = _World(at, grid, look, area);
       for (var i = 0; i < grid.count; i++) {
+        if (!mine(i)) continue;
         otherTile(world, i, time, on);
+        farTile(world, i, time, on);
       }
-      otherOnce(world, time, on);
+      if (mine(0)) otherOnce(world, time, on);
     }
+    for (var i = 0; i < grid.count; i++) {
+      if (mine(i)) keepTile(i);
+    }
+    if (mine(0)) keepOnce(pieces);
   } else {
     // A world: never built whole. Each tile's own square is built
     // (every triangle there as the whole build has it), at each time.
     for (var i = 0; i < grid.count; i++) {
-      say('building tile ${grid.id(i)}');
+      if (!mine(i)) continue;
+      say('tile ${grid.id(i)}: building');
       var world = _World(d, grid, look, area, only: i);
+      say('tile ${grid.id(i)}: its file');
       tile(world, i);
-      if (i == 0) {
-        onceFiles(world);
-        pieces = world.pieces;
-      }
+      say('tile ${grid.id(i)}: its far file');
+      farTile(world, i);
+      if (i == 0) onceFiles(world);
+      final pieces = world.pieces;
       for (final (time, at, on) in others) {
+        say('tile ${grid.id(i)}: $time');
         world = _World.empty(d, grid, look, area);
         world = _World(at, grid, look, area, only: i);
         otherTile(world, i, time, on);
+        farTile(world, i, time, on);
         if (i == 0) otherOnce(world, time, on);
       }
+      keepTile(i);
+      if (i == 0) keepOnce(pieces);
     }
     // (A shortcut's data needs the walls that break along it: the
     // ground round each is built for it.)
@@ -265,8 +458,54 @@ Map<String, Object?> exportRoomWorld(
     ];
   }
 
+  blocks();
+  // (One of several runs at once: the map is the joining run's.)
+  if (part != null) return const {};
+
+  // The map: every tile's and block's entry as the run that exported it
+  // left it, whichever run that was.
+  Never missing(String what, String path) => throw StateError(
+    '$what has not been exported yet ($path): export the whole world, '
+    'or every part of it, first',
+  );
+  final allPictures = <String, Object?>{};
+  for (var i = 0; i < grid.count; i++) {
+    final path = 'work/tiles/${grid.id(i)}.json';
+    final j = hadJson(path);
+    if (j is! Map || j['tileSize'] != tileSize) {
+      missing('tile ${grid.id(i)}', path);
+    }
+    tiles[i] = (j['entry'] as Map).cast<String, Object?>();
+    materials.addAll((j['materials'] as List).cast<String>());
+    allPictures.addAll((j['pictures'] as Map).cast<String, Object?>());
+  }
+  final farBlocks = <Map<String, Object?>>[];
+  for (var b = 0; b < blockGrid.count; b++) {
+    final path = 'work/blocks/${blockGrid.id(b)}.json';
+    final j = hadJson(path);
+    if (j is! Map || j['tileSize'] != tileSize) {
+      missing('far block ${blockGrid.id(b)}', path);
+    }
+    farBlocks.add((j['entry'] as Map).cast<String, Object?>());
+    allPictures.addAll((j['pictures'] as Map).cast<String, Object?>());
+  }
+  final Map<String, Object?> pieces;
+  {
+    final j = hadJson('work/once.json');
+    if (j is! Map) missing('tile ${grid.id(0)}', 'work/once.json');
+    once = {
+      for (final e in (j['once'] as Map).entries)
+        e.key as String: (e.value as Map).cast<String, Object?>(),
+    };
+    pieces = (j['pieces'] as Map).cast<String, Object?>();
+    allPictures.addAll((j['pictures'] as Map).cast<String, Object?>());
+  }
+  if (whole) say('map');
+
   // The map's own lists, from the whole area as its .glb has them.
+  pictures.used.clear();
   final skid = _skidMarks(d, materials, pictures);
+  allPictures.addAll(infoOf(pictures.used));
   final roads = d.streets.isEmpty
       ? null
       : linkRoads(area.roads, closureGameData(d), shortcuts);
@@ -278,7 +517,6 @@ Map<String, Object?> exportRoomWorld(
       'closures': {...c, 'pieces': pieces['closure'] ?? const {}},
     if (shortcuts.isNotEmpty) 'shortcuts': shortcuts,
   };
-  final mapName = name ?? d.name;
 
   final map = <String, Object?>{
     'kind': 'world',
@@ -296,8 +534,11 @@ Map<String, Object?> exportRoomWorld(
     'heights': [d.terrain?.span.$1 ?? 0.0, d.terrain?.span.$2 ?? 0.0],
     if (d.time case final t?) 'time': t.name,
     'timeOfDay': ?timeJson,
-    'pictures': pictures.all,
+    'pictures': {
+      for (final n in allPictures.keys.toList()..sort()) n: allPictures[n],
+    },
     'tiles': tiles,
+    'farBlocks': farBlocks,
     'roads': ?roads,
     'skidMarks': skid,
     // (The lists of what runs on from tile to tile, whole and in the
@@ -321,6 +562,18 @@ Map<String, Object?> exportRoomWorld(
     Uint8List.fromList(utf8.encode(jsonEncode(map))),
   );
   return map;
+}
+
+/// The tiles of [d] as a world (tiles [tileSize] metres a side) that the
+/// rectangle [r] touches, by their ids: what to export again when that
+/// part of the area was changed ([exportRoomWorld]'s `only`).
+Set<String> worldTilesIn(RoomDesign d, int tileSize, RoomRegion r) {
+  final grid = WorldGrid(d.widthM, d.depthM, tileSize.toDouble());
+  return {
+    for (var c = grid.columnAt(r.x0); c <= grid.columnAt(r.x1); c++)
+      for (var row = grid.rowAt(r.z0); row <= grid.rowAt(r.z1); row++)
+        grid.id(grid.index(c, row)),
+  };
 }
 
 /// The lists of an area's extras whose entries run on from tile to tile
@@ -733,6 +986,72 @@ class _World {
     return (glb, box);
   }
 
+  /// Tile [i]'s far version: its parts and what they are made from.
+  FarTile far(int i) {
+    final at = grid.at(i);
+    final h = grid.tileSize / 2;
+    return buildFarTile(
+      parts: [for (final (_, p) in _parts[i]) p],
+      textures: model.textures,
+      box: [
+        -h,
+        -h,
+        math.min(h, grid.width / 2 - at.x),
+        math.min(h, grid.depth / 2 - at.z),
+      ],
+      step: grid.tileSize / farCells,
+      heightAt: (x, z) => groundHeight(design, x + at.x, z + at.z),
+      roads: area.farRoads.fine == null
+          ? null
+          : cutMesh(area.farRoads.fine!, grid, only: i)[i],
+    );
+  }
+
+  /// Tile [i]'s far version ([parts]) as a .glb.
+  Uint8List farGlb(int i, List<RoomPart> parts, _Pictures pictures) {
+    final at = grid.at(i);
+    return exportRoomModelGlb(
+      RoomModel(
+        design,
+        RoomPart(design.name, children: parts),
+        model.textures,
+        _lightsFor(i),
+        items: model.items,
+      ),
+      look: look,
+      tile: GlbTile(
+        at: at,
+        picture: (name, px, w, h) => '../pictures/${pictures.name(px, w, h)}',
+        extras: (counted) => {
+          'room': design.name,
+          'kind': 'worldFarTile',
+          'tile': {
+            'id': grid.id(i),
+            'column': grid.columnOf(i),
+            'row': grid.rowOf(i),
+          },
+          'look': look.name,
+          'units': 'metres',
+          'up': '+Y',
+          'forward': '+Z',
+          'tileSize': grid.tileSize,
+          'at': [at.x, 0, at.z],
+          ...counted,
+          if (counted['bounds'] case {
+            'min': final List lo,
+            'max': final List hi,
+          })
+            'bounds': {
+              'min': [round4(lo[0] - at.x), lo[1], round4(lo[2] - at.z)],
+              'max': [round4(hi[0] - at.x), hi[1], round4(hi[2] - at.z)],
+            },
+          if (design.time case final t?) 'time': t.name,
+          'light': ?model.root.extras['light'],
+        },
+      ),
+    );
+  }
+
   /// The file there is once for the world, [file] (`backdrop`, `sky`,
   /// `pieces`), or null when the area has nothing for it.
   Uint8List? once(String file, _Pictures pictures) {
@@ -900,6 +1219,42 @@ class _World {
   }
 }
 
+/// A far block's .glb: [parts] in its own metres, its zero at [at].
+Uint8List _farBlockGlb(
+  RoomDesign design,
+  FacetLook look,
+  String id,
+  Vector3 at,
+  List<String> tiles,
+  Map<String, (RoomFinish, Uint32List)> textures,
+  List<RoomPart> parts,
+  _Pictures pictures,
+) => exportRoomModelGlb(
+  RoomModel(design, RoomPart(design.name, children: parts), textures, const []),
+  look: look,
+  tile: GlbTile(
+    at: at,
+    picture: (name, px, w, h) => '../pictures/${pictures.name(px, w, h)}',
+    extras: (counted) => {
+      'room': design.name,
+      'kind': 'worldFarBlock',
+      'block': {'id': id, 'tiles': tiles},
+      'look': look.name,
+      'units': 'metres',
+      'up': '+Y',
+      'forward': '+Z',
+      'at': [at.x, 0, at.z],
+      ...counted,
+      if (counted['bounds'] case {'min': final List lo, 'max': final List hi})
+        'bounds': {
+          'min': [round4(lo[0] - at.x), lo[1], round4(lo[2] - at.z)],
+          'max': [round4(hi[0] - at.x), hi[1], round4(hi[2] - at.z)],
+        },
+      if (design.time case final t?) 'time': t.name,
+    },
+  ),
+);
+
 /// What of an area is the same in every tile and at every time: its
 /// lists as the design alone gives them, worked out once.
 class _Area {
@@ -914,6 +1269,9 @@ class _Area {
     ..._closureBreakables(d),
   ];
   late final Map? skidTerrain = roomSkidMarks(d, const [])['terrain'] as Map?;
+
+  /// The roads as ribbons, for the far versions.
+  late final FarRoads farRoads = FarRoads(d, roads);
 
   /// The lists of its .glb's extras that need nothing built (the loose
   /// pieces of `fenceRuns` and `closures` are the built area's).
@@ -1102,8 +1460,11 @@ class _Pictures {
   /// The names given out since it was last cleared (one file's).
   final used = <String>{};
 
-  final _byList = Map<Uint32List, String>.identity();
-  final _byPixels = <(int, int, int, int), List<(Uint32List, String)>>{};
+  // (No picture's pixels are kept: a world has thousands. A list seen
+  // before is known while it lives; another with the same pixels, by
+  // their hash.)
+  final _byList = Expando<String>();
+  final _byPixels = <String, String>{};
 
   /// The name of the picture [px] ([w] by [h], ARGB).
   String name(Uint32List px, int w, int h) {
@@ -1111,24 +1472,13 @@ class _Pictures {
       used.add(had);
       return had;
     }
-    var hash = 0;
-    for (final c in px) {
-      hash = (hash * 31 + c) & 0xFFFFFFFFFFFF;
+    final key = '$w $h ${sha256Hex(Uint8List.sublistView(px))}';
+    final had = _byPixels[key];
+    if (had != null) {
+      used.add(had);
+      return _byList[px] = had;
     }
-    final alike = _byPixels[(w, h, px.length, hash)] ??= [];
-    for (final (other, had) in alike) {
-      var k = 0;
-      while (k < px.length && other[k] == px[k]) {
-        k++;
-      }
-      if (k == px.length) {
-        used.add(had);
-        return _byList[px] = had;
-      }
-    }
-    final n = png(argbToPng(px, w, h));
-    alike.add((px, n));
-    return _byList[px] = n;
+    return _byList[px] = _byPixels[key] = png(argbToPng(px, w, h));
   }
 
   /// The name of the picture whose PNG file is [bytes].

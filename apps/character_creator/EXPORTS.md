@@ -9038,6 +9038,17 @@ flutter test --no-pub tool/world_export_test.dart \
 (`AREA="Town streets"` in place of `FILE` for a sample; `TIMES=dusk,night`
 for only some of the other times.)
 
+- For the distance each tile has a far tile (`tiles/<col>_<row>.far.glb`, at
+  most 1,500 triangles: the land with every point of the tile's edges, roads
+  as ribbons, buildings and trees as plain masses, lit windows) and every 4 x
+  4 tiles a far block (`far/<col>_<row>.glb`, at most 2,000 triangles, the
+  map's `farBlocks`); both have their times' files. The game chooses the
+  distances.
+- A world past 100 m a side (up to about 2 km) is exported a tile at a time
+  and never built whole. Part of it again after a change: `TILES=2_1,3_1` or
+  `RECT=x0,z0,x1,z1` into the same folder. Several runs at once: `PART=1/3`,
+  `PART=2/3`, `PART=3/3`, then `JOIN=1` for the map.
+
 ## Attach points
 
 What a game needs to hold a weapon or sit on a ride (approved by the

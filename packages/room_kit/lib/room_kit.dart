@@ -59,6 +59,7 @@ export 'src/garage_objects.dart';
 export 'src/glb_export.dart';
 export 'src/world_cut.dart';
 export 'src/world_export.dart';
+export 'src/world_far.dart';
 export 'src/road_stunts.dart';
 export 'src/ground_edges.dart';
 export 'src/ground_variety.dart';
