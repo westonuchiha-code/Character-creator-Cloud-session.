@@ -215,12 +215,14 @@ void main() {
       for (final g in guns) {
         await _check('${sex.name} $g', _with(sex, g));
       }
-      // (A launcher made of any of them.)
-      final tube = weaponPartsOf(WeaponSlot.barrel)
-          .firstWhere((p) => p.id == 'rocket');
-      for (final g in guns) {
+      // (A launcher and a double barrel made of any of them.)
+      for (final (g, id) in [
+        for (final g in guns) ...[(g, 'rocket'), (g, 'twin')],
+      ]) {
+        final tube = weaponPartsOf(WeaponSlot.barrel)
+            .firstWhere((p) => p.id == id);
         await _check(
-          '${sex.name} $g, rocket tube',
+          '${sex.name} $g, $id',
           RealisticDesign.dressed(
             sex: sex,
           ).withWeapon(WeaponCarry.rightHand, WeaponDesign(g).withPart(tube)),

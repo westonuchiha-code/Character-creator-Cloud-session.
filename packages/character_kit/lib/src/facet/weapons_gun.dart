@@ -299,6 +299,13 @@ const _gunBarrels = <WeaponPart>[
     options: [_gnLength, _gnMaterial],
   ),
   WeaponPart(
+    'twin',
+    'Two side by side',
+    WeaponSlot.barrel,
+    'twin',
+    options: [_gnLength, _gnMaterial],
+  ),
+  WeaponPart(
     'rocket',
     'Rocket tube',
     WeaponSlot.barrel,
@@ -2373,6 +2380,78 @@ List<(double, double)> _round(double cu, double cv, double r, int n) => [
         }
         b.tube(at, muzzle, line, 0.0115, _metal, steel, mouth: true);
       });
+    case 'twin':
+      // (Two shotgun barrels side by side with a rib between them and a
+      // wooden piece under for the hand: all of it tips down at the
+      // body's front, and is loaded from behind.)
+      muzzle = from + 0.13 + 0.075 * long;
+      second = kind == 'hull'
+          ? _g(0.205, 0.058)
+          : _g(from + 0.05, line - 0.022);
+      // (What shuts them behind stays on the body.)
+      final plate = [
+        (from - 0.003, line - 0.0135),
+        (from + 0.004, line - 0.0135),
+        (from + 0.004, line + 0.0135),
+        (from - 0.003, line + 0.0135),
+      ];
+      made(WeaponSlot.barrel, () {
+        b.slab(plate, 0.0255, _main, bevel: 0.0015, (g) {
+          g
+            ..fill(_main, _Finish.core, gain: 0.85)
+            ..light(1.12, 0.72);
+        });
+      });
+      b.tagged(WeaponSlot.barrel, role: 'tipping', () {
+        pivots['tipping'] = _g(from + 0.02, line - 0.02);
+        for (final dx in const [gunTwinApart, -gunTwinApart]) {
+          final off = _g(0, 0, dx);
+          b.with_(warp: (p) => p + off, () {
+            b.tube(
+              from + 0.0045,
+              muzzle,
+              line,
+              0.0122,
+              _metal,
+              mouth: true,
+              tail: true,
+              (g) {
+                steel(g);
+                g
+                  ..fill(
+                    _second,
+                    _Finish.metal,
+                    where: (u, v) =>
+                        u < from + 0.017 ||
+                        (u > muzzle - 0.012 && u < muzzle - 0.005),
+                  )
+                  ..seam([(from + 0.018, 0), (from + 0.018, 1)], dark: 0.4)
+                  ..seam([(muzzle - 0.013, 0), (muzzle - 0.013, 1)], dark: 0.4);
+              },
+              uses: const [_second],
+            );
+          });
+        }
+        final rib = [
+          (from + 0.0055, line + 0.004),
+          (muzzle - 0.004, line + 0.004),
+          (muzzle - 0.004, line + 0.0135),
+          (from + 0.0055, line + 0.0135),
+        ];
+        b.slab(rib, 0.004, _metal, bevel: 0.001, steel);
+        final wood = [
+          (from + 0.012, line - 0.0225),
+          (from + 0.1, line - 0.0205),
+          (from + 0.11, line - 0.008),
+          (from + 0.012, line - 0.008),
+        ];
+        b.slab(wood, 0.0195, _wrap, bevel: 0.006, (g) {
+          g
+            ..fill(_wrap, _Finish.wood, grain: 0)
+            ..light(1.12, 0.65)
+            ..wear(wood, wear);
+        });
+      });
     case 'rocket':
       // (A launching tube, its rocket in the mouth of it: a piece of its
       // own, that leaves with the shot and is put in again from ahead.)
@@ -3370,13 +3449,25 @@ List<(double, double)> _round(double cu, double cv, double r, int n) => [
   // (On the slide they go back with it, but for a front one on the barrel
   // or the chamber.)
   final foreFixed =
+      barrelId == 'twin' ||
       cut &&
-      (sideFed ||
-          const {'long', 'pump', 'holed', 'lit', 'rocket'}.contains(barrelId));
+          (sideFed ||
+              const {
+                'long',
+                'pump',
+                'holed',
+                'lit',
+                'rocket',
+                'twin',
+              }.contains(barrelId));
   if (sight != 'none') {
     void stand({required bool fore}) => made(
       WeaponSlot.sights,
-      role: seat.slides && !(fore && foreFixed) ? 'slide' : null,
+      role: fore && barrelId == 'twin'
+          ? 'tipping'
+          : seat.slides && !(fore && foreFixed)
+          ? 'slide'
+          : null,
       () {
         void plain(_GunPanel g) => g
           ..fill(_metal, _Finish.metal)
@@ -3460,6 +3551,7 @@ List<(double, double)> _round(double cu, double cv, double r, int n) => [
                   'pump',
                   'holed',
                   'lit',
+                  'twin',
                   'rocket',
                 }.contains(barrelId)
                 ? (
@@ -3469,6 +3561,8 @@ List<(double, double)> _round(double cu, double cv, double r, int n) => [
                               'long': 0.019,
                               'holed': 0.02,
                               'lit': 0.022,
+                              'rocket': 0.024,
+                              'twin': 0.013,
                             }[part(WeaponSlot.barrel).id] ??
                             0.012),
                   )
@@ -3519,6 +3613,7 @@ List<(double, double)> _round(double cu, double cv, double r, int n) => [
     'flared' => (from + 0.004, line - 0.035, 0.0175),
     'fan' => (from + 0.008, line - 0.0165, 0.002),
     'lit' => (from, line - 0.0255, 0.001),
+    'twin' => (from + 0.012, line - 0.0235, 0.001),
     'rocket' => (from + 0.012, line - 0.0265, 0.001),
     'prongs' => (from + 0.013, line - 0.034, 0.003),
     'coils' => (from, line - 0.0225, 0.0145),
@@ -3586,6 +3681,7 @@ List<(double, double)> _round(double cu, double cv, double r, int n) => [
         'popgun' => (from + 0.04, line - 0.0195),
         'lit' => (from + 0.05, line - 0.0245),
         'rocket' => (from + 0.075, line - 0.0225),
+        'twin' => (from + 0.06, line - 0.0215),
         'prongs' => (from + 0.02, line - 0.031),
         'beast' => (from + 0.022, line - 0.031),
         'four' => (from + 0.05, line - 0.0245),
@@ -3811,6 +3907,7 @@ List<(double, double)> _round(double cu, double cv, double r, int n) => [
       'pump': GunMove.slide(_g(-1, 0), 0.045),
       'cylinder': GunMove.turn(_g(1, 0), 60, round: true),
       'rocket': GunMove.slide(_g(1, 0), 0.2),
+      'tipping': GunMove.turn(Vector3(1, 0, 0), gunTipDegrees),
       'barrels': GunMove.turn(_g(1, 0), 60, round: true),
       'magazine': GunMove.slide(
         sideways
@@ -3843,6 +3940,10 @@ List<(double, double)> _round(double cu, double cv, double r, int n) => [
         'muzzle': ['muzzle_flash_rapid', 'muzzle_flash_small'],
         'tracer': ['tracer_burst', 'tracer_shot'],
         'shells': ['casings_stream', 'casings_burst'],
+      },
+      'twin' => const {
+        'muzzle': ['gun_flash_wide'],
+        'tracer': ['tracer_shot'],
       },
       'rocket' => const {
         'muzzle': ['gun_flash_wide'],

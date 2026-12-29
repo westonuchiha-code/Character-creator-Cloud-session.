@@ -235,7 +235,11 @@ class GunTrack {
             // (What a game lets fall there, as a thing of its own.)
             ...switch (what) {
               'magazineOut' => {'drop': r.spent ?? 'magazine'},
-              'casesOut' => {'drop': gun.info!.shot.casing?.item, 'count': 6},
+              'casesOut' => {
+                'drop': gun.info!.shot.casing?.item,
+                'count': r.rounds == 2 ? 2 : 6,
+                'from': r.rounds == 2 ? 'tipping' : 'cylinder',
+              },
               'loaderOut' => {'drop': r.spent},
               _ => const <String, Object?>{},
             },

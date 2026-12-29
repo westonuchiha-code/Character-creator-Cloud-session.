@@ -258,18 +258,20 @@ void main() {
         (glbJson(exportGearGlb(d)!)!['extras']! as Map)['gun'] as Map;
 
     /// How far along the barrel node [name] of [d]'s file goes: its
-    /// hindmost and foremost points.
-    Future<(double, double)> along(WeaponDesign d, String name) async {
+    /// hindmost and foremost points (null: all that does not move).
+    Future<(double, double)> along(WeaponDesign d, String? name) async {
       final aim = _v(gunOf(d)['aim']);
       final root = (await loadGltfModel(exportGearGlb(d)!, name: 'gun')).node;
       var a = double.infinity, b = -double.infinity;
+      final moving = (gunOf(d)['parts'] as Map).keys.toSet();
       final of = {
         for (final n in _all(root))
-          if (n.name == name) ..._all(n),
+          if (name == null ? moving.contains(n.name) : n.name == name)
+            ..._all(n),
       };
       root.visit(Matrix4.identity(), (n, w) {
         final p = n.mesh?.positions;
-        if (!of.contains(n) || p == null) return;
+        if (of.contains(n) == (name == null) || p == null) return;
         for (var i = 0; i < p.length; i += 3) {
           final u = w.transformed3(Vector3(p[i], p[i + 1], p[i + 2])).dot(aim);
           a = math.min(a, u);
@@ -331,6 +333,11 @@ void main() {
                 .withPart(part(WeaponSlot.sights, sight));
             final shot = gunOf(d)['shot'] as Map;
             if (shot['casing'] == null) continue;
+            // (Kept until it is loaded: tipped open by hand.)
+            if ((shot['casing'] as Map)['when'] == 'reload') {
+              expect(gunOf(d)['parts'], contains('tipping'));
+              continue;
+            }
             expect(
               (shot['parts'] as Map).keys.toSet().intersection({
                 'slide',
@@ -384,6 +391,55 @@ void main() {
         final (from, to) = await along(d, 'rocket');
         expect(from, lessThan(muzzle - 0.05), reason: type.id);
         expect(to, greaterThan(muzzle + 0.1), reason: type.id);
+      }
+    });
+
+    test('two barrels side by side: they tip open with their front sight, '
+        'and two shells go in at once, on every gun', () async {
+      for (final type in weaponTypesOf(WeaponKind.gun)) {
+        for (final m in weaponPartsOf(WeaponSlot.magazine)) {
+          final d = WeaponDesign(type.id)
+              .withPart(m)
+              .withPart(part(WeaponSlot.barrel, 'twin'));
+          final gun = gunOf(d), shot = gun['shot'] as Map;
+          final reload = gun['reload'] as Map, parts = gun['parts'] as Map;
+          final why = '${type.id} ${m.id}';
+          expect(shot['ammo'], 'shell', reason: why);
+          expect(shot['pellets'], 9, reason: why);
+          expect((shot['casing'] as Map)['when'], 'reload', reason: why);
+          expect((shot['parts'] as Map).keys, isNot(contains('slide')));
+          expect(reload['kind'], 'shells', reason: why);
+          expect(reload['item'], 'shell', reason: why);
+          expect(reload['rounds'], 2, reason: why);
+          expect(reload['rack'], isNull, reason: why);
+          expect((parts['tipping'] as Map)['move'], 'turn', reason: why);
+          expect(gun['secondHand'], isTrue, reason: why);
+          expect(gunPictureFits(d), isTrue, reason: why);
+        }
+        // (The front sight is on them: nothing left standing ahead.)
+        final (_, stays) = await along(
+          WeaponDesign(type.id).withPart(part(WeaponSlot.barrel, 'twin')),
+          null,
+        );
+        final (_, tips) = await along(
+          WeaponDesign(type.id).withPart(part(WeaponSlot.barrel, 'twin')),
+          'tipping',
+        );
+        expect(stays, lessThan(tips - 0.08), reason: type.id);
+        // They go down in front as they open, and up behind.
+        final info = gunInfo(
+          WeaponDesign(type.id).withPart(part(WeaponSlot.barrel, 'twin')),
+        )!;
+        final open = gunTip(info.pivots['tipping']!, 1);
+        final up = info.aim.cross(Vector3(1, 0, 0));
+        expect(
+          (open.transformed3(info.muzzle) - info.muzzle).dot(up),
+          lessThan(-0.05),
+          reason: type.id,
+        );
+        // (The shells come from behind, where the barrels are open.)
+        expect(info.reload.out.dot(info.aim), lessThan(0), reason: type.id);
+        expect(info.reload.home.dot(up), greaterThan(info.muzzle.dot(up)));
       }
     });
 

@@ -1043,7 +1043,7 @@ Then one category per part:
     two, all at once), Popgun (painted wood and a cork), Beast's head (the
     barrel out between its teeth), Holed shroud, Coils (a lit rod through
     rings), Glowing prongs (two lit blades), Heavy, lit windows, Rocket
-    tube. **Grip**: Wood panels,
+    tube, Two side by side. **Grip**: Wood panels,
     Rubber, Stubby, Moulded, Curled, inlaid (a round butt, a flower let
     into the wood), Knuckle rings. **Magazine**: In the grip, Curved, Drum,
     Side drum (its rounds fanned out on its face), Glowing cell, Belt from
@@ -1062,6 +1062,9 @@ Then one category per part:
   - A **Rocket tube** makes any gun a rocket launcher (add the Tube over the
     shoulder for the whole look). The rocket sits in its mouth, leaves when
     it is fired, and the reload stands the launcher up and puts another in.
+  - **Two side by side** are shotgun barrels that tip open at the front of any
+    body: the empty hulls fall out, two shells go in together, and they snap
+    shut.
   - **They go together as a real gun does**, whatever you pick. A pistol's
     barrel runs inside its slide and shows when the slide goes back; a
     bigger barrel stands on the frame, with a short slide working behind

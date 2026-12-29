@@ -5330,7 +5330,7 @@ More nodes under the root:
 | `muzzle` | the end of the barrel: where shots, flashes and tracers start | `role: "muzzle"`, `along` (the same as `aim`) |
 | `eject` | (a gun that throws empty shells) where they come out, on its right side | `role: "eject"`, `along: [-1, 0, 0]` |
 | `grip_second` | (a pump, a flared barrel, a front handle, or a long gun: under its nose or a barrel long enough) where the other hand holds it | `attach: "grip_L"`, `role: "secondHand"` |
-| `trigger`, `hammer`, `slide`, `bolt`, `pump`, `cylinder`, `barrels`, `magazine`, `rocket` | each part that moves, a mesh of its own; the node stands at the point it moves about | `role: "movingPart"` and how it moves, below |
+| `trigger`, `hammer`, `slide`, `bolt`, `pump`, `cylinder`, `barrels`, `magazine`, `rocket`, `tipping` | each part that moves, a mesh of its own; the node stands at the point it moves about | `role: "movingPart"` and how it moves, below |
 
 `extras.gun`:
 
@@ -5360,6 +5360,12 @@ it is loaded. The clips' `gun.things` say when it is seen: until the shot in
 `gunFire`, not at all in `gunEmpty`, and from the belt to the tube's mouth
 in `gunReloadShell`, played once. The hits are `blast_medium`; how far it
 flies and what the blast does are the game's.
+
+**Two barrels side by side** fire a `shell` each and then are loaded: the part
+`tipping` (the barrels with their front sight) turns down 40 degrees and
+stays down through `gunReloadShell`. That is played once, not once a round:
+`reload.rounds` is 2, and `gun.things` has the `shell` twice, one for each
+barrel. `casesOut` in `gunReloadStart` has the two hulls to let fall.
 
 A **vape cartridge** (`magazine`, its glass a `BLEND` material as a vape's
 is), a glowing cell, **coils**, **glowing prongs** or a flared barrel make
@@ -5471,7 +5477,7 @@ Its `events`, as other clips' (`t` seconds):
 | `casing` | the empty case comes out: throw the gun's `shot.casing` | `at: "eject"` |
 | `click` | the trigger of an empty gun | |
 | `magazineOut` | the old magazine or cell is free: let it fall | `drop` |
-| `open`, `casesOut` | a revolver opened; its empty cases fall | `drop`, `count` |
+| `open`, `casesOut` | a revolver or two barrels opened; the empty cases fall | `drop`, `count`, `from` (the part they fall out of: `cylinder` or `tipping`) |
 | `take` | the left hand has the new one at the belt | |
 | `magazineIn`, `roundsIn`, `roundIn` | it is home: give the game's rounds here | |
 | `loaderOut` | the empty speed loader falls | `drop` |

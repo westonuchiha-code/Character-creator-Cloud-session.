@@ -258,11 +258,15 @@ class _Shown {
     for (final e in shown.clips.values) {
       for (final one in ((e['gun'] as Map)['things'] as List?) ?? const []) {
         final id = (one as Map)['item'] as String?;
-        if (id == null || shown.loose.containsKey(id)) continue;
-        final n = Node(name: 'loose $id', children: [await _case(id)])
-          ..visible = false;
-        shown.loose[id] = n;
-        gun.add(n);
+        if (id == null) continue;
+        // (Two of the same at once: one more of it.)
+        for (final key in [id, '$id 2']) {
+          if (shown.loose.containsKey(key)) continue;
+          final n = Node(name: 'loose $key', children: [await _case(id)])
+            ..visible = false;
+          shown.loose[key] = n;
+          gun.add(n);
+        }
       }
     }
     return shown;
@@ -302,11 +306,14 @@ class _Shown {
     for (final n in loose.values) {
       n.visible = false;
     }
+    final used = <String>{};
     for (final one
         in (((e['gun'] as Map)['things'] as List?) ?? const []).cast<Map>()) {
       final n = one['node'] != null
           ? _named(gun, one['node'] as String)!
-          : loose[one['item']]!;
+          : loose[used.add(one['item'] as String)
+                ? one['item']
+                : '${one['item']} 2']!;
       final keys = (one['keys'] as List).cast<List>();
       final seen = (one['show'] as List).cast<List>().any(
         (s) => t >= _d(s[0]) - 1e-6 && t <= _d(s[1]) + 1e-6,
@@ -404,8 +411,11 @@ double _d(Object? n) => (n! as num).toDouble();
 Future<void> _film(GpuRenderer r, _Shown p, String name, double yaw) async {
   const w = 560, h = 400, fps = 25;
   final auto = (p.gunJson['shot'] as Map)['auto'] == true;
-  // (A rocket tube holds one.)
-  final times = (p.gunJson['shot'] as Map)['leaves'] == null ? 3 : 1;
+  // (A rocket tube holds one; two barrels are fired twice and loaded once.)
+  final two = (p.gunJson['reload'] as Map)['rounds'] == 2;
+  final times = (p.gunJson['shot'] as Map)['leaves'] != null
+      ? 1
+      : (two ? 2 : 3);
   final play =
       [
         if (_first) ...[
@@ -420,7 +430,7 @@ Future<void> _film(GpuRenderer r, _Shown p, String name, double yaw) async {
           ('fpReload', 2.2),
           ('fpReloadCylinder', 2.52),
           ('fpReloadStart', 0.52),
-          for (var i = 0; i < times; i++) ('fpReloadShell', 0.76),
+          for (var i = 0; i < (two ? 1 : times); i++) ('fpReloadShell', 0.76),
           ('fpReloadEnd', 0.92),
           ('fpIdle', 0.4),
         ] else ...[
@@ -432,7 +442,7 @@ Future<void> _film(GpuRenderer r, _Shown p, String name, double yaw) async {
           ('gunReload', 2.2),
           ('gunReloadCylinder', 2.52),
           ('gunReloadStart', 0.52),
-          for (var i = 0; i < times; i++) ('gunReloadShell', 0.76),
+          for (var i = 0; i < (two ? 1 : times); i++) ('gunReloadShell', 0.76),
           ('gunReloadEnd', 0.92),
           if (_only.isNotEmpty) ('gunAim', 0.4),
         ],
@@ -508,7 +518,7 @@ Future<void> _film(GpuRenderer r, _Shown p, String name, double yaw) async {
           final from = own != null
               ? at[own]!
               : e['event'] == 'casesOut'
-              ? at[_named(p.gun, 'cylinder')!]!
+              ? at[_named(p.gun, e['from'] as String)!]!
               : at[p.loose[what]!]!;
           final count = (e['count'] as int?) ?? 1;
           for (var n = 0; n < count; n++) {

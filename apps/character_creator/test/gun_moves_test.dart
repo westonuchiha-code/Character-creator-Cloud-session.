@@ -424,6 +424,9 @@ void main() {
         ('revolver', 'barrel.beast+magazine.cartridge'),
         ('smallMachineGun', 'barrel.rocket+stock.shoulder+magazine.none'),
         ('pistol', 'barrel.rocket'),
+        ('revolver', 'barrel.twin+stock.solid'),
+        ('pumpShotgun', 'barrel.twin+stock.solid'),
+        ('sciFiRifle', 'barrel.twin'),
         ('sciFiRifle', 'barrel.rocket+stock.shoulder'),
       ]) {
         var gun = WeaponDesign(type);

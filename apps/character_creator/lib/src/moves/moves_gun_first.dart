@@ -190,6 +190,13 @@ GunPose _firstLoading(String id, double t, GunFigure f) {
           Vector3(0.24, 0.85, 0.5),
           Vector3(-0.35, 0.5, -0.85),
         )
+      : f.gun.info?.pivots['tipping'] != null
+      // (The open barrels up before the eye, their ends in view.)
+      ? at(
+          Vector3(-0.12, -0.17, 0.36),
+          Vector3(0.12, 0.42, 1),
+          Vector3(-0.12, 1, -0.4),
+        )
       : at(
           Vector3(-0.1, -0.12, 0.36),
           Vector3(0.24, 0.16, 1),

@@ -77,10 +77,21 @@ const _cHold = 2.3, _cEnd = 2.5;
 // One round.
 const _sBelt = 0.24, _sTake = 0.31, _sAt = 0.54, _sIn = 0.57, _sHome = 0.66;
 const _sEnd = 0.76;
+// Two barrels tipped open at the start, and shut at the end.
+const _tOpen = 0.36, _tShut = 0.36;
 
 /// The cues of reload [id] of [gun]: what happens when.
 List<(double, String)> gunReloadCues(String id, GunInfo gun) {
   final rack = gun.reload.rack;
+  // (Two barrels are tipped open, their empty cases out, and shut again.)
+  if (gun.pivots.containsKey('tipping')) {
+    return switch (gunMoveOf(id)) {
+      'gunReloadStart' => const [(0.12, 'open'), (_tOpen, 'casesOut')],
+      'gunReloadShell' => const [(_sTake, 'take'), (_sHome, 'roundIn')],
+      'gunReloadEnd' => const [(_tShut, 'shut'), (0.6, 'ready')],
+      _ => const [],
+    };
+  }
   return switch (gunMoveOf(id)) {
     'gunReload' => [
       (_mGone, 'magazineOut'),
@@ -111,6 +122,20 @@ List<(double, String)> gunReloadCues(String id, GunInfo gun) {
 /// tells them.
 Map<String, List<(double, double)>> gunReloadParts(String id, GunInfo gun) {
   final rack = gun.reload.rack;
+  if (gun.pivots.containsKey('tipping')) {
+    return switch (gunMoveOf(id)) {
+      'gunReloadStart' => const {
+        'tipping': [(0.1, 0), (_tOpen, 1)],
+      },
+      'gunReloadShell' => const {
+        'tipping': [(0, 1)],
+      },
+      'gunReloadEnd' => const {
+        'tipping': [(0.14, 1), (_tShut, 0)],
+      },
+      _ => const {},
+    };
+  }
   if (rack == null) return const {};
   return switch (gunMoveOf(id)) {
     'gunReload' => {
@@ -243,13 +268,18 @@ List<GunThing> gunThings(String id, GunInfo gun) {
       ];
     case 'gunReloadShell':
       return [
-        GunThing(
-          item: r.item,
-          at: seated,
-          taken: _sTake,
-          given: _sIn,
-          seen: const [(_sTake, _sHome)],
-        ),
+        for (final x
+            in r.rounds == 2
+                ? const [gunTwinApart, -gunTwinApart]
+                : const [0.0])
+          GunThing(
+            item: r.item,
+            at: (t) =>
+                Matrix4.translation(Vector3(x, 0, 0)) * seated(t) as Matrix4,
+            taken: _sTake,
+            given: _sIn,
+            seen: const [(_sTake, _sHome)],
+          ),
       ];
   }
   return const [];
@@ -273,8 +303,9 @@ List<(double, GunSpot)> gunLeftSpots(String id, GunInfo gun) {
   final aim = gun.aim, left = Vector3(1, 0, 0), up = aim.cross(left);
   const hold = GunSpot.hold();
   final belt = GunSpot.body(
-    // (A rocket is carried higher, at the side: less far to swing it.)
-    (f) => gun.pivots['rocket'] == null
+    // (A rocket and a pair of shells are carried higher, at the side: less
+    // far to swing them.)
+    (f) => gun.pivots['rocket'] == null && r.rounds == 1
         ? f.at(f.hx * 1.2, -0.9, 0.2)
         : f.at(f.hx * 1.2, -0.58, 0.33),
     Vector3(0, 0.5, 0.85),
@@ -286,8 +317,13 @@ List<(double, GunSpot)> gunLeftSpots(String id, GunInfo gun) {
   final load = GunSpot.gun(
     (t) => swung(t).transformed3(r.hand + r.out * _outAt(id, t)),
     r.gripAlong,
-    // (A round is thumbed in from under, the palm up.)
-    r.kind == GunLoad.shells ? left * 0.6 - up : left,
+    // (A round is thumbed in from under, the palm up; two are pushed into
+    // open barrels from over them, the palm down.)
+    r.rounds == 2
+        ? up + left * 0.5
+        : r.kind == GunLoad.shells
+        ? left * 0.6 - up
+        : left,
   );
   // (Over the top of a slide, or on a bolt's own handle.)
   final top = r.rack == 'slide' ? 0.034 : 0.012;

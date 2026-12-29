@@ -164,6 +164,8 @@ const _tornFlashes = [
 String _gunAmmo(String body, String barrel, String magazine) =>
     barrel == 'rocket'
     ? 'rocket'
+    : barrel == 'twin'
+    ? 'shell'
     : const {'cell', 'cartridge'}.contains(magazine) ||
           const {'flared', 'prongs', 'coils'}.contains(barrel)
     ? 'cell'
@@ -201,7 +203,7 @@ GunShot _gunShot(
   final own = <String, List<(double, double)>>{
     'trigger': pulled,
     if (ammo != 'cell') ...{
-      if (ammo != 'rocket') ...{
+      if (ammo != 'rocket' && barrel != 'twin') ...{
         'slide': cycled,
         'bolt': cycled,
         'cylinder': const [(-0.12, 0), (-0.03, 1)],
@@ -270,17 +272,15 @@ GunShot _gunShot(
     'shell' => GunShot(
       ammo: ammo,
       round: 'shell',
-      every: 0.75,
+      every: barrel == 'twin' ? 0.32 : 0.75,
       pellets: 9,
       flash: const ['gun_flash_wide'],
       flashScale: 0.7,
       parts: parts,
-      casing: GunCasing(
-        'shotgunHull',
-        thrown(1.6, 1.5, 0.3),
-        at: 0.39,
-        spin: 5,
-      ),
+      // (Two barrels keep theirs until they are tipped open.)
+      casing: barrel == 'twin'
+          ? GunCasing('shotgunHull', thrown(0.15, 1.2, 1.1), spin: 3)
+          : GunCasing('shotgunHull', thrown(1.6, 1.5, 0.3), at: 0.39, spin: 5),
       climb: 20,
       back: 0.06,
       up: 0.08,
@@ -335,6 +335,7 @@ class GunReload {
     this.item,
     this.spent,
     this.rack,
+    this.rounds = 1,
   });
   final GunLoad kind;
 
@@ -354,14 +355,36 @@ class GunReload {
   /// `pump`), if it has one.
   final String? rack;
 
+  /// How many rounds the hand puts in at once, side by side.
+  final int rounds;
+
   Map<String, Object?> toJson() => {
     'kind': kind.name,
     'node': ?node,
     'item': ?item,
     'spent': ?spent,
     'rack': ?rack,
+    if (rounds > 1) 'rounds': rounds,
   };
 }
+
+/// How far two barrels side by side tip down to be loaded (degrees), and
+/// how far each is from the middle.
+const gunTipDegrees = 40.0, gunTwinApart = 0.0124;
+
+/// Where barrels tipped [k] of the way (0 to 1) about [pivot] have gone.
+Matrix4 gunTip(Vector3 pivot, double k) =>
+    Matrix4.translation(pivot) *
+            Matrix4.compose(
+              Vector3.zero(),
+              Quaternion.axisAngle(
+                Vector3(1, 0, 0),
+                k * gunTipDegrees * math.pi / 180,
+              ),
+              Vector3.all(1),
+            ) *
+            Matrix4.translation(-pivot)
+        as Matrix4;
 
 /// How far a revolver's cylinder swings out (degrees), and about what
 /// point of the frame.
@@ -430,6 +453,21 @@ GunReload _gunReload(
       out: _g(0.13, 0),
       hand: at + _g(0.024, 0),
       gripAlong: _g(1, 0),
+    );
+  }
+  if (pivots['tipping'] case final at?) {
+    // (Two at once from behind, the barrels tipped open.)
+    final open = gunTip(at, 1), way = open.rotated3(_g(1, 0));
+    final home = open.transformed3(at + _g(-0.0145, 0.02));
+    return GunReload(
+      kind: GunLoad.shells,
+      item: shot.round,
+      rounds: 2,
+      home: home,
+      turn: _gunAxes(left, way),
+      out: way * -0.075,
+      hand: home - way * 0.004,
+      gripAlong: -way,
     );
   }
   if (pivots['magazine'] case final at?) {
