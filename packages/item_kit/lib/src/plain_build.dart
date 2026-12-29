@@ -27,10 +27,12 @@ import 'plain_keyitems.dart';
 import 'plain_junk.dart';
 import 'plain_papers.dart';
 import 'plain_pickups.dart';
+import 'plain_real_pickups.dart';
 import 'plain_scrap.dart';
 import 'plain_street.dart';
 import 'plain_supplies.dart';
 import 'plain_trinkets.dart';
+import 'soft_paint.dart';
 
 /// A plain item being built.
 class PlainBuild {
@@ -43,6 +45,10 @@ class PlainBuild {
   final int seed;
   final PlainPage page;
   final parts = Parts();
+
+  /// The page of a kind made for the realistic characters
+  /// ([PlainKind.realistic]; the others paint [page]).
+  late final soft = SoftPage(wear, seed);
 
   /// The colourway's colours, in the kind's own order.
   List<int> get c => way.c;
@@ -109,6 +115,7 @@ final Map<String, PlainBuilder> _builders = {
   ...ammoBuilders,
   ...bombBuilders,
   ...pickupBuilders,
+  ...realPickupBuilders,
 };
 
 /// [d] (a plain item) as a model.
@@ -123,8 +130,14 @@ ItemModel buildPlain(GameItemDesign d, FacetLook look) {
     11 + plainKinds.indexOf(kind) * 31 + kind.ways.indexOf(way) * 7,
   );
   _builders[kind.id]!(b);
-  final pieces = b.parts.pieces();
+  var pieces = b.parts.pieces();
   final (lo, hi) = piecesBounds(pieces);
+  if (kind.realistic) {
+    pieces = [
+      for (final p in pieces)
+        ItemPiece(p.name, softened(p.mesh, lo.y, hi.y), p.surf),
+    ];
+  }
   final mid = (lo + hi) / 2, size = hi - lo;
   final big = math.max(size.x, math.max(size.y, size.z));
   final flat = size.y < 0.6 * math.max(size.x, size.z);
@@ -183,7 +196,11 @@ ItemModel buildPlain(GameItemDesign d, FacetLook look) {
     d: d,
     look: look,
     pieces: pieces,
-    page: premultiplied(b.page.finish(look.textureScale)),
+    page: kind.realistic
+        ? b.soft.finish()
+        : premultiplied(b.page.finish(look.textureScale)),
+    pageSize: kind.realistic ? softPageSize : null,
+    realistic: kind.realistic,
     info: info,
     shots: shots,
     clearBody: b.shellLook,

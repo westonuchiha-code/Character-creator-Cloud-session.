@@ -8,6 +8,57 @@ import 'ps2_shape.dart';
 
 final lowSkirts = <LowPart>[
   LowPart(
+    id: 'low_dress_denim',
+    slot: PartSlot.bottom,
+    label: 'Long denim dress, buttoned',
+    cut: LowBottomCut.skirt(
+      const LowSkirt(
+        rise: 0.1,
+        length: 0.8,
+        flare: 0.13,
+        soft: 0.012,
+        fan: 0.4,
+      ),
+      bib: true,
+    ),
+    paint: const LowSkirtPaint(
+      cloth: LowTrousers(fade: 0.35, stitch: true),
+      sewn: {LowSkirtSewn.topstitch, LowSkirtSewn.buttons},
+      folds: 0.7,
+    ),
+    own: const {
+      ColorChannel.bottom: 0xFF5F82B4,
+      ColorChannel.bottomTrim: 0xFFE8D8A8,
+      ColorChannel.bottomMetal: 0xFFD8B070,
+    },
+    names: const {
+      ColorChannel.bottomTrim: 'Stitching',
+      ColorChannel.bottomMetal: 'Buttons',
+    },
+    colorways: const [
+      Colorway('Hibiscus', {
+        ColorChannel.bottom: 0xFFE0486A,
+        ColorChannel.bottomTrim: 0xFFFFE9A0,
+        ColorChannel.bottomMetal: 0xFFF4F0E6,
+      }),
+      Colorway('Lagoon', {
+        ColorChannel.bottom: 0xFF1F9A96,
+        ColorChannel.bottomTrim: 0xFFFF9A6A,
+        ColorChannel.bottomMetal: 0xFFF6E27A,
+      }),
+      Colorway('Aubergine', {
+        ColorChannel.bottom: 0xFF4E2A62,
+        ColorChannel.bottomTrim: 0xFFB8E04A,
+        ColorChannel.bottomMetal: 0xFFD8DADF,
+      }),
+      Colorway('Marigold', {
+        ColorChannel.bottom: 0xFFE8A02A,
+        ColorChannel.bottomTrim: 0xFF7A2A4A,
+        ColorChannel.bottomMetal: 0xFF7A2A4A,
+      }),
+    ],
+  ),
+  LowPart(
     id: 'low_skirt_tennis',
     slot: PartSlot.bottom,
     label: 'Pleated tennis skirt',

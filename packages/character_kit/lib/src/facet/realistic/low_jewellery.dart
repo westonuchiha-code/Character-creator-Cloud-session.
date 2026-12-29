@@ -271,6 +271,21 @@ final lowJewellery = <LowPart>[
     names: const {_earMetal: 'Hoops'},
   ),
   // ------------------------------------------------------------ wrists
+  LowPart(
+    id: 'low_gloves_leather',
+    slot: PartSlot.wrists,
+    label: 'Leather gloves',
+    cut: const LowGloveCut(),
+    paint: const LowGlovePaint(),
+    own: const {_wrist: 0xFF24242A, _wrist2: 0xFF55555F},
+    names: const {_wrist: 'Leather', _wrist2: 'Strap'},
+    colorways: const [
+      Colorway('Yellow and black', {_wrist: 0xFFF2C81E, _wrist2: 0xFF1C1C20}),
+      Colorway('Cherry', {_wrist: 0xFFB81E34, _wrist2: 0xFFF6E8D8}),
+      Colorway('Electric', {_wrist: 0xFF2A4AD8, _wrist2: 0xFFB8F03A}),
+      Colorway('Tan', {_wrist: 0xFFB07A48, _wrist2: 0xFF5A3420}),
+    ],
+  ),
   _part(
     PartSlot.wrists,
     'low_wrist_sweatbands',
