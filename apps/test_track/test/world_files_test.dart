@@ -93,6 +93,25 @@ void main() {
     expect(onDisk, map.pictures.keys.toSet());
   });
 
+  test('what the reader does not know is left alone (lists that come '
+      'later, such as railRuns)', () {
+    final j = jsonDecode(text) as Map<String, Object?>;
+    j['railRuns'] = [
+      {
+        'id': 'r1',
+        'sections': [1, 2, 3],
+      },
+    ];
+    j['somethingNew'] = {'a': 1};
+    final tiles = (j['tiles']! as List).cast<Map<String, Object?>>();
+    tiles.first['railRuns'] = ['r1'];
+    tiles.first['somethingNew'] = true;
+    final m = WorldMap.parse(jsonEncode(j), file: 'x.world.json');
+    expect(m.tiles, hasLength(map.tiles.length));
+    expect(m.tiles.first.file, map.tiles.first.file);
+    expect(m.roads.length, map.roads.length);
+  });
+
   test('a wrong version or a broken map file is refused, and says why', () {
     final j = jsonDecode(text) as Map<String, Object?>;
     String with_(void Function(Map<String, Object?>) change) {
