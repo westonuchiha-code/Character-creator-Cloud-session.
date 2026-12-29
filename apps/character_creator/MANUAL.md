@@ -5087,6 +5087,11 @@ EXPORTS.md, "Equip set".
 | Sound effects | `<group>/<name>_NN.wav` (one a take), `sfx.json` and `creator_sounds.json` |
 | Fonts | `<id>.ttf`, `<id>.png` + `<id>.fnt` + `<id>.bmfont.json`, and `fonts.json` |
 
+A room's or area's `.glb` also tells a game what is solid: every building
+and every object standing in it has a few simple blocks round it to bump
+into, bridges have their side walls as lines, and each lane says where a
+whole car can be put.
+
 ### Using exports in Clip Studio
 
 Clip Studio (the clip and skit maker) uses these same files, so what it
