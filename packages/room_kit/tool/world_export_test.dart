@@ -6,12 +6,65 @@
 // AREA: a sample's name (roomSamples), or FILE: a design's .json file.
 // TIME: the time of day to set it to first (the tiles' own; none: as the
 // design is). TIMES: the other times to write, with commas (none: all).
+// GRID=5: for measuring, the area laid out 5 by 5 times as one area 5
+// times as wide (its streets, buildings and objects again in each
+// square; an area of 100 m becomes one of 500 m).
 // ignore_for_file: avoid_print
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:room_kit/room_kit.dart';
+
+/// [d] laid out [k] by [k] times as one area (for measuring: bigger than
+/// the Room Creator makes yet).
+RoomDesign _grid(RoomDesign d, int k) {
+  Map<String, Object?> moved(Map<String, Object?> j, int i, int dx, int dz) => {
+    ...j,
+    'id': '${j['id']}_$i',
+    if (j['x'] is num) 'x': (j['x']! as num) + dx,
+    if (j['z'] is num) 'z': (j['z']! as num) + dz,
+    if (j['points'] case final List points)
+      'points': [
+        for (final p in points)
+          if (p is List)
+            [(p[0] as num) + dx, (p[1] as num) + dz, ...p.skip(2)]
+          else
+            p,
+      ],
+  };
+  final big = RoomDesign(
+    name: '${d.name} x$k',
+    width: d.width * k,
+    depth: d.depth * k,
+    floor: d.floor,
+    outdoor: true,
+  );
+  final streets = <RoomStreet>[], buildings = <AreaBuilding>[];
+  final objects = <PlacedObject>[];
+  for (var r = 0; r < k; r++) {
+    for (var c = 0; c < k; c++) {
+      final i = r * k + c, dx = c * d.width, dz = r * d.depth;
+      for (final s in d.streets) {
+        streets.add(RoomStreet.fromJson(moved(s.toJson(), i, dx, dz))!);
+      }
+      for (final b in d.buildings) {
+        buildings.add(AreaBuilding.fromJson(moved(b.toJson(), i, dx, dz))!);
+      }
+      for (final o in d.objects) {
+        objects.add(PlacedObject.fromJson(moved(o.toJson(), i, dx, dz))!);
+      }
+    }
+  }
+  return big.copyWith(
+    terrain: () => RoomTerrain.flat(big),
+    streets: streets,
+    buildings: buildings,
+    objects: objects,
+    backdrop: d.backdrop,
+    sky: d.sky,
+  );
+}
 
 void main() {
   test('writes a world', () {
@@ -27,6 +80,8 @@ void main() {
             jsonDecode(File(file).readAsStringSync()) as Map<String, Object?>,
           )!
         : roomSamples.firstWhere((s) => s.name == area);
+    const grid = int.fromEnvironment('GRID', defaultValue: 1);
+    if (grid > 1) d = _grid(d, grid);
     if (time.isNotEmpty) d = withTimeOfDay(d, DayTime.values.byName(time));
     final dir = Directory(out);
     var files = 0, bytes = 0;
