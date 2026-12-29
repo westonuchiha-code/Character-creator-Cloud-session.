@@ -1,16 +1,16 @@
 part of 'build.dart';
 
 /// How a terrain (terrain.dart) is built: its ground cut in chunks of
-/// [terrainChunk] squares a side. A chunk all of one ground is drawn
-/// with that ground's varied sheet (ground_variety.dart: it repeats only
-/// every 16 m or so), the chunks of each ground in one part. A chunk
-/// where grounds meet gets a picture of its own ([terrainTexels] texels
-/// a metre, the grounds' own texel size): each texel takes the ground
-/// that weighs most there, the weights nudged texel by texel so the
-/// border frays into the other ground over a metre or so (no blur: the
-/// ground stays banded pixel art) and never runs straight. Both read the
-/// sheets at the same place in the world, so a chunk meets the next
-/// without a seam.
+/// [terrainChunk] squares a side, each ground's in one part, drawn with
+/// that ground's varied sheet (ground_variety.dart: it repeats only
+/// every 16 m or so). The squares a border between grounds runs in have
+/// texels of their own ([terrainTexels] a metre, the grounds' own texel
+/// size): each takes the ground that weighs most there, the weights
+/// nudged texel by texel so the border frays into the other ground over
+/// a metre or so (no blur: the ground stays banded pixel art) and never
+/// runs straight. All of a block's ([terrainBlock]) lie on one picture,
+/// one part ([_Blends]). Both read the sheets at the same place in the
+/// world, so a square meets the next without a seam.
 ///
 /// The old games' tricks for ground that is good to run round on: the
 /// light per corner, plus a shade in each corner's colour (hollows a
@@ -28,7 +28,7 @@ const terrainChunk = 8, terrainTexels = 32;
 const terrainSortBack = 1.0;
 
 /// The parts of [d]'s terrain: the grounds' parts ('floor' for the base
-/// ground, `ground_ID` for the rest), the blended chunks
+/// ground, `ground_ID` for the rest), each block's borders
 /// (`terrain_I_J`, material `terrain:I_J`) and the banks round
 /// the edge ('terrain_edge'). Adds the pictures it uses to [textures]
 /// (all but the base ground's 'floor'). [only]: just its chunks.
@@ -140,6 +140,7 @@ List<RoomPart> _terrainParts(
   // drawn is the ground's height everywhere, not only at the points.)
   final fine = terrainGraded(d) ? fineLandOf(d) : null;
   final tops = <int, _TerrainMesh>{};
+  final blends = _Blends(d, t, w, finishes, sheets);
   final parts = <RoomPart>[];
   for (var cj = cj0; cj < cj1; cj++) {
     for (var ci = ci0; ci < ci1; ci++) {
@@ -157,10 +158,9 @@ List<RoomPart> _terrainParts(
         }
         if (all) pure = l;
       }
-      if (pure != null) {
-        final f = finishes[pure];
-        final m = tops[pure] ??= _TerrainMesh();
-        m.squares(
+      void plain(int l, int i0, int j0, int i1, int j1) {
+        final f = finishes[l];
+        (tops[l] ??= _TerrainMesh()).squares(
           pos,
           nor,
           shade,
@@ -176,14 +176,39 @@ List<RoomPart> _terrainParts(
           hide,
           fine,
         );
+      }
+
+      if (pure != null) {
+        plain(pure, i0, j0, i1, j1);
         continue;
       }
-      // (Where grounds meet: a picture of its own.)
-      const n = terrainChunk * terrainTexels;
-      final x0 = i0 * sx - hw, z0 = j0 * sz - hd;
-      final mx = terrainChunk * sx, mz = terrainChunk * sz;
-      final m = _TerrainMesh()
-        ..squares(
+      // (Grounds meet in it: its squares that still show one ground are
+      // that ground's; the rest are their block's, below.)
+      for (final (l, a0, b0, a1, b1) in _rectangles(
+        i0,
+        j0,
+        i1,
+        j1,
+        blends.plainAt,
+      )) {
+        plain(l, a0, b0, a1, b1);
+      }
+    }
+  }
+  // Where grounds meet: each block's border squares, on its one picture.
+  for (var bj = cj0 * terrainChunk ~/ blends.side; ; bj++) {
+    if (bj * blends.side >= pj1) break;
+    for (var bi = ci0 * terrainChunk ~/ blends.side; ; bi++) {
+      if (bi * blends.side >= pi1) break;
+      final b = blends.block(bi, bj, hide, fine);
+      if (b == null) continue;
+      final m = _TerrainMesh();
+      for (final r in b.pieces) {
+        // (Only what is built of it.)
+        final i0 = math.max(r.i0, pi0), i1 = math.min(r.i1, pi1);
+        final j0 = math.max(r.j0, pj0), j1 = math.min(r.j1, pj1);
+        if (i0 >= i1 || j0 >= j1) continue;
+        m.squares(
           pos,
           nor,
           shade,
@@ -193,45 +218,28 @@ List<RoomPart> _terrainParts(
           j0,
           j1,
           (p) {
-            final x = pos[p * 3], z = pos[p * 3 + 2];
+            final i = p % row + pi0, j = p ~/ row + pj0;
             return (
-              (0.5 + (x - x0) / mx * (n - 1)) / n,
-              (0.5 + (z - z0) / mz * (n - 1)) / n,
+              (r.u + (i - r.i0) * terrainTexels) / b.size,
+              (r.v + (j - r.j0) * terrainTexels) / b.size,
             );
           },
           hide,
           fine,
         );
-      // (By the finishes' own ids: a ground under snow is another.)
-      final key = StringBuffer(
-        '${[for (final f in finishes) f.id].join(',')}|$x0,$z0,$mx,$mz|',
-      );
-      final used = <int>{};
-      for (var j = j0; j <= math.min(nz - 1, j0 + terrainChunk); j++) {
-        for (var i = i0; i <= math.min(nx - 1, i0 + terrainChunk); i++) {
-          for (var l = 0; l < ids.length; l++) {
-            key.writeCharCode(w[l][j * nx + i] + 32);
-            if (w[l][j * nx + i] > 0) used.add(l);
-          }
-        }
       }
-      final px =
-          _bakeCache.remove(key.toString()) ??
-          _bake(t, w, ids.length, finishes, sheets, used, d, x0, z0, mx, mz);
-      _bakeCache[key.toString()] = px;
-      while (_bakeCache.length > _bakeKeep) {
-        _bakeCache.remove(_bakeCache.keys.first);
-      }
-      final name = 'terrain:${ci}_$cj';
+      if (m._i.isEmpty) continue;
+      final px = blends.picture(b);
+      final name = 'terrain:${bi}_$bj';
       textures[name] = (
         RoomFinish(
-          'terrain_${ci}_$cj',
+          'terrain_${bi}_$bj',
           'Terrain',
           const {FinishUse.floor},
-          finishes[used.first].colour,
+          finishes[b.grounds.first].colour,
           (_) {},
-          metres: mx,
-          size: n,
+          metres: b.size / terrainTexels,
+          size: b.size,
           source: () => px,
           // (The terrain's own blend: it follows the land.)
           bends: true,
@@ -240,12 +248,12 @@ List<RoomPart> _terrainParts(
       );
       parts.add(
         RoomPart(
-          'terrain_${ci}_$cj',
+          'terrain_${bi}_$bj',
           mesh: m.build(sortBack: terrainSortBack),
           material: name,
           layer: -2,
           extras: {
-            'ground': [for (final l in used) ids[l]],
+            'ground': [for (final l in b.grounds) ids[l]],
           },
         ),
       );
@@ -613,81 +621,385 @@ RoomPart _foamPart(
   );
 }
 
-/// Baked chunks kept (by their grounds, place and weights): a brush only
-/// bakes again the chunks it changed.
-final _bakeCache = <String, Uint32List>{};
-const _bakeKeep = 160;
+/// The most squares a side one picture of borders covers: a world's
+/// tile (worldTileSize), counted from the area's back left corner, so a
+/// tile has one. An area up to 100 m a side has one for all of it.
+const terrainBlock = 96;
 
-/// The picture of the chunk from ([x0], [z0]) [mx] × [mz] metres across:
-/// each texel the ground ([used] of [w]'s layers) that weighs most
-/// there, the weights nudged per ground by a fine wandering noise and
-/// a per-texel scatter, so borders fray (a ground at full weight is
-/// never broken into).
-Uint32List _bake(
-  RoomTerrain t,
-  List<Uint8List> w,
-  int layers,
-  List<RoomFinish> finishes,
-  List<Uint32List> sheets,
-  Set<int> used,
-  RoomDesign d,
-  double x0,
-  double z0,
-  double mx,
-  double mz,
-) {
-  const n = terrainChunk * terrainTexels;
-  final out = Uint32List(n * n);
-  final nx = t.nx, nz = t.nz;
-  final ls = used.toList()..sort();
-  final weights = Float64List(ls.length);
-  for (var row = 0; row < n; row++) {
-    final z = z0 + row * mz / (n - 1);
-    final fz = ((z + d.depthM / 2) / d.depthM * (nz - 1)).clamp(0.0, nz - 1.0);
-    final j = math.min(fz.floor(), nz - 2);
-    final tz = fz - j;
-    for (var col = 0; col < n; col++) {
-      final x = x0 + col * mx / (n - 1);
-      final fx = ((x + d.widthM / 2) / d.widthM * (nx - 1)).clamp(
-        0.0,
-        nx - 1.0,
-      );
-      final i = math.min(fx.floor(), nx - 2);
-      final tx = fx - i;
-      final p00 = j * nx + i, p10 = p00 + 1, p01 = p00 + nx, p11 = p01 + 1;
-      var best = ls.first;
-      var top = -1.0;
-      // (The texel's place in the world, in texels: its own scatter.)
-      final gx = (x * terrainTexels).round(), gz = (z * terrainTexels).round();
-      for (final (k, l) in ls.indexed) {
-        final wl = w[l];
-        final v =
-            ((wl[p00] * (1 - tx) + wl[p10] * tx) * (1 - tz) +
-                (wl[p01] * (1 - tx) + wl[p11] * tx) * tz) /
-            255;
-        weights[k] = v;
-        final jit = v <= 0
-            ? -1.0
-            : v >= 1
-            ? 1.0
-            : (_terrainNoise(x * 1.7, z * 1.7, l * 13 + 1) - 0.5) * 0.5 +
-                  (_terrainHash(gx, gz, l * 7 + 3) - 0.5) * 0.25;
-        final score = v + jit;
-        if (score > top) {
-          top = score;
-          best = l;
-        }
-      }
-      final f = finishes[best], s = sheets[best];
-      final size = f.size;
-      final u = x / f.metres, vv = z / f.metres;
-      final c = ((u - u.floorToDouble()) * size).floor().clamp(0, size - 1);
-      final r = ((vv - vv.floorToDouble()) * size).floor().clamp(0, size - 1);
-      out[row * n + col] = s[r * size + c];
+/// The texels round each piece of a block's picture: the ground as it
+/// goes on past the piece, so neither smooth texels nor their smaller
+/// copies (three of them) take anything from the piece beside it.
+const terrainGutter = 4;
+
+/// The biggest rectangles of one value in [of] over squares [i0]..[i1]
+/// by [j0]..[j1], each square in one of them (null: in none), in the
+/// order of their back left squares.
+Iterable<(int, int, int, int, int)> _rectangles(
+  int i0,
+  int j0,
+  int i1,
+  int j1,
+  int? Function(int i, int j) of,
+) sync* {
+  final w = i1 - i0, h = j1 - j0;
+  final left = List<int?>.filled(w * h, null);
+  for (var j = 0; j < h; j++) {
+    for (var i = 0; i < w; i++) {
+      left[j * w + i] = of(i0 + i, j0 + j);
     }
   }
-  return out;
+  for (var j = 0; j < h; j++) {
+    for (var i = 0; i < w; i++) {
+      final v = left[j * w + i];
+      if (v == null) continue;
+      bool all(int a0, int b0, int a1, int b1) {
+        for (var b = b0; b < b1; b++) {
+          for (var a = a0; a < a1; a++) {
+            if (left[b * w + a] != v) return false;
+          }
+        }
+        return true;
+      }
+
+      // (As wide as it goes, then as deep; or the other way about.)
+      var a1 = i + 1, b1 = j + 1, a2 = i + 1, b2 = j + 1;
+      while (a1 < w && all(a1, j, a1 + 1, j + 1)) {
+        a1++;
+      }
+      while (b1 < h && all(i, b1, a1, b1 + 1)) {
+        b1++;
+      }
+      while (b2 < h && all(i, b2, i + 1, b2 + 1)) {
+        b2++;
+      }
+      while (a2 < w && all(a2, j, a2 + 1, b2)) {
+        a2++;
+      }
+      if ((a2 - i) * (b2 - j) > (a1 - i) * (b1 - j)) (a1, b1) = (a2, b2);
+      for (var b = j; b < b1; b++) {
+        left.fillRange(b * w + i, b * w + a1, null);
+      }
+      yield (v, i0 + i, j0 + j, i0 + a1, j0 + b1);
+    }
+  }
 }
+
+/// A piece of a block's picture: squares [i0]..[i1] by [j0]..[j1] of the
+/// land, their back left corner at texel ([u], [v]).
+class _BlendPiece {
+  _BlendPiece(this.i0, this.j0, this.i1, this.j1);
+  final int i0, j0, i1, j1;
+  int u = 0, v = 0;
+
+  /// Its texels across and down, its gutters too.
+  int get wide => (i1 - i0) * terrainTexels + 2 * terrainGutter;
+  int get deep => (j1 - j0) * terrainTexels + 2 * terrainGutter;
+}
+
+/// A block's border squares: its picture's pieces, side ([size] texels)
+/// and grounds.
+class _BlendBlock {
+  _BlendBlock(this.pieces, this.size, this.grounds);
+  final List<_BlendPiece> pieces;
+  final int size;
+  final List<int> grounds;
+}
+
+/// Where a terrain's grounds meet, square by square. A border is only a
+/// metre or two wide: a square that shows one ground in every texel is
+/// drawn with that ground's own sheet, and only the others have texels
+/// of their own, a block's together on one picture.
+class _Blends {
+  _Blends(this.d, this.t, this.w, this.finishes, this.sheets)
+    : side = math.max(t.nx, t.nz) - 1 <= RoomDesign.areaSize * RoomDesign.cell
+          ? math.max(1, math.max(t.nx, t.nz) - 1)
+          : terrainBlock,
+      _key =
+          '${[for (final f in finishes) f.id].join(',')}|${d.realistic}'
+          '|${d.widthM},${d.depthM},${t.nx},${t.nz}|';
+
+  final RoomDesign d;
+  final RoomTerrain t;
+
+  /// Each ground's weight at each point; the grounds; their sheets.
+  final List<Uint8List> w;
+  final List<RoomFinish> finishes;
+  final List<Uint32List> sheets;
+
+  /// Squares a block has a side.
+  final int side;
+  final String _key;
+
+  /// The one ground square ([i], [j]) shows, or null where a border
+  /// runs in it.
+  int? plainAt(int i, int j) {
+    final p = j * t.nx + i;
+    final at = [p, p + 1, p + t.nx, p + t.nx + 1];
+    for (var l = 0; l < w.length; l++) {
+      // (It weighs more than any other by more than the noise moves them
+      // apart: [_most].)
+      var wins = true;
+      for (var o = 0; o < w.length && wins; o++) {
+        if (o == l) continue;
+        for (final q in at) {
+          if (w[l][q] - w[o][q] <= _most * 255) wins = false;
+        }
+      }
+      if (wins) return l;
+    }
+    return null;
+  }
+
+  /// The most the noise moves two grounds' weights apart.
+  static const _most = 0.75;
+
+  /// Block ([bi], [bj])'s borders (null: none), the squares [hide]
+  /// leaves nothing of not counted. The whole block's, whatever part of
+  /// it is being built, so its picture is always the same one.
+  _BlendBlock? block(
+    int bi,
+    int bj,
+    double Function(double x, double z)? hide,
+    FineLand? fine,
+  ) {
+    final made = _blocks[d.land] ??= {};
+    return made.putIfAbsent((bi, bj), () {
+      final i1 = math.min(t.nx - 1, (bi + 1) * side);
+      final j1 = math.min(t.nz - 1, (bj + 1) * side);
+      final grounds = <int>{};
+      final pieces = [
+        for (final (_, a0, b0, a1, b1) in _rectangles(
+          bi * side,
+          bj * side,
+          i1,
+          j1,
+          (i, j) {
+            if (plainAt(i, j) != null || !_shows(i, j, hide, fine)) return null;
+            for (final p in [
+              j * t.nx + i,
+              j * t.nx + i + 1,
+              (j + 1) * t.nx + i,
+              (j + 1) * t.nx + i + 1,
+            ]) {
+              for (var l = 0; l < w.length; l++) {
+                if (w[l][p] > 0) grounds.add(l);
+              }
+            }
+            return 0;
+          },
+        ))
+          _BlendPiece(a0, b0, a1, b1),
+      ];
+      if (pieces.isEmpty) return null;
+      return _BlendBlock(pieces, _pack(pieces), grounds.toList()..sort());
+    });
+  }
+
+  static final _blocks = Expando<Map<(int, int), _BlendBlock?>>();
+
+  /// Whether any of square ([i], [j]) is drawn ([hide]).
+  bool _shows(
+    int i,
+    int j,
+    double Function(double x, double z)? hide,
+    FineLand? fine,
+  ) {
+    if (hide == null) return true;
+    final sx = d.widthM / (t.nx - 1), sz = d.depthM / (t.nz - 1);
+    final m = _TerrainMesh()
+      ..squares(
+        Float32List.fromList([
+          for (final (a, b) in const [(0, 0), (1, 0), (0, 1), (1, 1)]) ...[
+            (i + a) * sx - d.widthM / 2,
+            0,
+            (j + b) * sz - d.depthM / 2,
+          ],
+        ]),
+        Float32List(12),
+        Uint32List(4),
+        (a, b) => (b - j) * 2 + a - i,
+        i,
+        i + 1,
+        j,
+        j + 1,
+        (_) => (0, 0),
+        hide,
+        fine,
+      );
+    return m._i.isNotEmpty;
+  }
+
+  /// Lays [pieces] out on the smallest square picture they fit (steps of
+  /// 64 texels: its smaller copies stay on the grounds' own texels), each
+  /// where it reaches least far down, and returns the picture's side.
+  static int _pack(List<_BlendPiece> pieces) {
+    // (Every piece is a whole number of these across and down.)
+    const step = 2 * terrainGutter;
+    // (The deepest first, the widest, the longest either way: whichever
+    // fits the smallest picture.)
+    List<int> by(int Function(_BlendPiece p) size) =>
+        [for (var k = 0; k < pieces.length; k++) k]..sort((a, b) {
+          final p = pieces[a], q = pieces[b];
+          final c = size(q) - size(p);
+          if (c != 0) return c;
+          final e = q.wide * q.deep - p.wide * p.deep;
+          return e != 0 ? e : a - b;
+        });
+    final orders = [
+      by((p) => p.deep),
+      by((p) => p.wide),
+      by((p) => math.max(p.wide, p.deep)),
+    ];
+    var area = 0, longest = 0;
+    for (final p in pieces) {
+      area += p.wide * p.deep;
+      longest = math.max(longest, math.max(p.wide, p.deep));
+    }
+    var n = (math.max(longest, math.sqrt(area).ceil()) / 64).ceil() * 64;
+    for (; ; n += 64) {
+      for (final order in orders) {
+        if (_fits(pieces, order, n, step)) return n;
+      }
+    }
+  }
+
+  /// Whether [pieces] fit a picture [n] texels a side, laid in [order].
+  static bool _fits(
+    List<_BlendPiece> pieces,
+    List<int> order,
+    int n,
+    int step,
+  ) {
+    // (How far down each column is filled.)
+    final down = List<int>.filled(n ~/ step, 0);
+    for (final k in order) {
+      final p = pieces[k];
+      final across = p.wide ~/ step;
+      var best = -1, top = n;
+      for (var c = 0; c + across <= down.length; c++) {
+        var y = 0;
+        for (var i = c; i < c + across && y < top; i++) {
+          y = math.max(y, down[i]);
+        }
+        if (y < top) {
+          top = y;
+          best = c;
+        }
+      }
+      if (best < 0 || top + p.deep > n) return false;
+      p
+        ..u = best * step + terrainGutter
+        ..v = top + terrainGutter;
+      down.fillRange(best, best + across, top + p.deep);
+    }
+    return true;
+  }
+
+  /// Block [b]'s picture.
+  Uint32List picture(_BlendBlock b) {
+    const n = terrainTexels, g = terrainGutter;
+    final size = b.size;
+    final out = Uint32List(
+      size * size,
+    )..fillRange(0, size * size, 0xFF000000 | finishes[b.grounds.first].colour);
+    for (final p in b.pieces) {
+      final rows = (p.j1 - p.j0) * n, cols = (p.i1 - p.i0) * n;
+      for (var j = p.j0 - 1; j <= p.j1; j++) {
+        for (var i = p.i0 - 1; i <= p.i1; i++) {
+          final s = texels(i, j);
+          // (Its texels in the piece: all, or its gutter's.)
+          final u = (i - p.i0) * n, v = (j - p.j0) * n;
+          final c0 = math.max(0, -g - u), c1 = math.min(n, cols + g - u);
+          final r0 = math.max(0, -g - v), r1 = math.min(n, rows + g - v);
+          for (var r = r0; r < r1; r++) {
+            final to = (p.v + v + r) * size + p.u + u;
+            out.setRange(to + c0, to + c1, s, r * n + c0);
+          }
+        }
+      }
+    }
+    fewColours[out] = true;
+    return out;
+  }
+
+  /// Square ([i], [j])'s texels, [terrainTexels] a side, each the ground
+  /// that weighs most there, the weights nudged (see [terrainChunk]).
+  /// Past the area's edge: the ground there, going on.
+  Uint32List texels(int i, int j) {
+    const n = terrainTexels;
+    final nx = t.nx, nz = t.nz;
+    final pi0 = i.clamp(0, nx - 1), pi1 = (i + 1).clamp(0, nx - 1);
+    final pj0 = j.clamp(0, nz - 1), pj1 = (j + 1).clamp(0, nz - 1);
+    final p00 = pj0 * nx + pi0, p10 = pj0 * nx + pi1;
+    final p01 = pj1 * nx + pi0, p11 = pj1 * nx + pi1;
+    final key = StringBuffer('$_key$i,$j|');
+    final used = <int>[];
+    for (var l = 0; l < w.length; l++) {
+      final o = w[l];
+      for (final p in [p00, p10, p01, p11]) {
+        key.writeCharCode(o[p] + 32);
+      }
+      if (o[p00] + o[p10] + o[p01] + o[p11] > 0) used.add(l);
+    }
+    final k = key.toString();
+    final kept = _squareCache.remove(k);
+    if (kept != null) return _squareCache[k] = kept;
+    final out = Uint32List(n * n);
+    final sx = d.widthM / (nx - 1), sz = d.depthM / (nz - 1);
+    for (var row = 0; row < n; row++) {
+      final tz = (row + 0.5) / n;
+      final z = (j + tz) * sz - d.depthM / 2;
+      final gz = (z * n).floor();
+      for (var col = 0; col < n; col++) {
+        final tx = (col + 0.5) / n;
+        final x = (i + tx) * sx - d.widthM / 2;
+        // (The texel's place in the world, in texels: its own scatter.)
+        final gx = (x * n).floor();
+        var best = used.first;
+        var top = double.negativeInfinity;
+        if (used.length > 1) {
+          for (final l in used) {
+            final o = w[l];
+            final v =
+                ((o[p00] * (1 - tx) + o[p10] * tx) * (1 - tz) +
+                    (o[p01] * (1 - tx) + o[p11] * tx) * tz) /
+                255;
+            final score = v <= 0
+                ? -1.0
+                : v +
+                      (_terrainNoise(x * 1.7, z * 1.7, l * 13 + 1) - 0.5) *
+                          0.5 +
+                      (_terrainHash(gx, gz, l * 7 + 3) - 0.5) * 0.25;
+            if (score > top) {
+              top = score;
+              best = l;
+            }
+          }
+        }
+        final f = finishes[best], s = sheets[best];
+        final size = f.size;
+        final u = x / f.metres, v = z / f.metres;
+        final c = ((u - u.floorToDouble()) * size).floor().clamp(0, size - 1);
+        final r = ((v - v.floorToDouble()) * size).floor().clamp(0, size - 1);
+        final px = s[r * size + c];
+        out[row * n + col] = d.realistic
+            ? realisticGroundTexel(px, c / size, r / size)
+            : px;
+      }
+    }
+    _squareCache[k] = out;
+    while (_squareCache.length > _squareKeep) {
+      _squareCache.remove(_squareCache.keys.first);
+    }
+    return out;
+  }
+}
+
+/// The squares' texels, by their grounds, weights and place (a brush dab
+/// on a big terrain works out only the ones it changed), the last
+/// [_squareKeep] of them.
+final _squareCache = <String, Uint32List>{};
+const _squareKeep = 10000;
 
 /// 0..1 from whole numbers ([a], [b]) and a [seed], the same each time.
 double _terrainHash(int a, int b, int seed) {

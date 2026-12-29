@@ -18,7 +18,10 @@
 /// levels itself the same way ([levelledSoilAtGrid]): each patch of it
 /// (the points where such grounds weigh at least half) lies on one plane
 /// fitted to the land there (flat, or one straight slope), the land
-/// round it cut or filled and easing back over a bank. Natural ground (grass, earth, sand,
+/// round it cut or filled and easing back over a bank. Only where the
+/// land is near enough to a plane already ([levelledMost], less where a
+/// road runs): paint over a hillside never moves the hill or its road;
+/// it lies on the land as it is ([hillyPatches]). Natural ground (grass, earth, sand,
 /// loose gravel) keeps its curves everywhere else.
 library;
 
@@ -26,7 +29,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'design.dart';
-import 'finishes.dart' show groundBends;
+import 'finishes.dart' show FinishUse, groundBends, roomFinish;
 import 'near_grid.dart';
 
 /// One straight-graded line of man-made ground: a street or a path.
@@ -830,28 +833,90 @@ double buildingFloorBefore(RoomDesign d, AreaBuilding b) {
 /// points and the plane it is levelled to (height = [a] + [bx] x +
 /// [bz] z, room space).
 class LevelledPatch {
-  LevelledPatch(this.points, this.a, this.bx, this.bz);
+  LevelledPatch(
+    this.points,
+    this.a,
+    this.bx,
+    this.bz, {
+    this.ground = '',
+    this.strays = 0,
+  });
+
+  /// The ground most of it is painted in, and the furthest the land
+  /// under it (or, left as the land is for its bank, round it) is from
+  /// its plane (metres).
+  final String ground;
+  final double strays;
+
+  LevelledPatch _straying(double by) =>
+      LevelledPatch(points, a, bx, bz, ground: ground, strays: by);
 
   /// Its terrain points (index j * nx + i).
   final List<int> points;
   final double a, bx, bz;
 
   double at(double x, double z) => a + bx * x + bz * z;
+
+  /// The middle of its points in [d] (room space).
+  (double, double) middle(RoomDesign d) {
+    final t = d.terrain!;
+    var i = 0, j = 0;
+    for (final p in points) {
+      i += p % t.nx;
+      j += p ~/ t.nx;
+    }
+    return (
+      i / points.length * d.widthM / (t.nx - 1) - d.widthM / 2,
+      j / points.length * d.depthM / (t.nz - 1) - d.depthM / 2,
+    );
+  }
 }
 
 /// A terrain's patches of made ground and its heights with them
 /// levelled.
 class _Levelled {
-  _Levelled(this.heights, this.patches);
+  _Levelled(this.heights, this.patches, [this.hilly = const []]);
   final Float32List? heights;
-  final List<LevelledPatch> patches;
+  final List<LevelledPatch> patches, hilly;
 }
+
+/// The furthest (metres) the land is moved to lay a patch of ground that
+/// may not bend on its plane, anywhere in the patch; and where a road
+/// (or, with a race track in the area, anything) is on it or its bank.
+const levelledMost = 1.5, levelledMostByRoad = 0.5;
 
 final _levelled = Expando<_Levelled>();
 
 /// The patches of [d]'s terrain painted in grounds that may not bend
 /// ([RoomFinish.bends] false), each levelled to its plane.
 List<LevelledPatch> levelledPatches(RoomDesign d) => _levelOf(d).patches;
+
+/// The patches of [d]'s terrain painted in grounds that may not bend
+/// where the land is too hilly to level ([levelledMost]): they lie on
+/// the land as it is, their slabs bent over it.
+List<LevelledPatch> hillyPatches(RoomDesign d) => _levelOf(d).hilly;
+
+/// What to know before [ground] is painted on a terrain (null: nothing,
+/// it follows any land).
+String? paintedGroundNote(String ground) => groundBends(ground)
+    ? null
+    : '${roomFinish(ground, FinishUse.floor).label} is laid flat: a patch of '
+          'it lies level or on one straight slope. Where the land is more '
+          'than $levelledMost m from that ($levelledMostByRoad m by a '
+          'road) it follows the hill instead, its pattern bent. It never '
+          'moves a hill or a road.';
+
+/// Each of [d]'s [hillyPatches], in words (empty: none).
+List<String> hillyPatchNotes(RoomDesign d) => [
+  for (final p in hillyPatches(d))
+    () {
+      final (x, z) = p.middle(d);
+      return '${roomFinish(p.ground, FinishUse.floor).label} round '
+          '${x.round()}, ${z.round()} (${p.points.length} m²) lies bent '
+          'over the hill: the land there is up to '
+          '${p.strays.toStringAsFixed(1)} m from flat.';
+    }(),
+];
 
 _Levelled _levelOf(RoomDesign d) => _levelled[d.land] ??= _level(d);
 
@@ -882,9 +947,15 @@ _Levelled _level(RoomDesign d) {
   double pz(int p) => (p ~/ nx) * sz - hd;
   // The patches: made points joined side to side.
   final owner = List<int>.filled(n, -1);
-  final patches = <LevelledPatch>[];
+  final patches = <LevelledPatch>[], hilly = <LevelledPatch>[];
+  final net = d.streets.isEmpty ? null : streetNetOf(d);
+  bool tooMuch(double x, double z, double off) =>
+      off > levelledMost ||
+      off > levelledMostByRoad &&
+          (d.tracks.isNotEmpty ||
+              net != null && net.outer(x, z, past: gradeReach) < gradeReach);
   for (var p0 = 0; p0 < n; p0++) {
-    if (!made[p0] || owner[p0] >= 0) continue;
+    if (!made[p0] || owner[p0] != -1) continue;
     final k = patches.length;
     final pts = <int>[p0];
     owner[p0] = k;
@@ -894,7 +965,7 @@ _Levelled _level(RoomDesign d) {
         final ii = i + a, jj = j + b;
         if (ii < 0 || jj < 0 || ii >= nx || jj >= nz) continue;
         final r = jj * nx + ii;
-        if (made[r] && owner[r] < 0) {
+        if (made[r] && owner[r] == -1) {
           owner[r] = k;
           pts.add(r);
         }
@@ -926,7 +997,66 @@ _Levelled _level(RoomDesign d) {
       bx = (xh * zz - zh * xz) / det;
       bz = (zh * xx - xh * xz) / det;
     }
-    patches.add(LevelledPatch(pts, m - bx * mx - bz * mz, bx, bz));
+    final a = m - bx * mx - bz * mz;
+    // Whether the land is near enough to it.
+    var strays = 0.0, tooFar = false;
+    final weights = <String, int>{};
+    for (final p in pts) {
+      final x = px(p), z = pz(p);
+      final off = (a + bx * x + bz * z - t.heights[p]).abs();
+      strays = math.max(strays, off);
+      tooFar |= tooMuch(x, z, off);
+      var rest = 255;
+      for (var l = 0; l < t.grounds.length; l++) {
+        final v = t.paint[l * n + p];
+        rest -= v;
+        if (layerMade[l] && v > 0) {
+          weights.update(t.grounds[l], (w) => w + v, ifAbsent: () => v);
+        }
+      }
+      if (baseMade && rest > 0) {
+        weights.update(d.floor, (w) => w + rest, ifAbsent: () => rest);
+      }
+    }
+    var ground = weights.keys.first;
+    for (final e in weights.entries) {
+      if (e.value > weights[ground]!) ground = e.key;
+    }
+    final patch = LevelledPatch(pts, a, bx, bz, ground: ground, strays: strays);
+    (tooFar ? hilly : patches).add(patch);
+  }
+  // (A patch whose bank would move the land, or a road, too far is left
+  // as the land is too, and the rest worked out without it.)
+  while (true) {
+    if (patches.isEmpty) return _Levelled(null, const [], hilly);
+    final (out, far) = _banked(d, t, patches, tooMuch);
+    if (far.isEmpty) return _Levelled(out, patches, hilly);
+    patches.removeWhere(far.containsKey);
+    hilly.addAll([for (final e in far.entries) e.key._straying(e.value)]);
+  }
+}
+
+/// The heights of [d]'s terrain [t] with [patches] on their planes and
+/// the land round them easing back to its own, and the patches whose
+/// banks move it further than they may ([tooMuch]: by `off` metres at
+/// x, z), with how far.
+(Float32List, Map<LevelledPatch, double>) _banked(
+  RoomDesign d,
+  RoomTerrain t,
+  List<LevelledPatch> patches,
+  bool Function(double x, double z, double off) tooMuch,
+) {
+  final nx = t.nx, nz = t.nz, n = nx * nz;
+  final sx = d.widthM / (nx - 1), sz = d.depthM / (nz - 1);
+  final hw = d.widthM / 2, hd = d.depthM / 2;
+  double px(int p) => (p % nx) * sx - hw;
+  double pz(int p) => (p ~/ nx) * sz - hd;
+  final far = <LevelledPatch, double>{};
+  final owner = List<int>.filled(n, -1);
+  for (final (k, patch) in patches.indexed) {
+    for (final p in patch.points) {
+      owner[p] = k;
+    }
   }
   // The land round them: each point eases from its nearest patch's
   // plane back to its own height over a bank as wide as the step.
@@ -978,8 +1108,12 @@ _Levelled _level(RoomDesign d) {
     final f = math.max(0.0, o) / bank;
     final w = 1 - f * f * (3 - 2 * f);
     out[p] = soil + (h - soil) * w;
+    final off = (h - soil).abs() * w;
+    if (tooMuch(px(p), pz(p), off)) {
+      far[pl] = math.max(off, far[pl] ?? pl.strays);
+    }
   }
-  return _Levelled(out, patches);
+  return (out, far);
 }
 
 /// The land at grid point ([gx], [gz]) of [d] as sculpted, with each

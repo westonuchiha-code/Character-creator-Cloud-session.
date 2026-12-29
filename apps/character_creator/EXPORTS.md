@@ -6512,13 +6512,23 @@ their footprint, so they settle into a slope (nature objects, `nt...`,
 take up to 0.7 m of slope under them, others 0.26 m).
 
 In the .glb the terrain is the `floor` node (the base ground) plus
-`ground_<id>` nodes (the chunks of one painted ground) and
-`terrain_<i>_<j>` nodes for 8 m chunks where grounds blend (each with its
-own baked picture, material `terrain:<i>_<j>`); `terrain_edge` is the bank down
+`ground_<id>` nodes (all the squares of one painted ground) and
+`terrain_<i>_<j>` nodes for the 1 m squares a border between grounds runs
+in: one node, one picture (material `terrain:<i>_<j>`) for each 96 m block
+of the area, counted from its back left corner, or one for the whole of an
+area up to 100 m a side. A world's tile (96 m) so has one at most. The
+picture holds only those squares, packed close, each piece with 4 texels
+of the ground next to it all round, so smooth filtering and the first
+three mip levels show no seam; it is a PNG with a palette when it has 256
+colours or fewer (any glTF reader opens it) and its side is a multiple of
+64, not always a power of two. Its extras' `ground` lists the grounds in
+it. `terrain_edge` is the bank down
 the sides. The file extras' `terrain` gives `grid`, `spacing` ([x, z]
 metres), `origin` (the back left point, [x, z]), `lowest`, `highest`,
 `grounds` (the base first) and the triangle split; the heights themselves
-are in `design.terrain`.
+are in `design.terrain`. `bentOverHills` (only when there are any) lists
+the patches of paving painted over land too hilly to lay them flat:
+`{ground, middle: [x, z], points, offFlat (metres), note}`.
 
 On uneven ground (a terrain, or patches with height) a fence follows the
 land: every corner of its mesh is lifted by the ground under it (its
@@ -6919,14 +6929,21 @@ bend is never curved in the exported meshes:
   a ramp's edge. Their meshes are cut along the creases between pieces.
 - Terrain painted in such a ground (the points where those grounds weigh
   at least half, joined side to side, are one patch) lies on one plane
-  fitted to the land under it.
+  fitted to the land under it, if the land (and the bank round the patch)
+  moves no more than 1.5 m for it anywhere, and 0.5 m by a road or in an
+  area with a race track. Over a hillier place the paint moves nothing:
+  the patch lies bent over the land as it is, and the file says so
+  (`terrain.bentOverHills`). So paint never moves a hill or wrecks a
+  road. In code: `paintedGroundNote(ground)` says it before painting,
+  `hillyPatchNotes(design)` after. Rock (`dgCaveRock`, `dgCaveOchre`,
+  `dgCaveCrystal`) is natural ground and follows any land.
 - The terrain mesh is cut and filled to them, easing back to its own
   shape over a bank as wide as the step (1-10 m).
 
 All of it is worked out from the saved design (room_kit `grade.dart`:
 `gradeNetOf`, `levelledPatches`, `soilAtGrid`), so the `.glb` meshes, a
 game's ground height and a design reloaded from the file agree. Checked
-by `packages/room_kit/test/grade_test.dart`.
+by `packages/room_kit/test/grade_test.dart` and `ground_blend_test.dart`.
 
 ### Streets (version 5)
 
