@@ -6,6 +6,7 @@ import 'package:character_kit/facet.dart' show FacetLook;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:room_kit/room_kit.dart';
 
+import 'sky_big_area.dart';
 import 'world_files.dart';
 
 /// A node's mesh in a .glb: each triangle's three corners.
@@ -422,6 +423,34 @@ void main() {
       expect(got, closeTo(want, want * 0.03), reason: side);
     }
   }, timeout: const Timeout(Duration(minutes: 3)));
+
+  test('a track in the sky: its rails break too, nothing but air behind', () {
+    final big = bigSkyArea();
+    final d = big.copyWith(
+      tracks: [
+        big.tracks.single.copyWith(
+          left: TrackSide.guardrail,
+          right: TrackSide.concrete,
+        ),
+      ],
+    );
+    final glb = exportRoomGlb(d, look: FacetLook.clean);
+    final rails = (glbJson(glb)['extras'] as Map)['railRuns'] as Map;
+    _check(glb, rails);
+    expect(
+      (rails['kinds'] as Map).keys,
+      containsAll(['guardrail', 'concrete']),
+    );
+    var n = 0;
+    for (final r in (rails['runs'] as List).cast<Map>()) {
+      for (final s in (r['sections'] as List).cast<Map>()) {
+        n++;
+        expect(s['open'], isTrue, reason: '${s['id']} ${s['behind']}');
+        expect(s['drop'], greaterThan(15), reason: '${s['id']}');
+      }
+    }
+    expect(n, greaterThan(1000));
+  }, timeout: const Timeout(Duration(minutes: 5)));
 
   test('every guardrail and parapet in sections, its triangles its own', () {
     for (final look in [FacetLook.ps1, FacetLook.clean]) {
