@@ -1,0 +1,45 @@
+{
+  "format": "synth-sound/1",
+  "name": "Long vowel",
+  "about": "One singer, one vowel, as long as you like",
+  "kind": "Voices",
+  "recording": {
+    "name": "One singer",
+    "voice": {"volume": 0.5, "notes": 1, "glide": 0.08, "drift": 0.4, "velocity": 0.4},
+    "osc1": {"wave": "saw", "level": 0.55},
+    "mix": {"noise": 0.03, "colour": 0.8},
+    "filter": {"type": "smooth_low", "cutoff": 4200},
+    "amp": {"attack": 0.06, "decay": 0.5, "sustain": 0.9, "release": 0.18},
+    "lfo1": {"rate": 5.4, "fade": 0.35, "pitch": 0.28},
+    "vowel": {"mix": 0.95, "place": 0.15},
+    "menv": {"attack": 0.25, "decay": 0.6, "sustain": 0.2},
+    "echo": {"mix": 0.12, "time": 0.35},
+    "room": {"mix": 0.28, "time": 2.4},
+    "links": [
+      {"from": "finger", "to": "filter.cutoff", "by": 0.18},
+      {"from": "wheel", "to": "vowel.place", "by": 0.8},
+      {"from": "menv", "to": "vowel.place", "by": 0.25}
+    ],
+    "play": [
+      {"note": "C4", "at": 0, "for": 4, "velocity": 0.85}
+    ]
+  },
+  "voice": {"volume": 1.0},
+  "osc1": {"level": 0},
+  "rec": {"root": 60},
+  "grain": {"level": 0.8, "place": 0.45, "size": 0.12, "many": 6, "spray": 0.04, "scatter": 0.06, "wide": 0.2},
+  "filter": {"type": "smooth_low", "keys": 0, "envelope": 0, "cutoff": 15000},
+  "amp": {"attack": 0.1, "sustain": 1, "release": 0.5},
+  "lfo1": {"rate": 5, "pitch": 0.12, "fade": 0.6},
+  "room": {"mix": 0.2, "time": 1.6},
+  "links": [
+    {"from": "wheel", "to": "grain.travel", "by": 0.25},
+    {"from": "padx", "to": "grain.place", "by": 0.3},
+    {"from": "pady", "to": "filter.cutoff", "by": -0.35}
+  ],
+  "play": [
+    {"note": "E4", "at": 0, "for": 0.8, "velocity": 0.8},
+    {"note": "G4", "at": 0.8, "for": 0.8, "velocity": 0.8},
+    {"note": "A4", "at": 1.6, "for": 1.8, "velocity": 0.9}
+  ]
+}

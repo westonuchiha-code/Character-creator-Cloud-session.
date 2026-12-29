@@ -221,6 +221,31 @@ file** or **From the Locker**. The keys then play it at any pitch.
 Everything on the other pages works on the recording as well: filter,
 envelopes, motion and effects.
 
+### Recording the synthesizer itself
+
+- **Record this sound** plays one long note of the sound you have and makes
+  that the recording. The knobs start again from there, so you can turn it
+  round, slow it down, cut it into grains and send it through every effect a
+  second time. Undo brings the old sound back.
+- **Record another sound** does the same with any ready sound or one of your
+  own from the Locker, and leaves the rest of what you are making as it is.
+
+### Grains
+
+**Grains** plays the recording as many tiny overlapping pieces instead of
+straight through. Turn it up, and turn the recording's own **Level** down to
+hear it alone.
+
+- Drag the **dot** on the picture to choose where the pieces come from. With
+  **Travel** at 0 that one moment goes on for as long as you hold the key.
+- **Travel** moves through the recording by itself: 1 at its own speed, less
+  than 1 slower, below 0 backwards. The pitch stays the same.
+- **Size** and **How many** go from a rattle (small, few) to a smooth cloud
+  (long, many).
+- **Spray** takes them from all around the dot: one voice becomes a crowd,
+  one splash becomes a river.
+- **Notes** lets the pieces jump to octaves or the notes of a chord.
+
 Only WAV files can be opened.
 
 ### Real instruments

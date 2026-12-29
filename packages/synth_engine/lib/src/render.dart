@@ -57,8 +57,15 @@ class Gesture {
   }
 }
 
-Recording? _ready(Audio? a, Patch? p) =>
-    a == null || p == null ? null : Recording.prepare(a, p);
+Recording? _ready(Audio? a, Patch? p) {
+  if (p == null) return null;
+  a ??= p.made == null ? null : playedIn(p.made!);
+  return a == null ? null : Recording.prepare(a, p);
+}
+
+/// What a sound that is recorded by another (see [Patch.made]) puts into
+/// the recording.
+Audio playedIn(Patch made) => render(made);
 
 /// Plays [notes] (or the sound's own) and lets it ring until it is
 /// silent, at most [tail] seconds past the last note. [recording] is the
