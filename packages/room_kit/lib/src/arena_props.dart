@@ -485,13 +485,6 @@ final _arenaWays = <String, List<RoomColourway>>{
     _way('candy', 'Pink', body: 0xFFF070A8, metal: 0xFFF6EBCB),
     _way('white', 'White and red', body: 0xFFF0ECE2, metal: 0xFFD8322E),
     _way('rusty', 'Rusty', body: 0xFF8A4A30, metal: 0xFF6A4A3A, muted: true),
-    _way(
-      'galvanised',
-      'Galvanised',
-      body: 0xFF9AA0A6,
-      metal: 0xFF7A8086,
-      muted: true,
-    ),
   ],
   'arRamp': [
     _way(
