@@ -24,6 +24,7 @@ import '../rows.dart';
 import '../tabs.dart';
 import '../tabs_wear.dart';
 import 'realistic_jobs.dart';
+import 'realistic_stage.dart' show hangGear;
 
 /// One page of the clothes: a slot, or (null) the whole outfit.
 typedef RealisticWearPage = ({String label, PartSlot? slot, Framing framing});
@@ -142,6 +143,30 @@ class RealisticWearCtx extends PageCtx<RealisticDesign> {
       final model = await loadGltfModel(glb, name: 'picture');
       hangArms(model.node, 24);
       return cache.drawn(model.node, d.spec, framing, look);
+    });
+  }
+
+  /// A picture of the whole of [d], its gun held ready.
+  Widget armed(RealisticDesign d) {
+    final json = d.copyWith(name: '').toJson();
+    return KeptPicture('realistic|armed|${look.name}|${jsonEncode(json)}', (
+      cache,
+    ) async {
+      final glb = await runInBackground(realisticReadyJob, json);
+      return cache.inTurn(() async {
+        final model = await loadGltfModel(glb, name: 'picture');
+        await hangGear(
+          model.node,
+          glb,
+          d,
+          (w) => runInBackground(gearGlbJob, (
+            w.copyWith(name: '').toJson(),
+            look.index,
+          )),
+        );
+        model.animations[realisticReadyMove]?.apply(0);
+        return cache.drawn(model.node, d.spec, Framing.full, look);
+      });
     });
   }
 
