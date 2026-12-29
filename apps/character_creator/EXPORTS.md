@@ -5357,7 +5357,7 @@ start: how often it fires, how far it kicks and what it does are the game's.
 |-----|------|
 | `ammo`, `round` | what it fires: the `ammo` kind of the Item Creator's ammunition ("Ammunition"), and the id of one round (`pistolRound`, `shell`, `energyCell` ...). Everything with this `ammo` is for it |
 | `every`, `auto`, `pellets` | the least seconds between two shots; whether it goes on while the trigger is held; how many leave it at once |
-| `flash` | `pick`: flashes to choose from, another each shot (turn every second one over too); `behind`: the one for a first-person view; `light`: the glow on the ground; `scale`: how big to draw them beside their `billboardMetres` |
+| `flash` | `pick`: flashes to choose from, another each shot (turn every second one over too); `behind`: the one for a first-person view (drawn behind the gun, see "First person"); `light`: the glow on the ground; `scale`: how big to draw them beside their `billboardMetres` |
 | `smoke` | `shot` (a puff at each shot), `hot` (a loop, off a barrel that has fired a lot), `ring`, `silenced` (in place of the flash). Not on an energy gun |
 | `tracer` | `shot`: its flight as one picture, muzzle to target; `fly`: a loop for a game that moves the round itself; `thickness`: how much of its height to draw it at (its length stays), so a bullet's streak is no thicker than the barrel |
 | `hits` | the hit for what was struck: `metal`, `earth`, `flesh`, `shield`, or `miss` |
@@ -5396,7 +5396,7 @@ markers: Gear").
 | Clip | Seconds | What |
 |------|---------|------|
 | `gunReady` | 2.4, loop | standing with it, not aiming: a short gun low before the hips, a long one across the chest, muzzle up |
-| `gunAim` | 2.4, loop | aiming straight ahead: a short gun out before the eyes in both hands, a long one by the cheek |
+| `gunAim` | 2.4, loop | aiming straight ahead: a short gun out before the eyes in both hands, a long one with a stock at the shoulder by the cheek, a long one without a stock level before the chest |
 | `gunFire` | 0.8 | one shot, the kick and back to the aim; the left hand works a pump |
 | `gunFireHold` | 0.4, loop | four shots, 0.1 s apart (only a gun that goes on while the trigger is held) |
 | `gunEmpty` | 1.1 | the trigger pulled on an empty gun: a click, a look at the gun, back to the aim |
@@ -5565,7 +5565,11 @@ They last as long as the same moves in "Gun moves" and carry the same
 `events`, `hands`, `handChanges` and `extras.gun` (`shots`, `parts`,
 `things`...). `fpFire`, `fpEmpty` and the reloads start and end in `fpIdle`,
 `fpAimFire` in `fpAim`; blend between the two to raise the gun. Play the
-gun's flash seen from behind (`shot.flash`'s `behind`) at `muzzle`. Turn the
+gun's flash seen from behind (`shot.flash`'s `behind`) at `muzzle`, stood in
+the world facing the camera and depth-tested like any other thing: the gun
+and the hands are nearer the eye than the muzzle, so they must hide the
+middle of it. Drawn over the finished picture it looks as if it came out of
+the back of the gun. The smoke the same. Turn the
 whole file with the camera to look about; walking sway is the game's.
 
 Checked by `test/first_person_test.dart`.

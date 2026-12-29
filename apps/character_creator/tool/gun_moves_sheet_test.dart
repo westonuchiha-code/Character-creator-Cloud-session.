@@ -537,6 +537,89 @@ Future<void> _film(GpuRenderer r, _Shown p, String name, double yaw) async {
           ),
         );
       }
+      // The effects: over the picture from outside; in the first-person view
+      // stood in the scene at the muzzle, facing the eye, so the gun and
+      // the hands hide what is behind them, as in a game.
+      ui.Canvas? c;
+      Future<void> effects() async {
+        for (final (i, (s, from, aim)) in shots.indexed) {
+          Future<void> put(
+            String name,
+            double scale,
+            Vector3 at,
+            Vector3 a,
+          ) async {
+            final e = library[name]!;
+            final n = ((now - s) * e.fps).floor();
+            if (n >= e.frames) return;
+            final im = (await _flip(e))[n];
+            if (_first) {
+              final turn = name == flash['behind'] ? i * 2.4 : -math.pi / 2;
+              final side = e.frameMetres * scale;
+              final x = right * math.cos(turn) - up * math.sin(turn);
+              final y = right * -math.sin(turn) - up * math.cos(turn);
+              final b = MeshBuilder();
+              for (final (u, v) in const [(0, 0), (1, 0), (1, 1), (0, 1)]) {
+                final p =
+                    at +
+                    x * ((u - e.framePivotX) * side) +
+                    y * ((v - e.framePivotY) * side);
+                final n = cam.forward;
+                b.vertex(p.x, p.y, p.z, -n.x, -n.y, -n.z, u * 1.0, v * 1.0);
+              }
+              b
+                ..triangle(0, 1, 2)
+                ..triangle(0, 2, 3);
+              scene.root.add(
+                Node(
+                  mesh: b.build(),
+                  material: Surface(
+                    texture: im,
+                    lit: false,
+                    doubleSided: true,
+                    fogged: false,
+                    crisp: true,
+                  ),
+                ),
+              );
+              return;
+            }
+            final (x, y, ppm) = seen(at);
+            final side = e.frameMetres * ppm * scale;
+            c!
+              ..save()
+              ..translate(x, y)
+              ..rotate(-math.atan2(a.dot(up), a.dot(right)))
+              ..drawImageRect(
+                im,
+                ui.Rect.fromLTWH(0, 0, im.width * 1.0, im.height * 1.0),
+                ui.Rect.fromLTWH(
+                  -e.framePivotX * side,
+                  -e.framePivotY * side,
+                  side,
+                  side,
+                ),
+                ui.Paint(),
+              )
+              ..restore();
+          }
+
+          if (shot['smoke'] case final Map m) {
+            await put(m['shot'] as String, 0.6, from, aim);
+          }
+          // (The flash goes with the muzzle.)
+          await put(
+            _first
+                ? flash['behind'] as String
+                : pick[(i * 5 + 2) % pick.length],
+            _d(flash['scale']),
+            at[muzzle]!.getTranslation(),
+            way(_v(p.gunJson['aim'])),
+          );
+        }
+      }
+
+      if (_first) await effects();
       final img = await r.renderImage(
         scene,
         cam,
@@ -546,55 +629,8 @@ Future<void> _film(GpuRenderer r, _Shown p, String name, double yaw) async {
       );
       scene.root.children.clear();
       final rec = ui.PictureRecorder();
-      final c = ui.Canvas(rec)..drawImage(img, ui.Offset.zero, ui.Paint());
-      for (final (i, (s, from, aim)) in shots.indexed) {
-        Future<void> put(
-          String name,
-          double scale,
-          Vector3 at,
-          Vector3 a,
-        ) async {
-          final e = library[name]!;
-          final n = ((now - s) * e.fps).floor();
-          if (n >= e.frames) return;
-          final im = (await _flip(e))[n];
-          final (x, y, ppm) = seen(at);
-          final side = e.frameMetres * ppm * scale;
-          c
-            ..save()
-            ..translate(x, y)
-            ..rotate(
-              !_first
-                  ? -math.atan2(a.dot(up), a.dot(right))
-                  : name == flash['behind']
-                  ? i * 2.4
-                  : -math.pi / 2,
-            )
-            ..drawImageRect(
-              im,
-              ui.Rect.fromLTWH(0, 0, im.width * 1.0, im.height * 1.0),
-              ui.Rect.fromLTWH(
-                -e.framePivotX * side,
-                -e.framePivotY * side,
-                side,
-                side,
-              ),
-              ui.Paint(),
-            )
-            ..restore();
-        }
-
-        if (shot['smoke'] case final Map m) {
-          await put(m['shot'] as String, 0.6, from, aim);
-        }
-        // (The flash goes with the muzzle.)
-        await put(
-          _first ? flash['behind'] as String : pick[(i * 5 + 2) % pick.length],
-          _d(flash['scale']),
-          at[muzzle]!.getTranslation(),
-          way(_v(p.gunJson['aim'])),
-        );
-      }
+      c = ui.Canvas(rec)..drawImage(img, ui.Offset.zero, ui.Paint());
+      if (!_first) await effects();
       final out = await rec.endRecording().toImage(w, h);
       final png = await out.toByteData(format: ui.ImageByteFormat.png);
       File('$_out/${name}_${'${f++}'.padLeft(3, '0')}.png')

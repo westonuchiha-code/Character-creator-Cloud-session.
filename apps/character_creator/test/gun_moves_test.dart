@@ -148,6 +148,16 @@ Future<void> _check(String who, String type, Uint8List glb) async {
   }
   // They all start and end in the one aim.
   final start = at('gunAim', 0);
+  // The trigger arm is not folded up against the face: a long gun is held
+  // well ahead of the shoulder.
+  {
+    Vector3 j(String n) => start[n]!.getTranslation();
+    final elbow = j('lowerArmR');
+    final up = (j('upperArmR') - elbow)..normalize();
+    final down = (j('handR') - elbow)..normalize();
+    final bend = math.acos(up.dot(down).clamp(-1.0, 1.0)) * 180 / math.pi;
+    expect(bend, greaterThan(70), reason: '$who $type');
+  }
   for (final id in ['gunFire', 'gunEmpty']) {
     for (final t in [0.0, (clips[id]!['duration'] as num).toDouble()]) {
       final w = at(id, t);

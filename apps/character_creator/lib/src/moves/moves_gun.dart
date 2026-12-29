@@ -61,6 +61,26 @@ class HeldGun {
     return best * scale;
   }();
 
+  /// How far its hindmost point (its stock) is behind the grip's middle,
+  /// against the way it shoots, metres.
+  late final double behind = () {
+    final m = mesh, a = aim;
+    if (m == null) return 0.05 * scale;
+    var best = 0.0;
+    for (var i = 0; i < m.vertexCount; i++) {
+      final v = -Vector3(
+        m.positions[i * 3],
+        m.positions[i * 3 + 1],
+        m.positions[i * 3 + 2],
+      ).dot(a);
+      if (v > best) best = v;
+    }
+    return best * scale;
+  }();
+
+  /// Whether it has a stock to put to the shoulder.
+  bool get stocked => behind > 0.15 * scale;
+
   /// The middle of the fist, in the hand joint's frame, and how the gun is
   /// turned in it.
   final Vector3 grip;
@@ -229,8 +249,10 @@ double _ease(double u) {
   return c * c * (3 - 2 * c);
 }
 
-/// The aim: a short gun out before the eyes in both hands, a long one in
-/// from the shoulder with its sights up to the eye.
+/// The aim: a short gun out before the eyes in both hands; a long one with
+/// a stock out from the shoulder, its sights up to the eye; a long one
+/// without one level before the chest. (A long gun's grip well ahead of
+/// the shoulder, so the arm is not folded up.)
 GunPose _aimed(
   GunFigure f, {
   double climb = 0,
@@ -240,11 +262,17 @@ GunPose _aimed(
 }) {
   final a = climb * math.pi / 180;
   final aim = Vector3(0, math.sin(a), math.cos(a));
-  final grip = f.long
-      ? f.at(-f.hx * 0.62, -0.05 + y, 0.48)
-      : f.at(-f.hx * 0.12, 0.13 + y, 0.82);
-  // (A long gun's elbow well out, clear of a thick coat.)
-  final elbow = f.long ? Vector3(-1, -0.62, 0.05) : null;
+  final grip = !f.long
+      ? f.at(-f.hx * 0.12, 0.13 + y, 0.82)
+      : f.gun.stocked
+      ? f.at(
+          -f.hx * 0.62,
+          -0.05 + y,
+          (f.gun.behind / f.reach + 0.17).clamp(0.7, 0.79),
+        )
+      : f.at(-f.hx * 0.5, -0.4 + y, 0.68);
+  // (A long gun's elbow out, clear of a thick coat.)
+  final elbow = f.long ? Vector3(-1, -0.95, 0.05) : null;
   return GunPose(grip - Vector3(0, 0, back), aim, pump: pump, poleR: elbow);
 }
 

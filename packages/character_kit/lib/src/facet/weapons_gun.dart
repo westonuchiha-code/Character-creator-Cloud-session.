@@ -2039,11 +2039,11 @@ List<(double, double)> _round(double cu, double cv, double r, int n) => [
         final shape = [
           (bu, bv - 0.018),
           (bu, bv + 0.026),
-          (bu - 0.11, bv + 0.034),
-          (bu - 0.13, bv + 0.024),
-          (bu - 0.134, bv - 0.058),
-          (bu - 0.108, bv - 0.064),
-          (bu - 0.066, bv - 0.022),
+          (bu - 0.158, bv + 0.034),
+          (bu - 0.182, bv + 0.024),
+          (bu - 0.188, bv - 0.058),
+          (bu - 0.156, bv - 0.064),
+          (bu - 0.092, bv - 0.022),
         ];
         b.slab(shape, 0.02, _wrap, bevel: 0.007, open: {0}, (g) {
           g
@@ -2052,12 +2052,12 @@ List<(double, double)> _round(double cu, double cv, double r, int n) => [
               _second,
               _Finish.core,
               gain: 0.8,
-              where: (u, v) => u < bu - 0.112 || v > bv + 0.02,
+              where: (u, v) => u < bu - 0.16 || v > bv + 0.02,
             )
             ..light(1.14, 0.7)
-            ..seam([(bu - 0.112, 0), (bu - 0.112, 0.2)], dark: 0.3)
-            ..seam([(bu, bv + 0.02), (bu - 0.112, bv + 0.02)], dark: 0.35)
-            ..glow([(bu - 0.022, bv + 0.004), (bu - 0.09, bv + 0.004)], 0.0028)
+            ..seam([(bu - 0.16, 0), (bu - 0.16, 0.2)], dark: 0.3)
+            ..seam([(bu, bv + 0.02), (bu - 0.16, bv + 0.02)], dark: 0.35)
+            ..glow([(bu - 0.022, bv + 0.004), (bu - 0.136, bv + 0.004)], 0.0028)
             ..wear(shape, wear)
             ..damage(math.min(hurt, 2), 82);
         }, uses: const [_second, _gem]);
