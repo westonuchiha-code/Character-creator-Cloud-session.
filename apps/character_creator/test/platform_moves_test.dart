@@ -112,6 +112,51 @@ void main() {
             id == 'runTurn' ? 180 : (turn ?? 0).toDouble(),
           );
         }
+        // Onto a ledge: the hands on its edge till they let go, the legs
+        // never in it, and at the end she stands on it where the file says.
+        if (id.startsWith('ledge')) {
+          final edge = climbGripOf(c)!;
+          for (var k = 0; k < n; k++) {
+            final t = k / 30;
+            final w = _pose(rig, c, t);
+            for (final e in edge.targets(t).entries) {
+              final (at, on) = e.value;
+              if (on < 0.999) continue;
+              final m = w[e.key]!.clone()..setTranslation(Vector3.zero());
+              // (without the closed fist's own size)
+              for (var q = 0; q < 3; q++) {
+                m.setColumn(q, m.getColumn(q)..normalize());
+              }
+              final held =
+                  w[e.key]!.getTranslation() +
+                  m.transformed3(edge.contact[e.key]!);
+              final off = (held - at).length;
+              if (off > 0.012 * math.max(1, scale)) {
+                wrong.add('$id ${e.key} off at $t: $off');
+              }
+            }
+            for (final j in ['footL', 'footR', 'lowerLegL', 'lowerLegR']) {
+              final p = w[j]!.getTranslation();
+              final deep = math.min(edge.at.y - p.y, p.z - edge.at.z);
+              if (deep > 0.02 * scale) wrong.add('$id $j in it at $t: $deep');
+            }
+          }
+          final x = climbExtras(id, c, rig.hipsY)!;
+          final to = _pose(
+            rig,
+            clip(join!.next!.$1),
+            join.next!.$2,
+          )['hips']!.getTranslation();
+          final off =
+              last['hips']!.getTranslation() -
+              to -
+              Vector3(
+                0,
+                x['rootRise']! as double,
+                (x['rootOffset']! as List)[1] as double,
+              );
+          if (off.length > 0.03 * scale) wrong.add('$id ends off by $off');
+        }
         // What is on the wall or the floor stays there.
         final grip = platformGripOf(c);
         if (grip == null) continue;
@@ -176,6 +221,14 @@ void main() {
     expect(water.single, greaterThan(0.3));
     expect(e('swimOut')['rootRise'], greaterThan(water.single as num));
     expect((e('glideHang')['grip'] as Map)['kind'], 'bar');
+    for (final id in platformIds.where((id) => id.startsWith('ledge'))) {
+      final x = e(id);
+      expect((x['grip'] as Map)['kind'], 'ledge', reason: id);
+      expect(x['rootRise'], ((x['grip'] as Map)['at'] as List)[1]);
+      expect((x['rootOffset'] as List)[1], greaterThan(0.2), reason: id);
+      expect(x['catchAt'] != null, id.startsWith('ledgeJump'), reason: id);
+      expect(x['duration'], lessThan(0.65), reason: id);
+    }
     for (final id in [
       'doubleJump', 'secondHop', 'wallSlideLeft', 'wallKickRight', //
       'glideHang', 'groundPoundStart', 'groundPoundFall',

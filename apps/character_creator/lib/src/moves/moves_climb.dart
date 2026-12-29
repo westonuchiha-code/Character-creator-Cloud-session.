@@ -668,14 +668,23 @@ final _climbFits = <String, _ClimbFit>{
   'wallClimb': (kind: 'wall', at: _wallAt, ref: _wallAt(0), feet: true),
   // (moves_platform.dart)
   'glideHang': (kind: 'bar', at: _glideAt, ref: _glideAt(0), feet: false),
+  for (final id in _quickIds.keys)
+    id: (kind: 'ledge', at: (t) => _quickAt(id, t), ref: _hangRef, feet: false),
 };
 
-Move _climbMove(String id, String label, double d, {bool loop = true}) => _bake(
+Move _climbMove(
+  String id,
+  String label,
+  double d, {
+  bool loop = true,
+  int fps = 40,
+}) => _bake(
   id,
   label,
   d,
   (t) => _climbFits[id]!.at(t).pose,
   loop: loop,
+  fps: fps,
   grounded: false,
 );
 
@@ -764,6 +773,18 @@ Map<String, Object>? climbExtras(String id, AnimationClip clip, double hipsY) {
       }
     case 'ledgeGrab':
       root = {'catchAt': _grabCatch};
+    case 'ledgeQuickUp' ||
+        'ledgeQuickUpRun' ||
+        'ledgeJumpUp' ||
+        'ledgeJumpUpRun':
+      final (:jump, :run) = _quickIds[id]!;
+      // (onto the edge itself: the root stands on it at the end)
+      final z = g.at.z + ((run ? 1.02 : 0.5) - _edgeZ) * hipsY / _hipsUp;
+      root = {
+        if (jump) 'catchAt': _jumpCatch,
+        'rootOffset': [0.0, r(z)],
+        'rootRise': r(g.at.y),
+      };
   }
   return {
     'grip': {
@@ -1079,6 +1100,19 @@ void fitClimb(String id, Character c, AnimationClip clip) {
   if (fit.kind == 'wall') grip.z = place('handL', (0, 0, _wallZ)).z;
   if (fit.kind == 'rope') grip.z = place('handL', (0, 0, _ropeZ)).z;
   _grips[clip] = ClimbGrip(fit.kind, grip, s, contact, targets);
+
+  // (up onto the ledge: the body goes to this figure's own edge)
+  if (_quickIds.containsKey(id)) {
+    final k = c.hipsY / _hipsUp;
+    for (final ch in clip.channels) {
+      if (ch.path != AnimPath.translation || ch.target != hips) continue;
+      for (var i = 0; i < ch.times.length; i++) {
+        final on = _quickOnto(id, ch.times[i]);
+        ch.values[i * 3 + 1] += (grip.y - _edgeY * k) * on;
+        ch.values[i * 3 + 2] += (grip.z - _edgeZ * k) * on;
+      }
+    }
+  }
 
   // Each key: the holding hands and feet put on their holds.
   final chans = {

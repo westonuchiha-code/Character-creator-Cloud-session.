@@ -893,6 +893,8 @@ on the ground (or, swimming, `waterline` under the surface).
 | `crouchWalk`, `crawl` | loops under something low | `rootSpeed` (metres a second, this character's) |
 | `swimIdle`, `swimForward`, `swimUnder` | loops: treading water, on the surface, under it | `waterline`: metres from the root up to the surface, the same in all four (`swimUnder`: at least that deep); `rootSpeed` |
 | `swimOut` | up onto a bank she faces | `waterline`, `gripAt`: when the hands have the edge; `rootRise` (the bank's top over the root) and `rootOffset`, as `ledgeClimbUp` |
+| `ledgeQuickUp`, `ledgeQuickUpRun` | a quick pull-up in half a second, from `ledgeHang`, to standing or into the run (`ledgeClimbUp` is the slow one) | `grip` (`kind: ledge`, `at`: the middle of the edge), `rootRise` and `rootOffset`: move the root by them as the clip ends |
+| `ledgeJumpUp`, `ledgeJumpUpRun` | the same straight from a jump: start it when the root is `grip.at[1]` under the edge and `grip.at[2]` short of it, fading over about 0.05 s. The highest ledge a character can catch is `grip.at[1]` plus how high its jump takes the root | as above, and `catchAt`: when the hands have the edge |
 | `landHard` | from high up: down on the knees and hands, then up | `rootOffset` |
 | `glideHang` | a loop, hanging by both hands | `airborne`, `grip`: `kind: bar`, `at` (the middle between the fists: put the glider's bar there) |
 | `groundPoundStart`, `groundPoundFall` (loop), `groundPoundLand` | round in the air, straight down, both feet into the ground | `airborne` on the first two |
@@ -903,9 +905,9 @@ are shorter than its head is tall (kids, big hats) the glider's bar is
 held in front of the forehead or face instead of over it: read `grip.at`.
 A sword, a shield or a wand stays in the hand (`gear: held`,
 `@<loadout>` variants) in all of these but `crawl`, `swimForward`,
-`swimUnder`, `swimOut`, `landHard` and `glideHang`, which need both
-hands (`stowed`), and `wallSlideLeft` and `wallKickLeft` with two swords
-(the left hand is on the wall).
+`swimUnder`, `swimOut`, `landHard`, `glideHang` and the ledge pull-ups,
+which need both hands (`stowed`), and `wallSlideLeft` and `wallKickLeft`
+with two swords (the left hand is on the wall).
 
 **Vape magic** (`moves/moves_vape.dart`). With a vape wand (loadout
 `vape`) the magic attack, healing and summons are vape spells: the wand
@@ -1004,7 +1006,7 @@ The game set (`glb_moves.dart`, `gameClips`), by scene and group:
 | field | talk | `talk`, `nod`, `shake`, `shrug`, `think`, `point` |
 | field | gesture | `wave`, `bigWave`, `cheer`, `clap`, `fistPump`, `bowSmall`, `bow`, `bowDeep`; `gestThumbsUp`, `gestConfetti`, `gestHipSwing`, `gestSalute`, `gestPerfect`, `gestShyFingers`, `gestBeckon`, `gestWatching`, `gestShoulderRoll`, `gestPalmTap`, `gestSnapStick`, `gestThroat`, `gestFistChin`; `swagHighStep`, `swagCollar`, `swagShades`, `swagTense`, `swagFistPoint`, `swagArmChop`, `swagHopOut`, `swagFoldAway`, `swagArmsUp`; `dramaHideFace`, `dramaHips`, `dramaHandPlay`, `dramaFinger`, `dramaHairBounce`, `dramaLaugh`, `dramaScream`, `dramaCartwheel`, `dramaSplits`, `dramaNails`, `dramaWhat`, `dramaPhone`, `dramaHairFlick`, `dramaHairToss`, `dramaComeHere`, `dramaPresent`; `partyStomp`, `partyCheer`, `partySharp`, `partyHeadHands`, `partyWide`, `partyStageSing`, `partyCrawl` |
 | field | emote | `taunt`, `angryFists`, `startled`, `shyTwist`, `sad`, `sadKneel` |
-| field | world | `lookAround`, `inspect`, `openChest`, `pickUp`, `leanWall`, `doorOpen`, `doorPull`, `ledgeClimbUp`, `ledgeGrab`, `ledgeHang`, `ledgeShimmyLeft`, `ledgeShimmyRight`, `ledgeDrop`, `giveItem`, `receiveItem` |
+| field | world | `lookAround`, `inspect`, `openChest`, `pickUp`, `leanWall`, `doorOpen`, `doorPull`, `ledgeQuickUp`, `ledgeQuickUpRun`, `ledgeJumpUp`, `ledgeJumpUpRun` (Platformer moves), `ledgeClimbUp`, `ledgeGrab`, `ledgeHang`, `ledgeShimmyLeft`, `ledgeShimmyRight`, `ledgeDrop`, `giveItem`, `receiveItem` |
 | field | item | `drinkPotion` |
 | field | rest | `sit`, `standUp` (from the floor), `sitChair`, `standFromChair`, `kneel`, `crouch`, `sleep`, `lie`, `getUp` (from lying) |
 | field | townRest | at a stool and counter, on a sofa, in a bed: see "Everyday moves" below (each clip says where its furniture stands) |

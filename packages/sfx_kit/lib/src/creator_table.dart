@@ -174,6 +174,66 @@ const List<CreatorRule> creatorRules = [
     {'takeOff': 'body_jump voice:effort', 'land': 'body_land body_land_heavy'},
   ),
   ('move', 'land', {'land': 'body_land body_land_heavy'}),
+  // A platformer's moves (moves_platform.dart).
+  (
+    'move',
+    'doubleJump secondHop',
+    {'jumping again': 'body_jump voice:effort body_roll'},
+  ),
+  (
+    'move',
+    'longJump',
+    {'takeOff': 'body_jump voice:effort', 'land': 'body_land body_slide'},
+  ),
+  (
+    'move',
+    'wallSlideLeft wallSlideRight',
+    {'while sliding': 'body_slide step_scuff'},
+  ),
+  (
+    'move',
+    'wallKickLeft wallKickRight',
+    {'the kick off': 'body_jump step_scuff voice:effort'},
+  ),
+  ('move', 'runTurn', {'the turn': 'step_scuff body_slide'}),
+  (
+    'move',
+    'teeterFront teeterBack',
+    {
+      'the voice': 'voice:gasp voice:scream',
+      'the feet': 'step_scuff body_cloth',
+    },
+  ),
+  ('move', 'crouchWalk', {'each footfall': 'step_carpet step_scuff'}),
+  ('move', 'crawl', {'each hand and knee': 'step_scuff body_cloth'}),
+  ('move', 'swimIdle swimForward', {'each stroke': 'body_splash step_water'}),
+  (
+    'move',
+    'swimUnder',
+    {'all the time': 'place_underwater_loop place_bubbles_loop'},
+  ),
+  ('move', 'swimOut', {'coming out': 'body_splash body_grab voice:effort'}),
+  (
+    'move',
+    'ledgeQuickUp ledgeQuickUpRun ledgeJumpUp ledgeJumpUpRun',
+    {'the pull': 'body_grab body_jump voice:effort'},
+  ),
+  (
+    'move',
+    'landHard',
+    {
+      'land': 'body_land_heavy battle_fall',
+      'the voice': 'voice:ugh voice:grumble',
+    },
+  ),
+  ('move', 'glideHang', {'in the air': 'place_wind_gust body_rope'}),
+  ('move', 'groundPoundStart', {'the spin': 'body_roll body_jump'}),
+  ('move', 'groundPoundFall', {'while falling': 'body_fall_loop voice:effort'}),
+  (
+    'move',
+    'groundPoundLand',
+    {'land': 'body_land_heavy magic_earth_hit battle_fall'},
+  ),
   ('move', 'fall', {'while falling': 'body_fall_loop voice:scream'}),
   (
     'move',

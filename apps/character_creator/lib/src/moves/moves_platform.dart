@@ -21,13 +21,17 @@ const platformIds = [
   'wallSlideLeft', 'wallSlideRight', 'wallKickLeft', 'wallKickRight',
   'runTurn', 'teeterFront', 'teeterBack', 'crouchWalk', 'crawl',
   'swimIdle', 'swimForward', 'swimUnder', 'swimOut',
+  'ledgeQuickUp', 'ledgeQuickUpRun', 'ledgeJumpUp', 'ledgeJumpUpRun', //
   'landHard', 'glideHang', //
   'groundPoundStart', 'groundPoundFall', 'groundPoundLand',
 ];
 
 /// Those whose arms and legs are held by something all the way (a bar, a
 /// bank): left as they are put there.
-const platformHung = ['swimOut', 'glideHang'];
+const platformHung = [
+  'swimOut', 'glideHang', //
+  'ledgeQuickUp', 'ledgeQuickUpRun', 'ledgeJumpUp', 'ledgeJumpUpRun',
+];
 
 /// The group of the game set each is in (glb_moves.dart).
 const platformGroups = <String, String>{
@@ -47,6 +51,10 @@ const platformGroups = <String, String>{
   'swimForward': 'swim',
   'swimUnder': 'swim',
   'swimOut': 'swim',
+  'ledgeQuickUp': 'world',
+  'ledgeQuickUpRun': 'world',
+  'ledgeJumpUp': 'world',
+  'ledgeJumpUpRun': 'world',
   'landHard': 'jump',
   'glideHang': 'jump',
   'groundPoundStart': 'jump',
@@ -68,6 +76,10 @@ const platformJoins =
       'runTurn': (from: ('run', 0.31), next: ('run', 0.55)),
       'crouchWalk': (from: ('crouch', 0.8), next: null),
       'swimOut': (from: ('swimIdle', 0), next: ('idle', 0)),
+      'ledgeQuickUp': (from: ('ledgeHang', 0), next: ('idle', 0)),
+      'ledgeQuickUpRun': (from: ('ledgeHang', 0), next: ('run', _quickRunIn)),
+      'ledgeJumpUp': (from: null, next: ('idle', 0)),
+      'ledgeJumpUpRun': (from: null, next: ('run', _quickRunIn)),
       'landHard': (from: ('fall', 0), next: ('idle', 0)),
       'groundPoundStart': (from: ('fall', 0), next: ('groundPoundFall', 0)),
       'groundPoundFall': (
@@ -1237,6 +1249,156 @@ Pose Function(Pose)? platformGeared(
   };
 }
 
+/// A quick pull up onto a ledge, half a second: one pull off the hands
+/// throws her up past the edge, the right foot comes down on it and she is
+/// up. [jump]: straight from a jump (the hands catch the edge at
+/// [_jumpCatch] and the pull goes on from there), or from the hang;
+/// [run]: over the edge into the run, or up to standing.
+const _quickIds = <String, ({bool jump, bool run})>{
+  'ledgeQuickUp': (jump: false, run: false),
+  'ledgeQuickUpRun': (jump: false, run: true),
+  'ledgeJumpUp': (jump: true, run: false),
+  'ledgeJumpUpRun': (jump: true, run: true),
+};
+const _quickLabels = {
+  'ledgeQuickUp': 'Quick pull-up from a ledge (once; to standing)',
+  'ledgeQuickUpRun': 'Quick pull-up from a ledge (once; into a run)',
+  'ledgeJumpUp': 'Jump, catch a ledge and up (once; to standing)',
+  'ledgeJumpUpRun': 'Jump, catch a ledge and up (once; into a run)',
+};
+const _jumpCatch = 0.1, _quickUp = 0.52, _quickRunIn = 0.31;
+double _quickD(String id) => _quickUp + (_quickIds[id]!.jump ? _jumpCatch : 0);
+
+/// How far up onto the ledge she is, 0 to 1, at [t] of clip [id]: a figure
+/// whose arms reach higher or lower than the base figure's for its legs is
+/// brought to its own edge by it ([fitClimb]).
+double _quickOnto(String id, double t) =>
+    _rise(t - (_quickIds[id]!.jump ? _jumpCatch : 0), 0, 0.32);
+
+final _quickY = _track([
+  (0, _hangHips.$2), (0.06, _hangHips.$2 + 0.1), //
+  (0.14, _edgeY - 0.2), (0.22, _edgeY + 0.24), (0.3, _edgeY + 0.56),
+  (0.38, _edgeY + 0.72), (_quickUp, _edgeY + _hipsUp),
+]);
+final _quickZ = _track([
+  (0, _hangHips.$3), (0.14, 0.05), (0.22, 0.09), (0.3, 0.25), //
+  (0.38, 0.41), (_quickUp, 0.5),
+]);
+final _quickRunZ = _track([
+  (0, _hangHips.$3), (0.14, 0.05), (0.22, 0.1), (0.3, 0.29), //
+  (0.38, 0.54), (0.45, 0.78), (_quickUp, 1.02),
+]);
+final _quickLean = _track([
+  (0, _hangSp), (0.12, 10), (0.24, 22), (0.36, 18), (_quickUp, 2), //
+]);
+
+/// A foot's way: (seconds, up from the edge, ahead of the root).
+_V _quickFoot(List<(double, double, double)> way, double t, double x) {
+  final y = _track([for (final (a, b, _) in way) (a, b)]);
+  final z = _track([for (final (a, _, b) in way) (a, b)]);
+  return (x, _edgeY + y(t), z(t));
+}
+
+_Climb _quickAt(String id, double time) {
+  final (:jump, :run) = _quickIds[id]!;
+  final t = time - (jump ? _jumpCatch : 0);
+  // Out of a jump: still going up, the hands up to the edge.
+  final before = math.max(0.0, -t) / _jumpCatch;
+  final hips = (
+    0.0,
+    _quickY(math.max(0, t)) - 0.17 * before,
+    (run ? _quickRunZ : _quickZ)(math.max(0, t)) - 0.14 * before,
+  );
+  final hold = 1 - _rise(t, 0.17, 0.25);
+  _V grip(double side) => _add(_edgeGrip(side), (
+    side * 0.03 * before,
+    -0.26 * _ease(before),
+    -0.05 * before,
+  ));
+  final down = -_hipDown - 0.69 - 0.669;
+  final r = _quickFoot(
+    [
+      (0, down, 0.04), (0.1, down + 0.2, -0.08), (0.2, -0.46, -0.16), //
+      (0.27, 0.06, 0.02), (0.34, _ankleUp + 0.03, 0.38),
+      (0.38, _ankleUp, 0.46), (_quickUp, _ankleUp, run ? 0.5 : 0.48),
+    ],
+    math.max(0, t),
+    -0.09,
+  );
+  final l = _quickFoot(
+    [
+      (0, down, 0.04), (0.1, down + 0.12, 0.0), (0.22, -0.55, 0.02), //
+      (0.32, 0.06, 0.12), (0.4, 0.2, run ? 0.62 : 0.34),
+      (_quickUp, _ankleUp, run ? 1.25 : 0.5),
+    ],
+    math.max(0, t),
+    0.09,
+  );
+  // (the knees tucked from the jump, the feet behind: clear of the wall)
+  _V foot(_V p) => _add(p, (0, 0.14 * before, -0.2 * before));
+  final sp = _quickLean(math.max(0, t)) + 6 * before, cp = sp * 0.6;
+  final toe = 55 * (1 - _rise(t, 0.2, 0.33));
+  final toeL = 55 * (1 - _rise(t, 0.28, 0.45));
+  final shut = hold * (1 - _rise(before, 0.2, 0.7));
+  var pose = _climbPose(
+    hips,
+    sp: sp,
+    cp: cp,
+    wl: _jointFor('ledge', 'handL', grip(1)),
+    wr: _jointFor('ledge', 'handR', grip(-1)),
+    al: foot(l),
+    ar: foot(r),
+    toeL: toeL,
+    toeR: toe,
+    fl: shut,
+    fr: shut,
+    head: -16 + 22 * _rise(t, 0.12, 0.3) - 6 * _rise(t, 0.36, _quickUp),
+  );
+  // Off the hands: the arms swing down out to the sides, and into what
+  // comes next.
+  final end = run ? _at(_ranOn, _quickRunIn - (_quickUp - t)) : _idleAt(0);
+  if (t > 0.17) {
+    final off = _rise(t, 0.17, 0.32);
+    pose = _take(pose, _quickArms, _arms, off);
+    pose = _take(pose, end, _arms, _rise(t, 0.32, _quickUp - 0.01));
+  }
+  if (t > 0.38) {
+    // (the end pose, the root where the clip leaves it)
+    final z = run ? 1.02 : 0.5, e = end['slide'] ?? _zero;
+    pose = _mix(pose, {
+      ...end,
+      'lift': ((end['lift'] ?? _zero).$1 + _edgeY / _unit, 0, 0),
+      'slide': (e.$1, e.$2 + z / _unit, 0),
+    }, _rise(t, 0.38, _quickUp - 0.01));
+  }
+  return (
+    pose: pose,
+    hips: hips,
+    sp: sp,
+    cp: cp,
+    holds: {
+      for (final (l, side) in [('handL', 1.0), ('handR', -1.0)])
+        l: (_edgeGrip(side), hold * (1 - _rise(before, 0.2, 0.75))),
+    },
+  );
+}
+
+/// The arms as the hands let go: out and a little back, for balance.
+final Pose _quickArms = plantedMove('', '', 1, const [
+  Beat(
+    0,
+    left: Foot(0.1, 0),
+    right: Foot(-0.1, 0),
+    hips: (0, 0, 0),
+    spine: (0, 0, 0),
+    chest: (0, 0, 0),
+    head: (0, 0, 0),
+    armL: Arm((0.75, -0.6, 0.35), (0.35, -0.5, 0.85)),
+    armR: Arm((0.75, -0.6, 0.35), (0.35, -0.5, 0.85)),
+  ),
+  Beat(1),
+], loop: false).keys.first.$2;
+
 final platformMoves = <Move>[
   _swimIdle,
   _swimForward,
@@ -1248,6 +1410,9 @@ final platformMoves = <Move>[
     'Hang from something overhead (loop; gliding)',
     _glideD,
   ),
+  for (final e in _quickLabels.entries)
+    // (keyed closely: arms that bend this fast leave the edge between keys)
+    _climbMove(e.key, e.value, _quickD(e.key), loop: false, fps: 120),
   _poundStart,
   _poundFall,
   _poundLand,
