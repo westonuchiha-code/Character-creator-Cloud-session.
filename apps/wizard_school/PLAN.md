@@ -10,6 +10,14 @@ So, for EVERYTHING seen or heard (models, items, coins, bars, buttons, numbers, 
 **Agents too (owner to Duke, same day):** "same with the Fable agents that they deploy those agents need to be aware of all the things that the Character Creator does because if it's responsible for creating any aspect of a game it needs to be aware of all of the options that it has available otherwise this whole entire demo experiment is pointless." So every agent prompt here carries these words plus `WHAT_WE_HAVE.md` and `CREATOR_LISTS.md` (and Duke's complete list once it comes).
 **The owner on the better rooms:** "these look a lot better I don't like the yellow orbs whatever they are" (hand-drawn coins). **Then:** "we really need to stop back up and reassess what we're doing". So the picture is on hold; the creators are studied first.
 
+**No asking for each asset (owner, 2026-12-29, verbatim):** "You don't need to ask me to do stuff like that you're making a game if you need to make a character you can make it a character". So characters, items, rooms and other pieces the game needs are made in the creators without asking first; pictures of them still go to the owner.
+
+**The people (made 2026-12-29; `characters/*.character.json`, picture `people.png`, made in `tool/route_picture/lib/people.dart`):**
+- **The girl:** wizard's hat, lilac side braid, teal school jacket, shirt and tie, plaid pleated skirt over tights, high-tops, backpack (it is her back the player sees), a big pen wand with a glowing glass globe. No name yet.
+- **The summoning teacher:** the ready-made Malt's face with long white hair, a hatter's hat, swirl glasses, a plum coat and a skull wand. The owner on the ready-made cast: "I don't know if the ready-made cast has anybody that would work as a teacher but you can judge it I guess". The elders' faces are good, their clothes are not a wizard school's.
+- Pupils: the ready-made cast ("We also have tons of premade characters if you need them"), dressed for school.
+- **Fault for Duke:** from behind, a see-through gap shows between the Wizard's hat's brim and the hair (side braid; seen in run and jumpBig).
+
 **The reassessment (after studying the creators):**
 - In the picture, rooms, props, people and monsters were already the creators' own. Drawn by hand: coins, health tank, counter, buttons (now replaced by the creators' own) and the spell ring with its spark (still hand-drawn, not to be used in the game; asked of Duke). The talking scene's black bars are the screen left empty; its words go in Game UI's window with a name tag and the speaker's portrait.
 - The heroine is Juno off the shelf. She gets made in the Character Creator as a pupil: wizard's hat, tie, button shirt, pleated skirt, crew socks, her own colours, a vape wand built in the Weapon Creator.
