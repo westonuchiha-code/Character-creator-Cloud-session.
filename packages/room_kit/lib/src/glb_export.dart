@@ -122,13 +122,43 @@ Map<String, Uint8List> roomTimeOfDayFiles(
   return out;
 }
 
+/// What makes a .glb one file of a world cut in tiles (WORLD_FORMAT.md;
+/// world_export.dart writes them): a tile, or the world's backdrop or
+/// sky.
+class GlbTile {
+  const GlbTile({
+    required this.at,
+    required this.picture,
+    required this.extras,
+  });
+
+  /// Where the file's (0, 0, 0) is in the world: its lights are the
+  /// world's, where the world has them.
+  final Vector3 at;
+
+  /// A picture of the file ([name], its pixels, its width and height):
+  /// kept outside the file, and the `uri` its image has in place of a
+  /// buffer view.
+  final String Function(String name, Uint32List pixels, int w, int h) picture;
+
+  /// The file's `extras`, from what the file itself counts (`size` and
+  /// `bounds` in the world's metres, `triangles`, `vertices`, the
+  /// pictures' sizes, the filter, `lightPools`): in place of an area's,
+  /// whose lists are the whole area's.
+  final Map<String, Object?> Function(Map<String, Object?> counted) extras;
+}
+
 /// [m] as a .glb; [look] sets its textures' filter. [shareLists] false:
 /// every mesh's lists written out again, equal or not (what the tests
-/// hold the shared file against).
+/// hold the shared file against). [tile]: as one file of a world cut in
+/// tiles: its pictures outside it, its extras the tile's, and every
+/// mesh's `COLOR_0` a list of its own (another time's file replaces
+/// them one by one).
 Uint8List exportRoomModelGlb(
   RoomModel m, {
   FacetLook look = FacetLook.ps1,
   bool shareLists = true,
+  GlbTile? tile,
 }) {
   // (The realistic look's photo textures are always blended.)
   final nearest = look.nearest && !m.design.realistic;
@@ -474,7 +504,11 @@ Uint8List exportRoomModelGlb(
         'NORMAL': normal,
         'TEXCOORD_0': uv,
         'COLOR_0': accessor(
-          view(bytesOf(cols), target: _arrayBuffer, use: 'COLOR_0'),
+          view(
+            bytesOf(cols),
+            target: _arrayBuffer,
+            use: tile == null ? 'COLOR_0' : null,
+          ),
           _ushort,
           n,
           'VEC4',
@@ -739,21 +773,26 @@ Uint8List exportRoomModelGlb(
   final rootIndex = add(
     m.root,
     Quaternion.identity(),
-    Matrix4.identity(),
+    tile == null ? Matrix4.identity() : Matrix4.translation(tile.at),
     false,
   );
 
   final images = <Map<String, Object?>>[];
+  // (A picture of the file: in its buffer, or outside it for a tile.)
+  Map<String, Object?> image(String name, Uint32List px, int w, int h) => {
+    'name': name,
+    'mimeType': 'image/png',
+    if (tile == null)
+      'bufferView': view(argbToPng(px, w, h))
+    else
+      'uri': tile.picture(name, px, w, h),
+  };
   // (Each picture's size, by its name: the extras' `textureSizes`.)
   final sizes = <String, List<int>>{};
   for (final key in ['floor', 'walls', 'ceiling']) {
     final (f, px) = m.textures[key]!;
     sizes[key] = [f.size, f.size];
-    images.add({
-      'name': key,
-      'mimeType': 'image/png',
-      'bufferView': view(argbToPng(px, f.size, f.size)),
-    });
+    images.add(image(key, px, f.size, f.size));
   }
   final texNames = [
     for (final n in names)
@@ -779,39 +818,23 @@ Uint8List exportRoomModelGlb(
     // (A ground's lit twin: its picture, brighter.)
     if (lits[n] case (final size, final px, _)) {
       sizes[n] = [size, size];
-      images.add({
-        'name': n,
-        'mimeType': 'image/png',
-        'bufferView': view(argbToPng(px, size, size)),
-      });
+      images.add(image(n, px, size, size));
       continue;
     }
     // (Outdoor ground, 'ground:<finish>': the finish's texture.)
     if (m.textures[n] case (final f, final px)) {
       sizes[n] = [f.size, f.size];
-      images.add({
-        'name': n,
-        'mimeType': 'image/png',
-        'bufferView': view(argbToPng(px, f.size, f.size)),
-      });
+      images.add(image(n, px, f.size, f.size));
       continue;
     }
     final t = roomTexture(n.split(':').last)!;
     sizes[n] = [t.w, t.h];
-    images.add({
-      'name': n,
-      'mimeType': 'image/png',
-      'bufferView': view(argbToPng(t.pixels, t.w, t.h)),
-    });
+    images.add(image(n, t.pixels, t.w, t.h));
   }
   for (final n in itemImages) {
     final im = m.items[n.substring(5)]!;
     sizes[n] = [im.pageSize, im.pageSize];
-    images.add({
-      'name': n,
-      'mimeType': 'image/png',
-      'bufferView': view(argbToPng(straightPage(im), im.pageSize, im.pageSize)),
-    });
+    images.add(image(n, straightPage(im), im.pageSize, im.pageSize));
   }
   Map<String, Object?> material(String name) {
     if (itemMaterialOf(name) case (final id, final how)) {
@@ -908,229 +931,265 @@ Uint8List exportRoomModelGlb(
   }
 
   final d = m.design;
+  // (A tile's: what the file itself counts, and the rest the tile's own.)
+  Map<String, Object?> tileExtras() => tile!.extras({
+    ...box.toJson(),
+    'triangles': triangles,
+    'vertices': vertices,
+    'textureSize': sizes.values.expand((s) => s).fold<int>(0, math.max),
+    'textureSizes': sizes,
+    'textureFilter': nearest ? 'nearest' : 'linear',
+    'render': renderLookJson(nearest: nearest),
+    'vertexColors': 'COLOR_0 = baked light, sRGB shade decoded to linear',
+    if (pools.isNotEmpty)
+      'lightPools': {
+        'night': round4(night),
+        'lights': [for (final l in pools) 'obj_${l.objectId}'],
+      },
+  });
   final json = <String, Object?>{
     'asset': {
       'version': '2.0',
       'generator': 'Flutter-apps room_kit (room glTF export)',
     },
-    'extras': {
-      'room': d.name,
-      'kind': RoomDesign.kind,
-      'look': look.name,
-      if (m.design.realistic) 'style': m.design.style.name,
-      'units': 'metres',
-      'up': '+Y',
-      'forward': '+Z',
-      'width': d.widthM,
-      'depth': d.depthM,
-      'height': d.height,
-      ...box.toJson(),
-      'cellSize': RoomDesign.cell,
-      'grid': [d.width, d.depth],
-      'floor': d.floor,
-      'walls': d.walls,
-      'ceiling': d.ceiling,
-      // (An arched ceiling: the way it runs, how far it rises and the
-      // height it springs from on its long walls: vault.dart.)
-      if (vaultRise(d) case (final alongX, final rise) when rise > 0)
-        'vault': {
-          'along': alongX ? 'x' : 'z',
-          'rise': rise,
-          'springs': d.height - rise,
-        },
-      'objects': d.objects.length,
-      // (Bigger spaces, version 3: the plan by rows, the floor's outline,
-      // the runs of wall, outdoors, and the levels with their stairs.)
-      'plan': d.planRows,
-      'outline': floorOutline(d),
-      'wallRuns': [for (final r in d.wallRuns) r.toJson()],
-      'outdoor': d.outdoor,
-      if (d.outdoor) ...{'fence': d.fence, 'sky': colourHex(d.sky)},
-      // (The sky's fade to the horizon and its glow: room_sky.dart.)
-      if (d.outdoor && d.skyFade != null) 'skyFade': d.skyFade!.toJson(),
-      'levels': [
-        {'level': 0, 'height': 0},
-        if (d.decks.isNotEmpty) {'level': 1, 'decks': d.decks.length},
-      ],
-      'decks': [for (final k in d.decks) deckInfo(d, k)],
-      // (Outdoor ground, version 4: the patches (the last on top: a
-      // cell's height is its patch's plane, else 0) and the paths.)
-      if (d.areas.isNotEmpty) 'areas': [for (final a in d.areas) a.toJson()],
-      if (d.paths.isNotEmpty) 'paths': [for (final p in d.paths) p.toJson()],
-      // (A terrain, version 5: its grid of heights; the heights and
-      // paint themselves are in the design's `terrain`.)
-      // (The far backdrop round the area: its kind and its node.)
-      if (d.outdoor && d.backdrop != AreaBackdrop.none)
-        'backdrop': {'kind': d.backdrop.name, 'node': 'area_backdrop'},
-      // (What is in the sky: its node (a game keeps it round its camera
-      // and draws it first), its parts, and each time of day's look of
-      // them: the clouds' colours, the stars' strength, where the sun
-      // and the moon stand and their colours.)
-      if (d.outdoor) ...{
-        // (The light it is baked with, as on its root node, and what a
-        // game puts on the things it adds.)
-        'light': ?m.root.extras['light'],
-        'skyThings': {
-          'node': skyNode,
-          'radius': round4(skyRadius(d)),
-          'parts': ['sky_stars', 'sky_sun', 'sky_moon', 'sky_clouds'],
-          'now': SkyLook.of(d).toJson(),
-          'times': {
-            for (final t in DayTime.values) t.name: SkyLook.at(t).toJson(),
-          },
-        },
-      },
-      if (d.terrain case final t?)
-        'terrain': {
-          'grid': [t.nx, t.nz],
-          'spacing': [d.widthM / (t.nx - 1), d.depthM / (t.nz - 1)],
-          'origin': [-d.widthM / 2, -d.depthM / 2],
-          'lowest': t.span.$1,
-          'highest': t.span.$2,
-          'grounds': [d.floor, ...t.grounds],
-          'triangles':
-              'each square split from its back left corner '
-              '(-x, -z) to its front right',
-        },
-      // (A battle set-up: its spots, camera and backdrop by node name.)
-      if (d.battle case final b?)
-        'battle': {
-          'party': [for (var i = 0; i < b.party.length; i++) 'battle_party_$i'],
-          'enemies': [
-            for (var i = 0; i < b.enemies.length; i++) 'battle_enemy_$i',
-          ],
-          // (Where vehicles stand parked, when the set-up has any.)
-          if (b.vehicles.isNotEmpty)
-            'vehicles': [
-              for (var i = 0; i < b.vehicles.length; i++) 'battle_vehicle_$i',
+    'extras': tile != null
+        ? tileExtras()
+        : {
+            'room': d.name,
+            'kind': RoomDesign.kind,
+            'look': look.name,
+            if (m.design.realistic) 'style': m.design.style.name,
+            'units': 'metres',
+            'up': '+Y',
+            'forward': '+Z',
+            'width': d.widthM,
+            'depth': d.depthM,
+            'height': d.height,
+            ...box.toJson(),
+            'cellSize': RoomDesign.cell,
+            'grid': [d.width, d.depth],
+            'floor': d.floor,
+            'walls': d.walls,
+            'ceiling': d.ceiling,
+            // (An arched ceiling: the way it runs, how far it rises and the
+            // height it springs from on its long walls: vault.dart.)
+            if (vaultRise(d) case (final alongX, final rise) when rise > 0)
+              'vault': {
+                'along': alongX ? 'x' : 'z',
+                'rise': rise,
+                'springs': d.height - rise,
+              },
+            'objects': d.objects.length,
+            // (Bigger spaces, version 3: the plan by rows, the floor's outline,
+            // the runs of wall, outdoors, and the levels with their stairs.)
+            'plan': d.planRows,
+            'outline': floorOutline(d),
+            'wallRuns': [for (final r in d.wallRuns) r.toJson()],
+            'outdoor': d.outdoor,
+            if (d.outdoor) ...{'fence': d.fence, 'sky': colourHex(d.sky)},
+            // (The sky's fade to the horizon and its glow: room_sky.dart.)
+            if (d.outdoor && d.skyFade != null) 'skyFade': d.skyFade!.toJson(),
+            'levels': [
+              {'level': 0, 'height': 0},
+              if (d.decks.isNotEmpty) {'level': 1, 'decks': d.decks.length},
             ],
-          'camera': 'battle_camera',
-          if (b.closeCamera != null) 'closeCamera': 'battle_camera_close',
-          if (b.huge != null) 'huge': 'battle_huge',
-          if (b.vehicles.isNotEmpty)
-            'vehicles': [
-              for (var i = 0; i < b.vehicles.length; i++) 'battle_vehicle_$i',
-            ],
-          if (d.outdoor && b.backdrop != BattleBackdrop.none) ...{
-            'backdrop': b.backdrop.name,
-            'backdropNode': 'battle_backdrop',
-          },
-        },
-      // (Marked spots: each kind's node names, in order.)
-      if (d.marks.isNotEmpty)
-        'marks': {
-          for (final k in MarkKind.values)
-            if (d.marks.any((m) => m.kind == k))
-              k.name: [
-                for (final (i, n) in markNames(d.marks).indexed)
-                  if (d.marks[i].kind == k) 'mark_$n',
-              ],
-        },
-      // (Lakes and rivers: node names, kinds and surface heights.)
-      if (waterShapesOf(d).isNotEmpty)
-        'waters': [
-          for (final w in waterShapesOf(d))
-            {
-              'node': 'water_${w.water.id}',
-              'kind': w.water.kind.name,
-              'surface': [for (final l in w.levels) (l * 1000).round() / 1000],
+            'decks': [for (final k in d.decks) deckInfo(d, k)],
+            // (Outdoor ground, version 4: the patches (the last on top: a
+            // cell's height is its patch's plane, else 0) and the paths.)
+            if (d.areas.isNotEmpty)
+              'areas': [for (final a in d.areas) a.toJson()],
+            if (d.paths.isNotEmpty)
+              'paths': [for (final p in d.paths) p.toJson()],
+            // (A terrain, version 5: its grid of heights; the heights and
+            // paint themselves are in the design's `terrain`.)
+            // (The far backdrop round the area: its kind and its node.)
+            if (d.outdoor && d.backdrop != AreaBackdrop.none)
+              'backdrop': {'kind': d.backdrop.name, 'node': 'area_backdrop'},
+            // (What is in the sky: its node (a game keeps it round its camera
+            // and draws it first), its parts, and each time of day's look of
+            // them: the clouds' colours, the stars' strength, where the sun
+            // and the moon stand and their colours.)
+            if (d.outdoor) ...{
+              // (The light it is baked with, as on its root node, and what a
+              // game puts on the things it adds.)
+              'light': ?m.root.extras['light'],
+              'skyThings': {
+                'node': skyNode,
+                'radius': round4(skyRadius(d)),
+                'parts': ['sky_stars', 'sky_sun', 'sky_moon', 'sky_clouds'],
+                'now': SkyLook.of(d).toJson(),
+                'times': {
+                  for (final t in DayTime.values)
+                    t.name: SkyLook.at(t).toJson(),
+                },
+              },
             },
-        ],
-      'triangles': triangles,
-      'vertices': vertices,
-      'textureSize': sizes.values.expand((s) => s).fold(0, math.max),
-      'textureSizes': sizes,
-      'textureFilter': nearest ? 'nearest' : 'linear',
-      'render': renderLookJson(nearest: nearest),
-      'vertexColors': 'COLOR_0 = baked light, sRGB shade decoded to linear',
-      // (At night: the pools of the lights on, baked into COLOR_0 as
-      // strongly as it is night; a game lighting them itself does not
-      // light them twice.)
-      if (pools.isNotEmpty)
-        'lightPools': {
-          'night': round4(night),
-          'lights': [for (final l in pools) 'obj_${l.objectId}'],
-        },
-      // (After rain, step 10j4: how wet it is, its puddles' count, and
-      // each street material's wet twin, all in the file: a game shows
-      // the puddles and swaps the materials when it rains.)
-      if (m.root.extras['weather'] case final Map w) 'weather': w,
-      // (Times of day, step 10j4: every time's sky, fog, light and
-      // lights, and the files beside this one; time_of_day.dart.)
-      'timeOfDay': ?timeOfDayJson(d),
-      // (Race tracks: what a racing game needs of each, tracks.dart.)
-      if (trackLinesOf(d).isNotEmpty)
-        'tracks': [
-          for (final l in trackLinesOf(d))
-            if (l.track.pieces.isNotEmpty)
-              trackGameData(l, skidSet: roomGroundSkidSet(d, l.track.surface)),
-        ],
-      // (Roads: lanes, directions, speed classes and ends, for traffic
-      // and for joining roads on, road_data.dart.)
-      // (Each with the closures and shortcuts on it: road_stunts.dart.)
-      if (d.outdoor && streetNetOf(d).streets.isNotEmpty)
-        'roads': linkRoads(
-          streetGameData(d),
-          closureGameData(d),
-          shortcutGameData(d, m.root),
-        ),
-      // (What gives way when run into: each such object's node, how
-      // it goes and how hard a hit it takes, catalogue.dart's BreakTag;
-      // each fence panel too, its stages and pieces.)
-      if ([...breakables(d), ...wallBreakables(m.root), ...closureBreakables(d)]
-          case final bs when bs.isNotEmpty)
-        'breakables': bs,
-      // (Fences that break: each run's panels in order, their posts and
-      // neighbours, and the loose pieces' hidden nodes, fences.dart.)
-      if (d.outdoor && fenceLayout(d).isNotEmpty)
-        'fenceRuns': {
-          'runs': fenceGameData(d),
-          'pieces': {
-            for (final p in m.root.children)
-              if (p.name == 'fence_pieces')
-                for (final c in p.children) c.name: c.extras,
+            if (d.terrain case final t?)
+              'terrain': {
+                'grid': [t.nx, t.nz],
+                'spacing': [d.widthM / (t.nx - 1), d.depthM / (t.nz - 1)],
+                'origin': [-d.widthM / 2, -d.depthM / 2],
+                'lowest': t.span.$1,
+                'highest': t.span.$2,
+                'grounds': [d.floor, ...t.grounds],
+                'triangles':
+                    'each square split from its back left corner '
+                    '(-x, -z) to its front right',
+              },
+            // (A battle set-up: its spots, camera and backdrop by node name.)
+            if (d.battle case final b?)
+              'battle': {
+                'party': [
+                  for (var i = 0; i < b.party.length; i++) 'battle_party_$i',
+                ],
+                'enemies': [
+                  for (var i = 0; i < b.enemies.length; i++) 'battle_enemy_$i',
+                ],
+                // (Where vehicles stand parked, when the set-up has any.)
+                if (b.vehicles.isNotEmpty)
+                  'vehicles': [
+                    for (var i = 0; i < b.vehicles.length; i++)
+                      'battle_vehicle_$i',
+                  ],
+                'camera': 'battle_camera',
+                if (b.closeCamera != null) 'closeCamera': 'battle_camera_close',
+                if (b.huge != null) 'huge': 'battle_huge',
+                if (b.vehicles.isNotEmpty)
+                  'vehicles': [
+                    for (var i = 0; i < b.vehicles.length; i++)
+                      'battle_vehicle_$i',
+                  ],
+                if (d.outdoor && b.backdrop != BattleBackdrop.none) ...{
+                  'backdrop': b.backdrop.name,
+                  'backdropNode': 'battle_backdrop',
+                },
+              },
+            // (Marked spots: each kind's node names, in order.)
+            if (d.marks.isNotEmpty)
+              'marks': {
+                for (final k in MarkKind.values)
+                  if (d.marks.any((m) => m.kind == k))
+                    k.name: [
+                      for (final (i, n) in markNames(d.marks).indexed)
+                        if (d.marks[i].kind == k) 'mark_$n',
+                    ],
+              },
+            // (Lakes and rivers: node names, kinds and surface heights.)
+            if (waterShapesOf(d).isNotEmpty)
+              'waters': [
+                for (final w in waterShapesOf(d))
+                  {
+                    'node': 'water_${w.water.id}',
+                    'kind': w.water.kind.name,
+                    'surface': [
+                      for (final l in w.levels) (l * 1000).round() / 1000,
+                    ],
+                  },
+              ],
+            'triangles': triangles,
+            'vertices': vertices,
+            'textureSize': sizes.values.expand((s) => s).fold(0, math.max),
+            'textureSizes': sizes,
+            'textureFilter': nearest ? 'nearest' : 'linear',
+            'render': renderLookJson(nearest: nearest),
+            'vertexColors':
+                'COLOR_0 = baked light, sRGB shade decoded to linear',
+            // (At night: the pools of the lights on, baked into COLOR_0 as
+            // strongly as it is night; a game lighting them itself does not
+            // light them twice.)
+            if (pools.isNotEmpty)
+              'lightPools': {
+                'night': round4(night),
+                'lights': [for (final l in pools) 'obj_${l.objectId}'],
+              },
+            // (After rain, step 10j4: how wet it is, its puddles' count, and
+            // each street material's wet twin, all in the file: a game shows
+            // the puddles and swaps the materials when it rains.)
+            if (m.root.extras['weather'] case final Map w) 'weather': w,
+            // (Times of day, step 10j4: every time's sky, fog, light and
+            // lights, and the files beside this one; time_of_day.dart.)
+            'timeOfDay': ?timeOfDayJson(d),
+            // (Race tracks: what a racing game needs of each, tracks.dart.)
+            if (trackLinesOf(d).isNotEmpty)
+              'tracks': [
+                for (final l in trackLinesOf(d))
+                  if (l.track.pieces.isNotEmpty)
+                    trackGameData(
+                      l,
+                      skidSet: roomGroundSkidSet(d, l.track.surface),
+                    ),
+              ],
+            // (Roads: lanes, directions, speed classes and ends, for traffic
+            // and for joining roads on, road_data.dart.)
+            // (Each with the closures and shortcuts on it: road_stunts.dart.)
+            if (d.outdoor && streetNetOf(d).streets.isNotEmpty)
+              'roads': linkRoads(
+                streetGameData(d),
+                closureGameData(d),
+                shortcutGameData(d, m.root),
+              ),
+            // (What gives way when run into: each such object's node, how
+            // it goes and how hard a hit it takes, catalogue.dart's BreakTag;
+            // each fence panel too, its stages and pieces.)
+            if ([
+                  ...breakables(d),
+                  ...wallBreakables(m.root),
+                  ...closureBreakables(d),
+                ]
+                case final bs when bs.isNotEmpty)
+              'breakables': bs,
+            // (Fences that break: each run's panels in order, their posts and
+            // neighbours, and the loose pieces' hidden nodes, fences.dart.)
+            if (d.outdoor && fenceLayout(d).isNotEmpty)
+              'fenceRuns': {
+                'runs': fenceGameData(d),
+                'pieces': {
+                  for (final p in m.root.children)
+                    if (p.name == 'fence_pieces')
+                      for (final c in p.children) c.name: c.extras,
+                },
+              },
+            // (Wires from pole to pole: their node and which poles each
+            // set joins, wire_build.dart.)
+            if (d.outdoor && d.wires)
+              if (poleWireLinks(d) case final ws when ws.isNotEmpty)
+                'poleWires': {
+                  'node': 'pole_wires',
+                  'links': [
+                    for (final ((a, b), _) in ws) ['obj_$a', 'obj_$b'],
+                  ],
+                },
+            // (What lines the roads: each run's spans, their lines and how
+            // deep and high they stand, linings.dart.)
+            if (d.outdoor)
+              if (liningGameData(d) case final ls when ls.isNotEmpty)
+                'linings': ls,
+            // (Ramps: where each leaves the ground and its lip, how high and
+            // steep, and where a car leaving it lands at a range of speeds,
+            // marked where that is on a building or off the area.)
+            if (rampGameData(d) case final rs when rs.isNotEmpty) 'ramps': rs,
+            // (Closed roads: what stands across each street and where, and the
+            // hidden loose chunks they throw, closures.dart.)
+            if (closureGameData(d) case final cs when cs.isNotEmpty)
+              'closures': {
+                'closures': cs,
+                'pieces': {
+                  for (final p in m.root.children)
+                    if (p.name == 'closure_pieces')
+                      for (final c in p.children) c.name: c.extras,
+                },
+              },
+            // (Shortcuts off the roads: their line, where they leave and
+            // rejoin the roads, and what stands in their way.)
+            if (shortcutGameData(d, m.root) case final ss when ss.isNotEmpty)
+              'shortcuts': ss,
+            // (Skid marks: the set on each ground, the pictures beside the
+            // file: skid_grounds.dart.)
+            'skidMarks': roomSkidMarks(d, names),
+            // (The lighting look it was shown in: EXPORTS.md, Lighting.)
+            if (d.lighting != null) 'lighting': d.lighting,
+            'design': d.toJson(),
           },
-        },
-      // (Wires from pole to pole: their node and which poles each
-      // set joins, wire_build.dart.)
-      if (d.outdoor && d.wires)
-        if (poleWireLinks(d) case final ws when ws.isNotEmpty)
-          'poleWires': {
-            'node': 'pole_wires',
-            'links': [
-              for (final ((a, b), _) in ws) ['obj_$a', 'obj_$b'],
-            ],
-          },
-      // (What lines the roads: each run's spans, their lines and how
-      // deep and high they stand, linings.dart.)
-      if (d.outdoor)
-        if (liningGameData(d) case final ls when ls.isNotEmpty) 'linings': ls,
-      // (Ramps: where each leaves the ground and its lip, how high and
-      // steep, and where a car leaving it lands at a range of speeds,
-      // marked where that is on a building or off the area.)
-      if (rampGameData(d) case final rs when rs.isNotEmpty) 'ramps': rs,
-      // (Closed roads: what stands across each street and where, and the
-      // hidden loose chunks they throw, closures.dart.)
-      if (closureGameData(d) case final cs when cs.isNotEmpty)
-        'closures': {
-          'closures': cs,
-          'pieces': {
-            for (final p in m.root.children)
-              if (p.name == 'closure_pieces')
-                for (final c in p.children) c.name: c.extras,
-          },
-        },
-      // (Shortcuts off the roads: their line, where they leave and
-      // rejoin the roads, and what stands in their way.)
-      if (shortcutGameData(d, m.root) case final ss when ss.isNotEmpty)
-        'shortcuts': ss,
-      // (Skid marks: the set on each ground, the pictures beside the
-      // file: skid_grounds.dart.)
-      'skidMarks': roomSkidMarks(d, names),
-      // (The lighting look it was shown in: EXPORTS.md, Lighting.)
-      if (d.lighting != null) 'lighting': d.lighting,
-      'design': d.toJson(),
-    },
     'extensionsUsed': [
       'KHR_materials_unlit',
       if (anyHidden) 'KHR_node_visibility',

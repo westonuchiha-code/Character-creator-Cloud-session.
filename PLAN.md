@@ -983,6 +983,25 @@ What exists: ride heights in the Car Creator, Slammed -45 mm, Lowered -20, Stock
 286. **NEW CLOTHES START (the owner, 2026-12-29 ~12:40 UTC):** asked whether Chloe should give the realistic tops, jackets and skirts the jeans' finer painting; the owner chose "New clothes instead". No repainting. Chloe makes new pieces from the owner's photos, in our own cloth, branch nonanime-clothes; the first three are shown before more are made (list J12).
 287. **ENEMIES, CLOTHES, PICKUPS SHOWN (the owner, 2026-12-29):** Marco's six enemies: "Keep all, that's enough" (finish them, no more made). Chloe's suit jacket, jersey and dungarees: "Good, make more" (goes on through the owner's photos in batches). Gunner's ten pickups: "They look great for the anime style but I would like some that are more suited to the realistic characters, and I don't want just recolors of the stuff you're currently working on to make them look more dull I would like them to actually look like more real world stuff so that it fits with our characters". The ten stay; Gunner makes a second set of new models, about four shown first.
 288. **PUSH YES ENDED:** the 12 hours of entry 275 ran out at 15:25 UTC on 2026-12-29. Asked again; the owner: "Yes, same rhythm" (finished and tested work, one normal push at a time, 15 to 30 minutes apart, stop at any GitHub warning). **This yes ends 05:00 UTC on 2026-12-30.**
+289. **DALE BUILDS THE RACING WORLD, THE CREATOR LEARNS TO MAKE IT (the owner, 2026-12-29):** in Dale's chat the owner picked "Start the world", then, asked about building one map in the game: "This is why we're working with the main session so if there's anything that the creator doesn't do that you need it to do I would like you to message Duke, or get a message to him so you guys can figure out how to improve the Creator in such a way that you are able to use it to create the things that you want to create." and "That way we are both building the game and improving the Creator at once". Dale writes the list in Dale's chat; Duke reads it there. **FABLE, only for what Dale needs:** "if Dale needs anything you're allowed to use Fable to help it out for the next 5 hours or so": ends about 22:10 UTC on 2026-12-29 (Dale's own: about 22:05 UTC).
+290. **THE OWNER IS IN AND OUT TODAY (2026-12-29, ~17:20 UTC):** "let me know if you need me for anything I will check in here throughout the day but will unfortunately probably not be as present as I was yesterday but I will be available so just keep a log of changes that need my approval or any questions or anything like that you would need me for and then just I'll be back when I'm back just try to stay busy". Dale's chat is read every 3 minutes ("just check in on it every 3 minutes or so"). Fable for other things than Dale's: "you can use Fable for other stuff too just let me know when you're planning on using it". Usage: "if you burn through two or three days worth of usage today I'm not going to be mad about it".
+   **Dale's missing pieces for the first map (2026-12-29, 17:41 UTC), who has what:** 1 open sea to the
+   horizon = Lucy (branch open-sea); 3 size limits = built on branch world-size; 17 lighter roads = Doug, after
+   the heavy meshes; 4 banked curves, 5 slip roads on a curve, 6 retaining walls, 8 hump bridges, 9 viaduct,
+   16 underpass = next, when world-size is out of the street code; 2 curved tunnel, 7 storm channel, 10 lighthouse,
+   11 petrol station, 12 sea cliffs, 13 mirrors and posts, 15 mast = wait for the owner's yes to Dale's map
+   drawing. (14 traffic lights exist.) Engine power stays with the game (Dale: the owner decided).
+
+   **THE FIRST MAP WAS TURNED DOWN (the owner, 2026-12-29, ~18:00 UTC, in Dale's chat, verbatim):** "So I don't like
+   it. I think this is too simplistic and it's too much of a town. I know the point is that it's a town but we're
+   trying to build a town for cars not for people. Need for Speed Carbon is one of the main inspirations for the
+   racing game I want to build. And the main reason is cuz it's got this big open world map but the big open world
+   map is basically just like a bunch of overlapping race tracks that are thoughtfully put together." So the map is
+   drawn again, bigger; the town-only pieces (storm channel, petrol station...) wait for the new one. (Idea of how
+   the map works only: nothing copied from that game.)
+
+   **WAITING ON THE OWNER (newest last; take a line out when it is answered):**
+   - Sonny's 62 chord and curve sounds, and the 62 grain sounds before them: do both sets sound good? (Both reels and the question are in Sonny's chat.)
 
 ## Moves from the owner's GIFs (Eddie, branch everyday-moves, owner 2026-12-28; in this order)
 The owner sends GIFs as inspiration (never in git) and wants "Gifs of each walk cycle as you finish please". Regular adults only; every move goes in the export.

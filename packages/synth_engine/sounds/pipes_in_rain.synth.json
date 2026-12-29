@@ -1,0 +1,44 @@
+{
+  "format": "synth-sound/1",
+  "name": "Pipes in the rain",
+  "about": "Pan pipes in separate drops",
+  "kind": "Winds",
+  "recording": {
+    "name": "Row of reeds",
+    "voice": {"volume": 6.5, "notes": 4},
+    "osc1": {"wave": "triangle", "level": 0.55},
+    "mix": {"noise": 0.14, "colour": 0.6},
+    "filter": {"cutoff": 2600, "keys": 0.8},
+    "amp": {"attack": 0.02, "decay": 0.25, "sustain": 0.7, "release": 0.18},
+    "menv": {"attack": 0.001, "decay": 0.07, "noise": 0.7},
+    "lfo1": {"rate": 5, "level": 0.12, "fade": 0.3},
+    "room": {"mix": 0.28, "time": 2.4},
+    "links": [
+      {"from": "finger", "to": "filter.cutoff", "by": 0.18}
+    ],
+    "play": [
+      {"note": "A4", "at": 0, "for": 4, "velocity": 0.85}
+    ]
+  },
+  "voice": {"volume": 0.0},
+  "osc1": {"level": 0},
+  "rec": {"root": 69},
+  "grain": {"level": 0.8, "place": 0.05, "size": 0.07, "many": 2.5, "spray": 0.04, "loose": 1, "wide": 0.9},
+  "filter": {"type": "smooth_low", "keys": 0, "envelope": 0, "cutoff": 15000},
+  "amp": {"attack": 0.06, "sustain": 1, "release": 0.25},
+  "echo": {"mix": 0.25, "time": 0.3, "feedback": 0.4},
+  "room": {"mix": 0.3, "time": 2.5},
+  "links": [
+    {"from": "wheel", "to": "grain.travel", "by": 0.25},
+    {"from": "padx", "to": "grain.place", "by": 0.3},
+    {"from": "pady", "to": "filter.cutoff", "by": -0.35}
+  ],
+  "play": [
+    {"note": "E4", "at": 0, "for": 0.5, "velocity": 0.7},
+    {"note": "G4", "at": 0.55, "for": 0.3, "velocity": 0.7},
+    {"note": "A4", "at": 0.9, "for": 0.8, "velocity": 0.9},
+    {"note": "C5", "at": 1.75, "for": 0.3, "velocity": 0.7},
+    {"note": "B4", "at": 2.1, "for": 0.6, "velocity": 0.8},
+    {"note": "E5", "at": 2.75, "for": 1.6, "velocity": 0.95}
+  ]
+}

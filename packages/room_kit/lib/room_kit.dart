@@ -56,6 +56,8 @@ export 'src/vault.dart' show vaultRise;
 export 'src/finishes.dart';
 export 'src/garage_objects.dart';
 export 'src/glb_export.dart';
+export 'src/world_cut.dart';
+export 'src/world_export.dart';
 export 'src/road_stunts.dart';
 export 'src/ground_edges.dart';
 export 'src/ground_variety.dart';
