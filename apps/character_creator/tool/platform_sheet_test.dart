@@ -134,6 +134,33 @@ void main() {
         ),
       ));
     }
+    final round = <Shot>[];
+    for (final (i, made) in PlatformMade.values.indexed) {
+      for (final (name, k, size, eye) in [
+        ('round', PlatformKind.glide, 4, Vector3(2.4, 3.2, 3.6)),
+        ('8 m', PlatformKind.glide, 16, Vector3(6, 7, 9)),
+        ('a round crusher', PlatformKind.crush, 4, Vector3(2.6, 0.2, 3.8)),
+        ('hung', PlatformKind.swing, 5, Vector3(3.4, 4, 5)),
+      ]) {
+        final p = RoomPlatform.of(
+          made,
+          k,
+        ).copyWith(round: true, width: size, top: 1.6).tidied();
+        round.add((
+          '${made.label}, $name',
+          await _shoot(
+            objectNode(
+              platformObjectType(p.typeId)!,
+              state: {'on': true, ...lookFlags(i)},
+              value: 'on',
+            ),
+            eye,
+            Vector3(0, 1.2, 0),
+          ),
+        ));
+      }
+    }
+    await _sheet('platforms_round', round, 4);
     await _sheet('platforms_made', shots, 5);
   }, timeout: Timeout.none);
 
@@ -175,6 +202,7 @@ void main() {
       (PlatformKind.swing, 0.7),
       (PlatformKind.blink, 0.5),
       (PlatformKind.path, 0.5),
+      (PlatformKind.turn, 1.9),
       (PlatformKind.crush, 1.75),
       (PlatformKind.drop, 0.35),
     ]) {
@@ -198,6 +226,7 @@ void main() {
       final up = kind == PlatformKind.spring ? 1.6 : 0.0;
       final stand = Node(
         name: 'person',
+        rotation: Quaternion.axisAngle(Vector3(0, 1, 0), now.turn),
         position: rides
             ? Vector3(x + ox, y + o.platform!.top + oy + up, z + oz)
             : Vector3(x + 1.7, 0, z + 0.6),

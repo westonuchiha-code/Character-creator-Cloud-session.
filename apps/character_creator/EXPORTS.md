@@ -8335,7 +8335,8 @@ state.
 
 ### Moving platforms
 
-A platform of any size, 1 to 8 m a side, that moves in one of eleven ways
+A platform of any size, 1 to 8 m a side, square or round, that moves in one
+of twelve ways
 (the Room Creator's Platforms page; room_kit's `platforms.dart`,
 `platform_motion.dart`, `platform_fit.dart`; checked by
 `packages/room_kit/test/platforms_test.dart`, which reads each kind back from
@@ -8357,7 +8358,7 @@ what a game needs is `extras.motion`:
 | `starts` | What sets it off: `clock` (by itself), `rider` (someone standing on it), `switch` (its state set to `on`) |
 | `on` | Whether it works as the room starts (also `extras.state`: `on` or `off`) |
 | `triggers` | The things linked to it: `[{node, action}]`, `action` as in `extras.logic.links` (`toggle`, `on`, `off`) |
-| `solid` | Its box, `min` and `max` from its node: what is stood on and bumped into |
+| `solid` | Its box, `min` and `max` from its node: what is stood on and bumped into. It turns with the node (`turn`). `round: true`: the upright cylinder inside that box |
 | `carries` | `true`: whoever stands on it goes with it |
 | `warning` | What it shows before it goes: `look` (`flicker` or `shake`), `seconds`, and `by`, metres a shake goes each way |
 | `headroom` | The least room over its top along its way, metres (none: open sky, or 10 m and more). Someone taller will not fit |
@@ -8369,7 +8370,8 @@ the node, a child of `obj_<id>`, they turn with it.
 
 The numbers in `extras.motion` are the way it really goes: where a wall, the
 ceiling, the floor, a deck, a building, a fence or another thing is in its
-way, it stops short, and the file has the shorter one. (What was asked for is
+way, it stops short, and the file has the shorter one. (One that turns goes all the
+way round or, with something in its sweep, not at all: `spin` 0.) (What was asked for is
 kept in `extras.design`.) Only one with `throughWalls` goes through. Other
 platforms are not looked at: two whose ways cross are kept apart by their
 times.
@@ -8382,7 +8384,9 @@ In a Dart game, use `platform_motion.dart` as it is (it needs nothing else):
     state.on = ...;                      // its state, set by its links
     final now = platformAt(motion, state, dt, ridden);
     node.position = rest + now.offset;   // and now.shake on x and z
-    if (ridden) rider.position += now.moved;  // turned as obj_<id> is
+    node.turnY = now.turn;               // 0 but for `turn`
+    // A rider, in obj_<id>'s space, measured from rest; it faces round too:
+    if (ridden) { at = now.carry(at); rider.turnY += now.turned; }
 
 **The same sums for any engine.** `t` counts the seconds it has worked (it
 stops while the state is `off`, and the platform with it). For the kinds with
@@ -8401,14 +8405,20 @@ x f)`. `ridden`: someone stands on it as the step begins.
 | `blink` | `hold`, `back` | Stays. There and solid while `at < hold`, else hidden and not solid. In the last `warning.seconds` it flickers: hidden while `floor(at x 14)` is odd, but still solid |
 | `path` | `path`, `speed` | From `[0, 0, 0]` through each of `path` in turn and back, `at x speed` metres along those lines |
 | `crush` | `hold`, `depth`, `fall`, `pause`, `speed` | Waits up `hold`; falls `fall x s x s / 2` to `depth`; sits `pause`; winds up at `speed`: `[0, -down, 0]`. It shakes for the last `warning.seconds` of the wait. While it falls it comes down on what is under it |
+| `turn` | `about`, `spin`, `stops`, `pause` | `a` is how far the node is turned about +Y (radians, to the left seen from above). `stops` 0: `a = spin x at`. Else `one = 2 pi / stops / abs(spin) + pause`, `i = floor(at / one)`, `f = (at - i x one - pause) / (one - pause)` held between 0 and 1: `a = sign(spin) x 2 pi / stops x (i + ease(f))`. The axis stands at `about`, so with `[x, 0, z] = about` the offset is `[x - (x cos a + z sin a), 0, z - (z cos a - x sin a)]`: `[0, 0, 0]` when it turns on its middle |
 | `drop` | `rise`, `time`, `wind` | `on`: `along` grows by `dt / time` to 1, `[0, rise x (1 - along x along), 0]`, solid once down. `off`: `along` shrinks by `dt / wind`, `[0, rise x (1 - along), 0]`. It starts up, `off` |
 
 A shake is `by x sin(67 t)` on x and `by x cos(51 t)` on z, on the picture
 only: the solid box stays still. (`crumble`'s `by` grows from 0.4 of it to
 all of it.)
 
-**In step order**: move the platforms first, move each rider by how far its
-platform moved, then move the characters. Take `ridden` from the step before.
+**A rider on one that turns** goes round with it: take where they stand from
+the node's old place, turn that by how far the platform turned this step, and
+add the node's new place. (For every other kind that is the same as adding how
+far it moved.) Turn the way they face as much.
+
+**In step order**: move the platforms first, move each rider with its
+platform, then move the characters. Take `ridden` from the step before.
 A rider on one that falls or goes (`crumble`, `blink`) is not carried once it
 is not solid.
 

@@ -173,22 +173,71 @@ final _fits = Expando<Map<PlacedObject, (PlatformMotion, double?, double)>>(
   final (x, y, z, a) = objectPlacement(d, o);
   final c = math.cos(a), s = math.sin(a);
   final (w, thick, dd) = p.size;
-  final turned = o.turn.isOdd;
   // (A centimetre in: what it only touches is not in its way.)
   const give = 0.01;
-  final hw = (turned ? dd : w) / 2 - give, hd = (turned ? w : dd) / 2 - give;
-  _Box box(PlatformPoint at) {
+  // What is looked at of it, in its own space (its middle, half across,
+  // half along): all of it; of a round one and one that turns, patches
+  // all along its edge (nothing gets under it but over its edge).
+  final turns = m.kind == PlatformKind.turn;
+  final patches = <(double, double, double, double)>[];
+  if (p.round) {
+    final r = w / 2 - 0.1, n = (2 * math.pi * r / 0.14).ceil();
+    for (var i = 0; i < n; i++) {
+      final a = 2 * math.pi * i / n;
+      patches.add((r * math.sin(a), r * math.cos(a), 0.06, 0.06));
+    }
+  } else if (turns) {
+    const e = 0.1;
+    void edge(double long, void Function(double at, double half) add) {
+      final n = (long / (2 * e)).ceil(), one = long / n;
+      for (var i = 0; i < n; i++) {
+        add((i + 0.5) * one - long / 2, one / 2);
+      }
+    }
+
+    edge(w, (at, half) {
+      patches
+        ..add((at, dd / 2 - e, half, e))
+        ..add((at, e - dd / 2, half, e));
+    });
+    edge(dd, (at, half) {
+      patches
+        ..add((w / 2 - e, at, e, half))
+        ..add((e - w / 2, at, e, half));
+    });
+  } else {
+    patches.add((0, 0, w / 2, dd / 2));
+  }
+  List<_Box> boxes((PlatformPoint, double) pose) {
+    final (at, by) = pose;
     final px = x + at.$1 * c + at.$3 * s, pz = z - at.$1 * s + at.$3 * c;
     final t = y + p.top + at.$2;
-    return (px - hw, t - thick + give, pz - hd, px + hw, t - give, pz + hd);
+    final cc = math.cos(a + by), ss = math.sin(a + by);
+    return [
+      for (final (qx, qz, qw, qd) in patches)
+        () {
+          final mx = px + qx * cc + qz * ss, mz = pz - qx * ss + qz * cc;
+          // (A round one's patches are as wide whichever way it faces.)
+          final hw = (p.round ? qw : qw * cc.abs() + qd * ss.abs()) - give;
+          final hd = (p.round ? qd : qw * ss.abs() + qd * cc.abs()) - give;
+          return (
+            mx - hw,
+            t - thick + give,
+            mz - hd,
+            mx + hw,
+            t - give,
+            mz + hd,
+          );
+        }(),
+    ];
   }
 
-  final rest = box(const (0, 0, 0));
+  final rest = boxes((const (0, 0, 0), 0));
   final things = p.throughWalls
       ? const <_Box>[]
       : [
           for (final b in _things(d, o, _reachOf(m)))
-            if (!_meet(b, rest)) b,
+            if (!rest.any((r) => _meet(b, r))) b,
         ];
 
   List<(double, double)> corners(_Box b) => [
@@ -201,9 +250,11 @@ final _fits = Expando<Map<PlacedObject, (PlatformMotion, double?, double)>>(
   // (No deeper in the ground than where it rests: a slope, a bump. And
   // where it rests against rough rock, the rock is not looked at.)
   var dug = -give + 0.001, rock = true;
-  for (final (px, pz) in corners(rest)) {
-    if (o.level == 0) dug = math.max(dug, groundHeight(d, px, pz) - rest.$2);
-    if (!roomClearanceOk(d, px, pz, 0.02, y: rest.$2)) rock = false;
+  for (final b in rest) {
+    for (final (px, pz) in corners(b)) {
+      if (o.level == 0) dug = math.max(dug, groundHeight(d, px, pz) - b.$2);
+      if (!roomClearanceOk(d, px, pz, 0.02, y: b.$2)) rock = false;
+    }
   }
 
   bool clear(_Box b) {
@@ -223,8 +274,8 @@ final _fits = Expando<Map<PlacedObject, (PlatformMotion, double?, double)>>(
 
   bool wayClear(PlatformMotion m) {
     // (Its far end first: that is where most run into something.)
-    for (final at in _steps(m).toList().reversed) {
-      if (!clear(box(at))) return false;
+    for (final at in _poses(m, p).toList().reversed) {
+      if (!boxes(at).every(clear)) return false;
     }
     return true;
   }
@@ -237,12 +288,13 @@ final _fits = Expando<Map<PlacedObject, (PlatformMotion, double?, double)>>(
       kept = i / 50;
       out = i == 50 ? m : m.scaled(kept);
       if (i == 0 || wayClear(out)) break;
+      // (One that turns goes all the way round or not at all.)
+      if (turns) i = 1;
     }
   }
   // (Room over it.)
   double? over;
-  for (final at in _steps(out)) {
-    final b = box(at);
+  for (final b in _poses(out, p).expand(boxes)) {
     var h = double.infinity;
     for (final (px, pz) in corners(b)) {
       h = math.min(h, _ceilingAt(d, px, pz) ?? h);
@@ -257,6 +309,30 @@ final _fits = Expando<Map<PlacedObject, (PlatformMotion, double?, double)>>(
     if (room < 10 && (over == null || room < over)) over = room;
   }
   return (out, over == null ? null : round4(math.max(0, over)), kept);
+}
+
+/// The poses [m] takes [p] through, each about a tenth of a metre from
+/// the one before: where it is, and how far it is turned.
+Iterable<(PlatformPoint, double)> _poses(
+  PlatformMotion m,
+  RoomPlatform p,
+) sync* {
+  if (m.kind != PlatformKind.turn) {
+    yield* _steps(m).map((at) => (at, 0.0));
+    return;
+  }
+  final (w, _, dd) = p.size;
+  final (ax, _, az) = m.about;
+  final far =
+      math.sqrt(ax * ax + az * az) +
+      (p.round ? w / 2 : math.sqrt(w * w + dd * dd) / 2);
+  // (Round about its own middle it is always where it was.)
+  final still = m.spin == 0 || (p.round && ax == 0 && az == 0);
+  final n = still ? 1 : (2 * math.pi * far / 0.1).ceil();
+  for (var i = 0; i < n; i++) {
+    final a = 2 * math.pi * i / n;
+    yield (m.spin == 0 ? const (0, 0, 0) : m.turnedBy(a), a);
+  }
 }
 
 /// Points along [m]'s way at most a tenth of a metre apart, its ends
@@ -419,6 +495,7 @@ Map<String, Object?>? platformExtras(
     ],
     if (m.closed) 'closed': true,
     'solid': {
+      if (p.round) 'round': true,
       'min': [r(-w / 2), r(-t), r(-dd / 2)],
       'max': [r(w / 2), 0, r(dd / 2)],
     },

@@ -1518,6 +1518,11 @@ void _platform(_W b, PlatformBuild s) {
   final deck = s.made.thick;
   final under = s.thick - deck;
   final foot = top - deck;
+  if (s.round) {
+    _platformRound(b, s, foot, under);
+    if (s.hung) _platformChains(b, s);
+    return;
+  }
   switch (s.made) {
     case PlatformMade.stone:
       // (Flagstones in a painted kerb.)
@@ -1807,4 +1812,269 @@ void _platformChains(_W b, PlatformBuild s) {
 int _shade(int c, double k) {
   int at(int s) => (((c >> s) & 0xFF) * k).round().clamp(0, 255) << s;
   return 0xFF000000 | at(16) | at(8) | at(0);
+}
+
+/// A slab [h] thick, its top at [top], with the corners [outline] (x, z;
+/// none turning inward).
+void _prism(
+  _W b,
+  List<(double, double)> outline,
+  double top,
+  double h,
+  int c, {
+  String? tex,
+  bool lit = false,
+}) {
+  var area = 0.0;
+  for (var i = 0; i < outline.length; i++) {
+    final (x0, z0) = outline[i];
+    final (x1, z1) = outline[(i + 1) % outline.length];
+    area += z0 * x1 - x0 * z1;
+  }
+  final o = area < 0 ? outline.reversed.toList() : outline;
+  final m = MeshBuilder();
+  for (final up in const [1.0, -1.0]) {
+    final y = up > 0 ? top : top - h;
+    final at = [for (final (x, z) in o) m.vertex(x, y, z, 0, up, 0, x, z)];
+    for (var i = 1; i + 1 < at.length; i++) {
+      up > 0
+          ? m.triangle(at[0], at[i], at[i + 1])
+          : m.triangle(at[0], at[i + 1], at[i]);
+    }
+  }
+  for (var i = 0; i < o.length; i++) {
+    final (x0, z0) = o[i];
+    final (x1, z1) = o[(i + 1) % o.length];
+    if ((x1 - x0).abs() + (z1 - z0).abs() < 1e-4) continue;
+    m.grid([x0, top - h, z0], [x1 - x0, 0, z1 - z0], [0, h, 0], 1, 1);
+  }
+  b._add('platform', m.build(), c, Matrix4.identity(), tex: tex, lit: lit);
+}
+
+/// A ring from [r0] to [r1] round the middle ([r0] 0: a whole disc), in
+/// [n] pieces, each its own colour ([c]).
+void _ring(
+  _W b,
+  double r0,
+  double r1,
+  int n,
+  double top,
+  double h,
+  int Function(int i) c, {
+  String? tex,
+  bool lit = false,
+}) {
+  (double, double) at(double r, int i) {
+    final a = 2 * math.pi * i / n;
+    return (r * math.sin(a), r * math.cos(a));
+  }
+
+  for (var i = 0; i < n; i++) {
+    _prism(
+      b,
+      [
+        if (r0 > 0) ...[at(r0, i + 1), at(r0, i)] else (0, 0),
+        at(r1, i),
+        at(r1, i + 1),
+      ],
+      top,
+      h,
+      c(i),
+      tex: tex,
+      lit: lit,
+    );
+  }
+}
+
+/// A round platform's deck and the block under it: the same four
+/// constructions as [_platform]'s.
+void _platformRound(_W b, PlatformBuild s, double foot, double under) {
+  final r = s.width / 2, top = s.top, deck = s.made.thick;
+  // (Its rim's pieces, about half a metre each.)
+  final n = (r * math.pi).round().clamp(4, 8) * 4;
+  double half(double at) => math.sqrt(math.max(0, r * r - at * at));
+  // (Stones in rings round a middle one.)
+  void stones(double out, List<int> tones) {
+    final mid = math.min(out * 0.4, 0.5);
+    final rings = math.max(1, ((out - mid) / 0.8).round());
+    final each = (out - mid) / rings;
+    _ring(b, 0, mid, n, top - 0.004, deck, (_) => tones[0], tex: b.p.stoneTex);
+    for (var k = 0; k < rings; k++) {
+      _ring(
+        b,
+        mid + k * each,
+        mid + (k + 1) * each,
+        n,
+        top - 0.004,
+        deck,
+        (i) => tones[(i ~/ (n ~/ 8) + k) % tones.length],
+        tex: b.p.stoneTex,
+      );
+    }
+  }
+
+  switch (s.made) {
+    case PlatformMade.stone:
+      stones(r - 0.11, [b.p.stoneLt, b.p.stone, b.p.stoneDk, b.p.stone]);
+      _ring(b, r - 0.12, r, n, top, deck, (_) => b.p.trim, tex: b.p.trimTex);
+    case PlatformMade.boards:
+      const plank = 0.06, bearer = 0.12;
+      final (zs, each) = _cut(2 * r, 0.25);
+      final tones = [b.p.wood, _shade(b.p.wood, 0.88), _shade(b.p.wood, 1.1)];
+      for (final (j, z) in zs.indexed) {
+        final z0 = z - each / 2 + 0.0075, z1 = z + each / 2 - 0.0075;
+        final h0 = half(z0), h1 = half(z1);
+        final inner = math.min(h0, h1), c = tones[j * 2 % 3];
+        final (xs, long) = _cut(2 * inner, 1.2);
+        for (final (i, x) in xs.indexed) {
+          b.wood(
+            long,
+            plank,
+            z1 - z0,
+            x,
+            top - plank / 2,
+            z,
+            g: 'platform',
+            c: tones[(j * 2 + i) % 3],
+          );
+        }
+        // (Its ends cut round.)
+        for (final e in const [-1.0, 1.0]) {
+          _prism(
+            b,
+            [
+              (e * inner, z0),
+              (e * inner, z1),
+              h1 > h0 ? (e * h1, z1) : (e * h0, z0),
+            ],
+            top,
+            plank,
+            c,
+            tex: b.p.woodTex,
+          );
+        }
+      }
+      // (An iron hoop round the bearers.)
+      _ring(
+        b,
+        r - 0.07,
+        r - 0.01,
+        n,
+        top - plank,
+        0.05,
+        (_) => b.p.metal,
+        tex: b.p.metalTex,
+      );
+      final count = math.max(2, (2 * r / 1.5).round());
+      for (var i = 0; i < count; i++) {
+        final x = (i / (count - 1) - 0.5) * r * 1.3;
+        final (bz, bl) = _cut(2 * half(x.abs() + 0.07) - 0.16, 1.5);
+        for (final z in bz) {
+          b.wood(
+            0.14,
+            bearer,
+            bl,
+            x,
+            top - plank - bearer / 2,
+            z,
+            g: 'platform',
+            c: _shade(b.p.wood, 0.7),
+          );
+        }
+      }
+    case PlatformMade.grid:
+      const rim = 0.1;
+      // (Its rim painted and bare by quarters.)
+      bool painted(int i) => (i ~/ (n ~/ 4)).isEven;
+      _ring(
+        b,
+        r - rim,
+        r,
+        n,
+        top,
+        deck,
+        (i) => painted(i) ? b.p.trim : b.p.metal,
+        tex: b.p.metalTex,
+      );
+      double inside(double at) =>
+          math.sqrt(math.max(0, (r - 0.06) * (r - 0.06) - at * at));
+      final (bars, _) = _cut(2 * (r - rim), 0.17);
+      for (final z in bars) {
+        final (xs, long) = _cut(2 * inside(z.abs() + 0.04), 1.5);
+        for (final x in xs) {
+          b.metal(long, 0.04, 0.08, x, top - 0.022, z, g: 'platform');
+        }
+      }
+      final (ribs, _) = _cut(2 * (r - rim), 0.5);
+      for (final x in ribs) {
+        final (zs, deep) = _cut(2 * inside(x.abs() + 0.025), 1);
+        for (final z in zs) {
+          b.metal(
+            0.05,
+            0.05,
+            deep,
+            x,
+            top - 0.068,
+            z,
+            g: 'platform',
+            c: b.p.metalDk,
+          );
+        }
+      }
+    case PlatformMade.magic:
+      stones(r - 0.07, [b.p.stoneLt]);
+      _ring(b, r - 0.08, r, n, top, deck, (_) => b.p.metal, tex: b.p.metalTex);
+      _ring(
+        b,
+        r - 0.27,
+        r - 0.22,
+        n,
+        top + 0.006,
+        0.012,
+        (_) => b.p.glow,
+        lit: true,
+      );
+      if (under < 0.02) {
+        final (cs, _) = _cut(2 * r - 0.3, 0.8);
+        for (final (i, x) in cs.indexed) {
+          for (final (j, z) in cs.indexed) {
+            if (x * x + z * z > (r - 0.15) * (r - 0.15)) continue;
+            b.taper(
+              0.11,
+              0,
+              -math.min(0.16 + 0.07 * ((i * 2 + j) % 3), foot - 0.01),
+              b.p.gem,
+              x,
+              foot,
+              z,
+              g: 'platform',
+              foot: false,
+              lit: true,
+            );
+          }
+        }
+      }
+  }
+  if (under < 0.02) return;
+  // (The block under it: courses, and a band round its foot.)
+  final (c, tex) = switch (s.made) {
+    PlatformMade.boards => (b.p.wood, b.p.woodTex),
+    PlatformMade.grid => (b.p.metal, b.p.metalTex),
+    _ => (b.p.stone, b.p.stoneTex),
+  };
+  final band = math.min(0.14, under / 3), body = under - band;
+  final courses = math.max(1, (body / 0.6).round());
+  for (var k = 0; k < courses; k++) {
+    _ring(
+      b,
+      0,
+      r - 0.06,
+      n,
+      foot - body * k / courses,
+      body / courses,
+      (i) => (i ~/ 2 + k).isEven ? c : _shade(c, 0.82),
+      tex: tex,
+    );
+  }
+  _ring(b, 0, r, n, foot - body, band, (_) => b.p.trim, tex: b.p.trimTex);
 }

@@ -198,6 +198,55 @@ void main() {
     expect(all.last.offset.$2, 2.5);
   });
 
+  test('turn goes round its axis, stops where told, and never jumps', () {
+    for (final (stops, spin, about) in const [
+      (0, 0.7854, (0.0, 0.0, 0.0)),
+      (4, -1.2, (0.0, 0.0, 0.0)),
+      (3, 1.2, (1.5, 0.0, -0.5)),
+    ]) {
+      final m = PlatformMotion.of(PlatformKind.turn)
+          .copyWith(stops: stops, spin: spin, about: about)
+          .tidied();
+      final all = run(m, m.loop * 2);
+      var sum = all.first.turn;
+      final waits = <double>{};
+      for (final n in all.skip(1)) {
+        sum += n.turned;
+        expect(math.cos(sum), closeTo(math.cos(n.turn), 1e-6));
+        expect(math.sin(sum), closeTo(math.sin(n.turn), 1e-6));
+        expect(n.turned.abs() / dt, lessThan(spin.abs() * 1.51));
+        // (Its axis stays where it is.)
+        expect(len(less(n.offset, about)), closeTo(len(about), 1e-6));
+        if (n.turned == 0) waits.add((n.turn * 1000).round() / 1000);
+      }
+      expect(sum.abs(), closeTo(4 * math.pi, 0.1), reason: '$stops stops');
+      expect(sum.sign, spin.sign);
+      expect(waits.length, greaterThanOrEqualTo(stops), reason: '$waits');
+    }
+  });
+
+  test('whoever stands on it anywhere stays on the same spot of it', () {
+    for (final k in PlatformKind.values) {
+      final m = PlatformMotion.of(k).copyWith(about: (0.5, 0, 0.25));
+      final all = run(m, 20, ridden: (t) => t % 7 < 3, on: (t) => t % 9 < 6);
+      const spot = (0.7, 0.0, -1.2);
+      PlatformPoint stood(PlatformNow n) {
+        final c = math.cos(n.turn), s = math.sin(n.turn);
+        return (
+          n.offset.$1 + spot.$1 * c + spot.$3 * s,
+          n.offset.$2,
+          n.offset.$3 - spot.$1 * s + spot.$3 * c,
+        );
+      }
+
+      var at = stood(all.first);
+      for (final n in all.skip(1)) {
+        at = n.carry(at);
+        expect(len(less(at, stood(n))), lessThan(1e-6), reason: k.name);
+      }
+    }
+  });
+
   test('switched off it stands still', () {
     for (final k in PlatformKind.values.where((k) => k.clock)) {
       final m = PlatformMotion.of(k);

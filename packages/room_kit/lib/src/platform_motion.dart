@@ -26,6 +26,7 @@ enum PlatformKind {
   blink('Blink', 'There, then gone, round and round, with a flicker first'),
   path('Path', 'Round a loop of points'),
   crush('Crush', 'Waits up high, shakes, slams down, winds back up'),
+  turn('Turn', 'Turns round and round, its rider carried with it'),
   drop('Drop', 'A bridge hung up out of the way, let down by a lever');
 
   const PlatformKind(this.label, this.about);
@@ -41,7 +42,7 @@ enum PlatformKind {
   /// Whether it goes by its own clock (so [PlatformMotion.phase] puts
   /// several out of step).
   bool get clock => switch (this) {
-    glide || circle || swing || blink || path || crush => true,
+    glide || circle || swing || blink || path || crush || turn => true,
     _ => false,
   };
 
@@ -78,6 +79,9 @@ class PlatformMotion {
     this.hang = 2,
     this.path = const [(3, 0, 0), (3, 1, -3), (0, 1, -3)],
     this.rise = 2.5,
+    this.about = const (0, 0, 0),
+    this.spin = 0.7854,
+    this.stops = 0,
     this.phase = 0,
     this.on = true,
   });
@@ -111,6 +115,10 @@ class PlatformMotion {
       depth: 4.5,
       speed: 2.25,
     ),
+    PlatformKind.turn => const PlatformMotion(
+      kind: PlatformKind.turn,
+      pause: 1,
+    ),
     PlatformKind.drop => const PlatformMotion(
       kind: PlatformKind.drop,
       on: false,
@@ -127,7 +135,7 @@ class PlatformMotion {
   final double speed;
 
   /// glide: seconds waiting at each end; ride: seconds after it is left
-  /// before it goes back; crush: seconds sitting down.
+  /// before it goes back; crush: seconds sitting down; turn: seconds at each stop.
   final double pause;
 
   /// circle: metres.
@@ -159,6 +167,14 @@ class PlatformMotion {
   /// drop: how far up it hangs.
   final double rise;
 
+  /// turn: the upright axis it turns about, from its middle (its height
+  /// is not used); radians a second (above 0: to the left, seen from
+  /// above); and how many times it stops in a whole turn, [pause]
+  /// seconds each (0: it never does).
+  final PlatformPoint about;
+  final double spin;
+  final int stops;
+
   /// How far round its loop it starts, 0 to 1 (clock kinds).
   final double phase;
 
@@ -180,7 +196,7 @@ class PlatformMotion {
   static const maxReach = 40.0, minArc = 0.1, maxArc = 1.2;
   static const minPeriod = 1.0, maxPeriod = 12.0;
   static const minHang = 0.5, maxHang = 12.0, maxLaunch = 12.0;
-  static const maxPoints = 8;
+  static const maxPoints = 8, maxSpin = 3.2, maxStops = 24;
 
   PlatformMotion copyWith({
     PlatformPoint? to,
@@ -196,6 +212,9 @@ class PlatformMotion {
     double? hang,
     List<PlatformPoint>? path,
     double? rise,
+    PlatformPoint? about,
+    double? spin,
+    int? stops,
     double? phase,
     bool? on,
   }) => PlatformMotion(
@@ -213,12 +232,15 @@ class PlatformMotion {
     hang: hang ?? this.hang,
     path: path ?? this.path,
     rise: rise ?? this.rise,
+    about: about ?? this.about,
+    spin: spin ?? this.spin,
+    stops: stops ?? this.stops,
     phase: phase ?? this.phase,
     on: on ?? this.on,
   );
 
   /// The same with its way [k] as long (its times and speeds as they
-  /// are).
+  /// are). One that turns goes all the way round or not at all.
   PlatformMotion scaled(double k) {
     PlatformPoint p(PlatformPoint a) =>
         (_r(a.$1 * k), _r(a.$2 * k), _r(a.$3 * k));
@@ -231,6 +253,7 @@ class PlatformMotion {
       PlatformKind.swing => copyWith(arc: _r(arc * k)),
       PlatformKind.path => copyWith(path: [for (final a in path) p(a)]),
       PlatformKind.drop => copyWith(rise: _r(rise * k)),
+      PlatformKind.turn => k < 1 ? copyWith(spin: 0) : this,
       PlatformKind.spring || PlatformKind.blink => this,
     };
   }
@@ -259,6 +282,9 @@ class PlatformMotion {
       hang: _r(hang.clamp(minHang, maxHang)),
       path: [for (final a in path.take(maxPoints)) p(a)],
       rise: reach(rise),
+      about: p((about.$1, 0, about.$3)),
+      spin: _r(spin.clamp(-maxSpin, maxSpin)),
+      stops: stops.clamp(0, maxStops),
       phase: _r(((phase % 1) + 1) % 1),
     );
   }
@@ -271,6 +297,8 @@ class PlatformMotion {
     PlatformKind.path => pathLength / speed,
     PlatformKind.swing => period,
     PlatformKind.blink => hold + back,
+    PlatformKind.turn =>
+      spin == 0 ? 0 : 2 * math.pi / spin.abs() + stops * pause,
     PlatformKind.crush =>
       hold + math.sqrt(2 * depth / crushFall) + pause + depth / speed,
     _ => 0,
@@ -306,11 +334,24 @@ class PlatformMotion {
     PlatformKind.swing => [for (var i = -8; i <= 8; i++) _swingAt(arc * i / 8)],
     PlatformKind.path => [const (0, 0, 0), ...path],
     PlatformKind.drop => [(0, rise, 0), const (0, 0, 0)],
+    PlatformKind.turn =>
+      _length(about) < 1e-9 || spin == 0
+          ? const [(0, 0, 0)]
+          : [for (var i = 0; i < 32; i++) turnedBy(i / 16 * math.pi)],
     PlatformKind.spring || PlatformKind.blink => const [(0, 0, 0)],
   };
 
   /// Whether [way] ends where it began.
-  bool get closed => kind == PlatformKind.circle || kind == PlatformKind.path;
+  bool get closed =>
+      kind == PlatformKind.circle ||
+      kind == PlatformKind.path ||
+      (kind == PlatformKind.turn && way.length > 1);
+
+  /// turn: where its middle is, turned by [a] radians.
+  PlatformPoint turnedBy(double a) {
+    final (x, _, z) = _spun(about, a);
+    return (about.$1 - x, 0, about.$3 - z);
+  }
 
   PlatformPoint _circleAt(double a) =>
       (radius * math.cos(a), 0, -radius * math.sin(a));
@@ -347,6 +388,12 @@ class PlatformMotion {
           'fall': crushFall,
           'pause': pause,
           'speed': speed,
+        },
+        PlatformKind.turn => {
+          'about': p(about),
+          'spin': spin,
+          'stops': stops,
+          'pause': pause,
         },
         PlatformKind.drop => {'rise': rise, 'time': dropTime, 'wind': windTime},
       },
@@ -390,6 +437,9 @@ class PlatformMotion {
           period: _num(j['period'], d.period),
           hang: _num(j['hang'], d.hang),
           rise: _num(j['rise'], d.rise),
+          about: p(j['about']),
+          spin: _num(j['spin'], d.spin),
+          stops: _num(j['stops'], 0).round(),
           phase: _num(j['phase'], d.phase),
           path: j['path'] is List
               ? [for (final a in j['path'] as List) ?p(a)]
@@ -416,6 +466,12 @@ PlatformPoint _mix(PlatformPoint a, PlatformPoint b, double k) => (
   a.$2 + (b.$2 - a.$2) * k,
   a.$3 + (b.$3 - a.$3) * k,
 );
+
+/// [p] turned [a] radians about +y.
+PlatformPoint _spun(PlatformPoint p, double a) {
+  final c = math.cos(a), s = math.sin(a);
+  return (p.$1 * c + p.$3 * s, p.$2, -p.$1 * s + p.$3 * c);
+}
 
 /// Slow at both ends, 0 to 1.
 double _smooth(double f) => f * f * (3 - 2 * f);
@@ -449,6 +505,7 @@ class PlatformState {
 
   /// Where it was the moment before (null: this is its first).
   PlatformPoint? last;
+  double lastTurn = 0;
 }
 
 /// Where a platform is and what it does this moment.
@@ -463,6 +520,8 @@ class PlatformNow {
     this.launch = 0,
     this.falling = false,
     this.chain = 0,
+    this.turn = 0,
+    this.turned = 0,
   });
 
   /// From where it rests.
@@ -489,6 +548,26 @@ class PlatformNow {
 
   /// swing: its chains' turn about z, radians.
   final double chain;
+
+  /// turn: how far it is turned about +y (radians), and how far since the
+  /// moment before: whoever stands on it turns as far ([carry]).
+  final double turn, turned;
+
+  /// Where someone standing at [at] the moment before (from where the
+  /// platform rests, in its object's space) is carried to.
+  PlatformPoint carry(PlatformPoint at) {
+    final was = (
+      offset.$1 - moved.$1,
+      offset.$2 - moved.$2,
+      offset.$3 - moved.$3,
+    );
+    final (x, y, z) = _spun((
+      at.$1 - was.$1,
+      at.$2 - was.$2,
+      at.$3 - was.$3,
+    ), turned);
+    return (offset.$1 + x, offset.$2 + y, offset.$3 + z);
+  }
 }
 
 /// Moves a platform on by [dt] seconds. [ridden]: whether someone stood
@@ -509,7 +588,7 @@ PlatformNow platformAt(
   var offset = const (0.0, 0.0, 0.0);
   var solid = true, shown = true, falling = false;
   var shake = (0.0, 0.0);
-  var launch = 0.0, chain = 0.0;
+  var launch = 0.0, chain = 0.0, turn = 0.0;
   // (A shiver [by] metres each way.)
   (double, double) shiver(double by) =>
       (by * math.sin(t * 67), by * math.cos(t * 51));
@@ -634,6 +713,19 @@ PlatformNow platformAt(
         down = math.max(0, m.depth - m.speed * c);
       }
       offset = (0, -down, 0);
+    case PlatformKind.turn:
+      if (loop > 1e-9) {
+        if (m.stops == 0) {
+          turn = m.spin * at;
+        } else {
+          // (Waiting, then on to its next stop.)
+          final go = 2 * math.pi / m.stops / m.spin.abs(), one = go + m.pause;
+          final i = (at / one).floor();
+          final f = ((at - i * one - m.pause) / go).clamp(0.0, 1.0);
+          turn = m.spin.sign * 2 * math.pi / m.stops * (i + _smooth(f));
+        }
+        offset = m.turnedBy(turn);
+      }
     case PlatformKind.drop:
       s.along = s.on
           ? math.min(1, s.along + dt / PlatformMotion.dropTime)
@@ -644,8 +736,13 @@ PlatformNow platformAt(
       final up = 1 - (s.on ? s.along * s.along : s.along);
       offset = (0, m.rise * up, 0);
   }
-  final l = s.last ?? offset;
-  s.last = offset;
+  final first = s.last == null, l = s.last ?? offset;
+  // (The short way: past a whole turn it starts again from 0.)
+  var turned = first ? 0.0 : (turn - s.lastTurn) % (2 * math.pi);
+  if (turned > math.pi) turned -= 2 * math.pi;
+  s
+    ..last = offset
+    ..lastTurn = turn;
   return PlatformNow(
     offset,
     moved: (offset.$1 - l.$1, offset.$2 - l.$2, offset.$3 - l.$3),
@@ -656,5 +753,7 @@ PlatformNow platformAt(
     launch: launch,
     falling: falling,
     chain: chain,
+    turn: turn,
+    turned: turned,
   );
 }

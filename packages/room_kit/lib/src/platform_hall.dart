@@ -54,8 +54,12 @@ final RoomDesign platformHallSample = () {
     String? id,
     int width = 4,
     int depth = 4,
+    bool round = false,
   }) {
-    var p = RoomPlatform.of(made, kind).copyWith(width: width, depth: depth);
+    var p = RoomPlatform.of(
+      made,
+      kind,
+    ).copyWith(width: width, depth: depth, round: round);
     p = p.copyWith(motion: set?.call(p.motion));
     var o = platformObject(p);
     for (final MapEntry(:key, :value) in lookFlags(look).entries) {
@@ -87,9 +91,10 @@ final RoomDesign platformHallSample = () {
     12,
     set: (m) => m.copyWith(to: (3, 1.5, 0)),
   );
-  platform(PlatformKind.sink, stone, 2, 28, 12);
-  platform(PlatformKind.circle, magic, 0, 39, 14);
-  // The front: a loop of points, and stepping stones out of step.
+  platform(PlatformKind.sink, stone, 2, 28, 12, round: true);
+  platform(PlatformKind.circle, magic, 0, 39, 14, round: true);
+  // The front: a loop of points, a long one that turns a quarter at a
+  // time, and stepping stones out of step.
   platform(
     PlatformKind.path,
     magic,
@@ -97,6 +102,16 @@ final RoomDesign platformHallSample = () {
     3,
     20,
     set: (m) => m.copyWith(path: const [(4, 0, 0), (4, 1, 2), (0, 1, 2)]),
+  );
+  platform(
+    PlatformKind.turn,
+    boards,
+    3,
+    17,
+    21,
+    width: 6,
+    depth: 2,
+    set: (m) => m.copyWith(stops: 4),
   );
   for (var i = 0; i < 3; i++) {
     platform(

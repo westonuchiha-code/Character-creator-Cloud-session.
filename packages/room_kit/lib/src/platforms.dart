@@ -51,6 +51,7 @@ class RoomPlatform {
     this.motion = const PlatformMotion(),
     this.throughWalls = false,
     this.ceiling = false,
+    this.round = false,
   });
 
   /// A new one that moves as [kind], at a height that suits it.
@@ -59,6 +60,9 @@ class RoomPlatform {
 
   final PlatformMade made;
   final int width, depth;
+
+  /// Round, not square: as wide each way ([width]).
+  final bool round;
 
   /// Metres (the least its [made] can be: [PlatformMade.thick]).
   final double thick;
@@ -101,6 +105,7 @@ class RoomPlatform {
     PlatformMotion? motion,
     bool? throughWalls,
     bool? ceiling,
+    bool? round,
   }) => RoomPlatform(
     made: made ?? this.made,
     width: width ?? this.width,
@@ -110,6 +115,7 @@ class RoomPlatform {
     motion: motion ?? this.motion,
     throughWalls: throughWalls ?? this.throughWalls,
     ceiling: ceiling ?? this.ceiling,
+    round: round ?? this.round,
   );
 
   /// It moving as [kind] instead, that kind's own numbers and a height
@@ -132,22 +138,23 @@ class RoomPlatform {
     final m = motion.tidied();
     final t = _cm(thick.clamp(made.thick, maxThick));
     final least = hung ? minHung : minCells;
+    final w = width.clamp(round ? least : minCells, maxCells);
     return copyWith(
-      width: width.clamp(minCells, maxCells),
-      depth: depth.clamp(least, maxCells),
+      width: w,
+      depth: round ? w : depth.clamp(least, maxCells),
       thick: t,
       top: _cm(top.clamp(t, maxTop)),
       motion: m.copyWith(hang: _cm(m.hang), rise: _cm(m.rise)),
     );
   }
 
-  /// Its solid box's size: across, thick, along (metres). A little under
+  /// Its solid box's size (a round one's: the box round it): across, thick, along (metres). A little under
   /// its cells, so two side by side do not touch; one hung in a frame
   /// leaves room for the posts.
   (double, double, double) get size {
     const gap = 0.02;
-    final z = depth * 0.5;
-    return (width * 0.5 - gap, thick, hung && !ceiling ? z - 0.36 : z - gap);
+    final z = depth * 0.5 - (hung && !ceiling ? 0.36 : gap);
+    return (round ? z : width * 0.5 - gap, thick, z);
   }
 
   /// The type id that says its shape: what it is made of, its cells, its
@@ -158,7 +165,7 @@ class RoomPlatform {
     int cm(double v) => (v * 100).round();
     final up = motion.kind == PlatformKind.drop ? cm(motion.rise) : 0;
     return '$platformTypePrefix${made.name}-${width}x$depth-${cm(top)}'
-        't${cm(thick)}'
+        't${cm(thick)}${round ? 'r' : ''}'
         '${hung ? '-${motion.kind == PlatformKind.drop ? 'd' : 's'}$up'
                   '-${cm(pivot)}${ceiling ? 'c' : 'f'}' : ''}';
   }
@@ -167,6 +174,7 @@ class RoomPlatform {
     'made': made.name,
     'width': width,
     'depth': depth,
+    if (round) 'round': true,
     'thick': thick,
     'top': top,
     if (throughWalls) 'throughWalls': true,
@@ -193,6 +201,7 @@ class RoomPlatform {
       motion: motion,
       throughWalls: j['throughWalls'] == true,
       ceiling: j['ceiling'] == true,
+      round: j['round'] == true,
     ).tidied();
   }
 
@@ -206,11 +215,12 @@ class RoomPlatform {
       other.top == top &&
       other.motion == motion &&
       other.throughWalls == throughWalls &&
-      other.ceiling == ceiling;
+      other.ceiling == ceiling &&
+      other.round == round;
 
   @override
   int get hashCode =>
-      Object.hash(made, width, depth, thick, top, motion, throughWalls);
+      Object.hash(made, width, depth, thick, top, motion, throughWalls, round);
 }
 
 /// How a platform's shape is built (dungeon_workings.dart's
@@ -228,10 +238,11 @@ class PlatformBuild {
     this.pivot = 0,
     this.ceiling = false,
     this.room = 0,
+    this.round = false,
   });
   final PlatformMade made;
   final double width, depth, top, thick, up, pivot;
-  final bool hung, swings, ceiling;
+  final bool hung, swings, ceiling, round;
 
   /// Its footprint's depth, posts and all.
   final double room;
@@ -247,7 +258,7 @@ RoomObjectType? platformObjectType(String id) {
   if (!isPlatformType(id)) return null;
   if (_types[id] case final t?) return t;
   final m = RegExp(
-    r'^platform-([a-z]+)-(\d+)x(\d+)-(\d+)t(\d+)(?:-([sd])(\d+)-(\d+)([cf]))?$',
+    r'^platform-([a-z]+)-(\d+)x(\d+)-(\d+)t(\d+)(r)?(?:-([sd])(\d+)-(\d+)([cf]))?$',
   ).firstMatch(id);
   if (m == null) return null;
   final made = PlatformMade.values.where((v) => v.name == m[1]).firstOrNull;
@@ -261,22 +272,24 @@ RoomObjectType? platformObjectType(String id) {
       n(4) > RoomPlatform.maxTop * 100) {
     return null;
   }
-  final hung = m[6] != null, ceiling = m[9] == 'c';
+  final round = m[6] != null, hung = m[7] != null, ceiling = m[10] == 'c';
+  final z = d * 0.5 - (hung && !ceiling ? 0.36 : 0.02);
   final b = PlatformBuild(
     made: made,
-    width: w * 0.5 - 0.02,
-    depth: d * 0.5 - (hung && !ceiling ? 0.36 : 0.02),
+    width: round ? z : w * 0.5 - 0.02,
+    depth: z,
     top: n(4) / 100,
     thick: n(5) / 100,
     hung: hung,
-    swings: m[6] == 's',
-    up: hung ? n(7) / 100 : 0,
-    pivot: hung ? n(8) / 100 : 0,
+    swings: m[7] == 's',
+    up: hung ? n(8) / 100 : 0,
+    pivot: hung ? n(9) / 100 : 0,
     ceiling: ceiling,
     room: d * 0.5,
+    round: round,
   );
   // (A bridge starts hung up; everything else works from the start.)
-  final bridge = m[6] == 'd';
+  final bridge = m[7] == 'd';
   return _types[id] = RoomObjectType(
     id,
     'Platform',

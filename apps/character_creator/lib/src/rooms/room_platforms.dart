@@ -17,6 +17,9 @@ String _m(double v) => '${_n(v)}m';
 String _s(double v) => '${_n(v)}s';
 String _speed(double v) => '${_n(v)}m/s';
 
+double _degrees(double v) => (v * 57.29578 * 100).round() / 100;
+double _radians(double v) => v / 57.29578;
+
 /// The platform being changed (the one picked, else the first).
 PlacedObject? pickedPlatform(RoomCtx ctx) {
   final all = [
@@ -238,6 +241,59 @@ List<PageRow> platformRows(RoomCtx ctx) {
         pause('Stays down'),
         speed('Winds up at'),
       ],
+      PlatformKind.turn => [
+        number('Turns', 'spin', _degrees(m.spin.abs()), 5, 180, 5, (v) {
+          return '${v.round()}° a second';
+        }, (v) => m.copyWith(spin: _radians(v) * (m.spin < 0 ? -1 : 1))),
+        ChoiceRow('Which way', [
+          for (final (name, way) in const [('Left', 1), ('Right', -1)])
+            Choice(
+              name,
+              selected: (m.spin < 0 ? -1 : 1) == way,
+              pick: () => move(m.copyWith(spin: m.spin.abs() * way)),
+            ),
+        ], id: 'platformWay'),
+        ChoiceRow('Stops', [
+          for (final (name, n) in const [
+            ('Never', 0),
+            ('Every half turn', 2),
+            ('Every third of a turn', 3),
+            ('Every quarter turn', 4),
+            ('Every eighth of a turn', 8),
+          ])
+            Choice(
+              name,
+              selected: m.stops == n,
+              pick: () => move(m.copyWith(stops: n)),
+            ),
+        ], id: 'platformStops'),
+        if (m.stops > 0) pause('Stops for'),
+        // (Where the axis stands, from its middle.)
+        for (final (label, id, v, set) in [
+          (
+            'Axis across',
+            'aboutX',
+            m.about.$1,
+            (double v) => (v, 0.0, m.about.$3),
+          ),
+          (
+            'Axis along',
+            'aboutZ',
+            m.about.$3,
+            (double v) => (m.about.$1, 0.0, v),
+          ),
+        ])
+          number(
+            label,
+            id,
+            v,
+            -10,
+            10,
+            0.25,
+            _m,
+            (v) => m.copyWith(about: set(v)),
+          ),
+      ],
       PlatformKind.drop => [
         number('Hangs up by', 'rise', m.rise, 0, 10, 0.25, _m, (v) {
           return m.copyWith(rise: v);
@@ -276,10 +332,18 @@ List<PageRow> platformRows(RoomCtx ctx) {
           ),
         ),
     ], id: 'platformMade'),
+    ChoiceRow('Shape', [
+      for (final (name, round) in const [('Square', false), ('Round', true)])
+        Choice(
+          name,
+          selected: p.round == round,
+          pick: () => change(p.copyWith(round: round)),
+        ),
+    ], id: 'platformRound'),
     thingLookRow(ctx, o.id, 'platformLook'),
     for (final (label, id, v, set) in [
       ('Across', 'width', p.width, (int v) => p.copyWith(width: v)),
-      ('Along', 'long', p.depth, (int v) => p.copyWith(depth: v)),
+      if (!p.round) ('Along', 'long', p.depth, (int v) => p.copyWith(depth: v)),
     ])
       NumberRow(
         label,

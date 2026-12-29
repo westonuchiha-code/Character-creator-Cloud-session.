@@ -732,6 +732,9 @@ void _setPlatform(RoomDesign d, PlacedObject o, RoomPart part) {
     if (p.name == '${o.id}_platform') {
       final (x, y, z) = now.offset;
       p.position.add(Vector3(x, y, z));
+      if (now.turn != 0) {
+        p.rotation.setFrom(Quaternion.axisAngle(Vector3(0, 1, 0), now.turn));
+      }
     } else if (p.name.startsWith('${o.id}_chain')) {
       p.rotation.setFrom(Quaternion.axisAngle(Vector3(0, 0, 1), now.chain));
     }
@@ -3200,6 +3203,7 @@ class RoomView {
     for (final n in _named['${o.id}_platform'] ?? const <Node>[]) {
       n
         ..position.setValues(x + sx, o.platform!.top + y - down, z + sz)
+        ..rotation = Quaternion.axisAngle(Vector3(0, 1, 0), now.turn)
         ..visible = now.shown;
     }
     for (var i = 0; i < 2; i++) {

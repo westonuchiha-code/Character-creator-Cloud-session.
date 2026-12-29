@@ -196,6 +196,73 @@ void main() {
     }
   });
 
+  test('one that turns is stopped only by what its sweep meets', () {
+    // 1 x 3 m on its middle: out to 1.58 m all round.
+    final p = RoomPlatform.of(
+      PlatformMade.boards,
+      PlatformKind.turn,
+    ).copyWith(width: 6, depth: 2);
+    double kept(RoomDesign d) => platformKept(d, d.object('p')!);
+    // (Its middle 2 m from the wall behind, then 1 m.)
+    expect(kept(put(hall, p, x: 16, z: 3)), 1);
+    final near = put(hall, p, x: 16, z: 1);
+    expect(kept(near), 0);
+    expect(platformMotionIn(near, near.object('p')!)!.spin, 0);
+    expect(near.object('p')!.platform!.motion.spin, isNot(0));
+    // (A brazier in its way, then one just clear of it; it goes over a
+    // low crate.)
+    RoomDesign by(String thing, int z) =>
+        placeObject(put(hall, p, x: 16, z: 18), thing, 18, z, 0).$1!;
+    expect(kept(by('dwBrazier', 20)), 0);
+    expect(kept(by('dwBrazier', 23)), 1);
+    expect(kept(by('crate', 20)), 1);
+    // (A round one about its middle needs no more room than it has.)
+    final round = put(hall, p.copyWith(round: true), x: 0, z: 0);
+    expect(kept(round), 1);
+  });
+
+  test('a round one is round: nothing of it out of its circle', () {
+    for (final made in PlatformMade.values) {
+      for (final cells in [2, 5, 16]) {
+        for (final k in [
+          PlatformKind.glide,
+          PlatformKind.swing,
+          PlatformKind.crush,
+        ]) {
+          final n = put(
+            hall,
+            RoomPlatform.of(made, k).copyWith(width: cells, round: true),
+            x: 10,
+            z: 10,
+          );
+          final p = n.object('p')!.platform!;
+          final (w, t, d) = p.size;
+          expect(w, d);
+          expect(p.width, p.depth);
+          var out = 0.0, top = 0.0;
+          for (final part in roomObjectType(
+            n.object('p')!.type,
+          )!.shape().parts) {
+            if (part.group != 'platform') continue;
+            final pos = part.mesh.positions;
+            for (var i = 0; i < pos.length; i += 3) {
+              final v = part.transform.transformed3(
+                Vector3(pos[i], pos[i + 1], pos[i + 2]),
+              );
+              out = math.max(out, math.sqrt(v.x * v.x + v.z * v.z));
+              top = math.max(top, v.y);
+              if (made != PlatformMade.magic) {
+                expect(v.y, greaterThan(p.top - t - 0.05));
+              }
+            }
+          }
+          expect(out, closeTo(w / 2, 0.012), reason: '$made $cells $k');
+          expect(top, closeTo(p.top, p.hung ? 0.08 : 0.013));
+        }
+      }
+    }
+  });
+
   test('told to, it goes through walls', () {
     final far = PlatformMotion.of(PlatformKind.glide).copyWith(to: (20, 0, 0));
     final p = RoomPlatform.of(PlatformMade.grid).copyWith(motion: far);
@@ -281,6 +348,15 @@ void main() {
           expect(x.offset, y.offset, reason: k.name);
           expect(x.solid, y.solid);
         }
+        // (Turned as it says.)
+        final q = (node['rotation'] as List? ?? [0, 0, 0, 1]).cast<num>();
+        final by = platformAt(own, PlatformState(own), 0, false).turn;
+        expect(
+          (q[1] * math.cos(by / 2) - q[3] * math.sin(by / 2)).abs(),
+          closeTo(0, 1e-4),
+          reason: k.name,
+        );
+        if (k == PlatformKind.turn) continue;
         // The box a rider stands on is the platform as it is drawn.
         final root = (await loadGltfModel(glb)).node;
         final (lo, hi) = box(root, named(root)[motion['node']]!);

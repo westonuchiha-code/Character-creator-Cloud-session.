@@ -928,14 +928,23 @@ class RoomStageState extends State<RoomStage>
       // (A spring's: as high as it throws.)
       final way = m.kind == PlatformKind.spring
           ? [const (0.0, 0.0, 0.0), (0.0, m.launch, 0.0)]
+          : m.kind == PlatformKind.turn
+          ? _swept(p, m)
           : m.way;
       final points = [for (final (x, y, z) in way) Vector3(x, y, z)];
       final colour = mine ? 0xFFFFB02A : 0xFF3CE0FF;
       final thick = mine ? 0.06 : 0.03;
-      _beams(at, [...points, if (m.closed) points.first], colour, thick);
+      _beams(
+        at,
+        [...points, if (m.closed && m.kind != PlatformKind.turn) points.first],
+        colour,
+        thick,
+      );
       if (mine) {
         final (w, _, dd) = p.size;
-        for (final e in {points.first, points.last}) {
+        for (final e in {
+          if (m.kind != PlatformKind.turn) ...[points.first, points.last],
+        }) {
           _beams(
             at,
             [
@@ -1250,6 +1259,23 @@ class RoomStageState extends State<RoomStage>
       colour,
       e,
     );
+  }
+
+  /// How far out a platform that turns sweeps: a ring round its axis.
+  static List<PlatformPoint> _swept(RoomPlatform p, PlatformMotion m) {
+    final (w, _, d) = p.size;
+    final (ax, _, az) = m.about;
+    final far =
+        math.sqrt(ax * ax + az * az) +
+        (p.round ? w / 2 : math.sqrt(w * w + d * d) / 2);
+    return [
+      for (var i = 0; i <= 32; i++)
+        (
+          ax + far * math.cos(i / 16 * math.pi),
+          0,
+          az - far * math.sin(i / 16 * math.pi),
+        ),
+    ];
   }
 
   /// Thin beams from each of [points] to the next, under [root].

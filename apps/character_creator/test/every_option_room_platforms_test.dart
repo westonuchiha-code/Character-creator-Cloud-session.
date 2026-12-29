@@ -55,8 +55,12 @@ void main() {
         ...['period', 'toX', 'toY', 'toZ', 'p0*', 'p1*', 'p2*'],
       ])
         'platform:$id': motion,
-      for (final k in ['Ride', 'Sink', 'Crumble', 'Blink', 'Path'])
+      for (final k in ['Ride', 'Sink', 'Crumble', 'Blink', 'Path', 'Turn'])
         'platformKind = $k': '$motion.kind',
+      'platform:about*': '$motion.about',
+      'platform:spin': '$motion.spin',
+      'platformWay': '$motion.spin',
+      'platformStops': '$motion.stops',
       'platformOn': '$motion.on, and extras.logic: its state',
       'platformThrough': '$motion.throughWalls',
       'platformPoint*': '$motion.path',

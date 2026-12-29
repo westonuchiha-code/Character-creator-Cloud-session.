@@ -3453,6 +3453,10 @@ one: 1 to 8 m a side, in rooms and outdoors.
     from a frame of its own).
   - **Blink**: there, then gone, with a flicker first.
   - **Path**: round a loop of up to eight points (**Add a point**).
+  - **Turn**: turns round and round, on its middle or about an axis you set
+    beside it, without stopping or a half, third, quarter or eighth of a
+    turn at a time. Whoever stands on it is carried round. The ring shows
+    how far out it sweeps; with something in the way it stays still.
   - **Crush**: waits up high, shakes, slams down and winds back up.
   - **Drop**: a bridge hung up out of the way, let down by a lever.
 - **Starts part way**: how far round its loop it starts. Give several
@@ -3461,7 +3465,7 @@ one: 1 to 8 m a side, in rooms and outdoors.
   lever, a plate or a switch can start and stop it: link one to it on Logic.
 - **Goes through walls**: off, it stops short of walls, the ceiling, the
   floor and things, and the page says how much of its way is clear.
-- **Made of**, **Look** (the four dungeon finishes), **Across**, **Along**,
+- **Made of**, **Shape** (square or round), **Look** (the four dungeon finishes), **Across**, **Along**,
   **Thick**, **Its top** (its height over the floor) and **Turn**.
 
 While this page is open the platforms move, and a line shows each one's way
