@@ -27,6 +27,7 @@ final sectionNames = {
   'menv': 'Third envelope',
   'lfo1': 'Wobble 1',
   'lfo2': 'Wobble 2',
+  'grain': 'Grains',
   'rec': 'Recording',
   'dirt': 'Overdrive',
   'eq': 'Tone',

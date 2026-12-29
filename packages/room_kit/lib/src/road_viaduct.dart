@@ -273,7 +273,7 @@ List<ViaductLamp> viaductLamps(
         if (q < a || q > b) continue;
         for (final right in const [false, true]) {
           final x = at(q, wing(q, right), 0);
-          for (var j = 0; j < net.streets.length; j++) {
+          for (final j in net.streetsNear(x.x, x.z)) {
             if (j == i || net.roadOf(j, x.x, x.z) >= near) continue;
             if (net.slipOf(j) == i || net.slipOf(i) == j) continue;
             if (net.isOffLand(j, net.spot(j, x.x, x.z).s)) continue;

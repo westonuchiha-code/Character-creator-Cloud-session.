@@ -23,6 +23,7 @@ import 'dart:typed_data';
 import 'package:landscape/landscape.dart' show HeightField, erode;
 
 import 'design.dart';
+import 'packed.dart';
 import 'read.dart';
 
 /// What a brush does to the terrain.
@@ -68,9 +69,22 @@ class RoomTerrain {
   /// About how far apart the points are (metres).
   static const spacing = 1.0;
 
-  /// The lowest and highest the ground goes (metres), and the most
-  /// grounds painted over the base.
+  /// The lowest and highest the ground goes in an area up to 100 m a side
+  /// (metres), and the most grounds painted over the base.
   static const minHeight = -10.0, maxHeight = 30.0, maxGrounds = 6;
+
+  /// The lowest and highest it goes in a bigger area: a real mountain.
+  static const minHeightBig = -50.0, maxHeightBig = 250.0;
+
+  /// Whether it is a bigger area's than 100 m a side.
+  static bool isBig(int nx, int nz) {
+    const most = RoomDesign.areaSize * RoomDesign.cell / spacing + 1;
+    return nx > most || nz > most;
+  }
+
+  /// The lowest and highest this one's ground goes (metres).
+  double get lowest => isBig(nx, nz) ? minHeightBig : minHeight;
+  double get highest => isBig(nx, nz) ? maxHeightBig : maxHeight;
 
   /// Brush sizes (radius, metres) and strengths (1..10).
   static const minBrush = 1.0, maxBrush = 16.0;
@@ -356,13 +370,17 @@ class RoomTerrain {
           );
     if (mx == nx && mz == nz) return pruned;
     final ox = (nx - mx) / 2, oz = (nz - mz) / 2;
+    // (Made small again: a mountain cut down to what an area holds.)
+    final big = isBig(mx, mz);
+    final lo = big ? minHeightBig : minHeight;
+    final hi = big ? maxHeightBig : maxHeight;
     final h = Float32List(mx * mz);
     final g = pruned.grounds.length;
     final p = Uint8List(g * mx * mz);
     for (var j = 0; j < mz; j++) {
       for (var i = 0; i < mx; i++) {
         final si = (i + ox).round(), sj = (j + oz).round();
-        h[j * mx + i] = pruned.at(si, sj);
+        h[j * mx + i] = pruned.at(si, sj).clamp(lo, hi);
         for (var l = 0; l < g; l++) {
           p[l * mx * mz + j * mx + i] = pruned.weight(l, si, sj);
         }
@@ -392,8 +410,10 @@ class RoomTerrain {
     paint: paint ?? this.paint,
   );
 
-  static double _cm(double h) =>
-      ((h.clamp(minHeight, maxHeight) * 100).round() / 100).toDouble();
+  double _cm(double h) => _cmIn(h, lowest, highest);
+
+  static double _cmIn(double h, double lo, double hi) =>
+      ((h.clamp(lo, hi) * 100).round() / 100).toDouble();
 
   // ------------------------------------------------------------ the file
 
@@ -401,11 +421,25 @@ class RoomTerrain {
   /// centimetres, row by row from the back left; `grounds`: the painted
   /// grounds' finish ids; `paint`: base64 of one byte (0..255) a point a
   /// ground, a whole grid for each ground in turn (the area's own ground
-  /// has what is left of 255).
+  /// has what is left of 255). An area's past 100 m a side is packed
+  /// (`packed: zlib`): the same numbers, `heights` by packed.dart's
+  /// packHeights and `paint` by its packBytes.
   Map<String, Object?> toJson() {
     final cm = Int16List(nx * nz);
     for (var p = 0; p < cm.length; p++) {
       cm[p] = (heights[p] * 100).round();
+    }
+    if (isBig(nx, nz)) {
+      return {
+        'grid': [nx, nz],
+        'spacing': spacing,
+        'packed': 'zlib',
+        'heights': packHeights(cm, nx),
+        if (grounds.isNotEmpty) ...{
+          'grounds': grounds,
+          'paint': packBytes(paint),
+        },
+      };
     }
     final bytes = ByteData(cm.length * 2);
     for (var p = 0; p < cm.length; p++) {
@@ -429,14 +463,30 @@ class RoomTerrain {
     if (grid is! List || grid.length != 2) return null;
     final nx = numOf(grid[0])?.toInt() ?? 0;
     final nz = numOf(grid[1])?.toInt() ?? 0;
-    if (nx < 2 || nz < 2 || nx > 1000 || nz > 1000) return null;
+    final (mx, mz) = pointsFor(
+      RoomDesign.maxOutdoorSize,
+      RoomDesign.maxOutdoorSize,
+    );
+    if (nx < 2 || nz < 2 || nx > mx || nz > mz) return null;
+    final big = isBig(nx, nz);
+    final lo = big ? minHeightBig : minHeight;
+    final hi = big ? maxHeightBig : maxHeight;
+    final packed = j['packed'] == 'zlib';
     try {
-      final raw = base64Decode(j['heights'] as String);
-      if (raw.length != nx * nz * 2) return null;
-      final bd = ByteData.sublistView(raw);
       final h = Float32List(nx * nz);
-      for (var p = 0; p < h.length; p++) {
-        h[p] = _cm(bd.getInt16(p * 2, Endian.little) / 100);
+      if (packed) {
+        final cm = unpackHeights(j['heights'] as String, nx, nz);
+        if (cm == null) return null;
+        for (var p = 0; p < h.length; p++) {
+          h[p] = _cmIn(cm[p] / 100, lo, hi);
+        }
+      } else {
+        final raw = base64Decode(j['heights'] as String);
+        if (raw.length != nx * nz * 2) return null;
+        final bd = ByteData.sublistView(raw);
+        for (var p = 0; p < h.length; p++) {
+          h[p] = _cmIn(bd.getInt16(p * 2, Endian.little) / 100, lo, hi);
+        }
       }
       final grounds = [
         if (j['grounds'] is List)
@@ -445,8 +495,10 @@ class RoomTerrain {
       ];
       var paint = Uint8List(grounds.length * nx * nz);
       if (grounds.isNotEmpty && j['paint'] is String) {
-        final p = base64Decode(j['paint'] as String);
-        if (p.length == paint.length) paint = p;
+        final p = packed
+            ? unpackBytes(j['paint'] as String, paint.length)
+            : base64Decode(j['paint'] as String);
+        if (p != null && p.length == paint.length) paint = p;
       }
       return RoomTerrain(
         nx: nx,
@@ -531,7 +583,7 @@ RoomTerrain terrainFrom(
       // (Just inside the edge: the point's own cell.)
       final xi = x.clamp(-d.widthM / 2 + 0.01, d.widthM / 2 - 0.01);
       final zi = z.clamp(-d.depthM / 2 + 0.01, d.depthM / 2 - 0.01);
-      h[j * nx + i] = RoomTerrain._cm(heightAt(xi, zi));
+      h[j * nx + i] = t._cm(heightAt(xi, zi));
       final g = groundAt(xi, zi);
       if (g != d.floor) {
         if (!grounds.contains(g)) {

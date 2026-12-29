@@ -62,6 +62,9 @@ List<StreetPuddle> _place(RoomDesign d) {
   bool inside(double x, double z, double r) =>
       x.abs() < hw - r - 0.5 && z.abs() < hd - r - 0.5;
 
+  // (Those laid so far by squares wider than two of the widest reach.)
+  const cell = 8.0;
+  final laid = <(int, int), List<StreetPuddle>>{};
   void add(
     String kind,
     double x,
@@ -75,10 +78,15 @@ List<StreetPuddle> _place(RoomDesign d) {
     final r = math.max(along, across);
     if (!inside(x, z, r)) return;
     // (Not over another puddle.)
-    for (final p in out) {
-      final dx = p.x - x, dz = p.z - z;
-      final rr = math.max(p.along, p.across) + r + 0.3;
-      if (dx * dx + dz * dz < rr * rr) return;
+    final ci = (x / cell).floor(), cj = (z / cell).floor();
+    for (var j = cj - 1; j <= cj + 1; j++) {
+      for (var i = ci - 1; i <= ci + 1; i++) {
+        for (final p in laid[(i, j)] ?? const <StreetPuddle>[]) {
+          final dx = p.x - x, dz = p.z - z;
+          final rr = math.max(p.along, p.across) + r + 0.3;
+          if (dx * dx + dz * dz < rr * rr) return;
+        }
+      }
     }
     out.add(
       StreetPuddle(
@@ -94,6 +102,7 @@ List<StreetPuddle> _place(RoomDesign d) {
         building: building,
       ),
     );
+    (laid[(ci, cj)] ??= []).add(out.last);
   }
 
   for (var i = 0; i < net.streets.length; i++) {
@@ -111,13 +120,14 @@ List<StreetPuddle> _place(RoomDesign d) {
       if (net.bankAt(i, s).abs() > 2) return null;
       final (x, z, fx, fz) = net.frameAt(i, s);
       final px = x - fz * o, pz = z + fx * o;
-      for (var j = 0; j < net.streets.length; j++) {
+      for (final j in net.streetsNear(px, pz)) {
         if (j != i && net.roadOf(j, px, pz) < r + 1) return null;
       }
       if (road) {
         if (net.roadOf(i, px, pz) > -r * 0.6) return null;
       } else {
-        if (net.road(px, pz) < r || net.paved(px, pz) > -r) return null;
+        if (net.road(px, pz, past: 0) < r || net.paved(px, pz, past: 0) > -r)
+          return null;
       }
       return (px, pz, math.atan2(fx, fz));
     }
@@ -217,7 +227,9 @@ List<StreetPuddle> _place(RoomDesign d) {
       final px = cx + fx * out0 + fz * side, pz = cz + fz * out0 - fx * side;
       final across = math.min(0.65, b.paving * 0.3);
       final along = 1.0 + 0.6 * _u(bi, k, 31);
-      if (net.road(px, pz) < along || net.paved(px, pz) > -across) continue;
+      if (net.road(px, pz, past: 0) < along ||
+          net.paved(px, pz, past: 0) > -across)
+        continue;
       add(
         'lot',
         px,

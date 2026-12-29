@@ -86,15 +86,19 @@ void _tunnelParts(
   RoomDesign d,
   StreetNet net,
   Map<String, RoomFinish> finishes,
-  List<RoomPart> parts,
-) {
+  List<RoomPart> parts, [
+  RoomRegion? only,
+]) {
   for (var k = 0; k < net.streets.length; k++) {
     for (final (ti, (a, b)) in net.tunnels(k).indexed) {
-      _tunnel(d, net, k, ti, a, b, finishes, parts);
+      _tunnel(d, net, k, ti, a, b, finishes, parts, only);
     }
   }
   if (net.hasTunnels) {
     for (final e in tunnelMouthsOf(d, net)) {
+      if (only != null && !only.holds(e.x, e.z, e.left + e.right + 8)) {
+        continue;
+      }
       _tunnelMouth(d, net, e, finishes, parts);
     }
   }
@@ -108,8 +112,9 @@ void _tunnel(
   double a,
   double b,
   Map<String, RoomFinish> finishes,
-  List<RoomPart> parts,
-) {
+  List<RoomPart> parts, [
+  RoomRegion? only,
+]) {
   final st = net.streets[k];
   final lit = _TunnelLit(d, net, k, a, b);
   final meshes = <String, _TrackMesh>{};
@@ -131,6 +136,14 @@ void _tunnel(
   double level(double x, double z) {
     final sp = net.spot(k, x, z);
     return top(sp.s) + net.tilt(k, sp.s, sp.o);
+  }
+
+  // (Whether all of it at s is off away from what is built.)
+  final reach = net.maxHalf(k) + st.walk + 8;
+  bool far(double s) {
+    if (only == null) return false;
+    final (x, z, _, _) = net.frameAt(k, s);
+    return !only.holds(x, z, reach);
   }
 
   final facets = _Facets(level, -d.widthM / 2, -d.depthM / 2);
@@ -173,6 +186,7 @@ void _tunnel(
   final road = ground(roadId), roadM = repeat['tunnel:$roadId']!;
   for (var j = 0; j < n; j++) {
     final s0 = a + (b - a) * j / n, s1 = a + (b - a) * (j + 1) / n;
+    if (far(s0)) continue;
     final c0 = cuts(s0), c1 = cuts(s1);
     bool wide(int lo, int hi) =>
         c0[hi] - c0[lo] > 0.01 || c1[hi] - c1[lo] > 0.01;
@@ -257,6 +271,7 @@ void _tunnel(
   final lining = meshFor('lining', concrete);
   for (var j = 0; j < n; j++) {
     final s0 = a + (b - a) * j / n, s1 = a + (b - a) * (j + 1) / n;
+    if (far(s0)) continue;
     final t0 = tunnelSection(net, k, s0), t1 = tunnelSection(net, k, s1);
     Vector3 p(double s, double o) {
       final (x, z) = at(s, o);
@@ -275,7 +290,7 @@ void _tunnel(
   // The ends of the walkways and the median at its mouths.
   final (ma, mb) = tunnelMouths(d, net, k, a, b);
   for (final (on, s, way) in [(ma, a, -1.0), (mb, b, 1.0)]) {
-    if (!on) continue;
+    if (!on || far(s)) continue;
     final c = cuts(s);
     final (_, _, fx, fz) = net.frameAt(k, s);
     for (final (lo, hi) in const [(0, 1), (2, 3), (4, 5)]) {
@@ -351,9 +366,15 @@ void _tunnel(
   }
 
   final colours = [for (final (_, _, c) in ring(a)) c];
-  var last = lineAt(a);
+  (List<Vector3>, List<Vector3>, List<double>, double)? before;
   for (var j = 1; j <= rings; j++) {
-    final here = lineAt(a + (b - a) * j / rings);
+    final from = a + (b - a) * (j - 1) / rings;
+    if (far(from)) {
+      before = null;
+      continue;
+    }
+    final last = before ?? lineAt(j == 1 ? a : from);
+    final here = before = lineAt(a + (b - a) * j / rings);
     for (var q = 0; q + 1 < colours.length; q++) {
       final corners = [
         for (final (l, w) in [
@@ -377,12 +398,12 @@ void _tunnel(
       lining._face(corners[0], corners[1], corners[2], face);
       lining._face(corners[0], corners[2], corners[3], face);
     }
-    last = here;
   }
 
   final id = '${st.id}_$ti';
   final lamps = _TrackMesh(), boxes = _TrackMesh();
   for (final (j, l) in lit.lamps.indexed) {
+    if (far(l.s)) continue;
     final p = lit.at[j];
     final (_, _, fx, fz) = net.frameAt(k, l.s);
     final climb = (top(l.s + 0.2) - top(l.s - 0.2)) / 0.4;

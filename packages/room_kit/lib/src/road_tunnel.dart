@@ -178,7 +178,7 @@ double? tunnelLand(
   required double Function(int i, double s) road,
 }) {
   double? out;
-  for (var i = 0; i < net.streets.length; i++) {
+  for (final i in net.streetsNear(x, z)) {
     for (final (a, b) in net.tunnels(i)) {
       final sp = net.spot(i, x, z);
       if (sp.s <= a || sp.s >= b) continue;

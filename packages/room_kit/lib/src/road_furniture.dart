@@ -91,10 +91,8 @@ RoomDesign? _setAt(
   final sg = right ? 1.0 : -1.0;
   final px = x - fz * o * sg, pz = z + fx * o * sg;
   if (px.abs() > hw - c || pz.abs() > hd - c) return null;
-  for (var j = 0; j < net.streets.length; j++) {
-    if (j != i && net.outerOf(j, px, pz) < 2) return null;
-  }
-  if (net.road(px, pz) < 0.3) return null;
+  if (net.othersOuter(i, px, pz, past: 0) < 2) return null;
+  if (net.road(px, pz, past: 0) < 0.3) return null;
   // (Facing the road: the quarter turn nearest the way to it. Turn 0
   // faces +z, 1 +x, 2 -z, 3 -x.)
   final tx = fz * sg, tz = -fx * sg;

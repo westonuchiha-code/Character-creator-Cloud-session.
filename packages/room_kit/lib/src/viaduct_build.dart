@@ -20,6 +20,7 @@ void _viaduct(
   _TrackMesh concrete,
   List<RoomPart> parts,
   bool Function(double s, bool right) open,
+  bool Function(double s) far,
 ) {
   final st = net.streets[k];
   final look = st.viaduct!;
@@ -86,6 +87,7 @@ void _viaduct(
       final m = math.max(1, ((r1 - r0) / step).ceil());
       for (var j = 0; j < m; j++) {
         final s0 = r0 + (r1 - r0) * j / m, s1 = r0 + (r1 - r0) * (j + 1) / m;
+        if (far(s0)) continue;
         final (_, _, fx, fz) = net.frameAt(k, (s0 + s1) / 2);
         final out = Vector3(-fz * side, 0, fx * side);
         strip(
@@ -119,6 +121,7 @@ void _viaduct(
       }
       // (Its two ends.)
       for (final (s, way) in [(r0, -1.0), (r1, 1.0)]) {
+        if (far(s)) continue;
         final (_, _, fx, fz) = net.frameAt(k, s);
         final f = Vector3(fx * way, 0, fz * way);
         Vector3 q(double i, double y) {
@@ -168,6 +171,7 @@ void _viaduct(
   final m = math.max(1, ((b - a) / step).ceil());
   for (var j = 0; j < m; j++) {
     final s0 = a + (b - a) * j / m, s1 = a + (b - a) * (j + 1) / m;
+    if (far(s0)) continue;
     final (_, _, fx, fz) = net.frameAt(k, (s0 + s1) / 2);
     final right = Vector3(-fz, 0, fx);
     for (final t in const [-1.0, 1.0]) {
@@ -200,6 +204,7 @@ void _viaduct(
     );
   }
   for (final (s, way) in [(a, -1.0), (b, 1.0)]) {
+    if (far(s)) continue;
     final (_, _, fx, fz) = net.frameAt(k, s);
     Vector3 q(double t, double y) {
       final (o, e) = under(t, y)(s);
@@ -221,6 +226,7 @@ void _viaduct(
   for (final (px, pz, foot, top, _, _) in viaductPiers(d, net, k, a, b)) {
     const r = viaductPier / 2;
     final sp = net.spot(k, px, pz);
+    if (far(sp.s)) continue;
     // (Its head under a leaning or climbing deck: each side as high as
     // the girder's bottom there, and a hand's width into it.)
     double head(double x, double z) {
@@ -242,6 +248,7 @@ void _viaduct(
   if (lamps.isEmpty) return;
   final boxes = _TrackMesh(), lit = _TrackMesh(), dark = _TrackMesh();
   for (final l in lamps) {
+    if (far(l.s)) continue;
     final (_, _, fx, fz) = net.frameAt(k, l.s);
     final climb =
         (streetSurfaceAt(d, net, k, l.s + 0.2, l.o) -
@@ -274,6 +281,7 @@ void _viaduct(
       );
     }
   }
+  if (boxes.isEmpty) return;
   final id = '${st.id}_$bi';
   final extras = {'street': 'viaductLamps', 'bridge': id};
   parts
@@ -321,21 +329,28 @@ double _vdHalf(StreetNet net, int k, double s) {
   return (e.right - e.left) / 2 * 0.48;
 }
 
-/// Every viaduct's lamps in [d] as lights.
-List<RoomLight> _viaductLights(RoomDesign d) {
+/// Every viaduct's lamps in [d] as lights ([only]: those that may throw
+/// light there).
+List<RoomLight> _viaductLights(RoomDesign d, [RoomRegion? only]) {
   final net = streetNetOf(d);
   return [
     for (final (k, st) in net.streets.indexed)
       if (st.viaduct case final look?)
         for (final (bi, (a, b)) in net.bridges(k).indexed)
           for (final (n, l) in viaductLamps(d, net, k, a, b).indexed)
-            RoomLight(
-              'viaduct_${st.id}_${bi}_$n',
-              l.at + l.out * 0.3,
-              viaductLight(look, under: l.under),
-              on: look.lit,
-              node: viaductLampNode(st.id, bi),
-            ),
+            if (only == null ||
+                only.holds(
+                  l.at.x,
+                  l.at.z,
+                  4 * viaductLight(look, under: l.under).range + 8,
+                ))
+              RoomLight(
+                'viaduct_${st.id}_${bi}_$n',
+                l.at + l.out * 0.3,
+                viaductLight(look, under: l.under),
+                on: look.lit,
+                node: viaductLampNode(st.id, bi),
+              ),
   ];
 }
 

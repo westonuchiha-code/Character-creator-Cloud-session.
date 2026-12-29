@@ -126,7 +126,8 @@ void main() {
             '$l.rate': 5, '$l.fade': 0.1, '$l.pitch': 0.5, '$l.filter': 0.5, //
             '$l.width': 0.2, '$l.level': 0.3, '$l.pan': 0.3,
           },
-          'rec.level': 0.4, 'rec.copies': 2,
+          'rec.level': 0.4, 'rec.copies': 2, //
+          'grain.level': 0.4, 'grain.back': 0.4, 'grain.scatter': 2,
           'dirt.drive': 6, 'eq.low': 3, 'eq.mid': 3, 'eq.high': 3,
           'ensemble.mix': 0.3, 'phaser.mix': 0.3, 'echo.mix': 0.3,
           'echo.time': 0.05, 'room.mix': 0.3, 'room.time': 0.5,

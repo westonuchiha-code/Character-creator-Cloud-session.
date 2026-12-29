@@ -21,8 +21,9 @@ const onLandSortBack = 0.25;
 void _landformParts(
   RoomDesign d,
   Map<String, RoomFinish> finishes,
-  List<RoomPart> parts,
-) {
+  List<RoomPart> parts, [
+  RoomRegion? only,
+]) {
   final set = landformsOf(d);
   if (set.isEmpty) return;
   const c = RoomDesign.cell;
@@ -32,7 +33,7 @@ void _landformParts(
   // an earlier one wins a tie, so two at one height are not both drawn.)
   double besides(int i, double x, double z) {
     var h = soil(x, z);
-    for (var j = 0; j < set.shapes.length; j++) {
+    for (final j in set.near(x, z)) {
       if (j == i) continue;
       final v = set.shapes[j].heightAt(x, z) + (j < i ? 0.002 : 0);
       if (v > h) h = v;
@@ -40,6 +41,8 @@ void _landformParts(
     return h;
   }
 
+  // (The squares to build: the area's, or [only]'s.)
+  final all = only ?? RoomRegion.of(d);
   final lowest = d.terrain == null
       ? 0.0
       : d.terrain!.heights.fold<double>(0, math.min);
@@ -120,10 +123,10 @@ void _landformParts(
         bz0 = math.min(bz0, z);
         bz1 = math.max(bz1, z);
       }
-      final i0 = ((math.max(bx0, -hw) + hw) / c + 1e-6).floor();
-      final i1 = ((math.min(bx1, hw) + hw) / c - 1e-6).ceil();
-      final j0 = ((math.max(bz0, -hd) + hd) / c + 1e-6).floor();
-      final j1 = ((math.min(bz1, hd) + hd) / c - 1e-6).ceil();
+      final i0 = ((math.max(bx0, all.x0) + hw) / c + 1e-6).floor();
+      final i1 = ((math.min(bx1, all.x1) + hw) / c - 1e-6).ceil();
+      final j0 = ((math.max(bz0, all.z0) + hd) / c + 1e-6).floor();
+      final j1 = ((math.min(bz1, all.z1) + hd) / c - 1e-6).ceil();
       for (var j = j0; j < j1; j++) {
         for (var k = i0; k < i1; k++) {
           final ax = k * c - hw, az = j * c - hd;
@@ -183,6 +186,9 @@ void _landformParts(
             ax + (bx - ax) * (t + 1) / n,
             az + (bz - az) * (t + 1) / n,
           );
+          if (only != null && !only.grown(1).touches(a.$1, a.$2, b.$1, b.$2)) {
+            continue;
+          }
           final (loA, hiA) = ends(a.$1, a.$2);
           final (loB, hiB) = ends(b.$1, b.$2);
           if (hiA - loA < 0.06 && hiB - loB < 0.06) continue;

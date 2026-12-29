@@ -28,6 +28,7 @@ import 'ground_edges.dart';
 import 'ground_variety.dart';
 import 'night_art.dart';
 import 'shadow_art.dart';
+import 'near_grid.dart';
 import 'nature_photos.dart'
     show
         buildingFinish,
@@ -37,6 +38,7 @@ import 'nature_photos.dart'
         streetPaint,
         waterFinish;
 import 'puddles.dart';
+import 'region.dart';
 import 'realistic_look.dart';
 import 'realistic_pictures.dart' show softLight;
 import 'road_lead.dart' show joinRuns;
@@ -311,8 +313,13 @@ class RoomModel {
     this.textures,
     this.lights, {
     this.items = const {},
+    this.region,
   });
   final RoomDesign design;
+
+  /// What of the area it is of (null: all).
+  final RoomRegion? region;
+
   final RoomPart root;
   final Map<String, (RoomFinish, Uint32List)> textures;
   final List<RoomLight> lights;
@@ -344,7 +351,15 @@ bool wallFacesCamera(RoomWall w, Vector3 forward) {
 
 /// Builds [d] ([cutaway]: the camera's forward; the walls on its side are
 /// stubs and the ceiling is left off. Null: every wall whole). Its Item
-/// Creator items are built in [look] (their pages' size). [allLooks]:
+/// Creator items are built in [look] (their pages' size). [region]: only
+/// what of a big outdoor area (over 100 m a side; a smaller one is
+/// always built whole) lies in that rectangle, taken out to the next
+/// whole [RoomRegion.step] ([RoomRegion.on]): every triangle of the
+/// whole model that reaches into it is in, the same in every corner and in
+/// the same order, in a part of the same name; a long part (a path, a
+/// track, a building) may run on past it. The sky, the backdrop and a
+/// battle's spots are always in, the land's cut edge only at the area's
+/// own. [allLooks]:
 /// every object with more than one look carries all of them, each look's
 /// own parts under a node `<id>_look_<n>` (the ones it does not show
 /// hidden: [RoomView.setLook] switches them), as its .glb has them.
@@ -353,8 +368,15 @@ RoomModel buildRoomModel(
   Vector3? cutaway,
   FacetLook look = FacetLook.ps1,
   bool allLooks = false,
+  RoomRegion? region,
 }) {
-  final m = _builtModel(d, cutaway: cutaway, look: look, allLooks: allLooks);
+  final m = _builtModel(
+    d,
+    cutaway: cutaway,
+    look: look,
+    allLooks: allLooks,
+    only: region == null || !d.limits.big ? null : region.on(d),
+  );
   // (The realistic look: the very same room, its materials and shade
   // changed: realistic_build.dart.)
   return d.realistic ? _realisticModel(m) : m;
@@ -365,6 +387,7 @@ RoomModel _builtModel(
   Vector3? cutaway,
   FacetLook look = FacetLook.ps1,
   bool allLooks = false,
+  RoomRegion? only,
 }) {
   // (An object with states but none set starts in its first, as the
   // Creator places it: a design written by hand or by a game.)
@@ -425,7 +448,7 @@ RoomModel _builtModel(
     );
   } else {
     // (Outdoor ground: patches, steps and paths, ground_build.dart.)
-    root.children.addAll(_ground(d, g, groundTextures));
+    root.children.addAll(_ground(d, g, groundTextures, only));
   }
   // (A crumbled ruin is open to the sky: no ceiling.)
   if (!d.outdoor && !d.crumbled) {
@@ -461,7 +484,28 @@ RoomModel _builtModel(
 
   // The walls (outdoors: the fence), each with its stub.
   final fullWalls = <String, RoomPart>{};
+  final hw = d.widthM / 2, hd = d.depthM / 2;
   for (final run in d.wallRuns) {
+    if (only != null &&
+        !(run.side.alongX
+            ? only
+                  .grown(4)
+                  .touches(
+                    run.from * RoomDesign.cell - hw,
+                    run.line * RoomDesign.cell - hd,
+                    run.to * RoomDesign.cell - hw,
+                    run.line * RoomDesign.cell - hd,
+                  )
+            : only
+                  .grown(4)
+                  .touches(
+                    run.line * RoomDesign.cell - hw,
+                    run.from * RoomDesign.cell - hd,
+                    run.line * RoomDesign.cell - hw,
+                    run.to * RoomDesign.cell - hd,
+                  ))) {
+      continue;
+    }
     final cut = cutaway != null && wallFacesCamera(run.side, cutaway);
     final (full, stub) = _wall(d, run, walls);
     full.visible = !cut;
@@ -489,6 +533,27 @@ RoomModel _builtModel(
     if (t == null) continue;
     final (x, y, z, a) = objectPlacement(d, o);
     final rot = Quaternion.axisAngle(Vector3(0, 1, 0), a);
+    void light(LightTag l) => lights.add(
+      RoomLight(
+        o.id,
+        // (As its node turns it.)
+        Matrix4.compose(
+          Vector3(x, y, z),
+          rot,
+          Vector3.all(1),
+        ).transformed3(Vector3(l.x, l.y, l.z)),
+        l,
+        on: o.flag('on'),
+      ),
+    );
+    // (Off away from what is built: only the light it may throw there.)
+    if (only != null &&
+        !only.holds(x, z, regionRound + math.max(t.w, t.d) * RoomDesign.cell)) {
+      if (t.tags.light case final l? when only.holds(x, z, 4 * l.range + 8)) {
+        light(l);
+      }
+      continue;
+    }
     // (An Item Creator item: built from the design it carries.)
     final item = isItemType(o.type) ? roomItemModel(o.item, look: look) : null;
     if (isItemType(o.type) && item == null) continue;
@@ -569,42 +634,30 @@ RoomModel _builtModel(
           ),
         );
       }
-      lights.add(
-        RoomLight(
-          o.id,
-          // (As its node turns it.)
-          Matrix4.compose(
-            Vector3(x, y, z),
-            rot,
-            Vector3.all(1),
-          ).transformed3(Vector3(l.x, l.y, l.z)),
-          l,
-          on: o.flag('on'),
-        ),
-      );
+      light(l);
     }
   }
 
   // (Fences that break: a panel at a time along their runs, and the
   // loose pieces they throw, hidden.)
   if (d.outdoor && d.fenceRuns.isNotEmpty) {
-    root.children.addAll(_fenceParts(d));
+    root.children.addAll(_fenceParts(d, only));
   }
 
   // (Closed roads: what stands across each, and its loose chunks,
   // hidden.)
   if (d.outdoor && d.closures.isNotEmpty) {
-    root.children.addAll(_closureParts(d));
+    root.children.addAll(_closureParts(d, only));
   }
 
   // (What lines the roads at any angle: walls of cedars, rock faces.)
   if (d.outdoor && d.linings.isNotEmpty) {
-    root.children.addAll(_liningParts(d));
+    root.children.addAll(_liningParts(d, only));
   }
 
   // (Wires from pole to pole.)
   if (d.outdoor && d.wires) {
-    if (_wirePart(d) case final w?) root.children.add(w);
+    if (_wirePart(d, only) case final w?) root.children.add(w);
   }
 
   // (The battle set-up: its spots, camera and backdrop.)
@@ -620,19 +673,20 @@ RoomModel _builtModel(
   // (The dark band along each building's foot: shadow_build.dart.)
   if (d.outdoor && hasGround(d)) {
     for (final b in d.buildings) {
+      if (!_buildingNearRegion(d, b, only)) continue;
       if (_buildingShadow(d, b) case final s?) root.children.add(s);
     }
   }
 
   // (Its viaducts' lamps.)
   if (d.outdoor && d.streets.any((s) => s.viaduct != null)) {
-    lights.addAll(_viaductLights(d));
+    lights.addAll(_viaductLights(d, only));
   }
 
   // (Puddles after rain: on the streets, tinted by the lights near them;
   // shown when wet, puddle_build.dart.)
   if (d.outdoor && d.streets.isNotEmpty) {
-    final puddles = _puddleParts(d, root, lights);
+    final puddles = _puddleParts(d, root, lights, only);
     root.children.addAll(puddles);
     // (The shine of the wet streets and puddles: wet_shine_build.dart.)
     final shine = _wetShineParts(d, root, lights);
@@ -661,6 +715,8 @@ RoomModel _builtModel(
     _snowTextures(d, groundTextures);
   }
 
+  if (only != null) _onlyIn(root, only);
+
   return RoomModel(
     d,
     root,
@@ -679,7 +735,60 @@ RoomModel _builtModel(
     },
     lights,
     items: items,
+    region: only,
   );
+}
+
+/// How far (metres) round a region ([RoomRegion]) what stands there is
+/// built with it: as far as anything a street throws the light of back
+/// is from it (wet_shine_build.dart), and as anything reaches out of its
+/// place, snow and all. What does not reach the region is left out of
+/// the model again ([_onlyIn]).
+const regionRound = 32.0;
+
+/// Leaves out of [root] every part that is nowhere in [only]. (Parts
+/// with no shape, spots and marks, stay, as what is hidden for a game to
+/// copy does; so do the sky and what is far round the area.)
+void _onlyIn(RoomPart root, RoomRegion only) {
+  root.children.removeWhere((p) {
+    if (p.layer < 0 ||
+        p.material == 'backdrop' ||
+        p.extras['visible'] == false && p.position.length2 == 0) {
+      return false;
+    }
+    var any = false, touches = false;
+    void walk(RoomPart q, Matrix4 parent) {
+      if (touches) return;
+      if (q.material == 'backdrop' ||
+          q.material == skyMaterial ||
+          q.material == skyGlowMaterial) {
+        touches = true;
+        return;
+      }
+      final at = parent.multiplied(
+        Matrix4.compose(q.position, q.rotation, Vector3.all(1)),
+      );
+      if (q.mesh case final m? when m.vertexCount > 0) {
+        any = true;
+        final w = _worldPositions(m, at);
+        var x0 = double.infinity, z0 = double.infinity;
+        var x1 = -double.infinity, z1 = -double.infinity;
+        for (var i = 0; i < w.length; i += 3) {
+          x0 = math.min(x0, w[i]);
+          x1 = math.max(x1, w[i]);
+          z0 = math.min(z0, w[i + 2]);
+          z1 = math.max(z1, w[i + 2]);
+        }
+        if (only.touches(x0, z0, x1, z1)) touches = true;
+      }
+      for (final c in q.children) {
+        walk(c, at);
+      }
+    }
+
+    walk(p, Matrix4.identity());
+    return any && !touches;
+  });
 }
 
 /// A ledge's lip: a box [x0]..[x1], [y0]..[y1], [z0]..[z1] in [m]'s
@@ -1336,6 +1445,9 @@ double meshGrain(RoomDesign d) {
 List<(double, double, double, double)> floorRects(RoomDesign d) {
   const c = RoomDesign.cell;
   final hw = d.widthM / 2, hd = d.depthM / 2;
+  if (d.rectangular) {
+    return [(0 * c - hw, 0 * c - hd, d.width * c - hw, d.depth * c - hd)];
+  }
   List<(int, int)> runs(int z) {
     final out = <(int, int)>[];
     int? s;

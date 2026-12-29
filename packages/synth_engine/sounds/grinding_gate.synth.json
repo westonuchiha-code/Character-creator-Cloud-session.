@@ -1,0 +1,36 @@
+{
+  "format": "synth-sound/1",
+  "name": "Grinding gate",
+  "about": "A stone door that has been moving for an hour",
+  "kind": "Machines",
+  "recording": {
+    "name": "Stone slab",
+    "voice": {"volume": 5.3, "notes": 1, "unison": 2, "detune": 50, "spread": 0.8},
+    "osc1": {"level": 0},
+    "mix": {"noise": 0.9, "colour": 0.35},
+    "filter": {"cutoff": 420, "resonance": 0.2, "drive": 0.6, "keys": 0},
+    "amp": {"attack": 0.12, "decay": 0.5, "sustain": 0.8, "release": 0.25},
+    "lfo1": {"shape": "steps", "rate": 23, "level": 0.7, "filter": 0.8},
+    "lfo2": {"shape": "wander", "rate": 2.5, "filter": 0.8},
+    "dirt": {"drive": 8, "tone": 3000},
+    "room": {"mix": 0.25, "time": 1.8, "size": 0.7},
+    "play": [
+      {"note": "C2", "at": 0, "for": 4, "velocity": 0.85}
+    ]
+  },
+  "voice": {"volume": 6.2},
+  "osc1": {"level": 0},
+  "rec": {"root": 36},
+  "grain": {"level": 0.8, "place": 0.3, "size": 0.2, "many": 7, "spray": 0.25, "loose": 0.8, "scatter": 3, "semis": -7, "wide": 0.7},
+  "filter": {"type": "smooth_low", "keys": 0, "envelope": 0, "cutoff": 4000},
+  "amp": {"attack": 0.15, "sustain": 1, "release": 0.5},
+  "room": {"mix": 0.25, "time": 2.4},
+  "links": [
+    {"from": "wheel", "to": "grain.travel", "by": 0.25},
+    {"from": "padx", "to": "grain.place", "by": 0.3},
+    {"from": "pady", "to": "grain.spray", "by": 0.25}
+  ],
+  "play": [
+    {"note": "C2", "at": 0, "for": 4.5, "velocity": 0.8}
+  ]
+}

@@ -20,7 +20,7 @@ RoomObjectType? closurePieceType(ClosurePiece p) => switch (p.object) {
 };
 
 /// [d]'s closures' pieces and loose chunks as parts.
-List<RoomPart> _closureParts(RoomDesign d) {
+List<RoomPart> _closureParts(RoomDesign d, [RoomRegion? only]) {
   final out = <RoomPart>[];
   final chunks = <(String, String?)>{};
   final up = Vector3(0, 1, 0);
@@ -31,6 +31,10 @@ List<RoomPart> _closureParts(RoomDesign d) {
       final way = colourwaysOf(t).any((w) => w.id == c.closure.colourway)
           ? c.closure.colourway
           : null;
+      for (final b in t.tags.breaks?.pieces ?? const <BreakPiece>[]) {
+        chunks.add((b.object, way));
+      }
+      if (only != null && !only.holds(p.x, p.z, regionRound)) continue;
       final o = PlacedObject(
         id: p.id,
         type: p.object,
@@ -52,9 +56,6 @@ List<RoomPart> _closureParts(RoomDesign d) {
         );
       part.extras['closure'] = c.closure.id;
       out.add(part);
-      for (final b in t.tags.breaks?.pieces ?? const <BreakPiece>[]) {
-        chunks.add((b.object, way));
-      }
     }
   }
   if (chunks.isEmpty) return out;

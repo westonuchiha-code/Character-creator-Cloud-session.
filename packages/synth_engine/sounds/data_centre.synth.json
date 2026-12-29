@@ -1,0 +1,37 @@
+{
+  "format": "synth-sound/1",
+  "name": "Data centre",
+  "about": "A modem in every rack",
+  "kind": "Machines",
+  "recording": {
+    "name": "Old modem",
+    "voice": {"volume": 1.1, "notes": 1, "drift": 0},
+    "osc1": {"wave": "sine", "level": 0.5, "semis": 12},
+    "osc2": {"wave": "pulse", "level": 0.4, "width": 0.5, "semis": 19},
+    "mix": {"noise": 0.35, "colour": 0.8},
+    "filter": {"type": "smooth_band", "cutoff": 1500, "resonance": 0.3, "keys": 0},
+    "filter2": {"type": "smooth_band", "route": "beside", "cutoff": 2900, "resonance": 0.6, "keys": 0, "mix": 0.7},
+    "lfo1": {"shape": "steps", "rate": 19, "pitch": 5},
+    "lfo2": {"shape": "square", "rate": 3, "level": 0.3, "filter": 0.8},
+    "amp": {"attack": 0.005, "decay": 0.2, "sustain": 0.9, "release": 0.05},
+    "crush": {"mix": 0.4, "bits": 6, "rate": 9000},
+    "play": [
+      {"note": "C4", "at": 0, "for": 4, "velocity": 0.85}
+    ]
+  },
+  "voice": {"volume": 2.8},
+  "osc1": {"level": 0},
+  "rec": {"root": 60},
+  "grain": {"level": 0.8, "place": 0.4, "size": 0.08, "many": 6, "spray": 0.5, "loose": 1, "scatter": 12, "semis": -5, "wide": 1},
+  "filter": {"type": "smooth_low", "keys": 0, "envelope": 0, "cutoff": 5000},
+  "amp": {"attack": 0.15, "sustain": 1, "release": 0.5},
+  "room": {"mix": 0.2, "time": 1.5},
+  "links": [
+    {"from": "wheel", "to": "grain.travel", "by": 0.25},
+    {"from": "padx", "to": "grain.place", "by": 0.3},
+    {"from": "pady", "to": "grain.spray", "by": 0.25}
+  ],
+  "play": [
+    {"note": "C4", "at": 0, "for": 4.5, "velocity": 0.8}
+  ]
+}

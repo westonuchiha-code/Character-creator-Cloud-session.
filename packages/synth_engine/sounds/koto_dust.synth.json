@@ -1,0 +1,51 @@
+{
+  "format": "synth-sound/1",
+  "name": "Long zither dust",
+  "about": "The scrape at the front of a string, over and over",
+  "kind": "Pluck",
+  "recording": {
+    "name": "Long wood",
+    "voice": {"volume": 6.7, "wheel": 0},
+    "osc1": {"wave": "saw", "level": 0.5},
+    "osc2": {"wave": "triangle", "level": 0.4},
+    "filter": {"cutoff": 1100, "resonance": 0.1, "envelope": 3, "velocity": 1.4, "keys": 0.6},
+    "fenv": {"attack": 0.001, "decay": 0.18, "sustain": 0.05},
+    "amp": {"attack": 0.001, "decay": 1.5, "sustain": 0, "release": 0.4},
+    "menv": {"decay": 0.05, "pitch": 0.7},
+    "phaser": {"mix": 0.12, "rate": 0.1},
+    "room": {"mix": 0.18, "time": 1.6},
+    "links": [
+      {"from": "wheel", "to": "voice.tune", "by": 0.04}
+    ],
+    "play": [
+      {"note": "C4", "at": 0, "for": 4, "velocity": 0.85}
+    ]
+  },
+  "voice": {"volume": -0.9},
+  "osc1": {"level": 0},
+  "rec": {"root": 60},
+  "grain": {"level": 0.8, "place": 0, "travel": 0.02, "size": 0.08, "many": 1.8, "spray": 0.008, "loose": 0.1, "soft": 0.3, "wide": 0.5},
+  "filter": {"type": "smooth_low", "keys": 0, "envelope": 0, "cutoff": 15000},
+  "amp": {"attack": 0.002, "sustain": 0, "release": 0.5, "decay": 1.2},
+  "echo": {"mix": 0.25, "time": 0.24, "feedback": 0.45},
+  "links": [
+    {"from": "wheel", "to": "grain.travel", "by": 0.25},
+    {"from": "padx", "to": "grain.place", "by": 0.3},
+    {"from": "pady", "to": "filter.cutoff", "by": -0.35}
+  ],
+  "play": [
+    {"note": "A3", "at": 0, "for": 0.2, "velocity": 0.8},
+    {"note": "E4", "at": 0.22, "for": 0.2, "velocity": 0.6},
+    {"note": "A4", "at": 0.44, "for": 0.2, "velocity": 0.7},
+    {"note": "C5", "at": 0.66, "for": 0.2, "velocity": 0.95},
+    {"note": "B4", "at": 0.88, "for": 0.2, "velocity": 0.8},
+    {"note": "G4", "at": 1.1, "for": 0.2, "velocity": 0.6},
+    {"note": "E4", "at": 1.32, "for": 0.2, "velocity": 0.7},
+    {"note": "D4", "at": 1.54, "for": 0.2, "velocity": 0.95},
+    {"note": "C4", "at": 1.76, "for": 0.2, "velocity": 0.8},
+    {"note": "E4", "at": 1.98, "for": 0.2, "velocity": 0.6},
+    {"note": "G4", "at": 2.2, "for": 0.2, "velocity": 0.7},
+    {"note": "B4", "at": 2.42, "for": 0.2, "velocity": 0.95},
+    {"note": "A4", "at": 2.64, "for": 0.2, "velocity": 0.8}
+  ]
+}

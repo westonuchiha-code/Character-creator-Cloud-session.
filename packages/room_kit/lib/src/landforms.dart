@@ -20,6 +20,7 @@ library;
 import 'dart:math' as math;
 
 import 'design.dart';
+import 'near_grid.dart';
 import 'read.dart';
 
 /// A landform's shape: flat, or a straight slope.
@@ -324,14 +325,36 @@ class LandformShape {
 
 /// [d]'s landforms worked out (only on a terrain, outdoors).
 class LandformSet {
-  LandformSet._(this.shapes);
+  LandformSet._(this.shapes, double bottom)
+    : _grid = BoxGrid([
+        for (final s in shapes)
+          () {
+            // (A wall's a little past its edge; a bank's out to where it
+            // is under everything.)
+            final r = s.slope.isInfinite
+                ? 4.0
+                : math.max(4.0, (s.peak - bottom) / s.slope);
+            return (s.x0 - r, s.z0 - r, s.x1 + r, s.z1 + r);
+          }(),
+      ]);
 
-  factory LandformSet.of(RoomDesign d) => LandformSet._([
-    if (d.outdoor && d.terrain != null)
+  factory LandformSet.of(RoomDesign d) {
+    final t = d.terrain;
+    if (!d.outdoor || t == null || d.landforms.isEmpty) {
+      return LandformSet._(const [], 0);
+    }
+    // (Under the deepest water dug in the lowest land.)
+    return LandformSet._([
       for (final f in d.landforms) LandformShape(d, f),
-  ]);
+    ], math.min(0.0, t.span.$1) - 20);
+  }
 
   final List<LandformShape> shapes;
+  final BoxGrid _grid;
+
+  /// The landforms that may have ground of their own (or their edge) at
+  /// ([x], [z]), in order: the rest are nowhere near it.
+  Iterable<int> near(double x, double z) => _grid.at(x, z);
 
   bool get isEmpty => shapes.isEmpty;
 
@@ -339,7 +362,7 @@ class LandformSet {
   /// leaving out the one at [except].
   double heightAt(double x, double z, {int except = -1}) {
     var h = double.negativeInfinity;
-    for (var i = 0; i < shapes.length; i++) {
+    for (final i in _grid.at(x, z)) {
       if (i == except) continue;
       final v = shapes[i].heightAt(x, z);
       if (v > h) h = v;

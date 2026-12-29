@@ -167,6 +167,22 @@ const _recGroups = {
     'rec.loopFade',
   ],
   'Layers': ['rec.copies', 'rec.apart'],
+  'Grains: held still, smeared or scattered': [
+    'grain.level',
+    'grain.place',
+    'grain.travel',
+    'grain.size',
+    'grain.many',
+    'grain.spray',
+    'grain.loose',
+    'grain.scatter',
+    'grain.notes',
+    'grain.back',
+    'grain.soft',
+    'grain.wide',
+    'grain.semis',
+    'grain.keys',
+  ],
 };
 
 List<String> _idsOf(String section) => [
@@ -249,7 +265,8 @@ List<Module> modulesOf(String page) {
         Module(g.key, color, [
           ...g.value.where(paramById.containsKey),
           if (g.key == _recGroups.keys.first)
-            ..._idsOf('rec').where((id) => !grouped.contains(id)),
+            for (final s in const ['rec', 'grain'])
+              ..._idsOf(s).where((id) => !grouped.contains(id)),
         ]),
     ];
   }

@@ -1,0 +1,44 @@
+{
+  "format": "synth-sound/1",
+  "name": "Engine dream",
+  "about": "A big motor heard asleep",
+  "kind": "Atmosphere",
+  "recording": {
+    "name": "Big engine",
+    "voice": {"volume": -2.2, "notes": 1, "drift": 0.5, "wheel": 0},
+    "osc1": {"wave": "saw", "level": 0.55, "semis": -12},
+    "osc2": {"wave": "pulse", "level": 0.45, "width": 0.15, "semis": -24},
+    "osc3": {"wave": "saw", "level": 0.4, "semis": 7},
+    "mix": {"noise": 0.3, "colour": 0.45, "cross": 0.12},
+    "filter": {"cutoff": 1100, "drive": 0.6, "resonance": 0.12},
+    "amp": {"attack": 0.12, "decay": 0.2, "sustain": 0.95, "release": 0.5},
+    "lfo1": {"shape": "triangle", "rate": 11, "level": 0.3},
+    "lfo2": {"shape": "wander", "rate": 3, "pitch": 0.25},
+    "dirt": {"drive": 10, "tone": 4200},
+    "eq": {"low": -6, "mid": 5, "midFreq": 700},
+    "links": [
+      {"from": "wheel", "to": "voice.tune", "by": 0.45},
+      {"from": "wheel", "to": "filter.cutoff", "by": 0.22},
+      {"from": "wheel", "to": "lfo1.rate", "by": 0.35}
+    ],
+    "play": [
+      {"note": "C2", "at": 0, "for": 4, "velocity": 0.85}
+    ]
+  },
+  "voice": {"volume": -2.5},
+  "osc1": {"level": 0},
+  "rec": {"root": 36},
+  "grain": {"level": 0.8, "place": 0.4, "travel": 0.03, "size": 0.45, "many": 10, "spray": 0.3, "scatter": 1, "semis": -5, "wide": 0.9},
+  "filter": {"type": "smooth_low", "keys": 0, "envelope": 0, "cutoff": 1400},
+  "amp": {"attack": 1.2, "sustain": 1, "release": 2},
+  "phaser": {"mix": 0.3},
+  "room": {"mix": 0.35, "time": 5},
+  "links": [
+    {"from": "wheel", "to": "grain.travel", "by": 0.25},
+    {"from": "padx", "to": "grain.place", "by": 0.3},
+    {"from": "pady", "to": "grain.spray", "by": 0.25}
+  ],
+  "play": [
+    {"note": "C2", "at": 0, "for": 6, "velocity": 0.8}
+  ]
+}

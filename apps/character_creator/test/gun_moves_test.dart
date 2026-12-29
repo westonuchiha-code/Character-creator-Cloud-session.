@@ -64,8 +64,10 @@ Future<void> _check(
     for (final a in (json['animations']! as List).cast<Map>())
       a['name'] as String: a['extras'] as Map,
   };
+  const hits = ['gunHit', 'gunHitHeavy', 'gunHurt', 'gunKnockedBack'];
   final ids = {
     'gunReady', 'gunAim', 'gunFire', 'gunEmpty', //
+    ...hits,
     if (auto) 'gunFireHold',
   };
   final kind = GunLoad.values.byName((gun['reload'] as Map)['kind'] as String);
@@ -125,7 +127,10 @@ Future<void> _check(
     );
     expect(count('click'), id == 'gunEmpty' ? 1 : 0, reason: tag);
     // The gun: straight ahead, upright, before the face when it aims.
-    if (id != 'gunReady') {
+    // (Hit, it goes where it is knocked and the clip says no aim.)
+    if (hits.contains(id)) {
+      expect(g['aims'], isFalse, reason: tag);
+    } else if (id != 'gunReady') {
       final w = at(id, 0), a = aim(w);
       expect(a.z, greaterThan(math.cos(3 * math.pi / 180)), reason: tag);
       final m = w['muzzle']!.getTranslation();
@@ -150,9 +155,27 @@ Future<void> _check(
       // (nothing jumps)
       final hand = w['handR']!.getTranslation();
       if (was != null) {
-        expect((hand - was).length, lessThan(0.2), reason: '$tag $i');
+        // (a hit is a jolt)
+        final far = hits.contains(id) ? 0.45 : 0.2;
+        expect((hand - was).length, lessThan(far), reason: '$tag $i');
       }
       was = hand;
+    }
+  }
+  // Hit, they come from the ready stance and go back to it.
+  {
+    final ready = at('gunReady', 0);
+    for (final id in hits) {
+      for (final t in [0.0, (clips[id]!['duration'] as num).toDouble()]) {
+        final w = at(id, t);
+        for (final j in ['handR', 'handL', 'chest', 'head', 'footL']) {
+          expect(
+            (w[j]!.getTranslation() - ready[j]!.getTranslation()).length,
+            lessThan(0.012),
+            reason: '$who $type $id at $t: $j',
+          );
+        }
+      }
     }
   }
   // They all start and end in the one aim.
@@ -381,9 +404,9 @@ void main() {
           for (final o in choices) o.label,
     };
     expect(offered(null), isEmpty);
-    expect(offered(gunInfo(const WeaponDesign('pistol'))).length, 5);
-    expect(offered(gunInfo(const WeaponDesign('smallMachineGun'))).length, 6);
-    expect(offered(gunInfo(const WeaponDesign('pumpShotgun'))).length, 7);
+    expect(offered(gunInfo(const WeaponDesign('pistol'))).length, 9);
+    expect(offered(gunInfo(const WeaponDesign('smallMachineGun'))).length, 10);
+    expect(offered(gunInfo(const WeaponDesign('pumpShotgun'))).length, 11);
     expect(
       (glbClipSet(
             all: false,
@@ -400,6 +423,10 @@ void main() {
         'fireHold': 'gunFireHold',
         'empty': 'gunEmpty',
         'reload': ['gunReload'],
+        'hit': 'gunHit',
+        'hitHeavy': 'gunHitHeavy',
+        'hurt': 'gunHurt',
+        'knockedBack': 'gunKnockedBack',
       },
     );
   });
