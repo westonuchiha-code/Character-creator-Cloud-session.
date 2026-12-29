@@ -194,6 +194,25 @@ Fault for Duke, Room Creator: where two raised blocks of the same height meet at
 - Tess: open yards with walls to 12 m, pits, deep water. Chloe: the hat gap, then the outfits. Walter: platformer moves, quick ledge pull-up.
 - Gunner: thumb stick and action buttons (Game UI). Penny: the soft shadow under a character.
 
+## The real yard (plan, to be laid out when the open-sky yard is in main)
+A loop round one walled yard, so the end is seen from the start and no walk is made twice. Landmark: the class's tower door, high up at the far end, lit. Aim: 4 minutes.
+Jumps are measured from `tuning.dart` (top 1.9 m, 5.6 m the furthest fair gap): needed jumps at most 3.5 m wide and 1.4 m up; harder ones only for coins.
+
+| # | Beat | Teaches | Made of | A fall puts her |
+|---|---|---|---|---|
+| 1 | Gate: the teacher, three crates on grass | talk, cast | what the practice yard has | - |
+| 2 | Four big blocks, each 0.8 m higher, 2 to 2.5 m apart, on grass | jump; nothing to lose | landforms | on the grass, a step away |
+| 3 | The moat: deep water, two 2 x 2 gliders, a stone island between | wait, then jump | deep water, glide | on the last bank |
+| 4 | A pit with five crumbling 2 x 2 tiles, a line of coins across | keep moving | crumble that comes back | before the pit |
+| 5 | A push block and a plate: the portcullis opens | look round | `dwPushCrate`, plate | - |
+| 6 | Up the inside wall: two turners (1 x 3), a round platform, the walkway | time a turn; the view back over it all | turner, round | on the last stone reached |
+| 7 | The walkway to the tower door; a ramp back down to the gate | the way back is short | landforms | - |
+
+- **Checkpoints:** after 2, 3, 4 and 6: solid ground only, never a platform.
+- **Coins** lead the way and mark where to land. Three discs, off the way: under the moat's bridge bank, behind the tallest block (a big cast breaks the crates in front), and on a 3.2 m ledge that needs the pull-up. Nothing on the way needs the pull-up, so the yard can be built before it comes.
+- **To build in the game first:** riding a platform that moves and turns, a tile that drops and returns, water as a fall with a splash, pushing, the plate and its gate, checkpoints. Each from the movement data in the export, each with a test.
+- **Checks:** the bot runs about in it for minutes without getting stuck or outside; every needed jump is made by a scripted run; the camera sees her at every checkpoint.
+
 ## After a yes
 The owner, 2026-12-29: "Yes you can start building the game", then asked for the research to be finished first ("Research, second round"). Clothes: "you could probably ask Duke to get Chloe to come up with some Wizarding outfits ... I don't want to make it too generic and have everybody wearing like one type of robe ... We've also had a lot of trouble in the past with long coats and robes and long skirts ... so if we do create things they'll probably be similar to what we already have in shape and form".
 The yard can be an outdoor area: the Room Creator's levels are solid blocks up to 12 m and its land dips to 10 m down, so walls, stone blocks, pits and water are all there (at most 16 levels an area).
