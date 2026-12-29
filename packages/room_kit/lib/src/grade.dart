@@ -27,6 +27,7 @@ import 'dart:typed_data';
 
 import 'design.dart';
 import 'finishes.dart' show groundBends;
+import 'near_grid.dart';
 
 /// One straight-graded line of man-made ground: a street or a path.
 class GradeLine {
@@ -39,7 +40,15 @@ class GradeLine {
     this.stops,
     this.raise,
     this.bridges = const [],
+    this.corners = false,
   ]) : along = _lengths(pts);
+
+  /// Whether a path's turns are mitred only in the corner itself, between
+  /// its two sides' ends (an area past 100 m a side). Up to 100 m they are
+  /// as they always were: a side's line runs on past its end however far,
+  /// so a path of three points nearly in a row is felt all along the line
+  /// it points down.
+  final bool corners;
 
   /// A road's own height over its grade [s] metres along it (its pieces'
   /// rises: an embankment or a cutting; null: none).
@@ -98,28 +107,98 @@ class GradeLine {
 
   /// The point [s] metres along it, and its direction there.
   (double, double, double, double) at(double s) {
-    for (var k = 1; k < pts.length; k++) {
-      if (s <= along[k] || k == pts.length - 1) {
-        final len = math.max(1e-9, along[k] - along[k - 1]);
-        final t = ((s - along[k - 1]) / len).clamp(0.0, 1.0);
-        final (ax, az) = pts[k - 1];
-        final (bx, bz) = pts[k];
-        return (
-          ax + (bx - ax) * t,
-          az + (bz - az) * t,
-          (bx - ax) / len,
-          (bz - az) / len,
-        );
-      }
+    if (pts.length < 2) {
+      final (x, z) = pts.last;
+      return (x, z, 1, 0);
     }
-    final (x, z) = pts.last;
-    return (x, z, 1, 0);
+    final k = math.min(
+      pts.length - 1,
+      1 + firstWhere(pts.length - 1, (i) => s <= along[i + 1]),
+    );
+    final len = math.max(1e-9, along[k] - along[k - 1]);
+    final t = ((s - along[k - 1]) / len).clamp(0.0, 1.0);
+    final (ax, az) = pts[k - 1];
+    final (bx, bz) = pts[k];
+    return (
+      ax + (bx - ax) * t,
+      az + (bz - az) * t,
+      (bx - ax) / len,
+      (bz - az) / len,
+    );
+  }
+
+  /// How far stretch [k] (to point [k]) reaches past its own edge at its
+  /// corners, as so many times its reach (a path's mitred corner stands
+  /// out further the sharper it is; endless: too sharp to say).
+  double _mitre(int k) {
+    if (isStreet || pts.length < 3) return 1;
+    if (!corners) return double.infinity;
+    double corner(int i) {
+      if (i < 1 || i > pts.length - 2) return 1;
+      final (ax, az) = pts[i - 1];
+      final (bx, bz) = pts[i];
+      final (cx, cz) = pts[i + 1];
+      final ux = ax - bx, uz = az - bz, vx = cx - bx, vz = cz - bz;
+      final lu = math.sqrt(ux * ux + uz * uz);
+      final lv = math.sqrt(vx * vx + vz * vz);
+      if (lu < 1e-6 || lv < 1e-6) return double.infinity;
+      final cos = ((ux * vx + uz * vz) / (lu * lv)).clamp(-1.0, 1.0);
+      final half = math.sqrt((1 - cos) / 2);
+      return half < 0.25 ? double.infinity : 1 / half;
+    }
+
+    return math.max(corner(k - 1), corner(k));
+  }
+
+  /// The box stretch [k] lies in.
+  GroundBox _box(int k) {
+    final (ax, az) = pts[k - 1];
+    final (bx, bz) = pts[k];
+    return (
+      math.min(ax, bx),
+      math.min(az, bz),
+      math.max(ax, bx),
+      math.max(az, bz),
+    );
+  }
+
+  /// How far ([x], [z]) is from stretch [k] itself (its corners round).
+  double _off(int k, double x, double z) {
+    final (ax, az) = pts[k - 1];
+    final (bx, bz) = pts[k];
+    final dx = bx - ax, dz = bz - az;
+    final l2 = dx * dx + dz * dz;
+    final t = l2 < 1e-18
+        ? 0.0
+        : (((x - ax) * dx + (z - az) * dz) / l2).clamp(0.0, 1.0);
+    final ex = x - ax - dx * t, ez = z - az - dz * t;
+    return math.sqrt(ex * ex + ez * ez);
+  }
+
+  /// The box all of it lies in with [margin] metres round it, its
+  /// corners' mitres counted.
+  GroundBox _reachBox(double margin) {
+    var x0 = double.infinity, z0 = double.infinity;
+    var x1 = -double.infinity, z1 = -double.infinity;
+    for (final (x, z) in pts) {
+      x0 = math.min(x0, x);
+      z0 = math.min(z0, z);
+      x1 = math.max(x1, x);
+      z1 = math.max(z1, z);
+    }
+    var m = 1.0;
+    for (var k = 1; k < pts.length; k++) {
+      m = math.max(m, _mitre(k));
+    }
+    final r = margin * m + 0.01;
+    return (x0 - r, z0 - r, x1 + r, z1 + r);
   }
 
   /// How far ([x], [z]) is from its middle line, and how far along it.
   /// (Round a turn, as far as from the two sides' lines: a mitred
-  /// corner, as a path's strip is.)
-  (double, double) spot(double x, double z) {
+  /// corner, as a path's strip is.) [stretches]: looking only at these
+  /// of it.
+  (double, double) spot(double x, double z, [List<int>? stretches]) {
     var best = double.infinity, bs = 0.0;
     double across(int k) {
       final (ax, az) = pts[k - 1];
@@ -129,7 +208,18 @@ class GradeLine {
       return (((x - ax) * dz - (z - az) * dx) / len).abs();
     }
 
-    for (var k = 1; k < pts.length; k++) {
+    // (How far along side [k]'s line it is, from the side's start.)
+    double along_(int k) {
+      final (ax, az) = pts[k - 1];
+      final (bx, bz) = pts[k];
+      final dx = bx - ax, dz = bz - az;
+      final len = math.max(1e-9, math.sqrt(dx * dx + dz * dz));
+      return ((x - ax) * dx + (z - az) * dz) / len;
+    }
+
+    final count = stretches?.length ?? pts.length - 1;
+    for (var n = 0; n < count; n++) {
+      final k = stretches == null ? n + 1 : stretches[n];
       final (ax, az) = pts[k - 1];
       final (bx, bz) = pts[k];
       final dx = bx - ax, dz = bz - az;
@@ -139,9 +229,13 @@ class GradeLine {
       final px = ax + dx / len * t, pz = az + dz / len * t;
       var dist = math.sqrt((x - px) * (x - px) + (z - pz) * (z - pz));
       if (!isStreet) {
-        if (raw > len && k + 1 < pts.length) {
+        if (raw > len &&
+            k + 1 < pts.length &&
+            (!corners || along_(k + 1) < 0)) {
           dist = math.max(across(k), across(k + 1));
-        } else if (raw < 0 && k > 1) {
+        } else if (raw < 0 &&
+            k > 1 &&
+            (!corners || along_(k - 1) > along[k - 1] - along[k - 2])) {
           dist = math.max(across(k), across(k - 1));
         }
       }
@@ -159,7 +253,15 @@ class GradeLine {
     final st = stations;
     if (st.isEmpty) return 0;
     if (s <= st.first.$1 + st.first.$3) return st.first.$2;
-    for (var k = 0; k + 1 < st.length; k++) {
+    // (The first two it is between, or on the second's landing.)
+    for (
+      var k = firstWhere(
+        st.length - 1,
+        (i) => s <= st[i + 1].$1 + st[i + 1].$3,
+      );
+      k + 1 < st.length;
+      k++
+    ) {
       final (s0, h0, r0) = st[k];
       final (s1, h1, r1) = st[k + 1];
       if (s <= s0 + r0) return h0;
@@ -174,7 +276,7 @@ class GradeLine {
 
   /// Where along it its pieces meet (a landing's ends, a slope's): its
   /// surface is one plane between each two (and past its ends, flat).
-  List<double> get breaks => [
+  late final List<double> breaks = [
     0,
     length,
     for (final (s, _, r) in stations) ...[
@@ -193,6 +295,19 @@ class GradeNet {
   final StreetNet? streets;
 
   bool get isEmpty => lines.isEmpty;
+
+  /// How far from a point (metres) its square's list of lines reaches: a
+  /// line not in it has its whole footprint at least this far off.
+  static const near = 24.0;
+
+  late final LineGrid _nearGrid = LineGrid(
+    [for (final l in lines) l.pts.length - 1],
+    cell: 16,
+    reach: (i, k) => (near + lines[i].outer) * lines[i]._mitre(k + 1) + 0.01,
+    box: (i, k) => lines[i]._box(k + 1),
+    distance: (i, k, x, z) => lines[i]._off(k + 1, x, z),
+    first: 1,
+  );
 
   factory GradeNet.of(RoomDesign d) {
     if (!d.outdoor) return GradeNet._(const [], null);
@@ -224,6 +339,10 @@ class GradeNet {
           half,
           false,
           p,
+          null,
+          null,
+          const [],
+          d.limits.big,
         ),
       );
     }
@@ -243,6 +362,9 @@ class GradeNet {
   }
 
   void _grade(RoomDesign d) {
+    // (Which can meet at all: their boxes, each with its half width.)
+    final own = [for (final l in lines) l._reachBox(l.half + 0.01)];
+    final boxes = BoxGrid(own, cell: 32);
     for (var i = 0; i < lines.length; i++) {
       final l = lines[i];
       final found = <(double, double, double, int)>[];
@@ -259,7 +381,7 @@ class GradeNet {
         ));
       }
       // Where other lines meet it: a landing both share.
-      for (var j = 0; j < lines.length; j++) {
+      for (final j in boxes.over(own[i])) {
         if (j == i) continue;
         final o = lines[j];
         final meet = <(double, double)>[
@@ -362,12 +484,16 @@ class GradeNet {
   /// A station's height for line [i] at ([x], [z]): an earlier line's
   /// surface if it lies on one, else the land's.
   double _heightFor(RoomDesign d, int i, double x, double z) {
-    final (_, own) = lines[i].spot(x, z);
-    for (var j = 0; j < i; j++) {
-      final (dist, s) = lines[j].spot(x, z);
+    final mine = lines[i];
+    late final own = mine.spot(x, z).$2;
+    for (final n in _nearGrid.at(x, z)) {
+      final j = n.line;
+      if (j >= i) break;
+      final (dist, s) = lines[j].spot(x, z, n.stretches);
+      if (dist >= lines[j].half + 1e-6) continue;
       // (Not where one passes over the other on a bridge.)
-      if (lines[i]._bridged(own, 1) || lines[j]._bridged(s, 1)) continue;
-      if (dist < lines[j].half + 1e-6) return lines[j].profile(s);
+      if (mine._bridged(own, 1) || lines[j]._bridged(s, 1)) continue;
+      return lines[j].profile(s);
     }
     return _land(d, x, z);
   }
@@ -412,8 +538,10 @@ class GradeNet {
     double reach,
   ) {
     final out = <double Function(double, double)>[];
-    for (final l in lines) {
-      final (dist, _) = l.spot(x, z);
+    assert(reach <= near);
+    for (final n in _nearGrid.at(x, z)) {
+      final l = lines[n.line];
+      final (dist, _) = l.spot(x, z, n.stretches);
       if (dist > l.outer + reach) continue;
       for (final s in l.breaks) {
         final (px, pz, ux, uz) = l.at(s);
@@ -430,8 +558,8 @@ class GradeNet {
   (double, double, GradeLine) nearest(double x, double z) {
     var best = double.infinity, h = 0.0;
     GradeLine? which;
-    for (final l in lines) {
-      final (dist, s) = l.spot(x, z);
+    void look(GradeLine l, [List<int>? stretches]) {
+      final (dist, s) = l.spot(x, z, stretches);
       var o = dist - l.outer;
       var at = s;
       for (final (a, b) in l.bridges) {
@@ -448,18 +576,28 @@ class GradeNet {
         which = l;
       }
     }
+
+    for (final n in _nearGrid.at(x, z)) {
+      look(lines[n.line], n.stretches);
+    }
+    if (best >= near) {
+      best = double.infinity;
+      lines.forEach(look);
+    }
     return (best, h, which!);
   }
 
   /// How far ([x], [z]) is outside every line's footprint (below 0:
-  /// inside one; a street's with its joins rounded off).
+  /// inside one; a street's with its joins rounded off). Past
+  /// [gradeReach] any distance past it.
   double outside(double x, double z) {
     var o = double.infinity;
     final n = streets;
-    if (n != null && !n.isEmpty) o = n.outer(x, z);
-    for (final l in lines) {
+    if (n != null && !n.isEmpty) o = n.outer(x, z, past: gradeReach);
+    for (final near in _nearGrid.at(x, z)) {
+      final l = lines[near.line];
       if (l.isStreet) continue;
-      o = math.min(o, l.spot(x, z).$1 - l.outer);
+      o = math.min(o, l.spot(x, z, near.stretches).$1 - l.outer);
     }
     return o;
   }
@@ -472,6 +610,10 @@ const gradeMinPiece = 3.0, gradeTolerance = 0.35;
 /// How far past a graded line's edge the land stays at its height
 /// before the bank (metres).
 const gradeShoulder = 0.15;
+
+/// The furthest past a graded line's edge the land is graded for it: its
+/// shoulder and its widest bank (metres).
+const gradeReach = gradeShoulder + 10.0;
 
 final _grades = Expando<GradeNet>();
 
@@ -490,9 +632,11 @@ double streetSoilAtGrid(RoomDesign d, double gx, double gz) {
   if (g.isEmpty) return soil;
   final x = gx * RoomDesign.cell - d.widthM / 2;
   final z = gz * RoomDesign.cell - d.depthM / 2;
-  final (_, h, _) = g.nearest(x, z);
   // (Level a hand's width past its edge, so its edge sits on it.)
   final o = g.outside(x, z) - gradeShoulder;
+  // (Past the widest bank: the land's own.)
+  if (o >= gradeReach - gradeShoulder) return soil;
+  final (_, h, _) = g.nearest(x, z);
   if (o <= 0) return h;
   final bank = ((h - soil).abs() * 1.6 + 0.6).clamp(1.0, 10.0);
   if (o >= bank) return soil;
@@ -536,7 +680,8 @@ double _padSoilAtGrid(RoomDesign d, double gx, double gz) {
   // pads' height, blended where two meet (a terraced row's steps), so it
   // never jumps.)
   var hold = 0.0, sum = 0.0, weight = 0.0;
-  for (final p in pads) {
+  for (final k in _padGridOf(d).at(x, z)) {
+    final p = pads[k];
     if (x < p.x0 || x > p.x1 || z < p.z0 || z > p.z1) continue;
     final e = p.outside(d, x, z);
     final h = p.cutOnly ? math.min(p.floor, soil) : p.floor;
@@ -608,6 +753,12 @@ class BuildingPad {
 }
 
 final _pads = Expando<List<BuildingPad>>();
+final _padGrids = Expando<BoxGrid>();
+
+/// Which of [buildingPadsOf] reach over each 8 m of ground.
+BoxGrid _padGridOf(RoomDesign d) => _padGrids[d.land] ??= BoxGrid([
+  for (final p in buildingPadsOf(d)) (p.x0, p.z0, p.x1, p.z1),
+], cell: 8);
 
 /// [d]'s buildings' pads: one for each piece standing on the land (a
 /// terraced house its own, a side or back wing at the main body's
@@ -944,7 +1095,8 @@ class FineLand {
   /// Whether ([x], [z]) is on a building's pad or within a quarter metre
   /// past it.
   bool _onPad(double x, double z) {
-    for (final p in buildingPadsOf(design)) {
+    for (final k in _padGrid.at(x, z)) {
+      final p = _pads[k];
       if (x < p.x0 || x > p.x1 || z < p.z0 || z > p.z1) continue;
       if (p.outside(design, x, z) < buildingApron + 0.25) return true;
     }
@@ -958,6 +1110,26 @@ class FineLand {
     (z + hd) / RoomDesign.cell,
   );
 
+  late final _padGrid = _padGridOf(design);
+  late final List<BuildingPad> _pads = buildingPadsOf(design);
+
+  /// A square no pad reaches is never cut: its two triangles.
+  static const _whole = [(0, 0, n)];
+  static const _wholeCorners = {0, n, n * 64, n * 64 + n};
+
+  /// Whether no pad reaches square ([i], [j]).
+  bool _clear(int i, int j) {
+    final x0 = i * sx - hw, z0 = j * sz - hd;
+    if (_padGrid.at(x0, z0).isNotEmpty) return false;
+    return _padGrid.at(x0 + sx, z0).isEmpty &&
+        _padGrid.at(x0, z0 + sz).isEmpty &&
+        _padGrid.at(x0 + sx, z0 + sz).isEmpty;
+  }
+
+  /// The most worked out heights kept (a world built a part at a time
+  /// would keep them all).
+  static const _keep = 2000000;
+
   final _pieces = <int, List<(int, int, int)>>{};
   final _corners = <int, Set<int>>{};
   final _heights = <int, double>{};
@@ -967,6 +1139,7 @@ class FineLand {
   (double, double, double) at(int i, int j, int qx, int qz) {
     final gi = i * n + qx, gj = j * n + qz;
     final x = gi / n * sx - hw, z = gj / n * sz - hd;
+    if (_heights.length > _keep) _heights.clear();
     final y = _heights[gj * (nx * n + 1) + gi] ??= surface(x, z);
     return (x, y, z);
   }
@@ -985,7 +1158,11 @@ class FineLand {
       pieces(i, j).length > 1 || ring(i, j, 0, 0, n).length > 4;
 
   /// Square ([i], [j])'s pieces: (back left x, z, size), in steps.
-  List<(int, int, int)> pieces(int i, int j) => _pieces[j * nx + i] ??= () {
+  List<(int, int, int)> pieces(int i, int j) =>
+      _clear(i, j) ? _whole : _pieces[j * nx + i] ??= _cutPieces(i, j);
+
+  List<(int, int, int)> _cutPieces(int i, int j) {
+    if (_pieces.length > _keep ~/ 8) _pieces.clear();
     final out = <(int, int, int)>[];
     void piece(int x0, int z0, int s) {
       if (s > 1 && !_fits(i, j, x0, z0, s)) {
@@ -1001,7 +1178,7 @@ class FineLand {
 
     piece(0, 0, n);
     return out;
-  }();
+  }
 
   /// Whether the piece at ([x0], [z0]) of size [s] (steps) follows the
   /// land as its two triangles.
@@ -1032,6 +1209,8 @@ class FineLand {
   /// outside the terrain.
   Set<int> _cornersOf(int i, int j) {
     if (i < 0 || j < 0 || i >= nx - 1 || j >= nz - 1) return const {};
+    if (_clear(i, j)) return _wholeCorners;
+    if (_corners.length > _keep ~/ 8) _corners.clear();
     return _corners[j * nx + i] ??= {
       for (final (x0, z0, s) in pieces(i, j)) ...[
         x0 * 64 + z0,

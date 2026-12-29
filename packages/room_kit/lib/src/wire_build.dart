@@ -19,13 +19,17 @@ List<((String, String), List<List<Vector3>>)> poleWireLinks(RoomDesign d) {
     final (x, y, z, turn) = objectPlacement(d, o);
     poles.add((o, Vector3(x, y, z), Quaternion.axisAngle(up, turn)));
   }
+  const r = poleWireReach;
+  final near = BoxGrid([
+    for (final (_, p, _) in poles) (p.x - r, p.z - r, p.x + r, p.z + r),
+  ], cell: 32);
   final pairs = <(int, int)>{};
   for (var i = 0; i < poles.length; i++) {
     final at = poles[i].$2;
     int? nearest(bool Function(Vector3 to) ok) {
       int? best;
       var bestD = poleWireReach;
-      for (var j = 0; j < poles.length; j++) {
+      for (final j in near.at(at.x, at.z)) {
         if (j == i) continue;
         final to = poles[j].$2 - at;
         final l = math.sqrt(to.x * to.x + to.z * to.z);
@@ -34,7 +38,7 @@ List<((String, String), List<List<Vector3>>)> poleWireLinks(RoomDesign d) {
         var clear = true;
         for (var q = 1; q < 8 && clear; q++) {
           final px = at.x + to.x * q / 8, pz = at.z + to.z * q / 8;
-          for (final b in d.buildings) {
+          for (final b in buildingsNear(d, px, pz)) {
             if (buildingInsideAny(d, b, px, pz) > 0) clear = false;
           }
         }
@@ -91,14 +95,40 @@ List<((String, String), List<List<Vector3>>)> poleWireLinks(RoomDesign d) {
 }
 
 /// [d]'s pole wires as a part (null: none to hang).
-RoomPart? _wirePart(RoomDesign d) {
-  final links = poleWireLinks(d);
+final _wireLinks = Expando<List<((String, String), List<List<Vector3>>)>>();
+
+RoomPart? _wirePart(RoomDesign d, [RoomRegion? only]) {
+  final links = [
+    for (final l in _wireLinks[d] ??= poleWireLinks(d))
+      if (only == null ||
+          l.$2.any(
+            (w) => [
+              for (var i = 0; i + 1 < w.length; i++)
+                only.grown(1).touches(w[i].x, w[i].z, w[i + 1].x, w[i + 1].z),
+            ].any((v) => v),
+          ))
+        l,
+  ];
   if (links.isEmpty) return null;
-  final t = poleWiresType([for (final (_, ws) in links) ...ws]);
-  final p = _object(t, PlacedObject(id: 'wires', type: t.id, x: 0, z: 0));
+  RoomPart built(String id, List<List<Vector3>> wires) {
+    final t = poleWiresType(wires);
+    return _object(t, PlacedObject(id: id, type: t.id, x: 0, z: 0));
+  }
+
+  // (In a big area each pair of poles' wires are a part of their own,
+  // `wires_<pole>_<pole>`: a region of it builds only its own.)
+  final kids = d.limits.big
+      ? [
+          for (final ((a, b), ws) in links)
+            RoomPart(
+              'wires_${a}_$b',
+              children: built('w_${a}_$b', ws).children,
+            ),
+        ]
+      : built('wires', [for (final (_, ws) in links) ...ws]).children;
   return RoomPart(
     'pole_wires',
-    children: p.children,
+    children: kids,
     extras: {
       'wires': true,
       'links': [

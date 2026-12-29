@@ -114,18 +114,19 @@ List<String> markNames(List<RoomMark> marks) {
 }
 
 /// [marks] kept inside [d] (a quarter metre from its edges, on to the
-/// centimetre), facings in steps of 45, at most [RoomMark.maxEach] of
-/// each kind (the first ones kept); the same list when nothing changes.
+/// centimetre), facings in steps of 45, at most [RoomMark.maxEach]
+/// (more in a big area: [RoomDesign.limits]) of each kind (the first ones kept); the same list when nothing changes.
 List<RoomMark> fitMarks(RoomDesign d, List<RoomMark> marks) {
   final w = math.max(0.0, d.widthM / 2 - 0.25);
   final dp = math.max(0.0, d.depthM / 2 - 0.25);
   double cm(double v) => (v * 100).round() / 100;
+  final most = d.limits.marksEach;
   final count = <MarkKind, int>{};
   final out = <RoomMark>[];
   var same = true;
   for (final m in marks) {
     final n = count[m.kind] = (count[m.kind] ?? 0) + 1;
-    if (n > RoomMark.maxEach) {
+    if (n > most) {
       same = false;
       continue;
     }
