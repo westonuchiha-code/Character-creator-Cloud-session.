@@ -116,6 +116,8 @@ typedef _Tri = (Vector3, Vector3, Vector3, String);
 Future<List<_Tri>> _drawn(RoomDesign d) async {
   final out = <_Tri>[];
   void walk(Node n, Matrix4 at, String of) {
+    // (Not the things standing in it or hung on its walls.)
+    if (n.name.startsWith('obj_')) return;
     final m = at * n.local;
     final name = n.name.startsWith(RegExp('floor|pit_|wall_|ceiling|deck_'))
         ? n.name

@@ -138,23 +138,17 @@ final RoomDesign sunkenHallSample = () {
     ('dwBrazier', 21, 26, 0, 0),
     ('dgPillarBroken', 27, 35, 0, 0),
     ('dgRubble', 4, 37, 1, 0),
-    ('dwTorch', 31, 24, 3, 0),
+    ('dwTorch', 0, 32, 1, 0),
+    ('dwTorch', 0, 38, 1, 0),
     ('dwBrazier', 23, 28, 0, 1),
     ('dwBrazier', 23, 18, 0, 1),
     ('dwBrazier', 13, 1, 0, 1),
     ('dwAltar', 6, 1, 0, 1),
     ('dwBrazier', 1, 1, 0, 1),
   ]) {
-    final (next, _) = placeObject(
-      d,
-      type,
-      x,
-      z,
-      turn,
-      level: level,
-      state: const {'on': true},
-    );
+    final (next, why) = placeObject(d, type, x, z, turn, level: level);
+    assert(next != null, '$type at $x, $z: $why');
     if (next != null) d = next;
   }
-  return d;
+  return repairRoom(d);
 }();
