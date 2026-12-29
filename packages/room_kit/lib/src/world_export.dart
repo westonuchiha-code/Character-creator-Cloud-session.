@@ -19,8 +19,11 @@ import 'package:engine3d/engine3d.dart';
 
 import 'build.dart';
 import 'design.dart';
+import 'catalogue.dart';
 import 'glb_export.dart';
+import 'region.dart';
 import 'road_stunts.dart';
+import 'rules.dart';
 import 'skid_grounds.dart';
 import 'time_of_day.dart';
 import 'world_cut.dart';
@@ -71,8 +74,8 @@ Map<String, Object?> exportRoomWorld(
   final pictures = _Pictures(write);
   final say = progress ?? (_) {};
 
-  say('building');
-  var world = _World(d, grid, look);
+  final area = _Area(d);
+  final big = d.limits.big;
   final tiles = <Map<String, Object?>>[
     for (var i = 0; i < grid.count; i++)
       {
@@ -84,25 +87,30 @@ Map<String, Object?> exportRoomWorld(
   ];
   final once = <String, Map<String, Object?>>{};
   final materials = <String>{};
-
-  // (Every file of the world at this time: each tile, then the files
-  // there are once.)
-  Iterable<(String, Map<String, Object?>, Uint8List)> files(_World w) sync* {
-    for (var i = 0; i < grid.count; i++) {
-      final (glb, _) = w.tile(i, pictures);
-      yield ('tiles/${grid.id(i)}', tiles[i], glb);
-    }
-    for (final file in {..._onceFiles.values}) {
-      if (w.once(file, pictures) case final glb?) {
-        yield (file, once[file] ??= {}, glb);
+  final timeJson = timeOfDayJson(d);
+  // (The other times to write: each one's name, the area at it, and
+  // whether its lights are on.)
+  final others = <(String, RoomDesign, bool)>[];
+  if (timeJson != null) {
+    for (final l in (timeJson['looks']! as List).cast<Map<String, Object?>>()) {
+      final t = DayTime.values.byName(l['name']! as String);
+      for (final (key, on, off) in [
+        ('file', t.lightsOn, false),
+        ('fileLightsOff', false, true),
+      ]) {
+        final suffix = l[key];
+        if (suffix is! String || suffix.isEmpty) continue;
+        final time = off ? '${t.name}.lightsoff' : t.name;
+        if (times != null && !times.contains(time)) continue;
+        others.add((time, withTimeOfDay(d, t, lightsOn: on), on));
       }
     }
   }
 
-  for (var i = 0; i < grid.count; i++) {
-    say('tile ${grid.id(i)}');
+  // A tile's own file, at the time the area is set to.
+  void tile(_World w, int i) {
     pictures.used.clear();
-    final (glb, box) = world.tile(i, pictures);
+    final (glb, box) = w.tile(i, pictures);
     final json = glbJson(glb);
     final extras = json['extras']! as Map;
     materials.addAll([
@@ -117,7 +125,7 @@ Map<String, Object?> exportRoomWorld(
       'bytes': glb.length,
       'triangles': extras['triangles'],
       'pictures': pictures.used.toList(),
-      'streets': world.streetsIn(i),
+      'streets': area.streetsIn(grid, i),
       'neighbours': {
         if (c > 0) 'left': grid.id(grid.index(c - 1, r)),
         if (c < grid.columns - 1) 'right': grid.id(grid.index(c + 1, r)),
@@ -126,75 +134,151 @@ Map<String, Object?> exportRoomWorld(
       },
     });
   }
-  for (final file in {..._onceFiles.values}) {
-    pictures.used.clear();
-    final glb = world.once(file, pictures);
-    if (glb == null) continue;
-    write('$file.glb', glb);
-    once[file] = {
-      'file': '$file.glb',
-      'bytes': glb.length,
-      'triangles': (glbJson(glb)['extras']! as Map)['triangles'],
-      'pictures': pictures.used.toList(),
+
+  // The files there are once, at the time the area is set to.
+  void onceFiles(_World w) {
+    for (final file in {..._onceFiles.values}) {
+      pictures.used.clear();
+      final glb = w.once(file, pictures);
+      if (glb == null) continue;
+      write('$file.glb', glb);
+      once[file] = {
+        'file': '$file.glb',
+        'bytes': glb.length,
+        'triangles': (glbJson(glb)['extras']! as Map)['triangles'],
+        'pictures': pictures.used.toList(),
+      };
+    }
+  }
+
+  // The file at [path] at another time, [full] its whole .glb then: as
+  // only what differs from the one written.
+  void other(
+    String path,
+    Map<String, Object?> entry,
+    Uint8List full,
+    String time,
+    bool on,
+  ) {
+    final base = '$path.glb';
+    final has = {...(entry['pictures']! as List).cast<String>()};
+    final changes = worldTimeFile(
+      read(base),
+      full,
+      time: time,
+      lightsOn: on,
+      base: base.split('/').last,
+      tile: path.startsWith('tiles/') ? path.substring(6) : null,
+    );
+    final file = '$path.$time.glb';
+    write(file, changes);
+    final more = pictures.used.difference(has);
+    ((entry['times'] ??= <String, Object?>{}) as Map)[time] = {
+      'file': file,
+      'bytes': changes.length,
+      if (more.isNotEmpty) 'pictures': more.toList(),
     };
+  }
+
+  void otherTile(_World w, int i, String time, bool on) {
+    pictures.used.clear();
+    other('tiles/${grid.id(i)}', tiles[i], w.tile(i, pictures).$1, time, on);
+  }
+
+  void otherOnce(_World w, String time, bool on) {
+    for (final file in {..._onceFiles.values}) {
+      pictures.used.clear();
+      if (w.once(file, pictures) case final glb?) {
+        other(file, once[file]!, glb, time, on);
+      }
+    }
+  }
+
+  late final Map<String, Object?> pieces;
+  late final List<Map<String, Object?>> shortcuts;
+  if (!big) {
+    // An area up to 100 m: built whole, once a time of day, and every
+    // tile cut from that.
+    say('building');
+    var world = _World(d, grid, look, area);
+    for (var i = 0; i < grid.count; i++) {
+      say('tile ${grid.id(i)}');
+      tile(world, i);
+    }
+    onceFiles(world);
+    pieces = world.pieces;
+    shortcuts = shortcutGameData(d, world.model.root);
+    for (final (time, at, on) in others) {
+      say('building $time');
+      // (One built area at a time: the last is let go first.)
+      world = _World.empty(d, grid, look, area);
+      world = _World(at, grid, look, area);
+      for (var i = 0; i < grid.count; i++) {
+        otherTile(world, i, time, on);
+      }
+      otherOnce(world, time, on);
+    }
+  } else {
+    // A world: never built whole. Each tile's own square is built
+    // (every triangle there as the whole build has it), at each time.
+    for (var i = 0; i < grid.count; i++) {
+      say('building tile ${grid.id(i)}');
+      var world = _World(d, grid, look, area, only: i);
+      tile(world, i);
+      if (i == 0) {
+        onceFiles(world);
+        pieces = world.pieces;
+      }
+      for (final (time, at, on) in others) {
+        world = _World.empty(d, grid, look, area);
+        world = _World(at, grid, look, area, only: i);
+        otherTile(world, i, time, on);
+        if (i == 0) otherOnce(world, time, on);
+      }
+    }
+    // (A shortcut's data needs the walls that break along it: the
+    // ground round each is built for it.)
+    shortcuts = [
+      for (final path in d.paths)
+        if (path.shortcut && path.points.length >= 2)
+          ...shortcutGameData(
+            d.copyWith(paths: [path]),
+            buildRoomModel(
+              d,
+              look: look,
+              allLooks: true,
+              region: () {
+                final pts = [
+                  for (final (x, z) in path.points) d.cellCentre(x, z),
+                ];
+                final xs = [for (final p in pts) p.$1];
+                final zs = [for (final p in pts) p.$2];
+                return RoomRegion(
+                  xs.reduce(math.min),
+                  zs.reduce(math.min),
+                  xs.reduce(math.max),
+                  zs.reduce(math.max),
+                ).grown(path.width * RoomDesign.cell + 8);
+              }(),
+            ).root,
+          ),
+    ];
   }
 
   // The map's own lists, from the whole area as its .glb has them.
   final skid = _skidMarks(d, materials, pictures);
   final roads = d.streets.isEmpty
       ? null
-      : linkRoads(
-          streetGameData(d),
-          closureGameData(d),
-          shortcutGameData(d, world.model.root),
-        );
-  final lists = world.lists;
-  final timeJson = timeOfDayJson(d);
+      : linkRoads(area.roads, closureGameData(d), shortcuts);
+  final lists = <String, Object?>{
+    ...area.lists,
+    if (area.lists['fenceRuns'] case final Map f)
+      'fenceRuns': {...f, 'pieces': pieces['fence'] ?? const {}},
+    if (area.lists['closures'] case final Map c)
+      'closures': {...c, 'pieces': pieces['closure'] ?? const {}},
+    if (shortcuts.isNotEmpty) 'shortcuts': shortcuts,
+  };
   final mapName = name ?? d.name;
-
-  // Each other time: the same area built at it, cut the same way, and
-  // each file as only what differs from the one written.
-  if (timeJson != null) {
-    for (final l in (timeJson['looks']! as List).cast<Map<String, Object?>>()) {
-      final t = DayTime.values.byName(l['name']! as String);
-      for (final (key, on, off) in [
-        ('file', t.lightsOn, false),
-        ('fileLightsOff', false, true),
-      ]) {
-        final suffix = l[key];
-        if (suffix is! String || suffix.isEmpty) continue;
-        final time = off ? '${t.name}.lightsoff' : t.name;
-        if (times != null && !times.contains(time)) continue;
-        say('building $time');
-        // (One built area at a time: the last is let go first.)
-        world = _World.empty(d, grid, look);
-        world = _World(withTimeOfDay(d, t, lightsOn: on), grid, look);
-        pictures.used.clear();
-        for (final (path, entry, full) in files(world)) {
-          say('$path $time');
-          final base = '$path.glb';
-          final has = {...(entry['pictures']! as List).cast<String>()};
-          final changes = worldTimeFile(
-            read(base),
-            full,
-            time: time,
-            lightsOn: on,
-            base: base.split('/').last,
-            tile: path.startsWith('tiles/') ? path.substring(6) : null,
-          );
-          final file = '$path.$time.glb';
-          write(file, changes);
-          final more = pictures.used.difference(has);
-          pictures.used.clear();
-          ((entry['times'] ??= <String, Object?>{}) as Map)[time] = {
-            'file': file,
-            'bytes': changes.length,
-            if (more.isNotEmpty) 'pictures': more.toList(),
-          };
-        }
-      }
-    }
-  }
 
   final map = <String, Object?>{
     'kind': 'world',
@@ -266,19 +350,40 @@ const worldOtherKeys = {
 
 /// An area built, and how its parts go into [grid]'s tiles.
 class _World {
-  _World(this.design, this.grid, this.look)
-    : model = buildRoomModel(design, look: look, allLooks: true) {
+  /// [only]: only that tile, from its own square of the area built
+  /// (a world: an area past 100 m, never built whole).
+  _World(this.design, this.grid, this.look, this.area, {this.only})
+    : model = buildRoomModel(
+        design,
+        look: look,
+        allLooks: true,
+        region: only == null
+            ? null
+            : RoomRegion.round(grid.at(only).x, grid.at(only).z, grid.tileSize),
+      ) {
     _sort();
   }
 
   /// Nothing built (what a built one is let go for).
-  _World.empty(this.design, this.grid, this.look)
-    : model = RoomModel(design, RoomPart(design.name), const {}, const []);
+  _World.empty(this.design, this.grid, this.look, this.area)
+    : only = null,
+      model = RoomModel(design, RoomPart(design.name), const {}, const []);
 
   final RoomDesign design;
   final WorldGrid grid;
   final FacetLook look;
   final RoomModel model;
+  final _Area area;
+  final int? only;
+
+  /// Every light of the area that can reach what is built: the model's
+  /// own when the area is built whole; a tile's square built alone has
+  /// those near the square, and a thing of the tile may stick out of it,
+  /// so then every light of the area, as the whole build would have
+  /// them.
+  late final List<RoomLight> lights = only == null
+      ? model.lights
+      : worldLights(design);
 
   /// Each tile's parts, in the area's own order (their place in the
   /// area's list first).
@@ -301,8 +406,25 @@ class _World {
   /// The parts there are once, by their file.
   final _once = <String, List<RoomPart>>{};
 
-  /// The area's lists as its .glb's extras have them.
-  late final Map<String, Object?> lists = _areaLists();
+  /// The area's lists as its .glb's extras have them, those of them a
+  /// tile has its own part of (what breaks: of what is built here).
+  late final Map<String, Object?> lists = {
+    if ([
+          ...area.breakables,
+          ...wallBreakables(model.root),
+          ...area.closureBreakables,
+        ]
+        case final bs when bs.isNotEmpty)
+      'breakables': bs,
+    ...area.lists,
+  };
+
+  /// The loose pieces' data, by the kind of thing that throws them.
+  Map<String, Object?> get pieces => {
+    for (final p in model.root.children)
+      if (p.name == 'fence_pieces' || p.name == 'closure_pieces')
+        p.name.split('_').first: {for (final c in p.children) c.name: c.extras},
+  };
 
   void _sort() {
     final kids = model.root.children;
@@ -346,7 +468,8 @@ class _World {
           ? grid.tileAt(p.position.x, p.position.z)
           : grid.tileAt((box[0] + box[2]) / 2, (box[1] + box[3]) / 2);
       tileOf[p.name] = tile;
-      _place(order, p, tile, box);
+      // (A tile's square built alone has the things round it too.)
+      if (only == null || tile == only) _place(order, p, tile, box);
     }
     for (final (order, p) in shadows) {
       final of = p.extras['of']! as String;
@@ -358,7 +481,7 @@ class _World {
           (box == null
               ? grid.tileAt(p.position.x, p.position.z)
               : grid.tileAt((box[0] + box[2]) / 2, (box[1] + box[3]) / 2));
-      _place(order, p, tile, box);
+      if (only == null || tile == only) _place(order, p, tile, box);
     }
     for (final list in _parts) {
       list.sort((a, b) => a.$1.compareTo(b.$1));
@@ -412,6 +535,7 @@ class _World {
       grid,
       dx: p.position.x,
       dz: p.position.z,
+      only: only,
     ).entries)
       e.key: _copy(
         p,
@@ -530,7 +654,7 @@ class _World {
   List<RoomLight> _lightsFor(int i) {
     final r = _reach[i];
     return [
-      for (final l in model.lights)
+      for (final l in lights)
         if (() {
           final dx = math.max(
             0.0,
@@ -619,7 +743,7 @@ class _World {
         design,
         RoomPart(design.name, children: parts),
         model.textures,
-        file == 'pieces' ? const [] : model.lights,
+        file == 'pieces' || only != null ? const [] : model.lights,
         items: model.items,
       ),
       look: look,
@@ -656,70 +780,6 @@ class _World {
     'now': SkyLook.of(design).toJson(),
     'times': {for (final t in DayTime.values) t.name: SkyLook.at(t).toJson()},
   };
-
-  Map<String, Object?> _areaLists() {
-    final d = design, root = model.root;
-    final closures = closureGameData(d);
-    final shortcuts = shortcutGameData(d, root);
-    final wires = d.wires ? poleWireLinks(d) : const [];
-    return {
-      if ([...breakables(d), ...wallBreakables(root), ...closureBreakables(d)]
-          case final bs when bs.isNotEmpty)
-        'breakables': bs,
-      if (fenceLayout(d).isNotEmpty)
-        'fenceRuns': {
-          'runs': fenceGameData(d),
-          'pieces': {
-            for (final p in root.children)
-              if (p.name == 'fence_pieces')
-                for (final c in p.children) c.name: c.extras,
-          },
-        },
-      if (wires.isNotEmpty)
-        'poleWires': {
-          'node': 'pole_wires',
-          'links': [
-            for (final ((a, b), _) in wires) ['obj_$a', 'obj_$b'],
-          ],
-        },
-      if (liningGameData(d) case final ls when ls.isNotEmpty) 'linings': ls,
-      if (rampGameData(d) case final rs when rs.isNotEmpty) 'ramps': rs,
-      if (closures.isNotEmpty)
-        'closures': {
-          'closures': closures,
-          'pieces': {
-            for (final p in root.children)
-              if (p.name == 'closure_pieces')
-                for (final c in p.children) c.name: c.extras,
-          },
-        },
-      if (shortcuts.isNotEmpty) 'shortcuts': shortcuts,
-      if (trackLinesOf(d).isNotEmpty)
-        'tracks': [
-          for (final l in trackLinesOf(d))
-            if (l.track.pieces.isNotEmpty)
-              trackGameData(l, skidSet: roomGroundSkidSet(d, l.track.surface)),
-        ],
-      if (d.marks.isNotEmpty)
-        'marks': {
-          for (final k in MarkKind.values)
-            if (d.marks.any((m) => m.kind == k))
-              k.name: [
-                for (final (i, n) in markNames(d.marks).indexed)
-                  if (d.marks[i].kind == k) 'mark_$n',
-              ],
-        },
-      if (waterShapesOf(d).isNotEmpty)
-        'waters': [
-          for (final w in waterShapesOf(d))
-            {
-              'node': 'water_${w.water.id}',
-              'kind': w.water.kind.name,
-              'surface': [for (final l in w.levels) (l * 1000).round() / 1000],
-            },
-        ],
-    };
-  }
 
   /// The area's lists for a tile holding the nodes [names], its middle
   /// at [at]: each entry that names a node of the tile, its places in
@@ -810,7 +870,7 @@ class _World {
       0,
       t.nz - 1,
     );
-    final skid = _skidTerrain ??= roomSkidMarks(d, const [])['terrain'] as Map?;
+    final skid = area.skidTerrain;
     return {
       'terrain': {
         'grid': [i1 - i0 + 1, j1 - j0 + 1],
@@ -838,14 +898,71 @@ class _World {
         },
     };
   }
+}
 
-  Map? _skidTerrain;
+/// What of an area is the same in every tile and at every time: its
+/// lists as the design alone gives them, worked out once.
+class _Area {
+  _Area(this.d);
+  final RoomDesign d;
 
-  /// The streets with any of their road in tile [i], by id.
-  List<String> streetsIn(int i) {
-    final roads = _roads ??= design.streets.isEmpty
-        ? const []
-        : streetGameData(design);
+  late final List<Map<String, Object?>> roads = d.streets.isEmpty
+      ? const []
+      : streetGameData(d);
+  late final List<Map<String, Object?>> breakables = [..._breakables(d)];
+  late final List<Map<String, Object?>> closureBreakables = [
+    ..._closureBreakables(d),
+  ];
+  late final Map? skidTerrain = roomSkidMarks(d, const [])['terrain'] as Map?;
+
+  /// The lists of its .glb's extras that need nothing built (the loose
+  /// pieces of `fenceRuns` and `closures` are the built area's).
+  late final Map<String, Object?> lists = () {
+    final closures = closureGameData(d);
+    final wires = d.wires
+        ? poleWireLinks(d)
+        : const <((String, String), List<List<Vector3>>)>[];
+    return <String, Object?>{
+      if (fenceLayout(d).isNotEmpty) 'fenceRuns': {'runs': fenceGameData(d)},
+      if (wires.isNotEmpty)
+        'poleWires': {
+          'node': 'pole_wires',
+          'links': [
+            for (final ((a, b), _) in wires) ['obj_$a', 'obj_$b'],
+          ],
+        },
+      if (liningGameData(d) case final ls when ls.isNotEmpty) 'linings': ls,
+      if (rampGameData(d) case final rs when rs.isNotEmpty) 'ramps': rs,
+      if (closures.isNotEmpty) 'closures': {'closures': closures},
+      if (trackLinesOf(d).isNotEmpty)
+        'tracks': [
+          for (final l in trackLinesOf(d))
+            if (l.track.pieces.isNotEmpty)
+              trackGameData(l, skidSet: roomGroundSkidSet(d, l.track.surface)),
+        ],
+      if (d.marks.isNotEmpty)
+        'marks': {
+          for (final k in MarkKind.values)
+            if (d.marks.any((m) => m.kind == k))
+              k.name: [
+                for (final (i, n) in markNames(d.marks).indexed)
+                  if (d.marks[i].kind == k) 'mark_$n',
+              ],
+        },
+      if (waterShapesOf(d).isNotEmpty)
+        'waters': [
+          for (final w in waterShapesOf(d))
+            {
+              'node': 'water_${w.water.id}',
+              'kind': w.water.kind.name,
+              'surface': [for (final l in w.levels) (l * 1000).round() / 1000],
+            },
+        ],
+    };
+  }();
+
+  /// The streets with any of their road in tile [i] of [grid], by id.
+  List<String> streetsIn(WorldGrid grid, int i) {
     final x0 = grid.lineX(grid.columnOf(i)), z0 = grid.lineZ(grid.rowOf(i));
     final out = <String>[];
     for (final r in roads) {
@@ -866,8 +983,35 @@ class _World {
     }
     return out;
   }
+}
 
-  List<Map<String, Object?>>? _roads;
+List<Map<String, Object?>> _breakables(RoomDesign d) => breakables(d);
+List<Map<String, Object?>> _closureBreakables(RoomDesign d) =>
+    closureBreakables(d);
+
+/// Every light of [d], where the built area has it ([RoomModel.lights]),
+/// from the design alone.
+List<RoomLight> worldLights(RoomDesign d) {
+  d = withStartStates(d);
+  final out = <RoomLight>[];
+  for (final o in d.objects) {
+    final l = roomObjectType(o.type)?.tags.light;
+    if (l == null) continue;
+    final (x, y, z, a) = objectPlacement(d, o);
+    out.add(
+      RoomLight(
+        o.id,
+        Matrix4.compose(
+          Vector3(x, y, z),
+          Quaternion.axisAngle(Vector3(0, 1, 0), a),
+          Vector3.all(1),
+        ).transformed3(Vector3(l.x, l.y, l.z)),
+        l,
+        on: o.flag('on'),
+      ),
+    );
+  }
+  return out;
 }
 
 /// One entry [e] of an area's list for a tile holding the nodes
@@ -921,7 +1065,9 @@ Map<String, Object?> _skidMarks(
   Iterable<String> materials,
   _Pictures pictures,
 ) {
-  final all = roomSkidMarks(d, materials)..remove('terrain');
+  // (Not `floor`: each tile's own floor finish decides its marks.)
+  final all = roomSkidMarks(d, materials.where((m) => m != 'floor'))
+    ..remove('terrain');
   final sets = (all['sets']! as Map).cast<String, Map<String, Object?>>();
   all['sets'] = {
     for (final e in sets.entries)

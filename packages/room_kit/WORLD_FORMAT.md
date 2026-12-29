@@ -43,7 +43,7 @@ points, normals, colours and ground pictures, and nothing has to be matched.
     "streets": ["<id>", ...], "neighbours": {"left": "1_1", "right": "3_1", "back": "2_0", "front": "2_2"}
   }],
   "roads": [...],                      // an area's extras.roads, for the whole world, in world metres
-  "skidMarks": {...},                  // an area's extras.skidMarks, once for the world, without `terrain`; each set has `file: "<hash>.png"` (in pictures/) in place of `suffix`
+  "skidMarks": {...},                  // an area's extras.skidMarks, once for the world, without `terrain`; each set has `file: "<hash>.png"` (in pictures/) in place of `suffix`; `materials` has no `floor` (each tile's own floor finish decides it)
   // once for the world, never per tile; the sky file's extras keep `skyThings`
   "backdrop": {"file": "backdrop.glb", "bytes": n, "triangles": n, "pictures": [...], "times": {"dusk": {"file": ..., "bytes": n}, ...}},
   "sky": {"file": "sky.glb", ...the same},
