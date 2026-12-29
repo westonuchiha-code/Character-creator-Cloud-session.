@@ -1065,6 +1065,8 @@ class _Seat {
         if (out.length > 0.2) {
           final to = knee + out.normalized() * size;
           lies[c][end] += (to - lies[c][end]) * front;
+          // (The hem falls from the bend, in toward the shins.)
+          lies[c][g.rows] -= out.normalized() * (0.17 * size * front);
         }
       }
       for (var k = 1; k < end; k++) {
