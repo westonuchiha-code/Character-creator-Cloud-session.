@@ -2158,7 +2158,9 @@ alone). The Locker gets the model tagged `car` and its body. Also:
   `cylinders`, `displacementCc`, `cams`, `aspiration`, `intercooler`,
   `intake`, `powerClass`, `powerKw`, `soundClass`, `exhaust`, the bay's
   box `bay: {min, max}`), `mass` (estimates: `kerbKg`, `centre`,
-  `frontShare`), `lights` (each lamp: `kind`, its `node` and `litNode`,
+  `frontShare`; the stock engine's `powerKw` is the body's own tune, 45
+  in the Roadster down to 32 in the Kei Truck, and the turbo, the swap
+  and the motor give the same in every body), `lights` (each lamp: `kind`, its `node` and `litNode`,
   `side`, `position`, `direction` (the way its glass faces), `color`,
   `beam` and a headlamp's `highBeam` (the light it throws: Lamp beams,
   below); a tail lamp is listed as `tail` and `brake`; a pop-up head lamp also `behind:
