@@ -133,19 +133,28 @@ void main() {
         layer: -1,
       ),
     );
+    // (Four or fewer in one row; more: the tall ones behind.)
+    const few = [(-0.8, 0.24), (-0.42, 0.12), (0.42, 0.12), (0.8, 0.24)];
+    const many = [
+      (-0.42, 0.34),
+      (-0.78, 0.34),
+      (-0.47, -0.12),
+      (0.40, 0.34),
+      (0.80, 0.34),
+      (-0.93, -0.15),
+      (0.62, -0.2),
+    ];
+    final spots = kinds.length > 4 ? many : few;
     for (final (i, k) in kinds.indexed) {
+      final (x, z) = spots[i % spots.length];
       final node = (await loadGltfModel(
         items.exportItemGlb(_model(k, k.ways.first)),
         name: k.id,
       )).node;
       scene.root.add(
         Node(
-          position: Vector3(
-            const [-0.8, -0.42, 0.42, 0.8][i % 4],
-            0,
-            i % 3 == 0 ? 0.24 : 0.12,
-          ),
-          rotation: Quaternion.axisAngle(Vector3(0, 1, 0), i < 2 ? 0.3 : -0.3),
+          position: Vector3(x, 0, z),
+          rotation: Quaternion.axisAngle(Vector3(0, 1, 0), x < 0 ? 0.3 : -0.3),
           children: [node],
         ),
       );
@@ -163,7 +172,9 @@ void main() {
 
     // Both on one picture: the person, and each thing close by.
     final all = ui.PictureRecorder();
-    final c = ui.Canvas(all)..drawImage(beside, ui.Offset.zero, ui.Paint());
+    final c = ui.Canvas(all)
+      ..drawColor(const ui.Color(_bg), ui.BlendMode.src)
+      ..drawImage(beside, ui.Offset.zero, ui.Paint());
     for (final (i, k) in kinds.indexed) {
       final m = _model(k, k.ways.first);
       final node = (await loadGltfModel(
@@ -176,7 +187,7 @@ void main() {
         Scene(sky: _bg)..root.add(node),
         items.ItemShot(
           (lo + hi) / 2,
-          math.max(size.y * 1.3, math.max(size.x, size.z) * 1.25),
+          math.max(size.y * 1.3, math.max(size.x, size.z) * 1.36),
           -0.32,
           0.45,
         ).camera(),

@@ -191,4 +191,11 @@ const plainIcons = <String, IconView>{
   'plateCarrier': IconView(yaw: 0.5, pitch: -0.2),
   'beltCan': IconView(yaw: 0.4, pitch: -0.35),
   'adrenalineKit': IconView(yaw: 0.35, pitch: -0.45),
+  'traumaPouch': IconView(yaw: 0.45, pitch: -0.2),
+  'combatHelmet': IconView(yaw: 0.6, pitch: -0.2),
+  'ceramicPlate': IconView(yaw: 0.45, pitch: -0.15),
+  'ammoCarton': IconView(yaw: 0.45, pitch: -0.55),
+  'apRounds': IconView(yaw: 0.4, pitch: -0.45),
+  'camoRoll': IconView(yaw: 0.4, pitch: -0.3),
+  'ballisticShield': IconView(yaw: 0.45, pitch: -0.15),
 };

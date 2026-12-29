@@ -367,6 +367,17 @@ class SoftArt {
     _times(n, 1 + k * e * (up * 0.8 - dn));
   });
 
+  /// Blots of [c] over [cover] of it, [size] texels across, as a
+  /// camouflage cloth is printed.
+  void blots(int c, double cover, int seed, {double size = 22}) =>
+      _each(-9, -9, w + 9, h + 9, (x, y, i) {
+        final n =
+            _noise(x / size + 40, y / size + 40, seed) * 0.65 +
+            _noise(x / size * 2.7 + 40, y / size * 2.7 + 40, seed + 9) * 0.35;
+        final at = 0.72 - cover * 0.44;
+        _put(i, c, _step(at - 0.02, at + 0.02, n), _grain(kind, x, y));
+      });
+
   /// A soft round patch of light ([k] above 0) or shade.
   void glow(double cx, double cy, double rx, double ry, double k) =>
       _each(cx - rx, cy - ry, cx + rx, cy + ry, (i, j, n) {
@@ -410,7 +421,8 @@ class SoftArt {
   }
 
   /// [s] in plain letters cut with a stencil, [size] texels tall, its
-  /// middle at ([cx], [cy]).
+  /// middle at ([cx], [cy]); [wide]: how broad its letters are, for a place
+  /// that is stretched across.
   void text(
     String s,
     double cx,
@@ -418,23 +430,25 @@ class SoftArt {
     double size,
     int c, {
     double a = 1,
+    double wide = 1,
   }) {
-    final u = size / 5, step = u * 3.9;
+    final u = size / 5, k = u * wide, step = k * 2 + u * 1.9;
     var x = cx - (s.length * step - u * 0.9) / 2;
     final y = cy - size / 2;
+    final thick = u * 0.36 * math.min(1.0, 0.4 + wide * 0.6);
     for (final ch in s.split('')) {
       for (final (x0, y0, x1, y1) in _strokes[ch] ?? const <_Stroke>[]) {
         _along(
-          x + (x0 + 0.5) * u,
+          x + x0 * k + 0.5 * u,
           y + (y0 + 0.5) * u,
-          x + (x1 + 0.5) * u,
+          x + x1 * k + 0.5 * u,
           y + (y1 + 0.5) * u,
           u,
           (n, d, s, l) {
             // (Round ends, so corners join softly.)
             final past = math.max(0.0, math.max(-s, s - l));
             final off = math.sqrt(d * d + past * past);
-            _put(n, c, a * (1 - _step(u * 0.36, u * 0.36 + 0.9, off)), 1);
+            _put(n, c, a * (1 - _step(thick, thick + 0.9, off)), 1);
           },
           past: u,
         );
@@ -547,6 +561,12 @@ const _strokes = <String, List<_Stroke>>{
     (1.2, 2.2, 2, 2.2),
   ],
   'K': [(0, 0, 0, 4), (2, 0, 0, 2.2), (0.6, 1.8, 2, 4)],
+  'H': [(0, 0, 0, 4), (2, 0, 2, 4), (0, 2, 2, 2)],
+  'W': [(0, 0, 0.4, 4), (0.4, 4, 1, 1.6), (1, 1.6, 1.6, 4), (1.6, 4, 2, 0)],
+  'Y': [(0, 0, 1, 2), (2, 0, 1, 2), (1, 2, 1, 4)],
+  'Z': [(0, 0, 2, 0), (2, 0, 0, 4), (0, 4, 2, 4)],
+  'V': [(0, 0, 1, 4), (1, 4, 2, 0)],
+  '7': [(0, 0, 2, 0), (2, 0, 0.8, 4)],
   '3': [(0, 0, 2, 0), (2, 0, 2, 4), (0.4, 2, 2, 2), (0, 4, 2, 4)],
   '4': [(0, 0, 0, 2), (0, 2, 2, 2), (2, 0, 2, 4)],
   '5': [(0, 0, 2, 0), (0, 0, 0, 2), (0, 2, 2, 2), (2, 2, 2, 4), (0, 4, 2, 4)],
@@ -804,13 +824,14 @@ void softBand(
       (u, v) => at(i, u - 0.5, 0.5 - v),
       t,
       uv: (u, v) => (u, i == 0 ? v * 0.03 : 1 - v * 0.03),
-      flip: i == 0,
+      flip: i == n,
     );
   }
 }
 
 /// A level of a soft solid: its height, half its width and depth, how
-/// square it is (2: an oval, 8: a box with small corners) and where its
+/// square it is (2: an oval, 8: a box with small corners, infinite: a
+/// box, of four sides) and where its
 /// middle is.
 class SoftRing {
   const SoftRing(
@@ -826,6 +847,10 @@ class SoftRing {
 
 /// Points spread evenly along the outline, the seam at the back.
 List<(double, double)> _outline(SoftRing r, int sides) {
+  // (A plain box: its four corners, the left side first, then the front.)
+  if (r.power.isInfinite) {
+    return [(-r.x, -r.z), (-r.x, r.z), (r.x, r.z), (r.x, -r.z)];
+  }
   const fine = 240;
   final raw = [
     for (var i = 0; i <= fine; i++)
@@ -945,4 +970,45 @@ void softSolid(
 
   if (low != null) end(rings.first, pts.first, low, false);
   if (top != null) end(rings.last, pts.last, top, true);
+}
+
+/// Folds here and there over a cloth, steered by [seed].
+void softCreases(
+  SoftArt a,
+  int seed,
+  int n, {
+  double x0 = 0,
+  double x1 = 1,
+  double y0 = 0,
+  double y1 = 1,
+  double k = 0.13,
+  double long = 40,
+  double wide = 6,
+}) {
+  final r = math.Random(seed);
+  for (var i = 0; i < n; i++) {
+    final x = a.w * (x0 + (x1 - x0) * r.nextDouble());
+    final y = a.h * (y0 + (y1 - y0) * r.nextDouble());
+    final t = (r.nextDouble() - 0.5) * 1.5 + (r.nextBool() ? math.pi / 2 : 0.2);
+    final l = long * (0.5 + r.nextDouble() * 0.7);
+    a.fold(
+      x - math.cos(t) * l / 2,
+      y - math.sin(t) * l / 2,
+      x + math.cos(t) * l / 2,
+      y + math.sin(t) * l / 2,
+      wide: wide * (0.6 + r.nextDouble() * 0.7),
+      k: k * (r.nextBool() ? 1 : -1),
+    );
+  }
+}
+
+/// [c] lighter by [k], or darker below 0.
+int softShade(int c, double k) {
+  final to = k < 0 ? 0 : 255, a = k.abs();
+  int ch(int s) {
+    final v = c >> s & 255;
+    return (v + (to - v) * a).round().clamp(0, 255) << s;
+  }
+
+  return 0xFF000000 | ch(16) | ch(8) | ch(0);
 }

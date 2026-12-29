@@ -14,6 +14,7 @@ import 'geometry.dart' show Tex;
 import 'plain_build.dart';
 import 'plain_items.dart';
 import 'plain_shapes.dart';
+import 'plain_real_pickups_more.dart';
 import 'soft_paint.dart';
 
 const _black = 0xFF26272A, _white = 0xFFDAD8D0, _steel = 0xFF8D9196;
@@ -124,44 +125,16 @@ const realPickupKinds = [
     rarity: 3,
     realistic: true,
   ),
+  ...moreRealKinds,
 ];
 
 final Map<String, void Function(PlainBuild b)> realPickupBuilders = {
+  ...moreRealBuilders,
   'medicBag': _medicBag,
   'plateCarrier': _carrier,
   'beltCan': _beltCan,
   'adrenalineKit': _kit,
 };
-
-/// Folds here and there over a cloth, steered by [seed].
-void _creases(
-  SoftArt a,
-  int seed,
-  int n, {
-  double x0 = 0,
-  double x1 = 1,
-  double y0 = 0,
-  double y1 = 1,
-  double k = 0.13,
-  double long = 40,
-  double wide = 6,
-}) {
-  final r = math.Random(seed);
-  for (var i = 0; i < n; i++) {
-    final x = a.w * (x0 + (x1 - x0) * r.nextDouble());
-    final y = a.h * (y0 + (y1 - y0) * r.nextDouble());
-    final t = (r.nextDouble() - 0.5) * 1.5 + (r.nextBool() ? math.pi / 2 : 0.2);
-    final l = long * (0.5 + r.nextDouble() * 0.7);
-    a.fold(
-      x - math.cos(t) * l / 2,
-      y - math.sin(t) * l / 2,
-      x + math.cos(t) * l / 2,
-      y + math.sin(t) * l / 2,
-      wide: wide * (0.6 + r.nextDouble() * 0.7),
-      k: k * (r.nextBool() ? 1 : -1),
-    );
-  }
-}
 
 // ------------------------------------------------------------ medic bag
 
@@ -182,12 +155,12 @@ void _medicBag(PlainBuild b) {
   ];
   const w = 504, h = 140;
   double y(double m) => softDown(rings, m) * h;
-  final thread = _light(cloth, 0.35);
+  final thread = softShade(cloth, 0.35);
   final body = p.art(w, h, SoftKind.cloth, cloth, (a) {
     a.light((u, v) => 1.1 - v * 0.26);
     // (Rounded: each side darkens to its corners.)
     a.light((u, v) => 0.93 + 0.1 * math.cos((u - 0.5) * 4 * math.pi).abs());
-    _creases(a, 5, 26, y0: 0.2, y1: 0.75, k: 0.12, long: 46);
+    softCreases(a, 5, 26, y0: 0.2, y1: 0.75, k: 0.12, long: 46);
     for (final x in const [172.0, 332.0, 78.0, 426.0]) {
       a.fold(x, y(0.16), x + 6, y(0.05), wide: 7, k: 0.2);
       a.fold(x - 10, y(0.15), x - 16, y(0.07), wide: 5, k: -0.14);
@@ -198,7 +171,7 @@ void _medicBag(PlainBuild b) {
     a.seam(-9, y(0.038), w + 9, y(0.038));
     a.stitch(-2, y(0.038) + 4, w + 2, y(0.038) + 4, thread, a: 0.4);
     // The zip round the lid under its rain flap.
-    a.zip(40, y(0.181), 464, y(0.181), _light(strap, -0.2), 0xFF9A9A94);
+    a.zip(40, y(0.181), 464, y(0.181), softShade(strap, -0.2), 0xFF9A9A94);
     a.shadow(-9, y(0.193) - 4, w + 18, 6, k: 0.3, blur: 5, dy: 3);
     a.seam(-9, y(0.190) - 1, w + 9, y(0.190) - 1, k: 0.8);
     a.stitch(-2, y(0.190) - 5, w + 2, y(0.190) - 5, thread, a: 0.35);
@@ -209,25 +182,25 @@ void _medicBag(PlainBuild b) {
     }
     // Straps over front and back.
     for (final x in const [185.0, 306.0, -8.0, 58.0, 433.0, 499.0]) {
-      a.strap(x, -9, 13, h + 18, strap, thread: _light(strap, 0.4));
+      a.strap(x, -9, 13, h + 18, strap, thread: softShade(strap, 0.4));
       for (final m in const [0.045, 0.155]) {
-        a.stitch(x + 2, y(m), x + 11, y(m) + 9, _light(strap, 0.5), a: 0.5);
-        a.stitch(x + 11, y(m), x + 2, y(m) + 9, _light(strap, 0.5), a: 0.5);
+        a.stitch(x + 2, y(m), x + 11, y(m) + 9, softShade(strap, 0.5), a: 0.5);
+        a.stitch(x + 11, y(m), x + 2, y(m) + 9, softShade(strap, 0.5), a: 0.5);
       }
     }
     a.light((u, v) => v > 0.8 ? 1 - (v - 0.8) * 1.1 : 1);
   });
   final top = p.art(150, 62, SoftKind.cloth, cloth, (a) {
     a.light((u, v) => 1.12 - (v - 0.5).abs() * 0.2);
-    _creases(a, 9, 7, k: 0.1, long: 34);
+    softCreases(a, 9, 7, k: 0.1, long: 34);
     a.block(8, 20, 134, 22, strap, as: SoftKind.webbing);
     a.seam(8, 20, 142, 20);
     a.seam(8, 42, 142, 42);
     for (final x in const [16.0, 112.0]) {
-      a.stitch(x, 24, x + 22, 24, _light(strap, 0.5), a: 0.5);
-      a.stitch(x, 38, x + 22, 38, _light(strap, 0.5), a: 0.5);
-      a.stitch(x, 24, x + 22, 38, _light(strap, 0.5), a: 0.5);
-      a.stitch(x + 22, 24, x, 38, _light(strap, 0.5), a: 0.5);
+      a.stitch(x, 24, x + 22, 24, softShade(strap, 0.5), a: 0.5);
+      a.stitch(x, 38, x + 22, 38, softShade(strap, 0.5), a: 0.5);
+      a.stitch(x, 24, x + 22, 38, softShade(strap, 0.5), a: 0.5);
+      a.stitch(x + 22, 24, x, 38, softShade(strap, 0.5), a: 0.5);
     }
   });
   softSolid(f, rings, body, sides: _bagSides, top: top, low: body);
@@ -237,7 +210,7 @@ void _medicBag(PlainBuild b) {
   final pocket = p.art(196, 134, SoftKind.cloth, cloth, (a) {
     final ex = softPadEdge(pw, pd) * a.w, ey = softPadEdge(ph, pd) * a.h;
     a.light((u, v) => 1.12 - v * 0.26);
-    _creases(a, 21, 9, k: 0.12, long: 40, y0: 0.35);
+    softCreases(a, 21, 9, k: 0.12, long: 40, y0: 0.35);
     a.fold(ex, a.h - ey, ex + 26, a.h - ey - 26, wide: 7, k: 0.2);
     a.fold(a.w - ex, a.h - ey, a.w - ex - 26, a.h - ey - 24, wide: 7, k: -0.2);
     // (Piped round its face.)
@@ -253,7 +226,7 @@ void _medicBag(PlainBuild b) {
     a.zip(ex + 6, ey + 13, a.w - ex - 6, ey + 13, strap, 0xFF9A9A94);
     // The patch: a white cross on a dark sewn-on panel.
     final cx = a.w / 2, cy = ey + 40.0;
-    a.raised(cx - 22, cy - 20, 44, 40, _light(cloth, -0.35), r: 4, lift: 2);
+    a.raised(cx - 22, cy - 20, 44, 40, softShade(cloth, -0.35), r: 4, lift: 2);
     a.stitch(cx - 19, cy - 17, cx + 19, cy - 17, _white, a: 0.4);
     a.stitch(cx - 19, cy + 17, cx + 19, cy + 17, _white, a: 0.4);
     a.stitch(cx - 19, cy - 17, cx - 19, cy + 17, _white, a: 0.4);
@@ -287,7 +260,7 @@ void _medicBag(PlainBuild b) {
     a.line(0, ey + 24, a.w * 1.0, ey + 24, strap, t: 4);
     a.stitch(2, ey + 19, a.w - 2, ey + 19, thread, a: 0.45);
     a.raised(a.w / 2 - 9, ey + 8, 18, 24, strap, as: SoftKind.webbing);
-    _creases(a, 33, 5, k: 0.12, long: 26);
+    softCreases(a, 33, 5, k: 0.12, long: 26);
   });
   for (final s in const [-1.0, 1.0]) {
     softPad(
@@ -310,12 +283,12 @@ void _medicBag(PlainBuild b) {
   // Buckles on the front straps.
   final buckle = p.art(46, 58, SoftKind.plastic, _black, (a) {
     a.light((u, v) => 1.25 - v * 0.4);
-    a.block(5, 5, 36, 9, _light(_black, -0.5), r: 2);
-    a.raised(8, 18, 30, 34, _light(_black, 0.12), r: 5, lift: 2);
-    a.block(3, 22, 5, 16, _light(_black, -0.55), r: 2);
-    a.block(38, 22, 5, 16, _light(_black, -0.55), r: 2);
-    a.block(17, 26, 12, 3, _light(_black, -0.4), r: 1);
-    a.block(17, 32, 12, 3, _light(_black, -0.4), r: 1);
+    a.block(5, 5, 36, 9, softShade(_black, -0.5), r: 2);
+    a.raised(8, 18, 30, 34, softShade(_black, 0.12), r: 5, lift: 2);
+    a.block(3, 22, 5, 16, softShade(_black, -0.55), r: 2);
+    a.block(38, 22, 5, 16, softShade(_black, -0.55), r: 2);
+    a.block(17, 26, 12, 3, softShade(_black, -0.4), r: 1);
+    a.block(17, 32, 12, 3, softShade(_black, -0.4), r: 1);
   });
   for (final s in const [-1.0, 1.0]) {
     // (On the strap, which leans with the bag's side.)
@@ -344,10 +317,10 @@ void _medicBag(PlainBuild b) {
   }
   // The carry handle: webbing up to a padded grip.
   final web = p.art(30, 60, SoftKind.webbing, strap, (a) {
-    a.stitch(3, 0, 3, 60, _light(strap, 0.45), a: 0.4);
-    a.stitch(27, 0, 27, 60, _light(strap, 0.45), a: 0.4);
+    a.stitch(3, 0, 3, 60, softShade(strap, 0.45), a: 0.4);
+    a.stitch(27, 0, 27, 60, softShade(strap, 0.45), a: 0.4);
   });
-  final grip = p.art(40, 74, SoftKind.rubber, _light(strap, -0.15), (a) {
+  final grip = p.art(40, 74, SoftKind.rubber, softShade(strap, -0.15), (a) {
     a.light((u, v) => 1.15 - (u - 0.5).abs() * 0.5);
     for (var y = 8.0; y < 70; y += 7) {
       a.seam(0, y, 40, y, k: 0.7);
@@ -386,23 +359,12 @@ void _medicBag(PlainBuild b) {
   b.points['front'] = v3(0, 0.088, 0.124);
 }
 
-/// [c] lighter by [k], or darker below 0.
-int _light(int c, double k) {
-  final to = k < 0 ? 0 : 255, a = k.abs();
-  int ch(int s) {
-    final v = c >> s & 255;
-    return (v + (to - v) * a).round().clamp(0, 255) << s;
-  }
-
-  return 0xFF000000 | ch(16) | ch(8) | ch(0);
-}
-
 // --------------------------------------------------------- plate carrier
 
 void _carrier(PlainBuild b) {
   final [cloth, web, mag, patch] = b.c;
   final f = b.s, p = b.soft;
-  final thread = _light(cloth, 0.3), dark = _light(web, -0.35);
+  final thread = softShade(cloth, 0.3), dark = softShade(web, -0.35);
   const high = 0.385, thick = 0.03;
   double half(double y) {
     const at = [
@@ -441,7 +403,7 @@ void _carrier(PlainBuild b) {
     double px(double x, double y) => (x / half(y) / 2 + 0.5) * tw;
     double py(double y) => (1 - y / high) * th;
     a.light((u, v) => 1.1 - v * 0.22 - (u - 0.5).abs() * 0.16);
-    _creases(a, front ? 3 : 4, 12, k: 0.1, long: 40, y1: 0.5);
+    softCreases(a, front ? 3 : 4, 12, k: 0.1, long: 40, y1: 0.5);
     // The plate pressing through: soft light on it, shade below its edge.
     a.glow(tw / 2, py(0.2), tw * 0.44, th * 0.42, 0.1);
     a.fold(px(-0.11, 0.31), py(0.31), px(0.11, 0.31), py(0.31), wide: 5);
@@ -492,11 +454,11 @@ void _carrier(PlainBuild b) {
     a.light((u, v) => v > 0.8 ? 1 - (v - 0.8) * 0.9 : 1);
   });
   final front = panel(true), back = panel(false);
-  final lining = p.art(118, 150, SoftKind.mesh, _light(web, -0.45), (a) {
+  final lining = p.art(118, 150, SoftKind.mesh, softShade(web, -0.45), (a) {
     a.light((u, v) => 1.05 - v * 0.4);
     // (Padded ribs for air.)
     for (final x in const [26.0, 59.0, 92.0]) {
-      a.raised(x - 11, 14, 22, 122, _light(web, -0.4), r: 8, lift: 3);
+      a.raised(x - 11, 14, 22, 122, softShade(web, -0.4), r: 8, lift: 3);
     }
   });
   final edge = p.art(20, 20, SoftKind.webbing, web);
@@ -524,7 +486,7 @@ void _carrier(PlainBuild b) {
         rows,
         (k, v) => at(u, v, k * thick),
         edge,
-        flip: u > 0.5,
+        flip: u < 0.5,
         uv: (k, v) => (k, 0.5),
       );
     }
@@ -546,7 +508,7 @@ void _carrier(PlainBuild b) {
     a.light((u, v) => 1.12 - (u - 0.5).abs() * 0.34);
     a.strap(15, -4, 16, 158, web, thread: thread);
     for (final y in const [10.0, 132.0]) {
-      a.raised(10, y, 26, 10, _light(web, -0.2), as: SoftKind.webbing);
+      a.raised(10, y, 26, 10, softShade(web, -0.2), as: SoftKind.webbing);
     }
     for (var y = 34.0; y < 126; y += 15) {
       a.fold(0, y, 46, y + 2, wide: 4, k: 0.14);
@@ -612,7 +574,7 @@ void _carrier(PlainBuild b) {
     final ex = softPadEdge(w, d) * a.w;
     a.light((u, v) => 1.1 - v * 0.28);
     // (Its open top is dark; its lip bound.)
-    a.block(-4, -4, a.w + 8, 21, _light(web, -0.6));
+    a.block(-4, -4, a.w + 8, 21, softShade(web, -0.6));
     a.strap(-4, 20, a.w + 8, 12, web, thread: thread);
     a.fold(ex + 4, 46, ex + 12, 100, wide: 5, k: 0.16);
     a.fold(a.w - ex - 4, 44, a.w - ex - 10, 96, wide: 5, k: -0.16);
@@ -629,15 +591,15 @@ void _carrier(PlainBuild b) {
   });
   final box = p.art(56, 46, SoftKind.plastic, mag, (a) {
     a.light((u, v) => 1.25 - v * 0.4);
-    a.block(4, 4, 48, 6, _light(mag, 0.14), r: 1);
+    a.block(4, 4, 48, 6, softShade(mag, 0.14), r: 1);
     a.seam(2, 12, 54, 12);
     for (final x in const [16.0, 28.0, 40.0]) {
-      a.block(x - 2, 17, 4, 40, _light(mag, -0.35), r: 1.5);
+      a.block(x - 2, 17, 4, 40, softShade(mag, -0.35), r: 1.5);
     }
     a.rubbed(2, 3, 54, 3, 0xFF6A6B6C, wide: 2);
   });
-  final cap = p.art(46, 20, SoftKind.plastic, _light(mag, 0.08), (a) {
-    a.raised(6, 5, 34, 10, _light(mag, 0.16), lift: 1.5);
+  final cap = p.art(46, 20, SoftKind.plastic, softShade(mag, 0.08), (a) {
+    a.raised(6, 5, 34, 10, softShade(mag, 0.16), lift: 1.5);
   });
   const py = 0.076;
   for (final x0 in const [-0.082, 0.0, 0.082]) {
@@ -665,8 +627,8 @@ void _carrier(PlainBuild b) {
     a.seam(14, 23, 116, 23);
     a.seam(14, 59, 116, 59);
     a.raised(38, 27, 54, 28, patch, r: 2, lift: 1.6);
-    a.stitch(41, 30, 89, 30, _light(patch, 0.4), a: 0.5);
-    a.stitch(41, 52, 89, 52, _light(patch, 0.4), a: 0.5);
+    a.stitch(41, 30, 89, 30, softShade(patch, 0.4), a: 0.5);
+    a.stitch(41, 52, 89, 52, softShade(patch, 0.4), a: 0.5);
     for (final x in const [54.0, 63.0, 72.0]) {
       a.line(x - 4, 36, x + 1, 41, _white, t: 2.2, a: 0.8);
       a.line(x + 1, 41, x - 4, 46, _white, t: 2.2, a: 0.8);
@@ -702,10 +664,10 @@ void _beltCan(PlainBuild b) {
   // (Down its outside, over its lip and down its inside.)
   const w = 504, h = 134;
   double y(double m) => softDown(rings.sublist(0, 5), m) * 98 + 36;
-  final bare = _light(_steel, -0.15);
+  final bare = softShade(_steel, -0.15);
   final body = p.art(w, h, SoftKind.paint, paint, (a) {
     // (Its middle front is at the middle; its ends a quarter round.)
-    a.block(-9, -9, w + 18, 40, _light(paint, -0.45));
+    a.block(-9, -9, w + 18, 40, softShade(paint, -0.45));
     a.light((u, v) => v < 0.3 ? 0.8 : 1.12 - (v - 0.3) * 0.36);
     a.light((u, v) => 0.92 + 0.11 * math.cos((u - 0.5) * 4 * math.pi).abs());
     // The rolled lip, its shade below.
@@ -720,9 +682,25 @@ void _beltCan(PlainBuild b) {
     ]) {
       final t = y(0.135), l = y(0.022);
       a.shadow(x0, t, x1 - x0, l - t, r: 9, k: 0.3, blur: 5, dy: 2);
-      a.block(x0, t, x1 - x0, l - t, _light(paint, 0.04), r: 9, soft: 1.4);
-      a.line(x0 + 8, t + 1, x1 - 8, t + 1, _light(paint, 0.35), a: 0.6, t: 1.6);
-      a.line(x0 + 8, l - 1, x1 - 8, l - 1, _light(paint, -0.5), a: 0.6, t: 2);
+      a.block(x0, t, x1 - x0, l - t, softShade(paint, 0.04), r: 9, soft: 1.4);
+      a.line(
+        x0 + 8,
+        t + 1,
+        x1 - 8,
+        t + 1,
+        softShade(paint, 0.35),
+        a: 0.6,
+        t: 1.6,
+      );
+      a.line(
+        x0 + 8,
+        l - 1,
+        x1 - 8,
+        l - 1,
+        softShade(paint, -0.5),
+        a: 0.6,
+        t: 2,
+      );
       a.rubbed(x0 + 8, t + 1, x1 - 8, t + 1, bare, wide: 1.8, a: 0.55);
     }
     // Stencilled.
@@ -743,7 +721,7 @@ void _beltCan(PlainBuild b) {
       final e = math.min(math.min(u, 1 - u) * 2, math.min(v, 1 - v));
       return 0.42 + 0.5 * math.min(1, e * 5);
     });
-    _creases(a, 7, 12, k: 0.2, long: 40);
+    softCreases(a, 7, 12, k: 0.2, long: 40);
   });
   softSolid(f, rings, body, sides: 20, top: inside, low: body);
 
@@ -761,17 +739,17 @@ void _beltCan(PlainBuild b) {
   final outer = p.art(168, 92, SoftKind.paint, paint, (a) {
     a.light((u, v) => 1.08 - (v - 0.5).abs() * 0.2);
     a.shadow(14, 12, 140, 68, r: 9, k: 0.3, blur: 5, dy: 1);
-    a.block(14, 12, 140, 68, _light(paint, 0.05), r: 9, soft: 1.4);
-    a.line(22, 13, 146, 13, _light(paint, 0.35), a: 0.6, t: 1.6);
+    a.block(14, 12, 140, 68, softShade(paint, 0.05), r: 9, soft: 1.4);
+    a.line(22, 13, 146, 13, softShade(paint, 0.35), a: 0.6, t: 1.6);
     a.rubbed(8, 4, 160, 4, bare, wide: 2.6);
     a.rubbed(8, 88, 160, 88, bare, wide: 2.6);
   });
-  final under = p.art(168, 92, SoftKind.paint, _light(paint, -0.12), (a) {
+  final under = p.art(168, 92, SoftKind.paint, softShade(paint, -0.12), (a) {
     a.light((u, v) => 1.02 - (u - 0.5).abs() * 0.2);
     // (The seal: a black rubber ring in its channel.)
     a.shadow(5, 5, 158, 82, r: 9, k: 0.35, blur: 3, dy: 0);
     a.block(5, 5, 158, 82, 0xFF232324, r: 9, as: SoftKind.rubber);
-    a.block(12, 12, 144, 68, _light(paint, -0.1), r: 7);
+    a.block(12, 12, 144, 68, softShade(paint, -0.1), r: 7);
     a.shadow(12, 12, 144, 68, r: 7, k: -0.0, blur: 4);
     // A card of its contents, taped in (it reads with the lid up).
     a.raised(48, 24, 72, 44, 0xFFC9BC98, lift: 1.6, as: SoftKind.paper);
@@ -792,7 +770,7 @@ void _beltCan(PlainBuild b) {
     () {
       softSolid(f, lid, rim, sides: 20, top: outer, low: under);
       // Its folding handle.
-      final wire = p.art(20, 60, SoftKind.steel, _light(_steel, -0.3), (a) {
+      final wire = p.art(20, 60, SoftKind.steel, softShade(_steel, -0.3), (a) {
         a.light((u, v) => 1.2 - (u - 0.5).abs() * 0.7);
       });
       softBand(
@@ -810,10 +788,10 @@ void _beltCan(PlainBuild b) {
       );
     },
   );
-  final metal = p.art(44, 60, SoftKind.steel, _light(_steel, -0.18), (a) {
+  final metal = p.art(44, 60, SoftKind.steel, softShade(_steel, -0.18), (a) {
     a.light((u, v) => 1.2 - v * 0.4);
-    a.raised(8, 6, 28, 14, _light(_steel, -0.05), r: 6, lift: 2);
-    a.block(14, 26, 16, 26, _light(_steel, -0.55), r: 5);
+    a.raised(8, 6, 28, 14, softShade(_steel, -0.05), r: 6, lift: 2);
+    a.block(14, 26, 16, 26, softShade(_steel, -0.55), r: 5);
     a.rubbed(4, 2, 40, 2, 0xFFB9BCC0, wide: 2);
   });
   // The hinge, and the latch at the other end hanging open.
@@ -834,8 +812,8 @@ void _beltCan(PlainBuild b) {
     a.block(-4, -4, 68, 34, 0xFF9C5F3C);
     a.seam(-4, 30, 64, 30);
     a.light((u, v) => 0.68 + 0.62 * math.pow(math.sin(math.pi * u), 2));
-    a.block(-4, 47, 68, 13, _light(_steel, -0.45), as: SoftKind.steel);
-    a.block(-4, 70, 68, 11, _light(_steel, -0.45), as: SoftKind.steel);
+    a.block(-4, 47, 68, 13, softShade(_steel, -0.45), as: SoftKind.steel);
+    a.block(-4, 70, 68, 11, softShade(_steel, -0.45), as: SoftKind.steel);
     a.line(-4, 48, 64, 48, 0xFF9A9DA0, t: 1.4, a: 0.7);
     a.line(-4, 71, 64, 71, 0xFF9A9DA0, t: 1.4, a: 0.7);
     a.seam(-4, 91, 64, 91, k: 1.2);
@@ -887,9 +865,9 @@ void _beltCan(PlainBuild b) {
     a.block(-4, 34, 74, 14, ink, a: 0.85);
     a.text(s, 33, 20, 14, ink, a: 0.9);
     a.text('50', 33, 41, 8, c);
-    a.line(-4, 1, 70, 1, _light(c, 0.3), t: 2);
+    a.line(-4, 1, 70, 1, softShade(c, 0.3), t: 2);
   });
-  Tex lidOf(int c) => p.art(66, 34, SoftKind.paper, _light(c, 0.06), (a) {
+  Tex lidOf(int c) => p.art(66, 34, SoftKind.paper, softShade(c, 0.06), (a) {
     a.seam(4, 0, 4, 34, k: 0.8);
     a.seam(62, 0, 62, 34, k: 0.8);
     a.print(14, 10, 38, 4, 0xFF3A352C, gap: 5);
@@ -928,7 +906,7 @@ void _beltCan(PlainBuild b) {
 void _kit(PlainBuild b) {
   final [cloth, trim, cap, label] = b.c;
   final f = b.s, p = b.soft;
-  final thread = _light(cloth, 0.4);
+  final thread = softShade(cloth, 0.4);
   const w = 400;
   List<SoftRing> shell(double deep) => [
     const SoftRing(0, 0.104, 0.064, power: 5),
@@ -940,7 +918,7 @@ void _kit(PlainBuild b) {
   ];
   final side = p.art(w, 66, SoftKind.cloth, cloth, (a) {
     // (From inside the rim, over the zip, down to the ground.)
-    a.block(-9, -9, w + 18, 26, _light(cloth, -0.45), as: SoftKind.foam);
+    a.block(-9, -9, w + 18, 26, softShade(cloth, -0.45), as: SoftKind.foam);
     a.light((u, v) => 1.1 - v * 0.3);
     a.line(-9, 25, w + 9, 25, trim, t: 9);
     for (var x = 0.0; x < w; x += 3) {
@@ -948,7 +926,7 @@ void _kit(PlainBuild b) {
     }
     a.seam(-9, 31, w + 9, 31);
     a.stitch(-2, 35, w + 2, 35, thread, a: 0.5);
-    _creases(a, 11, 9, y0: 0.55, k: 0.1, long: 26);
+    softCreases(a, 11, 9, y0: 0.55, k: 0.1, long: 26);
   });
   final foam = p.art(222, 138, SoftKind.foam, 0xFF46484B, (a) {
     a.light((u, v) {
@@ -969,7 +947,7 @@ void _kit(PlainBuild b) {
   softSolid(f, shell(0.014), side, sides: 28, top: foam, low: side);
 
   // The lid, folded back: its net pocket and card inside, its badge out.
-  final net = p.art(222, 138, SoftKind.cloth, _light(cloth, -0.1), (a) {
+  final net = p.art(222, 138, SoftKind.cloth, softShade(cloth, -0.1), (a) {
     a.light((u, v) => 1.05 - (v - 0.5).abs() * 0.25);
     // (The hinge edge is at the picture's foot.)
     a.raised(30, 20, 104, 74, _white, lift: 1.6, as: SoftKind.paper);
@@ -977,15 +955,23 @@ void _kit(PlainBuild b) {
     a.text('ADRENALINE', 82, 27.5, 8, _white);
     a.print(38, 44, 60, 9, 0xFF3A3A3A, gap: 5.4);
     a.cross(118, 58, 18, 6, 0xFFB2352C);
-    a.block(12, 78, 198, 60, _light(cloth, -0.35), as: SoftKind.mesh, a: 0.86);
+    a.block(
+      12,
+      78,
+      198,
+      60,
+      softShade(cloth, -0.35),
+      as: SoftKind.mesh,
+      a: 0.86,
+    );
     a.line(12, 78, 210, 78, trim, t: 7);
-    a.stitch(14, 78, 208, 78, _light(trim, 0.5), a: 0.6);
+    a.stitch(14, 78, 208, 78, softShade(trim, 0.5), a: 0.6);
     a.raised(152, 26, 44, 34, 0xFF9FB4C0, lift: 1.6, as: SoftKind.paper);
     a.print(157, 34, 34, 4, 0xFF2E4654, gap: 5);
   });
   final back = p.art(222, 118, SoftKind.cloth, cloth, (a) {
     a.light((u, v) => 1.08 - (v - 0.5).abs() * 0.3);
-    _creases(a, 17, 8, k: 0.1, long: 40);
+    softCreases(a, 17, 8, k: 0.1, long: 40);
     a.raised(86, 34, 50, 50, trim, r: 25, lift: 2);
     a.cross(111, 59, 30, 10, _white);
   });
@@ -1022,9 +1008,9 @@ void _kit(PlainBuild b) {
     for (var y = 5.0; y < 30; y += 5) {
       a.seam(-4, y, 68, y, k: 0.7);
     }
-    a.block(-4, 112, 72, 46, _light(_white, -0.1), as: SoftKind.plastic);
+    a.block(-4, 112, 72, 46, softShade(_white, -0.1), as: SoftKind.plastic);
     a.block(-4, 134, 72, 24, 0xFFC96A2A, as: SoftKind.plastic);
-    a.block(-4, 34, 72, 7, _light(cap, -0.4));
+    a.block(-4, 34, 72, 7, softShade(cap, -0.4));
     a.block(24, 86, 16, 18, 0xFF6E8790, r: 4);
     a.line(28, 89, 28, 101, 0xFFE6F0F2, t: 2, a: 0.8);
     a.print(8, 50, 48, 7, 0xFF2E2E2E, gap: 4.6);
@@ -1036,7 +1022,7 @@ void _kit(PlainBuild b) {
     a.block(28, -4, 3.5, 160, 0xFFFFFFFF, a: 0.2, soft: 1.6);
   });
   final tip = p.art(20, 20, SoftKind.plastic, cap, (a) {
-    a.disc(10, 10, 7, _light(cap, 0.12));
+    a.disc(10, 10, 7, softShade(cap, 0.12));
   });
   const floor = 0.0336 - 0.014;
   for (final z in const [0.0385, 0.0]) {
@@ -1063,7 +1049,7 @@ void _kit(PlainBuild b) {
   }
   // A glass vial and two sealed wipes beside them.
   final glass = p.art(48, 60, SoftKind.plastic, 0xFF8A5A2C, (a) {
-    a.block(-4, -4, 56, 16, _light(_steel, 0.1), as: SoftKind.steel);
+    a.block(-4, -4, 56, 16, softShade(_steel, 0.1), as: SoftKind.steel);
     a.seam(-4, 12, 52, 12);
     a.block(-4, 26, 56, 24, _white, as: SoftKind.paper);
     a.print(8, 32, 32, 4, 0xFF3A3A3A);

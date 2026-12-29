@@ -408,6 +408,18 @@ const Map<String, PickupFacts> pickupFacts = {
     gives: 'speed',
     anime: 'yellow',
   ),
+  'traumaPouch': PickupFacts('health', 'small', anime: 'yellow'),
+  'combatHelmet': PickupFacts('armor', 'small', anime: 'yellow'),
+  'ceramicPlate': PickupFacts('armor', 'medium', anime: 'yellow'),
+  'ammoCarton': PickupFacts('ammo', 'medium', anime: 'yellow'),
+  'apRounds': PickupFacts('power', 'medium', gives: 'damage', anime: 'yellow'),
+  'camoRoll': PickupFacts('power', 'medium', gives: 'unseen', anime: 'yellow'),
+  'ballisticShield': PickupFacts(
+    'power',
+    'medium',
+    gives: 'shield',
+    anime: 'yellow',
+  ),
   // Those of the other families.
   'pillBottle': PickupFacts('health', 'small'),
   'bandage': PickupFacts('health', 'small'),

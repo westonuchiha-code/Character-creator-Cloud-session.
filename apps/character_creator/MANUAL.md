@@ -2239,10 +2239,13 @@ Each family has its own categories:
     four-finger ring (hits harder), a winged high-top (faster),
     wraparound shades (unseen) and a shield medallion (nothing hurts).
     Each one's light is a piece of its own. Those ten go with the anime
-    characters. Four more are made for the realistic ones, real things
-    painted the way their clothes are: a medic bag (a lot of health), a
-    plate carrier (a lot of armor), an open ammo can (something for
-    every gun) and an adrenaline kit (faster). Any of them works with
+    characters. Eleven more are made for the realistic ones, real things
+    painted the way their clothes are. Health: a trauma pouch (a little)
+    and a medic bag (a lot). Armor: a combat helmet, a bare armor plate
+    and a plate carrier, from a little to a lot. Ammo: a carton of rounds
+    and an open ammo can. Power-ups: an adrenaline kit (faster), armor
+    piercing rounds (hits harder), a rolled camouflage net (unseen) and
+    a ballistic shield (nothing hurts). Any of them works with
     any character: the export only notes who each was made for. The first-aid kits,
     bandages, magazines and ammunition boxes of the other families tell a
     game they are pickups too. How much each gives, whether it floats,
