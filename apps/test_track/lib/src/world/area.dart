@@ -143,6 +143,31 @@ class Area {
     AreaOptions options = const AreaOptions(),
   }) => _AreaBuilder(id, glb, options).build();
 
+  /// Reads one tile of a big world (WORLD_FORMAT.md): a file like an
+  /// area's whose roads and skid marks are kept once for the world.
+  /// [worldRoads] are the streets through it, in world metres, and
+  /// ([atX], [atZ]) is where the tile's own zero stands in the world:
+  /// their guardrails become its walls and their lanes its safe spots
+  /// (in the tile's own space; [Area.roads] stays empty). [skidMarks] is
+  /// the world's.
+  factory Area.tile(
+    String id,
+    GlbFile glb, {
+    required List<Road> worldRoads,
+    required double atX,
+    required double atZ,
+    Json? skidMarks,
+    AreaOptions options = const AreaOptions(),
+  }) => _AreaBuilder(
+    id,
+    glb,
+    options,
+    worldRoads: worldRoads,
+    atX: atX,
+    atZ: atZ,
+    worldSkid: skidMarks,
+  ).build();
+
   final String id, name;
 
   /// The .glb's file extras, whole (`skidMarks`, `weather`, `design`
@@ -497,7 +522,21 @@ class _WallPiece {
 }
 
 class _AreaBuilder {
-  _AreaBuilder(this.id, this.glb, this.options);
+  _AreaBuilder(
+    this.id,
+    this.glb,
+    this.options, {
+    this.worldRoads,
+    this.atX = 0,
+    this.atZ = 0,
+    this.worldSkid,
+  });
+
+  /// A tile's: the world's streets through it and where it stands, and
+  /// the world's skid marks (see [Area.tile]).
+  final List<Road>? worldRoads;
+  final double atX, atZ;
+  final Json? worldSkid;
 
   final String id;
   final GlbFile glb;
@@ -514,10 +553,12 @@ class _AreaBuilder {
   final _sourceIndex = <String, int>{};
   final _breakables = <Breakable>[];
 
-  late final Json _skid = (glb.extras['skidMarks'] as Json?) ?? const {};
+  late final Json _skid =
+      worldSkid ?? (glb.extras['skidMarks'] as Json?) ?? const {};
   late final Json _skidMaterials = (_skid['materials'] as Json?) ?? const {};
   late final Json _skidGrounds = (_skid['grounds'] as Json?) ?? const {};
-  late final Json? _skidTerrain = _skid['terrain'] as Json?;
+  late final Json? _skidTerrain =
+      (_skid['terrain'] ?? glb.extras['skidTerrain']) as Json?;
   late final Json? _terrain = glb.extras['terrain'] as Json?;
 
   Area build() {
@@ -534,6 +575,55 @@ class _AreaBuilder {
     final tracks = readTracks(x);
     for (final r in glb.roots) {
       _visit(r, _Role.none, '');
+    }
+    for (final r in worldRoads ?? const <Road>[]) {
+      for (final rail in r.rails) {
+        // (The lengths of it in this tile or just past its edge.)
+        final here = <Vec3>[];
+        final ground = <double>[];
+        void flush() {
+          if (here.length > 1) {
+            _line(
+              here,
+              WallKind.rail,
+              r.id,
+              options.railHalfThickness,
+              rail.height,
+              lowest: ground,
+            );
+          }
+          here.clear();
+          ground.clear();
+        }
+
+        final n = rail.points.length;
+        bool near(Vec3 p) =>
+            p.x >= minX - 4 &&
+            p.x <= maxX + 4 &&
+            p.z >= minZ - 4 &&
+            p.z <= maxZ + 4;
+        for (var i = 0; i < n; i++) {
+          final w = rail.points[i];
+          final p = Vec3(w.x - atX, w.y, w.z - atZ);
+          final before = i > 0 && here.isNotEmpty;
+          if (near(p) || before) {
+            here.add(p);
+            if (rail.ground.length == n) ground.add(rail.ground[i]);
+          }
+          if (!near(p)) {
+            flush();
+            // (The piece leading in from outside starts at this point.)
+            if (i + 1 < n) {
+              final next = rail.points[i + 1];
+              if (near(Vec3(next.x - atX, next.y, next.z - atZ))) {
+                here.add(p);
+                if (rail.ground.length == n) ground.add(rail.ground[i]);
+              }
+            }
+          }
+        }
+        flush();
+      }
     }
     for (final r in roads) {
       for (final rail in r.rails) {
@@ -736,7 +826,10 @@ class _AreaBuilder {
     return _surfaceIndex.putIfAbsent('$key|$road', () {
       String? set;
       var kind = SurfaceKind.hard;
-      if (_skidMaterials.containsKey(material) && key == material) {
+      // (A world's skid marks are for every tile: its `floor` entry,
+      // if it has one, is no tile's own floor, whose finish decides.)
+      final own = worldSkid == null || material != 'floor';
+      if (own && _skidMaterials.containsKey(material) && key == material) {
         set = _skidMaterials[material] as String?;
         kind = surfaceKindOfSkidSet(set);
       } else if (_skidGrounds.containsKey(finish)) {
@@ -1043,6 +1136,33 @@ class _AreaBuilder {
     }
 
     final out = <RoadSpot>[];
+    // (A tile: the world's lanes where they run through it.)
+    for (final r in worldRoads ?? const <Road>[]) {
+      for (final l in r.lanes) {
+        for (var i = 0; i < l.points.length; i++) {
+          if (!l.fullAt(i)) continue;
+          final w = l.points[i];
+          final p = Vec3(w.x - atX, w.y, w.z - atZ);
+          if (p.x < area.boundsMin.x ||
+              p.x > area.boundsMax.x ||
+              p.z < area.boundsMin.z ||
+              p.z > area.boundsMax.z) {
+            continue;
+          }
+          if (!safe(p, l.directionAt(i))) continue;
+          out.add(
+            RoadSpot(
+              position: p,
+              forward: l.directionAt(i),
+              on: r.id,
+              lane: l.id,
+              s: l.s[i],
+              track: false,
+            ),
+          );
+        }
+      }
+    }
     for (final r in area.roads) {
       for (final l in r.lanes) {
         for (var i = 0; i < l.points.length; i++) {
