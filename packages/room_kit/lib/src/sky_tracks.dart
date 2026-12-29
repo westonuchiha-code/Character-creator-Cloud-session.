@@ -332,6 +332,16 @@ void layFloating(TrackLine l) {
       final q = bySample[after];
       if (q.length > 1) d1 = grade(q, 0, 1);
     }
+    // (A little off, where its last piece goes that way anyway: that
+    // piece falls, or climbs, that much more or less, so it lands
+    // without a dip. More than it has room for is eased in below.)
+    if (target != null && !whole) {
+      final last = rise.last, to = target - h[h.length - 2];
+      if (last * to > 0 && to.abs() <= TrackPiece.maxRiseFor(lens.last)) {
+        rise.last = to;
+        h.last = target;
+      }
+    }
     // Each joint's slope: one run into the next where both go the same
     // way (never steeper than the steeper of the two), level at a crest,
     // a dip, a level piece and a jump.

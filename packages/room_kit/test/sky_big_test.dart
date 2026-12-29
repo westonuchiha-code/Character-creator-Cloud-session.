@@ -1,6 +1,6 @@
 // A sky track as big as a racing game wants: a closed 3 km lap with
 // 160 m of fall, a corkscrew over itself and a jump, and a 2.2 km stage
-// from high over a sea to its beach. They lay without a fault, stay
+// off a mountain top, over a sea, to its beach. They lay without a fault, stay
 // light, and a world's tiles hold all of the lap.
 import 'dart:math' as math;
 
@@ -76,77 +76,103 @@ void main() {
     }
   }, timeout: const Timeout(Duration(minutes: 5)));
 
-  test('a 2.2 km stage: from high up over a sea down to its beach', () {
-    const curve = TrackPieceKind.curve;
-    final flat = RoomDesign(
-      name: 'Ribbon',
-      width: 960,
-      depth: 3840,
-      floor: 'phGrass',
-      outdoor: true,
-    );
-    final d = repairRoom(
-      flat.copyWith(
-        terrain: () => RoomTerrain.flat(flat),
-        waters: const [
-          RoomWater(id: 'sea', points: [(480, 2000)], width: 460, length: 900),
-        ],
-        tracks: const [
-          RoomTrack(
-            id: 'ribbon',
-            x: 480,
-            z: 60,
-            width: 16,
-            closed: false,
-            left: TrackSide.none,
-            right: TrackSide.none,
-            floats: true,
-            sky: TrackSky(height: 160, support: TrackSupport.cables),
-            pieces: [
-              TrackPiece(length: 60),
-              TrackPiece(length: 200, rise: -20),
-              TrackPiece(length: 200, rise: -20),
-              TrackPiece(kind: curve, radius: 200, angle: 30, bank: 10),
-              TrackPiece(kind: curve, radius: 200, angle: -30, bank: 10),
-              TrackPiece(kind: TrackPieceKind.jump, length: 50, height: 3.5),
-              TrackPiece(length: 100, rise: -12),
-              TrackPiece(
-                kind: curve,
-                radius: 55,
-                angle: 180,
-                bank: 20,
-                rise: -12.5,
-              ),
-              TrackPiece(
-                kind: curve,
-                radius: 55,
-                angle: 180,
-                bank: 20,
-                rise: -12.5,
-              ),
-              TrackPiece(length: 200, rise: -22),
-              TrackPiece(length: 200, rise: -22),
-              TrackPiece(length: 200, rise: -20),
-              TrackPiece(length: 200, rise: -19),
-              TrackPiece(length: 160, floats: false),
-            ],
-          ),
-        ],
-      ),
-    );
-    final l = trackLinesOf(d).single;
-    expect(trackProblem(d, d.tracks.single), isNull);
-    expect(l.length, inInclusiveRange(2050, 2250));
-    expect(l.samples.first.base - l.samples.last.base, closeTo(160, 0.5));
-    for (var i = 1; i < l.samples.length; i++) {
-      final a = l.samples[i - 1], b = l.samples[i];
-      expect((b.base - a.base).abs(), lessThan((b.s - a.s) * 0.225 + 0.01));
-    }
-    final j = glbJson(exportRoomGlb(d));
-    final sky =
-        ((((j['extras']! as Map)['tracks'] as List).single as Map)['sky'])
-            as Map;
-    expect(((sky['stretches'] as List).single as Map)['overLand'], 160);
-    expect(sky['supports'], isNotEmpty);
-  }, timeout: const Timeout(Duration(minutes: 3)));
+  test(
+    'a 2.2 km stage: off a 160 m mountain, over a sea, down to its beach',
+    () {
+      const curve = TrackPieceKind.curve;
+      final flat = RoomDesign(
+        name: 'Ribbon',
+        width: 960,
+        depth: 3840,
+        floor: 'phGrass',
+        outdoor: true,
+      );
+      final d = repairRoom(
+        flat.copyWith(
+          // (A mountain 160 m high, its top level round the start.)
+          terrain: () {
+            final f = RoomTerrain.flat(flat);
+            final h = f.heights.sublist(0);
+            for (var j = 0; j < f.nz; j++) {
+              for (var i = 0; i < f.nx; i++) {
+                final dx = i / (f.nx - 1) * flat.widthM - 240;
+                final dz = j / (f.nz - 1) * flat.depthM - 30;
+                final away = math.sqrt(dx * dx + dz * dz);
+                final k = ((away - 45) / 330).clamp(0.0, 1.0);
+                h[j * f.nx + i] = 160 * (1 - k * k * (3 - 2 * k));
+              }
+            }
+            return RoomTerrain(nx: f.nx, nz: f.nz, heights: h);
+          },
+          waters: const [
+            RoomWater(
+              id: 'sea',
+              points: [(480, 2000)],
+              width: 460,
+              length: 900,
+            ),
+          ],
+          tracks: const [
+            RoomTrack(
+              id: 'ribbon',
+              x: 480,
+              z: 60,
+              width: 16,
+              closed: false,
+              left: TrackSide.none,
+              right: TrackSide.none,
+              floats: true,
+              sky: TrackSky(support: TrackSupport.cables),
+              pieces: [
+                TrackPiece(length: 60, floats: false),
+                TrackPiece(length: 200, rise: -20),
+                TrackPiece(length: 200, rise: -20),
+                TrackPiece(kind: curve, radius: 200, angle: 30, bank: 10),
+                TrackPiece(kind: curve, radius: 200, angle: -30, bank: 10),
+                TrackPiece(kind: TrackPieceKind.jump, length: 50, height: 3.5),
+                TrackPiece(length: 100, rise: -12),
+                TrackPiece(
+                  kind: curve,
+                  radius: 55,
+                  angle: 180,
+                  bank: 20,
+                  rise: -12.5,
+                ),
+                TrackPiece(
+                  kind: curve,
+                  radius: 55,
+                  angle: 180,
+                  bank: 20,
+                  rise: -12.5,
+                ),
+                TrackPiece(length: 200, rise: -22),
+                TrackPiece(length: 200, rise: -22),
+                TrackPiece(length: 200, rise: -20),
+                TrackPiece(length: 200, rise: -19),
+                TrackPiece(length: 160, floats: false),
+              ],
+            ),
+          ],
+        ),
+      );
+      final l = trackLinesOf(d).single;
+      expect(trackProblem(d, d.tracks.single), isNull);
+      expect(l.length, inInclusiveRange(2050, 2250));
+      expect(l.samples.first.base - l.samples.last.base, closeTo(160, 0.5));
+      for (var i = 1; i < l.samples.length; i++) {
+        final a = l.samples[i - 1], b = l.samples[i];
+        expect((b.base - a.base).abs(), lessThan((b.s - a.s) * 0.225 + 0.01));
+      }
+      final j = glbJson(exportRoomGlb(d));
+      final sky =
+          ((((j['extras']! as Map)['tracks'] as List).single as Map)['sky'])
+              as Map;
+      final run = (sky['stretches'] as List).single as Map;
+      // (Off the mountain a little below its peak.)
+      expect(run['highest'], closeTo(159, 1));
+      expect(run['overLand'], greaterThan(60));
+      expect(sky['supports'], isNotEmpty);
+    },
+    timeout: const Timeout(Duration(minutes: 3)),
+  );
 }
