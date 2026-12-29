@@ -1,0 +1,1197 @@
+# Sound effects
+
+Made by `packages/sfx_kit`: `<group>/<name>_<n>.wav` and `sfx.json`. (loop): it goes round; (x3): that many takes of it.
+
+## Menus and dialogue (`ui`)
+
+- ui_move: Cursor moves one step in a menu: a soft wooden tick. (x3)
+- ui_move_page: Changes page or tab: a quick paper-like flick and a tick. (x2)
+- ui_confirm: Confirm / OK: a button click, then two glass notes going up.
+- ui_confirm_big: A big yes (start game, accept a quest): a rising swell into a bright chord.
+- ui_cancel: Cancel / back: the confirm turned round, two darker notes going down, softer.
+- ui_error: Not allowed (no money, greyed-out choice): two dull low buzzes, like a hand refused.
+- ui_open: A window or menu opens: air rushing up into a small glass ping.
+- ui_close: A window or menu closes: the air falling away and a low tap.
+- ui_toggle_on: A switch or checkbox turned on: a click and a small note up.
+- ui_toggle_off: A switch or checkbox turned off: the click and a small note down.
+- ui_slider: A slider or number moving one notch. Raise the pitch knob with the value for a rising run. (x3)
+- ui_target: Picking a target in battle: a sharper, glassier tick than the menu cursor. (x2)
+- ui_turn_ready: A fighter's turn comes up: one clear ding with an octave above.
+- ui_text_low: Dialogue text blip, a deep voice: a tiny spoken vowel a letter. The takes are different vowels: play them in random order. (x6)
+- ui_text_mid: Dialogue text blip, an everyday voice: a tiny spoken vowel a letter. The takes are different vowels: play them in random order. (x6)
+- ui_text_high: Dialogue text blip, a child or small creature: a tiny spoken vowel a letter. The takes are different vowels: play them in random order. (x6)
+- ui_text_type: Text typed out by a machine or a narrator: a small key tap a letter. (x5)
+- ui_text_robot: Text blip for a robot or a computer screen: a short buzzy tone, the takes on different notes. (x5)
+- ui_text_next: Dialogue moves on to the next box: a soft pluck.
+- ui_level_up: Level up: bell notes running up into a held bright chord with sparkle falling off it. A sting, not a tune.
+- ui_save: Game saved: three quick data chirps, then a warm two-note chime.
+- ui_load: Game loaded / continue: the save chime the other way round, ending on the higher note.
+- ui_buy: Bought something: coins poured out, a till drawer and its bell. (x2)
+- ui_sell: Sold something: a handful of coins dropped into a palm. (x2)
+- ui_coin: One coin picked up: a single bright ring. (x4)
+- ui_item_get: Got an item: four glass notes skipping upward and a little sparkle.
+- ui_item_rare: Got something important (a key item, a rare drop): a swell, a full bright chord and a long shimmer.
+- ui_equip: Putting gear on: cloth pulled over, then a buckle snapping shut. (x2)
+- ui_unequip: Taking gear off: the buckle let go, then cloth sliding away. (x2)
+- ui_notify: Something new to look at (a quest, a message): two soft bells with one echo.
+- ui_quest_done: A quest or goal finished: three notes up to a chord, with sparkle. Shorter than the level up.
+- ui_pause: Game paused: a soft low note dipping down, as if the sound were held under a hand.
+- ui_unpause: Game goes on: the same note opening back up.
+- ui_encounter: A battle begins: air sucked in fast, a slam, and steel shimmer ringing off it. (x2)
+- ui_count_beep: A countdown light: one plain beep (3, 2, 1) with the relay click of the lamp.
+- ui_count_go: The countdown ends (GO): the beep an octave up, held longer, with a ring.
+- ui_tally: Numbers counting up (experience, money, score): one small tick; the takes step upward so a run of them climbs. (x6)
+- ui_move_chip: Cursor move on a Game Boy pulse channel.
+- ui_confirm_chip: Confirm on a Game Boy pulse channel: two notes up.
+- ui_cancel_chip: Cancel on a Game Boy pulse channel: two notes down.
+- ui_error_chip: Not allowed, on an NES pulse channel: two low buzzes.
+- ui_coin_chip: A coin on a Game Boy pulse channel: three quick notes climbing.
+- ui_item_get_chip: Item got, on an NES pulse channel: a fast run up five notes.
+- ui_level_up_chip: Level up on an NES pulse channel: a run up two octaves and a held trill.
+- ui_text_chip: Dialogue text blip on the Game Boy wave channel; the takes are on different notes. (x4)
+- ui_gameboy_move: Menu set "gameboy", the cursor moves. Game Boy chip: bright square bleeps and quick runs.
+- ui_gameboy_confirm: Menu set "gameboy", confirm. Game Boy chip: bright square bleeps and quick runs.
+- ui_gameboy_cancel: Menu set "gameboy", cancel or back. Game Boy chip: bright square bleeps and quick runs.
+- ui_gameboy_error: Menu set "gameboy", not allowed. Game Boy chip: bright square bleeps and quick runs.
+- ui_gameboy_open: Menu set "gameboy", a window opens. Game Boy chip: bright square bleeps and quick runs.
+- ui_gameboy_close: Menu set "gameboy", a window closes. Game Boy chip: bright square bleeps and quick runs.
+- ui_gameboy_text: Menu set "gameboy", one letter of dialogue text. Game Boy chip: bright square bleeps and quick runs. (x3)
+- ui_gameboy_save: Menu set "gameboy", the game is saved. Game Boy chip: bright square bleeps and quick runs.
+- ui_gameboy_buy: Menu set "gameboy", something is bought. Game Boy chip: bright square bleeps and quick runs.
+- ui_gameboy_item: Menu set "gameboy", an item is got. Game Boy chip: bright square bleeps and quick runs.
+- ui_gameboy_level_up: Menu set "gameboy", level up. Game Boy chip: bright square bleeps and quick runs.
+- ui_nes_move: Menu set "nes", the cursor moves. NES chip: octave jumps, a round triangle and noise.
+- ui_nes_confirm: Menu set "nes", confirm. NES chip: octave jumps, a round triangle and noise.
+- ui_nes_cancel: Menu set "nes", cancel or back. NES chip: octave jumps, a round triangle and noise.
+- ui_nes_error: Menu set "nes", not allowed. NES chip: octave jumps, a round triangle and noise.
+- ui_nes_open: Menu set "nes", a window opens. NES chip: octave jumps, a round triangle and noise.
+- ui_nes_close: Menu set "nes", a window closes. NES chip: octave jumps, a round triangle and noise.
+- ui_nes_text: Menu set "nes", one letter of dialogue text. NES chip: octave jumps, a round triangle and noise. (x3)
+- ui_nes_save: Menu set "nes", the game is saved. NES chip: octave jumps, a round triangle and noise.
+- ui_nes_buy: Menu set "nes", something is bought. NES chip: octave jumps, a round triangle and noise.
+- ui_nes_item: Menu set "nes", an item is got. NES chip: octave jumps, a round triangle and noise.
+- ui_nes_level_up: Menu set "nes", level up. NES chip: octave jumps, a round triangle and noise.
+- ui_c64_move: Menu set "c64", the cursor moves. Commodore 64 SID chip: buzzing chords and filter sweeps.
+- ui_c64_confirm: Menu set "c64", confirm. Commodore 64 SID chip: buzzing chords and filter sweeps.
+- ui_c64_cancel: Menu set "c64", cancel or back. Commodore 64 SID chip: buzzing chords and filter sweeps.
+- ui_c64_error: Menu set "c64", not allowed. Commodore 64 SID chip: buzzing chords and filter sweeps.
+- ui_c64_open: Menu set "c64", a window opens. Commodore 64 SID chip: buzzing chords and filter sweeps.
+- ui_c64_close: Menu set "c64", a window closes. Commodore 64 SID chip: buzzing chords and filter sweeps.
+- ui_c64_text: Menu set "c64", one letter of dialogue text. Commodore 64 SID chip: buzzing chords and filter sweeps. (x3)
+- ui_c64_save: Menu set "c64", the game is saved. Commodore 64 SID chip: buzzing chords and filter sweeps.
+- ui_c64_buy: Menu set "c64", something is bought. Commodore 64 SID chip: buzzing chords and filter sweeps.
+- ui_c64_item: Menu set "c64", an item is got. Commodore 64 SID chip: buzzing chords and filter sweeps.
+- ui_c64_level_up: Menu set "c64", level up. Commodore 64 SID chip: buzzing chords and filter sweeps.
+- ui_fm_move: Menu set "fm", the cursor moves. FM chip (Mega Drive style): glassy bells, electric piano, brass.
+- ui_fm_confirm: Menu set "fm", confirm. FM chip (Mega Drive style): glassy bells, electric piano, brass.
+- ui_fm_cancel: Menu set "fm", cancel or back. FM chip (Mega Drive style): glassy bells, electric piano, brass.
+- ui_fm_error: Menu set "fm", not allowed. FM chip (Mega Drive style): glassy bells, electric piano, brass.
+- ui_fm_open: Menu set "fm", a window opens. FM chip (Mega Drive style): glassy bells, electric piano, brass.
+- ui_fm_close: Menu set "fm", a window closes. FM chip (Mega Drive style): glassy bells, electric piano, brass.
+- ui_fm_text: Menu set "fm", one letter of dialogue text. FM chip (Mega Drive style): glassy bells, electric piano, brass. (x3)
+- ui_fm_save: Menu set "fm", the game is saved. FM chip (Mega Drive style): glassy bells, electric piano, brass.
+- ui_fm_buy: Menu set "fm", something is bought. FM chip (Mega Drive style): glassy bells, electric piano, brass.
+- ui_fm_item: Menu set "fm", an item is got. FM chip (Mega Drive style): glassy bells, electric piano, brass.
+- ui_fm_level_up: Menu set "fm", level up. FM chip (Mega Drive style): glassy bells, electric piano, brass.
+- ui_amiga_move: Menu set "amiga", the cursor moves. Amiga Paula chip: gritty sampled organ and sliding saws.
+- ui_amiga_confirm: Menu set "amiga", confirm. Amiga Paula chip: gritty sampled organ and sliding saws.
+- ui_amiga_cancel: Menu set "amiga", cancel or back. Amiga Paula chip: gritty sampled organ and sliding saws.
+- ui_amiga_error: Menu set "amiga", not allowed. Amiga Paula chip: gritty sampled organ and sliding saws.
+- ui_amiga_open: Menu set "amiga", a window opens. Amiga Paula chip: gritty sampled organ and sliding saws.
+- ui_amiga_close: Menu set "amiga", a window closes. Amiga Paula chip: gritty sampled organ and sliding saws.
+- ui_amiga_text: Menu set "amiga", one letter of dialogue text. Amiga Paula chip: gritty sampled organ and sliding saws. (x3)
+- ui_amiga_save: Menu set "amiga", the game is saved. Amiga Paula chip: gritty sampled organ and sliding saws.
+- ui_amiga_buy: Menu set "amiga", something is bought. Amiga Paula chip: gritty sampled organ and sliding saws.
+- ui_amiga_item: Menu set "amiga", an item is got. Amiga Paula chip: gritty sampled organ and sliding saws.
+- ui_amiga_level_up: Menu set "amiga", level up. Amiga Paula chip: gritty sampled organ and sliding saws.
+- ui_snes_move: Menu set "snes", the cursor moves. SNES chip: soft plucks and strings with an echo.
+- ui_snes_confirm: Menu set "snes", confirm. SNES chip: soft plucks and strings with an echo.
+- ui_snes_cancel: Menu set "snes", cancel or back. SNES chip: soft plucks and strings with an echo.
+- ui_snes_error: Menu set "snes", not allowed. SNES chip: soft plucks and strings with an echo.
+- ui_snes_open: Menu set "snes", a window opens. SNES chip: soft plucks and strings with an echo.
+- ui_snes_close: Menu set "snes", a window closes. SNES chip: soft plucks and strings with an echo.
+- ui_snes_text: Menu set "snes", one letter of dialogue text. SNES chip: soft plucks and strings with an echo. (x3)
+- ui_snes_save: Menu set "snes", the game is saved. SNES chip: soft plucks and strings with an echo.
+- ui_snes_buy: Menu set "snes", something is bought. SNES chip: soft plucks and strings with an echo.
+- ui_snes_item: Menu set "snes", an item is got. SNES chip: soft plucks and strings with an echo.
+- ui_snes_level_up: Menu set "snes", level up. SNES chip: soft plucks and strings with an echo.
+- ui_analog_move: Menu set "analog", the cursor moves. Analog synth: warm, smooth, filtered.
+- ui_analog_confirm: Menu set "analog", confirm. Analog synth: warm, smooth, filtered.
+- ui_analog_cancel: Menu set "analog", cancel or back. Analog synth: warm, smooth, filtered.
+- ui_analog_error: Menu set "analog", not allowed. Analog synth: warm, smooth, filtered.
+- ui_analog_open: Menu set "analog", a window opens. Analog synth: warm, smooth, filtered.
+- ui_analog_close: Menu set "analog", a window closes. Analog synth: warm, smooth, filtered.
+- ui_analog_text: Menu set "analog", one letter of dialogue text. Analog synth: warm, smooth, filtered. (x3)
+- ui_analog_save: Menu set "analog", the game is saved. Analog synth: warm, smooth, filtered.
+- ui_analog_buy: Menu set "analog", something is bought. Analog synth: warm, smooth, filtered.
+- ui_analog_item: Menu set "analog", an item is got. Analog synth: warm, smooth, filtered.
+- ui_analog_level_up: Menu set "analog", level up. Analog synth: warm, smooth, filtered.
+- ui_glass_move: Menu set "glass", the cursor moves. Struck glass and small bells: clear and delicate.
+- ui_glass_confirm: Menu set "glass", confirm. Struck glass and small bells: clear and delicate.
+- ui_glass_cancel: Menu set "glass", cancel or back. Struck glass and small bells: clear and delicate.
+- ui_glass_error: Menu set "glass", not allowed. Struck glass and small bells: clear and delicate.
+- ui_glass_open: Menu set "glass", a window opens. Struck glass and small bells: clear and delicate.
+- ui_glass_close: Menu set "glass", a window closes. Struck glass and small bells: clear and delicate.
+- ui_glass_text: Menu set "glass", one letter of dialogue text. Struck glass and small bells: clear and delicate. (x3)
+- ui_glass_save: Menu set "glass", the game is saved. Struck glass and small bells: clear and delicate.
+- ui_glass_buy: Menu set "glass", something is bought. Struck glass and small bells: clear and delicate.
+- ui_glass_item: Menu set "glass", an item is got. Struck glass and small bells: clear and delicate.
+- ui_glass_level_up: Menu set "glass", level up. Struck glass and small bells: clear and delicate.
+- ui_wood_move: Menu set "wood", the cursor moves. Wood: blocks, knocks and marimba bars.
+- ui_wood_confirm: Menu set "wood", confirm. Wood: blocks, knocks and marimba bars.
+- ui_wood_cancel: Menu set "wood", cancel or back. Wood: blocks, knocks and marimba bars.
+- ui_wood_error: Menu set "wood", not allowed. Wood: blocks, knocks and marimba bars.
+- ui_wood_open: Menu set "wood", a window opens. Wood: blocks, knocks and marimba bars.
+- ui_wood_close: Menu set "wood", a window closes. Wood: blocks, knocks and marimba bars.
+- ui_wood_text: Menu set "wood", one letter of dialogue text. Wood: blocks, knocks and marimba bars. (x3)
+- ui_wood_save: Menu set "wood", the game is saved. Wood: blocks, knocks and marimba bars.
+- ui_wood_buy: Menu set "wood", something is bought. Wood: blocks, knocks and marimba bars.
+- ui_wood_item: Menu set "wood", an item is got. Wood: blocks, knocks and marimba bars.
+- ui_wood_level_up: Menu set "wood", level up. Wood: blocks, knocks and marimba bars.
+- ui_turntable_move: Menu set "turntable", the cursor moves. Turntable and drum machine: scratches, kicks, snares, hats.
+- ui_turntable_confirm: Menu set "turntable", confirm. Turntable and drum machine: scratches, kicks, snares, hats.
+- ui_turntable_cancel: Menu set "turntable", cancel or back. Turntable and drum machine: scratches, kicks, snares, hats.
+- ui_turntable_error: Menu set "turntable", not allowed. Turntable and drum machine: scratches, kicks, snares, hats.
+- ui_turntable_open: Menu set "turntable", a window opens. Turntable and drum machine: scratches, kicks, snares, hats.
+- ui_turntable_close: Menu set "turntable", a window closes. Turntable and drum machine: scratches, kicks, snares, hats.
+- ui_turntable_text: Menu set "turntable", one letter of dialogue text. Turntable and drum machine: scratches, kicks, snares, hats. (x3)
+- ui_turntable_save: Menu set "turntable", the game is saved. Turntable and drum machine: scratches, kicks, snares, hats.
+- ui_turntable_buy: Menu set "turntable", something is bought. Turntable and drum machine: scratches, kicks, snares, hats.
+- ui_turntable_item: Menu set "turntable", an item is got. Turntable and drum machine: scratches, kicks, snares, hats.
+- ui_turntable_level_up: Menu set "turntable", level up. Turntable and drum machine: scratches, kicks, snares, hats.
+- ui_pickup_item_dry: Design "dry" of an item picked up. Close and short: no room, no tail.
+- ui_pickup_item_heavy: Design "heavy" of an item picked up. Low and big: drum bodies pitched down, in a room.
+- ui_pickup_item_cartoon: Design "cartoon" of an item picked up. Analog synth slides and bounces: zips, bonks and boings.
+- ui_pickup_item_adlib: Design "adlib" of an item picked up. AdLib FM chip and its rhythm voices: hard and metallic.
+- ui_pickup_item_mouth: Design "mouth" of an item picked up. A speech chip saying the sound, like a beatboxer.
+- ui_pickup_coin_dry: Design "dry" of a coin picked up. Close and short: no room, no tail.
+- ui_pickup_coin_heavy: Design "heavy" of a coin picked up. Low and big: drum bodies pitched down, in a room.
+- ui_pickup_coin_cartoon: Design "cartoon" of a coin picked up. Analog synth slides and bounces: zips, bonks and boings.
+- ui_pickup_coin_adlib: Design "adlib" of a coin picked up. AdLib FM chip and its rhythm voices: hard and metallic.
+- ui_pickup_coin_mouth: Design "mouth" of a coin picked up. A speech chip saying the sound, like a beatboxer.
+- ui_pickup_rare_dry: Design "dry" of a rare item picked up. Close and short: no room, no tail.
+- ui_pickup_rare_heavy: Design "heavy" of a rare item picked up. Low and big: drum bodies pitched down, in a room.
+- ui_pickup_rare_cartoon: Design "cartoon" of a rare item picked up. Analog synth slides and bounces: zips, bonks and boings.
+- ui_pickup_rare_adlib: Design "adlib" of a rare item picked up. AdLib FM chip and its rhythm voices: hard and metallic.
+- ui_pickup_rare_mouth: Design "mouth" of a rare item picked up. A speech chip saying the sound, like a beatboxer.
+
+## Battle: swings, hits, guards, guns, explosions (`battle`)
+
+- battle_swing_light: A light blade or a quick strike through the air (a dagger, a short sword, a wand flick): thin and fast. (x4)
+- battle_swing_medium: A sword swung: a fuller rush with the faint ring of the blade. (x4)
+- battle_swing_heavy: A great sword, an axe or a club swung with the whole body: slow, low and wide. (x4)
+- battle_swing_double: Two blades one after the other, or a fast double cut. (x3)
+- battle_swing_fist: A punch or a kick through the air: a short blunt puff, no edge. (x3)
+- battle_hit_flesh: A weapon landing on a body: a thud, a smack and a wet edge. (x5)
+- battle_hit_flesh_heavy: A heavy blow on a body: deeper and longer, with a crack in it. (x3)
+- battle_slash_flesh: A blade cutting in: a sharp bright slice over a soft thud. (x4)
+- battle_pierce: A stab or a thrust going in: a tight click, a short tear and a small deep thud. (x3)
+- battle_hit_blunt: A club, a staff or a shield edge on a body: a dull heavy knock, no cut. (x3)
+- battle_punch_hit: A fist landing: a tight slap over a short thud. (x4)
+- battle_kick_hit: A kick landing: a heavier thud with the slap of cloth. (x3)
+- battle_hit_metal: A weapon on armour or a metal monster: a clang of plate that rings off. (x4)
+- battle_hit_wood: A weapon on wood (a wooden shield, a crate, a tree monster): a knock and a crack. (x4)
+- battle_hit_stone: A weapon on stone (a golem, a wall): a hard dry crack and bits crumbling off. (x3)
+- battle_block_shield: A blow caught on a shield: wood taking the knock and its metal rim ringing. (x3)
+- battle_parry: Blade against blade: a bright clang, the two steels beating as they ring. (x4)
+- battle_critical: A critical hit: the swing, then a slam with a crack and steel ringing over a deep punch. (x2)
+- battle_miss: A swing that meets nothing: the rush alone, sagging away. (x3)
+- battle_dodge: Dodging: clothes snapping through the air and a foot scuffing the ground. (x3)
+- battle_guard_up: Raising a guard: gear shifting, a strap creak and a small rattle of metal. (x2)
+- battle_sword_draw: A sword drawn from its sheath: steel sliding up into a ring. (x2)
+- battle_sword_sheathe: A sword slid home: steel running down and the guard clicking on the sheath. (x2)
+- battle_fall: A fighter going down: knees, then the body, then gear settling. (x3)
+- battle_enemy_gone: A beaten monster fading out of the world: a hiss dissolving downward with a soft low drop. (x2)
+- battle_knockback: Thrown back by a blow: a rush of air, then tumbling to the ground. (x2)
+- battle_throw: Something thrown: the arm, then the thing turning over in the air as it flies off. (x3)
+- battle_potion_drink: Drinking a potion: the cork, three gulps and a breath of glass. (x3)
+- battle_gun_pistol: A pistol shot: crack, a short bark and its slap off the walls. (x4)
+- battle_gun_rifle: A rifle shot: a harder crack, more weight and a longer roll after it. (x3)
+- battle_gun_shotgun: A shotgun blast: a wide boom with grit in it. (x3)
+- battle_gun_auto: One round of an automatic: short and dry, made to be played in a fast row with the takes mixed. (x5)
+- battle_gun_energy: An energy weapon firing: a hot zap falling in pitch with a crackle on it. (x3)
+- battle_gun_empty: Pulling the trigger on an empty gun: a dry click. (x2)
+- battle_reload: Reloading a pistol or rifle: the magazine out, the new one home, the slide pulled and let go. (x2)
+- battle_reload_pump: Working a pump or a lever: back with a shell rattling out, forward and shut. (x2)
+- battle_shell_drop: A spent brass case bouncing on a hard floor. (x4)
+- battle_explosion_small: A small blast (a thrown bomb, a barrel going up): a crack and a short hard boom. (x3)
+- battle_explosion: An explosion: crack, boom and a rolling rumble with debris coming down. (x3)
+- battle_explosion_big: A very big explosion (a boss, a building, a car wreck): the boom hangs and rolls away. (x2)
+- battle_sword_hit_dry: Design "dry" of a blade hitting. Close and short: no room, no tail.
+- battle_sword_hit_heavy: Design "heavy" of a blade hitting. Low and big: drum bodies pitched down, in a room.
+- battle_sword_hit_cartoon: Design "cartoon" of a blade hitting. Analog synth slides and bounces: zips, bonks and boings.
+- battle_sword_hit_adlib: Design "adlib" of a blade hitting. AdLib FM chip and its rhythm voices: hard and metallic.
+- battle_sword_hit_mouth: Design "mouth" of a blade hitting. A speech chip saying the sound, like a beatboxer.
+- battle_blunt_hit_dry: Design "dry" of a blunt weapon hitting. Close and short: no room, no tail.
+- battle_blunt_hit_heavy: Design "heavy" of a blunt weapon hitting. Low and big: drum bodies pitched down, in a room.
+- battle_blunt_hit_cartoon: Design "cartoon" of a blunt weapon hitting. Analog synth slides and bounces: zips, bonks and boings.
+- battle_blunt_hit_adlib: Design "adlib" of a blunt weapon hitting. AdLib FM chip and its rhythm voices: hard and metallic.
+- battle_blunt_hit_mouth: Design "mouth" of a blunt weapon hitting. A speech chip saying the sound, like a beatboxer.
+- battle_guard_dry: Design "dry" of a blow taken on a shield or guard. Close and short: no room, no tail.
+- battle_guard_heavy: Design "heavy" of a blow taken on a shield or guard. Low and big: drum bodies pitched down, in a room.
+- battle_guard_cartoon: Design "cartoon" of a blow taken on a shield or guard. Analog synth slides and bounces: zips, bonks and boings.
+- battle_guard_adlib: Design "adlib" of a blow taken on a shield or guard. AdLib FM chip and its rhythm voices: hard and metallic.
+- battle_guard_mouth: Design "mouth" of a blow taken on a shield or guard. A speech chip saying the sound, like a beatboxer.
+- battle_parry_dry: Design "dry" of a blow knocked aside. Close and short: no room, no tail.
+- battle_parry_heavy: Design "heavy" of a blow knocked aside. Low and big: drum bodies pitched down, in a room.
+- battle_parry_cartoon: Design "cartoon" of a blow knocked aside. Analog synth slides and bounces: zips, bonks and boings.
+- battle_parry_adlib: Design "adlib" of a blow knocked aside. AdLib FM chip and its rhythm voices: hard and metallic.
+- battle_parry_mouth: Design "mouth" of a blow knocked aside. A speech chip saying the sound, like a beatboxer.
+
+## Magic by element, healing, buffs and status (`magic`)
+
+- magic_charge_loop: Gathering power before a spell (loop): a low hum that throbs, with air and sparks drawn in. (loop)
+- magic_cast: A plain spell let go (no element): the gathered hum snapping upward into a bright release. (x2)
+- magic_fire_cast: Fire thrown: a flame catching and roaring forward. (x2)
+- magic_fire_hit: Fire landing: a whoomph as it catches, then it burns off crackling. (x2)
+- magic_ice_cast: Ice thrown: cold air hissing as crystals ring into shape. (x2)
+- magic_ice_hit: Ice landing: a hard crack and the splinters of it ringing as they scatter. (x2)
+- magic_lightning_cast: Lightning called: the air buzzing and snapping as the charge builds. (x2)
+- magic_lightning_hit: Lightning striking: a tearing crack right overhead and a short roll of thunder after it. (x2)
+- magic_water_cast: Water called up: a rising rush full of bubbles. (x2)
+- magic_water_hit: Water crashing down: the slap of the splash, spray, then drops falling back. (x2)
+- magic_wind_cast: Wind called: a gust building with a whistle in it. (x2)
+- magic_wind_hit: Wind cutting: three fast blades of air one after another. (x2)
+- magic_earth_cast: Earth called: the ground grumbling and stones grinding as they lift. (x2)
+- magic_earth_hit: Rock coming down: a heavy crash and rubble rolling off. (x2)
+- magic_holy_cast: Holy light called: voices rising with a glitter of bells. (x2)
+- magic_holy_hit: Holy light landing: a burst of bells and a bright breath of voices fading up and away. (x2)
+- magic_dark_cast: Darkness called: a low sour drone sinking, with the air sucked backwards. (x2)
+- magic_dark_hit: Darkness landing: a hollow slam that drops away under itself, with a sour ring left behind. (x2)
+- magic_poison_cast: Poison brewed: thick slow bubbles and a hiss of gas. (x2)
+- magic_poison_hit: Poison landing: a wet splat that fizzes as it eats in. (x2)
+- magic_heal: Healing: soft bells stepping up through a warm breath of air, ending in sparkle. (x2)
+- magic_heal_big: A great healing (the whole party, a full cure): voices and bells rising into a held bright chord.
+- magic_barrier: A barrier going up: a glassy sweep that closes into a humming shell. (x2)
+- magic_revive: Brought back to life: a long swell of light rising, a heartbeat under it, and a chord opening at the top.
+- magic_buff: Made stronger: three quick steps up, bright and tight. (x2)
+- magic_debuff: Made weaker: three steps down, sagging out of tune. (x2)
+- magic_cure: A status washed away: one clean ping and a rinse of sparkle. (x2)
+- magic_status_poison: Poison taking its bite each turn: a few thick bubbles popping. (x3)
+- magic_status_sleep: Falling asleep: two soft notes sinking, like a slow breath out. (x2)
+- magic_status_stun: Stunned: a knock on the head and a dizzy warble going round. (x2)
+- magic_status_confuse: Confused: a tone wandering up and down in a spiral, unsure where to settle. (x2)
+- magic_status_burn: Burning each turn: a short lick of flame and embers snapping. (x3)
+- magic_status_freeze: Frozen solid: ice creeping over with small cracks, and a last hard ping as it locks. (x2)
+- magic_status_stone: Turned to stone: grinding rock slowing to a stop, and a dull final knock. (x2)
+- magic_status_berserk: Going berserk: a growl of rage winding up fast. (x2)
+- magic_smoke_draw: Drawing on a vape wand: air pulled through with the coil sizzling. (x2)
+- magic_smoke_jet: Smoke blown out in a stream: a long breath, falling away. (x3)
+- magic_smoke_puff: A puff of smoke: one soft short breath. (x3)
+- magic_smoke_cloud: A huge cloud blown up and round (the big spell): a deep long breath that billows and hangs. (x2)
+- magic_summon_gather: A summoning gathering: smoke and air swirling in to one spot, faster and tighter. (x2)
+- magic_summon_appear: The summoned thing arrives: a deep slam, a rush of air out from it, and a dark shimmer. (x2)
+- magic_teleport_out: Vanishing: a tone zipping up out of hearing with sparkle left behind. (x2)
+- magic_teleport_in: Appearing: the tone dropping in from above and a soft thump as feet meet the ground. (x2)
+- magic_energy_charge: An energy attack charging: a whine climbing and tightening until it is ready to burst. (x2)
+- magic_energy_blast: An energy attack let go: a roar of power tearing forward and falling away. (x2)
+- magic_energy_beam_loop: A beam held on its target (loop): a steady fierce roar with a buzz in its core. (loop)
+- magic_limit_start: A limit break begins: everything drawn in, then a great chord slams open over a deep hit.
+- magic_fire_dry: Design "dry" of fire magic landing. Close and short: no room, no tail.
+- magic_fire_heavy: Design "heavy" of fire magic landing. Low and big: drum bodies pitched down, in a room.
+- magic_fire_cartoon: Design "cartoon" of fire magic landing. Analog synth slides and bounces: zips, bonks and boings.
+- magic_fire_adlib: Design "adlib" of fire magic landing. AdLib FM chip and its rhythm voices: hard and metallic.
+- magic_fire_mouth: Design "mouth" of fire magic landing. A speech chip saying the sound, like a beatboxer.
+- magic_ice_dry: Design "dry" of ice magic landing. Close and short: no room, no tail.
+- magic_ice_heavy: Design "heavy" of ice magic landing. Low and big: drum bodies pitched down, in a room.
+- magic_ice_cartoon: Design "cartoon" of ice magic landing. Analog synth slides and bounces: zips, bonks and boings.
+- magic_ice_adlib: Design "adlib" of ice magic landing. AdLib FM chip and its rhythm voices: hard and metallic.
+- magic_ice_mouth: Design "mouth" of ice magic landing. A speech chip saying the sound, like a beatboxer.
+- magic_lightning_dry: Design "dry" of lightning magic landing. Close and short: no room, no tail.
+- magic_lightning_heavy: Design "heavy" of lightning magic landing. Low and big: drum bodies pitched down, in a room.
+- magic_lightning_cartoon: Design "cartoon" of lightning magic landing. Analog synth slides and bounces: zips, bonks and boings.
+- magic_lightning_adlib: Design "adlib" of lightning magic landing. AdLib FM chip and its rhythm voices: hard and metallic.
+- magic_lightning_mouth: Design "mouth" of lightning magic landing. A speech chip saying the sound, like a beatboxer.
+- magic_water_dry: Design "dry" of water magic landing. Close and short: no room, no tail.
+- magic_water_heavy: Design "heavy" of water magic landing. Low and big: drum bodies pitched down, in a room.
+- magic_water_cartoon: Design "cartoon" of water magic landing. Analog synth slides and bounces: zips, bonks and boings.
+- magic_water_adlib: Design "adlib" of water magic landing. AdLib FM chip and its rhythm voices: hard and metallic.
+- magic_water_mouth: Design "mouth" of water magic landing. A speech chip saying the sound, like a beatboxer.
+- magic_wind_dry: Design "dry" of wind magic landing. Close and short: no room, no tail.
+- magic_wind_heavy: Design "heavy" of wind magic landing. Low and big: drum bodies pitched down, in a room.
+- magic_wind_cartoon: Design "cartoon" of wind magic landing. Analog synth slides and bounces: zips, bonks and boings.
+- magic_wind_adlib: Design "adlib" of wind magic landing. AdLib FM chip and its rhythm voices: hard and metallic.
+- magic_wind_mouth: Design "mouth" of wind magic landing. A speech chip saying the sound, like a beatboxer.
+- magic_earth_dry: Design "dry" of earth magic landing. Close and short: no room, no tail.
+- magic_earth_heavy: Design "heavy" of earth magic landing. Low and big: drum bodies pitched down, in a room.
+- magic_earth_cartoon: Design "cartoon" of earth magic landing. Analog synth slides and bounces: zips, bonks and boings.
+- magic_earth_adlib: Design "adlib" of earth magic landing. AdLib FM chip and its rhythm voices: hard and metallic.
+- magic_earth_mouth: Design "mouth" of earth magic landing. A speech chip saying the sound, like a beatboxer.
+- magic_holy_dry: Design "dry" of holy magic landing. Close and short: no room, no tail.
+- magic_holy_heavy: Design "heavy" of holy magic landing. Low and big: drum bodies pitched down, in a room.
+- magic_holy_cartoon: Design "cartoon" of holy magic landing. Analog synth slides and bounces: zips, bonks and boings.
+- magic_holy_adlib: Design "adlib" of holy magic landing. AdLib FM chip and its rhythm voices: hard and metallic.
+- magic_holy_mouth: Design "mouth" of holy magic landing. A speech chip saying the sound, like a beatboxer.
+- magic_dark_dry: Design "dry" of dark magic landing. Close and short: no room, no tail.
+- magic_dark_heavy: Design "heavy" of dark magic landing. Low and big: drum bodies pitched down, in a room.
+- magic_dark_cartoon: Design "cartoon" of dark magic landing. Analog synth slides and bounces: zips, bonks and boings.
+- magic_dark_adlib: Design "adlib" of dark magic landing. AdLib FM chip and its rhythm voices: hard and metallic.
+- magic_dark_mouth: Design "mouth" of dark magic landing. A speech chip saying the sound, like a beatboxer.
+- magic_poison_dry: Design "dry" of poison magic landing. Close and short: no room, no tail.
+- magic_poison_heavy: Design "heavy" of poison magic landing. Low and big: drum bodies pitched down, in a room.
+- magic_poison_cartoon: Design "cartoon" of poison magic landing. Analog synth slides and bounces: zips, bonks and boings.
+- magic_poison_adlib: Design "adlib" of poison magic landing. AdLib FM chip and its rhythm voices: hard and metallic.
+- magic_poison_mouth: Design "mouth" of poison magic landing. A speech chip saying the sound, like a beatboxer.
+
+## Footsteps by floor (`step`)
+
+- step_concrete: A walking step on concrete, asphalt or pavement: a dry click and a little grit. Heel, then the ball of the foot. (x5)
+- step_concrete_run: A running step on concrete, asphalt or pavement: a dry click and a little grit. One hard contact. (x4)
+- step_tiles: A walking step on hard tiles in a hall: a sharper click that the room answers. Heel, then the ball of the foot. (x5)
+- step_tiles_run: A running step on hard tiles in a hall: a sharper click that the room answers. One hard contact. (x4)
+- step_wood: A walking step on floorboards: a hollow knock. Heel, then the ball of the foot. (x5)
+- step_wood_run: A running step on floorboards: a hollow knock. One hard contact. (x4)
+- step_metal: A walking step on a metal plate, grating or stairs: a short clang. Heel, then the ball of the foot. (x5)
+- step_metal_run: A running step on a metal plate, grating or stairs: a short clang. One hard contact. (x4)
+- step_carpet: A walking step on carpet or a rug: only a soft thud. Heel, then the ball of the foot. (x5)
+- step_carpet_run: A running step on carpet or a rug: only a soft thud. One hard contact. (x4)
+- step_grass: A walking step on grass: blades brushing and a dull foot. Heel, then the ball of the foot. (x5)
+- step_grass_run: A running step on grass: blades brushing and a dull foot. One hard contact. (x4)
+- step_sand: A walking step on sand: a soft hush as it gives. Heel, then the ball of the foot. (x5)
+- step_sand_run: A running step on sand: a soft hush as it gives. One hard contact. (x4)
+- step_gravel: A walking step on gravel: stones crunching together. Heel, then the ball of the foot. (x5)
+- step_gravel_run: A running step on gravel: stones crunching together. One hard contact. (x4)
+- step_snow: A walking step on snow: a creaking crunch. Heel, then the ball of the foot. (x5)
+- step_snow_run: A running step on snow: a creaking crunch. One hard contact. (x4)
+- step_mud: A walking step on mud: a squelch and the pull of it letting go. Heel, then the ball of the foot. (x5)
+- step_mud_run: A running step on mud: a squelch and the pull of it letting go. One hard contact. (x4)
+- step_water: A walking step on shallow water: a splash and drops. Heel, then the ball of the foot. (x5)
+- step_water_run: A running step on shallow water: a splash and drops. One hard contact. (x4)
+- step_ladder: A hand or a foot on a ladder rung: a small metal knock that travels up the rails. (x4)
+- step_scuff: A foot turning or dragging on a hard floor: a short gritty scrape. (x4)
+- step_footstep_dry: Design "dry" of a footstep. Close and short: no room, no tail. (x4)
+- step_footstep_heavy: Design "heavy" of a footstep. Low and big: drum bodies pitched down, in a room. (x4)
+- step_footstep_cartoon: Design "cartoon" of a footstep. Analog synth slides and bounces: zips, bonks and boings. (x4)
+- step_footstep_adlib: Design "adlib" of a footstep. AdLib FM chip and its rhythm voices: hard and metallic. (x4)
+- step_footstep_mouth: Design "mouth" of a footstep. A speech chip saying the sound, like a beatboxer. (x4)
+- step_ice_real: A step on ice: a hard tap, a skid and a tiny crack. Like the thing itself. (x5)
+- step_ice_gameboy: A step on ice: a hard tap, a skid and a tiny crack. Game Boy chip: bright square bleeps and quick runs.
+- step_slush_real: A step in slush: wet, with a crunch under it. Like the thing itself. (x5)
+- step_slush_mouth: A step in slush: wet, with a crunch under it. A speech chip saying the sound, like a beatboxer.
+
+## Body sounds: jumps, landings, rolls, cloth (`body`)
+
+- body_jump: Jumping: the push off the ground and clothes pulled taut. (x3)
+- body_land: Landing from a jump: both feet, a moment apart, and clothes settling. (x3)
+- body_land_heavy: Landing hard from a height: a deep double thud, a grunt of gear and grit kicked out. (x2)
+- body_roll: Rolling over the ground: shoulder, back and feet in turn, with clothes dragging. (x2)
+- body_slide: Sliding or skidding to a stop on your feet: a long scrape that drops as you slow. (x3)
+- body_cloth: Clothes moving with a gesture: a small rustle. (x5)
+- body_cloth_big: A coat, cape or long skirt thrown round: a heavy flap of cloth. (x3)
+- body_gear_rattle: Armour, buckles or a full bag shaking with a step: small metal pieces knocking together. (x4)
+- body_fall_loop: Falling through the air (loop): wind rushing past the ears. (loop)
+- body_grab: Catching hold of a ledge or a bar: palms slapping on and the weight coming onto them. (x3)
+- body_rope: A rope taking weight: fibres creaking as it stretches. (x3)
+- body_sit: Sitting down on a chair: clothes, the seat taking the weight and a small creak of wood. (x2)
+- body_kneel: Going down on a knee or the floor: a knee, a hand, and clothes folding. (x3)
+- body_clap: One hand clap: the smack of palms and its small pop of air. (x5)
+- body_snap: A finger snap: a tight click with a hollow pop. (x3)
+- body_pickup: Picking something up off the ground: a reach, a grab and a small lift. (x3)
+- body_heartbeat_loop: A heartbeat when nearly beaten (loop): two soft thuds and a wait. (loop)
+- body_splash: A body going into water: the slap, a column of spray and the water closing back. (x2)
+
+## Doors, chests, switches and machines (`world`)
+
+- world_door_open: A wooden door opening: the latch, the hinges turning and the door swinging on the air. (x3)
+- world_door_close: A wooden door shutting: the swing, the thud into its frame and the latch dropping. (x3)
+- world_door_locked: Trying a locked door: the handle worked twice against the bolt. (x2)
+- world_door_unlock: Unlocking: the key pushed in, turned, and the bolt drawn back. (x2)
+- world_door_metal_open: A heavy steel door opening: the bar thrown, then the door groaning round on dry hinges. (x2)
+- world_door_metal_close: A heavy steel door slammed: a boom that rings through the frame. (x2)
+- world_door_slide: A sliding door: rollers running along the rail and a soft bump at the end. (x3)
+- world_door_auto: An automatic shop door: a puff of air and the panels gliding apart on a small motor. (x2)
+- world_shutter: A roll-up shutter run up or down: slats rattling over the rollers, and the stop at the end. (x2)
+- world_gate: An iron gate swung: a long squeal of the hinge and the clang as it meets its post. (x2)
+- world_knock: Knocking on a door: three raps of knuckles on wood. (x3)
+- world_chest_open: A treasure chest opened: the catch, the lid creaking back and coming to rest. (x2)
+- world_chest_close: A chest lid dropped shut: a hollow wooden thump and the catch. (x2)
+- world_chest_locked: A locked chest or padlock tried: the lid lifts a finger and drops, the lock rattling. (x2)
+- world_crate_break: A wooden crate or barrel smashed: boards cracking apart and pieces clattering down. (x3)
+- world_pot_break: A clay pot or a plate smashed: a sharp crack and shards skittering. (x3)
+- world_glass_break: A window or bottle smashed: the pane cracking through and glass raining down. (x3)
+- world_wall_break: A wall or a fence broken through: a crash, then blocks and dust coming down. (x2)
+- world_switch: A wall switch flicked: a small plastic snap. Take 1 is on, take 2 is off (a touch lower). (x2)
+- world_lever: A big lever thrown: the grip let go, the arm ratcheting over and a heavy clunk home. (x2)
+- world_button_floor: A floor plate stepped on: stone sinking with a grind and settling with a knock. (x2)
+- world_button_press: A machine button pressed: plastic travel and its click. (x3)
+- world_lift_start: A lift setting off: the brake letting go and the motor winding up. (x2)
+- world_lift_loop: A lift moving (loop): the motor droning and the car humming on its rails. (loop)
+- world_lift_stop: A lift arriving: the motor winding down, the car settling and a bell. (x2)
+- world_drawer_open: A drawer pulled out: wood sliding on wood and things shifting inside. (x3)
+- world_drawer_close: A drawer pushed shut: the slide and a wooden bump. (x3)
+- world_cupboard: A wardrobe or cupboard door: the catch popping and a short creak. (x2)
+- world_locker: A metal locker door: thin steel banging and buzzing in its frame. (x3)
+- world_fridge: A fridge opened: the seal peeling off with a soft suck, bottles chinking in the door. (x2)
+- world_vending: A vending machine used: the coin dropping through, a button, a whirr and the can landing in the tray. (x2)
+- world_arcade_coin: A coin into an arcade cabinet: down the chute, and the machine chirping its credit. (x2)
+- world_arcade_blips: An arcade cabinet playing to itself: a burst of chip blips, zaps and a little run of notes. The takes are different machines. (x4)
+- world_claw: A claw machine working: the gantry motor whirring and the claw snapping shut. (x2)
+- world_tv_on: An old tube TV switched on: the button, a thump of the tube charging and static rushing up. (x2)
+- world_tv_off: A tube TV switched off: the button and the picture collapsing with a falling whine and a pop. (x2)
+- world_tv_static_loop: A TV on a dead channel (loop): hiss with the low buzz of the set under it. (loop)
+- world_tape: A cassette deck: the door pushed shut on the tape and the play key going down. (x2)
+- world_cd: A CD player: the lid clicking shut and the disc spinning up to speed. (x2)
+- world_hifi_on: A hi-fi or boombox switched on: the power button, a relay and the speakers thumping awake. (x2)
+- world_push_loop: A heavy block or crate pushed along the floor (loop): a steady grinding scrape. (loop)
+- world_keys: A key or a bunch of keys picked up or handled: small bright metal chinking. (x3)
+- world_paper: A note, a letter or a page turned: paper rasping and snapping flat. (x3)
+- world_door_dry: Design "dry" of a door opening. Close and short: no room, no tail.
+- world_door_heavy: Design "heavy" of a door opening. Low and big: drum bodies pitched down, in a room.
+- world_door_cartoon: Design "cartoon" of a door opening. Analog synth slides and bounces: zips, bonks and boings.
+- world_door_adlib: Design "adlib" of a door opening. AdLib FM chip and its rhythm voices: hard and metallic.
+- world_door_mouth: Design "mouth" of a door opening. A speech chip saying the sound, like a beatboxer.
+- world_chest_dry: Design "dry" of a chest opening. Close and short: no room, no tail.
+- world_chest_heavy: Design "heavy" of a chest opening. Low and big: drum bodies pitched down, in a room.
+- world_chest_cartoon: Design "cartoon" of a chest opening. Analog synth slides and bounces: zips, bonks and boings.
+- world_chest_adlib: Design "adlib" of a chest opening. AdLib FM chip and its rhythm voices: hard and metallic.
+- world_chest_mouth: Design "mouth" of a chest opening. A speech chip saying the sound, like a beatboxer.
+
+## Monsters and animals (`creature`)
+
+- creature_spider_attack: A spider striking: a dry hiss and its jaws clicking together. (x3)
+- creature_spider_walk: A spider moving: eight hard feet pattering. (x4)
+- creature_spider_hurt: A spider hit: a thin chittering shriek. (x3)
+- creature_spider_die: A spider beaten: the hiss running out and its legs curling in, ticking. (x2)
+- creature_bat_screech: A bat's screech: a string of piercing chirps sliding down. (x3)
+- creature_bat_flap: Bat wings beating: leathery puffs of air. (x4)
+- creature_bat_bite: A bat biting: a quick squeak and its teeth snapping. (x3)
+- creature_bat_hurt: A bat hit: a sharp shriek that breaks. (x3)
+- creature_rat_squeak: A rat squeaking: short, sharp, a little rough. (x4)
+- creature_rat_attack: A rat going for a bite: a hissing squeal and the snap of teeth. (x3)
+- creature_rat_hurt: A rat hit: a long falling squeal. (x3)
+- creature_rat_scurry: A rat running: claws ticking fast on the floor. (x3)
+- creature_slime_move: A slime moving: a wet squelch and a wobble as it settles. (x4)
+- creature_slime_attack: A slime lunging: it stretches with a slurp and lands with a splat. (x3)
+- creature_slime_hurt: A slime hit: a slap into jelly and a springy shudder. (x3)
+- creature_slime_die: A slime beaten: it bursts and runs away in bubbles. (x2)
+- creature_shell_click: A scorpion or crab clacking its claws: two or three hard snaps. (x4)
+- creature_shell_attack: A scorpion stinging or a crab pinching: the strike through the air, a hiss and the snap. (x3)
+- creature_shell_hurt: A shelled monster hit: the shell cracking and a rasping hiss. (x3)
+- creature_shell_walk: A scorpion or crab walking: hard pointed feet knocking in quick pairs. (x3)
+- creature_mushroom_hop: A walking mushroom hopping: a soft rubbery bounce. (x4)
+- creature_mushroom_spores: A mushroom puffing out spores: a soft cough of air and dust hissing out. (x3)
+- creature_mushroom_attack: A mushroom butting with its cap: a little grunt of effort and a soft bonk. (x3)
+- creature_mushroom_hurt: A mushroom hit: a squeaky rubbery yelp. (x3)
+- creature_mushroom_die: A mushroom beaten: it lets its air go in a long sagging wheeze. (x2)
+- creature_growl: A beast growling low in its throat: a warning. (x3)
+- creature_snarl: A beast snarling as it attacks: the growl ripping upward and snapping shut. (x3)
+- creature_roar: A big monster roaring: a deep rough bellow that swells and rolls away. (x2)
+- creature_pain: A beast hurt: a short hoarse yelp. (x3)
+- creature_death: A beast beaten: a groan that sinks and runs out of breath. (x2)
+- creature_step_big: A huge monster putting a foot down: the ground taking it, and grit jumping. (x3)
+- creature_dog_bark: A dog barking: one sharp woof. (x4)
+- creature_dog_bark_small: A small dog yapping: two quick high barks. (x3)
+- creature_dog_growl: A dog growling: low, steady, teeth showing. (x2)
+- creature_dog_whine: A dog whining: a thin rising and falling cry through the nose. (x3)
+- creature_cat_meow: A cat meowing: the mouth opening from "mee" to "ow". (x4)
+- creature_cat_hiss: A cat hissing: a long breathy spit. (x3)
+- creature_cat_purr_loop: A cat purring (loop): a soft slow rattle, in on the breath and out. (loop)
+- creature_monster_hurt_dry: Design "dry" of a monster hurt. Close and short: no room, no tail.
+- creature_monster_hurt_heavy: Design "heavy" of a monster hurt. Low and big: drum bodies pitched down, in a room.
+- creature_monster_hurt_cartoon: Design "cartoon" of a monster hurt. Analog synth slides and bounces: zips, bonks and boings.
+- creature_monster_hurt_adlib: Design "adlib" of a monster hurt. AdLib FM chip and its rhythm voices: hard and metallic.
+- creature_monster_hurt_mouth: Design "mouth" of a monster hurt. A speech chip saying the sound, like a beatboxer.
+- creature_monster_die_dry: Design "dry" of a monster dying. Close and short: no room, no tail.
+- creature_monster_die_heavy: Design "heavy" of a monster dying. Low and big: drum bodies pitched down, in a room.
+- creature_monster_die_cartoon: Design "cartoon" of a monster dying. Analog synth slides and bounces: zips, bonks and boings.
+- creature_monster_die_adlib: Design "adlib" of a monster dying. AdLib FM chip and its rhythm voices: hard and metallic.
+- creature_monster_die_mouth: Design "mouth" of a monster dying. A speech chip saying the sound, like a beatboxer.
+
+## Weather and place loops (`place`)
+
+- place_rain_light_loop: Light rain: a soft hiss with single drops pattering near by. (loop)
+- place_rain_loop: Steady rain: the wash of it on the ground and drops close to. (loop)
+- place_rain_heavy_loop: A downpour: a roar of water with splatter over it. (loop)
+- place_rain_roof_loop: Rain on a tin roof, heard from under it: every drop pinging on the metal. (loop)
+- place_rain_window_loop: Rain heard from indoors: muffled outside, with drops tapping on the glass. (loop)
+- place_wind_loop: A light wind: air moving, rising and dropping. (loop)
+- place_wind_strong_loop: A hard wind: gusts that howl round corners, with weight under them. (loop)
+- place_wind_desert_loop: Desert wind: a dry wind with sand hissing along the ground in the gusts. (loop)
+- place_wind_high_loop: Wind high up, on a roof or a mountain: thin, steady and whistling. (loop)
+- place_crickets_loop: Crickets at night: several, each chirping at its own pace. (loop)
+- place_cicadas_loop: Cicadas on a hot day: a hard buzz that swells and sinks from tree to tree. (loop)
+- place_frogs_loop: Frogs at a pond at night: low croaks answering each other and small peepers. (loop)
+- place_birds_loop: Morning birdsong: a handful of small birds calling back and forth. (loop)
+- place_forest_loop: In the woods: leaves moving in the wind and a bird now and then. (loop)
+- place_city_loop: A city by day: the steady rumble of traffic and cars going by a street away. (loop)
+- place_city_night_loop: A city at night: a far-off hum, a sign buzzing and one car now and then. (loop)
+- place_crowd_loop: People in a busy place (a mall, a market, an arcade): many voices, no words. (loop)
+- place_room_tone_loop: A quiet room indoors: the air, and the low hum of something electric. (loop)
+- place_neon_loop: A neon sign or a bad strip light: a thin electric buzz that stutters. (loop)
+- place_machine_room_loop: A factory floor or engine room: a big motor droning, a slow thump and air hissing. (loop)
+- place_dungeon_drips_loop: A dungeon: water dripping into pools, each drop echoing off stone. (loop)
+- place_cave_loop: Deep in a cave: slow heavy air and a low moan in the rock. (loop)
+- place_sewer_loop: A sewer: water running along the channel, drips, and the tunnel ringing. (loop)
+- place_lava_loop: Lava: thick slow bubbles bursting over a deep rumble and a hiss of heat. (loop)
+- place_river_loop: A stream running over stones: a bright babble that never repeats. (loop)
+- place_waterfall_loop: A waterfall or a big fountain: a full steady roar of falling water. (loop)
+- place_waves_loop: The sea on a beach: each wave rolling in, breaking and drawing back through the sand. (loop)
+- place_underwater_loop: Under water: everything dulled, a slow pressure in the ears and bubbles going up. (loop)
+- place_fire_loop: A campfire or a hearth: the low flutter of flames, with wood cracking and popping. (loop)
+- place_torch_loop: A burning torch close by: a small flame fluttering and spitting. (loop)
+- place_thunder_near: Thunder overhead: the sky splitting with a crack, then the long roll after it. (x3)
+- place_thunder_far: Thunder a long way off: no crack, only a low roll that comes and goes. (x3)
+- place_wind_gust: One gust of wind coming through: it rises, whistles a little and drops. (x3)
+- place_drip: One drop of water falling into a pool in an echoing place. (x4)
+- place_bird_call: One bird calling: a short phrase of whistles. (x4)
+- place_owl: An owl at night: soft hollow hoots. (x3)
+- place_crow: A crow: two or three hoarse caws. (x3)
+- place_wolf_howl: A wolf howling far away: the note climbing, holding and falling. (x3)
+- place_storm_loop: A storm: hard rain, wind howling through it and thunder rolling far off. (loop)
+- place_rain_leaves_loop: Rain among trees: it lands on the leaves first, then drips off them in big slow drops. (loop)
+- place_snow_loop: Snow falling: everything hushed, soft air and flakes just touching down. (loop)
+- place_blizzard_loop: A blizzard: a hard cold wind that never lets go, hissing with driven snow. (loop)
+- place_mist_loop: Fog or mist: thick still air, water dripping off things and a far-off bird, all dulled. (loop)
+- place_sandstorm_loop: A sandstorm: a roaring dry wind and sand rattling against everything. (loop)
+- place_bubbles_loop: Bubbles going up past you under water, some small, some fat. (loop)
+- place_harbour_loop: A harbour: water slapping at the wall, gulls, a rope creaking and a ship's horn far out. (loop)
+- place_lapping_loop: Still water by a bank: small waves lapping and something plopping in. (loop)
+- place_highway_loop: A main road close by: car after car going past, near and far, and a lorry now and then. (loop)
+- place_garden_loop: A garden on a warm day: leaves stirring, a few birds and a bee going past. (loop)
+- place_fairground_loop: A fun park in the open air: people everywhere, whoops from the rides and their wheels clacking. (loop)
+- place_race_day_loop: A race track between the races: engines going round far off and people waiting. (loop)
+- place_yard_loop: A works yard: a crane's motor, metal set down far away, and air let go. (loop)
+- place_arcade_loop: An arcade: machines zapping and blipping all round the hall over its hum. No tune. (loop)
+- place_office_loop: An office: the air conditioning, keys being typed and a phone two rooms off. (loop)
+- place_home_loop: At home by day: the street outside the window, a pipe, and someone moving about upstairs. (loop)
+- place_home_night_loop: At home at night: the fridge humming, a clock in the next room and the house creaking. (loop)
+- place_hallway_loop: A long hall or a stairwell: bare walls ringing with a door and steps on another floor. (loop)
+- place_shop_loop: A small shop: the coolers humming, the till beeping and a trolley or a box being moved. (loop)
+- place_tin_shed_loop: Inside a tin garage: the roof ticking and booming in the wind, a strip light and a drip. (loop)
+- place_computers_loop: A room full of computers: fans, a hard disk chattering and a modem's relay. (loop)
+- place_control_room_loop: A control room or a ship's deck: a wide electric hum that slowly turns, with soft pings. (loop)
+- place_ruins_loop: Old ruins: wind through gaps in the stone, grit trickling down and a stone settling. (loop)
+
+## Skateboards and snowboards (`board`)
+
+- board_roll_loop: A skateboard rolling on smooth concrete (loop): the hard roar of the wheels and the bearings hissing. (loop)
+- board_roll_rough_loop: A skateboard on rough tarmac (loop): a loud gritty rattle. (loop)
+- board_roll_pavement_loop: A skateboard along a pavement (loop): rolling, with the wheels clacking over each gap between the slabs. (loop)
+- board_roll_wood_loop: A skateboard on a wooden ramp (loop): a hollow boomy roll. (loop)
+- board_roll_soft_loop: A longboard cruising (loop): big soft wheels, a low smooth hum. (loop)
+- board_push: A push: the shoe scuffing the ground and the wheels picking up speed. (x3)
+- board_ollie: An ollie: the tail cracking off the ground. (x4)
+- board_land: Landing a trick: all four wheels hitting at once and the deck taking the weight. (x3)
+- board_flip: A flip trick: the pop, the board spinning in the air and the feet catching it. (x3)
+- board_grind_on: Trucks landing on a rail: metal clanking onto metal. (x3)
+- board_grind_loop: Grinding a metal rail (loop): the trucks scraping along it, ringing. (loop)
+- board_slide_loop: Sliding the deck along a ledge or rail (loop): waxed wood rubbing on stone. (loop)
+- board_powerslide: A powerslide: the wheels skidding sideways with a rubbery screech. (x3)
+- board_bail: Falling off: the board shooting away, flipping and clattering to a stop. (x3)
+- board_set_down: Putting the board down: four wheels clacking onto the ground. (x3)
+- board_pick_up: Kicking the board up into the hand: the tail tapped, a spin and a slap on the palm. (x3)
+- board_snow_loop: A snowboard running on snow (loop): a steady soft hiss with the edge biting now and then. (loop)
+- board_snow_turn: A hard snowboard turn: the edge cutting in and throwing up a spray of snow. (x3)
+- board_snow_land: A snowboard landing a jump: a soft heavy whump and snow flying. (x3)
+- board_scooter_loop: A kick scooter rolling (loop): small hard wheels buzzing and the frame rattling. (loop)
+- board_bike_coast_loop: A bike coasting (loop): the freewheel ticking and the tyres humming. (loop)
+- board_bike_pedal_loop: A bike being pedalled (loop): the chain running over the teeth, pulsing with each push. (loop)
+- board_bike_bell: A bike bell: two bright rings. (x3)
+- board_bike_brake: Bike brakes: the pads squealing on the rim as it slows. (x3)
+- board_wheel_spin: A wheel spun by hand: the bearings whirring down to a stop. (x3)
+
+## Cars (`car`)
+
+- car_engine_triple_900_loop: A small three-cylinder engine at 900 rpm (loop). (loop)
+- car_engine_triple_2500_loop: A small three-cylinder engine at 2500 rpm (loop). (loop)
+- car_engine_triple_4500_loop: A small three-cylinder engine at 4500 rpm (loop). (loop)
+- car_engine_triple_6500_loop: A small three-cylinder engine at 6500 rpm (loop). (loop)
+- car_engine_triple_turbo_900_loop: A turbocharged three-cylinder engine at 900 rpm (loop). (loop)
+- car_engine_triple_turbo_2500_loop: A turbocharged three-cylinder engine at 2500 rpm (loop). (loop)
+- car_engine_triple_turbo_4500_loop: A turbocharged three-cylinder engine at 4500 rpm (loop). (loop)
+- car_engine_triple_turbo_6500_loop: A turbocharged three-cylinder engine at 6500 rpm (loop). (loop)
+- car_engine_four_turbo_850_loop: A turbocharged four-cylinder engine at 850 rpm (loop). (loop)
+- car_engine_four_turbo_2500_loop: A turbocharged four-cylinder engine at 2500 rpm (loop). (loop)
+- car_engine_four_turbo_4500_loop: A turbocharged four-cylinder engine at 4500 rpm (loop). (loop)
+- car_engine_four_turbo_7000_loop: A turbocharged four-cylinder engine at 7000 rpm (loop). (loop)
+- car_engine_electric_1000_loop: An electric motor at 1000 rpm (loop). (loop)
+- car_engine_electric_3000_loop: An electric motor at 3000 rpm (loop). (loop)
+- car_engine_electric_6000_loop: An electric motor at 6000 rpm (loop). (loop)
+- car_engine_electric_9000_loop: An electric motor at 9000 rpm (loop). (loop)
+- car_engine_start: Starting a petrol engine: the starter turning it over, the catch, and it settling to idle. (x3)
+- car_engine_start_electric: Switching on an electric car: a relay, and the electronics humming up, ready. (x2)
+- car_engine_stop: Switching a petrol engine off: it stumbles through its last turns and shudders still. (x2)
+- car_rev_triple: A three-cylinder engine revved: one blip of the throttle. (x3)
+- car_rev_triple_turbo: A turbo three-cylinder revved: the blip, with the turbo whistling up after it. (x3)
+- car_rev_four_turbo: A turbo four-cylinder revved hard: a rasping bark. (x3)
+- car_turbo_spool: A turbo spinning up: a whistle climbing as the boost builds. (x3)
+- car_blow_off: A turbo letting its pressure go when the throttle shuts: a sharp fluttering "pssh". (x3)
+- car_boost: A shot of boost: the valve snapping open, gas rushing and the engine surging on it. (x2)
+- car_backfire: The exhaust backfiring: one or more flat bangs out of the tailpipe. (x4)
+- car_gear_shift: Changing gear: the lever knocking out of one gear and into the next. (x3)
+- car_gear_grind: A missed gear: the teeth grating before they catch. (x3)
+- car_handbrake: Pulling the handbrake: the ratchet clicking up. (x3)
+- car_indicator_loop: The indicator (loop): the relay going tick, tock. (loop)
+- car_reverse_beep_loop: A van or truck backing up (loop): the warning beeper. (loop)
+- car_lock: Locking the car with the key fob: two chirps and the locks dropping. (x2)
+- car_horn: A car horn: two notes together, flat and loud. (x3)
+- car_horn_small: A small car or scooter horn: one thin high "meep". (x3)
+- car_horn_truck: A truck horn: two low notes with a lot of air behind them. (x2)
+- car_tyre_squeal_loop: Tyres sliding on tarmac (loop): a long howling squeal. (loop)
+- car_tyre_chirp: Tyres biting for a moment: a short chirp, at a gear change or a hard launch. (x3)
+- car_skid_gravel_loop: Sliding on gravel (loop): stones spraying and rattling under the car. (loop)
+- car_skid_dirt_loop: Sliding on dirt, sand or mud (loop): a soft heavy tearing with earth thrown up. (loop)
+- car_road_loop: Driving at speed (loop): the tyres roaring on the road and the air going past. (loop)
+- car_rumble_strip_loop: Running over a rumble strip or kerb (loop): a fast hard drumming through the car. (loop)
+- car_brake_squeal: Brakes squealing as the car stops hard. (x3)
+- car_splash: Driving through a puddle: water thrown out in a sheet. (x3)
+- car_pass_by: Another car going past fast: its note rising, then dropping as it goes away. (x3)
+- car_bump: A light knock: a bumper touching a wall or another car. (x3)
+- car_crash: A crash: metal folding, and bits of light and trim scattering. (x3)
+- car_crash_big: A heavy crash: a deep impact, the body crumpling, glass going and wreckage settling. (x2)
+- car_glass: A window or a lamp breaking: the crack and the pieces falling. (x3)
+- car_scrape_loop: Scraping along a wall or barrier (loop): metal dragging, grating and shrieking. (loop)
+- car_land: The car landing after a jump: the suspension bottoming, the body thumping and the tyres chirping. (x3)
+- car_door_open: Opening a car door: the handle and latch letting go. (x3)
+- car_door_close: Shutting a car door: a solid hollow thud and the latch. (x3)
+- car_lid_open: Opening the bonnet or the boot: the catch popping and the struts lifting it. (x3)
+- car_lid_close: Dropping the bonnet or the boot shut: a tinny slam. (x3)
+- car_race_beep: A start light coming on: one count of the countdown.
+- car_race_go: The lights going out: go! A longer, higher tone.
+
+## Game kits: a fight, magic, a door, a chest and a monster on one old machine (`kit`)
+
+- kit_gameboy_swing: Game kit "gameboy", a weapon swung. Game Boy chip: bright square bleeps and quick runs.
+- kit_gameboy_hit: Game kit "gameboy", a hit. Game Boy chip: bright square bleeps and quick runs.
+- kit_gameboy_hit_heavy: Game kit "gameboy", a heavy hit. Game Boy chip: bright square bleeps and quick runs.
+- kit_gameboy_block: Game kit "gameboy", a blow blocked. Game Boy chip: bright square bleeps and quick runs.
+- kit_gameboy_critical: Game kit "gameboy", a critical hit. Game Boy chip: bright square bleeps and quick runs.
+- kit_gameboy_miss: Game kit "gameboy", a miss. Game Boy chip: bright square bleeps and quick runs.
+- kit_gameboy_ko: Game kit "gameboy", someone beaten. Game Boy chip: bright square bleeps and quick runs.
+- kit_gameboy_cast: Game kit "gameboy", a spell cast. Game Boy chip: bright square bleeps and quick runs.
+- kit_gameboy_fire: Game kit "gameboy", fire magic. Game Boy chip: bright square bleeps and quick runs.
+- kit_gameboy_ice: Game kit "gameboy", ice magic. Game Boy chip: bright square bleeps and quick runs.
+- kit_gameboy_lightning: Game kit "gameboy", lightning magic. Game Boy chip: bright square bleeps and quick runs.
+- kit_gameboy_heal: Game kit "gameboy", healing. Game Boy chip: bright square bleeps and quick runs.
+- kit_gameboy_door: Game kit "gameboy", a door. Game Boy chip: bright square bleeps and quick runs.
+- kit_gameboy_chest: Game kit "gameboy", a chest opened. Game Boy chip: bright square bleeps and quick runs.
+- kit_gameboy_monster: Game kit "gameboy", a monster's cry. Game Boy chip: bright square bleeps and quick runs.
+- kit_gameboy_monster_die: Game kit "gameboy", a monster beaten. Game Boy chip: bright square bleeps and quick runs.
+- kit_nes_swing: Game kit "nes", a weapon swung. NES chip: octave jumps, a round triangle and noise.
+- kit_nes_hit: Game kit "nes", a hit. NES chip: octave jumps, a round triangle and noise.
+- kit_nes_hit_heavy: Game kit "nes", a heavy hit. NES chip: octave jumps, a round triangle and noise.
+- kit_nes_block: Game kit "nes", a blow blocked. NES chip: octave jumps, a round triangle and noise.
+- kit_nes_critical: Game kit "nes", a critical hit. NES chip: octave jumps, a round triangle and noise.
+- kit_nes_miss: Game kit "nes", a miss. NES chip: octave jumps, a round triangle and noise.
+- kit_nes_ko: Game kit "nes", someone beaten. NES chip: octave jumps, a round triangle and noise.
+- kit_nes_cast: Game kit "nes", a spell cast. NES chip: octave jumps, a round triangle and noise.
+- kit_nes_fire: Game kit "nes", fire magic. NES chip: octave jumps, a round triangle and noise.
+- kit_nes_ice: Game kit "nes", ice magic. NES chip: octave jumps, a round triangle and noise.
+- kit_nes_lightning: Game kit "nes", lightning magic. NES chip: octave jumps, a round triangle and noise.
+- kit_nes_heal: Game kit "nes", healing. NES chip: octave jumps, a round triangle and noise.
+- kit_nes_door: Game kit "nes", a door. NES chip: octave jumps, a round triangle and noise.
+- kit_nes_chest: Game kit "nes", a chest opened. NES chip: octave jumps, a round triangle and noise.
+- kit_nes_monster: Game kit "nes", a monster's cry. NES chip: octave jumps, a round triangle and noise.
+- kit_nes_monster_die: Game kit "nes", a monster beaten. NES chip: octave jumps, a round triangle and noise.
+- kit_c64_swing: Game kit "c64", a weapon swung. Commodore 64 SID chip: buzzing chords and filter sweeps.
+- kit_c64_hit: Game kit "c64", a hit. Commodore 64 SID chip: buzzing chords and filter sweeps.
+- kit_c64_hit_heavy: Game kit "c64", a heavy hit. Commodore 64 SID chip: buzzing chords and filter sweeps.
+- kit_c64_block: Game kit "c64", a blow blocked. Commodore 64 SID chip: buzzing chords and filter sweeps.
+- kit_c64_critical: Game kit "c64", a critical hit. Commodore 64 SID chip: buzzing chords and filter sweeps.
+- kit_c64_miss: Game kit "c64", a miss. Commodore 64 SID chip: buzzing chords and filter sweeps.
+- kit_c64_ko: Game kit "c64", someone beaten. Commodore 64 SID chip: buzzing chords and filter sweeps.
+- kit_c64_cast: Game kit "c64", a spell cast. Commodore 64 SID chip: buzzing chords and filter sweeps.
+- kit_c64_fire: Game kit "c64", fire magic. Commodore 64 SID chip: buzzing chords and filter sweeps.
+- kit_c64_ice: Game kit "c64", ice magic. Commodore 64 SID chip: buzzing chords and filter sweeps.
+- kit_c64_lightning: Game kit "c64", lightning magic. Commodore 64 SID chip: buzzing chords and filter sweeps.
+- kit_c64_heal: Game kit "c64", healing. Commodore 64 SID chip: buzzing chords and filter sweeps.
+- kit_c64_door: Game kit "c64", a door. Commodore 64 SID chip: buzzing chords and filter sweeps.
+- kit_c64_chest: Game kit "c64", a chest opened. Commodore 64 SID chip: buzzing chords and filter sweeps.
+- kit_c64_monster: Game kit "c64", a monster's cry. Commodore 64 SID chip: buzzing chords and filter sweeps.
+- kit_c64_monster_die: Game kit "c64", a monster beaten. Commodore 64 SID chip: buzzing chords and filter sweeps.
+- kit_fm_swing: Game kit "fm", a weapon swung. FM chip (Mega Drive style): glassy bells, electric piano, brass.
+- kit_fm_hit: Game kit "fm", a hit. FM chip (Mega Drive style): glassy bells, electric piano, brass.
+- kit_fm_hit_heavy: Game kit "fm", a heavy hit. FM chip (Mega Drive style): glassy bells, electric piano, brass.
+- kit_fm_block: Game kit "fm", a blow blocked. FM chip (Mega Drive style): glassy bells, electric piano, brass.
+- kit_fm_critical: Game kit "fm", a critical hit. FM chip (Mega Drive style): glassy bells, electric piano, brass.
+- kit_fm_miss: Game kit "fm", a miss. FM chip (Mega Drive style): glassy bells, electric piano, brass.
+- kit_fm_ko: Game kit "fm", someone beaten. FM chip (Mega Drive style): glassy bells, electric piano, brass.
+- kit_fm_cast: Game kit "fm", a spell cast. FM chip (Mega Drive style): glassy bells, electric piano, brass.
+- kit_fm_fire: Game kit "fm", fire magic. FM chip (Mega Drive style): glassy bells, electric piano, brass.
+- kit_fm_ice: Game kit "fm", ice magic. FM chip (Mega Drive style): glassy bells, electric piano, brass.
+- kit_fm_lightning: Game kit "fm", lightning magic. FM chip (Mega Drive style): glassy bells, electric piano, brass.
+- kit_fm_heal: Game kit "fm", healing. FM chip (Mega Drive style): glassy bells, electric piano, brass.
+- kit_fm_door: Game kit "fm", a door. FM chip (Mega Drive style): glassy bells, electric piano, brass.
+- kit_fm_chest: Game kit "fm", a chest opened. FM chip (Mega Drive style): glassy bells, electric piano, brass.
+- kit_fm_monster: Game kit "fm", a monster's cry. FM chip (Mega Drive style): glassy bells, electric piano, brass.
+- kit_fm_monster_die: Game kit "fm", a monster beaten. FM chip (Mega Drive style): glassy bells, electric piano, brass.
+- kit_amiga_swing: Game kit "amiga", a weapon swung. Amiga Paula chip: gritty sampled organ and sliding saws.
+- kit_amiga_hit: Game kit "amiga", a hit. Amiga Paula chip: gritty sampled organ and sliding saws.
+- kit_amiga_hit_heavy: Game kit "amiga", a heavy hit. Amiga Paula chip: gritty sampled organ and sliding saws.
+- kit_amiga_block: Game kit "amiga", a blow blocked. Amiga Paula chip: gritty sampled organ and sliding saws.
+- kit_amiga_critical: Game kit "amiga", a critical hit. Amiga Paula chip: gritty sampled organ and sliding saws.
+- kit_amiga_miss: Game kit "amiga", a miss. Amiga Paula chip: gritty sampled organ and sliding saws.
+- kit_amiga_ko: Game kit "amiga", someone beaten. Amiga Paula chip: gritty sampled organ and sliding saws.
+- kit_amiga_cast: Game kit "amiga", a spell cast. Amiga Paula chip: gritty sampled organ and sliding saws.
+- kit_amiga_fire: Game kit "amiga", fire magic. Amiga Paula chip: gritty sampled organ and sliding saws.
+- kit_amiga_ice: Game kit "amiga", ice magic. Amiga Paula chip: gritty sampled organ and sliding saws.
+- kit_amiga_lightning: Game kit "amiga", lightning magic. Amiga Paula chip: gritty sampled organ and sliding saws.
+- kit_amiga_heal: Game kit "amiga", healing. Amiga Paula chip: gritty sampled organ and sliding saws.
+- kit_amiga_door: Game kit "amiga", a door. Amiga Paula chip: gritty sampled organ and sliding saws.
+- kit_amiga_chest: Game kit "amiga", a chest opened. Amiga Paula chip: gritty sampled organ and sliding saws.
+- kit_amiga_monster: Game kit "amiga", a monster's cry. Amiga Paula chip: gritty sampled organ and sliding saws.
+- kit_amiga_monster_die: Game kit "amiga", a monster beaten. Amiga Paula chip: gritty sampled organ and sliding saws.
+- kit_snes_swing: Game kit "snes", a weapon swung. SNES chip: soft plucks and strings with an echo.
+- kit_snes_hit: Game kit "snes", a hit. SNES chip: soft plucks and strings with an echo.
+- kit_snes_hit_heavy: Game kit "snes", a heavy hit. SNES chip: soft plucks and strings with an echo.
+- kit_snes_block: Game kit "snes", a blow blocked. SNES chip: soft plucks and strings with an echo.
+- kit_snes_critical: Game kit "snes", a critical hit. SNES chip: soft plucks and strings with an echo.
+- kit_snes_miss: Game kit "snes", a miss. SNES chip: soft plucks and strings with an echo.
+- kit_snes_ko: Game kit "snes", someone beaten. SNES chip: soft plucks and strings with an echo.
+- kit_snes_cast: Game kit "snes", a spell cast. SNES chip: soft plucks and strings with an echo.
+- kit_snes_fire: Game kit "snes", fire magic. SNES chip: soft plucks and strings with an echo.
+- kit_snes_ice: Game kit "snes", ice magic. SNES chip: soft plucks and strings with an echo.
+- kit_snes_lightning: Game kit "snes", lightning magic. SNES chip: soft plucks and strings with an echo.
+- kit_snes_heal: Game kit "snes", healing. SNES chip: soft plucks and strings with an echo.
+- kit_snes_door: Game kit "snes", a door. SNES chip: soft plucks and strings with an echo.
+- kit_snes_chest: Game kit "snes", a chest opened. SNES chip: soft plucks and strings with an echo.
+- kit_snes_monster: Game kit "snes", a monster's cry. SNES chip: soft plucks and strings with an echo.
+- kit_snes_monster_die: Game kit "snes", a monster beaten. SNES chip: soft plucks and strings with an echo.
+- kit_analog_swing: Game kit "analog", a weapon swung. Analog synth: warm, smooth, filtered.
+- kit_analog_hit: Game kit "analog", a hit. Analog synth: warm, smooth, filtered.
+- kit_analog_hit_heavy: Game kit "analog", a heavy hit. Analog synth: warm, smooth, filtered.
+- kit_analog_block: Game kit "analog", a blow blocked. Analog synth: warm, smooth, filtered.
+- kit_analog_critical: Game kit "analog", a critical hit. Analog synth: warm, smooth, filtered.
+- kit_analog_miss: Game kit "analog", a miss. Analog synth: warm, smooth, filtered.
+- kit_analog_ko: Game kit "analog", someone beaten. Analog synth: warm, smooth, filtered.
+- kit_analog_cast: Game kit "analog", a spell cast. Analog synth: warm, smooth, filtered.
+- kit_analog_fire: Game kit "analog", fire magic. Analog synth: warm, smooth, filtered.
+- kit_analog_ice: Game kit "analog", ice magic. Analog synth: warm, smooth, filtered.
+- kit_analog_lightning: Game kit "analog", lightning magic. Analog synth: warm, smooth, filtered.
+- kit_analog_heal: Game kit "analog", healing. Analog synth: warm, smooth, filtered.
+- kit_analog_door: Game kit "analog", a door. Analog synth: warm, smooth, filtered.
+- kit_analog_chest: Game kit "analog", a chest opened. Analog synth: warm, smooth, filtered.
+- kit_analog_monster: Game kit "analog", a monster's cry. Analog synth: warm, smooth, filtered.
+- kit_analog_monster_die: Game kit "analog", a monster beaten. Analog synth: warm, smooth, filtered.
+
+## People: laughs, sighs, gasps and shouts without words (`voice`)
+
+- voice_laugh_human: Laughing out loud. A person's own throat: pulses through vowel shapes. (x3)
+- voice_laugh_cartoon: Laughing out loud. Analog synth slides and bounces: zips, bonks and boings.
+- voice_laugh_lab: Laughing out loud. Waves drawn in code, morphing in our wavetable synth, through the effects chain.
+- voice_laugh_mouth: Laughing out loud. A speech chip saying the sound, like a beatboxer.
+- voice_laugh_c64: Laughing out loud. Commodore 64 SID chip: buzzing chords and filter sweeps.
+- voice_giggle_human: A giggle behind a hand. A person's own throat: pulses through vowel shapes. (x3)
+- voice_giggle_cartoon: A giggle behind a hand. Analog synth slides and bounces: zips, bonks and boings.
+- voice_giggle_lab: A giggle behind a hand. Waves drawn in code, morphing in our wavetable synth, through the effects chain.
+- voice_giggle_mouth: A giggle behind a hand. A speech chip saying the sound, like a beatboxer.
+- voice_giggle_c64: A giggle behind a hand. Commodore 64 SID chip: buzzing chords and filter sweeps.
+- voice_cry_human: Crying: a long wavering wail. A person's own throat: pulses through vowel shapes. (x3)
+- voice_cry_cartoon: Crying: a long wavering wail. Analog synth slides and bounces: zips, bonks and boings.
+- voice_cry_lab: Crying: a long wavering wail. Waves drawn in code, morphing in our wavetable synth, through the effects chain.
+- voice_cry_mouth: Crying: a long wavering wail. A speech chip saying the sound, like a beatboxer.
+- voice_cry_c64: Crying: a long wavering wail. Commodore 64 SID chip: buzzing chords and filter sweeps.
+- voice_sob_human: Sobbing: catches of breath with a little voice in them. A person's own throat: pulses through vowel shapes. (x3)
+- voice_sob_cartoon: Sobbing: catches of breath with a little voice in them. Analog synth slides and bounces: zips, bonks and boings.
+- voice_sob_lab: Sobbing: catches of breath with a little voice in them. Waves drawn in code, morphing in our wavetable synth, through the effects chain.
+- voice_sob_mouth: Sobbing: catches of breath with a little voice in them. A speech chip saying the sound, like a beatboxer.
+- voice_sob_c64: Sobbing: catches of breath with a little voice in them. Commodore 64 SID chip: buzzing chords and filter sweeps.
+- voice_gasp_human: A sharp breath in. A person's own throat: pulses through vowel shapes. (x3)
+- voice_gasp_cartoon: A sharp breath in. Analog synth slides and bounces: zips, bonks and boings.
+- voice_gasp_lab: A sharp breath in. Waves drawn in code, morphing in our wavetable synth, through the effects chain.
+- voice_gasp_mouth: A sharp breath in. A speech chip saying the sound, like a beatboxer.
+- voice_gasp_c64: A sharp breath in. Commodore 64 SID chip: buzzing chords and filter sweeps.
+- voice_sigh_human: A long breath out. A person's own throat: pulses through vowel shapes. (x3)
+- voice_sigh_cartoon: A long breath out. Analog synth slides and bounces: zips, bonks and boings.
+- voice_sigh_lab: A long breath out. Waves drawn in code, morphing in our wavetable synth, through the effects chain.
+- voice_sigh_mouth: A long breath out. A speech chip saying the sound, like a beatboxer.
+- voice_sigh_c64: A long breath out. Commodore 64 SID chip: buzzing chords and filter sweeps.
+- voice_yawn_human: A yawn: the mouth opening wide and shutting. A person's own throat: pulses through vowel shapes. (x3)
+- voice_yawn_cartoon: A yawn: the mouth opening wide and shutting. Analog synth slides and bounces: zips, bonks and boings.
+- voice_yawn_lab: A yawn: the mouth opening wide and shutting. Waves drawn in code, morphing in our wavetable synth, through the effects chain.
+- voice_yawn_mouth: A yawn: the mouth opening wide and shutting. A speech chip saying the sound, like a beatboxer.
+- voice_yawn_c64: A yawn: the mouth opening wide and shutting. Commodore 64 SID chip: buzzing chords and filter sweeps.
+- voice_scream_human: A scream. A person's own throat: pulses through vowel shapes. (x3)
+- voice_scream_cartoon: A scream. Analog synth slides and bounces: zips, bonks and boings.
+- voice_scream_lab: A scream. Waves drawn in code, morphing in our wavetable synth, through the effects chain.
+- voice_scream_mouth: A scream. A speech chip saying the sound, like a beatboxer.
+- voice_scream_c64: A scream. Commodore 64 SID chip: buzzing chords and filter sweeps.
+- voice_grumble_human: A low angry grumble. A person's own throat: pulses through vowel shapes. (x3)
+- voice_grumble_cartoon: A low angry grumble. Analog synth slides and bounces: zips, bonks and boings.
+- voice_grumble_lab: A low angry grumble. Waves drawn in code, morphing in our wavetable synth, through the effects chain.
+- voice_grumble_mouth: A low angry grumble. A speech chip saying the sound, like a beatboxer.
+- voice_grumble_c64: A low angry grumble. Commodore 64 SID chip: buzzing chords and filter sweeps.
+- voice_hum_human: A pleased little hum. A person's own throat: pulses through vowel shapes. (x3)
+- voice_hum_cartoon: A pleased little hum. Analog synth slides and bounces: zips, bonks and boings.
+- voice_hum_lab: A pleased little hum. Waves drawn in code, morphing in our wavetable synth, through the effects chain.
+- voice_hum_mouth: A pleased little hum. A speech chip saying the sound, like a beatboxer.
+- voice_hum_c64: A pleased little hum. Commodore 64 SID chip: buzzing chords and filter sweeps.
+- voice_huh_human: A puzzled "huh?" that goes up at the end. A person's own throat: pulses through vowel shapes. (x3)
+- voice_huh_cartoon: A puzzled "huh?" that goes up at the end. Analog synth slides and bounces: zips, bonks and boings.
+- voice_huh_lab: A puzzled "huh?" that goes up at the end. Waves drawn in code, morphing in our wavetable synth, through the effects chain.
+- voice_huh_mouth: A puzzled "huh?" that goes up at the end. A speech chip saying the sound, like a beatboxer.
+- voice_huh_c64: A puzzled "huh?" that goes up at the end. Commodore 64 SID chip: buzzing chords and filter sweeps.
+- voice_effort_human: A short shout of effort. A person's own throat: pulses through vowel shapes. (x3)
+- voice_effort_cartoon: A short shout of effort. Analog synth slides and bounces: zips, bonks and boings.
+- voice_effort_lab: A short shout of effort. Waves drawn in code, morphing in our wavetable synth, through the effects chain.
+- voice_effort_mouth: A short shout of effort. A speech chip saying the sound, like a beatboxer.
+- voice_effort_c64: A short shout of effort. Commodore 64 SID chip: buzzing chords and filter sweeps.
+- voice_ugh_human: A grunt of pain. A person's own throat: pulses through vowel shapes. (x3)
+- voice_ugh_cartoon: A grunt of pain. Analog synth slides and bounces: zips, bonks and boings.
+- voice_ugh_lab: A grunt of pain. Waves drawn in code, morphing in our wavetable synth, through the effects chain.
+- voice_ugh_mouth: A grunt of pain. A speech chip saying the sound, like a beatboxer.
+- voice_ugh_c64: A grunt of pain. Commodore 64 SID chip: buzzing chords and filter sweeps.
+- voice_shiver_human: Teeth chattering and a shaky breath. A person's own throat: pulses through vowel shapes. (x3)
+- voice_shiver_cartoon: Teeth chattering and a shaky breath. Analog synth slides and bounces: zips, bonks and boings.
+- voice_shiver_lab: Teeth chattering and a shaky breath. Waves drawn in code, morphing in our wavetable synth, through the effects chain.
+- voice_shiver_mouth: Teeth chattering and a shaky breath. A speech chip saying the sound, like a beatboxer.
+- voice_shiver_c64: Teeth chattering and a shaky breath. Commodore 64 SID chip: buzzing chords and filter sweeps.
+- voice_munch_human: Eating: three crunchy bites and a swallow. A person's own throat: pulses through vowel shapes. (x3)
+- voice_munch_cartoon: Eating: three crunchy bites and a swallow. Analog synth slides and bounces: zips, bonks and boings.
+- voice_munch_lab: Eating: three crunchy bites and a swallow. Waves drawn in code, morphing in our wavetable synth, through the effects chain.
+- voice_munch_mouth: Eating: three crunchy bites and a swallow. A speech chip saying the sound, like a beatboxer.
+- voice_munch_c64: Eating: three crunchy bites and a swallow. Commodore 64 SID chip: buzzing chords and filter sweeps.
+
+## Things: phones, taps, tools, food, paint and extra car parts (`thing`)
+
+- thing_phone_ring_real: A telephone ringing: a bell with two hammers. Like the thing itself.
+- thing_phone_ring_lab: A telephone ringing: a bell with two hammers. Waves drawn in code, morphing in our wavetable synth, through the effects chain.
+- thing_phone_ring_cartoon: A telephone ringing: a bell with two hammers. Analog synth slides and bounces: zips, bonks and boings.
+- thing_phone_ring_adlib: A telephone ringing: a bell with two hammers. AdLib FM chip and its rhythm voices: hard and metallic.
+- thing_phone_ring_mouth: A telephone ringing: a bell with two hammers. A speech chip saying the sound, like a beatboxer.
+- thing_pager_real: A pager going off: three thin beeps, twice. Like the thing itself.
+- thing_pager_lab: A pager going off: three thin beeps, twice. Waves drawn in code, morphing in our wavetable synth, through the effects chain.
+- thing_pager_mouth: A pager going off: three thin beeps, twice. A speech chip saying the sound, like a beatboxer.
+- thing_pager_gameboy: A pager going off: three thin beeps, twice. Game Boy chip: bright square bleeps and quick runs.
+- thing_camera_real: A camera: the shutter, then the film winding on. Like the thing itself.
+- thing_camera_lab: A camera: the shutter, then the film winding on. Waves drawn in code, morphing in our wavetable synth, through the effects chain.
+- thing_camera_cartoon: A camera: the shutter, then the film winding on. Analog synth slides and bounces: zips, bonks and boings.
+- thing_camera_mouth: A camera: the shutter, then the film winding on. A speech chip saying the sound, like a beatboxer.
+- thing_computer_start_real: An old computer waking up: a beep, the fan and the drive chattering. Like the thing itself.
+- thing_computer_start_lab: An old computer waking up: a beep, the fan and the drive chattering. Waves drawn in code, morphing in our wavetable synth, through the effects chain.
+- thing_computer_start_adlib: An old computer waking up: a beep, the fan and the drive chattering. AdLib FM chip and its rhythm voices: hard and metallic.
+- thing_computer_start_mouth: An old computer waking up: a beep, the fan and the drive chattering. A speech chip saying the sound, like a beatboxer.
+- thing_keyboard_real: Typing on a keyboard. Like the thing itself. (x3)
+- thing_keyboard_mouth: Typing on a keyboard. A speech chip saying the sound, like a beatboxer.
+- thing_copier_real: A copier: the lamp bar sweeping across and a sheet sliding out. Like the thing itself.
+- thing_copier_lab: A copier: the lamp bar sweeping across and a sheet sliding out. Waves drawn in code, morphing in our wavetable synth, through the effects chain.
+- thing_copier_cartoon: A copier: the lamp bar sweeping across and a sheet sliding out. Analog synth slides and bounces: zips, bonks and boings.
+- thing_copier_mouth: A copier: the lamp bar sweeping across and a sheet sliding out. A speech chip saying the sound, like a beatboxer.
+- thing_floppy_real: A disk drive reading: the head stepping over the tracks. Like the thing itself.
+- thing_floppy_lab: A disk drive reading: the head stepping over the tracks. Waves drawn in code, morphing in our wavetable synth, through the effects chain.
+- thing_floppy_mouth: A disk drive reading: the head stepping over the tracks. A speech chip saying the sound, like a beatboxer.
+- thing_floppy_c64: A disk drive reading: the head stepping over the tracks. Commodore 64 SID chip: buzzing chords and filter sweeps.
+- thing_radio_tune_real: Turning a radio's dial: whistles and hiss between stations. Like the thing itself.
+- thing_radio_tune_lab: Turning a radio's dial: whistles and hiss between stations. Waves drawn in code, morphing in our wavetable synth, through the effects chain.
+- thing_radio_tune_cartoon: Turning a radio's dial: whistles and hiss between stations. Analog synth slides and bounces: zips, bonks and boings.
+- thing_radio_tune_mouth: Turning a radio's dial: whistles and hiss between stations. A speech chip saying the sound, like a beatboxer.
+- thing_meter_real: A test bench instrument switched on: a relay and a tone settling. Like the thing itself.
+- thing_meter_lab: A test bench instrument switched on: a relay and a tone settling. Waves drawn in code, morphing in our wavetable synth, through the effects chain.
+- thing_meter_adlib: A test bench instrument switched on: a relay and a tone settling. AdLib FM chip and its rhythm voices: hard and metallic.
+- thing_meter_gameboy: A test bench instrument switched on: a relay and a tone settling. Game Boy chip: bright square bleeps and quick runs.
+- thing_needle_drop_real: A needle set down on a record: a thump and the crackle of the groove. Like the thing itself.
+- thing_needle_drop_lab: A needle set down on a record: a thump and the crackle of the groove. Waves drawn in code, morphing in our wavetable synth, through the effects chain.
+- thing_needle_drop_mouth: A needle set down on a record: a thump and the crackle of the groove. A speech chip saying the sound, like a beatboxer.
+- thing_needle_drop_turntable: A needle set down on a record: a thump and the crackle of the groove. Turntable and drum machine: scratches, kicks, snares, hats.
+- thing_clock_tick_real_loop: A wall clock ticking (loop). Like the thing itself. (loop)
+- thing_clock_tick_nes_loop: A wall clock ticking (loop). NES chip: octave jumps, a round triangle and noise. (loop)
+- thing_shrine_bell_real: A small bell at a shrine, struck once. Like the thing itself.
+- thing_shrine_bell_lab: A small bell at a shrine, struck once. Waves drawn in code, morphing in our wavetable synth, through the effects chain.
+- thing_shrine_bell_cartoon: A small bell at a shrine, struck once. Analog synth slides and bounces: zips, bonks and boings.
+- thing_shrine_bell_adlib: A small bell at a shrine, struck once. AdLib FM chip and its rhythm voices: hard and metallic.
+- thing_shrine_bell_mouth: A small bell at a shrine, struck once. A speech chip saying the sound, like a beatboxer.
+- thing_shut_real: A big heavy door shut: the slam and the echo of the hall. Like the thing itself.
+- thing_shut_lab: A big heavy door shut: the slam and the echo of the hall. Waves drawn in code, morphing in our wavetable synth, through the effects chain.
+- thing_shut_cartoon: A big heavy door shut: the slam and the echo of the hall. Analog synth slides and bounces: zips, bonks and boings.
+- thing_shut_adlib: A big heavy door shut: the slam and the echo of the hall. AdLib FM chip and its rhythm voices: hard and metallic.
+- thing_shut_mouth: A big heavy door shut: the slam and the echo of the hall. A speech chip saying the sound, like a beatboxer.
+- thing_shut_nes: A big heavy door shut: the slam and the echo of the hall. NES chip: octave jumps, a round triangle and noise.
+- thing_locked_real: A lock that will not give: the handle tried and a chain rattling. Like the thing itself. (x2)
+- thing_locked_lab: A lock that will not give: the handle tried and a chain rattling. Waves drawn in code, morphing in our wavetable synth, through the effects chain.
+- thing_locked_cartoon: A lock that will not give: the handle tried and a chain rattling. Analog synth slides and bounces: zips, bonks and boings.
+- thing_locked_adlib: A lock that will not give: the handle tried and a chain rattling. AdLib FM chip and its rhythm voices: hard and metallic.
+- thing_locked_mouth: A lock that will not give: the handle tried and a chain rattling. A speech chip saying the sound, like a beatboxer.
+- thing_locked_gameboy: A lock that will not give: the handle tried and a chain rattling. Game Boy chip: bright square bleeps and quick runs.
+- thing_unlock_real: An old heavy lock: the key turned, the tumblers and the bolt drawn. Like the thing itself.
+- thing_unlock_lab: An old heavy lock: the key turned, the tumblers and the bolt drawn. Waves drawn in code, morphing in our wavetable synth, through the effects chain.
+- thing_unlock_cartoon: An old heavy lock: the key turned, the tumblers and the bolt drawn. Analog synth slides and bounces: zips, bonks and boings.
+- thing_unlock_adlib: An old heavy lock: the key turned, the tumblers and the bolt drawn. AdLib FM chip and its rhythm voices: hard and metallic.
+- thing_unlock_mouth: An old heavy lock: the key turned, the tumblers and the bolt drawn. A speech chip saying the sound, like a beatboxer.
+- thing_unlock_gameboy: An old heavy lock: the key turned, the tumblers and the bolt drawn. Game Boy chip: bright square bleeps and quick runs.
+- thing_knock_real: An iron ring knocked on a big door. Like the thing itself.
+- thing_knock_lab: An iron ring knocked on a big door. Waves drawn in code, morphing in our wavetable synth, through the effects chain.
+- thing_knock_cartoon: An iron ring knocked on a big door. Analog synth slides and bounces: zips, bonks and boings.
+- thing_knock_adlib: An iron ring knocked on a big door. AdLib FM chip and its rhythm voices: hard and metallic.
+- thing_knock_mouth: An iron ring knocked on a big door. A speech chip saying the sound, like a beatboxer.
+- thing_knock_nes: An iron ring knocked on a big door. NES chip: octave jumps, a round triangle and noise.
+- thing_lid_real: A chest's heavy lid let fall and its hasp clapping over. Like the thing itself.
+- thing_lid_cartoon: A chest's heavy lid let fall and its hasp clapping over. Analog synth slides and bounces: zips, bonks and boings.
+- thing_lid_adlib: A chest's heavy lid let fall and its hasp clapping over. AdLib FM chip and its rhythm voices: hard and metallic.
+- thing_lid_mouth: A chest's heavy lid let fall and its hasp clapping over. A speech chip saying the sound, like a beatboxer.
+- thing_lid_gameboy: A chest's heavy lid let fall and its hasp clapping over. Game Boy chip: bright square bleeps and quick runs.
+- thing_page_real: A thick old page turned over. Like the thing itself. (x3)
+- thing_page_lab: A thick old page turned over. Waves drawn in code, morphing in our wavetable synth, through the effects chain.
+- thing_page_cartoon: A thick old page turned over. Analog synth slides and bounces: zips, bonks and boings.
+- thing_page_mouth: A thick old page turned over. A speech chip saying the sound, like a beatboxer.
+- thing_page_snes: A thick old page turned over. SNES chip: soft plucks and strings with an echo.
+- thing_microwave_real: A microwave finishing: the hum stops and a bell dings. Like the thing itself.
+- thing_microwave_lab: A microwave finishing: the hum stops and a bell dings. Waves drawn in code, morphing in our wavetable synth, through the effects chain.
+- thing_microwave_adlib: A microwave finishing: the hum stops and a bell dings. AdLib FM chip and its rhythm voices: hard and metallic.
+- thing_microwave_mouth: A microwave finishing: the hum stops and a bell dings. A speech chip saying the sound, like a beatboxer.
+- thing_kettle_real: A kettle coming to the boil and whistling. Like the thing itself.
+- thing_kettle_lab: A kettle coming to the boil and whistling. Waves drawn in code, morphing in our wavetable synth, through the effects chain.
+- thing_kettle_cartoon: A kettle coming to the boil and whistling. Analog synth slides and bounces: zips, bonks and boings.
+- thing_kettle_mouth: A kettle coming to the boil and whistling. A speech chip saying the sound, like a beatboxer.
+- thing_tap_real_loop: A tap running into a basin (loop). Like the thing itself. (loop)
+- thing_tap_snes_loop: A tap running into a basin (loop). SNES chip: soft plucks and strings with an echo. (loop)
+- thing_shower_real_loop: A shower running (loop). Like the thing itself. (loop)
+- thing_shower_gameboy_loop: A shower running (loop). Game Boy chip: bright square bleeps and quick runs. (loop)
+- thing_toilet_real: A toilet flushing: the rush, the gurgle and the tank refilling. Like the thing itself.
+- thing_toilet_cartoon: A toilet flushing: the rush, the gurgle and the tank refilling. Analog synth slides and bounces: zips, bonks and boings.
+- thing_toilet_mouth: A toilet flushing: the rush, the gurgle and the tank refilling. A speech chip saying the sound, like a beatboxer.
+- thing_washer_real_loop: A washing machine turning: the motor, the drum and the clothes falling round (loop). Like the thing itself. (loop)
+- thing_washer_c64_loop: A washing machine turning: the motor, the drum and the clothes falling round (loop). Commodore 64 SID chip: buzzing chords and filter sweeps. (loop)
+- thing_fan_real_loop: A desk fan (loop). Like the thing itself. (loop)
+- thing_fan_nes_loop: A desk fan (loop). NES chip: octave jumps, a round triangle and noise. (loop)
+- thing_water_cooler_real: A water cooler: a cup filled and a big bubble going up the bottle. Like the thing itself.
+- thing_water_cooler_cartoon: A water cooler: a cup filled and a big bubble going up the bottle. Analog synth slides and bounces: zips, bonks and boings.
+- thing_water_cooler_mouth: A water cooler: a cup filled and a big bubble going up the bottle. A speech chip saying the sound, like a beatboxer.
+- thing_frying_real: Food hitting a hot pan and sizzling. Like the thing itself.
+- thing_frying_mouth: Food hitting a hot pan and sizzling. A speech chip saying the sound, like a beatboxer.
+- thing_frying_snes: Food hitting a hot pan and sizzling. SNES chip: soft plucks and strings with an echo.
+- thing_can_open_real: A can opened: the crack of the tab and the fizz. Like the thing itself.
+- thing_can_open_adlib: A can opened: the crack of the tab and the fizz. AdLib FM chip and its rhythm voices: hard and metallic.
+- thing_can_open_mouth: A can opened: the crack of the tab and the fizz. A speech chip saying the sound, like a beatboxer.
+- thing_can_open_nes: A can opened: the crack of the tab and the fizz. NES chip: octave jumps, a round triangle and noise.
+- thing_cork_real: A cork pulled out of a bottle. Like the thing itself. (x2)
+- thing_cork_lab: A cork pulled out of a bottle. Waves drawn in code, morphing in our wavetable synth, through the effects chain.
+- thing_cork_cartoon: A cork pulled out of a bottle. Analog synth slides and bounces: zips, bonks and boings.
+- thing_cork_mouth: A cork pulled out of a bottle. A speech chip saying the sound, like a beatboxer.
+- thing_pour_real: A drink poured into a glass: the note rises as it fills. Like the thing itself.
+- thing_pour_cartoon: A drink poured into a glass: the note rises as it fills. Analog synth slides and bounces: zips, bonks and boings.
+- thing_pour_mouth: A drink poured into a glass: the note rises as it fills. A speech chip saying the sound, like a beatboxer.
+- thing_bite_real: A bite out of something crisp. Like the thing itself. (x3)
+- thing_bite_mouth: A bite out of something crisp. A speech chip saying the sound, like a beatboxer.
+- thing_bite_gameboy: A bite out of something crisp. Game Boy chip: bright square bleeps and quick runs.
+- thing_wrapper_real: A wrapper or a packet crinkled. Like the thing itself. (x3)
+- thing_wrapper_mouth: A wrapper or a packet crinkled. A speech chip saying the sound, like a beatboxer.
+- thing_wrapper_snes: A wrapper or a packet crinkled. SNES chip: soft plucks and strings with an echo.
+- thing_lighter_real: A lighter: the wheel, the spark and the flame catching. Like the thing itself. (x2)
+- thing_lighter_mouth: A lighter: the wheel, the spark and the flame catching. A speech chip saying the sound, like a beatboxer.
+- thing_lighter_c64: A lighter: the wheel, the spark and the flame catching. Commodore 64 SID chip: buzzing chords and filter sweeps.
+- thing_bounce_real: A rubber ball bouncing to a stop. Like the thing itself.
+- thing_bounce_lab: A rubber ball bouncing to a stop. Waves drawn in code, morphing in our wavetable synth, through the effects chain.
+- thing_bounce_cartoon: A rubber ball bouncing to a stop. Analog synth slides and bounces: zips, bonks and boings.
+- thing_bounce_mouth: A rubber ball bouncing to a stop. A speech chip saying the sound, like a beatboxer.
+- thing_marble_real: A glass marble dropped and rolling away. Like the thing itself.
+- thing_marble_lab: A glass marble dropped and rolling away. Waves drawn in code, morphing in our wavetable synth, through the effects chain.
+- thing_marble_adlib: A glass marble dropped and rolling away. AdLib FM chip and its rhythm voices: hard and metallic.
+- thing_marble_mouth: A glass marble dropped and rolling away. A speech chip saying the sound, like a beatboxer.
+- thing_orb_glow_real: A magic orb waking up: a soft shimmer. Like the thing itself.
+- thing_orb_glow_lab: A magic orb waking up: a soft shimmer. Waves drawn in code, morphing in our wavetable synth, through the effects chain.
+- thing_orb_glow_snes: A magic orb waking up: a soft shimmer. SNES chip: soft plucks and strings with an echo.
+- thing_orb_glow_gameboy: A magic orb waking up: a soft shimmer. Game Boy chip: bright square bleeps and quick runs.
+- thing_mushroom_real: A mushroom picked: a rubbery squeak and a soft pop. Like the thing itself.
+- thing_mushroom_lab: A mushroom picked: a rubbery squeak and a soft pop. Waves drawn in code, morphing in our wavetable synth, through the effects chain.
+- thing_mushroom_cartoon: A mushroom picked: a rubbery squeak and a soft pop. Analog synth slides and bounces: zips, bonks and boings.
+- thing_mushroom_mouth: A mushroom picked: a rubbery squeak and a soft pop. A speech chip saying the sound, like a beatboxer.
+- thing_window_open_real: A sash window pushed up. Like the thing itself.
+- thing_window_open_cartoon: A sash window pushed up. Analog synth slides and bounces: zips, bonks and boings.
+- thing_window_open_mouth: A sash window pushed up. A speech chip saying the sound, like a beatboxer.
+- thing_window_close_real: A window pulled shut and latched. Like the thing itself.
+- thing_window_close_cartoon: A window pulled shut and latched. Analog synth slides and bounces: zips, bonks and boings.
+- thing_window_close_mouth: A window pulled shut and latched. A speech chip saying the sound, like a beatboxer.
+- thing_curtain_real: Curtains drawn along a rail. Like the thing itself. (x2)
+- thing_curtain_mouth: Curtains drawn along a rail. A speech chip saying the sound, like a beatboxer.
+- thing_curtain_snes: Curtains drawn along a rail. SNES chip: soft plucks and strings with an echo.
+- thing_hammer_real: A hammer on a nail. Like the thing itself. (x3)
+- thing_hammer_lab: A hammer on a nail. Waves drawn in code, morphing in our wavetable synth, through the effects chain.
+- thing_hammer_adlib: A hammer on a nail. AdLib FM chip and its rhythm voices: hard and metallic.
+- thing_hammer_mouth: A hammer on a nail. A speech chip saying the sound, like a beatboxer.
+- thing_ratchet_real: A ratchet turning a bolt. Like the thing itself. (x2)
+- thing_ratchet_mouth: A ratchet turning a bolt. A speech chip saying the sound, like a beatboxer.
+- thing_ratchet_nes: A ratchet turning a bolt. NES chip: octave jumps, a round triangle and noise.
+- thing_impact_wrench_real: An impact wrench doing up a wheel nut. Like the thing itself.
+- thing_impact_wrench_mouth: An impact wrench doing up a wheel nut. A speech chip saying the sound, like a beatboxer.
+- thing_impact_wrench_c64: An impact wrench doing up a wheel nut. Commodore 64 SID chip: buzzing chords and filter sweeps.
+- thing_compressor_real_loop: An air compressor chugging (loop). Like the thing itself. (loop)
+- thing_compressor_fm_loop: An air compressor chugging (loop). FM chip (Mega Drive style): glassy bells, electric piano, brass. (loop)
+- thing_press_real: A hydraulic press: the pump, the squeeze and the slam. Like the thing itself.
+- thing_press_lab: A hydraulic press: the pump, the squeeze and the slam. Waves drawn in code, morphing in our wavetable synth, through the effects chain.
+- thing_press_adlib: A hydraulic press: the pump, the squeeze and the slam. AdLib FM chip and its rhythm voices: hard and metallic.
+- thing_press_mouth: A hydraulic press: the pump, the squeeze and the slam. A speech chip saying the sound, like a beatboxer.
+- thing_conveyor_real_loop: A conveyor belt: rollers and a droning motor (loop). Like the thing itself. (loop)
+- thing_conveyor_fm_loop: A conveyor belt: rollers and a droning motor (loop). FM chip (Mega Drive style): glassy bells, electric piano, brass. (loop)
+- thing_valve_real: A stiff valve wheel turned and steam let go. Like the thing itself.
+- thing_valve_lab: A stiff valve wheel turned and steam let go. Waves drawn in code, morphing in our wavetable synth, through the effects chain.
+- thing_valve_cartoon: A stiff valve wheel turned and steam let go. Analog synth slides and bounces: zips, bonks and boings.
+- thing_valve_mouth: A stiff valve wheel turned and steam let go. A speech chip saying the sound, like a beatboxer.
+- thing_steam_real_loop: Steam escaping under pressure (loop). Like the thing itself. (loop)
+- thing_steam_gameboy_loop: Steam escaping under pressure (loop). Game Boy chip: bright square bleeps and quick runs. (loop)
+- thing_arc_real_loop: Electricity arcing: a buzz that spits (loop). Like the thing itself. (loop)
+- thing_arc_lab_loop: Electricity arcing: a buzz that spits (loop). Waves drawn in code, morphing in our wavetable synth, through the effects chain. (loop)
+- thing_arc_c64_loop: Electricity arcing: a buzz that spits (loop). Commodore 64 SID chip: buzzing chords and filter sweeps. (loop)
+- thing_crane_real_loop: A heavy electric motor under load: a crane, a winch or a big shutter (loop). Like the thing itself. (loop)
+- thing_crane_lab_loop: A heavy electric motor under load: a crane, a winch or a big shutter (loop). Waves drawn in code, morphing in our wavetable synth, through the effects chain. (loop)
+- thing_crane_c64_loop: A heavy electric motor under load: a crane, a winch or a big shutter (loop). Commodore 64 SID chip: buzzing chords and filter sweeps. (loop)
+- thing_puck_real: An air hockey puck hit and coming off the rail. Like the thing itself. (x2)
+- thing_puck_lab: An air hockey puck hit and coming off the rail. Waves drawn in code, morphing in our wavetable synth, through the effects chain.
+- thing_puck_cartoon: An air hockey puck hit and coming off the rail. Analog synth slides and bounces: zips, bonks and boings.
+- thing_puck_mouth: An air hockey puck hit and coming off the rail. A speech chip saying the sound, like a beatboxer.
+- thing_capsule_real: A capsule machine: the crank, then a capsule dropping. Like the thing itself.
+- thing_capsule_lab: A capsule machine: the crank, then a capsule dropping. Waves drawn in code, morphing in our wavetable synth, through the effects chain.
+- thing_capsule_adlib: A capsule machine: the crank, then a capsule dropping. AdLib FM chip and its rhythm voices: hard and metallic.
+- thing_capsule_mouth: A capsule machine: the crank, then a capsule dropping. A speech chip saying the sound, like a beatboxer.
+- thing_bumper_hit_real: Bumper cars knocking together: rubber, a rattle and the frame. Like the thing itself. (x2)
+- thing_bumper_hit_cartoon: Bumper cars knocking together: rubber, a rattle and the frame. Analog synth slides and bounces: zips, bonks and boings.
+- thing_bumper_hit_mouth: Bumper cars knocking together: rubber, a rattle and the frame. A speech chip saying the sound, like a beatboxer.
+- thing_bumper_real_loop: A bumper car driving: the motor and the pole buzzing on the ceiling (loop). Like the thing itself. (loop)
+- thing_bumper_c64_loop: A bumper car driving: the motor and the pole buzzing on the ceiling (loop). Commodore 64 SID chip: buzzing chords and filter sweeps. (loop)
+- thing_ride_real_loop: A small fairground ride turning: gears, a hum and a rattle (loop). Like the thing itself. (loop)
+- thing_ride_nes_loop: A small fairground ride turning: gears, a hum and a rattle (loop). NES chip: octave jumps, a round triangle and noise. (loop)
+- thing_track_real_loop: Little train cars running over track joints (loop). Like the thing itself. (loop)
+- thing_track_lab_loop: Little train cars running over track joints (loop). Waves drawn in code, morphing in our wavetable synth, through the effects chain. (loop)
+- thing_track_gameboy_loop: Little train cars running over track joints (loop). Game Boy chip: bright square bleeps and quick runs. (loop)
+- thing_bin_lid_real: A metal bin and its lid. Like the thing itself. (x2)
+- thing_bin_lid_adlib: A metal bin and its lid. AdLib FM chip and its rhythm voices: hard and metallic.
+- thing_bin_lid_mouth: A metal bin and its lid. A speech chip saying the sound, like a beatboxer.
+- thing_clang_real: A metal post, fence or barrier hit. Like the thing itself. (x3)
+- thing_clang_lab: A metal post, fence or barrier hit. Waves drawn in code, morphing in our wavetable synth, through the effects chain.
+- thing_clang_adlib: A metal post, fence or barrier hit. AdLib FM chip and its rhythm voices: hard and metallic.
+- thing_clang_mouth: A metal post, fence or barrier hit. A speech chip saying the sound, like a beatboxer.
+- thing_cone_real: A traffic cone knocked flying: hollow plastic tumbling. Like the thing itself. (x2)
+- thing_cone_cartoon: A traffic cone knocked flying: hollow plastic tumbling. Analog synth slides and bounces: zips, bonks and boings.
+- thing_cone_mouth: A traffic cone knocked flying: hollow plastic tumbling. A speech chip saying the sound, like a beatboxer.
+- thing_tyre_thud_real: A stack of tyres hit: a deep rubber thud and a wobble. Like the thing itself. (x2)
+- thing_tyre_thud_cartoon: A stack of tyres hit: a deep rubber thud and a wobble. Analog synth slides and bounces: zips, bonks and boings.
+- thing_tyre_thud_mouth: A stack of tyres hit: a deep rubber thud and a wobble. A speech chip saying the sound, like a beatboxer.
+- thing_wood_smash_real: Planks smashed through: the crack, splinters and boards falling. Like the thing itself. (x3)
+- thing_wood_smash_mouth: Planks smashed through: the crack, splinters and boards falling. A speech chip saying the sound, like a beatboxer.
+- thing_wood_smash_snes: Planks smashed through: the crack, splinters and boards falling. SNES chip: soft plucks and strings with an echo.
+- thing_leaves_real: Pushing through leaves or tall grass. Like the thing itself. (x3)
+- thing_leaves_mouth: Pushing through leaves or tall grass. A speech chip saying the sound, like a beatboxer.
+- thing_leaves_gameboy: Pushing through leaves or tall grass. Game Boy chip: bright square bleeps and quick runs.
+- thing_crystal_real: Crystals touched: clear, long and a little out of tune. Like the thing itself.
+- thing_crystal_lab: Crystals touched: clear, long and a little out of tune. Waves drawn in code, morphing in our wavetable synth, through the effects chain.
+- thing_crystal_adlib: Crystals touched: clear, long and a little out of tune. AdLib FM chip and its rhythm voices: hard and metallic.
+- thing_crystal_snes: Crystals touched: clear, long and a little out of tune. SNES chip: soft plucks and strings with an echo.
+- thing_fountain_real_loop: A fountain playing into its pool (loop). Like the thing itself. (loop)
+- thing_fountain_snes_loop: A fountain playing into its pool (loop). SNES chip: soft plucks and strings with an echo. (loop)
+- thing_flag_real_loop: A flag or an awning flapping in the wind (loop). Like the thing itself. (loop)
+- thing_flag_nes_loop: A flag or an awning flapping in the wind (loop). NES chip: octave jumps, a round triangle and noise. (loop)
+- thing_brush_stroke_real: A wet brush drawn across paper. Like the thing itself. (x3)
+- thing_brush_stroke_lab: A wet brush drawn across paper. Waves drawn in code, morphing in our wavetable synth, through the effects chain.
+- thing_brush_stroke_cartoon: A wet brush drawn across paper. Analog synth slides and bounces: zips, bonks and boings.
+- thing_brush_stroke_adlib: A wet brush drawn across paper. AdLib FM chip and its rhythm voices: hard and metallic.
+- thing_brush_stroke_mouth: A wet brush drawn across paper. A speech chip saying the sound, like a beatboxer.
+- thing_brush_flick_real: Paint flicked off a brush: the whip of it and drops landing. Like the thing itself. (x3)
+- thing_brush_flick_lab: Paint flicked off a brush: the whip of it and drops landing. Waves drawn in code, morphing in our wavetable synth, through the effects chain.
+- thing_brush_flick_cartoon: Paint flicked off a brush: the whip of it and drops landing. Analog synth slides and bounces: zips, bonks and boings.
+- thing_brush_flick_mouth: Paint flicked off a brush: the whip of it and drops landing. A speech chip saying the sound, like a beatboxer.
+- thing_brush_slam_real: A huge loaded brush slammed down: a wet slap and paint going everywhere. Like the thing itself. (x2)
+- thing_brush_slam_lab: A huge loaded brush slammed down: a wet slap and paint going everywhere. Waves drawn in code, morphing in our wavetable synth, through the effects chain.
+- thing_brush_slam_cartoon: A huge loaded brush slammed down: a wet slap and paint going everywhere. Analog synth slides and bounces: zips, bonks and boings.
+- thing_brush_slam_adlib: A huge loaded brush slammed down: a wet slap and paint going everywhere. AdLib FM chip and its rhythm voices: hard and metallic.
+- thing_brush_slam_mouth: A huge loaded brush slammed down: a wet slap and paint going everywhere. A speech chip saying the sound, like a beatboxer.
+- thing_siren_real_loop: A patrol or ambulance siren, up and down (loop). Like the thing itself. (loop)
+- thing_siren_lab_loop: A patrol or ambulance siren, up and down (loop). Waves drawn in code, morphing in our wavetable synth, through the effects chain. (loop)
+- thing_siren_nes_loop: A patrol or ambulance siren, up and down (loop). NES chip: octave jumps, a round triangle and noise. (loop)
+- thing_air_horn_real: Air horns on the roof: a chord of brass trumpets. Like the thing itself.
+- thing_air_horn_lab: Air horns on the roof: a chord of brass trumpets. Waves drawn in code, morphing in our wavetable synth, through the effects chain.
+- thing_air_horn_adlib: Air horns on the roof: a chord of brass trumpets. AdLib FM chip and its rhythm voices: hard and metallic.
+- thing_air_horn_mouth: Air horns on the roof: a chord of brass trumpets. A speech chip saying the sound, like a beatboxer.
+- thing_small_motor_real: A small electric motor moving something and stopping: a window, a pop-up lamp, a mirror. Like the thing itself.
+- thing_small_motor_lab: A small electric motor moving something and stopping: a window, a pop-up lamp, a mirror. Waves drawn in code, morphing in our wavetable synth, through the effects chain.
+- thing_small_motor_cartoon: A small electric motor moving something and stopping: a window, a pop-up lamp, a mirror. Analog synth slides and bounces: zips, bonks and boings.
+- thing_small_motor_mouth: A small electric motor moving something and stopping: a window, a pop-up lamp, a mirror. A speech chip saying the sound, like a beatboxer.
+- thing_fabric_top_real: A folding roof or a tarp unfastened and thrown back. Like the thing itself.
+- thing_fabric_top_cartoon: A folding roof or a tarp unfastened and thrown back. Analog synth slides and bounces: zips, bonks and boings.
+- thing_fabric_top_mouth: A folding roof or a tarp unfastened and thrown back. A speech chip saying the sound, like a beatboxer.
+- thing_spray_real_loop: Water thrown up by tyres (loop). Like the thing itself. (loop)
+- thing_spray_snes_loop: Water thrown up by tyres (loop). SNES chip: soft plucks and strings with an echo. (loop)
+
+## Monsters made of junkyard parts: creaks, steps, engine growls, parts coming off, falling apart (`scrap`)
+
+- scrap_creak_hinge: Metal panels creaking and flexing as a scrap monster moves: a dry door hinge turning. (x3)
+- scrap_creak_sheet: Metal panels creaking and flexing as a scrap monster moves: a big thin panel bending: its note bows down and back. (x2)
+- scrap_creak_groan: Metal panels creaking and flexing as a scrap monster moves: a rusted frame taking the weight: a long low groan. (x2)
+- scrap_creak_ticking: Metal panels creaking and flexing as a scrap monster moves: panels clicking past each other, tin popping in and out. (x3)
+- scrap_creak_bowed: Metal panels creaking and flexing as a scrap monster moves: a wavetable of metal overtones sliding, like a bowed saw blade.
+- scrap_step_big_plate: A heavy scrap monster's footstep (an ape of car parts): steel plate slapped down flat. (x3)
+- scrap_step_big_engine_block: A heavy scrap monster's footstep (an ape of car parts): solid cast iron: a dead heavy knock and loose parts shaking on it. (x3)
+- scrap_step_big_tyre: A heavy scrap monster's footstep (an ape of car parts): a foot shod in tyres: rubber thud, gravel, a squeak of tread. (x3)
+- scrap_step_big_girder: A heavy scrap monster's footstep (an ape of car parts): a long steel beam set down: it rings right up the leg. (x2)
+- scrap_step_small_tin: A light scrap monster's footstep (a dog of car parts): tin cans for paws: a light hollow tap. (x4)
+- scrap_step_small_spring: A light scrap monster's footstep (a dog of car parts): spring legs: a tap and a small twang as it lifts. (x3)
+- scrap_step_small_claws: A light scrap monster's footstep (a dog of car parts): bolt-ends for claws: three quick clicks and a scratch. (x3)
+- scrap_step_small_hubcap: A light scrap monster's footstep (a dog of car parts): hubcaps for feet: a dish set down with a quick wobble. (x3)
+- scrap_growl_idle: A machine monster growling low: a big worn engine idling rough, then leaning on it. (x2)
+- scrap_growl_gearbox: A machine monster growling low: dry gears grinding against each other. (x2)
+- scrap_growl_fm: A machine monster growling low: AdLib brass held far too low, so it snarls.
+- scrap_growl_motor: A machine monster growling low: a wavetable motor straining in its casing.
+- scrap_roar_revs: A machine monster roaring: the engine flung wide open, metal shaking with it. (x2)
+- scrap_roar_horns: A machine monster roaring: car horns jammed on, bending down, with the engine under them.
+- scrap_roar_mower: A machine monster roaring: a small two-stroke screaming: the little one's roar. (x2)
+- scrap_roar_steel: A machine monster roaring: sheet steel torn open: a shriek over a deep body.
+- scrap_roar_c64: A machine monster roaring: a Commodore 64 sync roar.
+- scrap_engine_dies_cough: A machine monster's engine coughing and dying: it catches, coughs three times, and shudders still. (x2)
+- scrap_engine_dies_backfire: A machine monster's engine coughing and dying: it races, backfires twice and drops dead.
+- scrap_engine_dies_steam: A machine monster's engine coughing and dying: the pressure goes: a hiss sinking under a slowing knock.
+- scrap_engine_dies_power_down: A machine monster's engine coughing and dying: a wavetable motor running down until it can't turn.
+- scrap_jaw_bonnet: A jaw of metal snapping shut: a bonnet slammed on its catch. (x2)
+- scrap_jaw_trap: A jaw of metal snapping shut: a spring trap: the twang, then teeth meeting. (x2)
+- scrap_jaw_press: A jaw of metal snapping shut: a crusher's jaw: air, a crunch of tin and a dead stop. (x2)
+- scrap_jaw_shears: A jaw of metal snapping shut: two blades scissoring shut: a rising scrape and a snick. (x2)
+- scrap_panel_hit_door: A body panel hit: a car door punched: a dull boom with the window rattling in it. (x3)
+- scrap_panel_hit_bonnet: A body panel hit: a wide thin panel: it booms, buckles and pops back. (x3)
+- scrap_panel_hit_barrel: A body panel hit: an oil drum: hollow and round. (x3)
+- scrap_panel_hit_dent: A body panel hit: a soft crunch: the panel gives and stays bent. (x3)
+- scrap_bolt_ping: A bolt letting go: it shears with a ping that hangs in the air. (x3)
+- scrap_bolt_skitter: A bolt letting go: it drops and skips away across the ground. (x3)
+- scrap_bolt_ricochet: A bolt letting go: it flies off past your ear, whining down. (x2)
+- scrap_bolt_rivets: A bolt letting go: a row of rivets popping one after another. (x2)
+- scrap_door_drop_flat: A car door dropping off: it lands flat: one great slap and the handle rattling. (x2)
+- scrap_door_drop_corner: A car door dropping off: it lands on a corner, stands a moment and falls over. (x2)
+- scrap_door_drop_window: A car door dropping off: it lands and its window goes. (x2)
+- scrap_bumper_drop_chrome: A bumper falling off and clattering: an old steel one: it rings end to end as each end lands. (x2)
+- scrap_bumper_drop_plastic: A bumper falling off and clattering: a plastic one: dull slaps, flapping flat. (x2)
+- scrap_bumper_drop_dragged: A bumper falling off and clattering: one end still on, it scrapes along and lets go.
+- scrap_tyre_drop_bounce: A tyre coming off, bouncing and rolling to a stop: bouncing high, then rolling off and flopping over. (x2)
+- scrap_tyre_drop_wheel: A tyre coming off, bouncing and rolling to a stop: a whole wheel with its steel rim: heavy, ringing, few bounces. (x2)
+- scrap_tyre_drop_wobble: A tyre coming off, bouncing and rolling to a stop: a bare tyre wobbling round on its side until it lies flat.
+- scrap_hubcap_chrome: A hubcap spinning down on the ground: a bright steel one, faster and faster, then still. (x2)
+- scrap_hubcap_tin: A hubcap spinning down on the ground: a thin cheap one: tinny and quick. (x2)
+- scrap_hubcap_heavy: A hubcap spinning down on the ground: a lorry's: slow, deep, a long time settling.
+- scrap_hubcap_rolling: A hubcap spinning down on the ground: it rolls away on its edge first, hits a stone and falls.
+- scrap_lamp_break_headlamp: A glass lamp breaking: thick glass: a crack, a pop and heavy pieces. (x2)
+- scrap_lamp_break_bulb: A glass lamp breaking: a bulb: a tiny vacuum pop and thin dust of glass. (x2)
+- scrap_lamp_break_spark: A glass lamp breaking: it breaks still lit: glass, then the wires spitting. (x2)
+- scrap_spring_coil: A spring letting go: a suspension coil: a deep wobbling boing. (x2)
+- scrap_spring_seat: A spring letting go: a seat spring: small, bright, jittering. (x2)
+- scrap_spring_reverb: A spring letting go: a long thin spring shaken: the zap runs up and down it.
+- scrap_spring_cartoon: A spring letting go: a chip's boing, silly on purpose.
+- scrap_chain_shaken: A chain rattling: shaken hard: a quick bright jangle. (x3)
+- scrap_chain_dropped: A chain rattling: running out over an edge and piling up. (x2)
+- scrap_chain_heavy: A chain rattling: a tow chain swinging: big slow links and its hook knocking. (x2)
+- scrap_dog_bark_cough: The junkyard dog barking: its engine coughing once, hard. (x3)
+- scrap_dog_bark_horn: The junkyard dog barking: a small car horn cut short: "bap!". (x3)
+- scrap_dog_bark_backfire: The junkyard dog barking: a bang out of its exhaust tail, ringing down the pipe. (x2)
+- scrap_dog_bark_yap: The junkyard dog barking: two quick high yaps off a mower's engine. (x2)
+- scrap_dog_bark_c64: The junkyard dog barking: a Commodore 64 woof.
+- scrap_dog_growl_idle: The junkyard dog growling low: a small engine idling so rough it nearly stalls. (x2)
+- scrap_dog_growl_exhaust: The junkyard dog growling low: a loose exhaust pipe buzzing against its bracket. (x2)
+- scrap_dog_howl_revs: The junkyard dog howling: its engine wound up and held, then let fall. (x2)
+- scrap_dog_howl_siren: The junkyard dog howling: an old hand-cranked siren winding up and running down. (x2)
+- scrap_dog_howl_pipe: The junkyard dog howling: wind drawn through its exhaust tail: hollow and lonely.
+- scrap_dog_howl_saw: The junkyard dog howling: a wavetable of metal overtones bending up and away.
+- scrap_dog_run_spring: The junkyard dog's paw at a run on concrete: spring legs landing hard and throwing it on. (x4)
+- scrap_dog_run_claws: The junkyard dog's paw at a run on concrete: bolt-ends digging in and flicking grit. (x4)
+- scrap_dog_run_tyre: The junkyard dog's paw at a run on concrete: pads cut from tyre: a quick thud and a scuff. (x4)
+- scrap_snake_hiss_valve: The scrap snake hissing: air let out of a tyre by its valve: a thin hard jet. (x2)
+- scrap_snake_hiss_puncture: The scrap snake hissing: a slit in the rubber: it flaps as the air rushes out. (x2)
+- scrap_snake_hiss_brakes: The scrap snake hissing: a lorry's air brakes: a burst, then a long spit. (x2)
+- scrap_snake_hiss_nes: The scrap snake hissing: an NES noise hiss.
+- scrap_snake_rattle_can: The scrap snake shaking its rattle: nuts shaken in a tin can. (x2)
+- scrap_snake_rattle_spray: The scrap snake shaking its rattle: the ball in a spray can: one hard bead, side to side. (x2)
+- scrap_snake_rattle_bolts: The scrap snake shaking its rattle: big bolts in an oil can: slower, deeper. (x2)
+- scrap_snake_rattle_keys: The scrap snake shaking its rattle: loose washers on a rod, fast as a real rattlesnake. (x2)
+- scrap_snake_strike_whip: The scrap snake striking: the body whips out and tin jaws clap shut. (x2)
+- scrap_snake_strike_chain: The scrap snake striking: its chain pulled dead tight, then the bite. (x2)
+- scrap_snake_strike_air: The scrap snake striking: a shot of air throws it, rubber slaps home. (x2)
+- scrap_snake_strike_spring: The scrap snake striking: a coil lets go and fangs of bolt meet. (x2)
+- scrap_snake_slither_rubber_loop: The scrap snake sliding along (loop): tyre after tyre dragged over concrete. (loop)
+- scrap_snake_slither_chain_loop: The scrap snake sliding along (loop): the chain through its middle, link by link over the ground. (loop)
+- scrap_snake_slither_plates_loop: The scrap snake sliding along (loop): belly plates of number-plate tin ticking down one after another. (loop)
+- scrap_collapse_small_dog: A small scrap monster falling to pieces: light tin parts: a clatter, a spring and a hubcap spinning down. (x2)
+- scrap_collapse_middle_machine: A middle-sized scrap monster falling to pieces: the engine coughs out, a door and a bumper go, a wheel rolls away. (x2)
+- scrap_collapse_big_giant: A huge scrap monster falling to pieces: a groan through the whole frame, then tons of it coming down in waves. (x2)

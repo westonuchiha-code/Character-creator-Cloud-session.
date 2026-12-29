@@ -35,7 +35,7 @@ List<_Tint> _puddleTints(RoomDesign d, RoomPart root, List<RoomLight> lights) {
             colour: l.tag.colour,
             range: l.tag.range,
             strength: night * 1.1 * l.tag.power,
-            owner: 'obj_${l.objectId}',
+            owner: l.node,
             signal: null,
           ),
   ];

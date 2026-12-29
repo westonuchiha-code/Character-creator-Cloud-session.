@@ -482,3 +482,193 @@ RoomObjectType liningSpanType(
     tags: _frPhoto,
   );
 }
+
+// ------------------------------------------------------ mountain roads
+
+/// How far back a mountain road's rock ends at its top (or its foot), at
+/// point [i] of its face (metres).
+double hillTopRough(int i, bool up) => 0.45 * _flHash(i * 3 + (up ? 0 : 1), 99);
+
+/// A span of a mountain road's face (road_hill.dart) along [p], in its own
+/// space from its first point: cut rock in bands of strata, or a wall of
+/// concrete with ribs and a coping, [tan] steep; [up]: over the road, its
+/// top reaching back into the ground; else under its edge, [edge] metres
+/// out. (hill_build.dart lays the ground that meets it.) Its slots and colourways are
+/// the catalogue's cut rock face's.
+RoomObjectType hillFaceType(
+  List<HillPoint> p, {
+  required bool rock,
+  required bool up,
+  required double tan,
+  required double edge,
+  required int first,
+  bool capStart = true,
+  bool capEnd = true,
+}) {
+  final o = p.first;
+  final line = <LiningPoint>[
+    for (final (j, q) in p.indexed)
+      (
+        x: q.x - o.x,
+        z: q.z - o.z,
+        bx: q.bx,
+        bz: q.bz,
+        y0: q.y,
+        y1: q.y,
+        arc: q.s,
+        i: first + j,
+      ),
+  ];
+  final most = p.fold(0.0, (a, q) => math.max(a, q.height));
+  return RoomObjectType(
+    'ntfRockFace',
+    rock ? 'Cut rock face' : 'Retaining wall',
+    'Forest',
+    1,
+    1,
+    most,
+    (k) {
+      const band = 2.3;
+      final rows = rock ? math.max(2, (most / band - 0.2).ceil()) : 1;
+      // (Its rows from the road's height, up or down: [r] 0 the road's end
+      // of it, [rows] the other; past where a column ends, its end.)
+      Vector3 at(int j, int r) {
+        final q = p[j], l = line[j];
+        final full = q.height;
+        var y = r >= rows ? full : math.min(full, r * band);
+        final n = l.i * 3 + (up ? 0 : 1);
+        if (rock && r > 0 && r < rows && y < full) {
+          y = math.min(full, y + 0.7 * (_flHash(n, r) - 0.5));
+        }
+        final whole = y >= full;
+        var d = y / tan;
+        if (rock && r > 0) {
+          final rough = whole
+              ? hillTopRough(l.i, up)
+              : 0.45 * _flHash(n, r + 40);
+          d += up ? rough : -rough;
+        }
+        if (up) {
+          if (r == 0) y = -0.6;
+        } else {
+          y = r == 0 ? 0.03 : -y - (whole ? 0.5 : 0);
+        }
+        return Vector3(l.x + l.bx * d, l.y0 + y, l.z + l.bz * d);
+      }
+
+      Vector3 out(int j) => up
+          ? Vector3(-line[j].bx, 0.3, -line[j].bz)
+          : Vector3(line[j].bx, 0.3, line[j].bz);
+      for (var r = 0; r < rows; r++) {
+        _frNature(
+          k,
+          _flBand(line, at, r, r + 1, out),
+          Matrix4.identity(),
+          rock ? _flRockTones[(r + 1) % 6] : _hillConcrete,
+          rock ? 'nt_rock' : 'np_concrete',
+        );
+      }
+      Vector3 far(int j, double d, double y) => Vector3(
+        line[j].x + line[j].bx * d,
+        line[j].y0 + y,
+        line[j].z + line[j].bz * d,
+      );
+      final sides = AgGeo();
+      for (final (on, j, dir) in [
+        (capStart, 0, -1.0),
+        (capEnd, p.length - 1, 1.0),
+      ]) {
+        if (!on) continue;
+        // (Its outline: up its front, back along its top, down behind.)
+        Vector3 edgeAt(int q, int r) => r <= rows
+            ? at(q, r)
+            : up
+            ? (r == rows + 1
+                  ? far(q, p[q].back, p[q].backY - p[q].y)
+                  : far(q, p[q].back, -0.6))
+            : far(q, -edge, r == rows + 1 ? -p[q].height - 0.5 : 0.03);
+        sides.tris.addAll(_flCap(line, edgeAt, rows + 3, j, dir).tris);
+      }
+      if (sides.tris.isNotEmpty) {
+        _frNature(
+          k,
+          sides,
+          Matrix4.identity(),
+          rock ? _fmRockDark : _hillConcreteDark,
+          rock ? 'nt_rock' : 'np_concrete',
+        );
+      }
+      if (rock) return;
+      // A wall's coping, and a rib every third point.
+      final trim = AgGeo();
+      final sg = up ? -1.0 : 1.0;
+      void face(Vector3 a, Vector3 b, Vector3 c, Vector3 e, Vector3 n) {
+        double u(Vector3 v) => (v.x + v.z) * 0.5;
+        trim.quad(
+          a,
+          b,
+          c,
+          e,
+          (u(a), a.y * 0.5),
+          (u(b), b.y * 0.5),
+          (u(c), c.y * 0.5),
+          (u(e), e.y * 0.5),
+          n,
+        );
+      }
+
+      for (var j = 0; j + 1 < p.length; j++) {
+        final n = out(j);
+        double h(int q) => up ? p[q].height : 0.0;
+        double d(int q) => up ? p[q].height / tan : 0.0;
+        Vector3 c(int q, double proud, double y) =>
+            far(q, d(q) + sg * proud, h(q) + y);
+        face(
+          c(j, 0.15, -0.3),
+          c(j + 1, 0.15, -0.3),
+          c(j + 1, 0.15, 0.12),
+          c(j, 0.15, 0.12),
+          n,
+        );
+        face(
+          c(j, 0.15, 0.12),
+          c(j + 1, 0.15, 0.12),
+          c(j + 1, -0.35, 0.12),
+          c(j, -0.35, 0.12),
+          Vector3(0, 1, 0),
+        );
+      }
+      for (var j = 0; j < p.length; j++) {
+        if (line[j].i % 3 != 0 || j == p.length - 1 && !capEnd) continue;
+        final a = line[j == 0 ? 0 : j - 1], b = line[j == 0 ? 1 : j];
+        final along = Vector3(b.x - a.x, 0, b.z - a.z)..normalize();
+        final foot = up ? -0.5 : -p[j].height - 0.5;
+        final top = up ? p[j].height - 0.3 : -0.3;
+        Vector3 c(double w, double proud, double y) =>
+            far(j, y.abs() / tan * (up && y < 0 ? 0 : 1) + sg * proud, y) +
+            along * w;
+        final n = out(j);
+        face(
+          c(-0.25, 0.12, foot),
+          c(0.25, 0.12, foot),
+          c(0.25, 0.12, top),
+          c(-0.25, 0.12, top),
+          n,
+        );
+        for (final w in const [-0.25, 0.25]) {
+          face(
+            c(w, 0, foot),
+            c(w, 0.12, foot),
+            c(w, 0.12, top),
+            c(w, 0, top),
+            along * w,
+          );
+        }
+      }
+      _frNature(k, trim, Matrix4.identity(), _hillConcreteLight, 'np_concrete');
+    },
+  );
+}
+
+const _hillConcrete = 0xFFC8C2B4, _hillConcreteLight = 0xFFDCD6C8;
+const _hillConcreteDark = 0xFFA49E94;
