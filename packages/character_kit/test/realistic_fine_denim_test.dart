@@ -4,6 +4,7 @@
 // exported picture, it keeps the pair's light and shade and its colour
 // whatever colour is chosen, and no other pair's picture changes.
 import 'dart:convert';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:character_kit/facet.dart';
@@ -14,6 +15,63 @@ import 'package:image/image.dart' as img;
 import 'shown_bodies.dart';
 
 const _fine = 'low_jeans_flared';
+
+/// Every pair with a finer denim.
+final _pairs = [
+  for (final p in FacetParts.lowIn(PartSlot.bottom))
+    if (p.hasFiner) p.id,
+];
+
+/// The jeans' texels of two pictures of one pair, [was] plain and [now]
+/// finer: those that changed, in blocks of eight a side (a block all
+/// jeans: broad light and shade, none of the detail). How many, how far
+/// their light is off on average and at worst, and both mean colours.
+(int, double, double, List<double>, List<double>) _blocks(
+  img.Image was,
+  img.Image now,
+) {
+  const n = 8;
+  var blocks = 0, sum = 0.0, worst = 0.0;
+  final mean = [0.0, 0.0, 0.0], old = [0.0, 0.0, 0.0];
+  for (var by = 0; by + n <= now.height; by += n) {
+    for (var bx = 0; bx + n <= now.width; bx += n) {
+      var changed = 0;
+      final a = [0.0, 0.0, 0.0], b = [0.0, 0.0, 0.0];
+      for (var y = by; y < by + n; y++) {
+        for (var x = bx; x < bx + n; x++) {
+          final p = now.getPixel(x, y), q = was.getPixel(x, y);
+          if (p.r != q.r || p.g != q.g || p.b != q.b) changed++;
+          a[0] += p.r / 255;
+          a[1] += p.g / 255;
+          a[2] += p.b / 255;
+          b[0] += q.r / 255;
+          b[1] += q.g / 255;
+          b[2] += q.b / 255;
+        }
+      }
+      // (Over half of it: on a dark cloth the yarns are faint, and many a
+      // texel rounds to what it was.)
+      if (changed < n * n * 0.55) continue;
+      blocks++;
+      double light(List<double> c) =>
+          (0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]) / (n * n);
+      final d = (light(a) - light(b)).abs();
+      sum += d;
+      if (d > worst) worst = d;
+      for (var ch = 0; ch < 3; ch++) {
+        mean[ch] += a[ch] / (n * n);
+        old[ch] += b[ch] / (n * n);
+      }
+    }
+  }
+  return (
+    blocks,
+    sum / math.max(1, blocks),
+    worst,
+    [for (final c in mean) c / math.max(1, blocks)],
+    [for (final c in old) c / math.max(1, blocks)],
+  );
+}
 
 class _Glb {
   _Glb(Uint8List glb) {
@@ -90,14 +148,12 @@ _Glb _export(
 );
 
 void main() {
-  test('only the low flared jeans have a finer denim', () {
-    expect(
-      [
-        for (final p in FacetParts.lowIn(PartSlot.bottom))
-          if (p.hasFiner) p.id,
-      ],
-      [_fine],
-    );
+  test('every pair of jeans has a finer denim, and nothing else', () {
+    expect(_pairs, hasLength(29));
+    expect(_pairs, contains(_fine));
+    for (final p in FacetParts.lowIn(PartSlot.bottom)) {
+      expect(p.hasFiner, p.id.startsWith('low_jeans_'), reason: p.id);
+    }
   });
 
   test('it is the design\'s choice, saved with it; plain without', () {
@@ -147,11 +203,11 @@ void main() {
 
   test('no other pair is painted differently', () {
     for (final (sex, id) in [
-      (RealisticSex.female, 'low_jeans_relaxed'),
-      (RealisticSex.female, 'low_jeans_bootcut'),
+      (RealisticSex.female, 'low_flares_studded'),
+      (RealisticSex.female, 'low_shorts_cutoff'),
       (RealisticSex.female, 'low_track_striped'),
       (RealisticSex.female, 'low_trousers_leather'),
-      (RealisticSex.male, 'low_jeans_baggy_cuffed'),
+      (RealisticSex.male, 'low_cargos_twill'),
       (RealisticSex.male, 'low_trousers_pleated'),
     ]) {
       final was = _export(id, fine: false, sex: sex);
@@ -172,60 +228,59 @@ void main() {
         _export(_fine, fine: false, colour: colour).picture,
       )!;
       final now = img.decodePng(_export(_fine, colour: colour).picture)!;
-      // The jeans' texels: those that changed, in blocks of eight a side
-      // (a block all jeans: broad light and shade, none of the detail).
-      const n = 8;
-      var blocks = 0, sum = 0.0, worst = 0.0;
-      final mean = [0.0, 0.0, 0.0], old = [0.0, 0.0, 0.0];
-      for (var by = 0; by + n <= now.height; by += n) {
-        for (var bx = 0; bx + n <= now.width; bx += n) {
-          var changed = 0;
-          final a = [0.0, 0.0, 0.0], b = [0.0, 0.0, 0.0];
-          for (var y = by; y < by + n; y++) {
-            for (var x = bx; x < bx + n; x++) {
-              final p = now.getPixel(x, y), q = was.getPixel(x, y);
-              if (p.r != q.r || p.g != q.g || p.b != q.b) changed++;
-              a[0] += p.r / 255;
-              a[1] += p.g / 255;
-              a[2] += p.b / 255;
-              b[0] += q.r / 255;
-              b[1] += q.g / 255;
-              b[2] += q.b / 255;
-            }
-          }
-          if (changed < n * n * 0.9) continue;
-          blocks++;
-          double light(List<double> c) =>
-              (0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]) / (n * n);
-          final d = (light(a) - light(b)).abs();
-          sum += d;
-          if (d > worst) worst = d;
-          for (var ch = 0; ch < 3; ch++) {
-            mean[ch] += a[ch] / (n * n);
-            old[ch] += b[ch] / (n * n);
-          }
-        }
-      }
+      final (blocks, off, worst, mean, old) = _blocks(was, now);
       // ignore: avoid_print
       print(
-        '$name: $blocks blocks, light off by ${(sum / blocks).toStringAsFixed(3)} '
+        '$name: $blocks blocks, light off by ${off.toStringAsFixed(3)} '
         '(worst ${worst.toStringAsFixed(3)}), colour '
-        '${[for (final c in mean) (c / blocks).toStringAsFixed(3)]} was '
-        '${[for (final c in old) (c / blocks).toStringAsFixed(3)]}',
+        '${[for (final c in mean) c.toStringAsFixed(3)]} was '
+        '${[for (final c in old) c.toStringAsFixed(3)]}',
       );
       expect(blocks, greaterThan(500), reason: '$name: the jeans are found');
-      expect(sum / blocks, lessThan(0.03), reason: '$name: the light');
+      expect(off, lessThan(0.03), reason: '$name: the light');
       expect(worst, lessThan(0.15), reason: '$name: the light, anywhere');
       for (var ch = 0; ch < 3; ch++) {
-        expect(
-          mean[ch] / blocks,
-          closeTo(old[ch] / blocks, 0.03),
-          reason: '$name: the colour',
-        );
+        expect(mean[ch], closeTo(old[ch], 0.03), reason: '$name: the colour');
       }
       if (name == 'red') {
         expect(mean[0], greaterThan(mean[2] * 1.5), reason: 'red stays red');
       }
     }
   }, timeout: const Timeout(Duration(minutes: 5)));
+
+  // Every pair, on her and on him by turns: its plain picture is what a
+  // design without the choice has; its finer one is paint only, in the
+  // exported picture, no bigger, the pair's light and shade and colour
+  // kept.
+  for (final half in [0, 1]) {
+    test('every pair: paint only, exported, its light kept ($half)', () {
+      for (final (i, id) in _pairs.indexed) {
+        if (i % 2 != half) continue;
+        final sex = RealisticSex.values[(i ~/ 2) % 2];
+        final was = _export(id, fine: false, sex: sex);
+        final now = _export(id, sex: sex);
+        final none = _Glb(
+          exportRealisticBody(_design(id, null, sex: sex), faces: false).glb,
+        );
+        expect(none.picture, was.picture, reason: '$id: plain by default');
+        expect(now.mesh, was.mesh, reason: '$id: the mesh');
+        expect(now.picture, isNot(was.picture), reason: '$id: its picture');
+        final a = img.decodePng(was.picture)!, b = img.decodePng(now.picture)!;
+        expect(b.width, a.width, reason: '$id: no bigger a picture');
+        expect(b.height, a.height, reason: '$id: no bigger a picture');
+        final (blocks, off, worst, mean, old) = _blocks(a, b);
+        // ignore: avoid_print
+        print(
+          '$id (${sex.name}): $blocks blocks, light off by '
+          '${off.toStringAsFixed(3)} (worst ${worst.toStringAsFixed(3)})',
+        );
+        expect(blocks, greaterThan(300), reason: '$id: the jeans are found');
+        expect(off, lessThan(0.03), reason: '$id: the light');
+        expect(worst, lessThan(0.15), reason: '$id: the light, anywhere');
+        for (var ch = 0; ch < 3; ch++) {
+          expect(mean[ch], closeTo(old[ch], 0.03), reason: '$id: the colour');
+        }
+      }
+    }, timeout: const Timeout(Duration(minutes: 15)));
+  }
 }

@@ -817,8 +817,8 @@ class _Ps2Painter {
     l -= 0.13 * back * rBell(p.y - kn, 0.045);
     l -= 0.1 * rBell(psi - 270, 50) * rSmooth(kn + 0.1, kn + 0.3, p.y);
     fade += 0.25 * (_fbm(psi * 0.05, p.y * 9) - 0.5);
-    // Brushed streaks down it.
-    fade += 0.12 * (_noise(psi * 0.45, p.y * 2.5) - 0.5);
+    // Brushed streaks down it (fewer on the finer denim: it has its yarns).
+    fade += (fine ? 0.05 : 0.12) * (_noise(psi * 0.45, p.y * 2.5) - 0.5);
     // The side seam.
     l += crease((psi - 90).abs() * 0.0018, 0.003, 0.22);
     // Creases at the knee: in front and, deeper, behind.

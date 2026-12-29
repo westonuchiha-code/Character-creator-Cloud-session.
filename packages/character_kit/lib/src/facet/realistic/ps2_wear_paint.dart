@@ -82,8 +82,9 @@ class LowBottomPaint extends LowPaint {
   /// `fine: true` (here, or in `low_trousers.dart`): "Finer denim" is then
   /// in its cloth row, and a design that chooses it (`LowCloths.finer`) has
   /// `fineDenim` true while it is painted. The painter asks that wherever
-  /// the two differ, as `leg` and `jeansHips` do (`legBaggy`, and
-  /// `trouserLeg` and `trouserHips` for the [LowTrousers] pairs, do not yet).
+  /// the two differ: `leg`, `legBaggy` and `jeansHips`, and for the
+  /// [LowTrousers] pairs of denim `trouserLeg` and `trouserHips` (`fineOf`;
+  /// a pair of another cloth has none).
   final bool fine;
 
   static final relaxed = LowBottomPaint._(
@@ -91,6 +92,7 @@ class LowBottomPaint extends LowPaint {
     (0.43, 0.54, 0.69),
     (0.79, 0.85, 0.91),
     (0.21, 0.28, 0.41),
+    fine: true,
   );
   static final flared = LowBottomPaint._(
     (o, p) => o.leg(p, stacks: false),
@@ -104,6 +106,7 @@ class LowBottomPaint extends LowPaint {
     (0.235, 0.345, 0.48),
     (0.52, 0.63, 0.74),
     (0.11, 0.16, 0.25),
+    fine: true,
   );
 }
 
@@ -317,6 +320,7 @@ extension _WearPaint on _Ps2Painter {
 
   _Rgb legBaggy(_At p) {
     final psi = p.col % 360, kn = f.kneeY;
+    final fine = fineDenim;
     final a = psi > 180 ? psi - 360 : psi;
     final rows = p.sheet.rows;
     if (p.row > rows - 2) return _mul(denimDark, 0.45);
@@ -340,9 +344,15 @@ extension _WearPaint on _Ps2Painter {
         0.3 * front * rBell(p.y - kn, 0.06);
     fade -= 0.35 * rBell(psi - 90, 18) + 0.4 * rBell(psi - 270, 32);
     fade += 0.26 * (_fbm(psi * 0.05, p.y * 9) - 0.5);
-    fade += 0.12 * (_noise(psi * 0.45, p.y * 2.5) - 0.5);
+    fade += (fine ? 0.05 : 0.12) * (_noise(psi * 0.45, p.y * 2.5) - 0.5);
     l -= 0.12 * rBell(psi - 270, 55) * rSmooth(kn + 0.05, kn + 0.3, p.y);
     l += _Ps2Painter.crease((psi - 90).abs() * 0.0021, 0.003, 0.22);
+    if (fine) {
+      // The cloth rubbed pale beside the seams, the knee's cap.
+      final (dl, df) = fineLegSeams(p, g: 0.0021, knee: 0.25);
+      l += dl;
+      fade += df;
+    }
     // So much cloth hangs in long soft folds, slanting a little, that
     // come and go down the leg.
     final hang = _fbm(psi * 0.035 + p.y * 2.2, p.y * 1.7 + 4) - 0.5;
@@ -373,6 +383,7 @@ extension _WearPaint on _Ps2Painter {
     fade += (crotchFade(p) - fade) * join;
     l += (_Ps2Painter.lit(p) - l) * join;
     final seat = seatLight(p);
+    if (fine) return fineDenimAt(p, fade + 0.6 * math.max(0.0, seat), l + seat);
     return denimAt(
       (fade + 0.6 * math.max(0.0, seat)).clamp(-1.0, 1.0),
       l + seat,
