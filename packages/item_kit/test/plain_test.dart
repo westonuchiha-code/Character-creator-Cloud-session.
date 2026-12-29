@@ -372,6 +372,75 @@ void main() {
     }
   });
 
+  test('pickups tell a game what they give, where they sit and what is lit, '
+      'in the exported file', () {
+    final made = plainKindsOf('pickup');
+    expect({for (final k in made) k.use}, {'heal', 'armor', 'ammo', 'power'});
+    expect(
+      {for (final f in pickupFacts.values) f.kind},
+      {'health', 'armor', 'ammo', 'power'},
+    );
+    expect(pickupFacts.keys, containsAll([for (final k in made) k.id]));
+    for (final MapEntry(key: id, value: f) in pickupFacts.entries) {
+      final k = plainKind(id)!;
+      for (final w in k.ways) {
+        final why = '$id ${w.id}';
+        final glb = exportItemGlb(buildItemModel(_of(k, w)));
+        final json = glbJson(glb)!;
+        final p = (json['extras'] as Map)['pickup'] as Map;
+        expect(p['kind'], f.kind, reason: why);
+        expect(p['size'], f.size, reason: why);
+        expect(p['gives'], f.gives, reason: why);
+        expect(f.gives != null, f.kind == 'power', reason: why);
+        // (Its box as it says: it turns about its own middle.)
+        final box = glbMeshBox(glb), lo = box.min, hi = box.max;
+        for (var a = 0; a < 3; a++) {
+          expect(
+            (p['middle'] as List)[a],
+            closeTo((lo[a] + hi[a]) / 2, 2e-3),
+            reason: why,
+          );
+        }
+        expect(p['height'], closeTo(hi[1] - lo[1], 2e-3), reason: why);
+        expect(
+          (p['footprint'] as List)[0],
+          closeTo(hi[0] - lo[0], 2e-3),
+          reason: why,
+        );
+        // (Big enough to see on a floor, never made smaller.)
+        final big = [for (var a = 0; a < 3; a++) hi[a] - lo[a]]
+            .reduce(math.max);
+        expect(p['scaleToSee'], greaterThanOrEqualTo(1), reason: why);
+        expect(big * (p['scaleToSee'] as num), greaterThan(0.37), reason: why);
+        expect(p['faceUpDegrees'], f.lying ? 90 : 0, reason: why);
+        expect((p['effects'] as Map)['taken'], f.effects, reason: why);
+        // (What is lit is a piece of its own, and its colour is told.)
+        final nodes = {
+          for (final n in json['nodes'] as List) (n as Map)['name'],
+        };
+        expect(nodes, containsAll(p['glowNodes'] as List), reason: why);
+        if (k.family == 'pickup') {
+          expect(p['glowNodes'], ['glow'], reason: why);
+          expect(
+            (json['extras'] as Map)['glowColour'],
+            matches(RegExp(r'^#[0-9A-F]{6}$')),
+            reason: why,
+          );
+        }
+      }
+    }
+    final bag = plainKind('ammoBag')!;
+    final e =
+        glbJson(
+              exportItemGlb(buildItemModel(_of(bag, bag.ways.first))),
+            )!['extras']
+            as Map;
+    expect(e['ammo'], 'any');
+    expect((e['fits'] as List).toSet(), {
+      for (final f in ammoFacts.values) ...f.fits,
+    });
+  });
+
   test('a heap lies on the ground and on itself, never in itself', () {
     for (final (n, len, r) in [(22, 0.0285, 0.0079), (9, 0.0084, 0.0042)]) {
       final all = heap(n, len, r, 0.04, seed: 3);

@@ -129,6 +129,13 @@ const itemFamilies = <ItemFamily>[
     main: 'bombKind',
     noun: 'Grenade or mine',
   ),
+  ItemFamily(
+    'pickup',
+    'Pickups',
+    ready: true,
+    main: 'pickupKind',
+    noun: 'Pickup',
+  ),
   ItemFamily('accessory', 'Accessories'),
   ItemFamily('food', 'Food'),
   ItemFamily('bag', 'Bags'),

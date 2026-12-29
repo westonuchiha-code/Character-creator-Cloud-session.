@@ -176,4 +176,15 @@ const plainIcons = <String, IconView>{
   'stepMine': IconView(yaw: 0.4, pitch: -0.85),
   'wireMine': IconView(yaw: 0.5, pitch: -0.25),
   'beamMine': IconView(yaw: 0.4, pitch: -0.8),
+  // Pickups.
+  'healthCanister': IconView(yaw: 0.3, pitch: -0.15),
+  'healthCase': IconView(yaw: 0.45, pitch: -0.2),
+  'armorHelmet': IconView(yaw: 0.6, pitch: -0.15),
+  'armorPlate': IconView(yaw: 0.45, pitch: -0.15),
+  'armorVest': IconView(yaw: 0.5, pitch: -0.2),
+  'ammoBag': IconView(yaw: 0.4, pitch: -0.25),
+  'powerRing': IconView(yaw: 0.4, pitch: -0.25),
+  'powerSneaker': IconView(yaw: 0.35, pitch: -0.2),
+  'powerShades': IconView(yaw: 0.5, pitch: -0.25),
+  'powerMedal': IconView(yaw: 0.2, pitch: -0.95),
 };

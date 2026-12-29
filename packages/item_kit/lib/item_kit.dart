@@ -36,4 +36,5 @@ export 'src/paint.dart'
         paintCover;
 export 'src/plain_ammo.dart' show AmmoFacts, ammoFacts;
 export 'src/plain_bombs.dart' show BombFacts, bombFacts;
+export 'src/plain_pickups.dart' show PickupFacts, pickupFacts;
 export 'src/registry.dart';

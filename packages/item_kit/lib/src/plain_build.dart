@@ -26,6 +26,7 @@ import 'plain_materials.dart';
 import 'plain_keyitems.dart';
 import 'plain_junk.dart';
 import 'plain_papers.dart';
+import 'plain_pickups.dart';
 import 'plain_scrap.dart';
 import 'plain_street.dart';
 import 'plain_supplies.dart';
@@ -107,6 +108,7 @@ final Map<String, PlainBuilder> _builders = {
   ...trinketBuilders,
   ...ammoBuilders,
   ...bombBuilders,
+  ...pickupBuilders,
 };
 
 /// [d] (a plain item) as a model.
@@ -167,6 +169,14 @@ ItemModel buildPlain(GameItemDesign d, FacetLook look) {
       ...?ammoFacts[kind.id]?.toJson(),
       ...?bombFacts[kind.id]?.toJson(),
       ...b.game,
+      'pickup': ?pickupFacts[kind.id]?.toJson(
+        lo: lo,
+        hi: hi,
+        lit: [
+          for (final p in pieces)
+            if (p.name == 'glow') p.name,
+        ],
+      ),
     },
   );
   return assemble(
