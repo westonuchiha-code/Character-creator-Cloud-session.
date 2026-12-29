@@ -567,6 +567,8 @@ Pages: **Top, Jacket, Bottoms, Shoes, Socks.**
   (wide floppy brim), a **brain visor** (the wobbling brain on a sun
   visor), a **tall bowler** (striped band with studs) and a **slouchy
   leather hat**. Each fits every body and goes over any hair.
+  Every hat is closed inside, down to the hair, so no background shows
+  under it from behind or below, in the exported file too.
 - Each piece has colour rows. "Made of" can switch a part to a clear
   material.
 

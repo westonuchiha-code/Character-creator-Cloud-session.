@@ -93,7 +93,13 @@ void _buildSallet(FacetBuilder b, FacetSpec s) {
     [0.03, 0.2, 0.4, hatVBand],
     capStart: true,
   );
-  HatBuilder(b, s).brim(edge, tail);
+  final h = HatBuilder(b, s)..brim(edge, tail);
+  // (Of glass there is no inside to close: the hair shows through it.)
+  if (clearTint(s.clear[PartSlot.head.name]) == null) {
+    // (Steeper than the hair's line: down to it at the nape, clear of the
+    // brows in front; in the shadow of the under side.)
+    h.lining(edge, const HatLine(0.47, tilt: 0.66), v: hatVUnder);
+  }
 }
 
 /// The sallet's picture (`Tex.extra`): the skull wraps the top rows (the
