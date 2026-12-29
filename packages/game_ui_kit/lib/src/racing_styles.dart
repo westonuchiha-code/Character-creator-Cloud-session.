@@ -20,6 +20,8 @@ import 'hud_style_sport.dart';
 import 'hud_style_tv.dart';
 import 'piece.dart';
 import 'racing_hud.dart';
+import 'touch_controls.dart';
+import 'touch_layout.dart';
 
 /// The kinds of piece every style has, with what each tells the player.
 const hudKinds = <String, String>{
@@ -35,7 +37,7 @@ const hudKinds = <String, String>{
   'ordinal': 'ST, ND, RD, TH',
   'leaderboard_row': 'A row of the running order: place, name, gap',
   'lap': 'Lap counter',
-  'time': 'Race, best, lap, gap and sector times',
+  'time': 'Race, best, lap, last lap, gap and sector times',
   'lap_row': 'A row of a list of lap times',
   'sector': 'Sector marks',
   'stat': 'Progress %, distance, time left, drift score, drift distance',
@@ -59,6 +61,24 @@ const hudKinds = <String, String>{
   'popup_money': 'Money earned',
   'popup_rep': 'Reputation or heat gained',
   'objective': 'A line of the objectives',
+  // On a phone (touch_controls.dart).
+  'touch_steer': 'Touch: steering pad',
+  'touch_steer_knob': 'Touch: the knob on the steering pad',
+  'touch_gas': 'Touch: gas',
+  'touch_brake': 'Touch: brake and reverse',
+  'touch_drift': 'Touch: drift',
+  'touch_boost': 'Touch: boost',
+  'touch_reset': 'Touch: back on the road',
+  'touch_change_car': 'Touch: change car',
+  'touch_pause': 'Touch: pause',
+  'touch_stick': 'Touch: thumb stick, its base',
+  'touch_stick_knob': 'Touch: thumb stick, its knob',
+  'touch_button_big': 'Touch: a blank button, big',
+  'touch_button_small': 'Touch: a blank button, small',
+  'touch_jump': 'Touch: jump',
+  'touch_attack': 'Touch: attack',
+  'touch_use': 'Touch: use',
+  'touch_talk': 'Touch: talk',
 };
 
 /// One look of the racing HUD.
@@ -231,6 +251,16 @@ Map<String, Object?> racingHudIndex() => {
     'perPiece':
         'A game may change "offset", "scale", "opacity" (0 to 1) and '
         '"show" of every line of a layout, and leave any piece out.',
+    'touch':
+        'Lines with "touch" are for a phone and hidden: on a touch screen '
+        'show those of the "set" the game needs ("racing" or "action") and '
+        'of "any", but the "spare" ones only when the game has a use for '
+        'them, and put every line that has "withTouch" there instead, so no '
+        'thumb and no car in the middle is covered. On a screen narrower '
+        'than $touchScreenWide points for its $touchScreenHigh high (down to '
+        '$touchNarrowWide: a handheld, a tablet) use "withTouchNarrow" of '
+        'every line, the controls too. "thumb" is the side they lie on '
+        '(mirror anchor and offset for a left-handed player).',
   },
   'styles': [
     for (final s in racingStyles)
@@ -252,7 +282,7 @@ Map<String, Object?> racingHudIndex() => {
               'note': ?s.note(k),
             },
         },
-        'layout': s.layout(),
+        'layout': racingLayout(s),
       },
   ],
 };

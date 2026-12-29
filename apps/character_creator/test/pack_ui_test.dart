@@ -83,6 +83,42 @@ void main() {
     );
   });
 
+  test('the touch controls of a style alone packed, read back', () async {
+    final tmp = await Directory.systemTemp.createTemp('pack_ui');
+    addTearDown(() => tmp.delete(recursive: true));
+    final r = await writeGamePack(
+      IoLockerFs(tmp),
+      parent: '',
+      name: 'Touch',
+      things: const [],
+      look: FacetLook.ps1,
+      uiTouch: ['arcade'],
+      buildUi: (job) async => packUiJob(job),
+    );
+    final root = '${tmp.path}/${r.folder}';
+    Map read(String f) =>
+        jsonDecode(File('$root/$f').readAsStringSync()) as Map;
+    final entry = read('pack.json')['ui'] as Map;
+    expect(entry['racingStyles'], isEmpty);
+    expect(entry['touchStyles'], ['arcade']);
+    final list = read(entry['file'] as String);
+    expect(list['touchStyles'], ['arcade']);
+    expect(
+      {for (final p in (list['pieces'] as List).cast<Map>()) p['id']},
+      {for (final s in touchSpecs) 'arcade_${s.kind}'},
+    );
+    // Their places: the style's layout.
+    final style = (read('ui/${list['racingHud']}')['styles'] as List)
+        .cast<Map>()
+        .firstWhere((s) => s['id'] == 'arcade');
+    for (final l in (style['layout'] as List).cast<Map>()) {
+      if (l['touch'] == null) continue;
+      final side = read('ui/${l['id']}.ui.json');
+      expect(side['frameNames'], contains(l['frame']));
+      expect(File('$root/ui/${side['image']}').existsSync(), isTrue);
+    }
+  });
+
   test('nothing ticked: no ui folder, no ui key', () async {
     final tmp = await Directory.systemTemp.createTemp('pack_ui');
     addTearDown(() => tmp.delete(recursive: true));
@@ -137,6 +173,7 @@ void main() {
       'pack place Echo Cave',
       'pack ui ${uiThemes.first.id}',
       'pack hud ${racingStyles.last.id}',
+      'pack touch ${racingStyles.first.id}',
     ]) {
       final box = find.byKey(ValueKey(key));
       await t.scrollUntilVisible(
@@ -156,6 +193,7 @@ void main() {
         GamePackPageState.placeId('Echo Cave'),
         GamePackPageState.uiThemeId(uiThemes.first.id),
         GamePackPageState.uiStyleId(racingStyles.last.id),
+        GamePackPageState.uiTouchId(racingStyles.first.id),
       ]),
     );
     expect(t.takeException(), isNull);
