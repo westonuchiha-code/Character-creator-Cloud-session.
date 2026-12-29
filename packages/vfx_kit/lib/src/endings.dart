@@ -44,6 +44,7 @@ const vfxThrown = {
 /// recoloured one keeps its own's): measured, and held by
 /// test/endings_test.dart.
 const vfxEndings = <String, int>{
+  'boost_arrow': 1,
   'hit_spark': 1,
   'smoke_puff': 5,
   'smoke_cloud_big': 1,

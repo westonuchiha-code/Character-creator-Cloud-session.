@@ -1209,6 +1209,19 @@ class _Build {
       mx = math.min(mx, plan.rear.hub.x - 0.06);
     }
     final end = at + way * into;
+    // Under a car lifted high, its straights in short lengths: a renderer
+    // that sorts by each face's middle draws it in order beside the axles
+    // and arms it passes (lift_kit.dart).
+    int lengths(Vector3 p, Vector3 q) =>
+        w.ride < liftKitFrom ? 1 : math.max(1, ((q - p).length / 0.24).ceil());
+    List<Vector3> short(List<Vector3> path) => [
+      path.first,
+      for (var i = 0; i + 1 < path.length; i++) ...[
+        for (var k = 1, n = lengths(path[i], path[i + 1]); k < n; k++)
+          path[i] + (path[i + 1] - path[i]) * (k / n),
+        path[i + 1],
+      ],
+    ];
     final pipe = Fitted(_A.heat, density: 40);
     if (mx > ax - 0.08) {
       // (The engine is behind the bend: straight to the tip; to a tip
@@ -1216,7 +1229,7 @@ class _Build {
       final out = way.z.abs() > 0.7 && (j.x - ax).abs() > 0.1;
       tube(
         f,
-        [a, if (out) Vector3(j.x, y, z), j, end],
+        short([a, if (out) Vector3(j.x, y, z), j, end]),
         r,
         pipe,
         n: 4,
@@ -1231,7 +1244,14 @@ class _Build {
       if (len >= 0.18) {
         final s0 = mx + 0.05 + len, s1 = mx + 0.05;
         final half = math.min(0.034, fy - y - 0.005);
-        tube(f, [a, Vector3(s0 + _sit, y, z)], r, pipe, n: 4, capStart: true);
+        tube(
+          f,
+          short([a, Vector3(s0 + _sit, y, z)]),
+          r,
+          pipe,
+          n: 4,
+          capStart: true,
+        );
         prism(
           f,
           Vector3(s0, y, z),
@@ -1245,7 +1265,7 @@ class _Build {
         );
         tube(
           f,
-          [Vector3(s1 - _sit, y, z), bend, j, end],
+          short([Vector3(s1 - _sit, y, z), bend, j, end]),
           r,
           pipe,
           n: 4,
@@ -1254,7 +1274,7 @@ class _Build {
       } else {
         tube(
           f,
-          [a, bend, j, end],
+          short([a, bend, j, end]),
           r,
           pipe,
           n: 4,

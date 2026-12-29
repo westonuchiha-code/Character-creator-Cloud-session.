@@ -21,6 +21,7 @@ import '../wheel_room.dart' show wheelRoom;
 part 'acts_battle.dart';
 part 'acts_feelings.dart';
 part 'acts_first.dart';
+part 'acts_stunts.dart';
 part 'stance.dart';
 
 /// How many poses a second an act is drawn with, in its GIFs and in the
@@ -108,6 +109,11 @@ class Pose {
   /// far it is off the ground, and tipped over sideways as one piece
   /// (radians, onto its right side is positive).
   double x = 0, z = 0, yaw = 0, y = 0, tip = 0;
+
+  /// Stood up on its back wheels, which stay where they are: how far its
+  /// nose is up (radians). A car goes no further than its tail has room
+  /// for ([CarStance.standMost]), however far the act asks.
+  double stand = 0;
 
   /// The body on its springs: how far it is up over the front axle and
   /// over the rear axle (metres, down is negative), and rolled (radians,
@@ -257,9 +263,11 @@ class Act {
   /// spell itself is the game's.
   final (double, Vector3)? release;
 
-  /// `feeling`, `status` or `battle`.
+  /// `feeling`, `status`, `battle` or `stunt`.
   String get group => name.startsWith('battle_')
       ? 'battle'
+      : name.startsWith('stunt_')
+      ? 'stunt'
       : name.startsWith('status_') ||
             const {'poisoned', 'asleep', 'knocked_out'}.contains(name)
       ? 'status'
@@ -268,7 +276,7 @@ class Act {
   /// Its name in words: `status_burning` is "Burning".
   String get label {
     final words = name
-        .replaceFirst(RegExp('^(status|battle)_'), '')
+        .replaceFirst(RegExp('^(status|battle|stunt)_'), '')
         .replaceAllMapped(RegExp('[A-Z]'), (m) => ' ${m[0]!.toLowerCase()}')
         .replaceAll('_', ' ');
     return words[0].toUpperCase() + words.substring(1);
@@ -280,8 +288,8 @@ class Act {
 final feelingActs = <Act>[..._firstActs, ..._moreActs];
 
 /// Every act a car has, in the order its file lists them: the feelings and
-/// status effects, then its moves in a turn-based battle.
-final carActs = <Act>[...feelingActs, ...battleActs];
+/// status effects, its moves in a turn-based battle, then its stunts.
+final carActs = <Act>[...feelingActs, ...battleActs, ...stuntActs];
 
 Vector3 _turn(Quaternion q, Vector3 v) => q.asRotationMatrix().transformed(v);
 

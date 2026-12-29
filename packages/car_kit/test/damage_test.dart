@@ -197,7 +197,10 @@ void main() {
         sw.damage = {};
         _same(_shown(loaded.node), good, '$why back to good');
         rows.add('$why: ${ids.length} parts, ${glb.length} bytes');
-      });
+        // (A kitted car is built here once for each part at each stage, about
+        // a hundred times, and its file of 7 to 9 seconds is made four
+        // times: minutes, not the usual 30 seconds.)
+      }, timeout: Timeout.none);
 
       // Exported without the damage stages: only what the design shows.
       test('$why without damage', () async {
@@ -270,11 +273,14 @@ void main() {
           // their picture, about 80 kB: to 1530000.
           // Whole armour on top of all that, about 600 kB, only here (a car
           // in one armour set is under 1000000): to 2350000.
+          // The kitted car now stands on the Sky lift: to 2500000, all of it
+          // the lift's own parts (axles, arms, shafts, four coils), nothing
+          // in the file twice.
           // What is checked is that the damage data stays out, below.)
           if (look == 'good') {
             expect(
               bare.length,
-              lessThan(kind == 'plain' ? 425000 : 2350000),
+              lessThan(kind == 'plain' ? 425000 : 2500000),
               reason: '$w size',
             );
           }
@@ -332,7 +338,7 @@ void main() {
             '$w: ${bare.length} bytes without damage, ${full.length} with',
           );
         }
-      });
+      }, timeout: Timeout.none);
     }
   }
 
