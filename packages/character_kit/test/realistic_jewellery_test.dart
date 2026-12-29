@@ -1,4 +1,5 @@
-// The non-anime figures' necklaces, earrings, wrist pieces, belts and chains:
+// The non-anime figures' necklaces, earrings, wrist pieces, belts,
+// chains, tied shirts and bum bags:
 // in the exported file on both bodies, all on one picture, and lying on
 // whatever top is worn.
 import 'dart:convert';
@@ -47,7 +48,7 @@ void main() {
     expect(of(PartSlot.neck), 8);
     expect(of(PartSlot.ears), 2);
     expect(of(PartSlot.wrists), 6);
-    expect(of(PartSlot.waist), 9);
+    expect(of(PartSlot.waist), 12);
     for (final p in _gear) {
       expect(p.colorways.length, greaterThanOrEqualTo(3), reason: p.id);
     }
@@ -76,7 +77,9 @@ void main() {
         final count =
             ((j['accessors']! as List)[prim['indices'] as int] as Map)['count']
                 as int;
-        expect(count ~/ 3, inInclusiveRange(4, 420), reason: p.id);
+        // (A tied shirt is a garment: it may have more.)
+        final most = p.cut is LowTiedCut ? 600 : 420;
+        expect(count ~/ 3, inInclusiveRange(4, most), reason: p.id);
       }
     });
 
@@ -167,6 +170,63 @@ void main() {
           .cast<Map>()
           .singleWhere((e) => e['slot'] == 'waist');
       expect(worn['covered'], true);
+    });
+
+    test('${sex.label}: a tied shirt and a bum bag go over anything', () {
+      for (final (id, piece) in const [
+        ('low_waist_flannel', 'tail'),
+        ('low_waist_bum_bag', 'pouch'),
+      ]) {
+        for (final (top, bottom) in const [
+          ('low_tank_crop', 'low_jeans_puddle'),
+          (_tee, 'low_leggings_print'),
+          ('low_hoodie_raglan', 'low_cargos_tied'),
+          ('low_tank_crop', 'low_skirt_ruffle_dip'),
+          ('low_tank_crop', 'low_shorts_cutoff'),
+        ]) {
+          final d = _on(sex, {'top': top, 'bottom': bottom, 'waist': id});
+          final m = RealisticBody.build(d).ps2!;
+          final sheet = m.gear[PartSlot.waist]!.singleWhere(
+            (s) => s.name == piece,
+          );
+          // Each place on it is further out than all that is under it at
+          // that height, that way.
+          final at = [for (final c in m.corners) c.at];
+          final waist = [
+            for (final s in m.sheets)
+              if (s.name == 'trunk')
+                for (final i in s.ids)
+                  if ((at[i].$2 - m.f.hipsY).abs() < 0.06) at[i].$3,
+          ];
+          final zm = (waist.reduce(math.min) + waist.reduce(math.max)) / 2;
+          for (final i in sheet.ids.toSet()) {
+            final (x, y, z) = at[i];
+            final far = math.sqrt(x * x + (z - zm) * (z - zm));
+            for (final s in m.sheets) {
+              if (s.name != 'trunk' && s.name != 'leg') continue;
+              for (var r = 0; r + 1 < s.rows; r++) {
+                for (var q = 0; q < s.cols; q++) {
+                  // (Where the cloth's own lines cross that height.)
+                  final (a0, b0, c0) = at[s.at(r, q)];
+                  final (a1, b1, c1) = at[s.at(r + 1, q)];
+                  if ((b0 - y) * (b1 - y) > 0 || b0 == b1) continue;
+                  final k = (y - b0) / (b1 - b0);
+                  final a = a0 + (a1 - a0) * k, c = c0 + (c1 - c0) * k;
+                  final along = (a * x + (c - zm) * (z - zm)) / far;
+                  final off = (a * (z - zm) - (c - zm) * x).abs() / far;
+                  if (off > 0.005) continue;
+                  expect(along, lessThan(far), reason: '$id $top $bottom');
+                }
+              }
+            }
+          }
+          final out = exportRealisticBody(d, faces: false, picture: 128);
+          final worn = ((out.json['extras']! as Map)['clothes'] as List)
+              .cast<Map>()
+              .singleWhere((e) => e['slot'] == 'waist');
+          expect(worn['covered'], isNull);
+        }
+      }
     });
 
     test('${sex.label}: hip chains lie on every pair of trousers', () {

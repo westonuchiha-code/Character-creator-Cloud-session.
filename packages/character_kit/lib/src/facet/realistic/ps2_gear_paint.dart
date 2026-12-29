@@ -28,6 +28,12 @@ extension _GearPaint on _Ps2Painter {
     if (name.startsWith('swag') || name == 'ring') return _swagAt(p);
     if (name == 'belt') return _beltAt(p);
     if (name == 'buckle') return _buckleAt(p);
+    final waist = m.wear.at(PartSlot.waist)?.cut;
+    if (waist is LowTiedCut && _tiedParts.contains(name)) {
+      return _tiedAt(p, waist);
+    }
+    if (name == 'strap') return _webAt(p);
+    if (name == 'pouch') return _pouchAt(p);
     return _cuffAt(p, name);
   }
 
@@ -440,6 +446,142 @@ extension _GearPaint on _Ps2Painter {
     // The prong across it.
     final prong = y.abs() < 0.1 && x > -0.75;
     return (_metal(metal, 0.85, -y), prong);
+  }
+
+  static const _tiedParts = {'tail', 'roll', 'sleeve0', 'sleeve1', 'knot'};
+
+  _Dab _tiedAt(_At p, LowTiedCut cut) {
+    final main = _waist(ColorChannel.belt), check = _waist(ColorChannel.belt2);
+    _Rgb cloth(double u, double v) {
+      if (!cut.squares) {
+        return _CoatPaint._flannel(
+          main,
+          check,
+          _waist(ColorChannel.beltMetal),
+          u,
+          v,
+          0.082 * s,
+        );
+      }
+      final at = 0.036 * s;
+      final a = (u / at).floor().isEven, b = (v / at).floor().isEven;
+      return a && b
+          ? check
+          : a || b
+          ? _mix(main, check, 0.5)
+          : main;
+    }
+
+    final x = p.col, v = p.rowP;
+    switch (p.sheet.name) {
+      case 'tail':
+        // (Its folds: the sheet's own, darker in their valleys.)
+        final j = x * 22;
+        final fold = math.sin(j * math.pi / 1.5 + math.sin(j * 2.1));
+        final edge = math.min(x, 1 - x);
+        final under = rSmooth(0.0, 0.16, v);
+        var l =
+            (0.62 + 0.38 * under) *
+            (0.86 + (0.07 + 0.17 * v) * fold) *
+            (0.96 + 0.08 * _fbm(x * 30, v * 9));
+        // Its hem and front edges, sewn.
+        final down = (1 - v) * cut.length;
+        if (down < 0.012 || edge < 0.008) l *= 0.86;
+        // (Rounded where the fronts meet the hem.)
+        final cx = edge * 0.95, r = 0.05;
+        final on =
+            cx > r ||
+            down > r ||
+            math.sqrt(math.pow(r - cx, 2) + math.pow(r - down, 2)) < r;
+        // (On the slant, as it hangs from its knot.)
+        final u = (x - 0.5) * 0.95 * s, w = v * cut.length * s;
+        final t = (x - 0.5) * 0.9;
+        return (
+          _mul(
+            cloth(u * math.cos(t) - w * math.sin(t), w * math.cos(t) + u * t),
+            l,
+          ),
+          on,
+        );
+      case 'roll':
+        final twist = math.sin(x * 2 * math.pi * 26 + v * 3.4);
+        final l = 0.62 + 0.42 * math.sin((0.12 + 0.76 * v) * math.pi);
+        final u = x * s, w = v * 0.07 * s;
+        return (_mul(cloth(u - w, w + u), l * (0.93 + 0.13 * twist)), true);
+      case 'knot':
+        final r = math.sqrt(x * x * 0.8 + v * v * 0.7);
+        final crease =
+            rBell(v - 0.5 * x - 0.1, 0.09) + rBell(v + 0.8 * x, 0.08);
+        return (
+          _mul(
+            cloth((x + v * 0.6) * 0.04 * s, (v - x * 0.6) * 0.04 * s),
+            1.08 - 0.42 * r - 0.2 * crease,
+          ),
+          true,
+        );
+      default:
+        final long = p.sheet.name == 'sleeve0' ? 0.3 : 0.25;
+        final fold = math.sin(v * 19 + x * 2.2) * rSmooth(1, 0.2, v);
+        var l =
+            (0.7 + 0.3 * rSmooth(0, 0.22, v)) *
+            (1.04 - 0.28 * x * x + 0.09 * fold);
+        // The cuff: a seam over it, and its button.
+        final up = (1 - v) * long;
+        if ((up - 0.05).abs() < 0.0028) l *= 0.62;
+        if (up < 0.004) l *= 0.75;
+        final bx = (x - 0.45) * 0.03, by = up - 0.026;
+        if (math.sqrt(bx * bx + by * by) < 0.0055) {
+          return (_mul(main, 1.15), true);
+        }
+        return (_mul(cloth(x * 0.034 * s, v * long * s), l), true);
+    }
+  }
+
+  _Dab _webAt(_At p) {
+    final x = p.col, v = p.rowP, edge = math.min(v, 1 - v);
+    final rib = math.sin((x + (v - 0.5).abs() * 0.02) * 1500);
+    return (
+      _mul(
+        _waist(ColorChannel.belt),
+        0.96 + 0.09 * rib - 0.22 * rSmooth(0.14, 0.02, edge),
+      ),
+      true,
+    );
+  }
+
+  _Dab _pouchAt(_At p) {
+    final x = p.col, v = p.rowP;
+    final main = _waist(ColorChannel.bag), shine = _waist(ColorChannel.bag2);
+    // Foil: broad soft patches of the other colour, and light in streaks.
+    final a = _fbm(x * 2.6 + 3, v * 2.2), b = _fbm(x * 3.4 + 20, v * 4 + 8);
+    final t = 0.5 + 0.5 * math.sin((a * 2.4 + x * 0.7 + v * 0.9) * 2 * math.pi);
+    var c = _mix(main, shine, 0.6 * t);
+    final streak = rSmooth(0.72, 0.98, math.sin((b * 2 + v - x * 0.4) * 7));
+    c = _mix(_mul(c, 1.02 - 0.34 * rSmooth(0.45, 1, v)), (
+      1,
+      1,
+      1,
+    ), 0.4 * streak);
+    // Piping round it.
+    final edge = math.min(math.min(v, 1 - v), (1 - x.abs()) * 0.9);
+    if (edge < 0.045) return (_mul(_waist(ColorChannel.belt), 1.05), true);
+    c = _mul(c, 1 - 0.25 * rSmooth(0.1, 0.045, edge));
+    // Two zips across it, their pulls at one end.
+    for (final (at, half) in const [(0.24, 0.8), (0.44, 0.72)]) {
+      final y = at + 0.05 * x * x, d = (v - y).abs();
+      final metal = _waist(ColorChannel.bagMetal);
+      if ((x - half + 0.05).abs() < 0.024 && v > y - 0.02 && v < y + 0.13) {
+        return (_metal(metal, 0.8, 0.2), true);
+      }
+      if (x.abs() > half) continue;
+      if (d < 0.017) {
+        final tooth = 0.5 + 0.5 * math.sin(x * 260);
+        return (_metal(metal, 0.35 + 0.55 * tooth, 0), true);
+      }
+      if (d < 0.042) return (_mul(_waist(ColorChannel.belt), 0.95), true);
+      c = _mul(c, 1 - 0.22 * rSmooth(0.075, 0.042, d));
+    }
+    return (c, true);
   }
 
   _Dab _cuffAt(_At p, String name) {

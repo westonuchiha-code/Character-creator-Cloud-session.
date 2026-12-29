@@ -5546,15 +5546,19 @@ A chooses, B closes):
   or any loose long sleeve covers them: they stay on, and are seen again with
   another top. The Wrist page shows them on a bare wrist. Metals, stones,
   beads, leather, cloth and prints are colours of their own.
-  **Belt** (9, or None): a leather belt with a square buckle, a web belt with a
+  **Belt** (12, or None): a leather belt with a square buckle, a web belt with a
   flat buckle, a belt with two rows of eyelets, a belt of studded plates slung
   low on the hips, a waist chain of ovals on the skin, a wallet chain, a short
   double chain, the web belt with the wallet chain, and the eyelet belt with
   four hip chains. A belt takes the place of one drawn on the trousers. Belts
   go round trousers and skirts; the hanging chains need trousers. A long top
   covers a belt (it stays on), and long chains hang out below it; the Belt
-  page shows them under a short top. Leather, edges, buckles, chains and the
-  ovals' middles are colours of their own.
+  page shows them under a short top. Here too are two shirts tied on by their
+  sleeves (a tartan flannel and a two-colour check) and a shiny bum bag; these
+  go over whatever is worn, long tops and skirts too (a skirt that fans out in
+  a spin comes through the tied shirt). Leather, edges, buckles, chains, the
+  ovals' middles, checks, the bag, its shine, strap and zips are colours of
+  their own.
   **Top** has 24 more beside the first ones: printed tees (star, sunset,
   comet, ball, zigzag), some with long sleeves or a white tee under them,
   polos, a mock-neck and a scoop-neck tee that tuck in, crops (boxy, shiny,
@@ -5579,7 +5583,27 @@ A chooses, B closes):
   pocket, ripped, bleached, puddling, barrel, skinny, shredded, carpenter),
   flares, cargos, track trousers, capris, leggings and shorts, each with its
   own colours, stitching, buttons or metal to change. The low ones show the
-  waist under a cropped top; the high ones come up over it. **Skirts** are
+  waist under a cropped top; the high ones come up over it. Every pair
+  lies right on the body from the waist to the top of the legs, so it always has
+  the hips your sliders give; slim pairs stay on the leg to the knee, wide ones
+  fall into their own width from there. A skirt's waist lies on the hips the
+  same way. **Cloth**, further down the Bottoms page, makes any pair of
+  trousers or shorts out of one of seven painted cloths: dark, faded, worn
+  light or smooth denim, cargo twill, striped track nylon, leather. The cloth
+  takes the pair's colour; stitching, buttons and white stripes keep theirs.
+  **Its own paint** is the pair as it was drawn before, with its stitching and
+  button colours. **Your own picture** goes on any trousers or shorts:
+  at the foot of the Bottoms page, **Save the template to paint on** gives a
+  1536 x 1024 picture with the front laid flat on the left and the back on
+  the right; paint it in anything, then **Your picture on them** (from the
+  Asset Locker) or **Your picture from a file** puts it on. Leave the ground
+  round the cloth one flat colour and the creator finds the cloth and lays it
+  on the outline itself, even if it came back moved or another size. Grey
+  cloth takes the colour of the cloth on the same page, so one picture gives
+  every colour; what is painted in a colour (gold stitching, copper, plaid)
+  stays as painted. The picture is kept in the character, stays when you
+  change to another pair, and **Take your picture off** goes back.
+  **Skirts** are
   on the same page, 24 of them (pleated, ruffled, plain and tight minis,
   denim, leather with fringe or lacing, satin, metallic, sequins, plaid,
   dots, stripes, herringbone, flowers, one long on one side), each with
@@ -5587,6 +5611,9 @@ A chooses, B closes):
   sliders, that swings with the legs and flies out in a fast turn, and tucks in
   under them with its hem level when they sit or kneel, the bare
   legs and the underwear under it; a longer top hangs over its waist.
+  Your own picture goes on a skirt too, the same way: its template is one
+  strip that goes all the way round, the front in the middle and the back at
+  both ends. A character keeps one picture for trousers and one for skirts.
   **Shoes** has 22 more beside the first three: mesh runners, plain
   leather, two-tone, puffy, chunky and star trainers, canvas and leather
   high-tops, platform clogs, moccasins, mary janes, kitten heels, stilettos,

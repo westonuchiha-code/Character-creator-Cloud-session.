@@ -8,6 +8,120 @@ import 'ps2_shape.dart';
 
 final lowTrousers = <LowPart>[
   LowPart(
+    id: 'low_jeans_worn',
+    slot: PartSlot.bottom,
+    label: 'Worn light jeans',
+    cut: LowBottomCut(LowLegCuts.straight, rise: 0.02),
+    paint: LowBottomPaint(const LowTrousers(fade: 1, stitch: true)),
+    picture: 'jeans_light',
+    own: const {
+      ColorChannel.bottom: 0xFF9DB9D6,
+      ColorChannel.bottomTrim: 0xFFD9C4A0,
+      ColorChannel.bottomMetal: 0xFFB87848,
+    },
+    names: const {
+      ColorChannel.bottomTrim: 'Stitching',
+      ColorChannel.bottomMetal: 'Button',
+    },
+    colorways: const [
+      Colorway('Butter', {ColorChannel.bottom: 0xFFE8D08A}),
+      Colorway('Lilac haze', {ColorChannel.bottom: 0xFFB8A4D8}),
+      Colorway('Mint', {ColorChannel.bottom: 0xFF9AD0B4}),
+    ],
+  ),
+  LowPart(
+    id: 'low_jeans_black',
+    slot: PartSlot.bottom,
+    label: 'Slim black jeans',
+    cut: LowBottomCut(LowLegCuts.skinny, loose: false, rise: 0.01),
+    paint: LowBottomPaint(const LowTrousers(fade: 0.1, stitch: true)),
+    picture: 'jeans_black',
+    own: const {
+      ColorChannel.bottom: 0xFF2A2A2E,
+      ColorChannel.bottomTrim: 0xFF5A5A62,
+      ColorChannel.bottomMetal: 0xFFA8A8AE,
+    },
+    names: const {
+      ColorChannel.bottomTrim: 'Stitching',
+      ColorChannel.bottomMetal: 'Button',
+    },
+    colorways: const [
+      Colorway('Oxblood', {ColorChannel.bottom: 0xFF5A1E28}),
+      Colorway('Bottle green', {ColorChannel.bottom: 0xFF1F4A3C}),
+      Colorway('Tangerine', {ColorChannel.bottom: 0xFFD8662A}),
+    ],
+  ),
+  LowPart(
+    id: 'low_cargos_twill',
+    slot: PartSlot.bottom,
+    label: 'Heavy twill cargos',
+    cut: LowBottomCut(LowLegCuts.loose, rise: 0.02),
+    paint: LowBottomPaint(
+      const LowTrousers(cloth: LowCloth.twill, stitch: true),
+    ),
+    picture: 'cargo',
+    own: const {
+      ColorChannel.bottom: 0xFF8A8457,
+      ColorChannel.bottomTrim: 0xFF5E5A3C,
+      ColorChannel.bottomMetal: 0xFF8E8E8A,
+    },
+    names: const {
+      ColorChannel.bottomTrim: 'Stitching',
+      ColorChannel.bottomMetal: 'Button',
+    },
+    colorways: const [
+      Colorway('Clay', {ColorChannel.bottom: 0xFFB0603E}),
+      Colorway('Storm blue', {ColorChannel.bottom: 0xFF48607C}),
+      Colorway('Plum', {ColorChannel.bottom: 0xFF5E3A5C}),
+    ],
+  ),
+  LowPart(
+    id: 'low_track_striped',
+    slot: PartSlot.bottom,
+    label: 'Track trousers, white stripes',
+    cut: LowBottomCut(LowLegCuts.gathered, rise: 0.03),
+    paint: LowBottomPaint(
+      const LowTrousers(cloth: LowCloth.jersey, sewn: {LowSewn.sides}),
+    ),
+    picture: 'track',
+    own: const {
+      ColorChannel.bottom: 0xFF1F6F8B,
+      ColorChannel.bottomTrim: 0xFFF4F4F2,
+      ColorChannel.bottomMetal: 0xFFC8C8CC,
+    },
+    names: const {
+      ColorChannel.bottomTrim: 'Stitching',
+      ColorChannel.bottomMetal: 'Button',
+    },
+    colorways: const [
+      Colorway('Tomato', {ColorChannel.bottom: 0xFFC8382E}),
+      Colorway('Violet', {ColorChannel.bottom: 0xFF5A3FA0}),
+      Colorway('Moss', {ColorChannel.bottom: 0xFF4F6B2E}),
+    ],
+  ),
+  LowPart(
+    id: 'low_trousers_leather',
+    slot: PartSlot.bottom,
+    label: 'Leather trousers',
+    cut: LowBottomCut(LowLegCuts.boot, loose: false, rise: 0.02),
+    paint: LowBottomPaint(const LowTrousers(stitch: true)),
+    picture: 'leather',
+    own: const {
+      ColorChannel.bottom: 0xFF3A2A26,
+      ColorChannel.bottomTrim: 0xFF1E1614,
+      ColorChannel.bottomMetal: 0xFFB8B8BC,
+    },
+    names: const {
+      ColorChannel.bottomTrim: 'Stitching',
+      ColorChannel.bottomMetal: 'Button',
+    },
+    colorways: const [
+      Colorway('Black', {ColorChannel.bottom: 0xFF26262A}),
+      Colorway('Cherry', {ColorChannel.bottom: 0xFF7A1E26}),
+      Colorway('Teal', {ColorChannel.bottom: 0xFF1F5C60}),
+    ],
+  ),
+  LowPart(
     id: 'low_jeans_balloon',
     slot: PartSlot.bottom,
     label: 'Drawstring balloon jeans',
@@ -359,22 +473,27 @@ final lowTrousers = <LowPart>[
     id: 'low_jeans_bootcut',
     slot: PartSlot.bottom,
     label: 'Faded dark bootcut',
-    cut: LowBottomCut(LowLegCuts.boot, loose: false, rise: 0.02),
-    paint: LowBottomPaint(
-      const LowTrousers(sewn: {LowSewn.whiskers}, fade: 0.75, folds: 0.4),
-    ),
+    cut: LowBottomCut(LowLegCuts.boot, loose: false, rise: 0.026),
+    paint: LowBottomPaint(const LowTrousers(crisp: true)),
+    picture: 'jeans_dark',
     own: const {
-      ColorChannel.bottom: 0xFF3E5670,
-      ColorChannel.bottomMetal: 0xFFB08850,
+      ColorChannel.bottom: 0xFF2F4262,
+      ColorChannel.bottomTrim: 0xFFD6AE72,
+      ColorChannel.bottomMetal: 0xFFC09858,
     },
-    names: const {ColorChannel.bottomMetal: 'Button'},
+    names: const {
+      ColorChannel.bottomTrim: 'Stitching',
+      ColorChannel.bottomMetal: 'Button',
+    },
     colorways: const [
       Colorway('Tobacco', {
         ColorChannel.bottom: 0xFF7A5230,
+        ColorChannel.bottomTrim: 0xFFF0C878,
         ColorChannel.bottomMetal: 0xFFD8B060,
       }),
       Colorway('Forest', {
         ColorChannel.bottom: 0xFF2F5A46,
+        ColorChannel.bottomTrim: 0xFFE8D8A0,
         ColorChannel.bottomMetal: 0xFFD8B060,
       }),
     ],

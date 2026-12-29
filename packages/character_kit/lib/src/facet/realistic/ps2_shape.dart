@@ -20,12 +20,14 @@ import 'body_figure.dart';
 import 'body_shape.dart';
 import 'body_spec.dart';
 import 'ps2_reach.dart';
+import 'low_panels.dart';
 import 'low_parts.dart';
 import 'low_skirt.dart' show LowSkirt, LowSkirtBody;
 
 part 'ps2_block_hands.dart';
 part 'ps2_garments.dart';
 part 'ps2_belts.dart';
+part 'ps2_tied.dart';
 part 'ps2_gear.dart';
 part 'ps2_glasses.dart';
 part 'ps2_hair.dart';
@@ -569,11 +571,16 @@ class Ps2Model {
     }
 
     // (Where the legs part, which the seat hangs from.)
-    _crotchY = top.crotch(this);
+    // (On the body the trousers' crotch is the body's.)
+    _crotchY = bottom.close && !overHips ? f.crotchY - 0.014 : top.crotch(this);
 
     // The trousers' own top, [ease] off the body.
     V3 Function(double) lower(double y, double off) {
-      final ease = bottom.bare ? off * 0.25 : off;
+      final ease = bottom.bare
+          ? off * 0.25
+          : bottom.close
+          ? off * 0.5
+          : off;
       final b = _body(math.max(y, cr));
       return (deg) => _seat(
         _ring(
@@ -747,7 +754,11 @@ class Ps2Model {
             weight ?? _legWeight(y),
             // (A bare leg thins or fills out over a longer way: under
             // no cloth, a step there shows.)
-            leg: rSmooth(yc, yc - (bottom.bare ? 0.17 : 0.08), y),
+            leg: rSmooth(
+              yc,
+              yc - (bottom.bare || bottom.close ? 0.17 : 0.08),
+              y,
+            ),
             side: 1,
           ),
         );
@@ -1676,13 +1687,15 @@ class Ps2Model {
   ///
   /// Without [hands] it has none: they are pieces of their own
   /// ([handParts]). Without [face] it has a gap where the face goes, a
-  /// piece of its own too ([facePart]). [whole]: with the rows a skirt
-  /// hides, for the skirt to be cut to. [sided]: on a picture whose right
-  /// half is the right limbs' own ([Ps2Picture.right]).
+  /// piece of its own too ([facePart]). Without [trousers] it has a gap
+  /// where they go (`LowPanelPiece.trousersPart`). [whole]: with the rows a
+  /// skirt hides, for the skirt to be cut to. [sided]: on a picture whose
+  /// right half is the right limbs' own ([Ps2Picture.right]).
   RPart part(
     FacetSpec spec, {
     bool hands = true,
     bool face = true,
+    bool trousers = true,
     bool whole = false,
     bool sided = false,
     RBodyShape shape = const RBodyShape(),
@@ -1697,7 +1710,11 @@ class Ps2Model {
         s,
         at,
         nor,
-        keep: face || s.name != 'head' ? null : (i, j) => !_inFace(i, j),
+        keep: !face && s.name == 'head'
+            ? (i, j) => !_inFace(i, j)
+            : !trousers && (s.name == 'trunk' || s.name == 'leg')
+            ? (i, j) => !isTrousers(s, i, j)
+            : null,
         whole: whole,
         box: _half(s, sided),
       );

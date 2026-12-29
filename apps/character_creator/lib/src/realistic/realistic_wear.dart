@@ -6,6 +6,7 @@
 library;
 
 import 'dart:convert';
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:app_shell/app_shell.dart';
@@ -69,7 +70,9 @@ bool _wristsCovered(RealisticDesign d) => switch (d.wear?.top.cut) {
 };
 
 bool _waistCovered(RealisticDesign d) => switch (d.wear?.top.cut) {
-  final LowTopCut c => c.overHips,
+  // (A bag or a tied shirt goes over it.)
+  final LowTopCut c =>
+    c.overHips && d.wear?.at(PartSlot.waist)?.cut is LowWaistCut,
   _ => false,
 };
 
@@ -113,8 +116,17 @@ class RealisticWearCtx extends PageCtx<RealisticDesign> {
     final shown = uncovered(d, slot).emptyHanded;
     // (Its name is not in the picture.)
     final json = shown.copyWith(name: '').toJson();
+    // (A picture on it by its number: they are long.)
+    final told = {
+      ...json,
+      if (shown.pictures.isNotEmpty)
+        'pictures': {
+          for (final e in shown.pictures.entries)
+            e.key: '${e.value.length} ${e.value.hashCode}',
+        },
+    };
     return KeptPicture(
-      'realistic|${framing.name}|${look.name}|${jsonEncode(json)}',
+      'realistic|${framing.name}|${look.name}|${jsonEncode(told)}',
       (cache) => _draw(cache, shown, json, framing),
     );
   }
@@ -220,8 +232,149 @@ List<PageRow> realisticWearRows(RealisticWearCtx ctx, RealisticWearPage page) {
         'Shown under a short top. Long tops cover a belt; long chains hang '
         'out below them. Chains need trousers.',
       ),
-    if (worn != null) ...partColourRows(ctx, worn),
+    if (worn != null)
+      for (final r in partColourRows(ctx, worn))
+        // (A picture's stitching and buttons are painted in it.)
+        if (!_inPicture(ctx, slot) ||
+            r.id != 'colour:${ColorChannel.bottomTrim}' &&
+                r.id != 'colour:${ColorChannel.bottomMetal}')
+          r,
+    if (slot == PartSlot.bottom && worn != null) ..._pictureRows(ctx),
   ];
+}
+
+// Whether the trousers or the skirt worn are in a painted cloth or a
+// picture.
+bool _inPicture(RealisticWearCtx ctx, PartSlot slot) {
+  if (slot != PartSlot.bottom) return false;
+  final worn = ctx._wear.at(slot);
+  return worn != null &&
+      LowCloths.of(ctx.d.pictures[_pictureKey(ctx)] ?? worn.picture) != null;
+}
+
+// What the picture on the bottoms worn is kept under in a design.
+String _pictureKey(RealisticWearCtx ctx) =>
+    ctx._wear.skirt == null ? PartSlot.bottom.name : LowCloths.skirt;
+
+/// The cloth of the trousers or the skirt (`LowCloths`); or a picture of
+/// your own on them (`LowPanels`, `LowSkirtStrip`): from the Asset
+/// Locker or a file, the template to paint it on, and off again.
+List<PageRow> _pictureRows(RealisticWearCtx ctx) {
+  final key = _pictureKey(ctx), skirt = key == LowCloths.skirt;
+  final cloths = skirt ? LowCloths.skirts : LowCloths.names;
+  final now = ctx.d.pictures[key];
+  final on = LowCloths.isOwn(now);
+  final made = ctx._wear.at(PartSlot.bottom)!.picture ?? LowCloths.plain;
+  RealisticDesign cloth(String to) => ctx.d.copyWith(
+    pictures: {
+      for (final e in ctx.d.pictures.entries)
+        if (e.key != key) e.key: e.value,
+      if (to != made) key: to,
+    },
+  );
+  return [
+    if (cloths.isNotEmpty)
+      ChoiceRow(
+        'Cloth',
+        [
+          for (final e in {LowCloths.plain: 'Its own paint', ...cloths}.entries)
+            Choice(
+              e.value,
+              selected: e.key == (now ?? made),
+              pick: () => ctx.set(cloth(e.key)),
+              preview: () => ctx.startPreview(cloth(e.key)),
+            ),
+        ],
+        endPreview: ctx.endPreview,
+        none: 'Your picture',
+      ),
+    ActionRow(
+      skirt ? 'Your picture on it' : 'Your picture on them',
+      icon: Icons.image_outlined,
+      value: on ? 'On' : null,
+      key: ValueKey(skirt ? 'skirt picture' : 'trousers picture'),
+      run: (context) async {
+        final locker = Shell.of(context).locker;
+        if (!locker.ready && !await locker.connect()) return;
+        if (!context.mounted) return;
+        final info = await pickFromLocker(
+          context,
+          locker,
+          types: const [AssetType.picture, AssetType.sprite],
+        );
+        if (info == null || !context.mounted) return;
+        final bytes = await locker.read(info);
+        if (!context.mounted) return;
+        await wearPicture(context, ctx, bytes);
+      },
+    ),
+    ActionRow(
+      'Your picture from a file',
+      icon: Icons.folder_open_outlined,
+      run: (context) async {
+        final file = await Shell.of(context).exporter.importFile(const [
+          'png',
+          'jpg',
+          'jpeg',
+          'webp',
+        ], label: 'Pictures');
+        if (file == null || !context.mounted) return;
+        await wearPicture(context, ctx, file.$2);
+      },
+    ),
+    if (on)
+      ActionRow(
+        'Take your picture off',
+        icon: Icons.layers_clear_outlined,
+        run: (_) => ctx.set(
+          ctx.d.copyWith(
+            pictures: {
+              for (final e in ctx.d.pictures.entries)
+                if (e.key != key) e.key: e.value,
+            },
+          ),
+        ),
+      ),
+    ActionRow(
+      'Save the template to paint on',
+      icon: Icons.download_outlined,
+      run: (context) => Shell.of(context).exporter.exportFile(
+        skirt ? 'skirt_template.png' : 'trousers_template.png',
+        skirt ? LowSkirtStrip.template() : LowPanels.template(),
+        mimeType: 'image/png',
+      ),
+    ),
+    NoteRow(
+      '${skirt ? 'One strip all the way round: the front in the middle, the '
+                'back at both ends.' : 'Front on the left, back on the right.'} '
+      'Grey cloth takes the colour '
+      'above; painted colours stay as they are.',
+    ),
+  ];
+}
+
+/// Puts the picture file [bytes] on the trousers or the skirt [ctx]'s
+/// character wears.
+Future<void> wearPicture(
+  BuildContext context,
+  RealisticWearCtx ctx,
+  Uint8List? bytes,
+) async {
+  final key = _pictureKey(ctx);
+  final packed = bytes == null
+      ? null
+      : await runInBackground(
+          key == LowCloths.skirt ? LowSkirtStrip.pack : LowPanels.pack,
+          bytes,
+        );
+  if (packed == null) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('That is not a picture')));
+    }
+    return;
+  }
+  ctx.set(ctx.d.copyWith(pictures: {...ctx.d.pictures, key: packed}));
 }
 
 /// The blood on it: which, its colour and how faded (blood_layer.dart).

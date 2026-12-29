@@ -184,6 +184,7 @@ class RealisticDesign {
     this.accessories = const {},
     this.clothes = const {},
     this.colors = const {},
+    this.pictures = const {},
     this.outfit,
     this.blood,
     this.skinMarks = const [],
@@ -236,6 +237,11 @@ class RealisticDesign {
   /// Its clothes' and hair's changed colours, by `ColorChannel` (ARGB),
   /// as the base set's.
   final Map<String, int> colors;
+
+  /// Pictures of its own on its clothes: a slot's name to the picture as
+  /// `LowPanels.pack` gives it. 'bottom' on trousers and shorts, 'skirt'
+  /// on a skirt (`LowSkirtStrip.pack`).
+  final Map<String, String> pictures;
 
   /// Everything the low-poly figure has on (null: the detailed body).
   LowWear? get wear =>
@@ -347,6 +353,7 @@ class RealisticDesign {
     Map<String, String>? accessories,
     Map<String, String>? clothes,
     Map<String, int>? colors,
+    Map<String, String>? pictures,
     ROutfit? Function()? outfit,
     RFaceLook? face,
     BloodWear? Function()? blood,
@@ -368,6 +375,7 @@ class RealisticDesign {
     accessories: accessories ?? this.accessories,
     clothes: clothes ?? this.clothes,
     colors: colors ?? this.colors,
+    pictures: pictures ?? this.pictures,
     face: face ?? _face,
   );
 
@@ -391,6 +399,7 @@ class RealisticDesign {
           if (_onTop.contains(e.key)) e.key: e.value,
       },
     if (colors.isNotEmpty) 'colors': colors,
+    if (pictures.isNotEmpty) 'pictures': pictures,
     if (outfit != null) 'outfit': outfit!.name,
     if (_face != null) 'face': _face.toJson(),
     'blood': ?blood?.toJson(),
@@ -436,6 +445,11 @@ class RealisticDesign {
       if (j['colors'] case final Map m)
         for (final e in m.entries)
           if (e.value case final num c) '${e.key}': c.toInt(),
+    },
+    pictures: {
+      if (j['pictures'] case final Map m)
+        for (final e in m.entries)
+          if (e.value case final String p) '${e.key}': p,
     },
     outfit: ROutfit.named(j['outfit']),
     blood: BloodWear.fromJson(j['blood']),

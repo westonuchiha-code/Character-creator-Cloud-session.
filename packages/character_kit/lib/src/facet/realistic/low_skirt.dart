@@ -128,8 +128,9 @@ class LowSkirtBody {
 
   /// The skirt [part] on [body]: the figure's own skin (its arms out of
   /// the way), [hipsY] and [size] the figure's; [under]: the top's hem it
-  /// goes up under, if there is one. [thin]: its lining, only seen from
-  /// below, has a row less.
+  /// goes up under, if there is one; [painted]: it is in a picture painted
+  /// elsewhere, where a tier ends on the line the next begins on; [thin]:
+  /// its lining, only seen from below, has a row less.
   static LowSkirtBody build(
     LowPart part,
     LowSkirt k,
@@ -138,6 +139,7 @@ class LowSkirtBody {
     Map<String, Vector3> bind, {
     required double size,
     double? under,
+    bool painted = false,
     bool thin = false,
   }) {
     final slices = _Slices(body);
@@ -158,6 +160,17 @@ class LowSkirtBody {
       // (Between two columns the cloth is flat: out over the body's own
       // corners there too.)
       final all = slices.reach(math.min(y, cut), zMid, cols * 3);
+      // (Its waist goes in with the hollow of the back; under it the cloth
+      // is stretched over from hip to hip.)
+      final over = under != null
+          ? 1.0
+          : rSmooth(0, k.hug + 0.02, step * i / size);
+      if (over < 1) {
+        final own = slices.outline(math.min(y, cut), zMid, cols * 3);
+        for (var c = 0; c < all.length; c++) {
+          if (own[c] > 0) all[c] = own[c] + (all[c] - own[c]) * over;
+        }
+      }
       final hull = [
         for (var c = 0; c < cols; c++)
           [
@@ -166,17 +179,76 @@ class LowSkirtBody {
                   (j.abs() == 2 ? 0.997 : 1.003),
           ].reduce(math.max),
       ];
+      if (over < 1) {
+        for (var c = 0; c < cols; c++) {
+          hull[c] = all[c * 3] + (hull[c] - all[c * 3]) * over;
+        }
+      }
       final down = (step * i) / size;
+      // (Its waist lies on the hips as trousers' does.)
+      final off = under != null
+          ? k.ease
+          : 0.003 + (k.ease - 0.003) * rSmooth(0, k.hug + 0.02, down);
       final f = k.flare * rSmooth(k.hug - 0.02, k.hug + 0.03, down);
       out.add([
         for (var c = 0; c < cols; c++)
           math.max(
-            hull[c] + k.ease * size,
+            hull[c] + off * size,
             i == 0
                 ? 0.0
                 : out[i - 1][c] + (f > 0 || down > k.hug ? f : -9.0) * step,
           ),
       ]);
+    }
+    // (Its top edge is flat from corner to corner: out over the skin between
+    // them too. Where the body has a corner of its own between two, the
+    // nearer one is moved round onto it, or both would stand off there.)
+    const split = 12, fine = cols * split;
+    final turned = [for (var c = 0; c <= cols; c++) c * split];
+    if (under == null) {
+      final own = slices.outline(top, zMid, fine);
+      double short(int c, int j) {
+        final d = (c + 1) % cols;
+        final a = out[0][c], b = out[0][d];
+        const one = 2 * math.pi / fine;
+        final turn = (turned[c + 1] - turned[c]) * one, t = j * one;
+        final flat =
+            a * b * math.sin(turn) / (a * math.sin(t) + b * math.sin(turn - t));
+        return own[(turned[c] + j) % fine] + 0.0015 * size - flat;
+      }
+
+      // (From the back round each side to the front.)
+      for (final right in const [false, true]) {
+        for (var h = 1; h < cols ~/ 2; h++) {
+          final c = right ? cols - 1 - h : h;
+          var most = 0.0025 * size, at = 0;
+          for (var j = 1; j < split; j++) {
+            final more = short(c, right ? split - j : j);
+            if (more > most) (most, at) = (more, j);
+          }
+          if (at == 0) continue;
+          final near = at <= split ~/ 2 ? h : h + 1;
+          final to = right ? cols - near : near;
+          if (near == cols ~/ 2 || turned[to] != to * split) continue;
+          final by = (h - near) * split + at;
+          turned[to] += right ? -by : by;
+          out[0][to] = own[turned[to]] + 0.003 * size;
+          if (near > h) h++;
+        }
+      }
+      for (var pass = 0; pass < 6; pass++) {
+        for (var c = 0; c < cols; c++) {
+          final d = (c + 1) % cols, wide = turned[c + 1] - turned[c];
+          for (var j = 1; j < wide; j++) {
+            final more = short(c, j);
+            if (more <= 0) continue;
+            // (The nearer corner goes out the most, no more than it takes.)
+            final k = j / wide, all = k * k + (1 - k) * (1 - k);
+            out[0][c] += more * (1 - k) / all;
+            out[0][d] += more * k / all;
+          }
+        }
+      }
     }
     // (The cloth is flat from row to row and from column to column: out as
     // far as the roundest of the body between them needs.)
@@ -213,7 +285,7 @@ class LowSkirtBody {
       final x = t.clamp(0.0, 1.0) * n;
       final i = math.min(x.floor(), n - 1), f = x - i;
       final r = out[i][c] * (1 - f) + out[i + 1][c] * f + more;
-      final a = way(c);
+      final a = t > 0 ? way(c) : -math.pi + 2 * math.pi * turned[c] / fine;
       return Vector3(
         math.sin(a) * r,
         top -
@@ -298,18 +370,30 @@ class LowSkirtBody {
       bool lining,
     ) {
       final base = mesh.count;
+      final tier = lining ? 0 : strips.indexOf(strip);
+      double along(SkirtRow row) {
+        if (!painted || tier == 0) return row.down / deep;
+        final at = [0.0, ...k.tiers, 1.0];
+        final f =
+            (row.row - strip.first.row) / (strip.last.row - strip.first.row);
+        return at[tier] + (at[tier + 1] - at[tier]) * f;
+      }
+
       for (final row in strip) {
         for (var c = 0; c <= cols; c++) {
           final p = row.at[c % cols];
           final a = way(c);
           final q = p - Vector3(math.sin(a), 0, math.cos(a)) * inside;
-          final w = _follow(row.row / rows, math.sin(a));
-          if (row.row == 0) w.addAll({FJ.hips: 1 - bend, FJ.spine: bend});
+          final w = row.row > 0
+              ? _follow(row.row / rows, math.sin(a))
+              : under == null
+              ? slices.bones(p)
+              : {FJ.hips: 1 - bend, FJ.spine: bend};
           mesh.add(
             (q.x, q.y, q.z),
             (0, 0, 0),
             c / cols * (pictureW - 4) / pictureW + 2 / pictureW,
-            _v(row.down / deep, box),
+            _v(along(row), box),
             w,
           );
           tags.addAll([
@@ -321,9 +405,14 @@ class LowSkirtBody {
         }
       }
       // (Up at the waist the lining is against the body, never seen.)
+      // (A thin one goes straight to its hem from two rows over it; its
+      // corners there are still what [_Seat] keeps clear of the skin.)
+      final skip = lining && thin;
       for (var i = lining ? 1 : 0; i + 1 < strip.length; i++) {
+        if (skip && i == rows - 1) continue;
+        final on = skip && i == rows - 2 ? 2 : 1;
         for (var c = 0; c < cols; c++) {
-          final a = base + i * (cols + 1) + c, b = a + cols + 1;
+          final a = base + i * (cols + 1) + c, b = a + on * (cols + 1);
           // (cut across the same way on both sides)
           final q = c < cols ~/ 2
               ? [a, b, b + 1, a, b + 1, a + 1]
@@ -338,7 +427,7 @@ class LowSkirtBody {
     }
     // (One lining for all the tiers: along their tops.)
     final inner = <SkirtRow>[
-      for (final r in thin ? const [0, 1, 2, rows] : const [0, 1, 2, 3, rows])
+      for (var r = 0; r <= rows; r++)
         () {
           final all = [
             for (final s in strips)
@@ -527,6 +616,77 @@ class _Slices {
       }
     }
     return out;
+  }
+
+  /// The bones the skin nearest [q] goes with, and how much.
+  Map<int, double> bones(Vector3 q) {
+    final p = body.pos;
+    var best = double.infinity;
+    var by = const <int, double>{};
+    for (final t in _tris) {
+      if ((p[t[0] * 3 + 1] - q.y).abs() > 0.12) continue;
+      final [a, b, c] = [
+        for (final i in t) Vector3(p[i * 3], p[i * 3 + 1], p[i * 3 + 2]),
+      ];
+      final ab = b - a, ac = c - a, aq = q - a;
+      final d00 = ab.dot(ab), d01 = ab.dot(ac), d11 = ac.dot(ac);
+      final d20 = aq.dot(ab), d21 = aq.dot(ac);
+      final det = d00 * d11 - d01 * d01;
+      if (det.abs() < 1e-14) continue;
+      var v = math.max(0.0, (d11 * d20 - d01 * d21) / det);
+      var w = math.max(0.0, (d00 * d21 - d01 * d20) / det);
+      if (v + w > 1) (v, w) = (v / (v + w), w / (v + w));
+      final off = (a + ab * v + ac * w - q).length;
+      if (off >= best) continue;
+      best = off;
+      final to = <int, double>{};
+      for (final (i, share) in [(t[0], 1 - v - w), (t[1], v), (t[2], w)]) {
+        for (var k = i * 4; k < i * 4 + 4; k++) {
+          final part = body.weights[k] * share;
+          if (part > 0) to[body.joints[k]] = (to[body.joints[k]] ?? 0) + part;
+        }
+      }
+      by = to;
+    }
+    // (Four at most, wholly.)
+    final most = by.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+    final kept = most.take(4).toList();
+    final all = kept.fold(0.0, (s, e) => s + e.value);
+    return {for (final e in kept) e.key: e.value / all};
+  }
+
+  /// How far the body itself is from (0, [z]) at height [y], [n] ways
+  /// round as [reach] (0 where nothing is).
+  List<double> outline(double y, double z, int n) {
+    final far = List.filled(n, 0.0);
+    final p = body.pos;
+    for (final t in _tris) {
+      final cut = <_P>[
+        for (var e = 0; e < 3; e++)
+          if ((p[t[e] * 3 + 1] > y) != (p[t[(e + 1) % 3] * 3 + 1] > y))
+            () {
+              final a = t[e] * 3, b = t[(e + 1) % 3] * 3;
+              final f = (y - p[a + 1]) / (p[b + 1] - p[a + 1]);
+              return _P(
+                p[a] + (p[b] - p[a]) * f,
+                p[a + 2] + (p[b + 2] - p[a + 2]) * f - z,
+              );
+            }(),
+      ];
+      if (cut.length < 2) continue;
+      final a = cut[0], b = cut[1], ex = b.x - a.x, ez = b.y - a.y;
+      for (var c = 0; c < n; c++) {
+        final way = -math.pi + 2 * math.pi * c / n;
+        final dx = math.sin(way), dz = math.cos(way);
+        final det = dx * ez - dz * ex;
+        if (det.abs() < 1e-12) continue;
+        final s = (a.x * dz - a.y * dx) / det;
+        if (s < -1e-6 || s > 1 + 1e-6) continue;
+        far[c] = math.max(far[c], (a.x * ez - a.y * ex) / det);
+      }
+    }
+    return far;
   }
 
   double middle(double y) {
