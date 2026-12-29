@@ -1015,6 +1015,15 @@ What exists: ride heights in the Car Creator, Slammed -45 mm, Lowered -20, Stock
    sending more photos to Dale. Not yet a yes to build.
    Gunner's real-world pickups: the first four "look good" (in Gunner's chat); seven more made, seen, not commented on.
 
+   **THIRD MAP DRAWN (18:36 UTC, by Dale's Fable designer):** 24.7 km of road, 17 races, every junction a fork, roads set
+   out as straights and arcs. The designer's own verdict: 13 read as real circuits; Belt, Container ring, Bay loop and
+   Cross town don't yet. Not shown to the owner yet at the time of writing. Road pieces it needs went to Marco in this
+   order after tunnels: forks, banked hairpins, banked ring, divided highway, crests and jumps, folded legs with
+   retaining walls, curved bridges. The owner also sent Dale clips for "Game Feel inspiration".
+   **WORLD TOOL (18:35 UTC):** exports a big world one tile at a time (cf789c50, `world-tiles`), but takes over an hour a
+   time of day for 2 km. Asked for: far tiles, 4x4 far blocks, exporting only a part again, several processes at once,
+   then fewer meshes a tile (148 draws for 59 materials in the heaviest).
+
    **WAITING ON THE OWNER (newest last; take a line out when it is answered):**
    - Sonny's 62 chord and curve sounds, and the 62 grain sounds before them: do both sets sound good? (Both reels and the question are in Sonny's chat.)
 
