@@ -59,6 +59,7 @@ export 'src/garage_objects.dart';
 export 'src/glb_export.dart';
 export 'src/world_cut.dart';
 export 'src/world_export.dart';
+export 'src/world_far.dart';
 export 'src/road_stunts.dart';
 export 'src/ground_edges.dart';
 export 'src/ground_variety.dart';
@@ -80,6 +81,7 @@ export 'src/samples.dart';
 export 'src/skater_art.dart';
 export 'src/skater_objects.dart';
 export 'src/skid_grounds.dart';
+export 'src/solids.dart';
 export 'src/snow_ground.dart'
     show snowGroundIds, snowFinishes, snowyGround, slushRoadFinish, iceFinish;
 export 'src/walk.dart';
