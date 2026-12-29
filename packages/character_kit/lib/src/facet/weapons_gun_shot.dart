@@ -166,7 +166,7 @@ String _gunAmmo(String body, String barrel, String magazine) =>
     ? 'rocket'
     : barrel == 'twin'
     ? 'shell'
-    : const {'cell', 'cartridge'}.contains(magazine) ||
+    : const {'cell', 'cartridge', 'hopper'}.contains(magazine) ||
           const {'flared', 'prongs', 'coils'}.contains(barrel)
     ? 'cell'
     : barrel == 'pump'

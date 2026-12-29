@@ -1052,7 +1052,7 @@ Then one category per part:
     into the wood), Knuckle rings. **Magazine**: In the grip, Curved, Drum,
     Side drum (its rounds fanned out on its face), Glowing cell, Belt from
     a box (it keeps firing), Sliding bar (rounds in a bar right across the
-    gun), Vape cartridge, None. **Stock**: None, Wire, Solid, Block, Hooked butt, Cut-out
+    gun), Vape cartridge, Jar of energy balls, None. **Stock**: None, Wire, Solid, Block, Hooked butt, Cut-out
     frame, Thumbhole (joined to the grip's foot), Tube over the
     shoulder. **Sights**: Post, Round sight, Scope, Long
     scope, None. **Extra**: None,
@@ -1064,6 +1064,10 @@ Then one category per part:
     flower, bubbles) and its surface. It lies in a pistol's chamber, in a
     revolver's window or stands under a long gun, and comes out to reload.
     The Coils and Glowing prongs shoot energy too.
+  - A **Jar of energy balls** makes any gun an energy gun too: a glass jar
+    stands on a pipe at its left side and lit balls roll down into the
+    gun. Pick its glass and how full it is; the whole jar comes off to
+    reload.
   - A **Rocket tube** makes any gun a rocket launcher (add the Tube over the
     shoulder for the whole look). The rocket sits in its mouth, leaves when
     it is fired, and the reload stands the launcher up and puts another in.

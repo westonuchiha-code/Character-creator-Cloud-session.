@@ -256,7 +256,7 @@ class _Shown {
       p.tall,
     );
     for (final e in shown.clips.values) {
-      for (final one in ((e['gun'] as Map)['things'] as List?) ?? const []) {
+      for (final one in ((e['gun'] as Map?)?['things'] as List?) ?? const []) {
         final id = (one as Map)['item'] as String?;
         if (id == null) continue;
         // (Two of the same at once: one more of it.)
@@ -282,7 +282,7 @@ class _Shown {
     for (final s in ['L', 'R']) {
       _hand(model.node, s, hands[s] as String);
     }
-    final parts = ((e['gun'] as Map)['parts'] as Map?) ?? const {};
+    final parts = ((e['gun'] as Map?)?['parts'] as Map?) ?? const {};
     for (final m in (gunJson['parts'] as Map).entries) {
       final n = _named(gun, m.key as String);
       if (n == null) continue;
@@ -308,7 +308,7 @@ class _Shown {
     }
     final used = <String>{};
     for (final one
-        in (((e['gun'] as Map)['things'] as List?) ?? const []).cast<Map>()) {
+        in (((e['gun'] as Map?)?['things'] as List?) ?? const []).cast<Map>()) {
       final n = one['node'] != null
           ? _named(gun, one['node'] as String)!
           : loose[used.add(one['item'] as String)
@@ -702,8 +702,9 @@ void main() {
             in _first
                 ? p.clips.keys
                 : ['gunReady', 'gunAim', 'gunFire', 'gunEmpty']) {
-          final g = p.clips[id]!['gun'] as Map;
-          if (g['fits'] != true) {
+          // (Thrown and put down: no gun in them.)
+          final g = p.clips[id]!['gun'] as Map?;
+          if (g != null && g['fits'] != true) {
             // ignore: avoid_print
             print('$who $type $id: ${g['why']}');
           }

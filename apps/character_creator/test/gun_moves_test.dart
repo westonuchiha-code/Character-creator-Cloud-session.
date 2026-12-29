@@ -423,6 +423,8 @@ void main() {
         ('pistol', 'barrel.fan+magazine.cartridge+stock.block'),
         ('revolver', 'barrel.beast+magazine.cartridge'),
         ('smallMachineGun', 'barrel.rocket+stock.shoulder+magazine.none'),
+        ('pistol', 'magazine.hopper'),
+        ('pumpShotgun', 'magazine.hopper+stock.solid'),
         ('pistol', 'barrel.rocket'),
         ('smallMachineGun', 'barrel.rockets+stock.shoulder+magazine.none'),
         ('sciFiRifle', 'barrel.rockets'),

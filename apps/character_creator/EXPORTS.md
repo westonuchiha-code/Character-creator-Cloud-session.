@@ -5375,7 +5375,7 @@ More nodes under the root:
 which nodes there are, so read `parts`, not the type id. A pistol's barrel
 runs inside its `slide`; with a bigger barrel the slide is a short one and
 the barrel stands still on the frame ahead of it. Rounds from the side
-(side drum, belt from a box, sliding bar) go into a chamber that stays
+(side drum, belt from a box, sliding bar, jar of energy balls) go into a chamber that stays
 still. A revolver has its `cylinder` only with no magazine or a belt:
 another magazine takes its place. A long gun or hull that throws empty
 cases and has no pump has a `bolt`, its knob on the left side.
@@ -5397,7 +5397,7 @@ stays down through `gunReloadShell`. That is played once, not once a round:
 barrel. `casesOut` in `gunReloadStart` has the two hulls to let fall.
 
 A **vape cartridge** (`magazine`, its glass a `BLEND` material as a vape's
-is), a glowing cell, **coils**, **glowing prongs** or a flared barrel make
+is), a **jar of energy balls** (`hopper`, glass too), a glowing cell, **coils**, **glowing prongs** or a flared barrel make
 it an energy gun: `shot.ammo` is `cell`, it throws no cases, and its
 flashes, tracers and rounds are the sci-fi ones.
 

@@ -307,6 +307,15 @@ void main() {
             sex: sex,
           ).withWeapon(WeaponCarry.rightHand, WeaponDesign(g).withPart(tube)),
         );
+        // (A jar of energy balls at its left side.)
+        if (id != 'twin') continue;
+        final jar = weaponPartsOf(WeaponSlot.magazine)
+            .firstWhere((p) => p.id == 'hopper');
+        await _check(
+          '${sex.name} $g, a jar',
+          RealisticDesign.dressed(sex: sex)
+              .withWeapon(WeaponCarry.rightHand, WeaponDesign(g).withPart(jar)),
+        );
       }
     }, timeout: const Timeout(Duration(minutes: 5)));
   }

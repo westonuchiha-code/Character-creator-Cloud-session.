@@ -494,6 +494,13 @@ const _gunMagazines = <WeaponPart>[
     'belt',
     options: [_gnMaterial],
   ),
+  WeaponPart(
+    'hopper',
+    'Jar of energy balls',
+    WeaponSlot.magazine,
+    'hopper',
+    options: [_vGlass, _vFill, _gnMaterial],
+  ),
   WeaponPart('none', 'None', WeaponSlot.magazine, 'none'),
 ];
 const _gunStocks = <WeaponPart>[
@@ -1431,7 +1438,7 @@ List<(double, double)> _round(double cu, double cv, double r, int n) => [
   // short one working behind it. Rounds that come in from the side go into
   // a chamber of its own between the two, which stays still.
   final sideFed =
-      const {'pan', 'bar', 'belt'}.contains(mag) ||
+      const {'pan', 'bar', 'belt', 'hopper'}.contains(mag) ||
       (kind == 'slide' && mag == 'cartridge');
   // (Out to the left, not down.)
   final sideways = sideFed || (kind == 'revolver' && mag == 'cartridge');
@@ -3160,6 +3167,106 @@ List<(double, double)> _round(double cu, double cv, double r, int n) => [
             ..wear(ring, wear)
             ..screw(cu, cv, 0.0095, own: _second, a: 0.6);
         },
+      );
+    });
+  } else if (mag == 'hopper') {
+    // A glass jar stood on a pipe at its left side, lit balls loose in it:
+    // they roll down the pipe into the chamber by their own weight.
+    final x =
+        const {'slide': 0.0185, 'revolver': 0.0165, 'hull': 0.0285}[kind] ??
+        0.0225;
+    final (cu, cv) = (feed, math.min(seat.port.$2, 0.094));
+    final o = opts(WeaponSlot.magazine);
+    final tint = clearTint(_glassIds[o.i('glass').clamp(0, 11)])!;
+    // (How far out the pipe stands: the jar clear of the sights.)
+    final out = x + 0.042;
+    made(WeaponSlot.magazine, role: 'magazine', () {
+      pivots['magazine'] = _g(cu, cv - 0.012, x);
+      final ez = _g(0, 1), ex = Vector3(1, 0, 0);
+      final f = _VFrame(_g(cu, cv, out), ex, ez.cross(ex), ez);
+      // The arm into the chamber.
+      final arm = [
+        (cu - 0.013, cv - 0.013),
+        (cu + 0.013, cv - 0.013),
+        (cu + 0.013, cv + 0.011),
+        (cu - 0.013, cv + 0.011),
+      ];
+      b.slab(arm, (out - 0.009 - x) / 2, x: (x + out - 0.009) / 2, _metal, (g) {
+        g
+          ..fill(_metal, _Finish.plate)
+          ..light(1.12, 0.75)
+          ..wear(arm, wear);
+      });
+      // The pipe, its cap below, a collar, the funnel the jar sits in.
+      _vLathe(
+        b,
+        f,
+        const [
+          (-0.036, 0.0095),
+          (-0.033, 0.0135),
+          (0.014, 0.0135),
+          (0.03, 0.029),
+          (0.036, 0.0315),
+          (0.041, 0.0315),
+        ],
+        8,
+        _metal,
+      );
+      _vLathe(b, f, const [(-0.021, 0.0155), (-0.017, 0.0155)], 8, _second);
+      const lo = 0.0415, hi = 0.106;
+      // The balls: ring on ring, each lying in the gaps of the one below.
+      final rings = (1 + o['fill'] * 2.6).floor().clamp(1, 3);
+      for (var k = 0; k < rings; k++) {
+        for (var i = 0; i < 5; i++) {
+          final a = (i + k * 0.5) * 2 * math.pi / 5;
+          const r = 0.0112;
+          final z = lo + 0.0116 + k * 0.0178;
+          _vLathe(
+            b,
+            _VFrame(
+              f.at(0.0188 * math.cos(a), 0.0188 * math.sin(a), 0),
+              f.ex,
+              f.ey,
+              f.ez,
+            ),
+            [
+              (z - r, r * 0.35),
+              (z - r * 0.5, r * 0.88),
+              (z + r * 0.5, r * 0.88),
+              (z + r, r * 0.35),
+            ],
+            6,
+            (i + k) % 3 == 1 ? _second : _gem,
+          );
+        }
+      }
+      _vLathe(
+        b,
+        f,
+        const [
+          (lo, 0.0295),
+          (lo + 0.008, 0.0345),
+          (hi - 0.012, 0.0345),
+          (hi, 0.0245),
+        ],
+        8,
+        _clearBase + clearTints.indexOf(tint),
+        capLo: false,
+        capHi: false,
+      );
+      // Its lid, a knob to lift it by.
+      _vLathe(
+        b,
+        f,
+        const [
+          (hi - 0.001, 0.0265),
+          (hi + 0.006, 0.0265),
+          (hi + 0.0085, 0.0215),
+          (hi + 0.0085, 0.0065),
+          (hi + 0.0145, 0.0075),
+        ],
+        8,
+        _metal,
       );
     });
   } else if (mag == 'cartridge') {
