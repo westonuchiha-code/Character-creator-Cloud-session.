@@ -1,6 +1,7 @@
 # World files (a big outdoor world, cut into tiles)
 
-One outdoor design, bigger than 100 m, exported as a folder a game streams:
+One outdoor design, from 100 m up to about 2 km a side, exported as a folder a
+game streams:
 
 ```
 <name>.world.json              the map file
@@ -10,7 +11,7 @@ tiles/<col>_<row>.<time>.glb   only what another time changes in that tile
 tiles/<col>_<row>.far.glb      the light version for the distance (may come later: see `far`)
 ```
 
-The world is built whole, then cut. So both sides of an edge hold the same
+Every tile is cut from the one world. So both sides of an edge hold the same
 points, normals, colours and ground pictures, and nothing has to be matched.
 
 ## Places
