@@ -59,6 +59,7 @@ class Clear {
     this.edge = 0.4,
     this.shine = 0.6,
     this.glow = false,
+    this.ground = false,
   });
 
   /// Coloured clear plastic: a slightly milky body, soft glints.
@@ -85,6 +86,11 @@ class Clear {
   /// its own colour (and texture), [cover] of the way and more toward
   /// the rims by [edge], is added to what is drawn. Black adds nothing.
   final bool glow;
+
+  /// Lying on the ground (a wet road's film): with a depth buffer it is
+  /// drawn before every other see-through thing, whatever the middles of
+  /// its triangles say, since all of them stand or lie over it.
+  final bool ground;
 }
 
 /// Triangles: positions, normals and texture coordinates per vertex.

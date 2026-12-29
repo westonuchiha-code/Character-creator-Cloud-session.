@@ -25,7 +25,16 @@ const wetShineMaterial = 'wetshine';
 
 /// How engine3d draws a wet film: its own colour added, a third of it
 /// seen from straight above and all of it seen along the ground.
-const wetShineClear = Clear(tint: 0, cover: 0.3, edge: 1, shine: 0, glow: true);
+/// It lies on the ground, so it is drawn before the shadows and whatever
+/// else is see-through over it.
+const wetShineClear = Clear(
+  tint: 0,
+  cover: 0.3,
+  edge: 1,
+  shine: 0,
+  glow: true,
+  ground: true,
+);
 
 /// How far over its street a wet film lies (metres), and a puddle's
 /// mirror over its puddle.

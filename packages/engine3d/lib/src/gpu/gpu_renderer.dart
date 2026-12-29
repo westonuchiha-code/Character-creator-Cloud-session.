@@ -1292,7 +1292,8 @@ class _FrameState {
     stats.textures = used.length;
   }
 
-  /// See-through triangles, far to near (each counts as nearer by its
+  /// See-through triangles, those lying on the ground ([Clear.ground])
+  /// first, then far to near (each counts as nearer by its
   /// node's depth bias and its mesh's sort offset, as in the Classic
   /// renderer), drawn in runs of one part each: a filter multiplied into
   /// what is behind, a cover of their own colour, then their glints
@@ -1322,6 +1323,8 @@ class _FrameState {
       final r2 = vs[2] * ws[8] + vs[6] * ws[9] + vs[10] * ws[10];
       final r3 = vs[2] * ws[12] + vs[6] * ws[13] + vs[10] * ws[14] + vs[14];
       final bias = d.node.depthBias;
+      // (What lies on the ground first, under all the rest.)
+      final ground = d.surface.clear!.ground;
       for (var t = d.start; t < d.start + d.count; t++) {
         final a = idx[t * 3] * 3,
             b = idx[t * 3 + 1] * 3,
@@ -1333,7 +1336,7 @@ class _FrameState {
         if (so != null) {
           dz += r0 * so[t * 3] + r1 * so[t * 3 + 1] + r2 * so[t * 3 + 2];
         }
-        depth.add(dz);
+        depth.add(ground ? dz - 1e9 : dz);
         from.add(di);
         tri.add(t);
       }
