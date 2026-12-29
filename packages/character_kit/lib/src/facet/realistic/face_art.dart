@@ -7,6 +7,7 @@ import 'dart:typed_data';
 
 import 'package:image/image.dart' as img;
 
+import 'face_creature.g.dart';
 import 'face_fantasy.g.dart';
 import 'hair_locks.g.dart';
 import 'face_backs.g.dart';
@@ -211,30 +212,74 @@ abstract final class RFaceArt {
     ];
   }())[i];
 
-  static img.Image? _teethSheet;
-  static final _teeth = <(int, int), RTile>{};
+  static final _creature = <String, RTile>{};
 
-  /// Fantasy teeth [kind] in expression mouth [i], or with [speech] in
-  /// English speech mouth [i] (nothing but them in the tile).
-  static RTile teeth(int kind, int i, {bool speech = false}) {
-    final row = kind * 2 + (speech ? 1 : 0);
-    return _teeth.putIfAbsent((row, i), () {
-      final im = _teethSheet ??= img
-          .decodePng(base64.decode(rFaceTeethPng))!
-          .convert(numChannels: 4);
-      final t = RTile(tile, tile);
-      for (var y = 0; y < 64; y++) {
-        for (var x = 0; x < 64; x++) {
-          final p = im.getPixel(i * 64 + x, row * 64 + y);
-          final o = ((y + 96) * tile + x + 48) * 4;
-          t.px[o] = p.rNormalized.toDouble();
-          t.px[o + 1] = p.gNormalized.toDouble();
-          t.px[o + 2] = p.bNormalized.toDouble();
-          t.px[o + 3] = p.aNormalized.toDouble();
+  static RTile _creatureSheet(String name, String png) =>
+      _creature.putIfAbsent(name, () {
+        final im = img.decodePng(base64.decode(png))!.convert(numChannels: 4);
+        return _read(im, 0, 0, im.width, im.height);
+      });
+
+  /// The painted skin round the creature eyes.
+  static const creatureSkin = rFaceCreatureSkin;
+
+  /// How the painted creature eyes are held: at rest, angry, wide,
+  /// shut, the lids half shut.
+  static const creatureEyeStates = 5;
+
+  /// Whole painted creature eyes [kind] ([RIris.painted]) for a man or
+  /// a [woman], the picture's left eye held as [left] and its right as
+  /// [right] (each 0..[creatureEyeStates] - 1): the eyes with their
+  /// lids and the skin round them (see-through away from them), and
+  /// what is what in them (red: how much is skin; green: how much is
+  /// the iris).
+  static (RTile, RTile) creatureEyes(
+    int kind,
+    bool woman,
+    int left,
+    int right,
+  ) {
+    final art = _creatureSheet('eyes', rFaceCreatureEyesPng);
+    final what = _creatureSheet('eyesWhat', rFaceCreatureEyesWhatPng);
+    final [x0, y0, w, h] = rFaceCreatureEyesBox;
+    final t = RTile(tile, tile), m = RTile(tile, tile);
+    final row = ((woman ? 4 : 0) + kind) * h;
+    for (var y = 0; y < h; y++) {
+      for (var x = 0; x < w; x++) {
+        final s =
+            ((row + y) * art.w + (x0 + x < tile ~/ 2 ? left : right) * w + x) *
+            4;
+        final o = ((y0 + y) * tile + x0 + x) * 4;
+        for (var c = 0; c < 4; c++) {
+          t.px[o + c] = art.px[s + c];
+          m.px[o + c] = what.px[s + c];
         }
       }
-      return t;
-    });
+    }
+    return (t, m);
+  }
+
+  /// Whole painted creature mouth [shape] (shut, grin, gritted, open)
+  /// of [kind] ([RTeeth]'s order) for a man or a [woman]: the lips and
+  /// all in them (nothing round them), and how much of each texel is
+  /// lip (red).
+  static (RTile, RTile) creatureMouth(int kind, bool woman, int shape) {
+    final art = _creatureSheet('mouths', rFaceCreatureMouthsPng);
+    final what = _creatureSheet('mouthsWhat', rFaceCreatureMouthsWhatPng);
+    final [x0, y0, w, h] = rFaceCreatureMouthsBox;
+    final t = RTile(tile, tile), m = RTile(tile, tile);
+    final row = ((woman ? 5 : 0) + kind) * h;
+    for (var y = 0; y < h; y++) {
+      for (var x = 0; x < w; x++) {
+        final s = ((row + y) * art.w + shape * w + x) * 4;
+        final o = ((y0 + y) * tile + x0 + x) * 4;
+        for (var c = 0; c < 4; c++) {
+          t.px[o + c] = art.px[s + c];
+          m.px[o + c] = what.px[s + c];
+        }
+      }
+    }
+    return (t, m);
   }
 
   static img.Image? _robotSheet;
