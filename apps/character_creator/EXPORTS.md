@@ -8045,6 +8045,66 @@ barrel, explodes), `tkCrate` (smashes); the street cone `sfCone` knocks.
 The sample "Track kit circuit" (`trackSample`) is a 258 m loop with every
 piece kind and an arena corner of barrels, crates and tyre walls.
 
+### Arenas
+
+A place for a derby: a floor closed in by banked sides that throw cars
+back in, a wall round its rim, gates to come in by
+(`packages/room_kit/lib/src/arena.dart` shapes it, `arena_build.dart`
+builds its walls and gates, `arena_data.dart` writes the data below;
+checked by `packages/room_kit/test/arena_test.dart`, which reads it back
+from both samples' .glb and from their tiled world folders). At most 4 in
+an outdoor area. Points, `forward` and `yaw` are as in Track kit; every
+point lies on the ground.
+
+The floor, banks and mounds are in the area's terrain, so the ground mesh,
+collision, skid marks, wet look, snow and tiles need nothing new.
+Mud, dirt and pool paint are ground materials like any other.
+
+**`extras.arenas`** is `{arenas, pieces}`. (A tiled world's map file has the
+same `arenas`, with `pieces: "pieces.glb"`, the file the chunks are in.)
+`arenas` is one entry an arena:
+
+| Key | Value |
+|-----|-------|
+| `id`, `outline`, `closed` | its id; its shape (`oval`, `stadium`, `box`, `octagon`, `kidney`, `peanut`, `drawn`); always a closed line |
+| `centre`, `around`, `level` | the middle of its floor; metres round the floor's edge; the floor's height |
+| `surface`, `skidSet` | the floor's ground and the skid marks set it takes |
+| `bankSurface`, `bankSkidSet` | the same for the banks |
+| `edge`, `crest`, `limit` | three closed lines of points round it: where the floor ends and the bank begins, the top of the bank, and the outer side of its flat top. **A car past `limit` is out of the arena** |
+| `bank` | `{height, width, steepest}` (metres, metres, degrees) |
+| `walls` | the collision lines: `[{style, solid, breaks, height, thickness, closed, points, nodes}]`, one a run between two gates; `points` along its foot, the wall's middle; `nodes` its pieces in order; `breaks`: whether those pieces can be knocked away (big tyres can, concrete cannot) |
+| `gates` | `[{index, centre, left, right, forward, yaw, width, outside, inside, arch?, shut?}]`: `forward` drives in; `outside` and `inside` are the ends of the way through; `arch` is its arch's node, `shut` the nodes of its wire gate: hide them, and leave out their collision, to open it |
+| `middle` | `{kind (none, mound, table, ridge, crater), radius, height}` (a crater's height is below 0) |
+| `starts` | `[{slot, position, forward, yaw}]`: places round the floor facing its middle, clear of everything standing on it (2 to 24 asked for; fewer when no more fit) |
+| `respawns` | `[{index, position, forward, yaw}]`: where a car that got out or fell comes back, facing in: use the nearest free one |
+| `breakables` | the nodes of the arena's own pieces that break; how is in `extras.breakables` and each node's `logic.breaks`, as for any object |
+
+**Nodes**: `obj_<arena>_wall_<n>`, `obj_<arena>_arch_<gate>` and
+`obj_<arena>_shut_<gate>_<n>`, objects as any other. `arena_pieces`
+(`visible: false`) holds the loose chunks a wall throws, one each a
+colourway, `arenapiece_<object>_<colourway>`, and `extras.arenas.pieces`
+lists them: copy one to throw it. In a tiled world they are in
+`pieces.glb`.
+
+**Objects** (group Arena; each with colourways): `arTyres` (a stretch of
+two-high tractor tyres, knocks, chunks `arTyre`), `arTyre` (one, knocks),
+`arBlocks` (concrete blocks, does not break), `arArch` (a gate's arch),
+`arTower` (a floodlight tower; a light: on, off, broken) and `arRamp` (a
+flat-topped ramp jumped from any of its four sides: four entries in
+`extras.ramps`, `side` 0 to 3).
+
+**Grounds**: `phMud` (wet mud), `phPoolAqua`, `phPoolCream`, `phPoolCoral`
+(worn pool paint), for any area.
+
+**Left to the game**: laps, scoring, who is out, how hard a wall pushes
+back, and people watching.
+
+Samples: `samples/banger_ground.room.json` (`bangerSample`: an oval 60 x 44 m
+of dirt and mud, two gates, big tyres, a flat-topped jump, six floodlight
+towers, wrecked cars outside) and `samples/drained_pool.room.json`
+(`drainedPoolSample`: an empty kidney-shaped swimming pool 62 x 40 m and 3 m
+deep in the desert, three gates, painted blocks, a four-way ramp).
+
 ### Room object states
 
 Everything an object's state changes in how it looks is in the file
@@ -8522,6 +8582,9 @@ areaEdge), building?}`. `marks`: `landingBlocked` (`speeds`: where it
 hits or comes down on a building) and `landsOffArea` (past the area's
 edge), each with a note.
 
+A ramp jumped from any of its sides (`arRamp`, see Arenas) has one entry a
+side, with `side` (0 to 3).
+
 **Road blocks** (group Roadblock, placed on their own or by a closure):
 `cbBarrier` (road-works barrier: striped board on legs with a lamp;
 damaged: top board hanging off one leg; broken: knocked flat; chunks
@@ -8692,7 +8755,9 @@ grounds meet").
 asphalt could never be brighter than the asphalt's own daytime grey, and
 did not read as light. Where an area's lights are strong on the ground,
 the exporter now moves those triangles into a brighter copy of the
-ground (`packages/room_kit/lib/src/glb_export.dart`):
+ground (`packages/room_kit/lib/src/glb_export.dart`). Ground that is bright
+already (sand, snow, pool paint: less than 1.3 times to spare) shows a
+light well as it is, and has no lit copy:
 
 - **`<name>_lit`**: a node, a child of the ground part `<name>` it was
   cut from (e.g. `street_ground_phAsphaltGrey_lit` under

@@ -2263,6 +2263,23 @@ const List<CreatorRule> creatorRules = [
   ),
   (
     'room',
+    'Banger_ground',
+    {
+      'all the time': 'place_race_day_loop place_wind_loop place_birds_loop',
+      'now and then': 'thing:tyre_thud thing:clang',
+    },
+  ),
+  (
+    'room',
+    'Drained_pool',
+    {
+      'all the time':
+          'place_wind_loop place_wind_high_loop place_race_day_loop',
+      'now and then': 'thing:clang',
+    },
+  ),
+  (
+    'room',
     'Track_kit_circuit',
     {
       'all the time': 'place_race_day_loop place_wind_loop place_crowd_loop',

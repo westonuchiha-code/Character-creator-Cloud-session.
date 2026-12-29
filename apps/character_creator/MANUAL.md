@@ -2567,6 +2567,38 @@ Categories: **Room, Terrain, Openings, Objects, Buildings, Surroundings, Place, 
     smashed (crates, chevron boards) or exploding (barrels), at what
     speed. The sample **Track kit circuit** has every piece kind and an
     arena corner of barrels, crates and tyre walls.
+- **Arenas** (outdoors, up to 4; for a derby): **Add an arena** puts a
+  floor closed in by banked sides in the middle of the area, with a wall
+  round its rim and gates to drive in by.
+  - **Outline**: oval, long with round ends, rounded box, eight sides,
+    kidney, peanut, or **Drawn** (move its corners, add and remove them).
+    **Floor across** and **Floor back to front** (20 m to 160 m),
+    **Turned**, and where its middle is.
+  - **Floor height**: at 0 the banks stand up from the land; below 0 it is
+    a pit. **Bank height** (up to 6 m), **Bank width**, **Flat top behind
+    the bank** and **Bumps**.
+  - **Floor**, **Patches on the floor** (wet mud, bare earth, gravel...)
+    and **Banks**: any ground. New grounds: wet mud, and worn pool paint in
+    aqua, cream and coral.
+  - **Wall round it**: big tyres, concrete blocks, safety wall, containers
+    or none, on the bank's top or **at the foot of the bank**, with its
+    colours.
+  - **Gates** (up to 8): how wide, where the first one is, and open, with
+    an arch, or an arch and a wire gate.
+  - **In its middle**: nothing, a dirt mound, a flat-topped jump, a ridge
+    or a crater, its size and height.
+  - **Start places** (2 to 24): round the floor, facing in. Fewer when
+    things stand in the way.
+  - The land under it is kept: remove the arena and it comes back.
+  - **Arena** objects (Objects page) for any area: big tyre wall, one big
+    tyre, concrete block wall, gate arch, floodlight tower, and a four-way
+    ramp that cars jump from any side.
+  - Two in Load > Ready-made: **Banger ground** (dirt and mud in an oval of
+    tyres, a jump in the middle, floodlights, wrecks outside) and **Drained
+    pool** (an empty swimming pool in the desert, painted aqua and cream).
+  - In the export a game gets the arena's edge and the line past which a
+    car is out, the walls, the gates, the start and respawn places and what
+    breaks (EXPORTS.md "Arenas").
 - **Decks** (up to 4): a floor one level up (a mezzanine, a stage), 1 m to
   4 m high, with **Add stairs** and **Add a ramp**. Indoors, 2 m must stay
   clear under the ceiling. **Solid ledge** fills a deck down to the floor

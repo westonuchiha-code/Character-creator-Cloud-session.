@@ -342,6 +342,23 @@ void main() {
     }
   });
 
+  test('bright ground has no lamp-lit copy: no pale sheet on the pool', () {
+    Set<String> lit(RoomDesign d) {
+      final glb = exportRoomGlb(withTimeOfDay(d, DayTime.night));
+      return {
+        for (final m in (_json(glb)['materials']! as List).cast<Map>())
+          if ('${m['name']}' case final n
+              when n.endsWith('~lit') &&
+                  (n.startsWith('ground:') || n.startsWith('terrain:')))
+            n,
+      };
+    }
+
+    expect(lit(drainedPoolSample), isEmpty);
+    // (Dirt and mud are dark enough for the towers to lift.)
+    expect(lit(bangerSample), isNotEmpty);
+  }, timeout: const Timeout(Duration(minutes: 10)));
+
   test('times, rain and snow: the same arena, its grounds under snow', () {
     final d = withTimeOfDay(bangerSample, DayTime.night);
     expect(
