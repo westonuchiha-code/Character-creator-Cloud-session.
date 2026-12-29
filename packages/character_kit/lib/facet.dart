@@ -92,6 +92,7 @@ export 'src/facet/gear_fit_markers.dart';
 export 'src/facet/move_fit_markers.dart';
 export 'src/facet/export_size.dart';
 export 'src/facet/glb_design.dart';
+export 'src/facet/ground_shadow.dart';
 export 'src/facet/hair.dart'
     show HairFit, buildBobHair, buildHatHair, buildSpikesHair;
 export 'src/facet/hair_paint.dart' show hairTakesJewels;
@@ -110,6 +111,7 @@ export 'src/facet/mesh.dart'
 export 'src/facet/painter.dart' show Painter, mixColor, shadeColor;
 export 'src/facet/parts.dart';
 export 'src/facet/presets.dart';
+export 'src/facet/shadow_picture.dart';
 export 'src/facet/spec.dart';
 export 'src/facet/wardrobe/print_panel.dart'
     show

@@ -109,7 +109,7 @@ Uint8List withCarActs(Uint8List glb, CarModel m, {List<Act>? acts}) {
     return nodes.length - 1;
   }
 
-  final body = <int>[], stays = <int>[];
+  final body = <int>[], stays = <int>[], ground = <int>[];
   final steers = <String, List<int>>{}, rolls = <String, List<int>>{};
   final axles = <String, List<int>>{};
   final hubs = {for (final c in stance.corners) c.wheel: _v(c.hub)};
@@ -122,6 +122,9 @@ Uint8List withCarActs(Uint8List glb, CarModel m, {List<Act>? acts}) {
     } else if (hubs.containsKey(corner)) {
       final turns = extras?['wheel'] == true && extras?['rolls'] != false;
       ((turns ? rolls : steers)[corner!] ??= []).add(i);
+    } else if (extras?['shadow'] == true) {
+      // (Flat on the ground while the car hops and tilts.)
+      ground.add(i);
     } else if (extras?['underglow'] == true) {
       stays.add(i);
     } else {
@@ -155,7 +158,7 @@ Uint8List withCarActs(Uint8List glb, CarModel m, {List<Act>? acts}) {
     ...axleNodes.values,
     ...stays,
   ]);
-  root['children'] = [move];
+  root['children'] = [move, ...ground];
   // The parts that open, by their id.
   final opens = <String, (int, Map<String, Object?>)>{
     for (final (i, n) in nodes.indexed)

@@ -74,6 +74,7 @@ fills a road with traffic, from the files alone, is in `tool/test_drive/`
 | know what a road sign says, change it, or hang one elsewhere | **Road signs** |
 | dents, broken glass, popped tyres | **Cars: Damage**, **Cars: Tyres**: show the nodes of the stage wanted, hide the part's others |
 | put flames on a car's bonnet stacks, find the chains on its bonnet | **Cars: Derby parts**: `extras.derby` lists each pipe's mouth, the number board and the chains |
+| the shadow under a car, on the road and in a jump | **Shadows under what moves**: the car file's own `<name>_shadow` node |
 | aim and fire a car's guns, launch its rockets | **Cars: Weapons**: `extras.weapons` names the nodes to turn, how far, and where each shot leaves |
 | throw parts off in a crash | **Cars: Parts that come off** |
 | tyre smoke, spray, sparks, nitro, engine smoke, a wreck | **Cars: Racing seats** says where, **Racing rigs** (in Effects) what and how to draw the cards |
@@ -133,6 +134,7 @@ where each is written; every row's section has the details.
 | **Ground under a strong light** | `<name>_lit` nodes in `~lit` materials | nothing to pick: draw them; keep them in step with dry / wet (Light pools) |
 | **Dry or wet road** | both looks of every street surface: each street mesh's node extras `dry` and `wet` (two materials, both in the file), the file's `weather.wetMaterials` (dry name to wet name), the puddles as nodes `puddle_<n>` and the wet streets' shine as nodes `<street mesh>_shine` (`weather.shine`), all hidden when exported dry; `weather.wet` says how wet it was exported | swap each street mesh's material to its `wet` (and each `_lit` child's to its own `wet`), show the puddle nodes and the shine nodes; swap back to dry. No shine wanted: leave the `wetShine` nodes hidden. When and how fast is the game's |
 | **Shade under things outdoors** | a soft shadow under every standing thing, building and lining: nodes `<id>_shadow` (`extras.shadow: true`), shown at every time of day | nothing to pick: draw them. A game that casts its own shadows hides every node with `extras.shadow` (Shadows) |
+| **Shade under what moves** (cars, vehicles, rides, characters, monsters) | a soft shadow shaped to it, hidden: the node with `extras.shadow` in its own `.glb`, with how it fades and spreads in a jump | show it and lay it on the ground, or leave it hidden and cast its own (Shadows under what moves) |
 | **Clouds, sun, moon, stars** | the sky's four parts under `area_sky` (`sky_clouds`, `sky_sun`, `sky_moon`, `sky_stars`), the same meshes at every time; `skyThings.times`: each time's colours and where the sun and moon stand | keep `area_sky` round its camera; hide the parts its weather does not want (no clouds on a clear night, no sun under cloud); blend times by `COLOR_0` like the rest (The sky) |
 | **An object's look or state** (open / shut, on / off / broken, a swap look, a ride running) | every look and state as nodes, the ones not shown hidden; `extras.switch` | show the nodes of the state wanted, hide the rest (Room object states) |
 | **A fence, a wall, a closed road broken or whole** | every stage and its loose pieces as hidden nodes; `breakables`, `fenceRuns` | show the stage wanted (Fences that break, Building walls that break) |
@@ -8964,6 +8966,73 @@ ground). A game that casts shadows of its own hides (or removes) every
 node with `extras.shadow`; nothing else depends on them.
 
 Checked by `packages/room_kit/test/shadow_test.dart`.
+
+### Shadows under what moves: `<name>_shadow`
+
+Every car, vehicle, ride, character (anime and non-anime) and monster
+has its own soft shadow in its `.glb`
+(`packages/character_kit/lib/src/facet/ground_shadow.dart`): the same
+picture, material and fade as the shadows of a room's things above, so
+the two match on screen. It is laid along the thing's own outline seen
+from above, with everything fitted that sticks out (a wing, a bed
+load; not a mirror's arm or an aerial); a person's is a soft blot round
+the feet, a monster's its outline as its `idle` stands.
+
+It is **hidden** until a game shows it, and no part of the thing: not in
+`size`, `bounds`, `triangles` or its pictures. A game that casts its own
+shadows leaves it hidden, or removes it.
+
+**The node** `<name>_shadow` is the only one with `extras.shadow: true`.
+It is straight under the file's top node, outside everything a clip
+moves, so the thing's own clips never tilt or bounce it. It is hidden
+with `KHR_node_visibility`; an engine that does not read that extension
+shows it, so set it yourself. Flat, faces up, its middle at the thing's
+own zero point. Material `shade:sh_shadow`, as above: unlit, multiplied
+over what is under it, white where there is no shadow.
+
+| `extras` | Value |
+|----------|-------|
+| `shadow` | `true` |
+| `of` | the name of the thing's own (top) node |
+| `kinds` | `["contact"]` |
+| `size` | `[width, length]` in metres, across (x) and along (z), its faded rim with it |
+| `lift` | metres it lies over the ground (0.05; 0.02 for people, rides and small monsters); the node's own `translation` already has it |
+| `leaving` | what it does as the thing leaves the ground: `gone`, the height in metres at which nothing is left of it; `spread`, how many times as wide it is by then |
+| `follow` | characters and monsters: the joint it stays under when a clip carries them along (x and z only). In a car saved with its feelings and moves that is `act.move` (`extras.acts`), which is not repeated here |
+| `stands` | characters and monsters: the joints it stands on (a bat: what hangs lowest), `[{node, y}]`, each with how high it is when its part touches the ground |
+
+**To use it:**
+
+1. Show the node, and take it out from under the thing (keep the mesh,
+   place it yourself): what tilts or lifts the thing would tilt and lift
+   the shadow too.
+2. Each frame find the ground straight under the thing (under its
+   `follow` joint in a clip that travels). Put the shadow there, `lift`
+   metres out along the ground's slope, lying on that slope, turned the
+   way the thing heads (its turn about the up axis only: never its lean,
+   pitch or roll). No ground there (over a cliff): hide it.
+3. Its height off the ground, `h`: for a car, vehicle or ride, how far
+   its zero point is over that ground (0 on its wheels). For a person or
+   monster in a clip, the least of (height of a `stands` node now, minus
+   its `y`), plus how far the game itself has lifted them.
+4. `k = clamp(h / leaving.gone, 0, 1)`. Scale the shadow in x and z by
+   `1 + (leaving.spread - 1) * k`, and make it `1 - k` strong: mix the
+   picture's colour toward white by `k` before multiplying. At `k` = 1
+   hide it.
+5. Draw it after the ground and before the thing, tested against depth
+   but not written to it.
+
+Only one shadow a thing: hide a driver's or rider's while they sit in or
+stand on something that has its own, and leave a car's hidden while it
+is parked in a room that already gives it one (`<id>_shadow` in the
+room's file). The lighting looks' moving shadows (`shadow_blots.png`,
+**Lighting**) and a monster's `game.shadow` are the other way to do it,
+slid and stretched by the look's sun: use that or this, not both. A
+first-person file (arms only) and a piece of gear have none.
+
+Checked by `packages/car_kit/test/ground_shadow_test.dart` (every body,
+plain and with all that fits) and
+`apps/character_creator/test/ground_shadow_test.dart` (everything else).
 
 ### Light on added things: `onThings`
 
