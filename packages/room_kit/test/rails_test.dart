@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
@@ -508,6 +509,61 @@ void main() {
     expect(onBridge.where((s) => s['open'] == true), isNotEmpty);
     expect(onBridge.any((s) => (s['drop'] as num) > 4), isTrue);
   }, timeout: const Timeout(Duration(minutes: 3)));
+
+  test('its rails as a game gets a world: tiles merged, in two runs', () {
+    // (With a few things on the grass for the tiles to merge.)
+    final d = _deck(const ViaductLook(lit: true), StreetRails.none).copyWith(
+      objects: [
+        for (final (k, o)
+            in townStreetsSample.objects
+                .where((o) => !o.type.startsWith('sfLamp'))
+                .indexed)
+          o.copyWith(x: 20 + k * 12, z: 340),
+      ],
+    );
+    expect(d.limits.big, isTrue);
+    Map<String, Object?> run(
+      Map<String, Uint8List> files, {
+      (int, int)? part,
+      bool join = false,
+    }) => exportRoomWorld(
+      d,
+      tileSize: 96,
+      look: FacetLook.clean,
+      part: part,
+      join: join,
+      write: (path, bytes) => files[path] = bytes,
+      read: (path) => files[path]!,
+    );
+    final once = <String, Uint8List>{}, parts = <String, Uint8List>{};
+    final map = run(once);
+    run(parts, part: (1, 2));
+    run(parts, part: (2, 2));
+    final joined = run(parts, join: true);
+    expect(jsonEncode(joined['railRuns']), jsonEncode(map['railRuns']));
+    final counts = {
+      for (final r in ((map['railRuns'] as Map)['runs'] as List).cast<Map>())
+        r['id']: r['count'],
+    };
+    final got = <Object?, int>{};
+    var merged = 0;
+    for (final t in (map['tiles'] as List).cast<Map>()) {
+      final glb = once[t['file']]!;
+      expect(parts[t['file']], glb, reason: '${t['id']}: the same file');
+      final json = glbJson(glb);
+      merged += (json['nodes'] as List)
+          .where((n) => ((n as Map)['extras'] as Map?)?['merged'] == true)
+          .length;
+      final rails = (json['extras'] as Map)['railRuns'] as Map?;
+      if (rails == null) continue;
+      _check(glb, rails);
+      for (final r in (rails['runs'] as List).cast<Map>()) {
+        got[r['id']] = (got[r['id']] ?? 0) + (r['sections'] as List).length;
+      }
+    }
+    expect(merged, greaterThan(0));
+    expect(got, counts);
+  }, timeout: const Timeout(Duration(minutes: 6)));
 
   for (final (name, make) in [
     ('streets', _bridge),

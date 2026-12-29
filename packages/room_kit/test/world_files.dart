@@ -7,18 +7,24 @@ import 'dart:typed_data';
 import 'package:character_kit/facet.dart' show FacetLook;
 import 'package:room_kit/room_kit.dart';
 
-/// A world's files in memory, by their paths.
+/// A world's files in memory, by their paths. [merge] false (the tests
+/// of how an area is cut look at each of its nodes): every mesh on its
+/// own node.
 class WorldFiles {
   WorldFiles(
     RoomDesign d, {
     int tileSize = worldTileSize,
     List<String>? times,
+    bool weatherApart = true,
+    bool merge = false,
     FacetLook look = FacetLook.ps1,
   }) {
     map = exportRoomWorld(
       d,
       tileSize: tileSize,
       times: times,
+      weatherApart: weatherApart,
+      merge: merge,
       look: look,
       write: (path, bytes) {
         if (files.containsKey(path)) throw StateError('$path written twice');
@@ -38,6 +44,23 @@ class WorldFiles {
       tiles.firstWhere((t) => t['id'] == id);
 
   Uint8List glb(String id) => files['tiles/$id.glb']!;
+
+  /// Tile [id]'s wet weather file, if it has one.
+  Uint8List? wet(String id) => files['tiles/$id.wet.glb'];
+
+  /// Every mesh of tile [id]: its own file's and its wet weather file's.
+  List<ReadMesh> meshes(String id) => [
+    ...readMeshes(glb(id)),
+    if (wet(id) case final w?) ...readMeshes(w),
+  ];
+
+  /// Every node's name of tile [id], in its own file and its wet
+  /// weather file (a node over wet parts is in both).
+  Set<String> nodeNames(String id) => {
+    for (final f in [glb(id), ?wet(id)])
+      for (final n in jsonOf(f)['nodes']! as List)
+        (n as Map)['name']! as String,
+  };
 
   int get tileSize => map['tileSize']! as int;
 }

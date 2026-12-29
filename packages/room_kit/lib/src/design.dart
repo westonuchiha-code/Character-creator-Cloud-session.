@@ -824,10 +824,10 @@ class RoomDesign {
   /// Metres a cell.
   static const cell = 0.5;
 
-  /// Room sizes in cells (80: 40 m, a mall's hall; outdoors 4032:
-  /// 2016 m, a whole world, 21 of its export's 96 m tiles), and heights
+  /// Room sizes in cells (80: 40 m, a mall's hall; outdoors 6144:
+  /// 3072 m, a whole world, 32 of its export's 96 m tiles), and heights
   /// in metres (8 m: an atrium with a mezzanine).
-  static const minSize = 6, maxSize = 80, maxOutdoorSize = 4032;
+  static const minSize = 6, maxSize = 80, maxOutdoorSize = 6144;
 
   /// An outdoor area up to this many cells a side (100 m: a park or a few
   /// streets) is one area; bigger, it is a world: its [limits] grow with
@@ -1110,20 +1110,22 @@ class RoomDesign {
   }
 
   PlacedObject? object(String id) {
-    if (objects.length > 64) return (_byId[this] ??= _objectsById())[id];
+    if (objects.length > 64) return _objectsById()[id];
     for (final o in objects) {
       if (o.id == id) return o;
     }
     return null;
   }
 
-  static final _byId = Expando<Map<String, PlacedObject>>('objects');
+  // (By their ids, how many of them are in: repairRoom's list grows.)
+  static final _byId = Expando<(Map<String, PlacedObject>, List<int>)>();
   Map<String, PlacedObject> _objectsById() {
-    final out = <String, PlacedObject>{};
-    for (final o in objects) {
-      out.putIfAbsent(o.id, () => o);
+    final (map, done) = _byId[objects] ??= ({}, [0]);
+    for (; done[0] < objects.length; done[0]++) {
+      final o = objects[done[0]];
+      map.putIfAbsent(o.id, () => o);
     }
-    return out;
+    return map;
   }
 
   RoomOpening? opening(String id) {
@@ -1281,6 +1283,35 @@ class RoomDesign {
       _land[c] = land;
     }
     return c;
+  }
+
+  /// This design with [was]'s own lists wherever its equal theirs, so
+  /// where nothing of the ground's shape changed it is on [was]'s
+  /// [land] (a design made whole again after a thing was moved).
+  RoomDesign keptFrom(RoomDesign was) {
+    List<T> kept<T>(List<T> old, List<T> now) {
+      if (identical(old, now) || old.length != now.length) return now;
+      for (var i = 0; i < now.length; i++) {
+        if (old[i] != now[i]) return now;
+      }
+      return old;
+    }
+
+    return was._onLandOf(
+      copyWith(
+        decks: kept(was.decks, decks),
+        areas: kept(was.areas, areas),
+        paths: kept(was.paths, paths),
+        streets: kept(was.streets, streets),
+        tracks: kept(was.tracks, tracks),
+        landforms: kept(was.landforms, landforms),
+        buildings: kept(was.buildings, buildings),
+        fenceRuns: kept(was.fenceRuns, fenceRuns),
+        closures: kept(was.closures, closures),
+        linings: kept(was.linings, linings),
+        waters: kept(was.waters, waters),
+      ),
+    );
   }
 
   /// [o] in place of the object with its id.

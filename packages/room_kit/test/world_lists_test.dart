@@ -143,8 +143,16 @@ void _check(String name, int tileSize) {
     for (final names in (extras['marks'] as Map? ?? const {}).values) {
       expect(here.containsAll(names as List), isTrue);
     }
-    for (final n in ((extras['weather'] as Map?)?['puddles'] as List? ?? [])) {
-      expect(here, contains(n));
+    // (A puddle and a wet film: in the tile's wet weather file.)
+    final wetNodes = {
+      if (world.wet(t['id']! as String) case final w?)
+        for (final n in jsonOf(w)['nodes']! as List) (n as Map)['name'],
+    };
+    for (final k in const ['puddles', 'shine']) {
+      for (final n in ((extras['weather'] as Map?)?[k] as List? ?? [])) {
+        expect(wetNodes, contains(n));
+        expect(here, isNot(contains(n)));
+      }
     }
     for (final b in (extras['breakables'] as List? ?? const [])) {
       expect(

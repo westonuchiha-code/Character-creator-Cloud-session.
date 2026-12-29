@@ -533,15 +533,7 @@ List<Map<String, Object?>> _bridgeData(RoomDesign d, StreetNet net, int i) {
       },
       'parapets': [
         for (final right in const [false, true])
-          for (final (from, to) in parapetStretches(
-            d,
-            net,
-            i,
-            a,
-            b,
-            right: right,
-          ))
-            bridgeParapetLine(d, net, i, from, to, right: right),
+          ...bridgeParapetLines(d, net, i, a, b, right: right),
       ],
       'piers': [
         for (final (x, z, foot, top, _, _) in piers)
@@ -1032,11 +1024,13 @@ List<(double, double)> parapetStretches(
   ];
 }
 
-/// One parapet of street [i]'s bridge from [a] to [b] as a game's wall:
-/// the foot of its inner face (what a car on the bridge hits) about every
-/// metre, as street_build draws it; its height over that and how thick it
-/// is, outward.
-Map<String, Object?> bridgeParapetLine(
+/// One side's parapet (a viaduct's barrier) of street [i]'s bridge from
+/// [a] to [b] as a game's walls: the foot of its inner face (what a car on
+/// the bridge hits) about every metre, leaning with a banked deck, as
+/// street_build and viaduct_build draw it; its height over that and how
+/// thick it is, outward. One wall, or more where it stops for a slip road
+/// running beside it or a gap ([parapetStretches]).
+List<Map<String, Object?>> bridgeParapetLines(
   RoomDesign d,
   StreetNet net,
   int i,
@@ -1046,27 +1040,41 @@ Map<String, Object?> bridgeParapetLine(
 }) {
   final st = net.streets[i];
   final foot = st.walk > 0 ? math.max(st.kerb, 0.0) : 0.0;
+  final wide = parapetWide(st);
   final n = math.max(2, (b - a).ceil());
-  final at = [for (var k = 0; k <= n; k++) a + (b - a) * k / n];
-  return {
-    'side': right ? 'right' : 'left',
-    'height': parapetHigh(st),
-    'thickness': parapetWide(st),
-    's': [for (final s in at) round4(s)],
-    'points': [
-      for (final s in at)
-        () {
-          final (l, r) = bridgeEdges(net, i, s);
-          final o = right ? r - parapetWide(st) : parapetWide(st) - l;
-          final (x, z, fx, fz) = net.frameAt(i, s);
-          return _p3(
-            x - fz * o,
-            streetSurfaceAt(d, net, i, s, o) + foot,
-            z + fx * o,
-          );
-        }(),
-    ],
-  };
+  final runs = [
+    for (final (from, to) in parapetStretches(d, net, i, a, b, right: right))
+      [
+        from,
+        for (var k = 1; k < n; k++)
+          if (a + (b - a) * k / n case final s
+              when s > from + 1e-6 && s < to - 1e-6)
+            s,
+        to,
+      ],
+  ];
+  return [
+    for (final run in runs)
+      {
+        'side': right ? 'right' : 'left',
+        'height': parapetHigh(st),
+        'thickness': wide,
+        's': [for (final s in run) round4(s)],
+        'points': [
+          for (final s in run)
+            () {
+              final (l, r) = bridgeEdges(net, i, s);
+              final o = right ? r - wide : wide - l;
+              final (x, z, fx, fz) = net.frameAt(i, s);
+              return _p3(
+                x - fz * o,
+                streetSurfaceAt(d, net, i, s, o) + foot,
+                z + fx * o,
+              );
+            }(),
+        ],
+      },
+  ];
 }
 
 /// How far out from a street's pavement's edge (its road's, with none)

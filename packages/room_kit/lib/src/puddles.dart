@@ -126,8 +126,9 @@ List<StreetPuddle> _place(RoomDesign d) {
       if (road) {
         if (net.roadOf(i, px, pz) > -r * 0.6) return null;
       } else {
-        if (net.road(px, pz, past: 0) < r || net.paved(px, pz, past: 0) > -r)
+        if (net.road(px, pz, past: 0) < r || net.paved(px, pz, past: 0) > -r) {
           return null;
+        }
       }
       return (px, pz, math.atan2(fx, fz));
     }
@@ -228,8 +229,9 @@ List<StreetPuddle> _place(RoomDesign d) {
       final across = math.min(0.65, b.paving * 0.3);
       final along = 1.0 + 0.6 * _u(bi, k, 31);
       if (net.road(px, pz, past: 0) < along ||
-          net.paved(px, pz, past: 0) > -across)
+          net.paved(px, pz, past: 0) > -across) {
         continue;
+      }
       add(
         'lot',
         px,

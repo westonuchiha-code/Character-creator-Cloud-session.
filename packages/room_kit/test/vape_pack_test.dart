@@ -1,6 +1,10 @@
 // The vape packaging and the cartridge stand (vape_pack_objects.dart):
 // each builds in every picture and colourway, stands on the floor at its
-// size, every picture exists, and they stay small.
+// size, every picture exists, and they stay small; the cartridges stand
+// straight inside their packaging, in the exported file too.
+import 'dart:math' as math;
+
+import 'package:engine3d/engine3d.dart' show Matrix4, Node, Vector3, loadGltf;
 import 'package:engine3d/flush_check.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:room_kit/room_kit.dart';
@@ -74,6 +78,54 @@ void main() {
       isNotEmpty,
     );
   });
+
+  test(
+    'the cartridges stand straight inside their packaging, from the .glb',
+    () async {
+      // How far a cartridge may reach from its thing's middle (x, z) and up:
+      // the card box's inside, the tube's.
+      for (final (id, way, x, z, top) in [
+        ('vpWindowBox', null, 0.025, 0.013, 0.11),
+        ('vpTube', 'clearSmoke', 0.011, 0.011, 0.088),
+      ]) {
+        var (d, _) = placeObject(
+          const RoomDesign(name: 'Test', width: 12, depth: 12),
+          id,
+          5,
+          5,
+          0,
+        );
+        final o = d!.objects.single;
+        if (way != null) {
+          d = d.copyWith(objects: [o.copyWith(colourway: () => way)]);
+        }
+        final root = await loadGltf(exportRoomGlb(d));
+        final thing = root.find('obj_${o.id}')!;
+        var (seen, wide, deep, high, low) = (0, 0.0, 0.0, 0.0, 1.0);
+        void look(Node n, Matrix4 at) {
+          if (!n.name.contains('vp_wand_')) return;
+          final p = n.mesh?.positions ?? const <double>[];
+          for (var i = 0; i < p.length; i += 3) {
+            seen++;
+            final v = at.transformed3(Vector3(p[i], p[i + 1], p[i + 2]));
+            wide = math.max(wide, v.x.abs());
+            deep = math.max(deep, v.z.abs());
+            high = math.max(high, v.y);
+            low = math.min(low, v.y);
+          }
+        }
+
+        for (final c in thing.children) {
+          c.visit(Matrix4.identity(), look);
+        }
+        expect(seen, greaterThan(0), reason: id);
+        expect(wide, lessThan(x), reason: '$id: out through its sides');
+        expect(deep, lessThan(z), reason: '$id: out through its front or back');
+        expect(high, lessThan(top), reason: '$id: out through its top');
+        expect(low, greaterThan(0), reason: '$id: out through its bottom');
+      }
+    },
+  );
 
   test('they stay small', () {
     for (final t in vapePackObjects) {
