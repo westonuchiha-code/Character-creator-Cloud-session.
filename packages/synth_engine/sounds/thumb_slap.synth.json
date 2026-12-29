@@ -1,0 +1,28 @@
+{
+  "format": "synth-sound/1",
+  "name": "Thumb and pop",
+  "about": "The string cracks on the wood",
+  "kind": "Bass",
+  "voice": {"volume": -1.8, "notes": 1},
+  "osc1": {"level": 0},
+  "string": {"level": 0.8, "ring": 4, "bright": 0.75, "hard": 0.72, "velocity": 0.4, "place": 0.1, "scratch": 0.5, "stiff": 0.05},
+  "dirt": {"drive": 9, "tone": 6500},
+  "squeeze": {"much": 0.4},
+  "amp": {"attack": 0.001, "sustain": 1, "release": 0.05},
+  "filter": {"type": "smooth_low", "cutoff": 16000, "keys": 0},
+  "links": [
+    {"from": "padx", "to": "string.hard", "by": 0.45},
+    {"from": "pady", "to": "string.body", "by": 0.6}
+  ],
+  "play": [
+    {"note": "E1", "at": 0, "for": 0.2, "velocity": 1},
+    {"note": "E2", "at": 0.25, "for": 0.1, "velocity": 0.9},
+    {"note": "E1", "at": 0.4, "for": 0.1, "velocity": 0.5},
+    {"note": "G1", "at": 0.55, "for": 0.15, "velocity": 0.9},
+    {"note": "D3", "at": 0.8, "for": 0.1, "velocity": 1},
+    {"note": "E1", "at": 1.05, "for": 0.2, "velocity": 1},
+    {"note": "E2", "at": 1.3, "for": 0.08, "velocity": 0.7},
+    {"note": "D2", "at": 1.45, "for": 0.1, "velocity": 0.8},
+    {"note": "E2", "at": 1.6, "for": 0.4, "velocity": 1}
+  ]
+}

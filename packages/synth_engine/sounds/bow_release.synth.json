@@ -1,0 +1,21 @@
+{
+  "format": "synth-sound/1",
+  "name": "Bow let go",
+  "about": "The string snaps back, the arrow is off",
+  "kind": "Game effects",
+  "voice": {"volume": -3.0},
+  "osc1": {"wave": "sine", "level": 0},
+  "mix": {"noise": 0.35, "colour": 0.8},
+  "string": {"level": 0.8, "ring": 0.28, "bright": 0.55, "hard": 0.8, "place": 0.1, "scratch": 1, "body": 0.6, "size": 0.9},
+  "fenv": {"attack": 0.001, "decay": 0.12},
+  "menv": {"attack": 0.001, "decay": 0.06, "pitch": 9},
+  "amp": {"attack": 0.001, "decay": 0.13, "sustain": 0, "release": 0.2},
+  "filter": {"type": "smooth_low", "cutoff": 16000, "keys": 0, "envelope": 0},
+  "links": [
+    {"from": "padx", "to": "string.hard", "by": 0.45},
+    {"from": "pady", "to": "string.body", "by": 0.6}
+  ],
+  "play": [
+    {"note": "A2", "at": 0, "for": 0.3, "velocity": 1}
+  ]
+}

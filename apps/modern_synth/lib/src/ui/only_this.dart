@@ -13,6 +13,8 @@ const sourceLevels = [
   'mix.noise',
   'fm.level',
   'morph.level',
+  'string.level',
+  'blow.level',
   'rec.level',
 ];
 

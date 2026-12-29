@@ -1,0 +1,21 @@
+{
+  "format": "synth-sound/1",
+  "name": "Rubber lets go",
+  "about": "Rubber on a warm road",
+  "kind": "Game effects",
+  "voice": {"volume": -4.5, "unison": 3, "detune": 60, "spread": 0.6},
+  "osc1": {"level": 0},
+  "blow": {"level": 0.8, "kind": "bow", "push": 0.95, "place": 0.3, "bright": 0.75, "air": 0.8, "start": 0.04},
+  "lfo1": {"shape": "wander", "rate": 7, "pitch": 0.9},
+  "menv": {"attack": 0.25, "decay": 0.8, "pitch": 3},
+  "dirt": {"drive": 9, "tone": 6000},
+  "amp": {"attack": 0.004, "sustain": 1, "release": 0.12},
+  "filter": {"type": "smooth_low", "keys": 0, "envelope": 0, "cutoff": 16000},
+  "links": [
+    {"from": "padx", "to": "blow.push", "by": 0.3},
+    {"from": "pady", "to": "blow.place", "by": 0.3}
+  ],
+  "play": [
+    {"note": "A5", "at": 0, "for": 1.1, "velocity": 1}
+  ]
+}

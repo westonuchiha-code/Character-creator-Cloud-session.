@@ -1,0 +1,30 @@
+{
+  "format": "synth-sound/1",
+  "name": "Old lute",
+  "about": "Gut strings in a round wooden belly",
+  "kind": "Pluck",
+  "voice": {"volume": -5.3, "unison": 2, "detune": 5},
+  "osc1": {"level": 0},
+  "string": {"level": 0.8, "ring": 2.2, "bright": 0.45, "hard": 0.5, "place": 0.14, "scratch": 0.2, "body": 0.8, "size": 0.75},
+  "amp": {"attack": 0.001, "sustain": 1, "release": 0.3},
+  "filter": {"type": "smooth_low", "cutoff": 16000, "keys": 0},
+  "links": [
+    {"from": "padx", "to": "string.hard", "by": 0.45},
+    {"from": "pady", "to": "string.body", "by": 0.6}
+  ],
+  "play": [
+    {"note": "A3", "at": 0, "for": 0.2, "velocity": 0.8},
+    {"note": "E4", "at": 0.22, "for": 0.2, "velocity": 0.6},
+    {"note": "A4", "at": 0.44, "for": 0.2, "velocity": 0.7},
+    {"note": "C5", "at": 0.66, "for": 0.2, "velocity": 0.95},
+    {"note": "B4", "at": 0.88, "for": 0.2, "velocity": 0.8},
+    {"note": "G4", "at": 1.1, "for": 0.2, "velocity": 0.6},
+    {"note": "E4", "at": 1.32, "for": 0.2, "velocity": 0.7},
+    {"note": "D4", "at": 1.54, "for": 0.2, "velocity": 0.95},
+    {"note": "C4", "at": 1.76, "for": 0.2, "velocity": 0.8},
+    {"note": "E4", "at": 1.98, "for": 0.2, "velocity": 0.6},
+    {"note": "G4", "at": 2.2, "for": 0.2, "velocity": 0.7},
+    {"note": "B4", "at": 2.42, "for": 0.2, "velocity": 0.95},
+    {"note": "A4", "at": 2.64, "for": 0.2, "velocity": 0.8}
+  ]
+}

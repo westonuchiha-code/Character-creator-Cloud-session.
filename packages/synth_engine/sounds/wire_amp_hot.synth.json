@@ -1,0 +1,30 @@
+{
+  "format": "synth-sound/1",
+  "name": "Hot amp",
+  "about": "The same strings, the amp turned right up",
+  "kind": "Lead",
+  "voice": {"volume": 0.5, "notes": 1, "glide": 0.03},
+  "osc1": {"level": 0},
+  "string": {"level": 0.8, "ring": 16, "bright": 0.7, "hard": 0.7, "place": 0.12, "scratch": 0.1},
+  "dirt": {"drive": 34, "tone": 3600},
+  "filter2": {"type": "smooth_band", "route": "after", "cutoff": 1300, "resonance": 0.1, "keys": 0, "mix": 0.4},
+  "lfo1": {"rate": 5.5, "pitch": 0.12, "fade": 0.4},
+  "echo": {"mix": 0.2, "time": 0.33, "feedback": 0.3},
+  "amp": {"attack": 0.001, "sustain": 1, "release": 0.15},
+  "filter": {"type": "smooth_low", "cutoff": 16000, "keys": 0},
+  "links": [
+    {"from": "finger", "to": "filter.cutoff", "by": 0.18},
+    {"from": "finger", "to": "lfo1.pitch", "by": 0.015},
+    {"from": "padx", "to": "string.hard", "by": 0.45},
+    {"from": "pady", "to": "string.body", "by": 0.6}
+  ],
+  "play": [
+    {"note": "E4", "at": 0, "for": 0.4, "velocity": 0.8},
+    {"note": "G4", "at": 0.4, "for": 0.2, "velocity": 0.7},
+    {"note": "A4", "at": 0.6, "for": 0.6, "velocity": 0.9},
+    {"note": "C5", "at": 1.25, "for": 0.2, "velocity": 0.7},
+    {"note": "B4", "at": 1.5, "for": 0.4, "velocity": 0.8},
+    {"note": "G4", "at": 2, "for": 0.4, "velocity": 0.7},
+    {"note": "D5", "at": 2.5, "for": 1.5, "velocity": 1}
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "format": "synth-sound/1",
+  "name": "Garden rods",
+  "about": "Hanging rods in a light wind",
+  "kind": "Bells",
+  "voice": {"volume": -0.3},
+  "osc1": {"level": 0},
+  "string": {"level": 0.8, "ring": 9, "bright": 0.85, "hard": 0.7, "place": 0.13, "stiff": 0.8, "semis": 12},
+  "room": {"mix": 0.35, "time": 4},
+  "amp": {"attack": 0.001, "sustain": 1, "release": 5},
+  "filter": {"type": "smooth_low", "cutoff": 16000, "keys": 0},
+  "links": [
+    {"from": "chance", "to": "voice.tune", "by": 0.08},
+    {"from": "chance", "to": "string.pan", "by": 0.7},
+    {"from": "padx", "to": "string.hard", "by": 0.45},
+    {"from": "pady", "to": "room.mix", "by": 0.4}
+  ],
+  "play": [
+    {"note": "C5", "at": 0, "for": 0.3, "velocity": 0.8},
+    {"note": "G5", "at": 0.4, "for": 0.3, "velocity": 0.6},
+    {"note": "E5", "at": 0.8, "for": 0.3, "velocity": 0.7},
+    {"note": "B4", "at": 1.2, "for": 0.3, "velocity": 0.6},
+    {"note": "D5", "at": 1.6, "for": 0.3, "velocity": 0.8},
+    {"note": "C6", "at": 2.1, "for": 0.5, "velocity": 0.9}
+  ]
+}

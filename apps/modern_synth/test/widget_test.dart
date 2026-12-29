@@ -617,6 +617,8 @@ void main() {
     for (final (page, level) in [
       ('fm', 'fm.level'),
       ('morph', 'morph.level'),
+      ('string', 'string.level'),
+      ('blow', 'blow.level'),
     ]) {
       await _goTo(tester, page);
       c.setAll({level: 0.7, 'osc1.level': 0.5});

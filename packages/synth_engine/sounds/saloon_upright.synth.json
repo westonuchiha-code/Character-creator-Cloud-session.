@@ -1,0 +1,30 @@
+{
+  "format": "synth-sound/1",
+  "name": "Loose upright",
+  "about": "An old upright nobody tunes",
+  "kind": "Keys",
+  "voice": {"volume": -5.3, "unison": 3, "detune": 17, "drift": 0.5, "spread": 0.4},
+  "osc1": {"level": 0},
+  "string": {"level": 0.8, "ring": 6, "bright": 0.68, "hard": 0.66, "place": 0.1, "stiff": 0.17, "body": 0.5, "size": 1.4, "scratch": 0.15},
+  "amp": {"attack": 0.001, "sustain": 1, "release": 0.2},
+  "filter": {"type": "smooth_low", "cutoff": 16000, "keys": 0},
+  "links": [
+    {"from": "padx", "to": "string.hard", "by": 0.45},
+    {"from": "pady", "to": "string.body", "by": 0.6}
+  ],
+  "play": [
+    {"note": "D2", "at": 0, "for": 1.8, "velocity": 0.6},
+    {"note": "A3", "at": 0.02, "for": 1.8, "velocity": 0.6},
+    {"note": "C4", "at": 0.04, "for": 1.8, "velocity": 0.6},
+    {"note": "F4", "at": 0.06, "for": 1.8, "velocity": 0.6},
+    {"note": "E4", "at": 0.9, "for": 0.3, "velocity": 0.7},
+    {"note": "G4", "at": 1.2, "for": 0.3, "velocity": 0.8},
+    {"note": "A4", "at": 1.5, "for": 0.5, "velocity": 0.95},
+    {"note": "G2", "at": 2.1, "for": 1.9, "velocity": 0.75},
+    {"note": "F3", "at": 2.12, "for": 1.9, "velocity": 0.75},
+    {"note": "B3", "at": 2.14, "for": 1.9, "velocity": 0.75},
+    {"note": "D4", "at": 2.16, "for": 1.9, "velocity": 0.75},
+    {"note": "C5", "at": 2.8, "for": 0.3, "velocity": 0.7},
+    {"note": "B4", "at": 3.1, "for": 0.9, "velocity": 1}
+  ]
+}
