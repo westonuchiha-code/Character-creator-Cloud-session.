@@ -27,6 +27,8 @@ Ready-made rooms and areas, objects by page, finishes, buildings, dungeons, then
 - Cedar pass: outdoors, 100 x 100 m
 - The works: outdoors, 100 x 100 m
 - The scrapyard: outdoors, 64 x 64 m
+- Banger ground: outdoors, 100 x 100 m
+- Drained pool: outdoors, 100 x 100 m
 - The desert road: outdoors, 64 x 48 m
 - The town street: outdoors, 64 x 48 m
 - The great hall: indoors, 40 x 34 m
@@ -854,6 +856,15 @@ An object lists its own below; (world) means its first look and three or four of
 - Explosive barrel `tkBarrel`: 1 x 1 x 0.91 m; breaks; colours Yellow, black band / Toxic green / Blue, white band / Rusty
 - Wooden crate `tkCrate`: 1 x 1 x 0.9 m; breaks; colours Painted green, Pale pine, Barn red, Old and grey
 
+## Objects: Arena
+
+- Big tyre wall `arTyres`: 3.5 x 1.5 x 0.84 m; breaks; colours Teal and cream, Pink and mint, Yellow and black, Unpainted
+- Big tyre `arTyre`: 1.5 x 1.5 x 0.42 m; breaks; colours Painted red, Painted teal, Painted pink, Painted yellow
+- Concrete block wall `arBlocks`: 2.5 x 1 x 1.18 m; colours Teal and cream, Pink and mint, Yellow and black, Unpainted
+- Arena gate arch `arArch`: 6 x 0.5 x 5.89 m; colours Teal posts, Pink and mint, Yellow and black, Old and grey
+- Floodlight tower `arTower`: 2 x 2 x 12.58 m; colours Teal, Pink, White and red, Rusty
+- Four-way ramp `arRamp`: 10 x 10 x 1.31 m; colours Teal boards, Pink boards, Dark boards, Bare old boards
+
 ## Objects: Fence
 
 - Picket fence `fcPicket`: 2.5 x 0.5 x 1.03 m; states intact, leaning, broken, flat, leaningFront, flatFront; breaks; colours Mint pickets, white posts / Sky blue pickets, navy posts / Bare pine
@@ -1090,6 +1101,10 @@ After each: where it goes.
 - Kerbstone `phKerb`: floor
 - Wet sand `phSandWet`: floor
 - Rippled sand `phSandRipple`: floor
+- Wet mud `phMud`: floor
+- Pool paint, aqua `phPoolAqua`: floor
+- Pool paint, cream `phPoolCream`: floor
+- Pool paint, coral `phPoolCoral`: floor
 - Cave rock `dgCaveRock`: walls, ceiling
 - Ochre rock `dgCaveOchre`: walls, ceiling
 - Crystal rock `dgCaveCrystal`: walls, ceiling
@@ -1189,7 +1204,7 @@ After each: where it goes.
 - **Raise a hill beside it** [with Under it: A mountain road: cut into the hill, a drop below]: No: as the land lies, Left, Right
 - **Viaduct lamps** (`streets[].viaduct.light`) [with Its bridges: Viaduct: round piers, solid barriers]: the same as Tunnel lamps on Page Room
 - **Sliders**: Width 3m to 40m, Depth 3m to 40m, Height 2.2m to 8m, Width 0.5m to 4m, Point 1 across 0m to 35.5m, Point 1 back to front 0m to 35.5m, Point 2 across 0m to 35.5m, Point 2 back to front 0m to 35.5m, Road width 3m to 36m, Pavement width none to 5m, Kerb height flush to 25 cm, Closed where along it 0% to 100%, Lanes the way it runs 0 to 4, Lanes the other way none (one-way) to 4, Lane width 2.5m to 3.8m, Median none to 8m, Width 4m to 20m, Start grid none to 16 cars, Start across 0m to 39.5m, Start back to front 0m to 39.5m, Start heading 0° to 345°, Length 4m to 200m, Rise (down − / up +) −2.8m to +2.8m, Width at its end as before to 20m, Turn (left − / right +) -180° to 180°, Radius 6m to 300m, Banking flat to 30°, Point 1 across 0m to 63.5m, Point 1 back to front 0m to 47.5m, Point 2 across 0m to 63.5m, Point 2 back to front 0m to 47.5m, Back to front 0m to 7m, Width 1m to 12m, Depth 1m to 10m, Height 1m to 4m, Along 0m to 10.5m, Start across 0m to 35.5m, Start back to front 0m to 35.5m, Length 2m to 100m, Lanes the way it runs, by its end as before to 4, Lanes the other way, by its end as before to 4, Climb (falls below 0) down 5.0 m to up 5.0 m, Median by its end as before to 8m, Laps 1 to 20, Kicker height 0.4m to 2m, Start across 0m to 63.5m, Start back to front 0m to 47.5m, Climb (falls below 0) down 6.7 m to up 6.7 m, Radius 6m to 600m, Bank (leans into its turn) level to 12.0°, Slope of the drop 25° to 60°, How high over the road 2m to 30m
-- **Also**: Rough rock walls (a cave), Crumbled, open to the sky (a ruin), Arched ceiling (a tunnel, a vault), Add a deck, Add a patch, Add a path, Add a street, Add a roundabout, Add a track, A shortcut, Add a point, Remove path, Edge lines, Zebra crossings at junctions, Line it with street lamps, Line it with lantern posts, Line it with utility poles, Line it with bollards, Line it with hydrants, Remove street, Chevron boards on the curves, Start/finish gantry, A loop (laps), Boost pad, Remove this piece, Add a straight, Add a curve right, Add a curve left, Add a jump, Remove track, Solid ledge, Add stairs, Add a ramp, Remove, Remove deck, A gate in it, Guardrail along the drop, Lamps in its barriers, Lamps under its deck, Viaduct lamps on
+- **Also**: Rough rock walls (a cave), Crumbled, open to the sky (a ruin), Arched ceiling (a tunnel, a vault), Add a deck, Add a patch, Add a path, Add a street, Add a roundabout, Add a track, A shortcut, Add a point, Remove path, Edge lines, Zebra crossings at junctions, Line it with street lamps, Line it with lantern posts, Line it with utility poles, Line it with bollards, Line it with hydrants, Remove street, Chevron boards on the curves, Start/finish gantry, A loop (laps), Boost pad, Remove this piece, Add a straight, Add a curve right, Add a curve left, Add a jump, Remove track, Add an arena, Solid ledge, Add stairs, Add a ramp, Remove, Remove deck, A gate in it, Guardrail along the drop, Lamps in its barriers, Lamps under its deck, Viaduct lamps on
 
 ### Page Room: Closure colours (`closures[].colourway`)
 
