@@ -93,6 +93,10 @@ void _check(String name, int tileSize) {
     return false;
   }
 
+  // (What a smashed thing breaks into: nodes of the world's pieces file,
+  // named by the thing, in no tile.)
+  final broken = <String>{}, brokenInTiles = <String>{};
+  bool loose(String n) => n.startsWith('breakpiece_');
   for (final k in _lists) {
     _walk(area[k], k, (key, v) {
       expect(
@@ -103,7 +107,7 @@ void _check(String name, int tileSize) {
       if (worldPlaceKeys.contains(key) && v.length == 3) {
         (places[k] ??= {}).add(place(key, v[0], v[1], v[2]));
       }
-    }, (n) => (nodes[k] ??= {}).add(n));
+    }, (n) => loose(n) ? broken.add(n) : (nodes[k] ??= {}).add(n));
   }
 
   final inTiles = <String, Map<String, int>>{};
@@ -132,6 +136,10 @@ void _check(String name, int tileSize) {
           (found[k] ??= {}).add(p);
         },
         (n) {
+          if (loose(n)) {
+            brokenInTiles.add(n);
+            return;
+          }
           expect(here, contains(n), reason: '$name ${t['id']}, $k: its node');
           final count = inTiles[k] ??= {};
           count[n] = (count[n] ?? 0) + 1;
@@ -203,7 +211,9 @@ void _check(String name, int tileSize) {
   final pieces = {
     ...((area['fenceRuns'] as Map?)?['pieces'] as Map? ?? const {}).keys,
     ...((area['closures'] as Map?)?['pieces'] as Map? ?? const {}).keys,
+    ...broken,
   };
+  expect(brokenInTiles, broken, reason: '$name: what its things break into');
   if (pieces.isEmpty) {
     expect(world.files.containsKey('pieces.glb'), isFalse);
   } else {
