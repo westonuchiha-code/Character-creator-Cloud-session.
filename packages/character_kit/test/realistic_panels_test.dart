@@ -11,6 +11,8 @@ import 'package:character_kit/realistic.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 
+import 'shown_bodies.dart';
+
 // Grey cloth on a white ground, moved and scaled as a painter's comes back;
 // a red patch on the front's right, a green one on the back's right.
 Uint8List _painted() {
@@ -134,25 +136,45 @@ void main() {
     }
   });
 
-  test('a pair made of a painted cloth exports it, and takes another', () {
-    for (final part in lowParts.where((p) => p.picture != null)) {
+  // What the painted cloths went on first.
+  const first = {
+    'low_jeans_bootcut': 'jeans_dark',
+    'low_jeans_flared': 'jeans_dark',
+    'low_jeans_relaxed': 'jeans_mid',
+    'low_jeans_worn': 'jeans_light',
+    'low_jeans_black': 'jeans_black',
+    'low_cargos_twill': 'cargo',
+    'low_track_striped': 'track',
+    'low_trousers_leather': 'leather',
+  };
+
+  test('clothes come in our own cloth, every painted cloth is a choice', () {
+    expect(lowParts.where((p) => p.picture != null), isEmpty);
+    expect(first.values.toSet(), LowCloths.names.keys.toSet());
+    for (final e in first.entries) {
       for (final sex in RealisticSex.values) {
-        final d = design(sex, 0, part.id);
-        Uint8List shown(Map<String, String> pictures) {
+        final d = design(sex, 0, e.key).copyWith(pictures: const {});
+        _Glb shown(Map<String, String> pictures) {
           final back = RealisticDesign.fromJson(
             jsonDecode(jsonEncode(d.copyWith(pictures: pictures).toJson()))
                 as Map<String, dynamic>,
           );
-          return _Glb(exportRealisticBody(back, faces: false, picture: 512).glb)
-              .picture('wear_${part.id}')
-              .toUint8List();
+          return _Glb(
+            exportRealisticBody(back, faces: false, picture: 512).glb,
+          );
         }
 
-        final own = shown(const {});
-        expect(own, shown({'bottom': part.picture!}));
+        final name = 'wear_${e.key}';
+        expect(shown(const {}).node(name), isNull, reason: e.key);
+        final chosen = shown({'bottom': e.value});
+        expect(chosen.node(name), isNotNull, reason: e.key);
         expect(
-          own,
-          isNot(shown({'bottom': part.picture == 'cargo' ? 'track' : 'cargo'})),
+          chosen.picture(name).toUint8List(),
+          isNot(
+            shown({'bottom': e.value == 'cargo' ? 'track' : 'cargo'})
+                .picture(name)
+                .toUint8List(),
+          ),
         );
       }
     }
@@ -364,6 +386,228 @@ void main() {
     expect(s.getPixel(700, 60).g, greaterThan(90));
     final a = s.getPixel(0, 200).g, b = s.getPixel(s.width - 1, 200).g;
     expect((a - b).abs(), lessThan(4));
+  });
+
+  // The top's template painted: grey, blue on her right half in front, red on
+  // the left sleeve in front, a green opening when [open].
+  Uint8List top({bool open = false}) {
+    final p = img.decodePng(LowTopStrip.template())!;
+    for (final c in p) {
+      if (!LowTopStrip.isCloth(c)) continue;
+      final d = c.x - LowPanels.frontX;
+      c.setRgb(150, 150, 150);
+      if (c.x < LowPanels.width / 2) {
+        if (d > -120 && d < -60) c.setRgb(0, 0, 200);
+        if (d > 215) c.setRgb(200, 0, 0);
+        if (open && d.abs() < 50) c.setRgb(0, 255, 0);
+      }
+    }
+    return img.encodePng(p);
+  }
+
+  for (final sex in RealisticSex.values) {
+    test('every top takes a picture, ${sex.name}', () {
+      final picture = LowTopStrip.pack(top())!;
+      final all = FacetParts.lowIn(PartSlot.top)
+          .cast<LowPart>()
+          .where(lowTopTakesPicture)
+          .toList();
+      expect(all.length, greaterThan(50));
+      for (final part in all) {
+        final d0 = design(sex, 0, 'low_jeans_bootcut');
+        final d = onShown(
+          d0.copyWith(
+            clothes: {...d0.clothes, 'top': part.id},
+            pictures: {...d0.pictures, 'top': picture},
+          ),
+        );
+        // As many triangles as painted on the figure: only cut off it.
+        final plain = RealisticBody.build(
+          d.copyWith(pictures: {'bottom': d.pictures['bottom']!}),
+        );
+        final body = RealisticBody.build(d);
+        final piece = body.topPiece!;
+        expect(plain.topPiece, isNull);
+        int skin(bool top) => body.ps2!.part(body.spec, top: top).triangles;
+        expect(
+          skin(false) + piece.triangles,
+          skin(true),
+          reason: '${part.id}: a hole or a doubled square',
+        );
+        // The picture's front is in front of it, her right on her right,
+        // the sleeves on the arms.
+        for (var i = 0; i < piece.count; i++) {
+          final x = piece.uv[i * 2] * LowPanels.width;
+          final y = piece.uv[i * 2 + 1] * LowPanels.height;
+          final back = x > LowPanels.width / 2;
+          final m = x - (back ? LowPanels.backX : LowPanels.frontX);
+          expect(x, inInclusiveRange(0, LowPanels.width), reason: part.id);
+          expect(y, inInclusiveRange(40, 970), reason: part.id);
+          if (m.abs() > 40) {
+            expect(
+              piece.pos[i * 3] * m * (back ? -1 : 1),
+              greaterThan(0),
+              reason: '${part.id} $x $y',
+            );
+          }
+          if (y > 330 && m.abs() < 100) {
+            expect(
+              piece.nor[i * 3 + 2] * (back ? -1 : 1),
+              greaterThan(0),
+              reason: '${part.id} $x $y',
+            );
+          }
+        }
+      }
+    });
+  }
+
+  test(
+    'a top in a picture is in the .glb, a jacket open where it is green',
+    () {
+      for (final (id, open) in [
+        ('low_tee_comet', false),
+        ('low_hoodie_raglan', false),
+        ('low_jacket_varsity', true),
+        ('low_jacket_leather', true),
+      ]) {
+        final d0 = design(RealisticSex.female, 0, 'low_jeans_bootcut');
+        final d = d0.copyWith(
+          clothes: {...d0.clothes, 'top': id},
+          pictures: {'top': LowTopStrip.pack(top(open: open))!},
+          colors: {ColorChannel.top: 0xFF30A050},
+        );
+        final glb = exportRealisticBody(d, faces: false, picture: 512).glb;
+        expect(realisticGlbDesign(glb)!.pictures, d.pictures);
+        final g = _Glb(glb);
+        expect((g.node('wear_$id')!['extras'] as Map)['template'], 'top');
+        final made = g.picture('wear_$id');
+        img.Pixel at(double x, double y) => made.getPixel(
+          (x / LowPanels.width * made.width).floor(),
+          (y / LowPanels.height * made.height).floor(),
+        );
+        final cloth = at(LowPanels.frontX - 150, 600);
+        expect(cloth.g, greaterThan(cloth.r * 1.5), reason: id);
+        final blue = at(LowPanels.frontX - 90, 600);
+        expect(blue.b, greaterThan(100), reason: id);
+        expect(blue.g, lessThan(40), reason: id);
+        // The gap: what is under it, no green of the picture's and no cloth.
+        // (Right to its edges: nor the jacket as it is painted on its own.)
+        for (final x in const [-43, 0, 43]) {
+          final gap = at(LowPanels.frontX + x, 600);
+          if (open) {
+            expect(gap.g, lessThan(math.max(gap.r, gap.b) + 12), reason: id);
+          } else {
+            expect(gap.g, greaterThan(gap.r * 1.5), reason: id);
+          }
+        }
+      }
+    },
+  );
+
+  for (final sex in RealisticSex.values) {
+    test('every pair of shoes takes a picture, ${sex.name}', () {
+      final all = FacetParts.lowIn(PartSlot.shoes)
+          .cast<LowPart>()
+          .where(lowShoeTakesPicture)
+          .toList();
+      expect(all.length, greaterThan(20));
+      for (final part in all) {
+        final tall = ((part.cut as LowShoeCut).shape?.shaft ?? 0) > 0.2;
+        // Red on the outer side, blue on the inner, grey soles.
+        final p = img.decodePng(LowShoeStrip.template(tall: tall))!;
+        final ground = LowShoeStrip.plain(tall: tall).ground;
+        for (final c in p) {
+          if (!LowTopStrip.isCloth(c)) continue;
+          c.y > ground - 30
+              ? c.setRgb(120, 120, 120)
+              : c.x < p.width / 2
+              ? c.setRgb(200, 0, 0)
+              : c.setRgb(0, 0, 200);
+        }
+        final d0 = design(sex, 0, 'low_shorts_studded');
+        final d = onShown(
+          d0.copyWith(
+            clothes: {...d0.clothes, 'shoes': part.id},
+            pictures: {'shoes': LowShoeStrip.pack(img.encodePng(p))!},
+          ),
+        );
+        final body = RealisticBody.build(d);
+        final piece = body.shoePiece!;
+        int skin(bool shoes) =>
+            body.ps2!.part(body.spec, shoes: shoes).triangles;
+        expect(
+          skin(false) + piece.triangles,
+          skin(true),
+          reason: '${part.id}: a hole or a doubled square',
+        );
+        final glb = exportRealisticBody(d, faces: false, picture: 512).glb;
+        expect(realisticGlbDesign(glb)!.pictures, d.pictures);
+        final g = _Glb(glb);
+        final name = 'wear_${part.id}';
+        expect(
+          (g.node(name)!['extras'] as Map)['template'],
+          tall ? 'boot' : 'shoe',
+        );
+        // Outer sides red, inner sides blue, on both feet.
+        final a = g.piece(name)['attributes'] as Map;
+        final nor = g.read(a['NORMAL'] as int);
+        final joints = g.read(a['JOINTS_0'] as int);
+        final nodes = g.json['nodes'] as List;
+        final skin0 = ((g.json['skins'] as List)[0] as Map)['joints'] as List;
+        final uv = g.read(a['TEXCOORD_0'] as int);
+        final made = g.picture(name);
+        var red = 0, blue = 0;
+        for (var i = 0; i < nor.length ~/ 3; i++) {
+          final u = uv[i * 2] * LowPanels.width;
+          final v = uv[i * 2 + 1] * LowPanels.height;
+          if (v > ground - 40) continue;
+          // (By the foot it moves with: wide shoes come over the middle.)
+          final bone = nodes[skin0[joints[i * 4].toInt()] as int] as Map;
+          final left = (bone['name'] as String).endsWith('L');
+          final outward = nor[i * 3] * (left ? 1 : -1);
+          if (outward.abs() < 0.75) continue;
+          expect(u < p.width / 2, outward > 0, reason: '${part.id} $u $v');
+          final c = made.getPixel(
+            (uv[i * 2] * made.width).floor(),
+            (uv[i * 2 + 1] * made.height).floor(),
+          );
+          if (c.r > 90 && c.b < 60) red++;
+          if (c.b > 90 && c.r < 60) blue++;
+        }
+        expect(red, greaterThan(3), reason: part.id);
+        expect(blue, greaterThan(3), reason: part.id);
+      }
+    });
+  }
+
+  test('a painted cloth changes no shape', () {
+    final own = RealisticDesign(
+      sex: RealisticSex.female,
+      outfit: ROutfit.of(RealisticSex.female),
+    );
+    for (final MapEntry(key: id, value: cloth) in first.entries) {
+      final d = onShown(own.copyWith(clothes: {'bottom': id}));
+      final plain = RealisticBody.build(d);
+      expect(plain.trousers, isNull, reason: id);
+      final piece = RealisticBody.build(d.copyWith(pictures: {'bottom': cloth}))
+          .trousers!;
+      final at = plain.ps2!
+          .part(plain.spec, shape: d.shape, tweaks: d.tweaks)
+          .pos;
+      for (var i = 0; i < piece.count; i++) {
+        var near = 1.0;
+        for (var j = 0; j < at.length; j += 3) {
+          near = math.min(
+            near,
+            (at[j] - piece.pos[i * 3]).abs() +
+                (at[j + 1] - piece.pos[i * 3 + 1]).abs() +
+                (at[j + 2] - piece.pos[i * 3 + 2]).abs(),
+          );
+        }
+        expect(near, lessThan(1e-5), reason: '$id corner $i');
+      }
+    }
   });
 
   test('a design keeps its picture, in its file and in the .glb', () {

@@ -169,18 +169,22 @@ class Ps2Picture {
     double tone = 0,
     double bust = 0,
     SkinMarkPlaces? marks,
+    bool openJacket = false,
+    bool openShoe = false,
   }) {
     final full = model.f.female ? (bust * 10).round() / 10 : 0.0;
     final plain =
         '${model.sex.name} ${model.wear.paintKey} ${look.key} $size $abs $tone '
-        '$full';
+        '$full${openJacket ? ' open' : ''}${openShoe ? ' foot' : ''}';
     final key = '$plain ${marks?.key ?? ''}';
     if (_made.length > 6) _made.clear();
     return _made.putIfAbsent(key, () {
       final by = _Ps2Painter(model, look)
         ..abs = abs
         ..tone = tone
-        ..bust = full;
+        ..bust = full
+        ..openJacket = openJacket
+        ..openShoe = openShoe;
       if (marks == null) return Ps2Picture(size, by.paint(size));
       // (What is under the marks is kept: only the skin they are on is
       // painted again.)
@@ -217,6 +221,13 @@ class _Ps2Painter {
 
   /// How big her chest is (`BodyTweaks.bust`).
   double bust = 0;
+
+  /// Whether an open jacket is left off the front: what is worn under it is
+  /// painted all across (for a picture with an opening of its own).
+  bool openJacket = false;
+
+  /// Whether the foot is painted all over where a shoe is, for the same.
+  bool openShoe = false;
 
   /// Whether it is the skirt's own picture that is painted.
   bool onSkirt = false;

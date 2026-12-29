@@ -32,6 +32,8 @@ import 'body_spec.dart';
 import 'body_wear.dart';
 import 'low_cloths.dart';
 import 'low_panels.dart';
+import 'low_shoe_panels.dart';
+import 'low_top_panels.dart';
 import 'low_skirt.dart' show LowSkirtBody;
 import 'face_light.dart';
 import 'face_heads_shape.g.dart';
@@ -57,6 +59,8 @@ enum RPage {
   lens,
   gear,
   panel,
+  top,
+  shoe,
 }
 
 /// One piece of a body: a mesh of its own in the file.
@@ -1761,6 +1765,41 @@ class RealisticBody {
     final part = ps2?.wear.at(PartSlot.bottom);
     if (!lowTakesPicture(part)) return null;
     return LowCloths.of(design.pictures[PartSlot.bottom.name] ?? part!.picture);
+  }
+
+  /// The top it wears in a picture (`low_top_panels.dart`), as [trousers]
+  /// are; null: it is painted on the figure's picture.
+  late final RPart? topPiece = topPicture == null
+      ? null
+      : ps2!.topPart(
+          spec,
+          LowTopStrip.of(topPicture!),
+          shape: design.shape,
+          tweaks: design.tweaks,
+        );
+
+  /// The picture on it: the design's, or the one it is made of.
+  String? get topPicture {
+    final part = ps2?.wear.at(PartSlot.top);
+    if (!lowTopTakesPicture(part)) return null;
+    return LowCloths.of(design.pictures[PartSlot.top.name] ?? part!.picture);
+  }
+
+  /// The shoes it wears in a picture (`low_shoe_panels.dart`), the same.
+  late final RPart? shoePiece = shoePicture == null
+      ? null
+      : ps2!.shoePart(
+          spec,
+          LowShoeStrip.of(shoePicture!),
+          shape: design.shape,
+          tweaks: design.tweaks,
+        );
+
+  /// The picture on them: the design's, or the one they are made of.
+  String? get shoePicture {
+    final part = ps2?.wear.at(PartSlot.shoes);
+    if (!lowShoeTakesPicture(part)) return null;
+    return LowCloths.of(design.pictures[PartSlot.shoes.name] ?? part!.picture);
   }
 
   /// The skin zones, in the order they are written.
