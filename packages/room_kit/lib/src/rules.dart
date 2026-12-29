@@ -17,6 +17,8 @@ import 'design.dart';
 import 'finishes.dart' show FinishUse, roomFinish;
 import 'logic.dart' show statesOf;
 import 'room_cars.dart' show isCarType;
+import 'platform_fit.dart' show platformIn;
+import 'platforms.dart' show isPlatformType;
 import 'room_items.dart' show isItemType, roomItemDesign;
 import 'vault.dart';
 import 'read.dart';
@@ -720,13 +722,24 @@ String? _wallClash(
   PlacedObject? from,
   int level = 0,
 }) {
+  if (isPlatformType(type) && from?.platform == null) {
+    return (null, 'A platform needs its numbers');
+  }
   final c = checkPlace(d, type, x, z, turn, moving: id, level: level);
   if (!c.fits) return (null, c.problem);
   final t = roomObjectType(type)!;
   final flags = from?.state ?? state ?? t.tags.startState;
   final states = t.tags.states;
   var o = PlacedObject(
-    id: id ?? d.freeId(isItemType(type) ? 'item' : type),
+    id:
+        id ??
+        d.freeId(
+          isItemType(type)
+              ? 'item'
+              : isPlatformType(type)
+              ? 'platform'
+              : type,
+        ),
     type: type,
     x: x,
     z: z,
@@ -741,7 +754,13 @@ String? _wallClash(
     colourway: from?.colourway,
     item: from?.item,
     car: from?.car,
+    platform: from?.platform,
   );
+  // (A platform is measured to the room where it goes.)
+  if (o.platform case final p?) {
+    final q = platformIn(d, o, p);
+    o = o.copyWith(type: q.typeId, platform: () => q);
+  }
   if (states.isNotEmpty) {
     o = o.withValue(
       states.contains(from?.value) ? from!.value : t.tags.valueFor(flags),
@@ -955,6 +974,8 @@ RoomDesign repairRoom(RoomDesign d) {
     if (isItemType(o.type) && roomItemDesign(o.item) == null) continue;
     // (A placed car carries its design.)
     if (isCarType(o.type) && o.car == null) continue;
+    // (A moving platform its numbers.)
+    if (isPlatformType(o.type) && o.platform == null) continue;
     final c = checkPlace(out, o.type, o.x, o.z, o.turn, level: o.level);
     if (!c.fits) continue;
     ids.add(o.id);
@@ -978,12 +999,17 @@ RoomDesign repairRoom(RoomDesign d) {
       contents: t.tags.holds ? _items(o.contents) : const [],
       item: () => isItemType(o.type) ? o.item : null,
       car: () => isCarType(o.type) ? o.car : null,
+      platform: () => isPlatformType(o.type) ? o.platform : null,
       text: () => t.tags.readable == null ? null : cleanText(o.text),
     );
     if (states.isNotEmpty) {
       r = r.withValue(
         states.contains(o.value) ? o.value : t.tags.valueFor(o.state),
       );
+    }
+    if (r.platform case final p?) {
+      final q = platformIn(out, r, p);
+      r = r.copyWith(type: q.typeId, platform: () => q);
     }
     out = out.copyWith(objects: [...out.objects, r]);
   }

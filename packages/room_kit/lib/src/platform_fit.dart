@@ -1,0 +1,430 @@
+/// A moving platform in its room: measured to it ([platformIn]: under
+/// the ceiling, its chains made fast to it), its way kept clear of the
+/// walls, floors and things ([platformMotionIn]) and what a game reads
+/// of it ([platformExtras], `extras.motion`).
+library;
+
+import 'dart:math' as math;
+
+import 'package:engine3d/engine3d.dart' show Vector3;
+
+import 'build.dart' show buildingBase, roomClearanceOk, roughSag;
+import 'catalogue.dart';
+import 'design.dart';
+import 'platform_motion.dart';
+import 'platforms.dart';
+import 'rules.dart';
+import 'vault.dart';
+
+/// A box in room space: from (x, y, z) to (x, y, z).
+typedef _Box = (double, double, double, double, double, double);
+
+bool _meet(_Box a, _Box b) =>
+    a.$1 < b.$4 &&
+    b.$1 < a.$4 &&
+    a.$2 < b.$5 &&
+    b.$2 < a.$5 &&
+    a.$3 < b.$6 &&
+    b.$3 < a.$6;
+
+/// How high the ceiling is over room-space ([x], [z]) (null: open sky):
+/// the lowest it comes there (an arch, rough rock's lumps).
+double? _ceilingAt(RoomDesign d, double x, double z) {
+  if (d.outdoor || d.crumbled) return null;
+  if (d.rough)
+    return d.height - math.min(roughSag, math.max(0, d.height - 2.3));
+  final (alongX, rise) = vaultRise(d);
+  if (rise <= 0) return d.height;
+  final half = (alongX ? d.depthM : d.widthM) / 2;
+  final s = ((alongX ? z : x) / half).clamp(-1.0, 1.0);
+  return d.height - rise + rise * math.sqrt(1 - s * s);
+}
+
+/// The cells room-space box [b] is over.
+Iterable<(int, int)> _cells(RoomDesign d, _Box b) sync* {
+  int at(double v, double half) => ((v + half) / RoomDesign.cell).floor();
+  final x1 = at(b.$4, d.widthM / 2), z1 = at(b.$6, d.depthM / 2);
+  for (var x = at(b.$1, d.widthM / 2); x <= x1; x++) {
+    for (var z = at(b.$3, d.depthM / 2); z <= z1; z++) {
+      yield (x, z);
+    }
+  }
+}
+
+/// [p], the platform of [o] in [d], measured to the room: its top (and
+/// what it hangs from) under the ceiling or the deck over it. A hung
+/// one whose chains reach the ceiling is hung from it; the rest have a
+/// frame.
+RoomPlatform platformIn(RoomDesign d, PlacedObject o, RoomPlatform p) {
+  p = p.tidied();
+  // (Its cells from its own size: its type may be its old one's.)
+  final (w, dd) = o.turn.isOdd ? (p.depth, p.width) : (p.width, p.depth);
+  var over = d.outdoor || d.crumbled ? null : d.height;
+  if (o.level == 0) {
+    for (final k in d.decks) {
+      if (o.x < k.x + k.width &&
+          k.x < o.x + w &&
+          o.z < k.z + k.depth &&
+          k.z < o.z + dd) {
+        over = math.min(over ?? double.infinity, k.height - RoomDeck.slab);
+      }
+    }
+  }
+  if (over == null) return p.copyWith(ceiling: false);
+  final h = over - standHeight(d, o);
+  final m = p.motion;
+  double cm(double v) => (v * 100).floor() / 100;
+  if (!p.hung) {
+    return p.copyWith(
+      top: cm(math.max(p.thick, math.min(p.top, h - 0.05))),
+      ceiling: false,
+    );
+  }
+  final swings = m.kind == PlatformKind.swing;
+  final least = swings ? PlatformMotion.minHang : RoomPlatform.dropChain;
+  final top = cm(math.max(p.thick, math.min(p.top, h - least)));
+  p = p.copyWith(top: top);
+  // (A frame's bar stands 8 cm over its chains.)
+  if (p.pivot < h - 0.1) return p.copyWith(ceiling: false);
+  return p.copyWith(
+    ceiling: true,
+    motion: swings
+        ? m.copyWith(hang: cm(math.max(least, h - top)))
+        : m.copyWith(rise: cm(math.max(0, h - top - least))),
+  );
+}
+
+/// A new platform [p] to put down in [d] (for `placeObject`'s `from`),
+/// its numbers as they are.
+PlacedObject platformObject(RoomPlatform p, {String id = ''}) {
+  final q = p.tidied();
+  return PlacedObject(
+    id: id,
+    type: q.typeId,
+    x: 0,
+    z: 0,
+    value: q.motion.on ? 'on' : 'off',
+    platform: q,
+  );
+}
+
+/// [d] with platform [id] changed to [p], measured to the room; or why
+/// it cannot be (it no longer fits where it stands).
+(RoomDesign?, String?) changePlatform(RoomDesign d, String id, RoomPlatform p) {
+  final o = d.object(id);
+  if (o?.platform == null) return (null, 'That is not a platform');
+  final q = platformIn(d, o!, p);
+  // (Another kind: at the state that kind starts in.)
+  final value = q.motion.kind == o.platform!.motion.kind
+      ? o.value
+      : q.motion.on
+      ? 'on'
+      : 'off';
+  return placeObject(
+    d,
+    q.typeId,
+    o.x,
+    o.z,
+    o.turn,
+    id: id,
+    from: o.withValue(value).copyWith(platform: () => q),
+    level: o.level,
+  );
+}
+
+/// How [o] moves in [d]: its motion with its way as long as the room
+/// lets it be. Unless it may go through things
+/// ([RoomPlatform.throughWalls]), a way that would run into a wall, the
+/// floor, the ceiling, a deck, stairs, a building, a fence or another
+/// thing is made shorter until it is clear. (Other platforms are not
+/// looked at: two whose ways cross are for whoever sets them to time.)
+/// Null: not a platform.
+PlatformMotion? platformMotionIn(RoomDesign d, PlacedObject o) =>
+    _fitted(d, o)?.$1;
+
+/// How much room there is over its top along its way (metres; null: the
+/// open sky, or nothing within 10 m).
+double? platformHeadroom(RoomDesign d, PlacedObject o) => _fitted(d, o)?.$2;
+
+/// How much of its way it kept (1: all).
+double platformKept(RoomDesign d, PlacedObject o) => _fitted(d, o)?.$3 ?? 1;
+
+final _fits = Expando<Map<PlacedObject, (PlatformMotion, double?, double)>>(
+  'platforms',
+);
+
+(PlatformMotion, double?, double)? _fitted(RoomDesign d, PlacedObject o) {
+  final p = o.platform;
+  if (p == null) return null;
+  final had = _fits[d] ??= Map.identity();
+  return had[o] ??= _fit(d, o, p);
+}
+
+(PlatformMotion, double?, double) _fit(
+  RoomDesign d,
+  PlacedObject o,
+  RoomPlatform p,
+) {
+  final m = p.motion.copyWith(on: o.value != 'off');
+  final (x, y, z, a) = objectPlacement(d, o);
+  final c = math.cos(a), s = math.sin(a);
+  final (w, thick, dd) = p.size;
+  final turned = o.turn.isOdd;
+  // (A centimetre in: what it only touches is not in its way.)
+  const give = 0.01;
+  final hw = (turned ? dd : w) / 2 - give, hd = (turned ? w : dd) / 2 - give;
+  _Box box(PlatformPoint at) {
+    final px = x + at.$1 * c + at.$3 * s, pz = z - at.$1 * s + at.$3 * c;
+    final t = y + p.top + at.$2;
+    return (px - hw, t - thick + give, pz - hd, px + hw, t - give, pz + hd);
+  }
+
+  final rest = box(const (0, 0, 0));
+  final things = p.throughWalls
+      ? const <_Box>[]
+      : [
+          for (final b in _things(d, o, _reachOf(m)))
+            if (!_meet(b, rest)) b,
+        ];
+
+  bool clear(_Box b) {
+    for (final (cx, cz) in _cells(d, b)) {
+      if (!d.isFloor(cx, cz)) return false;
+    }
+    for (final t in things) {
+      if (_meet(t, b)) return false;
+    }
+    final mx = (b.$1 + b.$4) / 2, mz = (b.$3 + b.$6) / 2;
+    for (final (px, pz) in [
+      (b.$1, b.$3),
+      (b.$1, b.$6),
+      (b.$4, b.$3),
+      (b.$4, b.$6),
+      (mx, mz),
+    ]) {
+      if (_ceilingAt(d, px, pz) case final h? when b.$5 > h) return false;
+      if (o.level == 0 && groundHeight(d, px, pz) > b.$2 + 0.02) return false;
+      if (!roomClearanceOk(d, px, pz, 0.02, y: b.$2)) return false;
+    }
+    return true;
+  }
+
+  bool wayClear(PlatformMotion m) {
+    for (final at in _steps(m)) {
+      if (!clear(box(at))) return false;
+    }
+    return true;
+  }
+
+  var kept = 1.0;
+  var out = m;
+  if (!p.throughWalls) {
+    // (Down in fiftieths to the longest that is clear.)
+    for (var i = 50; i >= 0; i--) {
+      kept = i / 50;
+      out = i == 50 ? m : m.scaled(kept);
+      if (i == 0 || wayClear(out)) break;
+    }
+  }
+  // (Room over it.)
+  double? over;
+  for (final at in _steps(out)) {
+    final b = box(at);
+    var h = double.infinity;
+    for (final (px, pz) in [
+      (b.$1, b.$3),
+      (b.$4, b.$6),
+      (b.$1, b.$6),
+      (b.$4, b.$3),
+    ]) {
+      h = math.min(h, _ceilingAt(d, px, pz) ?? h);
+    }
+    for (final (cx, cz) in _cells(d, b)) {
+      final k = d.deckAt(cx, cz);
+      if (k != null && k.height - RoomDeck.slab >= b.$5) {
+        h = math.min(h, k.height - RoomDeck.slab);
+      }
+    }
+    final room = h - b.$5 - give;
+    if (room < 10 && (over == null || room < over)) over = room;
+  }
+  return (out, over == null ? null : round4(math.max(0, over)), kept);
+}
+
+/// Points along [m]'s way at most a tenth of a metre apart, its ends
+/// among them.
+Iterable<PlatformPoint> _steps(PlatformMotion m) sync* {
+  final way = m.way;
+  yield way.first;
+  final n = m.closed ? way.length : way.length - 1;
+  for (var i = 0; i < n; i++) {
+    final a = way[i], b = way[(i + 1) % way.length];
+    final (dx, dy, dz) = (b.$1 - a.$1, b.$2 - a.$2, b.$3 - a.$3);
+    final parts = math.max(
+      1,
+      (math.sqrt(dx * dx + dy * dy + dz * dz) / 0.1).ceil(),
+    );
+    for (var k = 1; k <= parts; k++) {
+      final f = k / parts;
+      yield (a.$1 + dx * f, a.$2 + dy * f, a.$3 + dz * f);
+    }
+  }
+}
+
+/// How far [m] goes from where it rests (metres across the floor).
+double _reachOf(PlatformMotion m) {
+  var r = 0.0;
+  for (final (x, _, z) in m.way) {
+    r = math.max(r, math.sqrt(x * x + z * z));
+  }
+  return r;
+}
+
+/// What stands in [d] that platform [o] could run into within [reach]
+/// of it: decks and their stairs, things, buildings, fences.
+Iterable<_Box> _things(RoomDesign d, PlacedObject o, double reach) sync* {
+  final (ox, _, oz, _) = objectPlacement(d, o);
+  final p = o.platform!;
+  final far = reach + (p.width + p.depth) * RoomDesign.cell;
+  bool near(_Box b) =>
+      b.$1 < ox + far && b.$4 > ox - far && b.$3 < oz + far && b.$6 > oz - far;
+  const cell = RoomDesign.cell;
+  final hw = d.widthM / 2, hd = d.depthM / 2;
+  for (final k in d.decks) {
+    final x0 = k.x * cell - hw, z0 = k.z * cell - hd;
+    // (Its parapet stands round its edge.)
+    final b = (
+      x0,
+      k.solid ? 0.0 : k.height - RoomDeck.slab,
+      z0,
+      x0 + k.width * cell,
+      k.height,
+      z0 + k.depth * cell,
+    );
+    if (!near(b)) continue;
+    if (o.level == 0) yield b;
+    const t = RoomDeck.parapetThickness;
+    final top = k.height + k.parapetHeight;
+    if (k.parapetHeight > 0) {
+      yield (b.$1, k.height, b.$3, b.$4, top, b.$3 + t);
+      yield (b.$1, k.height, b.$6 - t, b.$4, top, b.$6);
+      yield (b.$1, k.height, b.$3, b.$1 + t, top, b.$6);
+      yield (b.$4 - t, k.height, b.$3, b.$4, top, b.$6);
+    }
+    for (final (cx, cz) in deckColumnCells(d, k)) {
+      final x = cx * cell - hw, z = cz * cell - hd;
+      yield (x, 0, z, x + cell, k.height, z + cell);
+    }
+    for (final s in k.stairs) {
+      for (final (cx, cz) in s.cells(k)) {
+        final x = cx * cell - hw, z = cz * cell - hd;
+        yield (x, 0, z, x + cell, k.height, z + cell);
+      }
+    }
+  }
+  for (final q in d.objects) {
+    if (q.id == o.id || q.platform != null) continue;
+    final t = roomObjectType(q.type);
+    if (t == null || t.cover) continue;
+    final b = _objectBox(d, q, t);
+    if (near(b)) yield b;
+  }
+  if (!d.outdoor) return;
+  for (final b in d.buildings) {
+    final (x0, z0, x1, z1) = buildingRect(d, b);
+    if (!near((x0, 0, z0, x1, 0, z1))) continue;
+    final (floor, low) = buildingBase(d, b);
+    yield (x0, low - 1, z0, x1, floor + b.floors * b.storey + 0.6, z1);
+  }
+  for (final run in fenceLayout(d)) {
+    for (final f in run.panels) {
+      final t = roomObjectType(f.object);
+      yield (
+        math.min(f.a.$1, f.b.$1) - 0.05,
+        math.min(f.a.$2, f.b.$2) - 0.2,
+        math.min(f.a.$3, f.b.$3) - 0.05,
+        math.max(f.a.$1, f.b.$1) + 0.05,
+        math.max(f.a.$2, f.b.$2) + (t?.height ?? 1.8),
+        math.max(f.a.$3, f.b.$3) + 0.05,
+      );
+    }
+  }
+}
+
+final _bounds = <String, (Vector3, Vector3)>{};
+
+/// [o]'s box in room space: its shape's (in its own space, once a type),
+/// turned as it stands; a car's or an item's its footprint and height.
+_Box _objectBox(RoomDesign d, PlacedObject o, RoomObjectType t) {
+  final (lo, hi) = _bounds[t.id] ??= () {
+    final lo = Vector3.all(double.infinity), hi = Vector3.all(-1e9);
+    for (final p in t.shape().parts) {
+      final pos = p.mesh.positions;
+      for (var i = 0; i < pos.length; i += 3) {
+        final v = p.transform.transformed3(
+          Vector3(pos[i], pos[i + 1], pos[i + 2]),
+        );
+        Vector3.min(lo, v, lo);
+        Vector3.max(hi, v, hi);
+      }
+    }
+    if (lo.x.isFinite) return (lo, hi);
+    final w = t.w * RoomDesign.cell / 2, dd = t.d * RoomDesign.cell / 2;
+    return (Vector3(-w, 0, -dd), Vector3(w, t.height, dd));
+  }();
+  final (x, y, z, a) = objectPlacement(d, o);
+  final c = math.cos(a), s = math.sin(a);
+  var (x0, z0, x1, z1) = (1e9, 1e9, -1e9, -1e9);
+  for (final (px, pz) in [
+    (lo.x, lo.z),
+    (lo.x, hi.z),
+    (hi.x, lo.z),
+    (hi.x, hi.z),
+  ]) {
+    final rx = px * c + pz * s, rz = -px * s + pz * c;
+    x0 = math.min(x0, x + rx);
+    x1 = math.max(x1, x + rx);
+    z0 = math.min(z0, z + rz);
+    z1 = math.max(z1, z + rz);
+  }
+  return (x0, y + lo.y, z0, x1, y + hi.y, z1);
+}
+
+/// What a game reads of platform [o] of [d] (its node's `extras.motion`;
+/// EXPORTS.md, "Moving platforms"). [node]: the names of the things that
+/// link to it.
+Map<String, Object?>? platformExtras(
+  RoomDesign d,
+  PlacedObject o,
+  String Function(String id) node,
+) {
+  final p = o.platform, m = platformMotionIn(d, o);
+  if (p == null || m == null) return null;
+  final (w, t, dd) = p.size;
+  double r(double v) => round4(v);
+  return {
+    ...m.toJson(),
+    'node': '${o.id}_platform',
+    'rest': [0, r(p.top), 0],
+    'way': [
+      for (final (x, y, z) in m.way) [r(x), r(y), r(z)],
+    ],
+    if (m.closed) 'closed': true,
+    'solid': {
+      'min': [r(-w / 2), r(-t), r(-dd / 2)],
+      'max': [r(w / 2), 0, r(dd / 2)],
+    },
+    'carries': true,
+    'headroom': ?platformHeadroom(d, o),
+    if (p.throughWalls) 'throughWalls': true,
+    if (m.kind == PlatformKind.swing)
+      'chains': {
+        'nodes': ['${o.id}_chain0', '${o.id}_chain1'],
+        'axis': [0, 0, 1],
+      },
+    'triggers': [
+      for (final (from, l) in d.linksTo(o.id))
+        {'node': node(from), 'action': l.action},
+    ],
+  };
+}

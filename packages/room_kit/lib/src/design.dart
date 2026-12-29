@@ -27,6 +27,7 @@ import 'tracks.dart';
 import 'terrain.dart';
 import 'limits.dart';
 import 'packed.dart';
+import 'platforms.dart' show RoomPlatform;
 import 'read.dart';
 
 export 'area_backdrop.dart';
@@ -510,8 +511,12 @@ class PlacedObject {
     this.colourway,
     this.item,
     this.car,
+    this.platform,
   });
   final String id, type;
+
+  /// A moving platform's own numbers (null: not one, platforms.dart).
+  final RoomPlatform? platform;
 
   /// A Car Creator car's design (its JSON, kind `car`, its damage in
   /// it; null: not a placed car, room_cars.dart).
@@ -585,6 +590,7 @@ class PlacedObject {
     String? Function()? colourway,
     Map<String, Object?>? Function()? item,
     Map<String, Object?>? Function()? car,
+    RoomPlatform? Function()? platform,
   }) => PlacedObject(
     id: id ?? this.id,
     type: type ?? this.type,
@@ -602,6 +608,7 @@ class PlacedObject {
     colourway: colourway == null ? this.colourway : colourway(),
     item: item == null ? this.item : item(),
     car: car == null ? this.car : car(),
+    platform: platform == null ? this.platform : platform(),
   );
 
   PlacedObject withState(String key, Object? value) =>
@@ -624,6 +631,7 @@ class PlacedObject {
     if (colourway != null) 'colourway': colourway,
     if (item != null) 'item': item,
     if (car != null) 'car': car,
+    if (platform != null) 'platform': platform!.toJson(),
   };
 
   /// Reads an object back: version 2 (`state` its value, `flags`) or
@@ -668,6 +676,7 @@ class PlacedObject {
       car: j['car'] is Map
           ? {for (final e in (j['car'] as Map).entries) '${e.key}': e.value}
           : null,
+      platform: RoomPlatform.fromJson(j['platform']),
     );
   }
 
@@ -689,7 +698,8 @@ class PlacedObject {
       other.level == level &&
       other.colourway == colourway &&
       _itemEq(other.item, item) &&
-      _itemEq(other.car, car);
+      _itemEq(other.car, car) &&
+      other.platform == platform;
 
   @override
   int get hashCode => Object.hash(

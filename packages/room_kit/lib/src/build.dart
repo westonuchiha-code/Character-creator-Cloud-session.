@@ -37,6 +37,8 @@ import 'nature_photos.dart'
         panelledFinish,
         streetPaint,
         waterFinish;
+import 'platform_fit.dart';
+import 'platform_motion.dart';
 import 'puddles.dart';
 import 'region.dart';
 import 'realistic_look.dart';
@@ -550,6 +552,7 @@ RoomModel _builtModel(
               : _object(t, o, doors: doors, allLooks: allLooks))
           ..position.setValues(x, y, z)
           ..rotation.setFrom(rot);
+    if (o.platform != null) _setPlatform(d, o, part);
     final wall = t.mount == RoomMount.wall
         ? fullWalls[wallRunOfObject(d, o)?.name]
         : null;
@@ -718,6 +721,22 @@ RoomModel _builtModel(
     items: items,
     region: only,
   );
+}
+
+/// Puts platform [o]'s parts where they are as its room starts, and
+/// what a game needs to move it in [part]'s extras (`motion`).
+void _setPlatform(RoomDesign d, PlacedObject o, RoomPart part) {
+  final m = platformMotionIn(d, o)!;
+  final now = platformAt(m, PlatformState(m), 0, false);
+  for (final p in part.children) {
+    if (p.name == '${o.id}_platform') {
+      final (x, y, z) = now.offset;
+      p.position.add(Vector3(x, y, z));
+    } else if (p.name.startsWith('${o.id}_chain')) {
+      p.rotation.setFrom(Quaternion.axisAngle(Vector3(0, 0, 1), now.chain));
+    }
+  }
+  part.extras['motion'] = platformExtras(d, o, (id) => 'obj_$id');
 }
 
 /// How far (metres) round a region ([RoomRegion]) what stands there is

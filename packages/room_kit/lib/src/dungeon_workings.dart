@@ -30,6 +30,7 @@ import 'dart:typed_data';
 import 'package:engine3d/engine3d.dart';
 
 import 'catalogue.dart';
+import 'platforms.dart' show PlatformBuild, PlatformMade;
 
 /// The dungeon kind each look is for, in the looks' order.
 const workingLooks = ['cave', 'ruin', 'sewer', 'factory'];
@@ -1492,3 +1493,318 @@ final dungeonWorkings = <RoomObjectType>[
     states: const ['empty', 'holding'],
   ),
 ];
+
+/// A moving platform's shape (platforms.dart) in all four finishes: the
+/// platform itself (group `platform`), its chains (`chain0`, `chain1`:
+/// ones that swing) and what they hang from.
+void platformShape(ShapeKit k, PlatformBuild s) {
+  for (var l = 0; l < _pals.length; l++) {
+    _platform(_W(k, l), s);
+  }
+}
+
+/// [length] cut into about [each]-long pieces: each one's middle, and
+/// how long they are.
+(List<double>, double) _cut(double length, double each) {
+  final n = math.max(1, (length / each).round());
+  final one = length / n;
+  return ([for (var i = 0; i < n; i++) (i + 0.5) * one - length / 2], one);
+}
+
+void _platform(_W b, PlatformBuild s) {
+  const g = 'platform';
+  final w = s.width, d = s.depth, top = s.top;
+  // (The deck; what is thicker than it is a block under it.)
+  final deck = s.made.thick;
+  final under = s.thick - deck;
+  final foot = top - deck;
+  switch (s.made) {
+    case PlatformMade.stone:
+      // (Flagstones in a painted kerb.)
+      const kerb = 0.12;
+      final tones = [b.p.stoneLt, b.p.stone, b.p.stoneLt, b.p.stoneDk];
+      final (xs, tw) = _cut(w - 2 * kerb, 0.75);
+      final (zs, td) = _cut(d - 2 * kerb, 0.75);
+      for (final (i, x) in xs.indexed) {
+        for (final (j, z) in zs.indexed) {
+          final c = tones[(i * 5 + j * 3 + i * j) % 4];
+          // (A little under the kerb: no gap shows between them.)
+          b.stone(
+            tw + 0.03,
+            deck,
+            td + 0.03,
+            x,
+            top - deck / 2 - 0.004,
+            z,
+            g: g,
+            c: c,
+          );
+        }
+      }
+      final (kx, kw) = _cut(w, 1);
+      final (kz, kd) = _cut(d - 2 * kerb, 1);
+      for (final e in const [-1.0, 1.0]) {
+        for (final x in kx) {
+          b.trim(kw, deck, kerb, x, top - deck / 2, e * (d - kerb) / 2, g: g);
+        }
+        for (final z in kz) {
+          b.trim(kerb, deck, kd, e * (w - kerb) / 2, top - deck / 2, z, g: g);
+        }
+      }
+    case PlatformMade.boards:
+      // (Planks across on two bearers or more, an iron strap at each end.)
+      const plank = 0.06, bearer = 0.12;
+      final (zs, each) = _cut(d, 0.25);
+      final (xs, long) = _cut(w, 1.2);
+      final tones = [b.p.wood, _shade(b.p.wood, 0.88), _shade(b.p.wood, 1.1)];
+      for (final (j, z) in zs.indexed) {
+        for (final (i, x) in xs.indexed) {
+          final c = tones[(j * 2 + i) % 3];
+          b.wood(long, plank, each - 0.015, x, top - plank / 2, z, g: g, c: c);
+        }
+      }
+      final n = math.max(2, (w / 1.5).round());
+      final (bz, bl) = _cut(d - 0.04, 1.5);
+      for (var i = 0; i < n; i++) {
+        final x = (i / (n - 1) - 0.5) * (w - 0.3);
+        for (final z in bz) {
+          b.wood(
+            0.14,
+            bearer,
+            bl,
+            x,
+            top - plank - bearer / 2,
+            z,
+            g: g,
+            c: _shade(b.p.wood, 0.7),
+          );
+        }
+        // (A bolted strap's head at each end, on the planks.)
+        for (final e in const [-1.0, 1.0]) {
+          b.metal(0.1, 0.016, 0.16, x, top - 0.004, e * (d / 2 - 0.1), g: g);
+        }
+      }
+    case PlatformMade.grid:
+      // (A frame, bars across it to see through, and a rib under them.)
+      const rim = 0.1;
+      final (xs, long) = _cut(w, 1);
+      final (zs, deep) = _cut(d - 2 * rim, 1);
+      for (final e in const [-1.0, 1.0]) {
+        for (final x in xs) {
+          b.trim(long, deck, rim, x, top - deck / 2, e * (d - rim) / 2, g: g);
+        }
+        for (final z in zs) {
+          b.metal(rim, deck, deep, e * (w - rim) / 2, top - deck / 2, z, g: g);
+        }
+      }
+      final (bars, _) = _cut(d - 2 * rim, 0.125);
+      final (bx, bl) = _cut(w - 2 * rim, 1.5);
+      for (final z in bars) {
+        for (final x in bx) {
+          b.metal(bl, 0.04, 0.045, x, top - 0.022, z, g: g);
+        }
+      }
+      final (ribs, _) = _cut(w - 2 * rim, 0.5);
+      for (final x in ribs) {
+        for (final z in zs) {
+          b.metal(0.05, 0.05, deep, x, top - 0.068, z, g: g, c: b.p.metalDk);
+        }
+      }
+    case PlatformMade.magic:
+      // (A pale slab in a metal rim, a bright ring let into its top and
+      // crystals under it.)
+      const rim = 0.08, ring = 0.05, lift = 0.006;
+      final (xs, tw) = _cut(w - 2 * rim, 1);
+      final (zs, td) = _cut(d - 2 * rim, 1);
+      for (final x in xs) {
+        for (final z in zs) {
+          b.stone(
+            tw + 0.03,
+            deck,
+            td + 0.03,
+            x,
+            top - deck / 2 - 0.004,
+            z,
+            g: g,
+            c: b.p.stoneLt,
+          );
+        }
+      }
+      final (kx, kw) = _cut(w, 1);
+      final (kz, kd) = _cut(d - 2 * rim, 1);
+      for (final e in const [-1.0, 1.0]) {
+        for (final x in kx) {
+          b.metal(kw, deck, rim, x, top - deck / 2, e * (d - rim) / 2, g: g);
+        }
+        for (final z in kz) {
+          b.metal(rim, deck, kd, e * (w - rim) / 2, top - deck / 2, z, g: g);
+        }
+      }
+      // (Lit while it works.)
+      void bright(double w, double d, double x, double z) => b.box(
+        w,
+        0.012,
+        d,
+        b.p.glow,
+        x,
+        top - 0.006 + lift,
+        z,
+        g: g,
+        lit: true,
+      );
+      final rx = w - 0.44, rz = d - 0.44;
+      final (gx, gw) = _cut(rx, 1);
+      final (gz, gd) = _cut(rz - 2 * ring, 1);
+      for (final e in const [-1.0, 1.0]) {
+        for (final x in gx) {
+          bright(gw, ring, x, e * (rz - ring) / 2);
+        }
+        for (final z in gz) {
+          bright(ring, gd, e * (rx - ring) / 2, z);
+        }
+      }
+      if (under < 0.02) {
+        final (cx, _) = _cut(w - 0.3, 0.8);
+        final (cz, _) = _cut(d - 0.3, 0.8);
+        for (final (i, x) in cx.indexed) {
+          for (final (j, z) in cz.indexed) {
+            b.taper(
+              0.11,
+              0,
+              // (Short enough to rest a hand over the floor.)
+              -math.min(0.16 + 0.07 * ((i * 2 + j) % 3), foot - 0.01),
+              b.p.gem,
+              x,
+              foot,
+              z,
+              g: g,
+              foot: false,
+              lit: true,
+            );
+          }
+        }
+      }
+  }
+  if (under >= 0.02) _platformBlock(b, s, foot, under);
+  if (!s.hung) return;
+  _platformChains(b, s);
+}
+
+/// The block under a thick platform's deck (a crusher's weight), from
+/// [foot] down by [h]: courses of what it is made of, set in a little,
+/// with a band of trim round its foot.
+void _platformBlock(_W b, PlatformBuild s, double foot, double h) {
+  const g = 'platform', inset = 0.06;
+  final w = s.width - 2 * inset, d = s.depth - 2 * inset;
+  final band = math.min(0.14, h / 3);
+  final (xs, bw) = _cut(w, 1);
+  final (zs, bd) = _cut(d, 1);
+  final (ys, bh) = _cut(h - band, 0.6);
+  for (final (i, x) in xs.indexed) {
+    for (final (j, z) in zs.indexed) {
+      for (final (r, y) in ys.indexed) {
+        final at = foot - (h - band) / 2 + y;
+        switch (s.made) {
+          case PlatformMade.boards:
+            b.wood(
+              bw,
+              bh,
+              bd,
+              x,
+              at,
+              z,
+              g: g,
+              c: _shade(b.p.wood, (i + j + r).isEven ? 0.95 : 0.8),
+            );
+          case PlatformMade.grid:
+            b.metal(
+              bw,
+              bh,
+              bd,
+              x,
+              at,
+              z,
+              g: g,
+              c: (i + j + r).isEven ? b.p.metal : b.p.metalDk,
+            );
+          case PlatformMade.stone || PlatformMade.magic:
+            b.stone(
+              bw,
+              bh,
+              bd,
+              x,
+              at,
+              z,
+              g: g,
+              c: (i + j + r).isEven ? b.p.stone : b.p.stoneDk,
+            );
+        }
+      }
+    }
+  }
+  final y = foot - h + band / 2;
+  final (kx, kw) = _cut(s.width, 1);
+  final (kz, kd) = _cut(s.depth, 1);
+  for (final x in kx) {
+    for (final z in kz) {
+      b.trim(kw, band, kd, x, y, z, g: g);
+    }
+  }
+}
+
+/// A hung platform's chains, and what they hang from: plates on the
+/// ceiling, or a bar on two posts at the ends of its footprint.
+void _platformChains(_W b, PlatformBuild s) {
+  final at = s.chainAt, high = s.pivot;
+  final low = s.top + s.up;
+  for (final (i, e) in const [(0, -1.0), (1, 1.0)]) {
+    final z = e * at;
+    // (An eye on the platform; a bridge's chains stay up, empty, when it
+    // is let go.)
+    b.metal(
+      0.14,
+      0.07,
+      0.12,
+      0,
+      s.top + 0.035,
+      z,
+      g: 'platform',
+      c: b.p.metalDk,
+    );
+    final (links, each) = _cut(high - low - 0.09, 0.13);
+    for (final (j, y) in links.indexed) {
+      b.metal(
+        j.isEven ? 0.07 : 0.028,
+        each + 0.012,
+        j.isEven ? 0.028 : 0.07,
+        0,
+        (high + low + 0.05) / 2 + y,
+        z,
+        g: s.swings ? 'chain$i' : 'body',
+        c: b.p.metalDk,
+      );
+    }
+    if (s.ceiling) {
+      b.metal(0.26, 0.04, 0.26, 0, high - 0.02, z);
+    }
+  }
+  if (s.ceiling) return;
+  final post = s.room / 2 - 0.08;
+  for (final e in const [-1.0, 1.0]) {
+    final (ys, h) = _cut(high - 0.16, 1);
+    for (final y in ys) {
+      b.metal(0.12, h, 0.12, 0, 0.08 + (high - 0.16) / 2 + y, e * post);
+    }
+    b.stone(0.5, 0.08, 0.16, 0, 0.04, e * post, c: b.p.stoneDk);
+  }
+  final (zs, bar) = _cut(s.room, 1);
+  for (final z in zs) {
+    b.trim(0.14, 0.16, bar, 0, high, z);
+  }
+}
+
+/// [c] [k] times as bright.
+int _shade(int c, double k) {
+  int at(int s) => (((c >> s) & 0xFF) * k).round().clamp(0, 255) << s;
+  return 0xFF000000 | at(16) | at(8) | at(0);
+}
