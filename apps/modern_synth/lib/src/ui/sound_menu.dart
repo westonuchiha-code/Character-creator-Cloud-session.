@@ -1,42 +1,15 @@
 // The sound's menu: new, the ready sounds, open, save, rename.
 
+import 'dart:math' as math;
+
 import 'package:app_shell/app_shell.dart';
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:synth_engine/synth_engine.dart';
 
 import '../controller.dart';
 import 'look.dart';
+import 'sounds_page.dart';
 import 'tunes_page.dart';
-
-/// The sounds that come with the instrument, by file name.
-const readySounds = {
-  'warm_pad': 'Warm pad',
-  'round_bass': 'Round bass',
-  'singing_lead': 'Singing lead',
-  'big_hit': 'Big hit',
-  'electric_piano': 'Electric piano',
-  'glass_bell': 'Glass bell',
-  'drifting_pad': 'Drifting pad',
-  'growl_bass': 'Growl bass',
-  'touch_pluck': 'Touch pluck',
-  'speeding_wobble': 'Speeding wobble',
-  'restless_bells': 'Restless bells',
-  'moving_choir': 'Moving choir',
-  'bell_to_choir': 'Bell to choir',
-  'gentle_to_fierce': 'Gentle to fierce',
-  'two_faced_engine': 'Two-faced engine',
-  'cave_to_sky': 'Cave to sky',
-  'keys_and_strings': 'Keys and strings',
-  'bass_and_lead': 'Bass and lead',
-  'soft_loud_louder': 'Soft, loud, louder',
-  'the_sky_opens': 'The sky opens',
-  'talking_robot': 'Talking robot',
-  'frozen_stars': 'Frozen stars',
-  'spinning_organ': 'Spinning organ',
-  'night_pulse': 'Night pulse',
-  'lost_signal': 'Lost signal',
-};
 
 /// Everything the menu does. [context] is the panel's own.
 class SoundActions {
@@ -121,46 +94,7 @@ class SoundActions {
   /// Asks for a ready sound or one from the Locker. [front] is the front
   /// of the rows' keys.
   Future<void> _choose(String title, String front, Use as) async {
-    final file = await showModalBottomSheet<String>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      builder: (context) => SafeArea(
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 18, 16, 6),
-                child: Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-              ListTile(
-                key: ValueKey('$front:locker'),
-                leading: const Icon(Icons.folder_open, color: Look.text),
-                title: const Text('One of yours, from the Locker'),
-                onTap: () => Navigator.pop(context, ''),
-              ),
-              for (final s in readySounds.entries)
-                ListTile(
-                  key: ValueKey('$front:${s.key}'),
-                  dense: true,
-                  leading: const Icon(Icons.graphic_eq, color: Look.gold),
-                  title: Text(s.value, style: const TextStyle(fontSize: 15)),
-                  onTap: () => Navigator.pop(context, s.key),
-                ),
-              const SizedBox(height: 10),
-            ],
-          ),
-        ),
-      ),
-    );
+    final file = await showSounds(context, c, title: title, front: front);
     if (file == null || !context.mounted) return;
     if (file.isEmpty) {
       await openFromLocker(as);
@@ -169,17 +103,25 @@ class SoundActions {
     }
   }
 
-  Future<void> ready(String file, [Use as = Use.sound]) async {
-    if (as == Use.sound && !await _mayLeave()) return;
+  /// The ready sounds, to hear and open.
+  Future<void> sounds() => showSounds(
+    context,
+    c,
+    title: 'Find a sound',
+    front: 'sound',
+    open: ready,
+  );
+
+  /// Uses a ready sound; whether it did.
+  Future<bool> ready(String id, [Use as = Use.sound]) async {
+    if (as == Use.sound && !await _mayLeave()) return false;
     try {
-      final text = await rootBundle.loadString(
-        'packages/synth_engine/sounds/$file.synth.json',
-      );
-      final p = Patch.fromText(text, problem: (_) {});
-      final said = await c.use(p, as);
+      final said = await c.use(await ReadySound(id, '', '', '').read(), as);
       if (said.isNotEmpty) _note('Added, but ${said.join(', ')}.');
+      return true;
     } catch (e) {
       await _say('That sound could not be opened', '$e');
+      return false;
     }
   }
 
@@ -367,15 +309,13 @@ Future<void> showSoundMenu(BuildContext context, SynthController c) {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             item('new', Icons.add_circle_outline, 'New sound', act.newSound),
-            heading('Ready sounds'),
-            for (final s in readySounds.entries)
-              item(
-                s.key,
-                Icons.graphic_eq,
-                s.value,
-                () => act.ready(s.key),
-                color: Look.gold,
-              ),
+            item(
+              'sounds',
+              Icons.library_music_outlined,
+              'Find a ready sound',
+              act.sounds,
+              color: Look.gold,
+            ),
             heading('Whole tunes'),
             item(
               'tunes',
@@ -450,11 +390,44 @@ class _WavDialogState extends State<WavDialog> {
     0.05, 0.1, 0.2, 0.3, 0.5, 0.75, 1.0, 1.5, 2.0, 3.0, 4.0, 6.0, 8.0, 12.0, //
   ];
 
+  /// What is held, from the note chosen.
+  static const _chords = {
+    'One note': [0],
+    'Fifth': [0, 7],
+    'Major': [0, 4, 7],
+    'Minor': [0, 3, 7],
+    'Major 7': [0, 4, 7, 11],
+    'Minor 7': [0, 3, 7, 10],
+    'Minor 9': [0, 3, 7, 10, 14],
+    'Hanging': [0, 5, 7],
+  };
+  static const _bars = [1, 2, 4, 8];
+
   late int _key = widget.c.patch.play.firstOrNull?.key ?? 60;
+  late final _played = widget.c.played;
+  late final _playedMoves = widget.c.playedMoves;
+  String _chord = 'One note';
   int _length = 6;
+
+  /// Bars of a loop; 0: no loop.
+  int _loop = 0;
+
+  /// What was played instead of a note or chord.
+  bool _mine = false;
   bool _working = false;
   String? _wrong;
-  Map<String, Object?>? _made;
+  Map<String, Map<String, Object?>>? _made;
+
+  static const _many = [1, 3, 5, 8];
+  int _versions = 1;
+  double _apart = 0.4;
+
+  /// On keys all over the keyboard instead of the one chosen.
+  bool _across = false;
+  static final _keys = keysAcross(36, 84, 3);
+
+  /// Files saved so far, and how many there will be.
+  (int, int)? _done;
 
   Future<void> _save() async {
     setState(() {
@@ -462,22 +435,51 @@ class _WavDialogState extends State<WavDialog> {
       _wrong = null;
     });
     try {
-      final (Uint8List wav, report) = await widget.c.toWav([
-        PlayedNote(_key, 0, _lengths[_length]),
-      ]);
-      await widget.locker.save(
-        type: AssetType.sample,
-        name: widget.c.patch.name,
-        bytes: wav,
-        extension: 'wav',
+      final made = await widget.c.saveWavs(
+        widget.locker,
+        _mine
+            ? _played
+            : [
+                for (final n in _chords[_chord]!)
+                  if (_key + n < 128)
+                    PlayedNote(_key + n, 0, _lengths[_length]),
+              ],
+        gestures: _mine
+            ? _playedMoves
+            // As it is heard: the wheel stays where it is left.
+            : [if (widget.c.wheel != 0) Gesture(0, Hand.wheel, widget.c.wheel)],
+        loop: _mine || _loop == 0 ? null : barSeconds(widget.c.patch, _loop),
+        versions: _versions,
+        apart: _apart,
+        across: _mine || !_across ? null : _keys,
+        made: (done, of) {
+          if (mounted) setState(() => _done = of == 1 ? null : (done, of));
+        },
       );
-      if (mounted) setState(() => _made = report);
+      if (mounted) setState(() => _made = made);
     } catch (e) {
       if (mounted) setState(() => _wrong = 'It could not be saved: $e');
     } finally {
       if (mounted) setState(() => _working = false);
     }
   }
+
+  Widget _pick(String key, String text, bool on, VoidCallback tap) =>
+      ChoiceChip(
+        key: ValueKey(key),
+        label: Text(text),
+        labelStyle: const TextStyle(color: Look.text, fontSize: 12.5),
+        selected: on,
+        showCheckmark: false,
+        backgroundColor: Look.well,
+        selectedColor: Look.gold.withValues(alpha: 0.28),
+        side: BorderSide(color: on ? Look.gold : Look.line),
+        visualDensity: VisualDensity.compact,
+        onSelected: _working ? null : (_) => setState(tap),
+      );
+
+  Widget _heading(String text) =>
+      Text(text, style: Look.heading.copyWith(color: Look.gold));
 
   Widget _step(String key, String text, int by) => OutlinedButton(
     key: ValueKey(key),
@@ -492,11 +494,111 @@ class _WavDialogState extends State<WavDialog> {
     child: Text(text),
   );
 
+  List<Widget> _held() => [
+    _heading('THE NOTE'),
+    const SizedBox(height: 6),
+    Wrap(
+      alignment: WrapAlignment.center,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 6,
+      runSpacing: 6,
+      children: [
+        _step('note-12', '\u221212', -12),
+        _step('note-1', '\u22121', -1),
+        SizedBox(
+          width: 58,
+          child: Text(
+            noteName(_key),
+            key: const ValueKey('note'),
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 22,
+              fontWeight: FontWeight.w600,
+              fontFeatures: Look.figures,
+            ),
+          ),
+        ),
+        _step('note+1', '+1', 1),
+        _step('note+12', '+12', 12),
+      ],
+    ),
+    const SizedBox(height: 14),
+    Wrap(
+      spacing: 6,
+      children: [
+        for (final (i, name) in _chords.keys.indexed)
+          _pick('chord:$i', name, _chord == name, () => _chord = name),
+      ],
+    ),
+    const SizedBox(height: 14),
+    _heading('ON WHICH KEYS'),
+    const SizedBox(height: 4),
+    Wrap(
+      spacing: 6,
+      children: [
+        _pick('keys:one', 'This one', !_across, () => _across = false),
+        _pick(
+          'keys:across',
+          'Every third, ${noteName(_keys.first)} to ${noteName(_keys.last)}',
+          _across,
+          () => _across = true,
+        ),
+      ],
+    ),
+    const SizedBox(height: 14),
+    _heading('A LOOP THAT GOES ROUND WITHOUT A GAP'),
+    const SizedBox(height: 4),
+    Wrap(
+      spacing: 6,
+      children: [
+        _pick('loop:0', 'No', _loop == 0, () => _loop = 0),
+        for (final b in _bars)
+          _pick(
+            'loop:$b',
+            b == 1 ? '1 bar' : '$b bars',
+            _loop == b,
+            () => _loop = b,
+          ),
+      ],
+    ),
+    const SizedBox(height: 14),
+    if (_loop > 0)
+      Text(
+        'Held all the way round: '
+        '${barSeconds(widget.c.patch, _loop).toStringAsFixed(2)} s at '
+        '${widget.c.patch['tempo.bpm'].round()} beats a minute.',
+        style: const TextStyle(color: Look.dim),
+      )
+    else ...[
+      Row(
+        children: [
+          Expanded(child: _heading('HELD FOR')),
+          Text(
+            '${_lengths[_length]} s',
+            style: const TextStyle(
+              fontWeight: FontWeight.w600,
+              fontFeatures: Look.figures,
+            ),
+          ),
+        ],
+      ),
+      Slider(
+        key: const ValueKey('held'),
+        value: _length.toDouble(),
+        max: _lengths.length - 1,
+        divisions: _lengths.length - 1,
+        onChanged: _working ? null : (v) => setState(() => _length = v.round()),
+      ),
+    ],
+  ];
+
   @override
   Widget build(BuildContext context) {
     final made = _made;
     if (made != null) {
-      return WavResult(name: widget.c.patch.name, report: made);
+      return made.length == 1
+          ? WavResult(name: made.keys.single, report: made.values.single)
+          : WavSetResult(name: widget.c.patch.name, reports: made);
     }
     return AlertDialog(
       scrollable: true,
@@ -507,77 +609,84 @@ class _WavDialogState extends State<WavDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text(
-              'One note is played into a file and left to ring out.',
-              style: TextStyle(color: Look.dim),
-            ),
+            if (_played.isNotEmpty) ...[
+              _heading('WHAT TO PLAY'),
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 6,
+                children: [
+                  _pick(
+                    'wav-notes',
+                    'A note or chord',
+                    !_mine,
+                    () => _mine = false,
+                  ),
+                  _pick(
+                    'wav-played',
+                    'What you just played',
+                    _mine,
+                    () => _mine = true,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+            ],
+            if (_mine)
+              Text(
+                '${_played.length} ${_played.length == 1 ? 'note' : 'notes'}, '
+                '${_played.map((n) => n.at + n.length).reduce(math.max).toStringAsFixed(1)} s, '
+                'played by the sound as it is now and left to ring out.',
+                style: const TextStyle(color: Look.dim),
+              )
+            else
+              ..._held(),
             const SizedBox(height: 14),
-            Text('THE NOTE', style: Look.heading.copyWith(color: Look.gold)),
-            const SizedBox(height: 6),
+            _heading('VERSIONS, FOR A SOUND A GAME REPEATS'),
+            const SizedBox(height: 4),
             Wrap(
-              alignment: WrapAlignment.center,
-              crossAxisAlignment: WrapCrossAlignment.center,
               spacing: 6,
-              runSpacing: 6,
               children: [
-                _step('note-12', '\u221212', -12),
-                _step('note-1', '\u22121', -1),
-                SizedBox(
-                  width: 58,
-                  child: Text(
-                    noteName(_key),
-                    key: const ValueKey('note'),
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.w600,
-                      fontFeatures: Look.figures,
-                    ),
+                for (final n in _many)
+                  _pick(
+                    'versions:$n',
+                    n == 1 ? 'Just one' : '$n',
+                    _versions == n,
+                    () => _versions = n,
                   ),
-                ),
-                _step('note+1', '+1', 1),
-                _step('note+12', '+12', 12),
               ],
             ),
-            const SizedBox(height: 14),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'HELD FOR',
-                    style: Look.heading.copyWith(color: Look.gold),
-                  ),
-                ),
-                Text(
-                  '${_lengths[_length]} s',
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w600,
-                    fontFeatures: Look.figures,
-                  ),
-                ),
-              ],
-            ),
-            Slider(
-              key: const ValueKey('held'),
-              value: _length.toDouble(),
-              max: _lengths.length - 1,
-              divisions: _lengths.length - 1,
-              onChanged: _working
-                  ? null
-                  : (v) => setState(() => _length = v.round()),
-            ),
+            if (_versions > 1) ...[
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 6,
+                children: [
+                  for (final (at, name) in const [
+                    (0.2, 'A little apart'),
+                    (0.4, 'Apart'),
+                    (0.8, 'Far apart'),
+                  ])
+                    _pick('apart:$at', name, _apart == at, () => _apart = at),
+                ],
+              ),
+            ],
             if (_working)
-              const Padding(
-                padding: EdgeInsets.only(top: 4),
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
                 child: Row(
                   children: [
-                    SizedBox(
+                    const SizedBox(
                       width: 16,
                       height: 16,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     ),
-                    SizedBox(width: 10),
-                    Expanded(child: Text('Playing it into the file\u2026')),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(switch (_done) {
+                        (final done, final of) =>
+                          'Playing file ${done + 1} of $of\u2026',
+                        null => 'Playing it into the file\u2026',
+                      }),
+                    ),
                   ],
                 ),
               ),
@@ -661,6 +770,69 @@ class WavResult extends StatelessWidget {
                     : 'It did not clip.',
                 key: const ValueKey('clip'),
               ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        FilledButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Done'),
+        ),
+      ],
+    );
+  }
+}
+
+/// What a set of saved WAVs measures.
+class WavSetResult extends StatelessWidget {
+  const WavSetResult({super.key, required this.name, required this.reports});
+
+  final String name;
+  final Map<String, Map<String, Object?>> reports;
+
+  @override
+  Widget build(BuildContext context) {
+    num of(Map<String, Object?> r, String k) => r[k] as num? ?? 0;
+    final clipped = [
+      for (final e in reports.entries)
+        if (of(e.value, 'clipped_samples') > 0) e.key,
+    ];
+    return AlertDialog(
+      scrollable: true,
+      title: const Text('Saved to the Locker'),
+      content: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 360),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('${reports.length} files of "$name" are with your samples.'),
+            const SizedBox(height: 10),
+            for (final e in reports.entries)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 3),
+                child: Row(
+                  children: [
+                    Expanded(child: Text(e.key)),
+                    Text(
+                      '${e.value['seconds']} s',
+                      style: const TextStyle(
+                        color: Look.dim,
+                        fontFeatures: Look.figures,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            const SizedBox(height: 8),
+            Text(
+              clipped.isEmpty
+                  ? 'None of them clipped.'
+                  : 'Clipped, and will sound harsh: ${clipped.join(', ')}. '
+                        'Turn Volume down and save them again.',
+              key: const ValueKey('clip'),
+              style: TextStyle(color: clipped.isEmpty ? Look.mint : Look.coral),
             ),
           ],
         ),

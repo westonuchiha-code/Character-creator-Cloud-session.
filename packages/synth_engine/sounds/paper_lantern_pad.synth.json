@@ -1,0 +1,32 @@
+{
+  "format": "synth-sound/1",
+  "name": "Paper lanterns",
+  "about": "Soft and papery, with a warm middle",
+  "kind": "Pad",
+  "voice": {"volume": -2.2, "drift": 0.3},
+  "osc1": {"wave": "triangle", "level": 0.6},
+  "osc2": {"wave": "pulse", "level": 0.3, "width": 0.2, "cents": 6},
+  "mix": {"noise": 0.05, "colour": 0.7},
+  "filter": {"type": "smooth_low", "cutoff": 1500},
+  "filter2": {"type": "smooth_high", "cutoff": 180},
+  "amp": {"attack": 0.6, "decay": 1, "sustain": 0.85, "release": 1.4},
+  "lfo1": {"rate": 0.3, "width": 0.12},
+  "phaser": {"mix": 0.25, "rate": 0.2},
+  "room": {"mix": 0.35, "time": 3},
+  "links": [
+    {"from": "finger", "to": "filter.cutoff", "by": 0.18},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "phaser.mix", "by": 0.5}
+  ],
+  "play": [
+    {"note": "C3", "at": 0, "for": 3.2, "velocity": 0.7},
+    {"note": "G3", "at": 0.02, "for": 3.2, "velocity": 0.7},
+    {"note": "Bb3", "at": 0.04, "for": 3.2, "velocity": 0.7},
+    {"note": "D4", "at": 0.06, "for": 3.2, "velocity": 0.7},
+    {"note": "Eb4", "at": 0.08, "for": 3.2, "velocity": 0.7},
+    {"note": "Ab2", "at": 3.4, "for": 3.2, "velocity": 0.7},
+    {"note": "Eb3", "at": 3.42, "for": 3.2, "velocity": 0.7},
+    {"note": "C4", "at": 3.44, "for": 3.2, "velocity": 0.7},
+    {"note": "G4", "at": 3.46, "for": 3.2, "velocity": 0.7}
+  ]
+}

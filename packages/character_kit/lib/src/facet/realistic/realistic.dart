@@ -28,4 +28,6 @@ export 'low_cloths.dart';
 export 'low_panels.dart'
     show LowPanelPicture, LowPanels, LowSkirtStrip, lowTakesPicture;
 export 'low_parts.dart';
+export 'skin_mark_places.dart';
+export 'skin_marks.dart';
 export 'low_skirt.dart' show LowSkirt, LowSkirtBody, skirtClothKeys;

@@ -1,0 +1,31 @@
+{
+  "format": "synth-sound/1",
+  "name": "Bold brass",
+  "about": "Synthetic brass that swells open: fanfares and winning screens",
+  "kind": "Brass",
+  "voice": {"volume": -5.1, "unison": 3, "detune": 11, "drift": 0.3, "velocity": 0.4},
+  "osc1": {"wave": "saw", "level": 0.6},
+  "osc2": {"wave": "saw", "level": 0.45, "cents": -7},
+  "filter": {"cutoff": 520, "resonance": 0.15, "drive": 0.35, "envelope": 2.7, "velocity": 1.2, "keys": 0.4},
+  "amp": {"attack": 0.03, "decay": 0.6, "sustain": 0.85, "release": 0.16},
+  "fenv": {"attack": 0.07, "decay": 0.6, "sustain": 0.55, "release": 0.15},
+  "menv": {"decay": 0.05, "pitch": -0.8},
+  "lfo1": {"rate": 5, "fade": 0.6, "pitch": 0.07},
+  "room": {"mix": 0.2, "time": 1.9, "size": 0.6},
+  "links": [
+    {"from": "finger", "to": "filter.cutoff", "by": 0.18},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "filter.drive", "by": 0.4}
+  ],
+  "play": [
+    {"note": "F3", "at": 0, "for": 0.35, "velocity": 0.9},
+    {"note": "Bb3", "at": 0.02, "for": 0.35, "velocity": 0.9},
+    {"note": "D4", "at": 0.04, "for": 0.35, "velocity": 0.9},
+    {"note": "F3", "at": 0.5, "for": 0.2, "velocity": 0.7},
+    {"note": "Bb3", "at": 0.52, "for": 0.2, "velocity": 0.7},
+    {"note": "D4", "at": 0.54, "for": 0.2, "velocity": 0.7},
+    {"note": "G3", "at": 0.75, "for": 1.6, "velocity": 1},
+    {"note": "C4", "at": 0.77, "for": 1.6, "velocity": 1},
+    {"note": "E4", "at": 0.79, "for": 1.6, "velocity": 1}
+  ]
+}

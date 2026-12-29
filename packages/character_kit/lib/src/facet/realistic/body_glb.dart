@@ -36,6 +36,7 @@ import 'face_paint.dart';
 import 'head_glb.dart' show RBin, rPng;
 import 'ps2_paint.dart';
 import 'ps2_shape.dart';
+import 'skin_mark_places.dart';
 
 const _parents = {
   'spine': 'hips', 'chest': 'spine', 'neck': 'chest', 'head': 'neck', //
@@ -242,6 +243,7 @@ RealisticBodyExport exportRealisticBody(
   final s = body.spec;
   // The low-poly figure: one piece, one small picture.
   final low = body.ps2;
+  final marks = low == null ? null : SkinMarkPlaces.of(design, low);
   final lowPicture = low == null
       ? null
       : Ps2Picture.of(
@@ -251,7 +253,9 @@ RealisticBodyExport exportRealisticBody(
           abs: design.shape.abs,
           tone: design.shape.tone,
           bust: design.tweaks.bust,
+          marks: marks,
         );
+  final sided = lowPicture?.right != null;
   final pics = low != null
       ? null
       : pictures != null &&
@@ -274,7 +278,7 @@ RealisticBodyExport exportRealisticBody(
         'name': 'body',
         'mimeType': 'image/png',
         'bufferView': bin.image(
-          _pngRgb(lowPicture.rgba, lowPicture.size, lowPicture.size),
+          _pngRgb(lowPicture.whole, lowPicture.width, lowPicture.size),
         ),
       },
     if (pics != null)
@@ -310,7 +314,12 @@ RealisticBodyExport exportRealisticBody(
   // as its picture is: a small piece of it.)
   final laid = low == null
       ? null
-      : Ps2FacePictures.of(low, design.face, size: lowPicture!.size);
+      : Ps2FacePictures.of(
+          low,
+          design.face,
+          size: lowPicture!.size,
+          marks: marks,
+        );
   final side = laid?.side ?? RFacePainter.size;
   final faceTextures = <String, int>{};
   final moodSet = faces ? moodFaceSet(faceSets) : null;
@@ -594,7 +603,7 @@ RealisticBodyExport exportRealisticBody(
   // The low-poly figure's hands: every shape a piece of its own on each
   // side (`ps2_hands.dart`), the open ones shown, the others hidden, as
   // on every character (hand_export.dart; EXPORTS.md, Hands).
-  final hands = low?.handParts(s) ?? const [];
+  final hands = low?.handParts(s, sided: sided) ?? const [];
   final handOf = {for (final h in hands) h.part: h};
   var shownTriangles = 0;
   for (final p in [
@@ -604,6 +613,7 @@ RealisticBodyExport exportRealisticBody(
         hands: false,
         face: false,
         trousers: panel == null,
+        sided: sided,
         shape: design.shape,
         tweaks: design.tweaks,
       ),
@@ -972,9 +982,14 @@ RealisticBodyExport exportRealisticBody(
         ],
         'handStyle': 'mitten',
         'hands': _lowHandsExtras(),
+        // The marks painted on its skin, each with its place at rest.
+        if (marks != null) 'skinMarks': marks.extras(),
         'texture': {
           'material': 'body',
-          'size': [lowPicture.size, lowPicture.size],
+          'size': [lowPicture.width, lowPicture.size],
+          // (The right arm, leg and hand have the same pieces, this far
+          // to the right: a mark on one of them is on that one alone.)
+          if (sided) 'rightSide': lowPicture.size,
           // Where each part is in the picture (x, y, width, height, in
           // texels): the face is the middle of `head`.
           'pieces': {
@@ -1063,7 +1078,7 @@ RealisticBodyExport exportRealisticBody(
         },
       },
       'attachPoints': facetAttachNames,
-      'textureSize': lowPicture?.size ?? pics!.size,
+      'textureSize': lowPicture?.width ?? pics!.size,
       'paintedLight': paintedLight,
       'animationFps': 30,
       if (clips.isNotEmpty) 'clips': {for (final c in clips) c.name: c.extras},

@@ -1,0 +1,23 @@
+{
+  "format": "synth-sound/1",
+  "name": "Truck waiting",
+  "about": "A big diesel, standing still and shaking",
+  "kind": "Machines",
+  "voice": {"volume": -5.3, "notes": 1, "drift": 0.6},
+  "osc1": {"wave": "saw", "level": 0.5},
+  "osc2": {"wave": "pulse", "level": 0.4, "width": 0.2, "cents": 12},
+  "mix": {"noise": 0.35, "colour": 0.35},
+  "filter": {"type": "ladder_low24", "cutoff": 260, "envelope": 1.8, "resonance": 0.2, "drive": 0.7, "keys": 0},
+  "filter2": {"type": "smooth_band", "route": "beside", "cutoff": 900, "resonance": 0.4, "keys": 0, "mix": 0.4},
+  "fenv": {"attack": 0.012, "decay": 0.075, "sustain": 0.1, "loop": "on"},
+  "amp": {"attack": 0.3, "decay": 0.3, "sustain": 0.95, "release": 0.4},
+  "lfo1": {"shape": "wander", "rate": 5, "level": 0.25, "pitch": 0.4},
+  "dirt": {"drive": 12, "tone": 3000},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
+  "play": [
+    {"note": "C2", "at": 0, "for": 3.5, "velocity": 1}
+  ]
+}

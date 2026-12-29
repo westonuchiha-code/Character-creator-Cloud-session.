@@ -1,0 +1,33 @@
+{
+  "format": "synth-sound/1",
+  "name": "River",
+  "about": "Water over stones, near the bank",
+  "kind": "Atmosphere",
+  "voice": {"volume": 5.2, "notes": 2, "drift": 0.6},
+  "osc1": {"level": 0},
+  "mix": {"noise": 0.7, "colour": 0.6},
+  "filter": {"type": "smooth_band", "cutoff": 900, "resonance": 0.12, "keys": 0},
+  "amp": {"attack": 1, "decay": 1, "sustain": 0.85, "release": 1.4},
+  "lfo1": {"shape": "wander", "rate": 8, "level": 0.35, "filter": 0.8},
+  "room": {"mix": 0.12, "time": 1},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "filter.resonance", "by": 0.35}
+  ],
+  "layers": [
+    {
+      "name": "Bubbles",
+      "voice": {"volume": 6, "notes": 6},
+      "osc1": {"wave": "sine", "level": 0.8, "semis": 24},
+      "filter": {"type": "smooth_low", "cutoff": 2500},
+      "amp": {"attack": 0.004, "decay": 0.1, "sustain": 0, "release": 0.08},
+      "menv": {"attack": 0.09, "decay": 0.1, "pitch": 13},
+      "arp": {"mode": "together", "length": "1/16", "gate": 0.5, "chance": 0.3},
+      "links": [{"from": "chance", "to": "voice.tune", "by": 0.22}, {"from": "chance", "to": "osc1.pan", "by": 0.45}, {"from": "padx", "to": "filter.cutoff", "by": 0.22}, {"from": "pady", "to": "voice.tune", "by": 0.2}],
+      "room": {"mix": 0.4, "time": 3, "size": 0.8, "dark": 0.6}
+    }
+  ],
+  "play": [
+    {"note": "C4", "at": 0, "for": 7, "velocity": 0.8}
+  ]
+}

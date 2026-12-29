@@ -13,6 +13,9 @@ List<RoomPart> _fenceParts(RoomDesign d) {
   final types = <String, RoomObjectType>{};
   final pieces = <(String, String?)>{};
   final up = Vector3(0, 1, 0);
+  // (A yard's fence is the same few panels over and over: each kind is
+  // built once, the rest are copies of it.)
+  final built = <(RoomObjectType, String?), (String, RoomPart)>{};
   for (final run in fenceLayout(d)) {
     for (final p in run.panels) {
       final t =
@@ -33,9 +36,11 @@ List<RoomPart> _fenceParts(RoomDesign d) {
         value: t.tags.startValue,
         colourway: run.fence.colourway,
       );
-      final part = _object(t, o)
+      final (first, panel) = built[(t, o.colourway)] ??= (o.id, _object(t, o));
+      final part = _copyOf(panel, first, o.id)
         ..position.setValues(mx, y, mz)
         ..rotation.setFrom(Quaternion.axisAngle(up, p.turn));
+      part.extras['cell'] = [o.x, o.z];
       part.extras['fence'] = run.fence.id;
       part.extras['fenceIndex'] = p.index;
       out.add(hasGround(d) ? _drape(d, part, y) : part);
@@ -73,6 +78,51 @@ List<RoomPart> _fenceParts(RoomDesign d) {
     ),
   );
   return out;
+}
+
+/// [part], built as object [from], again as object [to]: its own lists,
+/// its nodes and what its extras say of them under the new name.
+RoomPart _copyOf(RoomPart part, String from, String to) {
+  Object? named(Object? v) => switch (v) {
+    String() => v.replaceAll(from, to),
+    List<String>() => [for (final e in v) e.replaceAll(from, to)],
+    List<num>() => v,
+    List() => [for (final e in v) named(e)],
+    Map() => <String, Object?>{
+      for (final e in v.entries) '${named(e.key)}': named(e.value),
+    },
+    _ => v,
+  };
+  RoomPart copy(RoomPart p) {
+    final m = p.mesh;
+    return RoomPart(
+      p.name.replaceAll(from, to),
+      mesh: m == null
+          ? null
+          : Mesh(
+              positions: Float32List.fromList(m.positions),
+              normals: Float32List.fromList(m.normals),
+              uvs: Float32List.fromList(m.uvs),
+              indices: Uint32List.fromList(m.indices),
+              colors: m.colors == null ? null : Uint32List.fromList(m.colors!),
+              sortOffsets: m.sortOffsets == null
+                  ? null
+                  : Float32List.fromList(m.sortOffsets!),
+            ),
+      material: p.material,
+      position: p.position.clone(),
+      rotation: p.rotation.clone(),
+      children: [for (final c in p.children) copy(c)],
+      extras: named(p.extras)! as Map<String, Object?>,
+      layer: p.layer,
+      visible: p.visible,
+      wall: p.wall,
+      run: p.run,
+      stub: p.stub,
+    );
+  }
+
+  return copy(part);
 }
 
 /// The hidden node of fence piece [object] in colourway [way] (null: its

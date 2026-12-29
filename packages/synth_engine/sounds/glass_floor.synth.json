@@ -1,0 +1,31 @@
+{
+  "format": "synth-sound/1",
+  "name": "Glass floor",
+  "about": "An FM bass that clinks when it lands, then turns dark",
+  "kind": "Bass",
+  "voice": {"volume": 6.5, "notes": 1, "drift": 0.08, "velocity": 0.4},
+  "osc1": {"level": 0},
+  "fm": {"level": 0.9, "wiring": "three_pairs", "keys": 0.2},
+  "op1": {"level": 1, "decay": 1.4, "sustain": 0.3, "release": 0.1},
+  "op2": {"level": 0.8, "ratio": 1, "decay": 0.45, "sustain": 0.12, "release": 0.1, "velocity": 0.5},
+  "op3": {"level": 0.45, "ratio": 2, "decay": 0.4, "sustain": 0, "release": 0.1},
+  "op4": {"level": 0.6, "ratio": 7, "decay": 0.09, "sustain": 0, "release": 0.05, "velocity": 0.6},
+  "op5": {"level": 0.22, "ratio": 0, "decay": 2, "sustain": 0.6, "release": 0.1},
+  "op6": {"level": 0.2, "ratio": 1, "decay": 0.5, "sustain": 0.1},
+  "squeeze": {"much": 0.3},
+  "links": [
+    {"from": "padx", "to": "fm.depth", "by": 0.3},
+    {"from": "pady", "to": "dirt.drive", "by": 0.3}
+  ],
+  "play": [
+    {"note": "E1", "at": 0, "for": 0.4, "velocity": 0.9},
+    {"note": "E1", "at": 0.5, "for": 0.2, "velocity": 0.6},
+    {"note": "G1", "at": 0.75, "for": 0.22, "velocity": 0.8},
+    {"note": "A1", "at": 1, "for": 0.7, "velocity": 1},
+    {"note": "E2", "at": 1.75, "for": 0.2, "velocity": 0.7},
+    {"note": "D2", "at": 2, "for": 0.4, "velocity": 0.9},
+    {"note": "B1", "at": 2.5, "for": 0.2, "velocity": 0.7},
+    {"note": "A1", "at": 2.75, "for": 0.2, "velocity": 0.6},
+    {"note": "E1", "at": 3, "for": 1, "velocity": 1}
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "format": "synth-sound/1",
+  "name": "Snap wah keys",
+  "about": "Every chord says \"wow\"",
+  "kind": "Keys",
+  "voice": {"volume": -0.9, "velocity": 0.5},
+  "osc1": {"wave": "pulse", "level": 0.6, "width": 0.3},
+  "osc2": {"wave": "saw", "level": 0.3},
+  "filter": {"type": "smooth_band", "cutoff": 420, "resonance": 0.55, "envelope": 2.6, "velocity": 1.5, "keys": 0.2},
+  "filter2": {"type": "smooth_low", "route": "beside", "cutoff": 500, "mix": 0.6},
+  "fenv": {"attack": 0.03, "decay": 0.25, "sustain": 0.15},
+  "amp": {"attack": 0.002, "decay": 1, "sustain": 0.4, "release": 0.12},
+  "phaser": {"mix": 0.2},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "phaser.mix", "by": 0.5}
+  ],
+  "play": [
+    {"note": "D2", "at": 0, "for": 1.8, "velocity": 0.6},
+    {"note": "A3", "at": 0.02, "for": 1.8, "velocity": 0.6},
+    {"note": "C4", "at": 0.04, "for": 1.8, "velocity": 0.6},
+    {"note": "F4", "at": 0.06, "for": 1.8, "velocity": 0.6},
+    {"note": "E4", "at": 0.9, "for": 0.3, "velocity": 0.7},
+    {"note": "G4", "at": 1.2, "for": 0.3, "velocity": 0.8},
+    {"note": "A4", "at": 1.5, "for": 0.5, "velocity": 0.95},
+    {"note": "G2", "at": 2.1, "for": 1.9, "velocity": 0.75},
+    {"note": "F3", "at": 2.12, "for": 1.9, "velocity": 0.75},
+    {"note": "B3", "at": 2.14, "for": 1.9, "velocity": 0.75},
+    {"note": "D4", "at": 2.16, "for": 1.9, "velocity": 0.75},
+    {"note": "C5", "at": 2.8, "for": 0.3, "velocity": 0.7},
+    {"note": "B4", "at": 3.1, "for": 0.9, "velocity": 1}
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "format": "synth-sound/1",
+  "name": "Pulsing glass",
+  "about": "A chord that keeps knocking softly from inside",
+  "kind": "Pad",
+  "voice": {"volume": -4.8, "unison": 2, "detune": 8, "spread": 0.9},
+  "osc1": {"level": 0},
+  "morph": {"level": 0.65, "wave": "glass", "place": 0.25, "menv": 0.4},
+  "osc2": {"wave": "sine", "level": 0.35},
+  "menv": {"attack": 0.02, "decay": 0.42, "sustain": 0, "loop": "on"},
+  "filter": {"type": "smooth_low", "cutoff": 1400, "envelope": 1.6},
+  "fenv": {"attack": 0.02, "decay": 0.42, "sustain": 0.05, "loop": "on"},
+  "amp": {"attack": 0.3, "decay": 1, "sustain": 0.9, "release": 1.4},
+  "echo": {"mix": 0.25, "time": 0.33, "feedback": 0.4},
+  "room": {"mix": 0.4, "time": 4},
+  "links": [
+    {"from": "finger", "to": "filter.cutoff", "by": 0.18},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "phaser.mix", "by": 0.5}
+  ],
+  "play": [
+    {"note": "C3", "at": 0, "for": 3.2, "velocity": 0.7},
+    {"note": "G3", "at": 0.02, "for": 3.2, "velocity": 0.7},
+    {"note": "Bb3", "at": 0.04, "for": 3.2, "velocity": 0.7},
+    {"note": "D4", "at": 0.06, "for": 3.2, "velocity": 0.7},
+    {"note": "Eb4", "at": 0.08, "for": 3.2, "velocity": 0.7},
+    {"note": "Ab2", "at": 3.4, "for": 3.2, "velocity": 0.7},
+    {"note": "Eb3", "at": 3.42, "for": 3.2, "velocity": 0.7},
+    {"note": "C4", "at": 3.44, "for": 3.2, "velocity": 0.7},
+    {"note": "G4", "at": 3.46, "for": 3.2, "velocity": 0.7}
+  ]
+}

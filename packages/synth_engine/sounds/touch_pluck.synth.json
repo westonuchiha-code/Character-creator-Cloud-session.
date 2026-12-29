@@ -2,6 +2,7 @@
   "format": "synth-sound/1",
   "name": "Touch pluck",
   "about": "Soft keys stay close and dry; hard ones open up and fly off into echoes",
+  "kind": "Pluck",
   "voice": {"volume": 5, "unison": 2, "detune": 9, "spread": 0.6, "drift": 0.2, "velocity": 0.3},
   "osc1": {"wave": "saw", "level": 0.5},
   "osc2": {"wave": "pulse", "level": 0.35, "semis": 12, "width": 0.3},
@@ -15,7 +16,9 @@
     {"from": "velocity", "to": "echo.mix", "by": 0.75, "through": "velocity"},
     {"from": "velocity", "to": "filter.cutoff", "by": 0.32, "through": "velocity"},
     {"from": "velocity", "to": "fenv.decay", "by": 0.12},
-    {"from": "velocity", "to": "room.mix", "by": 0.25, "through": "velocity"}
+    {"from": "velocity", "to": "room.mix", "by": 0.25, "through": "velocity"},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "echo.mix", "by": 0.35}
   ],
   "play": [
     {"note": "A3", "at": 0, "for": 0.15, "velocity": 0.35},

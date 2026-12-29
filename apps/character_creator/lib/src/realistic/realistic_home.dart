@@ -40,6 +40,7 @@ import '../text_entry.dart';
 import '../theme.dart';
 import '../widgets.dart' show compactUi;
 import 'realistic_jobs.dart';
+import 'realistic_marks.dart';
 import 'realistic_stage.dart';
 import 'realistic_wear.dart';
 
@@ -103,7 +104,14 @@ const realisticLockerExtra = {
 };
 
 /// The pages, in tab order.
-const realisticPages = ['Body', 'Part by part', 'Face', 'Clothes', 'Save'];
+const realisticPages = [
+  'Body',
+  'Part by part',
+  'Face',
+  'Skin marks',
+  'Clothes',
+  'Save',
+];
 
 /// A row of a page: a choice or slider changed with left and right, or
 /// an action run with A.
@@ -166,6 +174,29 @@ class RealisticHomeState extends State<RealisticHome> {
   bool get onClothes =>
       realisticPages[page] == 'Clothes' && design.outfit != null;
 
+  // ---- the marks on the skin (realistic_marks.dart)
+
+  /// Whether the skin marks' page is on show.
+  bool get onMarks =>
+      realisticPages[page] == 'Skin marks' && design.outfit != null;
+
+  /// Whether a page of the shared rows is.
+  bool get _onPanel => onClothes || onMarks;
+
+  late final marks = RealisticMarks(
+    design: () => design,
+    onSet: set,
+    onPreview: (d) => setState(() => _preview = d),
+    look: _lookAtMark,
+  );
+
+  // The camera to the place of the mark chosen.
+  void _lookAtMark() {
+    final v = marks.area?.view;
+    cam.shot = RealisticShot.body;
+    if (v != null) cam.turnTo(v.yaw);
+  }
+
   RealisticWearCtx get _wearCtx => RealisticWearCtx(
     design: () => design,
     slot: realisticWearPages[wearPage].slot,
@@ -196,13 +227,22 @@ class RealisticHomeState extends State<RealisticHome> {
   // preview builds a new one's body.)
   RealisticDesign? _seenOf, _seen;
   int _seenPage = -1;
+  SkinMarkArea? _seenArea;
   RealisticDesign get seen {
-    if (!onClothes) return design;
+    if (!_onPanel) return design;
     final of = _preview ?? design;
-    if (!identical(of, _seenOf) || _seenPage != wearPage) {
+    final area = onMarks ? marks.areaOf(of) : null;
+    if (!identical(of, _seenOf) ||
+        _seenPage != (onMarks ? -2 : wearPage) ||
+        _seenArea != area) {
       _seenOf = of;
-      _seenPage = wearPage;
-      _seen = uncovered(of, realisticWearPages[wearPage].slot);
+      _seenPage = onMarks ? -2 : wearPage;
+      _seenArea = area;
+      _seen = onMarks
+          ? area == null
+                ? of
+                : uncoveredMark(of, area)
+          : uncovered(of, realisticWearPages[wearPage].slot);
     }
     return _seen!;
   }
@@ -211,7 +251,7 @@ class RealisticHomeState extends State<RealisticHome> {
   void initState() {
     super.initState();
     nav
-      ..source = wearRows
+      ..source = (() => onMarks ? marks.rows() : wearRows())
       ..addListener(_redraw);
   }
 
@@ -228,11 +268,16 @@ class RealisticHomeState extends State<RealisticHome> {
 
   // ------------------------------------------------------------ rows
 
-  List<RealisticRow> rowsOf(int page) => switch (page) {
-    0 => _bodyRows(),
-    1 => _partRows(),
-    2 => _faceRows(),
-    3 => [..._accessoryRows(), ..._bloodRows()],
+  List<RealisticRow> rowsOf(int page) => switch (realisticPages[page]) {
+    'Body' => _bodyRows(),
+    'Part by part' => _partRows(),
+    'Face' => _faceRows(),
+    // (The marks have the shared rows; the earlier detailed body, which
+    // only an old file has, takes none.)
+    'Skin marks' => [
+      RealisticRow('This older body takes no marks', icon: Icons.info_outline),
+    ],
+    'Clothes' => [..._accessoryRows(), ..._bloodRows()],
     _ => _saveRows(),
   };
 
@@ -476,7 +521,10 @@ class RealisticHomeState extends State<RealisticHome> {
     RealisticRow(
       'New character',
       icon: Icons.person_add_alt,
-      run: () async => set(RealisticDesign.dressed(sex: design.sex)),
+      run: () async {
+        marks.forget();
+        set(RealisticDesign.dressed(sex: design.sex));
+      },
     ),
   ];
 
@@ -552,6 +600,7 @@ class RealisticHomeState extends State<RealisticHome> {
   /// [bytes] (a saved design) on show; a base-set character is refused.
   void loadBytes(List<int> bytes) {
     try {
+      marks.forget();
       set(realisticFromBytes(bytes));
       _say('Loaded "${design.name}"');
     } on FormatException {
@@ -602,6 +651,7 @@ class RealisticHomeState extends State<RealisticHome> {
       } else if (was == face) {
         cam.shot = RealisticShot.body;
       }
+      if (onMarks) _lookAtMark();
     });
     _reveal();
   }
@@ -641,9 +691,9 @@ class RealisticHomeState extends State<RealisticHome> {
 
   bool onPad(PadButton b) {
     if (busy && b != PadButton.east) return true;
-    if (onClothes) {
+    if (_onPanel) {
       if (nav.layer != null) return nav.handle(b, context);
-      if (b == PadButton.l2 || b == PadButton.r2) {
+      if (onClothes && (b == PadButton.l2 || b == PadButton.r2)) {
         selectWear(wearPage + (b == PadButton.l2 ? -1 : 1));
         return true;
       }
@@ -692,9 +742,19 @@ class RealisticHomeState extends State<RealisticHome> {
       nav.showPage('realistic/${wear.label}');
       final shot = shotOf(design.spec, wear.framing);
       cam.close = wear.slot == null ? null : (y: shot.y, span: shot.span);
+    } else if (onMarks) {
+      nav.showPage('realistic/marks');
+      final v = marks.areaOf(_preview ?? design)?.view;
+      final s = design.spec;
+      cam.close = v == null
+          ? null
+          : (y: v.y * s.height, span: v.span * s.height / 1.7);
+      cam.aside = v == null ? 0 : v.x * s.height / 1.7;
     } else {
       cam.close = null;
     }
+    if (!onMarks) cam.aside = 0;
+    final panel = clothes || onMarks;
     // (A phone held upright: the preview above the rows, not squeezed
     // beside them.)
     final view = MediaQuery.sizeOf(context);
@@ -746,28 +806,29 @@ class RealisticHomeState extends State<RealisticHome> {
         ),
       ],
     );
-    final side = !clothes
+    final side = !panel
         ? rowList
         : Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              PageTabs(
-                labels: [for (final p in realisticWearPages) p.label],
-                selected: wearPage,
-                onPick: selectWear,
-                mode: widget.pad == null ? InputMode.touch : InputMode.pad,
-                // (The bumpers flip the creator's own pages: the triggers
-                // flip these.)
-                hint: (b, key, {double size = 22}) => PadGlyph(
-                  b == PadButton.l1 ? PadButton.l2 : PadButton.r2,
-                  widget.pad!,
-                  size: size,
+              if (clothes)
+                PageTabs(
+                  labels: [for (final p in realisticWearPages) p.label],
+                  selected: wearPage,
+                  onPick: selectWear,
+                  mode: widget.pad == null ? InputMode.touch : InputMode.pad,
+                  // (The bumpers flip the creator's own pages: the triggers
+                  // flip these.)
+                  hint: (b, key, {double size = 22}) => PadGlyph(
+                    b == PadButton.l1 ? PadButton.l2 : PadButton.r2,
+                    widget.pad!,
+                    size: size,
+                  ),
+                  big: big,
                 ),
-                big: big,
-              ),
               Expanded(
                 child: RowPanel(
-                  key: ValueKey('realistic/${wear.label}'),
+                  key: ValueKey(nav.page),
                   nav: nav,
                   rows: nav.rows(),
                   showCursor: widget.pad != null,
@@ -787,12 +848,12 @@ class RealisticHomeState extends State<RealisticHome> {
         tab: page,
         onTab: selectPage,
         prompts: [
-          if (clothes) ...[
+          if (panel) ...[
             for (final l in nav.legend())
               if (l.buttons.last != PadButton.down) (l.buttons.last, l.label),
           ] else
             (PadButton.south, list[at].run != null ? 'Choose' : 'Change'),
-          if (!clothes || nav.layer == null) ...[
+          if (!panel || nav.layer == null) ...[
             (PadButton.west, toFace),
             (PadButton.north, 'Turn'),
             (PadButton.east, 'Close'),
@@ -811,7 +872,7 @@ class RealisticHomeState extends State<RealisticHome> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   SizedBox(
-                    width: clothes ? (big ? 500 : 236) : (big ? 360 : 200),
+                    width: panel ? (big ? 500 : 236) : (big ? 360 : 200),
                     child: side,
                   ),
                   const SizedBox(width: 10),

@@ -25,15 +25,26 @@ class Dice {
   double both() => next() / 2147483648 - 1;
 }
 
-/// Attack, decay, sustain, release, curved as a charging capacitor is.
+/// Attack, decay, sustain, release, curved as a charging capacitor is; with
+/// a wait before it, a hold at the top and rounds.
 class Envelope {
   double attack = 0.01, decay = 0.1, sustain = 1, release = 0.1;
+  double delay = 0, hold = 0, rise = 0;
+  bool loop = false;
   double value = 0;
+
+  // 4 waits, 1 rises, 5 holds, 2 falls to the sustain level and stays, 3
+  // is let go.
   int _stage = 0;
+  double _been = 0;
 
   bool get done => _stage == 0;
 
-  void start() => _stage = 1;
+  void start() {
+    _stage = 4;
+    _been = 0;
+  }
+
   void stop() {
     if (_stage != 0) _stage = 3;
   }
@@ -47,21 +58,47 @@ class Envelope {
   void take(Envelope e) {
     value = e.value;
     _stage = e._stage;
+    _been = e._been;
   }
 
   /// Time to fall by 60 dB is the time written on the knob.
   static double _fall(double t, double dt) => 1 - math.exp(-dt * 6.9 / t);
 
+  /// The next step of the rise.
+  double _up(double dt) {
+    if (rise.abs() < 0.01) {
+      return value + (1.25 - value) * (1 - math.exp(-dt * 1.61 / attack));
+    }
+    // How far along it is follows from where it is, so that it can be
+    // turned and started again from anywhere.
+    final k = rise * 6, whole = math.exp(k) - 1;
+    final along = math.log(1 + value.clamp(0.0, 1.0) * whole) / k + dt / attack;
+    return along >= 1 ? 1 : (math.exp(k * along) - 1) / whole;
+  }
+
   double next(double dt) {
+    if (_stage == 4) {
+      if (_been < delay) {
+        _been += dt;
+        return value;
+      }
+      _stage = 1;
+      _been = 0;
+    }
     switch (_stage) {
       case 1:
-        value += (1.25 - value) * (1 - math.exp(-dt * 1.61 / attack));
+        value = _up(dt);
         if (value >= 1) {
           value = 1;
-          _stage = 2;
+          _stage = hold > 0 ? 5 : 2;
+          _been = 0;
         }
+      case 5:
+        _been += dt;
+        if (_been >= hold) _stage = 2;
       case 2:
         value += (sustain - value) * _fall(decay, dt);
+        if (loop && value - sustain <= 0.001 * (1 - sustain)) _stage = 1;
       case 3:
         value -= value * _fall(release, dt);
         if (value < 2e-5) cut();

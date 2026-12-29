@@ -100,8 +100,12 @@ double fromUnit(Param p, double u) => p.log
     ? p.min * math.pow(p.max / p.min, u).toDouble()
     : p.min + (p.max - p.min) * u;
 
-/// A setting's name in plain words: `ladder_low24` is "Ladder low 24".
+/// A setting's name in plain words: `ladder_low24` is "Ladder low 24",
+/// `1/8t` "1/8 triplet".
 String choiceName(String raw) {
+  if (lengths.contains(raw)) {
+    return raw.replaceFirst('d', ' dotted').replaceFirst('t', ' triplet');
+  }
   final s = raw
       .replaceAll('_', ' ')
       .replaceAllMapped(RegExp(r'([a-z])(\d)'), (m) => '${m[1]} ${m[2]}');

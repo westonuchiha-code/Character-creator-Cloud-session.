@@ -1,0 +1,29 @@
+{
+  "format": "synth-sound/1",
+  "name": "Night bird",
+  "about": "Round and quiet, two octaves shimmering above it",
+  "kind": "Lead",
+  "voice": {"volume": 0.7, "notes": 1, "glide": 0.09, "velocity": 0.4},
+  "osc1": {"wave": "triangle", "level": 0.7},
+  "osc2": {"wave": "sine", "level": 0.25, "semis": 24},
+  "filter": {"cutoff": 3000, "resonance": 0.05},
+  "amp": {"attack": 0.03, "decay": 0.5, "sustain": 0.8, "release": 0.5},
+  "lfo1": {"rate": 4.8, "fade": 0.5, "pitch": 0.15},
+  "echo": {"mix": 0.35, "time": 0.42, "feedback": 0.5, "dark": 0.5},
+  "room": {"mix": 0.35, "time": 3.5, "size": 0.8, "shimmer": 0.2},
+  "links": [
+    {"from": "finger", "to": "filter.cutoff", "by": 0.18},
+    {"from": "finger", "to": "lfo1.pitch", "by": 0.015},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "echo.mix", "by": 0.35}
+  ],
+  "play": [
+    {"note": "E4", "at": 0, "for": 0.4, "velocity": 0.8},
+    {"note": "G4", "at": 0.4, "for": 0.2, "velocity": 0.7},
+    {"note": "A4", "at": 0.6, "for": 0.6, "velocity": 0.9},
+    {"note": "C5", "at": 1.25, "for": 0.2, "velocity": 0.7},
+    {"note": "B4", "at": 1.5, "for": 0.4, "velocity": 0.8},
+    {"note": "G4", "at": 2, "for": 0.4, "velocity": 0.7},
+    {"note": "D5", "at": 2.5, "for": 1.5, "velocity": 1}
+  ]
+}

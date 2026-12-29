@@ -833,7 +833,10 @@ ends in the hang), `ledgeHang` (loop: straight arms, the body under the
 edge), `ledgeShimmyLeft` and `ledgeShimmyRight` (loops: `rootSpeed` and
 `rootDir` as strafing), `ledgeDrop` (lets go and falls; at its end the
 root moves by `rootOffset` and `rootRise`, then `fall` and `land`),
-`ropeClimb` and `wallClimb` (loops, `rootClimb` metres a second up).
+`ropeClimb` (starts hanging off long arms with the knees drawn up, the
+legs then stand up on the rope and the hands go up it one after the
+other) and `wallClimb` (loops, `rootClimb` metres a second up: read it
+from the file, it is different for each move and character).
 `ledgeHang` starts and ends where `ledgeClimbUp` starts. Each has
 `grip`: `kind` (`ledge`, `rope` or `wall`) and `at` (`[x, y, z]` metres
 from the root, for this character: the middle of the ledge's edge, a
@@ -1006,6 +1009,11 @@ it is shown from the front (the character's +z): `poseHipsBack` and
 `poseLookout` and `poseArmsFolded` are side on. A game that wants
 another view turns the character. Each is also on the Pose page
 (`clipSet.poses`, stopped at 0 s).
+
+An arm that is laid on nothing hangs beside the body as that body is
+built, clothes and all: on the widest, shortest ones it hangs a little
+further out, but it does not stick out or fold sideways at the elbow,
+and its hand stays out of the clothes.
 
 The mirrored twins stay out of the game's set of moves: they are baked
 only into the "all moves" file. Every file still lists all of them in
@@ -1773,7 +1781,7 @@ Character Creator file:
 | Mesh | one mesh for the figure, `body` (`extras.bodyZones` = [`body`]), skinned to the 17 joints; the front of the head as a small mesh of its own, `body_face` (the Face row), skinned the same and meeting the body corner to corner; and the hands' small meshes (next row). The clothes are the figure's own skin: a hem, a hood, a jeans leg, a shoe are corners of this mesh, so nothing worn can cut through anything in any move. There are no separate garment or skin-zone meshes to hide (`extras.wear` is empty) |
 | Trousers (low-poly) | Part of the figure's own mesh and picture (`bottom` in `extras.clothes`). All of them lie on the body: the body's own rows, 3 mm of cloth off them, from the waist to the knee (slim pairs) or to the crotch (loose pairs and shorts), so they keep the hips the sliders give. `low_jeans_bootcut`'s cloth, stitching and button are the colours `bottom`, `bottomTrim` and `bottomMetal`. |
 | Trousers in a picture (low-poly) | Trousers made of a painted cloth (`low_jeans_relaxed`, `low_jeans_flared`, `low_jeans_bootcut`, `low_jeans_worn`, `low_jeans_black`, `low_cargos_twill`, `low_track_striped`, `low_trousers_leather`), and any others with a cloth or a picture of the owner's own in the design's `pictures.bottom` (`jeans_dark`, `jeans_mid`, `jeans_light`, `jeans_black`, `cargo`, `track`, `leather`; `plain`: none), are a node of their own, `wear_<id>` (`extras.wear`, `slot`, `template: trousers`), on their own material and image `bottom` (1024 x 1024, colour and painted light baked in); the figure's `body` mesh has a gap where they are, so swap the picture or the piece, don't only hide it. Every pair and both bodies share the one template (front on the left half as seen from in front, back on the right half as seen from behind), so another picture on that layout fits the same node. |
-| Skirts | The one piece that is not the figure's skin: a mesh of its own, `wear_<id>` (node extras `wear`, `slot: bottom`, `label`, `hangs: true`), on its own picture and material `skirt` (512 x 256, or 1024 x 512 when it wears a painted picture, the design's `pictures.skirt`: node extras then have `template: skirt`, and any other picture laid out the same fits: one strip round it, the front in the middle, the back at both ends, in the top three quarters; a dark lining under it; double the cloth, so no double-sided drawing is needed), cut to that body's own sliders. A skirt with holes in it (a fringe, laced sides, cut-outs) has them in its picture's alpha, on or off: its material is `alphaMode: MASK`. Hide the node to take it off: the bare legs and the underwear are under it. It hangs on cloth bones (`cloth_skirt_<chain>_<row>`, children of `hips`, joints of the same skin), keyed in every clip, and a clip that turns fast carries it out. In a clip that sits or kneels (both thighs up in front) it goes with the skin it lies on, in under the seat, its hem level: baked in the keys, nothing to do. `extras.cloth` is laid out as a Character Creator file's ("Cloth"), plus `fan`: how to carry it out in a turn the game makes itself (`amount`, `rise`, `settle`, `how`) |
+| Skirts | The one piece that is not the figure's skin: a mesh of its own, `wear_<id>` (node extras `wear`, `slot: bottom`, `label`, `hangs: true`), on its own picture and material `skirt` (512 x 256, or 1024 x 512 when it wears a painted picture, the design's `pictures.skirt`: node extras then have `template: skirt`, and any other picture laid out the same fits: one strip round it, the front in the middle, the back at both ends, in the top three quarters; a dark lining under it; double the cloth, so no double-sided drawing is needed), cut to that body's own sliders. A skirt with holes in it (a fringe, laced sides, cut-outs) has them in its picture's alpha, on or off: its material is `alphaMode: MASK`. Hide the node to take it off: the bare legs and the underwear are under it. (On the woman the hips under a skirt have about 100 triangles fewer, the same shape to within a cm: all of an outfit stays within 3,000.) It hangs on cloth bones (`cloth_skirt_<chain>_<row>`, children of `hips`, joints of the same skin), keyed in every clip, and a clip that turns fast carries it out. In a clip that sits or kneels (both thighs up in front) it goes with the skin it lies on, in under the seat, its hem level: baked in the keys, nothing to do. `extras.cloth` is laid out as a Character Creator file's ("Cloth"), plus `fan`: how to carry it out in a turn the game makes itself (`amount`, `rise`, `settle`, `how`) |
 | Hair, hats (low-poly) | All but the first three hairs (`low_hair_beanie`, `low_hair_ponytail`, `low_hair_shag`: part of the figure's own mesh) are a mesh of their own, and so is every hat: nodes `hair` and `hat` (extras `wear` the part's id, `slot` `hair` or `head`, `label`, `depthBias`), each on its own material and picture of the same name. Hair whose ends are cut into points has them in its picture's alpha, on or off (`alphaMode: MASK`). They are skinned to the same skeleton: the crown to `head`, long hair further down to `neck`, `chest` and `spine`, so no move needs anything more. No cloth bones. Hair in the file is already pressed flat under the hat it is worn with; hide `hat` and that flat hair is what shows, so for a character who takes a hat off export one with and one without (same skeleton, same moves) and swap the `hair` mesh. `extras.clothes` lists both |
 | Glasses (low-poly) | Two meshes: nodes `glasses` (the frame) and `glasses_lens` (both lenses), extras `wear` the part's id, `slot` `face`, `label`, `depthBias`; skinned to `head` only. Two materials of the same names share one picture, `glasses`. The lenses are `alphaMode: BLEND`, and so is the frame in clear plastic: `baseColorFactor`'s alpha is how much they cover, `extras.clear` the numbers engine3d draws them with (`kind`, `tint`, `cover`, `edge`, `shine`, see "See-through parts" above). Draw the lenses after the head and the hair. To take glasses off hide both nodes: nothing under them is changed. Shades pushed up on the head (`low_glasses_pushed_up`) are placed on the hair or hat they are exported with. In `extras.clothes` they are `face` |
 | Jewellery (low-poly) | A mesh for each place, nodes `necklace`, `earrings` and `bracelets` (extras `wear` the part's id, `slot` `neck`, `ears` or `wrists`, `label`, `depthBias`), all on one material and picture, `gear` (`alphaMode: MASK`, drawn from both sides: links, beads and crosses are cut out of it). Skinned to the same skeleton: a chain goes with the cloth or skin it lies on, earrings with `head`, bracelets with the forearms. No cloth bones. Hide a node to take that piece off; nothing under it is changed. A necklace is laid on the top it is exported with, so export again for another top. Under a loose long sleeve (a hoodie, a jacket) what is on the wrists is not in the file: its entry in `extras.clothes` has `covered: true`. The first necklace and wrist pieces (`low_neck_two_chains`, `low_wrist_band`, `low_wrist_watch_beads`) are part of the figure's own mesh |
@@ -1783,6 +1791,7 @@ Character Creator file:
 | Skin | the figure's skin (0) and the hidden hands' (1, above); bound with the arms out in an A (`extras.bindPose`: `{arms: A, degrees: 40}`). The joints rest with the arms straight down, as on every character, so a move's rotations mean the same |
 | Materials | `body` (everything but the face) and `face` (the mesh `body_face`): unlit (`KHR_materials_unlit`), no vertex colours. The light is painted into the pictures (`extras.paintedLight`); draw them as they are |
 | Picture | `body`: 512 x 512, opaque (`extras.textureSize`, `extras.texture.size`). Everything is painted in it: folds, seams, pockets, the print, belt, laces, faded denim, the face. `extras.texture.pieces` says where each part is in it, in texels (`x, y, width, height`): `trunk`, `leg` and `arm`, `hand`, `shoe` (each pair shares one, mirrored), `neck`, `head` (the face is its middle), `cap` (the beanie or the hair), and with the ponytail `pony`, with something on the wrist `band`, or `watch` and `beads`. Draw it with smooth (bilinear) filtering for the look of that time, or nearest for an older one |
+| Skin marks | Freckles, moles, stains, scars and the like: nothing to load or draw, they are in the skin's own picture (and in the face's, every expression). `extras.skinMarks` lists them, the lowest first (left out when there are none): `{mark, area, label, where, joint, at, normal, metres}` and, when set, `x`, `y`, `size`, `turn`, `mirror`, `heaviness` (0 faint to 1 heavy; left out at 0.5, as painted), as in `extras.design.skinMarks`; the heaviness is already in the picture. `mark` is one of `lightFreckles`, `denseFreckles`, `moles`, `ageSpots`, `birthmark`, `pigmentLoss`, `sunSpots`, `wineStain`, `acne`, `rash`, `scab`, `scrapes`, `fineScar`, `healedCut`, `stitches`, `raisedScar`. `at` and `normal` are its middle and the way out of the skin there at rest (the bind pose, metres), `metres` how wide it is, `joint` what carries it: enough to put an effect or a camera on a scar. A mark on an arm, a leg or a hand is on that side alone, so that file's `body` picture is **1024 x 512**: the left half as always, the right half the right arm's, leg's and hand's own pieces at the same places, `extras.texture.rightSide` (512) texels further on. The meshes' UVs already say so; only a game that paints on the picture itself needs to know. For a character with and without its marks, export both: same mesh, joints and moves |
 | Face | the mesh `body_face` on the `face` material, a square picture of its own (128 x 128 at the full size: `extras.faces.size`). Swap that material's picture for another of `extras.faces` and the face changes; every one meets the head round it without a seam. `extras.faces` is laid out, named and timed exactly as a character's (see Faces): `default`, `blink`, `lipSync`, `expressions`, `moods`, `sets`, `timing`, `textures`, plus `eyes`, `mouths`, `speech`, `blinkChain` and `layers` (bare face, mouth, eyes, brows, over) for a game that mixes its own. The same choice of face sets as a character's export decides how many are in the file. The face at rest is also in the `body` picture's `head` piece |
 | Design | `extras.design`: the design (sex, `outfit`, the pieces changed under `hair`, `top`, `bottom`, `shoes` and `accessories`, the changed colours under `colors` (ARGB numbers, as the Character Creator's), the body sliders, the face); `realisticGlbDesign` reads it back. The Asset Locker save is this same JSON (kind `character`, model `realistic`) |
 
@@ -1804,7 +1813,9 @@ stomach's and the other muscles show, painted into that file's own picture.
 rounds the sides, not only the front.) Every move in the file is fitted to the body it is
 in: what is near the floor is kept on it, not under it (climbs, ledges
 and rides excepted: their floor is the game's), and the arms are kept
-off the trunk and thighs as this body measures. So are the legs: the
+off the trunk and thighs as this body measures (folded arms lie over each
+other, a hand wiping the brow stays in front of the head, a climber's
+elbows go beside the body: the hands keep their holds). So are the legs: the
 wide trousers keep off each other where a step brings the shins
 together, and kneeling back the seat rests on the calves. A hand that
 is laid somewhere (folded, on the knees, at the chest) keeps its touch
@@ -1822,7 +1833,10 @@ own export, with its moves). The clothes: `packages/character_kit/test/realistic
 (every part on both bodies, read back from the file) and, for hair and hats,
 `packages/character_kit/test/realistic_hair_test.dart` (also: no hair comes
 through any hat), for glasses `packages/character_kit/test/realistic_glasses_test.dart`
-(also: off the face, and on top of any hair or hat when pushed up). Review sheets:
+(also: off the face, and on top of any hair or hat when pushed up), for skin marks
+`packages/character_kit/test/skin_marks_test.dart` (also: seen on every skin, the right
+size on regular, slim and heavy bodies). Review sheets: `apps/character_creator/tool/skin_marks_sheet_test.dart`
+(skin marks),
 `apps/character_creator/tool/realistic_wear_sheet_test.dart` (one outfit),
 `apps/character_creator/tool/realistic_ps2_sheet_test.dart` and, for the
 hand shapes, `apps/character_creator/tool/realistic_ps2_hands_sheet_test.dart`.
@@ -4452,7 +4466,10 @@ bonnets and bumpers for its head, headlamps for eyes, bent exhaust tips
 for fangs, a forked battery lead for a tongue). Checked by
 `packages/monster_kit/test/junk_snake_test.dart`: every move keeps every
 corner on or above the ground, loops close, the body lies still while it
-idles, it slithers along its own track and not sideways, the death lays
+idles, it slithers along its own track and not sideways, its guard,
+stagger and victory moves press no part deeper into another than its
+first moves do (`packages/monster_kit/test/junk_snake_clash_test.dart`:
+its scales and tyres overlap by design), the death lays
 every piece on the ground with no tyre in another, and every joint of
 every move is read back from the `.glb`.
 
@@ -4465,7 +4482,7 @@ Ready-made: Coral Clanker, Arcade Viper, Midnight Rattler.
 |---|---|
 | Nodes | joints `root`, `seg_0` (behind the head) to `seg_<n>` (the tail's end), `head`, `jaw` (on `head`), `hood_L`, `hood_R` (on `seg_2`). Every tyre, wheel, bonnet, door and length of shaft is a piece of its own on a joint of its own, named `p_<piece>` (`p_tyre_4`, `p_scale_4`, `p_belly_2`, `p_hood_1_L`, `p_crown`...), a child of the body joint it is bolted to |
 | Attach points | `core`, `chest`, `back`, `head`, `head_top`, `mouth`, `castPoint` (in front of its mouth), `tail` (its end), `feet` (on `root`, the ground under the foot of its neck). The attach point `head` and the joint `head` share a name (as on the ape): the point is the one inside the joint |
-| Clips | `idle` (swaying, hood folded), `battleIdle` (raised, hood spread, rattle up), `walk` (a slither on the spot with a `rootSpeed`: moved at that speed, every segment goes where the one in front went), `attack` (draws back into an S and strikes: `hit` on `mouth` at 0.62 s), `attackTail` (the tail sweeps round its right side: `hit` on `tail` at 0.85 s), `castMagic` (a hiss: `cast` on `mouth` at 0.6 s), `hit`, `ko` (its death, 7.4 s: the hood and fangs drop, the neck gives way, the head thumps down (`land` on `head` at 1.5 s) and bursts, then piece after piece lets go down to the tail; the tyres and wheels land on their treads, roll off, wobble and fall over; all of it lies still by the end). Every body joint has a translation track in every clip (each hangs from `root`); in `ko` every `p_` joint has one too |
+| Clips | `idle` (swaying, hood folded), `battleIdle` (raised, hood spread, rattle up), `walk` (a slither on the spot with a `rootSpeed`: moved at that speed, every segment goes where the one in front went), `attack` (draws back into an S and strikes: `hit` on `mouth` at 0.62 s), `attackTail` (the tail sweeps round its right side: `hit` on `tail` at 0.85 s), `castMagic` (a hiss: `cast` on `mouth` at 0.6 s), `hit`, `guard` (a loop: hood wide, its head tucked down against it), `stagger` (reels back, then goes down: `land` on `head` at 0.9 s; it ends as `staggered` begins), `staggered` (down and dazed, a loop held for as long as a game likes), `staggerUp` (shakes its head and gets back up into `battleIdle`), `victory` (a loop: reared up tall, jaws open, weaving, its rattle going), `ko` (its death, 7.4 s: the hood and fangs drop, the neck gives way, the head thumps down (`land` on `head` at 1.5 s) and bursts, then piece after piece lets go down to the tail; the tyres and wheels land on their treads, roll off, wobble and fall over; all of it lies still by the end). Every body joint has a translation track in every clip (each hangs from `root`); in `ko` every `p_` joint has one too |
 | `game` | `rig` (`junkSnake`), `boss` (true), `height`, `width`, `length` (metres), `sizeClass` (`huge`), `loosePieces` (the `p_` joints: what its death lets go), `rollingPieces` (those of them that are round: a game with its own physics can let these roll) |
 | Colours | three paints (`paint`: head and scales; `paint2`: hood, lips and bands; `paint3`: pale bands and belly) and `lamps` (its eyes, lit); three colourways (Coral reef, Arcade venom, Night market) |
 
@@ -4490,7 +4507,7 @@ Ready-made: Flamingo Buzzard, Motel Condor, Plum Vulture.
 |---|---|
 | Nodes | joints `root`, `body`, `neck`, `neck2`, `head`, `jaw`, `tail` with `tail_0` to `tail_4` (its fan), and a side (`_L`, `_R`) `collar` (its collar bone, which slides out of the body as the wing shuts), `wing`, `fore`, `hand`, `feather_0` to `feather_4` (the doors: two on `wing`, three on `fore`), `quill_0` to `quill_4` (on `hand`), `thigh`, `shin`, `foot`. Every part is a piece of its own on a joint of its own, named `p_<piece>` (`p_feather_2L`, `p_quill_0R`, `p_radiator`, `p_ruff`...), a child of the body joint it is bolted to |
 | Attach points | `core`, `chest` (its radiator), `back`, `head`, `head_top`, `mouth` (the hook of its beak), `castPoint`, `wingtip_L`, `wingtip_R`, `claw_L`, `claw_R`, `feet` (on `root`, the ground under it). The attach point `head` and the joint `head` share a name (as on the ape): the point is the one inside the joint |
-| Clips | `idle` (hunched, wings shut, looking about), `battleIdle` (wings raised), `walk` (a hop on the spot with a `rootSpeed`, wings thrown open in the air), `fly` (heavy flaps with a `rootSpeed`: its body about 6.6 m up in the clip, its `root` on the ground under it), `attack` (rears back and pecks: `hit` on `mouth` at 0.64 s), `attackClaw` (beats itself into the air and rakes with both feet: `hit` on `claw_L` at 0.92 s, `claw_R` at 1.01 s), `castMagic` (a screech, wings wide: `cast` on `mouth` at 0.65 s), `hit`, `ko` (its death, 7.4 s: its feathers go from the wing tips in (`break` on `back` at 0.55 s), its legs give way, and its body bursts as it lands (`land` on `core` at 2.1 s); the tyres and wheels roll off and fall over, all of it lying still by the end). There is no take-off or landing clip: a game blends `battleIdle` and `fly` |
+| Clips | `idle` (hunched, wings shut, looking about), `battleIdle` (wings raised), `walk` (a hop on the spot with a `rootSpeed`, wings thrown open in the air), `fly` (heavy flaps with a `rootSpeed`: its body about 6.6 m up in the clip, its `root` on the ground under it), `attack` (rears back and pecks: `hit` on `mouth` at 0.64 s), `attackClaw` (beats itself into the air and rakes with both feet: `hit` on `claw_L` at 0.92 s, `claw_R` at 1.01 s), `castMagic` (a screech, wings wide: `cast` on `mouth` at 0.65 s), `hit`, `guard` (a loop: hunched low, both wings brought down round it, its head drawn in), `stagger` (reels back, then goes down: `land` on `mouth` at 0.95 s; it ends as `staggered` begins), `staggered` (down and dazed, a loop held for as long as a game likes), `staggerUp` (shakes its head and gets back up into `battleIdle`), `victory` (a loop: drawn up tall, its beak to the sky, two proud wing beats), `ko` (its death, 7.4 s: its feathers go from the wing tips in (`break` on `back` at 0.55 s), its legs give way, and its body bursts as it lands (`land` on `core` at 2.1 s); the tyres and wheels roll off and fall over, all of it lying still by the end). There is no take-off or landing clip: a game blends `battleIdle` and `fly` |
 | `game` | `rig` (`junkBird`), `boss` (true), `flies` (true), `height`, `width`, `length` (metres, wings raised), `sizeClass` (`huge`), `loosePieces` (the `p_` joints: what its death lets go), `rollingPieces` (those of them that are round) |
 | Colours | three paints (`paint`: feathers and back; `paint2`: bands and tail; `paint3`: head, beak and belly) and `lamps` (its eyes and radiator, lit); three colourways (Flamingo scrap, Motel pool, Plum soda) |
 
@@ -5934,7 +5951,7 @@ ground and the battle nodes where the design has them
 
 The ready-made boss battle place **The scrapyard** (room_kit's
 `junkyardSample`, `samples/the_scrapyard.room.json`): a fenced yard of
-containers, high heaps of scrapped car parts, stacks of tyres, piles of
+containers, high heaps of scrapped cars and their parts, stacks of tyres, piles of
 doors and bonnets and a gantry crane round an asphalt pad,
 with a battle set-up for one huge enemy: `battle_party_0`..`3`,
 `battle_enemy_0` (9 m clear round it, the ground level under the whole
@@ -6771,8 +6788,8 @@ object states).
 | `inTank` | a process tank on legs: a cone bottom, bands, a ladder in its hoops | 7 x 7, 6.34 m |
 | `inPipeRun` | 4 m of two pipes on concrete sleepers, flanged at their ends (sections butt end to end), a wheel valve | 8 x 2, 0.95 m |
 | `inPipeBridge` | pipes carried over a road: two lattice towers 9 m apart, girders 5.2 m up | 25 x 3, 5.7 m |
-| `spHeapBig` | a heap of scrapped car parts (the Car Creator's doors, bonnets, wings, bumpers, wheels) | 18 x 12, 4.9 m |
-| `spHeap` | a smaller one | 8 x 8, 2.2 m |
+| `spHeapBig` | a heap of scrapped cars and their parts (the Car Creator's own: crushed shells, doors, bonnets, wings, bumpers, seats, wheels), each with its own painted picture | 18 x 12, 3.5 m |
+| `spHeap` | a smaller one over a flattened car | 8 x 8, 2.2 m |
 | `spPanels` | doors and bonnets in piles, two doors leaning on them | 7 x 3, 1.15 m |
 | `spTyres` | four stacks of old tyres; bare rubber, or a colourway paints them (`trackside`, `playground`, `grape`, `dusty`) | 4 x 3, 2.3 m |
 | `inContainer` | a shipping container, 6.06 m, its doors +z (a surface, top 2.59 m) | 5 x 13, 2.59 m |
@@ -7172,6 +7189,44 @@ room JSON: it can be rebuilt from the .glb).
 Beside it: `<name>.skid_<set>.png` for each set of skid marks its grounds
 take (see Skid marks), and `<name>.car_<object id>.glb` for each car
 standing in it (see Cars standing in a room).
+
+### A room's look (`style`): normal or realistic
+
+A room's design may say `"style": "realistic"` (absent: the normal look),
+and its .glb then has `style: "realistic"` in its file extras. It is the
+same room: the same nodes by the same names in the same places, with the
+same `extras`, states, moving parts and logic, so a game's code is the
+same for both. To let a game choose, export the room once in each look
+and load the file it wants (two files, `<name>.glb` each in a folder of
+its own, or renamed); the realistic characters
+(`"model": "realistic"`) belong with the realistic one.
+
+What differs in the file: things' pictures are the shared photo ones
+`tex:rl_<stuff>` (128 px, near white, tinted by `COLOR_0`:
+`rl_paintedMetal`, `rl_wood`, `rl_steel`...) and `tex:rp_<id>` (a drawn
+picture as clean print, twice as fine up to 128 px; a sticker, a deck and
+what is painted on a locker, an oven or a claw machine is the same
+drawing, 2 to 16 times as fine, on worn vinyl, wood or metal; the six
+cartoon posters are landscapes); a part of more than one stuff has the rest of its
+triangles in child nodes `<part>_<stuff>`, with no extras of their own
+(they move, show and hide with it); `floor`, `walls`, `ceiling`,
+`ground:` and `building:` pictures are the same names, 128 px or more;
+the sampler always blends (`textureFilter` `linear`), whatever the
+`look`; the shade where things meet is multiplied into `COLOR_0`; round things
+(drums, plates, stools, lamps) have a corner more in each side, so a room
+has 4 to 70% more triangles (27% on average over the ready-made ones);
+and a
+thing standing on an indoor floor has its soft shadow as a child
+`<id>_shadow` (material `shade:sh_shadow`, blended by multiplying: see
+the shadows outdoors), which a game with shadows of its own leaves
+hidden. An Item Creator item has the same nodes, materials and
+`item:<id>` picture, its colours calmer and its light smooth. A car
+standing in the room is still its own file (`<room>.car_<id>.glb`), with
+`style: "realistic"` in its extras and a blended sampler: the same nodes,
+switches and stages, every page calmer, its light smooth and darker
+towards the ground (about 15% bigger, as faint stains pack less well).
+Checked by `packages/room_kit/test/realistic_look_test.dart` and
+`packages/car_kit/test/room_car_test.dart`, which read the files back.
 
 ### Every option of a room is in its files
 

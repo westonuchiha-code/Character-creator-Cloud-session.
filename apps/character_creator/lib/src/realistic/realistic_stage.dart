@@ -40,6 +40,11 @@ class RealisticCam {
   /// Where a page looks instead of the whole body (null: all of it).
   ({double y, double span})? close;
 
+  /// How far to its left (the viewer's right) of the body's middle it
+  /// looks when [close].
+  double aside = 0;
+  double _x = 0;
+
   /// The body's height (set when one is shown).
   double height = 1.75;
   double _y = 0.9, _span = 2.2;
@@ -47,6 +52,14 @@ class RealisticCam {
   static const fov = 24.0;
 
   void turn(double by) => _gYaw += by;
+
+  /// To [to], the short way round.
+  void turnTo(double to) {
+    const all = 2 * math.pi;
+    _gYaw += (to - _gYaw + math.pi) % all - math.pi;
+  }
+
+  double get _goalX => shot == RealisticShot.body && close != null ? aside : 0;
 
   void drag(double dx, double dy) {
     _gYaw -= dx * 0.01;
@@ -70,6 +83,7 @@ class RealisticCam {
     pitch = _gPitch;
     _y = _goal.y;
     _span = _goal.span;
+    _x = _goalX;
   }
 
   void update(double dt) {
@@ -78,6 +92,7 @@ class RealisticCam {
     pitch += (_gPitch - pitch) * a;
     _y += (_goal.y - _y) * a;
     _span += (_goal.span - _span) * a;
+    _x += (_goalX - _x) * a;
   }
 
   /// Width over height of the view (a narrow one moves back to fit).
@@ -90,7 +105,7 @@ class RealisticCam {
         2 /
         math.tan(fov / 2 * math.pi / 180) *
         math.max(1.0, 0.8 / aspect);
-    c.position = Vector3(0, _y, 0) - c.forward * d;
+    c.position = Vector3(_x, _y, 0) - c.forward * d;
     return c;
   }
 }

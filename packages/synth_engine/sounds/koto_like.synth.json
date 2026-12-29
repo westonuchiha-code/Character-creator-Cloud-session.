@@ -1,0 +1,35 @@
+{
+  "format": "synth-sound/1",
+  "name": "Long wood",
+  "about": "A long wooden box with silk strings; the wheel bends them",
+  "kind": "Pluck",
+  "voice": {"volume": 6.7, "wheel": 0},
+  "osc1": {"wave": "saw", "level": 0.5},
+  "osc2": {"wave": "triangle", "level": 0.4},
+  "filter": {"cutoff": 1100, "resonance": 0.1, "envelope": 3, "velocity": 1.4, "keys": 0.6},
+  "fenv": {"attack": 0.001, "decay": 0.18, "sustain": 0.05},
+  "amp": {"attack": 0.001, "decay": 1.5, "sustain": 0, "release": 0.4},
+  "menv": {"decay": 0.05, "pitch": 0.7},
+  "phaser": {"mix": 0.12, "rate": 0.1},
+  "room": {"mix": 0.18, "time": 1.6},
+  "links": [
+    {"from": "wheel", "to": "voice.tune", "by": 0.04},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "echo.mix", "by": 0.35}
+  ],
+  "play": [
+    {"note": "A3", "at": 0, "for": 0.2, "velocity": 0.8},
+    {"note": "E4", "at": 0.22, "for": 0.2, "velocity": 0.6},
+    {"note": "A4", "at": 0.44, "for": 0.2, "velocity": 0.7},
+    {"note": "C5", "at": 0.66, "for": 0.2, "velocity": 0.95},
+    {"note": "B4", "at": 0.88, "for": 0.2, "velocity": 0.8},
+    {"note": "G4", "at": 1.1, "for": 0.2, "velocity": 0.6},
+    {"note": "E4", "at": 1.32, "for": 0.2, "velocity": 0.7},
+    {"note": "D4", "at": 1.54, "for": 0.2, "velocity": 0.95},
+    {"note": "C4", "at": 1.76, "for": 0.2, "velocity": 0.8},
+    {"note": "E4", "at": 1.98, "for": 0.2, "velocity": 0.6},
+    {"note": "G4", "at": 2.2, "for": 0.2, "velocity": 0.7},
+    {"note": "B4", "at": 2.42, "for": 0.2, "velocity": 0.95},
+    {"note": "A4", "at": 2.64, "for": 0.2, "velocity": 0.8}
+  ]
+}

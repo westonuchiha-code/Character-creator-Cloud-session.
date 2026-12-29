@@ -1,0 +1,23 @@
+{
+  "format": "synth-sound/1",
+  "name": "Electric car",
+  "about": "A smooth whine that climbs with the wheel",
+  "kind": "Machines",
+  "voice": {"volume": 3.2, "notes": 1, "drift": 0.1, "wheel": 0},
+  "osc1": {"wave": "sine", "level": 0.5},
+  "osc2": {"wave": "triangle", "level": 0.3, "semis": 7, "cents": 3},
+  "osc3": {"wave": "saw", "level": 0.1, "semis": -12},
+  "mix": {"noise": 0.08, "colour": 0.7},
+  "filter": {"cutoff": 3200},
+  "amp": {"attack": 0.4, "decay": 0.2, "sustain": 0.9, "release": 0.8},
+  "menv": {"attack": 1.8, "decay": 1, "sustain": 0.6, "release": 0.9, "pitch": 9},
+  "lfo1": {"rate": 17, "level": 0.12},
+  "links": [
+    {"from": "wheel", "to": "voice.tune", "by": 0.4},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
+  "play": [
+    {"note": "C4", "at": 0, "for": 3, "velocity": 0.8}
+  ]
+}

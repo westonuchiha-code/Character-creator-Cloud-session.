@@ -1,0 +1,27 @@
+{
+  "format": "synth-sound/1",
+  "name": "Low wood",
+  "about": "A dark, woody tube that warms up as you press harder",
+  "kind": "Winds",
+  "voice": {"volume": -1.0, "notes": 1, "glide": 0.02, "velocity": 0.5, "drift": 0.25},
+  "osc1": {"wave": "pulse", "level": 0.7},
+  "filter": {"cutoff": 700, "resonance": 0.08, "velocity": 1.8, "keys": 0.6, "envelope": 0.5},
+  "amp": {"attack": 0.035, "decay": 0.4, "sustain": 0.9, "release": 0.09},
+  "menv": {"decay": 0.04, "noise": 0.08},
+  "lfo1": {"rate": 4.8, "fade": 0.7, "pitch": 0.06},
+  "room": {"mix": 0.2, "time": 1.8},
+  "links": [
+    {"from": "finger", "to": "filter.cutoff", "by": 0.18},
+    {"from": "finger", "to": "lfo1.pitch", "by": 0.015},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "room.mix", "by": 0.4}
+  ],
+  "play": [
+    {"note": "E4", "at": 0, "for": 0.5, "velocity": 0.7},
+    {"note": "G4", "at": 0.55, "for": 0.3, "velocity": 0.7},
+    {"note": "A4", "at": 0.9, "for": 0.8, "velocity": 0.9},
+    {"note": "C5", "at": 1.75, "for": 0.3, "velocity": 0.7},
+    {"note": "B4", "at": 2.1, "for": 0.6, "velocity": 0.8},
+    {"note": "E5", "at": 2.75, "for": 1.6, "velocity": 0.95}
+  ]
+}

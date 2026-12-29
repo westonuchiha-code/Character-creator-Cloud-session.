@@ -1,0 +1,24 @@
+{
+  "format": "synth-sound/1",
+  "name": "Shield up",
+  "about": "A bubble of energy closes round you",
+  "kind": "Game effects",
+  "voice": {"volume": 11.7, "unison": 3, "detune": 20, "spread": 1},
+  "osc1": {"level": 0},
+  "morph": {"level": 0.8, "wave": "glass", "place": 0.1},
+  "osc2": {"wave": "sine", "level": 0.4},
+  "filter": {"type": "smooth_band", "cutoff": 700, "resonance": 0.4, "envelope": 2.5},
+  "amp": {"attack": 0.08, "decay": 0.9, "sustain": 0.35, "release": 0.8},
+  "fenv": {"attack": 0.35, "decay": 0.9, "sustain": 0.2},
+  "menv": {"attack": 0.3, "decay": 0.8, "sustain": 0.4, "release": 2, "pitch": 12},
+  "lfo1": {"rate": 17, "level": 0.3},
+  "flanger": {"mix": 0.4, "rate": 0.4, "feedback": 0.7},
+  "room": {"mix": 0.3, "time": 2.2},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
+  "play": [
+    {"note": "C4", "at": 0, "for": 1, "velocity": 1}
+  ]
+}

@@ -2,6 +2,7 @@
   "format": "synth-sound/1",
   "name": "Moving choir",
   "about": "Voices that open their mouths by themselves while the space around them breathes",
+  "kind": "Voices",
   "voice": {"volume": -3, "unison": 3, "detune": 12, "spread": 0.85, "drift": 0.35, "velocity": 0.3},
   "osc1": {"level": 0},
   "morph": {"level": 0.8, "wave": "vowels", "place": 0.45},
@@ -20,7 +21,9 @@
     {"from": "lfo1", "to": "room.mix", "by": 0.16},
     {"from": "lfo1", "to": "phaser.mix", "by": 0.3},
     {"from": "lfo2", "to": "voice.tune", "by": 0.004, "through": "menv"},
-    {"from": "keys", "to": "morph.pan", "by": 0.45}
+    {"from": "keys", "to": "morph.pan", "by": 0.45},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "room.mix", "by": 0.4}
   ],
   "play": [
     {"note": "D3", "at": 0, "for": 6.5, "velocity": 0.8},

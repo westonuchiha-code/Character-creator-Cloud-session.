@@ -576,16 +576,30 @@ Modern Synth (`apps/modern_synth`) saves to the Asset Locker:
 
 | what | where | what it is |
 |---|---|---|
-| the sound as a WAV | `Samples/` | 48 kHz, 16 bit, stereo: any engine plays it |
+| the sound as a WAV | `Samples/` | 44.1 kHz, 16 bit, stereo: any engine plays it. A note, a chord, what was just played, or a loop of whole bars that begins where it ends: set the game to loop the whole file |
 | the sound itself | `Presets/<id>.json`, tag `synth sound` | a readable text file, `"format": "synth-sound/1"` |
 | the recording it uses | `Recordings/<id>.wav` | named in the sound by its path from the sound file |
 | an instrument it uses | `Recordings/<id>.wav` | the same, with the map of its notes, its maker and its licence inside (`synI` chunk, JSON); other programs see an ordinary WAV of all its notes in a row |
+
+The ready sounds (over 160: instruments, drums, game effects, machines,
+atmospheres) are listed with their kind and a description in
+`packages/synth_engine/sounds/sounds.json`.
+
+A set (versions of one sound, or one sound over the keyboard) is a WAV each,
+named `<sound> 1`, `<sound> 2` or `<sound> C3`, `<sound> Ds3`. The details file
+beside each (`<id>.info.json`) says `set` (the sound), `version` and `key` (60 is
+C4) under `extra`. A game picks a version by chance, but not the same twice
+running; between two keys it plays the nearest one faster or slower.
 
 A game only needs the WAV. To change a sound or make versions of it
 (higher, longer, other notes) without the app:
 
     cd packages/synth_engine
     dart run synth_engine:synth <sound.json> --notes "C3" --out <file.wav>
+
+`--versions 5` and `--across C2-C6/3` write the same sets. `--moves "wheel@1:2=1 C4@0.5=0.8"`
+moves the wheel, the bender or a finger on its key while the note sounds; `padx` and `pady` are the touch pad. `--loop 2` instead makes a loop of two bars with those notes held; a pattern
+(`arp`, `seq` in the sound file) plays in it at the sound's `tempo.bpm`.
 
 It uses the app's own engine and prints the length, loudness, peak,
 clipping, pitch and brightness. Every control and its range is in

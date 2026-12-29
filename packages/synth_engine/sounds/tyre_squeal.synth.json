@@ -1,0 +1,22 @@
+{
+  "format": "synth-sound/1",
+  "name": "Tyres scream",
+  "about": "Rubber sliding on a dry road",
+  "kind": "Game effects",
+  "voice": {"volume": 6.0, "notes": 1, "drift": 0.7, "unison": 3, "detune": 45},
+  "osc1": {"wave": "saw", "level": 0.4, "semis": 9},
+  "osc3": {"wave": "triangle", "level": 0.3, "semis": 14},
+  "mix": {"noise": 0.25, "colour": 0.8, "cross": 0.25},
+  "filter": {"type": "smooth_band", "cutoff": 1500, "resonance": 0.3, "keys": 0},
+  "amp": {"attack": 0.05, "decay": 0.3, "sustain": 0.85, "release": 0.16},
+  "lfo1": {"shape": "wander", "rate": 9, "pitch": 1.1, "level": 0.4},
+  "menv": {"attack": 0.2, "decay": 0.9, "sustain": 0.4, "pitch": 3},
+  "dirt": {"drive": 7, "tone": 6500},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
+  "play": [
+    {"note": "C4", "at": 0, "for": 1, "velocity": 1}
+  ]
+}

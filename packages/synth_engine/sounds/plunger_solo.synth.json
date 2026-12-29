@@ -1,0 +1,28 @@
+{
+  "format": "synth-sound/1",
+  "name": "Wah trumpet",
+  "about": "A hand opens and closes over the bell; the wheel is the hand",
+  "kind": "Brass",
+  "voice": {"volume": 4.9, "notes": 1, "glide": 0.04, "wheel": 0},
+  "osc1": {"wave": "saw", "level": 0.7},
+  "filter": {"type": "smooth_band", "cutoff": 650, "resonance": 0.55, "envelope": 1.6},
+  "filter2": {"type": "smooth_low", "cutoff": 4200},
+  "fenv": {"attack": 0.13, "decay": 0.22, "sustain": 0.3},
+  "amp": {"attack": 0.02, "decay": 0.3, "sustain": 0.9, "release": 0.09},
+  "lfo1": {"rate": 5.4, "pitch": 0.12, "fade": 0.35},
+  "room": {"mix": 0.15, "time": 1},
+  "links": [
+    {"from": "finger", "to": "filter.cutoff", "by": 0.18},
+    {"from": "wheel", "to": "filter.cutoff", "by": 0.2},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "filter.drive", "by": 0.4}
+  ],
+  "play": [
+    {"note": "E4", "at": 0, "for": 0.4, "velocity": 0.9},
+    {"note": "G4", "at": 0.45, "for": 0.2, "velocity": 0.7},
+    {"note": "A4", "at": 0.7, "for": 0.7, "velocity": 1},
+    {"note": "G4", "at": 1.5, "for": 0.3, "velocity": 0.7},
+    {"note": "E4", "at": 1.85, "for": 0.3, "velocity": 0.8},
+    {"note": "D4", "at": 2.2, "for": 1.3, "velocity": 1}
+  ]
+}

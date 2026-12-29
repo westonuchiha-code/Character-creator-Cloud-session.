@@ -1,0 +1,22 @@
+{
+  "format": "synth-sound/1",
+  "name": "Old fridge",
+  "about": "It hums, it rattles, it never stops",
+  "kind": "Machines",
+  "voice": {"volume": 2.9, "notes": 1, "drift": 0.4},
+  "osc1": {"wave": "pulse", "level": 0.4, "width": 0.3},
+  "osc2": {"wave": "sine", "level": 0.6},
+  "mix": {"noise": 0.16, "colour": 0.4},
+  "filter": {"type": "smooth_low", "cutoff": 420, "keys": 0, "resonance": 0.2},
+  "filter2": {"type": "smooth_band", "route": "beside", "cutoff": 1300, "resonance": 0.7, "keys": 0, "mix": 0.4},
+  "lfo1": {"shape": "wander", "rate": 9, "level": 0.2, "filter": 0.3},
+  "amp": {"attack": 0.3, "decay": 0.4, "sustain": 0.95, "release": 0.4},
+  "room": {"mix": 0.12, "time": 0.6},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
+  "play": [
+    {"note": "C2", "at": 0, "for": 4, "velocity": 0.9}
+  ]
+}

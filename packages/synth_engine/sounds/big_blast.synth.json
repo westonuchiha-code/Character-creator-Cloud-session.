@@ -1,0 +1,23 @@
+{
+  "format": "synth-sound/1",
+  "name": "Explosion",
+  "about": "A crack, a body of dirt and stones, and a long low roll",
+  "kind": "Game effects",
+  "voice": {"volume": -1.3, "notes": 1, "drift": 0.4, "unison": 2, "detune": 60, "spread": 1},
+  "osc1": {"wave": "sine", "level": 0.9, "semis": -5},
+  "osc3": {"wave": "triangle", "level": 0.3},
+  "mix": {"noise": 0.8, "colour": 0.45, "cross": 0.3},
+  "filter": {"cutoff": 260, "resonance": 0.05, "drive": 0.7, "envelope": 5.5, "keys": 0},
+  "amp": {"attack": 0.001, "decay": 1.9, "sustain": 0, "release": 1},
+  "fenv": {"attack": 0.001, "decay": 1, "sustain": 0, "release": 0.8},
+  "menv": {"decay": 0.35, "pitch": 26, "noise": 1},
+  "dirt": {"drive": 18, "tone": 6000},
+  "room": {"mix": 0.3, "time": 3, "size": 0.9},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
+  "play": [
+    {"note": "C2", "at": 0, "for": 1.6, "velocity": 1}
+  ]
+}

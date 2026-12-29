@@ -19,6 +19,7 @@ final sectionNames = {
   for (var i = 1; i < 7; i++) 'op$i': 'FM operator $i',
   'morph': 'Morphing wave',
   'filter': 'Filter',
+  'filter2': 'Second filter',
   'amp': 'Loudness envelope',
   'fenv': 'Filter envelope',
   'menv': 'Third envelope',
@@ -122,6 +123,8 @@ Future<String?> pickTarget(BuildContext context, SynthController c) =>
               for (final s in sections.keys)
                 // Only the first of two sounds moves the slider between.
                 if (s != 'zone' &&
+                    s != 'pad' &&
+                    s != 'seq' &&
                     (s != 'blend' || c.second != null && c.side == 0))
                   Theme(
                     data: Theme.of(context)

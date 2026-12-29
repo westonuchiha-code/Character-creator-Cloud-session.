@@ -2,6 +2,7 @@
   "format": "synth-sound/1",
   "name": "Round bass",
   "about": "Fat and close: a snap at the front, a driven filter closing under it",
+  "kind": "Bass",
   "voice": {"volume": -2.5, "notes": 1, "glide": 0.05, "drift": 0.25, "velocity": 0.4},
   "osc1": {"wave": "saw", "level": 0.75},
   "osc2": {"wave": "pulse", "level": 0.5, "cents": -8, "width": 0.36},
@@ -12,6 +13,10 @@
   "eq": {"low": -1.5, "mid": 3, "midFreq": 900, "high": 6},
   "ensemble": {"mix": 0.1, "rate": 0.3, "depth": 0.3},
   "room": {"mix": 0.07, "time": 0.6, "size": 0.2},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "dirt.drive", "by": 0.3}
+  ],
   "play": [
     {"note": "E1", "at": 0, "for": 0.5, "velocity": 0.95},
     {"note": "E2", "at": 0.6, "for": 0.16, "velocity": 0.7},

@@ -261,20 +261,62 @@ void main() {
   for (final sex in RealisticSex.values) {
     test('${sex.label}: every top is in its exported file, over a skirt '
         'nothing of her shows between them', () {
-      for (final p in lowParts.where((p) => p.slot == PartSlot.top)) {
+      final tops = [
+        'none',
+        for (final p in lowParts)
+          if (p.slot == PartSlot.top) p.id,
+      ];
+      for (final id in tops) {
         final d = RealisticDesign(
           sex: sex,
           outfit: ROutfit.of(sex),
-          clothes: {'top': p.id, 'bottom': 'low_skirt_tennis'},
+          clothes: {'top': id, 'bottom': 'low_skirt_tennis'},
           colors: const {ColorChannel.top: 0xFF9BD12E},
         );
         final glb = exportRealisticBody(d, faces: false, picture: 128).glb;
         final back = realisticGlbDesign(glb)!;
-        expect(back.clothes['top'], p.id);
+        expect(back.clothes['top'], id);
         expect(back.colors[ColorChannel.top], 0xFF9BD12E);
 
         final body = RealisticBody.build(d), low = body.ps2!;
-        expect(body.triangles, lessThanOrEqualTo(3000), reason: p.id);
+        expect(body.triangles, lessThanOrEqualTo(3000), reason: id);
+        expect(
+          (_json(glb)['extras']! as Map)['triangles'],
+          body.triangles,
+          reason: id,
+        );
+        // (The rows of her left out are under the skirt's waist, and the
+        // shape is the same without them.)
+        final hips = low.sheets.firstWhere((s) => s.name == 'trunk');
+        final waist = body.skirt!.strips.first.first.at.first.y;
+        for (final r in hips.joined) {
+          var up = r - 1, down = r + 1;
+          while (hips.joined.contains(up)) {
+            up--;
+          }
+          while (hips.joined.contains(down)) {
+            down++;
+          }
+          var far = 0.0;
+          for (var j = 0; j < hips.cols; j++) {
+            final at = [
+              for (final i in [up, r, down]) low.corners[hips.at(i, j)].at,
+            ];
+            final f = (at[0].$2 - at[1].$2) / (at[0].$2 - at[2].$2);
+            final x = at[0].$1 + (at[2].$1 - at[0].$1) * f - at[1].$1;
+            final z = at[0].$3 + (at[2].$3 - at[0].$3) * f - at[1].$3;
+            far = math.max(far, math.sqrt(x * x + z * z));
+            if (!low.overHips) {
+              expect(at[1].$2, lessThan(waist), reason: '$id row $r');
+            }
+          }
+          expect(
+            far,
+            lessThan(low.overHips ? 0.002 : 0.01),
+            reason: '$id row $r',
+          );
+        }
+
         // (The first outfit's top is as the owner approved it.)
         if (low.top.shape == null || !low.overHips) continue;
         final trunk = low.sheets.firstWhere((s) => s.name == 'trunk');
@@ -295,7 +337,7 @@ void main() {
               expect(
                 far(q.$1, q.$3),
                 lessThan(far(a.x, a.z) * (1 - f) + far(b.x, b.z) * f + 0.004),
-                reason: '${p.id} row $r, $j',
+                reason: '$id row $r, $j',
               );
             }
           }
@@ -734,6 +776,95 @@ void main() {
       }
     },
   );
+
+  for (final sex in RealisticSex.values) {
+    test('${sex.label}: underwear goes right round under a long shirt', () {
+      // How much of the pair is seen looking straight up between the legs.
+      int seen(String top) {
+        final d = RealisticDesign(
+          sex: sex,
+          outfit: ROutfit.of(sex),
+          clothes: {
+            'top': top,
+            'bottom': 'low_skirt_mini_plain',
+            'underpants': 'low_under_everyday',
+          },
+          colors: const {
+            ColorChannel.underpants: 0xFF00D000,
+            ColorChannel.underpantsTrim: 0xFF00D000,
+            ColorChannel.underpantsPrint: 0xFF00D000,
+          },
+        );
+        final glb = exportRealisticBody(d, faces: false, picture: 256).glb;
+        final j = _json(glb);
+        final view =
+            (j['bufferViews']! as List)[((j['images']! as List).first
+                        as Map)['bufferView']
+                    as int]
+                as Map;
+        final from =
+            28 +
+            ByteData.sublistView(glb).getUint32(12, Endian.little) +
+            ((view['byteOffset'] ?? 0) as int);
+        final pic = img.decodePng(
+          glb.sublist(from, from + (view['byteLength'] as int)),
+        )!;
+        final body = RealisticBody.build(d), part = body.parts.first;
+        final p = part.pos, low = body.ps2!.f.crotchY - 0.14;
+        var n = 0;
+        for (var zi = -80; zi <= 60; zi += 10) {
+          for (var xi = -28; xi <= 28; xi += 4) {
+            final x = xi / 1000 + 0.0003, z = zi / 1000 + 0.0003;
+            var best = double.infinity;
+            var on = false;
+            for (var t = 0; t < part.idx.length; t += 3) {
+              final i = part.idx.sublist(t, t + 3);
+              final a = i[0] * 3, b = i[1] * 3, c = i[2] * 3;
+              final den =
+                  (p[b + 2] - p[c + 2]) * (p[a] - p[c]) +
+                  (p[c] - p[b]) * (p[a + 2] - p[c + 2]);
+              if (den.abs() < 1e-12) continue;
+              final u =
+                  ((p[b + 2] - p[c + 2]) * (x - p[c]) +
+                      (p[c] - p[b]) * (z - p[c + 2])) /
+                  den;
+              final v =
+                  ((p[c + 2] - p[a + 2]) * (x - p[c]) +
+                      (p[a] - p[c]) * (z - p[c + 2])) /
+                  den;
+              final w = 1 - u - v;
+              if (u < 0 || v < 0 || w < 0) continue;
+              final y = u * p[a + 1] + v * p[b + 1] + w * p[c + 1];
+              if (y < low || y >= best) continue;
+              best = y;
+              int at(int k, int size) =>
+                  ((part.uv[i[0] * 2 + k] * u +
+                              part.uv[i[1] * 2 + k] * v +
+                              part.uv[i[2] * 2 + k] * w) *
+                          size)
+                      .floor()
+                      .clamp(0, size - 1);
+              final q = pic.getPixel(at(0, pic.width), at(1, pic.height));
+              on = q.g > q.r * 1.3 && q.g > q.b * 1.3;
+            }
+            if (on) n++;
+          }
+        }
+        return n;
+      }
+
+      final bare = seen('none');
+      expect(bare, greaterThan(40));
+      for (final top in const [
+        'low_tee_comet', // over the hips
+        'low_tee_star', // with a shirt's tail under it
+        'low_tee_layered',
+        'low_tee_waves',
+      ]) {
+        expect(seen(top), greaterThan(bare * 0.75), reason: top);
+      }
+    });
+  }
 
   test('her chest under a bra: small, medium and big, round over a fold', () {
     final out = <double>[];

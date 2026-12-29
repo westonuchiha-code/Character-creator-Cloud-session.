@@ -294,7 +294,7 @@ class FmSource extends _Stacked {
   @override
   void ready(Voice v, double key) {
     final s = v.now;
-    if (!v.held) {
+    if (!v.down) {
       for (final e in _env) {
         e.stop();
       }

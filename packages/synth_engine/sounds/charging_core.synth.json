@@ -1,0 +1,24 @@
+{
+  "format": "synth-sound/1",
+  "name": "Core charging",
+  "about": "It takes three seconds, and then you should not stand here",
+  "kind": "Machines",
+  "voice": {"volume": 2.1, "notes": 1, "unison": 4, "detune": 20, "spread": 1},
+  "osc1": {"wave": "saw", "level": 0.5},
+  "osc2": {"wave": "pulse", "level": 0.35, "width": 0.3, "semis": 12},
+  "filter": {"cutoff": 250, "envelope": 4.6, "resonance": 0.3, "drive": 0.4},
+  "fenv": {"attack": 3.4, "decay": 0.4, "sustain": 1, "release": 0.3},
+  "amp": {"attack": 0.5, "decay": 0.3, "sustain": 1, "release": 0.35},
+  "menv": {"attack": 3.4, "decay": 0.4, "sustain": 1, "release": 0.3, "pitch": 24},
+  "lfo1": {"rate": 4, "level": 0.4},
+  "flanger": {"mix": 0.25, "rate": 0.2},
+  "room": {"mix": 0.2},
+  "links": [
+    {"from": "menv", "to": "lfo1.rate", "by": 0.4},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
+  "play": [
+    {"note": "C2", "at": 0, "for": 3.6, "velocity": 0.9}
+  ]
+}

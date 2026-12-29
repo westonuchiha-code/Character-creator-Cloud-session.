@@ -680,7 +680,9 @@ character: they only change how it is shown.*
   shimmy left or right along it (loops: the character really moves
   sideways), let go and drop, climb a rope (loop) and climb a wall or vines
   (loop). The hands grip the edge, the rope or the wall's holds on every
-  body and size; the feet push on the wall or wrap the rope. All of them go
+  body and size; the feet push on the wall or pinch the rope. On the rope
+  the character hangs off long arms with the knees up, stands up on the
+  rope, then reaches up one hand after the other. All of them go
   in the exported .glb with where the ledge, rope or wall is for that
   character (EXPORTS.md, Climbing). Long skirts lie over a
   knee raised high (rope, wall) and hang from it (see Hanging clothes, under
@@ -861,7 +863,8 @@ character: they only change how it is shown.*
   arm on the head with a thumb in the pocket. The one-sided ones also
   come mirrored. The hands are put on each character's own hips, head,
   thigh, belt, pocket or elbow, and on the floor when sitting, so they
-  fit every body and size. The wall of the leaning pose is not drawn
+  fit every body and size; an arm laid on nothing hangs, on the shortest
+  and widest body too. The wall of the leaning pose is not drawn
   here; the exported `.glb` says which side leans and where the wall
   stands (EXPORTS.md, Model poses). All of them are also on the Pose
   page. The poses as made go into every exported `.glb`; the mirrored
@@ -2127,6 +2130,22 @@ Categories: **Room, Terrain, Openings, Objects, Buildings, Surroundings, Place, 
 - **Width, Depth**: from 3 m up to 40 m indoors, up to 100 m outdoors
   (half-metre steps).
 - **Height** (indoors): 2.2 m to 8 m.
+- **Look**: Normal or Realistic, for the whole room or area, indoors or
+  out. **Normal** is the bright painted look every room was made in.
+  **Realistic** is for the non-anime characters: the very same room and
+  things in worn wood, faded paint, dirty metal and concrete, with the
+  photo textures on them and soft
+  shade where things meet; drums, plates and stools are rounder. Posters
+  become landscapes; stickers, skateboard decks, graffiti and what is
+  painted on lockers and machines keep their own drawings, as real vinyl
+  or paint a little faded and scuffed; packets, cans and signs are clean
+  print; food, toys and tools keep their colours. Item
+  Creator items and cars standing in the room follow it too, in calmer
+  paint. Nothing moves and nothing is lost: switch back
+  at any time and the room is exactly as it was. The Objects pictures and
+  the thing in hand show in the room's look too. It is saved with the
+  room and is in its exported `.glb`; to give a game both, export the
+  room once in each look.
 - **Space**: Indoors or Outdoors. What the other one has no place for
   goes (windows and ceiling lamps outdoors; streets, buildings and the
   terrain indoors). Whenever a choice takes something of yours away, the
@@ -2633,7 +2652,7 @@ straight away.
 **Ready-made boss battle place: The scrapyard.** Also in Load >
 Ready-made: a 64 m × 64 m fenced yard for a boss fight, made from things
 the creator already has. A worn asphalt pad in the dirt; heaps of scrapped
-car parts up to 5 m high behind the boss and down both sides, stacks of
+cars and their parts up to 3.5 m high behind the boss and down both sides, stacks of
 old tyres taller than a person, piles of doors and bonnets, junk rolled
 off the heaps at their feet; six wrecked cars from the Car Creator, each
 a different body; shipping containers along the sides, the
@@ -2660,8 +2679,9 @@ room for a parked vehicle, and its own camera.
   beamed ceiling, a row of pillars, tables and benches, an open archway at
   each end. The fight runs along the hall.
 The huge enemy's spot and the vehicle's place come with these set-ups and
-are saved and exported with them; the Battle page moves only the party,
-the enemies and the camera.
+are saved and exported with them. On the Battle page all of it can be
+changed: the party, the enemies, the huge enemy, the parked vehicles and
+the camera.
 
 **Ready-made outdoor areas: Beach town and Snowy mountain town.** Also
 in Load > Ready-made. Beach town is the Lakeside edge of town with its
@@ -4058,7 +4078,9 @@ drop them all.
   paints (feathers and back; bands and tail; head, beak and belly) and the
   colour its eyes and radiator glow.
 - **Moves**: idle (hunched, wings shut), battle idle (wings raised), a hop,
-  flying, a peck, a leaping claw rake, a screech, hit, and its death: the
+  flying, a peck, a leaping claw rake, a screech, hit, guard (hunched under
+  its wings), stagger (goes down, stays dazed, gets back up), victory
+  (crowing, wings beating), and its death: the
   feathers go from the wing tips in, the legs give way and the body bursts
   as it lands.
 
@@ -4080,7 +4102,9 @@ them all.
   paints (head and scales; hood, lips and bands; pale bands and belly) and
   the colour its eyes shine.
 - **Moves**: idle (swaying, hood folded), battle idle (hood spread), a
-  slither, a striking bite, a tail sweep, a hiss, hit, and its death: the
+  slither, a striking bite, a tail sweep, a hiss, hit, guard (its head
+  tucked down, hood wide), stagger (goes down, stays dazed, gets back up),
+  victory (reared up and weaving), and its death: the
   neck gives way, the head bursts, the tyres roll off and fall over, and
   all of it stays lying there.
 
@@ -5317,8 +5341,9 @@ Creator). The Character Creator's second style: ordinary people, not
 anime, drawn the way a console of the early 2000s drew them. Not
 realistic: low-poly. It is on the same skeleton as every character, so
 every move plays (fitted to the body: feet and knees stay on the floor, arms
-off the trunk, the legs off each other and the seat on the heels, not in
-them), and it is kept separate from the Character Creator: its
+off the trunk, the legs off each other, the seat on the heels and not in
+them, folded arms over each other and a wiping hand on the brow, whether the
+body is skinny, average, athletic, stocky, curvy or heavy), and it is kept separate from the Character Creator: its
 characters are saved, loaded and exported here. (In files and code it is
 still called `realistic`.)
 
@@ -5405,6 +5430,24 @@ A chooses, B closes):
   beard, Soul patch) and **Moustache** (Off / On). They are short,
   trimmed hair painted on the face, and they mix: a circle beard with the
   moustache joins round the mouth. Any head can have them.
+- **Skin marks** puts marks on the skin, up to 12 on a character; nobody has
+  any to begin with. **Add a mark**, then: **Mark** (A or a tap opens all 16
+  as pictures on your character's own skin colour): Light freckles, Dense
+  freckles, Moles, Age spots, Birthmark, Pigment loss, Sun spots, Wine stain,
+  Acne, Rash, Scab, Scrapes, Fine scar, Healed cut, Stitch marks and Raised
+  scar. **Area**: the forehead, nose, chin, top and back of the head, front
+  and back of the neck, belly, lower back, and on the left or the right the
+  temple, cheek, jaw, chest, upper back, shoulder, upper arm, forearm, hand,
+  thigh, knee, shin and calf; the view goes there. **Across** and **Up and
+  down** move it in that area (on an arm or a leg, all the way round), then
+  **Size**, **Turn**, **Heaviness** (each mark its own, from 0% faint to 100%
+  heavy; 50% is as it is painted; its soft edges stay soft) and **Mirrored**. **Which mark** goes
+  between them; one added later lies over the earlier ones. **Remove this
+  mark** takes one off, and **Undo** takes back the last change to the marks
+  (a slider's whole drag is one). Marks are painted in the skin: under
+  clothes, hair and the eyes and lips, in a colour that shows on that skin,
+  and they stay put in every move. What is worn over the area is left off in
+  this page's view only.
 - **Clothes** works like the Character Creator's own clothes pages. It has a
   page each for **Outfit, Hair, Hats, Glasses, Top, Bottoms, Shoes, Socks, Neck,
   Ears, Wrist, Belt, Underwear** and **Bra**: LT and RT go from one to the next (or tap its name). ◀ ▶ step
@@ -5416,9 +5459,9 @@ A chooses, B closes):
   print), where A opens the palette and any colour you mix, and **Reset
   colours**. **Hair** has a beanie, a ponytail, a shaggy cut and a **Shaved
   head** (short stubble in the hair's colour, on either body). **Outfit** puts
-  on a whole ready-made look. The underwear pages
-  show your character without the clothes over it; they stay on. Neck, Ears,
-  Wrist, Belt, Top and Bottoms can be None.
+  on a whole ready-made look. The underwear pages show your character without
+  the clothes over it; they stay on. Neck, Ears, Wrist, Belt, Top and Bottoms
+  can be None.
   **Hair** has 19 more beside the first three: long and straight, long with a
   thick fringe, shoulder length, chin length with flicked ends, low bunches,
   long waves, big streaked waves, messy curls, feathered, ringlets, curly to

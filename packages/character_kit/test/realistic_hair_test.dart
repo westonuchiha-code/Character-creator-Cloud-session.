@@ -54,6 +54,85 @@ double? _out(RPart part, double y, double turn, double z) {
   return best;
 }
 
+/// Looking at the head from [turn] round (0 the front) and level: how many
+/// lines of sight, 4 mm apart and side by side, go in through the hair and come out at the
+/// background, having met no outer side of the hair and no head. (Hair has
+/// one side: from within, its far side is not there.)
+int _through(RealisticBody body, RPart hair, double turn) {
+  final f = body.ps2!.f;
+  const step = 0.004, wide = 0.16;
+  final y0 = f.chinY + 0.12 * f.headH, y1 = f.chinY + 1.2 * f.headH;
+  final nx = (2 * wide / step).round(), ny = ((y1 - y0) / step).round();
+  final met = List.filled(nx * ny, false), solid = List.filled(nx * ny, false);
+  final sx = math.sin(turn), cz = math.cos(turn);
+  void cast(RPart part, bool isHair) {
+    (double, double, double) at(int i) {
+      final x = part.pos[i * 3], d = part.pos[i * 3 + 2] - f.headZ;
+      // (Across the view, up, toward the eye.)
+      return (x * cz - d * sx, part.pos[i * 3 + 1], x * sx + d * cz);
+    }
+
+    for (var i = 0; i < part.idx.length; i += 3) {
+      final a = at(part.idx[i]), b = at(part.idx[i + 1]);
+      final c = at(part.idx[i + 2]);
+      final area =
+          (b.$1 - a.$1) * (c.$2 - a.$2) - (c.$1 - a.$1) * (b.$2 - a.$2);
+      if (area.abs() < 1e-12) continue;
+      final lo = math.min(a.$1, math.min(b.$1, c.$1));
+      final hi = math.max(a.$1, math.max(b.$1, c.$1));
+      final down = math.min(a.$2, math.min(b.$2, c.$2));
+      final up = math.max(a.$2, math.max(b.$2, c.$2));
+      for (
+        var gy = math.max(0, ((down - y0) / step).floor());
+        gy < ny && y0 + gy * step <= up;
+        gy++
+      ) {
+        for (
+          var gx = math.max(0, ((lo + wide) / step).floor());
+          gx < nx && -wide + gx * step <= hi;
+          gx++
+        ) {
+          final x = -wide + (gx + 0.5) * step, y = y0 + (gy + 0.5) * step;
+          final u = ((b.$1 - x) * (c.$2 - y) - (c.$1 - x) * (b.$2 - y)) / area;
+          final v = ((c.$1 - x) * (a.$2 - y) - (a.$1 - x) * (c.$2 - y)) / area;
+          if (u < 0 || v < 0 || u + v > 1) continue;
+          if (isHair) met[gy * nx + gx] = true;
+          // (Its corners go round to the left, seen from outside.)
+          if (!isHair || area > 0) solid[gy * nx + gx] = true;
+        }
+      }
+    }
+  }
+
+  cast(hair, true);
+  for (final p in body.parts) {
+    if (p.page != RPage.hair && p.page != RPage.hat) cast(p, false);
+  }
+  // (One line alone is the outline's own jagged edge, under 4 mm: a way
+  // through is two side by side or more.)
+  bool open(int x, int y) =>
+      x >= 0 &&
+      y >= 0 &&
+      x < nx &&
+      y < ny &&
+      met[y * nx + x] &&
+      !solid[y * nx + x];
+  var n = 0;
+  for (var y = 0; y < ny; y++) {
+    for (var x = 0; x < nx; x++) {
+      if (!open(x, y)) continue;
+      var beside = false;
+      for (var dy = -1; dy <= 1; dy++) {
+        for (var dx = -1; dx <= 1; dx++) {
+          if ((dx != 0 || dy != 0) && open(x + dx, y + dy)) beside = true;
+        }
+      }
+      if (beside) n++;
+    }
+  }
+  return n;
+}
+
 void main() {
   for (final sex in RealisticSex.values) {
     test('${sex.label}: hair and hats are in the exported file', () {
@@ -142,6 +221,31 @@ void main() {
         final shape = (hair.cut as LowHairCut).shape;
         if (shape == null || shape.puff != null) continue;
         final low = RealisticBody.build(_on(sex, hair: hair.id)).ps2!;
+        if (shape.plain?.block != null) {
+          // A block is closed: its edge is turned in to the head. Seen from
+          // in front and from either side of the front, past the temples,
+          // no line of sight goes in through it and out at the background.
+          final body = RealisticBody.build(_on(sex, hair: hair.id));
+          final part = body.headgear.firstWhere((p) => p.page == RPage.hair);
+          for (final deg in const [-50, -35, -20, 0, 20, 35, 50]) {
+            expect(
+              _through(body, part, deg * math.pi / 180),
+              0,
+              reason: '${hair.id} from $deg',
+            );
+          }
+          continue;
+        }
+        if (shape.plain != null) {
+          // (Hair in flat strips has gaps between them by design: only
+          // that its inner side is there.)
+          expect(
+            low.hairSheets.any((s) => s.name == 'plainInner'),
+            isTrue,
+            reason: hair.id,
+          );
+          continue;
+        }
         final lining = low.hairSheets.firstWhere((s) => s.name == 'lining');
         final top = [
           for (var j = 0; j < lining.cols; j++)

@@ -187,6 +187,64 @@ void main() {
     r.dispose();
   });
 
+  test('a cut-out picture: no dark line along its cut edges', () async {
+    if (!await GpuRenderer.prepare()) return;
+    // One colour all over; in stripes whole, half see-through (kept) and
+    // nearly gone (left out). Its pixels are stored times their alpha.
+    const size = 16, c = [200, 150, 100];
+    int texel(int alpha) =>
+        alpha << 24 |
+        c[0] * alpha ~/ 255 << 16 |
+        c[1] * alpha ~/ 255 << 8 |
+        c[2] * alpha ~/ 255;
+    final cut = Uint32List(size * size), whole = Uint32List(size * size);
+    for (var i = 0; i < size * size; i++) {
+      cut[i] = texel(const [255, 160, 40, 200][(i % size) ~/ 2 % 4]);
+      whole[i] = texel(255);
+    }
+    Future<Uint8List> shot(Uint32List px) async {
+      final scene = Scene(sky: 0xFFFFFFFF, fogNear: 50, fogFar: 60);
+      scene.root.add(
+        Node(
+          mesh: planeMesh(2, 2),
+          material: Surface(
+            texture: await imageFromArgb(px, size, size),
+            lit: false,
+            doubleSided: true,
+          ),
+        ),
+      );
+      final cam = Camera(fov: 50)
+        ..position = Vector3(0, 3, 0.01)
+        ..pitch = -math.pi / 2 + 0.01;
+      final r = GpuRenderer();
+      final out = await _pixels(r, scene, cam, RenderOptions.clean);
+      r.dispose();
+      if (const String.fromEnvironment('OUT') case final dir when dir != '') {
+        File('$dir/cutout_${identical(px, cut) ? 'cut' : 'whole'}.rgba')
+            .writeAsBytesSync(out);
+      }
+      return out;
+    }
+
+    final a = await shot(whole), b = await shot(cut);
+    var kept = 0, gone = 0;
+    for (var i = 0; i < a.length; i += 4) {
+      if (a[i] > 240 && a[i + 1] > 240) continue; // (The sky.)
+      if (b[i] > 240 && b[i + 1] > 240) {
+        gone++;
+        continue;
+      }
+      kept++;
+      // What is kept has the picture's own colour, as where it is whole.
+      for (var k = 0; k < 3; k++) {
+        expect((b[i + k] - a[i + k]).abs(), lessThan(12), reason: '${i ~/ 4}');
+      }
+    }
+    expect(kept, greaterThan(500));
+    expect(gone, greaterThan(100));
+  });
+
   test('the depth buffer: what is nearer wins, whatever the order', () async {
     if (!await GpuRenderer.prepare()) {
       markTestSkipped('no Flutter GPU here');

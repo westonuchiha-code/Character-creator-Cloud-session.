@@ -1,0 +1,22 @@
+{
+  "format": "synth-sound/1",
+  "name": "Engine stalls",
+  "about": "Cough, cough, nothing",
+  "kind": "Game effects",
+  "voice": {"volume": -1.5, "notes": 1, "drift": 0.7},
+  "osc1": {"wave": "saw", "level": 0.5},
+  "mix": {"noise": 0.45, "colour": 0.4},
+  "menv": {"attack": 0.001, "decay": 1.3, "pitch": 9},
+  "filter": {"type": "ladder_low24", "cutoff": 250, "envelope": 2.6, "drive": 0.7, "keys": 0},
+  "fenv": {"attack": 0.03, "decay": 0.1, "sustain": 0.05, "loop": "on"},
+  "amp": {"attack": 0.01, "hold": 0.5, "decay": 1.2, "sustain": 0, "release": 0.15},
+  "lfo1": {"shape": "wander", "rate": 12, "level": 0.7},
+  "dirt": {"drive": 12, "tone": 3200},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
+  "play": [
+    {"note": "C2", "at": 0, "for": 1.5, "velocity": 1}
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "format": "synth-sound/1",
+  "name": "Body blow",
+  "about": "A fist lands",
+  "kind": "Game effects",
+  "voice": {"volume": 0.7, "notes": 1, "drift": 0.3},
+  "osc1": {"wave": "triangle", "level": 0.6},
+  "mix": {"noise": 0.8, "colour": 0.55},
+  "filter": {"cutoff": 1600, "envelope": 3.2, "drive": 0.6, "keys": 0},
+  "fenv": {"attack": 0.001, "decay": 0.05, "sustain": 0},
+  "amp": {"attack": 0.001, "decay": 0.13, "sustain": 0, "release": 0.06},
+  "menv": {"decay": 0.035, "pitch": 20, "noise": 0.5},
+  "dirt": {"drive": 12, "tone": 4500},
+  "squeeze": {"much": 0.4},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
+  "play": [
+    {"note": "C2", "at": 0, "for": 0.15, "velocity": 1}
+  ]
+}

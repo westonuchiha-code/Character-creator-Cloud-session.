@@ -105,7 +105,7 @@ Future<RoomCars> attachRoomCars(RoomView view, RoomDesign d) async {
     final node = view.root.find('obj_${o.id}');
     final m = roomCarModel(o.car);
     if (node == null || m == null) continue;
-    final car = await instantiateCar(m);
+    final car = await instantiateCar(m, realistic: d.realistic);
     final (at, rot) = roomCarPose(m);
     node.add(
       Node(name: 'car_${o.id}', children: [car.root])
@@ -121,7 +121,8 @@ Future<RoomCars> attachRoomCars(RoomView view, RoomDesign d) async {
 /// .glb, keyed by what follows the room's file name less `.glb`
 /// ([roomCarSuffix]); pure: run it with `runInBackground`. Each is a
 /// whole Car Creator export (every damage stage to switch, parts that
-/// open), drawn as [look] draws it.
+/// open), drawn as [look] draws it, in the room's own look (normal or
+/// realistic).
 Map<String, Uint8List> roomCarCompanions(
   Map<String, Object?> json, {
   FacetLook look = FacetLook.ps1,
@@ -131,6 +132,10 @@ Map<String, Uint8List> roomCarCompanions(
   return {
     for (final o in roomCars(d))
       if (roomCarModel(o.car) case final m?)
-        roomCarSuffix(o.id): exportCarGlb(m, look: look),
+        roomCarSuffix(o.id): exportCarGlb(
+          m,
+          look: look,
+          realistic: d.realistic,
+        ),
   };
 }

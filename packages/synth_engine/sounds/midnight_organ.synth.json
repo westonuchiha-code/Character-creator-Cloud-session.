@@ -1,0 +1,37 @@
+{
+  "format": "synth-sound/1",
+  "name": "Midnight organ",
+  "about": "Only the low pipes, breathing",
+  "kind": "Organ",
+  "voice": {"volume": -9.7},
+  "osc1": {"wave": "sine", "level": 0.7},
+  "osc2": {"wave": "sine", "level": 0.45, "semis": 7},
+  "osc3": {"wave": "triangle", "level": 0.3, "semis": 12},
+  "mix": {"noise": 0.03, "colour": 0.5, "sub": 0.25},
+  "filter": {"type": "smooth_low", "cutoff": 1300},
+  "amp": {"attack": 0.07, "decay": 0.4, "sustain": 0.95, "release": 0.35},
+  "lfo1": {"rate": 5.6, "level": 0.15},
+  "room": {"mix": 0.45, "time": 5},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "room.mix", "by": 0.4}
+  ],
+  "play": [
+    {"note": "C3", "at": 0, "for": 1.4, "velocity": 0.7},
+    {"note": "G3", "at": 0.02, "for": 1.4, "velocity": 0.7},
+    {"note": "C4", "at": 0.04, "for": 1.4, "velocity": 0.7},
+    {"note": "E4", "at": 0.06, "for": 1.4, "velocity": 0.7},
+    {"note": "F3", "at": 1.5, "for": 0.7, "velocity": 0.7},
+    {"note": "A3", "at": 1.52, "for": 0.7, "velocity": 0.7},
+    {"note": "C4", "at": 1.54, "for": 0.7, "velocity": 0.7},
+    {"note": "F4", "at": 1.56, "for": 0.7, "velocity": 0.7},
+    {"note": "G3", "at": 2.25, "for": 0.7, "velocity": 0.7},
+    {"note": "B3", "at": 2.27, "for": 0.7, "velocity": 0.7},
+    {"note": "D4", "at": 2.29, "for": 0.7, "velocity": 0.7},
+    {"note": "G4", "at": 2.31, "for": 0.7, "velocity": 0.7},
+    {"note": "C3", "at": 3, "for": 1.5, "velocity": 0.7},
+    {"note": "G3", "at": 3.02, "for": 1.5, "velocity": 0.7},
+    {"note": "C4", "at": 3.04, "for": 1.5, "velocity": 0.7},
+    {"note": "E4", "at": 3.06, "for": 1.5, "velocity": 0.7}
+  ]
+}

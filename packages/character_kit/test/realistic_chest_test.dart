@@ -174,6 +174,28 @@ void main() {
     });
   }
 
+  test('from the side it is round at any size, not a point', () {
+    for (final build in _builds.keys) {
+      for (final bust in _sizes) {
+        for (final id in const [LowWear.bare, 'low_tee_scoop']) {
+          final her = _Front(_her(build, bust, id)), why = '$build $bust $id';
+          final ys = [for (var y = -0.03; y < 0.06; y += 0.003) y];
+          final full = ys.reduce((a, b) => her.crown(b) > her.crown(a) ? b : a);
+          // How much of it is left a way up or down from the fullest
+          // place (what it stands out from: the ribs under it).
+          final out = her.crown(full) - her.crown(-0.1);
+          double left(double by) =>
+              1 - (her.crown(full) - her.crown(full + by)) / out;
+          expect(left(0.02), greaterThan(0.9), reason: why);
+          expect(left(-0.02), greaterThan(0.8), reason: why);
+          // (A cone has a third of it left here at most. A small one has
+          // little this far up.)
+          expect(left(0.06), greaterThan(bust < 0 ? 0.1 : 0.5), reason: why);
+        }
+      }
+    }
+  });
+
   test('the exported file has that very chest', () {
     for (final id in const [
       LowWear.bare,

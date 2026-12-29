@@ -61,6 +61,8 @@ const filterTypes = [
   'smooth_notch',
 ];
 
+const secondFilterTypes = ['off', ...filterTypes];
+
 /// How the FM operators are wired: which shake which.
 const fmWirings = [
   'three_pairs',
@@ -87,6 +89,67 @@ const morphWaves = [
   'digital',
 ];
 const _onOff = ['off', 'on'];
+
+/// Note lengths; `d` is half as long again, `t` three in the time of two.
+const lengths = [
+  '1/1', '1/2d', '1/2', '1/2t', '1/4d', '1/4', '1/4t', '1/8d', '1/8', //
+  '1/8t', '1/16d', '1/16', '1/16t', '1/32',
+];
+const _free = ['free', ...lengths];
+
+/// What a pattern makes of the keys held down.
+const arpModes = [
+  'off',
+  'held',
+  'together',
+  'up',
+  'down',
+  'up_down',
+  'as_played',
+  'random',
+];
+
+/// Steps a pattern can have.
+const mostSteps = 16;
+
+/// The rows of a pattern: a control for each step.
+final patternRows = <String, Param Function(int step)>{
+  'touch': (n) => Param(
+    'seq.touch$n',
+    'Touch $n',
+    0,
+    1,
+    1,
+    'How hard each step is played, times how hard the key was pressed; 0 is a rest.',
+  ),
+  'shift': (n) => Param(
+    'seq.shift$n',
+    'Shift $n',
+    -24,
+    24,
+    0,
+    'Semitones each step is moved up or down.',
+    unit: 'st',
+    whole: true,
+  ),
+  'tie': (n) => Param(
+    'seq.tie$n',
+    'Tie $n',
+    0,
+    1,
+    0,
+    '1 holds the step on into the next one: with one note at a time and some glide it slides there.',
+    whole: true,
+  ),
+  'turn': (n) => Param(
+    'seq.turn$n',
+    'Turn $n',
+    -1,
+    1,
+    0,
+    'Moves whatever is connected to `steps`.',
+  ),
+};
 
 Param _choice(String id, String label, List<String> c, int def, String about) =>
     Param(id, label, 0, c.length - 1.0, def.toDouble(), about, choices: c);
@@ -225,6 +288,43 @@ List<Param> _env(
   ),
 ];
 
+/// What the three big envelopes have beside the usual four.
+List<Param> _more(String id, String what) => [
+  Param(
+    '$id.delay',
+    'Delay',
+    0,
+    5,
+    0,
+    '$what: time it waits before it rises. A key let go before that makes nothing.',
+    unit: 's',
+  ),
+  Param(
+    '$id.hold',
+    'Hold',
+    0,
+    5,
+    0,
+    '$what: time it stays at the top before it falls.',
+    unit: 's',
+  ),
+  Param(
+    '$id.rise',
+    'Rise',
+    -1,
+    1,
+    0,
+    '$what: how it rises. Above 0 it starts slowly and then rushes up, below 0 it jumps up and then creeps.',
+  ),
+  _choice(
+    '$id.loop',
+    'Loop',
+    _onOff,
+    0,
+    '$what: on: once it has fallen to the sustain level it rises again, as long as the key is down. Attack, hold and decay together are one round.',
+  ),
+];
+
 List<Param> _lfo(int n) => [
   _choice('lfo$n.shape', 'Shape', lfoShapes, 0, 'How it moves.'),
   Param(
@@ -281,6 +381,13 @@ List<Param> _lfo(int n) => [
   ),
   Param('lfo$n.level', 'To level', 0, 1, 0, 'Moves the loudness (tremolo).'),
   Param('lfo$n.pan', 'To pan', 0, 1, 0, 'Moves it from side to side.'),
+  _choice(
+    'lfo$n.sync',
+    'In time',
+    _free,
+    0,
+    'Once every note length of the tempo instead of the rate above.',
+  ),
 ];
 
 /// Every control, in the order a panel would show them.
@@ -371,6 +478,15 @@ final List<Param> params = [
     5,
     0,
     'Time to slide from the last note to the new one.',
+    unit: 's',
+  ),
+  Param(
+    'voice.delay',
+    'Late start',
+    0,
+    5,
+    0,
+    'The whole note, as long as it was pressed, is heard this much later. For a layer that answers the first sound.',
     unit: 's',
   ),
   Param(
@@ -623,9 +739,64 @@ final List<Param> params = [
     0.3,
     'Higher notes open the filter; 1 follows the keyboard exactly.',
   ),
+  _choice(
+    'filter2.type',
+    'Type',
+    secondFilterTypes,
+    0,
+    'A second filter of its own, with the same kinds as the first. off: only the first.',
+  ),
+  _choice(
+    'filter2.route',
+    'Route',
+    const ['after', 'beside'],
+    0,
+    'after: it filters what comes out of the first one. beside: both get the same sound and are heard together, as two peaks that move apart.',
+  ),
+  Param('filter2.mix', 'Amount', 0, 1, 1, 'How much of it is heard.'),
+  Param(
+    'filter2.cutoff',
+    'Cutoff',
+    20,
+    20000,
+    1000,
+    'Where the second filter starts cutting.',
+    unit: 'Hz',
+    log: true,
+  ),
+  Param('filter2.resonance', 'Resonance', 0, 1, 0.1, 'A peak at its cutoff.'),
+  Param(
+    'filter2.envelope',
+    'Envelope',
+    -8,
+    8,
+    0,
+    'How far the filter envelope opens it. The other way from the first, the two cross.',
+    unit: 'oct',
+  ),
+  Param(
+    'filter2.velocity',
+    'Velocity',
+    0,
+    6,
+    0,
+    'How many octaves brighter the hardest key press is.',
+    unit: 'oct',
+  ),
+  Param(
+    'filter2.keys',
+    'Key follow',
+    0,
+    1,
+    0.3,
+    'Higher notes open it; 1 follows the keyboard exactly.',
+  ),
   ..._env('amp', 'Loudness', 0.005, 0.3, 0.8, 0.25),
+  ..._more('amp', 'Loudness'),
   ..._env('fenv', 'Filter', 0.005, 0.4, 0.3, 0.3),
+  ..._more('fenv', 'Filter'),
   ..._env('menv', 'Third envelope', 0.001, 0.3, 0, 0.3),
+  ..._more('menv', 'Third envelope'),
   Param(
     'menv.pitch',
     'To pitch',
@@ -891,6 +1062,13 @@ final List<Param> params = [
     unit: 's',
     log: true,
   ),
+  _choice(
+    'echo.sync',
+    'In time',
+    _free,
+    0,
+    'A note length of the tempo instead of the time above (2 seconds at most).',
+  ),
   Param('echo.feedback', 'Repeats', 0, 0.95, 0.35, 'How long they go on.'),
   Param('echo.dark', 'Darken', 0, 1, 0.4, 'Each repeat duller than the last.'),
   Param(
@@ -960,6 +1138,13 @@ final List<Param> params = [
     0,
     'At 1 it goes from left to right instead of on and off.',
   ),
+  _choice(
+    'chop.sync',
+    'In time',
+    _free,
+    0,
+    'Once every note length of the tempo instead of the speed above.',
+  ),
   Param(
     'squeeze.much',
     'Squeeze',
@@ -988,6 +1173,90 @@ final List<Param> params = [
     unit: 's',
     log: true,
   ),
+  Param(
+    'tempo.bpm',
+    'Tempo',
+    30,
+    300,
+    120,
+    'Quarter notes a minute, for patterns and for all that keeps time with them. Layers go by the tempo of the first sound.',
+  ),
+  _choice(
+    'arp.mode',
+    'Pattern',
+    arpModes,
+    0,
+    'What it makes of the keys you hold: `held` leaves them as they are and only moves what is connected to `steps`, `together` repeats them all on every step, the rest play them one by one.',
+  ),
+  _choice('arp.length', 'Step', lengths, 11, 'How long a step is.'),
+  Param(
+    'arp.octaves',
+    'Octaves',
+    1,
+    4,
+    1,
+    'Goes on through this many octaves before it comes round.',
+    whole: true,
+  ),
+  Param(
+    'arp.gate',
+    'Note length',
+    0.05,
+    2,
+    0.6,
+    'How much of its step a note is held: 1 runs up to the next.',
+  ),
+  Param(
+    'arp.swing',
+    'Swing',
+    0,
+    1,
+    0,
+    'Every second step late; 0.67 is a full shuffle.',
+  ),
+  Param(
+    'arp.chance',
+    'Chance',
+    0,
+    1,
+    1,
+    'How likely each step is played at all.',
+  ),
+  Param(
+    'arp.steps',
+    'Steps',
+    1,
+    16,
+    16,
+    'How many steps there are before the rows start again.',
+    whole: true,
+  ),
+  Param(
+    'arp.slide',
+    'Smooth turns',
+    0,
+    1,
+    0,
+    'What `steps` moves goes there in a jump (0) or takes the whole step (1).',
+  ),
+  Param(
+    'pad.x',
+    'Sideways',
+    -1,
+    1,
+    0,
+    'Where the finger on the touch pad is, left to right. Moves what is connected to `padx`.',
+  ),
+  Param(
+    'pad.y',
+    'Up and down',
+    -1,
+    1,
+    0,
+    'Where it is from the bottom to the top. Moves what is connected to `pady`.',
+  ),
+  for (final row in patternRows.values)
+    for (var n = 1; n <= mostSteps; n++) row(n),
 ];
 
 final Map<String, Param> paramById = {for (final p in params) p.id: p};
@@ -1005,6 +1274,7 @@ final sections = <String, String>{
   for (var i = 1; i < 7; i++) 'op$i': 'FM operator $i',
   'morph': 'A wave that changes shape',
   'filter': 'The filter every source goes through',
+  'filter2': 'A second filter, after the first or beside it',
   'amp': 'Envelope for loudness',
   'fenv': 'Envelope for the filter',
   'menv': 'A third envelope, for pitch, sync, cross mod and noise',
@@ -1024,4 +1294,8 @@ final sections = <String, String>{
   'room': 'Reverb',
   'chop': 'Chop: tremolo, side to side, gate',
   'squeeze': 'Squeeze: a compressor',
+  'tempo': 'Tempo',
+  'pad': 'The touch pad, where it was left',
+  'arp': 'Pattern: plays by itself from the keys held',
+  'seq': 'The pattern\'s steps, a list for each row',
 };

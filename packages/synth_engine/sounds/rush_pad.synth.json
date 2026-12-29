@@ -1,0 +1,29 @@
+{
+  "format": "synth-sound/1",
+  "name": "Rushing pad",
+  "about": "Quiet for a while, then all at once",
+  "kind": "Pad",
+  "voice": {"volume": -1.1, "unison": 5, "detune": 16, "spread": 1},
+  "osc1": {"wave": "saw", "level": 0.45},
+  "osc2": {"wave": "saw", "level": 0.35, "semis": 12},
+  "filter": {"cutoff": 350, "envelope": 3.8, "resonance": 0.15},
+  "fenv": {"attack": 2.4, "rise": 0.8, "decay": 2, "sustain": 0.4},
+  "amp": {"attack": 1.2, "rise": 0.5, "decay": 1, "sustain": 0.9, "release": 1.4},
+  "room": {"mix": 0.35, "time": 3.5},
+  "links": [
+    {"from": "finger", "to": "filter.cutoff", "by": 0.18},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "phaser.mix", "by": 0.5}
+  ],
+  "play": [
+    {"note": "C3", "at": 0, "for": 3.2, "velocity": 0.7},
+    {"note": "G3", "at": 0.02, "for": 3.2, "velocity": 0.7},
+    {"note": "Bb3", "at": 0.04, "for": 3.2, "velocity": 0.7},
+    {"note": "D4", "at": 0.06, "for": 3.2, "velocity": 0.7},
+    {"note": "Eb4", "at": 0.08, "for": 3.2, "velocity": 0.7},
+    {"note": "Ab2", "at": 3.4, "for": 3.2, "velocity": 0.7},
+    {"note": "Eb3", "at": 3.42, "for": 3.2, "velocity": 0.7},
+    {"note": "C4", "at": 3.44, "for": 3.2, "velocity": 0.7},
+    {"note": "G4", "at": 3.46, "for": 3.2, "velocity": 0.7}
+  ]
+}

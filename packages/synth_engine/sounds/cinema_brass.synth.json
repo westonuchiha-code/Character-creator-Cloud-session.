@@ -1,0 +1,27 @@
+{
+  "format": "synth-sound/1",
+  "name": "Low wall of brass",
+  "about": "Huge, slow and threatening",
+  "kind": "Brass",
+  "voice": {"volume": -10.3, "unison": 5, "detune": 16, "drift": 0.4, "spread": 0.7},
+  "osc1": {"wave": "saw", "level": 0.6},
+  "osc2": {"wave": "saw", "level": 0.5, "semis": -12},
+  "filter": {"cutoff": 260, "envelope": 3.4, "resonance": 0.12, "drive": 0.6},
+  "fenv": {"attack": 0.35, "decay": 1.2, "sustain": 0.5},
+  "amp": {"attack": 0.05, "decay": 1, "sustain": 0.95, "release": 0.6},
+  "dirt": {"drive": 8, "tone": 5000},
+  "room": {"mix": 0.4, "time": 4},
+  "links": [
+    {"from": "finger", "to": "filter.cutoff", "by": 0.18},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "filter.drive", "by": 0.4}
+  ],
+  "play": [
+    {"note": "C2", "at": 0, "for": 1.6, "velocity": 1},
+    {"note": "G2", "at": 0, "for": 1.6, "velocity": 0.9},
+    {"note": "C3", "at": 0, "for": 1.6, "velocity": 0.9},
+    {"note": "Ab1", "at": 1.8, "for": 2.2, "velocity": 1},
+    {"note": "Eb2", "at": 1.8, "for": 2.2, "velocity": 0.9},
+    {"note": "C3", "at": 1.8, "for": 2.2, "velocity": 1}
+  ]
+}

@@ -109,6 +109,9 @@ class LowSkirtBody {
   /// cloth down it.
   static const cols = 24, rows = 4;
 
+  /// How many triangles it is, its lining whole.
+  static const most = cols * 2 * (2 * rows - 1);
+
   /// The parts of its picture the outside and the lining have (texels of
   /// [pictureW] by [pictureH]).
   static const pictureW = 512, pictureH = 256;
@@ -126,7 +129,8 @@ class LowSkirtBody {
   /// The skirt [part] on [body]: the figure's own skin (its arms out of
   /// the way), [hipsY] and [size] the figure's; [under]: the top's hem it
   /// goes up under, if there is one; [painted]: it is in a picture painted
-  /// elsewhere, where a tier ends on the line the next begins on.
+  /// elsewhere, where a tier ends on the line the next begins on; [thin]:
+  /// its lining, only seen from below, has a row less.
   static LowSkirtBody build(
     LowPart part,
     LowSkirt k,
@@ -136,6 +140,7 @@ class LowSkirtBody {
     required double size,
     double? under,
     bool painted = false,
+    bool thin = false,
   }) {
     final slices = _Slices(body);
     final waist = spec.hipsY - 0.004 + k.rise * size;
@@ -400,9 +405,14 @@ class LowSkirtBody {
         }
       }
       // (Up at the waist the lining is against the body, never seen.)
+      // (A thin one goes straight to its hem from two rows over it; its
+      // corners there are still what [_Seat] keeps clear of the skin.)
+      final skip = lining && thin;
       for (var i = lining ? 1 : 0; i + 1 < strip.length; i++) {
+        if (skip && i == rows - 1) continue;
+        final on = skip && i == rows - 2 ? 2 : 1;
         for (var c = 0; c < cols; c++) {
-          final a = base + i * (cols + 1) + c, b = a + cols + 1;
+          final a = base + i * (cols + 1) + c, b = a + on * (cols + 1);
           // (cut across the same way on both sides)
           final q = c < cols ~/ 2
               ? [a, b, b + 1, a, b + 1, a + 1]

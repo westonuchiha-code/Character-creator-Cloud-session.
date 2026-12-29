@@ -27,6 +27,7 @@ const synthPages = [
   SynthPage('filter', 'Filter', Look.coral),
   SynthPage('env', 'Envelopes', Look.mint),
   SynthPage('motion', 'Motion', Look.violet),
+  SynthPage('steps', 'Patterns', Look.mint),
   SynthPage('links', 'Connections', Look.violet),
   SynthPage('layers', 'Layers', Look.sky),
   SynthPage('blend', 'Two sounds', Look.coral),
@@ -70,6 +71,8 @@ final _pageOfSection = {
   for (var i = 1; i < 7; i++) 'op$i': 'fm',
   'morph': 'morph',
   'filter': 'filter',
+  'filter2': 'filter',
+  'pad': 'motion',
   'amp': 'env',
   'fenv': 'env',
   'menv': 'env',
@@ -90,6 +93,9 @@ final _pageOfSection = {
   'echo': 'fx',
   'room': 'fx',
   'voice': 'voice',
+  'tempo': 'steps',
+  'arp': 'steps',
+  'seq': 'steps',
 };
 
 final _titles = {
@@ -102,6 +108,8 @@ final _titles = {
   for (var i = 1; i < 7; i++) 'op$i': 'Operator $i',
   'morph': 'The wave',
   'filter': 'Filter',
+  'filter2': 'Second filter',
+  'pad': 'Touch pad',
   'amp': 'Loudness envelope',
   'fenv': 'Filter envelope',
   'menv': 'Third envelope',
@@ -124,6 +132,7 @@ final _titles = {
 
 final _pictures = {
   'filter': Picture.filter,
+  'filter2': Picture.filter,
   'amp': Picture.envelope,
   'fenv': Picture.envelope,
   'menv': Picture.envelope,
@@ -219,6 +228,11 @@ List<Module> modulesOf(String page) {
   }
   // Their controls are in panels of their own.
   if (page == 'blend' || page == 'layers') return const [];
+  if (page == 'steps') {
+    return [
+      Module('What it plays', color, [..._idsOf('tempo'), ..._idsOf('arp')]),
+    ];
+  }
   if (page == 'rec') {
     final grouped = {for (final g in _recGroups.values) ...g};
     return [
@@ -260,12 +274,25 @@ class ModuleCard extends StatelessWidget {
 
   Widget _picture() {
     final color = module.color;
-    Widget env(String s) => Watch<(double, double, double, double)>(
+    final own = paramById[module.ids.first]!.section;
+    Widget env(String s) => Watch<EnvelopeShape>(
       on: c,
-      pick: () =>
-          (c['$s.attack'], c['$s.decay'], c['$s.sustain'], c['$s.release']),
+      pick: () {
+        // The operators have only the usual four.
+        final more = paramById.containsKey('$s.delay');
+        return (
+          attack: c['$s.attack'],
+          decay: c['$s.decay'],
+          sustain: c['$s.sustain'],
+          release: c['$s.release'],
+          delay: more ? c['$s.delay'] : 0.0,
+          hold: more ? c['$s.hold'] : 0.0,
+          rise: more ? c['$s.rise'] : 0.0,
+          loop: more && c['$s.loop'] > 0.5,
+        );
+      },
       builder: (_, v) => CustomPaint(
-        painter: EnvelopePainter(v.$1, v.$2, v.$3, v.$4, color),
+        painter: EnvelopePainter(v, color),
         child: const SizedBox.expand(),
       ),
     );
@@ -273,11 +300,10 @@ class ModuleCard extends StatelessWidget {
       child: switch (module.picture) {
         Picture.filter => Watch<(double, double, double)>(
           on: c,
-          pick: () =>
-              (c['filter.type'], c['filter.cutoff'], c['filter.resonance']),
+          pick: () => (c['$own.type'], c['$own.cutoff'], c['$own.resonance']),
           builder: (_, v) => CustomPaint(
             painter: FilterPainter(
-              filterTypes[v.$1.round()],
+              paramById['$own.type']!.choices![v.$1.round()],
               v.$2,
               v.$3,
               color,

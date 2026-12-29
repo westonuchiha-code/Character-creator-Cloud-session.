@@ -357,8 +357,12 @@ extension _UnderPaint on _Ps2Painter {
 
   // Where the leg opening is, at [ax] out from the middle; how much of it
   // is the front's ([fore]).
+  // Where her legs part: lower than the bare figure's under a shirt that
+  // hangs over the hips, and the pair goes down with it.
+  double get _fork => m.overHips ? m.crotchTop : f.crotchY - 0.014;
+
   double _opening(LowUnder w, double ax, double fore) {
-    final yc = f.crotchY - 0.014;
+    final yc = _fork;
     if (w.leg case final leg?) return yc - leg * s;
     final half = m.form.trunkOutline(90, f.hipsY - 0.07).$1;
     final t = (ax / half).clamp(0.0, 1.0);
@@ -419,7 +423,7 @@ extension _UnderPaint on _Ps2Painter {
     final inside = math.min(up, down);
 
     // Seams and the folds of cloth pulled round a body.
-    final yc = f.crotchY - 0.014;
+    final yc = _fork;
     if (w.fly && fore > 0.5) {
       // Two seams from the waistband, bowed out and in again to meet low.
       final y = (p.y - yc - 0.012 * s) / (top - w.band - yc - 0.012 * s);

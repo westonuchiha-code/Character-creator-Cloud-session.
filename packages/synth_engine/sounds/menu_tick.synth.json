@@ -1,0 +1,19 @@
+{
+  "format": "synth-sound/1",
+  "name": "Menu tick",
+  "about": "Moving from one line to the next",
+  "kind": "Game effects",
+  "voice": {"volume": 5.7, "notes": 1, "drift": 0},
+  "osc1": {"wave": "sine", "level": 0.8},
+  "osc2": {"wave": "triangle", "level": 0.2, "semis": 12},
+  "filter": {"type": "smooth_low", "cutoff": 9000},
+  "amp": {"attack": 0.001, "decay": 0.035, "sustain": 0, "release": 0.02},
+  "menv": {"decay": 0.006, "pitch": 7},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
+  "play": [
+    {"note": "C6", "at": 0, "for": 0.03, "velocity": 1}
+  ]
+}

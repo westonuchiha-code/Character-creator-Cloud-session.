@@ -1,0 +1,28 @@
+{
+  "format": "synth-sound/1",
+  "name": "Rain on tin",
+  "about": "Small metal drops from the notes you hold, never twice in the same order",
+  "kind": "Patterns",
+  "voice": {"volume": 9.8},
+  "osc1": {"level": 0},
+  "fm": {"level": 0.85, "wiring": "three_pairs", "keys": 0.4},
+  "op1": {"level": 1, "decay": 0.6, "sustain": 0, "release": 0.6},
+  "op2": {"level": 0.3, "ratio": 5, "fine": 0.4, "decay": 0.08, "sustain": 0},
+  "op3": {"level": 0.3, "ratio": 3, "fine": 0.01, "decay": 0.3, "sustain": 0, "release": 0.3},
+  "amp": {"attack": 0.001, "decay": 2, "sustain": 0, "release": 0.8},
+  "tempo": {"bpm": 132},
+  "arp": {"mode": "random", "length": "1/16", "octaves": 3, "chance": 0.7},
+  "seq": {"touch": [1, 0.5, 0.7, 0.4, 0.9, 0.5, 0.6, 0.8]},
+  "echo": {"mix": 0.3, "sync": "1/8d", "feedback": 0.5},
+  "room": {"mix": 0.3, "time": 3},
+  "links": [
+    {"from": "padx", "to": "fm.depth", "by": 0.3},
+    {"from": "pady", "to": "echo.mix", "by": 0.35}
+  ],
+  "play": [
+    {"note": "A2", "at": 0, "for": 4, "velocity": 0.85},
+    {"note": "C3", "at": 0, "for": 4, "velocity": 0.85},
+    {"note": "E3", "at": 0, "for": 4, "velocity": 0.85},
+    {"note": "G3", "at": 0, "for": 4, "velocity": 0.85}
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "format": "synth-sound/1",
+  "name": "Wash day",
+  "about": "A full drum turning over and over",
+  "kind": "Machines",
+  "voice": {"volume": -0.7, "notes": 1, "drift": 0.6},
+  "osc1": {"wave": "sine", "level": 0.55},
+  "mix": {"noise": 0.8, "colour": 0.4},
+  "filter": {"type": "smooth_low", "cutoff": 300, "envelope": 2.4, "resonance": 0.15, "keys": 0},
+  "fenv": {"attack": 0.2, "decay": 0.5, "sustain": 0.1, "loop": "on"},
+  "lfo1": {"shape": "wander", "rate": 9, "level": 0.3, "filter": 0.5},
+  "amp": {"attack": 0.4, "decay": 0.3, "sustain": 0.95, "release": 0.4},
+  "room": {"mix": 0.12, "time": 0.7},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
+  "play": [
+    {"note": "C2", "at": 0, "for": 4, "velocity": 1}
+  ]
+}

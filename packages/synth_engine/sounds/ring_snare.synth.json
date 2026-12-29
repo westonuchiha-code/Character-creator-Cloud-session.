@@ -1,0 +1,27 @@
+{
+  "format": "synth-sound/1",
+  "name": "Ringing snare",
+  "about": "A metal shell that sings after the hit",
+  "kind": "Drums",
+  "voice": {"volume": 1.9},
+  "osc1": {"wave": "triangle", "level": 0.5, "semis": -4},
+  "osc2": {"wave": "sine", "level": 0.45, "semis": 10},
+  "mix": {"noise": 0.7, "colour": 0.8},
+  "filter": {"type": "smooth_high", "cutoff": 300, "keys": 0},
+  "filter2": {"type": "smooth_band", "route": "beside", "cutoff": 880, "resonance": 0.75, "keys": 0, "mix": 0.7},
+  "menv": {"attack": 0.001, "decay": 0.02, "pitch": 9},
+  "amp": {"attack": 0.001, "decay": 0.22, "sustain": 0, "release": 0.18},
+  "room": {"mix": 0.1, "time": 0.5},
+  "dirt": {"drive": 12, "tone": 9000},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
+  "play": [
+    {"note": "C4", "at": 0, "for": 0.15, "velocity": 1},
+    {"note": "C4", "at": 0.5, "for": 0.15, "velocity": 0.8},
+    {"note": "C4", "at": 0.75, "for": 0.1, "velocity": 0.4},
+    {"note": "C4", "at": 1, "for": 0.15, "velocity": 1},
+    {"note": "C4", "at": 1.5, "for": 0.2, "velocity": 1}
+  ]
+}

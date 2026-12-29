@@ -66,6 +66,20 @@ SnakePose _ready(double w) => SnakePose()
   ..headPitch = -0.08 + 0.03 * math.sin(2 * w)
   ..jaw = 0.12 + 0.05 * math.sin(2 * w);
 
+/// Down and dazed: its neck slumped along the ground, its hood limp, its
+/// head lolling ([w] goes round once a loop).
+SnakePose _dazed(double w) => SnakePose()
+  ..tailUp = 0.12
+  ..rise = 0.2 + 0.01 * math.sin(2 * w)
+  ..crook = -0.28
+  ..sway = 0.04 * math.sin(w)
+  ..neckYaw = 0.3
+  ..fold = 0.9
+  ..headYaw = -0.12 + 0.1 * math.sin(w - 0.8)
+  ..headPitch = -0.04 + 0.04 * math.sin(2 * w)
+  ..headRoll = 0.22 * math.sin(w - 0.5)
+  ..jaw = 0.18 + 0.05 * math.sin(2 * w);
+
 final junkSnakeMoves = <SnakeMove>[
   SnakeMove('idle', 'Idle, swaying (loop)', 4.0, group: 'field', (t) {
     final w = _tau * t / 4.0;
@@ -177,6 +191,64 @@ final junkSnakeMoves = <SnakeMove>[
       ..headPitch = -0.08 + 0.5 * k
       ..headRoll = -0.3 * k
       ..jaw = 0.12 + 0.45 * k;
+  }),
+  SnakeMove('guard', 'Guard, head tucked down, hood wide (loop)', 1.8, (t) {
+    // Its hood wide, its head tucked down against it.
+    final b = math.sin(_tau * t / 1.8);
+    return SnakePose()
+      ..tailUp = 0.9
+      ..rise = 1.4 + 0.02 * b
+      ..crook = 0.02
+      ..sway = -0.02 + 0.02 * b
+      ..headPitch = -0.33 + 0.02 * b
+      ..jaw = 0.04;
+  }),
+  SnakeMove(
+    'stagger',
+    'Stagger: reels and goes down (once)',
+    1.4,
+    loop: false,
+    events: [(0.9, 'land', 'head')],
+    (t) {
+      final reeled = SnakePose()
+        ..tailUp = 0.6
+        ..rise = 1.8
+        ..crook = 0.9
+        ..neckYaw = -0.35
+        ..headPitch = 0.5
+        ..headRoll = 0.35
+        ..fold = 0.2
+        ..jaw = 0.65;
+      final a = _ready(0).mix(reeled, _bump(t, 0, 0.3, 0.85));
+      return a.mix(_dazed(0), _ramp(t, 0.4, 1.05));
+    },
+  ),
+  SnakeMove(
+    'staggered',
+    'Staggered: down and dazed (loop)',
+    2.8,
+    (t) => _dazed(_tau * t / 2.8),
+  ),
+  SnakeMove('staggerUp', 'Stagger: gets back up (once)', 1.2, loop: false, (t) {
+    final shake = _bump(t, 0.1, 0.4, 0.85) * math.sin(t * 28);
+    return _dazed(0).mix(_ready(0), _ramp(t, 0.3, 1.1))
+      ..headYaw += 0.16 * shake
+      ..headRoll += 0.12 * shake;
+  }),
+  SnakeMove('victory', 'Victory: rears up and weaves (loop)', 2.8, (t) {
+    // Tall, hood wide, weaving from side to side, its rattle going.
+    final w = _tau * t / 2.8;
+    return SnakePose()
+      ..tailUp = 1.2
+      ..rise = 1.55
+      ..crook = 0.75 + 0.08 * math.sin(2 * w)
+      ..neckYaw = 0.22 * math.sin(w)
+      ..sway = 0.19 * math.sin(w)
+      ..headYaw = -0.1 * math.sin(w)
+      ..headPitch = 0.28 + 0.08 * math.sin(2 * w)
+      ..headRoll = -0.12 * math.sin(w)
+      ..jaw = 0.5 + 0.2 * math.sin(2 * w)
+      ..rattle = 0.22 * math.sin(14 * w);
   }),
   SnakeMove(
     'ko',

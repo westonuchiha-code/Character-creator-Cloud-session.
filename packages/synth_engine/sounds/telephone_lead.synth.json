@@ -1,0 +1,30 @@
+{
+  "format": "synth-sound/1",
+  "name": "Phone line",
+  "about": "Only the middle is left, a little broken",
+  "kind": "Lead",
+  "voice": {"volume": -7.2, "notes": 1, "glide": 0.03},
+  "osc1": {"wave": "pulse", "level": 0.7, "width": 0.4},
+  "osc2": {"wave": "saw", "level": 0.4, "semis": 12},
+  "filter": {"type": "smooth_low", "cutoff": 2600, "resonance": 0.4, "drive": 0.7},
+  "filter2": {"type": "smooth_high", "cutoff": 700, "resonance": 0.45, "keys": 0.3},
+  "amp": {"attack": 0.006, "decay": 0.3, "sustain": 0.85, "release": 0.09},
+  "lfo1": {"rate": 5.6, "pitch": 0.14, "fade": 0.3},
+  "crush": {"mix": 0.35, "bits": 8, "rate": 14000},
+  "dirt": {"drive": 12, "tone": 3600},
+  "links": [
+    {"from": "finger", "to": "filter.cutoff", "by": 0.18},
+    {"from": "finger", "to": "lfo1.pitch", "by": 0.015},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "echo.mix", "by": 0.35}
+  ],
+  "play": [
+    {"note": "E4", "at": 0, "for": 0.4, "velocity": 0.8},
+    {"note": "G4", "at": 0.4, "for": 0.2, "velocity": 0.7},
+    {"note": "A4", "at": 0.6, "for": 0.6, "velocity": 0.9},
+    {"note": "C5", "at": 1.25, "for": 0.2, "velocity": 0.7},
+    {"note": "B4", "at": 1.5, "for": 0.4, "velocity": 0.8},
+    {"note": "G4", "at": 2, "for": 0.4, "velocity": 0.7},
+    {"note": "D5", "at": 2.5, "for": 1.5, "velocity": 1}
+  ]
+}

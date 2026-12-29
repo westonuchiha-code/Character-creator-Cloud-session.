@@ -1,0 +1,31 @@
+{
+  "format": "synth-sound/1",
+  "name": "Street band",
+  "about": "Bright, tight, and a little out of tune",
+  "kind": "Brass",
+  "voice": {"volume": -6.5, "unison": 3, "detune": 18, "drift": 0.7, "spread": 0.8, "velocity": 0.5},
+  "osc1": {"wave": "saw", "level": 0.6},
+  "osc2": {"wave": "pulse", "level": 0.35, "width": 0.3},
+  "filter": {"type": "smooth_low", "cutoff": 1300, "envelope": 2, "velocity": 1.2},
+  "filter2": {"type": "smooth_band", "route": "beside", "cutoff": 1500, "resonance": 0.35, "keys": 0, "mix": 0.5},
+  "fenv": {"attack": 0.02, "decay": 0.2, "sustain": 0.5},
+  "menv": {"attack": 0.001, "decay": 0.06, "pitch": -1},
+  "amp": {"attack": 0.015, "decay": 0.3, "sustain": 0.85, "release": 0.09},
+  "room": {"mix": 0.14, "time": 0.9},
+  "links": [
+    {"from": "finger", "to": "filter.cutoff", "by": 0.18},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "filter.drive", "by": 0.4}
+  ],
+  "play": [
+    {"note": "F3", "at": 0, "for": 0.35, "velocity": 0.9},
+    {"note": "Bb3", "at": 0.02, "for": 0.35, "velocity": 0.9},
+    {"note": "D4", "at": 0.04, "for": 0.35, "velocity": 0.9},
+    {"note": "F3", "at": 0.5, "for": 0.2, "velocity": 0.7},
+    {"note": "Bb3", "at": 0.52, "for": 0.2, "velocity": 0.7},
+    {"note": "D4", "at": 0.54, "for": 0.2, "velocity": 0.7},
+    {"note": "G3", "at": 0.75, "for": 1.6, "velocity": 1},
+    {"note": "C4", "at": 0.77, "for": 1.6, "velocity": 1},
+    {"note": "E4", "at": 0.79, "for": 1.6, "velocity": 1}
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "format": "synth-sound/1",
+  "name": "Menu no",
+  "about": "Not possible: two dull, falling notes",
+  "kind": "Game effects",
+  "voice": {"volume": 5.4, "notes": 1, "drift": 0},
+  "osc1": {"wave": "pulse", "level": 0.6, "width": 0.4},
+  "filter": {"cutoff": 1800, "resonance": 0.1},
+  "amp": {"attack": 0.002, "decay": 0.12, "sustain": 0.2, "release": 0.05},
+  "tempo": {"bpm": 150},
+  "arp": {"mode": "together", "length": "1/16", "gate": 0.8},
+  "seq": {"touch": [0.9, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "shift": [0, -4]},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
+  "play": [
+    {"note": "A3", "at": 0, "for": 0.3, "velocity": 1}
+  ]
+}

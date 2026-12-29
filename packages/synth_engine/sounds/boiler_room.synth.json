@@ -1,0 +1,35 @@
+{
+  "format": "synth-sound/1",
+  "name": "Boiler room",
+  "about": "Heat, pressure, and pipes that tick",
+  "kind": "Atmosphere",
+  "voice": {"volume": -5.2, "notes": 3, "drift": 0.5, "unison": 2},
+  "osc1": {"wave": "saw", "level": 0.45, "semis": 12},
+  "mix": {"noise": 0.55, "colour": 0.35},
+  "filter": {"type": "smooth_low", "cutoff": 520, "keys": 0, "drive": 0.4},
+  "filter2": {"type": "smooth_band", "route": "beside", "cutoff": 780, "resonance": 0.65, "keys": 0, "mix": 0.4},
+  "lfo1": {"shape": "wander", "rate": 1.2, "filter": 0.6, "level": 0.25},
+  "amp": {"attack": 1.2, "decay": 1, "sustain": 0.95, "release": 1.8},
+  "room": {"mix": 0.35, "time": 2.2, "dark": 0.4},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
+  "layers": [
+    {
+      "name": "Snaps",
+      "voice": {"volume": -9, "notes": 4},
+      "osc1": {"level": 0},
+      "mix": {"noise": 1, "colour": 0.9},
+      "filter": {"type": "smooth_band", "cutoff": 2400, "resonance": 0.3, "keys": 0},
+      "amp": {"attack": 0.001, "decay": 0.022, "sustain": 0, "release": 0.022},
+      "links": [{"from": "chance", "to": "filter.cutoff", "by": 0.2}, {"from": "chance", "to": "voice.volume", "by": 0.2}, {"from": "padx", "to": "filter.cutoff", "by": 0.22}, {"from": "pady", "to": "filter.resonance", "by": 0.35}],
+      "room": {"mix": 0.12, "time": 0.4},
+      "tempo": {"bpm": 140},
+      "arp": {"mode": "together", "length": "1/32", "gate": 0.5, "chance": 0.24}
+    }
+  ],
+  "play": [
+    {"note": "C1", "at": 0, "for": 7, "velocity": 1}
+  ]
+}

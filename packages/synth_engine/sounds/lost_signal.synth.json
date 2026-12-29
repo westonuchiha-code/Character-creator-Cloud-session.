@@ -2,6 +2,7 @@
   "format": "synth-sound/1",
   "name": "Lost signal",
   "about": "Something calling from very far away, half drowned in static",
+  "kind": "Atmosphere",
   "voice": {"volume": 6, "velocity": 0.3, "drift": 0.5, "notes": 4},
   "osc1": {"wave": "sine", "level": 0.6},
   "osc2": {"wave": "triangle", "level": 0.3, "semis": 7},
@@ -17,7 +18,9 @@
   "squeeze": {"much": 0.5},
   "links": [
     {"from": "lfo1", "to": "shift.by", "by": 0.12},
-    {"from": "lfo1", "to": "crush.rate", "by": 0.15}
+    {"from": "lfo1", "to": "crush.rate", "by": 0.15},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
   ],
   "play": [
     {"note": "A4", "at": 0, "for": 0.14, "velocity": 0.8},

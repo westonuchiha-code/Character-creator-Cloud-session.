@@ -1,0 +1,22 @@
+{
+  "format": "synth-sound/1",
+  "name": "Paper printer",
+  "about": "Back and forth over a sheet of paper",
+  "kind": "Machines",
+  "voice": {"volume": 7.6, "notes": 1, "drift": 0},
+  "osc1": {"wave": "pulse", "level": 0.45, "width": 0.3},
+  "osc2": {"wave": "saw", "level": 0.25, "semis": 5},
+  "mix": {"noise": 0.18, "colour": 0.7},
+  "filter": {"type": "smooth_band", "cutoff": 1700, "resonance": 0.12, "keys": 0},
+  "amp": {"attack": 0.002, "decay": 0.05, "sustain": 0.6, "release": 0.02},
+  "tempo": {"bpm": 170},
+  "arp": {"mode": "together", "length": "1/32", "gate": 0.6},
+  "seq": {"touch": [1, 0.8, 0.9, 0.8, 1, 0.8, 0.9, 0.7, 1, 0.8, 0.9, 0.8, 0.4, 0, 0, 0], "shift": [0, 0, 3, 0, 0, 5, 0, 0, 3, 3, 0, 0, -7]},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
+  "play": [
+    {"note": "C4", "at": 0, "for": 3, "velocity": 0.8}
+  ]
+}

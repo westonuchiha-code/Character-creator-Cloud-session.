@@ -1,0 +1,26 @@
+{
+  "format": "synth-sound/1",
+  "name": "Wood bars",
+  "about": "Hard mallets on dry wood",
+  "kind": "Bells",
+  "voice": {"volume": 5.0, "velocity": 0.45, "drift": 0.15},
+  "osc1": {"wave": "sine", "level": 0.8},
+  "osc2": {"wave": "sine", "level": 0.3, "semis": 24},
+  "osc3": {"wave": "sine", "level": 0.12, "semis": 36},
+  "filter": {"type": "smooth_low", "cutoff": 5200, "velocity": 1},
+  "amp": {"attack": 0.001, "decay": 0.38, "sustain": 0, "release": 0.25},
+  "menv": {"decay": 0.012, "noise": 0.5, "pitch": 2},
+  "room": {"mix": 0.14, "time": 0.8, "size": 0.3},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "room.mix", "by": 0.4}
+  ],
+  "play": [
+    {"note": "C5", "at": 0, "for": 0.3, "velocity": 0.8},
+    {"note": "G5", "at": 0.4, "for": 0.3, "velocity": 0.6},
+    {"note": "E5", "at": 0.8, "for": 0.3, "velocity": 0.7},
+    {"note": "B4", "at": 1.2, "for": 0.3, "velocity": 0.6},
+    {"note": "D5", "at": 1.6, "for": 0.3, "velocity": 0.8},
+    {"note": "C6", "at": 2.1, "for": 0.5, "velocity": 0.9}
+  ]
+}

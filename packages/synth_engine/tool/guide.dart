@@ -16,6 +16,7 @@ String guide() {
         .replaceFirst('WIRINGS', _wirings())
         .replaceFirst('MOST', '${Link.most}')
         .replaceFirst('MOVERS', _movers())
+        .replaceFirst('KINDS', soundKinds.join(', '))
         .replaceFirst('FIXED', _fixed()),
   )..writeln('\n\n## Every control\n');
   b.writeln(
@@ -27,7 +28,12 @@ String guide() {
       ..writeln('### `${s.key}`: ${s.value}\n')
       ..writeln('| control | range | default | what it does |')
       ..writeln('|---|---|---|---|');
+    // A row of steps is one list.
+    final rows = s.key == 'seq'
+        ? {for (final row in patternRows.keys) 'seq.${row}1': row}
+        : null;
     for (final p in params.where((p) => p.section == s.key)) {
+      if (rows != null && !rows.containsKey(p.id)) continue;
       final range = p.choices != null
           ? p.choices!.map((c) => '`"$c"`').join(' ')
           : '${_n(p.min)} to ${_n(p.max)}'
@@ -36,7 +42,7 @@ String guide() {
       final def = p.choices != null
           ? '`"${p.choices![p.def.round()]}"`'
           : _n(p.def);
-      b.writeln('| `${p.name}` | $range | $def | ${p.about} |');
+      b.writeln('| `${rows?[p.id] ?? p.name}` | $range | $def | ${p.about} |');
     }
     b.writeln();
   }
@@ -50,7 +56,9 @@ String _movers() => [
 
 String _fixed() => [
   for (final p in params)
-    if (p.choices == null && !Link.canMove(p)) '`${p.id}`',
+    if (p.choices == null && !Link.canMove(p) && p.section != 'seq')
+      '`${p.id}`',
+  'the rows of `seq`',
 ].join(', ');
 
 String _wirings() => [

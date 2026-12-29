@@ -1,0 +1,23 @@
+{
+  "format": "synth-sound/1",
+  "name": "Generator hall",
+  "about": "A steady electric hum with something turning inside",
+  "kind": "Machines",
+  "voice": {"volume": -0.3, "notes": 2, "drift": 0.2, "unison": 2, "detune": 6},
+  "osc1": {"wave": "saw", "level": 0.6},
+  "osc2": {"wave": "sine", "level": 0.5},
+  "osc3": {"wave": "sine", "level": 0.25, "semis": 19},
+  "mix": {"noise": 0.06, "colour": 0.3},
+  "filter": {"cutoff": 1400, "resonance": 0.2, "drive": 0.4, "keys": 0},
+  "amp": {"attack": 0.8, "decay": 1, "sustain": 1, "release": 1.2},
+  "lfo1": {"rate": 1.4, "level": 0.18, "filter": 0.4},
+  "rotor": {"mix": 0.35, "rate": 1.4},
+  "room": {"mix": 0.3, "time": 3, "size": 0.85, "dark": 0.6},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
+  "play": [
+    {"note": "C2", "at": 0, "for": 4, "velocity": 1}
+  ]
+}

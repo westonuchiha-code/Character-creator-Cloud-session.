@@ -1,0 +1,28 @@
+{
+  "format": "synth-sound/1",
+  "name": "Long slide",
+  "about": "Heavy and slow: every new note is dragged there from the last one",
+  "kind": "Bass",
+  "voice": {"volume": -1.7, "notes": 1, "glide": 0.45, "unison": 2, "detune": 10},
+  "osc1": {"wave": "saw", "level": 0.7},
+  "osc2": {"wave": "triangle", "level": 0.3, "semis": -12},
+  "filter": {"cutoff": 1000, "resonance": 0.3, "drive": 0.5, "envelope": 1, "keys": 0.4},
+  "amp": {"attack": 0.02, "decay": 1, "sustain": 0.9, "release": 0.4},
+  "room": {"mix": 0.12, "time": 2, "size": 0.6},
+  "dirt": {"drive": 5},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "dirt.drive", "by": 0.3}
+  ],
+  "play": [
+    {"note": "E1", "at": 0, "for": 0.4, "velocity": 0.9},
+    {"note": "E1", "at": 0.5, "for": 0.2, "velocity": 0.6},
+    {"note": "G1", "at": 0.75, "for": 0.22, "velocity": 0.8},
+    {"note": "A1", "at": 1, "for": 0.7, "velocity": 1},
+    {"note": "E2", "at": 1.75, "for": 0.2, "velocity": 0.7},
+    {"note": "D2", "at": 2, "for": 0.4, "velocity": 0.9},
+    {"note": "B1", "at": 2.5, "for": 0.2, "velocity": 0.7},
+    {"note": "A1", "at": 2.75, "for": 0.2, "velocity": 0.6},
+    {"note": "E1", "at": 3, "for": 1, "velocity": 1}
+  ]
+}

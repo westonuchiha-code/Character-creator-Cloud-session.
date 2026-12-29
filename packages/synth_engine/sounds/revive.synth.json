@@ -1,0 +1,21 @@
+{
+  "format": "synth-sound/1",
+  "name": "Back on your feet",
+  "about": "A light from below, then you breathe again",
+  "kind": "Game effects",
+  "voice": {"volume": 4.3, "notes": 4, "unison": 3, "detune": 12},
+  "osc1": {"wave": "saw", "level": 0.35},
+  "osc2": {"wave": "triangle", "level": 0.4, "semis": 7},
+  "filter": {"cutoff": 500, "envelope": 3.6},
+  "fenv": {"attack": 1.2, "decay": 0.6, "sustain": 0.5, "release": 1},
+  "amp": {"attack": 0.35, "decay": 0.5, "sustain": 0.8, "release": 1.2},
+  "menv": {"attack": 1.1, "decay": 0.5, "sustain": 1, "release": 1, "pitch": 12},
+  "room": {"mix": 0.4, "time": 3.6, "shimmer": 0.5},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
+  "play": [
+    {"note": "C4", "at": 0, "for": 1.4, "velocity": 0.9}
+  ]
+}

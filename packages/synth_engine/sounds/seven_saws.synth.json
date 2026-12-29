@@ -1,0 +1,29 @@
+{
+  "format": "synth-sound/1",
+  "name": "Seven saws",
+  "about": "A whole wall of saws, wide and bright, for the biggest tune in the game",
+  "kind": "Lead",
+  "voice": {"volume": 0.1, "unison": 7, "detune": 24, "spread": 1, "drift": 0.3, "velocity": 0.3},
+  "osc1": {"wave": "saw", "level": 0.6},
+  "osc2": {"wave": "saw", "level": 0.4, "semis": 12},
+  "osc3": {"wave": "saw", "level": 0.25, "semis": -12},
+  "filter": {"type": "ladder_low12", "cutoff": 9500, "resonance": 0.08, "drive": 0.15, "keys": 0.4},
+  "amp": {"attack": 0.006, "decay": 0.6, "sustain": 0.8, "release": 0.35},
+  "eq": {"low": -3, "high": 3},
+  "echo": {"mix": 0.16, "time": 0.375, "feedback": 0.35},
+  "room": {"mix": 0.22, "time": 2.8, "size": 0.75},
+  "links": [
+    {"from": "finger", "to": "filter.cutoff", "by": 0.18},
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "echo.mix", "by": 0.35}
+  ],
+  "play": [
+    {"note": "E4", "at": 0, "for": 0.4, "velocity": 0.8},
+    {"note": "G4", "at": 0.4, "for": 0.2, "velocity": 0.7},
+    {"note": "A4", "at": 0.6, "for": 0.6, "velocity": 0.9},
+    {"note": "C5", "at": 1.25, "for": 0.2, "velocity": 0.7},
+    {"note": "B4", "at": 1.5, "for": 0.4, "velocity": 0.8},
+    {"note": "G4", "at": 2, "for": 0.4, "velocity": 0.7},
+    {"note": "D5", "at": 2.5, "for": 1.5, "velocity": 1}
+  ]
+}

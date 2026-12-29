@@ -1,0 +1,22 @@
+{
+  "format": "synth-sound/1",
+  "name": "Hovering",
+  "about": "Floats in place, humming to itself; higher keys are smaller craft",
+  "kind": "Machines",
+  "voice": {"volume": 9.9, "notes": 1, "glide": 0.2, "unison": 3, "detune": 18, "spread": 0.8},
+  "osc1": {"wave": "triangle", "level": 0.6},
+  "osc2": {"wave": "saw", "level": 0.3, "semis": 7},
+  "filter": {"type": "smooth_band", "cutoff": 700, "resonance": 0.35},
+  "amp": {"attack": 0.4, "decay": 1, "sustain": 0.95, "release": 0.7},
+  "lfo1": {"rate": 3.3, "pitch": 0.5, "filter": 0.6},
+  "lfo2": {"rate": 0.4, "pitch": 0.8},
+  "phaser": {"mix": 0.4, "rate": 0.5, "feedback": 0.6},
+  "room": {"mix": 0.25, "time": 2},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.22},
+    {"from": "pady", "to": "voice.tune", "by": 0.2}
+  ],
+  "play": [
+    {"note": "C3", "at": 0, "for": 3.5, "velocity": 1}
+  ]
+}

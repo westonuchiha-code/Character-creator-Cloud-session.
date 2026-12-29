@@ -1721,12 +1721,22 @@ class RealisticBody {
     return LowSkirtBody.build(
       part,
       (part.cut as LowBottomCut).skirt!,
-      parts.first,
+      low.part(
+        spec,
+        face: false,
+        whole: true,
+        shape: design.shape,
+        tweaks: design.tweaks,
+      ),
       spec,
       facetBindJoints(spec),
       size: spec.height / (sex == RealisticSex.female ? 1.66 : 1.78),
       under: under,
       painted: skirtPicture != null,
+      thin:
+          under != null &&
+          low.f.female &&
+          low.triangleCount + LowSkirtBody.most > Ps2Model.most,
     );
   }();
 
