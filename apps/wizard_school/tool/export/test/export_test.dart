@@ -1,26 +1,54 @@
 // Writes the game's assets with the creators' own exporters into
-// ../../assets/exports. ONLY=yard,girl,wand writes some of them. The girl
-// takes about two minutes; her whole file is kept in build/, and
-// SLIM=true only picks the moves out of it again.
+// ../../assets/exports. ONLY=yard,wand writes some of them (yard, wand,
+// girl, teacher, coins, ui, sounds, font). The people take about two
+// minutes each; their whole files are kept in build/, and SLIM=true only
+// picks the moves out of them again.
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:character_creator/src/fonts/font_export.dart';
+import 'package:character_creator/src/game_pack/game_pack.dart';
+import 'package:character_creator/src/items/item_render.dart';
 import 'package:character_creator/src/render.dart';
+import 'package:character_creator/src/sounds/sound_export.dart';
 import 'package:character_kit/facet.dart';
 import 'package:export_assets/slim.dart';
 import 'package:export_assets/try_out_yard.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:item_kit/item_kit.dart';
 import 'package:room_kit/room_kit.dart';
 
 /// The moves the game plays (add one here when the game needs it).
 const girlMoves = {'idle', 'walk', 'run', 'jumpBig', 'fall', 'land'};
+const teacherMoves = {'idle', 'talkCalm', 'talkExplain', 'listenNod'};
+
+/// The coins lying about, by the Item Creator's own names.
+const coins = {'coin': 'Gold Coin', 'coinRare': 'Holo Ghost POG'};
+
+/// The Game UI's pieces on the screen, in one theme.
+const uiTheme = 'candy';
+const uiPieces = {
+  'window', 'title_plate', 'dialog_tail', 'arrow_next', 'arrow_target', //
+  'money_plate', 'icon_money_2', 'digits_hud', 'icon_talk',
+};
+
+/// The sounds the game plays.
+const sounds = [
+  'ui_coin', 'ui_pickup_rare_dry', 'ui_text_high', 'ui_text_low', //
+  'ui_text_next',
+];
 
 void main() {
   const only = String.fromEnvironment('ONLY');
   final out = Directory('../../assets/exports')..createSync(recursive: true);
-  Future<void> write(String id, Future<Uint8List> Function() make) async {
-    if (only.isNotEmpty && !only.split(',').contains(id)) return;
+  bool wanted(String id) => only.isEmpty || only.split(',').contains(id);
+  Future<void> write(
+    String id,
+    Future<Uint8List> Function() make, {
+    String? of,
+  }) async {
+    if (!wanted(of ?? id)) return;
     final t = Stopwatch()..start();
     final bytes = await make();
     File('${out.path}/$id.glb').writeAsBytesSync(bytes);
@@ -47,22 +75,63 @@ void main() {
       final d = CharacterDesign.fromJson(girl);
       return exportGearGlb(d.rightHand!, look: look)!;
     });
-    await write('girl', () async {
-      final whole = File('build/girl_whole.glb');
-      if (!const bool.fromEnvironment('SLIM')) {
-        whole.parent.createSync(recursive: true);
-        whole.writeAsBytesSync(
-          await facetGlbExportJob((
-            girl,
-            look.index,
-            false,
-            FaceSets.small.toJson(),
-            false,
-            0,
-          )),
-        );
+    for (final (id, design, moves) in [
+      ('girl', girl, girlMoves),
+      ('teacher', saved('teacher'), teacherMoves),
+    ]) {
+      await write(id, () async {
+        final whole = File('build/${id}_whole.glb');
+        if (!const bool.fromEnvironment('SLIM')) {
+          whole.parent.createSync(recursive: true);
+          whole.writeAsBytesSync(
+            await facetGlbExportJob((
+              design,
+              look.index,
+              false,
+              FaceSets.small.toJson(),
+              false,
+              0,
+            )),
+          );
+        }
+        return keepClips(whole.readAsBytesSync(), moves);
+      });
+    }
+    for (final MapEntry(key: id, value: name) in coins.entries) {
+      await write(id, of: 'coins', () async {
+        final d = coinPresets.firstWhere((c) => c.name == name);
+        return itemGlbJob((d.toJson(), look.index));
+      });
+    }
+    void files(String of, Map<String, Uint8List> made) {
+      final dir = Directory('${out.path}/$of');
+      dir.createSync();
+      for (final f in dir.listSync().whereType<File>()) {
+        if (!f.path.endsWith('README.md')) f.deleteSync();
       }
-      return keepClips(whole.readAsBytesSync(), girlMoves);
-    });
-  }, timeout: const Timeout(Duration(minutes: 9)));
+      for (final MapEntry(key: f, value: bytes) in made.entries) {
+        File('${dir.path}/${f.split('/').last}').writeAsBytesSync(bytes);
+      }
+    }
+
+    if (wanted('ui')) {
+      final kit = packUiJob(([uiTheme], const []));
+      final names = {
+        for (final id in uiPieces)
+          kit.containsKey('${id}_$uiTheme.png') ? '${id}_$uiTheme' : id,
+      };
+      files('ui', {
+        for (final n in names)
+          for (final f in ['$n.png', '$n.ui.json']) f: kit[f]!,
+      });
+    }
+    if (wanted('sounds')) {
+      final made = soundBatchJob((sounds, plainKnobs));
+      files('sounds', {
+        for (final s in made) ...s.files,
+        'sounds.json': utf8.encode(jsonEncode([for (final s in made) s.entry])),
+      });
+    }
+    if (wanted('font')) files('fonts', fontFilesJob('dialog'));
+  }, timeout: const Timeout(Duration(minutes: 20)));
 }

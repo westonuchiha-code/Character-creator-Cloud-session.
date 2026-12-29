@@ -11,33 +11,54 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pad_input/pad_input.dart' show PadKeys, isGameButtonKey;
 
+import '../scene/coins_view.dart';
 import '../scene/hero_view.dart';
+import '../scene/person_view.dart';
 import '../scene/place_view.dart';
+import '../sim/pickups.dart';
+import 'hud.dart';
 import 'input.dart';
 import 'play_session.dart';
+import 'sounds.dart';
+import 'yard_story.dart';
 
 /// Everything a place needs, loaded.
-Future<PlaySession> loadPlay(Future<Uint8List> Function(String id) file) async {
-  final (yard, girl, wand) = await (
-    file('yard'),
-    file('girl'),
-    file('wand'),
+Future<(PlaySession, Hud)> loadPlay(
+  Future<Uint8List> Function(String path) file,
+) async {
+  final place = await PlaceView.load(await file('yard.glb'));
+  final solids = place.data.solids;
+  final coins = Pickups(yardCoins(solids));
+  final (hero, coinsView, teacher, hud) = await (
+    (
+      file('girl.glb'),
+      file('wand.glb'),
+    ).wait.then((f) => HeroView.load(f.$1, f.$2)),
+    (file('coin.glb'), file('coinRare.glb')).wait.then(
+      (f) => CoinsView.load({'coin': f.$1, 'coinRare': f.$2}, coins.all),
+    ),
+    file('teacher.glb').then(
+      (f) => PersonView.load(
+        f,
+        x: teacherX,
+        y: solids.floorBelow(teacherX, teacherZ, 50)!.y,
+        z: teacherZ,
+        facing: teacherFacing,
+      ),
+    ),
+    Hud.load(file),
   ).wait;
-  final (place, hero) = await (
-    PlaceView.load(yard),
-    HeroView.load(girl, wand),
-  ).wait;
-  return PlaySession(place, hero);
+  return (PlaySession(place, hero, coins, coinsView, teacher), hud);
 }
 
-Future<Uint8List> _bundled(String id) async =>
-    Uint8List.sublistView(await rootBundle.load('assets/exports/$id.glb'));
+Future<Uint8List> _bundled(String path) async =>
+    Uint8List.sublistView(await rootBundle.load('assets/exports/$path'));
 
 class PlayPage extends StatefulWidget {
   const PlayPage({super.key, this.load, this.android});
 
   /// Loads the place (default: from the app's own files).
-  final Future<PlaySession> Function()? load;
+  final Future<(PlaySession, Hud)> Function()? load;
   final bool? android;
 
   @override
@@ -46,6 +67,9 @@ class PlayPage extends StatefulWidget {
 
 class PlayPageState extends State<PlayPage> {
   PlaySession? session;
+  Hud? _hud;
+  final _sounds = Sounds();
+  final _tick = ValueNotifier(0);
   String? _error;
   final _gpu = GpuRenderer();
   late final bool _android = widget.android ?? Platform.isAndroid;
@@ -56,6 +80,15 @@ class PlayPageState extends State<PlayPage> {
   /// A tap on the screen jumps, until the Game UI's own thumb stick and
   /// buttons are there (GAP: Gunner's touch controls). Held this long.
   double _tapJump = 0;
+
+  /// (A tap beside the teacher talks.)
+  bool _tapTalk = false;
+
+  void _tapped() {
+    final s = session;
+    _tapTalk = s != null && s.canTalk;
+    _tapJump = _tapTalk || s?.talk != null ? 0.1 : 0.6;
+  }
 
   @override
   void initState() {
@@ -70,10 +103,15 @@ class PlayPageState extends State<PlayPage> {
     try {
       final clock = Stopwatch()..start();
       await GpuRenderer.prepare();
-      final s = await (widget.load ?? () => loadPlay(_bundled))();
+      final (s, hud) = await (widget.load ?? () => loadPlay(_bundled))();
       if (!mounted) return;
       _pad.start();
-      setState(() => session = s);
+      s.play = _sounds.play;
+      setState(() {
+        session = s;
+        _hud = hud;
+      });
+      if (widget.load == null) unawaited(_sounds.load());
       Breadcrumbs.note('yard loaded in ${clock.elapsedMilliseconds} ms');
     } catch (e) {
       if (mounted) setState(() => _error = '$e');
@@ -86,6 +124,8 @@ class PlayPageState extends State<PlayPage> {
       SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     }
     _pad.stop();
+    _sounds.dispose();
+    _tick.dispose();
     _focus.dispose();
     _gpu.dispose();
     super.dispose();
@@ -95,18 +135,27 @@ class PlayPageState extends State<PlayPage> {
     final s = session;
     if (s == null) return;
     final (x, y) = s.camera.takeStick();
-    final asked = Asked(x: x, y: y, jump: _tapJump > 0)
-        .merge(
-          askedByKeys(
-            HardwareKeyboard.instance.logicalKeysPressed,
-            android: _android,
-          ),
-        )
-        .merge(_pad.read());
+    final asked =
+        Asked(
+              x: x,
+              y: y,
+              jump: _tapJump > 0 && !_tapTalk,
+              talk: _tapJump > 0 && _tapTalk,
+            )
+            .merge(
+              askedByKeys(
+                HardwareKeyboard.instance.logicalKeysPressed,
+                android: _android,
+              ),
+            )
+            .merge(_pad.read());
     _tapJump -= dt;
     if (asked.pause && !_pauseHeld) paused = !paused;
     _pauseHeld = asked.pause;
-    if (!paused) s.advance(dt, asked);
+    if (paused) return;
+    s.advance(dt, asked);
+    _hud?.advance(dt);
+    _tick.value++;
   }
 
   /// Keeps the game's keys from doing anything else.
@@ -140,13 +189,28 @@ class PlayPageState extends State<PlayPage> {
                         ),
                       ),
               )
-            : Viewport3D(
-                scene: s.scene,
-                rig: s.camera,
-                options: s.options,
-                renderer: _gpu,
-                onFrame: _frame,
-                onTap: _android ? (_, _) => _tapJump = 0.6 : null,
+            : Stack(
+                fit: StackFit.expand,
+                children: [
+                  Viewport3D(
+                    scene: s.scene,
+                    rig: s.camera,
+                    options: s.options,
+                    renderer: _gpu,
+                    onFrame: _frame,
+                    onTap: _android ? (_, _) => _tapped() : null,
+                  ),
+                  IgnorePointer(
+                    child: CustomPaint(
+                      painter: HudPainter(
+                        _hud!,
+                        s,
+                        MediaQuery.devicePixelRatioOf(context),
+                        _tick,
+                      ),
+                    ),
+                  ),
+                ],
               ),
       ),
     );

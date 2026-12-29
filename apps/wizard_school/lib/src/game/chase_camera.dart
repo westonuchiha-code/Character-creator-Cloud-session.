@@ -31,6 +31,26 @@ class ChaseCamera extends CameraRig {
   double _far = 1, _lift = 0;
   double? _swingTo;
 
+  // A place it is held at while two people talk, and how much of the way
+  // there it is.
+  (Vector3, double, double)? _shot;
+  bool _held = false;
+  double _toShot = 0;
+
+  /// Goes to [from], looking at [at], until [release].
+  void hold(Vector3 from, Vector3 at) {
+    final d = at - from;
+    _shot = (
+      from,
+      math.atan2(-d.x, -d.z),
+      math.atan2(d.y, math.sqrt(d.x * d.x + d.z * d.z)),
+    );
+    _held = true;
+  }
+
+  /// Back behind her.
+  void release() => _held = false;
+
   /// How far it is from her now, metres.
   double get distance => tuning.cameraBack * _far;
 
@@ -70,6 +90,8 @@ class ChaseCamera extends CameraRig {
     _level = y;
     _far = 1;
     _lift = 0;
+    _held = false;
+    _toShot = 0;
     follow(x, y, z, grounded: true, dt: 0);
   }
 
@@ -133,6 +155,14 @@ class ChaseCamera extends CameraRig {
       ..position = her + (aim + _back(_lift) * t.cameraBack - her) * _far
       ..yaw = yaw
       ..pitch = pitch - _lift;
+    _toShot = (_toShot + (_held ? dt : -dt) / 0.45).clamp(0, 1);
+    if (_shot case (final from, final toYaw, final toPitch) when _toShot > 0) {
+      final k = _toShot * _toShot * (3 - 2 * _toShot);
+      camera
+        ..position = camera.position + (from - camera.position) * k
+        ..yaw = wrap(camera.yaw + wrap(toYaw - camera.yaw) * k)
+        ..pitch = camera.pitch + (toPitch - camera.pitch) * k;
+    }
   }
 
   /// From her toward the camera, tilted [lift] further down.

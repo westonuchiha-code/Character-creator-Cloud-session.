@@ -2,12 +2,12 @@
 /// touch stick and drags come through the engine's view.)
 ///
 /// Controller, by where its buttons sit: left stick runs (a little: walks),
-/// right stick turns the camera, the bottom button jumps, the left
-/// shoulder or a click of the right stick puts the camera behind her,
+/// right stick turns the camera, the bottom button jumps, the
+/// right face button talks, the left shoulder or a click of the right stick puts the camera behind her,
 /// Start pauses. Kept free for later: left face button cast, right
-/// shoulder lock on, right face button talk or use, top one the spider.
-/// Keyboard: W A S D or up and down run, Shift walks, Space jumps, left
-/// and right arrows or the mouse turn the camera, C puts it behind her.
+/// shoulder lock on, top one the spider.
+/// Keyboard: W A S D or up and down run, Shift walks, Space jumps, E
+/// talks, left and right arrows or the mouse turn the camera, C puts it behind her.
 library;
 
 import 'dart:io';
@@ -26,6 +26,7 @@ class Asked {
     this.lookY = 0,
     this.jump = false,
     this.behind = false,
+    this.talk = false,
     this.walk = false,
     this.pause = false,
   });
@@ -33,7 +34,7 @@ class Asked {
   /// Running: right and forward as the camera sees it, at most 1 long.
   final double x, y;
   final double lookX, lookY;
-  final bool jump, behind, walk, pause;
+  final bool jump, behind, talk, walk, pause;
 
   Asked merge(Asked o) {
     final mine = x * x + y * y >= o.x * o.x + o.y * o.y;
@@ -45,6 +46,7 @@ class Asked {
       lookY: harder(lookY, o.lookY),
       jump: jump || o.jump,
       behind: behind || o.behind,
+      talk: talk || o.talk,
       walk: walk || o.walk,
       pause: pause || o.pause,
     );
@@ -74,6 +76,7 @@ Asked askedByPad(Set<PadButton> held, PadAxes a) {
     lookX: look(a.rx),
     lookY: look(a.ry),
     jump: held.contains(PadButton.south),
+    talk: held.contains(PadButton.east),
     behind: held.contains(PadButton.l1) || held.contains(PadButton.r3),
     pause: held.contains(PadButton.start),
   );
@@ -84,6 +87,7 @@ Asked askedByKeys(Set<LogicalKeyboardKey> keys, {required bool android}) {
   final typed = Asked(
     jump: keys.contains(LogicalKeyboardKey.space),
     behind: keys.contains(LogicalKeyboardKey.keyC),
+    talk: any([LogicalKeyboardKey.keyE, LogicalKeyboardKey.enter]),
     walk: any([LogicalKeyboardKey.shiftLeft, LogicalKeyboardKey.shiftRight]),
     pause: keys.contains(LogicalKeyboardKey.escape),
   );

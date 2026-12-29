@@ -7,6 +7,7 @@ import 'dart:ui' as ui;
 import 'package:engine3d/engine3d.dart';
 import 'package:engine3d/gpu.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:wizard_school/src/game/hud.dart';
 import 'package:wizard_school/src/game/input.dart';
 import 'package:wizard_school/src/game/play_session.dart';
 
@@ -20,7 +21,7 @@ void main() {
   test('shots', () async {
     await GpuRenderer.prepare();
     final renderer = GpuRenderer();
-    final s = await loadFromDisk();
+    final (s, hud) = await loadFromDisk();
     final shots = <ui.Image>[];
     Future<void> shot([Camera? from]) async {
       // (Drawn twice: the first may still be putting pictures up.)
@@ -32,13 +33,14 @@ void main() {
           width: w,
           height: h,
         );
-        if (i == 1) shots.add(img);
+        if (i == 1) shots.add(from == null ? await _withHud(img, hud, s) : img);
       }
     }
 
     void play(double seconds, Asked a) {
       for (var i = 0; i < (seconds * 60).round(); i++) {
         s.advance(1 / 60, a);
+        hud.advance(1 / 60);
       }
     }
 
@@ -48,6 +50,20 @@ void main() {
     play(0.62, const Asked(y: 1));
     await shot();
     await shot(beside());
+    // The teacher.
+    s.hero.placeAt(2.4, 11.9, face: 2.6);
+    s.camera.snap(2.4, 0, 11.9, 2.6);
+    play(0.5, const Asked());
+    await shot();
+    play(0.1, const Asked(talk: true));
+    play(0.9, const Asked());
+    await shot();
+    play(1, const Asked());
+    await shot();
+    for (var i = 0; i < 9 && s.talk != null; i++) {
+      play(0.05, const Asked(talk: true));
+      play(0.05, const Asked());
+    }
     // Up onto the first step, seen from beside.
     s.hero.placeAt(-0.5, 11.6, face: math.pi);
     s.camera.snap(-0.5, 0, 11.6, math.pi);
@@ -100,6 +116,13 @@ void main() {
     // ignore: avoid_print
     print('gpu: ${renderer.onGpu}');
   });
+}
+
+Future<ui.Image> _withHud(ui.Image img, Hud hud, PlaySession s) {
+  final rec = ui.PictureRecorder();
+  final c = ui.Canvas(rec)..drawImage(img, ui.Offset.zero, ui.Paint());
+  hud.paint(c, ui.Size(w.toDouble(), h.toDouble()), s, 1);
+  return rec.endRecording().toImage(w, h);
 }
 
 Camera _beside(PlaySession s) => Camera(

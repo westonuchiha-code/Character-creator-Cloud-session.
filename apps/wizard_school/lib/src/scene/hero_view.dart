@@ -10,9 +10,10 @@ import 'package:engine3d/engine3d.dart';
 import '../exports/glb.dart';
 import '../feel/tuning.dart';
 import '../sim/hero.dart';
+import 'faces.dart';
 
 class HeroView {
-  HeroView._(this.root, this._moves, Json extras, this.tuning)
+  HeroView._(this.root, this._moves, this._faces, Json extras, this.tuning)
     : _hips = _find(root, 'hips')!,
       _hipsY = (extras['hipsY']! as num).toDouble(),
       _runs = _speedOf(extras, 'run'),
@@ -37,16 +38,19 @@ class HeroView {
     }
     final w = await loadGltf(wand, name: 'wand');
     _find(m.node, 'grip_R')!.add(w);
+    final glb = GlbFile.parse(girl);
     return HeroView._(
       Node(name: 'hero', children: [m.node]),
       Animator(m.animations),
-      GlbFile.parse(girl).extras,
+      await Faces.load(glb, m.node),
+      glb.extras,
       tuning,
     );
   }
 
   final Node root;
   final Animator _moves;
+  final Faces? _faces;
   final Tuning tuning;
   final Node _hips;
   final double _hipsY, _runs, _walks;
@@ -82,6 +86,7 @@ class HeroView {
   /// Shows [h], drawn at ([x], [y], [z]), [dt] seconds on.
   void pose(Hero h, double x, double y, double z, double dt) {
     _in += dt;
+    _faces?.advance(dt);
     // (Steps up are eased, not jerked.)
     _stepped = h.stepped * math.exp(-14 * dt);
     h.stepped = _stepped;

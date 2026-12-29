@@ -15,7 +15,7 @@ void main() {
     test('yard', () {}, skip: noExports);
     return;
   }
-  final data = PlaceData.read(exportFile('yard').readAsBytesSync());
+  final data = PlaceData.read(exportFile('yard.glb').readAsBytesSync());
 
   test('she starts on the ground, facing up the yard', () {
     final h = Hero(data.solids)

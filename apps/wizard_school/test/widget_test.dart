@@ -14,7 +14,7 @@ void main() {
   testWidgets('the yard opens; keys run and jump, Escape pauses', (t) async {
     final dir = Directory.systemTemp.createTempSync('wizard_school_test');
     addTearDown(() => dir.deleteSync(recursive: true));
-    final (services, session) = (await t.runAsync(
+    final (services, loaded) = (await t.runAsync(
       () async => (
         await ShellServices.create(appConfig, root: dir),
         await loadFromDisk(),
@@ -23,13 +23,13 @@ void main() {
     await t.pumpWidget(
       ShellApp(
         services: services,
-        home: (_) => PlayPage(load: () async => session, android: false),
+        home: (_) => PlayPage(load: () async => loaded, android: false),
       ),
     );
     await t.pump();
     await t.pump(const Duration(milliseconds: 50));
     expect(find.byType(Viewport3D), findsOneWidget);
-    final h = session.hero;
+    final h = loaded.$1.hero;
     final z = h.z;
     await t.sendKeyDownEvent(LogicalKeyboardKey.keyW);
     for (var i = 0; i < 30; i++) {

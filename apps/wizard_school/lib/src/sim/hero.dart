@@ -26,6 +26,9 @@ class Hero {
   /// Lower than this she has fallen out of the course.
   final double fallenBelow;
 
+  /// People standing about, that she walks round: where, and how wide.
+  final List<(double x, double z, double radius)> others = [];
+
   /// The fixed step.
   static const step = 1 / 120;
 
@@ -147,7 +150,15 @@ class Hero {
 
     // Sideways, out of walls, then up or down.
     final up = grounded ? t.stepUp : t.airStepUp;
-    final nx = x + vx * dt, nz = z + vz * dt;
+    var nx = x + vx * dt, nz = z + vz * dt;
+    for (final (ax, az, wide) in others) {
+      final dx = nx - ax, dz = nz - az;
+      final d = math.sqrt(dx * dx + dz * dz), apart = wide + t.radius;
+      if (d >= apart || d < 1e-6) continue;
+      final go = math.min(apart - d, 0.05);
+      nx += dx / d * go;
+      nz += dz / d * go;
+    }
     final (ox, oz) = solids.pushOut(
       nx,
       nz,

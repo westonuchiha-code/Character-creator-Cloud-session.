@@ -361,7 +361,7 @@ packages:
     source: hosted
     version: "0.20.3"
   item_kit:
-    dependency: transitive
+    dependency: "direct main"
     description:
       path: "../../../../packages/item_kit"
       relative: true

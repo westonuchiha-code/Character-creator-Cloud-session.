@@ -50,3 +50,6 @@ app.*.map.json
 # The creators' exports (tool/export writes them): never committed.
 /assets/exports/*
 !/assets/exports/README.md
+!/assets/exports/*/
+/assets/exports/*/*
+!/assets/exports/*/README.md
