@@ -798,11 +798,11 @@ void main() {
       List<num> skin(RealisticDesign d, [void Function(_Glb)? also]) {
         final g = _Glb(exportRealisticBody(d, picture: 64, faces: false).glb);
         also?.call(g);
-        // (The body, its trousers, then a hand: pieces of their own.)
+        // (The body, its trousers where they are in a picture, then a hand.)
         return [
           for (final mesh in [
             g.meshes.firstWhere((m) => m['name'] == 'body'),
-            g.meshes.firstWhere(
+            ...g.meshes.where(
               (m) => '${m['name']}'.startsWith('wear_low_jeans'),
             ),
             g.meshes.firstWhere((m) => '${m['name']}'.contains('hand')),
