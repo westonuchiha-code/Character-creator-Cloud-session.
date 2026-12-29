@@ -1072,11 +1072,28 @@ What exists: ride heights in the Car Creator, Slammed -45 mm, Lowered -20, Stock
    breakable guard rails (Doug, after the push). Doug's roads: about a third of the triangles, push 19:45-19:55 UTC.
    Rex `known-faults` 20:05-20:15, then tries big worlds like a stranger.
 
+   FOURTH MAP, the owner's answer in Dale's chat (19:07 UTC, verbatim): "I think that this is good enough it's going to be
+   hard to tell until I can start seeing real tracks like the overall map seems like it could work out but it just really
+   depends on the implementation". So: the map (2.21 x 2.02 km, 37.4 km of road) is the plan for now; Dale builds two real
+   tracks first (Switchback; the mountain part of the Ridge run), then the owner drives them. Roads are RoomStreets made of
+   RoadPieces; Marco's order on `race-roads`: mountain road, hairpins to 15 m, crests and a jump, forks, one worked example.
+   Main 9a59d2ad (19:05 UTC): 2 km worlds, region build, tiled exporter, Marco's six enemies. Track kit pieces made bigger
+   (straights 200 m, curves 300 m radius, jumps 60 m long and 4.2 m high; every car clears them): branch track-sizes.
+   SECOND TEST GAME, STARTED (the owner, 19:18 UTC: "Okay yeah ... I want you to be helping this new session just like
+   you're helping Dale with the racing game."): session WILLA (session_01TQrqJiSA8DUT29UxjLrHWi, branch wizard-school,
+   folder apps/wizard_school), first only a one-page plan and a drawn route for the owner's yes. The Rat Quest session
+   (session_01TQrqJk2fooc9UTZDK11jPh) writes a handoff in its own chat; I pass Willa the platform, player and camera parts
+   and take platforms, characters and skeletons worth having into the creators. The idea: a small PS1-style 3D platformer, "just sort of a test to see how well we can utilize this software". First candidate: the
+   first Harry Potter game on PS1 as the model for goals, levels and loop ("a bootleg Miss version"), with our own things
+   only: a young girl going to a wizard school; a little kei van/bus that's "way bigger on the inside"; our vape-stick
+   wands; a summoning class with platforming on the way, a mini-game to learn the spell, a summoned spider that can help
+   fight; cut scenes, text or the owner's own voice lines. "we would be only using elements from our own creators"; missing
+   pieces (platforms) get added to the creators "when we get there". Rat Quest (own repo): "a lot of stuff ... we could
+   incorporate into the Creator", platforms and moving platforms; helping finish Rat Quest is low priority. Another game
+   can be chosen. Looked up: extraction tools and guides exist for the PS1 Harry Potter, no decompilation found; Spyro 1 is
+   far along (88% of its functions). The creator has one moving platform (dwPlatform).
    **WAITING ON THE OWNER (newest last; take a line out when it is answered):**
    - Sonny's 62 chord and curve sounds, and the 62 grain sounds before them: do both sets sound good? (Both reels and the question are in Sonny's chat.)
-   - Dale's FOURTH map (question in Dale's chat, 19:03 UTC): 2.21 x 2.02 km, 37.4 km of road, 15 races and a derby bowl,
-     sky track, dirt rally, three mountain runs, 31 shortcuts. Is this the one, starting with the first part (city centre
-     with garage, 4 races, 8 day-job stops, and the 3 km Ridge run)?
    - Chloe's upload of the new realistic clothes (`nonanime-clothes`, tip 05e93b26, tested): the app's safety check in
      Chloe's session blocked the push at 18:51 UTC and wants the owner's own OK there. Nothing pushed; nobody retries it
      or goes round it. Not urgent: the clothes are saved in that session.
@@ -1094,3 +1111,48 @@ The owner sends GIFs as inspiration (never in git) and wants "Gifs of each walk 
 9. Seven more GIFs, no words with them (2026-12-29): nine moves made (four shown on non-anime characters), GIFs sent, waiting for the owner's word (moves_drama.dart; a new `middle` hand shape on every body): hiding the face in both hands, hips swaying with the hands framing them, a little hand dance, the middle finger thrown up, a cartwheel, a leap into the splits, a bounce with a hand in the hair, the villain's laugh with fists up, screaming at the sky on the knees. The owner (2026-12-29): "The middle finger has a weird hand and the cartwheel is lazily  implemented": both redone (a thumb and a clean finger, the back of the hand to the front; a cartwheel carried by its hands and feet, `moves_wheel.dart`, `hand_wheel.dart`, `test/cartwheel_test.dart`), new GIFs sent, waiting for the owner's word.
 10. Five more GIFs, no words with them (2026-12-29): five moves made, GIFs sent, waiting for the owner's word: `benchLaugh` (laughing hard on a sofa), `dramaNails`, `dramaWhat`, `dramaPhone`, `partyStageSing`.
 11. Ten more GIFs, no words with them (2026-12-29): ten moves made, GIFs sent, waiting for the owner's word: `partyStomp`, `dramaHairFlick`, `partyCheer`, `partySharp`, `partyHeadHands`, `partyWide`, `partyCrawl`, `dramaHairToss`, `dramaComeHere`, `dramaPresent` (moves_drama.dart, moves_party.dart). Seven of the fifteen shown on non-anime characters.
+
+   **Rat Quest's handoff is in (2026-12-29, ~19:25 UTC):** a private page on the owner's account (artifact 685ce794-07ed-4556-90e2-b706d62a197a) with 23 source files. Passed on to Willa. Decided for the creators: MOVING PLATFORMS come over first (glide, circle, ride, sink, crumble, spring, swing, blink, path, crush, drop), made by Xavier on branch `platforms`, any size, with their movement in the export and a sample hall. Next only if Willa's plan needs them: conveyor, fan, timed levers, rope, ledge marks. NOT brought over: the rat and the enemies (jointed boxes, not skinned; our own characters and monsters do that job), its movement and camera code (that is the game's own, Willa rebuilds it).
+
+   **WAITING ON THE OWNER (one at a time when here):** (a) Chloe's push, a yes in Chloe's own chat; (b) Sonny's 124 new sounds; (c) Doug's lamp shadows on wet streets; (d) Lucy's sea picture.
+
+   **Wizard game, the owner on Willa's first route picture (2026-12-29, ~19:36 UTC):** not the plan (side-on, "reminds me of Kirby 64"; keep as concept art, maybe a later game): "it's a 3D platformer like a full 3d". Screenshots of the PS1 game are coming in Willa's chat. **Owner is out for a few hours (~19:32 UTC):** "hopefully seeing some significant progress on both of the demos and maybe seeing some improvements in the character creator."
+
+   **Platformer moves (2026-12-29, ~19:45 UTC), Walter, branch `platformer-moves`:** the gap the wizard game would run into: double jump, wall slide and kick, long jump, teeter, crouch walk, crawl, swimming, skid, hard landing, glide hang, ground pound; every body. Wizard clothes (robes, hats, uniforms) wait for the owner's pictures: ask when Willa's plan needs them.
+
+   **Pits and deep water indoors (2026-12-29, ~19:52 UTC), Tess, branch `room-heights`:** Willa's first need; pits, liquid in them, more ledges, tall halls. Xavier's platforms in Willa's order: gliding, crumbling, turning, round first. Classroom and bus pieces held until the owner's yes to Willa's new plan.
+
+   **No questions piling up while the owner is out (2026-12-29, ~19:55 UTC, verbatim):** "Okay I'm really actually going away this time so try not to let questions and stuff pile up like that again if you can help it." So the working sessions open no question prompts to the owner today: questions come to Duke, who decides what can be decided; looks that need the owner's eyes go on the one WAITING list above, shortest possible, shown one at a time when the owner is back.
+
+   **Main df7b620d pushed 20:04 UTC (2026-12-29):** engine3d fix, bigger Track kit pieces, Chloe's clothes, Gunner's pickups. It went up while realistic_wear_test, realistic_panels_test and item_kit's flush_test were still running: my mistake. item_kit then passed 81/81; the clothes run stopped at a 25 minute limit with no failure and its last tests are run again in parts. A push waits for every test to finish. Worlds to 3072 m joined here (ec9e7af2), for the next push.
+   **Dale:** Switchback (1:14 a lap) and Ridge run are built and going into the app's menu; the loader reads the real Town streets folder.
+
+   **WAITING ON THE OWNER, the list as of 20:18 UTC (nothing here is answered; one at a time when they're back, most needed first):**
+   1. Willa's new picture (apps/wizard_school/player_view.png, in Willa's chat with the question open): "Is this the first piece to build?" It holds up the second demo. No game code before the yes; my earlier go-ahead for a grey test room is taken back.
+   2. Dale's two tracks, Switchback and Ridge run (pictures in Dale's chat).
+   2b. Once both tracks drive in the app and are pushed: a yes to start the phone build (test_track.yml, started by hand).
+   3. Iris's sky track looks (review/sky_track/sky_track_looks.png in Iris's chat). 4. Lucy's sea. 5. Doug's lamp shadows on wet streets, and pictures of the breaking rails. 6. Sonny's 124 sounds.
+   **Push times (UTC):** Doug racing-gaps 20:22-20:32, Rex known-faults 20:40-20:50, main about 21:00, Doug racing-rails 21:15-21:25, Iris sky-track 21:35-21:45.
+   **Rex after 21:00:** the page's size steps, a tiled export button, a preview that builds only what is near. Marco: street corner at two heights, rails through railGaps.
+
+   **20:40 UTC:** the clothes tests cut off earlier all pass (25, 12, 12), so main df7b620d is good. Dale: both tracks built and driven in the app by three cars (tip 2d7e237e, local); waits for my next main, then exports again and says READY. Lucy, branch `ground-blends`: the 8 m squares where grounds meet (60 MB in Dale's two tracks) lighter with the same look, and painted ground that wrecked a road. Willa: 5 commits, waits only for the owner's yes; quick pull-up with Walter, high walled open yard with Tess. Eddie's derby arenas (arena_banger_ground.png in Eddie's chat) go on the owner's list; push 21:55-22:05. 
+
+   **Push times (UTC), newest:** Rex known-faults 20:40-20:50; main about 21:00 (3 km worlds, lighter land, far tiles, one mesh a material; Doug's racing-gaps is NOT in it, its street merge is being joined with the exporter for the next one); Marco race-roads 21:15-21:25 (mountain roads, banked curves, tunnels); Doug racing-rails 21:32-21:42; main about 21:50 with all of those; Iris sky-track 22:05-22:15; Eddie derby-arena 22:22-22:32.
+
+   **Willa's picture, the owner's answer (2026-12-29, 20:25 UTC, in Willa's chat, verbatim):** "The bus looks all right and the environments aren't horrible but I think you could put a little more effort into them was that Fable or was that opus?" So Willa redoes the hall, yard, spider class and cellar in the picture (Fable, on the owner's yes there); the bus stays. Item 1 of the waiting list is now the NEW picture, when it's ready; still no game code before a yes.
+
+291. **DEMOS USE ONLY WHAT THE CREATORS MAKE (owner, 2026-12-29, 21:10 UTC).** The owner to Willa, verbatim: "you shouldn't be creating stuff you should only be using the Creator and if you need stuff that the Creator can't do you need to be asking Duke to see if it will add it to the Creator". To the main session, verbatim: "if they need an asset they should not be drawing a new one they should be going to the Character Creator and if they can't figure out if the character creator has something like that or not they need to be coming to you and they also just need to be fully aware of everything that the Character Creator does so that they can do it when they're designing the games same with the Fable agents that they deploy".
+   - Both sessions have these words, and pass them to every agent they start. Not sure or not found = QUESTION: to the main session, which answers or has it added to a creator.
+   - Willa: drew coins by hand though the Item Creator has them; is reading the whole manual and lists what else in the picture isn't ours. The picture waits until it is made from the creators' things.
+   - Dale: cars, tracks, smoke and tyre marks are ours; the lap timer, menus, picker and touch buttons are plain app text and stock icons and move to the Game UI creator's racing HUD, windows and fonts.
+   - Cause on our side: no complete list existed, and the manual misses things (the wizard hat). An agent writes `apps/character_creator/CATALOGUE.md` from the creators' own code (branch creator-catalogue), with a test that keeps it up to date.
+   - Dale's own list matched; two real gaps, being added: touch controls in all ten racing HUD styles, plus a thumb stick and action buttons (Gunner, `touch-controls`); a soft ground shadow in the export of everything that moves (Penny, `moving-shadows`, cars first). After the HUD and menus Dale adds our car sounds and a driver.
+   - Willa's gaps so far (kept until the revised list comes): tall windows and window light, doors and windows on a raised deck, arches between gallery columns and a banister, a second finish or trim on walls, a room's lamp brightness, wall things above a deck, framed paintings, buildings showing over a yard's walls, classroom pieces.
+   - The owner to Willa (21:14 UTC, verbatim): "You don't need to ask me to do stuff like that you're making a game if you need to make a character you can make it a character"; "We also have tons of premade characters if you need them as well you can ask Duke where they are". And about the redone rooms: "these look a lot better". Willa made the heroine and a teacher from the creators; the yes to start the game itself is being asked in Willa's own chat, so not here.
+   - Fault found by Willa: a gap between the Wizard's hat and side-braid hair from behind (Chloe, `hat-gaps`).
+   - The owner to Willa about clothes (21:20 UTC, verbatim): "you could probably ask Duke to get Chloe to come up with some Wizarding outfits and stuff. I don't want to make it too generic and have everybody wearing like one type of robe or something, but you could have it create all sorts of different types of clothing we can use. We've also had a lot of trouble in the past with long coats and robes and long skirts and stuff so if we do create things they'll probably be similar to what we already have in shape and form". Chloe has it, after the hat gaps.
+   - Who fills Willa's gaps: Kurt (`school-rooms`): tall windows and their light, openings and wall things on decks, arches and banisters, a second wall finish, lamp brightness. Tess: open-sky yards. Xavier: blackboard, lectern, desks, framed pictures, the spell ring.
+   - The complete list exists: `apps/character_creator/CATALOGUE.md` + `catalogue/` (15 lists, about 11,700 choices, printed from the creators' own code by `tool/catalogue_test.dart`; a test fails when it is out of date). Every game session and every agent it starts reads it first. No cauldron in any kit, and no broom but the sweeping move's.
+   - Willa: the owner said (21:50 UTC, verbatim): "Go ahead and start with what you can but just make sure you're being smart about what you start without pieces you want". Building has begun.
+   - Dale: the dashboard, picker and pause menu run on the Game UI's pieces ("Mobile Arcade" + "Neon Arcade", one setting). Missing icons, round buttons and prompts: Gunner. School props and the spell ring: Xavier (`school-props`).
+   - Pushes: main ~22:00, Iris 22:18, Eddie 22:36, then Doug's rails and Xavier's platforms after each has joined the new main.

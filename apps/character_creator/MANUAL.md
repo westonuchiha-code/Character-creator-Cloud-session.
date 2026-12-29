@@ -77,6 +77,11 @@ All creators are inside the one app. Open them from the Start menu.
 | Poster maker | Posters of characters and cars | (picture) | `.png` in the Asset Locker |
 | Game pack | One folder with many saved things for a game | (folder) | `pack.json` + files |
 
+**Everything you can pick, by name:** `CATALOGUE.md` (beside this
+manual) and the lists in `catalogue/` have every hat, coin, object, car
+part, move, effect and sound, with its id for a game's code. Search them
+for a plain word to see if a thing exists.
+
 Every creator saves to this device and to the **Asset Locker**, the shared
 library all the apps in the suite use (see section 16).
 
@@ -389,6 +394,11 @@ place").
 - **Style**: every hairstyle, Bald first. The camera swings round so you see
   the back.
   Among them: a **Side braid** worn forward over one shoulder.
+- More styles: hime cut, tomboy crop, mullet, pompadour, slicked back,
+  pageboy, pixie and choppy bobs; high-top fade, sponge curls, cornrows with
+  zigzag partings, goddess locs; mohawk, liberty spikes, undercut; twin
+  drills, pigtails, a cat-ear mane and long wavy or spiky manes. Every one
+  by name: `catalogue/characters.md`.
 - **Colour**: a hair **Colourway** (colour, shine and roots together), or
   "Mix your own" with **Hue, Colour, Light**. Then the shine colour
   (or None) and **roots** (or No roots).
@@ -567,6 +577,13 @@ Pages: **Top, Jacket, Bottoms, Shoes, Socks.**
   (wide floppy brim), a **brain visor** (the wobbling brain on a sun
   visor), a **tall bowler** (striped band with studs) and a **slouchy
   leather hat**. Each fits every body and goes over any hair.
+- A **wizard's hat** (Hats): tall and pointed, in midnight with gold
+  stars, plum with silver stars or moss with cream stars.
+- Hats for fun and costume: a **king's crown**, a **queen's tiara**, a
+  **dunce cone**, a **hatter's hat**, a **conical straw hat**, a **cooking
+  pot**, a **UFO**, a **squid**, **alien antennae**, **devil's horns** and
+  **ram's horns**; and to wear every day a **durag**, a **scrunchie** and
+  **bobby pins**.
 - Each piece has colour rows. "Made of" can switch a part to a clear
   material.
 
@@ -581,6 +598,10 @@ Pages: **Neck, Own chains, Ears, Wrists, Rings, Bags, Belts, Hair.**
   "Take this one off" removes one.
 - **Ears**: earrings. Long hair can cover the ears.
 - **Wrists, Rings, Bags, Belts** (belts and straps).
+- Among them: a Cuban chain, kanji pendants, a pacifier necklace and a
+  tattoo choker (Neck); huggie hoops and critter studs (Ears); a jelly
+  digital watch and a friendship bracelet (Wrists); signet, smiley and
+  eyeball rings (Rings); mini backpacks in suede and patent (Bags).
 - **Hair**: hair jewels (cuffs, rings, beads, cowrie shells), each in its own
   colours. Offered on locs, box braids and twists; on other hair (cornrows
   too: their ends are too short) the page says which hair to pick.
@@ -591,6 +612,9 @@ Pages: **Chest, Words, Back, Sleeve, All over, Treatment.** Prints go on
 the top.
 
 - **Chest**: a chest print picture, a word, or **Paint your own**.
+- The prints run from tigers, raccoons, a parrot and an iguana skeleton to
+  title screens, sticker bombs, stencils and collages; every one by name:
+  `catalogue/characters.md`.
 - **Words**: a team word across the chest (COMETS, ROOKIES, NIGHT SHIFT...)
   or your own word.
 - **Back**: a back print, or **Name and number** (you type both). Paint your
@@ -942,6 +966,10 @@ Then one category per part:
     a sword; it is saved with the character and exported like other
     gear. Review sheets: `flutter test tool/flag_sheet_test.dart
     --dart-define=OUT=<dir>`.
+- Ready-made swords to know about: short sword, long sword, katana, kopis,
+  kampilan, knuckle cleaver, twin-fang sabre, basket blade, hook blade and a
+  **giant fork**. Shields: kite, heater, buckler, tourney, mosaic round and
+  pavise. Every design and part by name: `catalogue/weapons.md`.
 - **Shield:** Shape, Face, Rim, Boss, Extras (any number of extras at once).
   Tall shapes hang point down on the arm.
 - **Vape wand:** Body (the battery), Cartridge, Mouthpiece, Buttons, Port,
@@ -1174,6 +1202,9 @@ Categories and pages:
   by cross plates; snow only), the early fin board, swallowtail and
   pintail powder boards, the 80s freestyle, twin tip, all-mountain
   directional and the freeride.
+- The skateboard shapes: popsicle, kicktail, plank, mini cruiser, pintail
+  cruiser, fishtail, swallowtail, hammerhead and coffin among them. Every
+  shape, graphic, wheel and sticker by name: `catalogue/rides.md`.
 - **Graphic**: Art (the deck graphic, or **Paint your deck**; "On the top
   too" shows it where there is no grip) and Word (words go with the "Big
   type" graphic).
@@ -1735,6 +1766,8 @@ Categories and pages:
   doors, wipes its windscreen. A blush is its fog lamps glowing pink, so
   give it fog lamps. They are clips in the file for a game to play. Save menu, **Feelings in
   .glb**: turn it off for a car that only drives (a smaller file)
+- Every feeling and move, part, paint, livery and sticker by name:
+  `catalogue/cars.md`.
 - **Interior**: Seats (seats, covers, sides, colours, harness, rear cabin),
   Cabin (steering wheel, shifter, knob, dash, mats, dash ornament,
   curtains, roll cage), Condition and Back. **Dash ornament**: a little
@@ -2124,6 +2157,9 @@ Coming later (shown as a note): Accessories, Food, Bags.
 
 Each family has its own categories:
 
+- Every ready-made item, kind and part by name: `catalogue/items.md` (a sake
+  bottle, a stoneware jug, a tubular key, a marquise gem, a grimoire, a
+  diary, a pizza slice box, a mace head, a cannonball...).
 - **Potions & drinks:** Type (shape, size, neck, material, cap), Liquid
   (the liquid, Magic smoke, Floaties such as orbitz or boba; **Shake it**
   makes them move), Label (label and colours), Chill (dry, condensation or frosted),
@@ -2241,7 +2277,15 @@ Each family has its own categories:
     lot. Ammo: a bag with something for every gun. Power-ups: a
     four-finger ring (hits harder), a winged high-top (faster),
     wraparound shades (unseen) and a shield medallion (nothing hurts).
-    Each one's light is a piece of its own. The first-aid kits,
+    Each one's light is a piece of its own. Those ten go with the anime
+    characters. Eleven more are made for the realistic ones, real things
+    painted the way their clothes are. Health: a trauma pouch (a little)
+    and a medic bag (a lot). Armor: a combat helmet, a bare armor plate
+    and a plate carrier, from a little to a lot. Ammo: a carton of rounds
+    and an open ammo can. Power-ups: an adrenaline kit (faster), armor
+    piercing rounds (hits harder), a rolled camouflage net (unseen) and
+    a ballistic shield (nothing hurts). Any of them works with
+    any character: the export only notes who each was made for. The first-aid kits,
     bandages, magazines and ammunition boxes of the other families tell a
     game they are pickups too. How much each gives, whether it floats,
     turns or comes back is the game's.
@@ -2276,8 +2320,13 @@ Categories: **Room, Terrain, Openings, Objects, Platforms, Buildings, Surroundin
 
 ### Room
 
-- **Width, Depth**: from 3 m up to 40 m indoors, up to 100 m outdoors
-  (half-metre steps).
+- **Width, Depth**: from 3 m up to 40 m indoors, up to 3072 m (32 of
+  a world's 96 m tiles) outdoors (half-metre steps). Up to 100 m a side is
+  one area; bigger is a world, and may hold more of everything (streets,
+  buildings, objects...) the more ground it has. The 3D view still builds
+  the whole area after every change, so past a few hundred metres it is
+  slow here: a world that size is best made by a script and exported in
+  tiles.
 - **Height** (indoors): 2.2 m to 8 m.
 - **Look**: Normal or Realistic, for the whole room or area, indoors or
   out. **Normal** is the bright painted look every room was made in.
@@ -2424,11 +2473,48 @@ Categories: **Room, Terrain, Openings, Objects, Platforms, Buildings, Surroundin
     (a concrete deck with low parapets and square piers; the land and any
     road under it are left as they are, and traffic over and under it
     never meets). A run of climbing pieces climbs smoothly as one ramp.
+    A road with a bridge has **Its bridges**: **Plain bridge**, or
+    **Viaduct: round piers, solid barriers** for a long one: a deeper
+    deck on round piers up to 24 m apart (they move aside for roads
+    below), **Lamps in its barriers**, **Lamps under its deck** (over
+    any road that passes below), their colour, and on or off (a time of
+    day switches them with every other light).
     For an overpass: climb (about 4.5 m over 35 m), a bridge piece
     across the road under it, then fall; or let the road under it fall
     into a cutting so the climb can be shorter. A bridge too low over a
     road (under 4 m clear) or over 30 m without a pier is marked in the
     export.
+  - **Banked curves** (pieces): a curve has a **Bank** (0 to 12 degrees:
+    it leans into its turn, the outside higher) and, once banked, **Bank
+    eases in and out over** (5 to 40 m, 15 to start with). The land,
+    pavements, guardrails and a bridge under it lean with it, uphill or
+    down. Two curves the same way stay banked between them; a right then a
+    left goes level in between. About 4 degrees suits a fast road, 8 to 12
+    a race track. On short curves the lean takes up to half the curve to
+    come in: make the curve longer or the ease shorter for the full bank.
+  - **Mountain roads** (pieces): under **Under it**, **A mountain road: cut
+    into the hill, a drop below** cuts the piece into the hillside it runs
+    through: rock close on the higher side, a guardrail and a steep slope
+    on the lower one, solid all the way down, so a car can go over the edge
+    and land on the road below. Choose rock, a retaining wall or steep
+    earth for either side, how steep the drop is, the rail on or off and
+    the rock's colour. With no hill there, **Raise a hill beside it** makes
+    one, left or right, as high as you like, and a road that climbs on flat
+    land (its pieces' **Climb**) gets its own slopes; fold it back beside
+    itself with a tight curve for legs above one another. The next piece
+    you make a mountain road starts with the same choices.
+  - **Tunnels** (pieces): under **Under it**, **In a tunnel: the land
+    closed over it**. Any piece can be in one, straight or curved, level,
+    climbing or banked, with one lane or eight; tunnel pieces after one
+    another are one tunnel. A hill that is there stays whole over it; flat
+    land is raised into one over it. Lamps run along its roof, lit by day
+    too, with daylight fading in from its mouths. For the whole street:
+    **Tunnel mouths** (**Concrete**, with a lit line round the arch, or
+    **Cut rock**) and **Tunnel lamps** (**Amber**, **White**, **Green**,
+    **Blue**, **Pink**). A tunnel that runs out at the area's edge has no
+    mouth there: the next area's tunnel goes on from it. Join other
+    streets to it outside the tunnel. Anything standing on the land over
+    it stands on top of the hill.
   - **Starts** (pieces): **From its own start**, or **Off-ramp of** /
     **On-ramp to** another street: a slip road. It starts beside that
     road's outermost lane (**Side**: right or left of the way that road
@@ -2439,6 +2525,10 @@ Categories: **Room, Terrain, Openings, Objects, Platforms, Buildings, Surroundin
     the road and merges in). All its lanes run one way. Lay its pieces
     (and their climb) to where it meets the other road; a slip road
     meeting a road at another height is marked in the export.
+    **Runs beside that road first** (0 to 80 m) keeps it against the
+    road for that far, round a curve, up a climb, leaning with a bank and
+    over a bridge, before it goes its own way: for a slip road that leaves
+    on a curve (it is set to 20 m for you there) or next to a bridge.
     The sample **Interchange** has a divided highway in a cutting, a
     two-lane road crossing over it on a bridge and four slip roads
     joining them.
@@ -2547,12 +2637,13 @@ Categories: **Room, Terrain, Openings, Objects, Platforms, Buildings, Surroundin
     **Start grid** (none to 16 cars, two abreast); **Start across**,
     **Start back to front** and **Start heading** move and turn it.
   - Each piece: **Kind** (straight, curve or jump), a curve's **Turn**
-    (left − or right +, up to 180°), **Radius** (6-60 m) and **Banking**
+    (left − or right +, up to 180°), **Radius** (6-300 m) and **Banking**
     (up to 30°, its outside up; a curve too short for that much at its
-    width banks less, and a note says so), a straight's **Length**, a
+    width banks less, and a note says so), a straight's **Length** (up to 200 m;
+    a jump's up to 60 m), a
     **Rise** (up or down, at most 12° at its steepest), a jump's **Kicker
-    height** (a short jump's kicker is lower, so no car scrapes its
-    nose), **Width at its end** (it tapers along the piece), **Boost
+    height** (up to 4.2 m on the longest; a short jump's kicker is
+    lower, so no car scrapes its nose), **Width at its end** (it tapers along the piece), **Boost
     pad** (never on the start grid: a pad there is left out and a note
     says so), and its own barrier on either side. **Add a straight / curve
     right / curve left / jump** puts a piece on the end; **Remove this
@@ -2878,6 +2969,13 @@ locks. A small room takes 8 doors and windows; a big one up to 32.
   bathroom, office, arcade cabinets, fun-park rides, plants, decals and
   posters, logic things like switches, levers, keys and notes...). Pick one
   and it is in your hand in Place.
+- Every object by name, with its id, size and states: `catalogue/rooms.md`.
+  Among those not described below: bookshelves, wardrobes, dressers and CD
+  towers; boomboxes, CD players, hi-fi parts, cordless phones, oscilloscopes
+  and a pedestal fan; cookies, buns, croissants, danishes and cakes with a
+  bakery tray; banknotes, lighters, ashtrays, CDs and cassettes;
+  whiteboards, cubicle panels, a photocopier and mailboxes; a microwave, a
+  vending machine, a dryer, a carousel and arcade motorbikes.
 - **Items**: your saved Item Creator items, by their pictures. Pick one and
   place it like any object. It is saved and exported with the room.
 - **Wrecked cars**: your saved Car Creator cars, then the ready-made ones.
@@ -3593,7 +3691,11 @@ door, gets level ground in front of it, dug or built up. Streets and paths keep
 their own grade. Where the land bends faster than its 1 m squares (round
 a pad's edge, between two houses at very different heights) it is drawn
 in finer pieces, down to a quarter metre, and anything placed or walking
-on the land stands exactly on the land drawn, between the squares too. The land under a building is cut away, and each
+on the land stands exactly on the land drawn, between the squares too. In an area past 100 m a
+side the land is drawn in 2 m pieces instead of 1 m where that is within
+2.5 cm of its shape and at least 5 m from any road, paved path or lot; by
+roads, buildings, levels, water and the area's edge it keeps every metre.
+What is drawn is what is stood and driven on. The land under a building is cut away, and each
 building carries its own ground floor over exactly that cut, with a
 skirt down to the land beside it (between a terraced row's houses: the
 step), so if a game hides or swaps a building, the ground is still
@@ -5134,6 +5236,15 @@ EXPORTS.md, "Equip set".
 | Sound effects | `<group>/<name>_NN.wav` (one a take), `sfx.json` and `creator_sounds.json` |
 | Fonts | `<id>.ttf`, `<id>.png` + `<id>.fnt` + `<id>.bmfont.json`, and `fonts.json` |
 
+A room's or area's `.glb` also tells a game what is solid: every building
+and every object standing in it has a few simple blocks round it to bump
+into, bridges have their side walls as lines, and each lane says where a
+whole car can be put.
+
+In the Clean look its streets are saved light: about a third of the
+triangles, looking the same by day, at night and in the rain, so a big
+world runs faster.
+
 ### Using exports in Clip Studio
 
 Clip Studio (the clip and skit maker) uses these same files, so what it
@@ -5682,6 +5793,8 @@ A chooses, B closes):
   clothes, hair and the eyes and lips, in a colour that shows on that skin,
   and they stay put in every move. What is worn over the area is left off in
   this page's view only.
+- Every hairstyle, garment and its colourways by name:
+  `catalogue/characters_non_anime.md`.
 - **Clothes** works like the Character Creator's own clothes pages. It has a
   page each for **Outfit, Hair, Hats, Glasses, Top, Bottoms, Shoes, Socks, Neck,
   Ears, Wrist, Belt, Underwear** and **Bra**: LT and RT go from one to the next (or tap its name). ◀ ▶ step
@@ -5723,7 +5836,8 @@ A chooses, B closes):
   two thick chains, a choker with a drop, a long string of beads and fine
   chains in layers. They lie on whatever top is worn, over any chest, and come
   out from under a collar or a hood. **Ears** (2, or None): lightning bolts
-  and chunky hoops; long hair hides them as it would. **Wrist** (8, or None):
+  and chunky hoops; long hair hides them as it would. **Wrist** (9, or None):
+  leather gloves (on under any sleeve; one thing at the wrists at a time),
   a wristband, a watch with beads, two sweatbands, a stack of bangles, fine
   bracelets, a spiked leather cuff, checked arm warmers and a bandana tied on.
   They show on a bare wrist or over a close-fitting sleeve. A hoodie, a jacket
@@ -5743,7 +5857,9 @@ A chooses, B closes):
   a spin comes through the tied shirt). Leather, edges, buckles, chains, the
   ovals' middles, checks, the bag, its shine, strap and zips are colours of
   their own.
-  **Top** has 24 more beside the first ones: printed tees (star, sunset,
+  **Top** has 26 more beside the first ones: a boxy sports jersey (its panels,
+  number and stripes in colours of their own), a tie-dye tee (a spiral of four
+  dyes on a cloth, each a colour of its own), printed tees (star, sunset,
   comet, ball, zigzag), some with long sleeves or a white tee under them,
   polos, a mock-neck and a scoop-neck tee that tuck in, crops (boxy, shiny,
   net sleeves, frilled off the shoulder), striped and ribbed jumpers, a
@@ -5751,22 +5867,33 @@ A chooses, B closes):
   bib top. The print, stripes, collar and the shirt under it are colours of
   their own. A long one hangs over trousers and skirts, a cropped one shows
   the waist.
-  After them come 16 strappy and fitted ones: halters, camisoles, a bralet,
+  After them come 17 strappy and fitted ones: halters (one a round winking face on
+  a neck band), camisoles, a bralet,
   a ribbed tank, vests (one with long fringe), tied fronts, triangle tops on
   strings, a gym leotard (over leggings it goes on down between the legs;
   into trousers or a skirt it is tucked), a fringed bustier and two corsets.
   Their edges, laces, fringe and studs are colours of their own.
-  Last come 13 **jackets and open shirts**: a varsity jacket, a big diamond
+  Last come 15 **jackets and open shirts**: a short denim jacket (stitching,
+  buttons and the tee under it in colours of their own), a loose double-breasted suit
+  jacket (pinstripes, buttons, the silk square in its pocket and the tee
+  under it each a colour of its own), a varsity jacket, a big diamond
   cardigan, a long sleeveless one, flannels (open over a print tee, buttoned
   only at the top, long over a cami, tucked in), a short-sleeved check shirt,
   a plain open shirt, a marbled jacket, a leather one with lapels, a knit
   vest over a tee and a zipped colour-block track top. The top worn under one
   is part of it and has a colour of its own.
-  **Bottoms** has 43 more pairs beside the first ones: jeans
+  **Bottoms** has 46 more pairs beside the first ones: loose floral shorts,
+  tight high knit shorts with zigzags, jeans
   (balloon, panelled, deep-cuffed, fold-over, pinrolled, two-tone, star
   pocket, ripped, bleached, puddling, barrel, skinny, shredded, carpenter),
   flares, cargos, track trousers, capris, leggings and shorts, each with its
-  own colours, stitching, buttons or metal to change. The low ones show the
+  own colours, stitching, buttons or metal to change. **Denim dungarees** come
+  up as a bib on two straps over whatever top is worn, or bare skin: a loose
+  top is tucked into them, a cropped one shows the waist at the sides, a
+  hoodie, the layered striped tee or a jacket goes on over them (the bib
+  shows where a jacket is open). A painted cloth or a picture of your own
+  changes their legs and hips only; the bib keeps its own denim. The low
+  ones show the
   waist under a cropped top; the high ones come up over it. Every pair
   lies right on the body from the waist to the top of the legs, so it always has
   the hips your sliders give; slim pairs stay on the leg to the knee, wide ones
@@ -5797,6 +5924,10 @@ A chooses, B closes):
   sliders, that swings with the legs and flies out in a fast turn, and tucks in
   under them with its hem level when they sit or kneel, the bare
   legs and the underwear under it; a longer top hangs over its waist.
+  Beside them is a **long denim dress**, buttoned all down the front: its bodice
+  goes on over whatever top is worn (a tee under it, or bare skin), a jacket or
+  a hoodie goes on over it. Denim, stitching and buttons are colours of their
+  own; a picture of your own changes its skirt only.
   Your own picture goes on a skirt too, the same way: its template is one
   strip that goes all the way round, the front in the middle and the back at
   both ends. **Tops and jackets** take one as well, on the Tops page: every
@@ -5827,6 +5958,9 @@ A chooses, B closes):
   argyle, spotted, thigh-high, fishnet stockings and legwarmers. The page
   shows them under shorts. They go in the shoe and are seen in sandals and
   low-cut shoes; legwarmers go over the shoe and over tight trousers.
+  Socks you pick cover the ones some shorts come with; the Bottoms page then
+  says so, as those socks' own colours change nothing until you pick **As the
+  bottom wears them**.
   **Underwear**
   (21: trunks, boxer briefs, loose boxers, briefs, boyshorts, lace, prints)
   and **Bra** (13) are always on under the rest, on either body, each with
