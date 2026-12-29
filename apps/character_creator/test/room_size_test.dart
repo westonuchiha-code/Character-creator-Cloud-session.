@@ -261,6 +261,12 @@ void main() {
       ..done();
     await idle(tester);
     expect(c.design.width, 18);
+    // (The longest number there is, still on one line.)
+    c.set(c.design.copyWith(width: 2005));
+    await idle(tester);
+    expect(find.text('1002.5m'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await shot(tester, 'small_long');
     await tester.pumpWidget(const SizedBox());
   });
 }
