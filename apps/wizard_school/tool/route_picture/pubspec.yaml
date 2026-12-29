@@ -1,0 +1,19 @@
+name: route_picture
+publish_to: none
+environment:
+  sdk: ^3.14.0
+dependencies:
+  flutter: {sdk: flutter}
+  character_creator: {path: "../../../../apps/character_creator"}
+  character_kit: {path: "../../../../packages/character_kit"}
+  engine3d: {path: "../../../../packages/engine3d"}
+  room_kit: {path: "../../../../packages/room_kit"}
+  car_kit: {path: "../../../../packages/car_kit"}
+  monster_kit: {path: "../../../../packages/monster_kit"}
+  item_kit: {path: "../../../../packages/item_kit"}
+  font_kit: {path: "../../../../packages/font_kit"}
+  pixel_kit: {path: "../../../../packages/pixel_kit"}
+  lighting_kit: {path: "../../../../packages/lighting_kit"}
+  vector_math: any
+dev_dependencies:
+  flutter_test: {sdk: flutter}

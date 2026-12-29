@@ -1,0 +1,43 @@
+# Wizard school (working name): the first small piece
+
+**Status, 2026-12-29: waiting for the owner's yes. No game code before it.** Picture: `route.png`.
+A small PS1-style 3D platformer that tests the creators. Same kind of goals and pacing as the 2001 PS1 wizard-school game; our own names, places, people, spells, story and layouts.
+
+**Fable (owner, 2026-12-29 19:26 UTC, verbatim):** "you have permission to use fable for building this mostly just try to use it for art stuff or things Opus isn't really as good at or things that are complicated or if you just want to start things off with a really good foundation you can use Fable to do that try not to overuse it". By the owner's 12-hour rule it runs out 2026-12-30 07:26 UTC; ask again after.
+
+## The route (aim: about 12 minutes)
+| # | Place | What the player does | From our creators |
+|---|---|---|---|
+| 1 | **The bus** (1.5 min) | A tiny kei van stops; inside it is huge. Walk, jump, talk to a friend, pick up the first coins | Car Creator: Kei Van. Room Creator: one long room, sofas, lamps, shelves. Faces with lip-sync mouths |
+| 2 | **The hall** (2 min) | Cut scene with the head teacher; look round, open a chest, follow the friend | Room: stone walls, checker floor, dais, throne, banners. Item Creator: chest, coins |
+| 3 | **The obstacle course** (4 min) | Moving platforms, a block pushed onto a plate that opens the way, tiles that fall, a flame to time, ledges to climb. A fall puts you back at the last safe ledge | Room, Dungeon workings: platform, push block, plate, crumbling tile, flame jet. Moves: `jumpBig`, `fall`, `land`, `ledgeGrab`, `ledgeClimbUp`, `push` |
+| 4 | **The summoning class** (2 min) | The spell game, then the spider appears and is yours | Wand (Weapon Creator), `vapeSummonGround`, the `summon_fog` and `summon_rise` effects, warp plate as the circle. Monster Creator: spider |
+| 5 | **The first fight** (2.5 min) | Three slimes. You cast, dodge, and send the spider in; win and the gate opens | `vapeCast`, hit effects; slime and spider battle moves; portcullis |
+
+**The spell game:** a ring of buttons, a spark going round it; press each button as the spark passes. Three rounds, each faster and with more buttons. A miss restarts that round only. Works with a controller, keys or four big touch buttons.
+**Feel (my choices, to be tuned by play):** a jump button (the PS1 game jumped by itself, which reviewers disliked), kind ledges, a camera behind that turns by itself and by the right stick.
+**Collected:** coins everywhere; a few rare holographic milk-cap discs hidden, one set to complete.
+**Sound:** effects from sfx_kit, music from our synth (it has strings, brass and choir). Talk is text first; the owner's voice lines can go in later.
+**The girl:** a normal small-to-middle body. The Mini (child) frame is for background characters only, so classmates can use it but she can't. The people in the picture are stand-ins.
+
+## Missing or hard to use (for the creators, through Duke)
+1. **Drops and deep water indoors.** An indoor floor is flat, a ledge is at most 4 m and there are at most 4 in a room. The course needs pits, or many more ledges. (The blue water in the picture is painted in.)
+2. **More platforms.** There is one, 1 x 1 m. Wanted: 2 x 2 m, a long 1 x 3 m, a round one, a turning one, in the same finishes.
+3. **Classroom pieces.** No blackboard, teacher's lectern or old school desk; the picture uses office desks.
+4. **Bus inside pieces.** No driver's place with a wheel, bus seats, grab poles or folding door for a room.
+5. **A school seen from outside**, for the arrival. Try the Building kit first (walled compound, towers); nothing to make yet.
+Not needed for this piece: robes, capes and pointed hats (none exist). Everyday streetwear fits our look.
+
+## What is known about the PS1 game
+Read: the Wikipedia article on the PS1 version. From search summaries of players' guides, not the guides themselves, so less certain: the lines marked (s).
+- Order near the start (s): the head teacher's welcome, a friend's stolen owl rescued through a library with flying books and a hidden lever, a flying lesson through hoops, then the first charms class. The full level list was not found.
+- Spells are learned in class by a button-timing game; a miss restarts it. In one, a wand moves over buttons and you press as it passes (s). Out of class, a sparkle over a thing shows it can be cast on and picks the spell.
+- Collected: sweets (traded for passwords to rewards) and hidden cards. Tasks and lessons earn house points, often five (s).
+- No jump button: he leaps at edges by himself. Aiming is first person, or locks on and circles.
+- About seven hours in all, by one reviewer. Length of each part: not found.
+- Spyro (second reference): a glide that stretches a jump, a camera that follows by itself and can be turned by hand, open levels with gems leading the way, far views that show where to jump.
+
+Not reachable from here: GameFAQs, Neoseeker and five other guide sites, MobyGames, TCRF, IGN, GameSpot. No decompilation was found or looked at.
+
+## After a yes
+Movement, jump and camera in the obstacle course first (it decides whether the game is fun), then the class, the fight, the hall and the bus.
