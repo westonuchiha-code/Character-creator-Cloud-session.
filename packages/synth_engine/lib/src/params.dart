@@ -166,6 +166,46 @@ final patternRows = <String, Param Function(int step)>{
   ),
 };
 
+/// The most points a drawn curve has.
+const mostPoints = 16;
+const drawnLines = ['straight', 'smooth', 'steps'];
+const drawnPlays = ['once', 'hold', 'round', 'there_and_back'];
+
+/// The rows of a drawn curve: each a list in a sound file.
+final drawnRows = <String, Param Function(int curve, int point)>{
+  'point': (n, i) => Param(
+    'draw$n.point$i',
+    'Point $i',
+    -1,
+    1,
+    0,
+    'How high each point is. 0 leaves what is connected where its knob is.',
+  ),
+  'wide': (n, i) => Param(
+    'draw$n.wide$i',
+    'Way $i',
+    0.01,
+    1,
+    1,
+    'How long the way from each point to the next one is, beside the others.',
+  ),
+};
+
+/// The rows that are written as lists, by section.
+final listRows = <String, List<String>>{
+  'seq': [...patternRows.keys],
+  'draw1': [...drawnRows.keys],
+  'draw2': [...drawnRows.keys],
+};
+
+/// The row a control is one place of, if it is in one.
+String? rowOf(Param p) {
+  for (final row in listRows[p.section] ?? const <String>[]) {
+    if (RegExp('^$row\\d+\$').hasMatch(p.name)) return row;
+  }
+  return null;
+}
+
 Param _choice(String id, String label, List<String> c, int def, String about) =>
     Param(id, label, 0, c.length - 1.0, def.toDouble(), about, choices: c);
 
@@ -338,6 +378,62 @@ List<Param> _more(String id, String what) => [
     0,
     '$what: on: once it has fallen to the sustain level it rises again, as long as the key is down. Attack, hold and decay together are one round.',
   ),
+];
+
+List<Param> _draw(int n) => [
+  Param(
+    'draw$n.time',
+    'Length',
+    0.02,
+    60,
+    1,
+    'How long it takes from the first point to the last.',
+    unit: 's',
+    log: true,
+  ),
+  Param(
+    'draw$n.bars',
+    'In bars',
+    0,
+    16,
+    0,
+    'Or its length in bars at the sound\'s tempo; 0 goes by the seconds.',
+    whole: true,
+  ),
+  Param(
+    'draw$n.points',
+    'Points',
+    2,
+    16,
+    4,
+    'How many points it has.',
+    whole: true,
+  ),
+  _choice(
+    'draw$n.line',
+    'Line',
+    drawnLines,
+    0,
+    'How it goes from point to point.',
+  ),
+  _choice(
+    'draw$n.play',
+    'Goes',
+    drawnPlays,
+    0,
+    '`once` stays at the last point, `hold` waits at one point until the key is let go, the others go on for as long as the note is heard.',
+  ),
+  Param(
+    'draw$n.stay',
+    'Waits at',
+    1,
+    16,
+    2,
+    'With `hold`: the point it waits at.',
+    whole: true,
+  ),
+  for (final row in drawnRows.values)
+    for (var i = 1; i <= mostPoints; i++) row(n, i),
 ];
 
 List<Param> _lfo(int n) => [
@@ -1128,6 +1224,8 @@ final List<Param> params = [
   Param('menv.noise', 'To noise', 0, 1, 0, 'It adds noise.'),
   ..._lfo(1),
   ..._lfo(2),
+  ..._draw(1),
+  ..._draw(2),
   Param(
     'grain.level',
     'Grains',
@@ -1703,6 +1801,8 @@ final sections = <String, String>{
   'lfo1': 'Slow or fast wobble 1',
   'lfo2': 'Slow or fast wobble 2',
   'grain': 'The recording in grains: held still, smeared or scattered',
+  'draw1': 'A curve drawn by hand, for links from `draw1`',
+  'draw2': 'Another drawn curve, for links from `draw2`',
   'rec': 'A recording as a sound source',
   'dirt': 'Overdrive',
   'crush': 'Crush',

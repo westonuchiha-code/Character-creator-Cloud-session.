@@ -101,6 +101,7 @@ void main() {
       'motion',
       'steps',
       'scale',
+      'draw',
       'links',
       'blend',
       'layers',

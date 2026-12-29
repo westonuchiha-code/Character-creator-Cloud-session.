@@ -134,6 +134,22 @@ Turn a pattern on and hold keys: the instrument plays them for you, in time.
 - Echo, chop and both wobbles have **In time**: choose a note length and they
   follow the tempo.
 
+## Drawn curves
+
+On **Drawn curves** you draw how something moves while a note sounds, and there are
+two of them.
+
+- **Drag** a point to move it. **Tap** where there is none to add one (up to 16).
+  Underneath you can set the chosen point exactly or remove it.
+- The buttons under the picture are shapes to start from.
+- **Let it move the filter** connects it. On **Connections** you can
+  let it move anything else instead, or several things.
+- **Length** is how long it takes, in seconds, or **In bars** at the sound's
+  tempo.
+- **Goes**: once, on hold at one point (**Waits at**) until you let the key go,
+  round and round, or there and back.
+- **Line**: straight, smooth or in steps.
+
 ## Connections
 
 A connection lets one thing turn a knob for you while you play. How hard

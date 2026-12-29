@@ -63,6 +63,18 @@ const movers = [
     'The touch pad beside the keys, bottom to top (`pad.y`).',
     bothWays: true,
   ),
+  Mover(
+    'draw1',
+    'Drawn curve 1',
+    'Along the first curve you drew.',
+    bothWays: true,
+  ),
+  Mover(
+    'draw2',
+    'Drawn curve 2',
+    'Along the second curve you drew.',
+    bothWays: true,
+  ),
 ];
 
 /// [from] turns [to] by [by] of its whole travel (1: from one end of the
@@ -83,7 +95,7 @@ class Link {
   static bool canMove(Param p) =>
       p.choices == null &&
       p.section != 'zone' &&
-      p.section != 'seq' &&
+      !listRows.containsKey(p.section) &&
       p.section != 'pad' &&
       p.section != 'scale' &&
       p.section != 'chord' &&

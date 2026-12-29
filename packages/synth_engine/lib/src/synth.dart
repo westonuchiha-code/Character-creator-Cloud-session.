@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:fx_kit/fx_kit.dart';
 
 import 'effects.dart';
+import 'drawn.dart';
 import 'filter.dart';
 import 'grains.dart';
 import 'links.dart';
@@ -255,6 +256,15 @@ class Settings {
         'arp',
         'seq',
       }.contains(params[i].section);
+
+  /// Whether anything goes by drawn curve [n] (0 or 1).
+  bool draws(int n) {
+    final id = n == 0 ? 'draw1' : 'draw2';
+    for (final l in _links) {
+      if (l.link.from == id || l.link.through == id) return true;
+    }
+    return second?.draws(n) ?? false;
+  }
 
   bool get linked => _links.isNotEmpty || (second?.linked ?? false);
 
@@ -750,7 +760,7 @@ abstract final class Moves {
   static const amp = 0, filter = 1, third = 2, lfo1 = 3, lfo2 = 4;
   static const velocity = 5, keys = 6, wheel = 7, bend = 8, wander = 9;
   static const chance = 10, steps = 11, finger = 12;
-  static const padX = 13, padY = 14, count = 15;
+  static const padX = 13, padY = 14, draw1 = 15, draw2 = 16, count = 17;
 
   /// Writes what the links feel of [m] into [felt]: the same, except that
   /// what jumps eases away and in again, by way of [half], [k] a step, so
@@ -769,7 +779,7 @@ abstract final class Moves {
         lfo1 => jumps1,
         lfo2 => jumps2,
         velocity || wheel || bend || keys || chance || steps => true,
-        finger => true,
+        finger || draw1 || draw2 => true,
         _ => false,
       };
       half[i] = jumps ? half[i] + (x - half[i]) * k : x;
@@ -802,6 +812,7 @@ class Voice {
   late final List<Source> sources;
   late final List<Lfo> _lfo;
   late final Drift _wander;
+  final _drawn = [Drawn(1), Drawn(2)];
   final amp = Envelope(), _filterEnv = Envelope(), _third = Envelope();
   final _ladder = [Ladder(), Ladder()], _smooth = [Smooth(), Smooth()];
   final _ceil = [Ceiling(), Ceiling()];
@@ -917,6 +928,9 @@ class Voice {
       l.start(restart: _again[i]);
     }
     _wander.start();
+    for (final d in _drawn) {
+      d.start();
+    }
     if (s.linked || s.second != null) {
       // Everything that moves is where it starts, so that the note begins
       // as it means to go on.
@@ -930,6 +944,9 @@ class Voice {
       m[Moves.padY] = s.now[_pPadY];
       m[Moves.keys] = ((now[_pGlide] > 0 ? _slide : n) - 60) / 12;
       m[Moves.wander] = _wander.now;
+      for (final (i, d) in _drawn.indexed) {
+        m[Moves.draw1 + i] = d.value(now);
+      }
       for (var i = 0; i < 2; i++) {
         final p = _pLfo[i];
         m[Moves.lfo1 + i] = _lfo[i].value(now[p].round(), now[p + 2]);
@@ -974,6 +991,9 @@ class Voice {
     _lfo[0].take(v._lfo[0]);
     _lfo[1].take(v._lfo[1]);
     _wander.take(v._wander);
+    for (final (i, d) in _drawn.indexed) {
+      d.take(v._drawn[i]);
+    }
     _slide = v._slide;
     age = v.age;
     finger = v.finger;
@@ -993,6 +1013,9 @@ class Voice {
 
   void _letGo() {
     if (_twinOn) _twin!.stop();
+    for (final d in _drawn) {
+      d.letGo();
+    }
     amp.stop();
     _filterEnv.stop();
     _third.stop();
@@ -1094,6 +1117,9 @@ class Voice {
     m[Moves.finger] = finger;
     m[Moves.padX] = set.now[_pPadX];
     m[Moves.padY] = set.now[_pPadY];
+    for (var i = 0; i < 2; i++) {
+      if (set.draws(i)) m[Moves.draw1 + i] = _drawn[i].next(s, d, beat);
+    }
     var pitch = 0.0, filter = 0.0, level = 1.0, pan = 0.0;
     width = 0;
     for (var i = 0; i < 2; i++) {
@@ -1645,7 +1671,8 @@ class _Part {
       final x = last.moves;
       for (final i in const [
         Moves.amp, Moves.filter, Moves.third, Moves.velocity, //
-        Moves.keys, Moves.wander, Moves.chance, Moves.finger,
+        Moves.keys, Moves.wander, Moves.chance, Moves.finger, //
+        Moves.draw1, Moves.draw2,
       ]) {
         m[i] = x[i];
       }

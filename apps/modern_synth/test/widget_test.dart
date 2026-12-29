@@ -131,7 +131,8 @@ void main() {
       expect(worked, {
         for (final p in params)
           if (p.id != SynthController.place &&
-              !const {'zone', 'seq'}.contains(p.section))
+              p.section != 'zone' &&
+              rowOf(p) == null)
             p.id,
       });
       await b.close();
@@ -648,6 +649,85 @@ void main() {
       await tester.pump();
       expect(tester.takeException(), isNull);
     }
+    await b.close();
+  });
+
+  testWidgets('a curve is drawn: points dragged, added, set exactly and '
+      'removed, a shape chosen, connected', (tester) async {
+    final b = await openScreen(tester, retroid);
+    final c = b.c;
+    await _goTo(tester, 'draw');
+    Future<void> show(String key) async {
+      await tester.ensureVisible(_key(key));
+      await tester.pumpAndSettle();
+    }
+
+    await show('curve:draw1');
+    // Where a point is on the screen, as the picture draws it.
+    Offset at(double x, double y) {
+      final r = tester.getRect(_key('curve:draw1'));
+      return Offset(
+        r.left + 14 + x * (r.width - 28),
+        r.center.dy - y * (r.height / 2 - 14),
+      );
+    }
+
+    Future<void> drag(Offset from, Offset to) async {
+      final g = await tester.startGesture(from);
+      for (var i = 1; i <= 10; i++) {
+        await g.moveTo(Offset.lerp(from, to, i / 10)!);
+      }
+      await g.up();
+      await tester.pump();
+    }
+
+    await drag(at(1 / 3, 0), at(.2, .8));
+    expect(c['draw1.points'], 4);
+    expect(c['draw1.point2'], closeTo(.8, .03));
+    expect(
+      c['draw1.wide1'] / (c['draw1.wide1'] + c['draw1.wide2']),
+      closeTo(.3, .03),
+    );
+    // One drag, one undo.
+    c.undo();
+    expect(c['draw1.point2'], 0);
+    await tester.pump();
+    await drag(at(1 / 3, 0), at(.2, .8));
+    // The ends only go up and down.
+    await drag(at(0, 0), at(.4, -.5));
+    expect(c['draw1.point1'], closeTo(-.5, .03));
+    expect(
+      tester.widget<Text>(_key('says:draw1')).data,
+      'Point 1: at 0.00 s, \u221250%',
+    );
+    // Never past the next one.
+    await drag(at(.2, .8), at(.95, .8));
+    expect(c['draw1.wide2'], lessThan(.05));
+
+    c.turn('draw1.stay', 4);
+    await tester.tapAt(at(.85, .7));
+    await tester.pump();
+    expect(c['draw1.points'], 5);
+    expect(c['draw1.stay'], 5);
+    expect(c['draw1.point4'], closeTo(.7, .03));
+    await show('higher:draw1');
+    await tester.tap(_key('higher:draw1'));
+    await tester.pump();
+    expect(c['draw1.point4'], closeTo(.75, .03));
+    await tester.tap(_key('remove:draw1'));
+    await tester.pump();
+    expect(c['draw1.points'], 4);
+    expect(c['draw1.stay'], 4);
+
+    await show('shape:draw1:0');
+    await tester.tap(_key('shape:draw1:0'));
+    await tester.pump();
+    expect((c.patch.toJson()['draw1']! as Map)['point'], [-1, 1]);
+    await show('connect:draw1');
+    await tester.tap(_key('connect:draw1'));
+    await tester.pump();
+    expect(c.links.single, const Link('draw1', 'filter.cutoff', .35));
+    expect(_key('connect:draw1'), findsNothing);
     await b.close();
   });
 

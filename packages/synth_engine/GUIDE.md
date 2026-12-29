@@ -231,9 +231,11 @@ control add up; a sound can have 24.
 | `finger` | -1 to 1 | Slid up or down the key after pressing it; each note has its own. |
 | `padx` | -1 to 1 | The touch pad beside the keys, left to right (`pad.x`). |
 | `pady` | -1 to 1 | The touch pad beside the keys, bottom to top (`pad.y`). |
+| `draw1` | -1 to 1 | Along the first curve you drew. |
+| `draw2` | -1 to 1 | Along the second curve you drew. |
 
 Any control in the list below can be `to`, except switches and choices,
-`zone.low`, `zone.high`, `zone.soft`, `zone.hard`, `voice.notes`, `voice.unison`, `scale.a4`, `scale.own1`, `scale.own2`, `scale.own3`, `scale.own4`, `scale.own5`, `scale.own6`, `scale.own7`, `scale.own8`, `scale.own9`, `scale.own10`, `scale.own11`, `scale.own12`, `chord.turn`, `chord.strum`, `chord.own1`, `chord.own2`, `chord.own3`, `chord.own4`, `rec.root`, `rec.start`, `rec.end`, `rec.stretch`, `rec.loopStart`, `rec.loopEnd`, `rec.loopFade`, `rec.copies`, `arp.octaves`, `arp.steps`, `pad.x`, `pad.y`, the rows of `seq`. The effects and the volume belong to all notes together, so they
+`zone.low`, `zone.high`, `zone.soft`, `zone.hard`, `voice.notes`, `voice.unison`, `scale.a4`, `scale.own1`, `scale.own2`, `scale.own3`, `scale.own4`, `scale.own5`, `scale.own6`, `scale.own7`, `scale.own8`, `scale.own9`, `scale.own10`, `scale.own11`, `scale.own12`, `chord.turn`, `chord.strum`, `chord.own1`, `chord.own2`, `chord.own3`, `chord.own4`, `draw1.time`, `draw1.bars`, `draw1.points`, `draw1.stay`, `draw2.time`, `draw2.bars`, `draw2.points`, `draw2.stay`, `rec.root`, `rec.start`, `rec.end`, `rec.stretch`, `rec.loopStart`, `rec.loopEnd`, `rec.loopFade`, `rec.copies`, `arp.octaves`, `arp.steps`, `pad.x`, `pad.y`, the rows of `seq`, `draw1` and `draw2`. The effects and the volume belong to all notes together, so they
 follow the last note played. Links can move envelope times and the
 wobbles' own controls too. To use the wheel for something else than
 vibrato, set `voice.wheel` to 0; to bend the whole sound use
@@ -362,6 +364,10 @@ it is heard.
 - **Something that answers**: a layer with `voice.delay` is heard whole that much
   later, however short the key press: a thunder after the flash, a second clang.
   `{"from": "chance", "to": "voice.delay", "by": 0.01}` puts each note a little off.
+- **A curve of your own**: `"draw1": {"time": 2, "points": 4, "point": [-1, 1, 0.2, 0],
+  "wide": [0.2, 1, 1]}` with a link from `draw1`. `point` is how high each point is,
+  `wide` how long the way from each to the next is beside the others. With `play`
+  `hold` it waits at point `stay` until the key is let go.
 - **One key, one chord**: `"chord": {"kind": "in_key", "strum": 0.03}` with
   `"scale": {"keep": "minor", "root": "A"}`: each key plays the chord that belongs
   there. It needs `voice.notes` 12 or more when chords overlap, and `voice.volume` a few
@@ -770,6 +776,32 @@ Leave out what you don't need: a control that isn't in the file has its default.
 | `wide` | 0 to 1 | 0.4 | How far to the sides each may be. |
 | `semis` | -48 to 48 semitones | 0 | Played higher or lower, in semitones, without changing how fast it travels. |
 | `keys` | 0 to 1 | 1 | 1: every key plays its own note. 0: every key plays it the same. |
+
+### `draw1`: A curve drawn by hand, for links from `draw1`
+
+| control | range | default | what it does |
+|---|---|---|---|
+| `time` | 0.02 to 60 seconds | 1 | How long it takes from the first point to the last. |
+| `bars` | 0 to 16, whole | 0 | Or its length in bars at the sound's tempo; 0 goes by the seconds. |
+| `points` | 2 to 16, whole | 4 | How many points it has. |
+| `line` | `"straight"` `"smooth"` `"steps"` | `"straight"` | How it goes from point to point. |
+| `play` | `"once"` `"hold"` `"round"` `"there_and_back"` | `"once"` | `once` stays at the last point, `hold` waits at one point until the key is let go, the others go on for as long as the note is heard. |
+| `stay` | 1 to 16, whole | 2 | With `hold`: the point it waits at. |
+| `point` | -1 to 1 | 0 | How high each point is. 0 leaves what is connected where its knob is. |
+| `wide` | 0.01 to 1 | 1 | How long the way from each point to the next one is, beside the others. |
+
+### `draw2`: Another drawn curve, for links from `draw2`
+
+| control | range | default | what it does |
+|---|---|---|---|
+| `time` | 0.02 to 60 seconds | 1 | How long it takes from the first point to the last. |
+| `bars` | 0 to 16, whole | 0 | Or its length in bars at the sound's tempo; 0 goes by the seconds. |
+| `points` | 2 to 16, whole | 4 | How many points it has. |
+| `line` | `"straight"` `"smooth"` `"steps"` | `"straight"` | How it goes from point to point. |
+| `play` | `"once"` `"hold"` `"round"` `"there_and_back"` | `"once"` | `once` stays at the last point, `hold` waits at one point until the key is let go, the others go on for as long as the note is heard. |
+| `stay` | 1 to 16, whole | 2 | With `hold`: the point it waits at. |
+| `point` | -1 to 1 | 0 | How high each point is. 0 leaves what is connected where its knob is. |
+| `wide` | 0.01 to 1 | 1 | How long the way from each point to the next one is, beside the others. |
 
 ### `rec`: A recording as a sound source
 
