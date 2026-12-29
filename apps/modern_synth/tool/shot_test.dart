@@ -145,6 +145,8 @@ void main() {
           'rec.loop': 1,
           'rec.loopStart': 0.45,
           'rec.loopEnd': 0.85,
+          'grain.level': 0.6,
+          'grain.spray': 0.08,
         });
         for (var i = 0; i < 100 && b.c.preparing; i++) {
           await Future<void>.delayed(const Duration(milliseconds: 50));

@@ -121,6 +121,64 @@ void main() {
     again.dispose();
   });
 
+  test('records itself, and another sound, without a file', () async {
+    await c.init();
+    c.turnMany('x', {'osc1.level': 0.6, 'filter.cutoff': 700});
+    final before = c.patch;
+    await c.recordItself();
+    await ready();
+    expect(out.made.last, isNotNull);
+    expect(c.recording!.played, isTrue);
+    expect(c.patch.made!['filter.cutoff'], 700);
+    expect((c['osc1.level'], c['rec.level']), (0, 0.8));
+    // Its text is the whole of it: here, after a restart and in the Locker.
+    await c.keepNow();
+    final again = SynthController(output: Heard(), storage: c.storage);
+    await again.init();
+    expect(again.recording!.audio.length, c.recording!.audio.length);
+    again.dispose();
+    final locker = AssetLocker.atDirectory(
+      'modern_synth',
+      Directory('${dir.path}/locker'),
+    );
+    final info = await c.saveSound(locker, c.patch);
+    expect(await locker.list(type: AssetType.recording), isEmpty);
+    final p = Patch.fromText(utf8.decode((await locker.read(info))!));
+    expect(p.made!['filter.cutoff'], 700);
+    final (wav, _) = await c.toWav(const [PlayedNote(60, 0, 1)]);
+    expect(
+      readWav(wav).channels[0].length,
+      render(p, notes: const [PlayedNote(60, 0, 1)]).length,
+    );
+
+    // A second time round it has a recording itself, so a WAV is kept.
+    await c.recordItself();
+    expect(c.patch.recording, isNotNull);
+    expect(c.recording!.bytes, isNotEmpty);
+    c.undo();
+    expect(c.patch.made, isNotNull);
+    expect(c.recording!.played, isTrue);
+    c.undo();
+    expect(c.patch, same(before));
+    expect(c.recording, isNull);
+
+    // Another sound leaves the rest alone.
+    await c.use(
+      Patch(name: 'Low', play: const [PlayedNote(36, 0, 1)]),
+      Use.recording,
+    );
+    expect(c['osc1.level'], 0.6);
+    expect((c['rec.root'], c['rec.level']), (36, 0.8));
+    expect(c.recording!.name, 'Low');
+    // As a layer and a second sound it brings its recording along.
+    final made = c.patch;
+    await c.addLayer(made);
+    expect(c.recording!.played, isTrue);
+    await c.setSecond(made);
+    c.setSide(1);
+    expect(c.recording!.played, isTrue);
+  });
+
   test('saved to the Locker, a sound opens the same and its files are '
       'readable without the app', () async {
     await c.init();
