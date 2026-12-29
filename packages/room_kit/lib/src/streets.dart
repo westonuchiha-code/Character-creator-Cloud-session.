@@ -31,6 +31,7 @@ import 'dart:math' as math;
 
 import 'design.dart';
 import 'read.dart';
+import 'road_bank.dart';
 
 /// A street's look: the town's own (asphalt with a blue-black cast, warm
 /// paving slabs, a yellow centre line) or a plain one (grey asphalt,
@@ -107,6 +108,8 @@ class RoadPiece {
     this.median,
     this.rise = 0,
     this.bridge = false,
+    this.bank = 0,
+    this.bankEase = 15,
   });
 
   final RoadPieceKind kind;
@@ -132,6 +135,15 @@ class RoadPiece {
   /// road, a dip), the land left as it is; elsewhere the land is built up
   /// (or cut) under the road.
   final bool bridge;
+
+  /// A curve's bank (degrees; 0: level): how far it leans into its turn,
+  /// its outside the higher, eased in and out over [bankEase] metres at
+  /// each end (road_bank.dart).
+  final double bank, bankEase;
+  static const maxBank = 12.0, minBankEase = 5.0, maxBankEase = 40.0;
+
+  /// Its bank with its way: more than 0, its right side is the lower.
+  double get lean => bank * turn;
 
   static const minLength = 2.0, maxLength = 100.0;
 
@@ -170,6 +182,8 @@ class RoadPiece {
     double? Function()? median,
     double? rise,
     bool? bridge,
+    double? bank,
+    double? bankEase,
   }) => RoadPiece(
     kind: kind ?? this.kind,
     length: length ?? this.length,
@@ -180,6 +194,8 @@ class RoadPiece {
     median: median == null ? this.median : median(),
     rise: rise ?? this.rise,
     bridge: bridge ?? this.bridge,
+    bank: bank ?? this.bank,
+    bankEase: bankEase ?? this.bankEase,
   );
 
   /// Its sizes kept within their limits.
@@ -196,6 +212,8 @@ class RoadPiece {
       radius: r,
       angle: a,
       rise: rise.clamp(-most, most),
+      bank: kind == RoadPieceKind.curve ? bank.clamp(0.0, maxBank) : 0,
+      bankEase: bankEase.clamp(minBankEase, maxBankEase),
       forward: () => forward?.clamp(0, RoomStreet.maxLanes),
       backward: () => backward?.clamp(0, RoomStreet.maxLanes),
       median: () => median?.clamp(0.0, RoomStreet.maxMedian),
@@ -211,6 +229,7 @@ class RoadPiece {
     'median': ?median,
     if (rise != 0) 'rise': rise,
     if (bridge) 'bridge': true,
+    if (bank != 0) ...{'bank': bank, 'bankEase': bankEase},
   };
 
   static RoadPiece? fromJson(Object? j) {
@@ -230,6 +249,8 @@ class RoadPiece {
       median: numOf(j['median'])?.toDouble(),
       rise: n('rise', 0),
       bridge: j['bridge'] == true,
+      bank: n('bank', 0),
+      bankEase: n('bankEase', 15),
     ).fitted;
   }
 
@@ -238,6 +259,8 @@ class RoadPiece {
       other is RoadPiece &&
       other.rise == rise &&
       other.bridge == bridge &&
+      other.bank == bank &&
+      other.bankEase == bankEase &&
       other.kind == kind &&
       other.length == length &&
       other.radius == radius &&
@@ -257,6 +280,8 @@ class RoadPiece {
     median,
     rise,
     bridge,
+    bank,
+    bankEase,
   );
 }
 
@@ -957,6 +982,7 @@ class StreetNet {
     net._base.addAll(List.filled(n, 0));
     net._slipOf.addAll(List.filled(n, -1));
     net._loop.addAll(List.filled(n, false));
+    net._banks.addAll(List.filled(n, RoadBanks.none));
     net._slipSide.addAll(List.filled(n, 1));
     for (final b in d.buildings) {
       if (b.paving <= 0) continue;
@@ -1182,6 +1208,36 @@ class StreetNet {
           (z1 - z0).abs() < 0.05 &&
           (turned.abs() - 360).abs() < 0.5;
     }
+    _banks[i] = RoadBanks.of(st, span, loop: _loop[i]);
+  }
+
+  /// Each street's banked curves.
+  final _banks = <RoadBanks>[];
+
+  /// Whether street [i] is banked anywhere.
+  bool banked(int i) => !_banks[i].isEmpty;
+
+  /// Street [i]'s bank [s] metres along it (degrees): more than 0, its
+  /// right side is the lower (a right turn).
+  double bankAt(int i, double s) => _banks[i].at(s);
+
+  /// How much higher than its middle line street [i] is [o] metres to its
+  /// right [s] metres along it (its bank; 0 on a level one).
+  double tilt(int i, double s, double o) {
+    if (_banks[i].isEmpty) return 0;
+    return -o * math.tan(_banks[i].at(s) * math.pi / 180);
+  }
+
+  /// [tilt] at ([x], [z]), as far out as its pavements' edges and level
+  /// past them ([past]: leaning on as far past them); [from]: as [from]
+  /// metres along it is.
+  double tiltAt(int i, double x, double z, {double? from, double past = 0}) {
+    if (_banks[i].isEmpty) return 0;
+    final sp = spot(i, x, z);
+    final s = from ?? sp.s;
+    final sc = sectionAt(i, s);
+    final w = streets[i].walk + past;
+    return tilt(i, s, sp.o.clamp(-sc.left - w, sc.right + w));
   }
 
   /// Street [i]'s height over its land [s] metres along it (its pieces'

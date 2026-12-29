@@ -41,7 +41,15 @@ List<RoomPart> _closureParts(RoomDesign d) {
       );
       final part = _object(t, o)
         ..position.setValues(p.x, p.y, p.z)
-        ..rotation.setFrom(Quaternion.axisAngle(up, p.turn));
+        ..rotation.setFrom(
+          p.lean == 0
+              ? Quaternion.axisAngle(up, p.turn)
+              : Quaternion.axisAngle(up, p.turn) *
+                    Quaternion.axisAngle(
+                      Vector3(0, 0, 1),
+                      p.lean * math.pi / 180,
+                    ),
+        );
       part.extras['closure'] = c.closure.id;
       out.add(part);
       for (final b in t.tags.breaks?.pieces ?? const <BreakPiece>[]) {

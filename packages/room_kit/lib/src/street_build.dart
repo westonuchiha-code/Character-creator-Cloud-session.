@@ -240,6 +240,7 @@ class _StreetMesh {
     double Function(double x, double z) y,
     double m, {
     (double, double) Function(double x, double z)? uv,
+    Vector3 Function(double x, double z)? normal,
     bool down = false,
   }) {
     final up = Vector3(0, down ? -1 : 1, 0);
@@ -247,7 +248,7 @@ class _StreetMesh {
       for (final (x, z) in poly)
         () {
           final (u, v) = uv?.call(x, z) ?? (x / m, z / m);
-          return _vert(x, y(x, z), z, up, u, v);
+          return _vert(x, y(x, z), z, normal?.call(x, z) ?? up, u, v);
         }(),
     ];
     for (var k = 1; k + 1 < ix.length; k++) {
@@ -329,6 +330,17 @@ class _StreetMesh {
   }
 }
 
+/// Which way the road of street [k] faces where it is banked (null: it is
+/// level across all along).
+Vector3 Function(double x, double z)? _bankNormal(StreetNet net, int k) {
+  if (!net.banked(k)) return null;
+  return (x, z) {
+    final sp = net.spot(k, x, z);
+    final t = math.tan(net.bankAt(k, sp.s) * math.pi / 180);
+    return Vector3(-sp.uz * t, 1, sp.ux * t)..normalize();
+  };
+}
+
 double _dist(_Pt a, _Pt b) =>
     math.sqrt((b.$1 - a.$1) * (b.$1 - a.$1) + (b.$2 - a.$2) * (b.$2 - a.$2));
 
@@ -371,9 +383,15 @@ void _streetParts(
   const c = RoomDesign.cell;
   final hw = d.widthM / 2, hd = d.depthM / 2;
   double land(double x, double z) => landAtGrid(d, (x + hw) / c, (z + hd) / c);
-  double roadY(double x, double z) => land(x, z) + streetLift;
+  // (By a banked road: its facets, bank_build.dart.)
+  final facets = _Facets((x, z) => grades.nearest(x, z, past: 1).$2, -hw, -hd);
+  final anyBank = [for (var i = 0; i < net.streets.length; i++) net.banked(i)]
+      .contains(true);
+  var faceted = false;
+  double ground(double x, double z) => faceted ? facets.at(x, z) : land(x, z);
+  double roadY(double x, double z) => ground(x, z) + streetLift;
   double walkY(double x, double z) =>
-      land(x, z) + math.max(streetLift, net.kerbAt(x, z));
+      ground(x, z) + math.max(streetLift, net.kerbAt(x, z));
   double road(double x, double z) => net.road(x, z);
   double outer(double x, double z) => net.paved(x, z);
 
@@ -451,6 +469,7 @@ void _streetParts(
       ];
       final k = net.nearest(cx, cz);
       final st = net.streets[k];
+      faceted = anyBank && grades.byBank(cx, cz, c);
       // (Cut along the creases where the graded pieces meet, so each
       // piece of road or pavement lies in one plane.)
       final creases = grades.creasesNear(cx, cz, c);
@@ -461,6 +480,12 @@ void _streetParts(
         double m, {
         (double, double) Function(double x, double z)? uv,
       }) {
+        if (faceted) {
+          for (final q in facets.cut(poly)) {
+            mesh.flat(q, y, m, uv: uv, normal: _bankNormal(net, k));
+          }
+          return;
+        }
         var pieces = [poly];
         for (final f in creases) {
           pieces = [
@@ -474,6 +499,9 @@ void _streetParts(
           mesh.flat(q, y, m, uv: uv);
         }
       }
+
+      Iterable<(_Pt, _Pt)> along(List<(_Pt, _Pt)> lines) =>
+          faceted ? lines.expand((l) => facets.cutLine(l.$1, l.$2)) : lines;
 
       final (_, _, kerbId, centreColour, lineColour) = streetFinishes(st.style);
       // [poly] in each style's part: this square's street's, and where
@@ -565,7 +593,7 @@ void _streetParts(
       }
       // The kerb's face: from the road up to the pavement, facing the
       // road (where there is a pavement and a kerb).
-      for (final (a, b) in edge) {
+      for (final (a, b) in along(edge)) {
         final mx = (a.$1 + b.$1) / 2, mz = (a.$2 + b.$2) / 2;
         // (No pavement there: the roadside, edge_build.dart.)
         if (outer(mx, mz) >= -0.05) roadsides?.add((a, b, k));
@@ -582,7 +610,7 @@ void _streetParts(
         );
       }
       // The pavement's outer edge: down from it to the land, facing out.
-      for (final (a, b) in rim) {
+      for (final (a, b) in along(rim)) {
         final mx = (a.$1 + b.$1) / 2, mz = (a.$2 + b.$2) / 2;
         if (net.kerbAt(mx, mz) <= 0) continue;
         final n = -_down(outer, mx, mz);
@@ -945,7 +973,27 @@ void _bridgeParts(
       (double, double) uvTop(Vector3 q) => (q.x / 1.5, q.z / 1.5);
       (double, double) uvSide(Vector3 q) => ((q.x + q.z) / 1.5, -q.y / 1.5);
       double top(double s) => streetSurfaceAt(d, net, k, s);
-      double topAt(double x, double z) => top(net.spot(k, x, z).s);
+      double level(double x, double z) {
+        final sp = net.spot(k, x, z);
+        return top(sp.s) + net.tilt(k, sp.s, sp.o);
+      }
+
+      final facing = _bankNormal(net, k);
+      final facets = facing == null
+          ? null
+          : _Facets(level, -d.widthM / 2, -d.depthM / 2);
+      final topAt = facets?.at ?? level;
+      void lay(
+        _StreetMesh mesh,
+        List<_Pt> poly,
+        double Function(double, double) y,
+        double m,
+      ) {
+        for (final q in facets?.cut(poly) ?? [poly]) {
+          mesh.flat(q, y, m, normal: facing);
+        }
+      }
+
       _Pt at(double s, double o) {
         final (x, z, fx, fz) = net.frameAt(k, s);
         return (x - fz * o, z + fx * o);
@@ -997,10 +1045,10 @@ void _bridgeParts(
             cz,
             centreColour,
             lineColour,
-            (poly) => meshFor(roadM).flat(poly, topAt, repeat[roadM]!),
+            (poly) => lay(meshFor(roadM), poly, topAt, repeat[roadM]!),
             (poly, colour) {
               final m = streetPaintMaterial(colour);
-              meshFor(m, streetPaint(colour)).flat(poly, topAt, 2);
+              lay(meshFor(m, streetPaint(colour)), poly, topAt, 2);
             },
             alone: true,
           );
@@ -1010,23 +1058,34 @@ void _bridgeParts(
         double raised(double x, double z) => topAt(x, z) + kerb;
         for (final (lo, hi, face) in const [(1, 2, 2), (3, 4, -1), (5, 6, 5)]) {
           if (!wide(lo, hi)) continue;
-          meshFor(lo == 3 ? kerbM : walkM)
-              .flat(quad(lo, hi), raised, repeat[lo == 3 ? kerbM : walkM]!);
+          lay(
+            meshFor(lo == 3 ? kerbM : walkM),
+            quad(lo, hi),
+            raised,
+            repeat[lo == 3 ? kerbM : walkM]!,
+          );
           for (final e in face < 0 ? [3, 4] : [face]) {
             if (kerb <= 0) continue;
             final p0 = at(s0, c0[e]), p1 = at(s1, c1[e]);
+            final y0 = top(s0) + net.tilt(k, s0, c0[e]);
+            final y1 = top(s1) + net.tilt(k, s1, c1[e]);
             final (_, _, fx, fz) = net.frameAt(k, (s0 + s1) / 2);
             // (Facing the road: right at the left walkway's edge and the
             // median's right edge, left at the others.)
             final side = (e == 2 || e == 4) ? 1.0 : -1.0;
-            meshFor(kerbM).wall(
-              p0,
-              p1,
-              (top(s0), top(s1)),
-              (top(s0) + kerb, top(s1) + kerb),
-              Vector3(-fz * side, 0, fx * side),
-              repeat[kerbM]!,
-            );
+            for (final (q0, q1) in facets?.cutLine(p0, p1) ?? [(p0, p1)]) {
+              final (h0, h1) = facets == null
+                  ? (y0, y1)
+                  : (topAt(q0.$1, q0.$2), topAt(q1.$1, q1.$2));
+              meshFor(kerbM).wall(
+                q0,
+                q1,
+                (h0, h1),
+                (h0 + kerb, h1 + kerb),
+                Vector3(-fz * side, 0, fx * side),
+                repeat[kerbM]!,
+              );
+            }
           }
         }
         // The parapets: tops, inner faces; the deck's outer faces from
@@ -1034,8 +1093,9 @@ void _bridgeParts(
         // the top, the deck's edge beam darker below); the underside.
         final (_, _, fx, fz) = net.frameAt(k, (s0 + s1) / 2);
         Vector3 p(double s, int cut, double h) {
-          final (x, z) = at(s, (s == s0 ? c0 : c1)[cut]);
-          return Vector3(x, top(s) + h, z);
+          final o = (s == s0 ? c0 : c1)[cut];
+          final (x, z) = at(s, o);
+          return Vector3(x, top(s) + net.tilt(k, s, o) + h, z);
         }
 
         for (final (lo, hi, side) in const [(0, 1, -1.0), (6, 7, 1.0)]) {
@@ -1093,11 +1153,12 @@ void _bridgeParts(
         final (_, _, fx, fz) = net.frameAt(k, s);
         final (lx, lz) = at(s, -l);
         final (rx, rz) = at(s, r);
+        final yl = top(s) + net.tilt(k, s, -l), yr = top(s) + net.tilt(k, s, r);
         concrete.quad(
-          Vector3(lx, top(s) - bridgeDeck, lz),
-          Vector3(rx, top(s) - bridgeDeck, rz),
-          Vector3(rx, top(s) - 0.05, rz),
-          Vector3(lx, top(s) - 0.05, lz),
+          Vector3(lx, yl - bridgeDeck, lz),
+          Vector3(rx, yr - bridgeDeck, rz),
+          Vector3(rx, yr - 0.05, rz),
+          Vector3(lx, yl - 0.05, lz),
           _bcBeam,
           facing: Vector3(fx * way, 0, fz * way),
           uvOf: uvSide,
@@ -1108,19 +1169,26 @@ void _bridgeParts(
       for (final (px, pz, foot, cap, fx, fz) in bridgePiers(d, net, k, a, b)) {
         final along = Vector3(fx, 0, fz), across = Vector3(-fz, 0, fx);
         const h = bridgePier / 2;
+        // (Under a banked deck its cap leans with it.)
+        final lean = net.banked(k)
+            ? -net.bankAt(k, net.spot(k, px, pz).s) * math.pi / 180
+            : 0.0;
+        final capAcross = across * math.cos(lean) + up * math.sin(lean);
+        final capUp = up * math.cos(lean) - across * math.sin(lean);
+        final neck = lean == 0 ? 0.35 : 0.2;
         concrete.box(
-          Vector3(px, (foot + cap - 0.35) / 2, pz),
+          Vector3(px, (foot + cap - neck) / 2, pz),
           across,
           up,
           along,
-          Vector3(h, (cap - 0.35 - foot) / 2, h),
+          Vector3(h, (cap - neck - foot) / 2, h),
           _bcPier,
           metres: 1.5,
         );
         concrete.box(
-          Vector3(px, cap - 0.175, pz),
-          across,
-          up,
+          Vector3(px, cap, pz) - capUp * 0.175,
+          capAcross,
+          capUp,
           along,
           Vector3(h + 0.25, 0.175, h + 0.12),
           _bcFace,

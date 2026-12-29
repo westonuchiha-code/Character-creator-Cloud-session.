@@ -2001,6 +2001,7 @@ List<PageRow> _roadPieceRows(
         '${curve ? ' ${p.angle > 0 ? 'right' : 'left'} ${deg(p.angle.abs())}' : ''}'
         ' · ${_metres(p.lengthM)}${p.changes ? ' · lanes change' : ''}'
         '${p.rise != 0 ? ' · ${p.rise > 0 ? 'climbs' : 'falls'} ${_metres(p.rise.abs())}' : ''}'
+        '${p.bank > 0 ? ' · banked ${deg(p.bank)}' : ''}'
         '${p.bridge ? ' · bridge' : ''}',
       ),
       ChoiceRow('Kind', [
@@ -2032,6 +2033,27 @@ List<PageRow> _roadPieceRows(
           format: _metres,
           onChanged: (v) => setPiece(k, p.copyWith(radius: v)),
         ),
+        NumberRow(
+          'Bank (leans into its turn)',
+          id: 'roadBank:${s.id}:$k',
+          value: p.bank,
+          min: 0,
+          max: RoadPiece.maxBank,
+          steps: 24,
+          format: (v) => v < 0.25 ? 'level' : '${v.toStringAsFixed(1)}°',
+          onChanged: (v) => setPiece(k, p.copyWith(bank: v < 0.25 ? 0 : v)),
+        ),
+        if (p.bank > 0)
+          NumberRow(
+            'Bank eases in and out over',
+            id: 'roadBankEase:${s.id}:$k',
+            value: p.bankEase,
+            min: RoadPiece.minBankEase,
+            max: RoadPiece.maxBankEase,
+            steps: 35,
+            format: _metres,
+            onChanged: (v) => setPiece(k, p.copyWith(bankEase: v)),
+          ),
       ] else
         NumberRow(
           'Length',

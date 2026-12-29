@@ -25,6 +25,10 @@
 //     night (road_times.png), each read back from its own file (the
 //     dusk export and the three beside it): the sky and its glow from the
 //     file's design, the light and the lamps' pools baked in.
+//   MODE=banked: banked curves (road_banked.png): a four-lane road banked
+//     12 degrees and climbing, on the land and on a bridge, from the
+//     driver's seat and from beside it, all nine cars on its lanes
+//     leaning as its exported `bank` says.
 //   MODE=all: every sheet.
 //
 //   flutter test --enable-impeller --enable-flutter-gpu \
@@ -241,6 +245,65 @@ RoomStreet _road(
   drive: drive,
   pieces: pieces,
 ).withLanes(forward: forward, backward: backward, lane: lane, median: median);
+
+Map _laneOf(List<Map> roads, String id) => roads
+    .expand((r) => (r['lanes'] as List).cast<Map>())
+    .firstWhere((l) => l['id'] == id);
+
+/// Where a car is [f] of the way along lane [lane] of the export: the
+/// point, the way it drives (level or climbing) and its road's bank as it
+/// drives it (degrees; its right the lower over 0), all as a game reads
+/// them.
+(Vector3, Vector3, double) _place(List<Map> roads, Map lane, double f) {
+  final pts = (lane['points'] as List).cast<List>();
+  final k = ((pts.length - 2) * f).round();
+  final a = _v(pts[k]), b = _v(pts[k + 1]);
+  final road = roads.firstWhere((r) => r['id'] == lane['street']);
+  var bank = 0.0;
+  if (road['bank'] case final Map m) {
+    final at = ((lane['s'] as List)[k] as num).toDouble();
+    final ss = (m['s'] as List).cast<num>();
+    final i = ss.indexWhere((v) => v >= at - 1e-6);
+    bank = ((m['degrees'] as List)[i < 0 ? ss.length - 1 : i] as num)
+        .toDouble();
+    if (lane['direction'] == 'backward') bank = -bank;
+  }
+  return (a, (b - a)..normalize(), bank);
+}
+
+/// The car's own up there: square to its way, leaning with the road.
+Vector3 _upAt(Vector3 way, double bank) {
+  final right = way.cross(Vector3(0, 1, 0))..normalize();
+  final up = right.cross(way)..normalize();
+  final t = bank * math.pi / 180;
+  return (up * math.cos(t) + right * math.sin(t))..normalize();
+}
+
+/// Car [body] on lane [lane], leaning and climbing with its road.
+Future<Node> _leaning(
+  List<Map> roads,
+  Map lane,
+  double f,
+  String body,
+  int paint,
+) async {
+  final (at, way, bank) = _place(roads, lane, f);
+  final n = await _car(body, [at.x, at.y, at.z], 0, paint: paint);
+  final yaw = math.atan2(way.x, way.z);
+  final pitch = -math.asin(way.y.clamp(-1.0, 1.0));
+  n.rotation =
+      Quaternion.axisAngle(Vector3(0, 1, 0), yaw) *
+      Quaternion.axisAngle(Vector3(1, 0, 0), pitch) *
+      Quaternion.axisAngle(Vector3(0, 0, 1), bank * math.pi / 180);
+  return n;
+}
+
+/// The view from the driver's seat of a car there (its eyes 1.15 m up).
+Camera _seat(List<Map> roads, Map lane, double f, {double fov = 62}) {
+  final (at, way, bank) = _place(roads, lane, f);
+  final eye = at + _upAt(way, bank) * 1.15;
+  return _look(eye, eye + way * 10 - Vector3(0, 0.35, 0), fov);
+}
 
 /// Over a picture from [cam], from the export: each lane's middle line
 /// (forward lanes cyan, backward lanes orange) with an arrow the way it
@@ -730,6 +793,81 @@ void main() {
       _text(c, label, x + 6, y + 2, width: cw - 12);
     }
     await _save(rec, w, h, 'road_bridges.png');
+  });
+
+  test('banked sheet', skip: !on('banked'), () async {
+    const w = 1400.0, vh = 620.0;
+    final d = _with([
+      _road(
+        const [
+          RoadPiece(length: 14),
+          RoadPiece(
+            kind: RoadPieceKind.curve,
+            radius: 36,
+            angle: 80,
+            bank: 12,
+            rise: 3,
+          ),
+          RoadPiece(length: 8),
+          RoadPiece(
+            kind: RoadPieceKind.curve,
+            radius: 30,
+            angle: -75,
+            bank: 10,
+            bridge: true,
+          ),
+          RoadPiece(length: 10),
+        ],
+        forward: 2,
+        backward: 2,
+        lane: 3.5,
+        walk: 0,
+        style: StreetStyle.plain,
+        centre: StreetLine.double,
+        edges: true,
+        start: (176, 6),
+      ).copyWith(rails: StreetRails.both),
+    ]);
+    final (node, roads) = await _area(d, 'banked');
+    final s = _scene(d)..root.add(node);
+    var k = 0;
+    for (final (id, f) in const [
+      ('r_f0', 0.3),
+      ('r_f1', 0.42),
+      ('r_f0', 0.62),
+      ('r_f1', 0.8),
+      ('r_b0', 0.12),
+      ('r_b1', 0.3),
+      ('r_b0', 0.52),
+      ('r_b1', 0.66),
+      ('r_b0', 0.85),
+    ]) {
+      final lane = _laneOf(roads, id);
+      s.root.add(await _leaning(roads, lane, f, carBodies[k].id, k));
+      k++;
+    }
+    final views = [
+      (
+        'Coming into the bank, from the driver\'s seat',
+        _seat(roads, _laneOf(roads, 'r_f0'), 0.16),
+      ),
+      (
+        'On the banked bridge, from the driver\'s seat',
+        _seat(roads, _laneOf(roads, 'r_f1'), 0.62),
+      ),
+      (
+        'From beside it: the land, the bridge and the rails lean with it',
+        _look(Vector3(44, 13, 22), Vector3(8, 1, 6), 60),
+      ),
+    ];
+    final rec = ui.PictureRecorder();
+    final c = _start(rec, w, (vh + 34) * views.length);
+    for (final (i, (label, cam)) in views.indexed) {
+      final y = i * (vh + 34);
+      _text(c, label, 10, y + 8, size: 17);
+      c.drawImage(await _shot(s, cam, w, vh), ui.Offset(0, y + 34), ui.Paint());
+    }
+    await _save(rec, w, (vh + 34) * views.length, 'road_banked.png');
   });
 
   test('interchange sheet', skip: !on('interchange'), () async {

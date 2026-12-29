@@ -39,11 +39,18 @@ class GradeLine {
     this.stops,
     this.raise,
     this.bridges = const [],
+    this.tilt,
   ]) : along = _lengths(pts);
 
   /// A road's own height over its grade [s] metres along it (its pieces'
   /// rises: an embankment or a cutting; null: none).
   final double Function(double s)? raise;
+
+  /// How much higher than its middle line a banked road is at (x, z)
+  /// (level past its pavements' edges; [from]: as it is that far along
+  /// it; [past]: leaning on that far past them). Null: level across, all
+  /// along it.
+  final double Function(double x, double z, {double? from, double past})? tilt;
 
   /// A road's bridges (from, to along it): the land under them is left
   /// as it is (their ends' embankments easing down under them).
@@ -64,6 +71,9 @@ class GradeLine {
 
   /// What it was made from: its street or its path.
   final Object source;
+
+  /// The banked roads it runs onto.
+  final ontoBank = <GradeLine>{};
 
   /// Its middle line's points (room space, metres).
   final List<(double, double)> pts;
@@ -211,6 +221,10 @@ class GradeNet {
           s.byPieces ? net.stops(i) : null,
           net.raised(i) ? (v) => net.elevAt(i, v) : null,
           net.bridges(i),
+          net.banked(i)
+              ? (x, z, {from, past = 0}) =>
+                    net.tiltAt(i, x, z, from: from, past: past)
+              : null,
         ),
       );
     }
@@ -246,6 +260,7 @@ class GradeNet {
     for (var i = 0; i < lines.length; i++) {
       final l = lines[i];
       final found = <(double, double, double, int)>[];
+      final offBank = <(double, double)>[];
       // Its own points: a landing round each turn.
       for (var k = 0; k < l.pts.length; k++) {
         if (l.stops != null && !l.stops!.contains(k)) continue;
@@ -274,6 +289,21 @@ class GradeNet {
           final (px, pz, _, _) = l.at(s);
           // (One passing over the other on a bridge: they don't meet.)
           if (l._bridged(s, 1) || o._bridged(o.spot(px, pz).$2, 1)) continue;
+          if (o.tilt != null) {
+            // (A banked road: it is not level across, so this one comes
+            // to the height of its edge on each side.)
+            l.ontoBank.add(o);
+            final at = j < i
+                ? o.profile(o.spot(px, pz).$2)
+                : _heightFor(d, i, px, pz);
+            for (final e in _offBank(l, o, s)) {
+              final (ex, ez, _, _) = l.at(e);
+              final h = at + o.tilt!(ex, ez);
+              found.add((e, h, 1.5, 2));
+              offBank.add((e, h));
+            }
+            continue;
+          }
           found.add((
             s,
             j < i ? o.profile(o.spot(px, pz).$2) : _heightFor(d, i, px, pz),
@@ -329,6 +359,12 @@ class GradeNet {
           if (l._bridged(t)) continue;
           final (x, z, _, _) = l.at(t);
           final h = _heightFor(d, i, x, z);
+          // (Off a banked road's edge: no steeper than it may run.)
+          if (offBank.any(
+            (e) => (t - e.$1).abs() * bankRunOff < (h - e.$2).abs(),
+          )) {
+            continue;
+          }
           final dev = (h - (h0 + (h1 - h0) * (t - s0) / (s1 - s0))).abs();
           if (dev > worst) {
             worst = dev;
@@ -359,6 +395,21 @@ class GradeNet {
     }
   }
 
+  /// Where [l], meeting the banked road [o] [s] metres along itself,
+  /// is past its edges: each way it goes on.
+  static List<double> _offBank(GradeLine l, GradeLine o, double s) {
+    final out = <double>[];
+    for (final way in const [-1.0, 1.0]) {
+      for (var e = s; e >= 0 && e <= l.length; e += 0.25 * way) {
+        final (x, z, _, _) = l.at(e);
+        if (o.spot(x, z).$1 < o.outer) continue;
+        out.add(e);
+        break;
+      }
+    }
+    return out;
+  }
+
   /// A station's height for line [i] at ([x], [z]): an earlier line's
   /// surface if it lies on one, else the land's.
   double _heightFor(RoomDesign d, int i, double x, double z) {
@@ -367,7 +418,9 @@ class GradeNet {
       final (dist, s) = lines[j].spot(x, z);
       // (Not where one passes over the other on a bridge.)
       if (lines[i]._bridged(own, 1) || lines[j]._bridged(s, 1)) continue;
-      if (dist < lines[j].half + 1e-6) return lines[j].profile(s);
+      if (dist < lines[j].half + 1e-6) {
+        return lines[j].profile(s) + (lines[j].tilt?.call(x, z) ?? 0);
+      }
     }
     return _land(d, x, z);
   }
@@ -427,7 +480,8 @@ class GradeNet {
 
   /// The line whose footprint ([x], [z]) is nearest (how far outside it,
   /// below 0 inside), and its height there.
-  (double, double, GradeLine) nearest(double x, double z) {
+  /// ([past]: a banked road leaning on that far past its edges).
+  (double, double, GradeLine) nearest(double x, double z, {double past = 0}) {
     var best = double.infinity, h = 0.0;
     GradeLine? which;
     for (final l in lines) {
@@ -444,11 +498,37 @@ class GradeNet {
       }
       if (o < best) {
         best = o;
-        h = l.surface(at);
+        // (Its lean where it is truly nearest: round a curve [s] steps
+        // with the straight bits its line is measured in.)
+        h =
+            l.surface(at) +
+            (l.tilt?.call(x, z, from: at == s ? null : at, past: past) ?? 0);
         which = l;
       }
     }
-    return (best, h, which!);
+    if (which!.ontoBank.isNotEmpty) h = _besideBank(which, x, z, h);
+    return (best, h, which);
+  }
+
+  /// Whether a banked road (or a street running onto one) lies within
+  /// [reach] metres of ([x], [z]).
+  bool byBank(double x, double z, double reach) => lines.any(
+    (l) => l.tilt != null && l.spot(x, z).$1 - l.outer < bankJoin + 1 + reach,
+  );
+
+  /// The height [h] of [l] at ([x], [z]) where it runs onto a banked road:
+  /// that road's own all over its footprint, and easing from its edge's to
+  /// [l]'s over [bankJoin] metres beside it.
+  double _besideBank(GradeLine l, double x, double z, double h) {
+    for (final b in l.ontoBank) {
+      final (dist, s) = b.spot(x, z);
+      final o = dist - b.outer;
+      if (o >= bankJoin || b._bridged(s)) continue;
+      final edge = b.surface(s) + b.tilt!(x, z);
+      final t = (o / bankJoin).clamp(0.0, 1.0);
+      h = edge + (h - edge) * t * t * (3 - 2 * t);
+    }
+    return h;
   }
 
   /// How far ([x], [z]) is outside every line's footprint (below 0:
@@ -469,9 +549,23 @@ class GradeNet {
 /// and how far the land may leave its grade before it is (metres).
 const gradeMinPiece = 3.0, gradeTolerance = 0.35;
 
+/// Over how far a road that runs onto a banked one eases from that one's
+/// lean to its own height (metres).
+const bankJoin = 4.0;
+
 /// How far past a graded line's edge the land stays at its height
 /// before the bank (metres).
 const gradeShoulder = 0.15;
+
+/// The same beside a banked road (metres): its edge is a fold between
+/// the road's lean and the land's bank, so the level strip is wider, for
+/// the land's finest triangles to lie flat along it.
+const bankShoulder = 0.5;
+
+/// How steeply a street that runs onto a banked road's raised or sunk
+/// edge leaves it for the land's height (a tenth: metres down a metre
+/// along).
+const bankRunOff = 0.1;
 
 final _grades = Expando<GradeNet>();
 
@@ -490,9 +584,10 @@ double streetSoilAtGrid(RoomDesign d, double gx, double gz) {
   if (g.isEmpty) return soil;
   final x = gx * RoomDesign.cell - d.widthM / 2;
   final z = gz * RoomDesign.cell - d.depthM / 2;
-  final (_, h, _) = g.nearest(x, z);
+  final (_, h, line) = g.nearest(x, z);
   // (Level a hand's width past its edge, so its edge sits on it.)
-  final o = g.outside(x, z) - gradeShoulder;
+  final o =
+      g.outside(x, z) - (line.tilt == null ? gradeShoulder : bankShoulder);
   if (o <= 0) return h;
   final bank = ((h - soil).abs() * 1.6 + 0.6).clamp(1.0, 10.0);
   if (o >= bank) return soil;
@@ -936,14 +1031,25 @@ class FineLand {
   static const n = 4;
 
   /// How far (metres) the land drawn may miss the land graded on a
-  /// building's pad and just past it, where its doors meet the ground.
+  /// building's pad and just past it, where its doors meet the ground,
+  /// and along a banked road's edge.
   /// (Its banks and the land's own shape keep the 1 m squares: walked
   /// as drawn, a piece of bank only a little flatter or fuller.)
   static const tolerance = 0.05;
 
-  /// Whether ([x], [z]) is on a building's pad or within a quarter metre
-  /// past it.
-  bool _onPad(double x, double z) {
+  late final _banked = [
+    if (design.streets.isNotEmpty)
+      for (final l in gradeNetOf(design).lines)
+        if (l.tilt != null) l,
+  ];
+
+  /// Whether ([x], [z]) is by a building's door (on its pad or within a
+  /// quarter metre past it) or along a banked road's edge.
+  bool _close(double x, double z) {
+    for (final l in _banked) {
+      final o = l.spot(x, z).$1 - l.outer;
+      if (o > -0.5 && o < bankShoulder + 0.25) return true;
+    }
     for (final p in buildingPadsOf(design)) {
       if (x < p.x0 || x > p.x1 || z < p.z0 || z > p.z1) continue;
       if (p.outside(design, x, z) < buildingApron + 0.25) return true;
@@ -1022,7 +1128,7 @@ class FineLand {
         final x = (i + x0 / n + tx * m) * sx - hw;
         final z = (j + z0 / n + tz * m) * sz - hd;
         final miss = (surface(x, z) - flat).abs();
-        if (miss > tolerance && _onPad(x, z)) return false;
+        if (miss > tolerance && _close(x, z)) return false;
       }
     }
     return true;

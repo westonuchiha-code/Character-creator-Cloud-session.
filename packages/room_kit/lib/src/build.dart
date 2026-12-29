@@ -56,6 +56,7 @@ import 'snow_ground.dart'
 import 'vault.dart';
 
 part 'area_backdrop_build.dart';
+part 'bank_build.dart';
 part 'battle_build.dart';
 part 'building_breaks.dart';
 part 'building_build.dart';

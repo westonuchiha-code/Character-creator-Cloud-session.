@@ -122,9 +122,14 @@ class ClosurePiece {
     this.length = 0,
     this.left = true,
     this.right = true,
+    this.lean = 0,
   });
   final String id, object;
   final double x, y, z, turn, length;
+
+  /// How far it leans with a banked road (degrees; more than 0: the
+  /// road's right side is the lower).
+  final double lean;
   final bool left, right;
 }
 
@@ -168,7 +173,7 @@ List<ClosureLayout> closureLayout(RoomDesign d) {
     // (A little past each edge of its road: no gap at the kerb.)
     final l = sc.left + 0.3, r = sc.right + 0.3;
     double y(double px, double pz) => net.onBridge(i, s)
-        ? streetSurfaceAt(d, net, i, s)
+        ? streetSurfaceAt(d, net, i, s, net.spot(i, px, pz).o)
         : landAtGrid(
                 d,
                 (px + hw) / RoomDesign.cell,
@@ -202,6 +207,7 @@ List<ClosureLayout> closureLayout(RoomDesign d) {
           length: len,
           left: left,
           right: right,
+          lean: net.bankAt(i, s),
         ),
       );
     }

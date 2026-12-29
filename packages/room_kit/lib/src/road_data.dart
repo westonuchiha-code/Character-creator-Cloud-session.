@@ -11,6 +11,7 @@ library;
 import 'dart:math' as math;
 
 import 'design.dart';
+import 'road_bank.dart';
 
 List<double> _p3(double x, double y, double z) => [
   round4(x),
@@ -54,7 +55,7 @@ List<Map<String, Object?>> streetGameData(RoomDesign d) {
       final px = x - fz * o, pz = z + fx * o;
       return _p3(
         px,
-        net.onBridge(i, s) ? streetSurfaceAt(d, net, i, s) : y(px, pz),
+        net.onBridge(i, s) ? streetSurfaceAt(d, net, i, s, o) : y(px, pz),
         pz,
       );
     }
@@ -294,12 +295,25 @@ List<Map<String, Object?>> streetGameData(RoomDesign d) {
               'lanesStart': _lanes(pl[k]),
               'lanesEnd': _lanes(pl[k + 1]),
               if (p.kind == RoadPieceKind.curve)
-                'curveKmh': math.min(speed.kmh, curveKmh(p.radius)),
+                'curveKmh': math.min(
+                  speed.kmh,
+                  p.bank > 0
+                      ? bankedCurveKmh(p.radius, p.bank)
+                      : curveKmh(p.radius),
+                ),
             },
         ],
       if (net.slipOf(i) >= 0)
         'slip': {...st.slip!.toJson(), 'street': net.streets[net.slipOf(i)].id},
       if (net.loop(i)) 'loop': true,
+      if (net.banked(i))
+        'bank': {
+          'most': round4(
+            ss.fold(0.0, (a, s) => math.max(a, net.bankAt(i, s).abs())),
+          ),
+          's': [for (final s in ss) round4(s)],
+          'degrees': [for (final s in ss) round4(net.bankAt(i, s))],
+        },
       'lanes': lanes,
       'ends': ends,
       'bridges': bridges,
@@ -433,7 +447,11 @@ List<Map<String, Object?>> _bridgeData(RoomDesign d, StreetNet net, int i) {
           if (j == i || net.roadOf(j, px, pz) > 0) continue;
           final sj = net.spot(j, px, pz).s;
           final c =
-              top - streetLift - bridgeDeck - streetSurfaceAt(d, net, j, sj);
+              top +
+              net.tilt(i, s, o) -
+              streetLift -
+              bridgeDeck -
+              streetSurfaceAt(d, net, j, sj, net.spot(j, px, pz).o);
           final id = net.streets[j].id;
           if (c < (under[id]?.clearance ?? double.infinity)) {
             under[id] = (s: sj, clearance: c);
@@ -565,10 +583,19 @@ const bridgeMaxSpan = 30.0;
 const bridgeClearance = 4.0;
 
 /// The height of street [i]'s road surface [s] metres along it (its
-/// grade, its rise, the road's lift over it).
-double streetSurfaceAt(RoomDesign d, StreetNet net, int i, double s) {
+/// grade, its rise, the road's lift over it), [o] metres to the right of
+/// its middle line (where it is banked it is not level across).
+double streetSurfaceAt(
+  RoomDesign d,
+  StreetNet net,
+  int i,
+  double s, [
+  double o = 0,
+]) {
   final l = gradeNetOf(d).lineOf(net.streets[i]);
-  return (l?.surface(s) ?? net.elevAt(i, s)) + streetLift;
+  return (l?.surface(s) ?? net.elevAt(i, s)) +
+      streetLift +
+      (o == 0 ? 0 : net.tilt(i, s, o));
 }
 
 /// How far street [i]'s deck reaches either side of its middle line
@@ -631,7 +658,7 @@ streetRails(RoomDesign d, StreetNet net, int i) {
         continue;
       }
       final foot =
-          streetSurfaceAt(d, net, i, s) -
+          streetSurfaceAt(d, net, i, s, o) -
           streetLift +
           (st.walk > 0 ? math.max(0.0, st.kerb) : 0.0);
       final ground = net.onBridge(i, s)
@@ -676,8 +703,8 @@ List<(double, double, double, double, double, double)> bridgePiers(
     final w = l + r;
     final mid = (r - l) / 2;
     final os = w < 10 ? [mid] : [mid - w * 0.3, mid + w * 0.3];
-    final top = streetSurfaceAt(d, net, i, s) - streetLift - bridgeDeck;
     for (final o in os) {
+      final top = streetSurfaceAt(d, net, i, s, o) - streetLift - bridgeDeck;
       final px = x - fz * o, pz = z + fx * o;
       if (px.abs() > hw - 0.5 || pz.abs() > hd - 0.5) continue;
       // (Clear of every road and pavement round its foot.)

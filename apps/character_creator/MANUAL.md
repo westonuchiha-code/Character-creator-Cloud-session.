@@ -2426,6 +2426,14 @@ Categories: **Room, Terrain, Openings, Objects, Buildings, Surroundings, Place, 
     into a cutting so the climb can be shorter. A bridge too low over a
     road (under 4 m clear) or over 30 m without a pier is marked in the
     export.
+  - **Banked curves** (pieces): a curve has a **Bank** (0 to 12 degrees:
+    it leans into its turn, the outside higher) and, once banked, **Bank
+    eases in and out over** (5 to 40 m, 15 to start with). The land,
+    pavements, guardrails and a bridge under it lean with it, uphill or
+    down. Two curves the same way stay banked between them; a right then a
+    left goes level in between. About 4 degrees suits a fast road, 8 to 12
+    a race track. On short curves the lean takes up to half the curve to
+    come in: make the curve longer or the ease shorter for the full bank.
   - **Starts** (pieces): **From its own start**, or **Off-ramp of** /
     **On-ramp to** another street: a slip road. It starts beside that
     road's outermost lane (**Side**: right or left of the way that road

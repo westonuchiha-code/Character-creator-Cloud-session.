@@ -107,6 +107,8 @@ List<StreetPuddle> _place(RoomDesign d) {
     // pavement or a lot, off every road.)
     (double, double, double)? at(double s, double o, double r, bool road) {
       if (s < 0 || s > len || net.onBridge(i, s)) return null;
+      // (Off a banked curve the water runs away.)
+      if (net.bankAt(i, s).abs() > 2) return null;
       final (x, z, fx, fz) = net.frameAt(i, s);
       final px = x - fz * o, pz = z + fx * o;
       for (var j = 0; j < net.streets.length; j++) {

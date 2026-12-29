@@ -7,6 +7,7 @@
 // Step 3: a roundabout, guardrails, lining a street with lamps, a
 // building's paved lot. Step 10j4: wet after rain (the streets' wet
 // look and the puddles).
+import 'package:car_kit/car_kit.dart' show carBodies;
 import 'package:character_creator/src/rooms/room_controller.dart';
 import 'package:character_creator/src/rooms/room_tabs.dart';
 import 'package:character_creator/src/rows.dart';
@@ -85,6 +86,85 @@ void main() {
     s = street(c);
     expect(s.byPieces, isFalse);
     expect(s.points, hasLength(2));
+  });
+
+  test('a curve banked, and how it eases; in the .glb', () {
+    final c = RoomController(
+      _area.copyWith(
+        streets: const [
+          RoomStreet(
+            id: 'r',
+            points: [(150, 10)],
+            pieces: [
+              RoadPiece(length: 10),
+              RoadPiece(kind: RoadPieceKind.curve, radius: 40, angle: 90),
+            ],
+          ),
+        ],
+      ),
+    );
+    // (Only a curve banks; its ease only once it does.)
+    bool has(String id) => rows(c).any((r) => r.id == id);
+    expect(has('roadBank:r:0'), isFalse);
+    expect(has('roadBankEase:r:1'), isFalse);
+    row<NumberRow>(c, 'roadBank:r:1').onChanged(9);
+    row<NumberRow>(c, 'roadBankEase:r:1').onChanged(20);
+    expect(street(c).pieces[1].bank, 9);
+    expect(street(c).pieces[1].bankEase, 20);
+    final r =
+        ((glbJson(exportRoomGlb(c.design))['extras']! as Map)['roads'] as List)
+                .single
+            as Map;
+    expect((r['bank'] as Map)['most'], closeTo(9, 0.05));
+    expect(((r['pieces'] as List)[1] as Map)['bankEase'], 20);
+    row<NumberRow>(c, 'roadBank:r:1').onChanged(0);
+    expect(street(c).pieces[1].toJson().containsKey('bank'), isFalse);
+  });
+
+  test('all nine cars on the steepest bank: four wheels down, clear '
+      'underneath', () {
+    final d = _area.copyWith(
+      streets: [
+        const RoomStreet(
+          id: 'r',
+          points: [(150, 10)],
+          walk: 0,
+          pieces: [
+            RoadPiece(length: 15),
+            RoadPiece(
+              kind: RoadPieceKind.curve,
+              radius: 40,
+              angle: 90,
+              bank: 12,
+            ),
+            RoadPiece(length: 15),
+          ],
+        ).withLanes(forward: 1, backward: 1, lane: 3.5),
+      ],
+    );
+    final net = streetNetOf(d);
+    expect(carBodies, hasLength(9));
+    for (final b in carBodies) {
+      for (final o in const [-1.75, 1.75]) {
+        for (var s = 3.0; s < net.length(0) - 3; s += 0.5) {
+          double y(double ds, double dO) =>
+              streetSurfaceAt(d, net, 0, s + ds, o + dO);
+          final w = b.wheelbase / 2, f = b.trackF / 2, r = b.trackR / 2;
+          // (How far one wheel hangs with the other three down: under
+          // what any of their springs give.)
+          final front = (y(w, f) - y(w, -f)) / b.trackF;
+          final back = (y(-w, r) - y(-w, -r)) / b.trackR;
+          expect(
+            ((front - back) * b.trackF).abs(),
+            lessThan(0.09),
+            reason: '${b.id} at $s',
+          );
+          // (The road never rises to its belly between the wheels.)
+          final belly = (y(w, 0) + y(-w, 0)) / 2 + b.clearance;
+          expect(belly - y(0, 0), greaterThan(0.08), reason: '${b.id} at $s');
+        }
+      }
+    }
   });
 
   test('climbs, bridges and slip roads; in the .glb', () {
