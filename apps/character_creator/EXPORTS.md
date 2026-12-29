@@ -7105,18 +7105,18 @@ Track kit): race tracks laid as pieces end to end from a start line. Each:
 | `closed` | `true`: a loop raced in laps; `false`: a stage from a start to a finish |
 | `laps` | laps of a loop (1-99) |
 | `grid` | start grid slots (0-16) |
-| `pieces` | up to 48, each below |
+| `pieces` | up to 48 (more in an area past 100 m a side: 48 for every 100 m of its longer side), each below |
 
 A piece:
 
 | Key | Value |
 |-----|-------|
 | `kind` | `straight`, `curve` or `jump` |
-| `length` | metres along it (a straight 4-60; a jump 12-30) |
-| `radius`, `angle` | a curve's radius (6-60 m) and turn (degrees, + right, − left, up to 180) |
+| `length` | metres along it (a straight 4-200; a jump 12-60) |
+| `radius`, `angle` | a curve's radius (6-300 m) and turn (degrees, + right, − left, up to 180) |
 | `bank` | a curve's banking (0-30°, its outside up); eased in and out over its ends (level where it meets a straight or a jump; half way where it meets another curve), and eased down where the curve is too short for that much at its width (the Creator says so; the .glb has `bankLaid`) |
 | `rise` | metres it climbs (− down) over its length, steepest at its middle (at most 12°) |
-| `height` | a jump's kicker height (0.4-2 m; a short jump's is lower: its kicker never bends up more sharply than a car clears). A jump is a kicker (the first 35 %), a gap (to 60 %) and a landing |
+| `height` | a jump's kicker height (0.4-4.2 m; up to 2 m on a jump of up to 28 m, then higher the longer it is; a short jump's is lower: its kicker never bends up more sharply than a car clears). A jump is a kicker (the first 35 %), a gap (to 60 %) and a landing |
 | `width` | its width at its end (tapering along it; absent: as before) |
 | `boost` | a boost pad at its middle (left out where it would lie on the start grid) |
 | `left`, `right` | a barrier of its own on that side (absent: the track's) |

@@ -2547,12 +2547,13 @@ Categories: **Room, Terrain, Openings, Objects, Buildings, Surroundings, Place, 
     **Start grid** (none to 16 cars, two abreast); **Start across**,
     **Start back to front** and **Start heading** move and turn it.
   - Each piece: **Kind** (straight, curve or jump), a curve's **Turn**
-    (left − or right +, up to 180°), **Radius** (6-60 m) and **Banking**
+    (left − or right +, up to 180°), **Radius** (6-300 m) and **Banking**
     (up to 30°, its outside up; a curve too short for that much at its
-    width banks less, and a note says so), a straight's **Length**, a
+    width banks less, and a note says so), a straight's **Length** (up to 200 m;
+    a jump's up to 60 m), a
     **Rise** (up or down, at most 12° at its steepest), a jump's **Kicker
-    height** (a short jump's kicker is lower, so no car scrapes its
-    nose), **Width at its end** (it tapers along the piece), **Boost
+    height** (up to 4.2 m on the longest; a short jump's kicker is
+    lower, so no car scrapes its nose), **Width at its end** (it tapers along the piece), **Boost
     pad** (never on the start grid: a pad there is left out and a note
     says so), and its own barrier on either side. **Add a straight / curve
     right / curve left / jump** puts a piece on the end; **Remove this

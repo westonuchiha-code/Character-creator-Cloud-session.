@@ -1072,11 +1072,15 @@ What exists: ride heights in the Car Creator, Slammed -45 mm, Lowered -20, Stock
    breakable guard rails (Doug, after the push). Doug's roads: about a third of the triangles, push 19:45-19:55 UTC.
    Rex `known-faults` 20:05-20:15, then tries big worlds like a stranger.
 
+   FOURTH MAP, the owner's answer in Dale's chat (19:07 UTC, verbatim): "I think that this is good enough it's going to be
+   hard to tell until I can start seeing real tracks like the overall map seems like it could work out but it just really
+   depends on the implementation". So: the map (2.21 x 2.02 km, 37.4 km of road) is the plan for now; Dale builds two real
+   tracks first (Switchback; the mountain part of the Ridge run), then the owner drives them. Roads are RoomStreets made of
+   RoadPieces; Marco's order on `race-roads`: mountain road, hairpins to 15 m, crests and a jump, forks, one worked example.
+   Main 9a59d2ad (19:05 UTC): 2 km worlds, region build, tiled exporter, Marco's six enemies. Track kit pieces made bigger
+   (straights 200 m, curves 300 m radius, jumps 60 m long and 4.2 m high; every car clears them): branch track-sizes.
    **WAITING ON THE OWNER (newest last; take a line out when it is answered):**
    - Sonny's 62 chord and curve sounds, and the 62 grain sounds before them: do both sets sound good? (Both reels and the question are in Sonny's chat.)
-   - Dale's FOURTH map (question in Dale's chat, 19:03 UTC): 2.21 x 2.02 km, 37.4 km of road, 15 races and a derby bowl,
-     sky track, dirt rally, three mountain runs, 31 shortcuts. Is this the one, starting with the first part (city centre
-     with garage, 4 races, 8 day-job stops, and the 3 km Ridge run)?
    - Chloe's upload of the new realistic clothes (`nonanime-clothes`, tip 05e93b26, tested): the app's safety check in
      Chloe's session blocked the push at 18:51 UTC and wants the owner's own OK there. Nothing pushed; nobody retries it
      or goes round it. Not urgent: the clothes are saved in that session.
