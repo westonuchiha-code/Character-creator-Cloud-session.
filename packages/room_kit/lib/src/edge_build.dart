@@ -184,8 +184,9 @@ void _edgeParts(
   RoomDesign d,
   Map<String, RoomFinish> finishes,
   List<RoomPart> parts,
-  List<_Roadside> roadsides,
-) {
+  List<_Roadside> roadsides, [
+  RoomRegion? only,
+]) {
   if (!_edged(d)) return;
   const c = RoomDesign.cell;
   final hw = d.widthM / 2, hd = d.depthM / 2;
@@ -377,6 +378,7 @@ void _edgeParts(
   // ------------------------------------------------------- paths
   for (final p in d.paths) {
     if (p.points.length < 2 || !looseGround(p.ground)) continue;
+    if (!_pathNear(d, p, only)) continue;
     final half = p.width * c / 2;
     final mat = groundMaterial(d, p.ground);
     final f = finishes[mat] ??= _groundOr(d, p.ground);

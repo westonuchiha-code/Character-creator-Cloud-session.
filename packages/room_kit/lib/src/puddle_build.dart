@@ -132,9 +132,15 @@ int _scaled(int c, double k) {
 List<RoomPart> _puddleParts(
   RoomDesign d,
   RoomPart root,
-  List<RoomLight> lights,
-) {
-  final puddles = streetPuddles(d);
+  List<RoomLight> lights, [
+  RoomRegion? only,
+]) {
+  final puddles = [
+    for (final p in streetPuddles(d))
+      if (only == null ||
+          only.holds(p.x, p.z, math.max(p.along, p.across) + 0.1))
+        p,
+  ];
   if (puddles.isEmpty) return const [];
   final all = _puddleTints(d, root, lights);
   const c = RoomDesign.cell;
