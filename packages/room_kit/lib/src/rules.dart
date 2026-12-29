@@ -16,6 +16,7 @@ import 'catalogue.dart';
 import 'design.dart';
 import 'finishes.dart' show FinishUse, roomFinish;
 import 'logic.dart' show statesOf;
+import 'object_index.dart';
 import 'room_cars.dart' show isCarType;
 import 'room_items.dart' show isItemType, roomItemDesign;
 import 'vault.dart';
@@ -359,7 +360,7 @@ class PlaceCheck {
 /// Whether an object of type [type] can go at ([x], [z]) turned [turn]
 /// quarter turns on [level] (0 the floor, 1 a deck) ([moving]: the id of
 /// an object being moved, which does not count against itself or the
-/// cap).
+/// cap; [among]: [d]'s objects, indexed already).
 PlaceCheck checkPlace(
   RoomDesign d,
   String type,
@@ -368,21 +369,38 @@ PlaceCheck checkPlace(
   int turn, {
   String? moving,
   int level = 0,
+  ObjectIndex? among,
 }) {
   final t = roomObjectType(type);
   if (t == null) return const PlaceCheck.no('Unknown object');
-  final others = [
-    for (final o in d.objects)
-      if (o.id != moving) o,
-  ];
-  if (others.length >= d.objectCap) {
+  final index = among ?? ObjectIndex.of(d.objects);
+  final count = moving == null
+      ? index.length
+      : d.objects.where((o) => o.id != moving).length;
+  if (count >= d.objectCap) {
     return const PlaceCheck.no('The room is full');
   }
   if (t.mount == RoomMount.wall) {
-    return _checkWall(d, t, others, x, z, turn, level);
+    return _checkWall(
+      d,
+      t,
+      [
+        for (final o in index.onWalls)
+          if (o.id != moving) o,
+      ],
+      x,
+      z,
+      turn,
+      level,
+    );
   }
-  if (level == 1) return _checkDeck(d, t, others, x, z, turn);
   final cells = footprintCells(t, x, z, turn);
+  // (What stands near enough to be in its way, or it in theirs.)
+  final others = index.near([
+    ...cells,
+    ...crownCells(t, x, z, turn),
+  ], but: moving);
+  if (level == 1) return _checkDeck(d, t, others, x, z, turn);
   for (final (cx, cz) in cells) {
     if (!d.isFloor(cx, cz)) return const PlaceCheck.no('Off the floor');
   }
@@ -1009,6 +1027,12 @@ RoomDesign repairRoom(RoomDesign d) {
     for (final o in d.objects)
       if (o.on != null) o,
   ];
+  // (Still the land it was, if nothing of it had to change.)
+  out = out.keptFrom(d);
+  // (One list the whole way, each that fits added to it and to the
+  // index.)
+  final fitted = <PlacedObject>[], index = ObjectIndex();
+  out = out.copyWith(objects: fitted);
   for (final o in ordered) {
     final t = roomObjectType(o.type);
     if (t == null || ids.contains(o.id)) continue;
@@ -1016,7 +1040,15 @@ RoomDesign repairRoom(RoomDesign d) {
     if (isItemType(o.type) && roomItemDesign(o.item) == null) continue;
     // (A placed car carries its design.)
     if (isCarType(o.type) && o.car == null) continue;
-    final c = checkPlace(out, o.type, o.x, o.z, o.turn, level: o.level);
+    final c = checkPlace(
+      out,
+      o.type,
+      o.x,
+      o.z,
+      o.turn,
+      level: o.level,
+      among: index,
+    );
     if (!c.fits) continue;
     ids.add(o.id);
     final state = {...t.tags.startState};
@@ -1046,11 +1078,12 @@ RoomDesign repairRoom(RoomDesign d) {
         states.contains(o.value) ? o.value : t.tags.valueFor(o.state),
       );
     }
-    out = out.copyWith(objects: [...out.objects, r]);
+    fitted.add(r);
+    index.add(r);
   }
   // (The file's order back, so a design that was whole reads back equal.)
   final order = {for (final (i, o) in d.objects.indexed) o.id: i};
-  final objs = [...out.objects]
+  final objs = [...fitted]
     ..sort((a, b) => (order[a.id] ?? 0).compareTo(order[b.id] ?? 0));
   out = out.copyWith(objects: objs);
   // Links only to things in the room that have states to change: one a

@@ -41,6 +41,7 @@ import 'puddles.dart';
 import 'region.dart';
 import 'realistic_look.dart';
 import 'realistic_pictures.dart' show softLight;
+import 'road_lead.dart' show joinRuns;
 import 'room_cars.dart';
 import 'room_items.dart';
 import 'rules.dart';
@@ -52,13 +53,17 @@ import 'street_objects.dart'
         hoardingPanelType,
         liningSpanType,
         poleWirePoints,
-        poleWiresType;
+        poleWiresType,
+        hillFaceType,
+        hillTopRough;
+import 'solids.dart';
 import 'snow_ground.dart'
     show frostedWall, iceFinish, slushRoadFinish, slushedPaint, snowyGround;
 import 'vault.dart';
 import 'windows.dart';
 
 part 'area_backdrop_build.dart';
+part 'bank_build.dart';
 part 'battle_build.dart';
 part 'building_breaks.dart';
 part 'building_build.dart';
@@ -83,6 +88,9 @@ part 'street_build.dart';
 part 'track_build.dart';
 part 'wire_build.dart';
 part 'terrain_build.dart';
+part 'tunnel_build.dart';
+part 'viaduct_build.dart';
+part 'hill_build.dart';
 part 'sky_build.dart';
 
 /// The engine's sort groups a room draws in ([Node.sortGroup]): where
@@ -292,7 +300,8 @@ class RoomLight {
     this.direction,
     this.inner = 0,
     this.outer = 0,
-  });
+    String? node,
+  }) : _node = node;
 
   /// The object it is of (a window's light: the window).
   final String objectId;
@@ -307,6 +316,10 @@ class RoomLight {
   /// degrees of it, gone at [outer] (null: a lamp, all round).
   final Vector3? direction;
   final double inner, outer;
+
+  /// The node that shows it (its object's; a viaduct's lamps': theirs).
+  String get node => _node ?? 'obj_$objectId';
+  final String? _node;
 }
 
 /// A built room: its parts, its finishes' pixels (by material), the
@@ -614,8 +627,9 @@ RoomModel _builtModel(
           o.level == 0 &&
           o.on == null &&
           hasGround(d)) {
-        if (_objectShadow(d, o.id, o.type, part) case final s?)
+        if (_objectShadow(d, o.id, o.type, part) case final s?) {
           part.children.add(s);
+        }
       }
     }
     final l = t.tags.light;
@@ -694,6 +708,11 @@ RoomModel _builtModel(
       if (!_buildingNearRegion(d, b, only)) continue;
       if (_buildingShadow(d, b) case final s?) root.children.add(s);
     }
+  }
+
+  // (Its viaducts' lamps.)
+  if (d.outdoor && d.streets.any((s) => s.viaduct != null)) {
+    lights.addAll(_viaductLights(d, only));
   }
 
   // (Puddles after rain: on the streets, tinted by the lights near them;
@@ -2756,6 +2775,9 @@ RoomPart _object(
       'standsOn': o.on,
       'tags': t.tags.names,
       'logic': t.tags.toJson(),
+      // (What is in the way of a car or a walker: solids.dart.)
+      if (objectSolids(t) case final solids when solids.isNotEmpty)
+        'solids': [for (final x in solids) x.toJson()],
       if (o.value != null) 'state': o.value,
       if (t.tags.states.isNotEmpty) 'states': t.tags.states,
       'flags': o.state,
@@ -3539,7 +3561,7 @@ Future<RoomView> instantiateRoom(RoomModel m) async {
       e.value.$1.size,
     );
     images.add(img);
-    surfaces[e.key] = Surface(texture: img, name: e.key);
+    surfaces[e.key] = Surface(texture: img, lit: !ownLit(e.key), name: e.key);
   }
   surfaces['shell'] = Surface(name: 'shell');
   surfaces['objects'] = Surface(name: 'objects');

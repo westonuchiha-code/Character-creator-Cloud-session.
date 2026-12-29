@@ -1,6 +1,6 @@
 # World files (a big outdoor world, cut into tiles)
 
-One outdoor design, from 100 m up to about 2 km a side, exported as a folder a
+One outdoor design, from 100 m up to 3072 m a side (32 tiles of 96 m), exported as a folder a
 game streams:
 
 ```
@@ -8,8 +8,16 @@ game streams:
 pictures/<hash>.png            every picture, once
 tiles/<col>_<row>.glb          a tile, full detail, at the time the map was exported at
 tiles/<col>_<row>.<time>.glb   only what another time changes in that tile
-tiles/<col>_<row>.far.glb      the light version for the distance (may come later: see `far`)
+tiles/<col>_<row>.wet.glb      the tile's wet films and puddles, for a game with rain
+tiles/<col>_<row>.wet.<time>.glb   only what another time changes in them
+tiles/<col>_<row>.far.glb      the tile's light version, for the middle distance
+tiles/<col>_<row>.far.<time>.glb   only what another time changes in it
+far/<col>_<row>.glb            a far block: 4 x 4 tiles in one light file, for the far distance
+far/<col>_<row>.<time>.glb     only what another time changes in it
 ```
+
+`work/` beside them is the exporter's own (what it needs to export part of the
+world again): a game does not read or ship it.
 
 Every tile is cut from the one world. So both sides of an edge hold the same
 points, normals, colours and ground pictures, and nothing has to be matched.
@@ -38,12 +46,13 @@ points, normals, colours and ground pictures, and nothing has to be matched.
     "box": {"min": [x, y, z], "max": [x, y, z]},   // world; things may stick out over the edge
     "file": "tiles/2_1.glb", "bytes": n, "triangles": n,
     "times": {"dusk": {"file": "tiles/2_1.dusk.glb", "bytes": n}, ...},
-    "far": {"file": "tiles/2_1.far.glb", "bytes": n, "triangles": n},   // left out when there is none
+    "far": {"file": "tiles/2_1.far.glb", "bytes": n, "triangles": n, "pictures": [...],
+            "times": {"dusk": {"file": "tiles/2_1.far.dusk.glb", "bytes": n}, ...}},
     "pictures": ["<hash>.png", ...],
     "streets": ["<id>", ...], "neighbours": {"left": "1_1", "right": "3_1", "back": "2_0", "front": "2_2"}
   }],
   "roads": [...],                      // an area's extras.roads, for the whole world, in world metres
-  "skidMarks": {...},                  // an area's extras.skidMarks, once for the world, without `terrain`; each set has `file: "<hash>.png"` (in pictures/) in place of `suffix`
+  "skidMarks": {...},                  // an area's extras.skidMarks, once for the world, without `terrain`; each set has `file: "<hash>.png"` (in pictures/) in place of `suffix`; `materials` has no `floor` (each tile's own floor finish decides it)
   // once for the world, never per tile; the sky file's extras keep `skyThings`
   "backdrop": {"file": "backdrop.glb", "bytes": n, "triangles": n, "pictures": [...], "times": {"dusk": {"file": ..., "bytes": n}, ...}},
   "sky": {"file": "sky.glb", ...the same},
@@ -88,6 +97,9 @@ An ordinary .glb, with the same nodes, materials and extras as an area's, but:
 - What runs over an edge (land, roads, lines, kerbs, rails, water, long
   bridges) is cut on it. Things (objects, buildings, signs) are whole in the
   tile their middle is in, and only there.
+- In the Clean look a tile's streets hold only the corners they need
+  (`EXPORTS.md`, Light streets), the same ones at every time of day. Every
+  corner on a tile's edge stays, so tiles meet corner for corner.
 - `terrain_edge` banks are only on the world's outside, never on a shared edge.
 - `extras` has the area's lists for what is in this tile, in the tile's own
   metres, with `tile: {id, column, row}`. Not `roads`: the map file has them.
@@ -96,7 +108,7 @@ An ordinary .glb, with the same nodes, materials and extras as an area's, but:
   the pictures' sizes, `time`, `light`, `lightPools`, `terrain` (the tile's own
   squares of the land's grid: `grid`, `from` its first point in the world's grid,
   `spacing`, `origin`), `skidTerrain`, `weather` (its own puddles and wet-shine
-  nodes) and, for what it holds, `breakables`, `ramps`, `linings`, `waters`,
+  nodes, and `file`: the wet weather file they are in) and, for what it holds, `breakables`, `ramps`, `linings`, `waters`,
   `fenceRuns: {runs}`, `closures: {closures}`, `poleWires`, `marks`.
 - An entry of a list is in the tile that has its node. An entry with parts in
   several tiles (a fence run's panels, a lining's spans, a closure's pieces) is in
@@ -144,8 +156,153 @@ A .glb with no nodes. Its buffer holds only the lists that differ. In `extras`:
 - To blend two times, mix the two `COLOR_0` lists per vertex, and mix the map
   file's `timeOfDay` numbers, as an area already does.
 
-## The light version
+## One mesh for a material
 
-Same place and edges as its tile: land, roads and building shapes only, a few
-thousand triangles, pictures from the same folder, its own `COLOR_0`, and its
-times beside it the same way (`2_1.far.dusk.glb`).
+In a tile, the plain meshes that share a material are one mesh: node
+`merged_<n>` under the root (`extras: {merged: true, material, nodes}`), its
+corners in the tile's own metres, the same triangles with the very same
+`COLOR_0`, picture places and normals. The file's `extras.merged` lists these
+nodes. A node whose mesh went into one is still there, with its name, place
+and children, no mesh, and `extras.mergedInto: "merged_<n>"`.
+
+Never merged, so a game can still find, switch, move or order them:
+
+- a mesh whose node has extras of its own: a ground layer (the land, streets,
+  road paint, water, shadows), a lit twin, a glow part and its dark copy, a halo,
+  a building's lit windows and screens, a door, a look of an object;
+- anything hidden, or under a node with such data;
+- everything under a node that one of the tile's lists names (`breakables`,
+  `ramps`, `linings`, `marks`, ...);
+- everything under an object that has `logic`, a `switch`, `flags` or `states`
+  (a lamp, a tree with two looks);
+- a mesh in a see-through material, and a material's only mesh.
+
+So what merges is mostly buildings' walls and roofs and plain props. A tile is
+merged the same way at every time, so its time files fit it. An object or a
+building whose meshes were merged cannot be moved or hidden on its own:
+`exportRoomWorld(..., merge: false)` (the tool: `MERGE=false`) keeps every mesh on
+its own node, as an area's file has them.
+
+## A tile's wet weather file: `tiles/<col>_<row>.wet.glb`
+
+A street's wet film (`<street>_shine`) and the puddles (`puddle_<n>` with its
+mirror) are not in the tile's own file: they are in this one beside it, so a
+game with no rain never loads them. A tile with no street has none.
+
+- An ordinary .glb at the same place as its tile (`extras.kind:
+  "worldTileWeather"`, `weather: "wet"`, `base: "<id>.glb"`, `tile`, `at`,
+  `tileSize`; `wet`: the same list as the tile's `weather`). Put it under the
+  same parent as the tile; its nodes are the very nodes an area's file has, with
+  the same names, places, extras and colours, hidden or shown as the area was
+  exported (`extras.visible: false` when it was dry). A node over a wet part (a
+  group) is in both files under the same name, empty in this one.
+- The tile's `extras.weather` still lists the nodes (`puddles`, `shine`) and has
+  `file: "<id>.wet.glb"`. The dry and wet road materials (`extras.dry`, `wet` on
+  a street's node, `weather.wetMaterials`) stay in the tile's own file: they are
+  only names and pictures.
+- In the map, the tile's entry has `weather: {wet: {file, bytes, triangles,
+  pictures, times: {<time>: {file, bytes}}}}`. `triangles` counts them all,
+  shown or not.
+- Its time files (`<id>.wet.<time>.glb`) are exactly a tile's time files, with
+  `base: "<id>.wet.glb"`: the same reader.
+- Tile + wet file = the tile with everything in one, node for node and list for
+  list, at every time (a test holds it to that). `exportRoomWorld(...,
+  weatherApart: false)` writes that one file instead.
+- Snow is not a look inside a tile: an area is exported snowy or not (the design's
+  `snow`), and a tile of a snowy world is snowy.
+
+## The light versions
+
+Two levels, both made from the tiles themselves; which distance each is drawn
+at is the game's choice. What they are meant for: a tile at full detail up to
+about 100 to 150 m, its far tile from there to about 400 m, the far blocks
+beyond.
+
+### A far tile: `tiles/<col>_<row>.far.glb`
+
+- Same place as its tile (put it at the tile's `at`). About 1,500 triangles at
+  most: its buildings, woods and lit windows always have a third of that, so a
+  tile whose land and roads fill it (a wide tile has many edge points) goes up
+  to 2,000.
+- Two draws at most: node `far` (material `objects`: no picture, only
+  `COLOR_0`: each corner's baked colour as the tile has it, light clamped
+  the same way, times the mean colour of the picture it had) and
+  `far_windows` (the buildings' lit windows, the same glow node pair, materials
+  and `litWhen` as in a tile: lit and `far_windows_off`). `far`'s
+  `extras.land` is how many of its first triangles are the land.
+- The land: a grid a twelfth of the tile wide (8 m in a 96 m tile), and on the
+  tile's four edges **every ground point of the full tile (land and streets),
+  at the same height**.
+  So a far tile meets a full tile and another far tile with no gap and no
+  T-shaped crack, and needs no skirt. A top of the land near a grid point is
+  kept at its true place and height: the skyline is the tile's own.
+- Roads: ribbons (carriageway and pavements) a point every 8 m, 0.1 m over
+  their true height and never under the far land; a raised road has sides.
+  The land under a road is let down 0.4 m so the ribbon is what shows. Road
+  paint, kerbs, rails and crossings are left out.
+- Water: its own surface, coarser. Buildings, trees and other things 2.5 m
+  high or more: plain masses (boxes one on another, their sides' and top's
+  mean colours). Trees near each other become one mass when there are too
+  many (as wide as their crowns together, not as the ground between them); the
+  smallest things are left out first. Lit windows have up to two fifths of the
+  things' triangles: when a tile has more, each building shows the same share
+  of its own, spread evenly, so a tower is lit at night with fewer windows
+  than in the full tile. Lamps, signs, fences,
+  shadows, puddles and marks are left out.
+- Its light is baked as in the tile, with the same lamps, so colours change
+  over with no jump by day; at night a lamp's pool shows only as far as the
+  coarse points catch it and no brighter than the ground's own picture (the
+  full tile's `_lit` twins can go past that).
+- Times: `far.times`, files like a tile's (`replace` and `set`).
+
+### A far block: `far/<col>_<row>.glb`
+
+```
+"farBlocks": [{
+  "id": "0_0", "file": "far/0_0.glb", "bytes": n, "triangles": n,
+  "at": [x, 0, z],                 // the block's own zero, world metres
+  "tiles": ["0_0", "1_0", ...],    // the tiles it covers (only tiles that exist)
+  "pictures": [...],
+  "times": {"dusk": {"file": "far/0_0.dusk.glb", "bytes": n, "triangles": n, "pictures": [...]}, ...}
+}]
+```
+
+- 4 x 4 tiles (fewer at the world's far sides), about 2,000 triangles (things
+  and windows as in a far tile, so 2,667 at most), the
+  same two nodes as a far tile. `times[..].triangles` is the block's count at
+  that time; `pictures` there are only those the block's own list lacks.
+- The land: a grid a third of a tile wide (32 m with 96 m tiles). Its edge
+  points are shared by the block next to it; all round hangs a skirt down
+  past the lowest land near it, so there is no gap against a far tile either
+  (seen from the far tile's side, which is where the camera is). A top of the
+  land is kept at its true place and height.
+- Roads: one ribbon each, a point every 16 m, 0.4 m up and never under the
+  block's land; raised roads keep their height and have sides. The biggest
+  buildings as masses with their lit windows; trees only as woods (three or
+  more in a 32 m square, one mass). No lamps' pools.
+- Show a block until every one of its tiles (far or full) is ready, then
+  change them all at once.
+
+## Exporting part of a world
+
+`exportRoomWorld` (tool: `tool/world_export_test.dart`):
+
+- A world past 100 m is never built whole: each tile's own square is built and
+  written, one after another, so memory is one tile's.
+- **Some tiles again** (`only`; the tool's `TILES=2_1,3_1` or
+  `RECT=x0,z0,x1,z1` in the world's metres), into a folder that has the whole
+  world: only those tiles, their times' files, their far files and the far
+  blocks they are in are written, then the map, whole: every list of the map
+  (roads, skid marks, fence runs, tracks, shortcuts...) is worked out from the
+  area as it now is, and the other tiles' entries are kept as they were. The
+  result is the changed area exported whole, file for file (a test holds it to
+  that), but for pictures no tile uses any more, which stay in the folder
+  unnamed. Name every tile the change reaches: a lamp lights the ground up to
+  four times its range away, a road's ribbon is in every far tile it crosses.
+  `backdrop`, `sky` and `pieces` are written again when tile `0_0` is named.
+- **Several runs at once** (`part: (k, n)`; the tool's `PART=1/3`, `2/3`,
+  `3/3`): each run exports its share of the tiles (whole far blocks) into the
+  same folder and writes no map; a last run (`join`; `JOIN=1`) makes the map.
+  The files are those of one run, byte for byte (a test holds it to that).
+- What the runs leave for each other is in `work/`: each tile's and block's
+  entry of the map, and what each tile's far version was made from.
