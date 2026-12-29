@@ -514,3 +514,244 @@ class MorphSource extends _Stacked {
     _phase[u] = _waves.render(_out, _phase[u], from, to, _from, _to);
   }
 }
+
+/// A string worked out as it moves: a push runs along it, turns at the ends
+/// and comes back a little weaker and duller each time. Beside it, the box
+/// it is mounted on.
+class StringSource extends _Stacked {
+  StringSource()
+    : super(
+        Settings.at('string.level'),
+        Settings.at('string.semis'),
+        Settings.at('string.cents'),
+        Settings.at('string.pan'),
+        120011,
+      );
+
+  static final _ring = Settings.at('string.ring');
+  static final _bright = Settings.at('string.bright');
+  static final _hard = Settings.at('string.hard');
+  static final _touch = Settings.at('string.velocity');
+  static final _where = Settings.at('string.place');
+  static final _stiff = Settings.at('string.stiff');
+  static final _scratch = Settings.at('string.scratch');
+  static final _air = Settings.at('string.air');
+  static final _body = Settings.at('string.body');
+  static final _size = Settings.at('string.size');
+
+  final _strings = List<_String?>.filled(_most, null);
+  double _key = 60;
+
+  @override
+  void begin(int u, double turn) => _strings[u]?.fresh = true;
+
+  @override
+  void ready(Voice v, double key) => _key = key;
+
+  @override
+  void copy(Voice v, int u, double apart) {
+    final s = v.now, key = _key + apart;
+    (_strings[u] ??= _String()).run(
+      _out,
+      rate: v.rate,
+      f: hz(key),
+      // Long strings ring longer: twice as long two octaves down.
+      ring: s[_ring] * math.pow(2, (60 - key) / 24),
+      bright: s[_bright],
+      hard: (s[_hard] + s[_touch] * (v.touch - 1)).clamp(0.0, 1.0),
+      place: s[_where],
+      stiff: s[_stiff],
+      scratch: s[_scratch],
+      air: s[_air],
+      body: s[_body],
+      size: s[_size],
+      dice: _dice,
+    );
+  }
+}
+
+class _String {
+  static const _long = 8192, _mask = _long - 1, _bends = 4;
+
+  /// The box: where it answers, how sharply and how much.
+  static const _box = [
+    (102.0, 9.0, 1.0),
+    (204.0, 11.0, 0.9),
+    (395.0, 8.0, 0.55),
+    (760.0, 6.0, 0.4),
+    (1750.0, 4.0, 0.3),
+    (3100.0, 3.0, 0.22),
+  ];
+
+  bool fresh = true;
+
+  /// What is on the string, and the push that comes back from its near end.
+  final _line = Float64List(_long), _back = Float64List(_long);
+  final _ax = Float64List(_bends), _ay = Float64List(_bends);
+  final _b1 = Float64List(_box.length), _b2 = Float64List(_box.length);
+  final _c1 = Float64List(_box.length), _c2 = Float64List(_box.length);
+  final _cg = Float64List(_box.length);
+  int _at = 0, _age = 0;
+
+  /// Samples since it last moved enough to matter.
+  int _still = 0;
+  double _way = 0, _lost = 0, _p1 = 0, _p2 = 0, _boxed = -1;
+
+  void run(
+    Float64List out, {
+    required double rate,
+    required double f,
+    required double ring,
+    required double bright,
+    required double hard,
+    required double place,
+    required double stiff,
+    required double scratch,
+    required double air,
+    required double body,
+    required double size,
+    required Dice dice,
+  }) {
+    if (fresh) {
+      _line.fillRange(0, _long, 0);
+      _back.fillRange(0, _long, 0);
+      for (final l in [_ax, _ay, _b1, _b2]) {
+        l.fillRange(0, l.length, 0);
+      }
+      _at = _age = _still = 0;
+      _way = _lost = _p1 = _p2 = 0;
+    }
+    final round = (rate / f).clamp(12.0, _long - 16.0);
+    // One that has died away is left alone until it is blown.
+    if (air <= 0 && _still > round + _block) {
+      out.fillRange(0, _block, 0);
+      return;
+    }
+    final w = 2 * math.pi / round;
+
+    // How much is left after one time there and back: of the lowest tone,
+    // and of one high up.
+    double left(double seconds) =>
+        math.pow(10, -3 * round / (rate * seconds)).toDouble();
+    final all = left(ring);
+    final high = math.min(math.max(5000.0, 4 * rate / round), rate * 0.3);
+    final h = (left(ring * math.pow(10, -3 * (1 - bright))) / all).clamp(
+      0.02,
+      0.99999,
+    );
+    double dulls(double g, double w) {
+      final b = (1 - g * g * math.cos(w)) / (1 - g * g);
+      return b - math.sqrt(math.max(b * b - 1, 0));
+    }
+
+    // Never so dull that the lowest tone could not last as long as it should.
+    final a = math.min(dulls(h, 2 * math.pi * high / rate), dulls(all, w));
+    // What that takes from the lowest tone itself is given back.
+    final own = (1 - a) / math.sqrt(1 + a * a - 2 * a * math.cos(w));
+    final keep = math.min(all / own, 0.99999) * (1 - a);
+
+    // A stiff string is quicker for high tones than for low ones: all-pass
+    // filters hold the low ones up. They are part of the way round.
+    final slow = math.max(0.5 * stiff * round / _bends, 1.0);
+    final c = (1 - slow) / (1 + slow);
+    final bent = stiff <= 0
+        ? 0.0
+        : _bends *
+              (1 - 2 * math.atan(c * math.sin(w) / (1 + c * math.cos(w))) / w);
+    final dull = math.atan2(a * math.sin(w), 1 - a * math.cos(w)) / w;
+    final to = math.max(round - bent - dull, 4.0);
+    var way = _way == 0 ? to : _way;
+    final dw = (to - way) / _block;
+    _way = to;
+    final near = math.max(1, (round * place).round());
+
+    // The push: a thump as sharp as what hits it is hard, as loud whatever
+    // its sharpness; then breath, if there is any.
+    final tones = math.min(
+      math.pow(2, 0.6 + hard * 6.4).toDouble(),
+      math.max(12000 * round / rate, 1.5),
+    );
+    final k = 1 - math.exp(-w * tones), q2 = (1 - k) * (1 - k);
+    final power = k * k * k * k * (1 + q2) / math.pow(1 - q2, 3);
+    final hit = 0.8 * math.sqrt(round / power) * math.pow(tones, -0.2);
+    final breath = air <= 0
+        ? 0.0
+        : air * 1.6 * math.sqrt(1 - all * all) / math.sqrt(k + 1e-4);
+    final fades = math.exp(-1 / (rate * 0.004));
+    var rough = scratch <= 0 || _age > rate * 0.06
+        ? 0.0
+        : scratch * 0.4 * math.pow(fades, _age);
+
+    if (body > 0 && _boxed != size) {
+      _boxed = size;
+      for (final (i, (at, q, much)) in _box.indexed) {
+        final x = 2 * math.pi * math.min(at / size, rate * 0.2) / rate;
+        final r = math.exp(-x / (2 * q));
+        _c1[i] = 2 * r * math.cos(x);
+        _c2[i] = -r * r;
+        _cg[i] = much * (1 - r * r) * 2.2;
+      }
+    }
+
+    var top = 0.0;
+    for (var n = 0; n < _block; n++) {
+      var push = fresh && n == 0 ? hit : 0.0;
+      if (breath > 0) push += breath * dice.both();
+      _p1 += k * (push - _p1);
+      _p2 += k * (_p1 - _p2);
+      var x = _p2;
+      if (rough > 1e-6) {
+        x += rough * dice.both();
+        rough *= fades;
+      }
+      _back[(_at + near) & _mask] -= x;
+      x += _back[_at];
+      _back[_at] = 0;
+
+      way += dw;
+      final whole = way.floor();
+      final t = way - whole;
+      final y0 = _line[(_at - whole + 1) & _mask];
+      final y1 = _line[(_at - whole) & _mask];
+      final y2 = _line[(_at - whole - 1) & _mask];
+      final y3 = _line[(_at - whole - 2) & _mask];
+      var y =
+          y0 * (-t * (t - 1) * (t - 2) / 6) +
+          y1 * ((t + 1) * (t - 1) * (t - 2) / 2) +
+          y2 * (-(t + 1) * t * (t - 2) / 2) +
+          y3 * ((t + 1) * t * (t - 1) / 6);
+      _lost = keep * y + a * _lost;
+      y = _lost;
+      if (stiff > 0) {
+        for (var i = 0; i < _bends; i++) {
+          final z = c * (y - _ay[i]) + _ax[i];
+          _ax[i] = y;
+          _ay[i] = z;
+          y = z;
+        }
+      }
+      y += x;
+      _line[_at] = y;
+      if (y > top || -y > top) top = y.abs();
+      _at = (_at + 1) & _mask;
+
+      if (body > 0) {
+        var o = 0.0;
+        for (var i = 0; i < _box.length; i++) {
+          final z = y + _c1[i] * _b1[i] + _c2[i] * _b2[i];
+          o += _cg[i] * (z - _b2[i]);
+          _b2[i] = _b1[i];
+          _b1[i] = z;
+        }
+        y = y * (1 - 0.6 * body) + o * body;
+      }
+      out[n] = y;
+    }
+    _still = top < 1e-9 ? _still + _block : 0;
+    // Nothing so small that the processor slows down over it.
+    if (_p1.abs() < 1e-20) _p1 = 0;
+    if (_p2.abs() < 1e-20) _p2 = 0;
+    _age += _block;
+    fresh = false;
+  }
+}

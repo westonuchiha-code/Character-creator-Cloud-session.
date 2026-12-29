@@ -1,0 +1,19 @@
+{
+  "format": "synth-sound/1",
+  "name": "Cable hit",
+  "about": "A long steel cable, struck: pyow",
+  "kind": "Game effects",
+  "voice": {"volume": -6.4},
+  "osc1": {"level": 0},
+  "string": {"level": 0.8, "ring": 5, "bright": 1, "hard": 1, "place": 0.02, "stiff": 1, "scratch": 0.4, "semis": -12},
+  "room": {"mix": 0.3, "time": 3},
+  "amp": {"attack": 0.001, "sustain": 1, "release": 2},
+  "filter": {"type": "smooth_low", "cutoff": 16000, "keys": 0},
+  "links": [
+    {"from": "padx", "to": "string.hard", "by": 0.45},
+    {"from": "pady", "to": "room.mix", "by": 0.4}
+  ],
+  "play": [
+    {"note": "C2", "at": 0, "for": 0.6, "velocity": 1}
+  ]
+}

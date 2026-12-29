@@ -71,6 +71,13 @@ chooses it.
   **Level** up, choose a **Wave set**, and turn **Place** to travel
   through it. **By envelope 3** and **By wobble 1** make it travel by
   itself.
+- **String**: a string worked out as it moves, for guitars, harps, basses,
+  pianos and things that twang. Turn **Level** up and press *Hear only the
+  string*. **Ring** is how long it sounds, **Shine** runs from gut to steel,
+  **Hardness** from a thumb to a metal pick, and **Where** is the spot it is
+  hit: near the end is thin, the middle is hollow. **Stiffness** goes from a
+  guitar, past a piano, to bars and bells. **Body** puts it on a wooden box.
+  **Breath** blows on it, so it goes on for as long as you hold the key.
 - **Filter**: takes away highs or lows. **Resonance** makes the edge
   sing, **Drive** makes it growl.
   Below it is a **second filter**, off until you pick a type. *After* works on

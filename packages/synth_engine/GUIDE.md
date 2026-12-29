@@ -158,13 +158,19 @@ as the key: `"rec": {"loop": "round", "loopStart": 0.3, "loopEnd": 0.8,
 ## How a sound goes through it
 
 Each note: oscillators 1 to 3, sub, noise, the FM part, the morphing
-wave and the recording are mixed (`osc1` to `osc3`, `mix`, `fm` with
-`op1` to `op6`, `morph`, `rec`), go through the `filter`, then through
+wave, the string and the recording are mixed (`osc1` to `osc3`, `mix`,
+`fm` with `op1` to `op6`, `morph`, `string`, `rec`), go through the `filter`, then through
 the loudness envelope (`amp`). `fenv` moves the filter, `menv` the pitch
 and more, `lfo1` and `lfo2` make things wobble. All notes together then
 go through `dirt`, `crush`, `vowel`, `shift`, `flanger`, `eq`, `phaser`,
 `echo`, `ensemble`, `rotor`, `room`, `chop` and `squeeze`, and a limiter
 that never lets it clip.
+
+For anything plucked, struck or strummed start from the `string` with
+`osc1.level` 0, `amp.sustain` 1 and an open filter: `string.ring` then
+decides how long a note lasts, not the envelope. `string.stiff` is about
+0.05 for a guitar, 0.15 for a piano, 0.5 and up for bars and bells.
+`string.air` keeps it sounding while the key is down.
 
 An effect is off while its first control is 0 (`dirt.drive`, `crush.mix`,
 `chop.depth`, `squeeze.much`...), and all of them can be moved by links:
@@ -542,6 +548,25 @@ Leave out what you don't need: a control that isn't in the file has its default.
 | `menv` | -1 to 1 | 0 | The third envelope moves the place. |
 | `lfo` | -1 to 1 | 0 | Wobble 1 (LFO 1) moves the place. |
 | `velocity` | -1 to 1 | 0 | A hard key press moves the place. |
+| `semis` | -36 to 36 semitones, whole | 0 | Tuned up or down, in semitones. |
+| `cents` | -100 to 100 cents | 0 | Fine tuning. |
+| `pan` | -1 to 1 | 0 | Left (-1) to right (1). |
+
+### `string`: A string that is plucked, struck or blown
+
+| control | range | default | what it does |
+|---|---|---|---|
+| `level` | 0 to 1 | 0 | How loud the string is: one that is plucked, struck or blown, worked out as it moves. Turn oscillator 1 down to hear it alone. |
+| `ring` | 0.05 to 30 seconds | 4 | How long it sounds by itself on C4. Lower strings ring longer, higher ones shorter. |
+| `bright` | 0 to 1 | 0.6 | How long the high tones last beside the low ones. Low: nylon, gut, felt. High: steel. |
+| `hard` | 0 to 1 | 0.5 | What hits it. Low: a thumb or a felt hammer. High: a pick or metal. |
+| `velocity` | 0 to 1 | 0.25 | How much softer the hit is when the key is pressed gently. |
+| `place` | 0.02 to 0.5 | 0.15 | Where it is hit: close to the end is thin and nasal, the middle round and hollow. |
+| `stiff` | 0 to 1 | 0 | A thick or stiff string has high tones that are a little sharp: a touch for a piano, more for bars, bells and wires. |
+| `scratch` | 0 to 1 | 0.1 | The noise of the pick or the finger as it leaves. |
+| `air` | 0 to 1 | 0 | Air blown over it all the time, so it goes on as long as the key is down. |
+| `body` | 0 to 1 | 0 | The box it is mounted on, which answers some tones more than others. |
+| `size` | 0.3 to 3 | 1 | 1 is a guitar. Smaller for a small lute or fiddle, larger for a big bass. |
 | `semis` | -36 to 36 semitones, whole | 0 | Tuned up or down, in semitones. |
 | `cents` | -100 to 100 cents | 0 | Fine tuning. |
 | `pan` | -1 to 1 | 0 | Left (-1) to right (1). |

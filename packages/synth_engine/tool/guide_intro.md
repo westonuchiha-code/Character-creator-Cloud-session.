@@ -158,13 +158,19 @@ as the key: `"rec": {"loop": "round", "loopStart": 0.3, "loopEnd": 0.8,
 ## How a sound goes through it
 
 Each note: oscillators 1 to 3, sub, noise, the FM part, the morphing
-wave and the recording are mixed (`osc1` to `osc3`, `mix`, `fm` with
-`op1` to `op6`, `morph`, `rec`), go through the `filter`, then through
+wave, the string and the recording are mixed (`osc1` to `osc3`, `mix`,
+`fm` with `op1` to `op6`, `morph`, `string`, `rec`), go through the `filter`, then through
 the loudness envelope (`amp`). `fenv` moves the filter, `menv` the pitch
 and more, `lfo1` and `lfo2` make things wobble. All notes together then
 go through `dirt`, `crush`, `vowel`, `shift`, `flanger`, `eq`, `phaser`,
 `echo`, `ensemble`, `rotor`, `room`, `chop` and `squeeze`, and a limiter
 that never lets it clip.
+
+For anything plucked, struck or strummed start from the `string` with
+`osc1.level` 0, `amp.sustain` 1 and an open filter: `string.ring` then
+decides how long a note lasts, not the envelope. `string.stiff` is about
+0.05 for a guitar, 0.15 for a piano, 0.5 and up for bars and bells.
+`string.air` keeps it sounding while the key is down.
 
 An effect is off while its first control is 0 (`dirt.drive`, `crush.mix`,
 `chop.depth`, `squeeze.much`...), and all of them can be moved by links:
