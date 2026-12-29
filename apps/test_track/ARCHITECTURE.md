@@ -418,7 +418,7 @@ and moon turned between their places, and the car multiplied by
 `onThings` (`CarView.light`).
 
 **The budgets** are all in `WorldBudgets` (`world_streamer.dart`), each
-with what it does: the distances (`nearRadius` 70 m, `farRadius` 420 m,
+with what it does: the distances (`nearRadius` 110 m, `farRadius` 420 m,
 `blockRadius` 1,400 m, `noFarRadius` 180 m for tiles without a far
 version, `keepMargin`), how far ahead (`leadSeconds` 3, `holdSeconds`
 0.4), the workers (`tileJobs` 3), and a frame's work (`buildsPerFrame` 1,

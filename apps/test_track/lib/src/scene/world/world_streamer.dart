@@ -47,7 +47,7 @@ import 'warmer.dart';
 /// stand-in world's heavy tiles (up to 700,000 vertices each).
 class WorldBudgets {
   const WorldBudgets({
-    this.nearRadius = 70,
+    this.nearRadius = 110,
     this.farRadius = 420,
     this.blockRadius = 1400,
     this.noFarRadius = 180,
@@ -637,6 +637,8 @@ class WorldStreamer {
     v.dead = true;
     _tiles.children.remove(v.root);
     _views.remove(v);
+    // (The place in the pass over the meshes counts them all.)
+    if (_rollPending) _rollAt = 0;
     pictures.letGo(v.pictureFiles);
     stats.drops++;
   }
@@ -1053,10 +1055,11 @@ class WorldStreamer {
         continue;
       }
       while (mesh < v.meshes.length) {
+        // (Before it is counted as done: the next frame starts at it.)
+        if (!all && ++checks > budgets.blendChecks) return;
         final m = v.meshes[mesh];
         mesh++;
         _rollAt++;
-        if (!all && ++checks > budgets.blendChecks) return;
         final ids = m.ids;
         if (ids == null || m.stamp == stamp) continue;
         m.stamp = stamp;
