@@ -505,6 +505,19 @@ class RealisticHomeState extends State<RealisticHome> {
 
     void moustache(int _) =>
         set(design.copyWith(face: f.copyWith(moustache: !f.moustache)));
+    // (Its own first, then each creature's or machine's.)
+    void eyes(int d) {
+      const all = [null, ...RIris.values];
+      final next = all[(all.indexOf(f.iris) + d + all.length) % all.length];
+      set(design.copyWith(face: f.copyWith(iris: () => next)));
+    }
+
+    void teeth(int d) {
+      const all = [null, ...RTeeth.values];
+      final next = all[(all.indexOf(f.teeth) + d + all.length) % all.length];
+      set(design.copyWith(face: f.copyWith(teeth: () => next)));
+    }
+
     return [
       RealisticRow(
         'Beard',
@@ -519,6 +532,20 @@ class RealisticHomeState extends State<RealisticHome> {
         onStep: moustache,
         run: () async => moustache(1),
         icon: Icons.face_6_outlined,
+      ),
+      RealisticRow(
+        'Eyes',
+        value: () => f.iris?.label ?? 'Their own',
+        onStep: eyes,
+        run: () async => eyes(1),
+        icon: Icons.visibility_outlined,
+      ),
+      RealisticRow(
+        'Teeth',
+        value: () => f.teeth?.label ?? 'Their own',
+        onStep: teeth,
+        run: () async => teeth(1),
+        icon: Icons.mood_outlined,
       ),
     ];
   }

@@ -5480,6 +5480,11 @@ A chooses, B closes):
   beard, Soul patch) and **Moustache** (Off / On). They are short,
   trimmed hair painted on the face, and they mix: a circle beard with the
   moustache joins round the mouth. Any head can have them.
+  **Eyes** gives them a creature's or a machine's (Cat, Goat, Frog, Snake,
+  Lens implant, Titanium implant...) and **Teeth** a creature's mouth
+  (Vampire fangs, Shark teeth, Serpent fangs and tongue, Orc tusks, Steel
+  teeth); **Their own** puts them back. They blink, talk and show every mood
+  like any face, and they are in the exported file's faces.
 - **Skin marks** puts marks on the skin, up to 12 on a character; nobody has
   any to begin with. **Add a mark**, then: **Mark** (A or a tap opens all 16
   as pictures on your character's own skin colour): Light freckles, Dense
