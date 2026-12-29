@@ -170,6 +170,101 @@ RoomDesign _world() {
   );
 }
 
+/// A big area of a racing world's roads: a banked bend with a slip road
+/// off it, a viaduct over a street, a tunnel under a hill.
+RoomDesign _raceRoads() {
+  const d = RoomDesign(
+    name: 'Race roads',
+    width: 440,
+    depth: 360,
+    floor: 'phGrass',
+    outdoor: true,
+  );
+  return d.copyWith(
+    terrain: () => terrainFrom(
+      d,
+      (x, z) => 9 * math.exp(-((x - 5) * (x - 5) + (z - 50) * (z - 50)) / 900),
+      (x, z) => 'phGrass',
+    ),
+    streets: [
+      RoomStreet(
+        id: 'bend',
+        points: const [(120, 20)],
+        walk: 0,
+        edges: true,
+        pieces: const [
+          RoadPiece(length: 30),
+          RoadPiece(
+            kind: RoadPieceKind.curve,
+            radius: 70,
+            angle: -80,
+            bank: 9,
+            rise: 2,
+          ),
+          RoadPiece(length: 40),
+        ],
+      ).withLanes(forward: 2, backward: 2, lane: 3.5),
+      RoomStreet(
+        id: 'viaduct',
+        points: const [(20, 260)],
+        heading: 90,
+        walk: 0,
+        edges: true,
+        viaduct: const ViaductLook(),
+        pieces: const [
+          RoadPiece(length: 14, rise: 5.6),
+          RoadPiece(length: 50, bridge: true),
+          RoadPiece(length: 14, rise: -5.6),
+        ],
+      ).withLanes(forward: 1, backward: 1, lane: 3.5),
+      RoomStreet(
+        id: 'tunnel',
+        points: const [(228, 200)],
+        pieces: const [
+          RoadPiece(length: 14),
+          RoadPiece(
+            kind: RoadPieceKind.curve,
+            radius: 60,
+            angle: 50,
+            bank: 4,
+            tunnel: true,
+          ),
+          RoadPiece(length: 10),
+        ],
+      ).withLanes(forward: 1, backward: 1, lane: 3.5),
+      RoomStreet(
+        id: 'pass',
+        points: const [(330, 40)],
+        walk: 0,
+        edges: true,
+        pieces: const [
+          RoadPiece(
+            length: 60,
+            rise: 5,
+            hill: RoadHill(side: HillSide.left, high: 6),
+          ),
+          RoadPiece(
+            kind: RoadPieceKind.curve,
+            radius: 15,
+            angle: -180,
+            bank: 7,
+            rise: 3,
+            hill: RoadHill(down: HillFace.wall),
+          ),
+          RoadPiece(length: 50, rise: 4, hill: RoadHill()),
+        ],
+      ).withLanes(forward: 1, backward: 1, lane: 3.5),
+      const RoomStreet(
+        id: 'off',
+        points: [(0, 0)],
+        slip: RoadSlip(street: 'bend', at: 60, right: true, beside: 30),
+        walk: 0,
+        pieces: [RoadPiece(length: 25)],
+      ).withLanes(forward: 1, backward: 0, lane: 3.5),
+    ],
+  );
+}
+
 void main() {
   const some = [
     // The middle, a corner of the area, its far edge, across tile lines,
@@ -210,6 +305,48 @@ void main() {
     _same(whole, snow, some[3]);
     final real = _world().copyWith(style: RoomStyle.realistic);
     _same(buildRoomModel(real), real, some[1]);
+  }, timeout: const Timeout(Duration(minutes: 5)));
+
+  test('and its banked roads, tunnels, viaducts and slip roads', () {
+    final d = _raceRoads();
+    expect(d.limits.big, isTrue);
+    final net = streetNetOf(d);
+    expect(net.hasTunnels, isTrue);
+    expect(net.banked(0), isTrue);
+    expect(net.bridges(1), isNotEmpty);
+    expect(net.slipOf(4), 0);
+    expect(net.hasHills, isTrue);
+    for (final (x, times) in [
+      (d, 5),
+      (d.copyWith(wet: 1, sky: 0xFF05060C), 2),
+    ]) {
+      final whole = buildRoomModel(x);
+      for (var i = 0; i < times; i++) {
+        final r = [
+          // (On the bend, a tunnel's mouth, inside it, by the viaduct.)
+          const RoomRegion(-48, -40, 0, 8),
+          const RoomRegion(-16, 10, 24, 34),
+          const RoomRegion(-8, 40, 24, 72),
+          const RoomRegion(-90, 20, -60, 60),
+          const RoomRegion(56, -40, 88, -8),
+        ][i];
+        _same(whole, x, r);
+        expect(
+          _inside(whole, r.on(x)).keys.any(
+            (n) => n.startsWith(
+              const [
+                'street_',
+                'street_tunnel_tunnel_0_mouth',
+                'street_tunnel_tunnel_0_lining',
+                'street_bridge_viaduct',
+                'street_hill_pass_left',
+              ][i],
+            ),
+          ),
+          isTrue,
+        );
+      }
+    }
   }, timeout: const Timeout(Duration(minutes: 5)));
 
   test('an area up to 100 m a side is built whole whatever is asked', () {
