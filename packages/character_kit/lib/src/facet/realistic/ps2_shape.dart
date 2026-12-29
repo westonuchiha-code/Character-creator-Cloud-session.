@@ -21,6 +21,7 @@ import 'body_shape.dart';
 import 'body_spec.dart';
 import 'ps2_reach.dart';
 import 'low_panels.dart';
+import 'low_shoe_panels.dart';
 import 'low_top_panels.dart';
 import 'low_parts.dart';
 import 'low_skirt.dart' show LowSkirt, LowSkirtBody;
@@ -1687,7 +1688,8 @@ class Ps2Model {
   /// ([handParts]). Without [face] it has a gap where the face goes, a
   /// piece of its own too ([facePart]). Without [trousers] it has a gap
   /// where they go (`LowPanelPiece.trousersPart`), without [top] one
-  /// where that goes (`LowTopPiece.topPart`). [whole]: with the rows a
+  /// where that goes (`LowTopPiece.topPart`), without [shoes]
+  /// where they do (`LowShoePiece.shoePart`). [whole]: with the rows a
   /// skirt hides, for the skirt to be cut to. [sided]: on a picture whose
   /// right half is the right limbs' own ([Ps2Picture.right]).
   RPart part(
@@ -1696,6 +1698,7 @@ class Ps2Model {
     bool face = true,
     bool trousers = true,
     bool top = true,
+    bool shoes = true,
     bool whole = false,
     bool sided = false,
     RBodyShape shape = const RBodyShape(),
@@ -1712,10 +1715,12 @@ class Ps2Model {
         nor,
         keep: !face && s.name == 'head'
             ? (i, j) => !_inFace(i, j)
-            : (!trousers || !top) &&
-                  const ['trunk', 'leg', 'arm'].contains(s.name)
+            : (!trousers || !top || !shoes) &&
+                  const ['trunk', 'leg', 'arm', 'shoe', 'heel'].contains(s.name)
             ? (i, j) =>
-                  (trousers || !isTrousers(s, i, j)) && (top || !isTop(s, i, j))
+                  (trousers || !isTrousers(s, i, j)) &&
+                  (top || !isTop(s, i, j)) &&
+                  (shoes || !isShoe(s, i, j))
             : null,
         whole: whole,
         box: _half(s, sided),

@@ -5570,7 +5570,13 @@ A chooses, B closes):
   shows. For an open jacket paint the gap pure green (0, 255, 0): the top it
   has under it shows there, in its own colour. A shorter hem or sleeve in the
   picture is fitted to the top it is put on. A character keeps one picture for
-  tops, one for trousers and one for skirts.
+  tops, one for trousers, one for skirts and one for shoes.
+  **Shoes and boots** take one on the Shoes page. Their template has the shoe
+  from its outer side on the left and from its inner side on the right, each
+  side opened up to the line along the top (paint half the laces on each);
+  boots have a template of their own with the leg on it. Where the picture
+  leaves the pink ground (a court shoe's opening, sandals) the foot or the
+  sock shows. Both feet wear the same picture, mirrored.
   **Shoes** has 22 more beside the first three: mesh runners, plain
   leather, two-tone, puffy, chunky and star trainers, canvas and leather
   high-tops, platform clogs, moccasins, mary janes, kitten heels, stilettos,

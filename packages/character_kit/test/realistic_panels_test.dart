@@ -485,6 +485,82 @@ void main() {
     },
   );
 
+  for (final sex in RealisticSex.values) {
+    test('every pair of shoes takes a picture, ${sex.name}', () {
+      final all = FacetParts.lowIn(PartSlot.shoes)
+          .cast<LowPart>()
+          .where(lowShoeTakesPicture)
+          .toList();
+      expect(all.length, greaterThan(20));
+      for (final part in all) {
+        final tall = ((part.cut as LowShoeCut).shape?.shaft ?? 0) > 0.2;
+        // Red on the outer side, blue on the inner, grey soles.
+        final p = img.decodePng(LowShoeStrip.template(tall: tall))!;
+        final ground = LowShoeStrip.plain(tall: tall).ground;
+        for (final c in p) {
+          if (!LowTopStrip.isCloth(c)) continue;
+          c.y > ground - 30
+              ? c.setRgb(120, 120, 120)
+              : c.x < p.width / 2
+              ? c.setRgb(200, 0, 0)
+              : c.setRgb(0, 0, 200);
+        }
+        final d0 = design(sex, 0, 'low_shorts_studded');
+        final d = onShown(
+          d0.copyWith(
+            clothes: {...d0.clothes, 'shoes': part.id},
+            pictures: {'shoes': LowShoeStrip.pack(img.encodePng(p))!},
+          ),
+        );
+        final body = RealisticBody.build(d);
+        final piece = body.shoePiece!;
+        int skin(bool shoes) =>
+            body.ps2!.part(body.spec, shoes: shoes).triangles;
+        expect(
+          skin(false) + piece.triangles,
+          skin(true),
+          reason: '${part.id}: a hole or a doubled square',
+        );
+        final glb = exportRealisticBody(d, faces: false, picture: 512).glb;
+        expect(realisticGlbDesign(glb)!.pictures, d.pictures);
+        final g = _Glb(glb);
+        final name = 'wear_${part.id}';
+        expect(
+          (g.node(name)!['extras'] as Map)['template'],
+          tall ? 'boot' : 'shoe',
+        );
+        // Outer sides red, inner sides blue, on both feet.
+        final a = g.piece(name)['attributes'] as Map;
+        final nor = g.read(a['NORMAL'] as int);
+        final joints = g.read(a['JOINTS_0'] as int);
+        final nodes = g.json['nodes'] as List;
+        final skin0 = ((g.json['skins'] as List)[0] as Map)['joints'] as List;
+        final uv = g.read(a['TEXCOORD_0'] as int);
+        final made = g.picture(name);
+        var red = 0, blue = 0;
+        for (var i = 0; i < nor.length ~/ 3; i++) {
+          final u = uv[i * 2] * LowPanels.width;
+          final v = uv[i * 2 + 1] * LowPanels.height;
+          if (v > ground - 40) continue;
+          // (By the foot it moves with: wide shoes come over the middle.)
+          final bone = nodes[skin0[joints[i * 4].toInt()] as int] as Map;
+          final left = (bone['name'] as String).endsWith('L');
+          final outward = nor[i * 3] * (left ? 1 : -1);
+          if (outward.abs() < 0.75) continue;
+          expect(u < p.width / 2, outward > 0, reason: '${part.id} $u $v');
+          final c = made.getPixel(
+            (uv[i * 2] * made.width).floor(),
+            (uv[i * 2 + 1] * made.height).floor(),
+          );
+          if (c.r > 90 && c.b < 60) red++;
+          if (c.b > 90 && c.r < 60) blue++;
+        }
+        expect(red, greaterThan(3), reason: part.id);
+        expect(blue, greaterThan(3), reason: part.id);
+      }
+    });
+  }
+
   test('a design keeps its picture, in its file and in the .glb', () {
     final d = design(RealisticSex.female, 0, 'low_jeans_bootcut');
     final again = RealisticDesign.fromJson(

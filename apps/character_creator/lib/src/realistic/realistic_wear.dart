@@ -235,22 +235,37 @@ List<PageRow> realisticWearRows(RealisticWearCtx ctx, RealisticWearPage page) {
     if (worn != null)
       for (final r in partColourRows(ctx, worn))
         // (A picture's stitching and buttons are painted in it.)
-        if (!_inPicture(ctx, slot) ||
-            r.id != 'colour:${ColorChannel.bottomTrim}' &&
-                r.id != 'colour:${ColorChannel.bottomMetal}' &&
-                r.id != 'colour:${ColorChannel.trim}' &&
-                r.id != 'colour:${ColorChannel.accent}')
-          r,
+        if (!_inPicture(ctx, slot) || !_inPictureOnly.contains(r.id)) r,
     if (worn is LowPart &&
-        (slot == PartSlot.bottom || lowTopTakesPicture(worn)))
+        (slot == PartSlot.bottom ||
+            lowTopTakesPicture(worn) ||
+            lowShoeTakesPicture(worn)))
       ..._pictureRows(ctx, slot),
   ];
 }
 
-// Whether the top, the trousers or the skirt worn are in a painted cloth or a
-// picture.
+// The colours a picture has painted in it (what is dyed is its cloth).
+final _inPictureOnly = {
+  for (final ch in const [
+    ColorChannel.bottomTrim,
+    ColorChannel.bottomMetal,
+    ColorChannel.trim,
+    ColorChannel.accent,
+    ColorChannel.shoeShade,
+    ColorChannel.sole,
+    ...ColorChannel.shoeTrim,
+  ])
+    'colour:$ch',
+};
+
+// Whether the top, the trousers, the skirt or the shoes worn are in a
+// painted cloth or a picture.
 bool _inPicture(RealisticWearCtx ctx, PartSlot slot) {
-  if (slot != PartSlot.bottom && slot != PartSlot.top) return false;
+  if (slot != PartSlot.bottom &&
+      slot != PartSlot.top &&
+      slot != PartSlot.shoes) {
+    return false;
+  }
   final worn = ctx._wear.at(slot);
   return worn != null &&
       LowCloths.of(ctx.d.pictures[_pictureKey(ctx, slot)] ?? worn.picture) !=
@@ -263,13 +278,20 @@ String _pictureKey(RealisticWearCtx ctx, PartSlot slot) =>
     ? LowCloths.skirt
     : slot.name;
 
-/// The cloth of the top, the trousers or the skirt (`LowCloths`); or a
-/// picture of your own on them (`LowTopStrip`, `LowPanels`, `LowSkirtStrip`): from the Asset
+/// The cloth of the top, the trousers, the skirt or the shoes
+/// (`LowCloths`); or a picture of your own on them (`LowTopStrip`,
+/// `LowPanels`, `LowSkirtStrip`, `LowShoeStrip`): from the Asset
 /// Locker or a file, the template to paint it on, and off again.
 List<PageRow> _pictureRows(RealisticWearCtx ctx, PartSlot slot) {
   final key = _pictureKey(ctx, slot), skirt = key == LowCloths.skirt;
   final top = slot == PartSlot.top;
-  final cloths = top
+  final shoes = slot == PartSlot.shoes;
+  // (A boot's leg does not fit on the shoes' template.)
+  final cut = ctx._wear.at(slot)?.cut;
+  final tall = cut is LowShoeCut && (cut.shape?.shaft ?? 0) > 0.2;
+  final cloths = shoes
+      ? LowCloths.shoes
+      : top
       ? LowCloths.tops
       : skirt
       ? LowCloths.skirts
@@ -305,7 +327,9 @@ List<PageRow> _pictureRows(RealisticWearCtx ctx, PartSlot slot) {
       icon: Icons.image_outlined,
       value: on ? 'On' : null,
       key: ValueKey(
-        top
+        shoes
+            ? 'shoes picture'
+            : top
             ? 'top picture'
             : skirt
             ? 'skirt picture'
@@ -357,12 +381,16 @@ List<PageRow> _pictureRows(RealisticWearCtx ctx, PartSlot slot) {
       'Save the template to paint on',
       icon: Icons.download_outlined,
       run: (context) => Shell.of(context).exporter.exportFile(
-        top
+        shoes
+            ? (tall ? 'boot_template.png' : 'shoe_template.png')
+            : top
             ? 'top_template.png'
             : skirt
             ? 'skirt_template.png'
             : 'trousers_template.png',
-        top
+        shoes
+            ? LowShoeStrip.template(tall: tall)
+            : top
             ? LowTopStrip.template()
             : skirt
             ? LowSkirtStrip.template()
@@ -371,8 +399,13 @@ List<PageRow> _pictureRows(RealisticWearCtx ctx, PartSlot slot) {
       ),
     ),
     NoteRow(
-      '${skirt ? 'One strip all the way round: the front in the middle, the '
-                'back at both ends.' : 'Front on the left, back on the right.'} '
+      '${shoes
+          ? 'The outer side on the left, the inner side on the right, each '
+                'opened up to the line along the top.'
+          : skirt
+          ? 'One strip all the way round: the front in the middle, the '
+                'back at both ends.'
+          : 'Front on the left, back on the right.'} '
       '${top ? 'Paint an open jacket\'s gap pure green (0, 255, 0): what is '
                 'under it shows there. ' : ''}'
       'Grey cloth takes the colour '
@@ -382,7 +415,7 @@ List<PageRow> _pictureRows(RealisticWearCtx ctx, PartSlot slot) {
 }
 
 /// Puts the picture file [bytes] on what [ctx]'s character wears in [slot]:
-/// the trousers or the skirt, or the top.
+/// the trousers or the skirt, the top or the shoes.
 Future<void> wearPicture(
   BuildContext context,
   RealisticWearCtx ctx,
@@ -393,7 +426,9 @@ Future<void> wearPicture(
   final packed = bytes == null
       ? null
       : await runInBackground(
-          slot == PartSlot.top
+          slot == PartSlot.shoes
+              ? LowShoeStrip.pack
+              : slot == PartSlot.top
               ? LowTopStrip.pack
               : key == LowCloths.skirt
               ? LowSkirtStrip.pack

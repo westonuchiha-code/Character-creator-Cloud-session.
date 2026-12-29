@@ -31,8 +31,12 @@ bool lowTopTakesPicture(LowPart? part) =>
     ((part.cut as LowTopCut).shape != null ||
         identical(part.cut, LowTopCut.hoodie));
 
-// Where a corner of the sheets is on the template.
-typedef _Spot = (int id, double x, double y, double u, double v);
+/// Where a corner of the sheets is on a template, and on the figure's own
+/// picture.
+typedef LowSpot = (int id, double x, double y, double u, double v);
+
+/// A piece of something worn, laid flat on its template.
+typedef LowFlat = ({List<LowSpot> at, List<int> tris, bool right});
 
 /// The top [Ps2Model] wears as a piece of its own on the template.
 extension LowTopPiece on Ps2Model {
@@ -54,9 +58,21 @@ extension LowTopPiece on Ps2Model {
     RBodyShape shape = const RBodyShape(),
     BodyTweaks tweaks = const BodyTweaks(),
   }) {
-    final (at, nor) = place(spec, shape: shape, tweaks: tweaks);
     final part = RPart('wear_${wear.top.id}', RPage.top, slot: 'top');
-    for (final p in topPanels(strip)) {
+    layFlat(part, topPanels(strip), spec, shape, tweaks);
+    return part;
+  }
+
+  /// Puts [flats] in [part], as the body stands.
+  void layFlat(
+    RPart part,
+    List<LowFlat> flats,
+    FacetSpec spec,
+    RBodyShape shape,
+    BodyTweaks tweaks,
+  ) {
+    final (at, nor) = place(spec, shape: shape, tweaks: tweaks);
+    for (final p in flats) {
       final first = <int>[
         for (final (n, x, y, _, _) in p.at)
           part.add(
@@ -69,15 +85,12 @@ extension LowTopPiece on Ps2Model {
       ];
       part.idx.addAll([for (final t in p.tris) first[t]]);
     }
-    return part;
   }
 
   /// Its corners on the template, a panel each: the front and the back of
   /// the trunk and of each sleeve. (As modelled: the same however the
   /// sliders stand.)
-  List<({List<_Spot> at, List<int> tris, bool right})> topPanels(
-    LowTopStrip strip,
-  ) {
+  List<LowFlat> topPanels(LowTopStrip strip) {
     V3 pos(int n) => corners[n].at;
     double gap(int a, int b) {
       final p = pos(a), q = pos(b);
@@ -89,7 +102,7 @@ extension LowTopPiece on Ps2Model {
     final r0 = marks['arm']!, hem = marks['hem']!;
     final open = top.shape?.neck == LowNeck.open;
     final half = trunk.cols ~/ 2;
-    final out = <({List<_Spot> at, List<int> tris, bool right})>[];
+    final out = <LowFlat>[];
 
     void grid(
       PSheet s,
@@ -98,7 +111,7 @@ extension LowTopPiece on Ps2Model {
       (double, double) Function(int i, int j) place,
     ) {
       final tris = triangles(s, [for (final c in corners) c.at]);
-      final at = <_Spot>[], to = <int, int>{};
+      final at = <LowSpot>[], to = <int, int>{};
       final r = s.rect;
       for (var i = 0; i <= rows; i++) {
         for (final j in cols) {
@@ -349,59 +362,14 @@ class LowTopStrip {
 
   /// Whether a dot is cloth: not the magenta ground, nor the flat green of
   /// an opening.
-  static bool isCloth(img.Pixel c) => _ground(c) < 0.5;
-
-  // How much of the ground's or the opening's colour there is in it.
-  static double _ground(img.Pixel c) {
-    final magenta = math.min(c.r, c.b) - c.g;
-    final green = c.g - math.max(c.r, c.b);
-    return (math.max(magenta, green) / 170).clamp(0.0, 1.0).toDouble();
-  }
+  static bool isCloth(img.Pixel c) => _bare(c) < 0.5;
 
   /// How much cloth there is at each dot of a picture [size] by [size]
   /// (0-1), and the cloth's colour with nothing of the ground in it.
-  (img.Image, Float32List) cloth(int size) {
-    final src = img.copyResize(
-      picture,
-      width: size,
-      height: size,
-      interpolation: img.Interpolation.average,
-    );
-    final on = Float32List(size * size);
-    for (final c in src) {
-      final g = _ground(c);
-      on[c.y * size + c.x] = g < 0.12 ? 1 : math.max(0.0, 1 - g * 1.6);
-    }
-    // (Where the two mix the colour is the nearest clean cloth's. Cloth
-    // painted a little short of the shape's outer edges goes on to them.)
-    final out = img.Image.from(src);
-    final had = Float32List.fromList(on);
-    for (final c in out) {
-      final i = c.y * size + c.x;
-      if (had[i] == 1) continue;
-      final x = (c.x + 0.5) * LowPanels.width / size;
-      final y = (c.y + 0.5) * LowPanels.height / size;
-      final m = x < LowPanels.width / 2 ? LowPanels.frontX : LowPanels.backX;
-      final q = src.getPixel(c.x, c.y);
-      final rim = q.g <= math.max(q.r, q.b) && _rim(x - m, y);
-      if (had[i] == 0 && !rim) continue;
-      search:
-      for (var r = 1; r < (rim ? 12 : 5); r++) {
-        for (var dy = -r; dy <= r; dy++) {
-          for (var dx = -r; dx <= r; dx++) {
-            final x = c.x + dx, y = c.y + dy;
-            if (x < 0 || y < 0 || x >= size || y >= size) continue;
-            if (had[y * size + x] < 1) continue;
-            final q = src.getPixel(x, y);
-            c.setRgb(q.r, q.g, q.b);
-            if (rim) on[i] = 1;
-            break search;
-          }
-        }
-      }
-    }
-    return (out, on);
-  }
+  (img.Image, Float32List) cloth(int size) => lowCloth(picture, size, (x, y) {
+    final m = x < LowPanels.width / 2 ? LowPanels.frontX : LowPanels.backX;
+    return _rim(x - m, y);
+  });
 
   /// The empty template as a PNG to paint on.
   static Uint8List template() {
@@ -435,6 +403,63 @@ class LowTopStrip {
   }
 }
 
+/// How much cloth there is at each dot of a picture [size] by [size]
+/// (0-1), and the cloth's colour with nothing of the ground in it. Where [edge]
+/// says a place (on the template) is at the shape's edge, cloth painted a
+/// little short of it goes on to it.
+(img.Image, Float32List) lowCloth(
+  img.Image picture,
+  int size,
+  bool Function(double x, double y) edge,
+) {
+  final src = img.copyResize(
+    picture,
+    width: size,
+    height: size,
+    interpolation: img.Interpolation.average,
+  );
+  final on = Float32List(size * size);
+  for (final c in src) {
+    final g = _bare(c);
+    on[c.y * size + c.x] = g < 0.12 ? 1 : math.max(0.0, 1 - g * 1.6);
+  }
+  // (Where the two mix the colour is the nearest clean cloth's. And past
+  // an edge.)
+  final out = img.Image.from(src);
+  final had = Float32List.fromList(on);
+  for (final c in out) {
+    final i = c.y * size + c.x;
+    if (had[i] == 1) continue;
+    final x = (c.x + 0.5) * LowPanels.width / size;
+    final y = (c.y + 0.5) * LowPanels.height / size;
+    final q = src.getPixel(c.x, c.y);
+    final rim = q.g <= math.max(q.r, q.b) && edge(x, y);
+    if (had[i] == 0 && !rim) continue;
+    search:
+    for (var r = 1; r < (rim ? math.max(5, size * 12 ~/ 1024) : 5); r++) {
+      for (var dy = -r; dy <= r; dy++) {
+        for (var dx = -r; dx <= r; dx++) {
+          final x = c.x + dx, y = c.y + dy;
+          if (x < 0 || y < 0 || x >= size || y >= size) continue;
+          if (had[y * size + x] < 1) continue;
+          final q = src.getPixel(x, y);
+          c.setRgb(q.r, q.g, q.b);
+          if (rim) on[i] = 1;
+          break search;
+        }
+      }
+    }
+  }
+  return (out, on);
+}
+
+// How much of the ground's or the opening's colour there is in it.
+double _bare(img.Pixel c) {
+  final magenta = math.min(c.r, c.b) - c.g;
+  final green = c.g - math.max(c.r, c.b);
+  return (math.max(magenta, green) / 170).clamp(0.0, 1.0).toDouble();
+}
+
 /// [strip] on [model]'s top, in [color] (`LowPanelPicture.of`), over the
 /// figure's own [paint].
 LowPanelPicture lowTopPicture(
@@ -445,12 +470,34 @@ LowPanelPicture lowTopPicture(
   int? color,
 }) {
   final (src, on) = strip.cloth(size);
+  return lowFlatPicture(
+    model,
+    model.topPanels(strip),
+    src,
+    on,
+    paint,
+    size: size,
+    color: color,
+  );
+}
+
+/// The picture [src] on [flats] of [model], where there is cloth ([on]); the
+/// figure's own [paint] where there is none.
+LowPanelPicture lowFlatPicture(
+  Ps2Model model,
+  List<LowFlat> flats,
+  img.Image src,
+  Float32List on,
+  Ps2Picture paint, {
+  required int size,
+  int? color,
+}) {
   final shade = _shade(on, size);
   final (_, nor) = model.place(realisticBase(model.sex));
   final light = Float32List(size * size);
   final u = Float32List(size * size), v = Float32List(size * size);
   final right = Uint8List(size * size);
-  for (final p in model.topPanels(strip)) {
+  for (final p in flats) {
     final lit = [
       for (final a in p.at)
         () {

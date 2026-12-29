@@ -1,5 +1,5 @@
-// The creator's own painted cloths for trousers (skirts and tops have
-// their own lists): pictures on the template (`LowPanels`), any of them for any pair, in any colour. A
+// The creator's own painted cloths for trousers (skirts, tops and
+// shoes have their own lists): pictures on the template (`LowPanels`), any of them for any pair, in any colour. A
 // garment names the one it is made of (`LowPart.picture`); a design's
 // `pictures` may name another, [LowCloths.plain] for the garment's paint
 // without a picture, or hold a picture of the owner's own.
@@ -36,6 +36,14 @@ abstract final class LowCloths {
     for (final e in _tops.entries) e.key: e.value.$1,
   };
 
+  // Shoes' and boots' own, on `LowShoeStrip`.
+  static const _shoes = <String, (String, String)>{};
+
+  /// Shoes' names, and what a creator calls each.
+  static Map<String, String> get shoes => {
+    for (final e in _shoes.entries) e.key: e.value.$1,
+  };
+
   /// The key of a design's `pictures` a skirt's is under (trousers' is
   /// their slot's name): a character keeps one of each.
   static const skirt = 'skirt';
@@ -56,10 +64,15 @@ abstract final class LowCloths {
       value != plain &&
       !_all.containsKey(value) &&
       !_skirts.containsKey(value) &&
-      !_tops.containsKey(value);
+      !_tops.containsKey(value) &&
+      !_shoes.containsKey(value);
 
   /// The packed picture [value] stands for (null: none).
   static String? of(String? value) => value == plain
       ? null
-      : _all[value]?.$2 ?? _skirts[value]?.$2 ?? _tops[value]?.$2 ?? value;
+      : _all[value]?.$2 ??
+            _skirts[value]?.$2 ??
+            _tops[value]?.$2 ??
+            _shoes[value]?.$2 ??
+            value;
 }

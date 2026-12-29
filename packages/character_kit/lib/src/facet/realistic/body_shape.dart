@@ -32,6 +32,7 @@ import 'body_spec.dart';
 import 'body_wear.dart';
 import 'low_cloths.dart';
 import 'low_panels.dart';
+import 'low_shoe_panels.dart';
 import 'low_top_panels.dart';
 import 'low_skirt.dart' show LowSkirtBody;
 import 'face_light.dart';
@@ -59,6 +60,7 @@ enum RPage {
   gear,
   panel,
   top,
+  shoe,
 }
 
 /// One piece of a body: a mesh of its own in the file.
@@ -1781,6 +1783,23 @@ class RealisticBody {
     final part = ps2?.wear.at(PartSlot.top);
     if (!lowTopTakesPicture(part)) return null;
     return LowCloths.of(design.pictures[PartSlot.top.name] ?? part!.picture);
+  }
+
+  /// The shoes it wears in a picture (`low_shoe_panels.dart`), the same.
+  late final RPart? shoePiece = shoePicture == null
+      ? null
+      : ps2!.shoePart(
+          spec,
+          LowShoeStrip.of(shoePicture!),
+          shape: design.shape,
+          tweaks: design.tweaks,
+        );
+
+  /// The picture on them: the design's, or the one they are made of.
+  String? get shoePicture {
+    final part = ps2?.wear.at(PartSlot.shoes);
+    if (!lowShoeTakesPicture(part)) return null;
+    return LowCloths.of(design.pictures[PartSlot.shoes.name] ?? part!.picture);
   }
 
   /// The skin zones, in the order they are written.

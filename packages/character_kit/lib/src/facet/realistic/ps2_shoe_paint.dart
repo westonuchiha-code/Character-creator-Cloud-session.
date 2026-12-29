@@ -299,6 +299,7 @@ extension _ShoePaint on _Ps2Painter {
           return _mul(sole, l * (0.78 + 0.34 * g) - (side < 0.12 ? 0.2 : 0));
       }
     }
+    if (openShoe && side > 1.3) return _footIn(w, p, side);
     if (cut.foot && side < 1.3) {
       // The footbed's edge round the foot.
       return cut.sole == 0
