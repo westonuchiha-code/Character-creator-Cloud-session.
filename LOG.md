@@ -2,6 +2,7 @@
 
 Notes on what happened. Not the plan: work lives in MASTER_LIST.md.
 
+- 2026-12-29: DALE (racing game): owner on the third map drawing: mix the second (dense, winding) and the third (race-track corners); fourth pass with the designer. 8 more "game feel" clips, mostly mountain roads, written down in GAME_VISION.md. No map is approved for building yet.
 - 2026-12-29: DALE (racing game): the owner sent 20 moving clips titled "Game Feel inspiration"; what they show is written in apps/test_track/GAME_VISION.md, for the driving work after the map (nothing started on it). Third map drawing (tool/world_plan/v3, race-track roads, 17 races) shown to the owner; the designer and Dale both find Centre and Docks too square and emptier than the second.
 - 2026-12-29: DALE (racing game): the owner sent 16 more reference pictures for the map: real race circuits (outlines, corner plans, height maps) and Carbon's road lines again. Passed to the designer for the third pass; for learning how tracks work, never copied; not in git.
 - 2026-12-29: DALE (racing game): the second map drawing (roads only, tool/world_plan/v2, 27 km of road, 15 races) is the right direction: "this looks a lot more like I had imagined", but the roads are "a lot less like racetracks" (full words in GAME_VISION.md). Layout kept; a third pass reshapes every road as a race track (same Fable designer). Not approved for building yet.

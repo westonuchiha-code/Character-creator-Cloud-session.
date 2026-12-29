@@ -42,3 +42,7 @@ The owner sent four pictures of Carbon's map with it (not in git). They are for 
 - Kart racing colour: steep banked bends, big lit arrows, glowing boosts. A "drift total" score on screen while sliding.
 - Things over the road to drive through (an arch, a tunnel, a giant tyre); a calm daytime highway with a mountain and blossom.
 References for feel only: no cars, characters, brands or places from them.
+
+**"More game feel inspiration" (owner, 2026-12-29, 8 more moving clips, not in git).** As Dale read them: nearly all are mountain roads. Two lanes cut into a hillside, rock on one side, a guard rail and a drop on the other, one bend hiding the next; two cars nose to tail through the bends; pop-up lamps; a hairpin drift that fills the whole road with smoke while people watch; one jump in deep snow. The camera is either low behind the rail as cars pass, or high behind the car so the next bend can be read.
+
+**On the third drawing (owner, 2026-12-29):** chose "Mix the two": the second drawing's dense, winding roads with the third's hairpins, straights and forks, plus dirt and cliff roads and big jumps.
