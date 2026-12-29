@@ -105,7 +105,7 @@ List<String> _check(Uint8List glb, Map rails) {
         }
       }
 
-      if (run['kind'] == 'parapet') {
+      if (s['node'] != null) {
         own(s['node'] as String, s['triangles'], 0, l);
       } else {
         own(run['node'] as String, s['triangles'], 0, l);
@@ -177,7 +177,185 @@ RoomDesign _track() {
   );
 }
 
+const _wide = RoomDesign(
+  name: 'Wide',
+  width: 360,
+  depth: 360,
+  floor: 'phGrass',
+  outdoor: true,
+);
+
+/// Two legs of a mountain road, one above the other, and the banked
+/// hairpin between them; its rail is on its drop side only.
+RoomDesign _mountain() => _wide.copyWith(
+  terrain: () => RoomTerrain.flat(_wide),
+  streets: [
+    const RoomStreet(
+      id: 'm',
+      points: [(160, 80)],
+      walk: 0,
+      crossings: false,
+      edges: true,
+      pieces: [
+        RoadPiece(
+          length: 90,
+          rise: 9,
+          hill: RoadHill(side: HillSide.left, high: 7),
+        ),
+        RoadPiece(
+          kind: RoadPieceKind.curve,
+          radius: 15,
+          angle: -180,
+          bank: 8,
+          rise: 3,
+          hill: RoadHill(),
+        ),
+        RoadPiece(
+          length: 90,
+          rise: 9,
+          hill: RoadHill(side: HillSide.right, high: 6),
+        ),
+      ],
+      railGaps: [RailGap(30, 42)],
+    ).withLanes(forward: 1, backward: 1, lane: 3.75),
+  ],
+);
+
+/// A bridge banked round its curve, with guardrails or none: a viaduct
+/// ([look]) or a plain one.
+RoomDesign _deck(ViaductLook? look, StreetRails rails) => _wide.copyWith(
+  terrain: () => RoomTerrain.flat(_wide),
+  streets: [
+    RoomStreet(
+      id: 'v',
+      points: const [(120, 30)],
+      walk: 0,
+      crossings: false,
+      edges: true,
+      rails: rails,
+      viaduct: look,
+      railGaps: const [RailGap(60, 68, StreetRails.right)],
+      pieces: const [
+        RoadPiece(length: 40, rise: 6.4),
+        RoadPiece(length: 30, bridge: true, rise: 1),
+        RoadPiece(
+          kind: RoadPieceKind.curve,
+          radius: 60,
+          angle: -80,
+          bank: 8,
+          bridge: true,
+        ),
+        RoadPiece(length: 30, bridge: true),
+      ],
+    ).withLanes(forward: 2, backward: 2, lane: 3.5),
+  ],
+);
+
 void main() {
+  test('a mountain road: its drop side breaks, all of it open', () {
+    final d = _mountain();
+    final glb = exportRoomGlb(d, look: FacetLook.clean);
+    final x = glbJson(glb)['extras'] as Map;
+    final rails = x['railRuns'] as Map;
+    _check(glb, rails);
+    final all = [
+      for (final r in (rails['runs'] as List).cast<Map>())
+        for (final s in (r['sections'] as List).cast<Map>()) s,
+    ];
+    expect(all.length, greaterThan(20));
+    // Off the edge is down, nothing solid in the way.
+    expect(all.where((s) => s['open'] != true), isEmpty);
+    expect(all.where((s) => (s['drop'] as num) > 1.5), isNotEmpty);
+    final road = (x['roads'] as List).first as Map;
+    for (final r in (road['rails'] as List).cast<Map>()) {
+      expect((r['to'] as num) <= 30 || (r['from'] as num) >= 42, isTrue);
+    }
+  }, timeout: const Timeout(Duration(minutes: 3)));
+
+  for (final (name, look, rails) in [
+    ('a banked bridge', null, StreetRails.none),
+    ('a banked bridge with rails', null, StreetRails.both),
+    ('a banked viaduct', const ViaductLook(lit: true), StreetRails.none),
+    (
+      'a banked viaduct with rails',
+      const ViaductLook(lit: true),
+      StreetRails.both,
+    ),
+  ]) {
+    test('$name: every piece of its walls stands where it says', () {
+      final d = _deck(look, rails);
+      final glb = exportRoomGlb(d, look: FacetLook.clean);
+      final x = glbJson(glb)['extras'] as Map;
+      final data = x['railRuns'] as Map;
+      _check(glb, data);
+      final kind = look == null ? 'parapet' : 'viaduct';
+      expect((data['kinds'] as Map).keys, contains(kind));
+      expect(
+        (data['pieces'] as Map).keys,
+        contains('railpiece_${kind}_broken'),
+      );
+      // Each wall's foot is where the deck leans to: its lowest corners.
+      final lamps = <String, Set<int>>{};
+      var walls = 0;
+      for (final r in (data['runs'] as List).cast<Map>()) {
+        for (final s in (r['sections'] as List).cast<Map>()) {
+          final own = r['kind'] == kind
+              ? [s]
+              : (s['parapet'] as List? ?? const []).cast<Map>();
+          for (final w in own) {
+            walls++;
+            final [first, count] = (w['triangles'] as List).cast<int>();
+            final mesh = _triangles(glb, w['node'] as String);
+            var low = double.infinity, high = -double.infinity;
+            for (final t in mesh.sublist(first, first + count)) {
+              for (final (_, y, _) in t) {
+                low = math.min(low, y);
+                high = math.max(high, y);
+              }
+            }
+            final (_, y0, _) = _p(s['from']);
+            final (_, y1, _) = _p(s['to']);
+            expect(low, closeTo(math.min(y0, y1), 0.15));
+            expect(
+              high,
+              closeTo(math.max(y0, y1) + (look == null ? 0.9 : 1.0), 0.15),
+            );
+            for (final l in (w['lamps'] as List? ?? const []).cast<Map>()) {
+              final [a, n] = (l['triangles'] as List).cast<int>();
+              for (var t = a; t < a + n; t++) {
+                expect((lamps[l['node'] as String] ??= {}).add(t), isTrue);
+                // (All of it in this section's own wall.)
+                if (r['kind'] != kind) continue;
+                final (ax, _, az) = _p(s['from']);
+                final (bx, _, bz) = _p(s['to']);
+                final long = (s['length'] as num).toDouble();
+                for (final (x, _, z) in _triangles(
+                  glb,
+                  l['node'] as String,
+                )[t]) {
+                  final u =
+                      ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / long;
+                  expect(u, inInclusiveRange(0, long));
+                }
+              }
+            }
+          }
+        }
+      }
+      expect(walls, greaterThan(40));
+      // A viaduct's barrier lamps go with their barrier, box and faces.
+      expect(lamps.length, look == null ? 0 : 3);
+      for (final p
+          in ((((x['roads'] as List).first as Map)['bridges'] as List).first
+                  as Map)['parapets']
+              as List) {
+        if ((p as Map)['side'] != 'right') continue;
+        final s = (p['s'] as List).cast<num>();
+        expect(s.last <= 60 || s.first >= 68, isTrue);
+      }
+    }, timeout: const Timeout(Duration(minutes: 3)));
+  }
+
   test('a track: its rails, walls and fences in sections, right round', () {
     final d = _track();
     final glb = exportRoomGlb(d, look: FacetLook.clean);
@@ -331,7 +509,12 @@ void main() {
     expect(onBridge.any((s) => (s['drop'] as num) > 4), isTrue);
   }, timeout: const Timeout(Duration(minutes: 3)));
 
-  for (final (name, make) in [('streets', _bridge), ('a track', _track)]) {
+  for (final (name, make) in [
+    ('streets', _bridge),
+    ('a track', _track),
+    ('a mountain', _mountain),
+    ('a viaduct', () => _deck(const ViaductLook(), StreetRails.none)),
+  ]) {
     test('in a world every section is whole in one tile: $name', () {
       final d = make();
       final one =

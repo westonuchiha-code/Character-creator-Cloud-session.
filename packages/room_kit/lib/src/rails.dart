@@ -17,7 +17,7 @@ const railSectionLength = 4.0;
 
 /// What breaks a section at a time: a street's guardrail and a bridge's
 /// parapet, a track's guardrail, concrete wall and wooden fence.
-const railKinds = {'guardrail', 'parapet', 'concrete', 'fence'};
+const railKinds = {'guardrail', 'parapet', 'viaduct', 'concrete', 'fence'};
 
 /// How thick a rail is (metres), as a wall to run into.
 const railThickness = 0.14;
@@ -126,14 +126,29 @@ List<ParapetSection> parapetSections(
   double b,
   List<List<RailSection>> rails,
 ) {
-  final st = net.streets[i];
   final out = <ParapetSection>[];
+  // (No cut through a lamp set in a viaduct's barrier.)
+  final lamps = net.streets[i].viaduct?.barrierLamps ?? false
+      ? viaductLampSpots(a, b, viaductLampGap)
+      : const <double>[];
+  double clear(double s) {
+    for (final q in lamps) {
+      if ((s - q).abs() < 0.6) return s < q ? q - 0.6 : q + 0.6;
+    }
+    return s;
+  }
+
   for (final right in const [false, true]) {
-    for (final (lo, hi) in st.openTo(right: right, from: a, to: b)) {
+    for (final (lo, hi) in parapetStretches(d, net, i, a, b, right: right)) {
       var at = lo;
       void plain(double to) {
         if (to - at < 1e-3) return;
-        final cuts = railCuts(at, to);
+        final even = railCuts(at, to);
+        final cuts = [
+          even.first,
+          for (final s in even.sublist(1, even.length - 1)) clear(s),
+          even.last,
+        ];
         for (var k = 0; k + 1 < cuts.length; k++) {
           out.add((right: right, from: cuts[k], to: cuts[k + 1], rail: null));
         }

@@ -1412,6 +1412,34 @@ List<PageRow> _streetRows(RoomCtx ctx) {
           ),
       ], id: 'streetRails:${s.id}'),
       ..._railGapRows(ctx, s, setStreet),
+      if (s.pieces.any((p) => p.tunnel)) ...[
+        ChoiceRow('Tunnel mouths', [
+          for (final v in TunnelMouth.values)
+            Choice(
+              v.label,
+              selected: s.tunnel.mouth == v,
+              pick: () => setStreet(
+                s.copyWith(
+                  tunnel: TunnelLook(mouth: v, light: s.tunnel.light),
+                ),
+              ),
+            ),
+        ], id: 'tunnelMouth:${s.id}'),
+        ChoiceRow('Tunnel lamps', [
+          for (final v in TunnelLight.values)
+            Choice(
+              v.label,
+              selected: s.tunnel.light == v,
+              pick: () => setStreet(
+                s.copyWith(
+                  tunnel: TunnelLook(mouth: s.tunnel.mouth, light: v),
+                ),
+              ),
+            ),
+        ], id: 'tunnelLight:${s.id}'),
+      ],
+      if (s.byPieces && s.pieces.any((p) => p.bridge && !p.tunnel))
+        ..._viaductRows(d, s, setStreet),
       ..._lineRows(ctx, s),
       ...fenceRows(ctx, street: s.id),
       ...closureRows(ctx, s.id),
@@ -1581,6 +1609,63 @@ const _lineWith = [
   ('sfBollard', 'bollards', 4.0),
   ('sfHydrant', 'hydrants', 60.0),
 ];
+
+/// How a street's bridges are built: plain, or a viaduct and its lamps.
+List<PageRow> _viaductRows(
+  RoomDesign d,
+  RoomStreet s,
+  void Function(RoomStreet s) set,
+) {
+  final look = s.viaduct;
+  void to(ViaductLook v) => set(s.copyWith(viaduct: () => v));
+  return [
+    ChoiceRow('Its bridges', [
+      Choice(
+        'Plain bridge',
+        selected: look == null,
+        pick: () => set(s.copyWith(viaduct: () => null)),
+      ),
+      Choice(
+        'Viaduct: round piers, solid barriers',
+        selected: look != null,
+        // (Its lamps on when the area's lights are.)
+        pick: () => to(
+          look ?? ViaductLook(lit: d.time?.lightsOn ?? outdoorNight(d) > 0),
+        ),
+      ),
+    ], id: 'viaduct:${s.id}'),
+    if (look != null) ...[
+      SwitchRow(
+        'Lamps in its barriers',
+        id: 'viaductBarrierLamps:${s.id}',
+        value: look.barrierLamps,
+        onChanged: (v) => to(look.copyWith(barrierLamps: v)),
+      ),
+      SwitchRow(
+        'Lamps under its deck',
+        id: 'viaductUnderLamps:${s.id}',
+        value: look.underLamps,
+        onChanged: (v) => to(look.copyWith(underLamps: v)),
+      ),
+      if (look.lamps) ...[
+        ChoiceRow('Viaduct lamps', [
+          for (final v in TunnelLight.values)
+            Choice(
+              v.label,
+              selected: look.light == v,
+              pick: () => to(look.copyWith(light: v)),
+            ),
+        ], id: 'viaductLight:${s.id}'),
+        SwitchRow(
+          'Viaduct lamps on',
+          id: 'viaductLit:${s.id}',
+          value: look.lit,
+          onChanged: (v) => to(look.copyWith(lit: v)),
+        ),
+      ],
+    ],
+  ];
+}
 
 /// A street's "Line it with…" actions: lamps, poles, bollards set along
 /// its sides as ordinary objects (lamps lit at night).
@@ -1983,6 +2068,16 @@ List<PageRow> _roadPieceRows(
   final host = slip == null
       ? -1
       : net.streets.indexWhere((o) => o.id == slip.street);
+  // (Off a curve it runs beside the road at first, unless told how far.)
+  RoadSlip fit(RoadSlip v) {
+    final t = net.streets.indexWhere((o) => o.id == v.street);
+    if (t < 0 || v.beside > 0 || net.length(t) <= 0) return v;
+    final at = v.at.clamp(0.0, net.length(t));
+    final (_, _, ax, az) = net.frameAt(t, math.max(0, at - 14));
+    final (_, _, bx, bz) = net.frameAt(t, math.min(net.length(t), at + 14));
+    return ax * bx + az * bz > 0.9995 ? v : v.copyWith(beside: 20);
+  }
+
   final rows = <PageRow>[
     ChoiceRow('Starts', [
       Choice(
@@ -1999,9 +2094,11 @@ List<PageRow> _roadPieceRows(
             pick: () => set(
               s
                   .copyWith(
-                    slip: () => (slip ?? RoadSlip(street: o.id)).copyWith(
-                      street: o.id,
-                      kind: kind,
+                    slip: () => fit(
+                      (slip ?? RoadSlip(street: o.id)).copyWith(
+                        street: o.id,
+                        kind: kind,
+                      ),
                     ),
                   )
                   .fitted,
@@ -2041,8 +2138,20 @@ List<PageRow> _roadPieceRows(
           max: math.max(1, net.length(host)),
           steps: math.max(1, net.length(host).round()),
           format: _metres,
-          onChanged: (v) => set(s.copyWith(slip: () => slip.copyWith(at: v))),
+          onChanged: (v) =>
+              set(s.copyWith(slip: () => fit(slip.copyWith(at: v)))),
         ),
+      NumberRow(
+        'Runs beside that road first',
+        id: 'streetSlipBeside:${s.id}',
+        value: slip.beside,
+        min: 0,
+        max: RoadSlip.maxBeside,
+        steps: 40,
+        format: (v) => v < 1 ? 'no' : _metres(v),
+        onChanged: (v) =>
+            set(s.copyWith(slip: () => slip.copyWith(beside: v < 1 ? 0 : v))),
+      ),
     ],
     if (slip == null) ...[
       NumberRow(
@@ -2086,7 +2195,10 @@ List<PageRow> _roadPieceRows(
         '${curve ? ' ${p.angle > 0 ? 'right' : 'left'} ${deg(p.angle.abs())}' : ''}'
         ' · ${_metres(p.lengthM)}${p.changes ? ' · lanes change' : ''}'
         '${p.rise != 0 ? ' · ${p.rise > 0 ? 'climbs' : 'falls'} ${_metres(p.rise.abs())}' : ''}'
-        '${p.bridge ? ' · bridge' : ''}',
+        '${p.bank > 0 ? ' · banked ${deg(p.bank)}' : ''}'
+        '${p.bridge ? ' · bridge' : ''}'
+        '${p.tunnel ? ' · tunnel' : ''}'
+        '${p.hill != null ? ' · mountain road' : ''}',
       ),
       ChoiceRow('Kind', [
         for (final v in RoadPieceKind.values)
@@ -2112,11 +2224,32 @@ List<PageRow> _roadPieceRows(
           id: 'roadRadius:${s.id}:$k',
           value: p.radius,
           min: RoadPiece.minRadius,
-          max: 120,
-          steps: 57,
+          max: RoadPiece.maxRadius,
+          steps: 297,
           format: _metres,
           onChanged: (v) => setPiece(k, p.copyWith(radius: v)),
         ),
+        NumberRow(
+          'Bank (leans into its turn)',
+          id: 'roadBank:${s.id}:$k',
+          value: p.bank,
+          min: 0,
+          max: RoadPiece.maxBank,
+          steps: 24,
+          format: (v) => v < 0.25 ? 'level' : '${v.toStringAsFixed(1)}°',
+          onChanged: (v) => setPiece(k, p.copyWith(bank: v < 0.25 ? 0 : v)),
+        ),
+        if (p.bank > 0)
+          NumberRow(
+            'Bank eases in and out over',
+            id: 'roadBankEase:${s.id}:$k',
+            value: p.bankEase,
+            min: RoadPiece.minBankEase,
+            max: RoadPiece.maxBankEase,
+            steps: 35,
+            format: _metres,
+            onChanged: (v) => setPiece(k, p.copyWith(bankEase: v)),
+          ),
       ] else
         NumberRow(
           'Length',
@@ -2165,15 +2298,45 @@ List<PageRow> _roadPieceRows(
       ChoiceRow('Under it', [
         Choice(
           'The land (built up or cut away)',
-          selected: !p.bridge,
-          pick: () => setPiece(k, p.copyWith(bridge: false)),
+          selected: !p.bridge && !p.tunnel && p.hill == null,
+          pick: () => setPiece(
+            k,
+            p.copyWith(bridge: false, tunnel: false, hill: () => null),
+          ),
+        ),
+        Choice(
+          'A mountain road: cut into the hill, a drop below',
+          selected: p.hill != null,
+          pick: () => setPiece(
+            k,
+            p.copyWith(
+              bridge: false,
+              tunnel: false,
+              // (As the piece before it, if that is one.)
+              hill: () =>
+                  p.hill ??
+                  (k > 0 ? s.pieces[k - 1].hill : null) ??
+                  const RoadHill(),
+            ),
+          ),
         ),
         Choice(
           'A bridge: a deck on piers',
           selected: p.bridge,
-          pick: () => setPiece(k, p.copyWith(bridge: true)),
+          pick: () => setPiece(k, p.copyWith(bridge: true, tunnel: false)),
+        ),
+        Choice(
+          'In a tunnel: the land closed over it',
+          selected: p.tunnel,
+          pick: () => setPiece(k, p.copyWith(bridge: false, tunnel: true)),
         ),
       ], id: 'roadBridge:${s.id}:$k'),
+      if (p.hill case final h?)
+        ..._hillRows(
+          '${s.id}:$k',
+          h,
+          (v) => setPiece(k, p.copyWith(hill: () => v)),
+        ),
       NumberRow(
         'Median by its end',
         id: 'roadMedian:${s.id}:$k',
@@ -2218,6 +2381,77 @@ List<PageRow> _roadPieceRows(
     }
   }
   return rows;
+}
+
+/// A mountain road piece's choices (room_kit's road_hill.dart).
+List<PageRow> _hillRows(String id, RoadHill h, void Function(RoadHill) set) {
+  final ways = colourwaysOf(roomObjectType('ntfRockFace')!);
+  String deg(double v) => '${v.round()}°';
+  return [
+    ChoiceRow('Where the hill is higher', [
+      for (final v in HillFace.values)
+        Choice(
+          v.label,
+          selected: h.up == v,
+          pick: () => set(h.copyWith(up: v)),
+        ),
+    ], id: 'hillUp:$id'),
+    ChoiceRow('Where it drops away', [
+      for (final v in HillFace.values)
+        Choice(
+          v == HillFace.earth ? 'Open slope' : v.label,
+          selected: h.down == v,
+          pick: () => set(h.copyWith(down: v)),
+        ),
+    ], id: 'hillDown:$id'),
+    if (h.down == HillFace.earth || h.side != HillSide.land)
+      NumberRow(
+        'Slope of the drop',
+        id: 'hillSlope:$id',
+        value: h.slope,
+        min: RoadHill.minSlope,
+        max: RoadHill.maxSlope,
+        steps: 35,
+        format: deg,
+        onChanged: (v) => set(h.copyWith(slope: v)),
+      ),
+    SwitchRow(
+      'Guardrail along the drop',
+      id: 'hillRail:$id',
+      value: h.rail,
+      onChanged: (v) => set(h.copyWith(rail: v)),
+    ),
+    ChoiceRow('Raise a hill beside it', [
+      for (final v in HillSide.values)
+        Choice(
+          v == HillSide.land ? 'No: as the land lies' : v.label,
+          selected: h.side == v,
+          pick: () => set(h.copyWith(side: v)),
+        ),
+    ], id: 'hillSide:$id'),
+    if (h.side != HillSide.land)
+      NumberRow(
+        'How high over the road',
+        id: 'hillHigh:$id',
+        value: h.high,
+        min: RoadHill.minHigh,
+        max: RoadHill.maxHigh,
+        steps: 56,
+        format: _metres,
+        onChanged: (v) => set(h.copyWith(high: v)),
+      ),
+    if (h.up == HillFace.rock || h.down == HillFace.rock)
+      ChoiceRow('Rock', [
+        for (final w in ways)
+          Choice(
+            w.label,
+            selected: (h.colourway ?? ways.first.id) == w.id,
+            pick: () => set(
+              h.copyWith(colourway: () => w.id == ways.first.id ? null : w.id),
+            ),
+          ),
+      ], id: 'hillRock:$id'),
+  ];
 }
 
 /// The decks: add one; each one's place, size and height, its stairs

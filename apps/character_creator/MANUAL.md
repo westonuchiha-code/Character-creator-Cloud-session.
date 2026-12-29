@@ -2432,11 +2432,48 @@ Categories: **Room, Terrain, Openings, Objects, Buildings, Surroundings, Place, 
     (a concrete deck with low parapets and square piers; the land and any
     road under it are left as they are, and traffic over and under it
     never meets). A run of climbing pieces climbs smoothly as one ramp.
+    A road with a bridge has **Its bridges**: **Plain bridge**, or
+    **Viaduct: round piers, solid barriers** for a long one: a deeper
+    deck on round piers up to 24 m apart (they move aside for roads
+    below), **Lamps in its barriers**, **Lamps under its deck** (over
+    any road that passes below), their colour, and on or off (a time of
+    day switches them with every other light).
     For an overpass: climb (about 4.5 m over 35 m), a bridge piece
     across the road under it, then fall; or let the road under it fall
     into a cutting so the climb can be shorter. A bridge too low over a
     road (under 4 m clear) or over 30 m without a pier is marked in the
     export.
+  - **Banked curves** (pieces): a curve has a **Bank** (0 to 12 degrees:
+    it leans into its turn, the outside higher) and, once banked, **Bank
+    eases in and out over** (5 to 40 m, 15 to start with). The land,
+    pavements, guardrails and a bridge under it lean with it, uphill or
+    down. Two curves the same way stay banked between them; a right then a
+    left goes level in between. About 4 degrees suits a fast road, 8 to 12
+    a race track. On short curves the lean takes up to half the curve to
+    come in: make the curve longer or the ease shorter for the full bank.
+  - **Mountain roads** (pieces): under **Under it**, **A mountain road: cut
+    into the hill, a drop below** cuts the piece into the hillside it runs
+    through: rock close on the higher side, a guardrail and a steep slope
+    on the lower one, solid all the way down, so a car can go over the edge
+    and land on the road below. Choose rock, a retaining wall or steep
+    earth for either side, how steep the drop is, the rail on or off and
+    the rock's colour. With no hill there, **Raise a hill beside it** makes
+    one, left or right, as high as you like, and a road that climbs on flat
+    land (its pieces' **Climb**) gets its own slopes; fold it back beside
+    itself with a tight curve for legs above one another. The next piece
+    you make a mountain road starts with the same choices.
+  - **Tunnels** (pieces): under **Under it**, **In a tunnel: the land
+    closed over it**. Any piece can be in one, straight or curved, level,
+    climbing or banked, with one lane or eight; tunnel pieces after one
+    another are one tunnel. A hill that is there stays whole over it; flat
+    land is raised into one over it. Lamps run along its roof, lit by day
+    too, with daylight fading in from its mouths. For the whole street:
+    **Tunnel mouths** (**Concrete**, with a lit line round the arch, or
+    **Cut rock**) and **Tunnel lamps** (**Amber**, **White**, **Green**,
+    **Blue**, **Pink**). A tunnel that runs out at the area's edge has no
+    mouth there: the next area's tunnel goes on from it. Join other
+    streets to it outside the tunnel. Anything standing on the land over
+    it stands on top of the hill.
   - **Starts** (pieces): **From its own start**, or **Off-ramp of** /
     **On-ramp to** another street: a slip road. It starts beside that
     road's outermost lane (**Side**: right or left of the way that road
@@ -2447,6 +2484,10 @@ Categories: **Room, Terrain, Openings, Objects, Buildings, Surroundings, Place, 
     the road and merges in). All its lanes run one way. Lay its pieces
     (and their climb) to where it meets the other road; a slip road
     meeting a road at another height is marked in the export.
+    **Runs beside that road first** (0 to 80 m) keeps it against the
+    road for that far, round a curve, up a climb, leaning with a bank and
+    over a bridge, before it goes its own way: for a slip road that leaves
+    on a curve (it is set to 20 m for you there) or next to a bridge.
     The sample **Interchange** has a divided highway in a cutting, a
     two-lane road crossing over it on a bridge and four slip roads
     joining them.

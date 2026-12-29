@@ -40,13 +40,13 @@ Map<String, Object?> _states(String kind) {
     loose('loose_concrete_1', 3),
     loose('loose_concrete_2', 4),
   ];
-  if (kind == 'parapet') {
+  if (kind == 'parapet' || kind == 'viaduct') {
     return {
       'intact': {'solid': true},
       'broken': {
         'solid': false,
-        'hide': ['section'],
-        'show': [show('parapet_broken', 'section')],
+        'hide': ['section', if (kind == 'viaduct') 'lamps'],
+        'show': [show('${kind}_broken', 'section')],
         'loose': rubble,
       },
     };
@@ -168,10 +168,25 @@ class _Standing {
             along(
               'street_bridge_${net.streets[i].id}',
               _parapetLine(d, net, i, p),
-              bridgeParapetWidth,
-              bridgeParapet,
+              parapetWide(net.streets[i]),
+              parapetHigh(net.streets[i]),
             );
           }
+        }
+      }
+    }
+    // (The rock face uphill of a mountain road.)
+    if (hillLandOf(d) case final hills?) {
+      final net = streetNetOf(d);
+      for (final (k, r) in hills.runs.indexed) {
+        if (!r.up) continue;
+        for (final (n, span) in hillSpans(r).indexed) {
+          along(
+            hillNode(net, hills.runs, k, n),
+            [for (final p in span) (p.x, p.y, p.z)],
+            0.6,
+            [for (final p in span) p.height].reduce(math.max),
+          );
         }
       }
     }
@@ -344,6 +359,18 @@ Map<String, Object?>? railGameData(
     final st = net.streets[i];
     final rails = railSections(d, net, i);
     final railNode = 'street_rails_${st.id}';
+    final wallKind = st.viaduct == null ? 'parapet' : 'viaduct';
+    // (The lamps set into a viaduct's barrier, their box and their faces.)
+    List<Object?>? lampsOf(String concrete, int g) {
+      final of = concrete.substring(0, concrete.length - '_concrete'.length);
+      final out = [
+        for (final n in ['${of}_lampboxes', '${of}_lamps', '${of}_lamps_off'])
+          if (tags[n]?[g * MeshTags.parts] case final r?)
+            {'node': n, 'triangles': range(r)},
+      ];
+      return out.isEmpty ? null : out;
+    }
+
     // The parapets: behind a rail's section, or runs of their own.
     final behindRail = <String, Map<String, Object?>>{};
     final own = <List<(String, ParapetSection, int)>>[];
@@ -357,7 +384,12 @@ Map<String, Object?>? railGameData(
             final list =
                 (behindRail[rail] ??= {'meshes': <Object?>[]})['meshes']!
                     as List<Object?>;
-            list.add({'node': node, 'triangles': range(r)});
+            list.add({
+              'kind': wallKind,
+              'node': node,
+              'triangles': range(r),
+              'lamps': ?lampsOf(node, g),
+            });
           }
         } else {
           final on =
@@ -390,7 +422,7 @@ Map<String, Object?>? railGameData(
           ...where(
             [for (final (_, x, y, z, _) in s.points) (x, y, z)],
             right,
-            wall == null ? 0 : 0.3 + bridgeParapetWidth,
+            wall == null ? 0 : 0.3 + parapetWide(st),
             {s.id, _beside(run, s.index, 1), _beside(run, s.index, -1)},
           ),
           'triangles': range(beam),
@@ -443,24 +475,25 @@ Map<String, Object?>? railGameData(
         sections.add({
           'id': '${id}_$k',
           'index': k,
-          ...where(_parapetLine(d, net, i, p), right, bridgeParapetWidth, {
+          ...where(_parapetLine(d, net, i, p), right, parapetWide(st), {
             'street_bridge_${st.id}',
           }),
           'node': node,
           'triangles': range(r),
+          'lamps': ?lampsOf(node, g),
           'prev': beside(right ? k + 1 : k - 1),
           'next': beside(right ? k - 1 : k + 1),
         });
       }
       if (sections.isEmpty) continue;
-      kinds.add('parapet');
+      kinds.add(wallKind);
       runs.add({
         'id': id,
-        'kind': 'parapet',
+        'kind': wallKind,
         'along': 'street',
         'street': st.id,
         'side': right ? 'right' : 'left',
-        'solid': {'height': bridgeParapet, 'thickness': bridgeParapetWidth},
+        'solid': {'height': parapetHigh(st), 'thickness': parapetWide(st)},
         'count': run.length,
         'sections': sections,
       });
@@ -555,18 +588,21 @@ Map<String, Object?>? railGameData(
     }
   }
   if (runs.isEmpty) return null;
-  final behind = runs.any(
-    (r) => (r['sections']! as List).any((s) => (s as Map)['parapet'] != null),
-  );
+  final behind = {
+    for (final r in runs)
+      for (final s in (r['sections']! as List).cast<Map>())
+        for (final p in s['parapet'] as List? ?? const [])
+          (p as Map)['kind'] as String,
+  };
   return {
     'runs': runs,
     'sectionLength': railSectionLength,
     'kinds': {
-      for (final k in [...kinds, if (behind) 'parapet'].toSet())
+      for (final k in {...kinds, ...behind})
         k: {
           'stages': [
             for (final (state, speed) in switch (k) {
-              'parapet' => parapetStages,
+              'parapet' || 'viaduct' => parapetStages,
               'concrete' => wallStages,
               'fence' => fenceStages,
               _ => railStages,
@@ -594,9 +630,13 @@ List<(double, double, double)> _parapetLine(
       () {
         final s = p.from + (p.to - p.from) * j / m;
         final (l, r) = bridgeEdges(net, i, s);
-        final o = p.right ? r - bridgeParapetWidth : bridgeParapetWidth - l;
+        final o = p.right ? r - parapetWide(st) : parapetWide(st) - l;
         final (x, z, fx, fz) = net.frameAt(i, s);
-        return (x - fz * o, streetSurfaceAt(d, net, i, s) + foot, z + fx * o);
+        return (
+          x - fz * o,
+          streetSurfaceAt(d, net, i, s, o) + foot,
+          z + fx * o,
+        );
       }(),
   ];
 }

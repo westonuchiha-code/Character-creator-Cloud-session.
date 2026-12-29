@@ -129,7 +129,12 @@ RoomPart? _railPieces(RoomDesign d, List<RoomPart> parts) {
     for (final p in parts)
       if (MeshTags.on(p.mesh) != null) ...[
         if (p.name.startsWith('street_rails_')) 'guardrail',
-        if (p.name.startsWith('street_bridge_')) 'parapet',
+        if (p.extras['bridge'] case final String of)
+          d.streets.any(
+                (st) => st.viaduct != null && of.startsWith('${st.id}_'),
+              )
+              ? 'viaduct'
+              : 'parapet',
       ],
     for (final l in d.tracks.isEmpty ? const <TrackLine>[] : trackLinesOf(d))
       if (parts.any((p) => p.name == 'track_${l.track.id}'))
@@ -139,7 +144,7 @@ RoomPart? _railPieces(RoomDesign d, List<RoomPart> parts) {
   };
   if (styles.isEmpty) return null;
   final rails = styles.contains('guardrail');
-  final walls = styles.contains('parapet');
+  final walls = styles.contains('parapet') || styles.contains('viaduct');
   final up = Vector3(0, 1, 0);
   RoomPart piece(
     String name,
@@ -257,54 +262,22 @@ RoomPart? _railPieces(RoomDesign d, List<RoomPart> parts) {
         }),
       ],
       if (walls) ...[
-        piece(
-          'parapet_broken',
-          'Bridge parapet, broken',
-          'tex:np_concrete',
-          length: l,
-          (m) {
-            const w = -bridgeParapetWidth;
-            // (Broken off in steps, not worn down: each lump its own
-            // height, some set back, its steel sticking out of it.)
-            for (final (x0, x1, z0, z1, tops) in const [
-              (0.0, 0.2, w, 0.0, [0.9, 0.78, 0.66, 0.9]),
-              (0.2, 0.36, w, -0.02, [0.62, 0.5, 0.56, 0.4]),
-              (0.36, 0.62, w + 0.03, 0.0, [0.3, 0.36, 0.2, 0.26]),
-              (0.62, 0.8, w, -0.07, [0.16, 0.07, 0.12, 0.2]),
-              (0.8, 1.3, w + 0.02, 0.0, [0.05, 0.08, 0.03, 0.06]),
-              (1.52, 1.86, w, -0.05, [0.07, 0.03, 0.06, 0.02]),
-              (2.5, 2.74, w + 0.06, 0.0, [0.03, 0.09, 0.05, 0.04]),
-              (2.95, 3.3, w, -0.03, [0.06, 0.13, 0.05, 0.08]),
-              (3.3, 3.48, w, 0.0, [0.24, 0.17, 0.3, 0.2]),
-              (3.48, 3.7, w + 0.04, 0.0, [0.4, 0.55, 0.47, 0.34]),
-              (3.7, 3.84, w, -0.03, [0.52, 0.72, 0.6, 0.66]),
-              (3.84, l, w, 0.0, [0.8, 0.9, 0.9, 0.74]),
-            ]) {
-              _brokenBlock(m, x0, x1, z0, z1, -0.02, tops);
-            }
-            // (Bent reinforcing bars.)
-            for (final (x, y, z, wx, wy, wz, long) in const [
-              (0.3, 0.45, -0.06, 0.9, 0.35, -0.2, 0.34),
-              (0.33, 0.3, -0.18, 0.8, 0.1, -0.5, 0.28),
-              (0.58, 0.18, -0.12, 0.7, 0.8, -0.3, 0.22),
-              (1.1, 0.02, -0.15, 0.3, 1.0, -0.5, 0.2),
-              (3.52, 0.36, -0.16, -0.9, 0.3, -0.4, 0.36),
-              (3.74, 0.5, -0.07, -0.9, -0.15, -0.3, 0.3),
-              (3.12, 0.05, -0.1, -0.4, 1.0, -0.4, 0.18),
-            ]) {
-              final way = Vector3(wx, wy, wz).normalized();
-              final across = way.cross(Vector3(0, 0, 1)).normalized();
-              m.box(
-                Vector3(x, y, z) + way * (long / 2),
-                across,
-                way,
-                across.cross(way),
-                Vector3(0.009, long / 2, 0.009),
-                _railBar,
-              );
-            }
-          },
-        ),
+        if (styles.contains('parapet'))
+          piece(
+            'parapet_broken',
+            'Bridge parapet, broken',
+            'tex:np_concrete',
+            length: l,
+            (m) => _brokenWall(m, bridgeParapetWidth, bridgeParapet),
+          ),
+        if (styles.contains('viaduct'))
+          piece(
+            'viaduct_broken',
+            'Viaduct barrier, broken',
+            'tex:np_concrete',
+            length: l,
+            (m) => _brokenWall(m, viaductBarrierWidth, viaductBarrier),
+          ),
         for (final (n, size, mass) in const [
           (0, (0.42, 0.24, 0.3), 60.0),
           (1, (0.26, 0.22, 0.22), 28.0),
@@ -557,6 +530,54 @@ void _spike(_TrackMesh m, Vector3 base, double half, Vector3 tip) {
       base + tip,
       _rawWood,
       facing: (c[k] + q) / 2.0 - base + tip * 0.05,
+    );
+  }
+}
+
+/// What is left of a concrete wall along a bridge's edge, [wide] and
+/// [high], one section long.
+void _brokenWall(_TrackMesh m, double wide, double high) {
+  const l = railSectionLength, w = -0.25;
+  final across = wide / 0.25, up = high / 0.9;
+  // (Broken off in steps, not worn down: each lump its own
+  // height, some set back, its steel sticking out of it.)
+  for (final (x0, x1, z0, z1, tops) in const [
+    (0.0, 0.2, w, 0.0, [0.9, 0.78, 0.66, 0.9]),
+    (0.2, 0.36, w, -0.02, [0.62, 0.5, 0.56, 0.4]),
+    (0.36, 0.62, w + 0.03, 0.0, [0.3, 0.36, 0.2, 0.26]),
+    (0.62, 0.8, w, -0.07, [0.16, 0.07, 0.12, 0.2]),
+    (0.8, 1.3, w + 0.02, 0.0, [0.05, 0.08, 0.03, 0.06]),
+    (1.52, 1.86, w, -0.05, [0.07, 0.03, 0.06, 0.02]),
+    (2.5, 2.74, w + 0.06, 0.0, [0.03, 0.09, 0.05, 0.04]),
+    (2.95, 3.3, w, -0.03, [0.06, 0.13, 0.05, 0.08]),
+    (3.3, 3.48, w, 0.0, [0.24, 0.17, 0.3, 0.2]),
+    (3.48, 3.7, w + 0.04, 0.0, [0.4, 0.55, 0.47, 0.34]),
+    (3.7, 3.84, w, -0.03, [0.52, 0.72, 0.6, 0.66]),
+    (3.84, l, w, 0.0, [0.8, 0.9, 0.9, 0.74]),
+  ]) {
+    _brokenBlock(m, x0, x1, z0 * across, z1 * across, -0.02, [
+      for (final t in tops) t * up,
+    ]);
+  }
+  // (Bent reinforcing bars.)
+  for (final (x, y, z, wx, wy, wz, long) in const [
+    (0.3, 0.45, -0.06, 0.9, 0.35, -0.2, 0.34),
+    (0.33, 0.3, -0.18, 0.8, 0.1, -0.5, 0.28),
+    (0.58, 0.18, -0.12, 0.7, 0.8, -0.3, 0.22),
+    (1.1, 0.02, -0.15, 0.3, 1.0, -0.5, 0.2),
+    (3.52, 0.36, -0.16, -0.9, 0.3, -0.4, 0.36),
+    (3.74, 0.5, -0.07, -0.9, -0.15, -0.3, 0.3),
+    (3.12, 0.05, -0.1, -0.4, 1.0, -0.4, 0.18),
+  ]) {
+    final way = Vector3(wx, wy, wz).normalized();
+    final side = way.cross(Vector3(0, 0, 1)).normalized();
+    m.box(
+      Vector3(x, y * up, z * across) + way * (long / 2),
+      side,
+      way,
+      side.cross(way),
+      Vector3(0.009, long / 2, 0.009),
+      _railBar,
     );
   }
 }
