@@ -665,6 +665,20 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
     pad: inputMode == InputMode.pad ? padKind : null,
   );
 
+  // (On a controller's keys the number starts empty: it is quicker to
+  // type than to rub out. A box starts with it picked, to type over.)
+  Future<String?> _askNumber(String title, String now) {
+    final pad = inputMode == InputMode.pad;
+    return askText(
+      context,
+      title: pad ? '$title (now $now)' : title,
+      initial: pad ? '' : now,
+      maxLength: 8,
+      number: true,
+      pad: pad ? padKind : null,
+    );
+  }
+
   @override
   void initState() {
     super.initState();
@@ -786,6 +800,7 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
     onBattleView: lookThroughBattle,
     onBattleCameraHere: battleCameraHere,
     ask: _ask,
+    askNumber: _askNumber,
     items: [
       for (final i in s.items?.items ?? const <GameItemDesign>[])
         (

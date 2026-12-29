@@ -2284,8 +2284,11 @@ Categories: **Room, Terrain, Openings, Objects, Buildings, Surroundings, Place, 
 
 ### Room
 
-- **Width, Depth**: from 3 m up to 40 m indoors, up to 100 m outdoors
-  (half-metre steps).
+- **Width, Depth**: from 3 m up to 40 m indoors, up to about 2 km
+  outdoors. A press is half a metre up to 100 m, then 8 m, 16 m past 200 m
+  and 32 m past 500 m. Any size can be typed, in metres: A with a controller
+  (it opens a small box of figures), Enter on a keyboard, or the little
+  keyboard button beside the bar with a finger.
 - **Height** (indoors): 2.2 m to 8 m.
 - **Look**: Normal or Realistic, for the whole room or area, indoors or
   out. **Normal** is the bright painted look every room was made in.
