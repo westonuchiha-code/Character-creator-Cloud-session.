@@ -123,10 +123,15 @@ RoomModel _realisticModel(RoomModel m) {
     // (Doors, windows, buildings' fittings, fences: things without an
     // object of their own.)
     final own = _realisticOwn(p, p.name, null);
-    return _as(
+    final out = _as(
       own,
       children: [...own.children, for (final c in p.children) shellPart(c, at)],
     );
+    // (Its normals are new: a mountain road's faces lit as they were.)
+    if (p.extras['street'] == 'hill' && p.extras.containsKey('of')) {
+      _skyLit(out);
+    }
+    return out;
   }
 
   final root = shellPart(m.root, Matrix4.identity());

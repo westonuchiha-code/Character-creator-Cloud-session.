@@ -77,7 +77,7 @@ RoomDesign? _setAt(
   } else if (s < 0 || s > len) {
     return null;
   }
-  if (net.onBridge(i, s)) return null;
+  if (net.isOffLand(i, s)) return null;
   const c = RoomDesign.cell;
   final hw = d.widthM / 2, hd = d.depthM / 2;
   final (x, z, fx, fz) = net.frameAt(i, s);

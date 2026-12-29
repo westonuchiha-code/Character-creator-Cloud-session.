@@ -41,6 +41,7 @@ import 'puddles.dart';
 import 'region.dart';
 import 'realistic_look.dart';
 import 'realistic_pictures.dart' show softLight;
+import 'road_lead.dart' show joinRuns;
 import 'room_cars.dart';
 import 'room_items.dart';
 import 'rules.dart';
@@ -52,13 +53,16 @@ import 'street_objects.dart'
         hoardingPanelType,
         liningSpanType,
         poleWirePoints,
-        poleWiresType;
+        poleWiresType,
+        hillFaceType,
+        hillTopRough;
 import 'solids.dart';
 import 'snow_ground.dart'
     show frostedWall, iceFinish, slushRoadFinish, slushedPaint, snowyGround;
 import 'vault.dart';
 
 part 'area_backdrop_build.dart';
+part 'bank_build.dart';
 part 'battle_build.dart';
 part 'building_breaks.dart';
 part 'building_build.dart';
@@ -80,6 +84,9 @@ part 'street_build.dart';
 part 'track_build.dart';
 part 'wire_build.dart';
 part 'terrain_build.dart';
+part 'tunnel_build.dart';
+part 'viaduct_build.dart';
+part 'hill_build.dart';
 part 'sky_build.dart';
 
 /// The engine's sort groups a room draws in ([Node.sortGroup]): where
@@ -280,7 +287,13 @@ class RoomPart {
 
 /// A light that is on: where it is (room space), and its tag.
 class RoomLight {
-  const RoomLight(this.objectId, this.position, this.tag, {this.on = true});
+  const RoomLight(
+    this.objectId,
+    this.position,
+    this.tag, {
+    this.on = true,
+    String? node,
+  }) : _node = node;
   final String objectId;
   final Vector3 position;
   final LightTag tag;
@@ -288,6 +301,10 @@ class RoomLight {
   /// Whether it is on (a light that is off is kept, dark, so it can be
   /// switched on: [RoomView.setLight]).
   final bool on;
+
+  /// The node that shows it (its object's; a viaduct's lamps': theirs).
+  String get node => _node ?? 'obj_$objectId';
+  final String? _node;
 }
 
 /// A built room: its parts, its finishes' pixels (by material), the
@@ -664,6 +681,11 @@ RoomModel _builtModel(
       if (!_buildingNearRegion(d, b, only)) continue;
       if (_buildingShadow(d, b) case final s?) root.children.add(s);
     }
+  }
+
+  // (Its viaducts' lamps.)
+  if (d.outdoor && d.streets.any((s) => s.viaduct != null)) {
+    lights.addAll(_viaductLights(d, only));
   }
 
   // (Puddles after rain: on the streets, tinted by the lights near them;
@@ -3315,7 +3337,7 @@ Future<RoomView> instantiateRoom(RoomModel m) async {
       e.value.$1.size,
     );
     images.add(img);
-    surfaces[e.key] = Surface(texture: img, name: e.key);
+    surfaces[e.key] = Surface(texture: img, lit: !ownLit(e.key), name: e.key);
   }
   surfaces['shell'] = Surface(name: 'shell');
   surfaces['objects'] = Surface(name: 'objects');
