@@ -173,6 +173,12 @@ Read: the Wikipedia article on the PS1 version. From search summaries of players
 
 Not reachable from here: GameFAQs, Neoseeker and five other guide sites, MobyGames, TCRF, IGN, GameSpot. No decompilation was looked at (what exists: "Research, second round").
 
+## Who is making what (Duke, 2026-12-29 21:39 UTC): leave plain, marked gaps for these
+- Kurt: tall windows with light, doors and windows on decks, wall things above a deck, arches, banister, second wall finish, lamp brightness.
+- Xavier: blackboard, lectern, teacher's and pupils' desks, library bookcases, framed pictures, the spell ring with its spark. Done, waiting for a push: moving platforms, twelve ways to move (2 x 2 glide, 2 x 2 crumble that returns, 1 x 3 turner, a round one).
+- Tess: open yards with walls to 12 m, pits, deep water. Chloe: the hat gap, then the outfits. Walter: platformer moves, quick ledge pull-up.
+- Gunner: thumb stick and action buttons (Game UI). Penny: the soft shadow under a character.
+
 ## After a yes
 The owner, 2026-12-29: "Yes you can start building the game", then asked for the research to be finished first ("Research, second round"). Clothes: "you could probably ask Duke to get Chloe to come up with some Wizarding outfits ... I don't want to make it too generic and have everybody wearing like one type of robe ... We've also had a lot of trouble in the past with long coats and robes and long skirts ... so if we do create things they'll probably be similar to what we already have in shape and form".
 The yard can be an outdoor area: the Room Creator's levels are solid blocks up to 12 m and its land dips to 10 m down, so walls, stone blocks, pits and water are all there (at most 16 levels an area).
