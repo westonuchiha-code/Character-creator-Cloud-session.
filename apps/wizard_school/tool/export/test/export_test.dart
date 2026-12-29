@@ -15,7 +15,7 @@ import 'package:character_creator/src/render.dart';
 import 'package:character_creator/src/sounds/sound_export.dart';
 import 'package:character_kit/facet.dart';
 import 'package:export_assets/slim.dart';
-import 'package:export_assets/try_out_yard.dart';
+import 'package:export_assets/school_yard.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:item_kit/item_kit.dart';
 import 'package:room_kit/room_kit.dart';
@@ -30,6 +30,7 @@ const girlMoves = {
   'fall',
   'land',
   'vapeCast',
+  'push',
 };
 const teacherMoves = {'idle', 'talkCalm', 'talkExplain', 'listenNod'};
 
@@ -52,7 +53,7 @@ const touchKinds = {
 };
 
 /// The effects the game shows.
-const effects = ['crit_star_burst', 'landing_dust'];
+const effects = ['crit_star_burst', 'landing_dust', 'splash_small'];
 
 /// Smoke in its violet version, the colour of her spell.
 const violetSmoke = ['smoke_jet', 'smoke_burst_hand'];
@@ -61,7 +62,8 @@ const violetSmoke = ['smoke_jet', 'smoke_burst_hand'];
 const sounds = [
   'ui_coin', 'ui_pickup_rare_dry', 'ui_text_high', 'ui_text_low', //
   'ui_text_next', 'magic_wind_cast', 'magic_cast', 'magic_charge_loop',
-  'world_crate_break',
+  'world_crate_break', 'world_push_loop', 'world_button_floor', 'world_gate',
+  'body_splash',
 ];
 
 void main() {
@@ -89,10 +91,11 @@ void main() {
 
   test('exports', () async {
     await write('yard', () async {
-      final d = tryOutYard();
+      final d = schoolYard();
       // (Nothing dropped or moved by the creator's own rules.)
       final fixed = repairRoom(d);
-      expect(fixed.landforms.length, d.landforms.length);
+      expect(fixed.decks.length, d.decks.length);
+      expect(fixed.pits.length, d.pits.length);
       expect(fixed.objects.length, d.objects.length);
       return exportRoomGlb(fixed, look: look);
     });

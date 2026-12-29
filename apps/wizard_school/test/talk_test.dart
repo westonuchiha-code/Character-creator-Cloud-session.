@@ -95,8 +95,9 @@ void main() {
         play(0.6);
         expect(c.taken, true, reason: '${c.x}, ${c.z}');
       }
-      expect(n, 24);
-      expect(s.coins.worth, 12 + 2 * 5 + 10);
+      final crates = s.place.data.breakables.length;
+      expect(n, 16 + 2 + 2 * crates);
+      expect(s.coins.worth, 16 + 2 * 5 + 2 * crates);
     });
 
     test(
@@ -129,7 +130,7 @@ void main() {
     );
 
     test('drawing in, the wand is at her lips', () {
-      s.hero.placeAt(0, 16, face: 3.14);
+      s.hero.placeAt(13, 15, face: 3.14);
       play(0.4);
       double gap() {
         late Vector3 tip;

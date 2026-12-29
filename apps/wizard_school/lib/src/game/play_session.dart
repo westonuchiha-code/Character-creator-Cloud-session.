@@ -13,6 +13,7 @@ import '../scene/hero_view.dart';
 import '../scene/person_view.dart';
 import '../scene/place_view.dart';
 import '../sim/hero.dart';
+import '../sim/moving.dart';
 import '../sim/pickups.dart';
 import '../sim/spell.dart';
 import '../sim/talk.dart';
@@ -22,7 +23,7 @@ import 'yard_story.dart';
 
 /// The effects used here, by the creators' names.
 const gameEffects = [
-  _jet, _puff, 'crit_star_burst', 'landing_dust', //
+  _jet, _puff, 'crit_star_burst', 'landing_dust', 'splash_small', //
 ];
 const _jet = 'smoke_jet_violet', _puff = 'smoke_burst_hand_violet';
 
@@ -35,7 +36,7 @@ class PlaySession {
     this.teacher,
     this.effects, {
     this.tuning = const Tuning(),
-    double fallenBelow = -2.2,
+    double fallenBelow = -12,
   }) : hero = Hero(place.data.solids, tuning: tuning, fallenBelow: fallenBelow),
        camera = ChaseCamera(place.data.solids, tuning: tuning) {
     place.light(scene);
@@ -47,6 +48,8 @@ class PlaySession {
       ..add(effects.root);
     final p = teacher.root.position;
     hero.others.add((p.x, p.z, 0.3));
+    hero.drops.addAll(place.data.drops);
+    workings.tell = _happened;
     toStart();
   }
 
@@ -61,6 +64,9 @@ class PlaySession {
   late final caster = Caster(place.data.solids, [
     for (final b in place.data.breakables) Castable(b.node, b.x, b.y, b.z),
   ]);
+
+  /// The crates to push, plates and gates.
+  late final workings = workingsOf(place.data);
 
   /// What a spell cast now would go to.
   Castable? aim;
@@ -184,7 +190,10 @@ class PlaySession {
       _px = hero.x;
       _py = hero.y;
       _pz = hero.z;
+      workings.advance(Hero.step, hero, wish);
+      final was = hero.falls;
       hero.advance(wish);
+      if (hero.falls > was && (hero.into?.water ?? false)) _splash();
     }
     if (hero.falls > _falls && hero.state != HeroState.fallen) {
       _falls = hero.falls;
@@ -195,6 +204,26 @@ class PlaySession {
   }
 
   bool _swallow = false;
+
+  void _splash() {
+    play('body_splash');
+    final at = Vector3(hero.x, hero.into!.y + 0.8, hero.z);
+    effects.play('splash_small', at, size: 2.2);
+  }
+
+  void _happened(String what, MovingBox at) {
+    switch (what) {
+      case 'push':
+        play('world_push_loop');
+      case 'pushed':
+        hush('world_push_loop');
+        effects.play('landing_dust', Vector3(at.x, at.bottom + 0.02, at.z));
+      case 'plate':
+        play('world_button_floor');
+      case 'gate':
+        play('world_gate');
+    }
+  }
 
   Bolt _blow() {
     final from = girl.lips;
@@ -275,7 +304,16 @@ class PlaySession {
     final x = between(_px, hero.x), z = between(_pz, hero.z);
     // (A step up is eased in the picture: hero.stepped.)
     final y = hero.grounded ? hero.y : between(_py, hero.y);
-    girl.pose(hero, x, y, z, dt, cast: caster.step);
+    girl.pose(
+      hero,
+      x,
+      y,
+      z,
+      dt,
+      cast: caster.step,
+      pushing: workings.pushing != null,
+    );
+    place.show();
     if (hero.state != HeroState.fallen) {
       coins.advance(
         x,

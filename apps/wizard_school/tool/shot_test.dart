@@ -60,8 +60,8 @@ void main() {
       ('phone', 2400, 1080, 2.625),
       ('handheld', 1240, 1080, 2.75),
     ]) {
-      s.hero.placeAt(2.4, 11.9, face: 2.6);
-      s.camera.snap(2.4, 0, 11.9, 2.6);
+      s.hero.placeAt(10.3, 14.3, face: 3.6);
+      s.camera.snap(10.3, 0, 14.3, 3.6);
       play(0.5, const Asked());
       ui.Image? img;
       for (var i = 0; i < 2; i++) {
@@ -90,8 +90,8 @@ void main() {
       File('$out/$name.png').writeAsBytesSync(png!.buffer.asUint8List());
     }
     // The teacher.
-    s.hero.placeAt(2.4, 11.9, face: 2.6);
-    s.camera.snap(2.4, 0, 11.9, 2.6);
+    s.hero.placeAt(10.3, 14.3, face: 3.6);
+    s.camera.snap(10.3, 0, 14.3, 3.6);
     play(0.5, const Asked());
     await shot();
     play(0.1, const Asked(talk: true));
@@ -104,8 +104,8 @@ void main() {
       play(0.05, const Asked());
     }
     // The spell.
-    s.hero.placeAt(-3.6, 16, face: 3.3);
-    s.camera.snap(-3.6, 0, 16, 3.3);
+    s.hero.placeAt(9, 14.6, face: 3.3);
+    s.camera.snap(9, 0, 14.6, 3.3);
     play(0.4, const Asked());
     await shot();
     play(0.5, const Asked(cast: true));
@@ -121,8 +121,8 @@ void main() {
     await shot();
     play(1, const Asked());
     // Up onto the first step, seen from beside.
-    s.hero.placeAt(-0.5, 11.6, face: math.pi);
-    s.camera.snap(-0.5, 0, 11.6, math.pi);
+    s.hero.placeAt(13, 8.6, face: math.pi);
+    s.camera.snap(13, 0, 8.6, math.pi);
     play(0.35, const Asked(y: 1));
     play(0.2, const Asked(y: 1, jump: true));
     await shot(beside());
@@ -131,24 +131,26 @@ void main() {
     await shot();
     play(0.35, const Asked(y: 1, jump: true));
     await shot(beside());
-    // The top step, the ramp, the tight place, the pit.
+    // The way round, seen from where she stands.
     void at(double x, double z, double face) {
       s.hero.placeAt(x, z, face: face);
       s.camera.snap(x, s.hero.y, z, face);
       play(0.4, const Asked());
     }
 
-    at(-0.5, -9.3, 0);
-    await shot();
-    at(10, 7, math.pi);
-    await shot();
-    at(-12, 1, math.pi / 2);
-    await shot();
-    at(-9, 1.5, math.pi);
-    await shot();
-    at(13, 0, -math.pi / 2);
-    play(0.3, const Asked(y: 1));
-    await shot();
+    for (final (x, z, face) in const [
+      (12.5, -4.75, math.pi),
+      (10.5, -15.5, -math.pi / 2),
+      (-9.0, -15.0, -math.pi / 2),
+      (-13.0, -12.5, 0.0),
+      (-14.0, 4.5, 0.0),
+      (-12.5, 14.0, math.pi * 0.6),
+      (0.5, 2.8, math.pi),
+      (12.0, 0.0, -math.pi / 2),
+    ]) {
+      at(x, z, face);
+      await shot();
+    }
 
     const across = 3;
     final rows = (shots.length / across).ceil();

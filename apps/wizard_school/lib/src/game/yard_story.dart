@@ -9,15 +9,19 @@ import '../sim/pickups.dart';
 import '../sim/solids.dart';
 import '../sim/talk.dart';
 
-/// Ordinary coins count one, the rare ones five.
+/// Ordinary coins count one, the rare ones five. They show the way.
 const _coins = [
-  (0.0, 12.6), (-0.5, 11.0), // toward the steps
-  (-0.5, 7.5), (-0.5, 2.2), (-0.5, -3.8), // on them
-  (-11.0, 10.0), (-12.0, 0.75), // the kerb, between the two blocks
-  (10.0, 9.0), (10.0, 6.0), (11.0, 1.0), // up the ramp
-  (5.5, -5.0), (5.5, -8.5), // along the narrow wall
+  (13.0, 10.5), (13.0, 7.5), // toward the steps
+  (13.0, 4.25), (14.0, -0.25), (12.5, -4.75), // on them
+  (14.5, -10.5), (13.0, -14.0), (10.5, -15.5), // to the water
+  (1.0, -15.5), // on the island
+  (-9.0, -15.5), (-14.0, -14.5), // past it, to the chasm
+  (-13.0, 3.5), (-15.5, 11.0), // the ledge past it, through the gate
+  (-13.0, 13.0), (0.0, 1.8), (2.5, 2.5), // to the tower
 ];
-const _rare = [(-0.5, -9.8), (5.5, -12.8)];
+
+/// Off the way: behind the tower, on the high ledge.
+const _rare = [(1.0, -7.0), (2.0, 18.5)];
 
 List<Pickup> yardCoins(Solids s) => [
   for (final (list, kind, worth) in const [
@@ -35,12 +39,12 @@ List<Pickup> crateCoins(List<Breakable> crates) => [
       Pickup('coin', 1, c.x, c.y, c.z)..inside = c.node,
 ];
 
-const teacherX = 3.2, teacherZ = 10.6;
-const teacherFacing = -math.pi * 0.15;
+const teacherX = 9.5, teacherZ = 13.0;
+const teacherFacing = math.pi * 0.25;
 
 List<Line> teacherSays({required int left, required bool met}) => left == 0
     ? const [
-        Line("Every last one! You were on that wall like a cat."),
+        Line('Every last one! You were on those walls like a cat.'),
         Line(
           "Hang on to them. Somebody in my class sells things "
           "you'll want.",
@@ -48,19 +52,18 @@ List<Line> teacherSays({required int left, required bool met}) => left == 0
         ),
       ]
     : met
-    ? [
+    ? const [
         Line(
-          left == 1
-              ? 'One more coin out there. Up high, or in a crate.'
-              : '$left coins still out there. Up high, or in the crates.',
+          'Up the steps, over the water, round the wall. '
+          'The door is half way up the tower.',
           move: 'talkExplain',
         ),
       ]
     : const [
         Line("There you are! Nice hat. And you found your vape stick."),
         Line(
-          'Before I let you summon anything with legs, '
-          'show me you can use yours.',
+          'My class is up there, in the tower. '
+          'Yes, that door. No, there are no stairs.',
           move: 'talkExplain',
         ),
         Line(
@@ -68,5 +71,5 @@ List<Line> teacherSays({required int left, required bool met}) => left == 0
           'Hold it longer for a big one.',
           move: 'talkExplain',
         ),
-        Line('Then bring me every coin in this yard. Some are up high.'),
+        Line('Then come and find me. We are summoning something with legs.'),
       ];

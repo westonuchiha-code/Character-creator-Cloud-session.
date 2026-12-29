@@ -11,6 +11,7 @@ import '../exports/glb.dart';
 import '../feel/tuning.dart';
 import '../sim/hero.dart';
 import '../sim/spell.dart';
+import '../sim/workings.dart';
 import 'faces.dart';
 
 class HeroView {
@@ -18,7 +19,8 @@ class HeroView {
     : _hips = _find(root, 'hips')!,
       _hipsY = (extras['hipsY']! as num).toDouble(),
       _runs = _speedOf(extras, 'run'),
-      _walks = _speedOf(extras, 'walk') {
+      _walks = _speedOf(extras, 'walk'),
+      _pushes = _speedOf(extras, 'push') {
     final jump = ((extras['clips']! as Json)['jumpBig']! as Json)['jump']!;
     double at(String k) => ((jump as Json)[k]! as num).toDouble();
     _takeOff = at('takeOff');
@@ -64,7 +66,7 @@ class HeroView {
   final Faces? _faces;
   final Tuning tuning;
   final Node _hips;
-  final double _hipsY, _runs, _walks;
+  final double _hipsY, _runs, _walks, _pushes;
   late final double _takeOff, _apex, _land, _rises, _blowAt;
   late final Vector3 _lips;
   late final Node _head = _find(root, 'head')!;
@@ -118,6 +120,7 @@ class HeroView {
     double z,
     double dt, {
     CastStep cast = CastStep.none,
+    bool pushing = false,
   }) {
     _in += dt;
     _faces?.advance(dt);
@@ -163,6 +166,9 @@ class HeroView {
             rate = (_blowAt - fullest - 0.45) / Caster.drawTime;
             if (_moves.time + dt * rate > _blowAt - fullest) rate = 0;
           }
+        } else if (pushing) {
+          _play('push');
+          rate = Workings.pushSpeed / _pushes;
         } else if (h.landings != _landings && v < 1) {
           // (Standing: she takes the landing in her knees.)
           _play('land', fade: 0.05, from: h.landedAt > 9 ? 0.07 : 0.3);
