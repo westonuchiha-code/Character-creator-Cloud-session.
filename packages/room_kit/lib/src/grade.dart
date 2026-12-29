@@ -326,6 +326,7 @@ class GradeNet {
           s.byPieces ? net.stops(i) : null,
           net.raised(i) ? (v) => net.elevAt(i, v) : null,
           net.bridges(i),
+          d.limits.big,
         ),
       );
     }
@@ -386,10 +387,10 @@ class GradeNet {
         final o = lines[j];
         final meet = <(double, double)>[
           for (final (x, z) in o.pts)
-            if (l.spot(x, z).$1 < l.half + 1e-6) (x, z),
+            if (_on(i, x, z)) (x, z),
           for (final (x, z) in l.pts)
-            if (o.spot(x, z).$1 < o.half + 1e-6) (x, z),
-          ..._crossings(l, o),
+            if (_on(j, x, z)) (x, z),
+          ..._crossings(i, j),
         ];
         for (final (x, z) in meet) {
           final (_, s) = l.spot(x, z);
@@ -498,10 +499,36 @@ class GradeNet {
     return _land(d, x, z);
   }
 
-  static List<(double, double)> _crossings(GradeLine a, GradeLine b) {
+  /// Whether ([x], [z]) is on line [i]'s hard surface (asked of its
+  /// stretches near there only).
+  bool _on(int i, double x, double z) {
+    for (final n in _nearGrid.at(x, z)) {
+      if (n.line < i) continue;
+      return n.line == i &&
+          lines[i].spot(x, z, n.stretches).$1 < lines[i].half + 1e-6;
+    }
+    return false;
+  }
+
+  /// Every line's stretches by where they are (a hand's width round).
+  late final _stretches = [
+    for (final l in lines)
+      BoxGrid([
+        for (var k = 1; k < l.pts.length; k++)
+          () {
+            final (x0, z0, x1, z1) = l._box(k);
+            return (x0 - 0.1, z0 - 0.1, x1 + 0.1, z1 + 0.1);
+          }(),
+      ], cell: 32),
+  ];
+
+  /// Where lines [la] and [lb] cross.
+  List<(double, double)> _crossings(int la, int lb) {
+    final a = lines[la], b = lines[lb];
     final out = <(double, double)>[];
     for (var i = 1; i < a.pts.length; i++) {
-      for (var j = 1; j < b.pts.length; j++) {
+      for (final j0 in _stretches[lb].over(a._box(i))) {
+        final j = j0 + 1;
         final (p0x, p0z) = a.pts[i - 1];
         final (p1x, p1z) = a.pts[i];
         final (q0x, q0z) = b.pts[j - 1];
@@ -543,8 +570,15 @@ class GradeNet {
       final l = lines[n.line];
       final (dist, _) = l.spot(x, z, n.stretches);
       if (dist > l.outer + reach) continue;
+      // (Past 100 m a side only the joints beside there: a long winding
+      // road's far ones, their lines run on, would cut it to slivers.)
+      final beside = l.corners ? l.outer + reach + creaseReach : null;
       for (final s in l.breaks) {
         final (px, pz, ux, uz) = l.at(s);
+        if (beside != null &&
+            (px - x) * (px - x) + (pz - z) * (pz - z) > beside * beside) {
+          continue;
+        }
         double f(double x, double z) => (x - px) * ux + (z - pz) * uz;
         if (f(x, z).abs() > reach) continue;
         out.add(f);
@@ -602,6 +636,10 @@ class GradeNet {
     return o;
   }
 }
+
+/// How much further off than a road is wide a joint still counts as
+/// beside a point on it (metres): round a tight curve's inside.
+const creaseReach = 8.0;
 
 /// The shortest straight piece a line is broken into over the land,
 /// and how far the land may leave its grade before it is (metres).
@@ -853,7 +891,21 @@ final _levelled = Expando<_Levelled>();
 /// ([RoomFinish.bends] false), each levelled to its plane.
 List<LevelledPatch> levelledPatches(RoomDesign d) => _levelOf(d).patches;
 
-_Levelled _levelOf(RoomDesign d) => _levelled[d.land] ??= _level(d);
+_Levelled _levelOf(RoomDesign d) {
+  final t = d.terrain;
+  if (!d.outdoor || t == null || !d.limits.big) {
+    return _levelled[d.land] ??= _level(d);
+  }
+  // (A big one's is its terrain's own, whatever is laid on it.)
+  final key = (d.width, d.depth, groundBends(d.floor));
+  final had = _levelledBig[t];
+  if (had != null && had.$1 == key) return had.$2;
+  final made = _level(d);
+  _levelledBig[t] = (key, made);
+  return made;
+}
+
+final _levelledBig = Expando<((int, int, bool), _Levelled)>();
 
 _Levelled _level(RoomDesign d) {
   final t = d.terrain;
@@ -864,7 +916,7 @@ _Levelled _level(RoomDesign d) {
   final baseMade = !groundBends(d.floor);
   final layerMade = [for (final g in t.grounds) !groundBends(g)];
   if (!baseMade && !layerMade.contains(true)) return _Levelled(null, const []);
-  final made = List<bool>.filled(n, false);
+  final made = Uint8List(n);
   for (var p = 0; p < n; p++) {
     var w = 0, rest = 255;
     for (var l = 0; l < t.grounds.length; l++) {
@@ -873,18 +925,18 @@ _Levelled _level(RoomDesign d) {
       if (layerMade[l]) w += v;
     }
     if (baseMade) w += math.max(0, rest);
-    made[p] = w >= 128;
+    if (w >= 128) made[p] = 1;
   }
-  if (!made.contains(true)) return _Levelled(null, const []);
+  if (!made.contains(1)) return _Levelled(null, const []);
   final sx = d.widthM / (nx - 1), sz = d.depthM / (nz - 1);
   final hw = d.widthM / 2, hd = d.depthM / 2;
   double px(int p) => (p % nx) * sx - hw;
   double pz(int p) => (p ~/ nx) * sz - hd;
   // The patches: made points joined side to side.
-  final owner = List<int>.filled(n, -1);
+  final owner = Int32List(n)..fillRange(0, n, -1);
   final patches = <LevelledPatch>[];
   for (var p0 = 0; p0 < n; p0++) {
-    if (!made[p0] || owner[p0] >= 0) continue;
+    if (made[p0] == 0 || owner[p0] >= 0) continue;
     final k = patches.length;
     final pts = <int>[p0];
     owner[p0] = k;
@@ -894,7 +946,7 @@ _Levelled _level(RoomDesign d) {
         final ii = i + a, jj = j + b;
         if (ii < 0 || jj < 0 || ii >= nx || jj >= nz) continue;
         final r = jj * nx + ii;
-        if (made[r] && owner[r] < 0) {
+        if (made[r] == 1 && owner[r] < 0) {
           owner[r] = k;
           pts.add(r);
         }
@@ -930,8 +982,8 @@ _Levelled _level(RoomDesign d) {
   }
   // The land round them: each point eases from its nearest patch's
   // plane back to its own height over a bank as wide as the step.
-  final near = List<int>.filled(n, -1);
-  final dist = List<double>.filled(n, double.infinity);
+  final near = Int32List(n)..fillRange(0, n, -1);
+  final dist = Float64List(n)..fillRange(0, n, double.infinity);
   final queue = <int>[];
   for (var p = 0; p < n; p++) {
     if (owner[p] >= 0) {
