@@ -1830,7 +1830,9 @@ List<(double, double, double, double)> floorRects(RoomDesign d) {
     if (bottom) {
       _face(shell, [u0, y0, -t], [l, 0, 0], [0, 0, t], (l / 1).ceil(), 1, sm);
     }
-    if (right) {
+    bool open((double, double)? hole) =>
+        hole == null || hole.$2 > hole.$1 + 1e-6;
+    if (right && open(rightHole)) {
       _face(
         shell,
         [u1, rightHole?.$1 ?? y0, 0],
@@ -1843,7 +1845,7 @@ List<(double, double, double, double)> floorRects(RoomDesign d) {
         rows: rowsOf(rightHole?.$1 ?? y0, rightHole?.$2 ?? y1),
       );
     }
-    if (left) {
+    if (left && open(leftHole)) {
       _face(
         shell,
         [u0, leftHole?.$1 ?? y0, -t],
@@ -1861,13 +1863,22 @@ List<(double, double, double, double)> floorRects(RoomDesign d) {
   // (A yard's walls go a little into the ground: no sky shows along
   // their foot.)
   final foot = yard ? -0.06 : 0.0;
-  // (Beside an opening a yard's wall is closed only as high as the hole:
-  // past it that side would show as a line in the lit wall.)
-  (double, double)? holeOf((double, double, RoomOpening?) c) => switch (c.$3) {
-    final o? when yard =>
-      o.style == null ? (o.bottom, o.top) : openingSpan(o, c.$2 - c.$1, h),
-    _ => null,
-  };
+  // (Beside an opening a wall is closed only as high as the hole's
+  // straight side: past it that side would be buried in the wall, its
+  // edge a thin line up the lit wall. An arch closes itself from its
+  // spring up, a round hole all round. A fence's gateway: all its height.)
+  (double, double)? holeOf((double, double, RoomOpening?) c) {
+    final o = c.$3;
+    if (o == null || d.outdoor) return null;
+    if (o.style == null) return (o.bottom, o.top);
+    final wide = c.$2 - c.$1;
+    final (y0, y1) = openingSpan(o, wide, h);
+    return switch (o.style) {
+      'round' => (y0, y0),
+      'arch' || 'archway' => (y0, y1 - wide / 2),
+      _ => (y0, y1),
+    };
+  }
 
   final doors = <RoomPart>[];
   for (final (i, (u0, u1, o)) in cols.indexed) {
