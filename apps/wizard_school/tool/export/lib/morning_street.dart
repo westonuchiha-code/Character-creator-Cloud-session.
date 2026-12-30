@@ -1,0 +1,483 @@
+/// The first stretch of Level 1, "Late for Class": from her front door,
+/// over the yard, along a street with traffic and through an alley to the
+/// next street. One block with a street on each side of it, so the cars
+/// can go round and round. All of it is the Room Creator's.
+library;
+
+import 'package:room_kit/room_kit.dart';
+
+/// Metres; everything here is laid out in metres from the back left corner.
+const streetWide = 100.0, streetDeep = 76.0;
+const _wide = streetWide, _deep = streetDeep;
+
+int _c(double metres) => (metres * 2).round();
+
+/// A point of the layout in the exported place (its middle is 0, 0).
+(double, double) placed(double x, double z) => (x - _wide / 2, z - _deep / 2);
+
+/// The two alleys' west walls, and how wide they are.
+const dogAlley = 40.0, catAlley = 58.0, alleyOut = 64.0, alleyWide = 3.5;
+
+RoomDesign morningStreet() {
+  AreaBuilding house(
+    String id,
+    BuildingType type,
+    double x,
+    double z,
+    double wide,
+    double deep,
+    BuildingFacing facing, {
+    String colour = 'plain',
+    int? floors,
+    BuildingRoof? roof,
+    WallFinish? wall,
+    bool ac = false,
+  }) {
+    final b = type.make(id, _c(x), _c(z));
+    return buildingColourways
+        .firstWhere((c) => c.id == colour)
+        .on(
+          b.copyWith(
+            width: _c(wide),
+            depth: _c(deep),
+            facing: facing,
+            floors: floors ?? b.floors,
+            roof: roof ?? b.roof,
+            wall: wall ?? b.wall,
+            acUnits: ac,
+          ),
+        );
+  }
+
+  const south = BuildingFacing.front, north = BuildingFacing.back;
+  final buildings = [
+    // Her side of the street: houses behind their front yards.
+    house(
+      'west_house',
+      BuildingType.house,
+      9,
+      65.5,
+      10,
+      8,
+      north,
+      colour: 'sky',
+    ),
+    house(
+      'home',
+      BuildingType.house,
+      22,
+      65.5,
+      10,
+      8,
+      north,
+      colour: 'bubblegum',
+    ),
+    house(
+      'carport',
+      BuildingType.garage,
+      34.5,
+      64,
+      7,
+      7,
+      north,
+      colour: 'mint',
+    ),
+    house(
+      'neighbour',
+      BuildingType.house,
+      42.5,
+      65.5,
+      9,
+      8,
+      north,
+      colour: 'mint',
+    ),
+    house(
+      'row',
+      BuildingType.terrace,
+      54,
+      65,
+      21,
+      8,
+      north,
+      colour: 'tangerine',
+    ),
+    house(
+      'corner_flats',
+      BuildingType.flats,
+      77,
+      63.5,
+      12,
+      9,
+      north,
+      colour: 'plain',
+      ac: true,
+    ),
+    // Across the street, an alley between them twice.
+    house('a1', BuildingType.shop, 19.5, 39, 10, 9.5, south, colour: 'lemon'),
+    house(
+      'a2',
+      BuildingType.cityBlock,
+      29.5,
+      39,
+      10.5,
+      9.5,
+      south,
+      colour: 'plain',
+      floors: 3,
+      ac: true,
+    ),
+    house('a3', BuildingType.shop, 43.5, 39, 7, 9.5, south, colour: 'sky'),
+    house(
+      'a4',
+      BuildingType.mainStreet,
+      50.5,
+      39,
+      7.5,
+      9.5,
+      south,
+      colour: 'tangerine',
+      floors: 3,
+    ),
+    house(
+      'a5',
+      BuildingType.nightBlock,
+      61.5,
+      39,
+      8,
+      9.5,
+      south,
+      colour: 'neon',
+      floors: 4,
+      ac: true,
+    ),
+    house(
+      'a6',
+      BuildingType.mainStreet,
+      69.5,
+      39,
+      11,
+      9.5,
+      south,
+      colour: 'mint',
+      floors: 2,
+    ),
+    // Their backs, and the next street's houses.
+    house(
+      'b1',
+      BuildingType.flats,
+      19.5,
+      19.5,
+      10,
+      9.5,
+      north,
+      colour: 'sky',
+      floors: 3,
+    ),
+    house(
+      'b2',
+      BuildingType.shop,
+      29.5,
+      19.5,
+      10.5,
+      9.5,
+      north,
+      colour: 'tangerine',
+    ),
+    house(
+      'b3',
+      BuildingType.mainStreet,
+      43.5,
+      19.5,
+      10,
+      9.5,
+      north,
+      colour: 'lemon',
+      floors: 3,
+    ),
+    house(
+      'b4',
+      BuildingType.flats,
+      53.5,
+      19.5,
+      10.5,
+      9.5,
+      north,
+      colour: 'bubblegum',
+      floors: 3,
+      ac: true,
+    ),
+    house(
+      'b5',
+      BuildingType.shop,
+      67.5,
+      19.5,
+      13,
+      9.5,
+      north,
+      colour: 'mint',
+      floors: 2,
+    ),
+    // Low sheds in the yards behind: a cat's way along.
+    house(
+      'shed1',
+      BuildingType.shack,
+      52.5,
+      31.5,
+      5.5,
+      5,
+      BuildingFacing.right,
+      colour: 'lemon',
+    ),
+    house(
+      'shed2',
+      BuildingType.garage,
+      69,
+      31,
+      7,
+      6,
+      BuildingFacing.left,
+      colour: 'sky',
+    ),
+    // The far side of the next street.
+    house(
+      'n1',
+      BuildingType.mainStreet,
+      10,
+      0.5,
+      12,
+      8,
+      south,
+      colour: 'bubblegum',
+      floors: 3,
+    ),
+    house(
+      'n2',
+      BuildingType.cityBlock,
+      23,
+      0.5,
+      13,
+      8,
+      south,
+      colour: 'plain',
+      floors: 4,
+    ),
+    house('n3', BuildingType.shop, 37, 0.5, 11, 8, south, colour: 'mint'),
+    house(
+      'n4',
+      BuildingType.nightBlock,
+      49,
+      0.5,
+      8,
+      8,
+      south,
+      colour: 'lemon',
+      floors: 4,
+    ),
+    house(
+      'n5',
+      BuildingType.mainStreet,
+      58,
+      0.5,
+      13,
+      8,
+      south,
+      colour: 'sky',
+      floors: 3,
+    ),
+    house(
+      'n6',
+      BuildingType.flats,
+      72,
+      0.5,
+      15,
+      8,
+      south,
+      colour: 'tangerine',
+      floors: 4,
+    ),
+  ];
+  // The two ends: rows facing in.
+  for (final (i, z, w, colour) in const [
+    (0, 11.0, 12.0, 'mint'),
+    (1, 24.0, 14.0, 'plain'),
+    (2, 39.0, 12.0, 'lemon'),
+    (3, 52.0, 11.0, 'bubblegum'),
+  ]) {
+    buildings
+      ..add(
+        house(
+          'w$i',
+          i.isEven ? BuildingType.house : BuildingType.flats,
+          0.5,
+          z,
+          w,
+          7.5,
+          BuildingFacing.right,
+          colour: colour,
+          floors: i.isEven ? 2 : 3,
+        ),
+      )
+      ..add(
+        house(
+          'e$i',
+          i.isEven ? BuildingType.flats : BuildingType.mainStreet,
+          92,
+          z,
+          w,
+          7.5,
+          BuildingFacing.left,
+          colour: colour,
+          floors: 3,
+        ),
+      );
+  }
+  const road = RoomStreet(id: '', points: [], speed: RoadSpeed.residential);
+  (int, int) at(double x, double z) => (_c(x), _c(z));
+  var d = RoomDesign(
+    name: 'Morning street',
+    width: _c(_wide),
+    depth: _c(_deep),
+    floor: 'phGrass',
+    outdoor: true,
+    wires: true,
+    backdrop: AreaBackdrop.skyline,
+    sky: 0xFF8CC8F0,
+  );
+  d = d.copyWith(
+    streets: [
+      road.copyWith(id: 'home', points: [at(14, 54), at(86, 54)]),
+      road.copyWith(id: 'next', points: [at(14, 14), at(86, 14)]),
+      road.copyWith(id: 'west', points: [at(14, 14), at(14, 54)]),
+      road.copyWith(id: 'east', points: [at(86, 14), at(86, 54)]),
+    ],
+    buildings: buildings,
+    areas: [
+      // The alleys and the yard behind, paved.
+      for (final (id, x, z, w, dp) in const [
+        ('dogs', dogAlley, 29.0, alleyWide, 19.5),
+        ('dogsOut', dogAlley, 19.5, alleyWide, 9.5),
+        ('cat', catAlley, 39.0, alleyWide, 9.5),
+        ('back', 43.5, 29.0, 37.0, 10.0),
+        ('backWest', 19.5, 29.0, 20.5, 10.0),
+        ('catOut', alleyOut, 19.5, alleyWide, 9.5),
+      ])
+        GroundArea(
+          id: id,
+          x: _c(x),
+          z: _c(z),
+          width: _c(w),
+          depth: _c(dp),
+          ground: 'phConcrete',
+        ),
+      // Her path to the gate, and the drive the neighbour's car comes out of.
+      GroundArea(
+        id: 'path',
+        x: _c(26),
+        z: _c(59.5),
+        width: _c(2),
+        depth: _c(6),
+        ground: 'phPavement',
+      ),
+      GroundArea(
+        id: 'drive',
+        x: _c(36),
+        z: _c(59.5),
+        width: _c(4),
+        depth: _c(4.5),
+        ground: 'phConcrete',
+      ),
+    ],
+    fenceRuns: [
+      for (final (id, colour, points) in [
+        // Her front yard, open at the path.
+        ('homeLeft', null, [at(25.5, 60.2), at(21, 60.2), at(21, 72)]),
+        ('homeRight', null, [at(28.5, 60.2), at(33.2, 60.2), at(33.2, 72)]),
+        ('westYard', 'sky', [at(20, 60.2), at(10, 60.2), at(10, 65)]),
+        ('nextYard', 'sky', [at(42.5, 63), at(42.5, 60.2), at(46, 60.2)]),
+        ('nextYard2', 'sky', [at(48.5, 60.2), at(52.5, 60.2), at(52.5, 72)]),
+      ])
+        RoomFence(id: id, colourway: colour, points: points),
+      // Behind the shops, either side of the way through.
+      for (final (id, points) in [
+        ('backs1', [at(44, 38), at(52, 38)]),
+        ('backs2', [at(44, 38), at(44, 30.2)]),
+        ('backs3', [at(39.5, 38.5), at(39.5, 29.5)]),
+      ])
+        RoomFence(id: id, kind: FenceKind.chain, points: points),
+    ],
+    marks: [RoomMark(MarkKind.start, 27, 64.4, facing: 180)],
+  );
+  d = repairRoom(d);
+  for (final (street, type, gap, sides) in const [
+    ('home', 'sfUtilityPole', 18.0, LineSides.left),
+    ('home', 'sfLampPost', 18.0, LineSides.right),
+    ('next', 'sfUtilityPole', 20.0, LineSides.left),
+    ('next', 'sfLampPost', 16.0, LineSides.right),
+    ('west', 'sfLampPost', 14.0, LineSides.both),
+    ('east', 'sfLampPost', 14.0, LineSides.both),
+  ]) {
+    d = lineStreet(d, street, type, gap: gap, sides: sides).$1;
+  }
+  for (final (type, x, z, turn) in _things) {
+    final (next, why) = placeObject(d, type, _c(x), _c(z), turn);
+    if (next == null) {
+      // ignore: avoid_print
+      print('NO ROOM $type at $x, $z: $why');
+      continue;
+    }
+    d = next;
+  }
+  return repairRoom(withTimeOfDay(d, DayTime.day));
+}
+
+/// What stands about: its kind, where (metres), its quarter turn (0 faces
+/// the front, toward her side), its colours.
+const _things = <(String, double, double, int)>[
+  // The front yards.
+  ('ntTreeRound', 22, 62, 0),
+  ('ntBushRound', 30, 63.5, 0),
+  ('ntBushWide', 22.5, 64, 0),
+  ('ntTreeSpread', 12, 62, 0),
+  ('ntBushRound', 16, 63.5, 0),
+  ('ntTreeRound', 50, 62, 0),
+  ('ntBushWide', 44, 64, 0),
+  ('ntTreeTall', 56, 61, 0),
+  ('ntBushRound', 60, 62.5, 0),
+  ('ntTreeRound', 65, 61, 0),
+  ('ntBushRound', 70, 62.5, 0),
+  ('ntTreeTall', 74, 61, 0),
+  ('sfPostBox', 29, 58.5, 2),
+  ('sfBinSquare', 41, 60, 2),
+  ('sfHydrant', 53, 58.5, 2),
+  ('sfBusStop', 62, 57.7, 2),
+  // Before the shops.
+  ('grVending', 48.5, 47.6, 0),
+  ('grVending', 49.5, 47.6, 0),
+  ('sfBench', 73, 48.6, 0),
+  ('sfBinSlat', 75.5, 48.7, 0),
+  ('sfMeter', 46, 50, 2),
+  ('sfMeter', 54, 50, 2),
+  // The dogs' alley.
+  ('sfBinBags', 40.1, 41, 1),
+  ('sfBinSquare', 42.4, 38, 3),
+  ('sfBinBags', 42.4, 36.5, 3),
+  // The cat's.
+  ('sfBinSquare', 58.1, 44, 1),
+  ('sfBinBags', 58.1, 42.5, 1),
+  ('sfBinBags', 60.4, 39.5, 3),
+  ('sfBinSquare', 63, 37.8, 0),
+  ('sfBinBags', 66.4, 24, 3),
+  ('sfBinSquare', 64.1, 21, 1),
+  // The yard behind.
+  ('ntTreeTall', 48, 33, 0),
+  ('ntTreeRound', 34, 33, 0),
+  ('ntTreeSpread', 24, 32, 0),
+  // The next street.
+  ('sfBench', 70, 18.3, 2),
+  ('sfPostBox', 74, 18.6, 2),
+  ('grVending', 60, 9, 0),
+  ('sfBusStop', 40, 9, 0),
+  ('sfHydrant', 66, 10, 0),
+  ('sfBinSlat', 78, 18.6, 2),
+];

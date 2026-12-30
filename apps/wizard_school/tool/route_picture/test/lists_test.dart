@@ -1,9 +1,12 @@
 import 'package:character_kit/facet.dart';
 import 'package:room_kit/room_kit.dart';
 import 'package:flutter_test/flutter_test.dart';
+
 void main() => test('lists', () {
   final by = <String, List<String>>{};
-  for (final o in roomObjects) { (by[o.group] ??= []).add(o.label); }
+  for (final o in roomObjects) {
+    (by[o.group] ??= []).add(o.label);
+  }
   print('OBJECTS ${roomObjects.length}');
   by.forEach((g, l) => print('[$g] ${l.join('; ')}'));
   for (final s in PartSlot.values) {

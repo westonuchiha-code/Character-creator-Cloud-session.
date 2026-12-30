@@ -14,6 +14,7 @@ import 'package:character_creator/src/items/item_render.dart';
 import 'package:character_creator/src/render.dart';
 import 'package:character_creator/src/sounds/sound_export.dart';
 import 'package:character_kit/facet.dart';
+import 'package:export_assets/morning_street.dart';
 import 'package:export_assets/slim.dart';
 import 'package:export_assets/school_yard.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -100,6 +101,13 @@ void main() {
       final fixed = repairRoom(d);
       expect(fixed.decks.length, d.decks.length);
       expect(fixed.pits.length, d.pits.length);
+      expect(fixed.objects.length, d.objects.length);
+      return exportRoomGlb(fixed, look: look);
+    });
+    await write('street', () async {
+      final d = morningStreet();
+      final fixed = repairRoom(d);
+      expect(fixed.buildings.length, 33);
       expect(fixed.objects.length, d.objects.length);
       return exportRoomGlb(fixed, look: look);
     });
