@@ -276,11 +276,15 @@ void main() {
           // The kitted car now stands on the Sky lift: to 2500000, all of it
           // the lift's own parts (axles, arms, shafts, four coils), nothing
           // in the file twice.
+          // Every lamp seen from the road has its halo (EXPORTS.md, Cars:
+          // Lamp halos): about 21 kB on a plain car, 35 kB on the kitted
+          // one, lamps alike sharing their lists: plain 425000 to 440000,
+          // kitted 2500000 to 2530000.
           // What is checked is that the damage data stays out, below.)
           if (look == 'good') {
             expect(
               bare.length,
-              lessThan(kind == 'plain' ? 425000 : 2500000),
+              lessThan(kind == 'plain' ? 440000 : 2530000),
               reason: '$w size',
             );
           }
