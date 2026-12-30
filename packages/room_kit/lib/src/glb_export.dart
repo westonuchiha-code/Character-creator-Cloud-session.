@@ -307,6 +307,7 @@ Uint8List exportRoomModelGlb(
   // (less where its own brightest texels leave less room), and that
   // gain. Null: a material with no picture.
   final lits = <String, (int, Uint32List, double)>{};
+  final partLits = <String, (int, Uint32List, double)>{};
   final litOf = Map<RoomPart, (int, String, double)>.identity();
   (String, double)? litTwin(String material) {
     final name = material == 'floor'
@@ -330,6 +331,52 @@ Uint8List exportRoomModelGlb(
       gain,
     );
     return (name, gain);
+  }
+
+  // The twin [name] of a terrain's own picture, only the part of it that
+  // the triangles [lit] of [mesh] show: such a picture never repeats and
+  // covers a whole block of land, a lamp's pool a few metres of it.
+  // Returns the twin's name and where each corner is on it. (Null: a
+  // picture that repeats, or a pool as wide as the block: all of it.)
+  final cut = <String>{};
+  (String, Float32List)? litPart(String name, Mesh mesh, List<int> lit) {
+    if (!name.startsWith('terrain:')) return null;
+    final (size, px, gain) = lits[name]!;
+    var u0 = 1.0, v0 = 1.0, u1 = 0.0, v1 = 0.0;
+    for (final i in lit) {
+      final u = mesh.uvs[i * 2], v = mesh.uvs[i * 2 + 1];
+      u0 = math.min(u0, u);
+      v0 = math.min(v0, v);
+      u1 = math.max(u1, u);
+      v1 = math.max(v1, v);
+    }
+    if (u0 < 0 || v0 < 0 || u1 > 1 || v1 > 1) return null;
+    // (Some of what is round it too, and whole steps of 64 texels, for
+    // its smaller copies.)
+    const step = 64, round = 32;
+    int from(double v) =>
+        math.max(0, ((v * size - round) / step).floor() * step);
+    int to(double v) => ((v * size + round) / step).ceil() * step;
+    final side = math.max(to(u1) - from(u0), to(v1) - from(v0));
+    if (side >= size) return null;
+    final x = math.min(from(u0), size - side);
+    final y = math.min(from(v0), size - side);
+    final part = Uint32List(side * side);
+    for (var r = 0; r < side; r++) {
+      part.setRange(r * side, (r + 1) * side, px, (y + r) * size + x);
+    }
+    // (One to a block's part of the land; were there more, each its own.)
+    var own = name;
+    for (var k = 2; !cut.add(own); k++) {
+      own = '$name$k';
+    }
+    partLits[own] = (side, part, gain);
+    final uv = Float32List(mesh.uvs.length);
+    for (final i in lit) {
+      uv[i * 2] = (mesh.uvs[i * 2] * size - x) / side;
+      uv[i * 2 + 1] = (mesh.uvs[i * 2 + 1] * size - y) / side;
+    }
+    return (own, uv);
   }
 
   // [bake]: the light baked in even where the part's own material would
@@ -525,11 +572,23 @@ Uint8List exportRoomModelGlb(
       n,
       'VEC2',
     );
-    Map<String, Object?> primitive(Uint16List cols, List<int> ix, int mat) => {
+    Map<String, Object?> primitive(
+      Uint16List cols,
+      List<int> ix,
+      int mat, [
+      Float32List? own,
+    ]) => {
       'attributes': {
         'POSITION': position,
         'NORMAL': normal,
-        'TEXCOORD_0': uv,
+        'TEXCOORD_0': own == null
+            ? uv
+            : accessor(
+                view(bytesOf(own), target: _arrayBuffer, use: 'TEXCOORD_0'),
+                _float,
+                n,
+                'VEC2',
+              ),
         'COLOR_0': accessor(
           view(
             bytesOf(cols),
@@ -564,7 +623,7 @@ Uint8List exportRoomModelGlb(
     // the two meet without a seam and the pool has room to shine.
     var rest = mesh.indices as List<int>;
     if (twin != null && raw != null) {
-      final (name, gain) = twin;
+      var (name, gain) = twin;
       bool over(int v) => reach![v] > roomLitReach;
       final lit = <int>[], plain = <int>[];
       final ix = mesh.indices;
@@ -580,9 +639,11 @@ Uint8List exportRoomModelGlb(
           }
           cols[i * 4 + 3] = 0xFFFF;
         }
+        final part = litPart(name, mesh, lit);
+        if (part != null) name = part.$1;
         meshes.add({
           'name': '${p.name}_lit',
-          'primitives': [primitive(cols, lit, materialIndex(name))],
+          'primitives': [primitive(cols, lit, materialIndex(name), part?.$2)],
         });
         litOf[p] = (meshes.length - 1, name, gain);
         rest = plain;
@@ -827,7 +888,10 @@ Uint8List exportRoomModelGlb(
   ];
   // (Each picture once: a texture's 'tex:', 'glow:' and 'dim:' materials
   // share its picture, named 'tex:<id>'; a ground's by its own name.)
-  String pictureOf(String n) => m.textures.containsKey(n) || lits.containsKey(n)
+  String pictureOf(String n) =>
+      m.textures.containsKey(n) ||
+          lits.containsKey(n) ||
+          partLits.containsKey(n)
       ? n
       : 'tex:${n.split(':').last}';
   final pictures = [
@@ -843,7 +907,7 @@ Uint8List exportRoomModelGlb(
   ];
   for (final n in pictures) {
     // (A ground's lit twin: its picture, brighter.)
-    if (lits[n] case (final size, final px, _)) {
+    if (partLits[n] ?? lits[n] case (final size, final px, _)) {
       sizes[n] = [size, size];
       images.add(image(n, px, size, size));
       continue;
