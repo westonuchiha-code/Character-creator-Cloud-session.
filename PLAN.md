@@ -1202,3 +1202,5 @@ The list (from films of 313fffa6; put to the owner, order not yet agreed):
 11. Lamp posts, pillars and people pass right in front of the camera.
 12. The clock, coins and health bar are three different styles; the health bar and toast are small.
 13. It is silent (the owner took the sound effects out).
+
+**Owner's yes (2026-12-30, about 16:28 UTC, "Sure."), to: "Want me to start Fable on the running, hits, camera and jump?"** Fable does list items 1 to 4 only, in Late for Class (local branch `late-feel` from 313fffa6), then hands back to Opus. Before and after clips to the owner.
