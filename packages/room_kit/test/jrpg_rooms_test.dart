@@ -70,7 +70,7 @@ void main() {
       expect(shoreObjects.length, 4);
       expect(graveObjects.length, 4);
       expect(railObjects.length, 5);
-      expect(labObjects.length, 6);
+      expect(labObjects.length, 7);
       // (No id is used twice in the whole catalogue.)
       final ids = <String>{};
       for (final t in roomObjects) {
