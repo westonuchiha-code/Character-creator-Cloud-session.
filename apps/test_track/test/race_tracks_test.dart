@@ -104,11 +104,12 @@ void main() {
         print(
           '${w.name}: ${time.toStringAsFixed(1)} s, at most '
           '${off.toStringAsFixed(1)} m off its middle (at ${where.round()} m), held ${s.held}, put '
-          'back ${s.falls}',
+          'back ${s.falls}, stuck ${s.rescues}',
         );
         expect(d.passed, greaterThanOrEqualTo(n - 8), reason: 'it got there');
         expect(off, lessThan(t.width / 2 + 0.5));
         expect(s.falls, 0);
+        expect(s.rescues, 0);
         expect(s.held, 0);
         if (race.closed) {
           expect(s.laps!.running, isTrue);

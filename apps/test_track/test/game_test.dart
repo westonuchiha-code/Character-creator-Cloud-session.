@@ -5,8 +5,10 @@ import 'dart:typed_data';
 
 import 'package:engine3d/engine3d.dart' show Camera, Surface, Vector3;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:test_track/src/exports/effects_export.dart' show sprayedGrounds;
 import 'package:test_track/src/exports/glb.dart';
 import 'package:test_track/src/game/drive_session.dart';
+import 'package:test_track/src/game/stuck_watch.dart';
 import 'package:test_track/src/scene/area_view.dart';
 import 'package:test_track/src/scene/car_view.dart';
 import 'package:test_track/src/scene/rail_breaks.dart';
@@ -361,7 +363,7 @@ void main() {
     final kit = await smokeKit();
     // The files are what EXPORTS.md says: every card and clump has its
     // flipbook, every flipbook its picture.
-    expect(kit.rigs, hasLength(4));
+    expect(kit.rigs, hasLength(4 + 3 * sprayedGrounds.length));
     for (final r in kit.rigs.values) {
       for (final e in [
         ...r.cards.map((c) => c.effect),
@@ -444,6 +446,105 @@ void main() {
     }
   });
 
+  test('the wheels throw up what they are on, more with speed and with '
+      'sliding; nothing on asphalt; within the smoke\'s budget', () async {
+    final kit = await smokeKit();
+    final eye = Camera(position: Vector3(0, 3, -8));
+    final view = await CarView.build(
+      await prepareCar(('car_kei4x4', exportBytes('car_kei4x4'))),
+    );
+    SurfaceInfo of(SurfaceKind kind) => SurfaceInfo(
+      material: 'ground:x',
+      finish: 'x',
+      skidSet: null,
+      kind: kind,
+      road: false,
+    );
+
+    /// The hardest any wheel throws at a steady [kmh], what, and the most
+    /// cards.
+    (int, String?, int) drive(
+      SurfaceKind kind,
+      double kmh, [
+      CarControls? held,
+      double seconds = 3,
+    ]) {
+      final flat = FlatGround(surface: of(kind));
+      final smoke = TyreSmoke(kit, view.tyreSeats);
+      final c = CarBody(view.spec)..placeOn(flat, 0, 0, 0);
+      c.velocity = c.forward * (kmh / 3.6);
+      var hardest = 0, most = 0;
+      String? what;
+      var clumps = 0;
+      for (var i = 0; i < 60 * seconds; i++) {
+        c.controls = held ?? CarControls(throttle: c.speedKmh < kmh ? 0.5 : 0);
+        c
+          ..step(1 / 120, flat)
+          ..step(1 / 120, flat);
+        smoke
+          ..follow(c, Vec3.zero, 1 / 60)
+          ..face(eye);
+        most = math.max(most, smoke.cards);
+        expect(smoke.cards, lessThanOrEqualTo(TyreSmoke.mostCards));
+        for (var k = 0; k < 4; k++) {
+          expect(smoke.strengthOf(k), 0, reason: 'no smoke on $kind');
+          if (i < 30) continue;
+          if (smoke.sprayOf(k) case (final g, final n)) {
+            what = g;
+            hardest = math.max(hardest, n);
+          }
+        }
+        clumps++;
+      }
+      expect(clumps, greaterThan(0));
+      return (hardest, what, most);
+    }
+
+    for (final kind in SurfaceKind.values) {
+      final (n, what, cards) = drive(kind, 90);
+      final expected = switch (kind) {
+        SurfaceKind.mud || SurfaceKind.sand || SurfaceKind.wetSand => 'dirt',
+        SurfaceKind.gravel => 'gravel',
+        SurfaceKind.turf => 'grass',
+        SurfaceKind.snow || SurfaceKind.slush => 'snow',
+        SurfaceKind.hard || SurfaceKind.slick => null,
+      };
+      expect(what, expected, reason: '$kind');
+      expect(n > 0 && cards > 0, expected != null, reason: '$kind');
+    }
+    // Creeping, nothing; then more the faster.
+    expect(drive(SurfaceKind.mud, 6, CarControls.none).$1, 0);
+    expect(drive(SurfaceKind.mud, 30).$1, 1);
+    expect(drive(SurfaceKind.mud, 65).$1, greaterThan(1));
+    // Sliding throws more than rolling at that speed.
+    expect(
+      drive(
+        SurfaceKind.mud,
+        55,
+        const CarControls(throttle: 1, steer: 1, handbrake: 1),
+      ).$1,
+      3,
+    );
+    // It is dimmed with the smoke, by the same surfaces.
+    final dirt = TyreSmoke(kit, view.tyreSeats)..light(0xFF363A4B);
+    final flat = FlatGround(surface: of(SurfaceKind.mud));
+    final c = CarBody(view.spec)..placeOn(flat, 0, 0, 0);
+    c.velocity = c.forward * 20;
+    for (var i = 0; i < 30; i++) {
+      c.step(1 / 60, flat);
+      dirt
+        ..follow(c, Vec3.zero, 1 / 60)
+        ..face(eye);
+    }
+    final seen = [
+      for (final n in dirt.root.children)
+        if (n.visible) n.material!.color,
+    ];
+    expect(seen, isNotEmpty);
+    expect(seen.toSet(), {0xFF363A4B});
+    view.dispose();
+  });
+
   test('a long slide is one unbroken mark a wheel, and the oldest marks '
       'go', () async {
     final s = await session('track_circuit', 'car_roadster');
@@ -504,6 +605,153 @@ void main() {
         expect(c.wheelsOnGround, greaterThan(2), reason: reason);
       }
     }
+  });
+
+  test('a car on its roof is put back on the road by itself, 2 s after it '
+      'lies still, not before; one that is only parked is left', () async {
+    for (final id in ['town_streets', 'track_circuit']) {
+      final s = await session(id, 'car_hotHatch');
+      final away = s.car.origin;
+      Vec3 onTheLand() {
+        final far = s.area.area.boundsMax;
+        for (var x = -far.x + 6; x < far.x; x += 3) {
+          for (var z = -far.z + 6; z < far.z; z += 3) {
+            s.car.placeOn(s.world, x, z, 0);
+            for (var k = 0; k < 90; k++) {
+              s.sim.step();
+            }
+            final w = s.car.wheels;
+            if (s.car.velocity.length < 0.1 &&
+                w.every((w) => w.contact && !w.surface!.road)) {
+              return s.car.origin;
+            }
+          }
+        }
+        fail('$id: no land');
+      }
+
+      // Parked on the land, or driving off it: never.
+      final at = onTheLand();
+      for (var i = 0; i < 60 * 5; i++) {
+        s.advance(frame, CarControls.none);
+      }
+      expect(s.rescues, 0, reason: id);
+      expect(s.car.origin.distanceTo(at), lessThan(0.5));
+      for (var i = 0; i < 60 * 2; i++) {
+        s.advance(frame, const CarControls(throttle: 1));
+      }
+      expect(s.rescues, 0, reason: id);
+      expect(s.car.origin.distanceTo(at), greaterThan(3));
+
+      // On its roof, and held there (it rights itself where it can).
+      onTheLand();
+      s.car.place(at + const Vec3(0, 1.6, 0), 0, up: const Vec3(0, -1, 0));
+      s.stuck.clear();
+      var still = 0.0, seconds = 0.0;
+      while (s.rescues == 0 && seconds < 12) {
+        s.advance(frame, CarControls.none);
+        seconds += frame;
+        if (s.rescues > 0) break;
+        if (s.car.up.y > 0.8) break;
+        still = s.car.velocity.length < 0.3 ? still + frame : 0;
+      }
+      // Either it came back onto its wheels, or onto the road.
+      expect(s.car.up.y, greaterThan(0.8), reason: id);
+      if (s.rescues > 0) expect(still, greaterThan(1.5));
+      expect(away, isNotNull);
+    }
+  });
+
+  test('what counts as stuck: lying still, hung up, or the pedals moving '
+      'it nowhere off the road; never moving, never held on purpose', () {
+    final flat = FlatGround();
+    final spec = car('car_hotHatch');
+
+    /// Seconds until it is stuck (null: not in 8), the car moved by
+    /// [each] every frame.
+    double? after(
+      void Function(CarBody c, double t) each, {
+      bool offRoad = true,
+      double setting = 2,
+    }) {
+      final c = CarBody(spec)..placeOn(flat, 0, 0, 0);
+      for (var i = 0; i < 120; i++) {
+        c.step(1 / 120, flat);
+      }
+      final watch = StuckWatch(after: setting);
+      for (var t = 0.0; t < 8; t += frame) {
+        each(c, t);
+        if (watch.step(c, frame, () => offRoad)) return t;
+      }
+      return null;
+    }
+
+    const roof = Vec3(0, -1, 0), side = Vec3(1, 0, 0);
+    for (final up in [roof, side]) {
+      void lie(CarBody c, double t) => c.place(Vec3.zero, 0, up: up);
+      expect(after(lie), closeTo(2, 0.1));
+      expect(after(lie, offRoad: false), closeTo(2, 0.1));
+      expect(after(lie, setting: 1), closeTo(1, 0.1));
+      expect(after(lie, setting: 0), isNull);
+      // Still sliding, or falling.
+      expect(after((c, t) => c.place(Vec3(t * 0.4, 0, 0), 0, up: up)), isNull);
+      expect(after((c, t) => c.place(Vec3(0, -t * t, 0), 0, up: up)), isNull);
+    }
+    // Rolling on the spot.
+    expect(
+      after(
+        (c, t) => c.place(
+          Vec3.zero,
+          0,
+          up: Vec3(math.sin(t * 2), math.cos(t * 2), 0),
+        ),
+      ),
+      isNull,
+    );
+    // On its wheels off the road: only when the pedals do nothing.
+    void hold(CarBody c, CarControls held) => c.controls = held;
+    expect(after((c, t) => hold(c, CarControls.none)), isNull);
+    expect(
+      after((c, t) => hold(c, const CarControls(throttle: 1))),
+      closeTo(2, 0.1),
+    );
+    expect(
+      after((c, t) => hold(c, const CarControls(throttle: 1)), offRoad: false),
+      isNull,
+    );
+    expect(
+      after((c, t) => hold(c, const CarControls(throttle: 1, brake: 1))),
+      isNull,
+    );
+    expect(
+      after((c, t) => hold(c, const CarControls(throttle: 1, handbrake: 1))),
+      isNull,
+    );
+    expect(after((c, t) => hold(c, const CarControls(throttle: 0.4))), isNull);
+    // Backing out after a try forward: as long again for that.
+    expect(
+      after(
+        (c, t) => hold(
+          c,
+          t < 1.5
+              ? const CarControls(throttle: 1)
+              : const CarControls(brake: 1),
+        ),
+      ),
+      closeTo(3.5, 0.1),
+    );
+    // Worked free, a little at a time.
+    expect(
+      after((c, t) {
+        c.place(Vec3(0, 0, (t / 1.2).floor() * 0.5), 0);
+        for (final w in c.wheels) {
+          w.contact = true;
+        }
+        c.wheelsOnGround = 4;
+        hold(c, const CarControls(throttle: 1));
+      }),
+      isNull,
+    );
   });
 
   test('laps are timed on the track, and only there', () async {

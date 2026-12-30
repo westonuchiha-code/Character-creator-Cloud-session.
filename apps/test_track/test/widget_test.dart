@@ -30,6 +30,13 @@ class DiskBundle extends CachingAssetBundle {
       ByteData.sublistView(File(key).readAsBytesSync());
 }
 
+/// The demo as it ships, every track's files there.
+class _Demo extends GameAssets {
+  _Demo() : super(bundle: DiskBundle());
+  @override
+  Future<WorldSource?> worldSource(TiledWorldEntry w) async => standinSource;
+}
+
 /// Words written in the kit's own fonts.
 Finder kitText(String text) =>
     find.byWidgetPredicate((w) => w is KitText && w.text == text);
@@ -68,7 +75,7 @@ void main() {
     final services = (await tester.runAsync(
       () => ShellServices.create(appConfig, root: dir),
     ))!;
-    final assets = GameAssets(bundle: DiskBundle());
+    final assets = GameAssets(bundle: DiskBundle(), testAreas: true);
     await tester.pumpWidget(
       ShellApp(
         services: services,
@@ -128,6 +135,41 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('the demo offers its five mountain tracks and nothing else', (
+    tester,
+  ) async {
+    phone(tester);
+    final dir = Directory.systemTemp.createTempSync('test_track_test');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final services = (await tester.runAsync(
+      () => ShellServices.create(appConfig, root: dir),
+    ))!;
+    await tester.pumpWidget(
+      ShellApp(
+        services: services,
+        home: (_) => PickPage(assets: _Demo()),
+      ),
+    );
+    await waitFor(
+      tester,
+      () => kitText('Mountain track').evaluate().isNotEmpty,
+    );
+    for (final name in const [
+      'Switchback',
+      'Ridge run',
+      'West pass',
+      'East pass',
+      'Dust rally',
+    ]) {
+      expect(kitText(name), findsOneWidget);
+    }
+    expect(kitText(tiledWorlds.first.name), findsNothing);
+    for (final e in exports().areas) {
+      expect(kitText(e.name), findsNothing);
+    }
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('a tiled world is one more place to pick, and drives', (
     tester,
   ) async {
@@ -138,7 +180,11 @@ void main() {
     final services = (await tester.runAsync(
       () => ShellServices.create(appConfig, root: dir),
     ))!;
-    final assets = GameAssets(bundle: DiskBundle(), worldSource: standinSource);
+    final assets = GameAssets(
+      bundle: DiskBundle(),
+      worldSource: standinSource,
+      testAreas: true,
+    );
     await tester.pumpWidget(
       ShellApp(
         services: services,
@@ -202,7 +248,7 @@ void main() {
       }
       return s;
     }))!;
-    final assets = GameAssets(bundle: DiskBundle());
+    final assets = GameAssets(bundle: DiskBundle(), testAreas: true);
     await tester.pumpWidget(
       ShellApp(
         services: services,
@@ -253,7 +299,7 @@ void main() {
     final services = (await tester.runAsync(
       () => ShellServices.create(appConfig, root: dir),
     ))!;
-    final assets = GameAssets(bundle: DiskBundle());
+    final assets = GameAssets(bundle: DiskBundle(), testAreas: true);
     await tester.pumpWidget(
       ShellApp(
         services: services,
@@ -383,7 +429,7 @@ void main() {
       ),
     );
     addTearDown(() => messenger.setMockStreamHandler(AndroidPad.channel, null));
-    final assets = GameAssets(bundle: DiskBundle());
+    final assets = GameAssets(bundle: DiskBundle(), testAreas: true);
     final car = exports().byId('car_roadster');
     final area = exports().byId('track_circuit');
     final kit = (await tester.runAsync(uiKit))!;
@@ -403,7 +449,7 @@ void main() {
     DrivePageState page() => tester.state(find.byType(DrivePage));
     await waitFor(tester, () => page().session != null);
     await tester.pump(const Duration(milliseconds: 16));
-    expect(find.byKey(const Key('gas')), findsOneWidget);
+    expect(find.byKey(TouchPart.gas.key), findsOneWidget);
     // The stick half over and the trigger half down.
     to!.success([0.545, 0.0, 0.0, 0.0, 0.0, 0.525, 0.0, 0.0]);
     for (var i = 0; i < 40; i++) {
@@ -412,7 +458,7 @@ void main() {
     final s = page().session!;
     expect(s.car.controls.throttle, closeTo(0.5, 0.02));
     expect(s.car.controls.steer, closeTo(0.5, 0.02));
-    expect(find.byKey(const Key('gas')), findsNothing);
+    expect(find.byKey(TouchPart.gas.key), findsNothing);
     expect(find.byTooltip('Back on the road'), findsNothing);
     // The right stick looks round; the car is still in the picture.
     final looked = s.camera.camera.yaw;
@@ -426,7 +472,7 @@ void main() {
     // A touch, and they are back.
     await tester.tapAt(const Offset(400, 100));
     await tester.pump(const Duration(milliseconds: 16));
-    expect(find.byKey(const Key('gas')), findsOneWidget);
+    expect(find.byKey(TouchPart.gas.key), findsOneWidget);
     // Esc, and Esc again.
     for (final on in [true, false]) {
       await tester.sendKeyDownEvent(LogicalKeyboardKey.escape);
@@ -435,7 +481,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 16));
       await tester.pump(const Duration(milliseconds: 16));
       expect(page().paused, on);
-      expect(find.byKey(const Key('gas')), on ? findsNothing : findsOneWidget);
+      expect(find.byKey(TouchPart.gas.key), on ? findsNothing : findsOneWidget);
     }
     await tester.pumpWidget(const SizedBox());
   });
@@ -449,7 +495,7 @@ void main() {
     final services = (await tester.runAsync(
       () => ShellServices.create(appConfig, root: dir),
     ))!;
-    final assets = GameAssets(bundle: DiskBundle());
+    final assets = GameAssets(bundle: DiskBundle(), testAreas: true);
     await tester.runAsync(assets.catalog);
     for (final size in const [
       Size(450, 390),
@@ -472,85 +518,192 @@ void main() {
           home: TouchControls(kit: kit, input: input),
         ),
       );
-      final pad = tester.getRect(find.byKey(const Key('steer pad')));
-      for (final k in ['gas', 'brake', 'handbrake']) {
-        final b = tester.getRect(find.byKey(Key(k)));
-        expect(b.overlaps(pad), isFalse, reason: '$size $k');
+      final stick = tester.getRect(find.byKey(TouchPart.stick.key));
+      for (final k in TouchPart.values.skip(1)) {
+        final b = tester.getRect(find.byKey(k.key));
+        expect(b.overlaps(stick), isFalse, reason: '$size $k');
         expect(b.right, lessThanOrEqualTo(size.width));
       }
     }
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('touch: a thumb slides on the steering pad and from pedal to '
-      'pedal', (tester) async {
-    phone(tester);
-    final input = TouchInput();
-    var resets = 0, pauses = 0;
-    final kit = (await tester.runAsync(uiKit))!;
-    await tester.pumpWidget(
-      MaterialApp(
-        home: TouchControls(
-          kit: kit,
-          input: input,
-          onReset: () => resets++,
-          onPause: () => pauses++,
+  group('touch, as a controller', () {
+    late TouchInput input;
+    late int resets, pauses;
+    Future<void> show(WidgetTester tester) async {
+      phone(tester);
+      input = TouchInput();
+      resets = pauses = 0;
+      final kit = (await tester.runAsync(uiKit))!;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: TouchControls(
+            kit: kit,
+            input: input,
+            onReset: () => resets++,
+            onPause: () => pauses++,
+          ),
         ),
-      ),
-    );
-    final pad = tester.getRect(find.byKey(const Key('steer pad')));
-    final middle = pad.center;
-    final left = await tester.startGesture(middle);
-    expect(input.steer, 0);
-    await left.moveBy(const Offset(40, 0));
-    expect(input.steer, inExclusiveRange(0.2, 0.8));
-    await left.moveBy(const Offset(60, 0));
-    expect(input.steer, 1);
-    await left.moveBy(const Offset(-190, 0));
-    expect(input.steer, lessThan(-0.7));
-    // The other thumb at the same time.
-    Offset at(String k) => tester.getCenter(find.byKey(Key(k)));
-    final right = await tester.startGesture(at('gas'), pointer: 71);
-    expect(input.gas, isTrue);
-    await right.moveTo(at('brake'));
-    expect(input.gas, isFalse);
-    expect(input.brake, isTrue);
-    await right.moveTo(at('handbrake'));
-    expect(input.brake, isFalse);
-    expect(input.handbrake, isTrue);
-    // From the gas straight onto the drift button: the gas stays down.
-    final slid = await tester.startGesture(at('gas'), pointer: 91);
-    await slid.moveTo(at('handbrake'));
-    expect(input.gas && input.handbrake, isTrue);
-    await slid.up();
-    expect(input.gas, isFalse);
-    final third = await tester.startGesture(at('gas'), pointer: 81);
-    expect(input.gas && input.handbrake, isTrue);
-    await third.up();
-    await right.up();
-    expect(input.gas || input.brake || input.handbrake, isFalse);
-    expect(input.steer, isNot(0));
-    await left.up();
-    expect(input.steer, 0);
-    // A little beside a button still counts, for the pad too.
-    final gas = tester.getRect(find.byKey(const Key('gas')));
-    final near = await tester.startGesture(
-      Offset(gas.right + 12, gas.center.dy),
-      pointer: 101,
-    );
-    expect(input.gas, isTrue);
-    await near.up();
-    final over = await tester.startGesture(
-      Offset(pad.right - 20, pad.top - 30),
-      pointer: 111,
-    );
-    expect(input.steer, 1);
-    await over.up();
-    await tester.tap(find.byTooltip('Back on the road'));
-    await tester.tap(find.byTooltip('Pause'));
-    expect((resets, pauses), (1, 1));
-    for (final k in ['gas', 'brake', 'handbrake']) {
-      expect(tester.getSize(find.byKey(Key(k))).width, greaterThan(60));
+      );
     }
+
+    Rect rect(WidgetTester tester, TouchPart p) =>
+        tester.getRect(find.byKey(p.key));
+    Offset at(WidgetTester tester, TouchPart p) => rect(tester, p).center;
+    (bool gas, bool brake, bool drift) held() =>
+        (input.gas, input.brake, input.handbrake);
+
+    testWidgets('the stick: still in its middle, full before its rim, held by '
+        'a thumb beside it or off it, and let go', (tester) async {
+      await show(tester);
+      final base = rect(tester, TouchPart.stick);
+      final r = base.width / 2;
+      final thumb = await tester.startGesture(base.center, pointer: 1);
+      expect(input.steer, 0);
+      await thumb.moveTo(base.center + Offset(r * 0.14, r * 0.1));
+      expect(input.steer, 0, reason: 'the middle asks for nothing');
+      await thumb.moveTo(base.center + Offset(r * 0.45, 0));
+      expect(input.steer, inInclusiveRange(0.3, 0.6));
+      await thumb.moveTo(base.center + Offset(r * 0.85, 0));
+      expect(input.steer, 1);
+      // Up and down alone steer nothing.
+      await thumb.moveTo(base.center + Offset(0, -r * 0.9));
+      expect(input.steer, 0);
+      // Off it, over the car and under the other thumb's buttons, off the
+      // screen: it still steers.
+      for (final to in [
+        const Offset(420, 200),
+        at(tester, TouchPart.gas),
+        const Offset(300, 500),
+      ]) {
+        await thumb.moveTo(to);
+        expect(input.steer, 1, reason: '$to');
+        expect(held(), (false, false, false));
+      }
+      await thumb.moveTo(const Offset(-30, 380));
+      expect(input.steer, -1);
+      // The base stays where it is; the knob is on it.
+      await tester.pump();
+      expect(rect(tester, TouchPart.stick), base);
+      final knob = tester.getRect(find.byKey(const Key('stick knob')));
+      expect((knob.center - base.center).distance, lessThan(r));
+      expect(knob.center.dx, lessThan(base.center.dx));
+      // A second finger there changes nothing.
+      final other = await tester.startGesture(
+        base.center + Offset(r * 0.9, 0),
+        pointer: 2,
+      );
+      expect(input.steer, -1);
+      await other.up();
+      expect(input.steer, -1);
+      await thumb.up();
+      expect(input.steer, 0);
+      // Put down beside it.
+      final beside = await tester.startGesture(
+        base.centerRight + const Offset(20, -30),
+        pointer: 3,
+      );
+      expect(input.steer, 1);
+      await beside.cancel();
+      expect(input.steer, 0);
+    });
+
+    testWidgets('the face buttons: each does its own, a thumb slides between '
+        'them, and drifts with the gas down', (tester) async {
+      await show(tester);
+      for (final (p, want) in [
+        (TouchPart.gas, (true, false, false)),
+        (TouchPart.brake, (false, true, false)),
+        (TouchPart.drift, (false, false, true)),
+      ]) {
+        final f = await tester.startGesture(at(tester, p), pointer: 10);
+        expect(held(), want, reason: '$p');
+        await f.up();
+        expect(held(), (false, false, false));
+      }
+      final t = await tester.startGesture(at(tester, TouchPart.gas));
+      await t.moveTo(at(tester, TouchPart.brake));
+      expect(held(), (false, true, false));
+      await t.moveTo(at(tester, TouchPart.gas));
+      await t.moveTo(at(tester, TouchPart.drift));
+      expect(held(), (true, false, true));
+      // On over the top one: no going back on the road by a slip.
+      await t.moveTo(at(tester, TouchPart.reset));
+      expect(held(), (true, false, true));
+      expect(resets, 0);
+      await t.moveTo(at(tester, TouchPart.drift));
+      expect(held(), (true, false, true));
+      // Off all of them, and off the screen.
+      await t.moveTo(const Offset(420, 100));
+      expect(held(), (false, false, false));
+      await t.moveTo(at(tester, TouchPart.gas));
+      expect(held(), (true, false, false));
+      await t.moveTo(const Offset(900, 500));
+      await t.up();
+      expect(held(), (false, false, false));
+      // A little beside one still counts.
+      final gas = rect(tester, TouchPart.gas);
+      final near = await tester.startGesture(
+        gas.centerRight + const Offset(12, 4),
+        pointer: 20,
+      );
+      expect(held(), (true, false, false));
+      await near.cancel();
+      expect(held(), (false, false, false));
+      await tester.tapAt(at(tester, TouchPart.reset));
+      expect((resets, pauses), (1, 0));
+      expect(held(), (false, false, false));
+      await tester.tapAt(at(tester, TouchPart.pause));
+      expect((resets, pauses), (1, 1));
+      for (final p in TouchPart.values) {
+        if (p == TouchPart.pause) continue;
+        expect(rect(tester, p).shortestSide, greaterThan(47), reason: '$p');
+      }
+    });
+
+    testWidgets('the triggers, out to the corners, and everything at once', (
+      tester,
+    ) async {
+      await show(tester);
+      final stick = await tester.startGesture(
+        at(tester, TouchPart.stick) + const Offset(-60, 0),
+        pointer: 30,
+      );
+      final right = await tester.startGesture(
+        const Offset(842, 2),
+        pointer: 31,
+      );
+      expect(held(), (true, false, false));
+      // The thumb brakes and drifts meanwhile.
+      final thumb = await tester.startGesture(
+        at(tester, TouchPart.drift),
+        pointer: 32,
+      );
+      expect(held(), (true, false, true));
+      final left = await tester.startGesture(const Offset(2, 2), pointer: 33);
+      expect(held(), (true, true, true));
+      expect(input.steer, -1);
+      // A finger that wanders keeps its trigger till it lifts.
+      await right.moveTo(const Offset(600, 160));
+      expect(input.gas, isTrue);
+      await tester.pump();
+      await right.up();
+      expect(held(), (false, true, true));
+      await left.up();
+      await thumb.up();
+      expect(held(), (false, false, false));
+      expect(input.steer, -1);
+      // Taken away (the menu, a controller): nothing stays pressed.
+      final again = await tester.startGesture(
+        at(tester, TouchPart.rightTrigger),
+        pointer: 34,
+      );
+      expect(input.gas, isTrue);
+      await tester.pumpWidget(const SizedBox());
+      expect((input.steer, held()), (0, (false, false, false)));
+      await again.up();
+      await stick.up();
+    });
   });
 }

@@ -41,7 +41,7 @@ dependencies:
     path: ../../packages/engine3d
   pad_input:
     path: ../../packages/pad_input
-  # (The big world's files are copied out of the Android package once.)
+  # (Copies of the tracks an older build left in the cache are removed.)
   path_provider: ^2.1.6
 
 dev_dependencies:
@@ -101,6 +101,18 @@ flutter:
     - assets/exports/ridge_run/tiles/
     - assets/exports/ridge_run/pictures/
     - assets/exports/ridge_run/far/
+    - assets/exports/west_pass/
+    - assets/exports/west_pass/tiles/
+    - assets/exports/west_pass/pictures/
+    - assets/exports/west_pass/far/
+    - assets/exports/east_pass/
+    - assets/exports/east_pass/tiles/
+    - assets/exports/east_pass/pictures/
+    - assets/exports/east_pass/far/
+    - assets/exports/rally/
+    - assets/exports/rally/tiles/
+    - assets/exports/rally/pictures/
+    - assets/exports/rally/far/
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images
