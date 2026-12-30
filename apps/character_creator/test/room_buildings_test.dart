@@ -76,6 +76,15 @@ void main() {
     expect(c.design.buildings, hasLength(1));
   });
 
+  test('a clock tower is offered only where one can stand', () {
+    final c = RoomController(_area);
+    bool offered() => rows(c).any((r) => r.id == 'building:clockTower');
+    choice(c, 'addBuilding', BuildingType.school.label).pick();
+    expect(offered(), isTrue);
+    choice(c, 'addBuilding', BuildingType.house.label).pick();
+    expect(offered(), isFalse);
+  });
+
   test('a door leads to a room, in the design and the .glb', () {
     final c = RoomController(
       _area.copyWith(buildings: [BuildingType.house.make('h', 10, 10)]),

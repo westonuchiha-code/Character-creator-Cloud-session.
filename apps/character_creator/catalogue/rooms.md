@@ -1133,7 +1133,7 @@ After each: where it goes.
 
 ## Buildings
 
-- **Kind**: House `house`, Corner shop `shop`, Brick main street shop `mainStreet`, Market stall `stall`, Garage `garage`, Workshop `workshop`, Auto shop `autoShop`, Corrugated shack `shack`, Terraced row `terrace`, Walk-up flats `flats`, City block `cityBlock`, Narrow night block `nightBlock`, Block with a big screen `screenBlock`, Office tower `office`, Round glass tower `glassTower`, Inn `inn`, Adobe house `adobe`, Stacked desert house `desertStack`, Walled fort `fort`, Capsule block `capsule`, House with a dome `domeHouse`, Dome complex `domeComplex`, Tower and wing `towerWing`, Arch hut `hut`, Stacked containers `containers`, Log cabin `cabin`
+- **Kind**: House `house`, Corner shop `shop`, Brick main street shop `mainStreet`, Market stall `stall`, Garage `garage`, Workshop `workshop`, Auto shop `autoShop`, Japanese school (anime) `school`, Corrugated shack `shack`, Terraced row `terrace`, Walk-up flats `flats`, City block `cityBlock`, Narrow night block `nightBlock`, Block with a big screen `screenBlock`, Office tower `office`, Round glass tower `glassTower`, Inn `inn`, Adobe house `adobe`, Stacked desert house `desertStack`, Walled fort `fort`, Capsule block `capsule`, House with a dome `domeHouse`, Dome complex `domeComplex`, Tower and wing `towerWing`, Arch hut `hut`, Stacked containers `containers`, Log cabin `cabin`
 - **Style**: Round futurist `futurist`, Desert adobe `adobe`, Dense city `city`, Storybook town `rpg`
 - **Colourway**: Capsule white, red cap `capsule` / Mint and coral `mint` / Lemon and grape `lemon` / Bubblegum and teal `bubblegum` / Tangerine and green `tangerine` / Sky and sun `sky` / Night neon `neon` / Plain `plain`
 
@@ -1303,16 +1303,16 @@ After each: where it goes.
 
 ## Page Buildings
 
-- **Add a building**: House, Corner shop, Brick main street shop, Market stall, Garage, Workshop, Auto shop, Corrugated shack, Terraced row, Walk-up flats, City block, Narrow night block, Block with a big screen, Office tower, Round glass tower, Inn, Adobe house, Stacked desert house, Walled fort, Capsule block, House with a dome, Dome complex, Tower and wing, Arch hut, Stacked containers, Log cabin
+- **Add a building**: House, Corner shop, Brick main street shop, Market stall, Garage, Workshop, Auto shop, Japanese school (anime), Corrugated shack, Terraced row, Walk-up flats, City block, Narrow night block, Block with a big screen, Office tower, Round glass tower, Inn, Adobe house, Stacked desert house, Walled fort, Capsule block, House with a dome, Dome complex, Tower and wing, Arch hut, Stacked containers, Log cabin
 - **Style** (`buildings[].accent`): Custom `#3E6A8C`, Round futurist `#2F7FD0`, Desert adobe `#2E6A8C`, Dense city `#E84AA0`, Storybook town `#7A3E2A`
 - **Colours** (`buildings[].wallColour`): Custom / Capsule white, red cap `#F2F0EA` / Mint and coral `#9ED8C0` / Lemon and grape `#F2D24A` / Bubblegum and teal `#F4B4C8` / Tangerine and green `#F08A3C` / Sky and sun `#7EB8E8` / Night neon `#3A3450` / Plain `#E4D2AE`
 - **Faces** (`buildings[].facing`): Front `front`, Back `back`, Left `left`, Right `right`
 - **Form** (`buildings[].form`): Boxy `box`, Rounded ends `rounded`, Stacked containers `containers`, Dome `dome`, Half-dome `halfDome`, Cone dome `cone`, Arch hut `arch`, Round tower `tower`, Walled compound `walled`
-- **Ground floor** (`buildings[].ground`): Shopfront `shop`, House front `house`, Lobby `lobby`, Garage (roll-up door) `garage`, Market stall `stall`, Service bays `bays`, Plain `plain`
-- **Upper floors** (`buildings[].upper`): Windows `windows`, Outside walkways `walkways`, Balconies `balconies`, Band windows `bands`, Round windows `portholes`, Glass curtain wall `glass`, Plain `plain`
+- **Ground floor** (`buildings[].ground`): Shopfront `shop`, House front `house`, Lobby `lobby`, Garage (roll-up door) `garage`, Market stall `stall`, Service bays `bays`, School entrance `entrance`, Plain `plain`
+- **Upper floors** (`buildings[].upper`): Windows `windows`, Outside walkways `walkways`, Balconies `balconies`, Band windows `bands`, Round windows `portholes`, Glass curtain wall `glass`, Classroom windows `classrooms`, Plain `plain`
 - **Roof** (`buildings[].roof`): Flat, with a parapet `flat` / Pitched `pitched` / Shed (one slope) `shed` / Rounded edge `round` / Rounded overhang `overhang`
 - **Roof finish** (`buildings[].roofFinish`): Standard `standard`, Concrete `concrete`, Shingles `shingle`, Corrugated metal `metal`, Thatch `thatch`, Sod (grass) `sod`
-- **Walls** (`buildings[].wall`): Brick `brick`, Render `stucco`, Siding `siding`, Concrete `cast`, Tiles `tiles`, Corrugated metal `metal`, Timber boards `boards`, Cob `cob`, Logs `logs`
+- **Walls** (`buildings[].wall`): Brick `brick`, Render `stucco`, Siding `siding`, Concrete `cast`, Tiles `tiles`, Corrugated metal `metal`, Timber boards `boards`, Cob `cob`, Logs `logs`, Smooth plaster `plaster`
 - **Shutter** (`buildings[].shutter`): None `none`, Open `open`, Closed `closed`
 - **Fence round its lot** (`fenceRuns[].kind`): the same as Fence along it on Page Room
 - **Fence colours** (`fenceRuns[].colourway`): the same as Fence colours on Page Room
@@ -1324,15 +1324,17 @@ After each: where it goes.
 - **Shutter** (`buildings[].wings[].shutter`): None `none`, Open `open`, Closed `closed`
 - **Garage leads to** [with Add a building: Garage]: No room
 - **Bay_1 leads to** [with Add a building: Auto shop]: No room
+- **Door_left leads to** [with Add a building: Japanese school (anime)]: No room
+- **Door_right leads to** [with Add a building: Japanese school (anime)]: No room
 - **House 1 door leads to** [with Add a building: Terraced row]: No room
 - **Flat 201 leads to** [with Add a building: Walk-up flats]: No room
 - **Gate leads to** [with Add a building: Walled fort]: No room
 - **Wing 1 gate leads to** [with Form: Walled compound]: No room
 - **Wing 1 garage leads to** [with Ground floor: Garage (roll-up door)]: No room
 - **Wing 1 bay_1 leads to** [with Ground floor: Service bays]: No room
-- **Sliders**: Across 0m to 27m, Back to front 0m to 28m, Width 3m to 40m, Depth 3m to 40m, Floors 1 to 30, Floor height 2.6m to 4.5m, Terraced houses off to 8, Pavement round its lot none to 6m, Fence out from its walls 0.5m to 8.0m, Along to the right -20m to 20m, Back from the middle -20m to 20m, Back from the front -20m to 20m
+- **Sliders**: Across 0m to 27m, Back to front 0m to 28m, Width 3m to 40m, Depth 3m to 40m, Floors 1 to 30, Floor height 2.6m to 4.5m, Terraced houses off to 8, Pavement round its lot none to 6m, Fence out from its walls 0.5m to 8.0m, Along to the right -20m to 20m, Back from the middle -20m to 20m, Doors along the front 17m left to 17m right, Back from the front -20m to 20m, Doors along the front 2.5m left to 2.5m right
 - **Colours of your own**: Wall colour, Trim, Doors and frames, Roof colour
-- **Also**: Sign board, Rooftop clutter, Awning, Arched doors, Deck along the front, Beam ends, Timber framing, Air-conditioning units, Fire escape, Big screen, Side stairs to the walkways, Stairs up to the roof, Lit band round the roof, A way in at its front, Windows lit (night), Add a wing, Remove building, Remove wing 1, Corner towers, Remove wing 2, A gate at its front
+- **Also**: Sign board, Rooftop clutter, Awning, Arched doors, Deck along the front, Beam ends, Timber framing, Air-conditioning units, Fire escape, Big screen, Side stairs to the walkways, Stairs up to the roof, Lit band round the roof, Fence round the roof, A way in at its front, Windows lit (night), Add a wing, Remove building, Remove wing 1, Clock tower, Corner towers, Remove wing 2, A gate at its front
 
 ## Page Surroundings
 

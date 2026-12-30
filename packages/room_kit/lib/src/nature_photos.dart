@@ -12,6 +12,7 @@
 library;
 
 import 'dart:convert';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:character_kit/facet.dart' show mixColor;
@@ -343,9 +344,12 @@ const _buildingTiles = <String, (double, double)>{
 /// `cast`, `tiles`, `shutter`, `sheet`, `shingle`, `glass`, `boards`,
 /// `thatch`, `sod`) in [colour],
 /// its grain softened so it holds still in the PS1 look; `logs`: round
-/// logs, painted ([_logWall]).
+/// logs, painted ([_logWall]); `plaster`: smooth painted plaster, even all
+/// over, `plasterWear`: it with faint marks run down from the picture's top
+/// edge, gone by its foot, and `paint`: one flat colour ([_evenWall]).
 RoomFinish buildingFinish(String name, int colour) {
   if (name == 'logs') return _logWall(colour);
+  if (evenWalls.contains(name)) return _evenWall(name, colour);
   final (metres, swing) = _buildingTiles[name]!;
   final rgb = (colour & 0xFFFFFF).toRadixString(16).padLeft(6, '0');
   return RoomFinish(
@@ -372,6 +376,45 @@ RoomFinish buildingFinish(String name, int colour) {
               swing;
           if (k < 0) k *= 1.4;
           px[y * n + x] = to15(_tone(0xFF000000 | colour, k.clamp(-1.0, 1.0)));
+        }
+      }
+      return px;
+    },
+  );
+}
+
+/// The building finishes that are painted even, not photo tiles.
+const evenWalls = {'plaster', 'plasterWear', 'paint'};
+
+/// An even wall in [colour] (see [buildingFinish]).
+RoomFinish _evenWall(String name, int colour) {
+  final rgb = (colour & 0xFFFFFF).toRadixString(16).padLeft(6, '0');
+  const n = 64;
+  return RoomFinish(
+    'bd_${name}_$rgb',
+    name,
+    const {FinishUse.walls},
+    0xFF000000 | colour,
+    (_) {},
+    metres: 2,
+    size: n,
+    source: () {
+      final c = 0xFF000000 | colour;
+      final px = Uint32List(n * n)..fillRange(0, n * n, to15(c));
+      if (name != 'plasterWear') return px;
+      // (Each column its own length of mark, neighbours alike.)
+      double wave(int x, int k, double by) =>
+          math.sin((x / n * k + by) * 2 * math.pi);
+      for (var x = 0; x < n; x++) {
+        final long =
+            0.45 +
+            0.2 * wave(x, 3, 0.1) +
+            0.15 * wave(x, 7, 0.4) +
+            0.12 * wave(x, 13, 0.7);
+        for (var y = 0; y < n; y++) {
+          final k = (1 - y / (n * math.max(0.12, long))).clamp(0.0, 1.0);
+          if (k == 0) continue;
+          px[y * n + x] = to15(mixColor(c, 0xFF8C8478, k * 0.26));
         }
       }
       return px;
