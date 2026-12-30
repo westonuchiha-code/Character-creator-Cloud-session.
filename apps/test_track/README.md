@@ -100,14 +100,15 @@ the same way.
 | Brake, reverse | S, ↓ | left trigger, the same way | the button beside it |
 | Drift, handbrake | Space | right shoulder or the bottom face button (A, ✕, Nintendo's B) | the button with the two tyre marks; a thumb slid onto it from the gas keeps the gas down |
 | Look round, behind | | right stick; click it | |
-| Pause (resume, back on the road, change car) | Esc | Start | |
-| Back on the road | R | Select | the round arrow, top right |
-| Pick another car | in the pause menu | in the pause menu | the car, top right |
+| Pause (resume, back on the road, change car) | Esc | Start | the pause button, at the top |
+| Back on the road | R | Select | the button beside pause (on a handheld under it) |
+| Pick another car | in the pause menu | in the pause menu | in the pause menu |
 
 The left shoulder and the left face button also drift, the right face
 button also brakes and the top one also puts the car back. In the picker
 and the pause menu the d-pad or left stick moves, the bottom face button
-picks, the right one goes back; in the picker Start drives. The touch
+picks, the right one goes back; in the picker Start drives, in the pause
+menu Select puts the car back. The touch
 buttons hide while a controller is used and come back on a touch.
 
 ## Tools
