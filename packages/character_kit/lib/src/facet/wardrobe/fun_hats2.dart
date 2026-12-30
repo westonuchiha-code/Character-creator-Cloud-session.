@@ -132,6 +132,7 @@ void _buildPot(FacetBuilder b, FacetSpec s) {
     v1: hatVBrim1,
     flat: 0.55,
   );
+  h.lining(rim, _potLine, v: hatVUnder);
 }
 
 void _paintPot(Painter p, FacetSpec s) {
@@ -235,6 +236,17 @@ void _buildStrawCone(FacetBuilder b, FacetSpec s) {
       Tex.extra.at(k / 8, hatVBrim1),
     ], up);
   }
+  h.lining(
+    [
+      for (final i in mid)
+        b.vert(
+          Vector3(b.pos(i).x * 0.9, b.pos(i).y - 0.1 * hh, b.pos(i).z * 0.9),
+          hatWt,
+        ),
+    ],
+    _coneHatLine,
+    v: hatVBrim0,
+  );
   // The strap: from inside the hat by each ear, down under the chin.
   final (w, f, _) = headOutline(s, 0.3);
   final chin = Vector3(0, s.chinY - 0.01 * hh, f * 0.55);
@@ -618,6 +630,7 @@ void _buildDrinking(FacetBuilder b, FacetSpec s) {
       v1: 0.99,
     );
   }
+  h.lining(edge, _drinkLine, v: 0.5);
 }
 
 void _paintDrinking(Painter p, FacetSpec s) {
@@ -778,6 +791,7 @@ void _buildSlime(FacetBuilder b, FacetSpec s) {
       );
     }
   }
+  h.lining(edge, _slimeLine);
 }
 
 List<FacetMover> _slimeMovers(FacetSpec s) {
@@ -982,6 +996,7 @@ void _buildSquid(FacetBuilder b, FacetSpec s) {
         ),
     ], c - out);
   }
+  h.lining(edge, _squidLine);
 }
 
 List<FacetMover> _squidMovers(FacetSpec s) {
@@ -1118,6 +1133,7 @@ void _buildBrain(FacetBuilder b, FacetSpec s) {
   final rim = h.ring(0.93, 1.0, 0.02, tilt: t);
   final lip = h.ring(0.93, 0.88, 0.0, tilt: t);
   b.tube([foot, rim, lip], Tex.extra, [0.99, 0.9, 0.88]);
+  h.lining(foot, _brainLine, v: 0.99);
 }
 
 List<FacetMover> _brainMovers(FacetSpec s) {

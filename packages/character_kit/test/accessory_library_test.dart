@@ -15,7 +15,7 @@ void main() {
 
   group('glasses', () {
     test('are registered, in budget, and fit every body', () {
-      expect(glassesParts.length, 13);
+      expect(glassesParts.length, 17);
       for (final p in glassesParts) {
         expect(FacetParts.find(PartSlot.face, p.id), same(p));
         expect(p.gear, isTrue);
@@ -602,10 +602,11 @@ void main() {
       'chain_wallet_double',
       'chain_wallet_dagger',
       'strap_thigh_holster',
+      'belt_potions',
     };
     test('are registered, in budget, on every body, with bold colourways', () {
-      expect(bagParts.length, 5);
-      expect(waistParts.length, 6);
+      expect(bagParts.length, 6);
+      expect(waistParts.length, 7);
       for (final p in [...bagParts, ...waistParts]) {
         expect(FacetParts.find(p.slot, p.id), same(p));
         expect(p.gear, isTrue);
@@ -685,6 +686,220 @@ void main() {
         final movers = p.movers!(junoDesign.toSpec());
         expect(movers.single.kind, MoverKind.spring);
         expect(movers.single.gear, isTrue);
+      }
+    });
+  });
+
+  group('scarves', () {
+    test('lie on the clothes, front and back, on every body', () {
+      for (final top in [
+        'tee_long_pocket',
+        'hoodie_pullover_kangaroo',
+        'top_crop_tee',
+        'jacket_windbreaker_colourblock',
+      ]) {
+        for (final base in facetBaseDesigns) {
+          final p = scarfParts.first;
+          final d = _wear(base.copyWith(top: top), p);
+          expect(d.validate(), isEmpty, reason: '${p.id} on ${base.name}');
+          final s = d.toSpec();
+          final b = FacetBuilder(Tex.page.toDouble());
+          p.build!(b, s);
+          expect(b.triangleCount, lessThanOrEqualTo(p.budget!));
+          var front = 0, back = 0;
+          for (var i = 0; i < b.vertCount; i++) {
+            final q = b.pos(i);
+            expect(q.y, lessThan(s.chinY + 0.02), reason: 'on the chin');
+            if (q.y > s.chestY || q.x.abs() > s.shoulderX * 0.6) continue;
+            // Outside the clothes there, on its own side of the body.
+            final at = torsoSurface(s, q.x, q.y, q.z > 0);
+            expect(
+              q.z.abs(),
+              greaterThan(at.abs()),
+              reason: '$top on ${base.name}',
+            );
+            q.z > 0 ? front++ : back++;
+          }
+          expect(front, greaterThan(4));
+          expect(back, greaterThan(4));
+        }
+      }
+    });
+
+    test('each pattern and colourway is its own picture', () {
+      final pages = {
+        for (final p in scarfParts)
+          for (var w = 0; w < p.colorways.length; w++)
+            FacetModel.build(_wear(junoDesign, p, w).toSpec()).bodyPage.join(),
+      };
+      expect(pages.length, 12);
+    });
+  });
+
+  group('gloves, badges and short capes', () {
+    test('are registered, in budget, on every body, with bold colourways', () {
+      expect(gloveParts.length, 3);
+      expect(badgeParts.length, 3);
+      expect(capeParts.length, 3);
+      for (final p in [...gloveParts, ...badgeParts, ...capeParts]) {
+        expect(FacetParts.find(p.slot, p.id), same(p));
+        expect(p.colorways.length, greaterThanOrEqualTo(3), reason: p.id);
+        for (final c in p.colorways) {
+          expect(c.colors.keys, everyElement(isIn(p.channels)), reason: p.id);
+        }
+        for (final base in [...facetBaseDesigns, CharacterDesign.random(3)]) {
+          final d = _wear(base, p);
+          expect(d.validate(), isEmpty, reason: '${p.id} on ${base.name}');
+          final n = FacetParts.spent(d.toSpec())[p.slot]!;
+          expect(n, inInclusiveRange(6, p.budget!), reason: p.id);
+          expect(n, lessThanOrEqualTo(FacetBudget.perSlot[p.slot]!));
+        }
+        final pages = {
+          for (var w = 0; w < p.colorways.length; w++)
+            if (FacetModel.build(_wear(junoDesign, p, w).toSpec()) case final m)
+              '${m.gearPage?.join()}|${m.bodyPage.join()}',
+        };
+        expect(pages.length, p.colorways.length, reason: p.id);
+      }
+    });
+
+    test('gloves are painted on both hands, the arm left alone', () {
+      for (final base in facetBaseDesigns) {
+        final plain = FacetModel.build(base.toSpec());
+        for (final p in gloveParts) {
+          final m = FacetModel.build(_wear(base, p).toSpec());
+          expect(m.gearPage, plain.gearPage, reason: p.id);
+          for (final r in [Tex.hand, Tex.palm]) {
+            var changed = 0;
+            for (var y = r.y.toInt(); y < r.y + r.h; y++) {
+              for (var x = r.x.toInt(); x < r.x + r.w; x++) {
+                final i = y * Tex.page.toInt() + x;
+                if (m.bodyPage[i] != plain.bodyPage[i]) changed++;
+              }
+            }
+            expect(changed, greaterThan(10), reason: '${p.id} ${base.name}');
+          }
+          for (var y = Tex.arm.y.toInt(); y < Tex.arm.y + Tex.arm.h; y++) {
+            for (var x = Tex.arm.x.toInt(); x < Tex.arm.x + Tex.arm.w; x++) {
+              final i = y * Tex.page.toInt() + x;
+              expect(m.bodyPage[i], plain.bodyPage[i], reason: p.id);
+            }
+          }
+        }
+      }
+    });
+
+    test('badges lie on the front of whatever is worn', () {
+      for (final top in [
+        'tee_long_pocket',
+        'hoodie_pullover_kangaroo',
+        'jacket_windbreaker_colourblock',
+      ]) {
+        for (final base in facetBaseDesigns) {
+          final s = base.copyWith(top: top).toSpec();
+          for (final p in badgeParts) {
+            final b = FacetBuilder(Tex.page.toDouble());
+            p.build!(b, s);
+            for (var i = 0; i < b.vertCount; i++) {
+              final q = b.pos(i);
+              expect(
+                q.z,
+                greaterThan(torsoSurface(s, q.x, q.y, true) - 0.004),
+                reason: '${p.id}, $top on ${base.name}',
+              );
+              expect(q.y, inInclusiveRange(s.hipsY, s.shoulderY));
+            }
+          }
+        }
+      }
+    });
+
+    test('capes stay short, and hang outside the clothes behind', () {
+      for (final top in ['tee_boxy_oversized', 'jacket_crop_puffer']) {
+        for (final base in facetBaseDesigns) {
+          final s = base.copyWith(top: top).toSpec();
+          for (final p in capeParts) {
+            final b = FacetBuilder(Tex.gearPage.toDouble());
+            p.build!(b, s);
+            for (var i = 0; i < b.vertCount; i++) {
+              final q = b.pos(i);
+              expect(
+                q.y,
+                inInclusiveRange(s.hipsY - 0.12, s.chinY + 0.02),
+                reason: '${p.id}, $top on ${base.name}',
+              );
+              if (q.z > 0 || q.y > s.chestY || q.y < s.hipsY + 0.02) continue;
+              expect(
+                q.z,
+                lessThan(torsoSurface(s, q.x, q.y, false)),
+                reason: '${p.id}, $top on ${base.name}',
+              );
+            }
+          }
+        }
+      }
+    });
+  });
+
+  group('waistcoats', () {
+    test('go over a top on every body, its sleeves left as they were', () {
+      expect(waistcoatParts.length, 3);
+      for (final p in waistcoatParts) {
+        expect((p as TopPart).overTop, isTrue);
+        for (final top in ['tee_long_pocket', 'hoodie_pullover_kangaroo']) {
+          for (final base in facetBaseDesigns) {
+            final d = base.copyWith(top: top, outer: p.id);
+            expect(d.validate(), isEmpty, reason: '${p.id} on ${base.name}');
+            final plain = FacetModel.build(base.copyWith(top: top).toSpec());
+            final m = FacetModel.build(d.toSpec());
+            expect(m.bodyPage, isNot(plain.bodyPage), reason: p.id);
+            for (var y = Tex.arm.y.toInt(); y < Tex.arm.y + Tex.arm.h; y++) {
+              for (var x = Tex.arm.x.toInt(); x < Tex.arm.x + Tex.arm.w; x++) {
+                final i = y * Tex.page.toInt() + x;
+                expect(m.bodyPage[i], plain.bodyPage[i], reason: p.id);
+              }
+            }
+          }
+        }
+      }
+    });
+
+    test('as a piece over a top, the vest under them stays behind', () {
+      for (final p in waistcoatParts) {
+        for (final base in facetBaseDesigns) {
+          final over = equipPiece(
+            base.copyWith(top: 'tee_long_pocket', outer: p.id),
+            pieceOuter,
+          )!;
+          final alone = equipPiece(base.copyWith(top: p.id), pieceTop)!;
+          expect(
+            over.mesh.mesh.triangleCount,
+            lessThan(alone.mesh.mesh.triangleCount - 8),
+            reason: '${p.id} on ${base.name}',
+          );
+          expect(over.replacesTop, isFalse);
+        }
+      }
+    });
+
+    test('take colours of their own over a top', () {
+      for (final p in waistcoatParts) {
+        final d = junoDesign.copyWith(top: 'tee_long_pocket', outer: p.id);
+        final pages = {
+          for (final c in p.colorways)
+            FacetModel.build(
+              d
+                  .copyWith(
+                    colors: {
+                      ...d.colors,
+                      for (final e in c.colors.entries)
+                        ColorScope.key(ColorScope.outer, e.key): e.value,
+                    },
+                  )
+                  .toSpec(),
+            ).bodyPage.join(),
+        };
+        expect(pages.length, p.colorways.length, reason: p.id);
       }
     });
   });

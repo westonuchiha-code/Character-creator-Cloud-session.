@@ -426,6 +426,9 @@ Pages: **Top, Jacket, Bottoms, Shoes, Socks.**
     then; the clear plastic jacket keeps the hood under its plastic.)
   - The **clear plastic jacket** has its own **Plastic** tint and a
     **Ready-made** pairing of tint and trims. The top shows through it.
+  - **Waistcoats** go over a top and keep its sleeves: one with **stars**,
+    a **diamond knit vest**, and one with a **short cape over the
+    shoulders**.
 - Some pieces to know about (each fits every body, adults and children):
   - **Knee-length coat**: a coat to just above the knee, with lapels; worn
     open over a top, or buttoned as the top itself.
@@ -558,6 +561,10 @@ Pages: **Top, Jacket, Bottoms, Shoes, Socks.**
 
 - **Looks** and **Street JP**: a whole outfit in one go (top, bottoms,
   shoes and colours).
+- **Wizards**: ten whole outfits for people who do magic, no two alike:
+  four pupils, a rival, three teachers, a shopkeeper and a headteacher,
+  with their hats, glasses, gloves, badges, capes and bottles. Each fits
+  every body; change any piece or colour afterwards.
 
 ### Extras
 
@@ -577,8 +584,16 @@ Pages: **Top, Jacket, Bottoms, Shoes, Socks.**
   (wide floppy brim), a **brain visor** (the wobbling brain on a sun
   visor), a **tall bowler** (striped band with studs) and a **slouchy
   leather hat**. Each fits every body and goes over any hair.
+  Every hat is closed inside, down to the hair, so no background shows
+  under it from behind or below, in the exported file too.
 - A **wizard's hat** (Hats): tall and pointed, in midnight with gold
   stars, plum with silver stars or moss with cream stars.
+- More hats for people who do magic: a **crumpled wizard's hat** (folds,
+  sewn-on patches), a **stargazer's floppy cap** (a star swings on its
+  end) and a **scholar's square cap** (a swinging tassel).
+- Glasses to go with them (Glasses): **half-moon glasses** worn low,
+  **star glasses**, a **monocle on a chain** and **potion goggles** with a
+  different lens for each eye.
 - Hats for fun and costume: a **king's crown**, a **queen's tiara**, a
   **dunce cone**, a **hatter's hat**, a **conical straw hat**, a **cooking
   pot**, a **UFO**, a **squid**, **alien antennae**, **devil's horns** and
@@ -593,6 +608,17 @@ Pages: **Neck, Own chains, Ears, Wrists, Rings, Bags, Belts, Hair.**
 
 - **Neck**: ready-made necklace sets, and a **skinny striped tie** (a
   button shirt buttons up under it).
+- **Long scarves** (Neck): stars, checks or zigzags; one end hangs in
+  front and one down the back.
+- **Badges** (Neck): a ribbon **rosette**, three **pin badges** and a
+  **star medal**, on the chest over whatever is worn.
+- **Gloves** (Rings, in place of rings): **star cuff gloves**, striped
+  **fingerless gloves** and **potion gauntlets**.
+- **Short capes** (Bags, in place of a bag): a **star**, a **potion
+  flask** or a **patchwork**, clasped at the neck and down to the hips.
+- A **potion belt** (Belts): six bottles; pick one potion's colour and
+  the others follow it. A **satchel of books** (Bags) hangs behind the
+  right hip.
 - **Own chains**: build up to 5 layered necklaces of your own, link by
   link: **Chain, Length, Thickness, Metal, Pendant**, and their colours.
   "Take this one off" removes one.

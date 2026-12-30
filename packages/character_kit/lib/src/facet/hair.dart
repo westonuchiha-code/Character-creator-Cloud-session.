@@ -7,6 +7,7 @@ import 'layer.dart' show torsoOutlineAt;
 import 'mesh.dart';
 import 'parts.dart';
 import 'spec.dart';
+import 'wardrobe/hats.dart' show HatBuilder;
 
 part 'hair_styles.dart';
 
@@ -995,6 +996,7 @@ void _bucketHat(FacetBuilder b, FacetSpec s) {
       c + Vector3(0, 0.6 * hh, 0),
     );
   }
+  HatBuilder(b, s).lining(band, const HatLine(0.756, tilt: 0.14), v: 0.98);
 }
 
 /// Where the ray from [o] along [d] meets the triangle [a] [b] [c] (how
