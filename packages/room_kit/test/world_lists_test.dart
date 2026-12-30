@@ -19,6 +19,7 @@ const _lists = [
   'fenceRuns',
   'closures',
   'poleWires',
+  'railRuns',
   'marks',
 ];
 
@@ -212,6 +213,7 @@ void _check(String name, int tileSize) {
     ...((area['fenceRuns'] as Map?)?['pieces'] as Map? ?? const {}).keys,
     ...((area['closures'] as Map?)?['pieces'] as Map? ?? const {}).keys,
     ...broken,
+    ...((area['railRuns'] as Map?)?['pieces'] as Map? ?? const {}).keys,
   };
   expect(brokenInTiles, broken, reason: '$name: what its things break into');
   if (pieces.isEmpty) {

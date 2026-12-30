@@ -357,7 +357,11 @@ Sheet _rooms() {
     s.thing(
       d.name,
       null,
-      '${d.outdoor ? 'outdoors' : 'indoors'}, '
+      '${d.openSky
+          ? 'a walled yard'
+          : d.outdoor
+          ? 'outdoors'
+          : 'indoors'}, '
       '${Sheet.metres(d.width * RoomDesign.cell)} x ${Sheet.metres(d.depth * RoomDesign.cell)} m',
     );
   }

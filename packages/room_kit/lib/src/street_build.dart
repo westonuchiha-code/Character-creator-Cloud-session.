@@ -1011,6 +1011,13 @@ void _bridgeParts(
 
   for (var k = 0; k < net.streets.length; k++) {
     final st = net.streets[k];
+    final rails = net.bridges(k).isEmpty
+        ? const <List<RailSection>>[]
+        : railSections(d, net, k);
+    final railAt = {
+      for (final run in rails)
+        for (final s in run) s.id: s.middle,
+    };
     for (final (bi, (a, b)) in net.bridges(k).indexed) {
       final meshes = <String, _StreetMesh>{};
       final repeat = <String, double>{};
@@ -1070,6 +1077,12 @@ void _bridgeParts(
 
       final n = math.max(2, ((b - a) / 1.0).ceil());
       final kerb = math.max(st.kerb, 0.0);
+      final sections = parapetSections(d, net, k, a, b);
+      for (final (g, p) in sections.indexed) {
+        final (x, z) = at((p.from + p.to) / 2, 0);
+        // (With the guardrail in front of it, in the same tile.)
+        concrete.groups[g] = railAt[p.rail] ?? (x, z);
+      }
       // (Which of its metres are open to a slip road beside it.)
       final joins =
           net.slipOf(k) >= 0 ||
@@ -1177,9 +1190,7 @@ void _bridgeParts(
             }
           }
         }
-        // The parapets: tops, inner faces; the deck's outer faces from
-        // the parapets' tops down to its underside (a coping band along
-        // the top, the deck's edge beam darker below); the underside.
+        // The deck's edges and its underside.
         final (_, _, fx, fz) = net.frameAt(k, (s0 + s1) / 2);
         Vector3 p(double s, int cut, double h) {
           final o = (s == s0 ? c0 : c1)[cut];
@@ -1189,9 +1200,8 @@ void _bridgeParts(
 
         for (final (lo, hi, side) in const [(0, 1, -1.0), (6, 7, 1.0)]) {
           final base = st.walk > 0 ? kerb : 0.0;
-          final inner = side < 0 ? hi : lo, outer = side < 0 ? lo : hi;
+          final outer = side < 0 ? lo : hi;
           final out = Vector3(-fz * side, 0, fx * side);
-          const t = bridgeParapet;
           if (side < 0 ? openL : openR) {
             // (The deck goes on to the other road's edge, whatever the
             // two's heights and leans.)
@@ -1215,52 +1225,49 @@ void _bridgeParts(
           }
           // (A viaduct's barriers: viaduct_build.dart.)
           if (st.viaduct != null) continue;
-          // (Where it starts again past an open stretch: its end.)
+          // (Where it starts again past an open stretch: the deck's end;
+          // the parapet's is its section's.)
           for (final (s, q, way) in [(s0, j - 1, -1.0), (s1, j + 1, 1.0)]) {
             if (q < 0 || q >= n || !open(q, side > 0)) continue;
             concrete.quad(
               p(s, lo, -bridgeDeck),
               p(s, hi, -bridgeDeck),
-              p(s, hi, base + t),
-              p(s, lo, base + t),
+              p(s, hi, base),
+              p(s, lo, base),
               _bcFace,
               facing: Vector3(fx * way, 0, fz * way),
               uvOf: uvSide,
             );
           }
+          // (The deck's own edge: it stays when the parapet breaks, its
+          // top under the parapet too.)
           concrete.quad(
-            p(s0, lo, base + t),
-            p(s1, lo, base + t),
-            p(s1, hi, base + t),
-            p(s0, hi, base + t),
-            _bcTop,
+            p(s0, outer, -bridgeDeck),
+            p(s1, outer, -bridgeDeck),
+            p(s1, outer, -0.05),
+            p(s0, outer, -0.05),
+            _bcBeam,
+            facing: out,
+            uvOf: uvSide,
+          );
+          concrete.quad(
+            p(s0, outer, -0.05),
+            p(s1, outer, -0.05),
+            p(s1, outer, base),
+            p(s0, outer, base),
+            _bcFace,
+            facing: out,
+            uvOf: uvSide,
+          );
+          concrete.quad(
+            p(s0, lo, base),
+            p(s1, lo, base),
+            p(s1, hi, base),
+            p(s0, hi, base),
+            _bcUnder,
             facing: up,
             uvOf: uvTop,
           );
-          concrete.quad(
-            p(s0, inner, base),
-            p(s1, inner, base),
-            p(s1, inner, base + t),
-            p(s0, inner, base + t),
-            _bcFace,
-            facing: -out,
-            uvOf: uvSide,
-          );
-          for (final (h0, h1, colour) in [
-            (base + t - 0.18, base + t, _bcTop),
-            (-0.05, base + t - 0.18, _bcFace),
-            (-bridgeDeck, -0.05, _bcBeam),
-          ]) {
-            concrete.quad(
-              p(s0, outer, h0),
-              p(s1, outer, h0),
-              p(s1, outer, h1),
-              p(s0, outer, h1),
-              colour,
-              facing: out,
-              uvOf: uvSide,
-            );
-          }
         }
         if (st.viaduct != null) continue;
         concrete.quad(
@@ -1272,6 +1279,77 @@ void _bridgeParts(
           facing: -up,
           uvOf: uvTop,
         );
+      }
+      // The parapets, section by section (each one's triangles together):
+      // tops, inner faces, outer faces with a coping band along the top,
+      // and their ends, seen once the section beside one has gone.
+      // (A viaduct's barriers: viaduct_build.dart.)
+      for (final (g, section) in sections.indexed) {
+        if (st.viaduct != null) break;
+        final side = section.right ? 1.0 : -1.0;
+        final base = st.walk > 0 ? kerb : 0.0;
+        const t = bridgeParapet;
+        concrete.tag = g * MeshTags.parts;
+        for (var j = 0; j < n; j++) {
+          final s0 = a + (b - a) * j / n, s1 = a + (b - a) * (j + 1) / n;
+          final from = math.max(s0, section.from);
+          final to = math.min(s1, section.to);
+          if (to - from < 1e-6 || far(s0)) continue;
+          // (Straight between this metre's two ends, as the deck is.)
+          Vector3 end(double s, bool outer, double h) {
+            final (l, r) = bridgeEdges(net, k, s);
+            final o =
+                ((section.right ? r : l) - (outer ? 0 : bridgeParapetWidth)) *
+                side;
+            final (x, z) = at(s, o);
+            return Vector3(x, top(s) + net.tilt(k, s, o) + h, z);
+          }
+
+          Vector3 q(double s, bool outer, double h) {
+            final f = (s - s0) / (s1 - s0);
+            if (f <= 0) return end(s0, outer, h);
+            if (f >= 1) return end(s1, outer, h);
+            final p = end(s0, outer, h);
+            return p + (end(s1, outer, h) - p) * f;
+          }
+
+          final (_, _, fx, fz) = net.frameAt(k, (s0 + s1) / 2);
+          final out = Vector3(-fz * side, 0, fx * side);
+          void face(
+            (bool, double) lo,
+            (bool, double) hi,
+            int colour,
+            Vector3 facing,
+            (double, double) Function(Vector3 q) uvOf,
+          ) => concrete.quad(
+            q(from, lo.$1, lo.$2),
+            q(to, lo.$1, lo.$2),
+            q(to, hi.$1, hi.$2),
+            q(from, hi.$1, hi.$2),
+            colour,
+            facing: facing,
+            uvOf: uvOf,
+          );
+          face((false, base + t), (true, base + t), _bcTop, up, uvTop);
+          face((false, base), (false, base + t), _bcFace, -out, uvSide);
+          face((true, base + t - 0.18), (true, base + t), _bcTop, out, uvSide);
+          face((true, base), (true, base + t - 0.18), _bcFace, out, uvSide);
+          for (final (s, way) in [
+            if (from == section.from) (from, -1.0),
+            if (to == section.to) (to, 1.0),
+          ]) {
+            concrete.quad(
+              q(s, false, base),
+              q(s, true, base),
+              q(s, true, base + t),
+              q(s, false, base + t),
+              _bcFace,
+              facing: Vector3(fx, 0, fz) * way,
+              uvOf: uvSide,
+            );
+          }
+        }
+        concrete.tag = -1;
       }
       // Its ends' faces, under the road (where its embankments meet it).
       for (final (s, way) in [(a, -1.0), (b, 1.0)]) {
@@ -1294,7 +1372,7 @@ void _bridgeParts(
       // The piers: square columns from the land to a wider cap under
       // the deck.
       if (st.viaduct != null) {
-        _viaduct(d, net, k, bi, a, b, concrete, parts, (s, right) {
+        _viaduct(d, net, k, bi, a, b, concrete, parts, sections, (s, right) {
           final j = ((s - a) / (b - a) * n).floor().clamp(0, n - 1);
           return open(j, right);
         }, far);
@@ -1377,10 +1455,12 @@ void _railParts(
   final up = Vector3(0, 1, 0);
   for (var i = 0; i < net.streets.length; i++) {
     final mesh = _TrackMesh();
-    for (final run in streetRails(d, net, i)) {
-      final pts = run.points;
-      final sgn = run.right ? 1.0 : -1.0;
-      var postNext = pts.first.$1;
+    for (final run in railSections(d, net, i)) {
+      final pts = [
+        for (final s in run) ...[...s.points.take(s.points.length - 1)],
+        run.last.points.last,
+      ];
+      final sgn = run.first.right ? 1.0 : -1.0;
       // (Each length's way out from the road, level, and the joints
       // between them mitred, so the lengths meet corner to corner; the
       // steel tile runs on along the rail.)
@@ -1395,20 +1475,20 @@ void _railParts(
         if (l >= 1e-6) segOut[k] = Vector3(-dz / l, 0, dx / l) * sgn;
       }
       final joint = _barrierJoints(segOut, pts.length - 1, false);
-      for (var k = 0; k + 1 < pts.length; k++) {
-        final (sa, _, _, _, ga) = pts[k];
-        final (sb, _, _, _, _) = pts[k + 1];
-        final outV = segOut[k];
-        if (outV == null) continue;
-        final fwd = Vector3(outV.z, 0, -outV.x) * sgn;
-        final pa = foot[k], pb = foot[k + 1];
-        final far =
-            only != null && !only.grown(2).touches(pa.x, pa.z, pb.x, pb.z);
-        if (!far) {
+      var k = 0;
+      for (final section in run) {
+        // (Its own triangles in one piece: its beam, then each post.)
+        final group = mesh.groups.length * MeshTags.parts;
+        mesh.groups[mesh.groups.length] = section.middle;
+        mesh.tag = group;
+        final first = k;
+        for (; k < first + section.points.length - 1; k++) {
+          final outV = segOut[k];
+          if (outV == null) continue;
           _railBeam(
             mesh,
-            pa,
-            pb,
+            foot[k],
+            foot[k + 1],
             joint[k]!,
             joint[k + 1]!,
             along[k],
@@ -1419,22 +1499,25 @@ void _railParts(
           );
         }
         // The posts behind it, down to the land.
-        while (postNext <= sb + 1e-9) {
-          if (postNext >= sa - 1e-9 && !far) {
-            final f = (postNext - sa) / math.max(1e-9, sb - sa);
-            final foot = pa + (pb - pa) * f;
-            final low = math.min(ga, foot.y) - 0.1;
-            final h = (foot.y + 0.72 - low) / 2;
-            mesh.box(
-              Vector3(foot.x, low + h, foot.z) + outV * 0.15,
-              outV,
-              up,
-              fwd,
-              Vector3(0.05, h, 0.06),
-              _railPost,
-            );
+        for (final (n, (s, x, y, z, ground)) in section.posts.indexed) {
+          mesh.tag = group + 1 + n;
+          // (Turned as the length it stands on is.)
+          var on = first;
+          while (on < k - 1 && (segOut[on] == null || pts[on + 1].$1 < s)) {
+            on++;
           }
-          postNext += railPostGap;
+          final outV = segOut[on];
+          if (outV == null) continue;
+          final low = math.min(ground, y) - 0.1;
+          final h = (y + 0.72 - low) / 2;
+          mesh.box(
+            Vector3(x, low + h, z) + outV * 0.15,
+            outV,
+            up,
+            Vector3(outV.z, 0, -outV.x) * sgn,
+            Vector3(0.05, h, 0.06),
+            _railPost,
+          );
         }
       }
     }

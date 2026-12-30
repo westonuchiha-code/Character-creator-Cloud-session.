@@ -119,7 +119,12 @@ void main() {
             checkSlots(side);
             seen[id] = side;
             if (style is! SmoothStyle) continue;
-            expect(hud['designHeight'], 720, reason: name);
+            // (A touch control is drawn finer: three dots a point.)
+            expect(
+              hud['designHeight'],
+              kind.startsWith('touch_') ? 1170 : 720,
+              reason: name,
+            );
             expect(hud['kind'], isA<String>(), reason: name);
             // Soft pictures bring no Pixel Forge sprite.
             expect(there('$name.pixelforge.json'), isFalse, reason: name);
@@ -180,7 +185,8 @@ void main() {
         expect((line['offset'] as List).length, 2);
         expect(line['scale'], greaterThan(0));
         expect(line['opacity'], inInclusiveRange(0, 1));
-        expect(line['show'], isTrue);
+        // (Touch controls wait for a touch screen.)
+        expect(line['show'], line['touch'] == null);
         final frame = line['frame'] as String?;
         if (frame != null) {
           final names = (side['frameNames']! as List).cast<String>();

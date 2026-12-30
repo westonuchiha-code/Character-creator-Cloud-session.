@@ -58,6 +58,7 @@ import 'kitchen_objects.dart';
 import 'logic_objects.dart';
 import 'ob_boombox_object.dart';
 import 'pond_objects.dart';
+import 'platforms.dart' show isPlatformType, platformObjectType;
 import 'room_cars.dart' show carObjectType, isCarType;
 import 'room_items.dart' show isItemType, itemObjectType;
 import 'ride_objects.dart';
@@ -1525,6 +1526,7 @@ final roomObjects = <RoomObjectType>[
 RoomObjectType? roomObjectType(String id) {
   if (isItemType(id)) return itemObjectType(id);
   if (isCarType(id)) return carObjectType(id);
+  if (isPlatformType(id)) return platformObjectType(id);
   for (final t in roomObjects) {
     if (t.id == id) return t;
   }
