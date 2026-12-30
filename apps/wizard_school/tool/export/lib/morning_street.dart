@@ -350,6 +350,13 @@ RoomDesign morningStreet() {
         floors: 3,
       ),
     );
+  // The school beyond the gate, as the Room Creator makes it, its front
+  // doors open and in line with the gate.
+  buildings.add(
+    BuildingType.school
+        .make('school', _cx(-21), _cz(busyStreet - 17))
+        .copyWith(facing: BuildingFacing.right, shutter: ShutterState.open),
+  );
   // The far side of the busy street.
   for (final (id, type, x, wide, colour, floors) in const [
     ('f1', BuildingType.cityBlock, 31.5, 13.0, 'tangerine', 4),

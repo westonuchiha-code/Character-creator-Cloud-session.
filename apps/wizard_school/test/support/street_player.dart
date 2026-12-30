@@ -69,9 +69,10 @@ class StreetPlayer {
       (!on || yards());
 
   /// Over the fences of the backyards, out to the busy street and down it
-  /// to the school's gate. [early]: the other row of yards and the first
-  /// way out, and more of the busy street.
-  bool yards({bool early = false}) =>
+  /// through the school's gate and in at its doors. [early]: the other row
+  /// of yards and the first way out, and more of the busy street. [on]
+  /// false: only till the gate is ahead.
+  bool yards({bool early = false, bool on = true}) =>
       to(89.5, 8) &&
       to(89.5, -3) &&
       (early
@@ -93,7 +94,13 @@ class StreetPlayer {
                 to(35.7, -13) &&
                 to(35.7, -23.5)) &&
       to(24, -31) &&
-      (to(13, -31, stop: () => s.over) || s.over);
+      (!on || school());
+
+  /// Up the path from the gate and in, by the doors [aside] of the middle.
+  bool school({double aside = 0}) {
+    if (aside != 0) to(0, -31 + aside);
+    return to(-12.5, -31 + aside, stop: () => s.over) || s.over;
+  }
 
   /// The same as [to], with a jump at the start.
   bool over(double x, double z) {
@@ -203,7 +210,19 @@ final streetScenes =
             ..to(80.5, 9.8);
         },
       ),
-      // From round the corner to the school gate.
+      // Out of the backyards, through the school's gate and in at its doors.
+      'school': (
+        before: (p) {
+          p.straightOn(dogs: false, on: false);
+          p.yards(on: false);
+        },
+        then: (p) {
+          p
+            ..school()
+            ..wait(1.5);
+        },
+      ),
+      // From round the corner to the school's doors.
       'yards': (
         before: (p) => p.straightOn(dogs: false, on: false),
         then: (p) => p.yards(),

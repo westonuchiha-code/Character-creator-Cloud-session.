@@ -74,6 +74,22 @@ class PlatformMover extends Rider {
   final Vector3 rest;
 }
 
+/// A building's door: the middle of its threshold, which way it looks out
+/// (0: +Z) and how wide it is.
+class Doorway {
+  const Doorway(this.name, this.x, this.y, this.z, this.facing, this.width);
+  final String name;
+  final double x, y, z, facing, width;
+
+  /// How far in through it ([x], [z]) is (below 0: outside), and how far to
+  /// the side of its middle.
+  (double, double) within(double x, double z) {
+    final dx = x - this.x, dz = z - this.z;
+    final s = math.sin(facing), c = math.cos(facing);
+    return (-(dx * s + dz * c), (dx * c - dz * s).abs());
+  }
+}
+
 /// The solid part of a place's file (nothing drawn: pure data).
 class PlaceData {
   PlaceData(
@@ -86,6 +102,7 @@ class PlaceData {
     this.movers = const [],
     this.drops = const [],
     List<PlatformMover>? platforms,
+    this.doors = const [],
   ]) : platforms = platforms ?? [];
 
   factory PlaceData.read(Uint8List bytes) {
@@ -207,6 +224,26 @@ class PlaceData {
       });
     }
     solids.part = 0;
+    // (A building's doors: a point on each threshold.)
+    final doors = [
+      for (var i = 0; i < glb.nodes.length; i++)
+        if (glb.extrasOf(i) case {
+          'door': final String _,
+          'kind': final String _,
+          'width': final num wide,
+        })
+          () {
+            final m = glb.worldMatrices[i];
+            return Doorway(
+              glb.nameOf(i),
+              m[12],
+              m[13],
+              m[14],
+              math.atan2(m[8], m[10]),
+              wide.toDouble(),
+            );
+          }(),
+    ];
     final breakables = [
       for (final (k, name) in names.indexed)
         () {
@@ -306,6 +343,7 @@ class PlaceData {
       movers,
       drops,
       platforms,
+      doors,
     );
   }
 
@@ -316,6 +354,9 @@ class PlaceData {
   final List<Mover> movers;
   final List<Drop> drops;
   final List<PlatformMover> platforms;
+
+  /// The doors of its buildings.
+  final List<Doorway> doors;
 }
 
 class PlaceView {

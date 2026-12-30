@@ -26,7 +26,6 @@ import '../sim/traffic.dart';
 import 'chase_camera.dart';
 import 'hud.dart';
 import 'input.dart';
-import 'play_session.dart' show Goal;
 import 'playing.dart';
 import 'street_story.dart';
 
@@ -158,7 +157,7 @@ class StreetSession implements Playing {
   late final DogPack dogs = streetDogs();
   late final RoofCat cat = streetCat(place.data.solids);
   late final Carrier man = streetCarrier(place.data.solids);
-  late final Goal goal = streetEnd(place.data.solids);
+  late final SchoolDoors goal = streetEnd(place.data);
 
   StreetRun run = StreetRun();
 
@@ -515,6 +514,21 @@ class StreetSession implements Playing {
         ..position = Vector3(t.x, t.y, t.z)
         ..rotation = slerp(_held, flat, math.min(1, t.tip * 2));
     }
+    // (The doors are lower than it stands: it stays out on the path and
+    // sees her in.)
+    final door = goal.at(hero, _door);
+    if (door != _door) {
+      if (door == null) {
+        camera.release();
+      } else {
+        final (sx, sz) = (math.sin(door.facing), math.cos(door.facing));
+        camera.hold(
+          Vector3(door.x + sx * 5, door.y + 2.1, door.z + sz * 5),
+          Vector3(door.x, door.y + 1.1, door.z),
+        );
+      }
+      _door = door;
+    }
     camera.follow(
       x,
       y,
@@ -540,6 +554,9 @@ class StreetSession implements Playing {
     effects.advance(dt, camera.camera);
     place.follow(camera.camera);
   }
+
+  /// The school doors the camera waits outside of (null: none yet).
+  Doorway? _door;
 
   bool get _steady =>
       hero.stumbling <= 0 &&

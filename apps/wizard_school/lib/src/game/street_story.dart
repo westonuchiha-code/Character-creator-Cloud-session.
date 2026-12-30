@@ -2,8 +2,11 @@
 /// tool/export/lib/morning_street.dart).
 library;
 
+import 'dart:math' as math;
+
 import '../exports/glb.dart' show Json;
-import '../scene/place_view.dart' show PlaceData;
+import '../scene/place_view.dart' show Doorway, PlaceData;
+import '../sim/hero.dart';
 import '../sim/pickups.dart';
 import '../sim/solids.dart';
 import '../sim/street_life.dart';
@@ -39,9 +42,40 @@ List<Pickup> streetCoins(Solids s) => [
     }(),
 ];
 
-Goal streetEnd(Solids s) {
-  final (x, z) = _at(13, -31);
-  return Goal(x, s.floorBelow(x, z, 1.2)!.y, z);
+/// The end: in through any of the school's front doors.
+SchoolDoors streetEnd(PlaceData d) => SchoolDoors([
+  for (final e in d.doors)
+    if (e.name.startsWith('school_')) e,
+]);
+
+class SchoolDoors extends Goal {
+  /// (Its own spot is the middle pair's threshold.)
+  SchoolDoors(this.doors) : super(doors[0].x, doors[0].y, doors[0].z);
+  final List<Doorway> doors;
+
+  /// How far in over the threshold she is in school.
+  static const inside = 0.6;
+
+  /// The pair she is running in at, or already in through (null: none).
+  /// [now]: the one it was, hers until she is well away from it.
+  Doorway? at(Hero h, [Doorway? now]) {
+    for (final d in doors) {
+      final (deep, aside) = d.within(h.x, h.z);
+      final inward = -(h.vx * math.sin(d.facing) + h.vz * math.cos(d.facing));
+      if (d == now
+          ? deep > -4.6 && deep < 3 && aside < 1.4
+          : deep > -4 && deep < 3 && aside < 1 && inward > 2) {
+        return d;
+      }
+    }
+    return null;
+  }
+
+  @override
+  bool reached(Hero h) => doors.any((d) {
+    final (deep, aside) = d.within(h.x, h.z);
+    return deep > inside && deep < 3 && aside < d.width / 2 + 0.3;
+  });
 }
 
 /// The two ways round the block, from the file's own lanes: outside and

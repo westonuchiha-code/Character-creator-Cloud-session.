@@ -162,6 +162,52 @@ void main() {
     expect(q.s.run.grade, isIn([Grade.a, Grade.b]));
   });
 
+  test('the end is inside the school, by any of its front doors', () async {
+    for (final aside in [0.0, -2.0, 2.0]) {
+      final p = await player();
+      final s = p.s;
+      expect(
+        s.place.data.doors.where((d) => d.name.startsWith('school_')),
+        hasLength(3),
+      );
+      expect(p.straightOn(dogs: false, on: false), true);
+      expect(p.yards(on: false), true);
+      // Through the gate and across the front: the clock still goes. The
+      // camera itself is never close up to her, nor makes a jump.
+      final c = s.camera.camera;
+      var least = 9.0, jump = 0.0;
+      var was = c.position;
+      p.heard = (_) {
+        if (p.at.$1 > -10.6) expect(s.run.over, false);
+        final h = p.hero;
+        final away = c.position - Vector3(h.x, h.y + 1, h.z);
+        least = math.min(least, away.length);
+        jump = math.max(jump, (c.position - was).length / Hero.step);
+        was = c.position;
+      };
+      expect(p.school(aside: aside), true, reason: 'doors at $aside');
+      expect((s.run.arrived, s.run.late), (true, false));
+      expect(p.at.$1, inExclusiveRange(-11.6, -11.1));
+      p.wait(1);
+      expect(least, greaterThan(3), reason: 'doors at $aside');
+      expect(
+        jump,
+        lessThan(2 * s.tuning.sprintSpeed),
+        reason: 'doors at $aside',
+      );
+      // She is seen in: nothing solid between it and her.
+      final h = p.hero, from = c.position;
+      final f = s.place.data.solids;
+      expect(f.clear(from.x, from.y, from.z, h.x, h.y + 1, h.z), 1);
+    }
+    // Along the porch and past the doors is not in school.
+    final p = await player();
+    p.straightOn(dogs: false, on: false);
+    p.yards(on: false);
+    expect(p.to(0, -31) && p.to(-9.6, -26) && p.to(-9.6, -36), true);
+    expect(p.s.run.over, false);
+  });
+
   test('the cat, the dogs, the man: down she goes, as with a car', () async {
     for (final (name, cost) in [('cat', 15), ('dogs', 20), ('man', 20)]) {
       final p = await player();
