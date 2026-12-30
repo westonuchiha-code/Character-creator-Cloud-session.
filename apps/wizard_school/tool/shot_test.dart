@@ -78,8 +78,8 @@ void main() {
       touch
         ..canTalk = s.canTalk
         ..lay(size, ratio)
-        ..down(1, ui.Offset(size.width * 0.16, size.height * 0.76))
-        ..move(1, ui.Offset(size.width * 0.19, size.height * 0.66));
+        ..down(1, touch.centreOf(TouchControl.stick))
+        ..move(1, touch.centreOf(TouchControl.stick) - const ui.Offset(0, 60));
       final rec = ui.PictureRecorder();
       final c = ui.Canvas(rec)..drawImage(img!, ui.Offset.zero, ui.Paint());
       c.scale(ratio);

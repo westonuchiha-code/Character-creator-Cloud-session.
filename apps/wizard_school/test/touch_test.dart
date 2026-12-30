@@ -26,33 +26,64 @@ void main() {
     'every control is on the screen, a thumb wide, clear of the others',
     () async {
       final t = await load();
-      t.canTalk = true;
       for (final (size, ratio) in screens) {
         t.lay(size, ratio);
         for (final c in TouchControl.values) {
-          final m = t.centreOf(c);
-          expect((Offset.zero & size).deflate(12).contains(m), true);
-          if (c != TouchControl.stick) expect(t.at(m), c, reason: '$size $c');
+          final m = t.centreOf(c), r = t.radiusOf(c);
+          final why = '$size $c';
+          expect(
+            (Offset.zero & size).contains(m - Offset(r, r)) &&
+                (Offset.zero & size).contains(m + Offset(r, r)),
+            true,
+            reason: why,
+          );
+          expect(t.at(m), c, reason: why);
+          if (c != TouchControl.pause) {
+            expect(r, greaterThan(24), reason: why);
+          }
           for (final o in TouchControl.values) {
             if (o == c) continue;
             expect(
               (t.centreOf(o) - m).distance,
-              greaterThan(38),
-              reason: '$size $c $o',
+              greaterThan(r + t.radiusOf(o)),
+              reason: '$why $o',
+            );
+          }
+          // She is in the middle, a tenth of the height to each side.
+          if (size.width > size.height && c != TouchControl.pause) {
+            expect(
+              (m.dx - size.width / 2).abs() - r,
+              greaterThan(size.height * 0.05),
+              reason: why,
             );
           }
         }
-        // The middle, where she is, and the right are the camera's.
+        // The middle, where she is, is the camera's.
         expect(t.at(size.center(Offset.zero)), isNull, reason: '$size');
+        // As a controller's: jump below, talk right, the spell left.
+        final [j, k, l, u, look, stick] = [
+          for (final c in const [
+            TouchControl.jump, TouchControl.talk, TouchControl.cast, //
+            TouchControl.spare, TouchControl.look, TouchControl.stick,
+          ])
+            t.centreOf(c),
+        ];
+        expect(j.dy > k.dy && k.dy > u.dy && (k.dy - l.dy).abs() < 1, true);
+        expect(k.dx > j.dx && j.dx > l.dx && (j.dx - u.dx).abs() < 1, true);
+        expect(look.dy > l.dy && look.dx < j.dx && stick.dx < look.dx, true);
       }
     },
   );
 
-  test('stick and buttons at once; a quick tap is not lost', () async {
+  test('sticks and buttons at once; a quick tap is not lost', () async {
     final t = (await load())..lay(screens[0].$1, screens[0].$2);
-    t.down(1, const Offset(150, 300));
+    final base = t.centreOf(TouchControl.stick);
+    t.down(1, base);
     expect(t.ask().any, false);
-    t.move(1, const Offset(150, 200));
+    // Its base stays where it is; a little is a walk, all the way a run.
+    t.move(1, base - Offset(0, t.radiusOf(TouchControl.stick) * 0.3));
+    expect(t.ask().y, inInclusiveRange(0.2, 0.5));
+    t.move(1, base - const Offset(0, 100));
     t.down(2, t.centreOf(TouchControl.cast));
     var a = t.ask();
     expect((a.x, a.y, a.cast, a.jump), (0, 1, true, false));
@@ -67,16 +98,25 @@ void main() {
     a = t.ask();
     expect((a.jump, a.y), (true, 1));
     expect(t.ask().jump, false);
-    t.up(1);
+    // The camera's stick, while she runs.
+    final look = t.centreOf(TouchControl.look);
+    t
+      ..down(4, look)
+      ..move(4, look + const Offset(100, 0));
+    a = t.ask();
+    expect((a.y, a.lookX, a.lookY), (1, 1, 0));
+    t
+      ..up(4)
+      ..up(1);
     expect(t.ask().any, false);
   });
 
-  test('talk only beside someone; while they talk, anywhere', () async {
+  test('talk works beside someone; while they talk, anywhere', () async {
     final t = (await load())..lay(screens[2].$1, screens[2].$2);
-    final m = t.centreOf(TouchControl.talk);
-    expect(t.at(m), isNot(TouchControl.talk));
+    expect(t.at(t.centreOf(TouchControl.talk)), TouchControl.talk);
+    expect(t.works(TouchControl.talk), false);
     t.canTalk = true;
-    expect(t.at(m), TouchControl.talk);
+    expect(t.works(TouchControl.talk), true);
     t.talking = true;
     t.down(1, const Offset(20, 20));
     expect(t.ask().talk, true);
@@ -110,8 +150,11 @@ void main() {
 
     await run(20);
     final z = s.hero.z, yaw = s.camera.yaw;
-    final run1 = await w.startGesture(const Offset(150, 300), pointer: 7);
-    await run1.moveTo(const Offset(150, 230));
+    final run1 = await w.startGesture(
+      touch.centreOf(TouchControl.stick),
+      pointer: 7,
+    );
+    await run1.moveBy(const Offset(0, -70));
     await run(30);
     expect(s.hero.z, lessThan(z - 1));
     final jump = await w.startGesture(
@@ -128,6 +171,16 @@ void main() {
     await run(2);
     expect((s.camera.yaw - yaw).abs(), greaterThan(0.3));
     await look.up();
+    // The second stick turns it too.
+    final was = s.camera.yaw;
+    final look2 = await w.startGesture(
+      touch.centreOf(TouchControl.look),
+      pointer: 10,
+    );
+    await look2.moveBy(const Offset(60, 0));
+    await run(15);
+    expect((s.camera.yaw - was).abs(), greaterThan(0.2));
+    await look2.up();
     await w.pumpWidget(const SizedBox());
     await w.pump(const Duration(seconds: 1));
   });

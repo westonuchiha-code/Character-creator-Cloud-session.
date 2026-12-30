@@ -86,8 +86,8 @@ const uiPieces = {
 /// The touch controls: a style of the Game UI's, and what is used of it.
 const touchStyle = 'retro';
 const touchKinds = {
-  'touch_stick', 'touch_stick_knob', 'touch_jump', 'touch_talk', //
-  'touch_button_big', 'touch_pause', 'touch_attack',
+  'touch_stick', 'touch_stick_knob', 'touch_jump', //
+  'touch_button_big', 'touch_pause',
 };
 
 /// The effects the game shows.

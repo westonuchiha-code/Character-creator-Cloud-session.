@@ -131,6 +131,18 @@ class Hud {
 
   void advance(double dt) => _time += dt;
 
+  /// How big one of its dots is on a screen.
+  static double dotOn(Size size, double pixelRatio) =>
+      math.max(1, (size.shortestSide * pixelRatio / 240).round()) / pixelRatio;
+
+  /// Where along the top the pause button is clear of all of it: how far
+  /// down its middle is, in dots.
+  static double pauseDown(double dotsWide) => dotsWide >= 400
+      ? 18
+      : dotsWide >= 236
+      ? 44
+      : 70;
+
   /// Draws it over a picture [size] big; a dot is a whole number of the
   /// screen's own pixels ([pixelRatio] of them to a unit).
   void paint(
@@ -141,9 +153,7 @@ class Hud {
     Panel? panel,
   ]) {
     _buttons.clear();
-    final dot =
-        math.max(1, (size.shortestSide * pixelRatio / 240).round()) /
-        pixelRatio;
+    final dot = dotOn(size, pixelRatio);
     if (playing case final StreetSession s) {
       _street(c, size, s, panel, dot);
       return;
@@ -411,12 +421,14 @@ class Hud {
     final run = s.run;
     _clock(c, run.shown, run.last10, dot);
     _count(c, s.coins.worth, dot);
-    // Along the top, in from the right (the pause button's corner).
+    // In the top right corner; a narrow screen has no room for it beside
+    // the clock: under it, across from the coins.
     const wide = 76.0, high = 8.0;
-    final right = ((size.width / dot).floorToDouble() - 40) * dot;
+    final across = (size.width / dot).floorToDouble();
+    final right = (across - 8) * dot;
     final bar = Rect.fromLTWH(
       right - wide * dot,
-      12 * dot,
+      (across >= 290 ? 12 : 40) * dot,
       wide * dot,
       high * dot,
     );

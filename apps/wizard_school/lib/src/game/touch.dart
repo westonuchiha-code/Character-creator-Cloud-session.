@@ -1,6 +1,7 @@
-/// The touch controls, the Game UI's own: a thumb stick on the left that
-/// comes to the thumb, jump and cast on the right, talk when there is
-/// someone to talk to, pause. A drag anywhere else is the camera's.
+/// The touch controls, laid out like a real controller with the Game UI's
+/// own pieces: a thumb stick for the left thumb, four round buttons in a
+/// diamond and a second stick for the right one, Start at the top. A drag
+/// anywhere else is the camera's too.
 library;
 
 import 'dart:convert';
@@ -11,26 +12,40 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../exports/glb.dart' show Json;
-import 'hud.dart' show UiPiece;
+import 'hud.dart' show Hud, UiPiece;
 import 'input.dart';
 
-enum TouchControl { stick, jump, cast, talk, pause }
+/// [jump], [talk], [cast] and [spare] are the bottom, right, left and top
+/// button of the diamond.
+enum TouchControl {
+  stick,
+  look,
+  jump,
+  talk,
+  cast,
+  spare,
+  pause;
+
+  bool get isStick => this == stick || this == look;
+}
 
 /// A control on the screen as it is now.
 class _Spot {
-  _Spot(this.corner, this.dot, this.centre, this.radius);
-  final Offset corner, centre;
+  _Spot(this.dot, this.centre, this.radius);
+  final Offset centre;
   final double dot, radius;
 }
 
 class TouchControls {
-  TouchControls._(this._pieces, this._knob, this._magic, this._lines);
+  TouchControls._(this._pieces, this._knob, this._magic, this._talk);
 
   static const _files = {
     TouchControl.stick: 'touch_stick',
+    TouchControl.look: 'touch_stick',
     TouchControl.jump: 'touch_jump',
+    TouchControl.talk: 'touch_button_big',
     TouchControl.cast: 'touch_button_big',
-    TouchControl.talk: 'touch_talk',
+    TouchControl.spare: 'touch_button_big',
     TouchControl.pause: 'touch_pause',
   };
 
@@ -41,29 +56,20 @@ class TouchControls {
       await imageFromBytes(Uint8List.fromList(await file('$name.png'))),
       jsonDecode(utf8.decode(await file('$name.ui.json'))) as Json,
     );
-    final lines = {
-      for (final l
-          in jsonDecode(utf8.decode(await file('touch/layout.json'))) as List)
-        (l as Json)['kind']! as String: l,
+    final kinds = {
+      for (final k in _files.values.toSet())
+        k: await piece('touch/race_${k}_candy'),
     };
     return TouchControls._(
-      {
-        for (final MapEntry(key: c, value: k) in _files.entries)
-          c: await piece('touch/race_${k}_candy'),
-      },
+      {for (final MapEntry(key: c, value: k) in _files.entries) c: kinds[k]!},
       await piece('touch/race_touch_stick_knob_candy'),
       await piece('ui/icon_magic'),
-      // (Casting takes the attack button's place, under the same thumb.)
-      {
-        for (final MapEntry(key: c, value: k) in _files.entries)
-          c: lines[c == TouchControl.cast ? 'touch_attack' : k]!,
-      },
+      await piece('ui/icon_talk'),
     );
   }
 
   final Map<TouchControl, UiPiece> _pieces;
-  final UiPiece _knob, _magic;
-  final Map<TouchControl, Json> _lines;
+  final UiPiece _knob, _magic, _talk;
 
   /// Drawn and felt: off while a controller is played with, on again at
   /// a touch.
@@ -83,55 +89,75 @@ class TouchControls {
   /// What each finger holds, and what was let go before it was asked for.
   final _held = <int, TouchControl>{};
   final _quick = <TouchControl>{};
-  Offset? _stickAt;
-  Offset _stick = Offset.zero;
 
-  bool visible(TouchControl c) =>
-      shown &&
-      !talking &&
-      (c != TouchControl.talk || canTalk) &&
-      (c != TouchControl.cast || casts);
+  /// How far each stick is pushed, at most 1 long.
+  final _push = <TouchControl, Offset>{};
+
+  /// Whether [c] does anything just now (if not, it is dimmed: every
+  /// button keeps its place).
+  bool works(TouchControl c) => switch (c) {
+    TouchControl.talk => canTalk,
+    TouchControl.cast => casts,
+    TouchControl.spare => false,
+    _ => true,
+  };
   bool holds(TouchControl c) => _held.containsValue(c) || _quick.contains(c);
 
-  /// The middle of [c] on the screen.
+  /// The middle of [c] on the screen, and how far its edge is from it.
   Offset centreOf(TouchControl c) => _spots[c]!.centre;
+  double radiusOf(TouchControl c) => _spots[c]!.radius;
 
   /// On a screen [size] big with [ratio] of its own pixels to a unit.
   void lay(Size size, double ratio) {
     if (size == _size && ratio == _ratio) return;
     _size = size;
     _ratio = ratio;
-    // (The places are for a screen 240 dots high, and 844 to 390 or wider;
-    // for a narrower one the file has others.)
-    final short = size.shortestSide;
-    final narrow = size.width / short < 844 / 390;
-    for (final c in TouchControl.values) {
-      final line = _lines[c]!;
-      final at = narrow || c == TouchControl.pause
-          ? line['withTouchNarrow']! as Json
-          : line;
-      final k = short / 240;
-      final scale = narrow ? (at['scale']! as num).toDouble() : 1.0;
-      final dot = math.max(1, (k * scale * ratio + 0.2).floor()) / ratio;
-      final p = _pieces[c]!;
-      final w = p.wide * dot, h = p.high * dot;
-      final o = (at['offset']! as List).cast<num>();
-      final a = (at['anchor']! as String).toLowerCase();
-      double whole(double v) => (v * ratio).roundToDouble() / ratio;
-      final corner = Offset(
-        whole(o[0] * k + (a.endsWith('right') ? size.width - w : 0)),
-        whole(o[1] * k + (a.startsWith('bottom') ? size.height - h : 0)),
-      );
-      final press =
-          ((p.about['hud']! as Json)['touch']! as Json)['press']! as Json;
-      final m = (press['centre']! as List).cast<num>();
-      _spots[c] = _Spot(
-        corner,
-        dot,
-        corner + Offset(m[0] * dot, m[1] * dot),
-        (press['radius']! as num) * dot,
-      );
+    // (Thumbs do not grow with the screen: past a big phone's height it
+    // only gets more room.)
+    final short = math.min(size.shortestSide, 480.0);
+    final narrow = size.width < short * 1.6;
+    final dot =
+        math.max(
+          1,
+          (short / 240 * (narrow ? 0.76 : 0.9) * ratio + 0.3).floor(),
+        ) /
+        ratio;
+    double radius(TouchControl c) {
+      final t = (_pieces[c]!.about['hud']! as Json)['touch']! as Json;
+      return ((t['press']! as Json)['radius']! as num) * dot;
     }
+
+    void put(TouchControl c, double x, double y) =>
+        _spots[c] = _Spot(dot, _whole(Offset(x, y)), radius(c));
+
+    final stick = radius(TouchControl.stick);
+    final button = radius(TouchControl.jump);
+    final edge = short * (narrow ? 0.02 : 0.035);
+    put(TouchControl.stick, stick + edge * 2, size.height - short * 0.37);
+    final off = button * 1.5;
+    final x = size.width - edge - button - off;
+    final y = size.height - short * (narrow ? 0.45 : 0.52);
+    put(TouchControl.jump, x, y + off);
+    put(TouchControl.talk, x + off, y);
+    put(TouchControl.cast, x - off, y);
+    put(TouchControl.spare, x, y - off);
+    // The second stick low down, as near in as the diamond leaves room.
+    final lookY = size.height - edge - stick;
+    final apart = stick + button + 5 * dot;
+    var lookX = x - off;
+    for (final c in [TouchControl.jump, TouchControl.cast]) {
+      final b = centreOf(c), up = lookY - b.dy;
+      if (up >= apart) continue;
+      lookX = math.min(lookX, b.dx - math.sqrt(apart * apart - up * up));
+    }
+    put(TouchControl.look, lookX, lookY);
+    // Start: in the middle, clear of the clock and her health.
+    final hud = Hud.dotOn(size, ratio);
+    put(
+      TouchControl.pause,
+      size.width / 2,
+      Hud.pauseDown(size.width / hud) * hud,
+    );
   }
 
   /// The control a finger put down at [at] takes, or null: the camera's.
@@ -140,21 +166,22 @@ class TouchControls {
     TouchControl? best;
     var least = double.infinity;
     for (final c in TouchControl.values) {
-      if (c == TouchControl.stick || !visible(c)) continue;
+      if (c.isStick && _held.containsValue(c)) continue;
       final s = _spots[c]!;
       // (A little past its edge counts too; between two, the nearer.)
       final d = (at - s.centre).distance / s.radius;
-      if (d < 1.2 && d < least) {
+      final most = switch (c) {
+        TouchControl.stick => 1.5,
+        TouchControl.look => 1.12,
+        TouchControl.pause => 1.6,
+        _ => 1.2,
+      };
+      if (d < most && d < least) {
         least = d;
         best = c;
       }
     }
-    if (best != null) return best;
-    return at.dx < _size.width * 0.4 &&
-            at.dy > _size.height * 0.35 &&
-            !_held.containsValue(TouchControl.stick)
-        ? TouchControl.stick
-        : null;
+    return best;
   }
 
   void down(int finger, Offset at) {
@@ -166,12 +193,7 @@ class TouchControls {
     final c = this.at(at);
     if (c == null) return;
     _held[finger] = c;
-    if (c == TouchControl.stick) {
-      final r = _spots[c]!.radius;
-      _stickAt = Offset(
-        at.dx.clamp(r, math.max(r, _size.width - r)),
-        at.dy.clamp(r, math.max(r, _size.height - r)),
-      );
+    if (c.isStick) {
       move(finger, at);
     } else {
       _quick.add(c);
@@ -179,17 +201,13 @@ class TouchControls {
   }
 
   void move(int finger, Offset at) {
-    if (_held[finger] != TouchControl.stick) return;
-    final d = (at - _stickAt!) / _travel;
-    _stick = d.distance > 1 ? d / d.distance : d;
+    final c = _held[finger];
+    if (c == null || !c.isStick) return;
+    final d = (at - centreOf(c)) / _travel;
+    _push[c] = d.distance > 1 ? d / d.distance : d;
   }
 
-  void up(int finger) {
-    if (_held.remove(finger) == TouchControl.stick) {
-      _stickAt = null;
-      _stick = Offset.zero;
-    }
-  }
+  void up(int finger) => _push.remove(_held.remove(finger));
 
   void letGo() => [..._held.keys].forEach(up);
 
@@ -199,14 +217,21 @@ class TouchControls {
     return (t['radius']! as num) * _spots[TouchControl.stick]!.dot;
   }
 
+  /// A stick's push, with nothing in the first bit of its way.
+  Offset _pushOf(TouchControl c) {
+    final p = _push[c] ?? Offset.zero, l = p.distance;
+    return l < 0.15 ? Offset.zero : p / l * ((l - 0.15) / 0.85);
+  }
+
   /// What the fingers ask for; call once a frame.
   Asked ask() {
-    // (Nothing in the first bit of the stick's way.)
-    final l = _stick.distance;
-    final s = l < 0.15 ? Offset.zero : _stick / l * ((l - 0.15) / 0.85);
+    final s = _pushOf(TouchControl.stick), l = _pushOf(TouchControl.look);
     final a = Asked(
       x: s.dx,
       y: -s.dy,
+      // (Finer near the middle, as a controller's.)
+      lookX: l.dx * l.dx.abs(),
+      lookY: -l.dy * l.dy.abs(),
       jump: holds(TouchControl.jump),
       cast: holds(TouchControl.cast),
       talk: holds(TouchControl.talk),
@@ -217,23 +242,39 @@ class TouchControls {
   }
 
   void paint(Canvas c) {
+    if (!shown || talking) return;
     for (final t in TouchControl.values) {
-      if (!visible(t)) continue;
       final s = _spots[t]!;
       final on = _held.containsValue(t);
+      final dim = !works(t);
+      if (dim) {
+        c.saveLayer(null, Paint()..color = const Color(0x59FFFFFF));
+      }
       final p = _pieces[t]!;
-      if (t == TouchControl.stick) {
-        final to = _stickAt ?? s.centre;
-        p.drawAt(c, _whole(to), s.dot, on ? 1 : 0);
-        _knob.drawAt(c, _whole(to + _stick * _travel), s.dot, on ? 1 : 0);
-        continue;
+      final middle = _middle(p, s.dot);
+      p.draw(c, s.centre - middle, s.dot, on && !dim ? 1 : 0);
+      if (t.isStick) {
+        final to = s.centre + (_push[t] ?? Offset.zero) * _travel;
+        _knob.drawAt(c, _whole(to), s.dot, on ? 1 : 0);
       }
-      p.draw(c, s.corner, s.dot, on ? 1 : 0);
-      if (t == TouchControl.cast) {
+      final icon = switch (t) {
+        TouchControl.cast => _magic,
+        TouchControl.talk => _talk,
+        _ => null,
+      };
+      if (icon != null) {
         final dot = s.dot * 2;
-        _magic.drawAt(c, _whole(s.centre + Offset(0, on ? s.dot : 0)), dot);
+        final at = s.centre + Offset(0, on && !dim ? s.dot : 0);
+        icon.draw(c, _whole(at - Offset(icon.wide, icon.high) * dot / 2), dot);
       }
+      if (dim) c.restore();
     }
+  }
+
+  static Offset _middle(UiPiece p, double dot) {
+    final t = (p.about['hud']! as Json)['touch']! as Json;
+    final m = ((t['press']! as Json)['centre']! as List).cast<num>();
+    return Offset(m[0] * dot, m[1] * dot);
   }
 
   Offset _whole(Offset o) => Offset(

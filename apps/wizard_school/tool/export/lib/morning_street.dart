@@ -355,9 +355,9 @@ RoomDesign morningStreet() {
     areas: [
       // The alleys and the yard behind, paved.
       for (final (id, x, z, w, dp) in const [
-        ('dogs', dogAlley, 29.0, alleyWide, 19.5),
+        ('dogs', dogAlley, 29.0, alleyWide, 19.75),
         ('dogsOut', dogAlley, 19.5, alleyWide, 9.5),
-        ('cat', catAlley, 39.0, alleyWide, 9.5),
+        ('cat', catAlley, 39.0, alleyWide, 9.75),
         ('back', 43.5, 29.0, 37.0, 10.0),
         ('backWest', 19.5, 29.0, 20.5, 10.0),
         ('catOut', alleyOut, 19.5, alleyWide, 9.5),

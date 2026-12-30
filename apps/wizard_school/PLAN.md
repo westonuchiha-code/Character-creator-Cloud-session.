@@ -1,5 +1,21 @@
 # Late for Class: a demo
 
+**Three levels (Duke, worked out with the owner, 2026-12-30). This replaces the yard; the yard's code and file stay.** The owner:
+"Why don't we do three levels. We can do like a classic anime beginning cutscene it'll be an anime girl she wakes up out of bed ... her hair is messy and the clock reads that she's going to be late for class so she does the classic anime thing where she gets on all her clothes and a little montage and then she toast some bread and puts it in her mouth and runs starts running to school so the first level is you as an anime girl with a piece of toast in her mouth running to school. We can add an extra little feature that if you get to the entire level without being damaged she keeps the toast in her mouth the whole time and you get bonus, but if she gets hit once she drops the toast. So she's running to school so she'll be running through yards running around corners running down streets running down alleyways".
+"I would just focus on adding a few obstacles and then really polish them."
+- Later: level 2 (front of the school to the classroom), level 3 (out of the classroom window, over the rooftops to her part-time job), the cutscene.
+- **Built: the first stretch of level 1**, free running, not on rails: her door, the yard, a street with traffic, an alley.
+  - Rules (`lib/src/sim/street_run.dart`): 45 s; health 100; the first knock drops the toast; points are seconds left, coins, a tenth of her health and 20 for the toast.
+  - Dogs (20 health) keep the first alley: bark, growl, bite; a jump in time dodges a bite, nobody gets past. Cat (15): meows on the garage roof, crouches, leaps where she will be; stop or turn and it misses. Cars (35): one starts up and honks before it comes out of its drive; the rest go round the block, honk and brake. The man with two monitors (20): both go down; dodged, he goes on his way.
+  - `lib/src/sim/traffic.dart`, `street_life.dart`, `tumble.dart` know of no drawing; `street_story.dart` says where everything is.
+- **Stand-ins until they are in main:** both falls (Eddie: the man's carrying and falling, hers), the toast (Iris: a slice for hand and mouth; now the toast off the diner's plate).
+- **Missing in the creators:** a toast icon for the health bar (a drumstick stands in).
+- **Touch controls (the owner, 2026-12-30: "The touch controls, make them like a real controller"):** two fixed sticks, four buttons in a diamond, Start at the top; what does nothing just now is dimmed and keeps its place.
+
+---
+
+# The yard (kept)
+
 **What it is (Duke's pitch, the owner said yes, 2026-12-30):** "You're a student and the bell is about to ring. You start at the school gate and have two minutes to get across the yard to the classroom door. You run, jump the moving platforms over the moat, climb the ledges, shove a crate into place to reach a high spot, and smash other crates for coins. If you fall in, you climb out and lose time. There's a safe, slow way and a risky shortcut. When you reach the door, you get a grade for your time and coins, from A down to detention. Then you try again to beat it."
 The owner: "let's stop calling them games okay they're demos"; "I don't want to completely drop anything we've already done".
 **Not in it, not to be built:** bus, hall, class, spell game, spider, slimes, shop, saving, story. What exists of them stays (`lib/src/sim/spell_ring.dart`), and the older plan is kept below for a later demo.
