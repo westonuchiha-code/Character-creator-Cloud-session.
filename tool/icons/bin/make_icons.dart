@@ -582,6 +582,44 @@ final icons = <String, Art>{
       c.line(11, 13, 9, 10, 0xFFF2D06A);
     },
   ),
+  'bomb_yard': (
+    0xFFB8743A,
+    (c) {
+      // A round bomb, its fuse lit, on a crate's planks.
+      for (final y in [5, 10]) {
+        c.line(1, y, 14, y, 0xFF8A5228);
+      }
+      grid(
+        c,
+        2,
+        1,
+        const [
+          '........YO..',
+          '.......SRYO.',
+          '......S..O..',
+          '....GGG.....',
+          '...KKKKK....',
+          '..KWWKKKK...',
+          '.KWWKKKKKK..',
+          '.KWKKKKKKK..',
+          '.KKKKKKKKK..',
+          '.KKKKKKKDK..',
+          '..KKKKKDK...',
+          '...KKKKK....',
+        ],
+        const {
+          'K': 0xFF2A2C3C,
+          'D': 0xFF4A4E68,
+          'W': 0xFFB8C4E0,
+          'G': 0xFF8A90A8,
+          'S': 0xFFE8D8B0,
+          'R': 0xFFE8402A,
+          'O': 0xFFF08A24,
+          'Y': 0xFFFFE05A,
+        },
+      );
+    },
+  ),
   'test_track': (
     0xFF3A6E3E,
     (c) {
