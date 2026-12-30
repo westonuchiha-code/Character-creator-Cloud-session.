@@ -14,10 +14,10 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:character_kit/facet.dart' show FacetLook;
+import 'package:character_kit/facet.dart' show FacetLook, fewColours;
 import 'package:engine3d/engine3d.dart';
 import 'package:item_kit/item_kit.dart' show ItemModel;
-import 'package:landscape/landscape.dart' show noise;
+import 'package:landscape/landscape.dart' show mixColor, noise;
 
 import 'catalogue.dart';
 import 'colourways.dart';
@@ -27,7 +27,9 @@ import 'wet_ground.dart';
 import 'ground_edges.dart';
 import 'ground_variety.dart';
 import 'night_art.dart';
+import 'pack_art.dart' show to15;
 import 'shadow_art.dart';
+import 'mesh_tags.dart';
 import 'near_grid.dart';
 import 'nature_photos.dart'
     show
@@ -37,8 +39,11 @@ import 'nature_photos.dart'
         panelledFinish,
         streetPaint,
         waterFinish;
+import 'platform_fit.dart';
+import 'platform_motion.dart';
 import 'puddles.dart';
 import 'region.dart';
+import 'rail_export.dart' show railGameData;
 import 'realistic_look.dart';
 import 'realistic_pictures.dart' show softLight;
 import 'road_lead.dart' show joinRuns;
@@ -79,10 +84,12 @@ part 'openings.dart';
 part 'pit_build.dart';
 part 'puddle_build.dart';
 part 'realistic_build.dart';
+part 'rail_build.dart';
 part 'rough_build.dart';
 part 'snow_build.dart';
 part 'street_build.dart';
 part 'track_build.dart';
+part 'sky_track_build.dart';
 part 'wire_build.dart';
 part 'terrain_build.dart';
 part 'tunnel_build.dart';
@@ -609,6 +616,7 @@ RoomModel _builtModel(
               : _object(t, o, doors: doors, allLooks: allLooks))
           ..position.setValues(x, y, z)
           ..rotation.setFrom(rot);
+    if (o.platform != null) _setPlatform(d, o, part);
     final wall = t.mount == RoomMount.wall
         ? fullWalls[wallRunOfObject(d, o)?.name]
         : null;
@@ -694,6 +702,11 @@ RoomModel _builtModel(
   // hidden.)
   if (d.outdoor && d.closures.isNotEmpty) {
     root.children.addAll(_closureParts(d, only));
+  }
+
+  // (What a broken guardrail or parapet leaves: pieces, hidden.)
+  if (d.outdoor && (d.streets.isNotEmpty || d.tracks.isNotEmpty)) {
+    if (_railPieces(d) case final p?) root.children.add(p);
   }
 
   // (What lines the roads at any angle: walls of cedars, rock faces.)
@@ -783,6 +796,25 @@ RoomModel _builtModel(
     items: items,
     region: only,
   );
+}
+
+/// Puts platform [o]'s parts where they are as its room starts, and
+/// what a game needs to move it in [part]'s extras (`motion`).
+void _setPlatform(RoomDesign d, PlacedObject o, RoomPart part) {
+  final m = platformMotionIn(d, o)!;
+  final now = platformAt(m, PlatformState(m), 0, false);
+  for (final p in part.children) {
+    if (p.name == '${o.id}_platform') {
+      final (x, y, z) = now.offset;
+      p.position.add(Vector3(x, y, z));
+      if (now.turn != 0) {
+        p.rotation.setFrom(Quaternion.axisAngle(Vector3(0, 1, 0), now.turn));
+      }
+    } else if (p.name.startsWith('${o.id}_chain')) {
+      p.rotation.setFrom(Quaternion.axisAngle(Vector3(0, 0, 1), now.chain));
+    }
+  }
+  part.extras['motion'] = platformExtras(d, o, (id) => 'obj_$id');
 }
 
 /// How far (metres) round a region ([RoomRegion]) what stands there is
@@ -2760,6 +2792,9 @@ RoomPart _object(
           // thing's object id and colourway, a claw, a puck.)
           ...?m?.info,
         },
+        // (What goes about with someone on it has its own: solids.dart.)
+        if (solidsMove(m))
+          'solids': [for (final s in _solidsOf(o, t, g)) s.toJson()],
       },
     );
   }
@@ -2816,6 +2851,16 @@ RoomPart _object(
         ],
     },
   );
+}
+
+/// The solids of [o]'s moving part [g], from its node: a platform's are
+/// its box (a grid's bars are one floor), like its `motion.solid`.
+List<Solid> _solidsOf(PlacedObject o, RoomObjectType t, String g) {
+  if (o.platform case final p? when g == 'platform') {
+    final (w, thick, d) = p.size;
+    return [platformSolid(w, thick, d, round: p.round)];
+  }
+  return movingSolids(t, g);
 }
 
 /// [m] with everything below [y] cut off.
@@ -3389,6 +3434,58 @@ class RoomView {
     }
   }
 
+  final _platforms = <String, (PlatformMotion, PlatformState, double)>{};
+
+  /// Poses every moving platform [t] seconds in. With [riders], the ones
+  /// that wait for something get it, to show what they do: someone on
+  /// for 3 seconds in every 8, a lever thrown and thrown back. Cheap:
+  /// call it every frame.
+  void animatePlatforms(double t, {bool riders = false}) {
+    for (final o in model.design.objects) {
+      if (o.platform == null) continue;
+      final (m, s, last) = _platforms[o.id] ??= () {
+        final m = platformMotionIn(model.design, o)!;
+        // (One running by the clock is as far as it would be by now.)
+        final s = PlatformState(m);
+        if (m.kind.clock && m.on) s.time = t;
+        return (m, s, t);
+      }();
+      _platforms[o.id] = (m, s, t);
+      final by = riders && !m.kind.clock && t % 8 < 3;
+      if (m.kind == PlatformKind.drop) s.on = riders ? t % 8 < 4 : m.on;
+      _posePlatform(o, platformAt(m, s, (t - last).clamp(0.0, 0.1), by));
+    }
+  }
+
+  /// Puts every moving platform back where it starts.
+  void restPlatforms() {
+    if (_platforms.isEmpty) return;
+    _platforms.clear();
+    for (final o in model.design.objects) {
+      if (o.platform == null) continue;
+      final m = platformMotionIn(model.design, o)!;
+      _posePlatform(o, platformAt(m, PlatformState(m), 0, false));
+    }
+  }
+
+  void _posePlatform(PlacedObject o, PlatformNow now) {
+    final (x, y, z) = now.offset;
+    final (sx, sz) = now.shake;
+    // (A spring pressed down.)
+    final down = 0.12 * now.squash;
+    for (final n in _named['${o.id}_platform'] ?? const <Node>[]) {
+      n
+        ..position.setValues(x + sx, o.platform!.top + y - down, z + sz)
+        ..rotation = Quaternion.axisAngle(Vector3(0, 1, 0), now.turn)
+        ..visible = now.shown;
+    }
+    for (var i = 0; i < 2; i++) {
+      for (final n in _named['${o.id}_chain$i'] ?? const <Node>[]) {
+        n.rotation = Quaternion.axisAngle(Vector3(0, 0, 1), now.chain);
+      }
+    }
+  }
+
   final _rides = <String, List<(String, Movable, Vector3)>>{};
 
   /// Poses ride [id]'s moving parts [t] seconds into running. False: it
@@ -3606,6 +3703,12 @@ Future<RoomView> instantiateRoom(RoomModel m) async {
     clear: Clear.glass,
     doubleSided: true,
     name: 'glass',
+  );
+  // (A race track's see-through deck.)
+  surfaces[trackClearMaterial] = Surface(
+    clear: trackClear,
+    doubleSided: true,
+    name: trackClearMaterial,
   );
   surfaces['clear'] = Surface(
     clear: Clear.plastic,

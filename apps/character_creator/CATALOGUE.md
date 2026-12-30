@@ -73,13 +73,13 @@ is named.
 | [moves.md](catalogue/moves.md) | Moves and poses | 681 |
 | [weapons.md](catalogue/weapons.md) | Weapons, shields, guns, vape wands, brushes and sticks | 684 |
 | [items.md](catalogue/items.md) | Items | 1112 |
-| [rooms.md](catalogue/rooms.md) | Rooms, places, buildings, roads and tracks | 1914 |
+| [rooms.md](catalogue/rooms.md) | Rooms, places, buildings, roads and tracks | 1972 |
 | [monsters.md](catalogue/monsters.md) | Monsters | 1176 |
 | [cars.md](catalogue/cars.md) | Cars | 1267 |
 | [vehicles.md](catalogue/vehicles.md) | Vehicles (toy-like karts, cars, monster trucks and boats) | 126 |
 | [rides.md](catalogue/rides.md) | Rides | 320 |
 | [effects.md](catalogue/effects.md) | Effects, blood, paint, mud, energy and emotes | 946 |
-| [game_ui.md](catalogue/game_ui.md) | Game UI and racing HUD | 637 |
+| [game_ui.md](catalogue/game_ui.md) | Game UI and racing HUD | 828 |
 | [sounds.md](catalogue/sounds.md) | Sound effects | 1152 |
 | [fonts.md](catalogue/fonts.md) | Fonts | 8 |
 | [lighting.md](catalogue/lighting.md) | Lighting | 60 |
