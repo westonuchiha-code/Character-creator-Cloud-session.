@@ -35,16 +35,51 @@ door. Heights are above that floor. Every building has one front door.
 | Corner store | ground | 8 round it, and a glass door | shop glass, curved | lit: painted LIVING rooms (table, lamp, plant), not goods |
 | | upstairs | about 8 round it | long, curved | lit: painted rooms; some dark |
 
-## What this means
+## How the windows work (settled with the owner, 2026-12-30)
 
-- The painted room behind a lit pane is picked by chance, pane by pane. One
-  room can show a lamp in one pane and shelves in the next. There is no way yet
-  to say which picture, or "curtains", "plain glow", "dark", for one window.
-- Three buildings (lab, couple's, store) and the rival's tower have curved
-  walls. The Room Creator's rooms are straight-walled, so an inside cannot
-  match them.
-- Nothing can be put on an outside window (boards, tape, curtains, a sill
-  plant).
+From outside: real glass with a shallow piece of room behind it, like a shop
+display. From inside: the same style of window with the same things on it,
+looking out at fog and dark trees. The door fades to black, and the inside is
+its own full-size room, not bound to the house's outside size. Every house has
+one.
+
+## What to see behind the lit windows
+
+Only what the owner has said about each house, and plain furniture for it. "Any"
+means the same few pieces can repeat.
+
+| Building | Window | Behind the glass |
+|---|---|---|
+| Your house | ground, front, right of the door | the TV, always on, its light on the wall |
+| | kitchen, front | a stove with a pan on it, a hanging lamp: mom cooking |
+| | ground, any other | a bit of wallpaper, a lamp, the end of a sofa |
+| | upstairs, front, one | your room: a bed end, a small lamp |
+| | upstairs, any other | drawn curtains, a dim glow; or dark |
+| Rival's house | ground, front, one | boards nailed over it, light through the gaps, the sister at the sewing machine |
+| | all the rest, and the tower | dark, curtains drawn |
+| The lab | big dome, ground, either side of the door | glass tanks and cages on a bench, a cold light |
+| | big dome, ground, the rest | shelves of jars and books, a desk lamp |
+| | big dome, upper | a dim glow, one hanging lamp; some dark |
+| | small dome | one big tank lit from below |
+| | turrets | dark |
+| Old couple's | front, either side of the door | two armchairs and a lamp between them |
+| | the rest | a dresser with plates, a pot plant, lace curtains; some dark |
+| Gamer's house | first floor, front, one | a screen's blue flicker, the rat's cage against it |
+| | all the rest | dark |
+| Corner store | ground, all | shelves of tins and packets, the drinks cooler's light, the counter by the door |
+| | upstairs | curtains and a dim glow in two; the rest dark |
+
+The gamer's and the rival's houses have no lit window yet: these would be their
+first.
+
+## What the Room Creator needs for it
+
+- The shallow piece of room behind an outside window, chosen window by window
+  (or curtains, a plain glow, dark). Today a painted room is picked by chance.
+- The same behind the long curved windows (lab, couple's, store, the rival's
+  tower).
+- Boards and curtains on a window, seen from both sides.
+- Inside windows in the outside ones' styles.
 
 ## Mistakes in the town, to put right there
 
