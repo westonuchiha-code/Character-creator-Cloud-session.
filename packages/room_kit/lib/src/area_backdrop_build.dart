@@ -17,7 +17,11 @@ RoomPart _areaBackdrop(RoomDesign d) {
   final kind = d.backdrop;
   final sky = d.skyFade?.horizon ?? d.sky;
   final (rNear, _) = areaBackdropRadii(d);
-  final lo = math.min(0.0, d.terrain?.span.$1 ?? 0);
+  // (By the sea: the land of its other sides, sea_build.dart's.)
+  final coast = _SeaRim.of(d);
+  final lo = coast != null
+      ? coast.level + _SeaRim.farLand + 0.06
+      : math.min(0.0, d.terrain?.span.$1 ?? 0);
   // (Every row stands on the skirt, its foot at the skirt's height and
   // not down through it: nothing of the backdrop cuts through anything
   // else of it, so its draw order is the same at every angle.)
@@ -42,6 +46,9 @@ RoomPart _areaBackdrop(RoomDesign d) {
   final ground = roomFinish(d.floor, FinishUse.floor).colour | 0xFF000000;
   final m = _TerrainMesh();
   final rnd = math.Random(d.name.hashCode ^ kind.index * 977);
+
+  // (Where each building, ship or crane starts in the mesh.)
+  final things = <int>[];
 
   void quad(
     double a0,
@@ -85,7 +92,7 @@ RoomPart _areaBackdrop(RoomDesign d) {
       : kind == AreaBackdrop.mesas
       ? far(snowy(_bdMix(ground, 0xFFF0A468, 0.55)), 0.16)
       : _bdMix(shade(land, 0.7), sky, 0.7);
-  for (var i = 0; i < n; i++) {
+  for (var i = 0; i < (coast == null ? n : 0); i++) {
     final a0 = i / n * 2 * math.pi, a1 = (i + 1) / n * 2 * math.pi;
     (double, double) edge(double a) {
       final cx = math.cos(a), sz = math.sin(a);
@@ -645,6 +652,7 @@ RoomPart _areaBackdrop(RoomDesign d) {
     var a = rnd.nextDouble();
     final end = a + 2 * math.pi;
     while (a < end) {
+      things.add(m._n);
       final w = (wMin + rnd.nextDouble() * (wMax - wMin)) * scale;
       final tall = rnd.nextDouble();
       final h = (hMin + (hMax - hMin) * tall * tall) * scale;
@@ -736,6 +744,7 @@ RoomPart _areaBackdrop(RoomDesign d) {
       double dr = 0,
     ]) => quad(a0, a0 + w / r, r - dr, lo + y0, lo + y1, c, c);
     while (a < end) {
+      things.add(m._n);
       switch (rnd.nextInt(5)) {
         case 0: // (A long shed, its roof a low gable.)
           final w = 16 + rnd.nextDouble() * 14;
@@ -851,9 +860,69 @@ RoomPart _areaBackdrop(RoomDesign d) {
   }
   return RoomPart(
     'area_backdrop',
-    mesh: m.build(),
+    mesh: (coast == null ? m : _downToSea(m, coast, base, things)).build(),
     material: 'backdrop',
     layer: -3,
     extras: {'area': 'backdrop', 'backdrop': kind.name},
   );
+}
+
+/// A backdrop's rows [m] on the land's side of the coast only: hills,
+/// woods and peaks run down to it from their foot at [base] and end
+/// there; the [things] (each starting at that corner of the mesh:
+/// buildings, ships, cranes) stand whole or not at all.
+_TerrainMesh _downToSea(
+  _TerrainMesh m,
+  _SeaRim coast,
+  double base,
+  List<int> things,
+) {
+  final n = m._n;
+  final keep = List.filled(n, true);
+  final y = [for (var i = 0; i < n; i++) m._p[i * 3 + 1]];
+  if (things.isEmpty) {
+    for (var i = 0; i < n; i++) {
+      final x = m._p[i * 3], z = m._p[i * 3 + 2];
+      final r = math.sqrt(x * x + z * z);
+      final t = ((coast.inland(x, z) - r * 0.05) / (r * 0.4)).clamp(0.0, 1.0);
+      final s = t * t * (3 - 2 * t);
+      keep[i] = s > 0;
+      y[i] = base + (y[i] - base) * s;
+    }
+  } else {
+    for (final (k, first) in things.indexed) {
+      final end = k + 1 < things.length ? things[k + 1] : n;
+      var dry = true;
+      for (var i = first; i < end && dry; i++) {
+        final x = m._p[i * 3], z = m._p[i * 3 + 2];
+        dry = coast.inland(x, z) > 6 + math.sqrt(x * x + z * z) * 0.05;
+      }
+      for (var i = first; i < end; i++) {
+        keep[i] = dry;
+      }
+    }
+  }
+  final out = _TerrainMesh();
+  final at = <int, int>{};
+  int corner(int i) => at[i] ??= () {
+    out._vert(
+      m._p[i * 3],
+      y[i],
+      m._p[i * 3 + 2],
+      m._nm[i * 3],
+      m._nm[i * 3 + 1],
+      m._nm[i * 3 + 2],
+      m._uv[i * 2],
+      m._uv[i * 2 + 1],
+      m._c[i],
+    );
+    return out._n - 1;
+  }();
+  for (var k = 0; k < m._i.length; k += 3) {
+    final a = m._i[k], b = m._i[k + 1], c = m._i[k + 2];
+    if (things.isEmpty ? keep[a] || keep[b] || keep[c] : keep[a]) {
+      out._tri(corner(a), corner(b), corner(c));
+    }
+  }
+  return out;
 }

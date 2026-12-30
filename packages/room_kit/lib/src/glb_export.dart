@@ -173,6 +173,58 @@ class GlbTile {
   final Map<String, Object?> Function(Map<String, Object?> counted) extras;
 }
 
+/// What a file says of [d]'s open sea (null: none): its level, its
+/// sides, its nodes past the area's edge (those under [root]), how far it
+/// is drawn from the area's middle, and the fog a view needs to show its
+/// horizon.
+Map<String, Object?>? seaGameData(RoomDesign d, RoomPart root) {
+  final s = seaOf(d);
+  if (s == null) return null;
+  final (near, far) = roomFogRange(d);
+  return {
+    'id': s.water.id,
+    'node': 'water_${s.water.id}',
+    'level': round4(s.levels.first),
+    'sides': [for (final w in s.water.sides.keys) w.name],
+    'nodes': [
+      for (final p in root.children)
+        if (p.name.startsWith('area_sea')) p.name,
+    ],
+    'far': [for (final f in s.water.far) f.name],
+    'radius': round4(areaSeaRadius(d)),
+    'fog': {'near': round4(near), 'far': round4(far)},
+  };
+}
+
+/// What a file says of [d]'s paving that lies bent over a hill
+/// ([hillyPatches]; null: none). A world's tile: only those with a point
+/// [inTile] says it holds (of the terrain's grid), their middles in its
+/// own metres (its middle at [at]).
+List<Map<String, Object?>>? bentOverHillsData(
+  RoomDesign d, {
+  bool Function(int i, int j)? inTile,
+  Vector3? at,
+}) {
+  final hilly = hillyPatches(d);
+  if (hilly.isEmpty) return null;
+  final notes = hillyPatchNotes(d), nx = d.terrain!.nx;
+  final out = [
+    for (final (k, p) in hilly.indexed)
+      if (inTile == null || p.points.any((q) => inTile(q % nx, q ~/ nx)))
+        {
+          'ground': p.ground,
+          'middle': [
+            round4(p.middle(d).$1 - (at?.x ?? 0)),
+            round4(p.middle(d).$2 - (at?.z ?? 0)),
+          ],
+          'points': p.points.length,
+          'offFlat': round4(p.strays),
+          'note': notes[k],
+        },
+  ];
+  return out.isEmpty ? null : out;
+}
+
 /// [m] as a .glb; [look] sets its textures' filter. [shareLists] false:
 /// every mesh's lists written out again, equal or not (what the tests
 /// hold the shared file against). [tile]: as one file of a world cut in
@@ -1135,6 +1187,8 @@ Uint8List exportRoomModelGlb(
             // (The far backdrop round the area: its kind and its node.)
             if (d.outdoor && d.backdrop != AreaBackdrop.none)
               'backdrop': {'kind': d.backdrop.name, 'node': 'area_backdrop'},
+            // (The open sea past its edge.)
+            'sea': ?seaGameData(d, m.root),
             // (What is in the sky: its node (a game keeps it round its camera
             // and draws it first), its parts, and each time of day's look of
             // them: the clouds' colours, the stars' strength, where the sun
@@ -1166,20 +1220,7 @@ Uint8List exportRoomModelGlb(
                     'each square split from its back left corner '
                     '(-x, -z) to its front right',
                 // (Paving painted over land too hilly to lay it flat.)
-                if (hillyPatches(d) case final hilly when hilly.isNotEmpty)
-                  'bentOverHills': [
-                    for (final (k, p) in hilly.indexed)
-                      {
-                        'ground': p.ground,
-                        'middle': [
-                          round4(p.middle(d).$1),
-                          round4(p.middle(d).$2),
-                        ],
-                        'points': p.points.length,
-                        'offFlat': round4(p.strays),
-                        'note': hillyPatchNotes(d)[k],
-                      },
-                  ],
+                'bentOverHills': ?bentOverHillsData(d),
               },
             // (A battle set-up: its spots, camera and backdrop by node name.)
             if (d.battle case final b?)

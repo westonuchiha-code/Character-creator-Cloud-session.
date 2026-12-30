@@ -48,11 +48,16 @@ const worldTileSize = 96;
 const worldVersion = 1;
 
 /// The parts of an area that are in a world's folder once, not in its
-/// tiles: the far backdrop, the sky, and the loose pieces fences and
+/// tiles: the far backdrop, the sky, the open sea past the area's edge,
+/// and the loose pieces fences and
 /// closed roads throw (hidden; a game copies them).
 const _onceFiles = {
   'area_backdrop': 'backdrop',
   'area_sky': 'sky',
+  'area_sea': 'sea',
+  'area_sea_shore': 'sea',
+  'area_sea_foam': 'sea',
+  'area_sea_far': 'sea',
   'fence_pieces': 'pieces',
   'closure_pieces': 'pieces',
   'break_pieces': 'pieces',
@@ -634,6 +639,7 @@ Map<String, Object?> exportRoomWorld(
     'railRuns': ?lists['railRuns'],
     'backdrop': ?once['backdrop'],
     'sky': ?once['sky'],
+    'sea': ?once['sea'],
     'pieces': ?once['pieces'],
     // (The area itself, as the Room Creator opens it.)
     'design': {'file': '$mapName.design.json'},
@@ -1328,6 +1334,7 @@ class _World {
   }
 
   /// The file there is once for the world, [file] (`backdrop`, `sky`,
+  /// `sea`,
   /// `pieces`), or null when the area has nothing for it.
   Uint8List? once(String file, _Pictures pictures) {
     final parts = _once[file];
@@ -1355,6 +1362,7 @@ class _World {
           if (design.time case final t?) 'time': t.name,
           'light': ?model.root.extras['light'],
           if (file == 'sky') 'skyThings': _skyThings(),
+          if (file == 'sea') 'sea': ?seaGameData(design, model.root),
           if (file == 'backdrop')
             'backdrop': {'kind': design.backdrop.name, 'node': 'area_backdrop'},
           if (file == 'pieces')
@@ -1487,6 +1495,11 @@ class _World {
         'triangles':
             'each square split from its back left corner '
             '(-x, -z) to its front right',
+        'bentOverHills': ?bentOverHillsData(
+          d,
+          inTile: (i, j) => i >= i0 && i <= i1 && j >= j0 && j <= j1,
+          at: at,
+        ),
       },
       if (skid != null)
         'skidTerrain': {

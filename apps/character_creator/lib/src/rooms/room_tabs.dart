@@ -4561,6 +4561,94 @@ List<PageRow> _terrainRows(RoomCtx ctx) {
   ];
 }
 
+/// How the water [w] looks (any kind): its depth, colour, shore, wet
+/// sand, surf and ice.
+List<PageRow> waterLookRows(RoomWater w, void Function(RoomWater) setWater) {
+  final shores = [
+    ('', 'The land\'s own'),
+    ('phPebbles', 'Pebbles'),
+    ('phSand', 'Sand'),
+    ('phSandWhite', 'White sand'),
+    ('phSandCoral', 'Coral sand'),
+    ('phSandRipple', 'Rippled sand'),
+    ('phGravel', 'Gravel'),
+    ('phStones', 'Stony gravel'),
+    ('phDirt', 'Earth'),
+  ];
+  return [
+    NumberRow(
+      'Depth',
+      id: 'waterDepth:${w.id}',
+      value: w.depth,
+      min: RoomWater.minDepth,
+      max: RoomWater.maxDepth,
+      steps: ((RoomWater.maxDepth - RoomWater.minDepth) * 10).round(),
+      format: _metres,
+      onChanged: (v) => setWater(w.copyWith(depth: v)),
+    ),
+    ChoiceRow('Colour', [
+      for (final (name, v) in RoomWater.colours)
+        Choice(
+          name,
+          selected: w.colour == v,
+          swatch: v,
+          pick: () => setWater(w.copyWith(colour: v)),
+        ),
+    ], id: 'waterColour:${w.id}'),
+    ChoiceRow('Shore', [
+      for (final (id, name) in shores)
+        Choice(
+          name,
+          selected: w.shore == id,
+          pick: () => setWater(w.copyWith(shore: id)),
+        ),
+    ], id: 'waterShore:${w.id}'),
+    if (w.shore.isNotEmpty)
+      NumberRow(
+        'Shore width',
+        id: 'waterBeach:${w.id}',
+        value: w.beach,
+        min: 0,
+        max: RoomWater.maxBeach,
+        steps: (RoomWater.maxBeach * 4).round(),
+        format: _metres,
+        onChanged: (v) => setWater(w.copyWith(beach: v)),
+      ),
+    if (w.shore.isNotEmpty)
+      SwitchRow(
+        'Flat beach',
+        id: 'waterFlat:${w.id}',
+        help:
+            'The shore lies nearly flat from the water out to its '
+            'width (a beach to set things on), then the bank rises.',
+        value: w.flat,
+        onChanged: (v) => setWater(w.copyWith(flat: v)),
+      ),
+    NumberRow(
+      'Wet sand',
+      id: 'waterWet:${w.id}',
+      value: w.wet,
+      min: 0,
+      max: RoomWater.maxWet,
+      steps: (RoomWater.maxWet * 4).round(),
+      format: _metres,
+      onChanged: (v) => setWater(w.copyWith(wet: v)),
+    ),
+    SwitchRow(
+      'Surf foam',
+      id: 'waterFoam:${w.id}',
+      value: w.foam,
+      onChanged: (v) => setWater(w.copyWith(foam: v)),
+    ),
+    SwitchRow(
+      'Frozen',
+      id: 'waterFrozen:${w.id}',
+      value: w.frozen,
+      onChanged: (v) => setWater(w.copyWith(frozen: v)),
+    ),
+  ];
+}
+
 /// Lakes and rivers on the terrain (room_kit's water.dart): add one;
 /// each one's place (a lake's middle, a river's points), size, depth,
 /// colour and shore, removing.
@@ -4631,18 +4719,14 @@ List<PageRow> _waterRows(RoomCtx ctx) {
   ];
   String cells(double v) => _metres(v * RoomDesign.cell);
   for (final (i, w) in d.waters.indexed) {
+    // (The sea has its own rows on the Surroundings page.)
+    if (w.kind == WaterKind.sea) {
+      rows.add(
+        NoteRow('The open sea is set on the Surroundings page (Open sea).'),
+      );
+      continue;
+    }
     final lake = w.kind == WaterKind.lake;
-    final shores = [
-      ('', 'The land\'s own'),
-      ('phPebbles', 'Pebbles'),
-      ('phSand', 'Sand'),
-      ('phSandWhite', 'White sand'),
-      ('phSandCoral', 'Coral sand'),
-      ('phSandRipple', 'Rippled sand'),
-      ('phGravel', 'Gravel'),
-      ('phStones', 'Stony gravel'),
-      ('phDirt', 'Earth'),
-    ];
     rows.addAll([
       HeadingRow(
         '${w.kind.label} ${i + 1} · '
@@ -4693,76 +4777,7 @@ List<PageRow> _waterRows(RoomCtx ctx) {
           format: _metres,
           onChanged: (v) => setWater(w.copyWith(length: v)),
         ),
-      NumberRow(
-        'Depth',
-        id: 'waterDepth:${w.id}',
-        value: w.depth,
-        min: RoomWater.minDepth,
-        max: RoomWater.maxDepth,
-        steps: ((RoomWater.maxDepth - RoomWater.minDepth) * 10).round(),
-        format: _metres,
-        onChanged: (v) => setWater(w.copyWith(depth: v)),
-      ),
-      ChoiceRow('Colour', [
-        for (final (name, v) in RoomWater.colours)
-          Choice(
-            name,
-            selected: w.colour == v,
-            swatch: v,
-            pick: () => setWater(w.copyWith(colour: v)),
-          ),
-      ], id: 'waterColour:${w.id}'),
-      ChoiceRow('Shore', [
-        for (final (id, name) in shores)
-          Choice(
-            name,
-            selected: w.shore == id,
-            pick: () => setWater(w.copyWith(shore: id)),
-          ),
-      ], id: 'waterShore:${w.id}'),
-      if (w.shore.isNotEmpty)
-        NumberRow(
-          'Shore width',
-          id: 'waterBeach:${w.id}',
-          value: w.beach,
-          min: 0,
-          max: RoomWater.maxBeach,
-          steps: (RoomWater.maxBeach * 4).round(),
-          format: _metres,
-          onChanged: (v) => setWater(w.copyWith(beach: v)),
-        ),
-      if (w.shore.isNotEmpty)
-        SwitchRow(
-          'Flat beach',
-          id: 'waterFlat:${w.id}',
-          help:
-              'The shore lies nearly flat from the water out to its '
-              'width (a beach to set things on), then the bank rises.',
-          value: w.flat,
-          onChanged: (v) => setWater(w.copyWith(flat: v)),
-        ),
-      NumberRow(
-        'Wet sand',
-        id: 'waterWet:${w.id}',
-        value: w.wet,
-        min: 0,
-        max: RoomWater.maxWet,
-        steps: (RoomWater.maxWet * 4).round(),
-        format: _metres,
-        onChanged: (v) => setWater(w.copyWith(wet: v)),
-      ),
-      SwitchRow(
-        'Surf foam',
-        id: 'waterFoam:${w.id}',
-        value: w.foam,
-        onChanged: (v) => setWater(w.copyWith(foam: v)),
-      ),
-      SwitchRow(
-        'Frozen',
-        id: 'waterFrozen:${w.id}',
-        value: w.frozen,
-        onChanged: (v) => setWater(w.copyWith(frozen: v)),
-      ),
+      ...waterLookRows(w, setWater),
     ]);
     if (!lake) {
       for (final (k, (px, pz)) in w.points.indexed) {

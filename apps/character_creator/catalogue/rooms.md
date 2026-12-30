@@ -1475,5 +1475,8 @@ After each: where it goes.
 - **Side** (`linings[].side`): Left `left`, Right `right`
 - **Wall**: 1 · Wall of cedars, street 1, left / 2 · Cut rock face, street 2, left / 2 · Wall of cedars, street 1, right / 2 · Cut rock face, street 1, right / 2 · Cut rock face, street 1, left
 - **Along** (`linings[].street`): Street 1 `street1`, Street 2 `street2`
-- **Sliders**: From 0% to 100%, To 0% to 100%, Out from the road 0m to 12m, Height 8m to 18m
-- **Also**: Remove this wall
+- **Sea level** (`waters[].level`) [with Sea at the back]: From the land, Set
+- **Colour** (`waters[].colour`) [with Sea at the back]: Teal `#3E7C8C`, Blue `#3A68A8`, Green `#4A8A6A`, Murky `#6A7454`, Tropical `#2EA6B4`, Night `#2A3E62`
+- **Shore** (`waters[].shore`) [with Sea at the back]: The land's own, Pebbles `phPebbles`, Sand `phSand`, White sand `phSandWhite`, Coral sand `phSandCoral`, Rippled sand `phSandRipple`, Gravel `phGravel`, Stony gravel `phStones`, Earth `phDirt`
+- **Sliders**: From 0% to 100%, To 0% to 100%, Out from the road 0m to 12m, Height 8m to 18m, Back: how far in 0m to 12m, Depth 0.3m to 4m, Shore width 0m to 5m, Wet sand 0m to 2m, Right: how far in 0m to 12m, Front: how far in 0m to 12m, Left: how far in 0m to 12m, Height -10m to 30m
+- **Also**: Sea at the back, Sea at the right, Sea at the front, Sea at the left, Remove this wall, Islets, Headland and lighthouse, Ships, Flat beach, Surf foam, Frozen

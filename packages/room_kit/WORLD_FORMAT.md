@@ -56,6 +56,7 @@ points, normals, colours and ground pictures, and nothing has to be matched.
   // once for the world, never per tile; the sky file's extras keep `skyThings`
   "backdrop": {"file": "backdrop.glb", "bytes": n, "triangles": n, "pictures": [...], "times": {"dusk": {"file": ..., "bytes": n}, ...}},
   "sky": {"file": "sky.glb", ...the same},
+  "sea": {"file": "sea.glb", ...the same},           // only when the area has an open sea: the water past the edge out to the horizon (nodes `area_sea*`); its extras' `sea` is an area's own (level, sides, fog, radius). The water inside the area is in the tiles (`water_<id>`)
   "pieces": {"file": "pieces.glb", ...the same},     // only when the area has loose pieces
   "fenceRuns": ..., "railRuns": ..., "linings": ..., "closures": ..., "poleWires": ..., "ramps": ..., "arenas": ...,
   "tracks": ..., "shortcuts": ...,     // an area's extras of these names, whole, in world metres

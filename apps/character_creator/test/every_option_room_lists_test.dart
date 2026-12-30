@@ -140,6 +140,13 @@ void main() {
       expect(all, contains(('spots', 'addMark_${k.name}')));
     }
     for (final k in WaterKind.values) {
+      // (The sea has no button: it is on the sides switched on.)
+      if (k == WaterKind.sea) {
+        for (final w in RoomWall.values) {
+          expect(all, contains(('surround', 'sea:${w.name}')));
+        }
+        continue;
+      }
       final name = '${k.name[0].toUpperCase()}${k.name.substring(1)}';
       expect(all, contains(('terrain', 'add$name')));
     }
