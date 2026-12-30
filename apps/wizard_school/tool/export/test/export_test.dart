@@ -152,7 +152,7 @@ void main() {
       final d = morningStreet();
       final fixed = repairRoom(d);
       expect(fixed.buildings.length, 46);
-      expect(fixed.fenceRuns.length, 17);
+      expect(fixed.fenceRuns.length, 18);
       expect(fixed.objects.length, d.objects.length);
       return exportRoomGlb(fixed, look: look);
     });

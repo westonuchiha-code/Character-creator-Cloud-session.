@@ -11,7 +11,7 @@ import '../sim/traffic.dart';
 import 'play_session.dart' show Goal;
 
 /// The middle of the place, on the plan.
-const planX = 50.0, planZ = 13.0;
+const planX = 36.0, planZ = 13.0;
 
 /// A point of the plan, in the place.
 (double, double) _at(double x, double z) => (x - planX, z - planZ);

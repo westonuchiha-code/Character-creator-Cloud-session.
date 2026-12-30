@@ -9,16 +9,19 @@ import 'package:room_kit/room_kit.dart';
 /// Metres; everything here is laid out in metres from the back left corner
 /// of the first block. What lies behind its far houses ([streetNorth]
 /// metres of it: the backyards, the busy street, the school's gate) has
-/// its z below nought.
-const streetWide = 100.0, streetDeep = 76.0, streetNorth = 50.0;
-const _wide = streetWide, _deep = streetDeep + streetNorth;
+/// its z below nought; the school's ground beyond the gate ([streetWest]
+/// metres more) has its x below nought.
+const streetWide = 100.0, streetDeep = 76.0;
+const streetNorth = 50.0, streetWest = 28.0;
+const _wide = streetWide + streetWest, _deep = streetDeep + streetNorth;
 
 int _c(double metres) => (metres * 2).round();
+int _cx(double x) => _c(x + streetWest);
 int _cz(double z) => _c(z + streetNorth);
 
 /// A point of the layout in the exported place (its middle is 0, 0).
 (double, double) placed(double x, double z) =>
-    (x - _wide / 2, z + streetNorth - _deep / 2);
+    (x + streetWest - _wide / 2, z + streetNorth - _deep / 2);
 
 /// The two ways out of the backyards to the busy street, how wide; the
 /// middle of that street, and the school's gate at its end.
@@ -43,7 +46,7 @@ RoomDesign morningStreet() {
     WallFinish? wall,
     bool ac = false,
   }) {
-    final b = type.make(id, _c(x), _cz(z));
+    final b = type.make(id, _cx(x), _cz(z));
     return buildingColourways
         .firstWhere((c) => c.id == colour)
         .on(
@@ -396,7 +399,7 @@ RoomDesign morningStreet() {
       );
   }
   const road = RoomStreet(id: '', points: [], speed: RoadSpeed.residential);
-  (int, int) at(double x, double z) => (_c(x), _cz(z));
+  (int, int) at(double x, double z) => (_cx(x), _cz(z));
   var d = RoomDesign(
     name: 'Morning street',
     width: _c(_wide),
@@ -429,11 +432,11 @@ RoomDesign morningStreet() {
         ('yardsIn', 87.0, 0.0, 5.0, 8.5),
         ('yardsOut1', wayOut1, -25.5, wayOutWide, 10.5),
         ('yardsOut2', wayOut2, -25.5, wayOutWide, 10.5),
-        ('schoolPath', 4.0, -33.0, 14.5, 4.0),
+        ('schoolPath', -8.0, -33.0, 26.5, 4.0),
       ])
         GroundArea(
           id: id,
-          x: _c(x),
+          x: _cx(x),
           z: _cz(z),
           width: _c(w),
           depth: _c(dp),
@@ -442,7 +445,7 @@ RoomDesign morningStreet() {
       // Her path to the gate, and the drive the neighbour's car comes out of.
       GroundArea(
         id: 'path',
-        x: _c(26),
+        x: _cx(26),
         z: _cz(59.5),
         width: _c(2),
         depth: _c(6),
@@ -450,7 +453,7 @@ RoomDesign morningStreet() {
       ),
       GroundArea(
         id: 'drive',
-        x: _c(36),
+        x: _cx(36),
         z: _cz(59.5),
         width: _c(4),
         depth: _c(4.5),
@@ -484,9 +487,21 @@ RoomDesign morningStreet() {
         ('between1', FenceKind.farm, null, [at(68, -7.5), at(80, -7.5)]),
         ('between2', FenceKind.picket, null, [at(56, -7.5), at(68, -7.5)]),
         ('between3', FenceKind.farm, null, [at(44, -7.5), at(56, -7.5)]),
-        // The school's, either side of its gate.
-        ('school1', FenceKind.metal, null, [at(16, -47), at(16, -33)]),
+        // The school's, either side of its gate and round its ground (the
+        // school stands 34 m wide and 13 m deep, 24 m in from the gate).
+        (
+          'school1',
+          FenceKind.metal,
+          null,
+          [at(16, -33), at(16, -49.5), at(-27.5, -49.5)],
+        ),
         ('school2', FenceKind.metal, null, [at(16, -30), at(16, -15)]),
+        (
+          'school3',
+          FenceKind.metal,
+          null,
+          [at(12, -12), at(-27.5, -12), at(-27.5, -49.5)],
+        ),
       ])
         RoomFence(
           id: id,
@@ -524,15 +539,15 @@ RoomDesign morningStreet() {
     objects: [
       for (final o in d.objects)
         if (o.type != 'sfLampPost' ||
-            o.x < _c(62) ||
-            o.x > _c(70) ||
+            o.x < _cx(62) ||
+            o.x > _cx(70) ||
             o.z < _cz(15) ||
             o.z > _cz(19))
           o,
     ],
   );
   for (final (type, x, z, turn) in _things) {
-    final (next, why) = placeObject(d, type, _c(x), _cz(z), turn);
+    final (next, why) = placeObject(d, type, _cx(x), _cz(z), turn);
     if (next == null) {
       // ignore: avoid_print
       print('NO ROOM $type at $x, $z: $why');
