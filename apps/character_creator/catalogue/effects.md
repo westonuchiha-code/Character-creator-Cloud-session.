@@ -657,6 +657,10 @@ Made by `packages/vfx_kit`. A flipbook is `<name>.png` with `<name>.vfx.json`. (
 ## Effects page: On a creature
 
 - coat_embers: loop, tints
+- coat_drips: loop, tints
+- mouth_froth: loop, tints
+- coat_spores: loop, tints
+- mouth_drool: loop, tints
 
 ## Energy attacks
 

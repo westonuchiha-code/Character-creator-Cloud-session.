@@ -4444,7 +4444,8 @@ shapes and the paint (patterns, gills, net veil) are the Item Creator's
 mushroom maker's, so a monster and a mushroom item can match.
 
 - **Cap**: Cap (Monster row; cap: round, flat, bell, tall cone, umbrella,
-  wavy rim, funnel, honeycomb head, puffball, shaggy mop; pattern: plain,
+  wavy rim, funnel, honeycomb head, puffball, shaggy mop, torn and hanging;
+  pattern: plain,
   spots, stripes, scales, frosted, speckled, two-tone fade, rings of
   colour), Underside (gills, pores, ridges, teeth, smooth) and Sizes (cap
   width, cap height, cap tipped back or forward).
@@ -4452,18 +4453,26 @@ mushroom maker's, so a monster and a mushroom item can match.
   size (0.15 to 3 m), stem height and width. The stem grows a longer neck
   on its own when a low cap would cover the face, the arms or a veil.
 - **Face**: eyes (round, beady, angry, sleepy, one big eye, an eye on the
-  cap, none), mouth (smile, frown, fangs, gape, stitched, none), eye size.
+  cap, sunken and burning, five sunken eyes, none), mouth (smile, frown,
+  fangs, gape, stitched, torn open and full of teeth, none), eye size.
   Eyes are never too small to read: on a thin stem they stand out of it.
 - **Arms**: none, nubs, noodle arms (gilled cuffs), big fists (clubbed,
   with knuckles), twig claws (crooked root arms and fingers), little caps
-  for hands; arm length. Arms keep clear of the body, the cap, a veil and
+  for hands, thorny claws; arm length. Arms keep clear of the body, the cap, a veil and
   the ground in every move.
 - **Legs**: two, four or six; stubby (gilled cuffs), long and lanky,
   stompers (toed), roots (knuckled, three root tips); length, thickness.
 - **Extras**: ring (none, collar, skirt, net veil: a real net you see
   through), drips (none, ink, drops), on the cap (nothing, baby
-  mushrooms that wobble, spikes, warts), glow (off, on).
-- **Colours**: Colourway (20) and Colours (cap, pattern, underside, stem,
+  mushrooms that wobble, spikes, warts, crown of thorns, swollen boils),
+  thorns (none, round the stem, stem, arms and legs), glow (off, on).
+- **Element**: what makes it a poison one. Three choices, mixed as you like:
+  - Skin: glowing veins, or mould and weeping sores.
+  - Parts: thorny creepers hanging off the cap, spores blowing off it, or
+    both; and how big.
+  - Effect: drifting spores, slime from the mouth, or both.
+  - Colours: the glow and its brightest part.
+- **Colours**: Colourway (21) and Colours (cap, pattern, underside, stem,
   limbs, hands and feet, eyes, drips, veil and ring, glow).
 - **Moves**: idle, battle idle, walk, run, rest (planted like a plain
   mushroom), sprout (an entrance: springs up from planted), cap slam, cap
@@ -4472,10 +4481,12 @@ mushroom maker's, so a monster and a mushroom item can match.
   for help, hit, guard (ducked under its cap), dodge (a hop aside), KO
   (wilts over till its cap is on the ground), victory.
 
-18 ready-made ones (Load): Toadstool Bruiser, Ink Cap Stalker, Veiled
+20 ready-made ones (Load): Toadstool Bruiser, Ink Cap Stalker, Veiled
 Lady, Puffball Trotter, Root Crawler, Shag Brute, Blue Parasol, Bleeding
 Tooth, Candy Stripe, Chanterelle Dancer, Foxfire Sprite, Sprout Mother,
 Frost Cap, Watcher, Bog King, Morel Monk, Hazard Hopper, Arcade Creeper.
+Poison: **Poison Mushroom** (0.55 m tall) and what it grows into, **Thorny
+Giant** (2.8 m).
 
 Camera shots: Whole monster, Cap from above, Under the cap, Face, Arms,
 Legs, Side, From behind, Moving room (the Moves page). The caption shows

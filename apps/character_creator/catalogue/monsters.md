@@ -333,15 +333,15 @@ Each kind has its own skeleton, parts, colours and moves. The design is a `Monst
 
 ## Scorpion / crab (`scorpionCrab`)
 
-- **Ready-made**: Emperor Scorpion, Desert Scorpion, Fat-tail Scorpion, Bark Scorpion, Forest Scorpion, Hairy Scorpion, Whip Scorpion, Tailless Whip, Red Rock Crab, Blue Swimmer, Land Crab, Fiddler Crab, Ghost Crab, King Crab, Spider Crab, Hermit Crab, Coconut Crab, Shore Crab, Horseshoe Crab, Crabpion, Hermit Stinger, Siege Crab, Scythe Runner, Pincer Tail, Dome Lancer
-- **Colourways**: Desert Straw, Lava Crawler, Sally Neon, Cobalt Tide, Glass Ghost, Bubblegum Bruiser, Toxic Neon, Gold Pharaoh, Midnight Arcade, Coral Candy, Rust and Patina, Ice Pop, Hazard Stripe, Moss Tank, Grape Soda, Sunset Boulevard, Obsidian Ruby, Sea Glass, Cream Soda, Volt
+- **Ready-made**: Emperor Scorpion, Desert Scorpion, Fat-tail Scorpion, Bark Scorpion, Forest Scorpion, Hairy Scorpion, Whip Scorpion, Tailless Whip, Red Rock Crab, Blue Swimmer, Land Crab, Fiddler Crab, Ghost Crab, King Crab, Spider Crab, Hermit Crab, Coconut Crab, Shore Crab, Horseshoe Crab, Crabpion, Hermit Stinger, Siege Crab, Scythe Runner, Pincer Tail, Dome Lancer, Water Crab, Giant Armoured Crab
+- **Colourways**: Desert Straw, Lava Crawler, Sally Neon, Cobalt Tide, Glass Ghost, Bubblegum Bruiser, Toxic Neon, Gold Pharaoh, Midnight Arcade, Coral Candy, Rust and Patina, Ice Pop, Hazard Stripe, Moss Tank, Grape Soda, Sunset Boulevard, Obsidian Ruby, Sea Glass, Cream Soda, Volt, Drowned Lantern
 - **Moves**: Idle (loop) `idle` / Battle idle (loop) `battleIdle` / Walk (loop) `walk` / Run (loop) `run` / Pinch (once) `attack` / Tail strike (once; a crab smashes) `sting` / Cast magic (once) `castMagic` / Whirl, heavy, hits everyone (once) `whirl` / Claw swipe, quick (once) `clawSwipe` / Toxic spray, poison (once; a crab froths) `toxicSpray` / Clack for help (once) `clackCall` / Hit (once) `hit` / Guard (loop) `guard` / Dodge, side skitter (once) `dodge` / Knocked out, flips over (once) `ko` / Victory (loop) `victory`
 
 ## Scorpion / crab: Shell & back > Shell
 
-- **Shell** (`parts.shell`): Scorpion plate `scorpion` / Round crab `round` / Wide, side spines `wide` / Pear (spider crab) `pear` / Dome (horseshoe) `dome` / Square (land crab) `box`
+- **Shell** (`parts.shell`): Scorpion plate `scorpion` / Round crab `round` / Wide, side spines `wide` / Pear (spider crab) `pear` / Dome (horseshoe) `dome` / Square (land crab) `box` / Keeled, sharp-sided `keel`
 - **Back** (`parts.back`): Scorpion segments `segments`, Tucked under (crab) `tucked`, Spiral shell (hermit) `spiral`, Spined plate (horseshoe) `plate`
-- **Shell plates** (`parts.plates`): Smooth `smooth`, Ridges `ridged`, Spines `spines`, Knobs `knobs`, Spiked crest `crest`, Rim spikes `rim`
+- **Shell plates** (`parts.plates`): Smooth `smooth`, Ridges `ridged`, Spines `spines`, Knobs `knobs`, Spiked crest `crest`, Rim spikes `rim`, Big cone spikes `cones`, Long curved thorns `thorns`, Heavy armour plates `armour`, Crystals `crystals`, Barnacles `barnacles`, Coral fans `coral`
 
 ## Scorpion / crab: Shell & back > Markings
 
@@ -353,7 +353,7 @@ Each kind has its own skeleton, parts, colours and moves. The design is a `Monst
 
 ## Scorpion / crab: Claws > Claws
 
-- **Claws** (`parts.claws`): Pincers `pincer`, Crushers `crusher`, Slender `slender`, Spiny `spiny`, One huge (fiddler) `fiddler`, Round mitts `mitts`, Spiked grabbers `raptor`, None `none`
+- **Claws** (`parts.claws`): Pincers `pincer` / Crushers `crusher` / Slender `slender` / Spiny `spiny` / One huge (fiddler) `fiddler` / Round mitts `mitts` / Spiked grabbers `raptor` / Huge, toothed `cleaver` / None `none`
 - **Claws held** (`parts.clawHold`): Forward `forward`, Folded in front `folded`, Raised high `raised`
 
 ## Scorpion / crab: Claws > Sizes
@@ -376,7 +376,7 @@ Each kind has its own skeleton, parts, colours and moves. The design is a `Monst
 ## Scorpion / crab: Legs > Legs
 
 - **Number of legs** (`parts.legCount`): Eight `8`, Six `6`, Ten `10`
-- **Leg type** (`parts.legType`): Pointed `pointed`, Long and spindly `spindly`, Spiky `spiky`, Back paddles `paddle`, Stout `stout`, Bristly `hairy`
+- **Leg type** (`parts.legType`): Pointed `pointed`, Long and spindly `spindly`, Spiky `spiky`, Back paddles `paddle`, Stout `stout`, Bristly `hairy`, Curved blades `blade`
 - **Stance** (`parts.stance`): Spread (scorpion) `forward`, Sideways (crab) `sideways`, Tall `tall`, Low and wide `low`
 
 ## Scorpion / crab: Legs > Leg look
@@ -385,11 +385,28 @@ Each kind has its own skeleton, parts, colours and moves. The design is a `Monst
 - **Leg finish** (`parts.legFinish`): Solid `solid`, Clear `glass`
 - **Sliders**: Leg length 50% to 220%, Leg thickness 50% to 200%
 
-## Scorpion / crab: Eyes & feelers > Eyes
+## Scorpion / crab: Eyes, jaws & feelers > Eyes
 
-- **Eyes** (`parts.eyes`): Scorpion (on top) `scorpion`, Short stalks `stalks`, Tall stalks `tall`, Big side eyes `compound`, Row of beads `beads`
+- **Eyes** (`parts.eyes`): Scorpion (on top) `scorpion` / Short stalks `stalks` / Tall stalks `tall` / Big side eyes `compound` / Row of beads `beads` / Glaring, under brows `glare` / One big eye `single`
 - **Eye look** (`parts.eyeLook`): Glossy `gloss`, Jewel ring `jewel`, Glowing `glow`, Milky `milky`
 - **Feelers** (`parts.feelers`): None `none`, Antennae `antennae`, Long whips `whips`
+
+## Scorpion / crab: Eyes, jaws & feelers > Jaws
+
+- **Jaws** (`parts.jaws`): Plain `plain`, Hanging fangs `fangs`, Side jaws `mandibles`
+
+## Scorpion / crab: Element > Skin
+
+- **Element skin** (`parts.elementSkin`): None `none` / Water: wet, with deep-sea lights `waterSpots` / Water: light rippling through it `waterRipple`
+
+## Scorpion / crab: Element > Parts
+
+- **Element parts** (`parts.elementParts`): None `none`, Water: weed hanging off it `waterWeed`, Water: vents blowing water `waterJets`, Water: weed and vents `waterAll`
+- **Sliders**: Weed and jet size 50% to 180%
+
+## Scorpion / crab: Element > Effect
+
+- **Element effect** (`parts.elementEffect`): None `none`, Water: dripping wet `waterDrips`, Water: froth at the mouth `waterFroth`, Water: dripping and frothing `waterBoth`
 
 ## Scorpion / crab: Colours > Colourway
 
@@ -399,15 +416,19 @@ Each kind has its own skeleton, parts, colours and moves. The design is a `Monst
 
 - **Colours of your own**: Shell, Underside, Pattern, Claws, Claw tips, Legs, Leg markings, Tail, Tail tip, Eyes, Spines and knobs, Spiral shell
 
+## Scorpion / crab: Element > Colours
+
+- **Colours of your own**: Element glow, Element, brightest
+
 ## Walking mushroom (`mushroom`)
 
-- **Ready-made**: Toadstool Bruiser, Ink Cap Stalker, Veiled Lady, Puffball Trotter, Root Crawler, Shag Brute, Blue Parasol, Bleeding Tooth, Candy Stripe, Chanterelle Dancer, Foxfire Sprite, Sprout Mother, Frost Cap, Watcher, Bog King, Morel Monk, Hazard Hopper, Arcade Creeper
-- **Colourways**: Toadstool, Bubblegum, Toxic Lime, Midnight Ink, Grape Soda, Sky Parasol, Candy Stripe, Sulphur Shag, Bleeding Tooth, Ghost Lace, Chanterelle, Foxfire, Old Penny, Arcade Night, Mint Chip, Lava Cap, Blueberry Milk, Hazard, Peach Wrinkle, Violet Webcap
+- **Ready-made**: Toadstool Bruiser, Ink Cap Stalker, Veiled Lady, Puffball Trotter, Root Crawler, Shag Brute, Blue Parasol, Bleeding Tooth, Candy Stripe, Chanterelle Dancer, Foxfire Sprite, Sprout Mother, Frost Cap, Watcher, Bog King, Morel Monk, Hazard Hopper, Arcade Creeper, Poison Mushroom, Thorny Giant
+- **Colourways**: Toadstool, Bubblegum, Toxic Lime, Midnight Ink, Grape Soda, Sky Parasol, Candy Stripe, Sulphur Shag, Bleeding Tooth, Ghost Lace, Chanterelle, Foxfire, Old Penny, Arcade Night, Mint Chip, Lava Cap, Blueberry Milk, Hazard, Peach Wrinkle, Violet Webcap, Widow Garden
 - **Moves**: Idle (loop) `idle` / Battle idle, bouncing (loop) `battleIdle` / Walk (loop) `walk` / Run (loop) `run` / Planted, like a plain mushroom (loop) `rest` / Sprouts up out of the ground, an entrance (once) `sprout` / Cap slam (once) `attack` / Cap spin (once) `capSpin` / Spore puff (once) `castMagic` / Jump and quake, heavy, hits everyone (once) `quake` / Cap swat, quick (once) `capSwat` / Sleepy spores, sleep (once) `sleepSpores` / Stamps for help (once) `stampCall` / Hit (once) `hit` / Guard, ducked under its cap (loop) `guard` / Dodge, a hop aside (once) `dodge` / Knocked out: wilts and keels over (once) `ko` / Victory, hopping (loop) `victory`
 
 ## Walking mushroom: Cap > Cap
 
-- **Cap** (`parts.cap`): Round cap `convex`, Flat cap `flat`, Bell `bell`, Tall cone `cone`, Umbrella `umbrella`, Wavy rim `wavy`, Funnel `funnel`, Honeycomb head `morel`, Puffball `puffball`, Shaggy mop `shaggy`
+- **Cap** (`parts.cap`): Round cap `convex` / Flat cap `flat` / Bell `bell` / Tall cone `cone` / Umbrella `umbrella` / Wavy rim `wavy` / Funnel `funnel` / Honeycomb head `morel` / Puffball `puffball` / Shaggy mop `shaggy` / Torn, hanging rim `torn`
 - **Pattern** (`parts.pattern`): Plain `plain`, Spots `spots`, Stripes `stripes`, Scales `scales`, Frosted `frosted`, Speckled `speckled`, Two-tone fade `fade`, Rings of colour `zones`
 
 ## Walking mushroom: Cap > Underside
@@ -425,13 +446,13 @@ Each kind has its own skeleton, parts, colours and moves. The design is a `Monst
 
 ## Walking mushroom: Face > Face
 
-- **Eyes** (`parts.eyes`): Round `round`, Beady `beady`, Angry `angry`, Sleepy `sleepy`, One big eye `cyclops`, An eye on the cap `cap`, None `none`
-- **Mouth** (`parts.mouth`): Smile `smile`, Frown `frown`, Jagged grin `fangs`, Gaping `gape`, Stitched `stitch`, None `none`
+- **Eyes** (`parts.eyes`): Round `round` / Beady `beady` / Angry `angry` / Sleepy `sleepy` / One big eye `cyclops` / An eye on the cap `cap` / Sunken, burning `hollow` / Five sunken eyes `cluster` / None `none`
+- **Mouth** (`parts.mouth`): Smile `smile` / Frown `frown` / Jagged grin `fangs` / Gaping `gape` / Stitched `stitch` / Torn open, full of teeth `maw` / None `none`
 - **Sliders**: Eye size 60% to 160%
 
 ## Walking mushroom: Arms > Arms
 
-- **Arms** (`parts.arms`): None `none`, Nubs `nubs`, Noodle arms `noodle`, Big fists `mitts`, Twig claws `twigs`, Little caps `caps`
+- **Arms** (`parts.arms`): None `none`, Nubs `nubs`, Noodle arms `noodle`, Big fists `mitts`, Twig claws `twigs`, Little caps `caps`, Thorny claws `bramble`
 - **Sliders**: Arm length 60% to 160%
 
 ## Walking mushroom: Legs > Legs
@@ -444,12 +465,30 @@ Each kind has its own skeleton, parts, colours and moves. The design is a `Monst
 
 - **Ring** (`parts.ring`): None `none`, Collar under the cap `collar`, Skirt `skirt`, Net veil `veil`
 - **Drips** (`parts.drips`): None `none`, Ink drips off the rim `ink`, Red drops on top `drops`
-- **On the cap** (`parts.topper`): Nothing `none`, Baby mushrooms `sprouts`, Spiky tufts `spikes`, Warts `warts`
+- **On the cap** (`parts.topper`): Nothing `none`, Baby mushrooms `sprouts`, Spiky tufts `spikes`, Warts `warts`, Crown of thorns `thorns`, Swollen boils `boils`
+- **Thorns** (`parts.thorns`): None `none` / Round the stem `stem` / Stem, arms and legs `all`
 - **Glow** (`parts.glow`): Off `off`, Glowing `on`
+
+## Walking mushroom: Element > Skin
+
+- **Element skin** (`parts.elementSkin`): None `none`, Poison: glowing veins `poisonVeins`, Poison: mould and weeping sores `poisonSores`
+
+## Walking mushroom: Element > Parts
+
+- **Element parts** (`parts.elementParts`): None `none`, Poison: thorny creepers hanging off it `poisonVines`, Poison: spores blowing off the cap `poisonPlumes`, Poison: creepers and spores `poisonAll`
+- **Sliders**: Creeper and spore size 50% to 180%
+
+## Walking mushroom: Element > Effect
+
+- **Element effect** (`parts.elementEffect`): None `none`, Poison: spores drifting round it `poisonSpores`, Poison: slime from the mouth `poisonDrool`, Poison: spores and slime `poisonBoth`
 
 ## Walking mushroom: Colours > Colours
 
 - **Colours of your own**: Cap, Pattern, Underside, Stem, Arms and legs, Hands and feet, Eyes, Drips and drops, Ring and veil, Glow
+
+## Walking mushroom: Element > Colours
+
+- **Colours of your own**: Element glow, Element, brightest
 
 ## Junkyard ape (boss) (`junkApe`)
 

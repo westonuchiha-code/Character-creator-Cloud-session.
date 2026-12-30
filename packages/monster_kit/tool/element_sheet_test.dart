@@ -202,7 +202,7 @@ void main() {
       // (Noses in line, side by side.)
       var x = 0.0, high = 0.0;
       // (Something wider than it is long is seen from its front corner.)
-      const broad = type == 'scorpionCrab';
+      const broad = type == 'scorpionCrab' || type == 'mushroom';
       for (final m in cast) {
         final (lo, hi) = m.model.bounds;
         m.pose('idle', 0.4);

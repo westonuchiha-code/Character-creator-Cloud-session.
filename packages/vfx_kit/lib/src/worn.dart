@@ -208,5 +208,138 @@ const mouthFroth = VfxEffect(
   ],
 );
 
+/// The light in a creature's poison by default.
+const _coatPoison = 0xFF9CE02A;
+
+const _sporeColour = [
+  Key(0, 0x00F4FFB4),
+  Key(0.12, 0xFFF4FFB4),
+  Key(0.4, 0xFF9CE02A),
+  Key(0.75, 0xFF4A6A1C),
+  Key(0.94, 0xE0201C18),
+  Key(1, 0x00201C18),
+];
+
+/// Spores coming off something rotten: fine motes that let go all over it
+/// and wander out and up, dimming to specks, and a few fat ones that sink.
+/// The pivot is at its top.
+const coatSpores = VfxEffect(
+  name: 'coat_spores',
+  frames: 48,
+  fps: 15,
+  loop: true,
+  blend: BlendMode.alpha,
+  billboardMetres: 1.6,
+  pivotY: 0.5,
+  anchor: 'head',
+  pixelScale: 1,
+  seed: 929,
+  emitters: [
+    Emitter(
+      shape: EmitterShape.box,
+      width: 0.9,
+      height: 0.2,
+      rate: 15,
+      lifeMin: 1.3,
+      lifeMax: 2.4,
+      speedMin: 0.05,
+      speedMax: 0.2,
+      direction: 90,
+      spread: 80,
+      gravity: 0.02,
+      sprite: SpriteShape.dot,
+      size: [Key(0, 0.012), Key(0.3, 0.026), Key(1, 0.01)],
+      sizeJitter: 0.5,
+      colour: _sporeColour,
+      homeTint: _coatPoison,
+      curl: 0.09,
+      curlHz: 0.5,
+    ),
+    Emitter(
+      shape: EmitterShape.box,
+      width: 0.95,
+      height: 0.1,
+      offsetY: -0.1,
+      rate: 5,
+      lifeMin: 1.2,
+      lifeMax: 2.0,
+      speedMin: 0.02,
+      speedMax: 0.08,
+      direction: 270,
+      spread: 40,
+      gravity: -0.12,
+      sprite: SpriteShape.dot,
+      size: [Key(0, 0.02), Key(0.5, 0.036), Key(1, 0.02)],
+      sizeJitter: 0.4,
+      colour: _sporeColour,
+      homeTint: _coatPoison,
+      curl: 0.05,
+      curlHz: 0.7,
+    ),
+  ],
+);
+
+const _droolColour = [
+  Key(0, 0x00F4FFB4),
+  Key(0.05, 0xFFE4F890),
+  Key(0.35, 0xFF9CE02A),
+  Key(0.75, 0xFF3E5A18),
+  Key(0.94, 0xE0181C10),
+  Key(1, 0x00181C10),
+];
+
+/// Slime running out of a mouth: slow strings that stretch, let go and
+/// fall. The pivot is at the mouth.
+const mouthDrool = VfxEffect(
+  name: 'mouth_drool',
+  frames: 36,
+  fps: 15,
+  loop: true,
+  blend: BlendMode.alpha,
+  billboardMetres: 1,
+  pivotY: 0.78,
+  anchor: 'head',
+  pixelScale: 1,
+  seed: 937,
+  emitters: [
+    Emitter(
+      shape: EmitterShape.box,
+      width: 0.34,
+      height: 0.03,
+      rate: 7,
+      lifeMin: 0.7,
+      lifeMax: 1.1,
+      speedMin: 0.02,
+      speedMax: 0.05,
+      direction: 270,
+      spread: 8,
+      gravity: -1.0,
+      sprite: SpriteShape.streak,
+      size: [Key(0, 0.03), Key(0.4, 0.075), Key(1, 0.09)],
+      sizeJitter: 0.35,
+      colour: _droolColour,
+      homeTint: _coatPoison,
+    ),
+    Emitter(
+      shape: EmitterShape.box,
+      width: 0.36,
+      height: 0.03,
+      rate: 9,
+      lifeMin: 0.5,
+      lifeMax: 0.9,
+      speedMin: 0.01,
+      speedMax: 0.04,
+      direction: 270,
+      spread: 20,
+      gravity: -0.15,
+      sprite: SpriteShape.dot,
+      size: [Key(0, 0.016), Key(0.7, 0.036), Key(1, 0.02)],
+      sizeJitter: 0.4,
+      colour: _droolColour,
+      homeTint: _coatPoison,
+    ),
+  ],
+);
+
 /// The group 'On a creature'.
-const wornEffects = [coatEmbers, coatDrips, mouthFroth];
+const wornEffects = [coatEmbers, coatDrips, mouthFroth, coatSpores, mouthDrool];

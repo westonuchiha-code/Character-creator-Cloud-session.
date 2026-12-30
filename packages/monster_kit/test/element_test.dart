@@ -37,7 +37,11 @@ MonsterModel _build(MonsterDesign d) => buildMonsterModel(d, FacetLook.ps1);
 MonsterDesign _made(String name) => [
   ...catType.presets,
   ...scorpionCrabType.presets,
+  ...mushroomType.presets,
 ].firstWhere((d) => d.name == name);
+
+const _wetWorn = {'coat_drips', 'mouth_froth'};
+const _foulWorn = {'coat_spores', 'mouth_drool'};
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -147,7 +151,11 @@ void main() {
           for (final f in flames) {
             final at = w[f.name]!.getTranslation();
             final top = w[f.name]!.transformed3(Vector3(0, 1, 0)) - at;
-            expect(top.y, greaterThan(0.5), reason: '${c.id} ${f.name}');
+            expect(
+              top.normalized().y,
+              greaterThan(0.5),
+              reason: '${c.id} ${f.name}',
+            );
           }
         }
       }
@@ -157,7 +165,9 @@ void main() {
         var sum = 0.0;
         for (var i = 0; i < c.times.length; i++) {
           final w = clipWorld(m, c, i)[flames.first.name]!;
-          sum += (w.transformed3(Vector3(0, 1, 0)) - w.getTranslation()).z;
+          sum += (w.transformed3(Vector3(0, 1, 0)) - w.getTranslation())
+              .normalized()
+              .z;
         }
         return sum / c.times.length;
       }
@@ -236,19 +246,29 @@ void main() {
     });
   }
 
-  for (final name in const ['Water Crab', 'Giant Armoured Crab']) {
-    // (Everything water can put on it, whatever it is made with.)
-    final d = _with('waterRipple', 'waterAll', 'waterBoth', on: _made(name));
+  for (final (name, element, skin, blown, hung, worn) in const [
+    ('Water Crab', 'water', 'Ripple', 'jet', 'weed', _wetWorn),
+    ('Giant Armoured Crab', 'water', 'Ripple', 'jet', 'weed', _wetWorn),
+    ('Poison Mushroom', 'poison', 'Sores', 'plume', 'vine', _foulWorn),
+    ('Thorny Giant', 'poison', 'Sores', 'plume', 'vine', _foulWorn),
+  ]) {
+    // (Everything its element can put on it, whatever it is made with.)
+    final d = _with(
+      '$element$skin',
+      '${element}All',
+      '${element}Both',
+      on: _made(name),
+    );
 
-    test('$name: its vents blow up and its weed hangs, in every move', () {
+    test('$name: what it blows goes up, what hangs hangs, in every move', () {
       final m = _build(d);
       expect(m.triangles, lessThan(3200));
       final own = [
         for (final j in m.joints)
-          if (RegExp(r'^(jet|weed)\d+$').hasMatch(j.name)) j,
+          if (RegExp('^($blown|$hung)\\d+\$').hasMatch(j.name)) j,
       ];
-      expect(own.where((j) => j.name.startsWith('jet')), isNotEmpty);
-      expect(own.where((j) => j.name.startsWith('weed')), isNotEmpty);
+      expect(own.where((j) => j.name.startsWith(blown)), isNotEmpty);
+      expect(own.where((j) => j.name.startsWith(hung)), isNotEmpty);
       for (final c in m.clips) {
         final n = c.times.length;
         for (final f in own) {
@@ -263,18 +283,39 @@ void main() {
             }
           }
         }
+        // (On every key: what hangs never goes into the ground.)
+        for (var i = 0; i < n; i++) {
+          final w = clipWorld(m, c, i);
+          for (final p in m.pieces.where((p) => p.joint.startsWith(hung))) {
+            final v = p.mesh.positions;
+            for (var k = 0; k + 2 < v.length; k += 3) {
+              final y = w[p.joint]!
+                  .transformed3(Vector3(v[k], v[k + 1], v[k + 2]))
+                  .y;
+              expect(
+                y,
+                greaterThan(-1e-3 * (m.facts['height']! as double)),
+                reason: '${c.id} ${p.name} ${c.times[i]}',
+              );
+            }
+          }
+        }
         for (var i = 0; i < n; i += 5) {
           final w = clipWorld(m, c, i);
           for (final f in own) {
             final at = w[f.name]!.getTranslation();
             final top = w[f.name]!.transformed3(Vector3(0, 1, 0)) - at;
-            expect(top.y, greaterThan(0.5), reason: '${c.id} ${f.name}');
+            expect(
+              top.normalized().y,
+              greaterThan(0.5),
+              reason: '${c.id} ${f.name}',
+            );
           }
         }
       }
     });
 
-    test('$name: the file holds its skin, weed, vents and effects', () async {
+    test('$name: the file holds its skin, parts and effects', () async {
       final m = _build(d);
       final glb = exportMonsterGlb(
         m,
@@ -286,7 +327,7 @@ void main() {
       final j = glbJson(glb)!;
       final extras = j['extras'] as Map;
       final fx = (extras['effects'] as List).cast<Map>();
-      expect({for (final e in fx) e['effect']}, {'coat_drips', 'mouth_froth'});
+      expect({for (final e in fx) e['effect']}, worn);
       final library = {
         for (final e in moreEffects) e.name,
         for (final (e, _) in moreVariants()) e.name,
@@ -299,11 +340,12 @@ void main() {
         expect(e['metres'], greaterThan(0));
       }
       final facts = (extras['game'] as Map)['element'] as Map;
-      expect(facts['elements'], ['water']);
+      expect(facts['elements'], [element]);
       expect(facts.containsKey('flames'), isFalse);
       final parents = extras['jointParents'] as Map;
-      final jets = (facts['jets'] as List).cast<Map>();
-      final weed = (facts['weed'] as List).cast<Map>();
+      final jets = (facts['${blown}s'] as List).cast<Map>();
+      final weed = (facts[hung == 'weed' ? hung : '${hung}s'] as List)
+          .cast<Map>();
       expect(jets, isNotEmpty);
       expect(weed, isNotEmpty);
       for (final f in [...jets, ...weed]) {
@@ -357,6 +399,33 @@ void main() {
     expect(b.design.colors, a.design.colors);
     // (One can turn into the other in the middle of a move.)
     expect([for (final c in b.clips) c.id], [for (final c in a.clips) c.id]);
+  });
+
+  test('the thorny giant is the poison mushroom grown up', () {
+    final a = _build(_made('Poison Mushroom')),
+        b = _build(_made('Thorny Giant'));
+    expect(
+      b.facts['bodyHeight']! as double,
+      greaterThan(4 * (a.facts['bodyHeight']! as double)),
+    );
+    for (final s in const ['cap', 'pattern', 'legs', 'elementSkin']) {
+      expect(b.design.parts[s], a.design.parts[s], reason: s);
+    }
+    expect(b.design.colors, a.design.colors);
+    expect([for (final c in b.clips) c.id], [for (final c in a.clips) c.id]);
+  });
+
+  test('a mushroom that glows keeps that glow beside its element', () {
+    final d = _with(
+      'poisonVeins',
+      'none',
+      'none',
+      on: mushroomType.start,
+      colors: const {'glow': 0xFF3460F4, 'elementGlow': 0xFF40E070},
+    );
+    final j = glbJson(exportMonsterGlb(_build(d)))!;
+    final game = (j['extras'] as Map)['game'] as Map;
+    expect((game['element'] as Map)['glow'], '#40e070');
   });
 
   test('the big cat is a shape of its own, not a cat scaled up', () {

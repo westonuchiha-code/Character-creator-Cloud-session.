@@ -1216,7 +1216,7 @@ MonsterModel buildScorpionCrabModel(
     attach: attach,
     facts: {},
   );
-  final (lo, hi) = _ownBounds(model);
+  final (lo, hi) = elementBodyBounds(model);
   final span = math.max(hi.x - lo.x, hi.z - lo.z);
   model.facts.addAll({
     'rig': 'scorpionCrab',
@@ -1495,24 +1495,6 @@ List<ElementPatch> _elementPatches(ScorpionCrabSpec s) {
       tube(ScTex.foot, l.lengths[2], l.radius * 0.6, 0.4, to: 0.5),
     ],
   ];
-}
-
-/// [m]'s bounds without what hangs or blows off it (its own size).
-(Vector3, Vector3) _ownBounds(MonsterModel m) {
-  if (m.pieces.every((p) => !p.glow && !p.joint.startsWith('weed'))) {
-    return m.bounds;
-  }
-  final lo = Vector3.all(double.infinity), hi = Vector3.all(-double.infinity);
-  for (final p in m.pieces) {
-    if (p.glow || p.joint.startsWith('weed')) continue;
-    final at = m.joint(p.joint).bind, pos = p.mesh.positions;
-    for (var i = 0; i + 2 < pos.length; i += 3) {
-      final v = at + Vector3(pos[i], pos[i + 1], pos[i + 2]);
-      Vector3.min(lo, v, lo);
-      Vector3.max(hi, v, hi);
-    }
-  }
-  return (lo, hi);
 }
 
 /// A segmented tail's tip of [kind] at [at] along [dir] ([curl]: the way

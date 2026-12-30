@@ -369,12 +369,14 @@ final List<MonsterCategory> mushroomCategories = [
           ?_slot(c, 'ring', 'full'),
           ?_slot(c, 'drips', 'cap'),
           ?_slot(c, 'topper', 'cap'),
+          ?_slot(c, 'thorns', 'full'),
           ?_slot(c, 'glow', 'under'),
         ],
       ),
     ],
     const ['extras'],
   ),
+  poisonElementCategory,
   MonsterCategory(
     'colours',
     'Colours',
@@ -387,7 +389,9 @@ final List<MonsterCategory> mushroomCategories = [
         (c) => [
           for (final ch in c.type.channels)
             // (The glow's colour shows on one that glows.)
-            if (ch.id != 'glow' || _has(c, 'glow')) _channel(c, ch),
+            if (!_elementColour(c, ch.id) &&
+                (ch.id != 'glow' || _has(c, 'glow')))
+              _channel(c, ch),
         ],
       ),
     ],
@@ -536,7 +540,7 @@ final List<MonsterCategory> scorpionCrabCategories = [
         'full',
         (c) => [
           for (final ch in c.type.channels)
-            if (!_elementColours.contains(ch.id)) _channel(c, ch),
+            if (!_elementColour(c, ch.id)) _channel(c, ch),
         ],
       ),
     ],
@@ -982,8 +986,16 @@ final List<MonsterCategory> catCategories = [
 /// each picked on its own.
 final elementCategory = _element(Icons.local_fire_department_outlined);
 
-/// The colours of an element: on its own page, not with the monster's.
-const _elementColours = {'glow', 'glowHot'};
+/// Whether channel [id] is a colour of the element: on its own page, not
+/// with the monster's. (A mushroom has a glow that is not one.)
+bool _elementColour(MonsterCtx c, String id) => switch (id) {
+  'elementGlow' || 'elementHot' || 'glowHot' => true,
+  'glow' => c.type.channel('glowHot') != null,
+  _ => false,
+};
+
+/// A poison one's.
+final poisonElementCategory = _element(Icons.coronavirus_outlined);
 
 /// A water one's.
 final waterElementCategory = _element(Icons.water_drop_outlined);
@@ -1007,12 +1019,11 @@ MonsterCategory _element(IconData icon) => MonsterCategory(
       'Colours',
       'full',
       (c) => [
-        if (hasElement(c.d))
+        if (hasElement(c.d)) ...[
           for (final ch in c.type.channels)
-            if (_elementColours.contains(ch.id))
-              _channel(c, ch)
-            else
-              NoteRow('It has no element: pick a skin, parts or an effect.'),
+            if (_elementColour(c, ch.id)) _channel(c, ch),
+        ] else
+          NoteRow('It has no element: pick a skin, parts or an effect.'),
       ],
     ),
   ],

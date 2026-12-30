@@ -51,10 +51,26 @@ void main() {
       );
       final own = ((_file(d)['extras'] as Map)['effects'] as List).cast<Map>();
       expect(own, isNotEmpty);
-      expect(
-        clipEffects(_file(d)),
-        containsAll([for (final e in own) e['effect']]),
-      );
+      final packed = clipEffects(_file(d));
+      for (final e in own) {
+        expect(packed, contains(e['effect']));
+      }
     }
+  });
+
+  test('a mushroom has poison on its own Element page, and a pack takes its '
+      'spores and slime along', () {
+    expect(monsterCategoriesOf(mushroomType), contains(poisonElementCategory));
+    final giant = mushroomType.presets.firstWhere(
+      (d) => d.name == 'Thorny Giant',
+    );
+    expect(
+      clipEffects(_file(giant)),
+      containsAll(['coat_spores', 'mouth_drool']),
+    );
+    expect(
+      clipEffects(_file(mushroomType.start)),
+      isNot(contains('coat_spores')),
+    );
   });
 }

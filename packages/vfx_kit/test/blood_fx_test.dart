@@ -509,6 +509,8 @@ void main() {
       'coat_embers': 904002617,
       'coat_drips': 729491149,
       'mouth_froth': 2016748635,
+      'coat_spores': 374928228,
+      'mouth_drool': 160535690,
       'washer_jet': 1003059258,
       'washer_splash': 639581731,
       'cast_circle_flat': 142648516,
