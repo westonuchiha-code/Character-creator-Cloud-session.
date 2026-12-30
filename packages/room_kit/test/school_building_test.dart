@@ -188,6 +188,29 @@ void main() {
     expect(names, contains('building:plaster_FBF4E2'));
     expect(names, contains('building:plasterWear_FBF4E2'));
     expect(names.where((n) => n.contains('stucco')), isEmpty);
+    // (The doors' sill is the porch's concrete, not painted wall; the
+    // porch's front stands clear of the ground's skirt behind it.)
+    final p = BuildingPlan(_school());
+    final z1 = p.entryFront + BuildingPlan.porchDepth;
+    for (final q in m.root.all) {
+      final mesh = q.mesh;
+      if (mesh == null || !q.name.startsWith('school_')) continue;
+      final at = mesh.positions, ix = mesh.indices;
+      for (var t = 0; t + 2 < ix.length; t += 3) {
+        double c(int k, int axis) => at[ix[t + k] * 3 + axis];
+        final flat = [0, 1, 2].every((k) => c(k, 1).abs() < 1e-3);
+        if (flat && q.material.contains('plaster')) {
+          fail('a painted face on the floor in ${q.name}');
+        }
+        if (!q.name.endsWith('_ground') && !q.name.contains('_door')) {
+          expect(
+            [0, 1, 2].every((k) => (c(k, 2) - z1).abs() < 0.005),
+            isFalse,
+            reason: '${q.name} in the plane of the ground\'s skirt',
+          );
+        }
+      }
+    }
     // (Another building keeps its own walls.)
     final h = buildRoomModel(_on(BuildingType.house.make('h', 20, 20)));
     expect(h.root.all.where((p) => p.material.contains('plaster')), isEmpty);

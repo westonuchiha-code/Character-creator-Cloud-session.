@@ -1476,7 +1476,8 @@ int _seedOf(String s) {
             at(q.u0, q.v1, dd),
           ], V(0, -1, 0));
         }
-        side.face([
+        // (A school entrance's sill is walked on: the porch's concrete.)
+        (q.kind == 'entry' ? fin('cast', 0xFFC4BEB2) : side).face([
           at(q.u0, q.v0),
           at(q.u1, q.v0),
           at(q.u1, q.v0, dd),
@@ -2061,8 +2062,11 @@ int _seedOf(String s) {
       const under = BuildingPlan.porchHeight / 2, step = BuildingPlan.porchStep;
       if (p.porch) {
         final ground = fin('cast', 0xFFC4BEB2);
-        ground.box(a, foot, z0, c, 0, z1);
-        ground.box(a, foot, z1, c, -under, z1 + step);
+        // (Just past the ground's skirt round it, [_groundSlab], or the two
+        // flicker in one plane.)
+        const lap = 0.015;
+        ground.box(a - lap, foot, z0, c + lap, 0, z1 + lap);
+        ground.box(a - lap, foot, z1 + lap, c + lap, -under, z1 + step);
       }
       final y = math.min(BuildingPlan.canopyHeight, s - 0.4);
       final zc = p.porch ? z1 + 0.1 : z0 + 1.5;

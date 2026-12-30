@@ -1311,7 +1311,7 @@ After each: where it goes.
 - **Upper floors** (`buildings[].upper`): Windows `windows`, Outside walkways `walkways`, Balconies `balconies`, Band windows `bands`, Round windows `portholes`, Glass curtain wall `glass`, Classroom windows `classrooms`, Plain `plain`
 - **Roof** (`buildings[].roof`): Flat, with a parapet `flat` / Pitched `pitched` / Shed (one slope) `shed` / Rounded edge `round` / Rounded overhang `overhang`
 - **Roof finish** (`buildings[].roofFinish`): Standard `standard`, Concrete `concrete`, Shingles `shingle`, Corrugated metal `metal`, Thatch `thatch`, Sod (grass) `sod`
-- **Walls** (`buildings[].wall`): Brick `brick`, Render `stucco`, Siding `siding`, Concrete `cast`, Tiles `tiles`, Corrugated metal `metal`, Timber boards `boards`, Cob `cob`, Logs `logs`
+- **Walls** (`buildings[].wall`): Brick `brick`, Render `stucco`, Siding `siding`, Concrete `cast`, Tiles `tiles`, Corrugated metal `metal`, Timber boards `boards`, Cob `cob`, Logs `logs`, Smooth plaster `plaster`
 - **Shutter** (`buildings[].shutter`): None `none`, Open `open`, Closed `closed`
 - **Fence round its lot** (`fenceRuns[].kind`): the same as Fence along it on Page Room
 - **Fence colours** (`fenceRuns[].colourway`): the same as Fence colours on Page Room

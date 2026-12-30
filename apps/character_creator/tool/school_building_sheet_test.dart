@@ -3,8 +3,8 @@
 // for size, the doors open and shut, its back, at night and in the clean
 // look.
 //
-//   flutter test --enable-impeller --enable-flutter-gpu \
-//     tool/school_building_sheet_test.dart --dart-define=OUT=some/dir
+//   OUT=some/dir flutter test --enable-impeller --enable-flutter-gpu \
+//     tool/school_building_sheet_test.dart
 //
 // ONLY=gate,front: those pictures alone.
 import 'dart:io';
@@ -18,8 +18,10 @@ import 'package:engine3d/gpu.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:room_kit/room_kit.dart';
 
-const _out = String.fromEnvironment('OUT', defaultValue: 'build/school');
-const _only = String.fromEnvironment('ONLY');
+// (From the environment, not --dart-define: every new define leaves another
+// compiled copy of the whole app behind.)
+final _out = Platform.environment['OUT'] ?? 'build/school';
+final _only = Platform.environment['ONLY'] ?? '';
 const _w = 1280, _h = 800;
 
 const _wide = 60.0, _deep = 56.0;
