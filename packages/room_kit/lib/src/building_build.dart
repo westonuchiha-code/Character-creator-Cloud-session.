@@ -4011,8 +4011,8 @@ int _seedOf(String s) {
       if (door != null) {
         openings.add(
           _Opening(
-            rx - 0.5,
-            rx + 0.5,
+            rx - door.width / 2,
+            rx + door.width / 2,
             0,
             b.arches ? 2.45 : 2.1,
             'door',

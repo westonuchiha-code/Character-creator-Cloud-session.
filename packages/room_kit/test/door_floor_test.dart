@@ -162,10 +162,10 @@ void main() {
           'room': (await instantiateRoom(buildRoomModel(d))).root,
           '.glb': await loadGltf(glb),
         };
-        final solids =
-            ((_extras(glb, 'building_b')['solids'] as List?) ?? const [])
-                .cast<Map>();
         for (final (body, p, o) in doors) {
+          // (Each piece's collision on its own node, in its own space.)
+          final solids = (_extras(glb, 'building_${body.id}')['solids'] as List)
+              .cast<Map>();
           // (How far in it is open floor: an entry's and an open bay's
           // room; any other, as far as the door set back in the wall.)
           final open = shutter == ShutterState.open;
@@ -174,12 +174,10 @@ void main() {
               : o.key.startsWith('bay') && open
               ? 4.0
               : 0.1;
-          // (An arch hut's door is 1 m wide in any front but glass.)
-          final wide = body.form == BuildingForm.arch ? 1.0 : o.width;
           final spots = [
             for (var k = 1; k < 8; k++)
               for (var z = o.z + 0.3; z > o.z - deep; z -= 0.02)
-                (o.x + (k / 8 - 0.5) * wide, z),
+                (o.x + (k / 8 - 0.5) * o.width, z),
           ];
           for (final e in views.entries) {
             final tris = _low(e.value, 'b_', base);
@@ -187,7 +185,7 @@ void main() {
             for (var k = 1; k < 8; k++) {
               // (A shop's shutter, shut, is across its door.)
               if (!open && body.ground == GroundFloor.shop) break;
-              final x = o.x + (k / 8 - 0.5) * wide;
+              final x = o.x + (k / 8 - 0.5) * o.width;
               (double, double) at(double z) {
                 final (rx, _, rz) = buildingToRoom(d, body, base, x, 0, z);
                 return (rx, rz);
@@ -220,11 +218,7 @@ void main() {
             if (s['door'] != null || s['steps'] == true) continue;
             final top = (s['top'] as num) - 0.02;
             if (top <= 0 || (s['bottom'] as num) > 0.6 || top > 0.6) continue;
-            final (cx, _, cz) = buildingToRoom(d, body, 0, 0, 0, 0);
-            final (ox, _, oz) = buildingToRoom(d, own, 0, 0, 0, 0);
-            if (spots.any(
-              (q) => _in(s['outline'] as List, q.$1 + cx - ox, q.$2 + cz - oz),
-            )) {
+            if (spots.any((q) => _in(s['outline'] as List, q.$1, q.$2))) {
               bad.add('$name, ${o.key}, collision: $top m up');
             }
           }
