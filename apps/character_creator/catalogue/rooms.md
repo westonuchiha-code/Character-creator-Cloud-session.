@@ -1150,6 +1150,7 @@ After each: where it goes.
 - **Kind**: House `house`, Corner shop `shop`, Brick main street shop `mainStreet`, Market stall `stall`, Garage `garage`, Workshop `workshop`, Auto shop `autoShop`, Corrugated shack `shack`, Terraced row `terrace`, Walk-up flats `flats`, City block `cityBlock`, Narrow night block `nightBlock`, Block with a big screen `screenBlock`, Office tower `office`, Round glass tower `glassTower`, Inn `inn`, Adobe house `adobe`, Stacked desert house `desertStack`, Walled fort `fort`, Capsule block `capsule`, House with a dome `domeHouse`, Dome complex `domeComplex`, Tower and wing `towerWing`, Arch hut `hut`, Stacked containers `containers`, Log cabin `cabin`
 - **Style**: Round futurist `futurist`, Desert adobe `adobe`, Dense city `city`, Storybook town `rpg`
 - **Colourway**: Capsule white, red cap `capsule` / Mint and coral `mint` / Lemon and grape `lemon` / Bubblegum and teal `bubblegum` / Tangerine and green `tangerine` / Sky and sun `sky` / Night neon `neon` / Plain `plain`
+- **Sign picture**: Fish `fish`, Noodle bowl `noodles`, Burger `burger`, Pizza slices `pizza`, Bread `bread`, Doughnuts `doughnuts`, Ice creams `ices`, Coffee cup `coffee`, Fruit `fruit`, Chilli `chilli`, Flowers `flowers`, Plants `cactus`, Tyres `tyres`, Spanner `spanner`, Hammers `hammer`, Key `key`, Bicycle `bicycle`, Skateboard `skateboard`, Guitar `guitar`, Records `records`, Cassettes `tapes`, Game pad `gamepad`, Televisions `televisions`, Cameras `cameras`, Dice `dice`, Bowling `bowling`, Scissors `scissors`, Boots `boots`, T-shirts `shirts`, Glasses `glasses`, Washing `washing`, Tooth `tooth`, Cat and paws `paws`, Books `books`, Spray cans `paint`, Bed and moon `bed`
 
 ## Skies
 
@@ -1212,7 +1213,7 @@ After each: where it goes.
 - **Viaduct lamps** (`streets[].viaduct.light`) [with Its bridges: Viaduct: round piers, solid barriers]: the same as Tunnel lamps on Page Room
 - **Sliders**: Width 3m to 40m, Depth 3m to 40m, Height 2.2m to 30m, Width 0.5m to 4m, Point 1 across 0m to 35.5m, Point 1 back to front 0m to 35.5m, Point 2 across 0m to 35.5m, Point 2 back to front 0m to 35.5m, Road width 3m to 36m, Pavement width none to 5m, Kerb height flush to 25 cm, Closed where along it 0% to 100%, Lanes the way it runs 0 to 4, Lanes the other way none (one-way) to 4, Lane width 2.5m to 3.8m, Median none to 8m, Width 4m to 20m, Start grid none to 16 cars, Start across 0m to 39.5m, Start back to front 0m to 39.5m, Start heading 0° to 345°, Length 4m to 200m, Rise (down − / up +) −2.8m to +2.8m, Width at its end as before to 20m, Turn (left − / right +) -180° to 180°, Radius 6m to 300m, Banking flat to 30°, Point 1 across 0m to 63.5m, Point 1 back to front 0m to 47.5m, Point 2 across 0m to 63.5m, Point 2 back to front 0m to 47.5m, Back to front 0m to 7m, Width 1m to 12m, Depth 1m to 10m, Height 1m to 24m, Along 0m to 10.5m, Start across 0m to 35.5m, Start back to front 0m to 35.5m, Length 2m to 100m, Lanes the way it runs, by its end as before to 4, Lanes the other way, by its end as before to 4, Climb (falls below 0) down 5.0 m to up 5.0 m, Median by its end as before to 8m, Starts how high 3m to 400m, Laps 1 to 20, Kicker height 0.4m to 2m, Start across 0m to 63.5m, Start back to front 0m to 47.5m, Climb (falls below 0) down 6.7 m to up 6.7 m, Radius 6m to 600m, Bank (leans into its turn) level to 12.0°, Slope of the drop 25° to 60°, How high over the road 2m to 30m
 - **Colours of your own**: Deck colour, Second colour, Edge colour
-- **Also**: Rough rock walls (a cave), Crumbled, open to the sky (a ruin), Arched ceiling (a tunnel, a vault), Add a deck, Add a pit, Add a pool, Add a patch, Add a path, Add a street, Add a roundabout, Add a track, A shortcut, Add a point, Remove path, Edge lines, Zebra crossings at junctions, Line it with street lamps, Line it with lantern posts, Line it with utility poles, Line it with bollards, Line it with hydrants, Remove street, In the sky, Chevron boards on the curves, Start/finish gantry, A loop (laps), Boost pad, Remove this piece, Add a straight, Add a curve right, Add a curve left, Add a jump, Remove track, Solid ledge, Add stairs, Add a ramp, Remove, Remove deck, Crumbled wall tops (a ruin), Add a gap in its rails, A gate in it, Lit edges, Clouds round it, Guardrail along the drop, Lamps in its barriers, Lamps under its deck, Viaduct lamps on
+- **Also**: Rough rock walls (a cave), Crumbled, open to the sky (a ruin), Arched ceiling (a tunnel, a vault), Add a deck, Add a pit, Add a pool, Add a patch, Add a path, Add a street, Add a roundabout, Add a track, A shortcut, Add a point, Remove path, Edge lines, Zebra crossings at junctions, Line it with street lamps, Line it with lantern posts, Line it with utility poles, Line it with bollards, Line it with hydrants, Remove street, In the sky, Chevron boards on the curves, Start/finish gantry, A loop (laps), Boost pad, Remove this piece, Add a straight, Add a curve right, Add a curve left, Add a jump, Remove track, Add an arena, Solid ledge, Add stairs, Add a ramp, Remove, Remove deck, Crumbled wall tops (a ruin), Add a gap in its rails, A gate in it, Lit edges, Clouds round it, Guardrail along the drop, Lamps in its barriers, Lamps under its deck, Viaduct lamps on
 
 ### Page Room: Closure colours (`closures[].colourway`)
 
@@ -1347,6 +1348,46 @@ After each: where it goes.
 - **Sliders**: Across 0m to 27m, Back to front 0m to 28m, Width 3m to 40m, Depth 3m to 40m, Floors 1 to 30, Floor height 2.6m to 4.5m, Terraced houses off to 8, Pavement round its lot none to 6m, Fence out from its walls 0.5m to 8.0m, Along to the right -20m to 20m, Back from the middle -20m to 20m, Back from the front -20m to 20m
 - **Colours of your own**: Wall colour, Trim, Doors and frames, Roof colour
 - **Also**: Sign board, Rooftop clutter, Awning, Arched doors, Deck along the front, Beam ends, Timber framing, Air-conditioning units, Fire escape, Big screen, Side stairs to the walkways, Stairs up to the roof, Lit band round the roof, A way in at its front, Windows lit (night), Add a wing, Remove building, Remove wing 1, Corner towers, Remove wing 2, A gate at its front
+
+### Page Buildings: Sign picture (`buildings[].signPicture`) [with Add a building: Corner shop]
+
+- Blank
+- Fish `fish`
+- Noodle bowl `noodles`
+- Burger `burger`
+- Pizza slices `pizza`
+- Bread `bread`
+- Doughnuts `doughnuts`
+- Ice creams `ices`
+- Coffee cup `coffee`
+- Fruit `fruit`
+- Chilli `chilli`
+- Flowers `flowers`
+- Plants `cactus`
+- Tyres `tyres`
+- Spanner `spanner`
+- Hammers `hammer`
+- Key `key`
+- Bicycle `bicycle`
+- Skateboard `skateboard`
+- Guitar `guitar`
+- Records `records`
+- Cassettes `tapes`
+- Game pad `gamepad`
+- Televisions `televisions`
+- Cameras `cameras`
+- Dice `dice`
+- Bowling `bowling`
+- Scissors `scissors`
+- Boots `boots`
+- T-shirts `shirts`
+- Glasses `glasses`
+- Washing `washing`
+- Tooth `tooth`
+- Cat and paws `paws`
+- Books `books`
+- Spray cans `paint`
+- Bed and moon `bed`
 
 ## Page Surroundings
 
