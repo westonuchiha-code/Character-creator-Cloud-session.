@@ -109,10 +109,12 @@ void main() {
       for (final p in k.parts) {
         n += p.mesh.triangleCount;
         for (var i = 0; i < p.mesh.vertexCount; i++) {
-          final v = Vector3(
-            p.mesh.positions[i * 3],
-            p.mesh.positions[i * 3 + 1],
-            p.mesh.positions[i * 3 + 2],
+          final v = p.transform.transformed3(
+            Vector3(
+              p.mesh.positions[i * 3],
+              p.mesh.positions[i * 3 + 1],
+              p.mesh.positions[i * 3 + 2],
+            ),
           );
           Vector3.min(lo, v, lo);
           Vector3.max(hi, v, hi);
