@@ -14,10 +14,10 @@ Everybody in it is made up.
 
 ## 1. The pitch
 
-You sit in a circle of chairs, seeing through your own eyes. Four people take
+You sit in a circle of chairs, in first person. Four people take
 turns telling you their worst night; the camera cuts to each face. A piano
 mover got stuck in an elevator. A bus driver chatted to a dead passenger. A
-girl got robbed very politely. Then a nurse describes a man somebody dumped
+girl got robbed politely. Then a nurse describes a man somebody dumped
 outside her hospital. The driver took off in a green car with one headlight.
 
 That was your car.
