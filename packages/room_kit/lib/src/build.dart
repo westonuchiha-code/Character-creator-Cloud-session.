@@ -14,10 +14,10 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:character_kit/facet.dart' show FacetLook;
+import 'package:character_kit/facet.dart' show FacetLook, fewColours;
 import 'package:engine3d/engine3d.dart';
 import 'package:item_kit/item_kit.dart' show ItemModel;
-import 'package:landscape/landscape.dart' show noise;
+import 'package:landscape/landscape.dart' show mixColor, noise;
 
 import 'catalogue.dart';
 import 'colourways.dart';
@@ -27,7 +27,9 @@ import 'wet_ground.dart';
 import 'ground_edges.dart';
 import 'ground_variety.dart';
 import 'night_art.dart';
+import 'pack_art.dart' show to15;
 import 'shadow_art.dart';
+import 'mesh_tags.dart';
 import 'near_grid.dart';
 import 'nature_photos.dart'
     show
@@ -37,8 +39,11 @@ import 'nature_photos.dart'
         panelledFinish,
         streetPaint,
         waterFinish;
+import 'platform_fit.dart';
+import 'platform_motion.dart';
 import 'puddles.dart';
 import 'region.dart';
+import 'rail_export.dart' show railGameData;
 import 'realistic_look.dart';
 import 'realistic_pictures.dart' show softLight;
 import 'road_lead.dart' show joinRuns;
@@ -76,12 +81,15 @@ part 'wet_shine_build.dart';
 part 'landform_build.dart';
 part 'lining_build.dart';
 part 'openings.dart';
+part 'pit_build.dart';
 part 'puddle_build.dart';
 part 'realistic_build.dart';
+part 'rail_build.dart';
 part 'rough_build.dart';
 part 'snow_build.dart';
 part 'street_build.dart';
 part 'track_build.dart';
+part 'sky_track_build.dart';
 part 'wire_build.dart';
 part 'terrain_build.dart';
 part 'tunnel_build.dart';
@@ -135,7 +143,8 @@ double doorSwingLimit(RoomDesign d, RoomOpening o) {
   if (!o.hinged) return doorOpenAngle;
   final own = d.runOf(o);
   if (own == null) return doorOpenAngle;
-  const c = RoomDesign.cell, t = wallThickness;
+  const c = RoomDesign.cell;
+  final t = roomWallDepth(d);
   final hw = d.widthM / 2, hd = d.depthM / 2;
   final f = _wallFrame(d, own);
   final inset = o.style == null ? 0.0 : openingInset;
@@ -156,7 +165,7 @@ double doorSwingLimit(RoomDesign d, RoomOpening o) {
     final (x0, z0) = (g.at.x, g.at.z);
     final gc = math.cos(g.turn), gs = math.sin(g.turn);
     final p = <(double, double)>[
-      for (final (u, w) in [(-t, 0.0), (g.len + t, -t)])
+      for (final (u, w) in [(-wallThickness, 0.0), (g.len + wallThickness, -t)])
         (x0 + u * gc + w * gs, z0 - u * gs + w * gc),
     ];
     blockers.add((
@@ -189,7 +198,7 @@ double doorSwingLimit(RoomDesign d, RoomOpening o) {
         (len, half),
         (0.0, half),
       ])
-        world(hinge + s * ux - h * uw, -t / 2 + s * uw + h * ux),
+        world(hinge + s * ux - h * uw, -wallThickness / 2 + s * uw + h * ux),
     ];
     for (final (bx0, bz0, bx1, bz1) in blockers) {
       if (_overlapsBox(pts, bx0 + tol, bz0 + tol, bx1 - tol, bz1 - tol)) {
@@ -235,6 +244,39 @@ bool _overlapsBox(
 
 /// Wall thickness, and the stub a cut-away wall leaves.
 const wallThickness = 0.12, stubHeight = 0.12;
+
+/// How thick a yard's walls are ([RoomDesign.openSky]): their tops are
+/// seen, and stood on.
+const yardWallThickness = 0.48;
+
+/// How thick [d]'s walls are (metres, out from their inside faces): a
+/// yard's [yardWallThickness], or as thick as there is room for between
+/// two walls back to back; any other room's [wallThickness]. (A doorway
+/// right at an inner corner would open into the next wall's thickness:
+/// there they stay thin.)
+double roomWallDepth(RoomDesign d) {
+  if (!d.openSky || d.outdoor) return wallThickness;
+  var most = yardWallThickness;
+  for (final r in d.wallRuns) {
+    final (nx, nz) = r.side.inward;
+    for (var a = r.from; a < r.to; a++) {
+      final (x, z) = r.insideCell(a);
+      // (One cell out is not floor; the next one is: a wall between.)
+      if (d.isFloor(x - 2 * nx.round(), z - 2 * nz.round())) {
+        most = math.min(most, RoomDesign.cell / 2 - 0.01);
+      }
+    }
+    if (r.convexStart(d)) continue;
+    final f = _wallFrame(d, r);
+    for (final o in d.openings) {
+      if (o.wall != r.side || d.runOf(o) != r) continue;
+      if (math.min(f.u(o.at), f.u(o.at + o.width)) < most) {
+        return wallThickness;
+      }
+    }
+  }
+  return most;
+}
 
 /// A piece of a built room: a node with maybe a mesh, drawn with one of
 /// the room's materials ([material]: 'floor', 'walls', 'ceiling' (the
@@ -406,8 +448,8 @@ RoomModel _builtModel(
     d.name,
     extras: {
       'room': d.name,
-      // (Outdoors: the light under its sky, dimmer and cooler at dusk.)
-      if (d.outdoor)
+      // (Under a sky: its light, dimmer and cooler at dusk.)
+      if (d.hasSky)
         'light': {
           'ambient': colourHex(ambient),
           'sun': colourHex(sun),
@@ -432,7 +474,13 @@ RoomModel _builtModel(
   final onGround =
       d.outdoor &&
       (d.streets.isNotEmpty || d.buildings.isNotEmpty || d.tracks.isNotEmpty);
-  if (d.areas.isEmpty && d.paths.isEmpty && d.terrain == null && !onGround) {
+  if (d.pits.isNotEmpty && !d.outdoor) {
+    // (With holes in it, and the pits under them: pit_build.dart.)
+    root.children.addAll(_pitFloor(d, floor, walls, g, groundTextures));
+  } else if (d.areas.isEmpty &&
+      d.paths.isEmpty &&
+      d.terrain == null &&
+      !onGround) {
     final fb = MeshBuilder();
     for (final (x0, z0, x1, z1) in rects) {
       _face(
@@ -454,8 +502,8 @@ RoomModel _builtModel(
     // (Outdoor ground: patches, steps and paths, ground_build.dart.)
     root.children.addAll(_ground(d, g, groundTextures, only));
   }
-  // (A crumbled ruin is open to the sky: no ceiling.)
-  if (!d.outdoor && !d.crumbled) {
+  // (A crumbled ruin and a yard are open to the sky: no ceiling.)
+  if (!d.hasSky && !d.crumbled) {
     final cb = MeshBuilder();
     for (final (x0, z0, x1, z1) in rects) {
       _face(
@@ -568,6 +616,7 @@ RoomModel _builtModel(
               : _object(t, o, doors: doors, allLooks: allLooks))
           ..position.setValues(x, y, z)
           ..rotation.setFrom(rot);
+    if (o.platform != null) _setPlatform(d, o, part);
     final wall = t.mount == RoomMount.wall
         ? fullWalls[wallRunOfObject(d, o)?.name]
         : null;
@@ -607,10 +656,10 @@ RoomModel _builtModel(
     }
     final l = t.tags.light;
     if (l != null) {
-      // (Outdoors: the halo round its lamp, shown while it is on.)
+      // (Under a sky: the halo round its lamp, shown while it is on.)
       // (Under its glow part where it has one, so in the file it shows
       // and hides with the glow, as a game switches a light already.)
-      if (d.outdoor) {
+      if (d.hasSky) {
         RoomPart? glow;
         // (Or under one that shows in some states only: a torch's flame.)
         for (final c in [
@@ -655,6 +704,11 @@ RoomModel _builtModel(
     root.children.addAll(_closureParts(d, only));
   }
 
+  // (What a broken guardrail or parapet leaves: pieces, hidden.)
+  if (d.outdoor && (d.streets.isNotEmpty || d.tracks.isNotEmpty)) {
+    if (_railPieces(d) case final p?) root.children.add(p);
+  }
+
   // (What lines the roads at any angle: walls of cedars, rock faces.)
   if (d.outdoor && d.linings.isNotEmpty) {
     root.children.addAll(_liningParts(d, only));
@@ -672,7 +726,7 @@ RoomModel _builtModel(
     root.children.add(_areaBackdrop(d));
   }
   // (What is in its sky: clouds, the sun, the moon, stars.)
-  if (d.outdoor) root.children.add(_skyPart(d));
+  if (d.hasSky) root.children.add(_skyPart(d));
   if (d.marks.isNotEmpty) root.children.addAll(_markParts(d));
 
   // (The dark band along each building's foot: shadow_build.dart.)
@@ -742,6 +796,25 @@ RoomModel _builtModel(
     items: items,
     region: only,
   );
+}
+
+/// Puts platform [o]'s parts where they are as its room starts, and
+/// what a game needs to move it in [part]'s extras (`motion`).
+void _setPlatform(RoomDesign d, PlacedObject o, RoomPart part) {
+  final m = platformMotionIn(d, o)!;
+  final now = platformAt(m, PlatformState(m), 0, false);
+  for (final p in part.children) {
+    if (p.name == '${o.id}_platform') {
+      final (x, y, z) = now.offset;
+      p.position.add(Vector3(x, y, z));
+      if (now.turn != 0) {
+        p.rotation.setFrom(Quaternion.axisAngle(Vector3(0, 1, 0), now.turn));
+      }
+    } else if (p.name.startsWith('${o.id}_chain')) {
+      p.rotation.setFrom(Quaternion.axisAngle(Vector3(0, 0, 1), now.chain));
+    }
+  }
+  part.extras['motion'] = platformExtras(d, o, (id) => 'obj_$id');
 }
 
 /// How far (metres) round a region ([RoomRegion]) what stands there is
@@ -887,6 +960,20 @@ RoomPart _deck(RoomDesign d, RoomDeck k, RoomFinish floor) {
     };
   }
 
+  // (Where a like deck at the same height lies against it the two are
+  // one: no parapet between them, and no side where the other's body is
+  // as deep.)
+  RoomDeck? beside(RoomWall side, int a) {
+    final l = k.edgeLine(side);
+    final o = switch (side) {
+      RoomWall.back => d.deckAt(a, l - 1),
+      RoomWall.front => d.deckAt(a, l),
+      RoomWall.left => d.deckAt(l - 1, a),
+      RoomWall.right => d.deckAt(l, a),
+    };
+    return o != null && (o.height - h).abs() < 1e-6 ? o : null;
+  }
+
   // The slab's underside and its sides where they show. (A solid
   // ledge: no underside; its sides go down to the floor in the walls'
   // finish.)
@@ -928,10 +1015,11 @@ RoomPart _deck(RoomDesign d, RoomDeck k, RoomFinish floor) {
 
   for (final side in RoomWall.values) {
     final l = k.edgeLine(side) * c;
-    for (final (a, b) in spans(
-      side,
-      (a) => beyond(side, a) && !stairSpan[side]!.contains(a),
-    )) {
+    for (final (a, b) in spans(side, (a) {
+      if (!beyond(side, a) || stairSpan[side]!.contains(a)) return false;
+      final o = beside(side, a);
+      return o == null || (k.solid && !o.solid);
+    })) {
       final ua = a * c - (side.alongX ? hw : hd);
       final ub = b * c - (side.alongX ? hw : hd);
       final n = ((ub - ua) / (rough ? 0.5 : g)).ceil();
@@ -983,7 +1071,7 @@ RoomPart _deck(RoomDesign d, RoomDeck k, RoomFinish floor) {
   // Columns, parapets and stairs: blocks, carved where they meet the
   // slab (which hides what goes into it but is not drawn with them).
   final kit = ShapeKit();
-  const pc = 0.3;
+  const pc = deckColumn;
   for (final (cx, cz) in deckColumnCells(d, k)) {
     final (mx, mz) = d.cellCentre(cx, cz);
     kit.box(pc, y0, pc, deckShellColour, mx, y0 / 2, mz);
@@ -994,12 +1082,11 @@ RoomPart _deck(RoomDesign d, RoomDeck k, RoomFinish floor) {
   final rail = k.solid ? shade(sides.colour, 0.82) : deckRailColour;
   for (final side in RoomWall.values) {
     final l = k.edgeLine(side) * c;
-    for (final (a, b) in spans(
-      side,
-      (a) => beyond(side, a) && !stairSpan[side]!.contains(a),
-    )) {
-      final ua = a * c - (side.alongX ? hw : hd);
-      final ub = b * c - (side.alongX ? hw : hd);
+    for (final (a, b) in spans(side, (a) => parapetAt(d, k, side, a))) {
+      // (On over an inner corner it makes with a like deck's.)
+      final (more0, more1) = parapetCorners(d, k, side, a, b);
+      final ua = a * c - (side.alongX ? hw : hd) - (more0 ? pt : 0);
+      final ub = b * c - (side.alongX ? hw : hd) + (more1 ? pt : 0);
       // (Rough rock: the lip in uneven stones, rough_build.dart.)
       if (ph <= 0) continue;
       if (rough) {
@@ -1013,8 +1100,7 @@ RoomPart _deck(RoomDesign d, RoomDeck k, RoomFinish floor) {
         bool lipAt(RoomWall across, int cell) =>
             k.edgeSpan(across).$1 <= cell &&
             cell < k.edgeSpan(across).$2 &&
-            beyond(across, cell) &&
-            !stairSpan[across]!.contains(cell);
+            parapetAt(d, k, across, cell);
         final lo = side.alongX
             ? false
             : a == a0 &&
@@ -1094,6 +1180,55 @@ RoomPart _deck(RoomDesign d, RoomDeck k, RoomFinish floor) {
   return RoomPart('deck_${k.id}', children: children, extras: deckInfo(d, k));
 }
 
+/// How wide a deck's columns are (metres).
+const deckColumn = 0.3;
+
+/// Whether deck [k]'s edge on [side] has its parapet at cell [a] along
+/// it: floor beyond it, no stairs of its own there, none coming down on
+/// it there from a higher deck, and no like deck at the same height
+/// against it.
+bool parapetAt(RoomDesign d, RoomDeck k, RoomWall side, int a) {
+  final l = k.edgeLine(side);
+  final ((ox, oz), (ix, iz)) = switch (side) {
+    RoomWall.back => ((a, l - 1), (a, l)),
+    RoomWall.front => ((a, l), (a, l - 1)),
+    RoomWall.left => ((l - 1, a), (l, a)),
+    RoomWall.right => ((l, a), (l - 1, a)),
+  };
+  if (!d.isFloor(ox, oz)) return false;
+  if (k.stairs.any((s) => s.side == side && a >= s.at && a < s.at + s.width)) {
+    return false;
+  }
+  final o = d.deckAt(ox, oz);
+  if (o == null) return true;
+  if ((o.height - k.height).abs() < 1e-6) return false;
+  return !o.stairs.any((s) => s.base > 0 && s.cells(o).contains((ix, iz)));
+}
+
+/// Whether deck [k]'s parapet along [side] from cell [a] to [b] runs on by
+/// its thickness past each end: where it meets a like deck's parapet round
+/// an inner corner, the two only touch at a line, and the square behind
+/// that line is one of theirs to fill (the one along X's).
+(bool, bool) parapetCorners(
+  RoomDesign d,
+  RoomDeck k,
+  RoomWall side,
+  int a,
+  int b,
+) {
+  if (!side.alongX) return (false, false);
+  final l = k.edgeLine(side);
+  // (The row of cells beyond the edge, and the row on the deck.)
+  final (out, on) = side == RoomWall.back ? (l - 1, l) : (l, l - 1);
+  bool like(RoomDeck? o) => o != null && (o.height - k.height).abs() < 1e-6;
+  bool corner(int x, RoomWall across) {
+    final o = d.deckAt(x, out);
+    return like(o) && like(d.deckAt(x, on)) && parapetAt(d, o!, across, out);
+  }
+
+  return (corner(a - 1, RoomWall.right), corner(b, RoomWall.left));
+}
+
 /// What a game needs to walk deck [k]: its id, level, cells (x, z,
 /// width, depth), height, its top's corners (room space), the slab's
 /// thickness, the parapet's height, the columns' cells, and each flight
@@ -1154,7 +1289,8 @@ List<List<List<double>>> floorOutline(RoomDesign d) {
   return loops;
 }
 
-/// Stairs or a ramp [s] from deck [k] down to the floor: blocks in [kit]
+/// Stairs or a ramp [s] from deck [k] down to the floor (or to the lower
+/// deck its foot is on, [RoomStair.base]): blocks in [kit]
 /// (room space; null: none), and what a game needs to walk it: its id,
 /// kind, the edge it leaves from, its floor cells, width, length and
 /// height (metres), its steps (count, rise, run) or a ramp's slope, the
@@ -1167,7 +1303,8 @@ Map<String, Object?> _stairs(
   ShapeKit? kit,
 ) {
   const c = RoomDesign.cell;
-  final hw = d.widthM / 2, hd = d.depthM / 2, h = k.height;
+  final hw = d.widthM / 2, hd = d.depthM / 2, h = s.riseOf(k);
+  final foot = s.base;
   final n = s.steps(h), len = s.length(h) * c, w = s.width * c;
   final l = k.edgeLine(s.side) * c - (s.side.alongX ? hd : hw);
   final mid = (s.at + s.width / 2) * c - (s.side.alongX ? hw : hd);
@@ -1179,9 +1316,10 @@ Map<String, Object?> _stairs(
     RoomWall.right => (1.0, 0.0),
   };
   // (A point [out] metres down the flight from the deck's edge.)
+  // ([y] metres over its foot.)
   Vector3 at(double out, double y) => s.side.alongX
-      ? Vector3(mid, y, l + oz * out)
-      : Vector3(l + ox * out, y, mid);
+      ? Vector3(mid, foot + y, l + oz * out)
+      : Vector3(l + ox * out, foot + y, mid);
   // (A solid ledge's steps are cut from it: the floor's colour.)
   final stone = k.solid
       ? roomFinish(d.floor, FinishUse.floor).colour
@@ -1292,6 +1430,10 @@ Map<String, Object?> _stairs(
       'stepRun': round4(s.run(h)),
     },
     if (s.ramp) 'slope': round4(h / len),
+    if (s.base > 0) ...{
+      'base': round4(s.base),
+      'onto': ?_deckUnder(d, k, s)?.id,
+    },
     // (Down the flight, along the floor.)
     'down': [ox, 0, oz],
     // (Where its middle meets the floor and the deck: a game walks
@@ -1299,6 +1441,13 @@ Map<String, Object?> _stairs(
     'bottom': pt(at(len, 0)),
     'top': pt(at(0, h)),
   };
+}
+
+/// The deck flight [s] from [k] comes down on (null: the floor).
+RoomDeck? _deckUnder(RoomDesign d, RoomDeck k, RoomStair s) {
+  if (s.base <= 0) return null;
+  final (x, z) = s.cells(k).first;
+  return d.deckAt(x, z);
 }
 
 /// Where each seat of the room is (room space) and which way a sitter
@@ -1333,10 +1482,12 @@ void _face(
   double u0 = 0,
   double v0 = 0,
   List<double>? cuts,
+  List<double>? rows,
 }) {
   // ([cuts]: where its columns fall along [du], 0 to 1, instead of
-  // evenly.)
+  // evenly; [rows]: its rows up [dv].)
   if (cuts != null) nu = cuts.length - 1;
+  if (rows != null) nv = rows.length - 1;
   nu = math.max(1, nu);
   nv = math.max(1, nv);
   final lu = math.sqrt(du[0] * du[0] + du[1] * du[1] + du[2] * du[2]);
@@ -1348,7 +1499,7 @@ void _face(
   int? base;
   for (var j = 0; j <= nv; j++) {
     for (var i = 0; i <= nu; i++) {
-      final a = cuts?[i] ?? i / nu, c = j / nv;
+      final a = cuts?[i] ?? i / nu, c = rows?[j] ?? j / nv;
       final v = b.vertex(
         origin[0] + du[0] * a + dv[0] * c,
         origin[1] + du[1] * a + dv[1] * c,
@@ -1507,7 +1658,11 @@ List<(double, double, double, double)> floorRects(RoomDesign d) {
   // (A fence on uneven ground follows it: cut a metre at most along.)
   final drape = d.outdoor && hasGround(d);
   final g = drape ? math.min(meshGrain(d), 1.0) : meshGrain(d);
-  const t = wallThickness;
+  // (A yard's walls: thick, and in their finish all round, since their
+  // tops and outsides are seen.)
+  final yard = d.openSky && !d.outdoor;
+  final t = roomWallDepth(d);
+  final sm = yard ? finish.metres : 1.0;
   final convex = run.convexStart(d);
   final openings = [
     for (final o in d.openings)
@@ -1537,11 +1692,25 @@ List<(double, double, double, double)> floorRects(RoomDesign d) {
   // (A crumbled ruin: every face of the run with a column at each half
   // metre along it, so their broken tops are one line, rough_build.dart.)
   List<double>? knots(double from, double to) {
-    if (!d.crumbled || d.outdoor) return null;
+    if ((!d.crumbled && !yard) || d.outdoor) return null;
     final out = <double>[0];
     final span = to - from;
     if (span.abs() < 1e-9) return null;
     final lo = math.min(from, to), hi = math.max(from, to);
+    // (A yard's inside, top and outside, seen against the sky: cut at the
+    // same places along, so their edges share every corner.)
+    if (!d.crumbled) {
+      final step = 0.5 * g;
+      final ks = <double>[
+        for (var k = (lo / step).floor(); k * step < hi; k++)
+          if (k * step > lo + 1e-3 && k * step < hi - 1e-3) k * step,
+      ];
+      return [
+        0,
+        for (final k in span > 0 ? ks : ks.reversed) (k - from) / span,
+        1,
+      ];
+    }
     // (Just either side of each half metre: the step between stones.)
     final ks = <double>[
       for (var k = (lo / 0.5).floor(); k * 0.5 < hi + 0.03; k++)
@@ -1555,6 +1724,37 @@ List<(double, double, double, double)> floorRects(RoomDesign d) {
     return out;
   }
 
+  // (A yard: every wall, and every piece of one round its openings, cut
+  // at the same heights, those of all its openings among them: where two
+  // pieces meet they share every corner, and no speck of sky shows.)
+  final levels = !yard
+      ? const <double>[]
+      : ({
+          0.0,
+          for (var y = 0.5 * g; y < h - 1e-3; y += 0.5 * g) y,
+          for (final r in d.wallRuns)
+            for (final o in d.openings)
+              if (o.wall == r.side && d.runOf(o) == r)
+                ...() {
+                  final (a, b) = o.style == null
+                      ? (o.bottom, o.top)
+                      : openingSpan(
+                          o,
+                          o.width * RoomDesign.cell - 2 * openingInset,
+                          h,
+                        );
+                  return [a, b];
+                }(),
+        }.toList()..sort());
+  List<double>? rowsOf(double y0, double y1) => !yard
+      ? null
+      : [
+          0,
+          for (final y in levels)
+            if (y > y0 + 1e-3 && y < y1 - 1e-3) (y - y0) / (y1 - y0),
+          1,
+        ];
+
   void rect(
     double u0,
     double u1,
@@ -1565,11 +1765,18 @@ List<(double, double, double, double)> floorRects(RoomDesign d) {
     required bool top,
     required bool bottom,
     bool stubbed = false,
+    bool? first,
+    (double, double)? leftHole,
+    (double, double)? rightHole,
   }) {
     final l = u1 - u0, hh = y1 - y0;
     // (The inside face from the run's very start: 0, past a stopped-short
     // body at an inner corner, short of a reached-over one.)
-    final iu0 = u0 < t + 1e-6 && u0 > -t - 1e-6 && u0 != 0 ? 0.0 : u0;
+    final iu0 = yard
+        ? (first ?? u0 == cols.first.$1 ? 0.0 : u0)
+        : u0 < t + 1e-6 && u0 > -t - 1e-6 && u0 != 0
+        ? 0.0
+        : u0;
     final il = u1 - iu0;
     _face(
       inner,
@@ -1583,6 +1790,7 @@ List<(double, double, double, double)> floorRects(RoomDesign d) {
       u0: iu0,
       v0: y0,
       cuts: knots(iu0, u1),
+      rows: rowsOf(y0, y1),
     );
     _face(
       shell,
@@ -1591,8 +1799,11 @@ List<(double, double, double, double)> floorRects(RoomDesign d) {
       [0, hh, 0],
       (l / g).ceil(),
       (hh / g).ceil(),
-      1,
+      sm,
+      u0: yard ? -u1 : 0,
+      v0: yard ? y0 : 0,
       cuts: knots(u1, u0),
+      rows: rowsOf(y0, y1),
     );
     if (top) {
       _face(
@@ -1602,20 +1813,52 @@ List<(double, double, double, double)> floorRects(RoomDesign d) {
         [0, 0, -t],
         (l / 1).ceil(),
         1,
-        1,
+        sm,
+        u0: yard ? u0 : 0,
         cuts: knots(u0, u1),
       );
     }
     if (bottom) {
-      _face(shell, [u0, y0, -t], [l, 0, 0], [0, 0, t], (l / 1).ceil(), 1, 1);
+      _face(shell, [u0, y0, -t], [l, 0, 0], [0, 0, t], (l / 1).ceil(), 1, sm);
     }
     if (right) {
-      _face(shell, [u1, y0, 0], [0, 0, -t], [0, hh, 0], 1, (hh / 1).ceil(), 1);
+      _face(
+        shell,
+        [u1, rightHole?.$1 ?? y0, 0],
+        [0, 0, -t],
+        [0, rightHole == null ? hh : rightHole.$2 - rightHole.$1, 0],
+        1,
+        (hh / 1).ceil(),
+        sm,
+        v0: yard ? rightHole?.$1 ?? y0 : 0,
+        rows: rowsOf(rightHole?.$1 ?? y0, rightHole?.$2 ?? y1),
+      );
     }
     if (left) {
-      _face(shell, [u0, y0, -t], [0, 0, t], [0, hh, 0], 1, (hh / 1).ceil(), 1);
+      _face(
+        shell,
+        [u0, leftHole?.$1 ?? y0, -t],
+        [0, 0, t],
+        [0, leftHole == null ? hh : leftHole.$2 - leftHole.$1, 0],
+        1,
+        (hh / 1).ceil(),
+        sm,
+        v0: yard ? leftHole?.$1 ?? y0 : 0,
+        rows: rowsOf(leftHole?.$1 ?? y0, leftHole?.$2 ?? y1),
+      );
     }
   }
+
+  // (A yard's walls go a little into the ground: no sky shows along
+  // their foot.)
+  final foot = yard ? -0.06 : 0.0;
+  // (Beside an opening a yard's wall is closed only as high as the hole:
+  // past it that side would show as a line in the lit wall.)
+  (double, double)? holeOf((double, double, RoomOpening?) c) => switch (c.$3) {
+    final o? when yard =>
+      o.style == null ? (o.bottom, o.top) : openingSpan(o, c.$2 - c.$1, h),
+    _ => null,
+  };
 
   final doors = <RoomPart>[];
   for (final (i, (u0, u1, o)) in cols.indexed) {
@@ -1625,7 +1868,7 @@ List<(double, double, double, double)> floorRects(RoomDesign d) {
       rect(
         u0,
         u1,
-        0,
+        foot,
         h,
         // (Ends: only a reached-over start shows; the other ends lie
         // against the next run.)
@@ -1633,6 +1876,8 @@ List<(double, double, double, double)> floorRects(RoomDesign d) {
         right: nextOpen,
         top: true,
         bottom: false,
+        leftHole: prevOpen ? holeOf(cols[i - 1]) : null,
+        rightHole: nextOpen ? holeOf(cols[i + 1]) : null,
       );
       continue;
     }
@@ -1642,29 +1887,34 @@ List<(double, double, double, double)> floorRects(RoomDesign d) {
         ? (o.bottom, o.top)
         : openingSpan(o, u1 - u0, h);
     final shape = _holeShape(o, u0, u1 - u0, y0, y1);
+    // (A yard has the sky behind it: over an arch the wall laps a hair
+    // down past the pieces round it, so no line of sky shows there.)
+    final lap = yard ? 0.002 : 0.0;
     if (y0 > 0) {
       rect(
         u0,
         u1,
-        0,
+        foot,
         y0,
         left: false,
         right: false,
         // (Under a round hole the wall goes on up round it.)
         top: shape == null || o.style == 'arch',
         bottom: false,
+        first: i == 0,
       );
     }
     if (y1 < h) {
       rect(
         u0,
         u1,
-        y1,
+        shape == null ? y1 : y1 - lap,
         h,
         left: false,
         right: false,
         top: true,
         bottom: shape == null,
+        first: i == 0,
       );
     }
     if (shape != null) {
@@ -1678,6 +1928,8 @@ List<(double, double, double, double)> floorRects(RoomDesign d) {
         y0,
         y1,
         finish.metres,
+        depth: t,
+        shellMetres: yard ? sm : null,
       );
     }
     doors.add(
@@ -1742,6 +1994,7 @@ List<(double, double, double, double)> floorRects(RoomDesign d) {
       round4(f.at.z - math.sin(f.turn) * f.len),
     ],
     'height': h,
+    if (yard) 'thickness': t,
     if (d.outdoor) 'fence': true,
     // (Its foot on the ground all along: 'height' is over the ground.)
     if (drape) 'followsGround': true,
@@ -1785,8 +2038,10 @@ List<(double, double, double, double)> floorRects(RoomDesign d) {
       ),
       RoomPart(
         '${name}_edge',
-        mesh: _coloured(onGround(shell.build()), edge),
-        material: 'shell',
+        mesh: yard
+            ? onGround(shell.build())
+            : _coloured(onGround(shell.build()), edge),
+        material: yard ? 'walls' : 'shell',
       ),
       ...doors,
     ],
@@ -2537,6 +2792,9 @@ RoomPart _object(
           // thing's object id and colourway, a claw, a puck.)
           ...?m?.info,
         },
+        // (What goes about with someone on it has its own: solids.dart.)
+        if (solidsMove(m))
+          'solids': [for (final s in _solidsOf(o, t, g)) s.toJson()],
       },
     );
   }
@@ -2593,6 +2851,16 @@ RoomPart _object(
         ],
     },
   );
+}
+
+/// The solids of [o]'s moving part [g], from its node: a platform's are
+/// its box (a grid's bars are one floor), like its `motion.solid`.
+List<Solid> _solidsOf(PlacedObject o, RoomObjectType t, String g) {
+  if (o.platform case final p? when g == 'platform') {
+    final (w, thick, d) = p.size;
+    return [platformSolid(w, thick, d, round: p.round)];
+  }
+  return movingSolids(t, g);
 }
 
 /// [m] with everything below [y] cut off.
@@ -3166,6 +3434,58 @@ class RoomView {
     }
   }
 
+  final _platforms = <String, (PlatformMotion, PlatformState, double)>{};
+
+  /// Poses every moving platform [t] seconds in. With [riders], the ones
+  /// that wait for something get it, to show what they do: someone on
+  /// for 3 seconds in every 8, a lever thrown and thrown back. Cheap:
+  /// call it every frame.
+  void animatePlatforms(double t, {bool riders = false}) {
+    for (final o in model.design.objects) {
+      if (o.platform == null) continue;
+      final (m, s, last) = _platforms[o.id] ??= () {
+        final m = platformMotionIn(model.design, o)!;
+        // (One running by the clock is as far as it would be by now.)
+        final s = PlatformState(m);
+        if (m.kind.clock && m.on) s.time = t;
+        return (m, s, t);
+      }();
+      _platforms[o.id] = (m, s, t);
+      final by = riders && !m.kind.clock && t % 8 < 3;
+      if (m.kind == PlatformKind.drop) s.on = riders ? t % 8 < 4 : m.on;
+      _posePlatform(o, platformAt(m, s, (t - last).clamp(0.0, 0.1), by));
+    }
+  }
+
+  /// Puts every moving platform back where it starts.
+  void restPlatforms() {
+    if (_platforms.isEmpty) return;
+    _platforms.clear();
+    for (final o in model.design.objects) {
+      if (o.platform == null) continue;
+      final m = platformMotionIn(model.design, o)!;
+      _posePlatform(o, platformAt(m, PlatformState(m), 0, false));
+    }
+  }
+
+  void _posePlatform(PlacedObject o, PlatformNow now) {
+    final (x, y, z) = now.offset;
+    final (sx, sz) = now.shake;
+    // (A spring pressed down.)
+    final down = 0.12 * now.squash;
+    for (final n in _named['${o.id}_platform'] ?? const <Node>[]) {
+      n
+        ..position.setValues(x + sx, o.platform!.top + y - down, z + sz)
+        ..rotation = Quaternion.axisAngle(Vector3(0, 1, 0), now.turn)
+        ..visible = now.shown;
+    }
+    for (var i = 0; i < 2; i++) {
+      for (final n in _named['${o.id}_chain$i'] ?? const <Node>[]) {
+        n.rotation = Quaternion.axisAngle(Vector3(0, 0, 1), now.chain);
+      }
+    }
+  }
+
   final _rides = <String, List<(String, Movable, Vector3)>>{};
 
   /// Poses ride [id]'s moving parts [t] seconds into running. False: it
@@ -3383,6 +3703,12 @@ Future<RoomView> instantiateRoom(RoomModel m) async {
     clear: Clear.glass,
     doubleSided: true,
     name: 'glass',
+  );
+  // (A race track's see-through deck.)
+  surfaces[trackClearMaterial] = Surface(
+    clear: trackClear,
+    doubleSided: true,
+    name: trackClearMaterial,
   );
   surfaces['clear'] = Surface(
     clear: Clear.plastic,

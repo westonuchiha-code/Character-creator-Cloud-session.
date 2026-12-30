@@ -1,6 +1,7 @@
 // Trip Computer: grey-cased liquid-crystal screens. Dark bars of digits
 // on a grey-green glass, block bar graphs, a map in dots. One colour.
 import 'hud_smooth.dart';
+import 'touch_smooth.dart';
 import 'vg.dart';
 
 class LcdStyle extends SmoothStyle {
@@ -258,6 +259,47 @@ class LcdStyle extends SmoothStyle {
     final tw = lettersWide(text, size, heavy: true), pad = size * 0.24 + 8;
     screen(g, cx - tw / 2 - pad, y - pad * 0.7, tw + pad * 2, size + pad * 1.4);
     callWord(g, text, cx, y, size, dark);
+  }
+
+  @override
+  double get touchEase => 0;
+  @override
+  int touchInk(TouchBox b) => b.lit ? 0xFFC2CCA8 : dark;
+  @override
+  int touchHover(TouchBox b) => 0xFFF2F8DC;
+
+  /// A key with a little screen in it: the glass goes dark when pressed.
+  @override
+  void touchPlate(Vg g, TouchBox b) {
+    final rim = b.u * (b.h < 60 * b.u ? 2.6 : 4), r = b.u * 9;
+    final i = b.inset(rim);
+    g.rect(
+      i.x,
+      i.y,
+      i.w,
+      i.h,
+      b.lit
+          ? solid(0xDC26301F)
+          : b.knob
+          ? vGrad(i.y, 0xF0AEBB96, i.y + i.h, 0xF0C2CCA8)
+          : vGrad(i.y, 0xA8AEBB96, i.y + i.h, 0xA8C2CCA8),
+      r: r - rim,
+    );
+    g.rect(i.x, i.y, i.w, b.u * 3, solid(0x38000000), r: b.u, soft: b.u * 3);
+    hudFrame(
+      g,
+      b.x,
+      b.y,
+      b.w,
+      b.h,
+      rim,
+      vGrad(b.y, 0xFF3A3E44, b.y + b.h, 0xFF1E2024),
+      r: r,
+    );
+    if (b.ready) {
+      final k = b.inset(rim + b.u * 2.5);
+      hudFrame(g, k.x, k.y, k.w, k.h, b.u * 1.6, solid(dark), r: b.u * 2);
+    }
   }
 
   @override
