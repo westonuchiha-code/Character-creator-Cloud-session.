@@ -112,7 +112,8 @@ class PlaySession {
     if (a.x != 0 || a.y != 0 || a.jump || a.cast) run.start();
     run.advance(dt, (what) => play(_runSounds[what]!));
     if (goal!.reached(hero)) {
-      run.arrive(coins.worth);
+      // (With those still flying to her.)
+      run.arrive(coins.worth + coins.coming);
       play(switch (run.grade) {
         Grade.a => 'ui_level_up',
         Grade.b || Grade.c => 'ui_quest_done',
@@ -401,6 +402,7 @@ class PlaySession {
         z,
         dt,
         (c) => play(c.kind == 'coinRare' ? 'ui_pickup_rare_dry' : 'ui_coin'),
+        open: !run.over,
       );
     }
     coinsView.advance(dt);

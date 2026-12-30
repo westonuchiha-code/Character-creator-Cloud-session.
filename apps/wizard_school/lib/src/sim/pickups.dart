@@ -53,6 +53,11 @@ class Pickups {
   int get taken => all.where((p) => p.taken).length;
   int get left => all.length - taken;
 
+  /// What those on their way to her are worth: as good as hers.
+  int get coming => all
+      .where((p) => !p.taken && p._pull > 0)
+      .fold(0, (sum, p) => sum + p.worth);
+
   /// All of them lying where they were.
   void reset() {
     worth = 0;
@@ -62,14 +67,15 @@ class Pickups {
   }
 
   /// [dt] seconds on, her middle at ([x], [y], [z]); calls [got] for each
-  /// one taken.
+  /// one taken. Not [open]: only those already coming still come.
   void advance(
     double x,
     double y,
     double z,
     double dt,
-    void Function(Pickup p) got,
-  ) {
+    void Function(Pickup p) got, {
+    bool open = true,
+  }) {
     for (final p in all) {
       if (p.taken || p.inside != null) continue;
       if (p._flying > 0) {
@@ -83,7 +89,7 @@ class Pickups {
       final dx = x - p.x, dy = y - p.y, dz = z - p.z;
       final d = math.sqrt(dx * dx + dy * dy + dz * dz);
       // (Once it has started, it comes all the way.)
-      if (d < near || p._pull > 0) {
+      if (open && d < near || p._pull > 0) {
         p._pull += dt * 40;
         final go = math.min(d, p._pull * dt);
         if (d > 1e-6) {

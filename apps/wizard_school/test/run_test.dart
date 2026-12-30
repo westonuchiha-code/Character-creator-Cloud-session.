@@ -125,6 +125,21 @@ void main() {
       expect(s.coins.worth, greaterThanOrEqualTo(7));
     });
 
+    test('the counter and the grade card say the same', () {
+      expect(p.overWater() && p.shortWay() && p.toDoor(), true);
+      p.wait(3);
+      expect(s.run.coins, s.coins.worth);
+      // Nor does a coin beside her count once the grade is given.
+      final c = s.coins.all.firstWhere((c) => !c.taken && c.inside == null);
+      c
+        ..x = s.hero.x + 1
+        ..y = s.hero.y + 0.8
+        ..z = s.hero.z;
+      p.wait(1);
+      expect(c.taken, false);
+      expect(s.run.coins, s.coins.worth);
+    });
+
     test('again: everything as it was, and it plays the same', () {
       final crate = s.workings.blocks.first.box;
       final at = (crate.x, crate.z);
