@@ -59,6 +59,7 @@ class RoomAt {
     this.building,
     this.lining,
     this.thing,
+    this.platform,
     this.mark,
     this.tool = TerrainTool.raise,
     this.size = 3,
@@ -75,6 +76,7 @@ class RoomAt {
         building: c.building,
         lining: c.lining,
         thing: c.logicPick,
+        platform: c.platform,
         mark: c.chosenMark,
         tool: c.terrainTool,
         size: c.brushSize,
@@ -84,7 +86,7 @@ class RoomAt {
 
   final RoomDesign d;
   final int x, z, level;
-  final String? building, lining, thing;
+  final String? building, lining, thing, platform;
   final int? mark;
   final TerrainTool tool;
   final double size;
@@ -99,6 +101,7 @@ class RoomAt {
     ..building = building
     ..lining = lining
     ..logicPick = thing
+    ..platform = platform
     ..chosenMark = mark
     ..terrainTool = tool
     ..brushSize = size
@@ -243,6 +246,7 @@ class RoomOptions extends EveryOption<RoomAt> {
         rooms: roomNames,
         onHoldItem: c.holdItem,
         onHoldCar: c.holdCar,
+        onHoldPlatform: c.holdPlatform,
       ),
       // (Something else picked, or the camera moved.)
       showed: () =>
@@ -250,6 +254,7 @@ class RoomOptions extends EveryOption<RoomAt> {
           c.building != d.building ||
           c.lining != d.lining ||
           c.logicPick != d.thing ||
+          c.platform != d.platform ||
           c.chosenMark != d.mark,
     );
   }
@@ -749,6 +754,35 @@ List<RoomAt> placeBases() {
                 TrackPiece(kind: TrackPieceKind.curve, radius: 11, angle: 180),
               ],
             ],
+          ),
+        ],
+      ),
+    ),
+    // (A road with guardrails, open in one place.)
+    RoomAt(
+      town.copyWith(
+        streets: const [
+          RoomStreet(
+            id: 'street1',
+            points: [(0, 22), (43, 22)],
+            rails: StreetRails.both,
+            railGaps: [RailGap(6, 12)],
+          ),
+        ],
+      ),
+    ),
+    // (A track in the sky, not in its look's own colours: those are its
+    // first colourway.)
+    RoomAt(
+      area(80).copyWith(
+        tracks: const [
+          RoomTrack(
+            id: 'track1',
+            x: 40,
+            z: 20,
+            floats: true,
+            pieces: [TrackPiece(length: 15), TrackPiece(length: 15)],
+            sky: TrackSky(deck: 0xFF336699),
           ),
         ],
       ),

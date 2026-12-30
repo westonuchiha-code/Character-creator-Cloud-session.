@@ -9,6 +9,7 @@ import '../rows.dart';
 import 'room_buildings.dart';
 import 'room_pits.dart';
 import 'room_controller.dart';
+import 'room_platforms.dart';
 import 'room_stage.dart';
 import 'room_surround.dart';
 
@@ -42,10 +43,12 @@ class RoomCtx {
     List<String> Function()? roomsOf,
     ValueChanged<Map<String, Object?>>? onHoldItem,
     ValueChanged<Map<String, Object?>>? onHoldCar,
+    ValueChanged<PlatformMade>? onHoldPlatform,
   }) : onHoldOpening = onHoldOpening ?? ((_) {}),
        onHoldItem = onHoldItem ?? ((_) {}),
        _roomsOf = roomsOf ?? (() => rooms),
-       onHoldCar = onHoldCar ?? ((_) {});
+       onHoldCar = onHoldCar ?? ((_) {}),
+       onHoldPlatform = onHoldPlatform ?? ((_) {});
 
   /// By touch: Place's controller buttons, as rows to tap (null: there
   /// are buttons or keys for them).
@@ -54,6 +57,9 @@ class RoomCtx {
   /// The Car Creator's cars to stand as wrecks (saved, then ready-made).
   final List<SavedRoomItem> cars;
   final ValueChanged<Map<String, Object?>> onHoldCar;
+
+  /// Puts a new moving platform in hand and goes to Place.
+  final ValueChanged<PlatformMade> onHoldPlatform;
   final RoomController controller;
   final ValueChanged<String> onHold;
   final List<SavedRoomItem> items;
@@ -144,6 +150,13 @@ final roomCategories = <RoomCategory>[
     Icons.chair_outlined,
     'corner',
     _objectRows,
+  ),
+  RoomCategory(
+    'platforms',
+    'Platforms',
+    Icons.swap_horiz,
+    'corner',
+    platformRows,
   ),
   RoomCategory(
     'buildings',
@@ -1016,6 +1029,13 @@ List<PageRow> _trackRows(RoomCtx ctx) {
             ),
         ], id: 'trackSide:${t.id}:${right ? 'r' : 'l'}'),
       SwitchRow(
+        'In the sky',
+        id: 'trackFloats:${t.id}',
+        value: t.floats,
+        onChanged: (v) => setTrack(t.copyWith(floats: v)),
+      ),
+      if (t.anyFloats) ..._skyRows(t, (v) => setTrack(t.copyWith(sky: v))),
+      SwitchRow(
         'Edge lines',
         id: 'trackLines:${t.id}',
         value: t.lines,
@@ -1204,6 +1224,18 @@ List<PageRow> _trackRows(RoomCtx ctx) {
             p.copyWith(width: () => v < RoomTrack.minWidth ? null : v),
           ),
         ),
+        ChoiceRow('Where it runs', [
+          for (final (label, v) in const [
+            ('As the track', null),
+            ('In the sky', true),
+            ('On the ground', false),
+          ])
+            Choice(
+              label,
+              selected: p.floats == v,
+              pick: () => setPiece(k, p.copyWith(floats: () => v)),
+            ),
+        ], id: 'trackPieceFloats:${t.id}:$k'),
         if (!jump)
           SwitchRow(
             'Boost pad',
@@ -1290,6 +1322,135 @@ List<PageRow> _trackRows(RoomCtx ctx) {
     );
   }
   return rows;
+}
+
+/// How [t]'s pieces in the sky are made (room_kit sky_tracks.dart).
+List<PageRow> _skyRows(RoomTrack t, void Function(TrackSky v) set) {
+  final sky = t.sky;
+  final own = trackSkyColourways[sky.look]!;
+  PageRow colour(
+    String label,
+    String key,
+    int? v,
+    int shows,
+    TrackSky Function(int?) to,
+  ) => ColourRow(
+    label,
+    id: 'trackSky$key:${t.id}',
+    value: v,
+    palette: [
+      for (final all in trackSkyColourways.values)
+        for (final c in all)
+          (
+            c.label,
+            switch (key) {
+              'Deck' => c.deck,
+              'Second' => c.second,
+              _ => c.edge,
+            },
+          ),
+    ],
+    allowNone: true,
+    noneLabel: 'The look\'s own',
+    noneShows: shows,
+    onPick: (c) => set(to(c)),
+  );
+  return [
+    ChoiceRow('Sky track look', [
+      for (final v in TrackSkyLook.values)
+        Choice(
+          v.label,
+          selected: sky.look == v,
+          swatch: trackSkyColourways[v]!.first.deck,
+          // (In its own colours: another look's rarely suit it.)
+          pick: () => set(
+            sky.copyWith(
+              look: v,
+              deck: () => null,
+              second: () => null,
+              edge: () => null,
+            ),
+          ),
+        ),
+    ], id: 'trackSkyLook:${t.id}'),
+    ChoiceRow('Colourway', [
+      for (final c in own)
+        Choice(
+          c.label,
+          selected:
+              sky.deckColour == c.deck &&
+              sky.secondColour == c.second &&
+              sky.edgeColour == c.edge,
+          swatch: c.deck,
+          pick: () => set(
+            sky.copyWith(
+              deck: () => c.deck,
+              second: () => c.second,
+              edge: () => c.edge,
+            ),
+          ),
+        ),
+    ], id: 'trackSkyWay:${t.id}'),
+    colour(
+      'Deck colour',
+      'Deck',
+      sky.deck,
+      own.first.deck,
+      (c) => sky.copyWith(deck: () => c),
+    ),
+    colour(
+      'Second colour',
+      'Second',
+      sky.second,
+      own.first.second,
+      (c) => sky.copyWith(second: () => c),
+    ),
+    colour(
+      'Edge colour',
+      'Edge',
+      sky.edge,
+      own.first.edge,
+      (c) => sky.copyWith(edge: () => c),
+    ),
+    SwitchRow(
+      'Lit edges',
+      id: 'trackSkyLights:${t.id}',
+      value: sky.lights,
+      onChanged: (v) => set(sky.copyWith(lights: v)),
+    ),
+    ChoiceRow('Held up by', [
+      for (final v in TrackSupport.values)
+        Choice(
+          v.label,
+          selected: sky.support == v,
+          pick: () => set(sky.copyWith(support: v)),
+        ),
+    ], id: 'trackSkySupport:${t.id}'),
+    SwitchRow(
+      'Clouds round it',
+      id: 'trackSkyClouds:${t.id}',
+      value: sky.clouds,
+      onChanged: (v) => set(sky.copyWith(clouds: v)),
+    ),
+    // (Only where it starts in the air: else the ground piece before it
+    // says where from.)
+    if (t.pieces.isNotEmpty && t.pieceFloats(0))
+      NumberRow(
+        'Starts how high',
+        id: 'trackSkyHeight:${t.id}',
+        value: sky.height,
+        min: TrackSky.minHeight,
+        max: TrackSky.maxHeight,
+        steps: (TrackSky.maxHeight - TrackSky.minHeight).round(),
+        format: _metres,
+        onChanged: (v) => set(sky.copyWith(height: v)),
+      ),
+    if (t.left == TrackSide.none || t.right == TrackSide.none)
+      NoteRow(
+        'Where a side has no barrier a car can drive off it. The export '
+        'says where those open edges are and where to put it back.',
+      ),
+  ];
 }
 
 List<PageRow> _streetRows(RoomCtx ctx) {
@@ -1431,6 +1592,7 @@ List<PageRow> _streetRows(RoomCtx ctx) {
             pick: () => setStreet(s.copyWith(rails: v)),
           ),
       ], id: 'streetRails:${s.id}'),
+      ..._railGapRows(ctx, s, setStreet),
       if (s.pieces.any((p) => p.tunnel)) ...[
         ChoiceRow('Tunnel mouths', [
           for (final v in TunnelMouth.values)
@@ -1701,6 +1863,90 @@ List<PageRow> _lineRows(RoomCtx ctx, RoomStreet s) {
           n > 0 ? c.set(next) : c.refuse('There is no room for $name along it');
         },
       ),
+  ];
+}
+
+/// Street [s]'s gaps, where its edge is open: no guardrail there and no
+/// parapet on a bridge. Each one's start, length and side.
+List<PageRow> _railGapRows(
+  RoomCtx ctx,
+  RoomStreet s,
+  void Function(RoomStreet s) setStreet,
+) {
+  final net = streetNetOf(ctx.d);
+  final i = net.streets.indexWhere((o) => o.id == s.id);
+  if (i < 0) return const [];
+  final gaps = s.railGaps;
+  if (gaps.isEmpty && s.rails == StreetRails.none && net.bridges(i).isEmpty) {
+    return const [];
+  }
+  final long = net.length(i);
+  void put(int k, RailGap? g) => setStreet(
+    s.copyWith(
+      railGaps: [
+        for (final (j, o) in gaps.indexed)
+          if (j != k) o else ?g,
+        if (k >= gaps.length) ?g,
+      ],
+    ),
+  );
+  String metres(double v) => '${v.round()} m';
+  return [
+    if (gaps.length < RoomStreet.maxRailGaps)
+      ActionRow(
+        'Add a gap in its rails',
+        icon: Icons.space_bar,
+        run: (_) {
+          final from = (long / 2 - 5).clamp(0.0, long).roundToDouble();
+          put(gaps.length, RailGap(from, from + 10));
+        },
+        id: 'railGapAdd:${s.id}',
+      ),
+    for (final (k, g) in gaps.indexed) ...[
+      NumberRow(
+        'Gap ${k + 1} starts',
+        id: 'railGapFrom:${s.id}:$k',
+        value: g.from.clamp(0, long),
+        min: 0,
+        max: long,
+        steps: math.max(1, long.round()),
+        format: metres,
+        onChanged: (v) => put(
+          k,
+          RailGap(
+            v.roundToDouble(),
+            v.roundToDouble() + (g.to - g.from),
+            g.side,
+          ),
+        ),
+      ),
+      NumberRow(
+        'Gap ${k + 1} is long',
+        id: 'railGapLong:${s.id}:$k',
+        value: (g.to - g.from).clamp(2, 60),
+        min: 2,
+        max: 60,
+        steps: 58,
+        format: metres,
+        onChanged: (v) =>
+            put(k, RailGap(g.from, g.from + v.roundToDouble(), g.side)),
+      ),
+      ChoiceRow('Gap ${k + 1} is on', [
+        for (final v in StreetRails.values)
+          if (v != StreetRails.none)
+            Choice(
+              v.label,
+              selected: g.side == v,
+              pick: () => put(k, RailGap(g.from, g.to, v)),
+            ),
+      ], id: 'railGapSide:${s.id}:$k'),
+      ActionRow(
+        'Close gap ${k + 1}',
+        icon: Icons.delete_outline,
+        run: (_) => put(k, null),
+        id: 'railGapClose:${s.id}:$k',
+      ),
+    ],
   ];
 }
 
@@ -3491,6 +3737,10 @@ String? _swap(RoomDesign d, String id) {
   return t == null || t.swapAlike ? null : t.swap;
 }
 
+/// The row that changes which of its looks thing [id] has.
+PageRow thingLookRow(RoomCtx ctx, String id, String rowId) =>
+    _swapRow(ctx, id, 'Look', rowId);
+
 PageRow _swapRow(RoomCtx ctx, String id, String label, String rowId) {
   final o = ctx.d.object(id)!;
   // (More looks than two: a choice of them, state `look` past the swap.)
@@ -3781,6 +4031,8 @@ List<PageRow> _terrainRows(RoomCtx ctx) {
       'paintGround',
       (g) => c.setTool(ground: g, tool: TerrainTool.paint),
     ),
+    if (paintedGroundNote(c.paintGround) case final note?) NoteRow(note),
+    for (final note in hillyPatchNotes(d).take(3)) NoteRow(note),
     NoteRow(
       'Lowest ${m(lo)}, highest ${m(hi)}; '
       '${t.grounds.length + 1} of ${RoomTerrain.maxGrounds + 1} grounds. '

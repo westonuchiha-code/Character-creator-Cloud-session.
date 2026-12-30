@@ -18,6 +18,7 @@ import 'package:item_kit/item_kit.dart'
 import 'build.dart';
 import 'catalogue.dart';
 import 'design.dart';
+import 'rail_export.dart';
 import 'heights.dart';
 import 'road_stunts.dart';
 import 'room_items.dart';
@@ -303,6 +304,7 @@ Uint8List exportRoomModelGlb(
         (name.contains(':') ||
             name == 'backdrop' ||
             name == 'dim' ||
+            name == trackClearMaterial ||
             name == haloMaterial ||
             name == wetShineMaterial ||
             name == skyMaterial ||
@@ -931,18 +933,31 @@ Uint8List exportRoomModelGlb(
       'pbrMetallicRoughness': {
         if (tex >= 0) 'baseColorTexture': {'index': tex},
         if (name == 'glass') 'baseColorFactor': [1, 1, 1, 0.35],
+        if (name == trackClearMaterial)
+          'baseColorFactor': [1, 1, 1, trackClearAlpha],
         if (dim) 'baseColorFactor': [roomGlbDim, roomGlbDim, roomGlbDim, 1],
         'metallicFactor': 0,
         'roughnessFactor': 1,
       },
       'extensions': {'KHR_materials_unlit': <String, Object?>{}},
       if (name == 'glass' ||
+          name == trackClearMaterial ||
           name == haloMaterial ||
           name == wetShineMaterial ||
           name == skyGlowMaterial ||
           name.startsWith(castMaterial) ||
           name == shadowMaterial)
         'alphaMode': 'BLEND',
+      // (A race track's see-through deck, as engine3d draws it.)
+      if (name == trackClearMaterial)
+        'extras': {
+          'clear': {
+            'tint': trackClear.tint,
+            'cover': trackClear.cover,
+            'edge': trackClear.edge,
+            'shine': trackClear.shine,
+          },
+        },
       // (A shadow: what is under it multiplied by its picture, as
       // engine3d's clear surfaces filter; white changes nothing.)
       if (name == shadowMaterial)
@@ -956,6 +971,7 @@ Uint8List exportRoomModelGlb(
           'blend': 'multiply',
         },
       if (name == 'glass' ||
+          name == trackClearMaterial ||
           name == 'backdrop' ||
           name == haloMaterial ||
           name.startsWith(castMaterial) ||
@@ -1123,6 +1139,21 @@ Uint8List exportRoomModelGlb(
                 'triangles':
                     'each square split from its back left corner '
                     '(-x, -z) to its front right',
+                // (Paving painted over land too hilly to lay it flat.)
+                if (hillyPatches(d) case final hilly when hilly.isNotEmpty)
+                  'bentOverHills': [
+                    for (final (k, p) in hilly.indexed)
+                      {
+                        'ground': p.ground,
+                        'middle': [
+                          round4(p.middle(d).$1),
+                          round4(p.middle(d).$2),
+                        ],
+                        'points': p.points.length,
+                        'offFlat': round4(p.strays),
+                        'note': hillyPatchNotes(d)[k],
+                      },
+                  ],
               },
             // (A battle set-up: its spots, camera and backdrop by node name.)
             if (d.battle case final b?)
@@ -1242,6 +1273,10 @@ Uint8List exportRoomModelGlb(
                       for (final c in p.children) c.name: c.extras,
                 },
               },
+            // (Guardrails and bridges' parapets that break: each run's
+            // sections, and the pieces' hidden nodes, rail_export.dart.)
+            if (railGameData(d, m.root.children) case final rails?)
+              'railRuns': {...rails, 'pieces': railPieceList(m.root)},
             // (Wires from pole to pole: their node and which poles each
             // set joins, wire_build.dart.)
             if (d.outdoor && d.wires)

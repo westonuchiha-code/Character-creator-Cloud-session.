@@ -710,6 +710,9 @@ const _foodPictures = ['bk_', 'fd_', 'ck_', 'ch_'];
   if (wall != null && naturePhotoTile(wall[1]!) != null) {
     return _buildingPicture(f, wall[1]!, int.parse(wall[2]!, radix: 16));
   }
+  // (A terrain's borders are made of the realistic grounds already:
+  // [realisticGroundTexel].)
+  if (material.startsWith('terrain:')) return (f, px);
   final from = f.size;
   var k = 1;
   while (from * k < realTextureSize) {
@@ -753,6 +756,18 @@ const _foodPictures = ['bk_', 'fd_', 'ck_', 'ch_'];
   }
   return (f.sized(n), out);
 }
+
+/// Outdoor ground's texel [c] in the realistic look, as [realisticFinish]
+/// has it in the ground's sheet, ([u], [v]) of the way over that sheet.
+int realisticGroundTexel(int c, double u, double v) {
+  final fine = realNoise(u * 32, v * 32, 32, 7) - 0.5;
+  return realTimes(
+    naturalColour(c),
+    1 + (_earth ??= _tileAt('earth'))(u, v) * 0.35 + fine * 0.06,
+  );
+}
+
+double Function(double, double)? _earth;
 
 /// A building's wall, trim or door: photo tile [tile] in colour [rgb],
 /// weathered.

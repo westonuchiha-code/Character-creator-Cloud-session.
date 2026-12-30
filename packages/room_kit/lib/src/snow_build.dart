@@ -170,6 +170,8 @@ bool _takesSnow(String material) =>
         material == 'dim' ||
         material == 'glass' ||
         material == 'clear' ||
+        material == trackClearMaterial ||
+        material.startsWith('track:') ||
         material == 'backdrop' ||
         material == haloMaterial ||
         material == shadowMaterial ||

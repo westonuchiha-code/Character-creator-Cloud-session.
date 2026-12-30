@@ -1437,6 +1437,10 @@ void main() {
           'racing',
           [for (final h in racingStyles) GamePackPageState.uiStyleId(h.id)],
         ),
+        (
+          'touch',
+          [for (final h in racingStyles) GamePackPageState.uiTouchId(h.id)],
+        ),
       ]) {
         final box = find.byKey(ValueKey('pack ui $key'));
         await t.scrollUntilVisible(
