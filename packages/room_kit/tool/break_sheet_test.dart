@@ -32,7 +32,13 @@ final _renderer = GpuRenderer();
 
 /// [id] painted [way] standing whole ([out] 0), or its pieces from the
 /// file set [out] times as far apart.
-Future<ui.Image> _shot(String id, String? way, double out) async {
+Future<ui.Image> _shot(
+  String id,
+  String? way,
+  double out, {
+  String? state,
+  double up = 0.55,
+}) async {
   final t = roomObjectType(id)!;
   var d = placeObject(
     const RoomDesign(
@@ -50,6 +56,10 @@ Future<ui.Image> _shot(String id, String? way, double out) async {
     id: 'o',
   ).$1!;
   d = d.withObject(d.object('o')!.copyWith(colourway: () => way));
+  // (One that has a broken state of its own stays, broken.)
+  final stays = t.tags.breaks!.stages.any((s) => s.state == 'broken');
+  final now = out > 0 && stays ? 'broken' : state;
+  if (now != null) d = d.withObject(d.object('o')!.withValue(now));
   final room = (await loadGltfModel(
     exportRoomGlb(d, look: FacetLook.ps1),
     name: 'room',
@@ -73,7 +83,7 @@ Future<ui.Image> _shot(String id, String? way, double out) async {
   )..root.add(room);
   final size = math.max(t.height, math.max(t.w, t.d) * 0.42);
   if (out > 0) {
-    o.visible = false;
+    o.visible = stays;
     find(room, 'break_pieces')!.visible = true;
     final pieces = (breakables(d).single['pieces']! as List).cast<Map>();
     for (final (i, p) in pieces.indexed) {
@@ -96,7 +106,7 @@ Future<ui.Image> _shot(String id, String? way, double out) async {
   final to = o.position + Vector3(0, t.height * 0.5, 0);
   return _renderer.renderImage(
     s,
-    _look(to + Vector3(0.55, 0.55, 1.0) * (size * 2.1), to, 42),
+    _look(to + Vector3(0.55, up, 1.0) * (size * 2.1), to, 42),
     RenderOptions.clean,
     width: _tw,
     height: _th,
@@ -176,5 +186,22 @@ void main() {
         ..add(('$name: broken', await _shot(id, way, 1.7)));
     }
     await _sheet('break_pieces', tiles, 4);
+  });
+
+  test('power core', timeout: const Timeout(Duration(minutes: 5)), () async {
+    const id = 'lbPowerCore';
+    final tiles = <(String, ui.Image)>[
+      ('Lit', await _shot(id, null, 0, state: 'on')),
+      ('Unlit', await _shot(id, null, 0, state: 'off')),
+      ('Broken', await _shot(id, null, 0, state: 'broken')),
+      ('Its pieces flying off', await _shot(id, null, 1.7)),
+      for (final w in colourwaysOf(roomObjectType(id)!).skip(1))
+        (w.label, await _shot(id, w.id, 0, state: 'on')),
+      ('Lit, from above', await _shot(id, null, 0, state: 'on', up: 3)),
+      ('Broken, from above', await _shot(id, null, 0, state: 'broken', up: 3)),
+      ('Hot pink, broken', await _shot(id, 'pink', 0, state: 'broken')),
+      ('Hot pink, its pieces', await _shot(id, 'pink', 1.7)),
+    ];
+    await _sheet('power_core', tiles, 4);
   });
 }

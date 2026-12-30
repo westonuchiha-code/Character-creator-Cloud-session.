@@ -66,7 +66,7 @@ RoomDesign yard() => _with(
 
 /// One of each piece a level is laid out with, 3 m apart.
 const pieces = [
-  'dwPushBlock', 'tkCrate', 'vgBarrel', 'dwHatch', 'dwCrystalSwitch', //
+  'dwPushBlock', 'tkCrate', 'vgBarrel', 'dwHatch', 'lbPowerCore', //
   'inBarrier',
 ];
 

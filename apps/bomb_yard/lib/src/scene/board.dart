@@ -34,7 +34,7 @@ Node? nodeNamed(Node n, String name) {
 }
 
 class Board {
-  Board._(this._yard, this._pieces, this.sky, this.lidAngle);
+  Board._(this._yard, this._pieces, this.sky, this.lidAngle, this._glb);
 
   static Future<Board> load(Uint8List yard, Uint8List pieces) async {
     final sky = GlbFile.parse(yard).extras['sky'];
@@ -47,10 +47,12 @@ class Board {
           ? 0xFF000000 | int.parse(sky.substring(1), radix: 16)
           : null,
       (lid['openAngle']! as num).toDouble(),
+      glb,
     );
   }
 
   final Node _yard, _pieces;
+  final GlbFile _glb;
   final int? sky;
 
   /// The middle of [s] in the yard (metres; the level's middle is 0, 0).
@@ -60,7 +62,24 @@ class Board {
   Node piece(String type, Vector3 at) {
     final n = copyOf(nodeNamed(_pieces, 'obj_${type}1')!);
     n.position = at;
+    if (type == 'lbPowerCore') setState(n, 'on');
     return n;
+  }
+
+  /// Shows of [n] what its file says belongs to [state].
+  void setState(Node n, String state) {
+    final node = _glb.nodeNamed(n.name);
+    final about = node == null
+        ? const <String, Object?>{}
+        : _glb.extrasOf(node);
+    if (about['shownIn'] case final List shown) {
+      n.visible = shown.contains(state);
+    } else if (about['glowIn'] case final List lit) {
+      n.visible = lit.contains(state) != (about['glowOff'] == true);
+    }
+    for (final c in n.children) {
+      setState(c, state);
+    }
   }
 
   /// What the soft block at [s] is: a crate, now and then a barrel.
@@ -87,7 +106,7 @@ class Board {
         final what = switch (l.at(s)) {
           Cell.hard => 'dwPushBlock',
           Cell.soft => softTypeAt(l, s),
-          Cell.floor => l.cores.contains(s) ? 'dwCrystalSwitch' : null,
+          Cell.floor => l.cores.contains(s) ? 'lbPowerCore' : null,
         };
         if (what != null) {
           out.add(piece(what, placeOf(r, s))..name = nameAt(s));

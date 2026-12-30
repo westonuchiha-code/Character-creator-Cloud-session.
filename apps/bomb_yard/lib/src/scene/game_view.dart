@@ -14,7 +14,7 @@ import 'effects_view.dart';
 
 /// The effects the game shows.
 const gameEffects = [
-  'blast_small', 'debris_wood', 'item_pickup', 'enemy_fade', //
+  'blast_small', 'blast_medium', 'debris_wood', 'item_pickup', 'enemy_fade', //
   'interact_sparkle',
 ];
 
@@ -233,12 +233,16 @@ class GameView {
           }
         }
       case CrateBroken(:final at, :final fromX, :final fromZ):
-        _shatter(at, fromX, fromZ);
-      case CoreBroken(:final at):
-        if (nodeNamed(_level, _board.nameAt(at)) case final n?) {
-          _level.children.remove(n);
-        }
-        _effects.play('blast_small', _on(at, 0.8));
+        final gone = _pieceAt(at);
+        if (gone == null) break;
+        _level.children.remove(gone);
+        _throwPieces(Board.softTypeAt(game.level, at), at, fromX, fromZ);
+        _effects.play('debris_wood', _on(at, 0.45));
+      case CoreBroken(:final at, :final fromX, :final fromZ):
+        // It stays, wrecked and dark.
+        if (_pieceAt(at) case final core?) _board.setState(core, 'broken');
+        _throwPieces('lbPowerCore', at, fromX, fromZ);
+        _effects.play('blast_medium', _on(at, 0.8));
       case EnemyBeaten(:final enemy):
         if (_enemies.remove(enemy) case final a?) _beaten.add((a, 0));
       case Taken(:final at):
@@ -300,12 +304,11 @@ class GameView {
     );
   }
 
-  void _shatter(Spot at, int fromX, int fromZ) {
-    final name = _board.nameAt(at);
-    final whole = _level.children.where((n) => n.name == name).firstOrNull;
-    if (whole == null) return;
-    _level.children.remove(whole);
-    final type = Board.softTypeAt(game.level, at);
+  Node? _pieceAt(Spot at) =>
+      _level.children.where((n) => n.name == _board.nameAt(at)).firstOrNull;
+
+  /// The pieces a [type] breaks into, thrown the way the blast went.
+  void _throwPieces(String type, Spot at, int fromX, int fromZ) {
     for (final p in _breaks[type] ?? const <Json>[]) {
       final made = _board.breakPiece(p['node']! as String);
       if (made == null) continue;
@@ -331,7 +334,6 @@ class GameView {
         ),
       );
     }
-    _effects.play('debris_wood', _on(at, 0.45));
   }
 
   void _drawShards(double dt) {

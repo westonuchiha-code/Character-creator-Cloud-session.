@@ -1,7 +1,8 @@
 /// Laboratory pieces ([labObjects]), from the owner's JRPG pictures
 /// (2026-12-26): a great glowing chamber, a raised walkway and the ramp
 /// up to it with lit edges, a machine built round a yellow tank, a bank
-/// of generators and a control desk; with their colour slots and
+/// of generators and a control desk; and a power core to blow up, built
+/// of the same parts; with their colour slots and
 /// colourways ([labSlots], [labColourways]). The chamber's floor is as
 /// high as the walkway's, so they stand edge to edge.
 ///
@@ -34,6 +35,8 @@ const _dark = 0xFF1A1E2C, _glass = 0xFFB4E8FF;
 // (What glows: the chamber's light, an edge, a screen.)
 const _beam = 0xFF58C8FF, _beamPale = 0xFFC4F4FF, _beamDeep = 0xFF2880E0;
 const _green = 0xFF60FFA8, _greenPale = 0xFFD8FFE4;
+// (The power core's glass where it is broken.)
+const _coreGlass = 0xFF2C7C5C, _coreGlassDark = 0xFF184838;
 
 /// How high the walkway and the chamber's floor are.
 const _floor = 0.45;
@@ -933,6 +936,202 @@ void _desk(ShapeKit k) {
   }, lit: true);
 }
 
+// ------------------------------------------------------------ power core
+
+// (Its housing, what is bolted on it, and its hoses.)
+const _Tones _orange = (light: 0xFFFFA05C, mid: 0xFFE8702C, dark: 0xFF98441C);
+const _Tones _plate = (light: 0xFFFFE488, mid: 0xFFF0C040, dark: 0xFFA47C28);
+const _Tones _hose = (light: 0xFF9C70D0, mid: 0xFF7048A8, dark: 0xFF442C70);
+
+// (A yard's machine: chipped paint with rust runs, scratched steel, tread
+// plate, from the dungeons' photo tiles.)
+const _chipped = 'dg_paint', _worn = 'dg_steel', _tread = 'dg_tread';
+
+/// The power core's base, which stays when the rest is blown off it, up
+/// to here.
+const _coreBase = 0.3;
+
+/// Its cage's posts stand this far out, one toward each corner.
+const _corePost = 0.385;
+
+/// A round bar's ring round the middle at [y]: [r] to its middle, a
+/// square [half] each way.
+void _hoop(NtKit n, double y, double r, double half, _Tones t, String? tex) =>
+    n.skin([
+      _r(y - half, r - half, t.dark, tex),
+      _r(y - half, r + half, t.mid, tex),
+      _r(y + half, r + half, t.light, tex),
+      _r(y + half, r - half, t.dark, tex),
+      _r(y - half, r - half, t.dark, tex),
+    ], 12);
+
+/// A power core, 1 m across and 1.24 m tall, the same from every side: a
+/// heavy eight-sided base with four lit slots, a glass of light standing
+/// on it in coils and a cage of bars, and a cap with a big lit eye on
+/// top, to be seen from above. `off` and `on` whole; `broken`: the base,
+/// blackened, with a jagged stump of the glass and the bars' torn ends.
+void _powerCore(ShapeKit k) {
+  const t = _orange, s = _steel, p = _plate;
+  const whole = {'off', 'on'}, broken = {'broken'};
+  (double, double) corner(int i, [double r = _corePost]) {
+    final a = (i + 0.5) * math.pi / 2;
+    return (math.sin(a) * r, math.cos(a) * r);
+  }
+
+  // The base, in every state.
+  _build(k, (n) {
+    n.skin(
+      [
+        _r(0, 0.52, s.dark, _worn, turn: 0.5),
+        _r(0.05, 0.52, t.mid, _chipped, turn: 0.5),
+        _r(0.18, 0.52, t.light, _chipped, turn: 0.5),
+        _r(0.23, 0.47, s.light, _tread, turn: 0.5),
+        _r(0.23, 0.3, s.dark, _worn, turn: 0.5),
+        _r(_coreBase, 0.28, s.light, _worn, turn: 0.5),
+      ],
+      8,
+      apex: _coreBase,
+    );
+    // (The posts' shoes, bolted on.)
+    for (var i = 0; i < 4; i++) {
+      final (x, z) = corner(i);
+      n.skin(
+        [
+          _r(0.234, 0.062, p.dark, _chipped, cx: x, cz: z, turn: 0.75),
+          _r(0.29, 0.055, p.light, _chipped, cx: x, cz: z, turn: 0.75),
+        ],
+        6,
+        apex: 0.29,
+      );
+    }
+  });
+  _buildAs(k, 'glow', (n) {
+    // (A slot in each of its four broad sides.)
+    for (var i = 0; i < 4; i++) {
+      final a = i * math.pi / 2;
+      final out = Vector3(math.sin(a), 0, math.cos(a));
+      final side = Vector3(out.z, 0, -out.x);
+      final o = out * (0.52 * math.cos(math.pi / 8) + 0.004);
+      _face(
+        n,
+        [
+          o - side * 0.13 + Vector3(0, 0.08, 0),
+          o + side * 0.13 + Vector3(0, 0.08, 0),
+          o + side * 0.13 + Vector3(0, 0.15, 0),
+          o - side * 0.13 + Vector3(0, 0.15, 0),
+        ],
+        out,
+        _greenPale,
+        null,
+      );
+    }
+  }, lit: true);
+
+  // Whole: the cage, the coils and the cap.
+  _buildAs(k, 'body', (n) {
+    for (var i = 0; i < 4; i++) {
+      final (x, z) = corner(i);
+      n.skin([
+        for (final (y, c) in [(0.294, s.mid), (0.65, s.light), (1.036, s.mid)])
+          _r(y, 0.032, c, _worn, cx: x, cz: z, turn: 0.75),
+      ], 6);
+    }
+  }, states: whole);
+  _buildAs(
+    k,
+    'body',
+    (n) => _hoop(n, 0.66, _corePost + 0.056, 0.02, p, _chipped),
+    states: whole,
+  );
+  for (final y in const [0.47, 0.85]) {
+    _buildAs(
+      k,
+      'body',
+      (n) => _hoop(n, y, 0.275, 0.028, _hose, _chipped),
+      states: whole,
+    );
+  }
+  _buildAs(k, 'body', (n) {
+    n.skin(
+      [
+        _r(1.04, 0.1, s.dark, _worn, turn: 0.5),
+        _r(1.04, 0.48, t.mid, _chipped, turn: 0.5),
+        _r(1.12, 0.48, t.light, _chipped, turn: 0.5),
+        _r(1.17, 0.4, p.mid, _chipped, turn: 0.5),
+        _r(1.17, 0.31, s.mid, _worn, turn: 0.5),
+      ],
+      8,
+      apex: 1.17,
+    );
+  }, states: whole);
+  _buildAs(
+    k,
+    'glow',
+    (n) {
+      // (The glass: brightest at its middle. The eye on top.)
+      n.skin([
+        _r(_coreBase + 0.004, 0.21, _green, null),
+        _r(0.5, 0.21, _greenPale, null),
+        _r(0.84, 0.21, _green, null),
+        _r(1.036, 0.21, _green, null),
+      ], 10);
+      n.skin(
+        [
+          _r(1.174, 0.28, _green, null),
+          _r(1.215, 0.24, _greenPale, null),
+          _r(1.24, 0.13, _greenPale, null),
+        ],
+        10,
+        apex: 1.24,
+      );
+    },
+    lit: true,
+    states: whole,
+  );
+
+  // Broken: what is left on the base.
+  _buildAs(k, 'body', (n) {
+    n.skin(
+      [
+        _r(_coreBase + 0.004, 0.262, _dark, _worn),
+        _r(_coreBase + 0.012, 0.25, _dark, _worn),
+      ],
+      10,
+      apex: _coreBase + 0.012,
+    );
+    for (var i = 0; i < 4; i++) {
+      final (x, z) = corner(i);
+      final (x1, z1) = corner(i, _corePost + 0.05 + 0.03 * (i % 3));
+      final h = const [0.16, 0.3, 0.1, 0.22][i];
+      n.skin(
+        [
+          _r(0.294, 0.032, s.mid, _worn, cx: x, cz: z, turn: 0.75),
+          _r(0.29 + h * 0.6, 0.032, s.dark, _worn, cx: x, cz: z, turn: 0.75),
+          _r(0.29 + h, 0.018, _dark, _worn, cx: x1, cz: z1, turn: 0.75),
+        ],
+        6,
+        apex: 0.3 + h,
+      );
+    }
+    // (The glass's stump: teeth round it, both sides of them.)
+    Vector3 at(int j, double y, double r) {
+      final a = j * 2 * math.pi / 10;
+      return Vector3(math.sin(a) * r, y, math.cos(a) * r);
+    }
+
+    const teeth = [0.2, 0.07, 0.13, 0.04, 0.24, 0.09, 0.16, 0.05, 0.11, 0.06];
+    const y = _coreBase + 0.016;
+    for (var j = 0; j < 10; j++) {
+      final a = at(j, y, 0.21), b = at(j + 1, y, 0.21);
+      final a1 = at(j, y + teeth[j], 0.21);
+      final b1 = at(j + 1, y + teeth[(j + 1) % 10], 0.21);
+      final out = Vector3(a.x + b.x, 0, a.z + b.z);
+      _face(n, [a, b, b1, a1], out, _coreGlass, null);
+      _face(n, [a, b, b1, a1], -out, _coreGlassDark, null);
+    }
+  }, states: broken);
+}
+
 final labObjects = <RoomObjectType>[
   RoomObjectType(
     'lbChamber',
@@ -1007,12 +1206,33 @@ final labObjects = <RoomObjectType>[
       light: LightTag(0, 1.2, 0.3, colour: 0xFF80E8E0, range: 2.5),
     ),
   ),
+  RoomObjectType(
+    'lbPowerCore',
+    'Power core',
+    'Laboratory',
+    2,
+    2,
+    1.24,
+    _powerCore,
+    tags: const RoomTags(
+      light: LightTag(0, 1.3, 0, colour: 0xFF80FFB0, range: 4),
+      breaks: BreakTag(
+        'explodes',
+        speed: 5,
+        blast: 3,
+        stages: [
+          BreakStage('broken', 5, ['off', 'on']),
+        ],
+      ),
+    ),
+  ),
 ];
 
 List<int> _all(_Tones t) => [t.mid, t.light, t.dark];
 
 /// Their colour slots: `body` the housings, `metal` the decks, rims and
-/// drums, `trim` the tank, `accent` pads, wheels and a pipe. What glows
+/// drums, `trim` the tank (the power core's hoop, shoes and cap's edge),
+/// `accent` pads, wheels and a pipe (its coils). What glows
 /// keeps its colour.
 final labSlots = <String, List<ColourSlot>>{
   'lbChamber': [
@@ -1029,6 +1249,12 @@ final labSlots = <String, List<ColourSlot>>{
       ColourSlot('accent', _all(_coral)),
       ColourSlot('metal', _all(_steel)),
     ],
+  'lbPowerCore': [
+    ColourSlot('body', _all(_orange)),
+    ColourSlot('trim', _all(_plate)),
+    ColourSlot('accent', _all(_hose)),
+    ColourSlot('metal', _all(_steel)),
+  ],
 };
 
 List<RoomColourway> _ways(Set<String> slots) => [
@@ -1054,4 +1280,39 @@ List<RoomColourway> _ways(Set<String> slots) => [
 final labColourways = <String, List<RoomColourway>>{
   for (final e in labSlots.entries)
     e.key: _ways({for (final s in e.value) s.name}),
+  // (Ones that stand out from a yard's dust, as its own orange does.)
+  'lbPowerCore': [
+    for (final (id, label, body, trim, accent, metal) in const [
+      (
+        'pink',
+        'Hot pink and cobalt',
+        0xFFE84890,
+        0xFF3860D8,
+        0xFFFFC840,
+        0xFFA8A8C0,
+      ),
+      (
+        'violet',
+        'Violet and lemon',
+        0xFF7848C0,
+        0xFFF0E050,
+        0xFFFF7060,
+        0xFF9898B4,
+      ),
+      (
+        'aqua',
+        'Aqua and coral',
+        0xFF38B8C8,
+        0xFFFF7858,
+        0xFFF0F0E0,
+        0xFF7C889C,
+      ),
+      ('bone', 'Bone and red', 0xFFE8E0D0, 0xFFD83838, 0xFF404858, 0xFFB0A898),
+    ])
+      RoomColourway(
+        id,
+        label,
+        colours: {'body': body, 'trim': trim, 'accent': accent, 'metal': metal},
+      ),
+  ],
 };

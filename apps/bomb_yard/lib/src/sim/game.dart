@@ -31,7 +31,8 @@ class CrateBroken extends Event {
 }
 
 class CoreBroken extends Event {
-  const CoreBroken(super.at);
+  const CoreBroken(super.at, this.fromX, this.fromZ);
+  final int fromX, fromZ;
 }
 
 class EnemyBeaten extends Event {
@@ -313,8 +314,10 @@ class Game {
           n++;
           if (level.cores.remove(s)) {
             coresLeft--;
+            // What is left of it stays in the way.
+            level.cells[s.z * level.width + s.x] = Cell.hard;
             fire[s] = blastTime;
-            events.add(CoreBroken(s));
+            events.add(CoreBroken(s, dx, dz));
             break;
           }
           if (cell == Cell.soft) {

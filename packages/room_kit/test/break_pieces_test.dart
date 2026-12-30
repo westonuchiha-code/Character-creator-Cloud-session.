@@ -170,6 +170,15 @@ void main() {
           final whole = boxOf(j, node('obj_o'));
           final at = (nodes[node('obj_o')]['translation'] as List).cast<num>();
           final o = Vector3(at[0] + 0.0, at[1] + 0.0, at[2] + 0.0);
+          // (What stays, broken, is not in them: the power core's base.)
+          if (t.tags.breaks!.stages.isNotEmpty) {
+            expect(pieces.map((p) => p['goneIn']), everyElement(['broken']));
+            final left = boxOf(j, node('o_state_broken'));
+            expect(lo.y, greaterThan(0.25), reason: t.id);
+            expect(left.$2.y, lessThan(0.65), reason: t.id);
+            lo = Vector3(whole.$1.x - o.x, 0, whole.$1.z - o.z);
+            hi = Vector3(whole.$2.x - o.x, hi.y, whole.$2.z - o.z);
+          }
           // Together they fill its place.
           expect((lo - (whole.$1 - o)).length, lessThan(0.02), reason: t.id);
           expect((hi - (whole.$2 - o)).length, lessThan(0.02), reason: t.id);
@@ -191,6 +200,56 @@ void main() {
       }
     });
   }
+
+  test('the power core: lit, unlit and broken, each in the file', () {
+    final t = roomObjectType('lbPowerCore')!;
+    expect(t.tags.states, ['off', 'on', 'broken']);
+    expect(t.tags.startValue, 'on');
+    expect(colourwaysOf(t).length, 5);
+    for (final way in [for (final w in colourwaysOf(t)) w.id]) {
+      for (final state in t.tags.states) {
+        var d = one(t, way: way);
+        d = d.withObject(d.object('o')!.withValue(state));
+        final j = json(exportRoomGlb(d));
+        final nodes = (j['nodes']! as List).cast<Map>();
+        Map node(String n) => nodes.firstWhere((e) => e['name'] == n);
+        bool shown(String n) => (node(n)['extras'] as Map)['visible'] != false;
+        // Its whole parts and its broken ones: one of the two shown, both
+        // in the file, so a game can go from one to the other.
+        expect(shown('o_state_off+on'), state != 'broken', reason: state);
+        expect(shown('o_state_broken'), state == 'broken', reason: state);
+        // About a metre across and 1.24 m high, whole.
+        final (lo, hi, n) = boxOf(j, nodes.indexOf(node('obj_o')));
+        expect(hi.y, closeTo(1.24, 0.01));
+        expect(hi.x - lo.x, inInclusiveRange(0.9, 1.0));
+        expect(hi.z - lo.z, inInclusiveRange(0.9, 1.0));
+        expect(n, lessThan(1500));
+        // Its glass glows lit, dark otherwise; its base too.
+        final glows = nodes.where(
+          (e) => (e['extras'] as Map?)?['glow'] == true,
+        );
+        expect(glows.length, 2);
+        for (final g in glows) {
+          expect((g['extras'] as Map)['glowIn'], ['on']);
+          expect((g['extras'] as Map)['visible'] != false, state == 'on');
+        }
+        final dark = nodes.where((e) => '${e['name']}'.endsWith('_off'));
+        expect(dark, hasLength(2));
+        final b = (j['extras']! as Map)['breakables'] as List;
+        expect((b.single as Map)['kind'], 'explodes');
+        expect((b.single as Map)['blast'], 3);
+        expect((b.single as Map)['stages'], [
+          {
+            'state': 'broken',
+            'speed': 5,
+            'from': ['off', 'on'],
+          },
+        ]);
+        // Its pieces are the same whatever state it stands in.
+        expect((b.single as Map)['pieces'], hasLength(greaterThan(12)));
+      }
+    }
+  });
 
   test('the pieces are hidden, once for each colourway, and in a world '
       'in its pieces file', () {

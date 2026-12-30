@@ -3552,6 +3552,14 @@ locks. A small room takes 8 doors and windows; a big one up to 32.
   the **walkway** and **ramp** that lead up into it, a **tank machine**,
   a **generator bank** and a **control desk**; all light up. Small
   things can stand on the walkway. Four more colourways each.
+  A **power core** to blow up: 1 m across and 1.24 m tall, a glass of
+  green light in a cage of bars on a heavy base, with a big lit eye on
+  its cap so it shows from above. It is the same from every side. Its
+  state is **on** (lit), **off** or **broken** (its base, blackened, with a
+  jagged stump of the glass). The file has all three, and the pieces that
+  fly off it: the cap's plates, the glass's shards, the bars and the
+  rings. Orange, or four more colourways (Hot pink and cobalt, Violet and
+  lemon, Aqua and coral, Bone and red); its light stays green.
 - **Graveyard** (the picker's Graveyard group): **cracked slabs** (2 m
   square, grass in the gaps), an **open grave** with its lid pushed
   off, a **leaning stone** (1.7 m, blank) and **glowing flowers** (a

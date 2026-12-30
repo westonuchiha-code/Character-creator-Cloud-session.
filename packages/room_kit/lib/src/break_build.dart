@@ -20,9 +20,19 @@ List<SmashPiece> smashPiecesOf(
   return _smashed[(t.id, id, look)] ??= smashInto([
     // (Round things in fewer sides: a dozen of them are in the air.)
     for (final p in lowDetail(() => _inLook(colouredShape(t, id), look)).parts)
-      if (p.group != 'glow' && !p.lit) _asLook(p, look),
+      if (!_stays(t, p))
+        if (p.group != 'glow' && !p.lit)
+          _asLook(p, look)
+        else if (smash.glass case final c?)
+          ShapePart('body', p.mesh, c, p.transform),
   ], smash);
 }
+
+/// Whether a [t] that shows its own `broken` state still has [p] in it,
+/// or only then (what is left standing: none of it flies off).
+bool _stays(RoomObjectType t, ShapePart p) =>
+    t.tags.breaks!.stages.any((s) => s.state == 'broken') &&
+    (p.inStates?.contains('broken') ?? true);
 
 /// [p] with the texture it has in look [look] as its own.
 ShapePart _asLook(ShapePart p, int look) => ShapePart(
@@ -66,6 +76,7 @@ Map<String, Object?>? breaksJson(RoomObjectType t, PlacedObject o) {
       b.kind,
       speed: b.speed,
       blast: b.blast,
+      stages: b.stages,
       mass: smash.mass,
       pieces: [
         for (final (i, p) in pieces.indexed)
@@ -76,6 +87,7 @@ Map<String, Object?>? breaksJson(RoomObjectType t, PlacedObject o) {
             centre: (p.at.x, p.at.y, p.at.z),
             node: breakPieceNode(t.id, way, look, i),
             what: p.what,
+            goneIn: [for (final s in b.stages) s.state],
           ),
       ],
     ).toJson()

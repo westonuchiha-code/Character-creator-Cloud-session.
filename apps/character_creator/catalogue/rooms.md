@@ -744,6 +744,7 @@ An object lists its own below; (world) means its first look and three or four of
 - Tank machine `lbTank`: 3 x 1.5 x 1.75 m; colours Plum and lime, Rust and sky, Ivory and mint, Navy and orange
 - Generator bank `lbGenerators`: 2.5 x 1 x 1.91 m; colours Plum and lime, Rust and sky, Ivory and mint, Navy and orange
 - Control desk `lbDesk`: 2 x 1 x 1.52 m; colours Plum and lime, Rust and sky, Ivory and mint, Navy and orange
+- Power core `lbPowerCore`: 1 x 1 x 1.24 m; breaks; colours Hot pink and cobalt, Violet and lemon, Aqua and coral, Bone and red
 
 ## Objects: Inn
 

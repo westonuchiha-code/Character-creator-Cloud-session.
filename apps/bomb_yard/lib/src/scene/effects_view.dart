@@ -1,7 +1,9 @@
-/// The creators' effects (flipbooks) as cards that face the camera.
+/// The creators' effects (flipbooks) as cards that face the camera
+/// or lie on the ground.
 library;
 
 import 'dart:convert';
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -58,7 +60,7 @@ class _Book {
 
 /// One playing.
 class Effect {
-  Effect._(this._book, this._node, this.at, this.size, this._way);
+  Effect._(this._book, this._node, this.at, this.size, this._way, this._flat);
   final _Book _book;
   final Node _node;
   Vector3 at;
@@ -66,6 +68,10 @@ class Effect {
 
   /// Which way it goes in the world (aimed ones), or null.
   final Vector3? _way;
+
+  /// Flat on the ground, its right side turned this way (across, to the
+  /// front), or null.
+  final (int, int)? _flat;
   double _time = 0;
   bool _over = false;
 
@@ -92,7 +98,13 @@ class EffectsView {
   int _made = 0;
   int get playing => _playing.length;
 
-  Effect play(String name, Vector3 at, {double size = 1, Vector3? way}) {
+  Effect play(
+    String name,
+    Vector3 at, {
+    double size = 1,
+    Vector3? way,
+    (int, int)? flat,
+  }) {
     final b = _books[name]!;
     // (Each a little before the last: two at one spot never cut each other.)
     final n = Node(
@@ -101,7 +113,7 @@ class EffectsView {
       depthBias: 0.05 + 0.04 * (_made++ % 12),
     );
     root.add(n);
-    final e = Effect._(b, n, at, size, way);
+    final e = Effect._(b, n, at, size, way, flat);
     _playing.add(e);
     return e;
   }
@@ -155,6 +167,14 @@ class EffectsView {
             1,
           ).getRotation(),
         );
+      }
+      if (e._flat case (final x, final z)) {
+        turn =
+            Quaternion.axisAngle(
+              Vector3(0, 1, 0),
+              math.atan2(-z.toDouble(), x.toDouble()),
+            ) *
+            Quaternion.axisAngle(Vector3(1, 0, 0), -math.pi / 2);
       }
       e._node
         ..mesh = b.card(k, mirrored)

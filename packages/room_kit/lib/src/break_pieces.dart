@@ -47,6 +47,7 @@ class Smash {
     this.whole = false,
     this.small = 0.08,
     this.spills = const {},
+    this.glass,
     this.loose,
   });
   final List<SmashCell> cells;
@@ -65,6 +66,10 @@ class Smash {
   /// The textures of what is in it that runs out (a drink): in no piece.
   final Set<String> spills;
   final String? Function(Vector3 middle)? loose;
+
+  /// The colour of its glowing glass once it is out, in the pieces (null:
+  /// what glows is in no piece).
+  final int? glass;
 }
 
 final _x = Vector3(1, 0, 0), _y = Vector3(0, 1, 0), _z = Vector3(0, 0, 1);
@@ -349,6 +354,33 @@ final smashes = <String, Smash>{
     thick: 0.004,
     mass: 2.4,
     effect: 'debris_glass',
+  ),
+  // (Its base stays: only what is gone in `broken` comes off.)
+  'lbPowerCore': Smash(
+    [
+      for (var i = 0; i < 4; i++)
+        SmashCell('plate', [
+          (-_y, -1.039),
+          for (final a in [i * math.pi / 2, (i + 1) * math.pi / 2])
+            (
+              Vector3(math.cos(a), 0, -math.sin(a)) *
+                  (a == i * math.pi / 2 ? -1.0 : 1.0),
+              0,
+            ),
+        ]),
+      for (final c in _roundCells(4, cuts: const [0.66], jag: 0.35))
+        SmashCell(c.what, [...c.sides, (_y, 1.039)]),
+    ],
+    thick: 0.02,
+    mass: 60,
+    effect: 'debris_metal',
+    glass: 0xFF2C7C5C,
+    // (Its coils and its cage's hoop fly off whole, as do the bars.)
+    loose: (p) => p.x.abs() + p.z.abs() > 0.4
+        ? 'bar'
+        : [0.47, 0.66, 0.85].any((y) => (p.y - y).abs() < 0.004)
+        ? 'ring'
+        : null,
   ),
   'tkChevronR': _chevron,
   'tkChevronL': _chevron,

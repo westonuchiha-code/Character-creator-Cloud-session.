@@ -13,11 +13,10 @@ The start corner is always clear, the exit and power-ups are under crates, every
 **Rules, from the two manuals the owner sent:** the blast goes four ways; hard blocks stop it and never break; crates break and may hide the exit or a power-up; touching an enemy or a blast costs a life; power-ups are one more bomb, a longer blast, more speed. Not in the manuals, to be tuned by feel with the owner: fuse time, walking speed.
 
 **Pieces:** hard block `dwPushBlock` (factory finish), crates `tkCrate` and barrels `vgBarrel`, exit `dwHatch`, bomb "Cartoon Bomb", player "Sparky", enemies "Green Blob" (slow), "Red Rock Crab" (quick), "Rust Biter" (hunts).
-**Stand-in:** the cores are crystal switches (`dwCrystalSwitch`) until there is a real core.
+The cores are the Laboratory's power core (`lbPowerCore`); blown up, its stump stays and still blocks the way.
 **Needed later:** the breaking crates and barrels of branch `break-pieces`.
 
 ## What the creators do not have yet (asked for)
 
 - The blast: `blast_small` on every square is a stand-in. Tried `blast_small`, `blast_medium`, `vape_fire_small`, `bomb_throw_explosion`, `gun_fire_hit`: all are separate upright puffs, with gaps between squares, and their smoke outlasts the 0.5 s in which the blast hurts.
 - The longer blast's pickup: the gold power ring is a stand-in until the flame is there.
-- The core: `lbPowerCore`, on its way; `dwCrystalSwitch` until then.
