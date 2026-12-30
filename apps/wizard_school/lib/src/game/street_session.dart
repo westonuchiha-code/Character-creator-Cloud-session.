@@ -52,7 +52,7 @@ Future<(StreetSession, Hud)> loadStreet(
       file('wand.glb'),
     ).wait.then((f) => HeroView.load(f.$1, f.$2, tuning: Tuning.late)),
     file('coin.glb').then((f) => CoinsView.load({'coin': f}, coins.all)),
-    EffectsView.load(const ['blunt_heavy', 'landing_dust'], file),
+    EffectsView.load(const ['blunt_heavy_clean', 'landing_dust'], file),
     Hud.load(file),
     Future.wait([
       for (var i = 1; i <= 5; i++)
@@ -247,7 +247,7 @@ class StreetSession implements Playing {
     }
     play('body_land_heavy');
     effects.play(
-      'blunt_heavy',
+      'blunt_heavy_clean',
       Vector3(
         hero.x + math.sin(hero.facing) * 0.3,
         hero.y + 1.1,

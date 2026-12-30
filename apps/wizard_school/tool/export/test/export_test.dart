@@ -110,7 +110,11 @@ const touchKinds = {
 
 /// The effects the game shows.
 const effects = [
-  'blunt_heavy', 'crit_star_burst', 'landing_dust', 'splash_small', //
+  'blunt_heavy',
+  'blunt_heavy_clean',
+  'crit_star_burst',
+  'landing_dust',
+  'splash_small', //
 ];
 
 /// Smoke in its violet version, the colour of her spell.
