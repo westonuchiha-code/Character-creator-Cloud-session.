@@ -19,6 +19,7 @@ import 'package:engine3d/engine3d.dart';
 import 'package:item_kit/item_kit.dart' show ItemModel;
 import 'package:landscape/landscape.dart' show mixColor, noise;
 
+import 'arena_data.dart';
 import 'break_pieces.dart';
 import 'catalogue.dart';
 import 'colourways.dart';
@@ -51,6 +52,7 @@ import 'road_lead.dart' show joinRuns;
 import 'room_cars.dart';
 import 'room_items.dart';
 import 'rules.dart';
+import 'shop_signs.dart';
 import 'skater_art.dart';
 import 'skater_objects.dart' show cutoutMesh;
 import 'street_objects.dart'
@@ -70,6 +72,7 @@ import 'walk_platforms.dart';
 import 'windows.dart';
 
 part 'area_backdrop_build.dart';
+part 'arena_build.dart';
 part 'bank_build.dart';
 part 'battle_build.dart';
 part 'break_build.dart';
@@ -753,6 +756,10 @@ RoomModel _builtModel(
 
   // (What smashes: the pieces it comes apart into, hidden.)
   if (_breakParts(d) case final p?) root.children.add(p);
+  // (Arenas: their ring walls and gates, and their loose chunks, hidden.)
+  if (d.outdoor && d.arenas.isNotEmpty) {
+    root.children.addAll(_arenaParts(d, only));
+  }
 
   // (What a broken guardrail or parapet leaves: pieces, hidden.)
   if (d.outdoor && (d.streets.isNotEmpty || d.tracks.isNotEmpty)) {
@@ -792,9 +799,10 @@ RoomModel _builtModel(
     lights.addAll(_viaductLights(d, only));
   }
 
-  // (Puddles after rain: on the streets, tinted by the lights near them;
+  // (Puddles after rain: on the streets and arenas' floors, tinted by the
+  // lights near them;
   // shown when wet, puddle_build.dart.)
-  if (d.outdoor && d.streets.isNotEmpty) {
+  if (d.outdoor && (d.streets.isNotEmpty || d.arenas.isNotEmpty)) {
     final puddles = _puddleParts(d, root, lights, only);
     root.children.addAll(puddles);
     // (The shine of the wet streets and puddles: wet_shine_build.dart.)

@@ -17,6 +17,7 @@ import 'dart:typed_data';
 import 'package:character_kit/facet.dart' show FacetLook, argbToPng;
 import 'package:engine3d/engine3d.dart';
 
+import 'arena_data.dart';
 import 'build.dart';
 import 'design.dart';
 import 'catalogue.dart';
@@ -55,6 +56,7 @@ const _onceFiles = {
   'fence_pieces': 'pieces',
   'closure_pieces': 'pieces',
   'break_pieces': 'pieces',
+  'arena_pieces': 'pieces',
   'rail_pieces': 'pieces',
 };
 
@@ -592,6 +594,8 @@ Map<String, Object?> exportRoomWorld(
       'fenceRuns': {...f, 'pieces': pieces['fence'] ?? const {}},
     if (area.lists['closures'] case final Map c)
       'closures': {...c, 'pieces': pieces['closure'] ?? const {}},
+    if (area.lists['arenas'] case final Map a)
+      'arenas': {...a, 'pieces': pieces['arena'] ?? const {}},
     if (area.lists['railRuns'] case final Map r)
       'railRuns': {...r, 'pieces': pieces['rail'] ?? const {}},
     if (shortcuts.isNotEmpty) 'shortcuts': shortcuts,
@@ -625,6 +629,7 @@ Map<String, Object?> exportRoomWorld(
     for (final k in _runLists)
       if (lists[k] != null) k: lists[k],
     'tracks': ?lists['tracks'],
+    'arenas': ?lists['arenas'],
     'shortcuts': ?lists['shortcuts'],
     'railRuns': ?lists['railRuns'],
     'backdrop': ?once['backdrop'],
@@ -747,6 +752,7 @@ class _World {
           ...area.breakables,
           ...wallBreakables(model.root),
           ...area.closureBreakables,
+          ...area.arenaBreakables,
         ]
         case final bs when bs.isNotEmpty)
       'breakables': bs,
@@ -1544,13 +1550,16 @@ class _Area {
   late final List<Map<String, Object?>> closureBreakables = [
     ..._closureBreakables(d),
   ];
+  late final List<Map<String, Object?>> arenaBreakables = [
+    ..._arenaBreakables(d),
+  ];
   late final Map? skidTerrain = roomSkidMarks(d, const [])['terrain'] as Map?;
 
   /// The roads as ribbons, for the far versions.
   late final FarRoads farRoads = FarRoads(d, roads);
 
   /// The lists of its .glb's extras that need nothing built (the loose
-  /// pieces of `fenceRuns` and `closures` are the built area's).
+  /// pieces of `fenceRuns`, `closures` and `arenas` are the built area's).
   late final Map<String, Object?> lists = () {
     final closures = closureGameData(d);
     final wires = d.wires
@@ -1568,6 +1577,8 @@ class _Area {
       if (liningGameData(d) case final ls when ls.isNotEmpty) 'linings': ls,
       if (rampGameData(d) case final rs when rs.isNotEmpty) 'ramps': rs,
       if (closures.isNotEmpty) 'closures': {'closures': closures},
+      if (arenaGameData(d) case final all when all.isNotEmpty)
+        'arenas': {'arenas': all},
       // (Each run whole, without its sections: a tile's file has its own.)
       'railRuns': ?railGameData(d, null),
       if (trackLinesOf(d).isNotEmpty)
@@ -1624,6 +1635,7 @@ class _Area {
 List<Map<String, Object?>> _breakables(RoomDesign d) => breakables(d);
 List<Map<String, Object?>> _closureBreakables(RoomDesign d) =>
     closureBreakables(d);
+List<Map<String, Object?>> _arenaBreakables(RoomDesign d) => arenaBreakables(d);
 
 /// Every light of [d], where the built area has it ([RoomModel.lights]),
 /// from the design alone.

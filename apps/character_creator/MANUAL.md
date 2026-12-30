@@ -2694,6 +2694,45 @@ Categories: **Room, Terrain, Openings, Objects, Platforms, Buildings, Surroundin
     show in the Room Creator: a game throws them and fades them out, with
     the splinters or shards effect (**Effects**) that goes with them. The sample **Track kit circuit** has every piece kind and an
     arena corner of barrels, crates and tyre walls.
+- **Arenas** (outdoors, up to 4, more past 100 m; for a derby): **Add an arena** puts a
+  floor closed in by banked sides in the middle of the area, with a wall
+  round its rim and gates to drive in by.
+  - **Outline**: oval, long with round ends, rounded box, eight sides,
+    kidney, peanut, or **Drawn** (move its corners, add and remove them).
+    **Floor across** and **Floor back to front** (20 m to 400 m),
+    **Turned**, and where its middle is.
+  - **Floor height**: at 0 the banks stand up from the land; below 0 it is
+    a pit. **Bank height** (up to 10 m), **Bank width** (up to 30 m), **Flat
+    top behind the bank** (up to 14 m) and **Bumps**. A bank gets steeper
+    the higher a car goes, so it throws cars back in.
+  - **A road round the flat top**: dirt, mud, gravel, sand, asphalt or
+    concrete. The gates' sides are then gentle enough to drive through on
+    it.
+  - **Openings in the rim to drop in by** (up to 8): no wall there, so a
+    car can drop in off the rim or drive out. How wide, where the first one
+    is, and how far the rim is lowered there.
+  - **Floor**, **Patches on the floor** (wet mud, bare earth, gravel...)
+    and **Banks**: any ground. New grounds: wet mud, and worn pool paint in
+    aqua, cream and coral.
+  - **Wall round it**: big tyres, concrete blocks, safety wall, containers
+    or none, on the bank's top or **at the foot of the bank**, with its
+    colours.
+  - **Gates** (up to 8): how wide, where the first one is, and open, with
+    an arch, or an arch and a wire gate.
+  - **In its middle**: nothing, a dirt mound, a flat-topped jump, a ridge
+    or a crater, its size and height.
+  - **Start places** (2 to 24): round the floor, facing in. Fewer when
+    things stand in the way.
+  - The land under it is kept: remove the arena and it comes back.
+  - **Arena** objects (Objects page) for any area: big tyre wall, one big
+    tyre, concrete block wall, gate arch, floodlight tower, and a four-way
+    ramp that cars jump from any side.
+  - Two in Load > Ready-made: **Banger ground** (dirt and mud in an oval of
+    tyres, a jump in the middle, floodlights, wrecks outside) and **Drained
+    pool** (an empty swimming pool in the desert, painted aqua and cream).
+  - In the export a game gets the arena's edge and the line past which a
+    car is out, the walls, the gates, the start and respawn places and what
+    breaks (EXPORTS.md "Arenas").
 - **Tracks in the sky**: switch on **In the sky** and a whole track leaves
   the ground; or set **Where it runs** on any one piece (as the track, in
   the sky, on the ground), so a track can take off, fly and come down.
@@ -3835,7 +3874,7 @@ outdoors first.
   frames** and **Roof colour**.
 - **Shutter** (a compound's **Gate**): none, open or closed.
 - Extras, each on or off: **Corner towers** (a compound), **Sign board**
-  (a blank picture slot for a game's sign), **Rooftop clutter** (a water
+  (blank, for a game's own sign, or with a **Sign picture**, below), **Rooftop clutter** (a water
   tank, AC units; a turret and antenna on round forms), **Awning**,
   **Arched doors**, **Deck along the front**, **Beam ends**, **Timber
   framing**, **Air-conditioning units**, **Fire escape** (three floors or
@@ -3863,6 +3902,11 @@ outdoors first.
   but its edges gone), or thrown apart in chunks with their weights. The
   rest of the building stands. Domes, towers, arch huts and walled
   compounds don't break (a note says so, and the export marks it).
+- **Sign picture** (a shop, or an auto shop's front, with its sign board
+  on): Blank, or one of 36 ready pictures of what the shop sells (fish,
+  noodles, a guitar, tyres, records, scissors, boots...). No words: names
+  are the game's. The board is filled with whole pictures however long it
+  is, and it glows when the windows are lit.
 - **Windows lit (night)**: most windows glow; about one in four stays
   dark, the same ones each time, so it looks lived in. The .glb has both
   looks.

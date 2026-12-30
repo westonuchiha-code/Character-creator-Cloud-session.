@@ -141,6 +141,7 @@ class RoomController extends ChangeNotifier with SaveSlots {
     ids((d) => d.paths, (p) => p.id, (_) => 'path');
     ids((d) => d.streets, (s) => s.id, (_) => 'street');
     ids((d) => d.tracks, (t) => t.id, (_) => 'race track');
+    ids((d) => d.arenas, (a) => a.id, (_) => 'arena');
     ids((d) => d.buildings, (b) => b.id, (_) => 'building');
     ids((d) => d.fenceRuns, (f) => f.id, (_) => 'fence');
     ids((d) => d.closures, (c) => c.id, (_) => 'road closure');
@@ -995,7 +996,7 @@ class RoomController extends ChangeNotifier with SaveSlots {
   /// Weathers the whole terrain (erosion): false if something standing
   /// on it would no longer fit.
   bool erodeTerrain() {
-    final t = _design.terrain;
+    final t = _design.sculpted;
     if (t == null) return false;
     _erosions++;
     return setKeeping(
@@ -1015,7 +1016,8 @@ class RoomController extends ChangeNotifier with SaveSlots {
   /// whole stroke. True if the ground changed.
   bool sculptAt(double x, double z, {bool stroke = false}) {
     final d = _design;
-    final t = d.terrain;
+    // (The brush works the land under an arena: the arena stays.)
+    final t = d.sculpted;
     if (t == null) return false;
     if (!stroke) endStroke();
     final (fx, fz) = terrainPoint(d, t, x, z);

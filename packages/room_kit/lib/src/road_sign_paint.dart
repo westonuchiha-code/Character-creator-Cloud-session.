@@ -222,6 +222,57 @@ class RsPaint {
     }
   }
 
+  /// Lays [c] round everything painted so far, [t] wide, where nothing is
+  /// painted yet (0): an outline round the whole, not each shape.
+  void outline(double t, int c) {
+    final r = (t * math.min(w, h) * _ss / 2).round();
+    final was = Uint32List.fromList(_px);
+    final wide = w * _ss, high = h * _ss;
+    final spans = [
+      for (var dy = -r; dy <= r; dy++) math.sqrt(r * r - dy * dy).floor(),
+    ];
+    for (var y = 0; y < high; y++) {
+      for (var x = 0; x < wide; x++) {
+        if (was[y * wide + x] == 0) continue;
+        // (Only its edge has bare neighbours.)
+        if (x > 0 &&
+            x < wide - 1 &&
+            y > 0 &&
+            y < high - 1 &&
+            was[y * wide + x - 1] != 0 &&
+            was[y * wide + x + 1] != 0 &&
+            was[(y - 1) * wide + x] != 0 &&
+            was[(y + 1) * wide + x] != 0) {
+          continue;
+        }
+        for (var dy = -r; dy <= r; dy++) {
+          final v = y + dy;
+          if (v < 0 || v >= high) continue;
+          final s = spans[dy + r];
+          for (
+            var u = math.max(0, x - s);
+            u <= math.min(wide - 1, x + s);
+            u++
+          ) {
+            if (_px[v * wide + u] == 0) _px[v * wide + u] = c;
+          }
+        }
+      }
+    }
+  }
+
+  /// Fills what is not painted yet (0) with [colour] of its height (1 the
+  /// top, -1 the foot): a ground of bands behind everything.
+  void behind(int Function(double y) colour) {
+    final k = math.min(w, h) * _ss / 2;
+    for (var y = 0; y < h * _ss; y++) {
+      final c = colour((h * _ss / 2 - y - 0.5) / k);
+      for (var i = y * w * _ss; i < (y + 1) * w * _ss; i++) {
+        if (_px[i] == 0) _px[i] = c;
+      }
+    }
+  }
+
   Uint32List pixels() {
     final out = Uint32List(w * h);
     for (var y = 0; y < h; y++) {

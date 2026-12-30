@@ -300,6 +300,7 @@ void main() {
       expect(
         roomObjects.length -
             skaterObjects.length -
+            arenaObjects.length -
             kitchenObjects.length -
             garageObjects.length -
             obObjects.length -

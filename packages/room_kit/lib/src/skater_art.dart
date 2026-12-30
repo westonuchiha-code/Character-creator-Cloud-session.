@@ -33,6 +33,7 @@ import 'bakery_art.dart' show bakeryTextures;
 import 'nature_art.dart' show natureTextures;
 import 'school_art.dart' show schoolTextures;
 import 'night_art.dart' show nightTextures;
+import 'shop_signs.dart' show shopSignTextures;
 import 'shadow_art.dart' show shadowTextures;
 import 'tobacco_art.dart' show tobaccoTextures;
 import 'soda_art.dart' show sodaTextures;
@@ -420,6 +421,8 @@ final Map<String, RoomTexture> roomTextures = {
   ...scrapTextures,
   // The lit windows' rooms (night_art.dart).
   ...nightTextures,
+  // The shops' ready sign pictures (shop_signs.dart).
+  ...shopSignTextures,
   ...shadowTextures,
   // The kitchen's and the garage's (kg_art.dart).
   ..._kgTextures,

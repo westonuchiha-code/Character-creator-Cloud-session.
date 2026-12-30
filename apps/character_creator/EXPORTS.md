@@ -7573,6 +7573,7 @@ levels and ramps) with their fronts to the pavement. Each one:
 | `shutter` | `none`, `open`, `closed`: a shopfront's, stall's or garage's rolling shutter, a compound's gate |
 | `sign`, `stairs`, `clutter`, `arches`, `deck`, `beams` | a blank sign board (a picture slot); side stairs up to outside walkways; rooftop clutter (a water tank, AC units; a turret and antenna on round forms); arched doors and french windows; a timber deck along its front with steps; beam ends under the roof line |
 | `awning`, `acUnits`, `fireEscape`, `screen`, `timbered`, `roofStairs`, `crown`, `corners` | a striped awning over the ground floor; AC units under some upper windows; a fire escape down its right side (3 floors or more); a big blank screen over its upper front (a picture slot, glowing at night); timber framing; outside stairs up its right side to a flat roof; a band round its parapet, lit at night; a compound's round corner towers |
+| `signPicture` | the ready picture on its sign board, by id (the catalogue's rooms.md, Buildings, Sign picture: `fish`, `guitar`, `tyres`...; missing: blank) |
 | `lit` | its windows lit (night): most of them, about one in four left dark, the same ones each time |
 | `paving`, `pavingFront` | a pavement on its lot (missing: none): `paving` metres (0.5-6) out from its walls, all round it, or only across its front with `pavingFront: true`; the streets' own slabs and kerb, joined to the streets' pavements where they meet, built with the streets (`street_ground_*` nodes; an area with at least one street). Things put on it stand on it at the kerb's height |
 | `units` | a terraced row: its front split into this many houses (1-8), each standing level on the ground in front of it, so a row steps down a slope, each in its own shade |
@@ -7615,7 +7616,8 @@ Parts of a piece (`<pid>` its id):
 | `<pid>_building_<tile>_<RRGGBB>` | one mesh per finish (material `building:<tile>_<RRGGBB>`: the owner's photo tile recoloured) |
 | `<pid>_windows` / `<pid>_windows_lit` | the glass by day and its lit twin (material `glow:nl_windows`: unlit, the rooms behind the glass in its picture, each pane's colour in `COLOR_0` tinting its own: see Night lighting); `extras`: `state: lit`, `litWhen` false / true; the one not shown has `visible: false` (KHR_node_visibility) |
 | `<pid>_windows_dark` | panes that stay dark at night (always shown) |
-| `<pid>_sign` | the sign board: a picture slot, `extras`: `picture: sign`, `size` [w, h] m |
+| `<pid>_sign` | the sign board: a picture slot, `extras`: `picture: sign`, `size` [w, h] m; its picture places run corner to corner, so any picture laid on it fills it. With a ready picture on the board it has `visible: false`: to use a game's own instead, show this and hide the two below |
+| `<pid>_sign_picture` / `<pid>_sign_picture_lit` | only with a `signPicture`: the ready picture by day (material `tex:shop_signs`) and glowing at night (`glow:shop_signs`), filling the board; `extras`: `sign` (its id), `state: lit`, `litWhen` false / true, switched with the windows. All the ready pictures are one image, 1024 x 672, so a street of shops shares it; a far version of the building keeps them |
 | `<pid>_screen` / `<pid>_screen_lit` | the big screen by day (material `building:screen`) and glowing (material `glow`): `picture: screen`, `size`, `state: lit`, `litWhen` |
 | `<pid>_door_<key>` | an empty node at each door, on the threshold; `extras`: `door` (the key, with its prefix), `floor`, `width`, `room` (if linked) |
 | `<pid>_ground` | the ground under it: a floor 2 cm under its ground floor over exactly the footprint where the land is cut away, and a skirt from its edge to the land just outside it (a terraced house's: down to the next house's floor, the step); `extras`: `ground: true`. **A game that hides, swaps or culls a building (LOD, a toggle) keeps this node shown**, or the cut land shows the sky |
@@ -8651,6 +8653,68 @@ barrel, explodes), `tkCrate` (smashes); the street cone `sfCone` knocks.
 The sample "Track kit circuit" (`trackSample`) is a 258 m loop with every
 piece kind and an arena corner of barrels, crates and tyre walls.
 
+### Arenas
+
+A place for a derby: a floor closed in by banked sides that throw cars
+back in, a wall round its rim, gates to come in by
+(`packages/room_kit/lib/src/arena.dart` shapes it, `arena_build.dart`
+builds its walls and gates, `arena_data.dart` writes the data below;
+checked by `packages/room_kit/test/arena_test.dart`, which reads it back
+from both samples' .glb and from their tiled world folders, and from a 210 by 170 m bowl in a 300 m world). At
+most 4 in an outdoor area up to 100 m a side, more in a world (up to 24). Points, `forward` and `yaw` are as in Track kit; every
+point lies on the ground.
+
+The floor, banks and mounds are in the area's terrain, so the ground mesh,
+collision, skid marks, wet look, snow and tiles need nothing new.
+Mud, dirt and pool paint are ground materials like any other.
+
+**`extras.arenas`** is `{arenas, pieces}`. (A tiled world's map file has the
+same; the chunks themselves are in its `pieces.glb`.)
+`arenas` is one entry an arena:
+
+| Key | Value |
+|-----|-------|
+| `id`, `outline`, `closed` | its id; its shape (`oval`, `stadium`, `box`, `octagon`, `kidney`, `peanut`, `drawn`); always a closed line |
+| `centre`, `around`, `level` | the middle of its floor; metres round the floor's edge; the floor's height |
+| `surface`, `skidSet` | the floor's ground and the skid marks set it takes |
+| `bankSurface`, `bankSkidSet` | the same for the banks |
+| `edge`, `crest`, `limit` | three closed lines of points round it: where the floor ends and the bank begins, the top of the bank, and the outer side of its flat top. **A car past `limit` is out of the arena** |
+| `bank` | `{height, width, steepest}` (metres, metres, degrees) |
+| `rim` | the flat top of the bank: `{road, surface, skidSet, width, line}`: `road` true where it has a ground of its own to drive round on; `line` the closed line down its middle |
+| `drops` | `[{index, centre, left, right, forward, yaw, width, height}]`: where the rim is open (no wall), to drop in off it or drive out over it: `forward` goes in; `height` is the rim's height there over the floor (less than the bank's where it is lowered) |
+| `walls` | the collision lines: `[{style, solid, breaks, height, thickness, closed, points, nodes}]`, one a run between two gates or openings; `points` along its foot, the wall's middle; `nodes` its pieces in order; `breaks`: whether those pieces can be knocked away (big tyres can, concrete cannot) |
+| `gates` | `[{index, centre, left, right, forward, yaw, width, outside, inside, arch?, shut?}]`: `forward` drives in; `outside` and `inside` are the ends of the way through; `arch` is its arch's node, `shut` the nodes of its wire gate: hide them, and leave out their collision, to open it |
+| `middle` | `{kind (none, mound, table, ridge, crater), radius, height}` (a crater's height is below 0) |
+| `starts` | `[{slot, position, forward, yaw}]`: places round the floor facing its middle, clear of everything standing on it (2 to 24 asked for; fewer when no more fit) |
+| `respawns` | `[{index, position, forward, yaw}]`: where a car that got out or fell comes back, facing in: use the nearest free one |
+| `breakables` | the nodes of the arena's own pieces that break; how is in `extras.breakables` and each node's `logic.breaks`, as for any object |
+
+**Nodes**: `obj_<arena>_wall_<n>`, `obj_<arena>_arch_<gate>` and
+`obj_<arena>_shut_<gate>_<n>`, objects as any other. `arena_pieces`
+(`visible: false`) holds the loose chunks a wall throws, one each a
+colourway, `arenapiece_<object>_<colourway>`, and `extras.arenas.pieces`
+lists them: copy one to throw it. In a tiled world they are in
+`pieces.glb`.
+
+**Objects** (group Arena; each with colourways): `arTyres` (a stretch of
+two-high tractor tyres, knocks, chunks `arTyre`), `arTyre` (one, knocks),
+`arBlocks` (concrete blocks, does not break), `arArch` (a gate's arch),
+`arTower` (a floodlight tower; a light: on, off, broken) and `arRamp` (a
+flat-topped ramp jumped from any of its four sides: four entries in
+`extras.ramps`, `side` 0 to 3).
+
+**Grounds**: `phMud` (wet mud), `phPoolAqua`, `phPoolCream`, `phPoolCoral`
+(worn pool paint), for any area.
+
+**Left to the game**: laps, scoring, who is out, how hard a wall pushes
+back, and people watching.
+
+Samples: `samples/banger_ground.room.json` (`bangerSample`: an oval 60 x 44 m
+of dirt and mud, two gates, big tyres, a flat-topped jump, six floodlight
+towers, wrecked cars outside) and `samples/drained_pool.room.json`
+(`drainedPoolSample`: an empty kidney-shaped swimming pool 62 x 40 m and 3 m
+deep in the desert, three gates, painted blocks, a four-way ramp).
+
 ### Sky tracks
 
 A track, or any of its pieces, can run in the air (`floats`, see Race
@@ -9341,6 +9405,9 @@ areaEdge), building?}`. `marks`: `landingBlocked` (`speeds`: where it
 hits or comes down on a building) and `landsOffArea` (past the area's
 edge), each with a note.
 
+A ramp jumped from any of its sides (`arRamp`, see Arenas) has one entry a
+side, with `side` (0 to 3).
+
 **Road blocks** (group Roadblock, placed on their own or by a closure):
 `cbBarrier` (road-works barrier: striped board on legs with a lamp;
 damaged: top board hanging off one leg; broken: knocked flat; chunks
@@ -9511,7 +9578,9 @@ grounds meet").
 asphalt could never be brighter than the asphalt's own daytime grey, and
 did not read as light. Where an area's lights are strong on the ground,
 the exporter now moves those triangles into a brighter copy of the
-ground (`packages/room_kit/lib/src/glb_export.dart`):
+ground (`packages/room_kit/lib/src/glb_export.dart`). Ground that is bright
+already (sand, snow, pool paint: less than 1.3 times to spare) shows a
+light well as it is, and has no lit copy:
 
 - **`<name>_lit`**: a node, a child of the ground part `<name>` it was
   cut from (e.g. `street_ground_phAsphaltGrey_lit` under
