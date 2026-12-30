@@ -2661,7 +2661,8 @@ Categories: **Room, Terrain, Openings, Objects, Buildings, Surroundings, Place, 
     smashed (crates, chevron boards) or exploding (barrels), at what
     speed. The sample **Track kit circuit** has every piece kind and an
     arena corner of barrels, crates and tyre walls.
-- **Tracks in the sky**: switch on **In the sky** and a whole track leaves
+- **Tracks in the sky** (best as an area of their own, not over a town or
+  an open world): switch on **In the sky** and a whole track leaves
   the ground; or set **Where it runs** on any one piece (as the track, in
   the sky, on the ground), so a track can take off, fly and come down.
   Pieces work as they do on the ground, and a track may pass over and

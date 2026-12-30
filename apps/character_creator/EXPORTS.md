@@ -8334,7 +8334,12 @@ piece kind and an arena corner of barrels, crates and tyre walls.
 
 ### Sky tracks
 
-A track, or any of its pieces, can run in the air (`floats`, see Race
+A sky track is a place of its own: an area made for that one track, loaded
+as its own level, not something hung over an open world. Export its area
+like any other (one .glb, or tiles when it is big). The land its area has
+under it is nodes of their own (`floor`, `ground_...`, `terrain_...`).
+
+A track, or any of its pieces, runs in the air with `floats` (see Race
 tracks; `packages/room_kit/lib/src/sky_tracks.dart`,
 `sky_track_build.dart`; checked by
 `packages/room_kit/test/sky_tracks_test.dart`, which reads the .glb and a
