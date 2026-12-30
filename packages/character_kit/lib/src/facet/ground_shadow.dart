@@ -195,6 +195,9 @@ Map<String, Object?> glbJsonWithoutShadow(Map<String, Object?> json) {
     if (c is! List || !c.remove(at)) continue;
     if (c.isEmpty) n.remove('children');
   }
+  final picture = ((j['images']! as List).last as Map)['name'];
+  final sizes = (j['extras'] as Map?)?['textureSizes'];
+  if (sizes is Map) sizes.remove(picture);
   for (final key in const [
     'nodes',
     'meshes',
