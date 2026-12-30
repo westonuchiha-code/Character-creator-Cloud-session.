@@ -9,7 +9,7 @@ import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:character_kit/facet.dart'
-    show FacetLook, glbJson, readExportBounds;
+    show FacetLook, glbJson, glbJsonWithoutShadow, readExportBounds;
 import 'package:engine3d/engine3d.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:monster_kit/monster_kit.dart';
@@ -464,7 +464,9 @@ void main() {
         FacetLook.ps1,
       );
       final glb = exportMonsterGlb(m);
-      final mat = (glbJson(glb)!['materials'] as List).last as Map;
+      final mat =
+          (glbJsonWithoutShadow(glbJson(glb)!)['materials'] as List).last
+              as Map;
       expect(mat['name'], 'monster_clear');
       final say = (mat['extras'] as Map?)?['clear'] as Map?;
       if (o.id == 'solid') {
