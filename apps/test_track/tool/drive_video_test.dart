@@ -26,6 +26,7 @@ import 'package:test_track/src/game/drive_page.dart';
 import 'package:test_track/src/game/drive_session.dart';
 import 'package:test_track/src/game/world_place.dart';
 import 'package:test_track/src/scene/car_view.dart';
+import 'package:test_track/src/sim/controls.dart';
 import 'package:test_track/src/ui/last_device.dart';
 import 'package:test_track/src/ui/ui_kit.dart';
 
@@ -45,6 +46,16 @@ const _w = int.fromEnvironment('WIDTH', defaultValue: 1280), _h = _w * 9 ~/ 16;
 
 /// The screen is a phone's, 853 points wide, at any size of picture.
 const _ratio = _w / (1280 / 1.5);
+
+/// A drive only the driver here moves on, not the page's own frames.
+class _Filmed extends DriveSession {
+  _Filmed(super.place, super.view, {super.smoke}) : super.inPlace();
+
+  @override
+  void advance(double dt, CarControls controls) {}
+
+  void move(double dt, CarControls controls) => super.advance(dt, controls);
+}
 
 void main() {
   testWidgets('the drive as a video', (tester) async {
@@ -73,7 +84,7 @@ void main() {
       return (
         await ShellServices.create(appConfig, root: temp),
         await UiKit.load((f) => File('$exportsFolder/ui/$f').readAsBytes()),
-        DriveSession.inPlace(
+        _Filmed(
           place,
           await CarView.build(await prepareCar((_car, exportBytes(_car)))),
           smoke: await smokeKit(),
@@ -125,7 +136,7 @@ void main() {
     /// driver here steps the game).
     Future<void> frame({int ms = 4}) async {
       for (var i = 0; i < 60 ~/ _fps; i++) {
-        s.advance(1 / 60, d.drive(s.car, 1 / 60));
+        s.move(1 / 60, d.drive(s.car, 1 / 60));
       }
       await tester.pump();
       await tester.runAsync(
@@ -180,6 +191,7 @@ void main() {
       await ffmpeg.stdin.close();
       expect(await ffmpeg.exitCode, 0, reason: await said);
     });
-    await tester.pumpWidget(const SizedBox());
+    // (The loader's workers would keep the test alive.)
+    exit(0);
   }, timeout: const Timeout(Duration(minutes: 60)));
 }
