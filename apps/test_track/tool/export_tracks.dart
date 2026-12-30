@@ -7,21 +7,33 @@
 // through `tiledWorlds` (lib/src/exports/world_source.dart).
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
+import 'dart:typed_data';
 
 import 'package:character_kit/facet.dart' show FacetLook;
 import 'package:room_kit/room_kit.dart';
 
 /// The tracks, by their design's and their folder's name.
-const raceTracks = ['switchback', 'ridge_run'];
+const raceTracks = [
+  'switchback',
+  'ridge_run',
+  'west_pass',
+  'east_pass',
+  'rally',
+];
 
-/// The times of day beside the day's own files (null: all of them).
-const List<String>? trackTimes = null;
+/// The times of day beside the day's own files ([exportTrack] told null
+/// writes all of them). The demo's clock shows the dusk's again in the
+/// morning (`WorldMap.hours`).
+const List<String> trackTimes = ['dusk', 'night'];
 
 /// Writes track [id]'s folder into [folder] (`<folder>/<id>/`): its map
 /// file is `<id>.world.json`. Answers how many bytes it came to. In parts:
 /// ([part]) 1 of n first, which empties the folder, then the others, then
 /// [join] for the map. [times]: only those times beside the day's.
 /// [only]: those tiles again (`2_1`), into a folder that has them all.
+/// The wet films and puddles (`*.wet.*`) are left out, and the map does
+/// not name them: the game has no rain.
 int exportTrack(
   String id,
   String folder, {
@@ -45,6 +57,8 @@ int exportTrack(
     }
   }
   File file(String path) => File('${dir.path}/$path');
+  // (The exporter asks for a wet file back to write its other times.)
+  final wet = <String, Uint8List>{};
   var bytes = 0;
   exportRoomWorld(
     withTimeOfDay(design, DayTime.day),
@@ -55,12 +69,17 @@ int exportTrack(
     join: join,
     only: only,
     write: (path, data) {
+      if (path.contains('.wet.')) {
+        wet[path] = data;
+        return;
+      }
+      if (path == '$id.world.json') data = _dry(data);
       file(path)
         ..parent.createSync(recursive: true)
         ..writeAsBytesSync(data);
       bytes += data.length;
     },
-    read: (path) => file(path).readAsBytesSync(),
+    read: (path) => wet[path] ?? file(path).readAsBytesSync(),
   );
   // Its race, for the game (tool/world_build/race_data.dart).
   final race = File('tool/world_build/designs/$id.track.json')
@@ -72,4 +91,17 @@ int exportTrack(
     '${(clock.elapsedMilliseconds / 1000).round()} s',
   );
   return bytes;
+}
+
+/// [exportTrack] in an isolate of its own, so several run side by side.
+Future<int> exportTrackApart(String id, String folder) =>
+    Isolate.run(() => exportTrack(id, folder, log: print));
+
+/// A map file without its tiles' wet weather files.
+Uint8List _dry(Uint8List map) {
+  final j = jsonDecode(utf8.decode(map)) as Map<String, Object?>;
+  for (final t in (j['tiles']! as List).cast<Map<String, Object?>>()) {
+    t.remove('weather');
+  }
+  return utf8.encode(jsonEncode(j));
 }

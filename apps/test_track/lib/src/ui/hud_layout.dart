@@ -210,16 +210,39 @@ List<HudPlaced> layOutHud(
   List<HudPlaced>? best;
   var bestCost = double.infinity;
   for (final u in units) {
-    final (placed, moved) = _at(items, u, screen, ratio, pixels, taken, safe);
+    final (placed, moved) = _at(
+      items,
+      u,
+      screen,
+      ratio,
+      pixels,
+      taken,
+      safe,
+      room == HudRoom.plain ? 0.6 : 2.5,
+    );
     if (placed.length < items.length) continue;
-    final cost = moved / screen.height + (want / u - 1) * 0.9;
+    // (Beside touch controls there is less room: smaller sooner than over
+    // the road.)
+    final cost =
+        moved / screen.height +
+        (want / u - 1) * (room == HudRoom.touch ? 0.4 : 0.9);
     if (cost < bestCost) {
       bestCost = cost;
       best = placed;
     }
   }
   // (Nothing holds them all: as many as go on, in the layout's order.)
-  return best ?? _at(items, units.last, screen, ratio, pixels, taken, safe).$1;
+  return best ??
+      _at(
+        items,
+        units.last,
+        screen,
+        ratio,
+        pixels,
+        taken,
+        safe,
+        room == HudRoom.plain ? 0.6 : 2.5,
+      ).$1;
 }
 
 /// The room a phone's notch and corners take, logical pixels.
@@ -241,6 +264,7 @@ class EdgeInsetsLike {
   bool pixels,
   List<Rect> taken,
   EdgeInsetsLike safe,
+  double hiding,
 ) {
   final inside = Rect.fromLTRB(
     safe.left + 2,
@@ -305,7 +329,7 @@ class EdgeInsetsLike {
         by.distance +
         [for (final i in inks) hides(i.shift(by))].reduce(math.max) *
             screen.height *
-            0.6;
+            hiding;
     bool goes(Offset by) => inks.every((i) => free(i.shift(by)));
     if (goes(Offset.zero)) return (Offset.zero, cost(Offset.zero));
     if (all.width > inside.width || all.height > inside.height) return null;

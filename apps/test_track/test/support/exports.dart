@@ -33,16 +33,20 @@ AssetCatalog exports() {
   if (ready != null) return ready;
   final dir = Directory(exportsFolder)..createSync(recursive: true);
   final manifest = File.fromUri(dir.uri.resolve(manifestFile));
-  bool whole() =>
-      manifest.existsSync() &&
-      AssetCatalog.parse(manifest.readAsStringSync()).version == exportsVersion;
+  // (With the areas for testing, which the app's own export leaves out.)
+  bool whole() {
+    if (!manifest.existsSync()) return false;
+    final c = AssetCatalog.parse(manifest.readAsStringSync());
+    return c.version == exportsVersion && c.areas.isNotEmpty;
+  }
+
   if (!whole() || !uiExported(dir.path)) {
     final lock = File.fromUri(
       Directory.systemTemp.uri.resolve('test_track_exports.lock'),
     ).openSync(mode: FileMode.write);
     try {
       lock.lockSync(FileLock.blockingExclusive);
-      if (!whole()) exportAssets(dir.path);
+      if (!whole()) exportAssets(dir.path, testAreas: true);
       if (!uiExported(dir.path)) exportUi(dir.path);
     } finally {
       lock.closeSync();

@@ -8,6 +8,11 @@ import 'dart:convert';
 import '../sim/vec.dart';
 import 'glb.dart';
 
+/// The grounds a wheel throws up something of, by the name in their rigs
+/// (`racing_rig_tyre_spray_<ground>_<strength>`): what the asset tool
+/// exports and `TyreSmoke` lays under the wheels.
+const sprayedGrounds = ['dirt', 'gravel', 'grass', 'snow'];
+
 /// An effect's sheet: square frames in rows.
 class Flipbook {
   Flipbook._(Json j)
