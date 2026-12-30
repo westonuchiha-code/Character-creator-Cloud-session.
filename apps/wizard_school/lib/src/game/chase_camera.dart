@@ -1,5 +1,6 @@
-/// The camera behind her. The player turns it and nobody else: it never
-/// swings round by itself. It keeps level while she jumps, follows her up
+/// The camera behind her. The player turns it; where the tuning says so
+/// ([Tuning.cameraFollow]) it also eases round behind where she runs,
+/// and gives way to the player at once. It keeps level while she jumps, follows her up
 /// once she has landed higher and down as soon as she drops away, moves
 /// in when a wall is in the way and looks over low things.
 library;
@@ -52,7 +53,28 @@ class ChaseCamera extends CameraRig {
   void release() => _held = false;
 
   /// How far it is from her now, metres.
-  double get distance => tuning.cameraBack * _far;
+  double get distance => _back0 * _far;
+
+  /// How far back it stays with nothing in the way: further at a sprint.
+  double get _back0 => tuning.cameraBack + tuning.sprintBack * _stretch;
+
+  /// How much of the sprint's wider, further view it has (0..1).
+  double _stretch = 0;
+
+  /// How long ago the player last turned it, and how fast it is turning
+  /// by itself (radians a second).
+  double _handsOff = 100, _turning = 0;
+
+  /// How fast it turns by itself when she runs at [off] (radians) from
+  /// straight away from it: most when she runs across the view, nothing
+  /// when she runs away from it or toward it.
+  double _eases(double off) {
+    final a = off.abs();
+    // (Toward the camera, from 100 degrees less and from 150 none: it
+    // does not swing round a player who runs back at it.)
+    final u = ((a - 1.75) / 0.87).clamp(0.0, 1.0);
+    return math.sin(off) * (1 - u * u * (3 - 2 * u));
+  }
 
   // What the engine's view hands on: a drag, the touch stick, the keys.
   double _dragX = 0, _dragY = 0, stickX = 0, stickY = 0;
@@ -92,6 +114,8 @@ class ChaseCamera extends CameraRig {
     _lift = 0;
     _held = false;
     _toShot = 0;
+    _stretch = _turning = 0;
+    _handsOff = 100;
     follow(x, y, z, grounded: true, dt: 0);
   }
 
@@ -105,10 +129,42 @@ class ChaseCamera extends CameraRig {
     required double dt,
     double lookX = 0,
     double lookY = 0,
+    double vx = 0,
+    double vz = 0,
+    double sprint = 0,
   }) {
     final t = tuning;
     double ease(double rate) => 1 - math.exp(-rate * dt);
     if (lookX != 0 || _dragX != 0) _swingTo = null;
+    // The player's hand on it: it is theirs, and for a while after.
+    final theirs = lookX != 0 || lookY != 0 || _dragX != 0 || _dragY != 0;
+    _handsOff = theirs ? 0 : _handsOff + dt;
+    var turn = 0.0;
+    if (t.cameraFollow > 0 &&
+        !theirs &&
+        !_held &&
+        _swingTo == null &&
+        _handsOff >= t.cameraWait) {
+      final v = math.sqrt(vx * vx + vz * vz);
+      if (v > 0.8) {
+        final off = wrap(math.atan2(vx, vz) + math.pi - yaw);
+        turn =
+            t.cameraFollow *
+            _eases(off) *
+            math.min(1, v / t.runSpeed) *
+            // (Something between them: sooner round to where it is not.)
+            (1 + (1 - _far).clamp(0.0, 0.5) / 0.5) *
+            // (Gently in again after the wait.)
+            math.min(1, (_handsOff - t.cameraWait) / 0.5);
+      }
+    }
+    // (Never a jerk: it gathers its turning and lets it go; the player's
+    // hand stops it dead.)
+    _turning = theirs ? 0 : _turning + (turn - _turning) * ease(6);
+    yaw = wrap(yaw + _turning * dt);
+    _stretch += (sprint.clamp(0.0, 1.0) - _stretch) * ease(2.5);
+    final back = _back0;
+    camera.fov = t.cameraFov + t.sprintFov * _stretch;
     yaw = wrap(yaw - lookX * t.lookSpeed * dt - _dragX * 0.0065);
     pitch = (pitch + lookY * t.lookSpeed * 0.7 * dt - _dragY * 0.005).clamp(
       -1.1,
@@ -131,10 +187,8 @@ class ChaseCamera extends CameraRig {
     // Whatever she does, the tip of her hat stays in the picture.
     final sees =
         t.cameraAim -
-        math.sin(pitch) * t.cameraBack +
-        math.cos(pitch) *
-            t.cameraBack *
-            math.tan(pitch + t.cameraFov * math.pi / 360);
+        math.sin(pitch) * back +
+        math.cos(pitch) * back * math.tan(pitch + camera.fov * math.pi / 360);
     _level = math.max(_level, y + t.hatTip - sees);
 
     // It looks at [aim], and must have a clear line to [her] herself: just
@@ -156,11 +210,22 @@ class ChaseCamera extends CameraRig {
     }
     _lift = dt == 0 ? lift : _lift + (lift - _lift) * ease(6);
     final open = _open(her, aim, _lift);
+    // (Where she will be in a moment: a corner she is about to put
+    // between them brings it in ahead, gently, and not at a jerk.)
+    var soon = open;
+    if (t.cameraFollow > 0 && dt > 0) {
+      for (final ahead in const [0.15, 0.3, 0.45, 0.6]) {
+        final by = Vector3(vx * ahead, 0, vz * ahead);
+        soon = math.min(soon, _open(her + by, aim + by, _lift));
+      }
+    }
     _far = open < _far || dt == 0
         ? open
+        : soon < _far
+        ? _far + (soon - _far) * ease(6)
         : _far + (open - _far) * ease(t.cameraOut);
     camera
-      ..position = her + (aim + _back(_lift) * t.cameraBack - her) * _far
+      ..position = her + (aim + _back(_lift) * back - her) * _far
       ..yaw = yaw
       ..pitch = pitch - _lift;
     _toShot = (_toShot + (_held ? dt : -dt) / 0.45).clamp(0, 1);
@@ -187,7 +252,7 @@ class ChaseCamera extends CameraRig {
   /// clear for the whole camera, not only its middle (0..1).
   double _open(Vector3 her, Vector3 aim, double lift) {
     const room = 0.22;
-    final way = aim + _back(lift) * tuning.cameraBack - her;
+    final way = aim + _back(lift) * _back0 - her;
     final length = way.length;
     final on = way * (1 / length);
     final right = Vector3(math.cos(yaw), 0, -math.sin(yaw));

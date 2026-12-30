@@ -41,6 +41,8 @@ const girlMoves = {
   'ledgeJumpUpRun',
   'fallThrownBack',
   'getUp',
+  // (Her stumble at a small knock: the creators have none in a run.)
+  'hit',
 };
 
 /// The man with the monitors, one of the ready-made cast.

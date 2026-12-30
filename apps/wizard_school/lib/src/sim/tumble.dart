@@ -10,9 +10,22 @@ import 'solids.dart';
 /// back of where they stood they end up standing, how much of the fall is
 /// played, and how long the getting up lasts.
 class TumbleMoves {
-  const TumbleMoves({this.back = 1.04, this.fall = 1.45, this.up = 1.1});
+  const TumbleMoves({
+    this.back = 1.04,
+    this.fall = 1.45,
+    this.up = 1.1,
+    this.fallRate = 1,
+    this.upRate = 1,
+  });
   final double back, fall, up;
-  double get whole => fall + up;
+
+  /// How much faster than made the two are played.
+  final double fallRate, upRate;
+
+  /// How long the fall and the getting up last, as played.
+  double get fallTime => fall / fallRate;
+  double get upTime => up / upRate;
+  double get whole => fallTime + upTime;
 }
 
 class Tumble {
@@ -27,6 +40,7 @@ class Tumble {
     double fromX,
     double fromZ, {
     double far = 0,
+    this.after,
   }) : facing = math.atan2(fromX - x, fromZ - z) {
     final dx = -math.sin(facing), dz = -math.cos(facing);
     // (Lying down they reach this much further back than they stand.)
@@ -51,7 +65,22 @@ class Tumble {
   }
 
   final TumbleMoves moves;
+
+  /// Which way they face as they fall: what knocked them down.
   final double facing;
+
+  /// Which way they face once up again (null: [facing] still).
+  final double? after;
+
+  /// Which way they face now: turned to [after] as they get up.
+  double get heading {
+    final to = after;
+    if (to == null || !rising) return facing;
+    final u = ((time - moves.fallTime) / moves.upTime).clamp(0.0, 1.0);
+    final k = u * u * (3 - 2 * u);
+    final by = math.atan2(math.sin(to - facing), math.cos(to - facing));
+    return facing + by * k;
+  }
 
   /// Where they stand now, as far as anything else is concerned.
   double x, z;
@@ -60,11 +89,11 @@ class Tumble {
 
   /// How much of the way back is done.
   double get slid {
-    final u = (time / 1.1).clamp(0.0, 1.0);
+    final u = (time * moves.fallRate / 1.1).clamp(0.0, 1.0);
     return 1 - (1 - u) * (1 - u);
   }
 
-  bool get rising => time >= moves.fall;
+  bool get rising => time >= moves.fallTime;
   bool get done => time >= moves.whole;
 
   void advance(double dt) {

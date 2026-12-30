@@ -78,6 +78,8 @@ void main() {
   test('both ways out of the backyards lead to the school gate', () async {
     for (final early in [false, true]) {
       final p = await player();
+      // By the left stick and jump alone: the camera is never touched.
+      p.heard = (a) => expect((a.lookX, a.lookY, a.behind), (0, 0, false));
       expect(p.straightOn(dogs: false, on: false), true);
       expect(p.yards(early: early), true, reason: 'early $early');
       expect((p.s.over, p.s.run.late), (true, false));
@@ -158,6 +160,112 @@ void main() {
       ..yards();
     expect((q.s.man.upset, q.s.run.toast, q.s.over), (false, true, true));
     expect(q.s.run.grade, isIn([Grade.a, Grade.b]));
+  });
+
+  test('the cat, the dogs, the man: a stumble, on her feet', () async {
+    for (final (name, cost) in [('cat', 15), ('dogs', 20), ('man', 20)]) {
+      final p = await player();
+      final t = p.s.tuning;
+      var hit = -1.0, back = -1.0, time = 0.0, way = 0.0, turned = 0.0;
+      p.heard = (_) {
+        time += Hero.step;
+        final h = p.hero;
+        expect(h.state, isNot(HeroState.down), reason: name);
+        if (p.s.run.hits == 0) {
+          way = h.facing;
+        } else if (hit < 0) {
+          hit = time;
+        } else if (h.stumbling > 0) {
+          turned = math.max(turned, wrap(h.facing - way).abs());
+        } else if (back < 0 && h.speed >= t.runSpeed - 0.1) {
+          back = time;
+        }
+      };
+      streetScenes[name]!
+        ..before(p)
+        ..then(p);
+      expect(
+        (p.s.run.hits, p.s.run.health, p.s.run.toast),
+        (1, 100 - cost, false),
+        reason: name,
+      );
+      expect(p.hero.stumbles, 1);
+      // She keeps facing her way through it.
+      expect(turned, lessThan(0.6), reason: name);
+      // (The dogs' player stands and looks at them after; the others run
+      // on: at a run again within a second of the knock.)
+      if (name != 'dogs') {
+        expect(back - hit, inExclusiveRange(0.3, 1.0), reason: name);
+      }
+    }
+  });
+
+  test('the car: the big fall, soon up and facing her way', () async {
+    final p = await player();
+    var down = 0.0, way = 0.0;
+    double? after;
+    p.heard = (_) {
+      final h = p.hero;
+      if (h.state == HeroState.down) {
+        down += Hero.step;
+      } else if (down == 0) {
+        if (h.speed > 1) way = math.atan2(h.vx, h.vz);
+      } else {
+        after ??= h.facing;
+      }
+    };
+    streetScenes['car']!
+      ..before(p)
+      ..then(p);
+    expect((p.s.run.hits, p.s.run.health, p.hero.stumbles), (1, 65, 0));
+    // (Before: 2.55 s.)
+    expect(down, inInclusiveRange(1.3, 1.6));
+    expect(down, closeTo(p.hero.tumbles.whole, 0.02));
+    expect(wrap(after! - way).abs(), lessThan(0.05));
+  });
+
+  test('her shadow stays on the ground under her while she jumps', () async {
+    final p = await player();
+    final shadow = p.s.shadow!;
+    expect(p.straightOn(dogs: false, on: false), true);
+    var high = 0.0, jumps = 0;
+    p.heard = (_) {
+      final h = p.hero, at = shadow.root.position;
+      expect(shadow.root.visible, true);
+      // Under her, wherever she is.
+      expect((at.x - h.x).abs() + (at.z - h.z).abs(), lessThan(0.25));
+      final ground = p.s.place.data.solids
+          .floorBelow(at.x, at.z, at.y + 0.3)!
+          .y;
+      expect(at.y, inInclusiveRange(ground, ground + 0.05));
+      if (!h.grounded) high = math.max(high, h.y - at.y);
+      jumps = h.jumps;
+    };
+    expect(p.yards(), true);
+    // (Over four fences, well clear of the ground each time.)
+    expect(jumps, 4);
+    expect(high, greaterThan(1.2));
+    expect(shadow.over, lessThan(0.05));
+  });
+
+  test('the camera on the whole way: it follows, never fast', () async {
+    final p = await player();
+    final c = p.s.camera;
+    var was = c.yaw, most = 0.0, behind = 0, running = 0;
+    p.heard = (_) {
+      most = math.max(most, wrap(c.yaw - was).abs() / Hero.step);
+      was = c.yaw;
+      final h = p.hero;
+      if (h.speed < 4) return;
+      running++;
+      final off = wrap(math.atan2(h.vx, h.vz) + math.pi - c.yaw).abs();
+      if (off < 0.6) behind++;
+    };
+    expect(p.straightOn(dogs: false), true);
+    // (At most twice its easing, and that only with a wall in the way.)
+    expect(most, lessThanOrEqualTo(2 * p.s.tuning.cameraFollow));
+    // Most of the run it is behind her, with nobody turning it.
+    expect(behind / running, greaterThan(0.7));
   });
 
   test('nothing is ever not a number, whatever is pressed', () async {

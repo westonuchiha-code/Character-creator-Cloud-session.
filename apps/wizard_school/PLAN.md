@@ -9,6 +9,14 @@
   - Rules (`lib/src/sim/street_run.dart`): 75 s; health 100; the first knock drops the toast; points are seconds left, coins, a tenth of her health and 20 for the toast.
   - Dogs (20 health) keep the first alley: bark, growl, bite; a jump in time dodges a bite, nobody gets past. Cat (15): meows on the garage roof, crouches, leaps where she will be; stop or turn and it misses. Cars (35): one starts up and honks before it comes out of its drive; the rest go round the block, honk and brake. The man with two monitors (20): both go down; dodged, he goes on his way.
   - `lib/src/sim/traffic.dart`, `street_life.dart`, `tumble.dart` know of no drawing; `street_story.dart` says where everything is.
+- **How it feels, gone over (the owner, 2026-12-30: "start Fable on the running, hits, camera and jump"):** all of it is `Tuning.late` in `lib/src/feel/tuning.dart`; `Tuning()` is still what there was before, and the yard still plays on it.
+  - Running: off the mark to 5.0 m/s as before, then up to a 7.2 m/s sprint over 1.6 s of steady running (it was a flat 5.5). A square turn costs about half the build-up, a turn right round all of it, a wide curve none. The view widens by 9 degrees and the camera drops 0.6 m further back with her speed. Her run is the creators' one run, played so that her feet keep to the ground.
+  - Knocks: cat, dogs and man are a stumble of 0.5 s on her feet, facing her way (the creators' `hit`), at a run again in under a second. A car is still the fall, 1.5 s and not 2.55, and she gets up facing the way she was going. Health and toast cost what they did.
+  - Camera: it eases round behind where she runs (1.5 rad/s at most, none running at it or away from it), stops dead at the player's touch and waits 1.2 s after it. A corner about to come between them brings it in ahead of time.
+  - Jump: 1.45 m up and 0.62 s in the air (it was 1.9 m and 1.0 s); the fences are 1.13 m. A soft round shadow lies on the ground under her (`lib/src/scene/shadow_view.dart`).
+  - Tests: `test/feel_test.dart`, and in `test/street_test.dart`. The test player and the films play with the left stick and jump only.
+  - Flat out she is now past the drive before the car is out of it; only one who dawdles is hit.
+- **Missing in the creators for it:** a sprint (a faster run with a longer stride), a stumble in a run, a jump over a fence (a hurdle or a vault), a way to get up quickly from the back.
 - **Stand-ins until they are in main:** both falls (Eddie: the man's carrying and falling, hers), 
 - **The toast** is the Item Creator's slice (`food`, `toast.plain`) on her `mouth` node, its icon `item_toast`.
 - **Missing in the creators:** a school building behind the gate (left empty).

@@ -6,8 +6,9 @@ import 'package:wizard_school/src/game/street_story.dart' show planX, planZ;
 import 'package:wizard_school/src/sim/hero.dart';
 import 'package:wizard_school/src/sim/street_life.dart';
 
-/// Plays the street as a player does: the stick toward where she should
-/// go, the camera kept behind her. Places are the plan's own metres.
+/// Plays the street as a player does with one thumb: the stick toward
+/// where she should go as the camera shows it, and jump. The camera is
+/// never touched. Places are the plan's own metres.
 class StreetPlayer {
   StreetPlayer(this.s);
   final StreetSession s;
@@ -33,16 +34,7 @@ class StreetPlayer {
   void run(double wx, double wz, {bool jump = false}) {
     final yaw = s.camera.yaw;
     final sn = math.sin(yaw), c = math.cos(yaw);
-    final off = math.atan2(-wx, -wz) - yaw;
-    final turn = math.atan2(math.sin(off), math.cos(off));
-    ask(
-      Asked(
-        x: wx * c - wz * sn,
-        y: -wx * sn - wz * c,
-        jump: jump,
-        lookX: turn.abs() > 0.12 ? (-turn * 1.4).clamp(-0.8, 0.8) : 0,
-      ),
-    );
+    ask(Asked(x: wx * c - wz * sn, y: -wx * sn - wz * c, jump: jump));
   }
 
   /// To ([x], [z]) on the plan; false if it takes too long, or as soon as
@@ -150,11 +142,19 @@ final streetScenes =
       'car': (
         before: (p) => p.to(27, 58.6),
         then: (p) {
+          // (Flat out she is past before it is out of its drive: this is
+          // the one who dawdles until it moves.)
+          p.to(33.5, 57.5);
+          for (var i = 0; i < 600 && p.s.traffic.cars.last.waiting; i++) {
+            p.wait(0.01);
+          }
+          p.wait(0.25);
           p.to(37.9, 57.4, near: 0.3, stop: () => p.s.run.hits > 0);
           p
             ..wait(0.2)
             ..to(47, 57.6, stop: () => p.s.run.hits > 0)
-            ..wait(3)
+            // (Down, and up again.)
+            ..wait(p.hero.tumbles.whole + 0.15)
             ..to(44, 57.6, seconds: 2);
         },
       ),
@@ -195,10 +195,12 @@ final streetScenes =
             final m = p.s.man;
             p.to(m.x + planX, m.z + planZ, seconds: 1 / 100);
           }
+          // (On her feet still: a breath, and on.)
           p
-            ..wait(3)
+            ..wait(0.3)
             ..to(65.7, 15)
-            ..to(74, 13);
+            ..to(74, 13)
+            ..to(80.5, 9.8);
         },
       ),
       // From round the corner to the school gate.

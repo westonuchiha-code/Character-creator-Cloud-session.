@@ -15,7 +15,16 @@ const fallClip = 'fallThrownBack', upClip = 'getUp';
 const _upFrom = 0.62, _blend = 0.28;
 
 class TumbleView {
-  TumbleView(this._moves, this._root, this._hips) {
+  /// [fall]: how much of the fall is played; [fallRate], [upRate]: how
+  /// much faster than made the two are.
+  TumbleView(
+    this._moves,
+    this._root,
+    this._hips, {
+    double fall = 1.45,
+    double fallRate = 1,
+    double upRate = 1,
+  }) {
     double lies(String clip, double at) {
       _moves
         ..play(clip, fade: 0)
@@ -26,8 +35,9 @@ class TumbleView {
     for (final c in [fallClip, upClip]) {
       _moves.clips[c]!.loop = false;
     }
-    const fall = 1.45;
     moves = TumbleMoves(
+      fallRate: fallRate,
+      upRate: upRate,
       back: lies(upClip, _upFrom) - lies(fallClip, fall),
       fall: fall,
       up: _moves.clips[upClip]!.duration - _upFrom - 0.12,
@@ -46,15 +56,15 @@ class TumbleView {
       _up = t.rising;
       _moves.play(
         _up ? upClip : fallClip,
-        fade: _up ? _blend : 0.06,
+        fade: _up ? _blend / moves.upRate : 0.06,
         from: _up ? _upFrom : 0,
       );
     }
-    _moves.update(dt);
+    _moves.update(dt * (_up ? moves.upRate : moves.fallRate));
     // (The fall itself carries the body back; who stands there has gone
     // back as far. Getting up, the body lies where they stand.)
     final left = _up
-        ? math.max(0.0, 1 - (t.time - t.moves.fall) / _blend)
+        ? math.max(0.0, 1 - (t.time - moves.fallTime) * moves.upRate / _blend)
         : 1.0;
     final on = moves.back * t.slid * left;
     _root
@@ -63,7 +73,7 @@ class TumbleView {
         y,
         z + math.cos(t.facing) * on,
       )
-      ..rotation = Quaternion.axisAngle(Vector3(0, 1, 0), t.facing);
+      ..rotation = Quaternion.axisAngle(Vector3(0, 1, 0), t.heading);
   }
 
   void over() => _up = false;

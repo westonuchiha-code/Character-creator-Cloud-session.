@@ -37,7 +37,45 @@ class Tuning {
     this.hatTip = 2.1,
     this.cameraOut = 3,
     this.cameraBehindTime = 0.22,
+    this.sprintSpeed = 5.5,
+    this.sprintIn = 1.6,
+    this.sprintTurnCost = 0,
+    this.sprintFov = 0,
+    this.sprintBack = 0,
+    this.stumbleTime = 0.5,
+    this.stumbleKeeps = 0.3,
+    this.stumbleShove = 2.2,
+    this.fallShown = 1.45,
+    this.fallRate = 1,
+    this.getUpRate = 1,
+    this.cameraFollow = 0,
+    this.cameraWait = 1.2,
   });
+
+  /// Late for Class, since its feel was gone over: she builds up to a
+  /// sprint and the view stretches with it, the jump is quick and
+  /// springy (1.45 m up, 0.62 s in the air; the fences are 1.13 m), a
+  /// car's fall is got up from sooner, and the camera eases round behind
+  /// her. `Tuning()` itself is what there was before, and the yard's.
+  static const late = Tuning(
+    runSpeed: 5.0,
+    sprintSpeed: 7.2,
+    sprintIn: 1.6,
+    sprintTurnCost: 5,
+    sprintFov: 9,
+    sprintBack: 0.6,
+    slowDown: 30,
+    jumpSpeed: 8.7,
+    gravity: 26,
+    fallFaster: 1.35,
+    fastestFall: 18,
+    edgeGrace: 0.12,
+    earlyPress: 0.15,
+    fallShown: 1.3,
+    fallRate: 1.4,
+    getUpRate: 1.9,
+    cameraFollow: 1.5,
+  );
 
   // --- Her size ---
   /// How wide (from the middle) and how tall she is to walls.
@@ -56,7 +94,8 @@ class Tuning {
 
   // --- The jump ---
   /// How hard she pushes off, how hard she is pulled down, and how much
-  /// harder once she is falling. Together: 1.9 m up, 1.0 s in the air.
+  /// harder once she is falling. Together: 1.9 m up, 1.0 s in the air
+  /// (in [late]: 1.45 m and 0.62 s).
   final double jumpSpeed, gravity, fallFaster;
 
   /// Letting go of the button early keeps this much of the rise.
@@ -103,6 +142,36 @@ class Tuning {
 
   /// How long it takes to swing behind her when asked.
   final double cameraBehindTime;
+
+  // --- The sprint ---
+  /// Held all the way, the stick takes her from [runSpeed] up to this
+  /// over [sprintIn] seconds of steady running (the same as [runSpeed]:
+  /// no sprint).
+  final double sprintSpeed, sprintIn;
+
+  /// How much of the build-up a turn costs: all of it for each
+  /// 1/[sprintTurnCost] s spent running square across the way she is
+  /// asked (0: none).
+  final double sprintTurnCost;
+
+  /// How much wider the view gets (degrees) and how much further back
+  /// the camera goes (metres) at the full sprint.
+  final double sprintFov, sprintBack;
+
+  // --- Knocks ---
+  /// A small knock: how long she stumbles, how much of her speed she
+  /// keeps, and how fast it shoves her away.
+  final double stumbleTime, stumbleKeeps, stumbleShove;
+
+  /// The big fall: how much of the fall's move is played, and how much
+  /// faster than made the fall and the getting up are.
+  final double fallShown, fallRate, getUpRate;
+
+  // --- The camera by itself ---
+  /// How fast it eases round behind where she runs, at most (radians a
+  /// second; 0: it never turns by itself), and how long it waits after
+  /// the player last turned it.
+  final double cameraFollow, cameraWait;
 
   /// The top of a full jump, and its time in the air on level ground.
   double get jumpHeight => jumpSpeed * jumpSpeed / (2 * gravity);

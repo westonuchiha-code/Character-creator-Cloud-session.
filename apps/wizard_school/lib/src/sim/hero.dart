@@ -82,12 +82,64 @@ class Hero {
   TumbleMoves tumbles = const TumbleMoves();
 
   /// Down she goes, away from ([fromX], [fromZ]), at least [far] metres.
-  void knock(double fromX, double fromZ, {double far = 0}) {
+  /// [keepWay]: she gets up facing the way she was going, not what
+  /// knocked her down.
+  void knock(
+    double fromX,
+    double fromZ, {
+    double far = 0,
+    bool keepWay = false,
+  }) {
     if (tumble != null || state == HeroState.fallen) return;
+    final way = speed > 1 ? math.atan2(vx, vz) : facing;
     _stand();
-    tumble = Tumble(tumbles, solids, x, y, z, fromX, fromZ, far: far);
+    tumble = Tumble(
+      tumbles,
+      solids,
+      x,
+      y,
+      z,
+      fromX,
+      fromZ,
+      far: far,
+      after: keepWay ? way : null,
+    );
     facing = tumble!.facing;
     state = HeroState.down;
+  }
+
+  /// A small knock from ([fromX], [fromZ]): she keeps her feet and her
+  /// way, loses most of her speed and is shoved off a little ([shove]
+  /// metres a second, if not the tuning's).
+  void stumble(double fromX, double fromZ, {double? shove}) {
+    if (tumble != null || climb != null || state == HeroState.fallen) return;
+    final t = tuning;
+    final dx = x - fromX, dz = z - fromZ;
+    final d = math.sqrt(dx * dx + dz * dz);
+    vx *= t.stumbleKeeps;
+    vz *= t.stumbleKeeps;
+    if (d > 1e-6) {
+      vx += dx / d * (shove ?? t.stumbleShove);
+      vz += dz / d * (shove ?? t.stumbleShove);
+    }
+    if (vy > 0) vy = 0;
+    pace = 0;
+    stumbling = t.stumbleTime;
+    stumbles++;
+  }
+
+  /// How much longer she stumbles (0: she does not), and how often she
+  /// has.
+  double stumbling = 0;
+  int stumbles = 0;
+
+  /// How much of the build-up to her sprint she has (0..1).
+  double pace = 0;
+
+  /// The fastest she runs just now, the stick all the way.
+  double get topSpeed {
+    final t = tuning, left = 1 - pace;
+    return t.runSpeed + (t.sprintSpeed - t.runSpeed) * (1 - left * left);
   }
 
   void _tumbleOn(Tumble t, double dt) {
@@ -103,7 +155,10 @@ class Hero {
       y = floor;
       vy = 0;
     }
-    if (t.done) _stand();
+    if (t.done) {
+      _stand();
+      facing = t.heading;
+    }
   }
 
   /// The fixed step.
@@ -151,6 +206,7 @@ class Hero {
     on = null;
     climb = null;
     tumble = null;
+    pace = stumbling = 0;
     state = HeroState.ground;
     _sinceGround = 0;
     _sincePress = 1;
@@ -205,14 +261,22 @@ class Hero {
     final wz = push > 1e-6 ? w.z / push : 0.0;
     push = math.min(1, push);
     // (The first half of the stick walks.)
-    final want = push <= 0.5
+    _pace(wx, wz, push, dt);
+    var want = push <= 0.5
         ? t.walkSpeed * push * 2
-        : t.walkSpeed + (t.runSpeed - t.walkSpeed) * (push - 0.5) * 2;
+        : t.walkSpeed + (topSpeed - t.walkSpeed) * (push - 0.5) * 2;
     final air = !grounded;
     // (Nothing asked in the air: she keeps going, only a little less.)
-    final rate = air
+    var rate = air
         ? (push > 0 ? t.airSteer : t.airSteer * 0.35)
         : (want >= speed - 0.01 || _against(wx, wz) ? t.speedUp : t.slowDown);
+    if (stumbling > 0) {
+      // (Finding her feet: slow, and not yet hers to steer.)
+      stumbling = math.max(0, stumbling - dt);
+      want = math.min(want, t.walkSpeed);
+      rate = math.min(rate, 9);
+      _sincePress = 1;
+    }
     if (state != HeroState.sliding) {
       final dx = wx * want - vx, dz = wz * want - vz;
       final d = math.sqrt(dx * dx + dz * dz), most = rate * dt;
@@ -369,6 +433,23 @@ class Hero {
   }
 
   bool _against(double wx, double wz) => wx * vx + wz * vz < 0;
+
+  /// The build-up to her sprint: steady running, the stick all the way,
+  /// adds to it; a turn costs some of it, the sharper the more; slowing,
+  /// stopping or a wall loses it.
+  void _pace(double wx, double wz, double push, double dt) {
+    final t = tuning;
+    if (t.sprintSpeed <= t.runSpeed) return;
+    final v = speed;
+    if (push > 0.9 && v > t.runSpeed * 0.6) {
+      // (0 straight on, 1 square across, 2 right round.)
+      final across = 1 - (wx * vx + wz * vz) / v;
+      pace += (1 / t.sprintIn - across * t.sprintTurnCost) * dt;
+    } else if (grounded || push <= 0.9) {
+      pace -= dt / 0.3;
+    }
+    pace = pace.clamp(0.0, 1.0);
+  }
 
   void _vertical(double dt, double up) {
     final t = tuning;

@@ -14,6 +14,7 @@ import '../scene/coins_view.dart';
 import '../scene/effects_view.dart';
 import '../scene/hero_view.dart';
 import '../scene/place_view.dart';
+import '../scene/shadow_view.dart';
 import '../scene/street_view.dart';
 import '../sim/bell_run.dart' show Grade;
 import '../sim/hero.dart';
@@ -31,6 +32,9 @@ import 'street_story.dart';
 /// What each knock costs her, out of 100.
 const _costs = {'car': 35, 'dog': 20, 'cat': 15, 'man': 20};
 
+/// What throws her down. The rest she only stumbles at.
+const _throws = {'car'};
+
 /// Everything the street needs, loaded.
 Future<(StreetSession, Hud)> loadStreet(
   Future<Uint8List> Function(String path) file,
@@ -44,7 +48,7 @@ Future<(StreetSession, Hud)> loadStreet(
     (
       file('girl.glb'),
       file('wand.glb'),
-    ).wait.then((f) => HeroView.load(f.$1, f.$2)),
+    ).wait.then((f) => HeroView.load(f.$1, f.$2, tuning: Tuning.late)),
     file('coin.glb').then((f) => CoinsView.load({'coin': f}, coins.all)),
     EffectsView.load(const ['blunt_heavy', 'landing_dust'], file),
     Hud.load(file),
@@ -72,6 +76,7 @@ Future<(StreetSession, Hud)> loadStreet(
       man,
       slice,
       GlbFile.parse(toast).extras['inMouth']! as Json,
+      shadow: await ShadowView.make(),
     ),
     hud,
   );
@@ -90,7 +95,8 @@ class StreetSession implements Playing {
     this.manView,
     this.toast,
     this._inMouth, {
-    this.tuning = const Tuning(),
+    this.tuning = Tuning.late,
+    this.shadow,
   }) : hero = Hero(place.data.solids, tuning: tuning, fallenBelow: -12),
        camera = ChaseCamera(place.data.solids, tuning: tuning) {
     place.light(scene);
@@ -101,6 +107,7 @@ class StreetSession implements Playing {
       ..add(catView.root)
       ..add(manView.root)
       ..add(effects.root);
+    if (shadow case final ShadowView s) scene.root.add(s.root);
     for (final v in carViews) {
       scene.root.add(v.root);
     }
@@ -131,6 +138,9 @@ class StreetSession implements Playing {
   final Json _inMouth;
   final Tuning tuning;
   final Hero hero;
+
+  /// The shadow under her (null: none).
+  final ShadowView? shadow;
 
   late final Traffic traffic = streetTraffic(place.data, [
     for (final v in carViews) v.height,
@@ -214,8 +224,14 @@ class StreetSession implements Playing {
     if (!_open) return;
     final had = run.toast;
     run.knocked(_costs[by]!);
-    hero.knock(fromX, fromZ, far: far);
-    _safe = hero.tumbles.whole + 1.3;
+    if (_throws.contains(by)) {
+      hero.knock(fromX, fromZ, far: far, keepWay: true);
+      _safe = hero.tumbles.whole + 1.3;
+    } else {
+      // (A bite sends her back out of the dogs' reach, as the fall did.)
+      hero.stumble(fromX, fromZ, shove: by == 'dog' ? 5.4 : null);
+      _safe = tuning.stumbleTime + 1.3;
+    }
     play('body_land_heavy');
     effects.play(
       'blunt_heavy',
@@ -432,6 +448,13 @@ class StreetSession implements Playing {
     final x = between(_px, hero.x), z = between(_pz, hero.z);
     final y = hero.grounded ? hero.y : between(_py, hero.y);
     girl.pose(hero, x, y, z, dt);
+    shadow?.put(
+      place.data.solids,
+      x,
+      y,
+      z,
+      shown: hero.state != HeroState.fallen,
+    );
     place.show();
     coins.advance(
       x,
@@ -495,11 +518,24 @@ class StreetSession implements Playing {
       dt: dt,
       lookX: a.lookX,
       lookY: a.lookY,
+      // (Down or finding her feet, it leaves her be.)
+      vx: _steady ? hero.vx : 0,
+      vz: _steady ? hero.vz : 0,
+      sprint: tuning.sprintSpeed > tuning.runSpeed
+          ? (hero.speed - tuning.runSpeed) /
+                (tuning.sprintSpeed - tuning.runSpeed)
+          : 0,
     );
     if (camera.distance < 0.55) girl.root.visible = false;
     effects.advance(dt, camera.camera);
     place.follow(camera.camera);
   }
+
+  bool get _steady =>
+      hero.stumbling <= 0 &&
+      (hero.grounded ||
+          hero.state == HeroState.rising ||
+          hero.state == HeroState.falling);
 
   /// Where in its pounce the cat leaves the ground.
   static const _leapFrom = 0.55;

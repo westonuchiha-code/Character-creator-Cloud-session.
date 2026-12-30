@@ -91,10 +91,29 @@ class HeroView {
     _gear = (mouth['gearScale']! as num).toDouble();
     _bitesFace = mouth['face']! as String;
     if (_moves.clips.containsKey(fallClip)) {
-      _tumble = TumbleView(_moves, root, _hips);
+      _tumble = TumbleView(
+        _moves,
+        root,
+        _hips,
+        fall: tuning.fallShown,
+        fallRate: tuning.fallRate,
+        upRate: tuning.getUpRate,
+      );
     }
     _moves.play('idle', fade: 0);
+    _afterJump =
+        (((extras['clips']! as Json)[_longJump]! as Json)['next']!
+                as Json)['at']!
+            as num;
   }
+
+  /// Where in the run she is as she lands out of the running jump.
+  late final num _afterJump;
+
+  /// A small knock, on her feet (the creators have no stumble in a run:
+  /// their battle flinch, from its recoil on).
+  static const _flinch = 'hit';
+  int _stumbles = 0;
 
   late final double _gear;
   late final String _bitesFace;
@@ -182,6 +201,7 @@ class HeroView {
     ]) {
       m.animations[once]!.loop = false;
     }
+    m.animations[_flinch]?.loop = false;
     final w = await loadGltf(wand, name: 'wand');
     final glb = GlbFile.parse(girl);
     // (Made for one hand's size: the file says how much for hers.)
@@ -358,11 +378,21 @@ class HeroView {
         } else if (pushed != null) {
           _play('push');
           rate = Workings.pushSpeed / _pushes;
+        } else if (h.stumbling > 0 && _moves.clips.containsKey(_flinch)) {
+          if (h.stumbles != _stumbles) _doing = '';
+          _play(_flinch, fade: 0.05, from: 0.04);
+          rate = 1.4;
         } else if (h.landings != _landings && v < 1) {
           // (Standing: she takes the landing in her knees.)
           _play('land', fade: 0.05, from: h.landedAt > 9 ? 0.07 : 0.3);
         } else if (v > (_runs + _walks) / 2) {
-          _play('run');
+          // (Out of the running jump: the foot it lands on.)
+          final lands = _doing == 'rise' || _doing == 'drop';
+          _play(
+            'run',
+            fade: lands ? 0.09 : 0.12,
+            from: lands && _jump == _long ? _afterJump.toDouble() : 0,
+          );
           rate = v / _runs;
         } else if (v > 0.2) {
           _play('walk');
@@ -372,6 +402,7 @@ class HeroView {
         }
     }
     _landings = h.landings;
+    _stumbles = h.stumbles;
     if (h.state != HeroState.down) {
       _tumble?.over();
       _moves.update(dt * rate);
