@@ -835,6 +835,7 @@ class Renderer {
       }
     }
     final from = <int>[], to = <int>[], small = <bool>[];
+    final ties = <(int, int)>[];
     for (var c = 0; c < grid.length; c++) {
       final list = grid[c];
       if (list == null || list.length < 2) continue;
@@ -853,6 +854,10 @@ class Renderer {
           final w = _pairOrder(ti, tj);
           final tiny = w.abs() == 1;
           if (w == 0 || (tiny && !(_gapped(ti) && _gapped(tj)))) continue;
+          if (w == _tie) {
+            ties.add((i, j));
+            continue;
+          }
           small.add(tiny);
           // (The farther is drawn first: w < 0, i is.)
           if (w < 0) {
@@ -877,25 +882,33 @@ class Renderer {
       null,
     );
     if (sure.length == from.length) return order;
-    // Then the small ones too, from that order and never against it: what
-    // was right stays right.
+    // Then the small ones too, in what that leaves open: every two that
+    // overlap by more keep the order they have now, right or (where they
+    // cut through each other) as good as it gets.
     final place = Int32List(n);
     for (var k = 0; k < n; k++) {
       place[order[k]] = k;
     }
-    final keep = [
-      for (var e = 0; e < from.length; e++)
-        if (small[e] || place[from[e]] < place[to[e]]) e,
-    ];
-    return [
-      for (final k in _inOrder(
-        n,
-        [for (final e in keep) place[from[e]]],
-        [for (final e in keep) place[to[e]]],
-        [for (final e in keep) small[e]],
-      ))
-        order[k],
-    ];
+    final first = <int>[], then = <int>[], thin = <bool>[];
+    void keep(int a, int b) {
+      first.add(math.min(place[a], place[b]));
+      then.add(math.max(place[a], place[b]));
+      thin.add(false);
+    }
+
+    for (final e in sure) {
+      keep(from[e], to[e]);
+    }
+    for (final (i, j) in ties) {
+      keep(i, j);
+    }
+    for (var e = 0; e < from.length; e++) {
+      if (!small[e]) continue;
+      first.add(place[from[e]]);
+      then.add(place[to[e]]);
+      thin.add(true);
+    }
+    return [for (final k in _inOrder(n, first, then, thin)) order[k]];
   }
 
   /// 0 to [n] - 1 with each of [from] before its [to], else as they are
@@ -996,6 +1009,9 @@ class Renderer {
     return out;
   }
 
+  /// [_pairOrder]'s answer where two lie on each other with the same bias.
+  static const _tie = 3;
+
   static bool _gapped(_Tri t) => t.node!.sortSlack != null;
 
   /// The smaller [Node.sortSlack] of [a]'s and [b]'s nodes.
@@ -1068,6 +1084,9 @@ class Renderer {
     final ba = na.depthBias, bb = nb.depthBias;
     final da = _depthAt(a, mx, my) - ba, db = _depthAt(b, mx, my) - bb;
     if (sure == 1) {
+      // (A part's bias puts it on what it lies on; it must not say more
+      // than the eye does.)
+      if ((da - db) * (da + ba - db - bb) < 0) return 0;
       for (var k = 0; k < count; k++) {
         final x = src[k * 2], y = src[k * 2 + 1];
         final d = _depthAt(a, x, y) - ba - _depthAt(b, x, y) + bb;
@@ -1075,7 +1094,7 @@ class Renderer {
       }
     }
     if ((da - db).abs() <= _slackOf(a, b)) {
-      if (ba == bb) return 0;
+      if (ba == bb) return sure == 1 ? 0 : _tie;
       return ba < bb ? -sure : sure;
     }
     return da > db ? -sure : sure;
