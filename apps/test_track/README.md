@@ -48,6 +48,23 @@ see ARCHITECTURE.md, "The big world". Without its files the app simply
 does not offer it. The APK workflow does not write it yet: it needs
 `flutter test tool/standin_world_test.dart` beside the other export step.
 
+### Filming a drive
+
+The driving page as the player sees it, driven by the tracks' own driver
+through the game's physics and camera, into an MP4 (needs `ffmpeg`), and
+from that a GIF:
+
+    flutter test --no-test-assets tool/drive_video_test.dart \
+      --enable-impeller --enable-flutter-gpu \
+      --dart-define=TRACK=switchback --dart-define=CAR=car_hotHatch \
+      --dart-define=FROM=400 --dart-define=SECONDS=18 \
+      --dart-define=FPS=15 --dart-define=WIDTH=800 --dart-define=OUT=/tmp/switchback.mp4
+    ffmpeg -i /tmp/switchback.mp4 -vf "fps=12,scale=560:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=128[p];[b][p]paletteuse=dither=bayer:bayer_scale=4" /tmp/switchback.gif
+
+The track's folder must be exported first. FROM is where the picture
+starts, metres along the track (it is driven there from the grid); HOUR is
+the time of day. About a second of work a frame on four cores.
+
 ## What it does
 
 Pick one of the nine cars and one of the four areas and drive. A car saved

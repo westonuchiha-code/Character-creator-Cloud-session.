@@ -5,7 +5,8 @@
 //     --enable-flutter-gpu --dart-define=OUT=<file.mp4> \
 //     [--dart-define=TRACK=switchback] [--dart-define=CAR=car_hotHatch]
 //     [--dart-define=FROM=380] [--dart-define=SECONDS=40]
-//     [--dart-define=HOUR=12]
+//     [--dart-define=HOUR=12] [--dart-define=FPS=30]
+//     [--dart-define=WIDTH=1280]
 //
 // Needs ffmpeg. FROM: metres along the track where the picture starts (it
 // is driven there from the grid first). Without sound.
@@ -39,7 +40,11 @@ const _car = String.fromEnvironment('CAR', defaultValue: 'car_hotHatch');
 const _from = int.fromEnvironment('FROM', defaultValue: 380);
 const _seconds = int.fromEnvironment('SECONDS', defaultValue: 40);
 const _hour = int.fromEnvironment('HOUR', defaultValue: 12);
-const _fps = 30, _w = 1280, _h = 720;
+const _fps = int.fromEnvironment('FPS', defaultValue: 30);
+const _w = int.fromEnvironment('WIDTH', defaultValue: 1280), _h = _w * 9 ~/ 16;
+
+/// The screen is a phone's, 853 points wide, at any size of picture.
+const _ratio = _w / (1280 / 1.5);
 
 void main() {
   testWidgets('the drive as a video', (tester) async {
@@ -47,7 +52,7 @@ void main() {
     expect(GpuRenderer.unavailableReason, isNull);
     tester.view
       ..physicalSize = Size(_w.toDouble(), _h.toDouble())
-      ..devicePixelRatio = 1.5;
+      ..devicePixelRatio = _ratio;
     addTearDown(tester.view.reset);
     final temp = Directory.systemTemp.createTempSync('test_track_video');
     addTearDown(() => temp.deleteSync(recursive: true));
@@ -122,8 +127,6 @@ void main() {
       for (var i = 0; i < 60 ~/ _fps; i++) {
         s.advance(1 / 60, d.drive(s.car, 1 / 60));
       }
-      // (The backdrop has been taken out of the tracks' designs.)
-      (s.place as WorldPlace).streamer.backdropView?.root.visible = false;
       await tester.pump();
       await tester.runAsync(
         () => Future<void>.delayed(Duration(milliseconds: ms)),
@@ -132,7 +135,7 @@ void main() {
 
     Future<ui.Image> picture() async =>
         (key.currentContext!.findRenderObject()! as RenderRepaintBoundary)
-            .toImage(pixelRatio: 1.5);
+            .toImage(pixelRatio: _ratio);
     for (
       var n = 0;
       n < 200 * _fps &&
@@ -155,6 +158,7 @@ void main() {
     ))!;
     final errors = ffmpeg.stderr.transform(const SystemEncoding().decoder);
     final said = errors.join();
+    final clock = Stopwatch()..start();
     for (var n = 0; n < _seconds * _fps; n++) {
       await frame(ms: 1);
       await tester.runAsync(() async {
@@ -164,11 +168,11 @@ void main() {
         ffmpeg.stdin.add(bytes!.buffer.asUint8List());
         await ffmpeg.stdin.flush();
       });
-      if (n % 60 == 0) {
+      if (n % 15 == 0) {
         // ignore: avoid_print
         print(
           'frame $n, ${line.s[d.index].round()} m, '
-          '${s.car.speedKmh.abs().round()} km/h',
+          '${s.car.speedKmh.abs().round()} km/h, ${clock.elapsed.inSeconds} s',
         );
       }
     }
