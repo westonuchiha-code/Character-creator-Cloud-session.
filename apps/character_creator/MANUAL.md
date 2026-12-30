@@ -2331,8 +2331,10 @@ Each family has its own categories:
     lot). Armor: a helmet, a chest plate and a vest, from a little to a
     lot. Ammo: a bag with something for every gun. Power-ups: a
     four-finger ring (hits harder), a winged high-top (faster),
-    wraparound shades (unseen) and a shield medallion (nothing hurts).
-    Each one's light is a piece of its own. Those ten go with the anime
+    wraparound shades (unseen), a shield medallion (nothing hurts) and a
+    fat flame badge (bombs and blasts reach further), which lies flat so it
+    reads from straight above.
+    Each one's light is a piece of its own. Those eleven go with the anime
     characters. Eleven more are made for the realistic ones, real things
     painted the way their clothes are. Health: a trauma pouch (a little)
     and a medic bag (a lot). Armor: a combat helmet, a bare armor plate
@@ -4855,7 +4857,7 @@ effects are made in code (no bought art).
 Groups (LB/RB flip them): **Effects, Smoke, Vape spells, Status, Magic,
 Field, Blood, Paint, Emotes, Shooting, Wasteland, Driving,
 Walking, Battle, Hits, Monster attacks, Junkyard,
-Magic sizes, Weather, Guns.**
+Magic sizes, Weather, Guns, Row blast.**
 
 - Effects: hits, sparkles, magic rings, puffs and more, and the rim
   sparks a car on a bare rim throws on the road (light, steady, shower;
@@ -5070,6 +5072,12 @@ Magic sizes, Weather, Guns.**
   sci-fi gun come in **electric**, **fire** and **poison**: each has its
   flash, its shot in flight (and a loop of it for a game that moves the
   shot itself) and its hit, and can be coloured too. Flat effects only.
+- Row blast: a blast that runs along a row of squares, seen from above,
+  for a game played on a grid. Three pieces, each one metre square and
+  laid on the ground: a **centre**, an **arm** and an **end**. Laid side
+  by side in quarter turns they join into one cross of fire of any
+  length, gone in half a second. Can be **coloured** with left/right (give
+  all three the same colour). Flat effects only.
 
 **2D / Voxel**: effects with a voxel version (every battle effect and
 everything in Field; not the other field and world effects such as dust

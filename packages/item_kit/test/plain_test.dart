@@ -451,6 +451,32 @@ void main() {
     });
   });
 
+  test('the power flame is read back from its file: blasts reach further, it '
+      'lies flat and wide, lit in every colourway', () {
+    final k = plainKind('powerFlame')!;
+    expect(k.ways.length, greaterThanOrEqualTo(4));
+    final colours = <Object?>{};
+    for (final w in k.ways) {
+      final glb = exportItemGlb(buildItemModel(_of(k, w)));
+      final e = glbJson(glb)!['extras'] as Map, p = e['pickup'] as Map;
+      expect(e['colourway'], w.id);
+      expect(p['kind'], 'power');
+      expect(p['gives'], 'reach');
+      expect(p['faceUpDegrees'], 90);
+      expect(p['glowNodes'], ['glow']);
+      colours.add(e['glowColour']);
+      // (Seen from above it is as big as the family's others, and its
+      // height never hides its outline.)
+      final [wide, deep] = (p['footprint'] as List).cast<num>();
+      expect(wide, inInclusiveRange(0.2, 0.32), reason: w.id);
+      expect(deep, inInclusiveRange(0.2, 0.32), reason: w.id);
+      expect(p['height'], lessThan(wide / 3), reason: w.id);
+      // (Its tip points away from the front, as a game lays it down.)
+      expect((e['tip'] as List)[2], lessThan(-0.15), reason: w.id);
+    }
+    expect(colours, hasLength(k.ways.length));
+  });
+
   test('the items made for the realistic characters say so in their files, '
       'finely painted, blended and smoothly lit', () {
     final real = [

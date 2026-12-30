@@ -61,6 +61,7 @@ void main() {
       'Magic sizes',
       'Weather',
       'Guns',
+      'Row blast',
     ]);
     expect(gunEffects.map((e) => e.name), [
       'gun_flash_ball',
@@ -885,7 +886,9 @@ void main() {
 
   test('nothing is cut off at the side of its frame, in any colour', () {
     // Tiles join their neighbours; speed lines run off the screen and a
-    // skid mark on into the next one.
+    // skid mark on into the next one. (A row blast's open sides, too: what
+    // is there goes on in the next square, row_blast_test.dart; its shut
+    // sides are held here.)
     const open = {'speed_lines', 'skid_mark'};
     for (final fx in moreEffects) {
       if (fx.tile || open.contains(fx.name)) continue;
@@ -901,6 +904,10 @@ void main() {
           ].indexed) {
             if (f.rgba[p * 4 + 3] >= 100) side[s]++;
           }
+        }
+        final joins = rowBlastSides(fx.name)?.keys ?? const <String>[];
+        for (final (s, name) in ['left', 'right', 'up', 'down'].indexed) {
+          if (joins.contains(name)) side[s] = 0;
         }
         // A stray bit may cross; a shape may not.
         expect(
