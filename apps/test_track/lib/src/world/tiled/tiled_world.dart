@@ -13,6 +13,7 @@ import '../../exports/world_files.dart';
 import '../../sim/ground.dart';
 import '../../sim/vec.dart';
 import '../area.dart';
+import '../rails.dart';
 import '../world.dart' show WorldSpot, PlacedArea;
 
 /// A tile's ground in the world.
@@ -55,13 +56,18 @@ class TiledWorld implements DriveGround {
   int get loaded => _tiles.length;
   Iterable<PlacedTile> get tiles => _tiles.values;
 
+  /// Which guardrails are broken: kept when their tile unloads.
+  final RailBook rails = RailBook();
+
   /// Puts tile [entry]'s ground in.
-  void add(TileEntry entry, Area area) =>
-      _tiles[_key(entry.column, entry.row)] = PlacedTile(
-        entry,
-        area,
-        map.reachOf(entry),
-      );
+  void add(TileEntry entry, Area area) {
+    area.railBook = rails;
+    _tiles[_key(entry.column, entry.row)] = PlacedTile(
+      entry,
+      area,
+      map.reachOf(entry),
+    );
+  }
 
   /// Takes it out.
   void remove(TileEntry entry) => _tiles.remove(_key(entry.column, entry.row));
@@ -155,12 +161,14 @@ class TiledWorld implements DriveGround {
   ) {
     var found = false;
     var depth = 0.0;
+    BreakableWall? end;
+    out.breakable = null;
     for (final e in map.overCell(map.columnOf(x), map.rowOf(z))) {
       final p = _tiles[_key(e.column, e.row)];
       if (p == null || !p.reaches(x, z, _wallReach)) continue;
       final h = found ? _wall : out;
       final o = p.offset;
-      if (!p.area.deepestWall(
+      final met = p.area.deepestWall(
         fromX - o.x,
         fromZ - o.z,
         x - o.x,
@@ -171,9 +179,9 @@ class TiledWorld implements DriveGround {
         leanX,
         leanZ,
         h,
-      )) {
-        continue;
-      }
+      );
+      end ??= h.end;
+      if (!met) continue;
       if (!found || h.depth > depth) {
         depth = h.depth;
         if (found) {
@@ -182,12 +190,14 @@ class TiledWorld implements DriveGround {
             ..nz = h.nz
             ..depth = h.depth
             ..kind = h.kind
-            ..source = h.source;
+            ..source = h.source
+            ..breakable = h.breakable;
         }
       }
       found = true;
     }
     if (found) out.depth = depth;
+    out.end = end;
     return found;
   }
 

@@ -10,9 +10,11 @@ import 'package:engine3d/engine3d.dart';
 import '../exports/glb.dart' show Json;
 import '../scene/area_view.dart';
 import '../scene/car_view.dart';
+import '../scene/rail_breaks.dart';
 import '../sim/car_body.dart';
 import '../sim/ground.dart';
 import '../sim/vec.dart';
+import '../world/rails.dart';
 import '../world/tracks.dart';
 import '../world/world.dart';
 
@@ -30,6 +32,12 @@ abstract class DrivePlace {
   /// by set.
   Json? get skidInfo;
   Map<String, ui.Image> get skidPictures;
+
+  /// Which guardrails and the like are broken in this drive.
+  RailBook get rails;
+
+  /// What they leave standing and throw (null: nothing here breaks).
+  RailPieces? get railPieces;
 
   /// Its race track (null: streets only).
   Track? get track;
@@ -77,7 +85,16 @@ abstract class DrivePlace {
 
 /// One exported area.
 class AreaPlace extends DrivePlace {
-  AreaPlace(this.view) : world = World.single(view.area);
+  AreaPlace(this.view) : world = World.single(view.area) {
+    // (The area is kept from drive to drive: every one starts whole.)
+    view.area.railBook = rails;
+    view.rails?.mend();
+  }
+
+  @override
+  final RailBook rails = RailBook();
+  @override
+  RailPieces? get railPieces => view.railPieces;
   final AreaView view;
   final World world;
 

@@ -12,9 +12,11 @@ import 'package:engine3d/engine3d.dart';
 import '../exports/glb.dart';
 import '../sim/vec.dart' show Vec3;
 import '../world/area.dart';
+import '../world/rails.dart' show railNodesOf;
 import 'car_lamps.dart' show takesLight;
 import 'loaded_model.dart';
 import 'prepared.dart';
+import 'rail_breaks.dart';
 
 /// What the background makes of an area's file.
 class PreparedArea {
@@ -65,13 +67,19 @@ Future<PreparedArea> prepareArea((String id, Uint8List bytes) job) async {
   for (final r in glb.roots) {
     far(r, null);
   }
+  final rails = railNodesOf(glb.extras);
+  final pieces = railPiecePlaces(glb);
   final model = await prepareModel(
     glb,
     bytes,
     cell: _cell,
-    whole: (node) => sky.contains(node) || backdrop.contains(node),
+    entire: rails.isEmpty ? null : (node) => rails.contains(glb.nameOf(node)),
+    whole: (node) =>
+        sky.contains(node) ||
+        backdrop.contains(node) ||
+        pieces.containsKey(node),
     place: (node, hidden) => hidden
-        ? null
+        ? pieces[node]
         : (
             group: sky.contains(node)
                 ? skyGroup
@@ -103,9 +111,26 @@ class AreaView {
     final marks = {
       for (final e in skids.entries) e.key: await imageFromBytes(e.value),
     };
+    // (The broken pieces are kept aside, for when something breaks.)
+    final pieces = [
+      for (final (:mesh, :node) in model.nodes)
+        if (mesh.group.startsWith(railPieceGroup))
+          (mesh.group, mesh.mesh, node.material!),
+    ];
+    model.nodes.removeWhere((n) => n.mesh.group.startsWith(railPieceGroup));
     final view = AreaView._(p.area, model, marks);
-    for (final n in model.nodes) {
-      view.root.add(n.node);
+    final railed = <String, List<Node>>{};
+    for (final (:mesh, :node) in model.nodes) {
+      view.root.add(node);
+      if (mesh.node case final String name) (railed[name] ??= []).add(node);
+    }
+    if (railed.isNotEmpty) {
+      view
+        ..rails = RailMeshes(p.area.rails, railed, view.root)
+        ..railPieces = RailPieces(
+          pieces,
+          (p.area.extras['railRuns']! as Json)['pieces'] as Json?,
+        );
     }
     return view;
   }
@@ -114,6 +139,11 @@ class AreaView {
   final LoadedModel _model;
   final Map<String, ui.Image> skidPictures;
   final Node root = Node(name: 'area');
+
+  /// Its guardrails and the like as they are drawn, and what they leave
+  /// broken (null: it has none).
+  RailMeshes? rails;
+  RailPieces? railPieces;
 
   /// How many triangles it has, and how many the last [cull] left in.
   int get triangles =>

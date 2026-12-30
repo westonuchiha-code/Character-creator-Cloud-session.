@@ -105,6 +105,7 @@ class CarImpact {
     required this.speed,
     required this.point,
     required this.normal,
+    this.through = false,
   });
 
   /// What it hit (null: the ground, with the body).
@@ -119,6 +120,9 @@ class CarImpact {
   /// Where on the car, in the car's own space, and the way the push
   /// came from, world space.
   final Vec3 point, normal;
+
+  /// It broke, and the car goes on through.
+  final bool through;
 }
 
 class CarBody {
@@ -855,7 +859,22 @@ class CarBody {
     if (velocity.y < 0) velocity = Vec3(velocity.x, 0, velocity.z);
   }
 
-  /// Three circles along the car stop on walls and slide along them.
+  /// The car goes into [wall] at [speed] along [way] (level, one long): when
+  /// it breaks the car loses a part of that speed, and true.
+  bool _breaks(BreakableWall wall, double speed, Vec3 way) {
+    final t = tuning;
+    // (By the energy: what a car twice the weight breaks at 0.7 of the
+    // speed.)
+    final k = math.sqrt(setup.mass / t.railCarKg) / t.railToughness;
+    final took = wall.hit(speed * k);
+    if (took == null) return false;
+    final cost = math.min(speed, took / k * t.railCost);
+    velocity -= way * (speed - math.sqrt(speed * speed - cost * cost));
+    return true;
+  }
+
+  /// Three circles along the car stop on walls and slide along them. A
+  /// guardrail (or anything that breaks) hit hard enough is gone instead.
   void _bodyOnWalls(DriveGround ground) {
     final t = tuning, s = setup;
     final iy = s.inertia.y;
@@ -865,10 +884,11 @@ class CarBody {
     final uy = math.max(u.y, 0.5);
     final leanX = -u.x / uy, leanZ = -u.z / uy;
     for (final (i, z) in s.wallCircles.indexed) {
+      var broken = 0;
       for (var pass = 0; pass < 3; pass++) {
         final c = toWorld(Vec3(0, 0, z));
         _wall.depth = 0;
-        if (!ground.deepestWall(
+        final met = ground.deepestWall(
           _wallFrom[i * 2],
           _wallFrom[i * 2 + 1],
           c.x,
@@ -881,17 +901,48 @@ class CarBody {
           leanX,
           leanZ,
           _wall,
-        )) {
-          break;
+        );
+        if (_wall.end case final end? when broken < 8) {
+          // (The end of a rail beside the gap the car is in: torn as
+          // well, or it lets the car by.)
+          final level = Vec3(velocity.x, 0, velocity.z);
+          final v = level.length;
+          if (v > 1 && _breaks(end, v, level / v)) {
+            broken++;
+            pass--;
+            continue;
+          }
         }
+        if (!met) break;
         final nx = _wall.nx, nz = _wall.nz;
-        position += Vec3(nx * _wall.depth, 0, nz * _wall.depth);
+        final pushed = position + Vec3(nx * _wall.depth, 0, nz * _wall.depth);
         // Where the circle touches, from the car's weight (level).
-        final rx = c.x - nx * s.wallRadius - position.x + nx * _wall.depth;
-        final rz = c.z - nz * s.wallRadius - position.z + nz * _wall.depth;
+        final rx = c.x - nx * s.wallRadius - pushed.x + nx * _wall.depth;
+        final rz = c.z - nz * s.wallRadius - pushed.z + nz * _wall.depth;
         final wy = angularVelocity.y;
         final vx = velocity.x + wy * rz, vz = velocity.z - wy * rx;
         final vn = vx * nx + vz * nz;
+        final point =
+            Vec3(0, spec.height / 2, z) -
+            orientation.unrotate(Vec3(nx, 0, nz)) * s.wallRadius;
+        if (_wall.breakable case final wall? when vn < -0.5 && broken < 8) {
+          if (_breaks(wall, -vn, Vec3(-nx, 0, -nz))) {
+            impacts.add(
+              CarImpact(
+                kind: _wall.kind,
+                source: _wall.source,
+                speed: -vn,
+                point: point,
+                normal: Vec3(nx, 0, nz),
+                through: true,
+              ),
+            );
+            broken++;
+            pass--;
+            continue;
+          }
+        }
+        position = pushed;
         if (vn >= 0) continue;
         final rn = rz * nx - rx * nz;
         final k = 1 / s.mass + rn * rn / iy;
@@ -914,9 +965,7 @@ class CarBody {
               kind: _wall.kind,
               source: _wall.source,
               speed: -vn,
-              point:
-                  Vec3(0, spec.height / 2, z) -
-                  orientation.unrotate(Vec3(nx, 0, nz)) * s.wallRadius,
+              point: point,
               normal: Vec3(nx, 0, nz),
             ),
           );

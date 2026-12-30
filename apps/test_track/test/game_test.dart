@@ -9,6 +9,7 @@ import 'package:test_track/src/exports/glb.dart';
 import 'package:test_track/src/game/drive_session.dart';
 import 'package:test_track/src/scene/area_view.dart';
 import 'package:test_track/src/scene/car_view.dart';
+import 'package:test_track/src/scene/rail_breaks.dart';
 import 'package:test_track/src/scene/skid_marks.dart';
 import 'package:test_track/src/scene/tyre_smoke.dart';
 import 'package:test_track/src/sim/car_body.dart';
@@ -55,8 +56,13 @@ void main() {
     for (final id in areaIds) {
       final bytes = exportBytes(id);
       final p = await prepareArea((id, bytes));
-      expect(p.model.triangles, closeTo(trianglesOf(bytes), 60), reason: id);
-      expect(p.model.meshes.length, lessThan(140), reason: id);
+      // (The broken rails' pieces come along unseen, till something breaks.)
+      final seen = p.model.meshes
+          .where((m) => !m.group.startsWith(railPieceGroup))
+          .toList();
+      final shown = seen.fold(0, (n, m) => n + m.mesh.triangleCount);
+      expect(shown, closeTo(trianglesOf(bytes), 60), reason: id);
+      expect(seen.length, lessThan(140), reason: id);
       // Every surface with a picture has it; the layers are kept.
       for (final (i, s) in p.model.surfaces.indexed) {
         final picture = p.model.pictureOf[i];

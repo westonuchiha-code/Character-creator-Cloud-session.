@@ -18,6 +18,7 @@ class Flipbook {
       rows = ((j['rows'] ?? 1) as num).toInt(),
       fps = (j['fps']! as num).toDouble(),
       loop = j['loop'] == true,
+      additive = j['blend'] == 'additive',
       metres = (j['billboardMetres']! as num).toDouble(),
       pivotX = ((j['pivot']! as List)[0] as num).toDouble(),
       pivotY = ((j['pivot']! as List)[1] as num).toDouble(),
@@ -38,6 +39,9 @@ class Flipbook {
   final int columns, rows;
   final double fps;
   final bool loop;
+
+  /// Its light is added to what is behind it (sparks, flashes).
+  final bool additive;
 
   /// How much world a frame covers, and the point of it (from its top
   /// left) that stands on what it is laid on.

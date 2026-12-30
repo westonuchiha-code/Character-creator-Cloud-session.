@@ -10,7 +10,7 @@ import 'dart:math' as math;
 
 import 'package:engine3d/engine3d.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:room_kit/room_kit.dart';
+import 'package:room_kit/room_kit.dart' hide RailSection;
 import 'package:test_track/src/exports/glb.dart';
 import 'package:test_track/src/exports/world_files.dart';
 import 'package:test_track/src/exports/world_source.dart';
@@ -23,6 +23,7 @@ import 'package:test_track/src/sim/controls.dart';
 import 'package:test_track/src/sim/ground.dart';
 import 'package:test_track/src/sim/vec.dart' show Vec3;
 import 'package:test_track/src/world/area.dart';
+import 'package:test_track/src/world/rails.dart';
 import 'package:test_track/src/world/roads.dart';
 
 import 'support/driver.dart';
@@ -239,6 +240,120 @@ void main() {
       '${st.stats.tableLoads} time files read',
     );
   }, timeout: const Timeout(Duration(minutes: 10)));
+
+  test('guardrails: each section in one tile, whole over the edges; broken '
+      'ones stay broken when their tile comes back, and a new start is '
+      'whole', () async {
+    Future<WorldPlace> open() async => WorldPlace.open(
+      FolderSource(dir.path),
+      file,
+      gpu: false,
+      hour: 12,
+      // (So small that a tile unloads when the car is across the town.)
+      budgets: const WorldBudgets(nearRadius: 12, farRadius: 30),
+    );
+    final place = await open();
+    final st = place.streamer..clock.hoursPerSecond = 0;
+    final view = await CarView.build(
+      await prepareCar(('car_hotHatch', exportBytes('car_hotHatch'))),
+    );
+    final s = DriveSession.inPlace(place, view);
+    addTearDown(view.dispose);
+    expect(place.railPieces!.names, contains('railpiece_torn'));
+
+    // Every section of the area, once.
+    final whole = area('town_streets').rails;
+    final found = <String, (TileEntry, Vec3)>{};
+    for (final t in map.tiles) {
+      await st.settle(t.atX, t.atZ);
+      for (final p in st.world.tiles) {
+        for (final r in p.area.rails) {
+          final was = found[r.id];
+          expect(was == null || identical(was.$1, p.entry), isTrue);
+          found[r.id] = (p.entry, (r.from + r.to) / 2 + p.offset);
+        }
+      }
+    }
+    expect(found.keys.toSet(), {for (final r in whole) r.id});
+    for (final r in whole) {
+      expect(
+        (found[r.id]!.$2 - (r.from + r.to) / 2).length,
+        lessThan(0.01),
+        reason: r.id,
+      );
+      // Its wall is met all along it, over a tile's edge too.
+      final at = (r.from + r.to) / 2;
+      await st.settle(at.x, at.z);
+      final wall = WallHit();
+      for (var k = 0; k <= 10; k++) {
+        final p = r.from + (r.to - r.from) * (k / 10);
+        final q = p + r.front * 0.5;
+        expect(
+          st.world.deepestWall(
+            q.x,
+            q.z,
+            q.x,
+            q.z,
+            0.7,
+            p.y + 0.3,
+            p.y + 1,
+            0,
+            0,
+            wall,
+          ),
+          isTrue,
+          reason: '${r.id} at ${k * 10}%',
+        );
+        expect(wall.breakable, isNotNull);
+      }
+    }
+
+    // One broken, left behind, and come back to.
+    final id = whole.firstWhere((r) => r.previous != null && r.open).id;
+    final (entry, at) = found[id]!;
+    await st.settle(at.x, at.z);
+    RailSection? here() => [
+      for (final p in st.world.tiles)
+        for (final r in p.area.rails)
+          if (r.id == id) r,
+    ].firstOrNull;
+    List<int> drawn(RailSection r) => [
+      for (final n in st.viewOf(entry.id)!.rails!.nodes[r.node]!)
+        ...n.mesh!.indices.sublist(r.first * 3, (r.first + r.count) * 3),
+    ];
+    final before = here()!;
+    expect(drawn(before).toSet().length, greaterThan(3));
+    before.hit(100);
+    s.advance(1e-4, CarControls.none);
+    expect(drawn(before).toSet(), hasLength(1));
+    expect(st.viewOf(entry.id)!.rails!.broken, 1);
+    // (The colours of the hour mixed again: still gone.)
+    st.clock.hour = 18.6;
+    await st.settle(at.x, at.z);
+    expect(drawn(before).toSet(), hasLength(1));
+
+    await st.settle(-at.x, -at.z);
+    expect(here(), isNull, reason: 'its tile is away');
+    await st.settle(at.x, at.z);
+    final back = here()!;
+    expect(identical(back, before), isFalse);
+    expect(back.stops, isFalse);
+    expect(drawn(back).toSet(), hasLength(1));
+    expect(st.viewOf(entry.id)!.rails!.broken, 1);
+    place.leave();
+
+    // Started again: whole.
+    final again = await open();
+    await again.streamer.settle(at.x, at.z);
+    expect(again.rails.states, isEmpty);
+    expect(
+      again.streamer.world.tiles
+          .expand((p) => p.area.rails)
+          .every((r) => r.stops),
+      isTrue,
+    );
+    again.leave();
+  });
 
   test('meshes joined over things (`merged_<n>`): all of a tile is drawn, '
       'and what they were is hit where it stands', () async {

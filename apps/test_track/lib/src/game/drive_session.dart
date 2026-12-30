@@ -12,6 +12,7 @@ import 'package:engine3d/gpu.dart';
 import '../scene/area_view.dart';
 import '../scene/car_lamps.dart';
 import '../scene/car_view.dart';
+import '../scene/rail_breaks.dart';
 import '../scene/skid_marks.dart';
 import '../scene/tyre_smoke.dart';
 import '../sim/car_body.dart';
@@ -58,6 +59,8 @@ class DriveSession {
       ..add(skids.root)
       ..add(view.shadow)
       ..add(view.root);
+    breaks = RailBreaks(place.rails, pieces: place.railPieces, effects: smoke);
+    scene.root.add(breaks.root);
     if (smoke != null) {
       this.smoke = TyreSmoke(smoke, view.tyreSeats);
       scene.root.add(this.smoke!.root);
@@ -85,6 +88,9 @@ class DriveSession {
   /// (Its own light is plain white: the world's is baked in its colours,
   /// and only lamps light it further.)
   final Scene scene = Scene(ambient: 0xFFFFFFFF, sunColor: 0xFF000000);
+
+  /// Guardrails breaking, as it is seen.
+  late final RailBreaks breaks;
 
   /// The light the car's lamps throw, and how much ([LampTuning]).
   late final CarLampLights lamps;
@@ -220,6 +226,7 @@ class DriveSession {
     }
     sim.advance(dt);
     skids.follow(car);
+    breaks.follow(car, place.ground, dt);
     _catchFall();
     _lap(dt);
     _pose(dt);
@@ -245,6 +252,7 @@ class DriveSession {
   /// The same for another camera (a picture from beside the car).
   void seenFrom(Camera from, double aspect) {
     place.show(scene, from, aspect, view);
+    breaks.show(from, view.lightNow, takesLight: _takingLight);
     smoke
       ?..light(view.lightNow)
       ..face(from);

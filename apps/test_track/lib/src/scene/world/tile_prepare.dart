@@ -20,6 +20,7 @@ import '../../exports/glb.dart';
 import '../../exports/world_files.dart';
 import '../../exports/world_source.dart';
 import '../../world/area.dart';
+import '../../world/rails.dart';
 import '../../world/roads.dart';
 import '../../world/tracks.dart';
 import '../prepared.dart';
@@ -49,6 +50,7 @@ class TileJob {
     this.roads = const [],
     this.tracks = const [],
     this.skidMarks,
+    this.rails,
     this.atX = 0,
     this.atZ = 0,
     this.cell,
@@ -93,6 +95,9 @@ class TileJob {
   /// The world's race tracks (their barriers are walls).
   final List<Json> tracks;
   final Json? skidMarks;
+
+  /// The world's `railRuns`: what a hit does to each kind.
+  final Json? rails;
   final double atX, atZ;
 
   /// The size of the squares the meshes are joined in, metres.
@@ -210,6 +215,7 @@ TileJob tileJobFor(WorldMap map, WorldSource source, TileRequest r) {
     roads: tile ? [for (final s in entry!.streets) ?map.road(s)] : const [],
     tracks: tile ? map.tracks : const [],
     skidMarks: map.skidMarks,
+    rails: tile ? map.raw['railRuns'] as Json? : null,
     atX: entry?.atX ?? 0,
     atZ: entry?.atZ ?? 0,
     cell: tile ? r.cell : null,
@@ -595,6 +601,7 @@ Future<PreparedTile> prepareTile(TileJob job) async {
       atX: job.atX,
       atZ: job.atZ,
       skidMarks: job.skidMarks,
+      worldRails: job.rails,
     );
   }
   final areaMs = clock.elapsedMicroseconds / 1000;
@@ -649,12 +656,14 @@ Future<PreparedTile> prepareTile(TileJob job) async {
     };
   }
 
+  final rails = job.collide ? railNodesOf(glb.extras) : const <String>{};
   final model = await prepareModel(
     glb,
     _numbered(glb, bytes, layout),
     cell: job.cell,
     keepOrder: job.keepOrder,
     maxVertices: job.maxVertices,
+    entire: rails.isEmpty ? null : (node) => rails.contains(glb.nameOf(node)),
     place: (node, _) {
       final a = shown[node], b = other[node];
       if (!a && !b) return null;

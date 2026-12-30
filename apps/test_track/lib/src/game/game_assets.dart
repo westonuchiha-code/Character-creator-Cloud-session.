@@ -187,6 +187,8 @@ class GameAssets {
       final files = <String>{
         worldMapFile,
         for (final p in map.pictures.keys) 'pictures/$p',
+        // (What broken guardrails and fences leave.)
+        if (map.raw['pieces'] case {'file': final String pieces}) pieces,
         for (final t in map.tiles) ...[
           t.file,
           for (final time in t.times.values) time.file,

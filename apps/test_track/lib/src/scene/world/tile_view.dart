@@ -11,8 +11,10 @@ import 'package:engine3d/engine3d.dart';
 import '../../exports/glb.dart';
 import '../../exports/world_source.dart';
 import '../../world/area.dart';
+import '../../sim/vec.dart' show Vec3;
 import '../car_lamps.dart' show takesLight;
 import '../prepared.dart';
+import '../rail_breaks.dart' show RailMeshes;
 import 'tile_prepare.dart';
 
 /// One mesh of a tile.
@@ -74,6 +76,7 @@ class TileView {
     }
     final ox = at?.x ?? 0, oy = at?.y ?? 0, oz = at?.z ?? 0;
     final apart = <String, Node>{};
+    final railed = <String, List<Node>>{};
     for (final (i, pm) in m.meshes.indexed) {
       final node = Node(
         name: pm.group,
@@ -83,6 +86,7 @@ class TileView {
         depthBias: pm.depthBias,
         sortGroup: pm.sortGroup,
       );
+      if (pm.node case final String name) (railed[name] ??= []).add(node);
       final group = switch (pm.group) {
         groupLightsOn => 1,
         groupLightsOff => 2,
@@ -108,6 +112,9 @@ class TileView {
       }
     }
     moverNodes = apart;
+    if (railed.isNotEmpty) {
+      rails = RailMeshes(area!.rails, railed, root, at: Vec3(ox, oy, oz));
+    }
     if (meshes.isNotEmpty) {
       box = [
         for (var k = 0; k < 3; k++)
@@ -143,6 +150,9 @@ class TileView {
 
   /// The ground and the walls (a tile in full only).
   final Area? area;
+
+  /// Its guardrails and the like as they are drawn (null: it has none).
+  RailMeshes? rails;
   final Node root;
   final List<TileMesh> meshes = [];
   int vertices = 0;

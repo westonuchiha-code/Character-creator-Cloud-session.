@@ -7,15 +7,18 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:app_shell/app_shell.dart' show runInBackground;
 import 'package:engine3d/engine3d.dart';
 
 import '../exports/glb.dart' show Json;
 import '../exports/world_source.dart';
 import '../scene/car_view.dart';
+import '../scene/rail_breaks.dart';
 import '../scene/world/world_streamer.dart';
 import '../sim/car_body.dart';
 import '../sim/ground.dart';
 import '../sim/vec.dart';
+import '../world/rails.dart';
 import '../world/tracks.dart';
 import 'drive_place.dart';
 
@@ -73,11 +76,12 @@ class WorldPlace extends DrivePlace {
         }
       }
       final held = await streamer.pictures.hold(files.values);
+      final broken = await _railPieces(source, streamer);
       await streamer.settle(startX, startZ);
       if (streamer.error case final String e) throw FormatException(e);
       return WorldPlace._(
         streamer,
-        files.values.toList(),
+        [...files.values, ...broken],
         {for (final e in files.entries) e.key: held[e.value]!},
         Vec3(startX, 0, startZ),
         heading,
@@ -87,6 +91,32 @@ class WorldPlace extends DrivePlace {
       streamer.dispose();
       rethrow;
     }
+  }
+
+  /// Reads what its guardrails leave broken (the map's `pieces`), when it
+  /// has any that break; answers the pictures held for it.
+  static Future<List<String>> _railPieces(
+    WorldSource source,
+    WorldStreamer streamer,
+  ) async {
+    final runs = streamer.map.raw['railRuns'], ref = streamer.map.raw['pieces'];
+    final file = ref is Json ? ref['file'] : null;
+    if (runs is! Json || file is! String) return const [];
+    final m = await runInBackground(prepareRailPieces, (source, file));
+    final names = <int, String>{
+      for (final e in m.pictureFiles.entries)
+        e.key: worldFileOf(e.value, from: file),
+    };
+    final held = await streamer.pictures.hold(names.values);
+    for (final (i, s) in m.surfaces.indexed) {
+      s
+        ..texture = held[names[m.pictureOf[i]]]
+        ..crisp = false;
+    }
+    streamer.railPieces = RailPieces([
+      for (final p in m.meshes) (p.group, p.mesh, m.surfaces[p.surface]),
+    ], runs['pieces'] as Json?);
+    return held.keys.toList();
   }
 
   /// The race of the world whose map file is [mapFile] (null: it has
@@ -116,6 +146,10 @@ class WorldPlace extends DrivePlace {
 
   @override
   DriveGround get ground => streamer.world;
+  @override
+  RailBook get rails => streamer.world.rails;
+  @override
+  RailPieces? get railPieces => streamer.railPieces;
   @override
   Node get root => streamer.root;
   @override

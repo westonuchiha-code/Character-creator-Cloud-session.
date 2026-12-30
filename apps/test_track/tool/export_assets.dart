@@ -78,6 +78,8 @@ List<String> exportAssets(String folder, {void Function(String)? log}) {
       for (final c in r.cards) c.effect,
       for (final t in r.trails) t.effect,
     ],
+    // A guardrail that breaks.
+    'debris_sparks', 'debris_metal', 'wreck_dust',
   };
   for (final r in rigs) {
     exportRacingRig(r, folder);

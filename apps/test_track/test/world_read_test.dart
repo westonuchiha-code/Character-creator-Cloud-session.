@@ -300,9 +300,14 @@ void main() {
           expect(kind, isNot(WallKind.barrier), reason: 'posts at $p');
           continue;
         }
+        final own = b.style == 'guardrail' ? WallKind.rail : WallKind.barrier;
+        // (Where one kind of barrier runs into another, either is there.)
+        final joint = t.barriers.any(
+          (o) => o.solid && o != b && o.points.any((q) => (q - p).length < 0.5),
+        );
         expect(
           kind,
-          b.style == 'guardrail' ? WallKind.rail : WallKind.barrier,
+          joint ? anyOf(own, WallKind.rail, WallKind.barrier) : own,
           reason: '${b.style} at $p',
         );
         expect(wall.source, 'circuit');
@@ -441,7 +446,10 @@ void main() {
 
   test('a bridge\'s parapet in several runs a side: each is a wall, the '
       'way between them is open', () {
-    final glb = GlbFile.parse(exportBytes('interchange'));
+    // (A file from before `railRuns`: its walls are the roads' own lines.
+    // rails_test has the sections.)
+    final glb = GlbFile.parse(exportBytes('interchange'))
+      ..extras.remove('railRuns');
     final bridge =
         ((((glb.extras['roads']! as List).cast<Json>().firstWhere(
                       (r) => r['id'] == 'cross',

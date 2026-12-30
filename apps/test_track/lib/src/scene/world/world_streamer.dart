@@ -39,6 +39,7 @@ import '../../world/tiled/tiled_world.dart';
 import 'picture_cache.dart';
 import 'tile_prepare.dart';
 import 'tile_view.dart';
+import '../rail_breaks.dart' show RailPieces, sameMesh;
 import 'tile_workers.dart';
 import 'warmer.dart';
 
@@ -274,6 +275,9 @@ class WorldStreamer {
   final PictureCache pictures;
   final DayClock clock;
   final Warmer warmer;
+
+  /// What broken guardrails leave standing (null: the world has none).
+  RailPieces? railPieces;
 
   /// Everything drawn: add it to the scene.
   final Node root = Node(name: 'world');
@@ -869,6 +873,8 @@ class WorldStreamer {
     _views.add(view);
     _tiles.add(view.root);
     view.takingLight = _takingLight && !view.far;
+    // (A tile that comes back: broken rails stay broken.)
+    view.rails?.redo(world.rails, railPieces);
     view.warming = view.meshes.length;
     for (final m in view.meshes) {
       warmer.add(m.node.mesh!, m.node.material!, () => view.warming--);
@@ -1078,9 +1084,14 @@ class WorldStreamer {
             // (Not on the card yet, or nobody is looking.)
             m.node.mesh = next;
           } else {
+            final cuts = v.rails?.cuts[m.node];
             warmer.add(next, m.node.material!, () {
               // (Recoloured again meanwhile: the newer one wins.)
-              if (m.stamp == stamp) m.node.mesh = next;
+              if (m.stamp != stamp) return;
+              // (A rail broke meanwhile: what went to the card has it.)
+              m.node.mesh = v.rails?.cuts[m.node] == cuts
+                  ? next
+                  : sameMesh(next);
             });
           }
           vertices += ids.length;

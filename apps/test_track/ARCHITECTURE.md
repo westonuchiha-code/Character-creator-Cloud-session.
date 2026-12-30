@@ -36,6 +36,8 @@ creator, never patched here.
       world/      the exported areas as a world to drive in (pure Dart)
         area.dart           one area: ground, walls, ceilings, safe spots
         roads.dart          its streets: lanes, ends, rails, bridges
+        rails.dart          the guardrails and walls that break: their
+                            sections, and a drive's list of the broken
         tracks.dart         its race tracks: lines, grid, respawns, barriers
         world.dart          areas placed side by side; the reset spot
         tiled/tiled_world.dart  a big world's tiles as ground to drive on
@@ -49,6 +51,7 @@ creator, never patched here.
         car_lamps.dart      the light its lamps throw (`LampTuning`)
         skid_marks.dart     the marks the tyres leave
         tyre_smoke.dart     the smoke off them
+        rail_breaks.dart    a rail breaking: its pieces, sparks, dust
         world/              a big world kept round the car (see below)
           world_streamer.dart   which tiles are here; the budgets
           tile_workers.dart     the background workers
@@ -194,6 +197,37 @@ piers, a deck's sides, the gantry and fences are walls taken from their
 meshes; a deck's underside is a ceiling. Steep
 ground under 0.3 m is a step (a kerb), over it a wall. Things that break
 are listed and are not solid yet.
+
+## Rails that break
+
+Guardrails, bridge walls, a track's concrete and wooden fences come in the
+export's sections of about 4 m (`railRuns`, EXPORTS.md: Guardrails that
+break; `world/rails.dart`). A file that has them is a wall by its sections
+only (`_AreaBuilder._railWall`), never by the roads' own lines too; one from
+before has unbreakable walls as it did.
+
+`DriveGround.deepestWall` names the section a car is against
+(`WallHit.breakable`, a `BreakableWall`: `sim` knows no more of it).
+`CarBody._breaks` gives it the hit: the speed into the wall, times the root of
+the car's weight over `railCarKg`, over `railToughness` (tuning.dart: **how
+tough all rails are**). The section goes to the worst state of the export's
+`stages` that is reached; when that no longer stops a car the wall is gone in
+the same step and the car loses a part (`railCost`) of the speed it took.
+Beside a gap a rail has no end to be caught on: a car that comes at its
+neighbour from the gap (`_Walls._pastEnd`) either tears it as well, hit hard
+enough, or is let by.
+
+What is broken is in a `RailBook`, one a drive (`DrivePlace.rails`): the
+`TiledWorld`'s own outlives its tiles, so what was broken comes back broken;
+an area, kept from drive to drive, gets a new one and is mended.
+
+Drawn (`scene/rail_breaks.dart`): the meshes whose triangles `railRuns` names
+stay whole and in the file's order (`prepareModel`'s `entire`), so a broken
+section's are found and given no area; that one mesh is sent again, once. The
+broken pieces (an area's own `rail_pieces`, a world's `pieces.glb`) stand
+there, in the hour's light; a few loose ones fly and lie for 12 s (never in a
+car's way); `debris_sparks`, `debris_metal` and `wreck_dust` go up. Nothing is
+done while nothing breaks. A tile's far version shows its rails whole.
 
 ## From a file to the screen
 

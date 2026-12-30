@@ -25,7 +25,7 @@ import 'package:test_track/src/sim/ground.dart';
 const standinName = 'standin';
 
 /// What the stand-in's files hold: written again when this changes.
-const standinVersion = 4;
+const standinVersion = 5;
 
 /// Which sample stands where: a letter a tile, rows from the back (-Z)
 /// to the front, columns from the left (-X). T: Town streets, I:
@@ -197,7 +197,9 @@ _Doc _tileForm(
   final extras = Map<String, Object?>.of(g.extras);
   final skid = extras['skidMarks'];
   // (Once for the world, or of no use to a game.)
-  for (final k in const ['roads', 'skidMarks', 'design']) {
+  // (Its tiles are the same few samples over and over: a rail broken in one
+  // would be broken in all. Rails that break need a real world.)
+  for (final k in const ['roads', 'skidMarks', 'design', 'railRuns']) {
     extras.remove(k);
   }
   if (skid is Json && skid['terrain'] != null) {
