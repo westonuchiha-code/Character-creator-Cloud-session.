@@ -3056,7 +3056,7 @@ locks. A small room takes 8 doors and windows; a big one up to 32.
   - Realistic so far: an old tube TV (off, on with a late film, or static),
     an old gas stove whose oven opens, a round-shouldered old fridge whose
     door opens, an iron bed, a sewing machine on its table, a wooden
-    chair, a small table lamp and a standard lamp (lit, each shade glows
+    table and chair, a small table lamp and a standard lamp (lit, each shade glows
     in its own colour), a kitchen sink with a curtain under it, a sofa and
     an armchair, a wardrobe with a mirror in its door (it opens) and a
     parlour plant. For a laboratory: an upright glass tank with a lit

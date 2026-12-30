@@ -78,7 +78,7 @@ An object lists its own below; (world) means its first look and three or four of
 An object is made in the cartoon style (for the anime characters) unless its line says realistic (for the non-anime ones). An exported object's `style` says which, and `otherStyles` names the same thing in another style.
 
 - **Style**: Cartoon `cartoon`, Realistic `realistic`
-- **In the realistic style**: Old tube TV `reTubeTv`, Old gas stove `reStove`, Old fridge `reFridge`, Iron bed `reBed`, Sewing machine table `reSewing`, Wooden chair `reChair`, Old table lamp `reTableLamp`, Old kitchen sink `reSink`, Old sofa `reSofa`, Old armchair `reArmchair`, Mirror wardrobe `reWardrobe`, Parlour plant `rePlant`, Old standard lamp `reFloorLamp`, Specimen tank `reTank`, Instrument desk `reLabDesk`, Diesel generator `reGenerator`, Small wire cage `reCage`, Rat cage `reRatCage`, Old store shelves `reShelves`, Wooden magazine rack `reMagRack`, Old shop counter `reCheckout`, Old fruit crate `reCrate`
+- **In the realistic style**: Old tube TV `reTubeTv`, Old gas stove `reStove`, Old fridge `reFridge`, Iron bed `reBed`, Sewing machine table `reSewing`, Wooden chair `reChair`, Old table lamp `reTableLamp`, Wooden table `reTable`, Old kitchen sink `reSink`, Old sofa `reSofa`, Old armchair `reArmchair`, Mirror wardrobe `reWardrobe`, Parlour plant `rePlant`, Old standard lamp `reFloorLamp`, Specimen tank `reTank`, Instrument desk `reLabDesk`, Diesel generator `reGenerator`, Small wire cage `reCage`, Rat cage `reRatCage`, Old store shelves `reShelves`, Wooden magazine rack `reMagRack`, Old shop counter `reCheckout`, Old fruit crate `reCrate`
 
 ## Objects: Furniture
 
@@ -96,6 +96,7 @@ An object is made in the cartoon style (for the anime characters) unless its lin
 - Radiator with pipes `hmRadiator`: 1 x 0.5 x 0.71 m; colours Pillar-box red, Cobalt and brass, Mint and copper
 - Iron bed `reBed`: realistic style; its cartoon one `bed`; 1.5 x 2 x 1.14 m; colours White iron, green wool / Hospital grey / Oxblood wool
 - Sewing machine table `reSewing`: realistic style; 1 x 0.5 x 1.06 m; colours Dark oak, grey cloth / Green machine / Cream machine, blue cloth
+- Wooden table `reTable`: realistic style; its cartoon one `table`; 1.5 x 1 x 0.76 m; colours Dark oak / Pine, white legs / Pine, green legs
 
 ## Objects: Seats
 

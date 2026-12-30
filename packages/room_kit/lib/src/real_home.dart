@@ -2018,6 +2018,94 @@ void _floorLamp(RealKit r) {
   }
 }
 
+// --------------------------------------------------------- the table
+
+const _tableTop = 0xFF8A6846, _tableLegs = 0xFF5E4430;
+
+/// A plain wooden table: five boards, their gaps opened a little, an
+/// apron under them, turned legs.
+void _table(RealKit r) {
+  const w = .7, d = .43, top = .76, y = top - .03;
+  for (var i = 0; i < 5; i++) {
+    final a = -d + i * d * 2 / 5;
+    r.block(
+      -w - (i.isOdd ? .003 : 0),
+      y,
+      a + .0012,
+      w - (i == 2 ? .003 : 0),
+      top - (i == 3 ? .0015 : 0),
+      a + d * 2 / 5 - .0012,
+      _tableTop,
+      _wood,
+      r: .004,
+      cell: .35,
+    );
+  }
+  for (final s in [-1.0, 1.0]) {
+    r.block(
+      -w + .1,
+      y - .1,
+      s * (d - .075) - .01,
+      w - .1,
+      y - .0005,
+      s * (d - .075) + .01,
+      _tableLegs,
+      _wood,
+      r: .003,
+      but: {'x-', 'x+', 'y+'},
+      cell: .5,
+    );
+    r.block(
+      s * (w - .075) - .01,
+      y - .1,
+      -d + .1,
+      s * (w - .075) + .01,
+      y - .0005,
+      d - .1,
+      _tableLegs,
+      _wood,
+      r: .003,
+      but: {'z-', 'z+', 'y+'},
+      cell: .5,
+    );
+    for (final t in [-1.0, 1.0]) {
+      final x = s * (w - .075), z = t * (d - .075);
+      r.block(
+        x - .033,
+        y - .15,
+        z - .033,
+        x + .033,
+        y - .0005,
+        z + .033,
+        _tableLegs,
+        _wood,
+        r: .004,
+        but: {'y+'},
+      );
+      r.turned(
+        _v(x, 0, z),
+        _y,
+        const [
+          (0, .017),
+          (.03, .022),
+          (.06, .018),
+          (.3, .028),
+          (.48, .031),
+          (.5, .024),
+          (.52, .032),
+          (.54, .032),
+          (.555, .024),
+          (y - .1495, .026),
+        ],
+        _tableLegs,
+        _wood,
+        sides: 10,
+        last: false,
+      );
+    }
+  }
+}
+
 /// The realistic things of a house.
 final realHomeObjects = <RoomObjectType>[
   RoomObjectType(
@@ -2106,6 +2194,18 @@ final realHomeObjects = <RoomObjectType>[
     tags: const RoomTags(light: LightTag(0, 0.34, 0, range: 3)),
     style: ObjectStyle.realistic,
     versionOf: 'tableLamp',
+  ),
+  RoomObjectType(
+    'reTable',
+    'Wooden table',
+    'Furniture',
+    3,
+    2,
+    0.76,
+    realShape(_table),
+    tags: const RoomTags(surfaceTop: 0.76),
+    style: ObjectStyle.realistic,
+    versionOf: 'table',
   ),
   RoomObjectType(
     'reSink',
@@ -2219,6 +2319,10 @@ const realHomeSlots = <String, List<ColourSlot>>{
     ColourSlot('body', [_lampBase]),
     ColourSlot('trim', [_chairWood]),
     ColourSlot('fabric', [_lampShade], lit: {0xFFFFE2AC, 0xFFFFF0CC}),
+  ],
+  'reTable': [
+    ColourSlot('body', [_tableTop]),
+    ColourSlot('trim', [_tableLegs]),
   ],
   'reSink': [
     ColourSlot('body', [_sinkEnamel]),
@@ -2349,6 +2453,11 @@ final realHomeColourways = <String, List<RoomColourway>>{
       'trim': 0xFF241E1A,
       'fabric': 0xFF8E5A4C,
     }),
+  ],
+  'reTable': [
+    _way('dark', 'Dark oak', {'body': 0xFF54402F, 'trim': 0xFF43332A}),
+    _way('pine', 'Pine, white legs', {'body': 0xFF9C8058, 'trim': 0xFFB2AA98}),
+    _way('green', 'Pine, green legs', {'body': 0xFF8E6E4A, 'trim': 0xFF5A6A56}),
   ],
   'reSink': [
     _way('green', 'Green frame, rust cloth', {

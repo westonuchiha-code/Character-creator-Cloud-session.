@@ -73,7 +73,7 @@ is named.
 | [moves.md](catalogue/moves.md) | Moves and poses | 681 |
 | [weapons.md](catalogue/weapons.md) | Weapons, shields, guns, vape wands, brushes and sticks | 684 |
 | [items.md](catalogue/items.md) | Items | 1112 |
-| [rooms.md](catalogue/rooms.md) | Rooms, places, buildings, roads and tracks | 2021 |
+| [rooms.md](catalogue/rooms.md) | Rooms, places, buildings, roads and tracks | 2023 |
 | [monsters.md](catalogue/monsters.md) | Monsters | 1176 |
 | [cars.md](catalogue/cars.md) | Cars | 1267 |
 | [vehicles.md](catalogue/vehicles.md) | Vehicles (toy-like karts, cars, monster trucks and boats) | 126 |
