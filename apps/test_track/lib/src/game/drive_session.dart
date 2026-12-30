@@ -7,8 +7,10 @@ library;
 import 'dart:math' as math;
 
 import 'package:engine3d/engine3d.dart';
+import 'package:engine3d/gpu.dart';
 
 import '../scene/area_view.dart';
+import '../scene/car_lamps.dart';
 import '../scene/car_view.dart';
 import '../scene/skid_marks.dart';
 import '../scene/tyre_smoke.dart';
@@ -23,6 +25,7 @@ import '../world/world.dart';
 import 'drive_place.dart';
 import 'follow_camera.dart';
 import 'lap_timer.dart';
+import 'world_place.dart';
 
 class DriveSession {
   /// A drive in one exported area.
@@ -48,6 +51,8 @@ class DriveSession {
       laps = LapTimer(t.length, open: !t.closed);
     }
     place.lightScene(scene);
+    lamps = CarLampLights(view.lampsThere);
+    view.light(_onThings);
     scene.root
       ..add(place.root)
       ..add(skids.root)
@@ -77,7 +82,56 @@ class DriveSession {
   late final CarBody car;
   late final FollowCamera camera;
 
-  final Scene scene = Scene();
+  /// (Its own light is plain white: the world's is baked in its colours,
+  /// and only lamps light it further.)
+  final Scene scene = Scene(ambient: 0xFFFFFFFF, sunColor: 0xFF000000);
+
+  /// The light the car's lamps throw, and how much ([LampTuning]).
+  late final CarLampLights lamps;
+
+  /// Whether the lamps light the world: with a graphics card only (the
+  /// Classic renderer would work every corner out on the processor).
+  bool beams = GpuRenderer.enabled && GpuRenderer.available;
+
+  /// The street lamps are on, by the world's clock (an area: as it was
+  /// exported): the car's lamps come on with them.
+  bool get dark => switch (place) {
+    WorldPlace(:final streamer) => streamer.blend.lightsOn,
+    AreaPlace(:final view) => view.lightsOn,
+    _ => false,
+  };
+
+  /// The hour's light on things.
+  int get _onThings => switch (place) {
+    WorldPlace(:final streamer) => streamer.blend.onThings,
+    AreaPlace(:final view) => view.onThings,
+    _ => 0xFFFFFFFF,
+  };
+
+  void _lightUp(Vec3 at, Quat turned, double kmh) {
+    final on = beams && dark;
+    lamps.shine(
+      scene,
+      on: on,
+      brake: view.braking,
+      reverse: view.reversing,
+      at: at,
+      turned: turned,
+      kmh: kmh,
+      onThings: _onThings,
+    );
+    if (on == _takingLight) return;
+    _takingLight = on;
+    switch (place) {
+      case WorldPlace(:final streamer):
+        streamer.takingLight = on;
+      case AreaPlace(:final view):
+        view.takingLight = on;
+    }
+    smoke?.takingLight = on;
+  }
+
+  bool _takingLight = false;
 
   /// The clean look, seeing right across the area.
   late final RenderOptions options;
@@ -172,8 +226,13 @@ class DriveSession {
   }
 
   void _pose(double dt) {
-    view.pose(car, sim.alpha, place.ground);
     final (at, turned) = car.drawn(sim.alpha);
+    final kmh = car.speedKmh.abs();
+    view
+      ..lightsOn = dark
+      ..highBeam = lamps.highOf(kmh)
+      ..pose(car, sim.alpha, place.ground);
+    _lightUp(at, turned, kmh);
     camera.follow(car, at, turned, dt);
     smoke?.follow(car, at - car.origin, dt);
   }

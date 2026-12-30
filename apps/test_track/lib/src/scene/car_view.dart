@@ -1,6 +1,6 @@
 /// An exported car as it is drawn: its body on its springs, each wheel
-/// at its hub (up and down, steered, rolling), its brake and reverse
-/// lamps, and its shadow on the ground. Read in the background once
+/// at its hub (up and down, steered, rolling), its lamps (the light they
+/// throw is `car_lamps.dart`'s), and its shadow on the ground. Read in the background once
 /// ([prepareCar]).
 library;
 
@@ -22,15 +22,19 @@ import 'tyre_smoke.dart' show TyreSeat;
 
 /// What the background makes of a car's file.
 class PreparedCar {
-  PreparedCar(this.spec, this.model, this.brakeLevel, this.tyreSeats);
+  PreparedCar(this.spec, this.model, this.levels, this.tyreSeats, this.lamps);
   final CarSpec spec;
   final PreparedModel model;
 
-  /// How bright a brake lamp is, of its lit picture (`lampLevels.full`).
-  final double brakeLevel;
+  /// How bright a lit lamp is at each level, of its lit picture
+  /// (`lampLevels`: `dim`, `low`, `full`).
+  final Map<String, double> levels;
 
   /// Where each tyre's smoke stands.
   final List<TyreSeat> tyreSeats;
+
+  /// Its lamps and the light they throw.
+  final List<CarLamp> lamps;
 }
 
 /// The furthest a wheel is drawn up from where it stands, metres: what
@@ -38,7 +42,9 @@ class PreparedCar {
 const _highest = 0.105;
 
 const _body = 'body', _wheel = 'wheel ', _hub = 'hub ';
-const _lamps = ['tail', 'reverse'];
+
+/// The lamps the game switches (their nodes' `extras.lamp`).
+const _lamps = ['head', 'high', 'tail', 'reverse', 'dash'];
 
 /// Reads a car's file (a background job: [job] is its id and bytes).
 /// Throws a [FormatException] when it is not a car.
@@ -50,7 +56,7 @@ Future<PreparedCar> prepareCar((String id, Uint8List bytes) job) async {
     for (final (i, w) in spec.wheels.indexed)
       if (glb.nodeNamed(w.node) case final int n) n: i,
   };
-  // A brake or reverse lamp's lit twin is its own group: shown in its
+  // A lamp's lit twin is its own group: shown in its
   // place while it is lit.
   final lit = <int, String>{}, unlit = <int, String>{};
   for (var i = 0; i < glb.nodes.length; i++) {
@@ -98,29 +104,65 @@ Future<PreparedCar> prepareCar((String id, Uint8List bytes) job) async {
 
   final model = await prepareModel(glb, bytes, place: place);
   final levels = glb.extras['lampLevels'];
-  final full = levels is Json ? levels['full'] : null;
-  return PreparedCar(spec, model, full is num ? full.toDouble() : 1, [
-    for (final s in tyreSeatsOf(glb, spec)) TyreSeat(s.origin, s.out, s.back),
-  ]);
+  return PreparedCar(
+    spec,
+    model,
+    {
+      if (levels is Json)
+        for (final e in levels.entries)
+          if (e.value case final num v) e.key: v.toDouble(),
+    },
+    [for (final s in tyreSeatsOf(glb, spec)) TyreSeat(s.origin, s.out, s.back)],
+    carLampsOf(id, glb),
+  );
 }
 
 Vector3 _v(Vec3 v) => Vector3(v.x, v.y, v.z);
 Quaternion _q(Quat q) => Quaternion(q.x, q.y, q.z, q.w);
 
 class CarView {
-  CarView._(this.spec, this._model, this._shadowPicture, this.tyreSeats);
+  CarView._(
+    this.spec,
+    this._model,
+    this._shadowPicture,
+    this.tyreSeats,
+    this.lampsThere,
+    this._levels,
+  );
 
   static Future<CarView> build(PreparedCar p) async {
     final model = await LoadedModel.from(p.model);
-    final view = CarView._(p.spec, model, await _shadowTexture(), p.tyreSeats);
+    final view = CarView._(
+      p.spec,
+      model,
+      await _shadowTexture(),
+      p.tyreSeats,
+      p.lamps,
+      p.levels,
+    );
     final byGroup = <String, Node>{};
     for (final (:mesh, :node) in model.nodes) {
       final g = mesh.group;
       final into = byGroup[g] ??= Node(name: g);
       into.add(node);
-      if (g.startsWith('lit ') && p.brakeLevel < 1) {
-        final s = (p.brakeLevel * 255).round();
-        node.material!.color = 0xFF000000 | s << 16 | s << 8 | s;
+      // (A lit lamp's own surface: each kind has its own level.)
+      if (g.startsWith('lit ')) {
+        final s = node.material!;
+        final own = view._shine[g.substring(4)] ??= [];
+        final at = own.indexWhere((o) => identical(o.texture, s.texture));
+        if (at < 0) {
+          own.add(
+            Surface(
+              color: s.color,
+              texture: s.texture,
+              lit: false,
+              doubleSided: s.doubleSided,
+              clear: s.clear,
+              name: s.name,
+            ),
+          );
+        }
+        node.material = at < 0 ? own.last : own[at];
       }
     }
     for (final e in byGroup.entries) {
@@ -142,6 +184,10 @@ class CarView {
 
   final CarSpec spec;
 
+  /// Its lamps and the light each throws (`gameData.lights`).
+  final List<CarLamp> lampsThere;
+  final Map<String, double> _levels;
+
   /// Each wheel's seat for its smoke.
   final List<TyreSeat> tyreSeats;
   final LoadedModel _model;
@@ -153,6 +199,7 @@ class CarView {
 
   final _wheels = <int, Node>{}, _hubs = <int, Node>{};
   final _lit = <String, Node?>{}, _unlit = <String, Node?>{};
+  final _shine = <String, List<Surface>>{};
   final _hit = GroundHit();
 
   int get triangles =>
@@ -184,14 +231,48 @@ class CarView {
   /// Which wheels have a node (all of them, or the export is short).
   int get wheelNodes => _wheels.length;
 
+  /// The lights are on: head and tail lamps and the dials. (Set before
+  /// [pose], by the world's clock.)
+  bool lightsOn = false;
+
+  /// How far the headlamps are from low beam (0) to high (1).
+  double highBeam = 0;
+
+  /// The brake lamps shine, the reverse lamps shine (after [pose]).
+  bool get braking => _braking;
+  bool get reversing => _reversing;
+  bool _braking = false, _reversing = false;
+
   void lamps({required bool brake, required bool reverse}) {
-    for (final (name, on) in [('tail', brake), ('reverse', reverse)]) {
-      _lit[name]?.visible = on;
-      _unlit[name]?.visible = !on;
+    _braking = brake;
+    _reversing = reverse;
+    final dim = _levels['dim'] ?? 0.6,
+        low = _levels['low'] ?? 0.84,
+        full = _levels['full'] ?? 1.0;
+    for (final (name, level) in [
+      ('head', lightsOn ? low + (full - low) * highBeam : 0.0),
+      ('high', lightsOn && highBeam > 0 ? full : 0.0),
+      ('tail', brake ? full : (lightsOn ? dim : 0.0)),
+      ('reverse', reverse ? full : 0.0),
+      ('dash', lightsOn ? full : 0.0),
+    ]) {
+      _lit[name]?.visible = level > 0;
+      _unlit[name]?.visible = level <= 0;
+      if (level <= 0) continue;
+      final v = (level * 255).round();
+      final colour = 0xFF000000 | v << 16 | v << 8 | v;
+      for (final s in _shine[name] ?? const <Surface>[]) {
+        s.color = colour;
+      }
     }
   }
 
   bool lampLit(String name) => _lit[name]?.visible ?? false;
+
+  /// How bright lit lamp [name] is, of its picture (0: off).
+  double lampLevel(String name) => lampLit(name)
+      ? ((_shine[name]?.firstOrNull?.color ?? 0xFF000000) & 255) / 255
+      : 0;
 
   /// Puts everything where [car] is, [alpha] of the way through its last
   /// step, over [ground].
@@ -231,7 +312,9 @@ class CarView {
         texture: _shadowPicture,
         lit: false,
         doubleSided: true,
-        clear: const Clear(tint: 0, cover: 0.62, edge: 0, shine: 0),
+        // (It takes light away: laid over as a dark film it would be
+        // lighter than a road at night.)
+        clear: const Clear(tint: 0.62, cover: 0, edge: 0, shine: 0),
         name: 'car shadow',
       ),
       mesh: Mesh(

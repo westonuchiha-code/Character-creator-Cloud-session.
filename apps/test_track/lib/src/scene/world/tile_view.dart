@@ -11,6 +11,7 @@ import 'package:engine3d/engine3d.dart';
 import '../../exports/glb.dart';
 import '../../exports/world_source.dart';
 import '../../world/area.dart';
+import '../car_lamps.dart' show takesLight;
 import '../prepared.dart';
 import 'tile_prepare.dart';
 
@@ -69,6 +70,7 @@ class TileView {
       s
         ..texture = file == null ? null : pictures[worldFileOf(file)]
         ..crisp = false;
+      if (takesLight(s)) _lightable.add(s);
     }
     final ox = at?.x ?? 0, oy = at?.y ?? 0, oz = at?.z ?? 0;
     final apart = <String, Node>{};
@@ -124,6 +126,16 @@ class TileView {
 
   final String id;
   final bool far;
+
+  final _lightable = <Surface>[];
+
+  /// Whether lamps light it ([takesLight]). Its look is the same without
+  /// one, as long as the scene's own light is white.
+  set takingLight(bool on) {
+    for (final s in _lightable) {
+      s.lit = on;
+    }
+  }
 
   /// Its other times' files, by time (null: it has every time's colours
   /// already, as the sky and the backdrop).

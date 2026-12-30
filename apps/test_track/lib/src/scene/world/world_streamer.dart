@@ -868,6 +868,7 @@ class WorldStreamer {
   void _add(TileView view) {
     _views.add(view);
     _tiles.add(view.root);
+    view.takingLight = _takingLight && !view.far;
     view.warming = view.meshes.length;
     for (final m in view.meshes) {
       warmer.add(m.node.mesh!, m.node.material!, () => view.warming--);
@@ -1158,6 +1159,18 @@ class WorldStreamer {
     _lightScene(scene);
     _placeSky(camera);
     cull(camera, aspect);
+  }
+
+  bool _takingLight = false;
+
+  /// Whether lamps light the tiles in full round the car (the far
+  /// versions are out of any lamp's reach).
+  set takingLight(bool on) {
+    if (on == _takingLight) return;
+    _takingLight = on;
+    for (final v in _views) {
+      if (!v.far) v.takingLight = on;
+    }
   }
 
   /// How far there is anything to see: the far ring, or as far as

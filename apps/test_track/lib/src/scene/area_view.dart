@@ -12,6 +12,7 @@ import 'package:engine3d/engine3d.dart';
 import '../exports/glb.dart';
 import '../sim/vec.dart' show Vec3;
 import '../world/area.dart';
+import 'car_lamps.dart' show takesLight;
 import 'loaded_model.dart';
 import 'prepared.dart';
 
@@ -128,17 +129,40 @@ class AreaView {
     return Vec3(x1 - x0, y1 - y0, z1 - z0).length + 20;
   }();
 
+  /// The time of day it was exported at (null: by day, no time set).
+  late final Json? _look = () {
+    final times = area.extras['timeOfDay'];
+    if (times is Json) {
+      for (final l in (times['looks'] as List?) ?? const []) {
+        if (l is Json && l['name'] == times['now']) return l;
+      }
+    }
+    return null;
+  }();
+
+  /// Its street lamps are on.
+  late final bool lightsOn = _look?['lightsOn'] == true;
+
+  /// The light it puts on added things (`onThings`, ARGB).
+  late final int onThings = () {
+    final light = area.extras['light'];
+    final on = _look?['onThings'] ?? (light is Json ? light['onThings'] : null);
+    return _colour(on is Json ? on['multiply'] : null, 0xFFFFFFFF);
+  }();
+
+  /// Whether lamps light it.
+  set takingLight(bool on) {
+    for (final (:mesh, :node) in _model.nodes) {
+      final s = node.material!;
+      if (mesh.group != skyGroup && takesLight(s)) s.lit = on;
+    }
+  }
+
   /// [scene]'s sky and fog as the export has them (its light is baked
   /// into the colours, so it needs none).
   void lightScene(Scene scene) {
     final x = area.extras;
-    Json? look;
-    final times = x['timeOfDay'];
-    if (times is Json) {
-      for (final l in (times['looks'] as List?) ?? const []) {
-        if (l is Json && l['name'] == times['now']) look = l;
-      }
-    }
+    final look = _look;
     final sky = _colour(look?['sky'] ?? x['sky'], 0xFF8CC0EC);
     final fade = x['skyFade'];
     final horizon = look?['horizon'] ?? (fade is Json ? fade['horizon'] : null);

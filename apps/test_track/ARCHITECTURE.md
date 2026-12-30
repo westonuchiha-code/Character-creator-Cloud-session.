@@ -46,6 +46,7 @@ creator, never patched here.
         loaded_model.dart   its pictures put on: nodes for a scene
         area_view.dart      an area: sky, fog, what the camera can see
         car_view.dart       a car: body, wheels, lamps, shadow
+        car_lamps.dart      the light its lamps throw (`LampTuning`)
         skid_marks.dart     the marks the tyres leave
         tyre_smoke.dart     the smoke off them
         world/              a big world kept round the car (see below)
@@ -220,6 +221,29 @@ each a node showing a square made once, so only places are sent. Turn it to
 any other camera with `DriveSession.seenFrom`. It is in the light the car is in
 (`TyreSmoke.light`, from `CarView.lightNow`): `onThings` multiplied, by the hour.
 
+**The car's lamps** come on when the street lamps do (`DriveSession.dark`:
+`DayBlend.lightsOn`; a single area by the time it was exported at): head,
+tail and dials, each at its level in `lampLevels`, the brakes over the tails.
+What they throw is `CarLampLights`: one `SpotLight` a lamp from the
+export's `beam` / `highBeam` (`carLampsOf`), moved with the car each frame.
+The world is unlit (its night is baked), so while they are on the surfaces of
+the tiles in full (and of an area, and the smoke) are switched to lit ones in
+a scene whose own light is plain white: the baked look times (white + beams),
+worked out by the graphics card for each pixel. No mesh is made or sent for
+it, and by day nothing is different. The beams are divided by the hour's
+`onThings`, so they show a thing as it is by day. What shines or shades by
+itself never takes light (`takesLight`, by the material's name). The numbers
+are `LampTuning`'s, the first of them `reach`: a real lamp's light only grazes
+the road, so the headlamps' come from 6.5 m over them, fainter and 2.8 times
+as far as the export says, fading evenly to a wider cone, with a weak wide
+light at the car's nose. The road at night is then 3 times as bright 30 m off,
+1.7 times at 60 m, 1.4 at 80 m. `LampTuning.cheap()` is two lights a car, not
+five (`DriveSession.lamps.tuning`), for a small graphics card. Not there:
+colours kept where a street lamp has already lit a thing (the card clips each
+channel by itself, so pale walls under one go white), shadows in the beam (engine3d has none, it shines through a rail), and beams on the
+Classic renderer (`DriveSession.beams`). `tool/night_shots_test.dart` pictures
+and times it; other cars' beams would each be two more lights.
+
 Skid marks keep a fixed number of pieces (1,200), 48 to a mesh; only the
 mesh being laid is sent to the card again, never a picture.
 
@@ -299,7 +323,7 @@ drives over and under the Interchange bridge; laps the track with its jump
 and banked curves; is stopped by every kind of wall at its top speed and
 half as fast again; is put back on a road from anywhere; and the cars are
 shown to differ. `game_test` runs the whole session: everything the files
-show is drawn, wheels and lamps work, the camera stays out of walls and
+show is drawn, wheels and lamps work (`car_lamps_test`: their light), the camera stays out of walls and
 ground, marks are unbroken, laps count. `test/perf_test.dart` prints the
 speed numbers. `ui_test` reads every interface file back, lays all ten
 racing HUD styles out on three screens with and without the touch controls
@@ -486,8 +510,6 @@ keep their `solids`, which is all the driving reads of them.
   `hoursPerSecond`). After a jump of the hour call
   `streamer.settle(x, z)` behind a fade, or just let the colours roll
   (a second or two).
-- Headlamps and beams at night: `streamer.blend.lightsOn` and
-  `blend.from/to.night` say when; `CarView` has the lamps.
 - The light on the cars' looks: `CarView.light(multiply)` is the plain
   multiply of EXPORTS.md ("Light on added things"), called every frame
   from `WorldPlace.show` with `blend.onThings`; lit lamps and glass are

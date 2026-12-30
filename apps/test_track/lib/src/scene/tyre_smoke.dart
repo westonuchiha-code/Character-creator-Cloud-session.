@@ -355,11 +355,22 @@ class TyreSmoke {
     }
   }
 
+  bool _takingLight = false;
+
+  /// Whether lamps light it too (smoke and dust in a beam).
+  set takingLight(bool on) {
+    if (on == _takingLight) return;
+    _takingLight = on;
+    for (final s in _surfaces.values) {
+      s.lit = on;
+    }
+  }
+
   Surface _surface(Flipbook book, int step) =>
       _surfaces[(book.name, step)] ??= Surface(
         color: _light,
         texture: kit.pictures[book.name],
-        lit: false,
+        lit: _takingLight,
         doubleSided: true,
         clear: Clear(tint: 0, cover: step / _levels, edge: 0, shine: 0),
         name: '${book.name} $step',
