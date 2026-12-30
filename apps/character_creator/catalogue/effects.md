@@ -654,6 +654,12 @@ Made by `packages/vfx_kit`. A flipbook is `<name>.png` with `<name>.vfx.json`. (
 - gun_poison_fly: loop, tints
 - gun_poison_hit: tints
 
+## Effects page: Row blast
+
+- blast_row_centre: tints
+- blast_row_arm: tints
+- blast_row_end: tints
+
 ## Energy attacks
 
 - **Attack**: Energy ball `ball`, Flaming energy ball `flame_ball`, Thin beam `beam_thin`, Beam `beam_medium`, Big wave `beam_wave`

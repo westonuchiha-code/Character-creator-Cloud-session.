@@ -11214,6 +11214,39 @@ What a round does to what it hits is the game's; the status effects
 round in violet, a fire round in blue). Review sheet: `dart run
 tool/shooting_sheet.dart <dir> gun_electric,gun_fire,gun_poison`.
 
+### Row blast
+
+A blast that runs along a row of squares, as a bomb's in a maze seen from
+above: three pieces laid flat on the ground (`flat`, right in the frame
+along +x, up along -z), each exactly 1 x 1 m, pivot in its middle, 12
+frames at 24 a second. The Effects screen's **Row blast** group.
+
+| effect | what | where the fire runs through (`joins.sides`) |
+|---|---|---|
+| `blast_row_centre` | the middle of a cross | `out` of all four sides |
+| `blast_row_arm` | one square of an arm, running to the right | `in` at the left, `out` at the right |
+| `blast_row_end` | the last square of an arm | `in` at the left |
+
+**Laying a cross.** The centre on the bomb's square; on each side as many
+arms as it reaches less one, then an end; each turned about its middle in
+quarter turns so that its right points **away from the bomb**. Start them
+all at the same moment: the same flames then lie on both sides of every
+edge in every frame, so the cross is one fire with no gap. For other
+squares scale all of them alike.
+
+`joins` in the sidecar: `set` (`blast_row`: pieces of one set go
+together), `metres` (the square's side), `sides` (above, as the frame is
+drawn: `left`, `right`, `up`, `down`). It is at its fullest from the second
+frame, wide enough to fill its row (0.85 m of the metre), cools from white
+to dark red and is gone at 0.5 s with a wisp or two of smoke: how long a
+square stays dangerous is the game's (about 0.35 s matches the picture).
+Sample the sheet with nearest, or keep half a pixel inside each frame, or
+a neighbouring frame bleeds in at the edges. All three can be recoloured
+together (`homeTint`: blue all through), and the colours are in a game
+pack (`blast_row_arm_blue`...). Checked by
+`packages/vfx_kit/test/row_blast_test.dart`; picture: `dart run
+tool/row_blast_sheet.dart <dir>`.
+
 ### Voxel effects: `<name>.voxel.glb` + `<name>.vox` + `<name>.voxel.json`
 
 The Effects screen's **Voxel** view (Select) exports an effect's voxel

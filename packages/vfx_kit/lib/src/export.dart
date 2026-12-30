@@ -9,7 +9,8 @@ import 'racing.dart' show racingEffects, racingFrame;
 import 'render.dart';
 import 'blood_fx.dart';
 import 'road.dart' show roadEffects, rimSparkFrame;
-import 'shooting.dart' show isShooting, isWasteland, moreFrame, shootingFrame;
+import 'shooting.dart'
+    show isShooting, isWasteland, moreFrame, rowBlastSides, shootingFrame;
 import 'spatter.dart';
 
 /// The frame size (pixels, square) [fx] is exported at: its drawing's
@@ -115,6 +116,8 @@ Map<String, Object?> _sidecar(VfxEffect fx, int frameSize) => {
     'flat':
         'lay it flat on the ground at the pivot, not facing the camera: '
         'right in the frame along +x, up along -z',
+  if (rowBlastSides(fx.name) case final sides?)
+    'joins': {'set': 'blast_row', 'metres': fx.billboardMetres, 'sides': sides},
   if (fx.reachMetres != null) 'reachMetres': fx.reachMetres,
   if (fx.travelSeconds != null) 'travelSeconds': fx.travelSeconds,
   if (fx.tint != 0xFFFFFFFF) 'tint': argbHex(fx.tint),
