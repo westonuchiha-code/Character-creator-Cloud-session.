@@ -312,9 +312,7 @@ RoomPart _realisticOwn(RoomPart p, String type, _Shade? shade) {
       RoomPart(
         first ? p.name : '${p.name}_${s.name}',
         mesh: out.build(),
-        material: s == RealStuff.picture
-            ? 'tex:rp_$texture'
-            : 'tex:${s.texture}',
+        material: s.drawn ? 'tex:rp_$texture' : 'tex:${s.texture}',
         position: first ? p.position.clone() : null,
         rotation: first ? p.rotation.clone() : null,
         extras: first ? p.extras : null,
@@ -584,8 +582,7 @@ class _RealMesh {
       RealStuff.boards => long[b] > long[a],
       _ => false,
     };
-    (double, double) uvAt(Vector3 q, (double, double) own) =>
-        stuff == RealStuff.picture
+    (double, double) uvAt(Vector3 q, (double, double) own) => stuff.drawn
         ? own
         : turn
         ? (q[b] / stuff.metres, q[a] / stuff.metres)

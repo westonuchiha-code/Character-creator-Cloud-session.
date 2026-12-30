@@ -60,7 +60,11 @@ enum RealStuff {
   snow('stucco', 1.4, grain: 0.35, stain: 0.12),
 
   /// A drawn picture: kept, as clean print.
-  picture('', 1);
+  picture('', 1),
+
+  /// A blade of grass, a reed's leaf: its own drawn streaks, laid along
+  /// it, in a leaf's green.
+  blade('', 1);
 
   const RealStuff(
     this.tile,
@@ -71,6 +75,9 @@ enum RealStuff {
   });
   final String tile;
   final double metres, grain, wear, stain;
+
+  /// Whether its own picture is kept, laid as it was drawn.
+  bool get drawn => tile.isEmpty;
 
   /// Its texture's id.
   String get texture => 'rl_$name';
@@ -290,6 +297,7 @@ const _stuffByTexture = <String, RealStuff>{
   'nt_rock': RealStuff.rock,
   'nt_leaf': RealStuff.leaf,
   'nt_frond': RealStuff.leaf,
+  'nt_blade': RealStuff.blade,
   'nt_needle': RealStuff.shrub,
   'dg_wood': RealStuff.wood,
   'dg_cardboard': RealStuff.card,
@@ -473,6 +481,8 @@ int realColourOf(RealStuff s, int c, String type) {
     RealStuff.card => _mix(naturalColour(c), 0xFFA8875E, 0.5),
     RealStuff.straw => _mix(naturalColour(c), 0xFFA88E60, 0.5),
     RealStuff.leaf || RealStuff.shrub => _leafColour(c),
+    // (Its picture is nearly white: the green is all the colour's.)
+    RealStuff.blade => _mix(naturalColour(c), 0xFF7F8A52, 0.25),
     RealStuff.steel ||
     RealStuff.tread => _mix(naturalColour(c), 0xFF8E8A84, 0.35),
     RealStuff.brass => _mix(naturalColour(c), 0xFF8E7444, 0.6),

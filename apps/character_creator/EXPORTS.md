@@ -7400,6 +7400,9 @@ use the node's position and turn. Each one:
   `dwPlatform`, a swing's chains) has its solids on **its own moving
   node** (`<id>_platform`), measured from that node, so they go where it
   goes. Only what stands still (a frame, a base) is on `obj_<id>`.
+- None on grass and reeds: their node has `walkThrough: true`. Someone
+  walks through them and a car drives over them; what else happens there
+  (hiding, slowing down, something jumping out) is the game's.
 - None on what stops nothing: coverings, things under 6 cm high or on the
   ceiling, and the ramps, which are driven on (their `ramps` data and mesh).
 - Guardrails, track barriers and bridge parapets have their own lines
@@ -7520,8 +7523,8 @@ follows a street round its bends and up its slopes, or a line of cells.
 | Key | Value |
 |-----|-------|
 | `id` | its name |
-| `kind` | `cedars` (a wall of cedars: 13 m high as made, 8 to 18) or `rock` (a cut rock face: 4.6 m, 1.5 to 9) |
-| `colourway` | (when not the original) a colourway of its catalogue object (`ntfCedarWall`, `ntfRockFace`) |
+| `kind` | `cedars` (a wall of cedars: 13 m high as made, 8 to 18), `pines` (a wall of dark pines: 15 m, 8 to 20) or `rock` (a cut rock face: 4.6 m, 1.5 to 9) |
+| `colourway` | (when not the original) a colourway of its catalogue object (`ntfCedarWall`, `ntdPineWall`, `ntfRockFace`) |
 | `height` | (when set) metres |
 | `street`, `side`, `from`, `to`, `out` | along a street: its id, `left` or `right` of the way the street is laid, the stretch (0 to 1 along it), and how far beyond its pavement or guardrail (metres, up to 12) |
 | `points` | or, without `street`: a line through cells' middles (`[[x, z], …]`, up to 24), its front facing right of the way it is drawn |
@@ -7642,6 +7645,11 @@ another thing: `battle_backdrop`, Battle set-up.)
 | `ntfCedarGrove` | a clump of seven cedars, seen from all round | 12 x 12, 15.4 m |
 | `ntfRockFace`, `ntfRockFaceShort` | a cut rock face, 8 m and 4 m long, strata in ledges, grass along its top (what a `rock` lining is made of) | 16 x 4 and 8 x 4, 4.7 m |
 | `ntfVerge` | a strip of undergrowth, 8 m: ferns, tufts, low bushes | 16 x 2, 0.75 m |
+| `ntdPineTall`, `ntdPineBroad`, `ntdPineLean` | dark pines, branches down to the ground | 3 x 3, 14, 10 and 12 m |
+| `ntdDeadClaw`, `ntdDeadForked`, `ntdDeadLean` | bare, twisted dead trees | 2 x 2, 6, 7 and 5.3 m |
+| `ntdPineWall` | a wall of dark pines, 8 m (what a `pines` lining is made of) | 16 x 10, 18.8 m |
+| `ntdGrassKnee`, `ntdGrassDeep`, `ntdGrassHead` (each also with `2`: another) | 4 m of thick grass, knee, waist and head high (0.5, 0.95 and 1.6 m, plumes to 2 m); any stands beside any other, turned any way, with no gap | 8 x 8 |
+| `ntdCattails`, `ntdCattailBank`, `ntdReedClump` | for the water's edge: a clump of cattails, 4 m of bank that joins end to end along x, a clump of tall reeds | 3 x 3, 8 x 2 and 4 x 4, 2.1 to 2.7 m |
 | `rdTunnelMouth` | a road tunnel's mouth: a concrete portal set into a hill, 2 m of tunnel behind it | 22 x 4, 8.7 m |
 | `rdTunnelBore` | 8 m of the tunnel under its hill, a row of lamps along its crown (a light: `range` 11) | 22 x 16, 14.3 m |
 

@@ -115,6 +115,31 @@ class RoadEnd {
   List<Json> get across => ((raw['across'] as List?) ?? const []).cast();
 }
 
+/// A run of cut rock or concrete along one side of a mountain road.
+class RoadFace {
+  RoadFace._(Json raw)
+    : kind = (raw['kind'] as String?) ?? 'rock',
+      solid = raw['solid'] != false,
+      left = raw['side'] == 'left',
+      drop = raw['where'] == 'drop',
+      line = _points(raw['line'], 'hill face'),
+      heights = _doubles(raw['height']);
+
+  /// `rock` or `wall` (concrete).
+  final String kind;
+  final bool solid;
+
+  /// On the left of the way the street is laid.
+  final bool left;
+
+  /// It falls away under the road's edge (else it stands over the road).
+  final bool drop;
+
+  /// Its foot (a [drop]'s top) and how high it stands at each point.
+  final List<Vec3> line;
+  final List<double> heights;
+}
+
 /// A run of guardrail along one side of a street.
 class RoadRail {
   RoadRail._(Json raw)
@@ -223,6 +248,10 @@ class Road {
       bridges = [
         for (final e in (raw['bridges'] as List?) ?? const [])
           RoadBridge._(e as Json),
+      ],
+      faces = [
+        for (final e in (raw['faces'] as List?) ?? const [])
+          RoadFace._(e as Json),
       ] {
     lanes = [
       for (final l in (raw['lanes'] as List?) ?? const [])
@@ -256,6 +285,9 @@ class Road {
   final List<RoadEnd> ends;
   final List<RoadRail> rails;
   final List<RoadBridge> bridges;
+
+  /// The cut rock and concrete beside it where it lies in a hillside.
+  final List<RoadFace> faces;
 
   /// A slip road of another street: `{street, at, side, kind}`.
   Json? get slip => raw['slip'] as Json?;

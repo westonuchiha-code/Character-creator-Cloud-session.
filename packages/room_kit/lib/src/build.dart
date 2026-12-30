@@ -2829,6 +2829,7 @@ RoomPart _object(
       // (What is in the way of a car or a walker: solids.dart.)
       if (objectSolids(t) case final solids when solids.isNotEmpty)
         'solids': [for (final x in solids) x.toJson()],
+      if (walkThroughObjects.contains(o.type)) 'walkThrough': true,
       if (o.value != null) 'state': o.value,
       if (t.tags.states.isNotEmpty) 'states': t.tags.states,
       'flags': o.state,

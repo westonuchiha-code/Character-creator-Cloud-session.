@@ -3579,6 +3579,15 @@ locks. A small room takes 8 doors and windows; a big one up to 32.
   level straight; it stands in a grassy hill with bushes and young
   cedars on top, and a car drives through. The trees and rock have the
   Photo look too.
+- **Dark woods** (group **Forest**), for a grim, foggy place; they look
+  their best in the Realistic look: **Dark pine** tall, broad and leaning
+  (10 to 14 m, branches down to the ground), **Dead tree** claw, forked
+  and leaning, **Wall of dark pines** (8 m of a wood's edge; it can follow
+  a street, see Tree and rock walls), **Grass** knee, waist and head high
+  (4 x 4 m patches, two of each: put any beside any other, turned any
+  way, with no gap), and for the water's edge **Cattails, a clump**,
+  **Cattails, 4 m of bank** (joins end to end) and **Reeds, a tall
+  clump**. A game lets people walk through all grass and reeds.
 - **Industrial objects** (group **Industrial**), for yards between
   warehouses: **Tank on legs**, **Pipe run** (sections butt end to
   end), **Pipe bridge** (pipes carried over a road; a car drives
@@ -3797,10 +3806,10 @@ Indoors the page only says so.
 - **Wires**: Off or On. On hangs wires from pole to pole between the
   area's utility poles (Objects, Street group). With fewer than two poles
   near each other there is nothing to hang them on.
-- **Tree and rock walls**: a wall of cedars or a cut rock face that
+- **Tree and rock walls**: a wall of cedars or dark pines, or a cut rock face, that
   follows a street round its bends and up its slopes. It needs a street
   (Terrain, Streets). Up to 24.
-  - **Add a wall**: Wall of cedars or Cut rock face. It goes along the
+  - **Add a wall**: Wall of cedars, Wall of dark pines or Cut rock face. It goes along the
     street the wall you were changing is on (else the first street), on
     its left, or its right if the left is taken.
   - **Wall**: which one you are changing, when there is more than one.
@@ -3809,7 +3818,7 @@ Indoors the page only says so.
     street was laid), **From** and **To** (where along the street it
     starts and ends), **Out from the road** (0 to 12 m beyond the pavement
     or guardrail).
-  - **Height**: cedars 8 to 18 m, rock 1.5 to 9 m.
+  - **Height**: cedars 8 to 18 m, pines 8 to 20 m, rock 1.5 to 9 m.
   - **Remove this wall**.
 
   Where a wall would cross another road, a building, a bridge, water or

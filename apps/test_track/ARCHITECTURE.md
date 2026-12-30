@@ -221,9 +221,17 @@ own collision lines; buildings and objects that do not break are walls from
 the export's own simple shapes (`solids`: never their meshes, which a
 world's tile joins with others'; one without `solids` stops nothing);
 piers, a deck's sides, the gantry and fences are walls taken from their
-meshes; a deck's underside is a ceiling. Steep
+meshes; a deck's underside is a ceiling. The rock and concrete a
+mountain road is cut into are walls along the roads' `faces` (their foot; the
+land itself stands up to 1.2 m behind what is drawn), solid from the open side only:
+a car that fell in behind one is let out. Steep
 ground under 0.3 m is a step (a kerb), over it a wall. Things that break
 are listed and are not solid yet.
+
+A car meets walls with three circles as wide as it is along its length, and a small
+one in each corner (`CarSetup.wallCircles`, `wallCorner`), so that turned to a wall
+its corners stay out of it. The corners count against walls, not bare land, while it is
+upright, and only push it toward the side of the wall its middle is on.
 
 ## Rails that break
 

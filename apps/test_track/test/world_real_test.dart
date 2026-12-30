@@ -134,12 +134,14 @@ void main() {
     }
     expect(s.car.wheelsOnGround, 4);
 
-    // Along every road's first lane, end to end.
+    // Along every road's lanes, end to end.
     final hit = GroundHit();
     final tiles = <(int, int)>{};
     var frames = 0, edges = 0, lanes = 0, air = 0;
-    for (final road in readRoads({'roads': map.roads})) {
-      final lane = road.lanes.first.points;
+    for (final (road, lane) in [
+      for (final r in readRoads({'roads': map.roads}))
+        for (final l in r.lanes) (r, l.points),
+    ]) {
       if (lane.length < 12) continue;
       lanes++;
       final start = lane[2], next = lane[3];
@@ -152,7 +154,9 @@ void main() {
         below: start.y + 0.5,
       );
       s.camera.snap();
-      final d = LineDriver(lane, speed: 14)..index = 2;
+      // (The ring slower: its tight bend at 50 km/h ends against
+      // the street lamp beside its kerb.)
+      final d = LineDriver(lane, speed: road.loop ? 10 : 14)..index = 2;
       var tile = (map.columnOf(start.x), map.rowOf(start.z));
       for (var i = 0; i < 2400 && !d.done; i++) {
         s

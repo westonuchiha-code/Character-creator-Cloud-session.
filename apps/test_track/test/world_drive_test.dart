@@ -61,7 +61,12 @@ class Watch {
       }
     }
     final low = math.min(o.y, _last.y) + tuning.stepHeight + 0.02;
-    final high = math.max(o.y, _last.y) + car.spec.height;
+    // (Tumbling on its side it is lower than it stands: then what is over
+    // the highest of its body's corners is passed under.)
+    final top = car.setup.bodyCorners
+        .map((c) => car.toWorld(c).y)
+        .reduce(math.max);
+    final high = math.min(math.max(o.y, _last.y) + car.spec.height, top + 0.05);
     final px = _last.x, pz = _last.z, qx = o.x, qz = o.z;
     for (var k = 0; k < _walls.length; k++) {
       final w = _walls[k];
@@ -82,7 +87,16 @@ class Watch {
     _last = o;
     // Under the ground: a surface over the car's middle that it should
     // be standing on.
-    if (world.surfaceBelow(o.x, o.z, o.y + 0.7, hit) && hit.y > o.y) {
+    // (Hung over the area's edge, half of it over nothing, it tips and its
+    // middle dips: the game puts a car back there.)
+    final a = area.boundsMin, b = area.boundsMax;
+    const edge = 1.5;
+    final inside =
+        o.x > a.x + edge &&
+        o.x < b.x - edge &&
+        o.z > a.z + edge &&
+        o.z < b.z - edge;
+    if (inside && world.surfaceBelow(o.x, o.z, o.y + 0.7, hit) && hit.y > o.y) {
       sunk = math.max(sunk, hit.y - o.y);
     }
     expect(o.isFinite, isTrue, reason: reason);

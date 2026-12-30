@@ -1396,6 +1396,7 @@ final roomObjects = <RoomObjectType>[
   // district's tanks, pipes, containers, lights, crane and dock.
   ...forestObjects,
   ...forestMassObjects,
+  ...darkWoodsObjects,
   ...industrialObjects,
   // The scrapyard's heaps, made of the Car Creator's parts.
   ...scrapObjects,

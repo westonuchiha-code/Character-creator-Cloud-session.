@@ -603,6 +603,13 @@ class DrivingTuning {
   double get wallBounce => 0.03;
   double get wallFriction => 0.19;
 
+  /// How round the body's corners are against walls, metres (the bodies'
+  /// own: 0.17, the Kei 4x4's, to 0.4).
+  double get wallCorner => 0.2;
+
+  /// They count while the car stands at least this upright (1: level).
+  double get wallCornerUpright => 0.8;
+
   /// How tough guardrails, bridge walls, concrete and fences are, of what
   /// the export says each takes (1: as exported; 2: a hit must be twice as
   /// fast; endless: nothing ever breaks).
