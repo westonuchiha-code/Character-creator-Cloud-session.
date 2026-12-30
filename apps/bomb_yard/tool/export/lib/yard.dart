@@ -31,35 +31,36 @@ RoomDesign _with(
   return d;
 }
 
-/// 30 x 26 m of concrete, the middle 15 x 13 m left bare for the levels.
+/// 30 x 42 m of concrete, the middle 15 x 13 m left bare for the levels.
+/// (Bare to the front: an upright phone sees far down it.)
 RoomDesign yard() => _with(
   const RoomDesign(
     name: 'Bomb yard',
     width: 60,
-    depth: 52,
+    depth: 84,
     floor: 'phConcrete',
     outdoor: true,
     backdrop: AreaBackdrop.skyline,
   ),
   const [
     // Behind: the dock and containers.
-    ('inDock', 19, 0, 0, null),
-    ('inContainer', 4, 1, 1, 'teal'),
-    ('inContainer', 43, 1, 1, 'lemon'),
-    ('inYardLight', 13, 9, 0, null),
-    ('inYardLight', 46, 9, 0, null),
+    ('inDock', 19, 16, 0, null),
+    ('inContainer', 4, 17, 1, 'teal'),
+    ('inContainer', 43, 17, 1, 'lemon'),
+    ('inYardLight', 13, 25, 0, null),
+    ('inYardLight', 46, 25, 0, null),
     // The sides.
-    ('inContainer', 3, 11, 0, 'cobalt'),
-    ('inContainer', 3, 27, 0, 'lemon'),
-    ('inContainer', 52, 11, 0, 'teal'),
-    ('inContainer', 52, 27, 0, 'cobalt'),
-    ('spTyres', 9, 12, 1, null),
-    ('dgPallet', 10, 20, 0, null),
-    ('wcDrum', 10, 24, 0, null),
-    ('dgPallet', 48, 14, 0, null),
-    ('wcDrum', 48, 20, 0, null),
-    ('wcDrum', 48, 23, 0, null),
-    ('spTyres', 48, 30, 1, null),
+    ('inContainer', 3, 27, 0, 'cobalt'),
+    ('inContainer', 3, 43, 0, 'lemon'),
+    ('inContainer', 52, 27, 0, 'teal'),
+    ('inContainer', 52, 43, 0, 'cobalt'),
+    ('spTyres', 9, 28, 1, null),
+    ('dgPallet', 10, 36, 0, null),
+    ('wcDrum', 10, 40, 0, null),
+    ('dgPallet', 48, 30, 0, null),
+    ('wcDrum', 48, 36, 0, null),
+    ('wcDrum', 48, 39, 0, null),
+    ('spTyres', 48, 46, 1, null),
   ],
 );
 

@@ -149,20 +149,24 @@ class GameView {
   }
 
   /// The whole level in a picture [wide] times as wide as high, seen from
-  /// high up, so that the blocks hide little.
-  void frame(double wide) {
+  /// high up, so that the blocks hide little; [top] and [bottom] of the
+  /// picture's height are kept for what lies over it.
+  void frame(double wide, {double top = 0, double bottom = 0}) {
     const pitch = 1.22; // 70 degrees down.
     final t = math.tan(camera.fov * math.pi / 360);
-    final w = game.level.width + 2.4, d = game.level.depth + 2.0;
+    final w = game.level.width + 2.4, d = game.level.depth + 2.2;
+    final near = d / 2 * math.cos(pitch);
     final far = math.max(
-      w / 2 / (t * wide) + d / 2 * math.cos(pitch),
-      d / 2 * math.sin(pitch) / t + d / 2 * math.cos(pitch),
+      w / 2 / (t * wide) + near,
+      d / 2 * math.sin(pitch) / (t * (1 - top - bottom)) + near,
     );
+    // Aside along the picture's upright, to the middle of what is free.
+    final aside = (bottom - top) * far * t;
     camera
       ..position = Vector3(
         0,
-        far * math.sin(pitch),
-        far * math.cos(pitch) + 0.2,
+        far * math.sin(pitch) - aside * math.cos(pitch),
+        far * math.cos(pitch) + aside * math.sin(pitch) + 0.2,
       )
       ..yaw = 0
       ..pitch = -pitch;

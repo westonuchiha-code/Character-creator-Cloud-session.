@@ -3,6 +3,8 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:bomb_yard/src/game/hud.dart';
+import 'package:bomb_yard/src/game/touch.dart';
 import 'package:bomb_yard/src/scene/game_view.dart';
 import 'package:bomb_yard/src/sim/game.dart';
 import 'package:bomb_yard/src/sim/level.dart';
@@ -21,6 +23,9 @@ void main() {
   const stills = String.fromEnvironment('STILL');
   const w = int.fromEnvironment('W', defaultValue: 620);
   const h = int.fromEnvironment('H', defaultValue: 540);
+  const ratio = int.fromEnvironment('RATIO100', defaultValue: 100) / 100;
+  const withTouch = bool.fromEnvironment('TOUCH');
+  const window = bool.fromEnvironment('WINDOW');
   const fps = 20;
 
   test('film', () async {
@@ -32,7 +37,19 @@ void main() {
     final game = Game(Level.shuffled(levels[number - 1], seed));
     final bot = Bot(game);
     await view.show(game);
-    view.frame(w / h);
+    const size = ui.Size(w / ratio, h / ratio);
+    final hud = await Hud.load((p) => File('assets/exports/$p').readAsBytes());
+    final touch = withTouch
+        ? (await TouchControls.load(
+            (p) => File('assets/exports/$p').readAsBytes(),
+          ))
+        : null;
+    touch?.lay(size, ratio);
+    view.frame(
+      w / h,
+      top: hud.heightOn(size, ratio) / size.height,
+      bottom: withTouch ? TouchControls.bandOf(size) / size.height : 0,
+    );
     Directory(out).createSync(recursive: true);
     final raw = File('$out/film.rgba').openSync(mode: FileMode.write);
     final wanted = {
@@ -52,13 +69,32 @@ void main() {
         }
       }
       if (f < from * fps && !wanted.contains(f)) continue;
-      final img = await renderer.renderImage(
+      final bare = await renderer.renderImage(
         view.scene,
         view.camera,
         RenderOptions.clean.copyWith(drawDistance: 200, fog: false),
         width: w,
         height: h,
       );
+      final rec = ui.PictureRecorder();
+      final c = ui.Canvas(rec)..drawImage(bare, ui.Offset.zero, ui.Paint());
+      c.scale(ratio);
+      hud.paint(
+        c,
+        size,
+        ratio,
+        game,
+        window
+            ? Panel(
+                levels[number - 1].name,
+                [goalOf(levels[number - 1])],
+                ['Start'],
+              )
+            : null,
+      );
+      touch?.paint(c);
+      final img = await rec.endRecording().toImage(w, h);
+      bare.dispose();
       if (f >= from * fps) {
         final d = await img.toByteData();
         raw.writeFromSync(d!.buffer.asUint8List());

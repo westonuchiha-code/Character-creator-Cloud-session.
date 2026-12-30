@@ -269,7 +269,7 @@ class Game {
     if (past >= -1e-9 && !ahead(lane)) {
       // Shut. Nearly beside an open way: slide over to it.
       final off = aside - lane;
-      if (off.abs() < 0.12) return false;
+      if (off.abs() < 0.25) return false;
       final next = lane + (off > 0 ? 1 : -1);
       if (!ahead(next) || !free(spot(here, next))) return false;
       aside += (off > 0 ? 1 : -1) * min(step, (next - aside).abs());

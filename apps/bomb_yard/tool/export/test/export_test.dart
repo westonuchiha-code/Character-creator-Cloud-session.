@@ -4,6 +4,8 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:character_creator/src/fonts/font_export.dart';
+import 'package:character_creator/src/game_pack/game_pack.dart';
 import 'package:character_creator/src/game_pack/pack_extras.dart';
 import 'package:character_creator/src/items/item_render.dart';
 import 'package:character_creator/src/monsters/monster_render.dart';
@@ -40,6 +42,18 @@ const pickups = {
   'pickSpeed': 'powerSneaker.sunset',
   'pickBlast': 'powerRing.gold',
 };
+
+/// The Game UI's pieces on the screen, in one theme, and the touch
+/// controls in one style.
+const uiTheme = 'candy';
+const uiPieces = [
+  'window_candy', 'button_candy', 'icon_party', 'item_bomb', //
+  'status_burn', 'status_haste',
+];
+const touchStyle = 'retro';
+const touchKinds = [
+  'touch_stick', 'touch_stick_knob', 'touch_button_big', 'touch_pause', //
+];
 
 /// Tried for the blast, and what else flies about.
 const effects = [
@@ -115,6 +129,40 @@ void main() {
       }
     });
   }
+  void files(String of, Map<String, Uint8List> Function() make) {
+    if (only.isNotEmpty && !only.split(',').contains(of)) return;
+    test(of, () {
+      final dir = Directory('${out.path}/$of')..createSync();
+      for (final MapEntry(key: f, value: bytes) in make().entries) {
+        File('${dir.path}/${f.split('/').last}').writeAsBytesSync(bytes);
+      }
+    });
+  }
+
+  files('ui', () {
+    final kit = packUiJob((
+      themes: const [uiTheme],
+      styles: const [touchStyle],
+      touch: const [],
+    ));
+    return {
+      for (final n in uiPieces)
+        for (final f in ['$n.png', '$n.ui.json']) f: kit[f]!,
+    };
+  });
+  files('touch', () {
+    final kit = packUiJob((
+      themes: const [],
+      styles: const [],
+      touch: const [touchStyle],
+    ));
+    return {
+      for (final k in touchKinds)
+        for (final f in ['png', 'ui.json'])
+          'race_${k}_$uiTheme.$f': kit['race_${k}_$uiTheme.$f']!,
+    };
+  });
+  files('fonts', () => fontFilesJob('dialog'));
   write('player', 'player', () async {
     final d = castDesigns.firstWhere((c) => c.name == player);
     final whole = await facetGlbExportJob((
