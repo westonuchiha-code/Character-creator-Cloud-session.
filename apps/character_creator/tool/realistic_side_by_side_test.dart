@@ -60,6 +60,34 @@ final _rooms = <_Room>[
     stand: Vector3(1.22, 0, -1.0),
     facing: 15,
   ),
+  (
+    file: 'sitting',
+    shell: const RoomDesign(
+      name: 'Sitting room',
+      width: 13,
+      depth: 9,
+      height: 2.6,
+      floor: 'phBoardFloor',
+      walls: 'whitePlaster',
+      ceiling: 'whitePlaster',
+      style: RoomStyle.realistic,
+    ),
+    things: [
+      ('ktSink', 0, 0, 0),
+      ('wardrobe', 3, 0, 0),
+      ('sofa', 6, 0, 0),
+      ('floorLamp', 10, 0, 0),
+      ('plant', 12, 0, 0),
+      ('armchair', 10, 3, 3),
+      ('chair', 2, 3, 1),
+    ],
+    look: Vector3(0.05, 0.9, -1.0),
+    yaw: 0.1,
+    pitch: -0.27,
+    dist: 4.9,
+    stand: Vector3(-0.35, 0, -0.75),
+    facing: 15,
+  ),
 ];
 
 /// [r] with everything the realistic style has a version of in it.

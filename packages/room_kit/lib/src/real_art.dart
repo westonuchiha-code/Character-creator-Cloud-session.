@@ -355,6 +355,62 @@ void _ticking(_Pic p) => p.each((c, x, y) {
   );
 });
 
+/// A sofa's old figured cloth: pale leaves and flower heads in rows,
+/// rubbed nearly away in places. Grey: tinted.
+void _damask(_Pic p) => p.each((c, x, y) {
+  final u = x / p.w * 4, v = y / p.h * 4;
+  final row = v.floor();
+  final a = (u + (row.isEven ? 0 : .5)) % 1 - .5, b = v % 1 - .5;
+  final far = math.sqrt(a * a + b * b), turn = math.atan2(b, a);
+  // (A flower head, a ring round it, a leaf each way between.)
+  final head = far < .15 + .05 * math.cos(turn * 6);
+  final core = far < .05;
+  final ringed = (far - .29 - .02 * math.cos(turn * 12)).abs() < .016;
+  final lx = a.abs() - .5, ly = b.abs() - .5;
+  final leaf = (lx * lx * 6 + ly * ly * 22) < .32 && (lx + ly * .4).abs() > .02;
+  final fig = (head && !core) || ringed || leaf ? 1.0 : 0.0;
+  final rub = realNoise(x / p.w * 5, y / p.h * 5, 5, 61);
+  final weave =
+      ((x.floor() + y.floor() * 2) % 3 == 0 ? .93 : 1.0) *
+      (.95 + .09 * realNoise(x / 1.5, y / 1.5, 85, 62));
+  final stain = .88 + .14 * realNoise(x / p.w * 3, y / p.h * 3, 3, 63);
+  return _grey(206 * (1 + .2 * fig * (.35 + .65 * rub)) * weave * stain);
+});
+
+/// Old polished veneer, its grain upright: its lacquer gone thin in
+/// places, a few scratches. Grey: tinted.
+void _veneer(_Pic p) => p.each((c, x, y) {
+  final u = x / p.w, v = y / p.h;
+  final sway = realNoise(u * 6, v * 2, 6, 81) * .035;
+  final broad = realNoise((u + sway) * 14, v * 2, 14, 82);
+  final fine = realNoise((u + sway) * 96, v * 7, 96, 83);
+  final pore = realNoise((u + sway * .5) * 128, v * 16, 128, 84);
+  final thin = realNoise(u * 3, v * 3, 3, 85);
+  final nick = realNoise(u * 110, v * 9, 110, 86) > .955 ? 1.18 : 1.0;
+  return _grey(
+    206 *
+        (.8 + .26 * broad) *
+        (.92 + .14 * fine) *
+        (pore > .8 ? .88 : 1) *
+        (.92 + .15 * thin) *
+        nick,
+  );
+});
+
+/// An old mirror: a dim grey room in it, its silver spotted and gone at
+/// the edges.
+void _mirror(_Pic p) => p.each((c, x, y) {
+  final u = x / p.w, v = y / p.h;
+  final n = realNoise(x / 9, y / 9, 128, 71);
+  final sheen = realNoise((u + v * .8) * 3, 2, 64, 72);
+  final base = _mix(0xFF59605F, 0xFF8E9592, (sheen * .8 + .15).clamp(0.0, 1.0));
+  final low = _mix(base, 0xFF4C4A44, (v * v * .6).clamp(0.0, 1.0));
+  final e = math.min(math.min(u, 1 - u) * p.w, math.min(v, 1 - v) * p.h);
+  final gone = (1 - e / (3 + 9 * n)).clamp(0.0, 1.0);
+  final speck = realNoise(x / 1.6, y / 1.6, 128, 73) > .93 - .1 * n ? .6 : 0.0;
+  return _mix(low, 0xFF2E2822, math.max(gone * .85, speck));
+});
+
 /// The realistic style's pictures by id.
 final realTextures = <String, RoomTexture>{
   for (final t in [
@@ -366,6 +422,9 @@ final realTextures = <String, RoomTexture>{
     _pic('re_clock', 64, 64, 0xFFB8AE96, _clock),
     _pic('re_oven_glass', 96, 64, 0xFF14110F, _ovenGlass),
     _pic('re_wool', 128, 128, 0xFFFFFFFF, _wool),
+    _pic('re_damask', 128, 128, 0xFFFFFFFF, _damask),
+    _pic('re_veneer', 128, 128, 0xFFFFFFFF, _veneer),
+    _pic('re_mirror', 64, 256, 0xFF808080, _mirror),
     _pic('re_ticking', 128, 128, 0xFFFFFFFF, _ticking),
   ])
     t.id: t,

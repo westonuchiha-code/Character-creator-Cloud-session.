@@ -67,7 +67,16 @@ const colourSlots = ['body', 'trim', 'accent', 'fabric', 'metal'];
 /// is turned to the slot's colour from its own commonest colour, kept as
 /// a texture of its own ([paintedTexture]).
 class ColourSlot {
-  const ColourSlot(this.name, this.colours, {this.textures = const {}});
+  const ColourSlot(
+    this.name,
+    this.colours, {
+    this.textures = const {},
+    this.lit = const {},
+  });
+
+  /// The slot's colours on lit parts (a cloth shade with its lamp on):
+  /// these glow in the slot's new colour. Any other light keeps its own.
+  final Set<int> lit;
   final String name;
   final List<int> colours;
   final Set<String> textures;
@@ -643,10 +652,13 @@ ShapeKit colouredShape(RoomObjectType t, String? id) {
   final k = t.shape();
   final w = colourwayOf(t, id);
   if (w.isOriginal) return k;
-  final slotOf = <int, ColourSlot>{};
+  final slotOf = <int, ColourSlot>{}, litSlotOf = <int, ColourSlot>{};
   for (final s in colourSlotsOf(t)) {
     for (final c in s.colours) {
       slotOf[c] = s;
+    }
+    for (final c in s.lit) {
+      litSlotOf[c] = s;
     }
   }
   final out = ShapeKit()..moving.addAll(k.moving);
@@ -682,7 +694,11 @@ ShapeKit colouredShape(RoomObjectType t, String? id) {
       );
       continue;
     }
-    final s = _paintable(p) ? slotOf[p.colour] : null;
+    final s = _paintable(p)
+        ? slotOf[p.colour]
+        : p.lit || p.group == 'glow'
+        ? litSlotOf[p.colour]
+        : null;
     final to = s == null ? null : w.colours[s.name];
     if (s != null &&
         w.clear.contains(s.name) &&

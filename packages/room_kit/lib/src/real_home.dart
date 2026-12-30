@@ -12,6 +12,7 @@ import 'package:engine3d/engine3d.dart';
 
 import 'catalogue.dart';
 import 'colourways.dart' show ColourSlot, RoomColourway;
+import 'realistic_look.dart' show realNoise;
 import 'real_kit.dart';
 
 // (The stuffs: RealStuff's textures.)
@@ -957,7 +958,7 @@ void _sewing(RealKit r) {
     for (final z in [-1.0, 1.0]) {
       r.pipe(
         [
-          _v(x, .012, z * .2),
+          _v(x, .0065, z * .2),
           _v(x, .06, z * .17),
           _v(x, .3, z * .045),
           _v(x, .5, z * .09),
@@ -1311,6 +1312,710 @@ void _tableLamp(RealKit r) {
   }
 }
 
+// ------------------------------------------------------------- the sink
+
+const _sinkEnamel = 0xFFC6BFAE, _sinkCloth = 0xFF7F8A7C, _sinkWood = 0xFF8A7F6C;
+
+/// An old kitchen sink: cast iron and enamel, a basin and a ridged
+/// drainer in one piece, taps on the wall plate, on a painted frame with
+/// a curtain across.
+void _sink(RealKit r) {
+  const x0 = -.485, x1 = .485, z0 = -.33, z1 = .28, top = .9;
+  const cz = (z0 + z1) / 2, w = x1 - x0, d = z1 - z0;
+  // (The frame: four posts, rails.)
+  for (final x in [x0 + .06, x1 - .06]) {
+    for (final z in [z0 + .05, z1 - .09]) {
+      r.block(
+        x - .025,
+        0,
+        z - .025,
+        x + .025,
+        top - .1705,
+        z + .025,
+        _sinkWood,
+        _paint,
+        r: .004,
+        but: {'y-', 'y+'},
+      );
+    }
+  }
+  r.block(
+    x0 + .087,
+    .64,
+    z1 - .1,
+    x1 - .087,
+    .72,
+    z1 - .08,
+    _sinkWood,
+    _paint,
+    r: .004,
+  );
+  // (The sink: its apron, its rolled rim, the basin.)
+  List<Vector3> slab(double y, double i, [double q = .03]) =>
+      roundedY(0, y, cz, w - 2 * i, d - 2 * i, q, cut: 3);
+  List<Vector3> basin(double y, double i, [double q = .07]) =>
+      roundedY(-.17, y, cz + .015, .54 - 2 * i, .43 - 2 * i, q, cut: 3);
+  r.loft(
+    [
+      slab(top - .17, .012),
+      slab(top - .16, .004),
+      slab(top - .02, 0),
+      slab(top - .004, .006),
+      slab(top, .02),
+      slab(top - .006, .036),
+      basin(top - .01, -.012, .08),
+      basin(top - .02, 0),
+      basin(top - .14, .014),
+      basin(top - .157, .05),
+    ],
+    _sinkEnamel,
+    _enamel,
+    first: true,
+    last: true,
+  );
+  r.turned(
+    _v(-.17, top - .1565, cz + .015),
+    _y,
+    const [(0, .034), (.003, .032), (.003, .02), (.001, .016)],
+    _bright,
+    _chrome,
+    sides: 10,
+    first: false,
+  );
+  // (The drainer's ridges.)
+  for (var i = 0; i < 6; i++) {
+    final x = .175 + i * .048;
+    r.pipe(
+      [_v(x, top - .009, cz - .2), _v(x, top - .0115, cz + .22)],
+      .007,
+      _sinkEnamel,
+      _enamel,
+      sides: 6,
+    );
+  }
+  // (The plate up the wall, two taps, the spout.)
+  r.block(
+    x0 + .004,
+    top + .001,
+    z0,
+    x1 - .004,
+    top + .24,
+    z0 + .03,
+    _sinkEnamel,
+    _enamel,
+    r: .01,
+  );
+  const ty = top + .15, tz = z0 + .03;
+  for (final x in [-.26, -.08]) {
+    r.turned(
+      _v(x, ty, tz),
+      _z,
+      const [
+        (0, .026),
+        (.006, .026),
+        (.01, .013),
+        (.045, .013),
+        (.05, .018),
+        (.062, .018),
+        (.068, .01),
+      ],
+      _bright,
+      _chrome,
+      sides: 10,
+      first: false,
+    );
+    for (final (dx, dy) in const [(1.0, 0.0), (0.0, 1.0)]) {
+      final turn = x < -.1 ? .3 : -.5;
+      final a = _v(
+        (dx * math.cos(turn) - dy * math.sin(turn)) * .032,
+        (dx * math.sin(turn) + dy * math.cos(turn)) * .032,
+        0,
+      );
+      final at = _v(x, ty, tz + (dx > 0 ? .0745 : .0755));
+      r.pipe([at - a, at + a], .0065, _bright, _chrome, sides: 6);
+    }
+  }
+  r.pipe(
+    [_v(-.248, ty, tz + .028), _v(-.092, ty, tz + .028)],
+    .0095,
+    _bright,
+    _chrome,
+    sides: 7,
+    ends: false,
+  );
+  r.pipe(
+    [
+      _v(-.17, ty + .008, tz + .028),
+      _v(-.17, ty + .05, tz + .036),
+      _v(-.17, ty + .072, tz + .08),
+      _v(-.17, ty + .066, tz + .14),
+      _v(-.17, ty + .03, tz + .165),
+    ],
+    .0095,
+    _bright,
+    _chrome,
+    sides: 7,
+  );
+  // (The curtain on its wire: the front, and round both sides.)
+  final path = <Vector3>[
+    for (var i = 0; i <= 4; i++) _v(x0 + .003, 0, z0 + .05 + i * .125),
+    for (var i = 0; i <= 26; i++)
+      _v(x0 + .02 + i * (w - .04) / 26, 0, z1 - .02),
+    for (var i = 4; i >= 0; i--) _v(x1 - .003, 0, z0 + .05 + i * .125),
+  ];
+  r.sheet(
+    path.length - 1,
+    4,
+    (i, j) {
+      final at = path[i];
+      final low = 1 - j / 4;
+      final fold = (i.isEven ? 1 : -1) * (.004 + .009 * low);
+      final n = wrinkle(i * .55, low * 2, 11);
+      final side = i < 5 || i > 31;
+      return _v(
+        at.x + (side ? (i < 5 ? -.0005 : .0005) * (1 - low) : .012 * n * low),
+        .035 + (top - .172 - .035) * (j / 4) + .014 * n * low,
+        at.z + (side ? 0 : fold + .008 * n * low - .011),
+      );
+    },
+    _sinkCloth,
+    _cloth,
+    across: 5,
+    along: 2.4,
+  );
+}
+
+// ---------------------------------------------- the sofa, the armchair
+
+const _couchCloth = 0xFF7A6A50, _couchFoot = 0xFF4A3526;
+
+/// A sofa of [seats] places (or an armchair: one), [w] wide: rolled
+/// arms, loose cushions gone soft, one sat in more than the others.
+void _couch(RealKit r, double w, int seats) {
+  const f = 're_damask';
+  const zb = -.42, zf = .4;
+  final h = w / 2, inner = h - .185;
+  for (final x in [-h + .09, h - .09]) {
+    for (final z in [zb + .08, zf - .07]) {
+      r.turned(
+        _v(x, 0, z),
+        _y,
+        const [(0, .018), (.02, .026), (.05, .03), (.071, .022)],
+        _couchFoot,
+        _wood,
+        sides: 9,
+        last: false,
+      );
+    }
+  }
+  // (The body under the cushions, its front rail.)
+  r.block(
+    -inner - .02,
+    .07,
+    zb + .02,
+    inner + .02,
+    .29,
+    zf - .03,
+    _couchCloth,
+    f,
+    r: .02,
+  );
+  // (The arms: straight up, rolled over at the top.)
+  for (final s in [-1.0, 1.0]) {
+    List<Vector3> arm(double z, double i) {
+      final cx = s * (h - .1);
+      const cy = .53, roll = .098;
+      final m = _v(cx, .36, z);
+      final line = <Vector3>[
+        _v(cx - .075, .07, z),
+        _v(cx + .075, .07, z),
+        _v(cx + .075, .3, z),
+        _v(cx + .072, .445, z),
+        for (var k = 0; k <= 9; k++)
+          () {
+            final a = (-46 + 272 * k / 9) * math.pi / 180;
+            return _v(cx + roll * math.cos(a), cy + roll * math.sin(a), z);
+          }(),
+        _v(cx - .072, .445, z),
+        _v(cx - .075, .3, z),
+      ];
+      return [
+        for (final p in line)
+          _v(p.x + (m.x - p.x) * i, p.y + (m.y - p.y) * i, z),
+      ];
+    }
+
+    r.loft(
+      [
+        arm(zb + .03, .03),
+        arm(zb + .05, 0),
+        arm(-.14, 0),
+        arm(.13, 0),
+        arm(zf - .02, 0),
+        arm(zf, .04),
+        arm(zf + .004, .12),
+      ],
+      _couchCloth,
+      f,
+      first: true,
+      last: true,
+    );
+  }
+  // (The back, leaning, its top soft and rolled.)
+  r.stuffed(
+    0,
+    .5,
+    zb + .115,
+    inner * 2 + .1,
+    .74,
+    .2,
+    _couchCloth,
+    f,
+    r: .085,
+    puff: .012,
+    cut: 3,
+    turn: Matrix4.rotationX(-.13),
+  );
+  final each = inner * 2 / seats;
+  for (var i = 0; i < seats; i++) {
+    final x = -inner + each * (i + .5);
+    // (How much it has been sat in.)
+    final deep = const [.022, .012, .034][(i + (seats == 1 ? 2 : 0)) % 3];
+    r.stuffed(
+      x,
+      .37,
+      .115,
+      each - .008,
+      .155,
+      .6,
+      _couchCloth,
+      f,
+      r: .05,
+      puff: .022,
+      cut: 3,
+      dent: (u, v) => deep * math.exp(-(u * u * 2.2 + v * v * 2)),
+      turn: Matrix4.rotationY(const [.0, .012, -.015][i % 3]),
+    );
+    r.stuffed(
+      x,
+      .635,
+      -.165 - .004 * i,
+      each - .012,
+      .4,
+      .15,
+      _couchCloth,
+      f,
+      r: .06,
+      puff: .03,
+      cut: 2,
+      turn:
+          Matrix4.rotationX(-.2) *
+          Matrix4.rotationZ(const [.02, -.012, .015][i % 3]),
+    );
+  }
+}
+
+// -------------------------------------------------------- the wardrobe
+
+const _wardWood = 0xFF5E4230, _wardIn = 0xFF4A3828;
+
+/// An old wardrobe: a cornice, a plinth, a long spotted mirror in its
+/// middle door, a rail with bare hangers inside.
+void _wardrobe(RealKit r) {
+  const x1 = .465, z0 = -.235, z1 = .19, y0 = .1, y1 = 1.79;
+  const dx = .235;
+  r.block(
+    -x1 - .015,
+    0,
+    z0,
+    x1 + .015,
+    y0,
+    z1 + .018,
+    _wardWood,
+    're_veneer',
+    r: .006,
+  );
+  r.block(
+    -x1,
+    y0 + .0005,
+    z0 + .005,
+    x1,
+    y1,
+    z1,
+    _wardWood,
+    're_veneer',
+    r: .004,
+    but: {'z+', 'y-', 'y+'},
+    cell: .7,
+  );
+  r.hollow(
+    -x1 + .02,
+    y0 + .02,
+    z0 + .025,
+    x1 - .02,
+    y1 - .02,
+    z1,
+    _wardIn,
+    're_veneer',
+  );
+  // (The cornice, stepping out.)
+  List<Vector3> step(double y, double o) => [
+    _v(-x1 - o, y, z1 + o),
+    _v(x1 + o, y, z1 + o),
+    _v(x1 + o, y, z0),
+    _v(-x1 - o, y, z0),
+  ];
+  r.loft(
+    [
+      step(y1 - .02, .004),
+      step(y1, .006),
+      step(y1 + .025, .012),
+      step(y1 + .055, .028),
+      step(y1 + .062, .034),
+      step(y1 + .085, .034),
+      step(y1 + .09, .03),
+    ],
+    _wardWood,
+    're_veneer',
+    first: true,
+    last: true,
+  );
+  // (The front either side of the door, a raised panel on each; the
+  // strips over and under the door.)
+  for (final s in [-1.0, 1.0]) {
+    final a = s < 0 ? -x1 : dx, b = s < 0 ? -dx : x1;
+    r.block(
+      a,
+      y0 + .001,
+      z1 - .02,
+      b,
+      y1 - .021,
+      z1 + .002,
+      _wardWood,
+      're_veneer',
+      r: .003,
+      cell: .7,
+    );
+    for (final (p, q) in const [(.2, .78), (.86, 1.68)]) {
+      List<Vector3> panel(double z, double i) => [
+        _v(b - .04 - i, p + i, z),
+        _v(b - .04 - i, q - i, z),
+        _v(a + .04 + i, q - i, z),
+        _v(a + .04 + i, p + i, z),
+      ];
+      r.loft(
+        [
+          panel(z1 + .0045, 0),
+          panel(z1 + .012, .004),
+          panel(z1 + .012, .012),
+          panel(z1 + .006, .02),
+          panel(z1 + .011, .045),
+        ],
+        _wardWood,
+        're_veneer',
+        last: true,
+      );
+    }
+  }
+  for (final (a, b) in const [(y0 + .001, .135), (1.735, y1 - .021)]) {
+    r.block(
+      -dx + .0005,
+      a,
+      z1 - .02,
+      dx - .0005,
+      b,
+      z1 + .002,
+      _wardWood,
+      're_veneer',
+      r: .003,
+    );
+  }
+  // (Inside: the rail, wire hangers askew on it.)
+  r.pipe(
+    [_v(-x1 + .021, 1.62, -.02), _v(x1 - .021, 1.62, -.02)],
+    .011,
+    _bright,
+    _steel,
+    sides: 7,
+    ends: false,
+  );
+  for (final (x, t) in const [(-.13, .25), (-.03, -.1), (.15, .5)]) {
+    final c = math.cos(t), n = math.sin(t);
+    Vector3 at(double a, double y) => _v(x + a * n, y, -.02 + a * c);
+    r.pipe(
+      [
+        at(-.008, 1.6345),
+        at(.012, 1.63),
+        at(.013, 1.6),
+        at(0, 1.575),
+        at(-.15, 1.51),
+        at(.15, 1.505),
+        at(.004, 1.572),
+      ],
+      .0022,
+      _bright,
+      _steel,
+      sides: 4,
+    );
+  }
+  // (The door and its mirror.)
+  r.k.movable(
+    'door',
+    Movable(_v(-dx + .004, .93, z1 + .004), axis: _y, angle: -1.75),
+  );
+  r.as('door', () {
+    const a = -dx + .004, b = dx - .004, lo = .139, hi = 1.731;
+    const d0 = z1 - .017, d1 = z1 + .005;
+    const ma = a + .05, mb = b - .05, ml = lo + .055, mh = hi - .055;
+    r.block(
+      a,
+      lo,
+      d0,
+      b,
+      hi,
+      d1,
+      _wardWood,
+      're_veneer',
+      r: .003,
+      but: {'z+'},
+      cell: .7,
+    );
+    List<Vector3> rect(double z, double x0, double y0, double x1, double y1) =>
+        [_v(x1, y0, z), _v(x1, y1, z), _v(x0, y1, z), _v(x0, y0, z)];
+    r.loft(
+      [
+        rect(d1, a, lo, b, hi),
+        rect(d1, ma - .014, ml - .014, mb + .014, mh + .014),
+        rect(d1 + .007, ma - .01, ml - .01, mb + .01, mh + .01),
+        rect(d1 + .006, ma - .003, ml - .003, mb + .003, mh + .003),
+        rect(d1 + .001, ma, ml, mb, mh),
+      ],
+      _wardWood,
+      're_veneer',
+    );
+    r.pictureZ('re_mirror', ma, ml, mb, mh, d1 + .001);
+    r.turned(
+      _v(b - .024, .92, d1),
+      _z,
+      const [
+        (0, .013),
+        (.004, .013),
+        (.007, .006),
+        (.018, .006),
+        (.024, .013),
+        (.034, .01),
+      ],
+      _bright,
+      _chrome,
+      sides: 9,
+      first: false,
+    );
+  });
+}
+
+// ----------------------------------------------------- the house plant
+
+const _potClay = 0xFF9A6248, _plantLeaf = 0xFF4E6040, _plantOld = 0xFF86784A;
+
+/// A parlour plant nobody waters enough: long arching leaves in a clay
+/// pot on its saucer, the outer ones yellowing and hanging.
+void _plant(RealKit r) {
+  r.turned(
+    Vector3.zero(),
+    _y,
+    const [
+      (0, .115),
+      (.004, .125),
+      (.026, .15),
+      (.03, .145),
+      (.012, .118),
+      (.012, .11),
+    ],
+    _potClay,
+    _enamel,
+    sides: 16,
+  );
+  r.turned(
+    _v(0, .0125, 0),
+    _y,
+    const [
+      (0, .098),
+      (.2, .138),
+      (.2005, .152),
+      (.206, .156),
+      (.244, .16),
+      (.25, .155),
+      (.249, .143),
+      (.225, .138),
+    ],
+    _potClay,
+    _enamel,
+    sides: 16,
+    last: false,
+  );
+  r.turned(
+    _v(0, .236, 0),
+    _y,
+    const [(0, .1385), (.002, .1), (.01, .04)],
+    0xFF33281F,
+    'rl_leather',
+    sides: 12,
+    first: false,
+  );
+  // (Each leaf: up out of the soil on its stalk, arching over, folded
+  // along its middle; both sides of it.)
+  void leaf(int i, int count) {
+    double n(int k) => realNoise(i * 3.7 + .5, k * 5.3 + .5, 97, 19);
+    final old = i % 5 == 3;
+    final a = i * 2.39996 + .5 * n(1);
+    final rise = old ? .16 + .1 * n(2) : .3 + .28 * n(2) * (1 - i / count * .4);
+    final reach = old ? .2 + .04 * n(3) : .08 + .15 * n(3) + .1 * i / count;
+    final drop = old ? .3 : .1 + .2 * n(4);
+    final wide = .036 + .016 * n(5);
+    final out = _v(math.sin(a), 0, math.cos(a));
+    final side = _v(math.cos(a), 0, -math.sin(a));
+    const steps = 7;
+    final root = _v(0, .247, 0) + out * (.02 + .045 * n(6));
+    Vector3 mid(double t) =>
+        root +
+        out * (reach * (t * .45 + t * t * .55)) +
+        _y *
+            (rise * math.sin(math.min(1.0, t * 1.25) * math.pi / 2) -
+                drop * math.pow(math.max(0.0, t - .45) / .55, 2) * .75);
+    double half(double t) => t < .3
+        ? .0045
+        : wide *
+                  math.pow(
+                    math.sin(math.pi * math.pow((t - .3) / .7, .75)),
+                    .8,
+                  ) +
+              .0015;
+    final colour = old ? _plantOld : _plantLeaf;
+    for (var k = 0; k < steps; k++) {
+      final t0 = k / steps, t1 = (k + 1) / steps;
+      final m0 = mid(t0), m1 = mid(t1);
+      final way = (m1 - m0).normalized();
+      final up = way.cross(side).normalized();
+      final face = up.y.abs() < .02 ? out * -1 : (up.y < 0 ? up * -1 : up);
+      for (final s in [-1.0, 1.0]) {
+        final e0 = m0 + side * (s * half(t0)) + face * (half(t0) * .35);
+        final e1 = m1 + side * (s * half(t1)) + face * (half(t1) * .35);
+        final under = face * -.0025;
+        if (s > 0) {
+          r.quad(m0, e0, e1, m1, colour, 'rl_leaf');
+          r.quad(
+            m0 + under,
+            m1 + under,
+            e1 + under,
+            e0 + under,
+            colour,
+            'rl_leaf',
+          );
+        } else {
+          r.quad(m0, m1, e1, e0, colour, 'rl_leaf');
+          r.quad(
+            m0 + under,
+            e0 + under,
+            e1 + under,
+            m1 + under,
+            colour,
+            'rl_leaf',
+          );
+        }
+      }
+    }
+  }
+
+  const count = 19;
+  for (var i = 0; i < count; i++) {
+    leaf(i, count);
+  }
+}
+
+// ------------------------------------------------------ a floor lamp
+
+const _poleMetal = 0xFF8A744C;
+
+/// A standard lamp: a heavy foot, a turned pole gone dull, a big cloth
+/// shade with a fringe.
+void _floorLamp(RealKit r) {
+  r.turned(
+    Vector3.zero(),
+    _y,
+    const [
+      (0, .135),
+      (.012, .14),
+      (.022, .13),
+      (.03, .07),
+      (.05, .035),
+      (.07, .02),
+    ],
+    _poleMetal,
+    _chrome,
+    sides: 18,
+    last: false,
+  );
+  r.turned(
+    _v(0, .07, 0),
+    _y,
+    const [
+      (0, .02),
+      (.02, .013),
+      (.4, .012),
+      (.41, .02),
+      (.43, .026),
+      (.45, .02),
+      (.46, .012),
+      (1.08, .0105),
+      (1.09, .018),
+      (1.12, .018),
+      (1.13, .009),
+      (1.2, .009),
+    ],
+    _poleMetal,
+    _chrome,
+    sides: 10,
+    first: false,
+  );
+  const lo = 1.2, hi = 1.5, rl = .222, rh = .115;
+  for (final (glow, group) in [(false, 'body'), (true, 'glow')]) {
+    r.as(
+      group,
+      () {
+        r.turned(
+          _v(0, lo, 0),
+          _y,
+          const [
+            (-.03, rl - .004),
+            (0, rl),
+            (.01, rl + .002),
+            ((hi - lo) * .5, (rl + rh) / 2 - .014),
+            (hi - lo - .01, rh + .002),
+            (hi - lo, rh),
+          ],
+          glow ? 0xFFF2CD92 : _lampShade,
+          _cloth,
+          sides: 20,
+          first: false,
+          last: false,
+        );
+        r.loft(
+          [
+            ring(_v(0, hi, 0), _y, rh, 20),
+            ring(_v(0, (lo + hi) / 2, 0), _y, (rl + rh) / 2 - .0165, 20),
+            ring(_v(0, lo, 0), _y, rl, 20),
+            ring(_v(0, lo - .03, 0), _y, rl - .004, 20),
+          ],
+          glow ? 0xFFFFF0CC : _lampShade,
+          _cloth,
+        );
+      },
+      lit: glow,
+      states: glow ? {'on'} : {'off', 'broken'},
+    );
+  }
+}
+
 /// The realistic things of a house.
 final realHomeObjects = <RoomObjectType>[
   RoomObjectType(
@@ -1400,6 +2105,82 @@ final realHomeObjects = <RoomObjectType>[
     style: ObjectStyle.realistic,
     versionOf: 'tableLamp',
   ),
+  RoomObjectType(
+    'reSink',
+    'Old kitchen sink',
+    'Kitchen',
+    2,
+    2,
+    1.14,
+    realShape(_sink),
+    style: ObjectStyle.realistic,
+    versionOf: 'ktSink',
+  ),
+  RoomObjectType(
+    'reSofa',
+    'Old sofa',
+    'Seats',
+    4,
+    2,
+    0.87,
+    realShape((r) => _couch(r, 1.94, 3)),
+    tags: const RoomTags(
+      seats: [
+        SeatSpot(-0.52, 0.44, 0.1),
+        SeatSpot(0, 0.44, 0.1),
+        SeatSpot(0.52, 0.44, 0.1),
+      ],
+    ),
+    style: ObjectStyle.realistic,
+    versionOf: 'sofa',
+  ),
+  RoomObjectType(
+    'reArmchair',
+    'Old armchair',
+    'Seats',
+    2,
+    2,
+    0.87,
+    realShape((r) => _couch(r, 0.93, 1)),
+    tags: const RoomTags(seats: [SeatSpot(0, 0.44, 0.1)]),
+    style: ObjectStyle.realistic,
+    versionOf: 'armchair',
+  ),
+  RoomObjectType(
+    'reWardrobe',
+    'Mirror wardrobe',
+    'Storage',
+    2,
+    1,
+    1.88,
+    realShape(_wardrobe),
+    tags: const RoomTags(container: 'door'),
+    style: ObjectStyle.realistic,
+    versionOf: 'wardrobe',
+  ),
+  RoomObjectType(
+    'rePlant',
+    'Parlour plant',
+    'Plants',
+    1,
+    1,
+    0.85,
+    realShape(_plant),
+    style: ObjectStyle.realistic,
+    versionOf: 'plant',
+  ),
+  RoomObjectType(
+    'reFloorLamp',
+    'Old standard lamp',
+    'Lights',
+    1,
+    1,
+    1.5,
+    realShape(_floorLamp),
+    tags: const RoomTags(light: LightTag(0, 1.34, 0)),
+    style: ObjectStyle.realistic,
+    versionOf: 'floorLamp',
+  ),
 ];
 
 /// Their colour slots.
@@ -1435,7 +2216,33 @@ const realHomeSlots = <String, List<ColourSlot>>{
   'reTableLamp': [
     ColourSlot('body', [_lampBase]),
     ColourSlot('trim', [_chairWood]),
-    ColourSlot('fabric', [_lampShade]),
+    ColourSlot('fabric', [_lampShade], lit: {0xFFFFE2AC, 0xFFFFF0CC}),
+  ],
+  'reSink': [
+    ColourSlot('body', [_sinkEnamel]),
+    ColourSlot('trim', [_sinkWood]),
+    ColourSlot('fabric', [_sinkCloth]),
+  ],
+  'reSofa': [
+    ColourSlot('fabric', [_couchCloth]),
+    ColourSlot('trim', [_couchFoot]),
+  ],
+  'reArmchair': [
+    ColourSlot('fabric', [_couchCloth]),
+    ColourSlot('trim', [_couchFoot]),
+  ],
+  'reWardrobe': [
+    ColourSlot('body', [_wardWood]),
+    ColourSlot('trim', [_wardIn]),
+  ],
+  'rePlant': [
+    ColourSlot('body', [_potClay]),
+    ColourSlot('trim', [_plantLeaf]),
+    ColourSlot('accent', [_plantOld]),
+  ],
+  'reFloorLamp': [
+    ColourSlot('metal', [_poleMetal]),
+    ColourSlot('fabric', [_lampShade], lit: {0xFFF2CD92, 0xFFFFF0CC}),
   ],
 };
 
@@ -1538,6 +2345,66 @@ final realHomeColourways = <String, List<RoomColourway>>{
     _way('blackRed', 'Black, faded red shade', {
       'body': 0xFF302E2C,
       'trim': 0xFF241E1A,
+      'fabric': 0xFF8E5A4C,
+    }),
+  ],
+  'reSink': [
+    _way('green', 'Green frame, rust cloth', {
+      'body': 0xFFC6BFAE,
+      'trim': 0xFF66705C,
+      'fabric': 0xFF8C5A44,
+    }),
+    _way('blue', 'Grey enamel, blue cloth', {
+      'body': 0xFFA9ACA6,
+      'trim': 0xFF8E8674,
+      'fabric': 0xFF64737C,
+    }),
+    _way('brown', 'Brown frame, cream cloth', {
+      'body': 0xFFC9BFA6,
+      'trim': 0xFF5A4636,
+      'fabric': 0xFFB5A688,
+    }),
+  ],
+  for (final id in ['reSofa', 'reArmchair'])
+    id: [
+      _way('moss', 'Moss', {'fabric': 0xFF5E6448, 'trim': 0xFF3E2E24}),
+      _way('oxblood', 'Oxblood', {'fabric': 0xFF6E3E38, 'trim': 0xFF3A2A20}),
+      _way('slate', 'Slate', {'fabric': 0xFF59656C, 'trim': 0xFF4A3526}),
+      _way('mustard', 'Mustard', {'fabric': 0xFF94763E, 'trim': 0xFF5A3E2A}),
+    ],
+  'reWardrobe': [
+    _way('darkOak', 'Dark oak', {'body': 0xFF43342A, 'trim': 0xFF3A2D24}),
+    _way('pine', 'Pine', {'body': 0xFF8E6E4C, 'trim': 0xFF6E563C}),
+    _way('paint', 'Old white paint', {'body': 0xFFB2AA98, 'trim': 0xFF5E4C3C}),
+  ],
+  'rePlant': [
+    _way('whitePot', 'White pot', {
+      'body': 0xFFBDB5A2,
+      'trim': 0xFF55683E,
+      'accent': 0xFF8E8452,
+    }),
+    _way('greenPot', 'Green pot, dark leaves', {
+      'body': 0xFF566656,
+      'trim': 0xFF394B38,
+      'accent': 0xFF6E6A40,
+    }),
+    _way('dying', 'Black pot, dying', {
+      'body': 0xFF34322F,
+      'trim': 0xFF7C7448,
+      'accent': 0xFF7A5C3C,
+    }),
+  ],
+  'reFloorLamp': [
+    _way('black', 'Black, cream shade', {
+      'metal': 0xFF302E2B,
+      'fabric': 0xFFC4B694,
+    }),
+    _way('greenShade', 'Green shade', {
+      'metal': 0xFF7C6A48,
+      'fabric': 0xFF7F8468,
+    }),
+    _way('redShade', 'Faded red shade', {
+      'metal': 0xFF5A4A36,
       'fabric': 0xFF8E5A4C,
     }),
   ],
