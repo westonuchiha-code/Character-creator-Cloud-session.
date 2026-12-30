@@ -35,6 +35,9 @@ void main() {
     data: const {
       'buildingRoom:*': 'the door node: extras.room, the room it leads to',
       'markTo': 'the exit node: extras.to, the room it leads to',
+      'seaLevelKind':
+          'the same sea: "Set" starts at the height it has from the land, and '
+          'its Height row moves it',
       'fenceColours:building1 = As made':
           'the same piece: "As made" is its first colourway, "Original"',
       'fenceColours:building1 = Original':
