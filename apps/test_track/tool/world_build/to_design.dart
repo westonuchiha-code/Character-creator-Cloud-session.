@@ -218,7 +218,9 @@ BuiltTrack buildTrack(RaceTrack t, {bool things = true}) {
   final design = bare.copyWith(
     sky: 0xFF6FB2EC,
     skyFade: () => const SkyFade(0xFFDCEAF0),
-    backdrop: t.race == 6 ? AreaBackdrop.skyline : AreaBackdrop.mountains,
+    // (Only the sky and its clouds: nothing stands in the distance that
+    // cannot be driven to.)
+    backdrop: AreaBackdrop.none,
     terrain: () => RoomTerrain(nx: nx, nz: nz, heights: heights),
   );
   final wanted = things ? dressTrack(t, design, land, ox, oz) : design;
