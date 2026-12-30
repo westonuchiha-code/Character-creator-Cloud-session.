@@ -183,7 +183,7 @@ An object lists its own below; (world) means its first look and three or four of
 - 5.25 inch disk drive `sgDrive525`: 0.5 x 0.5 x 0.08 m; colours Cherry red / Mint, navy band / Black, orange band / Office grey
 - Cartridge drive `sgCartDrive`: 0.5 x 0.5 x 0.06 m; colours Teal, coral bezel / Purple, lime bezel / Yellow, black bezel / Office grey
 - Home computer `sgComputer`: 0.5 x 0.5 x 0.07 m; colours Black, red keys / White, teal keys / Orange, cream keys / Office grey
-- Home computer monitor `sgMonitor`: 0.5 x 0.5 x 0.27 m; colours Black cabinet / White, teal well / Orange cabinet / Office grey
+- Home computer monitor `sgMonitor`: 0.5 x 0.5 x 0.35 m; colours Black cabinet / White, teal well / Orange cabinet / Office grey
 - Data recorder `sgDataRecorder`: 0.5 x 0.5 x 0.05 m; colours Black, red keys / White, teal keys / Orange, cream keys / Office grey
 - Turntable `vrTurntable`: 0.5 x 0.5 x 0.47 m; colours Gloss black, chrome / Clear red plinth, gold arm / White, mint plate / Orange, black plate
 - Clear acrylic turntable `vrAcrylicDeck`: 0.5 x 0.5 x 0.12 m; colours Amber acrylic, gold / Pink acrylic, chrome / Blue acrylic, black feet / Smoke

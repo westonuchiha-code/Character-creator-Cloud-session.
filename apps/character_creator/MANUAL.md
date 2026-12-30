@@ -1813,7 +1813,8 @@ Categories and pages:
   with the dials). Made from the Room Creator's own things (as they look
   there, set in the car): Trash (bin bags, crushed and open cans, a
   bottle on its side, snack wrappers, a fries tray), Computer junk (a CRT,
-  old monitors, a computer on a storage box, a carton of tapes with a box
+  two old monitors, one on the other where the floor is short, a computer on
+  a storage box, a carton of tapes with a box
   of disks, drives, a console, a mouse), Tiny room (cabin only: carpet up
   the sides, a poster on each side, a TV on a box, a console, a beanbag
   where the roof is high enough, a lamp, a plant, records, books, a mug),
@@ -3178,6 +3179,10 @@ locks. A small room takes 8 doors and windows; a big one up to 32.
     Sauce. Colourways: the pan and the lid's glass tint together.
   - **Menu, open**: two pages of food photos (no words or prices). Its
     Look swaps to two more pages.
+- **Home computer monitor** (group **Electronics**): 35 cm high and 40 cm
+  wide, as such a monitor is beside a grown-up. It takes one half-metre
+  square and stands on any desk or table. Its Look swaps the picture for a
+  game. The file has the same size, its solids too.
 - **Town interiors** (groups **Shop**, **Mall** and **Arcade**). Plain models whose
   only option is the colourway (four each, one calm). Shelves come
   stocked with the catalogue's own small things (the same models, in

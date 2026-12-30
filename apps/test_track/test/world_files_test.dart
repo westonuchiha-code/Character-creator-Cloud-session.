@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:test_track/src/exports/glb.dart';
 import 'package:test_track/src/exports/world_files.dart';
 import 'package:test_track/src/exports/world_source.dart';
+import 'package:test_track/src/world/tiled/day_clock.dart';
 import 'package:test_track/src/scene/world/tile_prepare.dart';
 import 'package:test_track/src/world/area.dart';
 import 'package:test_track/src/world/tiled/tiled_world.dart';
@@ -44,6 +45,48 @@ void main() {
   setUpAll(() async {
     map = await standinMap();
     text = File('$standinFolder/$standinName.world.json').readAsStringSync();
+  });
+
+  test('a world exported without a dawn: its morning is its dusk again, '
+      'the lamps off as the day comes, nothing jumping', () {
+    expect(map.hours.map((l) => l.name), ['dawn', 'day', 'dusk', 'night']);
+    final j = jsonDecode(text) as Json;
+    void drop(Object? v) {
+      if (v is List) v.forEach(drop);
+      if (v is! Json) return;
+      if (v['times'] case final Json times) {
+        times.removeWhere((k, _) => k.startsWith('dawn'));
+      }
+      v.values.forEach(drop);
+    }
+
+    drop(j);
+    final less = WorldMap.parse(jsonEncode(j));
+    expect(less.hours.map((l) => l.name), ['dusk', 'day', 'dusk', 'night']);
+    final clock = DayClock(less.hours, base: less.time, hour: 12);
+    (String, String, bool) at(double hour) {
+      clock.hour = hour;
+      final b = clock.blend;
+      return (b.fromKey, b.toKey, b.lightsOn);
+    }
+
+    expect(at(12), ('day', 'dusk', false));
+    expect(at(19), ('dusk', 'night', true));
+    expect(at(2), ('night', 'dusk', true));
+    expect(at(7), ('dusk', 'day', false));
+    // Right round the day the light never jumps.
+    var was = (clock..hour = 0).blend.onThings;
+    for (var h = 0.0; h <= 24; h += 1 / 60) {
+      final now = (clock..hour = h).blend.onThings;
+      for (final shift in [16, 8, 0]) {
+        expect(
+          ((now >> shift) & 255) - ((was >> shift) & 255),
+          inInclusiveRange(-3, 3),
+          reason: '$h',
+        );
+      }
+      was = now;
+    }
   });
 
   test('the map file: its size, tiles, times, roads and pictures', () {

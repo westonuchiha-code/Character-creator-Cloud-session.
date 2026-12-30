@@ -18,38 +18,10 @@ export 'race_tracks.dart';
 /// Every track, in the order they are offered.
 const trackMakers = [switchback, ridgeRun, westPass, eastPass, rally];
 
-/// The tracks still being made: not in the app (`tiledWorlds`), its assets or
+/// Tracks still being made: not in the app (`tiledWorlds`), its assets or
 /// its export (`raceTracks`, tool/export_tracks.dart) until each is done;
-/// only the tools here know them, by name.
-const tracksInProgress = [
-  TiledWorldEntry(
-    id: 'west_pass',
-    name: 'West pass',
-    folder: 'west_pass',
-    mapFile: 'west_pass.world.json',
-    startX: 8.25,
-    startZ: -236.05,
-    heading: -math.pi / 2,
-  ),
-  TiledWorldEntry(
-    id: 'east_pass',
-    name: 'East pass',
-    folder: 'east_pass',
-    mapFile: 'east_pass.world.json',
-    startX: -358.25,
-    startZ: -184.95,
-    heading: math.pi / 2,
-  ),
-  TiledWorldEntry(
-    id: 'rally',
-    name: 'Dust rally',
-    folder: 'rally',
-    mapFile: 'rally.world.json',
-    startX: -173.75,
-    startZ: 337.95,
-    heading: -math.pi / 2,
-  ),
-];
+/// only the tools here know them, by name. None now.
+const tracksInProgress = <TiledWorldEntry>[];
 
 /// Race 11's mountain: hairpin into hairpin down an autumn face, each leg
 /// right over the next.
@@ -207,6 +179,9 @@ RaceTrack westPass() {
     width: 10,
     frame: null,
     ground: 'phLitter',
+    // (Its litter gives way sideways: the driver drifts its bends with a
+    // margin.)
+    pace: 0.78,
     style: StreetStyle.town,
     centre: StreetLine.solid,
     // One long face, down toward the finish.
@@ -622,7 +597,7 @@ RaceTrack rally() {
       () {
         final (x, z, _) = line.at(s);
         final on = (s - lip) / (mouth - lip);
-        return (x, z, line.heightAt(s) + 22 - 14 * on);
+        return (x, z, line.heightAt(s) + 13 - 6 * on);
       }(),
   ];
   final all = [for (var s = 0.0; s < line.length; s += 6) line.at(s)];
@@ -639,7 +614,7 @@ RaceTrack rally() {
     dirt: 'phDirt',
     kicker: 2.6,
     pace: 0.6,
-    ground: 'wlCracked',
+    ground: 'phSandCoral',
     // The mesa's west cliff, and the low country east and south of it.
     country: (x, z) {
       final t = ((z + 640) / 760).clamp(0.0, 1.0);

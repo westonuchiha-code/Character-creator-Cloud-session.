@@ -6,11 +6,13 @@
 //     --enable-flutter-gpu --dart-define=OUT=<folder> \
 //     [--dart-define=LOOKS=arcade,neon:clean] [--dart-define=SIZES=phone]
 //     [--dart-define=SCREENS=drive,touch,pause,picker]
+//     [--dart-define=TRACK=ridge_run] (`touch` on that track, thumbs down)
 //
 // LOOKS: racing HUD styles, each with a Game UI theme after a colon (else
 // the game's own), written to a folder of their own (default: the look
 // the game wears, from assets/exports).
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:app_shell/app_shell.dart';
 import 'package:engine3d/gpu.dart';
@@ -24,8 +26,12 @@ import 'package:test_track/src/exports/ui_look.dart';
 import 'package:test_track/src/exports/world_source.dart';
 import 'package:test_track/src/game/android_pad.dart';
 import 'package:test_track/src/game/drive_page.dart';
+import 'package:test_track/src/game/drive_session.dart';
 import 'package:test_track/src/game/game_assets.dart';
 import 'package:test_track/src/game/pick_page.dart';
+import 'package:test_track/src/game/touch_controls.dart';
+import 'package:test_track/src/game/world_place.dart';
+import 'package:test_track/src/scene/car_view.dart';
 import 'package:test_track/src/ui/last_device.dart';
 import 'package:test_track/src/ui/ui_kit.dart';
 
@@ -38,11 +44,51 @@ const _out = String.fromEnvironment('OUT', defaultValue: '.');
 const _looks = String.fromEnvironment('LOOKS');
 const _sizes = String.fromEnvironment('SIZES');
 const _screens = String.fromEnvironment('SCREENS');
+const _track = String.fromEnvironment('TRACK');
+
+/// A drive on the race track [_track], a little way along it.
+Future<DriveSession> _onTrack() async {
+  final w = tiledWorlds.firstWhere((w) => w.id == _track);
+  final place = await WorldPlace.open(
+    FolderSource('$exportsFolder/${w.folder}'),
+    w.mapFile,
+    gpu: true,
+    hour: 12,
+    startX: w.startX,
+    startZ: w.startZ,
+    heading: w.heading,
+  );
+  final s = DriveSession.inPlace(
+    place,
+    await CarView.build(
+      await prepareCar(('car_roadster', exportBytes('car_roadster'))),
+    ),
+    smoke: await smokeKit(),
+  );
+  final line = s.track!.racingLine, i = line.length ~/ 5;
+  final p = line[i], q = line[i + 1];
+  await place.streamer.settle(p.x, p.z);
+  s.car.placeOn(
+    place.ground,
+    p.x,
+    p.z,
+    math.atan2(q.x - p.x, q.z - p.z),
+    below: p.y + 1,
+  );
+  s.car.velocity = (q - p).normalized() * 22;
+  s.camera.snap();
+  final d = along(line, 22)..index = i;
+  run(s, 0.8, (_) => d.drive(s.car));
+  await place.streamer.settle(s.car.origin.x, s.car.origin.z);
+  return s;
+}
 
 /// Pixels, and how many to a point.
 const _displays = {
   'retroid': (Size(1240, 1080), 2.75),
   'phone': (Size(2532, 1170), 3.0),
+  'big': (Size(2796, 1290), 3.0),
+  'small': (Size(2220, 1080), 3.0),
   'desk': (Size(1920, 1080), 1.0),
 };
 
@@ -140,30 +186,35 @@ void main() {
           if (!_wants(_screens, shot) && !pausing) continue;
           LastDevice.instance.used(touch ? InputKind.pointer : InputKind.pad);
           final s = (await tester.runAsync(
-            () => session('track_circuit', 'car_retroCoupe'),
+            () => _track.isEmpty || !touch
+                ? session('track_circuit', 'car_retroCoupe')
+                : _onTrack(),
           ))!;
           // Two laps by a driver of its own, and into a drift on the
           // third, so everything has something to show.
           final line = s.track!.racingLine;
-          startOn(s, line, 0, 10);
-          for (final (lap, speed) in [(1, 12.5), (2, 13.5)]) {
-            final d = along(line, speed, loop: true)..index = 0;
+          final own = _track.isNotEmpty && touch;
+          if (!own) {
+            startOn(s, line, 0, 10);
+            for (final (lap, speed) in [(1, 12.5), (2, 13.5)]) {
+              final d = along(line, speed, loop: true)..index = 0;
+              runUntil(
+                s,
+                () => s.laps!.laps >= lap,
+                (_) => d.drive(s.car),
+                most: 120,
+              );
+            }
+            final drifts = DriftDriver(line, loop: true, speed: 17)..index = 0;
             runUntil(
               s,
-              () => s.laps!.laps >= lap,
-              (_) => d.drive(s.car),
-              most: 120,
+              () => s.car.drift.built > 0.6,
+              (_) => drifts.drive(s.car, frame),
+              most: 40,
             );
+            expect(s.laps!.laps, 2);
+            expect(s.car.drift.built, greaterThan(0.5));
           }
-          final drifts = DriftDriver(line, loop: true, speed: 17)..index = 0;
-          runUntil(
-            s,
-            () => s.car.drift.built > 0.6,
-            (_) => drifts.drive(s.car, frame),
-            most: 40,
-          );
-          expect(s.laps!.laps, 2);
-          expect(s.car.drift.built, greaterThan(0.5));
           await tester.pumpWidget(
             app(
               DrivePage(
@@ -191,7 +242,20 @@ void main() {
           for (var i = 0; i < 4; i++) {
             await tester.pump(const Duration(milliseconds: 16));
           }
-          if (_wants(_screens, shot)) await save(shot);
+          if (own) {
+            final stick = tester.getCenter(find.byKey(TouchPart.stick.key));
+            await tester.startGesture(stick + const Offset(-26, -10));
+            await tester.startGesture(
+              tester.getCenter(find.byKey(TouchPart.gas.key)),
+              pointer: 9,
+            );
+            for (var i = 0; i < 6; i++) {
+              await tester.pump(const Duration(milliseconds: 16));
+            }
+          }
+          if (_wants(_screens, shot)) {
+            await save(own ? '${shot}_$_track' : shot);
+          }
           if (pausing) {
             FocusManager.instance.highlightStrategy =
                 FocusHighlightStrategy.alwaysTraditional;

@@ -86,3 +86,7 @@ The owner added (same day, word for word): "You know what I mean like it's a lev
 **The plan now (owner, 2026-12-30, to the main session, word for word; it replaces every order of work above):** "You can take the racing game that we're already that you were already building that wasn't anything like I actually wanted, just finished that it's got you said it's got two tracks two mountain tracks why don't you create three more mountain tracks and turn it into one sort of racing game demo that has five Mountain tracks on it and that's all it really needs it just needs those tracks and then maybe we'll think about expanding it beyond that but really it just needs those five tracks and good car gameplay, both things that we could reuse from the demo later when we build a full racing game."
 
 So: a demo (the owner's word, not "game") with five mountain tracks and good car gameplay. No open world, deliveries, money, garage, police, crowds or special levels in it. The map drawing and the tile loader are kept for later.
+
+## Play notes on the five-track build (owner, 2026-12-30, verbatim)
+
+"Grass litter or whatever is way too loud when you're driving through grass it should be something that like kicks up around the tires or whatever or maybe out the back if you're like spinning out or something but it shouldn't be just flying up everywhere all the time like that especially as high and as much as there is."

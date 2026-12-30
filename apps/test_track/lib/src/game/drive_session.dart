@@ -26,6 +26,7 @@ import '../world/world.dart';
 import 'drive_place.dart';
 import 'follow_camera.dart';
 import 'lap_timer.dart';
+import 'stuck_watch.dart';
 import 'world_place.dart';
 
 class DriveSession {
@@ -150,6 +151,11 @@ class DriveSession {
   /// Times the car was put back by itself (it fell off the area's edge).
   int falls = 0;
 
+  /// Notices a car that cannot go on (`stuck.after`: how long it lies
+  /// still first), and how often it was put back for that.
+  final stuck = StuckWatch();
+  int rescues = 0;
+
   /// Frames the car stood still for ground that was not loaded yet (a
   /// big world on a slow disk).
   int held = 0;
@@ -180,6 +186,7 @@ class DriveSession {
     _lastGround = car.origin;
     skids.lift();
     smoke?.clear();
+    stuck.clear();
     camera.snap();
     _nearTrack = -1;
     _pose(0);
@@ -215,6 +222,18 @@ class DriveSession {
     _put(s.position, s.yaw);
   }
 
+  /// None of its wheels that touch anything is on a road.
+  bool _offRoad() =>
+      car.wheels.every((w) => !w.contact || !(w.surface?.road ?? false));
+
+  /// Stuck: back on the road, as the button does it.
+  void _catchStuck(double dt) {
+    if (!stuck.step(car, dt, _offRoad)) return;
+    stuck.clear();
+    rescues++;
+    backOnRoad();
+  }
+
   /// Moves everything on by [dt] seconds with [controls] held.
   void advance(double dt, CarControls controls) {
     car.controls = controls;
@@ -228,6 +247,7 @@ class DriveSession {
     skids.follow(car);
     breaks.follow(car, place.ground, dt);
     _catchFall();
+    _catchStuck(dt);
     _lap(dt);
     _pose(dt);
   }

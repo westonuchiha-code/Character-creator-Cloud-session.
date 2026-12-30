@@ -290,14 +290,8 @@ class UiTouch {
     return ((x, y), _d(p['radius']));
   }
 
-  /// The line a steering pad's knob goes along (null: it has none).
-  ((double, double), (double, double))? get travel {
-    final t = _json['travel'];
-    if (t is! Map || t['from'] == null) return null;
-    final [ax, ay] = _ds(t['from']);
-    final [bx, by] = _ds(t['to']);
-    return ((ax, ay), (bx, by));
-  }
+  /// How far from a stick's middle its knob's middle may go.
+  double get reach => _d((_json['travel']! as Map)['radius']);
 }
 
 /// How the lines of a layout are to be read: as the style means them, or
@@ -308,10 +302,11 @@ enum HudRoom {
   touch,
   touchNarrow;
 
-  /// For touch controls on a screen this wide and high: the exports' own
-  /// line between the two is 844 wide for 390 high.
+  /// For touch controls on a screen this wide and high. (The exports' line
+  /// between the two, 844 wide for 390 high, is for their own places of the
+  /// controls. This game's leave a phone's wide room from 700.)
   static HudRoom forTouch(double width, double height) =>
-      width * 390 < 844 * height - 1 ? touchNarrow : touch;
+      width * 390 < 700 * height ? touchNarrow : touch;
 }
 
 /// One line of a style's `layout`: a piece and where it sits.

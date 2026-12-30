@@ -21,7 +21,10 @@ creator, never patched here.
         ui_export.dart      the interface pieces' files, typed
         world_files.dart    a big world's map file, a time's small file
         world_source.dart   where a world's files are read from; WHICH
-                            tiled worlds the game offers (`tiledWorlds`)
+                            tiled worlds the game offers (`tiledWorlds`),
+                            and whether the test areas are (`TEST_AREAS`)
+        package_source.dart on Android: those files read inside the app's
+                            own package
       sim/        the driving (pure Dart, no Flutter, no drawing)
         tuning.dart         EVERY number that sets the feel, documented
         car_spec.dart       a car's own numbers, as exported
@@ -50,7 +53,8 @@ creator, never patched here.
         car_view.dart       a car: body, wheels, lamps, shadow
         car_lamps.dart      the light its lamps throw (`LampTuning`)
         skid_marks.dart     the marks the tyres leave
-        tyre_smoke.dart     the smoke off them
+        tyre_smoke.dart     the smoke off them, and the dirt, dust, grass
+                            and snow they throw up
         rail_breaks.dart    a rail breaking: its pieces, sparks, dust
         world/              a big world kept round the car (see below)
           world_streamer.dart   which tiles are here; the budgets
@@ -76,6 +80,7 @@ creator, never patched here.
         pad_menu.dart       menus moved round with a controller
         pause_menu.dart     resume, back on the road, change car
         lap_timer.dart      the lap clock
+        stuck_watch.dart    notices a car that cannot go on
         drive_page.dart     the driving screen
         touch_controls.dart the steering pad and pedals
         pick_page.dart      picking a car and an area
@@ -88,7 +93,8 @@ creator, never patched here.
                   (the world's speed)
     test/         sim_test, world_read_test, world_drive_test, perf_test,
                   game_test, input_test, lap_timer_test, widget_test
-                  drift_test (support/: the exports for tests, a
+                  off_road_test (every car across the tracks' land and
+                  back onto the road), drift_test (support/: the exports for tests, a
                   line-following driver, a player with a thumb that drifts);
                   world_files_test, world_tiles_drive_test,
                   world_stream_test (the big world; support/standin.dart)
@@ -146,7 +152,9 @@ exports' `yaw` in degrees is the same angle).
 
 `lib/src/sim/tuning.dart`, and only there: suspension (bounce, damping,
 travel, lean and nod), tyres (grip, how they let go), surfaces, engine,
-brakes, steering, the drift (its shape, its movement, the push, sliding
+brakes, the pull off the road (`offRoadPull`: along the car as on asphalt,
+so no slope holds a car it would not hold there; sideways each ground's own
+grip), steering, the drift (its shape, its movement, the push, sliding
 without the button, each car's touch), the air, walls. Each
 number says what it does and which way to turn it. The solver
 (`car_body.dart`) reads them and holds none of its own. Change a few, run
@@ -255,6 +263,28 @@ each a node showing a square made once, so only places are sent. Turn it to
 any other camera with `DriveSession.seenFrom`. It is in the light the car is in
 (`TyreSmoke.light`, from `CarView.lightNow`): `onThings` multiplied, by the hour.
 
+**What the wheels throw up** comes from the same class and the same 90 cards:
+on dirt and sand, gravel, grass and snow (`SurfaceKind`) the kit's
+`racing_rig_tyre_spray_<ground>_<strength>`, light, medium or heavy by the
+car's speed and how fast the tyre slides (`_bySpeed`, `_bySlide`, `_throws`);
+the back wheels leave the dirt's and the snow's cloud behind. None on asphalt,
+smoke only there. Sand has no spray of its own in the kit: it is the dirt's. Grass is
+quieter (`_askGrass`; the owner's note after playing): rolling, a back tyre puffs
+the light one for a moment every few seconds; more only off a tyre that slides
+with weight on it (4 m/s the light, 7 the middle one, the front tyres light only),
+and never the heavy one, which stands 1.8 m high.
+
+**A stuck car** (`StuckWatch`) is put back as the button does it: lying on its
+side or roof or hung up on something, or off the road with a pedal held down
+in earnest, and getting nowhere (0.4 m) for `after` seconds: THE setting, 2;
+0 is never. Trying the other way gives it as long again, once. Moving, falling,
+sliding, both pedals or the handbrake: never. One that creeps or hops about off
+the road with a pedal down and gets less than 3 m on in 1.75 times as long
+(3.5 s) is stuck too. `DriveSession.rescues` counts. Where it is put: the
+nearest safe place on a lane, or in a world without streets (the dirt rally) the
+race's own `respawns` (`WorldPlace._onTrack`).
+`test/stuck_on_tracks_test.dart` tries every car all along the five tracks.
+
 **The car's lamps** come on when the street lamps do (`DriveSession.dark`:
 `DayBlend.lightsOn`; a single area by the time it was exported at): head,
 tail and dials, each at its level in `lampLevels`, the brakes over the tails.
@@ -324,16 +354,22 @@ moves together, by the least it can, off the touch controls and buttons
 (found by their keys each time the page is laid out, wherever they are
 drawn). On a small screen the pieces are up to 1.45 times the style's size.
 
-**The touch controls** (`game/touch_controls.dart`) are the style's own too:
-the lines of its layout whose `touch.set` is `racing` or `any`, less the
-`spare` ones, at the size and place it gives them (`touchPlaces`), and every
-HUD piece goes to its `withTouch` place, or to `withTouchNarrow` on a screen
-narrower than 844 for 390 high (`HudRoom.forTouch`, `HudLine.on`), at the
-style's own size. The boost button is left out (`touchKindsUsed`): the push
-comes by itself. How they answer is the code's: a thumb slides from pedal to
-pedal, from the gas onto the drift button it keeps the gas down, a button
-counts a little way round it, one pointer holds the pad. With a mouse the same
-pictures are the two buttons in the corner; with a controller there are none.
+**The touch controls** (`game/touch_controls.dart`) are laid out as a
+controller is (the owner's choice): a thumbstick at the left; at the right
+four face buttons in a diamond (bottom gas, left brake, right drift, top back
+on the road); the triggers in the top corners (right gas, left brake), pause
+between them. The pictures are the look's own `touch_*` pieces with the
+prompts' letters on them; a trigger is the blank button drawn wide. Where
+everything goes and how big it is is `TouchPlan`, in points of a screen 390
+high: `phone`, and `handheld` for a screen narrower than 700. The HUD keeps off
+them by itself: its pieces start from the style's `withTouch` (`HudRoom`) and
+are moved by `layOutHud`. The stick steers by how far across the thumb is
+(nothing within 0.16 of its base's radius, full lock at 0.8), also from beside
+or off it. A thumb slides between the face buttons, from the gas onto drift it
+keeps the gas down, and only a finger put down on the top one goes back on the
+road. A finger keeps the trigger it came down on. With a mouse, back on the
+road and change car are two buttons in the corner; with a controller there are
+none.
 
 To show something new: a field in `HudValues`, its kind in `hudKindsKnown`,
 a case in `hudPlan`, in `HudPieceViewState._state` (what it shows, no finer
@@ -479,7 +515,9 @@ time it passes one, the meshes are gone over, nearest first, `blendVertices`
 a frame: colours mixed in place, a new `Mesh` over the same lists, sent
 through the `Warmer`, swapped in when it is on the card. engine3d can only
 send a whole mesh again (EXPORT_ISSUES.md), so this is the cheapest there
-is: nothing is sent while the clock stands between two steps. Lamps, glows
+is: nothing is sent while the clock stands between two steps. A world
+exported without a dawn (the race tracks: `trackTimes`) has its dusk again at
+the dawn's hour (`WorldMap.hours`), the lamps off as the day comes. Lamps, glows
 and lit windows are meshes of their own (`TileMesh.group`) shown or hidden
 with `DayBlend.lightsOn`, which changes at the hour the data gives a time
 whose lights differ (at dawn, whose lamps come both ways, they go off at
@@ -502,14 +540,17 @@ past the far ring, so a frame costs the same in a 2 km world as in a
 small one (test: 1.2, 2 and 4 km maps).
 
 **Where the files are read from.** On a PC the bundled files are plain
-files beside the program and the workers read them there. On Android
-they are inside the app's package, where only the UI thread can read a
-whole file at a time, so `GameAssets` copies the world out into the app's
-cache once (the first start, behind the loading screen) and the workers
-read that.
+files beside the program and the workers read them there. On Android they
+are inside the app's package, which is a zip file: `PackageIndex` reads its
+list once (`MainActivity` says where it is), and a worker reads a file straight
+out of it, unpacking it on the way (`PackageSource`). Nothing is copied out:
+the tracks stay packed on the phone, and an update leaves nothing behind.
+What older builds copied into the cache (`world_*`) is removed.
 
-**In the app** each tiled world is one more place on the pick page (the
-first: "World (stand-in)") when its files are in the build:
+**In the app** each tiled world is a place on the pick page when its files are
+in the build. The demo offers its five mountain tracks; the single areas and
+the stand-in world (`testArea`) only with `--dart-define=TEST_AREAS=true`, or
+`GameAssets(testAreas: true)` in a test:
 `GameAssets.worlds()` / `worldPlace(id:)`, `DrivePage.loadPlace`.
 
 **The ground everywhere.** A tile's ground is all of its land, roads
@@ -526,6 +567,9 @@ fall never leaves the loaded tiles. A car that falls with ground under
 it is never put back, however far it falls (`DriveSession._catchFall`: a
 plunge off a mountain road onto the road below lands and drives on); one
 with nothing under it, or off the map, is.
+
+**Which ground it is.** A tile's own floor is named on its node
+(`ground: phMeadow`), not in its file's extras; `Area` reads either.
 
 **What stands on a seam** (a building whose middle is in one tile is
 whole in that tile, with the ground under it, and the next tile has a
@@ -544,7 +588,8 @@ tiles reach each square is worked out from every `box` as the map opens
 
 **What a tile's folder has that is not loaded.** The wet films and puddles
 (`tiles/<id>.wet.glb` and its times, under the tile's `weather.wet`): the
-game has no rain, so nothing asks for them. A game with rain loads one at
+game has no rain, so nothing asks for them, and `tool/export_tracks.dart` leaves
+them out. A game with rain loads one at
 its tile's place as another file, with the same time reader. Meshes joined
 over things (`merged_<n>`) are drawn as any mesh; the nodes they came from
 keep their `solids`, which is all the driving reads of them.

@@ -3,7 +3,6 @@
 /// it at once.
 library;
 
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:app_shell/app_shell.dart' show runInBackground;
@@ -11,8 +10,8 @@ import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../exports/asset_catalog.dart';
+import '../exports/package_source.dart';
 import '../exports/ui_export.dart' show uiFolder;
-import '../exports/world_files.dart';
 import '../exports/world_source.dart';
 import '../scene/area_view.dart';
 import '../scene/car_view.dart';
@@ -23,10 +22,16 @@ import 'world_place.dart';
 class GameAssets {
   /// [worldSource]: where the big world's files are read from (by
   /// default the app's own bundled files; tests name a folder).
-  GameAssets({AssetBundle? bundle, WorldSource? worldSource})
-    : _bundle = bundle ?? rootBundle,
-      _worldSource = worldSource == null ? null : Future.value(worldSource);
+  /// [testAreas]: the older areas and the stand-in world are places to
+  /// pick too (by default only in a build that asks for them).
+  GameAssets({
+    AssetBundle? bundle,
+    WorldSource? worldSource,
+    this.testAreas = testAreasAsked,
+  }) : _bundle = bundle ?? rootBundle,
+       _worldSource = worldSource == null ? null : Future.value(worldSource);
   final AssetBundle _bundle;
+  final bool testAreas;
   final Future<WorldSource?>? _worldSource;
 
   Future<Uint8List> _bytes(String file) async =>
@@ -109,9 +114,7 @@ class GameAssets {
 
   /// Where tiled world [w]'s files are read from (null: they are not
   /// in this build).
-  Future<WorldSource?> worldSource(TiledWorldEntry w) => _sourceOf(w);
-
-  Future<WorldSource?> _sourceOf(TiledWorldEntry w) =>
+  Future<WorldSource?> worldSource(TiledWorldEntry w) =>
       _worldSources[w.id] ??= _worldSource != null && w.id == tiledWorlds[0].id
       ? _worldSource
       : _findWorld(w);
@@ -123,16 +126,28 @@ class GameAssets {
   /// The tiled worlds whose files are in this build, as places to pick.
   Future<List<AssetEntry>> worlds() async => [
     for (final w in tiledWorlds)
-      if (await _sourceOf(w) != null)
+      if ((testAreas || !w.testArea) && await worldSource(w) != null)
         AssetEntry(AssetKind.area, w.id, w.name, w.mapFile),
   ];
+
+  /// The places to pick, the race tracks first: with the test areas
+  /// ([testAreas]) those after them, the stand-in world last.
+  Future<List<AssetEntry>> places() async {
+    final all = await worlds();
+    final standIn = tiledWorlds.first.id;
+    return [
+      ...all.where((w) => w.id != standIn),
+      if (testAreas) ...(await catalog()).areas,
+      ...all.where((w) => w.id == standIn),
+    ];
+  }
 
   /// Opens the tiled world [id] (the first, when left out) for a drive
   /// (the drive lets it go again: `DrivePlace.leave`). [gpu]: it is
   /// drawn by a graphics card.
   Future<WorldPlace> worldPlace({String? id, required bool gpu}) async {
     final w = id == null ? tiledWorlds[0] : tiledWorld(id);
-    final source = w == null ? null : await _sourceOf(w);
+    final source = w == null ? null : await worldSource(w);
     if (w == null || source == null) {
       throw const FormatException('The world is not in this build.');
     }
@@ -149,73 +164,48 @@ class GameAssets {
   /// A world's files are read in the background straight from disk,
   /// tile by tile, while driving. On a PC the app's bundled files are
   /// plain files beside the program. On Android they are inside the
-  /// app's package, where only the UI thread can read them (a whole
-  /// file at a time): so they are copied out once into the app's cache.
+  /// app's package, and are read there ([PackageIndex]).
   Future<WorldSource?> _findWorld(TiledWorldEntry w) async {
-    final key = '$exportsFolder/${w.folder}';
-    final worldMapFile = w.mapFile;
-    if (!Platform.isAndroid) {
-      final folder = Directory.fromUri(
-        File(Platform.resolvedExecutable).parent.uri
-            .resolve('data/flutter_assets/$key/'),
-      );
-      return File.fromUri(folder.uri.resolve(worldMapFile)).existsSync()
-          ? FolderSource(folder.path)
+    if (Platform.isAndroid) {
+      final source = (await (_package ??= _openPackage()))?.source(w.folder);
+      return source != null && source.files.containsKey(w.mapFile)
+          ? source
           : null;
     }
-    final ByteData mapBytes;
+    final folder = Directory.fromUri(
+      File(Platform.resolvedExecutable).parent.uri
+          .resolve('data/flutter_assets/$exportsFolder/${w.folder}/'),
+    );
+    return File.fromUri(folder.uri.resolve(w.mapFile)).existsSync()
+        ? FolderSource(folder.path)
+        : null;
+  }
+
+  Future<PackageIndex?>? _package;
+
+  /// The exports in the installed package (MainActivity says where it is).
+  static Future<PackageIndex?> _openPackage() async {
+    await _dropCopies();
+    final path = await const MethodChannel('test_track/package')
+        .invokeMethod<String>('path');
+    if (path == null) return null;
+    return PackageIndex.open(path, 'assets/flutter_assets/$exportsFolder/');
+  }
+
+  /// Older builds copied each world out into the app's cache: that room is
+  /// given back.
+  static Future<void> _dropCopies() async {
     try {
-      mapBytes = await _bundle.load('$key/$worldMapFile');
-    } on Object {
-      return null;
-    }
-    final text = utf8.decode(Uint8List.sublistView(mapBytes));
-    final map = WorldMap.parse(text, file: worldMapFile);
-    final cache = await getApplicationCacheDirectory();
-    final stamp = '${text.length}_${text.hashCode.toUnsigned(32)}';
-    final mine = 'world_${w.folder}_';
-    final folder = Directory.fromUri(cache.uri.resolve('$mine$stamp/'));
-    final whole = File.fromUri(folder.uri.resolve('.whole'));
-    if (!whole.existsSync()) {
-      // (An older copy of this world goes first: room for this one.)
-      for (final old in cache.listSync()) {
-        if (old is Directory &&
-            old.uri.pathSegments.any((s) => s.startsWith(mine))) {
-          old.deleteSync(recursive: true);
+      final cache = await getApplicationCacheDirectory();
+      await for (final old in cache.list()) {
+        final name = old.uri.pathSegments.lastWhere((s) => s.isNotEmpty);
+        if (old is Directory && name.startsWith('world_')) {
+          await old.delete(recursive: true);
         }
       }
-      final files = <String>{
-        worldMapFile,
-        for (final p in map.pictures.keys) 'pictures/$p',
-        // (What broken guardrails and fences leave.)
-        if (map.raw['pieces'] case {'file': final String pieces}) pieces,
-        for (final t in map.tiles) ...[
-          t.file,
-          for (final time in t.times.values) time.file,
-          if (t.far case final far?) ...[
-            far.file,
-            for (final time in far.times.values) time.file,
-          ],
-        ],
-        for (final part in [
-          map.sky,
-          map.backdrop,
-          for (final b in map.blocks) b.part,
-        ])
-          if (part != null) ...[
-            part.file,
-            for (final time in part.times.values) time.file,
-          ],
-      };
-      for (final f in files) {
-        final bytes = await _bundle.load('$key/$f');
-        final to = File.fromUri(folder.uri.resolve(f));
-        await to.parent.create(recursive: true);
-        await to.writeAsBytes(Uint8List.sublistView(bytes));
-      }
-      await whole.writeAsString('');
+    } on Object {
+      // (Only room on the phone: the game goes on without.)
     }
-    return FolderSource(folder.path);
   }
 
   /// A car from any exported .glb (one saved in the Asset Locker).

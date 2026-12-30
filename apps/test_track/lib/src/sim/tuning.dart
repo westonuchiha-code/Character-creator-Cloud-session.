@@ -193,6 +193,13 @@ class DrivingTuning {
     SurfaceKind.slick => const SurfaceTuning(grip: 0.3),
   };
 
+  /// Off the road, on ground that is neither hard nor ice, the tyres pull
+  /// and brake along the car with at least this share of asphalt's grip
+  /// (1: it climbs what it would on asphalt, so it is not stuck there).
+  /// Sideways they keep the table's grip: loose and slidy. 0: the table
+  /// both ways. A dirt track counts as road.
+  double get offRoadPull => 1;
+
   // --------------------------------------------------------------- engine
 
   /// The engine's power as the game has it: the exported kilowatts times

@@ -1146,6 +1146,16 @@ class _AreaBuilder {
     return _sources.length - 1;
   });
 
+  /// The finish of its floor: a file's own extras say, or, in a world's
+  /// tile, the floor's node does (`ground: phMeadow`).
+  late final String? _floor =
+      (glb.extras['floor'] as String?) ??
+      [
+        for (var i = 0; i < glb.nodes.length; i++)
+          if (glb.nameOf(i) == 'floor')
+            if (glb.extrasOf(i)['ground'] case final String g) g,
+      ].firstOrNull;
+
   /// The ground a triangle of [material] is: by the material, or on
   /// blended terrain by the ground painted heaviest there.
   int _surfaceOf(
@@ -1160,9 +1170,9 @@ class _AreaBuilder {
     if (material.startsWith('ground:')) {
       finish = material.substring(7);
     } else if (material == 'floor') {
-      finish = (glb.extras['floor'] as String?) ?? 'floor';
+      finish = _floor ?? 'floor';
     } else if (material.startsWith('terrain:')) {
-      finish = _terrainGroundAt(x, z) ?? (glb.extras['floor'] as String?) ?? '';
+      finish = _terrainGroundAt(x, z) ?? _floor ?? '';
       key = 'terrain>$finish';
     }
     return _surfaceIndex.putIfAbsent('$key|$road|$steep', () {
