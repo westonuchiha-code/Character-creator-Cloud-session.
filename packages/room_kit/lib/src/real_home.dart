@@ -573,25 +573,28 @@ void _fridge(RealKit r) {
     cut: 4,
   );
   List<Vector3> mouth(double z) => roundedZ(0, .84, z, .6, 1.27, .06, cut: 4);
-  r.loft(
-    [
-      outline(zb, .03),
-      outline(zb + .03, 0),
-      outline(-.08, 0),
-      outline(zm - .01, 0),
-      outline(zm, .01),
-    ],
-    _fridgeBody,
-    _enamel,
-    first: true,
-  );
-  r.loft([outline(zm, .01), mouth(zm)], _fridgeBody, _enamel);
-  r.loft([mouth(zm), mouth(-.05), mouth(-.27)], _fridgeIn, _enamel);
-  // (Its back wall, seen from the front.)
-  final back = mouth(-.27), c = _v(0, .84, -.27);
-  for (var j = 0; j < back.length; j++) {
-    r.tri(c, back[j], back[(j + 1) % back.length], _fridgeIn, _enamel);
-  }
+  // (All one piece, hollow: what is in it shows.)
+  r.solid(() {
+    r.loft(
+      [
+        outline(zb, .03),
+        outline(zb + .03, 0),
+        outline(-.08, 0),
+        outline(zm - .01, 0),
+        outline(zm, .01),
+      ],
+      _fridgeBody,
+      _enamel,
+      first: true,
+    );
+    r.loft([outline(zm, .01), mouth(zm)], _fridgeBody, _enamel);
+    r.loft([mouth(zm), mouth(-.05), mouth(-.27)], _fridgeIn, _enamel);
+    // (Its back wall, seen from the front.)
+    final back = mouth(-.27), c = _v(0, .84, -.27);
+    for (var j = 0; j < back.length; j++) {
+      r.tri(c, back[j], back[(j + 1) % back.length], _fridgeIn, _enamel);
+    }
+  });
   // (The ice box, and three wire shelves.)
   r.block(-.2, 1.19, -.262, .2, 1.4, .08, _bright, _steel, r: .012);
   r.pipe(
@@ -773,10 +776,12 @@ void _bed(RealKit r) {
       r.turned(
         _v(x, m - .014, z),
         _y,
-        const [(0, .008), (.006, .016), (.022, .016), (.028, .008)],
+        const [(0, .0066), (.006, .016), (.022, .016), (.028, .0066)],
         _bedIron,
         _paint,
         sides: 6,
+        first: false,
+        last: false,
       );
     }
   }
@@ -1642,7 +1647,7 @@ void _wardrobe(RealKit r) {
     z0 + .005,
     x1,
     y1,
-    z1,
+    z1 - .0205,
     _wardWood,
     're_veneer',
     r: .004,
@@ -1897,12 +1902,11 @@ void _plant(RealKit r) {
       final t0 = k / steps, t1 = (k + 1) / steps;
       final m0 = mid(t0), m1 = mid(t1);
       final way = (m1 - m0).normalized();
-      final up = way.cross(side).normalized();
-      final face = up.y.abs() < .02 ? out * -1 : (up.y < 0 ? up * -1 : up);
+      final face = way.cross(side).normalized();
       for (final s in [-1.0, 1.0]) {
         final e0 = m0 + side * (s * half(t0)) + face * (half(t0) * .35);
         final e1 = m1 + side * (s * half(t1)) + face * (half(t1) * .35);
-        final under = face * -.0025;
+        final under = face * .0025;
         if (s > 0) {
           r.quad(m0, e0, e1, m1, colour, 'rl_leaf');
           r.quad(
@@ -1930,7 +1934,7 @@ void _plant(RealKit r) {
 
   const count = 19;
   for (var i = 0; i < count; i++) {
-    leaf(i, count);
+    r.solid(() => leaf(i, count));
   }
 }
 
@@ -2044,7 +2048,7 @@ void _table(RealKit r) {
   for (final s in [-1.0, 1.0]) {
     r.block(
       -w + .1,
-      y - .1,
+      y - .066,
       s * (d - .075) - .01,
       w - .1,
       y - .0005,
@@ -2057,7 +2061,7 @@ void _table(RealKit r) {
     );
     r.block(
       s * (w - .075) - .01,
-      y - .1,
+      y - .066,
       -d + .1,
       s * (w - .075) + .01,
       y - .0005,

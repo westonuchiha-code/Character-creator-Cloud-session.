@@ -79,7 +79,7 @@ void _knob(
   [(0, radius), (radius * .9, radius * .9), (radius, radius * .7)],
   colour,
   _plastic,
-  sides: 8,
+  sides: 7,
   first: false,
 );
 
@@ -324,7 +324,8 @@ void _desk(RealKit r) {
       _deskSteel,
       _paint,
       r: .006,
-      but: {'y+'},
+      but: {'y+', 'y-'},
+      cell: .7,
     );
     for (final (y0, y1) in const [(.08, .37), (.38, .54), (.55, .7)]) {
       r.block(
@@ -367,7 +368,7 @@ void _desk(RealKit r) {
     r: .002,
     but: {'x-', 'x+', 'y+'},
   );
-  r.block(-w, .72, z0, w, top, z1, _deskTop, _rubber, r: .008);
+  r.block(-w, .72, z0, w, top, z1, _deskTop, _rubber, r: .008, cell: .6);
   r.block(
     -w - .004,
     .728,
@@ -465,9 +466,7 @@ void _desk(RealKit r) {
   for (var i = 0; i < 4; i++) {
     _knob(flat, _v(-.105 + i * .07, -.052, .004), .01);
   }
-  flat.done();
-  _put(
-    r,
+  r.put(
     flat,
     Matrix4.translation(_v((mx0 + mx1) / 2, top + .12, .0055)) * lean,
   );
@@ -512,7 +511,7 @@ void _desk(RealKit r) {
     .016,
     _soot,
     _enamel,
-    sides: 8,
+    sides: 7,
   );
   r.block(
     cx - .05,
@@ -542,7 +541,7 @@ void _desk(RealKit r) {
     ],
     0xFF8E7440,
     _chrome,
-    sides: 10,
+    sides: 8,
   );
   for (final s in [-1.0, 1.0]) {
     r.turned(
@@ -595,7 +594,7 @@ void _desk(RealKit r) {
         [(0, .006), (.004, .0088), (.075 + .02 * (i % 3), .0088)],
         inside[i],
         _plastic,
-        sides: 6,
+        sides: 5,
       );
     }
     r.as('clear', () {
@@ -605,7 +604,7 @@ void _desk(RealKit r) {
         const [(0, .008), (.006, .0115), (.15, .0115)],
         _tankGlass,
         _plastic,
-        sides: 7,
+        sides: 6,
         last: false,
       );
     });
@@ -631,24 +630,6 @@ void _desk(RealKit r) {
     _wood,
     sides: 6,
   );
-}
-
-/// What [flat] built, moved by [at], as part of [r].
-void _put(RealKit r, RealKit flat, Matrix4 at) {
-  for (final p in flat.k.parts) {
-    r.k.parts.add(
-      ShapePart(
-        p.group,
-        p.mesh,
-        p.colour,
-        at * p.transform,
-        tex: p.tex,
-        map: p.map,
-        lit: p.lit,
-        inStates: p.inStates,
-      ),
-    );
-  }
 }
 
 // --------------------------------------------------------- the generator
@@ -700,7 +681,7 @@ void _generator(RealKit r) {
       .018,
       _genPaint,
       _paint,
-      sides: 6,
+      sides: 5,
       ends: false,
     );
   }
@@ -754,13 +735,12 @@ void _generator(RealKit r) {
           (.044 + j * .052, .084),
           (.046 + j * .052, .062),
         ],
-        (.2, .07),
         (.24, .07),
         (.25, .055),
       ],
       _genIron,
       _steel,
-      sides: 8,
+      sides: 7,
       first: false,
     );
     r.pipe(
@@ -847,9 +827,9 @@ void _generator(RealKit r) {
   );
   // (The fuel tank, strapped on.)
   List<Vector3> end(double x, double i) => [
-    for (var j = 0; j < 14; j++)
+    for (var j = 0; j < 12; j++)
       () {
-        final a = 2 * math.pi * j / 14;
+        final a = 2 * math.pi * j / 12;
         return _v(
           x,
           1.09 + math.sin(a) * (.105 - i),
@@ -973,13 +953,13 @@ void _bars(
   required double x0,
   required double x1,
   required double door,
-}) {
+}) => r.welded(() {
   final hw = w / 2, hd = d / 2;
   final nx = (w / gap).round(), nz = (d / gap).round();
   for (var i = 0; i <= nx; i++) {
     final x = -hw + w * i / nx;
     // (Up the back, over, down the front: one bent wire.)
-    final cut = x > x0 - .001 && x < x1 + .001;
+    final cut = x > x0 - .001 && x < x1 + .0055;
     r.pipe(
       [
         _v(x, y0, -hd),
@@ -1005,12 +985,17 @@ void _bars(
     final split = y < door;
     r.pipe(
       [
-        if (split) _v(x0, y, hd + .003),
-        _v(-hw - .003, y, hd + .003),
-        _v(-hw - .003, y, -hd - .003),
-        _v(hw + .003, y, -hd - .003),
-        _v(hw + .003, y, hd + .003),
-        if (split) _v(x1, y, hd + .003) else _v(-hw - .003, y, hd + .003),
+        // (Broken off at the door, or closed round: from the middle of the
+        // front, so its ends meet end to end. In lengths, so it sorts.)
+        _v(split ? x0 : 0, y, hd + .0055),
+        _v(-hw - .0055, y, hd + .0055),
+        _v(-hw - .0055, y, 0),
+        _v(-hw - .0055, y, -hd - .001),
+        _v(0, y, -hd - .001),
+        _v(hw + .0055, y, -hd - .001),
+        _v(hw + .0055, y, 0),
+        _v(hw + .0055, y, hd + .0055),
+        _v(split ? x1 : 0, y, hd + .0055),
       ],
       .003,
       _bright,
@@ -1021,10 +1006,10 @@ void _bars(
   }
   r.pipe(
     [
-      _v(x0, y0 + .004, hd + .004),
-      _v(x0, door, hd + .004),
-      _v(x1, door, hd + .004),
-      _v(x1, y0 + .004, hd + .004),
+      _v(x0, y0 + .004, hd + .0055),
+      _v(x0, door, hd + .0055),
+      _v(x1, door, hd + .0055),
+      _v(x1, y0 + .004, hd + .0055),
     ],
     .003,
     _bright,
@@ -1032,7 +1017,7 @@ void _bars(
     sides: 5,
     ends: false,
   );
-}
+});
 
 /// Its wire door, hinged on its left, with a latch.
 void _cageDoor(
@@ -1045,45 +1030,58 @@ void _cageDoor(
   double gap,
 ) {
   r.k.movable('door', Movable(_v(x0, (y0 + y1) / 2, z), axis: _y, angle: -1.9));
-  r.as('door', () {
-    r.pipe(
-      [
-        _v(x0 + .005, y0, z),
-        _v(x1 + .008, y0, z),
-        _v(x1 + .008, y1, z),
-        _v(x0 + .005, y1, z),
-        _v(x0 + .005, y0, z),
-      ],
-      .003,
-      _bright,
-      _steel,
-      sides: 5,
-      ends: false,
-    );
-    final n = ((x1 - x0) / gap).round();
-    for (var i = 1; i < n; i++) {
-      final x = x0 + (x1 - x0) * i / n;
-      _wire(r, _v(x, y0, z), _v(x, y1, z), .0019);
-    }
-    _wire(r, _v(x0 + .005, (y0 + y1) / 2, z), _v(x1 + .008, (y0 + y1) / 2, z));
-    r.block(
-      x1 - .012,
-      (y0 + y1) / 2 - .013,
-      z + .003,
-      x1 + .03,
-      (y0 + y1) / 2 + .013,
-      z + .009,
-      _bright,
-      _chrome,
-      r: .002,
-    );
-    _knob(r, _v(x1 + .004, (y0 + y1) / 2, z + .009), .006, colour: _bright);
-  });
+  r.as(
+    'door',
+    () => r.welded(() {
+      r.pipe(
+        [
+          // (From the middle of a side: its ends meet end to end.)
+          _v(x0 + .005, (y0 + y1) / 2 - .03, z),
+          _v(x0 + .005, y0, z),
+          _v(x1 + .008, y0, z),
+          _v(x1 + .008, y1, z),
+          _v(x0 + .005, y1, z),
+          _v(x0 + .005, (y0 + y1) / 2 - .03, z),
+        ],
+        .003,
+        _bright,
+        _steel,
+        sides: 5,
+        ends: false,
+      );
+      final n = ((x1 - x0) / gap).round();
+      for (var i = 1; i < n; i++) {
+        final x = x0 + (x1 - x0) * i / n;
+        _wire(r, _v(x, y0, z), _v(x, y1, z), .0019);
+      }
+      final m = (y0 + y1) / 2;
+      _wire(r, _v(x0 + .005, m, z - .0055), _v(x1 + .008, m, z - .0055));
+      r.block(
+        x1 - .012,
+        (y0 + y1) / 2 - .013,
+        z + .003,
+        x1 + .03,
+        (y0 + y1) / 2 + .013,
+        z + .009,
+        _bright,
+        _chrome,
+        r: .002,
+      );
+      _knob(r, _v(x1 + .004, (y0 + y1) / 2, z + .009), .006, colour: _bright);
+    }),
+  );
 }
 
 /// The tin tray a cage stands in, and the bedding in it (a little
 /// uneven), [top] the tray's edge.
-void _tray(RealKit r, double w, double d, double top, int seed) {
+void _tray(
+  RealKit r,
+  double w,
+  double d,
+  double top,
+  int seed, {
+  double deep = .007,
+}) {
   List<Vector3> at(double y, double i) =>
       roundedY(0, y, 0, w - 2 * i, d - 2 * i, .015, cut: 2);
   r.loft(
@@ -1110,7 +1108,7 @@ void _tray(RealKit r, double w, double d, double top, int seed) {
       return _v(
         u * (w / 2 - .011),
         (edge ? top - .012 : top - .008) +
-            (edge ? 0 : .007 * wrinkle(i * .8, j * .9, seed)),
+            (edge ? 0 : deep * wrinkle(i * .8, j * .9, seed)),
         v * (d / 2 - .011),
       );
     },
@@ -1201,8 +1199,8 @@ void _cage(RealKit r) {
 /// box to sleep in, chewed, and a water bottle.
 void _ratCage(RealKit r) {
   const w = .88, d = .42, top = .46;
-  _tray(r, w + .02, d + .02, .06, 9);
-  _bars(r, w, d, .052, top, .032, x0: -.12, x1: .1, door: .3);
+  _tray(r, w + .02, d + .02, .06, 9, deep: .003);
+  _bars(r, w, d, .052, top, .038, x0: -.12, x1: .1, door: .3);
   _cageDoor(r, -.12, .1, .075, .292, d / 2 + .011, .032);
   // (The wheel on its stand: two rims, slats between.)
   const wx = .27, wy = .205, wr = .125;
@@ -1223,11 +1221,11 @@ void _ratCage(RealKit r) {
       ends: false,
     );
   }
-  for (var i = 0; i < 28; i++) {
-    final a = (i + .5) * math.pi / 14;
+  for (var i = 0; i < 21; i++) {
+    final a = (i + .5) * math.pi / 10.5;
     final x = wx + wr * math.cos(a) * .99, y = wy + wr * math.sin(a) * .99;
     r.pipe(
-      [_v(x, y, -.1), _v(x, y, -.02)],
+      [_v(x, y, -.0965), _v(x, y, -.0235)],
       .0018,
       _bright,
       _steel,
@@ -1272,17 +1270,16 @@ void _ratCage(RealKit r) {
       .03,
       _houseWood,
       _wood,
-      r: .001,
+      r: .0004,
+      but: {'y-'},
     );
   }
-  ramp.done();
-  _put(
-    r,
+  r.put(
     ramp,
     Matrix4.translation(_v(-.166, .25, -.06)) * Matrix4.rotationZ(-1.02),
   );
   // (The sleeping box: its front with a round hole, its lid askew.)
-  const bx0 = -.41, bx1 = -.25, bz0 = -.18, bz1 = -.03, by0 = .05, by1 = .165;
+  const bx0 = -.41, bx1 = -.25, bz0 = -.18, bz1 = -.03, by0 = .0555, by1 = .165;
   r.block(
     bx0,
     by0,
@@ -1318,6 +1315,8 @@ void _ratCage(RealKit r) {
     _soot,
     _wood,
     last: true,
+    // (Seen into.)
+    solid: false,
   );
   r.block(
     bx0 - .008,
