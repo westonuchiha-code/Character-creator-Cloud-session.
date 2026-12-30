@@ -785,7 +785,9 @@ class Renderer {
   /// the sorted order. Where the pairs go round in a circle (triangles
   /// that cut through each other), the one first in the sorted order goes
   /// first. A pair that overlaps by next to nothing (two thin wires
-  /// crossing) has its say only where no bigger one is against it.
+  /// crossing) has its say only where no bigger one is against it, and
+  /// only between parts built with real gaps ([Node.sortSlack]): in a body
+  /// whose parts pass through each other it says nothing.
   static void _exactOrder(List<_Tri> tris) {
     final groups = <int, List<int>>{};
     for (var i = 0; i < tris.length; i++) {
@@ -849,8 +851,9 @@ class Renderer {
             continue;
           }
           final w = _pairOrder(ti, tj);
-          if (w == 0) continue;
-          small.add(w.abs() == 1);
+          final tiny = w.abs() == 1;
+          if (w == 0 || (tiny && !(_gapped(ti) && _gapped(tj)))) continue;
+          small.add(tiny);
           // (The farther is drawn first: w < 0, i is.)
           if (w < 0) {
             from.add(i);
@@ -862,14 +865,55 @@ class Renderer {
         }
       }
     }
-    // Kahn's order, the earliest in the sorted order first.
+    // The bigger ones first, by themselves.
+    final sure = [
+      for (var e = 0; e < from.length; e++)
+        if (!small[e]) e,
+    ];
+    final order = _inOrder(
+      n,
+      [for (final e in sure) from[e]],
+      [for (final e in sure) to[e]],
+      null,
+    );
+    if (sure.length == from.length) return order;
+    // Then the small ones too, from that order and never against it: what
+    // was right stays right.
+    final place = Int32List(n);
+    for (var k = 0; k < n; k++) {
+      place[order[k]] = k;
+    }
+    final keep = [
+      for (var e = 0; e < from.length; e++)
+        if (small[e] || place[from[e]] < place[to[e]]) e,
+    ];
+    return [
+      for (final k in _inOrder(
+        n,
+        [for (final e in keep) place[from[e]]],
+        [for (final e in keep) place[to[e]]],
+        [for (final e in keep) small[e]],
+      ))
+        order[k],
+    ];
+  }
+
+  /// 0 to [n] - 1 with each of [from] before its [to], else as they are
+  /// (Kahn's order, the earliest first). Where they go round in a circle
+  /// the [small] ones give way, then the earliest goes first.
+  static List<int> _inOrder(
+    int n,
+    List<int> from,
+    List<int> to,
+    List<bool>? small,
+  ) {
     final indeg = Int32List(n), start = Int32List(n + 1);
     // (Those of them that are no small ones.)
     final held = Int32List(n);
     for (var e = 0; e < from.length; e++) {
       start[from[e] + 1]++;
       indeg[to[e]]++;
-      if (!small[e]) held[to[e]]++;
+      if (small == null || !small[e]) held[to[e]]++;
     }
     for (var i = 0; i < n; i++) {
       start[i + 1] += start[i];
@@ -879,7 +923,7 @@ class Renderer {
     for (var e = 0; e < from.length; e++) {
       final k = fill[from[e]]++;
       next[k] = to[e];
-      if (small[e]) weak[k] = 1;
+      if (small != null && small[e]) weak[k] = 1;
     }
     // (Free; and free but for small ones, for when none is.)
     final heap = <int>[], almost = <int>[];
@@ -952,6 +996,8 @@ class Renderer {
     return out;
   }
 
+  static bool _gapped(_Tri t) => t.node!.sortSlack != null;
+
   /// The smaller [Node.sortSlack] of [a]'s and [b]'s nodes.
   static double _slackOf(_Tri a, _Tri b) => math.min(
     a.node!.sortSlack ?? exactSortSlack,
@@ -1021,6 +1067,13 @@ class Renderer {
     final na = a.node!, nb = b.node!;
     final ba = na.depthBias, bb = nb.depthBias;
     final da = _depthAt(a, mx, my) - ba, db = _depthAt(b, mx, my) - bb;
+    if (sure == 1) {
+      for (var k = 0; k < count; k++) {
+        final x = src[k * 2], y = src[k * 2 + 1];
+        final d = _depthAt(a, x, y) - ba - _depthAt(b, x, y) + bb;
+        if (d * (da - db) < 0) return 0;
+      }
+    }
     if ((da - db).abs() <= _slackOf(a, b)) {
       if (ba == bb) return 0;
       return ba < bb ? -sure : sure;
