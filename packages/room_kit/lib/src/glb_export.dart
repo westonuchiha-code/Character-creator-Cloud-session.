@@ -508,7 +508,6 @@ Uint8List exportRoomModelGlb(
     for (var i = 0; i < n; i++) {
       final c = cols == null ? 0xFFFFFFFF : cols[i];
       var kr = 1.0, kg = 1.0, kb = 1.0;
-      var skyR = 1.0, skyG = 1.0, skyB = 1.0;
       if (baked) {
         final nn = turn.transformed(
           Vector3(
@@ -521,14 +520,16 @@ Uint8List exportRoomModelGlb(
         kr = chan(ambient, 16) + chan(sunColour, 16) * d;
         kg = chan(ambient, 8) + chan(sunColour, 8) * d;
         kb = chan(ambient, 0) + chan(sunColour, 0) * d;
-        (skyR, skyG, skyB) = (kr, kg, kb);
-        // (A yard's floor in full sun is as bright as its picture, no
-        // more: its lit twin must be the same there, or a paler patch
-        // would lie round every lamp by day.)
-        if (raw != null && m.design.openSky) {
-          kr = math.min(kr, 1);
-          kg = math.min(kg, 1);
-          kb = math.min(kb, 1);
+        // (The day's light alone lifts ground to its own picture and no
+        // further, as [ch] has it: a lit twin's too, whose picture could
+        // show more, or a paler patch would lie round every lamp by day.
+        // Only the lamps go past it.)
+        if (raw != null) {
+          double most(double k, int s) =>
+              math.min(k, 1 / math.max(1e-6, chan(c, s) * chan(shade, s)));
+          kr = most(kr, 16);
+          kg = most(kg, 8);
+          kb = most(kb, 0);
         }
         if (pools.isNotEmpty && at != null) {
           final w = at.transform3(
@@ -587,22 +588,21 @@ Uint8List exportRoomModelGlb(
       // the Creator's renderer has it: a dark glow part's dim shade.)
       int ch(int v, double k, int s) => _linear16(v * k * chan(shade, s));
       if (raw != null) {
-        // (On an arena's ground the sky's own light stops at the picture's
-        // full brightness, as it does on the plain triangles beside these:
-        // only what a lamp adds goes past it. So by day a pool's ground is
-        // no paler than the ground round it, and the two meet without a
-        // line.)
-        double lift(int v, double k, double day, int s) {
+        // (The sky's own light has stopped at the picture's full
+        // brightness above: only what a lamp adds goes past it. On an
+        // arena's ground a corner its lamps don't reach stays there too,
+        // as on the plain triangles beside these, so the two meet without
+        // a line.)
+        double lift(int v, double k, int s) {
           final full = v * k * chan(shade, s);
-          if (!arenaGround) return full;
-          if (reach![i] <= roomLitReach) return math.min(255, full);
-          final sky = v * day * chan(shade, s);
-          return sky > 255 ? 255 + full - sky : full;
+          return arenaGround && reach![i] <= roomLitReach
+              ? math.min(255, full)
+              : full;
         }
 
-        raw[i * 3] = lift(c >> 16 & 0xFF, kr, skyR, 16);
-        raw[i * 3 + 1] = lift(c >> 8 & 0xFF, kg, skyG, 8);
-        raw[i * 3 + 2] = lift(c & 0xFF, kb, skyB, 0);
+        raw[i * 3] = lift(c >> 16 & 0xFF, kr, 16);
+        raw[i * 3 + 1] = lift(c >> 8 & 0xFF, kg, 8);
+        raw[i * 3 + 2] = lift(c & 0xFF, kb, 0);
       }
       colours[i * 4] = ch(c >> 16 & 0xFF, kr, 16);
       colours[i * 4 + 1] = ch(c >> 8 & 0xFF, kg, 8);
