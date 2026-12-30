@@ -3642,6 +3642,10 @@ one: 1 to 8 m a side, in rooms and outdoors.
 - **Made of**, **Shape** (square or round), **Look** (the four dungeon finishes), **Across**, **Along**,
   **Thick**, **Its top** (its height over the floor) and **Turn**.
 
+One can be put over a pit too (all but those hung in a frame, whose posts need
+a floor): crumbling stones over a drop, a lift out of a moat. It goes down as
+far as the pit does. In a walled yard there is no ceiling to stop it.
+
 While this page is open the platforms move, and a line shows each one's way
 (the one you are changing in orange). The ones that wait for someone show
 what they do every few seconds. In walk mode the ones that go by themselves
