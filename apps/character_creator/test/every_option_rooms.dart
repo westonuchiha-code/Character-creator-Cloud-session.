@@ -758,6 +758,35 @@ List<RoomAt> placeBases() {
         ],
       ),
     ),
+    // (A road with guardrails, open in one place.)
+    RoomAt(
+      town.copyWith(
+        streets: const [
+          RoomStreet(
+            id: 'street1',
+            points: [(0, 22), (43, 22)],
+            rails: StreetRails.both,
+            railGaps: [RailGap(6, 12)],
+          ),
+        ],
+      ),
+    ),
+    // (A track in the sky, not in its look's own colours: those are its
+    // first colourway.)
+    RoomAt(
+      area(80).copyWith(
+        tracks: const [
+          RoomTrack(
+            id: 'track1',
+            x: 40,
+            z: 20,
+            floats: true,
+            pieces: [TrackPiece(length: 15), TrackPiece(length: 15)],
+            sky: TrackSky(deck: 0xFF336699),
+          ),
+        ],
+      ),
+    ),
     // (A battle outdoors: its backdrop.)
     RoomAt(land.copyWith(battle: () => RoomBattle.standard(land))),
     RoomAt(
