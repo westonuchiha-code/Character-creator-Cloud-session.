@@ -272,6 +272,15 @@ Every move any character can play (both creators), as the Moves page groups them
 - Pull the pin and throw a grenade `grenadeThrow`* (2.9 s)
 - Put a mine down and arm it (from holding it) `minePlace`* (3.4 s)
 
+## Everyday: carrying a stack
+
+- Walk struggling with two monitors (loop) `stackWalk`* (loop)
+- Stand holding two monitors (loop) `stackStand`* (loop)
+- Nearly drop two monitors, and catch them `stackNearMiss`* (2.6 s)
+- Knocked over carrying two monitors `stackKnockedOver`* (2.0 s)
+- Get up after being knocked over `stackGetUp`* (2.8 s)
+- Run into someone, fall and jump up `runCrash`* (2.3 s)
+
 ## Everyday: standing about
 
 - Stand easy, the weight on one leg (loop) `standEasy`* (loop)

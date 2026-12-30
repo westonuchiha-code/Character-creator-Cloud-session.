@@ -444,8 +444,13 @@ Move _stackDown() => plantedMove(
   ],
 );
 
-HandGoal? _stackDownHand(HandScene s, double side) =>
-    s.stack == null || s.t > _stackLetGo ? null : _stackUnder(s, side);
+/// Under the lower one until it goes, then eased away into the fall.
+HandGoal? _stackDownHand(HandScene s, double side) {
+  final on = _k([(_stackLetGo, 1), (_stackDownAt - 0.1, 0)], s.t);
+  if (s.stack == null || on <= 0) return null;
+  final g = _stackUnder(s, side);
+  return _blend(g, g, 0, by: on);
+}
 
 StackSway _stackDownSway(double t) => StackSway(
   x: _k([(0, -0.03), (_stackLetGo, 0)], t),

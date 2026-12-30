@@ -127,6 +127,32 @@ void main() {
     });
   }
 
+  test('the near miss: the right hand catches the upper one, then is back', () {
+    for (final (name, make) in regular) {
+      final rig = make();
+      final clip = buildClip(moveById('stackNearMiss')!, rig);
+      final track = stackTracks[clip]!;
+      Vector3 inside(double t, {required bool upper}) {
+        clip.apply(t);
+        final w = stackWorlds(rig.root), pair = track.at(t, w);
+        final m = upper ? pair.high : pair.low;
+        final hand = w['handR']!.getTranslation();
+        return stackTurned(m.turn.inverted(), hand - m.at) / track.k;
+      }
+
+      for (final t in [0.0, clip.duration - 1e-3]) {
+        final q = inside(t, upper: false);
+        expect(q.y, inInclusiveRange(-0.12, 0.08), reason: '$name $t');
+        // (The lower one faces him: his right is its left.)
+        expect(q.x, inInclusiveRange(0.1, 0.33), reason: '$name $t');
+      }
+      // Caught: at its right side, between its foot and its top.
+      final q = inside(1.1, upper: true);
+      expect(q.x, inInclusiveRange(-0.3, -stackWide / 2), reason: name);
+      expect(q.y, inInclusiveRange(-0.05, stackTall), reason: name);
+    }
+  });
+
   test('let go, both come to rest on the floor and stay there', () {
     final rig = _rig(keiDesign);
     final clip = buildClip(moveById(_down)!, rig);

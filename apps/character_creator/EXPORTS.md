@@ -980,6 +980,7 @@ The game set (`glb_moves.dart`, `gameClips`), by scene and group:
 | field | townWork | work with a tool in the hand (wrench, hammer, welding torch, broom) at a bench, at something low, under a vehicle: see "Everyday moves" below |
 | field | townShop | the keeper behind a shop counter (standing, waving a customer over, handing something across, wiping a glass) and cooking at a stove: see "Everyday moves" below |
 | field | townThings | with a thing in the hands: a hand radio, a map, typing standing at a console, binoculars, carrying a box (standing, walking, putting it down, picking it up), petting an animal, a throw with a pull first: see "Everyday moves" below |
+| field | townStack | carrying two old monitors stacked in both arms (walking, standing, a near miss, knocked over, getting up) and the runner who crashes into somebody: see "Carrying a stack" below |
 | field | townStand | townspeople standing about, all loops: the weight on one leg, arms crossed, hands on the hips, hands behind the back, checking a wristwatch, tapping a foot, rocking on the heels, scratching the head, a stretch: see "Everyday moves" below |
 | field | townTalk | two people talking, all loops: calm talk, excited talk, arguing, explaining with the hands, whispering behind a hand, listening and nodding, doubtful listening, laughing along: see "Everyday moves" below |
 | field | townBeats | short scene beats: pointing the way, beckoning, a step back in surprise, looking up at something huge, looking down over an edge, kneeling to a child, a hand to the heart, a lookout, shivering, wiping the brow, a cough: see "Everyday moves" below |
@@ -1277,6 +1278,7 @@ stowed` when the character carries any).
 | `townWork` | all loops, the tool in the hand from start to end. `wrenchStand` (at a `bench`: the left hand braced flat on it, the right pulls a `wrench` round a bolt at `workAt` towards the body, the weight going back behind the pull, swings it back, pulls again), `repairCrouch` (down on the right knee at a low `workpiece`, the left hand holding it, the right turning a `wrench` on its near face), `underCarWork` (on the back on a `creeper`, the head and arms under the `vehicleUnderside` ahead of the root, one knee up; the left palm up against the underside, the right turning a `wrench` there), `weld` (bent over a `bench`: a `weldingMask` held before the face in the left hand, a `weldingTorch` in the right drawn along a seam from `sparksOn` to `sparksOff`, then the torch lifted and the mask aside for a look), `sweep` (a `broom` in both hands, drawn across the floor ahead from her right to her left with the weight and the chest going with it, lifted back, a shorter stroke), `hammer` (at a `bench`: the left hand steadies the work, the `hammer` comes up from the elbow and lands on `workAt` at each `hit`, twice a round, the body dropping in behind the blow) |
 | `townShop` | the keeper stands on the root behind a `counter` (lower than the bar's; the customer is on its far side, +Z). `counterStand` (loop: leaning on both hands flat on the counter, the weight going from foot to foot, a look along the shop), `counterBeckon` (once, from and back to `counterStand`: the right hand out over the counter at shoulder height, palm down, the fingers drawn down towards her twice, the body leaning in after it), `counterHand` (once, from and back to `counterStand`: takes the `goods` standing at `from` by the right hand, carries them across leaning out on the left arm, holds them out at `to` over the far side, where the customer takes them at `release`), `wipeGlass` (loop: a `glass` in the left hand before the chest, a `cloth` in the right worked round in its mouth, then the glass held up for a look), `cookStove` (loop, at a `stove`: a `pan`'s handle in the left hand, the pan at `workAt`; a `spoon` in the right stirs round in it, then is lifted while the pan is shaken to and fro twice, at each `shake`) |
 | `townThings` | `radioTalk` (loop: a `radio` in the right hand at the mouth, talking with small nods from `talkOn` to `talkOff`, then lowered a little and listened to, the eyes going round), `mapRead` (loop: a `map` open in both hands before the chest, the eyes over it, then up and off to her left at the land and back), `typeStand` (loop, at a `console`: both hands on the keys, each in its own time, the eyes on a screen over them with a look down at the hands), `binocularsLook` (loop: `binoculars` at the eyes in both hands, the elbows out, the body turning slowly from her right to her left and back), `boxIdle` (loop: a `box` in both arms before the belly, leaning back against its weight, a hitch for a better hold), `boxWalk` (loop on the spot, `rootSpeed` like `walk`: short steps with the box, the arms still), `boxPutDown` (once, from `boxIdle`: down on bent knees, the box set on the floor ahead at `to` and let go at `release`, up again with empty arms), `boxPickUp` (once, `boxPutDown` backwards: down to the box standing at `from`, hands on it at `take`, up into `boxIdle`), `petAnimal` (once, from and back to standing: down on bent knees, the right hand strokes back along the animal's back at `workAt` at each `stroke`, three times), `throwWindup` (once, from and back to standing: the weight back, the chest turned away, the right hand with the `thrown` thing drawn far back and up, the left arm out at the mark; then round and over the shoulder, let go at `release`, followed through down in front with the right heel up), `grenadeThrow` (once, from and back to standing: the `grenade` in the right hand brought up before the chest, the left hand on its ring, the pin out sideways at `pinOut`: hide the grenade's `pin` node then; then the same throw, let go at `release`: let its `lever` fly), `minePlace` (once, from holding a `mine` before the belly in both hands: down on bent knees, the mine set on the floor at `to` by `release`, the right hand down on its top at `armed`, standing up again) |
+| `townStack` | two old monitors carried in both arms, one on the other, and what happens when somebody runs into it; see "Carrying a stack" below. `stackWalk` (loop on the spot, `rootSpeed` like `walk`: leaning back, small quick steps, looking round one side and then the other, a wobble in between), `stackStand` (loop: the weight from leg to leg, a hitch for a better hold), `stackNearMiss` (once, from and back to `stackStand`: they sway from `sway` on, the right hand flies up and catches the upper one at `catch`), `stackKnockedOver` (once, from `stackStand`: hit from the front at `hit`, the monitors leave the arms at `release`, on his back at `land`; they come down at `lowLands` and `highLands`), `stackGetUp` (once: from how that ends up to standing, arms empty), `runCrash` (once, no stack: the one who ran into somebody; starts running, `hit`, thrown back onto the seat at `land`, quickly up again by `up`, ends standing) |
 | `townStand` | all loops, no furniture, empty hands, so several people in one street do not stand alike: `standEasy` (the weight on her left leg, over onto the right and back, arms loose, a look about), `standArmsCrossed` (weight on the right leg, leaning back a little, a slow look to her left), `standCrossedRock` (arms crossed, rocking from leg to leg in time, the chin up), `standHandsHips` (feet apart, chest up, looking from side to side), `standHandsBack` (upright, one hand in the other at the small of the back, a look up and round), `standCheckWatch` (the left wrist brought up before the chest and looked at, then a look along the street), `standTapFoot` (weight on the left leg, left hand on the hip, the right foot out and its toes tapping at each `tap` cue), `standRockHeels` (hands one over the other in front, up on the toes, back onto the heels), `standScratchHead` (the right hand up to the back of the head, a scratch, a look round), `standStretch` (both arms up over the head, up on the toes, let down out to the sides). Each can be cut or cross-faded at any time; the hands are placed on this character's own hips, chest and back |
 | `townTalk` | all loops, cut or cross-faded at any time, for two people facing each other. `workAt` is where the other one's face is: straight ahead at talking distance (1.1 m on the base figure, scaled to this character). Stand the two that far apart, each facing the other; nothing of either comes past half way, so they never touch, whichever clips they play (when the two differ in size, use the bigger one's distance). `talkCalm` (weight on one leg, one hand turning over low with the words, then the other leg and the other hand), `talkExcited` (leaning in, bouncing on the knees, both hands up and thrown open), `talkArgue` (a foot forward, the weight thrown onto it with each chop of the right hand at the `point` cues, left hand on the hip, then back on the heels with the hand wide), `talkExplain` (this on her right, that on her left, the two brought together, laid out wide; the chest and eyes go with the hands), `talkWhisper` (a look over each shoulder, then leaning in with the right hand stood beside the mouth from `whisperOn` to `whisperOff`), `listenNod` (hands one over the other in front, head a little to one side, nods), `listenDoubt` (leaning back, left arm across the belly, right hand at the chin, a slow shake of the head, the chin up), `laughAlong` (head back on the breath in, shoulders shaking, folding over a hand on the belly, up again) |
 | `townBeats` | once, from standing and back to standing, unless marked: `pointWay` (weight and head to her left first, then the left arm out along the road at `point`; `workAt` is a spot the arm points at, to her left and a little ahead, so turn the character until that lies on the road), `beckonCome` (chin up, the right hand out palm up at shoulder height, drawn in from the elbow to beside the face, fingers up, at each `beckon`), `surpriseBack` (head and chest jerk back, hands up, the right foot steps back and catches the weight, a stare, the foot brought back: the root does not move), `lookUpHuge` (the head up first, the chest after, a foot set back; `workAt` is where the huge thing is looked at), `lookDownEdge` (a half step to an edge at `workAt`, hips back, arms out for balance, head and chest out over the drop, back again), `kneelToChild` (down onto the right knee, left hand on the left knee; ends kneeling; `workAt` is a child's face before it), `kneelChildTalk` (loop on one knee: nods, the right hand talking), `kneelChildUp` (up again: `kneelToChild` backwards), `handToHeart` (the right hand onto the chest, the head bowed over it), `lookout` (loop: feet apart, the right hand shading the eyes, the body turning slowly from side to side), `shiverCold` (loop: arms hugged round the body, shoulders up, shaking, a stamp of each foot), `wipeBrow` (loop: sagging in the heat, the back of the right hand drawn across the brow), `cough` (the right fist before the lips, the chest jerking at each `cough`) |
@@ -1304,6 +1306,48 @@ pose on every base, and read back from an ordinary body's file and from
 one with very short arms and a big head; the extras, and a written .glb read back).
 Sheets: `tool/everyday_sheet_test.dart` (the furniture drawn from the
 clips' own extras).
+
+### Carrying a stack
+
+The `stack` clips (`stackWalk`, `stackStand`, `stackNearMiss`,
+`stackKnockedOver`) carry two of the Room Creator's own home computer
+monitors (`sgMonitor`). The character's .glb (anime and realistic) then has
+two more nodes on its hips, `stack_low` and `stack_high`, and those clips
+key them: hang a monitor on each and it is carried, sways, falls and lies
+where the Creator's stage draws it. A node's origin is the middle of the
+monitor's foot, +Y up, +Z its screen; the lower one's screen is against the
+chest. A file without these clips has no such nodes. The monitor itself is
+the prop file `<name> - prop - monitor.glb` (see Props): one file, used
+twice, already in this character's size.
+
+The stack is held as far out as this character's own chest, belly, hair and
+clothes need. The clip's extras `stack`:
+
+| Key | What it is |
+|---|---|
+| `prop`, `nodes` | the prop file's id (`monitor`) and the two nodes it goes on |
+| `object`, `objectScale` | the Room Creator's object it is, and how many times as big it is carried: a game that has the room object puts that there |
+| `size` | one monitor, metres: wide, tall, deep |
+| `release` | only on `stackKnockedOver`: `at` (seconds: they leave the arms) and, for each node, where it is then (`at`, `rotation`), `velocity` (m/s, of its middle) and `angularVelocity` (rad/s), all in the clip's start axes from the root, when it is on the floor (`lands`) and when it lies still (`still`) |
+| `fit` | whether the stack is clear of THIS character's body: `marker` (`green`; `yellow` past 10 mm, `red` past 30 mm), `clearOfBody`, `conflicts` (`stackInBody`, with `mm`). Every ordinary body is green; very short arms (small NPC bodies) are not. Nothing is blocked |
+
+Dropped by the game: at `release.at` take the two off the nodes, make them
+objects at `at` / `rotation` with `velocity` and `angularVelocity`, and
+leave them to the game's physics. Or do nothing: the nodes fall, roll and
+come to rest on a flat floor by themselves, and stay there in the clip's
+last pose; `stackGetUp` does not key them, so before playing it take the
+two off the nodes and leave them lying where they are.
+
+A carrier in the street: loop `stackWalk`; somebody just misses him:
+`stackNearMiss`, then on; somebody runs into him: `stackKnockedOver` on him
+and `runCrash` on the runner at the same moment (both have `hit` in their
+cues), then `stackGetUp`. The runner's crash ends standing, ready for `run`.
+
+Test: `test/stack_moves_test.dart` (every ordinary body, the realistic man
+and woman too: the skin and clothes clear of both monitors all through, the
+hands under them; let go without a jump, never under the floor, at rest at
+the end; the clips joining; the nodes, keys, extras and the monitor's own
+file read back from both kinds of character).
 
 ### Car seats
 
@@ -6108,7 +6152,11 @@ clips still say which prop they show, so a game can use its own.
 `apps/character_creator/lib/src/held_props.dart` (`heldProps`) lists them;
 today: `potion` (`Potion bottle`, type `bottle`, on `grip_R`, held by
 `drinkPotion`) and `potionLeft` (`Potion bottle (left hand)`, the same
-bottle on `grip_L`, held up by the battle's `useItem`). The rap moves (`rapMic`, `victoryMic`) pose a hand at the
+bottle on `grip_L`, held up by the battle's `useItem`), and `monitor`
+(`Old monitor`, type `monitor`, on `stack_low` and `stack_high`, two of
+them: see "Carrying a stack"; it has its pictures as textures and its size
+baked in, so no `gearScale`, `hand` `both`, `attach` a list of the two
+nodes). The rap moves (`rapMic`, `victoryMic`) pose a hand at the
 lips but the stage draws no mic, so there is no mic prop yet.
 
 | What | Value |

@@ -671,7 +671,7 @@ character: they only change how it is shown.*
 - **Moves**: a row per group. Left and right play the next move at once; A
   opens the group as a list. Groups: Standing, Actions, the Everyday groups
   (bar and rest, work, shops, with
-  things), Japanese manners, Older people (a stooped
+  things, carrying a stack), Japanese manners, Older people (a stooped
   stand and a slow, short-stepped walk: any character can play them),
   Short dances (thirteen little loops), Celebration jumps (twelve, from
   small happy hops to a front flip), Kicks (eleven, from a quick snap to a
@@ -747,6 +747,17 @@ character: they only change how it is shown.*
   put it down, pick it up), pet an animal at knee height, throw with a
   pull first, pull the pin and throw a grenade, put a mine down and arm
   it (the things themselves: Items, Grenades & mines).
+  *Carrying a stack*: struggle along under two old computer monitors
+  stacked in both arms (loop: leaning back, small quick steps, looking
+  round one side and the other), stand with them (loop), a near miss (they
+  sway, a hand flies up and catches the top one), knocked over backwards
+  (the monitors fly out of the arms and land on the floor), get up again;
+  and Run into someone, for the one who hit him: thrown back, down and
+  quickly up. The stage draws the monitors; the exported character has a
+  place for each and the monitor comes as its own file beside it, with the
+  moment they leave the arms, so a game can drop them as objects.
+  (EXPORTS.md, Carrying a stack.) Very small bodies' arms are too short to
+  hold it clear of the chest: their file says so.
   *Standing about* (all loops, for people waiting in a street): stand
   easy with the weight going from one leg to the other, arms crossed,
   hands on the hips, hands behind the back, check a wristwatch, tap a
@@ -779,7 +790,8 @@ character: they only change how it is shown.*
   looking about (loop), climb out again. The opening is sized to this
   character, and the figure starts and ends up on the deck: on the stage
   that is as high over the floor as the rim.
-  The stage shows the character alone (no furniture, empty hands); the
+  Apart from the stack the stage shows the character alone (no furniture,
+  empty hands); the
   exported .glb says for each clip where the stool, counter, sofa or bed
   stands for this character, what the hand holds and when it is taken and
   put down, where the work is done and when a hammer lands or a weld

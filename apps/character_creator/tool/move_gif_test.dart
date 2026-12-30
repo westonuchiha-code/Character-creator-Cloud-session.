@@ -189,6 +189,14 @@ void main() {
             if (p.x == 0 && p.y == 0 && p.z == 0) return;
             if (q.name == 'hips') hip = p;
             ps.add(p);
+            // (A carried monitor is all in the picture, wherever it falls.)
+            if (stackNodes.contains(q.name)) {
+              for (final d in const [-0.3, 0.3]) {
+                ps
+                  ..add(p + Vector3(d, 0.3, 0))
+                  ..add(p + Vector3(0, 0.3, d));
+              }
+            }
           });
           joints.add(ps);
           hips.add(hip);

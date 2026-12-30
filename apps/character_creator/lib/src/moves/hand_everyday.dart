@@ -70,7 +70,8 @@ class HandScene {
     this.stack,
   ]) : pulled = pulled ?? Vector3.zero();
 
-  /// The two monitors carried, where they are now (moves_everyday_stack.dart).
+  /// The two monitors carried, where the arms have them now
+  /// (moves_everyday_stack.dart); once let go, where they would be held.
   final StackPair? stack;
 
   /// How far the hand placed before this one (the right, when this is
@@ -639,9 +640,7 @@ void _everyday(
           eyes,
           facesNow,
           pulled.clone(),
-          track == null || t > (track.play.release ?? double.infinity)
-              ? null
-              : stackHeld(w, k, track.out, track.play.sway(t)),
+          track == null ? null : stackHeld(w, k, track.out, track.play.sway(t)),
         ),
       );
       if (goal == null || goal.by <= 0) continue;
