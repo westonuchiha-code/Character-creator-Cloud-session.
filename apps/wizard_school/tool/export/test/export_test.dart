@@ -96,8 +96,8 @@ const toastWay = 'toast.plain';
 const uiTheme = 'candy';
 const uiPieces = {
   'window', 'title_plate', 'dialog_tail', 'arrow_next', 'arrow_target', //
-  'money_plate', 'icon_money_2', 'digits_hud', 'icon_talk',
-  'icon_magic', 'race_stat', 'digits_race', 'digits_race_red', 'button',
+  'panel_inset', 'icon_money_2', 'icon_talk',
+  'icon_magic', 'digits_race', 'digits_race_red', 'button',
   'bar_frame', 'bar_fill', 'item_toast',
 };
 

@@ -97,8 +97,8 @@ class Hud {
 
   static const _names = [
     'window_candy', 'title_plate_candy', 'arrow_next_candy', //
-    'arrow_target_candy', 'money_plate', 'icon_money_2', 'digits_hud',
-    'icon_talk', 'race_stat_candy', 'digits_race', 'digits_race_red',
+    'arrow_target_candy', 'panel_inset_candy', 'icon_money_2', //
+    'icon_talk', 'digits_race', 'digits_race_red',
     'button_candy', 'bar_frame_candy', 'bar_fill', 'item_toast',
   ];
 
@@ -252,26 +252,49 @@ class Hud {
     )..layout(maxWidth: wide);
   }
 
-  /// The time to the bell, on its plate.
-  void _clock(Canvas c, String shown, bool red, double dot) {
-    final at = Offset(8 * dot, 8 * dot);
-    final plate = _pieces['race_stat_candy']!;
-    plate.draw(c, at, dot, 2);
+  // The clock, the coins and the health lie on one kind of plate, with
+  // one kind of number: its height, and where the first two are, in dots.
+  static const _plate = 23.0, _clockAt = 8.0, _coinsAt = 34.0;
+  static const _numbered = 82.0;
+
+  Rect _onPlate(Canvas c, double x, double y, double wide, double dot) {
+    final r = Rect.fromLTWH(x * dot, y * dot, wide * dot, _plate * dot);
+    _pieces['panel_inset_candy']!.drawOver(c, r, dot);
+    return r;
+  }
+
+  /// [text] in the clock's digits, up against the right of [plate].
+  void _number(
+    Canvas c,
+    String text,
+    Rect plate,
+    double dot, [
+    bool red = false,
+  ]) {
     final digits = _pieces[red ? 'digits_race_red' : 'digits_race']!;
     final glyphs = digits.about['glyphs']!;
     final list = glyphs is String
         ? glyphs.split('')
         : (glyphs as List).cast<String>();
     final widths = (digits.about['glyphWidths']! as List).cast<num>();
-    final slot =
-        ((plate.about['hud']! as Json)['slots']! as List).first as Json;
-    final r = (slot['rect']! as List).cast<num>();
-    var x = (r[0] + r[2]).toDouble();
-    for (final g in shown.split('').reversed) {
+    var x = plate.width / dot - 5;
+    for (final g in text.split('').reversed) {
       final i = list.indexOf(g);
       x -= widths[i] + 1;
-      digits.draw(c, at + Offset(x * dot, r[1] * dot), dot, i);
+      digits.draw(c, plate.topLeft + Offset(x * dot, 3 * dot), dot, i);
     }
+  }
+
+  /// The time to the bell.
+  void _clock(Canvas c, String shown, bool red, double dot) {
+    final plate = _onPlate(c, 8, _clockAt, _numbered, dot);
+    final name = _text('Time', dot, ink: _ink);
+    name.paint(
+      c,
+      plate.topLeft +
+          Offset(6 * dot, ((_plate - name.height / dot) / 2).round() * dot),
+    );
+    _number(c, shown, plate, dot, red);
   }
 
   final _buttons = <Rect>[];
@@ -356,26 +379,12 @@ class Hud {
     }
   }
 
+  /// The coins she has.
   void _count(Canvas c, int worth, double dot, {bool under = true}) {
-    final at = Offset(8 * dot, (under ? 37 : 8) * dot);
-    _pieces['money_plate']!.draw(c, at, dot);
-    _pieces['icon_money_2']!.draw(c, at, dot);
-    final digits = _pieces['digits_hud']!;
-    final glyphs = digits.about['glyphs']!;
-    final widths = (digits.about['glyphWidths']! as List).cast<num>();
-    final list = glyphs is String
-        ? glyphs.split('')
-        : (glyphs as List).cast<String>();
-    final text = '$worth';
-    // (Against the right of its field, 38 x 8 dots at 15, 3; the digits'
-    // ink is in the middle of a frame 15 high.)
-    var x = 15.0 + 37;
-    for (final g in text.split('').reversed) {
-      final i = list.indexOf(g);
-      x -= widths[i];
-      digits.draw(c, at + Offset(x * dot, 0), dot, i);
-      x -= 1;
-    }
+    final plate = _onPlate(c, 8, under ? _coinsAt : _clockAt, _numbered, dot);
+    final coin = _pieces['icon_money_2']!;
+    coin.draw(c, plate.topLeft + Offset(6 * dot, 4 * dot), dot);
+    _number(c, '$worth', plate, dot);
   }
 
   /// Over the teacher's head: an arrow, or the talk mark in reach.
@@ -423,19 +432,32 @@ class Hud {
     _count(c, s.coins.worth, dot);
     // In the top right corner; a narrow screen has no room for it beside
     // the clock: under it, across from the coins.
+    // (Beside the toast, as long as she has it.)
     const wide = 76.0, high = 8.0;
+    final toast = _pieces['item_toast']!;
+    final beside = run.toast ? toast.wide + 4 : 0;
     final across = (size.width / dot).floorToDouble();
-    final right = (across - 8) * dot;
+    final long = wide + 12 + beside;
+    final plate = _onPlate(
+      c,
+      across - 8 - long,
+      across >= 236 ? _clockAt : _coinsAt,
+      long,
+      dot,
+    );
+    if (run.toast) {
+      toast.draw(c, plate.topLeft + Offset(6 * dot, 4 * dot), dot);
+    }
     final bar = Rect.fromLTWH(
-      right - wide * dot,
-      (across >= 290 ? 12 : 40) * dot,
+      plate.right - (6 + wide) * dot,
+      plate.top + 8 * dot,
       wide * dot,
       high * dot,
     );
     _pieces['bar_frame_candy']!.drawOver(c, bar, dot);
     final fill = _pieces['bar_fill']!;
-    final long = ((wide - 4) * run.health / 100).ceilToDouble();
-    if (long > 0) {
+    final full = ((wide - 4) * run.health / 100).ceilToDouble();
+    if (full > 0) {
       final low = run.health <= 35;
       c.drawImageRect(
         fill.image,
@@ -443,18 +465,10 @@ class Hud {
         Rect.fromLTWH(
           bar.left + 2 * dot,
           bar.top + 2 * dot,
-          long * dot,
+          full * dot,
           (high - 4) * dot,
         ),
         UiPiece._paint,
-      );
-    }
-    if (run.toast) {
-      final t = _pieces['item_toast']!;
-      t.draw(
-        c,
-        Offset(bar.left - (t.wide + 4) * dot, bar.center.dy - t.high / 2 * dot),
-        dot,
       );
     }
     if (panel != null) {
