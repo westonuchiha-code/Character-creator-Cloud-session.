@@ -67,7 +67,7 @@ All creators are inside the one app. Open them from the Start menu.
 | Ride Creator | Skateboards | `ride` | `.glb` |
 | Vehicle Creator | Karts, cars, monster trucks and boats (toy-like, mix and match) | `vehicle` | `.glb` + `.vehicle.json` |
 | Car Creator | Detailed road cars (nine bodies) with tuning parts | `car` | `.glb` |
-| Item Creator | Potions and drinks, keys, coins, gems, books, boxes, spiky balls, orbs, mushrooms, desk toys, chests, plain items (healing and cures) | `item` | `.glb` + `.item.json`, inventory icon |
+| Item Creator | Potions and drinks, keys, coins, gems, books, boxes, spiky balls, orbs, mushrooms, desk toys, chests, plain items (healing and cures, food) | `item` | `.glb` + `.item.json`, inventory icon |
 | Room Creator | Rooms, yards, big spaces and sculpted outdoor land, with furniture, logic and battle settings | `room` | `.glb` (+ the room design) |
 | Monster Creator | Monsters on their own skeleton (spider, bat, rat) | `monster` | `.glb` with moves |
 | Effects | Battle and magic effects, smoke, status loops, emote bubbles | (pictures; voxels: models) | `.png` sheet + `.vfx.json`; voxels `.voxel.glb` + `.vox` |
@@ -2214,6 +2214,11 @@ Each family has its own categories:
   paint, rust, stains). A colourway marked clear has a see-through shell
   with what is inside modelled. Each exports with its `kind`, a `use`
   hint, `colourway`, `clear`, `wear`, `restsOn` and where a hand holds it.
+  - **Food:** Slice of toast, Toast with a bite taken; each plain,
+    buttered or with strawberry jam, from pale to dark. A game can lay it
+    on something, put it in a hand, or have any character hold it in the
+    mouth: every character's file has a place for that on the lips, and
+    the face to show with it.
   - **Healing & cures:** Pill bottle, Capsule, Blister pack, Bandage roll,
     First-aid kit (a carry case), First-aid pouch, Syringe, Auto-injector,
     Ointment tube, Salve tin, Antidote vial, Ampoule.
@@ -3055,7 +3060,8 @@ locks. A small room takes 8 doors and windows; a big one up to 32.
   towers; boomboxes, CD players, hi-fi parts, cordless phones, oscilloscopes
   and a pedestal fan; cookies, buns, croissants, danishes and cakes with a
   bakery tray; banknotes, lighters, ashtrays, CDs and cassettes;
-  whiteboards, cubicle panels, a photocopier and mailboxes; a microwave, a
+  whiteboards, cubicle panels, a photocopier and mailboxes; a toaster (its
+  toast down, popped up, or taken out), a microwave, a
   vending machine, a dryer, a carousel and arcade motorbikes.
 - **Items**: your saved Item Creator items, by their pictures. Pick one and
   place it like any object. It is saved and exported with the room.

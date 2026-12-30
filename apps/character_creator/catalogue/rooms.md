@@ -407,6 +407,7 @@ An object lists its own below; (world) means its first look and three or four of
 - Kettle `ktKettle`: 0.5 x 0.5 x 0.28 m; (world)
 - Sink cabinet `ktSink`: 1 x 1 x 1.12 m; (world)
 - Microwave `hmMicrowave`: 0.5 x 0.5 x 0.27 m; colours Black and chrome, Red and cream, Almond
+- Toaster `hmToaster`: 0.5 x 0.5 x 0.24 m; looks Empty; colours Tomato red, Aqua and tangerine, Almond
 - Kitchenette: mint `apKitchenette`: 2 x 1 x 2.1 m; (world)
 - Kitchenette: wood `apKitchenetteWood`: 2 x 1 x 2.1 m; (world)
 

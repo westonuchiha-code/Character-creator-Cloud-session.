@@ -59,7 +59,7 @@ void main() {
       isNotEmpty,
     );
     // (A family still coming cannot be built.)
-    expect(ItemKit.validate(const GameItemDesign(family: 'food')), isNotEmpty);
+    expect(ItemKit.validate(const GameItemDesign(family: 'bag')), isNotEmpty);
   });
 
   test('designs survive JSON', () {

@@ -20,6 +20,7 @@ import 'plain_ammo.dart';
 import 'plain_bombs.dart';
 import 'plain_cures.dart';
 import 'plain_drops.dart';
+import 'plain_food.dart';
 import 'plain_icons.dart';
 import 'plain_items.dart';
 import 'plain_materials.dart';
@@ -76,6 +77,11 @@ class PlainBuild {
   /// Where a hand holds it (null: its middle) and how thick it is there.
   Vector3? hold;
   double? holdRadius;
+
+  /// Where a mouth holds it, for what can be carried in one: the point
+  /// that goes to the lips, and how far its other end hangs down
+  /// (radians). A point at its +Z end: it is held turned round.
+  (Vector3, double)? bite;
   final points = <String, Vector3>{};
   final game = <String, Object?>{};
 
@@ -110,6 +116,7 @@ final Map<String, PlainBuilder> _builders = {
   ...junkBuilders,
   ...streetBuilders,
   ...dropBuilders,
+  ...foodBuilders,
   ...materialBuilders,
   ...trinketBuilders,
   ...ammoBuilders,
@@ -157,6 +164,7 @@ ItemModel buildPlain(GameItemDesign d, FacetLook look) {
     holdRadius: b.holdRadius ?? math.min(size.x, size.z) / 2,
     bounds: (lo, hi),
     icon: plainIcons[kind.id],
+    bite: b.bite,
     points: {
       'top': Vector3(mid.x, hi.y, mid.z),
       'bottom': Vector3(mid.x, lo.y, mid.z),

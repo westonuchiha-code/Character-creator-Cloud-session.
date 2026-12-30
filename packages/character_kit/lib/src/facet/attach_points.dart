@@ -54,6 +54,11 @@ double facetMouthBelow(FacetSpec s) =>
 double facetBrowAbove(FacetSpec s) =>
     (s.head.eyeH * 0.78 + s.head.browY) * s.head.height;
 
+/// The face picture that holds something in the mouth: the teeth of the
+/// top row over it, the lips drawn back (every face style, and in every
+/// mood as `mood_<name>_mouthE`). On the `mouth` node as `extras.face`.
+const mouthHoldFace = 'face_mouthE';
+
 /// The attach point names, in the order they are written.
 const facetAttachNames = [
   'grip_R',
@@ -75,6 +80,8 @@ const facetAttachNames = [
   'hand_L',
   'hand_R',
   'waist',
+  // What is held in the mouth (a slice of toast, a flower stem, a letter).
+  'mouth',
 ];
 
 /// The joint (a [facetJoints] name) each attach point is on.
@@ -96,6 +103,7 @@ const facetAttachJoint = {
   'hand_L': 'handL',
   'hand_R': 'handR',
   'waist': 'hips',
+  'mouth': 'head',
 };
 
 /// [s]'s attach points, in [facetAttachNames] order.
@@ -172,6 +180,20 @@ List<AttachPoint> facetAttachPoints(FacetSpec s) {
       'hips',
       Vector3(0, s.hipsY, hipRing.z + hipRing.front) - at['hips']!,
       none,
+    ),
+    // The lips, on the face's own surface: what is held in the mouth. Sized
+    // as in the hand, so a thing stays the same on its way there.
+    AttachPoint(
+      'mouth',
+      'head',
+      Vector3(
+            0,
+            s.chinY + s.head.mouthY * s.head.height,
+            headOutline(s, s.head.mouthY).$2,
+          ) -
+          at['head']!,
+      none,
+      gearScale: k,
     ),
   ];
 }

@@ -102,6 +102,9 @@ Map<String, RealisticBindJoint> realisticBind(FacetSpec s) {
   return out;
 }
 
+/// How far up the head from the chin (head heights) the painted lips meet.
+const _mouthUp = 0.2;
+
 /// Where a realistic body's attach points are: the same names on the
 /// same joints as every character's ([facetAttachNames]), set on this
 /// body's own head.
@@ -132,6 +135,7 @@ List<AttachPoint> realisticAttachPoints(
   final own = {
     'head_top': onHead((0, form.f.height, form.f.headZ)),
     'face': onHead(form.headPoint(0, 0.53).$1),
+    'mouth': onHead(form.headPoint(0, _mouthUp).$1),
     'ear_L': onHead((lobe.$1, lobe.$2, form.f.headZ - 0.012), 0.004),
     'ear_R': onHead((-lobe.$1, lobe.$2, form.f.headZ - 0.012), 0.004),
   };
@@ -153,7 +157,9 @@ List<AttachPoint> realisticAttachPoints(
                 a.joint,
                 own[a.name]!,
                 a.rotation,
-                gearScale: a.gearScale,
+                gearScale: a.name == 'mouth' && low != null
+                    ? ps2HeldScale(low, s)
+                    : a.gearScale,
                 mouthBelow: a.mouthBelow,
                 // (Its painted brows, a share of its head.)
                 browAbove: a.browAbove == null ? null : s.head.height * 0.06,
@@ -926,6 +932,7 @@ RealisticBodyExport exportRealisticBody(
       'extras': {
         'attach': a.name,
         'gearScale': ?a.gearScale,
+        if (a.name == 'mouth') 'face': mouthHoldFace,
         'mouthBelow': ?a.mouthBelow,
         'browAbove': ?a.browAbove,
       },
