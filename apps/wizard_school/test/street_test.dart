@@ -176,9 +176,15 @@ void main() {
       // camera itself is never close up to her, nor makes a jump.
       final c = s.camera.camera;
       var least = 9.0, jump = 0.0;
+      double? porch;
       var was = c.position;
       p.heard = (_) {
         if (p.at.$1 > -10.6) expect(s.run.over, false);
+        // From the porch in through the doors the floor is level.
+        if (p.at.$1 < -9) {
+          porch ??= p.hero.y;
+          expect(p.hero.y, closeTo(porch!, 0.02), reason: 'at ${p.at}');
+        }
         final h = p.hero;
         final away = c.position - Vector3(h.x, h.y + 1, h.z);
         least = math.min(least, away.length);

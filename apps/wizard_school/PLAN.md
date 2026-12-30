@@ -20,7 +20,6 @@
 - **Stand-ins until they are in main:** both falls (Eddie: the man's carrying and falling, hers), 
 - **The toast** is the Item Creator's slice (`food`, `toast.plain`) on her `mouth` node, its icon `item_toast`.
 - **The school** behind the gate is the Room Creator's Japanese school whole (`BuildingType.school`), its front doors open. The level ends inside, by any of its three pairs of doors (`SchoolDoors` in `street_story.dart`, from the file's own door points); the camera waits outside and sees her in.
-  - A fault in the creator (told to Duke, 2026-12-30): the concrete band round a building's foot runs through the school's entry too, a 25 cm step over its real floor (`building_build.dart`, "A plinth band round the foot"). She gets up it.
 - **Touch controls (the owner, 2026-12-30: "The touch controls, make them like a real controller"):** two fixed sticks, four buttons in a diamond, Start at the top; what does nothing just now is dimmed and keeps its place.
 
 ---
