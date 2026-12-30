@@ -13057,7 +13057,8 @@ without words; `pill` is the plain one.
 thing in a bag or shop list: `item_medicine`, `item_food`, `item_drink`,
 `item_ammo`, `item_gun`, `item_blade`, `item_armour`, `item_hat`,
 `item_accessory`, `item_key`, `item_tool`, `item_part`, `item_fuel`,
-`item_scrap`, `item_bomb`, `item_book`, `item_toast` (a buttered slice).
+`item_scrap`, `item_bomb`, `item_book`, `item_toast` (a buttered slice),
+`item_life` (a heart), `item_speed` (a running shoe).
 
 **Screens** (group Screens). Pieces that leave room for the game's own
 picture and words say where in `areas`: `{name: [x, y, width, height]}`,
