@@ -129,7 +129,7 @@ void main() {
       t.width / 2 - 2.2,
       loop: t.line.closed,
     );
-    final d = RaceDriver(line, s.car);
+    final d = RaceDriver(line, s.car, pace: t.pace);
     if (t.line.closed) d.index = line.points.length - 4;
 
     /// One frame of the game (no time passes on the page itself: the

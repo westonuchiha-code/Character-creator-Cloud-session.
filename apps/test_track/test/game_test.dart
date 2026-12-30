@@ -740,18 +740,91 @@ void main() {
       ),
       closeTo(3.5, 0.1),
     );
-    // Worked free, a little at a time.
-    expect(
-      after((c, t) {
-        c.place(Vec3(0, 0, (t / 1.2).floor() * 0.5), 0);
-        for (final w in c.wheels) {
-          w.contact = true;
+    // Worked free, a little at a time (3 m in 3.5 s): 1.6 m each time is
+    // getting on, half a metre (1.5 km/h) is not.
+    void Function(CarBody, double) worked(double metres) => (c, t) {
+      c.place(Vec3(0, 0, (t / 1.2).floor() * metres), 0);
+      for (final w in c.wheels) {
+        w.contact = true;
+      }
+      c.wheelsOnGround = 4;
+      hold(c, const CarControls(throttle: 1));
+    };
+    expect(after(worked(1.6)), isNull);
+    expect(after(worked(0.5)), closeTo(3.5, 0.1));
+  });
+
+  test('a car whose gas is on but that hardly gets on is stuck too, every '
+      'car; pulling away, crawling on or rocking free is not', () {
+    final flat = FlatGround();
+    for (final spec in allCars()) {
+      /// Seconds until it is stuck (null: not in 12), driven along by hand
+      /// to [at] metres and held with [held] at each moment.
+      double? after(
+        double Function(double t) at,
+        CarControls Function(double t) held, {
+        bool offRoad = true,
+        double setting = 2,
+      }) {
+        final c = CarBody(spec)..placeOn(flat, 0, 0, 0);
+        for (var i = 0; i < 120; i++) {
+          c.step(1 / 120, flat);
         }
-        c.wheelsOnGround = 4;
-        hold(c, const CarControls(throttle: 1));
-      }),
-      isNull,
-    );
+        final y = c.origin.y;
+        final watch = StuckWatch(after: setting);
+        for (var t = 0.0; t < 12; t += frame) {
+          c.place(Vec3(0, y, at(t)), 0);
+          for (final w in c.wheels) {
+            w.contact = true;
+          }
+          c.wheelsOnGround = 4;
+          c.controls = held(t);
+          if (watch.step(c, frame, () => offRoad)) return t;
+        }
+        return null;
+      }
+
+      CarControls gas(double t) => const CarControls(throttle: 1);
+      CarControls reverse(double t) => const CarControls(brake: 1);
+      final id = spec.id;
+      // Wheels spinning, 1 to 2.5 km/h, on or back.
+      for (final kmh in [1.0, 2.0, 2.5]) {
+        expect(
+          after((t) => t * kmh / 3.6, gas),
+          closeTo(3.5, 0.1),
+          reason: '$id at $kmh km/h',
+        );
+        expect(
+          after((t) => -t * kmh / 3.6, reverse),
+          closeTo(3.5, 0.1),
+          reason: '$id back at $kmh km/h',
+        );
+      }
+      // Sliding to and fro in one place.
+      expect(after((t) => math.sin(t * 2), gas), closeTo(3.5, 0.1), reason: id);
+      // Getting on, however slowly it pulls away.
+      expect(after((t) => t * 4 / 3.6, gas), isNull, reason: id);
+      expect(after((t) => 0.3 * t * t, gas), isNull, reason: id);
+      // On a road, not trying, held on purpose, or the setting off.
+      double creep(double t) => t * 0.5;
+      expect(after(creep, gas, offRoad: false), isNull, reason: id);
+      expect(after(creep, (t) => CarControls.none), isNull, reason: id);
+      expect(
+        after(creep, (t) => const CarControls(throttle: 1, handbrake: 1)),
+        isNull,
+        reason: id,
+      );
+      expect(after(creep, gas, setting: 0), isNull, reason: id);
+      // Rocked to and fro: longer for it, but not for ever.
+      expect(
+        after(
+          (t) => math.sin(t * 2),
+          (t) => (t / 1.5).floor().isEven ? gas(t) : reverse(t),
+        ),
+        inInclusiveRange(5, 8),
+        reason: id,
+      );
+    }
   });
 
   test('laps are timed on the track, and only there', () async {

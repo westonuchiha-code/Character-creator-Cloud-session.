@@ -105,7 +105,8 @@ the same way.
   and brake as on asphalt.
 - Back on the road: one button; over the edge of the map it happens by
   itself, and so it does 2 s after the car is stuck (on its side or roof, hung
-  up, or off the road with the gas doing nothing).
+  up, or off the road with the gas doing nothing), and after 3.5 s off the
+  road with the gas on and hardly moving.
 - On screen: speed, the push a drift builds, and on a track the lap, its
   time, the best and last laps and a map. The picker shows the picked car
   turning; the menus show the buttons of whatever was used last (controller

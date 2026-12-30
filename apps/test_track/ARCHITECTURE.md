@@ -274,7 +274,12 @@ smoke only there. Sand has no spray of its own in the kit: it is the dirt's.
 side or roof or hung up on something, or off the road with a pedal held down
 in earnest, and getting nowhere (0.4 m) for `after` seconds: THE setting, 2;
 0 is never. Trying the other way gives it as long again, once. Moving, falling,
-sliding, both pedals or the handbrake: never. `DriveSession.rescues` counts.
+sliding, both pedals or the handbrake: never. One that creeps or hops about off
+the road with a pedal down and gets less than 3 m on in 1.75 times as long
+(3.5 s) is stuck too. `DriveSession.rescues` counts. Where it is put: the
+nearest safe place on a lane, or in a world without streets (the dirt rally) the
+race's own `respawns` (`WorldPlace._onTrack`).
+`test/stuck_on_tracks_test.dart` tries every car all along the five tracks.
 
 **The car's lamps** come on when the street lamps do (`DriveSession.dark`:
 `DayBlend.lightsOn`; a single area by the time it was exported at): head,
