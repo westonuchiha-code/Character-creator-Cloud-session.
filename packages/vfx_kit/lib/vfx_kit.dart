@@ -20,6 +20,7 @@ export 'src/export.dart';
 export 'src/field.dart';
 export 'src/fire.dart';
 export 'src/fire_rig.dart';
+export 'src/hit_sizes.dart';
 export 'src/library.dart';
 export 'src/light.dart';
 export 'src/magic.dart';

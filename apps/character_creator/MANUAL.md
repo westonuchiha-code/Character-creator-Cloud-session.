@@ -4882,6 +4882,12 @@ Magic sizes, Weather, Guns.**
   hands over to the wreck's fire. Spray comes light, medium or heavy (the
   game picks). A car's .glb says where each rig goes on it, and which
   pieces fly off in a wreck.
+- **Hits in sizes**: the smaller hits (sparks, slashes, punches, kicks, the
+  comic star `crit star burst`, the poison, burn and other status hits) have
+  a row to pick **As made**, **Small**, **Medium** or **Large** (left and
+  right on a controller). Large is about a person's height, and every size
+  is drawn sharp. What is picked is what exports, as
+  `<name>_small`, `_medium` or `_large`.
 - Smoke: clouds, jets, rings, wisps, haze, bursts, and the summoning set
   (smoke gathering on a spot, a swirl, and the burst a monster forms out
   of; the ground fog and the column a monster rises out of; the smoke

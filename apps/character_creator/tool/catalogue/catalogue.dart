@@ -570,7 +570,10 @@ Sheet _effects() {
     'Made by `packages/vfx_kit`. A flipbook is `<name>.png` with '
         '`<name>.vfx.json` (its `light` says whether it glows by itself '
         'or takes the light of the place). (loop): it goes round; (tints): its colour can '
-        'be picked when it is saved; (voxel): it also comes as a model of '
+        'be picked when it is saved; (sizes): a hit that also comes as '
+        '`<name>_small` (${HitSize.small.metres} m across), `_medium` '
+        '(${HitSize.medium.metres} m) and `_large` (${HitSize.large.metres} m, '
+        'about a person tall); (voxel): it also comes as a model of '
         'cubes.',
   );
   final voxels = {for (final v in voxelEffects) v.name};
@@ -584,6 +587,7 @@ Sheet _effects() {
         [
           if (i.fx?.loop ?? false) 'loop',
           if (i.tintable) 'tints',
+          if (i.sized) 'sizes',
           if (voxels.contains(i.name)) 'voxel',
         ].join(', '),
       );

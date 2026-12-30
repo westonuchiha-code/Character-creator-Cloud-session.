@@ -11220,6 +11220,45 @@ before it, and one still showing when its life is over goes out in 3
 frames (hard ones shrink, clouds and rings thin); the car's broken
 pieces (`debris_*`, `wreck_debris`) start to go out as it begins.
 
+**Hits in three sizes.** A hit made smaller than a person also comes
+small, medium and large, each an effect of its own beside the one as
+made:
+
+| name | how big it looks at its fullest |
+|---|---|
+| `<name>_small` | 0.6 m across: a hand, a small animal |
+| `<name>_medium` | 1.1 m: a body |
+| `<name>_large` | 1.75 m: about a person's height |
+
+They are `hit_spark`, `sword_slash`, `heavy_slash`, `pierce`, `blunt_hit`,
+`shield_block`, `parry_clang`, `punch_impact`, `kick_impact`,
+`counter_flash`, `block_spark_big`, `crit_star_burst` (the orange and
+white comic star), `spike_burst`, `ice_slash`, `poison_hit`, `sleep_hit`,
+`stun_hit`, `confuse_hit`, `burn_hit` and `freeze_hit`: so
+`crit_star_burst_large` is a comic star as tall as a person. Load the one
+you want and draw it at its own `billboardMetres`; do not stretch a small
+one. Each is drawn again with as many pixels as its size needs (3 cm a
+pixel block or finer), with the same frames, speed, pivot and `anchor` as
+the one as made, so they can be swapped freely. In the sidecar:
+
+- `seenMetres`: how many metres across (the longer way) what is clearly
+  seen of it is at its fullest (`billboardMetres` is the whole frame, with
+  the empty part round it);
+- `sizes`: `small`, `medium` and `large`, each `{effect, seenMetres}`: the
+  names to load;
+- in a sized one, `sizeOf` (the one as made) and `size`.
+
+`effect` has two more keys in a sized one: `drawnPixels` (its drawing's
+side) and `line` (how many times wider its thin lines are, in low-res
+pixels). On the Effects screen pick As made, Small, Medium or Large (left
+and right on a controller): what is picked is exported, the voxel version
+too (its cubes grow with it). A game pack that has every effect has all
+the sizes; a pack made of picked effects takes a sized one by its name.
+Claws, bites, whips, stabs and blows have a light and a heavy one instead,
+and explosions `blast_small`, `blast_medium` and `blast_large`. Checked by
+`packages/vfx_kit/test/hit_sizes_test.dart` and
+`test/hit_sizes_test.dart`.
+
 **Room round the drawing.** Every effect is drawn in a square of its own.
 Where something in it flies out of that square (stones, spray, smoke),
 its exported frame is bigger than the drawing, so nothing is cut off at

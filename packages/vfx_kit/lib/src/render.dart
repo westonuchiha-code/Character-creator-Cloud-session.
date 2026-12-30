@@ -379,7 +379,7 @@ FxImage _render(
                   : facet
                   ? 1.5
                   : 1) +
-          2;
+          2 * fx.line;
       // A tile effect also draws across the edges it wraps over.
       for (final (sx, sy)
           in fx.tileVolume
@@ -403,7 +403,7 @@ FxImage _render(
             final u = dx * ca + dy * sa, v = -dx * sa + dy * ca;
             return (facet
                     ? _facet(em.sprite, dx, dy, u, v, rad, s.lump, ang).$1
-                    : _coverage(em.sprite, u, v, rad, s.lump)) >
+                    : _coverage(em.sprite, u, v, rad, s.lump, fx.line)) >
                 0.25;
           }
 
@@ -450,7 +450,7 @@ FxImage _render(
             } else {
               // Local axes: u along the sprite's angle, v across it.
               final u = dx * ca + dy * sa, v = -dx * sa + dy * ca;
-              cov = _coverage(em.sprite, u, v, rad, s.lump);
+              cov = _coverage(em.sprite, u, v, rad, s.lump, fx.line);
             }
             if (cov <= 0) continue;
             var r = tintR, g = tintG, b = tintB;
@@ -606,7 +606,15 @@ int _q5(double c) {
 
 /// How much of a pixel at local offset (u, v) a sprite of radius [r]
 /// covers, 0..1. Units are low-res pixels.
-double _coverage(SpriteShape s, double u, double v, double r, double lump) {
+/// [line]: [VfxEffect.line].
+double _coverage(
+  SpriteShape s,
+  double u,
+  double v,
+  double r,
+  double lump, [
+  double line = 1,
+]) {
   final d = math.sqrt(u * u + v * v);
   switch (s) {
     case SpriteShape.dot:
@@ -614,12 +622,30 @@ double _coverage(SpriteShape s, double u, double v, double r, double lump) {
     case SpriteShape.star:
       if (d <= math.max(0.6, r * 0.15)) return 1;
       final au = u.abs(), av = v.abs();
+      if (line > 1) {
+        // (Room for more than one pixel: each arm runs out to a point.)
+        double arm(double along, double across) =>
+            across < math.max(0.6, line * (1 - along / (r + 0.5)))
+            ? 1 - along / (r + 0.5)
+            : 0;
+        return math.max(0, math.max(arm(au, av), arm(av, au)));
+      }
       final arm1 = av < 0.6 ? 1 - au / (r + 0.5) : 0.0;
       final arm2 = au < 0.6 ? 1 - av / (r + 0.5) : 0.0;
       return math.max(0, math.max(arm1, arm2));
     case SpriteShape.streak:
-      if (v.abs() > 0.6) return 0;
-      if (u > 0.6 || u < -r) return 0;
+      if (line > 1) {
+        // (Room for more than one pixel: a round head, the tail running
+        // out to a point.)
+        final head = 0.6 * line;
+        if (u < -r || u > head) return 0;
+        final wide = u >= 0
+            ? math.sqrt(head * head - u * u)
+            : head * (1 + u / (r + 0.5));
+        if (v.abs() > math.max(0.6, wide)) return 0;
+      } else if (v.abs() > 0.6 || u > 0.6 || u < -r) {
+        return 0;
+      }
       return u >= 0 ? 1 : 1 - (-u) / (r + 0.5);
     case SpriteShape.puff:
       final edge = r * (1 + 0.18 * math.sin(3 * math.atan2(v, u) + lump));
