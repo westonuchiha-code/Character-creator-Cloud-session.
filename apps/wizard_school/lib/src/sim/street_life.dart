@@ -25,6 +25,27 @@ class Dog {
   DogDoes does = DogDoes.waits;
   double time = 0;
   bool _bitten = false;
+
+  /// Where it snaps to, and where it is now on its way there and back.
+  double _toX = 0, _toZ = 0;
+  double get _out {
+    if (does != DogDoes.bites) return 0;
+    double ease(double u) {
+      final k = u.clamp(0.0, 1.0);
+      return k * k * (3 - 2 * k);
+    }
+
+    return ease((time - 0.1) / (DogPack.teeth - 0.1)) -
+        ease((time - DogPack.teeth - 0.22) / 0.45);
+  }
+
+  double get atX => x + (_toX - x) * _out;
+  double get atZ => z + (_toZ - z) * _out;
+
+  /// How high the lunge carries it.
+  double get atY => does == DogDoes.bites
+      ? 0.22 * math.sin((time / DogPack.teeth).clamp(0.0, 1.0) * math.pi)
+      : 0;
 }
 
 class DogPack {
@@ -35,7 +56,7 @@ class DogPack {
   final List<Dog> dogs;
 
   /// The bite: its teeth meet this long after it starts, and it is over.
-  static const teeth = 0.38, bite = 0.85;
+  static const teeth = 0.42, bite = 1.1;
 
   /// How near she is before they bark, growl.
   static const hears = 11.0, minds = 3.6;
@@ -86,6 +107,14 @@ class DogPack {
     for (final (i, d) in dogs.indexed) {
       d.time += dt;
       if (d.does == DogDoes.bites) {
+        if (!d._bitten) {
+          // Its nose to her: it is long before its middle.
+          final off = math.max(0.01, _apart(d.x, d.z, x, z));
+          final go = math.max(0, off - 0.85) / off;
+          d
+            .._toX = d.x + (x - d.x) * go
+            .._toZ = d.z + (z - d.z) * go;
+        }
         if (!d._bitten && d.time >= teeth) {
           d._bitten = true;
           if (open && _apart(d.x, d.z, x, z) < d.reach && y < 0.9) bitten(d);
@@ -122,7 +151,7 @@ class DogPack {
 
 // -------------------------------------------------------------- the cat
 
-enum CatDoes { sits, stalks, leaps, bounces, landed, runs, gone }
+enum CatDoes { sits, stalks, leaps, clings, bounces, landed, runs, gone }
 
 class RoofCat {
   RoofCat(this.homeX, this.homeY, this.homeZ, this.away) {
@@ -134,7 +163,10 @@ class RoofCat {
   final List<(double, double)> away;
 
   /// It lets her see and hear it this long, then is this long in the air.
-  static const warns = 0.95, flies = 0.55, reach = 8.5;
+  static const warns = 1.25, flies = 0.75, reach = 8.5;
+
+  /// On her as she goes down, this long.
+  static const clinging = 0.45;
 
   double x = 0, y = 0, z = 0, facing = 0, time = 0;
   CatDoes does = CatDoes.sits;
@@ -144,6 +176,7 @@ class RoofCat {
   /// How far its nose points down as it flies.
   double get dives => switch (does) {
     CatDoes.leaps => -0.45 + 1.15 * math.min(1, time / flies),
+    CatDoes.clings => -0.5 + 0.5 * math.min(1, time / clinging),
     CatDoes.bounces => 0.3 * math.sin(math.min(1, time / 0.4) * math.pi),
     CatDoes.landed => 0.7 * math.max(0, 1 - time / 0.12) * (_hit ? 0 : 1),
     _ => 0,
@@ -209,22 +242,39 @@ class RoofCat {
         final u = math.min(1.0, time / flies);
         x = _fx + (toX - _fx) * u;
         z = _fz + (toZ - _fz) * u;
-        y = homeY + (toY - homeY) * u + 4 * 0.75 * u * (1 - u);
+        y = homeY + (toY - homeY) * u + 4 * 0.9 * u * (1 - u);
         final near =
-            _apart(x, z, her.x, her.z) < 0.62 &&
+            _apart(x, z, her.x, her.z) < 0.6 &&
             y < her.y + 1.5 &&
             y > her.y - 0.4;
         if (near && her.open) {
           struck();
           _hit = true;
+          return _now(CatDoes.clings);
+        }
+        if (u < 1) return;
+        x = toX;
+        z = toZ;
+        y = toY;
+        _now(CatDoes.landed);
+        tell('land');
+      case CatDoes.clings:
+        // On her front, down with her.
+        final u = math.min(1.0, time / clinging);
+        final wasX = x, wasZ = z;
+        final k = 1 - math.exp(-18 * dt);
+        x = wasX + (her.x - math.sin(facing) * 0.2 - wasX) * k;
+        z = wasZ + (her.z - math.cos(facing) * 0.2 - wasZ) * k;
+        y += (her.y + 1.1 - 0.72 * u * u - y) * k;
+        if (u == 1) {
           // Off her again, to one side of the way it came.
-          final way = facing + math.pi + 0.7;
+          final way = facing + math.pi * 0.6;
           _fx = x;
           _fy = y;
           _fz = z;
           final (bx, bz) = solids.pushOut(
-            x + math.sin(way) * 1.1,
-            z + math.cos(way) * 1.1,
+            x + math.sin(way) * 1.5,
+            z + math.cos(way) * 1.5,
             0.3,
             0.5,
             1.5,
@@ -233,14 +283,8 @@ class RoofCat {
           toX = bx;
           toZ = bz;
           toY = solids.floorBelow(toX, toZ, 1.2)?.y ?? toY;
-          return _now(CatDoes.bounces);
+          _now(CatDoes.bounces);
         }
-        if (u < 1) return;
-        x = toX;
-        z = toZ;
-        y = toY;
-        _now(CatDoes.landed);
-        tell('land');
       case CatDoes.bounces:
         final u = math.min(1.0, time / 0.4);
         x = _fx + (toX - _fx) * u;
@@ -250,7 +294,7 @@ class RoofCat {
         _now(CatDoes.landed);
         tell('land');
       case CatDoes.landed:
-        if (time > 0.4) _now(CatDoes.runs);
+        if (time > 0.55) _now(CatDoes.runs);
       case CatDoes.runs:
         if (_leg >= away.length) return _now(CatDoes.gone);
         final (ax, az) = away[_leg];

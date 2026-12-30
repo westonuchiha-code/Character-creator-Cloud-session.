@@ -99,7 +99,7 @@ class Hud {
     'window_candy', 'title_plate_candy', 'arrow_next_candy', //
     'arrow_target_candy', 'money_plate', 'icon_money_2', 'digits_hud',
     'icon_talk', 'race_stat_candy', 'digits_race', 'digits_race_red',
-    'button_candy', 'bar_frame_candy', 'bar_fill', 'item_food',
+    'button_candy', 'bar_frame_candy', 'bar_fill',
   ];
 
   static Future<Hud> load(Future<Uint8List> Function(String path) file) async {
@@ -449,13 +449,24 @@ class Hud {
         UiPiece._paint,
       );
     }
-    if (run.toast) {
-      final t = _pieces['item_food']!;
-      t.draw(
-        c,
-        Offset(bar.left - (t.wide + 4) * dot, bar.center.dy - t.high / 2 * dot),
-        dot,
-      );
+    // The toast; once she has lost it, it falls off the screen.
+    final lost = s.toastLost ?? 0;
+    if (lost < 1.2) {
+      final t = s.toastPicture, w = t.width * dot;
+      c
+        ..save()
+        ..translate(
+          bar.left - w / 2 - 3 * dot - lost * 20 * dot,
+          bar.center.dy + (lost * lost * 420 - lost * 90) * dot,
+        )
+        ..rotate(-lost * 5)
+        ..drawImageRect(
+          t,
+          Rect.fromLTWH(0, 0, t.width * 1.0, t.height * 1.0),
+          Rect.fromCenter(center: Offset.zero, width: w, height: w),
+          UiPiece._paint,
+        )
+        ..restore();
     }
     if (panel != null) {
       _panel(

@@ -69,7 +69,8 @@ class StreetPlayer {
       (!dogs || to(41.7, 48.2)) &&
       to(47, 49.8) &&
       to(59.8, 48.6) &&
-      to(59.8, 38.5) &&
+      to(59.8, 38) &&
+      to(65.2, 36) &&
       to(65.7, 29.5) &&
       to(65.7, 19.5) &&
       to(80.5, 9.8);
@@ -85,7 +86,7 @@ final streetScenes =
       'start': (
         before: (p) {},
         then: (p) => p
-          ..wait(1)
+          ..wait(2.8)
           ..to(27, 58.6)
           ..to(34, 57.6)
           ..to(47, 49.8),
@@ -125,7 +126,8 @@ final streetScenes =
           ..to(47, 49.8)
           ..to(59.8, 47),
         then: (p) => p
-          ..to(59.8, 38.5)
+          ..to(59.8, 38)
+          ..to(65.2, 36)
           ..to(65.7, 29.5),
       ),
       // The same, stepping aside.
@@ -136,9 +138,10 @@ final streetScenes =
           ..to(59.8, 47),
         then: (p) => p
           ..to(59.8, 38.5)
-          ..to(65.7, 29.5, stop: () => p.s.cat.does == CatDoes.leaps)
-          ..to(59, 33, seconds: 0.7)
+          ..to(65.2, 36, stop: () => p.s.cat.does == CatDoes.leaps)
+          ..to(59, 37.5, seconds: 0.7)
           ..wait(0.5)
+          ..to(65.2, 36)
           ..to(65.7, 29.5),
       ),
       'man': (
@@ -147,8 +150,9 @@ final streetScenes =
           ..to(47, 49.8)
           ..to(59.8, 48.6)
           ..to(59.8, 38.5)
-          ..to(65.7, 29.5, stop: () => p.s.cat.does == CatDoes.leaps)
-          ..to(59, 33, seconds: 0.7)
+          ..to(65.2, 36, stop: () => p.s.cat.does == CatDoes.leaps)
+          ..to(59, 37.5, seconds: 0.7)
+          ..to(65.2, 36)
           ..to(65.7, 27.5),
         then: (p) {
           p.to(65.7, 21);

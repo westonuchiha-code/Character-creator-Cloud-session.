@@ -502,7 +502,12 @@ const _things = <(String, double, double, int)>[
   ('sfBinBags', 66.4, 24, 3),
   ('sfBinSquare', 64.1, 21, 1),
   // The yard behind.
-  ('ntTreeTall', 48, 33, 0),
+  ('tsFountain', 61, 32.5, 0),
+  ('tsPlanter', 56.5, 30, 0),
+  ('tsPlanter', 60, 30, 0),
+  ('cbCrates', 52, 31.5, 0),
+  ('wcTyres', 56, 35.5, 0),
+  ('ntTreeTall', 47, 33, 0),
   ('ntTreeRound', 34, 33, 0),
   ('ntTreeSpread', 24, 32, 0),
   // The next street.

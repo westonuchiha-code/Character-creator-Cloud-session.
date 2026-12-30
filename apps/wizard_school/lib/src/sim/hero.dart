@@ -81,12 +81,14 @@ class Hero {
   Tumble? tumble;
   TumbleMoves tumbles = const TumbleMoves();
 
-  /// Down she goes, away from ([fromX], [fromZ]), at least [far] metres.
-  void knock(double fromX, double fromZ, {double far = 0}) {
+  /// Down she goes, away from ([fromX], [fromZ]), at least [far] metres,
+  /// thrown [up] that fast.
+  void knock(double fromX, double fromZ, {double far = 0, double up = 0}) {
     if (tumble != null || state == HeroState.fallen) return;
     _stand();
     tumble = Tumble(tumbles, solids, x, y, z, fromX, fromZ, far: far);
     facing = tumble!.facing;
+    vy = up;
     state = HeroState.down;
   }
 

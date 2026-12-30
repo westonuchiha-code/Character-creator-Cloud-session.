@@ -15,10 +15,10 @@ import 'play_session.dart' show Goal;
 
 /// Down here she turns into the next street; the way is shown by coins.
 const _coins = [
-  (27.0, 60.0), (30.0, 57.6), (33.5, 57.6), // out of the gate
+  (28.4, 57.6), (31.0, 57.6), (33.5, 57.6), // out of the gate
   (47.0, 49.8), (50.5, 49.8), (54.0, 49.8), (57.5, 49.8), // along the shops
   (59.8, 45.0), (59.8, 41.5), // the alley
-  (61.5, 37.0), (63.5, 33.5), (65.7, 30.0), // the yard behind
+  (62.2, 37.0), (65.2, 35.4), (65.9, 31.5), // the yard behind
   (65.7, 25.0), (65.7, 21.0), // out again
   (71.0, 15.8), (75.0, 13.0), (78.5, 10.8), // over the street
 ];
@@ -114,7 +114,8 @@ DogPack streetDogs() {
 RoofCat streetCat(Solids s) {
   final (x, z) = _at(69.35, 33);
   return RoofCat(x, s.floorBelow(x, z, 8)!.y, z, [
-    _at(62.5, 34.5),
+    _at(65.2, 36.8),
+    _at(58, 37),
     _at(47, 35.5),
     _at(46, 31),
   ]);

@@ -22,6 +22,7 @@ import 'package:export_assets/slim.dart';
 import 'package:export_assets/school_yard.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:item_kit/item_kit.dart';
+import 'package:lighting_kit/lighting_kit.dart';
 import 'package:monster_kit/monster_kit.dart';
 import 'package:room_kit/room_kit.dart';
 import 'package:vfx_kit/vfx_kit.dart';
@@ -91,7 +92,8 @@ const touchKinds = {
 };
 
 /// The effects the game shows.
-const effects = ['crit_star_burst', 'landing_dust', 'splash_small'];
+const effects = ['crit_star_burst', 'splash_small'];
+const sharpEffects = ['blunt_heavy', 'landing_dust'];
 
 /// Smoke in its violet version, the colour of her spell.
 const violetSmoke = ['smoke_jet', 'smoke_burst_hand'];
@@ -104,7 +106,10 @@ const sounds = [
   'body_splash', 'body_grab', 'ui_move', 'ui_confirm', 'ui_count_beep',
   'thing_phone_ring_real', 'ui_quest_done', 'ui_level_up', 'ui_error',
   // The street.
-  'creature_dog_bark', 'creature_dog_bark_small', 'creature_dog_growl',
+  'creature_snarl',
+  'creature_dog_bark',
+  'creature_dog_bark_small',
+  'creature_dog_growl',
   'creature_cat_meow', 'creature_cat_hiss', 'car_horn', 'car_horn_small',
   'car_engine_start', 'car_brake_squeal', 'car_pass_by', 'car_bump',
   'body_land_heavy', 'body_land', 'body_gear_rattle', 'world_glass_break',
@@ -269,6 +274,15 @@ void main() {
     if (wanted('effects')) {
       const enc = JsonEncoder.withIndent('  ');
       files('effects', {
+        // (Drawn large, for the clean look: no blocks close up.)
+        for (final f in vfxLibrary.where(
+          (f) => sharpEffects.contains(f.name),
+        )) ...{
+          '${f.name}.png': encodePng(exportSheet(f, drawnSize: 288)),
+          '${f.name}.vfx.json': utf8.encode(
+            enc.convert(sidecar(f, drawnSize: 288)),
+          ),
+        },
         for (final e in effects) ...{
           '$e.png': packEffectJob(e).png,
           '$e.vfx.json': packEffectJob(e).json,
@@ -280,6 +294,11 @@ void main() {
             '${v.name}.png': encodePng(exportSheet(v)),
             '${v.name}.vfx.json': utf8.encode(enc.convert(sidecar(v))),
           },
+        // (The soft shadow every game pack has.)
+        'shadow_blots.png': shadowBlotsPng(),
+        'shadow_blots.json': utf8.encode(
+          jsonEncode(lightingSetJson()['shadow']),
+        ),
       });
     }
     if (wanted('font')) files('fonts', fontFilesJob('dialog'));

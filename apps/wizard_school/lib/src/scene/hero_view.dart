@@ -107,12 +107,32 @@ class HeroView {
   /// Whether she has her wand out.
   bool wandOut = true;
 
-  /// Puts [thing] between her lips: its own +Z points out of her mouth.
+  /// Puts [thing] between her lips: its own +Z points out of her mouth,
+  /// over to her right, so that it shows from behind her too.
   void bite(Node thing) {
-    thing
-      ..position = _mouth.clone()
-      ..rotation = Quaternion.axisAngle(Vector3(1, 0, 0), 0.12);
+    _thing = thing..position = _mouth.clone();
+    turnBite(true, 1);
     _head.add(thing);
+  }
+
+  Node? _thing;
+
+  /// 0 as she is seen from the front, 1 from behind.
+  double _bite = 0;
+
+  /// Its flat side to whoever looks: from the [front] out before her, from
+  /// behind right out to her side, past her hair.
+  void turnBite(bool front, double dt) {
+    final t = _thing;
+    if (t == null || !_head.children.contains(t)) return;
+    _bite = dt >= 1
+        ? (front ? 0 : 1)
+        : _bite + ((front ? 0 : 1) - _bite) * (1 - math.exp(-7 * dt));
+    t
+      ..position = _mouth + Vector3(-0.07 * _bite, 0, 0)
+      ..rotation =
+          Quaternion.axisAngle(Vector3(0, 1, 0), -0.95 - 0.5 * _bite) *
+          Quaternion.axisAngle(Vector3(0, 0, 1), -0.55 + 1.75 * _bite);
   }
 
   void letGo(Node thing) => _head.children.remove(thing);

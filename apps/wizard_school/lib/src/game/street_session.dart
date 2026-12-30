@@ -5,14 +5,17 @@ library;
 
 import 'dart:math' as math;
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:engine3d/engine3d.dart';
+import 'package:engine3d/gpu.dart' show GpuRenderer;
 
 import '../feel/tuning.dart';
 import '../scene/coins_view.dart';
 import '../scene/effects_view.dart';
 import '../scene/hero_view.dart';
 import '../scene/place_view.dart';
+import '../scene/shadows_view.dart';
 import '../scene/street_view.dart';
 import '../sim/bell_run.dart' show Grade;
 import '../sim/hero.dart';
@@ -37,13 +40,14 @@ Future<(StreetSession, Hud)> loadStreet(
   final place = await PlaceView.load(await file('street.glb'));
   final coins = Pickups(streetCoins(place.data.solids));
   final things = await loadGltf(await file('things.glb'), name: 'things');
-  final (girl, coinsView, effects, hud, cars, dogs, cat, man) = await (
+  final toast = _toast(things);
+  final (girl, coinsView, effects, hud, cars, dogs, cat, man, shadows) = await (
     (
       file('girl.glb'),
       file('wand.glb'),
     ).wait.then((f) => HeroView.load(f.$1, f.$2)),
     file('coin.glb').then((f) => CoinsView.load({'coin': f}, coins.all)),
-    EffectsView.load(const ['crit_star_burst', 'landing_dust'], file),
+    EffectsView.load(const ['blunt_heavy', 'landing_dust'], file),
     Hud.load(file),
     Future.wait([
       for (var i = 1; i <= 5; i++) file('car$i.glb').then(CarView.load),
@@ -55,7 +59,9 @@ Future<(StreetSession, Hud)> loadStreet(
     file('cat.glb').then((f) => AnimalView.load(f, once: ['pounce'])),
     file('carrier.glb')
         .then((f) => CarrierView.load(f, things.find('obj_sgMonitor1')!)),
+    ShadowsView.load(file),
   ).wait;
+  final picture = await _pictureOf(toast);
   return (
     StreetSession(
       place,
@@ -67,32 +73,77 @@ Future<(StreetSession, Hud)> loadStreet(
       dogs,
       cat,
       man,
-      _toast(things),
+      toast,
+      picture,
+      shadows,
     ),
     hud,
   );
 }
 
-/// The toast off its plate, its long side out in front. (It is cut in
-/// two there: a second one a little further on closes the cut.)
-Node _toast(Node things) => Node(
-  name: 'toast',
-  children: [
-    Node(
-      name: 'slice',
-      position: Vector3(0, -0.017, 0.066),
-      rotation: Quaternion.axisAngle(Vector3(0, 1, 0), math.pi / 2),
-      scale: Vector3.all(0.85),
-      children: [
-        for (final (x, y) in const [(0.0, 0.0), (-0.045, 0.0015)])
-          for (final part in ['bk_crust', 'bk_cheese'])
-            // (It lies 3 cm to one side of the plate's middle.)
-            copyNode(things.find('fdToast1_body_$part')!)
-              ..position = Vector3(x, y, -0.03),
-      ],
+/// A small picture of [toast] itself, for the top of the screen.
+Future<ui.Image> _pictureOf(Node toast) {
+  final scene = Scene()..sky = 0;
+  scene.root.add(
+    copyNode(toast)..rotation = Quaternion.axisAngle(Vector3(0, 1, 0), 0.5),
+  );
+  scene.ambient = 0xFFFFFFFF;
+  const from = 0.85;
+  return GpuRenderer().renderImage(
+    scene,
+    Camera(
+      position: Vector3(0, math.sin(from), 0.095 + math.cos(from)),
+      pitch: -from,
+      fov: 15,
+      near: 0.05,
     ),
-  ],
-);
+    clearSight,
+    width: 24,
+    height: 24,
+  );
+}
+
+/// One of the two slices of toast off its plate, as big as the joke needs
+/// it: +Z its way out of her mouth, its near edge between her teeth.
+Node _toast(Node things) {
+  // (The slices lie 4.5 cm to either side of the plate's middle and 3 cm
+  // before it, 1 to 3 cm up, each turned a little.)
+  Mesh one(Mesh m) => Mesh(
+    positions: m.positions,
+    normals: m.normals,
+    uvs: m.uvs,
+    colors: m.colors,
+    indices: Uint32List.fromList([
+      for (var i = 0; i < m.indices.length; i += 3)
+        if (m.positions[m.indices[i] * 3] < 0) ...m.indices.sublist(i, i + 3),
+    ]),
+  );
+  Node half(Node n) => Node(
+    name: n.name,
+    mesh: n.mesh == null ? null : one(n.mesh!),
+    material: n.material,
+    position: n.position.clone(),
+    rotation: n.rotation.clone(),
+    scale: n.scale.clone(),
+    children: [for (final c in n.children) half(c)],
+  );
+  return Node(
+    name: 'toast',
+    children: [
+      Node(
+        name: 'slice',
+        position: Vector3(0, 0, 0.095),
+        rotation: Quaternion.axisAngle(Vector3(0, 1, 0), 0.15 + math.pi / 2),
+        scale: Vector3.all(3),
+        children: [
+          for (final part in ['bk_crust', 'bk_cheese'])
+            half(things.find('fdToast1_body_$part')!)
+              ..position = Vector3(0.045, -0.019, -0.03),
+        ],
+      ),
+    ],
+  );
+}
 
 class StreetSession implements Playing {
   StreetSession(
@@ -105,7 +156,9 @@ class StreetSession implements Playing {
     this.dogViews,
     this.catView,
     this.manView,
-    this.toast, {
+    this.toast,
+    this.toastPicture,
+    this.shadows, {
     this.tuning = const Tuning(),
   }) : hero = Hero(place.data.solids, tuning: tuning, fallenBelow: -12),
        camera = ChaseCamera(place.data.solids, tuning: tuning) {
@@ -116,7 +169,9 @@ class StreetSession implements Playing {
       ..add(coinsView.root)
       ..add(catView.root)
       ..add(manView.root)
+      ..add(shadows.root)
       ..add(effects.root);
+    catView.grow(_catSize);
     for (final v in carViews) {
       scene.root.add(v.root);
     }
@@ -142,6 +197,8 @@ class StreetSession implements Playing {
   final AnimalView catView;
   final CarrierView manView;
   final Node toast;
+  final ui.Image toastPicture;
+  final ShadowsView shadows;
   final Tuning tuning;
   final Hero hero;
 
@@ -197,6 +254,7 @@ class StreetSession implements Playing {
     man.reset();
     coins.reset();
     _safe = 0;
+    _intro = _introLong;
     if (_dropped != null) scene.root.children.remove(toast);
     if (_dropped != null || !_bitten) girl.bite(toast);
     _bitten = true;
@@ -210,10 +268,34 @@ class StreetSession implements Playing {
     _pz = hero.z;
     _owed = 0;
     camera.snap(hero.x, hero.y, hero.z, hero.facing);
+    _faceShot(atOnce: true);
     _show(0, const Asked());
   }
 
   bool _bitten = false;
+
+  /// First she comes out of her door, seen from the front, the toast in
+  /// her mouth; the first press ends it.
+  static const _introLong = 2.1;
+  double _intro = 0;
+  bool get introducing => _intro > 0;
+
+  void _faceShot({bool atOnce = false}) {
+    final a = hero.facing - 0.5;
+    camera.hold(
+      Vector3(
+        hero.x + math.sin(a) * 1.5,
+        hero.y + 1.42,
+        hero.z + math.cos(a) * 1.5,
+      ),
+      Vector3(hero.x, hero.y + 1.38, hero.z),
+      atOnce: atOnce,
+    );
+  }
+
+  /// Seconds since she lost the toast (null: she has it).
+  double? get toastLost => _dropped == null ? null : _lost;
+  double _lost = 0;
 
   @override
   void swallowJump() => _swallow = true;
@@ -226,20 +308,27 @@ class StreetSession implements Playing {
     return dx * dx + dz * dz < far * far;
   }
 
-  void _knocked(String by, double fromX, double fromZ, {double far = 0}) {
+  void _knocked(
+    String by,
+    double fromX,
+    double fromZ, {
+    double far = 0,
+    double up = 0,
+  }) {
     if (!_open) return;
     final had = run.toast;
     run.knocked(_costs[by]!);
-    hero.knock(fromX, fromZ, far: far);
+    hero.knock(fromX, fromZ, far: far, up: up);
     _safe = hero.tumbles.whole + 1.3;
     play('body_land_heavy');
     effects.play(
-      'crit_star_burst',
+      'blunt_heavy',
       Vector3(
-        hero.x + math.sin(hero.facing) * 0.3,
-        hero.y + 1.1,
-        hero.z + math.cos(hero.facing) * 0.3,
+        hero.x + math.sin(hero.facing) * 0.4,
+        hero.y + 1.0,
+        hero.z + math.cos(hero.facing) * 0.4,
       ),
+      size: 0.75,
     );
     if (had) _dropToast();
   }
@@ -250,13 +339,14 @@ class StreetSession implements Playing {
     scene.root.add(toast);
     // (Up and over to one side, where she will not lie on it.)
     final sn = math.sin(hero.facing), cs = math.cos(hero.facing);
+    _lost = 0;
     _dropped = Loose(
       at.x,
       at.y,
       at.z,
-      cs * 1.1 + sn * 0.4,
-      3.4,
-      -sn * 1.1 + cs * 0.4,
+      cs * 1.3 + sn * 0.9,
+      3.8,
+      -sn * 1.3 + cs * 0.9,
       hero.facing + 0.8,
     );
   }
@@ -275,7 +365,8 @@ class StreetSession implements Playing {
           'car',
           h.x - math.sin(c.facing),
           h.z - math.cos(c.facing),
-          far: v * v / (2 * StreetCar.stops) + 1.5,
+          far: v * v / (2 * StreetCar.stops) + 2.4,
+          up: 3.4,
         );
       },
     );
@@ -296,7 +387,8 @@ class StreetSession implements Playing {
       h.y,
       h.z,
       open: _open,
-      tell: (what, d) => play('creature_dog_growl'),
+      tell: (what, d) =>
+          play(what == 'bite' ? 'creature_snarl' : 'creature_dog_growl'),
       bitten: (d) => _knocked('dog', d.x, d.z),
     );
     cat.advance(
@@ -321,8 +413,8 @@ class StreetSession implements Playing {
       },
       struck: () => _knocked(
         'cat',
-        h.x + (cat.homeX - h.x) * 0.1,
-        h.z + (cat.homeZ - h.z) * 0.1,
+        h.x - math.sin(cat.facing),
+        h.z - math.cos(cat.facing),
       ),
     );
     if (!man.going && carrierGoes(h.x, h.z)) man.going = true;
@@ -370,14 +462,25 @@ class StreetSession implements Playing {
         _swallow = false;
       }
     }
-    if (!run.going && (a.x != 0 || a.y != 0 || a.jump)) {
+    _lost += dt;
+    if (_intro > 0) {
+      _intro = a.any ? 0 : _intro - dt;
+      if (_intro > 0) {
+        // (Out of the door by herself, at a walk.)
+        a = const Asked(y: 0.22);
+        _faceShot();
+      } else {
+        camera.release();
+      }
+    }
+    if (!run.going && _intro <= 0 && (a.x != 0 || a.y != 0 || a.jump)) {
       run.going = true;
       play('place_city_loop');
     }
     _runOn(dt);
     if (a.behind && !_behindHeld) camera.behind(hero.facing);
     _behindHeld = a.behind;
-    if (nearDrive(hero.x, hero.z)) {
+    if (run.going && nearDrive(hero.x, hero.z)) {
       traffic.comeOut(traffic.cars.last, _carTells);
     }
     final k = a.walk ? 0.5 : 1.0;
@@ -445,7 +548,9 @@ class StreetSession implements Playing {
     double between(double from, double to) => from + (to - from) * s;
     final x = between(_px, hero.x), z = between(_pz, hero.z);
     final y = hero.grounded ? hero.y : between(_py, hero.y);
-    girl.pose(hero, x, y, z, dt);
+    girl
+      ..turnBite(_intro > 0, dt)
+      ..pose(hero, x, y, z, dt);
     place.show();
     coins.advance(
       x,
@@ -460,7 +565,7 @@ class StreetSession implements Playing {
       carViews[i].show(c, _time);
     }
     for (final (i, d) in dogs.dogs.indexed) {
-      final v = dogViews[i]..put(d.x, _dogsY, d.z, d.facing);
+      final v = dogViews[i]..put(d.atX, _dogsY + d.atY, d.atZ, d.facing);
       // (Each starts its barking in its own time.)
       v.advance(
         dt,
@@ -477,6 +582,9 @@ class StreetSession implements Playing {
         },
       );
     }
+    camera.glance = cat.does == CatDoes.stalks || cat.does == CatDoes.leaps
+        ? Vector3(cat.x, cat.y, cat.z)
+        : null;
     catView
       ..put(cat.x, cat.y, cat.z, cat.facing, cat.dives)
       ..advance(
@@ -484,14 +592,22 @@ class StreetSession implements Playing {
         switch (cat.does) {
           CatDoes.sits || CatDoes.gone => 'sit',
           CatDoes.stalks => cat.time < 0.35 ? 'meow' : 'creep',
-          CatDoes.leaps || CatDoes.bounces || CatDoes.landed => 'pounce',
+          CatDoes.leaps ||
+          CatDoes.clings ||
+          CatDoes.bounces ||
+          CatDoes.landed => 'pounce',
           CatDoes.runs => 'run',
         },
         fade: cat.does == CatDoes.leaps ? 0.05 : 0.15,
         from: cat.does == CatDoes.leaps ? _leapFrom : 0,
-        rate: cat.does == CatDoes.runs ? 1.6 : 1,
+        rate: switch (cat.does) {
+          CatDoes.runs => 1.6,
+          CatDoes.leaps => 0.7,
+          _ => 1,
+        },
       );
     manView.show(man, dt);
+    _shade(x, y, z);
     if (_dropped case final Loose t) {
       toast
         ..position = Vector3(t.x, t.y, t.z)
@@ -511,6 +627,45 @@ class StreetSession implements Playing {
     if (camera.distance < 0.55) girl.root.visible = false;
     effects.advance(dt, camera.camera);
     place.follow(camera.camera);
+  }
+
+  /// The cat is shown a good deal bigger than a cat.
+  static const _catSize = 1.5;
+
+  late final _hers = shadows.add(0.75, 0.75);
+  late final _his = shadows.add(0.8, 0.8);
+  late final _cats = shadows.add(0.6, 1.2);
+  late final _dogShades = [for (final _ in dogs.dogs) shadows.add(0.65, 1.3)];
+  late final _carShades = [
+    for (final _ in carViews)
+      shadows.add(2.1, StreetCar.long * 1.25, blot: 'boxSoft'),
+  ];
+
+  void _shade(double x, double y, double z) {
+    double? floor(double x, double y, double z) =>
+        place.data.solids.floorBelow(x, z, y + 0.3)?.y;
+    final under = floor(x, y, z);
+    _hers.put(x, under, z, 0, over: under == null ? 0 : y - under);
+    _his.put(man.x, floor(man.x, man.y, man.z), man.z, 0);
+    final below = floor(cat.x, cat.y, cat.z);
+    _cats.put(
+      cat.x,
+      cat.does == CatDoes.gone ? null : below,
+      cat.z,
+      cat.facing,
+      over: below == null ? 0 : (cat.y - below) * 0.4,
+    );
+    for (final (i, d) in dogs.dogs.indexed) {
+      _dogShades[i].put(
+        d.atX + math.sin(d.facing) * 0.3,
+        _dogsY,
+        d.atZ + math.cos(d.facing) * 0.3,
+        d.facing,
+      );
+    }
+    for (final (i, c) in traffic.cars.indexed) {
+      _carShades[i].put(c.box.x, c.box.y, c.box.z, c.facing);
+    }
   }
 
   /// Where in its pounce the cat leaves the ground.

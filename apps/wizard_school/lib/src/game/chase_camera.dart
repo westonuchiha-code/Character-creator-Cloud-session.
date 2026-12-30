@@ -38,7 +38,8 @@ class ChaseCamera extends CameraRig {
   double _toShot = 0;
 
   /// Goes to [from], looking at [at], until [release].
-  void hold(Vector3 from, Vector3 at) {
+  void hold(Vector3 from, Vector3 at, {bool atOnce = false}) {
+    if (atOnce) _toShot = 1;
     final d = at - from;
     _shot = (
       from,
@@ -46,6 +47,30 @@ class ChaseCamera extends CameraRig {
       math.atan2(d.y, math.sqrt(d.x * d.x + d.z * d.z)),
     );
     _held = true;
+  }
+
+  /// Shows [at] too, as long as it is asked for: a look to its side, no
+  /// more than she stays well in the picture. The way it is turned for the
+  /// player's stick does not change.
+  Vector3? glance;
+  double _toGlance = 0, _glanceYaw = 0, _glancePitch = 0;
+
+  void _look(double dt) {
+    final at = glance;
+    if (at != null) {
+      final d = at - camera.position;
+      _glanceYaw = (wrap(math.atan2(-d.x, -d.z) - camera.yaw) * 0.6).clamp(
+        -0.4,
+        0.4,
+      );
+      final to = math.atan2(d.y, math.sqrt(d.x * d.x + d.z * d.z));
+      _glancePitch = ((to - camera.pitch) * 0.6).clamp(0.0, 0.3);
+    }
+    _toGlance = (_toGlance + (at != null ? dt : -dt) / 0.4).clamp(0, 1);
+    final k = _toGlance * _toGlance * (3 - 2 * _toGlance);
+    camera
+      ..yaw = wrap(camera.yaw + _glanceYaw * k)
+      ..pitch = camera.pitch + _glancePitch * k;
   }
 
   /// Back behind her.
@@ -91,7 +116,8 @@ class ChaseCamera extends CameraRig {
     _far = 1;
     _lift = 0;
     _held = false;
-    _toShot = 0;
+    _toShot = _toGlance = 0;
+    glance = null;
     follow(x, y, z, grounded: true, dt: 0);
   }
 
@@ -163,6 +189,7 @@ class ChaseCamera extends CameraRig {
       ..position = her + (aim + _back(_lift) * t.cameraBack - her) * _far
       ..yaw = yaw
       ..pitch = pitch - _lift;
+    _look(dt);
     _toShot = (_toShot + (_held ? dt : -dt) / 0.45).clamp(0, 1);
     if (_shot case (final from, final toYaw, final toPitch) when _toShot > 0) {
       final k = _toShot * _toShot * (3 - 2 * _toShot);

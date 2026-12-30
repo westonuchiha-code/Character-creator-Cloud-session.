@@ -126,6 +126,9 @@ class AnimalView {
     }
   }
 
+  /// How much bigger than its file it is shown.
+  void grow(double k) => root.scale = Vector3.all(k);
+
   /// Standing there, its nose [down] (radians).
   void put(double x, double y, double z, double facing, [double down = 0]) =>
       root
@@ -137,7 +140,11 @@ class AnimalView {
 
 /// How much bigger than its own size a monitor is shown, and how high and
 /// deep it then is.
-const _monitorScale = 1.3, _monitorHigh = 0.27 * _monitorScale;
+const _monitorScale = 1.65, _monitorHigh = 0.27 * _monitorScale;
+
+/// How far each is turned from the way he goes: both screens to his left,
+/// where she comes from, the upper one put down in a hurry.
+const _monitorTurns = [1.25, 0.8];
 
 class CarrierView {
   CarrierView._(this.root, this._model, this._moves, this._faces, Node monitor)
@@ -212,7 +219,8 @@ class CarrierView {
         _stack[i]
           ..position = Vector3(l.x, l.y + 0.2 * math.sin(l.tip), l.z)
           ..rotation =
-              _turn(l.facing) * Quaternion.axisAngle(Vector3(1, 0, 0), l.tip);
+              _turn(l.facing + _monitorTurns[i]) *
+              Quaternion.axisAngle(Vector3(1, 0, 0), l.tip);
       }
       return;
     }
@@ -226,11 +234,11 @@ class CarrierView {
       final off = math.sin(c.sways) * (up + (i == 1 ? 0.25 : 0));
       n
         ..position = Vector3(
-          hands.x + fx * 0.03 + fz * off,
+          hands.x + fx * 0.06 + fz * off,
           hands.y - 0.09 + up,
-          hands.z + fz * 0.03 - fx * off,
+          hands.z + fz * 0.06 - fx * off,
         )
-        ..rotation = lean;
+        ..rotation = lean * _turn(_monitorTurns[i]);
     }
   }
 }

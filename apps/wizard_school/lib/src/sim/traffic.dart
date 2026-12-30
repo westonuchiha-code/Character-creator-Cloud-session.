@@ -274,7 +274,7 @@ class Traffic {
           c.speed > 1.4 &&
           low &&
           f > 0.9 &&
-          f < StreetCar.long / 2 + 0.42 &&
+          f < StreetCar.long / 2 + 0.6 &&
           l.abs() < 1.05) {
         c.hit = true;
         struck(c);
