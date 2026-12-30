@@ -6,6 +6,8 @@
 /// On dirt, sand, grass, gravel and snow the wheels throw up what they
 /// are on (the creators' tyre spray rigs), more the faster the car goes
 /// and the more it slides, and dirt and snow hang behind it as a cloud.
+/// Grass is quieter (the owner's word): a short puff at a back tyre now
+/// and then as it rolls, more only off a tyre that spins or slides.
 ///
 /// Every card is a node of a fixed pool showing one of the flipbook's
 /// frames, a square made once a frame of it: driving, nothing but where
@@ -104,6 +106,16 @@ class TyreSmoke {
   /// far under that they hold on (so they do not flicker).
   static const _throws = [0.10, 0.34, 0.62], _holds = 0.05;
 
+  /// Grass: how fast a tyre slides over it (m/s) before it throws the
+  /// light spray and the middle one (rolling, at full gas or braking it
+  /// is under half a metre a second, on full lock about two). Never the
+  /// heavy one, which stands over a low car's roof.
+  static const _grassSlides = [4.0, 7.0], _grassHolds = 1.0;
+
+  /// Rolling on grass: from this speed (m/s) a back tyre puffs for so
+  /// long, so long apart (at least, at most; s).
+  static const _grassFrom = 6.0, _grassPuff = 0.22, _grassWait = (1.4, 3.2);
+
   /// How strong the clumps hanging behind it are, by the spray's
   /// strength: thinner than smoke, for the road is seen through them.
   static const _dust = [0.4, 0.55, 0.7];
@@ -124,7 +136,10 @@ class TyreSmoke {
 
   double _time = 0;
   final _random = math.Random(5);
-  late final _wheels = [for (final _ in seats) _WheelSmoke(_rigs.length)];
+  late final _wheels = [
+    for (final _ in seats)
+      _WheelSmoke(_rigs.length)..puff = _wait() * _random.nextDouble(),
+  ];
   final _clumps = <_Clump>[];
   final _cards = <_Card>[];
   final _pool = <Node>[];
@@ -160,10 +175,11 @@ class TyreSmoke {
   };
 
   /// Which spray a wheel on soft ground throws now (-1: none).
-  int _askSpray(CarBody car, WheelState w, _WheelSmoke s) {
+  int _askSpray(CarBody car, WheelState w, _WheelSmoke s, double dt) {
     final ground = _sprayed(w.surface!.kind);
     if (ground == null) return -1;
     final slides = math.sqrt(w.slipLong * w.slipLong + w.slipLat * w.slipLat);
+    if (ground == _grass) return _askGrass(car, w, s, slides, dt);
     final hard = car.velocity.length * _bySpeed + slides * _bySlide;
     final was = s.asked < 4 ? -1 : (s.asked - 4) % 3;
     var k = 2;
@@ -173,11 +189,46 @@ class TyreSmoke {
     return k < 0 ? -1 : 4 + ground * 3 + k;
   }
 
+  static final _grass = sprayedGrounds.indexOf('grass');
+
+  double _wait() {
+    final (least, most) = _grassWait;
+    return least + (most - least) * _random.nextDouble();
+  }
+
+  int _askGrass(
+    CarBody car,
+    WheelState w,
+    _WheelSmoke s,
+    double slides,
+    double dt,
+  ) {
+    final light = 4 + _grass * 3;
+    // (A tyre with little weight on it, the inside one in a bend, spins
+    // without digging.)
+    slides *= (w.load / (w.staticLoad * 0.6)).clamp(0.0, 1.0);
+    double from(int k) => _grassSlides[k] - (s.thrown > k ? _grassHolds : 0);
+    s.thrown = slides >= from(1)
+        ? 2
+        : slides >= from(0)
+        ? 1
+        : 0;
+    // (What a front tyre throws goes up past the car's side: light only.)
+    if (s.thrown > 0) return s.thrown > 1 && !w.spec.steers ? light + 1 : light;
+    if (w.spec.steers || car.velocity.length < _grassFrom) return -1;
+    s.puff -= dt;
+    if (s.puff < -_grassPuff) {
+      s.puff = _wait();
+    }
+    return s.puff < 0 ? light : -1;
+  }
+
   void clear() {
     for (final w in _wheels) {
       w.level.fillRange(0, w.level.length, 0);
       w.asked = -1;
       w.was = null;
+      w.thrown = 0;
     }
     _clumps.clear();
   }
@@ -188,7 +239,7 @@ class TyreSmoke {
     if (!w.contact) return -1;
     if (w.surface!.kind != SurfaceKind.hard) {
       s.spun = s.locked = 0;
-      return _askSpray(car, w, s);
+      return _askSpray(car, w, s, dt);
     }
     final v = car.velocity.length;
     // (A burnout's cloud is for standing and spinning, not for pulling
@@ -438,6 +489,11 @@ class _WheelSmoke {
   final Float64List level;
   int asked = -1;
   double spun = 0, locked = 0, gone = 0;
+
+  /// On grass: what it throws for sliding (0 to 2), and the time to its
+  /// next puff as it rolls (under 0: puffing).
+  int thrown = 0;
+  double puff = 0;
   Vec3? was;
 }
 

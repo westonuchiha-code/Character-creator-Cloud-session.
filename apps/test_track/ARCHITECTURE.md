@@ -268,7 +268,11 @@ on dirt and sand, gravel, grass and snow (`SurfaceKind`) the kit's
 `racing_rig_tyre_spray_<ground>_<strength>`, light, medium or heavy by the
 car's speed and how fast the tyre slides (`_bySpeed`, `_bySlide`, `_throws`);
 the back wheels leave the dirt's and the snow's cloud behind. None on asphalt,
-smoke only there. Sand has no spray of its own in the kit: it is the dirt's.
+smoke only there. Sand has no spray of its own in the kit: it is the dirt's. Grass is
+quieter (`_askGrass`; the owner's note after playing): rolling, a back tyre puffs
+the light one for a moment every few seconds; more only off a tyre that slides
+with weight on it (4 m/s the light, 7 the middle one, the front tyres light only),
+and never the heavy one, which stands 1.8 m high.
 
 **A stuck car** (`StuckWatch`) is put back as the button does it: lying on its
 side or roof or hung up on something, or off the road with a pedal held down

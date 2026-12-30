@@ -70,6 +70,9 @@ from that a GIF:
 The track's folder must be exported first. FROM is where the picture
 starts, metres along the track (it is driven there from the grid); HOUR is
 the time of day. About a second of work a frame on four cores.
+AT=x,z,heading (instead of FROM) films a car off the road, straight on at KMH
+(65), and SPIN=true throws it round there: Switchback's open grass is
+`TRACK=switchback AT=-44,280,90`.
 
 ## What it does
 

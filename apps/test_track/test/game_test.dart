@@ -545,6 +545,94 @@ void main() {
     view.dispose();
   });
 
+  test('grass: a short light puff at a back tyre now and then as it rolls, '
+      'more only off a tyre that slides, never over the roof', () async {
+    final kit = await smokeKit();
+    const turf = SurfaceInfo(
+      material: 'ground:x',
+      finish: 'x',
+      skidSet: null,
+      kind: SurfaceKind.turf,
+      road: false,
+    );
+    final flat = FlatGround(surface: turf);
+    for (final e in exports().cars) {
+      final view = await CarView.build(
+        await prepareCar((e.id, exportBytes(e.id))),
+      );
+
+      /// The share of the time each strength is thrown at the front and at
+      /// the back, by any wheel there.
+      ({List<double> front, List<double> back}) drive(
+        double kmh,
+        CarControls Function(CarBody c, double t) held, [
+        double seconds = 20,
+      ]) {
+        final smoke = TyreSmoke(kit, view.tyreSeats);
+        final c = CarBody(view.spec)..placeOn(flat, 0, 0, 0);
+        c.velocity = c.forward * (kmh / 3.6);
+        final front = List.filled(4, 0.0), back = List.filled(4, 0.0);
+        final n = (seconds * 60).round();
+        for (var i = 0; i < n; i++) {
+          c.controls = held(c, i / 60);
+          c
+            ..step(1 / 120, flat)
+            ..step(1 / 120, flat);
+          smoke.follow(c, Vec3.zero, 1 / 60);
+          // (Its wheels are up to speed first.)
+          if (i < 30) continue;
+          var f = 0, b = 0;
+          for (final (k, w) in c.wheels.indexed) {
+            final spray = smoke.sprayOf(k);
+            if (spray == null) continue;
+            expect(spray.$1, 'grass');
+            w.spec.steers
+                ? f = math.max(f, spray.$2)
+                : b = math.max(b, spray.$2);
+          }
+          front[f] += 1 / (n - 30);
+          back[b] += 1 / (n - 30);
+        }
+        return (front: front, back: back);
+      }
+
+      // Rolling at any speed, and round a bend: the light one, at the
+      // back, a small part of the time.
+      for (final kmh in [40.0, 68.0, 110.0]) {
+        for (final steer in [0.0, 0.3]) {
+          final r = drive(
+            kmh,
+            (c, t) =>
+                CarControls(throttle: c.speedKmh < kmh ? 0.6 : 0, steer: steer),
+          );
+          final why = '${e.id} at $kmh, steering $steer: $r';
+          expect(r.front[0], greaterThan(0.99), reason: why);
+          expect(r.back[1], inExclusiveRange(0.02, 0.3), reason: why);
+          expect(r.back[2] + r.back[3], 0, reason: why);
+        }
+      }
+      // Creeping, none.
+      expect(
+        drive(
+          12,
+          (c, t) => CarControls(throttle: c.speedKmh < 12 ? 0.3 : 0),
+        ).back[0],
+        closeTo(1, 1e-6),
+        reason: e.id,
+      );
+      // Thrown round: more, off the back tyres, and never the heavy one.
+      final spun = drive(
+        68,
+        (c, t) => const CarControls(throttle: 1, steer: 1, handbrake: 1),
+        1.6,
+      );
+      expect(spun.back[2], greaterThan(0.3), reason: '${e.id}: $spun');
+      expect(spun.back[3] + spun.front[3], 0, reason: e.id);
+      expect(spun.front[2], 0, reason: e.id);
+      view.dispose();
+    }
+  });
+
   test('a long slide is one unbroken mark a wheel, and the oldest marks '
       'go', () async {
     final s = await session('track_circuit', 'car_roadster');
