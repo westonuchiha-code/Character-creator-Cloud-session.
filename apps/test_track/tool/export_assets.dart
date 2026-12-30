@@ -1,10 +1,10 @@
-// The game's assets, written with the creators' own exporters: the four
-// road areas (room_kit's samples) and the nine stock cars (car_kit's
-// presets), each as the .glb the creators export in their Clean look
+// The game's assets, written with the creators' own exporters: the nine
+// stock cars (car_kit's presets) and, when asked for (the tests and the
+// tools do), the four road areas for testing (room_kit's samples), each as the .glb the creators export in their Clean look
 // (sharp pictures, smoothly filtered: the look this game draws in), each
 // area's skid mark pictures beside it (EXPORTS.md, Skid marks), the tyre
-// smoke's flipbooks and racing rigs (vfx_kit's exporter; EXPORTS.md,
-// Effects), the screens' pieces (export_ui.dart), plus a manifest. A build tool: the game itself never builds cars or areas, it
+// smoke's and spray's flipbooks and racing rigs (vfx_kit's exporter;
+// EXPORTS.md, Effects), the screens' pieces (export_ui.dart), plus a manifest. A build tool: the game itself never builds cars or areas, it
 // reads these files.
 import 'dart:convert';
 import 'dart:io';
@@ -14,14 +14,20 @@ import 'package:car_kit/car_kit.dart';
 import 'package:character_kit/facet.dart' show FacetLook;
 import 'package:room_kit/room_kit.dart';
 import 'package:test_track/src/exports/asset_catalog.dart' show exportsVersion;
+import 'package:test_track/src/exports/effects_export.dart' show sprayedGrounds;
 import 'package:vfx_kit/vfx_kit.dart' hide encodePng;
 
 import 'export_ui.dart';
 
 /// Writes every asset into [folder] (made if missing); [log] hears a
-/// line a file (its size and how long it took). Answers the files'
-/// names.
-List<String> exportAssets(String folder, {void Function(String)? log}) {
+/// line a file (its size and how long it took). [testAreas]: the areas for
+/// testing too; without, ones written before are taken out of [folder]
+/// (what is in it goes into the app). Answers the files' names.
+List<String> exportAssets(
+  String folder, {
+  void Function(String)? log,
+  bool testAreas = false,
+}) {
   final dir = Directory(folder)..createSync(recursive: true);
   final files = <Map<String, Object?>>[];
 
@@ -50,6 +56,13 @@ List<String> exportAssets(String folder, {void Function(String)? log}) {
     'road_network': roadSample,
     'track_circuit': trackSample,
   };
+  if (!testAreas) {
+    for (final f in dir.listSync().whereType<File>()) {
+      final name = f.uri.pathSegments.last;
+      if (areas.keys.any((a) => name.startsWith('$a.'))) f.deleteSync();
+    }
+    areas.clear();
+  }
   for (final e in areas.entries) {
     final glb = write(
       'area',
@@ -70,9 +83,14 @@ List<String> exportAssets(String folder, {void Function(String)? log}) {
       () => exportCarGlb(buildCarModel(d), look: look),
     );
   }
-  // The tyre smoke: its rigs, and every flipbook they draw or leave on
-  // the road.
-  final rigs = [for (final s in racingStrengths) tyreSmokeRig(s), burnoutRig()];
+  // The tyre smoke and what the wheels throw off soft ground: the rigs,
+  // and every flipbook they draw or leave on the road.
+  final rigs = [
+    for (final s in racingStrengths) tyreSmokeRig(s),
+    burnoutRig(),
+    for (final g in sprayedGrounds)
+      for (final s in racingStrengths) sprayRig(g, strength: s),
+  ];
   final effects = {
     for (final r in rigs) ...[
       for (final c in r.cards) c.effect,
