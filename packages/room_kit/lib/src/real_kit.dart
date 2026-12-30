@@ -5,8 +5,9 @@
 /// look of a room).
 ///
 /// Everything is in the object's space: metres, standing on y = 0, its
-/// front to +z. Nothing may run through anything else, and a layer over
-/// a surface stands 2 mm or more off it (docs/MODEL_RULES.md).
+/// front to +z. Where a solid piece runs into another, what is hidden is
+/// cut away ([RealKit.done]); a layer over a surface stands 2 mm or more
+/// off it (docs/MODEL_RULES.md).
 library;
 
 import 'dart:math' as math;
@@ -15,6 +16,7 @@ import 'dart:typed_data';
 import 'package:engine3d/engine3d.dart';
 
 import 'catalogue.dart';
+import 'real_carve.dart';
 import 'realistic_look.dart' show RealStuff, realNoise;
 import 'round_normals.dart';
 
@@ -25,6 +27,9 @@ const _cell = 0.42;
 
 class _Soup {
   final p = <double>[], uv = <double>[];
+
+  /// Of each triangle.
+  final piece = <CarvePiece>[];
 }
 
 /// Collects a thing's pieces and hands them to a [ShapeKit] ([done]).
@@ -61,6 +66,43 @@ class RealKit {
 
   final _states = <String, Set<String>?>{};
 
+  /// What is being built now, null between pieces; and whether its own
+  /// faces are its hull.
+  CarvePiece? _piece;
+  var _hull = false;
+
+  /// What [make] builds is one piece, [solid] or not (see-through things
+  /// and shades never are: what is in them shows).
+  void _one(bool solid, void Function() make) {
+    if (_piece != null) return make();
+    _piece = CarvePiece(_goes)..welded = _welded;
+    _hull = solid && group != 'clear';
+    make();
+    _piece = null;
+    _hull = false;
+  }
+
+  /// What [make] builds face by face is one solid piece, closed all
+  /// round (or as good as: a leaf).
+  void solid(void Function() make) => _one(true, make);
+
+  /// What [make] builds are wires welded to each other ([CarvePiece]).
+  void welded(void Function() make) {
+    final was = _welded;
+    _welded = true;
+    make();
+    _welded = was;
+  }
+
+  var _welded = false;
+
+  /// What is always seen together with what is built now: the whole
+  /// still thing, or a moving part; and in which states.
+  (String, String) get _goes => (
+    const {'body', 'glow', 'clear'}.contains(group) ? 'body' : group,
+    states == null ? '' : ([...states!]..sort()).join('+'),
+  );
+
   /// A triangle, counter-clockwise from outside, its picture's
   /// coordinates [ua], [ub], [uc].
   void tri(
@@ -78,6 +120,9 @@ class RealKit {
     final key = states == null ? '' : ([...states!]..sort()).join('+');
     _states[key] = states;
     final s = _soups[(group, colour, tex, key, lit)] ??= _Soup();
+    final piece = _piece ?? CarvePiece(_goes);
+    s.piece.add(piece);
+    if (_hull) piece.hull.add([a, b, c]);
     final ax = n.x.abs(), ay = n.y.abs(), az = n.z.abs();
     final m = _metres[tex] ?? 1;
     (double, double) flat(Vector3 v) => ay >= ax && ay >= az
@@ -184,7 +229,20 @@ class RealKit {
     String tex, {
     bool first = false,
     bool last = false,
-  }) {
+    bool? solid,
+  }) => _one(solid ?? (first || last), () {
+    // (An end left open is in something: closed for its hull.)
+    if (_hull) {
+      for (final l in [
+        if (!first) loops.first.reversed.toList(),
+        if (!last) loops.last,
+      ]) {
+        final c = l.fold(Vector3.zero(), (s, v) => s + v) * (1 / l.length);
+        for (var j = 0; j < l.length; j++) {
+          _piece!.hull.add([c, l[j], l[(j + 1) % l.length]]);
+        }
+      }
+    }
     final n = loops.first.length;
     for (var i = 0; i + 1 < loops.length; i++) {
       final a = loops[i], b = loops[i + 1];
@@ -212,7 +270,7 @@ class RealKit {
 
     if (first) cap(loops.first.reversed.toList());
     if (last) cap(loops.last);
-  }
+  });
 
   /// A block from ([x0], [y0], [z0]) to ([x1], [y1], [z1]) with its edges
   /// worn [r] metres off; [but]: the faces left out (`x-`, `x+`, `y-`,
@@ -229,7 +287,20 @@ class RealKit {
     double r = 0.006,
     Set<String> but = const {},
     double cell = _cell,
-  }) {
+  }) => _one(but.isEmpty, () {
+    // (A face left out is set into something: closed for its hull. One
+    // open in front only is a cabinet, seen into.)
+    if (but.isNotEmpty &&
+        group != 'clear' &&
+        !(but.contains('z+') && !but.contains('z-'))) {
+      double e(int a, String to) =>
+          but.contains('${'xyz'[a]}$to') ? 0 : math.min(r * 0.3, 0.002);
+      _box(
+        _piece!.hull,
+        Vector3(x0 + e(0, '-'), y0 + e(1, '-'), z0 + e(2, '-')),
+        Vector3(x1 - e(0, '+'), y1 - e(1, '+'), z1 - e(2, '+')),
+      );
+    }
     r = math.min(r, math.min(x1 - x0, math.min(y1 - y0, z1 - z0)) * 0.45);
     final lo = [x0, y0, z0], hi = [x1, y1, z1];
     // (Where each way is cut, inside its worn edges. Beside a face left
@@ -301,7 +372,7 @@ class RealKit {
         }
       }
     }
-  }
+  });
 
   /// The inside of a box open to the front: its back, floor, top and
   /// sides, seen from within.
@@ -392,7 +463,7 @@ class RealKit {
           }(),
       ]);
     }
-    loft(loops, colour, tex, first: ends, last: ends);
+    loft(loops, colour, tex, first: ends, last: ends, solid: true);
   }
 
   /// A stuffed block (a pillow, a cushion, a mattress) round ([x], [y],
@@ -413,7 +484,7 @@ class RealKit {
     int cut = 2,
     double Function(double u, double v)? dent,
     Matrix4? turn,
-  }) {
+  }) => _one(true, () {
     final half = [w / 2, h / 2, d / 2];
     r = math.min(r, h * 0.49);
     List<double> steps(double e) => [
@@ -471,7 +542,7 @@ class RealKit {
         }
       }
     }
-  }
+  });
 
   /// Cloth: a sheet of points [at] (across 0..[nu], along 0..[nv]) seen
   /// from its front, its picture [across] x [along] repeats.
@@ -495,12 +566,40 @@ class RealKit {
     }
   }
 
-  /// Hands every piece to the kit, round ones lit round.
+  /// What [other] was given, moved by [at], as part of this.
+  void put(RealKit other, Matrix4 at) {
+    final moved = <CarvePiece, CarvePiece>{};
+    _states.addAll(other._states);
+    for (final MapEntry(:key, value: from) in other._soups.entries) {
+      final to = _soups[key] ??= _Soup();
+      for (var i = 0; i < from.p.length; i += 3) {
+        to.p.addAll(
+          at
+              .transformed3(Vector3(from.p[i], from.p[i + 1], from.p[i + 2]))
+              .storage,
+        );
+      }
+      to.uv.addAll(from.uv);
+      for (final p in from.piece) {
+        to.piece.add(
+          moved[p] ??= CarvePiece(p.group)
+            ..welded = p.welded
+            ..hull.addAll([
+              for (final t in p.hull) [for (final v in t) at.transformed3(v)],
+            ]),
+        );
+      }
+    }
+  }
+
+  /// Hands every piece to the kit, round ones lit round, what is hidden
+  /// in another cut away.
   void done() {
-    for (final e in _soups.entries) {
-      final (group, colour, tex, key, lit) = e.key;
-      final n = e.value.p.length ~/ 3;
-      final positions = Float32List.fromList(e.value.p);
+    final faces = <CarveFace>[];
+    final soups = [..._soups.entries];
+    for (final (index, e) in soups.indexed) {
+      final s = e.value, n = s.p.length ~/ 3;
+      final positions = Float32List.fromList(s.p);
       final indices = Uint32List.fromList([for (var i = 0; i < n; i++) i]);
       final flat = Float32List(n * 3);
       for (var t = 0; t < n; t += 3) {
@@ -514,17 +613,65 @@ class RealKit {
           flat.setAll((t + i) * 3, [f.x, f.y, f.z]);
         }
       }
-      final uvs = Float32List.fromList(e.value.uv);
-      Mesh mesh(Float32List normals) => Mesh(
-        positions: positions,
-        normals: normals,
-        uvs: uvs,
-        indices: indices,
+      // (Lit as the whole pieces are: a cut never shows.)
+      final round = roundNormals(
+        Mesh(
+          positions: positions,
+          normals: flat,
+          uvs: Float32List.fromList(s.uv),
+          indices: indices,
+        ),
       );
+      for (var t = 0; t < n; t += 3) {
+        faces.add(
+          CarveFace(
+            [
+              for (var i = t; i < t + 3; i++)
+                [
+                  ...s.p.getRange(i * 3, i * 3 + 3),
+                  ...round.getRange(i * 3, i * 3 + 3),
+                  ...s.uv.getRange(i * 2, i * 2 + 2),
+                ],
+            ],
+            s.piece[t ~/ 3],
+            index,
+          ),
+        );
+      }
+    }
+    assert(() {
+      for (final s in {for (final f in faces) f.piece}) {
+        if (s.insideOut) {
+          throw StateError('Inside out: a piece at ${s.hull.first.first}');
+        }
+      }
+      return true;
+    }());
+    final cut = [for (final _ in soups) <CarveFace>[]];
+    for (final f in carve(faces)) {
+      cut[f.soup].add(f);
+    }
+    for (final (index, e) in soups.indexed) {
+      final (group, colour, tex, key, lit) = e.key;
+      final at = [for (final f in cut[index]) ...f.corners];
+      // (Nothing is built to be wholly out of sight: a hollow thing was
+      // taken for a solid one.)
+      assert(at.isNotEmpty, 'all of $group, $tex is hidden');
+      if (at.isEmpty) continue;
+      List<double> part(int from, int to) => [
+        for (final c in at) ...c.getRange(from, to),
+      ];
       k.parts.add(
         ShapePart(
           group,
-          mesh(roundNormals(mesh(flat))),
+          Mesh(
+            positions: Float32List.fromList(part(0, 3)),
+            normals: Float32List.fromList(part(3, 6)),
+            uvs: Float32List.fromList(part(6, 8)),
+            indices: Uint32List.fromList([
+              for (var i = 0; i < at.length; i++) i,
+            ]),
+          ),
           colour,
           Matrix4.identity(),
           tex: tex,
@@ -535,6 +682,27 @@ class RealKit {
       );
     }
     _soups.clear();
+  }
+}
+
+/// A plain box's faces from [a] to [b], added to [hull].
+void _box(List<List<Vector3>> hull, Vector3 a, Vector3 b) {
+  for (var k = 0; k < 3; k++) {
+    for (final up in [false, true]) {
+      Vector3 at(bool p, bool q) {
+        final o = Vector3.zero();
+        o[k] = up ? b[k] : a[k];
+        final i = (k + 1) % 3, j = (k + 2) % 3;
+        o[i] = p ? b[i] : a[i];
+        o[j] = q ? b[j] : a[j];
+        return o;
+      }
+
+      final q = [at(false, false), at(up, !up), at(true, true), at(!up, up)];
+      hull
+        ..add([q[0], q[1], q[2]])
+        ..add([q[0], q[2], q[3]]);
+    }
   }
 }
 

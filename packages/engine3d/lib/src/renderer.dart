@@ -784,7 +784,8 @@ class Renderer {
   /// which is nearer at a point inside the overlap, and the rest keep
   /// the sorted order. Where the pairs go round in a circle (triangles
   /// that cut through each other), the one first in the sorted order goes
-  /// first.
+  /// first. A pair that overlaps by next to nothing (two thin wires
+  /// crossing) has its say only where no bigger one is against it.
   static void _exactOrder(List<_Tri> tris) {
     final groups = <int, List<int>>{};
     for (var i = 0; i < tris.length; i++) {
@@ -831,7 +832,7 @@ class Renderer {
         }
       }
     }
-    final from = <int>[], to = <int>[];
+    final from = <int>[], to = <int>[], small = <bool>[];
     for (var c = 0; c < grid.length; c++) {
       final list = grid[c];
       if (list == null || list.length < 2) continue;
@@ -849,6 +850,7 @@ class Renderer {
           }
           final w = _pairOrder(ti, tj);
           if (w == 0) continue;
+          small.add(w.abs() == 1);
           // (The farther is drawn first: w < 0, i is.)
           if (w < 0) {
             from.add(i);
@@ -862,19 +864,26 @@ class Renderer {
     }
     // Kahn's order, the earliest in the sorted order first.
     final indeg = Int32List(n), start = Int32List(n + 1);
+    // (Those of them that are no small ones.)
+    final held = Int32List(n);
     for (var e = 0; e < from.length; e++) {
       start[from[e] + 1]++;
       indeg[to[e]]++;
+      if (!small[e]) held[to[e]]++;
     }
     for (var i = 0; i < n; i++) {
       start[i + 1] += start[i];
     }
     final next = Int32List(from.length), fill = Int32List.fromList(start);
+    final weak = Uint8List(from.length);
     for (var e = 0; e < from.length; e++) {
-      next[fill[from[e]]++] = to[e];
+      final k = fill[from[e]]++;
+      next[k] = to[e];
+      if (small[e]) weak[k] = 1;
     }
-    final heap = <int>[];
-    void push(int v) {
+    // (Free; and free but for small ones, for when none is.)
+    final heap = <int>[], almost = <int>[];
+    void push(List<int> heap, int v) {
       heap.add(v);
       var k = heap.length - 1;
       while (k > 0) {
@@ -886,7 +895,7 @@ class Renderer {
       heap[k] = v;
     }
 
-    int pop() {
+    int pop(List<int> heap) {
       final top = heap[0], last = heap.removeLast();
       if (heap.isNotEmpty) {
         var k = 0;
@@ -904,7 +913,11 @@ class Renderer {
     }
 
     for (var i = 0; i < n; i++) {
-      if (indeg[i] == 0) push(i);
+      if (indeg[i] == 0) {
+        push(heap, i);
+      } else if (held[i] == 0) {
+        push(almost, i);
+      }
     }
     final done = Uint8List(n);
     final out = <int>[];
@@ -912,7 +925,10 @@ class Renderer {
     while (out.length < n) {
       int v;
       if (heap.isNotEmpty) {
-        v = pop();
+        v = pop(heap);
+        if (done[v] == 1) continue;
+      } else if (almost.isNotEmpty) {
+        v = pop(almost);
         if (done[v] == 1) continue;
       } else {
         // A circle: the first left in the sorted order breaks it.
@@ -925,7 +941,12 @@ class Renderer {
       out.add(v);
       for (var e = start[v]; e < start[v + 1]; e++) {
         final u = next[e];
-        if (--indeg[u] == 0 && done[u] == 0) push(u);
+        if (weak[e] == 0) held[u]--;
+        if (--indeg[u] == 0) {
+          if (done[u] == 0) push(heap, u);
+        } else if (weak[e] == 0 && held[u] == 0 && done[u] == 0) {
+          push(almost, u);
+        }
       }
     }
     return out;
@@ -939,7 +960,8 @@ class Renderer {
 
   /// Which of [a] and [b] is nearer where they overlap on screen: -1 [a]
   /// is farther (drawn first), 1 [b] is, 0 they do not overlap (or lie
-  /// on each other with the same bias).
+  /// on each other with the same bias). Twice that where they overlap by
+  /// more than next to nothing.
   static int _pairOrder(_Tri a, _Tri b) {
     // [a] clipped to [b]'s inside.
     final bx = b.xy, ax = a.xy;
@@ -991,7 +1013,8 @@ class Renderer {
       mx += (x0 + x1) * c;
       my += (y0 + y1) * c;
     }
-    if (area.abs() < 0.04) return 0; // (Touching along an edge.)
+    if (area.abs() < 0.002) return 0; // (Touching along an edge.)
+    final sure = area.abs() < 0.04 ? 1 : 2;
     mx /= 3 * area;
     my /= 3 * area;
     // (Each counts as nearer by its node's depth bias, as it sorts.)
@@ -1000,9 +1023,9 @@ class Renderer {
     final da = _depthAt(a, mx, my) - ba, db = _depthAt(b, mx, my) - bb;
     if ((da - db).abs() <= _slackOf(a, b)) {
       if (ba == bb) return 0;
-      return ba < bb ? -1 : 1;
+      return ba < bb ? -sure : sure;
     }
-    return da > db ? -1 : 1;
+    return da > db ? -sure : sure;
   }
 
   /// Distance in front of the camera of [t]'s surface at screen (x, y).

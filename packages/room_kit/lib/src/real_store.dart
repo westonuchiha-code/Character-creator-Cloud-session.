@@ -307,10 +307,10 @@ void _magRack(RealKit r) {
   // (Its sides: deep at the foot, narrow at the top.)
   for (final s in [-1.0, 1.0]) {
     List<Vector3> side(double x) => [
-      _v(x, 0, .21),
-      _v(x, 0, -.22),
-      _v(x, h, -.22),
       _v(x, h, -.13),
+      _v(x, h, -.22),
+      _v(x, 0, -.22),
+      _v(x, 0, .21),
     ];
     r.loft(
       [side(s < 0 ? -w + .022 : w), side(s < 0 ? -w : w - .022)],
@@ -962,22 +962,10 @@ void _crate(RealKit r) {
     0xFF3A2A1C,
     _wood,
   );
-  k.done();
   const lean = .16;
   final at =
       Matrix4.translation(_v(0, .046 + .0035, .0)) * Matrix4.rotationX(lean);
-  for (final p in k.k.parts) {
-    r.k.parts.add(
-      ShapePart(
-        p.group,
-        p.mesh,
-        p.colour,
-        at * p.transform,
-        tex: p.tex,
-        map: p.map,
-      ),
-    );
-  }
+  r.put(k, at);
   // (The prop at the back.)
   r.block(
     -.3,
