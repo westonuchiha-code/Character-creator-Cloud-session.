@@ -186,11 +186,15 @@ const _tkOver = 0.012;
 void _trackParts(
   RoomDesign d,
   Map<String, RoomFinish> finishes,
-  List<RoomPart> parts,
-) {
+  List<RoomPart> parts, [
+  RoomRegion? only,
+]) {
   if (!d.outdoor || d.tracks.isEmpty) return;
   for (final l in trackLinesOf(d)) {
     if (l.track.pieces.isEmpty) continue;
+    if (only != null && !l.samples.any((q) => only.holds(q.x, q.z, 16))) {
+      continue;
+    }
     parts.add(_track(d, l, finishes));
   }
 }
@@ -606,6 +610,13 @@ void _trackBarriers(
       final ja = joint[i]!, jb = joint[(i + 1) % n]!;
       // The surface's height under each end (its edge's plane).
       final bs = b.s + (b.s < a.s ? l.length : 0);
+      // (Whether its run of this style starts or stops with this length:
+      // next to it another style, a gap, or the track's end.)
+      bool other(int k) =>
+          segOut[k] == null ||
+          l.sideAt(samples[k].piece, right: right) != style;
+      final starts = i == 0 ? !loop || other(segs - 1) : other(i - 1);
+      final stops = i == segs - 1 ? !loop || other(0) : other(i + 1);
       switch (style) {
         case TrackSide.guardrail:
           // The rail: a W-beam's face to the track, its back flat.
@@ -651,9 +662,7 @@ void _trackBarriers(
             (0.3, 0.08),
             (0.3, 0.0),
           ];
-          Vector3 p(Vector3 base, double out, double h) =>
-              base + outV * out + up * h;
-          // (Its long faces mitred at the joints, as the rail is.)
+          // (Its faces and its ends mitred at the joints, as the rail is.)
           Vector3 pj(Vector3 base, Vector3 j, double out, double h) =>
               base + j * out + up * h;
           for (var k = 0; k + 1 < prof.length; k++) {
@@ -672,36 +681,27 @@ void _trackBarriers(
           }
           // (Its ends where a run stops: the next one is another style,
           // a gap, or the track's end.)
-          void cap(Vector3 base, Vector3 facing) {
+          void cap(Vector3 base, Vector3 j, Vector3 facing) {
             for (var k = 1; k + 2 < prof.length; k++) {
               final (o0, h0) = prof[0];
               final (o1, h1) = prof[k];
               final (o2, h2) = prof[k + 1];
-              final a0 = p(base, o0, h0), a1 = p(base, o1, h1);
-              final a2 = p(base, o2, h2);
+              final a0 = pj(base, j, o0, h0), a1 = pj(base, j, o1, h1);
+              final a2 = pj(base, j, o2, h2);
               mesh.quad(a0, a1, a2, a2, _tkConcrete, facing: facing);
             }
             mesh.quad(
-              p(base, prof[0].$1, prof[0].$2),
-              p(base, prof[6].$1, prof[6].$2),
-              p(base, prof[7].$1, prof[7].$2),
-              p(base, prof[7].$1, prof[7].$2),
+              pj(base, j, prof[0].$1, prof[0].$2),
+              pj(base, j, prof[6].$1, prof[6].$2),
+              pj(base, j, prof[7].$1, prof[7].$2),
+              pj(base, j, prof[7].$1, prof[7].$2),
               _tkConcrete,
               facing: facing,
             );
           }
 
-          final prevStyle = i == 0 && !loop
-              ? null
-              : l.sideAt(samples[(i - 1 + n) % n].piece, right: right);
-          final nextIdx = (i + 2) % n;
-          final nextStyle = i + 2 >= n && !loop
-              ? null
-              : l.sideAt(samples[nextIdx].piece, right: right);
-          if (prevStyle != style || samples[(i - 1 + n) % n].gap) {
-            cap(pa, -fwd);
-          }
-          if (nextStyle != style || samples[nextIdx].gap) cap(pb, fwd);
+          if (starts) cap(pa, ja, -fwd);
+          if (stops) cap(pb, jb, fwd);
         case TrackSide.tyres:
           // Stacks of three tyres, every 0.62 m, the top one painted.
           final mesh = obj('tex:ph_rubber');
@@ -723,15 +723,42 @@ void _trackBarriers(
           // Posts every 2.4 m, two rails along.
           final mesh = obj('tex:worn');
           for (final h in const [0.45, 0.85]) {
-            final mid = (pa + pb) * 0.5 + up * h;
-            mesh.box(
-              mid,
-              outV,
-              up,
-              fwd,
-              Vector3(0.025, 0.06, segLen / 2 + 0.01),
-              _tkFence,
-            );
+            // (Mitred at the joints and running up and down with the
+            // surface, as the guardrail is.)
+            Vector3 p(Vector3 base, Vector3 j, double out, double over) =>
+                base + j * out + up * (h + over);
+            const ring = [
+              (-0.025, -0.06),
+              (-0.025, 0.06),
+              (0.025, 0.06),
+              (0.025, -0.06),
+            ];
+            for (final (k, face) in [-outV, up, outV].indexed) {
+              final (o0, h0) = ring[k];
+              final (o1, h1) = ring[k + 1];
+              mesh.quad(
+                p(pa, ja, o0, h0),
+                p(pb, jb, o0, h0),
+                p(pb, jb, o1, h1),
+                p(pa, ja, o1, h1),
+                _tkFence,
+                facing: face,
+              );
+            }
+            for (final (base, j, face, end) in [
+              (pa, ja, -fwd, starts),
+              (pb, jb, fwd, stops),
+            ]) {
+              if (!end) continue;
+              mesh.quad(
+                p(base, j, ring[0].$1, ring[0].$2),
+                p(base, j, ring[1].$1, ring[1].$2),
+                p(base, j, ring[2].$1, ring[2].$2),
+                p(base, j, ring[3].$1, ring[3].$2),
+                _tkFence,
+                facing: face,
+              );
+            }
           }
           while (postNext <= bs) {
             if (postNext >= a.s) {

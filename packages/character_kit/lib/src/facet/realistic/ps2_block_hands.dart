@@ -31,7 +31,12 @@ typedef _Thumb = ({
 });
 
 class _BlockHand {
-  const _BlockHand(this.folded, this.thumb, [this.fingers = const []]);
+  const _BlockHand(
+    this.folded,
+    this.thumb, [
+    this.fingers = const [],
+    this.spare = false,
+  ]);
 
   /// The fingers folded into the hand's block.
   final Set<int> folded;
@@ -40,6 +45,11 @@ class _BlockHand {
   /// hands of that time (null).
   final _Thumb? thumb;
   final List<_Fingers> fingers;
+
+  /// Made with fewer triangles, none of them missed: without those shut
+  /// inside it, the flat strips at the wrist in fewer, and the floor of the
+  /// gap a raised finger stands in straight, under the finger.
+  final bool spare;
 }
 
 // Standing out from the hand.
@@ -158,8 +168,10 @@ const _blockHands = <String, _BlockHand>{
     {0, 2, 3},
     _thumbUp,
     [
-      _Fingers(1, 1, [(0.078, 0.0125, 0.0135), (0.156, 0.008, 0.0120)]),
+      // (Its root a little deeper on the same line, to the gap's floor.)
+      _Fingers(1, 1, [(0.0762, 0.0126, 0.01353), (0.156, 0.008, 0.0120)]),
     ],
+    true,
   ),
   'openThumb': _BlockHand({}, _thumbOut, [
     _Fingers(0, 3, [
@@ -257,10 +269,11 @@ extension _Ps2BlockHands on Ps2Model {
           closed ? 'fist' : 'palm',
           closed ? PAtlas.fist : PAtlas.palm,
           hand.folded,
+          spare: hand.spare,
         ),
         for (final g in hand.fingers)
           _fingerBlock(g, lean: shape.name == 'grip' ? swordSlant : 0),
-        if (hand.thumb case final thumb?) _thumbBlock(thumb),
+        if (hand.thumb case final thumb?) _thumbBlock(thumb, spare: hand.spare),
       ]);
     }
   }
@@ -300,7 +313,7 @@ extension _Ps2BlockHands on Ps2Model {
         colP: s.colP,
         rowP: s.rowP,
         twin: true,
-      ),
+      )..thin = s.thin,
   ];
 
   // The hand's block. Its side view, from the wrist over the back of the
@@ -308,7 +321,12 @@ extension _Ps2BlockHands on Ps2Model {
   // palm (where a finger is [folded]: round it, a flat thick front, its
   // tip in the palm), set out across the hand, the edges at the little
   // finger's and the thumb's sides taken off.
-  PSheet _handBlock(String name, PRect rect, Set<int> folded) {
+  PSheet _handBlock(
+    String name,
+    PRect rect,
+    Set<int> folded, {
+    bool spare = false,
+  }) {
     // (x, y, how wide it is there)
     const closed = <(double, double, double)>[
       (-0.008, 0.015, 0.024), // the wrist (`_wristSize`)
@@ -354,12 +372,17 @@ extension _Ps2BlockHands on Ps2Model {
     }) {
       final side = folded.contains(finger) ? closed : open;
       final r = <int>[];
-      for (final (j, (x, y, w)) in side.indexed) {
+      for (final (j, corner) in side.indexed) {
+        // (The gap's floor straight, under the raised finger.)
+        final (x, y, w) = spare && side == open && (j == 3 || j == 4)
+            ? open[5]
+            : corner;
         // (Corners that are one: a step's two sides where they agree, an
         // open hand's flat front.)
         if (step && closed[j] == open[j]) {
           r.add(grid.last[j]);
-        } else if (j > 0 && side[j] == side[j - 1]) {
+        } else if (j > 0 && side[j] == side[j - 1] ||
+            spare && side == open && j == 5) {
           r.add(r.last);
         } else if (j == 0 || j == side.length - 1) {
           // (On the arm's own last corners, its sides one corner each.)
@@ -441,7 +464,30 @@ extension _Ps2BlockHands on Ps2Model {
       vs,
       colP: [for (var j = 0; j <= closed.length; j++) j.toDouble()],
       rowP: rowP,
-    );
+    )..thin = spare ? (tris) => _spareBlock(tris, grid) : null;
+  }
+
+  // The triangles of a hand's block (its corners [grid]) without the wrist's
+  // end, shut in by the arm, and without the corners along the straight
+  // edges of the wrist between its two outer rows.
+  static List<int> _spareBlock(List<int> tris, List<List<int>> grid) {
+    final cols = grid.first.length, last = grid.length - 3;
+    int to(int c) {
+      final i = c ~/ cols, j = c % cols;
+      return (j == 0 || j == cols - 2) && i > 2 && i < last
+          ? last * cols + j
+          : c;
+    }
+
+    int id(int c) => grid[c ~/ cols][c % cols];
+    return [
+      for (var t = 0; t < tris.length; t += 3)
+        // (A triangle's first corner is its square's.)
+        if (tris[t] % cols != cols - 2)
+          if ([for (var k = 0; k < 3; k++) to(tris[t + k])] case final c
+              when {for (final v in c) id(v)}.length == 3)
+            ...c,
+    ];
   }
 
   // Fingers side by side: a thick square block along its path, its back,
@@ -531,7 +577,7 @@ extension _Ps2BlockHands on Ps2Model {
   }
 
   // A thumb: a short thick block with its corners taken off.
-  PSheet _thumbBlock(_Thumb th) {
+  PSheet _thumbBlock(_Thumb th, {bool spare = false}) {
     final p = th.path;
     final grid = <List<int>>[];
     for (var i = 0; i < p.length; i++) {
@@ -564,15 +610,23 @@ extension _Ps2BlockHands on Ps2Model {
     final tip = _blockCorner(q.$1, q.$2, q.$3);
     grid.add([for (var j = 0; j < 7; j++) tip]);
     return PSheet(
-      'thumb',
-      PAtlas.thumb,
-      grid.length,
-      7,
-      [for (final r in grid) ...r],
-      const [0, 0.2, 0.36, 0.54, 0.7, 0.9, 1],
-      const [0, 0.38, 0.76, 0.95, 1],
-      colP: const [0, 1, 2, 3, 4, 5, 6],
-      rowP: const [0, 1, 2, 3, 3.3],
-    );
+        'thumb',
+        PAtlas.thumb,
+        grid.length,
+        7,
+        [for (final r in grid) ...r],
+        const [0, 0.2, 0.36, 0.54, 0.7, 0.9, 1],
+        const [0, 0.38, 0.76, 0.95, 1],
+        colP: const [0, 1, 2, 3, 4, 5, 6],
+        rowP: const [0, 1, 2, 3, 3.3],
+      )
+      ..thin = !spare
+          ? null
+          // (Without the one at its root that is all inside the fist.)
+          : (tris) => [
+              for (var t = 0; t < tris.length; t += 3)
+                if (tris[t] != 5 || (tris[t + 1] != 6 && tris[t + 2] != 6))
+                  for (var k = 0; k < 3; k++) tris[t + k],
+            ];
   }
 }

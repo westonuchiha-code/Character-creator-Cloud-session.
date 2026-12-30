@@ -9,6 +9,7 @@ library;
 
 import 'dart:convert';
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'ground.dart';
 import 'area_backdrop.dart';
@@ -24,6 +25,8 @@ import 'landforms.dart';
 import 'streets.dart';
 import 'tracks.dart';
 import 'terrain.dart';
+import 'limits.dart';
+import 'packed.dart';
 import 'read.dart';
 
 export 'area_backdrop.dart';
@@ -38,7 +41,11 @@ export 'fences.dart';
 export 'closures.dart';
 export 'linings.dart';
 export 'landforms.dart';
+export 'limits.dart';
 export 'road_data.dart';
+export 'road_hill.dart';
+export 'road_tunnel.dart';
+export 'road_viaduct.dart';
 export 'streets.dart';
 export 'tracks.dart';
 export 'terrain.dart';
@@ -756,6 +763,8 @@ enum RoomStyle {
 /// (terrain.dart): outdoors, a height field painted with blended grounds
 /// in place of the patches, and an optional [battle] set-up (battle.dart:
 /// the party's and enemies' spots, the battle camera, a far backdrop).
+/// Version 6 is an outdoor area past 100 m a side ([limits]), its terrain
+/// and plan packed; everything else is still saved as version 5.
 class RoomDesign {
   const RoomDesign({
     required this.name,
@@ -807,13 +816,22 @@ class RoomDesign {
   /// still read.)
   static const kind = 'room', version = 5;
 
+  /// The version an area past 100 m a side is saved as: its terrain and
+  /// its plan are packed, which older Creators cannot read.
+  static const worldVersion = 6;
+
   /// Metres a cell.
   static const cell = 0.5;
 
-  /// Room sizes in cells (80: 40 m, a mall's hall; outdoors 200: 100 m,
-  /// a park or a few streets), and heights in metres (8 m: an atrium
-  /// with a mezzanine).
-  static const minSize = 6, maxSize = 80, maxOutdoorSize = 200;
+  /// Room sizes in cells (80: 40 m, a mall's hall; outdoors 6144:
+  /// 3072 m, a whole world, 32 of its export's 96 m tiles), and heights
+  /// in metres (8 m: an atrium with a mezzanine).
+  static const minSize = 6, maxSize = 80, maxOutdoorSize = 6144;
+
+  /// An outdoor area up to this many cells a side (100 m: a park or a few
+  /// streets) is one area; bigger, it is a world: its [limits] grow with
+  /// it.
+  static const areaSize = 200;
 
   /// The biggest size indoors or out.
   static int maxSizeFor(bool outdoor) => outdoor ? maxOutdoorSize : maxSize;
@@ -823,13 +841,14 @@ class RoomDesign {
   /// square) can hold: engine3d sorts triangles with no depth buffer, so
   /// a room stays small enough to sort every frame. A bigger space gets
   /// one more for every [cellsPerObject] cells (12 m²) over that, up to
-  /// [maxObjectsBig] ([objectCap]): spread out, things overlap less on
+  /// [maxObjectsBig] ([objectCap]; past 100 m a side as many for each
+  /// 100 m square, [limits]): spread out, things overlap less on
   /// screen, and the fog and the screen's edge leave the far ones out.
   /// The triangle counter shows what a game would pay.
   static const maxObjects = 60, maxObjectsBig = 200;
   static const smallArea = 576, cellsPerObject = 48;
 
-  /// The most ground patches and paths.
+  /// The most ground patches and paths (more in a world: [limits]).
   static const maxAreas = 24, maxPaths = 12;
 
   /// The most doors and windows in a small room, and in the biggest
@@ -1014,11 +1033,15 @@ class RoomDesign {
   /// Whether it has walls at all.
   bool get hasWalls => !outdoor || fence > 0;
 
+  /// How much it can hold of everything else: more the bigger it is past
+  /// 100 m a side.
+  AreaLimits get limits => AreaLimits.of(width, depth, outdoor);
+
   /// The most objects it can hold (see [maxObjects]).
   int get objectCap => floorArea <= smallArea
       ? maxObjects
       : math.min(
-          maxObjectsBig,
+          limits.objects,
           maxObjects + (floorArea - smallArea) ~/ cellsPerObject,
         );
 
@@ -1030,7 +1053,7 @@ class RoomDesign {
     }
     return len <= 96
         ? maxOpenings
-        : math.min(maxOpeningsBig, maxOpenings + (len - 96) ~/ 8);
+        : math.min(limits.openings, maxOpenings + (len - 96) ~/ 8);
   }
 
   /// The middle of cell ([x], [z]) on the floor, in metres.
@@ -1086,10 +1109,22 @@ class RoomDesign {
   }
 
   PlacedObject? object(String id) {
+    if (objects.length > 64) return _objectsById()[id];
     for (final o in objects) {
       if (o.id == id) return o;
     }
     return null;
+  }
+
+  // (By their ids, how many of them are in: repairRoom's list grows.)
+  static final _byId = Expando<(Map<String, PlacedObject>, List<int>)>();
+  Map<String, PlacedObject> _objectsById() {
+    final (map, done) = _byId[objects] ??= ({}, [0]);
+    for (; done[0] < objects.length; done[0]++) {
+      final o = objects[done[0]];
+      map.putIfAbsent(o.id, () => o);
+    }
+    return map;
   }
 
   RoomOpening? opening(String id) {
@@ -1249,6 +1284,35 @@ class RoomDesign {
     return c;
   }
 
+  /// This design with [was]'s own lists wherever its equal theirs, so
+  /// where nothing of the ground's shape changed it is on [was]'s
+  /// [land] (a design made whole again after a thing was moved).
+  RoomDesign keptFrom(RoomDesign was) {
+    List<T> kept<T>(List<T> old, List<T> now) {
+      if (identical(old, now) || old.length != now.length) return now;
+      for (var i = 0; i < now.length; i++) {
+        if (old[i] != now[i]) return now;
+      }
+      return old;
+    }
+
+    return was._onLandOf(
+      copyWith(
+        decks: kept(was.decks, decks),
+        areas: kept(was.areas, areas),
+        paths: kept(was.paths, paths),
+        streets: kept(was.streets, streets),
+        tracks: kept(was.tracks, tracks),
+        landforms: kept(was.landforms, landforms),
+        buildings: kept(was.buildings, buildings),
+        fenceRuns: kept(was.fenceRuns, fenceRuns),
+        closures: kept(was.closures, closures),
+        linings: kept(was.linings, linings),
+        waters: kept(was.waters, waters),
+      ),
+    );
+  }
+
   /// [o] in place of the object with its id.
   RoomDesign withObject(PlacedObject o) =>
       copyWith(objects: [for (final x in objects) x.id == o.id ? o : x]);
@@ -1276,7 +1340,7 @@ class RoomDesign {
 
   Map<String, Object?> toJson() => {
     'kind': kind,
-    'version': version,
+    'version': limits.big ? worldVersion : version,
     'name': name,
     'width': width,
     'depth': depth,
@@ -1285,7 +1349,9 @@ class RoomDesign {
     'floor': floor,
     'walls': walls,
     'ceiling': ceiling,
-    if (cut.isNotEmpty) 'plan': planRows,
+    // (A world's plan packed: a character a cell is 16 million at 2 km.)
+    if (cut.isNotEmpty)
+      'plan': limits.big ? packBytes(utf8.encode(planRows.join())) : planRows,
     if (outdoor) ...{'outdoor': true, 'fence': fence, 'sky': colourHex(sky)},
     if (outdoor && skyFade != null) 'skyFade': skyFade!.toJson(),
     if (outdoor && time != null) 'time': time!.name,
@@ -1331,7 +1397,18 @@ class RoomDesign {
     int size(Object? v, int fallback) =>
         (numOf(v)?.toInt() ?? fallback).clamp(minSize, maxSizeFor(outdoor));
     final w = size(j['width'], 10), dp = size(j['depth'], 8);
+    final limits = AreaLimits.of(w, dp, outdoor);
     final cut = <(int, int)>{};
+    final packed = j['plan'] is String
+        ? unpackBytes(j['plan'] as String, w * dp)
+        : null;
+    if (packed != null) {
+      for (var z = 0; z < dp; z++) {
+        for (var x = 0; x < w; x++) {
+          if (packed[z * w + x] != 0x23) cut.add((x, z));
+        }
+      }
+    }
     if (j['plan'] is List) {
       final rows = j['plan'] as List;
       for (var z = 0; z < dp; z++) {
@@ -1388,11 +1465,11 @@ class RoomDesign {
       ],
       streets: [
         if (outdoor && j['streets'] is List)
-          for (final s in j['streets'] as List) ?RoomStreet.fromJson(s),
+          for (final s in j['streets'] as List) ?RoomStreet.fromJson(s, limits),
       ],
       tracks: [
         if (outdoor && j['tracks'] is List)
-          for (final t in j['tracks'] as List) ?RoomTrack.fromJson(t),
+          for (final t in j['tracks'] as List) ?RoomTrack.fromJson(t, limits),
       ],
       terrain: outdoor ? RoomTerrain.fromJson(j['terrain']) : null,
       landforms: [
@@ -1405,7 +1482,8 @@ class RoomDesign {
       ],
       fenceRuns: [
         if (outdoor && j['fenceRuns'] is List)
-          for (final f in j['fenceRuns'] as List) ?RoomFence.fromJson(f),
+          for (final f in j['fenceRuns'] as List)
+            ?RoomFence.fromJson(f, limits),
       ],
       closures: [
         if (outdoor && j['closures'] is List)
@@ -1413,7 +1491,7 @@ class RoomDesign {
       ],
       linings: [
         if (outdoor && j['linings'] is List)
-          for (final l in j['linings'] as List) ?RoomLining.fromJson(l),
+          for (final l in j['linings'] as List) ?RoomLining.fromJson(l, limits),
       ],
       wires: outdoor && j['wires'] == true,
       battle: RoomBattle.fromJson(j['battle']),
@@ -1423,7 +1501,7 @@ class RoomDesign {
       ],
       waters: [
         if (outdoor && j['waters'] is List)
-          for (final w in j['waters'] as List) ?RoomWater.fromJson(w),
+          for (final w in j['waters'] as List) ?RoomWater.fromJson(w, limits),
       ],
       rough: !outdoor && j['rough'] == true,
       crumbled: !outdoor && j['crumbled'] == true,
@@ -1582,6 +1660,15 @@ class WallRun {
 
 /// The runs of wall round [d]'s floor (see [RoomDesign.wallRuns]).
 List<WallRun> computeWallRuns(RoomDesign d) {
+  if (d.rectangular) {
+    // (A plain rectangle: one run a side.)
+    return [
+      WallRun(RoomWall.back, 0, 0, d.width, 'wall_back'),
+      WallRun(RoomWall.left, 0, 0, d.depth, 'wall_left'),
+      WallRun(RoomWall.right, d.width, 0, d.depth, 'wall_right'),
+      WallRun(RoomWall.front, d.depth, 0, d.width, 'wall_front'),
+    ];
+  }
   final raw = <(RoomWall, int, int, int)>[];
   void scan(
     RoomWall side,
@@ -1649,27 +1736,32 @@ List<WallRun> computeWallRuns(RoomDesign d) {
 /// no two floor cells may touch by a corner alone (the walls there would
 /// cross).
 String? planProblem(Set<(int, int)> cut, int w, int d) {
+  // (Nothing cut: the whole rectangle.)
+  if (cut.isEmpty && w > 0 && d > 0) return null;
+  // (1: floor; 0: not; 2: floor reached from the first.)
+  final cells = Uint8List(w * d);
+  for (var i = 0; i < cells.length; i++) {
+    cells[i] = 1;
+  }
+  for (final (x, z) in cut) {
+    if (x >= 0 && z >= 0 && x < w && z < d) cells[z * w + x] = 0;
+  }
   bool f(int x, int z) =>
-      x >= 0 && z >= 0 && x < w && z < d && !cut.contains((x, z));
-  (int, int)? first;
-  var n = 0;
-  for (var z = 0; z < d; z++) {
-    for (var x = 0; x < w; x++) {
-      if (!f(x, z)) continue;
-      n++;
-      first ??= (x, z);
-    }
-  }
-  if (first == null) return 'The room needs some floor';
-  final seen = {first};
+      x >= 0 && z >= 0 && x < w && z < d && cells[z * w + x] != 0;
+  final first = cells.indexOf(1);
+  if (first < 0) return 'The room needs some floor';
   final todo = [first];
+  cells[first] = 2;
   while (todo.isNotEmpty) {
-    final (x, z) = todo.removeLast();
+    final p = todo.removeLast(), x = p % w, z = p ~/ w;
     for (final (nx, nz) in [(x + 1, z), (x - 1, z), (x, z + 1), (x, z - 1)]) {
-      if (f(nx, nz) && seen.add((nx, nz))) todo.add((nx, nz));
+      if (f(nx, nz) && cells[nz * w + nx] == 1) {
+        cells[nz * w + nx] = 2;
+        todo.add(nz * w + nx);
+      }
     }
   }
-  if (seen.length != n) return 'The floor must stay in one piece';
+  if (cells.contains(1)) return 'The floor must stay in one piece';
   for (var z = -1; z < d; z++) {
     for (var x = -1; x < w; x++) {
       final a = f(x, z), b = f(x + 1, z), c = f(x, z + 1), e = f(x + 1, z + 1);

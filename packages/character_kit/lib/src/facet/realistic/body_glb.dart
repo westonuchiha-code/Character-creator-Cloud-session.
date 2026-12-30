@@ -1079,7 +1079,9 @@ RealisticBodyExport exportRealisticBody(
               'label': p.label,
               // (Under a loose sleeve or a long top: worn, but not in
               // the file.)
-              if (p.slot == PartSlot.wrists && low.top.coversWrists ||
+              if (p.slot == PartSlot.wrists &&
+                      p.cut is! LowGloveCut &&
+                      low.top.coversWrists ||
                   p.slot == PartSlot.waist && !low.gear.containsKey(p.slot))
                 'covered': true,
               'colors': {

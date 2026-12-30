@@ -22,6 +22,10 @@ bits a channel (`UNSIGNED_SHORT`, normalized), so dark shades keep every
 step. Voxel effects exported before 2026-12-19 wrote sRGB in `COLOR_0`
 (drawn washed out): export them again.
 
+**What there is to export**: `CATALOGUE.md` lists everything the creators
+can make, by name and id, and which function writes each kind of file. A
+game never draws or models an asset of its own: look there first.
+
 ## Start here for a turn-based RPG
 
 This file is long: search it for the headings named here rather than
@@ -782,6 +786,17 @@ arms and the legs touch y = 0 (thick hair and a hat give up to about
 12 cm), and `ko` ends in the pose `koLying` and `revive` start in. A game
 needs no lift of its own for them. Test: `test/floor_rest_test.dart`; no
 joint jumps between two frames of any clip: `test/clip_smooth_test.dart`.
+
+**Falling with something in the hand.** On the realistic bodies a gun,
+sword or other held weapon does not go through the floor in the clips of
+the groups `damage`, `knockback`, `down` and `fall`: where it would, it is
+turned in the fist, only as far as it takes, towards lying on its side.
+The turn is keyed on `grip_R` (or `grip_L`) itself, so what hangs there
+follows with nothing to do; such a clip lists those nodes in
+`extras.gripTurns`. Every clip of a character that carries something keys
+the node (at rest elsewhere), so the next clip puts it back. It is made for
+the weapon exported with the character. A machine gun's box of rounds may
+sink in up to 3 cm. Test: `test/shooters_test.dart`.
 
 **No arm snaps.** Where fitting a move to a body would throw an arm
 somewhere for a frame or two (an elbow flipping over as the hand passes
@@ -1904,6 +1919,9 @@ Character Creator file:
 | Shoes, socks (low-poly) | Part of the figure's own mesh and picture like the other clothes. A shoe is on the `footL` / `footR` joint and stands at height 0, heels too. A boot's leg and a sock are the leg's own skin let out, so they bend with the knee; under a loose trouser they are not made at all. No `socks` in `extras.clothes`: none worn. `shoes` = `low_shoe_barefoot` is bare feet (no colours). In shoes `shoeShade` is the metal (buckles, studs, eyelets), in socks `sockShade` the stripes or pattern |
 | Mesh | one mesh for the figure, `body` (`extras.bodyZones` = [`body`]), skinned to the 17 joints; the front of the head as a small mesh of its own, `body_face` (the Face row), skinned the same and meeting the body corner to corner; and the hands' small meshes (next row). The clothes are the figure's own skin: a hem, a hood, a jeans leg, a shoe are corners of this mesh, so nothing worn can cut through anything in any move. There are no separate garment or skin-zone meshes to hide (`extras.wear` is empty) |
 | Trousers (low-poly) | Part of the figure's own mesh and picture (`bottom` in `extras.clothes`). All of them lie on the body: the body's own rows, 3 mm of cloth off them, from the waist to the knee (slim pairs) or to the crotch (loose pairs and shorts), so they keep the hips the sliders give. `low_jeans_bootcut`'s cloth, stitching and button are the colours `bottom`, `bottomTrim` and `bottomMetal`. |
+| Dungarees (low-poly) | `low_dungarees`, slot `bottom`: the legs and hips as any trousers; the bib and its straps are painted into the figure's own picture over the top they are exported with, no mesh or triangle of their own, so export again for another top. A top that hangs loose is exported tucked in; `low_hoodie_raglan`, `low_tee_layered` and jackets go over them. Colours `bottom` (denim), `bottomTrim` (stitching), `bottomMetal` (buckles and buttons). With a picture in `pictures.bottom` only the legs and hips change |
+| Dress (low-poly) | `low_dress_denim`, slot `bottom`: its skirt is a skirt as any (`wear_low_dress_denim`, on cloth bones, in every clip); its bodice is painted into the figure's own picture over the top it is exported with, so export again for another top, and hiding the skirt's node leaves the bodice. Colours `bottom` (denim), `bottomTrim` (stitching), `bottomMetal` (buttons), on both. With a picture in `pictures.skirt` only the skirt changes |
+| Gloves (low-poly) | `low_gloves_leather`, slot `wrists`: painted on the hands in the figure's own picture, in every hand shape, and up over the bare wrist; no mesh. Colours `wrist` (leather), `wrist2` (strap). On under long sleeves too: never `covered` |
 | Trousers in a picture (low-poly) | Any trousers or shorts with a painted cloth or a picture of the owner's own chosen in the design's `pictures.bottom` (`jeans_dark`, `jeans_mid`, `jeans_light`, `jeans_black`, `cargo`, `track`, `leather`; `plain` or no entry: their own paint, as every pair comes; `finer_denim`: see the end), are a node of their own, `wear_<id>` (`extras.wear`, `slot`, `template: trousers`), on their own material and image `bottom` (1024 x 1024, colour and painted light baked in); the figure's `body` mesh has a gap where they are, so swap the picture or the piece, don't only hide it. Every pair and both bodies share the one template (front on the left half as seen from in front, back on the right half as seen from behind), so another picture on that layout fits the same node. `finer_denim` (for every `low_jeans_*` pair) is their own paint in finer detail: it is painted into the figure's `body` picture as the plain one is, on the same mesh, with no node of its own; on a pair without a finer version it is the plain paint. |
 | Tops in a picture (low-poly) | Any top, hoodie or jacket with a picture of the owner's own in the design's `pictures.top` is a node of its own, `wear_<id>` (`extras.wear`, `slot: top`, `template: top`), on its own material and image `top` (1024 x 1024, colour and painted light baked in, opaque). The `body` mesh has a gap where it is, so swap the picture or the piece, don't only hide it. Every top and both bodies share the one template (1536 x 1024: front on the left half as seen from in front, back on the right half as seen from behind, sleeves beside the body). Where the picture has no cloth (a deep neckline, an open jacket's green gap) the skin or the top under it is already baked into the image: a game that paints its own picture on the node fills those places too. |
 | Shoes in a picture (low-poly) | Any shoes or boots with a picture of the owner's own in the design's `pictures.shoes` are a node of their own, `wear_<id>` (`extras.wear`, `slot: shoes`, `template: shoe` or `boot`), both feet in one mesh, on their own material and image `shoes` (512 x 512, or 256 on the smaller picture; colour and painted light baked in, opaque). The `body` mesh has a gap where they are: swap the picture or the piece, don't only hide it. Two templates (1536 x 1024): `shoe` for every low shoe and high-top, `boot` for boots with a leg. The outer side is on the left half with the toe to the left, the inner side on the right half with the toe to the right. Where the picture has no shoe, the foot or the sock is baked into the image. |
@@ -5240,6 +5258,28 @@ tint it or make it pulse. The front is +Z (the sneaker's toe is to +X).
 | `powerShades` | wraparound shades, the lens lit | 175 x 70 tall | `violet`, `sunset`, `toxic` | `power`, `medium`, `unseen` |
 | `powerMedal` | a shield on a heavy chain, lying on its back, a lit one on it | 225 x 306, 34 tall | `gold`, `silver`, `rose` | `power`, `medium`, `shield` |
 
+**Made for the realistic characters** (the ten above are made for the
+anime ones). Real things at their real sizes, painted as those
+characters' clothes are: a 512 x 512 page drawn blended (sampler linear,
+whatever look it is exported in), light going smoothly round what is
+round. Their files say `style` `realistic`, as the realistic characters',
+rooms' and cars' do. Nothing on them is lit: `glowNodes` is empty and
+there is no `glowColour`.
+
+| `thing` | What | Size, mm | Colourways (`colourway`) | `kind`, `size`, `gives` |
+|---------|------|----------|--------------------------|-------------------------|
+| `medicBag` | a soft zipped medic bag, a cross on its front pocket | 394 x 268 tall | `red`, `olive`, `navy`, `orange` | `health`, `large` |
+| `plateCarrier` | front and back plates in a webbed carrier, three magazines in their pouches, standing as if worn | 332 x 440 tall | `coyote`, `ranger`, `black`, `grey` | `armor`, `large` |
+| `beltCan` | a steel ammunition can, its lid up, a belt of rounds over its side, cartons in it. `ammo` is `any`, `fits` lists every gun | 382 x 452 tall (the can 287 x 165) | `olive`, `tan`, `grey` | `ammo`, `large` |
+| `adrenalineKit` | two injectors, a vial and wipes in an open zipped case | 237 x 181 tall | `black`, `red`, `green` | `power`, `medium`, `speed` |
+| `traumaPouch` | a belt pouch, a tourniquet across it, shears at its side | 172 x 176 tall | `coyote`, `green`, `black`, `red` | `health`, `small` |
+| `combatHelmet` | a helmet cut high over the ears, a rail each side, its chin strap inside | 231 x 168 tall | `tan`, `green`, `black`, `grey` | `armor`, `small` |
+| `ceramicPlate` | one bare armor plate, bowed, labelled, standing | 250 x 305 tall | `black`, `tan`, `green` | `armor`, `medium` |
+| `ammoCarton` | an opened carton, rounds in rows, two rolled out. `ammo` is `any`, `fits` lists every gun | 227 x 123 tall | `kraft`, `white`, `green` | `ammo`, `medium` |
+| `apRounds` | armor piercing rounds, their tips painted, in an open hard case | 220 x 183 tall | `black`, `green`, `tan` | `power`, `medium`, `damage` |
+| `camoRoll` | a camouflage net sewn with leaves, rolled in two straps | 380 x 170 tall | `woodland`, `desert`, `snow`, `city` | `power`, `medium`, `unseen` |
+| `ballisticShield` | a bowed shield with a window, a grip and an arm strap behind | 458 x 720 tall | `black`, `olive`, `navy` | `power`, `medium`, `shield` |
+
 Things of other families that make good pickups carry the same `pickup`
 block: health `pillBottle`, `bandage`, `injector` (small), `aidPouch`,
 `aidKit` (medium); ammunition `pistolMagazine`, `smgMagazine`,
@@ -5252,6 +5292,7 @@ block: health `pillBottle`, `bandage`, `injector` (small), `aidPouch`,
 | `kind` | `health`, `armor`, `ammo`, `power` |
 | `size` | how much of it it looks like: `small`, `medium`, `large` |
 | `gives` | a power-up's power, as it looks (a suggestion): `damage`, `speed`, `unseen`, `shield` |
+| `bodies` | which characters its look is made for, a marker and never a lock: `green` made for them, `yellow` made for the other kind. The realistic eleven `{realistic: "green", anime: "yellow"}`, the ten above them the other way round, things of other families green for both. A game picks one set by it, or mixes them |
 | `middle` | the point it turns about, metres (its box's middle) |
 | `footprint`, `height` | how wide and deep it stands, and how tall, metres |
 | `glowNodes` | the nodes that are lit (`glow`), or none |
@@ -5659,6 +5700,10 @@ markers: Gear").
 | `gunFire` | 0.8 | one shot, the kick and back to the aim; the left hand works a pump |
 | `gunFireHold` | 0.4, loop | four shots, 0.1 s apart (only a gun that goes on while the trigger is held) |
 | `gunEmpty` | 1.1 | the trigger pulled on an empty gun: a click, a look at the gun, back to the aim |
+| `gunHit` | 0.9 | hit, both hands staying on the gun, from `gunReady` and back to it |
+| `gunHitHeavy` | 1.5 | a heavy blow, the same way |
+| `gunHurt` | 1.3 | winded, the same way |
+| `gunKnockedBack` | 1.8 | knocked back a few steps, the same way |
 | `gunReload` | 2.2 | a gun with a magazine or a cell: the old one drops, the left hand brings a new one from the belt and pushes it home, then draws the slide or bolt back (a gun that has one) |
 | `gunReloadCylinder` | 2.5 | a revolver: the cylinder swings out, muzzle up and the cases fall, a speed loader goes in and drops away, the cylinder is shut |
 | `gunReloadStart` | 0.5 | a gun loaded one round at a time: down from the aim, the left hand under it |
@@ -5669,6 +5714,14 @@ A character has the reload its own gun is loaded by (`gunReload`, or
 `gunReloadCylinder`, or the last three in that order, the middle one as
 often as the game wants rounds in).
 
+**Hit and falling.** With a gun in the hands play the four gun hits in
+place of `hit`, `hitHeavy`, `hurt` and `knockedBack` (`clipSet.gun` lists
+them under those names); the plain ones are in the file too, the gun in one
+hand and the other arm up as with a shield. Falling, dying and getting up
+are the clips every character has (`ko`, `dead`, the `fall` group...): the
+gun stays in the right hand and lies on the floor ("Falling with something
+in the hand"). To drop it instead, take it off `grip_R` when you like.
+
 `gunAim`, `gunFire`, `gunFireHold` and `gunEmpty` all start and end in the
 one aim, so they follow each other without a blend; blend from and to
 `gunReady`. To aim up, down or aside, turn the `chest` (or the whole
@@ -5677,8 +5730,10 @@ shot once the gun's `every` is over.
 
 The clips are made for the very body and gun exported: the right hand
 turned so the gun's `aim` is straight ahead and it stands upright, the left
-on its `grip_second`, or round the right fist on a gun without one. The
-kick is the gun's own (`shot.recoil`). Another gun put in the hand by the
+on its `grip_second`, or round the right fist on a gun without one. A broad
+figure, or one with a belly, carries a long gun further out and up in
+`gunReady`, so both hands stay on it; a very big belly is still marked
+`secondHandOff` there. The kick is the gun's own (`shot.recoil`). Another gun put in the hand by the
 game: export the character once with each kind (a short one, a long one)
 and use the clips that go with it.
 
@@ -5689,12 +5744,12 @@ Each clip's `hands` are `{L: "fist", R: "trigger"}`: show those hands
 |-----|------|
 | `tool` | `muzzle`: the node on the gun's own `.glb` (on `grip_R`) the shot leaves from |
 | `hands` | 2, or 1 when the left hand or arm carries something of its own |
-| `aims` | false for `gunReady` and the reloads |
+| `aims` | false for `gunReady`, the hits and the reloads |
 | `muzzleAt` | where the muzzle is at the clip's start, metres from the root |
 | `shots`, `every` | when each shot goes off; `gunFireHold`'s time between two |
 | `parts` | how the gun's own moving parts go in this clip, `[time, 0 to 1]` by node name, as `extras.gun.shot.parts` in the gun's file but in the clip's time: set the gun's nodes by them |
 | `things` | a reload's loose pieces (below) |
-| `fits`, `why` | a marker, never a lock: `armShort`, `secondHandOff` (a hand is over 2 cm from its place), `aimOff` (over 3 degrees off), `leftHandFull` |
+| `fits`, `why` | a marker, never a lock: `armShort`, `secondHandOff` (a hand is over 2 cm from its place; the moment of a kick is not counted), `aimOff` (over 3 degrees off), `leftHandFull` |
 
 Its `events`, as other clips' (`t` seconds):
 
@@ -5788,6 +5843,20 @@ and its file extras have **`brush`**: what it paints with.
 Sizes are for Juno; on another character the brush is scaled by the
 attach node's `gearScale`, as a sword is, and every length above with
 it.
+
+### Ready-made characters with guns
+
+Six whole characters, each with its own gun, for enemies that shoot back
+(or anyone else): Corner lookout, Drum gunner, Door kicker, Rooftop sniper,
+Belt gunner, Energy gunner. In the Character Creator (non-anime): Save page,
+**Ready-made characters**. They are ordinary designs of that creator
+(`apps/character_creator/lib/src/realistic/shooters.dart`), so everything
+in this file about a realistic character is true of them: exported, each
+gives its `.glb` with the gun moves, hits and falls, the gun's own `.glb`
+and the first-person file.
+How they fight (health, aim, when they shoot) is the game's. Test:
+`test/shooters_test.dart`; pictures: `tool/gun_moves_sheet_test.dart`
+with `LINEUP=true` (the six) or `HITS=true` (hit and falling).
 
 ### First person
 
@@ -6074,9 +6143,9 @@ Room Creator's Load screen). `packages/room_kit/samples/` has ten
 
 | Key | Value |
 |-----|-------|
-| `kind`, `version` | `room`, 5 (older versions still load: see below) |
+| `kind`, `version` | `room`, 5 (older versions still load: see below); 6 for an outdoor area past 100 m a side (see Worlds) |
 | `name` | the room's name |
-| `width`, `depth` | the grid's size in cells (indoors 6-80: up to 40 m; outdoors 6-200: up to 100 m) |
+| `width`, `depth` | the grid's size in cells (indoors 6-80: up to 40 m; outdoors 6-6144: up to 3072 m; past 200, 100 m, see Worlds) |
 | `cell` | metres a cell (0.5) |
 | `height` | wall height in metres (2.2-8.0) |
 | `floor`, `walls`, `ceiling` | finish ids (room_kit's `roomFinishes`; outdoors `walls` is the fence's look) |
@@ -6116,7 +6185,7 @@ most.
   reaches on over the corner's square, at an inside corner it stops
   short of it, so walls never overlap. Openings and wall things go on
   any run.
-- **Big spaces.** Up to 80 × 80 cells (40 m) indoors, 200 × 200 (100 m)
+- **Big spaces.** Up to 80 × 80 cells (40 m) indoors, 200 × 200 (100 m; bigger: Worlds)
   outdoors. Floors, ceilings and
   walls are cut in coarser triangles over 12 m (1 m, then 2 m) so a hall
   costs about what a room does; the object budget grows with the floor.
@@ -6447,13 +6516,25 @@ their footprint, so they settle into a slope (nature objects, `nt...`,
 take up to 0.7 m of slope under them, others 0.26 m).
 
 In the .glb the terrain is the `floor` node (the base ground) plus
-`ground_<id>` nodes (the chunks of one painted ground) and
-`terrain_<i>_<j>` nodes for 8 m chunks where grounds blend (each with its
-own baked picture, material `terrain:<i>_<j>`); `terrain_edge` is the bank down
+`ground_<id>` nodes (all the squares of one painted ground) and
+`terrain_<i>_<j>` nodes for the 1 m squares a border between grounds runs
+in (past 100 m a side, where smooth land is drawn in 2 m pieces, such a
+piece whole): one node, one picture (material `terrain:<i>_<j>`) for each
+96 m block of the area, counted from its back left corner, or one for the whole of an
+area up to 100 m a side. A world's tile (96 m) so has one at most. The
+picture holds only those squares, packed close, each piece with 4 texels
+of the ground next to it all round, so smooth filtering and the first
+three mip levels show no seam; it is a PNG with a palette when it has 256
+colours or fewer (any glTF reader opens it) and its side is a multiple of
+64, not always a power of two. Its extras' `ground` lists the grounds in
+it. `terrain_edge` is the bank down
 the sides. The file extras' `terrain` gives `grid`, `spacing` ([x, z]
 metres), `origin` (the back left point, [x, z]), `lowest`, `highest`,
 `grounds` (the base first) and the triangle split; the heights themselves
-are in `design.terrain`.
+are in `design.terrain`. `bentOverHills` (only when there are any) lists
+the patches of paving painted over land too hilly to lay them flat:
+`{ground, middle: [x, z], points, offFlat (metres), note}`; a world's tile
+lists those that reach into it, `middle` in its own metres.
 
 On uneven ground (a terrain, or patches with height) a fence follows the
 land: every corner of its mesh is lifted by the ground under it (its
@@ -6465,6 +6546,40 @@ it (its node's translation is where it hangs).
 
 The terrain's meshes carry per-triangle sort offsets (1 m into the
 ground) for renderers without a depth buffer; a glTF reader ignores them.
+
+### Worlds: outdoor areas past 100 m a side (version 6)
+
+An outdoor area may be up to 6144 cells (3072 m) a side: 32 of the 96 m
+tiles a world is exported in (`packages/room_kit/WORLD_FORMAT.md`). Up to
+200 cells (100 m) a side nothing is different: same limits, same file.
+Past that:
+
+- **More of everything.** The most streets, buildings, objects and so on
+  given in this document are a 100 m area's; a bigger one may hold as many
+  times more as it has more ground, and a street, river or path may be as
+  many times longer as its longer side is (`AreaLimits`,
+  `packages/room_kit/lib/src/limits.dart`; `design.limits`).
+- **Higher land.** From -50 to 250 m (a 100 m area: -10 to 30 m).
+- **Packed.** `terrain` has `packed: "zlib"`: `heights` and `paint` are the
+  numbers of the table above, deflated (zlib) and in base64. `paint` is the
+  bytes themselves. `heights` first holds each point as its step from a
+  guess: left + back - back left (first row: the left one, first column:
+  the back one, the first point: 0), wrapped to 16 bits and folded
+  (0, -1, 1, -2, 2... are 0, 1, 2, 3, 4...), all the low bytes and then
+  all the high ones (`packages/room_kit/lib/src/packed.dart` packs and
+  unpacks). A `plan` is packed the same way as `paint`.
+- **Lighter land.** Where a 2 m square of land is within 2.5 cm of its own
+  points and at least 5 m from any road, paved path or lot, it is drawn as
+  two triangles instead of eight. By roads, buildings, levels, water and
+  the area's edge every metre is kept. Neighbours share their points, so
+  there is no crack and no step.
+- **What is drawn is what is driven on.** For physics use the triangles of
+  the land's own nodes (`floor`, `ground_...`, `terrain_...`) and the
+  streets', not `design.terrain`: the design's heights are the land before
+  roads, buildings and water are dug into it. room_kit's `groundHeight`
+  is the land as drawn, but on and right beside a road that crosses a very
+  steep slope it can be 20-30 cm from the road's own triangles: there too,
+  the triangles are the ones to drive on.
 
 The ready-made outdoor area **Meadow hollow** (room_kit's
 `meadowHollowSample`, `samples/meadow_hollow.room.json`) is a full
@@ -6903,14 +7018,21 @@ bend is never curved in the exported meshes:
   a ramp's edge. Their meshes are cut along the creases between pieces.
 - Terrain painted in such a ground (the points where those grounds weigh
   at least half, joined side to side, are one patch) lies on one plane
-  fitted to the land under it.
+  fitted to the land under it, if the land (and the bank round the patch)
+  moves no more than 1.5 m for it anywhere, and 0.5 m by a road or in an
+  area with a race track. Over a hillier place the paint moves nothing:
+  the patch lies bent over the land as it is, and the file says so
+  (`terrain.bentOverHills`). So paint never moves a hill or wrecks a
+  road. In code: `paintedGroundNote(ground)` says it before painting,
+  `hillyPatchNotes(design)` after. Rock (`dgCaveRock`, `dgCaveOchre`,
+  `dgCaveCrystal`) is natural ground and follows any land.
 - The terrain mesh is cut and filled to them, easing back to its own
   shape over a bank as wide as the step (1-10 m).
 
 All of it is worked out from the saved design (room_kit `grade.dart`:
 `gradeNetOf`, `levelledPatches`, `soilAtGrid`), so the `.glb` meshes, a
 game's ground height and a design reloaded from the file agree. Checked
-by `packages/room_kit/test/grade_test.dart`.
+by `packages/room_kit/test/grade_test.dart` and `ground_blend_test.dart`.
 
 ### Streets (version 5)
 
@@ -6927,9 +7049,11 @@ Each one:
 | `median` | the median's width at its start in metres (0-8; default 0, written only when not 0): a raised strip between the two ways, kerbed and paved like the pavements, `kerb` high |
 | `drive` | `right` (default, not written) or `left`: the side traffic keeps to; on the right the `forward` lanes are right of the way it is laid |
 | `speed` | `residential`, `town`, `main`, `highway` (missing: from its lanes, see Roads and traffic) |
-| `heading`, `pieces` | (only when laid in pieces) the way it sets off from its start (degrees about +Y, 0 = +Z, 90 = +X, steps of 15) and its pieces end to end: `{kind: straight, length}` (2-100 m) or `{kind: curve, radius, angle}` (radius 6-250 m to its middle line, grown to keep its inside edge 3 m from the curve's middle; angle up to ±180°, + turns right), each with optional `forward`, `backward`, `median`: the lanes and median by its end (missing: as before), changing smoothly (eased) along it; optional `rise` (metres it climbs, below 0 falls; at most its length × tan 12° / 1.5, the Track kit's limit; missing: 0) and `bridge` (`true`: a deck on piers, see Roads and traffic) |
+| `heading`, `pieces` | (only when laid in pieces) the way it sets off from its start (degrees about +Y, 0 = +Z, 90 = +X, steps of 15) and its pieces end to end: `{kind: straight, length}` (2-100 m) or `{kind: curve, radius, angle}` (radius 6-600 m to its middle line, grown to keep its inside edge 3 m from the curve's middle; angle up to ±180°, + turns right), each with optional `forward`, `backward`, `median`: the lanes and median by its end (missing: as before), changing smoothly (eased) along it; optional `rise` (metres it climbs, below 0 falls; at most its length × tan 12° / 1.5, the Track kit's limit; missing: 0) and `bridge` (`true`: a deck on piers) or `tunnel` (`true`: in a tunnel, see Roads and traffic for both); on a curve, optional `bank` (degrees, 0-12: how far it leans into its turn, its outside the higher; missing: level) and with it `bankEase` (5-40 m, 15 unless changed: how far it takes to lean in and to level out at each end); optional `hill` (a mountain road, not on a bridge or in a tunnel: `{up, down, slope, rail, side, high, colourway}`, **Mountain roads** under Roads and traffic) |
+| `tunnel` | how its tunnels look: `{mouth: concrete or rock, light: amber, white, green, blue or pink}` (missing: concrete, amber); its pieces with `tunnel: true` are in one |
+| `viaduct` | its bridges built as viaducts: `{barrierLamps, underLamps: true or false, light: amber, white, green, blue or pink, lit}` (missing: plain bridges; `lit` missing: its lamps are off) |
 | `rails` | guardrails along its sides: `both`, `left`, `right` (of the way it is laid; missing: none). A steel W-beam on posts out past its pavement (or its edge), built as `street_rails_<street>` (extras `street: rails`, `of`); up its ramps and across its bridges (where the bridge is widened to hold it); broken where another street meets it, inside a slip road's taper and at the area's edge. Its lengths are mitred where they meet, so on a curve neighbours share their corners (no gap); the worn steel tile (`tex:worn`) runs on along the rail, a quarter metre a repeat |
-| `slip` | (only when laid in pieces) a slip road of another street: `{street, at, side, kind}`: that street's `id`, metres along it, `right` or `left` of the way it is laid, `off` (an off-ramp: starts there beside its outermost lane, laid the way that side's traffic goes, all its lanes `forward`) or `on` (an on-ramp: laid back from where it joins, all its lanes `backward`, driving towards that street); its start and heading come from that street (its own `points` and `heading` are kept but not used) |
+| `slip` | (only when laid in pieces) a slip road of another street: `{street, at, side, kind, beside}`: that street's `id`, metres along it, `right` or `left` of the way it is laid, `off` (an off-ramp: starts there beside its outermost lane, laid the way that side's traffic goes, all its lanes `forward`) or `on` (an on-ramp: laid back from where it joins, all its lanes `backward`, driving towards that street); its start and heading come from that street (its own `points` and `heading` are kept but not used); `beside` (metres along that street, 0 to 80; missing: 0) how far it runs beside it before its own pieces begin: round its curves, up its climbs, leaning with its banking, on its bridges. Off a curve give it 12 or more |
 | `walk` | each pavement's width in metres (0-5; default 2.5) |
 | `kerb` | the kerb's height in metres (0-0.25; default 0.12): the pavement's top over the land |
 | `style` | `town` (blue-black asphalt `phAsphalt`, warm slabs `phPavement`, a yellow centre line) or `plain` (grey asphalt `phAsphaltGrey`, concrete `phConcrete`, white lines); kerbstones are `phKerb` |
@@ -7039,16 +7163,142 @@ or in pieces):
 | `laneWidth`, `width`, `walk`, `kerb` | metres: each lane, the road at its start, each pavement, the kerb (and median) height |
 | `length` | metres along its middle line |
 | `centreLine` | `{spacing: 2, s, points}`: its middle line every 2 m and its end |
-| `pieces` | (laid in pieces) each piece as in the design with `index`, `from`, `to` (`s`), `lanesStart` and `lanesEnd` (`{forward, backward, median}`), and on a curve `curveKmh`: the comfortable speed round it (a quarter of g sideways, never over `speedKmh`): what traffic slows to |
-| `lanes` | each lane (each run of it, if it comes and goes): `id` (`<street>_f<n>` forward, `<street>_b<n>` backward, `_2`... for a later run), `street`, `direction` (`forward`: the way the street is laid; `backward`), `index` (0 next to the middle or the median: the fast lane; higher outwards), `from`, `to` (`s`), `speedKmh`, `width` (its full width), `begins` / `ends` (`roadEnd`, or `taper`: it opens from the road's edge, `opensFrom` the lane inside it, or narrows away, `mergesInto` the lane inside it), `s`, `points` and `widths` (every 2 m **in the order its traffic drives**: a backward lane's run from high `s` to low), `full` (`[from, to]` in `s`: where it is its full width; traffic drives in it and cars are put in it only there, a taper is narrower than a car). Its points are at their real heights: on a ramp on the embankment or in the cutting, on a bridge on its deck, so traffic over and under a bridge never meets. A slip road's lane `begins` `slip` with `divergesFrom` (the lane of the street it leaves, its outermost on that side) and `divergesAt` (`s` on that street), or `ends` `slip` with `mergesInto` and `mergesAt`; `taper` (metres, 12, or 60% of a short slip road): over its first (or last) metres it widens from nothing at that lane's edge, quickly at first (width × (1 − (1 − t)²), t its share of the taper), its `full` span starting where the taper ends. That street's lane lists it in `exits` (`{lane, s}`: where traffic may leave for it) or `entries` (where traffic joins from it) |
+| `pieces` | (laid in pieces) each piece as in the design with `index`, `from`, `to` (`s`), `lanesStart` and `lanesEnd` (`{forward, backward, median}`), and on a curve `curveKmh`: the comfortable speed round it (a quarter of g sideways, never over `speedKmh`; faster round a banked one): what traffic slows to |
+| `bank` | (a road banked anywhere) `{most, s, degrees}`: how far it leans at each `s` of its `centreLine` (degrees; more than 0: its right side, the way it is laid, is the lower, as in a right turn; less than 0: its left). **Banked curves** below |
+| `lanes` | each lane (each run of it, if it comes and goes): `id` (`<street>_f<n>` forward, `<street>_b<n>` backward, `_2`... for a later run), `street`, `direction` (`forward`: the way the street is laid; `backward`), `index` (0 next to the middle or the median: the fast lane; higher outwards), `from`, `to` (`s`), `speedKmh`, `width` (its full width), `begins` / `ends` (`roadEnd`, or `taper`: it opens from the road's edge, `opensFrom` the lane inside it, or narrows away, `mergesInto` the lane inside it), `s`, `points` and `widths` (every 2 m **in the order its traffic drives**: a backward lane's run from high `s` to low), `full` (`[from, to]` in `s`: where it is its full width; traffic drives in it and cars are put in it only there, a taper is narrower than a car. It can reach to the area's very edge), `cars` (`[from, to]` in `s`: where a car's **middle** can be put with the whole car on the road and in the area, 2.2 m or more from the road's ends and clear of the area's edge; null: nowhere). Its points are at their real heights: on a ramp on the embankment or in the cutting, on a bridge on its deck, so traffic over and under a bridge never meets. A slip road's lane `begins` `slip` with `divergesFrom` (the lane of the street it leaves, its outermost on that side) and `divergesAt` (`s` on that street), or `ends` `slip` with `mergesInto` and `mergesAt`; `taper` (metres, 12, or 60% of a short slip road): over its first (or last) metres it widens from nothing at that lane's edge, quickly at first (width × (1 − (1 − t)²), t its share of the taper), its `full` span starting where the taper ends. That street's lane lists it in `exits` (`{lane, s}`: where traffic may leave for it) or `entries` (where traffic joins from it); with a `beside`, also `to`: the two lanes lie side by side from `s` to there (`to` is less than `s` where the slip road runs against the way its street is laid), so traffic may change over anywhere between |
 | `ends` | its two ends: `end` (`start` or `end`), `s`, `position` (the middle line's end), `outward` (a level unit, out of the road) and its `yaw`, `lanes` (`{forward, backward, median, laneWidth, drive}`: the profile another road must have to join on), `left`, `right` (metres from `position` to the road's edges, looking out), `across` (the lanes there, left to right looking out: `{lane, offset, leaving}`, `offset` metres right of `position`, `leaving` true for traffic driving out of this end), `joins` (`{street, s}` when the end lies on another street's road: traffic turns into that street there; a slip road's start also has `slip`: `off` or `on`; else null) and `open` (no street there: where a road in another area can join on; end a road on the area's edge to join areas) |
-| `slip` | (a slip road) `{street, at, side, kind}` as in the design |
+| `slip` | (a slip road) `{street, at, side, kind, beside}` as in the design |
 | `loop` | `true` on a ring (a roundabout): it ends where it starts, so it has no `ends`; its lanes have `loop: true` (their last point is their first) |
 | `joined` | the streets ending on its road, in order along it: `{street, end, s}` (that street's `end`, `start` or `end`, joins this one `s` metres along it). On a roundabout: where each road comes in, so traffic knows where to leave the ring. A street ending on a roundabout stops at the ring's outer edge (its lanes still run to the ring's middle line) |
 | `rails` | its guardrails, each run along one side: `side` (`left`, `right` of the way it is laid), `from`, `to` (`s`), `height` (0.78 m, the rail's top over its foot), `postGap` (2 m), `s` and `points` (about every metre: `[x, y, z]` the rail's foot at the road's height, 0.45 m out past the pavement or the road's edge), `ground` (each point's lowest reach for a post: the ground, or the deck's own height on a bridge). A barrier a car hits |
-| `bridges` | its bridges (bridge pieces in a row): `id` (`<street>_<n>`), `from`, `to`, `length` (`s`, metres), `deck` (`{lowest, highest}`: its road's height; `depth` 0.6 m under it, `parapet` 0.9 m high along each side), `piers` (`{position: [x, y, z] at its foot, height, size: 0.8}`, square, under its middle on a deck under 10 m wide, else two; none on a road or pavement), `over` (each street under it: `{street, s, clearance}`, the least room in metres between that road and the deck's underside), `longestSpan` (metres between its ends and piers), `marks` |
+| `bridges` | its bridges (bridge pieces in a row): `id` (`<street>_<n>`), `from`, `to`, `length` (`s`, metres), `deck` (`{lowest, highest}`: its road's height; `depth` 0.6 m under it, `parapet` 0.9 m high along each side, `width` its widest across, to the parapets' outsides), `parapets` (its walls, `left` and `right` of the way the street is laid, each side one wall, or more where a slip road joins it on the deck and there is none: `side`, `height`, `thickness` (0.25 m, a viaduct's barrier 0.45 m; outward), `s` and `points` about every metre, `[x, y, z]` at the foot of the **inner** face: what a car on the bridge hits), `piers` (`{position: [x, y, z] at its foot, height, size: 0.8}`, square, under its middle on a deck under 10 m wide, else two; none on a road or pavement; a viaduct's: "Viaducts" below), `over` (each street under it: `{street, s, clearance}`, the least room in metres between that road and the deck's underside), `longestSpan` (metres between its ends and piers), `marks` |
+| `tunnels` | its tunnels (tunnel pieces in a row): `id` (`<street>_<n>`), `from`, `to`, `length` (`s`, metres), `mouth` (`concrete`, `rock`), `mouths` (`{start, end}`: false where it runs on over the area's edge or round a ring), `clearance` (metres clear over the road's edges, the least anywhere), `crown` (the arch's top over the road), `wall` (3.4: how high its walls are straight), `inside` (every 2 m: `{s, left, right, crown}`, metres from the middle line to each wall), `light` (its lamps' colour), `lamps` (`{s, position}`: the underside of each). **Tunnels** below |
 | `crossings` | the zebra crossings as `[from, to]` in `s` |
-| `marks` | what does not work well, for a game's AI to read: `{kind, from, to, note}`: `pastAreaEdge` (its road runs past the area's edge and is cut off there); `heightGap` (with `gap`: an end meets the road it joins this many metres above it, below 0 below: traffic cannot drive across); `lowClearance` (with `street`, `clearance`: under 4 m over a road under its bridge: tall bodies and roof loads may not pass); `longSpan` (with `span`: over 30 m without a pier) |
+| `marks` | what does not work well, for a game's AI to read: `{kind, from, to, note}`: `pastAreaEdge` (its road runs past the area's edge and is cut off there); `heightGap` (with `gap`: an end meets the road it joins this many metres above it, below 0 below: traffic cannot drive across); `lowClearance` (with `street`, `clearance`: under 4 m over a road under its bridge: tall bodies and roof loads may not pass); `longSpan` (with `span`: over 30 m without a pier); `thinRoof` (with `street`, `gap`: another road runs over its tunnel with under 0.3 m between them); `joinsInTunnel` (with `street`, `s`: a street ends on its road inside a tunnel, whose wall has no opening); `slipInTunnel` (with `street`: a slip road starts beside its street inside a tunnel); `slipOffCurve` (with `street`, `gap`: a slip road leaves its street on a curve without running beside it first, so the two part or cross by this many metres over its taper) |
+
+**Banked curves.** A curve with a `bank` leans about its middle line,
+whose height stays as it was: it eases in from level over `bankEase`
+metres at its start and out again at its end. Curves the same way one
+after another stay banked through their join (at the lesser of the two);
+between a right and a left the road is level. The road, its lines, kerbs,
+pavements, median, guardrails, a bridge's deck and parapets and the
+pieces that close a road all lean as one (no puddles stand on it), and the land is built up to
+its high side and cut down to its low one. It works on a climbing curve and
+on a bridge. For a game:
+
+- **The road to drive on** is the same nodes as any street's (`extras.street`
+  `surface` and `paint`), so collision built from them is banked already.
+  Its normals lean with it.
+- **Every point is at its real height**: a lane's `points`, the rails, the
+  closures. A car put on a lane is only missing its roll: read `degrees` at
+  its `s` and roll it that far, right side down over 0 (on a `backward` lane
+  turn the sign round).
+- A street running onto a banked road is graded up or down to the edge it
+  meets and leaves it no steeper than about 1 in 7.
+- Height at any spot across it: the middle line's height minus
+  `offset x tan(degrees)`, `offset` metres to the right of the line.
+
+Checked by `packages/room_kit/test/road_bank_test.dart` (the exported meshes
+measured across every road, no daylight between its faces) and
+`apps/character_creator/test/room_roads_test.dart` (all nine cars' wheels
+and bellies on a 12 degree bank).
+
+**Viaducts.** A street with a `viaduct` has its bridges on a box girder
+(`deck.depth` 1.3 m under the road), round piers (`piers[].round: true`,
+`size` 1.3 m thick, one in a row under a deck less than 10 m wide, two or
+three under a wider one, a span of 24 m or less, moved along to clear the
+roads below) and a solid barrier either side (`deck.parapet` 1 m high,
+`deck.barrier` 0.45 m wide at its foot, its inner face leaning back 16 cm
+over the first 35 cm): what a car hits. All of it is in
+`street_bridge_<street>_<n>_concrete`. Its low lamps (every 8 m in the
+barriers) and the lamps under its deck (every 12 m, over the middle of a
+road that passes below) are `street_bridge_<street>_<n>_lampboxes`, with
+their faces twice: `..._lamps` (lit, material `glow`) and `..._lamps_off`
+(dark), `extras`: `street: viaductLamps`, `state: lit`, `litWhen` true /
+false, the one not shown with `visible: false` (KHR_node_visibility).
+They are lights like any other: on at dawn, dusk and night and off by day
+in the time-of-day files, their pools baked into `COLOR_0` at night. The
+bridge in `roads[].bridges` has `viaduct`: `{lit, light, colour,
+barrierLamps, underLamps}` (each `{range, power, positions: [[x, y, z]]}`
+for a game that lights the cars passing them) and `nodes` (`{lit, dark}`:
+the two to swap).
+
+**Slip roads on curves and bridges.** A slip road with a `beside` lies
+against its street's outermost lane for that far, on one surface with it
+(its `points`, `bank` and heights there are its street's), a broken line
+between them; then its own pieces take it away, the street's lean easing
+out over 15 m and its slope carried on. On a bridge, or running onto or
+off one, the two decks are one while the roads touch, joined by a strip
+of deck as they part, with no parapet or rail between; each has its own
+again once the decks are apart (`bridges` lists the slip road's stretch).
+
+**Mountain roads.** A piece with a `hill` lies in a hillside. Where the
+land beside it is higher it is cut back close to the road's edge; where it
+is lower it falls away as one steep slope from a metre past the edge until
+it meets the land, or the rock over the next leg of a road folded back
+below it. It needs no hill made first: a road on flat land raised by its
+pieces' `rise` stands on such slopes, and `side` with `high` raises a hill
+beside it. Over its rises and dips it runs in long smooth waves.
+
+| `hill` | |
+|---|---|
+| `up` | what stands on the higher side: `rock` (75 degrees), `wall` (concrete, ribs and a coping, 84) or `earth` (the ground itself, 50; no part of its own) |
+| `down` | the same on the lower side; `earth` (the usual): an open slope, `slope` degrees steep (25-60, 38 unless changed), that a car off the road slides down |
+| `rail` | whether a guardrail runs wherever the land drops more than about 1.3 m in 4 (the streets' own rail: in `rails` with the others) |
+| `side`, `high` | only when a hill is raised: `left` or `right` of the way the road is laid, and how far over the road (2-30 m); it tapers off at the ends of the pieces that raise it |
+| `colourway` | the rock's: `ntfRockFace`'s (`sandstone`, `slate`, `canyon`, `chalk`; missing: its own) |
+
+In a street's road data: `hills`, its pieces' stretches (`from`, `to` and
+the values above), and `faces`, each run of rock or wall:
+
+| `faces` | |
+|---|---|
+| `side`, `where` | `left` or `right`; `uphill` (over the road) or `drop` (under its edge) |
+| `kind`, `solid` | `rock` or `wall`; always `true` |
+| `from`, `to`, `s` | along the street |
+| `line`, `height` | at each `s`: its foot, half a metre past the road's edge (at a `drop` its top, 2.4 m past it), and how high it stands |
+| `nodes` | its meshes, a dozen metres each: `street_hill_<street>_<side>_<run>_<n>` (`_drop_` before the run under a road), extras `street: hill`, with the ground on its top as a child `..._ground` |
+
+The land between is the terrain's own mesh (`terrain`, `terrain_<i>_<j>`),
+with no hole in it, so a game that takes the terrain, the faces and the
+rails as solid lets a car go through a rail, down the slope and land on the
+leg below. Leave the rails out of the solid things (or break them) for that.
+The land is kept 1.2 m behind a face. Checked by
+`packages/room_kit/test/road_hill_test.dart` (the exported file: the road
+clear right across, the drop solid down to the next leg, the land behind
+every face) and `world_region_test.dart` (the same in a part of a world).
+
+**Tunnels.** A piece with `tunnel: true` runs in one (never a `bridge` as
+well): straight or curved, climbing, falling or banked, as wide as its
+lanes, walkways and median. The street's `tunnel` (`{mouth, light}`; missing:
+`concrete`, `amber`) is how they look. The land is closed over it: a hill
+there already stays as it is, lower land is raised to 0.8 m over its crown.
+Its nodes, `street_tunnel_<street>_<n>_...` (extras `tunnel:
+<street>_<n>`):
+
+| Node | `extras.street` | What |
+|---|---|---|
+| `..._<finish>` | `surface` | its road, walkways and median: drive on these |
+| `..._paint_<colour>` | `paint` | its lines, `inRoad: true`; part of the road's face, so drive on these too |
+| `..._lining`, `..._lampboxes` | `tunnel` | walls, arch, ledges (0.2 m, where the street has no pavement): what a car hits |
+| `..._under` | `tunnel` | a second skin 12 cm under the road, for the joints; no collision needed |
+| `..._lamps`, `..._mouth_<start or end>_light` | `tunnelLamps` | glowing faces, no collision |
+| `..._mouth_<start or end>`, `_trim`, `_band` | `tunnelMouth` | the wall at each mouth |
+
+For a game:
+
+- **Its light is in its vertex colours already**, the same by day and night
+  but for the daylight in the first 15 m of each mouth. Draw those nodes as
+  they are (unlit), as the rest of the file. A car in it is the game's to
+  light: use `light` near `lamps`, and turn the sun off between `from` and
+  `to`.
+- **Keep the camera in**: `inside` gives the walls and the crown at each `s`.
+  Between `from` and `to` the land over the road is not its ground: ask the
+  `street` nodes first.
+- Lanes and traffic run through it like any road; rails stop at its mouths.
+
+Checked by `packages/room_kit/test/road_tunnel_test.dart` (the exported
+meshes: road whole, nothing in the way, closed over, no daylight).
 
 To join two areas' roads: put them side by side so an `open` end of one
 meets an `open` end of the other at the same `position`, `outward`
@@ -7115,18 +7365,18 @@ Track kit): race tracks laid as pieces end to end from a start line. Each:
 | `closed` | `true`: a loop raced in laps; `false`: a stage from a start to a finish |
 | `laps` | laps of a loop (1-99) |
 | `grid` | start grid slots (0-16) |
-| `pieces` | up to 48, each below |
+| `pieces` | up to 48 (more in an area past 100 m a side: 48 for every 100 m of its longer side), each below |
 
 A piece:
 
 | Key | Value |
 |-----|-------|
 | `kind` | `straight`, `curve` or `jump` |
-| `length` | metres along it (a straight 4-60; a jump 12-30) |
-| `radius`, `angle` | a curve's radius (6-60 m) and turn (degrees, + right, − left, up to 180) |
+| `length` | metres along it (a straight 4-200; a jump 12-60) |
+| `radius`, `angle` | a curve's radius (6-300 m) and turn (degrees, + right, − left, up to 180) |
 | `bank` | a curve's banking (0-30°, its outside up); eased in and out over its ends (level where it meets a straight or a jump; half way where it meets another curve), and eased down where the curve is too short for that much at its width (the Creator says so; the .glb has `bankLaid`) |
 | `rise` | metres it climbs (− down) over its length, steepest at its middle (at most 12°) |
-| `height` | a jump's kicker height (0.4-2 m; a short jump's is lower: its kicker never bends up more sharply than a car clears). A jump is a kicker (the first 35 %), a gap (to 60 %) and a landing |
+| `height` | a jump's kicker height (0.4-4.2 m; up to 2 m on a jump of up to 28 m, then higher the longer it is; a short jump's is lower: its kicker never bends up more sharply than a car clears). A jump is a kicker (the first 35 %), a gap (to 60 %) and a landing |
 | `width` | its width at its end (tapering along it; absent: as before) |
 | `boost` | a boost pad at its middle (left out where it would lie on the start grid) |
 | `left`, `right` | a barrier of its own on that side (absent: the track's) |
@@ -7135,6 +7385,57 @@ The track lies 3 cm over the land; the land under it (and up to its
 banks) is graded level at its base (smoothed along it), so it never
 pokes through. Ramps, banks and kickers lift it; a raised part stands on
 skirts down to the land. Things placed on it stand on its surface.
+
+#### Light streets in the Clean look
+
+A `.glb` written in the Clean look has its streets (road, pavement, kerbs
+and paint, at any time of day, wet or dry) with only the corners they
+need: half to nine tenths of the triangles go (Town streets 170 to 39 a
+metre, Interchange 109 to 38, Road network 259 to 90, a straight desert
+road 87 to 8; Cedar pass, all bends on a mountain, 117 to 73). At every
+corner taken out the road is within half a millimetre of where it was,
+its picture is in its place, and the baked light and the wet film
+(`_shine`) are within 2 steps of 255. Sides are at most 4 m long. Node
+names, materials and extras are the same, and every time of day's file
+still has the same meshes, corner for corner. The PS1 look keeps its
+half-metre squares: its warping pictures and corner lighting need them.
+A game that lights the road itself should light it per pixel, as the
+Clean look does: the corners are too far apart for a light worked out at
+each. Bridges and guardrails are lightened the same way, and so are
+a world's tiles, each by itself with every corner on its edges kept.
+Checked by
+`packages/room_kit/test/street_merge_test.dart`.
+
+## Solids: simple collision shapes for buildings and objects
+
+Every building piece's node (`building_<id>`) and every object's node
+(`obj_<id>`) that is in a car's or a walker's way has `solids` in its
+extras: a few upright convex blocks instead of its mesh's triangles (Town
+streets: 145 in all). They are in **that node's own space** (metres), so
+use the node's position and turn. Each one:
+
+| Key | Value |
+|-----|-------|
+| `outline` | its corners seen from above, `[[x, z], ...]` in order round it (3 to 16, always convex) |
+| `bottom`, `top` | its lowest and highest height (y) |
+| `door` | there only while that door is shut (a service bay's, `bay_1`: the door in the building's `doors`) |
+| `steps` | `true`: steps or a low walkway. A car is stopped by it; a walker goes up it, by its mesh |
+
+- A physics engine takes each as a convex shape: the outline at `bottom`
+  and again at `top`.
+- A building of several pieces (wings, a terrace) has them on each piece's
+  own node inside it. They are its walls: awnings, signs, the roof over the
+  walls and other trim are not in them. An auto shop's bays are open floor
+  behind their doors; a compound's yard is open, its gate a solid only when
+  it is shut; a broken-in wall (`breakWalls`) is still whole in them.
+- An object has at most 8, of at most 8 corners each, as it is placed (shut
+  and not broken). A tree is its trunk and its crown, a lamp its pole and
+  its arm overhead: a car passes under what is higher than it.
+- None on what stops nothing: coverings, things under 6 cm high or on the
+  ceiling, and the ramps, which are driven on (their `ramps` data and mesh).
+- Guardrails, track barriers and bridge parapets have their own lines
+  (`roads`' `rails` and `bridges`, `tracks`' barriers); the land and roads
+  are their meshes.
 
 ### Buildings (version 5)
 
@@ -9038,6 +9339,82 @@ cloudBase (#RRGGBB), stars (0..1), sun: {turn, height, colour}, moon:
   Nothing else depends on them.
 
 Checked by `packages/room_kit/test/sky_test.dart`.
+
+## Big worlds: `<name>.world.json` + `tiles/` + `pictures/`
+
+One big outdoor area (100 m up to 3072 m a side) as a folder a game
+streams: a map file, the area cut into square tiles, every picture once,
+and each other time of day as a small file of only what it changes. The
+format is in `packages/room_kit/WORLD_FORMAT.md` (the one place it is
+written down: read it there); `exportRoomWorld` in
+`packages/room_kit/lib/src/world_export.dart` writes it.
+
+```
+<name>.world.json            the map: the grid, every tile's box, files and
+                             neighbours, the roads as one network, the skid marks
+<name>.design.json           the area itself (what the Room Creator opens)
+pictures/<hash>.png          every picture, once (the hash is of its bytes)
+tiles/<col>_<row>.glb        a tile, at the time the area is set to
+tiles/<col>_<row>.<time>.glb only what another time changes in that tile
+backdrop.glb, sky.glb        once for the world, with their times beside them
+sea.glb                      the open sea past the edge, when there is one (`extras.sea`)
+pieces.glb                   the loose pieces fences and closed roads throw
+```
+
+- Every tile is cut from the one built area along the grid's lines. Land,
+  roads, kerbs, lines, rails, water, bridges, paths and wires are cut on
+  the lines, and both sides of a line hold the same points, normals,
+  picture places and colours (`test/world_export_test.dart` reads the
+  files back and holds every shared edge to that). An object, a building,
+  a puddle or a mark is whole in the tile its middle is in.
+- A tile is an ordinary .glb, as an area's (Room: `<name>.glb`), with its
+  pictures as `uri`s into `pictures/`, its own part of the area's lists
+  in its own metres, and a `COLOR_0` list for every mesh.
+- Another time of day is `tiles/<col>_<row>.<time>.glb`: no nodes, only
+  the colour lists to put in place of the tile's (`replace`) and the JSON
+  to change (`set`). `worldTileAt(tile, time)` does it as a game should; a
+  tile with a time's file on it is that time's whole file, value for
+  value. An area set to no time of day has no such files.
+- The game chooses: the tile size is the exporter's `tileSize` (96 m
+  unless told), which times it loads, when it loads a tile.
+- **Load a tile with all 8 tiles round it, the corner ones too.** A
+  building that stands on a line is whole in one tile, and the ground under
+  it is left out in every tile it stands on. So a tile shown without the one
+  that has the building shows a hole there, and at a crossing of two lines
+  the building can be the diagonal tile's. For any size of tile, exactly:
+  a tile's `box` in the map file takes in all that sticks out of it, so to
+  show a piece of ground whole, load every tile whose `box` touches it, not
+  only those whose square does. Take a tile away by the same rule.
+
+Write one from a design (from `packages/room_kit`):
+
+```
+flutter test --no-pub tool/world_export_test.dart \
+  --dart-define=FILE=<design.json> --dart-define=TILE=96 \
+  --dart-define=TIME=day --dart-define=OUT=<folder>
+```
+
+(`AREA="Town streets"` in place of `FILE` for a sample; `TIMES=dusk,night`
+for only some of the other times.)
+
+- For the distance each tile has a far tile (`tiles/<col>_<row>.far.glb`, at
+  most 1,500 triangles: the land with every point of the tile's edges, roads
+  as ribbons, buildings and trees as plain masses, lit windows) and every 4 x
+  4 tiles a far block (`far/<col>_<row>.glb`, at most 2,000 triangles, the
+  map's `farBlocks`); both have their times' files. The game chooses the
+  distances.
+- A tile's wet films and puddles are in a file of their own beside it
+  (`tiles/<col>_<row>.wet.glb`, with its own times' files; the map's tile entry
+  `weather.wet`): a game with rain loads it with the tile, a game without
+  leaves it.
+- In a tile the plain meshes that share a material are one mesh
+  (`merged_<n>`; walls, roofs, plain props), for fewer draws; what a game
+  finds, switches or moves stays on its own node. `MERGE=false` leaves every mesh
+  on its own node.
+- A world past 100 m a side (up to 3072 m, 32 tiles of 96) is exported a tile at a time
+  and never built whole. Part of it again after a change: `TILES=2_1,3_1` or
+  `RECT=x0,z0,x1,z1` into the same folder. Several runs at once: `PART=1/3`,
+  `PART=2/3`, `PART=3/3`, then `JOIN=1` for the map.
 
 ## Attach points
 

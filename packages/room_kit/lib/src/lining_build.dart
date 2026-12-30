@@ -5,11 +5,12 @@ part of 'build.dart';
 // column of it standing on the land under it, in its colourway.
 
 /// [d]'s linings' spans as parts.
-List<RoomPart> _liningParts(RoomDesign d) {
+List<RoomPart> _liningParts(RoomDesign d, [RoomRegion? only]) {
   final out = <RoomPart>[];
   for (final run in liningLayout(d)) {
     final l = run.lining;
     for (final s in run.spans) {
+      if (only != null && !only.holds(s.x, s.z, regionRound)) continue;
       final t = liningSpanType(
         l.kind.object,
         s.points,

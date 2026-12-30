@@ -40,9 +40,9 @@ RoomDesign smallBeach() {
   );
 }
 
-/// The largest area there is: a coast sculpted in the land, the sea at
+/// The largest area drawn whole (100 m): a coast sculpted in the land, the sea at
 /// level 0 over a bed at -3 along its front and round a cape on its right.
-RoomDesign largeCoast() => repairRoom(coast(RoomDesign.maxOutdoorSize));
+RoomDesign largeCoast() => repairRoom(coast(RoomDesign.areaSize));
 
 /// That coast [n] cells across, however large (as it is, not repaired).
 RoomDesign coast(int n) {

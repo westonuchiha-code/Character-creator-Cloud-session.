@@ -11,7 +11,7 @@ library;
 
 import 'dart:math' as math;
 
-import 'build.dart' show buildingInsideAny;
+import 'build.dart' show buildingInsideAny, buildingsNear;
 import 'design.dart';
 import 'street_objects.dart' show LiningPoint, liningDepth, liningFront;
 import 'read.dart';
@@ -100,7 +100,7 @@ class RoomLining {
 
   /// This lining as it is saved: its numbers within their limits, to
   /// the ten-thousandth a file keeps.
-  RoomLining fitted() {
+  RoomLining fitted([AreaLimits? limits]) {
     final a = round4(from.clamp(0.0, 1.0));
     return RoomLining(
       id: id,
@@ -115,7 +115,9 @@ class RoomLining {
       from: street == null ? 0 : a,
       to: street == null ? 1 : round4(to.clamp(a, 1.0)),
       out: street == null ? 0.5 : round4(out.clamp(0.0, maxOut)),
-      points: street == null ? points.take(maxPoints).toList() : const [],
+      points: street == null
+          ? points.take((limits ?? AreaLimits.usual).liningPoints).toList()
+          : const [],
     );
   }
 
@@ -137,7 +139,7 @@ class RoomLining {
       ],
   };
 
-  static RoomLining? fromJson(Object? j) {
+  static RoomLining? fromJson(Object? j, [AreaLimits? limits]) {
     if (j is! Map) return null;
     final id = j['id'];
     if (id is! String || id.isEmpty) return null;
@@ -156,7 +158,9 @@ class RoomLining {
       out: (numOf(j['out'])?.toDouble() ?? 0.5).clamp(0.0, maxOut),
       points: [
         if (street is! String && j['points'] is List)
-          for (final p in (j['points'] as List).take(maxPoints))
+          for (final p in (j['points'] as List).take(
+            (limits ?? AreaLimits.usual).liningPoints,
+          ))
             if (p case [final int x, final int z]) (x, z),
       ],
     );
@@ -242,9 +246,9 @@ LiningLayout _lay(RoomDesign d, RoomLining l) {
   final front = liningFront(l.kind.object);
   bool free(double x, double z) {
     if (x.abs() > hw - 0.1 || z.abs() > hd - 0.1) return false;
-    if (net != null && net.paved(x, z) < 0.15) return false;
+    if (net != null && net.paved(x, z, past: 0) < 0.15) return false;
     if (waterSurfaceAt(d, x, z) != null) return false;
-    for (final b in d.buildings) {
+    for (final b in buildingsNear(d, x, z)) {
       if (buildingInsideAny(d, b, x, z) > -0.3) return false;
     }
     return true;
@@ -286,7 +290,7 @@ LiningLayout _lay(RoomDesign d, RoomLining l) {
           z + bz * off,
           bx,
           bz,
-          !net.onBridge(i, s) && net.slipGrown(i, s) >= 1,
+          !net.isOffLand(i, s) && net.slipGrown(i, s) >= 1,
         );
       }
     }

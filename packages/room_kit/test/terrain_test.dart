@@ -368,7 +368,10 @@ void main() {
     var both = false;
     for (final p in blended) {
       final (f, px) = m.textures[p.material]!;
-      expect(f.size, terrainChunk * terrainTexels);
+      // (Only the border's squares: far fewer texels than the area's.)
+      expect(f.size % 64, 0);
+      expect(px.length, f.size * f.size);
+      expect(px.length, lessThan(30 * 24 * terrainTexels * terrainTexels));
       final g = px.where(grass.contains).length;
       final dd = px.where(dirt.contains).length;
       if (g > px.length * 0.05 && dd > px.length * 0.05) both = true;

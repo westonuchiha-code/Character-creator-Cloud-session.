@@ -11,10 +11,12 @@ library;
 
 import 'dart:math' as math;
 
+import 'build.dart' show buildingsNear;
 import 'catalogue.dart';
 import 'design.dart';
 import 'finishes.dart' show FinishUse, roomFinish;
 import 'logic.dart' show statesOf;
+import 'object_index.dart';
 import 'room_cars.dart' show isCarType;
 import 'room_items.dart' show isItemType, roomItemDesign;
 import 'vault.dart';
@@ -355,7 +357,7 @@ class PlaceCheck {
 /// Whether an object of type [type] can go at ([x], [z]) turned [turn]
 /// quarter turns on [level] (0 the floor, 1 a deck) ([moving]: the id of
 /// an object being moved, which does not count against itself or the
-/// cap).
+/// cap; [among]: [d]'s objects, indexed already).
 PlaceCheck checkPlace(
   RoomDesign d,
   String type,
@@ -364,19 +366,37 @@ PlaceCheck checkPlace(
   int turn, {
   String? moving,
   int level = 0,
+  ObjectIndex? among,
 }) {
   final t = roomObjectType(type);
   if (t == null) return const PlaceCheck.no('Unknown object');
-  final others = [
-    for (final o in d.objects)
-      if (o.id != moving) o,
-  ];
-  if (others.length >= d.objectCap) {
+  final index = among ?? ObjectIndex.of(d.objects);
+  final count = moving == null
+      ? index.length
+      : d.objects.where((o) => o.id != moving).length;
+  if (count >= d.objectCap) {
     return const PlaceCheck.no('The room is full');
   }
-  if (level == 1) return _checkDeck(d, t, others, x, z, turn);
-  if (t.mount == RoomMount.wall) return _checkWall(d, t, others, x, z, turn);
+  if (t.mount == RoomMount.wall && level != 1) {
+    return _checkWall(
+      d,
+      t,
+      [
+        for (final o in index.onWalls)
+          if (o.id != moving) o,
+      ],
+      x,
+      z,
+      turn,
+    );
+  }
   final cells = footprintCells(t, x, z, turn);
+  // (What stands near enough to be in its way, or it in theirs.)
+  final others = index.near([
+    ...cells,
+    ...crownCells(t, x, z, turn),
+  ], but: moving);
+  if (level == 1) return _checkDeck(d, t, others, x, z, turn);
   for (final (cx, cz) in cells) {
     if (!d.isFloor(cx, cz)) return const PlaceCheck.no('Off the floor');
   }
@@ -558,7 +578,7 @@ const doorwayClearDepth = 1.5, doorwayClearSide = 0.3;
 /// buildings' ground-floor doors (a gate, a garage door), where nothing
 /// may stand; [margin] (metres) widens it.
 bool inDoorway(RoomDesign d, double x, double z, {double margin = 0}) {
-  for (final b in d.buildings) {
+  for (final b in buildingsNear(d, x, z)) {
     for (final pc in buildingPieces(b)) {
       if (pc.onTop) continue;
       final body = pc.body;
@@ -803,6 +823,7 @@ RoomDesign repairRoom(RoomDesign d) {
   final big = RoomDesign.maxSizeFor(d.outdoor);
   final w = d.width.clamp(RoomDesign.minSize, big);
   final dp = d.depth.clamp(RoomDesign.minSize, big);
+  final limits = AreaLimits.of(w, dp, d.outdoor);
   // (The plan inside the grid, and whole: else the full rectangle.)
   var cut = {
     for (final c in d.cut)
@@ -820,33 +841,36 @@ RoomDesign repairRoom(RoomDesign d) {
     // (A sky's fade and streets are outdoors only.)
     skyFade: () => d.outdoor ? d.skyFade : null,
     streets: d.outdoor
-        ? [for (final s in d.streets.take(maxStreets)) _near(s, w, dp).fitted]
+        ? [
+            for (final s in d.streets.take(limits.streets))
+              _near(s, w, dp).fittedIn(limits),
+          ]
         : const [],
     // (Race tracks: outdoors only, each starting inside the area.)
     tracks: d.outdoor
         ? [
-            for (final t in d.tracks.take(maxTracks))
+            for (final t in d.tracks.take(limits.tracks))
               t.fittedTo(d.copyWith(width: w, depth: dp)),
           ]
         : const [],
     buildings: d.outdoor
         ? [
             // (Kept on the land as it is after the size is repaired.)
-            for (final b in d.buildings.take(maxBuildings))
+            for (final b in d.buildings.take(limits.buildings))
               b.fittedTo(d.copyWith(width: w, depth: dp)),
           ]
         : const [],
     // (Fence runs: outdoors only, each id once.)
     fenceRuns: d.outdoor
         ? [
-            for (final (i, f) in d.fenceRuns.take(maxFenceRuns).indexed)
+            for (final (i, f) in d.fenceRuns.take(limits.fenceRuns).indexed)
               if (d.fenceRuns.indexWhere((g) => g.id == f.id) == i) f,
           ]
         : const [],
     // (Closed roads: outdoors only, each id once, on a street it has.)
     closures: d.outdoor
         ? [
-            for (final (i, c) in d.closures.take(maxClosures).indexed)
+            for (final (i, c) in d.closures.take(limits.closures).indexed)
               if (d.closures.indexWhere((g) => g.id == c.id) == i &&
                   d.streets.any((s) => s.id == c.street))
                 c,
@@ -856,18 +880,18 @@ RoomDesign repairRoom(RoomDesign d) {
     // line of at least two cells.)
     linings: d.outdoor
         ? [
-            for (final (i, l) in d.linings.take(maxLinings).indexed)
+            for (final (i, l) in d.linings.take(limits.linings).indexed)
               if (d.linings.indexWhere((g) => g.id == l.id) == i &&
                   (l.street == null
                       ? l.points.length >= 2
                       : d.streets.any((s) => s.id == l.street)))
-                l.fitted(),
+                l.fitted(limits),
           ]
         : const [],
     wires: d.outdoor && d.wires,
     // (Levels and ramps stand on a terrain.)
     landforms: d.outdoor && d.terrain != null
-        ? [for (final f in d.landforms.take(maxLandforms)) f.fittedTo(d)]
+        ? [for (final f in d.landforms.take(limits.landforms)) f.fittedTo(d)]
         : const [],
     objects: const [],
     openings: const [],
@@ -943,6 +967,12 @@ RoomDesign repairRoom(RoomDesign d) {
     for (final o in d.objects)
       if (o.on != null) o,
   ];
+  // (Still the land it was, if nothing of it had to change.)
+  out = out.keptFrom(d);
+  // (One list the whole way, each that fits added to it and to the
+  // index.)
+  final fitted = <PlacedObject>[], index = ObjectIndex();
+  out = out.copyWith(objects: fitted);
   for (final o in ordered) {
     final t = roomObjectType(o.type);
     if (t == null || ids.contains(o.id)) continue;
@@ -950,7 +980,15 @@ RoomDesign repairRoom(RoomDesign d) {
     if (isItemType(o.type) && roomItemDesign(o.item) == null) continue;
     // (A placed car carries its design.)
     if (isCarType(o.type) && o.car == null) continue;
-    final c = checkPlace(out, o.type, o.x, o.z, o.turn, level: o.level);
+    final c = checkPlace(
+      out,
+      o.type,
+      o.x,
+      o.z,
+      o.turn,
+      level: o.level,
+      among: index,
+    );
     if (!c.fits) continue;
     ids.add(o.id);
     final state = {...t.tags.startState};
@@ -980,11 +1018,12 @@ RoomDesign repairRoom(RoomDesign d) {
         states.contains(o.value) ? o.value : t.tags.valueFor(o.state),
       );
     }
-    out = out.copyWith(objects: [...out.objects, r]);
+    fitted.add(r);
+    index.add(r);
   }
   // (The file's order back, so a design that was whole reads back equal.)
   final order = {for (final (i, o) in d.objects.indexed) o.id: i};
-  final objs = [...out.objects]
+  final objs = [...fitted]
     ..sort((a, b) => (order[a.id] ?? 0).compareTo(order[b.id] ?? 0));
   out = out.copyWith(objects: objs);
   // Links only to things in the room that have states to change: one a
@@ -997,11 +1036,14 @@ RoomDesign repairRoom(RoomDesign d) {
   );
 }
 
-/// [s] with no point further off a [w] by [d] area than an area's
-/// biggest size (a damaged file: a street a million metres long is never
-/// done being worked out); a street may run on past the edge.
+/// How far (cells) past an area's edge a street's points may lie.
+const streetOverrun = 200;
+
+/// [s] with no point further off a [w] by [d] area than [streetOverrun]
+/// (a damaged file: a street a million metres long is never done being
+/// worked out); a street may run on past the edge.
 RoomStreet _near(RoomStreet s, int w, int d) {
-  const far = RoomDesign.maxOutdoorSize;
+  const far = streetOverrun;
   (int, int) near((int, int) p) =>
       (p.$1.clamp(-far, w + far), p.$2.clamp(-far, d + far));
   if (s.points.every((p) => near(p) == p)) return s;
@@ -1009,7 +1051,7 @@ RoomStreet _near(RoomStreet s, int w, int d) {
 }
 
 /// Ground patches made whole: inside the grid, at least a cell, heights
-/// and rises in steps and in range, at most [RoomDesign.maxAreas].
+/// and rises in steps and in range, at most [AreaLimits.areas].
 List<GroundArea> _areas(RoomDesign d, List<GroundArea> areas, Set<String> ids) {
   double steps(double v, double lo, double hi) =>
       (v.clamp(lo, hi) / GroundArea.step).round() * GroundArea.step;
@@ -1028,21 +1070,22 @@ List<GroundArea> _areas(RoomDesign d, List<GroundArea> areas, Set<String> ids) {
             rise: steps(a.rise, GroundArea.minRise, GroundArea.maxRise),
           );
         }(),
-  ].take(RoomDesign.maxAreas).toList();
+  ].take(d.limits.areas).toList();
 }
 
 /// Paths made whole: widths in range, points inside the grid, none the
-/// same as the one before, at least two, at most [RoomPath.maxPoints];
-/// at most [RoomDesign.maxPaths].
+/// same as the one before, at least two, at most [AreaLimits.pathPoints];
+/// at most [AreaLimits.paths].
 List<RoomPath> _paths(RoomDesign d, List<RoomPath> paths, Set<String> ids) {
+  final limits = d.limits;
   final out = <RoomPath>[];
   for (final p in paths) {
-    if (out.length >= RoomDesign.maxPaths || ids.contains(p.id)) continue;
+    if (out.length >= limits.paths || ids.contains(p.id)) continue;
     final pts = <(int, int)>[];
     for (final (x, z) in p.points) {
       final q = (x.clamp(0, d.width - 1), z.clamp(0, d.depth - 1));
       if (pts.isEmpty || pts.last != q) pts.add(q);
-      if (pts.length >= RoomPath.maxPoints) break;
+      if (pts.length >= limits.pathPoints) break;
     }
     if (pts.length < 2) continue;
     ids.add(p.id);
@@ -1063,16 +1106,17 @@ double fenceHeight(double v) => v <= 0
     : ((v.clamp(RoomDesign.minFence, RoomDesign.maxFence) * 10).round() / 10);
 
 /// Decks made whole: inside the room on floor, not overlapping, at most
-/// [RoomDesign.maxDecks], heights in steps with headroom under the
+/// [AreaLimits.decks], heights in steps with headroom under the
 /// ceiling, clear of the doors and windows they would cut; each one's
 /// stairs on its edge, on floor that is free (no deck over it, no other
 /// stairs, no door's space). [ids]: the ids used so far.
 List<RoomDeck> _decks(RoomDesign d, List<RoomDeck> decks, Set<String> ids) {
+  final limits = d.limits;
   final out = <RoomDeck>[];
   final doors = doorCells(d);
   final taken = <(int, int)>{};
   for (final k in decks) {
-    if (out.length >= RoomDesign.maxDecks || !ids.add(k.id)) continue;
+    if (out.length >= limits.decks || !ids.add(k.id)) continue;
     var h =
         (k.height.clamp(RoomDeck.minHeight, RoomDeck.maxHeight) * 5).round() /
         5;
@@ -1339,18 +1383,20 @@ final _wallSpans = <String, (double, double)>{};
   return (mid, drop);
 }
 
-/// The most lakes and rivers in one area.
+/// The most lakes and rivers in one area up to 100 m a side (more in a
+/// bigger one: [AreaLimits.waters]).
 const maxWaters = 8;
 
 /// [waters] made whole for [d]: none without an outdoor terrain; each
 /// fitted ([RoomWater.fitted]), its points inside the area, its id its
-/// own; at most [maxWaters].
+/// own; at most [AreaLimits.waters].
 List<RoomWater> _waters(RoomDesign d, List<RoomWater> waters) {
   if (!d.outdoor || d.terrain == null) return const [];
   final ids = <String>{};
+  final limits = d.limits;
   final out = <RoomWater>[];
   for (final w in waters) {
-    if (out.length >= maxWaters || !ids.add(w.id)) continue;
+    if (out.length >= limits.waters || !ids.add(w.id)) continue;
     // (One sea.)
     if (w.kind == WaterKind.sea && out.any((o) => o.kind == WaterKind.sea)) {
       continue;
@@ -1378,7 +1424,7 @@ List<RoomWater> _waters(RoomDesign d, List<RoomWater> waters) {
               ? w.shore
               : 'phPebbles',
         )
-        .fitted;
+        .fittedIn(limits);
     if (f != null) out.add(f);
   }
   return out;

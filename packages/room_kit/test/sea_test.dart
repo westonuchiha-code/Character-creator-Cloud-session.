@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:room_kit/room_kit.dart';
 
 import 'sea_areas.dart';
+import 'world_files.dart';
 
 RoomPart? _part(RoomModel m, String name) =>
     m.root.all.where((p) => p.name == name).firstOrNull;
@@ -283,4 +284,48 @@ void main() {
       expect(RoomDesign.fromJson(x['design'])!.waters, d.waters);
     }
   });
+
+  test('a world has it once, in a file of its own, and its water in the '
+      'tiles, all as the whole area has it', () {
+    final d = coast(520);
+    expect(d.limits.big, isTrue);
+    final world = WorldFiles(d);
+    final whole = buildRoomModel(d);
+    final entry = world.map['sea']! as Map;
+    expect(entry['file'], 'sea.glb');
+    final file = world.files['sea.glb']!;
+    final said =
+        (jsonOf(file)['extras'] ?? (jsonOf(file)['asset']! as Map)['extras'])
+            as Map?;
+    final sea = (said!['sea']! as Map).cast<String, Object?>();
+    expect(sea, seaGameData(d, whole.root));
+    expect(sea['nodes'], contains('area_sea_far'));
+    // (Every piece past the edge: whole, and in no tile.)
+    final past = {for (final m in readMeshes(file)) m.top: m.triangles};
+    expect(past, {
+      for (final p in whole.root.children)
+        if (p.name.startsWith('area_sea')) p.name: p.mesh!.indices.length ~/ 3,
+    });
+    var water = 0.0;
+    for (final t in world.tiles) {
+      final id = t['id']! as String;
+      expect(world.nodeNames(id).where((n) => n.startsWith('area_')), isEmpty);
+      for (final m in world.meshes(id)) {
+        if (m.top == 'water_sea') water += m.area;
+      }
+    }
+    final own = whole.root.children.firstWhere((p) => p.name == 'water_sea');
+    final pos = own.mesh!.positions, ix = own.mesh!.indices;
+    var area = 0.0;
+    for (var t = 0; t < ix.length; t += 3) {
+      final a = ix[t] * 3, b = ix[t + 1] * 3, c = ix[t + 2] * 3;
+      area +=
+          ((pos[b + 2] - pos[a + 2]) * (pos[c] - pos[a]) -
+                  (pos[b] - pos[a]) * (pos[c + 2] - pos[a + 2]))
+              .abs() /
+          2;
+    }
+    expect(area, greaterThan(5000));
+    expect(water, closeTo(area, area * 1e-3));
+  }, timeout: const Timeout(Duration(minutes: 5)));
 }

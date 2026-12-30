@@ -52,8 +52,9 @@ final stickMoves = <Move>[
     final mesh = n.mesh;
     if (mesh == null || n.skin != null) continue;
     final s = stickOfMesh(mesh);
-    if (s != null)
+    if (s != null) {
       return (n.position, n.rotation, s.tip.clone()..multiply(n.scale));
+    }
   }
   return (
     Vector3(0.025 * size, -0.09 * size, 0.003),

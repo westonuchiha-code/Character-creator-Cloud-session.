@@ -561,10 +561,12 @@ String buildingMaterial(String name, int colour) =>
 void _buildingParts(
   RoomDesign d,
   Map<String, RoomFinish> finishes,
-  List<RoomPart> parts,
-) {
+  List<RoomPart> parts, [
+  RoomRegion? only,
+]) {
   if (!d.outdoor) return;
   for (final b in d.buildings) {
+    if (!_buildingNearRegion(d, b, only)) continue;
     parts.add(_building(d, b, finishes));
   }
 }
@@ -791,6 +793,51 @@ double buildingInsideAny(RoomDesign d, AreaBuilding b, double x, double z) {
     v = math.max(v, buildingInside(d, pc.body, x, z));
   }
   return v;
+}
+
+/// How far from a building's footprint (metres) [buildingsNear] still
+/// lists it: one left out is more than 2 outside ([buildingInside], which
+/// counts slower than metres from a long dome).
+const buildingNear = 16.0;
+
+final _buildingGrids = Expando<BoxGrid>();
+
+/// The box round every piece of [b], [r] metres more all round.
+GroundBox _buildingBox(RoomDesign d, AreaBuilding b, double r) {
+  var x0 = double.infinity, z0 = double.infinity;
+  var x1 = -double.infinity, z1 = -double.infinity;
+  for (final pc in buildingPieces(b)) {
+    final (ax, az, bx, bz) = buildingRect(d, pc.body);
+    x0 = math.min(x0, ax);
+    z0 = math.min(z0, az);
+    x1 = math.max(x1, bx);
+    z1 = math.max(z1, bz);
+  }
+  return (x0 - r, z0 - r, x1 + r, z1 + r);
+}
+
+/// Whether [b] can show or shine in [only] (null: always).
+bool _buildingNearRegion(RoomDesign d, AreaBuilding b, RoomRegion? only) {
+  if (only == null) return true;
+  final (x0, z0, x1, z1) = _buildingBox(d, b, regionRound);
+  return only.touches(x0, z0, x1, z1);
+}
+
+/// [d]'s buildings with a piece standing within [buildingNear] metres of
+/// ([x], [z]), in order (and a few further off).
+Iterable<AreaBuilding> buildingsNear(RoomDesign d, double x, double z) {
+  if (d.buildings.isEmpty) return const [];
+  final grid = _buildingGrids[d.land] ??= BoxGrid([
+    for (final b in d.buildings)
+      // (A half dome's flat back counts as near all along the line it is
+      // on. An area up to 100 m keeps that.)
+      if (!d.limits.big &&
+          buildingPieces(b).any((pc) => pc.body.form == BuildingForm.halfDome))
+        endlessBox
+      else
+        _buildingBox(d, b, buildingNear),
+  ]);
+  return grid.at(x, z).map((i) => d.buildings[i]);
 }
 
 /// A stable number from [s] (its windows' scatter).
@@ -3791,6 +3838,10 @@ int _seedOf(String s) {
     'doors': doorInfo,
     'sign': ?signInfo,
     'screen': ?screenInfo,
+    // (In its own space: solids.dart.)
+    'solids': [
+      for (final x in buildingSolids(b, foot, prefix: prefix)) x.toJson(),
+    ],
     'states': {'lit': b.lit},
     if (breachBuilds.isNotEmpty)
       'breakWalls': [

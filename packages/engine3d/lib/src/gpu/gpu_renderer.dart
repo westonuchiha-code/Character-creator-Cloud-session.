@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter_gpu/gpu.dart' as gpu;
 import 'package:vector_math/vector_math.dart' as vm;
 import 'package:vector_math/vector_math_64.dart';
@@ -111,6 +112,12 @@ class GpuRenderer extends Renderer {
     return s.length > 160 ? '${s.substring(0, 160)}...' : s;
   }
 
+  /// Off: every run of see-through triangles is its own draw, off the
+  /// screen or not (for tests:
+  /// the picture must be the same).
+  @visibleForTesting
+  static bool mergeClear = true;
+
   final _frame = _FrameState();
 
   /// Times this renderer sent a skinned mesh's corners to the card again
@@ -209,6 +216,11 @@ class GpuRenderer extends Renderer {
       ..height = ih
       ..ms = watch.elapsedMicroseconds / 1000;
   }
+
+  /// The bytes this renderer holds on the card for its frames' passing
+  /// data (uniforms, moving corners, see-through triangles' order).
+  int get frameBytes =>
+      (_frame.host?.held ?? 0) + (_frame.offscreenHost?.held ?? 0);
 
   void _resetStats() => stats
     ..drawCalls = 0
@@ -736,7 +748,7 @@ class _GpuMesh {
   /// True when they were sent again.
   bool refresh(
     gpu.GpuContext ctx,
-    gpu.HostBuffer host,
+    _FrameData host,
     Mesh mesh,
     int frame, {
     bool keep = false,
@@ -783,47 +795,109 @@ class _GpuMesh {
   }
 }
 
-/// A [gpu.HostBuffer] (a frame's uniforms and moving corners) and which
-/// of its frames the card may still be reading. A host buffer keeps four
-/// frames' data and reuses each frame's memory as it comes round again,
-/// whether the card has finished with it or not: pictures drawn faster
-/// than the card draws them (renderImage in a row, a sheet of figures)
-/// had their uniforms overwritten while still queued, so figures were
-/// drawn with another's matrices and colours (split figures, spikes,
-/// stray shapes). A frame still being read is never written again: a new
-/// buffer is taken instead (the old one is let go once the card is done).
+/// One frame's passing data (uniforms, moving corners, the order of
+/// see-through triangles), in blocks on the card that are filled again
+/// each time the frame comes round. (Flutter GPU's own HostBuffer takes a
+/// new block every time a frame runs past one and never fills it again,
+/// so a frame with more than a megabyte of data grew for ever; and it
+/// throws when a piece starts inside a block and ends past it.)
+class _FrameData {
+  _FrameData(this.ctx);
+  final gpu.GpuContext ctx;
+
+  /// The usual length of a block; a piece longer than this gets a block
+  /// of its own length.
+  static const block = 1 << 20;
+
+  /// Blocks a frame has not needed for this many turns are let go.
+  static const keepFor = 120;
+
+  final _blocks = <gpu.DeviceBuffer>[];
+  final _lengths = <int>[], _idle = <int>[];
+  int _at = 0, _offset = 0;
+
+  /// Being read by the card: not to be written.
+  int busy = 0;
+
+  /// The bytes held on the card.
+  int get held => _lengths.fold(0, (a, b) => a + b);
+
+  /// Starts the frame again from its first block.
+  void reset() {
+    for (var i = _blocks.length - 1; i > 0; i--) {
+      final used = i < _at || i == _at && _offset > 0;
+      _idle[i] = used ? 0 : _idle[i] + 1;
+      if (_idle[i] <= keepFor) continue;
+      _blocks.removeAt(i);
+      _lengths.removeAt(i);
+      _idle.removeAt(i);
+    }
+    _at = 0;
+    _offset = 0;
+  }
+
+  /// Puts [bytes] on the card for this frame.
+  gpu.BufferView emplace(ByteData bytes) {
+    final n = bytes.lengthInBytes, align = ctx.minimumUniformByteAlignment;
+    var o = (_offset + align - 1) ~/ align * align;
+    while (_at < _blocks.length && o + n > _lengths[_at]) {
+      _at++;
+      o = 0;
+    }
+    if (_at == _blocks.length) {
+      final length = math.max(block, n);
+      _blocks.add(ctx.createDeviceBuffer(gpu.StorageMode.hostVisible, length));
+      _lengths.add(length);
+      _idle.add(0);
+    }
+    final b = _blocks[_at];
+    if (!b.overwrite(bytes, destinationOffsetInBytes: o)) {
+      throw StateError('Could not write $n bytes at $o of ${_lengths[_at]}');
+    }
+    _offset = o + n;
+    return gpu.BufferView(b, offsetInBytes: o, lengthInBytes: n);
+  }
+}
+
+/// The frames' passing data taken in turn, never one the card may still
+/// be reading: pictures drawn faster than the card draws them
+/// (renderImage in a row, a sheet of figures) would have their uniforms
+/// overwritten while still queued, so figures were drawn with another's
+/// matrices and colours (split figures, spikes, stray shapes). Another
+/// frame is added instead; frames above [usual] go again once free.
 class _HostRing {
   _HostRing(this.ctx);
   final gpu.GpuContext ctx;
-  gpu.HostBuffer? _buffer;
-  List<int> _busy = const [];
+  static const usual = 4;
+  final _frames = <_FrameData>[];
+  late _FrameData _now;
   int _at = 0;
 
-  /// New buffers taken because the next frame was still being read.
-  int replaced = 0;
+  /// The bytes held on the card by all frames.
+  int get held => _frames.fold(0, (a, f) => a + f.held);
 
-  /// The buffer to fill for the next frame (its memory free).
-  gpu.HostBuffer next() {
-    var b = _buffer;
-    if (b != null) {
-      b.reset();
-      _at = (_at + 1) % b.frameCount;
+  /// The frame to fill next (its memory free).
+  _FrameData next() {
+    if (_frames.length > usual) {
+      final extra = _frames.lastIndexWhere((f) => f.busy == 0);
+      if (extra >= usual) _frames.removeAt(extra);
     }
-    if (b == null || _busy[_at] > 0) {
-      if (b != null) replaced++;
-      b = _buffer = ctx.createHostBuffer();
-      _busy = List.filled(b.frameCount, 0);
-      _at = 0;
+    for (var i = 1; i <= _frames.length && _frames.length >= usual; i++) {
+      final k = (_at + i) % _frames.length;
+      if (_frames[k].busy > 0) continue;
+      _at = k;
+      return _now = _frames[k]..reset();
     }
-    return b;
+    _frames.add(_now = _FrameData(ctx));
+    _at = _frames.length - 1;
+    return _now;
   }
 
-  /// Sends [cb] (filled from [next]'s buffer); its frame is busy until the
+  /// Sends [cb] (filled from [next]'s frame), which is busy until the
   /// card has done it.
   void submit(gpu.CommandBuffer cb) {
-    final busy = _busy, at = _at;
-    busy[at]++;
-    cb.submit(completionCallback: (_) => busy[at]--);
+    final frame = _now..busy += 1;
+    cb.submit(completionCallback: (_) => frame.busy--);
   }
 }
 
@@ -834,6 +908,54 @@ class _Draw {
   final Float32List world;
   final int start, count;
   final Surface surface;
+
+  /// Its uniforms on the card this frame.
+  gpu.BufferView? object;
+}
+
+/// Runs of see-through triangles of one part drawn together, and where
+/// on the screen they are.
+class _ClearBatch {
+  _ClearBatch(this.draw, this.adds);
+  final int draw;
+
+  /// It only adds light (a glow): the order of such does not matter.
+  final bool adds;
+
+  /// Each run's first and last place in the order.
+  final runs = <(int, int)>[];
+  double x0 = double.infinity, y0 = double.infinity;
+  double x1 = double.negativeInfinity, y1 = double.negativeInfinity;
+
+  void add(int i, int j, Float64List box) {
+    runs.add((i, j));
+    for (var k = i; k < j; k++) {
+      x0 = math.min(x0, box[k * 4]);
+      y0 = math.min(y0, box[k * 4 + 1]);
+      x1 = math.max(x1, box[k * 4 + 2]);
+      y1 = math.max(y1, box[k * 4 + 3]);
+    }
+  }
+
+  /// Whether a triangle of the run [i] to [j] may cover one of these.
+  bool meets(int i, int j, Float64List box) {
+    for (var k = i; k < j; k++) {
+      final a0 = box[k * 4], b0 = box[k * 4 + 1];
+      final a1 = box[k * 4 + 2], b1 = box[k * 4 + 3];
+      if (a0 > x1 || a1 < x0 || b0 > y1 || b1 < y0) continue;
+      for (final (r, e) in runs) {
+        for (var q = r; q < e; q++) {
+          if (a0 <= box[q * 4 + 2] &&
+              a1 >= box[q * 4] &&
+              b0 <= box[q * 4 + 3] &&
+              b1 >= box[q * 4 + 1]) {
+            return true;
+          }
+        }
+      }
+    }
+    return false;
+  }
 }
 
 /// One renderer's frames: its picture targets and per-frame buffers.
@@ -1195,7 +1317,7 @@ class _FrameState {
 
     gpu.Texture? lastTex;
     var lastCrisp = false;
-    gpu.BufferView? lastFrag, lastVerts, lastObject;
+    gpu.BufferView? lastFrag, lastVerts;
     _Draw? lastObjectOf;
 
     /// The mesh of [d] on the card, its corners bound.
@@ -1220,24 +1342,26 @@ class _FrameState {
     void bindLook(_Draw d, int mode) {
       final node = d.node, s = d.surface;
       if (!identical(lastObjectOf, d)) {
-        final c = s.color;
-        of
-          ..setAll(ma, d.world)
-          ..setAll(ca, [
-            ((c >> 16) & 255) / 255,
-            ((c >> 8) & 255) / 255,
-            (c & 255) / 255,
-            1,
-          ])
-          ..setAll(fa, [
-            s.lit ? 1 : 0,
-            s.fogged ? 1 : 0,
-            node.depthBias + node.layer * 0.01,
-            s.clear != null ? 1 : 0,
-          ]);
-        lastObject = host.emplace(ByteData.sublistView(of));
+        if (d.object == null) {
+          final c = s.color;
+          of
+            ..setAll(ma, d.world)
+            ..setAll(ca, [
+              ((c >> 16) & 255) / 255,
+              ((c >> 8) & 255) / 255,
+              (c & 255) / 255,
+              1,
+            ])
+            ..setAll(fa, [
+              s.lit ? 1 : 0,
+              s.fogged ? 1 : 0,
+              node.depthBias + node.layer * 0.01,
+              s.clear != null ? 1 : 0,
+            ]);
+          d.object = host.emplace(ByteData.sublistView(of));
+        }
         lastObjectOf = d;
-        pass.bindUniform(core.objectSlot, lastObject!);
+        pass.bindUniform(core.objectSlot, d.object!);
       }
       final img = mode == 3 ? null : s.texture;
       final (tex, withMips) = img == null
@@ -1286,7 +1410,20 @@ class _FrameState {
 
     if (clear.isNotEmpty) {
       final see = skyA < 1 || horizon != null && ((horizon >> 24) & 255) < 255;
-      _drawClear(clear, see, view, host, pass, bindMesh, bindLook, stats);
+      _drawClear(
+        clear,
+        see,
+        view,
+        f,
+        w,
+        h,
+        2 + (o.wobble ? o.wobbleStep.toDouble() : 0),
+        host,
+        pass,
+        bindMesh,
+        bindLook,
+        stats,
+      );
     }
     ring.submit(cb);
     stats.textures = used.length;
@@ -1298,18 +1435,69 @@ class _FrameState {
   /// what is behind, a cover of their own colour, then their glints
   /// added. They are tested against the depth buffer but not written to
   /// it.
+  ///
+  /// A run is drawn together with an earlier one of its part when nothing
+  /// between them in the order can lie over it on the screen (or both and
+  /// all between only add light): the picture is the same, in far fewer
+  /// draws.
   static void _drawClear(
     List<_Draw> clear,
     bool seeThrough,
     Matrix4 view,
-    gpu.HostBuffer host,
+    double f,
+    int w,
+    int h,
+    double pad,
+    _FrameData host,
     gpu.RenderPass pass,
     _GpuMesh Function(_Draw) bindMesh,
     void Function(_Draw, int) bindLook,
     RenderStats stats,
   ) {
+    final multiply = gpu.ColorBlendEquation(
+      sourceColorBlendFactor: gpu.BlendFactor.zero,
+      destinationColorBlendFactor: gpu.BlendFactor.sourceColor,
+      sourceAlphaBlendFactor: gpu.BlendFactor.zero,
+      destinationAlphaBlendFactor: gpu.BlendFactor.one,
+    );
+    final over = gpu.ColorBlendEquation();
+    // (Where the background is see-through: the filter's own colour under
+    // what is there, as a multiply blend over nothing shows it.)
+    final under = gpu.ColorBlendEquation(
+      sourceColorBlendFactor: gpu.BlendFactor.oneMinusDestinationAlpha,
+      destinationColorBlendFactor: gpu.BlendFactor.one,
+      sourceAlphaBlendFactor: gpu.BlendFactor.oneMinusDestinationAlpha,
+      destinationAlphaBlendFactor: gpu.BlendFactor.one,
+    );
+    final add = gpu.ColorBlendEquation(
+      sourceColorBlendFactor: gpu.BlendFactor.one,
+      destinationColorBlendFactor: gpu.BlendFactor.one,
+      sourceAlphaBlendFactor: gpu.BlendFactor.one,
+      destinationAlphaBlendFactor: gpu.BlendFactor.one,
+    );
+    final modes = [
+      for (final d in clear)
+        [
+          // (Glowing: no filter, its colour added.)
+          if (!d.surface.clear!.glow) (1, multiply),
+          if (seeThrough && !d.surface.clear!.glow) (4, under),
+          if (d.surface.clear!.cover > 0.004 || d.surface.clear!.edge > 0.004)
+            (2, d.surface.clear!.glow ? add : over),
+          if (d.surface.clear!.shine > 0.004) (3, add),
+        ],
+    ];
+    // What is off the screen is not drawn. Between two runs of a part of
+    // several passes it still parts them (their passes are not mixed).
+    final skip = GpuRenderer.mergeClear;
+    final parts = modes.any((m) => m.length > 1);
     // Each triangle's depth (camera z: more negative is farther).
     final depth = <double>[], from = <int>[], tri = <int>[];
+    // Where each is on the screen: left, bottom, right, top, the screen
+    // from -1 to 1, [pad] pixels wider all round (the PS1 look moves
+    // corners by half its step); everywhere if a corner is beside or
+    // behind the camera.
+    final boxes = <double>[];
+    final sx = f * h / w, px = pad * 2 / w, py = pad * 2 / h;
     final vs = view.storage;
     for (var di = 0; di < clear.length; di++) {
       final d = clear[di];
@@ -1322,7 +1510,45 @@ class _FrameState {
       final r2 = vs[2] * ws[8] + vs[6] * ws[9] + vs[10] * ws[10];
       final r3 = vs[2] * ws[12] + vs[6] * ws[13] + vs[10] * ws[14] + vs[14];
       final bias = d.node.depthBias;
+      final m = (view * Matrix4.fromList(d.world) as Matrix4).storage;
+      stats.triangles += d.count;
       for (var t = d.start; t < d.start + d.count; t++) {
+        var x0 = double.infinity, y0 = double.infinity;
+        var x1 = double.negativeInfinity, y1 = double.negativeInfinity;
+        var behind = 0, cut = false;
+        for (var c = 0; c < 3; c++) {
+          final v = idx[t * 3 + c] * 3;
+          final x = p[v], y = p[v + 1], z = p[v + 2];
+          final d = -(m[2] * x + m[6] * y + m[10] * z + m[14]);
+          if (d < 0.02) {
+            cut = true;
+            if (d < -0.02) behind++;
+            continue;
+          }
+          final u = (m[0] * x + m[4] * y + m[8] * z + m[12]) * sx / d;
+          final q = (m[1] * x + m[5] * y + m[9] * z + m[13]) * f / d;
+          x0 = math.min(x0, u);
+          x1 = math.max(x1, u);
+          y0 = math.min(y0, q);
+          y1 = math.max(y1, q);
+        }
+        // Behind the camera or off the screen: nothing to draw.
+        var off = behind == 3;
+        if (cut) {
+          x0 = y0 = double.negativeInfinity;
+          x1 = y1 = double.infinity;
+        } else {
+          off = x0 - px > 1 || x1 + px < -1 || y0 - py > 1 || y1 + py < -1;
+        }
+        if (off && skip) {
+          if (!parts) continue;
+          x0 = double.nan;
+        }
+        boxes
+          ..add(x0 - px)
+          ..add(y0 - py)
+          ..add(x1 + px)
+          ..add(y1 + py);
         final a = idx[t * 3] * 3,
             b = idx[t * 3 + 1] * 3,
             c = idx[t * 3 + 2] * 3;
@@ -1347,77 +1573,95 @@ class _FrameState {
     pass
       ..setDepthWriteEnable(false)
       ..setColorBlendEnable(true);
-    final multiply = gpu.ColorBlendEquation(
-      sourceColorBlendFactor: gpu.BlendFactor.zero,
-      destinationColorBlendFactor: gpu.BlendFactor.sourceColor,
-      sourceAlphaBlendFactor: gpu.BlendFactor.zero,
-      destinationAlphaBlendFactor: gpu.BlendFactor.one,
-    );
-    final over = gpu.ColorBlendEquation();
-    // (Where the background is see-through: the filter's own colour under
-    // what is there, as a multiply blend over nothing shows it.)
-    final under = gpu.ColorBlendEquation(
-      sourceColorBlendFactor: gpu.BlendFactor.oneMinusDestinationAlpha,
-      destinationColorBlendFactor: gpu.BlendFactor.one,
-      sourceAlphaBlendFactor: gpu.BlendFactor.oneMinusDestinationAlpha,
-      destinationAlphaBlendFactor: gpu.BlendFactor.one,
-    );
-    final add = gpu.ColorBlendEquation(
-      sourceColorBlendFactor: gpu.BlendFactor.one,
-      destinationColorBlendFactor: gpu.BlendFactor.one,
-      sourceAlphaBlendFactor: gpu.BlendFactor.one,
-      destinationAlphaBlendFactor: gpu.BlendFactor.one,
-    );
-    var i = 0;
-    while (i < order.length) {
+    // What is drawn, in order: its triangles and where they are.
+    final shown = Int32List(order.length);
+    final box = Float64List(order.length * 4);
+    var count = 0;
+    final batches = <_ClearBatch>[];
+    for (var i = 0, j = 0; i < order.length; i = j) {
       // A run: triangles of one part next to each other in the order.
       final di = from[order[i]];
-      var j = i;
+      final start = count;
       while (j < order.length && from[order[j]] == di) {
-        j++;
+        final k = order[j++], o = k * 4;
+        if (boxes[o].isNaN) continue;
+        shown[count] = tri[k];
+        box.setRange(count * 4, count * 4 + 4, boxes, o);
+        count++;
       }
-      final d = clear[di];
-      final gm = bindMesh(d);
-      final idx = d.node.mesh!.indices;
-      final n = (j - i) * 3;
-      final ByteData bytes;
-      if (gm.wide) {
-        final ix = Uint32List(n);
-        for (var k = i; k < j; k++) {
-          final t = tri[order[k]] * 3, o = (k - i) * 3;
-          ix[o] = idx[t];
-          ix[o + 1] = idx[t + 1];
-          ix[o + 2] = idx[t + 2];
+      if (count == start || modes[di].isEmpty) continue;
+      final adds = clear[di].surface.clear!.glow;
+      _ClearBatch? to;
+      final stop = GpuRenderer.mergeClear
+          ? math.max(0, batches.length - _lookBack)
+          : 0;
+      for (
+        var b = batches.length - 1;
+        GpuRenderer.mergeClear && b >= stop;
+        b--
+      ) {
+        final other = batches[b];
+        final free = adds && other.adds;
+        if (other.draw == di && (free || modes[di].length == 1)) {
+          to = other;
+          break;
         }
-        bytes = ByteData.sublistView(ix);
+        if (!free && other.meets(start, count, box)) break;
+        if (other.draw == di) {
+          to = other;
+          break;
+        }
+      }
+      if (to == null) batches.add(to = _ClearBatch(di, adds));
+      to.add(start, count, box);
+    }
+
+    // The corners' order for all of them, sent once.
+    var narrow = 0, wide = 0;
+    final starts = <int>[], counts = <int>[];
+    final meshes = [for (final d in clear) d.node.mesh!];
+    for (final b in batches) {
+      final n = b.runs.fold(0, (a, r) => a + r.$2 - r.$1) * 3;
+      counts.add(n);
+      if (meshes[b.draw].vertexCount > 65535) {
+        starts.add(wide);
+        wide += n;
       } else {
-        final ix = Uint16List((n + 1) & ~1);
-        for (var k = i; k < j; k++) {
-          final t = tri[order[k]] * 3, o = (k - i) * 3;
-          ix[o] = idx[t];
-          ix[o + 1] = idx[t + 1];
-          ix[o + 2] = idx[t + 2];
-        }
-        bytes = ByteData.sublistView(ix);
+        starts.add(narrow);
+        narrow += (n + 1) & ~1;
       }
-      final view = host.emplace(bytes);
+    }
+    final ix16 = Uint16List(narrow), ix32 = Uint32List(wide);
+    for (var k = 0; k < batches.length; k++) {
+      final b = batches[k], idx = meshes[b.draw].indices;
+      final List<int> to = meshes[b.draw].vertexCount > 65535 ? ix32 : ix16;
+      var o = starts[k];
+      for (final (r, e) in b.runs) {
+        for (var q = r; q < e; q++) {
+          final t = shown[q] * 3;
+          to[o++] = idx[t];
+          to[o++] = idx[t + 1];
+          to[o++] = idx[t + 2];
+        }
+      }
+    }
+    final view16 = narrow == 0
+        ? null
+        : host.emplace(ByteData.sublistView(ix16));
+    final view32 = wide == 0 ? null : host.emplace(ByteData.sublistView(ix32));
+    for (var k = 0; k < batches.length; k++) {
+      final d = clear[batches[k].draw], n = counts[k];
+      final gm = bindMesh(d);
+      final size = gm.wide ? 4 : 2, all = (gm.wide ? view32 : view16)!;
       pass.bindIndexBuffer(
         gpu.BufferView(
-          view.buffer,
-          offsetInBytes: view.offsetInBytes,
-          lengthInBytes: n * (gm.wide ? 4 : 2),
+          all.buffer,
+          offsetInBytes: all.offsetInBytes + starts[k] * size,
+          lengthInBytes: n * size,
         ),
         gm.wide ? gpu.IndexType.int32 : gpu.IndexType.int16,
       );
-      final c = d.surface.clear!;
-      for (final (mode, blend, on) in [
-        // (Glowing: no filter, its colour added.)
-        (1, multiply, !c.glow),
-        (4, under, seeThrough && !c.glow),
-        (2, c.glow ? add : over, c.cover > 0.004 || c.edge > 0.004),
-        (3, add, c.shine > 0.004),
-      ]) {
-        if (!on) continue;
+      for (final (mode, blend) in modes[batches[k].draw]) {
         pass.setColorBlendEquation(blend);
         bindLook(d, mode);
         pass.drawIndexed(n);
@@ -1425,11 +1669,12 @@ class _FrameState {
       }
       stats
         ..batches += 1
-        ..triangles += j - i
-        ..drawn += j - i;
-      i = j;
+        ..drawn += n ~/ 3;
     }
   }
+
+  /// How many batches back a run looks for one of its part.
+  static const _lookBack = 96;
 
   /// A sky fading from [top] overhead to [horizon] at the horizon (as
   /// the Classic renderer's gradient, which stays where the horizon is as
@@ -1437,7 +1682,7 @@ class _FrameState {
   /// everything.
   static void _drawSky(
     _Core core,
-    gpu.HostBuffer host,
+    _FrameData host,
     gpu.RenderPass pass,
     gpu.BufferView fragView,
     Float32List of,

@@ -15,6 +15,7 @@ const sourceLevels = [
   'morph.level',
   'string.level',
   'blow.level',
+  'grain.level',
   'rec.level',
 ];
 
@@ -33,13 +34,16 @@ class OnlyThis extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final others = sourceLevels.where((id) => id != level).toList();
+    // A recording and its grains are one source.
+    const both = ['rec.level', 'grain.level'];
+    final mine = both.contains(level) ? both : [level];
+    final others = sourceLevels.where((id) => !mine.contains(id)).toList();
     return Watch<bool>(
       on: c,
       pick: () =>
-          c[level] > 0 &&
+          mine.any((id) => c[id] > 0) &&
           others.any(
-            (id) => c[id] > 0 && (id != 'rec.level' || c.recording != null),
+            (id) => c[id] > 0 && (!both.contains(id) || c.recording != null),
           ),
       builder: (context, on) => !on
           ? const SizedBox()
