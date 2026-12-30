@@ -49,6 +49,7 @@ import 'street_objects.dart'
         winterColourways,
         winterSlots;
 import 'catalogue.dart';
+import 'real_home.dart' show realHomeColourways, realHomeSlots;
 import 'road_signs.dart' show roadSignColourways, roadSignSlots;
 import 'photo_tiles.dart';
 import 'pack_art.dart' show to15;
@@ -369,6 +370,8 @@ bool _paintable(ShapePart p) =>
 
 final _greyTexes = <String, bool>{};
 bool _greyTex(String id) => _greyTexes[id] ??= () {
+  // (What a realistic thing is made of: near white, its wear brown.)
+  if (id.startsWith('rl_')) return true;
   final t = roomTextures[id];
   if (t == null) return false;
   for (final c in t.pixels) {
@@ -448,6 +451,7 @@ List<ColourSlot> colourSlotsOf(RoomObjectType t) => _slots[t.id] ??= () {
   if (roadSignSlots[t.id] case final own?) return own;
   if (beachSlots[t.id] case final own?) return own;
   if (winterSlots[t.id] case final own?) return own;
+  if (realHomeSlots[t.id] case final own?) return own;
   final area = <int, double>{};
   for (final p in t.shape().parts) {
     if (!_paintable(p)) continue;
@@ -591,6 +595,9 @@ List<RoomColourway> colourwaysOf(RoomObjectType t) => _ways[t.id] ??= () {
     return [originalColourway, ...own];
   }
   if (winterColourways[t.id] case final own?) {
+    return [originalColourway, ...own];
+  }
+  if (realHomeColourways[t.id] case final own?) {
     return [originalColourway, ...own];
   }
   if (colourSlotsOf(t).isEmpty) return const [originalColourway];

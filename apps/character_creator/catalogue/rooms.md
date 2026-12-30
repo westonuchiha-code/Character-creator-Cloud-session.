@@ -73,6 +73,13 @@ An object lists its own below; (world) means its first look and three or four of
 
 - **Colourway**: Bubblegum chrome `bubblegum`, Mall teal `mallTeal`, Tangerine dream `tangerine`, Lime vinyl `limeVinyl`, Grape soda `grapeSoda`, Rust and sky `rustSky`, Cherry cola `cherryCola`, Electric cyan `cyanNavy`, Mustard wood-panel `mustardPanel`
 
+## Object styles
+
+An object is made in the cartoon style (for the anime characters) unless its line says realistic (for the non-anime ones). An exported object's `style` says which, and `otherStyles` names the same thing in another style.
+
+- **Style**: Cartoon `cartoon`, Realistic `realistic`
+- **In the realistic style**: Old tube TV `reTubeTv`, Old gas stove `reStove`, Old fridge `reFridge`, Iron bed `reBed`
+
 ## Objects: Furniture
 
 - Table `table`: 1.5 x 1 x 0.76 m; (world)
@@ -87,6 +94,7 @@ An object lists its own below; (world) means its first look and three or four of
 - Low wooden coffee table `hmCoffeeWood`: 1.5 x 1 x 0.4 m; colours Black ash, red legs / Limed oak, teal legs / Cherry and mustard / Walnut
 - Laminate block coffee table `hmCoffeeBlock`: 1.5 x 1 x 0.4 m; colours Pink top, teal drum / Mint and grape / Black and gold / Putty
 - Radiator with pipes `hmRadiator`: 1 x 0.5 x 0.71 m; colours Pillar-box red, Cobalt and brass, Mint and copper
+- Iron bed `reBed`: realistic style; its cartoon one `bed`; 1.5 x 2 x 1.14 m; colours White iron, green wool / Hospital grey / Oxblood wool
 
 ## Objects: Seats
 
@@ -203,6 +211,7 @@ An object lists its own below; (world) means its first look and three or four of
 - Transistor radio `vtTransistor`: 0.5 x 0.5 x 0.29 m; colours Clear ice, gold grille / Clear lime / Navy and pink
 - Pedestal fan `hmFanPedestal`: 0.5 x 0.5 x 1.23 m; colours Clear ice / Clear lime, smoke blades / Black and red / Peach and teal
 - Box fan `hmFanBox`: 0.5 x 0.5 x 0.58 m; colours Lilac and yellow, Orange and navy, Almond
+- Old tube TV `reTubeTv`: realistic style; its cartoon one `tv`; 1 x 0.5 x 0.51 m; states off, on, static; colours Black and silver, Pale oak, Faded red
 
 ## Objects: Small things
 
@@ -409,6 +418,8 @@ An object lists its own below; (world) means its first look and three or four of
 - Microwave `hmMicrowave`: 0.5 x 0.5 x 0.27 m; colours Black and chrome, Red and cream, Almond
 - Kitchenette: mint `apKitchenette`: 2 x 1 x 2.1 m; (world)
 - Kitchenette: wood `apKitchenetteWood`: 2 x 1 x 2.1 m; (world)
+- Old gas stove `reStove`: realistic style; its cartoon one `ktRange`; 1 x 1 x 1.11 m; colours Avocado, Harvest gold, Pale mint, Charcoal
+- Old fridge `reFridge`: realistic style; its cartoon one `ktFridge`; 1 x 1 x 1.56 m; colours Avocado, Harvest gold, Pale mint, Powder blue
 
 ## Objects: Games
 
@@ -1278,6 +1289,10 @@ After each: where it goes.
 - **Hinges** (`openings[].hinge`): Left `left`, Right `right`
 - **Sliders**: Along 0.5m to 8.5m, Width 0.5m to 3m, Along 0.5m to 10m
 - **Also**: Move, Remove
+
+## Page Objects
+
+- **Style**: All, Cartoon, Realistic
 
 ## Page Platforms
 

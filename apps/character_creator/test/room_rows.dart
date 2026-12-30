@@ -169,6 +169,7 @@ void walkRooms(
       'addOpening',
       'addPlatform',
       'Add',
+      'objectStyle',
       'logic:pick',
       'level',
       'lining',

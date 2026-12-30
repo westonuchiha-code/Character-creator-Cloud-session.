@@ -381,6 +381,18 @@ Sheet _rooms() {
     'three or four of these.',
   );
   s.together('Colourway', worldColourways.map((c) => (c.label, c.id)));
+  s.head('Object styles');
+  s.say(
+    'An object is made in the cartoon style (for the anime characters) '
+    'unless its line says realistic (for the non-anime ones). An exported '
+    "object's `style` says which, and `otherStyles` names the same thing in "
+    'another style.',
+  );
+  s.together('Style', ObjectStyle.values.map((x) => (x.label, x.name)));
+  s.together('In the realistic style', [
+    for (final o in roomObjects)
+      if (o.isRealistic) (o.label, o.id),
+  ]);
   for (final g in groups) {
     s.head('Objects: $g');
     for (final o in roomObjects.where((o) => o.group == g)) {
@@ -391,6 +403,8 @@ Sheet _rooms() {
         o.label,
         o.id,
         [
+          if (o.isRealistic) 'realistic style',
+          if (o.versionOf case final v?) 'its cartoon one `$v`',
           '${Sheet.metres(o.w * RoomDesign.cell)} x ${Sheet.metres(o.d * RoomDesign.cell)} '
               'x ${Sheet.metres(o.height)} m',
           if (o.mount != RoomMount.floor) 'on the ${o.mount.name}',

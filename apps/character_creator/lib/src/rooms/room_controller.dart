@@ -50,6 +50,15 @@ class RoomController extends ChangeNotifier with SaveSlots {
     notifyListeners();
   }
 
+  /// The style of object the Objects page shows (null: every one).
+  ObjectStyle? showStyle;
+
+  /// Shows only objects of style [s] on the Objects page (null: all).
+  void pickStyle(ObjectStyle? s) {
+    showStyle = s;
+    notifyListeners();
+  }
+
   /// The moving platform the Platforms page is changing (an id; null or
   /// gone: the first).
   String? platform;

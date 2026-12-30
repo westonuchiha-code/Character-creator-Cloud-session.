@@ -3046,6 +3046,16 @@ locks. A small room takes 8 doors and windows; a big one up to 32.
 
 ### Objects
 
+- **Style**: which objects **Add** shows: **All**, **Cartoon** (simple
+  shapes and bright colours, for the anime characters) or **Realistic**
+  (real proportions, calm colours and wear, for the non-anime ones; their
+  names end in "(realistic)"). Any object goes in any room, and both
+  styles can stand together. This is how a thing was made; the room's
+  **Look** (Room page) changes what everything in it is painted with.
+  Realistic ones look their best in a Realistic room.
+  - Realistic so far: an old tube TV (off, on with a late film, or static),
+    an old gas stove whose oven opens, a round-shouldered old fridge whose
+    door opens, and an iron bed, each with calm colourways of its own.
 - **Add**: a picture grid of every object (furniture, electronics, kitchen,
   bathroom, office, arcade cabinets, fun-park rides, plants, decals and
   posters, logic things like switches, levers, keys and notes...). Pick one
