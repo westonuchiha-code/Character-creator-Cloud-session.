@@ -542,6 +542,7 @@ MonsterModel buildMushroomModel(
       }
     case 'eyes':
       // Eyes of every size, each in a fold of the cap.
+      final eyeK = s.design.sizes['eyeSize'] ?? 1;
       for (final (i, (t, a)) in const [
         (0.42, 0.0),
         (0.68, 0.62),
@@ -556,7 +557,7 @@ MonsterModel buildMushroomModel(
       ].indexed) {
         final n = s.capNormal(t, a);
         final at = s.capAt(t, a);
-        final r = bit * (i == 0 ? 0.17 : 0.075 + 0.05 * _hash(i, 59));
+        final r = bit * eyeK * (i == 0 ? 0.17 : 0.075 + 0.05 * _hash(i, 59));
         boilAt(cm, at - n * (r * 0.35), n, r * 1.25, MushTex.wart);
         eyeDome(cm, at + n * (r * 0.55), n, r, MushTex.capEye, sink: 0.3);
       }
@@ -670,7 +671,9 @@ MonsterModel buildMushroomModel(
     }
   }
   if (s.growth == 'branch') {
-    // Fallen through the cap from side to side, twigs and leaves on it.
+    // Fallen through the cap from side to side, twigs and leaves on it
+    // (a piece of its own: a small picture is framed round the mushroom).
+    final bm = Mesher(capAt);
     final y =
         (s.capAt(0.55, math.pi / 2).y + s.capAt(0.55, -math.pi / 2).y) / 2;
     final w = s.capR, z = capAt.z - 0.12 * w;
@@ -680,7 +683,7 @@ MonsterModel buildMushroomModel(
       z + 0.1 * x * w,
     );
     tubeAlong(
-      cm,
+      bm,
       [on(-1.45), on(-0.8), on(0), on(0.75), on(1.5)],
       [0.035 * w, 0.06 * w, 0.075 * w, 0.06 * w, 0.02 * w],
       up,
@@ -704,7 +707,7 @@ MonsterModel buildMushroomModel(
       final way = Vector3(x.sign * 0.7, side, 0.35 * side).normalized();
       final tip = from + way * (long * w);
       tubeAlong(
-        cm,
+        bm,
         [from, from + way * (long * w * 0.5) + up * (0.03 * w), tip],
         [0.028 * w, 0.02 * w, 0],
         Vector3(0, 0, 1),
@@ -725,11 +728,12 @@ MonsterModel buildMushroomModel(
             leaf.at(0.5, 1),
           ];
           final c = (pts[0] + pts[1] + pts[2]) / 3;
-          cm.face(pts, uv, inside: c + up * w);
-          cm.face(pts, uv, inside: c - up * w);
+          bm.face(pts, uv, inside: c + up * w);
+          bm.face(pts, uv, inside: c - up * w);
         }
       }
     }
+    piece('branch', 'cap', bm);
   }
   piece('cap', 'cap', cm);
 

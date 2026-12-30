@@ -240,7 +240,11 @@ List<MonsterView> monsterViews(MonsterDesign d, String kind) {
           yaw: icon ? 0.15 : 0.25,
           pitch: -0.05,
           fov: 25,
-          cut: ('body', Vector3(0, chin, s.stemR(s.yMouth))),
+          cut: icon && s.growth == 'branch'
+              ? null
+              : ('body', Vector3(0, chin, s.stemR(s.yMouth))),
+          // (A branch through its cap runs out of a small icon.)
+          core: icon && s.growth == 'branch' ? const {'stem', 'cap'} : null,
         ),
       ];
     case 'junkApe':

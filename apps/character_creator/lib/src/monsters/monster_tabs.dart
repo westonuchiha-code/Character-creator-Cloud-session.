@@ -317,7 +317,9 @@ final List<MonsterCategory> mushroomCategories = [
         (c) => [
           ?_slot(c, 'eyes', 'face'),
           ?_slot(c, 'mouth', 'face'),
-          ?_slider(c, 'eyeSize'),
+          // (Its own eyes, or those all over its cap.)
+          if (_has(c, 'eyes') || c.d.parts['topper'] == 'eyes')
+            ?_slider(c, 'eyeSize'),
         ],
       ),
     ],

@@ -556,7 +556,7 @@ void main() {
         joints: m.joints,
         pieces: [
           for (final p in m.pieces)
-            if (p.name == 'cap' || p.name == 'veil') p,
+            if (const {'cap', 'veil', 'branch'}.contains(p.name)) p,
         ],
         page: m.page,
         pageSize: m.pageSize,
