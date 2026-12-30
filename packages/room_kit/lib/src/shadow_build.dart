@@ -303,11 +303,76 @@ RoomPart? _objectShadow(
   );
 }
 
-/// The dark band along the foot of building [b] of [d], following the
-/// ground round it (`<id>_shadow`, room space).
+/// A curved foot's outline: spots on it in order round, and the way each
+/// looks out from it.
+typedef _FootLine = List<(double x, double z, double nx, double nz)>;
+
+/// The feet of building piece [b] on the ground, in its own space: its
+/// straight ones (x0, x1, z0, z1) and its curved one, each as it is
+/// built.
+(List<(double, double, double, double)>, _FootLine) _buildingFeet(
+  AreaBuilding b,
+) {
+  final p = BuildingPlan(b);
+  final hw = p.w / 2, hd = p.dz / 2;
+  final line = <(double, double, double, double)>[];
+  // An arc of an oval (from angle [a] to [e], 0 to the right, turning to
+  // the front), a spot about every 0.8 m.
+  void arc(double cx, double cz, double rx, double rz, double a, double e) {
+    final n = math.max(6, ((e - a).abs() * math.max(rx, rz) / 0.8).ceil());
+    for (var k = 0; k <= n; k++) {
+      final t = a + (e - a) * k / n;
+      final x = math.cos(t), z = math.sin(t);
+      // (Square to an oval: not the way from its middle.)
+      final l = math.sqrt(x * x / (rx * rx) + z * z / (rz * rz));
+      line.add((cx + x * rx, cz + z * rz, x / rx / l, z / rz / l));
+    }
+  }
+
+  const q = math.pi / 2;
+  final deck = [if (p.deck) (-hw, hw, p.front, hd)];
+  switch (b.form) {
+    case BuildingForm.box:
+    case BuildingForm.walled:
+      return ([(-hw, hw, -hd, hd)], line);
+    case BuildingForm.containers:
+      return ([p.body(0), ...deck], line);
+    case BuildingForm.arch:
+      final (rx, _) = p.arch;
+      return ([(-rx, rx, -hd, hd)], line);
+    case BuildingForm.rounded:
+      final r = p.corner, mz = p.middle;
+      final sx = hw - r, sz = (p.front + hd) / 2 - r;
+      for (final (k, (x, z)) in [
+        (sx, sz), (-sx, sz), (-sx, -sz), (sx, -sz), //
+      ].indexed) {
+        arc(x, mz + z, r, r, k * q, (k + 1) * q);
+      }
+    case BuildingForm.dome:
+    case BuildingForm.cone:
+      final (rx, rz, mz, _) = p.dome;
+      arc(0, mz, rx, rz, 0, 4 * q);
+    case BuildingForm.halfDome:
+      final (rx, rz, mz, _) = p.dome;
+      arc(0, mz, rx, rz, 0, 2 * q);
+      // (Its flat back, square to its ends: turned about each corner.)
+      for (final (x, a) in [(-rx, 2 * q), (rx, 3 * q)]) {
+        for (var k = 1; k <= 3; k++) {
+          final t = a + q * k / 3;
+          final at = x < 0 ? t : a + q * (k - 1) / 3;
+          line.add((x, mz, math.cos(at), math.sin(at)));
+        }
+      }
+    case BuildingForm.tower:
+      arc(0, 0, p.towerRadius, p.towerRadius, 0, 4 * q);
+  }
+  return (deck, line);
+}
+
+/// The dark band along the foot of building [b] of [d] and its wings, as
+/// each is built (round where it is round), following the ground
+/// (`<id>_shadow`, room space).
 RoomPart? _buildingShadow(RoomDesign d, AreaBuilding b) {
-  final (x0, z0, x1, z1) = buildingRect(d, b);
-  if (x1 - x0 < 0.5 || z1 - z0 < 0.5) return null;
   double y(double x, double z) => groundHeight(d, x, z) + shadowLift;
   final out = _ShadowMesh();
   // (The picture's contact blot: its middle at the wall, its rim out.)
@@ -315,56 +380,118 @@ RoomPart? _buildingShadow(RoomDesign d, AreaBuilding b) {
   const mid = (0.5, 0.25), rimU = (1 - e, 0.25), rimV = (0.5, e / 2);
   const rim = (1 - e, e / 2);
   const r = buildingShadowReach, inset = 0.25;
-  final ax0 = x0 + inset, ax1 = x1 - inset, az0 = z0 + inset, az1 = z1 - inset;
   Vector3 same(Vector3 w) => w;
+  // (Where one piece stands against another there is no foot.)
+  bool free(double x, double z, double nx, double nz) =>
+      buildingInsideAny(d, b, x + nx * 0.1, z + nz * 0.1) <= 0;
+  void strip(
+    (double, double, double, double) p,
+    (double, double, double, double) q,
+  ) {
+    final (px, pz, pnx, pnz) = p;
+    final (qx, qz, qnx, qnz) = q;
+    if (!free(px, pz, pnx, pnz) && !free(qx, qz, qnx, qnz)) return;
+    // (Turned about a sharp corner: from the corner itself, or its inner
+    // side would fold over; the picture's place there as it is beside it.)
+    final turn = (px - qx).abs() + (pz - qz).abs() < 1e-6;
+    final back = turn ? 0.0 : inset;
+    const wall = (0.5, 0.25 + (e / 2 - 0.25) * inset / (inset + r));
+    final from = turn ? wall : mid;
+    out.patch(
+      [
+        (px - pnx * back, pz - pnz * back),
+        (qx - qnx * back, qz - qnz * back),
+        (qx + qnx * r, qz + qnz * r),
+        (px + pnx * r, pz + pnz * r),
+      ],
+      [from, from, rimV, rimV],
+      1,
+      y,
+      same,
+    );
+  }
+
   // Each side: strips a few metres long, out from the wall.
   void side(double sx, double sz, double ex, double ez, double nx, double nz) {
     final len = math.sqrt((ex - sx) * (ex - sx) + (ez - sz) * (ez - sz));
     final n = math.max(1, (len / 4).ceil());
     for (var k = 0; k < n; k++) {
       final a = k / n, bb = (k + 1) / n;
-      final px = sx + (ex - sx) * a, pz = sz + (ez - sz) * a;
-      final qx = sx + (ex - sx) * bb, qz = sz + (ez - sz) * bb;
-      out.patch(
-        [
-          (px, pz),
-          (qx, qz),
-          (qx + nx * (r + inset), qz + nz * (r + inset)),
-          (px + nx * (r + inset), pz + nz * (r + inset)),
-        ],
-        const [mid, mid, rimV, rimV],
-        1,
-        y,
-        same,
+      strip(
+        (sx + (ex - sx) * a, sz + (ez - sz) * a, nx, nz),
+        (sx + (ex - sx) * bb, sz + (ez - sz) * bb, nx, nz),
       );
     }
   }
 
-  side(ax0, az0, ax1, az0, 0, -1);
-  side(ax1, az0, ax1, az1, 1, 0);
-  side(ax1, az1, ax0, az1, 0, 1);
-  side(ax0, az1, ax0, az0, -1, 0);
-  // Its corners: a quarter of the blot each.
-  for (final (cx, cz, sx, sz) in [
-    (ax0, az0, -1.0, -1.0),
-    (ax1, az0, 1.0, -1.0),
-    (ax1, az1, 1.0, 1.0),
-    (ax0, az1, -1.0, 1.0),
-  ]) {
-    final o = r + inset;
-    out.patch(
-      [
-        (cx, cz),
-        (cx + sx * o, cz),
-        (cx + sx * o, cz + sz * o),
-        (cx, cz + sz * o),
-      ],
-      const [mid, rimU, rim, rimV],
-      1,
-      y,
-      same,
-    );
+  for (final pc in buildingPieces(b)) {
+    if (pc.onTop) continue;
+    final body = pc.body;
+    final (boxes, line) = _buildingFeet(body);
+    (double, double) at(double x, double z) {
+      final (wx, _, wz) = buildingToRoom(d, body, 0, x, 0, z);
+      return (wx, wz);
+    }
+
+    for (final (bx0, bx1, bz0, bz1) in boxes) {
+      final (ax, az) = at(bx0, bz0);
+      final (cx, cz) = at(bx1, bz1);
+      final x0 = math.min(ax, cx), x1 = math.max(ax, cx);
+      final z0 = math.min(az, cz), z1 = math.max(az, cz);
+      if (x1 - x0 < 0.5 || z1 - z0 < 0.5) continue;
+      side(x0 + inset, z0, x1 - inset, z0, 0, -1);
+      side(x1, z0 + inset, x1, z1 - inset, 1, 0);
+      side(x1 - inset, z1, x0 + inset, z1, 0, 1);
+      side(x0, z1 - inset, x0, z0 + inset, -1, 0);
+      // Its corners: a quarter of the blot each.
+      for (final (wx, wz, sx, sz) in [
+        (x0, z0, -1.0, -1.0),
+        (x1, z0, 1.0, -1.0),
+        (x1, z1, 1.0, 1.0),
+        (x0, z1, -1.0, 1.0),
+      ]) {
+        if (!free(wx, wz, sx, sz)) continue;
+        final ix = wx - sx * inset, iz = wz - sz * inset;
+        const o = r + inset;
+        out.patch(
+          [
+            (ix, iz),
+            (ix + sx * o, iz),
+            (ix + sx * o, iz + sz * o),
+            (ix, iz + sz * o),
+          ],
+          const [mid, rimU, rim, rimV],
+          1,
+          y,
+          same,
+        );
+      }
+    }
+    if (line.isEmpty) continue;
+    final (ox, oz) = at(0, 0);
+    final foot = [
+      for (final (x, z, nx, nz) in line)
+        () {
+          final (wx, wz) = at(x, z);
+          final (tx, tz) = at(nx, nz);
+          return (wx, wz, tx - ox, tz - oz);
+        }(),
+    ];
+    for (final (k, p) in foot.indexed) {
+      final q = foot[(k + 1) % foot.length];
+      final (px, pz, nx, nz) = p;
+      final (qx, qz, mx, mz) = q;
+      final far = math.sqrt((qx - px) * (qx - px) + (qz - pz) * (qz - pz));
+      if (far < 1e-6 && (nx - mx).abs() + (nz - mz).abs() < 1e-6) continue;
+      // (A long flat side between two round corners.)
+      if (far > 4) {
+        side(px, pz, qx, qz, nx, nz);
+      } else {
+        strip(p, q);
+      }
+    }
   }
+  if (out.isEmpty) return null;
   return RoomPart(
     '${b.id}_shadow',
     mesh: out.build(),
