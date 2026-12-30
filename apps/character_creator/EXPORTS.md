@@ -6914,7 +6914,8 @@ Laboratory pieces (`lab_props.dart`), all lamps: `lbChamber` (3 m
 across, glass in the `clear` material), `lbWalkway` (2 x 2 m, deck
 0.45 m up, `surfaceTop` 0.45), `lbRamp` (2 x 2 m, up from 0.03 m at its
 front to 0.45 m at its back), `lbTank`, `lbGenerators`, `lbDesk` (its
-screen shows bars and a wave, no words). The chamber's floor, the
+screen shows bars and a wave, no words) and `lbPowerCore` (it blows up:
+"The power core" under Track kit). The chamber's floor, the
 walkway and the ramp's top are level, so a game that walks on their
 meshes goes from the floor up into the chamber. Slots: `body`, `metal`,
 and `trim` / `accent` where they have them.
@@ -8501,7 +8502,8 @@ fruit (`hlFruitCrate`), the crate table (`wcCrateTable`), the loaded
 pallet (`dgPallet`), the barrels (`vgBarrel`, `tkBarrel`), the plastic
 crates (`skCratePink`, `skCrateLime`, `skCratePurple`), the chevron
 boards, the tall urn (`hlUrn`) and the glass bottles (`sdGlass`,
-`tvBottles`) carry, in `breakables` and in `logic.breaks`:
+`tvBottles`) and the power core (`lbPowerCore`, below) carry, in
+`breakables` and in `logic.breaks`:
 
 ```
 "mass": 30,
@@ -8516,7 +8518,7 @@ The pieces are cut out of the thing's own model in the colourway and look
 it has here, with a back and broken edges, so they have its colours and
 textures and together fill its place exactly. `what` is `board`, `lid`,
 `base`, `stave`, `sheet` (a steel drum's), `shard`, `neck`, `foot`,
-`post`, `cloth`, `fruit`, `carton` or `packet`. Each is a hidden node of
+`post`, `cloth`, `fruit`, `carton`, `packet`, `plate`, `bar` or `ring`. Each is a hidden node of
 its own (`node`) under `break_pieces` (`extras: {visible: false,
 breakPieces: true}`; each piece's `extras: {breakPiece, what, colourway,
 look?}`), one set for each colourway and look in the room, its origin its
@@ -8530,6 +8532,20 @@ whole set is 250 to 1,750 triangles, 4 to 20 pieces: a game on a phone
 can drop the smallest by `mass`. `effect` is the Effects screen's effect
 that goes with it (`debris_wood`, `debris_metal`, `debris_plastic` or
 `debris_glass`), played once at `at`, in `tint` if there is one.
+
+**The power core** (`lbPowerCore`, 1 m across, 1.24 m tall, four
+colourways and its own orange; the Laboratory group) has three states:
+`on` (lit), `off` and `broken`. Both the whole core (`<id>_state_off+on`)
+and what is left of it (`<id>_state_broken`: a jagged stump of its glass
+and the bars' torn ends) are in the file, on a base that is always there.
+Lit, each glowing part shows itself, else its dark copy (`<name>_off`).
+Its `breaks` is `explodes` (`blast` 3) with one of the `stages` a fence
+has: `{"state": "broken", "speed": 5, "from": ["off", "on"]}`. So when it
+goes, a game does not hide it: it sets its state to `broken`, throws
+copies of its 19 pieces (`goneIn: ["broken"]`: the cap in four plates, the
+glass in shards, four bars, three rings) and puts its light out. Its
+`solids` are the whole core's; broken, its base stands 0.3 m high. What
+lights it, and how many hits it takes, is the game's.
 
 **Track props** (Room Creator objects, group Track; each with 4
 colourways): `tkTyreWall` (a stack of tyres, knocks), `tkJersey` (a
