@@ -889,6 +889,8 @@ Made by `packages/game_ui_kit`. A piece is `<name>.png` with `<name>.ui.json`. `
 - item_bomb: Item kind: bomb
 - item_book: Item kind: book
 - item_toast: Item kind: toast
+- item_life: Item kind: life
+- item_speed: Item kind: speed
 
 ## Pieces: Battle
 
