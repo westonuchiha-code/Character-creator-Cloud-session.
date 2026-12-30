@@ -18,9 +18,17 @@ import 'tumble_view.dart';
 Quaternion _turn(double a) => Quaternion.axisAngle(Vector3(0, 1, 0), a);
 
 class CarView {
-  CarView._(this.root, this.height, this._wheels, this._lamps);
+  CarView._(
+    this.root,
+    this.height,
+    this._wheels,
+    this._lamps,
+    this.driver,
+    this._face,
+  );
 
-  static Future<CarView> load(Uint8List bytes) async {
+  /// The car and who drives it, both the creators' files.
+  static Future<CarView> load(Uint8List bytes, Uint8List driver) async {
     final glb = GlbFile.parse(bytes);
     final model = await loadGltf(bytes, name: 'car');
     final wheels = <(Node, bool, double)>[];
@@ -38,12 +46,54 @@ class CarView {
       }
     }
     final size = (glb.extras['size']! as List).cast<num>();
+    final who = await loadGltfModel(driver, name: 'driver');
+    final whose = GlbFile.parse(driver);
+    _seat(glb, model, whose, who);
     return CarView._(
       Node(name: 'car', children: [model]),
       size[1].toDouble(),
       wheels,
       lamps,
+      who.node,
+      await Faces.load(whose, who.node),
     );
+  }
+
+  /// Sits [who] at the wheel as their file says for this car (the
+  /// creators' EXPORTS.md, "Car seats"): there, in that pose, the seat
+  /// moved for them.
+  static void _seat(GlbFile car, Node model, GlbFile whose, GltfModel who) {
+    final body = car.extras['body'];
+    final (:id, :seat) = [
+      for (var i = 0; i < car.nodes.length; i++)
+        if (car.extrasOf(i) case {'attach': 'seat', 'driver': true} && final e)
+          (id: e['seat']! as String, seat: e),
+    ].single;
+    final how = (whose.extras['carSeats']! as List).cast<Json>().firstWhere(
+      (s) => s['body'] == body && s['seat'] == id,
+    );
+    Vector3 v(Object? o) {
+      final l = (o! as List).cast<num>();
+      return Vector3(l[0].toDouble(), l[1].toDouble(), l[2].toDouble());
+    }
+
+    final cushion = model.find(seat['cushion']! as String)!;
+    final back = model.find(seat['back']! as String)!;
+    final move = v(how['cushionMove']);
+    cushion.position = cushion.position + move;
+    back
+      ..position = back.position + move
+      ..rotation =
+          Quaternion.axisAngle(
+            v(seat['reclineAxis']),
+            (how['backTurn']! as num).toDouble(),
+          ) *
+          back.rotation;
+    model.add(who.node..position = v(how['root']));
+    who.animations[how['clip']]!.apply(0);
+    // (Held for good: bent once here, not again for every picture.)
+    updateSkins(model);
+    who.node.visit(Matrix4.identity(), (n, _) => n.skin = null);
   }
 
   final Node root;
@@ -51,7 +101,14 @@ class CarView {
   final List<(Node, bool, double)> _wheels;
   final List<(Node, String, num)> _lamps;
 
+  /// Who is at the wheel.
+  final Node driver;
+  final Faces? _face;
+  double _shown = 0;
+
   void show(StreetCar c, double time) {
+    _face?.advance(math.max(0, time - _shown));
+    _shown = time;
     root
       ..position = Vector3(c.box.x, c.box.y, c.box.z)
       ..rotation = _turn(c.facing);

@@ -53,7 +53,11 @@ Future<(StreetSession, Hud)> loadStreet(
     EffectsView.load(const ['blunt_heavy', 'landing_dust'], file),
     Hud.load(file),
     Future.wait([
-      for (var i = 1; i <= 5; i++) file('car$i.glb').then(CarView.load),
+      for (var i = 1; i <= 5; i++)
+        (
+          file('car$i.glb'),
+          file('driver$i.glb'),
+        ).wait.then((f) => CarView.load(f.$1, f.$2)),
     ]),
     Future.wait([
       for (var i = 1; i <= 3; i++)

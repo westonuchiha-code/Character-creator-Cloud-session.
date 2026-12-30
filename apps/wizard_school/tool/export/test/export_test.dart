@@ -74,6 +74,16 @@ const cars = {
   'car4': 'Retro Coupe',
   'car5': 'Kei Van',
 };
+
+/// Who drives each, of the ready-made cast: their file says they fit at
+/// its wheel, both hands on it.
+const drivers = {
+  'car1': 'Redline',
+  'car2': 'Bulk',
+  'car3': 'Hana',
+  'car4': 'Toffee',
+  'car5': 'Aisle',
+};
 const teacherMoves = {'idle', 'talkCalm', 'talkExplain', 'listenNod'};
 
 /// The coins lying about, by the Item Creator's own names.
@@ -115,7 +125,7 @@ void main() {
     Future<Uint8List> Function() make, {
     String? of,
   }) async {
-    if (!wanted(of ?? id)) return;
+    if (!wanted(of ?? id) && (only.isEmpty || !wanted(id))) return;
     final t = Stopwatch()..start();
     final bytes = await make();
     File('${out.path}/$id.glb').writeAsBytesSync(bytes);
@@ -196,6 +206,20 @@ void main() {
       await write(id, of: 'cars', () async {
         final d = CarKit.presets.firstWhere((c) => c.name == name);
         return carGlbDamageJob((d.toJson(), look.index, false));
+      });
+    }
+    for (final MapEntry(key: id, value: name) in drivers.entries) {
+      await write('driver${id.substring(3)}', of: 'drivers', () async {
+        final glb = await facetGlbExportJob((
+          castDesigns.firstWhere((c) => c.name == name).toJson(),
+          look.index,
+          false,
+          FaceSets.small.toJson(),
+          false,
+          0,
+        ));
+        final car = CarKit.presets.firstWhere((c) => c.name == cars[id]);
+        return keepClips(glb, {'carSeat_${car.parts['body']}_front.right'});
       });
     }
     await write('things', () async {
