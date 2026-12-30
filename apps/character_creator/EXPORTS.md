@@ -7370,8 +7370,13 @@ use the node's position and turn. Each one:
   walls and other trim are not in them. An auto shop's bays are open floor
   behind their doors; a compound's yard is open, its gate a solid only when
   it is shut; a broken-in wall (`breakWalls`) is still whole in them.
+- What is open in the model is open in them: a car, a lorry and a walker go
+  through a tunnel, an arch or under a pipe bridge as it is drawn, and
+  someone crawling under a table that has the room. A wire fence's mesh is
+  a solid a centimetre thick.
 - An object has at most 8, of at most 8 corners each, as it is placed (shut
-  and not broken). A tree is its trunk and its crown, a lamp its pole and
+  and not broken). A few with a way through or under them take more (the
+  tunnel's mouth 20; never over 24, or over 16 corners). A tree is its trunk and its crown, a lamp its pole and
   its arm overhead: a car passes under what is higher than it.
 - What goes about with someone on it (a moving platform, the dungeon's
   `dwPlatform`, a swing's chains) has its solids on **its own moving
