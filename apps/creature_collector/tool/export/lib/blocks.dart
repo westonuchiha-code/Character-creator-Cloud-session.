@@ -128,6 +128,29 @@ class SetDown {
   ];
 }
 
+/// Whether [p] is on the building's front, on the floor [low] to [high] m.
+bool _front(BuildingPane p, double low, double high) =>
+    p.out.z > 0.7 && p.at.y > low && p.at.y < high;
+
+/// [b] with its windows in [looks], [share] of them lit; [pick] gives
+/// some their own (null: as the rest).
+AreaBuilding _windows(
+  AreaBuilding b,
+  List<WindowLook> looks, {
+  double share = 0.75,
+  int cloth = 0xFFB9A88C,
+  WindowPick? Function(BuildingPane p)? pick,
+}) {
+  final w = BuildingWindows(looks: looks, share: share, cloth: cloth);
+  final next = b.copyWith(windows: w);
+  if (pick == null) return next;
+  var out = w;
+  for (final p in buildingPanes(next)) {
+    if (pick(p) case final c?) out = out.withPick(p.n, c);
+  }
+  return next.copyWith(windows: out);
+}
+
 AreaBuilding _wing({
   required int width,
   required int depth,
@@ -173,30 +196,45 @@ AreaBuilding _wing({
 /// Your house: timber-framed, a lean kitchen at its side.
 final homeBlock = TownBlock(
   'home',
-  building: BuildingType.inn
-      .make('', 0, 0)
-      .copyWith(clutter: false, sign: false)
-      .copyWith(
-        wallColour: () => 0xFFB4A88C,
-        roofColour: 0xFF4C3A38,
-        accent: 0xFF6A2E2A,
-        lit: true,
-        wings: [
-          BuildingWing(
-            side: WingSide.right,
-            back: 0,
-            along: 7,
-            part: _wing(
-              width: 8,
-              depth: 6,
-              colour: 0xFFA89C82,
-              roofColour: 0xFF4C3A38,
-              roof: BuildingRoof.shed,
-              roofFinish: RoofFinish.shingle,
+  building: _windows(
+    BuildingType.inn
+        .make('', 0, 0)
+        .copyWith(clutter: false, sign: false)
+        .copyWith(
+          wallColour: () => 0xFFB4A88C,
+          roofColour: 0xFF4C3A38,
+          accent: 0xFF6A2E2A,
+          lit: true,
+          wings: [
+            BuildingWing(
+              side: WingSide.right,
+              back: 0,
+              along: 7,
+              part: _windows(
+                _wing(
+                  width: 8,
+                  depth: 6,
+                  colour: 0xFFA89C82,
+                  roofColour: 0xFF4C3A38,
+                  roof: BuildingRoof.shed,
+                  roofFinish: RoofFinish.shingle,
+                ),
+                const [WindowLook.curtains],
+                share: 1,
+                cloth: 0xFFB08A6A,
+              ),
             ),
-          ),
-        ],
-      ),
+          ],
+        ),
+    const [
+      WindowLook.curtains,
+      WindowLook.glow,
+      WindowLook.curtains,
+      WindowLook.glass,
+    ],
+    share: 0.8,
+    cloth: 0xFF9A6A50,
+  ),
   wide: 9,
   deep: 10,
   facing: BuildingFacing.back,
@@ -207,41 +245,60 @@ final homeBlock = TownBlock(
   things: const [
     BlockThing.about('ntBushRound', -3.2, -0.8),
     BlockThing.about('ntBushRound', 3.2, -0.8),
-    BlockThing.about('ntTreePine', -8, 10, 1),
-    BlockThing.about('ntGrassPatch', 7, 5),
+    BlockThing.about('ntdPineBroad', -8, 10, 1),
+    BlockThing.about('ntdGrassKnee', 7, 5, 2),
   ],
 );
 
 /// The rival's: tall and thin, with a round tower.
 final rivalBlock = TownBlock(
   'rival',
-  building: BuildingType.house
-      .make('', 0, 0)
-      .copyWith(clutter: false, sign: false)
-      .copyWith(
-        floors: 3,
-        storey: 2.9,
-        wall: WallFinish.boards,
-        wallColour: () => 0xFF6E6456,
-        trim: 0xFFA09680,
-        accent: 0xFF34483C,
-        roofColour: 0xFF38303A,
-        arches: true,
-        wings: [
-          BuildingWing(
-            side: WingSide.left,
-            along: 5,
-            part: _wing(
-              width: 8,
-              depth: 8,
-              floors: 4,
-              form: BuildingForm.tower,
-              colour: 0xFF7A7060,
-              roofColour: 0xFF38303A,
+  building: _windows(
+    BuildingType.house
+        .make('', 0, 0)
+        .copyWith(clutter: false, sign: false)
+        .copyWith(
+          floors: 3,
+          storey: 2.9,
+          wall: WallFinish.boards,
+          wallColour: () => 0xFF6E6456,
+          trim: 0xFFA09680,
+          accent: 0xFF34483C,
+          roofColour: 0xFF38303A,
+          arches: true,
+          lit: true,
+          wings: [
+            BuildingWing(
+              side: WingSide.left,
+              along: 5,
+              part: _windows(
+                _wing(
+                  width: 8,
+                  depth: 8,
+                  floors: 4,
+                  form: BuildingForm.tower,
+                  colour: 0xFF7A7060,
+                  roofColour: 0xFF38303A,
+                ),
+                const [WindowLook.curtains, WindowLook.dirty],
+                share: 0,
+                cloth: 0xFF5A4A58,
+              ),
             ),
-          ),
-        ],
-      ),
+          ],
+        ),
+    const [WindowLook.curtains, WindowLook.dirty],
+    share: 0,
+    cloth: 0xFF5A4A58,
+    // (Dark, but for one by the door: boarded, a light behind.)
+    pick: (p) => _front(p, 0, 2.9)
+        ? WindowPick(
+            look: p.at.x > 0 ? WindowLook.glow : null,
+            lit: p.at.x > 0,
+            boards: true,
+          )
+        : null,
+  ),
   wide: 7.5,
   deep: 9,
   facing: BuildingFacing.back,
@@ -251,56 +308,71 @@ final rivalBlock = TownBlock(
   things: const [
     BlockThing.about('ntBushWide', 4.3, -0.8),
     BlockThing.about('ntFern', -4.3, -1),
-    BlockThing.about('ntfStump', -10.5, 6.5, 1),
-    BlockThing.about('ntTreePine', -10.5, 10, 1),
-    BlockThing.about('ntTreePine', -8.5, 13, 1),
-    BlockThing.about('ntTreePine', 8.5, 10, 1),
-    BlockThing.about('ntTreePine', 10.5, 7, 1),
-    BlockThing.about('ntGrassPatch', 8.1, 4.5),
+    BlockThing.about('ntdDeadClaw', -10.5, 5, 1.5),
+    BlockThing.about('ntdPineTall', -10.5, 10, 1),
+    BlockThing.about('ntdPineLean', -8.5, 13, 1),
+    BlockThing.about('ntdPineBroad', 8.5, 10, 1),
+    BlockThing.about('ntdPineTall', 10.5, 7, 1),
+    BlockThing.about('ntdGrassKnee', 8.1, 4.5, 2),
   ],
 );
 
 /// The lab: old domes gone green, joined up, on a rise.
 final labBlock = TownBlock(
   'lab',
-  building: BuildingType.domeComplex
-      .make('', 0, 0)
-      .copyWith(clutter: false, sign: false)
-      .copyWith(
-        wallColour: () => 0xFF9CA29A,
-        roofColour: 0xFF3E5A50,
-        trim: 0xFF56605C,
-        accent: 0xFF2C423C,
-        clutter: true,
-        lit: true,
-        wings: [
-          BuildingWing(
-            side: WingSide.left,
-            along: 4,
-            part: _wing(
-              width: 12,
-              depth: 10,
-              form: BuildingForm.rounded,
-              upper: UpperFloors.bands,
-              roof: BuildingRoof.round,
-              colour: 0xFF949A92,
-              roofColour: 0xFF3E5A50,
+  building: _windows(
+    BuildingType.domeComplex
+        .make('', 0, 0)
+        .copyWith(clutter: false, sign: false)
+        .copyWith(
+          wallColour: () => 0xFF9CA29A,
+          roofColour: 0xFF3E5A50,
+          trim: 0xFF56605C,
+          accent: 0xFF2C423C,
+          clutter: true,
+          lit: true,
+          wings: [
+            BuildingWing(
+              side: WingSide.left,
+              along: 4,
+              part: _windows(
+                _wing(
+                  width: 12,
+                  depth: 10,
+                  form: BuildingForm.rounded,
+                  upper: UpperFloors.bands,
+                  roof: BuildingRoof.round,
+                  colour: 0xFF949A92,
+                  roofColour: 0xFF3E5A50,
+                ),
+                const [WindowLook.blinds],
+                share: 0.6,
+                cloth: 0xFF8E9A94,
+              ),
             ),
-          ),
-          BuildingWing(
-            side: WingSide.right,
-            along: 4,
-            part: _wing(
-              width: 12,
-              depth: 12,
-              form: BuildingForm.dome,
-              colour: 0xFF949A92,
-              roofColour: 0xFF3E5A50,
-              clutter: true,
+            BuildingWing(
+              side: WingSide.right,
+              along: 4,
+              part: _windows(
+                _wing(
+                  width: 12,
+                  depth: 12,
+                  form: BuildingForm.dome,
+                  colour: 0xFF949A92,
+                  roofColour: 0xFF3E5A50,
+                  clutter: true,
+                ),
+                const [WindowLook.blinds, WindowLook.dirty],
+                share: 0.6,
+                cloth: 0xFF8E9A94,
+              ),
             ),
-          ),
-        ],
-      ),
+          ],
+        ),
+    const [WindowLook.blinds, WindowLook.glass, WindowLook.blinds],
+    share: 0.7,
+    cloth: 0xFF8E9A94,
+  ),
   wide: 12,
   deep: 12,
   yard: (FenceKind.metal, 2.5),
@@ -312,32 +384,38 @@ final labBlock = TownBlock(
     BlockThing('sfLampPost', -4, 8, colours: 'iron'),
     BlockThing('wcDrum', 6.5, -16),
     BlockThing('wcDrum', 7.8, -16),
-    BlockThing.about('ntTreePine', -7, 8, 1),
-    BlockThing.about('ntfStump', -16, -3, 1),
-    BlockThing.about('ntTreePine', -19, -1, 1),
+    BlockThing.about('ntdPineTall', 12, 9, 1.5),
+    BlockThing.about('ntdDeadForked', 8, 13, 1.5),
+    BlockThing.about('ntdDeadForked', -15, 1, 2),
+    BlockThing.about('ntdPineTall', -19, -1, 1),
   ],
 );
 
 /// The old couple's: a low thatched cottage, everything on it round.
 final coupleBlock = TownBlock(
   'couple',
-  building: BuildingType.adobe
-      .make('', 0, 0)
-      .copyWith(clutter: false, sign: false)
-      .copyWith(
-        form: BuildingForm.rounded,
-        floors: 1,
-        storey: 3,
-        wall: WallFinish.cob,
-        wallColour: () => 0xFFB8AC94,
-        roof: BuildingRoof.overhang,
-        roofColour: 0xFF7A6A4A,
-        trim: 0xFFD0C6AE,
-        accent: 0xFF4C5A62,
-        beams: false,
-        arches: true,
-        lit: true,
-      ),
+  building: _windows(
+    BuildingType.adobe
+        .make('', 0, 0)
+        .copyWith(clutter: false, sign: false)
+        .copyWith(
+          form: BuildingForm.rounded,
+          floors: 1,
+          storey: 3,
+          wall: WallFinish.cob,
+          wallColour: () => 0xFFB8AC94,
+          roof: BuildingRoof.overhang,
+          roofColour: 0xFF7A6A4A,
+          trim: 0xFFD0C6AE,
+          accent: 0xFF4C5A62,
+          beams: false,
+          arches: true,
+          lit: true,
+        ),
+    const [WindowLook.curtains, WindowLook.glow],
+    share: 0.85,
+    cloth: 0xFFCFC4A6,
+  ),
   wide: 10,
   deep: 7,
   ways: const [
@@ -347,22 +425,32 @@ final coupleBlock = TownBlock(
     BlockThing.about('gvGlowFlowers', -2.6, 1),
     BlockThing.about('gvGlowFlowers', 2.8, 1),
     BlockThing.about('gvGlowFlowers', 4, 0.8),
-    BlockThing.about('ntBushWide', 6.6, -2.6),
+    BlockThing.about('ntFern', 6.4, -1.6),
   ],
 );
 
 /// The gamer's: steel boxes stacked up crooked, rubbish nobody has moved.
 final gamerBlock = TownBlock(
   'gamer',
-  building: BuildingType.containers
-      .make('', 0, 0)
-      .copyWith(clutter: false, sign: false)
-      .copyWith(
-        wallColour: () => 0xFF5C5A66,
-        trim: 0xFF787468,
-        accent: 0xFF4A3A5E,
-        acUnits: true,
-      ),
+  building: _windows(
+    BuildingType.containers
+        .make('', 0, 0)
+        .copyWith(clutter: false, sign: false)
+        .copyWith(
+          wallColour: () => 0xFF5C5A66,
+          trim: 0xFF787468,
+          accent: 0xFF4A3A5E,
+          acUnits: true,
+          lit: true,
+        ),
+    const [WindowLook.dirty, WindowLook.blinds],
+    share: 0,
+    cloth: 0xFF6A6470,
+    // (One light on, upstairs at the front: up all night.)
+    pick: (p) => _front(p, 2.9, 5.8) && p.at.x > 0
+        ? const WindowPick(look: WindowLook.blinds, lit: true)
+        : null,
+  ),
   wide: 8,
   deep: 4,
   ways: const [
@@ -372,6 +460,7 @@ final gamerBlock = TownBlock(
     BlockThing('sfBinBags', 5, -0.4),
     BlockThing('sfBinBags', 5.2, -1.8, turn: 1),
     BlockThing('wcTyres', -5.2, -1),
+    BlockThing.about('ntdDeadLean', -7.5, 1.5, 2),
     BlockThing.about('wlDryBush', -4.8, 1),
     BlockThing.about('wlDryBush', 4, -5.5),
   ],
@@ -381,21 +470,29 @@ final gamerBlock = TownBlock(
 /// beside it.
 final storeBlock = TownBlock(
   'store',
-  building: BuildingType.shop
-      .make('', 0, 0)
-      .copyWith(clutter: false, sign: false)
-      .copyWith(
-        form: BuildingForm.rounded,
-        upper: UpperFloors.portholes,
-        roof: BuildingRoof.round,
-        wall: WallFinish.tiles,
-        wallColour: () => 0xFF5E6E68,
-        roofColour: 0xFF4A4648,
-        trim: 0xFFB8AE94,
-        accent: 0xFF6A2C2A,
-        sign: true,
-        lit: true,
-      ),
+  building: _windows(
+    BuildingType.shop
+        .make('', 0, 0)
+        .copyWith(clutter: false, sign: false)
+        .copyWith(
+          form: BuildingForm.rounded,
+          upper: UpperFloors.portholes,
+          roof: BuildingRoof.round,
+          wall: WallFinish.tiles,
+          wallColour: () => 0xFF5E6E68,
+          roofColour: 0xFF4A4648,
+          trim: 0xFFB8AE94,
+          accent: 0xFF6A2C2A,
+          sign: true,
+          lit: true,
+        ),
+    const [WindowLook.curtains, WindowLook.blinds],
+    share: 0.5,
+    cloth: 0xFF8C8070,
+    // (The shop's own glass all lit.)
+    pick: (p) =>
+        p.at.y < 3 ? const WindowPick(look: WindowLook.glow, lit: true) : null,
+  ),
   wide: 12,
   deep: 6.5,
   ways: const [
@@ -405,10 +502,10 @@ final storeBlock = TownBlock(
     BlockThing('sfPostBox', -6.4, 1),
     BlockThing('sfBinSquare', -7.2, -2, turn: 1),
     BlockThing('sfBinBags', -7.2, -3.6),
-    BlockThing.about('ntfCedarGiant', -6, -13, 1),
+    BlockThing.about('ntdPineTall', -6, -13, 1),
     BlockThing.about('ntRockMossy', -11, -11, 1),
-    BlockThing.about('ntGrassPatch', -6.8, -5),
-    BlockThing.about('ntGrassPatch', 4, -7.6),
+    BlockThing.about('ntdGrassKnee', -6.8, -5, 2),
+    BlockThing.about('ntdGrassKnee', 4, -7.6, 2),
   ],
 );
 
@@ -481,8 +578,10 @@ const lakeBlock = TownBlock(
     BlockThing.about('ntRockMossy', -11.5, 5, 1),
     BlockThing.about('ntRockBoulder', 13.5, 4, 1),
     BlockThing.about('ntfLog', -16, 11, 1),
-    BlockThing.about('ntTreePine', 11, -10, 1),
-    BlockThing.about('ntTreePine', 13, -7, 1),
+    BlockThing.about('ntdDeadLean', -14.5, 5, 1.5),
+    BlockThing.about('ntdDeadClaw', 17, 12, 1.5),
+    BlockThing.about('ntdPineLean', 11, -10, 1),
+    BlockThing.about('ntdPineBroad', 13, -7, 1),
   ],
 );
 

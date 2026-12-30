@@ -93,6 +93,18 @@ double _inTown(double x, double z) {
   return inside ? near : -near;
 }
 
+/// Where across the plan [way] is at [z].
+double _trackAt(TownWay way, double z) {
+  for (var i = 0; i + 1 < way.line.length; i++) {
+    final (ax, az) = way.line[i];
+    final (bx, bz) = way.line[i + 1];
+    if ((z - az) * (z - bz) <= 0 && az != bz) {
+      return ax + (bx - ax) * (z - az) / (bz - az);
+    }
+  }
+  return way.line.last.$1;
+}
+
 /// The first town, its lamps and some of its windows lit.
 RoomDesign firstTown() {
   final rnd = math.Random(41);
@@ -315,6 +327,7 @@ RoomDesign firstTown() {
         for (final (i, line) in _woods.indexed)
           RoomLining(
             id: 'woods${i + 1}',
+            kind: LiningKind.pines,
             points: [for (final (x, z) in line) _p(x, z)],
           ),
       ],
@@ -384,17 +397,65 @@ RoomDesign firstTown() {
     }
   }
 
-  // Reeds round the lake, clear in front of the benches and the jetty.
-  for (var i = 0; i < 30; i++) {
-    final a = i / 30 * 2 * math.pi;
-    final x = lakeX + math.cos(a) * (lakeWide / 2 - 0.4);
-    final z = lakeZ + math.sin(a) * (lakeLong / 2 - 0.4);
+  // Cattails and reeds round the lake, in stretches, with gaps to see the
+  // water through; none in front of the benches and the jetty.
+  for (var i = 0; i < 60; i++) {
+    final a = i / 60 * 2 * math.pi;
+    final x = lakeX + math.cos(a) * (lakeWide / 2 - 0.3);
+    final z = lakeZ + math.sin(a) * (lakeLong / 2 - 0.3);
     if (z < 20 && x > 17 && x < 35) continue;
-    put('ntReeds', x, z, dry: -0.8, spread: 0.8);
+    if (i % 11 > 8) continue;
+    put(
+      i % 3 == 1 ? 'ntdReedClump' : 'ntdCattails',
+      x,
+      z,
+      dry: -0.9,
+      spread: 0.6,
+      off: 0.6,
+    );
   }
 
-  // The edge of the woods: young pines and cypresses, thick and uneven,
-  // before the tall ones.
+  // The tall grass, in patches side by side from the track's edges out
+  // into the trees, higher the farther you go: knee high where it starts,
+  // then waist high, then over your head, and never high at the track.
+  // (Its front edge ragged: a patch left out here and there.)
+  for (final s in townLayout) {
+    if (s.block.grass case (final south, final north)) {
+      final track = s.ways.first;
+      const patch = 4.0;
+      for (var z = s.z + south - patch / 2; z > s.z + north; z -= patch) {
+        final row = ((s.z + south - z) / patch).floor();
+        for (final side in const [-1, 1]) {
+          // (Out from the track until the whole patch is clear of it.)
+          var x = track.line.first.$1;
+          for (var i = 0; i < 80; i++) {
+            final on = [
+              for (final e in const [-1.9, 0.0, 1.9])
+                track.outside(x - side * patch / 2, z + e),
+            ].reduce(math.min);
+            final past = side * (x - _trackAt(track, z)) > patch / 2;
+            if (past && on > -0.2) break;
+            x += side * 0.5;
+          }
+          for (var k = 0; k < 6; k++) {
+            final px = x + side * patch * k;
+            if (_inTown(px, z) < 1.5) break;
+            if (row == 0 && (k > 3 || k > 0 && rnd.nextInt(3) == 0)) continue;
+            final high = row + k - (k == 0 ? 2 : 0);
+            final kind = high < 2
+                ? 'ntdGrassKnee'
+                : high < 4 || k == 0
+                ? 'ntdGrassDeep'
+                : 'ntdGrassHead';
+            put(rnd.nextBool() ? kind : '${kind}2', px, z, off: -99);
+          }
+        }
+      }
+    }
+  }
+
+  // The edge of the woods: pines standing out before the wall of them,
+  // uneven, a dead tree here and there.
   for (final line in _woods) {
     for (var k = 0; k + 1 < line.length; k++) {
       final (ax, az) = line[k];
@@ -402,10 +463,17 @@ RoomDesign firstTown() {
       final len = math.sqrt((bx - ax) * (bx - ax) + (bz - az) * (bz - az));
       // (Into the town: right of the way the line is drawn.)
       final ix = -(bz - az) / len, iz = (bx - ax) / len;
-      for (var s = 1.0; s < len; s += 2.6) {
+      for (var s = 1.0; s < len; s += 3.6) {
         final out = 1.6 + rnd.nextDouble() * rnd.nextDouble() * 6;
         put(
-          rnd.nextInt(5) == 0 ? 'ntTreeCypress' : 'ntTreePine',
+          switch (rnd.nextInt(12)) {
+            0 => 'ntdDeadClaw',
+            1 => 'ntdDeadForked',
+            2 => 'ntdDeadLean',
+            3 || 4 => 'ntdPineLean',
+            < 9 => 'ntdPineTall',
+            _ => 'ntdPineBroad',
+          },
           ax + (bx - ax) * s / len + ix * out,
           az + (bz - az) * s / len + iz * out,
           spread: 1,
@@ -414,27 +482,6 @@ RoomDesign firstTown() {
       }
     }
   }
-  // The tall grass, right up to the track on both sides and thinning
-  // out away from it.
-  for (final s in townLayout) {
-    if (s.block.grass case (final south, final north)) {
-      final track = s.ways.first;
-      final tufts = <(double, double, double)>[];
-      for (var x = s.x - 20; x < s.x + 10; x += 1.05) {
-        for (var z = s.z + south; z > s.z + north; z -= 1.05) {
-          final gx = x + jitter(0.5), gz = z + jitter(0.5);
-          final off = track.outside(gx, gz);
-          if (off > 0.5) tufts.add((off + rnd.nextDouble() * 3, gx, gz));
-        }
-      }
-      tufts.sort((a, b) => a.$1.compareTo(b.$1));
-      for (final (_, x, z) in tufts) {
-        if (d.objects.length >= d.limits.objects) break;
-        put('ntGrassTall', x, z, off: 0);
-      }
-    }
-  }
-
   // Plain daylight under the fog, the lamps on all the same (which
   // windows are lit is as set above).
   final lit = {for (final b in d.buildings) b.id: b.lit};
