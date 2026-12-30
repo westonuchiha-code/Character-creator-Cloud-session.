@@ -5357,6 +5357,13 @@ Every `.glb` is real size in metres, stands on the floor, and faces
 forward the same way. Each states its size and carries its whole design, so
 it can be rebuilt. Full details: `EXPORTS.md`.
 
+Every car, vehicle, ride, character and monster also has its own soft
+ground shadow in its `.glb`, shaped to it (a person's is a blot round the
+feet), matching the shadows under a room's things. It is hidden, so the
+thing looks as it did; a game shows it, lays it on the ground and fades
+it in jumps, or leaves it hidden and casts its own (`EXPORTS.md`,
+"Shadows under what moves").
+
 ### Character
 
 | Menu row | Files |

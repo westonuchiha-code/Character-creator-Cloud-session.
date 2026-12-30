@@ -12,7 +12,13 @@ import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:character_kit/facet.dart' show ExportBox, argbToPng;
+import 'package:character_kit/facet.dart'
+    show
+        ExportBox,
+        argbToPng,
+        groundShadowLift,
+        groundShadowLowLift,
+        withGroundShadow;
 import 'package:engine3d/engine3d.dart'
     show Matrix4, Quaternion, Vector3, renderLookJson;
 
@@ -675,7 +681,14 @@ Uint8List exportMonsterGlb(
   bd.setUint32(o, binLen, Endian.little);
   bd.setUint32(o + 4, 0x004E4942, Endian.little);
   out.setRange(o + 8, o + 8 + bin.length, bin);
-  return out;
+  // (The shadow it stands in, as its idle stands, hidden: EXPORTS.md,
+  // Shadows under what moves.)
+  return withGroundShadow(
+    out,
+    lift: m.bounds.$2.y > 1 ? groundShadowLift : groundShadowLowLift,
+    pose: 'idle',
+    follow: m.joints.first.name,
+  );
 }
 
 /// How a move with cues reaches its foe, worked out from its own baked

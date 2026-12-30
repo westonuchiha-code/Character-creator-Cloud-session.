@@ -27,7 +27,8 @@ import 'package:character_kit/facet.dart'
         argbToPalettePng,
         argbToPng,
         turnNoseXToZ,
-        turnNoseXToZList;
+        turnNoseXToZList,
+        withGroundShadow;
 import 'package:engine3d/engine3d.dart'
     show Clear, Vector3, linearChannel, renderLookJson;
 import 'package:room_kit/room_kit.dart'
@@ -1194,8 +1195,14 @@ Uint8List exportCarGlb(
   bd.setUint32(o, binLen, Endian.little);
   bd.setUint32(o + 4, 0x004E4942, Endian.little); // 'BIN\0'
   out.setRange(o + 8, o + 8 + bin.length, bin);
-  return out;
+  // (The shadow it stands in, hidden: EXPORTS.md, Shadows under what
+  // moves. A mirror's arm and an aerial leave none.)
+  return withGroundShadow(out, open: carShadowOpen);
 }
+
+/// What is narrower than this, seen from above, is left out of a car's
+/// shadow (metres).
+const carShadowOpen = 0.2;
 
 /// [seat] of [m] for its node's extras in the .glb (EXPORTS.md, Cars:
 /// Seats): in the file's axes (nose +Z, on the wheels).

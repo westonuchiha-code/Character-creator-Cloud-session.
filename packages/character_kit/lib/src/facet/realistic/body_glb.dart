@@ -19,8 +19,10 @@ import '../attach_points.dart';
 import '../body.dart' show facetBindJoints;
 import '../cloth.dart' show legBends;
 import '../face_sets.dart';
+import '../glb_design.dart' show glbJson;
 import '../gltf_export.dart'
     show FacetClip, facetBendExtras, facetFacesExtras, gearName;
+import '../ground_shadow.dart' show withPersonShadow;
 import '../mesh.dart' show facetJoints;
 import '../move_fit_markers.dart' show bodyUseExtras, bodyUseProfile;
 import '../parts.dart' show ColorChannel, PartSlot;
@@ -267,6 +269,7 @@ RealisticBodyExport exportRealisticBody(
   int fine = 2,
   RealisticPictures? pictures,
   bool everyKey = false,
+  bool shadow = true,
 }) {
   final body = RealisticBody.build(design);
   final s = body.spec;
@@ -1259,7 +1262,11 @@ RealisticBodyExport exportRealisticBody(
   u32(data.length);
   u32(0x004E4942);
   out.add(data);
-  return RealisticBodyExport(out.toBytes(), json, body);
+  if (!shadow) return RealisticBodyExport(out.toBytes(), json, body);
+  // (The shadow it stands in, hidden: EXPORTS.md, Shadows under what
+  // moves.)
+  final file = withPersonShadow(out.toBytes());
+  return RealisticBodyExport(file, glbJson(file)!, body);
 }
 
 /// The design a realistic body's .glb was made from (its extras), or

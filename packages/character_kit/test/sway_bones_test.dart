@@ -101,7 +101,7 @@ Map<String, List<double>> _skinned(
       )),
   ];
   final out = <String, List<double>>{};
-  for (final m in (json['meshes'] as List).cast<Map>()) {
+  for (final m in (glbJsonWithoutShadow(json)['meshes'] as List).cast<Map>()) {
     final attrs = ((m['primitives'] as List).first as Map)['attributes'] as Map;
     final pos = _read(json, bin, attrs['POSITION'] as int);
     final js = _read(json, bin, attrs['JOINTS_0'] as int);
@@ -196,7 +196,8 @@ void main() {
     // Some vertices really follow the chains' tips.
     final bin = _bin(info.bytes);
     var onTip = 0;
-    for (final m in (json['meshes'] as List).cast<Map>()) {
+    for (final m
+        in (glbJsonWithoutShadow(json)['meshes'] as List).cast<Map>()) {
       final attrs =
           ((m['primitives'] as List).first as Map)['attributes'] as Map;
       final js = _read(json, bin, attrs['JOINTS_0'] as int);
@@ -224,7 +225,8 @@ void main() {
     final rest = _skinned(withSway.bytes, withSway.json);
     final bin = _bin(withSway.bytes);
     final json = withSway.json;
-    for (final m in (json['meshes'] as List).cast<Map>()) {
+    for (final m
+        in (glbJsonWithoutShadow(json)['meshes'] as List).cast<Map>()) {
       final attrs =
           ((m['primitives'] as List).first as Map)['attributes'] as Map;
       final pos = _read(json, bin, attrs['POSITION'] as int);

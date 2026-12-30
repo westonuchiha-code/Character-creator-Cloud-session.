@@ -31,7 +31,8 @@ import 'equip_pieces.dart';
 import 'export_size.dart';
 import 'face.dart' show faceStateOf, paintFaceState;
 import 'face_sets.dart';
-import 'glb_design.dart' show clipsSidecarSuffix, glbClipsSidecarBytes;
+import 'glb_design.dart' show clipsSidecarSuffix, glbClipsSidecarBytes, glbJson;
+import 'ground_shadow.dart' show withPersonShadow;
 import 'hair.dart' show HairFit;
 import 'hand_shapes.dart';
 import 'layer.dart' show torsoOutlineAt;
@@ -1078,7 +1079,10 @@ FacetGlbInfo exportFacetGlbInfo(
     _addColourVariants(json, b, model, colourVariants, moodSet, faceTextures);
     (json['buffers']! as List)[0] = {'byteLength': b.length};
   }
-  return FacetGlbInfo(_glb(json, b.bytes()), json);
+  // (The shadow it stands in, hidden: EXPORTS.md, Shadows under what
+  // moves.)
+  final file = withPersonShadow(_glb(json, b.bytes()));
+  return FacetGlbInfo(file, glbJson(file)!);
 }
 
 /// One more set of colours for a character's file
