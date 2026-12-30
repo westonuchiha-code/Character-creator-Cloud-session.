@@ -815,6 +815,43 @@ List<Solid> buildingSolids(AreaBuilding b, double foot, {String prefix = ''}) {
         }
         from = 1;
       }
+      if (p.entrance) {
+        out.addAll(_entranceSolids(b, p, foot, prefix));
+        from = 1;
+      }
+      if (p.clockTower) {
+        // (Out from the front, over the entrance if it has one, and up
+        // over the roof.)
+        final (a, c) = p.tower;
+        final zf = p.front, zo = zf + BuildingPlan.towerOut;
+        out
+          ..add(
+            Solid.box(a, zf, c, zo, p.entrance ? b.storey : foot, p.wallTop),
+          )
+          ..add(
+            Solid.box(
+              a,
+              zf - 4.6,
+              c,
+              zo,
+              p.wallTop,
+              p.wallTop + BuildingPlan.towerUp,
+            ),
+          );
+      }
+      for (final (xa, za, xb, zb) in p.fenceRuns) {
+        if (xb - xa + zb - za < 0.5) continue;
+        out.add(
+          Solid.box(
+            xa - 0.04,
+            za - 0.04,
+            xb + 0.04,
+            zb + 0.04,
+            p.wallTop,
+            p.wallTop + BuildingPlan.fenceHeight,
+          ),
+        );
+      }
       while (from < b.floors) {
         final body = p.body(from);
         var to = from + 1;
@@ -936,4 +973,71 @@ List<Solid> buildingSolids(AreaBuilding b, double foot, {String prefix = ''}) {
       }
   }
   return out;
+}
+
+/// A school entrance's ground floor ([GroundFloor.entrance]): the walls
+/// round the open entry behind its doors, a shut leaf's space for each
+/// pair (`door`: there only while that door is shut), the porch's slab and
+/// step, its posts and its canopy overhead.
+List<Solid> _entranceSolids(
+  AreaBuilding b,
+  BuildingPlan p,
+  double foot,
+  String prefix,
+) {
+  final (x0, x1, zb, zf) = p.body(0);
+  final (e0, e1) = p.entrySpan;
+  final z = p.entryFront, back = z - p.entryDepth, h = p.entryHeight;
+  const half = BuildingPlan.pairWidth / 2, post = BuildingPlan.pairPost;
+  final (a, c) = p.clockTower ? p.tower : (e0, e1);
+  final mids = [for (final (_, x) in p.entryPairs) x]..sort();
+  final (pa, pc) = p.porchSide;
+  final z1 = z + BuildingPlan.porchDepth;
+  final canopy = math.min(BuildingPlan.canopyHeight, b.storey - 0.4);
+  return [
+    Solid.box(x0, zb, x1, back, foot, b.storey),
+    Solid.box(x0, back, e0, zf, foot, b.storey),
+    Solid.box(e1, back, x1, zf, foot, b.storey),
+    if (p.clockTower) ...[
+      Solid.box(a, zf, e0, z, foot, b.storey),
+      Solid.box(e1, zf, c, z, foot, b.storey),
+    ],
+    Solid.box(e0, back, e1, z, h, b.storey),
+    // (The entry's floor.)
+    Solid.box(e0, back, e1, z, foot, 0),
+    for (final m in mids.skip(1))
+      Solid.box(m - half - post, z - 0.2, m - half, z - 0.02, 0, h),
+    for (final (key, x) in p.entryPairs)
+      Solid.box(
+        x - half,
+        z - 0.14,
+        x + half,
+        z - 0.06,
+        0,
+        h,
+        door: '$prefix$key',
+      ),
+    if (p.porch) ...[
+      Solid.box(pa, z, pc, z1, foot, 0),
+      Solid.box(
+        pa,
+        z1,
+        pc,
+        z1 + BuildingPlan.porchStep,
+        foot,
+        -BuildingPlan.porchHeight / 2,
+        steps: true,
+      ),
+      for (final x in [pa + 0.1, pc - 0.42])
+        Solid.box(x, z1 - 0.5, x + 0.32, z1 - 0.18, 0, canopy),
+    ],
+    Solid.box(
+      pa - 0.29,
+      z,
+      pc + 0.29,
+      (p.porch ? z1 + 0.1 : z + 1.5) + 0.04,
+      canopy,
+      canopy + 0.26,
+    ),
+  ];
 }
