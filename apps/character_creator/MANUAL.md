@@ -2560,6 +2560,14 @@ Categories: **Room, Terrain, Openings, Objects, Platforms, Buildings, Surroundin
     over its bridges (the bridge widens to hold it), stopping where
     another road meets it. Round a curve its lengths meet corner to
     corner, with no gap between them.
+    In a game the rail breaks: every 4 metres of it is its own section in
+    the exported file, and the bent, torn and snapped pieces that go in
+    its place come with it (a bridge's concrete wall behind it breaks
+    too, so a car can go right over the edge).
+  - **Add a gap in its rails** (a road with guardrails or a bridge)
+    leaves a piece of its edge open, with no rail there and no wall
+    on a bridge, to jump or fall through. Set where it starts, how long
+    it is and which side it is on; **Close gap** fills it again.
   - **Line it with street lamps / lantern posts / utility poles /
     bollards / hydrants**: sets them along both sides of the street in
     one go, at a sensible spacing, near the kerb on a pavement (or out
@@ -2644,6 +2652,10 @@ Categories: **Room, Terrain, Openings, Objects, Platforms, Buildings, Surroundin
     (guardrail, concrete wall, tyre wall, wooden fence, marker posts or
     none), **Edge lines**, **Chevron boards on the curves** (on each
     curve's outside, facing the cars coming, pointing the way it turns).
+    In a game the guardrails, concrete walls and wooden fences break a
+    piece at a time, as a road's guardrails do: the exported file has
+    every piece and what is left of it (a concrete wall is pushed back,
+    then knocked loose).
   - **Start/finish gantry** over the start line (5 m clear, taller than
     every car) with a **Banner**: Racing stripes, Chequered, Sunburst or
     Zigzag (our own patterns, no words).
@@ -2675,6 +2687,32 @@ Categories: **Room, Terrain, Openings, Objects, Platforms, Buildings, Surroundin
     smashed (crates, chevron boards) or exploding (barrels), at what
     speed. The sample **Track kit circuit** has every piece kind and an
     arena corner of barrels, crates and tyre walls.
+- **Tracks in the sky**: switch on **In the sky** and a whole track leaves
+  the ground; or set **Where it runs** on any one piece (as the track, in
+  the sky, on the ground), so a track can take off, fly and come down.
+  Pieces work as they do on the ground, and a track may pass over and
+  under itself with 6 m between.
+  - **Sky track look**: See-through plastic, Painted (big arrows, dots,
+    drips down its sides), Rounded panels, or Plain (the track's own
+    surface on a concrete deck, for any game). Each has 4 or 5
+    **Colourways**, and its **Deck colour**, **Second colour** and **Edge
+    colour** can be any colour.
+  - **Lit edges**: a bright line along both sides, glowing at night.
+  - **Held up by**: nothing, thin pylons, balloons, or masts and cables.
+    One is left out where it would stand in a road, a building or another
+    deck. **Clouds round it** puts puffs of cloud beside it.
+  - **Starts how high** (3 m to 400 m) when its first piece is in the
+    sky; after a ground piece it carries on from there. Each piece's
+    **Rise** takes it up or down. The last stretch before a ground piece
+    eases down (or up) to meet it. A note says when that is too steep,
+    when it runs into the land, or when two decks are too close.
+  - Barriers are up to you: with none, a car can drive off, and the
+    export says where. The land under it stays as it is, and things you
+    place there stand on the land, not on the deck.
+  - Big ones work: a closed 3 km lap 14 m wide, falling 160 m, with a jump
+    and a full corkscrew over itself, exports in a few seconds.
+  - The sample **Sky track** is a downhill run from 33 m up: a jump, a
+    spiral under itself, an S, and a finish on the ground.
 - **Decks** (up to 24): a raised floor (a mezzanine, a stage, a ledge), 1 m
   to 24 m high, with **Add stairs** and **Add a ramp**. Indoors, 2 m must
   stay clear under the ceiling (a walled yard has none to keep clear of). Stairs go down to the floor, or to a lower
@@ -2754,7 +2792,12 @@ the space outdoors.
 - **Paint with**: any ground (grass, dirt, sand, gravel, rock and the other
   photo grounds). Grounds blend into each other with frayed edges, and big
   areas of one ground vary so they don't visibly repeat. Up to six grounds
-  besides the base ground (Floor / Ground in Room).
+  besides the base ground (Floor / Ground in Room). Paving (concrete,
+  slabs, asphalt) is laid flat: a note says so before you paint it. On a
+  hill too steep for that (more than 1.5 m from flat, 0.5 m by a road) it
+  follows the hill instead, its pattern bent, and a note says where.
+  Painting never moves a hill or a road. Rock, earth, grass and gravel
+  follow any land.
 - A note shows the lowest and highest point and how many grounds are used.
 - **Erode**: weathers the land the way rain would (gullies, softer
   slopes). One undo step.
@@ -3609,6 +3652,10 @@ one: 1 to 8 m a side, in rooms and outdoors.
   floor and things, and the page says how much of its way is clear.
 - **Made of**, **Shape** (square or round), **Look** (the four dungeon finishes), **Across**, **Along**,
   **Thick**, **Its top** (its height over the floor) and **Turn**.
+
+One can be put over a pit too (all but those hung in a frame, whose posts need
+a floor): crumbling stones over a drop, a lift out of a moat. It goes down as
+far as the pit does. In a walled yard there is no ceiling to stop it.
 
 While this page is open the platforms move, and a line shows each one's way
 (the one you are changing in orange). The ones that wait for someone show

@@ -141,6 +141,7 @@ where each is written; every row's section has the details.
 | **Clouds, sun, moon, stars** | the sky's four parts under `area_sky` (`sky_clouds`, `sky_sun`, `sky_moon`, `sky_stars`), the same meshes at every time; `skyThings.times`: each time's colours and where the sun and moon stand | keep `area_sky` round its camera; hide the parts its weather does not want (no clouds on a clear night, no sun under cloud); blend times by `COLOR_0` like the rest (The sky) |
 | **An object's look or state** (open / shut, on / off / broken, a swap look, a ride running) | every look and state as nodes, the ones not shown hidden; `extras.switch` | show the nodes of the state wanted, hide the rest (Room object states) |
 | **A fence, a wall, a closed road broken or whole** | every stage and its loose pieces as hidden nodes; `breakables`, `fenceRuns` | show the stage wanted (Fences that break, Building walls that break) |
+| **A guardrail or a bridge's wall broken or whole** | every 4 m section of it with its own triangles (`railRuns`), and the broken pieces once, hidden | hide the section's triangles and put the pieces in its place (Guardrails that break) |
 | **Car lamps** | each lamp piece and, beside it, hidden, `<piece>.lit`; `gameData.lights`; `lampLevels` (`dim`, `low`, `full`) | hide the piece and show its `litNode`, at the level wanted; which switch lights which lamp is the game's (Cars) |
 | **Pop-up headlights** | the lamp boxes as a part that opens (`lamps`); each head lamp `behind: "lamps"` | raise `lamps` before lighting those lamps (Cars: Whole fronts) |
 | **Car doors, bonnet, hatch** | each a node at its hinge with `opens`, `axis`, `openAngle` (or `slide`) | turn or slide it, 0 shut to 1 open |
@@ -6576,13 +6577,24 @@ their footprint, so they settle into a slope (nature objects, `nt...`,
 take up to 0.7 m of slope under them, others 0.26 m).
 
 In the .glb the terrain is the `floor` node (the base ground) plus
-`ground_<id>` nodes (the chunks of one painted ground) and
-`terrain_<i>_<j>` nodes for 8 m chunks where grounds blend (each with its
-own baked picture, material `terrain:<i>_<j>`); `terrain_edge` is the bank down
+`ground_<id>` nodes (all the squares of one painted ground) and
+`terrain_<i>_<j>` nodes for the 1 m squares a border between grounds runs
+in (past 100 m a side, where smooth land is drawn in 2 m pieces, such a
+piece whole): one node, one picture (material `terrain:<i>_<j>`) for each
+96 m block of the area, counted from its back left corner, or one for the whole of an
+area up to 100 m a side. A world's tile (96 m) so has one at most. The
+picture holds only those squares, packed close, each piece with 4 texels
+of the ground next to it all round, so smooth filtering and the first
+three mip levels show no seam; it is a PNG with a palette when it has 256
+colours or fewer (any glTF reader opens it) and its side is a multiple of
+64, not always a power of two. Its extras' `ground` lists the grounds in
+it. `terrain_edge` is the bank down
 the sides. The file extras' `terrain` gives `grid`, `spacing` ([x, z]
 metres), `origin` (the back left point, [x, z]), `lowest`, `highest`,
 `grounds` (the base first) and the triangle split; the heights themselves
-are in `design.terrain`.
+are in `design.terrain`. `bentOverHills` (only when there are any) lists
+the patches of paving painted over land too hilly to lay them flat:
+`{ground, middle: [x, z], points, offFlat (metres), note}`.
 
 On uneven ground (a terrain, or patches with height) a fence follows the
 land: every corner of its mesh is lifted by the ground under it (its
@@ -7017,14 +7029,21 @@ bend is never curved in the exported meshes:
   a ramp's edge. Their meshes are cut along the creases between pieces.
 - Terrain painted in such a ground (the points where those grounds weigh
   at least half, joined side to side, are one patch) lies on one plane
-  fitted to the land under it.
+  fitted to the land under it, if the land (and the bank round the patch)
+  moves no more than 1.5 m for it anywhere, and 0.5 m by a road or in an
+  area with a race track. Over a hillier place the paint moves nothing:
+  the patch lies bent over the land as it is, and the file says so
+  (`terrain.bentOverHills`). So paint never moves a hill or wrecks a
+  road. In code: `paintedGroundNote(ground)` says it before painting,
+  `hillyPatchNotes(design)` after. Rock (`dgCaveRock`, `dgCaveOchre`,
+  `dgCaveCrystal`) is natural ground and follows any land.
 - The terrain mesh is cut and filled to them, easing back to its own
   shape over a bank as wide as the step (1-10 m).
 
 All of it is worked out from the saved design (room_kit `grade.dart`:
 `gradeNetOf`, `levelledPatches`, `soilAtGrid`), so the `.glb` meshes, a
 game's ground height and a design reloaded from the file agree. Checked
-by `packages/room_kit/test/grade_test.dart`.
+by `packages/room_kit/test/grade_test.dart` and `ground_blend_test.dart`.
 
 ### Streets (version 5)
 
@@ -7044,7 +7063,8 @@ Each one:
 | `heading`, `pieces` | (only when laid in pieces) the way it sets off from its start (degrees about +Y, 0 = +Z, 90 = +X, steps of 15) and its pieces end to end: `{kind: straight, length}` (2-100 m) or `{kind: curve, radius, angle}` (radius 6-600 m to its middle line, grown to keep its inside edge 3 m from the curve's middle; angle up to ±180°, + turns right), each with optional `forward`, `backward`, `median`: the lanes and median by its end (missing: as before), changing smoothly (eased) along it; optional `rise` (metres it climbs, below 0 falls; at most its length × tan 12° / 1.5, the Track kit's limit; missing: 0) and `bridge` (`true`: a deck on piers) or `tunnel` (`true`: in a tunnel, see Roads and traffic for both); on a curve, optional `bank` (degrees, 0-12: how far it leans into its turn, its outside the higher; missing: level) and with it `bankEase` (5-40 m, 15 unless changed: how far it takes to lean in and to level out at each end); optional `hill` (a mountain road, not on a bridge or in a tunnel: `{up, down, slope, rail, side, high, colourway}`, **Mountain roads** under Roads and traffic) |
 | `tunnel` | how its tunnels look: `{mouth: concrete or rock, light: amber, white, green, blue or pink}` (missing: concrete, amber); its pieces with `tunnel: true` are in one |
 | `viaduct` | its bridges built as viaducts: `{barrierLamps, underLamps: true or false, light: amber, white, green, blue or pink, lit}` (missing: plain bridges; `lit` missing: its lamps are off) |
-| `rails` | guardrails along its sides: `both`, `left`, `right` (of the way it is laid; missing: none). A steel W-beam on posts out past its pavement (or its edge), built as `street_rails_<street>` (extras `street: rails`, `of`); up its ramps and across its bridges (where the bridge is widened to hold it); broken where another street meets it, inside a slip road's taper and at the area's edge. Its lengths are mitred where they meet, so on a curve neighbours share their corners (no gap); the worn steel tile (`tex:worn`) runs on along the rail, a quarter metre a repeat |
+| `rails` | guardrails along its sides: `both`, `left`, `right` (of the way it is laid; missing: none). A steel W-beam on posts out past its pavement (or its edge), built as `street_rails_<street>` (extras `street: rails`, `of`); up its ramps and across its bridges (where the bridge is widened to hold it); broken where another street meets it, inside a slip road's taper and at the area's edge. Its lengths are mitred where they meet, so on a curve neighbours share their corners (no gap); the worn steel tile (`tex:worn`) runs on along the rail, a quarter metre a repeat. It breaks a section at a time: Guardrails that break |
+| `railGaps` | where its edge is open, no guardrail there and no parapet on a bridge: `[{from, to, side}]`, metres along it, `side` `left` or `right` (missing: both). At most 24 |
 | `slip` | (only when laid in pieces) a slip road of another street: `{street, at, side, kind, beside}`: that street's `id`, metres along it, `right` or `left` of the way it is laid, `off` (an off-ramp: starts there beside its outermost lane, laid the way that side's traffic goes, all its lanes `forward`) or `on` (an on-ramp: laid back from where it joins, all its lanes `backward`, driving towards that street); its start and heading come from that street (its own `points` and `heading` are kept but not used); `beside` (metres along that street, 0 to 80; missing: 0) how far it runs beside it before its own pieces begin: round its curves, up its climbs, leaning with its banking, on its bridges. Off a curve give it 12 or more |
 | `walk` | each pavement's width in metres (0-5; default 2.5) |
 | `kerb` | the kerb's height in metres (0-0.25; default 0.12): the pavement's top over the land |
@@ -7163,7 +7183,7 @@ or in pieces):
 | `loop` | `true` on a ring (a roundabout): it ends where it starts, so it has no `ends`; its lanes have `loop: true` (their last point is their first) |
 | `joined` | the streets ending on its road, in order along it: `{street, end, s}` (that street's `end`, `start` or `end`, joins this one `s` metres along it). On a roundabout: where each road comes in, so traffic knows where to leave the ring. A street ending on a roundabout stops at the ring's outer edge (its lanes still run to the ring's middle line) |
 | `rails` | its guardrails, each run along one side: `side` (`left`, `right` of the way it is laid), `from`, `to` (`s`), `height` (0.78 m, the rail's top over its foot), `postGap` (2 m), `s` and `points` (about every metre: `[x, y, z]` the rail's foot at the road's height, 0.45 m out past the pavement or the road's edge), `ground` (each point's lowest reach for a post: the ground, or the deck's own height on a bridge). A barrier a car hits |
-| `bridges` | its bridges (bridge pieces in a row): `id` (`<street>_<n>`), `from`, `to`, `length` (`s`, metres), `deck` (`{lowest, highest}`: its road's height; `depth` 0.6 m under it, `parapet` 0.9 m high along each side, `width` its widest across, to the parapets' outsides), `parapets` (its walls, `left` and `right` of the way the street is laid, each side one wall, or more where a slip road joins it on the deck and there is none: `side`, `height`, `thickness` (0.25 m, a viaduct's barrier 0.45 m; outward), `s` and `points` about every metre, `[x, y, z]` at the foot of the **inner** face: what a car on the bridge hits), `piers` (`{position: [x, y, z] at its foot, height, size: 0.8}`, square, under its middle on a deck under 10 m wide, else two; none on a road or pavement; a viaduct's: "Viaducts" below), `over` (each street under it: `{street, s, clearance}`, the least room in metres between that road and the deck's underside), `longestSpan` (metres between its ends and piers), `marks` |
+| `bridges` | its bridges (bridge pieces in a row): `id` (`<street>_<n>`), `from`, `to`, `length` (`s`, metres), `deck` (`{lowest, highest}`: its road's height; `depth` 0.6 m under it, `parapet` 0.9 m high along each side, `width` its widest across, to the parapets' outsides), `parapets` (its walls, `left` and `right` of the way the street is laid, each side one wall, or more where a slip road joins it on the deck or its rails have a gap, and there is none: `side`, `height`, `thickness` (0.25 m, a viaduct's barrier 0.45 m; outward), `s` and `points` about every metre, `[x, y, z]` at the foot of the **inner** face: what a car on the bridge hits), `piers` (`{position: [x, y, z] at its foot, height, size: 0.8}`, square, under its middle on a deck under 10 m wide, else two; none on a road or pavement; a viaduct's: "Viaducts" below), `over` (each street under it: `{street, s, clearance}`, the least room in metres between that road and the deck's underside), `longestSpan` (metres between its ends and piers), `marks` |
 | `tunnels` | its tunnels (tunnel pieces in a row): `id` (`<street>_<n>`), `from`, `to`, `length` (`s`, metres), `mouth` (`concrete`, `rock`), `mouths` (`{start, end}`: false where it runs on over the area's edge or round a ring), `clearance` (metres clear over the road's edges, the least anywhere), `crown` (the arch's top over the road), `wall` (3.4: how high its walls are straight), `inside` (every 2 m: `{s, left, right, crown}`, metres from the middle line to each wall), `light` (its lamps' colour), `lamps` (`{s, position}`: the underside of each). **Tunnels** below |
 | `crossings` | the zebra crossings as `[from, to]` in `s` |
 | `marks` | what does not work well, for a game's AI to read: `{kind, from, to, note}`: `pastAreaEdge` (its road runs past the area's edge and is cut off there); `heightGap` (with `gap`: an end meets the road it joins this many metres above it, below 0 below: traffic cannot drive across); `lowClearance` (with `street`, `clearance`: under 4 m over a road under its bridge: tall bodies and roof loads may not pass); `longSpan` (with `span`: over 30 m without a pier); `thinRoof` (with `street`, `gap`: another road runs over its tunnel with under 0.3 m between them); `joinsInTunnel` (with `street`, `s`: a street ends on its road inside a tunnel, whose wall has no opening); `slipInTunnel` (with `street`: a slip road starts beside its street inside a tunnel); `slipOffCurve` (with `street`, `gap`: a slip road leaves its street on a curve without running beside it first, so the two part or cross by this many metres over its taper) |
@@ -7357,6 +7377,8 @@ Track kit): race tracks laid as pieces end to end from a start line. Each:
 | `closed` | `true`: a loop raced in laps; `false`: a stage from a start to a finish |
 | `laps` | laps of a loop (1-99) |
 | `grid` | start grid slots (0-16) |
+| `floats` | `true`: its pieces run in the air (missing: on the ground); a piece's own `floats` wins |
+| `sky` | how its floating pieces are made (missing: the defaults): `look` (`plastic`, `painted`, `capsule`, `plain`), `deck`, `second`, `edge` (`#RRGGBB`; missing: the look's own), `lights`, `support` (`none`, `pylons`, `balloons`, `cables`), `clouds`, `height` (metres over the land it starts at when its first piece floats, 3-400). See Sky tracks |
 | `pieces` | up to 48 (more in an area past 100 m a side: 48 for every 100 m of its longer side), each below |
 
 A piece:
@@ -7372,11 +7394,14 @@ A piece:
 | `width` | its width at its end (tapering along it; absent: as before) |
 | `boost` | a boost pad at its middle (left out where it would lie on the start grid) |
 | `left`, `right` | a barrier of its own on that side (absent: the track's) |
+| `floats` | `true`: this piece in the air, `false`: on the ground (absent: as the track). See Sky tracks |
 
 The track lies 3 cm over the land; the land under it (and up to its
 banks) is graded level at its base (smoothed along it), so it never
 pokes through. Ramps, banks and kickers lift it; a raised part stands on
-skirts down to the land. Things placed on it stand on its surface.
+skirts down to the land. Things placed on it stand on its surface. A
+floating piece lifts nothing and grades nothing: the land and the things
+under it stay as they are.
 
 #### Light streets in the Clean look
 
@@ -7420,8 +7445,13 @@ use the node's position and turn. Each one:
   walls and other trim are not in them. An auto shop's bays are open floor
   behind their doors; a compound's yard is open, its gate a solid only when
   it is shut; a broken-in wall (`breakWalls`) is still whole in them.
+- What is open in the model is open in them: a car, a lorry and a walker go
+  through a tunnel, an arch or under a pipe bridge as it is drawn, and
+  someone crawling under a table that has the room. A wire fence's mesh is
+  a solid a centimetre thick.
 - An object has at most 8, of at most 8 corners each, as it is placed (shut
-  and not broken). A tree is its trunk and its crown, a lamp its pole and
+  and not broken). A few with a way through or under them take more (the
+  tunnel's mouth 20; never over 24, or over 16 corners). A tree is its trunk and its crown, a lamp its pole and
   its arm overhead: a car passes under what is higher than it.
 - What goes about with someone on it (a moving platform, the dungeon's
   `dwPlatform`, a swing's chains) has its solids on **its own moving
@@ -8474,6 +8504,45 @@ barrel, explodes), `tkCrate` (smashes); the street cone `sfCone` knocks.
 The sample "Track kit circuit" (`trackSample`) is a 258 m loop with every
 piece kind and an arena corner of barrels, crates and tyre walls.
 
+### Sky tracks
+
+A track, or any of its pieces, can run in the air (`floats`, see Race
+tracks; `packages/room_kit/lib/src/sky_tracks.dart`,
+`sky_track_build.dart`; checked by
+`packages/room_kit/test/sky_tracks_test.dart`, which reads the .glb and a
+world's tiles back). Everything in Track kit above is the same up there:
+the checkpoints, racing line, grid, boosts and barrier lines are on the
+deck. A track's entry in `extras.tracks` (and in a world's map file) also
+has:
+
+| Key | Value |
+|-----|-------|
+| `sky` | only when some of it floats: `look`, `colours` (`deck`, `second`, `edge`, `#RRGGBB`), `lights`, `support`, `deckDepth` (metres from the surface to its underside), and the three below |
+| `sky.stretches` | each run in the air: `pieces`, `from`, `to` (`s`), `lowest`, `highest` (the surface's height), `overLand` (the most it is over the land) |
+| `sky.openEdges` | where a car can drive off: `[{side, from, to, points}]`, `points` along the deck's rim. No barrier stands there. Put a wall along them if the game wants none to fall |
+| `sky.supports` | what stands under or beside it: `[{kind, s, side?, position, top, radius?}]`; `pylon` and `mast`: `position` is the foot, up to `top` (a post to collide with); `balloon`: `position` is its middle |
+| `respawns[].fallY` | on a floating stretch: a car lower than this has fallen off; put it back at that respawn's `position` and `yaw` |
+
+Its nodes, in the track's group, each `extras`: `track`, `trackPart`,
+`floats: true`:
+
+| Node | What |
+|------|------|
+| `track_<id>_sky_surface_<material>` | the road to drive on (`trackPart: surface`), with its kerbs and lines in `..._sky_paint_...` (`paint`). See-through plastic's surface node is its underside too |
+| `track_<id>_sky_deck_<material>` | its rim, sides, underside and ribs (`deck`; the rim is `skyRim`, 0.5 m, wide past the track's edge) |
+| `track_<id>_sky_lights` | the lit edges (`edgeLights`, unlit `glow`): hide them or change their colour at any time |
+| `track_<id>_sky_glow` | the light round them (`edgeGlow`, additive `halo`): faint by day, strong in the dusk and night files |
+| `track_<id>_sky_supports`, `_sky_clouds`, `_sky_snow` | pylons, balloons or masts; the clouds (unlit, in that time of day's colours); snow along its rims under snow. Each can be hidden; none is part of the road |
+
+The see-through deck's material is `trackclear` (`alphaMode: BLEND`, two
+sided, coloured by its corners); `extras.clear` holds how engine3d draws
+it (`tint`, `cover`, `edge`, `shine`). For collision use the surface
+nodes, not their pictures. In a tiled world the deck is cut at the tile
+lines like a road. The sample is "Sky track" (`skyTrackSample`).
+Size: about 45 triangles a metre with balloons and clouds. A closed 3 km lap
+(`test/sky_big_test.dart`) is 136,000 triangles: about 10 MB of a whole-area
+.glb, or up to 0.7 MB in any one 96 m tile. Without clouds it is 96,000.
+
 ### Room object states
 
 Everything an object's state changes in how it looks is in the file
@@ -8723,6 +8792,77 @@ shakes and falls and whether it comes back, what breaks the cracked wall, where
 a hatch, a ladder or a warp plate leads, and what blocks the way in each
 state.
 
+### Guardrails that break
+
+Every guardrail along a street, every bridge's parapet, and every
+guardrail, concrete wall and wooden fence along a race track can break a
+section at a time, so a car can go through it and over the edge. The rails
+stay one light mesh a street (one a track and material); the file says
+which of its triangles are each section's.
+
+**The file extras `railRuns`** (missing: none of them):
+`{runs, sectionLength, kinds, pieces}`. `runs`: one for each unbroken length
+of rail along one side:
+
+| Key | What it is |
+|---|---|
+| `id`, `kind` | `guardrail` (with the bridge's parapet behind it, where there is one) `parapet` (a bridge's wall with no rail in front) or `viaduct` (a viaduct's barrier); on a track `guardrail`, `concrete` or `fence` |
+| `along`, `street` or `track`, `side` | `street` or `track`, its id, and which side of the way it is laid |
+| `node` | a guardrail's mesh node, `street_rails_<street>` (a parapet's sections name their own) |
+| `solid` | the wall to give each section: `{height, thickness}`, from its line's height up and out away from the road |
+| `colour` | a guardrail's steel; tint its material and the pieces' alike for another |
+| `ring` | `true`: it goes right round a track and meets itself |
+| `count`, `sections` | how many there are, and each in order |
+
+Each of `sections` is about 4 m, from post to post (a run's last one 2 to
+6 m, or all of a shorter run):
+
+| Key | What it is |
+|---|---|
+| `id`, `index`, `prev`, `next` | its name, its place in the run, and the sections at its `from` and `to` ends (null at the run's end) |
+| `from`, `to`, `line`, `length` | its two ends at the rail's foot (metres), the points it bends at between them (`line`, only on a curve or a crest), and how long it is straight across |
+| `yaw`, `front` | how far to turn a piece about +Y so its +x runs from `from` to `to` and its +z faces the road; the way it faces |
+| `open`, `behind`, `drop` | `open: true`: nothing solid within 4 m behind it at the car's height (what is well below the edge does not count). Else `behind` names what is (nodes, another rail's section by its `id`, or `land` that stands higher than the road). `drop`: how far below its foot the lowest ground there is (metres) |
+| `triangles` | its own triangles in its node's mesh: `[first, count]` (its indices are `first * 3` to `(first + count) * 3`). A guardrail's beam; its posts have theirs |
+| `posts` | a guardrail's posts: `{at, height, triangles, middle?}`, `at` on the ground, `middle: true` for one that is not at the section's end |
+| `lamps` | on a viaduct, the lamps set in this section of its barrier: `[{node, triangles}]`, their boxes and their lit and dark faces: hide them with it (its light too) |
+| `parapet` | on a bridge, the wall behind it: `[{kind, node, triangles, lamps?}]`, `kind` `parapet` or `viaduct`. Give the wall no collision shape of its own from `roads`: this section stands for both |
+
+**`kinds`**, by a run's `kind`: `stages` (`[{state, speed}]`: a hit this
+fast into it, in m/s across the rail, takes it to `state`; it only gets
+worse) and `states`, what each looks like: `solid` (does it still stop a
+car), `hide` (which of its triangles: `beam`, `middlePosts`, `posts`, a wall's
+`section`, or its `lamps`), `show` (`[{piece, at}]`: a piece at the `section`, or
+one at each of those posts), `loose` (`[{piece, count}]`: pieces to throw)
+and `parapet: broken` (the wall behind it goes to its own `broken`).
+A guardrail goes `bent` (still holds), `torn` (a gap a car goes through),
+`gone`; a parapet goes `broken`. A track's concrete wall does not tear: it is
+`shifted` back in one length, then `loose`, a 2.4 tonne block to throw. A
+wooden fence goes `broken`, splintered. Tyre walls and marker posts are not in
+`railRuns`.
+
+**`pieces`**: each piece's hidden node (under `rail_pieces`, once in the
+file) and its data. One with a `length` that goes at a `section` runs along
++x from its own (0, 0, 0): put it at `from`, turned `yaw`, stretched
+`section.length / length` along x, and add `x / length * (to.y - from.y)`
+to its heights on a slope (posts stay upright). `railpiece_parapet_broken`
+(a viaduct's: `railpiece_viaduct_broken`) goes at a parapet's own `from`; behind a guardrail, 0.3 m out from the
+rail's (against `front`). `railpiece_post_bent` is 1 m tall: stretch it to
+the post's `height`. A `loose` one has its middle at (0, 0, 0) and a `mass`
+(kg).
+
+```gdscript
+# Hide some triangles of a mesh (a copy of its index list, once a break).
+func hide(indices: PackedInt32Array, r: Array) -> void:
+    for i in range(int(r[0]) * 3, int(r[0] + r[1]) * 3):
+        indices[i] = indices[int(r[0]) * 3]   # no area: nothing is drawn
+```
+
+The deck under a parapet is whole, so nothing opens in the road. A street's
+`railGaps` leave its edge open from the start. Fences and closed roads have
+their own (below). Checked by `packages/room_kit/test/rails_test.dart`,
+which reads every section's triangles back from the files, a world's too.
+
 ### Moving platforms
 
 A platform of any size, 1 to 8 m a side, square or round, that moves in one
@@ -8732,6 +8872,10 @@ of twelve ways
 `packages/room_kit/test/platforms_test.dart`, which reads each kind back from
 its `.glb`). In rooms and outdoor areas alike. The ready-made **Platform
 hall** has one of each to try.
+
+One may hang over a pit too (`pits`; any but one hung in a frame): its top is
+measured from the room's floor, its way goes down as far as the pit's floor, and
+the pit's sides stop it. In a walled yard (`openSky`) nothing is over it.
 
 Each is an ordinary object of the room (`obj_<id>`: its `state`, finishes and
 links as "Dungeon workings" above). Its `extras.object` starts `platform-`;
@@ -9567,7 +9711,8 @@ flutter test --no-pub tool/world_export_test.dart \
 ```
 
 (`AREA="Town streets"` in place of `FILE` for a sample; `TIMES=dusk,night`
-for only some of the other times.)
+for only some of the other times. `LOOK=clean` for a game that draws the files
+clean, not in the PS1 look: its streets are far lighter.)
 
 - For the distance each tile has a far tile (`tiles/<col>_<row>.far.glb`, at
   most 1,500 triangles: the land with every point of the tile's edges, roads

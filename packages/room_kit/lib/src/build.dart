@@ -14,10 +14,10 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:character_kit/facet.dart' show FacetLook;
+import 'package:character_kit/facet.dart' show FacetLook, fewColours;
 import 'package:engine3d/engine3d.dart';
 import 'package:item_kit/item_kit.dart' show ItemModel;
-import 'package:landscape/landscape.dart' show noise;
+import 'package:landscape/landscape.dart' show mixColor, noise;
 
 import 'catalogue.dart';
 import 'colourways.dart';
@@ -27,7 +27,9 @@ import 'wet_ground.dart';
 import 'ground_edges.dart';
 import 'ground_variety.dart';
 import 'night_art.dart';
+import 'pack_art.dart' show to15;
 import 'shadow_art.dart';
+import 'mesh_tags.dart';
 import 'near_grid.dart';
 import 'nature_photos.dart'
     show
@@ -41,6 +43,7 @@ import 'platform_fit.dart';
 import 'platform_motion.dart';
 import 'puddles.dart';
 import 'region.dart';
+import 'rail_export.dart' show railGameData;
 import 'realistic_look.dart';
 import 'realistic_pictures.dart' show softLight;
 import 'road_lead.dart' show joinRuns;
@@ -81,10 +84,12 @@ part 'openings.dart';
 part 'pit_build.dart';
 part 'puddle_build.dart';
 part 'realistic_build.dart';
+part 'rail_build.dart';
 part 'rough_build.dart';
 part 'snow_build.dart';
 part 'street_build.dart';
 part 'track_build.dart';
+part 'sky_track_build.dart';
 part 'wire_build.dart';
 part 'terrain_build.dart';
 part 'tunnel_build.dart';
@@ -697,6 +702,11 @@ RoomModel _builtModel(
   // hidden.)
   if (d.outdoor && d.closures.isNotEmpty) {
     root.children.addAll(_closureParts(d, only));
+  }
+
+  // (What a broken guardrail or parapet leaves: pieces, hidden.)
+  if (d.outdoor && (d.streets.isNotEmpty || d.tracks.isNotEmpty)) {
+    if (_railPieces(d) case final p?) root.children.add(p);
   }
 
   // (What lines the roads at any angle: walls of cedars, rock faces.)
@@ -3693,6 +3703,12 @@ Future<RoomView> instantiateRoom(RoomModel m) async {
     clear: Clear.glass,
     doubleSided: true,
     name: 'glass',
+  );
+  // (A race track's see-through deck.)
+  surfaces[trackClearMaterial] = Surface(
+    clear: trackClear,
+    doubleSided: true,
+    name: trackClearMaterial,
   );
   surfaces['clear'] = Surface(
     clear: Clear.plastic,

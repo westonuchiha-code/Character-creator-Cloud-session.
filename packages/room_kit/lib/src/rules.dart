@@ -19,7 +19,7 @@ import 'logic.dart' show statesOf;
 import 'object_index.dart';
 import 'room_cars.dart' show isCarType;
 import 'platform_fit.dart' show platformIn;
-import 'platforms.dart' show isPlatformType;
+import 'platforms.dart' show isPlatformType, platformOverPit;
 import 'room_items.dart' show isItemType, roomItemDesign;
 import 'vault.dart';
 import 'read.dart';
@@ -562,7 +562,9 @@ PlaceCheck checkPlace(
     return const PlaceCheck.ok();
   }
   if (d.pits.isNotEmpty) {
-    if (cells.any((c) => d.pitAt(c.$1, c.$2) != null)) {
+    // (A platform may hang in the air over one.)
+    if (!platformOverPit(type) &&
+        cells.any((c) => d.pitAt(c.$1, c.$2) != null)) {
       return const PlaceCheck.no('There is a pit there');
     }
     if (d.pits.any(
@@ -936,6 +938,13 @@ String? _wallClash(
   if (o.platform case final p?) {
     final q = platformIn(d, o, p);
     o = o.copyWith(type: q.typeId, platform: () => q);
+    // (Its chains no longer reach the ceiling: its frame's posts would
+    // stand in a pit.)
+    if (level == 0 &&
+        !platformOverPit(q.typeId) &&
+        objectCells(o).any((c) => d.pitAt(c.$1, c.$2) != null)) {
+      return (null, 'There is a pit there');
+    }
   }
   if (states.isNotEmpty) {
     o = o.withValue(

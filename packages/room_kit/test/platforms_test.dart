@@ -529,4 +529,93 @@ CharacterDesign tallest() => keiDesign.copyWith(proportions: _most);
   final e = info.json['extras']! as Map;
   final (lo, _) = readExportBounds(e['bounds'])!;
   return (lo[1], (e['height']! as num).toDouble());
+
+  group('over a pit and under a yard\'s open sky', () {
+    RoomDesign over({
+      double deep = 6,
+      bool bottomless = false,
+      bool sky = true,
+    }) {
+      final d = RoomDesign(
+        name: 'Moat',
+        width: 40,
+        depth: 40,
+        height: 5,
+        openSky: sky,
+        pits: [
+          RoomPit(
+            id: 'moat',
+            x: 12,
+            z: 12,
+            width: 16,
+            depth: 16,
+            deep: deep,
+            bottomless: bottomless,
+          ),
+        ],
+      );
+      final r = repairRoom(d);
+      expect(r.pits, hasLength(1));
+      return r;
+    }
+
+    RoomPlatform plate(PlatformMotion m, {double top = 0.5}) => RoomPlatform.of(
+      PlatformMade.stone,
+      m.kind,
+    ).copyWith(top: top, motion: m);
+
+    test('each kind but one in a frame goes in, stays, and is exported', () {
+      final d = over();
+      for (final kind in PlatformKind.values) {
+        final p = RoomPlatform.of(PlatformMade.stone, kind);
+        final o = platformObject(p);
+        final (n, why) = placeObject(d, o.type, 18, 18, 0, id: 'p', from: o);
+        if (p.hung) {
+          expect(why, 'There is a pit there', reason: kind.name);
+          continue;
+        }
+        expect(why, isNull, reason: kind.name);
+        expect(repairRoom(n!).objects, hasLength(1), reason: kind.name);
+        final nodes = (json(exportRoomGlb(n))['nodes']! as List).cast<Map>();
+        final m =
+            nodes.firstWhere((e) => e['name'] == 'obj_p')['extras'] as Map;
+        expect((m['motion'] as Map)['kind'], kind.name);
+      }
+    });
+
+    test('goes down as deep as the pit is, no deeper', () {
+      PlatformMotion down(double deep, {bool bottomless = false}) {
+        final d = over(deep: deep, bottomless: bottomless);
+        final n = put(d, plate(PlatformMotion(to: (0, -8, 0))));
+        return platformMotionIn(n, n.objects.single)!;
+      }
+
+      final six = down(6);
+      expect(six.to.$2, lessThan(-5));
+      expect(six.to.$2, greaterThan(-6.5));
+      expect(down(2).to.$2, greaterThan(-2.5));
+      expect(down(6, bottomless: true).to.$2, closeTo(-8, 1e-6));
+    });
+
+    test('down in it, its sides are in the way', () {
+      final d = over();
+      // From the pit's middle out past its edge, low and high.
+      double far(double top, double dy) {
+        final n = put(d, plate(PlatformMotion(to: (7, dy, 0)), top: top));
+        return platformKept(n, n.objects.single);
+      }
+
+      expect(far(1, 0), 1);
+      expect(far(1, -4), lessThan(1));
+    });
+
+    test('a yard has no ceiling: up over its walls, no headroom', () {
+      final up = plate(PlatformMotion(to: (0, 9, 0)));
+      final open = put(over(), up);
+      expect(platformKept(open, open.objects.single), 1);
+      expect(platformHeadroom(open, open.objects.single), isNull);
+      final shut = put(over(sky: false), up);
+      expect(platformKept(shut, shut.objects.single), lessThan(1));
+    });
+  });
 }

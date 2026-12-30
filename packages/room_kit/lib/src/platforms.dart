@@ -253,6 +253,10 @@ class PlatformBuild {
 
 final _types = <String, RoomObjectType>{};
 
+/// Whether the platform of type [id] may be over a pit: any but one hung
+/// in a frame, whose posts need a floor.
+bool platformOverPit(String id) => isPlatformType(id) && !id.endsWith('f');
+
 /// The object type a platform's id stands for (null: not one's).
 RoomObjectType? platformObjectType(String id) {
   if (!isPlatformType(id)) return null;

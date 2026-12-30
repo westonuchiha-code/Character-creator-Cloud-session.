@@ -30,7 +30,7 @@ bool _meet(_Box a, _Box b) =>
 /// How high the ceiling is over room-space ([x], [z]) (null: open sky):
 /// the lowest it comes there (an arch, rough rock's lumps).
 double? _ceilingAt(RoomDesign d, double x, double z) {
-  if (d.outdoor || d.crumbled) return null;
+  if (d.hasSky || d.crumbled) return null;
   if (d.rough) {
     return d.height - math.min(roughSag, math.max(0, d.height - 2.3));
   }
@@ -39,6 +39,19 @@ double? _ceilingAt(RoomDesign d, double x, double z) {
   final half = (alongX ? d.depthM : d.widthM) / 2;
   final s = ((alongX ? z : x) / half).clamp(-1.0, 1.0);
   return d.height - rise + rise * math.sqrt(1 - s * s);
+}
+
+/// The floor's height under room-space ([x], [z]): the ground's, or down
+/// in a pit its floor's (a bottomless one has none).
+double _floorAt(RoomDesign d, double x, double z) {
+  if (d.pits.isNotEmpty) {
+    final p = d.pitAt(
+      ((x + d.widthM / 2) / RoomDesign.cell).floor(),
+      ((z + d.depthM / 2) / RoomDesign.cell).floor(),
+    );
+    if (p != null) return p.bottomless ? double.negativeInfinity : -p.deep;
+  }
+  return groundHeight(d, x, z);
 }
 
 /// The cells room-space box [b] is over.
@@ -60,7 +73,7 @@ RoomPlatform platformIn(RoomDesign d, PlacedObject o, RoomPlatform p) {
   p = p.tidied();
   // (Its cells from its own size: its type may be its old one's.)
   final (w, dd) = o.turn.isOdd ? (p.depth, p.width) : (p.width, p.depth);
-  var over = d.outdoor || d.crumbled ? null : d.height;
+  var over = d.hasSky || d.crumbled ? null : d.height;
   if (o.level == 0) {
     for (final k in d.decks) {
       if (o.x < k.x + k.width &&
@@ -252,7 +265,7 @@ final _fits = Expando<Map<PlacedObject, (PlatformMotion, double?, double)>>(
   var dug = -give + 0.001, rock = true;
   for (final b in rest) {
     for (final (px, pz) in corners(b)) {
-      if (o.level == 0) dug = math.max(dug, groundHeight(d, px, pz) - b.$2);
+      if (o.level == 0) dug = math.max(dug, _floorAt(d, px, pz) - b.$2);
       if (!roomClearanceOk(d, px, pz, 0.02, y: b.$2)) rock = false;
     }
   }
@@ -260,13 +273,20 @@ final _fits = Expando<Map<PlacedObject, (PlatformMotion, double?, double)>>(
   bool clear(_Box b) {
     for (final (cx, cz) in _cells(d, b)) {
       if (!d.isFloor(cx, cz)) return false;
+      // (Down in a pit: the floor round it is its sides.)
+      if (o.level == 0 &&
+          d.pits.isNotEmpty &&
+          -b.$2 > dug &&
+          d.pitAt(cx, cz) == null) {
+        return false;
+      }
     }
     for (final t in things) {
       if (_meet(t, b)) return false;
     }
     for (final (px, pz) in corners(b)) {
       if (_ceilingAt(d, px, pz) case final h? when b.$5 > h) return false;
-      if (o.level == 0 && groundHeight(d, px, pz) - b.$2 > dug) return false;
+      if (o.level == 0 && _floorAt(d, px, pz) - b.$2 > dug) return false;
       if (rock && !roomClearanceOk(d, px, pz, 0.02, y: b.$2)) return false;
     }
     return true;
