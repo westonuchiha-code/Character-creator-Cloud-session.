@@ -1185,11 +1185,6 @@ The owner sends GIFs as inspiration (never in git) and wants "Gifs of each walk 
    - **The sky track is a separate course (owner, 2026-12-30, verbatim):** "It looks okay but I feel like the sky track should be like a separate thing I feel like including it in the world map like in the open world is weird." The four looks stay as they are; Dale loads it by itself, never over the open world. "You know what I mean like it's a level maybe you can get to somehow in the game but it's not like somewhere you can drive to". Told to Dale and Iris.
    - **WAITING ON THE OWNER, one at a time:** Dale's two tracks and the look of the racing screen; the phone build; the sea picture (Lucy); wet street lamps and breaking rails (Doug); 124 sounds (Sonny); the derby arenas (Eddie); the platformer moves (Walter); the first 12 wizard clothes (Chloe, asked in their chat). Later: mountain road, touch controls, school props, the yard, school rooms, Willa's phone build.
 
-## Creature town: the buildings are settled, never ask again (owner, 2026-12-30)
-Owner, verbatim: "I like the different shaped buildings it's doing a good job they started out as wooden houses and I literally told it to change it to more interesting shaped buildings and it did it ... I don't want them to be old s***** buildings this is the final time I'm telling you if I don't like the way something looks I'll f****** tell you about it".
-- The different-shaped buildings (stacked boxes, rounded store, domes) STAY. Never suggest or ask about old wooden houses again.
-- No questions about how things look. Show the pictures; the owner says so if something looks wrong.
-
 ## Late for Class: polish before anything new (owner, 2026-12-30)
 
 **School at the end of Level 1 (owner's yes, 2026-12-30, about 19:22 UTC, verbatim):** "Yeah make a real school building with the front doors make it like a Japanese style school building to fit the anime aesthetic". Eddie makes the building in the Room Creator (`school-building`, Opus); Willa then puts it behind the gate and she runs in through the front doors. Pictures to the owner at each step.
