@@ -12,6 +12,8 @@ import 'package:room_kit/room_kit.dart';
 import 'dress.dart';
 import 'land.dart';
 import 'race_tracks.dart';
+import 'road_line.dart';
+import 'way.dart';
 
 class BuiltTrack {
   BuiltTrack(this.track, this.design, this.land, this.centre, this.notes);
@@ -28,22 +30,22 @@ class BuiltTrack {
   /// The road's middle line in the area's metres, a point every [step], as
   /// high as the kit lays it.
   List<RoadPoint> points([double step = 1]) {
-    final net = streetNetOf(design);
-    final line = gradeNetOf(design).lines.first;
-    final n = (net.length(0) / step).round();
+    final n = (way.length / step).round();
     return [
       for (var k = 0; k <= n; k++)
         () {
-          final s = net.length(0) * k / n;
-          final (x, z, _, _) = net.frameAt(0, s);
-          return (x: x, z: z, y: line.surface(s), s: s);
+          final s = way.length * k / n;
+          final (x, z, _, _) = way.frameAt(s);
+          return (x: x, z: z, y: way.y(s), s: s);
         }(),
     ];
   }
 
+  late final Way way = Way.of(design);
+
   /// How much higher (or lower) the road is [o] metres to the right of its
   /// middle, [s] metres along it: its bank.
-  double tilt(double s, double o) => streetNetOf(design).tilt(0, s, o);
+  double tilt(double s, double o) => way.tilt(s, o);
 }
 
 /// The land's height under the road's middle [s] metres along it: the
@@ -97,6 +99,79 @@ List<RoadPiece> roadPieces(RaceTrack t, List<String> notes) {
   return out;
 }
 
+/// The line's pieces from [from] to [to] as the Track kit's, those of one
+/// bend or straight in one; the 60 m after a 'jump' mark its jump.
+List<TrackPiece> dirtPieces(
+  RaceTrack t,
+  double from,
+  double to,
+  List<String> notes,
+) {
+  final out = <TrackPiece>[];
+  final jumps = [
+    for (final m in t.line.marks)
+      if (m.kind == 'jump') m.s,
+  ];
+  LinePiece? last;
+  for (final p in t.line.pieces) {
+    if (p.s < from - 0.01 || p.end > to + 0.01) continue;
+    final j = jumps.where((j) => p.s >= j - 0.01 && p.s < j + 59.9).firstOrNull;
+    if (j != null) {
+      if ((p.s - j).abs() < 0.01) {
+        out.add(
+          TrackPiece(kind: TrackPieceKind.jump, length: 60, height: t.kicker),
+        );
+      }
+      last = null;
+      continue;
+    }
+    final same =
+        last != null &&
+        last.radius == p.radius &&
+        last.bank == p.bank &&
+        last.angle.sign == p.angle.sign;
+    final o = out.lastOrNull;
+    if (same && o!.length + p.length < 200 && p.radius == 0) {
+      out.last = o.copyWith(length: o.length + p.length);
+    } else if (same && p.radius > 0) {
+      out.last = o!.copyWith(angle: o.angle + p.angle);
+    } else {
+      out.add(
+        p.radius == 0
+            ? TrackPiece(length: p.length)
+            : TrackPiece(
+                kind: TrackPieceKind.curve,
+                radius: p.radius,
+                angle: p.angle,
+                bank: p.bank,
+              ),
+      );
+    }
+    last = p;
+  }
+  for (final p in out) {
+    if (p.fitted != p) notes.add('the Track kit changes ${p.toJson()}');
+  }
+  return out;
+}
+
+/// A dirt road's height: the line's, its corners rounded over 5 m either
+/// way, but for the edge of a jump.
+double _dirtY(RaceTrack t, double s) {
+  var r = 5.0;
+  for (final m in t.line.marks) {
+    if (m.kind == 'lip') {
+      r = math.min(r, math.max(0, math.max(m.s - 4 - s, s - m.s - 15)));
+    }
+  }
+  if (r < 1) return t.line.heightAt(s) - t.base;
+  var sum = 0.0;
+  for (var k = -5; k <= 5; k++) {
+    sum += t.line.heightAt((s + r * k / 5).clamp(0.0, t.line.length));
+  }
+  return sum / 11 - t.base;
+}
+
 /// [t] as an area; [things]: with trees and blocks.
 BuiltTrack buildTrack(RaceTrack t, {bool things = true}) {
   final notes = <String>[];
@@ -125,7 +200,8 @@ BuiltTrack buildTrack(RaceTrack t, {bool things = true}) {
   if (heading % 15 != 0) {
     notes.add('starts on heading $heading, the kit turns in steps of 15');
   }
-  final pieces = roadPieces(t, notes);
+  final dirt = t.dirt;
+  final pieces = dirt == null ? roadPieces(t, notes) : const <RoadPiece>[];
   final street = RoomStreet(
     id: t.id,
     points: [(cx, cz)],
@@ -149,18 +225,68 @@ BuiltTrack buildTrack(RaceTrack t, {bool things = true}) {
     depth: d * 2,
     outdoor: true,
     floor: t.ground,
-    streets: [street],
+    streets: [if (dirt == null) street],
+    tracks: [
+      if (dirt != null) ...[
+        RoomTrack(
+          id: Way.run,
+          x: cx,
+          z: cz,
+          heading: heading,
+          width: t.width,
+          surface: dirt,
+          kerbs: TrackKerbs.none,
+          lines: false,
+          left: TrackSide.none,
+          right: TrackSide.none,
+          chevrons: false,
+          banner: TrackBanner.zigzag,
+          closed: false,
+          laps: 1,
+          grid: 6,
+          pieces: dirtPieces(t, 0, t.finish + 3, notes),
+        ),
+        // (Its finish's gantry, and the way out past it.)
+        () {
+          final (x, z, h) = line.at(t.finish + 3);
+          return RoomTrack(
+            id: Way.runOff,
+            x: ((x - ox + w / 2) / cell).floor(),
+            z: ((z - oz + d / 2) / cell).floor(),
+            heading: ((180 - h) % 360).round(),
+            width: t.width,
+            surface: dirt,
+            kerbs: TrackKerbs.none,
+            lines: false,
+            left: TrackSide.none,
+            right: TrackSide.none,
+            chevrons: false,
+            banner: TrackBanner.chequer,
+            grid: 0,
+            laps: 1,
+            pieces: dirtPieces(t, t.finish + 3, line.length, notes),
+          );
+        }(),
+      ],
+    ],
   );
-  final net = streetNetOf(bare);
-  final length = net.length(0);
+  final way = Way.of(bare);
+  final length = way.length;
   if ((length - line.length).abs() > 0.01) {
     notes.add('the kit makes it $length m, not ${line.length}');
   }
   final road = <RoadPoint>[
     for (var s = 0.0; s <= length; s += 0.5)
       () {
-        final (x, z, _, _) = net.frameAt(0, s);
-        return (x: x + ox, z: z + oz, y: _bed(t, s) + net.elevAt(0, s), s: s);
+        final (x, z, _, _) = way.frameAt(s);
+        return (
+          x: x + ox,
+          z: z + oz,
+          y: dirt == null
+              ? _bed(t, s) + streetNetOf(bare).elevAt(0, s)
+              : _dirtY(t, s),
+          s: s,
+        );
       }(),
   ];
   land.shape(
@@ -206,7 +332,9 @@ BuiltTrack buildTrack(RaceTrack t, {bool things = true}) {
   }
   final heights = Float32List.fromList(land.height);
   for (var q = 0; q < heights.length; q++) {
-    if (land.off[q] < 2.2) heights[q] = _bed(t, road[land.near[q]].s);
+    if (dirt == null && land.off[q] < 2.2) {
+      heights[q] = _bed(t, road[land.near[q]].s);
+    }
     heights[q] = (heights[q] * 100).round() / 100;
   }
   var lo = 1e9, hi = -1e9;
@@ -228,9 +356,14 @@ BuiltTrack buildTrack(RaceTrack t, {bool things = true}) {
   final dressed = RoomDesign.fromJson(
     (jsonDecode(jsonEncode(wanted.toJson())) as Map).cast(),
   )!;
-  final kept = dressed.streets.single.pieces;
-  if (kept.length != pieces.length) {
-    notes.add('the kit keeps ${kept.length} of ${pieces.length} pieces');
+  if (dirt == null) {
+    final kept = dressed.streets.single.pieces;
+    if (kept.length != pieces.length) {
+      notes.add('the kit keeps ${kept.length} of ${pieces.length} pieces');
+    }
+  }
+  for (final (i, r) in bare.tracks.indexed) {
+    if (dressed.tracks[i] != r) notes.add('the kit changes track ${r.id}');
   }
   if (dressed.width != w * 2 || dressed.depth != d * 2) {
     notes.add('the kit keeps ${dressed.widthM} x ${dressed.depthM} m');

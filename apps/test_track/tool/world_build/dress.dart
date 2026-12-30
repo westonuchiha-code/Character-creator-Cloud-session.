@@ -11,6 +11,7 @@ import 'package:room_kit/room_kit.dart';
 
 import 'land.dart';
 import 'race_tracks.dart';
+import 'way.dart';
 
 /// [d] (its road and land) with everything beside it. [ox], [oz]: the
 /// area's middle in the track's own metres.
@@ -32,13 +33,16 @@ RoomDesign dressTrack(
       k.drift();
     case 12:
       k.cliff();
+    case 3:
+      k.desert();
     default:
       k.pass();
   }
   return d.copyWith(
     objects: k.objects,
     buildings: k.buildings,
-    tracks: k.tracks,
+    tracks: [...d.tracks, ...k.tracks],
+    linings: k.linings,
     wires: t.race == 6,
   );
 }
@@ -48,12 +52,12 @@ enum _Side { rock, drop, open }
 
 class _Dresser {
   _Dresser(this.t, this.d, this.land, this.ox, this.oz)
-    : net = streetNetOf(d),
+    : way = Way.of(d),
       hills = hillLandOf(d),
       half = t.width / 2,
       hw = d.widthM / 2,
       hd = d.depthM / 2 {
-    length = net.length(0);
+    length = way.length;
     for (final right in [false, true]) {
       _faces[right] = [
         for (final r in hills?.runs ?? const <HillRun>[])
@@ -66,7 +70,7 @@ class _Dresser {
   final RoomDesign d;
   final Land land;
   final double ox, oz, half, hw, hd;
-  final StreetNet net;
+  final Way way;
   final HillLand? hills;
   late final double length;
   late final math.Random rnd = math.Random(t.race);
@@ -74,6 +78,7 @@ class _Dresser {
   final objects = <PlacedObject>[];
   final buildings = <AreaBuilding>[];
   final tracks = <RoomTrack>[];
+  final linings = <RoomLining>[];
 
   /// What ground is taken: where, and how far round.
   final taken = <(double, double, double)>[];
@@ -92,13 +97,22 @@ class _Dresser {
   /// [o] metres past the road's edge [s] metres along it, and the way the
   /// road runs there.
   (double, double, double, double) beside(double s, bool right, double o) {
-    final at = net.loop(0) ? s % length : s.clamp(0.0, length);
-    final (x, z, fx, fz) = net.frameAt(0, at);
+    final at = way.loop ? s % length : s.clamp(0.0, length);
+    final (x, z, fx, fz) = way.frameAt(at);
     final a = (half + o) * (right ? 1 : -1);
     return (x - fz * a, z + fx * a, fx, fz);
   }
 
   _Side side(double s, bool right) {
+    if (way.dirt) {
+      final (x, z, _, _) = beside(s, right, 6);
+      final up = ground(x, z) - way.y(s);
+      return up > 2.4
+          ? _Side.rock
+          : up < -1.6
+          ? _Side.drop
+          : _Side.open;
+    }
     if (_faces[right]!.any((f) => s > f.$1 - 1 && s < f.$2 + 1)) {
       return _Side.rock;
     }
@@ -115,7 +129,7 @@ class _Dresser {
     final k = land.near[j * land.nx + i];
     if (k < 0) return 0;
     final s = (k * 0.5).clamp(0.0, length);
-    final (px, pz, fx, fz) = net.frameAt(0, s);
+    final (px, pz, fx, fz) = way.frameAt(s);
     final right = (x - px) * -fz + (z - pz) * fx > 0;
     return switch (side(s, right)) {
       _Side.rock => 8,
@@ -255,26 +269,31 @@ class _Dresser {
       ),
       if (!t.line.closed) ('finish', t.finish, TrackBanner.chequer),
     ]) {
-      final (x, z, fx, fz) = net.frameAt(0, s);
-      tracks.add(
-        RoomTrack(
-          id: id,
-          x: ((x + hw) / RoomDesign.cell - 0.5).round(),
-          z: ((z + hd) / RoomDesign.cell - 0.5).round(),
-          heading: (math.atan2(fx, fz) * 180 / math.pi).round() % 360,
-          width: t.width,
-          surface: t.style == StreetStyle.town ? 'phAsphalt' : 'phAsphaltGrey',
-          kerbs: TrackKerbs.none,
-          lines: false,
-          left: TrackSide.none,
-          right: TrackSide.none,
-          chevrons: false,
-          banner: banner,
-          laps: t.line.closed ? 3 : 1,
-          grid: 0,
-          pieces: const [TrackPiece(length: 4)],
-        ),
-      );
+      final (x, z, fx, fz) = way.frameAt(s);
+      // (A dirt road has its own over it.)
+      if (!way.dirt) {
+        tracks.add(
+          RoomTrack(
+            id: id,
+            x: ((x + hw) / RoomDesign.cell - 0.5).round(),
+            z: ((z + hd) / RoomDesign.cell - 0.5).round(),
+            heading: (math.atan2(fx, fz) * 180 / math.pi).round() % 360,
+            width: t.width,
+            surface: t.style == StreetStyle.town
+                ? 'phAsphalt'
+                : 'phAsphaltGrey',
+            kerbs: TrackKerbs.none,
+            lines: false,
+            left: TrackSide.none,
+            right: TrackSide.none,
+            chevrons: false,
+            banner: banner,
+            laps: t.line.closed ? 3 : 1,
+            grid: 0,
+            pieces: const [TrackPiece(length: 4)],
+          ),
+        );
+      }
       for (final right in [true, false]) {
         final (gx, gz, _, _) = beside(s, right, 1.5);
         taken.add((gx, gz, 3));
@@ -357,7 +376,7 @@ class _Dresser {
         // (Facing the cars that come in: back along the road.)
         for (var s = from + 6; s < to - 4; s += 7) {
           final (x, z, _, _) = beside(s, outside, 1.7);
-          final (px, pz, _, _) = net.frameAt(0, math.max(0, s - 17));
+          final (px, pz, _, _) = way.frameAt(math.max(0, s - 17));
           by(
             s,
             outside,
@@ -424,6 +443,16 @@ class _Dresser {
       if (patch > 0.12) return ('ntTreeRound', 'Blossom', 2.6);
       if (patch > -0.12) return ('ntTreeTall', null, 2.6);
       return ('ntfTreeThin', one < 0.5 ? 'Blossom' : null, 2.2);
+    }
+    if (t.race == 3) {
+      // Hardly a leaf: rocks and spiky shrubs.
+      if (one < 0.16) {
+        return ('wlButte', patch > 0 ? 'Dusk violet' : 'Pale ochre', 3.4);
+      }
+      if (one < 0.28) return ('wlMound', 'Dusk violet', 3);
+      if (patch > 0.1) return ('wlShrub', 'Blue agave', 1.4);
+      if (patch > -0.15) return ('wlDryBush', 'Rust red', 1.4);
+      return ('wlShrub', one < 0.6 ? 'Lime yucca' : 'Plum blades', 1.4);
     }
     if (t.race == 12) {
       // Winter: indigo and frosted needles, no leaf anywhere.
@@ -796,6 +825,131 @@ class _Dresser {
       ('ntGrassTall', 'Pink plume', 0.8),
       ('ntGrassTall', 'Blue fescue', 0.8),
       ('wnDrift', null, 1.4),
+    ]);
+  }
+
+  // ------------------------------------------------------- the dirt rally
+
+  /// Cut rock along a side of the road from [from] to [to], its foot [o]
+  /// metres past the edge.
+  void rock(
+    double from,
+    double to, {
+    required bool right,
+    double o = 1.5,
+    double height = 6,
+    String colour = 'Red canyon',
+  }) {
+    final points = <(int, int)>[];
+    for (var s = from; s <= to; s += 4) {
+      final (x, z, _, _) = beside(s, right, o);
+      final p = (
+        ((x + hw) / RoomDesign.cell).floor(),
+        ((z + hd) / RoomDesign.cell).floor(),
+      );
+      if (points.isEmpty || points.last != p) points.add(p);
+    }
+    linings.add(
+      RoomLining(
+        id: 'rock${linings.length + 1}',
+        kind: LiningKind.rock,
+        colourway: colourOf(roomObjectType('ntfRockFace')!, colour),
+        height: height,
+        // (A lining faces right of the way it is drawn: the road.)
+        points: right ? points.reversed.toList() : points,
+      ),
+    );
+  }
+
+  void desert() {
+    double lip = 0;
+    for (final m in t.line.marks) {
+      if (m.kind == 'lip') lip = m.s;
+    }
+    double from(String name) =>
+        t.line.corners.firstWhere((c) => c.name == name).from;
+    double to(String name) =>
+        t.line.corners.firstWhere((c) => c.name == name).to;
+    // The ravine's walls, and the cut faces over the cliff road.
+    for (final right in [true, false]) {
+      rock(lip + 34, to('Ravine mouth') - 14, right: right, height: 8.5);
+    }
+    final edge = from('Cliff edge');
+    rock(edge + 60, edge + 150, right: true, colour: 'Sandstone');
+    rock(edge + 235, edge + 330, right: true, height: 7);
+    rock(edge + 395, edge + 455, right: true, colour: 'Sandstone');
+    // Posts along the cliff, close enough to read its edge by.
+    for (var s = edge - 40; s < to('Cliff edge') + 20; s += 8) {
+      by(
+        s,
+        false,
+        0.9,
+        'tkMarkerPost',
+        colour: s ~/ 8 % 2 == 0 ? 'Orange' : 'Yellow',
+        room: 0.3,
+        steep: 4,
+      );
+    }
+    // The kicker's sides: tyres and banners, so its lip is seen in time.
+    for (final right in [true, false]) {
+      for (final back in [2.0, 6.0, 10.0]) {
+        by(lip - back, right, 2.0, 'tkTyreWall', colour: 'Yellow and black');
+      }
+      for (final back in [4.0, 16.0, 28.0, 40.0]) {
+        by(lip - back, right, 3.6, 'avBanner', colour: 'Yellow and teal');
+      }
+    }
+    for (final name in ['The berm', 'Low berm']) {
+      final (mid, right) = _corner(name);
+      for (final on in [-2.6, 0.0, 2.6]) {
+        by(mid + on, right, 1.9, 'tkTyreWall', colour: 'Lime and pink');
+      }
+    }
+    bendLamps(const {'The berm', 'Ravine right', 'Low berm'}, 'Grape');
+    lamp(t.start + 10, true, 'sfLampTall', 'Grape');
+    lamp(t.finish - 14, true, 'sfLampTall', 'Grape');
+    // The camp by the start.
+    {
+      final x = t.pads[0].x - ox, z = t.pads[0].z - oz;
+      put('wcTent', x - 4, z + 11, turn: 2, colour: 'Flame orange', room: 1.6);
+      put('wcTent', x + 1, z + 11, turn: 2, colour: 'Sky blue', room: 1.6);
+      put('wcDrumTable', x + 5, z + 10, turn: 2, colour: 'Lime', room: 0.8);
+      put('wcDrum', x + 7, z + 10, turn: 2, colour: 'Sun yellow', room: 0.7);
+      put('wcDrum', x + 8.2, z + 10.4, turn: 2, colour: 'Plum', room: 0.7);
+      put('wcTyres', x + 10, z + 10, turn: 2, colour: 'Pink top', room: 0.7);
+      put('wcTyres', x + 11.2, z + 10.4, turn: 2, colour: 'Aqua', room: 0.7);
+      put('grVending', x - 8, z + 10, turn: 2, room: 0.6);
+    }
+    // A tin shack by the finish.
+    {
+      final x = t.pads[1].x - ox, z = t.pads[1].z - oz;
+      for (final o in [11.0, 12.5, 14.0]) {
+        if (_building(
+          BuildingType.shack,
+          x - o,
+          z + 12,
+          BuildingFacing.right,
+          null,
+        )) {
+          break;
+        }
+      }
+      put('wcDrum', x - 9, z + 5, turn: 1, colour: 'Rust red', room: 0.7);
+      put('wcDrum', x - 9.4, z + 3.8, turn: 1, colour: 'Lime', room: 0.7);
+      put('wcTyres', x - 9, z + 2, turn: 1, colour: 'White top', room: 0.7);
+      put('grVending', x - 9.5, z, turn: 1, room: 0.6);
+      put('sfBench', x - 9.5, z - 3, turn: 1, colour: 'Yellow', room: 1.2);
+    }
+    trees(inside: 3, bank: 4, open: 160);
+    low(8, const [
+      ('ntRockBoulder', 'Sandstone', 1.0),
+      ('ntRockPile', 'Sandstone', 1.2),
+      ('ntRockTall', 'Sandstone', 1.0),
+      ('wlStones', 'Dusk violet', 1.4),
+      ('wlShrub', 'Blue agave', 1.0),
+      ('wlShrub', 'Lime yucca', 1.0),
+      ('wlDryBush', 'Straw gold', 1.2),
+      ('ntGrassTall', 'Dry straw', 0.8),
     ]);
   }
 

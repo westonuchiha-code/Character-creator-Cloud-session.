@@ -9,7 +9,6 @@ import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:room_kit/room_kit.dart' show streetNetOf;
 import 'package:test_track/src/sim/controls.dart';
 import 'package:test_track/src/sim/driving_sim.dart';
 import 'package:test_track/src/sim/ground.dart';
@@ -67,7 +66,7 @@ void _race(
 }) {
   final t = b.track;
   var road = b.points(1);
-  final length = streetNetOf(b.design).length(0);
+  final length = b.way.length;
   if (back) {
     road = [
       for (final p in road.reversed) (x: p.x, y: p.y, z: p.z, s: length - p.s),
@@ -76,7 +75,13 @@ void _race(
   final line = RaceLine(road, t.width / 2 - 2.2, loop: t.line.closed);
   final sim = DrivingSim(ground);
   final c = sim.addCar(car(id));
-  final d = RaceDriver(line, c, drifts: drifts, driftFrom: driftFrom);
+  final d = RaceDriver(
+    line,
+    c,
+    drifts: drifts,
+    driftFrom: driftFrom,
+    pace: t.pace,
+  );
   final p0 = line.points[0], p1 = line.points[3];
   c.placeOn(
     ground,

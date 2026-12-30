@@ -49,7 +49,19 @@ class RaceTrack {
     this.ground = 'phMeadow',
     this.style = StreetStyle.plain,
     this.centre = StreetLine.dashed,
+    this.dirt,
+    this.kicker = 3,
+    this.pace = 0.86,
   });
+
+  /// How much of asphalt's grip its simple driver counts on
+  /// (race_driver.dart).
+  final double pace;
+
+  /// What a dirt road is (a ground of the catalogue): laid as the Track
+  /// kit's track, not as a street. How high its jumps' kickers are.
+  final String? dirt;
+  final double kicker;
 
   /// What its land is (a ground of the catalogue).
   final String ground;

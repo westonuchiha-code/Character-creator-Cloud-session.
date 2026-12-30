@@ -111,7 +111,7 @@ void main() {
       t.width / 2 - 2.2,
       loop: t.line.closed,
     );
-    final d = RaceDriver(line, s.car);
+    final d = RaceDriver(line, s.car, pace: t.pace);
     // (From its grid: on a loop that is just before the line.)
     if (t.line.closed) d.index = line.points.length - 4;
     for (final (at, what) in [...views]..sort((a, b) => a.$1.compareTo(b.$1))) {
@@ -214,6 +214,7 @@ void main() {
     (ridgeRun, 'car_roadster'),
     (westPass, 'car_retroCoupe'),
     (eastPass, 'car_gullwingCoupe'),
+    (rally, 'car_kei4x4'),
   ]) {
     final t = make();
     if (_only.isEmpty

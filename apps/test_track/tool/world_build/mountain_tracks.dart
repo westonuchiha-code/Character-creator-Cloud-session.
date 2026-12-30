@@ -16,7 +16,7 @@ import 'road_line.dart';
 export 'race_tracks.dart';
 
 /// Every track, in the order they are offered.
-const trackMakers = [switchback, ridgeRun, westPass, eastPass];
+const trackMakers = [switchback, ridgeRun, westPass, eastPass, rally];
 
 /// The tracks still being made: not in the app (`tiledWorlds`), its assets or
 /// its export (`raceTracks`, tool/export_tracks.dart) until each is done;
@@ -39,6 +39,15 @@ const tracksInProgress = [
     startX: -358.25,
     startZ: -184.95,
     heading: math.pi / 2,
+  ),
+  TiledWorldEntry(
+    id: 'rally',
+    name: 'Dust rally',
+    folder: 'rally',
+    mapFile: 'rally.world.json',
+    startX: -173.75,
+    startZ: 337.95,
+    heading: -math.pi / 2,
   ),
 ];
 
@@ -463,5 +472,230 @@ RaceTrack eastPass() {
     nightViews: const [(270, 'Second sweeper'), (1520, 'West hairpin')],
     fall: (525, 28),
     fallTime: 0.9,
+  );
+}
+
+/// The mountain rally, all of it dirt (what serves of race 3's): off a red
+/// mesa, along a cliff edge, over the whoops and off a kicker into a ravine.
+RaceTrack rally() {
+  final line = RoadLine.lay(
+    const [
+      // (The start's stretch lies level.)
+      ['s', 54],
+      ['y', 150],
+      ['s', 26],
+      ['y', 148.4],
+      ['hill', 'earth'],
+      ['mark', 'corner', 'Dust sweeper'],
+      ['mark', 'bank', 12],
+      ['r', 62, 95],
+      ['y', 140],
+      ['mark', 'corner', 'Loose left'],
+      ['mark', 'bank', 8],
+      ['l', 48, 60],
+      ['mark', 'corner', 'Loose right'],
+      ['mark', 'bank', 10],
+      ['r', 48, 75],
+      ['y', 131],
+      ['mark', 'end'],
+      // The cliff edge: nothing beside it but posts.
+      ['mark', 'corner', 'Cliff edge'],
+      ['l', 120, 40],
+      ['y', 124],
+      ['r', 140, 50],
+      ['y', 114],
+      ['l', 110, 44],
+      ['y', 107.4],
+      ['r', 100, 44],
+      ['l', 105, 46],
+      ['y', 98],
+      ['r', 90, 36],
+      ['y', 95],
+      ['mark', 'end'],
+      ['s', 16],
+      ['y', 93.6],
+      ['mark', 'corner', 'The berm'],
+      ['mark', 'bank', 22],
+      ['r', 25, 125],
+      ['y', 89],
+      ['mark', 'end'],
+      ['s', 30],
+      ['y', 86.6],
+      // The whoops.
+      ['mark', 'crest'],
+      ['s', 12],
+      ['y', 87.6],
+      ['s', 14],
+      ['y', 84.6],
+      ['s', 12],
+      ['y', 85.6],
+      ['s', 14],
+      ['y', 82.4],
+      ['s', 12],
+      ['y', 83.4],
+      ['s', 16],
+      ['y', 80],
+      ['mark', 'corner', 'Whoops left'],
+      ['mark', 'bank', 10],
+      ['l', 46, 50],
+      ['mark', 'corner', 'Whoops right'],
+      ['mark', 'bank', 10],
+      ['r', 46, 65],
+      ['y', 72],
+      ['mark', 'end'],
+      // Flat out for the rim.
+      ['s', 96],
+      ['y', 61.4],
+      ['mark', 'jump'],
+      ['s', 21],
+      ['y', 61],
+      ['mark', 'lip'],
+      ['s', 3],
+      ['y', 60.6],
+      ['s', 12],
+      ['y', 54.4],
+      ['s', 24],
+      ['y', 46.7],
+      ['s', 26],
+      ['y', 37.4],
+      ['s', 24],
+      ['y', 33.8],
+      // The ravine's floor, rock both sides.
+      ['mark', 'corner', 'Ravine left'],
+      ['mark', 'bank', 6],
+      ['l', 60, 50],
+      ['mark', 'corner', 'Ravine right'],
+      ['mark', 'bank', 10],
+      ['r', 44, 85],
+      ['y', 29],
+      ['mark', 'corner', 'Ravine left again'],
+      ['mark', 'bank', 10],
+      ['l', 42, 80],
+      ['mark', 'corner', 'Ravine mouth'],
+      ['mark', 'bank', 8],
+      ['r', 55, 60],
+      ['y', 21],
+      ['mark', 'end'],
+      ['s', 20],
+      ['y', 20],
+      ['mark', 'corner', 'Low berm'],
+      ['mark', 'bank', 20],
+      ['l', 27, 115],
+      ['y', 16],
+      ['mark', 'end'],
+      ['s', 40],
+      ['y', 13.6],
+      ['mark', 'corner', 'Out right'],
+      ['mark', 'bank', 7],
+      ['r', 70, 60],
+      ['mark', 'corner', 'Out left'],
+      ['mark', 'bank', 7],
+      ['l', 60, 50],
+      ['y', 6],
+      ['mark', 'corner', 'Last slide'],
+      ['mark', 'bank', 12],
+      ['r', 46, 110],
+      ['y', 1],
+      ['mark', 'end'],
+      ['s', 26],
+      ['y', 0],
+      ['hill', 'none'],
+      ['s', 30],
+      ['y', 0],
+      // (The run-off, past the finish.)
+      ['s', 60],
+      ['y', 0],
+    ],
+    x: 3000,
+    z: 0,
+    heading: 270,
+    y: 150,
+  );
+  double at(String kind, [String? text]) => line.marks
+      .firstWhere((m) => m.kind == kind && (text == null || m.text == text))
+      .s;
+  // The ravine: from under the kicker's lip to its mouth, its rims as high
+  // as the ground beside the lip and coming down to the road's.
+  final lip = at('lip'), mouth = at('corner', 'Low berm') - 20;
+  final ravine = [
+    for (var s = lip + 14; s < mouth; s += 3)
+      () {
+        final (x, z, _) = line.at(s);
+        final on = (s - lip) / (mouth - lip);
+        return (x, z, line.heightAt(s) + 22 - 14 * on);
+      }(),
+  ];
+  final all = [for (var s = 0.0; s < line.length; s += 6) line.at(s)];
+  double off(double x, double z, double px, double pz) =>
+      math.sqrt((x - px) * (x - px) + (z - pz) * (z - pz));
+  final (fx, fz, _) = line.at(line.length - 63);
+  return RaceTrack(
+    id: 'rally',
+    name: 'Dust rally',
+    race: 3,
+    line: line,
+    width: 11,
+    frame: null,
+    dirt: 'phDirt',
+    kicker: 2.6,
+    pace: 0.6,
+    ground: 'wlCracked',
+    // The mesa's west cliff, and the low country east and south of it.
+    country: (x, z) {
+      final t = ((z + 640) / 760).clamp(0.0, 1.0);
+      final c = 92 - 90 * t - 14 * ((x - 3150) / 200).clamp(0.0, 1.0);
+      final west = ((2900 - x) / 80).clamp(0.0, 1.0);
+      return c +
+          (52 - 30 * t - c) * west +
+          5 * math.sin(x / 57) +
+          4 * math.sin(z / 43);
+    },
+    hold: (x, z) {
+      var best = 1e9, rim = 0.0;
+      for (final (px, pz, y) in ravine) {
+        final d = off(x, z, px, pz);
+        if (d < best) {
+          best = d;
+          rim = y;
+        }
+      }
+      if (best > 13 && best < 24) return rim;
+      // The mesa's top, inside the first leg.
+      if (x > 2880 && x < 3010 && z > -400 && z < -60) {
+        if (all.every((p) => off(x, z, p.$1, p.$2) > 46)) return 168;
+      }
+      return null;
+    },
+    shape: const LandShape(
+      shoulder: 0.9,
+      over: 5,
+      cliff: 17,
+      reach: 26,
+      hills: 3.4,
+    ),
+    base: 0,
+    start: 22,
+    finish: line.length - 63,
+    zone: (0, 160),
+    margin: 84,
+    pads: [const TrackPad(2975, 0, 22, 15, 150), TrackPad(fx, fz, 17, 24, 0)],
+    warnings: const [
+      (60, 'curve_right'),
+      (300, 'winding_left'),
+      (760, 'turn_right'),
+    ],
+    plunges: const [(330, 18), (420, 20), (560, 20), (700, 18)],
+    views: const [
+      (1, 'On the grid'),
+      (400, 'Cliff edge'),
+      (850, 'The berm'),
+      (960, 'The whoops'),
+      (1205, 'Off the kicker'),
+      (1350, 'In the ravine'),
+      (1560, 'Low berm'),
+    ],
+    nightViews: const [(1350, 'In the ravine'), (400, 'Cliff edge')],
+    fall: (420, 20),
+    fallRight: false,
   );
 }

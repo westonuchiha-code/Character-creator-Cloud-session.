@@ -79,7 +79,7 @@ void main() {
         }
         expect(s.laps!.running, isFalse);
 
-        final d = RaceDriver(line, s.car);
+        final d = RaceDriver(line, s.car, pace: t.pace);
         // (From where its grid is.)
         d.index = [for (final p in line.middle) (p - o).length].indexed
             .reduce((a, b) => b.$2 < a.$2 ? b : a)

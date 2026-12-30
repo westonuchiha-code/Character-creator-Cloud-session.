@@ -283,6 +283,23 @@ class DraftGround implements DriveGround {
   int railed(bool right) => _rail[right]!.where((v) => v).length ~/ 2;
   int faced(bool right) => _face[right]!.where((v) => v).length ~/ 2;
 
+  /// What its land and a dirt road are to drive on.
+  late final SurfaceInfo _land = switch (b.track.ground) {
+    'snowFresh' => const SurfaceInfo(
+      material: 'floor',
+      finish: 'snowFresh',
+      skidSet: 'snow',
+      kind: SurfaceKind.snow,
+    ),
+    final g when g.startsWith('wl') || g == 'phDirt' || g == 'phEarth' => _dirt,
+    _ => _grass,
+  };
+  static const _dirt = SurfaceInfo(
+    material: 'floor',
+    finish: 'phDirt',
+    skidSet: 'mud',
+    kind: SurfaceKind.mud,
+  );
   static const _grass = SurfaceInfo(
     material: 'floor',
     finish: 'phGrass',
@@ -330,7 +347,7 @@ class DraftGround implements DriveGround {
 
   double _height(double x, double z) {
     final p = _spot(x, z);
-    if (p != null && p.$1.abs() <= half + 0.2) {
+    if (p != null && p.$1.abs() <= half + 0.2 && !b.way.gap(road[p.$5].s)) {
       return p.$2 + b.tilt(road[p.$5].s, p.$1);
     }
     final fx = ((x + design.widthM / 2) * 2).clamp(0.0, nx - 1.001);
@@ -357,7 +374,9 @@ class DraftGround implements DriveGround {
       ..nx = -gx / l
       ..ny = 1 / l
       ..nz = -gz / l
-      ..surface = p != null && p.$1.abs() <= half ? SurfaceInfo.plain : _grass;
+      ..surface = p != null && p.$1.abs() <= half
+          ? (b.way.dirt ? _dirt : SurfaceInfo.plain)
+          : _land;
     return true;
   }
 
