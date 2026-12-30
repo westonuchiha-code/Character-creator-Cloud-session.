@@ -527,6 +527,14 @@ class CarBody {
           s.gripFactor[i] *
           (1 - t.loadSensitivity * (loadRatio - 1)).clamp(0.6, 1.25);
       final most = mu * load;
+      // (Along the car, off the road, it may pull harder than it holds
+      // sideways.)
+      final ground = w.surface!;
+      final soft =
+          !ground.road &&
+          ground.kind != SurfaceKind.hard &&
+          ground.kind != SurfaceKind.slick;
+      final pull = soft ? most * math.max(1.0, t.offRoadPull / st.grip) : most;
 
       double fLong, fLat;
       var slip = WheelSlip.none;
@@ -571,12 +579,12 @@ class CarBody {
         );
         fLong = driven + back - st.drag * share * vLong;
         var spinning = false;
-        if (fLong.abs() > most) {
-          if (driven.abs() > most) {
+        if (fLong.abs() > pull) {
+          if (driven.abs() > pull) {
             spinning = true;
-            fLong = fLong.sign * most * t.wheelspinGrip;
+            fLong = fLong.sign * pull * t.wheelspinGrip;
           } else {
-            fLong = fLong.sign * most;
+            fLong = fLong.sign * pull;
           }
         }
         // Across: what stops its sideways slip, up to the grip left.
@@ -588,7 +596,7 @@ class CarBody {
           shape = 1 - (1 - t.slideGrip) * f;
           sliding = f;
         }
-        final used = most > 0 ? t.tractionCircle * fLong / most : 0.0;
+        final used = pull > 0 ? t.tractionCircle * fLong / pull : 0.0;
         var cap = most * shape * math.sqrt(math.max(0.04, 1 - used * used));
         if (spinning) cap *= t.wheelspinSideGrip;
         final need = share * (-vLat * t.lateralResponse / dt + g * side.y);

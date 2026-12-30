@@ -179,6 +179,9 @@ RaceTrack westPass() {
     width: 10,
     frame: null,
     ground: 'phLitter',
+    // (Its litter gives way sideways: the driver drifts its bends with a
+    // margin.)
+    pace: 0.78,
     style: StreetStyle.town,
     centre: StreetLine.solid,
     // One long face, down toward the finish.

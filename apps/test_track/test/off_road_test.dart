@@ -7,6 +7,7 @@ import 'dart:math' as math;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:test_track/src/exports/asset_catalog.dart';
 import 'package:test_track/src/exports/world_source.dart';
+import 'package:test_track/src/game/stuck_watch.dart';
 import 'package:test_track/src/game/world_place.dart';
 import 'package:test_track/src/sim/car_body.dart';
 import 'package:test_track/src/sim/car_spec.dart';
@@ -93,13 +94,13 @@ void main() {
 
   test('every car pulls away on every ground, and up a slope', () {
     // The least each climbs from a standstill, percent (sim/tuning.dart's
-    // surfaces: grass 0.68 of asphalt's grip, dirt 0.55, sand 0.5, snow
-    // 0.36), and the longest it takes over the first 50 m.
+    // `offRoadPull`: along the car as on asphalt), and the longest it takes
+    // over the first 50 m.
     for (final (kind, climbs, most) in [
       (SurfaceKind.turf, 25, 6.0),
-      (SurfaceKind.mud, 22, 6.5),
-      (SurfaceKind.sand, 20, 7.5),
-      (SurfaceKind.snow, 12, 8.5),
+      (SurfaceKind.mud, 25, 6.0),
+      (SurfaceKind.sand, 25, 6.0),
+      (SurfaceKind.snow, 25, 6.0),
     ]) {
       for (final spec in allCars()) {
         double after(double slope, double seconds) {
@@ -271,14 +272,26 @@ void main() {
         final under = GroundHit();
         final now = _AsItIs(place.ground), hard = _AsAsphalt(place.ground);
 
+        /// The last car not back was one the game puts back by itself.
+        var noticed = false;
+
         /// Seconds until all of [spec]'s wheels are on the road (null: not
         /// in 25), from [at] beside point [i] facing [yaw].
-        double? back(DriveGround g, CarSpec spec, Vec3 at, double yaw, int i) {
+        double? back(
+          DriveGround g,
+          CarSpec spec,
+          Vec3 at,
+          double yaw,
+          int i, {
+          int ahead = 6,
+        }) {
           final c = CarBody(spec)
             ..placeOn(g, at.x, at.z, yaw, below: at.y + 0.5);
           for (var k = 0; k < 60; k++) {
             c.step(_step, g);
           }
+          final watch = StuckWatch();
+          noticed = false;
           for (var t = 0.0; t < 25; t += _step) {
             // To the road's middle, always a little ahead of the car.
             var near = i, far = double.infinity;
@@ -294,22 +307,27 @@ void main() {
                 c.wheels.every((w) => w.contact && w.surface!.road)) {
               return t;
             }
-            final to = line[math.min(line.length - 1, near + 6)] - c.origin;
+            final to = line[math.min(line.length - 1, near + ahead)] - c.origin;
             final turn = wrapAngle(math.atan2(to.x, to.z) - c.yaw);
             c.controls = CarControls(
               throttle: c.velocity.length < 9 ? 1 : 0.2,
               steer: (-turn * 2).clamp(-1.0, 1.0),
             );
             c.step(_step, g);
+            noticed |= watch.step(
+              c,
+              _step,
+              () => c.wheels.every((w) => !w.contact || !w.surface!.road),
+            );
           }
           return null;
         }
 
-        var spots = 0, tries = 0, gone = 0, shut = 0;
+        var spots = 0, tries = 0, gone = 0, shut = 0, squarely = 0;
         final wall = WallHit();
         var slowest = 0.0, slowestHard = 0.0;
         final kinds = <String, int>{};
-        final stuck = <String>[];
+        final stuck = <String>[], left = <String>[];
         var flat = 0, flatStuck = 0;
         for (var i = 20; i < line.length - 40; i += 5) {
           final a = line[i], b = line[i + 1];
@@ -382,10 +400,18 @@ void main() {
                 continue;
               }
               tries++;
-              final t = back(now, spec, spot, yaw, i);
+              // (Along a steep bank of sand the tyres do not hold it: it
+              // slides down, and is driven up it square, as a person
+              // would.)
+              var t = back(now, spec, spot, yaw, i);
+              if (t == null) {
+                squarely++;
+                t = back(now, spec, spot, yaw, i, ahead: 1);
+              }
               final gentle = worst <= 25;
               if (gentle) flat++;
               if (t == null) {
+                if (!noticed) left.add('${spec.id} at ${i * 2} m');
                 if (gentle) flatStuck++;
                 stuck.add(
                   '${spec.id} at ${i * 2} m ${side > 0 ? 'left' : 'right'}, '
@@ -404,11 +430,14 @@ void main() {
           '${w.name}: $spots places beside it ($kinds), $tries tries, '
           '${stuck.length} not back in 25 s, the slowest '
           '${slowest.toStringAsFixed(1)} s (as asphalt '
-          '${slowestHard.toStringAsFixed(1)} s), $gone not as asphalt either, $shut places steep or shut\n'
+          '${slowestHard.toStringAsFixed(1)} s), $gone not as asphalt either, '
+          '$squarely only straight up the bank, $shut places steep or shut\n'
           'on up to 25%: $flat tries, $flatStuck not back',
         );
         // (A steeper bank of sand holds a car that asphalt would not: that
         // is what putting a stuck car back is for.)
+        // ignore: avoid_print
+        print('neither back nor put back by the game: $left');
         expect(flatStuck, 0, reason: stuck.join('\n'));
       },
       skip: File('$folder/${w.mapFile}').existsSync()
