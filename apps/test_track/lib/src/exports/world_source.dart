@@ -7,6 +7,12 @@ import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+/// Whether this build offers the older test areas and the stand-in world
+/// too (`--dart-define=TEST_AREAS=true`, given to the asset tool as well,
+/// which leaves their files out otherwise): the demo is its five
+/// mountain tracks.
+const testAreasAsked = bool.fromEnvironment('TEST_AREAS');
+
 /// A tiled world the game can open: one more place to pick.
 class TiledWorldEntry {
   const TiledWorldEntry({
@@ -17,7 +23,11 @@ class TiledWorldEntry {
     this.startX = 0,
     this.startZ = 0,
     this.heading,
+    this.testArea = false,
   });
+
+  /// Only offered with the other test areas ([testAreasAsked]).
+  final bool testArea;
 
   /// Its id among the places to pick, and the name shown.
   final String id, name;
@@ -39,13 +49,14 @@ class TiledWorldEntry {
 /// whose files are not in the build is simply not offered.
 ///
 /// The first is the STAND-IN (tool/standin_world.dart): three samples
-/// repeated, until real worlds replace it.
+/// repeated, a test area.
 const tiledWorlds = [
   TiledWorldEntry(
     id: 'world',
     name: 'World (stand-in)',
     folder: 'world',
     mapFile: 'standin.world.json',
+    testArea: true,
   ),
   // The race tracks (tool/export_tracks.dart).
   TiledWorldEntry(

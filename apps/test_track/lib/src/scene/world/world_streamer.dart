@@ -242,7 +242,7 @@ class WorldStreamer {
     double? hour,
   }) : world = TiledWorld(map),
        pictures = PictureCache(workers.files),
-       clock = DayClock(map.looks, base: map.time, hour: hour),
+       clock = DayClock(map.hours, base: map.time, hour: hour),
        warmer = Warmer(gpu: gpu, budget: budgets.uploadVertices) {
     _tiles = root.add(Node(name: 'tiles'));
     root.add(warmer.root);

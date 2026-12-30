@@ -41,7 +41,7 @@ dependencies:
     path: ../../packages/engine3d
   pad_input:
     path: ../../packages/pad_input
-  # (The big world's files are copied out of the Android package once.)
+  # (Copies of the tracks an older build left in the cache are removed.)
   path_provider: ^2.1.6
 
 dev_dependencies:

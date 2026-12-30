@@ -30,6 +30,13 @@ class DiskBundle extends CachingAssetBundle {
       ByteData.sublistView(File(key).readAsBytesSync());
 }
 
+/// The demo as it ships, every track's files there.
+class _Demo extends GameAssets {
+  _Demo() : super(bundle: DiskBundle());
+  @override
+  Future<WorldSource?> worldSource(TiledWorldEntry w) async => standinSource;
+}
+
 /// Words written in the kit's own fonts.
 Finder kitText(String text) =>
     find.byWidgetPredicate((w) => w is KitText && w.text == text);
@@ -68,7 +75,7 @@ void main() {
     final services = (await tester.runAsync(
       () => ShellServices.create(appConfig, root: dir),
     ))!;
-    final assets = GameAssets(bundle: DiskBundle());
+    final assets = GameAssets(bundle: DiskBundle(), testAreas: true);
     await tester.pumpWidget(
       ShellApp(
         services: services,
@@ -128,6 +135,41 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('the demo offers its five mountain tracks and nothing else', (
+    tester,
+  ) async {
+    phone(tester);
+    final dir = Directory.systemTemp.createTempSync('test_track_test');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final services = (await tester.runAsync(
+      () => ShellServices.create(appConfig, root: dir),
+    ))!;
+    await tester.pumpWidget(
+      ShellApp(
+        services: services,
+        home: (_) => PickPage(assets: _Demo()),
+      ),
+    );
+    await waitFor(
+      tester,
+      () => kitText('Mountain track').evaluate().isNotEmpty,
+    );
+    for (final name in const [
+      'Switchback',
+      'Ridge run',
+      'West pass',
+      'East pass',
+      'Dust rally',
+    ]) {
+      expect(kitText(name), findsOneWidget);
+    }
+    expect(kitText(tiledWorlds.first.name), findsNothing);
+    for (final e in exports().areas) {
+      expect(kitText(e.name), findsNothing);
+    }
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('a tiled world is one more place to pick, and drives', (
     tester,
   ) async {
@@ -138,7 +180,11 @@ void main() {
     final services = (await tester.runAsync(
       () => ShellServices.create(appConfig, root: dir),
     ))!;
-    final assets = GameAssets(bundle: DiskBundle(), worldSource: standinSource);
+    final assets = GameAssets(
+      bundle: DiskBundle(),
+      worldSource: standinSource,
+      testAreas: true,
+    );
     await tester.pumpWidget(
       ShellApp(
         services: services,
@@ -202,7 +248,7 @@ void main() {
       }
       return s;
     }))!;
-    final assets = GameAssets(bundle: DiskBundle());
+    final assets = GameAssets(bundle: DiskBundle(), testAreas: true);
     await tester.pumpWidget(
       ShellApp(
         services: services,
@@ -253,7 +299,7 @@ void main() {
     final services = (await tester.runAsync(
       () => ShellServices.create(appConfig, root: dir),
     ))!;
-    final assets = GameAssets(bundle: DiskBundle());
+    final assets = GameAssets(bundle: DiskBundle(), testAreas: true);
     await tester.pumpWidget(
       ShellApp(
         services: services,
@@ -383,7 +429,7 @@ void main() {
       ),
     );
     addTearDown(() => messenger.setMockStreamHandler(AndroidPad.channel, null));
-    final assets = GameAssets(bundle: DiskBundle());
+    final assets = GameAssets(bundle: DiskBundle(), testAreas: true);
     final car = exports().byId('car_roadster');
     final area = exports().byId('track_circuit');
     final kit = (await tester.runAsync(uiKit))!;
@@ -449,7 +495,7 @@ void main() {
     final services = (await tester.runAsync(
       () => ShellServices.create(appConfig, root: dir),
     ))!;
-    final assets = GameAssets(bundle: DiskBundle());
+    final assets = GameAssets(bundle: DiskBundle(), testAreas: true);
     await tester.runAsync(assets.catalog);
     for (final size in const [
       Size(450, 390),

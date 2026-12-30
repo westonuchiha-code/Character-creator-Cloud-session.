@@ -9,7 +9,6 @@ import 'package:app_shell/app_shell.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../exports/asset_catalog.dart';
-import '../exports/world_source.dart' show tiledWorlds;
 import '../scene/car_view.dart';
 import '../ui/kit_widgets.dart';
 import '../ui/ui_kit.dart';
@@ -27,24 +26,16 @@ class PickPage extends StatefulWidget {
 }
 
 class _PickPageState extends State<PickPage> {
-  late Future<(AssetCatalog, UiKit)> _ready = _load();
+  late Future<(AssetCatalog, UiKit, List<AssetEntry>)> _ready = _load();
   late final _show = CarOnShow(widget.assets.car);
 
-  Future<(AssetCatalog, UiKit)> _load() =>
-      (widget.assets.catalog(), widget.assets.ui()).wait;
+  Future<(AssetCatalog, UiKit, List<AssetEntry>)> _load() => (
+    widget.assets.catalog(),
+    widget.assets.ui(),
+    widget.assets.places(),
+  ).wait;
 
   String? _car, _area;
-
-  /// The tiled worlds whose files are in this build: more places.
-  List<AssetEntry> _worlds = const [];
-
-  @override
-  void initState() {
-    super.initState();
-    widget.assets.worlds().then((w) {
-      if (mounted && w.isNotEmpty) setState(() => _worlds = w);
-    }, onError: (Object _) {});
-  }
 
   @override
   void dispose() {
@@ -125,12 +116,15 @@ class _PickPageState extends State<PickPage> {
             body: Center(child: CircularProgressIndicator()),
           );
         }
-        final (c, kit) = d;
+        final (c, kit, areas) = d;
+        if (areas.isEmpty) return _missing();
         return Scaffold(
           backgroundColor: Color(kit.panel),
           body: KitScope.fit(
             kit: kit,
-            child: Builder(builder: (context) => _picker(context, c, kit)),
+            child: Builder(
+              builder: (context) => _picker(context, c, kit, areas),
+            ),
           ),
         );
       },
@@ -147,7 +141,7 @@ class _PickPageState extends State<PickPage> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Text('The exported cars and areas are not in this build.'),
+          const Text('The exported cars and tracks are not in this build.'),
           TextButton(
             onPressed: () => setState(() => _ready = _load()),
             child: const Text('Try again'),
@@ -157,17 +151,13 @@ class _PickPageState extends State<PickPage> {
     ),
   );
 
-  Widget _picker(BuildContext context, AssetCatalog c, UiKit kit) {
+  Widget _picker(
+    BuildContext context,
+    AssetCatalog c,
+    UiKit kit,
+    List<AssetEntry> areas,
+  ) {
     final car = c.cars.firstWhere((e) => e.id == _car, orElse: () => c.cars[0]);
-    // The race tracks first, the stand-in world last.
-    final standIn = tiledWorlds.first.id;
-    final areas = [
-      for (final w in _worlds)
-        if (w.id != standIn) w,
-      ...c.areas,
-      for (final w in _worlds)
-        if (w.id == standIn) w,
-    ];
     final area = areas.firstWhere((e) => e.id == _area, orElse: () => areas[0]);
     if (!_away) _show.show(car);
     void go() => _drive(kit, area, car.name, () => _show.take(car));
@@ -210,9 +200,6 @@ class _PickPageState extends State<PickPage> {
                       child: k >= all.length
                           ? const SizedBox()
                           : KitButton(
-                              // (The tiled places come a moment later: a
-                              // button keeps its focus when it moves.)
-                              key: GlobalObjectKey(all[k]),
                               text: all[k].name,
                               chosen: all[k].id == chosen,
                               // (Where a controller starts.)
@@ -253,7 +240,7 @@ class _PickPageState extends State<PickPage> {
                   start: true,
                 ),
                 SizedBox(height: 6 * dot),
-                plateOf('Where'),
+                plateOf(widget.assets.testAreas ? 'Where' : 'Mountain track'),
                 grid(
                   areas,
                   area.id,

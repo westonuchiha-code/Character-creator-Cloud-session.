@@ -58,7 +58,7 @@ class _DiskBundle extends CachingAssetBundle {
 
 /// With every tiled place in the build.
 class _Assets extends GameAssets {
-  _Assets() : super(bundle: _DiskBundle());
+  _Assets() : super(bundle: _DiskBundle(), testAreas: true);
   @override
   Future<List<AssetEntry>> worlds() async => [
     for (final w in tiledWorlds)
