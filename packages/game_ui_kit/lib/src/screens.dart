@@ -424,6 +424,22 @@ const itemKindGrids = <String, List<String>>{
     '..wwwwwwwwwww.',
     '..llllllllll..',
   ],
+  // A slice of toast, a pat of butter on it.
+  'toast': [
+    '..nnnn..nnnn..',
+    '.nnTTnnnnTTnN.',
+    'nnTttTTTTttTnN',
+    'nTttttttttttTN',
+    'nTttttttttttTN',
+    '.nTttywyyttTN.',
+    '.nTttwyyyYtTN.',
+    '.nTttyyyyYtTN.',
+    '.nTtttYYYYtTN.',
+    '.nTttttttttTN.',
+    '.nTTttttttTTN.',
+    '.nnTTTTTTTTnN.',
+    '..NNNNNNNNNN..',
+  ],
 };
 
 /// A vehicle's parts (12 x 12), in the status panel's order.

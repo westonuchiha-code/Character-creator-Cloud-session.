@@ -5542,7 +5542,7 @@ Groups (LB/RB flip them):
   styles (below).
 - **Item kinds**: one icon per kind of thing in a bag or shop list:
   medicine, food, drink, ammo, gun, blade, armour, hat, accessory, key,
-  tool, part, fuel, scrap, bomb, book.
+  tool, part, fuel, scrap, bomb, book, toast.
 - **Screens**: an empty wanted poster (three papers; a see-through
   window for the picture, room for the headline, name and reward), a
   vehicle status panel (armour, main gun, sub gun, special, engine and
