@@ -4385,7 +4385,8 @@ name, the design read back, engine3d reads it with every clip; bats:
 `packages/monster_kit/test/bat_test.dart`; rats:
 `packages/monster_kit/test/rat_test.dart`; dogs:
 `packages/monster_kit/test/dog_export_test.dart`; cats:
-`packages/monster_kit/test/cat_export_test.dart`; slimes:
+`packages/monster_kit/test/cat_export_test.dart` and, with an element,
+`packages/monster_kit/test/element_test.dart`; slimes:
 `packages/monster_kit/test/slime_test.dart`).
 
 | What | Value |
@@ -4461,6 +4462,25 @@ those are play and an itch: they carry no `hit`.)
 |------|-------|
 | Clips | friendly set (`group` `field`): `idle`, `walk`, `trot` (tail up), `run` (bounding), `creep` (a stalk, low), `sniff`, `sit` (upright, tail swept round), `loaf` (paws tucked under), `lie`, `rest`, `sleep` (eyes shut), `stretch` (front down, rump up, then a yawn), `groom` (washing a paw), `meow` (two `meow` cues at `mouth`), `happy` (tail up, treading), `scratch`, `pounce` (a wiggle and a leap; `rootOffset`, `land` at `mouth`), `nervous`, `scared`, `irritated` (tail lashing), `sick`. Enemy set (`group` `battle`): `battleIdle`, `threat` (a hiss side-on, back arched), `attack` (a swipe and a bite: `hit` at `mouth`), `castMagic` (a yowl: `cast` at `mouth`), `hit`, `guard`, `dodge` (`rootOffset`), `ko`, `victory`. It has no `bark` or `beg`; every id the rat has is here but the rat's own `filthShake` and `callPack` (the rat's `pounce` and `scratch` are attacks with a `hit`; the cat's are play and an itch). Steps are checked as the dog's are |
 | `game` | `rig` (`cat`) and the dog's keys; `sizeClass` `small`, `medium`, `large` for a cat |
+
+**An element** (a cat's for now, fire; `packages/monster_kit/lib/src/elements.dart`).
+Three choices that mix freely, each in the file on its own; a monster with
+none of them has none of this. Read back by
+`packages/monster_kit/test/element_test.dart`.
+
+| What | Value |
+|------|-------|
+| Skin | painted into `monster`'s own page, so an unlit game needs nothing more. What of it glows is also a second picture, black elsewhere: the `emissiveTexture` of `monster` (`monster_glow_map`), for a game that lights its monsters or adds a bloom |
+| Flames | in the one skinned mesh, on the material `monster_glow` (unlit, `alphaMode: MASK`, double sided, its own small picture, also its `emissiveTexture`; `extras.fogged: false`). Each flame has a joint, `flame1`, `flame2`..., on the joint it stands on. Every clip turns and scales them: they rise straight up whatever the body does, lean back the faster it goes, flicker, and shrink to nothing where the body lies on them. To put a fire out or let it flare, scale those joints over the clip |
+| Staying effects | extras `effects`, a list: `effect` (a vfx_kit effect, `coat_embers`), `tinted` (the version of it in the game pack nearest to the monster's colour), `colour` (the exact one, `#rrggbb`), `at` (an attach point or joint of this file), `metres` (how wide to draw it), `start` (seconds into the loop to begin at, so two are never in step), `loop` (true). Play them for as long as it lives, whatever clip is on: a picture facing the camera, upright, its pivot at `at` |
+| `game.element` | `elements` (`["fire"]`), `skin`, `parts`, `effect` (the options picked), `glow` and `glowHot` (`#rrggbb`), `flames`: `joint`, `on` (the joint it stands on), `group` (`back`, `tail`, `paw`), `metres` high |
+| Size | `game.height` is the body's, without its flames; `bounds` holds them too |
+| Colour variants | each colour set has its own `v<n>_monster_glow` and `v<n>_monster_glow_map` beside `v<n>_monster` |
+
+A game pack holds the effects its monsters' `effects` name.
+**Fire Cat** and **Burning Panther** share every joint of the cat's body and
+every clip, so one can turn into the other in the middle of a move: hide
+one, show the other at the same time of the same clip.
 
 **A dog's or cat's fit markers** (extras `fitMarkers.moves`, the same form
 as Fit markers below: `profile`, `version`, `blocks: false`): `clips`, by
@@ -4752,6 +4772,9 @@ each (`kind`: `picture`, `icon`, `icon32`; `suffix` takes the place of
 `.glb` in the file's name). A `.glb` with colourways in it has pictures of
 its own colours only. A game pack writes the same files and lists them
 (`pictures`, see Game pack).
+
+Effects that stay on a monster (a fire cat's embers) are left out of its
+pictures; its skin and flames are in them.
 
 ### A monster's book
 
@@ -11212,6 +11235,17 @@ What a round does to what it hits is the game's; the status effects
 (`status_*`) can go on from the hit. All can be recoloured (an electric
 round in violet, a fire round in blue). Review sheet: `dart run
 tool/shooting_sheet.dart <dir> gun_electric,gun_fire,gun_poison`.
+
+### On a creature
+
+An effect that stays on a living thing and goes round for as long as it
+does (`packages/vfx_kit/lib/src/worn.dart`). The Effects screen's **On a
+creature** group; in every colour of the hits (`coat_embers_ice`...). A
+monster's file says which it wears and where (Monsters, An element).
+
+| Effect | What | Where |
+|--------|------|-------|
+| `coat_embers` | **loop**: fine sparks winding up off a burning coat, burning out to flecks of ash, a few snapping off to the side | pivot on its back; drawn as wide as the creature is long |
 
 ### Voxel effects: `<name>.voxel.glb` + `<name>.vox` + `<name>.voxel.json`
 

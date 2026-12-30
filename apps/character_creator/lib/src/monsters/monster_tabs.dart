@@ -53,7 +53,8 @@ class MonsterCategory {
 List<MonsterCategory> monsterCategoriesOf(MonsterType t) => switch (t.id) {
   'bat' => batCategories,
   'rat' => ratCategories,
-  'dog' || 'cat' => dogCategories,
+  'dog' => dogCategories,
+  'cat' => catCategories,
   'slime' => slimeCategories,
   'scorpionCrab' => scorpionCrabCategories,
   'mushroom' => mushroomCategories,
@@ -916,6 +917,7 @@ final List<MonsterCategory> dogCategories = [
           ?_slider(c, 'size'),
           ?_slider(c, 'bulk'),
           ?_slider(c, 'length'),
+          ?_slider(c, 'muscle'),
         ],
       ),
     ],
@@ -926,7 +928,11 @@ final List<MonsterCategory> dogCategories = [
     'Legs & tail',
     Icons.gesture,
     [
-      MonsterPage('Legs', 'side', (c) => [?_slider(c, 'legs')]),
+      MonsterPage(
+        'Legs',
+        'side',
+        (c) => [?_slider(c, 'legs'), ?_slider(c, 'paws')],
+      ),
       MonsterPage(
         'Tail',
         'back',
@@ -960,6 +966,43 @@ final List<MonsterCategory> dogCategories = [
     MonsterPage('Moves', 'moves', _moves),
   ], const []),
 ];
+
+/// A cat's: the dog's pages, and an element for it.
+final List<MonsterCategory> catCategories = [
+  for (final c in dogCategories) ...[if (c.id == 'colours') elementCategory, c],
+];
+
+/// The element of a monster that can have one (monster_kit's
+/// elements.dart): its skin, its parts and the effect that stays on it,
+/// each picked on its own.
+final elementCategory = MonsterCategory(
+  'element',
+  'Element',
+  Icons.local_fire_department_outlined,
+  [
+    MonsterPage('Skin', 'full', (c) => [?_slot(c, 'elementSkin', 'full')]),
+    MonsterPage(
+      'Parts',
+      'full',
+      (c) => [
+        ?_slot(c, 'elementParts', 'full'),
+        if (_has(c, 'elementParts')) ?_slider(c, 'elementSize'),
+      ],
+    ),
+    MonsterPage('Effect', 'full', (c) => [?_slot(c, 'elementEffect', 'full')]),
+    MonsterPage(
+      'Colours',
+      'full',
+      (c) => [
+        if (hasElement(c.d))
+          for (final ch in elementChannels) _channel(c, ch)
+        else
+          NoteRow('It has no element: pick a skin, parts or an effect.'),
+      ],
+    ),
+  ],
+  const ['element'],
+);
 
 /// The Monster Creator's categories for a slime.
 final List<MonsterCategory> slimeCategories = [
@@ -1152,6 +1195,8 @@ String? _dogColourOff(MonsterCtx c, String channel) => switch (channel) {
   'collar' when !_has(c, 'collar') =>
     'It has no collar: pick one on the Collar page (Body).',
   'tag' when !_has(c, 'collar') => '',
+  // (An element's colours are on its own page.)
+  'glow' || 'glowHot' => '',
   'collar' when c.d.parts['collar'] == 'chain' =>
     'A chain collar is all metal: Tag and studs colours it.',
   _ => null,

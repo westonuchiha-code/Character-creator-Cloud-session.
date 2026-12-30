@@ -4293,27 +4293,41 @@ Camera shots: Whole monster, Side, legs, From above, Face, Tail, Moving room.
 ### Cat
 
 It shares the dog's skeleton and pages, with a cat's own body, face, coats
-and moves.
+and moves, and it can have an element (fire).
 
-- **Head**: Head (standard, wedge, round, flat-faced, broad; eyes: slit
-  pupils, wide pupils, half shut), Ears (upright, large, small, tufted tips,
-  folded forward, curled back), Sizes.
-- **Body**: Body (build: standard, slender, round and low, large, kitten;
-  coat: short, medium, long, curly), Markings (pattern: solid, tabby
+- **Head**: Head (standard, wedge, round, flat-faced, broad, big cat; eyes:
+  slit pupils, wide pupils, half shut, narrow and wild), Ears (upright,
+  large, small, tufted tips, folded forward, curled back, small and round),
+  Sizes.
+- **Body**: Body (build: standard, slender, round and low, large, kitten,
+  big cat with heavy shoulders; coat: short, medium, long, curly), Markings (pattern: solid, tabby
   stripes, spots, tortoiseshell, colourpoint, patches; white markings: none,
   socks and tail tip, chin and bib, white below), Collar (none, plain, tag,
-  studded, bandana), Sizes (size 0.12 to 0.9: a kitten to a big prowler).
-- **Legs & tail**: leg length; tail (long, carried up, fluffy, bobtail) and
-  its length.
-- **Colours**: Colourway (10) and the same ten colours as the dog.
+  studded, bandana), Sizes (size 0.12 to 1.4: a kitten to a panther taller than
+  a table; length; shoulders and thighs).
+- **Legs & tail**: leg length, paw size; tail (long, carried up, fluffy,
+  bobtail, long and thick) and its length.
+- **Element**: what makes it a fire cat. Three choices, mixed as you like:
+  - Skin: embers in the fur (hair tips burning in clumps) or glowing lava
+    cracks (black crust, split and lit from inside).
+  - Parts: flames on the tail, along the back, both, or both and the paws;
+    and how big they are. They burn upright in every move and blow back
+    when it runs.
+  - Effect: embers rising off it all the time.
+  - Colours: the glow, and its hottest part (blue fire, green fire...).
+
+  Shuffling everything leaves the element as it is; shuffling on the
+  Element page changes only the element.
+- **Colours**: Colourway (11) and the same ten colours as the dog.
 - **Moves**: friendly: idle, walk, trot, run, stalk, sniff, sit, loaf, lie,
   rest, sleep, stretch and yawn, wash, meow, pleased, scratch, pounce,
   nervous, scared, irritated, sick. Enemy: battle idle, hiss with its back
   arched, swipe and bite, yowl, hit, guard, dodge, KO, victory.
 
-13 ready-made cats (Load): Black Cat, Marmalade Tom, Ginger and White, Brown
+15 ready-made cats (Load): Black Cat, Marmalade Tom, Ginger and White, Brown
 Tabby, Calico, Round Grey, Cream Longhair, Tabby Kitten, Temple Cat, Folded
-Ears, Alley Boss, Ember Prowler, Curly Cat.
+Ears, Alley Boss, Ember Prowler, Curly Cat, **Fire Cat** and what it grows
+into, **Burning Panther** (1.15 m at the shoulder).
 
 Dogs and cats: with several sliders pushed to their ends (very short legs
 under a deep body), a paw can touch the body in a scratch, a swipe or a
@@ -4628,7 +4642,7 @@ effects are made in code (no bought art).
 Groups (LB/RB flip them): **Effects, Smoke, Vape spells, Status, Magic,
 Field, Blood, Paint, Emotes, Shooting, Wasteland, Driving,
 Walking, Battle, Hits, Monster attacks, Junkyard,
-Magic sizes, Weather, Guns.**
+Magic sizes, Weather, Guns, On a creature.**
 
 - Effects: hits, sparkles, magic rings, puffs and more, and the rim
   sparks a car on a bare rim throws on the road (light, steady, shower;
@@ -4837,6 +4851,10 @@ Magic sizes, Weather, Guns.**
   sci-fi gun come in **electric**, **fire** and **poison**: each has its
   flash, its shot in flight (and a loop of it for a game that moves the
   shot itself) and its hit, and can be coloured too. Flat effects only.
+
+- On a creature: effects that stay on a living thing and go round for as
+  long as it does. **Embers** off a burning coat, for a fire monster; can be
+  **coloured** with left/right. Flat effects only.
 
 **2D / Voxel**: effects with a voxel version (every battle effect and
 everything in Field; not the other field and world effects such as dust

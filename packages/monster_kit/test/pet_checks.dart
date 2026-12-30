@@ -48,6 +48,9 @@ Iterable<Vector3> vertices(
   bool skinnedOnly = false,
 }) sync* {
   for (final p in m.pieces) {
+    // (Not an element's flames: their feet stand inside the body, and
+    // each move sizes them; element_test.dart checks them.)
+    if (p.glow) continue;
     final pos = p.mesh.positions;
     final skin = p.skin;
     if (skin == null) {
@@ -161,6 +164,7 @@ final catPet = Pet(
     'cobby': 0.25,
     'large': 0.34,
     'kitten': 0.15,
+    'bigCat': 1.1,
   },
   catMoves,
   catGait,

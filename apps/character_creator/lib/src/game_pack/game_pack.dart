@@ -469,6 +469,16 @@ const _effectsAfter = {
 Set<String> clipEffects(Map<String, Object?> json) {
   final library = {for (final (n, _) in allPackEffects()) n};
   final out = <String>{};
+  // (Those that stay on it, a fire cat's embers: as they are, and in the
+  // colour nearest its own.)
+  final own = (json['extras'] as Map?)?['effects'];
+  if (own is List) {
+    for (final e in own.whereType<Map>()) {
+      for (final name in [e['effect'], e['tinted']]) {
+        if (library.contains(name)) out.add(name as String);
+      }
+    }
+  }
   for (final a in (json['animations'] as List?) ?? const []) {
     final clip = a as Map;
     final extras = clip['extras'] as Map?;

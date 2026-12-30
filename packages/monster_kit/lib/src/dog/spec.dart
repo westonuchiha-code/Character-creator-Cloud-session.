@@ -100,6 +100,10 @@ class DogSpec {
   late final double u;
   late final double bulk;
 
+  /// How heavy its shoulders and thighs are, and how big its paws (1: as
+  /// its build's bones make them; a big cat's are more).
+  late final double muscle, pawK;
+
   /// The trunk (body space): the chest deep in front, tucked up at the
   /// loin, the rump round.
   late final Section trunk;
@@ -197,6 +201,9 @@ class DogSpec {
     colors = {for (final c in t.channels) c.id: c.valueIn(d)};
     u = z('size');
     bulk = z('bulk');
+    double extra(String id) => t.slider(id)?.valueIn(d) ?? 1.0;
+    muscle = extra('muscle') * (build == 'bigCat' ? 1.22 : 1.0);
+    pawK = extra('paws') * (build == 'bigCat' ? 1.22 : 1.0);
 
     // The build: trunk length, chest depth and width, how far the belly
     // tucks up, leg length, bone, neck length, head size.
@@ -208,6 +215,9 @@ class DogSpec {
             'cobby' => (0.7, 0.5, 0.4, 0.04, 0.78, 1.05, 0.5, 1.26),
             'large' => (0.86, 0.48, 0.36, 0.1, 1.0, 1.08, 0.66, 1.12),
             'kitten' => (0.64, 0.44, 0.33, 0.08, 0.7, 0.9, 0.5, 1.5),
+            // (A big one: long and deep in the chest, thick bones, a
+            // strong neck, its head small for its body.)
+            'bigCat' => (0.94, 0.42, 0.3, 0.5, 1.06, 1.1, 1.0, 0.84),
             _ => (0.76, 0.42, 0.3, 0.16, 0.95, 0.82, 0.6, 1.15),
           }
         : switch (build) {
@@ -245,7 +255,8 @@ class DogSpec {
       // (The withers stand a little over the back; the croup slopes off.)
       lift: (s) =>
           dd *
-          (0.05 * _bell(s, 0.62, 0.22) +
+          ((build == 'bigCat' ? 0.05 + 0.1 * muscle : 0.05) *
+                  _bell(s, 0.62, 0.22) +
               // (A cat's rump stands higher than the middle of its back.)
               (cat ? 0.07 * _bell(s, -0.5, 0.35) : 0) -
               0.08 * _smooth(-0.55, -1, s)),
@@ -261,7 +272,14 @@ class DogSpec {
     final neckDir = Vector3(0, 0.62, 0.78)..normalize();
     headJoint = neckJoint + neckDir * neckLen;
     neckRadius =
-        (cat ? 0.19 : 0.165) * u * math.pow(bulk, 0.5) * (0.6 + 0.4 * bone);
+        (build == 'bigCat'
+            ? 0.175 + 0.035 * muscle
+            : cat
+            ? 0.19
+            : 0.165) *
+        u *
+        math.pow(bulk, 0.5) *
+        (0.6 + 0.4 * bone);
 
     // The head: a skull and a muzzle, stepped at the stop.
     hu = (cat ? 0.19 : 0.16) * u * z('head') * headK;
@@ -273,6 +291,7 @@ class DogSpec {
             'round' => (0.14, 2.75, 2.4, 1.45, 1.2, 0.95, 0.8, 0.46, 0.8),
             'flat' => (0.02, 2.8, 2.45, 1.55, 1.35, 0.95, 0.85, 0.36, 1.0),
             'broad' => (0.22, 3.05, 2.2, 1.65, 1.3, 1.0, 0.84, 0.42, 0.6),
+            'bigCat' => (0.5, 2.6, 2.1, 1.72, 1.55, 1.36, 1.24, 0.36, 0.5),
             _ => (0.2, 2.5, 2.25, 1.25, 0.95, 0.9, 0.74, 0.42, 0.6),
           }
         : switch (headKind) {
@@ -354,6 +373,7 @@ class DogSpec {
           'slit' => 0.37,
           'wide' => 0.44,
           'sleepy' => 0.36,
+          'wild' => headKind == 'bigCat' ? 0.25 : 0.29,
           'small' => 0.18,
           'big' => 0.39,
           'round' => 0.33,
@@ -361,7 +381,12 @@ class DogSpec {
         } *
         hu;
     // (A cat's: low on the front of the face, looking straight ahead.)
-    final es = stop + (cat ? 0.21 : -0.12) * cr, ea = cat ? 1.0 : 0.86;
+    final es = stop + (cat ? 0.21 : -0.12) * cr,
+        ea = headKind == 'bigCat'
+            ? 0.82
+            : cat
+            ? 1.0
+            : 0.86;
     eyeAcross = 0.5 + ea / (2 * math.pi);
     eyeAlong = (1 - es) / 2;
     eye = (
@@ -384,6 +409,7 @@ class DogSpec {
       'tufted' => (1.2, 1.35, 0.72, 1.0, 0.0, 0.0),
       'folded' => (1.05, 1.25, 0.76, 0.4, 0.25, 1.0),
       'curled' => (1.3, 1.25, 0.72, 0.55, 0.15, -1.0),
+      'catRound' => (0.62, 0.92, 0.92, 1.0, 0.0, 0.0),
       'tipped' => (1.55, 1.05, 0.62, 0.62, 0.35, 0.9),
       'button' => (1.35, 1.1, 0.7, 0.4, 0.3, 1.0),
       'rose' => (1.25, 1.0, 0.8, 0.42, 0.95, -0.35),
@@ -463,7 +489,7 @@ class DogSpec {
         elbow,
         wrist,
         paw,
-        Vector3(paw.x, ground + legR * 0.5, paw.z + legR * 2.6),
+        Vector3(paw.x, ground + legR * 0.5, paw.z + legR * 2.6 * pawK),
         legR,
       );
     }
@@ -485,7 +511,7 @@ class DogSpec {
         knee,
         hock,
         paw,
-        Vector3(paw.x, ground + legR * 0.5, paw.z + legR * 2.6),
+        Vector3(paw.x, ground + legR * 0.5, paw.z + legR * 2.6 * pawK),
         legR,
       );
     }
@@ -508,6 +534,7 @@ class DogSpec {
       'catLong' => (1.0, 0.03, const [-0.62, 0.0, 0.2, 0.3, 0.35]),
       'catUp' => (1.0, 0.03, const [1.35, 0.12, 0.0, -0.15, -0.5]),
       'fluffy' => (0.95, 0.062, const [-0.3, 0.1, 0.2, 0.25, 0.25]),
+      'catThick' => (0.95, 0.046, const [-0.75, 0.05, 0.2, 0.35, 0.45]),
       'catBob' => (0.2, 0.04, const [0.6, 0.2, 0.2, 0.2, 0.2]),
       'curled' => (0.62, 0.034, const [1.9, 0.75, 0.8, 0.8, 0.8]),
       'sickle' => (0.62, 0.03, const [1.2, 0.35, 0.35, 0.3, 0.25]),

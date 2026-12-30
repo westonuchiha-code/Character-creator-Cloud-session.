@@ -35,7 +35,12 @@ void walkMonsters(Set<String> ids) =>
               ('${cat.label} > ${p.label}', () => p.rows(ctx)),
         ],
         json: (d) => d.toJson(),
-        look: (d) => glbLook(monsterGlbJob((d.toJson(), 0))),
+        // (The effects that stay on it are seen too: the file says which.)
+        look: (d) {
+          final glb = monsterGlbJob((d.toJson(), 0));
+          final extras = glbJson(glb)!['extras'] as Map;
+          return Object.hash(glbLook(glb), '${extras['effects']}');
+        },
       );
     }, timeout: const Timeout(Duration(minutes: 20)));
 

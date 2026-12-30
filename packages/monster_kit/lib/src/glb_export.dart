@@ -18,6 +18,7 @@ import 'package:engine3d/engine3d.dart'
 
 import 'design.dart';
 import 'dog/fit.dart';
+import 'elements.dart' show elementEffectTinted;
 import 'model.dart';
 import 'registry.dart';
 
@@ -114,6 +115,15 @@ Map<String, Object?> _book(MonsterModel m, Map<String, Object?> clips) {
     },
   };
 }
+
+/// [m]'s pictures in the order of their textures: (name, pixels, side).
+List<(String, Uint32List, int)> _pages(MonsterModel m) => [
+  ('monster', m.page, m.pageSize),
+  if (m.glowPage case final px?) ('monster_glow', px, m.glowPageSize),
+  if (m.glowMap case final px?) ('monster_glow_map', px, m.pageSize),
+];
+
+String _hex(int c) => '#${(c & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}';
 
 double _r(double v) => (v * 10000).round() / 10000;
 List<double> _v3(Vector3 v) => [_r(v.x), _r(v.y), _r(v.z)];
@@ -219,7 +229,7 @@ Uint8List exportMonsterGlb(
   // The mesh, at rest, every vertex on its piece's joint.
   final pos = <double>[], nor = <double>[], uv = <double>[];
   final joints = <int>[], weighed = <double>[], cols = <int>[];
-  final solid = <int>[], clear = <int>[];
+  final solid = <int>[], clear = <int>[], glowing = <int>[];
   final box = ExportBox();
   for (final p in m.pieces) {
     final at = m.joint(p.joint).bind;
@@ -250,9 +260,12 @@ Uint8List exportMonsterGlb(
     for (var i = 0; i < p.mesh.vertexCount; i++) {
       cols.add(c == null ? 0xFFFFFFFF : c[i]);
     }
-    (p.clear ? clear : solid).addAll([
-      for (final k in p.mesh.indices) k + base,
-    ]);
+    (p.glow
+            ? glowing
+            : p.clear
+            ? clear
+            : solid)
+        .addAll([for (final k in p.mesh.indices) k + base]);
   }
   final n = pos.length ~/ 3;
   final lo = [double.infinity, double.infinity, double.infinity];
@@ -329,6 +342,8 @@ Uint8List exportMonsterGlb(
       {'attributes': attributes, 'indices': indices(solid), 'material': 0},
     if (clear.isNotEmpty)
       {'attributes': attributes, 'indices': indices(clear), 'material': 1},
+    if (glowing.isNotEmpty)
+      {'attributes': attributes, 'indices': indices(glowing), 'material': 2},
   ];
   final meshNode = nodes.length;
   nodes.add({'name': '${m.design.name}_mesh', 'mesh': 0, 'skin': 0});
@@ -473,7 +488,13 @@ Uint8List exportMonsterGlb(
     });
   }
 
-  final image = view(argbToPng(m.page, m.pageSize, m.pageSize));
+  // Its pictures: its page and, with an element, its flames' and what of
+  // its page glows.
+  final pages = _pages(m);
+  final pageViews = [
+    for (final (_, px, size) in pages) view(argbToPng(px, size, size)),
+  ];
+  final glowMapTexture = m.glowPage == null ? 1 : 2;
   final nearest = m.look.nearest;
   final look = monsterClear(m);
   final json = <String, Object?>{
@@ -490,12 +511,15 @@ Uint8List exportMonsterGlb(
       'units': 'metres',
       'up': '+Y',
       'forward': '+Z',
-      'triangles': (solid.length + clear.length) ~/ 3,
+      'triangles': (solid.length + clear.length + glowing.length) ~/ 3,
       'vertices': n,
       ...box.toJson(),
       'textureSize': m.pageSize,
       'textureSizes': {
         'monster': [m.pageSize, m.pageSize],
+        if (m.glowPage != null)
+          'monster_glow': [m.glowPageSize, m.glowPageSize],
+        if (m.glowMap != null) 'monster_glow_map': [m.pageSize, m.pageSize],
       },
       'textureFilter': nearest ? 'nearest' : 'linear',
       'render': renderLookJson(nearest: nearest),
@@ -511,6 +535,20 @@ Uint8List exportMonsterGlb(
       'game': m.facts,
       if (m.design.type == 'dog' || m.design.type == 'cat')
         'fitMarkers': petFitMarkers(m),
+      // The effects that stay on it, whatever move it plays.
+      if (m.effects.isNotEmpty)
+        'effects': [
+          for (final e in m.effects)
+            {
+              'effect': e.effect,
+              'tinted': elementEffectTinted(e.effect, e.colour),
+              'colour': _hex(e.colour),
+              'at': e.at,
+              'metres': _r(e.metres),
+              'start': _r(e.start),
+              'loop': true,
+            },
+        ],
       'pictures': monsterPictureList(),
       'book': _book(m, clipData),
       'design': m.design.toJson(),
@@ -543,6 +581,12 @@ Uint8List exportMonsterGlb(
         'extensions': {'KHR_materials_unlit': <String, Object?>{}},
         // (Holes in the page, a net veil's gaps: cut out by its alpha.)
         if (m.cutOut) ...{'alphaMode': 'MASK', 'alphaCutoff': 0.5},
+        // (What of it glows: unlit, the page shows it already; a game
+        // that lights its monsters keeps it bright with this.)
+        if (m.glowMap != null) ...{
+          'emissiveTexture': {'index': glowMapTexture},
+          'emissiveFactor': [1, 1, 1],
+        },
       },
       {
         'name': 'monster_clear',
@@ -573,12 +617,32 @@ Uint8List exportMonsterGlb(
             },
           },
       },
+      // An element's flames: cut out, seen from both sides, their own
+      // light.
+      if (m.glowPage != null)
+        {
+          'name': 'monster_glow',
+          'pbrMetallicRoughness': {
+            'baseColorTexture': {'index': 1},
+            'metallicFactor': 0,
+            'roughnessFactor': 1,
+          },
+          'extensions': {'KHR_materials_unlit': <String, Object?>{}},
+          'alphaMode': 'MASK',
+          'alphaCutoff': 0.5,
+          'doubleSided': true,
+          'emissiveTexture': {'index': 1},
+          'emissiveFactor': [1, 1, 1],
+          'extras': {'fogged': false},
+        },
     ],
     'textures': [
-      {'sampler': 0, 'source': 0, 'name': 'monster'},
+      for (final (i, (name, _, _)) in pages.indexed)
+        {'sampler': 0, 'source': i, 'name': name},
     ],
     'images': [
-      {'name': 'monster', 'mimeType': 'image/png', 'bufferView': image},
+      for (final (i, (name, _, _)) in pages.indexed)
+        {'name': name, 'mimeType': 'image/png', 'bufferView': pageViews[i]},
     ],
     'samplers': [
       {
@@ -603,31 +667,33 @@ Uint8List exportMonsterGlb(
       {'name': m.design.name, 'texture': 0, 'colors': m.design.colors},
     ];
     for (final (k, (name, v)) in colourVariants.indexed) {
-      images.add({
-        'name': 'v${k + 1}_monster',
-        'mimeType': 'image/png',
-        'bufferView': view(argbToPng(v.page, v.pageSize, v.pageSize)),
-      });
-      textures.add({
-        'sampler': 0,
-        'source': images.length - 1,
-        'name': 'v${k + 1}_monster',
-      });
+      final first = textures.length;
+      for (final (page, px, size) in _pages(v)) {
+        images.add({
+          'name': 'v${k + 1}_$page',
+          'mimeType': 'image/png',
+          'bufferView': view(argbToPng(px, size, size)),
+        });
+        textures.add({
+          'sampler': 0,
+          'source': images.length - 1,
+          'name': 'v${k + 1}_$page',
+        });
+      }
       for (final mat in materials.sublist(0, own)) {
         final copy = Map<String, Object>.from(
           jsonDecode(jsonEncode(mat)) as Map,
         );
         copy['name'] = 'v${k + 1}_${copy['name']}';
-        ((copy['pbrMetallicRoughness']! as Map)['baseColorTexture']!
-                as Map)['index'] =
-            textures.length - 1;
+        for (final t in [
+          (copy['pbrMetallicRoughness']! as Map)['baseColorTexture'] as Map,
+          ?copy['emissiveTexture'] as Map?,
+        ]) {
+          t['index'] = first + (t['index'] as int);
+        }
         materials.add(copy);
       }
-      list.add({
-        'name': name,
-        'texture': textures.length - 1,
-        'colors': v.design.colors,
-      });
+      list.add({'name': name, 'texture': first, 'colors': v.design.colors});
     }
     for (final p in primitives) {
       final mat = p['material']! as int;
@@ -742,7 +808,10 @@ Map<String, Object?>? monsterGlbDesign(Uint8List glb) {
 /// corners, texture places, baked light, triangles, see-through or not):
 /// a colour variant must be ([exportMonsterGlb]).
 bool monsterSameShape(MonsterModel a, MonsterModel b) {
-  if (a.pageSize != b.pageSize || a.pieces.length != b.pieces.length) {
+  if (a.pageSize != b.pageSize ||
+      a.glowPageSize != b.glowPageSize ||
+      (a.glowMap == null) != (b.glowMap == null) ||
+      a.pieces.length != b.pieces.length) {
     return false;
   }
   bool same<T>(List<T>? x, List<T>? y) {
@@ -756,7 +825,10 @@ bool monsterSameShape(MonsterModel a, MonsterModel b) {
 
   for (var i = 0; i < a.pieces.length; i++) {
     final p = a.pieces[i], q = b.pieces[i];
-    if (p.name != q.name || p.clear != q.clear || p.joint != q.joint) {
+    if (p.name != q.name ||
+        p.clear != q.clear ||
+        p.glow != q.glow ||
+        p.joint != q.joint) {
       return false;
     }
     if (!same(p.mesh.positions, q.mesh.positions) ||

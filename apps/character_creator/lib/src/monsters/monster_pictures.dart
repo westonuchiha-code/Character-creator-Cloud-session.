@@ -645,6 +645,9 @@ Future<ui.Image> monsterImage(
 }) => GraphicsSafety.gpuWork(() async {
   final m = await instantiateMonster(model);
   try {
+    // (The picture is of the monster, framed on it: sparks off it would
+    // be cut at the edge, and are specks in an icon.)
+    m.effectsShown = false;
     final stand = Node(name: 'picture', children: [m.root]);
     final cam = frameMonster(m, stand, monsterViews(model.design, kind));
     final scene = Scene(sky: 0x00000000, fogNear: 200, fogFar: 400)

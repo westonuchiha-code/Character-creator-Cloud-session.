@@ -219,18 +219,18 @@ Each kind has its own skeleton, parts, colours and moves. The design is a `Monst
 
 ## Cat (`cat`)
 
-- **Ready-made**: Black Cat, Marmalade Tom, Ginger and White, Brown Tabby, Calico, Round Grey, Cream Longhair, Tabby Kitten, Temple Cat, Folded Ears, Alley Boss, Ember Prowler, Curly Cat
-- **Colourways**: Midnight, Marmalade, Brown Tabby, Calico, Slate, Cream, Violet Hour, Lagoon, Bubblegum, Ember
+- **Ready-made**: Black Cat, Marmalade Tom, Ginger and White, Brown Tabby, Calico, Round Grey, Cream Longhair, Tabby Kitten, Temple Cat, Folded Ears, Alley Boss, Ember Prowler, Curly Cat, Fire Cat, Burning Panther
+- **Colourways**: Midnight, Marmalade, Brown Tabby, Calico, Slate, Cream, Violet Hour, Lagoon, Bubblegum, Ember, Soot
 - **Moves**: Idle, standing (loop) `idle` / Battle idle, tail lashing (loop) `battleIdle` / Walk (loop) `walk` / Trot, tail up (loop) `trot` / Run, bounding (loop) `run` / Stalk, belly low (loop) `creep` / Sniff the ground (loop) `sniff` / Sit, tail round its paws (loop) `sit` / Loaf, paws tucked under (loop) `loaf` / Lie, front paws out (loop) `lie` / Rest, head down (loop) `rest` / Sleep, tucked up (loop) `sleep` / Stretch and yawn `stretch` / Wash a paw and an ear (loop) `groom` / Meow (loop) `meow` / Pleased, tail up, treading (loop) `happy` / Scratch (loop) `scratch` / Pounce `pounce` / Nervous (loop) `nervous` / Scared, cowering (loop) `scared` / Irritated, tail lashing (loop) `irritated` / Hiss, back arched (loop) `threat` / Sick (loop) `sick` / Swipe and bite `attack` / Yowl `castMagic` / Hit `hit` / Guard (loop) `guard` / Dodge, a hop aside `dodge` / Knocked out `ko` / Victory, tail up (loop) `victory`
 
 ## Cat: Head > Head
 
-- **Head** (`parts.head`): Standard `standard` / Wedge (narrow) `wedge` / Round `round` / Flat-faced `flat` / Broad, big cheeks `broad`
-- **Eyes** (`parts.eyes`): Slit pupils `slit` / Wide, big pupils `wide` / Half shut `sleepy`
+- **Head** (`parts.head`): Standard `standard` / Wedge (narrow) `wedge` / Round `round` / Flat-faced `flat` / Broad, big cheeks `broad` / Big cat `bigCat`
+- **Eyes** (`parts.eyes`): Slit pupils `slit` / Wide, big pupils `wide` / Half shut `sleepy` / Narrow, wild `wild`
 
 ## Cat: Head > Ears
 
-- **Ears** (`parts.ears`): Upright `cat`, Large `catLarge`, Small `catSmall`, Tufted tips `tufted`, Folded forward `folded`, Curled back `curled`
+- **Ears** (`parts.ears`): Upright `cat`, Large `catLarge`, Small `catSmall`, Tufted tips `tufted`, Folded forward `folded`, Curled back `curled`, Small and round `catRound`
 
 ## Cat: Head > Sizes
 
@@ -238,7 +238,7 @@ Each kind has its own skeleton, parts, colours and moves. The design is a `Monst
 
 ## Cat: Body > Body
 
-- **Build** (`parts.build`): Standard `standard`, Slender `slender`, Round and low `cobby`, Large `large`, Kitten `kitten`
+- **Build** (`parts.build`): Standard `standard`, Slender `slender`, Round and low `cobby`, Large `large`, Kitten `kitten`, Big cat (heavy shoulders) `bigCat`
 - **Coat** (`parts.coat`): Short `short`, Medium `medium`, Long `long`, Curly `curly`
 
 ## Cat: Body > Markings
@@ -252,20 +252,37 @@ Each kind has its own skeleton, parts, colours and moves. The design is a `Monst
 
 ## Cat: Body > Sizes
 
-- **Sliders**: Size 0.12 m to 0.90 m, Body bulk 75% to 140%, Body length 80% to 130%
+- **Sliders**: Size 0.12 m to 1.40 m, Body bulk 75% to 140%, Body length 80% to 130%, Shoulders and thighs 80% to 150%
 
 ## Cat: Legs & tail > Legs
 
-- **Sliders**: Leg length 70% to 130%
+- **Sliders**: Leg length 70% to 130%, Paw size 80% to 150%
 
 ## Cat: Legs & tail > Tail
 
-- **Tail** (`parts.tail`): Long `catLong`, Carried up `catUp`, Fluffy `fluffy`, Bobtail `catBob`
+- **Tail** (`parts.tail`): Long `catLong`, Carried up `catUp`, Fluffy `fluffy`, Bobtail `catBob`, Long and thick `catThick`
 - **Sliders**: Tail length 50% to 150%
+
+## Cat: Element > Skin
+
+- **Element skin** (`parts.elementSkin`): None `none`, Fire: embers in the fur `fireEmbers`, Fire: glowing lava cracks `fireCracks`
+
+## Cat: Element > Parts
+
+- **Element parts** (`parts.elementParts`): None `none` / Fire: flames on the tail `fireTail` / Fire: flames along the back `fireBack` / Fire: back and tail `fireBackTail` / Fire: back, tail and paws `fireAll`
+- **Sliders**: Flame size 50% to 180%
+
+## Cat: Element > Effect
+
+- **Element effect** (`parts.elementEffect`): None `none`, Fire: embers rising off it `fireEmbers`
 
 ## Cat: Colours > Colours
 
 - **Colours of your own**: Coat, Pattern, Underside, Nose and pads, Eyes, Claws, Tongue and mouth, White markings, Collar, Tag and studs
+
+## Cat: Element > Colours
+
+- **Colours of your own**: Element glow, Element, hottest
 
 ## Slime (`slime`)
 

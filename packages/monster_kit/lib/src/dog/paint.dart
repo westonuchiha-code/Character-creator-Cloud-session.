@@ -604,6 +604,7 @@ Uint32List paintDogPage(DogSpec s, int scale) {
       final (pw, ph) = switch (s.eyeKind) {
         'wide' => (0.3, 0.34),
         'sleepy' => (0.05, 0.3),
+        'wild' => (0.055, 0.26),
         _ => (0.1, 0.36),
       };
       final px = dx / pw, py = dy / ph;
@@ -620,6 +621,16 @@ Uint32List paintDogPage(DogSpec s, int scale) {
       }
       // (A sleepy eye's lid, half down.)
       if (s.eyeKind == 'sleepy' && v < 0.36) col = shadeColor(noseC, 0.5);
+      // (A wild one's: black lids drawn in to an almond, the inner corner
+      // low; it stares out from under them.)
+      if (s.eyeKind == 'wild') {
+        final low = 0.27 * math.pow(1 - math.pow(dx.abs() * 2, 1.6), 0.8);
+        final high = 0.25 * math.pow(1 - math.pow(dx.abs() * 2, 2.2), 0.8);
+        if (dy > low || dy < -high) return 0xFF0A0809;
+        final gx = (u - 0.4) / 0.07, gy = (v - 0.4) / 0.06;
+        if (gx * gx + gy * gy < 1) col = mixColor(col, _white, 0.8);
+        return col;
+      }
     }
     final hx = (u - 0.36) / 0.11, hy = (v - 0.32) / 0.11;
     if (hx * hx + hy * hy < 1) col = mixColor(col, _white, 0.92);

@@ -81,12 +81,16 @@ class MonsterSlider {
     required this.start,
     required this.area,
     this.unit = '',
+    this.rollMax,
   });
   final String id, label, area;
   final double min, max, start;
 
   /// 'm' for metres; '' for a share (shown as a percentage).
   final String unit;
+
+  /// The most "shuffle" gives it (null: [max]).
+  final double? rollMax;
 
   double valueIn(MonsterDesign d) {
     final v = d.sizes[id];
@@ -294,6 +298,8 @@ abstract final class MonsterKit {
     var out = repair(d);
     for (final s in t.slots) {
       if (area != null && s.area != area) continue;
+      // (An element is chosen: a shuffle of everything leaves it.)
+      if (area == null && s.area == 'element') continue;
       final pool = [
         for (final o in s.options)
           if (s.whyNot(out, o.id) == null) o,
@@ -303,11 +309,12 @@ abstract final class MonsterKit {
     }
     for (final s in t.sliders) {
       if (area != null && s.area != area) continue;
+      if (area == null && s.area == 'element') continue;
       // (Most land near the middle; now and then an extreme.)
       final k = r.nextInt(5) == 0
           ? r.nextDouble()
           : 0.5 + (r.nextDouble() - 0.5) * 0.6;
-      out = s.setIn(out, s.min + (s.max - s.min) * k);
+      out = s.setIn(out, s.min + ((s.rollMax ?? s.max) - s.min) * k);
     }
     final colorArea = t.channels.isEmpty ? null : t.channels.first.area;
     if (area == null || area == colorArea) {
