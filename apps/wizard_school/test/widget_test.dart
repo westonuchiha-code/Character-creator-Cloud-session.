@@ -46,8 +46,18 @@ void main() {
     await t.pump(const Duration(milliseconds: 100));
     expect(h.y, at);
     await t.sendKeyUpEvent(LogicalKeyboardKey.escape);
+    // Down to "Start again", and it does; the clock is full.
     await t.sendKeyUpEvent(LogicalKeyboardKey.space);
     await t.sendKeyUpEvent(LogicalKeyboardKey.keyW);
+    for (final k in [LogicalKeyboardKey.keyS, LogicalKeyboardKey.space]) {
+      await t.pump(const Duration(milliseconds: 16));
+      await t.sendKeyDownEvent(k);
+      await t.pump(const Duration(milliseconds: 16));
+      await t.sendKeyUpEvent(k);
+    }
+    await t.pump(const Duration(milliseconds: 16));
+    expect(loaded.$1.run.left, 120);
+    expect(h.z, closeTo(loaded.$1.place.data.startZ, 0.01));
     await t.pumpWidget(const SizedBox());
     await t.pump(const Duration(seconds: 1));
   }, skip: !haveExports);

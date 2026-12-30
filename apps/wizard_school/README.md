@@ -1,11 +1,11 @@
-# Wizard School
+# Late for Class
 
-A small 3D platformer made only of what the creators export. The plan, the
+A two-minute 3D platformer demo made only of what the creators export. The plan, the
 rules and who is making what: `PLAN.md`.
 
-## So far
-She walks, runs and jumps round a plain practice yard (not the game's yard),
-picks up coins and talks to the teacher.
+## What you do
+Get from the school gate to the classroom door before the bell. Time left and
+coins make the grade, A to detention. Then again, to beat it.
 
 | | Keyboard | Controller |
 |---|---|---|
@@ -14,10 +14,10 @@ picks up coins and talks to the teacher.
 | Talk (and move the talk on) | E, Enter (or Space) | right button (or jump) |
 | Turn the camera | left / right arrows, mouse drag | right stick |
 | Camera behind her | C | left shoulder, right stick click |
-| Pause | Escape | Start |
+| Pause (go on, start again) | Escape | Start |
 
-On a phone: thumb on the left half runs, a drag on the right half turns the
-camera, a tap jumps (beside the teacher: talks), until the Game UI's own stick and buttons are here.
+On a phone: the stick and buttons on the screen; a drag anywhere else turns
+the camera.
 
 ## The creators' files
 Not in git. Write them first (each person takes about two minutes):

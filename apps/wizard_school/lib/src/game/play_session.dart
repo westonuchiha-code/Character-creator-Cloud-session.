@@ -12,6 +12,7 @@ import '../scene/effects_view.dart';
 import '../scene/hero_view.dart';
 import '../scene/person_view.dart';
 import '../scene/place_view.dart';
+import '../sim/bell_run.dart';
 import '../sim/hero.dart';
 import '../sim/moving.dart';
 import '../sim/pickups.dart';
@@ -27,6 +28,19 @@ const gameEffects = [
 ];
 const _jet = 'smoke_jet_violet', _puff = 'smoke_burst_hand_violet';
 
+/// A spot to get to: its middle, on the ground there.
+class Goal {
+  const Goal(this.x, this.y, this.z, {this.near = 1.5});
+  final double x, y, z, near;
+
+  bool reached(Hero h) {
+    final dx = h.x - x, dz = h.z - z;
+    return h.grounded &&
+        (h.y - y).abs() < 0.5 &&
+        dx * dx + dz * dz < near * near;
+  }
+}
+
 class PlaySession {
   PlaySession(
     this.place,
@@ -35,6 +49,7 @@ class PlaySession {
     this.coinsView,
     this.teacher,
     this.effects, {
+    this.goal,
     this.tuning = const Tuning(),
     double fallenBelow = -12,
   }) : hero = Hero(place.data.solids, tuning: tuning, fallenBelow: fallenBelow),
@@ -68,6 +83,60 @@ class PlaySession {
 
   /// The crates to push, plates and gates.
   late final workings = workingsOf(place.data);
+
+  /// Where she must get to (null: nowhere), and the run there against
+  /// the bell.
+  final Goal? goal;
+  BellRun run = BellRun();
+
+  /// The best run since the game was opened.
+  BellRun? best;
+
+  /// Back at the start, everything as it was.
+  void again() {
+    hush('magic_charge_loop');
+    hush('world_push_loop');
+    workings.reset();
+    place.mend();
+    coins.reset();
+    caster.reset();
+    talk = null;
+    aim = null;
+    run = BellRun();
+    _falls = hero.falls;
+    toStart();
+  }
+
+  void _runOn(double dt, Asked a) {
+    if (goal == null || run.over) return;
+    if (a.x != 0 || a.y != 0 || a.jump || a.cast) run.start();
+    run.advance(dt, (what) => play(_runSounds[what]!));
+    if (goal!.reached(hero)) {
+      run.arrive(coins.worth);
+      play(switch (run.grade) {
+        Grade.a => 'ui_level_up',
+        Grade.b || Grade.c => 'ui_quest_done',
+        _ => 'ui_error',
+      });
+    }
+    if (run.over) {
+      hush('magic_charge_loop');
+      hush('world_push_loop');
+      final b = best;
+      if (run.arrived &&
+          (b == null ||
+              run.grade.index < b.grade.index ||
+              run.grade == b.grade && run.points > b.points)) {
+        best = run;
+      }
+    }
+  }
+
+  static const _runSounds = {
+    'beep': 'ui_count_beep',
+    'bell': 'thing_phone_ring_real',
+    'shut': 'ui_error',
+  };
 
   /// What a spell cast now would go to.
   Castable? aim;
@@ -124,6 +193,7 @@ class PlaySession {
   }
 
   void advance(double dt, Asked a) {
+    if (run.over) a = const Asked();
     // (The jump button moves the talk on too: the one most pressed.)
     final talks = a.talk && !_talkHeld;
     final jumps = a.jump && !_jumpHeld;
@@ -153,6 +223,8 @@ class PlaySession {
         _swallow = talk != null;
       }
     }
+    if (talk == null) _runOn(dt, a);
+    if (run.over) a = const Asked();
     if (a.cast && !_castHeld && !caster.busy && hero.grounded && talk == null) {
       caster.begin();
       play('magic_charge_loop');
@@ -207,6 +279,9 @@ class PlaySession {
   }
 
   bool _swallow = false;
+
+  /// The jump button held now does nothing till it is let go.
+  void swallowJump() => _swallow = _jumpHeld = true;
 
   void _splash() {
     play('body_splash');

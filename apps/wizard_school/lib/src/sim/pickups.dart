@@ -4,13 +4,14 @@ library;
 import 'dart:math' as math;
 
 class Pickup {
-  Pickup(this.kind, this.worth, this.x, this.y, this.z);
+  Pickup(this.kind, this.worth, this.x, this.y, this.z) : _home = (x, y, z);
   final String kind;
   final int worth;
 
   /// Its middle.
   double x, y, z;
   bool taken = false;
+  final (double, double, double) _home;
 
   /// Still inside something (a crate's node), out of sight and reach.
   String? inside;
@@ -28,11 +29,22 @@ class Pickup {
   }
 
   double _pull = 0;
+
+  /// Back where it lay, in [crate] if it was in one.
+  void reset(String? crate) {
+    x = _home.$1;
+    y = _home.$2;
+    z = _home.$3;
+    taken = false;
+    inside = crate;
+    _flying = _pull = 0;
+  }
 }
 
 class Pickups {
-  Pickups(this.all);
+  Pickups(this.all) : _inside = [for (final p in all) p.inside];
   final List<Pickup> all;
+  final List<String?> _inside;
 
   /// How near they start to come, and how near they are hers.
   static const near = 1.5, hers = 0.45;
@@ -40,6 +52,14 @@ class Pickups {
   int worth = 0;
   int get taken => all.where((p) => p.taken).length;
   int get left => all.length - taken;
+
+  /// All of them lying where they were.
+  void reset() {
+    worth = 0;
+    for (final (i, p) in all.indexed) {
+      p.reset(_inside[i]);
+    }
+  }
 
   /// [dt] seconds on, her middle at ([x], [y], [z]); calls [got] for each
   /// one taken.

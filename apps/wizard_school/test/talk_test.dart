@@ -87,7 +87,7 @@ void main() {
         c.taken = true;
       }
       play(0.1, const Asked(talk: true));
-      expect(s.talk!.lines.first.text, startsWith('Every last one'));
+      expect(s.talk!.lines.first.text, startsWith('Every last coin'));
     });
 
     test('every coin can be had where it lies', () {
@@ -100,8 +100,8 @@ void main() {
         expect(c.taken, true, reason: '${c.x}, ${c.z}');
       }
       final crates = s.place.data.breakables.length;
-      expect(n, 20 + 2 + 2 * crates);
-      expect(s.coins.worth, 20 + 2 * 5 + 2 * crates);
+      expect(n, 24 + 2 + 2 * crates);
+      expect(s.coins.worth, 24 + 2 * 5 + 2 * crates);
     });
 
     test(
@@ -164,8 +164,11 @@ void main() {
         return at;
       }
 
-      // In front of it, facing it.
+      // On the crate pushed before it, facing it.
+      final crate = s.workings.blocks.firstWhere((b) => b.box.y < 1).box;
+      crate.z = 15.5;
       s.hero.placeAt(2, 15.4, face: 0);
+      expect(s.hero.y, closeTo(1, 0.1));
       s.camera.snap(2, 0, 15.4, 0);
       play(0.3);
       var last = hips();
@@ -182,7 +185,7 @@ void main() {
         if (hung && s.hero.climb == null) break;
       }
       expect(hung, true);
-      expect(s.hero.y, closeTo(3.2, 0.02));
+      expect(s.hero.y, closeTo(4.2, 0.02));
       s.hero.placeAt(rare.x, rare.z);
       play(0.6);
       expect(rare.taken, true);

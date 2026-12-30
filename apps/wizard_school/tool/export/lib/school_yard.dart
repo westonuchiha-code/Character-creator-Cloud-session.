@@ -87,7 +87,8 @@ RoomDesign schoolYard() {
           // The tower, its porch, and the high ledge by the gate.
           block('tower', 36, 28, 12, 12, 15, finish: 'dgRuinRose'),
           block('porch', 36, 40, 12, 7, 6.4, finish: 'dgRuinRose'),
-          block('ledge', 40, 74, 8, 6, 3.2),
+          // (Out of reach but from the crate, pushed before it.)
+          block('ledge', 40, 74, 8, 6, 4.2),
         ],
         pits: [
           pit('moatRight', 44, 0, 14, 18, wet: true),
@@ -110,6 +111,7 @@ RoomDesign schoolYard() {
     ('tkCrate', 57, 60, 0, 0),
     ('tkCrate', 60, 58, 0, 0),
     ('tkCrate', 74, 63, 0, 0),
+    ('dwPushCrate', 43, 64, 0, 0),
     // The way on: a crate to push onto the plate, the gate it opens.
     ('dwPushCrate', 4, 47, 0, 1),
     ('dwPlate', 12, 51, 0, 1),
@@ -124,7 +126,7 @@ RoomDesign schoolYard() {
     ('ntTreeRound', 73, 50, 0, 0),
     ('ntTreeRound', 46, 60, 0, 0),
     ('ntTreeTall', 52, 34, 0, 0),
-    ('ntTreeRound', 25, 30, 0, 0),
+    ('ntTreeRound', 49, 22, 0, 0),
     ('ntBushRound', 76, 70, 0, 0),
     ('ntBushRound', 50, 48, 0, 0),
     ('ntBushRound', 74, 40, 0, 0),
@@ -231,6 +233,38 @@ RoomDesign schoolYardPlatforms() {
     turner.copyWith(spin: -0.7854, phase: 0.1),
     width: 6,
     depth: 2,
+  );
+  // The short way: from the north wall behind the tower, over the bare
+  // yard. Small, and none of them waits long.
+  platform(
+    'shortA',
+    PlatformMade.stone,
+    24,
+    22,
+    4.6,
+    PlatformMotion.of(PlatformKind.crumble).copyWith(hold: 0.8),
+    width: 3,
+    depth: 3,
+  );
+  platform(
+    'shortB',
+    PlatformMade.stone,
+    26,
+    29,
+    5.2,
+    const PlatformMotion(to: (2, 0, 0), speed: 1.6, pause: 0.8),
+    width: 3,
+    depth: 3,
+  );
+  platform(
+    'shortC',
+    PlatformMade.stone,
+    30,
+    35,
+    5.8,
+    PlatformMotion.of(PlatformKind.crumble).copyWith(hold: 0.8),
+    width: 3,
+    depth: 3,
   );
   return repairRoom(d);
 }

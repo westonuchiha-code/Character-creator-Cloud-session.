@@ -4,8 +4,9 @@ library;
 
 import 'dart:math' as math;
 
-import '../scene/place_view.dart' show Breakable;
+import '../scene/place_view.dart' show Breakable, PlaceData;
 import '../sim/pickups.dart';
+import 'play_session.dart' show Goal;
 import '../sim/solids.dart';
 import '../sim/talk.dart';
 
@@ -18,10 +19,12 @@ const _coins = [
   (-14.0, -9.0), (-16.5, -6.0), (-14.0, -3.0), (-16.5, 0.0), // on the tiles
   (-9.0, -15.5), (-14.0, -14.5), // past it, to the chasm
   (-13.0, 3.5), (-15.5, 11.0), // the ledge past it, through the gate
-  (-13.0, 13.0), (0.0, 1.8), (2.5, 2.5), // to the tower
+  (-13.0, 13.0), (0.0, 2.6), (2.5, 2.5), // to the tower
+  (-7.25, -8.25), (-4.25, -1.25), // the short way
+  (0.8, 18.5), (3.2, 18.5), // beside the disc on the high ledge
 ];
 
-/// Off the way: behind the tower, on the high ledge.
+/// Off the way: behind the tower, on the high ledge (up from the crate).
 const _rare = [(1.0, -7.0), (2.0, 18.5)];
 
 List<Pickup> yardCoins(Solids s) => [
@@ -32,6 +35,13 @@ List<Pickup> yardCoins(Solids s) => [
     for (final (x, z) in list)
       Pickup(kind, worth, x, s.floorBelow(x, z, 50)!.y + 0.75, z),
 ];
+
+/// Before the class's door, on the porch.
+Goal classDoor(PlaceData d) {
+  final m = d.movers.firstWhere((m) => m.object == 'dwStoneDoor');
+  final z = m.restZ + 1;
+  return Goal(m.restX, d.solids.floorBelow(m.restX, z, 9)!.y, z);
+}
 
 /// Two coins inside every crate.
 List<Pickup> crateCoins(List<Breakable> crates) => [
@@ -44,33 +54,31 @@ const teacherX = 6.8, teacherZ = 13.4;
 const teacherFacing = math.pi * 0.25;
 
 List<Line> teacherSays({required int left, required bool met}) => left == 0
-    ? const [
-        Line('Every last one! You were on those walls like a cat.'),
-        Line(
-          "Hang on to them. Somebody in my class sells things "
-          "you'll want.",
-          move: 'talkExplain',
-        ),
-      ]
+    ? const [Line('Every last coin! Now get to that door.')]
     : met
     ? const [
+        Line('Up the steps, over the water, round the wall. Run!'),
         Line(
-          'Up the steps, over the water, round the wall. '
-          'The door is half way up the tower.',
+          'Or hop the stones behind the tower. '
+          'Quicker, but it is a long way down.',
           move: 'talkExplain',
         ),
       ]
     : const [
-        Line("There you are! Nice hat. And you found your vape stick."),
+        Line("There you are! The bell is about to ring."),
         Line(
-          'My class is up there, in the tower. '
-          'Yes, that door. No, there are no stairs.',
+          'Class is through the door half way up that tower. '
+          'Up the steps and round the wall.',
           move: 'talkExplain',
         ),
         Line(
-          'Draw in, hold it, then blow it at those crates. '
-          'Hold it longer for a big one.',
+          'Hop the stones behind the tower if you dare. '
+          'Quicker, but it is a long way down.',
           move: 'talkExplain',
         ),
-        Line('Then come and find me. We are summoning something with legs.'),
+        Line(
+          'Blow at crates with your vape stick for coins. '
+          'Coins help your grade.',
+          move: 'talkExplain',
+        ),
       ];

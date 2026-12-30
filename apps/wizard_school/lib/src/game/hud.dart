@@ -12,7 +12,9 @@ import 'package:flutter/services.dart' show FontLoader;
 import 'package:material_ui/material_ui.dart';
 
 import '../exports/glb.dart' show Json;
+import '../sim/bell_run.dart' show Grade;
 import '../sim/spell.dart' show Castable;
+import 'panel.dart';
 import 'play_session.dart';
 
 class UiPiece {
@@ -52,7 +54,7 @@ class UiPiece {
       draw(c, at - Offset(_pivot![0] * dot, _pivot[1] * dot), dot, frame);
 
   /// Stretched over [r], its edges as drawn.
-  void drawOver(Canvas c, Rect r, double dot) {
+  void drawOver(Canvas c, Rect r, double dot, [int frame = 0]) {
     final s = about['slice']! as Json;
     double of(String k) => (s[k]! as num).toDouble();
     final xs = [0.0, of('left'), wide - of('right'), wide];
@@ -73,7 +75,12 @@ class UiPiece {
       for (var j = 0; j < 3; j++) {
         c.drawImageRect(
           image,
-          Rect.fromLTRB(xs[i], ys[j], xs[i + 1], ys[j + 1]),
+          Rect.fromLTRB(
+            xs[i],
+            ys[j],
+            xs[i + 1],
+            ys[j + 1],
+          ).shift(Offset(frame * wide, 0)),
           Rect.fromLTRB(xd[i], yd[j], xd[i + 1], yd[j + 1]),
           _paint,
         );
@@ -88,7 +95,8 @@ class Hud {
   static const _names = [
     'window_candy', 'title_plate_candy', 'arrow_next_candy', //
     'arrow_target_candy', 'money_plate', 'icon_money_2', 'digits_hud',
-    'icon_talk',
+    'icon_talk', 'race_stat_candy', 'digits_race', 'digits_race_red',
+    'button_candy',
   ];
 
   static Future<Hud> load(Future<Uint8List> Function(String path) file) async {
@@ -122,11 +130,23 @@ class Hud {
 
   /// Draws it over a picture [size] big; a dot is a whole number of the
   /// screen's own pixels ([pixelRatio] of them to a unit).
-  void paint(Canvas c, Size size, PlaySession s, double pixelRatio) {
+  void paint(
+    Canvas c,
+    Size size,
+    PlaySession s,
+    double pixelRatio, [
+    Panel? panel,
+  ]) {
+    _buttons.clear();
     final dot =
         math.max(1, (size.shortestSide * pixelRatio / 240).round()) /
         pixelRatio;
+    if (s.goal != null) _clock(c, s, dot);
     _count(c, s, dot);
+    if (panel != null) {
+      _panel(c, size, s, panel, dot);
+      return;
+    }
     final talk = s.talk;
     if (talk == null) {
       _mark(c, size, s, dot);
@@ -200,8 +220,103 @@ class Hud {
     )..layout(maxWidth: wide);
   }
 
-  void _count(Canvas c, PlaySession s, double dot) {
+  /// The time to the bell, on its plate.
+  void _clock(Canvas c, PlaySession s, double dot) {
     final at = Offset(8 * dot, 8 * dot);
+    final plate = _pieces['race_stat_candy']!;
+    plate.draw(c, at, dot, 2);
+    final red = s.run.last10;
+    final digits = _pieces[red ? 'digits_race_red' : 'digits_race']!;
+    final glyphs = digits.about['glyphs']!;
+    final list = glyphs is String
+        ? glyphs.split('')
+        : (glyphs as List).cast<String>();
+    final widths = (digits.about['glyphWidths']! as List).cast<num>();
+    final slot =
+        ((plate.about['hud']! as Json)['slots']! as List).first as Json;
+    final r = (slot['rect']! as List).cast<num>();
+    var x = (r[0] + r[2]).toDouble();
+    for (final g in s.run.shown.split('').reversed) {
+      final i = list.indexOf(g);
+      x -= widths[i] + 1;
+      digits.draw(c, at + Offset(x * dot, r[1] * dot), dot, i);
+    }
+  }
+
+  final _buttons = <Rect>[];
+
+  /// Which of the window's buttons is at [p] (null: none).
+  int? buttonAt(Offset p) {
+    final i = _buttons.indexWhere((r) => r.contains(p));
+    return i < 0 ? null : i;
+  }
+
+  static const _ink = Color(0xFF3A1E4A), _red = Color(0xFFC8203C);
+
+  void _panel(Canvas c, Size size, PlaySession s, Panel p, double dot) {
+    double whole(double v) => (v / dot).roundToDouble() * dot;
+    final run = s.run;
+    final graded = p.kind == PanelKind.graded;
+    final wide = 190 * dot;
+    final high = (graded ? 156 : 74) * dot;
+    final box = Rect.fromLTWH(
+      whole((size.width - wide) / 2),
+      whole((size.height - high) / 2),
+      wide,
+      high,
+    );
+    _pieces['window_candy']!.drawOver(c, box, dot);
+    void middle(TextPainter t, double y) => t.paint(
+      c,
+      Offset(whole(box.center.dx - t.width / 2), box.top + y * dot),
+    );
+    void row(String name, String value, double y) {
+      final left = box.left + 22 * dot, right = box.right - 22 * dot;
+      _text(name, dot, ink: _ink).paint(c, Offset(left, box.top + y * dot));
+      final v = _text(value, dot, ink: _ink);
+      v.paint(c, Offset(whole(right - v.width), box.top + y * dot));
+    }
+
+    if (graded) {
+      final g = run.grade;
+      row(run.late ? 'Late by' : 'Time left', run.shown, 10);
+      row('Coins', '${run.arrived ? run.coins : s.coins.worth}', 25);
+      row('Points', '${run.points}', 40);
+      if (p.age > 0.5) {
+        final big = _text(
+          g.name,
+          dot * (g == Grade.detention ? 2 : 4),
+          ink: _red,
+        );
+        middle(big, g == Grade.detention ? 72 : 54);
+      }
+      if (s.best case final b?) {
+        middle(
+          _text('Best: ${b.grade.name}, ${b.points} points', dot, ink: _ink),
+          112,
+        );
+      }
+    } else {
+      middle(_text('Paused', dot, ink: _ink), 8);
+    }
+    for (final (i, choice) in p.choices.indexed) {
+      final r = Rect.fromLTWH(
+        box.left + 45 * dot,
+        box.top + (graded ? 130 : 26 + i * 22) * dot,
+        100 * dot,
+        20 * dot,
+      );
+      if (p.hears || !graded) {
+        _buttons.add(r);
+        _pieces['button_candy']!.drawOver(c, r, dot, i == p.chosen ? 1 : 0);
+        final t = _text(Panel.words[choice]!, dot, ink: _ink);
+        t.paint(c, Offset(whole(r.center.dx - t.width / 2), r.top + 3 * dot));
+      }
+    }
+  }
+
+  void _count(Canvas c, PlaySession s, double dot) {
+    final at = Offset(8 * dot, (s.goal == null ? 8 : 37) * dot);
     _pieces['money_plate']!.draw(c, at, dot);
     _pieces['icon_money_2']!.draw(c, at, dot);
     final digits = _pieces['digits_hud']!;
@@ -275,15 +390,21 @@ class Hud {
 }
 
 class HudPainter extends CustomPainter {
-  HudPainter(this.hud, this.session, this.pixelRatio, Listenable tick)
-    : super(repaint: tick);
+  HudPainter(
+    this.hud,
+    this.session,
+    this.pixelRatio,
+    Listenable tick, [
+    this.panel,
+  ]) : super(repaint: tick);
+  final Panel? Function()? panel;
   final Hud hud;
   final PlaySession session;
   final double pixelRatio;
 
   @override
   void paint(Canvas canvas, Size size) =>
-      hud.paint(canvas, size, session, pixelRatio);
+      hud.paint(canvas, size, session, pixelRatio, panel?.call());
 
   @override
   bool shouldRepaint(HudPainter old) => true;

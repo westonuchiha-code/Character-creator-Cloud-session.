@@ -46,6 +46,16 @@ class Caster {
   bool _blown = false;
   final bolts = <Bolt>[];
 
+  /// Nothing cast, nothing broken.
+  void reset() {
+    step = CastStep.none;
+    held = 0;
+    bolts.clear();
+    for (final c in things) {
+      c.done = false;
+    }
+  }
+
   bool get busy => step != CastStep.none;
   bool get big => held >= bigAfter;
 

@@ -9,6 +9,7 @@ import 'package:engine3d/gpu.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wizard_school/src/game/hud.dart';
 import 'package:wizard_school/src/game/input.dart';
+import 'package:wizard_school/src/game/panel.dart';
 import 'package:wizard_school/src/game/play_session.dart';
 import 'package:wizard_school/src/game/touch.dart';
 
@@ -153,6 +154,7 @@ void main() {
     }
 
     // Up onto the high ledge.
+    s.workings.blocks.firstWhere((b) => b.box.y < 1).box.z = 15.5;
     at(2, 15.4, 0);
     play(0.1, const Asked(y: 1));
     for (final wait in [0.55, 0.14, 0.18, 0.2, 0.25]) {
@@ -160,6 +162,20 @@ void main() {
       await shot(beside());
     }
     await shot();
+
+    // The short way, and the windows.
+    at(-8, -11.8, 0.35);
+    await shot();
+    await shot(
+      Camera(position: Vector3(-15, 9, -2), yaw: -1.5, pitch: -0.35, fov: 60),
+    );
+    s.run
+      ..left = 42
+      ..arrive(24);
+    s.best = s.run;
+    for (final p in [Panel.graded()..age = 3, Panel.paused()..age = 3]) {
+      shots.add(await _withHud(shots[shots.length - 2], hud, s, p));
+    }
 
     const across = 3;
     final rows = (shots.length / across).ceil();
@@ -185,10 +201,10 @@ void main() {
   });
 }
 
-Future<ui.Image> _withHud(ui.Image img, Hud hud, PlaySession s) {
+Future<ui.Image> _withHud(ui.Image img, Hud hud, PlaySession s, [Panel? p]) {
   final rec = ui.PictureRecorder();
   final c = ui.Canvas(rec)..drawImage(img, ui.Offset.zero, ui.Paint());
-  hud.paint(c, ui.Size(w.toDouble(), h.toDouble()), s, 1);
+  hud.paint(c, ui.Size(w.toDouble(), h.toDouble()), s, 1, p);
   return rec.endRecording().toImage(w, h);
 }
 

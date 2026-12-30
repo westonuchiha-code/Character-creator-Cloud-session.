@@ -1,6 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application
-        android:label="Wizard School"
+        android:label="Late for Class"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

@@ -1,4 +1,4 @@
-# The wizard game's Android APK (Wizard School), built only when started by hand
+# The wizard game's Android APK (Late for Class), built only when started by hand
 # (Actions tab or the API), posted to the wizard_school-latest pre-release.
 name: Wizard School APK
 
@@ -77,7 +77,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: ${{ matrix.app }}-latest
-          TITLE: Wizard School (latest)
+          TITLE: Late for Class (latest)
         run: |
           if ! gh release view "$TAG" >/dev/null 2>&1; then
             gh release create "$TAG" --prerelease --title "$TITLE" \

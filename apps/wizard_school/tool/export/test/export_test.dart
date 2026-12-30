@@ -44,7 +44,7 @@ const uiTheme = 'candy';
 const uiPieces = {
   'window', 'title_plate', 'dialog_tail', 'arrow_next', 'arrow_target', //
   'money_plate', 'icon_money_2', 'digits_hud', 'icon_talk',
-  'icon_magic',
+  'icon_magic', 'race_stat', 'digits_race', 'digits_race_red', 'button',
 };
 
 /// The touch controls: a style of the Game UI's, and what is used of it.
@@ -65,7 +65,8 @@ const sounds = [
   'ui_coin', 'ui_pickup_rare_dry', 'ui_text_high', 'ui_text_low', //
   'ui_text_next', 'magic_wind_cast', 'magic_cast', 'magic_charge_loop',
   'world_crate_break', 'world_push_loop', 'world_button_floor', 'world_gate',
-  'body_splash', 'body_grab',
+  'body_splash', 'body_grab', 'ui_move', 'ui_confirm', 'ui_count_beep',
+  'thing_phone_ring_real', 'ui_quest_done', 'ui_level_up', 'ui_error',
 ];
 
 void main() {
@@ -153,7 +154,7 @@ void main() {
     if (wanted('ui')) {
       final kit = packUiJob((
         themes: const [uiTheme],
-        styles: const [],
+        styles: const [touchStyle],
         touch: const [],
       ));
       final names = {

@@ -392,6 +392,14 @@ class PlaceView {
     data.solids.gone.add(b.part);
   }
 
+  /// Everything broken whole again.
+  void mend() {
+    for (final b in data.breakables) {
+      root.find(b.node)?.visible = true;
+      data.solids.gone.remove(b.part);
+    }
+  }
+
   void light(Scene scene) {
     final sky = data.extras['sky'];
     if (sky is String && sky.length == 7) {

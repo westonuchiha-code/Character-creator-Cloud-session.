@@ -1,4 +1,23 @@
-# Wizard school (working name): the first small piece
+# Late for Class: a demo
+
+**What it is (Duke's pitch, the owner said yes, 2026-12-30):** "You're a student and the bell is about to ring. You start at the school gate and have two minutes to get across the yard to the classroom door. You run, jump the moving platforms over the moat, climb the ledges, shove a crate into place to reach a high spot, and smash other crates for coins. If you fall in, you climb out and lose time. There's a safe, slow way and a risky shortcut. When you reach the door, you get a grade for your time and coins, from A down to detention. Then you try again to beat it."
+The owner: "let's stop calling them games okay they're demos"; "I don't want to completely drop anything we've already done".
+**Not in it, not to be built:** bus, hall, class, spell game, spider, slimes, shop, saving, story. What exists of them stays (`lib/src/sim/spell_ring.dart`), and the older plan is kept below for a later demo.
+
+**Built 2026-12-30, plays from gate to grade:**
+- Clock (`lib/src/sim/bell_run.dart`): two minutes from her first step; stands still while someone talks; beeps for the last ten seconds; then the bell. The door stays open 30 s more, for a D; after that, detention.
+- Grade: seconds left + 2 for each coin. A from 110, B from 75, C for any arrival before the bell. 40 coins' worth in all.
+- Played by the test player (`test/run_test.dart`, times on the clock): long way without a mistake 47 s, 106 points, B; the short way without a mistake 20 s, 119 points, A; slowly, stopping to look, 1:43, 50 points, C. A fall from the short way costs the whole climb again.
+- The short way: three small stones behind the tower, two of them falling after 0.8 s. The high ledge by the gate is 4.2 m: only from the crate pushed before it (a disc and two coins).
+- Windows: pause (go on, start again) and the grade; by touch, mouse, keys or controller. "Start again" puts everything back without loading.
+- `tool/video_test.dart` records a run, `tool/export/bin/gif.dart` makes the GIF.
+- The bell is the sound library's two-hammer bell (`thing_phone_ring_real`); a school bell of its own would be a question for Duke.
+**Easy to lift out for other demos:** walking and climbing (`sim/hero.dart`, `solids.dart`, `moving.dart`, `workings.dart`), camera (`game/chase_camera.dart`), talking (`sim/talk.dart`). None of them knows of the clock.
+**Left:** the push, then the phone build.
+
+---
+
+# The older, bigger plan (kept for a later demo)
 
 **Status, 2026-12-29: redone in full 3D from the owner's screenshots; waiting for the owner's yes. No game code before it.** Picture: `player_view.png` (what the player sees, PS1 look; drawn by `tool/route_picture/test/player_view_test.dart`). `route.png` is the first, side-on picture, kept as concept art.
 **The owner on the new picture (2026-12-29, verbatim):** "The bus looks all right and the environments aren't horrible but I think you could put a little more effort into them was that Fable or was that opus?" It was Opus; Fable then redid the hall, yard, class and cellar in the picture (the only Fable use so far). Waiting for the owner's look at it.

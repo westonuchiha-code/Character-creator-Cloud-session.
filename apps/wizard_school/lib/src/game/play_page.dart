@@ -19,6 +19,7 @@ import '../scene/place_view.dart';
 import '../sim/pickups.dart';
 import 'hud.dart';
 import 'input.dart';
+import 'panel.dart';
 import 'play_session.dart';
 import 'sounds.dart';
 import 'touch.dart';
@@ -57,7 +58,18 @@ Future<(PlaySession, Hud)> loadPlay(
     EffectsView.load(gameEffects, file),
     Hud.load(file),
   ).wait;
-  return (PlaySession(place, hero, coins, coinsView, teacher, effects), hud);
+  return (
+    PlaySession(
+      place,
+      hero,
+      coins,
+      coinsView,
+      teacher,
+      effects,
+      goal: classDoor(place.data),
+    ),
+    hud,
+  );
 }
 
 Future<Uint8List> _bundled(String path) async =>
@@ -85,7 +97,12 @@ class PlayPageState extends State<PlayPage> {
   late final bool _android = widget.android ?? Platform.isAndroid;
   late final _pad = PadReader(android: _android);
   final _focus = FocusNode(debugLabel: 'play');
-  bool paused = false, _pauseHeld = false;
+  bool _pauseHeld = false;
+
+  /// The window that is up: paused, or the grade.
+  Panel? panel;
+  Choice? _tapped;
+  bool get paused => panel?.kind == PanelKind.paused;
 
   /// The thumb stick and buttons (a phone's; null elsewhere).
   TouchControls? touch;
@@ -157,16 +174,37 @@ class PlayPageState extends State<PlayPage> {
       }
       t
         ..canTalk = s.canTalk
-        ..talking = s.talk != null && !paused;
+        ..talking = s.talk != null || panel != null;
       asked = asked.merge(t.ask());
     }
-    if (asked.pause && !_pauseHeld) paused = !paused;
-    _pauseHeld = asked.pause;
-    if (paused) {
-      _tick.value++;
-      return;
+    if (asked.pause && !_pauseHeld) {
+      if (paused) {
+        panel = null;
+      } else if (panel == null) {
+        panel = Panel.paused();
+        s
+          ..hush('magic_charge_loop')
+          ..hush('world_push_loop');
+      }
     }
-    s.advance(dt, asked);
+    _pauseHeld = asked.pause;
+    if (panel case final Panel p) {
+      // (A finger's choice comes from the button it is on, not as talk.)
+      final by = touch?.shown ?? false ? const Asked() : asked;
+      final choice = p.advance(dt, by, s.play) ?? _tapped;
+      _tapped = null;
+      if (choice != null) panel = null;
+      if (choice == Choice.again) {
+        Breadcrumbs.note('start again');
+        s.again();
+      }
+      // (The press that chose it is not a jump too.)
+      if (choice != null) s.swallowJump();
+    }
+    if (!paused) {
+      s.advance(dt, asked);
+      if (s.run.over) panel ??= Panel.graded();
+    }
     _hud?.advance(dt);
     _tick.value++;
   }
@@ -220,10 +258,22 @@ class PlayPageState extends State<PlayPage> {
                         s,
                         MediaQuery.devicePixelRatioOf(context),
                         _tick,
+                        () => panel,
                       ),
                     ),
                   ),
                   if (touch case final TouchControls t) TouchLayer(t, _tick),
+                  Listener(
+                    behavior: HitTestBehavior.translucent,
+                    onPointerDown: (e) {
+                      final p = panel;
+                      if (p == null || !p.hears) return;
+                      final i = _hud!.buttonAt(e.localPosition);
+                      if (i == null) return;
+                      s.play('ui_confirm');
+                      _tapped = p.choices[i];
+                    },
+                  ),
                 ],
               ),
       ),

@@ -12,14 +12,24 @@ import 'solids.dart';
 
 /// A crate or block she can push, a metre at a time.
 class PushBlock {
-  PushBlock(this.box);
+  PushBlock(this.box) : _start = (box.x, box.y, box.z);
   final MovingBox box;
+  final (double, double, double) _start;
 
   /// Where it is being pushed to (null: it stands).
   (double, double)? to;
 
   /// On its plate for good.
   bool home = false;
+
+  void reset() {
+    box
+      ..x = _start.$1
+      ..y = _start.$2
+      ..z = _start.$3;
+    to = null;
+    home = false;
+  }
 }
 
 /// A plate and the gate it opens.
@@ -43,6 +53,13 @@ class PlateGate {
   /// Something heavy stays on it: open for good.
   bool held = false;
   bool _told = false;
+
+  void reset() {
+    open = down = 0;
+    held = _told = false;
+    plate.y = _plateAt;
+    gate.y = _gateAt;
+  }
 }
 
 /// A platform that moves by itself, by the creators' own sums
@@ -64,8 +81,13 @@ class Rider {
 
   /// Where it rests, and how its object stands turned.
   final double x, y, z, turn;
-  final PlatformState _state;
+  PlatformState _state;
   late PlatformNow now;
+
+  void reset() {
+    _state = PlatformState(motion);
+    advance(0, false);
+  }
 
   void advance(double dt, bool ridden) {
     now = platformAt(motion, _state, dt, ridden);
@@ -104,6 +126,24 @@ class Workings {
   PushBlock? pushing;
   PushBlock? _against;
   double _for = 0;
+
+  /// Everything where it was at first.
+  void reset() {
+    pushing = _against = null;
+    _for = 0;
+    for (final b in blocks) {
+      b.reset();
+    }
+    for (final g in gates) {
+      g.reset();
+    }
+    for (final p in platforms) {
+      p.reset();
+    }
+    for (final m in solids.moving) {
+      m.mark();
+    }
+  }
 
   /// One step on, before she takes hers.
   void advance(double dt, Hero h, HeroWish w) {

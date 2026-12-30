@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import 'package:wizard_school/src/game/input.dart';
+import 'package:wizard_school/src/game/play_session.dart';
 import 'package:wizard_school/src/scene/place_view.dart';
 import 'package:wizard_school/src/sim/hero.dart';
 import 'package:wizard_school/src/sim/moving.dart';
@@ -11,6 +13,7 @@ class Walker {
     hero.drops.addAll(data.drops);
     hero.placeAt(data.startX, data.startZ, face: data.startFacing);
   }
+  Walker.of(this.data, this.hero, this.workings);
   final PlaceData data;
   final Hero hero;
   final Workings workings;
@@ -121,5 +124,120 @@ class Walker {
       );
     }
     return false;
+  }
+}
+
+/// The same in the whole game: what she wishes goes in as the player's
+/// stick and buttons, the camera kept behind her.
+class Player extends Walker {
+  Player(this.session)
+    : super.of(session.place.data, session.hero, session.workings);
+  final PlaySession session;
+
+  /// How long she stands before each leg of the way.
+  double hesitates = 0;
+
+  @override
+  bool to(double x, double z, {double seconds = 6, double near = 0.3}) {
+    if (hero.on == null) wait(hesitates);
+    return super.to(x, z, seconds: seconds, near: near);
+  }
+
+  /// Told what is asked for at every step.
+  void Function(Asked a)? heard;
+
+  void ask(Asked a) {
+    heard?.call(a);
+    session.advance(Hero.step, a);
+  }
+
+  void wait(double seconds, [Asked a = const Asked()]) {
+    for (var i = 0; i < seconds / Hero.step; i++) {
+      ask(a);
+    }
+  }
+
+  @override
+  void step(HeroWish w) {
+    final yaw = session.camera.yaw;
+    final s = math.sin(yaw), c = math.cos(yaw);
+    // (Turned with the right stick, as a player keeps it behind her.)
+    final off = math.atan2(-w.x, -w.z) - yaw;
+    final turn = math.atan2(math.sin(off), math.cos(off));
+    final runs = w.x * w.x + w.z * w.z > 0.2;
+    ask(
+      Asked(
+        x: w.x * c - w.z * s,
+        y: -w.x * s - w.z * c,
+        jump: w.jump,
+        lookX: runs && turn.abs() > 0.15 && turn.abs() < 2.8
+            ? (-turn).clamp(-0.6, 0.6)
+            : 0,
+      ),
+    );
+  }
+
+  MovingBox platform(String id) =>
+      data.platforms.firstWhere((p) => p.node == '${id}_platform').box;
+
+  /// The way both routes share: the steps and the water.
+  bool overWater() =>
+      [
+        (13.0, 7.0), (13.0, 4.25), (14.0, -0.25), (12.5, -4.75), //
+        (12.5, -11.0), (10.5, -15.5),
+      ].every((p) => to(p.$1, p.$2, near: 0.6)) &&
+      onto(platform('glideA')) &&
+      leaveFor(1, -15.5) &&
+      onto(platform('glideB')) &&
+      leaveFor(-9, -15.5);
+
+  /// Round by the wall: tiles, crate, gate, planks.
+  bool longWay() {
+    if (!to(-14, -13, near: 0.6)) return false;
+    for (final t in ['tile1', 'tile2', 'tile3', 'tile4']) {
+      if (!onto(platform(t))) return false;
+    }
+    final gate = workings.gates.single;
+    final crate = workings.blocks
+        .reduce((a, b) => a.box.y > b.box.y ? a : b)
+        .box;
+    bool push(double fx, double fz, HeroWish w, bool Function() done) {
+      if (!to(fx, fz, seconds: 8)) return false;
+      for (var i = 0; i < 1200 && !done(); i++) {
+        step(w);
+      }
+      return done();
+    }
+
+    return to(-14.5, 3.2, near: 0.5) &&
+        push(crate.x, crate.z - 0.9, const HeroWish(z: 1), () {
+          return crate.z > gate.plate.z - 0.05 && workings.pushing == null;
+        }) &&
+        to(crate.x - 1.2, crate.z - 1.2) &&
+        push(crate.x - 1.2, crate.z, const HeroWish(x: 1), () {
+          return gate.held;
+        }) &&
+        to(-15.75, 6.5) &&
+        to(-15.75, 11.5) &&
+        to(-12, 13, near: 0.6) &&
+        onto(platform('turnA')) &&
+        onto(platform('round')) &&
+        onto(platform('turnB')) &&
+        leaveFor(-1, 3);
+  }
+
+  /// The stones behind the tower.
+  bool shortWay() =>
+      to(-8, -12.5) &&
+      onto(platform('shortA')) &&
+      onto(platform('shortB')) &&
+      onto(platform('shortC')) &&
+      leaveFor(-1, 1.5);
+
+  /// To the door; the run is over.
+  bool toDoor() {
+    final g = session.goal!;
+    to(g.x, g.z, seconds: 3);
+    return session.run.arrived;
   }
 }

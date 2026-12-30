@@ -34,7 +34,7 @@ void main() {
     expect(w.data.drops.where((d) => d.water), hasLength(4));
     expect(w.data.drops.where((d) => !d.water), hasLength(2));
     expect(w.data.movers.map((m) => m.object), contains('dwPortcullis'));
-    expect(w.data.platforms, hasLength(9));
+    expect(w.data.platforms, hasLength(12));
   });
 
   test('the steps up to the ledge, one jump each', () {
@@ -77,7 +77,7 @@ void main() {
     // Shut: she does not get through, over or round it.
     expect(w.to(-15.7, 11.5, seconds: 8), false);
     expect(h.z, lessThan(8.6));
-    final crate = w.workings.blocks.single.box;
+    final crate = w.workings.blocks.firstWhere((b) => b.box.y > 3).box;
     void push(double fx, double fz, HeroWish wish, bool Function() done) {
       expect(w.to(fx, fz, seconds: 8), true, reason: '$fx, $fz');
       for (var i = 0; i < 1200 && !done(); i++) {
