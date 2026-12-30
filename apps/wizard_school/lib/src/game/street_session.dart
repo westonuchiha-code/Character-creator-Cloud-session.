@@ -57,42 +57,10 @@ Future<(StreetSession, Hud)> loadStreet(
         .then((f) => CarrierView.load(f, things.find('obj_sgMonitor1')!)),
   ).wait;
   return (
-    StreetSession(
-      place,
-      girl,
-      coins,
-      coinsView,
-      effects,
-      cars,
-      dogs,
-      cat,
-      man,
-      _toast(things),
-    ),
+    StreetSession(place, girl, coins, coinsView, effects, cars, dogs, cat, man),
     hud,
   );
 }
-
-/// The toast off its plate, its long side out in front. (It is cut in
-/// two there: a second one a little further on closes the cut.)
-Node _toast(Node things) => Node(
-  name: 'toast',
-  children: [
-    Node(
-      name: 'slice',
-      position: Vector3(0, -0.017, 0.066),
-      rotation: Quaternion.axisAngle(Vector3(0, 1, 0), math.pi / 2),
-      scale: Vector3.all(0.85),
-      children: [
-        for (final (x, y) in const [(0.0, 0.0), (-0.045, 0.0015)])
-          for (final part in ['bk_crust', 'bk_cheese'])
-            // (It lies 3 cm to one side of the plate's middle.)
-            copyNode(things.find('fdToast1_body_$part')!)
-              ..position = Vector3(x, y, -0.03),
-      ],
-    ),
-  ],
-);
 
 class StreetSession implements Playing {
   StreetSession(
@@ -104,8 +72,7 @@ class StreetSession implements Playing {
     this.carViews,
     this.dogViews,
     this.catView,
-    this.manView,
-    this.toast, {
+    this.manView, {
     this.tuning = const Tuning(),
   }) : hero = Hero(place.data.solids, tuning: tuning, fallenBelow: -12),
        camera = ChaseCamera(place.data.solids, tuning: tuning) {
@@ -141,7 +108,9 @@ class StreetSession implements Playing {
   final List<AnimalView> dogViews;
   final AnimalView catView;
   final CarrierView manView;
-  final Node toast;
+
+  /// Her slice of toast: nothing to see until the creators have one.
+  final Node toast = Node(name: 'toast');
   final Tuning tuning;
   final Hero hero;
 

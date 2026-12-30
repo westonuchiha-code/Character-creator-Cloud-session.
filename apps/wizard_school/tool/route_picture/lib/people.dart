@@ -20,7 +20,7 @@ final wand = const WeaponDesign(
   },
 ).normalized;
 
-/// The girl the player is.
+/// The girl the player is, in what she wears to school.
 final heroine = junoDesign
     .copyWith(
       name: 'Heroine',
@@ -33,12 +33,10 @@ final heroine = junoDesign
       }),
       hair: 'sideBraid',
       top: 'shirt_short_button',
-      outer: 'coat_long',
-      bottom: 'skirt_plaid_mini',
+      bottom: 'skirt_pleated_mini',
       socks: 'tights_opaque',
       shoes: 'highTop',
       accessories: const {
-        PartSlot.head: 'hat_wizard',
         PartSlot.neck: 'neck_tie_skinny',
         PartSlot.back: 'bag_mini_backpack_suede',
       },
@@ -49,17 +47,13 @@ final heroine = junoDesign
         ColorChannel.hairShade: 0xFF7A5AB8,
         ColorChannel.hairLight: 0xFFE6DAFF,
         ColorChannel.eye: 0xFFF09A1E,
-        ColorChannel.hat: 0xFF12636B,
-        ColorChannel.hatAccent: 0xFFFFB43C,
-        ColorChannel.top: 0xFFF6F0DC,
-        ColorChannel.accent: 0xFFFF8A3C,
-        ColorChannel.outer: 0xFF167A80,
-        ColorChannel.trim: 0xFFFFB43C,
-        ColorChannel.necklace: 0xFFFF7A2A,
-        ColorChannel.pendant: 0xFF12636B,
-        ColorChannel.bottom: 0xFF6A3A92,
-        ColorChannel.bottomTrim: 0xFFFFB43C,
-        ColorChannel.sock: 0xFF4A2A66,
+        ColorChannel.top: 0xFFFFFAF0,
+        ColorChannel.accent: 0xFFFFFAF0,
+        ColorChannel.necklace: 0xFFE0283C,
+        ColorChannel.pendant: 0xFFFFFAF0,
+        ColorChannel.bottom: 0xFF2446C8,
+        ColorChannel.bottomTrim: 0xFFFFFAF0,
+        ColorChannel.sock: 0xFF1E2450,
         ColorChannel.shoe: 0xFFFF7A2A,
         ColorChannel.sole: 0xFFF6F0DC,
         ColorChannel.bag: 0xFFFF7A2A,

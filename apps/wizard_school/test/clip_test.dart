@@ -12,7 +12,7 @@ import 'support/walker.dart';
 
 const joints = [
   'handL', 'handR', 'lowerArmL', 'lowerArmR', 'head', //
-  'fingertip_L', 'fingertip_R', 'mover_wizardTip',
+  'fingertip_L', 'fingertip_R',
 ];
 
 /// Looks at her every few steps while [p] plays.
@@ -46,8 +46,9 @@ class Look {
       final where = '$what $name at ${s.hero.x.round()}, ${s.hero.z.round()}';
       inside[where] = math.max(inside[where] ?? 0, deep);
     }
-    // The tip of her hat, over the middle of the picture.
-    final v = at['mover_wizardTip']! - c.position;
+    // The top of her hair (30 cm over the joint of her head), over the
+    // middle of the picture.
+    final v = at['head']! + Vector3(0, 0.31, 0) - c.position;
     if (v.length < 1.5) return;
     final up = math.atan2(v.y, math.sqrt(v.x * v.x + v.z * v.z)) - c.pitch;
     if (up > c.fov * math.pi / 360) out++;
@@ -55,7 +56,7 @@ class Look {
 
   void check() {
     expect(seen, greaterThan(50));
-    expect(out, 0, reason: 'her hat out of the picture');
+    expect(out, 0, reason: 'her head out of the picture');
     expect(inside, isEmpty);
   }
 }
