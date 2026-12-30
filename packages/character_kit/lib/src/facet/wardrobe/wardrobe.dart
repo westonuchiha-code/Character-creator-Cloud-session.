@@ -25,6 +25,9 @@ import 'pants.dart';
 import 'shorts.dart';
 import 'skirts.dart';
 import 'scarf.dart';
+import 'badges.dart';
+import 'gloves.dart';
+import 'waistcoats.dart';
 import 'shirt_button.dart';
 import 'shooting_shirt.dart';
 import 'skate_shoes.dart';
@@ -79,6 +82,9 @@ final List<FacetPart> wardrobeParts = [
   shirtShortButtonPen,
   neckTieSkinny,
   ...scarfParts,
+  ...badgeParts,
+  ...gloveParts,
+  ...waistcoatParts,
   shirtFlannelTied,
   ...funHats,
   ...funHats2,

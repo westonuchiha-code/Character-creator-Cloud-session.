@@ -50,7 +50,17 @@ CharacterDesign wearing(CharacterDesign d, String what) {
       final p = FacetParts.find(PartSlot.top, id)!;
       out = out.copyWith(outer: id, outerOpen: true);
       if (p.colorways.isNotEmpty) {
-        out = out.withColorway(p.colorways[n % p.colorways.length]);
+        final way = p.colorways[n % p.colorways.length];
+        // (Worn over a top that shows: in colours of its own.)
+        out = (p as TopPart).overTop
+            ? out.copyWith(
+                colors: {
+                  ...out.colors,
+                  for (final e in way.colors.entries)
+                    ColorScope.key(ColorScope.outer, e.key): e.value,
+                },
+              )
+            : out.withColorway(way);
       }
       continue;
     }

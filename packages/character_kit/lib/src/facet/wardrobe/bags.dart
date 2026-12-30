@@ -207,8 +207,7 @@ void _slab(
 }
 
 /// Where the clothes of [s] are at ([x], [y]): on the chest ([front]) or
-/// on the back; [rings]: of these on the back, not of the top's (an open
-/// jacket's).
+/// on the back; [rings]: of these, not of the top's (an open jacket's).
 double torsoSurface(
   FacetSpec s,
   double x,
@@ -216,7 +215,7 @@ double torsoSurface(
   bool front, {
   List<TorsoRing>? rings,
 }) {
-  if (front) return chestSurface(s, x, y);
+  if (front && rings == null) return chestSurface(s, x, y);
   final r = torsoOutlineAt(rings ?? s.torso, y) ?? (rings ?? s.torso).last;
   final pts = ringPoints(
     Vector3(0, y, r.z),
@@ -226,7 +225,7 @@ double torsoSurface(
     r.back,
     square: r.square,
   );
-  final corner = pts[0], side = pts[1];
+  final corner = pts[front ? 3 : 0], side = pts[front ? 2 : 1];
   final ax = x.abs();
   if (ax <= corner.x || side.x - corner.x < 1e-9) return corner.z;
   final t = ((ax - corner.x) / (side.x - corner.x)).clamp(0.0, 1.0);
