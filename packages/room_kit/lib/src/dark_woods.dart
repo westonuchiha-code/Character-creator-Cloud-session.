@@ -773,16 +773,46 @@ void _dwGrass(
   // together, and a field's own edge is no line.
   const jag = [0.0, 0.26, -0.1, 0.2, -0.24, 0.0, 0.24, -0.2, 0.1, -0.26, 0.0];
   n.lying = (_dwRoot, 'nt_leaf');
-  void under(Vector3 a, Vector3 b, Vector3 c) => n.tri(
-    a,
-    b,
-    c,
-    _dwRoot,
-    tex: 'nt_leaf',
-    ua: (a.x / 3, a.z / 3),
-    ub: (b.x / 3, b.z / 3),
-    uc: (c.x / 3, c.z / 3),
-  );
+  final mat = <(Vector3, Vector3, Vector3)>[];
+  void under(Vector3 a, Vector3 b, Vector3 c) {
+    mat.add((a, b, c));
+    n.tri(
+      a,
+      b,
+      c,
+      _dwRoot,
+      tex: 'nt_leaf',
+      ua: (a.x / 3, a.z / 3),
+      ub: (b.x / 3, b.z / 3),
+      uc: (c.x / 3, c.z / 3),
+    );
+  }
+
+  // How high the mat lies at ([x], [z]) (0: none there).
+  double matAt(double x, double z) {
+    for (final (a, b, c) in mat) {
+      final d = (b.z - c.z) * (a.x - c.x) + (c.x - b.x) * (a.z - c.z);
+      if (d.abs() < 1e-9) continue;
+      final u = ((b.z - c.z) * (x - c.x) + (c.x - b.x) * (z - c.z)) / d;
+      final v = ((c.z - a.z) * (x - c.x) + (a.x - c.x) * (z - c.z)) / d;
+      if (u < 0 || v < 0 || u + v > 1) continue;
+      return a.y * u + b.y * v + c.y * (1 - u - v);
+    }
+    return 0;
+  }
+
+  // How far from [foot] up its side to [to] a blade comes out of the mat:
+  // it starts there, for what is under the mat is never seen, and with no
+  // depth buffer it would show through.
+  double out(Vector3 foot, Vector3 to) {
+    var s = 0.0;
+    for (var i = 0; i < 6; i++) {
+      final p = foot + (to - foot) * s;
+      s = math.min(0.9, matAt(p.x, p.z) / (to.y - foot.y));
+    }
+    return s;
+  }
+
   const inner = 1.45;
   final ring = [
     for (final (x, z) in const [(1, 1), (1, -1), (-1, -1), (-1, 1)])
@@ -815,13 +845,21 @@ void _dwGrass(
     int c, {
     Vector3? knee,
   }) {
-    final l = foot - across, r = foot + across;
+    var l = foot - across, r = foot + across;
     if (knee == null) {
-      _dwBlades(n, l, r, tip, c);
+      final a = out(l, tip), b = out(r, tip);
+      l += (tip - l) * a;
+      r += (tip - r) * b;
+      _dwBlades(n, l, r, tip, c, up: (a, b, 1), over: (a / 2, 1 - b / 2, 0.5));
     } else {
       final kl = knee - across * 0.6, kr = knee + across * 0.6;
-      _dwBlades(n, l, r, kr, c, up: (0, 0, 0.8), over: (0, 1, 0.8));
-      _dwBlades(n, l, kr, kl, c, up: (0, 0.8, 0.8), over: (0, 0.8, 0.2));
+      final a = out(l, kl), b = out(r, kr);
+      l += (kl - l) * a;
+      r += (kr - r) * b;
+      final (ua, ub) = (0.8 * a, 0.8 * b);
+      final (oa, ob) = (0.2 * a, 1 - 0.2 * b);
+      _dwBlades(n, l, r, kr, c, up: (ua, ub, 0.8), over: (oa, ob, 0.8));
+      _dwBlades(n, l, kr, kl, c, up: (ua, 0.8, 0.8), over: (oa, 0.8, 0.2));
       _dwBlades(n, kl, kr, tip, c, up: (0.8, 0.8, 1), over: (0.2, 0.8, 0.5));
     }
   }
