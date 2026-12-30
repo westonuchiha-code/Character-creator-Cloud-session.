@@ -2,6 +2,7 @@
 
 Notes on what happened. Not the plan: work lives in MASTER_LIST.md.
 
+- 2026-12-29 (Room Creator, `school-rooms`): merged with the yards, pits and heights, and made to work together: tall windows and wall details in a yard's thick walls, rails down the flights between decks, window light down into pits, doors and windows over decks in the solids a game reads. Tests and sheet: `test/school_rooms.dart`.
 - 2026-12-29 (Room Creator, `school-rooms`, step 5 of 5): an indoor room's lamp brightness, lamp reach and its own light. The washed-out look came mostly from the room's own daylight, which alone lights the floor fully, so that can be turned down too; it is baked into the .glb, items placed in the room dim with it, and Clip Studio's rooms are lit the same.
 - 2026-12-29 (Room Creator, `school-rooms`, step 4 of 5): wall details for indoor rooms: one wall different, a lower band in a second finish with a rail, three skirtings, three cornices, one moulding colour. On rock the mouldings are set on the wall's own facets (following the formula they were made from left them poking through).
 - 2026-12-29 (Room Creator, `school-rooms`, step 3 of 5): a deck's columns (four sturdier styles), arches between them (round, pointed, low), and a banister or an iron rail in the solid parapet's place, down its stairs too, all in one stone colour. A rail stops where another deck goes on at the same height; the old solid parapet still runs across such a joint, as it always did (left alone: old rooms stay as they are).

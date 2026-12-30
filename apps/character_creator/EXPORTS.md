@@ -8103,8 +8103,13 @@ extras (outlines with a `bottom` and a `top`, another shape of list from
 this one). What is solid is what is drawn (steps stand up to a
 step's height over their slope, an arch's strips start up to 0.2 m behind
 it), checked by rays through the exported file in
-`packages/room_kit/test/pits_test.dart`. Things to know:
+`packages/room_kit/test/pits_test.dart` and `school_rooms_test.dart`.
+Things to know:
 
+- A banister or an iron rail along a deck is its `part: parapet` box, as
+  the plain parapet is (`open`: none); the rails down the sides of a
+  flight are drawn only, and so are mouldings and arches. Dressed columns
+  have the plain ones' 0.3 m box.
 - A **rough** room's rock stands out from these boxes, up to 0.7 m: use
   the drawn walls, or both.
 - A **crumbled** wall is solid only as high as each of its stones stands

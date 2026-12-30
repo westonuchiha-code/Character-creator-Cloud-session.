@@ -1711,6 +1711,16 @@ List<(double, double, double, double)> floorRects(RoomDesign d) {
   final yard = d.openSky && !d.outdoor;
   final t = roomWallDepth(d);
   final sm = yard ? finish.metres : 1.0;
+  // (Its pieces cut at the same places, so they share every corner and
+  // no speck shows between them: a yard's, and a room's with openings or
+  // a band that older rooms do not have.)
+  final tight =
+      yard ||
+      !d.outdoor &&
+          !d.rough &&
+          !d.crumbled &&
+          (d.trim.band != null ||
+              d.openings.any((o) => o.level == 1 || o.styleInfo?.tall != null));
   final convex = run.convexStart(d);
   final openings = [
     for (final o in d.openings)
@@ -1762,7 +1772,7 @@ List<(double, double, double, double)> floorRects(RoomDesign d) {
   // (A crumbled ruin: every face of the run with a column at each half
   // metre along it, so their broken tops are one line, rough_build.dart.)
   List<double>? knots(double from, double to) {
-    if ((!d.crumbled && !yard) || d.outdoor) return null;
+    if ((!d.crumbled && !tight) || d.outdoor) return null;
     final out = <double>[0];
     final span = to - from;
     if (span.abs() < 1e-9) return null;
@@ -1797,7 +1807,7 @@ List<(double, double, double, double)> floorRects(RoomDesign d) {
   // (A yard: every wall, and every piece of one round its openings, cut
   // at the same heights, those of all its openings among them: where two
   // pieces meet they share every corner, and no speck of sky shows.)
-  final levels = !yard
+  final levels = !tight
       ? const <double>[]
       : ({
           0.0,
@@ -1817,7 +1827,7 @@ List<(double, double, double, double)> floorRects(RoomDesign d) {
                 }(),
           if (d.trim.band != null) d.trim.bandHeight,
         }.toList()..sort());
-  List<double>? rowsOf(double y0, double y1) => !yard
+  List<double>? rowsOf(double y0, double y1) => !tight
       ? null
       : [
           0,
