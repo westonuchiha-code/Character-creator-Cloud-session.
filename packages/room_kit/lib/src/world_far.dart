@@ -363,6 +363,7 @@ class FarMass {
   double get height => rings.last[0] - rings.first[0];
   double get width =>
       rings.map((r) => math.max(r[3] - r[1], r[4] - r[2])).reduce(math.max);
+
   double get volume {
     var v = 0.0;
     for (var k = 0; k + 1 < rings.length; k++) {
@@ -446,9 +447,17 @@ class FarMass {
       for (var s = 0; s < 4; s++) {
         final lo = side(a, s, a[0] - (k == 0 ? down : 0));
         final hi = side(b, s, b[0]);
+        // (A slope of a building is its roof: its own way up, and the
+        // colour of what faces up.)
+        final rise = b[0] - a[0];
+        final run = normals[s].dot(lo[0] - hi[0]);
+        final roof = building && run > rise * 0.35;
+        final n = roof
+            ? (normals[s] * rise + Vector3(0, run, 0)).normalized()
+            : normals[s];
         final i = [
           for (final p in [...lo, ...hi])
-            o.vert(p.x, p.y, p.z, normals[s], sides[s]),
+            o.vert(p.x, p.y, p.z, n, roof ? top : sides[s]),
         ];
         o
           ..tri(i[0], i[1], i[2], normals[s])
@@ -461,10 +470,12 @@ class FarMass {
 }
 
 /// The thing [p] (a root part of a tile, in the tile's metres) as a
-/// mass, or null when it has nothing to show.
-FarMass? _massOf(RoomPart p, _Means means) {
+/// mass, or null when it has nothing to show. [of]: the place of the
+/// building [p] is a piece of.
+FarMass? _massOf(RoomPart p, _Means means, [Matrix4? of]) {
   final soup = _Soup();
-  final at = Matrix4.compose(p.position, p.rotation, Vector3.all(1));
+  final own = Matrix4.compose(p.position, p.rotation, Vector3.all(1));
+  final at = of == null ? own : of * own;
   bool solid(RoomPart q) =>
       q.extras['shadow'] != true &&
       q.extras['ground'] == null &&
@@ -506,56 +517,22 @@ FarMass? _massOf(RoomPart p, _Means means) {
   }
 
   final h = y1 - y0;
-  final rings = <List<double>>[];
-  for (final (f, at) in const [
-    (0.04, 0.0),
-    (0.35, 0.35),
-    (0.7, 0.7),
-    (0.96, 1.0),
-  ]) {
+  final building =
+      of != null ||
+      p.name.startsWith('building_') ||
+      p.extras['building'] != null;
+  final rings = building ? _outline(soup, cut, y0, y1) : <List<double>>[];
+  for (final (f, at)
+      in building
+          ? const <(double, double)>[]
+          : const [(0.04, 0.0), (0.35, 0.35), (0.7, 0.7), (0.96, 1.0)]) {
     final c = cut(y0 + h * f) ?? (rings.isEmpty ? null : rings.last.sublist(1));
     if (c == null) continue;
     rings.add([y0 + h * at, ...c]);
   }
   if (rings.length < 2) return null;
-  // (Where it goes in all at once, a tank on a flat roof, a tower on a
-  // hall: a ledge there, not a slope from ring to ring.)
-  double apart(List<double> a, List<double> b) {
-    var most = 0.0;
-    for (var i = 0; i < 4; i++) {
-      most = math.max(most, (a[i] - b[i]).abs());
-    }
-    return most;
-  }
-
-  final building =
-      p.name.startsWith('building_') || p.extras['building'] != null;
-  for (var k = building ? rings.length - 1 : 0; k > 0; k--) {
-    final a = rings[k - 1].sublist(1), b = rings[k].sublist(1);
-    final far = apart(a, b);
-    if (far < 1) continue;
-    var lo = math.max(rings[k - 1][0], y0 + h * 0.04);
-    var hi = math.min(rings[k][0], y0 + h * 0.96);
-    var below = a, above = b;
-    for (var n = 0; n < 7 && hi - lo > 0.05; n++) {
-      final y = (lo + hi) / 2;
-      final c = cut(y);
-      if (c == null) break;
-      if (apart(c, a) <= apart(c, b)) {
-        lo = y;
-        below = c;
-      } else {
-        hi = y;
-        above = c;
-      }
-    }
-    if (hi - lo > h * 0.02 + 0.05 || apart(below, above) < far * 0.6) continue;
-    rings
-      ..insert(k, [hi, ...above])
-      ..insert(k, [hi, ...below]);
-  }
   // (A ring between two it lies straight between says nothing.)
-  for (var k = rings.length - 2; k > 0; k--) {
+  for (var k = building ? 0 : rings.length - 2; k > 0; k--) {
     final a = rings[k - 1], b = rings[k], c = rings[k + 1];
     final t = (b[0] - a[0]) / (c[0] - a[0]);
     var off = 0.0;
@@ -627,6 +604,184 @@ FarMass? _massOf(RoomPart p, _Means means) {
     }
   }
   return mass;
+}
+
+/// How far apart two extents are: the most any side of one is from the
+/// other's.
+double _apart(List<double> a, List<double> b) {
+  var most = 0.0;
+  for (var i = 0; i < 4; i++) {
+    most = math.max(most, (a[i] - b[i]).abs());
+  }
+  return most;
+}
+
+/// A building's rings, from its true extent at many heights ([soup] its
+/// triangles, from [y0] to [y1]; [cut]: its extent at one height): where
+/// it goes in or out all at once (a tank on a flat roof, eaves, a tower
+/// on a hall) a ledge there, between those only the rings its walls and
+/// roofs need.
+List<List<double>> _outline(
+  _Soup soup,
+  List<double>? Function(double y) cut,
+  double y0,
+  double y1,
+) {
+  const levels = 24;
+  final h = y1 - y0, step = h / levels, v = soup.v;
+  final at = List.generate(
+    levels,
+    (_) => [
+      double.infinity,
+      double.infinity,
+      -double.infinity,
+      -double.infinity,
+    ],
+  );
+  for (var t = 0; t < soup.count; t++) {
+    final o = t * 27;
+    for (var e = 0; e < 3; e++) {
+      final a = o + e * 9, b = o + (e + 1) % 3 * 9;
+      final ya = v[a + 1], yb = v[b + 1];
+      if (ya == yb) continue;
+      final lo = math.min(ya, yb), hi = math.max(ya, yb);
+      final k0 = math.max(0, ((lo - y0) / step - 0.5).ceil());
+      final k1 = math.min(levels - 1, ((hi - y0) / step - 0.5).floor());
+      for (var k = k0; k <= k1; k++) {
+        final f = (y0 + (k + 0.5) * step - ya) / (yb - ya);
+        final x = v[a] + (v[b] - v[a]) * f;
+        final z = v[a + 2] + (v[b + 2] - v[a + 2]) * f;
+        final r = at[k];
+        r[0] = math.min(r[0], x);
+        r[1] = math.min(r[1], z);
+        r[2] = math.max(r[2], x);
+        r[3] = math.max(r[3], z);
+      }
+    }
+  }
+  var all = <List<double>>[
+    for (final (k, r) in at.indexed)
+      if (r[0].isFinite) [y0 + (k + 0.5) * step, ...r],
+  ];
+  if (all.length < 2) return const [];
+  // (A mast or a flag pole on the top is nothing from far off.)
+  var top = y1;
+  while (all.length > 2 &&
+      math.max(all.last[3] - all.last[1], all.last[4] - all.last[2]) < 0.8) {
+    all.removeLast();
+    top = all.last[0] + step / 2;
+  }
+  // The stretches with no step in them, each to the heights it is from
+  // and to.
+  final runs = <List<List<double>>>[
+    [
+      [y0, ...all.first.sublist(1)],
+      all.first,
+    ],
+  ];
+  for (var k = 1; k < all.length; k++) {
+    var below = all[k - 1].sublist(1), above = all[k].sublist(1);
+    final far = _apart(below, above);
+    if (far >= 0.6) {
+      final a = below, b = above;
+      var lo = all[k - 1][0], hi = all[k][0];
+      for (var n = 0; n < 7 && hi - lo > 0.02; n++) {
+        final y = (lo + hi) / 2;
+        final c = cut(y);
+        if (c == null) break;
+        if (_apart(c, a) <= _apart(c, b)) {
+          lo = y;
+          below = c;
+        } else {
+          hi = y;
+          above = c;
+        }
+      }
+      if (_apart(below, above) >= math.max(0.6, far * 0.6)) {
+        runs.last.add([hi, ...below]);
+        runs.add([
+          [hi, ...above],
+        ]);
+      }
+    }
+    runs.last.add(all[k]);
+  }
+  // (To its very top: a pitched roof to its ridge, not past it.)
+  final last = runs.last.last;
+  final before = runs.last.length > 1 ? runs.last[runs.last.length - 2] : last;
+  final up = last[0] - before[0];
+  final t = up > 1e-6 ? (top - last[0]) / up : 0.0;
+  final end = [for (var i = 1; i < 5; i++) last[i] + (last[i] - before[i]) * t];
+  for (final (a, b) in const [(0, 2), (1, 3)]) {
+    if (end[a] > end[b]) end[a] = end[b] = (end[a] + end[b]) / 2;
+  }
+  runs.last.add([top, ...end]);
+  // (The steps that say least go first, into the stretch beside them
+  // most like them: five stretches at the most, and none that is a sill
+  // or a gutter. A house's narrow foot on a slope is in the ground.)
+  while (runs.length > 1) {
+    var least = double.infinity, which = 0, into = 0;
+    for (var i = 0; i < runs.length; i++) {
+      final r = runs[i];
+      final tall = r.last[0] - r.first[0];
+      // (How far all of it is from what would take its place.)
+      double from(List<double> other) {
+        final o = other.sublist(1);
+        var sum = 0.0;
+        for (final ring in r) {
+          sum += _apart(ring.sublist(1), o);
+        }
+        return sum / r.length;
+      }
+
+      final down = i > 0 ? from(runs[i - 1].last) : double.infinity;
+      final up = i + 1 < runs.length
+          ? from(runs[i + 1].first)
+          : double.infinity;
+      var says = tall * math.min(down, up);
+      if (i == 0) {
+        final o = runs[1].first;
+        if (r.every((a) => a[3] - a[1] <= o[3] - o[1] + 1e-6) &&
+            r.every((a) => a[4] - a[2] <= o[4] - o[2] + 1e-6)) {
+          says *= 0.3;
+        }
+      }
+      if (says < least) {
+        (least, which, into) = (says, i, down < up ? i - 1 : i + 1);
+      }
+    }
+    if (runs.length <= 5 && least >= 1.2) break;
+    final gone = runs[which];
+    if (into < which) {
+      runs[into].add([gone.last[0], ...runs[into].last.sublist(1)]);
+    } else {
+      runs[into].insert(0, [gone.first[0], ...runs[into].first.sublist(1)]);
+    }
+    runs.removeAt(which);
+  }
+  // The rings each stretch needs, no more than ten in all.
+  List<List<double>> thin(List<List<double>> run, double off) {
+    if (run.length < 3) return run;
+    final a = run.first, b = run.last;
+    var most = off, worst = 0;
+    for (var k = 1; k < run.length - 1; k++) {
+      final f = (run[k][0] - a[0]) / math.max(1e-6, b[0] - a[0]);
+      for (var i = 1; i < 5; i++) {
+        final d = (a[i] + (b[i] - a[i]) * f - run[k][i]).abs();
+        if (d > most) (most, worst) = (d, k);
+      }
+    }
+    if (worst == 0) return [a, b];
+    return [
+      ...thin(run.sublist(0, worst + 1), off),
+      ...thin(run.sublist(worst), off).skip(1),
+    ];
+  }
+
+  for (var off = 0.4; ; off *= 1.6) {
+    final rings = [for (final r in runs) ...thin(r, off)];
+    if (rings.length <= 2 * runs.length || rings.length <= 10) return rings;
+  }
 }
 
 RoomPart _meshOnly(RoomPart p) =>
@@ -712,17 +867,20 @@ List<FarMass> _woods(List<FarMass> masses, double cell, {int min = 2}) {
     // (As high as its trees are in the main: their mean top.)
     final top = boxes.map((b) => b.$3).reduce((a, b) => a + b) / boxes.length;
     final rings = <List<double>>[];
-    for (final f in const [0.0, 0.4, 1.0]) {
-      var x0 = double.infinity, z0 = double.infinity;
-      var x1 = -double.infinity, z1 = -double.infinity;
-      var covered = 0.0, cx = 0.0, cz = 0.0;
-      for (final (m, a, b) in boxes) {
+    // (Straight up: about the middle of all that stands in it.)
+    var x0 = double.infinity, z0 = double.infinity;
+    var x1 = -double.infinity, z1 = -double.infinity;
+    var cx = 0.0, cz = 0.0, whole = 0.0;
+    final covered = [0.0, 0.0, 0.0];
+    for (final (m, a, b) in boxes) {
+      for (final (k, f) in const [0.0, 0.4, 1.0].indexed) {
         final e = m.extentAt(m.rings.first[0] + (b - a) * f);
         final area = math.max(1e-6, (e[2] - e[0]) * (e[3] - e[1]));
         final mid = m.at.transformed3(
           Vector3((e[0] + e[2]) / 2, 0, (e[1] + e[3]) / 2),
         );
-        covered += area;
+        covered[k] += area;
+        whole += area;
         cx += mid.x * area;
         cz += mid.z * area;
         for (final (x, z) in [
@@ -738,18 +896,32 @@ List<FarMass> _woods(List<FarMass> masses, double cell, {int min = 2}) {
           z1 = math.max(z1, w.z);
         }
       }
+    }
+    final w = math.max(1e-3, x1 - x0), d = math.max(1e-3, z1 - z0);
+    for (final (k, f) in const [0.0, 0.4, 1.0].indexed) {
       // (No wider than what stands in it: a few trees far apart are a
-      // mass as big as their crowns together, at their middle, not a
-      // slab over the ground between them.)
-      final k = math.sqrt(
-        math.min(1.0, covered / math.max(1e-6, (x1 - x0) * (z1 - z0))),
-      );
-      final mx = cx / covered, mz = cz / covered;
-      final hx = (x1 - x0) / 2 * k, hz = (z1 - z0) / 2 * k;
-      final ox = mx.clamp(x0 + hx, x1 - hx), oz = mz.clamp(z0 + hz, z1 - hz);
+      // mass as big as their crowns together, at their middle and about
+      // square, not a slab over the ground between them; a full row of
+      // them is as long as it is.)
+      final full = math.min(1.0, covered[k] / (w * d));
+      final long = math.pow(w / d, full).toDouble();
+      final hx = math.min(w * 0.4999, math.sqrt(w * d * full * long) / 2);
+      final hz = math.min(d * 0.4999, math.sqrt(w * d * full / long) / 2);
+      final ox = (cx / whole).clamp(x0 + hx, x1 - hx);
+      final oz = (cz / whole).clamp(z0 + hz, z1 - hz);
       rings.add([y0 + (top - y0) * f, ox - hx, oz - hz, ox + hx, oz + hz]);
     }
-    int mean(int Function(FarMass) of) => _Out.mean(list.map(of));
+    // (The colour of its biggest and of those like it: a pink tree and a
+    // green one are not a grey one.)
+    final biggest = list.reduce((a, b) => b.volume > a.volume ? b : a);
+    int off(int a, int b) => [
+      for (var k = 0; k < 48; k += 8) ((a >> k & 0xFF) - (b >> k & 0xFF)).abs(),
+    ].reduce(math.max);
+    final like = [
+      for (final m in list)
+        if (off(m.top, biggest.top) <= 48) m,
+    ];
+    int mean(int Function(FarMass) of) => _Out.mean(like.map(of));
 
     out.add(
       FarMass(list.first.name, false, Matrix4.identity(), rings, [
@@ -1002,7 +1174,16 @@ FarTile buildFarTile({
     } else if (p.name.startsWith('water_') && p.mesh != null) {
       _gather(p, id, waterSoup, means, (_) => true);
     } else if (p.name.startsWith('obj_') || p.name.startsWith('building_')) {
-      if (_massOf(p, means) case final m?) masses.add(m);
+      if (p.extras['pieces'] is List && p.children.isNotEmpty) {
+        // (A terraced row's houses, a building's wings: each its own.)
+        final at = Matrix4.compose(p.position, p.rotation, Vector3.all(1));
+        for (final c in p.children) {
+          if (!_shown(c)) continue;
+          if (_massOf(c, means, at) case final m?) masses.add(m);
+        }
+      } else if (_massOf(p, means) case final m?) {
+        masses.add(m);
+      }
     }
   }
   final land = _Sampler(landSoup), streets = _Sampler(streetSoup);
