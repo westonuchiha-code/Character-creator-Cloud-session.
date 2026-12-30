@@ -16,70 +16,40 @@ door. Heights are above that floor. Every building has one front door.
 
 ## Building by building
 
-| Building | Floor | Where | Window | On it now |
-|---|---|---|---|---|
-| Your house | ground | front 2 (one each side of the door), back 2, left 2, right 2 (one each side of the kitchen) | square | lit: painted room, curtains or blind; some dark |
-| | kitchen | front 1, back 1 | square | front lit, curtains; back dark |
-| | upstairs | front 2, back 2, left 2, right 2 | square | as the ground floor |
-| Rival's house | ground | front 2, back 2, right 2, left 2 (one each side of the tower) | arched | all dark, nothing on them; no boards |
-| | first, second | front 2, back 2, right 2, left 2 (one each side of the tower) on each | arched | the same |
-| | tower, 4 floors | 4 round it on each floor, and more round its top | long, curved | the same |
-| The lab | big dome, ground | 5 or 6 round it, none by the door | long, curved, leaning in | lit: painted rooms with lamps, shelves, plants; some dark |
-| | big dome, upper | 6 round it | long, curved, leaning in | the same |
-| | small dome | round it | long, curved, leaning in | the same |
-| | left hall | none | | bare walls |
-| | turrets on both domes | small ones round the front | long, curved | lit; nobody goes up there |
-| Old couple's | ground (only one) | about 8, all round | long, curved | lit: painted shelves, plants, curtains; some dark |
-| Gamer's house | ground | front 2, back 2 | square | dark |
-| | first, second | front 2, back 2 on each; ends bare | round | dark |
-| Corner store | ground, front | 1 by the glass door, under the awning | shop glass, flat | dark |
-| | ground, back | 1 | square | lit |
-| | ground, round ends | the whole of both ends | shop glass, curved | lit: painted LIVING rooms (table, lamp, plant), not goods |
-| | upstairs | front 2, back 2 | round | lit; one dark |
-| | upstairs, round ends | round both ends | long, curved | lit: painted rooms; some dark |
+| Building | Floor | Where | Window |
+|---|---|---|---|
+| Your house | ground | front 2 (one each side of the door), back 2, left 2, right 2 (one each side of the kitchen) | square |
+| | kitchen | front 1, back 1 | square |
+| | upstairs | front 2, back 2, left 2, right 2 | square |
+| Rival's house | ground | front 2, back 2, right 2, left 2 (one each side of the tower) | arched |
+| | first, second | front 2, back 2, right 2, left 2 (one each side of the tower) on each | arched |
+| | tower, 4 floors | 4 round it on each floor, and more round its top | long, curved |
+| The lab | big dome, ground | 5 or 6 round it, none by the door | long, curved, leaning in |
+| | big dome, upper | 6 round it | long, curved, leaning in |
+| | small dome | round it | long, curved, leaning in |
+| | left hall | none | |
+| | turrets on both domes | small ones round the front | long, curved |
+| Old couple's | ground (only one) | about 8, all round | long, curved |
+| Gamer's house | ground | front 2, back 2 | square |
+| | first, second | front 2, back 2 on each; ends bare | round |
+| Corner store | ground, front | 1 by the glass door, under the awning | shop glass, flat |
+| | ground, back | 1 | square |
+| | ground, round ends | the whole of both ends | shop glass, curved |
+| | upstairs | front 2, back 2 | round |
+| | upstairs, round ends | round both ends | long, curved |
 
-## How the windows work (settled with the owner, 2026-12-30)
+## What is on them
 
-From outside: real glass with a shallow piece of room behind it, like a shop
-display. From inside: the same style of window with the same things on it,
-looking out at fog and dark trees. The door fades to black, and the inside is
-its own full-size room, not bound to the house's outside size. Every house has
-one.
+Nobody sees through a window, and nothing behind it is drawn: five looks (dark
+glass, a plain glow, curtains, blinds, dirty glass), any of them boarded over,
+the same outside and in. Set for each house in `tool/export/lib/blocks.dart`.
+The door fades to black, and the inside is its own full-size room.
 
-## What to see behind the lit windows
-
-Only what the owner has said about each house, and plain furniture for it. "Any"
-means the same few pieces can repeat.
-
-| Building | Window | Behind the glass |
-|---|---|---|
-| Your house | ground, front, right of the door | the TV, always on, its light on the wall |
-| | kitchen, front | a stove with a pan on it, a hanging lamp: mom cooking |
-| | ground, any other | a bit of wallpaper, a lamp, the end of a sofa |
-| | upstairs, front, one | your room: a bed end, a small lamp |
-| | upstairs, any other | drawn curtains, a dim glow; or dark |
-| Rival's house | ground, front, one | boards nailed over it, light through the gaps, the sister at the sewing machine |
-| | all the rest, and the tower | dark, curtains drawn |
-| The lab | big dome, ground, either side of the door | glass tanks and cages on a bench, a cold light |
-| | big dome, ground, the rest | shelves of jars and books, a desk lamp |
-| | big dome, upper | a dim glow, one hanging lamp; some dark |
-| | small dome | one big tank lit from below |
-| | turrets | dark |
-| Old couple's | front, either side of the door | two armchairs and a lamp between them |
-| | the rest | a dresser with plates, a pot plant, lace curtains; some dark |
-| Gamer's house | first floor, front, one | a screen's blue flicker, the rat's cage against it |
-| | all the rest | dark |
-| Corner store | ground, all | shelves of tins and packets, the drinks cooler's light, the counter by the door |
-| | upstairs | curtains and a dim glow in two; the rest dark |
-
-The gamer's and the rival's houses have no lit window yet: these would be their
-first.
-
-## What the Room Creator needs for it
-
-- The shallow piece of room behind an outside window, chosen window by window
-  (or curtains, a plain glow, dark). Today a painted room is picked by chance.
-- The same behind the long curved windows (lab, couple's, store, the rival's
-  tower).
-- Boards and curtains on a window, seen from both sides.
-- Inside windows in the outside ones' styles.
+| Building | Windows |
+|---|---|
+| Your house | curtains, a glow, some dark glass; most of them lit |
+| Rival's house | dark curtains and dirty glass; the front ground floor boarded over, a light behind one |
+| The lab | blinds, some dark or dirty glass; over half lit |
+| Old couple's | pale curtains and a glow, nearly all lit |
+| Gamer's house | dirty glass and blinds, dark; one lit at the front, one floor up |
+| Corner store | the shop's own glass all lit; curtains and blinds upstairs, half lit |

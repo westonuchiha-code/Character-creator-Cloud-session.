@@ -4,12 +4,8 @@ Looked at in the Realistic look (`tool/export/test/inside_view_test.dart`
 pictures them all). A new one goes beside the old one, marked by style.
 
 ## Outside
-- New: tall dark pines with low branches, and a wall of woods made of them
-  (`ntfCedarWall` is blobs on poles).
-- New: bare, twisted dead trees.
-- New: tall grass in thick patches, about 4 x 4 m, waist high (`ntGrassTall`
-  is single tufts).
-- New: a boarded-up window for a building's outside.
+Nothing now: the dark pines and the wall of them, dead trees, grass at three
+heights, water plants and boarded windows are all in the Room Creator.
 
 ## Inside: looks like a cartoon now
 Most wanted first.
@@ -37,7 +33,6 @@ Most wanted first.
 
 ## Inside: not there at all
 - A sewing machine on its table (the rival's sister).
-- A boarded-over window seen from inside (the rival's house).
 - Small cages on a table or shelf, for creatures (`dwCage` is a hanging one,
   as big as a person).
 - A small cage for a pet rat (the gamer).
