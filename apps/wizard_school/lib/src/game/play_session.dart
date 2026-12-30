@@ -50,6 +50,7 @@ class PlaySession {
     hero.others.add((p.x, p.z, 0.3));
     hero.drops.addAll(place.data.drops);
     workings.tell = _happened;
+    hero.pullUp = girl.pullUp;
     toStart();
   }
 
@@ -192,7 +193,9 @@ class PlaySession {
       _pz = hero.z;
       workings.advance(Hero.step, hero, wish);
       final was = hero.falls;
+      final climbs = hero.climbs;
       hero.advance(wish);
+      if (hero.climbs > climbs) play('body_grab');
       if (hero.falls > was && (hero.into?.water ?? false)) _splash();
     }
     if (hero.falls > _falls && hero.state != HeroState.fallen) {

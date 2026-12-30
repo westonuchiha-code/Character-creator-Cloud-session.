@@ -15,8 +15,14 @@ import '../sim/workings.dart';
 import 'faces.dart';
 
 class HeroView {
-  HeroView._(this.root, this._moves, this._faces, Json extras, this.tuning)
-    : _hips = _find(root, 'hips')!,
+  HeroView._(
+    this.root,
+    this._moves,
+    this._faces,
+    Json extras,
+    this.tuning,
+    this._wand,
+  ) : _hips = _find(root, 'hips')!,
       _hipsY = (extras['hipsY']! as num).toDouble(),
       _runs = _speedOf(extras, 'run'),
       _walks = _speedOf(extras, 'walk'),
@@ -34,8 +40,28 @@ class HeroView {
     final o = (blown['offset']! as List).cast<num>();
     _lips = Vector3(o[0].toDouble(), o[1].toDouble(), o[2].toDouble());
     _rises = at('height');
+    final up = (extras['clips']! as Json)['ledgeJumpUp']! as Json;
+    final grip = ((up['grip']! as Json)['at']! as List).cast<num>();
+    final run = (extras['clips']! as Json)['ledgeJumpUpRun']! as Json;
+    double onto(Json c) =>
+        ((c['rootOffset']! as List).last as num).toDouble() - grip[2];
+    _runFrom = ((run['next']! as Json)['at']! as num).toDouble();
+    pullUp = PullUp(
+      reach: grip[1].toDouble(),
+      ahead: grip[2].toDouble(),
+      time: (up['duration']! as num).toDouble(),
+      onto: onto(up),
+      ontoRun: onto(run),
+    );
     _moves.play('idle');
   }
+
+  /// Her pull-up as her moves have it: for [Hero.pullUp].
+  late final PullUp pullUp;
+
+  /// Where in the run she comes out of it.
+  late final double _runFrom;
+  final Node _wand;
 
   static Future<HeroView> load(
     Uint8List girl,
@@ -43,7 +69,9 @@ class HeroView {
     Tuning tuning = const Tuning(),
   }) async {
     final m = await loadGltfModel(girl, name: 'girl');
-    for (final once in ['land', 'jumpBig', 'vapeCast']) {
+    for (final once in [
+      'land', 'jumpBig', 'vapeCast', 'ledgeJumpUp', 'ledgeJumpUpRun', //
+    ]) {
       m.animations[once]!.loop = false;
     }
     final w = await loadGltf(wand, name: 'wand');
@@ -58,6 +86,7 @@ class HeroView {
       await Faces.load(glb, m.node),
       glb.extras,
       tuning,
+      w,
     );
   }
 
@@ -101,12 +130,16 @@ class HeroView {
       (((extras['clips']! as Json)[clip]! as Json)['rootSpeed']! as num)
           .toDouble();
 
-  void _play(String move, {double fade = 0.12, double from = 0}) {
+  /// Where her root was last drawn, and how far it was from the hang as she
+  /// caught it.
+  Vector3 _wasAt = Vector3.zero(), _from = Vector3.zero();
+
+  void _play(String move, {double fade = 0.12, double from = 0, String? clip}) {
     if (_doing == move) return;
     _doing = move;
     _in = 0;
     _moves.play(
-      const {'rise': 'jumpBig', 'drop': 'jumpBig'}[move] ?? move,
+      clip ?? const {'rise': 'jumpBig', 'drop': 'jumpBig'}[move] ?? move,
       fade: fade,
       from: from,
     );
@@ -153,6 +186,27 @@ class HeroView {
           }
           if (_moves.time + dt > _land - 0.12) rate = 0;
         }
+      case HeroState.climbing:
+        // (The move lifts her itself: her root hangs where she caught it,
+        // and is put on the ledge as the move ends.)
+        final c = h.climb!;
+        _falling = 0;
+        if (_doing != 'climb') {
+          _from = Vector3(_wasAt.x - c.x, _wasAt.y - c.y, _wasAt.z - c.z);
+        }
+        _play(
+          'climb',
+          clip: c.run ? 'ledgeJumpUpRun' : 'ledgeJumpUp',
+          // (No blend: the jump's own lift would come into it.)
+          fade: 0,
+        );
+        final left = math.exp(-_in * 30);
+        root.position = Vector3(c.x, c.y, c.z) + _from * left;
+        rate = 0;
+        _moves.update(c.time - _moves.time);
+      case HeroState.ground || HeroState.fallen when _doing == 'climb':
+        final run = h.speed > 1;
+        _play(run ? 'run' : 'idle', fade: 0, from: run ? _runFrom : 0);
       case HeroState.ground || HeroState.fallen:
         _falling = 0;
         final v = h.speed;
@@ -184,6 +238,9 @@ class HeroView {
     }
     _landings = h.landings;
     _moves.update(dt * rate);
+    _wasAt = root.position.clone();
+    // (Both hands on the edge: the wand is put away.)
+    _wand.visible = h.state != HeroState.climbing;
     if (flying) {
       // (The clip lifts her itself: the game does that.)
       final u = ((_moves.time - _takeOff) / (_land - _takeOff)).clamp(0.0, 1.0);

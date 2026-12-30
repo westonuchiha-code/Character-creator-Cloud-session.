@@ -152,6 +152,15 @@ void main() {
       await shot();
     }
 
+    // Up onto the high ledge.
+    at(2, 15.4, 0);
+    play(0.1, const Asked(y: 1));
+    for (final wait in [0.55, 0.14, 0.18, 0.2, 0.25]) {
+      play(wait, const Asked(y: 1, jump: true));
+      await shot(beside());
+    }
+    await shot();
+
     const across = 3;
     final rows = (shots.length / across).ceil();
     final rec = ui.PictureRecorder();

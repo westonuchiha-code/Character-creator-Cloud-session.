@@ -31,6 +31,8 @@ const girlMoves = {
   'land',
   'vapeCast',
   'push',
+  'ledgeJumpUp',
+  'ledgeJumpUpRun',
 };
 const teacherMoves = {'idle', 'talkCalm', 'talkExplain', 'listenNod'};
 
@@ -63,7 +65,7 @@ const sounds = [
   'ui_coin', 'ui_pickup_rare_dry', 'ui_text_high', 'ui_text_low', //
   'ui_text_next', 'magic_wind_cast', 'magic_cast', 'magic_charge_loop',
   'world_crate_break', 'world_push_loop', 'world_button_floor', 'world_gate',
-  'body_splash',
+  'body_splash', 'body_grab',
 ];
 
 void main() {

@@ -25,7 +25,31 @@ class Drop {
   bool over(double x, double z) => x >= x0 && x <= x1 && z >= z0 && z <= z1;
 }
 
-enum HeroState { ground, rising, falling, sliding, fallen }
+/// Pulling herself up onto a ledge: how high over her feet and how far
+/// in front of her its edge is as she hangs, how long it takes, and how
+/// far onto it she stands after (all from her exported moves).
+class PullUp {
+  const PullUp({
+    this.reach = 1.56,
+    this.ahead = 0.3,
+    this.time = 0.6,
+    this.onto = 0.19,
+    this.ontoRun = 0.67,
+  });
+  final double reach, ahead, time, onto, ontoRun;
+}
+
+/// One pull-up going on: where she hangs from, where she will stand.
+class Climb {
+  Climb(this.x, this.y, this.z, this.toX, this.toY, this.toZ, this.run);
+  final double x, y, z, toX, toY, toZ;
+
+  /// On into a run.
+  final bool run;
+  double time = 0;
+}
+
+enum HeroState { ground, rising, falling, sliding, fallen, climbing }
 
 class Hero {
   Hero(this.solids, {this.tuning = const Tuning(), this.fallenBelow = -1000});
@@ -46,6 +70,11 @@ class Hero {
 
   /// The moving thing she stands on, or null. Her speed is over it.
   MovingBox? on;
+
+  /// Her pull-up, and the one going on (null: none).
+  PullUp pullUp = const PullUp();
+  Climb? climb;
+  int climbs = 0;
 
   /// The fixed step.
   static const step = 1 / 120;
@@ -90,6 +119,7 @@ class Hero {
   void _stand() {
     vx = vy = vz = 0;
     on = null;
+    climb = null;
     state = HeroState.ground;
     _sinceGround = 0;
     _sincePress = 1;
@@ -110,6 +140,10 @@ class Hero {
         z = safeZ;
         _stand();
       }
+      return;
+    }
+    if (climb case final Climb c) {
+      _climbOn(c, dt);
       return;
     }
     _sincePress = pressed ? 0 : _sincePress + dt;
@@ -215,6 +249,7 @@ class Hero {
     x = ox;
     z = oz;
     _vertical(dt, up);
+    if (push > 0.3 && _catch(wx, wz, push)) return;
 
     final drop = drops.where((d) => y < d.y && d.over(x, z)).firstOrNull;
     if (drop != null || y < fallenBelow) {
@@ -223,6 +258,78 @@ class Hero {
       falls++;
       _fallenFor = 0;
       vx = vy = vz = 0;
+    }
+  }
+
+  /// Whether her hands reach a ledge in front of her, near the top of a
+  /// jump or falling past it. (Rising fast she may still clear it.)
+  bool _catch(double wx, double wz, double push) {
+    if (state != HeroState.rising && state != HeroState.falling) return false;
+    if (vy > 0.6) return false;
+    final t = tuning, p = pullUp;
+    // (Walls and ledges stand square to the place: the side she faces.)
+    final (dx, dz) = wx.abs() > wz.abs() ? (wx.sign, 0.0) : (0.0, wz.sign);
+    final top = solids.floorBelow(
+      x + dx * (t.radius + 0.18),
+      z + dz * (t.radius + 0.18),
+      y + p.reach,
+    );
+    if (top == null || top.on != null || top.ny < 0.95) return false;
+    if (top.y < y + 0.7 || top.y < y + p.reach - 0.55) return false;
+    // Its edge: the first point that high, from her out.
+    var edge = 0.0;
+    while (edge < t.radius + 0.18) {
+      final f = solids.floorBelow(x + dx * edge, z + dz * edge, y + p.reach);
+      if (f != null && f.y > top.y - 0.05) break;
+      edge += 0.02;
+    }
+    final ex = x + dx * edge, ez = z + dz * edge;
+    // Room to stand up there, and level.
+    final run = push > 0.8, on = run ? p.ontoRun : p.onto;
+    final sx = ex + dx * on, sz = ez + dz * on;
+    final f = solids.floorBelow(sx, sz, top.y + 0.3);
+    if (f == null || f.on != null || (f.y - top.y).abs() > 0.1) return false;
+    final (ox, oz) = solids.pushOut(
+      sx,
+      sz,
+      t.radius,
+      f.y + t.stepUp,
+      f.y + t.height,
+    );
+    if ((ox - sx).abs() + (oz - sz).abs() > 1e-3) return false;
+    if (solids.clear(sx, f.y + 0.2, sz, sx, f.y + t.height, sz) < 1) {
+      return false;
+    }
+    climb = Climb(
+      ex - dx * p.ahead,
+      top.y - p.reach,
+      ez - dz * p.ahead,
+      sx,
+      f.y,
+      sz,
+      run,
+    );
+    climbs++;
+    state = HeroState.climbing;
+    facing = math.atan2(dx, dz);
+    vx = vy = vz = 0;
+    return true;
+  }
+
+  /// (Where she is, for the camera and what she picks up: from the hang to
+  /// the ledge; the move itself is the picture's.)
+  void _climbOn(Climb c, double dt) {
+    c.time += dt;
+    final f = (c.time / pullUp.time).clamp(0.0, 1.0);
+    x = c.x + (c.toX - c.x) * f;
+    y = c.y + (c.toY - c.y) * f;
+    z = c.z + (c.toZ - c.z) * f;
+    if (f < 1) return;
+    _stand();
+    _sinceGround = 1;
+    if (c.run) {
+      vx = math.sin(facing) * tuning.runSpeed * 0.8;
+      vz = math.cos(facing) * tuning.runSpeed * 0.8;
     }
   }
 

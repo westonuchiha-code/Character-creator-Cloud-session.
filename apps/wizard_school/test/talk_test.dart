@@ -154,6 +154,40 @@ void main() {
       expect(gap(), greaterThan(0.3));
     });
 
+    test('the high ledge: caught, climbed, never a jerk; the disc is hers', () {
+      final rare = s.coins.all.where((c) => c.kind == 'coinRare').last;
+      double hips() {
+        var at = 0.0;
+        s.girl.root.visit(Matrix4.identity(), (n, w) {
+          if (n.name == 'hips') at = w.transformed3(Vector3.zero()).y;
+        });
+        return at;
+      }
+
+      // In front of it, facing it.
+      s.hero.placeAt(2, 15.4, face: 0);
+      s.camera.snap(2, 0, 15.4, 0);
+      play(0.3);
+      var last = hips();
+      var hung = false;
+      for (var i = 0; i < 180; i++) {
+        s.advance(
+          1 / 60,
+          Asked(y: 1, jump: i > 5 && !s.hero.grounded || i == 6),
+        );
+        final now = hips();
+        expect((now - last).abs(), lessThan(0.22), reason: 'frame $i');
+        last = now;
+        hung = hung || s.hero.climb != null;
+        if (hung && s.hero.climb == null) break;
+      }
+      expect(hung, true);
+      expect(s.hero.y, closeTo(3.2, 0.02));
+      s.hero.placeAt(rare.x, rare.z);
+      play(0.6);
+      expect(rare.taken, true);
+    });
+
     test('she can stand on a crate', () {
       final c = s.place.data.breakables.first;
       s.hero.placeAt(c.x, c.z, from: 5);

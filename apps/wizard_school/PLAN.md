@@ -211,7 +211,7 @@ Jumps are measured from `tuning.dart` (top 1.9 m, 5.6 m the furthest fair gap): 
 - **Checkpoints:** after 2, 3, 4 and 6: solid ground only, never a platform.
 - **Coins** lead the way and mark where to land. Three discs, off the way: under the moat's bridge bank, behind the tallest block (a big cast breaks the crates in front), and on a 3.2 m ledge that needs the pull-up. Nothing on the way needs the pull-up, so the yard can be built before it comes.
 - **Built 2026-12-30** (`tool/export/lib/school_yard.dart`): the whole loop, played gate to door by `test/yard_test.dart`. Changed from the plan: the course runs four metres up, out of reach of the pull-up; the tower stands in the middle; four tiles, not five; back down is a jump off the porch. She comes back to the last firm ground she stood on, so there are no set checkpoints. The platforms are a file of their own until the Room Creator can put them over pits.
-- **Not yet:** the door does nothing (waits for the class), the ledge with the disc needs the pull-up.
+- **Not yet:** the door does nothing (waits for the class). The pull-up is in (3.4 m reached), so the high ledge's disc can be had.
 - **To build in the game first:** riding a platform that moves and turns, a tile that drops and returns, water as a fall with a splash, pushing, the plate and its gate, checkpoints. Each from the movement data in the export, each with a test.
 - **Checks:** the bot runs about in it for minutes without getting stuck or outside; every needed jump is made by a scripted run; the camera sees her at every checkpoint.
 
