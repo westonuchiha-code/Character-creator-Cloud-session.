@@ -772,6 +772,7 @@ void _dwGrass(
   // is ragged, and each side the next patch's turned about: they lock
   // together, and a field's own edge is no line.
   const jag = [0.0, 0.26, -0.1, 0.2, -0.24, 0.0, 0.24, -0.2, 0.1, -0.26, 0.0];
+  n.lying = (_dwRoot, 'nt_leaf');
   void under(Vector3 a, Vector3 b, Vector3 c) => n.tri(
     a,
     b,

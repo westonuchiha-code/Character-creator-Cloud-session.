@@ -671,6 +671,7 @@ ShapeKit colouredShape(RoomObjectType t, String? id) {
                 lit: p.lit,
                 inLooks: p.inLooks,
                 inStates: p.inStates,
+                lying: p.lying,
               ),
       );
       continue;
@@ -714,6 +715,7 @@ ShapeKit colouredShape(RoomObjectType t, String? id) {
         lit: p.lit,
         inLooks: p.inLooks,
         inStates: p.inStates,
+        lying: p.lying,
       ),
     );
   }

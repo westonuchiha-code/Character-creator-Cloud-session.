@@ -707,6 +707,7 @@ class ShapePart {
     this.lit = false,
     this.inLooks,
     this.inStates,
+    this.lying = false,
   });
   final String group;
 
@@ -724,6 +725,11 @@ class ShapePart {
   /// Lit up while the object glows, on a moving part (a ride's bulbs):
   /// the `glow` group's look on a part that moves.
   final bool lit;
+
+  /// A sheet lying on the ground that the rest of the object stands on
+  /// (the lawn under tall grass): with no depth buffer, drawn before all
+  /// that stands. The same shape either way, and nothing in the file.
+  final bool lying;
   final Mesh mesh;
   final int colour;
   final Matrix4 transform;
@@ -916,6 +922,7 @@ class ShapeKit {
     bool lit = false,
     bool inside = false,
     bool solid = false,
+    bool lying = false,
     Set<int>? inLooks,
   }) => _put(
     ShapePart(
@@ -933,6 +940,7 @@ class ShapeKit {
       map: tex == null ? null : map ?? const TexMap(0.5, 0.5),
       lit: lit,
       inLooks: inLooks,
+      lying: lying,
     ),
     inside,
     solid,

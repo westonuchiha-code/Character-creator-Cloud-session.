@@ -118,11 +118,16 @@ int _check(String what, List<List<_P>> drawn, List<Solid> solids) {
   return ways;
 }
 
+const _pines = {'ntdPineTall', 'ntdPineBroad', 'ntdPineLean'};
+
 List<List<_P>> _drawn(RoomObjectType t) {
   final start = t.tags.startValue;
   final out = <List<_P>>[];
   for (final p in t.shape().parts) {
     if (p.inStates case final s? when !s.contains(start)) continue;
+    // (A dark pine's hanging boughs give way: walked through, its trunk
+    // not. dark_woods_test.dart.)
+    if (p.tex == 'nt_needle' && _pines.contains(t.id)) continue;
     if (p.inLooks case final l? when !l.contains(0)) continue;
     final m = p.mesh.positions, e = p.transform.storage;
     _P at(int i) {

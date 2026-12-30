@@ -51,6 +51,28 @@ const _limits = <String, int>{
   // itself is under 1.)
   'obj:rdBiplanes': 6,
   'obj:rdBiplanesB': 7,
+  // (The dark woods, measured 2026-12-30: needles, bare branches and
+  // blades that cross each other every way, as real ones do. Crossing
+  // faces have no right order with no depth buffer, and it is one dark
+  // leaf drawn over another as dark: looked at side by side with the
+  // depth-buffered picture. Their ground sheets do sort,
+  // [ShapePart.lying]: before that the knee grass was 565.)
+  'obj:ntdPineTall': 130,
+  'obj:ntdPineBroad': 114,
+  'obj:ntdPineLean': 119,
+  'obj:ntdPineWall': 58,
+  'obj:ntdDeadClaw': 158,
+  'obj:ntdDeadForked': 187,
+  'obj:ntdDeadLean': 140,
+  'obj:ntdGrassKnee': 390,
+  'obj:ntdGrassKnee2': 337,
+  'obj:ntdGrassDeep': 317,
+  'obj:ntdGrassDeep2': 297,
+  'obj:ntdGrassHead': 233,
+  'obj:ntdGrassHead2': 206,
+  'obj:ntdCattails': 482,
+  'obj:ntdReedClump': 170,
+  'obj:ntdCattailBank': 154,
 };
 
 /// A subject not in [_limits]: an object or a shell, a full room.
