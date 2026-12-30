@@ -6,12 +6,18 @@ import 'dart:typed_data';
 
 import 'effect.dart';
 import 'endings.dart';
+import 'light.dart';
 
 /// A straight-alpha RGBA8 image.
 class FxImage {
   final int width, height;
   final Uint8List rgba;
   FxImage(this.width, this.height) : rgba = Uint8List(width * height * 4);
+
+  /// How much each pixel glows by itself (255) instead of taking the
+  /// scene's light (0), of an effect with both in it
+  /// ([PictureLight.mixed]); null for any other.
+  Uint8List? glow;
 
   /// Number of pixels with any alpha.
   int get litPixels {
@@ -303,10 +309,16 @@ FxImage _render(
   }
 
   final ta = ((fx.tint >> 24) & 0xFF) / 255;
+  // What of each pixel glows (as its colours: times its opacity).
+  final lights = pictureLight(fx) == PictureLight.mixed
+      ? {for (final e in fx.emitters) e: layerLight(fx, e)}
+      : null;
+  final pl = lights == null ? null : Float64List(n * n);
 
   for (final (s, shows) in live) {
     final em = s.em;
     final life = shows.life, age = shows.at;
+    final glows = lights?[em]!.at(life) ?? 0;
     final c = em.colourAt(life);
     var alpha = ((c >> 24) & 0xFF) / 255 * ta * shows.alpha;
     if (em.twinkle > 0) {
@@ -415,6 +427,7 @@ FxImage _render(
               pg[i] = eg * a + pg[i] * (1 - a);
               pb[i] = eb * a + pb[i] * (1 - a);
               pa[i] = a + pa[i] * (1 - a);
+              pl?[i] = glows * a + pl[i] * (1 - a);
             }
           }
         }
@@ -469,6 +482,7 @@ FxImage _render(
               pg[i] = g * a + pg[i] * (1 - a);
               pb[i] = b * a + pb[i] * (1 - a);
               pa[i] = a + pa[i] * (1 - a);
+              pl?[i] = glows * a + pl[i] * (1 - a);
             }
           }
         }
@@ -476,11 +490,14 @@ FxImage _render(
     }
   }
 
+  // (The line round it all is dark: it neither glows nor needs light.)
+  final inside = pl == null ? null : Float64List.fromList(pa);
   if (edge > 0) _outline(pr, pg, pb, pa, n, edge, wrap: fx.tile);
 
   // Resolve to straight alpha, 15-bit colour (5 bits per channel, like the
   // PS1), then scale up with hard pixels.
   final img = FxImage(size, size);
+  final glow = pl == null ? null : img.glow = Uint8List(size * size);
   for (var y = 0; y < size; y++) {
     for (var x = 0; x < size; x++) {
       final i = (y ~/ ps) * n + (x ~/ ps);
@@ -510,6 +527,9 @@ FxImage _render(
       img.rgba[o + 1] = _q5(g / a);
       img.rgba[o + 2] = _q5(b / a);
       img.rgba[o + 3] = (a * 255).round().clamp(0, 255);
+      if (glow != null && inside![i] > 0) {
+        glow[y * size + x] = (pl![i] / inside[i] * 255).round().clamp(0, 255);
+      }
     }
   }
   return img;
@@ -919,7 +939,11 @@ class FxParticle {
     required this.alpha,
     required this.angle,
     required this.lump,
+    this.life = 0,
   });
+
+  /// How far through its life it is, 0..1.
+  final double life;
 
   /// Its emitter (by position in [VfxEffect.emitters]) and its own number.
   final int emitter, index;
@@ -998,6 +1022,7 @@ List<FxParticle> particlesAt(VfxEffect fx, double t) {
             alpha: alpha * fade,
             angle: ang,
             lump: s.lump,
+            life: life,
           ),
         );
       }

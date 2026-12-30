@@ -249,7 +249,12 @@ class NeonStyle extends SmoothStyle {
 
   int _touchLight(TouchBox b) => switch (b.kind) {
     'touch_brake' => warn,
-    'touch_drift' || 'touch_boost' || 'touch_attack' => pink,
+    'touch_drift' ||
+    'touch_boost' ||
+    'touch_attack' ||
+    'touch_cast' ||
+    'touch_shoot' ||
+    'touch_throw' => pink,
     _ => cyan,
   };
   @override

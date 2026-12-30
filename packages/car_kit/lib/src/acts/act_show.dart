@@ -321,7 +321,9 @@ void _drawFlat(
   Fx f,
   ui.Image card,
   Vector3 at,
-) {
+  int tint, {
+  required bool glows,
+}) {
   final side = f.fx.frameMetres * f.scale;
   _laid(
     canvas,
@@ -334,21 +336,82 @@ void _drawFlat(
             (v - f.fx.framePivotY) * side,
           ),
     ),
-    tint: f.tint,
-    glows: f.fx.blend == vfx.BlendMode.additive,
+    tint: tint,
+    glows: glows,
   );
 }
 
-/// [card], the picture of [f] now, where it is ([at]) in the scene.
+/// [a] times [b], channel by channel (0xAARRGGBB).
+int _times(int a, int b) {
+  int ch(int s) => ((a >> s & 255) * (b >> s & 255) / 255).round() << s;
+  return ch(24) | ch(16) | ch(8) | ch(0);
+}
+
+/// [card], the picture of [f] now, where it is ([at]) in the scene, the
+/// scene's light on things being [light] (0xFFRRGGBB): what of it takes
+/// the scene's light is multiplied by it, what glows is not (vfx_kit's
+/// `layerLight`). [glow]: of an effect with both in it, the part of
+/// [card] that glows ([glowPart]).
 void drawActEffect(
   ui.Canvas canvas,
   ActView view,
   ActRig rig,
   Fx f,
   ui.Image card,
+  Vector3 at, {
+  int light = 0xFFFFFFFF,
+  ui.Image? glow,
+}) {
+  final how = vfx.pictureLight(f.fx);
+  final adds = f.fx.blend == vfx.BlendMode.additive;
+  if (how == vfx.PictureLight.glow || light & 0xFFFFFF == 0xFFFFFF) {
+    return _drawCard(canvas, view, rig, f, card, at, f.tint, glows: adds);
+  }
+  final dimmed = _times(f.tint, light);
+  _drawCard(canvas, view, rig, f, card, at, dimmed, glows: adds);
+  if (how == vfx.PictureLight.mixed && glow != null) {
+    // (What the light took off what glows, put back.)
+    final rest = 0xFF000000 | (0xFFFFFF - (light & 0xFFFFFF));
+    _drawCard(
+      canvas,
+      view,
+      rig,
+      f,
+      glow,
+      at,
+      _times(f.tint, rest),
+      glows: true,
+    );
+  }
+}
+
+/// The part of [frame] (one of an effect that partly glows) that glows,
+/// its colours times how much they do.
+vfx.FxImage glowPart(vfx.FxImage frame) {
+  final out = vfx.FxImage(frame.width, frame.height);
+  final glow = frame.glow!;
+  for (var i = 0; i < glow.length; i++) {
+    for (var c = 0; c < 3; c++) {
+      out.rgba[i * 4 + c] = (frame.rgba[i * 4 + c] * glow[i] / 255).round();
+    }
+    out.rgba[i * 4 + 3] = frame.rgba[i * 4 + 3];
+  }
+  return out;
+}
+
+void _drawCard(
+  ui.Canvas canvas,
+  ActView view,
+  ActRig rig,
+  Fx f,
+  ui.Image card,
   Vector3 at,
-) {
-  if (f.fx.flat) return _drawFlat(canvas, view, f, card, at);
+  int tint, {
+  required bool glows,
+}) {
+  if (f.fx.flat) {
+    return _drawFlat(canvas, view, f, card, at, tint, glows: glows);
+  }
   final (sx, sy, depth) = view.project(at);
   final side = f.fx.frameMetres * f.scale * view.focal / depth;
   final dst = ui.Rect.fromLTWH(
@@ -384,11 +447,9 @@ void drawActEffect(
     dst,
     ui.Paint()
       ..filterQuality = ui.FilterQuality.none
-      ..blendMode = f.fx.blend == vfx.BlendMode.additive
-          ? ui.BlendMode.plus
-          : ui.BlendMode.srcOver
+      ..blendMode = glows ? ui.BlendMode.plus : ui.BlendMode.srcOver
       ..colorFilter = ui.ColorFilter.mode(
-        ui.Color(f.tint),
+        ui.Color(tint),
         ui.BlendMode.modulate,
       ),
   );
@@ -402,8 +463,9 @@ void drawWater(
   ActView view,
   ActRig rig,
   ui.Image card,
-  double age,
-) {
+  double age, {
+  int light = 0xFFFFFFFF,
+}) {
   final pane = rig.pane;
   if (pane == null) return;
   ui.Offset on(double z, double v) => view.at(rig.onBody(pane.at(z, v, 0.012)));
@@ -447,7 +509,7 @@ void drawWater(
       0.012,
     );
     return view.at(rig.onBody(p));
-  });
+  }, tint: light);
   canvas.restore();
 }
 
@@ -491,7 +553,13 @@ final _spots = [
 ];
 
 /// The washers' two jets, up off the bonnet and onto the glass.
-void drawJets(ui.Canvas canvas, ActView view, ActRig rig, double age) {
+void drawJets(
+  ui.Canvas canvas,
+  ActView view,
+  ActRig rig,
+  double age, {
+  int light = 0xFFFFFFFF,
+}) {
   const spray = 0.75, fly = 0.22;
   if (age <= 0 || age >= spray + fly) return;
   final s = rig.pane;
@@ -524,7 +592,7 @@ void drawJets(ui.Canvas canvas, ActView view, ActRig rig, double age) {
         ),
         ui.Paint()
           ..isAntiAlias = false
-          ..color = ui.Color(c > 0.6 ? 0xFFFFFFFF : 0xFFA8DCFF),
+          ..color = ui.Color(_times(c > 0.6 ? 0xFFFFFFFF : 0xFFA8DCFF, light)),
       );
     }
   }

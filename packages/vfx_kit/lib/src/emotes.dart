@@ -248,6 +248,8 @@ Map<String, Object?> emoteSidecar(String name, Sprite s) => {
   'loop': false,
   'holdLastFrame': true,
   'blend': 'alpha',
+  // (A sign over someone: as bright at night.)
+  'light': 'glow',
   'premultipliedAlpha': false,
   'filter': 'nearest',
   'billboardMetres': 0.45,

@@ -11,8 +11,14 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:engine3d/engine3d.dart';
+import 'package:room_kit/room_kit.dart' show RoomDesign, thingLightJson;
 import 'package:vfx_kit/vfx_kit.dart' hide BlendMode, Key;
 import 'package:vfx_kit/vfx_kit.dart' as vfx show BlendMode;
+
+/// The light [area] (a Room Creator area, at its own time of day) puts on
+/// things, for [FxBook.load]: its `onThings.multiply`, as a game reads it.
+int fxLightIn(RoomDesign area) =>
+    parseArgbHex(thingLightJson(area)['multiply']! as String);
 
 /// An effect's flipbook, ready to draw: one surface a frame.
 class FxBook {
@@ -24,16 +30,27 @@ class FxBook {
   /// the room round it (vfx_kit's own rasteriser), and cuts each out: a texel shows where its opacity beats
   /// a 4 x 4 ordered dither, so thin smoke is a sparse screen of pixels.
   /// Additive effects are cut out by brightness.
-  static Future<FxBook> load(VfxEffect fx, {int size = 192}) async {
+  ///
+  /// [light]: the scene's light on things ([fxLightIn] of a Room Creator
+  /// area, or 0xFFRRGGBB): what of the effect takes the scene's light
+  /// (smoke, dust, water) is multiplied by it, what glows (fire, sparks)
+  /// is not.
+  static Future<FxBook> load(
+    VfxEffect fx, {
+    int size = 192,
+    int light = 0xFFFFFFFF,
+  }) async {
     final out = <Surface>[];
-    for (final f in renderFrames(fx, size: size, room: true)) {
+    for (final raw in renderFrames(fx, size: size, room: true)) {
+      final f = litImage(fx, raw, light);
       final px = Uint32List(f.width * f.height);
       for (var y = 0; y < f.height; y++) {
         for (var x = 0; x < f.width; x++) {
           final i = (y * f.width + x) * 4;
           final r = f.rgba[i], g = f.rgba[i + 1], b = f.rgba[i + 2];
+          // (By its own brightness, whatever the scene's light.)
           final a = fx.blend == vfx.BlendMode.additive
-              ? math.max(f.rgba[i + 3], math.max(r, math.max(g, b)))
+              ? raw.rgba.sublist(i, i + 4).reduce(math.max)
               : f.rgba[i + 3];
           final keep = a / 255 > (_bayer[(y & 3) * 4 + (x & 3)] + 0.5) / 16;
           px[y * f.width + x] = keep ? 0xFF000000 | r << 16 | g << 8 | b : 0;

@@ -2110,7 +2110,8 @@ Categories and pages:
   Cars: Blood and mud inside).
 
 **Night preview** (an on/off row): the scene goes dark and the lamps and
-glow light up.
+glow light up. The smoke, dust and water of the car's feelings and moves
+go dark with the scene; their fire and sparks stay bright.
 
 Camera shots: Whole car, Side, Left side (the left-hand parts' damage),
 Front, Back, Wheel, Cabin, Engine bay, Underside.
@@ -4975,6 +4976,10 @@ character's Energy moves are played with (EXPORTS.md, "Energy attacks").
 
 Exports go to `Documents/Character Creator/Effects` as `<name>.png` (a
 flipbook sheet) and `<name>.vfx.json` (its timing, frame size and pivot).
+The description also says what of it glows by itself (fire, sparks) and
+what takes the light of the place it is in (smoke, dust, water), so tyre
+smoke is dark at night. An effect with both in it, such as an explosion,
+has a third file, `<name>.glow.png`, showing which part glows.
 Frames differ in size: one whose stones, spray or smoke fly wide has a
 bigger frame, so nothing is cut off at its side; the file says how big.
 A long effect's frames go in two rows, so the picture opens on every phone.
@@ -5165,11 +5170,11 @@ things into one folder a game can load.
    Under **Game UI**, tick a theme (PS1, Clean, Parchment, Neon, Candy,
    Iron) to get the menu and battle pieces in that theme (arrows, cursors,
    buttons, prompts, numbers, icons, windows, bars: under 1 MB), and tick
-   a **Racing HUD** style to get that style (1 MB or less; Retro Pixel, in
-   its seven themes, 28 MB). **Touch controls** of a style are in it
+   a **Racing HUD** style to get that style (2 MB or less; Retro Pixel, in
+   its seven themes, 30 MB). **Touch controls** of a style are in it
    already; tick them alone for a game with no racing HUD. They go in
    `ui/` with `ui.json` listing them (section 22). The racing HUD is a
-   style at a time because all ten together are 36 MB; **RPG menus and
+   style at a time because all ten together are 43 MB; **RPG menus and
    battle screens, every theme** and **Racing HUD, every style** tick the
    lot at once.
    **Feelings and moves of each car packed** (off to begin with): tick it
@@ -5694,7 +5699,7 @@ chips, a thick ring gauge), **Retro Pixel** (pixel art: leaning plates,
 block numerals), **TV Broadcast** (dark slabs, white name boxes, a timing
 tower), **Angular Sport** (red slashed blocks, a red disc gauge, dotted
 bars) and **Trip Computer** (grey-green liquid-crystal screens, bar
-digits). Every style has the same 53 kinds of piece: speedometer,
+digits). Every style has the same 64 kinds of piece: speedometer,
 tachometer, speed and gear readouts, shift lights, race position,
 running order, lap counter, times, sectors, progress, boost, fuel,
 temperature, damage, four kinds of map and their markers, countdown,
@@ -5705,7 +5710,9 @@ pop-ups, objectives, and the style's own digits and lettering.
 needs, drawn to match and see-through: a steering pad with its knob, gas,
 brake and reverse, drift, boost (empty, ready, pressed), back on the
 road, change car and pause; and for any other game a thumb stick, jump, attack, use and
-talk buttons and two blank ones for whatever else. They are at the end of
+talk buttons, cast, shoot, aim, reload, throw, block, dodge, use an item,
+swap weapon, crouch and map for the games that have them, and two blank
+ones for whatever else. They are at the end of
 the Racing HUD group, each with its let go and pressed pictures, and the
 style's layout already has a place for each under the right thumb, with
 the rest of the HUD moved out from under them and clear of the car. There

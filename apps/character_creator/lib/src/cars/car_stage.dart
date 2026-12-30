@@ -240,7 +240,9 @@ class CarStageState extends State<CarStage>
   CarActor? _actor;
 
   /// The act playing now (null: none, or its pictures are not made yet).
-  CarActor? get actor => (_actor?.playing ?? false) ? _actor : null;
+  CarActor? get actor => (_actor?.playing ?? false)
+      ? (_actor!..light = widget.night ? _nightOnThings : 0xFFFFFFFF)
+      : null;
 
   /// Starts, changes or stops the act the page asks for.
   void _setAct() {
@@ -544,6 +546,22 @@ class CarStageState extends State<CarStage>
     c.lights = l;
   }
 
+  /// The stage's light by day and at night: from all round, and its sun
+  /// (or moon).
+  static const _day = (0xFF505868, 0xFFE8E0D0);
+  static const _moon = (0xFF262C3C, 0xFF46506A);
+
+  /// The night's light on things, over the day's (as an area's
+  /// `onThings.multiply`): on what of the effects takes it.
+  static final int _nightOnThings = () {
+    int ch(int s) {
+      double at((int, int) l) => (l.$1 >> s & 255) + (l.$2 >> s & 255) / 2;
+      return (at(_moon) / at(_day) * 255).round() << s;
+    }
+
+    return 0xFF000000 | ch(16) | ch(8) | ch(0);
+  }();
+
   /// The scene's light: day, or a dim moon with a pool before each lit
   /// lamp and the glow under the car (from the car's game data).
   void _lightScene() {
@@ -557,12 +575,12 @@ class CarStageState extends State<CarStage>
     }
     if (!widget.night || c == null) {
       _scene
-        ..ambient = 0xFF505868
-        ..sunColor = 0xFFE8E0D0;
+        ..ambient = _day.$1
+        ..sunColor = _day.$2;
     } else {
       _scene
-        ..ambient = 0xFF262C3C
-        ..sunColor = 0xFF46506A;
+        ..ambient = _moon.$1
+        ..sunColor = _moon.$2;
       final m = c.model;
       for (final l in m.lightsData) {
         final kind = l['kind'];

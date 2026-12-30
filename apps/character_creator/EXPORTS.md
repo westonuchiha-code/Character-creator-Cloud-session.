@@ -101,7 +101,8 @@ extras' `light` (the file's own light) and in every time's entry of
 (#363A4B or so by night, #9A8176 at dusk, #FFFFFF by day), or light them
 yourself from its `direction` and `colour` (see **Light on added
 things**). Leave what shines as it is: lit lamps (`car lit`, `cabin
-lit`), glows, effects. Glass keeps its colour, and its `clear` numbers
+lit`), glows. An effect's file says whether it shines: its `light` (fire
+and sparks do, smoke and dust do not; Effects: Light). Glass keeps its colour, and its `clear` numbers
 `cover`, `edge` and `shine` are multiplied by `strength`. Near a street
 lamp or in a lit bay add that light on top (an object's `logic.light`;
 the file's `lightPools.lights` lists the ones that are on).
@@ -9740,7 +9741,14 @@ light (with or without a time of day set; `light` also has `ambient`,
 Two ways to use it, the game picks: **multiply** (flat, as the area's own
 look is: nothing else to do), or **light** things with a directional light
 (`direction`, `colour`) and the time's `ambient`, on lit materials.
-Between two times, mix the numbers as the sky and fog. The area's own
+Between two times, mix the numbers as the sky and fog.
+
+**Effects** are added things too: smoke, dust, water, dirt and debris
+take this light, fire, sparks and flashes do not. Each effect's file says
+which, whole and layer by layer (Effects: Light). Left as it is, white
+tyre smoke seems to glow at night.
+
+The area's own
 shading is baked from `light.sunDirection` at every time, so that its
 files blend; `direction` follows the sun or moon seen in the sky. Checked
 by `packages/room_kit/test/thing_light_test.dart` (every ready-made
@@ -10879,10 +10887,45 @@ nearest filtering.
 | `premultipliedAlpha` | always false |
 | `billboardMetres` | suggested camera-facing quad size in metres (the frame covers this much world) |
 | `pivot` | `[x, y]` 0..1 in the frame (0,0 = top-left): the point to place on the target (feet for heal, impact point for hits) |
+| `light`, `glowImage`, `glowFrames` | whether it takes the scene's light or glows by itself (see Light) |
 | `tint` | only on tinted variants: the `#AARRGGBB` colour multiplied in (already baked into the PNG) |
 | `colour`, `leaves` | only on the Blood effects: the blood's colour (`red`, `green`, `blue`, `yellow`), and the ids of the spatter textures that suit what the effect leaves on the ground or wall (likeliest first; Effects: Blood) |
 | `aimDegrees` | only on aimed effects (jets, rings, tricks): the direction the effect points in the sheet, degrees, 0 = right, 90 = up |
 | `effect` | the full effect description, so a game can rebuild it as real particles |
+
+**Light.** Whether an effect takes the scene's light or glows by itself.
+Every file has it; a file without it is an older one.
+
+| key | meaning |
+|---|---|
+| `light` | the whole picture: `scene` (all of it takes the scene's light: smoke, dust, water, dirt, chips, debris), `glow` (all of it glows by itself, day and night: fire, sparks, flashes, magic) or `mixed` (both are in it: an explosion's fire and its smoke) |
+| `glowImage` | only on `mixed`: a second picture, `<name>.glow.png`, laid out exactly as the sheet: white where it glows, black where it takes the scene's light, grey between |
+| `glowFrames` | only on `mixed`: how much of each frame glows, 0..1, one number a frame |
+| `effect.emitters[].light` | every layer: `scene`, `glow`, or `burning` (smoke lit from inside by its own fire: it glows while it burns, then takes the scene's light) |
+| `effect.emitters[].glowOverLife` | only on `burning`: `[[life 0..1, glow 0..1], ...]`, over each particle's life |
+
+The scene's light on things, L, is an area's `onThings.multiply` (Light
+on added things), or your own; #FFFFFF by day, so by day nothing changes.
+
+- `scene`: multiply the picture's colour by L (the quad's tint). Never its
+  alpha.
+- `glow`: draw it as it is.
+- `mixed`, in a shader: `colour = sheet.rgb * mix(L, 1, glow)`, `glow`
+  being the glow picture's red at the same spot.
+- `mixed`, without one: draw the sheet tinted by L, then once more over it
+  with additive blending, `sheet.rgb * glow * (1 - L)`. Or simplest, one
+  tint a frame: `mix(L, 1, glowFrames[frame])`.
+- as real particles: tint each layer by `mix(L, 1, g)`, `g` 0 for `scene`,
+  1 for `glow`, its `glowOverLife` for `burning`.
+
+What names an effect (a car's racing and fire rigs, its tyre sparks, a
+gun's flash, tracer, hit and smoke, a character's or monster's clip) names
+it by its file, so its `light` is there. Voxel effects, emotes and energy
+pieces have `light` too (their own sections), and so do the marks laid on
+things (blood, paint, mud, tyre marks: always `scene`). The Effects
+screen's Asset Locker copies carry the glow picture in `extra.glowPng`
+(base64). In a pack it is the effect's `sidecars.glow`. Checked by
+`packages/vfx_kit/test/light_test.dart` (every layer of every effect).
 
 **Endings.** A one-shot does not vanish: by its last frame it is empty or
 nearly so (3% at most of its fullest frame): smoke has thinned, sparks
@@ -11449,7 +11492,10 @@ the flipbook's. The .glb also goes to the Asset Locker as a model (tags
   faces merged and hidden faces left out (empty frames: a node without a
   mesh). The animation `play` shows one frame at a time: each frame node's
   `scale` is keyed `STEP` to 1 during its 1/fps seconds and 0 otherwise
-  (loop it if `loop`). One material, `voxel_glow`, `KHR_materials_unlit`:
+  (loop it if `loop`). One material, `voxel_glow`, or two where only part of
+  it glows (`voxel_glow` and `voxel_scene`, each its own primitive of a
+  frame's mesh); each material's `extras.light` is `glow` or `scene`: multiply a
+  `scene` one's colour by the scene's light (Effects: Light). `KHR_materials_unlit`:
   colours are in `COLOR_0` (linear, 16 bits; alpha as it is) with the side
   shading baked in (top brightest), so
   draw it unlit (self-lit). For glows use additive blending if the engine
@@ -11462,7 +11508,8 @@ the flipbook's. The .glb also goes to the Asset Locker as a model (tags
 - **Sidecar** (`format: "vfx-voxel/1"`): `name`, `glb`, `vox`,
   `frameCount`, `endingFrames` (as the flipbook's), `fps`, `loop`, `cellMetres` (cube size), `anchor` (as the
   flipbook's), `reachMetres` / `travelSeconds` / `aim: "+x"` on casts,
-  `axes`, `material`, and `frames` (`voxels`, `triangles` per frame).
+  `axes`, `material`, `light` (`scene`, `glow` or `mixed`), `materials`
+  (each one's `light`), and `frames` (`voxels`, `triangles` per frame).
   Loops add `seamless` (as the flipbook's). Weather adds `tile`: `cells`
   (cubes a side: 64 for rain and its splashes, 32 for snow), `metres`
   (2), `min` (the tile's lowest corner, x y z in metres) and `wraps`: rain
@@ -11599,6 +11646,7 @@ A character's .glb carries every picture and a ready material for each
 | `texCoord` | which coordinates the pictures use (1) |
 | `size`, `filter`, `blend` | 512 x 512, sampled nearest, alpha blended |
 | `fade` | how to fade it: the alpha of the material's `baseColorFactor` |
+| `light` | `scene`: it is lit as the body it is on is (Effects: Light) |
 | `looks` | every blood by id: `label`, `note`, and its `image`, `texture` and `material` (indexes in the file) |
 | `colours` | what to multiply a picture by (`baseColorFactor`, linear) for red, green, blue and yellow blood, `wet` and `dried`; any other colour works |
 | `meshes` | the meshes that have the coordinates |
@@ -11971,7 +12019,8 @@ game may use any three colours of its own.
 **The sidecar** (`<name>.energy.json`, `format: "energy-piece/1"`; the
 same object is the .glb's top-level `extras`): `name`, `kind`, `glb`,
 `axes`, `triangles`, `colours`, `colourway`, `materials` (each material's
-`colour` and `blend`), `recolour` (the rule above, in words),
+`colour`, `blend` and `light`, always `glow`: they shine day and
+night), `recolour` (the rule above, in words),
 `billboards`, `stepsPerSecond`, `animations` (`{<name>: {seconds,
 loop}}`), and what belongs to its kind:
 
@@ -12356,10 +12405,10 @@ racing HUD piece) and a list file **`ui.json`**:
 
 A game reads `ui/ui.json`, picks pieces by `id` and `theme`, and loads
 each `image` with its `sidecar`. Sizes: a theme about 130 KB, the pieces
-with their own colours about 500 KB once, a smooth racing HUD style 0.4 to 1.5 MB,
-Retro Pixel (seven themes) 28 MB (all ten: 36 MB, which is why they are
-ticked one by one), a style's touch controls alone 0.3 to 1 MB (Retro
-Pixel 5 MB). Checked by
+with their own colours about 500 KB once, a smooth racing HUD style 0.6 to 2.3 MB,
+Retro Pixel (seven themes) 30 MB (all ten: 43 MB, which is why they are
+ticked one by one), a style's touch controls alone 0.5 to 1.8 MB (Retro
+Pixel 7 MB). Checked by
 `packages/game_ui_kit/test/game_ui_kit_test.dart` (every theme and style
 together is the whole kit; the files are the ones the Game UI page
 writes) and `apps/character_creator/test/pack_ui_test.dart` (a theme and
@@ -12447,7 +12496,7 @@ The racing HUD (group `Racing HUD`, `packages/game_ui_kit`
 `racing_hud.dart`; master list 10m) comes in ten **styles**. A style is a
 whole look (its lettering, line weight, plates or none, glow, glass,
 dials or bars), not a colour theme, so two games made with different
-styles look like different games. Every style gives the same 53 **kinds**
+styles look like different games. Every style gives the same 64 **kinds**
 of piece with the same kind of game data, so a game takes one style, or
 mixes pieces of several on one screen.
 
@@ -12479,7 +12528,7 @@ folder per run) and is the file a game reads first
 | key | what |
 |---|---|
 | `format` | `"racing-hud/2"` |
-| `kinds` | the 53 kinds, each with one line saying what it tells the player: `digits_big`, `digits`, `text`, `speedo`, `tacho`, `speed_digital`, `gear`, `rev_lights`, `position`, `ordinal`, `leaderboard_row`, `lap`, `time`, `lap_row`, `sector`, `stat`, `progress`, `boost`, `fuel`, `temp`, `damage`, `map_flat`, `map_tilted`, `map_outline`, `map_line`, `map_player`, `map_rival`, `map_checkpoint`, `countdown`, `start_lights`, `wrong_way`, `final_lap`, `finish`, `popup_money`, `popup_rep`, `objective`, and the 17 `touch_*` (Touch controls, below) |
+| `kinds` | the 64 kinds, each with one line saying what it tells the player: `digits_big`, `digits`, `text`, `speedo`, `tacho`, `speed_digital`, `gear`, `rev_lights`, `position`, `ordinal`, `leaderboard_row`, `lap`, `time`, `lap_row`, `sector`, `stat`, `progress`, `boost`, `fuel`, `temp`, `damage`, `map_flat`, `map_tilted`, `map_outline`, `map_line`, `map_player`, `map_rival`, `map_checkpoint`, `countdown`, `start_lights`, `wrong_way`, `final_lap`, `finish`, `popup_money`, `popup_rep`, `objective`, and the 28 `touch_*` (Touch controls, below) |
 | `themes` | Retro Pixel's themes: `id`, `name` |
 | `placing` | how layouts are read: `anchor`, `units`, `mixing`, `perPiece`, `touch` (below) |
 | `styles` | one entry a style: `id`, `name`, `about`, `designHeight` (720, or 240 for `retro`), `themes` (`["own"]` for the smooth ones), `file` (how its file names are made), `pieces`, `layout` |
@@ -12573,6 +12622,11 @@ phone screen held sideways, 390 high:
 | `touch_stick`, `touch_stick_knob` | 132, 60 | `normal`, `held` | thumb stick: base and knob |
 | `touch_jump`, `touch_attack` | 88 | `normal`, `pressed` | |
 | `touch_use`, `touch_talk` | 64 | `normal`, `pressed` | |
+| `touch_cast`, `touch_shoot` | 88 | `normal`, `pressed` | a spell (held to charge, or a tap); a gun |
+| `touch_aim`, `touch_reload` | 64 | `normal`, `pressed` | |
+| `touch_throw`, `touch_guard`, `touch_dodge` | 64 | `normal`, `pressed` | throw; block; dodge or roll |
+| `touch_item`, `touch_swap`, `touch_crouch` | 64 | `normal`, `pressed` | use an item; the next weapon, spell or character; crouch or slide (left thumb) |
+| `touch_map` | 48 | `normal`, `pressed` | the map |
 | `touch_button_big`, `touch_button_small` | 88, 64 | `normal`, `pressed` | blank, for a game's own picture |
 
 The smooth styles draw them at three dots a point, so their sidecar's
@@ -12593,7 +12647,9 @@ in words how a piece is used, and `hud.touch` has:
 In a style's `layout` they are the lines with `touch`, all `show: false`.
 On a touch screen a game shows those whose `touch.set` is its own
 (`racing` or `action`) or `any`, leaves the `spare` ones (the blank
-buttons and change car) until it needs them, and puts every other line
+buttons, change car, and those only some games have: cast, shoot, aim,
+reload, throw, guard, dodge, item, swap, crouch, map) until it needs
+them, and puts every other line
 that has `withTouch` there. Those places are for a screen 390 points high
 and at least 844 wide (a phone held sideways). On a narrower one, down to
 450 (a Retroid is 450 x 390, a tablet about 520), use `withTouchNarrow`
@@ -12601,7 +12657,10 @@ of every line instead: the controls are 0.8 of their size and the pieces
 a little smaller, Retro Pixel at 2/3 (three pixels a dot on 1080 lines).
 In both nothing of the style lies under a thumb or over a car seen from
 behind (the middle 190 points, 190 to 342 down). `hover` is for a mouse
-or a menu's cursor; a touch screen never needs it. For a
+or a menu's cursor; a touch screen never needs it. Every
+button has a place clear of every other; a game with only a few of them
+puts them in the places nearest the thumb (cast where jump is, if nobody
+jumps). For a
 left-handed player swap Left and Right in `anchor` and turn the sign of
 the first `offset`. Checked by
 `packages/game_ui_kit/test/touch_controls_test.dart` (every style, every
