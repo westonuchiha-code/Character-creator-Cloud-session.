@@ -473,6 +473,10 @@ class _Walls {
   final int nx, nz;
   final Int32List start, items;
 
+  /// In [ends]: it stops only what comes from the right of it, looking from
+  /// its start to its end.
+  static const oneSided = 4;
+
   /// How far round a piece it is listed in the squares: a circle (its
   /// radius, the wall's thickness, a step's move) must fit in this.
   static const reach = 2.0;
@@ -512,6 +516,12 @@ class _Walls {
     for (var k = start[c]; k < start[c + 1]; k++) {
       final w = items[k];
       final t = w * 7;
+      if (ends[w] & oneSided != 0) {
+        // (What fell in behind a rock face is let out through it, not
+        // pushed into the hill.)
+        final ex = d[t + 2] - d[t], ez = d[t + 3] - d[t + 1];
+        if (ex * (fromZ - d[t + 1]) - ez * (fromX - d[t]) <= 0) continue;
+      }
       if (rail[w] >= 0) {
         final r = rails[rail[w]];
         if (!r.stops) continue;
@@ -832,6 +842,43 @@ class _AreaBuilder {
             b.id,
             p.thickness / 2,
             p.height,
+          );
+        }
+      }
+    }
+    // The rock and the walls a mountain road is cut into. (What stands
+    // behind them is the land, 1.2 m further back.)
+    for (final (r, x0, z0) in [
+      for (final r in worldRoads ?? const <Road>[]) (r, atX, atZ),
+      for (final r in roads) (r, 0.0, 0.0),
+    ]) {
+      for (final f in r.faces) {
+        if (!f.solid || f.heights.length != f.line.length) continue;
+        final src = _sourceOf(r.id);
+        for (var i = 0; i + 1 < f.line.length; i++) {
+          final a = f.line[i], b = f.line[i + 1];
+          final ax = a.x - x0, az = a.z - z0, bx = b.x - x0, bz = b.z - z0;
+          if (math.max(ax, bx) < minX - 4 ||
+              math.min(ax, bx) > maxX + 4 ||
+              math.max(az, bz) < minZ - 4 ||
+              math.min(az, bz) > maxZ + 4) {
+            continue;
+          }
+          final ha = f.heights[i], hb = f.heights[i + 1];
+          // (Laid so that its open side is on the right of it: a rise's is
+          // the road's, a drop's the other.)
+          final turned = f.left == f.drop;
+          _piece(
+            turned ? bx : ax,
+            turned ? bz : az,
+            turned ? ax : bx,
+            turned ? az : bz,
+            f.drop ? math.min(a.y - ha, b.y - hb) : math.min(a.y, b.y) - 0.3,
+            f.drop ? math.min(a.y, b.y) : math.max(a.y + ha, b.y + hb),
+            0,
+            WallKind.barrier,
+            src,
+            ends: _Walls.oneSided,
           );
         }
       }
