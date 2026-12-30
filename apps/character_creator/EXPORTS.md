@@ -141,6 +141,7 @@ where each is written; every row's section has the details.
 | **Clouds, sun, moon, stars** | the sky's four parts under `area_sky` (`sky_clouds`, `sky_sun`, `sky_moon`, `sky_stars`), the same meshes at every time; `skyThings.times`: each time's colours and where the sun and moon stand | keep `area_sky` round its camera; hide the parts its weather does not want (no clouds on a clear night, no sun under cloud); blend times by `COLOR_0` like the rest (The sky) |
 | **An object's look or state** (open / shut, on / off / broken, a swap look, a ride running) | every look and state as nodes, the ones not shown hidden; `extras.switch` | show the nodes of the state wanted, hide the rest (Room object states) |
 | **A fence, a wall, a closed road broken or whole** | every stage and its loose pieces as hidden nodes; `breakables`, `fenceRuns` | show the stage wanted (Fences that break, Building walls that break) |
+| **A crate, barrel, urn or bottle broken or whole** | it whole, and its pieces as hidden nodes under `break_pieces`; `breakables[].pieces` | hide it, throw copies of its pieces, fade them out (What it breaks into) |
 | **A guardrail or a bridge's wall broken or whole** | every 4 m section of it with its own triangles (`railRuns`), and the broken pieces once, hidden | hide the section's triangles and put the pieces in its place (Guardrails that break) |
 | **Car lamps** | each lamp piece and, beside it, hidden, `<piece>.lit`; `gameData.lights`; `lampLevels` (`dim`, `low`, `full`) | hide the piece and show its `litNode`, at the level wanted; which switch lights which lamp is the game's (Cars) |
 | **Pop-up headlights** | the lamp boxes as a part that opens (`lamps`); each head lamp `behind: "lamps"` | raise `lamps` before lighting those lamps (Cars: Whole fronts) |
@@ -6737,6 +6738,58 @@ Seven more in the same file, for a dungeon (`avWallTorch`, `avLantern`,
 - `avWarnPosts` and `avHut` are scenery. The hut is a shell: its
   doorway (0.6 x 1.4 m, on +z) is a dark face, not an opening.
 
+School and library pieces (`school_props.dart`, group `School`;
+checked by `packages/room_kit/test/school_test.dart`), eighteen, each in
+five colourways:
+
+- `scBoardWall` (on the wall, 2.2 x 1.1 m of slate) and `scBoardStand`
+  (on a frame, 1.3 x 0.9 m): four pictures, as every changeable picture
+  (`alt`, `look`): wiped clean, chalk drawings, rune writing, a star
+  chart. No words: squiggles and our own runes.
+- `scLectern` (with or without an open book; its speaker stands on -z)
+  and `scTeacherDesk` (a surface at 0.784 m; its left top drawer is a
+  container that slides out on -z, the teacher's side).
+- `scPupilDesk` and `scPupilDesk2` (for two): desk and bench in one, a
+  surface at 0.74 m, a seat for each pupil in `logic.seats`, facing +z.
+  Turn them round (`turn` 2) to face a board on the back wall.
+- `scBookcase`: exactly 1 m wide and 2.4 m high, so a row of them stands
+  with no gap, its brass rail running on along the row. Full, empty, other
+  books, or scrolls, jars and books.
+- `scLadder`: in the cells in front of a bookcase it hangs on that rail.
+  `logic.ladder` is what a game needs to climb and roll it: `foot` and
+  `top` (where its rails stand and end), the `first` rung's height, the
+  `step` between them, how many `rungs`, and `rolls` (`x`: the axis it
+  rolls along). All in the object's own space, metres. How it is climbed,
+  how fast, and how far along it rolls are the game's.
+- `scFrameSquare`, `scFrameTall`, `scFrameWide`, `scFrameRound`: framed
+  pictures, four in each (items, people, landscapes, monsters, all from
+  our own creators). For a game's own picture, swap that material's
+  texture: 48 x 48, 54 x 72, 112 x 63 and 48 x 48 dots.
+- `scRingS`, `scRingM`, `scRingL`, `scRingXL`: spell rings 1.5, 2.5, 4
+  and 6 m across, flat on the floor and walked over like a rug; four
+  signs (star, record, sun and moon, bolts). States `off` and `on`: the
+  whole ring is a glow part (`<id>_glow` lit, `<id>_glow_off` dark), with
+  `logic.light`. `logic.effects` is its sparks, for a game to start and
+  stop:
+
+  ```json
+  "effects": [{"effect": "cast_circle_rise", "while": "on", "loop": true,
+               "spots": [{"at": [0, 0.01, 0.7], "frame": 0}, ...]}]
+  ```
+
+  Play each effect (the Effects screen's, exported there with its tints)
+  upright at each of its `spots` (the object's own space, metres), each
+  starting at its `frame`, for as long as the thing is in the state
+  `while`. `scale` (none: 1) is how much bigger than its own size, `tint`
+  the colour to export or draw it in (none: its own), and `looks` the
+  looks it plays in (none: all). A game that wants none leaves them out.
+- `scCauldron` (on three short feet, 0.74 m) and `scCauldronFire` (on long
+  ones over a fire of logs, 1.14 m): a green, a pink or a gold brew, or
+  empty. States `on` and `off`: on, bubbles stand on the brew and the
+  fire burns (with `logic.light`). Its `logic.effects` are
+  `poison_bubbles` in the brew's tint and `food_steam`, neither when it is
+  empty.
+
 Bar pieces (`tavern_props.dart`, group `Bar`; checked with the two sets
 below and the ready-made rooms by
 `packages/room_kit/test/jrpg_rooms_test.dart`):
@@ -6861,7 +6914,8 @@ Laboratory pieces (`lab_props.dart`), all lamps: `lbChamber` (3 m
 across, glass in the `clear` material), `lbWalkway` (2 x 2 m, deck
 0.45 m up, `surfaceTop` 0.45), `lbRamp` (2 x 2 m, up from 0.03 m at its
 front to 0.45 m at its back), `lbTank`, `lbGenerators`, `lbDesk` (its
-screen shows bars and a wave, no words). The chamber's floor, the
+screen shows bars and a wave, no words) and `lbPowerCore` (it blows up:
+"The power core" under Track kit). The chamber's floor, the
 walkway and the ramp's top are level, so a game that walks on their
 meshes goes from the floor up into the chamber. Slots: `body`, `metal`,
 and `trim` / `accent` where they have them.
@@ -8434,9 +8488,64 @@ object in the room that breaks: `kind` is `knocks` (knocked over or sent
 flying whole: a cone, a tyre wall, a marker post), `smashes` (breaks into
 pieces: a crate, a chevron board) or `explodes` (an explosive barrel:
 `blast` is the radius in metres); `speed` is the impact speed (m/s) that
-does it. The same is on the object's node as `extras.logic.breaks`. How it
-breaks (pieces, fire) is the game's. Fence panels add `stages`,
+does it. The same is on the object's node as `extras.logic.breaks`. What
+`knocks` flies whole: it is its own only piece. What `smashes` or
+`explodes` says what it comes apart into (below); how hard its pieces are
+thrown, and any fire, is the game's. Fence panels add `stages`,
 `pieces`, `mass` and `fence` (see Fences that break).
+
+**What it breaks into** (`packages/room_kit/lib/src/break_pieces.dart`,
+`break_build.dart`; checked by
+`packages/room_kit/test/break_pieces_test.dart` for every such object in
+every colourway): the wooden crates (`tkCrate`, `crate`), the crate of
+fruit (`hlFruitCrate`), the crate table (`wcCrateTable`), the loaded
+pallet (`dgPallet`), the barrels (`vgBarrel`, `tkBarrel`), the plastic
+crates (`skCratePink`, `skCrateLime`, `skCratePurple`), the chevron
+boards, the tall urn (`hlUrn`) and the glass bottles (`sdGlass`,
+`tvBottles`) and the power core (`lbPowerCore`, below) carry, in
+`breakables` and in `logic.breaks`:
+
+```
+"mass": 30,
+"pieces": [{"object": "tkCrate", "what": "board",
+            "at": [0, 0.645, 0.43], "centre": [0, 0.645, 0.43], "yaw": 0,
+            "mass": 2.4, "goneIn": [],
+            "node": "breakpiece_tkCrate_red_7"}, ...],
+"effect": {"effect": "debris_wood", "at": [0, 0.45, 0]}
+```
+
+The pieces are cut out of the thing's own model in the colourway and look
+it has here, with a back and broken edges, so they have its colours and
+textures and together fill its place exactly. `what` is `board`, `lid`,
+`base`, `stave`, `sheet` (a steel drum's), `shard`, `neck`, `foot`,
+`post`, `cloth`, `fruit`, `carton`, `packet`, `plate`, `bar` or `ring`. Each is a hidden node of
+its own (`node`) under `break_pieces` (`extras: {visible: false,
+breakPieces: true}`; each piece's `extras: {breakPiece, what, colourway,
+look?}`), one set for each colourway and look in the room, its origin its
+middle. (A world has them once, in `pieces.glb`.)
+
+A game, when the thing takes a hit of `speed`: hides its node, puts a
+copy of each piece's `node` at `at` (the thing's own space, metres, so
+turned as it is), throws them out from the hit by `mass`, and fades them
+out when they have lain a while. Each is one to a few small meshes; a
+whole set is 250 to 1,750 triangles, 4 to 20 pieces: a game on a phone
+can drop the smallest by `mass`. `effect` is the Effects screen's effect
+that goes with it (`debris_wood`, `debris_metal`, `debris_plastic` or
+`debris_glass`), played once at `at`, in `tint` if there is one.
+
+**The power core** (`lbPowerCore`, 1 m across, 1.24 m tall, four
+colourways and its own orange; the Laboratory group) has three states:
+`on` (lit), `off` and `broken`. Both the whole core (`<id>_state_off+on`)
+and what is left of it (`<id>_state_broken`: a jagged stump of its glass
+and the bars' torn ends) are in the file, on a base that is always there.
+Lit, each glowing part shows itself, else its dark copy (`<name>_off`).
+Its `breaks` is `explodes` (`blast` 3) with one of the `stages` a fence
+has: `{"state": "broken", "speed": 5, "from": ["off", "on"]}`. So when it
+goes, a game does not hide it: it sets its state to `broken`, throws
+copies of its 19 pieces (`goneIn: ["broken"]`: the cap in four plates, the
+glass in shards, four bars, three rings) and puts its light out. Its
+`solids` are the whole core's; broken, its base stands 0.3 m high. What
+lights it, and how many hits it takes, is the game's.
 
 **Track props** (Room Creator objects, group Track; each with 4
 colourways): `tkTyreWall` (a stack of tyres, knocks), `tkJersey` (a
@@ -9617,7 +9726,7 @@ pictures/<hash>.png          every picture, once (the hash is of its bytes)
 tiles/<col>_<row>.glb        a tile, at the time the area is set to
 tiles/<col>_<row>.<time>.glb only what another time changes in that tile
 backdrop.glb, sky.glb        once for the world, with their times beside them
-pieces.glb                   the loose pieces fences and closed roads throw
+pieces.glb                   the loose pieces fences, closed roads and what smashes throw
 ```
 
 - Every tile is cut from the one built area along the grid's lines. Land,
@@ -10586,6 +10695,7 @@ effect:
   `tears_fountain` and `boost_arrow`, a little arrow of fire (Cars:
   Feelings and moves);
 - debris: `debris_glass`, `debris_plastic`, `debris_metal`,
+  `debris_wood` (raw splinters and chips; no tint needed),
   `debris_sparks`;
 - the wreck: `wreck_flash`, `wreck_fireball`, `wreck_shockwave`,
   `wreck_dust`, `wreck_debris`, `wreck_smoke_column`.
@@ -10734,7 +10844,7 @@ their drawing (pixels square):
   `blast_large`;
 - 224: `junk_sparks_heavy`, `spray_gravel`, `sky_strike`, `wreck_fireball`;
 - 272: `debris_metal`, `wreck_debris`;
-- 288: `debris_plastic`.
+- 288: `debris_plastic`, `debris_wood`.
 
 `effect` holds `frames`, `fps`, `loop`, `blend`, `billboardMetres`,
 `pivot`, `pixelScale`, `dither`, `seed`, optional `room` (below), `tint`,

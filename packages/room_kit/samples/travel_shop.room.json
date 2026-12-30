@@ -107,7 +107,9 @@
       "z": 0,
       "turn": 0,
       "on": null,
-      "tags": [],
+      "tags": [
+        "breaks"
+      ],
       "flags": {}
     },
     {
@@ -148,7 +150,9 @@
       "z": 0,
       "turn": 0,
       "on": null,
-      "tags": [],
+      "tags": [
+        "breaks"
+      ],
       "flags": {},
       "colourway": "ruby"
     },
@@ -159,7 +163,9 @@
       "z": 2,
       "turn": 1,
       "on": null,
-      "tags": [],
+      "tags": [
+        "breaks"
+      ],
       "flags": {}
     },
     {
@@ -169,7 +175,9 @@
       "z": 4,
       "turn": 1,
       "on": null,
-      "tags": [],
+      "tags": [
+        "breaks"
+      ],
       "flags": {},
       "colourway": "citrus"
     },
@@ -180,7 +188,9 @@
       "z": 3,
       "turn": 0,
       "on": null,
-      "tags": [],
+      "tags": [
+        "breaks"
+      ],
       "flags": {},
       "colourway": "berry"
     },
@@ -192,7 +202,8 @@
       "turn": 0,
       "on": null,
       "tags": [
-        "surface"
+        "surface",
+        "breaks"
       ],
       "flags": {},
       "colourway": "sea"
@@ -204,7 +215,9 @@
       "z": 11,
       "turn": 1,
       "on": null,
-      "tags": [],
+      "tags": [
+        "breaks"
+      ],
       "flags": {},
       "colourway": "melon"
     },
@@ -327,7 +340,8 @@
       "on": null,
       "tags": [
         "surface",
-        "container"
+        "container",
+        "breaks"
       ],
       "state": "closed",
       "flags": {

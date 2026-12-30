@@ -687,11 +687,17 @@ void main() {
       expect(br.any((b) => b['object'] == 'tkBarrel'), isTrue);
       // (On the object's node too.)
       final barrel = nodes.firstWhere((n) => n['name'] == 'obj_barrel1');
-      expect(((barrel['extras'] as Map)['logic'] as Map)['breaks'], {
-        'kind': 'explodes',
-        'speed': 3.0,
-        'blast': 4.5,
-      });
+      final breaks =
+          ((barrel['extras'] as Map)['logic'] as Map)['breaks'] as Map;
+      expect(breaks['kind'], 'explodes');
+      expect(breaks['speed'], 3.0);
+      expect(breaks['blast'], 4.5);
+      // (And what it blows into, each a node of the file.)
+      expect(breaks['pieces'], hasLength(10));
+      for (final p in (breaks['pieces'] as List).cast<Map>()) {
+        expect(names, contains(p['node']));
+      }
+      expect((breaks['effect'] as Map)['effect'], 'debris_metal');
     });
 
     test('loads back into engine3d with its ground layers', () async {

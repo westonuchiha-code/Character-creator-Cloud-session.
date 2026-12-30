@@ -97,7 +97,9 @@
       "z": 1,
       "turn": 0,
       "on": null,
-      "tags": [],
+      "tags": [
+        "breaks"
+      ],
       "flags": {},
       "colourway": "ruby"
     },
@@ -108,7 +110,9 @@
       "z": 1,
       "turn": 0,
       "on": null,
-      "tags": [],
+      "tags": [
+        "breaks"
+      ],
       "flags": {},
       "colourway": "ruby"
     },
@@ -386,7 +390,9 @@
       "z": 0,
       "turn": 0,
       "on": null,
-      "tags": [],
+      "tags": [
+        "breaks"
+      ],
       "flags": {},
       "colourway": "white"
     },
@@ -397,7 +403,9 @@
       "z": 0,
       "turn": 0,
       "on": null,
-      "tags": [],
+      "tags": [
+        "breaks"
+      ],
       "flags": {},
       "colourway": "white"
     },
@@ -408,7 +416,9 @@
       "z": 10,
       "turn": 0,
       "on": null,
-      "tags": [],
+      "tags": [
+        "breaks"
+      ],
       "flags": {},
       "colourway": "violet"
     },
@@ -419,7 +429,9 @@
       "z": 13,
       "turn": 0,
       "on": null,
-      "tags": [],
+      "tags": [
+        "breaks"
+      ],
       "flags": {},
       "colourway": "violet"
     },
