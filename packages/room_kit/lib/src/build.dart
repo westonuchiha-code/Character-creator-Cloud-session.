@@ -27,6 +27,7 @@ import 'wet_ground.dart';
 import 'ground_edges.dart';
 import 'ground_variety.dart';
 import 'night_art.dart';
+import 'window_looks.dart';
 import 'pack_art.dart' show to15;
 import 'shadow_art.dart';
 import 'mesh_tags.dart';
@@ -2142,6 +2143,7 @@ RoomPart _openingPart(
       extras: {
         'opening': o.id,
         'window': {'width': round4(l), 'sill': o.bottom, 'top': o.top},
+        if (o.pane != null) 'pane': o.pane!.toJson(),
       },
       children: [
         RoomPart(
@@ -2149,11 +2151,14 @@ RoomPart _openingPart(
           mesh: _merge(k.parts),
           material: 'objects',
         ),
-        RoomPart(
-          'window_${o.id}_glass',
-          mesh: _coloured(glass.build(), 0xFF9CC4D8),
-          material: 'glass',
-        ),
+        if (o.pane == null)
+          RoomPart(
+            'window_${o.id}_glass',
+            mesh: _coloured(glass.build(), 0xFF9CC4D8),
+            material: 'glass',
+          )
+        else
+          ..._insideWindow(o, glass.build(), l, o.bottom, o.top),
       ],
     );
   }

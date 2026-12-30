@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:room_kit/room_kit.dart';
 
 import '../rows.dart';
+import 'room_controller.dart';
 import 'room_tabs.dart';
 
 /// Metres, short ('3m', '2.5m').
@@ -155,6 +156,7 @@ List<PageRow> buildingRows(RoomCtx ctx) {
       (v) => setB(b.copyWith(facing: v)),
     ),
     ..._partRows('building', b, setB),
+    ..._windowRows('building', b, setB, c),
     if (b.form.fronted)
       NumberRow(
         'Terraced houses',
@@ -282,6 +284,7 @@ List<PageRow> buildingRows(RoomCtx ctx) {
         ),
       ..._sizeRows(id, p, setP),
       ..._partRows(id, p, setP),
+      ..._windowRows(id, p, setP, ctx.controller),
       ActionRow(
         'Remove wing ${i + 1}',
         id: '$id:remove',
@@ -649,6 +652,116 @@ List<PageRow> _partRows(
         'crown',
         b.crown,
         (v) => b.copyWith(crown: v),
+      ),
+    ],
+  ];
+}
+
+/// A window's name: its number, side and floor ('3 · front, floor 1').
+String _paneName(BuildingPane p, AreaBuilding b) {
+  final side = p.out.z.abs() >= p.out.x.abs()
+      ? (p.out.z >= 0 ? 'front' : 'back')
+      : (p.out.x >= 0 ? 'right' : 'left');
+  final floor = (p.at.y / b.storey).floor().clamp(0, b.floors - 1);
+  return '${p.n + 1} · $side, ${floor == 0 ? 'ground floor' : 'floor $floor'}';
+}
+
+/// How a building's (or a wing's) windows look, then one window's own
+/// choices.
+List<PageRow> _windowRows(
+  String id,
+  AreaBuilding b,
+  void Function(AreaBuilding) set,
+  RoomController c,
+) {
+  if (b.form == BuildingForm.walled) return const [];
+  final ws = b.windows;
+  void put(BuildingWindows w) => set(b.copyWith(windows: w));
+  final panes = ws.isPlain ? const <BuildingPane>[] : buildingPanes(b);
+  final now = panes.isEmpty ? null : panes[c.window.clamp(0, panes.length - 1)];
+  final pick = now == null
+      ? const WindowPick()
+      : ws.picks[now.n] ?? const WindowPick();
+  void own(WindowPick p) => put(ws.withPick(now!.n, p));
+  return [
+    HeadingRow('Windows'),
+    for (final k in WindowLook.values)
+      SwitchRow(
+        k.label,
+        id: '$id:look:${k.name}',
+        value: ws.looks.contains(k),
+        onChanged: (v) => put(
+          ws.copyWith(
+            looks: [
+              for (final x in WindowLook.values)
+                if (x == k ? v : ws.looks.contains(x)) x,
+            ],
+          ),
+        ),
+      ),
+    if (ws.isPlain)
+      NoteRow(
+        'None on: lit windows show the older painted rooms. With more than '
+        'one on, the windows are shared among them.',
+      )
+    else ...[
+      ColourRow(
+        'Curtains and blinds',
+        id: '$id:cloth',
+        value: ws.cloth,
+        palette: _palette,
+        onPick: (v) => put(ws.copyWith(cloth: v ?? ws.cloth)),
+      ),
+      NumberRow(
+        'Lit at night',
+        id: '$id:share',
+        value: ws.share,
+        min: 0,
+        max: 1,
+        steps: 20,
+        format: (v) => '${(v * 100).round()}%',
+        onChanged: (v) => put(ws.copyWith(share: (v * 20).round() / 20)),
+      ),
+    ],
+    if (now != null) ...[
+      ChoiceRow('One window', [
+        for (final p in panes)
+          Choice(
+            _paneName(p, b),
+            selected: p.n == now.n,
+            pick: () => c.pickWindow(p.n),
+          ),
+      ], id: '$id:window'),
+      ChoiceRow('Its look', [
+        Choice(
+          'As the building',
+          selected: pick.look == null,
+          pick: () => own(pick.copyWith(look: () => null)),
+        ),
+        for (final k in WindowLook.values)
+          Choice(
+            k.label,
+            selected: pick.look == k,
+            pick: () => own(pick.copyWith(look: () => k)),
+          ),
+      ], id: '$id:windowLook'),
+      ChoiceRow('Its light at night', [
+        for (final (label, v) in const [
+          ('As the building', null),
+          ('Always lit', true),
+          ('Always dark', false),
+        ])
+          Choice(
+            label,
+            selected: pick.lit == v,
+            pick: () => own(pick.copyWith(lit: () => v)),
+          ),
+      ], id: '$id:windowLit'),
+      SwitchRow(
+        'Boarded over',
+        id: '$id:windowBoards',
+        value: pick.boards,
+        onChanged: (v) => own(pick.copyWith(boards: v)),
       ),
     ],
   ];

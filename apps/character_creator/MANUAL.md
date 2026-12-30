@@ -3734,6 +3734,20 @@ outdoors first.
   more), **Big screen** (a blank picture slot over its front that glows
   at night), **Side stairs to the walkways**, **Stairs up to the roof**,
   **Lit band round the roof**.
+- **Windows**: how they look. Nobody sees through any of them, so they
+  suit any house: **Dark glass** (the sky and trees soft in it, never
+  lit), **Plain glow** (the same glass, a warm light at night),
+  **Curtains**, **Blinds** and **Dirty glass**. Turn on one, or several to
+  share the windows among them; with none on, lit windows show the older
+  painted rooms. **Curtains and blinds** is their colour, **Lit at night**
+  how many have a light behind them. **One window** picks a single window
+  by its number, side and floor to give it a look of its own, keep it
+  always lit or always dark, or have it **Boarded over**. A window round
+  a curve is one window. A wing has its own.
+  A room's own windows (Openings page) take the same five from
+  inside, in every window style and width: **Looks like**, the cloth's
+  colour, **Night outside** and **Boarded over**. Curtains hang from a
+  rail and blinds from a box, in front of the frame.
 - **Terraced houses**: splits its front into 2 to 8 houses side by side,
   each in its own shade, each standing level on the ground in front of
   it, so a row steps down a hill.

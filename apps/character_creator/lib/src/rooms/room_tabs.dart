@@ -2862,6 +2862,19 @@ List<PageRow> _deckRows(RoomCtx ctx) {
   return rows;
 }
 
+/// Colours for a window's curtains and blinds.
+const _clothColours = [
+  ('Linen', 0xFFB9A88C),
+  ('Cream', 0xFFE4DAC4),
+  ('Rust', 0xFF9A5A4C),
+  ('Wine', 0xFF6E3038),
+  ('Moss', 0xFF5E6A48),
+  ('Teal', 0xFF3E6A6E),
+  ('Slate', 0xFF4E5868),
+  ('Plum', 0xFF5E4668),
+  ('Mustard', 0xFFB08A3C),
+];
+
 List<PageRow> _openingRows(RoomCtx ctx) {
   final d = ctx.d;
   final c = ctx.controller;
@@ -2984,6 +2997,51 @@ List<PageRow> _openingRows(RoomCtx ctx) {
         ], id: 'hinge:${o.id}'),
       ],
       if (o.roll) _liftRow(ctx, o),
+      if (o.kind == OpeningKind.window) ...[
+        ChoiceRow('Looks like', [
+          Choice(
+            'Its own glass',
+            selected: o.pane == null,
+            pick: () => change(o.copyWith(pane: () => null)),
+          ),
+          for (final k in WindowLook.values)
+            Choice(
+              k.label,
+              selected: o.pane?.look == k,
+              pick: () => change(
+                o.copyWith(
+                  pane: () => o.pane?.copyWith(look: k) ?? InsideWindow(k),
+                ),
+              ),
+            ),
+        ], id: 'pane:${o.id}'),
+        if (o.pane case final p?) ...[
+          if (p.look == WindowLook.curtains || p.look == WindowLook.blinds)
+            ColourRow(
+              'Curtains and blinds',
+              id: 'paneCloth:${o.id}',
+              value: p.cloth,
+              palette: _clothColours,
+              onPick: (v) => change(
+                o.copyWith(pane: () => p.copyWith(cloth: v ?? p.cloth)),
+              ),
+            ),
+          SwitchRow(
+            'Night outside',
+            id: 'paneNight:${o.id}',
+            value: p.night,
+            onChanged: (v) =>
+                change(o.copyWith(pane: () => p.copyWith(night: v))),
+          ),
+          SwitchRow(
+            'Boarded over',
+            id: 'paneBoards:${o.id}',
+            value: p.boards,
+            onChanged: (v) =>
+                change(o.copyWith(pane: () => p.copyWith(boards: v))),
+          ),
+        ],
+      ],
       ActionRow(
         'Remove',
         id: 'remove:${o.id}',

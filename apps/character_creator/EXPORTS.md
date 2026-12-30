@@ -7409,6 +7409,20 @@ use the node's position and turn. Each one:
   (`roads`' `rails` and `bridges`, `tracks`' barriers); the land and roads
   are their meshes.
 
+### A room's window looks
+
+An opening of kind `window` can have `pane` (left out: its style's own
+glass): `look` (`glass`, `glow`, `curtains`, `blinds`, `dirty`), `cloth`
+(`#RRGGBB`), `night` and `boards`. Its `window_<id>` node then holds
+`window_<id>_pane_day` and `_pane_night` (glass) or `_cloth_day` and
+`_cloth_night` (curtains, blinds: hung on the room's side, with
+`_rail`), `window_<id>_outside` (its outside face) and
+`window_<id>_boards...` (planks). Both times are always in the file:
+`extras.shownAt` is `day` or `night`, and the one not shown has
+`visible: false`; a game's clock shows one and hides the other. Nobody
+sees through them. The day ones are unlit (`glow:`), the night ones
+shaded by the room's lights (`tex:wl_panes`).
+
 ### Buildings (version 5)
 
 An outdoor room can have `buildings` (up to 48): buildings seen from
@@ -7432,6 +7446,7 @@ levels and ramps) with their fronts to the pavement. Each one:
 | `shutter` | `none`, `open`, `closed`: a shopfront's, stall's or garage's rolling shutter, a compound's gate |
 | `sign`, `stairs`, `clutter`, `arches`, `deck`, `beams` | a blank sign board (a picture slot); side stairs up to outside walkways; rooftop clutter (a water tank, AC units; a turret and antenna on round forms); arched doors and french windows; a timber deck along its front with steps; beam ends under the roof line |
 | `awning`, `acUnits`, `fireEscape`, `screen`, `timbered`, `roofStairs`, `crown`, `corners` | a striped awning over the ground floor; AC units under some upper windows; a fire escape down its right side (3 floors or more); a big blank screen over its upper front (a picture slot, glowing at night); timber framing; outside stairs up its right side to a flat roof; a band round its parapet, lit at night; a compound's round corner towers |
+| `windows` | how its windows look (left out: the older painted rooms): `looks` (`glass`, `glow`, `curtains`, `blinds`, `dirty`; several: shared among its windows), `cloth` (`#RRGGBB`, curtains and blinds), `share` (0-1, how many are lit at night) and `picks` (one window's own `look`, `lit`, `boards`, by its number from 0); a wing's part has its own |
 | `lit` | its windows lit (night): most of them, about one in four left dark, the same ones each time |
 | `paving`, `pavingFront` | a pavement on its lot (missing: none): `paving` metres (0.5-6) out from its walls, all round it, or only across its front with `pavingFront: true`; the streets' own slabs and kerb, joined to the streets' pavements where they meet, built with the streets (`street_ground_*` nodes; an area with at least one street). Things put on it stand on it at the kerb's height |
 | `units` | a terraced row: its front split into this many houses (1-8), each standing level on the ground in front of it, so a row steps down a slope, each in its own shade |
@@ -7472,6 +7487,7 @@ Parts of a piece (`<pid>` its id):
 | Node | What it is |
 |------|------------|
 | `<pid>_building_<tile>_<RRGGBB>` | one mesh per finish (material `building:<tile>_<RRGGBB>`: the owner's photo tile recoloured) |
+| `<pid>_panes` / `<pid>_panes_lit` / `<pid>_panes_dark` | windows with a look (`windows`): by day (`tex:wl_panes`, shaded like a wall), their lit twin (`glow:wl_panes_lit`, unlit), and those never lit (always shown). Nothing behind them shows, so a game needs no room there. Switched like the next row's; planks are in the building's `boards` part |
 | `<pid>_windows` / `<pid>_windows_lit` | the glass by day and its lit twin (material `glow:nl_windows`: unlit, the rooms behind the glass in its picture, each pane's colour in `COLOR_0` tinting its own: see Night lighting); `extras`: `state: lit`, `litWhen` false / true; the one not shown has `visible: false` (KHR_node_visibility) |
 | `<pid>_windows_dark` | panes that stay dark at night (always shown) |
 | `<pid>_sign` | the sign board: a picture slot, `extras`: `picture: sign`, `size` [w, h] m |

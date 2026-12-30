@@ -34,6 +34,13 @@ class RoomController extends ChangeNotifier with SaveSlots {
   /// gone: the first one).
   String? building;
 
+  /// The window being changed on the Buildings page (its number).
+  int window = 0;
+  void pickWindow(int n) {
+    window = n;
+    notifyListeners();
+  }
+
   /// Makes [id] the building being changed.
   void pickBuilding(String id) {
     building = id;
