@@ -268,6 +268,9 @@ class _Sheet {
   }
 }
 
+/// Writes an effect's files into a folder (the background job).
+void _exportEffectJob((VfxEffect, String) job) => exportEffect(job.$1, job.$2);
+
 class EffectsPage extends StatefulWidget {
   const EffectsPage({super.key, this.pad});
   final PadKind? pad;
@@ -283,6 +286,10 @@ class EffectsPageState extends State<EffectsPage>
 
   /// Showing (and exporting) the voxel versions, where there are some.
   bool voxel = false;
+
+  /// Showing the clean looks ([cleanLooks]), where there are some. (Only
+  /// what is shown: an effect is always exported in every look.)
+  bool clean = false;
   String message = '';
   bool busy = false;
 
@@ -316,6 +323,16 @@ class EffectsPageState extends State<EffectsPage>
   /// Flips between the flat effects and their voxel versions.
   void setVoxel(bool on) {
     setState(() => voxel = on);
+    _want();
+  }
+
+  /// Whether [i] has a clean look, and whether it is shown in it now.
+  static bool hasClean(FxItem i) => cleanLooks.containsKey(i.name);
+  bool inClean(FxItem i) => clean && hasClean(i) && !inVoxels(i);
+
+  /// Flips between the effects' own looks and their clean ones.
+  void setClean(bool on) {
+    setState(() => clean = on);
     _want();
   }
 
@@ -379,7 +396,11 @@ class EffectsPageState extends State<EffectsPage>
   }
 
   String _key(FxItem i) =>
-      '${i.name}/${i.tintable ? tint : null}${inVoxels(i) ? '/voxel' : ''}';
+      '${i.name}/${i.tintable ? tint : null}${inVoxels(i)
+          ? '/voxel'
+          : inClean(i)
+          ? '/clean'
+          : ''}';
 
   /// Starts making the pictures of what is on show.
   void _want() {
@@ -413,6 +434,25 @@ class EffectsPageState extends State<EffectsPage>
         );
         continue;
       }
+      if (fx != null && inClean(i)) {
+        final look = cleanLookOf(fx)!;
+        runInBackground(renderSheet, look).then(
+          (sheet) => _keep(
+            key,
+            sheet,
+            look.frames,
+            look.fps,
+            look.loop,
+            exportFrameSize(look),
+            ending: look.ending,
+          ),
+          onError: (Object e) {
+            _loading.remove(key);
+            if (mounted) setState(() => message = 'Preview failed: $e');
+          },
+        );
+        continue;
+      }
       final FxImage sheet;
       final int frames, size;
       final double fps;
@@ -440,29 +480,50 @@ class EffectsPageState extends State<EffectsPage>
         sheet = emoteSheet(s);
         (frames, size, fps, loop) = (s.frames.length, emoteSize, 8.0, false);
       }
-      ui.decodeImageFromPixels(
-        sheet.rgba,
-        sheet.width,
-        sheet.height,
-        ui.PixelFormat.rgba8888,
-        (img) {
-          _loading.remove(key);
-          if (!mounted) return img.dispose();
-          setState(
-            () => _sheets[key] = _Sheet(
-              img,
-              frames,
-              fps,
-              loop,
-              size,
-              stays: fx == null || frames == 1,
-              ending: fx?.ending ?? 0,
-            ),
-          );
-        },
+      _keep(
+        key,
+        sheet,
+        frames,
+        fps,
+        loop,
+        size,
+        stays: fx == null || frames == 1,
+        ending: fx?.ending ?? 0,
       );
     }
   }
+
+  /// Makes the picture of [sheet] and shows it as [key].
+  void _keep(
+    String key,
+    FxImage sheet,
+    int frames,
+    double fps,
+    bool loop,
+    int size, {
+    bool stays = false,
+    int ending = 0,
+  }) => ui.decodeImageFromPixels(
+    sheet.rgba,
+    sheet.width,
+    sheet.height,
+    ui.PixelFormat.rgba8888,
+    (img) {
+      _loading.remove(key);
+      if (!mounted) return img.dispose();
+      setState(
+        () => _sheets[key] = _Sheet(
+          img,
+          frames,
+          fps,
+          loop,
+          size,
+          stays: stays,
+          ending: ending,
+        ),
+      );
+    },
+  );
 
   void _select(int g, int i) {
     setState(() {
@@ -510,7 +571,9 @@ class EffectsPageState extends State<EffectsPage>
       case PadButton.right:
         setTint(1);
       case PadButton.select:
-        setVoxel(!voxel);
+        hasClean(selected) && !hasVoxels(selected)
+            ? setClean(!clean)
+            : setVoxel(!voxel);
       case PadButton.south:
         unawaited(exportSelected());
       case PadButton.west:
@@ -584,10 +647,15 @@ class EffectsPageState extends State<EffectsPage>
         }
         continue;
       }
-      final String id;
+      // (The files written: the effect, and its clean look beside it.)
+      final ids = <String>[];
       if (fx != null) {
         exportEffect(fx, dir.path);
-        id = fx.name;
+        ids.add(fx.name);
+        if (cleanLookOf(fx) case final look?) {
+          await runInBackground(_exportEffectJob, (look, dir.path));
+          ids.add(look.name);
+        }
         // A fire also writes its rigs (`<rig>.firerig.json`: the fire laid
         // out on a bonnet, a line, a point or a leak) and the parts' flipbooks
         // they are laid out from (EXPORTS.md, Effects: Fire).
@@ -617,11 +685,12 @@ class EffectsPageState extends State<EffectsPage>
         }
       } else {
         _exportEmote(i.name.substring(6), dir.path);
-        id = i.name;
+        ids.add(i.name);
       }
       // Also into the Asset Locker (once per name): the sheet as a
       // sprite, its flipbook description in `extra`.
-      if (kept != null && kept.add(id)) {
+      for (final id in ids) {
+        if (kept == null || !kept.add(id)) continue;
         final png = File(p.join(dir.path, '$id.png')).readAsBytesSync();
         final side = jsonDecode(
           File(p.join(dir.path, '$id.vfx.json')).readAsStringSync(),
@@ -812,7 +881,10 @@ class EffectsPageState extends State<EffectsPage>
         tab: group,
         onTab: (g) => _select(g, 0),
         prompts: [
-          if (hasVoxels(selected)) (PadButton.select, voxel ? '2D' : 'Voxel'),
+          if (hasVoxels(selected))
+            (PadButton.select, voxel ? '2D' : 'Voxel')
+          else if (hasClean(selected))
+            (PadButton.select, clean ? 'Original' : 'Clean'),
           (PadButton.south, 'Export'),
           (PadButton.west, 'Group'),
           (PadButton.north, 'All'),
@@ -912,6 +984,27 @@ class EffectsPageState extends State<EffectsPage>
                             label: const Text('Voxel'),
                             selected: voxel,
                             onSelected: (_) => setVoxel(true),
+                          ),
+                        ],
+                      ),
+                    ),
+                  if (hasClean(s))
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Wrap(
+                        spacing: 8,
+                        children: [
+                          ChoiceChip(
+                            key: const Key('lookOriginal'),
+                            label: const Text('Original'),
+                            selected: !clean,
+                            onSelected: (_) => setClean(false),
+                          ),
+                          ChoiceChip(
+                            key: const Key('lookClean'),
+                            label: const Text('Clean'),
+                            selected: clean,
+                            onSelected: (_) => setClean(true),
                           ),
                         ],
                       ),

@@ -266,6 +266,10 @@ const _soft = {
   SpriteShape.ring,
 };
 
+/// How many finer pixels a side each pixel of a [VfxEffect.smooth] effect
+/// is averaged from.
+const smoothSamples = 4;
+
 const _bayer4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 
 FxImage _render(
@@ -275,6 +279,7 @@ FxImage _render(
   int size,
   bool room,
 ) {
+  if (fx.smooth) size *= smoothSamples;
   final ps = fx.pixelScale.clamp(1, 16);
   // The drawing's side, and the frame's: with the room round it.
   final own = (size / ps).ceil();
@@ -478,6 +483,8 @@ FxImage _render(
 
   if (edge > 0) _outline(pr, pg, pb, pa, n, edge, wrap: fx.tile);
 
+  if (fx.smooth) return _averaged(pr, pg, pb, pa, n, additive);
+
   // Resolve to straight alpha, 15-bit colour (5 bits per channel, like the
   // PS1), then scale up with hard pixels.
   final img = FxImage(size, size);
@@ -510,6 +517,47 @@ FxImage _render(
       img.rgba[o + 1] = _q5(g / a);
       img.rgba[o + 2] = _q5(b / a);
       img.rgba[o + 3] = (a * 255).round().clamp(0, 255);
+    }
+  }
+  return img;
+}
+
+/// The finer picture ([n] pixels square, premultiplied) of a
+/// [VfxEffect.smooth] effect as its frame: [smoothSamples] squared pixels
+/// averaged into each, in full colour.
+FxImage _averaged(
+  Float64List pr,
+  Float64List pg,
+  Float64List pb,
+  Float64List pa,
+  int n,
+  bool additive,
+) {
+  const k = smoothSamples;
+  final size = n ~/ k;
+  final img = FxImage(size, size);
+  int byte(double v) => (v.clamp(0.0, 1.0) * 255).round();
+  for (var y = 0; y < size; y++) {
+    for (var x = 0; x < size; x++) {
+      var r = 0.0, g = 0.0, b = 0.0, a = 0.0;
+      for (var j = 0; j < k; j++) {
+        for (var i = 0; i < k; i++) {
+          final s = (y * k + j) * n + x * k + i;
+          // (Added light past full is full, before it is averaged.)
+          final sr = math.min(pr[s], 1.0), sg = math.min(pg[s], 1.0);
+          final sb = math.min(pb[s], 1.0);
+          r += sr;
+          g += sg;
+          b += sb;
+          a += additive ? math.max(sr, math.max(sg, sb)) : pa[s];
+        }
+      }
+      if (a < k * k / 255) continue;
+      final o = (y * size + x) * 4;
+      img.rgba[o] = byte(r / a);
+      img.rgba[o + 1] = byte(g / a);
+      img.rgba[o + 2] = byte(b / a);
+      img.rgba[o + 3] = byte(a / (k * k));
     }
   }
   return img;

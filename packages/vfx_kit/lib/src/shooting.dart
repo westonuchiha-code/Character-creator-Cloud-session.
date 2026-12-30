@@ -23,6 +23,7 @@ part 'battle_more.dart';
 part 'driving.dart';
 part 'gun_fx.dart';
 part 'hits.dart';
+part 'looks.dart';
 part 'junkyard.dart';
 part 'monsters.dart';
 part 'more.dart';

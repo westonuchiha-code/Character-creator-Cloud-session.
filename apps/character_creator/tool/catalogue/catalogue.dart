@@ -565,7 +565,8 @@ Sheet _effects() {
     'Made by `packages/vfx_kit`. A flipbook is `<name>.png` with '
         '`<name>.vfx.json`. (loop): it goes round; (tints): its colour can '
         'be picked when it is saved; (voxel): it also comes as a model of '
-        'cubes.',
+        'cubes; (clean look): it also comes at full resolution with smooth '
+        'edges, `<name>_clean`.',
   );
   final voxels = {for (final v in voxelEffects) v.name};
   final items = effectItems();
@@ -579,6 +580,7 @@ Sheet _effects() {
           if (i.fx?.loop ?? false) 'loop',
           if (i.tintable) 'tints',
           if (voxels.contains(i.name)) 'voxel',
+          if (cleanLooks.containsKey(i.name)) 'clean look',
         ].join(', '),
       );
     }
