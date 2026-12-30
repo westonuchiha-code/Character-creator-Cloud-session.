@@ -493,7 +493,8 @@ double hillTopRough(int i, bool up) => 0.45 * _flHash(i * 3 + (up ? 0 : 1), 99);
 /// space from its first point: cut rock in bands of strata, or a wall of
 /// concrete with ribs and a coping, [tan] steep; [up]: over the road, its
 /// top reaching back into the ground; else under its edge, [edge] metres
-/// out. (hill_build.dart lays the ground that meets it.) Its slots and colourways are
+/// out. (hill_build.dart lays the ground that meets it.) A wall can be
+/// painted ([paint]) and is [smooth] (no ribs) where that says. Its slots and colourways are
 /// the catalogue's cut rock face's.
 RoomObjectType hillFaceType(
   List<HillPoint> p, {
@@ -504,6 +505,8 @@ RoomObjectType hillFaceType(
   required int first,
   bool capStart = true,
   bool capEnd = true,
+  int? paint,
+  bool Function(double s)? smooth,
 }) {
   final o = p.first;
   final line = <LiningPoint>[
@@ -564,7 +567,7 @@ RoomObjectType hillFaceType(
           k,
           _flBand(line, at, r, r + 1, out),
           Matrix4.identity(),
-          rock ? _flRockTones[(r + 1) % 6] : _hillConcrete,
+          rock ? _flRockTones[(r + 1) % 6] : paint ?? _hillConcrete,
           rock ? 'nt_rock' : 'np_concrete',
         );
       }
@@ -594,7 +597,11 @@ RoomObjectType hillFaceType(
           k,
           sides,
           Matrix4.identity(),
-          rock ? _fmRockDark : _hillConcreteDark,
+          rock
+              ? _fmRockDark
+              : paint == null
+              ? _hillConcreteDark
+              : _hillShade(paint, 0.82),
           rock ? 'nt_rock' : 'np_concrete',
         );
       }
@@ -640,6 +647,7 @@ RoomObjectType hillFaceType(
       }
       for (var j = 0; j < p.length; j++) {
         if (line[j].i % 3 != 0 || j == p.length - 1 && !capEnd) continue;
+        if (smooth?.call(p[j].s) ?? false) continue;
         final a = line[j == 0 ? 0 : j - 1], b = line[j == 0 ? 1 : j];
         final along = Vector3(b.x - a.x, 0, b.z - a.z)..normalize();
         final foot = up ? -0.5 : -p[j].height - 0.5;
@@ -665,10 +673,22 @@ RoomObjectType hillFaceType(
           );
         }
       }
-      _frNature(k, trim, Matrix4.identity(), _hillConcreteLight, 'np_concrete');
+      _frNature(
+        k,
+        trim,
+        Matrix4.identity(),
+        paint == null ? _hillConcreteLight : _hillShade(paint, 1.12),
+        'np_concrete',
+      );
     },
   );
 }
 
 const _hillConcrete = 0xFFC8C2B4, _hillConcreteLight = 0xFFDCD6C8;
 const _hillConcreteDark = 0xFFA49E94;
+
+/// [c], [k] times as light.
+int _hillShade(int c, double k) {
+  int ch(int s) => math.min(255, ((c >> s & 0xFF) * k).round()) << s;
+  return 0xFF000000 | ch(16) | ch(8) | ch(0);
+}

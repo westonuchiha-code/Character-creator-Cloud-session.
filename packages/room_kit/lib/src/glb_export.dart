@@ -897,6 +897,12 @@ Uint8List exportRoomModelGlb(
           name == skyGlowMaterial ||
           name == shadowMaterial)
         'alphaMode': 'BLEND',
+      // (A mural: cut out where its wall shows.)
+      if (name.startsWith('tex:mural_') ||
+          name.startsWith('tex:rp_mural_')) ...{
+        'alphaMode': 'MASK',
+        'alphaCutoff': 0.5,
+      },
       // (A shadow: what is under it multiplied by its picture, as
       // engine3d's clear surfaces filter; white changes nothing.)
       if (name == shadowMaterial)

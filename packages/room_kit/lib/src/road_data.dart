@@ -330,6 +330,7 @@ List<Map<String, Object?>> streetGameData(RoomDesign d) {
           'degrees': [for (final s in ss) round4(net.bankAt(i, s))],
         },
       if (net.hills(i).isNotEmpty) ..._hillData(d, net, i),
+      if (_muralData(d, net, i) case final m when m.isNotEmpty) 'murals': m,
       'lanes': lanes,
       'ends': ends,
       'bridges': bridges,
@@ -1081,6 +1082,25 @@ List<Map<String, Object?>> bridgeParapetLines(
 /// its guardrails' faces stand, their top's height over its surface and
 /// how far apart their posts are (metres).
 const railOut = 0.45, railHeight = 0.78, railPostGap = 2.0;
+
+/// Street [i]'s murals as they lie on its walls (`murals`).
+List<Map<String, Object?>> _muralData(RoomDesign d, StreetNet net, int i) => [
+  for (final m in muralsOf(d))
+    if (m.street == i)
+      {
+        'index': m.index,
+        'node': muralNode(net.streets[i].id, m.index),
+        ...m.look.toJson(),
+        'where': m.up ? 'uphill' : 'drop',
+        'long': round4(m.long),
+        'texture': 'tex:${d.realistic ? 'rp_' : ''}${m.texture}',
+        'textureSize': [m.texels.$1, m.texels.$2],
+        // (Its foot, a point at each bend of the wall.)
+        'line': [
+          for (final s in m.strips) [for (final c in s) _p3(c.x0, c.y0, c.z0)],
+        ],
+      },
+];
 
 /// Street [i]'s stretches in a hillside (`hills`) and the rock faces and
 /// walls beside it (`faces`: solid, `line` the foot of one uphill of it,

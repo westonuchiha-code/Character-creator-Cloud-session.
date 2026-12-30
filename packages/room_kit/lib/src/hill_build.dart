@@ -17,6 +17,17 @@ List<RoomPart> _hillParts(
   final out = <RoomPart>[];
   for (final (k, run) in land.runs.indexed) {
     final look = run.look;
+    // (A wall with paint or a mural on it anywhere.)
+    final painted =
+        run.face == HillFace.wall &&
+        (look.wallColour != null ||
+            muralOver(
+              d,
+              run.street,
+              run.points.first.s,
+              run.points.last.s,
+              right: run.right,
+            ));
     var first = 0;
     final spans = hillSpans(run).toList();
     for (final (n, pts) in spans.indexed) {
@@ -35,6 +46,10 @@ List<RoomPart> _hillParts(
           first: from,
           capStart: n == 0,
           capEnd: n == spans.length - 1,
+          paint: look.wallColour,
+          // (No ribs under a mural.)
+          smooth: (s) =>
+              muralOver(d, run.street, s - 0.3, s + 0.3, right: run.right),
         ),
         PlacedObject(
           id: id,
@@ -56,6 +71,8 @@ List<RoomPart> _hillParts(
             'of': net.streets[run.street].id,
             'kind': run.face.name,
             'where': run.up ? 'uphill' : 'drop',
+            // (Seen from far off too: world_far.dart.)
+            if (painted) 'painted': true,
           },
         ),
       );

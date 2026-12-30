@@ -2503,6 +2503,18 @@ Categories: **Room, Terrain, Openings, Objects, Buildings, Surroundings, Place, 
     land (its pieces' **Climb**) gets its own slopes; fold it back beside
     itself with a tight curve for legs above one another. The next piece
     you make a mountain road starts with the same choices.
+  - **Paint and murals on a road's wall**: a mountain road piece with a
+    retaining wall has **The wall's paint** (bare concrete, or any colour).
+    On the street itself, **Paint a mural on its wall** puts a picture on
+    the longest bare stretch; then choose the picture (graffiti ZAP, BAM,
+    NEO and SK8, a skater, a city, cats, flames, bolts, stars, giant
+    stickers, dripping paint), its colours, a coat of paint behind it, where
+    it starts, how long and high it is, how far off the road, and the side.
+    Up to 16 a street. It follows the wall round a hairpin and up a climb,
+    and stops under the wall's top. On a wall that holds the road up it
+    faces down, for the leg below. At speed 10 to 20 m long and 4 to 6 m
+    high reads best; the outside of a hairpin is where a driver sees one
+    longest.
   - **Tunnels** (pieces): under **Under it**, **In a tunnel: the land
     closed over it**. Any piece can be in one, straight or curved, level,
     climbing or banked, with one lane or eight; tunnel pieces after one

@@ -642,7 +642,9 @@ void _streetParts(
   _bridgeParts(d, net, finishes, parts, only);
   _tunnelParts(d, net, finishes, parts, only);
   _railParts(d, net, parts, only);
-  parts.addAll(_hillParts(d, net, finishes, only));
+  parts
+    ..addAll(_hillParts(d, net, finishes, only))
+    ..addAll(_muralParts(d, net, only));
 
   final info = [
     for (var i = 0; i < net.streets.length; i++)

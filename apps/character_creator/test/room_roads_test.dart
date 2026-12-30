@@ -170,6 +170,70 @@ void main() {
     expect(street(c).pieces.first.toJson().containsKey('hill'), isFalse);
   });
 
+  test('a road\'s wall painted, murals on it: added, set, exported', () {
+    final c = RoomController(
+      _area.copyWith(
+        streets: const [
+          RoomStreet(
+            id: 'r',
+            points: [(150, 10)],
+            walk: 0,
+            pieces: [
+              RoadPiece(length: 40, hill: RoadHill(side: HillSide.left)),
+              RoadPiece(length: 40),
+            ],
+          ),
+        ],
+      ),
+    );
+    bool has(String id) => rows(c).any((r) => r.id == id);
+    // (Rock has neither.)
+    expect(has('hillWall:r:0'), isFalse);
+    expect(has('muralAdd:r'), isFalse);
+    choice(c, 'hillUp:r:0', 'Retaining wall').pick();
+    row<ColourRow>(c, 'hillWall:r:0').onPick(0xFF3E8C94);
+    expect(street(c).pieces.first.hill!.wallColour, 0xFF3E8C94);
+    row<ActionRow>(c, 'muralAdd:r').run(_NoContext());
+    final first = street(c).murals.single;
+    // (On the wall there is, all of it.)
+    expect(first.right, isFalse);
+    expect(first.from, greaterThan(0));
+    expect(first.to, lessThan(40));
+    row<NumberRow>(c, 'muralFrom:r:0').onChanged(4);
+    row<NumberRow>(c, 'muralLong:r:0').onChanged(10);
+    row<NumberRow>(c, 'muralHigh:r:0').onChanged(3.5);
+    row<NumberRow>(c, 'muralUp:r:0').onChanged(1);
+    choice(c, 'muralArt:r:0', MuralArt.cats.label).pick();
+    choice(c, 'muralColours:r:0', MuralColours.sea.label).pick();
+    row<ColourRow>(c, 'muralBack:r:0').onPick(0xFFF2B632);
+    // A second beside it, on what is still bare.
+    row<ActionRow>(c, 'muralAdd:r').run(_NoContext());
+    final second = street(c).murals.last;
+    expect(second.from, greaterThanOrEqualTo(14));
+    expect(second.right, isFalse);
+    List<Map> out() => [
+      for (final r
+          in ((glbJson(exportRoomGlb(c.design))['extras']! as Map)['roads']
+                  as List)
+              .cast<Map>())
+        ...((r['murals'] as List?) ?? const []).cast<Map>(),
+    ];
+    final m = out();
+    expect(m, hasLength(2));
+    expect(
+      (m[0]['from'], m[0]['to'], m[0]['high'], m[0]['up'], m[0]['side']),
+      (4, 14, 3.5, 1, 'left'),
+    );
+    expect(
+      (m[0]['art'], m[0]['colours'], m[0]['back']),
+      ('cats', 'sea', '#F2B632'),
+    );
+    row<ActionRow>(c, 'muralClose:r:1').run(_NoContext());
+    row<ActionRow>(c, 'muralClose:r:0').run(_NoContext());
+    expect(street(c).murals, isEmpty);
+    expect(out(), isEmpty);
+  });
+
   test('all nine cars on the steepest bank: four wheels down, clear '
       'underneath', () {
     final d = _area.copyWith(

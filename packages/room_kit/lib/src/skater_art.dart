@@ -17,6 +17,7 @@ import 'art_files.g.dart';
 import 'finishes.dart';
 import 'realistic_look.dart';
 import 'kg_graphics.dart';
+import 'mural_texture.dart';
 import 'ride_graphics.dart';
 import 'arcade_objects.dart' show arcadeTextures;
 import 'beanbag_art.dart' show beanbagTextures;
@@ -456,7 +457,8 @@ const stickerSizes = [
 ];
 
 /// The texture with [id] (null: none).
-RoomTexture? roomTexture(String id) => roomTextures[id] ?? realisticTexture(id);
+RoomTexture? roomTexture(String id) =>
+    roomTextures[id] ?? muralTexture(id) ?? realisticTexture(id);
 
 final _images = <String, ui.Image>{};
 

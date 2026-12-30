@@ -1412,6 +1412,7 @@ List<PageRow> _streetRows(RoomCtx ctx) {
           ),
       ], id: 'streetRails:${s.id}'),
       ..._railGapRows(ctx, s, setStreet),
+      ..._muralRows(ctx, s, setStreet),
       if (s.pieces.any((p) => p.tunnel)) ...[
         ChoiceRow('Tunnel mouths', [
           for (final v in TunnelMouth.values)
@@ -1764,6 +1765,160 @@ List<PageRow> _railGapRows(
         icon: Icons.delete_outline,
         run: (_) => put(k, null),
         id: 'railGapClose:${s.id}:$k',
+      ),
+    ],
+  ];
+}
+
+/// The murals on street [s]'s mountain walls: add one, then each one's
+/// place, size, picture, colours and coat.
+List<PageRow> _muralRows(
+  RoomCtx ctx,
+  RoomStreet s,
+  void Function(RoomStreet s) setStreet,
+) {
+  final net = streetNetOf(ctx.d);
+  final i = net.streets.indexWhere((o) => o.id == s.id);
+  if (i < 0) return const [];
+  final walls = [
+    for (final r in hillLandOf(ctx.d)?.runs ?? const <HillRun>[])
+      if (r.street == i && r.face == HillFace.wall) r,
+  ];
+  final all = s.murals;
+  if (all.isEmpty && walls.isEmpty) return const [];
+  final long = net.length(i);
+  void put(int k, RoadMural? m) => setStreet(
+    s.copyWith(
+      murals: [
+        for (final (j, o) in all.indexed)
+          if (j != k) o else ?m?.fitted,
+        if (k >= all.length) ?m?.fitted,
+      ],
+    ),
+  );
+  // (On the longest wall, in the middle of what is still bare of it.)
+  RoadMural? fresh() {
+    (double, double, bool)? best;
+    for (final r in walls) {
+      final cuts = [
+        r.points.first.s,
+        for (final m in [...all]..sort((a, b) => a.from.compareTo(b.from)))
+          if (m.right == r.right) ...[m.from, m.to],
+        r.points.last.s,
+      ];
+      for (var k = 0; k + 1 < cuts.length; k += 2) {
+        final a = math.max(cuts[k], r.points.first.s);
+        final b = math.min(cuts[k + 1], r.points.last.s);
+        if (best == null || b - a > best.$2 - best.$1) best = (a, b, r.right);
+      }
+    }
+    if (best == null || best.$2 - best.$1 < RoadMural.minLong + 1) return null;
+    final size = math.min(12.0, (best.$2 - best.$1 - 1).floorToDouble());
+    final from = ((best.$1 + best.$2 - size) / 2).roundToDouble();
+    return RoadMural(
+      from,
+      from + size,
+      right: best.$3,
+      art: MuralArt.values[all.length % MuralArt.values.length],
+    );
+  }
+
+  return [
+    if (all.length < RoomStreet.maxMurals)
+      ActionRow(
+        'Paint a mural on its wall',
+        icon: Icons.brush_outlined,
+        run: (_) {
+          final m = fresh();
+          m == null
+              ? ctx.controller.refuse('There is no bare wall left on it')
+              : put(all.length, m);
+        },
+        id: 'muralAdd:${s.id}',
+      ),
+    for (final (k, m) in all.indexed) ...[
+      ChoiceRow('Mural ${k + 1}', [
+        for (final v in MuralArt.values)
+          Choice(
+            v.label,
+            selected: m.art == v,
+            pick: () => put(k, m.copyWith(art: v)),
+          ),
+      ], id: 'muralArt:${s.id}:$k'),
+      ChoiceRow('Its colours', [
+        for (final v in MuralColours.values)
+          Choice(
+            v.label,
+            selected: m.colours == v,
+            pick: () => put(k, m.copyWith(colours: v)),
+          ),
+      ], id: 'muralColours:${s.id}:$k'),
+      ColourRow(
+        'Its coat behind',
+        id: 'muralBack:${s.id}:$k',
+        value: m.back,
+        palette: roadWallPaints,
+        allowNone: true,
+        noneLabel: 'The wall',
+        noneShows: 0xFFC8C2B4,
+        onPick: (c) => put(k, m.copyWith(back: () => c)),
+      ),
+      NumberRow(
+        'It starts',
+        id: 'muralFrom:${s.id}:$k',
+        value: m.from.clamp(0, long),
+        min: 0,
+        max: long,
+        steps: math.max(1, long.round()),
+        format: (v) => '${v.round()} m',
+        onChanged: (v) => put(
+          k,
+          m.copyWith(from: v.roundToDouble(), to: v.roundToDouble() + m.long),
+        ),
+      ),
+      NumberRow(
+        'It is long',
+        id: 'muralLong:${s.id}:$k',
+        value: m.long,
+        min: RoadMural.minLong,
+        max: RoadMural.maxLong,
+        steps: (RoadMural.maxLong - RoadMural.minLong).round(),
+        format: (v) => '${v.round()} m',
+        onChanged: (v) => put(k, m.copyWith(to: m.from + v.roundToDouble())),
+      ),
+      NumberRow(
+        'It is high',
+        id: 'muralHigh:${s.id}:$k',
+        value: m.high,
+        min: RoadMural.minHigh,
+        max: RoadMural.maxHigh,
+        steps: ((RoadMural.maxHigh - RoadMural.minHigh) * 2).round(),
+        format: _metres,
+        onChanged: (v) => put(k, m.copyWith(high: v)),
+      ),
+      NumberRow(
+        'It is off the road',
+        id: 'muralUp:${s.id}:$k',
+        value: m.up,
+        min: 0,
+        max: RoadMural.maxUp,
+        steps: (RoadMural.maxUp * 5).round(),
+        format: _metres,
+        onChanged: (v) => put(k, m.copyWith(up: v)),
+      ),
+      ChoiceRow('It is on the', [
+        for (final v in const [true, false])
+          Choice(
+            v ? 'Right' : 'Left',
+            selected: m.right == v,
+            pick: () => put(k, m.copyWith(right: v)),
+          ),
+      ], id: 'muralSide:${s.id}:$k'),
+      ActionRow(
+        'Paint over mural ${k + 1}',
+        icon: Icons.delete_outline,
+        run: (_) => put(k, null),
+        id: 'muralClose:${s.id}:$k',
       ),
     ],
   ];
@@ -2439,6 +2594,17 @@ List<PageRow> _hillRows(String id, RoadHill h, void Function(RoadHill) set) {
         steps: 56,
         format: _metres,
         onChanged: (v) => set(h.copyWith(high: v)),
+      ),
+    if (h.up == HillFace.wall || h.down == HillFace.wall)
+      ColourRow(
+        "The wall's paint",
+        id: 'hillWall:$id',
+        value: h.wallColour,
+        palette: roadWallPaints,
+        allowNone: true,
+        noneLabel: 'Bare concrete',
+        noneShows: 0xFFC8C2B4,
+        onPick: (c) => set(h.copyWith(wallColour: () => c)),
       ),
     if (h.up == HillFace.rock || h.down == HillFace.rock)
       ChoiceRow('Rock', [

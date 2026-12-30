@@ -253,6 +253,10 @@ RoomDesign _raceRoads() {
           ),
           RoadPiece(length: 50, rise: 4, hill: RoadHill()),
         ],
+        murals: const [
+          RoadMural(66, 80, high: 5),
+          RoadMural(84, 100, high: 5, art: MuralArt.cats),
+        ],
       ).withLanes(forward: 1, backward: 1, lane: 3.5),
       const RoomStreet(
         id: 'off',

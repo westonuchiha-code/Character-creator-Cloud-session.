@@ -248,6 +248,11 @@ beyond.
   their true height and never under the far land; a raised road has sides.
   The land under a road is let down 0.4 m so the ribbon is what shows. Road
   paint, kerbs, rails and crossings are left out.
+- A mountain road's wall that is painted or has a mural on it: its big faces
+  in its paint, each mural as its colours at a point every two to four metres
+  (EXPORTS.md, Murals on a road's walls), over the tile's triangles (about
+  50 to 100 for 50 m of wall). Bare walls and rock are left out: the land
+  slopes there. The far blocks have none.
 - Water: its own surface, coarser. Buildings, trees and other things 2.5 m
   high or more: plain masses (boxes one on another, their sides' and top's
   mean colours). Trees near each other become one mass when there are too
