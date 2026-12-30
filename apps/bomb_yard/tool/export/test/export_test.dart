@@ -1,12 +1,15 @@
 // Writes the demo's assets with the creators' own exporters into
 // ../../assets/exports. --dart-define=ONLY=yard,pieces writes some.
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:character_creator/src/game_pack/pack_extras.dart';
 import 'package:character_creator/src/items/item_render.dart';
 import 'package:character_creator/src/monsters/monster_render.dart';
 import 'package:character_creator/src/render.dart';
 import 'package:character_kit/facet.dart';
+import 'package:export_assets/slim.dart';
 import 'package:export_assets/yard.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:item_kit/item_kit.dart';
@@ -28,6 +31,22 @@ const enemySizes = {'slow': 0.85, 'quick': 0.85};
 
 /// The player, one of the ready-made cast.
 const player = String.fromEnvironment('PLAYER', defaultValue: 'Sparky');
+
+const playerMoves = {'idle', 'walk', 'run', 'fallThrownBack', 'cheerFists'};
+
+/// The power-ups. (The ring stands in for the longer blast until the
+/// Item Creator has a flame.)
+const pickups = {
+  'pickSpeed': 'powerSneaker.sunset',
+  'pickBlast': 'powerRing.gold',
+};
+
+/// Tried for the blast, and what else flies about.
+const effects = [
+  'blast_small', 'blast_medium', 'vape_fire_small', 'gun_fire_hit', //
+  'bomb_throw_explosion', 'wreck_fireball', 'debris_wood', 'smoke_puff',
+  'item_pickup', 'enemy_fade', 'interact_sparkle',
+];
 
 void main() {
   const only = String.fromEnvironment('ONLY');
@@ -65,12 +84,40 @@ void main() {
     });
   }
   write('bomb', 'items', () async {
-    final d = gameItemPresets.firstWhere((i) => i.name == 'Cartoon Bomb');
+    // As big as the Item Creator makes it, to be seen from up here.
+    final d = gameItemPresets
+        .firstWhere((i) => i.name == 'Cartoon Bomb')
+        .withSlider('spikeSize', 1);
     return itemGlbJob((d.toJson(), look.index));
   });
+  for (final MapEntry(key: id, value: way) in pickups.entries) {
+    write(id, 'items', () async {
+      final d = plainPresets
+          .firstWhere((i) => i.family == 'pickup')
+          .withPart('pickupKind', way.split('.').first)
+          .withPart('pickupWay', way);
+      return itemGlbJob((d.toJson(), look.index));
+    });
+  }
+  if (only.isEmpty || only.split(',').contains('effects')) {
+    test('effects', () {
+      final dir = Directory('${out.path}/effects')..createSync();
+      for (final e in effects) {
+        final made = packEffectJob(e);
+        File('${dir.path}/$e.png').writeAsBytesSync(made.png);
+        File('${dir.path}/$e.vfx.json').writeAsBytesSync(made.json);
+        final j = jsonDecode(utf8.decode(made.json)) as Map;
+        // ignore: avoid_print
+        print(
+          '$e: ${j['frameCount']} at ${j['fps']}, '
+          '${j['billboardMetres']} m, pivot ${j['pivot']}, ${j['blend']}',
+        );
+      }
+    });
+  }
   write('player', 'player', () async {
     final d = castDesigns.firstWhere((c) => c.name == player);
-    return facetGlbExportJob((
+    final whole = await facetGlbExportJob((
       d.toJson(),
       look.index,
       false,
@@ -78,5 +125,6 @@ void main() {
       false,
       0,
     ));
+    return keepClips(whole, playerMoves);
   });
 }

@@ -34,16 +34,19 @@ Node? nodeNamed(Node n, String name) {
 }
 
 class Board {
-  Board._(this._yard, this._pieces, this.sky);
+  Board._(this._yard, this._pieces, this.sky, this.lidAngle);
 
   static Future<Board> load(Uint8List yard, Uint8List pieces) async {
     final sky = GlbFile.parse(yard).extras['sky'];
+    final glb = GlbFile.parse(pieces);
+    final lid = glb.extrasOf(glb.nodeNamed('dwHatch1_lid')!);
     return Board._(
       (await loadGltfModel(yard, name: 'yard')).node,
       (await loadGltfModel(pieces, name: 'pieces')).node,
       sky is String && sky.length == 7
           ? 0xFF000000 | int.parse(sky.substring(1), radix: 16)
           : null,
+      (lid['openAngle']! as num).toDouble(),
     );
   }
 
@@ -60,6 +63,21 @@ class Board {
     return n;
   }
 
+  /// What the soft block at [s] is: a crate, now and then a barrel.
+  static String softTypeAt(Level l, Spot s) =>
+      (s.x * 7 + s.z * 13 + l.seed) % 4 == 0 ? 'vgBarrel' : 'tkCrate';
+
+  String nameAt(Spot s) => 'at ${s.x} ${s.z}';
+
+  /// A copy of a broken piece's own node, or null.
+  Node? breakPiece(String node) => switch (nodeNamed(_pieces, node)) {
+    final n? => copyOf(n),
+    _ => null,
+  };
+
+  /// How far the exit's lid opens (its file says).
+  final double lidAngle;
+
   Node build(Level l) {
     final r = l.rules;
     final out = <Node>[_yard];
@@ -68,11 +86,12 @@ class Board {
         final s = (x: x, z: z);
         final what = switch (l.at(s)) {
           Cell.hard => 'dwPushBlock',
-          Cell.soft =>
-            (x * 7 + z * 13 + l.seed) % 4 == 0 ? 'vgBarrel' : 'tkCrate',
+          Cell.soft => softTypeAt(l, s),
           Cell.floor => l.cores.contains(s) ? 'dwCrystalSwitch' : null,
         };
-        if (what != null) out.add(piece(what, placeOf(r, s)));
+        if (what != null) {
+          out.add(piece(what, placeOf(r, s))..name = nameAt(s));
+        }
       }
     }
     return Node(name: 'level', children: out);
