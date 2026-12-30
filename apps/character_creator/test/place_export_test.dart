@@ -346,11 +346,24 @@ void main() {
     expect(focusedText(), startsWith('Echo Cave'));
     await press(PadButton.south);
     final join = File('${out.path}/Echo Cave/echo_cave.building.json');
-    for (var i = 0; i < 400 && !join.existsSync(); i++) {
+    // The export takes as long as the machine needs: it is over when the
+    // creator says so, and stuck only if no new file comes for minutes.
+    Finder says(String t) => find.textContaining('$t ${cave.name}');
+    final still = Stopwatch()..start();
+    for (
+      var files = 0;
+      says('Saved').evaluate().isEmpty &&
+          says('Could not export').evaluate().isEmpty &&
+          still.elapsed < const Duration(minutes: 3);
+    ) {
       await idle(1);
+      final now = out.listSync(recursive: true).length;
+      if (now != files) still.reset();
+      files = now;
     }
+    expect(says('Could not export'), findsNothing);
+    expect(says('Saved'), findsOneWidget);
     expect(join.existsSync(), isTrue);
-    await idle(3);
     expect(tester.takeException(), isNull);
     final made = Directory('${out.path}/Echo Cave');
     expect(await tester.runAsync(() => readBack(made)), cave.rooms.length);
@@ -359,5 +372,5 @@ void main() {
       File('${made.path}/${cave.rooms.first.file}').readAsBytesSync(),
     );
     expect(written.height, closeTo(mouth.height + 0.4, 1e-9));
-  });
+  }, timeout: const Timeout(Duration(minutes: 20)));
 }

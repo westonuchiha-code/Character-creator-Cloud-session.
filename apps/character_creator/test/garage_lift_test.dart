@@ -3,6 +3,9 @@
 // extras) sit under each car's sills between its wheels, lowered under the
 // lowest car (a slammed roadster) and raised taking the car up clear of the
 // posts. Each car comes from its own exported .glb.
+@Timeout(Duration(minutes: 8)) // every car, exported: two minutes alone
+library;
+
 import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
