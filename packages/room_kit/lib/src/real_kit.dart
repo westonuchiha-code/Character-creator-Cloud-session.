@@ -92,6 +92,7 @@ class RealKit {
 
   static final _metres = {
     for (final s in RealStuff.values) s.texture: s.metres,
+    're_sweets': 0.16,
   };
 
   /// A four-sided face, counter-clockwise from outside.

@@ -51,6 +51,7 @@ import 'street_objects.dart'
 import 'catalogue.dart';
 import 'real_home.dart' show realHomeColourways, realHomeSlots;
 import 'real_lab.dart' show realLabColourways, realLabSlots;
+import 'real_store.dart' show realStoreColourways, realStoreSlots;
 import 'road_signs.dart' show roadSignColourways, roadSignSlots;
 import 'photo_tiles.dart';
 import 'pack_art.dart' show to15;
@@ -463,6 +464,7 @@ List<ColourSlot> colourSlotsOf(RoomObjectType t) => _slots[t.id] ??= () {
   if (winterSlots[t.id] case final own?) return own;
   if (realHomeSlots[t.id] case final own?) return own;
   if (realLabSlots[t.id] case final own?) return own;
+  if (realStoreSlots[t.id] case final own?) return own;
   final area = <int, double>{};
   for (final p in t.shape().parts) {
     if (!_paintable(p)) continue;
@@ -609,6 +611,9 @@ List<RoomColourway> colourwaysOf(RoomObjectType t) => _ways[t.id] ??= () {
     return [originalColourway, ...own];
   }
   if (realHomeColourways[t.id] case final own?) {
+    return [originalColourway, ...own];
+  }
+  if (realStoreColourways[t.id] case final own?) {
     return [originalColourway, ...own];
   }
   if (realLabColourways[t.id] case final own?) {

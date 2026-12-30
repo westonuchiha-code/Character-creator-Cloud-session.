@@ -1870,7 +1870,8 @@ void _plant(RealKit r) {
     final old = i % 5 == 3;
     final a = i * 2.39996 + .5 * n(1);
     final rise = old ? .16 + .1 * n(2) : .3 + .28 * n(2) * (1 - i / count * .4);
-    final reach = old ? .2 + .04 * n(3) : .08 + .15 * n(3) + .1 * i / count;
+    final reach =
+        .78 * (old ? .2 + .04 * n(3) : .08 + .15 * n(3) + .1 * i / count);
     final drop = old ? .3 : .1 + .2 * n(4);
     final wide = .036 + .016 * n(5);
     final out = _v(math.sin(a), 0, math.cos(a));

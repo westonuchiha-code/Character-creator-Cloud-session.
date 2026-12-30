@@ -548,6 +548,246 @@ void _notes(_Pic p) {
   p.age(.1, edge: .14, seed: 55);
 }
 
+/// A shop's goods, drawn shapes and no words: tins (tomatoes, peas, a
+/// fish, a pear, paint-plain stripes, a cow's head) over packets (wheat,
+/// a sun, diamonds, a leaf, a cup, a plain band).
+void _goods(_Pic p) {
+  const s = 64.0;
+  const back = [
+    0xFFB9A98A, 0xFFB4AE8E, 0xFF5F7480, 0xFFA88A4C, 0xFF7C4438, 0xFF6E7A68, //
+    0xFFB79A5E, 0xFF8C4A38, 0xFF55685E, 0xFFB5AC94, 0xFF6A4A36, 0xFF7E8478,
+  ];
+  for (var i = 0; i < 12; i++) {
+    final x = (i % 6) * s, y = (i ~/ 6) * s;
+    final cx = x + s / 2, cy = y + s / 2;
+    p.box(x, y, x + s, y + s, back[i]);
+    if (i < 6) {
+      // (The tin's bright ends, a rule under each.)
+      p.box(x, y, x + s, y + 4, 0xFF9C988E);
+      p.box(x, y + s - 4, x + s, y + s, 0xFF8A867C);
+      p.box(x, y + 9, x + s, y + 11, 0xFF6A3A2C, k: .8);
+      p.box(x, y + s - 11, x + s, y + s - 9, 0xFF6A3A2C, k: .8);
+    } else {
+      p.box(x + 5, y + 5, x + s - 5, y + 7, 0xFF2E2A24, k: .6);
+      p.box(x + 5, y + s - 7, x + s - 5, y + s - 5, 0xFF2E2A24, k: .6);
+    }
+    switch (i) {
+      case 0:
+        p.disc(cx, cy + 2, 13, 0xFF8E2F22);
+        p.disc(cx - 4, cy - 3, 4, 0xFFC0705C, k: .6);
+        for (final a in [-.9, 0.0, .9]) {
+          p.line(cx, cy - 10, cx + 8 * math.sin(a), cy - 15, 2.4, 0xFF4E6030);
+        }
+      case 1:
+        p.line(cx - 17, cy + 4, cx + 17, cy - 4, 12, 0xFF4E6A34);
+        for (var k = -2; k <= 2; k++) {
+          p.disc(cx + k * 6.4, cy - k * 1.5, 3.6, 0xFF8FA858);
+        }
+      case 2:
+        p.shape(0xFFB8B8A8, (a, b) {
+          final u = (a - cx + 3) / 17, v = (b - cy) / 7.5;
+          return (math.sqrt(u * u + v * v) - 1) * 8;
+        });
+        p.line(cx + 12, cy, cx + 20, cy - 8, 4, 0xFFB8B8A8);
+        p.line(cx + 12, cy, cx + 20, cy + 8, 4, 0xFFB8B8A8);
+        p.disc(cx - 13, cy - 1.5, 1.5, 0xFF262422);
+      case 3:
+        p.disc(cx, cy + 6, 10, 0xFFC4B262);
+        p.disc(cx, cy - 4, 6.5, 0xFFC4B262);
+        p.line(cx, cy - 10, cx + 3, cy - 17, 2, 0xFF4A3A26);
+      case 4:
+        for (var k = 0; k < 3; k++) {
+          p.box(x, y + 20 + k * 10, x + s, y + 24 + k * 10, 0xFFC2B08A, k: .85);
+        }
+      case 5:
+        p.disc(cx, cy, 15, 0xFFB9AE90);
+        p.disc(cx, cy + 5, 6.5, 0xFF8A6A56);
+        p.disc(cx - 5, cy - 4, 1.8, 0xFF262422);
+        p.disc(cx + 5, cy - 4, 1.8, 0xFF262422);
+        p.line(cx - 10, cy - 9, cx - 16, cy - 13, 4, 0xFFB9AE90);
+        p.line(cx + 10, cy - 9, cx + 16, cy - 13, 4, 0xFFB9AE90);
+      case 6:
+        for (final a in [-.35, 0.0, .35]) {
+          for (var k = 0; k < 7; k++) {
+            final h = 18 - k * 5.5;
+            p.disc(cx + math.sin(a) * (18 + h), cy - h * .9, 2.8, 0xFF6E4E26);
+          }
+          p.line(cx, cy + 22, cx + math.sin(a) * 30, cy - 8, 1.4, 0xFF6E4E26);
+        }
+      case 7:
+        p.disc(cx, cy, 10, 0xFFC9A24E);
+        for (var k = 0; k < 12; k++) {
+          final a = k * math.pi / 6;
+          p.line(
+            cx + math.cos(a) * 13,
+            cy + math.sin(a) * 13,
+            cx + math.cos(a) * 20,
+            cy + math.sin(a) * 20,
+            2.6,
+            0xFFC9A24E,
+          );
+        }
+      case 8:
+        for (var a = 0; a < 3; a++) {
+          for (var b = 0; b < 3; b++) {
+            p.shape(
+              (a + b).isEven ? 0xFFB7AB86 : 0xFF8C4A38,
+              (u, v) =>
+                  (u - x - 14 - a * 18).abs() + (v - y - 15 - b * 17).abs() - 8,
+            );
+          }
+        }
+      case 9:
+        p.shape(0xFF4E6A40, (a, b) {
+          final u = (a - cx) / 10, v = (b - cy) / 18;
+          return (u.abs() + v * v - 1) * 9;
+        });
+        p.line(cx, cy - 16, cx, cy + 20, 1.6, 0xFFB5AC94);
+      case 10:
+        p.box(cx - 11, cy - 6, cx + 8, cy + 12, 0xFFC2B08A);
+        p.ring(cx + 10, cy + 2, 6, 3, 0xFFC2B08A);
+        p.line(cx - 6, cy - 10, cx - 3, cy - 19, 2, 0xFFC2B08A, k: .6);
+        p.line(cx + 2, cy - 10, cx + 5, cy - 19, 2, 0xFFC2B08A, k: .6);
+      default:
+        p.box(x, cy - 9, x + s, cy + 9, 0xFFB0A486);
+        p.disc(cx, cy, 6, 0xFF7C4438);
+    }
+  }
+  p.age(.2, seed: 61);
+}
+
+/// Eight old magazine covers: a band where the name would be, a drawn
+/// picture, faded.
+void _covers(_Pic p) {
+  const w = 64.0, h = 88.0;
+  const back = [
+    0xFF7E3B2E, 0xFF4C6272, 0xFFB5A47C, 0xFF3C4A40, //
+    0xFF9A7C46, 0xFF5E4A5C, 0xFF8A948C, 0xFF2E3238,
+  ];
+  for (var i = 0; i < 8; i++) {
+    final x = (i % 4) * w, y = (i ~/ 4) * h;
+    final cx = x + w / 2, cy = y + 52;
+    p.box(x, y, x + w, y + h, 0xFFBDB298);
+    p.box(x + 3, y + 3, x + w - 3, y + 17, back[(i + 3) % 8]);
+    p.box(x + 3, y + 20, x + w - 3, y + h - 3, back[i]);
+    switch (i) {
+      case 0: // (A house on a hill, one window lit.)
+        p.disc(cx, y + 128, 52, 0xFF38302A);
+        p.box(cx - 9, cy - 4, cx + 9, cy + 26, 0xFF241E1A);
+        p.shape(0xFF241E1A, (a, b) => (a - cx).abs() * .9 - (b - cy + 16));
+        p.box(cx - 3, cy + 6, cx + 2, cy + 12, 0xFFE0B860);
+      case 1: // (A fish, leaping.)
+        p.shape(0xFFB9BDB0, (a, b) {
+          final u = (a - cx) / 20, v = (b - cy + (a - cx) * .5) / 8;
+          return (math.sqrt(u * u + v * v) - 1) * 9;
+        });
+        p.box(x + 3, y + 72, x + w - 3, y + h - 3, 0xFF2F4450);
+      case 2: // (A moth.)
+        for (final s in [-1.0, 1.0]) {
+          p.disc(cx + s * 11, cy - 5, 11, 0xFF6A4A36);
+          p.disc(cx + s * 9, cy + 9, 8, 0xFF7E5A40);
+          p.disc(cx + s * 12, cy - 5, 4, 0xFFC09A58);
+        }
+        p.line(cx, cy - 14, cx, cy + 16, 4, 0xFF2E2620);
+      case 3: // (Fir trees and a moon.)
+        p.disc(cx + 13, cy - 16, 8, 0xFFC9C0A0);
+        for (final (a, b) in const [(-16, 0), (0, 8), (15, 3)]) {
+          p.shape(
+            0xFF1C2420,
+            (u, v) => math.max(
+              (u - cx - a).abs() * 2 - (v - cy + 14 - b),
+              v - y - h + 3,
+            ),
+          );
+        }
+      case 4: // (An old car from the side.)
+        p.box(cx - 22, cy + 2, cx + 22, cy + 13, 0xFF6A342A);
+        p.box(cx - 11, cy - 8, cx + 10, cy + 3, 0xFF6A342A);
+        p.box(cx - 8, cy - 5, cx + 7, cy + 2, 0xFFB8BDB4);
+        for (final a in [-13.0, 13.0]) {
+          p.disc(cx + a, cy + 14, 6, 0xFF26221E);
+          p.disc(cx + a, cy + 14, 2.4, 0xFF9C988E);
+        }
+      case 5: // (A flower.)
+        p.line(cx, cy, cx + 3, y + h - 4, 2.4, 0xFF55683E);
+        for (var k = 0; k < 7; k++) {
+          final a = k * math.pi * 2 / 7;
+          p.disc(
+            cx + math.cos(a) * 11,
+            cy + math.sin(a) * 11 - 6,
+            6,
+            0xFFC49A8C,
+          );
+        }
+        p.disc(cx, cy - 6, 6, 0xFF7A5A2C);
+      case 6: // (A dog's head from the side.)
+        p.disc(cx + 4, cy - 4, 13, 0xFF4A3C30);
+        p.box(cx - 19, cy - 4, cx + 2, cy + 6, 0xFF4A3C30);
+        p.line(cx + 12, cy - 10, cx + 15, cy + 8, 8, 0xFF2E261F);
+        p.disc(cx - 18, cy - 2, 3, 0xFF1C1816);
+        p.box(cx - 4, cy + 4, cx + 14, y + h - 3, 0xFF4A3C30);
+      default: // (Rings, out of a dark sky.)
+        for (var k = 1; k < 5; k++) {
+          p.ring(cx, cy, k * 6.5, 1.8, 0xFF9AB0A4, k: 1 - k * .16);
+        }
+        p.disc(cx, cy, 3, 0xFFD8D8C0);
+    }
+    for (var k = 0; k < 2; k++) {
+      p.box(
+        x + 7,
+        y + h - 14 + k * 4,
+        x + 26 + k * 8,
+        y + h - 12.4 + k * 4,
+        0xFFC9C0A6,
+        k: .7,
+      );
+    }
+  }
+  p.age(.2, seed: 62);
+}
+
+/// A register's price flags, four across: 0, 1, 5 and 0.
+void _flags(_Pic p) {
+  const w = 32.0;
+  for (var i = 0; i < 4; i++) {
+    final x = i * w, cx = x + w / 2;
+    p.box(x + 1, 1, x + w - 1, 39, 0xFFCDC4AA);
+    const ink = 0xFF231F1C;
+    if (i == 1) {
+      p.line(cx, 9, cx, 31, 4, ink);
+      p.line(cx, 9, cx - 5, 14, 3, ink);
+    } else if (i == 2) {
+      p.line(cx - 6, 9, cx + 6, 9, 3.4, ink);
+      p.line(cx - 6, 9, cx - 6, 19, 3.4, ink);
+      p.shape(
+        ink,
+        (a, b) => a < cx - 5 && b < 27
+            ? 9
+            : (math.sqrt((a - cx) * (a - cx) + (b - 24) * (b - 24)) - 7).abs() -
+                  1.8,
+      );
+    } else {
+      p.shape(ink, (a, b) {
+        final u = (a - cx) / 7, v = (b - 20) / 11;
+        return (math.sqrt(u * u + v * v) - 1).abs() * 8 - 1.8;
+      });
+    }
+  }
+  p.age(.12, seed: 63);
+}
+
+/// Boiled sweets heaped in a jar, in old colours.
+void _sweets(_Pic p) {
+  const c = [0xFF9C3E2E, 0xFFB48A3A, 0xFF6E7C3C, 0xFFB9A88A, 0xFF7A4A5A];
+  for (var i = 0; i < 90; i++) {
+    double n(int k) => realNoise(i * 2.9 + .5, k * 6.1 + .5, 997, 64);
+    final x = n(1) * p.w, y = n(2) * p.h, r = 4.4 + n(3) * 1.6;
+    p.disc(x, y, r + .8, 0xFF3A2A20, k: .6);
+    p.disc(x, y, r, c[i % 5]);
+    p.disc(x - r * .3, y - r * .3, r * .3, 0xFFE8DCC4, k: .5);
+  }
+}
+
 /// The realistic style's pictures by id.
 final realTextures = <String, RoomTexture>{
   for (final t in [
@@ -568,6 +808,10 @@ final realTextures = <String, RoomTexture>{
     _pic('re_tank_back', 64, 128, 0xFFFFFFFF, _tankBack),
     _pic('re_straw', 128, 128, 0xFFFFFFFF, _straw),
     _pic('re_notes', 96, 132, 0xFFC9C0A4, _notes),
+    _pic('re_goods', 384, 128, 0xFF808080, _goods),
+    _pic('re_covers', 256, 176, 0xFF808080, _covers),
+    _pic('re_flags', 128, 40, 0xFF26221E, _flags),
+    _pic('re_sweets', 64, 64, 0xFF5A3C2C, _sweets),
     _pic('re_ticking', 128, 128, 0xFFFFFFFF, _ticking),
   ])
     t.id: t,
