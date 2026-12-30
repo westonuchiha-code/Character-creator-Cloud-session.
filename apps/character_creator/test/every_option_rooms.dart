@@ -59,6 +59,7 @@ class RoomAt {
     this.building,
     this.lining,
     this.thing,
+    this.platform,
     this.mark,
     this.tool = TerrainTool.raise,
     this.size = 3,
@@ -75,6 +76,7 @@ class RoomAt {
         building: c.building,
         lining: c.lining,
         thing: c.logicPick,
+        platform: c.platform,
         mark: c.chosenMark,
         tool: c.terrainTool,
         size: c.brushSize,
@@ -84,7 +86,7 @@ class RoomAt {
 
   final RoomDesign d;
   final int x, z, level;
-  final String? building, lining, thing;
+  final String? building, lining, thing, platform;
   final int? mark;
   final TerrainTool tool;
   final double size;
@@ -99,6 +101,7 @@ class RoomAt {
     ..building = building
     ..lining = lining
     ..logicPick = thing
+    ..platform = platform
     ..chosenMark = mark
     ..terrainTool = tool
     ..brushSize = size
@@ -243,6 +246,7 @@ class RoomOptions extends EveryOption<RoomAt> {
         rooms: roomNames,
         onHoldItem: c.holdItem,
         onHoldCar: c.holdCar,
+        onHoldPlatform: c.holdPlatform,
       ),
       // (Something else picked, or the camera moved.)
       showed: () =>
@@ -250,6 +254,7 @@ class RoomOptions extends EveryOption<RoomAt> {
           c.building != d.building ||
           c.lining != d.lining ||
           c.logicPick != d.thing ||
+          c.platform != d.platform ||
           c.chosenMark != d.mark,
     );
   }

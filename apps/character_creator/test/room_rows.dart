@@ -167,6 +167,7 @@ void walkRooms(
     // (Things picked to put in hand or to show, no part of the room yet.)
     preview: (r, _) => const {
       'addOpening',
+      'addPlatform',
       'Add',
       'logic:pick',
       'level',
