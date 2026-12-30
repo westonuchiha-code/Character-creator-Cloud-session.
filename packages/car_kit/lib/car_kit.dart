@@ -31,6 +31,7 @@ export 'src/fire_seats.dart' show carFireDepths, carFireWindows;
 export 'src/glb_switches.dart';
 export 'src/geometry.dart' show carShade, dashDials, flushGap, shutGap;
 export 'src/greybox.dart' show greyBox;
+export 'src/lamp_halo.dart' show carHaloClear, carHaloMaterial;
 export 'src/lights.dart';
 export 'src/model.dart';
 export 'src/mounts.dart';

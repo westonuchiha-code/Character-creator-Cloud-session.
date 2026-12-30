@@ -25,7 +25,9 @@ uniform LightInfo {
   // x: fog start, y: fog end (distance ahead of the camera).
   vec4 fog;
   // x: point lights in use (up to 64); z: 1 with lighting per pixel;
-  // w: lights from far away beside the sun in use (up to 4).
+  // y: 0 lighting off, 1 on, 2 on with bright light keeping its colour
+  // (RenderOptions.keepHue); w: lights from far away beside the sun in
+  // use (up to 4).
   vec4 lights;
   // xyz: position, w: range.
   vec4 light_pos[64];
@@ -117,7 +119,12 @@ void main() {
         }
         light += light_info.rim_color.rgb * rk;
       }
-      shade = clamp(v_color.rgb * light, 0.0, 1.0);
+      shade = v_color.rgb * light;
+      if (light_info.lights.y > 1.5) {
+        // (Over-lit: all three brought down together, its colour kept.)
+        shade /= max(1.0, max(shade.r, max(shade.g, shade.b)));
+      }
+      shade = clamp(shade, 0.0, 1.0);
     }
     if (mode > 0.5) {
       // See-through surfaces' rims and glint, per pixel.

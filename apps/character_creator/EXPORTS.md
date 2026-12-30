@@ -141,7 +141,7 @@ where each is written; every row's section has the details.
 | **An object's look or state** (open / shut, on / off / broken, a swap look, a ride running) | every look and state as nodes, the ones not shown hidden; `extras.switch` | show the nodes of the state wanted, hide the rest (Room object states) |
 | **A fence, a wall, a closed road broken or whole** | every stage and its loose pieces as hidden nodes; `breakables`, `fenceRuns` | show the stage wanted (Fences that break, Building walls that break) |
 | **A guardrail or a bridge's wall broken or whole** | every 4 m section of it with its own triangles (`railRuns`), and the broken pieces once, hidden | hide the section's triangles and put the pieces in its place (Guardrails that break) |
-| **Car lamps** | each lamp piece and, beside it, hidden, `<piece>.lit`; `gameData.lights`; `lampLevels` (`dim`, `low`, `full`) | hide the piece and show its `litNode`, at the level wanted; which switch lights which lamp is the game's (Cars) |
+| **Car lamps** | each lamp piece and, beside it, hidden, `<piece>.lit`, and its glow, `<piece>.halo`; `gameData.lights`; `lampLevels` (`dim`, `low`, `full`) | hide the piece and show its `litNode`, at the level wanted, and at night its `haloNode` with it (Cars: Lamp halos); which switch lights which lamp is the game's (Cars) |
 | **Pop-up headlights** | the lamp boxes as a part that opens (`lamps`); each head lamp `behind: "lamps"` | raise `lamps` before lighting those lamps (Cars: Whole fronts) |
 | **Car doors, bonnet, hatch** | each a node at its hinge with `opens`, `axis`, `openAngle` (or `slide`) | turn or slide it, 0 shut to 1 open |
 | **A gull-wing work box's sides** | `bedTop.wing.right` and `bedTop.wing.left`, each a node at its hinge with `opens`, `axis`, `openAngle` | turn it, 0 shut to 1 open (Cars: Bed parts) |
@@ -158,8 +158,8 @@ where each is written; every row's section has the details.
 A rule of thumb when writing a game from these files: **if a node
 is hidden in the file (`KHR_node_visibility`, `extras.visible: false`),
 it is another version of something, waiting to be shown; if a node or a
-material's extras name a twin (`wet`, `litNode`, `litOf`, `shownIn`,
-`glowIn`), the twin is in the file too.**
+material's extras name a twin (`wet`, `litNode`, `litOf`, `haloNode`,
+`shownIn`, `glowIn`), the twin is in the file too.**
 
 ## Size: `size` and `bounds` (every export)
 
@@ -2153,12 +2153,12 @@ it takes (`packages/car_kit/test/glb_export_test.dart`; review sheet:
 | Measured box | `CarModel.bounds` (in code) is the box round the car as built and shut, bumper to bumper, without door mirrors or bolted-on parts (a bull bar, a wing); every body is the same kei class, so every stock car is 3.395 m long and only the heights differ, and a longer bumper makes it longer. The file's own `bounds` (see Size) is the box round every triangle in it |
 | Wheels | at their hubs, `extras: {wheel: true, axis: 'X', steer, radius, width, drive, tyre, tread}` (front wheels steer; `radius`: the tyre's, `width`: its width along the axle, metres; `drive`: the engine drives it; `tyre`: the Car Creator's tyre, `tread`: its tread id, which skid marks it leaves, see Skid marks); each wheel also has its flat and bare-rim states, hidden unless the design shows them (Cars: Tyres); a steered calliper `extras: {steer: true}` |
 | Seats | an empty node a seat, `seat_<id>` (`seat_front.right`...), at the hip spot; extras: `attach: 'seat'`, `seat`, `driver`, `row`, `halfWidth`, `cushionY`, `recline`, `maxRecline`, `maxDrop`, `slideForward` / `slideBack` (the driver's seat only), `cushion` / `back` (the seat's piece nodes), `reclineAxis` (the backrest turns about it), `tallestFits`, `shortestDrives` (the driver's) |
-| Lamps | each lamp piece `extras: {lamp, side, litNode}` (`lamp`: `head`, `high`, `indicator`, `tail`, `reverse`, `fog`, `roof`, `dash`, `glow`, `dashGlow`, and a taxi's or a patrol car's `sign`, `beacon`, `meter`: Cars: Taxi and patrol parts); beside it, hidden, `<piece>.lit`: the same triangles on the lit page (`car lit`, `cabin lit`; the glow lamps in the glow's colour) |
+| Lamps | each lamp piece `extras: {lamp, side, litNode}` (`lamp`: `head`, `high`, `indicator`, `tail`, `reverse`, `fog`, `roof`, `dash`, `glow`, `dashGlow`, and a taxi's or a patrol car's `sign`, `beacon`, `meter`: Cars: Taxi and patrol parts); beside it, hidden, `<piece>.lit`: the same triangles on the lit page (`car lit`, `cabin lit`; the glow lamps in the glow's colour), and for a lamp that lights the road or is seen from it `<piece>.halo` (`extras.haloNode` on the lamp; Cars: Lamp halos) |
 | Engine bay | hidden under `engineBay` (`extras: {bay: true, shownWhenOpen}`): shown while `shownWhenOpen` (the `bonnet`, or `engineCover` for a body that shows its engine cut away) is open. With a drawn bay (`engineView` `picture1` or `picture2`; a new car starts with the first) the bay holds one flat picture (node `engine.picture`, material `bay`), not the engine's parts: pick the modelled engine in the Car Creator for those. Under a bonnet either one sits close below it, so it is seen from beside the open car as well as from above. A clip that opens the bonnet does not show the bay by itself: show `engineBay` as long as the bonnet's node is turned, hide it when it is back. `gameData.engine` names the engine, intake and intercooler either way |
 | Underglow | its light on the ground, hidden under `underglow`: the glow's colour fading out (the `glow` picture's alpha, blended), shown while the glow is on |
 | Materials | unlit; `car` (the body's page: paint, livery, stickers, plates, wear, kit parts) and `cabin` (the interior's and the engine's page), the baked light in `COLOR_0` (linear, 16 bits); glass, lenses, films and clear plastic their tint, blended (`alphaMode: BLEND`), with `extras.clear` (`tint`, `cover`, `edge`, `shine`: how the creator draws them see-through; engine3d's loader reads it, and draws any BLEND material as clear glass or plastic without it) |
 | Stickers | painted into the `car` page (the glass ones into the glass tiles); which ones are in the file's `design.parts`: `stickerDoor` (a row of makers' labels: `rowTurbo`, `rowStreet`, `rowTrack`, `rowLoud`), `stickerQuarter`, `stickerBonnet`, `stickerWindow`, `stickerRear` (`stripYellow`, `shopGreen`, `moonNavy`, `starRed`, `bearYellow`, or a scene sticker) and `banner` (`plain`, `text`, `shopGreen`, `bearYellow`, `moonNavy`). The words on them are the owner's own (Best, wang, kill, take, Bean, butt, yama, Fart, よかった, ding, Okay, bong, ウエスト), plain stickers like any other. A car saved with a sticker's first id (`hiRev`, `toki`, `yoru`, `kei`, `kuma`; banners `tokiAuto`, `kumaTune`, `yoruClub`) loads with the same design under its id of today. Checked by `packages/car_kit/test/livery_test.dart` |
-| Hidden | the engine bay, the lit lamps and the underglow's light: `KHR_node_visibility` `visible: false` and `extras: {visible: false}` (a reader without the extension hides those); not in `triangles`, `vertices` or the size |
+| Hidden | the engine bay, the lit lamps, their halos and the underglow's light: `KHR_node_visibility` `visible: false` and `extras: {visible: false}` (a reader without the extension hides those); not in `triangles`, `vertices` or the size |
 
 File extras: `car`, `kind` (`car`), `body`, `look`, `units`, `up`, `forward`,
 `triangles`, `vertices`, `size`, `bounds` (see Size), `textureSize` (the
@@ -2177,7 +2177,7 @@ alone). The Locker gets the model tagged `car` and its body. Also:
   `cylinders`, `displacementCc`, `cams`, `aspiration`, `intercooler`,
   `intake`, `powerClass`, `powerKw`, `soundClass`, `exhaust`, the bay's
   box `bay: {min, max}`), `mass` (estimates: `kerbKg`, `centre`,
-  `frontShare`), `lights` (each lamp: `kind`, its `node` and `litNode`,
+  `frontShare`), `lights` (each lamp: `kind`, its `node`, `litNode` and `haloNode`,
   `side`, `position`, `direction` (the way its glass faces), `color`,
   `beam` and a headlamp's `highBeam` (the light it throws: Lamp beams,
   below); a tail lamp is listed as `tail` and `brake`; a pop-up head lamp also `behind:
@@ -2331,6 +2331,45 @@ lit lamp hides its piece and shows its `litNode`. car_kit's
 `bayShown`); checked against the creator, triangle for triangle, with
 everything on and the bay open, on every body plain and kitted
 (`packages/car_kit/test/car_glb_data_test.dart`).
+
+### Cars: Lamp halos
+
+A lit lamp seen from in front at night is a bright flat patch; with its
+halo it is a light. Every lamp of the kinds `head`, `high`, `fog`,
+`roof`, `tail` (the brake lamp too), `reverse` and `indicator` has one,
+on all nine bodies and every lamp part (pop-up lamps, halo rings, light
+strips and bars): the hidden node `<lamp node>.halo`, beside
+`<lamp node>.lit` under the same parent
+(`packages/car_kit/lib/src/lamp_halo.dart`).
+
+- **To use it**: show `haloNode` whenever its `litNode` is shown (by
+  day a game may leave the halos off). A pop-up lamp's is under `lamps`
+  (its own lid's node) and rises with it. Where a lamp has levels, scale
+  the halo by the same level (`lampLevels`): dim tails, full brakes.
+- **Material `halo`**, as a street lamp's (Night lighting): unlit,
+  `alphaMode: BLEND`, `extras.blend: "add"`, `extras.clear`: its
+  `COLOR_0` is added to what is behind it, all of it where it faces the
+  view and none edge on. No picture. Seen from the side the lamp shines
+  to only (not `doubleSided`). Do not write it to the depth buffer.
+- **Its shape**: a round patch across the way the lamp shines, long for
+  a lamp that is wider than high, laid 2 cm clear of the bodywork round
+  it so no panel cuts it.
+- **Its extras**: `halo: true`, `of` (the lamp's node), `lamp` (its
+  kind), `centre` ([x, y, z], the car's space, as the lamp shines: a
+  pop-up lamp's with the lamps up), `radius` (metres, up and down),
+  `width` (from end to end), `colour` (`#RRGGBB`, the lamp's light),
+  `visible: false`. A game that draws its own flare needs only these.
+- **Damage**: each stage's lamp has its own
+  (`light.head.right.damaged.halo`); a wrecked lamp has none.
+- **What it adds**: a plain car has 10 (about 950 triangles, 23 KB), one
+  with pop-up lamps, light strips and bars 14 to 17 (up to 1,720
+  triangles, 41 KB). With every damage stage in the file three times
+  that. File extras `halos`: `{material, count, triangles}` (hidden, so
+  not in the file's `triangles`). Only the lit ones are drawn.
+- `CarGlbSwitches.halos = true` shows them with the lit lamps (off to
+  start: the car as the creator draws it). Checked on the exported file
+  of every body, plain and with every kind of lamp part, by
+  `packages/car_kit/test/lamp_halo_test.dart`.
 
 Every option of the Car Creator changes what this file draws (its meshes,
 materials, pictures or nodes), not only the `design` in its extras.
@@ -9159,6 +9198,15 @@ and how high they stand (`forest_masses.dart`, `hill_art.dart`,
 
 Checked by `packages/room_kit/test/ground_edges_test.dart` ("trees with
 depth", "the hill over a tunnel").
+
+### Bright light that keeps its colour
+
+Where lamps light a thing past full brightness, red, green and blue each
+stop at full by themselves, so a strongly lit red goes pink, then white
+(how every look here was made). A game that would rather keep the colour
+brings all three down together: `c = colour * light; c /= max(1, max(c.r,
+max(c.g, c.b)))`. In engine3d it is `RenderOptions(keepHue: true)` (off
+to start; both renderers); nothing that is not over-lit changes.
 
 ### Night lighting: halos, lit windows, lamps on the sample roads
 
