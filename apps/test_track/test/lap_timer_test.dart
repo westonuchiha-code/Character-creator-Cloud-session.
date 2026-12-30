@@ -49,6 +49,66 @@ void main() {
     expect(laps.current, greaterThan(2.9)); // the clock went on
   });
 
+  group('a run on an open road', () {
+    bool drive(LapTimer t, double from, double to, [double step = 2]) {
+      var done = false;
+      final way = to > from ? step : -step;
+      for (var s = from; way > 0 ? s <= to : s >= to; s += way) {
+        if (t.update(s, 0.1)) done = true;
+      }
+      return done;
+    }
+
+    test('starts at the start line, stops at the finish, again from the '
+        'start', () {
+      final t = LapTimer(1000, open: true);
+      drive(t, -12, -2);
+      expect(t.running, isFalse);
+      expect(t.current, 0);
+      expect(drive(t, 0, 1010), isTrue);
+      expect(t.running, isFalse);
+      expect(t.last, closeTo(50, 0.3));
+      expect(t.best, t.last);
+      final first = t.best!;
+      // On past the finish: the clock stays stopped.
+      drive(t, 1012, 1030);
+      expect(t.last, first);
+      // Put back at the start, and faster down.
+      expect(drive(t, -8, 1010, 4), isTrue);
+      expect(t.last, lessThan(first));
+      expect(t.best, t.last);
+      // A slower run keeps the best.
+      expect(drive(t, -8, 1010, 1), isTrue);
+      expect(t.last, greaterThan(first));
+      expect(t.best, lessThan(first));
+    });
+
+    test('put back at the start in the middle of a run: from nothing', () {
+      final t = LapTimer(1000, open: true);
+      drive(t, -8, 600);
+      expect(t.running, isTrue);
+      t.update(-8, 0.1);
+      expect(t.running, isFalse);
+      expect(t.current, 0);
+      expect(drive(t, -6, 1004), isTrue);
+      expect(t.last, closeTo(50, 0.3));
+    });
+
+    test('driven backwards, joined halfway or cut short: no run', () {
+      final t = LapTimer(1000, open: true);
+      expect(drive(t, 1010, -10), isFalse);
+      expect(drive(LapTimer(1000, open: true), 400, 1010), isFalse);
+      final cut = LapTimer(1000, open: true);
+      drive(cut, -8, 100);
+      expect(drive(cut, 960, 1010), isFalse);
+      for (final k in [t, cut]) {
+        expect(k.last, isNull);
+        expect(k.best, isNull);
+        expect(k.running, isFalse);
+      }
+    });
+  });
+
   test('lap times read as m:ss.cc', () {
     expect(lapText(null), '-:--.--');
     expect(lapText(0), '0:00.00');

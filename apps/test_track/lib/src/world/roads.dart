@@ -133,6 +133,37 @@ class RoadRail {
   final List<double> ground;
 }
 
+/// A run of a bridge's parapet, along one side of its deck.
+class RoadParapet {
+  RoadParapet._(Json raw)
+    : left = raw['side'] == 'left',
+      height = (raw['height']! as num).toDouble(),
+      thickness = (raw['thickness']! as num).toDouble(),
+      points = _points(raw['points'], 'parapet points');
+
+  /// On the left of the way the street is laid.
+  final bool left;
+
+  /// Its top over its foot, and how thick it is, outward.
+  final double height, thickness;
+
+  /// The foot of its inner face (what a car on the bridge hits), about
+  /// every metre, the way the street is laid.
+  final List<Vec3> points;
+
+  /// The line along its middle: [points] half its thickness outward.
+  late final List<Vec3> middle = [
+    for (var i = 0; i < points.length; i++)
+      () {
+        final a = points[i > 0 ? i - 1 : i];
+        final b = points[i + 1 < points.length ? i + 1 : i];
+        final d = Vec3(b.x - a.x, 0, b.z - a.z).normalized(Vec3.unitZ);
+        final out = left ? thickness / 2 : -thickness / 2;
+        return points[i] + Vec3(d.z, 0, -d.x) * out;
+      }(),
+  ];
+}
+
 /// A bridge of a street: a deck on piers.
 class RoadBridge {
   RoadBridge._(this.raw)
@@ -141,7 +172,12 @@ class RoadBridge {
       to = (raw['to']! as num).toDouble(),
       deckLowest = ((raw['deck']! as Json)['lowest']! as num).toDouble(),
       deckHighest = ((raw['deck']! as Json)['highest']! as num).toDouble(),
-      parapet = ((raw['deck']! as Json)['parapet']! as num).toDouble();
+      deckDepth = ((raw['deck']! as Json)['depth'] as num?)?.toDouble() ?? 0.6,
+      parapet = ((raw['deck']! as Json)['parapet']! as num).toDouble(),
+      parapets = [
+        for (final e in (raw['parapets'] as List?) ?? const [])
+          RoadParapet._(e as Json),
+      ];
 
   final Json raw;
   final String id;
@@ -149,8 +185,13 @@ class RoadBridge {
   /// Where it runs along its street, metres.
   final double from, to;
 
-  /// Its road's height, and its parapets' height over it.
-  final double deckLowest, deckHighest, parapet;
+  /// Its road's height, how thick the deck is under it, and its
+  /// parapets' height over it.
+  final double deckLowest, deckHighest, deckDepth, parapet;
+
+  /// Its walls: one a side, or more where a slip road joins it on the
+  /// deck (there is none across the mouth).
+  final List<RoadParapet> parapets;
 
   /// The streets it crosses over: each `{street, s, clearance}`.
   List<Json> get over => ((raw['over'] as List?) ?? const []).cast();

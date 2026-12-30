@@ -26,6 +26,9 @@ class PreparedMesh {
     required this.layer,
     required this.mesh,
     required this.box,
+    this.depthBias = 0,
+    this.sortGroup = 0,
+    this.node,
   });
 
   final String group;
@@ -37,10 +40,25 @@ class PreparedMesh {
 
   /// (minX, minY, minZ, maxX, maxY, maxZ).
   final List<double> box;
+
+  /// Its node's place in the depth order, as the file has it (kept
+  /// only when asked: [prepareModel]'s `keepOrder`).
+  final double depthBias;
+  final int sortGroup;
+
+  /// The one node it was, triangle for triangle as its file has it
+  /// ([prepareModel]'s `entire`); null: joined.
+  final String? node;
 }
 
 class PreparedModel {
-  PreparedModel(this.surfaces, this.pictureOf, this.pictures, this.meshes);
+  PreparedModel(
+    this.surfaces,
+    this.pictureOf,
+    this.pictures,
+    this.meshes, {
+    this.pictureFiles = const {},
+  });
 
   final List<Surface> surfaces;
 
@@ -49,6 +67,10 @@ class PreparedModel {
 
   /// The pictures used, as the file has them (PNG).
   final Map<int, Uint8List> pictures;
+
+  /// The pictures kept beside the file instead (a world's tiles: a
+  /// picture's `uri`), by their place in the file.
+  final Map<int, String> pictureFiles;
   final List<PreparedMesh> meshes;
 
   int get triangles => meshes.fold(0, (n, m) => n + m.mesh.triangleCount);
@@ -61,20 +83,35 @@ typedef Placing = ({String group, int? origin});
 /// Reads [bytes] (parsed already as [glb]). [place] says where each
 /// node's mesh goes, or null to leave it out; it is told whether the
 /// file hides the node. [cell]: meshes are split into squares this wide
-/// (metres), each with its own box.
+/// (metres), each with its own box. [keepOrder]: meshes whose nodes differ
+/// in `depthBias` or `sortGroup` stay apart and keep them (a sky, a far
+/// backdrop). [whole]: the nodes that are never split into squares, and
+/// keep their order (an area's own sky and backdrop, all round it). [maxVertices]: a joined mesh that has reached this many is
+/// closed and another begun (so no single mesh is too big to hand to the
+/// graphics card in one frame). [entire]: the nodes that stay a mesh of
+/// their own with every triangle in its place, so that a list of triangles
+/// in the file finds them (guardrails that break).
 Future<PreparedModel> prepareModel(
   GlbFile glb,
   Uint8List bytes, {
   required Placing? Function(int node, bool hidden) place,
   double? cell,
+  bool keepOrder = false,
+  bool Function(int node)? whole,
+  bool Function(int node)? entire,
+  int? maxVertices,
 }) async {
   final model = await loadGltf(_numbered(glb, bytes));
   final surfaces = <Surface>[];
   final surfaceAt = Map<Surface, int>.identity();
-  final buckets = <(String, int, int, int, int), _Bucket>{};
+  final buckets = <(String, int, int, int, int, double, int, int), _Bucket>{};
+  final alone = <(String, int, int, int), _Bucket>{};
+  final serials = <(String, int, int, int, int, double, int), int>{};
 
   void emit(Node n, int layer, int index, Placing to) {
     final mesh = n.mesh!;
+    final one = whole?.call(index) ?? false;
+    final ordered = keepOrder || one;
     final m = to.origin == null
         ? glb.worldMatrices[index]
         : _under(glb.worldMatrices[index], glb.worldMatrices[to.origin!]);
@@ -84,9 +121,53 @@ Future<PreparedModel> prepareModel(
         surfaces.add(surface);
         return surfaces.length - 1;
       }();
-      _Bucket bucket(int cx, int cz) =>
-          buckets[(to.group, s, layer, cx, cz)] ??= _Bucket();
-      _join(mesh, start, count, m, cell, bucket);
+      if (entire?.call(index) ?? false) {
+        final b = alone[(to.group, s, layer, index)] ??= _Bucket();
+        _join(mesh, start, count, m, null, (_, _) => b, null, true);
+        continue;
+      }
+      _Bucket bucket(int cx, int cz) {
+        final key = (
+          to.group,
+          s,
+          layer,
+          cx,
+          cz,
+          ordered ? n.depthBias : 0.0,
+          ordered ? n.sortGroup : 0,
+        );
+        var serial = serials[key] ?? 0;
+        var b =
+            buckets[(
+                  key.$1,
+                  key.$2,
+                  key.$3,
+                  key.$4,
+                  key.$5,
+                  key.$6,
+                  key.$7,
+                  serial,
+                )] ??=
+                _Bucket();
+        if (maxVertices != null && b._vertices >= maxVertices) {
+          serials[key] = ++serial;
+          b =
+              buckets[(
+                    key.$1,
+                    key.$2,
+                    key.$3,
+                    key.$4,
+                    key.$5,
+                    key.$6,
+                    key.$7,
+                    serial,
+                  )] =
+                  _Bucket();
+        }
+        return b;
+      }
+
+      _join(mesh, start, count, m, one ? null : cell, bucket, maxVertices);
     }
   }
 
@@ -111,6 +192,7 @@ Future<PreparedModel> prepareModel(
   final textures = ((glb.json['textures'] as List?) ?? const []).cast<Json>();
   final pictureOf = <int?>[];
   final pictures = <int, Uint8List>{};
+  final pictureFiles = <int, String>{};
   for (final s in surfaces) {
     final i = int.tryParse(s.name);
     int? picture;
@@ -120,7 +202,14 @@ Future<PreparedModel> prepareModel(
       final pbr = m['pbrMetallicRoughness'] as Json?;
       final texture = (pbr?['baseColorTexture'] as Json?)?['index'];
       if (texture is int) picture = textures[texture]['source'] as int?;
-      if (picture != null) pictures[picture] ??= glb.imageBytes(picture);
+      if (picture != null) {
+        final uri = glb.imageUri(picture);
+        if (uri != null) {
+          pictureFiles[picture] = uri;
+        } else {
+          pictures[picture] ??= glb.imageBytes(picture);
+        }
+      }
     }
     pictureOf.add(picture);
   }
@@ -134,9 +223,26 @@ Future<PreparedModel> prepareModel(
           layer: e.key.$3,
           mesh: e.value.build(),
           box: e.value.box,
+          depthBias: e.key.$6,
+          sortGroup: e.key.$7,
         ),
+    for (final e in alone.entries)
+      PreparedMesh(
+        group: e.key.$1,
+        surface: e.key.$2,
+        layer: e.key.$3,
+        mesh: e.value.build(),
+        box: e.value.box,
+        node: glb.nameOf(e.key.$4),
+      ),
   ];
-  return PreparedModel(surfaces, pictureOf, pictures, meshes);
+  return PreparedModel(
+    surfaces,
+    pictureOf,
+    pictures,
+    meshes,
+    pictureFiles: pictureFiles,
+  );
 }
 
 /// The file again with its nodes and materials named by their place in
@@ -194,8 +300,10 @@ void _join(
   int count,
   Float64List m,
   double? cell,
-  _Bucket Function(int cx, int cz) bucket,
-) {
+  _Bucket Function(int cx, int cz) bucket, [
+  int? maxVertices,
+  bool every = false,
+]) {
   final p = mesh.positions, nm = mesh.normals, uv = mesh.uvs;
   final idx = mesh.indices, colors = mesh.colors;
   final n = mesh.vertexCount;
@@ -230,13 +338,16 @@ void _join(
         ky = uz * wx - ux * wz,
         kz = ux * wy - uy * wx;
     // (No area: never drawn.)
-    if (kx * kx + ky * ky + kz * kz < 1e-16) continue;
+    if (!every && kx * kx + ky * ky + kz * kz < 1e-16) continue;
     var cx = 0, cz = 0;
     if (cell != null) {
       cx = ((at[a * 3] + at[b * 3] + at[c * 3]) / 3 / cell).floor();
       cz = ((at[a * 3 + 2] + at[b * 3 + 2] + at[c * 3 + 2]) / 3 / cell).floor();
     }
-    if (last == null || cx != lastX || cz != lastZ) {
+    if (last == null ||
+        cx != lastX ||
+        cz != lastZ ||
+        (maxVertices != null && last._vertices >= maxVertices)) {
       last = bucket(cx, cz);
       lastX = cx;
       lastZ = cz;

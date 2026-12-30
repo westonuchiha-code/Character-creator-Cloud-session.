@@ -11,7 +11,10 @@ laid out and what to connect next).
 The game reads the creators' own exports: four road areas (Town streets,
 Interchange, Road network, Track kit circuit) and the nine stock cars, each
 the .glb its creator exports in its Clean look, each area's skid mark
-pictures, the tyre smoke (flipbooks and racing rigs), and a `manifest.json` listing them. They are written by the
+pictures, the tyre smoke (flipbooks and racing rigs), the screens' pieces
+(one racing HUD style, one Game UI theme's windows, buttons, icons and
+button prompts, two fonts; 283 files, 0.65 MB in `ui/`), and a
+`manifest.json` listing them. They are written by the
 creators' exporters into `assets/exports`, which is gitignored: exports are
 never committed.
 
@@ -23,6 +26,44 @@ creators change (about 35 s; about 50 MB: each area 4-12 MB, each car
 1.3-1.8 MB). `--dart-define=OUT=<folder>` writes somewhere else. The tests
 write the files themselves when they are missing; the APK workflow
 (`.github/workflows/test_track.yml`) runs it before building.
+
+The look of every screen is one setting, `uiLook` in
+`lib/src/exports/ui_look.dart` (now the Mobile Arcade racing HUD with the
+Neon Arcade theme). After changing it write only its files again (a second):
+
+    flutter test tool/export_ui_test.dart
+
+### The big world
+
+One more place to drive, "World (stand-in)": one connected world of 5 x 4
+tiles, loaded round the car as it drives, by day and night. Its files are
+written the same way, apart:
+
+    flutter test tool/standin_world_test.dart
+
+(about a minute and a half; 95 MB into `assets/exports/world`, and the
+samples' whole files into `assets/exports/world_full` for the tests; never
+committed). It is a stand-in until the Room Creator exports real worlds:
+see ARCHITECTURE.md, "The big world". Without its files the app simply
+does not offer it. The APK workflow does not write it yet: it needs
+`flutter test tool/standin_world_test.dart` beside the other export step.
+
+### Filming a drive
+
+The driving page as the player sees it, driven by the tracks' own driver
+through the game's physics and camera, into an MP4 (needs `ffmpeg`), and
+from that a GIF:
+
+    flutter test --no-test-assets tool/drive_video_test.dart \
+      --enable-impeller --enable-flutter-gpu \
+      --dart-define=TRACK=switchback --dart-define=CAR=car_hotHatch \
+      --dart-define=FROM=400 --dart-define=SECONDS=18 \
+      --dart-define=FPS=15 --dart-define=WIDTH=800 --dart-define=OUT=/tmp/switchback.mp4
+    ffmpeg -i /tmp/switchback.mp4 -vf "fps=12,scale=560:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=128[p];[b][p]paletteuse=dither=bayer:bayer_scale=4" /tmp/switchback.gif
+
+The track's folder must be exported first. FROM is where the picture
+starts, metres along the track (it is driven there from the grid); HOUR is
+the time of day. About a second of work a frame on four cores.
 
 ## What it does
 
@@ -55,8 +96,15 @@ the same way.
   ordinary driving.
 - Back on the road: one button; over the edge of an area it happens by
   itself.
+- On screen: speed, the push a drift builds, and on a track the lap, its
+  time, the best and last laps and a map. The picker shows the picked car
+  turning; the menus show the buttons of whatever was used last (controller
+  or keyboard).
 - The race track has a lap timer: the clock starts at the first crossing
-  of the line; a lap counts only all the way round.
+  of the line; a lap counts only all the way round. On an open road (Ridge
+  run) it times a run: from the start line to the finish, past every quarter;
+  behind the start line again, another run. A big world's race is the
+  `<id>.track.json` beside its map (tool/world_build/NOTES.md).
 - Look: the clean one (full resolution, smooth textures), engine3d's GPU
   renderer (Impeller + Flutter GPU on in this app's Windows runner,
   Android manifest and Linux runner); the Classic renderer where the GPU
@@ -69,17 +117,25 @@ the same way.
 | Brake, reverse | S, ↓ | left trigger, the same way | the button beside it |
 | Drift, handbrake | Space | right shoulder or the bottom face button (A, ✕, Nintendo's B) | the button with the two tyre marks; a thumb slid onto it from the gas keeps the gas down |
 | Look round, behind | | right stick; click it | |
-| Pause (resume, back on the road, change car) | Esc | Start | |
-| Back on the road | R | Select | the round arrow, top right |
-| Pick another car | in the pause menu | in the pause menu | the car, top right |
+| Pause (resume, back on the road, change car) | Esc | Start | the pause button, at the top |
+| Back on the road | R | Select | the button beside pause (on a handheld under it) |
+| Pick another car | in the pause menu | in the pause menu | in the pause menu |
 
 The left shoulder and the left face button also drift, the right face
 button also brakes and the top one also puts the car back. In the picker
 and the pause menu the d-pad or left stick moves, the bottom face button
-picks, the right one goes back; in the picker Start drives. The touch
+picks, the right one goes back; in the picker Start drives, in the pause
+menu Select puts the car back. The touch
 buttons hide while a controller is used and come back on a touch.
 
 ## Tools
+
+    flutter test tool/ui_shot_test.dart --enable-impeller --enable-flutter-gpu \
+      --dart-define=OUT=<folder> [--dart-define=LOOKS=neon,retro:candy]
+
+Pictures of the drive screen, the pause menu and the picker on the Retroid, a
+phone and a big screen, in the game's look or any others.
+
 
     flutter test tool/shot_test.dart --enable-impeller --enable-flutter-gpu \
       --dart-define=OUT=<folder> [--dart-define=SHEETS=drift,jump]
@@ -88,4 +144,7 @@ Review pictures from scripted drives (`drift`, `drift_compare`: all nine
 cars on the same stick, `drift_cars`, `drift_lines`, `burnout`, `screen`...). `tool/feel_test.dart` prints the feel
 in numbers (lean, bounce, walls, kerbs, landings, drifts), for tuning;
 `tool/frame_time_test.dart` and `tool/bench_main.dart` measure loading and
-frame times.
+frame times. For the big world: `tool/world_bench_main.dart` (the real app on a
+drive, `WORLD_BENCH_LAPS` for a long one), `tool/world_frame_time_test.dart`
+(what sending a tile to the graphics card costs a frame) and
+`tool/world_memory_test.dart` (memory on a long drawn drive).

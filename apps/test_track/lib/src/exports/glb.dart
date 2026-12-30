@@ -200,6 +200,68 @@ class GlbFile {
     return (offset, stride, a['count']! as int);
   }
 
+  /// The binary chunk, as it is in the file.
+  Uint8List get bin => Uint8List.sublistView(_bin);
+
+  /// How many accessors the file has.
+  int get accessorCount => _accessors.length;
+
+  /// Accessor [i]'s own entry.
+  Json accessorInfo(int i) => _accessors[i];
+
+  /// Where accessor [i]'s data lies in [bin] and how long it is, bytes.
+  /// Throws when it is not one plain run (a stride wider than its
+  /// elements, a sparse one).
+  (int offset, int length) accessorRange(int i) {
+    final a = _accessors[i];
+    final size = accessorElementBytes(a);
+    if (a['sparse'] != null || a['bufferView'] is! int) {
+      throw FormatException('accessor $i: not a plain list');
+    }
+    final (offset, stride, count) = _layout(i, size);
+    if (stride != size) {
+      throw FormatException('accessor $i: interleaved (stride $stride)');
+    }
+    if (offset + count * size > _bin.lengthInBytes) {
+      throw FormatException('accessor $i: runs past the end of the file');
+    }
+    return (offset, count * size);
+  }
+
+  /// Accessor [i]'s data (a view into [bin]).
+  Uint8List accessorBytes(int i) {
+    final (offset, length) = accessorRange(i);
+    return Uint8List.sublistView(_bin, offset, offset + length);
+  }
+
+  /// Picture [image]'s `uri` (null: it is inside the file).
+  String? imageUri(int image) => _list('images')[image]['uri'] as String?;
+
+  /// A .glb of [json] and [bin].
+  static Uint8List encode(Json json, Uint8List bin) {
+    final text = utf8.encode(jsonEncode(json));
+    final jsonLength = (text.length + 3) & ~3;
+    final binLength = (bin.length + 3) & ~3;
+    final total = 12 + 8 + jsonLength + (bin.isEmpty ? 0 : 8 + binLength);
+    final out = Uint8List(total)
+      ..fillRange(20, 20 + jsonLength, 0x20)
+      ..setAll(20, text);
+    final d = ByteData.sublistView(out)
+      ..setUint32(0, 0x46546C67, Endian.little)
+      ..setUint32(4, 2, Endian.little)
+      ..setUint32(8, total, Endian.little)
+      ..setUint32(12, jsonLength, Endian.little)
+      ..setUint32(16, 0x4E4F534A, Endian.little);
+    if (bin.isNotEmpty) {
+      final at = 20 + jsonLength;
+      d
+        ..setUint32(at, binLength, Endian.little)
+        ..setUint32(at + 4, 0x004E4942, Endian.little);
+      out.setAll(at + 8, bin);
+    }
+    return out;
+  }
+
   Float64List _floats(int accessor, int parts) {
     final a = _accessors[accessor];
     if (a['componentType'] != 5126) {
@@ -296,4 +358,25 @@ double jsonDouble(Object? v, String what) {
     );
   }
   throw FormatException('$what: expected [x, y, z], found $v');
+}
+
+/// How many bytes one element of accessor entry [a] takes.
+int accessorElementBytes(Json a) {
+  final part = switch (a['componentType']) {
+    5120 || 5121 => 1,
+    5122 || 5123 => 2,
+    5125 || 5126 => 4,
+    final t => throw FormatException('accessor: component type $t'),
+  };
+  final parts = switch (a['type']) {
+    'SCALAR' => 1,
+    'VEC2' => 2,
+    'VEC3' => 3,
+    'VEC4' => 4,
+    'MAT2' => 4,
+    'MAT3' => 9,
+    'MAT4' => 16,
+    final t => throw FormatException('accessor: type $t'),
+  };
+  return part * parts;
 }

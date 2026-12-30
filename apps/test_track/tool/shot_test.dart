@@ -409,6 +409,7 @@ void main() {
       await tester.pumpWidget(
         app(
           DrivePage(
+            kit: (await tester.runAsync(uiKit))!,
             carName: 'Retro Coupe',
             areaName: 'Track',
             touch: true,

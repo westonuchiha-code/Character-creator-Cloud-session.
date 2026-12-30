@@ -514,6 +514,19 @@ class DrivingTuning {
   double get wallBounce => 0.03;
   double get wallFriction => 0.19;
 
+  /// How tough guardrails, bridge walls, concrete and fences are, of what
+  /// the export says each takes (1: as exported; 2: a hit must be twice as
+  /// fast; endless: nothing ever breaks).
+  double get railToughness => 1;
+
+  /// The weight of car (kg) the export's speeds are for: a lighter one must
+  /// hit faster, a heavier one goes through slower (by the energy).
+  double get railCarKg => 850;
+
+  /// What breaking through takes out of the car, as a share of the speed
+  /// that section takes to break: 0 nothing.
+  double get railCost => 0.6;
+
   /// Ground and walls lower than this are steps a wheel climbs (kerbs),
   /// not walls.
   double get stepHeight => 0.3;

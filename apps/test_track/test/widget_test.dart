@@ -12,10 +12,16 @@ import 'package:test_track/src/game/drive_page.dart';
 import 'package:test_track/src/game/game_assets.dart';
 import 'package:test_track/src/game/input.dart';
 import 'package:test_track/src/game/pick_page.dart';
+import 'package:test_track/src/exports/world_source.dart';
 import 'package:test_track/src/game/touch_controls.dart';
+import 'package:test_track/src/game/world_place.dart';
 import 'package:test_track/src/sim/vec.dart' show wrapAngle;
+import 'package:test_track/src/ui/hud_layout.dart';
+import 'package:test_track/src/ui/hud_view.dart';
+import 'package:test_track/src/ui/kit_widgets.dart';
 
 import 'support/exports.dart';
+import 'support/standin.dart';
 
 /// The app's assets, read from the folder they are bundled from.
 class DiskBundle extends CachingAssetBundle {
@@ -23,6 +29,10 @@ class DiskBundle extends CachingAssetBundle {
   Future<ByteData> load(String key) async =>
       ByteData.sublistView(File(key).readAsBytesSync());
 }
+
+/// Words written in the kit's own fonts.
+Finder kitText(String text) =>
+    find.byWidgetPredicate((w) => w is KitText && w.text == text);
 
 /// Lets real work (isolates, pictures) go on until [done].
 Future<void> waitFor(WidgetTester tester, bool Function() done) async {
@@ -65,25 +75,34 @@ void main() {
         home: (_) => PickPage(assets: assets),
       ),
     );
-    await waitFor(tester, () => find.text('Where').evaluate().isNotEmpty);
+    await waitFor(tester, () => kitText('Where').evaluate().isNotEmpty);
     for (final e in exports().entries) {
-      expect(find.text(e.name), findsOneWidget);
+      expect(kitText(e.name), findsOneWidget);
     }
-    expect(find.text('A car from the Asset Locker'), findsOneWidget);
-    await tester.tap(find.text('Track kit circuit'));
-    await tester.tap(find.text('Micro Van'));
+    expect(kitText('A car from the Asset Locker'), findsOneWidget);
+    await tester.tap(kitText('Track kit circuit'));
+    await tester.tap(kitText('Micro Van'));
     await tester.pump();
-    await tester.tap(find.text('Drive the Micro Van'));
+    await tester.tap(kitText('Drive the Micro Van'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     // While it loads in the background it says so.
-    expect(find.textContaining('Loading Micro Van'), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is KitText && w.text.contains('Loading Micro Van'),
+      ),
+      findsOneWidget,
+    );
     DrivePageState page() => tester.state(find.byType(DrivePage));
     await waitFor(tester, () => page().session != null);
     final s = page().session!;
     expect(s.view.spec.body, 'microVan');
     expect(s.track, isNotNull);
-    expect(find.textContaining('Lap 1'), findsOneWidget);
+    expect(page().hudValues.lap, 1);
+    expect({
+      for (final p in tester.state<HudViewState>(find.byType(HudView)).placed)
+        p.item.shows,
+    }, HudShows.values.toSet());
     // The keyboard drives it.
     final from = s.car.origin;
     await tester.sendKeyDownEvent(LogicalKeyboardKey.keyW);
@@ -106,6 +125,59 @@ void main() {
       () => assets.area(exports().byId('track_circuit')),
     );
     expect(identical(again, s.area), isTrue);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a tiled world is one more place to pick, and drives', (
+    tester,
+  ) async {
+    phone(tester);
+    await tester.runAsync(standinMap);
+    final dir = Directory.systemTemp.createTempSync('test_track_test');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final services = (await tester.runAsync(
+      () => ShellServices.create(appConfig, root: dir),
+    ))!;
+    final assets = GameAssets(bundle: DiskBundle(), worldSource: standinSource);
+    await tester.pumpWidget(
+      ShellApp(
+        services: services,
+        home: (_) => PickPage(assets: assets),
+      ),
+    );
+    final name = tiledWorlds.first.name;
+    await waitFor(tester, () => kitText(name).evaluate().isNotEmpty);
+    // The four areas are still there beside it.
+    for (final e in exports().areas) {
+      expect(kitText(e.name), findsOneWidget);
+    }
+    await tester.ensureVisible(kitText(name));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(kitText(name));
+    await tester.pump();
+    await tester.tap(kitText('Micro Van'));
+    await tester.pump();
+    await tester.tap(kitText('Drive the Micro Van'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    DrivePageState page() => tester.state(find.byType(DrivePage));
+    await waitFor(tester, () => page().session != null);
+    final s = page().session!;
+    expect(s.place, isA<WorldPlace>());
+    expect(s.track, isNull);
+    final from = s.car.origin;
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.keyW);
+    for (var i = 0; i < 90; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.keyW);
+    expect(s.car.wheelsOnGround, greaterThan(0));
+    expect(s.car.origin.distanceTo(from), greaterThan(1.5));
+    expect(s.place.problem, isNull);
+    await tester.tap(find.byTooltip('Pick another car or area'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(DrivePage), findsNothing);
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -137,10 +209,10 @@ void main() {
         home: (_) => PickPage(assets: assets),
       ),
     );
-    await waitFor(tester, () => find.text('Where').evaluate().isNotEmpty);
+    await waitFor(tester, () => kitText('Where').evaluate().isNotEmpty);
     const library = 'Pick from Asset Locker';
     Future<void> pick(String name) async {
-      await tester.tap(find.text('A car from the Asset Locker'));
+      await tester.tap(kitText('A car from the Asset Locker'));
       await waitFor(tester, () => find.text(name).evaluate().isNotEmpty);
       // (The library reads its folder again as it opens: a tap while its
       // list is made anew can miss.)
@@ -188,7 +260,7 @@ void main() {
         home: (_) => PickPage(assets: assets),
       ),
     );
-    await waitFor(tester, () => find.text('Where').evaluate().isNotEmpty);
+    await waitFor(tester, () => kitText('Where').evaluate().isNotEmpty);
     Future<void> settle() async {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 230)),
@@ -208,10 +280,12 @@ void main() {
       return find
           .descendant(
             of: find.byElementPredicate((e) => e == at),
-            matching: find.byType(Text),
+            matching: find.byType(KitText),
           )
           .evaluate()
-          .map((e) => (e.widget as Text).data!)
+          // (Not the button prompt after it.)
+          .take(1)
+          .map((e) => (e.widget as KitText).text)
           .join();
     }
 
@@ -221,7 +295,7 @@ void main() {
     await press(PadButton.right);
     expect(focused(), cars[1].name);
     await press(PadButton.south);
-    expect(find.text('Drive the ${cars[1].name}'), findsOneWidget);
+    expect(kitText('Drive the ${cars[1].name}'), findsOneWidget);
     // Down through the cars to the places, one of them picked, then on to
     // the button that drives.
     final reached = <String>{};
@@ -258,7 +332,7 @@ void main() {
     expect(focused(), 'Resume');
     await press(PadButton.south);
     expect(page().paused, isFalse);
-    expect(find.text('Resume'), findsNothing);
+    expect(kitText('Resume'), findsNothing);
     await tester.pump(const Duration(milliseconds: 100));
     expect(s.car.origin.distanceTo(at), greaterThan(0.2));
     // Start closes it too, and B.
@@ -312,9 +386,11 @@ void main() {
     final assets = GameAssets(bundle: DiskBundle());
     final car = exports().byId('car_roadster');
     final area = exports().byId('track_circuit');
+    final kit = (await tester.runAsync(uiKit))!;
     await tester.pumpWidget(
       MaterialApp(
         home: DrivePage(
+          kit: kit,
           carName: car.name,
           areaName: area.name,
           touch: true,
@@ -388,13 +464,18 @@ void main() {
           home: (_) => PickPage(assets: assets),
         ),
       );
-      await waitFor(tester, () => find.text('Where').evaluate().isNotEmpty);
+      await waitFor(tester, () => kitText('Where').evaluate().isNotEmpty);
       final input = TouchInput();
-      await tester.pumpWidget(MaterialApp(home: TouchControls(input: input)));
-      final pad = tester.getRect(find.byKey(const Key('steer')));
+      final kit = (await tester.runAsync(uiKit))!;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: TouchControls(kit: kit, input: input),
+        ),
+      );
+      final pad = tester.getRect(find.byKey(const Key('steer pad')));
       for (final k in ['gas', 'brake', 'handbrake']) {
         final b = tester.getRect(find.byKey(Key(k)));
-        expect(b.overlaps(pad.deflate(20)), isFalse, reason: '$size $k');
+        expect(b.overlaps(pad), isFalse, reason: '$size $k');
         expect(b.right, lessThanOrEqualTo(size.width));
       }
     }
@@ -405,9 +486,20 @@ void main() {
       'pedal', (tester) async {
     phone(tester);
     final input = TouchInput();
-    await tester.pumpWidget(MaterialApp(home: TouchControls(input: input)));
-    final pad = tester.getRect(find.byKey(const Key('steer')));
-    final middle = Offset(pad.left + 20 + 118, pad.bottom - 70);
+    var resets = 0, pauses = 0;
+    final kit = (await tester.runAsync(uiKit))!;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: TouchControls(
+          kit: kit,
+          input: input,
+          onReset: () => resets++,
+          onPause: () => pauses++,
+        ),
+      ),
+    );
+    final pad = tester.getRect(find.byKey(const Key('steer pad')));
+    final middle = pad.center;
     final left = await tester.startGesture(middle);
     expect(input.steer, 0);
     await left.moveBy(const Offset(40, 0));
@@ -440,6 +532,23 @@ void main() {
     expect(input.steer, isNot(0));
     await left.up();
     expect(input.steer, 0);
+    // A little beside a button still counts, for the pad too.
+    final gas = tester.getRect(find.byKey(const Key('gas')));
+    final near = await tester.startGesture(
+      Offset(gas.right + 12, gas.center.dy),
+      pointer: 101,
+    );
+    expect(input.gas, isTrue);
+    await near.up();
+    final over = await tester.startGesture(
+      Offset(pad.right - 20, pad.top - 30),
+      pointer: 111,
+    );
+    expect(input.steer, 1);
+    await over.up();
+    await tester.tap(find.byTooltip('Back on the road'));
+    await tester.tap(find.byTooltip('Pause'));
+    expect((resets, pauses), (1, 1));
     for (final k in ['gas', 'brake', 'handbrake']) {
       expect(tester.getSize(find.byKey(Key(k))).width, greaterThan(60));
     }
