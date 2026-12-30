@@ -45,6 +45,14 @@ class WalkMap {
         }
       }
     }
+    for (final p in d.pits) {
+      for (final s in p.stairs) {
+        final (k, f) = p.flight(s);
+        for (final c in f.cells(k)) {
+          _stairs[c] = (k, f);
+        }
+      }
+    }
   }
 
   final RoomDesign design;
@@ -68,18 +76,37 @@ class WalkMap {
     ((z + design.depthM / 2) / RoomDesign.cell).floor(),
   );
 
+  /// Water in a pit up to this deep (metres) is waded in.
+  static const wade = 0.9;
+
   /// Every height a person could stand at on ([x], [z]): the floor, a
-  /// deck's top, a stair's step or a ramp.
+  /// deck's top, a stair's step or a ramp, a pit's floor (dry, or in
+  /// water shallow enough to wade in; never over a bottomless one).
   List<double> surfaces(double x, double z) {
     final d = design;
     final (cx, cz) = cellAt(x, z);
     if (!d.isFloor(cx, cz)) return const [];
     final stair = _stairs[(cx, cz)];
-    if (stair != null) return [_stairHeight(stair.$1, stair.$2, x, z)];
     final out = <double>[];
     final deck = d.deckAt(cx, cz);
+    if (stair != null) {
+      out.add(_stairHeight(stair.$1, stair.$2, x, z));
+      // (Down on a floor or in a pit; one on a lower deck has that
+      // deck's underneath under it.)
+      if (stair.$2.base == 0) return out;
+    }
     final under = deck == null || deck.height - RoomDeck.slab >= headroom;
-    if (under && !_blocked0.contains((cx, cz))) out.add(groundHeight(d, x, z));
+    final pit = d.pits.isEmpty ? null : d.pitAt(cx, cz);
+    if (pit != null) {
+      if (!pit.bottomless &&
+          pit.liquidDepth <= wade &&
+          (stair == null || stair.$2.base > 0)) {
+        out.add(-pit.deep);
+      }
+    } else if (under && !_blocked0.contains((cx, cz))) {
+      out.add(groundHeight(d, x, z));
+    }
+    if (stair != null && stair.$2.base > 0) return out;
     if (deck != null && !_blocked1.contains((cx, cz))) out.add(deck.height);
     return out;
   }
@@ -87,7 +114,7 @@ class WalkMap {
   /// A stair's or ramp's height at ([x], [z]), on its cells.
   double _stairHeight(RoomDeck k, RoomStair s, double x, double z) {
     const c = RoomDesign.cell;
-    final h = k.height;
+    final h = s.riseOf(k);
     final l =
         k.edgeLine(s.side) * c -
         (s.side.alongX ? design.depthM : design.widthM) / 2;
@@ -99,10 +126,10 @@ class WalkMap {
     };
     final len = s.length(h) * c;
     final o = out.clamp(0.0, len);
-    if (s.ramp) return h * (1 - o / len);
+    if (s.ramp) return s.base + h * (1 - o / len);
     final run = s.run(h), rise = s.rise(h);
     final j = (o / run).floor().clamp(0, s.steps(h) - 1);
-    return h - j * rise;
+    return s.base + h - j * rise;
   }
 
   /// The height to stand at on ([x], [z]) coming from height [y]: the

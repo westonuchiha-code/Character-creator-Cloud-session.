@@ -1,5 +1,5 @@
 // Every option of the Room Creator's pages that shape a place (all but
-// Room, Objects, Place and Logic, which have tests of their own; a new
+// Room, Objects, Platforms, Place and Logic, which have tests of their own; a new
 // page is checked here) reaches the files a game loads.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:room_kit/room_kit.dart' show MarkKind;
@@ -9,7 +9,8 @@ import 'every_option_rooms.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   final rooms = RoomOptions(
-    (p) => !const {'room', 'objects', 'place', 'logic'}.contains(p),
+    (p) =>
+        !const {'room', 'objects', 'platforms', 'place', 'logic'}.contains(p),
     placeBases(),
     more: builtAreas(),
     looks: {

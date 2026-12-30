@@ -9,7 +9,8 @@ const _vdRound = 10;
 
 /// The barriers, girder, piers and lamps of street [k]'s viaduct from [a]
 /// to [b] into [concrete] and [parts]; [open]: whether a side is open to a
-/// slip road's deck there.
+/// slip road's deck there; [sections]: its barriers' own, each breaking by
+/// itself (rails.dart).
 void _viaduct(
   RoomDesign d,
   StreetNet net,
@@ -19,6 +20,7 @@ void _viaduct(
   double b,
   _TrackMesh concrete,
   List<RoomPart> parts,
+  List<ParapetSection> sections,
   bool Function(double s, bool right) open,
   bool Function(double s) far,
 ) {
@@ -68,6 +70,8 @@ void _viaduct(
 
   final base = st.walk > 0 ? math.max(st.kerb, 0.0) : 0.0;
   const h = viaductBarrier, w = viaductBarrierWidth;
+  // (Where the barrier's outside starts over the deck's edge.)
+  final foot = math.max(base, 0.1);
   final n = math.max(2, ((b - a) / 1.0).ceil());
   for (final right in const [false, true]) {
     final side = right ? 1.0 : -1.0;
@@ -84,6 +88,52 @@ void _viaduct(
       runs.add((s0, s1));
     }
     for (final (r0, r1) in joinRuns(runs)) {
+      final m = math.max(1, ((r1 - r0) / step).ceil());
+      for (var j = 0; j < m; j++) {
+        final s0 = r0 + (r1 - r0) * j / m, s1 = r0 + (r1 - r0) * (j + 1) / m;
+        if (far(s0)) continue;
+        final (_, _, fx, fz) = net.frameAt(k, (s0 + s1) / 2);
+        final out = Vector3(-fz * side, 0, fx * side);
+        // (The deck's edge: it stays when the barrier breaks, its top
+        // under the barrier too.)
+        strip(
+          s0,
+          s1,
+          at(-0.04, base + 0.002),
+          at(w, foot),
+          _bcUnder,
+          up,
+          flat: true,
+        );
+        if (foot > 0.1) strip(s0, s1, at(w, foot), at(w, 0.1), _bcFace, out);
+        strip(s0, s1, at(w, 0.1), at(w, -bridgeDeck), _bcBeam, out);
+      }
+      // (Its two ends.)
+      for (final (s, way) in [(r0, -1.0), (r1, 1.0)]) {
+        if (far(s)) continue;
+        final (_, _, fx, fz) = net.frameAt(k, s);
+        Vector3 q(double i, double y) {
+          final (o, e) = at(i, y)(s);
+          return p(s, o, e);
+        }
+
+        concrete.quad(
+          q(0, -bridgeDeck),
+          q(w, -bridgeDeck),
+          q(w, base),
+          q(0, base),
+          _bcFace,
+          facing: Vector3(fx * way, 0, fz * way),
+          uvOf: uvSide,
+        );
+      }
+    }
+    // The barrier itself, section by section, each one's ends seen once
+    // the one beside it has gone.
+    for (final (g, section) in sections.indexed) {
+      if (section.right != right) continue;
+      concrete.tag = g * MeshTags.parts;
+      final r0 = section.from, r1 = section.to;
       final m = math.max(1, ((r1 - r0) / step).ceil());
       for (var j = 0; j < m; j++) {
         final s0 = r0 + (r1 - r0) * j / m, s1 = r0 + (r1 - r0) * (j + 1) / m;
@@ -116,10 +166,8 @@ void _viaduct(
           up,
           flat: true,
         );
-        strip(s0, s1, at(w, base + h), at(w, 0.1), _bcFace, out);
-        strip(s0, s1, at(w, 0.1), at(w, -bridgeDeck), _bcBeam, out);
+        strip(s0, s1, at(w, base + h), at(w, foot), _bcFace, out);
       }
-      // (Its two ends.)
       for (final (s, way) in [(r0, -1.0), (r1, 1.0)]) {
         if (far(s)) continue;
         final (_, _, fx, fz) = net.frameAt(k, s);
@@ -147,18 +195,10 @@ void _viaduct(
             _bcFace,
             facing: f,
             uvOf: uvSide,
-          )
-          ..quad(
-            q(0, -bridgeDeck),
-            q(w, -bridgeDeck),
-            q(w, base),
-            q(0, base),
-            _bcFace,
-            facing: f,
-            uvOf: uvSide,
           );
       }
     }
+    concrete.tag = -1;
   }
 
   // Under it: the deck's wings, then the box girder's sides and bottom.
@@ -257,6 +297,17 @@ void _viaduct(
     final along = Vector3(fx, climb, fz)..normalize();
     final long = l.under ? 0.6 : 0.35, wide = l.under ? 0.16 : 0.09;
     final across = l.out.cross(along)..normalize();
+    // (One in a barrier goes with its section.)
+    final right = l.out.x * -fz + l.out.z * fx < 0;
+    final g = l.under
+        ? -1
+        : sections.indexWhere(
+            (q) => q.right == right && l.s >= q.from && l.s <= q.to,
+          );
+    for (final mesh in [boxes, lit, dark]) {
+      mesh.tag = g < 0 ? -1 : g * MeshTags.parts;
+      if (g >= 0) mesh.groups[g] = concrete.groups[g]!;
+    }
     // (Set in: only its front stands proud.)
     boxes.box(
       l.at - l.out * 0.02,
@@ -388,6 +439,7 @@ extension on _TrackMesh {
         final c = ids[k + 1][q + 1], e = ids[k + 1][q];
         // (Wound to face out.)
         _i.addAll([a, c, b, a, e, c]);
+        _t.addAll([tag, tag]);
       }
     }
   }

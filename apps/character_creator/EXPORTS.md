@@ -88,6 +88,7 @@ fills a road with traffic, from the files alone, is in `tool/test_drive/`
 | day, dusk and night | the area's file for each time (Picking between the versions a file ships), then the rule below for the cars |
 | a sky | **The sky**: keep `area_sky` round the camera, scaled to fit inside its draw distance |
 | speedo, map, laps, position | **Racing HUD**: `ui/racing_hud.json` first, then a style's `layout` (tick a style, or "Racing HUD, every style", when making the pack; `pack.json`'s `ui`) |
+| touch buttons, thumb stick, steering on a phone | **Touch controls** (`touch_*`), in every racing HUD style: part of a style, or alone (tick "Touch controls: <style>"); `ui/racing_hud.json`, "Touch controls" below its styles |
 | a garage or a repair shop | **The garage set and the auto shop**: the lift's `pads` and `slide`, each bay's shut, open and lit door |
 | which people suit which car | **Fit markers** and `fit_profiles/racing.json` |
 
@@ -131,7 +132,7 @@ where each is written; every row's section has the details.
 
 | The choice | What the file ships | How a game picks |
 |------------|--------------------|------------------|
-| **Time of day** (an outdoor area set to one) | one .glb a time, beside each other: `<name>.glb` as exported plus `.dawn.glb`, `.day.glb`, `.dusk.glb`, `.night.glb`; the file extras `timeOfDay`: `now` and `looks` (each time's `name`, suggested `hour`, sky, fog, light colours, `onThings` (the light to put on cars, people and items a game adds), `night`, `lightsOn`, `file`) | load the time's file by its `file` suffix; or, since every time's file has the same nodes and meshes vertex for vertex, load two and mix their `COLOR_0` per vertex and their sky, fog and light numbers by its own clock. The hours are suggestions. (Room: `<name>.glb`, file extras) |
+| **Time of day** (an outdoor area or a walled yard set to one) | one .glb a time, beside each other: `<name>.glb` as exported plus `.dawn.glb`, `.day.glb`, `.dusk.glb`, `.night.glb`; the file extras `timeOfDay`: `now` and `looks` (each time's `name`, suggested `hour`, sky, fog, light colours, `onThings` (the light to put on cars, people and items a game adds), `night`, `lightsOn`, `file`) | load the time's file by its `file` suffix; or, since every time's file has the same nodes and meshes vertex for vertex, load two and mix their `COLOR_0` per vertex and their sky, fog and light numbers by its own clock. The hours are suggestions. (Room: `<name>.glb`, file extras) |
 | **Lamps on or off at dawn** | dawn both ways (`lightsEitherWay: true`): `file` with the lamps on and their pools baked, `fileLightsOff` (`.dawn.lightsoff.glb`) with them off; top-level `lightsOn` says which this file is | use the one it wants, or crossfade from one to the other at the hour it switches them off |
 | **A lamp, sign, screen or window on or off** | both: each glow part is two nodes, `<id>_glow` (lit) and `<id>_glow_off` (dark); a building's `<pid>_windows` / `<pid>_windows_lit`; the object's `extras.switch.glowIn`; a light's halo `<id>_halo` inside its `<id>_glow` node | show one node, hide the other (Room object states); the halo goes with its glow node (Night lighting). The pools baked into the ground do not switch: a game that switches lamps lights them itself and uses the day or lights-off file (`lightPools` names the lamps whose pools are baked) |
 | **Ground under a strong light** | `<name>_lit` nodes in `~lit` materials | nothing to pick: draw them; keep them in step with dry / wet (Light pools) |
@@ -140,6 +141,7 @@ where each is written; every row's section has the details.
 | **Clouds, sun, moon, stars** | the sky's four parts under `area_sky` (`sky_clouds`, `sky_sun`, `sky_moon`, `sky_stars`), the same meshes at every time; `skyThings.times`: each time's colours and where the sun and moon stand | keep `area_sky` round its camera; hide the parts its weather does not want (no clouds on a clear night, no sun under cloud); blend times by `COLOR_0` like the rest (The sky) |
 | **An object's look or state** (open / shut, on / off / broken, a swap look, a ride running) | every look and state as nodes, the ones not shown hidden; `extras.switch` | show the nodes of the state wanted, hide the rest (Room object states) |
 | **A fence, a wall, a closed road broken or whole** | every stage and its loose pieces as hidden nodes; `breakables`, `fenceRuns` | show the stage wanted (Fences that break, Building walls that break) |
+| **A guardrail or a bridge's wall broken or whole** | every 4 m section of it with its own triangles (`railRuns`), and the broken pieces once, hidden | hide the section's triangles and put the pieces in its place (Guardrails that break) |
 | **Car lamps** | each lamp piece and, beside it, hidden, `<piece>.lit`; `gameData.lights`; `lampLevels` (`dim`, `low`, `full`) | hide the piece and show its `litNode`, at the level wanted; which switch lights which lamp is the game's (Cars) |
 | **Pop-up headlights** | the lamp boxes as a part that opens (`lamps`); each head lamp `behind: "lamps"` | raise `lamps` before lighting those lamps (Cars: Whole fronts) |
 | **Car doors, bonnet, hatch** | each a node at its hinge with `opens`, `axis`, `openAngle` (or `slide`) | turn or slide it, 0 shut to 1 open |
@@ -6147,16 +6149,18 @@ Room Creator's Load screen). `packages/room_kit/samples/` has ten
 | `name` | the room's name |
 | `width`, `depth` | the grid's size in cells (indoors 6-80: up to 40 m; outdoors 6-6144: up to 3072 m; past 200, 100 m, see Worlds) |
 | `cell` | metres a cell (0.5) |
-| `height` | wall height in metres (2.2-8.0) |
+| `height` | wall height in metres (2.2-30.0) |
 | `floor`, `walls`, `ceiling` | finish ids (room_kit's `roomFinishes`; outdoors `walls` is the fence's look) |
 | `plan` | only when the floor is not the whole grid: one string a row of cells, back row first, `#` floor and `.` not (an L, a T, a courtyard). The floor is one piece; no two floor cells meet at a corner only |
 | `outdoor`, `fence`, `sky` | only outdoors: `outdoor: true`, the fence's height in metres (0: none, else 0.6-2.0), the sky's colour (`#RRGGBB`). No ceiling; doors in the fence are gateways (gaps), no windows |
 | `skyFade` | only outdoors, optional: the sky fading from `sky` overhead to `horizon` (`#RRGGBB`) at the horizon, and maybe a `glow` (`#AARRGGBB`, alpha = strength) `glowTurn` degrees round from the area's back (-z, clockwise seen from above) and `glowHeight` degrees over the horizon; `fadeHeight` (degrees): the fade goes by how high one looks, the horizon colour at the horizon to `sky` from that high up (quickest near the horizon: `(1 - angle / fadeHeight)²` of the way to the horizon colour). Without it the sky is one colour |
+| `openSky` | `true` only for a walled yard (indoors otherwise): no ceiling, the walls whole to `height` and 0.48 m thick, in their finish inside, on top and outside; it has `sky`, `skyFade` and `time` as an outdoor area does. See A walled yard |
 | `openings` | doors and windows: `id`, `kind` (`door`/`window`), `wall` (`back`, `left`, `right`, `front`: the way the wall's inside faces is the opposite: a `back` wall has the room in front of it), `line` (the grid line of the wall: z for back and front, x for the sides; left out for the grid's outer wall on that side: 0 for back and left, `depth` or `width` for front and right), `at` (cells along the wall: +x for back and front, +z for the sides, counted from the grid's edge), `width` (cells), `style`; doors also `open`, `swing` (`in`/`out`), `hinge` (`left`/`right`, seen from inside), `locked: true` when locked; a roll-up shutter `lift` (0 down, 0.5, 1 up). Styles `passage` and `archway` are open doorways (3 cells; 2.4 m square-topped, 2.6 m arched): a bare hole lined by the wall's own finish, nothing in it, no states, never locked |
 | `objects` | `id`, `type` (room_kit's `roomObjects`), `x`, `z` (the footprint's first cell, after turning), `turn` (quarter turns anticlockwise from above; 0 faces +z), `on` (the id of what it stands on, or null for the floor), `tags`, `state` (its state's value, one of its type's states; left out when it has none), `flags` (the true/false flags it is drawn by: `on`, `open`, `alt`), `links`, `contents`, `text` (each left out when empty), `level: 1` when it stands on a deck, `colourway` (the id of one of its type's colourways, room_kit's `colourwaysOf`; left out for the type's own look, so older files read as they were), `item` (an Item Creator item: its whole item design JSON, kind `item`, any family; then `type` is `item-<w>x<d>-<cm>`, its footprint in cells and its height in centimetres, worked out from the built item; left out for the catalogue's objects), `car` (a Car Creator car standing as scenery: its whole car design JSON, kind `car`, its `damage` in it; then `type` is `car-<w>x<d>-<cm>`, the cells it is across and long and its height in centimetres, worked out from the built car; see Cars standing in a room) |
 | `streets` | only outdoors, when there are some (at most 12): see Streets |
 | `landforms` | only outdoors with a terrain, when there are some (at most 16): see Levels and ramps |
-| `decks` | only when there are some (at most 4): `id`, `x`, `z`, `width`, `depth` (cells), `height` (its top, metres: 1.0-4.0 in steps of 0.2; indoors 2 m stays clear under the ceiling), `stairs`: each `id`, `kind` (`stairs`/`ramp`), `side` (the deck's edge it leaves from), `at` (cells along that edge, counted like an opening's), `width` (1-8 cells). Stairs and ramps run out from the edge, away from the deck, down to the floor; `solid: true` (left out otherwise): a solid ledge, filled down to the floor (its sides in the walls' finish, its parapet a darker lip of it, its steps in the floor's colour), no columns, nothing under it; on a solid ledge only, `finish` (its sides and lip in this wall finish instead of the walls') and `lip` (its parapet's height, 0-1 m in 0.05 steps; 0: none; left out: the full 1 m) |
+| `decks` | only when there are some (at most 24): `id`, `x`, `z`, `width`, `depth` (cells), `height` (its top, metres: 1.0-24.0 in steps of 0.2; indoors 2 m stays clear under the ceiling), `stairs`: each `id`, `kind` (`stairs`/`ramp`), `side` (the deck's edge it leaves from), `at` (cells along that edge, counted like an opening's), `width` (1-8 cells). Stairs and ramps run out from the edge, away from the deck, down to the floor, or onto a lower deck: then `base` is that deck's height (left out for the floor); `solid: true` (left out otherwise): a solid ledge, filled down to the floor (its sides in the walls' finish, its parapet a darker lip of it, its steps in the floor's colour), no columns, nothing under it; on a solid ledge only, `finish` (its sides and lip in this wall finish instead of the walls') and `lip` (its parapet's height, 0-1 m in 0.05 steps; 0: none; left out: the full 1 m) |
+| `pits` | only indoors, when there are some (at most 24): holes in the floor, each `id`, `x`, `z`, `width`, `depth` (cells), `deep` (metres down to its floor, 0.5-20 in steps of 0.1), `bottomless` (`true`; left out otherwise), `walls`, `floor` (finish ids; left out: the room's own), `edge` (`border`, `kerb`, `none`), `edgeColour`, `liquid` (`water`, `sewage`; left out: dry), `level` (its surface, metres under the room's floor), `colour` (`#RRGGBB`), `stairs` (as a deck's: `side` is the pit's edge they go down from, running into the pit). Pits that touch open into each other. See Pits and heights |
 | `rough` | `true` only for rough rock walls (indoors: a cave): the walls' insides bulge into the room in flat-lit facets (up to 0.7 m, leaning in towards the top), the ceiling hangs down in lumps (2 m and the decks' headroom kept), a solid deck's sides bulge out (up to 0.3 m) and its parapet is uneven stones; doors, windows and placed things keep a true edge round them. The `.glb` carries the shapes; a game walking the room keeps people clear of the rock (room_kit's `roomClearanceOk`) |
 | `vaulted` | `true` only for an arched ceiling (indoors, not rough or crumbled): a barrel arch along the room's longer side, from where it springs off the long walls (as low as 2.3 m, the decks' headroom and the long walls' openings allow) to the room's `height` in the middle; the `.glb` extras' `vault` gives `along` (`x` or `z`), `rise` and `springs` (metres; room_kit's `vaultRise`) |
 | `crumbled` | `true` only for a ruin open to the sky (indoors): no ceiling (none in the `.glb`), the walls' tops broken down in 0.25 m courses a half metre at a time (up to 1.4 m, 2.2 m always left), whole at the corners, round every door and window and behind placed things |
@@ -7052,7 +7056,8 @@ Each one:
 | `heading`, `pieces` | (only when laid in pieces) the way it sets off from its start (degrees about +Y, 0 = +Z, 90 = +X, steps of 15) and its pieces end to end: `{kind: straight, length}` (2-100 m) or `{kind: curve, radius, angle}` (radius 6-600 m to its middle line, grown to keep its inside edge 3 m from the curve's middle; angle up to ±180°, + turns right), each with optional `forward`, `backward`, `median`: the lanes and median by its end (missing: as before), changing smoothly (eased) along it; optional `rise` (metres it climbs, below 0 falls; at most its length × tan 12° / 1.5, the Track kit's limit; missing: 0) and `bridge` (`true`: a deck on piers) or `tunnel` (`true`: in a tunnel, see Roads and traffic for both); on a curve, optional `bank` (degrees, 0-12: how far it leans into its turn, its outside the higher; missing: level) and with it `bankEase` (5-40 m, 15 unless changed: how far it takes to lean in and to level out at each end); optional `hill` (a mountain road, not on a bridge or in a tunnel: `{up, down, slope, rail, side, high, colourway}`, **Mountain roads** under Roads and traffic) |
 | `tunnel` | how its tunnels look: `{mouth: concrete or rock, light: amber, white, green, blue or pink}` (missing: concrete, amber); its pieces with `tunnel: true` are in one |
 | `viaduct` | its bridges built as viaducts: `{barrierLamps, underLamps: true or false, light: amber, white, green, blue or pink, lit}` (missing: plain bridges; `lit` missing: its lamps are off) |
-| `rails` | guardrails along its sides: `both`, `left`, `right` (of the way it is laid; missing: none). A steel W-beam on posts out past its pavement (or its edge), built as `street_rails_<street>` (extras `street: rails`, `of`); up its ramps and across its bridges (where the bridge is widened to hold it); broken where another street meets it, inside a slip road's taper and at the area's edge. Its lengths are mitred where they meet, so on a curve neighbours share their corners (no gap); the worn steel tile (`tex:worn`) runs on along the rail, a quarter metre a repeat |
+| `rails` | guardrails along its sides: `both`, `left`, `right` (of the way it is laid; missing: none). A steel W-beam on posts out past its pavement (or its edge), built as `street_rails_<street>` (extras `street: rails`, `of`); up its ramps and across its bridges (where the bridge is widened to hold it); broken where another street meets it, inside a slip road's taper and at the area's edge. Its lengths are mitred where they meet, so on a curve neighbours share their corners (no gap); the worn steel tile (`tex:worn`) runs on along the rail, a quarter metre a repeat. It breaks a section at a time: Guardrails that break |
+| `railGaps` | where its edge is open, no guardrail there and no parapet on a bridge: `[{from, to, side}]`, metres along it, `side` `left` or `right` (missing: both). At most 24 |
 | `slip` | (only when laid in pieces) a slip road of another street: `{street, at, side, kind, beside}`: that street's `id`, metres along it, `right` or `left` of the way it is laid, `off` (an off-ramp: starts there beside its outermost lane, laid the way that side's traffic goes, all its lanes `forward`) or `on` (an on-ramp: laid back from where it joins, all its lanes `backward`, driving towards that street); its start and heading come from that street (its own `points` and `heading` are kept but not used); `beside` (metres along that street, 0 to 80; missing: 0) how far it runs beside it before its own pieces begin: round its curves, up its climbs, leaning with its banking, on its bridges. Off a curve give it 12 or more |
 | `walk` | each pavement's width in metres (0-5; default 2.5) |
 | `kerb` | the kerb's height in metres (0-0.25; default 0.12): the pavement's top over the land |
@@ -7171,7 +7176,7 @@ or in pieces):
 | `loop` | `true` on a ring (a roundabout): it ends where it starts, so it has no `ends`; its lanes have `loop: true` (their last point is their first) |
 | `joined` | the streets ending on its road, in order along it: `{street, end, s}` (that street's `end`, `start` or `end`, joins this one `s` metres along it). On a roundabout: where each road comes in, so traffic knows where to leave the ring. A street ending on a roundabout stops at the ring's outer edge (its lanes still run to the ring's middle line) |
 | `rails` | its guardrails, each run along one side: `side` (`left`, `right` of the way it is laid), `from`, `to` (`s`), `height` (0.78 m, the rail's top over its foot), `postGap` (2 m), `s` and `points` (about every metre: `[x, y, z]` the rail's foot at the road's height, 0.45 m out past the pavement or the road's edge), `ground` (each point's lowest reach for a post: the ground, or the deck's own height on a bridge). A barrier a car hits |
-| `bridges` | its bridges (bridge pieces in a row): `id` (`<street>_<n>`), `from`, `to`, `length` (`s`, metres), `deck` (`{lowest, highest}`: its road's height; `depth` 0.6 m under it, `parapet` 0.9 m high along each side, `width` its widest across, to the parapets' outsides), `parapets` (its walls, `left` and `right` of the way the street is laid, each side one wall, or more where a slip road joins it on the deck and there is none: `side`, `height`, `thickness` (0.25 m, a viaduct's barrier 0.45 m; outward), `s` and `points` about every metre, `[x, y, z]` at the foot of the **inner** face: what a car on the bridge hits), `piers` (`{position: [x, y, z] at its foot, height, size: 0.8}`, square, under its middle on a deck under 10 m wide, else two; none on a road or pavement; a viaduct's: "Viaducts" below), `over` (each street under it: `{street, s, clearance}`, the least room in metres between that road and the deck's underside), `longestSpan` (metres between its ends and piers), `marks` |
+| `bridges` | its bridges (bridge pieces in a row): `id` (`<street>_<n>`), `from`, `to`, `length` (`s`, metres), `deck` (`{lowest, highest}`: its road's height; `depth` 0.6 m under it, `parapet` 0.9 m high along each side, `width` its widest across, to the parapets' outsides), `parapets` (its walls, `left` and `right` of the way the street is laid, each side one wall, or more where a slip road joins it on the deck or its rails have a gap, and there is none: `side`, `height`, `thickness` (0.25 m, a viaduct's barrier 0.45 m; outward), `s` and `points` about every metre, `[x, y, z]` at the foot of the **inner** face: what a car on the bridge hits), `piers` (`{position: [x, y, z] at its foot, height, size: 0.8}`, square, under its middle on a deck under 10 m wide, else two; none on a road or pavement; a viaduct's: "Viaducts" below), `over` (each street under it: `{street, s, clearance}`, the least room in metres between that road and the deck's underside), `longestSpan` (metres between its ends and piers), `marks` |
 | `tunnels` | its tunnels (tunnel pieces in a row): `id` (`<street>_<n>`), `from`, `to`, `length` (`s`, metres), `mouth` (`concrete`, `rock`), `mouths` (`{start, end}`: false where it runs on over the area's edge or round a ring), `clearance` (metres clear over the road's edges, the least anywhere), `crown` (the arch's top over the road), `wall` (3.4: how high its walls are straight), `inside` (every 2 m: `{s, left, right, crown}`, metres from the middle line to each wall), `light` (its lamps' colour), `lamps` (`{s, position}`: the underside of each). **Tunnels** below |
 | `crossings` | the zebra crossings as `[from, to]` in `s` |
 | `marks` | what does not work well, for a game's AI to read: `{kind, from, to, note}`: `pastAreaEdge` (its road runs past the area's edge and is cut off there); `heightGap` (with `gap`: an end meets the road it joins this many metres above it, below 0 below: traffic cannot drive across); `lowClearance` (with `street`, `clearance`: under 4 m over a road under its bridge: tall bodies and roof loads may not pass); `longSpan` (with `span`: over 30 m without a pier); `thinRoof` (with `street`, `gap`: another road runs over its tunnel with under 0.3 m between them); `joinsInTunnel` (with `street`, `s`: a street ends on its road inside a tunnel, whose wall has no opening); `slipInTunnel` (with `street`: a slip road starts beside its street inside a tunnel); `slipOffCurve` (with `street`, `gap`: a slip road leaves its street on a curve without running beside it first, so the two part or cross by this many metres over its taper) |
@@ -7365,6 +7370,8 @@ Track kit): race tracks laid as pieces end to end from a start line. Each:
 | `closed` | `true`: a loop raced in laps; `false`: a stage from a start to a finish |
 | `laps` | laps of a loop (1-99) |
 | `grid` | start grid slots (0-16) |
+| `floats` | `true`: its pieces run in the air (missing: on the ground); a piece's own `floats` wins |
+| `sky` | how its floating pieces are made (missing: the defaults): `look` (`plastic`, `painted`, `capsule`, `plain`), `deck`, `second`, `edge` (`#RRGGBB`; missing: the look's own), `lights`, `support` (`none`, `pylons`, `balloons`, `cables`), `clouds`, `height` (metres over the land it starts at when its first piece floats, 3-400). See Sky tracks |
 | `pieces` | up to 48 (more in an area past 100 m a side: 48 for every 100 m of its longer side), each below |
 
 A piece:
@@ -7380,11 +7387,14 @@ A piece:
 | `width` | its width at its end (tapering along it; absent: as before) |
 | `boost` | a boost pad at its middle (left out where it would lie on the start grid) |
 | `left`, `right` | a barrier of its own on that side (absent: the track's) |
+| `floats` | `true`: this piece in the air, `false`: on the ground (absent: as the track). See Sky tracks |
 
 The track lies 3 cm over the land; the land under it (and up to its
 banks) is graded level at its base (smoothed along it), so it never
 pokes through. Ramps, banks and kickers lift it; a raised part stands on
-skirts down to the land. Things placed on it stand on its surface.
+skirts down to the land. Things placed on it stand on its surface. A
+floating piece lifts nothing and grades nothing: the land and the things
+under it stay as they are.
 
 #### Light streets in the Clean look
 
@@ -7428,9 +7438,18 @@ use the node's position and turn. Each one:
   walls and other trim are not in them. An auto shop's bays are open floor
   behind their doors; a compound's yard is open, its gate a solid only when
   it is shut; a broken-in wall (`breakWalls`) is still whole in them.
+- What is open in the model is open in them: a car, a lorry and a walker go
+  through a tunnel, an arch or under a pipe bridge as it is drawn, and
+  someone crawling under a table that has the room. A wire fence's mesh is
+  a solid a centimetre thick.
 - An object has at most 8, of at most 8 corners each, as it is placed (shut
-  and not broken). A tree is its trunk and its crown, a lamp its pole and
+  and not broken). A few with a way through or under them take more (the
+  tunnel's mouth 20; never over 24, or over 16 corners). A tree is its trunk and its crown, a lamp its pole and
   its arm overhead: a car passes under what is higher than it.
+- What goes about with someone on it (a moving platform, the dungeon's
+  `dwPlatform`, a swing's chains) has its solids on **its own moving
+  node** (`<id>_platform`), measured from that node, so they go where it
+  goes. Only what stands still (a frame, a base) is on `obj_<id>`.
 - None on what stops nothing: coverings, things under 6 cm high or on the
   ceiling, and the ramps, which are driven on (their `ramps` data and mesh).
 - Guardrails, track barriers and bridge parapets have their own lines
@@ -7991,7 +8010,8 @@ with a controller.
 | Units / up | metres, +Y up; the room's front is +Z |
 | Floor | y = 0, the room centred on x = z = 0 |
 | Walls | whole, one node a run (`wall_back` ... when a side has one run, as in a rectangle; `wall_<side>_<line>_<from>` when it has more), `extras`: `wall` (its side), `inward` (a game cuts away the walls whose `inward` faces away from its camera), `line`, `cells` (from, to along it), `from`, `to` (its inside face's ends, [x, z] metres), `height`, `fence: true` outdoors; each with its cut-away stub (`stub_...`, `stub: true`) |
-| Decks | `deck_<id>` (its `_top` in the floor material, `_slab` (a solid ledge: `_rock`, its sides down to the floor and its lip in the `walls` material, or `ledge:<finish>` when it has a `finish` of its own: that picture is in the file under the same name), `_build`: columns, parapet, stairs and ramps), `extras`: `deck`, `level` (1), `cells` (x, z, width, depth), `height`, `top` (two corners [x, y, z]), `slab`, `solid` (a solid ledge only), `parapet` (its height: a solid ledge's `lip`), `columns` (cells), `stairs` (each `id`, `kind`, `side`, `cells` (floor cells it covers), `width`, `length`, `height`, `steps`, `stepRise`, `stepRun` (stairs) or `slope` (ramp), `down` (the way down, [x, y, z]), `bottom` and `top` (where its middle meets the floor and the deck: walk between them)) |
+| Decks | `deck_<id>` (its `_top` in the floor material, `_slab` (a solid ledge: `_rock`, its sides down to the floor and its lip in the `walls` material, or `ledge:<finish>` when it has a `finish` of its own: that picture is in the file under the same name), `_build`: columns, parapet, stairs and ramps), `extras`: `deck`, `level` (1), `cells` (x, z, width, depth), `height`, `top` (two corners [x, y, z]), `slab`, `solid` (a solid ledge only), `parapet` (its height: a solid ledge's `lip`), `columns` (cells), `stairs` (each `id`, `kind`, `side`, `cells` (floor cells it covers), `width`, `length`, `height`, `steps`, `stepRise`, `stepRun` (stairs) or `slope` (ramp), `down` (the way down, [x, y, z]), `bottom` and `top` (where its middle meets the floor and the deck: walk between them); one that comes down on a lower deck also `base` (that deck's height) and `onto` (its id)) |
+| Pits | `pit_<id>`: `_edge` (the border or kerb), `_sides`, `_floor`, `_build` (stairs), `_liquid` (the surface, seen from above and below); `extras` as in the file's `pits`: see Pits and heights |
 | Objects | one node each (`obj_<id>`) placed and turned, `extras`: `object` (type), `id`, `label`, `cell`, `footprint`, `turn`, `standsOn`, `tags`, `logic` (each tag in full, object space: a light's `glow` point, `colour`, `range`; a seat's `spots` with `at` and `facing`; a surface's `top`; a container's moving `part`; a trigger's `kind` and `when: use`; a readable's `kind`; what breaks: `breaks` `{kind, speed, blast}`, see Track kit), `state` (its value), `states` (the values it can take), `flags`, `links` (each `{target, action, node}`: `node` is the target's node name, `obj_<id>` or `door_<id>`), `contents` (on everything that holds things, `[]` when empty), `text` |
 | Items | an Item Creator item in the room: `obj_<id>` as above, `extras`: `object: 'item'`, `id`, `label` (the item's name), `family`, `cell`, `footprint`, `turn`, `standsOn`, `tags` (`[]`), `item` (its whole design: the Item Creator loads it back), `game` (what a game needs of it, as in the item's own `.item.json`: a chest's `lid` node, pivot, axis and angles, its `lock`, `loot` spot and room, `points`...; points in the item's own space) and `itemOrigin` ([x, y, z]: where the item's own origin sits in this node, so `game` points + `itemOrigin` = node space); its pieces (a chest's lid turned as its state shows) are child nodes named as in the item's own .glb, standing on the object's feet, the middle of their box over the node, facing +Z before its `turn`; materials `item.<how>:<id>` (`how`: `solid`, `body`, `liquid`, `smoke`, `gem`; see-through ones blended as in the item's .glb, frosted plastic at 0.7, with the same `extras.clear`: `tint`, `cover`, `edge`, `shine`, and `glow` when it glows) on one picture `item:<id>` (256 px × the look's scale, its light already in `COLOR_0`) |
 | Shared lists | meshes that are copies of each other (every tyre of a stack) point at the same `accessors`: a list equal byte for byte is in the file once. Each mesh and node is still its own; a game that changes a mesh's vertices or colours in place copies that list first (`packages/room_kit/test/shared_lists_test.dart`) |
@@ -8093,6 +8113,88 @@ room JSON: it can be rebuilt from the .glb).
 Beside it: `<name>.skid_<set>.png` for each set of skid marks its grounds
 take (see Skid marks), and `<name>.car_<object id>.glb` for each car
 standing in it (see Cars standing in a room).
+
+### Pits and heights
+
+An indoor room with a pit, a flight from deck to deck, more than 4 decks,
+a deck over 4 m or a ceiling over 8 m, and any walled yard, has three more lists in its file
+extras: `pits`, `walk` and `solids` (all three, `pits` maybe empty). Any
+other room's file is as it was. All in metres in the room's space, y = 0
+its floor. The ready-made one is the **Sunken hall**
+(`packages/room_kit/samples/sunken_hall.room.json`).
+
+`pits`, each:
+
+| Key | Value |
+|-----|-------|
+| `pit` | its id; its node is `pit_<id>` |
+| `kind` | what someone who goes over the edge meets: `fall` (bottomless), `water` (a liquid: see `liquid`) or `floor` (they land) |
+| `area`, `cells` | [x0, z0, x1, z1] in metres; [x, z, width, depth] in cells |
+| `depth` | metres down to its floor (a bottomless one: how far down it is drawn, black by there) |
+| `floorY` | its floor's height (below 0), or instead `bottomless: true`: no floor at all, so a game ends the fall where it likes |
+| `edge` | `style` (`border`, `kerb`, `none`), `width`, `height` (a kerb's), `loop` (the rim's four corners [x, y, z]), `opensInto` (ids of pits beside it with no wall between) |
+| `liquid` | only when it holds one: `kind` (`water`, `sewage`), `colour`, `surfaceY`, `depth` (surface to floor), `swim` (1.2 m or deeper), `node` (the surface's node, to move or animate) |
+| `stairs` | flights down into it, as a deck's |
+
+`walk`: everything to stand on. `surface` `floor`, `deck` or `pit`: `box`
+[x0, z0, x1, z1] at height `y` (a pit's with `water`, its surface's
+height). `stairs` or `ramp`: `box`, `from` (the middle of its foot), `to`
+(the middle of its top), `down`, `width`, and a stair's `steps`,
+`stepRise`, `stepRun`. `of` is the deck's or pit's node. A bottomless pit
+has none.
+
+`solids`: what is solid of the room itself, as boxes `min` and `max`
+[x, y, z]; `of` says what it is: `ground` (the floor and the earth under
+it: its sides are the pits' sides), `pit_<id>` (its floor), `kerb_<id>`,
+the walls' node names (doorways left open: a door has its own node),
+`window_<id>`, `ceiling` (an arch in narrow strips), `deck_<id>` (its
+railings with `part: parapet`). A flight has `shape: wedge`: its box cut
+by the slope from its top edge down along `down`, so a character runs up
+it smoothly. The things in the room are not in the list: each has its node,
+its `footprint` and, when it is in the way, `solids` of its own in its node's
+extras (outlines with a `bottom` and a `top`, another shape of list from
+this one). What is solid is what is drawn (steps stand up to a
+step's height over their slope, an arch's strips start up to 0.2 m behind
+it), checked by rays through the exported file in
+`packages/room_kit/test/pits_test.dart`. Things to know:
+
+- A **rough** room's rock stands out from these boxes, up to 0.7 m: use
+  the drawn walls, or both.
+- A **crumbled** wall is solid only as high as each of its stones stands
+  (half a metre at a time).
+- Decks do not stand over one another: one deck over any one spot.
+- A pit is darker the further down it goes, baked into `COLOR_0` like the
+  rest of the light; a bottomless one goes to black.
+
+### A walled yard
+
+A room with **high walls and open sky** (`openSky: true` in the design and
+in the file extras; `outdoor` stays `false`): a castle yard, a prison
+yard, an arena, a roofless tower. It is an indoor room in every other way:
+2.2 to 30 m walls in any wall finish, doors, windows, pits, decks and
+stairs, `rough` or `crumbled` walls. An outdoor area's own fence stops at
+2 m; this is the way to higher ones. The ready-made one is the **Castle
+yard** (`packages/room_kit/samples/castle_yard.room.json`).
+
+| What | In the file |
+|------|-------------|
+| Sky | the node `area_sky` and the file extras `sky`, `skyFade`, `skyThings`, `light`, as an outdoor area's (see The sky). `sky` and `skyFade` are the colours to clear the screen to. Set to a time of day it ships every time's file too (`timeOfDay`) |
+| Light | baked for its sky; from dusk to dawn the lamps' pools as well (`lightPools`) |
+| Walls | `wall_...` nodes, whole to `height`; `thickness` in their extras and `wallThickness` in the file's (0.48 m; 0.24 where two walls stand back to back one cell apart; 0.12 where a doorway is right in an inner corner) |
+| No ceiling | no `ceiling` node, none in `solids`, nothing hangs from it |
+| Solid | always has `pits`, `walk` and `solids` (above); its walls are solid through their thickness and over the corners, so a character can stand and run along their tops |
+| Decks | up to the walls' own height: no room is kept over them |
+
+The tops are in `solids`, not in `walk`: whether a player may get up there
+is the game's choice. Shadows are not cast by the walls (nothing in a
+room's file is lit that way): a game that wants the sun's shadow lights
+the file itself with `light.sunDirection`.
+
+The Castle yard and the Sunken hall are measured for a hero who jumps
+1.9 m, grabs a ledge at 3.4 m, clears 5.6 m running and steps up 0.4 m.
+In the yard: ledges at 1.6 and 3.2 m, walkways at 6.4 m, the walls' tops
+at 8 m, and 5 m between the two walkways. Both have stairs to every level
+but the yard's left walkway, which is reached over the gap.
 
 ### A room's look (`style`): normal or realistic
 
@@ -8395,6 +8497,45 @@ barrel, explodes), `tkCrate` (smashes); the street cone `sfCone` knocks.
 The sample "Track kit circuit" (`trackSample`) is a 258 m loop with every
 piece kind and an arena corner of barrels, crates and tyre walls.
 
+### Sky tracks
+
+A track, or any of its pieces, can run in the air (`floats`, see Race
+tracks; `packages/room_kit/lib/src/sky_tracks.dart`,
+`sky_track_build.dart`; checked by
+`packages/room_kit/test/sky_tracks_test.dart`, which reads the .glb and a
+world's tiles back). Everything in Track kit above is the same up there:
+the checkpoints, racing line, grid, boosts and barrier lines are on the
+deck. A track's entry in `extras.tracks` (and in a world's map file) also
+has:
+
+| Key | Value |
+|-----|-------|
+| `sky` | only when some of it floats: `look`, `colours` (`deck`, `second`, `edge`, `#RRGGBB`), `lights`, `support`, `deckDepth` (metres from the surface to its underside), and the three below |
+| `sky.stretches` | each run in the air: `pieces`, `from`, `to` (`s`), `lowest`, `highest` (the surface's height), `overLand` (the most it is over the land) |
+| `sky.openEdges` | where a car can drive off: `[{side, from, to, points}]`, `points` along the deck's rim. No barrier stands there. Put a wall along them if the game wants none to fall |
+| `sky.supports` | what stands under or beside it: `[{kind, s, side?, position, top, radius?}]`; `pylon` and `mast`: `position` is the foot, up to `top` (a post to collide with); `balloon`: `position` is its middle |
+| `respawns[].fallY` | on a floating stretch: a car lower than this has fallen off; put it back at that respawn's `position` and `yaw` |
+
+Its nodes, in the track's group, each `extras`: `track`, `trackPart`,
+`floats: true`:
+
+| Node | What |
+|------|------|
+| `track_<id>_sky_surface_<material>` | the road to drive on (`trackPart: surface`), with its kerbs and lines in `..._sky_paint_...` (`paint`). See-through plastic's surface node is its underside too |
+| `track_<id>_sky_deck_<material>` | its rim, sides, underside and ribs (`deck`; the rim is `skyRim`, 0.5 m, wide past the track's edge) |
+| `track_<id>_sky_lights` | the lit edges (`edgeLights`, unlit `glow`): hide them or change their colour at any time |
+| `track_<id>_sky_glow` | the light round them (`edgeGlow`, additive `halo`): faint by day, strong in the dusk and night files |
+| `track_<id>_sky_supports`, `_sky_clouds`, `_sky_snow` | pylons, balloons or masts; the clouds (unlit, in that time of day's colours); snow along its rims under snow. Each can be hidden; none is part of the road |
+
+The see-through deck's material is `trackclear` (`alphaMode: BLEND`, two
+sided, coloured by its corners); `extras.clear` holds how engine3d draws
+it (`tint`, `cover`, `edge`, `shine`). For collision use the surface
+nodes, not their pictures. In a tiled world the deck is cut at the tile
+lines like a road. The sample is "Sky track" (`skyTrackSample`).
+Size: about 45 triangles a metre with balloons and clouds. A closed 3 km lap
+(`test/sky_big_test.dart`) is 136,000 triangles: about 10 MB of a whole-area
+.glb, or up to 0.7 MB in any one 96 m tile. Without clouds it is 96,000.
+
 ### Room object states
 
 Everything an object's state changes in how it looks is in the file
@@ -8581,6 +8722,7 @@ Those that are not simply 0 to 1:
   itself instead.
 - The platform's `slide` is a lift of 2 m; a game may send it along any path.
   Its base stays on the floor.
+  (One that moves by itself, any size: "Moving platforms", below.)
 - The dart slot's three darts are one node; pose it back to 0 to load it
   again.
 - What slides down (the stone door, the spikes, the
@@ -8642,6 +8784,174 @@ what a switch opens, what may push a block and where it stops, when a tile
 shakes and falls and whether it comes back, what breaks the cracked wall, where
 a hatch, a ladder or a warp plate leads, and what blocks the way in each
 state.
+
+### Guardrails that break
+
+Every guardrail along a street, every bridge's parapet, and every
+guardrail, concrete wall and wooden fence along a race track can break a
+section at a time, so a car can go through it and over the edge. The rails
+stay one light mesh a street (one a track and material); the file says
+which of its triangles are each section's.
+
+**The file extras `railRuns`** (missing: none of them):
+`{runs, sectionLength, kinds, pieces}`. `runs`: one for each unbroken length
+of rail along one side:
+
+| Key | What it is |
+|---|---|
+| `id`, `kind` | `guardrail` (with the bridge's parapet behind it, where there is one) `parapet` (a bridge's wall with no rail in front) or `viaduct` (a viaduct's barrier); on a track `guardrail`, `concrete` or `fence` |
+| `along`, `street` or `track`, `side` | `street` or `track`, its id, and which side of the way it is laid |
+| `node` | a guardrail's mesh node, `street_rails_<street>` (a parapet's sections name their own) |
+| `solid` | the wall to give each section: `{height, thickness}`, from its line's height up and out away from the road |
+| `colour` | a guardrail's steel; tint its material and the pieces' alike for another |
+| `ring` | `true`: it goes right round a track and meets itself |
+| `count`, `sections` | how many there are, and each in order |
+
+Each of `sections` is about 4 m, from post to post (a run's last one 2 to
+6 m, or all of a shorter run):
+
+| Key | What it is |
+|---|---|
+| `id`, `index`, `prev`, `next` | its name, its place in the run, and the sections at its `from` and `to` ends (null at the run's end) |
+| `from`, `to`, `line`, `length` | its two ends at the rail's foot (metres), the points it bends at between them (`line`, only on a curve or a crest), and how long it is straight across |
+| `yaw`, `front` | how far to turn a piece about +Y so its +x runs from `from` to `to` and its +z faces the road; the way it faces |
+| `open`, `behind`, `drop` | `open: true`: nothing solid within 4 m behind it at the car's height (what is well below the edge does not count). Else `behind` names what is (nodes, another rail's section by its `id`, or `land` that stands higher than the road). `drop`: how far below its foot the lowest ground there is (metres) |
+| `triangles` | its own triangles in its node's mesh: `[first, count]` (its indices are `first * 3` to `(first + count) * 3`). A guardrail's beam; its posts have theirs |
+| `posts` | a guardrail's posts: `{at, height, triangles, middle?}`, `at` on the ground, `middle: true` for one that is not at the section's end |
+| `lamps` | on a viaduct, the lamps set in this section of its barrier: `[{node, triangles}]`, their boxes and their lit and dark faces: hide them with it (its light too) |
+| `parapet` | on a bridge, the wall behind it: `[{kind, node, triangles, lamps?}]`, `kind` `parapet` or `viaduct`. Give the wall no collision shape of its own from `roads`: this section stands for both |
+
+**`kinds`**, by a run's `kind`: `stages` (`[{state, speed}]`: a hit this
+fast into it, in m/s across the rail, takes it to `state`; it only gets
+worse) and `states`, what each looks like: `solid` (does it still stop a
+car), `hide` (which of its triangles: `beam`, `middlePosts`, `posts`, a wall's
+`section`, or its `lamps`), `show` (`[{piece, at}]`: a piece at the `section`, or
+one at each of those posts), `loose` (`[{piece, count}]`: pieces to throw)
+and `parapet: broken` (the wall behind it goes to its own `broken`).
+A guardrail goes `bent` (still holds), `torn` (a gap a car goes through),
+`gone`; a parapet goes `broken`. A track's concrete wall does not tear: it is
+`shifted` back in one length, then `loose`, a 2.4 tonne block to throw. A
+wooden fence goes `broken`, splintered. Tyre walls and marker posts are not in
+`railRuns`.
+
+**`pieces`**: each piece's hidden node (under `rail_pieces`, once in the
+file) and its data. One with a `length` that goes at a `section` runs along
++x from its own (0, 0, 0): put it at `from`, turned `yaw`, stretched
+`section.length / length` along x, and add `x / length * (to.y - from.y)`
+to its heights on a slope (posts stay upright). `railpiece_parapet_broken`
+(a viaduct's: `railpiece_viaduct_broken`) goes at a parapet's own `from`; behind a guardrail, 0.3 m out from the
+rail's (against `front`). `railpiece_post_bent` is 1 m tall: stretch it to
+the post's `height`. A `loose` one has its middle at (0, 0, 0) and a `mass`
+(kg).
+
+```gdscript
+# Hide some triangles of a mesh (a copy of its index list, once a break).
+func hide(indices: PackedInt32Array, r: Array) -> void:
+    for i in range(int(r[0]) * 3, int(r[0] + r[1]) * 3):
+        indices[i] = indices[int(r[0]) * 3]   # no area: nothing is drawn
+```
+
+The deck under a parapet is whole, so nothing opens in the road. A street's
+`railGaps` leave its edge open from the start. Fences and closed roads have
+their own (below). Checked by `packages/room_kit/test/rails_test.dart`,
+which reads every section's triangles back from the files, a world's too.
+
+### Moving platforms
+
+A platform of any size, 1 to 8 m a side, square or round, that moves in one
+of twelve ways
+(the Room Creator's Platforms page; room_kit's `platforms.dart`,
+`platform_motion.dart`, `platform_fit.dart`; checked by
+`packages/room_kit/test/platforms_test.dart`, which reads each kind back from
+its `.glb`). In rooms and outdoor areas alike. The ready-made **Platform
+hall** has one of each to try.
+
+One may hang over a pit too (`pits`; any but one hung in a frame): its top is
+measured from the room's floor, its way goes down as far as the pit's floor, and
+the pit's sides stop it. In a walled yard (`openSky`) nothing is over it.
+
+Each is an ordinary object of the room (`obj_<id>`: its `state`, finishes and
+links as "Dungeon workings" above). Its `extras.object` starts `platform-`;
+what a game needs is `extras.motion`:
+
+| Key | What it is |
+|-----|------------|
+| `kind` | How it moves (below) |
+| `node` | The node to move: `<id>_platform`, a child of `obj_<id>`; the origin is the middle of its top |
+| `rest` | Where that node stands when its offset is 0: `[0, top, 0]` |
+| the kind's numbers | Metres and seconds (below) |
+| `way` | The way it goes, as offsets from `rest`, joined by lines (`closed: true`: the last to the first too). To draw it, or to plan jumps; move it by the sums below |
+| `phase`, `loop` | Kinds that go by the clock: how far round its loop it starts (0 to 1), and the seconds a round takes |
+| `starts` | What sets it off: `clock` (by itself), `rider` (someone standing on it), `switch` (its state set to `on`) |
+| `on` | Whether it works as the room starts (also `extras.state`: `on` or `off`) |
+| `triggers` | The things linked to it: `[{node, action}]`, `action` as in `extras.logic.links` (`toggle`, `on`, `off`) |
+| `solid` | Its box, `min` and `max` from its node: what is stood on and bumped into. It turns with the node (`turn`). `round: true`: the upright cylinder inside that box. The node's own `extras.solids` is the same shape as every other solid is written (Solids) |
+| `carries` | `true`: whoever stands on it goes with it |
+| `warning` | What it shows before it goes: `look` (`flicker` or `shake`), `seconds`, and `by`, metres a shake goes each way |
+| `headroom` | The least room over its top along its way, metres (none: open sky, or 10 m and more). Someone taller will not fit |
+| `chains` | `swing`: its two chain nodes and the axis they turn about |
+| `throughWalls` | `true`: its way may go through walls and things, as asked for |
+
+Offsets are in the object's own space (+Y up, +Z the way it faces): put on
+the node, a child of `obj_<id>`, they turn with it.
+
+The numbers in `extras.motion` are the way it really goes: where a wall, the
+ceiling, the floor, a deck, a building, a fence or another thing is in its
+way, it stops short, and the file has the shorter one. (One that turns goes all the
+way round or, with something in its sweep, not at all: `spin` 0.) (What was asked for is
+kept in `extras.design`.) Only one with `throughWalls` goes through. Other
+platforms are not looked at: two whose ways cross are kept apart by their
+times.
+
+In a Dart game, use `platform_motion.dart` as it is (it needs nothing else):
+
+    final motion = PlatformMotion.fromJson(extras['motion'])!;
+    final state = PlatformState(motion);
+    // Every step:
+    state.on = ...;                      // its state, set by its links
+    final now = platformAt(motion, state, dt, ridden);
+    node.position = rest + now.offset;   // and now.shake on x and z
+    node.turnY = now.turn;               // 0 but for `turn`
+    // A rider, in obj_<id>'s space, measured from rest; it faces round too:
+    if (ridden) { at = now.carry(at); rider.turnY += now.turned; }
+
+**The same sums for any engine.** `t` counts the seconds it has worked (it
+stops while the state is `off`, and the platform with it). For the kinds with
+a `loop`, `at = ((t / loop + phase) mod 1) x loop`. `ease(f) = f x f x (3 - 2
+x f)`. `ridden`: someone stands on it as the step begins.
+
+| `kind` | Its numbers | Offset from `rest` |
+|--------|-------------|--------------------|
+| `glide` | `to`, `speed`, `pause` | `go = length(to) / speed`. Waits `pause`, goes `go`, waits `pause`, comes back `go`: `to x ease(f)`, `f` 0 to 1 on the way out, 1 to 0 on the way back |
+| `circle` | `radius`, `speed` | `a = 2 pi x at / loop`: `[radius cos a, 0, -radius sin a]`. `rest` is the middle |
+| `ride` | `to`, `speed`, `pause` | `along` grows by `dt x speed / length(to)` while ridden, to 1; left for more than `pause` seconds, it shrinks as fast, to 0: `to x ease(along)` |
+| `sink` | `depth`, `speed` | `down` grows by `speed x dt` while ridden, to `depth`; else shrinks by `0.6 x speed x dt`, to 0: `[0, -down, 0]` |
+| `crumble` | `hold`, `depth`, `fall`, `back` | Stepped on, it shakes for `hold` seconds, still solid; then falls `fall x s x s / 2` (`s`: seconds falling), not solid; at `depth` it is hidden; `back` seconds later it is back at `rest` |
+| `spring` | `launch`, `again` | Stays. Ridden, it throws its rider `launch` metres up (a speed of `sqrt(2 x gravity x launch)`, your gravity), then not again for `again` seconds. (A little squash for show: down 0.12 m at once, back up in a sixth of a second) |
+| `swing` | `arc`, `period`, `hang` | `a = arc x sin(2 pi x at / period)`: `[hang sin a, hang (1 - cos a), 0]`. It stays level; each chain node turns by `a` about +Z |
+| `blink` | `hold`, `back` | Stays. There and solid while `at < hold`, else hidden and not solid. In the last `warning.seconds` it flickers: hidden while `floor(at x 14)` is odd, but still solid |
+| `path` | `path`, `speed` | From `[0, 0, 0]` through each of `path` in turn and back, `at x speed` metres along those lines |
+| `crush` | `hold`, `depth`, `fall`, `pause`, `speed` | Waits up `hold`; falls `fall x s x s / 2` to `depth`; sits `pause`; winds up at `speed`: `[0, -down, 0]`. It shakes for the last `warning.seconds` of the wait. While it falls it comes down on what is under it |
+| `turn` | `about`, `spin`, `stops`, `pause` | `a` is how far the node is turned about +Y (radians, to the left seen from above). `stops` 0: `a = spin x at`. Else `one = 2 pi / stops / abs(spin) + pause`, `i = floor(at / one)`, `f = (at - i x one - pause) / (one - pause)` held between 0 and 1: `a = sign(spin) x 2 pi / stops x (i + ease(f))`. The axis stands at `about`, so with `[x, 0, z] = about` the offset is `[x - (x cos a + z sin a), 0, z - (z cos a - x sin a)]`: `[0, 0, 0]` when it turns on its middle |
+| `drop` | `rise`, `time`, `wind` | `on`: `along` grows by `dt / time` to 1, `[0, rise x (1 - along x along), 0]`, solid once down. `off`: `along` shrinks by `dt / wind`, `[0, rise x (1 - along), 0]`. It starts up, `off` |
+
+A shake is `by x sin(67 t)` on x and `by x cos(51 t)` on z, on the picture
+only: the solid box stays still. (`crumble`'s `by` grows from 0.4 of it to
+all of it.)
+
+**A rider on one that turns** goes round with it: take where they stand from
+the node's old place, turn that by how far the platform turned this step, and
+add the node's new place. (For every other kind that is the same as adding how
+far it moved.) Turn the way they face as much.
+
+**In step order**: move the platforms first, move each rider with its
+platform, then move the characters. Take `ridden` from the step before.
+A rider on one that falls or goes (`crumble`, `blink`) is not carried once it
+is not solid.
+
+The file has each platform where its room starts: at its `phase`, a bridge
+hung up. How high a character jumps, what a crusher or a fall does to them,
+and what happens to someone between a platform and a wall are the game's.
 
 ### Fences that break
 
@@ -9280,7 +9590,7 @@ outdoor area, read back from the file).
 
 ### The sky: `area_sky`
 
-Every outdoor area has a sky over it (`packages/room_kit/lib/src/sky_build.dart`):
+Every outdoor area, and every walled yard, has a sky over it (`packages/room_kit/lib/src/sky_build.dart`):
 low-poly clouds (a far row low round the horizon, a nearer bigger row
 over it, a few high ones, gaps of clear sky between), the sun, a
 crescent moon and 240 stars, on a dome past the backdrop. It is in
@@ -9311,7 +9621,7 @@ and where the sun and the moon stand (their nodes' turns).
   not set back as a ground layer is.
 - The sky is no part of the place's `size` or `bounds`, takes no snow.
 
-**File extras `skyThings`** (outdoors): `node` (`area_sky`), `radius`
+**File extras `skyThings`** (outdoors and in a walled yard): `node` (`area_sky`), `radius`
 (as on the node), `parts` (`["sky_stars", "sky_sun", "sky_moon",
 "sky_clouds"]`), `now` (the look as exported) and `times` (`dawn`,
 `day`, `dusk`, `night`: each time's look). A look is `{cloudTop,
@@ -9395,7 +9705,8 @@ flutter test --no-pub tool/world_export_test.dart \
 ```
 
 (`AREA="Town streets"` in place of `FILE` for a sample; `TIMES=dusk,night`
-for only some of the other times.)
+for only some of the other times. `LOOK=clean` for a game that draws the files
+clean, not in the PS1 look: its streets are far lighter.)
 
 - For the distance each tile has a far tile (`tiles/<col>_<row>.far.glb`, at
   most 1,500 triangles: the land with every point of the tile's edges, roads
@@ -9644,7 +9955,7 @@ one name in a kind get `<name> 2`, `<name> 3`...
 | `mudSplatter` | (when "Every effect" is ticked) `{file, bytes, pictures, totalBytes}`: `mud_splatter/mud_splatter.json` and how many pictures lie beside it; see Effects: Mud splatter |
 | `tyreTracks` | (when "Every effect" is ticked) `{file, bytes, pictures, totalBytes}`: `tyre_tracks/tyre_tracks.json` and how many pictures lie beside it; see Effects: Tyre tracks in paint and mud |
 | `paintSplatter` | (when "Every effect" is ticked) `{file, bytes, pictures, totalBytes}`: `paint_splatter/paint_splatter.json` and how many pictures lie beside it; see Effects: Paint splatter |
-| `ui` | (when a Game UI theme or racing HUD style is ticked) `{file, bytes, themes, racingStyles, files}`: `ui/ui.json` (the list of the pieces), the theme and style ids packed, and every file of `ui/` (path: bytes); see Game UI |
+| `ui` | (when a Game UI theme or racing HUD style is ticked) `{file, bytes, themes, racingStyles, touchStyles, files}`: `ui/ui.json` (the list of the pieces), the theme and style ids packed (`touchStyles`: those with their touch controls there), and every file of `ui/` (path: bytes); see Game UI |
 | `fonts` | (when "Our fonts" is ticked) `{file, bytes, files}`: `fonts/fonts.json` (the list of the eight fonts) and every file of `fonts/` (path: bytes); see Fonts |
 | `lighting` | (every pack) `{file, bytes, files}`: `lighting/lighting.json` (every lighting look, shot set-up and light fixture) and `lighting/shadow_blots.png` (path: bytes); see the suite's `EXPORTS.md`, Lighting |
 | `fitProfiles` | (when it holds a character or a car) `[{profile, file, bytes}]`: each fit profile's file (`fit_profiles/racing.json`; see Fit markers) |
@@ -11871,7 +12182,8 @@ is a theme's palette. The sidecar:
 In a game pack (the Game pack's "Game UI" tick boxes): the menu and
 battle pieces of each theme ticked (with any theme, the pieces that have
 their own colours once) and the racing HUD of each style ticked (the
-Retro Pixel style in all its themes) go in the pack's `ui/` folder, the
+Retro Pixel style in all its themes), or only the touch controls of each
+style ticked under "Touch controls", go in the pack's `ui/` folder, the
 same files as above, with the theme palettes, `racing_hud.json` (with any
 racing HUD piece) and a list file **`ui.json`**:
 
@@ -11880,13 +12192,16 @@ racing HUD piece) and a list file **`ui.json`**:
 | `kind`, `version` | `game_ui`, 1 |
 | `themes` | the themes whose pieces are there (`ps1`, `clean`, `parchment`, `neon`, `candy`, `iron`) |
 | `racingStyles` | the racing HUD styles there (`sim`, `dash`, `neon`, `glass`, `minimal`, `arcade`, `retro`, `tv`, `sport`, `lcd`) |
+| `touchStyles` | the styles whose touch controls are there (every one of `racingStyles`, and those ticked for their touch controls alone) |
 | `racingHud` | (with any racing HUD piece) `racing_hud.json` |
 | `pieces` | every piece: `name` (its files' name), `id` (without the theme), `group`, `theme` (null: own colours), `kind` (as its sidecar's), `image` (the PNG), `sidecar` (the `.ui.json`), `editable` (the `.pixelforge.json`, pixel art only) |
 
 A game reads `ui/ui.json`, picks pieces by `id` and `theme`, and loads
 each `image` with its `sidecar`. Sizes: a theme about 130 KB, the pieces
-with their own colours about 500 KB once, a racing HUD style about 2.5 MB
-(all ten: 25 MB, which is why they are ticked one by one). Checked by
+with their own colours about 500 KB once, a smooth racing HUD style 0.4 to 1.5 MB,
+Retro Pixel (seven themes) 28 MB (all ten: 36 MB, which is why they are
+ticked one by one), a style's touch controls alone 0.3 to 1 MB (Retro
+Pixel 5 MB). Checked by
 `packages/game_ui_kit/test/game_ui_kit_test.dart` (every theme and style
 together is the whole kit; the files are the ones the Game UI page
 writes) and `apps/character_creator/test/pack_ui_test.dart` (a theme and
@@ -11974,7 +12289,7 @@ The racing HUD (group `Racing HUD`, `packages/game_ui_kit`
 `racing_hud.dart`; master list 10m) comes in ten **styles**. A style is a
 whole look (its lettering, line weight, plates or none, glow, glass,
 dials or bars), not a colour theme, so two games made with different
-styles look like different games. Every style gives the same 36 **kinds**
+styles look like different games. Every style gives the same 53 **kinds**
 of piece with the same kind of game data, so a game takes one style, or
 mixes pieces of several on one screen.
 
@@ -12006,9 +12321,9 @@ folder per run) and is the file a game reads first
 | key | what |
 |---|---|
 | `format` | `"racing-hud/2"` |
-| `kinds` | the 36 kinds, each with one line saying what it tells the player: `digits_big`, `digits`, `text`, `speedo`, `tacho`, `speed_digital`, `gear`, `rev_lights`, `position`, `ordinal`, `leaderboard_row`, `lap`, `time`, `lap_row`, `sector`, `stat`, `progress`, `boost`, `fuel`, `temp`, `damage`, `map_flat`, `map_tilted`, `map_outline`, `map_line`, `map_player`, `map_rival`, `map_checkpoint`, `countdown`, `start_lights`, `wrong_way`, `final_lap`, `finish`, `popup_money`, `popup_rep`, `objective` |
+| `kinds` | the 53 kinds, each with one line saying what it tells the player: `digits_big`, `digits`, `text`, `speedo`, `tacho`, `speed_digital`, `gear`, `rev_lights`, `position`, `ordinal`, `leaderboard_row`, `lap`, `time`, `lap_row`, `sector`, `stat`, `progress`, `boost`, `fuel`, `temp`, `damage`, `map_flat`, `map_tilted`, `map_outline`, `map_line`, `map_player`, `map_rival`, `map_checkpoint`, `countdown`, `start_lights`, `wrong_way`, `final_lap`, `finish`, `popup_money`, `popup_rep`, `objective`, and the 17 `touch_*` (Touch controls, below) |
 | `themes` | Retro Pixel's themes: `id`, `name` |
-| `placing` | how layouts are read: `anchor`, `units`, `mixing`, `perPiece` (below) |
+| `placing` | how layouts are read: `anchor`, `units`, `mixing`, `perPiece`, `touch` (below) |
 | `styles` | one entry a style: `id`, `name`, `about`, `designHeight` (720, or 240 for `retro`), `themes` (`["own"]` for the smooth ones), `file` (how its file names are made), `pieces`, `layout` |
 | `styles[].pieces` | for every kind: `id` (the piece's id; add `_<theme>` for a themed retro piece), `also` (more pieces that go with it: the needle of a dial, the other countdown numbers, the boost meter's burn/ready/pip), `note` (what a game must know, e.g. Retro Pixel's `text` is digits and signs only: words come from font_kit's pixel fonts) |
 | `styles[].layout` | where the style means its pieces to sit (below) |
@@ -12025,6 +12340,9 @@ folder per run) and is the file a game reads first
 | `show` | shown or hidden |
 | `frame` | which frame (variant) to show, when it matters (e.g. `time`, `kmh`, `round`) |
 | `rows` | how many rows of a list piece (`leaderboard_row`) to stack |
+| `withTouch` | (pieces a thumb would cover, or that would then cover the car) the `anchor`, `offset` and `scale` to use instead while the touch controls are shown |
+| `withTouchNarrow` | the same for a narrow screen (a handheld, a tablet), on every line, the controls too |
+| `touch` | (touch controls only) `set`, `thumb`, `spare` (below); these lines have `show: false` |
 
 A game may change `offset`, `scale`, `opacity` and `show` of every line
 and leave any piece out: the layouts are a starting point, not a rule.
@@ -12079,6 +12397,61 @@ colour, casing), `view` (`top`, `tilted`, `outline`), and for the tilted
 map `tiltDegrees` and `turnsWithCar`. `map_line` is a bar: the lit frame
 up to the player, then each marker at its share of the race.
 
+**Touch controls.** For a game on a phone, drawn in every style to match
+it and see-through, as they lie over the picture. Sizes are points of a
+phone screen held sideways, 390 high:
+
+| kind | size | frames | what |
+|---|---|---|---|
+| `touch_steer` | 236 x 104 | `normal`, `left`, `right` | steering pad, an arrow each way |
+| `touch_steer_knob` | 56 | `normal`, `held` | the knob that slides on it |
+| `touch_gas` | 112 | `normal`, `pressed` | go |
+| `touch_brake` | 88 | `normal`, `pressed` | stop, then back up |
+| `touch_drift` | 88 | `normal`, `pressed` | drift |
+| `touch_boost` | 88 | `empty`, `ready`, `pressed` | nitro |
+| `touch_reset` | 48 | `normal`, `hover`, `pressed` | back on the road |
+| `touch_change_car` | 48 | `normal`, `hover`, `pressed` | change car |
+| `touch_pause` | 44 | `normal`, `pressed` | pause |
+| `touch_stick`, `touch_stick_knob` | 132, 60 | `normal`, `held` | thumb stick: base and knob |
+| `touch_jump`, `touch_attack` | 88 | `normal`, `pressed` | |
+| `touch_use`, `touch_talk` | 64 | `normal`, `pressed` | |
+| `touch_button_big`, `touch_button_small` | 88, 64 | `normal`, `pressed` | blank, for a game's own picture |
+
+The smooth styles draw them at three dots a point, so their sidecar's
+`hud.designHeight` is 1170 (390 x 3) and their layout `scale` about 0.6;
+Retro Pixel's are for its 240 lines like the rest of it. `hud.use` says
+in words how a piece is used, and `hud.touch` has:
+
+| key | what |
+|---|---|
+| `set` | `racing`, `action` (a game on foot) or `any` |
+| `thumb` | `left`, `right`, or `none` (pause, back on the road) |
+| `points`, `screenPointsHigh` | its size on a phone, and the 390 those are for |
+| `rect` | where the control itself is in the frame (glow and shadow go past it) |
+| `press` | where a touch counts, dots of the frame: `centre` and `radius`; on the steering pad the `left` and `right` halves as boxes |
+| `knob`, `travel` | (pad and stick) the knob's kind, and where its middle may go: a line `from`, `to` on the pad, a `radius` round the `centre` on the stick |
+| `fill` | (boost) how to show it filling: over `empty`, the part of the `to` frame inside `rect`, growing `grow` |
+
+In a style's `layout` they are the lines with `touch`, all `show: false`.
+On a touch screen a game shows those whose `touch.set` is its own
+(`racing` or `action`) or `any`, leaves the `spare` ones (the blank
+buttons and change car) until it needs them, and puts every other line
+that has `withTouch` there. Those places are for a screen 390 points high
+and at least 844 wide (a phone held sideways). On a narrower one, down to
+450 (a Retroid is 450 x 390, a tablet about 520), use `withTouchNarrow`
+of every line instead: the controls are 0.8 of their size and the pieces
+a little smaller, Retro Pixel at 2/3 (three pixels a dot on 1080 lines).
+In both nothing of the style lies under a thumb or over a car seen from
+behind (the middle 190 points, 190 to 342 down). `hover` is for a mouse
+or a menu's cursor; a touch screen never needs it. For a
+left-handed player swap Left and Right in `anchor` and turn the sign of
+the first `offset`. Checked by
+`packages/game_ui_kit/test/touch_controls_test.dart` (every style, every
+control and state, sizes, see-through, and no overlaps, from the files).
+
+**Times.** The `time` piece's frames: `time`, `best`, `lap` (this lap),
+`last` (the last lap), and in the smooth styles `gap` and `sector`.
+
 Checked by `packages/game_ui_kit/test/racing_styles_test.dart` (the
 whole kit exported, then every style's pieces, slots, glyph sets, gauges
 and layouts read back from the files) and, from the creator's Game UI
@@ -12092,8 +12465,13 @@ Two groups at the end of the Game UI page, exported the same way.
 
 **More command icons** (group Icons, 16 x 16, own colours):
 `icon_talk`, `icon_look`, `icon_use`, `icon_get_in`, `icon_get_out`,
-beside the older `icon_attack`, `icon_items`, `icon_defend`, `icon_run`,
+`icon_about` (information, about this game), `icon_saved` (a folder: my
+saved things), beside the older `icon_attack`, `icon_items`, `icon_defend`, `icon_run`,
 `icon_equip`, `icon_save`. `icon_mail` is two frames: `closed`, `open`.
+
+**Start and Select** (group Prompts, 23 x 13, frames `up`, `pressed`):
+`start_button` (a triangle) and `select_button` (two squares), told apart
+without words; `pill` is the plain one.
 
 **Item kinds** (group Item kinds, 16 x 16, own colours), one per kind of
 thing in a bag or shop list: `item_medicine`, `item_food`, `item_drink`,

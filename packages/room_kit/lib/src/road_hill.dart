@@ -175,10 +175,17 @@ const hillLeast = 0.9;
 /// where two legs are too close for a face and a slope between them.
 const _hillSteepest = 12.0;
 
+/// How far along its road the bit that cuts the land behind a face may be
+/// from the face (metres): past that it is another leg's.
+const _hillOwn = 10.0;
+
 /// A couple of metres of road in a hillside.
 class _HillSeg {
-  _HillSeg(this.street, this.look, this.a, this.b);
+  _HillSeg(this.street, this.look, this.s, this.a, this.b);
   final int street;
+
+  /// Metres along its street to its middle.
+  final double s;
   final RoadHill look;
   final _HillEnd a, b;
 }
@@ -287,7 +294,7 @@ class HillLand {
         var from = at(a);
         for (var k = 1; k <= n; k++) {
           final to = at(a + (b - a) * k / n);
-          _segs.add(_HillSeg(i, look, from, to));
+          _segs.add(_HillSeg(i, look, a + (b - a) * (k - 0.5) / n, from, to));
           from = to;
         }
       }
@@ -350,6 +357,18 @@ class HillLand {
   /// hillside that is (0..1; outside its road and pavements). Null: none
   /// reaches here.
   (double, int, double)? at(double x, double z, double soil) {
+    final v = _at(x, z, soil);
+    return v == null ? null : (v.land, v.street, v.ease);
+  }
+
+  /// [at], with how high the roads' cuts let the land stand there and
+  /// whose cut that is (inside a bend that falls,
+  /// not the bit of road straight across: a lower one).
+  ({double land, int street, double ease, double cut, _HillSeg? by})? _at(
+    double x,
+    double z,
+    double soil,
+  ) {
     final near = _grid.at(x, z);
     if (near.isEmpty) return null;
     var base = soil;
@@ -357,6 +376,7 @@ class HillLand {
     var hi = double.infinity;
     var best = double.infinity, ease = 0.0;
     var street = 0;
+    _HillSeg? by;
     for (final n in near) {
       final g = _segs[n];
       final a = g.a, b = g.b, l = g.look;
@@ -392,7 +412,11 @@ class HillLand {
       lo = math.max(lo, y - (open ? l.tan : l.down.tan) * past);
       must = math.max(must, y - _hillSteepest * past);
       final cut = l.up == HillFace.earth ? hillVerge : hillFoot + hillBehind;
-      hi = math.min(hi, y + l.up.tan * math.max(0.0, d - cut));
+      final top = y + l.up.tan * math.max(0.0, d - cut);
+      if (top < hi) {
+        hi = top;
+        by = g;
+      }
       if (l.side != HillSide.land) {
         final s = l.side == HillSide.right ? q : -q;
         if (s > 0) {
@@ -405,7 +429,7 @@ class HillLand {
     // (A drop's slope, cut by the rock over a lower leg; and never let go
     // from under a road.)
     final land = math.max(math.min(math.max(base, lo), hi), must);
-    return (land, street, ease);
+    return (land: land, street: street, ease: ease, cut: hi, by: by);
   }
 
   /// The drops beside street [i]: for each metre along it, whether the land
@@ -522,7 +546,7 @@ class HillLand {
         final most = inside
             ? (tight.abs() - (right ? hi : -lo) - _net.streets[i].walk) * 0.85
             : 90.0;
-        final h = _easeAt(i, s) < 1 ? null : _face(p, l, up, most);
+        final h = _easeAt(i, s) < 1 ? null : _face(i, s, p, l, up, most);
         if (h == null) {
           final keep = look;
           flush();
@@ -563,9 +587,24 @@ class HillLand {
     return 0;
   }
 
+  /// Whether the [land] at ([x], [z]) is as high as street [i]'s own cut
+  /// by [s] metres along it lets it stand.
+  bool _cutAt(int i, double s, double x, double z, double land) {
+    final v = _at(x, z, land);
+    final by = v?.by;
+    if (v == null || by == null || by.street != i || land < v.cut - 0.001) {
+      return false;
+    }
+    var off = (by.s - s).abs();
+    if (_net.loop(i)) off = math.min(off, _net.length(i) - off);
+    return off < _hillOwn;
+  }
+
   /// How high the face at the road's edge [p] stands, how far from its foot
   /// the ground takes over and how high that is (null: none).
   (double, double, double)? _face(
+    int i,
+    double s,
     ({double x, double y, double z, double bx, double bz}) p,
     RoadHill l,
     bool up,
@@ -579,9 +618,11 @@ class HillLand {
       final x = p.x + p.bx * d, z = p.z + p.bz * d;
       if (d > most || x.abs() > hw || z.abs() > hd) return false;
       final land = _land(x, z);
-      return up
-          ? land > p.y + tan * (d - start) - 0.05
-          : land < p.y - tan * (d - start);
+      if (!up) return land < p.y - tan * (d - start);
+      // (The hill goes on behind it where the land is as high as its own
+      // road's cut lets it be: inside a bend that is lower than the line
+      // from here, by the road's fall and lean.)
+      return land > p.y + tan * (d - start) - 0.05 || _cutAt(i, s, x, z, land);
     }
 
     const step = 0.25;
@@ -598,7 +639,12 @@ class HillLand {
         b = m;
       }
     }
-    final high = tan * (a - start);
+    var high = tan * (a - start);
+    if (up) {
+      // (Its top is level with the ground there.)
+      final ground = _land(p.x + p.bx * a, p.z + p.bz * a) - p.y;
+      if (ground < high - 0.05) high = ground;
+    }
     if (high < hillLeast) return null;
     if (!up) return (high, 0, p.y);
     // (Its top runs back onto the ground behind the cut.)

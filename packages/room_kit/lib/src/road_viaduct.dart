@@ -198,6 +198,13 @@ typedef ViaductLamp = ({
   bool under,
 });
 
+/// How far along a viaduct from [a] to [b] its lamps [gap] metres apart
+/// are.
+List<double> viaductLampSpots(double a, double b, double gap) {
+  final n = math.max(1, ((b - a) / gap).round());
+  return [for (var k = 0; k < n; k++) a + (b - a) * (k + 0.5) / n];
+}
+
 /// The lamps of street [i]'s viaduct from [a] to [b]: set in its barriers'
 /// inner faces every [viaductLampGap] metres, and under its deck beside
 /// the girder, left and right in turn, every [viaductUnderGap].
@@ -221,10 +228,7 @@ List<ViaductLamp> viaductLamps(
     );
   }
 
-  List<double> along(double gap) {
-    final n = math.max(1, ((b - a) / gap).round());
-    return [for (var k = 0; k < n; k++) a + (b - a) * (k + 0.5) / n];
-  }
+  List<double> along(double gap) => viaductLampSpots(a, b, gap);
 
   if (look.barrierLamps) {
     final base = st.walk > 0 ? math.max(st.kerb, 0.0) : 0.0;
@@ -232,7 +236,9 @@ List<ViaductLamp> viaductLamps(
       final e = viaductAcross(net, i, s);
       final (_, _, fx, fz) = net.frameAt(i, s);
       for (final right in const [false, true]) {
-        // (None where it is open to a slip road.)
+        // (None where its barrier has a gap or it is open to a slip road.)
+        final whole = st.openTo(right: right, from: s - 0.5, to: s + 0.5);
+        if (whole.length != 1 || whole.single != (s - 0.5, s + 0.5)) continue;
         if ([-1.0, 0.0, 1.0].any(
           (q) =>
               deckOpen(d, net, i, (s + q).clamp(a, b).toDouble(), right: right),
