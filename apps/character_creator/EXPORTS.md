@@ -8813,12 +8813,17 @@ of twelve ways
 (the Room Creator's Platforms page; room_kit's `platforms.dart`,
 `platform_motion.dart`, `platform_fit.dart`; checked by
 `packages/room_kit/test/platforms_test.dart`, which reads each kind back from
-its `.glb`). In rooms and outdoor areas alike. The ready-made **Platform
+its `.glb`, over a pit too). In rooms and outdoor areas alike. The ready-made **Platform
 hall** has one of each to try.
 
 One may hang over a pit too (`pits`; any but one hung in a frame): its top is
 measured from the room's floor, its way goes down as far as the pit's floor, and
-the pit's sides stop it. In a walled yard (`openSky`) nothing is over it.
+the pit's sides stop it. **Its top (`rest[1]`) can then be 0, level with the
+floor round it (its thickness under the floor), or less, down in the pit**
+(`rest: [0, -1.5, 0]`): stand someone on it by `rest` and `solid`, never by
+"over the floor". Between it and the pit's edge, and between two side by side,
+is a gap of 1 or 2 cm: a character's foot must not fall through that. In a
+walled yard (`openSky`) nothing is over it.
 
 Each is an ordinary object of the room (`obj_<id>`: its `state`, finishes and
 links as "Dungeon workings" above). Its `extras.object` starts `platform-`;

@@ -24,6 +24,30 @@ RoomAt _hall(PlatformKind? kind) {
   return RoomAt.of(c);
 }
 
+/// One down in a pit, its top under the floor.
+RoomAt _inPit() {
+  const d = RoomDesign(
+    name: 'Pit hall',
+    width: 60,
+    depth: 60,
+    height: 6,
+    pits: [RoomPit(id: 'pit1', x: 20, z: 20, width: 20, depth: 20, deep: 6)],
+  );
+  final c = RoomController(d)..holdPlatform(PlatformMade.stone);
+  c
+    ..cursorX = 28
+    ..cursorZ = 28;
+  if (!c.place()) throw StateError(c.problem ?? 'It does not go');
+  final o = c.design.objects.single;
+  final (n, _) = changePlatform(
+    c.design,
+    o.id,
+    o.platform!.moving(PlatformKind.crumble).copyWith(top: -2),
+  );
+  c.set(n!);
+  return RoomAt.of(c);
+}
+
 /// Two of them, the first picked.
 RoomAt _two() {
   final c = _hall(PlatformKind.glide).controller
@@ -40,7 +64,12 @@ void main() {
   const motion = 'the thing: extras.motion';
   final page = RoomOptions(
     (p) => p == 'platforms',
-    [_hall(null), for (final k in PlatformKind.values) _hall(k), _two()],
+    [
+      _hall(null),
+      for (final k in PlatformKind.values) _hall(k),
+      _two(),
+      _inPit(),
+    ],
     looks: {
       'platform': (
         'picks a platform; each is a node of its own',

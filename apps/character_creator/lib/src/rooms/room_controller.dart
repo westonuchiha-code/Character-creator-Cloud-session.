@@ -349,7 +349,10 @@ class RoomController extends ChangeNotifier with SaveSlots {
   PlaceCheck? get check {
     final h = held;
     if (h == null) return null;
-    return checkPlace(_design, h.type, cursorX, cursorZ, h.turn, level: level);
+    final type = h.platform == null
+        ? h.type
+        : platformTypeAt(_design, h, cursorX, cursorZ, level: level);
+    return checkPlace(_design, type, cursorX, cursorZ, h.turn, level: level);
   }
 
   /// The object the cursor is on (the top one on its level), if any.

@@ -18,8 +18,8 @@ import 'finishes.dart' show FinishUse, roomFinish;
 import 'logic.dart' show statesOf;
 import 'object_index.dart';
 import 'room_cars.dart' show isCarType;
-import 'platform_fit.dart' show platformIn;
-import 'platforms.dart' show isPlatformType, platformOverPit;
+import 'platform_fit.dart' show platformIn, platformTypeAt;
+import 'platforms.dart' show isPlatformType, platformFramePit, platformOverPit;
 import 'room_items.dart' show isItemType, roomItemDesign;
 import 'vault.dart';
 import 'read.dart';
@@ -565,7 +565,9 @@ PlaceCheck checkPlace(
     // (A platform may hang in the air over one.)
     if (!platformOverPit(type) &&
         cells.any((c) => d.pitAt(c.$1, c.$2) != null)) {
-      return const PlaceCheck.no('There is a pit there');
+      return PlaceCheck.no(
+        isPlatformType(type) ? platformFramePit : 'There is a pit there',
+      );
     }
     if (d.pits.any(
       (p) => p.stairs.any((s) => p.stairTop(s).any(cells.contains)),
@@ -903,6 +905,9 @@ String? _wallClash(
   if (isPlatformType(type) && from?.platform == null) {
     return (null, 'A platform needs its numbers');
   }
+  if (isPlatformType(type)) {
+    type = platformTypeAt(d, from!, x, z, turn: turn, level: level);
+  }
   final c = checkPlace(d, type, x, z, turn, moving: id, level: level);
   if (!c.fits) return (null, c.problem);
   final t = roomObjectType(type)!;
@@ -943,7 +948,7 @@ String? _wallClash(
     if (level == 0 &&
         !platformOverPit(q.typeId) &&
         objectCells(o).any((c) => d.pitAt(c.$1, c.$2) != null)) {
-      return (null, 'There is a pit there');
+      return (null, platformFramePit);
     }
   }
   if (states.isNotEmpty) {
