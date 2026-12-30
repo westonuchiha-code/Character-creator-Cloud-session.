@@ -112,13 +112,13 @@ the same way.
 
 | | Keyboard | Controller (Xbox, PlayStation, Nintendo: the same places) | Touch |
 |---|---|---|---|
-| Steer | A D, ← → | left stick, as far as it is pushed (or the d-pad) | the pad under the left thumb: slide it |
-| Gas | W, ↑ | right trigger, as far as it is pulled | the big button |
-| Brake, reverse | S, ↓ | left trigger, the same way | the button beside it |
-| Drift, handbrake | Space | right shoulder or the bottom face button (A, ✕, Nintendo's B) | the button with the two tyre marks; a thumb slid onto it from the gas keeps the gas down |
+| Steer | A D, ← → | left stick, as far as it is pushed (or the d-pad) | the thumbstick at the left |
+| Gas | W, ↑ | right trigger, as far as it is pulled | the bottom button (A), or the right trigger in the corner |
+| Brake, reverse | S, ↓ | left trigger, the same way | the left button (X), or the left trigger |
+| Drift, handbrake | Space | right shoulder or the bottom face button (A, ✕, Nintendo's B) | the right button (B); a thumb slid onto it from the gas keeps the gas down |
 | Look round, behind | | right stick; click it | |
-| Pause (resume, back on the road, change car) | Esc | Start | the pause button, at the top |
-| Back on the road | R | Select | the button beside pause (on a handheld under it) |
+| Pause (resume, back on the road, change car) | Esc | Start | the pause button, top middle |
+| Back on the road | R | Select | the top button (Y) |
 | Pick another car | in the pause menu | in the pause menu | in the pause menu |
 
 The left shoulder and the left face button also drift, the right face

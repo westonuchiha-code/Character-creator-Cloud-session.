@@ -324,16 +324,22 @@ moves together, by the least it can, off the touch controls and buttons
 (found by their keys each time the page is laid out, wherever they are
 drawn). On a small screen the pieces are up to 1.45 times the style's size.
 
-**The touch controls** (`game/touch_controls.dart`) are the style's own too:
-the lines of its layout whose `touch.set` is `racing` or `any`, less the
-`spare` ones, at the size and place it gives them (`touchPlaces`), and every
-HUD piece goes to its `withTouch` place, or to `withTouchNarrow` on a screen
-narrower than 844 for 390 high (`HudRoom.forTouch`, `HudLine.on`), at the
-style's own size. The boost button is left out (`touchKindsUsed`): the push
-comes by itself. How they answer is the code's: a thumb slides from pedal to
-pedal, from the gas onto the drift button it keeps the gas down, a button
-counts a little way round it, one pointer holds the pad. With a mouse the same
-pictures are the two buttons in the corner; with a controller there are none.
+**The touch controls** (`game/touch_controls.dart`) are laid out as a
+controller is (the owner's choice): a thumbstick at the left; at the right
+four face buttons in a diamond (bottom gas, left brake, right drift, top back
+on the road); the triggers in the top corners (right gas, left brake), pause
+between them. The pictures are the look's own `touch_*` pieces with the
+prompts' letters on them; a trigger is the blank button drawn wide. Where
+everything goes and how big it is is `TouchPlan`, in points of a screen 390
+high: `phone`, and `handheld` for a screen narrower than 700. The HUD keeps off
+them by itself: its pieces start from the style's `withTouch` (`HudRoom`) and
+are moved by `layOutHud`. The stick steers by how far across the thumb is
+(nothing within 0.16 of its base's radius, full lock at 0.8), also from beside
+or off it. A thumb slides between the face buttons, from the gas onto drift it
+keeps the gas down, and only a finger put down on the top one goes back on the
+road. A finger keeps the trigger it came down on. With a mouse, back on the
+road and change car are two buttons in the corner; with a controller there are
+none.
 
 To show something new: a field in `HudValues`, its kind in `hudKindsKnown`,
 a case in `hudPlan`, in `HudPieceViewState._state` (what it shows, no finer

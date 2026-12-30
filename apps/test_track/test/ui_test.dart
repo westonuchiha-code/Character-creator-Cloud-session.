@@ -34,6 +34,8 @@ import 'support/exports.dart';
 const screens = [
   (Size(1240 / 2.75, 1080 / 2.75), 2.75),
   (Size(844, 390), 3.0),
+  (Size(932, 430), 3.0),
+  (Size(740, 360), 3.0),
   (Size(1920, 1080), 1.0),
 ];
 
@@ -189,10 +191,11 @@ void main() {
           for (final k in touchPictureKeys) tester.getRect(find.byKey(k)),
         ];
         // They are the style's own, all on the screen, a finger wide, off
-        // each other and, on a phone, off the car.
+        // each other and off the car (as wide as in a drift on a phone; as
+        // it is seen going straight on a handheld).
         final car = Rect.fromCenter(
           center: Offset(size.width / 2, size.height * 0.68),
-          width: 190 * size.height / 390,
+          width: (size.width >= 700 ? 190 : 110) * size.height / 390,
           height: 152 * size.height / 390,
         );
         for (final (i, a) in controls.indexed) {
@@ -203,13 +206,11 @@ void main() {
             reason: why,
           );
           expect(a.width, greaterThan(34), reason: why);
-          // (On a handheld the pad's end reaches in beside the car.)
-          if (size.width >= 844) {
-            expect(a.overlaps(car), isFalse, reason: why);
-          }
+          expect(a.overlaps(car), isFalse, reason: why);
           for (final b in controls.skip(i + 1)) {
             expect(
-              a.width == a.height && b.width == b.height
+              (a.width - a.height).abs() < 0.1 &&
+                      (b.width - b.height).abs() < 0.1
                   ? (a.center - b.center).distance > (a.width + b.width) / 2 - 1
                   : !a.overlaps(b),
               isTrue,

@@ -98,17 +98,25 @@ const _menuPieces = [
   'icon_saved',
   'pause_badge',
   'face_layout',
+  'face_a',
+  'face_b',
+  'face_x',
+  'face_y',
+  'trigger_l',
+  'trigger_r',
   'start_button',
   'select_button',
   'key_wide',
 ];
 
-/// The style's pieces for a finger that this game has a use for: the
-/// racing ones but the boost button (the push here comes by itself when a
-/// drift ends), and change car, one of the spare ones, for the menus.
+/// The style's pieces for a finger that this game has a use for: a thumb
+/// stick, the driving buttons (not boost: the push here comes by itself when
+/// a drift ends), the blank one for the triggers, and change car for the
+/// menus.
 const touchKindsUsed = {
-  'touch_steer',
-  'touch_steer_knob',
+  'touch_stick',
+  'touch_stick_knob',
+  'touch_button_big',
   'touch_gas',
   'touch_brake',
   'touch_drift',

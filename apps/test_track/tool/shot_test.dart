@@ -24,6 +24,7 @@ import 'package:test_track/src/game/drive_page.dart';
 import 'package:test_track/src/game/drive_session.dart';
 import 'package:test_track/src/game/game_assets.dart';
 import 'package:test_track/src/game/pick_page.dart';
+import 'package:test_track/src/game/touch_controls.dart';
 import 'package:test_track/src/sim/controls.dart';
 import 'package:test_track/src/sim/vec.dart';
 
@@ -430,15 +431,13 @@ void main() {
         await tester.pump();
       }
       final gas = await tester.startGesture(
-        tester.getCenter(find.byKey(const Key('gas'))),
+        tester.getCenter(find.byKey(TouchPart.gas.key)),
       );
       for (var i = 0; i < 110; i++) {
         await tester.pump(const Duration(milliseconds: 16));
       }
-      final pad = tester.getRect(find.byKey(const Key('steer')));
-      final steer = await tester.startGesture(
-        Offset(pad.center.dx + 66, pad.bottom - 60),
-      );
+      final stick = tester.getCenter(find.byKey(TouchPart.stick.key));
+      final steer = await tester.startGesture(stick + const Offset(50, 0));
       for (var i = 0; i < 38; i++) {
         await tester.pump(const Duration(milliseconds: 16));
       }
