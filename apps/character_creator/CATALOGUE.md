@@ -72,7 +72,7 @@ is named.
 | [characters_non_anime.md](catalogue/characters_non_anime.md) | Characters (the non-anime creator) | 489 |
 | [moves.md](catalogue/moves.md) | Moves and poses | 681 |
 | [weapons.md](catalogue/weapons.md) | Weapons, shields, guns, vape wands, brushes and sticks | 684 |
-| [items.md](catalogue/items.md) | Items | 1112 |
+| [items.md](catalogue/items.md) | Items | 1114 |
 | [rooms.md](catalogue/rooms.md) | Rooms, places, buildings, roads and tracks | 1972 |
 | [monsters.md](catalogue/monsters.md) | Monsters | 1176 |
 | [cars.md](catalogue/cars.md) | Cars | 1267 |

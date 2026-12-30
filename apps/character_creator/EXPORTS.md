@@ -5259,8 +5259,9 @@ tint it or make it pulse. The front is +Z (the sneaker's toe is to +X).
 | `powerSneaker` | a winged high-top, a lit band in its sole | 318 x 219 tall | `sky`, `sunset`, `mint` | `power`, `medium`, `speed` |
 | `powerShades` | wraparound shades, the lens lit | 175 x 70 tall | `violet`, `sunset`, `toxic` | `power`, `medium`, `unseen` |
 | `powerMedal` | a shield on a heavy chain, lying on its back, a lit one on it | 225 x 306, 34 tall | `gold`, `silver`, `rose` | `power`, `medium`, `shield` |
+| `powerFlame` | a fat flame badge, lying on its back, its tip away from the front, its fire lit; a further point `tip` | 236 x 316, 60 tall | `ember`, `ice`, `toxic`, `candy` | `power`, `medium`, `reach` |
 
-**Made for the realistic characters** (the ten above are made for the
+**Made for the realistic characters** (the eleven above are made for the
 anime ones). Real things at their real sizes, painted as those
 characters' clothes are: a 512 x 512 page drawn blended (sampler linear,
 whatever look it is exported in), light going smoothly round what is
@@ -5293,8 +5294,8 @@ block: health `pillBottle`, `bandage`, `injector` (small), `aidPouch`,
 |-----------|------|
 | `kind` | `health`, `armor`, `ammo`, `power` |
 | `size` | how much of it it looks like: `small`, `medium`, `large` |
-| `gives` | a power-up's power, as it looks (a suggestion): `damage`, `speed`, `unseen`, `shield` |
-| `bodies` | which characters its look is made for, a marker and never a lock: `green` made for them, `yellow` made for the other kind. The realistic eleven `{realistic: "green", anime: "yellow"}`, the ten above them the other way round, things of other families green for both. A game picks one set by it, or mixes them |
+| `gives` | a power-up's power, as it looks (a suggestion): `damage`, `speed`, `unseen`, `shield`, `reach` (bombs and blasts go further) |
+| `bodies` | which characters its look is made for, a marker and never a lock: `green` made for them, `yellow` made for the other kind. The realistic eleven `{realistic: "green", anime: "yellow"}`, the eleven above them the other way round, things of other families green for both. A game picks one set by it, or mixes them |
 | `middle` | the point it turns about, metres (its box's middle) |
 | `footprint`, `height` | how wide and deep it stands, and how tall, metres |
 | `glowNodes` | the nodes that are lit (`glow`), or none |

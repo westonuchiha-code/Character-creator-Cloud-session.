@@ -187,6 +187,7 @@ const plainIcons = <String, IconView>{
   'powerSneaker': IconView(yaw: 0.35, pitch: -0.2),
   'powerShades': IconView(yaw: 0.5, pitch: -0.25),
   'powerMedal': IconView(yaw: 0.2, pitch: -0.95),
+  'powerFlame': IconView(yaw: 0.2, pitch: -0.95),
   'medicBag': IconView(yaw: 0.45, pitch: -0.25),
   'plateCarrier': IconView(yaw: 0.5, pitch: -0.2),
   'beltCan': IconView(yaw: 0.4, pitch: -0.35),

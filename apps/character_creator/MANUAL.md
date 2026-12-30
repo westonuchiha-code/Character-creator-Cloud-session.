@@ -2276,8 +2276,10 @@ Each family has its own categories:
     lot). Armor: a helmet, a chest plate and a vest, from a little to a
     lot. Ammo: a bag with something for every gun. Power-ups: a
     four-finger ring (hits harder), a winged high-top (faster),
-    wraparound shades (unseen) and a shield medallion (nothing hurts).
-    Each one's light is a piece of its own. Those ten go with the anime
+    wraparound shades (unseen), a shield medallion (nothing hurts) and a
+    fat flame badge (bombs and blasts reach further), which lies flat so it
+    reads from straight above.
+    Each one's light is a piece of its own. Those eleven go with the anime
     characters. Eleven more are made for the realistic ones, real things
     painted the way their clothes are. Health: a trauma pouch (a little)
     and a medic bag (a lot). Armor: a combat helmet, a bare armor plate
