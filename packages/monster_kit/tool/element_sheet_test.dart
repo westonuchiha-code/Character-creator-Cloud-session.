@@ -1,6 +1,7 @@
 // Approval sheets for elements (elements.dart) on a monster:
 //   views.png     each of WHO (ready-made names) from the side, front,
 //                 three-quarter, back and its face
+//   faces.png     each one's head from the front, three-quarter and side
 //   size.png      WHO side by side, at the same scale
 //   film/f_<n>.png  WHO playing MOVES, side by side, 15 pictures a second
 //
@@ -156,6 +157,27 @@ void main() {
         );
       }
       await _save(rec, 3 * w, cast.length * 2 * h, '$out/views.png');
+    }
+    if (modes.contains('faces')) {
+      const w = 640.0, h = 560.0;
+      final rec = ui.PictureRecorder();
+      final canvas = ui.Canvas(rec);
+      for (final (r, m) in cast.indexed) {
+        m.pose('idle', 0.4);
+        m.playEffects(0.4);
+        final hu = DogSpec(m.model.design).hu;
+        final at = m.model.joint('head').bind + Vector3(0, hu * 0.2, hu * 0.7);
+        for (final (c, yaw) in const [0.0, 0.75, math.pi / 2].indexed) {
+          _draw(
+            canvas,
+            ui.Rect.fromLTWH(c * w, r * h, w, h),
+            [m],
+            _shot(at, hu * 5, -0.08, yaw),
+            step: span(m) * 0.2,
+          );
+        }
+      }
+      await _save(rec, 3 * w, cast.length * h, '$out/faces.png');
     }
     if (modes.contains('size')) {
       const w = 1500.0, h = 860.0;

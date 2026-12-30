@@ -4309,7 +4309,8 @@ and moves, and it can have an element (fire).
   bobtail, long and thick) and its length.
 - **Element**: what makes it a fire cat. Three choices, mixed as you like:
   - Skin: embers in the fur (hair tips burning in clumps) or glowing lava
-    cracks (black crust, split and lit from inside).
+    cracks (black crust, split and lit from inside;
+    they run on from the body into the head and legs).
   - Parts: flames on the tail, along the back, both, or both and the paws;
     and how big they are. They burn upright in every move and blow back
     when it runs.

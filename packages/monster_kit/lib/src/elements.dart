@@ -123,6 +123,12 @@ int _to15(int c) {
 /// texels of a 128 square), [across] by [down] cells of the pattern over
 /// it, [round] when its left edge meets its right, and how strong it is
 /// at each place ([much]; null: all over).
+///
+/// [place]: where each spot of it is on the monster at rest, in cells of
+/// the pattern (null: cracks run over the picture instead). Cracks are cut
+/// through the monster itself, so they run on from one part into the next
+/// wherever two meet. Parts on both sides share one picture: x is taken
+/// as its distance from the middle.
 class ElementPatch {
   const ElementPatch(
     this.rect,
@@ -130,12 +136,14 @@ class ElementPatch {
     this.down, {
     this.round = false,
     this.much,
+    this.place,
   });
   final TexRect rect;
   final int across;
   final double down;
   final bool round;
   final double Function(double u, double v)? much;
+  final Vector3 Function(double u, double v)? place;
 }
 
 /// Paints [d]'s element skin over [px] (a page [size] square, [scale]
@@ -174,17 +182,39 @@ Uint32List? paintElementSkin(
         double heat;
         var char = 0.0;
         if (kind == 'fireCracks') {
-          final bend = _noise(gx * 2, gy * 2, seed + 1, wrap * 2) - 0.5;
-          final bend2 = _noise(gx * 2, gy * 2, seed + 2, wrap * 2) - 0.5;
-          final edge = _crack(gx + 0.8 * bend, gy + 0.8 * bend2, seed, wrap);
-          // (Wide and white-hot where the fire is close under the skin,
-          // a hair's breadth and dull red away from it, shut elsewhere.)
-          final near =
-              0.75 * _noise(gx * 0.45, gy * 0.45, seed + 3) +
-              0.25 * _noise(gx * 1.4, gy * 1.4, seed + 7, 0);
+          final double edge, near;
+          var fine = texel;
+          if (p.place case final place?) {
+            final q = place(u, v);
+            // (How far it is to the next texel, whichever way.)
+            fine = math.min(
+              0.35,
+              math.max(
+                (place(u < 0.5 ? u + 1 / w : u - 1 / w, v) - q).length,
+                (place(u, v < 0.5 ? v + 1 / h : v - 1 / h) - q).length,
+              ),
+            );
+            final x = q.x.abs(), y = q.y, z = q.z;
+            double bend(int n) => 0.8 * (_noise3(x * 2, y * 2, z * 2, n) - 0.5);
+            edge = _crack3(x + bend(41), y + bend(42), z + bend(43), 47);
+            near =
+                0.75 * _noise3(x * 0.45, y * 0.45, z * 0.45, 61) +
+                0.25 * _noise3(x * 1.4, y * 1.4, z * 1.4, 59) +
+                // (Fire is never far under it: only the coolest parts close.)
+                0.05;
+          } else {
+            final bend = _noise(gx * 2, gy * 2, seed + 1, wrap * 2) - 0.5;
+            final bend2 = _noise(gx * 2, gy * 2, seed + 2, wrap * 2) - 0.5;
+            edge = _crack(gx + 0.8 * bend, gy + 0.8 * bend2, seed, wrap);
+            // (Wide and white-hot where the fire is close under the skin,
+            // a hair's breadth and dull red away from it, shut elsewhere.)
+            near =
+                0.75 * _noise(gx * 0.45, gy * 0.45, seed + 3) +
+                0.25 * _noise(gx * 1.4, gy * 1.4, seed + 7, 0);
+          }
           final open = _smooth(0.42, 0.86, near + 0.12 * (k - 0.7)) * k;
           final wide = 0.02 + 0.1 * open;
-          final line = 1 - _smooth(wide * 0.4, wide + texel * 0.5, edge);
+          final line = 1 - _smooth(wide * 0.4, wide + fine * 0.5, edge);
           heat = line * (0.12 + 0.86 * open) * _smooth(0.0, 0.12, open);
           // (Its heat shows dull through the crust beside it.)
           heat = math.max(
@@ -229,6 +259,46 @@ Uint32List? paintElementSkin(
     }
   }
   return out;
+}
+
+int _mix3(int x, int y, int z) => x * 73856093 ^ y * 19349663 ^ z * 83492791;
+
+/// [_noise] through a space.
+double _noise3(double x, double y, double z, int seed) {
+  final x0 = x.floor(), y0 = y.floor(), z0 = z.floor();
+  final fx = _smooth(0, 1, x - x0), fy = _smooth(0, 1, y - y0);
+  final fz = _smooth(0, 1, z - z0);
+  var sum = 0.0;
+  for (var c = 0; c < 8; c++) {
+    final i = c & 1, j = (c >> 1) & 1, k = c >> 2;
+    sum +=
+        _hash(_mix3(x0 + i, y0 + j, z0 + k) & 0xFFFFFF, 0, seed) *
+        (i == 1 ? fx : 1 - fx) *
+        (j == 1 ? fy : 1 - fy) *
+        (k == 1 ? fz : 1 - fz);
+  }
+  return sum;
+}
+
+/// [_crack] through a space of stones.
+double _crack3(double x, double y, double z, int seed) {
+  final cx = x.floor(), cy = y.floor(), cz = z.floor();
+  var a = 9.0, b = 9.0;
+  for (var c = 0; c < 27; c++) {
+    final gx = cx + c % 3 - 1, gy = cy + c ~/ 3 % 3 - 1, gz = cz + c ~/ 9 - 1;
+    final n = _mix3(gx, gy, gz) & 0xFFFFFF;
+    final dx = x - gx - 0.1 - 0.8 * _hash(n, 1, seed);
+    final dy = y - gy - 0.1 - 0.8 * _hash(n, 2, seed);
+    final dz = z - gz - 0.1 - 0.8 * _hash(n, 3, seed);
+    final d = math.sqrt(dx * dx + dy * dy + dz * dz);
+    if (d < a) {
+      b = a;
+      a = d;
+    } else if (d < b) {
+      b = d;
+    }
+  }
+  return b - a;
 }
 
 /// How far (x, y) is from the nearest edge between two of a field of

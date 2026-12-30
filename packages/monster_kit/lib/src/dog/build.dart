@@ -280,20 +280,7 @@ MonsterModel buildDogModel(MonsterDesign d, FacetLook look) {
 
   // ---- The head: skull and muzzle, eyes, nose, upper fangs.
   final hm = Mesher(rig.bind['head']!);
-  loftSection(
-    hm,
-    s.head,
-    body,
-    [
-      -0.9,
-      -0.66,
-      -0.4,
-      for (final f in const [-0.55, -0.12, 0.2, 0.5, 0.76, 0.93])
-        s.stop + (1 - s.stop) * f,
-    ],
-    12,
-    DogTex.head,
-  );
+  loftSection(hm, s.head, body, s.headRings, s.bigHead ? 14 : 12, DogTex.head);
   final (eyeAt, eyeN, eyeR) = s.eye;
   final sink = s.eyeSink;
   eyeDome(hm, eyeAt + body, eyeN, eyeR, DogTex.eye, sink: sink);
@@ -306,6 +293,25 @@ MonsterModel buildDogModel(MonsterDesign d, FacetLook look) {
     sink: sink,
   );
   _nose(hm, s, body);
+  if (s.bigHead) {
+    // The brow: a heavy ridge of the skull over each eye, low at the nose,
+    // so it glares from under it.
+    final hd = s.head;
+    final es = 1 - 2 * s.eyeAlong, ea = (s.eyeAcross - 0.5) * 2 * math.pi;
+    for (final side in DogRig.sides) {
+      Vector3 on(double ds, double da) =>
+          sideOf(hd.point(es + ds, ea + da), side) + body;
+      tubeAlong(
+        hm,
+        [on(0.14, -0.2), on(0.02, -0.2), on(-0.1, -0.12), on(-0.26, 0.14)],
+        [0.13 * hu, 0.25 * hu, 0.25 * hu, 0.1 * hu],
+        up,
+        6,
+        DogTex.tuftCoat,
+        pointed: false,
+      );
+    }
+  }
   // Eyelids, each on its own joint: drawn back into the head when open.
   for (final side in DogRig.sides) {
     final name = 'lid$side';
@@ -320,6 +326,10 @@ MonsterModel buildDogModel(MonsterDesign d, FacetLook look) {
   // (their own piece, so a picture can be framed on the head itself).
   final wm = Mesher(rig.bind['head']!);
   if (s.cat) {
+    // (A big cat's are fine and dark for its size, and lost over the eyes
+    // under its brow.)
+    final thin = s.bigHead ? 0.011 : 0.028;
+    final hair = s.bigHead ? DogTex.tuftPattern : DogTex.tooth;
     for (final side in DogRig.sides) {
       final sx = side == 'L' ? 1.0 : -1.0;
       for (var i = 0; i < 4; i++) {
@@ -330,12 +340,12 @@ MonsterModel buildDogModel(MonsterDesign d, FacetLook look) {
           sideOf(at, side) + body,
           Vector3(sx, 0.22 - 0.16 * i, 0.12 - 0.1 * i).normalized(),
           Vector3(0, 0, 1),
-          (1.25 - 0.1 * i) * hu,
-          0.028 * hu,
-          DogTex.tooth,
+          (s.bigHead ? 0.95 - 0.1 * i : 1.25 - 0.1 * i) * hu,
+          thin * hu,
+          hair,
         );
       }
-      for (var i = 0; i < 2; i++) {
+      for (var i = 0; i < (s.bigHead ? 0 : 2); i++) {
         spikeAt(
           wm,
           sideOf(eyeAt + Vector3(-0.1 * hu * i, eyeR * 0.9, 0), side) + body,
@@ -525,6 +535,7 @@ MonsterModel buildDogModel(MonsterDesign d, FacetLook look) {
   }
 
   // ---- Legs: one skin a leg over its three bones, and a paw.
+  final legSkins = <TexRect, List<_Ring>>{};
   final lr = s.front.radius;
   for (final side in DogRig.sides) {
     Vector3 at(Vector3 v) => sideOf(v, side) + body;
@@ -632,6 +643,7 @@ MonsterModel buildDogModel(MonsterDesign d, FacetLook look) {
           ),
         );
       }
+      if (side == 'L') legSkins[front ? DogTex.legF : DogTex.legH] = legRings;
       _loft(
         lm,
         legRings,
@@ -806,7 +818,13 @@ MonsterModel buildDogModel(MonsterDesign d, FacetLook look) {
   final page = paintDogPage(s, scale);
   final size = (dogPageTexels * scale).round();
   final glowMap = s.cat
-      ? paintElementSkin(s.design, page, size, scale, _elementPatches(s))
+      ? paintElementSkin(
+          s.design,
+          page,
+          size,
+          scale,
+          _elementPatches(s, body, rings, legSkins),
+        )
       : null;
   final model = MonsterModel(
     design: s.design,
@@ -958,8 +976,43 @@ List<ElementSeat> _flameSeats(DogSpec s, DogRig rig, Vector3 body) {
 
 /// Where an element's skin goes on the page: all over but the eyes, the
 /// nose and the mouth.
-List<ElementPatch> _elementPatches(DogSpec s) {
+///
+/// [torso] and [legs] are their skins' rings at rest (the body's joint at
+/// [body]): the cracks run through the whole of it, so they carry on from
+/// the body into the legs and the head.
+List<ElementPatch> _elementPatches(
+  DogSpec s,
+  Vector3 body,
+  List<_Ring> torso,
+  Map<TexRect, List<_Ring>> legs,
+) {
   final vStop = (1 - s.stop) / 2;
+  final cell = 0.1 * s.u;
+  // (Where a spot of a lofted skin is.)
+  Vector3 Function(double, double) skin(List<_Ring> of) {
+    final rings = of.first.v < of.last.v ? of : of.reversed.toList();
+    return (u, v) {
+      var i = 0;
+      while (i + 2 < rings.length && v > rings[i + 1].v) {
+        i++;
+      }
+      final a = rings[i], b = rings[i + 1];
+      final t = ((v - a.v) / math.max(1e-6, b.v - a.v)).clamp(0.0, 1.0);
+      Vector3 on(_Ring r) {
+        final k = r.pts.length, x = u * k, n = x.floor();
+        return r.pts[n % k] + (r.pts[(n + 1) % k] - r.pts[n % k]) * (x - n);
+      }
+
+      final p = on(a), q = on(b);
+      return (p + (q - p) * t) / cell;
+    };
+  }
+
+  Vector3 Function(double, double) section(SectionShape of) =>
+      (u, v) =>
+          (of.point((1 - 2 * v).clamp(-0.98, 0.98), 2 * math.pi * (u - 0.5)) +
+              body) /
+          cell;
   return [
     ElementPatch(
       DogTex.torso,
@@ -968,22 +1021,40 @@ List<ElementPatch> _elementPatches(DogSpec s) {
       round: true,
       // (Most along the back and flanks, less on the belly.)
       much: (u, v) => 1 - 0.55 * _smooth(0.6, 1, (u - 0.5).abs() * 2),
+      place: skin(torso),
     ),
     ElementPatch(
       DogTex.head,
       11,
       7,
       round: true,
+      place: section(s.head),
       // (Clear of the lips and the eyes; back over the skull and down
       // the bridge of the nose.)
       much: (u, v) {
         final side = (u - 0.5).abs() * 2;
         final mouth = _smooth(0.66, 0.8, side) * _smooth(vStop + 0.1, vStop, v);
-        return (0.45 + 0.55 * _smooth(vStop, vStop + 0.3, v)) * (1 - mouth);
+        // (And off a big cat's blunt front, round its nose.)
+        final front = s.bigHead ? _smooth(0.02, 0.09, v) : 1.0;
+        return (0.45 + 0.55 * _smooth(vStop, vStop + 0.3, v)) *
+            (1 - mouth) *
+            front;
       },
     ),
-    ElementPatch(DogTex.legF, 7, 9, round: true),
-    ElementPatch(DogTex.legH, 8, 10, round: true),
+    ElementPatch(
+      DogTex.legF,
+      7,
+      9,
+      round: true,
+      place: skin(legs[DogTex.legF]!),
+    ),
+    ElementPatch(
+      DogTex.legH,
+      8,
+      10,
+      round: true,
+      place: skin(legs[DogTex.legH]!),
+    ),
     ElementPatch(DogTex.tail, 14, 4),
     ElementPatch(DogTex.earOut, 3, 3, much: (u, v) => 0.6),
     ElementPatch(DogTex.earIn, 2, 2, much: (u, v) => 0.9),
@@ -991,6 +1062,7 @@ List<ElementPatch> _elementPatches(DogSpec s) {
       DogTex.jaw,
       6,
       2,
+      place: section(s.jaw),
       much: (u, v) {
         // (The chin, not the inside of the mouth.)
         return _smooth(0.44, 0.6, (u - 0.5).abs() * 2);
@@ -1042,9 +1114,9 @@ void _lid(Mesher m, Vector3 c, Vector3 normal, double r, Matrix4 turn) {
 void _nose(Mesher m, DogSpec s, Vector3 body) {
   final c = s.noseAt + body;
   final n = s.noseSize, hu = s.hu;
-  final front = Vector3(0, -0.2, 1).normalized();
+  final front = Vector3(0, s.bigHead ? 0.3 : -0.2, 1).normalized();
   final x = Vector3(1, 0, 0);
-  final upN = front.cross(x).normalized() * -1;
+  final upN = front.cross(x).normalized() * (s.bigHead ? 1 : -1);
   final sort = front * (0.12 * hu);
   const k = 10;
   final pts = <Vector3>[];
@@ -1053,9 +1125,16 @@ void _nose(Mesher m, DogSpec s, Vector3 body) {
     final a = 2 * math.pi * i / k;
     final sy = math.sin(a);
     // (Wide on top, narrowing to the lip under it.)
-    final r = sy < 0 ? 1 - 0.3 * sy * sy : 1.0;
+    final r = sy < 0 ? 1 - (s.bigHead ? 0.42 : 0.3) * sy * sy : 1.0;
     pts.add(
-      c + x * (math.cos(a) * r * 1.2 * n / 2) + upN * (sy * r * 0.85 * n / 2),
+      c +
+          x *
+              (math.cos(a) *
+                  r *
+                  (s.bigHead ? 1.3 + 0.55 * math.min(0.0, sy) : 1.2) *
+                  n /
+                  2) +
+          upN * (sy * r * 0.85 * n / 2),
     );
     uv.add((0.5 + 0.5 * math.cos(a) * r, 0.5 - 0.5 * sy * r));
   }

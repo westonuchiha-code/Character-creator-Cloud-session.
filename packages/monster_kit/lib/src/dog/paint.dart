@@ -416,7 +416,10 @@ Uint32List paintDogPage(DogSpec s, int scale) {
     final side = (u - 0.5).abs() * 2;
     var col = shadeColor(coatCol('head', u, v), 1.1 - 0.28 * side * side);
     col = furry(col, x, y);
-    if (v < vStop + 0.05) {
+    if (s.bigHead && v < 0.022) {
+      // (The muzzle's blunt front: fur, split under the nose.)
+      col = mixColor(col, shadeColor(noseC, 0.6), _soft(side, 0.95, 0.985));
+    } else if (v < vStop + 0.05) {
       // (The lips, then the roof of the mouth.)
       final lip = _soft(side, 0.74, 0.8);
       col = mixColor(
@@ -424,10 +427,17 @@ Uint32List paintDogPage(DogSpec s, int scale) {
         shadeColor(noseC, 1.1),
         0.75 * lip * _soft(side, 0.92, 0.84),
       );
-      col = mixColor(col, shadeColor(tongueC, 0.55), _soft(side, 0.86, 0.93));
+      col = mixColor(
+        col,
+        shadeColor(tongueC, s.bigHead ? 0.3 : 0.55),
+        _soft(side, 0.86, 0.93),
+      );
     }
     // (A shadow round each eye, so it sits in the head.)
-    final du = (side - 0.5) / 0.16, dv = (v - (vStop + 0.11)) / 0.07;
+    final (es, ev) = s.bigHead
+        ? ((s.eyeAcross - 0.5) * 2, s.eyeAlong)
+        : (0.5, vStop + 0.11);
+    final du = (side - es) / 0.16, dv = (v - ev) / 0.07;
     final socket = _soft(du * du + dv * dv, 1.6, 0.5);
     return mixColor(col, _black, 0.22 * socket);
   });
