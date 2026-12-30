@@ -21,6 +21,7 @@ Ready-made rooms and areas, objects by page, finishes, buildings, dungeons, then
 - Beach town: outdoors, 50 x 50 m
 - Snowy mountain town: outdoors, 35 x 35 m
 - Track kit circuit: outdoors, 100 x 100 m
+- Sky track: outdoors, 100 x 100 m
 - Road network: outdoors, 100 x 100 m
 - Interchange: outdoors, 100 x 100 m
 - Town streets: outdoors, 100 x 100 m
@@ -55,6 +56,9 @@ Ready-made rooms and areas, objects by page, finishes, buildings, dungeons, then
 - Reception room: indoors, 11 x 8 m
 - Loading yard: outdoors, 24 x 18 m
 - Dockside: outdoors, 28 x 20 m
+- Sunken hall: indoors, 16 x 20 m
+- Castle yard: a walled yard, 18 x 22 m
+- Platform hall: indoors, 24 x 15 m
 
 ## Ready-made whole places (`roomBuildings`)
 
@@ -1156,7 +1160,7 @@ After each: where it goes.
 ## Page Room
 
 - **Look** (`style`): Normal, Realistic `realistic`
-- **Space** (`sky`): Indoors, Outdoors `#8CC8F0`
+- **Space**: Indoors, Walled yard, Outdoors
 - **Floor** (`floor`): any of Finishes, above, that says floor
 - **Walls** (`walls`): any of Finishes, above, that says walls
 - **Ceiling** (`ceiling`): any of Finishes, above, that says ceiling
@@ -1184,6 +1188,7 @@ After each: where it goes.
 - **Right side** (`tracks[].right`): the same as Left side on Page Room
 - **Banner** (`tracks[].banner`): Racing stripes `stripes`, Chequered `chequer`, Sunburst `sunburst`, Zigzag `zigzag`
 - **Kind** (`tracks[].pieces[].kind`): Straight `straight`, Curve `curve`, Jump `jump`
+- **Where it runs** (`tracks[].pieces[].floats`): As the track, In the sky, On the ground
 - **Its left side** (`tracks[].pieces[].left`): the same as Left side on Page Room
 - **Its right side** (`tracks[].pieces[].right`): the same as Left side on Page Room
 - **Sun glow** (`skyFade.glow`): None, Soft `#99FFD890`, Strong `#FFFFD890`, Pink `#CCFF8CB4`
@@ -1194,6 +1199,8 @@ After each: where it goes.
 - **Starts** [with Laid: In pieces (straights and curves)]: From its own start
 - **Kind** (`streets[].pieces[].kind`) [with Laid: In pieces (straights and curves)]: Straight `straight`, Curve `curve`
 - **Under it** [with Laid: In pieces (straights and curves)]: The land (built up or cut away) / A mountain road: cut into the hill, a drop below / A bridge: a deck on piers / In a tunnel: the land closed over it
+- **Sky track look** (`tracks[].sky.look`) [with In the sky]: See-through plastic, Painted `painted`, Rounded panels `capsule`, Plain `plain`
+- **Held up by** (`tracks[].sky.support`) [with In the sky]: Nothing, Thin pylons `pylons`, Balloons `balloons`, Masts and cables `cables`
 - **Where the hill is higher** (`streets[].pieces[].hill.up`) [with Under it: A mountain road: cut into the hill, a drop below]: Cut rock `rock`, Retaining wall `wall`, Steep earth `earth`
 - **Where it drops away** (`streets[].pieces[].hill.down`) [with Under it: A mountain road: cut into the hill, a drop below]: Cut rock `rock`, Retaining wall `wall`, Open slope `earth`
 - **Raise a hill beside it** (`streets[].pieces[].hill.side`) [with Under it: A mountain road: cut into the hill, a drop below]: No: as the land lies, Left `left`, Right `right`
@@ -1203,8 +1210,9 @@ After each: where it goes.
 - **Tunnel lamps** (`streets[].tunnel.light`) [with Under it: In a tunnel: the land closed over it]: Amber, White `white`, Green `green`, Blue `blue`, Pink `pink`
 - **Raise a hill beside it** [with Under it: A mountain road: cut into the hill, a drop below]: No: as the land lies, Left, Right
 - **Viaduct lamps** (`streets[].viaduct.light`) [with Its bridges: Viaduct: round piers, solid barriers]: the same as Tunnel lamps on Page Room
-- **Sliders**: Width 3m to 40m, Depth 3m to 40m, Height 2.2m to 8m, Width 0.5m to 4m, Point 1 across 0m to 35.5m, Point 1 back to front 0m to 35.5m, Point 2 across 0m to 35.5m, Point 2 back to front 0m to 35.5m, Road width 3m to 36m, Pavement width none to 5m, Kerb height flush to 25 cm, Closed where along it 0% to 100%, Lanes the way it runs 0 to 4, Lanes the other way none (one-way) to 4, Lane width 2.5m to 3.8m, Median none to 8m, Width 4m to 20m, Start grid none to 16 cars, Start across 0m to 39.5m, Start back to front 0m to 39.5m, Start heading 0° to 345°, Length 4m to 200m, Rise (down − / up +) −2.8m to +2.8m, Width at its end as before to 20m, Turn (left − / right +) -180° to 180°, Radius 6m to 300m, Banking flat to 30°, Point 1 across 0m to 63.5m, Point 1 back to front 0m to 47.5m, Point 2 across 0m to 63.5m, Point 2 back to front 0m to 47.5m, Back to front 0m to 7m, Width 1m to 12m, Depth 1m to 10m, Height 1m to 4m, Along 0m to 10.5m, Start across 0m to 35.5m, Start back to front 0m to 35.5m, Length 2m to 100m, Lanes the way it runs, by its end as before to 4, Lanes the other way, by its end as before to 4, Climb (falls below 0) down 5.0 m to up 5.0 m, Median by its end as before to 8m, Laps 1 to 20, Kicker height 0.4m to 2m, Start across 0m to 63.5m, Start back to front 0m to 47.5m, Climb (falls below 0) down 6.7 m to up 6.7 m, Radius 6m to 600m, Bank (leans into its turn) level to 12.0°, Slope of the drop 25° to 60°, How high over the road 2m to 30m
-- **Also**: Rough rock walls (a cave), Crumbled, open to the sky (a ruin), Arched ceiling (a tunnel, a vault), Add a deck, Add a patch, Add a path, Add a street, Add a roundabout, Add a track, A shortcut, Add a point, Remove path, Edge lines, Zebra crossings at junctions, Line it with street lamps, Line it with lantern posts, Line it with utility poles, Line it with bollards, Line it with hydrants, Remove street, Chevron boards on the curves, Start/finish gantry, A loop (laps), Boost pad, Remove this piece, Add a straight, Add a curve right, Add a curve left, Add a jump, Remove track, Add an arena, Solid ledge, Add stairs, Add a ramp, Remove, Remove deck, A gate in it, Guardrail along the drop, Lamps in its barriers, Lamps under its deck, Viaduct lamps on
+- **Sliders**: Width 3m to 40m, Depth 3m to 40m, Height 2.2m to 30m, Width 0.5m to 4m, Point 1 across 0m to 35.5m, Point 1 back to front 0m to 35.5m, Point 2 across 0m to 35.5m, Point 2 back to front 0m to 35.5m, Road width 3m to 36m, Pavement width none to 5m, Kerb height flush to 25 cm, Closed where along it 0% to 100%, Lanes the way it runs 0 to 4, Lanes the other way none (one-way) to 4, Lane width 2.5m to 3.8m, Median none to 8m, Width 4m to 20m, Start grid none to 16 cars, Start across 0m to 39.5m, Start back to front 0m to 39.5m, Start heading 0° to 345°, Length 4m to 200m, Rise (down − / up +) −2.8m to +2.8m, Width at its end as before to 20m, Turn (left − / right +) -180° to 180°, Radius 6m to 300m, Banking flat to 30°, Point 1 across 0m to 63.5m, Point 1 back to front 0m to 47.5m, Point 2 across 0m to 63.5m, Point 2 back to front 0m to 47.5m, Back to front 0m to 7m, Width 1m to 12m, Depth 1m to 10m, Height 1m to 24m, Along 0m to 10.5m, Start across 0m to 35.5m, Start back to front 0m to 35.5m, Length 2m to 100m, Lanes the way it runs, by its end as before to 4, Lanes the other way, by its end as before to 4, Climb (falls below 0) down 5.0 m to up 5.0 m, Median by its end as before to 8m, Starts how high 3m to 400m, Laps 1 to 20, Kicker height 0.4m to 2m, Start across 0m to 63.5m, Start back to front 0m to 47.5m, Climb (falls below 0) down 6.7 m to up 6.7 m, Radius 6m to 600m, Bank (leans into its turn) level to 12.0°, Slope of the drop 25° to 60°, How high over the road 2m to 30m
+- **Colours of your own**: Deck colour, Second colour, Edge colour
+- **Also**: Rough rock walls (a cave), Crumbled, open to the sky (a ruin), Arched ceiling (a tunnel, a vault), Add a deck, Add a pit, Add a pool, Add a patch, Add a path, Add a street, Add a roundabout, Add a track, A shortcut, Add a point, Remove path, Edge lines, Zebra crossings at junctions, Line it with street lamps, Line it with lantern posts, Line it with utility poles, Line it with bollards, Line it with hydrants, Remove street, In the sky, Chevron boards on the curves, Start/finish gantry, A loop (laps), Boost pad, Remove this piece, Add a straight, Add a curve right, Add a curve left, Add a jump, Remove track, Solid ledge, Add stairs, Add a ramp, Remove, Remove deck, Crumbled wall tops (a ruin), Add a gap in its rails, A gate in it, Lit edges, Clouds round it, Guardrail along the drop, Lamps in its barriers, Lamps under its deck, Viaduct lamps on
 
 ### Page Room: Closure colours (`closures[].colourway`)
 
@@ -1248,6 +1256,28 @@ After each: where it goes.
 - Black coated
 - Rusted `rusty`
 
+### Page Room: Colourway (`tracks[].sky.deck`) [with In the sky]
+
+- Ice `#48C8E8`
+- Grape `#8A5CF0`
+- Tangerine `#FF8A2C`
+- Lime `#86D838`
+- Smoke `#7C8494`
+- Block party `#2B2F6B`
+- Sherbet `#178F92`
+- Violet and lime `#5A2C82`
+- Brick and sky `#9C3428`
+- Ink and paper `#34343E`
+- Cream and coral `#F2E6C8`
+- Mint `#CDEBD6`
+- Sky and mustard `#CFE4F6`
+- Olive `#C8C890`
+- Pink and plum `#F6CEDA`
+- Concrete `#D8D2C6`
+- Red sides `#C8483C`
+- Blue sides `#3C6CB4`
+- Green sides `#4C8C5C`
+
 ## Page Terrain
 
 - **Brush**: Raise, Lower, Smooth, Flatten, Paint
@@ -1263,6 +1293,16 @@ After each: where it goes.
 - **Hinges** (`openings[].hinge`): Left `left`, Right `right`
 - **Sliders**: Along 0.5m to 8.5m, Width 0.5m to 3m, Along 0.5m to 10m
 - **Also**: Move, Remove
+
+## Page Platforms
+
+- **Add a platform**: Stone slab, Wooden boards, Metal grid, Floating magic
+- **Moves**: Glide, Circle, Ride, Sink, Crumble, Spring, Swing, Blink, Path, Crush, Turn, Drop
+- **Made of**: Stone slab, Wooden boards, Metal grid, Floating magic
+- **Shape**: Square, Round
+- **Look** (`objects[].flags.look`): Original, Ruin finish, Sewer finish `1`, Factory finish `2`
+- **Sliders**: Chains 0.5m to 12m, Swings 6° to 69°, There and back in 1s to 12s, Starts part way 0% to 95%, Across 1m to 8m, Along 1m to 8m, Thick 0.1m to 3m, Its top 0.1m to 15m, Waits up 0.1s to 10s, Falls 0.5m to 15m, Stays down 0s to 10s, Winds up at 0.25m/s to 8m/s
+- **Also**: Working, Goes through walls, Turn, Remove platform
 
 ## Page Battle
 

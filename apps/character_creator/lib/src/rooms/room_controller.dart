@@ -50,6 +50,16 @@ class RoomController extends ChangeNotifier with SaveSlots {
     notifyListeners();
   }
 
+  /// The moving platform the Platforms page is changing (an id; null or
+  /// gone: the first).
+  String? platform;
+
+  /// Makes [id] the platform being changed.
+  void pickPlatform(String id) {
+    platform = id;
+    notifyListeners();
+  }
+
   /// What a change could not do, in words (shown once, then cleared).
   String? problem;
 
@@ -117,6 +127,16 @@ class RoomController extends ChangeNotifier with SaveSlots {
       (s) => s,
       (_) => 'stairs',
     );
+    ids((d) => d.pits, (p) => p.id, (_) => 'pit');
+    ids(
+      (d) => [
+        for (final p in d.pits)
+          if (now.pit(p.id) != null)
+            for (final s in p.stairs) '${p.id} ${s.id}',
+      ],
+      (s) => s,
+      (_) => 'stairs',
+    );
     ids((d) => d.areas, (a) => a.id, (_) => 'ground patch');
     ids((d) => d.paths, (p) => p.id, (_) => 'path');
     ids((d) => d.streets, (s) => s.id, (_) => 'street');
@@ -155,15 +175,22 @@ class RoomController extends ChangeNotifier with SaveSlots {
   /// plan that is not whole): false, and [problem] says why.
   bool setKeeping(RoomDesign next, String why) {
     final d = repairRoom(next);
-    if (d.objects.length != next.objects.length ||
-        d.openings.length != next.openings.length ||
-        !listEquals(d.decks, next.decks) ||
-        d.cut.length != next.cut.length) {
+    if (!_whole(d, next)) {
       refuse(why);
       return false;
     }
     _setTo(next, d);
     return true;
+  }
+
+  /// Whether [a] is [b], but for what their flights stand on (found anew
+  /// when the deck under a flight's foot moves or is taken away).
+  static bool _sameDecks(List<RoomDeck> a, List<RoomDeck> b) {
+    List<RoomDeck> bare(List<RoomDeck> list) => [
+      for (final k in list)
+        k.copyWith(stairs: [for (final s in k.stairs) s.copyWith(base: 0)]),
+    ];
+    return listEquals(bare(a), bare(b));
   }
 
   /// Says why something could not be done.
@@ -274,6 +301,16 @@ class RoomController extends ChangeNotifier with SaveSlots {
     return true;
   }
 
+  /// Puts a moving platform made as [made] in hand.
+  void holdPlatform(PlatformMade made) {
+    heldOpening = null;
+    _incoming = const [];
+    held = platformObject(RoomPlatform.of(made))
+        .copyWith(x: cursorX, z: cursorZ);
+    clampCursor();
+    notifyListeners();
+  }
+
   /// Puts a Car Creator car in hand as scenery (its design's JSON, its
   /// damage in it): false if it cannot be built.
   bool holdCar(Map<String, Object?> car) {
@@ -343,6 +380,12 @@ class RoomController extends ChangeNotifier with SaveSlots {
       return false;
     }
     held = null;
+    // (A platform put down is the one its page changes.)
+    if (h.platform != null) {
+      platform = h.id.isNotEmpty
+          ? h.id
+          : d.objects.lastWhere((o) => o.platform != null).id;
+    }
     set(restoreLinks(d, _incoming));
     _incoming = const [];
     return true;
@@ -625,8 +668,10 @@ class RoomController extends ChangeNotifier with SaveSlots {
             ),
           ],
         );
-        if (!d.outdoor && d.height < h + RoomDeck.headroom) {
-          next = next.copyWith(height: h + RoomDeck.headroom);
+        // (A yard's walls need only reach the deck: no ceiling.)
+        final need = d.openSky ? h : h + RoomDeck.headroom;
+        if (!d.outdoor && d.height < need) {
+          next = next.copyWith(height: need);
         }
         final r = repairRoom(next);
         if (listEquals(r.decks, next.decks) &&
@@ -659,7 +704,13 @@ class RoomController extends ChangeNotifier with SaveSlots {
     ]) {
       final (a0, a1) = k.edgeSpan(side);
       for (var at = a0; at + 2 <= a1; at++) {
-        final s = RoomStair(id: sid, ramp: ramp, side: side, at: at);
+        // (Down to the floor, or to a lower deck beside it.)
+        final s = deckFlight(
+          d,
+          k,
+          RoomStair(id: sid, ramp: ramp, side: side, at: at),
+        );
+        if (s == null) continue;
         final next = d.withDeck(k.copyWith(stairs: [...k.stairs, s]));
         final r = repairRoom(next);
         if (listEquals(r.decks, next.decks) &&
@@ -672,6 +723,142 @@ class RoomController extends ChangeNotifier with SaveSlots {
     refuse(
       ramp ? 'There is no room for a ramp' : 'There is no room for stairs',
     );
+    return false;
+  }
+
+  // ---- Pits
+
+  /// Digs a pit (4 × 2.5 m, 2 m deep, long enough for stairs down;
+  /// holding [liquid], if any) where the cursor is, or as near to it as
+  /// one fits; a smaller one when that is all there is room for.
+  bool addPit({PitLiquid? liquid}) {
+    final d = _design;
+    if (d.outdoor) {
+      refuse('Pits are for indoor rooms');
+      return false;
+    }
+    if (d.pits.length >= RoomDesign.maxPits) {
+      refuse('The room has all the pits it can');
+      return false;
+    }
+    final id = d.freeId('pit');
+    for (final (w, l) in const [(8, 5), (4, 4), (2, 2), (1, 1)]) {
+      final at = [
+        for (var x = 0; x + w <= d.width; x++)
+          for (var z = 0; z + l <= d.depth; z++) (x, z),
+      ];
+      int far((int, int) c) {
+        final dx = 2 * c.$1 + w - 1 - 2 * cursorX;
+        final dz = 2 * c.$2 + l - 1 - 2 * cursorZ;
+        return dx * dx + dz * dz;
+      }
+
+      at.sort((a, b) {
+        final f = far(a).compareTo(far(b));
+        if (f != 0) return f;
+        return a.$1 != b.$1 ? a.$1.compareTo(b.$1) : a.$2.compareTo(b.$2);
+      });
+      for (final (x, z) in at) {
+        final p = RoomPit(
+          id: id,
+          x: x,
+          z: z,
+          width: w,
+          depth: l,
+          deep: 2,
+          liquid: liquid,
+        );
+        // (A new one on its own, not opening into one beside it.)
+        if (pitProblem(d, p) != null || d.pits.any(p.touches)) continue;
+        final next = d.copyWith(pits: [...d.pits, p]);
+        final r = repairRoom(next);
+        if (_whole(r, next)) {
+          _setTo(next, r);
+          return true;
+        }
+      }
+    }
+    refuse('There is no room for a pit');
+    return false;
+  }
+
+  /// Whether nothing that [next] asks for was lost in [now], it made
+  /// whole.
+  static bool _whole(RoomDesign now, RoomDesign next) =>
+      now.objects.length == next.objects.length &&
+      now.openings.length == next.openings.length &&
+      now.cut.length == next.cut.length &&
+      _sameDecks(now.decks, next.decks) &&
+      listEquals(now.pits, next.pits);
+
+  /// Pit [p] as it now is, only if it fits so: false, and [problem] says
+  /// why not.
+  bool changePit(RoomPit p) {
+    final d = _design;
+    // (The liquid's surface stays a hand over the floor of a pit made
+    // shallower.)
+    if (p.liquid != null && p.level > p.deep - 0.1) {
+      p = p.copyWith(level: ((p.deep - 0.1) * 20).floor() / 20);
+    }
+    // (Made bottomless: no floor for stairs or water.)
+    if (p.bottomless) p = p.copyWith(stairs: const [], liquid: () => null);
+    var why = pitProblem(d, p);
+    if (why == null) {
+      final with_ = d.withPit(p);
+      for (final s in p.stairs) {
+        why ??= pitStairProblem(with_, p, s);
+      }
+    }
+    if (why != null) {
+      refuse(why);
+      return false;
+    }
+    return setKeeping(d.withPit(p), 'Something stands there');
+  }
+
+  /// Adds stairs (or a ramp) down into pit [id], on the first edge with
+  /// room for them.
+  bool addPitStairs(String id, {bool ramp = false}) {
+    final d = _design;
+    final p = d.pit(id);
+    if (p == null) return false;
+    if (p.stairs.length >= RoomPit.maxStairs) {
+      refuse('The pit has all the stairs it can');
+      return false;
+    }
+    final sid = d.freeId(ramp ? 'ramp' : 'stairs');
+    String? why;
+    for (final side in const [
+      RoomWall.front,
+      RoomWall.right,
+      RoomWall.left,
+      RoomWall.back,
+    ]) {
+      final (a0, a1) = p.edgeSpan(side);
+      for (final w in const [2, 1]) {
+        for (var at = a0; at + w <= a1; at++) {
+          final s = RoomStair(
+            id: sid,
+            ramp: ramp,
+            side: side,
+            at: at,
+            width: w,
+          );
+          final no = pitStairProblem(d, p, s);
+          if (no != null) {
+            why ??= no;
+            continue;
+          }
+          final next = d.withPit(p.copyWith(stairs: [...p.stairs, s]));
+          final r = repairRoom(next);
+          if (_whole(r, next)) {
+            _setTo(next, r);
+            return true;
+          }
+        }
+      }
+    }
+    refuse(why ?? 'Something stands where they would go');
     return false;
   }
 

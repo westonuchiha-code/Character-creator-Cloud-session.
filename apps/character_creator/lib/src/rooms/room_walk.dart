@@ -299,7 +299,7 @@ class RoomWalk {
         scene
           ..fogNear = near
           ..fogFar = far;
-        if (d.outdoor) {
+        if (d.hasSky) {
           roomSkyOn(scene, d);
         } else {
           scene
@@ -337,6 +337,7 @@ class RoomWalk {
       if (_sayLeft <= 0) say = null;
     }
     _view?.animateRides(time);
+    _view?.animatePlatforms(time);
     _swing(dt);
     final c = char;
     if (c == null) return;
@@ -719,7 +720,7 @@ class RoomWalk {
     );
     final p = target - f * dist;
     final d = design;
-    if (!d.outdoor) {
+    if (!d.hasSky) {
       final (cx, cz) = map.cellAt(p.x, p.z);
       if (d.isFloor(cx, cz)) p.y = math.min(p.y, d.height - 0.25);
     }

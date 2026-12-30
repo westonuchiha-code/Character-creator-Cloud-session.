@@ -59,6 +59,7 @@ class RoomAt {
     this.building,
     this.lining,
     this.thing,
+    this.platform,
     this.mark,
     this.tool = TerrainTool.raise,
     this.size = 3,
@@ -75,6 +76,7 @@ class RoomAt {
         building: c.building,
         lining: c.lining,
         thing: c.logicPick,
+        platform: c.platform,
         mark: c.chosenMark,
         tool: c.terrainTool,
         size: c.brushSize,
@@ -84,7 +86,7 @@ class RoomAt {
 
   final RoomDesign d;
   final int x, z, level;
-  final String? building, lining, thing;
+  final String? building, lining, thing, platform;
   final int? mark;
   final TerrainTool tool;
   final double size;
@@ -99,6 +101,7 @@ class RoomAt {
     ..building = building
     ..lining = lining
     ..logicPick = thing
+    ..platform = platform
     ..chosenMark = mark
     ..terrainTool = tool
     ..brushSize = size
@@ -243,6 +246,7 @@ class RoomOptions extends EveryOption<RoomAt> {
         rooms: roomNames,
         onHoldItem: c.holdItem,
         onHoldCar: c.holdCar,
+        onHoldPlatform: c.holdPlatform,
       ),
       // (Something else picked, or the camera moved.)
       showed: () =>
@@ -250,6 +254,7 @@ class RoomOptions extends EveryOption<RoomAt> {
           c.building != d.building ||
           c.lining != d.lining ||
           c.logicPick != d.thing ||
+          c.platform != d.platform ||
           c.chosenMark != d.mark,
     );
   }
@@ -616,6 +621,57 @@ List<RoomAt> placeBases() {
         ],
       ),
     ),
+    // (A tall hall: a deck as high as they go.)
+    RoomAt(
+      emptyRoom(24, height: RoomDesign.maxHeight).copyWith(
+        decks: const [
+          RoomDeck(id: 'deck1', x: 8, z: 9, width: 8, depth: 6, height: 2.4),
+        ],
+      ),
+    ),
+    // (A shallow pit with stairs down, and a pool.)
+    RoomAt(
+      emptyRoom(24, height: 4).copyWith(
+        pits: const [
+          RoomPit(
+            id: 'pit1',
+            x: 4,
+            z: 5,
+            width: 12,
+            depth: 10,
+            deep: 1,
+            stairs: [RoomStair(id: 'stairs1', side: RoomWall.back, at: 6)],
+          ),
+        ],
+      ),
+    ),
+    RoomAt(
+      emptyRoom(24, height: 4).copyWith(
+        pits: const [
+          RoomPit(
+            id: 'pit1',
+            x: 4,
+            z: 5,
+            width: 6,
+            depth: 6,
+            deep: 2,
+            liquid: PitLiquid.water,
+          ),
+        ],
+      ),
+    ),
+    // (A walled yard under the sky, a pit in it and a deck at its walls'
+    // tops.)
+    RoomAt(
+      emptyRoom(24, height: 6).copyWith(
+        openSky: true,
+        skyFade: () => const SkyFade(0xFFF2C47C, glow: 0x80FFB060),
+        pits: const [RoomPit(id: 'pit1', x: 10, z: 8, deep: 2)],
+        decks: const [
+          RoomDeck(id: 'deck1', x: 0, z: 0, width: 6, depth: 4, height: 6),
+        ],
+      ),
+    ),
     RoomAt(yard),
     RoomAt(land.copyWith(terrain: () => hills(land))),
     RoomAt(
@@ -732,6 +788,35 @@ List<RoomAt> placeBases() {
                 TrackPiece(kind: TrackPieceKind.curve, radius: 11, angle: 180),
               ],
             ],
+          ),
+        ],
+      ),
+    ),
+    // (A road with guardrails, open in one place.)
+    RoomAt(
+      town.copyWith(
+        streets: const [
+          RoomStreet(
+            id: 'street1',
+            points: [(0, 22), (43, 22)],
+            rails: StreetRails.both,
+            railGaps: [RailGap(6, 12)],
+          ),
+        ],
+      ),
+    ),
+    // (A track in the sky, not in its look's own colours: those are its
+    // first colourway.)
+    RoomAt(
+      area(80).copyWith(
+        tracks: const [
+          RoomTrack(
+            id: 'track1',
+            x: 40,
+            z: 20,
+            floats: true,
+            pieces: [TrackPiece(length: 15), TrackPiece(length: 15)],
+            sky: TrackSky(deck: 0xFF336699),
           ),
         ],
       ),

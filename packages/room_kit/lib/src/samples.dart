@@ -8,6 +8,7 @@ import 'battle_places.dart';
 import 'beach_snow_samples.dart';
 import 'design.dart';
 import 'forest_sample.dart';
+import 'heights_sample.dart';
 import 'industrial_sample.dart';
 import 'arena_samples.dart';
 import 'junkyard_sample.dart';
@@ -15,9 +16,12 @@ import 'outdoor_sample.dart';
 import 'pond_sample.dart';
 import 'road_sample.dart';
 import 'town_edge_sample.dart';
+import 'sky_track_sample.dart';
+import 'yard_sample.dart';
 import 'track_sample.dart';
 import 'rules.dart';
 import 'jrpg_rooms.dart';
+import 'platform_hall.dart';
 import 'showcase_rooms.dart';
 
 export 'battle_places.dart'
@@ -29,6 +33,8 @@ export 'battle_places.dart'
         greatHallBattle,
         townStreetBattle;
 export 'forest_sample.dart' show forestSample;
+export 'heights_sample.dart' show sunkenHallSample;
+export 'yard_sample.dart' show castleYardSample;
 export 'industrial_sample.dart' show industrialSample;
 export 'arena_samples.dart'
     show arenaSamplesMissed, bangerSample, drainedPoolSample;
@@ -40,6 +46,7 @@ export 'beach_snow_samples.dart' show beachTownSample, snowTownSample;
 export 'town_edge_sample.dart' show townEdgeSample;
 export 'road_sample.dart' show interchangeSample, roadSample, townStreetsSample;
 export 'track_sample.dart' show trackSample, sampleCircuit;
+export 'sky_track_sample.dart' show skyTrackSample, sampleSkyTrack;
 export 'jrpg_rooms.dart';
 export 'showcase_rooms.dart';
 
@@ -790,6 +797,7 @@ List<RoomDesign> get roomSamples => [
   beachTownSample,
   snowTownSample,
   trackSample,
+  skyTrackSample,
   roadSample,
   interchangeSample,
   townStreetsSample,
@@ -801,6 +809,9 @@ List<RoomDesign> get roomSamples => [
   ...battlePlaces,
   ...showcaseRooms,
   ...jrpgRooms,
+  sunkenHallSample,
+  castleYardSample,
+  platformHallSample,
 ];
 
 /// What a new room starts as.

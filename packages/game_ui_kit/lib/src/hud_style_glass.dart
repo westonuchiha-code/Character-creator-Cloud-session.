@@ -4,6 +4,7 @@
 import 'dart:math' as math;
 
 import 'hud_smooth.dart';
+import 'touch_smooth.dart';
 import 'vg.dart';
 
 class GlassStyle extends SmoothStyle {
@@ -291,6 +292,40 @@ class GlassStyle extends SmoothStyle {
     ];
     g.poly(pts, solid(colour ?? 0x900C5A66));
     g.stroke(pts, 1.5, solid(edge), closed: true);
+  }
+
+  @override
+  double get touchEase => 0;
+  @override
+  int touchInk(TouchBox b) =>
+      b.lit ? 0xFF06363C : (b.ready ? gold : 0xFFF2FFFD);
+
+  /// A six-sided pane, lit along its upper edge like the others.
+  @override
+  void touchPlate(Vg g, TouchBox b) {
+    final o = b.inset(b.u * 0.8), p = o.hexagon;
+    final tint = b.lit ? teal : 0xFF0C5A66;
+    final top = b.lit || b.knob ? 0.92 : 0.66,
+        foot = b.lit ? 0.72 : (b.knob ? 0.8 : 0.36);
+    g.poly(p, vGrad(b.y, faded(tint, top), b.y + b.h, faded(tint, foot)));
+    final q = o.h * 0.27, k = 0.42;
+    g.poly([
+      o.x + q * (1 - k * 2 * 0.5),
+      o.y + o.h * k * 0.5,
+      o.x + q,
+      o.y,
+      o.x + o.w - q,
+      o.y,
+      o.x + o.w - q * (1 - k),
+      o.y + o.h * k * 0.5,
+    ], solid(0x26FFFFFF));
+    final c = b.ready ? gold : edge;
+    g.stroke(p, b.u * 0.7, solid(faded(c, b.off ? 0.3 : 0.55)), closed: true);
+    g.stroke(
+      [p[0], p[1], p[2], p[3], p[4], p[5], p[6], p[7]],
+      b.u * 1.6,
+      solid(faded(c, b.off ? 0.5 : 1)),
+    );
   }
 
   @override

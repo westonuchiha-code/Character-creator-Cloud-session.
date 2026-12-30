@@ -15,6 +15,7 @@ import 'ground.dart';
 import 'area_backdrop.dart';
 import 'battle.dart';
 import 'marks.dart';
+import 'pits.dart';
 import 'water.dart';
 import 'room_sky.dart';
 import 'buildings.dart';
@@ -28,6 +29,7 @@ import 'tracks.dart';
 import 'terrain.dart';
 import 'limits.dart';
 import 'packed.dart';
+import 'platforms.dart' show RoomPlatform;
 import 'read.dart';
 
 export 'area_backdrop.dart';
@@ -35,6 +37,7 @@ export 'ground.dart';
 export 'grade.dart';
 export 'battle.dart';
 export 'marks.dart';
+export 'pits.dart';
 export 'water.dart';
 export 'room_sky.dart';
 export 'buildings.dart';
@@ -44,12 +47,14 @@ export 'closures.dart';
 export 'linings.dart';
 export 'landforms.dart';
 export 'limits.dart';
+export 'rails.dart';
 export 'road_data.dart';
 export 'road_hill.dart';
 export 'road_tunnel.dart';
 export 'road_viaduct.dart';
 export 'streets.dart';
 export 'tracks.dart';
+export 'sky_tracks.dart';
 export 'terrain.dart';
 
 /// The four walls. [inward] is the way the wall's inside faces.
@@ -515,8 +520,12 @@ class PlacedObject {
     this.colourway,
     this.item,
     this.car,
+    this.platform,
   });
   final String id, type;
+
+  /// A moving platform's own numbers (null: not one, platforms.dart).
+  final RoomPlatform? platform;
 
   /// A Car Creator car's design (its JSON, kind `car`, its damage in
   /// it; null: not a placed car, room_cars.dart).
@@ -590,6 +599,7 @@ class PlacedObject {
     String? Function()? colourway,
     Map<String, Object?>? Function()? item,
     Map<String, Object?>? Function()? car,
+    RoomPlatform? Function()? platform,
   }) => PlacedObject(
     id: id ?? this.id,
     type: type ?? this.type,
@@ -607,6 +617,7 @@ class PlacedObject {
     colourway: colourway == null ? this.colourway : colourway(),
     item: item == null ? this.item : item(),
     car: car == null ? this.car : car(),
+    platform: platform == null ? this.platform : platform(),
   );
 
   PlacedObject withState(String key, Object? value) =>
@@ -629,6 +640,7 @@ class PlacedObject {
     if (colourway != null) 'colourway': colourway,
     if (item != null) 'item': item,
     if (car != null) 'car': car,
+    if (platform != null) 'platform': platform!.toJson(),
   };
 
   /// Reads an object back: version 2 (`state` its value, `flags`) or
@@ -673,6 +685,7 @@ class PlacedObject {
       car: j['car'] is Map
           ? {for (final e in (j['car'] as Map).entries) '${e.key}': e.value}
           : null,
+      platform: RoomPlatform.fromJson(j['platform']),
     );
   }
 
@@ -694,7 +707,8 @@ class PlacedObject {
       other.level == level &&
       other.colourway == colourway &&
       _itemEq(other.item, item) &&
-      _itemEq(other.car, car);
+      _itemEq(other.car, car) &&
+      other.platform == platform;
 
   @override
   int get hashCode => Object.hash(
@@ -801,8 +815,10 @@ class RoomDesign {
     this.battle,
     this.marks = const [],
     this.waters = const [],
+    this.pits = const [],
     this.rough = false,
     this.crumbled = false,
+    this.openSky = false,
     this.vaulted = false,
     this.snow = 0,
     this.wet = 0,
@@ -828,7 +844,7 @@ class RoomDesign {
 
   /// Room sizes in cells (80: 40 m, a mall's hall; outdoors 6144:
   /// 3072 m, a whole world, 32 of its export's 96 m tiles), and heights
-  /// in metres (8 m: an atrium with a mezzanine).
+  /// in metres (30 m: a tower's hall with ledges all the way up).
   static const minSize = 6, maxSize = 80, maxOutdoorSize = 6144;
 
   /// An outdoor area up to this many cells a side (100 m: a park or a few
@@ -838,7 +854,7 @@ class RoomDesign {
 
   /// The biggest size indoors or out.
   static int maxSizeFor(bool outdoor) => outdoor ? maxOutdoorSize : maxSize;
-  static const minHeight = 2.2, maxHeight = 8.0;
+  static const minHeight = 2.2, maxHeight = 30.0;
 
   /// The most objects a room up to [smallArea] floor cells (a 12 m
   /// square) can hold: engine3d sorts triangles with no depth buffer, so
@@ -859,7 +875,10 @@ class RoomDesign {
   static const maxOpenings = 8, maxOpeningsBig = 32;
 
   /// The most decks, and a fence's heights (0: none).
-  static const maxDecks = 4;
+  static const maxDecks = 24;
+
+  /// The most pits in one room.
+  static const maxPits = 24;
   static const maxFence = 2.0, minFence = 0.6;
 
   /// A clear day.
@@ -963,6 +982,9 @@ class RoomDesign {
   /// Lakes and rivers on an outdoor terrain (water.dart).
   final List<RoomWater> waters;
 
+  /// Pits in the floor (indoor rooms: pits.dart).
+  final List<RoomPit> pits;
+
   /// Rough rock (indoors: a cave): the walls bulge unevenly into the
   /// room in low-poly facets (their foot wanders over the floor's edge)
   /// and the ceiling hangs down in lumps, the doorways' edges kept
@@ -974,6 +996,17 @@ class RoomDesign {
   /// by whatever is set against them). Indoor rooms only (build.dart,
   /// rough_build.dart).
   final bool crumbled;
+
+  /// A walled yard: an indoor room with no ceiling, its walls whole to
+  /// their full [height] and thick enough to have a top
+  /// ([roomWallDepth], build.dart), under a [sky] with its light and
+  /// [time] of day as an outdoor area has. Everything else is as in any
+  /// room (its finishes, doors, decks, [pits]); [rough] and [crumbled]
+  /// walls stay so.
+  final bool openSky;
+
+  /// Whether it stands under a [sky]: outdoors, or a yard ([openSky]).
+  bool get hasSky => outdoor || openSky;
 
   /// An arched (barrel-vaulted) ceiling along the room's length, rising
   /// from its long walls to the full height in the middle (a sewer's
@@ -1112,6 +1145,25 @@ class RoomDesign {
     return null;
   }
 
+  /// The pit cell ([x], [z]) is in, if any.
+  RoomPit? pitAt(int x, int z) {
+    for (final p in pits) {
+      if (p.covers(x, z)) return p;
+    }
+    return null;
+  }
+
+  RoomPit? pit(String id) {
+    for (final p in pits) {
+      if (p.id == id) return p;
+    }
+    return null;
+  }
+
+  /// Whether cell ([x], [z]) is floor to stand on: floor, and no pit.
+  bool isGround(int x, int z) =>
+      isFloor(x, z) && (pits.isEmpty || pitAt(x, z) == null);
+
   RoomDeck? deck(String id) {
     for (final k in decks) {
       if (k.id == id) return k;
@@ -1170,6 +1222,7 @@ class RoomDesign {
       for (final c in closures) c.id,
       for (final l in linings) l.id,
       for (final w in waters) w.id,
+      for (final p in pits) ...[p.id, for (final s in p.stairs) s.id],
     };
     for (var n = 1; ; n++) {
       if (!used.contains('$prefix$n')) return '$prefix$n';
@@ -1209,8 +1262,10 @@ class RoomDesign {
     RoomBattle? Function()? battle,
     List<RoomMark>? marks,
     List<RoomWater>? waters,
+    List<RoomPit>? pits,
     bool? rough,
     bool? crumbled,
+    bool? openSky,
     bool? vaulted,
     double? snow,
     double? wet,
@@ -1250,8 +1305,10 @@ class RoomDesign {
       battle: battle == null ? this.battle : battle(),
       marks: marks ?? this.marks,
       waters: waters ?? this.waters,
+      pits: pits ?? this.pits,
       rough: rough ?? this.rough,
       crumbled: crumbled ?? this.crumbled,
+      openSky: openSky ?? this.openSky,
       vaulted: vaulted ?? this.vaulted,
       snow: snow ?? this.snow,
       wet: wet ?? this.wet,
@@ -1338,6 +1395,9 @@ class RoomDesign {
   RoomDesign withDeck(RoomDeck k) =>
       copyWith(decks: [for (final x in decks) x.id == k.id ? k : x]);
 
+  RoomDesign withPit(RoomPit p) =>
+      copyWith(pits: [for (final x in pits) x.id == p.id ? p : x]);
+
   RoomDesign withArea(GroundArea a) =>
       copyWith(areas: [for (final x in areas) x.id == a.id ? a : x]);
 
@@ -1368,8 +1428,9 @@ class RoomDesign {
     if (cut.isNotEmpty)
       'plan': limits.big ? packBytes(utf8.encode(planRows.join())) : planRows,
     if (outdoor) ...{'outdoor': true, 'fence': fence, 'sky': colourHex(sky)},
-    if (outdoor && skyFade != null) 'skyFade': skyFade!.toJson(),
-    if (outdoor && time != null) 'time': time!.name,
+    if (openSky && !outdoor) ...{'openSky': true, 'sky': colourHex(sky)},
+    if (hasSky && skyFade != null) 'skyFade': skyFade!.toJson(),
+    if (hasSky && time != null) 'time': time!.name,
     if (lighting != null) 'lighting': lighting,
     if (realistic) 'style': style.name,
     'openings': [for (final o in openings) o.toJson()],
@@ -1399,6 +1460,7 @@ class RoomDesign {
     if (marks.isNotEmpty) 'marks': [for (final m in marks) m.toJson()],
     if (outdoor && waters.isNotEmpty)
       'waters': [for (final w in waters) w.toJson()],
+    if (!outdoor && pits.isNotEmpty) 'pits': [for (final p in pits) p.toJson()],
     if (rough && !outdoor) 'rough': true,
     if (crumbled && !outdoor) 'crumbled': true,
     if (vaulted && !outdoor) 'vaulted': true,
@@ -1411,6 +1473,7 @@ class RoomDesign {
   static RoomDesign? fromJson(Object? j) {
     if (j is! Map || j['kind'] != kind) return null;
     final outdoor = j['outdoor'] == true;
+    final openSky = !outdoor && j['openSky'] == true;
     int size(Object? v, int fallback) =>
         (numOf(v)?.toInt() ?? fallback).clamp(minSize, maxSizeFor(outdoor));
     final w = size(j['width'], 10), dp = size(j['depth'], 8);
@@ -1462,9 +1525,11 @@ class RoomDesign {
           ? (numOf(j['fence'])?.toDouble() ?? 0).clamp(0.0, maxFence)
           : 0,
       // (As it is saved: a sky is an outdoor area's.)
-      sky: outdoor ? colourFromHex(j['sky']) ?? defaultSky : defaultSky,
-      skyFade: outdoor ? SkyFade.fromJson(j['skyFade']) : null,
-      time: outdoor
+      sky: outdoor || openSky
+          ? colourFromHex(j['sky']) ?? defaultSky
+          : defaultSky,
+      skyFade: outdoor || openSky ? SkyFade.fromJson(j['skyFade']) : null,
+      time: outdoor || openSky
           ? DayTime.values.where((t) => t.name == j['time']).firstOrNull
           : null,
       lighting: j['lighting'] is String ? j['lighting'] as String : null,
@@ -1524,8 +1589,13 @@ class RoomDesign {
         if (outdoor && j['waters'] is List)
           for (final w in j['waters'] as List) ?RoomWater.fromJson(w, limits),
       ],
+      pits: [
+        if (!outdoor && j['pits'] is List)
+          for (final p in j['pits'] as List) ?RoomPit.fromJson(p),
+      ],
       rough: !outdoor && j['rough'] == true,
       crumbled: !outdoor && j['crumbled'] == true,
+      openSky: openSky,
       vaulted: !outdoor && j['vaulted'] == true,
       snow: outdoor ? (numOf(j['snow'])?.toDouble() ?? 0).clamp(0.0, 1.0) : 0,
       wet: outdoor ? (numOf(j['wet'])?.toDouble() ?? 0).clamp(0.0, 1.0) : 0,
@@ -1574,8 +1644,10 @@ class RoomDesign {
       other.battle == battle &&
       _listEq(other.marks, marks) &&
       _listEq(other.waters, waters) &&
+      _listEq(other.pits, pits) &&
       other.rough == rough &&
       other.crumbled == crumbled &&
+      other.openSky == openSky &&
       other.vaulted == vaulted &&
       other.snow == snow &&
       other.wet == wet &&
@@ -1617,8 +1689,10 @@ class RoomDesign {
       battle,
       Object.hashAll(marks),
       Object.hashAll(waters),
+      Object.hashAll(pits),
       rough,
       crumbled,
+      openSky,
       vaulted,
       snow,
       wet,
@@ -1839,7 +1913,7 @@ class RoomDeck {
   /// (cells), the most stairs and ramps on one, the slab's thickness,
   /// the parapet's height and thickness, and the headroom kept over it
   /// under a ceiling.
-  static const minHeight = 1.0, maxHeight = 4.0, heightStep = 0.2;
+  static const minHeight = 1.0, maxHeight = 24.0, heightStep = 0.2;
   static const minSize = 2, maxStairs = 4;
   static const slab = 0.2, parapet = 1.0, parapetThickness = 0.1;
   static const headroom = 2.0;
@@ -1953,7 +2027,7 @@ class RoomDeck {
 }
 
 /// Stairs or a ramp ([ramp]) down from a deck's edge on [side] to the
-/// floor: [at] cells along that edge (x for the back and front edges, z
+/// floor, or to a lower deck beside it ([base]: that deck's height): [at] cells along that edge (x for the back and front edges, z
 /// for the sides), [width] cells wide. They run out from the edge, away
 /// from the deck, [length] cells.
 class RoomStair {
@@ -1963,11 +2037,19 @@ class RoomStair {
     this.side = RoomWall.front,
     this.at = 0,
     this.width = 2,
+    this.base = 0,
   });
   final String id;
   final bool ramp;
   final RoomWall side;
   final int at, width;
+
+  /// How high its foot stands (metres): 0 the floor, else the top of the
+  /// lower deck it comes down on.
+  final double base;
+
+  /// How far it rises from its foot to deck [k].
+  double riseOf(RoomDeck k) => k.height - base;
 
   static const minWidth = 1, maxWidth = 8;
 
@@ -1975,9 +2057,9 @@ class RoomStair {
   /// deeper; a ramp rises this much a cell (1 in 2.5).
   static const maxRise = 0.2, stepRun = 0.25, rampRise = 0.2;
 
-  /// The steps up to a deck [height] metres up (a ramp: none).
+  /// The steps up a rise of [height] metres ([riseOf]; a ramp: none).
   int steps(double height) =>
-      ramp ? 0 : (height / maxRise - 1e-6).ceil().clamp(1, 100);
+      ramp ? 0 : (height / maxRise - 1e-6).ceil().clamp(1, 200);
 
   /// Cells it runs out from the deck.
   int length(double height) => ramp
@@ -1989,9 +2071,10 @@ class RoomStair {
   double run(double height) =>
       ramp ? 0 : length(height) * RoomDesign.cell / steps(height);
 
-  /// The floor cells it stands on, from deck [k].
+  /// The cells it stands on (the floor's, or the lower deck's), from
+  /// deck [k].
   Set<(int, int)> cells(RoomDeck k) {
-    final n = length(k.height), l = k.edgeLine(side);
+    final n = length(riseOf(k)), l = k.edgeLine(side);
     return {
       for (var a = at; a < at + width; a++)
         for (var i = 0; i < n; i++)
@@ -2010,12 +2093,14 @@ class RoomStair {
     RoomWall? side,
     int? at,
     int? width,
+    double? base,
   }) => RoomStair(
     id: id ?? this.id,
     ramp: ramp ?? this.ramp,
     side: side ?? this.side,
     at: at ?? this.at,
     width: width ?? this.width,
+    base: base ?? this.base,
   );
 
   Map<String, Object?> toJson() => {
@@ -2024,6 +2109,7 @@ class RoomStair {
     'side': side.name,
     'at': at,
     'width': width,
+    if (base != 0) 'base': base,
   };
 
   static RoomStair? fromJson(Object? j) {
@@ -2036,6 +2122,7 @@ class RoomStair {
       side: RoomWall.byName(j['side']),
       at: numOf(j['at'])?.toInt() ?? 0,
       width: numOf(j['width'])?.toInt() ?? 2,
+      base: numOf(j['base'])?.toDouble() ?? 0,
     );
   }
 
@@ -2046,10 +2133,11 @@ class RoomStair {
       other.ramp == ramp &&
       other.side == side &&
       other.at == at &&
-      other.width == width;
+      other.width == width &&
+      other.base == base;
 
   @override
-  int get hashCode => Object.hash(id, ramp, side, at, width);
+  int get hashCode => Object.hash(id, ramp, side, at, width, base);
 }
 
 /// Rounds to 4 decimals (metres in files).

@@ -62,6 +62,37 @@ Px _grid(List<String> rows, int size) {
 
 /// More command icons (16 x 16), beside icons.dart's.
 const moreCommandGrids = <String, List<String>>{
+  'about': [
+    '....bbbbbb....',
+    '..bbccccccbb..',
+    '.bccbbwwbbbbB.',
+    '.bcbbbwwbbbbB.',
+    'bcbbbbbbbbbbbB',
+    'bcbbbwwwbbbbbB',
+    'bcbbbbwwbbbbbB',
+    'bbbbbbwwbbbbbB',
+    'bbbbbbwwbbbbbB',
+    'bbbbbbwwbbbbbB',
+    '.bbbbwwwwbbbB.',
+    '.bbbbbbbbbbBB.',
+    '..BBbbbbbbBB..',
+    '....BBBBBB....',
+  ],
+  'saved': [
+    '.yyyyy........',
+    'ytttttY.......',
+    'yttttttYYYYYY.',
+    'yYYYYYYYYYYYYN',
+    'yYwwwwwwwwwwYN',
+    'yYwllllllllwYN',
+    'yyyyyyyyyyyyyY',
+    'yttttttttttttY',
+    'ytyyyyyyyyyyyY',
+    'ytyyyyyyyyyyyY',
+    'yyyyyyyyyyyyyY',
+    'yyyyyyyyyyyyyY',
+    '.YYYYYYYYYYYY.',
+  ],
   'talk': [
     '..llllllllll..',
     '.lwwwwwwwwwwl.',
@@ -481,7 +512,11 @@ List<UiPiece> screenPlainPieces() {
         id: 'icon_$id',
         group: 'Icons',
         frames: [_grid(g, 16)],
-        about: 'Menu command: ${id.replaceAll('_', ' ')}',
+        about: switch (id) {
+          'about' => 'About this game, information',
+          'saved' => 'My saved things (a folder)',
+          _ => 'Menu command: ${id.replaceAll('_', ' ')}',
+        },
       ),
     UiPiece(
       id: 'icon_mail',

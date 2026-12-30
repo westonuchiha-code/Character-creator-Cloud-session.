@@ -164,7 +164,7 @@ class BattleSpace {
       final a = i * math.pi / 4, r = i == 8 ? 0.0 : room - 0.05;
       final px = x + math.cos(a) * r, pz = z + math.sin(a) * r;
       final c = _cell(px, pz);
-      if (!d.isFloor(c.$1, c.$2)) return false;
+      if (!d.isGround(c.$1, c.$2)) return false;
       if ((groundHeight(d, px, pz) - y).abs() > 0.3) return false;
       for (final (from, to) in _cells[c] ?? const <(double, double)>[]) {
         if (to > y + 0.15 && from < y + tall) return false;
@@ -227,7 +227,7 @@ class BattleSpace {
   /// no floor.
   bool taken(double x, double z) {
     final c = _cell(x, z);
-    if (!d.isFloor(c.$1, c.$2)) return true;
+    if (!d.isGround(c.$1, c.$2)) return true;
     final y = groundHeight(d, x, z);
     for (final (from, to) in _cells[c] ?? const <(double, double)>[]) {
       if (to > y + 0.15 && from < y + 2) return true;

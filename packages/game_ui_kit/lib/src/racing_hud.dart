@@ -15,6 +15,7 @@ import 'numbers.dart' show NumberStyle;
 import 'piece.dart';
 import 'racing_draw.dart';
 import 'theme.dart';
+import 'touch_retro.dart';
 
 const racingGroup = 'Racing HUD';
 
@@ -84,6 +85,33 @@ class HudPiece extends UiPiece {
     }
     return out;
   }
+}
+
+/// A racing piece drawn when its pictures are first asked for: a page
+/// that lists many does not draw them all.
+class LateHudPiece extends HudPiece {
+  LateHudPiece({
+    required super.id,
+    required this.width,
+    required this.height,
+    required this.draw,
+    required super.hud,
+    super.style,
+    super.smooth,
+    super.theme,
+    super.kind,
+    super.frameNames,
+    super.about,
+  }) : super(frames: const []);
+
+  final List<Px> Function() draw;
+
+  /// The size of a frame, known before it is drawn.
+  @override
+  final int width, height;
+  late final List<Px> _frames = draw();
+  @override
+  List<Px> get frames => _frames;
 }
 
 /// The colours a theme gives the HUD.
@@ -679,14 +707,19 @@ List<UiPiece> racingThemedPieces(UiTheme t) {
   }
 
   // Timers.
-  const timeLabels = ['TIME', 'BEST', 'LAP'];
+  const timeLabels = ['TIME', 'BEST', 'LAP', 'LAST'];
   Px time(int k) {
     final g = _tag(
       l,
       128,
       21,
       tab: 37,
-      tabRamp: k == 1 ? l.cool : (k == 2 ? l.rim : l.pop),
+      tabRamp: switch (k) {
+        1 => l.cool,
+        2 => l.rim,
+        3 => t.grey,
+        _ => l.pop,
+      },
     );
     g.onTab(textPx(timeLabels[k], 'comic', l.ink));
     return g.px;
@@ -940,10 +973,10 @@ List<UiPiece> racingThemedPieces(UiTheme t) {
     HudPiece(
       id: 'race_time_plate',
       theme: t,
-      frames: [for (var k = 0; k < 3; k++) _done(time(k), l)],
+      frames: [for (var k = 0; k < 4; k++) _done(time(k), l)],
       kind: UiKind.variants,
-      frameNames: const ['time', 'best', 'lap'],
-      about: 'Timer plate: race time, best lap or this lap',
+      frameNames: const ['time', 'best', 'lap', 'last'],
+      about: 'Timer plate: race time, best lap, this lap or the last lap',
       hud: {
         'slots': [
           {
@@ -2124,5 +2157,7 @@ List<UiPiece> racingMoreThemedPieces(UiTheme t) {
             'and "to".',
       },
     ),
+    // On a phone.
+    ...touchRetroPieces(t),
   ];
 }

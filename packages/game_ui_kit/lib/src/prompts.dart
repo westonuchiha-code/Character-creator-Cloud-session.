@@ -355,6 +355,63 @@ List<UiPiece> promptPieces() {
     ),
   );
 
+  // Start and Select: longer pills, told apart by their marks (no words).
+  Px marked(bool start, bool pressed) {
+    final dy = pressed ? 1 : 0;
+    final m = Px(23, 13);
+    for (var y = 0; y < 11; y++) {
+      for (var x = 0; x < 23; x++) {
+        if (inDisc(x, y, 5, 5, 5.3) ||
+            inDisc(x, y, 17, 5, 5.3) ||
+            (x >= 5 && x <= 17)) {
+          m.set(x, y + dy, _white);
+        }
+      }
+    }
+    final f = _plasticShape(m);
+    f.stamp(
+      start
+          ? const [
+              '##...',
+              '####.',
+              '#####',
+              '#####',
+              '#####',
+              '####.',
+              '##...',
+            ]
+          : const [
+              '#####..',
+              '#...#..',
+              '#.#####',
+              '#.#...#',
+              '###...#',
+              '..#...#',
+              '..#####',
+            ],
+      const {'#': 0xFFF4F6FA},
+      start ? 9 : 8,
+      2 + dy,
+    );
+    if (!pressed) underShadow(f, _ink);
+    return f;
+  }
+
+  for (final start in const [true, false]) {
+    pieces.add(
+      UiPiece(
+        id: start ? 'start_button' : 'select_button',
+        group: 'Prompts',
+        frames: [marked(start, false), marked(start, true)],
+        kind: UiKind.variants,
+        frameNames: const ['up', 'pressed'],
+        about: start
+            ? 'Start button (a triangle): up, pressed'
+            : 'Select button (two squares): up, pressed',
+      ),
+    );
+  }
+
   // Keyboard key caps.
   Px cap({int w = 15, bool pressed = false}) {
     final dy = pressed ? 1 : 0;
