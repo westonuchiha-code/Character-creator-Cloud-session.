@@ -46,3 +46,15 @@ Most wanted first.
 `skConsole`, `skGamepad`, `skBeanbagLeather`, `crate`, `apFiler`,
 `wkMedCabinet`, `vtScope`, `vtMeter`, `vtValveRadio`, `twCooler`, `counter`,
 `tvShelf`, `ofWhiteboardStand`, `apNoticeBoard`, `hmCurtainsShut`.
+
+## The town file's size: what is left as it is
+The pine wall is about 14 MB of `town.glb`: 44 stretches, 283,288 corners of
+needles, and no two corners are the same, so there is nothing in it to share.
+Each stretch is shaped along its own line and stands on its own land. What
+would make it smaller, none of it done:
+- Each stretch built from a few ready-made trees set down again and again:
+  much smaller, but the wood would repeat itself (a change of look).
+- Fewer needle faces in the rows behind (a change of look).
+- Corners written in smaller numbers (`KHR_mesh_quantization`, 40 bytes a corner
+  to about 24, in every export): no change you could see, but every game's
+  loader has to know it. A decision for the export standard, not for this town.

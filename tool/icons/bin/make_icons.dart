@@ -234,6 +234,44 @@ final icons = <String, Art>{
       );
     },
   ),
+  'creature_collector': (
+    0xFF2C3A40,
+    (c) {
+      // A tall house at the wood's edge at night, one window lit, and two
+      // eyes in the grass.
+      grid(
+        c,
+        2,
+        2,
+        const [
+          '.....K...MM.',
+          '..P..KK.MMMM',
+          '..P.KRRKMMMM',
+          '.PPPKRRRKMM.',
+          '.PPKRRRRRK..',
+          'PPPKKKKKKK..',
+          '.PPPHHYYHK..',
+          'PPPPHHYYHK..',
+          'PPPPHHHHHKG.',
+          '..T.HDDHHKGG',
+          'G.TGHDDGEGEG',
+          'GGGGGGGGGGGG',
+        ],
+        const {
+          'K': k,
+          'M': 0xFFE6E2C4,
+          'P': 0xFF16302C,
+          'R': 0xFF6A3A48,
+          'H': 0xFF8A8676,
+          'Y': 0xFFFFC85A,
+          'D': 0xFF3A2A28,
+          'T': 0xFF2A1E1C,
+          'G': 0xFF4A6A48,
+          'E': 0xFFF04A3A,
+        },
+      );
+    },
+  ),
   'crt_tv': (
     0xFF2F6B3A,
     (c) {
