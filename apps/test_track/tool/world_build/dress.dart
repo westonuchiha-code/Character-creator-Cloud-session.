@@ -757,12 +757,11 @@ class _Dresser {
       ('ntBushRound', 'Ember fall', 1.2),
       ('ntBushWide', 'Gold tip', 1.2),
       ('ntBushBerry', 'Blueberry', 1.0),
-      ('ntRockMossy', 'Blue slate', 1.2),
+      ('ntRockPile', 'Blue slate', 1.2),
       ('ntRockBoulder', 'Blue slate', 1.0),
       ('ntGrassTall', 'Rust', 0.8),
       ('ntFern', 'Rust', 1.0),
-      ('ntfLog', 'Birch', 2.0),
-      ('ntfStump', 'Birch', 1.0),
+      ('ntRockTall', 'Basalt', 1.0),
     ]);
   }
 

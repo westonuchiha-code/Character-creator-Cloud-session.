@@ -264,4 +264,31 @@ void main() {
       timeout: const Timeout(Duration(minutes: 30)),
     );
   }
+  // The three later tracks' nights on one sheet (SHEETS=mountains).
+  test(
+    'the mountains at dusk and by night',
+    () async {
+      final shots = <(ui.Image, String)>[];
+      for (final (make, car) in [
+        (westPass, 'car_retroCoupe'),
+        (eastPass, 'car_gullwingCoupe'),
+        (rally, 'car_kei4x4'),
+      ]) {
+        final t = make();
+        for (final (hour, name) in [(18.5, 'dusk'), (0.0, 'night')]) {
+          await drive(t, car, hour, [
+            for (final (at, what) in t.nightViews)
+              (at, '${t.name}: $what, $name'),
+          ], shots);
+        }
+      }
+      await sheet(
+        '$_out/night_mountains.png',
+        shots,
+        title: 'The three mountains at dusk and by night, as the app shows it',
+      );
+    },
+    skip: !_sheets.contains('mountains'),
+    timeout: const Timeout(Duration(minutes: 30)),
+  );
 }
