@@ -9339,6 +9339,9 @@ ground (`packages/room_kit/lib/src/glb_export.dart`):
   (image and `textureSizes` entry of the same name). The lit node's
   `COLOR_0` is that much lower, so **the two meet without a seam**, and
   the pool has room to shine past the picture's own brightness.
+  (Where a terrain's grounds meet, `terrain:<i>_<j>~lit` is only the part
+  of that block's picture under the pool: the lit node has its own
+  `TEXCOORD_0` for it, and `textureSizes` its own smaller size.)
 
 The lit node's `extras`:
 

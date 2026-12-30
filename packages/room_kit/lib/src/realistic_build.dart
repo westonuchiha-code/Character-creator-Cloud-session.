@@ -70,6 +70,8 @@ RoomModel _realisticModel(RoomModel m) {
     if (p.name.startsWith('obj_')) {
       final id = p.name.substring(4);
       final o = d.object(id);
+      // (A fence's panel is painted already: fence_build.dart.)
+      if (o == null && p.extras.containsKey('fence')) return p;
       final out = _realisticThing(p, o?.type ?? '');
       if (!d.outdoor && o != null && !_hung(up)) {
         final t = roomObjectType(o.type);

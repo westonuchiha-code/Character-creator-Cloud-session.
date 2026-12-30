@@ -825,7 +825,8 @@ class _Blends {
           _BlendPiece(a0, b0, a1, b1),
       ];
       if (pieces.isEmpty) return null;
-      return _BlendBlock(pieces, _pack(pieces), grounds.toList()..sort());
+      final cut = _shorter(pieces);
+      return _BlendBlock(cut, _pack(cut), grounds.toList()..sort());
     });
   }
 
@@ -861,6 +862,45 @@ class _Blends {
         fine,
       );
     return m._i.isNotEmpty;
+  }
+
+  /// The most squares of land a side drawn as one.
+  static final _wholeLand = FineLand.coarse.fold(
+    1,
+    (a, c) => math.max(a, c.$1),
+  );
+
+  /// [pieces], those longer than the side of a square that holds them all
+  /// cut in two until none is: one long strip of border (the edge of a
+  /// wood) would else make the whole picture as wide as it is long, most
+  /// of it empty.
+  static List<_BlendPiece> _shorter(List<_BlendPiece> pieces) {
+    var out = pieces;
+    while (true) {
+      final area = out.fold(0, (a, p) => a + p.wide * p.deep);
+      final side = math.max(8 * terrainTexels, math.sqrt(area).ceil());
+      final next = <_BlendPiece>[];
+      // (Never through land drawn several squares as one.)
+      int middle(int a, int b) =>
+          ((a + b) / 2 / _wholeLand).round() * _wholeLand;
+      for (final p in out) {
+        if (p.wide > side && p.wide >= p.deep) {
+          final m = middle(p.i0, p.i1);
+          next
+            ..add(_BlendPiece(p.i0, p.j0, m, p.j1))
+            ..add(_BlendPiece(m, p.j0, p.i1, p.j1));
+        } else if (p.deep > side) {
+          final m = middle(p.j0, p.j1);
+          next
+            ..add(_BlendPiece(p.i0, p.j0, p.i1, m))
+            ..add(_BlendPiece(p.i0, m, p.i1, p.j1));
+        } else {
+          next.add(p);
+        }
+      }
+      if (next.length == out.length) return out;
+      out = next;
+    }
   }
 
   /// Lays [pieces] out on the smallest square picture they fit (steps of
