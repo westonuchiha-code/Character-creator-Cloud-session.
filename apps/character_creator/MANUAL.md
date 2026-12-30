@@ -3720,7 +3720,8 @@ outdoors first.
   wall, Classroom windows (wide, in rows) or Plain. **Roof**: flat with a parapet, pitched, shed, rounded
   edge or rounded overhang; **Roof finish**; **Walls** (brick, render,
   siding, concrete, tiles, corrugated metal, timber boards, cob, all the
-  owner's photo textures, and round logs for a mountain cabin) and the **Wall colour**, **Trim**, **Doors and
+  owner's photo textures, round logs for a mountain cabin, and **Smooth plaster**: even and
+  clean, only faintly marked under its window sills and at its foot) and the **Wall colour**, **Trim**, **Doors and
   frames** and **Roof colour**.
 - **Shutter** (a compound's **Gate**, a school's **Front doors**): none,
   open or closed.

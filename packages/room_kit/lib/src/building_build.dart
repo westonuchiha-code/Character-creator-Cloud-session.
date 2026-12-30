@@ -916,7 +916,9 @@ int _seedOf(String s) {
   // facade() left them open, and how many each side got.)
   final breaches = <_Breach>[];
   final bays = <String, int>{};
-  final trim = fin('stucco', b.trim);
+  // (Smooth plaster: its trim painted as even.)
+  final even = b.wall == WallFinish.plaster;
+  final trim = fin(even ? 'paint' : 'stucco', b.trim);
   final accent = fin('cast', b.accent);
   final concrete = fin('cast', 0xFF9C9890);
   final glass = fin('glass', 0xFF46566C);
@@ -1213,6 +1215,51 @@ int _seedOf(String s) {
       if (q.length >= 3) wall.face(q, n);
     }
 
+    // (Smooth plaster's faint marks: under each window sill, and along the
+    // wall's foot over its plinth. Pieces of the wall itself, in a picture
+    // that ends in the wall's own colour.)
+    const wearDeep = 0.5, wearFoot = 0.25;
+    final worn = even && clip == null;
+    final footWorn = v0 < 0 && v1 > wearFoot + wearDeep;
+    bool sill(_Opening q) =>
+        q.kind == 'window' || q.kind == 'band' || q.kind == 'class';
+    final wear = worn ? fin('plasterWear', wallCol) : null;
+    bool wornPiece(double ua, double ub, double va, double vb) {
+      if (wear == null) return false;
+      final um = (ua + ub) / 2, vm = (va + vb) / 2;
+      double? from;
+      var down = true;
+      for (final q in openings) {
+        if (!sill(q) || um < q.u0 || um > q.u1) continue;
+        if (vm < q.v0 && vm > q.v0 - wearDeep) from = q.v0;
+      }
+      if (from == null &&
+          footWorn &&
+          vm > wearFoot &&
+          vm < wearFoot + wearDeep) {
+        from = wearFoot;
+        down = false;
+      }
+      if (from == null) return false;
+      // (Down the picture from its marked edge, short of its ends.)
+      double t(double v) =>
+          (0.02 + 0.96 * (down ? from! - v : v - from!) / wearDeep).clamp(
+            0.02,
+            0.98,
+          );
+      wear.face(
+        [at(ua, va), at(ub, va), at(ub, vb), at(ua, vb)],
+        n,
+        uv: [
+          (ua / 2, t(va)),
+          (ub / 2, t(va)),
+          (ub / 2, t(vb)),
+          (ua / 2, t(vb)),
+        ],
+      );
+      return true;
+    }
+
     final us = {
       0.0,
       len,
@@ -1222,6 +1269,11 @@ int _seedOf(String s) {
       v0,
       v1,
       for (final q in openings) ...[q.v0, q.v1],
+      if (worn) ...[
+        for (final q in openings)
+          if (sill(q) && q.v0 - wearDeep > v0) q.v0 - wearDeep,
+        if (footWorn) ...[wearFoot, wearFoot + wearDeep],
+      ],
     }.toList()..sort();
     bool open(double a, double v) =>
         openings.any((q) => a > q.u0 && a < q.u1 && v > q.v0 && v < q.v1);
@@ -1235,6 +1287,7 @@ int _seedOf(String s) {
       for (var k = 0; k + 1 < us.length; k++) {
         final ua = us[k], ub = us[k + 1];
         if (ub - ua < 1e-6 || open((ua + ub) / 2, (va + vb) / 2)) continue;
+        if (wornPiece(ua, ub, va, vb)) continue;
         piece([at(ua, va), at(ub, va), at(ub, vb), at(ua, vb)]);
       }
     }
@@ -1953,7 +2006,7 @@ int _seedOf(String s) {
       const r = 1.05, n = 24;
       Vector3 at(double t, double rr, double z) =>
           V(mid + math.sin(t) * rr, cy + math.cos(t) * rr, zo + z);
-      final face = fin('stucco', 0xFFFFFDF4);
+      final face = fin('paint', 0xFFFFFFFF);
       List<Vector3> disc(double z) => [
         for (var k = 0; k < n; k++) at(k / n * math.pi * 2, r, z),
       ];

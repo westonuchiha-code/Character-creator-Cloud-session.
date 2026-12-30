@@ -150,7 +150,11 @@ enum WallFinish {
 
   /// Round logs laid one on another, a mountain cabin's (the snowy
   /// town, step 10c): its picture painted, not a photo tile.
-  logs('Logs', 0xFF9A6238);
+  logs('Logs', 0xFF9A6238),
+
+  /// Smooth plaster, painted even, with only faint marks under the window
+  /// sills and along its foot: its picture painted, not a photo tile.
+  plaster('Smooth plaster', 0xFFFBF4E2);
 
   const WallFinish(this.label, this.colour, [this._tile]);
   final String label;
@@ -1628,8 +1632,7 @@ enum BuildingType {
         ground: GroundFloor.entrance,
         upper: UpperFloors.classrooms,
         roof: BuildingRoof.flat,
-        wall: WallFinish.stucco,
-        wallColour: () => 0xFFF4ECD8,
+        wall: WallFinish.plaster,
         trim: 0xFFFFFFFF,
         accent: 0xFF2E7C8C,
         roofColour: 0xFF8C9C9A,

@@ -7424,7 +7424,7 @@ levels and ramps) with their fronts to the pavement. Each one:
 | `upper` | the floors above: `windows`, `walkways` (outside walkways, a door to each flat), `balconies`, `bands` (band windows), `portholes`, `glass` (glass curtain wall), `classrooms` (wide sliding windows in rows, a ledge over them), `plain` |
 | `roof` | `flat` (with a parapet), `pitched`, `shed`, `round` (rounded edge), `overhang` (big rounded overhang) |
 | `roofFinish` | `standard` (the roof's own), `concrete`, `shingle`, `metal`, `thatch`, `sod` |
-| `wall` | `brick`, `stucco` (render), `siding`, `cast` (concrete), `tiles`, `metal` (corrugated), `boards`, `cob` |
+| `wall` | `brick`, `stucco` (render), `siding`, `cast` (concrete), `tiles`, `metal` (corrugated), `boards`, `cob`, `logs`, `plaster` (smooth, painted even, with faint marks only under the window sills and along its foot; its trim even too) |
 | `wallColour`, `trim`, `accent`, `roofColour` | `#RRGGBB`: the wall (left out: the finish's own colour), window frames/parapet/railings, doors and frames, the roof |
 | `shutter` | `none`, `open`, `closed`: a shopfront's, stall's or garage's rolling shutter, a compound's gate, a school entrance's doors (`none`: shut) |
 | `sign`, `stairs`, `clutter`, `arches`, `deck`, `beams` | a blank sign board (a picture slot); side stairs up to outside walkways; rooftop clutter (a water tank, AC units; a turret and antenna on round forms); arched doors and french windows; a timber deck along its front with steps; beam ends under the roof line |
@@ -7507,7 +7507,7 @@ built and in the .glb, by `packages/room_kit/test/building_seams_test.dart`
 ### The school building
 
 A Japanese-style school in the anime look is a building (the **Japanese
-school (anime)** type): cream walls, rows of classroom windows
+school (anime)** type): even cream walls (`wall: plaster`), rows of classroom windows
 (`upper: classrooms`), a clock tower over the front doors
 (`ground: entrance`, `clockTower`) and a fence round its flat roof. It is
 34 x 13 m as made, porch included, three floors of 3.6 m. `width`,

@@ -114,7 +114,18 @@ void main() {
         ('small', [30, 1.6, 37], [30, 4.4, 20], open, DayTime.day, false),
         ('small_front', [33, 6, 45], [31, 4.6, 14], open, DayTime.day, false),
         ('night', [33, 1.7, 42], [30, 5.2, 18], open, DayTime.night, false),
-        ('clean', [33, 1.7, 42], [30, 5.2, 18], open, DayTime.day, true),
+        // (Full resolution, no fog: the look the games use.)
+        ('clean', [31, 1.5, 36], [30, 5.0, 18], open, DayTime.day, true),
+        (
+          'clean_doors',
+          [32, 1.5, 26],
+          [29.8, 1.8, 18],
+          open,
+          DayTime.day,
+          true,
+        ),
+        ('clean_side', [57, 1.5, 34], [36, 5, 14], shut, DayTime.day, true),
+        ('realistic', [33, 1.7, 42], [30, 5.2, 18], open, DayTime.day, true),
       ];
   for (final (name, eye, to, doors, time, clean) in shots) {
     if (only.isNotEmpty && !only.contains(name)) continue;
@@ -126,7 +137,9 @@ void main() {
           small: name.startsWith('small'),
         );
         final v = await instantiateRoom(
-          buildRoomModel(clean ? d.copyWith(style: RoomStyle.realistic) : d),
+          buildRoomModel(
+            name == 'realistic' ? d.copyWith(style: RoomStyle.realistic) : d,
+          ),
         );
         final (ambient, sun) = outdoorLight(d);
         final s = Scene(
@@ -147,7 +160,7 @@ void main() {
         ]) {
           final c = await buildFacet(
             design.toSpec(),
-            look: clean ? FacetLook.clean : FacetLook.ps1,
+            look: name == 'realistic' ? FacetLook.clean : FacetLook.ps1,
           );
           relaxArms(c);
           final (px, pz) = _at(x, z);
@@ -161,7 +174,7 @@ void main() {
         final (tx, tz) = _at(to[0], to[2]);
         final a = Vector3(ex, eye[1], ez), way = Vector3(tx, to[1], tz) - a;
         final options = clean
-            ? RenderOptions.clean.copyWith(drawDistance: 170)
+            ? RenderOptions.clean.copyWith(drawDistance: 170, fog: false)
             : RenderOptions(drawDistance: 170);
         v.skyAt(a, options.drawDistance);
         final img = await GpuRenderer().renderImage(

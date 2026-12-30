@@ -10,6 +10,7 @@ import 'dart:typed_data';
 import 'package:engine3d/engine3d.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:room_kit/room_kit.dart';
+import 'package:room_kit/src/nature_photos.dart' show buildingFinish;
 
 Map<String, Object?> _json(Uint8List glb) {
   final bd = ByteData.sublistView(glb);
@@ -166,6 +167,31 @@ void main() {
       expect((node('school_entry_lit')['extras'] as Map)['litWhen'], isTrue);
     });
   }
+
+  test('its walls and clock face are even, their marks faint', () {
+    Iterable<int> seen(String name, int colour) =>
+        buildingFinish(name, colour).pixels().toSet();
+    int light(int c) => (c >> 16 & 255) + (c >> 8 & 255) + (c & 255);
+    final wall = BuildingType.school.make('s', 0, 0);
+    expect(wall.wall, WallFinish.plaster);
+    expect(seen('plaster', wall.colour), hasLength(1));
+    expect(seen('paint', 0xFFFFFFFF), hasLength(1));
+    // (The marks end in the wall's own colour, never far from it.)
+    final clean = seen('plaster', wall.colour).single;
+    final marks = seen('plasterWear', wall.colour);
+    expect(marks, contains(clean));
+    for (final c in marks) {
+      expect(light(c), greaterThan(light(clean) * 0.85));
+    }
+    final m = buildRoomModel(_on(_school()));
+    final names = {for (final p in m.root.all) p.material};
+    expect(names, contains('building:plaster_FBF4E2'));
+    expect(names, contains('building:plasterWear_FBF4E2'));
+    expect(names.where((n) => n.contains('stucco')), isEmpty);
+    // (Another building keeps its own walls.)
+    final h = buildRoomModel(_on(BuildingType.house.make('h', 20, 20)));
+    expect(h.root.all.where((p) => p.material.contains('plaster')), isEmpty);
+  });
 
   test('any length, the doors anywhere along it', () {
     for (final width in [14, 20, 24, 40, 56, 80]) {
