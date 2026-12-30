@@ -15,17 +15,16 @@ Everybody in it is made up.
 ## 1. The pitch
 
 You sit in a circle of chairs, seeing through your own eyes. Five people take
-turns telling you their worst night, and the camera cuts to each face as it
-talks. A piano mover got stuck in an elevator. A bus driver chatted to a dead
+turns telling you their worst night; the camera cuts to each face. A piano mover got stuck in an elevator. A bus driver chatted to a dead
 passenger. Then a nurse describes a man somebody dumped outside her hospital.
 The driver took off in a green car with one headlight.
 
 That was your car.
 
 Now it's your turn, and she's sitting next to you. Up and down picks an
-answer, A says it, letting the bar run out says nothing. Confess, invent a
-dead dog, or pass. They ask questions back and remember your answers. Three
-endings. Only one tells you what he said about you.
+answer, A says it, waiting says nothing. Confess, invent a dead dog, or pass.
+They ask questions back and remember your answers. Of three endings, only one
+tells you what he said about you.
 
 ---
 
