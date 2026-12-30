@@ -167,8 +167,7 @@ void main() {
         '-pix_fmt', 'yuv420p', '-movflags', '+faststart', _out,
       ]),
     ))!;
-    final errors = ffmpeg.stderr.transform(const SystemEncoding().decoder);
-    final said = errors.join();
+    ffmpeg.stderr.listen(stderr.add);
     final clock = Stopwatch()..start();
     for (var n = 0; n < _seconds * _fps; n++) {
       await frame(ms: 1);
@@ -189,9 +188,8 @@ void main() {
     }
     await tester.runAsync(() async {
       await ffmpeg.stdin.close();
-      expect(await ffmpeg.exitCode, 0, reason: await said);
+      expect(await ffmpeg.exitCode, 0);
     });
-    // (The loader's workers would keep the test alive.)
-    exit(0);
+    await tester.pumpWidget(const SizedBox());
   }, timeout: const Timeout(Duration(minutes: 60)));
 }
