@@ -17,6 +17,7 @@ import 'package:test_track/src/scene/tyre_smoke.dart';
 import 'package:test_track/src/sim/car_body.dart';
 import 'package:test_track/src/sim/controls.dart';
 import 'package:test_track/src/sim/ground.dart';
+import 'package:test_track/src/sim/tuning.dart';
 import 'package:test_track/src/sim/vec.dart';
 
 import 'support/driver.dart';
@@ -395,14 +396,19 @@ void main() {
       }
 
       /// The strengths seen, in order, and the most cards at once.
-      (List<int>, int) drive(double kmh, double seconds, CarControls held) {
+      (List<int>, int) drive(
+        double kmh,
+        double seconds,
+        CarControls Function(double t) held, {
+        DrivingTuning tuning = const DrivingTuning(),
+      }) {
         final smoke = TyreSmoke(kit, view.tyreSeats);
-        final c = CarBody(view.spec)..placeOn(flat, 0, 0, 0);
+        final c = CarBody(view.spec, tuning: tuning)..placeOn(flat, 0, 0, 0);
         c.velocity = c.forward * (kmh / 3.6);
-        c.controls = held;
         final seen = <int>[];
         var most = 0;
         for (var i = 0; i < 60 * seconds; i++) {
+          c.controls = held(i / 60);
           c
             ..step(1 / 120, flat)
             ..step(1 / 120, flat);
@@ -428,7 +434,7 @@ void main() {
           final (seen, cards) = drive(
             kmh,
             3,
-            CarControls(throttle: 1, steer: steer),
+            (_) => CarControls(throttle: 1, steer: steer),
           );
           expect(seen, isEmpty, reason: '${e.id} $kmh $steer');
           expect(cards, 0, reason: e.id);
@@ -438,10 +444,22 @@ void main() {
       final (built, cards) = drive(
         60,
         4,
-        const CarControls(throttle: 1, steer: 0.6, handbrake: 1),
+        (_) => const CarControls(throttle: 1, steer: 0.6, handbrake: 1),
+        tuning: const KartTuning(),
       );
       expect(built, [1, 2, 3], reason: e.id);
       expect(cards, greaterThan(10), reason: e.id);
+      // The street drift: thicker the deeper it is, thrown in and held.
+      final (deep, _) = drive(
+        75,
+        2,
+        (t) => CarControls(
+          throttle: 1,
+          steer: t < 0.4 ? 0.9 : 0.1,
+          handbrake: t < 0.4 ? 1 : 0,
+        ),
+      );
+      expect(deep.take(2), [1, 2], reason: e.id);
       view.dispose();
     }
   });
@@ -545,6 +563,94 @@ void main() {
     view.dispose();
   });
 
+  test('grass: a short light puff at a back tyre now and then as it rolls, '
+      'more only off a tyre that slides, never over the roof', () async {
+    final kit = await smokeKit();
+    const turf = SurfaceInfo(
+      material: 'ground:x',
+      finish: 'x',
+      skidSet: null,
+      kind: SurfaceKind.turf,
+      road: false,
+    );
+    final flat = FlatGround(surface: turf);
+    for (final e in exports().cars) {
+      final view = await CarView.build(
+        await prepareCar((e.id, exportBytes(e.id))),
+      );
+
+      /// The share of the time each strength is thrown at the front and at
+      /// the back, by any wheel there.
+      ({List<double> front, List<double> back}) drive(
+        double kmh,
+        CarControls Function(CarBody c, double t) held, [
+        double seconds = 20,
+      ]) {
+        final smoke = TyreSmoke(kit, view.tyreSeats);
+        final c = CarBody(view.spec)..placeOn(flat, 0, 0, 0);
+        c.velocity = c.forward * (kmh / 3.6);
+        final front = List.filled(4, 0.0), back = List.filled(4, 0.0);
+        final n = (seconds * 60).round();
+        for (var i = 0; i < n; i++) {
+          c.controls = held(c, i / 60);
+          c
+            ..step(1 / 120, flat)
+            ..step(1 / 120, flat);
+          smoke.follow(c, Vec3.zero, 1 / 60);
+          // (Its wheels are up to speed first.)
+          if (i < 30) continue;
+          var f = 0, b = 0;
+          for (final (k, w) in c.wheels.indexed) {
+            final spray = smoke.sprayOf(k);
+            if (spray == null) continue;
+            expect(spray.$1, 'grass');
+            w.spec.steers
+                ? f = math.max(f, spray.$2)
+                : b = math.max(b, spray.$2);
+          }
+          front[f] += 1 / (n - 30);
+          back[b] += 1 / (n - 30);
+        }
+        return (front: front, back: back);
+      }
+
+      // Rolling at any speed, and round a bend: the light one, at the
+      // back, a small part of the time.
+      for (final kmh in [40.0, 68.0, 110.0]) {
+        for (final steer in [0.0, 0.3]) {
+          final r = drive(
+            kmh,
+            (c, t) =>
+                CarControls(throttle: c.speedKmh < kmh ? 0.6 : 0, steer: steer),
+          );
+          final why = '${e.id} at $kmh, steering $steer: $r';
+          expect(r.front[0], greaterThan(0.99), reason: why);
+          expect(r.back[1], inExclusiveRange(0.02, 0.3), reason: why);
+          expect(r.back[2] + r.back[3], 0, reason: why);
+        }
+      }
+      // Creeping, none.
+      expect(
+        drive(
+          12,
+          (c, t) => CarControls(throttle: c.speedKmh < 12 ? 0.3 : 0),
+        ).back[0],
+        closeTo(1, 1e-6),
+        reason: e.id,
+      );
+      // Thrown round: more, off the back tyres, and never the heavy one.
+      final spun = drive(
+        68,
+        (c, t) => const CarControls(throttle: 1, steer: 1, handbrake: 1),
+        1.6,
+      );
+      expect(spun.back[2], greaterThan(0.3), reason: '${e.id}: $spun');
+      expect(spun.back[3] + spun.front[3], 0, reason: e.id);
+      expect(spun.front[2], 0, reason: e.id);
+      view.dispose();
+    }
+  });
+
   test('a long slide is one unbroken mark a wheel, and the oldest marks '
       'go', () async {
     final s = await session('track_circuit', 'car_roadster');
@@ -554,7 +660,9 @@ void main() {
       budget: 300,
     );
     final flat = FlatGround();
-    final c = CarBody(s.car.spec)..placeOn(flat, 0, 0, 0);
+    // (The kart drift: it goes on and on.)
+    final c = CarBody(s.car.spec, tuning: const KartTuning())
+      ..placeOn(flat, 0, 0, 0);
     c.velocity = c.forward * 20;
     var slid = 0.0;
     for (var i = 0; i < 60 * 14; i++) {
@@ -740,18 +848,91 @@ void main() {
       ),
       closeTo(3.5, 0.1),
     );
-    // Worked free, a little at a time.
-    expect(
-      after((c, t) {
-        c.place(Vec3(0, 0, (t / 1.2).floor() * 0.5), 0);
-        for (final w in c.wheels) {
-          w.contact = true;
+    // Worked free, a little at a time (3 m in 3.5 s): 1.6 m each time is
+    // getting on, half a metre (1.5 km/h) is not.
+    void Function(CarBody, double) worked(double metres) => (c, t) {
+      c.place(Vec3(0, 0, (t / 1.2).floor() * metres), 0);
+      for (final w in c.wheels) {
+        w.contact = true;
+      }
+      c.wheelsOnGround = 4;
+      hold(c, const CarControls(throttle: 1));
+    };
+    expect(after(worked(1.6)), isNull);
+    expect(after(worked(0.5)), closeTo(3.5, 0.1));
+  });
+
+  test('a car whose gas is on but that hardly gets on is stuck too, every '
+      'car; pulling away, crawling on or rocking free is not', () {
+    final flat = FlatGround();
+    for (final spec in allCars()) {
+      /// Seconds until it is stuck (null: not in 12), driven along by hand
+      /// to [at] metres and held with [held] at each moment.
+      double? after(
+        double Function(double t) at,
+        CarControls Function(double t) held, {
+        bool offRoad = true,
+        double setting = 2,
+      }) {
+        final c = CarBody(spec)..placeOn(flat, 0, 0, 0);
+        for (var i = 0; i < 120; i++) {
+          c.step(1 / 120, flat);
         }
-        c.wheelsOnGround = 4;
-        hold(c, const CarControls(throttle: 1));
-      }),
-      isNull,
-    );
+        final y = c.origin.y;
+        final watch = StuckWatch(after: setting);
+        for (var t = 0.0; t < 12; t += frame) {
+          c.place(Vec3(0, y, at(t)), 0);
+          for (final w in c.wheels) {
+            w.contact = true;
+          }
+          c.wheelsOnGround = 4;
+          c.controls = held(t);
+          if (watch.step(c, frame, () => offRoad)) return t;
+        }
+        return null;
+      }
+
+      CarControls gas(double t) => const CarControls(throttle: 1);
+      CarControls reverse(double t) => const CarControls(brake: 1);
+      final id = spec.id;
+      // Wheels spinning, 1 to 2.5 km/h, on or back.
+      for (final kmh in [1.0, 2.0, 2.5]) {
+        expect(
+          after((t) => t * kmh / 3.6, gas),
+          closeTo(3.5, 0.1),
+          reason: '$id at $kmh km/h',
+        );
+        expect(
+          after((t) => -t * kmh / 3.6, reverse),
+          closeTo(3.5, 0.1),
+          reason: '$id back at $kmh km/h',
+        );
+      }
+      // Sliding to and fro in one place.
+      expect(after((t) => math.sin(t * 2), gas), closeTo(3.5, 0.1), reason: id);
+      // Getting on, however slowly it pulls away.
+      expect(after((t) => t * 4 / 3.6, gas), isNull, reason: id);
+      expect(after((t) => 0.3 * t * t, gas), isNull, reason: id);
+      // On a road, not trying, held on purpose, or the setting off.
+      double creep(double t) => t * 0.5;
+      expect(after(creep, gas, offRoad: false), isNull, reason: id);
+      expect(after(creep, (t) => CarControls.none), isNull, reason: id);
+      expect(
+        after(creep, (t) => const CarControls(throttle: 1, handbrake: 1)),
+        isNull,
+        reason: id,
+      );
+      expect(after(creep, gas, setting: 0), isNull, reason: id);
+      // Rocked to and fro: longer for it, but not for ever.
+      expect(
+        after(
+          (t) => math.sin(t * 2),
+          (t) => (t / 1.5).floor().isEven ? gas(t) : reverse(t),
+        ),
+        inInclusiveRange(5, 8),
+        reason: id,
+      );
+    }
   });
 
   test('laps are timed on the track, and only there', () async {

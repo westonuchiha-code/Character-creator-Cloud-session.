@@ -23,6 +23,7 @@ import 'car_setup.dart';
 import 'car_spec.dart';
 import 'controls.dart';
 import 'drift.dart';
+import 'street_drift.dart';
 import 'ground.dart';
 import 'tuning.dart';
 import 'vec.dart';
@@ -162,7 +163,10 @@ class CarBody {
 
   /// The drift: its side, its angle, how much it has built, the push at
   /// its end. For effects and, later, drift scoring.
-  late final Drift drift = Drift(setup.drift, tuning);
+  late final Drift drift = switch (tuning.driftStyle) {
+    DriftStyle.street => StreetDrift(setup.drift, tuning),
+    DriftStyle.kart => Drift(setup.drift, tuning),
+  };
 
   /// In a drift: held on the button, or the tail stepped out by itself.
   bool get drifting => drift.sliding;
@@ -449,10 +453,11 @@ class CarBody {
           t.driftGas;
       driftAlong =
           math.min(
-            t.driftGain,
+            t.driftStyle == DriftStyle.street ? t.streetGain : t.driftGain,
             gas - t.driftScrub * g * math.sin(slide.abs()),
           ) -
           t.driftBrake * brake -
+          d.drag -
           (throttle < 0.02 ? t.engineBraking : 0);
     }
 

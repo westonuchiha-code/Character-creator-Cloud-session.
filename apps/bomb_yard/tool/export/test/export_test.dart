@@ -47,8 +47,8 @@ const pickups = {
 /// controls in one style.
 const uiTheme = 'candy';
 const uiPieces = [
-  'window_candy', 'button_candy', 'icon_party', 'item_bomb', //
-  'status_burn', 'status_haste',
+  'window_candy', 'button_candy', 'item_life', 'item_bomb', //
+  'status_burn', 'item_speed',
 ];
 const touchStyle = 'retro';
 const touchKinds = [

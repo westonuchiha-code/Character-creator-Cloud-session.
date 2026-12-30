@@ -424,6 +424,34 @@ const itemKindGrids = <String, List<String>>{
     '..wwwwwwwwwww.',
     '..llllllllll..',
   ],
+  // A life: a heart.
+  'life': [
+    '..rrrr..rrrr..',
+    '.rpwprrrrrrrR.',
+    'rpwprrrrrrrrrR',
+    'rppprrrrrrrrrR',
+    'rpprrrrrrrrrrR',
+    'rrrrrrrrrrrrrR',
+    '.rrrrrrrrrrrR.',
+    '..rrrrrrrrrR..',
+    '...rrrrrrrR...',
+    '....rrrrrR....',
+    '.....rrrR.....',
+    '......rR......',
+  ],
+  // Speed: a running shoe, the wind behind it.
+  'speed': [
+    '...bb...bb....',
+    '...bbkkbbb....',
+    'cc.bcbbbwbw...',
+    '...bcbbbbwbbb.',
+    'cc.bbbbbbbbbll',
+    '...BBbbbbblwww',
+    '...BBBBBBBlwww',
+    'cc.yyyyyyyyyyy',
+    '...wwwwwwwwwww',
+    '...ggg.ggg.gg.',
+  ],
 };
 
 /// A vehicle's parts (12 x 12), in the status panel's order.

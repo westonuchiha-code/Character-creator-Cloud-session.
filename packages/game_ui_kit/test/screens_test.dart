@@ -23,7 +23,7 @@ void main() {
     ]) {
       expect(ids, contains('icon_$c'));
     }
-    expect(itemKindGrids.length, 16);
+    expect(itemKindGrids.length, 18);
     for (final k in itemKindGrids.keys) {
       expect(plain('item_$k').group, itemKindGroup);
       expect((plain('item_$k').width, plain('item_$k').height), (16, 16));
@@ -167,5 +167,30 @@ void main() {
     expect(panel.keys, containsAll([...vehiclePanelRows, 'name', 'load_lamp']));
     expect(side('mail_window_${t.id}')['slice'], isNotNull);
     expect(side('badge_new_${t.id}')['frameNames'], ['dot', 'burst', 'word']);
+  });
+
+  test('the life and speed icons are in every style, exported', () {
+    for (final t in uiThemes) {
+      for (final id in ['item_life', 'item_speed']) {
+        final piece = uiPieces(t).singleWhere((p) => p.id == id);
+        final dir = Directory.systemTemp.createTempSync('ui_icon');
+        try {
+          exportUiKit(dir.path, pieces: [piece]);
+          final files = dir
+              .listSync(recursive: true)
+              .whereType<File>()
+              .toList();
+          final png = files.singleWhere((f) => f.path.endsWith('.png'));
+          final p = img.decodePng(png.readAsBytesSync())!;
+          expect((p.width, p.height), (16, 16), reason: '${t.id} $id');
+          expect(p.getPixel(0, 0).a, 0);
+          expect(p.getPixel(8, 9).a, 255);
+          final json = files.singleWhere((f) => f.path.endsWith('.ui.json'));
+          expect(json.readAsStringSync(), contains(id));
+        } finally {
+          dir.deleteSync(recursive: true);
+        }
+      }
+    }
   });
 }

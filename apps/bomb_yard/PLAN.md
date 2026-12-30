@@ -20,5 +20,4 @@ The start corner is always clear, the exit and power-ups are under crates, every
 
 - The blast: `blast_small` on every square is a stand-in. Tried `blast_small`, `blast_medium`, `vape_fire_small`, `bomb_throw_explosion`, `gun_fire_hit`: all are separate upright puffs, with gaps between squares, and their smoke outlasts the 0.5 s in which the blast hurts.
 - The longer blast's pickup: the gold power ring is a stand-in until the flame is there.
-- Icons: a life (the party icon is a stand-in) and a running shoe for speed (the haste hourglass is a stand-in).
 - The core: `lbPowerCore`, on its way; `dwCrystalSwitch` until then.

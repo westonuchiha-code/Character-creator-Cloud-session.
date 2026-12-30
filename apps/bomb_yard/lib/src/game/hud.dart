@@ -26,12 +26,7 @@ class Panel {
 class Hud {
   Hud._(this._pieces, this._cell, this._line);
 
-  static const icons = [
-    'icon_party',
-    'item_bomb',
-    'status_burn',
-    'status_haste',
-  ];
+  static const icons = ['item_life', 'item_bomb', 'status_burn', 'item_speed'];
 
   static Future<Hud> load(ReadFile file) async {
     final font = await file('fonts/dialog.ttf');

@@ -161,8 +161,31 @@ class WorldPlace extends DrivePlace {
 
   PlaceSpot? _spot(Vec3 near, Vec3? facing, double within) {
     final s = streamer.world.resetSpot(near, facing: facing, within: within);
-    return s == null ? null : (position: s.position, yaw: s.yaw);
+    if (s != null) return (position: s.position, yaw: s.yaw);
+    return _onTrack(near, within);
   }
+
+  /// A world without streets (a dirt track is none): the race's own
+  /// put-back places, facing the way it is driven, where the ground is
+  /// here and is the track's.
+  PlaceSpot? _onTrack(Vec3 near, double within) {
+    PlaceSpot? best;
+    var least = double.infinity;
+    for (final r in track?.respawns ?? const <TrackSpot>[]) {
+      final d = r.position - near;
+      if (d.x * d.x + d.z * d.z > within * within) continue;
+      final far = Vec3(d.x, d.y * 3, d.z).length;
+      if (far >= least) continue;
+      final p = r.position;
+      if (!ground.surfaceBelow(p.x, p.z, p.y + 0.5, _under)) continue;
+      if ((_under.y - p.y).abs() > 0.5 || !_under.surface.road) continue;
+      least = far;
+      best = (position: p, yaw: math.atan2(r.forward.x, r.forward.z));
+    }
+    return best;
+  }
+
+  final _under = GroundHit();
 
   @override
   PlaceSpot? startSpot() {

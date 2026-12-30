@@ -79,7 +79,7 @@ is named.
 | [vehicles.md](catalogue/vehicles.md) | Vehicles (toy-like karts, cars, monster trucks and boats) | 126 |
 | [rides.md](catalogue/rides.md) | Rides | 320 |
 | [effects.md](catalogue/effects.md) | Effects, blood, paint, mud, energy and emotes | 947 |
-| [game_ui.md](catalogue/game_ui.md) | Game UI and racing HUD | 828 |
+| [game_ui.md](catalogue/game_ui.md) | Game UI and racing HUD | 830 |
 | [sounds.md](catalogue/sounds.md) | Sound effects | 1152 |
 | [fonts.md](catalogue/fonts.md) | Fonts | 8 |
 | [lighting.md](catalogue/lighting.md) | Lighting | 60 |
