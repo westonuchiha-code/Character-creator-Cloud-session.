@@ -11,6 +11,7 @@
 // Needs ffmpeg. FROM: metres along the track where the picture starts (it
 // is driven there from the grid first). Without sound.
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:app_shell/app_shell.dart';
@@ -42,6 +43,14 @@ const _from = int.fromEnvironment('FROM', defaultValue: 380);
 const _seconds = int.fromEnvironment('SECONDS', defaultValue: 40);
 const _hour = int.fromEnvironment('HOUR', defaultValue: 12);
 const _fps = int.fromEnvironment('FPS', defaultValue: 30);
+
+/// Off the road instead of from FROM: put down at `x,z,heading` (metres,
+/// degrees from +Z to +X) and driven straight on at KMH; and with SPIN
+/// thrown round there.
+const _at = String.fromEnvironment('AT');
+const _kmh = int.fromEnvironment('KMH', defaultValue: 65);
+const _spin = bool.fromEnvironment('SPIN');
+
 const _w = int.fromEnvironment('WIDTH', defaultValue: 1280), _h = _w * 9 ~/ 16;
 
 /// The screen is a phone's, 853 points wide, at any size of picture.
@@ -129,14 +138,37 @@ void main() {
       t.width / 2 - 2.2,
       loop: t.line.closed,
     );
-    final d = RaceDriver(line, s.car);
+    final d = RaceDriver(line, s.car, pace: t.pace);
     if (t.line.closed) d.index = line.points.length - 4;
+
+    /// The car at AT, on its way.
+    Future<void> putDown() async {
+      final [x, z, heading] = _at.split(',').map(double.parse).toList();
+      await (s.place as WorldPlace).streamer.settle(x, z);
+      s.car
+        ..placeOn(s.place.ground, x, z, heading * math.pi / 180)
+        ..velocity = s.car.forward * (_kmh / 3.6);
+      s.camera.snap();
+    }
+
+    var beganAt = double.infinity, time = 0.0;
+    CarControls held() {
+      time += 1 / 60;
+      if (time < beganAt) return d.drive(s.car, 1 / 60);
+      final t = time - beganAt;
+      if (_spin && t > 1.2) {
+        // Thrown round, wheels spinning, and again.
+        final u = (t - 1.2) % 4;
+        return CarControls(throttle: 1, steer: -1, handbrake: u < 1.6 ? 1 : 0);
+      }
+      return CarControls(throttle: s.car.speedKmh < _kmh ? 0.7 : 0);
+    }
 
     /// One frame of the game (no time passes on the page itself: the
     /// driver here steps the game).
     Future<void> frame({int ms = 4}) async {
       for (var i = 0; i < 60 ~/ _fps; i++) {
-        s.move(1 / 60, d.drive(s.car, 1 / 60));
+        s.move(1 / 60, held());
       }
       await tester.pump();
       await tester.runAsync(
@@ -149,7 +181,8 @@ void main() {
             .toImage(pixelRatio: _ratio);
     for (
       var n = 0;
-      n < 200 * _fps &&
+      _at.isEmpty &&
+          n < 200 * _fps &&
           (line.s[d.index] < _from || line.s[d.index] > _from + 400);
       n++
     ) {
@@ -157,6 +190,14 @@ void main() {
       if (n % 10 == 0) {
         await tester.runAsync(() async => (await picture()).dispose());
       }
+    }
+    if (_at.isNotEmpty) {
+      await tester.runAsync(putDown);
+      for (var n = 0; n < 4; n++) {
+        await frame(ms: 60);
+        await tester.runAsync(() async => (await picture()).dispose());
+      }
+      beganAt = time;
     }
     final ffmpeg = (await tester.runAsync(
       () => Process.start('ffmpeg', [

@@ -169,6 +169,25 @@ width, the body's size.
 
 ## The drift
 
+There are two; `DrivingTuning.driftStyle` says which a car has. The game's is
+the street one (`sim/street_drift.dart`; the owner: "Make the drift feel more
+like Need for Speed Carbon"). The first, the kart drift, is whole and tested
+(`KartTuning`, `drift_test.dart`) for a game that wants it; it is told after.
+
+**The street drift.** The handbrake with the stick over, or lifting off or
+braking in a hard turn, throws the tail out; the slide then goes on without the
+button. The angle is a balance the driver keeps: the stick opens and closes it
+(`streetSteer`), the gas draws it to where the driven wheels hold it
+(`streetGasRear/Front/All`), no gas lets it come straight, and it moves with
+weight (`streetWeight`). Past `streetEdge` it runs away, past `streetSpin` the car
+is lost. Steered across on the gas it goes straight into a slide the other way.
+The deeper it is, and the more the stick is into the turn, the tighter it turns
+(`lineAt`) and the more speed it costs. Held, the handbrake keeps the tail out
+and slows the car. No push at its end, so its bar is not shown (`Drift.pushes`),
+and the smoke goes by how deep it is (`Drift.strength`).
+
+**Both** answer the same way, so `car_body.dart` need not know which it has:
+
 `sim/drift.dart` holds what a drift is; `car_body.dart` turns it into
 forces. Each step `Drift.step` hears the controls, the car's slide angle and
 how hard it corners, and answers with a mode (`none`, `button`, `slide`,
@@ -268,13 +287,22 @@ on dirt and sand, gravel, grass and snow (`SurfaceKind`) the kit's
 `racing_rig_tyre_spray_<ground>_<strength>`, light, medium or heavy by the
 car's speed and how fast the tyre slides (`_bySpeed`, `_bySlide`, `_throws`);
 the back wheels leave the dirt's and the snow's cloud behind. None on asphalt,
-smoke only there. Sand has no spray of its own in the kit: it is the dirt's.
+smoke only there. Sand has no spray of its own in the kit: it is the dirt's. Grass is
+quieter (`_askGrass`; the owner's note after playing): rolling, a back tyre puffs
+the light one for a moment every few seconds; more only off a tyre that slides
+with weight on it (4 m/s the light, 7 the middle one, the front tyres light only),
+and never the heavy one, which stands 1.8 m high.
 
 **A stuck car** (`StuckWatch`) is put back as the button does it: lying on its
 side or roof or hung up on something, or off the road with a pedal held down
 in earnest, and getting nowhere (0.4 m) for `after` seconds: THE setting, 2;
 0 is never. Trying the other way gives it as long again, once. Moving, falling,
-sliding, both pedals or the handbrake: never. `DriveSession.rescues` counts.
+sliding, both pedals or the handbrake: never. One that creeps or hops about off
+the road with a pedal down and gets less than 3 m on in 1.75 times as long
+(3.5 s) is stuck too. `DriveSession.rescues` counts. Where it is put: the
+nearest safe place on a lane, or in a world without streets (the dirt rally) the
+race's own `respawns` (`WorldPlace._onTrack`).
+`test/stuck_on_tracks_test.dart` tries every car all along the five tracks.
 
 **The car's lamps** come on when the street lamps do (`DriveSession.dark`:
 `DayBlend.lightsOn`; a single area by the time it was exported at): head,
