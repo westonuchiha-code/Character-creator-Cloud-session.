@@ -1,0 +1,545 @@
+/// The pieces a town is put together from: each house with its path,
+/// yard and what stands by it, each stretch of street, the lake's edge,
+/// each run of woods, the tall grass. A [TownBlock] knows nothing of
+/// where it goes: everything in it is in metres from its own anchor (a
+/// house's is the middle of its front, by the door), so another town
+/// takes the ones it wants and sets them down where it wants them
+/// ([SetDown]). Whole blocks only: no creator piece is cut or stretched.
+library;
+
+import 'dart:math' as math;
+
+import 'package:room_kit/room_kit.dart';
+
+/// A way people walk: its middle line, what it is laid in, how wide.
+class TownWay {
+  const TownWay(this.id, this.ground, this.wide, this.line);
+  final String id, ground;
+  final double wide;
+  final List<(double, double)> line;
+
+  TownWay moved(double x, double z) => TownWay(id, ground, wide, [
+    for (final (px, pz) in line) (px + x, pz + z),
+  ]);
+
+  /// How far ([x], [z]) is from its edge (below 0: on it).
+  double outside(double x, double z) {
+    var best = double.infinity;
+    for (var i = 0; i + 1 < line.length; i++) {
+      final (ax, az) = line[i];
+      final (bx, bz) = line[i + 1];
+      final lx = bx - ax, lz = bz - az;
+      final f = (((x - ax) * lx + (z - az) * lz) / (lx * lx + lz * lz)).clamp(
+        0.0,
+        1.0,
+      );
+      final ex = x - ax - lx * f, ez = z - az - lz * f;
+      best = math.min(best, math.sqrt(ex * ex + ez * ez));
+    }
+    return best - wide / 2;
+  }
+}
+
+const _stone = 'wlCobbles', _dirt = 'phDirt';
+
+/// A thing of the catalogue in a block, its middle at ([x], [z]).
+class BlockThing {
+  /// It must stand just there, turned so.
+  const BlockThing(
+    this.type,
+    this.x,
+    this.z, {
+    this.turn = 0,
+    this.colours,
+    this.dry = 0.3,
+  }) : spread = 0,
+       must = true;
+
+  /// It grows about there, within [spread] m, if there is room.
+  const BlockThing.about(this.type, this.x, this.z, [this.spread = 0.5])
+    : turn = null,
+      colours = null,
+      dry = 0.6,
+      must = false;
+  final String type;
+  final double x, z, spread;
+
+  /// How far from water it stays (m; far below 0: it may stand in it).
+  final double dry;
+  final int? turn;
+  final String? colours;
+  final bool must;
+}
+
+/// A named, reusable piece of a town.
+class TownBlock {
+  const TownBlock(
+    this.id, {
+    this.building,
+    this.wide = 0,
+    this.deep = 0,
+    this.facing = BuildingFacing.front,
+    this.yard,
+    this.ways = const [],
+    this.square = 0,
+    this.lake,
+    this.woods = const [],
+    this.rise,
+    this.grass,
+    this.things = const [],
+  });
+  final String id;
+
+  /// Its building, [wide] by [deep] m, running back from the anchor.
+  final AreaBuilding? building;
+  final double wide, deep;
+  final BuildingFacing facing;
+
+  /// The fence round the building, and how far out it stands.
+  final (FenceKind, double)? yard;
+  final List<TownWay> ways;
+
+  /// A cobbled round this far from the anchor (m).
+  final double square;
+
+  /// A lake: its middle, its width and length.
+  final (double, double, double, double)? lake;
+
+  /// A line of woods, drawn so that the town is on its right.
+  final List<(double, double)> woods;
+
+  /// Ground raised about a point: where, and how far round.
+  final (double, double, double)? rise;
+
+  /// Tall grass along the block's first way, from one z to another.
+  final (double, double)? grass;
+  final List<BlockThing> things;
+}
+
+/// [block] with its anchor at ([x], [z]) of a town's plan.
+class SetDown {
+  const SetDown(this.block, this.x, this.z);
+  final TownBlock block;
+  final double x, z;
+
+  Iterable<TownWay> get ways => block.ways.map((w) => w.moved(x, z));
+  List<(double, double)> get woods => [
+    for (final (px, pz) in block.woods) (px + x, pz + z),
+  ];
+}
+
+AreaBuilding _wing({
+  required int width,
+  required int depth,
+  int floors = 1,
+  double storey = 3,
+  BuildingForm form = BuildingForm.box,
+  GroundFloor ground = GroundFloor.plain,
+  UpperFloors upper = UpperFloors.windows,
+  BuildingRoof roof = BuildingRoof.pitched,
+  RoofFinish roofFinish = RoofFinish.standard,
+  WallFinish wall = WallFinish.stucco,
+  required int colour,
+  required int roofColour,
+  int trim = 0xFFB0A894,
+  int accent = 0xFF3A4440,
+  bool timbered = false,
+  bool clutter = false,
+  bool arches = false,
+}) => AreaBuilding(
+  id: '',
+  x: 0,
+  z: 0,
+  width: width,
+  depth: depth,
+  floors: floors,
+  storey: storey,
+  form: form,
+  ground: ground,
+  upper: upper,
+  roof: roof,
+  roofFinish: roofFinish,
+  wall: wall,
+  wallColour: colour,
+  roofColour: roofColour,
+  trim: trim,
+  accent: accent,
+  timbered: timbered,
+  clutter: clutter,
+  arches: arches,
+  sign: false,
+);
+
+/// Your house: timber-framed, a lean kitchen at its side.
+final homeBlock = TownBlock(
+  'home',
+  building: BuildingType.inn
+      .make('', 0, 0)
+      .copyWith(clutter: false, sign: false)
+      .copyWith(
+        wallColour: () => 0xFFB4A88C,
+        roofColour: 0xFF4C3A38,
+        accent: 0xFF6A2E2A,
+        lit: true,
+        wings: [
+          BuildingWing(
+            side: WingSide.right,
+            back: 0,
+            along: 3,
+            part: _wing(
+              width: 8,
+              depth: 9,
+              colour: 0xFFA89C82,
+              roofColour: 0xFF4C3A38,
+              roof: BuildingRoof.shed,
+              roofFinish: RoofFinish.shingle,
+            ),
+          ),
+        ],
+      ),
+  wide: 9,
+  deep: 8,
+  facing: BuildingFacing.back,
+  yard: (FenceKind.picket, 2),
+  ways: const [
+    TownWay('homePath', _dirt, 1.5, [(0, -6), (0, 0)]),
+  ],
+  things: const [
+    BlockThing.about('ntBushRound', -3.2, -0.8),
+    BlockThing.about('ntBushRound', 3.2, -0.8),
+    BlockThing.about('ntTreePine', -8, 8, 1),
+    BlockThing.about('ntGrassPatch', 7, 5),
+  ],
+);
+
+/// The rival's: tall and thin, with a round tower.
+final rivalBlock = TownBlock(
+  'rival',
+  building: BuildingType.house
+      .make('', 0, 0)
+      .copyWith(clutter: false, sign: false)
+      .copyWith(
+        floors: 3,
+        storey: 2.9,
+        wall: WallFinish.boards,
+        wallColour: () => 0xFF6E6456,
+        trim: 0xFFA09680,
+        accent: 0xFF34483C,
+        roofColour: 0xFF38303A,
+        arches: true,
+        wings: [
+          BuildingWing(
+            side: WingSide.left,
+            along: 2,
+            part: _wing(
+              width: 8,
+              depth: 8,
+              floors: 4,
+              form: BuildingForm.tower,
+              colour: 0xFF7A7060,
+              roofColour: 0xFF38303A,
+            ),
+          ),
+        ],
+      ),
+  wide: 7.5,
+  deep: 7.5,
+  facing: BuildingFacing.back,
+  ways: const [
+    TownWay('rivalPath', _dirt, 1.5, [(0, -3.2), (0, 0)]),
+  ],
+  things: const [
+    BlockThing.about('ntBushWide', 4.3, -0.8),
+    BlockThing.about('ntFern', -4.3, -1),
+    BlockThing.about('ntfStump', -10.5, 6.5, 1),
+    BlockThing.about('ntTreePine', -10.5, 10, 1),
+    BlockThing.about('ntTreePine', -8.5, 13, 1),
+    BlockThing.about('ntTreePine', 8.5, 10, 1),
+    BlockThing.about('ntTreePine', 10.5, 7, 1),
+    BlockThing.about('ntGrassPatch', 8.1, 4.5),
+  ],
+);
+
+/// The lab: old domes gone green, joined up, on a rise.
+final labBlock = TownBlock(
+  'lab',
+  building: BuildingType.domeComplex
+      .make('', 0, 0)
+      .copyWith(clutter: false, sign: false)
+      .copyWith(
+        wallColour: () => 0xFF9CA29A,
+        roofColour: 0xFF3E5A50,
+        trim: 0xFF56605C,
+        accent: 0xFF2C423C,
+        clutter: true,
+        lit: true,
+        wings: [
+          BuildingWing(
+            side: WingSide.left,
+            along: 4,
+            part: _wing(
+              width: 12,
+              depth: 10,
+              form: BuildingForm.rounded,
+              upper: UpperFloors.bands,
+              roof: BuildingRoof.round,
+              colour: 0xFF949A92,
+              roofColour: 0xFF3E5A50,
+            ),
+          ),
+          BuildingWing(
+            side: WingSide.right,
+            along: 4,
+            part: _wing(
+              width: 12,
+              depth: 12,
+              form: BuildingForm.dome,
+              colour: 0xFF949A92,
+              roofColour: 0xFF3E5A50,
+              clutter: true,
+            ),
+          ),
+        ],
+      ),
+  wide: 12,
+  deep: 12,
+  yard: (FenceKind.metal, 2.5),
+  rise: (2, -8, 15),
+  ways: const [
+    TownWay('labPath', _dirt, 2, [(-10, 20), (-6, 15), (-1, 9), (0, 2)]),
+  ],
+  things: const [
+    BlockThing('sfLampPost', -4, 8, colours: 'iron'),
+    BlockThing('wcDrum', 6.5, -16),
+    BlockThing('wcDrum', 7.8, -16),
+    BlockThing.about('ntTreePine', -7, 8, 1),
+    BlockThing.about('ntfStump', -16, -3, 1),
+    BlockThing.about('ntTreePine', -19, -1, 1),
+  ],
+);
+
+/// The old couple's: a low thatched cottage, everything on it round.
+final coupleBlock = TownBlock(
+  'couple',
+  building: BuildingType.adobe
+      .make('', 0, 0)
+      .copyWith(clutter: false, sign: false)
+      .copyWith(
+        form: BuildingForm.rounded,
+        floors: 1,
+        storey: 3,
+        wall: WallFinish.cob,
+        wallColour: () => 0xFFB8AC94,
+        roof: BuildingRoof.overhang,
+        roofColour: 0xFF7A6A4A,
+        trim: 0xFFD0C6AE,
+        accent: 0xFF4C5A62,
+        beams: false,
+        arches: true,
+        lit: true,
+      ),
+  wide: 10,
+  deep: 7,
+  ways: const [
+    TownWay('couplePath', _stone, 1.5, [(0, 7), (0, 0)]),
+  ],
+  things: const [
+    BlockThing.about('gvGlowFlowers', -2.6, 1),
+    BlockThing.about('gvGlowFlowers', 2.8, 1),
+    BlockThing.about('gvGlowFlowers', 4, 0.8),
+    BlockThing.about('ntBushWide', 6.6, -2.6),
+  ],
+);
+
+/// The gamer's: steel boxes stacked up crooked, rubbish nobody has moved.
+final gamerBlock = TownBlock(
+  'gamer',
+  building: BuildingType.containers
+      .make('', 0, 0)
+      .copyWith(clutter: false, sign: false)
+      .copyWith(
+        wallColour: () => 0xFF5C5A66,
+        trim: 0xFF787468,
+        accent: 0xFF4A3A5E,
+        acUnits: true,
+      ),
+  wide: 8,
+  deep: 4,
+  ways: const [
+    TownWay('gamerPath', _dirt, 1.5, [(0, 5), (0, 0)]),
+  ],
+  things: const [
+    BlockThing('sfBinBags', 5, -0.4),
+    BlockThing('sfBinBags', 5.2, -1.8, turn: 1),
+    BlockThing('wcTyres', -5.2, -1),
+    BlockThing.about('wlDryBush', -4.8, 1),
+    BlockThing.about('wlDryBush', 4, -5.5),
+  ],
+);
+
+/// The corner store: rounded at its corners, the post box and its bins
+/// beside it.
+final storeBlock = TownBlock(
+  'store',
+  building: BuildingType.shop
+      .make('', 0, 0)
+      .copyWith(clutter: false, sign: false)
+      .copyWith(
+        form: BuildingForm.rounded,
+        upper: UpperFloors.portholes,
+        roof: BuildingRoof.round,
+        wall: WallFinish.tiles,
+        wallColour: () => 0xFF5E6E68,
+        roofColour: 0xFF4A4648,
+        trim: 0xFFB8AE94,
+        accent: 0xFF6A2C2A,
+        sign: true,
+        lit: true,
+      ),
+  wide: 10,
+  deep: 8.5,
+  ways: const [
+    TownWay('storePath', _stone, 3, [(0, 8), (0, 0)]),
+  ],
+  things: const [
+    BlockThing('sfPostBox', -5.4, 1),
+    BlockThing('sfBinSquare', -6.2, -2, turn: 1),
+    BlockThing('sfBinBags', -6.2, -3.6),
+    BlockThing.about('ntfCedarGiant', -6, -13, 1),
+    BlockThing.about('ntRockMossy', -11, -11, 1),
+    BlockThing.about('ntGrassPatch', -5.8, -6),
+    BlockThing.about('ntGrassPatch', 4, -9.6),
+  ],
+);
+
+/// The square: a well in its middle, lamps at its edge, a notice board,
+/// a signpost. (Anchor: the well.)
+const squareBlock = TownBlock(
+  'square',
+  square: 7,
+  things: [
+    BlockThing('avWell', 0, 0, colours: 'slate'),
+    BlockThing('sfLampPost', -6.5, 4.8, colours: 'iron'),
+    BlockThing('sfLampPost', 6.6, 4.6, colours: 'iron'),
+    BlockThing('sfLampPost', 6.4, -5, colours: 'iron'),
+    BlockThing('vgNotice', -2.6, -7.4),
+    BlockThing('vgSignpost', 5.2, -7.2),
+    BlockThing('sfUtilityPole', 7.4, -12, colours: 'tar'),
+  ],
+);
+
+/// A cobbled lane running off west, bent, with lamps and wires.
+/// (Anchor: its east end.)
+const laneBlock = TownBlock(
+  'lane',
+  ways: [
+    TownWay('lane', _stone, 4, [
+      (-55, 4),
+      (-41, 3),
+      (-31, 0),
+      (-19, -2),
+      (-7, -0.5),
+      (0, 0),
+    ]),
+  ],
+  things: [
+    BlockThing('sfLampPost', -14, 1.6, colours: 'iron'),
+    BlockThing('sfLampPost', -29.5, 3.6, colours: 'iron'),
+    BlockThing('sfUtilityPole', -38, -0.5, colours: 'tar'),
+    BlockThing('sfUtilityPole', -17.5, -5.4, colours: 'tar'),
+  ],
+);
+
+/// A narrower lane curving down to the south-east. (Anchor: its top.)
+const lakeLaneBlock = TownBlock(
+  'lakeLane',
+  ways: [
+    TownWay('lakeLane', _stone, 3, [
+      (0, 0),
+      (8, 0),
+      (15, 3),
+      (20, 9),
+      (21, 13),
+    ]),
+  ],
+  things: [BlockThing('sfLampPost', 17, 8.4, colours: 'iron')],
+);
+
+/// The dark lake and its near shore: the jetty, a boat tied by it, a
+/// bench each side looking out over the water. (Anchor: where a lane
+/// meets the jetty.)
+const lakeBlock = TownBlock(
+  'lake',
+  lake: (1, 14, 28, 22),
+  things: [
+    BlockThing('bcJetty', 0, 2.5, colours: 'tarred', dry: -99),
+    BlockThing('bcJetty', 0, 6.5, colours: 'tarred', dry: -99),
+    BlockThing('bcJettyEnd', 0, 10, colours: 'tarred', dry: -99),
+    BlockThing('bcRowboat', -2.4, 8, dry: -99),
+    BlockThing('sfBench', -5.4, 0.4),
+    BlockThing('sfBench', 5.4, 0),
+    BlockThing.about('ntRockMossy', -11.5, 5, 1),
+    BlockThing.about('ntRockBoulder', 13.5, 4, 1),
+    BlockThing.about('ntfLog', -16, 11, 1),
+    BlockThing.about('ntTreePine', 11, -10, 1),
+    BlockThing.about('ntTreePine', 13, -7, 1),
+  ],
+);
+
+/// The way on: a track through tall grass. (Anchor: its south end.)
+const grassTrackBlock = TownBlock(
+  'grassTrack',
+  grass: (-19.5, -58.5),
+  ways: [
+    TownWay('track', _dirt, 2.5, [
+      (0, 0),
+      (1, -6.5),
+      (-2, -17.5),
+      (-1, -28.5),
+      (-7, -42.5),
+      (-4, -56.5),
+      (-5, -74.5),
+    ]),
+  ],
+);
+
+/// The woods on the west, up from the lane to the north way out.
+/// (Anchor: the lane's middle between the two woods.)
+const woodsWestBlock = TownBlock(
+  'woodsWest',
+  woods: [
+    (0, -7),
+    (-1, -22),
+    (8, -33),
+    (22, -38),
+    (27, -54),
+    (26, -70),
+    (34, -78),
+  ],
+);
+
+/// The woods round the east and south, from the north way out to the
+/// lane. (Anchor: as [woodsWestBlock]'s.)
+const woodsEastBlock = TownBlock(
+  'woodsEast',
+  woods: [
+    (53, -78),
+    (59, -68),
+    (57, -52),
+    (61, -44),
+    (74, -49),
+    (90, -44),
+    (95, -24),
+    (93, -4),
+    (95, 12),
+    (95, 32),
+    (86, 42),
+    (66, 43),
+    (52, 37),
+    (38, 30),
+    (20, 31),
+    (6, 27),
+    (-1, 18),
+    (0, 7),
+  ],
+);
