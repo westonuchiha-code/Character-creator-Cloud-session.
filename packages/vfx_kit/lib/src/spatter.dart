@@ -1060,6 +1060,8 @@ Map<String, Object?> spatterJson({List<BloodTones> colours = bloodColours}) => {
   'filter': 'nearest',
   // (Turn its opacity down to fade a mark away: blended, not cut out.)
   'fade': 'opacity',
+  // (Marks on a thing are lit as it is: EXPORTS.md, Effects: Light.)
+  'light': 'scene',
   'premultipliedAlpha': false,
   'groups': {
     for (final g in SpatterGroup.values)

@@ -2103,7 +2103,8 @@ Categories and pages:
   Cars: Blood and mud inside).
 
 **Night preview** (an on/off row): the scene goes dark and the lamps and
-glow light up.
+glow light up. The smoke, dust and water of the car's feelings and moves
+go dark with the scene; their fire and sparks stay bright.
 
 Camera shots: Whole car, Side, Left side (the left-hand parts' damage),
 Front, Back, Wheel, Cabin, Engine bay, Underside.
@@ -4730,6 +4731,10 @@ character's Energy moves are played with (EXPORTS.md, "Energy attacks").
 
 Exports go to `Documents/Character Creator/Effects` as `<name>.png` (a
 flipbook sheet) and `<name>.vfx.json` (its timing, frame size and pivot).
+The description also says what of it glows by itself (fire, sparks) and
+what takes the light of the place it is in (smoke, dust, water), so tyre
+smoke is dark at night. An effect with both in it, such as an explosion,
+has a third file, `<name>.glow.png`, showing which part glows.
 Frames differ in size: one whose stones, spray or smoke fly wide has a
 bigger frame, so nothing is cut off at its side; the file says how big.
 A long effect's frames go in two rows, so the picture opens on every phone.

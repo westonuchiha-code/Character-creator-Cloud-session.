@@ -9,6 +9,7 @@ import 'dart:math' as math;
 
 import 'anchors.dart';
 import 'endings.dart';
+import 'light.dart';
 import 'reveal.dart';
 import 'room.dart';
 
@@ -587,7 +588,10 @@ class VfxEffect {
     if (tile) 'tile': true,
     if (strip) 'strip': true,
     if (flat) 'flat': true,
-    'emitters': [for (final e in emitters) e.toJson()],
+    'emitters': [
+      for (final e in emitters)
+        {...e.toJson(), ...layerLight(this, e).toJson()},
+    ],
   };
 
   factory VfxEffect.fromJson(Map<String, Object?> j) {

@@ -90,6 +90,24 @@ typedef PackEffect = ({
   Map<String, ({Uint8List bytes, List<String> effects})> rigs,
 });
 
+/// [fx]'s files: its sheet, its description and, for one that partly
+/// glows, its glow picture (EXPORTS.md, Effects: Light).
+PackEffect _effectFiles(
+  VfxEffect fx,
+  Map<String, ({Uint8List bytes, List<String> effects})> rigs,
+) {
+  final pictures = effectPictures(fx);
+  final glow = glowImageName(fx);
+  return (
+    png: pictures['${fx.name}.png']!,
+    json: utf8.encode(const JsonEncoder.withIndent('  ').convert(sidecar(fx))),
+    editable: {
+      if (pictures[glow] case final bytes?) 'glow': (file: glow, bytes: bytes),
+    },
+    rigs: rigs,
+  );
+}
+
 /// The files of the library effect or emote [name] (an
 /// [effectItems] name), run in the background.
 PackEffect packEffectJob(String name) {
@@ -102,32 +120,22 @@ PackEffect packEffectJob(String name) {
     for (final (fx, _) in moreVariants()) fx,
   ]) {
     if (fx.name != name) continue;
-    return (
-      png: encodePng(exportSheet(fx)),
-      json: utf8.encode(enc.convert(sidecar(fx))),
-      editable: const {},
-      rigs: const {},
-    );
+    return _effectFiles(fx, const {});
   }
   final item = effectItems().firstWhere((i) => i.name == name);
   if (item.fx case final fx?) {
-    return (
-      png: encodePng(exportSheet(fx)),
-      json: utf8.encode(enc.convert(sidecar(fx))),
-      editable: const {},
-      rigs: {
-        for (final r in racingRigsOf(fx.name))
-          '${r.name}.racingrig.json': (
-            bytes: utf8.encode(enc.convert(r.toJson())),
-            effects: racingRigEffects(r).toList(),
-          ),
-        for (final r in fireRigsOf(fx.name))
-          '${r.name}.firerig.json': (
-            bytes: utf8.encode(enc.convert(r.toJson())),
-            effects: {for (final c in r.cards) c.effect}.toList(),
-          ),
-      },
-    );
+    return _effectFiles(fx, {
+      for (final r in racingRigsOf(fx.name))
+        '${r.name}.racingrig.json': (
+          bytes: utf8.encode(enc.convert(r.toJson())),
+          effects: racingRigEffects(r).toList(),
+        ),
+      for (final r in fireRigsOf(fx.name))
+        '${r.name}.firerig.json': (
+          bytes: utf8.encode(enc.convert(r.toJson())),
+          effects: {for (final c in r.cards) c.effect}.toList(),
+        ),
+    });
   }
   final files = emoteFiles(name.substring(6));
   final sprite = '$name.pixelforge.json';
