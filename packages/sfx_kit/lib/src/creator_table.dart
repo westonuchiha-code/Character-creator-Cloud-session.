@@ -1686,6 +1686,14 @@ const List<CreatorRule> creatorRules = [
       'the door': 'world_cupboard world_button_press',
     },
   ),
+  (
+    'roomObject',
+    'hmToaster',
+    {
+      'pushing the toast down': 'world_lever world_button_press',
+      'the toast popping up': 'world_switch thing:ratchet',
+    },
+  ),
   ('roomObject', 'apShower', {'while it runs': 'thing:shower_loop'}),
   ('roomObject', 'apToilet', {'flushing': 'thing:toilet'}),
   ('roomObject', 'apWasher apDryer', {'while it runs': 'thing:washer_loop'}),

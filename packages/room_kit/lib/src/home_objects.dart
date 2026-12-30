@@ -4,8 +4,8 @@
 /// slatted shelf, chunky laminate on a block and a drum), a wall clock,
 /// a round and a tall arched wall mirror, curtains on a pole (closed and
 /// tied back), a pedestal fan and a box fan, a panel radiator with its
-/// pipes and valves, a nightstand, a dresser, a built-in bath and a
-/// microwave.
+/// pipes and valves, a nightstand, a dresser, a built-in bath, a
+/// microwave and a toaster.
 ///
 /// Our own shapes in a late-'80s to early-2000s home, no make or logo.
 /// Wood, laminate, cloth, enamel, plastic and metal are the owner's
@@ -33,6 +33,7 @@ import 'colourways.dart';
 import 'photo_tiles.dart' show photoTexId;
 
 part 'home_models.dart';
+part 'home_toaster.dart';
 
 typedef _P = AgP;
 
@@ -622,7 +623,8 @@ RoomObjectType _type(
 );
 
 /// The home objects: coffee tables, a wall clock, mirrors, curtains,
-/// fans, a radiator, a nightstand, a dresser, a bath and a microwave.
+/// fans, a radiator, a nightstand, a dresser, a bath, a microwave and
+/// a toaster.
 final homeObjects = <RoomObjectType>[
   _type(
     'hmCoffeeGlass',
@@ -733,6 +735,17 @@ final homeObjects = <RoomObjectType>[
     swap: 'Cooking',
     small: true,
   ),
+  _type(
+    'hmToaster',
+    'Toaster',
+    'Kitchen',
+    1,
+    1,
+    _toaster,
+    swap: 'Toast popped up',
+    looks: ['Empty'],
+    small: true,
+  ),
 ];
 
 /// A model's colours by slot (the slots it has: [colourSlots]' names).
@@ -809,6 +822,12 @@ const _microCols = _Cols(
   accent: 0xFFB8BCC4,
 );
 
+const _toasterCols = _Cols(
+  body: 0xFFC8CCD4,
+  trim: 0xFF26262C,
+  accent: 0xFFE8E4DA,
+);
+
 final _colsOf = <String, _Cols>{
   'hmCoffeeGlass': _glassCols,
   'hmCoffeeWood': _woodCols,
@@ -825,6 +844,7 @@ final _colsOf = <String, _Cols>{
   'hmDresser': _dresserCols,
   'hmBathtub': _bathCols,
   'hmMicrowave': _microCols,
+  'hmToaster': _toasterCols,
 };
 
 /// Each model's colour slots. Each part is plain or a grey picture
@@ -1154,6 +1174,30 @@ final homeColourways = <String, List<RoomColourway>>{
       'Almond',
       body: 0xFFE4D8BC,
       trim: 0xFF5A5048,
+      accent: 0xFFC8BCA0,
+      muted: true,
+    ),
+  ],
+  'hmToaster': [
+    _way(
+      'tomato',
+      'Tomato red',
+      body: 0xFFD03A2C,
+      trim: 0xFFF0E8D4,
+      accent: 0xFFC8CCD4,
+    ),
+    _way(
+      'aquaTangerine',
+      'Aqua and tangerine',
+      body: 0xFF5CC4C0,
+      trim: 0xFFF08A34,
+      accent: 0xFFF4F0E4,
+    ),
+    _way(
+      'almond',
+      'Almond',
+      body: 0xFFE4D8BC,
+      trim: 0xFF6A4A34,
       accent: 0xFFC8BCA0,
       muted: true,
     ),

@@ -218,7 +218,7 @@ glTF 2.0 binary. Opens in Blender, three.js, Godot and engine3d.
 | Size | about 1,100-1,600 triangles (a figure's own body, in plain clothes, stays under 2,000; clothes, hair and gear add to it); flat faces (each triangle has its own corners) |
 | Skeleton | 17 joints, as glTF nodes under the root node (named after the character): `hips` (top), `spine`, `chest`, `neck`, `head`, `upperArmL`, `lowerArmL`, `handL`, `upperArmR`, `lowerArmR`, `handR`, `upperLegL`, `lowerLegL`, `footL`, `upperLegR`, `lowerLegR`, `footR`. These are Puppet Stage's names: every Puppet Stage move plays on any export. Long hair and a hanging top's tail add swaying joints after these 17 (see Swaying bones below). |
 | Skin | `<name>_skin`, every mesh node skinned to it but the moving parts (their own nodes); a second, `<name>_hiddenHands`, holds the hand shapes not shown (see Hands below) |
-| Attach points | empty nodes on the joints: `grip_R`, `grip_L`, `back`, `hip_R`, `hip_L`, `head_top`, `shield_L`, and for equipment `face`, `ear_L`, `ear_R`, `shoulder_L`, `shoulder_R`, `forearm_L`, `forearm_R`, `hand_L`, `hand_R`, `waist` (see Attach points below) |
+| Attach points | empty nodes on the joints: `grip_R`, `grip_L`, `back`, `hip_R`, `hip_L`, `head_top`, `shield_L`, and for equipment `face`, `ear_L`, `ear_R`, `shoulder_L`, `shoulder_R`, `forearm_L`, `forearm_R`, `hand_L`, `hand_R`, `waist`, `mouth` (see Attach points below) |
 | Meshes | one node per part: `mesh_body`, `mesh_face`, `mesh_hair`, ... (`extras.part` names the part); each hand shape `mesh_hand_<L\|R>_<shape>` (see Hands below); the ball at each wrist `mesh_wrist_<L\|R>` (see Wrist balls below); each moving part of what is worn its own node `mover_<name>` (see Moving parts below) |
 | Materials | unlit (`KHR_materials_unlit`); the light is baked into `COLOR_0` (linear, 16 bits). `body`, `face` (holds the neutral face: swap its texture for every other face in the file, see Faces below), `hair`, and `gear` when something worn needs its own page; see-through parts `clear_<slot>` and a see-through jacket's `plastic`, blended (see See-through parts below) |
 | Faces | every face picture of the character, each a named texture: blink, the lip-sync mouths, the named faces, every mood and every mood talking (see Faces below) |
@@ -4979,7 +4979,7 @@ cures (family `cure`), repairs and supplies (family `supply`), key items (family
 (family `drop`), materials and valuables to craft with or sell (family
 `material`), things to equip that are not clothes or weapons (family
 `trinket`), ammunition for the Weapon Creator's guns (family `ammo`), grenades and
-mines (family `bomb`), pickups for a first person game (family `pickup`). Each kind is one model with its colourways and a
+mines (family `bomb`), pickups for a first person game (family `pickup`), food (family `food`). Each kind is one model with its colourways and a
 wear slider (new to well used); nothing else is chosen. They export like
 the other items: one unlit texture page (the owner's photo tiles: moulded
 plastic, rubber, enamel paint, metal, brass, foil, paper, cardboard, cloth), baked
@@ -4994,7 +4994,7 @@ with `BLEND`), `inside` (what shows through it) and `liquid`.
 
 | Key | What |
 |-----|------|
-| `family` | `cure`, `supply`, `keyitem`, `scrap`, `drop`, `material`, `trinket`, `ammo`, `bomb`, `pickup` |
+| `family` | `cure`, `supply`, `keyitem`, `scrap`, `drop`, `material`, `trinket`, `ammo`, `bomb`, `pickup`, `food` |
 | `thing` | the model (below); the file's own `kind` stays `item` |
 | `use` | a hint for the game, never a rule: `heal`, `cure`; `repair`, `fuel`, `oil`, `power`, `ammo`; `key`; `scrap`; `material`; `craft`; `sell`; `equip`; `throw`, `place`; `armor`, `power` |
 | `colourway` | the colourway's id (below) |
@@ -5004,6 +5004,7 @@ with `BLEND`), `inside` (what shows through it) and `liquid`.
 | `material` | `plastic`, `glass`, `metal`, `foil`, `cloth`, `card`, `paper`, `bone`, `fur`, `skin`, `jelly`, `flesh`, `shell`, `feather`, `scale`, `stone`, `wood`, `rope` |
 | `suggest` | suggestions a game may ignore (below): `role`, `rarity`, `rarityName`, `droppedBy` |
 | `hold`, `top`, `bottom`, `middle` | where a hand grips it (`point`, `radius`) and three points |
+| `bite`, `inMouth` | only on what a mouth can hold: the point the lips close on, and where the item goes on a character's `mouth` node ("In the mouth" below) |
 | `bounds`, `size` | the item's real box, metres |
 | `iconView` | the angle its inventory icon is seen from (every item of every family has it): `{yaw, pitch, roll}` in radians. `yaw` 0 and `pitch` 0 look at its front (+Z), `pitch` -1.57 straight down on it; `roll` then turns the picture anticlockwise. Long thin things lie corner to corner and flat ones are seen face on, so they read at 32 pixels. To draw your own picture of the item the same way, put the camera there and fit the item to the square |
 
@@ -5046,6 +5047,32 @@ The cross on the first-aid kit and pouch is a plain plus in the
 colourway's own colours (green, white, orange, red), not any real emblem.
 A fantasy vial with a cork or wax cap is a potion (above), not one of
 these.
+
+**Food (`food`)**
+
+| `thing` | What | Size | Colourways (`colourway`) | Its own keys and points |
+|--------|------|------|--------------------------|-------------------------|
+| `toast` | a slice of toast, lying face up | 100 x 104 x 16 mm | `plain`, `butter` (a knob half melted in), `jam` | `bitten`: false; `bite`, `inMouth` |
+| `toastBitten` | the same slice with a bite out of the top edge | the same | the same three | `bitten`: true; `bite` (its foot: the bite shows), `inMouth` |
+
+`wear` is how dark it is toasted. It goes on a table or a plate as it is
+(on Y = 0, face up), in the hand by its `grip`, and in the mouth.
+
+**In the mouth.** `inMouth` is `{attach: 'mouth', position, rotation}`.
+Parent the item's root to the character's `mouth` node ("Attach points"),
+take that node's `gearScale` as g, and set the item's position to
+`position` x g, its rotation to `rotation` and its scale to g. (Or line the
+item's own empty node `bite` up with `mouth`: the same place.) Then show
+the face the node names (`extras.face`: `face_mouthE`, teeth on the
+bread), or that mouth in the mood she is in: `mood_<mood>_mouthE`. The
+item follows the head in every move, and is as big as it is in the hand.
+For anything else small enough, put the edge the lips close on about 7 mm
+behind the node (-Z), the rest out along +Z.
+
+To drop it: unparent it where it is, keeping its place, turn and size in
+the world, let it fall (its `bounds` are its box), and put her face back
+(`face_neutral`, or her mood's). Whether she still has it at the end is
+for the game to keep track of.
 
 **Repairs and supplies (`supply`)**
 
@@ -8770,7 +8797,11 @@ checked by `packages/room_kit/test/room_states_test.dart`):
   look}}`. The looks not shown now are hidden (`KHR_node_visibility`
   `visible: false`, `extras.visible: false`; not in `triangles`,
   `vertices` or the size). To switch: show the object's `<id>_look_<n>`
-  nodes of the look wanted, hide the rest.
+  nodes of the look wanted, hide the rest. The toaster (`hmToaster`) has
+  three: 0 the toast down (its wires glowing), 1 popped up, 2 empty. Its
+  slices are the item `toast`'s size: to have one taken, show look 2 and
+  stand the item where it was (its middle, popped up, 0.188 m over the
+  toaster's foot, 0.03 m in front of or behind its middle).
 - **Glow.** Each glow part is two nodes side by side. `<id>_glow` (a
   ride's bulbs too) is the part lit up: material `glow[:<id>]` (unlit,
   full light), `extras: {glow: true, glowIn: [states], materials: {on,
@@ -9983,14 +10014,15 @@ has `extras: {attach: <its name>}`. Given at rest (the character facing
 | `forearm_L` / `forearm_R` | `lowerArmL` / `lowerArmR` | half way down the fore arm, on its axis, for bracelets, bracers and gauntlets |
 | `hand_L` / `hand_R` | `handL` / `handR` | the wrist joint itself, for rings and gloves |
 | `waist` | `hips` | the front of the hips in the middle, for a bum bag or a buckle |
+| `mouth` | `head` | between the lips, on the face's surface, +Z out of the mouth: for what is held in the mouth (a slice of toast, a flower, a letter; "In the mouth" under plain items). `extras.face`: the face picture to show while it is held |
 
 Only `grip_R`, `grip_L` and `shield_L` are turned; every other node has
 the character's own axes (+Y up, +Z forward, +X its left). character_kit's
 `facetAttachJoint` lists each node's joint.
 
-`grip_R`, `grip_L` and `shield_L` carry `extras.gearScale`: how much a
+`grip_R`, `grip_L`, `shield_L` and `mouth` carry `extras.gearScale`: how much a
 weapon .glb (made for Juno's hands) is scaled on this character (by its
-hand width for the grips, its fore arm for the shield; on a non-anime
+hand width for the grips and the mouth, its fore arm for the shield; on a non-anime
 character the grips go by the block hand as it is drawn).
 
 Putting gear on: parent the weapon .glb's root to `grip_R` (its `grip`
@@ -12763,7 +12795,7 @@ without words; `pill` is the plain one.
 thing in a bag or shop list: `item_medicine`, `item_food`, `item_drink`,
 `item_ammo`, `item_gun`, `item_blade`, `item_armour`, `item_hat`,
 `item_accessory`, `item_key`, `item_tool`, `item_part`, `item_fuel`,
-`item_scrap`, `item_bomb`, `item_book`.
+`item_scrap`, `item_bomb`, `item_book`, `item_toast` (a buttered slice).
 
 **Screens** (group Screens). Pieces that leave room for the game's own
 picture and words say where in `areas`: `{name: [x, y, width, height]}`,

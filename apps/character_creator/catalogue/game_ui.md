@@ -888,6 +888,7 @@ Made by `packages/game_ui_kit`. A piece is `<name>.png` with `<name>.ui.json`. `
 - item_scrap: Item kind: scrap
 - item_bomb: Item kind: bomb
 - item_book: Item kind: book
+- item_toast: Item kind: toast
 
 ## Pieces: Battle
 

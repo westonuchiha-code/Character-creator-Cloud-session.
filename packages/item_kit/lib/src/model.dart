@@ -142,7 +142,26 @@ class ItemInfo {
     this.game = const {},
     this.points = const {},
     this.icon,
+    this.bite,
   }) : spout = spout ?? hold;
+
+  /// Where a mouth holds it (null: it is not carried in one): the point
+  /// that goes on a character's `mouth` attach point (at its -Z end, or at
+  /// its +Z end: then it is held turned round), and how far its other end
+  /// hangs down, radians.
+  final (Vector3, double)? bite;
+
+  /// How it stands on a character's `mouth` attach point: in that node's
+  /// frame, before the node's `gearScale`.
+  ({Vector3 position, Quaternion rotation})? get inMouth {
+    if (bite == null) return null;
+    final (point, hang) = bite!;
+    final c = math.cos(hang / 2), s = math.sin(hang / 2);
+    final turn = point.z > 0 ? Quaternion(0, c, s, 0) : Quaternion(s, 0, 0, c);
+    // (Through a matrix: [Quaternion.rotated] turns the other way.)
+    final at = Matrix4.compose(Vector3.zero(), turn, Vector3.all(1));
+    return (position: -at.transformed3(point), rotation: turn);
+  }
 
   /// Its own icon view (null: its whole-item shot's angle).
   final IconView? icon;

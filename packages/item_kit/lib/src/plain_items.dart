@@ -87,6 +87,7 @@ String plainRoleOf(PlainKind k) =>
       'drop': 'material',
       'material': 'material',
       'trinket': 'equip',
+      'food': 'use',
       'ammo': 'use',
       'bomb': 'use',
       'pickup': 'use',
@@ -112,6 +113,7 @@ const plainFamilies = <(String, String, String)>[
   ('ammo', 'Ammunition', 'Ammo'),
   ('bomb', 'Grenades & mines', 'Grenade or mine'),
   ('pickup', 'Pickups', 'Pickup'),
+  ('food', 'Food', 'Food'),
 ];
 
 bool isPlainFamily(String family) => plainFamilies.any((f) => f.$1 == family);
@@ -2847,6 +2849,36 @@ const plainKinds = <PlainKind>[
   ...bombKinds,
   ...pickupKinds,
   ...realPickupKinds,
+  // ----------------------------------------------------------- food
+  // c: what is spread on it (and a knob of butter).
+  PlainKind(
+    'toast',
+    'Slice of toast',
+    'food',
+    'heal',
+    'food',
+    [
+      PlainWay('plain', 'Plain', []),
+      PlainWay('butter', 'Buttered', [0xFFFFD75E, 0xFFFFE27A]),
+      PlainWay('jam', 'Strawberry jam', [0xFFC8202C]),
+    ],
+    rests: 'side',
+    rarity: 1,
+  ),
+  PlainKind(
+    'toastBitten',
+    'Toast with a bite taken',
+    'food',
+    'heal',
+    'food',
+    [
+      PlainWay('plain', 'Plain', []),
+      PlainWay('butter', 'Buttered', [0xFFFFD75E, 0xFFFFE27A]),
+      PlainWay('jam', 'Strawberry jam', [0xFFC8202C]),
+    ],
+    rests: 'side',
+    rarity: 1,
+  ),
 ];
 
 Iterable<PlainKind> plainKindsOf(String family) =>
@@ -2960,7 +2992,7 @@ final List<ItemSlider> plainSliders = [
   for (final (fam, _, _) in plainFamilies)
     ItemSlider(
       '${fam}Wear',
-      'Wear',
+      fam == 'food' ? 'How toasted' : 'Wear',
       area: 'colour',
       family: fam,
       min: 0,
