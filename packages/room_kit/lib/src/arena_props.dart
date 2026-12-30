@@ -160,6 +160,26 @@ void _arTower(ShapeKit k) {
       );
     }
   }
+  // A level tie at the foot of each face, under the slants: nobody goes in
+  // between the legs, so its collision shapes close it all round (solids.dart).
+  const tie = 0.42;
+  for (final f in const [-1.0, 1.0]) {
+    for (final along in const [true, false]) {
+      final e = at(tie) - 0.1, o = f * at(tie);
+      _tube(
+        k,
+        [
+          along ? Vector3(-e, tie, o) : Vector3(o, tie, -e),
+          along ? Vector3(e, tie, o) : Vector3(o, tie, e),
+        ],
+        0.04,
+        _arSteel,
+        'silver_chrome',
+        sides: 3,
+        caps: false,
+      );
+    }
+  }
   // Braces: a slant a storey on each face, turned about up the tower. (Each
   // ends at the legs' faces: run into them, it could not be drawn in order.)
   const storeys = 5;
