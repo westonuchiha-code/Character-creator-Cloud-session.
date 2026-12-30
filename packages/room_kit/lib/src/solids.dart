@@ -217,6 +217,9 @@ const walkThroughObjects = {
   'ntdCattails', 'ntdCattailBank', 'ntdReedClump',
 };
 
+/// Pines whose boughs hang to the ground: only their wood is in the way.
+const _lowBoughs = {'ntdPineTall', 'ntdPineBroad', 'ntdPineLean'};
+
 List<Solid> _objectSolids(RoomObjectType t, String? group) {
   if (walkThroughObjects.contains(t.id)) return const [];
   if (t.cover || t.mount == RoomMount.ceiling || rampSpecOf(t.id) != null) {
@@ -234,6 +237,8 @@ List<Solid> _objectSolids(RoomObjectType t, String? group) {
       continue;
     }
     if (p.inStates case final s? when !s.contains(start)) continue;
+    // (Low boughs of needles give way: the trunk stands.)
+    if (p.tex == 'nt_needle' && _lowBoughs.contains(t.id)) continue;
     if (p.inLooks case final l? when !l.contains(0)) continue;
     final m = p.mesh.positions, e = p.transform.storage;
     final at = [

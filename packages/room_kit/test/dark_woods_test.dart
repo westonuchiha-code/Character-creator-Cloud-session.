@@ -90,6 +90,17 @@ void main() {
     expect(objectSolids(roomObjectType('ntfCedar')!), isNotEmpty);
   });
 
+  test('a pine is its trunk: the hanging boughs give way', () {
+    for (final id in ['ntdPineTall', 'ntdPineBroad', 'ntdPineLean']) {
+      final low = objectSolids(roomObjectType(id)!)
+          .where((s) => s.bottom < 1.8 && s.top > 0.3);
+      expect(low, isNotEmpty, reason: id);
+      for (final s in low) {
+        expect(s.area, lessThan(0.8), reason: id);
+      }
+    }
+  });
+
   test('a wall of pines along a line, in the file', () {
     const d = RoomDesign(
       name: 'pines',

@@ -50,6 +50,7 @@ void _wellMade(List<_S> solids, String why) {
 /// Objects whose way through or under takes more than eight solids.
 const _withWays = {
   'rdTunnelMouth', 'rdTunnelBore', 'inPipeBridge', 'ntfCedarWall', //
+  'ntdPineWall', 'ntdDeadClaw', 'ntdDeadForked',
   'spHeapBig', 'bcLifeguard', 'bcUmbrellaStraw', 'wnSkiRack', 'rdCarousel',
 };
 
