@@ -653,6 +653,7 @@ final tavernObjects = <RoomObjectType>[
     0.3,
     _bottles,
     small: true,
+    tags: const RoomTags(breaks: BreakTag('smashes', speed: 1)),
   ),
 ];
 

@@ -1366,8 +1366,9 @@ List<Map<String, Object?>> wallBreakables(RoomPart root) {
 
 List<Map<String, Object?>> breakables(RoomDesign d) => [
   for (final o in d.objects)
-    if (roomObjectType(o.type)?.tags.breaks case final b?)
-      {'node': 'obj_${o.id}', 'object': o.type, ...b.toJson()},
+    if (roomObjectType(o.type) case final t?)
+      if (breaksJson(t, o) case final b?)
+        {'node': 'obj_${o.id}', 'object': o.type, ...b},
   if (d.outdoor)
     for (final run in fenceLayout(d))
       for (final p in run.panels)

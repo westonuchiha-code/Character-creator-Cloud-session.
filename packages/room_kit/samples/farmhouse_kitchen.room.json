@@ -296,7 +296,8 @@
       "turn": 0,
       "on": null,
       "tags": [
-        "surface"
+        "surface",
+        "breaks"
       ],
       "flags": {}
     },
@@ -307,7 +308,9 @@
       "z": 9,
       "turn": 0,
       "on": null,
-      "tags": [],
+      "tags": [
+        "breaks"
+      ],
       "flags": {}
     },
     {
@@ -317,7 +320,9 @@
       "z": 9,
       "turn": 0,
       "on": null,
-      "tags": [],
+      "tags": [
+        "breaks"
+      ],
       "flags": {}
     },
     {
@@ -329,7 +334,8 @@
       "on": null,
       "tags": [
         "surface",
-        "container"
+        "container",
+        "breaks"
       ],
       "state": "closed",
       "flags": {
@@ -357,7 +363,9 @@
       "z": 0,
       "turn": 0,
       "on": null,
-      "tags": [],
+      "tags": [
+        "breaks"
+      ],
       "flags": {},
       "colourway": "jade"
     },

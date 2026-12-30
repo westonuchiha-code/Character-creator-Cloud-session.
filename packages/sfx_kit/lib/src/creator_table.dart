@@ -1025,6 +1025,7 @@ const List<CreatorRule> creatorRules = [
     'debris_metal',
     {'with it': 'thing:clang thing:bin_lid car_crash'},
   ),
+  ('effect', 'debris_wood', {'with it': _smash}),
   ('effect', 'debris_sparks', {'with it': 'battle_hit_metal thing:clang'}),
   (
     'energy',

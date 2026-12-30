@@ -54,6 +54,7 @@ const _onceFiles = {
   'area_sky': 'sky',
   'fence_pieces': 'pieces',
   'closure_pieces': 'pieces',
+  'break_pieces': 'pieces',
   'rail_pieces': 'pieces',
 };
 
@@ -755,11 +756,7 @@ class _World {
   /// The loose pieces' data, by the kind of thing that throws them.
   Map<String, Object?> get pieces => {
     for (final p in model.root.children)
-      if (const {
-        'fence_pieces',
-        'closure_pieces',
-        'rail_pieces',
-      }.contains(p.name))
+      if (_onceFiles[p.name] == 'pieces')
         p.name.split('_').first: {for (final c in p.children) c.name: c.extras},
   };
 
@@ -1662,8 +1659,11 @@ Object? worldListEntry(Object? e, Set<String> names, Vector3 at) {
   Object? walk(Object? v, String key) {
     if (v is Map) {
       if (v['node'] case final String n) {
-        if (!names.contains(n)) return null;
-        named++;
+        // (What a thing breaks into is in the world's own pieces file.)
+        if (!n.startsWith('breakpiece_')) {
+          if (!names.contains(n)) return null;
+          named++;
+        }
       }
       final out = <String, Object?>{};
       for (final f in v.entries) {
