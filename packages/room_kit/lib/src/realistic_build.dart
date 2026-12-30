@@ -300,7 +300,7 @@ RoomPart _realisticOwn(RoomPart p, String type, _Shade? shade) {
     ..sort((a, b) => byStuff[b]!.length.compareTo(byStuff[a]!.length));
   final colourOf = <(RealStuff, int), int>{};
   for (final s in order) {
-    final out = _RealMesh(mesh, s, shade);
+    final out = _RealMesh(mesh, s, shade, floor: _grassFloor[type]);
     for (final t in byStuff[s]!) {
       out.triangle(
         t,
@@ -545,15 +545,27 @@ int _between(int a, int b) {
   return (a & 0xFF000000) | half(16) | half(8) | half(0);
 }
 
+/// The ground between the blades of a patch of tall grass: as light all
+/// over, the darker the taller it is. (Its few corners, each under a
+/// blade or not, would make every patch a square of its own.)
+const _grassFloor = {
+  'ntdGrassKnee': 0.8, 'ntdGrassKnee2': 0.8, //
+  'ntdGrassDeep': 0.72, 'ntdGrassDeep2': 0.72,
+  'ntdGrassHead': 0.64, 'ntdGrassHead2': 0.64,
+};
+
 /// The triangles of one part that are one stuff, being put together.
 class _RealMesh {
-  _RealMesh(this.from, this.stuff, this.shade) {
+  _RealMesh(this.from, this.stuff, this.shade, {this.floor}) {
     final b = from.bounds;
     long = [b[3] - b[0], b[4] - b[1], b[5] - b[2]];
   }
   final Mesh from;
   final RealStuff stuff;
   final _Shade? shade;
+
+  /// How light its flat ground is, all of it the same ([_grassFloor]).
+  final double? floor;
   late final List<double> long;
 
   final pos = <double>[], nor = <double>[], uv = <double>[], sort = <double>[];
@@ -668,7 +680,9 @@ class _RealMesh {
     );
     return _known[key] ??= () {
       var k = 1.0;
-      if (shade case (final tree, final at, :final ground, bends: _)) {
+      if (floor != null && p.y < 0.04 && n.y > 0.9) {
+        k = floor!;
+      } else if (shade case (final tree, final at, :final ground, bends: _)) {
         k =
             _lit[(
               r(p.x, 1000),

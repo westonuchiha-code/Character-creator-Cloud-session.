@@ -91,7 +91,14 @@ void main() {
   });
 
   test('grass has its own shade: no blot over its feet or the next patch', () {
-    var d = RoomDesign(name: 'g', width: 40, depth: 40, outdoor: true);
+    var d = RoomDesign(
+      name: 'g',
+      width: 40,
+      depth: 40,
+      floor: 'phGrass',
+      outdoor: true,
+    );
+    d = d.copyWith(terrain: () => RoomTerrain.flat(d));
     for (final (i, id) in [
       'ntdGrassKnee',
       'ntdGrassDeep2',
