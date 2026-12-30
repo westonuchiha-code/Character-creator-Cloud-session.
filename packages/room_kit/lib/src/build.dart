@@ -51,6 +51,7 @@ import 'road_lead.dart' show joinRuns;
 import 'room_cars.dart';
 import 'room_items.dart';
 import 'rules.dart';
+import 'shop_signs.dart';
 import 'skater_art.dart';
 import 'skater_objects.dart' show cutoutMesh;
 import 'street_objects.dart'

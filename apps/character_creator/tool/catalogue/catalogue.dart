@@ -436,6 +436,7 @@ Sheet _rooms() {
   s.together('Kind', BuildingType.values.map((t) => (t.label, t.name)));
   s.together('Style', BuildingStyle.values.map((t) => (t.label, t.name)));
   s.together('Colourway', buildingColourways.map((t) => (t.label, t.id)));
+  s.together('Sign picture', shopSigns.map((t) => (t.label, t.id)));
   s.head('Skies');
   s.together('Sky', roomSkies.map((x) => (x.$2, null)));
   s.together('Horizon', roomHorizons.map((x) => (x.$2, null)));

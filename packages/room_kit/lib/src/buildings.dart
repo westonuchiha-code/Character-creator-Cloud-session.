@@ -36,6 +36,7 @@ import 'dart:math' as math;
 
 import 'design.dart';
 import 'read.dart';
+import 'shop_signs.dart' show shopSign;
 
 /// The side a building's front faces (front: +z, toward the area's
 /// front; left: -x).
@@ -241,6 +242,7 @@ class AreaBuilding {
     this.fireEscape = false,
     this.breakWalls = BreakWalls.none,
     this.screen = false,
+    this.signPicture,
     this.timbered = false,
     this.roofStairs = false,
     this.corners = true,
@@ -283,6 +285,17 @@ class AreaBuilding {
   /// tower, [clutter] is a little round turret and an antenna.
   final ShutterState shutter;
   final bool sign, stairs, clutter;
+
+  /// The ready picture on its sign board, by its id (shop_signs.dart), lit
+  /// at night with its windows; null: blank, for a game's own.
+  final String? signPicture;
+
+  /// Whether it is a kind with a board for [signPicture], and has it: a
+  /// shop's, or the band over an auto shop's bays.
+  bool get hasSignBoard =>
+      sign &&
+      (ground == GroundFloor.shop ||
+          (ground == GroundFloor.bays && form.fronted));
 
   /// Arched tops on its doors and french windows (boxy and rounded
   /// forms; the others' doors are always arched).
@@ -377,6 +390,7 @@ class AreaBuilding {
     RoofFinish? roofFinish,
     ShutterState? shutter,
     bool? sign,
+    String? Function()? signPicture,
     bool? stairs,
     bool? clutter,
     bool? arches,
@@ -418,6 +432,7 @@ class AreaBuilding {
     roofFinish: roofFinish ?? this.roofFinish,
     shutter: shutter ?? this.shutter,
     sign: sign ?? this.sign,
+    signPicture: signPicture == null ? this.signPicture : signPicture(),
     stairs: stairs ?? this.stairs,
     clutter: clutter ?? this.clutter,
     arches: arches ?? this.arches,
@@ -508,6 +523,7 @@ class AreaBuilding {
     'roofFinish': roofFinish.name,
     'shutter': shutter.name,
     'sign': sign,
+    'signPicture': ?signPicture,
     'stairs': stairs,
     'clutter': clutter,
     'arches': arches,
@@ -571,6 +587,7 @@ class AreaBuilding {
       roofFinish: named(RoofFinish.values, j['roofFinish'], plain.roofFinish),
       shutter: named(ShutterState.values, j['shutter'], plain.shutter),
       sign: j['sign'] != false,
+      signPicture: shopSign('${j['signPicture']}')?.id,
       stairs: j['stairs'] == true,
       clutter: j['clutter'] != false,
       arches: j['arches'] == true,
@@ -626,6 +643,7 @@ class AreaBuilding {
       other.roofColour == roofColour &&
       other.shutter == shutter &&
       other.sign == sign &&
+      other.signPicture == signPicture &&
       other.stairs == stairs &&
       other.clutter == clutter &&
       other.arches == arches &&
@@ -652,7 +670,16 @@ class AreaBuilding {
   int get hashCode => Object.hash(
     Object.hash(id, x, z, width, depth, facing, floors, storey),
     Object.hash(ground, upper, roof, wall, wallColour, trim, accent),
-    Object.hash(roofColour, shutter, sign, stairs, clutter, arches, lit),
+    Object.hash(
+      roofColour,
+      shutter,
+      sign,
+      signPicture,
+      stairs,
+      clutter,
+      arches,
+      lit,
+    ),
     Object.hash(form, deck, beams, roofFinish, units),
     Object.hash(awning, acUnits, fireEscape, screen, timbered, roofStairs),
     Object.hash(
