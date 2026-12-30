@@ -1763,7 +1763,67 @@ int _seedOf(String s) {
   final doors = buildingDoors(b);
   var height = top;
   Map<String, Object?>? signInfo, screenInfo;
-  RoomPart? signPart;
+  final signParts = <RoomPart>[];
+  // (A sign board's face, [x0] to [x1], [y0] to [y1], at [z]: [blank], the
+  // picture slot, a game's own picture filling it corner to corner; with a
+  // ready picture on it, that is hidden, and two more faces stand there,
+  // as it is by day and lit, one shown.)
+  void signFace(
+    _BMesh blank,
+    double x0,
+    double y0,
+    double x1,
+    double y1,
+    double z,
+  ) {
+    finishes['building:sign'] ??= buildingFinish('stucco', 0xFFD8D2C4);
+    final art = shopSign(b.signPicture);
+    final size = [round4(x1 - x0), round4(y1 - y0)];
+    signInfo = {'picture': 'sign', 'size': size, 'sign': ?art?.id};
+    signParts.add(
+      RoomPart(
+        '${b.id}_sign',
+        mesh: blank.build(),
+        material: 'building:sign',
+        extras: {
+          'picture': 'sign',
+          'size': size,
+          if (art != null) 'visible': false,
+        },
+      ),
+    );
+    if (art == null) return;
+    for (final lit in const [false, true]) {
+      final face = _BMesh(1);
+      for (final r in shopSignRun(art, x1 - x0, y1 - y0)) {
+        final a = x0 + (x1 - x0) * r.x0, c = x0 + (x1 - x0) * r.x1;
+        face.faceCut(
+          [
+            Vector3(a, y0, z),
+            Vector3(c, y0, z),
+            Vector3(c, y1, z),
+            Vector3(a, y1, z),
+          ],
+          Vector3(0, 0, 1),
+          uv: [(r.u0, r.v1), (r.u1, r.v1), (r.u1, r.v0), (r.u0, r.v0)],
+        );
+      }
+      signParts.add(
+        RoomPart(
+          '${b.id}_sign_picture${lit ? '_lit' : ''}',
+          mesh: face.build(),
+          material: '${lit ? 'glow' : 'tex'}:$shopSignsTexture',
+          extras: {
+            'sign': art.id,
+            'state': 'lit',
+            'litWhen': lit,
+            if (lit != b.lit) 'visible': false,
+          },
+        ),
+      );
+    }
+  }
+
   final screenParts = <RoomPart>[];
 
   if (b.form.fronted) {
@@ -2372,17 +2432,7 @@ int _seedOf(String s) {
           V(0, 0, 1),
           uv: const [(0, 1), (1, 1), (1, 0), (0, 0)],
         );
-        finishes['building:sign'] ??= buildingFinish('stucco', 0xFFD8D2C4);
-        signInfo = {
-          'picture': 'sign',
-          'size': [round4(sx1 - sx0), round4(sy1 - sy0)],
-        };
-        signPart = RoomPart(
-          '${b.id}_sign',
-          mesh: face.build(),
-          material: 'building:sign',
-          extras: signInfo,
-        );
+        signFace(face, sx0, sy0, sx1, sy1, zf + 0.23);
       }
       if (b.shutter != ShutterState.none) {
         final sh = fin('shutter', 0xFFB8BCC0);
@@ -2465,17 +2515,7 @@ int _seedOf(String s) {
             V(0, 0, 1),
             uv: const [(0, 1), (1, 1), (1, 0), (0, 0)],
           );
-          finishes['building:sign'] ??= buildingFinish('stucco', 0xFFD8D2C4);
-          signInfo = {
-            'picture': 'sign',
-            'size': [round4(sx1 - sx0), round4(sy1 - sy0)],
-          };
-          signPart = RoomPart(
-            '${b.id}_sign',
-            mesh: face.build(),
-            material: 'building:sign',
-            extras: signInfo,
-          );
+          signFace(face, sx0, sy0, sx1, sy1, zf + 0.19);
         }
       }
     }
@@ -3711,7 +3751,7 @@ int _seedOf(String s) {
       ),
     );
   }
-  if (signPart != null) kids.add(signPart);
+  kids.addAll(signParts);
   // (Each service bay's door: shut, open, open and lit; one shown, by
   // its shutter and whether it is lit. A game shows the one it wants.)
   final bayShown = b.shutter != ShutterState.closed;

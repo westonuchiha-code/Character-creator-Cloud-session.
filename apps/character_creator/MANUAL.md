@@ -3589,7 +3589,7 @@ outdoors first.
   frames** and **Roof colour**.
 - **Shutter** (a compound's **Gate**): none, open or closed.
 - Extras, each on or off: **Corner towers** (a compound), **Sign board**
-  (a blank picture slot for a game's sign), **Rooftop clutter** (a water
+  (blank, for a game's own sign, or with a **Sign picture**, below), **Rooftop clutter** (a water
   tank, AC units; a turret and antenna on round forms), **Awning**,
   **Arched doors**, **Deck along the front**, **Beam ends**, **Timber
   framing**, **Air-conditioning units**, **Fire escape** (three floors or
@@ -3617,6 +3617,11 @@ outdoors first.
   but its edges gone), or thrown apart in chunks with their weights. The
   rest of the building stands. Domes, towers, arch huts and walled
   compounds don't break (a note says so, and the export marks it).
+- **Sign picture** (a shop, or an auto shop's front, with its sign board
+  on): Blank, or one of 36 ready pictures of what the shop sells (fish,
+  noodles, a guitar, tyres, records, scissors, boots...). No words: names
+  are the game's. The board is filled with whole pictures however long it
+  is, and it glows when the windows are lit.
 - **Windows lit (night)**: most windows glow; about one in four stays
   dark, the same ones each time, so it looks lived in. The .glb has both
   looks.

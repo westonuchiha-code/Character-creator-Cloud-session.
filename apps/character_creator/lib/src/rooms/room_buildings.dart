@@ -37,6 +37,48 @@ ChoiceRow _pick<T extends Enum>(
     Choice(name(v), selected: v == now, pick: () => set(v)),
 ], id: id);
 
+/// A ready sign as its board has it, five cells long.
+class ShopSignPicture extends StatelessWidget {
+  const ShopSignPicture(this.sign, {super.key});
+  final ShopSign sign;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: AspectRatio(
+      aspectRatio: signCells * signCellW / signCellH,
+      child: CustomPaint(painter: _SignPainter(sign)),
+    ),
+  );
+}
+
+class _SignPainter extends CustomPainter {
+  const _SignPainter(this.sign);
+  final ShopSign sign;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final img = roomTextureImage(shopSignsTexture);
+    if (img == null) return;
+    final wide = signCells * signCellW / signCellH;
+    for (final r in shopSignRun(sign, wide, 1)) {
+      canvas.drawImageRect(
+        img,
+        Rect.fromLTRB(
+          r.u0 * img.width,
+          r.v0 * img.height,
+          r.u1 * img.width,
+          r.v1 * img.height,
+        ),
+        Rect.fromLTRB(r.x0 * size.width, 0, r.x1 * size.width, size.height),
+        Paint()..filterQuality = FilterQuality.medium,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_SignPainter old) => old.sign != sign;
+}
+
 /// The building being changed (the one picked, else the first).
 AreaBuilding? pickedBuilding(RoomCtx ctx) {
   final all = ctx.d.buildings;
@@ -602,6 +644,27 @@ List<PageRow> _partRows(
         (v) => b.copyWith(corners: v),
       ),
     flag('Sign board', 'sign', b.sign, (v) => b.copyWith(sign: v)),
+    if (b.hasSignBoard)
+      ChoiceRow(
+        'Sign picture',
+        [
+          Choice(
+            'Blank',
+            selected: b.signPicture == null,
+            pick: () => set(b.copyWith(signPicture: () => null)),
+          ),
+          for (final s in shopSigns)
+            Choice(
+              s.label,
+              selected: b.signPicture == s.id,
+              picture: () => ShopSignPicture(s),
+              pick: () => set(b.copyWith(signPicture: () => s.id)),
+            ),
+        ],
+        id: '$id:signPicture',
+        grid: true,
+        gridTitle: 'SIGN PICTURES',
+      ),
     flag(
       'Rooftop clutter',
       'clutter',
