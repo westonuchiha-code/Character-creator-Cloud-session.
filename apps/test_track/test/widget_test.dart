@@ -466,11 +466,16 @@ void main() {
       );
       await waitFor(tester, () => kitText('Where').evaluate().isNotEmpty);
       final input = TouchInput();
-      await tester.pumpWidget(MaterialApp(home: TouchControls(input: input)));
-      final pad = tester.getRect(find.byKey(const Key('steer')));
+      final kit = (await tester.runAsync(uiKit))!;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: TouchControls(kit: kit, input: input),
+        ),
+      );
+      final pad = tester.getRect(find.byKey(const Key('steer pad')));
       for (final k in ['gas', 'brake', 'handbrake']) {
         final b = tester.getRect(find.byKey(Key(k)));
-        expect(b.overlaps(pad.deflate(20)), isFalse, reason: '$size $k');
+        expect(b.overlaps(pad), isFalse, reason: '$size $k');
         expect(b.right, lessThanOrEqualTo(size.width));
       }
     }
@@ -481,9 +486,20 @@ void main() {
       'pedal', (tester) async {
     phone(tester);
     final input = TouchInput();
-    await tester.pumpWidget(MaterialApp(home: TouchControls(input: input)));
-    final pad = tester.getRect(find.byKey(const Key('steer')));
-    final middle = Offset(pad.left + 20 + 118, pad.bottom - 70);
+    var resets = 0, pauses = 0;
+    final kit = (await tester.runAsync(uiKit))!;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: TouchControls(
+          kit: kit,
+          input: input,
+          onReset: () => resets++,
+          onPause: () => pauses++,
+        ),
+      ),
+    );
+    final pad = tester.getRect(find.byKey(const Key('steer pad')));
+    final middle = pad.center;
     final left = await tester.startGesture(middle);
     expect(input.steer, 0);
     await left.moveBy(const Offset(40, 0));
@@ -516,6 +532,23 @@ void main() {
     expect(input.steer, isNot(0));
     await left.up();
     expect(input.steer, 0);
+    // A little beside a button still counts, for the pad too.
+    final gas = tester.getRect(find.byKey(const Key('gas')));
+    final near = await tester.startGesture(
+      Offset(gas.right + 12, gas.center.dy),
+      pointer: 101,
+    );
+    expect(input.gas, isTrue);
+    await near.up();
+    final over = await tester.startGesture(
+      Offset(pad.right - 20, pad.top - 30),
+      pointer: 111,
+    );
+    expect(input.steer, 1);
+    await over.up();
+    await tester.tap(find.byTooltip('Back on the road'));
+    await tester.tap(find.byTooltip('Pause'));
+    expect((resets, pauses), (1, 1));
     for (final k in ['gas', 'brake', 'handbrake']) {
       expect(tester.getSize(find.byKey(Key(k))).width, greaterThan(60));
     }

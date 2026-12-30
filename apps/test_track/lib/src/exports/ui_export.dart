@@ -233,6 +233,7 @@ class UiPieceFile {
   }
 
   late final UiGauge? gauge = UiGauge.of(hud);
+  late final UiTouch? touch = UiTouch.of(hud);
 
   // ---- glyph sets
 
@@ -270,6 +271,49 @@ class UiPieceFile {
       [for (final c in text.split('')) advance(c)].fold(0, (a, b) => a + b);
 }
 
+/// Where a control for a finger is on its piece (`hud.touch`), dots of the
+/// frame.
+class UiTouch {
+  UiTouch._(this._json);
+  static UiTouch? of(Json hud) =>
+      hud['touch'] is Map ? UiTouch._((hud['touch']! as Map).cast()) : null;
+  final Json _json;
+
+  /// The control itself (glow and shadow go past it).
+  UiBox get rect => _box(_json['rect']);
+
+  /// Its middle and how far from there a touch counts (null: a pad).
+  ((double, double), double)? get press {
+    final p = _json['press'];
+    if (p is! Map || p['centre'] == null) return null;
+    final [x, y] = _ds(p['centre']);
+    return ((x, y), _d(p['radius']));
+  }
+
+  /// The line a steering pad's knob goes along (null: it has none).
+  ((double, double), (double, double))? get travel {
+    final t = _json['travel'];
+    if (t is! Map || t['from'] == null) return null;
+    final [ax, ay] = _ds(t['from']);
+    final [bx, by] = _ds(t['to']);
+    return ((ax, ay), (bx, by));
+  }
+}
+
+/// How the lines of a layout are to be read: as the style means them, or
+/// making room for thumbs on a phone held sideways, or on anything narrower
+/// (a handheld, a tablet).
+enum HudRoom {
+  plain,
+  touch,
+  touchNarrow;
+
+  /// For touch controls on a screen this wide and high: the exports' own
+  /// line between the two is 844 wide for 390 high.
+  static HudRoom forTouch(double width, double height) =>
+      width * 390 < 844 * height - 1 ? touchNarrow : touch;
+}
+
 /// One line of a style's `layout`: a piece and where it sits.
 class HudLine {
   const HudLine({
@@ -282,6 +326,10 @@ class HudLine {
     this.opacity = 1,
     this.show = true,
     this.frame,
+    this.touchSet,
+    this.spare = false,
+    this._touch,
+    this._narrow,
   });
 
   HudLine.read(Json j)
@@ -293,7 +341,11 @@ class HudLine {
       scale = _d(j['scale'] ?? 1),
       opacity = _d(j['opacity'] ?? 1),
       show = j['show'] != false,
-      frame = j['frame'] as String?;
+      frame = j['frame'] as String?,
+      touchSet = (j['touch'] as Map?)?['set'] as String?,
+      spare = (j['touch'] as Map?)?['spare'] == true,
+      _touch = (j['withTouch'] as Map?)?.cast(),
+      _narrow = (j['withTouchNarrow'] as Map?)?.cast();
 
   final String kind, id;
 
@@ -304,6 +356,35 @@ class HudLine {
   final double dx, dy, scale, opacity;
   final bool show;
   final String? frame;
+
+  /// A control for a finger: which games it is for (`racing`, `action`,
+  /// `any`), and whether it is one only a game with a use for it shows.
+  final String? touchSet;
+  final bool spare;
+  final Json? _touch, _narrow;
+
+  /// The line with [room] made for the touch controls.
+  HudLine on(HudRoom room) {
+    final to = switch (room) {
+      HudRoom.plain => null,
+      HudRoom.touch => _touch,
+      HudRoom.touchNarrow => _narrow ?? _touch,
+    };
+    if (to == null) return this;
+    return HudLine(
+      kind: kind,
+      id: id,
+      anchor: to['anchor']! as String,
+      dx: _d((to['offset']! as List)[0]),
+      dy: _d((to['offset']! as List)[1]),
+      scale: _d(to['scale'] ?? scale),
+      opacity: opacity,
+      show: show,
+      frame: frame,
+      touchSet: touchSet,
+      spare: spare,
+    );
+  }
 
   bool get left => anchor == 'left' || anchor.endsWith('Left');
   bool get right => anchor == 'right' || anchor.endsWith('Right');

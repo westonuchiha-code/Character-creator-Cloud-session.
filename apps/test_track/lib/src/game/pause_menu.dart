@@ -50,6 +50,7 @@ class _PauseMenuState extends State<PauseMenu> {
     child: PadMenu(
       onBack: widget.onResume,
       onStart: widget.onResume,
+      onSelect: widget.onRoad,
       child: KitScope.fit(
         kit: widget.kit,
         child: Builder(builder: _menu),
@@ -93,13 +94,14 @@ class _PauseMenuState extends State<PauseMenu> {
                     focus: _first,
                   ),
                   _item(
-                    const KitPicture('icon_back'),
+                    KitTouchPicture('touch_reset', size: 22 * dot),
                     'Back on the road',
                     widget.onRoad,
                     dot,
+                    prompt: const KitPrompt(PromptFor.road),
                   ),
                   _item(
-                    const KitPicture('icon_drive'),
+                    KitTouchPicture('touch_change_car', size: 22 * dot),
                     'Change car',
                     widget.onChange,
                     dot,
@@ -128,11 +130,18 @@ class _PauseMenuState extends State<PauseMenu> {
     VoidCallback tap,
     double dot, {
     FocusNode? focus,
+    Widget? prompt,
   }) => Padding(
     padding: EdgeInsets.symmetric(vertical: 2 * dot),
     child: SizedBox(
       height: 44 * dot,
-      child: KitButton(text: text, icon: icon, onTap: tap, focusNode: focus),
+      child: KitButton(
+        text: text,
+        icon: icon,
+        onTap: tap,
+        focusNode: focus,
+        prompt: prompt,
+      ),
     ),
   );
 }

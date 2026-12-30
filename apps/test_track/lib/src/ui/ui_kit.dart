@@ -94,12 +94,28 @@ const _menuPieces = [
   'icon_back',
   'icon_drive',
   'icon_settings',
-  'icon_talk',
+  'icon_about',
+  'icon_saved',
   'pause_badge',
   'face_layout',
-  'pill',
+  'start_button',
+  'select_button',
   'key_wide',
 ];
+
+/// The style's pieces for a finger that this game has a use for: the
+/// racing ones but the boost button (the push here comes by itself when a
+/// drift ends), and change car, one of the spare ones, for the menus.
+const touchKindsUsed = {
+  'touch_steer',
+  'touch_steer_knob',
+  'touch_gas',
+  'touch_brake',
+  'touch_drift',
+  'touch_reset',
+  'touch_pause',
+  'touch_change_car',
+};
 
 /// The kinds of racing HUD piece the drive screen can fill: what the
 /// game really knows. A kind that is not here (gear and revs: the
@@ -185,6 +201,7 @@ class UiKit {
 
     await Future.wait([
       for (final id in _menuPieces) take(id),
+      for (final k in touchKindsUsed) take(style.pieceId(k)),
       for (final k in hudKindsKnown)
         for (final id in [style.pieceId(k), ...style.also(k)])
           if (!id.endsWith('_steps')) take(id),

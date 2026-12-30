@@ -35,10 +35,11 @@ List<HudItem> hudPlan(
   UiPieceFile? Function(String id) piece,
   Rect Function(String id, String? frame) inkOf, {
   required bool laps,
+  HudRoom room = HudRoom.plain,
 }) {
   final all = [
     for (final l in style.layout)
-      if (l.show) l,
+      if (l.show) l.on(room),
   ];
   final hasSpeedo = all.any((l) => l.kind == 'speedo');
   bool used(HudLine l) => switch (l.kind) {
@@ -70,7 +71,11 @@ List<HudItem> hudPlan(
     );
   }
 
-  final lines = [for (final l in all.where(used)) closed(l)];
+  // (With thumbs on the screen the style has put each piece where there is
+  // room for it: it stays.)
+  final lines = [
+    for (final l in all.where(used)) room == HudRoom.plain ? closed(l) : l,
+  ];
   final out = <HudItem>[];
   void add(HudLine l, HudShows shows) {
     final p = piece(l.id);
@@ -140,7 +145,11 @@ List<HudItem> hudPlan(
       best = out.last;
     }
     if (!out.any((i) => i.shows == HudShows.last)) {
-      add(beside(best, 'lap_row', 'lap'), HudShows.last);
+      final own = piece(style.pieceId('time'))?.frame('last') != null;
+      add(
+        own ? beside(best, 'time', 'last') : beside(best, 'lap_row', 'lap'),
+        HudShows.last,
+      );
     }
   }
   return out;
@@ -175,6 +184,7 @@ List<HudPlaced> layOutHud(
   required Size screen,
   required double ratio,
   bool pixels = false,
+  HudRoom room = HudRoom.plain,
   List<Rect> taken = const [],
   EdgeInsetsLike safe = const EdgeInsetsLike(),
 }) {
@@ -182,7 +192,10 @@ List<HudPlaced> layOutHud(
   final base = screen.height / designHeight;
   // (Style dots a 720-line screen high: under about 0.72 points each,
   // small letters are hard to read in the hand.)
-  final want = math.max(base, math.min(base * 1.45, 0.76 * 720 / designHeight));
+  // (Beside touch controls the style's own sizes: they are for a phone.)
+  final want = room != HudRoom.plain
+      ? base
+      : math.max(base, math.min(base * 1.45, 0.76 * 720 / designHeight));
   final units = <double>{};
   if (pixels) {
     // Whole pixels a dot.

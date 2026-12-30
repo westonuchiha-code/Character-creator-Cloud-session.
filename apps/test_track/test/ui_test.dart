@@ -181,16 +181,47 @@ void main() {
           ..devicePixelRatio = ratio;
         addTearDown(tester.view.reset);
         await tester.pumpWidget(
-          MaterialApp(home: TouchControls(input: TouchInput())),
+          MaterialApp(
+            home: TouchControls(kit: kit, input: TouchInput()),
+          ),
         );
-        final steer = tester.getRect(find.byKey(const Key('steer')));
-        final pedals = ['gas', 'brake', 'handbrake']
-            .map((k) => tester.getRect(find.byKey(Key(k))))
-            .reduce((a, b) => a.expandToInclude(b));
+        final controls = [
+          for (final k in touchPictureKeys) tester.getRect(find.byKey(k)),
+        ];
+        // They are the style's own, all on the screen, a finger wide, off
+        // each other and, on a phone, off the car.
+        final car = Rect.fromCenter(
+          center: Offset(size.width / 2, size.height * 0.68),
+          width: 190 * size.height / 390,
+          height: 152 * size.height / 390,
+        );
+        for (final (i, a) in controls.indexed) {
+          final why = '$id $size ${touchPictureKeys[i]} $a';
+          expect(
+            (Offset.zero & size).inflate(1).expandToInclude(a),
+            (Offset.zero & size).inflate(1),
+            reason: why,
+          );
+          expect(a.width, greaterThan(34), reason: why);
+          // (On a handheld the pad's end reaches in beside the car.)
+          if (size.width >= 844) {
+            expect(a.overlaps(car), isFalse, reason: why);
+          }
+          for (final b in controls.skip(i + 1)) {
+            expect(
+              a.width == a.height && b.width == b.height
+                  ? (a.center - b.center).distance > (a.width + b.width) / 2 - 1
+                  : !a.overlaps(b),
+              isTrue,
+              reason: '$why over $b',
+            );
+          }
+        }
         final corner = Rect.fromLTWH(size.width - 124, 8, 112, 51);
         for (final taken in [
           const <Rect>[],
-          [steer.deflate(12), pedals, corner],
+          [corner],
+          controls,
         ]) {
           for (final laps in [true, false]) {
             await tester.pumpWidget(
@@ -200,6 +231,7 @@ void main() {
                   values: values,
                   tick: tick,
                   course: laps ? course : null,
+                  touch: identical(taken, controls),
                   taken: taken,
                 ),
               ),

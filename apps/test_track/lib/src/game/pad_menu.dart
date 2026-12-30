@@ -15,13 +15,14 @@ class PadMenu extends StatefulWidget {
     required this.child,
     this.onBack,
     this.onStart,
+    this.onSelect,
     this.enabled = true,
   });
 
   final Widget child;
 
-  /// The right face button, and Start.
-  final VoidCallback? onBack, onStart;
+  /// The right face button, Start and Select.
+  final VoidCallback? onBack, onStart, onSelect;
 
   /// False: the controller belongs to something else (a drive).
   final bool enabled;
@@ -74,6 +75,8 @@ class _PadMenuState extends State<PadMenu> {
       widget.onBack?.call();
     } else if (b == PadButton.start) {
       widget.onStart?.call();
+    } else if (b == PadButton.select) {
+      widget.onSelect?.call();
     }
   }
 

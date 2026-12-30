@@ -324,6 +324,17 @@ moves together, by the least it can, off the touch controls and buttons
 (found by their keys each time the page is laid out, wherever they are
 drawn). On a small screen the pieces are up to 1.45 times the style's size.
 
+**The touch controls** (`game/touch_controls.dart`) are the style's own too:
+the lines of its layout whose `touch.set` is `racing` or `any`, less the
+`spare` ones, at the size and place it gives them (`touchPlaces`), and every
+HUD piece goes to its `withTouch` place, or to `withTouchNarrow` on a screen
+narrower than 844 for 390 high (`HudRoom.forTouch`, `HudLine.on`), at the
+style's own size. The boost button is left out (`touchKindsUsed`): the push
+comes by itself. How they answer is the code's: a thumb slides from pedal to
+pedal, from the gas onto the drift button it keeps the gas down, a button
+counts a little way round it, one pointer holds the pad. With a mouse the same
+pictures are the two buttons in the corner; with a controller there are none.
+
 To show something new: a field in `HudValues`, its kind in `hudKindsKnown`,
 a case in `hudPlan`, in `HudPieceViewState._state` (what it shows, no finer
 than can be seen: the piece is drawn again only when that changes) and in

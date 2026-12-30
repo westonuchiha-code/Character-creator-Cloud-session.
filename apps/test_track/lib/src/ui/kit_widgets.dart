@@ -623,9 +623,87 @@ class _RoundPainter extends CustomPainter {
   bool shouldRepaint(_RoundPainter o) => o.i != i || o.dot != dot || o.p != p;
 }
 
+/// The look's own picture of a control for a finger ([kind], `touch_reset`)
+/// without the glow round it, [size] logical pixels wide; as a button when
+/// it has [onTap].
+class KitTouchPicture extends StatefulWidget {
+  const KitTouchPicture(
+    this.kind, {
+    super.key,
+    required this.size,
+    this.tip,
+    this.onTap,
+  });
+  final String kind;
+  final double size;
+  final String? tip;
+  final VoidCallback? onTap;
+
+  @override
+  State<KitTouchPicture> createState() => _KitTouchPictureState();
+}
+
+class _KitTouchPictureState extends State<KitTouchPicture> {
+  bool _on = false, _down = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = KitScope.of(context).kit.hud(widget.kind)!;
+    final (_, _, w, h) = p.file.touch!.rect;
+    final f = p.file;
+    final frame =
+        (_down ? f.frame('pressed') : null) ??
+        (_on ? f.frame('hover') : null) ??
+        0;
+    final picture = CustomPaint(
+      size: Size(widget.size, widget.size * h / w),
+      painter: TouchPainter(p, frame),
+    );
+    final tap = widget.onTap;
+    if (tap == null) return picture;
+    return Tooltip(
+      message: widget.tip ?? '',
+      child: Semantics(
+        button: true,
+        label: widget.tip,
+        child: MouseRegion(
+          onEnter: (_) => setState(() => _on = true),
+          onExit: (_) => setState(() => _on = false),
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTapDown: (_) => setState(() => _down = true),
+            onTapUp: (_) => setState(() => _down = false),
+            onTapCancel: () => setState(() => _down = false),
+            onTap: tap,
+            child: picture,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Frame [i] of a control for a finger, the control itself filling the
+/// space (its glow goes past it).
+class TouchPainter extends CustomPainter {
+  TouchPainter(this.p, this.i);
+  final KitPiece p;
+  final int i;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final (x, y, w, _) = p.file.touch!.rect;
+    final dot = size.width / w;
+    paintFrame(canvas, p, i, Offset(-x * dot, -y * dot) & p.size * dot);
+  }
+
+  @override
+  bool shouldRepaint(TouchPainter old) => old.p != p || old.i != i;
+}
+
 /// What a button prompt stands for: press what has the focus, go back,
-/// start.
-enum PromptFor { pick, back, start }
+/// start, back on the road.
+enum PromptFor { pick, back, start, road }
 
 /// The kit's picture of the button that does [what] on the device used
 /// last, with [label]; nothing for a finger, or where the keyboard has
@@ -659,7 +737,8 @@ class KitPrompt extends StatelessWidget {
           'face_layout',
           frameName: 'east',
         ),
-        (InputKind.pad, PromptFor.start) => const KitPicture('pill'),
+        (InputKind.pad, PromptFor.start) => const KitPicture('start_button'),
+        (InputKind.pad, PromptFor.road) => const KitPicture('select_button'),
         (InputKind.keyboard, PromptFor.pick) => key('Enter'),
         (InputKind.keyboard, PromptFor.back) => key('Esc'),
         _ => null,

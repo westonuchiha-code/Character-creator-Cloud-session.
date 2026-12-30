@@ -83,6 +83,7 @@ class HudView extends StatefulWidget {
     required this.values,
     required this.tick,
     this.course,
+    this.touch = false,
     this.taken = const [],
   });
 
@@ -96,6 +97,10 @@ class HudView extends StatefulWidget {
   /// shown).
   final HudCourse? course;
 
+  /// The touch controls are on the screen: every piece goes where the style
+  /// has room for it beside them.
+  final bool touch;
+
   /// Places on the screen that are not free (in this widget's space).
   final List<Rect> taken;
 
@@ -104,6 +109,7 @@ class HudView extends StatefulWidget {
 }
 
 class HudViewState extends State<HudView> {
+  HudRoom _room = HudRoom.plain;
   late List<HudItem> _plan = _planOf();
   List<HudPlaced> placed = const [];
   Object? _laidFor;
@@ -115,6 +121,7 @@ class HudViewState extends State<HudView> {
       (id) => kit.maybe(id)?.file,
       (id, frame) => _inkOf(kit.piece(id), frame),
       laps: widget.course != null,
+      room: _room,
       // (A run from a start to a finish has no laps to count.)
     )..removeWhere(
       (i) => i.shows == HudShows.lap && !(widget.course?.closed ?? true),
@@ -150,6 +157,14 @@ class HudViewState extends State<HudView> {
     builder: (context, box) {
       final media = MediaQuery.of(context);
       final pad = media.padding;
+      final room = widget.touch
+          ? HudRoom.forTouch(box.maxWidth, box.maxHeight)
+          : HudRoom.plain;
+      if (room != _room) {
+        _room = room;
+        _plan = _planOf();
+        _laidFor = null;
+      }
       final key = (
         box.biggest,
         media.devicePixelRatio,
@@ -164,6 +179,7 @@ class HudViewState extends State<HudView> {
           screen: box.biggest,
           ratio: media.devicePixelRatio,
           pixels: widget.kit.hud('speedo')!.file.nearest,
+          room: room,
           taken: widget.taken,
           safe: EdgeInsetsLike(
             left: pad.left,
@@ -332,7 +348,9 @@ class _HudPainter extends CustomPainter {
       case HudShows.best:
         if (v.best case final double t) _time(canvas, p, 'best', t);
       case HudShows.last:
-        if (v.last case final double t) {
+        if (v.last case final double t when line.kind == 'time') {
+          _time(canvas, p, line.frame, t);
+        } else if (v.last case final double t) {
           final f = t == v.best ? 'best' : 'lap';
           _frame(canvas, p, p.file.frame(f) ?? 0);
           _write(canvas, p, f, {'lap': '${v.lap - 1}', 'time': hudTime(t)});

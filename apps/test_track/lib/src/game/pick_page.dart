@@ -326,7 +326,7 @@ class _PickPageState extends State<PickPage> {
         SizedBox(width: 4 * dot),
         KitRoundButton(
           tip: 'About',
-          icon: 'icon_talk',
+          icon: 'icon_about',
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute<void>(builder: (_) => const AboutShellPage()),
           ),
@@ -343,6 +343,7 @@ class _PickPageState extends State<PickPage> {
             flex: 2,
             child: KitButton(
               text: 'A car from the Asset Locker',
+              icon: const KitPicture('icon_saved'),
               onTap: () => _fromLocker(kit, area),
             ),
           ),

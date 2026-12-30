@@ -86,6 +86,8 @@ class DrivePageState extends State<DrivePage> {
   /// screen is touched.
   bool _padUsed = false;
 
+  bool get _touchShown => _touchUi && !_padUsed && !paused;
+
   /// The pause menu is up and the drive stands still.
   bool paused = false;
 
@@ -240,26 +242,14 @@ class DrivePageState extends State<DrivePage> {
     final stack = _stackKey.currentContext?.findRenderObject();
     if (stack is! RenderBox || !stack.hasSize) return;
     final found = <Rect>[];
-    void take(Element e, [double less = 0]) {
+    void take(Element e) {
       final box = e.renderObject;
       if (box is! RenderBox || !box.hasSize) return;
-      found.add(
-        (box.localToGlobal(Offset.zero, ancestor: stack) & box.size).deflate(
-          less,
-        ),
-      );
+      found.add(box.localToGlobal(Offset.zero, ancestor: stack) & box.size);
     }
 
     void look(Element e) {
-      final key = e.widget.key;
-      if (key == const Key('steer')) {
-        // (It answers a little outside its picture.)
-        take(e, 12);
-      } else if (const [
-        Key('gas'),
-        Key('brake'),
-        Key('handbrake'),
-      ].contains(key)) {
+      if (touchPictureKeys.contains(e.widget.key)) {
         take(e);
       } else {
         e.visitChildren(look);
@@ -267,13 +257,6 @@ class DrivePageState extends State<DrivePage> {
     }
 
     (_touchKey.currentContext as Element?)?.visitChildren(look);
-    // (The pedals are one place: nothing goes between them.)
-    if (found.length > 2) {
-      final pedals = found.skip(1).reduce((a, b) => a.expandToInclude(b));
-      found
-        ..length = 1
-        ..add(pedals);
-    }
     for (final k in [_cornerKey, _noteKey]) {
       if (k.currentContext case final Element e) take(e);
     }
@@ -384,6 +367,7 @@ class DrivePageState extends State<DrivePage> {
                 values: hudValues,
                 tick: _hud,
                 course: _course,
+                touch: _touchShown,
                 taken: _taken,
               ),
             ),
@@ -412,10 +396,15 @@ class DrivePageState extends State<DrivePage> {
                 ),
               ),
             ),
-          if (s != null && _touchUi && !_padUsed && !paused)
+          if (s != null && _touchShown)
             Positioned.fill(
               key: _touchKey,
-              child: TouchControls(input: _touch),
+              child: TouchControls(
+                kit: widget.kit,
+                input: _touch,
+                onReset: _backOnRoad,
+                onPause: pause,
+              ),
             ),
           if (s != null && !_gpu.onGpu)
             Positioned(
@@ -425,7 +414,9 @@ class DrivePageState extends State<DrivePage> {
                 child: KitText('Classic renderer', key: _noteKey),
               ),
             ),
-          if (!paused && !(_padUsed && s != null))
+          // (The touch controls have their own; and a drive with a
+          // controller needs none.)
+          if (!paused && !((_touchShown || _padUsed) && s != null))
             Positioned(
               right: 12,
               top: 8,
@@ -434,20 +425,17 @@ class DrivePageState extends State<DrivePage> {
                   key: _cornerKey,
                   children: [
                     if (s != null)
-                      KitRoundButton(
+                      KitTouchPicture(
+                        'touch_reset',
                         tip: 'Back on the road',
-                        icon: 'icon_back',
-                        size: 3,
-                        // (Never the target of the keys that drive.)
-                        focusable: false,
+                        size: 48,
                         onTap: _backOnRoad,
                       ),
                     const SizedBox(width: 10),
-                    KitRoundButton(
+                    KitTouchPicture(
+                      'touch_change_car',
                       tip: 'Pick another car or area',
-                      icon: 'icon_drive',
-                      size: 3,
-                      focusable: false,
+                      size: 48,
                       onTap: _leave,
                     ),
                   ],
