@@ -3014,7 +3014,10 @@ Mesh _merge(
       }
       if (hidden) continue;
       idx.addAll([base + a, base + b, base + cc]);
-      sort.addAll([n.x * push, n.y * push, n.z * push]);
+      // (A sheet on the ground, [ShapePart.lying]: far under it all.)
+      sort.addAll(
+        p.lying ? const [0, -20, 0] : [n.x * push, n.y * push, n.z * push],
+      );
     }
   }
   return Mesh(
