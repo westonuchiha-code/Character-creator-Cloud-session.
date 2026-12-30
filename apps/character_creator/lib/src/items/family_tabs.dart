@@ -925,8 +925,11 @@ List<ItemCategory> plainCategories(String family) {
           if (picture != null) ..._optional(c, picture, 'label', null),
           ?_slider(c, wear),
           NoteRow(
-            'Wear runs from new to well used: scuffs, grime, chipped '
-            'paint, rust, stains. A clear colourway shows what is inside.',
+            family == 'food'
+                ? 'From pale to dark. In the file a game finds where a mouth '
+                      'holds it as well as where a hand does.'
+                : 'Wear runs from new to well used: scuffs, grime, chipped '
+                      'paint, rust, stains. A clear colourway shows what is inside.',
           ),
         ],
       ),
@@ -947,6 +950,7 @@ const _plainRows = <String, (String, String?, String)>{
   'ammo': ('ammoWay', null, 'ammoWear'),
   'bomb': ('bombWay', null, 'bombWear'),
   'pickup': ('pickupWay', null, 'pickupWear'),
+  'food': ('foodWay', null, 'foodWear'),
 };
 
 final _plainCategories = <String, List<ItemCategory>>{};

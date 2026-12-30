@@ -4,7 +4,7 @@
 // (sharp pictures, smoothly filtered: the look this game draws in), each
 // area's skid mark pictures beside it (EXPORTS.md, Skid marks), the tyre
 // smoke's flipbooks and racing rigs (vfx_kit's exporter; EXPORTS.md,
-// Effects), plus a manifest. A build tool: the game itself never builds cars or areas, it
+// Effects), the screens' pieces (export_ui.dart), plus a manifest. A build tool: the game itself never builds cars or areas, it
 // reads these files.
 import 'dart:convert';
 import 'dart:io';
@@ -15,6 +15,8 @@ import 'package:character_kit/facet.dart' show FacetLook;
 import 'package:room_kit/room_kit.dart';
 import 'package:test_track/src/exports/asset_catalog.dart' show exportsVersion;
 import 'package:vfx_kit/vfx_kit.dart' hide encodePng;
+
+import 'export_ui.dart';
 
 /// Writes every asset into [folder] (made if missing); [log] hears a
 /// line a file (its size and how long it took). Answers the files'
@@ -76,6 +78,8 @@ List<String> exportAssets(String folder, {void Function(String)? log}) {
       for (final c in r.cards) c.effect,
       for (final t in r.trails) t.effect,
     ],
+    // A guardrail that breaks.
+    'debris_sparks', 'debris_metal', 'wreck_dust',
   };
   for (final r in rigs) {
     exportRacingRig(r, folder);
@@ -84,6 +88,7 @@ List<String> exportAssets(String folder, {void Function(String)? log}) {
     final png = exportEffect(fx, folder);
     log?.call('${fx.name}.png: ${(png.lengthSync() / 1024).round()} KB');
   }
+  exportUi(folder, log: log);
   // (Last: a folder with a manifest is a whole set.)
   File.fromUri(dir.uri.resolve('manifest.json')).writeAsStringSync(
     const JsonEncoder.withIndent(' ').convert({

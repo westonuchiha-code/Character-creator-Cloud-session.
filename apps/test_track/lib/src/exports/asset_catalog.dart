@@ -13,8 +13,9 @@ const exportsFolder = 'assets/exports';
 const manifestFile = 'manifest.json';
 
 /// What a whole set of exports holds: a set from before is written again
-/// (2: the tyre smoke's effects and rigs).
-const exportsVersion = 2;
+/// (2: the tyre smoke's effects and rigs; 3: rails that break, with their
+/// sparks and dust).
+const exportsVersion = 3;
 
 enum AssetKind { area, car }
 

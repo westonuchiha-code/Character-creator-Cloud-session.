@@ -776,6 +776,7 @@ void main() {
       ('ammo', ['Pistol round', 'Open ammo crate']),
       ('bomb', ['Smoke grenade', 'Mine on legs']),
       ('pickup', ['Health canister', 'Power medallion']),
+      ('food', ['Slice of toast', 'Toast with a bite taken']),
     ]) {
       for (final (ci, c) in itemCategoriesFor(fam).indexed) {
         for (final (pi, p) in c.pages.indexed) {

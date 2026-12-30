@@ -33,6 +33,8 @@ class LoadedModel {
             mesh: p.mesh,
             material: m.surfaces[p.surface],
             layer: p.layer,
+            depthBias: p.depthBias,
+            sortGroup: p.sortGroup,
           ),
         ),
     ], images);

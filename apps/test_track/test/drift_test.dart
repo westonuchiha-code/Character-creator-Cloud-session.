@@ -534,9 +534,13 @@ void main() {
       // The road, how fast, and how far to the side of its lane's middle
       // there is road (or its kerb).
       ('town_streets', 'ring', 38.0, 2.6),
+      // (Driven the other way: a street lamp stands 0.4 m past the kerb
+      // on the outside of the bend this way.)
       ('road_network', 'main', 48.0, 4.8),
       ('road_network', 'hw', 66.0, 5.0),
-      ('interchange', 'nb_off', 60.0, 2.5),
+      // (The slip road's edge wanders: its hard ground ends 2.0 to 3.1 m
+      // from its middle. So the car's own middle is held to it below.)
+      ('interchange', 'nb_off', 60.0, 2.6),
       // (The track's bends, each run into from a straight; its quick
       // left-right between them is steered round, not drifted.)
       ('track_circuit', '62-85', 46.0, 4.6),
@@ -549,7 +553,11 @@ void main() {
       final loop = !track && a.road(road)!.lanes.first.loop;
       final line = track
           ? a.tracks.first.centreLine
-          : a.road(road)!.lanes.first.points;
+          : a
+                .road(road)!
+                .lanes
+                .firstWhere((l) => road != 'main' || !l.forward)
+                .points;
       for (final spec in cars) {
         final c = CarBody(spec);
         final p = line[piece[0]], q = line[piece[0] + 1];
@@ -574,7 +582,8 @@ void main() {
             : line.length;
         var off = 0.0, drifted = 0.0, pushes = 0, time = 0.0, deepest = 0.0;
         var pushing = false;
-        var left = 0, tipped = 0;
+        var left = 0, tipped = 0, middleOff = 0;
+        final under = GroundHit();
         final hits = <String>{};
         while (time < 45 &&
             !d.done &&
@@ -595,6 +604,11 @@ void main() {
             (w) => w.surface != null && w.surface!.kind != SurfaceKind.hard,
           );
           if (out.length > 2) left++;
+          final o = c.origin;
+          if (w.surfaceBelow(o.x, o.z, o.y + 0.6, under) &&
+              under.surface.kind != SurfaceKind.hard) {
+            middleOff++;
+          }
           if (c.wheelsOnGround == 2) tipped++;
           for (final k in c.impacts) {
             if (k.kind != null) hits.add('${k.kind!.name} ${k.source}');
@@ -617,6 +631,9 @@ void main() {
         );
         expect(off, lessThan(room), reason: '$id $road ${spec.id}');
         expect(left, 0, reason: '$id $road ${spec.id}');
+        if (road == 'nb_off') {
+          expect(middleOff, 0, reason: '$id $road ${spec.id}');
+        }
         expect(hits, isEmpty, reason: '$id $road ${spec.id}');
       }
     }

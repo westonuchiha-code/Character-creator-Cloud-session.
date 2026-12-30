@@ -198,4 +198,7 @@ const plainIcons = <String, IconView>{
   'apRounds': IconView(yaw: 0.4, pitch: -0.45),
   'camoRoll': IconView(yaw: 0.4, pitch: -0.3),
   'ballisticShield': IconView(yaw: 0.45, pitch: -0.15),
+  // Food.
+  'toast': _tipped,
+  'toastBitten': _tipped,
 };

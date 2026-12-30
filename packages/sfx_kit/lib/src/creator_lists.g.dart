@@ -1240,6 +1240,7 @@ const creatorListsJson = r'''
 {"id":"hmDresser","group":"Storage","states":["closed","open","locked","empty"]},
 {"id":"hmBathtub","group":"Bathroom"},
 {"id":"hmMicrowave","group":"Kitchen"},
+{"id":"hmToaster","group":"Kitchen"},
 {"id":"ofCubicle","group":"Office"},
 {"id":"ofCubicleCorner","group":"Office"},
 {"id":"ofMeetingTable","group":"Office"},

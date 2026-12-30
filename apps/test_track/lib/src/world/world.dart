@@ -154,11 +154,13 @@ class World implements DriveGround {
   ) {
     var found = false;
     var depth = 0.0;
+    BreakableWall? end;
+    out.breakable = null;
     for (final p in areas) {
       final ax = fromX - p.offset.x, az = fromZ - p.offset.z;
       final bx = x - p.offset.x, bz = z - p.offset.z;
       final h = found ? _wall : out;
-      if (!p.area.deepestWall(
+      final met = p.area.deepestWall(
         ax * p._cos - az * p._sin,
         ax * p._sin + az * p._cos,
         bx * p._cos - bz * p._sin,
@@ -169,9 +171,9 @@ class World implements DriveGround {
         leanX * p._cos - leanZ * p._sin,
         leanX * p._sin + leanZ * p._cos,
         h,
-      )) {
-        continue;
-      }
+      );
+      end ??= h.end;
+      if (!met) continue;
       final nx = h.nx, nz = h.nz;
       h
         ..nx = nx * p._cos + nz * p._sin
@@ -184,12 +186,14 @@ class World implements DriveGround {
             ..nz = h.nz
             ..depth = h.depth
             ..kind = h.kind
-            ..source = h.source;
+            ..source = h.source
+            ..breakable = h.breakable;
         }
       }
       found = true;
     }
     if (found) out.depth = depth;
+    out.end = end;
     return found;
   }
 

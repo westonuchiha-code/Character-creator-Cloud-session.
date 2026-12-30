@@ -248,6 +248,18 @@ Uint8List exportItemGlb(ItemModel m) {
       'extras': {'attach': 'mouth'},
     });
   }
+  if (i.inMouth?.rotation case final q?) {
+    // (Turned so that, laid on a character's `mouth` node, the item is as
+    // `inMouth` says.)
+    nodes.add({
+      'name': 'bite',
+      'translation': _v3(i.bite!.$1),
+      'rotation': [
+        for (final v in [-q.x, -q.y, -q.z, q.w]) _round(v),
+      ],
+      'extras': {'attach': 'mouth'},
+    });
+  }
   for (final e in i.points.entries) {
     // (A haft's `grip` point is the hand's hold: the node above.)
     if (e.key == 'grip') continue;
