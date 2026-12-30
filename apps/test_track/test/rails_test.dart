@@ -1,8 +1,13 @@
 // Guardrails, bridge walls, concrete and fences that break (EXPORTS.md,
 // Guardrails that break), on the exported areas.
+import 'dart:convert';
 import 'dart:math' as math;
 
+import 'package:character_kit/facet.dart' show FacetLook;
+import 'package:engine3d/engine3d.dart' show Node;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:room_kit/room_kit.dart'
+    show RoomDesign, exportRoomGlb, roomSamples;
 import 'package:test_track/src/game/drive_session.dart';
 import 'package:test_track/src/scene/area_view.dart';
 import 'package:test_track/src/scene/car_view.dart';
@@ -310,6 +315,60 @@ void main() {
       expect(_out(c, s), lessThan(0.1));
     }
     expect(book.states, isEmpty);
+  });
+
+  test('a viaduct: its barrier breaks, and its lamps go with it', () async {
+    // (No sample area has one: the Interchange's bridge built as one.)
+    final design = jsonDecode(
+      jsonEncode(
+        roomSamples.firstWhere((r) => r.name == 'Interchange').toJson(),
+      ),
+    ) as Map<String, Object?>;
+    for (final s in (design['streets']! as List).cast<Map>()) {
+      if (s['id'] == 'cross') {
+        s['viaduct'] = {'barrierLamps': true, 'underLamps': true, 'lit': true};
+      }
+    }
+    final bytes = exportRoomGlb(
+      RoomDesign.fromJson(design)!,
+      look: FacetLook.clean,
+    );
+    final view = await AreaView.build(
+      await prepareArea(('viaduct', bytes)),
+      const {},
+    );
+    final a = view.area, book = RailBook();
+    a.railBook = book;
+    final w = World.single(a);
+    final s = a.rails.firstWhere(
+      (r) =>
+          r.kind.name == 'viaduct' &&
+          r.open &&
+          r.lamps.isNotEmpty &&
+          r.previous != null &&
+          r.next != null,
+    );
+    List<int> of(RailTriangles t) => [
+      for (final n in view.rails!.nodes[t.node] ?? const <Node>[])
+        ...n.mesh!.indices.sublist(t.first * 3, (t.first + t.count) * 3),
+    ];
+    final lamps = [
+      for (final l in s.lamps)
+        if (of(l).isNotEmpty) l,
+    ];
+    expect(lamps, isNotEmpty);
+    expect(of(lamps.first).toSet().length, greaterThan(3));
+    final c = _aim(w, s, car('car_hotHatch'), 22);
+    for (var i = 0; i < 90; i++) {
+      c.step(_dt, w);
+    }
+    expect(s.stops, isFalse);
+    expect(_out(c, s), greaterThan(4));
+    view.rails!.show(s, s.state, view.railPieces);
+    for (final l in lamps) {
+      expect(of(l).toSet(), hasLength(1), reason: l.node);
+    }
+    expect(view.rails!.broken, 1);
   });
 
   test('what broke is drawn broken, and whole again in a new drive', () async {
