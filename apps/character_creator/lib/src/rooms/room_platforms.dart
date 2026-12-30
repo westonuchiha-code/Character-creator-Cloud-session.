@@ -161,6 +161,11 @@ List<PageRow> platformRows(RoomCtx ctx) {
   ];
   const cell = RoomDesign.cell;
   final kept = platformKept(d, o);
+  // (As low as its top goes, in the slider's tenths: the floor's level is
+  // one of them.)
+  final low = platformLowest(d, o, p);
+  final overPit = low < 0;
+  final least = overPit ? ((low + p.thick) * 10 - 1e-6).ceil() / 10 : 0.1;
   rows.addAll([
     if (all.length > 1)
       ChoiceRow('Platform', [
@@ -182,7 +187,12 @@ List<PageRow> platformRows(RoomCtx ctx) {
           selected: v == k,
           // (Its thickness and height are the new way's own; so are its
           // numbers.)
-          pick: () => v == k ? null : change(p.moving(v)),
+          // (One down in a pit, or level with the floor, stays there.)
+          pick: () {
+            if (v == k) return;
+            final next = p.moving(v);
+            change(p.top < p.thick ? next.copyWith(top: p.top) : next);
+          },
         ),
     ], id: 'platformKind'),
     NoteRow(k.about),
@@ -368,13 +378,27 @@ List<PageRow> platformRows(RoomCtx ctx) {
     NumberRow(
       'Its top',
       id: 'platform:top',
-      value: p.top.clamp(0.1, 15),
-      min: 0.1,
+      value: p.top.clamp(least, 15),
+      min: least,
       max: 15,
-      steps: 149,
+      steps: ((15 - least) * 10).round(),
       format: _m,
-      onChanged: (v) => change(p.copyWith(top: v)),
+      onChanged: (v) => change(p.copyWith(top: (v * 10).round() / 10)),
     ),
+    if (overPit) ...[
+      ActionRow(
+        'Level with the floor',
+        id: 'platformLevel',
+        icon: Icons.horizontal_rule,
+        run: (_) => change(p.copyWith(top: 0)),
+      ),
+      NoteRow(
+        'It is over a pit: its top can be level with the floor (0 m), so it '
+        'looks like floor until it goes, or lower, down to the pit\'s floor. '
+        'Swing and Let down go here only where their chains reach the '
+        'ceiling: a frame\'s posts need a floor.',
+      ),
+    ],
     ActionRow(
       'Turn',
       id: 'platformTurn',

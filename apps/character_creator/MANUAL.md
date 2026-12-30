@@ -3682,14 +3682,24 @@ one: 1 to 8 m a side, in rooms and outdoors.
 - **Made of**, **Shape** (square or round), **Look** (the four dungeon finishes), **Across**, **Along**,
   **Thick**, **Its top** (its height over the floor) and **Turn**.
 
-One can be put over a pit too (all but those hung in a frame, whose posts need
-a floor): crumbling stones over a drop, a lift out of a moat. It goes down as
-far as the pit does. In a walled yard there is no ceiling to stop it.
+One can be put over a pit too: crumbling stones over a drop, a lift out of a
+moat. All of it over the pit, its **Its top** goes down to 0, or **Level with
+the floor** puts it there at once: a run of crumbling tiles is then one path
+with the floor until it goes. It goes lower still, to the pit's floor: stepping
+stones just over deep water, a lift from the bottom. Beside the pit, over its
+edge or over its stairs it stays on top of the floor. One hung in a frame
+(Swing, Drop) can't go there, as its posts need a floor, and the page says so;
+where its chains reach the ceiling it can. A way goes down as far as the pit
+does. In a walled yard there is no ceiling to stop it.
 
 While this page is open the platforms move, and a line shows each one's way
 (the one you are changing in orange). The ones that wait for someone show
-what they do every few seconds. In walk mode the ones that go by themselves
-move too, but you cannot climb on: that is for the game.
+what they do every few seconds. In walk mode you stand on them and ride them:
+walk onto any whose top is level with where you are, or up to 30 cm over or
+under it. They carry and turn you, sink or crumble under you, and a spring
+throws you up. When one goes from under you, you fall, and are back where you
+last stood on the floor. There is no jumping in walk mode, so the higher ones
+are for the game.
 
 The Start menu's Load has a ready-made **Platform hall** with one of each.
 The file carries everything a game needs to move them (EXPORTS.md, Moving

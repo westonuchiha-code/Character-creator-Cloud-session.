@@ -66,6 +66,7 @@ import 'solids.dart';
 import 'snow_ground.dart'
     show frostedWall, iceFinish, slushRoadFinish, slushedPaint, snowyGround;
 import 'vault.dart';
+import 'walk_platforms.dart';
 
 part 'area_backdrop_build.dart';
 part 'bank_build.dart';
@@ -3459,6 +3460,14 @@ class RoomView {
       final by = riders && !m.kind.clock && t % 8 < 3;
       if (m.kind == PlatformKind.drop) s.on = riders ? t % 8 < 4 : m.on;
       _posePlatform(o, platformAt(m, s, (t - last).clamp(0.0, 0.1), by));
+    }
+  }
+
+  /// Shows the moving platforms where walk mode has them ([WalkMap]'s).
+  void showPlatforms(Iterable<WalkPlatform> platforms) {
+    for (final p in platforms) {
+      final o = model.design.object(p.id);
+      if (o?.platform != null) _posePlatform(o!, p.now);
     }
   }
 

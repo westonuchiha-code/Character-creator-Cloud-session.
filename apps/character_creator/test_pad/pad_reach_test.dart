@@ -1506,6 +1506,66 @@ Future<void> _roomPlatforms(
     await d.backOut();
     expect(r.category.id, 'platforms', reason: 'the page never left');
   }
+  // Over a pit in a yard: put down by A, brought level with the floor by A
+  // on its row; hung in a frame it cannot be, and the page says why.
+  c.load(
+    const RoomDesign(
+      name: 'Yard',
+      width: 30,
+      depth: 30,
+      openSky: true,
+      pits: [RoomPit(id: 'pit1', x: 8, z: 8, width: 14, depth: 14, deep: 5)],
+    ),
+  );
+  c.holdPlatform(PlatformMade.stone);
+  r.goCategory(roomCategories.indexWhere((e) => e.id == 'place'));
+  c
+    ..cursorX = 13
+    ..cursorZ = 13;
+  await tester.pump();
+  await d.press(PadButton.south, 2);
+  final over = c.design.objects.single;
+  expect(over.platform, isNotNull, reason: 'A puts it down over the pit');
+  r.goCategory(page);
+  await tester.pump();
+  await d.reach();
+  Future<void> goTo(String key) async {
+    for (var i = 0; i < 60; i++) {
+      await d.press(PadButton.up);
+    }
+    for (var i = 0; i < 60 && d.cursor.$2 != key; i++) {
+      await d.press(PadButton.down);
+    }
+    expect(d.cursor.$2, key, reason: 'the row $key is reached');
+  }
+
+  await goTo('platformLevel');
+  await d.press(PadButton.south, 2);
+  expect(c.design.objects.single.platform!.top, 0);
+  await goTo('platform:top');
+  for (var i = 0; i < 10; i++) {
+    await d.press(PadButton.left);
+  }
+  expect(c.design.objects.single.platform!.top, lessThan(0));
+  await goTo('platformKind');
+  final low = c.design;
+  final kinds = PlatformKind.values;
+  // (Round to Swing: the page keeps it as it was, and says why.)
+  c.set(
+    changePlatform(
+      low,
+      over.id,
+      low.objects.single.platform!.moving(
+        kinds[kinds.indexOf(PlatformKind.swing) - 1],
+      ),
+    ).$1!,
+  );
+  await tester.pump();
+  final before2 = c.design;
+  await d.press(PadButton.right);
+  await tester.pump(const Duration(milliseconds: 300));
+  expect(c.design, before2, reason: 'no frame over the pit');
+  expect(find.textContaining(platformFramePit), findsWidgets);
 }
 
 /// Logic with the pad: pick the switch, Link to points the cursor (the
