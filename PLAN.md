@@ -1187,6 +1187,8 @@ The owner sends GIFs as inspiration (never in git) and wants "Gifs of each walk 
 
 ## Late for Class: polish before anything new (owner, 2026-12-30)
 
+**School at the end of Level 1 (owner's yes, 2026-12-30, about 19:22 UTC, verbatim):** "Yeah make a real school building with the front doors make it like a Japanese style school building to fit the anime aesthetic". Eddie makes the building in the Room Creator (`school-building`, Opus); Willa then puts it behind the gate and she runs in through the front doors. Pictures to the owner at each step.
+
 Owner, verbatim: "Let's focus Less on adding stuff and focus more on polishing what we have. There are a lot of things that visually Clash and some gameplay that seems clunky just from viewing the videos. But I think you should do is come up with a list of things that are still preventing this from being a real showcase demo, really go over the gameplay and you know cross-check it with what people generally think is fun in a game like this. And I think you could put Fable on any aspect of this that you would like to get it polished up."
 So: backyard obstacles are on hold. Fable is allowed for polishing Late for Class only, and ends 12 hours after 16:00 UTC 2026-12-30.
 
