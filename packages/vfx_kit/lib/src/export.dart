@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'effect.dart';
+import 'hit_sizes.dart';
 import 'light.dart';
 import 'png.dart';
 import 'racing.dart' show racingEffects, racingFrame;
@@ -23,8 +24,10 @@ int exportFrameSize(VfxEffect fx) => fx.frameSizeAt(drawnFrameSize(fx));
 /// [racingFrame]) and the rim sparks (road.dart: [rimSparkFrame]) are
 /// drawn 64 pixels a metre, so their frames are as big as they need;
 /// the shooting effects (shooting.dart: [shootingFrame]) about 40 a
-/// metre; every other effect 64.
+/// metre; a hit in one of its sizes (hit_sizes.dart) what that size
+/// says; every other effect 64.
 int drawnFrameSize(VfxEffect fx) {
+  if (fx.drawnPixels case final n?) return n;
   if (racingEffects.contains(fx)) return racingFrame(fx);
   if (roadEffects.contains(fx)) return rimSparkFrame(fx);
   if (isShooting(fx) || isWasteland(fx)) return shootingFrame(fx);
@@ -132,6 +135,7 @@ Map<String, Object?> _sidecar(VfxEffect fx, int frameSize) => {
     'flat':
         'lay it flat on the ground at the pivot, not facing the camera: '
         'right in the frame along +x, up along -z',
+  ...hitSizeJson(fx),
   if (fx.reachMetres != null) 'reachMetres': fx.reachMetres,
   if (fx.travelSeconds != null) 'travelSeconds': fx.travelSeconds,
   if (fx.tint != 0xFFFFFFFF) 'tint': argbHex(fx.tint),

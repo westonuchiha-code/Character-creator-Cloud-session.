@@ -113,11 +113,12 @@ PackEffect _effectFiles(
 PackEffect packEffectJob(String name) {
   const enc = JsonEncoder.withIndent('  ');
   // (A colour version of a shooting or wasteland effect:
-  // `<name>_<tint>`.)
+  // `<name>_<tint>`; a hit in one of its sizes: `<name>_<size>`.)
   for (final fx in [
     ...shootingVariants(),
     ...wastelandVariants(),
     for (final (fx, _) in moreVariants()) fx,
+    ...sizedHits,
   ]) {
     if (fx.name != name) continue;
     return _effectFiles(fx, const {});
@@ -155,7 +156,8 @@ Future<PackEffect> packEffectInBackground(String name) =>
 
 /// Every effect and emote of the library, by name, with its group, then
 /// the shooting and wasteland effects' colour versions (`<name>_<tint>`: a pack holds
-/// every colour, the game picks).
+/// every colour, the game picks), and the hits' sizes (`<name>_small`,
+/// `_medium`, `_large`).
 List<(String name, String group)> allPackEffects() => [
   // (The paint and mud splatters and tyre tracks are folders of their own.)
   for (final i in effectItems())
@@ -163,6 +165,9 @@ List<(String name, String group)> allPackEffects() => [
   for (final fx in shootingVariants()) (fx.name, 'Shooting'),
   for (final fx in wastelandVariants()) (fx.name, 'Wasteland'),
   for (final (fx, group) in moreVariants()) (fx.name, group),
+  for (final i in effectItems())
+    if (i.sized)
+      for (final s in HitSize.values) ('${i.name}_${s.name}', i.group),
 ];
 
 /// A character's portrait for each basic emotion ([portraitEmotions]) as
