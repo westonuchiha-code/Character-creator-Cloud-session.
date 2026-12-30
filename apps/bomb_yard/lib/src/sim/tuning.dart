@@ -3,7 +3,8 @@
 library;
 
 const fuseTime = 3.0; // From lighting to the blast.
-const blastTime = 0.5; // How long the blast stays dangerous.
+const blastTime =
+    0.35; // How long the blast is dangerous: as long as it looks it.
 const walkSpeed = 2.7, speedStep = 0.55, topSpeed = 5.0;
 const startLives = 3, startBombs = 1, startBlast = 1;
 const mostBombs = 8, mostBlast = 8;

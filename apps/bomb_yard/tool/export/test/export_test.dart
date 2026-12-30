@@ -36,11 +36,10 @@ const player = String.fromEnvironment('PLAYER', defaultValue: 'Sparky');
 
 const playerMoves = {'idle', 'walk', 'run', 'fallThrownBack', 'cheerFists'};
 
-/// The power-ups. (The ring stands in for the longer blast until the
-/// Item Creator has a flame.)
+/// The power-ups.
 const pickups = {
   'pickSpeed': 'powerSneaker.sunset',
-  'pickBlast': 'powerRing.gold',
+  'pickBlast': 'powerFlame.ember',
 };
 
 /// The Game UI's pieces on the screen, in one theme, and the touch
@@ -55,11 +54,10 @@ const touchKinds = [
   'touch_stick', 'touch_stick_knob', 'touch_button_big', 'touch_pause', //
 ];
 
-/// Tried for the blast, and what else flies about.
+/// What burns, breaks and sparkles.
 const effects = [
-  'blast_small', 'blast_medium', 'vape_fire_small', 'gun_fire_hit', //
-  'bomb_throw_explosion', 'wreck_fireball', 'debris_wood', 'smoke_puff',
-  'item_pickup', 'enemy_fade', 'interact_sparkle',
+  'blast_row_centre', 'blast_row_arm', 'blast_row_end', 'blast_medium', //
+  'debris_wood', 'item_pickup', 'enemy_fade', 'interact_sparkle',
 ];
 
 void main() {

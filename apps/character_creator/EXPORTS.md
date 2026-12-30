@@ -5260,8 +5260,9 @@ tint it or make it pulse. The front is +Z (the sneaker's toe is to +X).
 | `powerSneaker` | a winged high-top, a lit band in its sole | 318 x 219 tall | `sky`, `sunset`, `mint` | `power`, `medium`, `speed` |
 | `powerShades` | wraparound shades, the lens lit | 175 x 70 tall | `violet`, `sunset`, `toxic` | `power`, `medium`, `unseen` |
 | `powerMedal` | a shield on a heavy chain, lying on its back, a lit one on it | 225 x 306, 34 tall | `gold`, `silver`, `rose` | `power`, `medium`, `shield` |
+| `powerFlame` | a fat flame badge, lying on its back, its tip away from the front, its fire lit; a further point `tip` | 236 x 316, 60 tall | `ember`, `ice`, `toxic`, `candy` | `power`, `medium`, `reach` |
 
-**Made for the realistic characters** (the ten above are made for the
+**Made for the realistic characters** (the eleven above are made for the
 anime ones). Real things at their real sizes, painted as those
 characters' clothes are: a 512 x 512 page drawn blended (sampler linear,
 whatever look it is exported in), light going smoothly round what is
@@ -5294,8 +5295,8 @@ block: health `pillBottle`, `bandage`, `injector` (small), `aidPouch`,
 |-----------|------|
 | `kind` | `health`, `armor`, `ammo`, `power` |
 | `size` | how much of it it looks like: `small`, `medium`, `large` |
-| `gives` | a power-up's power, as it looks (a suggestion): `damage`, `speed`, `unseen`, `shield` |
-| `bodies` | which characters its look is made for, a marker and never a lock: `green` made for them, `yellow` made for the other kind. The realistic eleven `{realistic: "green", anime: "yellow"}`, the ten above them the other way round, things of other families green for both. A game picks one set by it, or mixes them |
+| `gives` | a power-up's power, as it looks (a suggestion): `damage`, `speed`, `unseen`, `shield`, `reach` (bombs and blasts go further) |
+| `bodies` | which characters its look is made for, a marker and never a lock: `green` made for them, `yellow` made for the other kind. The realistic eleven `{realistic: "green", anime: "yellow"}`, the eleven above them the other way round, things of other families green for both. A game picks one set by it, or mixes them |
 | `middle` | the point it turns about, metres (its box's middle) |
 | `footprint`, `height` | how wide and deep it stands, and how tall, metres |
 | `glowNodes` | the nodes that are lit (`glow`), or none |
@@ -11322,6 +11323,39 @@ What a round does to what it hits is the game's; the status effects
 (`status_*`) can go on from the hit. All can be recoloured (an electric
 round in violet, a fire round in blue). Review sheet: `dart run
 tool/shooting_sheet.dart <dir> gun_electric,gun_fire,gun_poison`.
+
+### Row blast
+
+A blast that runs along a row of squares, as a bomb's in a maze seen from
+above: three pieces laid flat on the ground (`flat`, right in the frame
+along +x, up along -z), each exactly 1 x 1 m, pivot in its middle, 12
+frames at 24 a second. The Effects screen's **Row blast** group.
+
+| effect | what | where the fire runs through (`joins.sides`) |
+|---|---|---|
+| `blast_row_centre` | the middle of a cross | `out` of all four sides |
+| `blast_row_arm` | one square of an arm, running to the right | `in` at the left, `out` at the right |
+| `blast_row_end` | the last square of an arm | `in` at the left |
+
+**Laying a cross.** The centre on the bomb's square; on each side as many
+arms as it reaches less one, then an end; each turned about its middle in
+quarter turns so that its right points **away from the bomb**. Start them
+all at the same moment: the same flames then lie on both sides of every
+edge in every frame, so the cross is one fire with no gap. For other
+squares scale all of them alike.
+
+`joins` in the sidecar: `set` (`blast_row`: pieces of one set go
+together), `metres` (the square's side), `sides` (above, as the frame is
+drawn: `left`, `right`, `up`, `down`). It is at its fullest from the second
+frame, wide enough to fill its row (0.85 m of the metre), cools from white
+to dark red and is gone at 0.5 s with a wisp or two of smoke: how long a
+square stays dangerous is the game's (about 0.35 s matches the picture).
+Sample the sheet with nearest, or keep half a pixel inside each frame, or
+a neighbouring frame bleeds in at the edges. All three can be recoloured
+together (`homeTint`: blue all through), and the colours are in a game
+pack (`blast_row_arm_blue`...). Checked by
+`packages/vfx_kit/test/row_blast_test.dart`; picture: `dart run
+tool/row_blast_sheet.dart <dir>`.
 
 ### Voxel effects: `<name>.voxel.glb` + `<name>.vox` + `<name>.voxel.json`
 

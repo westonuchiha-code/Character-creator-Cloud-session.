@@ -16,7 +16,4 @@ The start corner is always clear, the exit and power-ups are under crates, every
 The cores are the Laboratory's power core (`lbPowerCore`); blown up, its stump stays and still blocks the way.
 **Needed later:** the breaking crates and barrels of branch `break-pieces`.
 
-## What the creators do not have yet (asked for)
-
-- The blast: `blast_small` on every square is a stand-in. Tried `blast_small`, `blast_medium`, `vape_fire_small`, `bomb_throw_explosion`, `gun_fire_hit`: all are separate upright puffs, with gaps between squares, and their smoke outlasts the 0.5 s in which the blast hurts.
-- The longer blast's pickup: the gold power ring is a stand-in until the flame is there.
+Everything the levels needed is in the creators now: the row blast, the flame, the power core, the heart and the shoe were made for it.

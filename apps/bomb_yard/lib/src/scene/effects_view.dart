@@ -43,8 +43,11 @@ class _Book {
     final l = -px * wide, r = l + wide;
     final t = py * wide * shape, b = t - wide * shape;
     final c = k % columns, w = k ~/ columns;
-    var u0 = (c + 0.004) / columns, u1 = (c + 0.996) / columns;
-    final v0 = w / rows, v1 = (w + 1) / rows;
+    final side = 0.5 / picture.width;
+    var u0 = c / columns + side, u1 = (c + 1) / columns - side;
+    // (Half a pixel inside its frame: no neighbour shows at the edge.)
+    final half = 0.5 / picture.height;
+    final v0 = w / rows + half, v1 = (w + 1) / rows - half;
     if (mirrored) (u0, u1) = (u1, u0);
     final (x0, x1) = mirrored ? (-r, -l) : (l, r);
     return Mesh(

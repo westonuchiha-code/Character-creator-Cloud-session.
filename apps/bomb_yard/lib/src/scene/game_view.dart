@@ -14,7 +14,13 @@ import 'effects_view.dart';
 
 /// The effects the game shows.
 const gameEffects = [
-  'blast_small', 'blast_medium', 'debris_wood', 'item_pickup', 'enemy_fade', //
+  'blast_row_centre',
+  'blast_row_arm',
+  'blast_row_end',
+  'blast_medium',
+  'debris_wood',
+  'item_pickup',
+  'enemy_fade', //
   'interact_sparkle',
 ];
 
@@ -218,7 +224,8 @@ class GameView {
   void _happened(Event e) {
     switch (e) {
       case Blast(:final at, :final reach):
-        _effects.play('blast_small', _on(at, 0.5));
+        // One fire over all its squares, flat on the ground.
+        _effects.play('blast_row_centre', _on(at, 0.06), flat: (1, 0));
         for (final (i, (dx, dz)) in const [
           (1, 0),
           (-1, 0),
@@ -227,8 +234,9 @@ class GameView {
         ].indexed) {
           for (var n = 1; n <= reach[i]; n++) {
             _effects.play(
-              'blast_small',
-              _on((x: at.x + dx * n, z: at.z + dz * n), 0.5),
+              n < reach[i] ? 'blast_row_arm' : 'blast_row_end',
+              _on((x: at.x + dx * n, z: at.z + dz * n), 0.06),
+              flat: (dx, dz),
             );
           }
         }

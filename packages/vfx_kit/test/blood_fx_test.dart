@@ -516,6 +516,9 @@ void main() {
       'tears_fountain': 1587008187,
       'boost_arrow': 5964388,
       'washer_drops': 1441158123,
+      'blast_row_centre': 343288345,
+      'blast_row_arm': 1446249405,
+      'blast_row_end': 1503930571,
     };
     final seen = <String, int>{};
     for (final fx in vfxLibrary) {
