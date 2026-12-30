@@ -257,6 +257,7 @@ class AreaBuilding {
     this.crown = false,
     this.clockTower = false,
     this.roofFence = false,
+    this.doorsAlong = 0,
     this.paving = 0,
     this.pavingFront = false,
     this.units = 1,
@@ -325,6 +326,11 @@ class AreaBuilding {
   /// face (a boxy building 10 m wide or more, with no outside walkways).
   /// The clock's hands are parts of their own a game can turn.
   final bool clockTower;
+
+  /// Cells a school entrance and a clock tower are moved along the front
+  /// from its middle (to the right as it is drawn from the front; below 0,
+  /// to the left), as far as the front has room ([BuildingPlan.doorsAt]).
+  final int doorsAlong;
 
   /// A bar fence round a flat roof, inside its parapet.
   final bool roofFence;
@@ -415,6 +421,7 @@ class AreaBuilding {
     bool? crown,
     bool? clockTower,
     bool? roofFence,
+    int? doorsAlong,
     double? paving,
     bool? pavingFront,
     int? units,
@@ -458,6 +465,7 @@ class AreaBuilding {
     crown: crown ?? this.crown,
     clockTower: clockTower ?? this.clockTower,
     roofFence: roofFence ?? this.roofFence,
+    doorsAlong: doorsAlong ?? this.doorsAlong,
     paving: paving ?? this.paving,
     pavingFront: pavingFront ?? this.pavingFront,
     units: units ?? this.units,
@@ -471,6 +479,7 @@ class AreaBuilding {
     width: width.clamp(minSize, maxSize).toInt(),
     depth: depth.clamp(minSize, maxSize).toInt(),
     floors: floors.clamp(1, maxFloors).toInt(),
+    doorsAlong: doorsAlong.clamp(-maxSize ~/ 2, maxSize ~/ 2).toInt(),
     storey: (storey.clamp(minStorey, maxStorey) * 10).round() / 10,
     trim: 0xFF000000 | trim,
     accent: 0xFF000000 | accent,
@@ -549,6 +558,7 @@ class AreaBuilding {
     'crown': crown,
     if (clockTower) 'clockTower': true,
     if (roofFence) 'roofFence': true,
+    if (doorsAlong != 0) 'doorsAlong': doorsAlong,
   };
 
   Map<String, Object?> toJson() => {
@@ -615,6 +625,7 @@ class AreaBuilding {
       crown: j['crown'] == true,
       clockTower: j['clockTower'] == true,
       roofFence: j['roofFence'] == true,
+      doorsAlong: whole('doorsAlong', 0),
       paving: (numOf(j['paving'])?.toDouble() ?? 0)
           .clamp(0.0, maxPaving)
           .toDouble(),
@@ -673,6 +684,7 @@ class AreaBuilding {
       other.crown == crown &&
       other.clockTower == clockTower &&
       other.roofFence == roofFence &&
+      other.doorsAlong == doorsAlong &&
       other.paving == paving &&
       other.pavingFront == pavingFront &&
       other.units == units &&
@@ -691,6 +703,7 @@ class AreaBuilding {
       crown,
       clockTower,
       roofFence,
+      doorsAlong,
       paving,
       pavingFront,
       Object.hashAll(wings),
@@ -977,20 +990,35 @@ class BuildingPlan {
     return porch ? out + porchDepth + porchStep : out;
   }
 
+  bool get _threePairs => body(0).$2 - body(0).$1 >= 9.5;
+  double get _towerHalf => math.min(3.8, (body(0).$2 - body(0).$1) / 2 - 1.2);
+
+  /// The middle of a school entrance and a clock tower along the front:
+  /// the front's own, moved by [AreaBuilding.doorsAlong] as far as there
+  /// is wall for them.
+  double get doorsAt {
+    final (x0, x1, _, _) = body(0);
+    final pairs = _threePairs ? 3 : 1;
+    final doors = pairs * (pairWidth + pairPost) / 2 - pairPost / 2 + 0.9;
+    final half = math.max(
+      entrance ? doors : 0.0,
+      clockTower ? _towerHalf : 0.0,
+    );
+    final room = math.max(0.0, (x1 - x0) / 2 - half - 0.4);
+    return (x0 + x1) / 2 +
+        (b.doorsAlong * RoomDesign.cell).clamp(-room, room).toDouble();
+  }
+
   /// A school entrance's doors: each pair's key and middle along the
   /// front, the middle one 'door' (three pairs where there is room, one
   /// on a narrow front), each [pairWidth] wide with a post between.
   List<(String, double)> get entryPairs {
     if (!entrance) return const [];
-    final (x0, x1, _, _) = body(0);
-    final c = (x0 + x1) / 2;
+    final c = doorsAt;
     const step = pairWidth + pairPost;
     return [
       ('door', c),
-      if (x1 - x0 >= 9.5) ...[
-        ('door_left', c - step),
-        ('door_right', c + step),
-      ],
+      if (_threePairs) ...[('door_left', c - step), ('door_right', c + step)],
     ];
   }
 
@@ -1019,10 +1047,8 @@ class BuildingPlan {
 
   /// The clock tower's sides (x).
   (double, double) get tower {
-    final (x0, x1, _, _) = body(0);
-    final c = (x0 + x1) / 2;
-    final half = math.min(3.8, (x1 - x0) / 2 - 1.2);
-    return (c - half, c + half);
+    final c = doorsAt;
+    return (c - _towerHalf, c + _towerHalf);
   }
 
   /// Where the roof stairs come up through the parapet (z; both 0:
@@ -1343,7 +1369,11 @@ double buildingInside(RoomDesign d, AreaBuilding b, double x, double z) {
     case BuildingForm.halfDome:
     case BuildingForm.cone:
       final (rx, rz, mz, _) = p.dome;
-      if (b.form == BuildingForm.halfDome && lz < mz) return lz - mz;
+      if (b.form == BuildingForm.halfDome && lz < mz) {
+        // (Behind its flat wall: how far from the wall, past its ends too.)
+        final past = math.max(0.0, lx.abs() - rx);
+        return -math.sqrt(past * past + (mz - lz) * (mz - lz));
+      }
       final k = math.sqrt(math.pow(lx / rx, 2) + math.pow((lz - mz) / rz, 2));
       return (1 - k) * math.min(rx, rz);
     case BuildingForm.tower:

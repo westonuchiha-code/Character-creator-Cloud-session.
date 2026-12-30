@@ -30,10 +30,15 @@ int _c(double m) => (m * 2).round();
 RoomDesign schoolGrounds({
   ShutterState doors = ShutterState.open,
   DayTime time = DayTime.day,
+  bool small = false,
 }) {
-  final b = BuildingType.school
+  var b = BuildingType.school
       .make('school', _c(13), _c(8))
       .copyWith(shutter: doors);
+  // (28 x 9 m, its doors 1 m left of its middle, in line with the path.)
+  if (small) {
+    b = b.copyWith(x: _c(17), z: _c(12), width: 56, depth: 18, doorsAlong: -2);
+  }
   var d = repairRoom(
     RoomDesign(
       name: 'School grounds',
@@ -106,6 +111,8 @@ void main() {
         ('corner', [54, 2.2, 38], [30, 6, 14], shut, DayTime.day, false),
         ('up', [30, 1.6, 30], [30, 11, 18], shut, DayTime.day, false),
         ('back', [8, 9, -12], [32, 4, 14], shut, DayTime.day, false),
+        ('small', [30, 1.6, 37], [30, 4.4, 20], open, DayTime.day, false),
+        ('small_front', [33, 6, 45], [31, 4.6, 14], open, DayTime.day, false),
         ('night', [33, 1.7, 42], [30, 5.2, 18], open, DayTime.night, false),
         ('clean', [33, 1.7, 42], [30, 5.2, 18], open, DayTime.day, true),
       ];
@@ -113,7 +120,11 @@ void main() {
     if (only.isNotEmpty && !only.contains(name)) continue;
     testWidgets(name, (t) async {
       await t.runAsync(() async {
-        final d = schoolGrounds(doors: doors, time: time);
+        final d = schoolGrounds(
+          doors: doors,
+          time: time,
+          small: name.startsWith('small'),
+        );
         final v = await instantiateRoom(
           buildRoomModel(clean ? d.copyWith(style: RoomStyle.realistic) : d),
         );

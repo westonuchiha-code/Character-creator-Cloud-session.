@@ -587,13 +587,31 @@ List<PageRow> _partRows(
       (c) => b.copyWith(roofColour: c ?? b.roofColour),
     ),
     _pick(
-      walled ? 'Gate' : 'Shutter',
+      walled
+          ? 'Gate'
+          : fronted && b.ground == GroundFloor.entrance
+          ? 'Front doors'
+          : 'Shutter',
       '$id:shutter',
       ShutterState.values,
       b.shutter,
       (v) => v.label,
       (v) => set(b.copyWith(shutter: v)),
     ),
+    if (fronted &&
+        (b.ground == GroundFloor.entrance || BuildingPlan(b).clockTower))
+      NumberRow(
+        'Doors along the front',
+        id: '$id:doorsAlong',
+        value: b.doorsAlong.toDouble().clamp(-b.width / 2, b.width / 2),
+        min: -b.width / 2,
+        max: b.width / 2,
+        steps: b.width,
+        format: (v) => v == 0
+            ? 'Middle'
+            : '${_m(v.abs() * RoomDesign.cell)} ${v < 0 ? 'left' : 'right'}',
+        onChanged: (v) => set(b.copyWith(doorsAlong: v.round())),
+      ),
     if (walled)
       flag(
         'Corner towers',
@@ -650,6 +668,20 @@ List<PageRow> _partRows(
         b.crown,
         (v) => b.copyWith(crown: v),
       ),
+      if (b.form == BuildingForm.box) ...[
+        flag(
+          'Clock tower',
+          'clockTower',
+          b.clockTower,
+          (v) => b.copyWith(clockTower: v),
+        ),
+        flag(
+          'Fence round the roof',
+          'roofFence',
+          b.roofFence,
+          (v) => b.copyWith(roofFence: v),
+        ),
+      ],
     ],
   ];
 }

@@ -3669,7 +3669,7 @@ changed into any other. Indoors the page only says to make the space
 outdoors first.
 
 - **Add a building**: a starting type (House, Corner shop, Brick main
-  street shop, Market stall, Garage, Workshop, Auto shop, Corrugated shack, Terraced
+  street shop, Market stall, Garage, Workshop, Auto shop, Japanese school (anime), Corrugated shack, Terraced
   row, Walk-up flats, City block, Narrow night block, Block with a big
   screen, Office tower, Round glass tower, Inn, Adobe house, Stacked desert
   house, Walled fort, Capsule block, House with a dome, Dome complex, Tower and
@@ -3701,7 +3701,13 @@ outdoors first.
   footprint with a gate, corner towers and an open yard: other buildings
   can stand inside it).
 - **Ground floor**: Shopfront, House front, Lobby, Garage (roll-up door),
-  Market stall (a counter), Service bays or Plain (no door). **Service
+  Market stall (a counter), Service bays, School entrance or Plain (no
+  door). **School entrance** (the **Japanese school (anime)**'s): three
+  pairs of glass front doors under a canopy, up two low steps, with a plain
+  entry behind them a character can run into (one pair on a narrow
+  building). **Front doors** opens or shuts them; the export has every door
+  on its hinge, so a game opens each one itself. **Doors along the front**
+  moves them (and the clock tower) left or right. **Service
   bays** (the **Auto shop**'s): an office at the left (a glass door and a
   window), then as many 3 m bays as fit, each with a roll-up door, its
   housing and a lamp over it, and over them all a sign band in the accent
@@ -3711,12 +3717,13 @@ outdoors first.
   bay both ways (and lit inside at night), so a game opens and shuts each
   one itself. **Upper floors**: Windows,
   Outside walkways, Balconies, Band windows, Round windows, Glass curtain
-  wall or Plain. **Roof**: flat with a parapet, pitched, shed, rounded
+  wall, Classroom windows (wide, in rows) or Plain. **Roof**: flat with a parapet, pitched, shed, rounded
   edge or rounded overhang; **Roof finish**; **Walls** (brick, render,
   siding, concrete, tiles, corrugated metal, timber boards, cob, all the
   owner's photo textures, and round logs for a mountain cabin) and the **Wall colour**, **Trim**, **Doors and
   frames** and **Roof colour**.
-- **Shutter** (a compound's **Gate**): none, open or closed.
+- **Shutter** (a compound's **Gate**, a school's **Front doors**): none,
+  open or closed.
 - Extras, each on or off: **Corner towers** (a compound), **Sign board**
   (a blank picture slot for a game's sign), **Rooftop clutter** (a water
   tank, AC units; a turret and antenna on round forms), **Awning**,
@@ -3724,7 +3731,9 @@ outdoors first.
   framing**, **Air-conditioning units**, **Fire escape** (three floors or
   more), **Big screen** (a blank picture slot over its front that glows
   at night), **Side stairs to the walkways**, **Stairs up to the roof**,
-  **Lit band round the roof**.
+  **Lit band round the roof**, and on a boxy building with a flat roof a
+  **Clock tower** (a plain clock whose hands a game can turn; from 10 m
+  wide) and a **Fence round the roof**.
 - **Terraced houses**: splits its front into 2 to 8 houses side by side,
   each in its own shade, each standing level on the ground in front of
   it, so a row steps down a hill.

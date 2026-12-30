@@ -7420,15 +7420,17 @@ levels and ramps) with their fronts to the pavement. Each one:
 | `facing` | the side its front faces: `front` (+z), `back`, `left` (-x), `right` |
 | `form` | `box`, `rounded` (rounded ends), `containers` (stacked shipping containers), `dome`, `halfDome` (against its back), `cone` (cone dome), `arch` (arch hut), `tower` (round tower), `walled` (a wall round the footprint with a gate in its front, its yard open: other buildings can stand in it) |
 | `floors`, `storey` | floors (1-30, the ground floor one of them) and each one's height in metres (2.6-4.5); a compound's wall is `floors` x `storey` high |
-| `ground` | the ground floor: `shop` (shopfront, big window), `house`, `lobby`, `garage` (roll-up door), `stall` (market stall with a counter), `bays` (an auto shop's office and service bays, see "The garage set and the auto shop"), `plain` |
-| `upper` | the floors above: `windows`, `walkways` (outside walkways, a door to each flat), `balconies`, `bands` (band windows), `portholes`, `glass` (glass curtain wall), `plain` |
+| `ground` | the ground floor: `shop` (shopfront, big window), `house`, `lobby`, `garage` (roll-up door), `stall` (market stall with a counter), `bays` (an auto shop's office and service bays, see "The garage set and the auto shop"), `entrance` (a school's front doors, see "The school building"), `plain` |
+| `upper` | the floors above: `windows`, `walkways` (outside walkways, a door to each flat), `balconies`, `bands` (band windows), `portholes`, `glass` (glass curtain wall), `classrooms` (wide sliding windows in rows, a ledge over them), `plain` |
 | `roof` | `flat` (with a parapet), `pitched`, `shed`, `round` (rounded edge), `overhang` (big rounded overhang) |
 | `roofFinish` | `standard` (the roof's own), `concrete`, `shingle`, `metal`, `thatch`, `sod` |
 | `wall` | `brick`, `stucco` (render), `siding`, `cast` (concrete), `tiles`, `metal` (corrugated), `boards`, `cob` |
 | `wallColour`, `trim`, `accent`, `roofColour` | `#RRGGBB`: the wall (left out: the finish's own colour), window frames/parapet/railings, doors and frames, the roof |
-| `shutter` | `none`, `open`, `closed`: a shopfront's, stall's or garage's rolling shutter, a compound's gate |
+| `shutter` | `none`, `open`, `closed`: a shopfront's, stall's or garage's rolling shutter, a compound's gate, a school entrance's doors (`none`: shut) |
 | `sign`, `stairs`, `clutter`, `arches`, `deck`, `beams` | a blank sign board (a picture slot); side stairs up to outside walkways; rooftop clutter (a water tank, AC units; a turret and antenna on round forms); arched doors and french windows; a timber deck along its front with steps; beam ends under the roof line |
 | `awning`, `acUnits`, `fireEscape`, `screen`, `timbered`, `roofStairs`, `crown`, `corners` | a striped awning over the ground floor; AC units under some upper windows; a fire escape down its right side (3 floors or more); a big blank screen over its upper front (a picture slot, glowing at night); timber framing; outside stairs up its right side to a flat roof; a band round its parapet, lit at night; a compound's round corner towers |
+| `clockTower`, `roofFence` | (only when on; boxy, flat roof) a tower in the middle of the front, up over the roof, with a plain round clock (10 m wide or more, 7 m deep or more, no outside walkways); a bar fence round the roof |
+| `doorsAlong` | (when not 0) cells a school entrance and a clock tower are moved along the front from its middle (below 0: to the left, seen from the front), as far as the front has room |
 | `lit` | its windows lit (night): most of them, about one in four left dark, the same ones each time |
 | `paving`, `pavingFront` | a pavement on its lot (missing: none): `paving` metres (0.5-6) out from its walls, all round it, or only across its front with `pavingFront: true`; the streets' own slabs and kerb, joined to the streets' pavements where they meet, built with the streets (`street_ground_*` nodes; an area with at least one street). Things put on it stand on it at the kerb's height |
 | `units` | a terraced row: its front split into this many houses (1-8), each standing level on the ground in front of it, so a row steps down a slope, each in its own shade |
@@ -7501,6 +7503,57 @@ cracks along window heads, sills or floor lines, even at a PS1-style low
 resolution. Checked for every type, ground floor and upper floor kind,
 built and in the .glb, by `packages/room_kit/test/building_seams_test.dart`
 (sheet: `apps/character_creator/tool/building_seams_sheet_test.dart`).
+
+### The school building
+
+A Japanese-style school in the anime look is a building (the **Japanese
+school (anime)** type): cream walls, rows of classroom windows
+(`upper: classrooms`), a clock tower over the front doors
+(`ground: entrance`, `clockTower`) and a fence round its flat roof. It is
+34 x 13 m as made, porch included, three floors of 3.6 m. `width`,
+`depth`, `floors` and `doorsAlong` set any other size and where the doors
+are: the windows fill the front either side of them. No name, crest or
+writing on it.
+
+**The front doors.** Three pairs of glass doors side by side (one pair on
+a front narrower than 9.5 m), each doorway 1.8 m wide and 2.3 m high, up
+two low steps 0.15 m each onto a porch. In `doors` of the building's
+`extras` (and on each `<pid>_door_<key>` point, on the threshold) they are
+`door` (the middle pair), `door_left` and `door_right`:
+
+| Key | Value |
+|-----|-------|
+| `kind` | `doubleDoor` |
+| `width`, `height` | the doorway, metres |
+| `depth` | how far in the floor behind it goes (3 m): the entry |
+| `leaves` | its two doors' nodes, left and right as seen from the front |
+| `open` | how they stand in the file |
+
+Each leaf is a node at its hinge, `<pid>_<door>_leaf_left` / `_right`,
+`extras` `{door, leaf, opens: true, axis: 'Y', openAngle, width, height,
+open}`: shut is no turn, open is `openAngle` radians about the node's Y;
+anything between is a door on its way (they open inwards, clear of the
+porch). Both states are in every file: turn the leaves. The leaf's glass
+has its lit twin (`_glass`, `_glass_lit`) like the windows.
+
+**Going in.** The entry behind the doors is open floor with plain walls
+(`<pid>_entry`, and `<pid>_entry_lit` for the night: `state: lit`,
+`litWhen`), nothing in it: load the next room there (`room` on the door).
+In `solids` the walls, porch, steps (`steps: true`), posts, canopy and
+clock tower are solid; a shut pair has its own solid with `door: <key>`:
+leave it out while that pair is open.
+
+**The clock** has no numbers and shows 8:25. `clock` in the building's
+`extras` names its hands: `{hour, minute, shows: [8, 25]}`; each is a node
+whose `extras` are `{clock, axis: 'Z', turn: -1}`: up at 12, so set its
+turn about Z to minus its share of the way round (3 o'clock: -90 degrees).
+
+Its walls can break (`breakWalls`) but its front doors don't: `breakMarks`
+says so (`entranceDoors`). Checked by
+`packages/room_kit/test/school_building_test.dart`: the doorways, both
+states, a way in 0.6 m wide through each open pair, the hands, any length
+with the doors anywhere (sheet:
+`apps/character_creator/tool/school_building_sheet_test.dart`).
 
 ### Forest and industrial areas: linings, pole wires, the far backdrop
 
