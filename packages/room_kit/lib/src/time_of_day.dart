@@ -16,7 +16,7 @@ import 'design.dart';
 /// stays broken), and its buildings' windows lit or not; [lightsOn] in
 /// place of the time's own ([DayTime.lightsEitherWay]: dawn's lamps off).
 RoomDesign withTimeOfDay(RoomDesign d, DayTime t, {bool? lightsOn}) {
-  if (!d.outdoor) return d;
+  if (!d.hasSky) return d;
   final on = lightsOn ?? t.lightsOn;
   return d.copyWith(
     sky: t.sky,
@@ -81,7 +81,7 @@ String timeOfDaySuffix(DayTime t, {bool lightsOff = false}) =>
 /// these numbers).
 Map<String, Object?>? timeOfDayJson(RoomDesign d) {
   final now = d.time;
-  if (now == null || !d.outdoor) return null;
+  if (now == null || !d.hasSky) return null;
   // (No lights at all: as its time has them, and no second file.)
   final (has, on) = _lights(d);
   final onNow = has ? on : now.lightsOn;

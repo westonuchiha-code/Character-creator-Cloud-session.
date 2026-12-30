@@ -1,0 +1,306 @@
+{
+  "kind": "room",
+  "version": 5,
+  "name": "Castle yard",
+  "width": 36,
+  "depth": 44,
+  "cell": 0.5,
+  "height": 8.0,
+  "floor": "dgRuinFlags",
+  "walls": "dgRuinCourses",
+  "ceiling": "whitePlaster",
+  "openSky": true,
+  "sky": "#8CC8F0",
+  "skyFade": {
+    "horizon": "#E4E0D8",
+    "fadeHeight": 18.0
+  },
+  "time": "day",
+  "openings": [
+    {
+      "id": "door1",
+      "kind": "door",
+      "wall": "front",
+      "at": 14,
+      "width": 3,
+      "style": "archway"
+    },
+    {
+      "id": "door2",
+      "kind": "door",
+      "wall": "back",
+      "at": 8,
+      "width": 2,
+      "open": false,
+      "swing": "in",
+      "hinge": "left"
+    }
+  ],
+  "objects": [
+    {
+      "id": "dwTorch1",
+      "type": "dwTorch",
+      "x": 12,
+      "z": 43,
+      "turn": 2,
+      "on": null,
+      "tags": [
+        "light",
+        "swap"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true,
+        "alt": false
+      }
+    },
+    {
+      "id": "dwTorch2",
+      "type": "dwTorch",
+      "x": 20,
+      "z": 43,
+      "turn": 2,
+      "on": null,
+      "tags": [
+        "light",
+        "swap"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true,
+        "alt": false
+      }
+    },
+    {
+      "id": "dgPillarBroken1",
+      "type": "dgPillarBroken",
+      "x": 23,
+      "z": 26,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "dgPillarBroken2",
+      "type": "dgPillarBroken",
+      "x": 5,
+      "z": 34,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "dgRubble1",
+      "type": "dgRubble",
+      "x": 5,
+      "z": 29,
+      "turn": 1,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "dwBrazier1",
+      "type": "dwBrazier",
+      "x": 7,
+      "z": 20,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light",
+        "swap"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true,
+        "alt": false
+      }
+    },
+    {
+      "id": "dwBrazier2",
+      "type": "dwBrazier",
+      "x": 24,
+      "z": 20,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light",
+        "swap"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true,
+        "alt": false
+      }
+    },
+    {
+      "id": "dwBrazier3",
+      "type": "dwBrazier",
+      "x": 27,
+      "z": 25,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light",
+        "swap"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true,
+        "alt": false
+      },
+      "level": 1
+    },
+    {
+      "id": "dwBrazier4",
+      "type": "dwBrazier",
+      "x": 28,
+      "z": 5,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light",
+        "swap"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true,
+        "alt": false
+      },
+      "level": 1
+    }
+  ],
+  "decks": [
+    {
+      "id": "low",
+      "x": 27,
+      "z": 24,
+      "width": 9,
+      "depth": 10,
+      "height": 1.6,
+      "stairs": [
+        {
+          "id": "steps1",
+          "kind": "stairs",
+          "side": "front",
+          "at": 29,
+          "width": 4
+        }
+      ],
+      "solid": true,
+      "lip": 0.2
+    },
+    {
+      "id": "middle",
+      "x": 27,
+      "z": 4,
+      "width": 9,
+      "depth": 20,
+      "height": 3.2,
+      "stairs": [
+        {
+          "id": "steps2",
+          "kind": "stairs",
+          "side": "front",
+          "at": 32,
+          "width": 4,
+          "base": 1.6
+        }
+      ],
+      "solid": true,
+      "lip": 0.2
+    },
+    {
+      "id": "walk",
+      "x": 14,
+      "z": 0,
+      "width": 22,
+      "depth": 4,
+      "height": 6.4,
+      "stairs": [
+        {
+          "id": "steps3",
+          "kind": "stairs",
+          "side": "front",
+          "at": 33,
+          "width": 3,
+          "base": 3.2
+        }
+      ],
+      "solid": true,
+      "lip": 0.2
+    },
+    {
+      "id": "walk2",
+      "x": 0,
+      "z": 0,
+      "width": 4,
+      "depth": 26,
+      "height": 6.4,
+      "stairs": [],
+      "solid": true,
+      "lip": 0.2
+    }
+  ],
+  "marks": [
+    {
+      "kind": "start",
+      "x": 0.0,
+      "z": 9.5,
+      "facing": 180
+    },
+    {
+      "kind": "exit",
+      "x": -1.0,
+      "z": 10.6,
+      "facing": 0
+    },
+    {
+      "kind": "exit",
+      "x": -4.5,
+      "z": -10.6,
+      "facing": 180
+    },
+    {
+      "kind": "chest",
+      "x": -8.0,
+      "z": 1.0,
+      "facing": 90
+    }
+  ],
+  "pits": [
+    {
+      "id": "chasm",
+      "x": 10,
+      "z": 8,
+      "width": 12,
+      "depth": 9,
+      "deep": 7.0,
+      "walls": "dgRuinCourses",
+      "edge": "border"
+    },
+    {
+      "id": "pool",
+      "x": 9,
+      "z": 24,
+      "width": 12,
+      "depth": 9,
+      "deep": 1.0,
+      "edge": "border",
+      "liquid": "water",
+      "level": 0.3,
+      "colour": "#2EA6B4",
+      "stairs": [
+        {
+          "id": "poolSteps",
+          "kind": "stairs",
+          "side": "front",
+          "at": 13,
+          "width": 4
+        }
+      ]
+    }
+  ]
+}

@@ -47,6 +47,12 @@ void _wellMade(List<_S> solids, String why) {
   }
 }
 
+/// Objects whose way through or under takes more than eight solids.
+const _withWays = {
+  'rdTunnelMouth', 'rdTunnelBore', 'inPipeBridge', 'ntfCedarWall', //
+  'spHeapBig', 'bcLifeguard', 'bcUmbrellaStraw', 'wnSkiRack', 'rdCarousel',
+};
+
 void main() {
   test('every type of building: solid where it stands, open where it is '
       'open', () {
@@ -187,7 +193,14 @@ void main() {
     for (final t in roomObjects) {
       final solids = objectSolids(t);
       if (solids.isNotEmpty) some++;
-      expect(solids.length, lessThanOrEqualTo(maxObjectSolids), reason: t.id);
+      // (More only where a way through or under it takes more: these.)
+      expect(
+        solids.length,
+        lessThanOrEqualTo(
+          _withWays.contains(t.id) ? maxOpenSolids : maxObjectSolids,
+        ),
+        reason: t.id,
+      );
       _wellMade([
         for (final s in solids) (s.outline, s.bottom, s.top, const {}),
       ], t.id);

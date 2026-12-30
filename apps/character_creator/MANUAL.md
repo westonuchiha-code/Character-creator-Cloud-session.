@@ -2316,7 +2316,7 @@ Builds rooms, yards and big spaces, fills them with objects, and gives the
 objects logic (a lamp that switches, a door that locks, a chest with things
 inside). A character can walk around in it.
 
-Categories: **Room, Terrain, Openings, Objects, Buildings, Surroundings, Place, Logic, Battle, Spots.**
+Categories: **Room, Terrain, Openings, Objects, Platforms, Buildings, Surroundings, Place, Logic, Battle, Spots.**
 
 ### Room
 
@@ -2327,7 +2327,7 @@ Categories: **Room, Terrain, Openings, Objects, Buildings, Surroundings, Place, 
   the whole area after every change, so past a few hundred metres it is
   slow here: a world that size is best made by a script and exported in
   tiles.
-- **Height** (indoors): 2.2 m to 8 m.
+- **Height** (indoors): 2.2 m to 30 m (a tower's hall).
 - **Look**: Normal or Realistic, for the whole room or area, indoors or
   out. **Normal** is the bright painted look every room was made in.
   **Realistic** is for the non-anime characters: the very same room and
@@ -2344,10 +2344,18 @@ Categories: **Room, Terrain, Openings, Objects, Buildings, Surroundings, Place, 
   the thing in hand show in the room's look too. It is saved with the
   room and is in its exported `.glb`; to give a game both, export the
   room once in each look.
-- **Space**: Indoors or Outdoors. What the other one has no place for
+- **Space**: Indoors, Walled yard or Outdoors. What the other one has no place for
   goes (windows and ceiling lamps outdoors; streets, buildings and the
   terrain indoors). Whenever a choice takes something of yours away, the
   screen names it, and undo brings it all back.
+  - **Walled yard** is a room under the open sky: a castle yard, a prison
+    yard, an arena. No ceiling, walls from 2.2 m up to 30 m (**Height**) in
+    any wall look, thick enough to have a top to stand on, and the same
+    **Time of day**, **Sky**, **Horizon** and **Sun glow** as outdoors.
+    Doors, windows, pits, pools, decks and stairs work as in any room; a
+    deck may stand as high as the walls. Rough or crumbled walls too.
+    Load > Ready-made has the **Castle yard**. Use this when 2 m of fence
+    is not high enough.
   - Outdoors has no ceiling or windows. It has a **Fence** (None, 0.6 m,
     1 m, 1.5 m, 2 m; doors in a fence are gateways), a **Sky** (Clear day,
     Overcast, Sunset, Dusk, Night) and **Ground**.
@@ -2546,6 +2554,14 @@ Categories: **Room, Terrain, Openings, Objects, Buildings, Surroundings, Place, 
     over its bridges (the bridge widens to hold it), stopping where
     another road meets it. Round a curve its lengths meet corner to
     corner, with no gap between them.
+    In a game the rail breaks: every 4 metres of it is its own section in
+    the exported file, and the bent, torn and snapped pieces that go in
+    its place come with it (a bridge's concrete wall behind it breaks
+    too, so a car can go right over the edge).
+  - **Add a gap in its rails** (a road with guardrails or a bridge)
+    leaves a piece of its edge open, with no rail there and no wall
+    on a bridge, to jump or fall through. Set where it starts, how long
+    it is and which side it is on; **Close gap** fills it again.
   - **Line it with street lamps / lantern posts / utility poles /
     bollards / hydrants**: sets them along both sides of the street in
     one go, at a sensible spacing, near the kerb on a pavement (or out
@@ -2630,6 +2646,10 @@ Categories: **Room, Terrain, Openings, Objects, Buildings, Surroundings, Place, 
     (guardrail, concrete wall, tyre wall, wooden fence, marker posts or
     none), **Edge lines**, **Chevron boards on the curves** (on each
     curve's outside, facing the cars coming, pointing the way it turns).
+    In a game the guardrails, concrete walls and wooden fences break a
+    piece at a time, as a road's guardrails do: the exported file has
+    every piece and what is left of it (a concrete wall is pushed back,
+    then knocked loose).
   - **Start/finish gantry** over the start line (5 m clear, taller than
     every car) with a **Banner**: Racing stripes, Chequered, Sunburst or
     Zigzag (our own patterns, no words).
@@ -2661,9 +2681,39 @@ Categories: **Room, Terrain, Openings, Objects, Buildings, Surroundings, Place, 
     smashed (crates, chevron boards) or exploding (barrels), at what
     speed. The sample **Track kit circuit** has every piece kind and an
     arena corner of barrels, crates and tyre walls.
-- **Decks** (up to 4): a floor one level up (a mezzanine, a stage), 1 m to
-  4 m high, with **Add stairs** and **Add a ramp**. Indoors, 2 m must stay
-  clear under the ceiling. **Solid ledge** fills a deck down to the floor
+- **Tracks in the sky**: switch on **In the sky** and a whole track leaves
+  the ground; or set **Where it runs** on any one piece (as the track, in
+  the sky, on the ground), so a track can take off, fly and come down.
+  Pieces work as they do on the ground, and a track may pass over and
+  under itself with 6 m between.
+  - **Sky track look**: See-through plastic, Painted (big arrows, dots,
+    drips down its sides), Rounded panels, or Plain (the track's own
+    surface on a concrete deck, for any game). Each has 4 or 5
+    **Colourways**, and its **Deck colour**, **Second colour** and **Edge
+    colour** can be any colour.
+  - **Lit edges**: a bright line along both sides, glowing at night.
+  - **Held up by**: nothing, thin pylons, balloons, or masts and cables.
+    One is left out where it would stand in a road, a building or another
+    deck. **Clouds round it** puts puffs of cloud beside it.
+  - **Starts how high** (3 m to 400 m) when its first piece is in the
+    sky; after a ground piece it carries on from there. Each piece's
+    **Rise** takes it up or down. The last stretch before a ground piece
+    eases down (or up) to meet it. A note says when that is too steep,
+    when it runs into the land, or when two decks are too close.
+  - Barriers are up to you: with none, a car can drive off, and the
+    export says where. The land under it stays as it is, and things you
+    place there stand on the land, not on the deck.
+  - Big ones work: a closed 3 km lap 14 m wide, falling 160 m, with a jump
+    and a full corkscrew over itself, exports in a few seconds.
+  - The sample **Sky track** is a downhill run from 33 m up: a jump, a
+    spiral under itself, an S, and a finish on the ground.
+- **Decks** (up to 24): a raised floor (a mezzanine, a stage, a ledge), 1 m
+  to 24 m high, with **Add stairs** and **Add a ramp**. Indoors, 2 m must
+  stay clear under the ceiling (a walled yard has none to keep clear of). Stairs go down to the floor, or to a lower
+  deck when there is one beside that edge (the heading says "down to a
+  deck"): put ledges side by side, each higher than the last, to climb all
+  the way up a hall. They follow when the lower deck's height is changed.
+  Decks stand beside each other, never one over another. **Solid ledge** fills a deck down to the floor
   (a cave's rock shelf, a dais): its sides in the walls' finish, its lip a
   darker shade, its steps in the floor's colour (worn: each step in three
   stones dipped where feet went), no columns and nothing under it. A
@@ -2671,6 +2721,31 @@ Categories: **Room, Terrain, Openings, Objects, Buildings, Surroundings, Place, 
   or **Like the walls**: a sewer walkway's stone face along brick walls)
   and **Lip** (how high its edge stands: the full 1 m parapet, a low kerb,
   or none).
+- **Pits** (indoors, up to 24): holes in the floor. **Add a pit** digs one
+  where the cursor is (or as near as it fits), **Add a pool** one with
+  water in it; Undo fills it in again. Each has:
+  - **Across, Back to front, Width, Depth**: where it is and its size, in
+    half metres.
+  - **How deep**: 0.5 m to 20 m, or **Bottomless**: its sides go down into
+    the dark and there is no floor to land on.
+  - **In it**: Nothing, Water or Sewage, with **Surface below the floor**
+    (how full it is) and its colour. 1.2 m of it or more is for swimming.
+  - **Pit sides** and **Pit floor**: like the room's walls and floor, or
+    any other finish.
+  - **Edge**: a stone border, a low kerb or none, and its colour, so a
+    player sees where the floor stops.
+  - **Add stairs down**, **Add a ramp down**: the pit must be longer than
+    the flight (the message says so when it is not). **Side**, **Along**
+    and **Width** move them.
+  - Pits side by side open into each other: an L-shaped pit, or a pool with
+    a shallow and a deep end (the same liquid, at the same level).
+  - A pit cannot go under a door, a solid ledge or stairs, nor under
+    something standing there, and nothing can be put down over one.
+  - A game gets all of it: where each pit is, how deep, whether someone
+    falls, swims or lands, and what is solid round it (EXPORTS.md, "Pits
+    and heights").
+  - Load > Ready-made has the **Sunken hall**: a deep pit, a pool with a
+    shallow end and three ledges joined by stairs.
 - **Rough rock walls (a cave)** (Surfaces, any indoor room): the walls
   bulge into the room in low-poly rock facets, leaning in towards the top,
   the corners wandering, the ceiling hanging down in lumps (2 m and the
@@ -2681,6 +2756,7 @@ Categories: **Room, Terrain, Openings, Objects, Buildings, Surroundings, Place, 
 - **Crumbled, open to the sky (a ruin)** (Surfaces, any indoor room): no
   ceiling, and the walls' tops broken down in courses (up to 1.4 m, never
   below 2.2 m), the corners and round every door and window left whole.
+  In a walled yard it breaks down the yard's thick walls the same way.
 - **Arched ceiling (a tunnel, a vault)** (Surfaces, any indoor room that
   is not rough or crumbled): the ceiling is a barrel arch along the
   room's length, rising from the long walls to the full height in the
@@ -2710,7 +2786,12 @@ the space outdoors.
 - **Paint with**: any ground (grass, dirt, sand, gravel, rock and the other
   photo grounds). Grounds blend into each other with frayed edges, and big
   areas of one ground vary so they don't visibly repeat. Up to six grounds
-  besides the base ground (Floor / Ground in Room).
+  besides the base ground (Floor / Ground in Room). Paving (concrete,
+  slabs, asphalt) is laid flat: a note says so before you paint it. On a
+  hill too steep for that (more than 1.5 m from flat, 0.5 m by a road) it
+  follows the hill instead, its pattern bent, and a note says where.
+  Painting never moves a hill or a road. Rock, earth, grass and gravel
+  follow any land.
 - A note shows the lowest and highest point and how many grounds are used.
 - **Erode**: weathers the land the way rain would (gullies, softer
   slopes). One undo step.
@@ -3530,6 +3611,54 @@ locks. A small room takes 8 doors and windows; a big one up to 32.
   and industrial areas".
 - A note shows how many objects are in the room against the limit: 60 for a
   room up to 12 m square, one more for every 12 m² over that (up to 200).
+
+### Platforms
+
+Platforms that move, for climbing and jumping games or any place that wants
+one: 1 to 8 m a side, in rooms and outdoors.
+
+- **Add a platform**: pick what it is made of (**Stone slab**, **Wooden
+  boards**, **Metal grid** or **Floating magic**, with its glowing ring).
+  It goes in your hand: put it down on Place, then come back here.
+- **Platform**: which one to change, when there are more than one.
+- **Moves**: how it moves, each with its own numbers under it:
+  - **Glide**: to a point and back, waiting at each end.
+  - **Circle**: round and round a middle.
+  - **Ride**: goes when someone stands on it, and back when they step off.
+  - **Sink**: sinks while stood on, and comes up again.
+  - **Crumble**: shakes when stood on, falls, and comes back later.
+  - **Spring**: throws whoever steps on it up.
+  - **Swing**: hung on two chains (from the ceiling where they reach it, else
+    from a frame of its own).
+  - **Blink**: there, then gone, with a flicker first.
+  - **Path**: round a loop of up to eight points (**Add a point**).
+  - **Turn**: turns round and round, on its middle or about an axis you set
+    beside it, without stopping or a half, third, quarter or eighth of a
+    turn at a time. Whoever stands on it is carried round. The ring shows
+    how far out it sweeps; with something in the way it stays still.
+  - **Crush**: waits up high, shakes, slams down and winds back up.
+  - **Drop**: a bridge hung up out of the way, let down by a lever.
+- **Starts part way**: how far round its loop it starts. Give several
+  different ones and they go out of step.
+- **Working** (a bridge: **Let down**): whether it goes from the start. A
+  lever, a plate or a switch can start and stop it: link one to it on Logic.
+- **Goes through walls**: off, it stops short of walls, the ceiling, the
+  floor and things, and the page says how much of its way is clear.
+- **Made of**, **Shape** (square or round), **Look** (the four dungeon finishes), **Across**, **Along**,
+  **Thick**, **Its top** (its height over the floor) and **Turn**.
+
+One can be put over a pit too (all but those hung in a frame, whose posts need
+a floor): crumbling stones over a drop, a lift out of a moat. It goes down as
+far as the pit does. In a walled yard there is no ceiling to stop it.
+
+While this page is open the platforms move, and a line shows each one's way
+(the one you are changing in orange). The ones that wait for someone show
+what they do every few seconds. In walk mode the ones that go by themselves
+move too, but you cannot climb on: that is for the game.
+
+The Start menu's Load has a ready-made **Platform hall** with one of each.
+The file carries everything a game needs to move them (EXPORTS.md, Moving
+platforms); jumps, falls and what a crusher does are the game's.
 
 ### Buildings (outdoor areas)
 
@@ -4925,9 +5054,11 @@ things into one folder a game can load.
    Under **Game UI**, tick a theme (PS1, Clean, Parchment, Neon, Candy,
    Iron) to get the menu and battle pieces in that theme (arrows, cursors,
    buttons, prompts, numbers, icons, windows, bars: under 1 MB), and tick
-   a **Racing HUD** style to get that style (about 2.5 MB each). They go in
+   a **Racing HUD** style to get that style (1 MB or less; Retro Pixel, in
+   its seven themes, 28 MB). **Touch controls** of a style are in it
+   already; tick them alone for a game with no racing HUD. They go in
    `ui/` with `ui.json` listing them (section 22). The racing HUD is a
-   style at a time because all ten together are 25 MB; **RPG menus and
+   style at a time because all ten together are 36 MB; **RPG menus and
    battle screens, every theme** and **Racing HUD, every style** tick the
    lot at once.
    **Feelings and moves of each car packed** (off to begin with): tick it
@@ -5356,11 +5487,13 @@ Groups (LB/RB flip them):
   which-button diamond, L and R shoulder buttons and triggers, a d-pad,
   a stick, a small pill button; key caps A-Z and 0-9, arrow keys and a
   blank wide key.
+  **Start** and **Select** have their own marks (a triangle, two squares).
 - **Numbers**: damage (white), critical (yellow to orange), heal (green),
   MP (blue), poison (violet) and guard (steel) digits with + - %, small
   HUD and menu digits, the words MISS, GUARD, WEAK and CRITICAL, and a
   yellow and a red burst to put behind a big hit.
-- **Icons**: menu commands (attack, magic, skills, items, defend, run,
+- **Icons**: menu commands (information, my saved things, attack, magic,
+  skills, items, defend, run,
   equip, status, save, map, settings, party, back, close, confirm, talk,
   look, use, get in, get out), a mail envelope (closed, open), and buy,
   sell and money for a shop; and for games with vehicles and guns: drive,
@@ -5450,12 +5583,22 @@ chips, a thick ring gauge), **Retro Pixel** (pixel art: leaning plates,
 block numerals), **TV Broadcast** (dark slabs, white name boxes, a timing
 tower), **Angular Sport** (red slashed blocks, a red disc gauge, dotted
 bars) and **Trip Computer** (grey-green liquid-crystal screens, bar
-digits). Every style has the same 36 kinds of piece: speedometer,
+digits). Every style has the same 53 kinds of piece: speedometer,
 tachometer, speed and gear readouts, shift lights, race position,
 running order, lap counter, times, sectors, progress, boost, fuel,
 temperature, damage, four kinds of map and their markers, countdown,
 start lights, wrong way, final lap, finish, money and reputation
 pop-ups, objectives, and the style's own digits and lettering.
+
+**Touch controls.** Every style also has the controls a game on a phone
+needs, drawn to match and see-through: a steering pad with its knob, gas,
+brake and reverse, drift, boost (empty, ready, pressed), back on the
+road, change car and pause; and for any other game a thumb stick, jump, attack, use and
+talk buttons and two blank ones for whatever else. They are at the end of
+the Racing HUD group, each with its let go and pressed pictures, and the
+style's layout already has a place for each under the right thumb, with
+the rest of the HUD moved out from under them and clear of the car. There
+is a second set of places for a narrow screen like the Retroid's.
 
 On the Racing HUD the **Style** row names all ten: tap one, or press
 left and right to step through them (on the way through Retro Pixel,

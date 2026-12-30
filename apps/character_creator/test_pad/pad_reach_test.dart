@@ -563,6 +563,8 @@ void main() {
             await _roomPlace(tester, r, d);
           case 'openings':
             await _roomOpenings(tester, r, d);
+          case 'platforms':
+            await _roomPlatforms(tester, r, d, ci);
           case 'terrain':
             await _roomTerrain(tester, r, size);
           case 'battle':
@@ -1449,6 +1451,61 @@ Future<void> _roomOpenings(
   await d.press(PadButton.south, 3);
   expect(r.category.id, 'place', reason: 'A on a style goes to Place');
   expect(r.ctl.heldOpening, isNotNull, reason: 'with it in hand');
+}
+
+/// Platforms: A on one of the four carries it to Place, A puts it down;
+/// back on the page every row is reached for every way of moving, and
+/// every row of one that turns and one with a path works.
+Future<void> _roomPlatforms(
+  WidgetTester tester,
+  RoomHomeState r,
+  _Driver d,
+  int page,
+) async {
+  final nav = r.panelNav, c = r.ctl;
+  c.load(const RoomDesign(name: 'Hall', width: 30, depth: 30));
+  await tester.pump();
+  await d.reach();
+  final before = d.state();
+  await d.press(PadButton.south, 2);
+  final grid = nav.layer! as GridLayer;
+  expect(
+    PanelNav.cellCount(nav.rowOf(d.rows, grid)!),
+    PlatformMade.values.length,
+  );
+  await d.press(PadButton.east, 2);
+  expect(nav.layer, isNull, reason: 'B closes the grid');
+  expect(d.state(), before, reason: 'B leaves the room as it was');
+  await d.press(PadButton.south, 2);
+  await d.press(PadButton.south, 3);
+  expect(r.category.id, 'place', reason: 'A on a platform goes to Place');
+  expect(c.held?.platform, isNotNull, reason: 'with it in hand');
+  c
+    ..cursorX = 13
+    ..cursorZ = 13;
+  await tester.pump();
+  await d.press(PadButton.south, 2);
+  // (Its page has a Remove: each way of moving starts from this room.)
+  final room = c.design, put = room.objects.single;
+  expect(put.platform, isNotNull, reason: 'A puts it down');
+  r.goCategory(page);
+  await tester.pump();
+  for (final k in PlatformKind.values) {
+    final (next, why) = changePlatform(room, put.id, put.platform!.moving(k));
+    expect(why, isNull, reason: k.name);
+    c
+      ..set(next!)
+      ..pickPlatform(put.id);
+    await tester.pump();
+    await d.press(PadButton.down);
+    await d.reach();
+    if (k != PlatformKind.turn && k != PlatformKind.path) continue;
+    // (Past the first row: it goes to Place, as seen above.)
+    await d.press(PadButton.down);
+    await d.everyRow();
+    await d.backOut();
+    expect(r.category.id, 'platforms', reason: 'the page never left');
+  }
 }
 
 /// Logic with the pad: pick the switch, Link to points the cursor (the

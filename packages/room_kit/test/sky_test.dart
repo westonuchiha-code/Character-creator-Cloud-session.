@@ -55,12 +55,14 @@ void main() {
     industrialSample,
     meadowHollowSample,
     yardSample,
+    // (A room with no ceiling.)
+    castleYardSample,
   ];
 
-  test('every outdoor area has its sky in the file: clouds, sun, moon and '
+  test('every outdoor area and yard has its sky in the file: clouds, sun, moon and '
       'stars under area_sky; none indoors', () {
     for (final d in areas) {
-      expect(d.outdoor, isTrue, reason: d.name);
+      expect(d.hasSky, isTrue, reason: d.name);
       final j = glbJson(exportRoomGlb(d));
       final nodes = (j['nodes']! as List).cast<Map>();
       final byName = _byName(j);
@@ -111,7 +113,7 @@ void main() {
       ]);
     }
     for (final s in roomSamples) {
-      if (s.outdoor) continue;
+      if (s.hasSky) continue;
       final j = glbJson(exportRoomGlb(s));
       expect(_byName(j)[skyNode], isNull, reason: s.name);
       expect((j['extras'] as Map)['skyThings'], isNull);
