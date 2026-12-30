@@ -30,6 +30,7 @@ import 'limits.dart';
 import 'packed.dart';
 import 'platforms.dart' show RoomPlatform;
 import 'read.dart';
+import 'window_looks.dart';
 
 export 'area_backdrop.dart';
 export 'ground.dart';
@@ -197,6 +198,7 @@ class RoomOpening {
     this.lift = 0,
     this.locked = false,
     this.line,
+    this.pane,
   });
   final String id;
   final OpeningKind kind;
@@ -213,6 +215,9 @@ class RoomOpening {
   /// A door that is locked (shut: a key or a lever opens it in a game).
   final bool locked;
   final String? style;
+
+  /// A window's look (window_looks.dart; null: its style's own glass).
+  final InsideWindow? pane;
   final double lift;
 
   /// A new opening of style [s] (null: plain [kind]) at [at] on [wall].
@@ -298,6 +303,7 @@ class RoomOpening {
     double? lift,
     bool? locked,
     int? Function()? line,
+    InsideWindow? Function()? pane,
   }) => RoomOpening(
     id: id ?? this.id,
     kind: kind ?? this.kind,
@@ -311,6 +317,7 @@ class RoomOpening {
     lift: lift ?? this.lift,
     locked: locked ?? this.locked,
     line: line == null ? this.line : line(),
+    pane: pane == null ? this.pane : pane(),
   );
 
   Map<String, Object?> toJson() => {
@@ -328,6 +335,7 @@ class RoomOpening {
     },
     if (roll) 'lift': lift,
     if (locked && kind == OpeningKind.door) 'locked': true,
+    if (pane != null && kind == OpeningKind.window) 'pane': pane!.toJson(),
   };
 
   static RoomOpening? fromJson(Object? j) {
@@ -350,6 +358,7 @@ class RoomOpening {
       lift: (numOf(j['lift'])?.toDouble() ?? 0).clamp(0.0, 1.0),
       locked: j['locked'] == true,
       line: numOf(j['line'])?.toInt(),
+      pane: InsideWindow.fromJson(j['pane']),
     );
   }
 
@@ -367,7 +376,8 @@ class RoomOpening {
       other.style == style &&
       other.lift == lift &&
       other.locked == locked &&
-      other.line == line;
+      other.line == line &&
+      other.pane == pane;
 
   @override
   int get hashCode => Object.hash(
@@ -383,6 +393,7 @@ class RoomOpening {
     lift,
     locked,
     line,
+    pane,
   );
 }
 

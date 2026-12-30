@@ -3735,6 +3735,10 @@ outdoors first.
   by its number, side and floor to give it a look of its own, keep it
   always lit or always dark, or have it **Boarded over**. A window round
   a curve is one window. A wing has its own.
+  A room's own windows (Doors and windows page) take the same five from
+  inside, in every window style and width: **Looks like**, the cloth's
+  colour, **Night outside** and **Boarded over**. Curtains hang from a
+  rail and blinds from a box, in front of the frame.
 - **Terraced houses**: splits its front into 2 to 8 houses side by side,
   each in its own shade, each standing level on the ground in front of
   it, so a row steps down a hill.

@@ -7406,6 +7406,20 @@ use the node's position and turn. Each one:
   (`roads`' `rails` and `bridges`, `tracks`' barriers); the land and roads
   are their meshes.
 
+### A room's window looks
+
+An opening of kind `window` can have `pane` (left out: its style's own
+glass): `look` (`glass`, `glow`, `curtains`, `blinds`, `dirty`), `cloth`
+(`#RRGGBB`), `night` and `boards`. Its `window_<id>` node then holds
+`window_<id>_pane_day` and `_pane_night` (glass) or `_cloth_day` and
+`_cloth_night` (curtains, blinds: hung on the room's side, with
+`_rail`), `window_<id>_outside` (its outside face) and
+`window_<id>_boards...` (planks). Both times are always in the file:
+`extras.shownAt` is `day` or `night`, and the one not shown has
+`visible: false`; a game's clock shows one and hides the other. Nobody
+sees through them. The day ones are unlit (`glow:`), the night ones
+shaded by the room's lights (`tex:wl_panes`).
+
 ### Buildings (version 5)
 
 An outdoor room can have `buildings` (up to 48): buildings seen from

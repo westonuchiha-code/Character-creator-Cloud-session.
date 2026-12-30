@@ -188,6 +188,66 @@ class BuildingWindows {
   );
 }
 
+/// How a room's own window looks from inside (and its outside face): one
+/// of the looks, in every window style and width. By day the light comes
+/// in through it, at night it is dark glass or drawn cloth; both are in
+/// the file and [night] is which one shows.
+class InsideWindow {
+  const InsideWindow(
+    this.look, {
+    this.cloth = 0xFFB9A88C,
+    this.night = false,
+    this.boards = false,
+  });
+  final WindowLook look;
+  final int cloth;
+  final bool night, boards;
+
+  InsideWindow copyWith({
+    WindowLook? look,
+    int? cloth,
+    bool? night,
+    bool? boards,
+  }) => InsideWindow(
+    look ?? this.look,
+    cloth: cloth ?? this.cloth,
+    night: night ?? this.night,
+    boards: boards ?? this.boards,
+  );
+
+  Map<String, Object?> toJson() => {
+    'look': look.name,
+    'cloth': colourHex(cloth),
+    if (night) 'night': true,
+    if (boards) 'boards': true,
+  };
+
+  static InsideWindow? fromJson(Object? j) {
+    if (j is! Map) return null;
+    final look = WindowLook.values
+        .where((e) => e.name == j['look'])
+        .firstOrNull;
+    if (look == null) return null;
+    return InsideWindow(
+      look,
+      cloth: 0xFF000000 | (colourFromHex(j['cloth']) ?? 0xFFB9A88C),
+      night: j['night'] == true,
+      boards: j['boards'] == true,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is InsideWindow &&
+      other.look == look &&
+      other.cloth == cloth &&
+      other.night == night &&
+      other.boards == boards;
+
+  @override
+  int get hashCode => Object.hash(look, cloth, night, boards);
+}
+
 /// The two pictures, their size, rows and bays along a row.
 const windowPanesTexture = 'wl_panes', windowPanesLitTexture = 'wl_panes_lit';
 const windowPanesSize = 512, windowPanesRows = 4, windowPanesBays = 4;

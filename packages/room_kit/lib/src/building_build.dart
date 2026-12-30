@@ -53,13 +53,14 @@ List<BuildingPane> buildingPanes(AreaBuilding b) {
 
 /// A pane's places in row [row] of the window looks' pictures: one bay
 /// of it, or on a pane much wider than tall as many as it has room for,
-/// the first bay [pick] choosing.
+/// the first bay [pick] choosing ([one]: one bay however wide).
 List<(double, double)> _lookUv(
   List<Vector3> pts,
   Vector3 n,
   int row,
   int pick, {
   (double, double, double)? run,
+  bool one = false,
 }) {
   var h = Vector3(0, 1, 0).cross(n);
   if (h.length2 < 1e-9) h = Vector3(1, 0, 0);
@@ -74,7 +75,7 @@ List<(double, double)> _lookUv(
   final (s0, s1, w) = run ?? (0.0, wide, wide);
   // (A texel in from the row's edges: no bleed from the next row.)
   const e = 1 / windowPanesSize;
-  final bays = w <= tall * 1.7
+  final bays = one || w <= tall * 1.7
       ? 1
       : math.max(1, (w / math.max(tall * 1.2, 1.6)).round());
   final u0 = (pick % windowPanesBays) / windowPanesBays;
@@ -1066,10 +1067,12 @@ int _seedOf(String s) {
             : ws.looks[_seedOf('$seed:look:$n') % ws.looks.length]);
     if (look == null) return false;
     final bay = _seedOf('$seed:bay:$n');
-    final uv = _lookUv(pts, out, look.row, bay, run: run);
-    void add(_BMesh m, int colour) {
+    List<(double, double)> uvOf({bool one = false}) =>
+        _lookUv(pts, out, look.row, bay, run: run, one: one);
+    final uv = uvOf();
+    void add(_BMesh m, int colour, [List<(double, double)>? at]) {
       m.colour = colour;
-      m.faceN(pts, ns, uv);
+      m.faceN(pts, ns, at ?? uv);
     }
 
     final cloth = look == WindowLook.curtains || look == WindowLook.blinds;
@@ -1083,11 +1086,20 @@ int _seedOf(String s) {
       return true;
     }
     add(lookDay, day);
-    final lamp = _litColours[_seedOf('$seed:lamp:$n') % _litColours.length];
+    // (A shop's front is one room: every pane of it the same light.)
+    final shop = b.ground == GroundFloor.shop && mid.y < s;
+    final lamp =
+        _litColours[_seedOf('$seed:lamp:${shop ? 'shop' : n}') %
+            _litColours.length];
     // (Light through cloth takes the cloth's colour.)
     int ch(int s) =>
         ((lamp >> s & 255) * (0.45 + 0.55 * (day >> s & 255) / 255)).round();
-    add(lookLit, 0xFF000000 | ch(16) << 16 | ch(8) << 8 | ch(0));
+    // (A glow is one light, however long the window.)
+    add(
+      lookLit,
+      0xFF000000 | ch(16) << 16 | ch(8) << 8 | ch(0),
+      look == WindowLook.glow ? uvOf(one: true) : null,
+    );
     return true;
   }
 

@@ -3,6 +3,8 @@
 // by day and lit at night; then each look on a whole house.
 //   flutter test --enable-impeller --enable-flutter-gpu \
 //     tool/window_looks_sheet_test.dart --dart-define=OUT=<folder>
+//   (SCENE=inside: only a room's own windows, square, arched, round and
+//   long, from inside)
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
@@ -15,6 +17,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:room_kit/room_kit.dart';
 
 const _out = String.fromEnvironment('OUT', defaultValue: 'build/window_looks');
+const _scene = String.fromEnvironment('SCENE');
 const _w = 480, _h = 400;
 
 void main() {
@@ -83,13 +86,14 @@ void main() {
     Future<void> sheet(
       String name,
       int across,
-      List<(String, ui.Image)> all,
-    ) async {
+      List<(String, ui.Image)> all, {
+      int wide = _w,
+    }) async {
       final down = (all.length / across).ceil();
       final rec = ui.PictureRecorder();
       final c = ui.Canvas(rec);
       for (final (i, (label, img)) in all.indexed) {
-        final at = ui.Offset(i % across * _w * 1.0, i ~/ across * _h * 1.0);
+        final at = ui.Offset(i % across * wide * 1.0, i ~/ across * _h * 1.0);
         c.drawImage(img, at, ui.Paint());
         final b =
             ui.ParagraphBuilder(
@@ -107,7 +111,7 @@ void main() {
           at + const ui.Offset(8, 6),
         );
       }
-      final img = await rec.endRecording().toImage(_w * across, _h * down);
+      final img = await rec.endRecording().toImage(wide * across, _h * down);
       final png = await img.toByteData(format: ui.ImageByteFormat.png);
       File('$_out/$name.png').writeAsBytesSync(png!.buffer.asUint8List());
     }
@@ -133,6 +137,68 @@ void main() {
       width: 24,
       depth: 13,
     );
+    // A room's own windows in each look, by day and at night.
+    final rooms = <(String, ui.Image)>[];
+    for (final k in WindowLook.values) {
+      for (final night in const [false, true]) {
+        final pane = InsideWindow(
+          k,
+          night: night,
+          cloth: k == WindowLook.curtains ? 0xFF9A5A4C : 0xFFB9A88C,
+          boards: k == WindowLook.dirty,
+        );
+        RoomOpening w(String id, int at, {String? style, int width = 2}) =>
+            RoomOpening(
+              id: id,
+              kind: OpeningKind.window,
+              wall: RoomWall.back,
+              at: at,
+              width: openingStyle(style)?.cells ?? width,
+              style: style,
+              pane: pane,
+            );
+        final d = RoomDesign(
+          name: 'inside',
+          width: 20,
+          depth: 16,
+          style: RoomStyle.realistic,
+          openings: [
+            w('a', 1),
+            w('b', 4, style: 'arch'),
+            w('c', 7, style: 'round'),
+            w('d', 10, width: 5),
+            w('e', 16, style: 'taped'),
+          ],
+        );
+        final view = await instantiateRoom(
+          buildRoomModel(d, look: FacetLook.clean),
+        );
+        final s = Scene(
+          sky: 0xFF101214,
+          ambient: night ? 0xFF6A6058 : 0xFF9A9A96,
+          sunDirection: Vector3(-0.3, -1, -0.6),
+          sunColor: night ? 0xFF4A4034 : 0xFF6A6862,
+          fogNear: 200,
+          fogFar: 400,
+        );
+        s.root.add(view.root);
+        final c = Camera(pitch: -0.02, fov: 40, near: 0.1)
+          ..position = Vector3(0, 1.55, 3.2);
+        late ui.Image img;
+        for (var i = 0; i < 2; i++) {
+          img = await r.renderImage(
+            s,
+            c,
+            RenderOptions.clean.copyWith(drawDistance: 300),
+            width: _w * 2,
+            height: _h,
+          );
+        }
+        rooms.add(('${k.label}${night ? ', night' : ''}', img));
+      }
+    }
+    await sheet('inside', 2, rooms, wide: _w * 2);
+    if (_scene == 'inside') return;
     // (An upper front window close up; the shop from its corner.)
     final near = <(String, ui.Image)>[], far = <(String, ui.Image)>[];
     for (final k in WindowLook.values) {

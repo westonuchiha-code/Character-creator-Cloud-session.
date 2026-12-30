@@ -141,4 +141,95 @@ void main() {
     // (The other windows are as they were.)
     expect(_node(j, '_windows'), isNotNull);
   });
+
+  test('a room\'s own windows: saved, and in the file day and night', () {
+    for (final style in [
+      null,
+      for (final s in openingStyles)
+        if (s.kind == OpeningKind.window) s.id,
+    ]) {
+      for (final look in WindowLook.values) {
+        final d = RoomDesign(
+          name: 'inside',
+          width: 14,
+          depth: 10,
+          openings: [
+            RoomOpening(
+              id: 'w',
+              kind: OpeningKind.window,
+              wall: RoomWall.back,
+              at: 4,
+              width: openingStyle(style)?.cells ?? 5,
+              style: style,
+              pane: InsideWindow(look, cloth: 0xFF884444, boards: true),
+            ),
+          ],
+        );
+        final o = d.openings.single;
+        expect(RoomOpening.fromJson(jsonDecode(jsonEncode(o.toJson()))), o);
+        final bytes = exportRoomGlb(d);
+        final n = bytes.buffer
+            .asByteData(bytes.offsetInBytes)
+            .getUint32(12, Endian.little);
+        final j = jsonDecode(utf8.decode(bytes.sublist(20, 20 + n))) as Map;
+        final why = '$style ${look.name}';
+        final cloth = look == WindowLook.curtains || look == WindowLook.blinds;
+        // (Glass blocks have no panes: only cloth and boards on them.)
+        if (style != 'glassBlock' || cloth) {
+          final part = cloth ? 'cloth' : 'pane';
+          final day = _node(j, 'window_w_${part}_day')!;
+          final night = _node(j, 'window_w_${part}_night')!;
+          expect((day['extras'] as Map)['shownAt'], 'day', reason: why);
+          expect((night['extras'] as Map)['shownAt'], 'night', reason: why);
+          expect((night['extras'] as Map)['visible'], isFalse, reason: why);
+          expect(_material(j, night)['name'], windowPanesMaterial);
+        }
+        expect(_node(j, 'window_w_glass'), isNull, reason: why);
+        expect(
+          (j['nodes'] as List).any(
+            (n) => '${(n as Map)['name']}'.startsWith('window_w_boards'),
+          ),
+          isTrue,
+          reason: why,
+        );
+      }
+    }
+    const plain = RoomOpening(
+      id: 'w',
+      kind: OpeningKind.window,
+      wall: RoomWall.back,
+      at: 4,
+    );
+    expect(plain.toJson().containsKey('pane'), isFalse);
+  });
+
+  test('a shop front is lit in one colour', () {
+    const b = AreaBuilding(
+      id: 'b',
+      x: 20,
+      z: 20,
+      width: 24,
+      depth: 14,
+      form: BuildingForm.rounded,
+      ground: GroundFloor.shop,
+      floors: 1,
+      windows: BuildingWindows(looks: [WindowLook.glow], share: 1),
+    );
+    const d = RoomDesign(
+      name: 'shop',
+      width: 70,
+      depth: 60,
+      floor: 'phGrass',
+      outdoor: true,
+      buildings: [b],
+    );
+    final colours = <int>{};
+    void walk(RoomPart p) {
+      if (p.name.endsWith('_panes_lit')) colours.addAll(p.mesh!.colors!);
+      p.children.forEach(walk);
+    }
+
+    walk(buildRoomModel(d).root);
+    expect(colours, hasLength(1));
+  });
 }

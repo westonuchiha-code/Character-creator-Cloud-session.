@@ -568,6 +568,37 @@ RoomPart _styledOpening(
   } else {
     final poly = _holeShape(o, 0, l, y0, y1);
     _window(frame, s.id, l, y0, y1, poly);
+    if (o.pane != null) {
+      // (Its glass in the look: every painted pane's faces, wherever its
+      // sashes hold them; glass blocks have none and only take cloth.)
+      bool glass(ShapePart p) => p.tex?.startsWith('op_pane') ?? false;
+      final panes = frame.parts.where(glass).toList();
+      final all = frame.parts.toList();
+      extras['pane'] = o.pane!.toJson();
+      extras['window'] = {
+        'width': round4(l),
+        'sill': round4(y0),
+        'top': round4(y1),
+      };
+      return RoomPart(
+        'window_${o.id}',
+        position: Vector3(u0, 0, 0),
+        extras: extras,
+        children: [
+          ..._kitParts('opening_${o.id}_frame', [
+            for (final p in all)
+              if (!glass(p)) p,
+          ]),
+          ..._insideWindow(
+            o,
+            panes.isEmpty ? null : _merge(panes, all: all, cull: all),
+            l,
+            y0,
+            y1,
+          ),
+        ],
+      );
+    }
     extras['window'] = {
       'width': round4(l),
       'sill': round4(y0),
@@ -580,6 +611,193 @@ RoomPart _styledOpening(
     extras: s.kind == OpeningKind.door && s.leaf ? {'style': s.id} : extras,
     children: [..._kitParts('opening_${o.id}_frame', frame.parts), ...children],
   );
+}
+
+/// Daylight through a window, and what a dark pane keeps of the room's
+/// light at night.
+const _dayThrough = 0xFFE2EAEC, _nightPane = 0xFF7C8CA4;
+
+/// Window [o]'s look (its [RoomOpening.pane]) in its hole ([l] wide,
+/// [y0] to [y1]): [glass]'s faces (null: none) in it, day and night on
+/// the room's side and as a building shows it outside; curtains or a
+/// blind hung in front on the room's side; planks across. In the
+/// window's space.
+List<RoomPart> _insideWindow(
+  RoomOpening o,
+  Mesh? glass,
+  double l,
+  double y0,
+  double y1,
+) {
+  final p = o.pane!;
+  final cloth = p.look == WindowLook.curtains || p.look == WindowLook.blinds;
+  final tall = y1 - y0;
+  // (A long window: as many bays as it has room for.)
+  int baysOf(double w, double h) =>
+      w <= h * 1.7 ? 1 : math.max(1, (w / math.max(h * 1.2, 1.4)).round());
+  const e = 1 / windowPanesSize, row = 1 / windowPanesRows;
+  // (A place in the look's row: [a], [b] of the way over and down.)
+  (double, double) at(double a, double b, int bays) => (
+    a * bays / windowPanesBays,
+    p.look.row * row + e + (row - 2 * e) * b.clamp(0.0, 1.0),
+  );
+  int through(int light, int c) {
+    int ch(int s) => (light >> s & 255) * (c >> s & 255) ~/ 255;
+    return 0xFF000000 | ch(16) << 16 | ch(8) << 8 | ch(0);
+  }
+
+  final parts = <RoomPart>[];
+  void twins(String name, Mesh m, {required int day, required int night}) {
+    final seen = p.look.row == 0 && p.look != WindowLook.glow;
+    for (final dark in const [false, true]) {
+      parts.add(
+        RoomPart(
+          '${name}_${dark ? 'night' : 'day'}',
+          mesh: _coloured(m, dark ? night : day),
+          // (Glass by day: the sky and trees out there, as bright as
+          // the day; the others: daylight behind them.)
+          material: dark
+              ? windowPanesMaterial
+              : seen
+              ? 'glow:$windowPanesTexture'
+              : windowPanesLitMaterial,
+          extras: {
+            'shownAt': dark ? 'night' : 'day',
+            if (dark != p.night) 'visible': false,
+          },
+        ),
+      );
+    }
+  }
+
+  if (glass != null) {
+    // (A glow is one light, however long the window.)
+    final bays = p.look == WindowLook.glow ? 1 : baysOf(l, tall);
+    // (The faces of [glass] turned to the room ([side] 1) or out.)
+    Mesh facing(double side) {
+      final b = MeshBuilder();
+      final ps = glass.positions, ix = glass.indices;
+      Vector3 v(int i) => Vector3(ps[i * 3], ps[i * 3 + 1], ps[i * 3 + 2]);
+      for (var t = 0; t < ix.length; t += 3) {
+        final q = [v(ix[t]), v(ix[t + 1]), v(ix[t + 2])];
+        final n = (q[1] - q[0]).cross(q[2] - q[0]);
+        if (n.length2 < 1e-14 || n.normalized().z * side < 0.9) continue;
+        _tri(
+          b,
+          q[0],
+          q[1],
+          q[2],
+          Vector3(0, 0, side),
+          uv: [
+            for (final c in q)
+              at(side > 0 ? c.x / l : 1 - c.x / l, (y1 - c.y) / tall, bays),
+          ],
+        );
+      }
+      return b.build();
+    }
+
+    parts.add(
+      RoomPart(
+        'window_${o.id}_outside',
+        mesh: _coloured(facing(-1), cloth ? p.cloth : 0xFFFFFFFF),
+        material: windowPanesMaterial,
+      ),
+    );
+    if (!cloth) {
+      twins(
+        'window_${o.id}_pane',
+        facing(1),
+        day: p.look == WindowLook.glass ? 0xFFFFFFFF : _dayThrough,
+        night: _nightPane,
+      );
+    }
+  }
+  if (cloth) {
+    // (Hung on the room's side, clear of the trim and the sill's edge.)
+    final curtains = p.look == WindowLook.curtains;
+    const z = 0.105, over = 0.09;
+    final x0 = -over, w = l + over * 2;
+    final top = y1 + 0.09, low = y0 - (curtains ? 0.14 : 0.03);
+    final bays = baysOf(w, top - low);
+    final steps = curtains ? math.max(8, (w / 0.09).round()) : bays * 2;
+    final b = MeshBuilder();
+    double deep(int k) => !curtains
+        ? 0
+        : (k.isEven ? 1 : -1) * 0.014 * (k == 0 || k == steps ? 0 : 1);
+    for (var k = 0; k < steps; k++) {
+      final a0 = k / steps, a1 = (k + 1) / steps;
+      Vector3 c(double a, double y, int i) =>
+          Vector3(x0 + w * a, y, z + deep(i));
+      final q = [
+        c(a0, low, k),
+        c(a1, low, k + 1),
+        c(a1, top, k + 1),
+        c(a0, top, k),
+      ];
+      final uv = [
+        at(a0, 1, bays),
+        at(a1, 1, bays),
+        at(a1, 0, bays),
+        at(a0, 0, bays),
+      ];
+      final n = (q[1] - q[0]).cross(q[3] - q[0])..normalize();
+      for (final (s, nn) in [(1, n), (-1, -n)]) {
+        // (Its back a hair behind: seen past its edge.)
+        Vector3 f(Vector3 p) => s > 0 ? p : p - n * 0.004;
+        _tri(b, f(q[0]), f(q[1]), f(q[2]), nn, uv: [uv[0], uv[1], uv[2]]);
+        _tri(b, f(q[0]), f(q[2]), f(q[3]), nn, uv: [uv[0], uv[2], uv[3]]);
+      }
+    }
+    twins(
+      'window_${o.id}_cloth',
+      b.build(),
+      day: through(_dayThrough, mixColor(0xFFFFFFFF, p.cloth, 0.6)),
+      night: p.cloth,
+    );
+    // (Its rail, or the blind's box.)
+    final rail = ShapeKit();
+    if (curtains) {
+      rail.box(w + 0.1, 0.03, 0.03, 0xFF5A4A3C, l / 2, top + 0.01, z);
+      for (final x in [x0 - 0.05, x0 + w + 0.05]) {
+        rail.box(0.05, 0.05, 0.05, 0xFF5A4A3C, x, top + 0.01, z);
+      }
+      for (final x in [x0 - 0.02, x0 + w + 0.02]) {
+        rail.box(0.02, 0.02, z, 0xFF5A4A3C, x, top + 0.01, z / 2);
+      }
+    } else {
+      rail.box(w + 0.02, 0.06, z + 0.02, p.cloth, l / 2, top, (z + 0.02) / 2);
+      rail.box(w, 0.025, 0.02, p.cloth, l / 2, low, z);
+    }
+    parts.add(
+      RoomPart(
+        'window_${o.id}_rail',
+        mesh: _merge(rail.parts),
+        material: 'objects',
+      ),
+    );
+  }
+  if (p.boards) {
+    final planks = ShapeKit();
+    final count = math.max(3, (tall / 0.34).round());
+    for (var k = 0; k < count; k++) {
+      final tilt = (_seedOf('${o.id}:$k') % 100 / 50 - 1) * 0.05;
+      planks.box(
+        l + 0.26,
+        0.15,
+        0.022,
+        shade(0xFF6E5A48, 0.88 + (_seedOf('${o.id}:c$k') % 100) / 420),
+        l / 2,
+        y0 + tall * (k + 0.5) / count,
+        (cloth ? 0.15 : 0.092) + (k.isOdd ? 0.024 : 0),
+        turnZ: tilt,
+        tex: 'worn',
+        map: _worn,
+      );
+    }
+    parts.addAll(_kitParts('window_${o.id}_boards', planks.parts));
+  }
+  return parts;
 }
 
 /// A shutter's bottom bar's height.
