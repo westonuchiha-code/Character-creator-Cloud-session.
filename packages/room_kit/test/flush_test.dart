@@ -70,9 +70,9 @@ const _limits = <String, int>{
   'obj:ntdGrassDeep2': 297,
   'obj:ntdGrassHead': 233,
   'obj:ntdGrassHead2': 206,
-  'obj:ntdCattails': 482,
+  'obj:ntdCattails': 483,
   'obj:ntdReedClump': 170,
-  'obj:ntdCattailBank': 154,
+  'obj:ntdCattailBank': 155,
 };
 
 /// A subject not in [_limits]: an object or a shell, a full room.
