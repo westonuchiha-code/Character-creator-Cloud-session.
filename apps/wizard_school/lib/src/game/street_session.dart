@@ -33,9 +33,6 @@ import 'street_story.dart';
 /// What each knock costs her, out of 100.
 const _costs = {'car': 35, 'dog': 20, 'cat': 15, 'man': 20};
 
-/// What throws her down. The rest she only stumbles at.
-const _throws = {'car'};
-
 /// Everything the street needs, loaded.
 Future<(StreetSession, Hud)> loadStreet(
   Future<Uint8List> Function(String path) file,
@@ -237,14 +234,9 @@ class StreetSession implements Playing {
     if (!_open) return;
     final had = run.toast;
     run.knocked(_costs[by]!);
-    if (_throws.contains(by)) {
-      hero.knock(fromX, fromZ, far: far, keepWay: true);
-      _safe = hero.tumbles.whole + 1.3;
-    } else {
-      // (A bite sends her back out of the dogs' reach, as the fall did.)
-      hero.stumble(fromX, fromZ, shove: by == 'dog' ? 5.4 : null);
-      _safe = tuning.stumbleTime + 1.3;
-    }
+    // (Whatever it is, down she goes: the time it takes is what it costs.)
+    hero.knock(fromX, fromZ, far: far, keepWay: true);
+    _safe = hero.tumbles.whole + 1.3;
     play('body_land_heavy');
     effects.play(
       'blunt_heavy_clean',

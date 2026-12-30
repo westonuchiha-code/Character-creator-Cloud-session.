@@ -162,41 +162,38 @@ void main() {
     expect(q.s.run.grade, isIn([Grade.a, Grade.b]));
   });
 
-  test('the cat, the dogs, the man: a stumble, on her feet', () async {
+  test('the cat, the dogs, the man: down she goes, as with a car', () async {
     for (final (name, cost) in [('cat', 15), ('dogs', 20), ('man', 20)]) {
       final p = await player();
       final t = p.s.tuning;
-      var hit = -1.0, back = -1.0, time = 0.0, way = 0.0, turned = 0.0;
+      var hit = -1.0, back = -1.0, time = 0.0, down = 0.0, way = 0.0;
+      double? after;
       p.heard = (_) {
         time += Hero.step;
         final h = p.hero;
-        expect(h.state, isNot(HeroState.down), reason: name);
+        if (h.state == HeroState.down) down += Hero.step;
         if (p.s.run.hits == 0) {
-          way = h.facing;
+          if (h.speed > 1) way = math.atan2(h.vx, h.vz);
         } else if (hit < 0) {
           hit = time;
-        } else if (h.stumbling > 0) {
-          turned = math.max(turned, wrap(h.facing - way).abs());
-        } else if (back < 0 && h.speed >= t.runSpeed - 0.1) {
-          back = time;
+        } else if (h.state != HeroState.down) {
+          after ??= h.facing;
+          if (back < 0 && h.speed >= t.runSpeed - 0.1) back = time;
         }
       };
       streetScenes[name]!
         ..before(p)
         ..then(p);
+      p.wait(p.hero.tumbles.whole);
       expect(
-        (p.s.run.hits, p.s.run.health, p.s.run.toast),
-        (1, 100 - cost, false),
+        (p.s.run.hits, p.s.run.health, p.s.run.toast, p.hero.stumbles),
+        (1, 100 - cost, false, 0),
         reason: name,
       );
-      expect(p.hero.stumbles, 1);
-      // She keeps facing her way through it.
-      expect(turned, lessThan(0.6), reason: name);
-      // (The dogs' player stands and looks at them after; the others run
-      // on: at a run again within a second of the knock.)
-      if (name != 'dogs') {
-        expect(back - hit, inExclusiveRange(0.3, 1.0), reason: name);
-      }
+      expect(down, closeTo(p.hero.tumbles.whole, 0.02), reason: name);
+      expect(wrap(after! - way).abs(), lessThan(0.05), reason: name);
+      // It costs her time: well over a second before she runs again.
+      if (name == 'cat') expect(back - hit, greaterThan(1.5), reason: name);
     }
   });
 
@@ -234,8 +231,15 @@ void main() {
       expect(shadow.root.visible, true);
       // Under her, wherever she is.
       expect((at.x - h.x).abs() + (at.z - h.z).abs(), lessThan(0.25));
+      // (It is held 2.5 cm off what it lies on, the way that slopes: on a
+      // picket's tip that is beside it. Looked up where it lies.)
+      final lies = Matrix4.compose(
+        at,
+        shadow.root.rotation,
+        Vector3.all(1),
+      ).transform3(Vector3(0, -0.025, 0));
       final ground = p.s.place.data.solids
-          .floorBelow(at.x, at.z, at.y + 0.3)!
+          .floorBelow(lies.x, lies.z, lies.y + 0.3)!
           .y;
       expect(at.y, inInclusiveRange(ground, ground + 0.05));
       if (!h.grounded) high = math.max(high, h.y - at.y);

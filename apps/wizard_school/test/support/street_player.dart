@@ -195,9 +195,9 @@ final streetScenes =
             final m = p.s.man;
             p.to(m.x + planX, m.z + planZ, seconds: 1 / 100);
           }
-          // (On her feet still: a breath, and on.)
+          // (Down, and up again.)
           p
-            ..wait(0.3)
+            ..wait(p.hero.tumbles.whole + 0.15)
             ..to(65.7, 15)
             ..to(74, 13)
             ..to(80.5, 9.8);
