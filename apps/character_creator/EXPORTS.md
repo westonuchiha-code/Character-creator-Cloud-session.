@@ -2362,10 +2362,11 @@ strips and bars): the hidden node `<lamp node>.halo`, beside
   `visible: false`. A game that draws its own flare needs only these.
 - **Damage**: each stage's lamp has its own
   (`light.head.right.damaged.halo`); a wrecked lamp has none.
-- **What it adds**: a plain car has 10 (about 950 triangles, 23 KB), one
+- **What it adds**: a plain car has 10 (about 950 triangles, 21 KB), one
   with pop-up lamps, light strips and bars 14 to 17 (up to 1,720
-  triangles, 41 KB). With every damage stage in the file three times
-  that. File extras `halos`: `{material, count, triangles}` (hidden, so
+  triangles, 35 KB). With every damage stage in the file three times as
+  many (about 50 KB and 84 KB): lamps alike share one list of colours,
+  normals and triangle corners. File extras `halos`: `{material, count, triangles}` (hidden, so
   not in the file's `triangles`). Only the lit ones are drawn.
 - `CarGlbSwitches.halos = true` shows them with the lit lamps (off to
   start: the car as the creator draws it). Checked on the exported file

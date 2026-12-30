@@ -836,6 +836,30 @@ Uint8List exportCarGlb(
   };
   int? haloMat;
   var haloTriangles = 0;
+  // (Lamps alike have the same colours, normals and triangles about their
+  // own middles: each such list is in the file once.)
+  final haloLists = <String, int>{};
+  int once(
+    TypedData list,
+    int type,
+    int count,
+    String shape, {
+    int target = _arrayBuffer,
+    bool normalized = false,
+  }) {
+    final bytes = bytesOf(list);
+    return haloLists.putIfAbsent(
+      '$type $shape $target ${base64.encode(bytes)}',
+      () => accessor(
+        view(bytes, target: target),
+        type,
+        count,
+        shape,
+        normalized: normalized,
+      ),
+    );
+  }
+
   for (final (p, lit) in litLamps) {
     final colour = colourOf[p.base ?? p.name] ?? colourOf[p.name];
     final halo = colour == null ? null : haloBody.of(p, colour);
@@ -878,43 +902,33 @@ Uint8List exportCarGlb(
               min: lo,
               max: hi,
             ),
-            'NORMAL': accessor(
-              view(
-                bytesOf(turnNoseXToZList(halo.mesh.normals)),
-                target: _arrayBuffer,
-              ),
+            'NORMAL': once(
+              turnNoseXToZList(halo.mesh.normals),
               _float,
               n,
               'VEC3',
             ),
-            'COLOR_0': accessor(
-              view(
-                bytesOf(
-                  Uint16List.fromList([
-                    for (final c in cols) ...[
-                      _linear[(c >> 16) & 0xFF],
-                      _linear[(c >> 8) & 0xFF],
-                      _linear[c & 0xFF],
-                      0xFFFF,
-                    ],
-                  ]),
-                ),
-                target: _arrayBuffer,
-              ),
+            'COLOR_0': once(
+              Uint16List.fromList([
+                for (final c in cols) ...[
+                  _linear[(c >> 16) & 0xFF],
+                  _linear[(c >> 8) & 0xFF],
+                  _linear[c & 0xFF],
+                  0xFFFF,
+                ],
+              ]),
               _ushort,
               n,
               'VEC4',
               normalized: true,
             ),
           },
-          'indices': accessor(
-            view(
-              bytesOf(Uint16List.fromList(halo.mesh.indices)),
-              target: _elementBuffer,
-            ),
+          'indices': once(
+            Uint16List.fromList(halo.mesh.indices),
             _ushort,
             halo.mesh.indices.length,
             'SCALAR',
+            target: _elementBuffer,
           ),
           'material': haloMat,
         },
