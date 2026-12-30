@@ -669,12 +669,14 @@ List<PageRow> _partRows(
         (v) => b.copyWith(crown: v),
       ),
       if (b.form == BuildingForm.box) ...[
-        flag(
-          'Clock tower',
-          'clockTower',
-          b.clockTower,
-          (v) => b.copyWith(clockTower: v),
-        ),
+        // (Only where one can stand: a small building has no room for it.)
+        if (BuildingPlan(b.copyWith(clockTower: true)).clockTower)
+          flag(
+            'Clock tower',
+            'clockTower',
+            b.clockTower,
+            (v) => b.copyWith(clockTower: v),
+          ),
         flag(
           'Fence round the roof',
           'roofFence',

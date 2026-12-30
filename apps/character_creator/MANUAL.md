@@ -3733,8 +3733,8 @@ outdoors first.
   more), **Big screen** (a blank picture slot over its front that glows
   at night), **Side stairs to the walkways**, **Stairs up to the roof**,
   **Lit band round the roof**, and on a boxy building with a flat roof a
-  **Clock tower** (a plain clock whose hands a game can turn; from 10 m
-  wide) and a **Fence round the roof**.
+  **Clock tower** (a plain clock whose hands a game can turn; shown
+  where one fits: a flat roof, from 10 m wide and 7 m deep) and a **Fence round the roof**.
 - **Terraced houses**: splits its front into 2 to 8 houses side by side,
   each in its own shade, each standing level on the ground in front of
   it, so a row steps down a hill.

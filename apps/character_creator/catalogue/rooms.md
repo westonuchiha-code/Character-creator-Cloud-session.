@@ -1333,7 +1333,7 @@ After each: where it goes.
 - **Wing 1 bay_1 leads to** [with Ground floor: Service bays]: No room
 - **Sliders**: Across 0m to 27m, Back to front 0m to 28m, Width 3m to 40m, Depth 3m to 40m, Floors 1 to 30, Floor height 2.6m to 4.5m, Terraced houses off to 8, Pavement round its lot none to 6m, Fence out from its walls 0.5m to 8.0m, Along to the right -20m to 20m, Back from the middle -20m to 20m, Doors along the front 17m left to 17m right, Back from the front -20m to 20m, Doors along the front 2.5m left to 2.5m right
 - **Colours of your own**: Wall colour, Trim, Doors and frames, Roof colour
-- **Also**: Sign board, Rooftop clutter, Awning, Arched doors, Deck along the front, Beam ends, Timber framing, Air-conditioning units, Fire escape, Big screen, Side stairs to the walkways, Stairs up to the roof, Lit band round the roof, Clock tower, Fence round the roof, A way in at its front, Windows lit (night), Add a wing, Remove building, Remove wing 1, Corner towers, Remove wing 2, A gate at its front
+- **Also**: Sign board, Rooftop clutter, Awning, Arched doors, Deck along the front, Beam ends, Timber framing, Air-conditioning units, Fire escape, Big screen, Side stairs to the walkways, Stairs up to the roof, Lit band round the roof, Fence round the roof, A way in at its front, Windows lit (night), Add a wing, Remove building, Remove wing 1, Clock tower, Corner towers, Remove wing 2, A gate at its front
 
 ## Page Surroundings
 
