@@ -40,6 +40,7 @@ import 'design.dart' show CarDesign;
 import 'fire_seats.dart';
 import 'fit_markers.dart';
 import 'racing_seats.dart';
+import 'lamp_halo.dart';
 import 'lights.dart';
 import 'mounts.dart' show ArchMount;
 import 'parts/armour.dart' show TyreArmour, WheelArmour, armourGameData;
@@ -575,6 +576,8 @@ Uint8List exportCarGlb(
   final box = ExportBox();
   var triangles = 0, vertices = 0, bayTriangles = 0, glowTriangles = 0;
   var damageTriangles = 0, tyreTriangles = 0, wearTriangles = 0;
+  // (Each lamp with its lit twin, and what puts a node beside it.)
+  final litLamps = <(CarPiece, void Function(int))>[];
   for (final p in shown) {
     final mesh = realistic ? realisticCarMesh(p) : p.mesh;
     final n = mesh.vertexCount;
@@ -809,6 +812,7 @@ Uint8List exportCarGlb(
           {...prim, 'material': litMaterial(p)},
         ],
       });
+      litLamps.add((p, under));
       meshPositions[meshes.length - 1] = positions;
       nodes.add({
         'name': '${p.name}.lit',
@@ -819,6 +823,150 @@ Uint8List exportCarGlb(
       });
       under(nodes.length - 1);
     }
+  }
+  // ---- each lamp's halo, beside its lit twin, hidden (EXPORTS.md, Cars:
+  // Lamp halos).
+  final haloBody = HaloBody(m, [
+    for (final p in m.pieces)
+      if (carExports(p)) p,
+  ]);
+  final haloOf = <String, Map<String, Object?>>{};
+  final colourOf = {
+    for (final l in m.lightsData.reversed)
+      l['node'] as String: l['color'] as int,
+  };
+  int? haloMat;
+  var haloTriangles = 0;
+  // (Lamps alike have the same colours, normals and triangles about their
+  // own middles: each such list is in the file once.)
+  final haloLists = <String, int>{};
+  int once(
+    TypedData list,
+    int type,
+    int count,
+    String shape, {
+    int target = _arrayBuffer,
+    bool normalized = false,
+  }) {
+    final bytes = bytesOf(list);
+    return haloLists.putIfAbsent(
+      '$type $shape $target ${base64.encode(bytes)}',
+      () => accessor(
+        view(bytes, target: target),
+        type,
+        count,
+        shape,
+        normalized: normalized,
+      ),
+    );
+  }
+
+  for (final (p, lit) in litLamps) {
+    final colour = colourOf[p.base ?? p.name] ?? colourOf[p.name];
+    final halo = colour == null ? null : haloBody.of(p, colour);
+    if (halo == null) continue;
+    haloMat ??= () {
+      materials.add({
+        'name': carHaloMaterial,
+        'pbrMetallicRoughness': {'metallicFactor': 0, 'roughnessFactor': 1},
+        'alphaMode': 'BLEND',
+        'extensions': unlit,
+        'extras': {
+          'clear': {..._clear(carHaloClear), 'glow': true},
+          'blend': 'add',
+        },
+      });
+      return materials.length - 1;
+    }();
+    haloTriangles += halo.mesh.triangleCount;
+    final name = '${p.name}.halo';
+    final parent = moverNode[p.mover];
+    final positions = turnNoseXToZList(halo.mesh.positions);
+    final n = halo.mesh.vertexCount;
+    final lo = [double.infinity, double.infinity, double.infinity];
+    final hi = [-double.infinity, -double.infinity, -double.infinity];
+    for (var i = 0; i < positions.length; i++) {
+      lo[i % 3] = math.min(lo[i % 3], positions[i]);
+      hi[i % 3] = math.max(hi[i % 3], positions[i]);
+    }
+    final cols = halo.mesh.colors!;
+    meshes.add({
+      'name': name,
+      'primitives': [
+        {
+          'attributes': {
+            'POSITION': accessor(
+              view(bytesOf(positions), target: _arrayBuffer),
+              _float,
+              n,
+              'VEC3',
+              min: lo,
+              max: hi,
+            ),
+            'NORMAL': once(
+              turnNoseXToZList(halo.mesh.normals),
+              _float,
+              n,
+              'VEC3',
+            ),
+            'COLOR_0': once(
+              Uint16List.fromList([
+                for (final c in cols) ...[
+                  _linear[(c >> 16) & 0xFF],
+                  _linear[(c >> 8) & 0xFF],
+                  _linear[c & 0xFF],
+                  0xFFFF,
+                ],
+              ]),
+              _ushort,
+              n,
+              'VEC4',
+              normalized: true,
+            ),
+          },
+          'indices': once(
+            Uint16List.fromList(halo.mesh.indices),
+            _ushort,
+            halo.mesh.indices.length,
+            'SCALAR',
+            target: _elementBuffer,
+          ),
+          'material': haloMat,
+        },
+      ],
+    });
+    final extras = {
+      'halo': true,
+      'of': p.name,
+      'lamp': p.lamp!.kind.name,
+      // (Where it is as the lamp shines: a pop-up lamp's, up.)
+      'centre': _v3(halo.shines),
+      'radius': _round(halo.radius),
+      'width': _round(halo.width),
+      'colour': _hex(colour!),
+      'visible': false,
+    };
+    nodes.add({
+      'name': name,
+      'mesh': meshes.length - 1,
+      'translation': _v3(
+        parent == null ? halo.centre : halo.centre - parent.$2.pivot,
+      ),
+      ...hidden,
+      'extras': extras,
+    });
+    lit(nodes.length - 1);
+    haloOf[p.name] = extras;
+  }
+  for (final n in nodes) {
+    final e = n['extras'];
+    if (e is! Map || e['litNode'] == null || !haloOf.containsKey(n['name'])) {
+      continue;
+    }
+    n['extras'] = {
+      ...e.cast<String, Object?>(),
+      'haloNode': '${n['name']}.halo',
+    };
   }
   // ---- the rim-scrape sparks' flipbooks (EXPORTS.md, Cars: Tyres).
   if (tyreStates.sparks) {
@@ -959,7 +1107,7 @@ Uint8List exportCarGlb(
       // Which character sizes work in each seat (EXPORTS.md, Fit markers).
       'fitMarkers': {racingProfile: carFitMarkers(m)},
       // What a game needs to know (EXPORTS.md, Cars: Game data).
-      'gameData': carGameDataFile(m, damage: damage),
+      'gameData': _withHalos(carGameDataFile(m, damage: damage), haloOf),
       // Shown only now and then (EXPORTS.md, Cars: Switching).
       if (bayNode != null)
         'bay': {
@@ -974,6 +1122,12 @@ Uint8List exportCarGlb(
           'triangles': glowTriangles,
         },
       'lampLevels': {for (final l in LampLevel.values) l.name: l.shade},
+      if (haloTriangles > 0)
+        'halos': {
+          'material': carHaloMaterial,
+          'count': haloOf.length,
+          'triangles': haloTriangles,
+        },
       // Every stage of every part, each switched on its own (EXPORTS.md,
       // Cars: Damage).
       if (stages.parts.isNotEmpty) 'damage': stages.toJson(damageTriangles),
@@ -1369,6 +1523,20 @@ Map<String, Object?> carGameDataFile(CarModel m, {bool damage = true}) {
     ],
   };
 }
+
+/// [data] with each light's halo node by its lamp's ([halos]: the lamps
+/// that have one).
+Map<String, Object?> _withHalos(Map<String, Object?> data, Map halos) => {
+  ...data,
+  'lights': [
+    for (final l in (data['lights'] as List).cast<Map<String, Object?>>())
+      {
+        ...l,
+        if (l['litNode'] != null && halos.containsKey(l['node']))
+          'haloNode': '${l['node']}.halo',
+      },
+  ],
+};
 
 /// The wipers' data [w] in the file's space ([at]; null: none).
 Map<String, Object?>? _wipers(Object? w, Object? Function(Object?) at) {

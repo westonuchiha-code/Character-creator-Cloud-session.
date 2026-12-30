@@ -26,6 +26,7 @@ class RenderOptions {
     this.pixelLighting = false,
     this.mipmaps = false,
     this.antiAlias = false,
+    this.keepHue = false,
   });
 
   /// The clean look, "Dreamcast 2" (past the PS2, short of the PS3): full
@@ -74,6 +75,13 @@ class RenderOptions {
   /// card only.
   final bool antiAlias;
 
+  /// Bright light keeps its colour: where a surface is lit past full
+  /// brightness its red, green and blue are brought down together, so a
+  /// strongly lit red stays red. Off (as every look was made): each stops
+  /// at full by itself, and it goes toward white. Nothing lit less than
+  /// that changes. Both renderers, per corner and per pixel.
+  final bool keepHue;
+
   RenderOptions copyWith({
     int? lowRes,
     bool? wobble,
@@ -85,6 +93,7 @@ class RenderOptions {
     bool? pixelLighting,
     bool? mipmaps,
     bool? antiAlias,
+    bool? keepHue,
   }) => RenderOptions(
     lowRes: lowRes ?? this.lowRes,
     wobble: wobble ?? this.wobble,
@@ -96,6 +105,7 @@ class RenderOptions {
     pixelLighting: pixelLighting ?? this.pixelLighting,
     mipmaps: mipmaps ?? this.mipmaps,
     antiAlias: antiAlias ?? this.antiAlias,
+    keepHue: keepHue ?? this.keepHue,
   );
 }
 
@@ -231,6 +241,13 @@ class _V {
 }
 
 double _ch(int c, int shift) => ((c >> shift) & 255) / 255;
+
+/// How far past full brightness corner [k]'s light [rgb] takes the colour
+/// ([r], [g], [b]) (1: not past it), for [RenderOptions.keepHue].
+double _over(double r, double g, double b, Float32List rgb, int k) => math.max(
+  1.0,
+  math.max(r * rgb[k * 3], math.max(g * rgb[k * 3 + 1], b * rgb[k * 3 + 2])),
+);
 
 /// How much of spotlight [l] reaches a corner the light travels to along
 /// (x, y, z) (a unit vector): 1 inside its beam, fading to 0 at its edge.
@@ -1114,9 +1131,10 @@ class Renderer {
       pos.setRange(t * 6, t * 6 + 6, tri.xy);
       uv.setRange(t * 6, t * 6 + 6, tri.uv);
       for (var k = 0; k < 3; k++) {
-        var r = (mr * tri.rgb[k * 3] * 255).clamp(0.0, 255.0);
-        var g = (mg * tri.rgb[k * 3 + 1] * 255).clamp(0.0, 255.0);
-        var b = (mb * tri.rgb[k * 3 + 2] * 255).clamp(0.0, 255.0);
+        final over = o.keepHue ? _over(mr, mg, mb, tri.rgb, k) : 1.0;
+        var r = (mr * tri.rgb[k * 3] / over * 255).clamp(0.0, 255.0);
+        var g = (mg * tri.rgb[k * 3 + 1] / over * 255).clamp(0.0, 255.0);
+        var b = (mb * tri.rgb[k * 3 + 2] / over * 255).clamp(0.0, 255.0);
         final fo = tri.fog[k];
         if (tex == null && fo > 0) {
           // Untextured: blend straight to the fog colour.
@@ -1219,8 +1237,10 @@ class Renderer {
         filter[i] = argb(c.tint * keep, mr, mg, mb);
         // Its own colour, lit, lighter toward the rims.
         final w = c.glow ? 0.0 : e * 0.5;
-        final r = mr * tri.rgb[k * 3], g = mg * tri.rgb[k * 3 + 1];
-        final b = mb * tri.rgb[k * 3 + 2];
+        final over = o.keepHue ? _over(mr, mg, mb, tri.rgb, k) : 1.0;
+        final r = mr * tri.rgb[k * 3] / over;
+        final g = mg * tri.rgb[k * 3 + 1] / over;
+        final b = mb * tri.rgb[k * 3 + 2] / over;
         final ca = (c.cover + c.edge * e) * keep;
         if (ca > 0.004) anyCover = true;
         cover[i] = argb(ca, r + (1 - r) * w, g + (1 - g) * w, b + (1 - b) * w);

@@ -25,6 +25,7 @@ import 'paint/blood.dart'
         tintLayer,
         stackLayers;
 import 'parts/interior_wear.dart' show InteriorWear;
+import 'lamp_halo.dart';
 import 'lights.dart';
 import 'parts/tyres.dart' show TyreLean, tyreLeanOf;
 import 'parts/wheels.dart' show TyreState;
@@ -136,6 +137,7 @@ class CarGlbSwitches {
       final lit = meshNamed[e['litNode']] ?? _named[e['litNode']];
       if (unlit == null || lit == null) continue;
       _lamps.add((CarLamp(kind, (e['side'] as num).toInt()), unlit, lit));
+      if (_named[e['haloNode']] case final halo?) _halos[lit] = halo;
     }
     // What a lamp is hidden behind until it opens (pop-up lids): the
     // part's node, how it opens, and the lamps behind it.
@@ -207,6 +209,18 @@ class CarGlbSwitches {
   final _lamps = <(CarLamp, Node, Node)>[];
   final _levels = <LampLevel, double>{};
 
+  /// Each lit lamp's halo, by its lit node.
+  final _halos = <Node, Node>{};
+
+  /// Whether a lit lamp shows its halo too (EXPORTS.md, Cars: Lamp
+  /// halos): off to start, the car as the creator draws it.
+  bool get halos => _halosOn;
+  bool _halosOn = false;
+  set halos(bool on) {
+    _halosOn = on;
+    lights = _lights;
+  }
+
   /// The parts head lamps are hidden behind (pop-up lids), by id: the
   /// node, how it stands shut, and the turn that opens it.
   final _covers = <String, (Node, Quaternion, Quaternion)>{};
@@ -250,6 +264,7 @@ class CarGlbSwitches {
 
   /// The lit looks made so far, by their texture and shade.
   final _looks = <(Object?, int), Surface>{};
+  final _haloLooks = <int, Surface>{};
 
   CarLights _lights = CarLights.off;
 
@@ -266,6 +281,8 @@ class CarGlbSwitches {
       final level = shown ? l.level(lamp) : LampLevel.off;
       unlit.visible = shown && level == LampLevel.off;
       lit.visible = shown && level != LampLevel.off;
+      final halo = _halos[lit];
+      halo?.visible = _halosOn && lit.visible;
       if (level == LampLevel.off) continue;
       final glows =
           lamp.kind == LampKind.glow || lamp.kind == LampKind.dashGlow;
@@ -281,6 +298,18 @@ class CarGlbSwitches {
           name: 'car lamp lit',
         );
       });
+      // (As bright as its lamp: dim tails, full brakes.)
+      if (halo != null) {
+        _walk(halo, (n) {
+          if (n.mesh == null) return;
+          n.material = _haloLooks[s] ??= Surface(
+            color: color,
+            lit: false,
+            clear: carHaloClear,
+            name: carHaloMaterial,
+          );
+        });
+      }
     }
     _glow?.visible = l.glow;
     // (A lit head lamp is never behind a shut lid.)

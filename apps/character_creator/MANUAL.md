@@ -1769,7 +1769,11 @@ Categories and pages:
   brighter red than unlit (never pink), on every taillight style; an LED
   bar's points are a deep red until lit. The exported car says what light
   every lamp throws (colour, how far, how wide, where it is aimed), so in
-  a game the headlamps light the road, on low and high beam.
+  a game the headlamps light the road, on low and high beam. It also
+  carries a soft glow for each lamp (head, fog, roof, tail and brake,
+  reversing lamps and indicators) that a game shows at night with the lit
+  lamp; a pop-up lamp's rises with it. The Creator's own picture does not
+  show the glow.
   Six headlights are whole new corners of the nose rather than lamps in
   the stock holes, on every body: **Round eyes** (one big round lamp in
   a deep chrome bezel, a round amber indicator by it), **Frog eyes**
