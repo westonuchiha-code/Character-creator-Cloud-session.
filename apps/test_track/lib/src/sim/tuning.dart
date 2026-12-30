@@ -41,6 +41,24 @@ class DriftTouch {
   final double quick, angle, line, flick, liftOff;
 }
 
+/// Which drift the cars have.
+enum DriftStyle {
+  /// Thrown in with the handbrake and held by the driver, on the gas and
+  /// the stick; it can be lost (`street_drift.dart`).
+  street,
+
+  /// Held on the button: the game keeps the angle, the stick shapes the
+  /// line, and it ends with a push (`drift.dart`).
+  kart,
+}
+
+/// The same cars with the kart drift.
+class KartTuning extends DrivingTuning {
+  const KartTuning();
+  @override
+  DriftStyle get driftStyle => DriftStyle.kart;
+}
+
 class DrivingTuning {
   const DrivingTuning();
 
@@ -266,6 +284,70 @@ class DrivingTuning {
   /// spinning out), this strongly (1/s²).
   double get maxSlideAngle => 0.85;
   double get slideLimitPull => 14;
+
+  // ------------------------------------------------- which drift, street
+
+  DriftStyle get driftStyle => DriftStyle.street;
+
+  /// How fast the handbrake, and lifting off in a hard turn, throw the
+  /// tail out (radians a second).
+  double get streetThrow => 2.3;
+  double get streetLift => 1.3;
+
+  /// The stick's say over the angle: full over it opens or closes this
+  /// fast (radians a second), and how soon it answers (1/s).
+  double get streetSteer => 0.98;
+  double get streetAnswer => 12;
+
+  /// Where the tail stays with the stick let go, at half and at full gas
+  /// (radians), by the wheels that drive; with no gas it comes straight.
+  /// How strongly it is drawn there (1/s): less, more is up to the driver.
+  (double, double) get streetGasRear => (0.4, 0.52);
+  (double, double) get streetGasFront => (0.36, 0.24);
+  (double, double) get streetGasAll => (0.38, 0.44);
+  double get streetSettle => 1.45;
+
+  /// How quickly the angle's movement follows all that (1/s): less, a
+  /// heavier tail that swings on further.
+  double get streetWeight => 6.5;
+
+  /// The angle asked for is never further than this from the one the car
+  /// has (radians): a heavy car answers late, but does not go on long after
+  /// the driver has steered against it.
+  double get streetAhead => 0.2;
+  double get streetAheadMost => 0.3;
+
+  /// The handbrake held in a slide keeps the tail this far out at least
+  /// (radians) and drags the car back (m/s²).
+  double get streetPull => 0.52;
+  double get streetHandbrake => 3.5;
+
+  /// Past this angle it runs away by itself, this strongly (1/s²), and
+  /// past the next it is lost.
+  double get streetEdge => 0.85;
+  double get streetRunaway => 3.2;
+  double get streetSpin => 1.2;
+
+  /// It swings through straight into the other side when it closes at
+  /// least this fast (radians a second) with the stick this far over there,
+  /// and kept there.
+  double get streetLinkRate => 0.12;
+  double get streetLinkStick => 0.5;
+
+  /// Closed to this angle (radians) and not steered across, it is over.
+  double get streetEnd => 0.13;
+
+  /// How hard it turns, in g: with no angle, more by the sine of the angle,
+  /// by the stick (so it aims the car too, and turns in at once), and at
+  /// most.
+  double get streetLine => 0.55;
+  double get streetLineDeep => 0.95;
+  double get streetLineStick => 0.34;
+  double get streetLineMost => 1.25;
+
+  /// The most speed the gas gains in a slide (m/s²): a shallow one is
+  /// still quick, a deep one costs speed ([driftScrub]).
+  double get streetGain => 1.6;
 
   // ---------------------------------------------- the drift: its shape
 
@@ -520,6 +602,13 @@ class DrivingTuning {
   /// how much it rubs (0 slides freely along it).
   double get wallBounce => 0.03;
   double get wallFriction => 0.19;
+
+  /// How round the body's corners are against walls, metres (the bodies'
+  /// own: 0.17, the Kei 4x4's, to 0.4).
+  double get wallCorner => 0.2;
+
+  /// They count while the car stands at least this upright (1: level).
+  double get wallCornerUpright => 0.8;
 
   /// How tough guardrails, bridge walls, concrete and fences are, of what
   /// the export says each takes (1: as exported; 2: a hit must be twice as

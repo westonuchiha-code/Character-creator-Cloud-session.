@@ -1,6 +1,6 @@
 # Effects, blood, paint, mud, energy and emotes
 
-Made by `packages/vfx_kit`. A flipbook is `<name>.png` with `<name>.vfx.json`. (loop): it goes round; (tints): its colour can be picked when it is saved; (voxel): it also comes as a model of cubes.
+Made by `packages/vfx_kit`. A flipbook is `<name>.png` with `<name>.vfx.json`. (loop): it goes round; (tints): its colour can be picked when it is saved; (voxel): it also comes as a model of cubes; (clean look): it also comes at full resolution with smooth edges, `<name>_clean`.
 
 ## Effects page: Effects
 
@@ -562,7 +562,7 @@ Made by `packages/vfx_kit`. A flipbook is `<name>.png` with `<name>.vfx.json`. (
 ## Effects page: Hits
 
 - stab_heavy: tints
-- blunt_heavy: tints
+- blunt_heavy: tints, clean look
 - claw_light: tints
 - claw_heavy: tints
 - bite_light: tints

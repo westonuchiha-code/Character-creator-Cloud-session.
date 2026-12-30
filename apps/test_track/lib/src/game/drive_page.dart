@@ -217,6 +217,7 @@ class DrivePageState extends State<DrivePage> {
     final v = hudValues..speedKmh = s.car.speedKmh.abs();
     final drift = s.car.drift;
     v
+      ..boosts = drift.pushes
       ..boosting = drift.pushLeft > 0
       ..boost = drift.pushLeft > 0
           ? drift.pushLevel * drift.pushLeft

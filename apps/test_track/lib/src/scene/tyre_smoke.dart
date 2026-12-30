@@ -251,8 +251,8 @@ class TyreSmoke {
     if (car.drifting && !w.spec.steers) {
       final smoked = s.asked >= 0 && s.asked < 4;
       if (car.slideAngle.abs() < 0.12 && !smoked) return -1;
-      if (car.drift.mode == DriftMode.slide) return 0;
-      final built = car.drift.built;
+      if (car.drift.pushes && car.drift.mode == DriftMode.slide) return 0;
+      final built = car.drift.strength;
       return built >= _heavy
           ? 2
           : built >= _middle
@@ -299,7 +299,9 @@ class TyreSmoke {
       Vec3 place(Vec3 p) => at + out * p.x + n * p.y + back * p.z;
 
       // As the drift builds each strength grows into the next.
-      final built = car.drift.mode == DriftMode.button ? car.drift.built : 0.5;
+      final built = !car.drift.pushes || car.drift.mode == DriftMode.button
+          ? car.drift.strength
+          : 0.5;
       for (var k = 0; k < s.level.length; k++) {
         final level = s.level[k];
         final rig = _rigs[k];

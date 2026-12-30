@@ -63,12 +63,20 @@ List<(VfxEffect, String)> moreVariants() => [
   for (final fx in morePackTinted)
     for (final e in shootingTints.entries)
       (fx.withTint(e.value, suffix: e.key), moreGroupOf(fx.name)!),
+  // (The clean looks, as made and in the same colours.)
+  for (final MapEntry(key: name, value: clean) in cleanLooks.entries) ...[
+    (clean, moreGroupOf(name)!),
+    if (morePackTinted.any((fx) => fx.name == name))
+      for (final e in shootingTints.entries)
+        (clean.withTint(e.value, suffix: e.key), moreGroupOf(name)!),
+  ],
 ];
 
 /// The frame size of a [moreEffectGroups] effect, of one of them in one
 /// of [shootingTints], or of one of [moreVariants]; null for any other
 /// effect.
 int? moreFrame(VfxEffect fx) {
+  if (cleanLookSource(fx.name) != null) return cleanFrameSize;
   for (final e in moreEffects) {
     if (e.name == fx.name) return shootingFrame(fx);
     if (moreTintable.contains(e.name) &&

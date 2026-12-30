@@ -84,15 +84,14 @@ the same way.
   only when the player means it to. Guardrails, walls, buildings and
   bridges are solid. Every number of the feel is in
   `lib/src/sim/tuning.dart`.
-- Drifting: hold the drift button in a turn and the tail swings out to that
-  side and stays there. The stick into the turn tightens the drift, away
-  from it widens it, let go is the middle. Let go of the button and the
-  car straightens with a push out of the corner: more for a longer, deeper
-  drift, up to about 10 km/h, shown by the tyre smoke growing. A wall, a
-  spin or a tiny drift gives none. Without the button, lifting off the gas
-  or braking in a hard turn at speed makes the tail step out; some gas holds
-  it, flat down spins a rear-driven car and pulls a front-driven one
-  straight.
+- Drifting: a pull of the drift button (the handbrake) in a turn throws the
+  tail out; let go of it and hold the slide yourself. The stick into the turn
+  opens it and turns tighter, against it closes it; the gas keeps the tail out,
+  off the gas it comes straight; held too deep a rear-driven car spins. Steer
+  across on the gas and it swings straight into a drift the other way. Lifting
+  off the gas or braking in a hard turn at speed throws the tail out too. There is
+  no push at the end. (The first drift, held on the button with a push at its
+  end, is kept as `KartTuning`.)
 - Each car drifts its own way: the Kei Truck's tail goes far, late, and past
   where it settles; the Kei Van is the slowest across and runs wide, the
   Micro Van is the nimbler van; the Roadster is quick, neat and tight; the
@@ -110,7 +109,7 @@ the same way.
   itself, and so it does 2 s after the car is stuck (on its side or roof, hung
   up, or off the road with the gas doing nothing), and after 3.5 s off the
   road with the gas on and hardly moving.
-- On screen: speed, the push a drift builds, and on a track the lap, its
+- On screen: speed, and on a track the lap, its
   time, the best and last laps and a map. The picker shows the picked car
   turning; the menus show the buttons of whatever was used last (controller
   or keyboard).

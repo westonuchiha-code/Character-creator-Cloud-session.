@@ -4855,6 +4855,13 @@ Magic sizes, Weather, Guns.**
   flash, its shot in flight (and a loop of it for a game that moves the
   shot itself) and its hit, and can be coloured too. Flat effects only.
 
+**Original / Clean**: the heavy blow (`blunt_heavy`, in Hits) also comes
+in a clean look: the same star at full resolution with smooth edges, and an
+ending of thin slivers and small shards instead of square bits. Tap
+**Clean** under its name, or press Select, to see it. The original stays
+the default. Whichever is shown, exporting writes both (the clean one is
+`blunt_heavy_clean`), and so does a game pack, so the game can use either.
+
 **2D / Voxel**: effects with a voxel version (every battle effect and
 everything in Field; not the other field and world effects such as dust
 and teleports, nor the plain smoke) can be
@@ -4866,7 +4873,7 @@ pixel of the flat effect. The preview turns them three-quarters on, the way
 a battle camera would see them.
 
 Controls: up and down pick, left and right change the tint, Select flips 2D
-and Voxel, A **Export this**, X **Export** the group, Y **Export all**, B
+and Voxel (or Original and Clean), A **Export this**, X **Export** the group, Y **Export all**, B
 closes.
 
 **Export all** also writes the energy attacks' pieces (the glow, the

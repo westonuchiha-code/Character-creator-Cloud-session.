@@ -16,6 +16,7 @@ import 'package:test_track/src/scene/car_view.dart';
 import 'package:test_track/src/sim/controls.dart';
 import 'package:test_track/src/sim/ground.dart';
 import 'package:test_track/src/sim/vec.dart';
+import 'package:test_track/src/world/roads.dart';
 
 import '../tool/world_build/mountain_tracks.dart';
 import 'support/exports.dart';
@@ -24,8 +25,9 @@ const _only = String.fromEnvironment('TRACKS');
 
 /// Staying within [_far] metres of a place for [_long] seconds with its gas
 /// on, off the road. (The game asks 3 m in 3.5 s, counted from its own
-/// place: half of that round any place is always inside it.)
-const _long = 3.7, _far = 1.5;
+/// place: that may lie outside this round and be left once more from in it,
+/// so it is twice that at most.)
+const _long = 7.2, _far = 1.5;
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -56,6 +58,11 @@ void main() {
             ),
         ];
         final line = place.track!.centreLine;
+        // (Its start and finish roads too: a car may be put on those.)
+        final middles = [
+          ...line,
+          for (final r in readRoads(place.streamer.map.raw)) ...r.centreLine,
+        ];
         final under = GroundHit();
         final left = <String>[], put = <String>[];
         var tries = 0, caught = 0;
@@ -91,7 +98,7 @@ void main() {
             final before = s.rescues;
             Vec3 from = s.car.origin;
             var still = 0.0;
-            for (var time = 0.0; time < 14; time += 1 / 60) {
+            for (var time = 0.0; time < 18; time += 1 / 60) {
               final held = s.held;
               s.advance(1 / 60, const CarControls(throttle: 1));
               if (s.held > held) {
@@ -114,7 +121,7 @@ void main() {
               if (s.rescues > before) {
                 // Put back: on the road, on its wheels.
                 caught++;
-                final near = line
+                final near = middles
                     .map((p) => (p - s.car.origin).length)
                     .reduce(math.min);
                 if (s.car.up.y < 0.8 || near > t.width / 2 + 1) {

@@ -26,6 +26,9 @@ class HudValues {
 
   /// How much push a drift has built, or has left while it pushes.
   double boost = 0;
+
+  /// Whether there is a push at all (its bar is not shown without).
+  bool boosts = true;
   bool boosting = false;
 
   /// The car on the course: where, the way it faces, and how far round
@@ -291,6 +294,7 @@ class HudPieceViewState extends State<HudPieceView> {
       case HudShows.last:
         return (v.last ?? -1, v.lap);
       case HudShows.boost:
+        if (!v.boosts) return 0;
         return (((gauge?.share(v.boost) ?? v.boost) * 100).round(), v.boosting);
       case HudShows.map:
         if (item.line.kind == 'map_line') return (v.round * 400).round();
@@ -356,7 +360,7 @@ class _HudPainter extends CustomPainter {
           _write(canvas, p, f, {'lap': '${v.lap - 1}', 'time': hudTime(t)});
         }
       case HudShows.boost:
-        _boost(canvas, p);
+        if (v.boosts) _boost(canvas, p);
       case HudShows.map:
         if (line.kind == 'map_line') {
           _mapLine(canvas, p);

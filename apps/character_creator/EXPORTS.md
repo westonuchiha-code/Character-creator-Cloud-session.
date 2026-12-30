@@ -10743,7 +10743,7 @@ over 4096 pixels wide (some phones' graphics chips take no wider picture):
 left to right, then the next row down; transparent, straight (not
 premultiplied) alpha, PS1-era look: drawn at half resolution with hard
 pixels, 15-bit colour; smoke has Bayer-dithered transparency. Sample with
-nearest filtering.
+nearest filtering (a clean look: linear, see Looks).
 
 **Sidecar** (`format: "vfx-flipbook/1"`):
 
@@ -10756,6 +10756,9 @@ nearest filtering.
 | `seamless` | on loops: true when the last frame runs into the first like any other frame (play it round and round) |
 | `tile` | only on weather tiles: `metres` `[w, h]` of one tile and `wraps` (which ways frames meet without seams: `x and y` for rain and snow, `x` for the `rain_splashes` ground strip) |
 | `blend` | `additive` (glows: use additive blending; alpha holds brightness, so plain alpha over dark scenes also works) or `alpha` |
+| `filter` | only on a clean look: `linear` (sample it smooth, not nearest) |
+| `looks` | only on an effect that has other looks: `{"clean": <its name>}`, the files beside it (see Looks) |
+| `look`, `lookOf` | only on another look of an effect: `clean`, and the name of the effect it is of |
 | `premultipliedAlpha` | always false |
 | `billboardMetres` | suggested camera-facing quad size in metres (the frame covers this much world) |
 | `pivot` | `[x, y]` 0..1 in the frame (0,0 = top-left): the point to place on the target (feet for heal, impact point for hits) |
@@ -10763,6 +10766,19 @@ nearest filtering.
 | `colour`, `leaves` | only on the Blood effects: the blood's colour (`red`, `green`, `blue`, `yellow`), and the ids of the spatter textures that suit what the effect leaves on the ground or wall (likeliest first; Effects: Blood) |
 | `aimDegrees` | only on aimed effects (jets, rings, tricks): the direction the effect points in the sheet, degrees, 0 = right, 90 = up |
 | `effect` | the full effect description, so a game can rebuild it as real particles |
+
+**Looks.** An effect can come in a **clean** look beside its own, for a
+game with clean, smooth characters: full resolution, smooth edges, full
+colour, frames 256 pixels square, the same length, colours and anchor.
+Its own look stays the default. So far: `blunt_heavy`, whose clean look is
+`blunt_heavy_clean` (the same star; long slivers and small shards instead
+of the cracks and lumps, thinning away to nothing). Exporting the effect
+always writes both, in the colour picked (`blunt_heavy_gold` and
+`blunt_heavy_clean_gold`), and so does a game pack, in every colour. The
+game picks: play `blunt_heavy`, or the name in its `looks.clean`. Size it
+by its own `billboardMetres` (2.8, where the other is 2.4: the frame has
+room round the tips, the star is the same size). For a sound, look it up
+by `lookOf`. In `effect`, `smooth` true means it is drawn smooth.
 
 **Endings.** A one-shot does not vanish: by its last frame it is empty or
 nearly so (3% at most of its fullest frame): smoke has thinned, sparks
@@ -11098,7 +11114,7 @@ The ones in bold are new:
 | effect | what | anchor and placing |
 |---|---|---|
 | `stab_heavy` | a lance of light drives in from the left, a tall slit opens where it went in, a fan of splinters is blown out behind | the point hit (`chest`); `aimDegrees` 0 is the way the stab goes: turn it to the real direction |
-| `blunt_heavy` | a fat eight-pointed star squashed wide, cracks jumping out past it, lumps thrown up at both sides | the point hit (`chest`) |
+| `blunt_heavy` | a fat eight-pointed star squashed wide, cracks jumping out past it, lumps thrown up at both sides; also in a clean look, `blunt_heavy_clean` (see Looks) | the point hit (`chest`) |
 | `claw_light`, `claw_heavy` | three lines raked down side by side, curving to the left; the heavy one is wider, longer and throws bits off its end | the middle of the scratch (`chest`); mirror it for the other paw |
 | `bite_light`, `bite_heavy` | two rows of teeth in their gums snap shut on the target; the heavy mouth is bigger, holds on longer and lumps fly | the middle of what is bitten (`chest`); it is shut from 0.08 s (light) and 0.13 s (heavy) |
 | `whip_light` | a wave runs down a lash from the left, it snaps straight and cracks in a thin star at the tip | the point the tip hits (`chest`); `aimDegrees` 0: the lash comes from the left |
