@@ -26,6 +26,69 @@ const litWindowsMaterial = 'glow:$litWindowsTexture';
 /// is in the lit windows' picture: its plain row's middle.
 const _litPlainUv = (0.5, (litRowPlain + 0.5) / litWindowsRows);
 
+/// The window looks' materials (window_looks.dart): by day, and lit.
+const windowPanesMaterial = 'tex:$windowPanesTexture';
+const windowPanesLitMaterial = 'glow:$windowPanesLitTexture';
+
+/// One of a building's window panes: its number ([WindowPick]'s key),
+/// its middle and the way it faces in its building's space.
+typedef BuildingPane = ({int n, Vector3 at, Vector3 out});
+
+/// [b]'s own window panes in order (not its wings': each wing's part has
+/// its own), as [BuildingWindows.picks] numbers them.
+List<BuildingPane> buildingPanes(AreaBuilding b) {
+  final side = 2 * AreaBuilding.maxSize;
+  final d = RoomDesign(name: '', width: side, depth: side, outdoor: true);
+  final out = <BuildingPane>[];
+  // (Numbered as they are with looks on.)
+  final looks = b.windows.copyWith(looks: const [WindowLook.glass]);
+  _piece(
+    d,
+    b.copyWith(x: 0, z: 0, wings: const [], windows: looks),
+    {},
+    panes: out,
+  );
+  return out;
+}
+
+/// A pane's places in row [row] of the window looks' pictures: one bay
+/// of it, or on a pane much wider than tall as many as it has room for,
+/// the first bay [pick] choosing.
+List<(double, double)> _lookUv(
+  List<Vector3> pts,
+  Vector3 n,
+  int row,
+  int pick, {
+  (double, double, double)? run,
+}) {
+  var h = Vector3(0, 1, 0).cross(n);
+  if (h.length2 < 1e-9) h = Vector3(1, 0, 0);
+  h.normalize();
+  final v = n.cross(h)..normalize();
+  final a = [for (final p in pts) p.dot(h)];
+  final b = [for (final p in pts) p.dot(v)];
+  final a0 = a.reduce(math.min), b1 = b.reduce(math.max);
+  final wide = math.max(1e-6, a.reduce(math.max) - a0);
+  final tall = math.max(1e-6, b1 - b.reduce(math.min));
+  // (Part of a longer window: its share of the whole one's width.)
+  final (s0, s1, w) = run ?? (0.0, wide, wide);
+  // (A texel in from the row's edges: no bleed from the next row.)
+  const e = 1 / windowPanesSize;
+  final bays = w <= tall * 1.7
+      ? 1
+      : math.max(1, (w / math.max(tall * 1.2, 1.6)).round());
+  final u0 = (pick % windowPanesBays) / windowPanesBays;
+  return [
+    for (var k = 0; k < pts.length; k++)
+      (
+        u0 + bays / windowPanesBays * (s0 + (s1 - s0) * (a[k] - a0) / wide) / w,
+        row / windowPanesRows +
+            e +
+            (1 / windowPanesRows - 2 * e) * (b1 - b[k]) / tall,
+      ),
+  ];
+}
+
 /// A lit pane's places in the lit windows' picture: the pane ([pts],
 /// facing [n]) seen square on, its top the row's top. [row]: the shop
 /// (its picture running along the pane, as wide as two of its heights
@@ -876,6 +939,7 @@ int _seedOf(String s) {
   bool onTop = false,
   String prefix = '',
   Map<String, String> rooms = const {},
+  List<BuildingPane>? panes,
 }) {
   final p = BuildingPlan(b);
   final (ground, groundLow) = buildingBase(d, b);
@@ -919,8 +983,10 @@ int _seedOf(String s) {
   final bayDoors = <(_BMesh, _BMesh, _BMesh)>[];
   // (Panes left dark at night: about one in four, the same each time.)
   final darkGlass = _BMesh(glass.metres);
+  final lookDay = _BMesh(1, tint: true), lookDark = _BMesh(1, tint: true);
+  final lookLit = _BMesh(1, tint: true);
   final seed = _seedOf(b.id);
-  var litCount = 0, paneCount = 0;
+  var litCount = 0, paneCount = 0, lookCount = -1;
   bool darkPane() {
     final h = _seedOf('$seed:${paneCount++}');
     return h % 4 == 0;
@@ -928,9 +994,107 @@ int _seedOf(String s) {
 
   V(double x, double y, double z) => Vector3(x, y, z);
 
+  // Pane number [paneCount] in one of the window looks (false: this
+  // building's, or this window's, is the older painted room), its planks
+  // with it: by day in [lookDay] and lit in [lookLit], or always dark in
+  // [lookDark].
+  // A long window round a curve is several panes of one window: [run]
+  // gives where this one starts and ends along it and how long it is,
+  // [first] its first (they share a number, a look and a lamp).
+  bool lookPane(
+    List<Vector3> pts,
+    List<Vector3> ns, {
+    (double, double, double)? run,
+    bool first = true,
+  }) {
+    if (first) lookCount++;
+    final n = lookCount;
+    final out = Vector3.zero();
+    ns.forEach(out.add);
+    out.normalize();
+    final mid = Vector3.zero();
+    pts.forEach(mid.add);
+    mid.scale(1 / pts.length);
+    if (first) panes?.add((n: n, at: mid, out: out));
+    final ws = b.windows;
+    final own = ws.picks[n] ?? const WindowPick();
+    if (own.boards) {
+      final plank = fin('boards', 0xFF6E5A48);
+      final across = V(0, 1, 0).cross(out);
+      if (across.length2 > 1e-6) {
+        across.normalize();
+        var half = 0.0, up = 0.0;
+        for (final p in pts) {
+          half = math.max(half, (p - mid).dot(across).abs());
+          up = math.max(up, (p.y - mid.y).abs());
+        }
+        final count = math.max(3, (up * 2 / 0.42).round());
+        for (var k = 0; k < count; k++) {
+          final tilt = (_seedOf('$seed:plank:$n:$k') % 100 / 50 - 1) * 0.06;
+          final y = -up + 2 * up * (k + 0.5) / count;
+          Vector3 c(double a, double e, double o) =>
+              mid +
+              across * a +
+              V(0, y + e * 0.1 + tilt * a / math.max(half, 0.3), 0) +
+              out * o;
+          final o = 0.05 + (k % 2) * 0.015;
+          plank.faceCut([
+            c(-half, -1, o),
+            c(half, -1, o),
+            c(half, 1, o),
+            c(-half, 1, o),
+          ], out);
+          plank.face([
+            c(-half, 1, o),
+            c(half, 1, o),
+            c(half, 1, 0),
+            c(-half, 1, 0),
+          ], V(0, 1, 0));
+          plank.face([
+            c(-half, -1, o),
+            c(half, -1, o),
+            c(half, -1, 0),
+            c(-half, -1, 0),
+          ], V(0, -1, 0));
+        }
+      }
+    }
+    final look =
+        own.look ??
+        (ws.looks.isEmpty
+            ? null
+            : ws.looks[_seedOf('$seed:look:$n') % ws.looks.length]);
+    if (look == null) return false;
+    final bay = _seedOf('$seed:bay:$n');
+    final uv = _lookUv(pts, out, look.row, bay, run: run);
+    void add(_BMesh m, int colour) {
+      m.colour = colour;
+      m.faceN(pts, ns, uv);
+    }
+
+    final cloth = look == WindowLook.curtains || look == WindowLook.blinds;
+    final day = cloth ? ws.cloth : 0xFFFFFFFF;
+    final on =
+        own.lit ??
+        (look != WindowLook.glass &&
+            _seedOf('$seed:on:$n') % 1000 < ws.share * 1000);
+    if (!on) {
+      add(lookDark, day);
+      return true;
+    }
+    add(lookDay, day);
+    final lamp = _litColours[_seedOf('$seed:lamp:$n') % _litColours.length];
+    // (Light through cloth takes the cloth's colour.)
+    int ch(int s) =>
+        ((lamp >> s & 255) * (0.45 + 0.55 * (day >> s & 255) / 255)).round();
+    add(lookLit, 0xFF000000 | ch(16) << 16 | ch(8) << 8 | ch(0));
+    return true;
+  }
+
   // A pane of glass and its lit twin: the room behind it ([row] of the
   // lit windows' picture: a shop, a room, an office floor).
   void pane(List<Vector3> pts, Vector3 n, {int row = litRowRooms}) {
+    if (lookPane(pts, [for (final _ in pts) n])) return;
     if (darkPane()) {
       darkGlass.face(pts, n);
       return;
@@ -976,8 +1140,54 @@ int _seedOf(String s) {
     }
 
     for (var i = 0; i + 1 < n; i++) {
-      for (var j = 0; j < (closed ? m : m - 1); j++) {
-        final mm = pick(i, j);
+      final cols = closed ? m : m - 1;
+      // (The window looks: which panes of this row join into one window,
+      // each pane's start and end along it, as its viewer sees it.)
+      final runs = <int, ((double, double, double), bool)>{};
+      final row = b.windows.isPlain
+          ? null
+          : [for (var j = 0; j < cols; j++) pick(i, j)];
+      // (From the first wall after a window: one across a round wall's
+      // seam stays one.)
+      var start = 0;
+      if (row != null) {
+        double wide(int j) => (rows[i][(j + 1) % m] - rows[i][j]).length;
+        if (closed) {
+          start = math.max(0, row.indexWhere((m) => m != null));
+        }
+        var list = <int>[];
+        void close() {
+          if (list.isEmpty) return;
+          final len = list.fold(0.0, (a, j) => a + wide(j));
+          final j0 = list.first;
+          final ahead = rows[i][(j0 + 1) % m] - rows[i][j0];
+          final right =
+              V(0, 1, 0).cross(rows[i][j0] - centre).dot(ahead) >= 0 != inward;
+          var at = 0.0;
+          for (final j in list) {
+            final e = at + wide(j);
+            runs[j] = (
+              right ? (at, e, len) : (len - e, len - at, len),
+              j == j0,
+            );
+            at = e;
+          }
+          list = [];
+        }
+
+        for (var k = 0; k < cols; k++) {
+          final j = (start + k) % cols;
+          if (row[j] == null) {
+            list.add(j);
+          } else {
+            close();
+          }
+        }
+        close();
+      }
+      for (var c = 0; c < cols; c++) {
+        final j = (start + c) % cols;
+        final mm = row == null ? pick(i, j) : row[j];
         if (identical(mm, _gap)) continue;
         final j2 = (j + 1) % m;
         final pts = [rows[i][j], rows[i][j2], rows[i + 1][j2], rows[i + 1][j]];
@@ -997,7 +1207,11 @@ int _seedOf(String s) {
           ];
         }
         final uvs = [uv(i, j), uv(i, j + 1), uv(i + 1, j + 1), uv(i + 1, j)];
-        if (mm == null && darkPane()) {
+        if (mm == null &&
+            row != null &&
+            lookPane(pts, ns, run: runs[j]!.$1, first: runs[j]!.$2)) {
+          continue;
+        } else if (mm == null && darkPane()) {
           darkGlass.faceN(pts, ns, uvs);
         } else if (mm == null) {
           glass.faceN(pts, ns, uvs);
@@ -3661,6 +3875,9 @@ int _seedOf(String s) {
   _closeSeams([
     ...meshes.values,
     darkGlass,
+    lookDay,
+    lookDark,
+    lookLit,
     for (final (shut, dark, glowIn) in bayDoors) ...[shut, dark, glowIn],
     for (final (_, bb) in breachBuilds) ...bb.all,
   ]);
@@ -3701,6 +3918,28 @@ int _seedOf(String s) {
         ),
       );
     }
+  }
+  // (The window looks: by day and lit, one shown; those never lit.)
+  for (final (m, name, material, litWhen) in [
+    (lookDay, 'panes', windowPanesMaterial, false),
+    (lookLit, 'panes_lit', windowPanesLitMaterial, true),
+    (lookDark, 'panes_dark', windowPanesMaterial, null),
+  ]) {
+    if (m.isEmpty) continue;
+    kids.add(
+      RoomPart(
+        '${b.id}_$name',
+        mesh: m.build(),
+        material: material,
+        extras: {
+          if (litWhen != null) ...{
+            'state': 'lit',
+            'litWhen': litWhen,
+            if (litWhen != b.lit) 'visible': false,
+          },
+        },
+      ),
+    );
   }
   if (!darkGlass.isEmpty) {
     kids.add(

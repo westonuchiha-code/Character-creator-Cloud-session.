@@ -786,7 +786,9 @@ double Function(double, double)? _earth;
           realNoise(u * 13, v * 13, 13, 12) * 0.4;
       final c = realTimes(
         base,
-        (1 + g(u, v) * 1.05 * kept) * (1 + (stain * 0.28 - 0.14) * kept),
+        // (Glass is smooth: hardly any of its tile's grain, or it is cloth.)
+        (1 + g(u, v) * (glass ? 0.12 : 1.05) * kept) *
+            (1 + (stain * 0.28 - 0.14) * kept),
       );
       final dirt =
           (0.52 - stain).clamp(0.0, 0.3) * (glass ? 0.3 : 0.9 * kept * kept);
