@@ -51,6 +51,8 @@ import 'moves/moves_remix.dart'
         fieldHands,
         fieldRoot,
         fieldRootTurn,
+        platformExtras,
+        platformGroups,
         rideExtras,
         rideIds,
         rigSpecs;
@@ -324,6 +326,7 @@ final Map<String, ClipUse> gameClips = {
   'ledgeClimbUp': _f('world'),
   for (final id in climbIds)
     id: _f(id.startsWith('ledge') ? 'world' : 'locomotion'),
+  for (final e in platformGroups.entries) e.key: _f(e.value),
   'giveItem': _f('world'),
   'receiveItem': _f('world'),
   'drinkPotion': _f('item'),
@@ -749,6 +752,10 @@ FacetClip bakeGlbClip(
         shield: shield,
       ),
       'gear': gearState(id, loadout ?? loadoutOf(sword: sword, shield: shield)),
+      // (whether it could stay in the hands, whatever our stage does)
+      if ((loadout ?? loadoutOf(sword: sword, shield: shield)) case final l
+          when l != Loadout.unarmed)
+        'gearCan': gearCan(id, l) ? 'held' : 'stowed',
       if (jt != null)
         'jump': {
           'takeOff': jt.takeOff,
@@ -786,6 +793,9 @@ FacetClip bakeGlbClip(
       if (rootKind == 'climb') 'rootClimb': _r(climbSpeed(feet, times)),
       // Climbing and ledges: the grip, and how the root goes.
       ...?climbExtras(id, clip, rig.hipsY),
+      // Platformer moves: what comes before and after, the wall, the
+      // water, the bar, and how the root goes.
+      ...?platformExtras(id, clip, rig),
       // Riding a board: the stance class, where the soles stand on the
       // deck (`rideFeet`), a push's speed, an ollie's deck track.
       ...?rideExtras(clip, times),
