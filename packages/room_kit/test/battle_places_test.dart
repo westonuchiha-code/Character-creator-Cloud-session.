@@ -53,7 +53,7 @@ void main() {
       greaterThan(1),
     );
     expect(greatHallBattle.outdoor, isFalse);
-    expect(greatHallBattle.height, RoomDesign.maxHeight);
+    expect(greatHallBattle.height, 8);
   });
 
   test('room to fight: clear ground for the huge enemy, the group, the '

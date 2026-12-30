@@ -104,6 +104,9 @@ int exportUiKit(String dir, {List<UiPiece>? pieces}) {
   return list.length;
 }
 
+/// Whether [p] is one of the touch controls (touch_controls.dart).
+bool isTouchPiece(UiPiece p) => p is HudPiece && p.hud['touch'] != null;
+
 /// The kit's list file, written with a chosen part of the kit
 /// ([uiKitFiles]).
 const uiKitListFile = 'ui.json';
@@ -113,9 +116,12 @@ const uiKitListFile = 'ui.json';
 /// their own colours once), and the racing HUD in each of [styles] (ids
 /// of [racingStyles]; the Retro Pixel style in every racing theme).
 /// Every theme and every style together: [allUiPieces], each once.
+/// [touch]: the styles whose touch controls are wanted, without the rest
+/// of the style (a style's own pieces have them already).
 List<UiPiece> uiKitPieces({
   List<String> themes = const [],
   List<String> styles = const [],
+  List<String> touch = const [],
 }) {
   final seen = <String>{};
   return [
@@ -127,7 +133,7 @@ List<UiPiece> uiKitPieces({
       for (final p in plainPieces())
         if (p.group != racingGroup && seen.add(p.name)) p,
     for (final s in racingStyles)
-      if (styles.contains(s.id))
+      if (styles.contains(s.id) || touch.contains(s.id))
         for (final p
             in s is RetroStyle
                 ? [
@@ -138,7 +144,10 @@ List<UiPiece> uiKitPieces({
                     ...plainPieces(),
                   ]
                 : s.pieces())
-          if (p.group == racingGroup && seen.add(p.name)) p,
+          if (p.group == racingGroup &&
+              (styles.contains(s.id) || isTouchPiece(p)) &&
+              seen.add(p.name))
+            p,
   ];
 }
 
@@ -150,11 +159,12 @@ List<UiPiece> uiKitPieces({
 Map<String, Uint8List> uiKitFiles({
   List<String> themes = const [],
   List<String> styles = const [],
+  List<String> touch = const [],
 }) {
   final out = <String, Uint8List>{};
   final listed = <Map<String, Object?>>[];
   var racing = false;
-  for (final p in uiKitPieces(themes: themes, styles: styles)) {
+  for (final p in uiKitPieces(themes: themes, styles: styles, touch: touch)) {
     out.addAll(pieceFiles(p));
     racing = racing || p.group == racingGroup;
     if (p.theme case final t?) {
@@ -183,6 +193,11 @@ Map<String, Uint8List> uiKitFiles({
       'racingStyles': [
         for (final s in racingStyles)
           if (styles.contains(s.id)) s.id,
+      ],
+      // (Every style whose touch controls are there.)
+      'touchStyles': [
+        for (final s in racingStyles)
+          if (styles.contains(s.id) || touch.contains(s.id)) s.id,
       ],
       if (racing) 'racingHud': racingHudIndexFile,
       'pieces': listed,

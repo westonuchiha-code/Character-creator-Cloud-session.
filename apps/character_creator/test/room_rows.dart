@@ -77,6 +77,27 @@ RoomDesign trackArea() => repairRoom(
   ),
 );
 
+/// The same with a short track in the sky, one piece on the ground.
+RoomDesign skyTrackArea() => repairRoom(
+  const RoomDesign(
+    name: 'Sky',
+    width: 80,
+    depth: 80,
+    outdoor: true,
+    tracks: [
+      RoomTrack(
+        id: 'track1',
+        x: 30,
+        z: 20,
+        closed: false,
+        floats: true,
+        sky: TrackSky(height: 6),
+        pieces: [TrackPiece(length: 20), TrackPiece(length: 12, floats: false)],
+      ),
+    ],
+  ),
+);
+
 /// A bare area with a street, for the Surroundings page: no wall, no
 /// poles, no backdrop yet.
 RoomDesign roadArea() => repairRoom(
@@ -125,7 +146,7 @@ RoomDesign yardWith(String type) => placeObject(
 bool _all(String category) => true;
 
 /// Every row of every page (or of those [which] says) on the ready-made
-/// rooms named [names] (and 'Ground' and 'Track', the areas above) and
+/// rooms named [names] (and 'Ground', 'Track' and 'Sky', the areas above) and
 /// [more], the cursor on each one's first thing.
 void walkRooms(
   Set<String> names, {
@@ -136,7 +157,7 @@ void walkRooms(
   final c = RoomController();
   final ctx = RoomCtx(c, onHold: (_) {});
   final rooms = [
-    for (final d in [...roomSamples, groundArea(), trackArea()])
+    for (final d in [...roomSamples, groundArea(), trackArea(), skyTrackArea()])
       if (names.contains(d.name)) (d.name, d),
     for (final d in more?.call() ?? const <RoomDesign>[]) (d.name, d),
   ];
@@ -146,6 +167,7 @@ void walkRooms(
     // (Things picked to put in hand or to show, no part of the room yet.)
     preview: (r, _) => const {
       'addOpening',
+      'addPlatform',
       'Add',
       'logic:pick',
       'level',

@@ -104,9 +104,11 @@ void _shapedWall(
   double u1,
   double y0,
   double y1,
-  double metres,
-) {
-  const t = wallThickness;
+  double metres, {
+  double depth = wallThickness,
+  double? shellMetres,
+}) {
+  final t = depth;
   (double, double) hit((double, double) p) {
     final dx = p.$1 - c.$1, dy = p.$2 - c.$2;
     var k = double.infinity;
@@ -118,6 +120,10 @@ void _shapedWall(
   }
 
   (double, double) uv((double, double) p) => (p.$1 / metres, 1 - p.$2 / metres);
+  // (A yard's outside face is in the finish too, running on the other
+  // way: it is seen from behind.)
+  (double, double) backUv((double, double) p) =>
+      (-p.$1 / shellMetres!, 1 - p.$2 / shellMetres);
   bool onEdge((double, double) p, (double, double) q) =>
       ((p.$1 - u0).abs() < 1e-6 && (q.$1 - u0).abs() < 1e-6) ||
       ((p.$1 - u1).abs() < 1e-6 && (q.$1 - u1).abs() < 1e-6) ||
@@ -136,7 +142,11 @@ void _shapedWall(
         v(q),
         v(hq),
         n,
-        uv: w ? [uv(p), uv(q), uv(hq)] : const [(0, 0), (1, 0), (1, 1)],
+        uv: w
+            ? [uv(p), uv(q), uv(hq)]
+            : shellMetres != null
+            ? [backUv(p), backUv(q), backUv(hq)]
+            : const [(0, 0), (1, 0), (1, 1)],
       );
       _tri(
         b,
@@ -144,7 +154,11 @@ void _shapedWall(
         v(hq),
         v(hp),
         n,
-        uv: w ? [uv(p), uv(hq), uv(hp)] : const [(0, 0), (1, 0), (1, 1)],
+        uv: w
+            ? [uv(p), uv(hq), uv(hp)]
+            : shellMetres != null
+            ? [backUv(p), backUv(hq), backUv(hp)]
+            : const [(0, 0), (1, 0), (1, 1)],
       );
     }
     if (onEdge(p, q)) continue;
@@ -154,6 +168,13 @@ void _shapedWall(
     if (n.x * (c.$1 - p.$1) + n.y * (c.$2 - p.$2) < 0) n = -n;
     final a0 = Vector3(p.$1, p.$2, 0), a1 = Vector3(q.$1, q.$2, 0);
     final b0 = Vector3(p.$1, p.$2, -t), b1 = Vector3(q.$1, q.$2, -t);
+    if (shellMetres case final m?) {
+      // (Round the reveal: along the cut, and in.)
+      final along = math.sqrt(ex * ex + ey * ey) / m, deep = t / m;
+      _tri(shell, a0, a1, b1, n, uv: [(0, 0), (along, 0), (along, deep)]);
+      _tri(shell, a0, b1, b0, n, uv: [(0, 0), (along, deep), (0, deep)]);
+      continue;
+    }
     _tri(shell, a0, a1, b1, n);
     _tri(shell, a0, b1, b0, n);
   }
