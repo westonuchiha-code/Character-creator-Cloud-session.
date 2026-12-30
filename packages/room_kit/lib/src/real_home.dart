@@ -916,6 +916,401 @@ void _bed(RealKit r) {
   );
 }
 
+// ------------------------------------------------- the sewing machine
+
+const _sewTop = 0xFF6A4A32, _sewIron = 0xFF2A2927, _sewBody = 0xFF201F1E;
+const _sewCloth = 0xFF7C4A44;
+
+/// A treadle sewing machine on its table: the sewer sits at its front
+/// (+z), the wheel at their right; cloth under the needle.
+void _sewing(RealKit r) {
+  const top = .745;
+  r.block(-.46, top - .028, -.21, .46, top, .21, _sewTop, _wood, r: .007);
+  // (A shallow drawer box under each end.)
+  for (final s in [-1.0, 1.0]) {
+    final x0 = s < 0 ? -.44 : .27, x1 = s < 0 ? -.27 : .44;
+    r.block(
+      x0,
+      top - .15,
+      -.17,
+      x1,
+      top - .0285,
+      .185,
+      _sewTop,
+      _wood,
+      r: .005,
+      but: {'y+'},
+    );
+    r.turned(
+      _v((x0 + x1) / 2, top - .09, .185),
+      _z,
+      const [(0, .006), (.012, .012), (.02, .008)],
+      _bright,
+      _chrome,
+      sides: 8,
+      first: false,
+    );
+  }
+  // (The iron legs: two crossed frames, a bar and the treadle between.)
+  for (final s in [-1.0, 1.0]) {
+    final x = s * .355;
+    for (final z in [-1.0, 1.0]) {
+      r.pipe(
+        [
+          _v(x, .012, z * .2),
+          _v(x, .06, z * .17),
+          _v(x, .3, z * .045),
+          _v(x, .5, z * .09),
+          _v(x, top - .151, z * .14),
+        ],
+        .011,
+        _sewIron,
+        _paint,
+        sides: 6,
+      );
+    }
+    r.pipe(
+      [_v(x, .3, -.036), _v(x, .3, .036)],
+      .009,
+      _sewIron,
+      _paint,
+      sides: 6,
+      ends: false,
+    );
+    r.pipe(
+      [_v(x, .055, -.161), _v(x, .055, .161)],
+      .008,
+      _sewIron,
+      _paint,
+      sides: 6,
+      ends: false,
+    );
+  }
+  r.pipe(
+    [_v(-.345, .3, 0), _v(.345, .3, 0)],
+    .009,
+    _sewIron,
+    _paint,
+    sides: 6,
+    ends: false,
+  );
+  r.block(-.15, .1, -.1, .15, .112, .12, _sewIron, _paint, r: .004);
+  for (final s in [-1.0, 1.0]) {
+    r.pipe(
+      [_v(s * .1505, .106, 0), _v(s * .346, .058, 0)],
+      .006,
+      _sewIron,
+      _paint,
+      sides: 5,
+      ends: false,
+    );
+  }
+  // (The machine: its bed, the pillar at the sewer's right, the arm
+  // along to the needle's head.)
+  List<Vector3> cut(double x, double y, double h, double d) => [
+    for (final p in roundedZ(0, y, 0, d, h, math.min(d, h) * .3, cut: 2))
+      _v(x, p.y, -p.x - .03),
+  ];
+  r.block(
+    -.2,
+    top + .001,
+    -.12,
+    .2,
+    top + .042,
+    .06,
+    _sewBody,
+    _enamel,
+    r: .012,
+  );
+  r.loft(
+    [
+      cut(-.196, .982, .05, .05),
+      cut(-.186, .972, .084, .07),
+      cut(-.13, .972, .084, .072),
+      cut(-.11, .985, .056, .056),
+      cut(.02, .985, .062, .06),
+      cut(.1, .965, .1, .075),
+      cut(.18, .955, .115, .08),
+      cut(.195, .955, .09, .064),
+    ],
+    _sewBody,
+    _enamel,
+    first: true,
+    last: true,
+  );
+  r.loft(
+    [
+      for (final (y, w, d) in const [
+        (.788, .1, .1),
+        (.81, .078, .078),
+        (.86, .07, .07),
+        (.899, .076, .072),
+      ])
+        [
+          for (final p in roundedZ(0, 0, 0, w, d, .02, cut: 2))
+            _v(.14 + p.x, y, -.03 - p.y),
+        ],
+    ],
+    _sewBody,
+    _enamel,
+  );
+  // (Needle bar, foot, plate, the bright face plate, the hand wheel, a
+  // reel of thread, the tension dial.)
+  r.turned(
+    _v(-.158, .829, -.03),
+    _y,
+    const [(0, .004), (.02, .009), (.1, .009)],
+    _bright,
+    _chrome,
+    sides: 6,
+    last: false,
+  );
+  r.block(
+    -.17,
+    top + .0535,
+    -.045,
+    -.146,
+    top + .0585,
+    -.005,
+    _bright,
+    _chrome,
+    r: .002,
+  );
+  r.pipe(
+    [_v(-.158, top + .059, -.03), _v(-.158, .828, -.03)],
+    .0025,
+    _bright,
+    _steel,
+    sides: 4,
+    ends: false,
+  );
+  r.turned(
+    _v(.1955, .955, -.03),
+    _x,
+    const [(0, .02), (.012, .05), (.018, .058), (.032, .058), (.038, .05)],
+    _bright,
+    _chrome,
+    sides: 14,
+    first: false,
+  );
+  r.turned(
+    _v(.06, 1.0215, -.03),
+    _y,
+    const [(0, .004), (.003, .016), (.006, .016), (.007, .012), (.034, .012)],
+    0xFFB9A98A,
+    _cloth,
+    sides: 8,
+    first: false,
+  );
+  r.turned(
+    _v(-.156, .972, .0065),
+    _z,
+    const [(0, .016), (.006, .016), (.012, .009)],
+    _bright,
+    _chrome,
+    sides: 10,
+    first: false,
+  );
+  // (The cloth being sewn: over the bed, bunched to the left, hanging
+  // off the front.)
+  r.sheet(
+    9,
+    7,
+    (i, j) {
+      final u = i / 9, v = j / 7;
+      final x = -.44 + .54 * u;
+      final z = .222 - .3 * v;
+      final n = wrinkle(u * 7, v * 6, 5);
+      final onBed = ((x + .235) / .035).clamp(0.0, 1.0);
+      final bed = ((.075 - z) / .02).clamp(0.0, 1.0) * onBed;
+      if (j == 0) return _v(x + .01 * n, top - .1 + .03 * n, .236 + .006 * n);
+      if (j == 1) return _v(x, top + .003, .22);
+      return _v(x, top + .007 + bed * .043 + (1 - bed) * .012 * (1 + n), z);
+    },
+    _sewCloth,
+    _cloth,
+    across: 1.2,
+    along: 1,
+  );
+}
+
+// ----------------------------------------------------- a wooden chair
+
+const _chairWood = 0xFF6E4F36;
+
+/// A plain kitchen chair: turned legs, a dished seat, spindles under a
+/// curved top rail.
+void _chair(RealKit r) {
+  const seat = .45;
+  r.loft(
+    [
+      for (final (y, i) in const [
+        (seat - .032, .02),
+        (seat - .022, 0.0),
+        (seat - .006, 0.0),
+        (seat, .01),
+      ])
+        [
+          for (final p in roundedZ(
+            0,
+            0,
+            0,
+            .41 - 2 * i,
+            .4 - 2 * i,
+            .05,
+            cut: 2,
+          ))
+            _v(p.x, y, .015 - p.y),
+        ],
+    ],
+    _chairWood,
+    _wood,
+    first: true,
+    last: true,
+  );
+  for (final sx in [-1.0, 1.0]) {
+    for (final sz in [-1.0, 1.0]) {
+      final foot = _v(sx * .19, 0, .015 + sz * .185);
+      final head = _v(sx * .15, seat - .0325, .015 + sz * .14);
+      final way = head - foot, l = way.length;
+      r.turned(
+        foot,
+        way.normalized(),
+        [
+          (0, .011),
+          (l * .3, .016),
+          (l * .34, .011),
+          (l * .38, .017),
+          (l * .75, .018),
+          (l, .013),
+        ],
+        _chairWood,
+        _wood,
+        sides: 7,
+      );
+    }
+  }
+  // (Stretchers.)
+  for (final sz in [-1.0, 1.0]) {
+    r.pipe(
+      [_v(-.157, .165, .015 + sz * .167), _v(.157, .165, .015 + sz * .167)],
+      .008,
+      _chairWood,
+      _wood,
+      sides: 6,
+      ends: false,
+    );
+  }
+  // (The back.)
+  Vector3 rail(double x) => _v(x, .855 - .03 * x * x / .04, -.235 + x * x);
+  r.loft(
+    [
+      for (var i = 0; i <= 6; i++)
+        () {
+          final x = -.205 + i * .41 / 6;
+          final c = rail(x);
+          final h = i == 0 || i == 6 ? .024 : .036;
+          return [
+            _v(x, c.y - h, c.z + .009),
+            _v(x, c.y - h, c.z - .009),
+            _v(x, c.y + h, c.z - .013),
+            _v(x, c.y + h, c.z + .005),
+          ];
+        }(),
+    ],
+    _chairWood,
+    _wood,
+    first: true,
+    last: true,
+  );
+  for (var i = 0; i < 5; i++) {
+    final x = -.16 + i * .08;
+    final thick = i == 0 || i == 4 ? .011 : .0065;
+    r.pipe(
+      [_v(x * .95, seat + .001, -.155), _v(x, rail(x).y - .037, rail(x).z)],
+      thick,
+      _chairWood,
+      _wood,
+      sides: 6,
+      ends: false,
+    );
+  }
+}
+
+// ------------------------------------------------------ a table lamp
+
+const _lampBase = 0xFF7D8A84, _lampShade = 0xFFC9B48C;
+
+/// A table lamp: a glazed bellied base on a wooden foot, a pleated
+/// cloth shade over its bulb.
+void _tableLamp(RealKit r) {
+  r.turned(
+    Vector3.zero(),
+    _y,
+    const [(0, .068), (.012, .07), (.018, .058)],
+    _chairWood,
+    _wood,
+    sides: 14,
+  );
+  r.turned(
+    _v(0, .0185, 0),
+    _y,
+    const [
+      (0, .038),
+      (.02, .058),
+      (.06, .076),
+      (.1, .07),
+      (.14, .042),
+      (.165, .024),
+      (.175, .028),
+      (.18, .012),
+    ],
+    _lampBase,
+    _enamel,
+    sides: 14,
+  );
+  r.turned(
+    _v(0, .199, 0),
+    _y,
+    const [(0, .0085), (.06, .0085)],
+    _bright,
+    _chrome,
+    sides: 7,
+  );
+  // (The shade, outside and in; its wire's cross at the top.)
+  const lo = .235, hi = .43, rl = .148, rh = .088;
+  for (final (glow, group) in [(false, 'body'), (true, 'glow')]) {
+    r.as(
+      group,
+      () {
+        r.turned(
+          _v(0, lo, 0),
+          _y,
+          const [
+            (0, rl),
+            (.008, rl + .001),
+            ((hi - lo) / 2, (rl + rh) / 2),
+            (hi - lo - .008, rh + .001),
+            (hi - lo, rh),
+          ],
+          glow ? 0xFFFFE2AC : _lampShade,
+          _cloth,
+          sides: 18,
+          first: false,
+          last: false,
+        );
+        r.loft(
+          [ring(_v(0, hi, 0), _y, rh, 18), ring(_v(0, lo, 0), _y, rl, 18)],
+          glow ? 0xFFFFF0CC : _lampShade,
+          _cloth,
+        );
+      },
+      lit: glow,
+      states: glow ? {'on'} : {'off', 'broken'},
+    );
+  }
+}
+
 /// The realistic things of a house.
 final realHomeObjects = <RoomObjectType>[
   RoomObjectType(
@@ -970,6 +1365,41 @@ final realHomeObjects = <RoomObjectType>[
     style: ObjectStyle.realistic,
     versionOf: 'bed',
   ),
+  RoomObjectType(
+    'reSewing',
+    'Sewing machine table',
+    'Furniture',
+    2,
+    1,
+    1.06,
+    realShape(_sewing),
+    style: ObjectStyle.realistic,
+  ),
+  RoomObjectType(
+    'reChair',
+    'Wooden chair',
+    'Seats',
+    1,
+    1,
+    0.9,
+    realShape(_chair),
+    tags: const RoomTags(seats: [SeatSpot(0, 0.45, 0.03)]),
+    style: ObjectStyle.realistic,
+    versionOf: 'chair',
+  ),
+  RoomObjectType(
+    'reTableLamp',
+    'Old table lamp',
+    'Lights',
+    1,
+    1,
+    0.43,
+    realShape(_tableLamp),
+    small: true,
+    tags: const RoomTags(light: LightTag(0, 0.34, 0, range: 3)),
+    style: ObjectStyle.realistic,
+    versionOf: 'tableLamp',
+  ),
 ];
 
 /// Their colour slots.
@@ -992,6 +1422,20 @@ const realHomeSlots = <String, List<ColourSlot>>{
     ColourSlot('trim', [_bedSheet]),
     ColourSlot('accent', [_bedTick]),
     ColourSlot('fabric', [_bedWool]),
+  ],
+  'reSewing': [
+    ColourSlot('body', [_sewTop]),
+    ColourSlot('trim', [_sewBody]),
+    ColourSlot('metal', [_sewIron]),
+    ColourSlot('fabric', [_sewCloth]),
+  ],
+  'reChair': [
+    ColourSlot('body', [_chairWood]),
+  ],
+  'reTableLamp': [
+    ColourSlot('body', [_lampBase]),
+    ColourSlot('trim', [_chairWood]),
+    ColourSlot('fabric', [_lampShade]),
   ],
 };
 
@@ -1053,6 +1497,48 @@ final realHomeColourways = <String, List<RoomColourway>>{
       'trim': 0xFFC4B69C,
       'accent': 0xFFB5A588,
       'fabric': 0xFF5E3A35,
+    }),
+  ],
+  'reSewing': [
+    _way('darkOak', 'Dark oak, grey cloth', {
+      'body': 0xFF4A382A,
+      'trim': 0xFF201F1E,
+      'metal': 0xFF3A3835,
+      'fabric': 0xFF7E8078,
+    }),
+    _way('greenMachine', 'Green machine', {
+      'body': 0xFF7A5C40,
+      'trim': 0xFF54665A,
+      'metal': 0xFF2A2927,
+      'fabric': 0xFFBDB299,
+    }),
+    _way('paleMachine', 'Cream machine, blue cloth', {
+      'body': 0xFF8A6E50,
+      'trim': 0xFFB9AF98,
+      'metal': 0xFF33322F,
+      'fabric': 0xFF55636E,
+    }),
+  ],
+  'reChair': [
+    _way('darkOak', 'Dark oak', {'body': 0xFF46352A}),
+    _way('pine', 'Pine', {'body': 0xFF9A7A54}),
+    _way('oldGreen', 'Old green paint', {'body': 0xFF66705C}),
+  ],
+  'reTableLamp': [
+    _way('brown', 'Brown glaze', {
+      'body': 0xFF5E4434,
+      'trim': 0xFF3E2E24,
+      'fabric': 0xFFC0AC88,
+    }),
+    _way('cream', 'Cream, green shade', {
+      'body': 0xFFC2B79C,
+      'trim': 0xFF6E4F36,
+      'fabric': 0xFF7F8468,
+    }),
+    _way('blackRed', 'Black, faded red shade', {
+      'body': 0xFF302E2C,
+      'trim': 0xFF241E1A,
+      'fabric': 0xFF8E5A4C,
     }),
   ],
 };
