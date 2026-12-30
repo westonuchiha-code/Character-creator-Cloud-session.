@@ -18,6 +18,7 @@ import 'package:image/image.dart' as img;
 import '../attach_points.dart';
 import '../body.dart' show facetBindJoints;
 import '../cloth.dart' show legBends;
+import '../energy_anchors.dart' show facetCarriedNodes;
 import '../face_sets.dart';
 import '../gltf_export.dart'
     show FacetClip, facetBendExtras, facetFacesExtras, gearName;
@@ -935,6 +936,25 @@ RealisticBodyExport exportRealisticBody(
     );
   }
 
+  // The two things carried in both arms, where a clip has them
+  // (facetCarriedNodes): on the hips, at rest where its first key is.
+  for (final name in facetCarriedNodes) {
+    final first = clips
+        .where((c) => c.attachTranslations.containsKey(name))
+        .firstOrNull;
+    if (first == null) continue;
+    animated[name] = nodes.length;
+    nodes.add({
+      'name': name,
+      'translation': [...first.attachTranslations[name]!.take(3)],
+      'rotation': [...first.attachRotations[name]!.take(4)],
+      'extras': {'carried': name, 'keyed': true},
+    });
+    ((nodes[nodeOf['hips']!]['children'] ??= <int>[]) as List<int>).add(
+      nodes.length - 1,
+    );
+  }
+
   // ---- the moves
   final animations = <Map<String, Object?>>[];
   final keys = ClipKeys(bin, everyKey: everyKey);
@@ -997,6 +1017,10 @@ RealisticBodyExport exportRealisticBody(
     for (final e in c.attachRotations.entries) {
       final n = animated[e.key];
       if (n != null) channel(n, 'rotation', e.value, 'VEC4');
+    }
+    for (final e in c.attachTranslations.entries) {
+      final n = animated[e.key];
+      if (n != null) channel(n, 'translation', e.value, 'VEC3');
     }
     keys.end();
     animations.add({

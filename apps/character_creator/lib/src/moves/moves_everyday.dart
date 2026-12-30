@@ -35,13 +35,16 @@ import 'moves.dart';
 import 'moves_body.dart';
 import 'moves_gait.dart';
 import 'moves_human.dart';
+import 'moves_planted.dart';
 import 'rig.dart';
+import 'stack_track.dart';
 
 part 'moves_everyday_beats.dart';
 part 'moves_everyday_first.dart';
 part 'moves_everyday_hatch.dart';
 part 'moves_everyday_seat.dart';
 part 'moves_everyday_shop.dart';
+part 'moves_everyday_stack.dart';
 part 'moves_everyday_stand.dart';
 part 'moves_everyday_talk.dart';
 part 'moves_everyday_things.dart';
@@ -120,6 +123,7 @@ class Everyday {
     this.startsAt,
     this.endsAt,
     this.deck,
+    this.stack,
   });
   final String id, label;
   final double duration;
@@ -154,6 +158,9 @@ class Everyday {
   /// The feet while they stand on something higher than the floor the
   /// root is on.
   final DeckFeet? deck;
+
+  /// What it does with two monitors carried one on the other.
+  final StackPlay? stack;
 
   /// Moments a game may want to mark (a hammer's `hit`, a weld's
   /// `sparksOn` and `sparksOff`): (name, seconds).
@@ -1024,6 +1031,7 @@ final everydayAll = <Everyday>[
   ...everydayWork,
   ...everydayShop,
   ...everydayThings,
+  ...everydayStack,
   ...everydayStand,
   ...everydayTalk,
   ...everydayBeats,
@@ -1046,6 +1054,7 @@ final everydayGroups = <(String, List<String>)>[
   ('Everyday: work', [for (final e in everydayWork) e.id]),
   ('Everyday: shops', [for (final e in everydayShop) e.id]),
   ('Everyday: with things', [for (final e in everydayThings) e.id]),
+  ('Everyday: carrying a stack', [for (final e in everydayStack) e.id]),
   ('Everyday: standing about', [for (final e in everydayStand) e.id]),
   ('Everyday: talking', [for (final e in everydayTalk) e.id]),
   ('Everyday: scene beats', [for (final e in everydayBeats) e.id]),
@@ -1063,6 +1072,7 @@ final everydayHands =
         double? top,
         List<(double, double)> rests,
         DeckFeet? deck,
+        StackPlay? stack,
       })
     >{
       for (final e in [...everydayAll, ...everydayFirst])
@@ -1073,6 +1083,7 @@ final everydayHands =
             top: e.seatAt == null ? null : e.furniture.first.top,
             rests: e.rests,
             deck: e.deck,
+            stack: e.stack,
           ),
     };
 

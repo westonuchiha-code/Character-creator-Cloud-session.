@@ -44,6 +44,7 @@ import 'moves_remix.dart';
 import 'leg_spacing.dart';
 import 'moves_stick.dart';
 import 'moves_vape.dart' show vapeEvents;
+import 'stack_track.dart' show settleStack;
 import 'spacing.dart';
 import 'steady_arms.dart';
 
@@ -2280,6 +2281,8 @@ AnimationClip buildClip(Move m, Character c) {
       down: jump.land,
     );
   }
+  // (two monitors carried: where they leave the arms, now all is placed)
+  settleStack(c.root, clip);
   return clip;
 }
 

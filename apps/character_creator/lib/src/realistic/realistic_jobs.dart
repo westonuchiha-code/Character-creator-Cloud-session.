@@ -11,6 +11,7 @@ import 'package:character_kit/realistic.dart';
 import '../blood_layer.dart';
 import '../glb_moves.dart' show glbMoveIds;
 import '../realistic_moves.dart';
+import '../stack_export.dart' show exportStackMonitorGlb;
 
 /// A realistic .glb to make: the design's JSON, the move ids to bake,
 /// whether every face picture goes in, and the pictures' size.
@@ -80,3 +81,11 @@ Uint8List realisticExportJob((Map<String, Object?>, bool) job) =>
       true,
       1024,
     ));
+
+/// The monitor its stack moves carry two of (stack_export.dart), at its size:
+/// the design and its name.
+Uint8List realisticMonitorJob((Map<String, Object?>, String) job) =>
+    exportStackMonitorGlb(
+      RealisticDesign.fromJson(job.$1).spec.hipsY,
+      character: job.$2,
+    );

@@ -19,7 +19,10 @@ import 'dart:ui' as ui;
 
 import 'package:character_creator/src/moves/moves.dart';
 import 'package:character_creator/src/realistic/realistic_jobs.dart';
+import 'package:character_creator/src/glb_moves.dart' show glbMoveIds;
+import 'package:character_creator/src/moves/stack_track.dart' show stackNodes;
 import 'package:character_creator/src/render.dart';
+import 'package:character_creator/src/stack_export.dart';
 import 'package:character_kit/facet.dart';
 import 'package:character_kit/realistic.dart';
 import 'package:engine3d/engine3d.dart';
@@ -136,7 +139,17 @@ void main() {
               false,
               1024,
             ))
-          : facetGlbJob((_anime[who]!.toJson(), FacetLook.ps1.index));
+          // (the game's own moves, or every one where another is asked for)
+          : (mine.every((g) => glbMoveIds().contains(g[1]))
+                ? facetGlbJob
+                : facetGlbAllMovesJob)((
+              _anime[who]!.toJson(),
+              FacetLook.ps1.index,
+            ));
+      // The monitor two of which a stack move carries, on its own nodes.
+      final monitor = mine.any((g) => stackMoves.contains(g[1]))
+          ? exportStackMonitorGlb((real?.spec ?? _anime[who]!.toSpec()).hipsY)
+          : null;
       for (final [name, move, _] in mine) {
         final length = moveById(move)!.duration;
         final n = (length * _fps).round();
@@ -147,12 +160,21 @@ void main() {
         final by = <GltfModel>[];
         for (var i = 0; i < n; i++) {
           final h = handsAt(glb, move, at(i));
-          by.add(
-            figures['$h'] ??= await loadGltfModel(
+          var figure = figures['$h'];
+          if (figure == null) {
+            figure = figures['$h'] = await loadGltfModel(
               withHands(glb, h),
               name: 'export',
-            ),
-          );
+            );
+            if (stackMoves.contains(move)) {
+              for (final node in stackNodes) {
+                figure.node
+                    .find(node)!
+                    .add((await loadGltfModel(monitor!, name: node)).node);
+              }
+            }
+          }
+          by.add(figure);
         }
         // Where its joints go, for a camera that follows the hips softly.
         final joints = <List<Vector3>>[], hips = <Vector3>[];
