@@ -1725,11 +1725,17 @@ List<(double, double, double, double)> floorRects(RoomDesign d) {
     return out;
   }
 
-  // (A yard: every wall, and every piece of one round its openings, cut
-  // at the same heights, those of all its openings among them: where two
-  // pieces meet they share every corner, and no speck of sky shows.)
-  final levels = !yard
+  // (Every piece of a wall round its openings is cut at the whole wall's
+  // heights: shaded by its corners, a strip over a window is as light as
+  // the wall beside it. A yard: those of all its openings among them too:
+  // where two pieces meet they share every corner, and no speck of sky
+  // shows.)
+  final own = (d.rough || d.crumbled) && !d.outdoor;
+  final rowCount = math.max(1, (h / (0.5 * g)).ceil());
+  final levels = own
       ? const <double>[]
+      : !yard
+      ? [for (var k = 0; k <= rowCount; k++) k * h / rowCount]
       : ({
           0.0,
           for (var y = 0.5 * g; y < h - 1e-3; y += 0.5 * g) y,
@@ -1747,12 +1753,14 @@ List<(double, double, double, double)> floorRects(RoomDesign d) {
                   return [a, b];
                 }(),
         }.toList()..sort());
-  List<double>? rowsOf(double y0, double y1) => !yard
+  // (Indoors no sliver of a row under 2 cm.)
+  final least = yard ? 1e-3 : 0.02;
+  List<double>? rowsOf(double y0, double y1) => own
       ? null
       : [
           0,
           for (final y in levels)
-            if (y > y0 + 1e-3 && y < y1 - 1e-3) (y - y0) / (y1 - y0),
+            if (y > y0 + least && y < y1 - least) (y - y0) / (y1 - y0),
           1,
         ];
 
