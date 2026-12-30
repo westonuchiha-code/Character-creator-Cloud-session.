@@ -422,13 +422,13 @@ Each kind has its own skeleton, parts, colours and moves. The design is a `Monst
 
 ## Walking mushroom (`mushroom`)
 
-- **Ready-made**: Toadstool Bruiser, Ink Cap Stalker, Veiled Lady, Puffball Trotter, Root Crawler, Shag Brute, Blue Parasol, Bleeding Tooth, Candy Stripe, Chanterelle Dancer, Foxfire Sprite, Sprout Mother, Frost Cap, Watcher, Bog King, Morel Monk, Hazard Hopper, Arcade Creeper, Poison Mushroom, Thorny Giant
+- **Ready-made**: Toadstool Bruiser, Ink Cap Stalker, Veiled Lady, Puffball Trotter, Root Crawler, Shag Brute, Blue Parasol, Bleeding Tooth, Candy Stripe, Chanterelle Dancer, Foxfire Sprite, Sprout Mother, Frost Cap, Watcher, Bog King, Morel Monk, Hazard Hopper, Arcade Creeper, Crooked Witch, Howling Crawler, Grave Walker, Twig Wanderer, Poison Mushroom, Thorny Giant
 - **Colourways**: Toadstool, Bubblegum, Toxic Lime, Midnight Ink, Grape Soda, Sky Parasol, Candy Stripe, Sulphur Shag, Bleeding Tooth, Ghost Lace, Chanterelle, Foxfire, Old Penny, Arcade Night, Mint Chip, Lava Cap, Blueberry Milk, Hazard, Peach Wrinkle, Violet Webcap, Widow Garden
 - **Moves**: Idle (loop) `idle` / Battle idle, bouncing (loop) `battleIdle` / Walk (loop) `walk` / Run (loop) `run` / Planted, like a plain mushroom (loop) `rest` / Sprouts up out of the ground, an entrance (once) `sprout` / Cap slam (once) `attack` / Cap spin (once) `capSpin` / Spore puff (once) `castMagic` / Jump and quake, heavy, hits everyone (once) `quake` / Cap swat, quick (once) `capSwat` / Sleepy spores, sleep (once) `sleepSpores` / Stamps for help (once) `stampCall` / Hit (once) `hit` / Guard, ducked under its cap (loop) `guard` / Dodge, a hop aside (once) `dodge` / Knocked out: wilts and keels over (once) `ko` / Victory, hopping (loop) `victory`
 
 ## Walking mushroom: Cap > Cap
 
-- **Cap** (`parts.cap`): Round cap `convex` / Flat cap `flat` / Bell `bell` / Tall cone `cone` / Umbrella `umbrella` / Wavy rim `wavy` / Funnel `funnel` / Honeycomb head `morel` / Puffball `puffball` / Shaggy mop `shaggy` / Torn, hanging rim `torn`
+- **Cap** (`parts.cap`): Round cap `convex` / Flat cap `flat` / Bell `bell` / Tall cone `cone` / Umbrella `umbrella` / Wavy rim `wavy` / Funnel `funnel` / Honeycomb head `morel` / Puffball `puffball` / Shaggy mop `shaggy` / Torn, hanging rim `torn` / Crooked point, wide brim `witch`
 - **Pattern** (`parts.pattern`): Plain `plain`, Spots `spots`, Stripes `stripes`, Scales `scales`, Frosted `frosted`, Speckled `speckled`, Two-tone fade `fade`, Rings of colour `zones`
 
 ## Walking mushroom: Cap > Underside
@@ -447,26 +447,27 @@ Each kind has its own skeleton, parts, colours and moves. The design is a `Monst
 ## Walking mushroom: Face > Face
 
 - **Eyes** (`parts.eyes`): Round `round` / Beady `beady` / Angry `angry` / Sleepy `sleepy` / One big eye `cyclops` / An eye on the cap `cap` / Sunken, burning `hollow` / Five sunken eyes `cluster` / None `none`
-- **Mouth** (`parts.mouth`): Smile `smile` / Frown `frown` / Jagged grin `fangs` / Gaping `gape` / Stitched `stitch` / Torn open, full of teeth `maw` / None `none`
+- **Mouth** (`parts.mouth`): Smile `smile` / Frown `frown` / Jagged grin `fangs` / Gaping `gape` / Stitched `stitch` / Torn open, full of teeth `maw` / Screaming, fanged `scream` / None `none`
 - **Sliders**: Eye size 60% to 160%
 
 ## Walking mushroom: Arms > Arms
 
-- **Arms** (`parts.arms`): None `none`, Nubs `nubs`, Noodle arms `noodle`, Big fists `mitts`, Twig claws `twigs`, Little caps `caps`, Thorny claws `bramble`
+- **Arms** (`parts.arms`): None `none` / Nubs `nubs` / Noodle arms `noodle` / Big fists `mitts` / Twig claws `twigs` / Little caps `caps` / Thorny claws `bramble` / Long and heavy, clawed hands `heavy`
 - **Sliders**: Arm length 60% to 160%
 
 ## Walking mushroom: Legs > Legs
 
 - **Number of legs** (`parts.legCount`): Two `2`, Four `4`, Six `6`
-- **Leg type** (`parts.legs`): Stubby `stubby`, Long and lanky `lanky`, Stompers `stompers`, Roots `roots`
+- **Leg type** (`parts.legs`): Stubby `stubby` / Long and lanky `lanky` / Stompers `stompers` / Roots `roots` / Long, spidery `spider`
 - **Sliders**: Leg length 50% to 180%, Leg thickness 60% to 160%
 
 ## Walking mushroom: Extras > Extras
 
-- **Ring** (`parts.ring`): None `none`, Collar under the cap `collar`, Skirt `skirt`, Net veil `veil`
+- **Ring** (`parts.ring`): None `none`, Collar under the cap `collar`, Skirt `skirt`, Net veil `veil`, Ruff of petals `petals`
 - **Drips** (`parts.drips`): None `none`, Ink drips off the rim `ink`, Red drops on top `drops`
-- **On the cap** (`parts.topper`): Nothing `none`, Baby mushrooms `sprouts`, Spiky tufts `spikes`, Warts `warts`, Crown of thorns `thorns`, Swollen boils `boils`
+- **On the cap** (`parts.topper`): Nothing `none`, Baby mushrooms `sprouts`, Spiky tufts `spikes`, Warts `warts`, Crown of thorns `thorns`, Swollen boils `boils`, Eyes all over `eyes`
 - **Thorns** (`parts.thorns`): None `none` / Round the stem `stem` / Stem, arms and legs `all`
+- **Growing on it** (`parts.growth`): Nothing `none`, Beard of feelers `feelers`, Shelf mushrooms `shelves`, A branch through the cap `branch`
 - **Glow** (`parts.glow`): Off `off`, Glowing `on`
 
 ## Walking mushroom: Element > Skin

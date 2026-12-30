@@ -883,6 +883,9 @@ void main() {
     kind.choices.firstWhere((c) => c.label == scorpionCrabType.label).pick();
     await tester.pump(const Duration(milliseconds: 50));
     expect(mon.ctl.design.type, 'scorpionCrab');
+    // (One with an element: its colours and size are offered only there.)
+    final d = mon.ctl.design;
+    mon.ctl.set(d.copyWith(parts: {...d.parts, 'elementParts': 'waterAll'}));
     final keys = <String>{};
     for (final (ci, c) in scorpionCrabCategories.indexed) {
       for (var pi = 0; pi < c.pages.length; pi++) {
@@ -971,9 +974,14 @@ void main() {
     kind.choices.firstWhere((c) => c.label == mushroomType.label).pick();
     await tester.pump(const Duration(milliseconds: 50));
     expect(mon.ctl.design.type, 'mushroom');
-    // (One that glows: the glow's colour is offered only on those.)
+    // (One that glows and has an element: their colours and the element's
+    // size are offered only on those.)
     final d = mon.ctl.design;
-    mon.ctl.set(d.copyWith(parts: {...d.parts, 'glow': 'on'}));
+    mon.ctl.set(
+      d.copyWith(
+        parts: {...d.parts, 'glow': 'on', 'elementParts': 'poisonAll'},
+      ),
+    );
     final keys = <String>{};
     for (final (ci, c) in mushroomCategories.indexed) {
       for (var pi = 0; pi < c.pages.length; pi++) {

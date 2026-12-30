@@ -370,6 +370,7 @@ final List<MonsterCategory> mushroomCategories = [
           ?_slot(c, 'drips', 'cap'),
           ?_slot(c, 'topper', 'cap'),
           ?_slot(c, 'thorns', 'full'),
+          ?_slot(c, 'growth', 'full'),
           ?_slot(c, 'glow', 'under'),
         ],
       ),
