@@ -191,5 +191,7 @@ void main() {
       expect(await ffmpeg.exitCode, 0);
     });
     await tester.pumpWidget(const SizedBox());
+    // (The renderer's own short timers run out.)
+    await tester.pump(const Duration(seconds: 1));
   }, timeout: const Timeout(Duration(minutes: 60)));
 }
