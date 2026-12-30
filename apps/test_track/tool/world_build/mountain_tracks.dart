@@ -23,24 +23,6 @@ const trackMakers = [switchback, ridgeRun, westPass, eastPass, rally];
 /// only the tools here know them, by name.
 const tracksInProgress = [
   TiledWorldEntry(
-    id: 'west_pass',
-    name: 'West pass',
-    folder: 'west_pass',
-    mapFile: 'west_pass.world.json',
-    startX: 8.25,
-    startZ: -236.05,
-    heading: -math.pi / 2,
-  ),
-  TiledWorldEntry(
-    id: 'east_pass',
-    name: 'East pass',
-    folder: 'east_pass',
-    mapFile: 'east_pass.world.json',
-    startX: -358.25,
-    startZ: -184.95,
-    heading: math.pi / 2,
-  ),
-  TiledWorldEntry(
     id: 'rally',
     name: 'Dust rally',
     folder: 'rally',
@@ -622,7 +604,7 @@ RaceTrack rally() {
       () {
         final (x, z, _) = line.at(s);
         final on = (s - lip) / (mouth - lip);
-        return (x, z, line.heightAt(s) + 22 - 14 * on);
+        return (x, z, line.heightAt(s) + 13 - 6 * on);
       }(),
   ];
   final all = [for (var s = 0.0; s < line.length; s += 6) line.at(s)];
@@ -639,7 +621,7 @@ RaceTrack rally() {
     dirt: 'phDirt',
     kicker: 2.6,
     pace: 0.6,
-    ground: 'wlCracked',
+    ground: 'phSandCoral',
     // The mesa's west cliff, and the low country east and south of it.
     country: (x, z) {
       final t = ((z + 640) / 760).clamp(0.0, 1.0);

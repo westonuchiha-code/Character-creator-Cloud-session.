@@ -101,6 +101,14 @@ flutter:
     - assets/exports/ridge_run/tiles/
     - assets/exports/ridge_run/pictures/
     - assets/exports/ridge_run/far/
+    - assets/exports/west_pass/
+    - assets/exports/west_pass/tiles/
+    - assets/exports/west_pass/pictures/
+    - assets/exports/west_pass/far/
+    - assets/exports/east_pass/
+    - assets/exports/east_pass/tiles/
+    - assets/exports/east_pass/pictures/
+    - assets/exports/east_pass/far/
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

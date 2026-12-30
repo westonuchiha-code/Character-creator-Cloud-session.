@@ -66,6 +66,24 @@ const tiledWorlds = [
     startZ: -172.55,
     heading: -math.pi / 2,
   ),
+  TiledWorldEntry(
+    id: 'west_pass',
+    name: 'West pass',
+    folder: 'west_pass',
+    mapFile: 'west_pass.world.json',
+    startX: 8.25,
+    startZ: -236.05,
+    heading: -math.pi / 2,
+  ),
+  TiledWorldEntry(
+    id: 'east_pass',
+    name: 'East pass',
+    folder: 'east_pass',
+    mapFile: 'east_pass.world.json',
+    startX: -358.25,
+    startZ: -184.95,
+    heading: math.pi / 2,
+  ),
 ];
 
 abstract class WorldSource {
