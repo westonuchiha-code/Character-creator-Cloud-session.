@@ -1150,7 +1150,7 @@ After each: where it goes.
 
 ## Doors, windows and gaps
 
-- **Opening**: Panel door `entry`, Plank door `plank`, Porthole door `porthole`, Steel door `steel`, Louvred door `slatted`, Roll-up shutter `shutter`, Taped window `taped`, Sliding window `slider`, Round window `round`, Glass blocks `glassBlock`, Arched window `arch`, Factory window `factory`, Open passage `passage`, Open archway `archway`
+- **Opening**: Panel door `entry`, Plank door `plank`, Porthole door `porthole`, Steel door `steel`, Louvred door `slatted`, Roll-up shutter `shutter`, Taped window `taped`, Sliding window `slider`, Round window `round`, Glass blocks `glassBlock`, Arched window `arch`, Factory window `factory`, Open passage `passage`, Open archway `archway`, Tall leaded window `tallLeaded`, Tall pointed window `tallPointed`, Big round window `tallRound`, Tall coloured window `tallColoured`
 
 ## Buildings
 
@@ -1171,6 +1171,9 @@ After each: where it goes.
 - **Floor** (`floor`): any of Finishes, above, that says floor
 - **Walls** (`walls`): any of Finishes, above, that says walls
 - **Ceiling** (`ceiling`): any of Finishes, above, that says ceiling
+- **One wall different** (`wallTrim.wall`): None, Back `back`, Left `left`, Right `right`, Front `front`
+- **Skirting** (`wallTrim.skirting`): None / Plain board `board` / Tall, stepped `tall` / Stone blocks `stone`
+- **Cornice** (`wallTrim.cornice`): None, Curved `cove`, Stepped `stepped`, Row of blocks `blocks`
 - **Fence** (`fence`): None, 0.6m, 1m, 1.5m, 2m
 - **Time of day** (`time`): None, Dawn `dawn`, Day `day`, Dusk `dusk`, Night `night`
 - **Sky** (`sky`): Clear day `#8CC8F0`, Overcast `#B8C4D0`, Sunset `#F0A868`, Dusk `#8C5CA8`, Night `#1E2448`
@@ -1199,8 +1202,12 @@ After each: where it goes.
 - **Its left side** (`tracks[].pieces[].left`): the same as Left side on Page Room
 - **Its right side** (`tracks[].pieces[].right`): the same as Left side on Page Room
 - **Sun glow** (`skyFade.glow`): None, Soft `#99FFD890`, Strong `#FFFFD890`, Pink `#CCFF8CB4`
+- **Columns** (`decks[].columns`): Slim posts, Stone piers `pier`, Round columns `round`, Twisted columns `twisted`, Stacked blocks `blocks`
+- **Arches** (`decks[].arches`): None, Round arches `round`, Pointed arches `pointed`, Low arches `low`
+- **Edge** (`decks[].rail`): Solid parapet, Banister `banister`, Iron rail `iron`, Nothing `open`
 - **Side**: Back, Left, Right, Front
 - **Fence look** (`walls`) [with Space: Outdoors]: any of Finishes, above, that says walls
+- **That wall** (`wallTrim.wallFinish`) [with One wall different: Back]: any of Finishes, above, that says walls
 - **Glow side** (`skyFade.glowTurn`) [with Time of day: Dawn]: Back, Right, Front, Left
 - **Fence on** (`fenceRuns[].sides`) [with Fence along it: Picket fence]: Both sides `both`, Left side `left`, Right side `right`
 - **Starts** [with Laid: In pieces (straights and curves)]: From its own start
@@ -1217,9 +1224,109 @@ After each: where it goes.
 - **Tunnel lamps** (`streets[].tunnel.light`) [with Under it: In a tunnel: the land closed over it]: Amber, White `white`, Green `green`, Blue `blue`, Pink `pink`
 - **Raise a hill beside it** [with Under it: A mountain road: cut into the hill, a drop below]: No: as the land lies, Left, Right
 - **Viaduct lamps** (`streets[].viaduct.light`) [with Its bridges: Viaduct: round piers, solid barriers]: the same as Tunnel lamps on Page Room
-- **Sliders**: Width 3m to 40m, Depth 3m to 40m, Height 2.2m to 30m, Width 0.5m to 4m, Point 1 across 0m to 35.5m, Point 1 back to front 0m to 35.5m, Point 2 across 0m to 35.5m, Point 2 back to front 0m to 35.5m, Road width 3m to 36m, Pavement width none to 5m, Kerb height flush to 25 cm, Closed where along it 0% to 100%, Lanes the way it runs 0 to 4, Lanes the other way none (one-way) to 4, Lane width 2.5m to 3.8m, Median none to 8m, Width 4m to 20m, Start grid none to 16 cars, Start across 0m to 39.5m, Start back to front 0m to 39.5m, Start heading 0° to 345°, Length 4m to 200m, Rise (down − / up +) −2.8m to +2.8m, Width at its end as before to 20m, Turn (left − / right +) -180° to 180°, Radius 6m to 300m, Banking flat to 30°, Point 1 across 0m to 63.5m, Point 1 back to front 0m to 47.5m, Point 2 across 0m to 63.5m, Point 2 back to front 0m to 47.5m, Back to front 0m to 7m, Width 1m to 12m, Depth 1m to 10m, Height 1m to 24m, Along 0m to 10.5m, Start across 0m to 35.5m, Start back to front 0m to 35.5m, Length 2m to 100m, Lanes the way it runs, by its end as before to 4, Lanes the other way, by its end as before to 4, Climb (falls below 0) down 5.0 m to up 5.0 m, Median by its end as before to 8m, Starts how high 3m to 400m, Laps 1 to 20, Kicker height 0.4m to 2m, Start across 0m to 63.5m, Start back to front 0m to 47.5m, Climb (falls below 0) down 6.7 m to up 6.7 m, Radius 6m to 600m, Bank (leans into its turn) level to 12.0°, Slope of the drop 25° to 60°, How high over the road 2m to 30m
-- **Colours of your own**: Deck colour, Second colour, Edge colour
-- **Also**: Rough rock walls (a cave), Crumbled, open to the sky (a ruin), Arched ceiling (a tunnel, a vault), Add a deck, Add a pit, Add a pool, Add a patch, Add a path, Add a street, Add a roundabout, Add a track, A shortcut, Add a point, Remove path, Edge lines, Zebra crossings at junctions, Line it with street lamps, Line it with lantern posts, Line it with utility poles, Line it with bollards, Line it with hydrants, Remove street, In the sky, Chevron boards on the curves, Start/finish gantry, A loop (laps), Boost pad, Remove this piece, Add a straight, Add a curve right, Add a curve left, Add a jump, Remove track, Solid ledge, Add stairs, Add a ramp, Remove, Remove deck, Crumbled wall tops (a ruin), Add a gap in its rails, A gate in it, Lit edges, Clouds round it, Guardrail along the drop, Lamps in its barriers, Lamps under its deck, Viaduct lamps on
+- **Sliders**: Width 3m to 40m, Depth 3m to 40m, Height 2.2m to 30m, Room light 10% to 100%, Lamp brightness 10% to 300%, Lamp reach 30% to 300%, Width 0.5m to 4m, Point 1 across 0m to 35.5m, Point 1 back to front 0m to 35.5m, Point 2 across 0m to 35.5m, Point 2 back to front 0m to 35.5m, Road width 3m to 36m, Pavement width none to 5m, Kerb height flush to 25 cm, Closed where along it 0% to 100%, Lanes the way it runs 0 to 4, Lanes the other way none (one-way) to 4, Lane width 2.5m to 3.8m, Median none to 8m, Width 4m to 20m, Start grid none to 16 cars, Start across 0m to 39.5m, Start back to front 0m to 39.5m, Start heading 0° to 345°, Length 4m to 200m, Rise (down − / up +) −2.8m to +2.8m, Width at its end as before to 20m, Turn (left − / right +) -180° to 180°, Radius 6m to 300m, Banking flat to 30°, Point 1 across 0m to 63.5m, Point 1 back to front 0m to 47.5m, Point 2 across 0m to 63.5m, Point 2 back to front 0m to 47.5m, Back to front 0m to 7m, Width 1m to 12m, Depth 1m to 10m, Height 1m to 24m, Along 0m to 10.5m, Band height 0.4m to 2m, Start across 0m to 35.5m, Start back to front 0m to 35.5m, Length 2m to 100m, Lanes the way it runs, by its end as before to 4, Lanes the other way, by its end as before to 4, Climb (falls below 0) down 5.0 m to up 5.0 m, Median by its end as before to 8m, Starts how high 3m to 400m, Laps 1 to 20, Kicker height 0.4m to 2m, Start across 0m to 63.5m, Start back to front 0m to 47.5m, Climb (falls below 0) down 6.7 m to up 6.7 m, Radius 6m to 600m, Bank (leans into its turn) level to 12.0°, Slope of the drop 25° to 60°, How high over the road 2m to 30m
+- **Colours of your own**: Moulding colour, Deck colour, Second colour, Edge colour, Stone colour
+- **Also**: Rough rock walls (a cave), Crumbled, open to the sky (a ruin), Arched ceiling (a tunnel, a vault), Add a deck, Add a pit, Add a pool, Add a patch, Add a path, Add a street, Add a roundabout, Add a track, A shortcut, Add a point, Remove path, Edge lines, Zebra crossings at junctions, Line it with street lamps, Line it with lantern posts, Line it with utility poles, Line it with bollards, Line it with hydrants, Remove street, In the sky, Chevron boards on the curves, Start/finish gantry, A loop (laps), Boost pad, Remove this piece, Add a straight, Add a curve right, Add a curve left, Add a jump, Remove track, Solid ledge, Add stairs, Add a ramp, Remove, Remove deck, Crumbled wall tops (a ruin), Rail along the band, Add a gap in its rails, A gate in it, Lit edges, Clouds round it, Guardrail along the drop, Lamps in its barriers, Lamps under its deck, Viaduct lamps on
+
+### Page Room: Lower band (`wallTrim.band`)
+
+- None
+- Walnut boards `walnut`
+- Concrete `concrete`
+- Cream paint `cream`
+- White paint `white`
+- Mint paint `mint`
+- Striped paper `stripes`
+- Brick `brick`
+- Office grey `officeGrey`
+- White plaster `whitePlaster`
+- Teal plaster, worn `skaterTeal`
+- Peeling plaster `skaterPlaster`
+- Bathroom tiles `pkBathroom`
+- Chalkboard `pkChalkboard`
+- Concrete, paint-spattered `pkConcrete`
+- Corrugated metal `pkCorrugated`
+- Kitchen tiles, border `pkKitchenBorder`
+- Kitchen tiles `pkKitchen`
+- Painted brick `pkPaintedBrick`
+- Peeling brick `pkPeelingBrick`
+- Bolt wallpaper `pkPaperBolts`
+- Orbit wallpaper `pkPaperOrbit`
+- Star wallpaper `pkPaperStars`
+- Hedge `hedge`
+- Pressboard panels `phBoardPanels`
+- Lilac paper `phPaperLilac`
+- Enamel tiles `phEnamelTiles`
+- Padded leather `phLeatherWall`
+- Paper plaster `phPaperCeiling`
+- Cave rock `dgCaveRock`
+- Ochre rock `dgCaveOchre`
+- Crystal rock `dgCaveCrystal`
+- Ruin blocks `dgRuinBlocks`
+- Rose stone `dgRuinRose`
+- Coursed stone `dgRuinCourses`
+- Mossy stone `dgRuinMoss`
+- Sooty brick `dgSewerBrick`
+- Sewer tile `dgSewerTile`
+- Grape tile `dgSewerGrape`
+- Grimy tile `dgSewerTileGrimy`
+- Stained concrete `dgSewerGrime`
+- Rusted sheet `dgFactoryRust`
+- Teal sheet `dgFactoryTeal`
+- Dock concrete `dgFactoryConcrete`
+- Oak boards `oak`
+- Blue carpet `blueCarpet`
+- Grey carpet `greyCarpet`
+- Kitchen tiles (2) `checker`
+- Terracotta `terracotta`
+- Marble `marble`
+- Palace checker `palaceChecker`
+- Worn oak boards `skaterOak`
+- Berry carpet `pkCarpet`
+- Yellow linoleum `pkLinoleum`
+- Rubber matting `pkRubber`
+- Grass `grass`
+- Paving slabs `paving`
+- Asphalt `asphalt`
+- Rubber floor `phRubberFloor`
+- Carpet tiles `phCarpetTiles`
+- Foam mats `phFoamMats`
+- Board planks `phBoardFloor`
+- Meadow grass `phMeadow`
+- Dirt `phDirt`
+- Sand `phSand`
+- White sand `phSandWhite`
+- Coral sand `phSandCoral`
+- Gravel `phGravel`
+- Park grass `phGrass`
+- Bare earth `phEarth`
+- Leaf litter `phLitter`
+- Stony gravel `phStones`
+- Pavement slabs `phSlabs`
+- Shore pebbles `phPebbles`
+- Town asphalt `phAsphalt`
+- Asphalt (2) `phAsphaltGrey`
+- Town pavement `phPavement`
+- Concrete pavement `phConcrete`
+- Kerbstone `phKerb`
+- Wet sand `phSandWet`
+- Rippled sand `phSandRipple`
+- Cave dirt `dgCaveDirt`
+- Scree `dgCaveScree`
+- Flagstones `dgRuinFlags`
+- Cracked slab `dgFactoryCracked`
+- Tread plate `dgTreadPlate`
+- Fresh snow `snowFresh`
+- Packed snow `snowPacked`
+- Slush `snowSlush`
+- Ice `snowIce`
+- Icy brick paving `snowIcyBrick`
+- Frosted cobbles `snowCobbles`
+- Hard-pan dirt `wlHardpan`
+- Pebbled sand `wlPebbleSand`
+- Cracked earth `wlCracked`
+- Dry rock `wlDryRock`
+- Cobbles `wlCobbles`
 
 ### Page Room: Closure colours (`closures[].colourway`)
 
@@ -1294,11 +1401,14 @@ After each: where it goes.
 
 ## Page Openings
 
-- **Add**: Plain door, Plain window, Panel door, Plank door, Porthole door, Steel door, Louvred door, Roll-up shutter, Taped window, Sliding window, Round window, Glass blocks, Arched window, Factory window, Open passage, Open archway
+- **Add**: Plain door, Plain window, Panel door, Plank door, Porthole door, Steel door, Louvred door, Roll-up shutter, Taped window, Sliding window, Round window, Glass blocks, Arched window, Factory window, Open passage, Open archway, Tall leaded window, Tall pointed window, Big round window, Tall coloured window
 - **Wall** (`openings[].wall`): Back `back`, Left `left`, Right `right`, Front `front`
 - **Opens** (`openings[].swing`): Into the room `in`, Outward `out`
 - **Hinges** (`openings[].hinge`): Left `left`, Right `right`
+- **Stands on** [with Wall: Back]: The floor, The deck
+- **Stands on** (`openings[].level`) [with Wall: Back]: The floor, The deck `1`
 - **Sliders**: Along 0.5m to 8.5m, Width 0.5m to 3m, Along 0.5m to 10m
+- **Colours of your own**: Light
 - **Also**: Move, Remove
 
 ## Page Platforms

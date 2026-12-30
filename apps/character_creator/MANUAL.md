@@ -2732,7 +2732,15 @@ Categories: **Room, Terrain, Openings, Objects, Platforms, Buildings, Surroundin
   solid ledge also has **Ledge sides** (its face in a finish of its own,
   or **Like the walls**: a sewer walkway's stone face along brick walls)
   and **Lip** (how high its edge stands: the full 1 m parapet, a low kerb,
-  or none).
+  or none). A deck on columns also has **Columns** (Slim posts, Stone
+  piers, Round columns, Twisted columns, Stacked blocks) and **Arches**
+  between them along its open edges (None, Round, Pointed, Low; they keep
+  room to walk under them, and a stretch where stairs come down has none).
+  Any deck's **Edge** is its solid parapet or lip, a **Banister**, an **Iron
+  rail**, or **Nothing**; a banister or a rail also goes down each side of
+  stairs 1 m wide or more, and stops where another deck goes on at the same
+  height, so two decks make one gallery round a corner. **Stone colour** is
+  the colour of the columns, arches and rail.
 - **Pits** (indoors, up to 24): holes in the floor. **Add a pit** digs one
   where the cursor is (or as near as it fits), **Add a pool** one with
   water in it; Undo fills it in again. Each has:
@@ -2775,6 +2783,29 @@ Categories: **Room, Terrain, Openings, Objects, Platforms, Buildings, Surroundin
   middle. It springs as low as it can while 2.3 m, the decks' headroom
   and the long walls' doors and windows stay clear; a thing on a long
   wall must fit under where it springs.
+- **Light** (Surfaces, any indoor room), all in percent of what it was:
+  - **Room light** (10 to 100%): the light the room has without its lamps.
+    At 100% the floor is already fully lit and lamps hardly show; turn it
+    down and they make pools of light. (Not in a walled yard: its light
+    is its sky's.)
+  - **Lamp brightness** (10 to 300%) and **Lamp reach** (30 to 300%):
+    every lamp in the room. In a small room, less reach keeps the light
+    round each lamp instead of washing over every wall.
+- **Wall details** (Surfaces, any indoor room):
+  - **One wall different**: Back, Left, Right or Front in a finish of its
+    own (**That wall**); in an L- or T-shaped room, every wall that faces
+    the same way.
+  - **Lower band**: the walls' lower part in a second finish (any wall or
+    floor finish: boards, tiles, stone), **Band height** 0.4 to 2 m, with
+    or without a **Rail along the band**.
+  - **Skirting** (Plain board, Tall stepped, Stone blocks) along the floor
+    and along a deck's floor, and **Cornice** (Curved, Stepped, Row of
+    blocks) under the ceiling; under an arched ceiling it runs where the
+    arch springs. A crumbled ruin has no cornice.
+  - **Moulding colour**: the skirting, the rail and the cornice.
+  - They go round every corner and stop at doors, windows, stairs and
+    decks; the rail and the cornice also stop at a poster or a painting
+    hung over them. In a cave they follow the rock.
 
 ### Terrain (outdoor land)
 
@@ -3055,6 +3086,35 @@ Place: it rides along the nearest wall. Each door has settings: which way it
 doorways with nothing in them (3 cells wide): a bare hole through the wall
 in the wall's own finish, for caves, ruins and sewers; nothing opens or
 locks. A small room takes 8 doors and windows; a big one up to 32.
+
+**Tall windows** are for halls, chapels, towers and schools: **Tall leaded
+window** (square), **Tall pointed window**, **Big round window** and **Tall
+coloured window** (a round head). Each has its own rows:
+
+- **Width** and **Height** (a round one: **Size**), up to about 6 m high, and
+  **Sill**, how high it starts. It is built as tall as the wall takes; a line
+  under the rows says so when the wall is too low for what is set. Raise the
+  room's height and it grows to its own size.
+- **Glass**: Plain leaded, Sunrise, Shards, Sound waves, Record grooves, City
+  blocks or Zigzag, on any of the four shapes.
+- **Glass colours**: Honey, Frost, Candy, Sunset, Lagoon, Jewel or Arcade.
+
+Under an arched ceiling a tall window in the end walls keeps clear of the
+arch; one in the long walls makes the arch start higher, so it is flatter.
+
+**Over a deck.** With the cursor on a deck's level in Place, a door or window
+goes on the wall over the deck: a real door off the gallery, a window over it.
+Its heights count from the deck. **Stands on** (The floor / The deck) moves one
+up or down later. One over a deck and one under it can share the same stretch
+of wall. A deck needs 2.2 m over it for one, and a door keeps the deck in front
+of it clear. Torches, posters, paintings and every other wall thing go on the
+wall over a deck the same way, and under a deck where they are low enough.
+
+Every window indoors, tall or not, has a **Light** row: the colour of the
+light it throws into the room (**None**: no light), and **Strength**. The
+window's own shape and glass fall in light on the floor, on decks and on the
+wall across, and the room is a little brighter round it. The light goes under
+a deck and stops at its edge, as real light does.
 
 ### Objects
 

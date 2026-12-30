@@ -189,7 +189,17 @@ double outdoorNight(RoomDesign d) {
 }
 
 (int, int) outdoorLight(RoomDesign d) {
-  if (!d.hasSky) return (roomAmbient, roomSunColour);
+  if (!d.hasSky) {
+    // (A room with less light of its own: [RoomLamps.daylight].)
+    final k = d.lamps.daylight;
+    if (k == 1) return (roomAmbient, roomSunColour);
+    int dim(int c) {
+      int ch(int sh) => ((c >> sh & 255) * k).round();
+      return 0xFF000000 | ch(16) << 16 | ch(8) << 8 | ch(0);
+    }
+
+    return (dim(roomAmbient), dim(roomSunColour));
+  }
   int luma(int c) =>
       ((c >> 16 & 255) * 3 + (c >> 8 & 255) * 6 + (c & 255)) ~/ 10;
   // (The sky's top counts most, its horizon a little: a dusk glow low

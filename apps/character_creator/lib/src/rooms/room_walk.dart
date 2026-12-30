@@ -302,10 +302,11 @@ class RoomWalk {
         if (d.hasSky) {
           roomSkyOn(scene, d);
         } else {
+          final (ambient, sun) = outdoorLight(d);
           scene
             ..sky = 0x00000000
-            ..ambient = roomAmbient
-            ..sunColor = roomSunColour
+            ..ambient = ambient
+            ..sunColor = sun
             ..skyHorizon = null
             ..skyGlow = null;
         }

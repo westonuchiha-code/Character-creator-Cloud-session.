@@ -11,6 +11,7 @@ library;
 
 import 'dart:convert';
 import 'dart:math' as math;
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:character_kit/facet.dart' show FacetLook;
@@ -180,7 +181,34 @@ String itemMaterial(Surf s, String objectId) => 'item.${s.name}:$objectId';
 /// y = 0, the middle of its box over the origin, facing +z; its extras
 /// say what it is (and carry its design, so a game or the Creator can
 /// load it back).
-RoomPart roomItemPart(PlacedObject o, RoomObjectType t, ItemModel m) {
+/// ([shade]: its colours times this, in a room with less light of its own
+/// ([RoomLamps.daylight]): an item's light is in its page, so nothing
+/// else would dim it.)
+RoomPart roomItemPart(
+  PlacedObject o,
+  RoomObjectType t,
+  ItemModel m, {
+  int? shade,
+}) {
+  Mesh dimmed(Mesh m) {
+    if (shade == null) return m;
+    int by(int c) {
+      int ch(int s) => (c >> s & 255) * (shade >> s & 255) ~/ 255;
+      return c & 0xFF000000 | ch(16) << 16 | ch(8) << 8 | ch(0);
+    }
+
+    return Mesh(
+      positions: m.positions,
+      normals: m.normals,
+      uvs: m.uvs,
+      indices: m.indices,
+      sortOffsets: m.sortOffsets,
+      colors: Uint32List.fromList([
+        for (var i = 0; i < m.vertexCount; i++) by(m.colors?[i] ?? 0xFFFFFFFF),
+      ]),
+    );
+  }
+
   final (lo, hi) = _box(m);
   final shift = Vector3(-(lo.x + hi.x) / 2, -lo.y, -(lo.z + hi.z) / 2);
   final (w, d) = t.footprint(o.turn);
@@ -193,7 +221,7 @@ RoomPart roomItemPart(PlacedObject o, RoomObjectType t, ItemModel m) {
             final (at, q) = _pose(m, p);
             return RoomPart(
               p.name,
-              mesh: p.mesh,
+              mesh: itemClear(m, p.surf) == null ? dimmed(p.mesh) : p.mesh,
               material: itemMaterial(p.surf, o.id),
               position: at + shift,
               rotation: q ?? p.rotation,

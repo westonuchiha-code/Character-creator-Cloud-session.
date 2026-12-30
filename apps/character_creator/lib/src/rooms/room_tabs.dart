@@ -453,6 +453,7 @@ List<PageRow> _roomRows(RoomCtx ctx) {
         d.ceiling,
         (id) => d.copyWith(ceiling: id),
       ),
+    if (!d.outdoor) ...[..._lampRows(ctx), ..._wallTrimRows(ctx)],
     // (Wall styles for any room: a cave's rock, a ruin's broken tops.)
     if (!d.outdoor) ...[
       SwitchRow(
@@ -2750,20 +2751,62 @@ List<PageRow> _deckRows(RoomCtx ctx) {
               picture: () => FinishPicture(f),
             ),
         ], id: 'deckFinish:${k.id}'),
-        NumberRow(
-          'Lip',
-          id: 'deckLip:${k.id}',
-          value: k.parapetHeight,
-          min: 0,
-          max: RoomDeck.parapet,
-          steps: (RoomDeck.parapet * 20).round(),
-          format: _metres,
-          onChanged: (v) {
-            final lip = (v * 20).round() / 20;
-            change(k.copyWith(lip: () => lip >= RoomDeck.parapet ? null : lip));
-          },
+        if (k.rail == null)
+          NumberRow(
+            'Lip',
+            id: 'deckLip:${k.id}',
+            value: k.parapetHeight,
+            min: 0,
+            max: RoomDeck.parapet,
+            steps: (RoomDeck.parapet * 20).round(),
+            format: _metres,
+            onChanged: (v) {
+              final lip = (v * 20).round() / 20;
+              change(
+                k.copyWith(lip: () => lip >= RoomDeck.parapet ? null : lip),
+              );
+            },
+          ),
+      ],
+      if (!k.solid) ...[
+        _deckStyle(
+          'Columns',
+          'deckColumns:${k.id}',
+          'Slim posts',
+          RoomDeck.columnStyles,
+          k.columns,
+          (v) => change(k.copyWith(columns: () => v)),
+        ),
+        _deckStyle(
+          'Arches',
+          'deckArches:${k.id}',
+          'None',
+          RoomDeck.archStyles,
+          k.arches,
+          (v) => change(k.copyWith(arches: () => v)),
         ),
       ],
+      _deckStyle(
+        'Edge',
+        'deckRail:${k.id}',
+        k.solid ? 'Lip' : 'Solid parapet',
+        RoomDeck.railStyles,
+        k.rail,
+        (v) => change(k.copyWith(rail: () => v)),
+      ),
+      if (k.columns != null ||
+          k.arches != null ||
+          (k.rail != null && k.rail != 'open'))
+        ColourRow(
+          'Stone colour',
+          id: 'deckTrim:${k.id}',
+          value: k.trim,
+          palette: deckTrimColours,
+          onPick: (v) => change(k.copyWith(trim: () => v)),
+          allowNone: true,
+          noneLabel: 'Its own',
+          help: 'The columns, the arches and the rail',
+        ),
       if (k.stairs.length < RoomDeck.maxStairs) ...[
         ActionRow(
           'Add stairs',
@@ -2946,6 +2989,18 @@ List<PageRow> _openingRows(RoomCtx ctx) {
           format: (v) => _metres((v - run.from) * RoomDesign.cell),
           onChanged: (v) => change(o.copyWith(at: v.round())),
         ),
+      if (o.level == 1 || raisedProblem(d, o) == null)
+        ChoiceRow('Stands on', [
+          for (final (level, label) in const [
+            (0, 'The floor'),
+            (1, 'The deck'),
+          ])
+            Choice(
+              label,
+              selected: o.level == level,
+              pick: () => change(o.copyWith(level: level)),
+            ),
+        ], id: 'onLevel:${o.id}'),
       if (o.style == null)
         NumberRow(
           'Width',
@@ -2957,6 +3012,30 @@ List<PageRow> _openingRows(RoomCtx ctx) {
           format: (v) => _metres(v * RoomDesign.cell),
           onChanged: (v) => change(o.copyWith(width: v.round())),
         ),
+      if (o.styleInfo?.tall != null) ..._tallRows(ctx, o, len, change),
+      if (o.kind == OpeningKind.window && !d.outdoor) ...[
+        ColourRow(
+          'Light',
+          id: 'light:${o.id}',
+          value: o.light,
+          palette: windowLightColours,
+          onPick: (v) => change(o.copyWith(light: () => v)),
+          allowNone: true,
+          noneLabel: 'None',
+          help: 'The light it throws into the room',
+        ),
+        if (o.light != null)
+          NumberRow(
+            'Strength',
+            id: 'power:${o.id}',
+            value: o.power,
+            min: RoomOpening.minPower,
+            max: RoomOpening.maxPower,
+            steps: 7,
+            format: (v) => '${(v * 100).round()}%',
+            onChanged: (v) => change(o.copyWith(power: (v * 4).round() / 4)),
+          ),
+      ],
       if (o.hinged) ...[
         ChoiceRow('Opens', [
           Choice(
@@ -3001,6 +3080,311 @@ List<PageRow> _openingRows(RoomCtx ctx) {
   }
   return rows;
 }
+
+/// [v] metres down to a tall window's step.
+double _onStep(double v) =>
+    (v / RoomOpening.tallStep + 1e-6).floor() * RoomOpening.tallStep;
+
+/// A tall window's rows: its size, its sill, its glass and the glass's
+/// colours ([len]: the cells of its run of wall).
+List<PageRow> _tallRows(
+  RoomCtx ctx,
+  RoomOpening o,
+  int len,
+  void Function(RoomOpening) change,
+) {
+  final s = o.styleInfo!;
+  final wide = math.min(s.maxCells, len - 2);
+  final foot = ctx.d.floorOf(o);
+  final room = ctx.d.wallHeight - foot - 0.15 - RoomOpening.minSill;
+  double most(double v) =>
+      (math.min(v, room) / RoomOpening.tallStep + 1e-6).floor() *
+      RoomOpening.tallStep;
+  NumberRow metres(
+    String label,
+    String id,
+    double value,
+    double min,
+    double max,
+    RoomOpening Function(double v) set,
+  ) => NumberRow(
+    label,
+    id: '$id:${o.id}',
+    value: value,
+    min: min,
+    max: max,
+    steps: ((max - min) / RoomOpening.tallStep).round().clamp(1, 60),
+    format: _metres,
+    onChanged: (v) => change(set((v * 5).round() / 5)),
+  );
+  final built = openingHole(ctx.d, o.id);
+  final stands = _onStep(
+    built == null ? s.top - s.bottom : built.top - built.bottom,
+  );
+  return [
+    if (wide > s.minCells)
+      NumberRow(
+        s.tall == TallShape.round ? 'Size' : 'Width',
+        id: 'width:${o.id}',
+        value: o.width.toDouble(),
+        min: s.minCells.toDouble(),
+        max: wide.toDouble(),
+        steps: wide - s.minCells,
+        format: (v) => _metres(v * RoomDesign.cell),
+        onChanged: (v) => change(o.copyWith(width: v.round())),
+      ),
+    if (s.tall != TallShape.round)
+      metres(
+        'Height',
+        'tall',
+        // (As tall as it stands, up to what the wall takes over its sill.)
+        stands,
+        RoomOpening.minTall,
+        math.max(
+          RoomOpening.minTall + RoomOpening.tallStep,
+          _onStep(
+            math.min(
+              RoomOpening.maxTall,
+              ctx.d.wallHeight -
+                  0.15 -
+                  (built?.bottom ?? foot + RoomOpening.minSill),
+            ),
+          ),
+        ),
+        // (Left where it stands: no change.)
+        (v) => (v - stands).abs() < 0.01 ? o : o.copyWith(tall: () => v),
+      ),
+    metres(
+      'Sill',
+      'sill',
+      o.sillAt ?? s.bottom,
+      RoomOpening.minSill,
+      math.max(
+        RoomOpening.minSill + RoomOpening.tallStep,
+        most(RoomOpening.maxSill + RoomOpening.minTall) - RoomOpening.minTall,
+      ),
+      (v) => o.copyWith(sillAt: () => v),
+    ),
+    if (built != null &&
+        ((built.top - foot - o.top).abs() > 0.01 ||
+            (built.bottom - foot - o.bottom).abs() > 0.01))
+      NoteRow(
+        'This wall takes it from ${_metres(built.bottom - foot)} '
+        'to ${_metres(built.top - foot)} up.',
+      ),
+    ChoiceRow('Glass', [
+      for (final (id, label) in windowGlass)
+        Choice(
+          label,
+          selected: o.glassPattern == id,
+          pick: () => change(o.copyWith(glass: () => id)),
+          picture: () => GlassPicture(id, o.glassTint, s.tall!),
+        ),
+    ], id: 'glass:${o.id}'),
+    ChoiceRow('Glass colours', [
+      for (final (id, label, _) in windowTints)
+        Choice(
+          label,
+          selected: o.glassTint == id,
+          pick: () => change(o.copyWith(tint: () => id)),
+          picture: () => GlassPicture(o.glassPattern, id, s.tall!),
+        ),
+    ], id: 'tint:${o.id}'),
+  ];
+}
+
+/// A room's lamps and its own light ([RoomLamps]).
+List<PageRow> _lampRows(RoomCtx ctx) {
+  final d = ctx.d, l = d.lamps;
+  String percent(double v) => '${(v * 100).round()}%';
+  NumberRow row(
+    String label,
+    String id,
+    double value,
+    double min,
+    double max,
+    double step,
+    RoomLamps Function(double v) apply,
+    String help,
+  ) => NumberRow(
+    label,
+    id: id,
+    value: value,
+    min: min,
+    max: max,
+    steps: ((max - min) / step).round(),
+    format: percent,
+    help: help,
+    onChanged: (v) => ctx.set(d.copyWith(lamps: apply(v))),
+  );
+  return [
+    HeadingRow('Light'),
+    // (A yard's own light is its sky's.)
+    if (!d.openSky)
+      row(
+        'Room light',
+        'daylight',
+        l.daylight,
+        RoomLamps.minDaylight,
+        RoomLamps.maxDaylight,
+        RoomLamps.daylightStep,
+        (v) => l.copyWith(daylight: v),
+        'The light it has without its lamps: turn it down so they show',
+      ),
+    row(
+      'Lamp brightness',
+      'lampBrightness',
+      l.brightness,
+      RoomLamps.minBrightness,
+      RoomLamps.maxBrightness,
+      RoomLamps.brightnessStep,
+      (v) => l.copyWith(brightness: v),
+      'Every lamp in the room',
+    ),
+    row(
+      'Lamp reach',
+      'lampReach',
+      l.reach,
+      RoomLamps.minReach,
+      RoomLamps.maxReach,
+      RoomLamps.reachStep,
+      (v) => l.copyWith(reach: v),
+      'How far every lamp lights: less keeps a small room in pools',
+    ),
+  ];
+}
+
+/// The walls' second finish and mouldings ([WallTrim]).
+List<PageRow> _wallTrimRows(RoomCtx ctx) {
+  final d = ctx.d, t = d.trim;
+  void set(WallTrim n) => ctx.set(d.copyWith(trim: n));
+  final other = finishesFor(FinishUse.walls)
+      .firstWhere((f) => f.id != d.walls)
+      .id;
+  // (Boards and tiles of the floors' make good panels too.)
+  final bands = {
+    ...finishesFor(FinishUse.walls),
+    ...finishesFor(FinishUse.floor),
+  };
+  return [
+    HeadingRow('Wall details'),
+    ChoiceRow('One wall different', [
+      Choice(
+        'None',
+        selected: t.wall == null,
+        pick: () => set(t.copyWith(wall: () => null, wallFinish: () => null)),
+      ),
+      for (final w in RoomWall.values)
+        Choice(
+          w.label,
+          selected: t.wall == w,
+          pick: () => set(
+            t.copyWith(wall: () => w, wallFinish: () => t.wallFinish ?? other),
+          ),
+        ),
+    ], id: 'ownWall'),
+    if (t.wall != null)
+      _finishRow(
+        ctx,
+        'That wall',
+        FinishUse.walls,
+        t.wallFinish ?? d.walls,
+        (id) => d.copyWith(trim: t.copyWith(wallFinish: () => id)),
+      ),
+    ChoiceRow('Lower band', [
+      Choice(
+        'None',
+        selected: t.band == null,
+        pick: () => set(t.copyWith(band: () => null)),
+      ),
+      for (final f in bands)
+        Choice(
+          f.label,
+          selected: f.id == t.band,
+          swatch: f.colour,
+          pick: () => set(t.copyWith(band: () => f.id)),
+          picture: () => FinishPicture(f),
+        ),
+    ], id: 'band'),
+    if (t.band != null) ...[
+      NumberRow(
+        'Band height',
+        id: 'bandHeight',
+        value: t.bandHeight,
+        min: WallTrim.minBand,
+        max: WallTrim.maxBand,
+        steps: ((WallTrim.maxBand - WallTrim.minBand) / WallTrim.bandStep)
+            .round(),
+        format: _metres,
+        onChanged: (v) => set(t.copyWith(bandHeight: (v * 10).round() / 10)),
+      ),
+      SwitchRow(
+        'Rail along the band',
+        id: 'bandRail',
+        value: t.rail,
+        onChanged: (v) => set(t.copyWith(rail: v)),
+      ),
+    ],
+    _deckStyle(
+      'Skirting',
+      'skirting',
+      'None',
+      WallTrim.skirtingStyles,
+      t.skirting,
+      (v) => set(t.copyWith(skirting: () => v)),
+    ),
+    if (!d.crumbled)
+      _deckStyle(
+        'Cornice',
+        'cornice',
+        'None',
+        WallTrim.corniceStyles,
+        t.cornice,
+        (v) => set(t.copyWith(cornice: () => v)),
+      ),
+    if (t.moulded)
+      ColourRow(
+        'Moulding colour',
+        id: 'mouldColour',
+        value: t.colour,
+        palette: deckTrimColours,
+        onPick: (v) => set(t.copyWith(colour: () => v)),
+        allowNone: true,
+        noneLabel: 'Cream',
+        help: 'The skirting, the rail and the cornice',
+      ),
+  ];
+}
+
+/// A row of styles: [none], or one of [styles].
+ChoiceRow _deckStyle(
+  String label,
+  String id,
+  String none,
+  List<(String, String)> styles,
+  String? now,
+  ValueChanged<String?> pick,
+) => ChoiceRow(label, [
+  Choice(none, selected: now == null, pick: () => pick(null)),
+  for (final (style, name) in styles)
+    Choice(name, selected: now == style, pick: () => pick(style)),
+], id: id);
+
+/// The colours a deck's columns, arches and rail, and the walls'
+/// mouldings, are offered in.
+const deckTrimColours = <(String, int)>[
+  ('Pale stone', 0xFFF0E8D8),
+  ('Slate', 0xFF7A8494),
+  ('Coal', 0xFF4A4454),
+  ('Rose', 0xFFE8A0B0),
+  ('Terracotta', 0xFFD8784C),
+  ('Brass', 0xFFE0B040),
+  ('Moss', 0xFF7C9C5C),
+  ('Teal', 0xFF3CA8A0),
+  ('Cobalt', 0xFF3C64D0),
+  ('Violet', 0xFF8C5CD8),
+  ('Hot pink', 0xFFF04C98),
+];
 
 /// A roll-up shutter's height: down, half up or up.
 ChoiceRow _liftRow(RoomCtx ctx, RoomOpening o, [String label = 'Shutter']) =>

@@ -186,6 +186,20 @@ Map<String, Object?> thingLightJson(RoomDesign d) {
     return 0xFF000000 | c[0] << 16 | c[1] << 8 | c[2];
   }
 
+  // (Indoors there is no sky: the room's own light and its way.)
+  if (!d.hasSky) {
+    return {
+      'multiply': colourHex(colour(1)),
+      'tint': colourHex(colour(1 / strength)),
+      'strength': round4(strength),
+      'direction': [
+        round4(roomSunDirection.x),
+        round4(roomSunDirection.y),
+        round4(roomSunDirection.z),
+      ],
+      'colour': colourHex(sun),
+    };
+  }
   final sky = SkyLook.of(d);
   int bright(int c) => (c >> 16 & 255) * 3 + (c >> 8 & 255) * 6 + (c & 255);
   final moon = bright(sky.moon) > bright(sky.sun);

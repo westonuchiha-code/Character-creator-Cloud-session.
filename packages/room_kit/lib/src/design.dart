@@ -105,6 +105,11 @@ class OpeningStyle {
     this.top, {
     this.roll = false,
     this.leaf = true,
+    this.tall,
+    this.minCells = 0,
+    this.maxCells = 0,
+    this.glass = 'leaded',
+    this.tint = 'honey',
   });
   final String id, label;
   final OpeningKind kind;
@@ -122,7 +127,17 @@ class OpeningStyle {
 
   /// Whether it has a leaf on hinges.
   bool get hinged => kind == OpeningKind.door && !roll && leaf;
+
+  /// A tall window's shape (null: not one). Its width ([minCells] to
+  /// [maxCells]), its height, its sill and its glass are each window's
+  /// own ([cells], [bottom], [top], [glass], [tint]: a new one's).
+  final TallShape? tall;
+  final int minCells, maxCells;
+  final String glass, tint;
 }
+
+/// The shapes of the tall windows ([OpeningStyle.tall]; windows.dart).
+enum TallShape { rect, arch, pointed, round }
 
 /// The door and window styles (after the plain door and window, which
 /// have no style id), in the order of the picture grid.
@@ -166,6 +181,52 @@ const openingStyles = <OpeningStyle>[
     2.6,
     leaf: false,
   ),
+  OpeningStyle(
+    'tallLeaded',
+    'Tall leaded window',
+    OpeningKind.window,
+    3,
+    0.8,
+    3.8,
+    tall: TallShape.rect,
+    minCells: 2,
+    maxCells: 12,
+  ),
+  OpeningStyle(
+    'tallPointed',
+    'Tall pointed window',
+    OpeningKind.window,
+    3,
+    0.8,
+    4.4,
+    tall: TallShape.pointed,
+    minCells: 2,
+    maxCells: 8,
+  ),
+  OpeningStyle(
+    'tallRound',
+    'Big round window',
+    OpeningKind.window,
+    5,
+    1.2,
+    3.7,
+    tall: TallShape.round,
+    minCells: 2,
+    maxCells: 12,
+  ),
+  OpeningStyle(
+    'tallColoured',
+    'Tall coloured window',
+    OpeningKind.window,
+    4,
+    0.8,
+    4.4,
+    tall: TallShape.arch,
+    minCells: 2,
+    maxCells: 8,
+    glass: 'shards',
+    tint: 'candy',
+  ),
 ];
 
 /// The style with [id] (null: none, or the plain door or window).
@@ -197,6 +258,13 @@ class RoomOpening {
     this.lift = 0,
     this.locked = false,
     this.line,
+    this.tall,
+    this.sillAt,
+    this.glass,
+    this.tint,
+    this.light,
+    this.power = 1,
+    this.level = 0,
   });
   final String id;
   final OpeningKind kind;
@@ -214,6 +282,38 @@ class RoomOpening {
   final bool locked;
   final String? style;
   final double lift;
+
+  /// A tall window's own height and sill (metres; null: its style's),
+  /// its glass's pattern and colours ([windowGlass], [windowTints] in
+  /// windows.dart; null: its style's). Where the wall is lower than it
+  /// is, it is built as tall as fits and keeps its own height.
+  final double? tall, sillAt;
+  final String? glass, tint;
+
+  /// The colour of the light a window throws into the room (null: none),
+  /// and how strong it is (1: as a lamp). It shines on the floor, the
+  /// decks and the walls in the window's own shape and glass, and softly
+  /// on what stands round (window_build.dart).
+  final int? light;
+  final double power;
+
+  /// The floor it is over: the room's (0), or the deck along its wall
+  /// there (1: a door onto a gallery, a window over it): its heights are
+  /// from that floor ([RoomDesign.floorOf]).
+  final int level;
+
+  /// The range of a tall window's height and sill, their step, and the
+  /// steps of [power].
+  static const minTall = 0.8, maxTall = 6.6, minSill = 0.2, maxSill = 4.0;
+  static const tallStep = 0.2;
+  static const minPower = 0.25, maxPower = 2.0;
+
+  /// Whether it throws light into the room.
+  bool get shines => kind == OpeningKind.window && light != null;
+
+  /// Its glass's pattern and colours (a tall window's).
+  String get glassPattern => glass ?? styleInfo?.glass ?? 'leaded';
+  String get glassTint => tint ?? styleInfo?.tint ?? 'honey';
 
   /// A new opening of style [s] (null: plain [kind]) at [at] on [wall].
   factory RoomOpening.of(
@@ -237,9 +337,23 @@ class RoomOpening {
   OpeningStyle? get styleInfo => openingStyle(style);
 
   double get bottom =>
-      styleInfo?.bottom ?? (kind == OpeningKind.door ? 0 : sill);
+      (styleInfo?.tall == null ? null : sillAt) ??
+      styleInfo?.bottom ??
+      (kind == OpeningKind.door ? 0 : sill);
   double get top =>
-      styleInfo?.top ?? (kind == OpeningKind.door ? doorHeight : windowTop);
+      _tallTop ??
+      styleInfo?.top ??
+      (kind == OpeningKind.door ? doorHeight : windowTop);
+
+  double? get _tallTop {
+    final s = styleInfo;
+    if (s?.tall == null) return null;
+    // (A round one is as high as it is wide.)
+    return bottom +
+        (s!.tall == TallShape.round
+            ? width * RoomDesign.cell - 0.3
+            : tall ?? s.top - s.bottom);
+  }
 
   /// Whether it is a door with a leaf on hinges (the plain door too).
   bool get hinged => kind == OpeningKind.door && (styleInfo?.hinged ?? true);
@@ -298,6 +412,13 @@ class RoomOpening {
     double? lift,
     bool? locked,
     int? Function()? line,
+    double? Function()? tall,
+    double? Function()? sillAt,
+    String? Function()? glass,
+    String? Function()? tint,
+    int? Function()? light,
+    double? power,
+    int? level,
   }) => RoomOpening(
     id: id ?? this.id,
     kind: kind ?? this.kind,
@@ -311,6 +432,13 @@ class RoomOpening {
     lift: lift ?? this.lift,
     locked: locked ?? this.locked,
     line: line == null ? this.line : line(),
+    tall: tall == null ? this.tall : tall(),
+    sillAt: sillAt == null ? this.sillAt : sillAt(),
+    glass: glass == null ? this.glass : glass(),
+    tint: tint == null ? this.tint : tint(),
+    light: light == null ? this.light : light(),
+    power: power ?? this.power,
+    level: level ?? this.level,
   );
 
   Map<String, Object?> toJson() => {
@@ -328,6 +456,14 @@ class RoomOpening {
     },
     if (roll) 'lift': lift,
     if (locked && kind == OpeningKind.door) 'locked': true,
+    if (styleInfo?.tall != null) ...{
+      'height': ?tall,
+      'sill': ?sillAt,
+      'glass': ?glass,
+      'tint': ?tint,
+    },
+    if (shines) ...{'light': colourHex(light!), if (power != 1) 'power': power},
+    if (level != 0) 'level': level,
   };
 
   static RoomOpening? fromJson(Object? j) {
@@ -342,7 +478,9 @@ class RoomOpening {
           (j['kind'] == 'window' ? OpeningKind.window : OpeningKind.door),
       wall: RoomWall.byName(j['wall']),
       at: numOf(j['at'])?.toInt() ?? 0,
-      width: s?.cells ?? numOf(j['width'])?.toInt() ?? 2,
+      width: s != null && s.tall == null
+          ? s.cells
+          : numOf(j['width'])?.toInt() ?? s?.cells ?? 2,
       open: j['open'] == true,
       swingIn: j['swing'] != 'out',
       hingeLeft: j['hinge'] != 'right',
@@ -350,6 +488,15 @@ class RoomOpening {
       lift: (numOf(j['lift'])?.toDouble() ?? 0).clamp(0.0, 1.0),
       locked: j['locked'] == true,
       line: numOf(j['line'])?.toInt(),
+      tall: s?.tall == null ? null : numOf(j['height'])?.toDouble(),
+      sillAt: s?.tall == null ? null : numOf(j['sill'])?.toDouble(),
+      glass: s?.tall != null && j['glass'] is String
+          ? j['glass'] as String
+          : null,
+      tint: s?.tall != null && j['tint'] is String ? j['tint'] as String : null,
+      light: colourFromHex(j['light']),
+      power: (numOf(j['power'])?.toDouble() ?? 1).clamp(minPower, maxPower),
+      level: numOf(j['level']) == 1 ? 1 : 0,
     );
   }
 
@@ -367,7 +514,14 @@ class RoomOpening {
       other.style == style &&
       other.lift == lift &&
       other.locked == locked &&
-      other.line == line;
+      other.line == line &&
+      other.tall == tall &&
+      other.sillAt == sillAt &&
+      other.glass == glass &&
+      other.tint == tint &&
+      other.light == light &&
+      other.power == power &&
+      other.level == level;
 
   @override
   int get hashCode => Object.hash(
@@ -383,6 +537,7 @@ class RoomOpening {
     lift,
     locked,
     line,
+    Object.hash(tall, sillAt, glass, tint, light, power, level),
   );
 }
 
@@ -817,6 +972,8 @@ class RoomDesign {
     this.crumbled = false,
     this.openSky = false,
     this.vaulted = false,
+    this.trim = WallTrim.none,
+    this.lamps = RoomLamps.standard,
     this.snow = 0,
     this.wet = 0,
     this.backdrop = AreaBackdrop.none,
@@ -1004,6 +1161,14 @@ class RoomDesign {
   /// a rough or crumbled room keeps its own.
   final bool vaulted;
 
+  /// Its walls' second finish and mouldings ([WallTrim]). Indoor rooms
+  /// only.
+  final WallTrim trim;
+
+  /// How bright its lamps are, how far they reach and how much light it
+  /// has of its own ([RoomLamps]). Indoor rooms only.
+  final RoomLamps lamps;
+
   /// Snow lying over the whole area (outdoors; 0: none, up to 1: deep):
   /// it settles on whatever faces up (roofs, ledges, sills, fences,
   /// benches, lamps, branches: snow_build.dart), icicles hang from the
@@ -1125,6 +1290,20 @@ class RoomDesign {
 
   /// The run [o] is in (null: it is not on a wall).
   WallRun? runOf(RoomOpening o) => runAt(o.wall, lineOf(o), o.at, o.width);
+
+  /// How high the floor is that [o] is over (metres): 0, or the top of
+  /// the deck along its wall there ([RoomOpening.level]).
+  double floorOf(RoomOpening o) {
+    if (o.level == 0) return 0;
+    final l = lineOf(o);
+    final (x, z) = switch (o.wall) {
+      RoomWall.back => (o.at, l),
+      RoomWall.front => (o.at, l - 1),
+      RoomWall.left => (l, o.at),
+      RoomWall.right => (l - 1, o.at),
+    };
+    return deckAt(x, z)?.height ?? 0;
+  }
 
   /// The deck over cell ([x], [z]), if any.
   RoomDeck? deckAt(int x, int z) {
@@ -1254,6 +1433,8 @@ class RoomDesign {
     bool? crumbled,
     bool? openSky,
     bool? vaulted,
+    WallTrim? trim,
+    RoomLamps? lamps,
     double? snow,
     double? wet,
     AreaBackdrop? backdrop,
@@ -1296,6 +1477,8 @@ class RoomDesign {
       crumbled: crumbled ?? this.crumbled,
       openSky: openSky ?? this.openSky,
       vaulted: vaulted ?? this.vaulted,
+      trim: trim ?? this.trim,
+      lamps: lamps ?? this.lamps,
       snow: snow ?? this.snow,
       wet: wet ?? this.wet,
       backdrop: backdrop ?? this.backdrop,
@@ -1447,6 +1630,8 @@ class RoomDesign {
     if (rough && !outdoor) 'rough': true,
     if (crumbled && !outdoor) 'crumbled': true,
     if (vaulted && !outdoor) 'vaulted': true,
+    if (!trim.plain && !outdoor) 'wallTrim': trim.toJson(),
+    if (lamps != RoomLamps.standard && !outdoor) 'lamps': lamps.toJson(),
     if (snowy) 'snow': snow,
     if (outdoor && wet > 0) 'wet': wet,
     if (outdoor && backdrop != AreaBackdrop.none) 'backdrop': backdrop.name,
@@ -1576,6 +1761,8 @@ class RoomDesign {
       crumbled: !outdoor && j['crumbled'] == true,
       openSky: openSky,
       vaulted: !outdoor && j['vaulted'] == true,
+      trim: outdoor ? WallTrim.none : WallTrim.fromJson(j['wallTrim']),
+      lamps: outdoor ? RoomLamps.standard : RoomLamps.fromJson(j['lamps']),
       snow: outdoor ? (numOf(j['snow'])?.toDouble() ?? 0).clamp(0.0, 1.0) : 0,
       wet: outdoor ? (numOf(j['wet'])?.toDouble() ?? 0).clamp(0.0, 1.0) : 0,
       backdrop: outdoor
@@ -1627,6 +1814,8 @@ class RoomDesign {
       other.crumbled == crumbled &&
       other.openSky == openSky &&
       other.vaulted == vaulted &&
+      other.trim == trim &&
+      other.lamps == lamps &&
       other.snow == snow &&
       other.wet == wet &&
       other.backdrop == backdrop &&
@@ -1671,6 +1860,8 @@ class RoomDesign {
       crumbled,
       openSky,
       vaulted,
+      trim,
+      lamps,
       snow,
       wet,
       backdrop,
@@ -1731,6 +1922,206 @@ class WallRun {
     'to': to,
   };
 }
+
+/// An indoor room's light: how bright its lamps are and how far they
+/// reach (times what each lamp has of its own), and how much light the
+/// room has without them (1: soft daylight, the floor already fully
+/// lit; less: darker, so the lamps' pools show). [standard]: as every
+/// room was.
+class RoomLamps {
+  const RoomLamps({this.brightness = 1, this.reach = 1, this.daylight = 1});
+  static const standard = RoomLamps();
+  final double brightness, reach, daylight;
+
+  static const minBrightness = 0.1, maxBrightness = 3.0;
+  static const minReach = 0.3, maxReach = 3.0;
+  static const minDaylight = 0.1, maxDaylight = 1.0;
+  static const brightnessStep = 0.1, reachStep = 0.1, daylightStep = 0.05;
+
+  static double _on(double v, double low, double high, double step) {
+    final n = (1 / step).round();
+    return (v.clamp(low, high) * n).round() / n;
+  }
+
+  RoomLamps copyWith({double? brightness, double? reach, double? daylight}) =>
+      RoomLamps(
+        brightness: _on(
+          brightness ?? this.brightness,
+          minBrightness,
+          maxBrightness,
+          brightnessStep,
+        ),
+        reach: _on(reach ?? this.reach, minReach, maxReach, reachStep),
+        daylight: _on(
+          daylight ?? this.daylight,
+          minDaylight,
+          maxDaylight,
+          daylightStep,
+        ),
+      );
+
+  Map<String, Object?> toJson() => {
+    if (brightness != 1) 'brightness': brightness,
+    if (reach != 1) 'reach': reach,
+    if (daylight != 1) 'daylight': daylight,
+  };
+
+  static RoomLamps fromJson(Object? j) => j is! Map
+      ? standard
+      : standard.copyWith(
+          brightness: numOf(j['brightness'])?.toDouble(),
+          reach: numOf(j['reach'])?.toDouble(),
+          daylight: numOf(j['daylight'])?.toDouble(),
+        );
+
+  @override
+  bool operator ==(Object other) =>
+      other is RoomLamps &&
+      other.brightness == brightness &&
+      other.reach == reach &&
+      other.daylight == daylight;
+
+  @override
+  int get hashCode => Object.hash(brightness, reach, daylight);
+}
+
+/// An indoor room's dressed walls: one side in a finish of its own, a
+/// lower band in a second finish, a skirting and a cornice
+/// (wall_trim_build.dart). [none]: the walls in one finish, as they are.
+class WallTrim {
+  const WallTrim({
+    this.wall,
+    this.wallFinish,
+    this.band,
+    this.bandHeight = 1.0,
+    this.rail = true,
+    this.skirting,
+    this.cornice,
+    this.colour,
+  });
+  static const none = WallTrim();
+
+  /// The side whose walls are in [wallFinish] (every run of wall facing
+  /// that way); null: none.
+  final RoomWall? wall;
+  final String? wallFinish;
+
+  /// The lower band's finish (null: none), how high it reaches (metres),
+  /// and whether a rail runs along its top.
+  final String? band;
+  final double bandHeight;
+  final bool rail;
+
+  /// The skirting's and the cornice's style ([skirtingStyles],
+  /// [corniceStyles]; null: none), and the colour of both and the rail
+  /// (null: [wallTrimColour]).
+  final String? skirting, cornice;
+  final int? colour;
+
+  static const minBand = 0.4, maxBand = 2.0, bandStep = 0.1;
+  static const skirtingStyles = [
+    ('board', 'Plain board'),
+    ('tall', 'Tall, stepped'),
+    ('stone', 'Stone blocks'),
+  ];
+  static const corniceStyles = [
+    ('cove', 'Curved'),
+    ('stepped', 'Stepped'),
+    ('blocks', 'Row of blocks'),
+  ];
+
+  /// Whether it changes nothing.
+  bool get plain =>
+      (wall == null || wallFinish == null) && band == null && !moulded;
+
+  /// Whether it has a skirting, a rail or a cornice.
+  bool get moulded =>
+      skirting != null || cornice != null || (band != null && rail);
+
+  /// The finishes it adds to the walls'.
+  Set<String> get finishes => {if (wall != null) ?wallFinish, ?band};
+
+  WallTrim copyWith({
+    RoomWall? Function()? wall,
+    String? Function()? wallFinish,
+    String? Function()? band,
+    double? bandHeight,
+    bool? rail,
+    String? Function()? skirting,
+    String? Function()? cornice,
+    int? Function()? colour,
+  }) => WallTrim(
+    wall: wall == null ? this.wall : wall(),
+    wallFinish: wallFinish == null ? this.wallFinish : wallFinish(),
+    band: band == null ? this.band : band(),
+    bandHeight: bandHeight ?? this.bandHeight,
+    rail: rail ?? this.rail,
+    skirting: skirting == null ? this.skirting : skirting(),
+    cornice: cornice == null ? this.cornice : cornice(),
+    colour: colour == null ? this.colour : colour(),
+  );
+
+  Map<String, Object?> toJson() => {
+    if (wall != null && wallFinish != null) ...{
+      'wall': wall!.name,
+      'wallFinish': wallFinish,
+    },
+    if (band != null) ...{
+      'band': band,
+      'bandHeight': bandHeight,
+      if (!rail) 'rail': false,
+    },
+    'skirting': ?skirting,
+    'cornice': ?cornice,
+    if (colour != null) 'colour': colourHex(colour!),
+  };
+
+  static WallTrim fromJson(Object? j) {
+    if (j is! Map) return none;
+    String? one(List<(String, String)> styles, Object? id) =>
+        styles.any((s) => s.$1 == id) ? id! as String : null;
+    final wall = RoomWall.values.where((w) => w.name == j['wall']).firstOrNull;
+    final own = j['wallFinish'], band = j['band'];
+    final h = numOf(j['bandHeight'])?.toDouble() ?? 1.0;
+    return WallTrim(
+      wall: own is String ? wall : null,
+      wallFinish: own is String && wall != null ? own : null,
+      band: band is String ? band : null,
+      bandHeight: (h.clamp(minBand, maxBand) * 10).round() / 10,
+      rail: j['rail'] != false,
+      skirting: one(skirtingStyles, j['skirting']),
+      cornice: one(corniceStyles, j['cornice']),
+      colour: colourFromHex(j['colour']),
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is WallTrim &&
+      other.wall == wall &&
+      other.wallFinish == wallFinish &&
+      other.band == band &&
+      other.bandHeight == bandHeight &&
+      other.rail == rail &&
+      other.skirting == skirting &&
+      other.cornice == cornice &&
+      other.colour == colour;
+
+  @override
+  int get hashCode => Object.hash(
+    wall,
+    wallFinish,
+    band,
+    bandHeight,
+    rail,
+    skirting,
+    cornice,
+    colour,
+  );
+}
+
+/// The skirting, rail and cornice unless they have a colour of their own.
+const wallTrimColour = 0xFFF0E6D2;
 
 /// The runs of wall round [d]'s floor (see [RoomDesign.wallRuns]).
 List<WallRun> computeWallRuns(RoomDesign d) {
@@ -1852,6 +2243,9 @@ String? planProblem(Set<(int, int)> cut, int w, int d) {
 /// a solid parapet round its open edges, columns under it, and its
 /// [stairs] (stairs and ramps) down to the floor.
 class RoomDeck {
+  static String? _styleIn(List<(String, String)> styles, Object? id) =>
+      styles.any((s) => s.$1 == id) ? id! as String : null;
+
   const RoomDeck({
     required this.id,
     required this.x,
@@ -1863,6 +2257,10 @@ class RoomDeck {
     this.solid = false,
     this.finish,
     this.lip,
+    this.columns,
+    this.arches,
+    this.rail,
+    this.trim,
   });
   final String id;
   final int x, z, width, depth;
@@ -1878,8 +2276,38 @@ class RoomDeck {
   /// [parapet].
   final double? lip;
 
-  /// How high its parapet (or lip) stands over its top.
-  double get parapetHeight => solid && lip != null ? lip! : parapet;
+  /// The style of its columns ([columnStyles]; null: slim square posts),
+  /// the arches between them along its open edges ([archStyles]; null:
+  /// none), what stands along those edges ([railStyles]; null: the solid
+  /// parapet), and the colour of all three (null: [deckTrimColour], pale
+  /// stone). A solid ledge has no columns or arches.
+  final String? columns, arches, rail;
+  final int? trim;
+
+  /// The styles: (id, name).
+  static const columnStyles = [
+    ('pier', 'Stone piers'),
+    ('round', 'Round columns'),
+    ('twisted', 'Twisted columns'),
+    ('blocks', 'Stacked blocks'),
+  ];
+  static const archStyles = [
+    ('round', 'Round arches'),
+    ('pointed', 'Pointed arches'),
+    ('low', 'Low arches'),
+  ];
+  static const railStyles = [
+    ('banister', 'Banister'),
+    ('iron', 'Iron rail'),
+    ('open', 'Nothing'),
+  ];
+
+  /// How high its parapet (or lip, or rail) stands over its top.
+  double get parapetHeight => rail != null
+      ? (rail == 'open' ? 0 : parapet)
+      : solid && lip != null
+      ? lip!
+      : parapet;
 
   /// A solid ledge (a cave's rock shelf, a ruin's raised dais): filled
   /// down to the floor, its sides in the walls' finish, no columns and
@@ -1920,6 +2348,10 @@ class RoomDeck {
     bool? solid,
     String? Function()? finish,
     double? Function()? lip,
+    String? Function()? columns,
+    String? Function()? arches,
+    String? Function()? rail,
+    int? Function()? trim,
   }) => RoomDeck(
     id: id ?? this.id,
     x: x ?? this.x,
@@ -1931,6 +2363,10 @@ class RoomDeck {
     solid: solid ?? this.solid,
     finish: finish == null ? this.finish : finish(),
     lip: lip == null ? this.lip : lip(),
+    columns: columns == null ? this.columns : columns(),
+    arches: arches == null ? this.arches : arches(),
+    rail: rail == null ? this.rail : rail(),
+    trim: trim == null ? this.trim : trim(),
   );
 
   RoomDeck withStair(RoomStair s) =>
@@ -1947,6 +2383,9 @@ class RoomDeck {
     if (solid) 'solid': true,
     if (solid && finish != null) 'finish': finish,
     if (solid && lip != null) 'lip': lip,
+    if (!solid) ...{'columns': ?columns, 'arches': ?arches},
+    'rail': ?rail,
+    if (trim != null) 'trim': colourHex(trim!),
   };
 
   static RoomDeck? fromJson(Object? j) {
@@ -1971,6 +2410,10 @@ class RoomDeck {
       lip: j['solid'] == true && numOf(j['lip']) != null
           ? (j['lip'] as num).toDouble()
           : null,
+      columns: _styleIn(columnStyles, j['columns']),
+      arches: _styleIn(archStyles, j['arches']),
+      rail: _styleIn(railStyles, j['rail']),
+      trim: colourFromHex(j['trim']),
     );
   }
 
@@ -1986,6 +2429,10 @@ class RoomDeck {
       other.solid == solid &&
       other.finish == finish &&
       other.lip == lip &&
+      other.columns == columns &&
+      other.arches == arches &&
+      other.rail == rail &&
+      other.trim == trim &&
       _listEq(other.stairs, stairs);
 
   @override
@@ -2000,6 +2447,10 @@ class RoomDeck {
     solid,
     finish,
     lip,
+    columns,
+    arches,
+    rail,
+    trim,
   );
 }
 

@@ -17,6 +17,10 @@ void main() {
       ),
     },
     data: const {
+      // (Indoor lamps are not baked: a game lights them, and can switch
+      // them.)
+      'lampBrightness': 'each lamp node: extras.logic.light.power',
+      'lampReach': 'each lamp node: extras.logic.light.range',
       // What only a game reads, all in the area's extras (EXPORTS.md,
       // "Room: `<name>.glb`").
       'glow': 'extras.skyFade: the game draws the sky',

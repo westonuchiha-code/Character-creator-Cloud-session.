@@ -67,6 +67,7 @@ import 'snow_ground.dart'
     show frostedWall, iceFinish, slushRoadFinish, slushedPaint, snowyGround;
 import 'vault.dart';
 import 'walk_platforms.dart';
+import 'windows.dart';
 
 part 'area_backdrop_build.dart';
 part 'bank_build.dart';
@@ -78,9 +79,12 @@ part 'closure_build.dart';
 part 'edge_build.dart';
 part 'fence_build.dart';
 part 'ground_build.dart';
+part 'deck_build.dart';
 part 'halo_build.dart';
 part 'shadow_build.dart';
 part 'wet_shine_build.dart';
+part 'wall_trim_build.dart';
+part 'window_build.dart';
 part 'landform_build.dart';
 part 'lining_build.dart';
 part 'openings.dart';
@@ -180,7 +184,8 @@ double doorSwingLimit(RoomDesign d, RoomOpening o) {
   }
   for (final ob in d.objects) {
     final ty = roomObjectType(ob.type);
-    if (ty == null || ty.cover || ob.on != null || ob.level != 0) continue;
+    if (ty == null || ty.cover || ob.on != null || ob.level != o.level)
+      continue;
     final (w, dd) = ty.footprint(ob.turn);
     blockers.add((
       ob.x * c - hw,
@@ -337,8 +342,13 @@ class RoomLight {
     this.position,
     this.tag, {
     this.on = true,
+    this.direction,
+    this.inner = 0,
+    this.outer = 0,
     String? node,
   }) : _node = node;
+
+  /// The object it is of (a window's light: the window).
   final String objectId;
   final Vector3 position;
   final LightTag tag;
@@ -346,6 +356,11 @@ class RoomLight {
   /// Whether it is on (a light that is off is kept, dark, so it can be
   /// switched on: [RoomView.setLight]).
   final bool on;
+
+  /// A window's soft light: the way it shines, whole within [inner]
+  /// degrees of it, gone at [outer] (null: a lamp, all round).
+  final Vector3? direction;
+  final double inner, outer;
 
   /// The node that shows it (its object's; a viaduct's lamps': theirs).
   String get node => _node ?? 'obj_$objectId';
@@ -451,8 +466,9 @@ RoomModel _builtModel(
     d.name,
     extras: {
       'room': d.name,
-      // (Under a sky: its light, dimmer and cooler at dusk.)
-      if (d.hasSky)
+      // (Under a sky: its light, dimmer and cooler at dusk; indoors: a
+      // room's own that is not the plain daylight.)
+      if (d.hasSky || d.lamps.daylight != 1)
         'light': {
           'ambient': colourHex(ambient),
           'sun': colourHex(sun),
@@ -562,7 +578,7 @@ RoomModel _builtModel(
       continue;
     }
     final cut = cutaway != null && wallFacesCamera(run.side, cutaway);
-    final (full, stub) = _wall(d, run, walls);
+    final (full, stub) = _wall(d, run, wallFinishOf(d, run.side));
     full.visible = !cut;
     stub.visible = cut;
     fullWalls[run.name] = full;
@@ -576,8 +592,20 @@ RoomModel _builtModel(
     root.children.add(_deck(d, k, floor));
   }
 
-  // The objects.
   final lights = <RoomLight>[];
+  // (The light windows throw in: window_build.dart.)
+  if (!d.outdoor) {
+    for (final o in d.openings) {
+      final thrown = _windowLight(d, o, (run, m) => _onWallFace(d, run, m));
+      if (thrown == null) continue;
+      for (final (part, run) in thrown.$1) {
+        (fullWalls[run?.name] ?? root).children.add(part);
+      }
+      lights.add(thrown.$2);
+    }
+  }
+
+  // The objects.
   final items = <String, ItemModel>{};
   final doors = {
     for (final o in d.openings)
@@ -597,7 +625,7 @@ RoomModel _builtModel(
           rot,
           Vector3.all(1),
         ).transformed3(Vector3(l.x, l.y, l.z)),
-        l,
+        l.inRoom(d.lamps),
         on: o.flag('on'),
       ),
     );
@@ -615,10 +643,26 @@ RoomModel _builtModel(
     if (item != null) items[o.id] = item;
     final part =
         (item != null
-              ? roomItemPart(o, t, item)
+              ? roomItemPart(
+                  o,
+                  t,
+                  item,
+                  shade: d.outdoor || d.lamps.daylight == 1
+                      ? null
+                      : colourFromHex(thingLightJson(d)['multiply']),
+                )
               : _object(t, o, doors: doors, allLooks: allLooks))
           ..position.setValues(x, y, z)
           ..rotation.setFrom(rot);
+    // (Its lamp as it is in this room, for a game that lights it.)
+    if (t.tags.light case final l? when d.lamps != RoomLamps.standard) {
+      if (part.extras['logic'] case final Map logic) {
+        part.extras['logic'] = {
+          ...logic.cast<String, Object?>(),
+          'light': l.inRoom(d.lamps).toJson(),
+        };
+      }
+    }
     if (o.platform != null) _setPlatform(d, o, part);
     final wall = t.mount == RoomMount.wall
         ? fullWalls[wallRunOfObject(d, o)?.name]
@@ -797,6 +841,13 @@ RoomModel _builtModel(
             roomFinish(f, FinishUse.walls),
             roomFinish(f, FinishUse.walls).pixels(),
           ),
+      // (The walls' second finishes: [WallTrim].)
+      if (!d.outdoor)
+        for (final f in d.trim.finishes)
+          ledgeMaterial(f): (
+            roomFinish(f, FinishUse.walls),
+            roomFinish(f, FinishUse.walls).pixels(),
+          ),
     },
     lights,
     items: items,
@@ -910,6 +961,10 @@ String ledgeMaterial(String id) => 'ledge:$id';
 /// Colours of a deck's slab, columns and parapet (its floor's colour
 /// darker, a concrete grey), its stairs' treads and risers.
 const deckShellColour = 0xFF8C8A86, deckRailColour = 0xFFC8D0DA;
+
+/// A deck's dressed stone (its column, arch and rail styles) unless it
+/// has a colour of its own.
+const deckTrimColour = 0xFFE4D6BE;
 
 /// Floor finish [id] of [d]: outdoors as ground that hides its repeat
 /// (ground_variety.dart), under its snow if it has any ([side]: a bank's
@@ -1078,7 +1133,18 @@ RoomPart _deck(RoomDesign d, RoomDeck k, RoomFinish floor) {
   // slab (which hides what goes into it but is not drawn with them).
   final kit = ShapeKit();
   const pc = deckColumn;
-  for (final (cx, cz) in deckColumnCells(d, k)) {
+  final trim = _Trim();
+  final dressed = k.columns != null || k.arches != null;
+  if (dressed) {
+    _deckColumns(
+      trim,
+      d,
+      k,
+      (side, a) => beyond(side, a) && !stairSpan[side]!.contains(a),
+    );
+  }
+  for (final (cx, cz)
+      in dressed ? const <(int, int)>[] : deckColumnCells(d, k)) {
     final (mx, mz) = d.cellCentre(cx, cz);
     kit.box(pc, y0, pc, deckShellColour, mx, y0 / 2, mz);
   }
@@ -1086,7 +1152,17 @@ RoomPart _deck(RoomDesign d, RoomDeck k, RoomFinish floor) {
   final ph = k.parapetHeight;
   // (A solid ledge's parapet: a lip of its rock, a shade darker.)
   final rail = k.solid ? shade(sides.colour, 0.82) : deckRailColour;
+  if (k.rail == 'banister' || k.rail == 'iron') {
+    // (Where a parapet would be: not where a like deck goes on, nor where
+    // a higher one's stairs come down.)
+    _deckRail(trim, d, k, [
+      for (final side in RoomWall.values)
+        for (final (a, b) in spans(side, (a) => parapetAt(d, k, side, a)))
+          (side, a, b),
+    ]);
+  }
   for (final side in RoomWall.values) {
+    if (k.rail != null) break;
     final l = k.edgeLine(side) * c;
     for (final (a, b) in spans(side, (a) => parapetAt(d, k, side, a))) {
       // (On over an inner corner it makes with a like deck's.)
@@ -1182,6 +1258,7 @@ RoomPart _deck(RoomDesign d, RoomDeck k, RoomFinish floor) {
         'deck_${k.id}_build',
         mesh: _merge(kit.parts, all: kit.parts, cull: [...kit.parts, slabBox]),
       ),
+    ...trim.parts('deck_${k.id}_trim'),
   ];
   return RoomPart('deck_${k.id}', children: children, extras: deckInfo(d, k));
 }
@@ -1256,6 +1333,9 @@ Map<String, Object?> deckInfo(RoomDesign d, RoomDeck k) {
     'slab': RoomDeck.slab,
     if (k.solid) 'solid': true,
     'parapet': k.parapetHeight,
+    'columnStyle': ?k.columns,
+    'arches': ?k.arches,
+    'rail': ?k.rail,
     'columns': [
       for (final (x, z) in deckColumnCells(d, k)) [x, z],
     ],
@@ -1669,6 +1749,16 @@ List<(double, double, double, double)> floorRects(RoomDesign d) {
   final yard = d.openSky && !d.outdoor;
   final t = roomWallDepth(d);
   final sm = yard ? finish.metres : 1.0;
+  // (Its pieces cut at the same places, so they share every corner and
+  // no speck shows between them: a yard's, and a room's with openings or
+  // a band that older rooms do not have.)
+  final tight =
+      yard ||
+      !d.outdoor &&
+          !d.rough &&
+          !d.crumbled &&
+          (d.trim.band != null ||
+              d.openings.any((o) => o.level == 1 || o.styleInfo?.tall != null));
   final convex = run.convexStart(d);
   final openings = [
     for (final o in d.openings)
@@ -1677,28 +1767,50 @@ List<(double, double, double, double)> floorRects(RoomDesign d) {
           final a = f.u(o.at), b = f.u(o.at + o.width);
           // (A styled one's hole keeps in from its cells: its trim stands
           // in that band.)
-          final inset = o.style == null ? 0.0 : openingInset;
+          final inset = openingInsetOf(o);
           return (o, math.min(a, b) + inset, math.max(a, b) - inset);
         }(),
   ]..sort((x, y) => x.$2.compareTo(y.$2));
 
   // Columns along the wall: (u0, u1, the opening in it or null).
-  final cols = <(double, double, RoomOpening?)>[];
-  var u = convex ? -t : t;
-  for (final (o, a, b) in openings) {
-    if (a > u + 1e-6) cols.add((u, a, null));
-    cols.add((a, b, o));
-    u = b;
+  // (Doors and windows over one another, off a deck and under it, are one
+  // column, by its first: [stacked].)
+  List<(double, double, RoomOpening?)> columns(
+    List<(RoomOpening, double, double)> openings,
+    double from,
+    double to, {
+    Map<RoomOpening, List<(RoomOpening, double, double)>>? stacks,
+  }) {
+    final cols = <(double, double, RoomOpening?)>[];
+    var u = from;
+    for (final (o, a, b) in openings) {
+      if (a < u - 1e-6 && cols.isNotEmpty && cols.last.$3 != null) {
+        final (p, _, first) = cols.removeLast();
+        (stacks![first!] ??= [
+          openings.firstWhere((x) => x.$1 == first),
+        ]).add((o, a, b));
+        u = math.max(u, b);
+        cols.add((p, u, first));
+        continue;
+      }
+      if (a > u + 1e-6) cols.add((u, a, null));
+      cols.add((a, b, o));
+      u = b;
+    }
+    if (to > u + 1e-6) cols.add((u, to, null));
+    return cols;
   }
-  final end = f.len;
-  if (end > u + 1e-6) cols.add((u, end, null));
+
+  final stacked = <RoomOpening, List<(RoomOpening, double, double)>>{};
+  final start = convex ? -t : t, end = f.len;
+  final cols = columns(openings, start, end, stacks: stacked);
 
   final inner = MeshBuilder(), shell = MeshBuilder();
   final edge = shade(finish.colour, 0.82);
   // (A crumbled ruin: every face of the run with a column at each half
   // metre along it, so their broken tops are one line, rough_build.dart.)
   List<double>? knots(double from, double to) {
-    if ((!d.crumbled && !yard) || d.outdoor) return null;
+    if ((!d.crumbled && !tight) || d.outdoor) return null;
     final out = <double>[0];
     final span = to - from;
     if (span.abs() < 1e-9) return null;
@@ -1733,7 +1845,7 @@ List<(double, double, double, double)> floorRects(RoomDesign d) {
   // (A yard: every wall, and every piece of one round its openings, cut
   // at the same heights, those of all its openings among them: where two
   // pieces meet they share every corner, and no speck of sky shows.)
-  final levels = !yard
+  final levels = !tight
       ? const <double>[]
       : ({
           0.0,
@@ -1742,17 +1854,18 @@ List<(double, double, double, double)> floorRects(RoomDesign d) {
             for (final o in d.openings)
               if (o.wall == r.side && d.runOf(o) == r)
                 ...() {
-                  final (a, b) = o.style == null
-                      ? (o.bottom, o.top)
-                      : openingSpan(
-                          o,
-                          o.width * RoomDesign.cell - 2 * openingInset,
-                          h,
-                        );
-                  return [a, b];
+                  final (a, b) = _spanOver(
+                    d,
+                    r,
+                    o,
+                    0,
+                    o.width * RoomDesign.cell - 2 * openingInset,
+                  );
+                  return [a, b, d.floorOf(o)];
                 }(),
+          if (d.trim.band != null) d.trim.bandHeight,
         }.toList()..sort());
-  List<double>? rowsOf(double y0, double y1) => !yard
+  List<double>? rowsOf(double y0, double y1) => !tight
       ? null
       : [
           0,
@@ -1772,8 +1885,8 @@ List<(double, double, double, double)> floorRects(RoomDesign d) {
     required bool bottom,
     bool stubbed = false,
     bool? first,
-    (double, double)? leftHole,
-    (double, double)? rightHole,
+    List<(double, double)>? leftHoles,
+    List<(double, double)>? rightHoles,
   }) {
     final l = u1 - u0, hh = y1 - y0;
     // (The inside face from the run's very start: 0, past a stopped-short
@@ -1828,30 +1941,34 @@ List<(double, double, double, double)> floorRects(RoomDesign d) {
       _face(shell, [u0, y0, -t], [l, 0, 0], [0, 0, t], (l / 1).ceil(), 1, sm);
     }
     if (right) {
-      _face(
-        shell,
-        [u1, rightHole?.$1 ?? y0, 0],
-        [0, 0, -t],
-        [0, rightHole == null ? hh : rightHole.$2 - rightHole.$1, 0],
-        1,
-        (hh / 1).ceil(),
-        sm,
-        v0: yard ? rightHole?.$1 ?? y0 : 0,
-        rows: rowsOf(rightHole?.$1 ?? y0, rightHole?.$2 ?? y1),
-      );
+      for (final (a, b) in rightHoles ?? [(y0, y1)]) {
+        _face(
+          shell,
+          [u1, a, 0],
+          [0, 0, -t],
+          [0, b - a, 0],
+          1,
+          (hh / 1).ceil(),
+          sm,
+          v0: yard ? a : 0,
+          rows: rowsOf(a, b),
+        );
+      }
     }
     if (left) {
-      _face(
-        shell,
-        [u0, leftHole?.$1 ?? y0, -t],
-        [0, 0, t],
-        [0, leftHole == null ? hh : leftHole.$2 - leftHole.$1, 0],
-        1,
-        (hh / 1).ceil(),
-        sm,
-        v0: yard ? leftHole?.$1 ?? y0 : 0,
-        rows: rowsOf(leftHole?.$1 ?? y0, leftHole?.$2 ?? y1),
-      );
+      for (final (a, b) in leftHoles ?? [(y0, y1)]) {
+        _face(
+          shell,
+          [u0, a, -t],
+          [0, 0, t],
+          [0, b - a, 0],
+          1,
+          (hh / 1).ceil(),
+          sm,
+          v0: yard ? a : 0,
+          rows: rowsOf(a, b),
+        );
+      }
     }
   }
 
@@ -1860,100 +1977,176 @@ List<(double, double, double, double)> floorRects(RoomDesign d) {
   final foot = yard ? -0.06 : 0.0;
   // (Beside an opening a yard's wall is closed only as high as the hole:
   // past it that side would show as a line in the lit wall.)
-  (double, double)? holeOf((double, double, RoomOpening?) c) => switch (c.$3) {
-    final o? when yard =>
-      o.style == null ? (o.bottom, o.top) : openingSpan(o, c.$2 - c.$1, h),
-    _ => null,
-  };
+  // ([u]: that side; [low], [high]: how far up the wall it is built.
+  // Openings over one another: each that reaches it.)
+  List<(double, double)>? holesOf(
+    (double, double, RoomOpening?) c,
+    double u,
+    double low,
+    double high,
+  ) {
+    final o = c.$3;
+    if (o == null || !yard) return null;
+    return [
+      for (final (o, a, b) in stacked[o] ?? [(o, c.$1, c.$2)])
+        if ((a - u).abs() < 1e-6 || (b - u).abs() < 1e-6)
+          if (_spanOver(d, run, o, a, b) case final (double, double) s
+              when s.$1 < high && s.$2 > low)
+            s,
+    ];
+  }
 
   final doors = <RoomPart>[];
-  for (final (i, (u0, u1, o)) in cols.indexed) {
-    final prevOpen = i > 0 && cols[i - 1].$3 != null;
-    final nextOpen = i < cols.length - 1 && cols[i + 1].$3 != null;
-    if (o == null) {
-      rect(
-        u0,
-        u1,
-        foot,
-        h,
-        // (Ends: only a reached-over start shows; the other ends lie
-        // against the next run.)
-        left: (i == 0 && convex) || prevOpen,
-        right: nextOpen,
-        top: true,
-        bottom: false,
-        leftHole: prevOpen ? holeOf(cols[i - 1]) : null,
-        rightHole: nextOpen ? holeOf(cols[i + 1]) : null,
-      );
-      continue;
-    }
-    // (A gateway in a fence: a gap.)
-    if (d.outdoor) continue;
-    final (y0, y1) = o.style == null
-        ? (o.bottom, o.top)
-        : openingSpan(o, u1 - u0, h);
-    final shape = _holeShape(o, u0, u1 - u0, y0, y1);
-    // (A yard has the sky behind it: over an arch the wall laps a hair
-    // down past the pieces round it, so no line of sky shows there.)
-    final lap = yard ? 0.002 : 0.0;
-    if (y0 > 0) {
-      rect(
-        u0,
-        u1,
-        foot,
-        y0,
-        left: false,
-        right: false,
-        // (Under a round hole the wall goes on up round it.)
-        top: shape == null || o.style == 'arch',
-        bottom: false,
-        first: i == 0,
-      );
-    }
-    if (y1 < h) {
-      rect(
-        u0,
-        u1,
-        shape == null ? y1 : y1 - lap,
-        h,
-        left: false,
-        right: false,
-        top: true,
-        bottom: shape == null,
-        first: i == 0,
-      );
-    }
-    if (shape != null) {
-      _shapedWall(
-        inner,
-        shell,
-        shape.$1,
-        shape.$2,
-        u0,
-        u1,
-        y0,
-        y1,
-        finish.metres,
-        depth: t,
-        shellMetres: yard ? sm : null,
-      );
-    }
-    doors.add(
-      o.style == null
+  // The columns [cols] of the wall from [low] up to [h].
+  // ([first]: from the run's very start.)
+  void build(
+    List<(double, double, RoomOpening?)> cols,
+    double low,
+    double h, {
+    bool whole = true,
+    bool first = true,
+  }) {
+    for (final (i, (u0, u1, o)) in cols.indexed) {
+      final prevOpen = i > 0 && cols[i - 1].$3 != null;
+      final nextOpen = i < cols.length - 1 && cols[i + 1].$3 != null;
+      if (o == null) {
+        rect(
+          u0,
+          u1,
+          low,
+          h,
+          // (Ends: only a reached-over start shows; the other ends lie
+          // against the next run.)
+          left: (i == 0 && convex && whole) || prevOpen,
+          right: nextOpen,
+          top: true,
+          bottom: false,
+          first: i == 0 && first,
+          leftHoles: prevOpen ? holesOf(cols[i - 1], u0, low, h) : null,
+          rightHoles: nextOpen ? holesOf(cols[i + 1], u1, low, h) : null,
+        );
+        continue;
+      }
+      // (A gateway in a fence: a gap.)
+      if (d.outdoor) continue;
+      if (whole && stacked[o] != null) {
+        // (One over another: the wall under the upper ones' floor, with
+        // the lower ones in it, and the wall over it.)
+        final all = stacked[o]!;
+        final cut = all
+            .where((x) => x.$1.level == 1)
+            .map((x) => d.floorOf(x.$1))
+            .reduce(math.min);
+        for (final level in const [0, 1]) {
+          build(
+            columns(
+              [
+                for (final x in all)
+                  if (x.$1.level == level) x,
+              ],
+              u0,
+              u1,
+            ),
+            level == 0 ? low : cut,
+            level == 0 ? cut : h,
+            whole: false,
+            first: i == 0 && first,
+          );
+        }
+        continue;
+      }
+      final up = d.floorOf(o);
+      final (y0, y1) = _spanOver(d, run, o, u0, u1);
+      final shape = _holeShape(o, u0, u1 - u0, y0, y1);
+      // (A yard has the sky behind it: over an arch the wall laps a hair
+      // down past the pieces round it, so no line of sky shows there.)
+      final lap = yard && shape != null ? 0.002 : 0.0;
+      if (y0 > math.max(low, 0)) {
+        rect(
+          u0,
+          u1,
+          low,
+          y0,
+          left: false,
+          right: false,
+          // (Under a round hole the wall goes on up round it.)
+          top:
+              shape == null ||
+              o.style == 'arch' ||
+              (o.styleInfo?.tall ?? TallShape.round) != TallShape.round,
+          bottom: false,
+          first: i == 0 && first,
+        );
+      }
+      if (y1 < h) {
+        rect(
+          u0,
+          u1,
+          y1 - lap,
+          h,
+          left: false,
+          right: false,
+          top: true,
+          bottom: shape == null,
+          first: i == 0 && first,
+        );
+      }
+      if (shape != null) {
+        _shapedWall(
+          inner,
+          shell,
+          shape.$1,
+          shape.$2,
+          u0,
+          u1,
+          y0,
+          y1,
+          finish.metres,
+          depth: t,
+          shellMetres: yard ? sm : null,
+        );
+      }
+      final part = o.style == null
           ? _openingPart(o, u0, u1, doorSwingLimit(d, o))
-          : _styledOpening(o, u0, u1, h, doorSwingLimit(d, o)),
-    );
+          : _styledOpening(
+              o,
+              u0,
+              u1,
+              _roomOver(d, run, o, u0, u1),
+              doorSwingLimit(d, o),
+              t,
+            );
+      // (Over a deck: up at its floor.)
+      if (up > 0) {
+        part.position.y = up;
+        part.extras['floor'] = round4(up);
+      }
+      doors.add(part);
+    }
   }
+
+  build(cols, foot, h);
 
   // The stub: a low band, open at the doors.
   final stubB = MeshBuilder(), stubShell = MeshBuilder();
   final sh = math.min(stubHeight, h);
-  for (final (i, (u0, u1, o)) in cols.indexed) {
+  // (Those over a deck do not come down to it.)
+  final low = openings.every((x) => x.$1.level == 0)
+      ? cols
+      : columns(
+          [
+            for (final x in openings)
+              if (x.$1.level == 0) x,
+          ],
+          start,
+          end,
+        );
+  for (final (i, (u0, u1, o)) in low.indexed) {
     if (o != null && o.kind == OpeningKind.door) continue;
     final l = u1 - u0;
-    final prevDoor = i > 0 && cols[i - 1].$3?.kind == OpeningKind.door;
+    final prevDoor = i > 0 && low[i - 1].$3?.kind == OpeningKind.door;
     final nextDoor =
-        i < cols.length - 1 && cols[i + 1].$3?.kind == OpeningKind.door;
+        i < low.length - 1 && low[i + 1].$3?.kind == OpeningKind.door;
     final iu0 = i == 0 ? 0.0 : u0;
     _face(
       stubB,
@@ -2010,24 +2203,13 @@ List<(double, double, double, double)> floorRects(RoomDesign d) {
   final holes = [
     for (final (o, a, b) in openings)
       () {
-        final (y0, y1) = o.style == null
-            ? (o.bottom, o.top)
-            : openingSpan(o, b - a, h);
+        final (y0, y1) = _spanOver(d, run, o, a, b);
         return (a, b, y0, y1);
       }(),
   ];
-  Mesh onGround(Mesh m) => drape
-      ? _fenceOnGround(m, d, f.at, f.turn)
-      : d.outdoor
-      ? m
-      : d.crumbled
-      // (Broken down first, along the run as it was; then roughened.)
-      ? (d.rough
-            ? _roughWall(_crumbledWall(m, d, f, holes), d, f, holes)
-            : _crumbledWall(m, d, f, holes))
-      : d.rough
-      ? _roughWall(m, d, f, holes)
-      : m;
+  Mesh onGround(Mesh m) =>
+      drape ? _fenceOnGround(m, d, f.at, f.turn) : _weathered(m, d, f, holes);
+  final faces = <(Mesh, Mesh)>[];
   final name = run.name, stubName = run.name.replaceFirst('wall_', 'stub_');
   final full = RoomPart(
     name,
@@ -2037,17 +2219,31 @@ List<(double, double, double, double)> floorRects(RoomDesign d) {
     run: run,
     extras: extras,
     children: [
-      RoomPart(
+      ..._wallInsides(
+        d,
+        wall,
         '${name}_inside',
-        mesh: onGround(inner.build()),
-        material: 'walls',
+        inner.build(),
+        onGround,
+        faces,
       ),
       RoomPart(
         '${name}_edge',
         mesh: yard
             ? onGround(shell.build())
             : _coloured(onGround(shell.build()), edge),
-        material: yard ? 'walls' : 'shell',
+        // (The wall that differs is its own finish outside too.)
+        material: !yard
+            ? 'shell'
+            : d.trim.wall == wall && d.trim.wallFinish != null
+            ? ledgeMaterial(d.trim.wallFinish!)
+            : 'walls',
+      ),
+      ..._wallMouldings(
+        d,
+        run,
+        f,
+        d.rough || d.crumbled ? _onFaces(faces) : (m) => m,
       ),
       ...doors,
     ],
@@ -2061,11 +2257,7 @@ List<(double, double, double, double)> floorRects(RoomDesign d) {
     stub: true,
     extras: {...extras, 'stub': true},
     children: [
-      RoomPart(
-        '${stubName}_inside',
-        mesh: onGround(stubB.build()),
-        material: 'walls',
-      ),
+      ..._wallInsides(d, wall, '${stubName}_inside', stubB.build(), onGround),
       RoomPart(
         '${stubName}_edge',
         mesh: _coloured(onGround(stubShell.build()), edge),
@@ -2085,6 +2277,60 @@ List<(double, double, double, double)> floorRects(RoomDesign d) {
     ],
   );
   return (full, stub);
+}
+
+/// Wall mesh [m] (wall space) as a ruin's or a rock's is, clear of its
+/// [holes] (a whole smooth wall, or a fence: as it is).
+Mesh _weathered(
+  Mesh m,
+  RoomDesign d,
+  ({Vector3 at, double turn, double len, double Function(int) u}) f,
+  List<(double, double, double, double)> holes,
+) => d.outdoor
+    ? m
+    : d.crumbled
+    // (Broken down first, along the run as it was; then roughened.)
+    ? (d.rough
+          ? _roughWall(_crumbledWall(m, d, f, holes), d, f, holes)
+          : _crumbledWall(m, d, f, holes))
+    : d.rough
+    ? _roughWall(m, d, f, holes)
+    : m;
+
+/// [m], lying on the wall of [run] in room space, in that wall's own
+/// space, following the wall where it is rough or broken down.
+Mesh _onWallFace(RoomDesign d, WallRun run, Mesh m) {
+  final f = _wallFrame(d, run);
+  final back = Matrix4.inverted(
+    Matrix4.compose(
+      f.at,
+      Quaternion.axisAngle(Vector3(0, 1, 0), f.turn),
+      Vector3.all(1),
+    ),
+  );
+  final pos = Float32List(m.positions.length);
+  final nor = Float32List(m.normals.length);
+  final o = back.getTranslation();
+  for (var i = 0; i + 2 < pos.length; i += 3) {
+    pos.setAll(i, back.transformed3(_v3(m.positions, i ~/ 3)).storage);
+    nor.setAll(i, (back.transformed3(_v3(m.normals, i ~/ 3)) - o).storage);
+  }
+  return _weathered(
+    Mesh(
+      positions: pos,
+      normals: nor,
+      uvs: m.uvs,
+      indices: m.indices,
+      colors: m.colors,
+    ),
+    d,
+    f,
+    [
+      for (final w in d.openings)
+        if (d.runOf(w) == run)
+          if (_holeOf(d, w) case final g?) (g.u0, g.u1, g.y0, g.y1),
+    ],
+  );
 }
 
 /// A door's leaf on its hinges, or a window's glass and sill, in the gap
@@ -3387,6 +3633,15 @@ class RoomView {
     for (final n in _named['${id}_halo'] ?? const <Node>[]) {
       n.visible = on;
     }
+    // (A window's: what it casts goes with it.)
+    if (i >= 0 && model.lights[i].direction != null) {
+      for (final e in _named.entries) {
+        if (!e.key.startsWith('${id}_cast')) continue;
+        for (final n in e.value) {
+          n.visible = on;
+        }
+      }
+    }
     for (final n in glows ?? const <Node>[]) {
       final name = n.material?.name ?? '';
       final tex = name.contains(':') ? name.split(':').last : null;
@@ -3576,7 +3831,7 @@ class RoomView {
       // (The curtain was built [o.lift] up: scaled from there.)
       final d = model.design;
       final l = o.width * RoomDesign.cell - 2 * openingInset;
-      final (y0, y1) = openingSpan(o, l, d.wallHeight);
+      final (y0, y1) = openingSpan(o, l, d.wallHeight - d.floorOf(o));
       final down = (1 - k).clamp(0.0, 1.0);
       final hh = y1 - y0;
       final drop = shutterDrop(hh, down);
@@ -3610,8 +3865,8 @@ class RoomView {
     final a = (o.at + o.width / 2) * RoomDesign.cell;
     final l = d.lineOf(o) * RoomDesign.cell;
     final p = o.wall.alongX
-        ? Vector3(a - d.widthM / 2, 0, l - d.depthM / 2)
-        : Vector3(l - d.widthM / 2, 0, a - d.depthM / 2);
+        ? Vector3(a - d.widthM / 2, d.floorOf(o), l - d.depthM / 2)
+        : Vector3(l - d.widthM / 2, d.floorOf(o), a - d.depthM / 2);
     return (p, o.wall.inward);
   }
 
@@ -3651,6 +3906,14 @@ Surface? texturedSurface(String material) {
           texture: img,
           lit: false,
           clear: shadowClear,
+          name: material,
+        ),
+        // (A window's light: its picture added to what it falls on.)
+        'cast' => Surface(
+          texture: img,
+          lit: false,
+          clear: castClear,
+          doubleSided: true,
           name: material,
         ),
         'glow' => Surface(texture: img, lit: false, name: material),
@@ -3793,12 +4056,23 @@ Future<RoomView> instantiateRoom(RoomModel m) async {
   final root = make(m.root);
   final lights = [
     for (final l in m.lights)
-      PointLight(
-        position: l.position,
-        color: l.tag.colour,
-        range: l.tag.range,
-        intensity: l.on ? RoomView.lightIntensity * l.tag.power : 0,
-      ),
+      if (l.direction case final to?)
+        SpotLight(
+          position: l.position,
+          direction: to,
+          color: l.tag.colour,
+          range: l.tag.range,
+          intensity: l.on ? RoomView.lightIntensity * l.tag.power : 0,
+          inner: l.inner,
+          outer: l.outer,
+        )
+      else
+        PointLight(
+          position: l.position,
+          color: l.tag.colour,
+          range: l.tag.range,
+          intensity: l.on ? RoomView.lightIntensity * l.tag.power : 0,
+        ),
   ];
   return RoomView._(
     m,
@@ -3909,6 +4183,8 @@ Node openingPreviewNode(String? style, {OpeningKind kind = OpeningKind.door}) {
     name: 'preview',
     width: math.max(RoomDesign.minSize, cells + 2),
     depth: RoomDesign.minSize,
+    // (A tall window in a wall that takes it.)
+    height: s?.tall == null ? 2.6 : s!.top + 0.4,
     openings: [RoomOpening.of('p', s, RoomWall.back, 1, kind: kind)],
   );
   final wall = buildRoomModel(d).root.children

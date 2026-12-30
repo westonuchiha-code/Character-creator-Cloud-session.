@@ -202,7 +202,7 @@ Vector3? logicAnchor(RoomDesign d, String id) {
       RoomMount.floor => Vector3(x, y + t.height + 0.04, z),
       RoomMount.wall => Vector3(
         x + math.sin(a) * 0.12,
-        t.height - 0.04,
+        y + t.height - 0.04,
         z + math.cos(a) * 0.12,
       ),
       RoomMount.ceiling => Vector3(x, d.height - t.height - 0.04, z),
@@ -222,7 +222,7 @@ Vector3? logicAnchor(RoomDesign d, String id) {
   const back = RoomDesign.cell / 2;
   return Vector3(
     sx / cells.length - nx * back,
-    w.top - 0.2,
+    d.floorOf(w) + w.top - 0.2,
     sz / cells.length - nz * back,
   );
 }

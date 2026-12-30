@@ -543,6 +543,7 @@ class RoomController extends ChangeNotifier with SaveSlots {
     final (x, z) = openingCells(_design, o).first;
     cursorX = x;
     cursorZ = z;
+    cursorLevel = o.level;
     final incoming = _design.linksTo(id);
     set(
       _design.copyWith(
@@ -559,14 +560,16 @@ class RoomController extends ChangeNotifier with SaveSlots {
 
   /// The door or window on the wall beside the cursor (with nothing in
   /// hand).
-  RoomOpening? get openingHere =>
-      heldOpening != null ? null : openingAt(_design, cursorX, cursorZ);
+  RoomOpening? get openingHere => heldOpening != null
+      ? null
+      : openingAt(_design, cursorX, cursorZ, level: level) ??
+            openingAt(_design, cursorX, cursorZ);
 
   /// Where the door or window in hand would go (its id given if new).
   RoomOpening? get openingSpot {
     final w = heldOpening;
     if (w == null) return null;
-    final o = openingAtCursor(_design, w, cursorX, cursorZ);
+    final o = openingAtCursor(_design, w, cursorX, cursorZ, level);
     return o.id.isEmpty ? o.copyWith(id: _design.freeId(o.kind.name)) : o;
   }
 
@@ -890,6 +893,7 @@ class RoomController extends ChangeNotifier with SaveSlots {
       final (x, z) = openingCells(_design, w).first;
       cursorX = x;
       cursorZ = z;
+      cursorLevel = w.level;
     }
     notifyListeners();
   }

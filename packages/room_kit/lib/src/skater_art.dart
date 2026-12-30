@@ -54,6 +54,7 @@ import 'snow_ground.dart' show icePixels, snowCapPixels;
 import 'skater_graphics.dart';
 import 'street_objects.dart' show scrapTextures;
 import 'surface_art.dart';
+import 'windows.dart' show windowGlassTexture;
 
 part 'kg_art.dart';
 part 'ride_art.dart';
@@ -458,7 +459,8 @@ const stickerSizes = [
 ];
 
 /// The texture with [id] (null: none).
-RoomTexture? roomTexture(String id) => roomTextures[id] ?? realisticTexture(id);
+RoomTexture? roomTexture(String id) =>
+    roomTextures[id] ?? windowGlassTexture(id) ?? realisticTexture(id);
 
 final _images = <String, ui.Image>{};
 
