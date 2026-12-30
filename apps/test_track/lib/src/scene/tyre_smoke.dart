@@ -10,7 +10,6 @@
 /// than [TyreSmoke.mostCards].
 library;
 
-import 'dart:async';
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -22,6 +21,7 @@ import '../sim/car_body.dart';
 import '../sim/drift.dart';
 import '../sim/ground.dart';
 import '../sim/vec.dart';
+import 'rail_breaks.dart' show flipbookSquare;
 
 /// The smoke's files, read once and shared by every drive.
 class SmokeKit {
@@ -41,34 +41,13 @@ class SmokeKit {
       books,
       {
         for (final b in books.values)
-          b.name: await _straight(await bytes(b.image)),
+          b.name: await imageFromBytes(await bytes(b.image)),
       },
       {
         for (final r in rigs)
           r: RacingRigFile.parse(await text('$r.racingrig.json')),
       },
     );
-  }
-
-  /// A picture whose colours are not dimmed by its own alpha: a decoded
-  /// one is, and the see-through surfaces it is drawn with here do that
-  /// themselves (thin white smoke would come out grey).
-  static Future<ui.Image> _straight(Uint8List png) async {
-    final decoded = await imageFromBytes(png);
-    final w = decoded.width, h = decoded.height;
-    final px = await decoded.toByteData(
-      format: ui.ImageByteFormat.rawStraightRgba,
-    );
-    releaseImage(decoded);
-    final done = Completer<ui.Image>();
-    ui.decodeImageFromPixels(
-      px!.buffer.asUint8List(),
-      w,
-      h,
-      ui.PixelFormat.rgba8888,
-      done.complete,
-    );
-    return done.future;
   }
 
   final Map<String, Flipbook> books;
@@ -338,31 +317,44 @@ class TyreSmoke {
     return _pool[i];
   }
 
-  /// [book]'s frame [frame] as a square a metre across, its pivot at the
-  /// middle of its space, to the right along +X.
   Mesh _square(Flipbook book, int frame, bool mirrored) =>
-      _squares[(book.name, frame, mirrored)] ??= () {
-        final l = -book.pivotX, r = 1 - book.pivotX;
-        final t = book.pivotY, b = book.pivotY - 1;
-        var u0 = (frame + 0.004) / book.frames;
-        var u1 = (frame + 0.996) / book.frames;
-        if (mirrored) (u0, u1) = (u1, u0);
-        return Mesh(
-          positions: Float32List.fromList([l, t, 0, r, t, 0, l, b, 0, r, b, 0]),
-          normals: Float32List.fromList([0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1]),
-          uvs: Float32List.fromList([u0, 0, u1, 0, u0, 1, u1, 1]),
-          indices: Uint32List.fromList([0, 2, 1, 1, 2, 3]),
-          // (Both halves sort where the square's middle is.)
-          sortOffsets: Float32List.fromList([
-            for (final side in [1.0, -1.0]) ...[side / 6, -side / 6, 0],
-          ]),
-        );
-      }();
+      _squares[(book.name, frame, mirrored)] ??= flipbookSquare(
+        book,
+        frame,
+        mirrored: mirrored,
+      );
+
+  int _light = 0xFFFFFFFF;
+
+  /// The light it is in: its pictures' colours multiplied by [multiply]
+  /// (ARGB), as the car's are (EXPORTS.md, Light on added things:
+  /// `onThings`). Smoke and dust only: what shines by itself (fire,
+  /// sparks) is never dimmed. Only the few surfaces change.
+  void light(int multiply) {
+    final now = multiply | 0xFF000000;
+    if (now == _light) return;
+    _light = now;
+    for (final s in _surfaces.values) {
+      s.color = now;
+    }
+  }
+
+  bool _takingLight = false;
+
+  /// Whether lamps light it too (smoke and dust in a beam).
+  set takingLight(bool on) {
+    if (on == _takingLight) return;
+    _takingLight = on;
+    for (final s in _surfaces.values) {
+      s.lit = on;
+    }
+  }
 
   Surface _surface(Flipbook book, int step) =>
       _surfaces[(book.name, step)] ??= Surface(
+        color: _light,
         texture: kit.pictures[book.name],
-        lit: false,
+        lit: _takingLight,
         doubleSided: true,
         clear: Clear(tint: 0, cover: step / _levels, edge: 0, shine: 0),
         name: '${book.name} $step',

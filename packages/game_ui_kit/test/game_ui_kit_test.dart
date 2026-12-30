@@ -126,4 +126,27 @@ void main() {
       if (p['editable'] != null) expect(files, contains(p['editable']));
     }
   });
+
+  test('information, saved things, Start and Select in the files', () {
+    final files = uiKitFiles(themes: ['ps1']);
+    Map side(String id) =>
+        jsonDecode(utf8.decode(files['$id.ui.json']!)) as Map;
+    for (final id in ['icon_about', 'icon_saved']) {
+      expect((side(id)['frameWidth'], side(id)['frameHeight']), (16, 16));
+      expect(side(id)['group'], 'Icons');
+    }
+    for (final id in ['start_button', 'select_button']) {
+      expect(side(id)['frameNames'], ['up', 'pressed']);
+      expect(side(id)['group'], 'Prompts');
+    }
+    // Told apart, from each other and from the plain pill.
+    final looks = {
+      for (final id in [
+        'icon_about', 'icon_saved', 'icon_save', 'start_button', //
+        'select_button', 'pill',
+      ])
+        base64Encode(files['$id.png']!),
+    };
+    expect(looks, hasLength(6));
+  });
 }

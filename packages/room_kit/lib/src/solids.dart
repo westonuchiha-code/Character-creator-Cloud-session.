@@ -15,6 +15,8 @@ library;
 
 import 'dart:math' as math;
 
+import 'package:engine3d/engine3d.dart' show Vector3;
+
 import 'buildings.dart';
 import 'catalogue.dart';
 import 'solid_air.dart';
@@ -172,26 +174,64 @@ final _objects = Expando<List<Solid>>();
 /// [t]'s solids in its own space, its feet at 0 (none: a covering, a
 /// thing on the ceiling, one too flat to stop anything, and a ramp, which
 /// is driven on: its jump data and its mesh say how). As it stands when
-/// placed: its first state, shut.
-List<Solid> objectSolids(RoomObjectType t) => _objects[t] ??= _objectSolids(t);
+/// placed: its first state, shut. What goes about with someone on it (a
+/// moving platform, its chains: [solidsMove]) is not among them, or it
+/// would be left standing where it was: [movingSolids] has those.
+List<Solid> objectSolids(RoomObjectType t) =>
+    _objects[t] ??= _objectSolids(t, null);
 
-List<Solid> _objectSolids(RoomObjectType t) {
+/// Whether a moving part has its solids on its own node: one that
+/// `carries` whoever stands on it, and what `swings` with it.
+bool solidsMove(Movable? m) =>
+    m?.info['carries'] == true || m?.info['swings'] == true;
+
+/// The solids of [t]'s moving part [group] ([solidsMove]), measured from
+/// its node.
+List<Solid> movingSolids(RoomObjectType t, String group) =>
+    (_moving[t] ??= {})[group] ??= _objectSolids(t, group);
+final _moving = Expando<Map<String, List<Solid>>>();
+
+/// The upright solid of a platform [w] by [d], [thick] deep, measured from
+/// the middle of its top; [round]: the cylinder in that box.
+Solid platformSolid(double w, double thick, double d, {bool round = false}) =>
+    round
+    ? Solid(
+        [
+          for (var i = 0; i < 16; i++)
+            (
+              w / 2 * math.cos(i * math.pi / 8),
+              d / 2 * math.sin(i * math.pi / 8),
+            ),
+        ],
+        -thick,
+        0,
+      )
+    : Solid.box(-w / 2, -d / 2, w / 2, d / 2, -thick, 0);
+
+List<Solid> _objectSolids(RoomObjectType t, String? group) {
   if (t.cover || t.mount == RoomMount.ceiling || rampSpecOf(t.id) != null) {
     return const [];
   }
   final start = t.tags.startValue;
   final blocks = <Solid>[];
   final faces = <(List<AirFace>, bool)>[];
-  for (final p in t.shape().parts) {
+  final k = t.shape();
+  final from = group == null
+      ? Vector3.zero()
+      : k.moving[group]?.pivot ?? Vector3.zero();
+  for (final p in k.parts) {
+    if (group == null ? solidsMove(k.moving[p.group]) : p.group != group) {
+      continue;
+    }
     if (p.inStates case final s? when !s.contains(start)) continue;
     if (p.inLooks case final l? when !l.contains(0)) continue;
     final m = p.mesh.positions, e = p.transform.storage;
     final at = [
       for (var i = 0; i < m.length; i += 3)
         (
-          e[0] * m[i] + e[4] * m[i + 1] + e[8] * m[i + 2] + e[12],
-          e[1] * m[i] + e[5] * m[i + 1] + e[9] * m[i + 2] + e[13],
-          e[2] * m[i] + e[6] * m[i + 1] + e[10] * m[i + 2] + e[14],
+          e[0] * m[i] + e[4] * m[i + 1] + e[8] * m[i + 2] + e[12] - from.x,
+          e[1] * m[i] + e[5] * m[i + 1] + e[9] * m[i + 2] + e[13] - from.y,
+          e[2] * m[i] + e[6] * m[i + 1] + e[10] * m[i + 2] + e[14] - from.z,
         ),
     ];
     final tall =
@@ -218,6 +258,8 @@ List<Solid> _objectSolids(RoomObjectType t) {
       _layers(at, p.mesh.indices, blocks);
     }
   }
+  // (A moving part: its own few shapes, about its own node.)
+  if (group != null) return joinSolids(blocks, moves: true);
   // (Nothing but flat sheets: a sticker or a mural on a wall.)
   if (blocks.every((s) => s is _Sheet)) return const [];
   final solids = joinSolids(blocks);
@@ -542,10 +584,13 @@ void _layers(
 /// [blocks] as at most [most] solids: two are joined while the upright
 /// shape round both is little more than the two themselves; past [most],
 /// those that lose the least. Never two whose joined shape [shuts] a way
-/// through (so there may be more than [most]).
+/// through (so there may be more than [most]). [moves]: of a moving part,
+/// whose heights are from its own node (nothing is too low to be in the
+/// way).
 List<Solid> joinSolids(
   List<Solid> blocks, {
   int most = maxObjectSolids,
+  bool moves = false,
   bool Function(Solid)? shuts,
 }) {
   bool keeps(Solid r) => shuts == null || !shuts(r);
@@ -629,7 +674,7 @@ List<Solid> joinSolids(
   }
   return [
     for (final s in out)
-      if (s.top > solidLeast && s.area > 1e-5)
+      if ((s.top > solidLeast || moves) && s.area > 1e-5)
         // (A sheet with no thickness: a centimetre, for a physics engine.)
         Solid(
           () {

@@ -49,7 +49,8 @@ List<String> _problems(RoomDesign d) {
   // party. A parked vehicle: its whole body off things and people. (A
   // small room may have no such place: then each still stands on clear
   // floor, and the page's warning counts it.)
-  final tight = math.min(d.widthM, d.depthM) < 16;
+  // (Nor may one whose floor is cut up by pits.)
+  final tight = math.min(d.widthM, d.depthM) < 16 || d.pits.isNotEmpty;
   bool told(BattleSpot s, BattleSide side) {
     final p = _taken(d, s.x, s.z);
     if (p != null) out.add('${d.name}: ${side.name} $p');

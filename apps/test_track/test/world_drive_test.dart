@@ -573,11 +573,12 @@ void main() {
           (leg[1] as num).toDouble(),
           (leg[2] as num).toDouble(),
         );
-        // (The legs stand outside the barriers: from the grass.)
+        // (The legs stand outside the barriers: from the grass, on the
+        // side where no yard light is in the way.)
         final outside = Vec3(
           legAt.x + (legAt.x < -33.75 ? -4 : 4),
           0,
-          legAt.z + 5,
+          legAt.z - 5,
         );
         expectHit(
           'a gantry leg',

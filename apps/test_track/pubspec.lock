@@ -270,9 +270,16 @@ packages:
     source: sdk
     version: "0.0.0"
   font_kit:
-    dependency: transitive
+    dependency: "direct dev"
     description:
       path: "../../packages/font_kit"
+      relative: true
+    source: path
+    version: "0.1.0"
+  game_ui_kit:
+    dependency: "direct dev"
+    description:
+      path: "../../packages/game_ui_kit"
       relative: true
     source: path
     version: "0.1.0"
@@ -474,7 +481,7 @@ packages:
     source: hosted
     version: "1.9.1"
   path_provider:
-    dependency: transitive
+    dependency: "direct main"
     description:
       name: path_provider
       sha256: a7f4874f987173da295a61c181b8ee71dab59b332a486b391babf26a1b884825
