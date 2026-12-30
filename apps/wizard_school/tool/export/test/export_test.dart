@@ -59,6 +59,10 @@ const dogs = {
 };
 const dogMoves = {'idle', 'bark', 'threat', 'attack', 'lie', 'walk'};
 const cats = {'cat': 'Marmalade Tom'};
+
+/// The Monster Creator's own Size slider, half as big again as he comes
+/// (0.29 m), so that he is seen up on the roof.
+const animalSizes = {'cat': 0.44};
 const catMoves = {'idle', 'sit', 'creep', 'pounce', 'run', 'meow'};
 
 /// The cars going by, the creators' ready-made ones.
@@ -91,7 +95,9 @@ const touchKinds = {
 };
 
 /// The effects the game shows.
-const effects = ['crit_star_burst', 'landing_dust', 'splash_small'];
+const effects = [
+  'blunt_heavy', 'crit_star_burst', 'landing_dust', 'splash_small', //
+];
 
 /// Smoke in its violet version, the colour of her spell.
 const violetSmoke = ['smoke_jet', 'smoke_burst_hand'];
@@ -188,7 +194,10 @@ void main() {
     ]) {
       for (final MapEntry(key: id, value: name) in made.entries) {
         await write(id, of: 'animals', () async {
-          final d = presets.firstWhere((m) => m.name == name);
+          var d = presets.firstWhere((m) => m.name == name);
+          if (animalSizes[id] case final size?) {
+            d = d.copyWith(sizes: {...d.sizes, 'size': size});
+          }
           return keepClips(monsterGlbJob((d.toJson(), look.index)), moves);
         });
       }
