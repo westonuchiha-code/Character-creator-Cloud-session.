@@ -2269,6 +2269,7 @@ const fieldRoot = <String, String>{
   'run': 'speed',
   'walkBack': 'speed',
   'boxWalk': 'speed',
+  'stackWalk': 'speed',
   'elderWalk': 'speed',
   'walkLoose': 'speed',
   'walkHeadBack': 'speed',

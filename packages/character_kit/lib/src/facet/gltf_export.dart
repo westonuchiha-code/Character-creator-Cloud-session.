@@ -908,6 +908,24 @@ FacetGlbInfo exportFacetGlbInfo(
     ((hips['children'] ??= <int>[]) as List<int>).add(nodes.length - 1);
   }
 
+  // The two things carried in both arms (energy_anchors.dart), where a
+  // clip has them: on the hips too, at rest where its first key is.
+  for (final name in facetCarriedNodes) {
+    final first = clips
+        .where((c) => c.attachTranslations.containsKey(name))
+        .firstOrNull;
+    if (first == null) continue;
+    animated[name] = nodes.length;
+    nodes.add({
+      'name': name,
+      'translation': _f32(first.attachTranslations[name]!.sublist(0, 3)),
+      'rotation': _f32(first.attachRotations[name]!.sublist(0, 4)),
+      'extras': {'carried': name, 'keyed': true},
+    });
+    final hips = nodes[nodeOf['hips']!];
+    ((hips['children'] ??= <int>[]) as List<int>).add(nodes.length - 1);
+  }
+
   // ---- the face pictures' textures, by name (the neutral face first).
   final firstFace = gearImage == null ? 2 : 3;
   final faceTextures = <String, int>{
