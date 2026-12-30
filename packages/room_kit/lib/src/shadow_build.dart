@@ -194,6 +194,14 @@ List<(double, double)> _shadowUv(int row) {
   return [(e, v0), (1 - e, v0), (1 - e, v1), (e, v1)];
 }
 
+/// Patches of grass laid side by side: each has its own dark ground
+/// between its blades. A blot under every one would lie over the next
+/// one's as well, down to black, and over the feet of their blades.
+const _shadedGrass = {
+  'ntdGrassKnee', 'ntdGrassKnee2', 'ntdGrassDeep', 'ntdGrassDeep2', //
+  'ntdGrassHead', 'ntdGrassHead2',
+};
+
 /// The shadow of the object of [type] in [part] (placed: its place and turn set)
 /// on the ground of [d], to go inside it; null: it casts none (nothing
 /// of it near the ground, or flat on it).
@@ -205,6 +213,7 @@ RoomPart? _objectShadow(
   double lift = shadowLift,
   double wide = 1,
 }) {
+  if (_shadedGrass.contains(type)) return null;
   // What it is near the ground (its foot) and in all, in its own space.
   var fx0 = double.infinity, fx1 = -double.infinity;
   var fz0 = double.infinity, fz1 = -double.infinity;

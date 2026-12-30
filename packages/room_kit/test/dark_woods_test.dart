@@ -90,6 +90,34 @@ void main() {
     expect(objectSolids(roomObjectType('ntfCedar')!), isNotEmpty);
   });
 
+  test('grass has its own shade: no blot over its feet or the next patch', () {
+    var d = RoomDesign(name: 'g', width: 40, depth: 40, outdoor: true);
+    for (final (i, id) in [
+      'ntdGrassKnee',
+      'ntdGrassDeep2',
+      'ntdGrassHead',
+      'ntdPineTall',
+    ].indexed) {
+      d = placeObject(d, id, 2 + i * 8, 4, 0).$1!;
+    }
+    final names = [
+      for (final n in glbJson(exportRoomGlb(d))['nodes']! as List)
+        '${(n as Map)['name']}',
+    ];
+    expect(names.where((n) => n.endsWith('_shadow')), ['ntdPineTall1_shadow']);
+  });
+
+  test('a pine is its trunk: the hanging boughs give way', () {
+    for (final id in ['ntdPineTall', 'ntdPineBroad', 'ntdPineLean']) {
+      final low = objectSolids(roomObjectType(id)!)
+          .where((s) => s.bottom < 1.8 && s.top > 0.3);
+      expect(low, isNotEmpty, reason: id);
+      for (final s in low) {
+        expect(s.area, lessThan(0.8), reason: id);
+      }
+    }
+  });
+
   test('a wall of pines along a line, in the file', () {
     const d = RoomDesign(
       name: 'pines',

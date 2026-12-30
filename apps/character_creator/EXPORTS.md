@@ -7400,6 +7400,7 @@ use the node's position and turn. Each one:
   `dwPlatform`, a swing's chains) has its solids on **its own moving
   node** (`<id>_platform`), measured from that node, so they go where it
   goes. Only what stands still (a frame, a base) is on `obj_<id>`.
+- A dark pine (`ntdPine...`) is only its trunk: its low boughs give way.
 - None on grass and reeds: their node has `walkThrough: true`. Someone
   walks through them and a car drives over them; what else happens there
   (hiding, slowing down, something jumping out) is the game's.
