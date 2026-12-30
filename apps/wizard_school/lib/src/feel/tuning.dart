@@ -5,7 +5,7 @@ library;
 
 class Tuning {
   const Tuning({
-    this.radius = 0.28,
+    this.radius = 0.36,
     this.height = 1.55,
     this.walkSpeed = 2.6,
     this.runSpeed = 5.5,
@@ -33,7 +33,8 @@ class Tuning {
     this.lookSpeed = 2.7,
     this.cameraRise = 4.5,
     this.cameraDropBelow = 0.6,
-    this.cameraJumpRoom = 1.2,
+    this.cameraJumpRoom = 0.7,
+    this.hatTip = 2.1,
     this.cameraOut = 3,
     this.cameraBehindTime = 0.22,
   });
@@ -93,6 +94,9 @@ class Tuning {
   /// [cameraDropBelow], or above it by more than [cameraJumpRoom] (the
   /// top of a full jump, so her head stays in the picture).
   final double cameraRise, cameraDropBelow, cameraJumpRoom;
+
+  /// How high her hat reaches, arms and all, over her feet.
+  final double hatTip;
 
   /// How quickly it moves back out after something was in its way.
   final double cameraOut;

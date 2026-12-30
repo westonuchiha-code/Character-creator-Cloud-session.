@@ -22,7 +22,7 @@ class BellRun {
   static const perCoin = 2;
 
   /// The points an A and a B take.
-  static const forA = 110, forB = 75;
+  static const forA = 115, forB = 75;
 
   /// To the bell; less than nothing after it.
   double left = long;

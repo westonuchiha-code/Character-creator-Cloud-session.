@@ -33,16 +33,20 @@ void main() {
     final h = Hero(s)..placeAt(0, 0);
     final c = ChaseCamera(s)..snap(0, 0, 0, 0);
     final y = c.camera.position.y;
+    var hop = 0.0;
     play(h, c, const HeroWish(jump: true), 0.1);
     play(h, c, const HeroWish(), 1, () {
-      expect(c.camera.position.y, closeTo(y, 1e-6));
+      // (All but level: only what keeps her hat in the picture.)
+      hop = math.max(hop, c.camera.position.y - y);
+      expect(c.camera.position.y, greaterThan(y - 1e-6));
     });
+    expect(hop, lessThan(0.25));
     play(h, c, const HeroWish(jump: true), 1.1, () {
-      expect(c.camera.position.y, inInclusiveRange(y - 1e-6, y + 0.65));
+      expect(c.camera.position.y, inInclusiveRange(y - 1e-6, y + 1.35));
       // Her hat's tip stays in the picture.
       final p = c.camera.position;
       final up = math.atan2(
-        h.y + 1.75 - p.y,
+        h.y + 2.1 - p.y,
         math.sqrt(math.pow(h.x - p.x, 2) + math.pow(h.z - p.z, 2)),
       );
       expect(up, lessThan(c.pitch + c.camera.fov * math.pi / 360));

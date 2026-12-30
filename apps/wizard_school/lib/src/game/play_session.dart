@@ -168,8 +168,15 @@ class PlaySession {
   final ChaseCamera camera;
   final Scene scene = Scene();
 
-  /// The PS1 look, seeing across the place.
+  /// The clean look (`RenderOptions.clean`: full resolution, smooth
+  /// textures and edges), seeing across the place: no fog.
   final RenderOptions options = const RenderOptions(
+    lowRes: 0,
+    wobble: false,
+    smoothTextures: true,
+    pixelLighting: true,
+    mipmaps: true,
+    antiAlias: true,
     drawDistance: 160,
     fog: false,
   );
@@ -392,7 +399,7 @@ class PlaySession {
       z,
       dt,
       cast: caster.step,
-      pushing: workings.pushing != null,
+      pushed: workings.against?.box,
     );
     place.show();
     if (hero.state != HeroState.fallen) {

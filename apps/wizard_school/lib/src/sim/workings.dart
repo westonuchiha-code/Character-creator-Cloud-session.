@@ -125,6 +125,9 @@ class Workings {
   /// The block she is pushing now.
   PushBlock? pushing;
   PushBlock? _against;
+
+  /// The one she leans on: pushing it, or about to.
+  PushBlock? get against => pushing ?? _against;
   double _for = 0;
 
   /// Everything where it was at first.
@@ -167,6 +170,13 @@ class Workings {
       final (tx, tz) = b.to!;
       final dx = tx - m.x, dz = tz - m.z;
       final d = math.sqrt(dx * dx + dz * dz), go = pushSpeed * dt;
+      // (She comes in behind its middle, so she never slides off its side.)
+      final toMiddle = 1 - math.exp(-8 * dt);
+      if (dx.abs() > dz.abs()) {
+        h.z += (m.z - h.z) * toMiddle;
+      } else if (d > 0) {
+        h.x += (m.x - h.x) * toMiddle;
+      }
       if (d > go) {
         m.x += dx / d * go;
         m.z += dz / d * go;

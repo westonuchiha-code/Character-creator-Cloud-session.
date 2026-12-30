@@ -65,8 +65,13 @@ class PlatformMover extends Rider {
     required super.y,
     required super.z,
     required super.turn,
+    required this.rest,
   });
   final String node;
+
+  /// Where its node stands with no offset, in its object. (In the file it
+  /// stands where its loop starts: `rest` and its phase's offset.)
+  final Vector3 rest;
 }
 
 /// The solid part of a place's file (nothing drawn: pure data).
@@ -244,6 +249,12 @@ class PlaceData {
           final lo = (box['min']! as List).cast<num>();
           final hi = (box['max']! as List).cast<num>();
           final m = glb.worldMatrices[object];
+          final r = (f['rest']! as List).cast<num>();
+          final rest = Vector3(
+            r[0].toDouble(),
+            r[1].toDouble(),
+            r[2].toDouble(),
+          );
           return PlatformMover(
             node,
             PlatformMotion.fromJson(f)!,
@@ -255,7 +266,8 @@ class PlaceData {
               round: box['round'] == true,
             ),
             x: m[12],
-            y: m[13] + ((f['rest']! as List)[1] as num),
+            rest: rest,
+            y: m[13] + rest.y,
             z: m[14],
             turn: math.atan2(m[8], m[10]),
           );
@@ -326,7 +338,7 @@ class PlaceView {
 
   late final _gliding = [
     for (final p in data.platforms)
-      if (root.find(p.node) case final Node n) (p, n, n.position.clone()),
+      if (root.find(p.node) case final Node n) (p, n, p.rest),
   ];
 
   /// What moves, drawn where it now is.

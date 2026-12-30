@@ -128,6 +128,14 @@ class ChaseCamera extends CameraRig {
     } else if (y > _level + t.cameraJumpRoom) {
       _level += (y - t.cameraJumpRoom - _level) * ease(10);
     }
+    // Whatever she does, the tip of her hat stays in the picture.
+    final sees =
+        t.cameraAim -
+        math.sin(pitch) * t.cameraBack +
+        math.cos(pitch) *
+            t.cameraBack *
+            math.tan(pitch + t.cameraFov * math.pi / 360);
+    _level = math.max(_level, y + t.hatTip - sees);
 
     // It looks at [aim], and must have a clear line to [her] herself: just
     // up on a block, the aim may still be down inside it.

@@ -1,7 +1,6 @@
 /// The creators' effects (flipbooks) as cards that face the camera.
 library;
 
-import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -83,29 +82,9 @@ class EffectsView {
     for (final n in names)
       n: _Book(
         jsonDecode(utf8.decode(await file('effects/$n.vfx.json'))) as Json,
-        await _straight(await file('effects/$n.png')),
+        await imageFromBytes(Uint8List.fromList(await file('effects/$n.png'))),
       ),
   });
-
-  /// A picture whose colours are not dimmed by its own alpha (the
-  /// see-through surfaces do that themselves).
-  static Future<ui.Image> _straight(Uint8List png) async {
-    final decoded = await imageFromBytes(Uint8List.fromList(png));
-    final w = decoded.width, h = decoded.height;
-    final px = await decoded.toByteData(
-      format: ui.ImageByteFormat.rawStraightRgba,
-    );
-    releaseImage(decoded);
-    final done = Completer<ui.Image>();
-    ui.decodeImageFromPixels(
-      px!.buffer.asUint8List(),
-      w,
-      h,
-      ui.PixelFormat.rgba8888,
-      done.complete,
-    );
-    return done.future;
-  }
 
   final Map<String, _Book> _books;
   final Node root = Node(name: 'effects');

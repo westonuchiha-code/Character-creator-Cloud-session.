@@ -26,7 +26,9 @@ const girlMoves = {
   'idle',
   'walk',
   'run',
-  'jumpBig',
+  'jump',
+  'longJump',
+  'longJump@vape',
   'fall',
   'land',
   'vapeCast',
@@ -86,8 +88,7 @@ void main() {
     print('$id: ${bytes.length ~/ 1024} KB, ${t.elapsedMilliseconds} ms');
   }
 
-  // (The PS1 look: the engine's default, and this game's.)
-  const look = FacetLook.ps1;
+  const look = FacetLook.clean;
   Map<String, Object?> saved(String name) => jsonDecode(
     File('../../characters/$name.character.json').readAsStringSync(),
   ) as Map<String, Object?>;

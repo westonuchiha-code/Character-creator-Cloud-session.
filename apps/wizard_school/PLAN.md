@@ -6,7 +6,9 @@ The owner: "let's stop calling them games okay they're demos"; "I don't want to 
 
 **Built 2026-12-30, plays from gate to grade:**
 - Clock (`lib/src/sim/bell_run.dart`): two minutes from her first step; stands still while someone talks; beeps for the last ten seconds; then the bell. The door stays open 30 s more, for a D; after that, detention.
-- Grade: seconds left + 2 for each coin. A from 110, B from 75, C for any arrival before the bell. 40 coins' worth in all.
+- Look: the clean look (full resolution, smooth textures), the owner's word after playing it, 2026-12-30.
+- The level's layout is being settled by the owner with Duke; nothing is built until it is agreed, and then a picture or GIF at every step.
+- Grade: seconds left + 2 for each coin. A from 115, B from 75, C for any arrival before the bell. 40 coins' worth in all.
 - Played by the test player (`test/run_test.dart`, times on the clock): long way without a mistake 47 s, 106 points, B; the short way without a mistake 20 s, 119 points, A; slowly, stopping to look, 1:43, 50 points, C. A fall from the short way costs the whole climb again.
 - The short way: three small stones behind the tower, two of them falling after 0.8 s. The high ledge by the gate is 4.2 m: only from the crate pushed before it (a disc and two coins).
 - Windows: pause (go on, start again) and the grade; by touch, mouse, keys or controller. "Start again" puts everything back without loading.

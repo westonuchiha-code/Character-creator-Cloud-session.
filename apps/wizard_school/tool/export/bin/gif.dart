@@ -1,5 +1,5 @@
-/// tool/video_test.dart's pictures as a GIF, half size (the game's own
-/// dots): dart run bin/gif.dart <run.rgba> <out.gif> [take every n-th].
+/// tool/video_test.dart's pictures as a GIF, half size (each dot
+/// the middle of four): dart run bin/gif.dart <run.rgba> <out.gif> [take every n-th].
 import 'dart:io';
 import 'dart:isolate';
 
@@ -40,7 +40,13 @@ List<img.Image> _read(String path, List<int> frames) {
     for (var y = 0; y < h ~/ 2; y++) {
       for (var x = 0; x < w ~/ 2; x++) {
         final o = (y * 2 * w + x * 2) * 4;
-        m.setPixelRgb(x, y, b[o], b[o + 1], b[o + 2]);
+        int of(int c) =>
+            (b[o + c] +
+                b[o + 4 + c] +
+                b[o + w * 4 + c] +
+                b[o + w * 4 + 4 + c]) ~/
+            4;
+        m.setPixelRgb(x, y, of(0), of(1), of(2));
       }
     }
     out.add(

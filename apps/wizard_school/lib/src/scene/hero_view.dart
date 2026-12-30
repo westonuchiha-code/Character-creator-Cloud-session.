@@ -10,9 +10,18 @@ import 'package:engine3d/engine3d.dart';
 import '../exports/glb.dart';
 import '../feel/tuning.dart';
 import '../sim/hero.dart';
+import '../sim/moving.dart';
 import '../sim/spell.dart';
 import '../sim/workings.dart';
 import 'faces.dart';
+
+/// A jump of hers: when in its clip she leaves the ground, is highest and
+/// comes down, and how high it lifts her.
+class _Jump {
+  _Jump(this.clip, this.takeOff, this.apex, this.land, this.height);
+  final String clip;
+  final double takeOff, apex, land, height;
+}
 
 class HeroView {
   HeroView._(
@@ -27,11 +36,6 @@ class HeroView {
       _runs = _speedOf(extras, 'run'),
       _walks = _speedOf(extras, 'walk'),
       _pushes = _speedOf(extras, 'push') {
-    final jump = ((extras['clips']! as Json)['jumpBig']! as Json)['jump']!;
-    double at(String k) => ((jump as Json)[k]! as num).toDouble();
-    _takeOff = at('takeOff');
-    _apex = at('apex');
-    _land = at('land');
     final blown =
         (((extras['clips']! as Json)['vapeCast']! as Json)['events']! as List)
                 .first
@@ -39,7 +43,6 @@ class HeroView {
     _blowAt = (blown['t']! as num).toDouble();
     final o = (blown['offset']! as List).cast<num>();
     _lips = Vector3(o[0].toDouble(), o[1].toDouble(), o[2].toDouble());
-    _rises = at('height');
     final up = (extras['clips']! as Json)['ledgeJumpUp']! as Json;
     final grip = ((up['grip']! as Json)['at']! as List).cast<num>();
     final run = (extras['clips']! as Json)['ledgeJumpUpRun']! as Json;
@@ -53,7 +56,63 @@ class HeroView {
       onto: onto(up),
       ontoRun: onto(run),
     );
-    _moves.play('idle');
+    final about =
+        ((extras['clips']! as Json)[_longJump]! as Json)['jump']! as Json;
+    double at(String k) => (about[k]! as num).toDouble();
+    _long = _Jump(
+      _longJump,
+      at('takeOff'),
+      at('apex'),
+      at('land'),
+      at('height'),
+    );
+    _hop = _measured('jump');
+    _jump = _hop;
+    // How far before her root her hands are as she pushes.
+    _moves.play('push', fade: 0);
+    var hands = 0.0;
+    const step = 1 / 30;
+    for (var t = 0.0; t < _moves.clips['push']!.duration; t += step) {
+      _moves.update(t == 0 ? 0 : step);
+      root.visit(Matrix4.identity(), (n, w) {
+        if (n.name == 'fingertip_L' ||
+            n.name == 'fingertip_R' ||
+            n.name == 'palm_L' ||
+            n.name == 'palm_R') {
+          hands = math.max(hands, w.transformed3(Vector3.zero()).z);
+        }
+      });
+    }
+    _handsAt = hands + 0.02;
+    _moves.play('idle', fade: 0);
+  }
+
+  static const _longJump = 'longJump@vape';
+
+  /// Out of the run, and from standing; and the one she is in.
+  late final _Jump _long, _hop;
+  late _Jump _jump;
+  late final double _handsAt;
+
+  /// A jump the file gives no times for: read off her hips.
+  _Jump _measured(String clip) {
+    _moves.play(clip, fade: 0);
+    final high = <double>[];
+    const step = 1 / 60;
+    for (var t = 0.0; t < _moves.clips[clip]!.duration; t += step) {
+      _moves.update(t == 0 ? 0 : step);
+      high.add(_hips.position.y);
+    }
+    final top = high.reduce(math.max), rest = high.first;
+    final apex = high.indexOf(top);
+    var off = apex, down = apex;
+    while (off > 0 && high[off - 1] > rest + 0.01) {
+      off--;
+    }
+    while (down < high.length - 1 && high[down + 1] > rest + 0.01) {
+      down++;
+    }
+    return _Jump(clip, off * step, apex * step, down * step, top - rest);
   }
 
   /// Her pull-up as her moves have it: for [Hero.pullUp].
@@ -70,7 +129,7 @@ class HeroView {
   }) async {
     final m = await loadGltfModel(girl, name: 'girl');
     for (final once in [
-      'land', 'jumpBig', 'vapeCast', 'ledgeJumpUp', 'ledgeJumpUpRun', //
+      'land', 'jump', _longJump, 'vapeCast', 'ledgeJumpUp', 'ledgeJumpUpRun', //
     ]) {
       m.animations[once]!.loop = false;
     }
@@ -96,7 +155,7 @@ class HeroView {
   final Tuning tuning;
   final Node _hips;
   final double _hipsY, _runs, _walks, _pushes;
-  late final double _takeOff, _apex, _land, _rises, _blowAt;
+  late final double _blowAt;
   late final Vector3 _lips;
   late final Node _head = _find(root, 'head')!;
 
@@ -139,10 +198,28 @@ class HeroView {
     _doing = move;
     _in = 0;
     _moves.play(
-      clip ?? const {'rise': 'jumpBig', 'drop': 'jumpBig'}[move] ?? move,
+      clip ?? (move == 'rise' || move == 'drop' ? _jump.clip : move),
       fade: fade,
       from: from,
     );
+  }
+
+  double _leant = 0;
+  Vector3 _leanWay = Vector3.zero();
+
+  /// Her palms on the face of the crate, not in it: she is drawn that much
+  /// further back.
+  void _lean(Hero h, MovingBox? b, double dt) {
+    var to = 0.0;
+    if (b != null) {
+      final dx = b.x - h.x, dz = b.z - h.z;
+      final alongX = dx.abs() / b.halfX > dz.abs() / b.halfZ;
+      _leanWay = alongX ? Vector3(dx.sign, 0, 0) : Vector3(0, 0, dz.sign);
+      final gap = alongX ? dx.abs() - b.halfX : dz.abs() - b.halfZ;
+      to = math.max(0, _handsAt - gap);
+    }
+    _leant += (to - _leant) * (1 - math.exp(-(b == null ? 10 : 25) * dt));
+    root.position = root.position - _leanWay * _leant;
   }
 
   /// Shows [h], drawn at ([x], [y], [z]), [dt] seconds on.
@@ -153,7 +230,7 @@ class HeroView {
     double z,
     double dt, {
     CastStep cast = CastStep.none,
-    bool pushing = false,
+    MovingBox? pushed,
   }) {
     _in += dt;
     _faces?.advance(dt);
@@ -171,20 +248,23 @@ class HeroView {
       case HeroState.rising:
         flying = true;
         _falling = 0;
-        _play('rise', fade: 0.06, from: _takeOff);
+        if (_doing != 'rise') _jump = h.speed > 2.5 ? _long : _hop;
+        _play('rise', fade: 0.08, from: _jump.takeOff);
         // (The clip's rise lasts as long as hers.)
-        rate = (_apex - _takeOff) / (tuning.jumpSpeed / tuning.gravity);
-        if (_moves.time + dt * rate > _apex) rate = 0;
+        rate =
+            (_jump.apex - _jump.takeOff) / (tuning.jumpSpeed / tuning.gravity);
+        if (_moves.time + dt * rate > _jump.apex) rate = 0;
       case HeroState.falling || HeroState.sliding:
         _falling += dt;
         if (_falling > 0.6) {
           _play('fall', fade: 0.25);
         } else {
           flying = true;
-          if (_doing != 'rise') {
-            _play('drop', fade: 0.12, from: _apex);
+          if (_doing != 'rise' && _doing != 'drop') {
+            _jump = h.speed > 2.5 ? _long : _hop;
+            _play('drop', fade: 0.12, from: _jump.apex);
           }
-          if (_moves.time + dt > _land - 0.12) rate = 0;
+          if (_moves.time + dt > _jump.land - 0.12) rate = 0;
         }
       case HeroState.climbing:
         // (The move lifts her itself: her root hangs where she caught it,
@@ -220,7 +300,7 @@ class HeroView {
             rate = (_blowAt - fullest - 0.45) / Caster.drawTime;
             if (_moves.time + dt * rate > _blowAt - fullest) rate = 0;
           }
-        } else if (pushing) {
+        } else if (pushed != null) {
           _play('push');
           rate = Workings.pushSpeed / _pushes;
         } else if (h.landings != _landings && v < 1) {
@@ -240,14 +320,19 @@ class HeroView {
     _moves.update(dt * rate);
     _wasAt = root.position.clone();
     // (Both hands on the edge: the wand is put away.)
-    _wand.visible = h.state != HeroState.climbing;
+    _wand.visible = h.state != HeroState.climbing && pushed == null;
+    _lean(h, pushed, dt);
     if (flying) {
       // (The clip lifts her itself: the game does that.)
-      final u = ((_moves.time - _takeOff) / (_land - _takeOff)).clamp(0.0, 1.0);
+      final j = _jump;
+      final u = ((_moves.time - j.takeOff) / (j.land - j.takeOff)).clamp(
+        0.0,
+        1.0,
+      );
       final p = _hips.position;
       _hips.position = Vector3(
         p.x,
-        math.min(p.y - _rises * 4 * u * (1 - u), _hipsY * 1.25),
+        math.min(p.y - j.height * 4 * u * (1 - u), _hipsY * 1.25),
         p.z,
       );
     }
