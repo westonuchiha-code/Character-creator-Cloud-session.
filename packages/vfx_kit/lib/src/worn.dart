@@ -77,5 +77,136 @@ const coatEmbers = VfxEffect(
   ],
 );
 
+/// The light in a creature's water by default.
+const _coatWater = 0xFF2CCFC4;
+
+const _dripColour = [
+  Key(0, 0x0050B8B8),
+  Key(0.06, 0xFFDCFFF4),
+  Key(0.3, 0xFF58D8CC),
+  Key(0.7, 0xFF1C7C84),
+  Key(0.92, 0xE00C3038),
+  Key(1, 0x000C3038),
+];
+
+/// Water running off something that has just come up out of it: fat drops
+/// that let go all along it and fall, and a shiver of spray off its top.
+/// The pivot is in the middle of its body.
+const coatDrips = VfxEffect(
+  name: 'coat_drips',
+  frames: 36,
+  fps: 15,
+  loop: true,
+  blend: BlendMode.alpha,
+  billboardMetres: 1.6,
+  pivotY: 0.5,
+  anchor: 'hips',
+  pixelScale: 1,
+  seed: 911,
+  emitters: [
+    Emitter(
+      shape: EmitterShape.box,
+      width: 1.0,
+      height: 0.12,
+      rate: 15,
+      lifeMin: 0.3,
+      lifeMax: 0.5,
+      speedMin: 0.02,
+      speedMax: 0.1,
+      direction: 270,
+      spread: 20,
+      gravity: -3.4,
+      sprite: SpriteShape.streak,
+      size: [Key(0, 0.02), Key(0.4, 0.05), Key(1, 0.075)],
+      sizeJitter: 0.4,
+      colour: _dripColour,
+      homeTint: _coatWater,
+    ),
+    Emitter(
+      shape: EmitterShape.box,
+      width: 0.7,
+      height: 0.1,
+      offsetY: 0.2,
+      rate: 7,
+      lifeMin: 0.35,
+      lifeMax: 0.6,
+      speedMin: 0.35,
+      speedMax: 0.75,
+      direction: 90,
+      spread: 75,
+      gravity: -2.2,
+      sprite: SpriteShape.dot,
+      size: [Key(0, 0.016), Key(0.5, 0.022), Key(1, 0.012)],
+      sizeJitter: 0.4,
+      colour: _dripColour,
+      homeTint: _coatWater,
+    ),
+  ],
+);
+
+const _frothColour = [
+  Key(0, 0x00F0FFFA),
+  Key(0.1, 0xFFF0FFFA),
+  Key(0.45, 0xFFA8E4DC),
+  Key(0.8, 0xFF2C7078),
+  Key(0.95, 0xD00C2C34),
+  Key(1, 0x000C2C34),
+];
+
+/// Froth at a crab's mouth: bubbles that swell in a clot there, slide down
+/// it and burst, a few drifting off. The pivot is at the mouth.
+const mouthFroth = VfxEffect(
+  name: 'mouth_froth',
+  frames: 36,
+  fps: 15,
+  loop: true,
+  blend: BlendMode.alpha,
+  billboardMetres: 1,
+  pivotY: 0.42,
+  anchor: 'head',
+  pixelScale: 1,
+  seed: 919,
+  emitters: [
+    Emitter(
+      shape: EmitterShape.box,
+      width: 0.26,
+      height: 0.05,
+      rate: 16,
+      lifeMin: 0.7,
+      lifeMax: 1.4,
+      speedMin: 0.03,
+      speedMax: 0.1,
+      direction: 270,
+      spread: 70,
+      gravity: -0.08,
+      sprite: SpriteShape.dot,
+      size: [Key(0, 0.012), Key(0.6, 0.032), Key(0.95, 0.038), Key(1, 0.01)],
+      sizeJitter: 0.55,
+      colour: _frothColour,
+      homeTint: _coatWater,
+    ),
+    Emitter(
+      shape: EmitterShape.box,
+      width: 0.3,
+      height: 0.06,
+      rate: 6,
+      lifeMin: 0.8,
+      lifeMax: 1.5,
+      speedMin: 0.08,
+      speedMax: 0.2,
+      direction: 80,
+      spread: 80,
+      gravity: 0.03,
+      sprite: SpriteShape.ring,
+      size: [Key(0, 0.02), Key(0.7, 0.05), Key(1, 0.06)],
+      sizeJitter: 0.5,
+      colour: _frothColour,
+      homeTint: _coatWater,
+      curl: 0.03,
+      curlHz: 0.6,
+    ),
+  ],
+);
+
 /// The group 'On a creature'.
-const wornEffects = [coatEmbers];
+const wornEffects = [coatEmbers, coatDrips, mouthFroth];

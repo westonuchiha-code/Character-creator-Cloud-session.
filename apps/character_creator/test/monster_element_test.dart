@@ -29,8 +29,32 @@ void main() {
     expect(clipEffects(ice), containsAll(['coat_embers', tinted]));
   });
 
-  test('the element has its own category on a cat, and only there', () {
+  test('fire has its own category on a cat, not on a dog', () {
     expect(monsterCategoriesOf(catType), contains(elementCategory));
     expect(monsterCategoriesOf(dogType), isNot(contains(elementCategory)));
+  });
+
+  test('a crab has water on its own Element page, and a pack takes its '
+      'drips and froth along', () {
+    expect(
+      monsterCategoriesOf(scorpionCrabType),
+      contains(waterElementCategory),
+    );
+    for (final name in const ['Water Crab', 'Giant Armoured Crab']) {
+      final d = scorpionCrabType.presets.firstWhere((d) => d.name == name);
+      final both = d.copyWith(
+        parts: {...d.parts, 'elementEffect': 'waterBoth'},
+      );
+      expect(
+        clipEffects(_file(both)),
+        containsAll(['coat_drips', 'mouth_froth']),
+      );
+      final own = ((_file(d)['extras'] as Map)['effects'] as List).cast<Map>();
+      expect(own, isNotEmpty);
+      expect(
+        clipEffects(_file(d)),
+        containsAll([for (final e in own) e['effect']]),
+      );
+    }
   });
 }

@@ -4463,7 +4463,7 @@ those are play and an itch: they carry no `hit`.)
 | Clips | friendly set (`group` `field`): `idle`, `walk`, `trot` (tail up), `run` (bounding), `creep` (a stalk, low), `sniff`, `sit` (upright, tail swept round), `loaf` (paws tucked under), `lie`, `rest`, `sleep` (eyes shut), `stretch` (front down, rump up, then a yawn), `groom` (washing a paw), `meow` (two `meow` cues at `mouth`), `happy` (tail up, treading), `scratch`, `pounce` (a wiggle and a leap; `rootOffset`, `land` at `mouth`), `nervous`, `scared`, `irritated` (tail lashing), `sick`. Enemy set (`group` `battle`): `battleIdle`, `threat` (a hiss side-on, back arched), `attack` (a swipe and a bite: `hit` at `mouth`), `castMagic` (a yowl: `cast` at `mouth`), `hit`, `guard`, `dodge` (`rootOffset`), `ko`, `victory`. It has no `bark` or `beg`; every id the rat has is here but the rat's own `filthShake` and `callPack` (the rat's `pounce` and `scratch` are attacks with a `hit`; the cat's are play and an itch). Steps are checked as the dog's are |
 | `game` | `rig` (`cat`) and the dog's keys; `sizeClass` `small`, `medium`, `large` for a cat |
 
-**An element** (a cat's for now, fire; `packages/monster_kit/lib/src/elements.dart`).
+**An element** (fire on a cat, water on a scorpion / crab; `packages/monster_kit/lib/src/elements.dart`).
 Three choices that mix freely, each in the file on its own; a monster with
 none of them has none of this. Read back by
 `packages/monster_kit/test/element_test.dart`.
@@ -4471,16 +4471,21 @@ none of them has none of this. Read back by
 | What | Value |
 |------|-------|
 | Skin | painted into `monster`'s own page, so an unlit game needs nothing more. What of it glows is also a second picture, black elsewhere: the `emissiveTexture` of `monster` (`monster_glow_map`), for a game that lights its monsters or adds a bloom |
-| Flames | in the one skinned mesh, on the material `monster_glow` (unlit, `alphaMode: MASK`, double sided, its own small picture, also its `emissiveTexture`; `extras.fogged: false`). Each flame has a joint, `flame1`, `flame2`..., on the joint it stands on. Every clip turns and scales them: they rise straight up whatever the body does, lean back the faster it goes, flicker, and shrink to nothing where the body lies on them. To put a fire out or let it flare, scale those joints over the clip |
-| Staying effects | extras `effects`, a list: `effect` (a vfx_kit effect, `coat_embers`), `tinted` (the version of it in the game pack nearest to the monster's colour), `colour` (the exact one, `#rrggbb`), `at` (an attach point or joint of this file), `metres` (how wide to draw it), `start` (seconds into the loop to begin at, so two are never in step), `loop` (true). Play them for as long as it lives, whatever clip is on: a picture facing the camera, upright, its pivot at `at` |
-| `game.element` | `elements` (`["fire"]`), `skin`, `parts`, `effect` (the options picked), `glow` and `glowHot` (`#rrggbb`), `flames`: `joint`, `on` (the joint it stands on), `group` (`back`, `tail`, `paw`), `metres` high |
+| Flames | in the one skinned mesh, on the material `monster_glow` (unlit, `alphaMode: MASK`, double sided, its own small picture, also its `emissiveTexture`; `extras.fogged: false`). Each flame has a joint, `flame1`, `flame2`..., on the joint it stands on. Every clip turns and scales them: they rise straight up whatever the body does, lean back the faster it goes, flicker, and shrink to nothing where the body lies on them. At the two ends of a move that starts and ends on `battleIdle`'s first key they are as they are there, so nothing jumps between moves. To put a fire out or let it flare, scale those joints over the clip |
+| Vents (water) | made and moved as flames are, on joints `jet1`, `jet2`...: columns of water that spurt, each in its own time |
+| Weed (water) | hanging strands on joints `weed1`, `weed2`..., drawn on `monster` itself (lit like the body). Every clip turns and scales them: they hang straight down, trail behind when it moves and gather up where they reach the ground |
+| Staying effects | extras `effects`, a list: `effect` (a vfx_kit effect: `coat_embers`, `coat_drips`, `mouth_froth`), `tinted` (the version of it in the game pack nearest to the monster's colour), `colour` (the exact one, `#rrggbb`), `at` (an attach point or joint of this file), `metres` (how wide to draw it), `start` (seconds into the loop to begin at, so two are never in step), `loop` (true). Play them for as long as it lives, whatever clip is on: a picture facing the camera, upright, its pivot at `at` |
+| `game.element` | `elements` (`["fire"]` or `["water"]`), `skin`, `parts`, `effect` (the options picked), `glow` and `glowHot` (`#rrggbb`), `flames`: `joint`, `on` (the joint it stands on), `group` (`back`, `tail`, `paw`), `metres` high; for water `jets` and `weed` instead, the same keys (`metres` long for weed) |
 | Size | `game.height` is the body's, without its flames; `bounds` holds them too |
 | Colour variants | each colour set has its own `v<n>_monster_glow` and `v<n>_monster_glow_map` beside `v<n>_monster` |
 
 A game pack holds the effects its monsters' `effects` name.
 **Fire Cat** and **Burning Panther** share every joint of the cat's body and
 every clip, so one can turn into the other in the middle of a move: hide
-one, show the other at the same time of the same clip.
+one, show the other at the same time of the same clip. **Water Crab** (0.45 m
+across its legs) and **Giant Armoured Crab** (2.2 m) have the same clip ids and
+the same joints but for the small one's eye stalks (`eyeL`, `eyeR`) and the big
+one's vents (`jet1` to `jet3`), so the same swap works. Which one becomes which, and when, is the game's to say.
 
 **A dog's or cat's fit markers** (extras `fitMarkers.moves`, the same form
 as Fit markers below: `profile`, `version`, `blocks: false`): `clips`, by
@@ -4522,7 +4527,7 @@ read back by engine3d with every clip):
 | Materials | `monster`, and with clear legs `monster_clear` (legs and feelers) |
 | Attach points | `mouth`, `core`, `head_top` (on `body`), `back` (on `back`, on top of the segments or the spiral shell; on `body` when tucked), `tail_tip` (the tail's last joint; behind the shell on `body` with no tail), `claw_L`/`claw_R` (in each claw's grip, on `hand`; on `body` at the front corners with no claws), `leg_L`/`leg_R` (the front legs' tips) |
 | Clips | `idle`, `battleIdle`, `walk`, `run` (on the spot with a `rootSpeed`), `attack` (a pinch: `hit` at `claw_L`, or `mouth` with no claws), `sting` (a tail strike: `hit` at `tail_tip`; with no tail a claw smash: `hit` at `claw_L` or `mouth`), `castMagic` (`cast` at `core`), `whirl` (heavy, over everyone: winds up low, then spins right round: `hit` at `tail_tip` as it passes the front; with no tail at `claw_L`, with no claws either at `leg_L`), `clawSwipe` (quick: `hit` at `claw_L`; with no claws a shell butt: `hit` at `mouth`), `toxicSpray` (the tail squirts over the head: `cast` and `poison` at `tail_tip`; with no tail it froths: both at `mouth`), `clackCall` (calls for help, claws clacking, or front legs beating with no claws: `call` at `core`), `hit`, `guard` (claws up), `dodge` (a side skitter; `rootOffset`), `ko` (flips onto its back), `victory`. Every key has it on or above the ground; `whirl`, `clawSwipe`, `toxicSpray` and `clackCall` start and end on `battleIdle`'s first key (`packages/monster_kit/test/scorpion_crab_attacks_test.dart`) |
-| `game` | `rig` (`scorpionCrab`), `shell`, `back`, `tail`, `claws`, `legs`, `height`, `legSpan`, `bodyLength`, `sizeClass` (`tiny` to `huge` by leg span), `clearLegs` |
+| `game` | `rig` (`scorpionCrab`), `shell`, `back`, `tail`, `claws`, `legs`, `height`, `legSpan`, `bodyLength`, `sizeClass` (`tiny` to `huge` by leg span), `clearLegs`, and `element` when it has one (An element, above) |
 
 **A walking mushroom** (its cap, underside, stem, legs, arms, face and
 extras all swap with each other) differs from the spider where this says
@@ -11246,6 +11251,8 @@ monster's file says which it wears and where (Monsters, An element).
 | Effect | What | Where |
 |--------|------|-------|
 | `coat_embers` | **loop**: fine sparks winding up off a burning coat, burning out to flecks of ash, a few snapping off to the side | pivot on its back; drawn as wide as the creature is long |
+| `coat_drips` | **loop**: fat drops letting go all along something just out of the water, and a shiver of spray off its top (in the hits' colours too) | pivot in the middle of its body; drawn as wide as the body |
+| `mouth_froth` | **loop**: bubbles swelling in a clot at the mouth, sliding down and bursting, a few drifting off (in the hits' colours too) | pivot at `mouth` |
 
 ### Voxel effects: `<name>.voxel.glb` + `<name>.vox` + `<name>.voxel.json`
 

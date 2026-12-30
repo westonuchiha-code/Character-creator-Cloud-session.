@@ -34,8 +34,10 @@ MonsterDesign _with(
 
 MonsterModel _build(MonsterDesign d) => buildMonsterModel(d, FacetLook.ps1);
 
-MonsterDesign _made(String name) =>
-    catType.presets.firstWhere((d) => d.name == name);
+MonsterDesign _made(String name) => [
+  ...catType.presets,
+  ...scorpionCrabType.presets,
+].firstWhere((d) => d.name == name);
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -233,6 +235,129 @@ void main() {
       expect(MonsterDesign.fromJson(monsterGlbDesign(glb)!), d);
     });
   }
+
+  for (final name in const ['Water Crab', 'Giant Armoured Crab']) {
+    // (Everything water can put on it, whatever it is made with.)
+    final d = _with('waterRipple', 'waterAll', 'waterBoth', on: _made(name));
+
+    test('$name: its vents blow up and its weed hangs, in every move', () {
+      final m = _build(d);
+      expect(m.triangles, lessThan(3200));
+      final own = [
+        for (final j in m.joints)
+          if (RegExp(r'^(jet|weed)\d+$').hasMatch(j.name)) j,
+      ];
+      expect(own.where((j) => j.name.startsWith('jet')), isNotEmpty);
+      expect(own.where((j) => j.name.startsWith('weed')), isNotEmpty);
+      for (final c in m.clips) {
+        final n = c.times.length;
+        for (final f in own) {
+          final by = c.scales[f.name]!;
+          expect(by.length, n * 3, reason: '${c.id} ${f.name}');
+          for (final s in by) {
+            expect(s, inInclusiveRange(0.01, 1.5), reason: c.id);
+          }
+          if (c.loop) {
+            for (var a = 0; a < 3; a++) {
+              expect(by[(n - 1) * 3 + a], closeTo(by[a], 1e-4), reason: c.id);
+            }
+          }
+        }
+        for (var i = 0; i < n; i += 5) {
+          final w = clipWorld(m, c, i);
+          for (final f in own) {
+            final at = w[f.name]!.getTranslation();
+            final top = w[f.name]!.transformed3(Vector3(0, 1, 0)) - at;
+            expect(top.y, greaterThan(0.5), reason: '${c.id} ${f.name}');
+          }
+        }
+      }
+    });
+
+    test('$name: the file holds its skin, weed, vents and effects', () async {
+      final m = _build(d);
+      final glb = exportMonsterGlb(
+        m,
+        colourVariants: [
+          for (final (label, v) in monsterColourwayVariants(d).take(1))
+            (label, _build(v)),
+        ],
+      );
+      final j = glbJson(glb)!;
+      final extras = j['extras'] as Map;
+      final fx = (extras['effects'] as List).cast<Map>();
+      expect({for (final e in fx) e['effect']}, {'coat_drips', 'mouth_froth'});
+      final library = {
+        for (final e in moreEffects) e.name,
+        for (final (e, _) in moreVariants()) e.name,
+      };
+      final names = {for (final n in j['nodes'] as List) (n as Map)['name']};
+      for (final e in fx) {
+        expect(library, contains(e['effect']));
+        expect(library, contains(e['tinted']));
+        expect(names, contains(e['at']));
+        expect(e['metres'], greaterThan(0));
+      }
+      final facts = (extras['game'] as Map)['element'] as Map;
+      expect(facts['elements'], ['water']);
+      expect(facts.containsKey('flames'), isFalse);
+      final parents = extras['jointParents'] as Map;
+      final jets = (facts['jets'] as List).cast<Map>();
+      final weed = (facts['weed'] as List).cast<Map>();
+      expect(jets, isNotEmpty);
+      expect(weed, isNotEmpty);
+      for (final f in [...jets, ...weed]) {
+        expect(names, contains(f['joint']));
+        expect(parents[f['joint']], f['on']);
+        expect(f['metres'], greaterThan(0));
+      }
+      final mats = (j['materials'] as List).cast<Map>();
+      for (final v in const ['', 'v1_']) {
+        final skin = mats.firstWhere((m) => m['name'] == '${v}monster');
+        expect(skin['emissiveTexture'], isNotNull);
+        expect(
+          mats.firstWhere((m) => m['name'] == '${v}monster_glow')['alphaMode'],
+          'MASK',
+        );
+      }
+      // And it opens, with every triangle, its jets cut out.
+      final g = await loadGltfModel(glb, name: name);
+      var tris = 0, cut = 0;
+      void walk(Node n) {
+        tris += n.mesh?.triangleCount ?? 0;
+        for (final (_, count, s) in n.parts ?? const <(int, int, Surface)>[]) {
+          if (s.name == 'monster_glow') cut += count;
+        }
+        n.children.forEach(walk);
+      }
+
+      walk(g.node);
+      expect(tris, m.triangles);
+      expect(cut, jets.length * 24);
+      expect(MonsterDesign.fromJson(monsterGlbDesign(glb)!), m.design);
+    });
+  }
+
+  test('the giant crab is the water crab grown up', () {
+    final a = _build(_made('Water Crab')),
+        b = _build(_made('Giant Armoured Crab'));
+    final small = a.facts['legSpan']! as double;
+    final big = b.facts['legSpan']! as double;
+    expect(big, greaterThan(4 * small));
+    // (The same creature: its shell, its claws, its colours and its light.)
+    for (final s in const [
+      'shell',
+      'claws',
+      'pattern',
+      'eyeLook',
+      'elementSkin',
+    ]) {
+      expect(b.design.parts[s], a.design.parts[s], reason: s);
+    }
+    expect(b.design.colors, a.design.colors);
+    // (One can turn into the other in the middle of a move.)
+    expect([for (final c in b.clips) c.id], [for (final c in a.clips) c.id]);
+  });
 
   test('the big cat is a shape of its own, not a cat scaled up', () {
     MonsterDesign at(String build, String head) => catType.start.copyWith(

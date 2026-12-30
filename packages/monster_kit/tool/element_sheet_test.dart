@@ -81,6 +81,21 @@ Future<void> _save(
   img.dispose();
 }
 
+/// The middle of its face, and how much to show of it (metres).
+(Vector3, double) _face(Monster m) {
+  final d = m.model.design;
+  if (m.model.joints.any((j) => j.name == 'head')) {
+    final hu = DogSpec(d).hu;
+    final at = m.model.joint('head').bind;
+    return (at + Vector3(0, hu * 0.25, hu * 0.8), hu * 5);
+  }
+  final hook = m.model.attach.firstWhere((a) => a.name == 'mouth');
+  final wide = d.type == 'scorpionCrab'
+      ? ScorpionCrabSpec(d).shell.width * 1.1
+      : (m.model.bounds.$2.y - m.model.bounds.$1.y) * 0.8;
+  return (m.model.joint(hook.joint).bind + hook.offset, wide);
+}
+
 /// PLAIN=true: without its element, in a pale coat, to judge its shape.
 MonsterDesign _plain(MonsterDesign d) => !const bool.fromEnvironment('PLAIN')
     ? d
@@ -120,7 +135,11 @@ void main() {
 
     double span(Monster m) {
       final (lo, hi) = m.model.bounds;
-      return math.max(hi.y - lo.y, (hi.z - lo.z) * 0.8) * 1.15;
+      return math.max(
+            hi.y - lo.y,
+            math.max(hi.z - lo.z, hi.x - lo.x) * 0.8,
+          ) *
+          1.15;
     }
 
     if (modes.contains('views')) {
@@ -146,13 +165,12 @@ void main() {
             step: span(m) * 0.2,
           );
         }
-        final s = DogSpec(m.model.design);
-        final at = m.model.joint('head').bind;
+        final (face, wide) = _face(m);
         _draw(
           canvas,
           ui.Rect.fromLTWH(2 * w, (r * 2 + 1) * h, w, h),
           [m],
-          _shot(at + Vector3(0, s.hu * 0.3, s.hu), s.hu * 6.5, -0.06, 0.45),
+          _shot(face, wide * 1.3, -0.06, 0.45),
           step: span(m) * 0.2,
         );
       }
@@ -165,14 +183,13 @@ void main() {
       for (final (r, m) in cast.indexed) {
         m.pose('idle', 0.4);
         m.playEffects(0.4);
-        final hu = DogSpec(m.model.design).hu;
-        final at = m.model.joint('head').bind + Vector3(0, hu * 0.2, hu * 0.7);
+        final (face, wide) = _face(m);
         for (final (c, yaw) in const [0.0, 0.75, math.pi / 2].indexed) {
           _draw(
             canvas,
             ui.Rect.fromLTWH(c * w, r * h, w, h),
             [m],
-            _shot(at, hu * 5, -0.08, yaw),
+            _shot(face, wide, -0.08, yaw),
             step: span(m) * 0.2,
           );
         }
@@ -184,10 +201,18 @@ void main() {
       final rec = ui.PictureRecorder();
       // (Noses in line, side by side.)
       var x = 0.0, high = 0.0;
+      // (Something wider than it is long is seen from its front corner.)
+      const broad = type == 'scorpionCrab';
       for (final m in cast) {
         final (lo, hi) = m.model.bounds;
         m.pose('idle', 0.4);
         m.playEffects(0.4);
+        if (broad) {
+          m.root.position.setValues(x - lo.x, 0, 0);
+          x += (hi.x - lo.x) * 1.1 + 0.6;
+          high = math.max(high, hi.y);
+          continue;
+        }
         m.root.position.setValues(0, 0, x - hi.z);
         x -= (hi.z - lo.z) + 0.1;
         high = math.max(high, hi.y);
@@ -197,10 +222,12 @@ void main() {
         const ui.Rect.fromLTWH(0, 0, w, h),
         cast,
         _shot(
-          Vector3(0, high * 0.45, x / 2),
-          math.max(high * 1.2, -x * 1.12 * h / w),
-          -0.08,
-          math.pi / 2,
+          broad
+              ? Vector3(x / 2, high * 0.45, 0)
+              : Vector3(0, high * 0.45, x / 2),
+          math.max(high * 1.2, x.abs() * (broad ? 1.3 : 1.12) * h / w),
+          broad ? -0.2 : -0.08,
+          broad ? 0.35 : math.pi / 2,
         ),
         step: 0.25,
       );

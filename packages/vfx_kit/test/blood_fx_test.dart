@@ -507,6 +507,8 @@ void main() {
       'gun_poison_fly': 267166921,
       'gun_poison_hit': 14387962,
       'coat_embers': 904002617,
+      'coat_drips': 729491149,
+      'mouth_froth': 2016748635,
       'washer_jet': 1003059258,
       'washer_splash': 639581731,
       'cast_circle_flat': 142648516,

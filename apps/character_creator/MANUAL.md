@@ -4382,14 +4382,17 @@ a hermit's spiral shell, and so on.
 
 - **Shell & back**: Shell (Monster row; shell: scorpion plate, round crab,
   wide with side spines, pear (spider crab), dome (horseshoe), square (land
-  crab); back: scorpion segments, tucked under (crab), spiral shell
+  crab), keeled with sharp sides; back: scorpion segments, tucked under (crab), spiral shell
   (hermit), spined plate (horseshoe); shell plates: smooth, ridges, spines,
-  knobs, spiked crest, rim spikes), Markings (plain, spots, mottled,
+  knobs, spiked crest, rim spikes, big cone spikes, long curved thorns, heavy
+  armour plates, crystals, barnacles, coral fans: these last six grow on the
+  back, the legs and the tail too), Markings (plain, spots, mottled,
   stripes, bands, pale rim, fire patches), Sizes (size 0.1 to 3 m, shell
   size, back size). A spiral shell's mouth always fits round the body's
   back end, whatever the shell and its size; the back size sets how big
   its coil is.
-- **Claws**: Claws (pincers, crushers, slender, spiny, one huge (fiddler),
+- **Claws**: Claws (pincers, crushers, slender, spiny, one huge (fiddler), one huge and
+  toothed,
   round mitts, spiked grabbers, none; held forward, folded in front or
   raised high), Sizes (claw size, arm length). Claws too big for their arms
   swing out and up on their own, so they never cross each other or touch
@@ -4400,12 +4403,19 @@ a hermit's spiral shell, and so on.
   blade, pincers: on the curled and held-out tails); tail length and
   thickness. A curled tail curls less when it would run into the back.
 - **Legs**: Legs (six, eight or ten; pointed, long and spindly, spiky, back
-  paddles, stout, bristly; stance: spread, sideways, tall, low and wide) and
+  paddles, stout, bristly, curved blades; stance: spread, sideways, tall, low and wide) and
   Leg look (marks, solid or clear finish, length, thickness).
-- **Eyes & feelers**: eyes (scorpion eyes on top, short stalks, tall
-  stalks, big side eyes, row of beads), eye look (glossy, jewel ring,
-  glowing, milky), feelers (none, antennae, long whips).
-- **Colours**: Colourway (20, four with clear legs) and Colours (shell,
+- **Eyes, jaws & feelers**: eyes (scorpion eyes on top, short stalks, tall
+  stalks, big side eyes, row of beads, glaring under brows, one big eye), eye
+  look (glossy, jewel ring, glowing, milky), feelers (none, antennae, long
+  whips); jaws (plain, hanging fangs, side jaws).
+- **Element**: what makes it a water one. Three choices, mixed as you like:
+  - Skin: wet with round deep-sea lights in the shell, or light rippling
+    through it.
+  - Parts: weed hanging off it, vents blowing water, or both; and how big.
+  - Effect: dripping wet, froth at the mouth, or both.
+  - Colours: the glow and its brightest part.
+- **Colours**: Colourway (21, four with clear legs) and Colours (shell,
   underside, pattern, claws, claw tips, legs, leg markings, tail, tail tip,
   eyes, spines and knobs, spiral shell).
 - **Moves**: idle, battle idle, walk, run, pinch, tail strike (a crab with
@@ -4415,11 +4425,12 @@ a hermit's spiral shell, and so on.
   at the mouth), clack for help, hit, guard (claws up), dodge (a side
   skitter), KO (flips over onto its back), victory.
 
-25 ready-made ones (Load). Scorpions: Emperor, Desert, Fat-tail, Bark,
+27 ready-made ones (Load). Scorpions: Emperor, Desert, Fat-tail, Bark,
 Forest, Hairy, Whip Scorpion, Tailless Whip. Crabs: Red Rock, Blue Swimmer,
 Land, Fiddler, Ghost, King, Spider, Hermit, Coconut, Shore, Horseshoe.
 Mixes: Crabpion, Hermit Stinger, Siege Crab, Scythe Runner, Pincer Tail,
-Dome Lancer.
+Dome Lancer. Water: **Water Crab** (0.45 m across) and what it grows into,
+**Giant Armoured Crab** (2.2 m).
 
 Camera shots: Whole monster, Side, From above, Shell and back, Claws, Tail,
 Legs, Eyes and feelers, From behind, Moving room (the Moves page). The

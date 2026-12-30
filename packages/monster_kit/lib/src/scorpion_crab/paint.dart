@@ -11,6 +11,7 @@ import 'dart:typed_data';
 import 'package:character_kit/facet.dart'
     show PhotoTile, TexRect, mixColor, photoTile, shadeColor;
 
+import '../elements.dart' show elementSeatGroups;
 import 'spec.dart';
 
 /// The page is laid out in texels of a 128 square (scaled up for the
@@ -38,6 +39,11 @@ abstract final class ScTex {
   static const knob = TexRect(96, 96, 16, 16);
   static const mouth = TexRect(112, 96, 16, 16);
   static const ball = TexRect(64, 112, 16, 16);
+
+  // (Painted only on one that has them.)
+  static const weed = TexRect(80, 112, 16, 16);
+  static const crystal = TexRect(96, 112, 16, 16);
+  static const vent = TexRect(112, 112, 16, 16);
 }
 
 const _black = 0xFF000000, _white = 0xFFFFFFFF;
@@ -248,6 +254,38 @@ Uint32List paintScorpionCrabPage(ScorpionCrabSpec s, int scale) {
     final col = mixColor(spines, _black, 0.1 + 0.15 * v);
     return grain(enamel, col, x, y, 0.2);
   });
+
+  final growths = elementSeatGroups(s.design);
+  if (growths.contains('weed')) {
+    // A strand from its root (v 0) to its tip, a paler rib down it.
+    final green = mixColor(c['glow']!, 0xFF1C3A1C, 0.62);
+    fill(ScTex.weed, (u, v, x, y) {
+      var col = mixColor(shadeColor(green, 0.55), green, v);
+      if ((u - 0.5).abs() < 0.1) col = mixColor(col, _white, 0.16);
+      if (_hash(x, y ~/ 2, 13) > 0.72) col = mixColor(col, _black, 0.35);
+      return col;
+    });
+  }
+  if (s.plates == 'crystals') {
+    // Up a crystal (u), each of its sides (v) its own shade.
+    fill(ScTex.crystal, (u, v, x, y) {
+      var col = mixColor(spines, _white, 0.1 + 0.4 * u);
+      col = shadeColor(col, 0.66 + 0.5 * _hash((v * 5).floor(), 1, 17));
+      if ((v * 5) % 1.0 < 0.14) col = mixColor(col, _white, 0.45);
+      return col;
+    });
+  }
+  if (s.plates == 'barnacles' || growths.contains('jet')) {
+    // A barnacle: its ribbed side (outside) and its dark mouth (middle).
+    final chalk = mixColor(spines, 0xFFB8B4A4, 0.45);
+    fill(ScTex.vent, (u, v, x, y) {
+      final dx = u - 0.5, dy = v - 0.5;
+      final far = math.sqrt(dx * dx + dy * dy) * 2;
+      if (far < 0.62) return shadeColor(chalk, 0.12 + 0.2 * far);
+      final rib = math.sin(math.atan2(dy, dx) * 9) > 0.2 ? 0.72 : 1.0;
+      return shadeColor(chalk, rib * (far < 0.78 ? 1.15 : 0.85));
+    });
+  }
 
   // An eye: a dome seen from the front (centre 0.5, 0.5).
   final iris = c['eyes']!;

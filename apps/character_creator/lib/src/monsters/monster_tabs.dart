@@ -508,7 +508,7 @@ final List<MonsterCategory> scorpionCrabCategories = [
   ),
   MonsterCategory(
     'head',
-    'Eyes & feelers',
+    'Eyes, jaws & feelers',
     Icons.visibility_outlined,
     [
       MonsterPage(
@@ -520,9 +520,11 @@ final List<MonsterCategory> scorpionCrabCategories = [
           ?_slot(c, 'feelers', 'face'),
         ],
       ),
+      MonsterPage('Jaws', 'face', (c) => [?_slot(c, 'jaws', 'face')]),
     ],
     const ['head'],
   ),
+  waterElementCategory,
   MonsterCategory(
     'colours',
     'Colours',
@@ -532,7 +534,10 @@ final List<MonsterCategory> scorpionCrabCategories = [
       MonsterPage(
         'Colours',
         'full',
-        (c) => [for (final ch in c.type.channels) _channel(c, ch)],
+        (c) => [
+          for (final ch in c.type.channels)
+            if (!_elementColours.contains(ch.id)) _channel(c, ch),
+        ],
       ),
     ],
     const ['colours'],
@@ -975,10 +980,18 @@ final List<MonsterCategory> catCategories = [
 /// The element of a monster that can have one (monster_kit's
 /// elements.dart): its skin, its parts and the effect that stays on it,
 /// each picked on its own.
-final elementCategory = MonsterCategory(
+final elementCategory = _element(Icons.local_fire_department_outlined);
+
+/// The colours of an element: on its own page, not with the monster's.
+const _elementColours = {'glow', 'glowHot'};
+
+/// A water one's.
+final waterElementCategory = _element(Icons.water_drop_outlined);
+
+MonsterCategory _element(IconData icon) => MonsterCategory(
   'element',
   'Element',
-  Icons.local_fire_department_outlined,
+  icon,
   [
     MonsterPage('Skin', 'full', (c) => [?_slot(c, 'elementSkin', 'full')]),
     MonsterPage(
@@ -995,9 +1008,11 @@ final elementCategory = MonsterCategory(
       'full',
       (c) => [
         if (hasElement(c.d))
-          for (final ch in elementChannels) _channel(c, ch)
-        else
-          NoteRow('It has no element: pick a skin, parts or an effect.'),
+          for (final ch in c.type.channels)
+            if (_elementColours.contains(ch.id))
+              _channel(c, ch)
+            else
+              NoteRow('It has no element: pick a skin, parts or an effect.'),
       ],
     ),
   ],

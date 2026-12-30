@@ -1,5 +1,5 @@
-/// Elements: what turns a plain monster into a fire one (and later any
-/// other element). Three choices that mix freely, each its own slot:
+/// Elements: what turns a plain monster into a fire, water or poison one.
+/// Three choices that mix freely, each its own slot:
 ///
 /// - a skin ([elementSkinSlot]): painted over the monster's own page,
 ///   with a second picture of only what glows ([ElementPaint.glow]);
@@ -10,10 +10,10 @@
 ///   vfx_kit's own, played round and round where it says.
 ///
 /// Every option belongs to one element ([elementOf]), so another element
-/// is more options here, and another kind of monster takes them by adding
-/// [elementSlots], [elementSliders] and [elementChannels] to its registry
-/// and saying where its skin and its flames go ([ElementPatch],
-/// [ElementSeat]).
+/// is more options here, and another kind of monster takes one by adding
+/// its slots, sliders and channels (fire's [elementSlots]; [waterSlots])
+/// to its registry and saying where its skin and its parts go
+/// ([ElementPatch], [ElementSeat]).
 library;
 
 import 'dart:math' as math;
@@ -63,6 +63,40 @@ const elementSliders = [
   ),
 ];
 
+/// Water: what a drowned thing brings up with it.
+const waterSkinSlot = MonsterSlot('elementSkin', 'Element skin', [
+  MonsterOption('none', 'None'),
+  MonsterOption('waterSpots', 'Water: wet, with deep-sea lights'),
+  MonsterOption('waterRipple', 'Water: light rippling through it'),
+], area: 'element');
+
+const waterPartsSlot = MonsterSlot('elementParts', 'Element parts', [
+  MonsterOption('none', 'None'),
+  MonsterOption('waterWeed', 'Water: weed hanging off it'),
+  MonsterOption('waterJets', 'Water: vents blowing water'),
+  MonsterOption('waterAll', 'Water: weed and vents'),
+], area: 'element');
+
+const waterEffectSlot = MonsterSlot('elementEffect', 'Element effect', [
+  MonsterOption('none', 'None'),
+  MonsterOption('waterDrips', 'Water: dripping wet'),
+  MonsterOption('waterFroth', 'Water: froth at the mouth'),
+  MonsterOption('waterBoth', 'Water: dripping and frothing'),
+], area: 'element');
+
+const waterSlots = [waterSkinSlot, waterPartsSlot, waterEffectSlot];
+
+const waterSliders = [
+  MonsterSlider(
+    'elementSize',
+    'Weed and jet size',
+    min: 0.5,
+    max: 1.8,
+    start: 1.0,
+    area: 'element',
+  ),
+];
+
 /// The colours an element glows in: most of it, and its hottest part.
 const elementGlow = 0xFFFF6A14, elementHot = 0xFFFFE27A;
 
@@ -77,12 +111,26 @@ const elementChannels = [
   ], area: 'colours'),
 ];
 
-/// Which element [option] (of any of the three slots) belongs to: 'fire',
-/// or null for none.
-String? elementOf(String? option) =>
-    option != null && option.startsWith('fire') ? 'fire' : null;
+const waterGlow = 0xFF2CCFC4, waterHot = 0xFFDCFFF2;
 
-String _pick(MonsterDesign d, MonsterSlot s) => s.valueIn(d);
+const waterChannels = [
+  MonsterChannel('glow', 'Element glow', waterGlow, [
+    waterGlow, 0xFF2A7CF0, 0xFF58E890, 0xFF9A6CFF, 0xFFE84A9A, //
+    0xFFB8F0FF, 0xFFE8D048, 0xFFE8503C, 0xFF7A9AA8, 0xFF3CE0F8,
+  ], area: 'colours'),
+  MonsterChannel('glowHot', 'Element, brightest', waterHot, [
+    waterHot, 0xFFFFFFFF, 0xFFC8E8FF, 0xFFE8FFB0, 0xFFF0D8FF, //
+    0xFFFFE0EC, 0xFFFFF4C0, 0xFFA8FFE0, 0xFFFFC8B0, 0xFFD0D8E0,
+  ], area: 'colours'),
+];
+
+/// Which element [option] (of any of the three slots) belongs to: 'fire'
+/// or 'water', or null for none.
+String? elementOf(String? option) => option == null
+    ? null
+    : const ['fire', 'water'].where(option.startsWith).firstOrNull;
+
+String _pick(MonsterDesign d, MonsterSlot s) => d.parts[s.id] ?? 'none';
 
 /// Whether [d] has any element at all.
 bool hasElement(MonsterDesign d) =>
@@ -181,6 +229,51 @@ Uint32List? paintElementSkin(
         // How hot this place is: 0 cold, 1 the middle of a crack.
         double heat;
         var char = 0.0;
+        if (elementOf(kind) == 'water') {
+          final q = p.place?.call(u, v);
+          final x = q == null ? gx : q.x.abs();
+          final (y, z) = q == null ? (gy, seed * 0.5) : (q.y, q.z);
+          double wave(double f, int n) => _noise3(x * f, y * f, z * f, n);
+          // Soaked: dark, with a cold shine that runs down it.
+          var wet = mixColor(px[at], 0xFF041218, 0.24 * k);
+          final slick = _smooth(0.66, 0.8, wave(1.7, 71)) * k;
+          wet = mixColor(wet, 0xFFB8D8D8, 0.16 * slick);
+          if (kind == 'waterSpots') {
+            // Deep-sea lights: round, of every size, some gone out.
+            final (off, id) = _stone3(x * 1.25, y * 1.25, z * 1.25, 83);
+            final big = 0.13 + 0.2 * _hash(id, 5, 83);
+            final lit = _hash(id, 6, 83) > 0.34 ? k : 0.0;
+            final rim = 1 - _smooth(big, big + 0.1, off);
+            wet = mixColor(wet, 0xFF02080C, 0.55 * rim * k);
+            heat = lit * (1 - _smooth(big * 0.5, big * 0.95, off));
+            heat = heat * (0.5 + 0.45 * _hash(id, 7, 83));
+            heat = math.max(
+              heat,
+              0.2 * lit * (1 - _smooth(big, big + 0.3, off)),
+            );
+          } else {
+            // Light coming up through water: a net of soft bright lines
+            // that swells and thins.
+            double bend(int n) => 0.9 * (wave(1.3, n) - 0.5);
+            final edge = _crack3(x + bend(73), y + bend(74), z + bend(75), 89);
+            final open = _smooth(0.3, 0.72, wave(0.5, 79)) * k;
+            final line = 1 - _smooth(0.0, 0.1 + 0.16 * open, edge);
+            heat =
+                open *
+                (0.86 * line * line + 0.12 * (1 - _smooth(0, 0.5, edge)));
+          }
+          var col = wet;
+          if (heat > 0.02) {
+            final lit = heat < 0.5
+                ? mixColor(deep, glow, heat / 0.5)
+                : mixColor(glow, hot, (heat - 0.5) / 0.5);
+            final over = _smooth(0, 0.35, heat);
+            col = mixColor(col, lit, over);
+            out[at] = _to15(shadeColor(lit, over));
+          }
+          px[at] = _to15(col);
+          continue;
+        }
         if (kind == 'fireCracks') {
           final double edge, near;
           var fine = texel;
@@ -301,6 +394,26 @@ double _crack3(double x, double y, double z, int seed) {
   return b - a;
 }
 
+/// How far a place is from the middle of the nearest of a space of
+/// scattered stones, and that stone's own number.
+(double, int) _stone3(double x, double y, double z, int seed) {
+  final cx = x.floor(), cy = y.floor(), cz = z.floor();
+  var best = 9.0, id = 0;
+  for (var c = 0; c < 27; c++) {
+    final gx = cx + c % 3 - 1, gy = cy + c ~/ 3 % 3 - 1, gz = cz + c ~/ 9 - 1;
+    final n = _mix3(gx, gy, gz) & 0xFFFFFF;
+    final dx = x - gx - 0.15 - 0.7 * _hash(n, 1, seed);
+    final dy = y - gy - 0.15 - 0.7 * _hash(n, 2, seed);
+    final dz = z - gz - 0.15 - 0.7 * _hash(n, 3, seed);
+    final d = dx * dx + dy * dy + dz * dz;
+    if (d < best) {
+      best = d;
+      id = n;
+    }
+  }
+  return (math.sqrt(best), id);
+}
+
 /// How far (x, y) is from the nearest edge between two of a field of
 /// scattered stones (cells of one unit; [wrap]: x comes round again).
 double _crack(double x, double y, int seed, int wrap) {
@@ -328,7 +441,10 @@ double _crack(double x, double y, int seed, int wrap) {
 
 /// Where a flame stands: on [joint], at [at] (the monster's space, at
 /// rest), out of the body along [out], [tall] metres high, [wide] times
-/// as wide as a plain one. [group] 'back', 'tail' or 'paw'.
+/// as wide as a plain one. [group] 'back', 'tail' or 'paw' (water:
+/// 'shell', 'claw'). [kind]: a 'flame', a 'jet' of water (both light
+/// themselves and stand up), or a strand of 'weed' (lit like the body,
+/// hanging down).
 class ElementSeat {
   const ElementSeat(
     this.group,
@@ -337,10 +453,14 @@ class ElementSeat {
     this.out,
     this.tall, {
     this.wide = 1,
+    this.kind = 'flame',
   });
-  final String group, joint;
+  final String group, joint, kind;
   final Vector3 at, out;
   final double tall, wide;
+
+  /// Lights itself (a flame, a jet).
+  bool get lit => kind != 'weed';
 }
 
 /// The groups of seats [d]'s parts use.
@@ -350,6 +470,9 @@ Set<String> elementSeatGroups(MonsterDesign d) =>
       'fireBack' => const {'back'},
       'fireBackTail' => const {'back', 'tail'},
       'fireAll' => const {'back', 'tail', 'paw'},
+      'waterWeed' => const {'weed'},
+      'waterJets' => const {'jet'},
+      'waterAll' => const {'weed', 'jet'},
       _ => const {},
     };
 
@@ -370,9 +493,38 @@ Uint32List paintElementPage(MonsterDesign d, int scale) {
   final deep = shadeColor(glow, 0.5);
   final size = elementPageTexels * scale;
   final px = Uint32List(size * size);
+  final jets = elementOf(_pick(d, elementPartsSlot)) == 'water';
   for (final (n, r) in _flameTiles.indexed) {
     final w = (r.w * scale).round(), h = (r.h * scale).round();
     final x0 = (r.x * scale).round(), y0 = (r.y * scale).round();
+    if (jets) {
+      // A jet: a tight column at its foot that spreads as it climbs, frays
+      // and breaks into drops.
+      for (var j = 0; j < h; j++) {
+        for (var i = 0; i < w; i++) {
+          final u = (i + 0.5) / w, up = 1 - (j + 0.5) / h;
+          final mid = 0.5 + 0.05 * up * math.sin(up * 6 + n * 2.1);
+          final wide = 0.12 + 0.36 * up * up;
+          final off = (u - mid).abs() / wide;
+          if (off >= 1) continue;
+          // (Strings of water along the way it goes, further apart the
+          // higher they get.)
+          final run = _noise(u * 19 + n * 5, up * 3, 61 + n);
+          final drop = _noise(u * 13 + n * 7, up * 17, 67 + n);
+          final gone = _smooth(0.2, 1.0, up + 0.3 * off * up);
+          if (0.6 * run + 0.4 * drop < 0.2 + 0.5 * gone) continue;
+          final heat = (1 - 0.45 * off) * (0.12 + 0.95 * run);
+          px[(y0 + j) * size + x0 + i] = _to15(
+            heat < 0.3
+                ? deep
+                : heat < 0.62
+                ? mixColor(deep, glow, _smooth(0.3, 0.5, heat))
+                : mixColor(glow, hot, _smooth(0.62, 0.85, heat)),
+          );
+        }
+      }
+      continue;
+    }
     // Each a big tongue and two smaller ones licking off beside it:
     // (foot, lean, height, half width).
     final tongues = [
@@ -418,16 +570,34 @@ Uint32List paintElementPage(MonsterDesign d, int scale) {
   return px;
 }
 
+/// The joint of each of [seats]: `flame1`, `flame2`..., `jet1`...,
+/// `weed1`...
+List<String> elementJointNames(List<ElementSeat> seats) {
+  final count = <String, int>{};
+  return [
+    for (final s in seats)
+      '${s.kind}${count[s.kind] = (count[s.kind] ?? 0) + 1}',
+  ];
+}
+
 /// The flames of [d] standing on [seats]: a joint each (`flame1`...) and a
-/// piece on it, [body] metres the monster's size.
+/// piece on it. Weed is painted from [weed] on the body's own page
+/// ([weedTexels] square).
 ({List<MonsterJoint> joints, List<MonsterPiece> pieces}) elementFlames(
   MonsterDesign d,
-  List<ElementSeat> seats,
-) {
+  List<ElementSeat> seats, {
+  TexRect? weed,
+  double weedTexels = 128,
+}) {
   final joints = <MonsterJoint>[], pieces = <MonsterPiece>[];
+  final names = elementJointNames(seats);
   for (final (n, s) in seats.indexed) {
-    final name = 'flame${n + 1}';
+    final name = names[n];
     joints.add(MonsterJoint(name, s.joint, s.at));
+    if (!s.lit) {
+      pieces.add(MonsterPiece(name, name, _strand(s, n, weed!, weedTexels)));
+      continue;
+    }
     final m = Mesher(s.at, texels: elementPageTexels.toDouble());
     final turn = _hash(n, 1, 17) * math.pi;
     // Three bent cards crossing on the flame's middle, so it is as full
@@ -483,11 +653,51 @@ Uint32List paintElementPage(MonsterDesign d, int scale) {
   return (joints: joints, pieces: pieces);
 }
 
+/// A strand of weed on [s]: three ribbons of different lengths that hang
+/// from one root, seen from both sides.
+Mesh _strand(ElementSeat s, int n, TexRect t, double texels) {
+  final m = Mesher(s.at, texels: texels);
+  for (var c = 0; c < 3; c++) {
+    final a = _hash(n, c, 27) * math.pi;
+    final across = Vector3(math.cos(a), 0, math.sin(a));
+    final off = Vector3(-math.sin(a), 0, math.cos(a));
+    final long = s.tall * (c == 0 ? 1.0 : 0.5 + 0.35 * _hash(n, c, 29));
+    final half = s.tall * 0.075 * s.wide;
+    const rows = 2;
+    Vector3 at(int row, double x) {
+      final f = row / rows;
+      final wide = half * (row == rows ? 0.12 : 1 - 0.35 * f);
+      final bow = 0.07 * s.tall * math.sin(f * 4 + n + c * 2);
+      return s.at +
+          off * ((c - 1) * half * 0.8 + bow * f) +
+          across * (x * wide + 0.05 * s.tall * math.sin(f * 5 + c) * f) -
+          Vector3(0, f * long, 0);
+    }
+
+    for (var row = 0; row < rows; row++) {
+      final v0 = row / rows, v1 = (row + 1) / rows;
+      final pts = [at(row, -1), at(row, 1), at(row + 1, 1), at(row + 1, -1)];
+      final uv = [t.at(0, v0), t.at(1, v0), t.at(1, v1), t.at(0, v1)];
+      final mid = (pts[0] + pts[2]) / 2;
+      for (final side in const [1.0, -1.0]) {
+        m.face(
+          pts,
+          uv,
+          inside: mid - off * side,
+          sort: s.out.normalized() * (0.1 * s.tall),
+        );
+      }
+    }
+  }
+  return m.build();
+}
+
 /// [clips] with [seats]' flames burning in them (the flames' joints are
 /// the last of [joints]): each rises straight up whatever the body does,
 /// leaning back the faster it moves, licking higher and lower, and is
-/// smothered where the body lies on it. A loop's flames come round with
-/// it.
+/// smothered where the body lies on it. Weed hangs straight down the same
+/// way, swings behind, and gathers up on the ground. A loop's flames come
+/// round with it.
 List<MonsterClip> burnClips(
   List<MonsterClip> clips,
   List<MonsterJoint> joints,
@@ -497,7 +707,67 @@ List<MonsterClip> burnClips(
   final body = joints.sublist(0, joints.length - seats.length);
   final flames = joints.sublist(joints.length - seats.length);
   final bind = {for (final j in joints) j.name: j.bind};
-  return [for (final c in clips) _burn(c, body, flames, bind, seats)];
+  final burnt = [for (final c in clips) _burn(c, body, flames, bind, seats)];
+  final ready = burnt.where((c) => c.id == 'battleIdle').firstOrNull;
+  if (ready == null) return burnt;
+  return [
+    for (final c in burnt)
+      if (c.loop) c else _joined(c, ready, body, flames),
+  ];
+}
+
+/// [c] with its flames eased from and back to how they are on [ready]'s
+/// first key, at each end where the body itself is as it is there: a move
+/// played out of the battle idle and into it again has no jump in them.
+MonsterClip _joined(
+  MonsterClip c,
+  MonsterClip ready,
+  List<MonsterJoint> body,
+  List<MonsterJoint> flames,
+) {
+  final last = c.times.length - 1;
+  bool same(int key) => body.every((j) {
+    final a = c.rotations[j.name], b = ready.rotations[j.name];
+    if (a == null || b == null) return a == b;
+    var dot = 0.0;
+    for (var x = 0; x < 4; x++) {
+      dot += a[key * 4 + x] * b[x];
+    }
+    return dot.abs() > 0.9999;
+  });
+  const over = 0.2;
+  final from = same(0), to = same(last);
+  if (!from && !to) return c;
+  for (final f in flames) {
+    final q = c.rotations[f.name]!, q0 = ready.rotations[f.name]!;
+    final s = c.scales[f.name]!, s0 = ready.scales[f.name]!;
+    for (var i = 0; i <= last; i++) {
+      final t = c.times[i];
+      var k = 0.0;
+      if (from) k = math.max(k, 1 - _smooth(0, over, t));
+      if (to) k = math.max(k, 1 - _smooth(0, over, c.times[last] - t));
+      if (k <= 0) continue;
+      var dot = 0.0;
+      for (var x = 0; x < 4; x++) {
+        dot += q[i * 4 + x] * q0[x];
+      }
+      final way = dot < 0 ? -k : k;
+      var long = 0.0;
+      for (var x = 0; x < 4; x++) {
+        final v = q[i * 4 + x] * (1 - k) + q0[x] * way;
+        q[i * 4 + x] = v;
+        long += v * v;
+      }
+      long = math.sqrt(long);
+      for (var x = 0; x < 4; x++) {
+        q[i * 4 + x] /= long;
+      }
+      for (var x = 0; x < 3; x++) {
+        s[i * 3 + x] += (s0[x] - s[i * 3 + x]) * k;
+      }
+    }
+  }
+  return c;
 }
 
 Quaternion _between(Vector3 a, Vector3 b) {
@@ -580,6 +850,11 @@ MonsterClip _burn(
         1,
         -wind.z / rise + 0.13 * math.cos(slow * t + phase * 1.7),
       );
+      final weed = s.kind == 'weed';
+      if (weed) {
+        // (Its foot trails, not its top.)
+        way = Vector3(-way.x * 0.6, 1, -way.z * 0.6);
+      }
       final flat = math.sqrt(way.x * way.x + way.z * way.z);
       // (However fast, it never lies quite flat.)
       if (flat > 1.5) way = Vector3(way.x * 1.5 / flat, 1, way.z * 1.5 / flat);
@@ -595,12 +870,27 @@ MonsterClip _burn(
       turns[k][i * 4 + 1] = q.y;
       turns[k][i * 4 + 2] = q.z;
       turns[k][i * 4 + 3] = q.w;
+      if (weed) {
+        // (What reaches the ground lies in a heap on it.)
+        final room = ((spots[i][k].y - 0.02 * s.tall) / s.tall).clamp(
+          0.05,
+          1.0,
+        );
+        sizes[k][i * 3] = 1;
+        sizes[k][i * 3 + 1] = room;
+        sizes[k][i * 3 + 2] = 1;
+        continue;
+      }
       // (Under the body it is put out.)
       final free = 0.05 + 0.95 * _smooth(-0.35, 0.15, ups[i][k]);
-      final lick =
-          1 +
-          0.17 * math.sin(slow * t + phase) +
-          0.13 * math.sin(fast * t + phase * 2.3);
+      // (Water comes in spurts, each vent in its own time.)
+      final lick = s.kind == 'jet'
+          ? 0.78 +
+                0.4 * math.sin(slow * t + phase) +
+                0.08 * math.sin(fast * t + phase * 2.3)
+          : 1 +
+                0.17 * math.sin(slow * t + phase) +
+                0.13 * math.sin(fast * t + phase * 2.3);
       final girth = 1 - 0.1 * math.sin(fast * t + phase * 2.3);
       sizes[k][i * 3] = girth * free;
       sizes[k][i * 3 + 1] = lick * free;
@@ -640,8 +930,10 @@ Vector3 _turn(Quaternion q, Vector3 v) => q.conjugated().rotated(v);
 /// and how many metres of the monster it covers there).
 List<MonsterWornEffect> elementEffects(
   MonsterDesign d,
-  List<(String, double)> spots,
-) => switch (_pick(d, elementEffectSlot)) {
+  List<(String, double)> spots, {
+  String mouth = 'mouth',
+  double mouthMetres = 1,
+}) => switch (_pick(d, elementEffectSlot)) {
   'fireEmbers' => [
     for (final (n, (at, metres)) in spots.indexed)
       (
@@ -653,8 +945,30 @@ List<MonsterWornEffect> elementEffects(
         colour: 0xFF000000 | (d.colors['glow'] ?? elementGlow),
       ),
   ],
+  final wet when elementOf(wet) == 'water' => [
+    if (wet != 'waterFroth')
+      for (final (n, (at, metres)) in spots.indexed)
+        (
+          effect: 'coat_drips',
+          at: at,
+          metres: metres,
+          start: (n * 1.07) % 2.4,
+          colour: 0xFF000000 | (d.colors['glow'] ?? waterGlow),
+        ),
+    if (wet != 'waterDrips')
+      (
+        effect: 'mouth_froth',
+        at: mouth,
+        metres: mouthMetres,
+        start: 0.0,
+        colour: 0xFF000000 | (d.colors['glow'] ?? waterGlow),
+      ),
+  ],
   _ => const [],
 };
+
+/// The colour each effect that stays on a monster is made in.
+const _effectHome = {'coat_drips': waterGlow, 'mouth_froth': waterGlow};
 
 /// The version of [effect] a game pack carries that is nearest to
 /// [colour]: the effect itself where that is its own, or one of its
@@ -665,7 +979,7 @@ String elementEffectTinted(String effect, int colour) {
     return d(16) * d(16) + d(8) * d(8) + d(0) * d(0);
   }
 
-  var best = effect, least = far(elementGlow);
+  var best = effect, least = far(_effectHome[effect] ?? elementGlow);
   for (final t in vfx.shootingTints.entries) {
     if (far(t.value) < least) {
       best = '${effect}_${t.key}';
@@ -679,6 +993,7 @@ String elementEffectTinted(String effect, int colour) {
 Map<String, Object?> elementFacts(MonsterDesign d, List<ElementSeat> seats) {
   String hex(int c) => '#${(c & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}';
   final picks = {for (final s in elementSlots) s.id: _pick(d, s)};
+  final names = elementJointNames(seats);
   return {
     'elements': [
       ...{for (final o in picks.values) ?elementOf(o)},
@@ -688,14 +1003,23 @@ Map<String, Object?> elementFacts(MonsterDesign d, List<ElementSeat> seats) {
     'effect': picks['elementEffect'],
     'glow': hex(d.colors['glow'] ?? elementGlow),
     'glowHot': hex(d.colors['glowHot'] ?? elementHot),
-    'flames': [
-      for (final (n, s) in seats.indexed)
-        {
-          'joint': 'flame${n + 1}',
-          'on': s.joint,
-          'group': s.group,
-          'metres': (s.tall * 1000).round() / 1000,
-        },
-    ],
+    // (A list for each kind it can have.)
+    for (final kind in [
+      if (picks.values.any((o) => elementOf(o) == 'water')) ...[
+        'jet',
+        'weed',
+      ] else
+        'flame',
+    ])
+      kind == 'weed' ? kind : '${kind}s': [
+        for (final (n, s) in seats.indexed)
+          if (s.kind == kind)
+            {
+              'joint': names[n],
+              'on': s.joint,
+              'group': s.group,
+              'metres': (s.tall * 1000).round() / 1000,
+            },
+      ],
   };
 }
