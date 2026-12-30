@@ -1171,7 +1171,8 @@ void _chair(RealKit r) {
   );
   for (final sx in [-1.0, 1.0]) {
     for (final sz in [-1.0, 1.0]) {
-      final foot = _v(sx * .19, 0, .015 + sz * .185);
+      // (Leaning: its foot's low edge on the floor.)
+      final foot = _v(sx * .19, .0018, .015 + sz * .185);
       final head = _v(sx * .15, seat - .0325, .015 + sz * .14);
       final way = head - foot, l = way.length;
       r.turned(

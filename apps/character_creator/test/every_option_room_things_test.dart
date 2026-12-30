@@ -17,6 +17,11 @@ void main() {
     thingBases(),
     more: [for (final t in roomObjects) ?alone(t.id)],
     looks: {
+      // (Which objects Add shows; each says its own.)
+      'objectStyle': (
+        'picks which are listed; each node says its style',
+        (f) => '${f['nodes']}'.contains('style: cartoon'),
+      ),
       // (Which thing the rows below it are about.)
       'logic:pick': (
         'picks a thing; each is a node of its own',

@@ -21,6 +21,7 @@ import 'adventure_props.dart';
 import 'bunker_props.dart';
 import 'range_props.dart';
 import 'real_home.dart';
+import 'real_lab.dart';
 import 'grave_props.dart';
 import 'hall_props.dart';
 import 'lab_props.dart';
@@ -1461,8 +1462,10 @@ final roomObjects = <RoomObjectType>[
   ...industrialObjects,
   // The scrapyard's heaps, made of the Car Creator's parts.
   ...scrapObjects,
-  // The realistic style's own ([ObjectStyle.realistic]): a house's.
+  // The realistic style's own ([ObjectStyle.realistic]): a house's, a
+  // laboratory's.
   ...realHomeObjects,
+  ...realLabObjects,
 ];
 
 /// The object type with [id] (null: none); an Item Creator item's

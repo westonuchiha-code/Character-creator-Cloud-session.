@@ -411,6 +411,143 @@ void _mirror(_Pic p) => p.each((c, x, y) {
   return _mix(low, 0xFF2E2822, math.max(gone * .85, speck));
 });
 
+/// An instrument's dial: a needle resting low on a scale, no words.
+void _dialFace(_Pic p) {
+  final r = p.w / 2;
+  p.disc(r, r, r * 1.02, 0xFFCFC6AA);
+  for (var i = 0; i <= 20; i++) {
+    final a = (150 + i * 12) * math.pi / 180, long = i % 5 == 0;
+    p.line(
+      r + math.cos(a) * r * (long ? .6 : .7),
+      r + math.sin(a) * r * (long ? .6 : .7),
+      r + math.cos(a) * r * .84,
+      r + math.sin(a) * r * .84,
+      long ? 2.4 : 1.1,
+      i > 16 ? 0xFF8A3226 : 0xFF2A2622,
+    );
+  }
+  const a = 205 * math.pi / 180;
+  p.line(
+    r - math.cos(a) * r * .16,
+    r - math.sin(a) * r * .16,
+    r + math.cos(a) * r * .72,
+    r + math.sin(a) * r * .72,
+    1.8,
+    0xFF1C1A18,
+  );
+  p.disc(r, r, r * .09, 0xFF26221E);
+  p.age(.14, edge: .2, seed: 15);
+}
+
+/// An oscilloscope's round screen, [on] with a trace across it.
+void _scope(_Pic p, bool on) {
+  final r = p.w / 2;
+  for (var i = 1; i < 8; i++) {
+    final c = on ? 0xFF1F4A34 : 0xFF2B332D;
+    p.line(p.w * i / 8, 0, p.w * i / 8, p.h, .8, c, k: .8);
+    p.line(0, p.h * i / 8, p.w, p.h * i / 8, .8, c, k: .8);
+  }
+  if (!on) {
+    p.disc(r * .7, r * .6, r * .3, 0xFF6C756C, k: .18, soft: r * .4);
+    return;
+  }
+  double y(double x) {
+    final t = x / p.w;
+    final beat = math.exp(-math.pow((t - .5) / .06, 2));
+    return r * (1 - .14 * math.sin(t * 26) - .62 * beat * math.sin(t * 60));
+  }
+
+  for (final (wide, c, k) in const [
+    (5.0, 0xFF2F9A5C, .4),
+    (1.8, 0xFFB4F5C2, 1.0),
+  ]) {
+    for (var x = 0; x < p.w; x += 2) {
+      p.line(x, y(x + 0.0), x + 2, y(x + 2.0), wide, c, k: k);
+    }
+  }
+}
+
+/// The light panel behind a tank: brightest at its middle, dimmed by
+/// slime from the bottom up, strings of bubbles in front. Grey: tinted.
+void _tankBack(_Pic p) {
+  p.each((c, x, y) {
+    final u = x / p.w * 2 - 1, v = y / p.h;
+    final glow =
+        .42 + .58 * math.exp(-(u * u * 1.5 + (v - .45) * (v - .45) * 5));
+    final slime =
+        realNoise(x / 9, y / 26, 64, 31) * .6 +
+        realNoise(x / 3, y / 7, 64, 32) * .4;
+    final low = ((v - .62) / .38 + (slime - .5) * .9).clamp(0.0, 1.0);
+    return _grey(250 * glow * (1 - .62 * low) * (.88 + .2 * slime));
+  });
+  for (var s = 0; s < 4; s++) {
+    for (var i = 0; i < 11; i++) {
+      final at = realNoise(s * 9.1 + .5, i * 3.7 + .5, 64, 33);
+      p.ring(
+        p.w * (.2 + s * .2 + (at - .5) * .06),
+        p.h * (i + at) / 11,
+        1 + 1.6 * at,
+        1,
+        0xFFFFFFFF,
+        k: .4,
+      );
+    }
+  }
+}
+
+/// Chopped straw and shavings. Grey: tinted.
+void _straw(_Pic p) {
+  p.each((c, x, y) => _grey(120 + 50 * realNoise(x / 5, y / 5, 26, 51)));
+  for (var i = 0; i < 260; i++) {
+    double n(int k) => realNoise(i * 2.3 + .5, k * 7.7 + .5, 997, 52);
+    final a = n(1) * math.pi * 4, long = 5 + 12 * n(2);
+    final x = n(3) * p.w * 1.3 - p.w * .15, y = n(4) * p.h * 1.3 - p.h * .15;
+    p.line(
+      x,
+      y,
+      x + math.cos(a) * long,
+      y + math.sin(a) * long,
+      1 + 1.3 * n(5),
+      _grey(150 + 105 * n(6)),
+    );
+  }
+}
+
+/// A sheet of lab notes: ruled, a curve plotted, writing too small to
+/// read, a ring from a cup.
+void _notes(_Pic p) {
+  final w = p.w, h = p.h;
+  for (var i = 0; i < 22; i++) {
+    final y = h * (.08 + i * .041);
+    if (y > h * .4 && y < h * .7) continue;
+    var x = w * .1;
+    var k = 0;
+    while (x < w * (.6 + .3 * realNoise(i * 3.1 + .5, 2.5, 97, 53))) {
+      final long = 3 + 7 * realNoise(i * 5.3 + .5, k * 3.3 + .5, 97, 54);
+      p.line(x, y, x + long, y + (k.isEven ? .6 : -.6), 1.1, 0xFF3A3E52, k: .7);
+      x += long + 2.5;
+      k++;
+    }
+  }
+  p.line(w * .14, h * .42, w * .14, h * .67, 1.2, 0xFF2C2A28);
+  p.line(w * .14, h * .67, w * .86, h * .67, 1.2, 0xFF2C2A28);
+  double curve(double t) =>
+      h * (.65 - .2 * math.exp(-math.pow((t - .6) / .16, 2)) - .03 * t);
+  for (var i = 0; i < 24; i++) {
+    final a = i / 24, b = (i + 1) / 24;
+    p.line(
+      w * (.14 + a * .7),
+      curve(a),
+      w * (.14 + b * .7),
+      curve(b),
+      1.4,
+      0xFF8A3226,
+    );
+  }
+  p.ring(w * .72, h * .86, w * .17, 2.2, 0xFF7A5A36, k: .35);
+  p.age(.1, edge: .14, seed: 55);
+}
+
 /// The realistic style's pictures by id.
 final realTextures = <String, RoomTexture>{
   for (final t in [
@@ -425,6 +562,12 @@ final realTextures = <String, RoomTexture>{
     _pic('re_damask', 128, 128, 0xFFFFFFFF, _damask),
     _pic('re_veneer', 128, 128, 0xFFFFFFFF, _veneer),
     _pic('re_mirror', 64, 256, 0xFF808080, _mirror),
+    _pic('re_dial', 64, 64, 0xFF26221E, _dialFace),
+    _pic('re_scope', 64, 64, 0xFF0C1F16, (p) => _scope(p, true)),
+    _pic('re_scope_off', 64, 64, 0xFF1C231E, (p) => _scope(p, false)),
+    _pic('re_tank_back', 64, 128, 0xFFFFFFFF, _tankBack),
+    _pic('re_straw', 128, 128, 0xFFFFFFFF, _straw),
+    _pic('re_notes', 96, 132, 0xFFC9C0A4, _notes),
     _pic('re_ticking', 128, 128, 0xFFFFFFFF, _ticking),
   ])
     t.id: t,

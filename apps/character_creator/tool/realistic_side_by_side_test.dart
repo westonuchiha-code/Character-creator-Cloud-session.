@@ -88,6 +88,33 @@ final _rooms = <_Room>[
     stand: Vector3(-0.35, 0, -0.75),
     facing: 15,
   ),
+  (
+    file: 'lab',
+    shell: const RoomDesign(
+      name: 'Laboratory',
+      width: 15,
+      depth: 10,
+      height: 2.8,
+      floor: 'phBoardFloor',
+      walls: 'whitePlaster',
+      ceiling: 'whitePlaster',
+      style: RoomStyle.realistic,
+    ),
+    things: [
+      ('lbTank', 0, 0, 0),
+      ('lbGenerators', 6, 0, 0),
+      ('lbDesk', 11, 0, 0),
+      ('table', 8, 4, 0),
+      ('reRatCage', 8, 4, 0),
+      ('reCage', 10, 4, 0),
+    ],
+    look: Vector3(0.3, 0.95, -1.1),
+    yaw: 0.1,
+    pitch: -0.24,
+    dist: 6.3,
+    stand: Vector3(-1.5, 0, -0.4),
+    facing: 15,
+  ),
 ];
 
 /// [r] with everything the realistic style has a version of in it.
@@ -95,6 +122,8 @@ RoomDesign _filled(_Room r, {required bool realistic}) {
   var d = r.shell;
   for (final (type, x, z, turn) in r.things) {
     final t = roomObjectType(type)!;
+    // (Made in the realistic style alone.)
+    if (t.isRealistic && !realistic) continue;
     final other = otherStylesOf(t)[ObjectStyle.realistic]?.first.id;
     final (next, problem) = placeObject(
       d,
