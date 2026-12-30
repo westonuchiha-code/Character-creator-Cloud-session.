@@ -1,6 +1,6 @@
 // Writes the game's assets with the creators' own exporters into
 // ../../assets/exports. ONLY=yard,wand writes some of them (yard, wand,
-// girl, teacher, coins, ui, font). The people take about two
+// girl, teacher, coins, toast, ui, font). The people take about two
 // minutes each; their whole files are kept in build/, and SLIM=true only
 // picks the moves out of them again.
 import 'dart:convert';
@@ -77,13 +77,16 @@ const teacherMoves = {'idle', 'talkCalm', 'talkExplain', 'listenNod'};
 /// The coins lying about, by the Item Creator's own names.
 const coins = {'coin': 'Gold Coin', 'coinRare': 'Holo Ghost POG'};
 
+/// Her breakfast: the Item Creator's plain slice.
+const toastWay = 'toast.plain';
+
 /// The Game UI's pieces on the screen, in one theme.
 const uiTheme = 'candy';
 const uiPieces = {
   'window', 'title_plate', 'dialog_tail', 'arrow_next', 'arrow_target', //
   'money_plate', 'icon_money_2', 'digits_hud', 'icon_talk',
   'icon_magic', 'race_stat', 'digits_race', 'digits_race_red', 'button',
-  'bar_frame', 'bar_fill',
+  'bar_frame', 'bar_fill', 'item_toast',
 };
 
 /// The touch controls: a style of the Game UI's, and what is used of it.
@@ -204,6 +207,12 @@ void main() {
         return itemGlbJob((d.toJson(), look.index));
       });
     }
+    await write('toast', () async {
+      final d = plainPresets.firstWhere(
+        (i) => i.family == 'food' && i.parts['foodWay'] == toastWay,
+      );
+      return itemGlbJob((d.toJson(), look.index));
+    });
     void files(String of, Map<String, Uint8List> made) {
       final dir = Directory('${out.path}/$of');
       dir.createSync();

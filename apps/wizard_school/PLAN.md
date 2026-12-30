@@ -9,8 +9,9 @@
   - Rules (`lib/src/sim/street_run.dart`): 75 s; health 100; the first knock drops the toast; points are seconds left, coins, a tenth of her health and 20 for the toast.
   - Dogs (20 health) keep the first alley: bark, growl, bite; a jump in time dodges a bite, nobody gets past. Cat (15): meows on the garage roof, crouches, leaps where she will be; stop or turn and it misses. Cars (35): one starts up and honks before it comes out of its drive; the rest go round the block, honk and brake. The man with two monitors (20): both go down; dodged, he goes on his way.
   - `lib/src/sim/traffic.dart`, `street_life.dart`, `tumble.dart` know of no drawing; `street_story.dart` says where everything is.
-- **Stand-ins until they are in main:** both falls (Eddie: the man's carrying and falling, hers), the toast (Iris: a slice for hand and mouth; none until then).
-- **Missing in the creators:** a toast icon for the health bar (its place is empty); a school building behind the gate (left empty).
+- **Stand-ins until they are in main:** both falls (Eddie: the man's carrying and falling, hers), 
+- **The toast** is the Item Creator's slice (`food`, `toast.plain`) on her `mouth` node, its icon `item_toast`.
+- **Missing in the creators:** a school building behind the gate (left empty).
 - **Touch controls (the owner, 2026-12-30: "The touch controls, make them like a real controller"):** two fixed sticks, four buttons in a diamond, Start at the top; what does nothing just now is dimmed and keeps its place.
 
 ---

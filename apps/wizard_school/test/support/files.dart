@@ -19,7 +19,7 @@ bool get haveExports => [
 bool get haveStreet =>
     haveExports &&
     [
-      'street.glb', 'things.glb', 'carrier.glb', 'cat.glb', //
+      'street.glb', 'things.glb', 'toast.glb', 'carrier.glb', 'cat.glb', //
       'dog1.glb', 'dog3.glb', 'car1.glb', 'car5.glb', 'ui/bar_fill.png',
     ].every((i) => exportFile(i).existsSync());
 const noExports = 'no exports: run tool/export first (README)';

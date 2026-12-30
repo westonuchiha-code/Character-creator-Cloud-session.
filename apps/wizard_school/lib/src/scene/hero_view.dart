@@ -33,7 +33,7 @@ class HeroView {
     Json extras,
     this.tuning,
     this._wand,
-    double mouthBelow,
+    Json mouth,
   ) : _hips = _find(root, 'hips')!,
       _hipsY = (extras['hipsY']! as num).toDouble(),
       _runs = _speedOf(extras, 'run'),
@@ -87,16 +87,17 @@ class HeroView {
       });
     }
     _handsAt = hands + 0.02;
-    // (Her file marks her face, and how far below it her mouth is.)
-    final face = _find(root, 'face')!.position;
-    _mouth = Vector3(face.x, face.y - mouthBelow, face.z);
+    // (Her file says how big things in her mouth are, and with which face.)
+    _gear = (mouth['gearScale']! as num).toDouble();
+    _bitesFace = mouth['face']! as String;
     if (_moves.clips.containsKey(fallClip)) {
       _tumble = TumbleView(_moves, root, _hips);
     }
     _moves.play('idle', fade: 0);
   }
 
-  late final Vector3 _mouth;
+  late final double _gear;
+  late final String _bitesFace;
 
   static const _longJump = 'longJump@vape';
 
@@ -107,15 +108,35 @@ class HeroView {
   /// Whether she has her wand out.
   bool wandOut = true;
 
-  /// Puts [thing] between her lips: its own +Z points out of her mouth.
-  void bite(Node thing) {
+  late final Node _bites = _find(root, 'mouth')!;
+
+  /// Puts [thing] between her lips, as its own file says ([inMouth]).
+  void bite(Node thing, Json inMouth) {
+    final at = (inMouth['position']! as List).cast<num>();
+    final q = (inMouth['rotation']! as List).cast<num>();
     thing
-      ..position = _mouth.clone()
-      ..rotation = Quaternion.axisAngle(Vector3(1, 0, 0), 0.12);
-    _head.add(thing);
+      ..position = Vector3(at[0] * _gear, at[1] * _gear, at[2] * _gear)
+      ..rotation = Quaternion(
+        q[0].toDouble(),
+        q[1].toDouble(),
+        q[2].toDouble(),
+        q[3].toDouble(),
+      )
+      ..scale = Vector3.all(_gear);
+    _bites.add(thing);
+    _faces?.held = _bitesFace;
   }
 
-  void letGo(Node thing) => _head.children.remove(thing);
+  /// Out of her mouth, where it is in the world and as big.
+  void letGo(Node thing) {
+    late Matrix4 at;
+    root.visit(Matrix4.identity(), (n, world) {
+      if (identical(n, thing)) at = world.clone();
+    });
+    _bites.children.remove(thing);
+    at.decompose(thing.position, thing.rotation, thing.scale);
+    _faces?.held = null;
+  }
 
   /// Out of the run, and from standing; and the one she is in.
   late final _Jump _long, _hop;
@@ -174,7 +195,7 @@ class HeroView {
       glb.extras,
       tuning,
       w,
-      (glb.extrasOf(glb.nodeNamed('face')!)['mouthBelow']! as num).toDouble(),
+      glb.extrasOf(glb.nodeNamed('mouth')!),
     );
   }
 

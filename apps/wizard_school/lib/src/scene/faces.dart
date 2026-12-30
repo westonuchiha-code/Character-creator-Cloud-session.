@@ -43,13 +43,19 @@ class Faces {
   final Surface _material;
   final Map<String, ui.Image> _pictures;
   final List<String> _mouths;
+
+  /// Kept while something is between the lips: its mouth, not blinking
+  /// (a blink has a mouth of its own).
+  String? held;
   final double _every, _phase, _length, _rate;
   double _time = 0;
 
   void advance(double dt, {bool talking = false}) {
     _time += dt;
-    var name = 'rest';
-    if ((_time + _phase) % _every < _length) {
+    var name = held ?? 'rest';
+    if (held != null) {
+      // (As it is.)
+    } else if ((_time + _phase) % _every < _length) {
       name = 'face_blink';
     } else if (talking) {
       name = _mouths[(_time * _rate).floor() * 3 % _mouths.length];

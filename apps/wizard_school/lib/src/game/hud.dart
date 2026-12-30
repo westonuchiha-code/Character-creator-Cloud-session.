@@ -99,7 +99,7 @@ class Hud {
     'window_candy', 'title_plate_candy', 'arrow_next_candy', //
     'arrow_target_candy', 'money_plate', 'icon_money_2', 'digits_hud',
     'icon_talk', 'race_stat_candy', 'digits_race', 'digits_race_red',
-    'button_candy', 'bar_frame_candy', 'bar_fill',
+    'button_candy', 'bar_frame_candy', 'bar_fill', 'item_toast',
   ];
 
   static Future<Hud> load(Future<Uint8List> Function(String path) file) async {
@@ -415,8 +415,8 @@ class Hud {
     }
   }
 
-  /// The street: the clock, her coins, her health, and where she is
-  /// going.
+  /// The street: the clock, her coins, her health and whether she still
+  /// has the toast, and where she is going.
   void _street(Canvas c, Size size, StreetSession s, Panel? panel, double dot) {
     final run = s.run;
     _clock(c, run.shown, run.last10, dot);
@@ -447,6 +447,14 @@ class Hud {
           (high - 4) * dot,
         ),
         UiPiece._paint,
+      );
+    }
+    if (run.toast) {
+      final t = _pieces['item_toast']!;
+      t.draw(
+        c,
+        Offset(bar.left - (t.wide + 4) * dot, bar.center.dy - t.high / 2 * dot),
+        dot,
       );
     }
     if (panel != null) {

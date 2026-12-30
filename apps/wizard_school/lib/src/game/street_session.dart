@@ -8,6 +8,7 @@ import 'dart:typed_data';
 
 import 'package:engine3d/engine3d.dart';
 
+import '../exports/glb.dart';
 import '../feel/tuning.dart';
 import '../scene/coins_view.dart';
 import '../scene/effects_view.dart';
@@ -37,6 +38,8 @@ Future<(StreetSession, Hud)> loadStreet(
   final place = await PlaceView.load(await file('street.glb'));
   final coins = Pickups(streetCoins(place.data.solids));
   final things = await loadGltf(await file('things.glb'), name: 'things');
+  final toast = await file('toast.glb');
+  final slice = Node(name: 'toast', children: [await loadGltf(toast)]);
   final (girl, coinsView, effects, hud, cars, dogs, cat, man) = await (
     (
       file('girl.glb'),
@@ -57,7 +60,19 @@ Future<(StreetSession, Hud)> loadStreet(
         .then((f) => CarrierView.load(f, things.find('obj_sgMonitor1')!)),
   ).wait;
   return (
-    StreetSession(place, girl, coins, coinsView, effects, cars, dogs, cat, man),
+    StreetSession(
+      place,
+      girl,
+      coins,
+      coinsView,
+      effects,
+      cars,
+      dogs,
+      cat,
+      man,
+      slice,
+      GlbFile.parse(toast).extras['inMouth']! as Json,
+    ),
     hud,
   );
 }
@@ -72,7 +87,9 @@ class StreetSession implements Playing {
     this.carViews,
     this.dogViews,
     this.catView,
-    this.manView, {
+    this.manView,
+    this.toast,
+    this._inMouth, {
     this.tuning = const Tuning(),
   }) : hero = Hero(place.data.solids, tuning: tuning, fallenBelow: -12),
        camera = ChaseCamera(place.data.solids, tuning: tuning) {
@@ -109,8 +126,9 @@ class StreetSession implements Playing {
   final AnimalView catView;
   final CarrierView manView;
 
-  /// Her slice of toast: nothing to see until the creators have one.
-  final Node toast = Node(name: 'toast');
+  /// Her slice of toast, and how it lies between her lips.
+  final Node toast;
+  final Json _inMouth;
   final Tuning tuning;
   final Hero hero;
 
@@ -152,6 +170,7 @@ class StreetSession implements Playing {
 
   /// The dropped toast on its way to the ground (null: in her mouth).
   Loose? _dropped;
+  Quaternion _held = Quaternion.identity();
 
   @override
   void again() {
@@ -163,7 +182,7 @@ class StreetSession implements Playing {
     coins.reset();
     _safe = 0;
     if (_dropped != null) scene.root.children.remove(toast);
-    if (_dropped != null || !_bitten) girl.bite(toast);
+    if (_dropped != null || !_bitten) girl.bite(toast, _inMouth);
     _bitten = true;
     _dropped = null;
     final d = place.data;
@@ -209,9 +228,13 @@ class StreetSession implements Playing {
     if (had) _dropToast();
   }
 
+  /// The car's knock, from ([x], [z]): for the tools' pictures.
+  void knockForPicture(double x, double z) => _knocked('car', x, z);
+
   void _dropToast() {
-    final at = girl.lips;
     girl.letGo(toast);
+    final at = toast.position;
+    _held = toast.rotation.clone();
     scene.root.add(toast);
     // (Up and over to one side, where she will not lie on it.)
     final sn = math.sin(hero.facing), cs = math.cos(hero.facing);
@@ -309,7 +332,7 @@ class StreetSession implements Playing {
     _dropped?.advance(
       dt,
       (place.data.solids.floorBelow(_dropped!.x, _dropped!.z, 1.5)?.y ?? 0) +
-          0.012,
+          0.004,
     );
   }
 
@@ -456,11 +479,13 @@ class StreetSession implements Playing {
       );
     manView.show(man, dt);
     if (_dropped case final Loose t) {
+      // (Over once from how she held it, and flat, face up.)
+      final flat =
+          Quaternion.axisAngle(Vector3(0, 1, 0), t.facing) *
+          Quaternion.axisAngle(Vector3(1, 0, 0), t.lies ? 0 : t.tip * 4);
       toast
         ..position = Vector3(t.x, t.y, t.z)
-        ..rotation =
-            Quaternion.axisAngle(Vector3(0, 1, 0), t.facing) *
-            Quaternion.axisAngle(Vector3(1, 0, 0), t.lies ? 0 : t.tip * 4);
+        ..rotation = slerp(_held, flat, math.min(1, t.tip * 2));
     }
     camera.follow(
       x,

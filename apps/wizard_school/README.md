@@ -28,7 +28,7 @@ Not in git. Write them first (each person takes about two minutes):
     cd tool/export && flutter pub get && flutter test test/export_test.dart
 
 `--dart-define=ONLY=yard,wand` writes some of them (street, animals, cars, things, carrier, yard, wand, girl, effects, touch,
-teacher, coins, ui, font). A new move for her: add
+teacher, coins, toast, ui, font). A new move for her: add
 it to `girlMoves` in that file and run with `ONLY=girl` and `SLIM=true`.
 
 ## Where things are

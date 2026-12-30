@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:engine3d/engine3d.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wizard_school/src/game/input.dart';
 import 'package:wizard_school/src/sim/bell_run.dart' show Grade;
@@ -52,6 +53,26 @@ void main() {
     expect(p.s.over, true);
     expect(p.s.run.arrived, true);
     expect(p.s.run.late, false);
+  });
+
+  test('the toast: in her mouth, on the ground once she is knocked', () async {
+    final p = await player();
+    final toast = p.s.toast;
+    p.wait(0.5);
+    expect(p.s.scene.root.children, isNot(contains(toast)));
+    final size = toast.scale.x;
+    p.s.knockForPicture(p.hero.x + 1, p.hero.z);
+    p.wait(4);
+    expect(p.s.run.toast, false);
+    expect(p.s.scene.root.children, contains(toast));
+    expect(toast.scale.x, closeTo(size, 0.02));
+    // Flat, face up, on the ground.
+    expect(toast.rotation.rotated(Vector3(0, 1, 0)).y, closeTo(1, 0.001));
+    expect(toast.position.y, inInclusiveRange(-0.05, 0.3));
+    // From the start again it is back in her mouth.
+    p.s.again();
+    expect(p.s.scene.root.children, isNot(contains(toast)));
+    expect(toast.scale.x, closeTo(size, 0.001));
   });
 
   test('both ways out of the backyards lead to the school gate', () async {
