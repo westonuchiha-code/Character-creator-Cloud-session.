@@ -2786,7 +2786,12 @@ the space outdoors.
 - **Paint with**: any ground (grass, dirt, sand, gravel, rock and the other
   photo grounds). Grounds blend into each other with frayed edges, and big
   areas of one ground vary so they don't visibly repeat. Up to six grounds
-  besides the base ground (Floor / Ground in Room).
+  besides the base ground (Floor / Ground in Room). Paving (concrete,
+  slabs, asphalt) is laid flat: a note says so before you paint it. On a
+  hill too steep for that (more than 1.5 m from flat, 0.5 m by a road) it
+  follows the hill instead, its pattern bent, and a note says where.
+  Painting never moves a hill or a road. Rock, earth, grass and gravel
+  follow any land.
 - A note shows the lowest and highest point and how many grounds are used.
 - **Erode**: weathers the land the way rain would (gullies, softer
   slopes). One undo step.

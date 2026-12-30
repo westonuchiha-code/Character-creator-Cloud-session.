@@ -1089,6 +1089,21 @@ Uint8List exportRoomModelGlb(
                 'triangles':
                     'each square split from its back left corner '
                     '(-x, -z) to its front right',
+                // (Paving painted over land too hilly to lay it flat.)
+                if (hillyPatches(d) case final hilly when hilly.isNotEmpty)
+                  'bentOverHills': [
+                    for (final (k, p) in hilly.indexed)
+                      {
+                        'ground': p.ground,
+                        'middle': [
+                          round4(p.middle(d).$1),
+                          round4(p.middle(d).$2),
+                        ],
+                        'points': p.points.length,
+                        'offFlat': round4(p.strays),
+                        'note': hillyPatchNotes(d)[k],
+                      },
+                  ],
               },
             // (A battle set-up: its spots, camera and backdrop by node name.)
             if (d.battle case final b?)

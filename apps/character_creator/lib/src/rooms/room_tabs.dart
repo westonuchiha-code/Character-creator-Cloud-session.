@@ -3647,6 +3647,8 @@ List<PageRow> _terrainRows(RoomCtx ctx) {
       'paintGround',
       (g) => c.setTool(ground: g, tool: TerrainTool.paint),
     ),
+    if (paintedGroundNote(c.paintGround) case final note?) NoteRow(note),
+    for (final note in hillyPatchNotes(d).take(3)) NoteRow(note),
     NoteRow(
       'Lowest ${m(lo)}, highest ${m(hi)}; '
       '${t.grounds.length + 1} of ${RoomTerrain.maxGrounds + 1} grounds. '
