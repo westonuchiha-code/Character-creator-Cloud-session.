@@ -71,8 +71,10 @@ void main() {
         expect(size[0], closeTo(hi[0] - lo[0], 1e-3));
         expect(size[1], closeTo(hi[2] - lo[2], 1e-3));
         if (person) {
+          // (Of their own height: a small child's to a 2.28 m man's.)
+          final tall = (j['extras'] as Map)['height'] as num;
           for (final s in size) {
-            expect(s, inInclusiveRange(0.6, 1.7));
+            expect(s / tall, inInclusiveRange(0.5, 0.9));
           }
         } else if (kind != 'monsters') {
           final box = glbMeshBox(glb);
