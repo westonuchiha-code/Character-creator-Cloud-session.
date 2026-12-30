@@ -36,6 +36,7 @@ import 'dart:math' as math;
 
 import 'design.dart';
 import 'read.dart';
+import 'window_view.dart';
 
 /// The side a building's front faces (front: +z, toward the area's
 /// front; left: -x).
@@ -250,6 +251,7 @@ class AreaBuilding {
     this.units = 1,
     this.wings = const [],
     this.rooms = const {},
+    this.windows = const {},
   });
 
   final String id;
@@ -336,6 +338,12 @@ class AreaBuilding {
   /// or a terraced house's doors keyed with its prefix, 'w1_door').
   final Map<String, String> rooms;
 
+  /// The windows that are not as they come, by their key: the wall
+  /// (`front`, `back`, `left`, `right`), the floor (0: the ground) and
+  /// the number along it from the left, seen from outside: `front_0_1`
+  /// (a terraced house's: `u2_front_0_1`; a wing's are its own part's).
+  final Map<String, WindowView> windows;
+
   static const maxFloors = 30, minSize = 6, maxSize = 80;
   static const minStorey = 2.6, maxStorey = 4.5;
 
@@ -397,6 +405,7 @@ class AreaBuilding {
     int? units,
     List<BuildingWing>? wings,
     Map<String, String>? rooms,
+    Map<String, WindowView>? windows,
   }) => AreaBuilding(
     id: id ?? this.id,
     x: x ?? this.x,
@@ -438,6 +447,7 @@ class AreaBuilding {
     units: units ?? this.units,
     wings: wings ?? this.wings,
     rooms: rooms ?? this.rooms,
+    windows: windows ?? this.windows,
   );
 
   /// Its own parts kept within their limits (no place, no wings: what a
@@ -522,6 +532,11 @@ class AreaBuilding {
     'roofStairs': roofStairs,
     'corners': corners,
     'crown': crown,
+    if (windows.values.any((w) => !w.isUsual))
+      'windows': {
+        for (final e in windows.entries)
+          if (!e.value.isUsual) e.key: e.value.toJson(),
+      },
   };
 
   Map<String, Object?> toJson() => {
@@ -595,6 +610,13 @@ class AreaBuilding {
         if (j['wings'] is List)
           for (final w in j['wings'] as List) ?BuildingWing.fromJson(w),
       ],
+      windows: {
+        if (j['windows'] case final Map m)
+          for (final e in m.entries)
+            if (e.key is String)
+              if (WindowView.fromJson(e.value) case final v? when !v.isUsual)
+                e.key as String: v,
+      },
       rooms: {
         if (j['rooms'] is Map)
           for (final e in (j['rooms'] as Map).entries)
@@ -646,7 +668,8 @@ class AreaBuilding {
       other.pavingFront == pavingFront &&
       other.units == units &&
       _listEq(other.wings, wings) &&
-      _mapEq(other.rooms, rooms);
+      _mapEq(other.rooms, rooms) &&
+      _mapEq(other.windows, windows);
 
   @override
   int get hashCode => Object.hash(
@@ -664,6 +687,7 @@ class AreaBuilding {
       breakWalls,
     ),
     Object.hashAllUnordered(rooms.entries.map((e) => '${e.key}=${e.value}')),
+    windows.length,
   );
 }
 
@@ -812,7 +836,15 @@ List<BuildingPiece> _buildingPieces(AreaBuilding b) {
       out.add(
         BuildingPiece(
           placed(
-            b.copyWith(width: w, wallColour: () => shade),
+            b.copyWith(
+              width: w,
+              wallColour: () => shade,
+              windows: {
+                for (final e in b.windows.entries)
+                  if (e.key.startsWith('u${k + 1}_'))
+                    e.key.substring('u${k + 1}_'.length): e.value,
+              },
+            ),
             '${b.id}_u${k + 1}',
             step * k,
             0,
@@ -869,7 +901,7 @@ List<String> buildingDoorKeys(AreaBuilding b) => [
     for (final o in buildingDoors(p.body)) '${p.prefix}${o.key}',
 ];
 
-bool _mapEq(Map<String, String> a, Map<String, String> b) =>
+bool _mapEq<T>(Map<String, T> a, Map<String, T> b) =>
     a.length == b.length && a.entries.every((e) => b[e.key] == e.value);
 
 /// A building's door: its [key], its floor, and where it is in the

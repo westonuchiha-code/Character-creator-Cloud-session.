@@ -387,7 +387,7 @@ List<(double, double, double)> crumbledTops(RoomDesign d, WallRun run) {
       if (o.wall == run.side && d.runOf(o) == run)
         () {
           final a = f.u(o.at), b = f.u(o.at + o.width);
-          final inset = o.style == null ? 0.0 : openingInset;
+          final inset = openingInsetOf(o);
           return (math.min(a, b) + inset, math.max(a, b) - inset, 0.0, 0.0);
         }(),
   ];

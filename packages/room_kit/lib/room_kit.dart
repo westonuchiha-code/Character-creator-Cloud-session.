@@ -44,6 +44,7 @@ export 'src/realistic_pictures.dart' show groundShade, realisticPage, softLight;
 export 'src/wet_ground.dart';
 export 'src/time_of_day.dart';
 export 'src/build.dart';
+export 'src/window_view.dart';
 export 'src/catalogue.dart';
 export 'src/colourways.dart';
 export 'src/decal_objects.dart';

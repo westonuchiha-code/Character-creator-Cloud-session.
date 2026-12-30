@@ -44,6 +44,7 @@ import 'platform_motion.dart';
 import 'puddles.dart';
 import 'region.dart';
 import 'rail_export.dart' show railGameData;
+import 'real_kit.dart' show realShape;
 import 'realistic_look.dart';
 import 'realistic_pictures.dart' show softLight;
 import 'round_normals.dart';
@@ -63,6 +64,7 @@ import 'street_objects.dart'
         hillFaceType,
         hillTopRough;
 import 'solids.dart';
+import 'window_view.dart';
 import 'snow_ground.dart'
     show frostedWall, iceFinish, slushRoadFinish, slushedPaint, snowyGround;
 import 'vault.dart';
@@ -73,6 +75,7 @@ part 'battle_build.dart';
 part 'building_breaks.dart';
 part 'building_build.dart';
 part 'closure_build.dart';
+part 'window_build.dart';
 part 'edge_build.dart';
 part 'fence_build.dart';
 part 'ground_build.dart';
@@ -148,7 +151,7 @@ double doorSwingLimit(RoomDesign d, RoomOpening o) {
   final t = roomWallDepth(d);
   final hw = d.widthM / 2, hd = d.depthM / 2;
   final f = _wallFrame(d, own);
-  final inset = o.style == null ? 0.0 : openingInset;
+  final inset = openingInsetOf(o);
   final a = f.u(o.at), b = f.u(o.at + o.width);
   final u0 = math.min(a, b) + inset, u1 = math.max(a, b) - inset;
   final dir = o.hingeLeft ? 1.0 : -1.0, sgn = o.swingIn ? 1.0 : -1.0;
@@ -1672,7 +1675,7 @@ List<(double, double, double, double)> floorRects(RoomDesign d) {
           final a = f.u(o.at), b = f.u(o.at + o.width);
           // (A styled one's hole keeps in from its cells: its trim stands
           // in that band.)
-          final inset = o.style == null ? 0.0 : openingInset;
+          final inset = openingInsetOf(o);
           return (o, math.min(a, b) + inset, math.max(a, b) - inset);
         }(),
   ]..sort((x, y) => x.$2.compareTo(y.$2));
@@ -1741,7 +1744,7 @@ List<(double, double, double, double)> floorRects(RoomDesign d) {
                       ? (o.bottom, o.top)
                       : openingSpan(
                           o,
-                          o.width * RoomDesign.cell - 2 * openingInset,
+                          o.width * RoomDesign.cell - 2 * openingInsetOf(o),
                           h,
                         );
                   return [a, b];
@@ -1900,7 +1903,7 @@ List<(double, double, double, double)> floorRects(RoomDesign d) {
         left: false,
         right: false,
         // (Under a round hole the wall goes on up round it.)
-        top: shape == null || o.style == 'arch',
+        top: shape == null || o.hole != HoleShape.round,
         bottom: false,
         first: i == 0,
       );
@@ -3564,7 +3567,7 @@ class RoomView {
     if (o.roll) {
       // (The curtain was built [o.lift] up: scaled from there.)
       final d = model.design;
-      final l = o.width * RoomDesign.cell - 2 * openingInset;
+      final l = o.width * RoomDesign.cell - 2 * openingInsetOf(o);
       final (y0, y1) = openingSpan(o, l, d.wallHeight);
       final down = (1 - k).clamp(0.0, 1.0);
       final hh = y1 - y0;

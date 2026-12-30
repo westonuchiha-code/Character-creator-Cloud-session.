@@ -14,6 +14,15 @@ part of 'build.dart';
 /// touch.
 const openingInset = 0.05;
 
+/// How far [o]'s hole keeps in from the ends of its cells: [openingInset]
+/// (the plain door and window: none), or more for a style whose hole is
+/// a set width ([OpeningStyle.wide]).
+double openingInsetOf(RoomOpening o) {
+  if (o.style == null) return 0;
+  final wide = o.styleInfo?.wide;
+  return wide == null ? openingInset : (o.width * RoomDesign.cell - wide) / 2;
+}
+
 /// The trim's width and how far it stands off the wall.
 const _trimW = openingInset, _trimD = 0.022;
 
@@ -25,7 +34,7 @@ const _leafD = 0.045, _leafBack = 0.015;
 /// A round hole is square; a shutter leaves room for its housing.
 (double, double) openingSpan(RoomOpening o, double l, double h) {
   final top = math.min(o.top, h - (o.roll ? 0.32 : 0.08));
-  if (o.style == 'round') {
+  if (o.hole == HoleShape.round) {
     final mid = (o.bottom + top) / 2;
     return (mid - l / 2, mid + l / 2);
   }
@@ -41,18 +50,19 @@ const _leafD = 0.045, _leafBack = 0.015;
   double y0,
   double y1,
 ) {
-  switch (o.style) {
-    case 'round':
+  switch (o.hole) {
+    case HoleShape.square:
+      return null;
+    case HoleShape.round:
       final c = (a + l / 2, (y0 + y1) / 2);
       return (_arc(c, l / 2, 15, 360, 12), c);
-    case 'arch' || 'archway':
+    case HoleShape.arch:
       final r = l / 2, c = (a + r, y1 - r);
       return (
         [..._arc(c, r, 0, 180, 8, closed: false), (a, y0), (a + l, y0)],
         c,
       );
   }
-  return null;
 }
 
 /// Points round [c] at radius [r], [n] steps from [from] degrees over
@@ -565,6 +575,16 @@ RoomPart _styledOpening(
         children: _kitParts('shutterbar_${o.id}', bar.parts),
       ),
     );
+  } else if (s.glass) {
+    children.addAll(_insideWindow(o, l, y0, y1));
+    extras['window'] = {
+      'width': round4(l),
+      'sill': round4(y0),
+      'top': round4(y1),
+      'shape': s.shape.name,
+      if (o.on.isNotEmpty) 'on': [for (final w in o.on) w.name],
+      'view': ?o.view?.name,
+    };
   } else {
     final poly = _holeShape(o, 0, l, y0, y1);
     _window(frame, s.id, l, y0, y1, poly);

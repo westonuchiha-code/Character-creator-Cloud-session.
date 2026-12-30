@@ -284,7 +284,7 @@ List<Map<String, Object?>> roomSolids(RoomDesign d) {
     final low = run.side == RoomWall.back || run.side == RoomWall.right;
     var from = run.from * c - (low ? reach : 0);
     for (final o in holes) {
-      final inset = o.style == null ? 0.0 : openingInset;
+      final inset = openingInsetOf(o);
       final a = o.at * c + inset, b = (o.at + o.width) * c - inset;
       final (y0, y1) = o.style == null
           ? (o.bottom, o.top)

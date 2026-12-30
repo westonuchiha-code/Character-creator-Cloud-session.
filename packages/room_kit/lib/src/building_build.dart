@@ -919,6 +919,8 @@ int _seedOf(String s) {
   final bayDoors = <(_BMesh, _BMesh, _BMesh)>[];
   // (Panes left dark at night: about one in four, the same each time.)
   final darkGlass = _BMesh(glass.metres);
+  // (The windows with real glass, [AreaBuilding.windows].)
+  final windowParts = <RoomPart>[];
   final seed = _seedOf(b.id);
   var litCount = 0, paneCount = 0;
   bool darkPane() {
@@ -1133,7 +1135,9 @@ int _seedOf(String s) {
     List<Vector3> Function(List<Vector3>)? clip,
     String? breakSide,
     double room = 0,
+    String? wallKey,
   }) {
+    var number = 0;
     // (A ground floor wall that breaks: its plain stretches a car fits
     // through, clear of its openings and its corners, each a bay left
     // open for its section; its shop windows' panes too, below.)
@@ -1537,6 +1541,70 @@ int _seedOf(String s) {
               h1 = at(hx + 0.03, 1.12, dd - 0.05);
           trim.face([h0, V(h1.x, h0.y, h1.z), h1, V(h0.x, h1.y, h0.z)], n);
         default:
+          final view = wallKey == null
+              ? null
+              : b.windows['${wallKey}_${++number}'];
+          if (view != null && view.shows == WindowShows.room) {
+            // (Real glass: a part of its own. Those left keep the rooms
+            // they had.)
+            if (!darkPane()) litCount++;
+            // (No further to a side than halfway to the next opening.)
+            double beside(Iterable<double> ends, double wallEnd) => math.min(
+              0.7,
+              ends.fold(
+                wallEnd - 0.1,
+                (double m, e) => math.min(m, e / 2 - 0.02),
+              ),
+            );
+            final w = q.u1 - q.u0;
+            final key = '${wallKey}_$number';
+            final part = _roomWindow(
+              d,
+              '${b.id}_window_$key',
+              key,
+              (
+                shape: round
+                    ? HoleShape.round
+                    : arched
+                    ? HoleShape.arch
+                    : HoleShape.square,
+                w: w,
+                y0: q.v0,
+                y1: q.v1,
+              ),
+              view,
+              dd: dd,
+              left:
+                  -w / 2 -
+                  beside([
+                    for (final e in openings)
+                      if (e.u1 <= q.u0) q.u0 - e.u1,
+                  ], q.u0),
+              right:
+                  w / 2 +
+                  beside([
+                    for (final e in openings)
+                      if (e.u0 >= q.u1) e.u0 - q.u1,
+                  ], len - q.u1),
+              deep: math.max(WindowView.minDepth, room / 2 - 0.3),
+              tall: math.min(2.5, v1 - 0.2),
+              trim: b.trim,
+              lit: b.lit,
+            );
+            windowParts.add(
+              RoomPart(
+                part.name,
+                position: at((q.u0 + q.u1) / 2, 0, dd),
+                rotation: Quaternion.axisAngle(
+                  V(0, 1, 0),
+                  math.atan2(n.x, n.z),
+                ),
+                extras: part.extras,
+                children: part.children,
+              ),
+            );
+            break;
+          }
           if (breaks && q.kind == 'shop') {
             // (A shop window that breaks: its pane is its section's.)
             breaches.add(
@@ -2081,6 +2149,7 @@ int _seedOf(String s) {
         [for (final o in front) o],
         breakSide: brkFront ? 'front' : null,
         room: zf - zb,
+        wallKey: 'front_$f',
       );
       if (framed) {
         frame(
@@ -2115,6 +2184,7 @@ int _seedOf(String s) {
         backOps,
         breakSide: brkAll ? 'back' : null,
         room: zf - zb,
+        wallKey: 'back_$f',
       );
       if (framed) {
         frame(
@@ -2186,6 +2256,7 @@ int _seedOf(String s) {
           leftOps,
           breakSide: brkAll ? 'left' : null,
           room: len,
+          wallKey: 'left_$f',
         );
         // (Not under outside stairs up its right side.)
         facade(
@@ -2198,6 +2269,7 @@ int _seedOf(String s) {
           rightOps,
           breakSide: brkAll && !p.stairs ? 'right' : null,
           room: len,
+          wallKey: 'right_$f',
         );
         if (framed) {
           frame(
@@ -3711,6 +3783,7 @@ int _seedOf(String s) {
       ),
     );
   }
+  kids.addAll(windowParts);
   if (signPart != null) kids.add(signPart);
   // (Each service bay's door: shut, open, open and lit; one shown, by
   // its shutter and whether it is lit. A game shows the one it wants.)

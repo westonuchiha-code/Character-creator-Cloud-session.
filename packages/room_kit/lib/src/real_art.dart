@@ -355,6 +355,106 @@ void _ticking(_Pic p) => p.each((c, x, y) {
   );
 });
 
+/// Seen from a window at dusk: fog, bare trees in it, darker the nearer,
+/// and the ground lost in it.
+void _viewFogTrees(_Pic p) {
+  final w = p.w, h = p.h;
+  const sky = 0xFF66707A, low = 0xFF8A9196, ground = 0xFF3A4040;
+  final px = [
+    for (var y = 0; y < h; y++)
+      for (var x = 0; x < w; x++)
+        () {
+          final v = y / h;
+          final n = realNoise(x / 38, y / 13, 512, 41);
+          final fog = _mix(sky, low, (v * 1.5 + 0.25 * n).clamp(0.0, 1.0));
+          final g = ((v - 0.66) / 0.24 + 0.12 * n).clamp(0.0, 1.0);
+          return _mix(fog, ground, g);
+        }(),
+  ];
+  double r(int i, int j) =>
+      (realNoise(i * 7.3 + .5, j * 5.1 + .5, 512, 9) + 1) / 2;
+  void dot(double x, double y, double wide, int c, double k) {
+    for (var i = (x - wide / 2).floor(); i <= (x + wide / 2).ceil(); i++) {
+      final yy = y.round();
+      if (yy < 0 || yy >= h) continue;
+      final cover = (wide / 2 + .5 - (i + .5 - x).abs()).clamp(0.0, 1.0);
+      if (cover <= 0) continue;
+      final at = yy * w + i % w;
+      px[at] = _mix(px[at], c, k * cover);
+    }
+  }
+
+  void limb(
+    double x,
+    double y,
+    double dx,
+    double dy,
+    double long,
+    double wide,
+    int c,
+    double k,
+    int seed,
+    int deep,
+  ) {
+    var a = x, b = y, vx = dx;
+    final steps = long.ceil() * 2;
+    for (var i = 0; i < steps; i++) {
+      final t = i / steps;
+      vx += (r(seed + i ~/ 6, 3) - .5) * .06;
+      a += vx * .5;
+      b += dy * .5;
+      dot(a, b, math.max(.7, wide * (1 - t * .8)), c, k);
+      if (deep > 0 && i > steps * .3 && i % 13 == seed % 13) {
+        final s = (i ~/ 13).isEven ? 1.0 : -1.0;
+        limb(
+          a,
+          b,
+          s * (.5 + .4 * r(seed + i, 5)),
+          -.55,
+          long * (.3 - .12 * t),
+          math.max(.7, wide * .42),
+          c,
+          k,
+          seed + i * 3 + 1,
+          deep - 1,
+        );
+      }
+    }
+  }
+
+  // (Far to near.)
+  for (final (row, count, wide, c, k, foot) in const [
+    (0, 17, 2.0, 0xFF59636A, .55, .72),
+    (1, 11, 3.6, 0xFF3E474C, .75, .76),
+    (2, 6, 7.0, 0xFF23292C, .92, .84),
+  ]) {
+    for (var i = 0; i < count; i++) {
+      final x = (i + .15 + .7 * r(i, row * 11)) * w / count;
+      final seed = row * 97 + i * 13;
+      limb(
+        x,
+        h * foot,
+        (r(seed, 2) - .5) * .12,
+        -1,
+        h * (foot - .02 - .16 * r(seed, 7)),
+        wide * (.7 + .6 * r(seed, 4)),
+        c,
+        k,
+        seed,
+        2,
+      );
+    }
+  }
+  // (The fog lies over the trees' feet.)
+  p.each((c, x, y) {
+    final v = y / h;
+    final mist =
+        math.exp(-math.pow((v - .78) / .09, 2)) *
+        (.55 + .25 * realNoise(x / 26, y / 8, 512, 77));
+    return _mix(px[y.floor() * w + x.floor()], low, mist.clamp(0.0, .8));
+  });
+}
+
 /// The realistic style's pictures by id.
 final realTextures = <String, RoomTexture>{
   for (final t in [
@@ -366,6 +466,7 @@ final realTextures = <String, RoomTexture>{
     _pic('re_clock', 64, 64, 0xFFB8AE96, _clock),
     _pic('re_oven_glass', 96, 64, 0xFF14110F, _ovenGlass),
     _pic('re_wool', 128, 128, 0xFFFFFFFF, _wool),
+    _pic('re_view_fog_trees', 512, 256, 0xFF808080, _viewFogTrees),
     _pic('re_ticking', 128, 128, 0xFFFFFFFF, _ticking),
   ])
     t.id: t,

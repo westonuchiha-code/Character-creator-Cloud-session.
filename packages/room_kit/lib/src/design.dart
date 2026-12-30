@@ -30,6 +30,7 @@ import 'limits.dart';
 import 'packed.dart';
 import 'platforms.dart' show RoomPlatform;
 import 'read.dart';
+import 'window_view.dart' show WindowThing;
 
 export 'area_backdrop.dart';
 export 'ground.dart';
@@ -89,6 +90,18 @@ enum OpeningKind {
   final String label;
 }
 
+/// The shape of the hole a door or window stands in.
+enum HoleShape { square, arch, round }
+
+/// What is seen through a real glass window from inside: a picture on a
+/// curved sheet a little way outside it.
+enum WindowOutlook {
+  fogTrees('Fog and dark trees', 're_view_fog_trees');
+
+  const WindowOutlook(this.label, this.picture);
+  final String label, picture;
+}
+
 /// A style of door or window: its id (as saved), name, kind, width in
 /// cells and where its hole goes (metres up: [bottom] to [top]; trim
 /// stands round the hole inside its cells). The pack's sizes (the
@@ -105,6 +118,9 @@ class OpeningStyle {
     this.top, {
     this.roll = false,
     this.leaf = true,
+    this.shape = HoleShape.square,
+    this.wide,
+    this.glass = false,
   });
   final String id, label;
   final OpeningKind kind;
@@ -119,6 +135,16 @@ class OpeningStyle {
   /// bare hole through the wall in the wall's own finish: a cave's gap,
   /// a ruin's archway; nothing opens or locks).
   final bool leaf;
+
+  /// The shape of its hole, and how wide it is (null: its cells, but for
+  /// the trim).
+  final HoleShape shape;
+  final double? wide;
+
+  /// Real see-through glass, with something to see through it
+  /// ([RoomOpening.view]): the twins of a building's windows
+  /// ([AreaBuilding.windows]), in the same sizes with the same bars.
+  final bool glass;
 
   /// Whether it has a leaf on hinges.
   bool get hinged => kind == OpeningKind.door && !roll && leaf;
@@ -143,9 +169,25 @@ const openingStyles = <OpeningStyle>[
   ),
   OpeningStyle('taped', 'Taped window', OpeningKind.window, 3, 0.9, 2.1),
   OpeningStyle('slider', 'Sliding window', OpeningKind.window, 3, 0.95, 2.1),
-  OpeningStyle('round', 'Round window', OpeningKind.window, 2, 1.05, 2.05),
+  OpeningStyle(
+    'round',
+    'Round window',
+    OpeningKind.window,
+    2,
+    1.05,
+    2.05,
+    shape: HoleShape.round,
+  ),
   OpeningStyle('glassBlock', 'Glass blocks', OpeningKind.window, 2, 1.0, 2.0),
-  OpeningStyle('arch', 'Arched window', OpeningKind.window, 2, 0.75, 2.1),
+  OpeningStyle(
+    'arch',
+    'Arched window',
+    OpeningKind.window,
+    2,
+    0.75,
+    2.1,
+    shape: HoleShape.arch,
+  ),
   OpeningStyle('factory', 'Factory window', OpeningKind.window, 4, 0.8, 2.1),
   // Open doorways (no leaf): dungeons' and halls' ways through.
   OpeningStyle(
@@ -165,6 +207,19 @@ const openingStyles = <OpeningStyle>[
     0,
     2.6,
     leaf: false,
+    shape: HoleShape.arch,
+  ),
+  // Real glass: a building's own windows from the inside.
+  OpeningStyle(
+    'glassArch',
+    'Arched glass window',
+    OpeningKind.window,
+    3,
+    0.9,
+    2.2,
+    shape: HoleShape.arch,
+    wide: 1.2,
+    glass: true,
   ),
 ];
 
@@ -197,6 +252,9 @@ class RoomOpening {
     this.lift = 0,
     this.locked = false,
     this.line,
+    this.on = const [],
+    this.view,
+    this.trim,
   });
   final String id;
   final OpeningKind kind;
@@ -215,6 +273,14 @@ class RoomOpening {
   final String? style;
   final double lift;
 
+  /// A real glass window's ([OpeningStyle.glass]): what is on it, what
+  /// is seen through it (null: whatever is there, in a game's own
+  /// world) and its frame's colour (null: [plainTrim]).
+  final List<WindowThing> on;
+  final WindowOutlook? view;
+  final int? trim;
+  static const plainTrim = 0xFFF0ECE2;
+
   /// A new opening of style [s] (null: plain [kind]) at [at] on [wall].
   factory RoomOpening.of(
     String id,
@@ -229,12 +295,16 @@ class RoomOpening {
     at: at,
     width: s?.cells ?? 2,
     style: s?.id,
+    view: s?.glass ?? false ? WindowOutlook.fogTrees : null,
   );
 
   /// A door's height, a window's sill and top (metres).
   static const doorHeight = 2.1, sill = 0.9, windowTop = 2.1;
 
   OpeningStyle? get styleInfo => openingStyle(style);
+
+  /// The shape of its hole.
+  HoleShape get hole => styleInfo?.shape ?? HoleShape.square;
 
   double get bottom =>
       styleInfo?.bottom ?? (kind == OpeningKind.door ? 0 : sill);
@@ -298,6 +368,9 @@ class RoomOpening {
     double? lift,
     bool? locked,
     int? Function()? line,
+    List<WindowThing>? on,
+    WindowOutlook? Function()? view,
+    int? Function()? trim,
   }) => RoomOpening(
     id: id ?? this.id,
     kind: kind ?? this.kind,
@@ -311,6 +384,9 @@ class RoomOpening {
     lift: lift ?? this.lift,
     locked: locked ?? this.locked,
     line: line == null ? this.line : line(),
+    on: on ?? this.on,
+    view: view == null ? this.view : view(),
+    trim: trim == null ? this.trim : trim(),
   );
 
   Map<String, Object?> toJson() => {
@@ -328,6 +404,11 @@ class RoomOpening {
     },
     if (roll) 'lift': lift,
     if (locked && kind == OpeningKind.door) 'locked': true,
+    if (styleInfo?.glass ?? false) ...{
+      if (on.isNotEmpty) 'on': [for (final w in on) w.name],
+      'view': view?.name ?? 'none',
+      if (trim != null) 'trim': colourHex(trim!),
+    },
   };
 
   static RoomOpening? fromJson(Object? j) {
@@ -350,6 +431,13 @@ class RoomOpening {
       lift: (numOf(j['lift'])?.toDouble() ?? 0).clamp(0.0, 1.0),
       locked: j['locked'] == true,
       line: numOf(j['line'])?.toInt(),
+      on: s?.glass ?? false ? WindowThing.listFrom(j['on']) : const [],
+      view: s?.glass ?? false
+          ? WindowOutlook.values
+                .where((v) => v.name == (j['view'] ?? 'fogTrees'))
+                .firstOrNull
+          : null,
+      trim: s?.glass ?? false ? colourFromHex(j['trim']) : null,
     );
   }
 
@@ -367,7 +455,11 @@ class RoomOpening {
       other.style == style &&
       other.lift == lift &&
       other.locked == locked &&
-      other.line == line;
+      other.line == line &&
+      other.view == view &&
+      other.trim == trim &&
+      other.on.length == on.length &&
+      other.on.every(on.contains);
 
   @override
   int get hashCode => Object.hash(
