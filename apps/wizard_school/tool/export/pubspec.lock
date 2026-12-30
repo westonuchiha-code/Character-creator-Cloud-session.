@@ -48,7 +48,7 @@ packages:
     source: hosted
     version: "2.1.2"
   car_kit:
-    dependency: transitive
+    dependency: "direct main"
     description:
       path: "../../../../packages/car_kit"
       relative: true
@@ -494,7 +494,7 @@ packages:
     source: hosted
     version: "2.1.0"
   monster_kit:
-    dependency: transitive
+    dependency: "direct main"
     description:
       path: "../../../../packages/monster_kit"
       relative: true

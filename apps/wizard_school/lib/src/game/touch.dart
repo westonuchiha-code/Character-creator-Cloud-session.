@@ -73,6 +73,9 @@ class TouchControls {
   /// (then a touch anywhere is the talk button).
   bool canTalk = false, talking = false;
 
+  /// Whether there is a spell to cast here.
+  bool casts = true;
+
   Size _size = Size.zero;
   double _ratio = 1;
   final _spots = <TouchControl, _Spot>{};
@@ -84,7 +87,10 @@ class TouchControls {
   Offset _stick = Offset.zero;
 
   bool visible(TouchControl c) =>
-      shown && !talking && (c != TouchControl.talk || canTalk);
+      shown &&
+      !talking &&
+      (c != TouchControl.talk || canTalk) &&
+      (c != TouchControl.cast || casts);
   bool holds(TouchControl c) => _held.containsValue(c) || _quick.contains(c);
 
   /// The middle of [c] on the screen.

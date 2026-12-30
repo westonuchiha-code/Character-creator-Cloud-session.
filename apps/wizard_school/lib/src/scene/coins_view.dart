@@ -34,7 +34,7 @@ class CoinsView {
           final (model, wide, high) = models[c.kind]!;
           final k = _shownWide[c.kind]! / wide;
           // (It turns round its own middle.)
-          final at = _copy(model)..position = Vector3(0, -high / 2 * k, 0);
+          final at = copyNode(model)..position = Vector3(0, -high / 2 * k, 0);
           at.scale = Vector3.all(k);
           return (c, Node(name: c.kind, children: [at]));
         }(),
@@ -63,7 +63,7 @@ class CoinsView {
 }
 
 /// The same model again: its own nodes, the meshes shared.
-Node _copy(Node n) => Node(
+Node copyNode(Node n) => Node(
   name: n.name,
   mesh: n.mesh,
   material: n.material,
@@ -75,5 +75,5 @@ Node _copy(Node n) => Node(
   depthBias: n.depthBias,
   sortGroup: n.sortGroup,
   sortSlack: n.sortSlack,
-  children: [for (final c in n.children) _copy(c)],
+  children: [for (final c in n.children) copyNode(c)],
 )..parts = n.parts;

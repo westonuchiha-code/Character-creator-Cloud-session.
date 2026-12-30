@@ -21,11 +21,13 @@ import 'hud.dart';
 import 'input.dart';
 import 'panel.dart';
 import 'play_session.dart';
+import 'playing.dart';
 import 'sounds.dart';
+import 'street_session.dart';
 import 'touch.dart';
 import 'yard_story.dart';
 
-/// Everything a place needs, loaded.
+/// Everything the practice yard needs, loaded.
 Future<(PlaySession, Hud)> loadPlay(
   Future<Uint8List> Function(String path) file,
 ) async {
@@ -76,7 +78,7 @@ class PlayPage extends StatefulWidget {
   const PlayPage({super.key, this.load, this.touch, this.android});
 
   /// Loads the place (default: from the app's own files).
-  final Future<(PlaySession, Hud)> Function()? load;
+  final Future<(Playing, Hud)> Function()? load;
   final Future<TouchControls> Function()? touch;
   final bool? android;
 
@@ -85,7 +87,7 @@ class PlayPage extends StatefulWidget {
 }
 
 class PlayPageState extends State<PlayPage> {
-  PlaySession? session;
+  Playing? session;
   Hud? _hud;
   final _sounds = Sounds();
   final _tick = ValueNotifier(0);
@@ -117,7 +119,7 @@ class PlayPageState extends State<PlayPage> {
     try {
       final clock = Stopwatch()..start();
       await GpuRenderer.prepare();
-      final (s, hud) = await (widget.load ?? () => loadPlay(_bundled))();
+      final (s, hud) = await (widget.load ?? () => loadStreet(_bundled))();
       final t = _android
           ? await (widget.touch ?? () => TouchControls.load(_bundled))()
           : null;
@@ -132,7 +134,7 @@ class PlayPageState extends State<PlayPage> {
         touch = t;
       });
       if (widget.load == null) unawaited(_sounds.load());
-      Breadcrumbs.note('yard loaded in ${clock.elapsedMilliseconds} ms');
+      Breadcrumbs.note('place loaded in ${clock.elapsedMilliseconds} ms');
     } catch (e) {
       if (mounted) setState(() => _error = '$e');
     }
@@ -171,7 +173,8 @@ class PlayPageState extends State<PlayPage> {
       }
       t
         ..canTalk = s.canTalk
-        ..talking = s.talk != null || panel != null;
+        ..casts = s.casts
+        ..talking = s.talking || panel != null;
       asked = asked.merge(t.ask());
     }
     if (asked.pause && !_pauseHeld) {
@@ -179,9 +182,7 @@ class PlayPageState extends State<PlayPage> {
         panel = null;
       } else if (panel == null) {
         panel = Panel.paused();
-        s
-          ..hush('magic_charge_loop')
-          ..hush('world_push_loop');
+        s.quiet();
       }
     }
     _pauseHeld = asked.pause;
@@ -200,7 +201,7 @@ class PlayPageState extends State<PlayPage> {
     }
     if (!paused) {
       s.advance(dt, asked);
-      if (s.run.over) panel ??= Panel.graded();
+      if (s.over) panel ??= Panel.graded();
     }
     _hud?.advance(dt);
     _tick.value++;

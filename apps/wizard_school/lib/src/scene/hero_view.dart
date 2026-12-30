@@ -13,7 +13,9 @@ import '../sim/hero.dart';
 import '../sim/moving.dart';
 import '../sim/spell.dart';
 import '../sim/workings.dart';
+import '../sim/tumble.dart';
 import 'faces.dart';
+import 'tumble_view.dart';
 
 /// A jump of hers: when in its clip she leaves the ground, is highest and
 /// comes down, and how high it lifts her.
@@ -31,6 +33,7 @@ class HeroView {
     Json extras,
     this.tuning,
     this._wand,
+    double mouthBelow,
   ) : _hips = _find(root, 'hips')!,
       _hipsY = (extras['hipsY']! as num).toDouble(),
       _runs = _speedOf(extras, 'run'),
@@ -84,10 +87,35 @@ class HeroView {
       });
     }
     _handsAt = hands + 0.02;
+    // (Her file marks her face, and how far below it her mouth is.)
+    final face = _find(root, 'face')!.position;
+    _mouth = Vector3(face.x, face.y - mouthBelow, face.z);
+    if (_moves.clips.containsKey(fallClip)) {
+      _tumble = TumbleView(_moves, root, _hips);
+    }
     _moves.play('idle', fade: 0);
   }
 
+  late final Vector3 _mouth;
+
   static const _longJump = 'longJump@vape';
+
+  /// Knocked down and up again (null: her file has no such moves).
+  TumbleView? _tumble;
+  TumbleMoves get tumbles => _tumble?.moves ?? const TumbleMoves();
+
+  /// Whether she has her wand out.
+  bool wandOut = true;
+
+  /// Puts [thing] between her lips: its own +Z points out of her mouth.
+  void bite(Node thing) {
+    thing
+      ..position = _mouth.clone()
+      ..rotation = Quaternion.axisAngle(Vector3(1, 0, 0), 0.12);
+    _head.add(thing);
+  }
+
+  void letGo(Node thing) => _head.children.remove(thing);
 
   /// Out of the run, and from standing; and the one she is in.
   late final _Jump _long, _hop;
@@ -146,6 +174,7 @@ class HeroView {
       glb.extras,
       tuning,
       w,
+      (glb.extrasOf(glb.nodeNamed('face')!)['mouthBelow']! as num).toDouble(),
     );
   }
 
@@ -284,6 +313,11 @@ class HeroView {
         root.position = Vector3(c.x, c.y, c.z) + _from * left;
         rate = 0;
         _moves.update(c.time - _moves.time);
+      case HeroState.down:
+        _falling = 0;
+        _doing = 'down';
+        _tumble?.pose(h.tumble!, x, y - _stepped, z, dt);
+        rate = 0;
       case HeroState.ground || HeroState.fallen when _doing == 'climb':
         final run = h.speed > 1;
         _play(run ? 'run' : 'idle', fade: 0, from: run ? _runFrom : 0);
@@ -317,10 +351,17 @@ class HeroView {
         }
     }
     _landings = h.landings;
-    _moves.update(dt * rate);
+    if (h.state != HeroState.down) {
+      _tumble?.over();
+      _moves.update(dt * rate);
+    }
     _wasAt = root.position.clone();
     // (Both hands on the edge: the wand is put away.)
-    _wand.visible = h.state != HeroState.climbing && pushed == null;
+    _wand.visible =
+        wandOut &&
+        h.state != HeroState.climbing &&
+        h.state != HeroState.down &&
+        pushed == null;
     _lean(h, pushed, dt);
     if (flying) {
       // (The clip lifts her itself: the game does that.)

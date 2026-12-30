@@ -406,7 +406,15 @@ RoomDesign morningStreet() {
       ])
         RoomFence(id: id, kind: FenceKind.chain, points: points),
     ],
-    marks: [RoomMark(MarkKind.start, 27, 64.4, facing: 180)],
+    // (A mark is placed from the middle of the place.)
+    marks: [
+      RoomMark(
+        MarkKind.start,
+        placed(27, 61.6).$1,
+        placed(27, 61.6).$2,
+        facing: 180,
+      ),
+    ],
   );
   d = repairRoom(d);
   for (final (street, type, gap, sides) in const [
@@ -419,6 +427,18 @@ RoomDesign morningStreet() {
   ]) {
     d = lineStreet(d, street, type, gap: gap, sides: sides).$1;
   }
+  // (None at the mouth of the second alley: someone falls down there.)
+  d = d.copyWith(
+    objects: [
+      for (final o in d.objects)
+        if (o.type != 'sfLampPost' ||
+            o.x < _c(62) ||
+            o.x > _c(70) ||
+            o.z < _c(15) ||
+            o.z > _c(19))
+          o,
+    ],
+  );
   for (final (type, x, z, turn) in _things) {
     final (next, why) = placeObject(d, type, _c(x), _c(z), turn);
     if (next == null) {
@@ -429,6 +449,19 @@ RoomDesign morningStreet() {
     d = next;
   }
   return repairRoom(withTimeOfDay(d, DayTime.day));
+}
+
+/// The Room Creator's things that are carried here, lying in a room of
+/// their own: a monitor, and the toast on its plate (till there is a slice
+/// by itself).
+RoomDesign streetThings() {
+  var d = repairRoom(const RoomDesign(name: 'Things', width: 8, depth: 8));
+  for (final (type, x) in const [('sgMonitor', 2), ('fdToast', 5)]) {
+    final (next, why) = placeObject(d, type, x, 3, 0);
+    if (next == null) throw StateError('$type: $why');
+    d = next;
+  }
+  return d;
 }
 
 /// What stands about: its kind, where (metres), its quarter turn (0 faces
@@ -443,7 +476,6 @@ const _things = <(String, double, double, int)>[
   ('ntTreeRound', 50, 62, 0),
   ('ntBushWide', 44, 64, 0),
   ('ntTreeTall', 56, 61, 0),
-  ('ntBushRound', 60, 62.5, 0),
   ('ntTreeRound', 65, 61, 0),
   ('ntBushRound', 70, 62.5, 0),
   ('ntTreeTall', 74, 61, 0),

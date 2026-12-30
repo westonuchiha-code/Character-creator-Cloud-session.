@@ -7,6 +7,7 @@ import 'dart:math' as math;
 import '../feel/tuning.dart';
 import 'moving.dart';
 import 'solids.dart';
+import 'tumble.dart';
 
 /// What the player asks of her for one step: which way (in the world, 0
 /// to 1 long) and whether jump is held.
@@ -49,7 +50,7 @@ class Climb {
   double time = 0;
 }
 
-enum HeroState { ground, rising, falling, sliding, fallen, climbing }
+enum HeroState { ground, rising, falling, sliding, fallen, climbing, down }
 
 class Hero {
   Hero(this.solids, {this.tuning = const Tuning(), this.fallenBelow = -1000});
@@ -75,6 +76,35 @@ class Hero {
   PullUp pullUp = const PullUp();
   Climb? climb;
   int climbs = 0;
+
+  /// Knocked down, and getting up again (null: she is not).
+  Tumble? tumble;
+  TumbleMoves tumbles = const TumbleMoves();
+
+  /// Down she goes, away from ([fromX], [fromZ]), at least [far] metres.
+  void knock(double fromX, double fromZ, {double far = 0}) {
+    if (tumble != null || state == HeroState.fallen) return;
+    _stand();
+    tumble = Tumble(tumbles, solids, x, y, z, fromX, fromZ, far: far);
+    facing = tumble!.facing;
+    state = HeroState.down;
+  }
+
+  void _tumbleOn(Tumble t, double dt) {
+    t.advance(dt);
+    x = t.x;
+    z = t.z;
+    final floor = solids.floorBelow(x, z, y + tuning.stepUp)?.y;
+    vy -= tuning.gravity * dt;
+    y += vy * dt;
+    if (floor != null && y <= floor) {
+      // (Off a kerb or onto it: eased, as steps are.)
+      if (vy > -3 && (floor - y).abs() > 0.02) stepped += floor - y;
+      y = floor;
+      vy = 0;
+    }
+    if (t.done) _stand();
+  }
 
   /// The fixed step.
   static const step = 1 / 120;
@@ -120,6 +150,7 @@ class Hero {
     vx = vy = vz = 0;
     on = null;
     climb = null;
+    tumble = null;
     state = HeroState.ground;
     _sinceGround = 0;
     _sincePress = 1;
@@ -144,6 +175,10 @@ class Hero {
     }
     if (climb case final Climb c) {
       _climbOn(c, dt);
+      return;
+    }
+    if (tumble case final Tumble t) {
+      _tumbleOn(t, dt);
       return;
     }
     _sincePress = pressed ? 0 : _sincePress + dt;

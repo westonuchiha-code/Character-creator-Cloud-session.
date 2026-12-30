@@ -14,8 +14,11 @@ import 'package:material_ui/material_ui.dart';
 import '../exports/glb.dart' show Json;
 import '../sim/bell_run.dart' show Grade;
 import '../sim/spell.dart' show Castable;
+import '../sim/street_run.dart' show StreetRun;
 import 'panel.dart';
 import 'play_session.dart';
+import 'playing.dart';
+import 'street_session.dart';
 
 class UiPiece {
   UiPiece(this.image, this.about);
@@ -96,7 +99,7 @@ class Hud {
     'window_candy', 'title_plate_candy', 'arrow_next_candy', //
     'arrow_target_candy', 'money_plate', 'icon_money_2', 'digits_hud',
     'icon_talk', 'race_stat_candy', 'digits_race', 'digits_race_red',
-    'button_candy',
+    'button_candy', 'bar_frame_candy', 'bar_fill', 'item_food',
   ];
 
   static Future<Hud> load(Future<Uint8List> Function(String path) file) async {
@@ -133,7 +136,7 @@ class Hud {
   void paint(
     Canvas c,
     Size size,
-    PlaySession s,
+    Playing playing,
     double pixelRatio, [
     Panel? panel,
   ]) {
@@ -141,10 +144,29 @@ class Hud {
     final dot =
         math.max(1, (size.shortestSide * pixelRatio / 240).round()) /
         pixelRatio;
-    if (s.goal != null) _clock(c, s, dot);
-    _count(c, s, dot);
+    if (playing case final StreetSession s) {
+      _street(c, size, s, panel, dot);
+      return;
+    }
+    final s = playing as PlaySession;
+    if (s.goal != null) _clock(c, s.run.shown, s.run.last10, dot);
+    _count(c, s.coins.worth, dot, under: s.goal != null);
     if (panel != null) {
-      _panel(c, size, s, panel, dot);
+      final run = s.run;
+      _panel(
+        c,
+        size,
+        panel,
+        dot,
+        [
+          (run.late ? 'Late by' : 'Time left', run.shown),
+          ('Coins', '${run.arrived ? run.coins : s.coins.worth}'),
+          ('Points', '${run.points}'),
+        ],
+        run.grade,
+        s.best?.grade,
+        s.best?.points,
+      );
       return;
     }
     final talk = s.talk;
@@ -221,11 +243,10 @@ class Hud {
   }
 
   /// The time to the bell, on its plate.
-  void _clock(Canvas c, PlaySession s, double dot) {
+  void _clock(Canvas c, String shown, bool red, double dot) {
     final at = Offset(8 * dot, 8 * dot);
     final plate = _pieces['race_stat_candy']!;
     plate.draw(c, at, dot, 2);
-    final red = s.run.last10;
     final digits = _pieces[red ? 'digits_race_red' : 'digits_race']!;
     final glyphs = digits.about['glyphs']!;
     final list = glyphs is String
@@ -236,7 +257,7 @@ class Hud {
         ((plate.about['hud']! as Json)['slots']! as List).first as Json;
     final r = (slot['rect']! as List).cast<num>();
     var x = (r[0] + r[2]).toDouble();
-    for (final g in s.run.shown.split('').reversed) {
+    for (final g in shown.split('').reversed) {
       final i = list.indexOf(g);
       x -= widths[i] + 1;
       digits.draw(c, at + Offset(x * dot, r[1] * dot), dot, i);
@@ -253,12 +274,23 @@ class Hud {
 
   static const _ink = Color(0xFF3A1E4A), _red = Color(0xFFC8203C);
 
-  void _panel(Canvas c, Size size, PlaySession s, Panel p, double dot) {
+  /// The window: paused, or the [rows] that made up the [grade].
+  void _panel(
+    Canvas c,
+    Size size,
+    Panel p,
+    double dot,
+    List<(String, String)> rows,
+    Grade g,
+    Grade? bestGrade,
+    int? bestPoints,
+  ) {
     double whole(double v) => (v / dot).roundToDouble() * dot;
-    final run = s.run;
     final graded = p.kind == PanelKind.graded;
     final wide = 190 * dot;
-    final high = (graded ? 156 : 74) * dot;
+    // (Every row past the third makes it a line longer.)
+    final more = (rows.length - 3) * 15.0;
+    final high = (graded ? 156 + more : 74) * dot;
     final box = Rect.fromLTWH(
       whole((size.width - wide) / 2),
       whole((size.height - high) / 2),
@@ -278,22 +310,21 @@ class Hud {
     }
 
     if (graded) {
-      final g = run.grade;
-      row(run.late ? 'Late by' : 'Time left', run.shown, 10);
-      row('Coins', '${run.arrived ? run.coins : s.coins.worth}', 25);
-      row('Points', '${run.points}', 40);
+      for (final (i, (name, value)) in rows.indexed) {
+        row(name, value, 10 + i * 15);
+      }
       if (p.age > 0.5) {
         final big = _text(
           g.name,
           dot * (g == Grade.detention ? 2 : 4),
           ink: _red,
         );
-        middle(big, g == Grade.detention ? 72 : 54);
+        middle(big, more + (g == Grade.detention ? 72 : 54));
       }
-      if (s.best case final b?) {
+      if (bestGrade != null) {
         middle(
-          _text('Best: ${b.grade.name}, ${b.points} points', dot, ink: _ink),
-          112,
+          _text('Best: ${bestGrade.name}, $bestPoints points', dot, ink: _ink),
+          112 + more,
         );
       }
     } else {
@@ -302,7 +333,7 @@ class Hud {
     for (final (i, choice) in p.choices.indexed) {
       final r = Rect.fromLTWH(
         box.left + 45 * dot,
-        box.top + (graded ? 130 : 26 + i * 22) * dot,
+        box.top + (graded ? 130 + more : 26 + i * 22) * dot,
         100 * dot,
         20 * dot,
       );
@@ -315,8 +346,8 @@ class Hud {
     }
   }
 
-  void _count(Canvas c, PlaySession s, double dot) {
-    final at = Offset(8 * dot, (s.goal == null ? 8 : 37) * dot);
+  void _count(Canvas c, int worth, double dot, {bool under = true}) {
+    final at = Offset(8 * dot, (under ? 37 : 8) * dot);
     _pieces['money_plate']!.draw(c, at, dot);
     _pieces['icon_money_2']!.draw(c, at, dot);
     final digits = _pieces['digits_hud']!;
@@ -325,7 +356,7 @@ class Hud {
     final list = glyphs is String
         ? glyphs.split('')
         : (glyphs as List).cast<String>();
-    final text = '${s.coins.worth}';
+    final text = '$worth';
     // (Against the right of its field, 38 x 8 dots at 15, 3; the digits'
     // ink is in the middle of a frame 15 high.)
     var x = 15.0 + 37;
@@ -374,6 +405,80 @@ class Hud {
     }
   }
 
+  /// The street: the clock, her coins, her health and whether she still
+  /// has the toast, and where she is going.
+  void _street(Canvas c, Size size, StreetSession s, Panel? panel, double dot) {
+    final run = s.run;
+    _clock(c, run.shown, run.last10, dot);
+    _count(c, s.coins.worth, dot);
+    // Along the top, in from the right (the pause button's corner).
+    const wide = 76.0, high = 8.0;
+    final right = ((size.width / dot).floorToDouble() - 40) * dot;
+    final bar = Rect.fromLTWH(
+      right - wide * dot,
+      12 * dot,
+      wide * dot,
+      high * dot,
+    );
+    _pieces['bar_frame_candy']!.drawOver(c, bar, dot);
+    final fill = _pieces['bar_fill']!;
+    final long = ((wide - 4) * run.health / 100).ceilToDouble();
+    if (long > 0) {
+      final low = run.health <= 35;
+      c.drawImageRect(
+        fill.image,
+        Rect.fromLTWH((low ? 1 : 0) * fill.wide, 0, fill.wide, fill.high),
+        Rect.fromLTWH(
+          bar.left + 2 * dot,
+          bar.top + 2 * dot,
+          long * dot,
+          (high - 4) * dot,
+        ),
+        UiPiece._paint,
+      );
+    }
+    if (run.toast) {
+      final t = _pieces['item_food']!;
+      t.draw(
+        c,
+        Offset(bar.left - (t.wide + 4) * dot, bar.center.dy - t.high / 2 * dot),
+        dot,
+      );
+    }
+    if (panel != null) {
+      _panel(
+        c,
+        size,
+        panel,
+        dot,
+        [
+          (run.late ? 'Late by' : 'Time left', run.shown),
+          ('Health', '${run.health}'),
+          ('Coins', '${run.arrived ? run.coins : s.coins.worth}'),
+          ('Toast', run.toast ? 'Kept! +${StreetRun.forToast}' : 'Dropped'),
+          ('Points', '${run.points}'),
+        ],
+        run.grade,
+        s.best?.grade,
+        s.best?.points,
+      );
+      return;
+    }
+    final on = _onScreen(
+      s.camera.camera,
+      Vector3(s.goal.x, s.goal.y + 2.2, s.goal.z),
+      size,
+    );
+    if (on == null) return;
+    final a = _pieces['arrow_target_candy']!;
+    a.drawAt(
+      c,
+      Offset((on.dx / dot).round() * dot, (on.dy / dot).round() * dot),
+      dot,
+      a.frameAt(_time),
+    );
+  }
+
   static Offset? _onScreen(Camera cam, Vector3 p, Size size) {
     final v = p - cam.position;
     final f = cam.forward;
@@ -399,7 +504,7 @@ class HudPainter extends CustomPainter {
   ]) : super(repaint: tick);
   final Panel? Function()? panel;
   final Hud hud;
-  final PlaySession session;
+  final Playing session;
   final double pixelRatio;
 
   @override

@@ -7,10 +7,13 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:car_kit/car_kit.dart';
+import 'package:character_creator/src/cars/car_render.dart';
 import 'package:character_creator/src/fonts/font_export.dart';
 import 'package:character_creator/src/game_pack/game_pack.dart';
 import 'package:character_creator/src/game_pack/pack_extras.dart';
 import 'package:character_creator/src/items/item_render.dart';
+import 'package:character_creator/src/monsters/monster_render.dart';
 import 'package:character_creator/src/render.dart';
 import 'package:character_creator/src/sounds/sound_export.dart';
 import 'package:character_kit/facet.dart';
@@ -19,6 +22,7 @@ import 'package:export_assets/slim.dart';
 import 'package:export_assets/school_yard.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:item_kit/item_kit.dart';
+import 'package:monster_kit/monster_kit.dart';
 import 'package:room_kit/room_kit.dart';
 import 'package:vfx_kit/vfx_kit.dart';
 
@@ -36,6 +40,34 @@ const girlMoves = {
   'push',
   'ledgeJumpUp',
   'ledgeJumpUpRun',
+  'fallThrownBack',
+  'getUp',
+};
+
+/// The man with the monitors, one of the ready-made cast.
+const carrierName = 'Wire';
+const carrierMoves = {
+  'idle', 'boxIdle', 'boxWalk', 'fallThrownBack', 'getUp', //
+  'emoFrustration',
+};
+
+/// The animals of the street, ready-made ones by their names.
+const dogs = {
+  'dog1': 'Black and Tan Guard',
+  'dog2': 'White Bulldog',
+  'dog3': 'Lean Runner',
+};
+const dogMoves = {'idle', 'bark', 'threat', 'attack', 'lie', 'walk'};
+const cats = {'cat': 'Marmalade Tom'};
+const catMoves = {'idle', 'sit', 'creep', 'pounce', 'run', 'meow'};
+
+/// The cars going by, the creators' ready-made ones.
+const cars = {
+  'car1': 'Hot Hatch',
+  'car2': 'Kei Truck',
+  'car3': 'Tall Wagon',
+  'car4': 'Retro Coupe',
+  'car5': 'Kei Van',
 };
 const teacherMoves = {'idle', 'talkCalm', 'talkExplain', 'listenNod'};
 
@@ -48,6 +80,7 @@ const uiPieces = {
   'window', 'title_plate', 'dialog_tail', 'arrow_next', 'arrow_target', //
   'money_plate', 'icon_money_2', 'digits_hud', 'icon_talk',
   'icon_magic', 'race_stat', 'digits_race', 'digits_race_red', 'button',
+  'bar_frame', 'bar_fill', 'item_food',
 };
 
 /// The touch controls: a style of the Game UI's, and what is used of it.
@@ -70,6 +103,12 @@ const sounds = [
   'world_crate_break', 'world_push_loop', 'world_button_floor', 'world_gate',
   'body_splash', 'body_grab', 'ui_move', 'ui_confirm', 'ui_count_beep',
   'thing_phone_ring_real', 'ui_quest_done', 'ui_level_up', 'ui_error',
+  // The street.
+  'creature_dog_bark', 'creature_dog_bark_small', 'creature_dog_growl',
+  'creature_cat_meow', 'creature_cat_hiss', 'car_horn', 'car_horn_small',
+  'car_engine_start', 'car_brake_squeal', 'car_pass_by', 'car_bump',
+  'body_land_heavy', 'body_land', 'body_gear_rattle', 'world_glass_break',
+  'place_city_loop',
 ];
 
 void main() {
@@ -119,6 +158,11 @@ void main() {
     for (final (id, design, moves) in [
       ('girl', girl, girlMoves),
       ('teacher', saved('teacher'), teacherMoves),
+      (
+        'carrier',
+        castDesigns.firstWhere((c) => c.name == carrierName).toJson(),
+        carrierMoves,
+      ),
     ]) {
       await write(id, () async {
         final whole = File('build/${id}_whole.glb');
@@ -138,6 +182,28 @@ void main() {
         return keepClips(whole.readAsBytesSync(), moves);
       });
     }
+    for (final (made, presets, moves) in [
+      (dogs, dogPresets, dogMoves),
+      (cats, catPresets, catMoves),
+    ]) {
+      for (final MapEntry(key: id, value: name) in made.entries) {
+        await write(id, of: 'animals', () async {
+          final d = presets.firstWhere((m) => m.name == name);
+          return keepClips(monsterGlbJob((d.toJson(), look.index)), moves);
+        });
+      }
+    }
+    for (final MapEntry(key: id, value: name) in cars.entries) {
+      await write(id, of: 'cars', () async {
+        final d = CarKit.presets.firstWhere((c) => c.name == name);
+        return carGlbDamageJob((d.toJson(), look.index, false));
+      });
+    }
+    await write('things', () async {
+      final d = streetThings();
+      expect(d.objects.length, 2);
+      return exportRoomGlb(d, look: look);
+    });
     for (final MapEntry(key: id, value: name) in coins.entries) {
       await write(id, of: 'coins', () async {
         final d = coinPresets.firstWhere((c) => c.name == name);

@@ -20,6 +20,7 @@ import '../sim/spell.dart';
 import '../sim/talk.dart';
 import 'chase_camera.dart';
 import 'input.dart';
+import 'playing.dart';
 import 'yard_story.dart';
 
 /// The effects used here, by the creators' names.
@@ -41,7 +42,7 @@ class Goal {
   }
 }
 
-class PlaySession {
+class PlaySession implements Playing {
   PlaySession(
     this.place,
     this.girl,
@@ -92,7 +93,21 @@ class PlaySession {
   /// The best run since the game was opened.
   BellRun? best;
 
+  @override
+  bool get over => run.over;
+  @override
+  bool get talking => talk != null;
+  @override
+  bool get casts => true;
+
+  @override
+  void quiet() {
+    hush('magic_charge_loop');
+    hush('world_push_loop');
+  }
+
   /// Back at the start, everything as it was.
+  @override
   void again() {
     hush('magic_charge_loop');
     hush('world_push_loop');
@@ -145,9 +160,11 @@ class PlaySession {
   double _trail = 0;
 
   /// Plays a sound of the library by its name.
+  @override
   void Function(String name) play = (_) {};
 
   /// Ends a looping one.
+  @override
   void Function(String name) hush = (_) {};
 
   /// What is being said (null: nobody talks).
@@ -156,6 +173,7 @@ class PlaySession {
   bool _talkHeld = false, _jumpHeld = false;
 
   /// In reach of the teacher, on her feet.
+  @override
   bool get canTalk {
     if (talk != null || !hero.grounded) return false;
     final p = teacher.root.position;
@@ -165,11 +183,14 @@ class PlaySession {
 
   final Tuning tuning;
   final Hero hero;
+  @override
   final ChaseCamera camera;
+  @override
   final Scene scene = Scene();
 
   /// The clean look (`RenderOptions.clean`: full resolution, smooth
   /// textures and edges), seeing across the place: no fog.
+  @override
   final RenderOptions options = const RenderOptions(
     lowRes: 0,
     wobble: false,
@@ -200,6 +221,7 @@ class PlaySession {
     _show(0, const Asked());
   }
 
+  @override
   void advance(double dt, Asked a) {
     if (run.over) a = const Asked();
     // (The jump button moves the talk on too: the one most pressed.)
@@ -289,6 +311,7 @@ class PlaySession {
   bool _swallow = false;
 
   /// The jump button held now does nothing till it is let go.
+  @override
   void swallowJump() => _swallow = _jumpHeld = true;
 
   void _splash() {
