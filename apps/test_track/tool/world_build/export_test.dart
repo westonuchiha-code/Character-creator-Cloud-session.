@@ -13,6 +13,7 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import '../export_tracks.dart';
+import 'mountain_tracks.dart' show tracksInProgress;
 
 void main() {
   const out = String.fromEnvironment('OUT', defaultValue: 'assets/exports');
@@ -24,7 +25,12 @@ void main() {
   final (int, int)? part = partOf.isEmpty
       ? null
       : (int.parse(partOf.split('/').first), int.parse(partOf.split('/').last));
-  for (final id in raceTracks) {
+  // (Those still being made only when named.)
+  for (final id in [
+    ...raceTracks,
+    if (only.isNotEmpty)
+      for (final w in tracksInProgress) w.id,
+  ]) {
     if (only.isNotEmpty && !only.split(',').contains(id)) continue;
     test('export $id $partOf', () {
       expect(

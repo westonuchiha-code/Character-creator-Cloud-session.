@@ -28,7 +28,7 @@ import 'package:test_track/src/sim/vec.dart';
 import '../../test/support/exports.dart';
 import '../shots.dart';
 import 'race_driver.dart';
-import 'race_tracks.dart';
+import 'mountain_tracks.dart';
 import 'to_design.dart';
 
 const _exports = String.fromEnvironment('EXPORTS');
@@ -45,7 +45,10 @@ Future<DriveSession> _session(
   double hour, {
   WorldBudgets budgets = const WorldBudgets(),
 }) async {
-  final w = tiledWorlds.firstWhere((w) => w.id == t.id);
+  final w = [
+    ...tiledWorlds,
+    ...tracksInProgress,
+  ].firstWhere((w) => w.id == t.id);
   final root = _exports.isEmpty ? exportsFolder : _exports;
   final place = await WorldPlace.open(
     FolderSource('$root/${w.folder}'),
@@ -209,9 +212,15 @@ void main() {
   for (final (make, car) in [
     (switchback, 'car_hotHatch'),
     (ridgeRun, 'car_roadster'),
+    (westPass, 'car_retroCoupe'),
+    (eastPass, 'car_gullwingCoupe'),
   ]) {
     final t = make();
-    if (_only.isNotEmpty && !_only.split(',').contains(t.id)) continue;
+    if (_only.isEmpty
+        ? !tiledWorlds.any((w) => w.id == t.id)
+        : !_only.split(',').contains(t.id)) {
+      continue;
+    }
     test(
       '${t.id} by day',
       () async {

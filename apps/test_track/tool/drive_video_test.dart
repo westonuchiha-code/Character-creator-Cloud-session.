@@ -15,7 +15,6 @@ import 'dart:ui' as ui;
 import 'package:app_shell/app_shell.dart';
 import 'package:engine3d/gpu.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:test_track/main.dart';
@@ -31,7 +30,7 @@ import 'package:test_track/src/ui/ui_kit.dart';
 
 import '../test/support/exports.dart';
 import 'world_build/race_driver.dart';
-import 'world_build/race_tracks.dart';
+import 'world_build/mountain_tracks.dart';
 import 'world_build/to_design.dart';
 
 const _out = String.fromEnvironment('OUT', defaultValue: 'drive.mp4');
@@ -52,7 +51,8 @@ void main() {
     addTearDown(tester.view.reset);
     final temp = Directory.systemTemp.createTempSync('test_track_video');
     addTearDown(() => temp.deleteSync(recursive: true));
-    final t = [switchback(), ridgeRun()].firstWhere((t) => t.id == _track);
+    final t = [for (final make in trackMakers) make()]
+        .firstWhere((t) => t.id == _track);
     final (services, kit, s) = (await tester.runAsync(() async {
       final w = tiledWorlds.firstWhere((w) => w.id == _track);
       final place = await WorldPlace.open(

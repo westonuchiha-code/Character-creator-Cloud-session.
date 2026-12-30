@@ -16,7 +16,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:room_kit/room_kit.dart';
 
 import 'race_data.dart';
-import 'race_tracks.dart';
+import 'mountain_tracks.dart';
 import 'road_line.dart';
 import 'to_design.dart';
 
@@ -27,7 +27,7 @@ const _open = bool.fromEnvironment('OPEN', defaultValue: true);
 const _export = bool.fromEnvironment('EXPORT', defaultValue: true);
 
 void main() {
-  for (final make in [switchback, ridgeRun]) {
+  for (final make in trackMakers) {
     final t = make();
     if (_only.isNotEmpty && !_only.split(',').contains(t.id)) continue;
     test(t.id, () {
