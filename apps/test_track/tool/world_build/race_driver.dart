@@ -306,6 +306,13 @@ class DraftGround implements DriveGround {
     skidSet: 'mud',
     kind: SurfaceKind.mud,
   );
+  static const _dirtRoad = SurfaceInfo(
+    material: 'ground:phDirt',
+    finish: 'phDirt',
+    skidSet: 'mud',
+    kind: SurfaceKind.mud,
+    road: true,
+  );
   static const _grass = SurfaceInfo(
     material: 'floor',
     finish: 'phGrass',
@@ -381,7 +388,7 @@ class DraftGround implements DriveGround {
       ..ny = 1 / l
       ..nz = -gz / l
       ..surface = p != null && p.$1.abs() <= half
-          ? (b.way.dirt ? _dirt : SurfaceInfo.plain)
+          ? (b.way.dirt ? _dirtRoad : SurfaceInfo.plain)
           : _land;
     return true;
   }
