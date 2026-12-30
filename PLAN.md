@@ -1182,3 +1182,23 @@ The owner sends GIFs as inspiration (never in git) and wants "Gifs of each walk 
    - **RACING GAME: THE OPEN MAP AND THE DRIVING FEEL FIRST (owner, 2026-12-30, verbatim):** "that's not the game we were talking about building ... I'm sure that there will probably be races where you just race on one track in the game but that's not the game that we're supposed to be building that shouldn't be the foundation of the f****** game it certainly shouldn't be the first thing you build. Getting the driving feel correct and getting the map built properly so that we can know what it feels like to drive around is probably the most important thing". So: one map to drive round freely; laps, headlights, screen looks, crowds, signs and special levels wait until the owner has driven it. Told to Dale.
    - **The sky track is a separate course (owner, 2026-12-30, verbatim):** "It looks okay but I feel like the sky track should be like a separate thing I feel like including it in the world map like in the open world is weird." The four looks stay as they are; Dale loads it by itself, never over the open world. "You know what I mean like it's a level maybe you can get to somehow in the game but it's not like somewhere you can drive to". Told to Dale and Iris.
    - **WAITING ON THE OWNER, one at a time:** Dale's two tracks and the look of the racing screen; the phone build; the sea picture (Lucy); wet street lamps and breaking rails (Doug); 124 sounds (Sonny); the derby arenas (Eddie); the platformer moves (Walter); the first 12 wizard clothes (Chloe, asked in their chat). Later: mountain road, touch controls, school props, the yard, school rooms, Willa's phone build.
+
+## Late for Class: polish before anything new (owner, 2026-12-30)
+
+Owner, verbatim: "Let's focus Less on adding stuff and focus more on polishing what we have. There are a lot of things that visually Clash and some gameplay that seems clunky just from viewing the videos. But I think you should do is come up with a list of things that are still preventing this from being a real showcase demo, really go over the gameplay and you know cross-check it with what people generally think is fun in a game like this. And I think you could put Fable on any aspect of this that you would like to get it polished up."
+So: backyard obstacles are on hold. Fable is allowed for polishing Late for Class only, and ends 12 hours after 16:00 UTC 2026-12-30.
+
+The list (from films of 313fffa6; put to the owner, order not yet agreed):
+1. Running: one flat speed (5.5 m/s), no build-up, the view never changes with speed.
+2. Hits: every hit is the same 2.55 s lying down and getting up, then from a standstill, often facing the wrong way.
+3. Camera never turns by itself: steering and turning the view are two jobs, worst on touch.
+4. Jump: 1.9 m up and about 1 s in the air for a low fence, arms out, the same every time; no shadow under her to judge the landing.
+5. The dogs' alley cannot be passed at all: it is a dead end that looks like the short way.
+6. The end: through the gate onto an empty lawn, no school.
+7. Hit effect: big square orange pixels over her, in another style than the rest.
+8. Colours: every building a different full-strength colour, so she and the coins do not stand out; coins go dim and thin as they turn.
+9. Backyards: a field between flat blocks of flats; the same window everywhere, no back doors; paving that ends in the grass; the grass texture is loud and stops at a flat green band.
+10. Cars drive with nobody inside.
+11. Lamp posts, pillars and people pass right in front of the camera.
+12. The clock, coins and health bar are three different styles; the health bar and toast are small.
+13. It is silent (the owner took the sound effects out).
