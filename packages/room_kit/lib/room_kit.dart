@@ -102,6 +102,9 @@ export 'src/shore_props.dart' show shoreObjects, shoreSlots, shoreColourways;
 export 'src/range_props.dart' show rangeObjects, rangeSlots, rangeColourways;
 export 'src/workshop_props.dart'
     show workshopObjects, workshopSlots, workshopColourways;
+export 'src/break_pieces.dart' show Smash, SmashPiece, smashInto, smashes;
+export 'src/school_props.dart'
+    show schoolObjects, schoolSlots, schoolColourways;
 export 'src/inn_props.dart' show innObjects, innSlots, innColourways;
 export 'src/town_square_props.dart'
     show townSquareObjects, townSquareSlots, townSquareColourways;

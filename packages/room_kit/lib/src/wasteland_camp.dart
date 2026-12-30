@@ -487,7 +487,10 @@ final campObjects = <RoomObjectType>[
     2,
     0.6,
     _crateTable,
-    tags: const RoomTags(surfaceTop: 0.6),
+    tags: const RoomTags(
+      surfaceTop: 0.6,
+      breaks: BreakTag('smashes', speed: 3),
+    ),
   ),
   RoomObjectType('wcSacks', 'Heap of sacks', 'Camp', 3, 3, 0.67, _sacks),
   RoomObjectType('wcSandbags', 'Sandbag wall', 'Camp', 4, 1, 0.68, _sandbags),

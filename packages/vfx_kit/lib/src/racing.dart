@@ -25,7 +25,7 @@
 //                  trail behind a drift, or a car on dirt);
 //                  `splash_shallows` and `water_wake` for shallow water.
 //   debris         `debris_glass`, `debris_plastic`, `debris_metal`,
-//                  `debris_sparks`: the bits that fly when a part breaks.
+//                  `debris_wood`, `debris_sparks`: the bits that fly when a part breaks.
 //   wreck          `wreck_flash`, `wreck_fireball`, `wreck_shockwave`,
 //                  `wreck_dust`, `wreck_debris`, `wreck_smoke_column`: an
 //                  explosion's pieces (racing_rig.dart lays them out in
@@ -2024,6 +2024,72 @@ final debrisMetal = _shot(
   ],
 );
 
+/// Wood breaking: raw splinters and chips of it, crumbs, a puff of its
+/// dust. (Raw pine inside whatever paint is on it: no tint needed.)
+final debrisWood = _shot(
+  'debris_wood',
+  metres: 2.5,
+  frames: 14,
+  pivotY: 0.62,
+  aim: 90,
+  seed: 325,
+  emitters: [
+    Emitter(
+      burst: 6,
+      lifeMin: 0.5,
+      lifeMax: 0.8,
+      speedMin: 0.3,
+      speedMax: 1.0,
+      direction: 90,
+      spread: 170,
+      drag: 2,
+      sprite: SpriteShape.billow,
+      size: const [Key(0, 0.06), Key(1, 0.26)],
+      colour: _ramp(0xC8AC84, 0x78, thin: 0.4),
+      spinMin: 20,
+      spinMax: 60,
+    ),
+    _fling(
+      sprite: SpriteShape.dot,
+      burst: 36,
+      speedMin: 1.5,
+      speedMax: 5,
+      size: const [Key(0, 0.014)],
+      colour: _solidThenGone(0xFFD8B070, 0xFFB08850),
+    ),
+    // (Splinters, long and thin, tip first.)
+    _fling(
+      sprite: SpriteShape.shard,
+      burst: 26,
+      speedMin: 2,
+      speedMax: 5,
+      size: const [Key(0, 0.1), Key(1, 0.09)],
+      colour: _solidThenGone(0xFFF0CC88, 0xFFC89C5C),
+    ),
+    // (Chips and torn ends, tumbling: pale inside, dark outside.)
+    _fling(
+      sprite: SpriteShape.rock,
+      burst: 12,
+      speedMin: 1.8,
+      speedMax: 4.2,
+      size: const [Key(0, 0.07)],
+      colour: _solidThenGone(0xFFC08C50, 0xFF9C6C3C),
+      spin: 620,
+      jitter: 0.4,
+    ),
+    _fling(
+      sprite: SpriteShape.shard,
+      burst: 8,
+      speedMin: 1.8,
+      speedMax: 3.8,
+      size: const [Key(0, 0.17), Key(1, 0.15)],
+      colour: _solidThenGone(0xFF9C6838, 0xFF7C5028),
+      spread: 110,
+      jitter: 0.3,
+    ),
+  ],
+);
+
 /// A burst of sparks where metal strikes or is torn off (one-shot,
 /// additive, fine like the rim sparks).
 final debrisSparks = VfxEffect(
@@ -2090,10 +2156,16 @@ final debrisSparks = VfxEffect(
   ],
 );
 
-/// The bits that fly when a part breaks off: glass, plastic, metal and
-/// sparks (one-shots thrown up and out of the pivot, `aimDegrees` 90:
+/// The bits that fly when a part breaks off: glass, plastic, metal, wood
+/// and sparks (one-shots thrown up and out of the pivot, `aimDegrees` 90:
 /// turn them to the way the part was struck).
-final debrisEffects = [debrisGlass, debrisPlastic, debrisMetal, debrisSparks];
+final debrisEffects = [
+  debrisGlass,
+  debrisPlastic,
+  debrisMetal,
+  debrisWood,
+  debrisSparks,
+];
 
 // ---------------------------------------------------------------- wreck
 

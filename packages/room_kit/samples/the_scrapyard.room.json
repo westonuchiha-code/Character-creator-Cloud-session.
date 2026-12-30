@@ -968,7 +968,9 @@
       "z": 51,
       "turn": 0,
       "on": null,
-      "tags": [],
+      "tags": [
+        "breaks"
+      ],
       "flags": {}
     },
     {
@@ -978,7 +980,9 @@
       "z": 90,
       "turn": 0,
       "on": null,
-      "tags": [],
+      "tags": [
+        "breaks"
+      ],
       "flags": {},
       "colourway": "cyanNavy"
     },
@@ -989,7 +993,9 @@
       "z": 74,
       "turn": 0,
       "on": null,
-      "tags": [],
+      "tags": [
+        "breaks"
+      ],
       "flags": {},
       "colourway": "mustardPanel"
     },
@@ -1261,7 +1267,9 @@
       "z": 19,
       "turn": 0,
       "on": null,
-      "tags": [],
+      "tags": [
+        "breaks"
+      ],
       "flags": {},
       "colourway": "mustardPanel"
     },
@@ -1615,7 +1623,9 @@
       "z": 23,
       "turn": 0,
       "on": null,
-      "tags": [],
+      "tags": [
+        "breaks"
+      ],
       "flags": {},
       "colourway": "mustardPanel"
     },
@@ -1758,7 +1768,9 @@
       "z": 102,
       "turn": 0,
       "on": null,
-      "tags": [],
+      "tags": [
+        "breaks"
+      ],
       "flags": {},
       "colourway": "cyanNavy"
     },

@@ -81,7 +81,9 @@
       "z": 15,
       "turn": 0,
       "on": null,
-      "tags": [],
+      "tags": [
+        "breaks"
+      ],
       "flags": {}
     },
     {
@@ -239,7 +241,9 @@
       "z": 5,
       "turn": 0,
       "on": null,
-      "tags": [],
+      "tags": [
+        "breaks"
+      ],
       "flags": {}
     },
     {
@@ -250,7 +254,8 @@
       "turn": 0,
       "on": null,
       "tags": [
-        "surface"
+        "surface",
+        "breaks"
       ],
       "flags": {}
     },
@@ -262,7 +267,8 @@
       "turn": 0,
       "on": null,
       "tags": [
-        "surface"
+        "surface",
+        "breaks"
       ],
       "flags": {},
       "colourway": "tar"

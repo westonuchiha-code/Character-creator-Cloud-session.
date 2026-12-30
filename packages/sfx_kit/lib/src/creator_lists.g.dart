@@ -710,6 +710,7 @@ const creatorListsJson = r'''
 {"id":"debris_glass","seconds":0.875,"loop":false},
 {"id":"debris_plastic","seconds":0.875,"loop":false},
 {"id":"debris_metal","seconds":0.875,"loop":false},
+{"id":"debris_wood","seconds":1.063,"loop":false},
 {"id":"debris_sparks","seconds":0.5,"loop":false},
 {"id":"wreck_flash","seconds":0.333,"loop":false},
 {"id":"wreck_fireball","seconds":1.75,"loop":false},

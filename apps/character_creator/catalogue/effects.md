@@ -130,6 +130,7 @@ Made by `packages/vfx_kit`. A flipbook is `<name>.png` with `<name>.vfx.json`. (
 - debris_glass
 - debris_plastic
 - debris_metal
+- debris_wood
 - debris_sparks
 - wreck_flash
 - wreck_fireball

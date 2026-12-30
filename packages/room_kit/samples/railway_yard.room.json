@@ -239,7 +239,8 @@
       "turn": 0,
       "on": null,
       "tags": [
-        "surface"
+        "surface",
+        "breaks"
       ],
       "flags": {}
     },
@@ -494,7 +495,9 @@
       "z": 22,
       "turn": 0,
       "on": "wcDrumTable1",
-      "tags": [],
+      "tags": [
+        "breaks"
+      ],
       "flags": {}
     },
     {
@@ -505,7 +508,8 @@
       "turn": 0,
       "on": null,
       "tags": [
-        "surface"
+        "surface",
+        "breaks"
       ],
       "flags": {}
     },

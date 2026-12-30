@@ -359,7 +359,8 @@ void main() {
             shoreObjects.length -
             graveObjects.length -
             railObjects.length -
-            labObjects.length,
+            labObjects.length -
+            schoolObjects.length,
         inInclusiveRange(15, 20),
       );
       expect(roomObjects.toSet().containsAll(skaterObjects), isTrue);

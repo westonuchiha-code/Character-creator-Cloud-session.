@@ -2679,7 +2679,12 @@ Categories: **Room, Terrain, Openings, Objects, Platforms, Buildings, Surroundin
     boards (left and right), marker post, explosive barrel and crate.
     The export says what breaks: knocked over (cones, tyre walls, posts),
     smashed (crates, chevron boards) or exploding (barrels), at what
-    speed. The sample **Track kit circuit** has every piece kind and an
+    speed. What smashes brings its own pieces, in the colours you gave
+    it: a crate its boards and lid, a barrel its staves, an urn or a
+    bottle its shards (also the plain and the plastic crates, the crate of
+    fruit, the crate table, the loaded pallet and the bottles). They don't
+    show in the Room Creator: a game throws them and fades them out, with
+    the splinters or shards effect (**Effects**) that goes with them. The sample **Track kit circuit** has every piece kind and an
     arena corner of barrels, crates and tyre walls.
 - **Tracks in the sky**: switch on **In the sky** and a whole track leaves
   the ground; or set **Where it runs** on any one piece (as the track, in
@@ -3454,6 +3459,28 @@ locks. A small room takes 8 doors and windows; a big one up to 32.
   **Quilted sofa**, **Inn bed** (a flowered cover), **Bedside table**
   and **Round table with a cloth** (things can stand on both),
   **Glass-front cabinet** (see-through panes) and **Folding screen**.
+- **School pieces** (group **School**), each with four more colourways:
+  - **Blackboard** for the wall and **Blackboard on a frame**: wiped
+    clean, **Chalk drawings**, **Rune writing** or a **Star chart**.
+  - **Lectern** (add an **Open book**), **Teacher's desk** (a drawer
+    opens), **Pupil's desk and seat** and **Pupils' desk and bench for
+    two** (people sit at them; things can stand on all three desks).
+    Turn the pupils' desks round to face a board on the back wall.
+  - **Library bookcase**: full, **Empty**, **Other books** or **Scrolls,
+    jars and books**. Put them side by side: they join up with no gap and
+    the brass rail runs on. **Rolling library ladder**: put it right in
+    front of a bookcase and it hangs on that rail.
+  - **Framed picture, small** (items), **Framed portrait**, **Framed
+    landscape** and **Framed picture, round** (monsters), four pictures
+    each.
+  - **Cauldron** and **Cauldron over a fire**: a green brew, a **Pink
+    brew**, a **Gold brew** or **Empty**. Turn it off and the brew goes
+    still and the fire goes out. In a game it can bubble and steam while
+    it is on.
+  - **Spell ring** in four sizes, 1.5 to 6 m: a star, or swap it for a **Record**,
+    **Sun and moon** or **Bolts**. It lies flat, so people walk over it;
+    turn it on to make it glow. In a game sparks can rise round its edge
+    while it is on (EXPORTS.md).
 - **Workshop pieces** (group **Workshop**): **Vehicle bay marking**
   (floor paint for a 4 x 7 m bay, lies under things), **Bay plate** (a
   blank plate on a stand for a game's own number), **Fuel pump** (a

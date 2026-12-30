@@ -357,6 +357,7 @@ void main() {
       'debris_glass': 1641365767,
       'debris_plastic': 2111084344,
       'debris_metal': 970478374,
+      'debris_wood': 1178762264,
       'debris_sparks': 1785644543,
       'wreck_flash': 958096452,
       'wreck_fireball': 846609144,

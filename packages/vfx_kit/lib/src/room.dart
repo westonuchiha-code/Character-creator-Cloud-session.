@@ -108,6 +108,7 @@ const vfxRooms = <String, FrameRoom>{
   'debris_glass': FrameRoom(160, 24, 16, 24, 32),
   'debris_plastic': FrameRoom(160, 68, 0, 60, 128),
   'debris_metal': FrameRoom(160, 56, 12, 56, 100),
+  'debris_wood': FrameRoom(160, 64, 0, 64, 128),
   'wreck_flash': FrameRoom(192, 8, 0, 8, 16),
   'wreck_fireball': FrameRoom(192, 16, 32, 16, 0),
   'wreck_dust': FrameRoom(192, 8, 8, 8, 8),

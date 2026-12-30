@@ -396,7 +396,11 @@ Sheet _rooms() {
           if (o.mount != RoomMount.floor) 'on the ${o.mount.name}',
           if (t.stateList case final l? when l.isNotEmpty)
             'states ${l.join(', ')}',
-          if (t.looks case final l? when l.isNotEmpty) 'looks ${l.join(', ')}',
+          // (Past the one it has as it comes: the swap, unless it is drawn
+          // the same and so not offered, then the more looks.)
+          if ([if (!t.swapAlike) ?t.swap, ...?t.looks] case final l
+              when l.isNotEmpty)
+            'more looks ${l.join(', ')}',
           if (t.breaks != null) 'breaks',
           if (own.isNotEmpty)
             'colours ${_ways(own.map((w) => w.label))}'

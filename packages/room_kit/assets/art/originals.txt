@@ -224,3 +224,13 @@ ac_ckp_marquee_blank b6232061
 ac_ckp_screen_blank b083e088
 ac_cb_cheek_coral 611e015f
 ac_cc_side_blank 1273c213
+sc_boardStandBlank 9d1f2ed2
+sc_boardStandChalk 7c72953
+sc_boardStandRunes 9e5a5c5c
+sc_boardStandStars c45e1fcb
+sc_boardWideBlank faa1a3ec
+sc_boardWideChalk fff640df
+sc_boardWideRunes 3811c53b
+sc_boardWideStars 84976a45
+sc_spinesA f8f5e546
+sc_spinesB 247d6553
