@@ -68,7 +68,7 @@ is named.
 
 | List | Holds | Choices |
 |---|---|---|
-| [characters.md](catalogue/characters.md) | Characters (the anime-style creator) | 1190 |
+| [characters.md](catalogue/characters.md) | Characters (the anime-style creator) | 1215 |
 | [characters_non_anime.md](catalogue/characters_non_anime.md) | Characters (the non-anime creator) | 489 |
 | [moves.md](catalogue/moves.md) | Moves and poses | 681 |
 | [weapons.md](catalogue/weapons.md) | Weapons, shields, guns, vape wands, brushes and sticks | 684 |

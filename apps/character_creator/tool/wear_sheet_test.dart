@@ -39,7 +39,7 @@ const _h = int.fromEnvironment('H', defaultValue: 340);
 
 /// [d] wearing [what] ("slot:id" joined with +, or an outfit's id).
 CharacterDesign wearing(CharacterDesign d, String what) {
-  for (final o in [...wardrobeOutfits, ...streetJpOutfits]) {
+  for (final o in [...wardrobeOutfits, ...streetJpOutfits, ...wizardOutfits]) {
     if (o.id == what) return o.on(d);
   }
   var out = d;

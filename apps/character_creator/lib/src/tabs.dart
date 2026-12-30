@@ -224,6 +224,7 @@ final List<Category> categories = [
   Category('outfits', 'Outfits', Icons.style_outlined, [
     SubTab('Looks', Framing.full, _outfits),
     SubTab('Street JP', Framing.full, _streetJp),
+    SubTab('Wizards', Framing.full, _wizards),
   ], Shuffle.clothes),
   // (New categories go after these: tests and shots count from the left.)
   ...wearCategories,
@@ -502,6 +503,10 @@ const paintedOnly = {
   'armour_tassets',
   'armour_tassets_mail',
   'armour_tassets_leather',
+  // (Waistcoats draw their own cloth and knit.)
+  'vest_waistcoat_stars',
+  'vest_knit_argyle',
+  'vest_caped',
 };
 
 /// The Finish row of the clothes in finish slot [slot] ('top', 'outer',
@@ -1112,6 +1117,10 @@ List<PageRow> _outfits(TabCtx ctx) => [
 
 List<PageRow> _streetJp(TabCtx ctx) => [
   _outfitRow(ctx, 'Street JP', streetJpOutfits),
+];
+
+List<PageRow> _wizards(TabCtx ctx) => [
+  _outfitRow(ctx, 'Wizards', wizardOutfits),
 ];
 
 // ------------------------------------------------------------ pictures

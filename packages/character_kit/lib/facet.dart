@@ -185,6 +185,7 @@ export 'src/facet/wardrobe/badges.dart' show badgeParts;
 export 'src/facet/wardrobe/capes.dart' show capeParts;
 export 'src/facet/wardrobe/gloves.dart' show gloveParts;
 export 'src/facet/wardrobe/waistcoats.dart' show waistcoatParts;
+export 'src/facet/wardrobe/wizard_outfits.dart' show wizardOutfits;
 export 'src/facet/wardrobe/wardrobe.dart';
 export 'src/facet/wardrobe/underclothes.dart' show underclothes, bareParts;
 export 'src/facet/footprint.dart';

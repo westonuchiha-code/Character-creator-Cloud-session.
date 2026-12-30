@@ -296,10 +296,12 @@ void _capelet(FacetBuilder b, FacetSpec s) {
       final mid = 2 * math.pi * (k + 0.5) / n;
       final axis = Vector3(0, (rings[j].$1 + rings[j + 1].$1) / 2 - 0.02, 0);
       final way = Vector3(math.sin(mid), 0, math.cos(mid));
-      // (Ahead of the waistcoat's own tall panels under it; but a hood lies
+      // (Ahead of the waistcoat's own tall panels under it, that reach down
+      // a round back lying further out than the cape; but a hood lies
       // out over the cape behind.)
       final hood = hooded && way.z < -0.3 && j < 3;
-      b.sortBy = way * (hood ? -0.03 : (j < 2 ? 0.02 : 0.06));
+      b.sortBy =
+          way * (hood ? -0.03 : (j < 2 ? 0.02 : (way.z < -0.3 ? 0.13 : 0.06)));
       // (Half round to a picture's width: front at the left, back at the
       // right.)
       double at(int k) => round[k <= n ~/ 2 ? k : n - k];
