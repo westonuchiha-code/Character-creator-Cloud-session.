@@ -1,0 +1,25 @@
+{
+  "format": "synth-sound/1",
+  "name": "Garden after rain",
+  "about": "A Japanese scale dripping from the leaves",
+  "kind": "Patterns",
+  "voice": {"volume": 3.2, "notes": 16},
+  "osc1": {"wave": "sine", "level": 0.7},
+  "osc2": {"wave": "triangle", "level": 0.3, "semis": 12},
+  "scale": {"keep": "hirajoshi", "root": "D"},
+  "chord": {"kind": "in_key_seven", "open": "on"},
+  "tempo": {"bpm": 96},
+  "arp": {"mode": "random", "length": "1/16", "octaves": 2, "gate": 0.3, "chance": 0.7},
+  "amp": {"attack": 0.001, "decay": 0.35, "sustain": 0, "release": 0.4},
+  "filter": {"type": "smooth_low", "cutoff": 6000, "envelope": 0},
+  "echo": {"mix": 0.35, "sync": "1/8d", "feedback": 0.45},
+  "room": {"mix": 0.35, "time": 3},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.25},
+    {"from": "pady", "to": "room.mix", "by": 0.35}
+  ],
+  "play": [
+    {"note": "D4", "at": 0, "for": 3.7, "velocity": 0.8},
+    {"note": "G4", "at": 3.75, "for": 3.7, "velocity": 0.8}
+  ]
+}

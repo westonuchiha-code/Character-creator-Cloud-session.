@@ -1,0 +1,26 @@
+{
+  "format": "synth-sound/1",
+  "name": "Puzzle solved",
+  "about": "Four quick bells that fall into place",
+  "kind": "Game effects",
+  "voice": {"volume": 6.1, "notes": 16},
+  "osc1": {"level": 0},
+  "fm": {"level": 0.8, "wiring": "three_pairs"},
+  "op1": {"decay": 1, "sustain": 0},
+  "op2": {"ratio": 4, "level": 0.3, "decay": 0.2, "sustain": 0},
+  "op3": {"ratio": 2, "level": 0.4, "decay": 0.7, "sustain": 0},
+  "op4": {"ratio": 9, "level": 0.15, "decay": 0.06, "sustain": 0},
+  "op5": {"level": 0},
+  "chord": {"kind": "major_seven", "strum": 0.085, "turn": 0},
+  "scale": {"tuning": "pure", "root": "F"},
+  "amp": {"attack": 0.001, "decay": 2, "sustain": 0.3, "release": 0.8},
+  "filter": {"type": "smooth_low", "cutoff": 10000, "envelope": 0},
+  "room": {"mix": 0.25, "time": 1.8},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.25},
+    {"from": "pady", "to": "room.mix", "by": 0.35}
+  ],
+  "play": [
+    {"note": "F5", "at": 0, "for": 0.7, "velocity": 0.9}
+  ]
+}

@@ -60,6 +60,9 @@ class PatternPlayer {
   /// A key went down or up. True when the pattern has it, false when it is
   /// to sound as it is.
   bool press(Float64List s, int key, double velocity) {
+    // Switched on or off since the last step: that comes first, or the
+    // notes already sounding would never be let go.
+    _go(s[_mode].round());
     final first = down.isEmpty;
     down
       ..remove(key)
@@ -70,7 +73,7 @@ class PatternPlayer {
       // A layer that comes in later waits for the next step.
       _step = beat.at == 0 ? -1 : _where(s).$1;
     }
-    return _plays(_is = s[_mode].round());
+    return _plays(_is);
   }
 
   bool release(int key) {
@@ -99,20 +102,24 @@ class PatternPlayer {
     return i.isOdd ? (i, x - i - late, 1 - late) : (i, x - i, 1 + late);
   }
 
+  /// Takes over from the keys, or leaves the notes to them again.
+  void _go(int mode) {
+    if (mode == _is) return;
+    final had = _plays(_is), has = _plays(mode);
+    _is = mode;
+    if (had && !has) {
+      _letGo();
+      down.forEach(_on);
+    } else if (has && !had) {
+      down.keys.forEach(_off);
+      _step = -1;
+    }
+  }
+
   /// Moves on to where the beat is [ahead] quarter notes from now.
   void next(Float64List s, double ahead) {
     final mode = s[_mode].round();
-    if (mode != _is) {
-      final had = _plays(_is), has = _plays(mode);
-      _is = mode;
-      if (had && !has) {
-        _letGo();
-        down.forEach(_on);
-      } else if (has && !had) {
-        down.keys.forEach(_off);
-        _step = -1;
-      }
-    }
+    _go(mode);
     if (mode == 0) {
       turn = 0;
       return;

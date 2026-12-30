@@ -1,0 +1,33 @@
+{
+  "format": "synth-sound/1",
+  "name": "Bronze garden",
+  "about": "Small gongs in a five-note tuning no piano has",
+  "kind": "Bells",
+  "voice": {"volume": 2.7, "notes": 16},
+  "osc1": {"level": 0},
+  "fm": {"level": 0.8, "wiring": "two_stacks", "semis": 0},
+  "op1": {"ratio": 1, "decay": 3.5, "sustain": 0},
+  "op2": {"ratio": 2, "fine": 0.76, "level": 0.35, "decay": 1.6, "sustain": 0},
+  "op3": {"ratio": 1, "cents": 9, "level": 0.6, "decay": 3, "sustain": 0},
+  "op4": {"ratio": 5, "fine": 0.4, "level": 0.25, "decay": 0.35, "sustain": 0},
+  "op5": {"level": 0},
+  "op6": {"level": 0},
+  "scale": {"tuning": "gamelan_five"},
+  "filter": {"type": "smooth_low", "cutoff": 9000, "envelope": 0},
+  "amp": {"attack": 0.001, "decay": 5, "sustain": 0.7, "release": 1.5},
+  "room": {"mix": 0.25, "time": 2.4},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.25},
+    {"from": "pady", "to": "room.mix", "by": 0.35}
+  ],
+  "play": [
+    {"note": "C4", "at": 0, "for": 0.3, "velocity": 0.9},
+    {"note": "D4", "at": 0.3, "for": 0.3, "velocity": 0.6},
+    {"note": "F4", "at": 0.6, "for": 0.3, "velocity": 0.7},
+    {"note": "G4", "at": 0.9, "for": 0.3, "velocity": 0.8},
+    {"note": "A#4", "at": 1.2, "for": 0.3, "velocity": 0.7},
+    {"note": "G4", "at": 1.5, "for": 0.3, "velocity": 0.6},
+    {"note": "D4", "at": 1.8, "for": 0.3, "velocity": 0.8},
+    {"note": "C4", "at": 2.1, "for": 1, "velocity": 1}
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "format": "synth-sound/1",
+  "name": "Notes between the keys",
+  "about": "A long lute in a tuning with half-flat notes",
+  "kind": "Pluck",
+  "voice": {"volume": -2.9, "notes": 6, "glide": 0.03},
+  "string": {"level": 1, "ring": 3, "bright": 0.65, "hard": 0.65, "place": 0.09, "body": 0.6, "scratch": 0.25, "size": 0.9},
+  "osc1": {"level": 0},
+  "scale": {"tuning": "rast", "root": "C"},
+  "filter": {"type": "smooth_low", "cutoff": 8500, "envelope": 0},
+  "amp": {"attack": 0.001, "decay": 4, "sustain": 0.5, "release": 0.2},
+  "room": {"mix": 0.15, "time": 1.2},
+  "links": [
+    {"from": "padx", "to": "filter.cutoff", "by": 0.25},
+    {"from": "pady", "to": "room.mix", "by": 0.35}
+  ],
+  "play": [
+    {"note": "C4", "at": 0, "for": 0.3, "velocity": 0.9},
+    {"note": "D4", "at": 0.32, "for": 0.15, "velocity": 0.6},
+    {"note": "E4", "at": 0.48, "for": 0.5, "velocity": 0.9},
+    {"note": "F4", "at": 1, "for": 0.15, "velocity": 0.6},
+    {"note": "E4", "at": 1.16, "for": 0.15, "velocity": 0.7},
+    {"note": "D4", "at": 1.32, "for": 0.3, "velocity": 0.7},
+    {"note": "B3", "at": 1.65, "for": 0.3, "velocity": 0.8},
+    {"note": "C4", "at": 2, "for": 1.2, "velocity": 0.95}
+  ]
+}
