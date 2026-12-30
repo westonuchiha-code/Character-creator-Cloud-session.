@@ -17,6 +17,7 @@ import 'package:test_track/src/scene/tyre_smoke.dart';
 import 'package:test_track/src/sim/car_body.dart';
 import 'package:test_track/src/sim/controls.dart';
 import 'package:test_track/src/sim/ground.dart';
+import 'package:test_track/src/sim/tuning.dart';
 import 'package:test_track/src/sim/vec.dart';
 
 import 'support/driver.dart';
@@ -395,14 +396,19 @@ void main() {
       }
 
       /// The strengths seen, in order, and the most cards at once.
-      (List<int>, int) drive(double kmh, double seconds, CarControls held) {
+      (List<int>, int) drive(
+        double kmh,
+        double seconds,
+        CarControls Function(double t) held, {
+        DrivingTuning tuning = const DrivingTuning(),
+      }) {
         final smoke = TyreSmoke(kit, view.tyreSeats);
-        final c = CarBody(view.spec)..placeOn(flat, 0, 0, 0);
+        final c = CarBody(view.spec, tuning: tuning)..placeOn(flat, 0, 0, 0);
         c.velocity = c.forward * (kmh / 3.6);
-        c.controls = held;
         final seen = <int>[];
         var most = 0;
         for (var i = 0; i < 60 * seconds; i++) {
+          c.controls = held(i / 60);
           c
             ..step(1 / 120, flat)
             ..step(1 / 120, flat);
@@ -428,7 +434,7 @@ void main() {
           final (seen, cards) = drive(
             kmh,
             3,
-            CarControls(throttle: 1, steer: steer),
+            (_) => CarControls(throttle: 1, steer: steer),
           );
           expect(seen, isEmpty, reason: '${e.id} $kmh $steer');
           expect(cards, 0, reason: e.id);
@@ -438,10 +444,22 @@ void main() {
       final (built, cards) = drive(
         60,
         4,
-        const CarControls(throttle: 1, steer: 0.6, handbrake: 1),
+        (_) => const CarControls(throttle: 1, steer: 0.6, handbrake: 1),
+        tuning: const KartTuning(),
       );
       expect(built, [1, 2, 3], reason: e.id);
       expect(cards, greaterThan(10), reason: e.id);
+      // The street drift: thicker the deeper it is, thrown in and held.
+      final (deep, _) = drive(
+        75,
+        2,
+        (t) => CarControls(
+          throttle: 1,
+          steer: t < 0.4 ? 0.9 : 0.1,
+          handbrake: t < 0.4 ? 1 : 0,
+        ),
+      );
+      expect(deep.take(2), [1, 2], reason: e.id);
       view.dispose();
     }
   });
@@ -642,7 +660,9 @@ void main() {
       budget: 300,
     );
     final flat = FlatGround();
-    final c = CarBody(s.car.spec)..placeOn(flat, 0, 0, 0);
+    // (The kart drift: it goes on and on.)
+    final c = CarBody(s.car.spec, tuning: const KartTuning())
+      ..placeOn(flat, 0, 0, 0);
     c.velocity = c.forward * 20;
     var slid = 0.0;
     for (var i = 0; i < 60 * 14; i++) {

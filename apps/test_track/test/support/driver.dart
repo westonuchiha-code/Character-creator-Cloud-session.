@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:test_track/src/sim/car_body.dart';
 import 'package:test_track/src/sim/controls.dart';
+import 'package:test_track/src/sim/street_drift.dart';
 import 'package:test_track/src/sim/vec.dart';
 
 class LineDriver {
@@ -101,7 +102,7 @@ class DriftDriver {
   final Thumb _thumb;
 
   bool button = false;
-  double _since = 1, _throw = 0.8;
+  double _since = 1, _throw = 0.8, _opens = 0, _angle = 0;
   int get index => _line.index;
   set index(int i) => _line.index = i;
   int get passed => _line.passed;
@@ -167,7 +168,15 @@ class DriftDriver {
       final along = math.atan2(car.velocity.x, car.velocity.z);
       final off = wrapAngle(math.atan2(to.x, to.z) - along);
       final pull = 2 * math.sin(off) / math.max(4.0, to.length) * v * v / g;
-      if (car.drifting) {
+      final street = car.drift;
+      final a = car.slideAngle * street.side;
+      _opens += ((a - _angle) / dt - _opens) * math.min(1, dt * 15);
+      _angle = a;
+      if (car.drifting && street is StreetDrift) {
+        final side = street.side;
+        final deep = street.angleFor(-pull * side);
+        want = side * ((deep - a) * 2.6 - _opens * 0.45);
+      } else if (car.drifting) {
         final side = car.drift.side;
         final fresh = car.drift.time < 0.25;
         final t = car.tuning;
@@ -207,7 +216,14 @@ class DriftDriver {
           : 1,
       brake: over > 1.5 ? (car.drifting ? 0.3 : 0.6) : 0,
       // (Pressed once the stick is on its way over to that side.)
-      handbrake: button && (car.drifting || stick * want > 0) ? 1 : 0,
+      // (The street drift is only thrown in with it.)
+      handbrake:
+          button &&
+              (car.drifting
+                  ? car.drift.pushes || car.drift.time < 0.25
+                  : stick * want > 0)
+          ? 1
+          : 0,
     );
   }
 }

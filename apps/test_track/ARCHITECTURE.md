@@ -169,6 +169,25 @@ width, the body's size.
 
 ## The drift
 
+There are two; `DrivingTuning.driftStyle` says which a car has. The game's is
+the street one (`sim/street_drift.dart`; the owner: "Make the drift feel more
+like Need for Speed Carbon"). The first, the kart drift, is whole and tested
+(`KartTuning`, `drift_test.dart`) for a game that wants it; it is told after.
+
+**The street drift.** The handbrake with the stick over, or lifting off or
+braking in a hard turn, throws the tail out; the slide then goes on without the
+button. The angle is a balance the driver keeps: the stick opens and closes it
+(`streetSteer`), the gas draws it to where the driven wheels hold it
+(`streetGasRear/Front/All`), no gas lets it come straight, and it moves with
+weight (`streetWeight`). Past `streetEdge` it runs away, past `streetSpin` the car
+is lost. Steered across on the gas it goes straight into a slide the other way.
+The deeper it is, and the more the stick is into the turn, the tighter it turns
+(`lineAt`) and the more speed it costs. Held, the handbrake keeps the tail out
+and slows the car. No push at its end, so its bar is not shown (`Drift.pushes`),
+and the smoke goes by how deep it is (`Drift.strength`).
+
+**Both** answer the same way, so `car_body.dart` need not know which it has:
+
 `sim/drift.dart` holds what a drift is; `car_body.dart` turns it into
 forces. Each step `Drift.step` hears the controls, the car's slide angle and
 how hard it corners, and answers with a mode (`none`, `button`, `slide`,

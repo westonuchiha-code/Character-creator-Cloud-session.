@@ -90,3 +90,7 @@ So: a demo (the owner's word, not "game") with five mountain tracks and good car
 ## Play notes on the five-track build (owner, 2026-12-30, verbatim)
 
 "Grass litter or whatever is way too loud when you're driving through grass it should be something that like kicks up around the tires or whatever or maybe out the back if you're like spinning out or something but it shouldn't be just flying up everywhere all the time like that especially as high and as much as there is."
+
+On how the cars drive: "I feel like I don't get enough turning room, when the drift button seems like it's cheating the drift which I guess you probably get from Mario Kart which makes sense. I'm just trying to see what the feel we're going for is I don't think that the controls are necessarily horrible for the type of game we're making, but they're definitely not good enough for the games I'd like to make with the cars you know what I mean but it might just be because of the style of going for."
+
+Then: "Make the drift feel more like Need for Speed Carbon, I think the Mario Kart thing sounds cooler than it feels."
