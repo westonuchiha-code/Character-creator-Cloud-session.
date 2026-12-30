@@ -12,7 +12,13 @@ import 'package:character_kit/facet.dart' show FacetLook;
 import 'package:room_kit/room_kit.dart';
 
 /// The tracks, by their design's and their folder's name.
-const raceTracks = ['switchback', 'ridge_run', 'west_pass', 'east_pass'];
+const raceTracks = [
+  'switchback',
+  'ridge_run',
+  'west_pass',
+  'east_pass',
+  'rally',
+];
 
 /// The times of day beside the day's own files (null: all of them).
 const List<String>? trackTimes = null;

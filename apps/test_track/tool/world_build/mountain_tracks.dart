@@ -18,20 +18,10 @@ export 'race_tracks.dart';
 /// Every track, in the order they are offered.
 const trackMakers = [switchback, ridgeRun, westPass, eastPass, rally];
 
-/// The tracks still being made: not in the app (`tiledWorlds`), its assets or
+/// Tracks still being made: not in the app (`tiledWorlds`), its assets or
 /// its export (`raceTracks`, tool/export_tracks.dart) until each is done;
-/// only the tools here know them, by name.
-const tracksInProgress = [
-  TiledWorldEntry(
-    id: 'rally',
-    name: 'Dust rally',
-    folder: 'rally',
-    mapFile: 'rally.world.json',
-    startX: -173.75,
-    startZ: 337.95,
-    heading: -math.pi / 2,
-  ),
-];
+/// only the tools here know them, by name. None now.
+const tracksInProgress = <TiledWorldEntry>[];
 
 /// Race 11's mountain: hairpin into hairpin down an autumn face, each leg
 /// right over the next.

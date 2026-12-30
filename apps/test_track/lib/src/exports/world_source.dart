@@ -84,6 +84,15 @@ const tiledWorlds = [
     startZ: -184.95,
     heading: math.pi / 2,
   ),
+  TiledWorldEntry(
+    id: 'rally',
+    name: 'Dust rally',
+    folder: 'rally',
+    mapFile: 'rally.world.json',
+    startX: -173.75,
+    startZ: 337.95,
+    heading: -math.pi / 2,
+  ),
 ];
 
 abstract class WorldSource {

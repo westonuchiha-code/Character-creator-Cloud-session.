@@ -109,6 +109,10 @@ flutter:
     - assets/exports/east_pass/tiles/
     - assets/exports/east_pass/pictures/
     - assets/exports/east_pass/far/
+    - assets/exports/rally/
+    - assets/exports/rally/tiles/
+    - assets/exports/rally/pictures/
+    - assets/exports/rally/far/
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

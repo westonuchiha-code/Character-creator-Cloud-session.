@@ -1,7 +1,12 @@
 # The race tracks: how they are made and exported
 
-A track is written corner by corner in `race_tracks.dart` (its line, heights,
-banks, hillsides, gaps in its rails, signs, level places), read by
+Five tracks, all in `trackMakers`: Switchback and Ridge run in
+`race_tracks.dart`, West pass, East pass and the dirt rally in
+`mountain_tracks.dart`. One still being made goes in `tracksInProgress` there
+(only the tools see it, by name) and moves to `tiledWorlds`, `raceTracks` and
+pubspec when it is done.
+
+A track is written corner by corner (its line, heights, banks, hillsides, gaps in its rails, signs, level places), read by
 `road_line.dart`, given land by `land.dart`, turned into a Room Creator design
 by `to_design.dart`, dressed from the catalogue by `dress.dart`. Its race
 (line, start, finish, checkpoints, grid, jumps) comes from `race_data.dart`.
@@ -17,6 +22,7 @@ flutter test tool/world_build/build_test.dart --dart-define=EXPORT=false
 flutter test tool/world_build/drive_test.dart
 flutter test tool/world_build/export_test.dart --dart-define=TRACKS=switchback
 flutter test tool/world_build/export_test.dart --dart-define=TRACKS=ridge_run
+  (and west_pass, east_pass, rally)
 flutter test test/race_tracks_test.dart
 flutter test tool/world_build/shots_test.dart --enable-impeller \
   --enable-flutter-gpu --dart-define=OUT=<the repo>/review/world/tracks
@@ -46,3 +52,9 @@ flutter test tool/world_build/shots_test.dart --enable-impeller \
 - Only grounds that bend may be painted beside a road; none is painted now.
 - Land that hardly bends costs a quarter of the triangles: `land.dart` has long
   swells and no short bumps.
+- A dirt road (`dirt:`) is the Track kit's track laid on the land, not a
+  street (`way.dart` reads either): its height is the land's, its banks up to
+  30 degrees, a jump the 60 m after a `jump` mark (kicker 21 m, gap 15 m,
+  landing 24 m). Hillsides, rails and roadside edges are streets' alone: its
+  rock is linings. Its finish must run a multiple of 15 degrees, as a street's.
+- `pace:` is how much of asphalt's grip the simple driver counts on.
