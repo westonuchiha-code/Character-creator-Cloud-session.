@@ -10,7 +10,7 @@
   - Dogs (20 health) keep the first alley: bark, growl, bite; a jump in time dodges a bite, nobody gets past. Cat (15): meows on the garage roof, crouches, leaps where she will be; stop or turn and it misses. Cars (35): one starts up and honks before it comes out of its drive; the rest go round the block, honk and brake. The man with two monitors (20): both go down; dodged, he goes on his way.
   - `lib/src/sim/traffic.dart`, `street_life.dart`, `tumble.dart` know of no drawing; `street_story.dart` says where everything is.
 - **Stand-ins until they are in main:** both falls (Eddie: the man's carrying and falling, hers), the toast (Iris: a slice for hand and mouth; none until then).
-- **Missing in the creators:** a toast icon for the health bar (a drumstick stands in); a school building behind the gate (left empty).
+- **Missing in the creators:** a toast icon for the health bar (its place is empty); a school building behind the gate (left empty).
 - **Touch controls (the owner, 2026-12-30: "The touch controls, make them like a real controller"):** two fixed sticks, four buttons in a diamond, Start at the top; what does nothing just now is dimmed and keeps its place.
 
 ---
@@ -30,7 +30,6 @@ The owner: "let's stop calling them games okay they're demos"; "I don't want to 
 - The short way: three small stones behind the tower, two of them falling after 0.8 s. The high ledge by the gate is 4.2 m: only from the crate pushed before it (a disc and two coins).
 - Windows: pause (go on, start again) and the grade; by touch, mouse, keys or controller. "Start again" puts everything back without loading.
 - `tool/video_test.dart` records a run, `tool/export/bin/gif.dart` makes the GIF.
-- The bell is the sound library's two-hammer bell (`thing_phone_ring_real`); a school bell of its own would be a question for Duke.
 **Easy to lift out for other demos:** walking and climbing (`sim/hero.dart`, `solids.dart`, `moving.dart`, `workings.dart`), camera (`game/chase_camera.dart`), talking (`sim/talk.dart`). None of them knows of the clock.
 **Left:** the push, then the phone build.
 
@@ -91,7 +90,7 @@ Ideas for later pieces, not in this one: the chase, the flying rings, the floor 
 **On screen:** a wand tank for health and a coin count, top left. Nothing else.
 **Feel (my choices, to be tuned by play):** a jump button (the PS1 game jumped by itself, which reviewers disliked), kind ledges, a camera close behind that only turns when the player turns it (right stick, or a drag on the right half of the screen). It moves, rises and pulls in by itself, but never turns by itself: the owner's rule from Rat Quest. Talking scenes set their own angle.
 **Collected:** coins everywhere; a few rare holographic milk-cap discs hidden, one set to complete.
-**Sound:** effects from sfx_kit, music from our synth (it has strings, brass and choir). Talk is text first; the owner's voice lines can go in later.
+**Sound:** no sound effects (the owner, 2026-12-30: "I hate all the sound effects in this stupid running game please take them out"); music from our synth (it has strings, brass and choir). Talk is text first; the owner's voice lines can go in later.
 **The girl:** a normal small-to-middle body. The Mini (child) frame is for background characters only, so classmates can use it but she can't. The people in the picture are stand-ins.
 
 ## Missing or hard to use (for the creators, through Duke)

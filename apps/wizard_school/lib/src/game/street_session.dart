@@ -139,8 +139,6 @@ class StreetSession implements Playing {
   @override
   void Function(String name) play = (_) {};
   @override
-  void Function(String name) hush = (_) {};
-  @override
   bool get over => run.over;
   @override
   bool get canTalk => false;
@@ -148,8 +146,6 @@ class StreetSession implements Playing {
   bool get talking => false;
   @override
   bool get casts => false;
-  @override
-  void quiet() => hush('place_city_loop');
 
   double _owed = 0, _px = 0, _py = 0, _pz = 0, _time = 0;
   bool _behindHeld = false, _swallow = false, _air = false;
@@ -341,7 +337,6 @@ class StreetSession implements Playing {
     }
     if (!run.going && (a.x != 0 || a.y != 0 || a.jump)) {
       run.going = true;
-      play('place_city_loop');
     }
     _runOn(dt);
     if (a.behind && !_behindHeld) camera.behind(hero.facing);
@@ -398,7 +393,6 @@ class StreetSession implements Playing {
       });
     }
     if (run.over) {
-      quiet();
       final b = best;
       if (run.arrived &&
           (b == null ||

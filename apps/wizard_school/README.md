@@ -28,14 +28,14 @@ Not in git. Write them first (each person takes about two minutes):
     cd tool/export && flutter pub get && flutter test test/export_test.dart
 
 `--dart-define=ONLY=yard,wand` writes some of them (street, animals, cars, things, carrier, yard, wand, girl, effects, touch,
-teacher, coins, ui, sounds, font). A new move for her: add
+teacher, coins, ui, font). A new move for her: add
 it to `girlMoves` in that file and run with `ONLY=girl` and `SLIM=true`.
 
 ## Where things are
 - `lib/src/feel/tuning.dart`: every number that sets how it feels.
 - `lib/src/sim/`: what is solid; her running, jumping, falling. Nothing drawn.
 - `lib/src/scene/`: the place and her, from the exported files.
-- `lib/src/game/`: controls, camera, one place being played, the screen, sounds.
+- `lib/src/game/`: controls, camera, one place being played, the screen.
 - `lib/src/game/street_story.dart`: the street's coins, cars, dogs, cat, man.
 - `lib/src/game/yard_story.dart`: where the coins lie, what the teacher says.
 - `.github/workflows/wizard_school.yml`: the phone build, started by hand only.

@@ -100,17 +100,9 @@ class PlaySession implements Playing {
   @override
   bool get casts => true;
 
-  @override
-  void quiet() {
-    hush('magic_charge_loop');
-    hush('world_push_loop');
-  }
-
   /// Back at the start, everything as it was.
   @override
   void again() {
-    hush('magic_charge_loop');
-    hush('world_push_loop');
     workings.reset();
     place.mend();
     coins.reset();
@@ -136,8 +128,6 @@ class PlaySession implements Playing {
       });
     }
     if (run.over) {
-      hush('magic_charge_loop');
-      hush('world_push_loop');
       final b = best;
       if (run.arrived &&
           (b == null ||
@@ -159,13 +149,11 @@ class PlaySession implements Playing {
   bool _castHeld = false;
   double _trail = 0;
 
-  /// Plays a sound of the library by its name.
+  /// Told what happens, by name.
   @override
   void Function(String name) play = (_) {};
 
   /// Ends a looping one.
-  @override
-  void Function(String name) hush = (_) {};
 
   /// What is being said (null: nobody talks).
   Talk? talk;
@@ -325,7 +313,6 @@ class PlaySession implements Playing {
       case 'push':
         play('world_push_loop');
       case 'pushed':
-        hush('world_push_loop');
         effects.play('landing_dust', Vector3(at.x, at.bottom + 0.02, at.z));
       case 'plate':
         play('world_button_floor');
@@ -342,7 +329,6 @@ class PlaySession implements Playing {
     final to = c == null
         ? Vector3(math.sin(hero.facing), 0, math.cos(hero.facing))
         : (Vector3(c.x, c.y, c.z) - from).normalized();
-    hush('magic_charge_loop');
     effects.play(_jet, from, size: caster.big ? 1.2 : 0.8, way: to);
     play(caster.big ? 'magic_cast' : 'magic_wind_cast');
     return Bolt(from.x, from.y, from.z, to.x, to.y, to.z, big: caster.big);

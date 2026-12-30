@@ -11,8 +11,9 @@ abstract interface class Playing {
   ChaseCamera get camera;
   RenderOptions get options;
 
-  /// Plays a sound of the library by its name; ends a looping one.
-  abstract void Function(String name) play, hush;
+  /// Told what happens, by name. The game itself is silent; the tests
+  /// listen.
+  abstract void Function(String name) play;
 
   void advance(double dt, Asked a);
 
@@ -29,9 +30,6 @@ abstract interface class Playing {
 
   /// The jump button held now does nothing till it is let go.
   void swallowJump();
-
-  /// Ends what keeps sounding (paused).
-  void quiet();
 }
 
 /// The clean look (`RenderOptions.clean`: full resolution, smooth

@@ -1,6 +1,6 @@
 // Writes the game's assets with the creators' own exporters into
 // ../../assets/exports. ONLY=yard,wand writes some of them (yard, wand,
-// girl, teacher, coins, ui, sounds, font). The people take about two
+// girl, teacher, coins, ui, font). The people take about two
 // minutes each; their whole files are kept in build/, and SLIM=true only
 // picks the moves out of them again.
 import 'dart:convert';
@@ -15,7 +15,6 @@ import 'package:character_creator/src/game_pack/pack_extras.dart';
 import 'package:character_creator/src/items/item_render.dart';
 import 'package:character_creator/src/monsters/monster_render.dart';
 import 'package:character_creator/src/render.dart';
-import 'package:character_creator/src/sounds/sound_export.dart';
 import 'package:character_kit/facet.dart';
 import 'package:export_assets/morning_street.dart';
 import 'package:export_assets/slim.dart';
@@ -84,7 +83,7 @@ const uiPieces = {
   'window', 'title_plate', 'dialog_tail', 'arrow_next', 'arrow_target', //
   'money_plate', 'icon_money_2', 'digits_hud', 'icon_talk',
   'icon_magic', 'race_stat', 'digits_race', 'digits_race_red', 'button',
-  'bar_frame', 'bar_fill', 'item_food',
+  'bar_frame', 'bar_fill',
 };
 
 /// The touch controls: a style of the Game UI's, and what is used of it.
@@ -101,21 +100,6 @@ const effects = [
 
 /// Smoke in its violet version, the colour of her spell.
 const violetSmoke = ['smoke_jet', 'smoke_burst_hand'];
-
-/// The sounds the game plays.
-const sounds = [
-  'ui_coin', 'ui_pickup_rare_dry', 'ui_text_high', 'ui_text_low', //
-  'ui_text_next', 'magic_wind_cast', 'magic_cast', 'magic_charge_loop',
-  'world_crate_break', 'world_push_loop', 'world_button_floor', 'world_gate',
-  'body_splash', 'body_grab', 'ui_move', 'ui_confirm', 'ui_count_beep',
-  'thing_phone_ring_real', 'ui_quest_done', 'ui_level_up', 'ui_error',
-  // The street.
-  'creature_dog_bark', 'creature_dog_bark_small', 'creature_dog_growl',
-  'creature_cat_meow', 'creature_cat_hiss', 'car_horn', 'car_horn_small',
-  'car_engine_start', 'car_brake_squeal', 'car_pass_by', 'car_bump',
-  'body_land_heavy', 'body_land', 'body_gear_rattle', 'world_glass_break',
-  'place_city_loop',
-];
 
 void main() {
   const only = String.fromEnvironment('ONLY');
@@ -267,13 +251,6 @@ void main() {
             '${l['id']}_$uiTheme.$f': kit['${l['id']}_$uiTheme.$f']!,
         // (Where they lie: the style's own lines.)
         'layout.json': utf8.encode(jsonEncode(lines)),
-      });
-    }
-    if (wanted('sounds')) {
-      final made = soundBatchJob((sounds, plainKnobs));
-      files('sounds', {
-        for (final s in made) ...s.files,
-        'sounds.json': utf8.encode(jsonEncode([for (final s in made) s.entry])),
       });
     }
     if (wanted('effects')) {

@@ -22,7 +22,6 @@ import 'input.dart';
 import 'panel.dart';
 import 'play_session.dart';
 import 'playing.dart';
-import 'sounds.dart';
 import 'street_session.dart';
 import 'touch.dart';
 import 'yard_story.dart';
@@ -89,7 +88,6 @@ class PlayPage extends StatefulWidget {
 class PlayPageState extends State<PlayPage> {
   Playing? session;
   Hud? _hud;
-  final _sounds = Sounds();
   final _tick = ValueNotifier(0);
   String? _error;
   final _gpu = GpuRenderer();
@@ -125,15 +123,11 @@ class PlayPageState extends State<PlayPage> {
           : null;
       if (!mounted) return;
       _pad.start();
-      s
-        ..play = _sounds.play
-        ..hush = _sounds.hush;
       setState(() {
         session = s;
         _hud = hud;
         touch = t;
       });
-      if (widget.load == null) unawaited(_sounds.load());
       Breadcrumbs.note('place loaded in ${clock.elapsedMilliseconds} ms');
     } catch (e) {
       if (mounted) setState(() => _error = '$e');
@@ -146,7 +140,6 @@ class PlayPageState extends State<PlayPage> {
       SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     }
     _pad.stop();
-    _sounds.dispose();
     _tick.dispose();
     _focus.dispose();
     _gpu.dispose();
@@ -180,9 +173,8 @@ class PlayPageState extends State<PlayPage> {
     if (asked.pause && !_pauseHeld) {
       if (paused) {
         panel = null;
-      } else if (panel == null) {
-        panel = Panel.paused();
-        s.quiet();
+      } else {
+        panel ??= Panel.paused();
       }
     }
     _pauseHeld = asked.pause;

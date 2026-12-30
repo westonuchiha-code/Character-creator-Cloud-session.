@@ -39,7 +39,6 @@ dependencies:
     path: ../../packages/app_shell
   engine3d:
     path: ../../packages/engine3d
-  flutter_soloud: 5.3.2 # pinned with the other apps
   pad_input:
     path: ../../packages/pad_input
 
@@ -70,7 +69,6 @@ flutter:
     - assets/exports/
     - assets/exports/effects/
     - assets/exports/fonts/
-    - assets/exports/sounds/
     - assets/exports/touch/
     - assets/exports/ui/
 
