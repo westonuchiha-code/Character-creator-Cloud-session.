@@ -14,6 +14,7 @@ import '../scene/coins_view.dart';
 import '../scene/effects_view.dart';
 import '../scene/hero_view.dart';
 import '../scene/place_view.dart';
+import '../scene/see_past.dart';
 import '../scene/shadow_view.dart';
 import '../scene/street_view.dart';
 import '../sim/bell_run.dart' show Grade;
@@ -39,7 +40,8 @@ const _throws = {'car'};
 Future<(StreetSession, Hud)> loadStreet(
   Future<Uint8List> Function(String path) file,
 ) async {
-  final place = await PlaceView.load(await file('street.glb'));
+  final street = await file('street.glb');
+  final place = await PlaceView.load(street);
   final coins = Pickups(streetCoins(place.data.solids));
   final things = await loadGltf(await file('things.glb'), name: 'things');
   final toast = await file('toast.glb');
@@ -81,6 +83,7 @@ Future<(StreetSession, Hud)> loadStreet(
       slice,
       GlbFile.parse(toast).extras['inMouth']! as Json,
       shadow: await ShadowView.make(),
+      seePast: SeePast(GlbFile.parse(street), place.root),
     ),
     hud,
   );
@@ -101,6 +104,7 @@ class StreetSession implements Playing {
     this._inMouth, {
     this.tuning = Tuning.late,
     this.shadow,
+    this.seePast,
   }) : hero = Hero(place.data.solids, tuning: tuning, fallenBelow: -12),
        camera = ChaseCamera(place.data.solids, tuning: tuning) {
     place.light(scene);
@@ -118,6 +122,7 @@ class StreetSession implements Playing {
     for (final v in dogViews) {
       scene.root.add(v.root);
     }
+    seePast?.movers.add(_manFades);
     girl.wandOut = false;
     hero
       ..pullUp = girl.pullUp
@@ -145,6 +150,10 @@ class StreetSession implements Playing {
 
   /// The shadow under her (null: none).
   final ShadowView? shadow;
+
+  /// What fades before the camera (null: nothing).
+  final SeePast? seePast;
+  late final _manFades = Fading(manView.root, Bounds());
 
   late final Traffic traffic = streetTraffic(place.data, [
     for (final v in carViews) v.height,
@@ -530,6 +539,11 @@ class StreetSession implements Playing {
                 (tuning.sprintSpeed - tuning.runSpeed)
           : 0,
     );
+    // (The man with all he carries.)
+    _manFades.box
+      ..min.setValues(man.x - 0.4, man.y, man.z - 0.4)
+      ..max.setValues(man.x + 0.4, man.y + 1.9, man.z + 0.4);
+    seePast?.look(camera.camera, x, y, z, dt);
     if (camera.distance < 0.55) girl.root.visible = false;
     effects.advance(dt, camera.camera);
     place.follow(camera.camera);
