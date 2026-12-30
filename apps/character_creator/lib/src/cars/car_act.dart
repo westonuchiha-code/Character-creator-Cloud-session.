@@ -10,10 +10,17 @@ import 'package:car_kit/car_kit.dart' show Car;
 import 'package:engine3d/engine3d.dart';
 import 'package:vfx_kit/vfx_kit.dart' as vfx;
 
-/// The frames of [fx], 96 pixels square and more, premultiplied.
-List<(Uint32List, int)> actFramesJob(vfx.VfxEffect fx) => [
+/// The frames of [fx], 96 pixels square and more, premultiplied, each
+/// with the part of it that glows if only part of it does (null: not).
+List<(Uint32List, Uint32List?, int)> actFramesJob(vfx.VfxEffect fx) => [
   for (final f in vfx.renderFrames(fx, size: 96, room: true))
-    (_premultiplied(f, 0, 0, f.width, f.height), f.width),
+    (
+      _premultiplied(f, 0, 0, f.width, f.height),
+      f.glow == null
+          ? null
+          : _premultiplied(glowPart(f), 0, 0, f.width, f.height),
+      f.width,
+    ),
 ];
 
 Uint32List _premultiplied(vfx.FxImage f, int x0, int y0, int w, int h) {
@@ -46,6 +53,13 @@ class CarActor {
 
   /// Its effects' pictures, by the effect.
   Map<String, List<ui.Image>>? _cards;
+
+  /// Of the effects that partly glow, that part of each picture.
+  Map<String, List<ui.Image>> _glows = const {};
+
+  /// The light the scene puts on things (0xFFRRGGBB): the smoke and water
+  /// of its effects take it, their fire and sparks do not.
+  int light = 0xFFFFFFFF;
   List<ui.Image> _emote = const [];
   final _starts = <Fx, Vector3>{};
   double _t = 0;
@@ -73,6 +87,12 @@ class CarActor {
     if (next == null) return;
     _act = next;
     final cards = <String, List<ui.Image>>{};
+    final glows = <String, List<ui.Image>>{};
+    void drop() {
+      _release(cards);
+      _release(glows);
+    }
+
     var emote = const <ui.Image>[];
     try {
       // (What the act draws, off the UI thread, one effect after another.)
@@ -82,10 +102,15 @@ class CarActor {
         if (_washes(next)) vfx.washerDrops,
       }) {
         final frames = await runInBackground(actFramesJob, fx);
-        if (_gone || !identical(_act, next)) return _release(cards);
+        if (_gone || !identical(_act, next)) return drop();
         cards[fx.name] = [
-          for (final (px, n) in frames) await imageFromArgb(px, n, n),
+          for (final (px, _, n) in frames) await imageFromArgb(px, n, n),
         ];
+        if (vfx.pictureLight(fx) == vfx.PictureLight.mixed) {
+          glows[fx.name] = [
+            for (final (_, px, n) in frames) await imageFromArgb(px!, n, n),
+          ];
+        }
       }
       if (emoteId != null) {
         const n = vfx.emoteSize;
@@ -97,12 +122,12 @@ class CarActor {
       }
     } catch (_) {
       if (identical(_act, next)) _act = null;
-      _release(cards);
+      drop();
       rethrow;
     }
     if (_gone || !identical(_act, next)) {
       emote.forEach(releaseImage);
-      return _release(cards);
+      return drop();
     }
     final rig = _rig ??= ActRig(car);
     parent.children.remove(car.root);
@@ -113,6 +138,7 @@ class CarActor {
       _starts[f] = rig.at(f.on, f.off);
     }
     _cards = cards;
+    _glows = glows;
     _emote = emote;
     _t = 0;
     step(0);
@@ -141,10 +167,12 @@ class CarActor {
       // (Its root is under the rig from now on: the rig stands still.)
       parent.add(rig.stage);
       _release(_cards!);
+      _release(_glows);
       _emote.forEach(releaseImage);
     }
     _act = null;
     _cards = null;
+    _glows = const {};
     _emote = const [];
     _starts.clear();
   }
@@ -191,8 +219,9 @@ class CarActor {
   }
 
   /// The effects showing now, far ones first.
-  List<(Fx, ui.Image, Vector3)> _showing(ActView view) {
-    final a = _act!, rig = _rig!, out = <(Fx, ui.Image, Vector3)>[];
+  List<(Fx, ui.Image, Vector3, ui.Image?)> _showing(ActView view) {
+    final a = _act!, rig = _rig!;
+    final out = <(Fx, ui.Image, Vector3, ui.Image?)>[];
     for (final f in a.fx) {
       var age = _t - f.at;
       // (One with an end has gone out by the time the act comes round.)
@@ -206,6 +235,7 @@ class CarActor {
         f.stay
             ? rig.at(f.on, f.off)
             : _starts[f]! + (f.drift ?? Vector3.zero()) * age,
+        _glows[f.fx.name]?[n % f.fx.frames],
       ));
     }
     double far(Vector3 v) => view.project(v).$3;
@@ -226,7 +256,7 @@ class CarActor {
 
   /// What is drawn before the car.
   void under(ui.Canvas canvas, ActView view) {
-    for (final (f, card, at) in _showing(view)) {
+    for (final (f, card, at, glow) in _showing(view)) {
       if (!_hidden(view, f, at)) continue;
       canvas.save();
       if (f.behind && f.on == 'ground') {
@@ -234,7 +264,7 @@ class CarActor {
         final y = view.at(Vector3(at.x, 0, at.z)).dy;
         canvas.clipRect(ui.Rect.fromLTRB(0, 0, view.width, math.max(0, y)));
       }
-      drawActEffect(canvas, view, _rig!, f, card, at);
+      drawActEffect(canvas, view, _rig!, f, card, at, light: light, glow: glow);
       canvas.restore();
     }
   }
@@ -247,8 +277,9 @@ class CarActor {
       canvas
         ..save()
         ..clipPath(glassPath(view, rig));
-      for (final (f, card, at) in showing) {
-        if (f.inside) drawActEffect(canvas, view, rig, f, card, at);
+      for (final (f, card, at, glow) in showing) {
+        if (!f.inside) continue;
+        drawActEffect(canvas, view, rig, f, card, at, light: light, glow: glow);
       }
       canvas.restore();
     }
@@ -259,14 +290,14 @@ class CarActor {
         canvas
           ..save()
           ..clipPath(glassPath(view, rig, screenOnly: true));
-        drawWater(canvas, view, rig, cards[n], a);
+        drawWater(canvas, view, rig, cards[n], a, light: light);
         canvas.restore();
       }
-      drawJets(canvas, view, rig, a);
+      drawJets(canvas, view, rig, a, light: light);
     }
-    for (final (f, card, at) in showing) {
+    for (final (f, card, at, glow) in showing) {
       if (f.inside || _hidden(view, f, at)) continue;
-      drawActEffect(canvas, view, rig, f, card, at);
+      drawActEffect(canvas, view, rig, f, card, at, light: light, glow: glow);
     }
     drawLampGlow(canvas, view, rig, p);
     drawBubble(canvas, view, rig, p, _t);

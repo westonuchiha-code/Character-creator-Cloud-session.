@@ -632,7 +632,14 @@ class EffectsPageState extends State<EffectsPage>
           bytes: png,
           extension: 'png',
           tags: ['effect', 'vfx', i.group.toLowerCase(), 'character creator'],
-          extra: {'vfx': side},
+          extra: {
+            'vfx': side,
+            // (Where it glows by itself: its `glowImage`.)
+            if (side['glowImage'] case final String glow)
+              'glowPng': base64Encode(
+                File(p.join(dir.path, glow)).readAsBytesSync(),
+              ),
+          },
         );
         lockerSaved++;
       }

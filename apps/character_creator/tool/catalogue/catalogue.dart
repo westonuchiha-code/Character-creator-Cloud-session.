@@ -559,7 +559,8 @@ Sheet _effects() {
     'effects.md',
     'Effects, blood, paint, mud, energy and emotes',
     'Made by `packages/vfx_kit`. A flipbook is `<name>.png` with '
-        '`<name>.vfx.json`. (loop): it goes round; (tints): its colour can '
+        '`<name>.vfx.json` (its `light` says whether it glows by itself '
+        'or takes the light of the place). (loop): it goes round; (tints): its colour can '
         'be picked when it is saved; (voxel): it also comes as a model of '
         'cubes.',
   );

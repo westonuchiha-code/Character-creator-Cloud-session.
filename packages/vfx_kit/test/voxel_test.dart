@@ -113,13 +113,26 @@ void main() {
           for (final m in meshes)
             if (m.vertexCount > 0) m,
         ];
+        // (One primitive a mesh, or two over the same vertices where only
+        // part of it glows; together all its faces.)
         final prims = [
           for (final mesh in (j['meshes'] as List).cast<Map>())
-            for (final p in (mesh['primitives'] as List).cast<Map>()) p,
+            (mesh['primitives'] as List).cast<Map>(),
         ];
         expect(prims, hasLength(drawn.length));
         for (var k = 0; k < prims.length; k++) {
-          final a = accessors[(prims[k]['attributes'] as Map)['COLOR_0']];
+          final of = {for (final p in prims[k]) '${p['attributes']}'};
+          expect(of, hasLength(1));
+          expect(prims[k], hasLength(inInclusiveRange(1, 2)));
+          expect({
+            for (final p in prims[k]) p['material'],
+          }, hasLength(prims[k].length));
+          final faces = [
+            for (final p in prims[k]) accessors[p['indices']]['count'] as int,
+          ];
+          expect(faces, everyElement(greaterThan(0)));
+          expect(faces.reduce((a, b) => a + b), drawn[k].indices.length);
+          final a = accessors[(prims[k].first['attributes'] as Map)['COLOR_0']];
           expect(a['componentType'], 5123);
           expect(a['normalized'], isTrue);
           final at = bin + (views[a['bufferView']]['byteOffset'] as int);

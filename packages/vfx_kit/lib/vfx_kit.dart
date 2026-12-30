@@ -21,6 +21,7 @@ export 'src/field.dart';
 export 'src/fire.dart';
 export 'src/fire_rig.dart';
 export 'src/library.dart';
+export 'src/light.dart';
 export 'src/magic.dart';
 export 'src/png.dart';
 export 'src/racing.dart';
