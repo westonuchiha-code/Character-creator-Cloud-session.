@@ -864,6 +864,24 @@ void main() {
       }
     });
 
+    test('as a piece over a top, the vest under them stays behind', () {
+      for (final p in waistcoatParts) {
+        for (final base in facetBaseDesigns) {
+          final over = equipPiece(
+            base.copyWith(top: 'tee_long_pocket', outer: p.id),
+            pieceOuter,
+          )!;
+          final alone = equipPiece(base.copyWith(top: p.id), pieceTop)!;
+          expect(
+            over.mesh.mesh.triangleCount,
+            lessThan(alone.mesh.mesh.triangleCount - 8),
+            reason: '${p.id} on ${base.name}',
+          );
+          expect(over.replacesTop, isFalse);
+        }
+      }
+    });
+
     test('take colours of their own over a top', () {
       for (final p in waistcoatParts) {
         final d = junoDesign.copyWith(top: 'tee_long_pocket', outer: p.id);

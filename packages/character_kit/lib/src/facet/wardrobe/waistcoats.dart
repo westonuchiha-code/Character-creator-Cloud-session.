@@ -373,6 +373,7 @@ final vestWaistcoatStars = TopPart(
   paintTorso: (p, s) => _paint(p, s, _Kind.stars),
   paintArm: _arm,
   overTop: true,
+  ownUnder: true,
   channels: _channels,
   colorways: const [
     Colorway('Plum, lemon stars', {
@@ -402,6 +403,7 @@ final vestKnitArgyle = TopPart(
   paintTorso: (p, s) => _paint(p, s, _Kind.argyle),
   paintArm: _arm,
   overTop: true,
+  ownUnder: true,
   channels: _channels,
   colorways: const [
     Colorway('Moss and pink', {
@@ -432,6 +434,7 @@ final vestCaped = TopPart(
   paintArm: _arm,
   buildExtra: _capelet,
   overTop: true,
+  ownUnder: true,
   channels: _channels,
   colorways: const [
     Colorway('Forest and tangerine', {
