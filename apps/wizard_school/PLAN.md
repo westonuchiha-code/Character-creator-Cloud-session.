@@ -5,11 +5,12 @@
 "I would just focus on adding a few obstacles and then really polish them."
 - Later: level 2 (front of the school to the classroom), level 3 (out of the classroom window, over the rooftops to her part-time job), the cutscene.
 - **Built: the first stretch of level 1**, free running, not on rails: her door, the yard, a street with traffic, an alley.
-  - Rules (`lib/src/sim/street_run.dart`): 45 s; health 100; the first knock drops the toast; points are seconds left, coins, a tenth of her health and 20 for the toast.
+- **Built: the way through the rest of level 1, nothing in it yet:** backyards with fences to hop, two ways out to the busy street, the school gate at its end. The owner: "Yeah that sounds right for Level 1". Next: traffic on the busy street; what is in the yards is the owner's to say.
+  - Rules (`lib/src/sim/street_run.dart`): 75 s; health 100; the first knock drops the toast; points are seconds left, coins, a tenth of her health and 20 for the toast.
   - Dogs (20 health) keep the first alley: bark, growl, bite; a jump in time dodges a bite, nobody gets past. Cat (15): meows on the garage roof, crouches, leaps where she will be; stop or turn and it misses. Cars (35): one starts up and honks before it comes out of its drive; the rest go round the block, honk and brake. The man with two monitors (20): both go down; dodged, he goes on his way.
   - `lib/src/sim/traffic.dart`, `street_life.dart`, `tumble.dart` know of no drawing; `street_story.dart` says where everything is.
-- **Stand-ins until they are in main:** both falls (Eddie: the man's carrying and falling, hers), the toast (Iris: a slice for hand and mouth; now the toast off the diner's plate).
-- **Missing in the creators:** a toast icon for the health bar (a drumstick stands in).
+- **Stand-ins until they are in main:** both falls (Eddie: the man's carrying and falling, hers), the toast (Iris: a slice for hand and mouth; none until then).
+- **Missing in the creators:** a toast icon for the health bar (a drumstick stands in); a school building behind the gate (left empty).
 - **Touch controls (the owner, 2026-12-30: "The touch controls, make them like a real controller"):** two fixed sticks, four buttons in a diamond, Start at the top; what does nothing just now is dimmed and keeps its place.
 
 ---

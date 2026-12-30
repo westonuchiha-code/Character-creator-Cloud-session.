@@ -152,7 +152,8 @@ void main() {
     await write('street', () async {
       final d = morningStreet();
       final fixed = repairRoom(d);
-      expect(fixed.buildings.length, 33);
+      expect(fixed.buildings.length, 46);
+      expect(fixed.fenceRuns.length, 17);
       expect(fixed.objects.length, d.objects.length);
       return exportRoomGlb(fixed, look: look);
     });

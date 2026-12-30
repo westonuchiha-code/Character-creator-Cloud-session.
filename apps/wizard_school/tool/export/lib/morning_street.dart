@@ -6,14 +6,24 @@ library;
 
 import 'package:room_kit/room_kit.dart';
 
-/// Metres; everything here is laid out in metres from the back left corner.
-const streetWide = 100.0, streetDeep = 76.0;
-const _wide = streetWide, _deep = streetDeep;
+/// Metres; everything here is laid out in metres from the back left corner
+/// of the first block. What lies behind its far houses ([streetNorth]
+/// metres of it: the backyards, the busy street, the school's gate) has
+/// its z below nought.
+const streetWide = 100.0, streetDeep = 76.0, streetNorth = 50.0;
+const _wide = streetWide, _deep = streetDeep + streetNorth;
 
 int _c(double metres) => (metres * 2).round();
+int _cz(double z) => _c(z + streetNorth);
 
 /// A point of the layout in the exported place (its middle is 0, 0).
-(double, double) placed(double x, double z) => (x - _wide / 2, z - _deep / 2);
+(double, double) placed(double x, double z) =>
+    (x - _wide / 2, z + streetNorth - _deep / 2);
+
+/// The two ways out of the backyards to the busy street, how wide; the
+/// middle of that street, and the school's gate at its end.
+const wayOut1 = 62.0, wayOut2 = 34.0, wayOutWide = 3.5;
+const busyStreet = -31.0, schoolGate = 16.0;
 
 /// The two alleys' west walls, and how wide they are.
 const dogAlley = 40.0, catAlley = 58.0, alleyOut = 64.0, alleyWide = 3.5;
@@ -33,7 +43,7 @@ RoomDesign morningStreet() {
     WallFinish? wall,
     bool ac = false,
   }) {
-    final b = type.make(id, _c(x), _c(z));
+    final b = type.make(id, _c(x), _cz(z));
     return buildingColourways
         .firstWhere((c) => c.id == colour)
         .on(
@@ -297,6 +307,59 @@ RoomDesign morningStreet() {
       floors: 4,
     ),
   ];
+  // Behind them the backyards, between these houses' backs and those of
+  // the next row, which faces the busy street.
+  for (final (id, type, x, wide, colour, floors) in const [
+    ('m1', BuildingType.house, 20.0, 14.0, 'lemon', 2),
+    ('m2', BuildingType.terrace, 37.5, 12.0, 'mint', 2),
+    ('m3', BuildingType.mainStreet, 49.5, 12.5, 'plain', 3),
+    ('m4', BuildingType.shop, 65.5, 12.5, 'bubblegum', 2),
+    ('m5', BuildingType.flats, 78.0, 13.5, 'sky', 3),
+  ]) {
+    buildings.add(
+      house(id, type, x, -24, wide, 9, north, colour: colour, floors: floors),
+    );
+  }
+  // The yards' two ends.
+  buildings
+    ..add(
+      house(
+        'yardsWest',
+        BuildingType.terrace,
+        12,
+        -15,
+        8,
+        15,
+        BuildingFacing.left,
+        colour: 'tangerine',
+      ),
+    )
+    ..add(
+      house(
+        'yardsEast',
+        BuildingType.flats,
+        92,
+        -24,
+        7.5,
+        30,
+        BuildingFacing.left,
+        colour: 'plain',
+        floors: 3,
+      ),
+    );
+  // The far side of the busy street.
+  for (final (id, type, x, wide, colour, floors) in const [
+    ('f1', BuildingType.cityBlock, 31.5, 13.0, 'tangerine', 4),
+    ('f2', BuildingType.shop, 45.0, 11.0, 'sky', 2),
+    ('f3', BuildingType.nightBlock, 56.5, 8.0, 'neon', 4),
+    ('f4', BuildingType.mainStreet, 65.0, 13.0, 'lemon', 3),
+    ('f5', BuildingType.flats, 78.5, 13.0, 'mint', 4),
+    ('f6', BuildingType.shop, 92.0, 7.5, 'plain', 2),
+  ]) {
+    buildings.add(
+      house(id, type, x, -45.5, wide, 8, south, colour: colour, floors: floors),
+    );
+  }
   // The two ends: rows facing in.
   for (final (i, z, w, colour) in const [
     (0, 11.0, 12.0, 'mint'),
@@ -333,7 +396,7 @@ RoomDesign morningStreet() {
       );
   }
   const road = RoomStreet(id: '', points: [], speed: RoadSpeed.residential);
-  (int, int) at(double x, double z) => (_c(x), _c(z));
+  (int, int) at(double x, double z) => (_c(x), _cz(z));
   var d = RoomDesign(
     name: 'Morning street',
     width: _c(_wide),
@@ -350,6 +413,8 @@ RoomDesign morningStreet() {
       road.copyWith(id: 'next', points: [at(14, 14), at(86, 14)]),
       road.copyWith(id: 'west', points: [at(14, 14), at(14, 54)]),
       road.copyWith(id: 'east', points: [at(86, 14), at(86, 54)]),
+      road.copyWith(id: 'busy', points: [at(24, -31), at(100, -31)]),
+      road.copyWith(id: 'side', points: [at(24, -50), at(24, -31)]),
     ],
     buildings: buildings,
     areas: [
@@ -361,11 +426,15 @@ RoomDesign morningStreet() {
         ('back', 43.5, 29.0, 37.0, 10.0),
         ('backWest', 19.5, 29.0, 20.5, 10.0),
         ('catOut', alleyOut, 19.5, alleyWide, 9.5),
+        ('yardsIn', 87.0, 0.0, 5.0, 8.5),
+        ('yardsOut1', wayOut1, -25.5, wayOutWide, 10.5),
+        ('yardsOut2', wayOut2, -25.5, wayOutWide, 10.5),
+        ('schoolPath', 4.0, -33.0, 14.5, 4.0),
       ])
         GroundArea(
           id: id,
           x: _c(x),
-          z: _c(z),
+          z: _cz(z),
           width: _c(w),
           depth: _c(dp),
           ground: 'phConcrete',
@@ -374,7 +443,7 @@ RoomDesign morningStreet() {
       GroundArea(
         id: 'path',
         x: _c(26),
-        z: _c(59.5),
+        z: _cz(59.5),
         width: _c(2),
         depth: _c(6),
         ground: 'phPavement',
@@ -382,7 +451,7 @@ RoomDesign morningStreet() {
       GroundArea(
         id: 'drive',
         x: _c(36),
-        z: _c(59.5),
+        z: _cz(59.5),
         width: _c(4),
         depth: _c(4.5),
         ground: 'phConcrete',
@@ -405,6 +474,27 @@ RoomDesign morningStreet() {
         ('backs3', [at(39.5, 38.5), at(39.5, 29.5)]),
       ])
         RoomFence(id: id, kind: FenceKind.chain, points: points),
+      // The backyards, a row for each row of houses with a fence between:
+      // every fence whole, wall to wall, and she can hop any of them.
+      for (final (id, kind, colour, points) in [
+        ('yard1', FenceKind.picket, null, [at(80, -15), at(80, 0)]),
+        ('yard2', FenceKind.farm, null, [at(68, -15), at(68, 0)]),
+        ('yard3', FenceKind.picket, 'sky', [at(56, -15), at(56, 0)]),
+        ('yard4', FenceKind.farm, null, [at(44, -15), at(44, 0)]),
+        ('between1', FenceKind.farm, null, [at(68, -7.5), at(80, -7.5)]),
+        ('between2', FenceKind.picket, null, [at(56, -7.5), at(68, -7.5)]),
+        ('between3', FenceKind.farm, null, [at(44, -7.5), at(56, -7.5)]),
+        // The school's, either side of its gate.
+        ('school1', FenceKind.metal, null, [at(16, -47), at(16, -33)]),
+        ('school2', FenceKind.metal, null, [at(16, -30), at(16, -15)]),
+      ])
+        RoomFence(
+          id: id,
+          kind: kind,
+          colourway: colour,
+          gate: false,
+          points: points,
+        ),
     ],
     // (A mark is placed from the middle of the place.)
     marks: [
@@ -424,6 +514,8 @@ RoomDesign morningStreet() {
     ('next', 'sfLampPost', 16.0, LineSides.right),
     ('west', 'sfLampPost', 14.0, LineSides.both),
     ('east', 'sfLampPost', 14.0, LineSides.both),
+    ('busy', 'sfUtilityPole', 20.0, LineSides.left),
+    ('busy', 'sfLampPost', 16.0, LineSides.right),
   ]) {
     d = lineStreet(d, street, type, gap: gap, sides: sides).$1;
   }
@@ -434,13 +526,13 @@ RoomDesign morningStreet() {
         if (o.type != 'sfLampPost' ||
             o.x < _c(62) ||
             o.x > _c(70) ||
-            o.z < _c(15) ||
-            o.z > _c(19))
+            o.z < _cz(15) ||
+            o.z > _cz(19))
           o,
     ],
   );
   for (final (type, x, z, turn) in _things) {
-    final (next, why) = placeObject(d, type, _c(x), _c(z), turn);
+    final (next, why) = placeObject(d, type, _c(x), _cz(z), turn);
     if (next == null) {
       // ignore: avoid_print
       print('NO ROOM $type at $x, $z: $why');
@@ -448,6 +540,13 @@ RoomDesign morningStreet() {
     }
     d = next;
   }
+  // (The school is open.)
+  d = d.copyWith(
+    objects: [
+      for (final o in d.objects)
+        o.type == 'fcMetalGate' ? o.copyWith(value: () => 'open') : o,
+    ],
+  );
   return repairRoom(withTimeOfDay(d, DayTime.day));
 }
 
@@ -512,4 +611,6 @@ const _things = <(String, double, double, int)>[
   ('sfBusStop', 40, 9, 0),
   ('sfHydrant', 66, 10, 0),
   ('sfBinSlat', 78, 18.6, 2),
+  // The school's gate, across the end of the busy street.
+  ('fcMetalGate', 16, -33, 1),
 ];

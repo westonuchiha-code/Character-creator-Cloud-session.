@@ -10,10 +10,13 @@ import '../sim/street_life.dart';
 import '../sim/traffic.dart';
 import 'play_session.dart' show Goal;
 
-/// A point of the plan, in the place.
-(double, double) _at(double x, double z) => (x - 50, z - 38);
+/// The middle of the place, on the plan.
+const planX = 50.0, planZ = 13.0;
 
-/// Down here she turns into the next street; the way is shown by coins.
+/// A point of the plan, in the place.
+(double, double) _at(double x, double z) => (x - planX, z - planZ);
+
+/// The way is shown by coins.
 const _coins = [
   (27.0, 60.0), (30.0, 57.6), (33.5, 57.6), // out of the gate
   (47.0, 49.8), (50.5, 49.8), (54.0, 49.8), (57.5, 49.8), // along the shops
@@ -21,6 +24,11 @@ const _coins = [
   (61.5, 37.0), (63.5, 33.5), (65.7, 30.0), // the yard behind
   (65.7, 25.0), (65.7, 21.0), // out again
   (71.0, 15.8), (75.0, 13.0), (78.5, 10.8), // over the street
+  (84.0, 9.6), (89.5, 6.0), (89.5, 1.0), // round the last house
+  (84.0, -4.0), (80.0, -5.0), (74.0, -4.0), // through the backyards
+  (68.0, -4.0), (62.0, -5.0), (56.0, -5.0), (50.0, -4.0), (44.0, -4.0), //
+  (38.0, -8.0), (35.7, -14.0), (35.7, -21.0), // out to the busy street
+  (31.0, -27.0), (26.0, -30.0), (21.0, -31.0), // to the gate
 ];
 
 List<Pickup> streetCoins(Solids s) => [
@@ -32,7 +40,7 @@ List<Pickup> streetCoins(Solids s) => [
 ];
 
 Goal streetEnd(Solids s) {
-  final (x, z) = _at(80.5, 9.8);
+  final (x, z) = _at(13, -31);
   return Goal(x, s.floorBelow(x, z, 1.2)!.y, z);
 }
 

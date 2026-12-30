@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:wizard_school/src/game/input.dart';
 import 'package:wizard_school/src/game/street_session.dart';
+import 'package:wizard_school/src/game/street_story.dart' show planX, planZ;
 import 'package:wizard_school/src/sim/hero.dart';
 import 'package:wizard_school/src/sim/street_life.dart';
 
@@ -16,7 +17,7 @@ class StreetPlayer {
   void Function(Asked a)? heard;
 
   /// Where she is on the plan.
-  (double, double) get at => (hero.x + 50, hero.z + 38);
+  (double, double) get at => (hero.x + planX, hero.z + planZ);
 
   void ask(Asked a) {
     heard?.call(a);
@@ -55,7 +56,7 @@ class StreetPlayer {
   }) {
     for (var i = 0; i < seconds / Hero.step; i++) {
       if (stop != null && stop()) return false;
-      final dx = x - 50 - hero.x, dz = z - 38 - hero.z;
+      final dx = x - planX - hero.x, dz = z - planZ - hero.z;
       final far = math.sqrt(dx * dx + dz * dz);
       if (far < near && hero.grounded) return true;
       run(dx / far, dz / far);
@@ -64,7 +65,7 @@ class StreetPlayer {
   }
 
   /// The dogs met, then the way round to the end: nothing dodged.
-  bool straightOn({bool dogs = true}) =>
+  bool straightOn({bool dogs = true, bool on = true}) =>
       to(27, 58.6) &&
       (!dogs || to(41.7, 48.2)) &&
       to(47, 49.8) &&
@@ -72,7 +73,45 @@ class StreetPlayer {
       to(59.8, 38.5) &&
       to(65.7, 29.5) &&
       to(65.7, 19.5) &&
-      to(80.5, 9.8);
+      to(80.5, 9.8) &&
+      (!on || yards());
+
+  /// Over the fences of the backyards, out to the busy street and down it
+  /// to the school's gate. [early]: the other row of yards and the first
+  /// way out, and more of the busy street.
+  bool yards({bool early = false}) =>
+      to(89.5, 8) &&
+      to(89.5, -3) &&
+      (early
+          ? to(82, -11) &&
+                over(78, -11) &&
+                to(70, -11) &&
+                over(66, -11) &&
+                to(63.7, -14) &&
+                to(63.7, -23.5) &&
+                to(50, -31)
+          : to(82, -4) &&
+                over(78, -4) &&
+                to(70, -4) &&
+                over(66, -4) &&
+                to(58, -4) &&
+                over(54, -4) &&
+                to(46, -4) &&
+                over(42, -4) &&
+                to(35.7, -13) &&
+                to(35.7, -23.5)) &&
+      to(24, -31) &&
+      (to(13, -31, stop: () => s.over) || s.over);
+
+  /// The same as [to], with a jump at the start.
+  bool over(double x, double z) {
+    final (ax, az) = at;
+    final d = math.sqrt(math.pow(x - ax, 2) + math.pow(z - az, 2));
+    for (var i = 0; i < 0.4 / Hero.step; i++) {
+      run((x - ax) / d, (z - az) / d, jump: true);
+    }
+    return to(x, z, seconds: 4);
+  }
 }
 
 /// Short plays, each for one thing in the street: what is done before the
@@ -154,12 +193,17 @@ final streetScenes =
           p.to(65.7, 21);
           for (var i = 0; i < 900 && p.s.run.hits == 0; i++) {
             final m = p.s.man;
-            p.to(m.x + 50, m.z + 38, seconds: 1 / 100);
+            p.to(m.x + planX, m.z + planZ, seconds: 1 / 100);
           }
           p
             ..wait(3)
             ..to(65.7, 15)
             ..to(74, 13);
         },
+      ),
+      // From round the corner to the school gate.
+      'yards': (
+        before: (p) => p.straightOn(dogs: false, on: false),
+        then: (p) => p.yards(),
       ),
     };

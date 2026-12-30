@@ -7,6 +7,7 @@ import 'dart:ui' as ui;
 import 'package:engine3d/engine3d.dart';
 import 'package:engine3d/gpu.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:wizard_school/src/game/street_story.dart' show planX, planZ;
 import 'package:wizard_school/src/sim/street_life.dart';
 
 import '../test/support/files.dart';
@@ -85,10 +86,10 @@ void main() {
       await shot(man.x, 1.1, man.z, man.facing + 0.4 + i * 0.7, back: 2.4);
     }
     for (var i = 0; i < 400 && !man.upset; i++) {
-      p.to(man.x + 50, man.z + 38, seconds: 0.02);
+      p.to(man.x + planX, man.z + planZ, seconds: 0.02);
     }
     // ignore: avoid_print
-    print('man ${man.x + 50}, ${man.z + 38} fall ${man.fall?.facing}');
+    print('man ${man.x + planX}, ${man.z + planZ} fall ${man.fall?.facing}');
     for (var i = 0; i < 4; i++) {
       await shot(man.x + 1, 0.6, man.z + 0.8, 1.9, back: 3.6, pitch: -0.3);
       p.wait(i == 2 ? 2 : 0.45);

@@ -5,13 +5,13 @@ import 'bell_run.dart' show Grade;
 
 class StreetRun {
   /// From her door to the bell, and how long after it she may still come.
-  static const long = 45.0, doorShuts = 30.0;
+  static const long = 75.0, doorShuts = 30.0;
 
   /// What the toast is worth, still in her mouth at the end; a coin.
   static const forToast = 20, perCoin = 1;
 
   /// The points an A and a B take.
-  static const forA = 60, forB = 40;
+  static const forA = 75, forB = 50;
 
   double left = long;
   bool going = false, over = false, arrived = false;

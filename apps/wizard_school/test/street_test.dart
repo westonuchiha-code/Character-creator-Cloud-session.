@@ -22,7 +22,7 @@ void main() {
     expect(r.points, clean - StreetRun.forToast - 2);
     r.knocked(500);
     expect((r.health, r.beaten), (0, true));
-    for (var i = 0; i < 26 * 60; i++) {
+    for (var i = 0; i < (StreetRun.long - 19) * 60; i++) {
       r.advance(1 / 60, heard.add);
     }
     expect(heard.where((h) => h == 'beep').length, 10);
@@ -52,6 +52,17 @@ void main() {
     expect(p.s.over, true);
     expect(p.s.run.arrived, true);
     expect(p.s.run.late, false);
+  });
+
+  test('both ways out of the backyards lead to the school gate', () async {
+    for (final early in [false, true]) {
+      final p = await player();
+      expect(p.straightOn(dogs: false, on: false), true);
+      expect(p.yards(early: early), true, reason: 'early $early');
+      expect((p.s.over, p.s.run.late), (true, false));
+      // Time to spare for what will stand in the way.
+      expect(p.s.run.left, greaterThan(25));
+    }
   });
 
   test('the dogs keep the alley: nobody runs through, over or round', () async {
@@ -122,7 +133,8 @@ void main() {
       ..to(65.7, 22)
       ..wait(5)
       ..to(65.7, 19.5)
-      ..to(80.5, 9.8);
+      ..to(80.5, 9.8)
+      ..yards();
     expect((q.s.man.upset, q.s.run.toast, q.s.over), (false, true, true));
     expect(q.s.run.grade, isIn([Grade.a, Grade.b]));
   });
