@@ -51,6 +51,7 @@ part 'beach_props.dart';
 part 'beach_shore.dart';
 part 'winter_props.dart';
 part 'track_props.dart';
+part 'dark_woods.dart';
 part 'fence_props.dart';
 part 'stunt_props.dart';
 part 'garage_tools.dart';
@@ -530,6 +531,7 @@ final streetSlots = <String, List<ColourSlot>>{
   ..._gtSlots,
   ..._forestSlots,
   ..._forestMassSlots,
+  ..._darkWoodsSlots,
   ..._industrialSlots,
   ..._scrapSlots,
 };

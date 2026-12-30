@@ -208,7 +208,17 @@ Solid platformSolid(double w, double thick, double d, {bool round = false}) =>
       )
     : Solid.box(-w / 2, -d / 2, w / 2, d / 2, -thick, 0);
 
+/// Grass and reeds: someone walks into them and through, a car drives
+/// over them (`walkThrough` on their node).
+const walkThroughObjects = {
+  'ntGrassTuft', 'ntGrassTall', 'ntGrassPatch', 'ntReeds', //
+  'ntdGrassKnee', 'ntdGrassKnee2', 'ntdGrassDeep', 'ntdGrassDeep2',
+  'ntdGrassHead', 'ntdGrassHead2',
+  'ntdCattails', 'ntdCattailBank', 'ntdReedClump',
+};
+
 List<Solid> _objectSolids(RoomObjectType t, String? group) {
+  if (walkThroughObjects.contains(t.id)) return const [];
   if (t.cover || t.mount == RoomMount.ceiling || rampSpecOf(t.id) != null) {
     return const [];
   }
