@@ -1,6 +1,7 @@
 // The two monitors of the stack moves (moves_everyday_stack.dart) as the
 // stage draws them: the Room Creator's own home computer monitor twice,
 // where the move's track says (stack_track.dart).
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:engine3d/engine3d.dart';
@@ -12,6 +13,13 @@ import 'stack_track.dart';
 /// The Room Creator's object the two are.
 const stackObject = 'sgMonitor';
 
+/// How many times the room's own monitor the carried one is: as tall as the
+/// moves hold it ([stackTall]), however big the Room Creator makes it.
+final double stackScale = stackTall / _roomTall;
+final double _roomTall = objectPart(roomObjectType(stackObject)!).all
+    .where((p) => p.mesh != null)
+    .fold(0, (top, p) => math.max(top, p.mesh!.bounds[4]));
+
 /// How far the room's monitor stands askew on its desk (about up): carried,
 /// it is turned straight again.
 final stackStraight = Quaternion.axisAngle(Vector3(0, 1, 0), 0.1);
@@ -20,8 +28,8 @@ final stackStraight = Quaternion.axisAngle(Vector3(0, 1, 0), 0.1);
 /// off its desk (in a room nobody sees it), straight and in its own size.
 const stackShell = 'tex:sg_plastic';
 final Mesh stackUnderside = () {
-  const s = stackBigger;
-  const x = stackWide / 2 / s, z0 = stackCabinet / s, z1 = stackFront / s;
+  final s = stackScale;
+  final x = stackWide / 2 / s, z0 = stackCabinet / s, z1 = stackFront / s;
   final shell = objectPart(roomObjectType(stackObject)!).all
       .firstWhere((p) => p.material == stackShell)
       .mesh!;
@@ -73,7 +81,7 @@ class StackProp {
       root.children[i]
         ..position = p.at
         ..rotation = p.turn
-        ..scale = Vector3.all(stackBigger * track.k);
+        ..scale = Vector3.all(stackScale * track.k);
     }
     return true;
   }

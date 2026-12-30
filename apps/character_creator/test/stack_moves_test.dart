@@ -19,6 +19,7 @@ import 'package:character_kit/facet.dart';
 import 'package:character_kit/realistic.dart';
 import 'package:engine3d/engine3d.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:room_kit/room_kit.dart' show objectPart, roomObjectType;
 
 import 'equip_fit_common.dart' show equipBases;
 
@@ -290,6 +291,16 @@ void main() {
     final k = everydayScale(rig);
     expect(size[0], closeTo(stackWide * k, 0.01));
     expect(size[1], closeTo(stackTall * k, 0.01));
+    // The room's own monitor, put there `objectScale` times as big, is the
+    // same size, however big the Room Creator makes it.
+    final stack = (anims['stackWalk']!['extras'] as Map)['stack'] as Map;
+    final roomTall = objectPart(roomObjectType(stack['object'] as String)!).all
+        .where((p) => p.mesh != null)
+        .fold(0.0, (top, p) => math.max(top, p.mesh!.bounds[4]));
+    expect(
+      roomTall * (stack['objectScale'] as num),
+      closeTo((stack['size'] as List)[1] as num, 0.002),
+    );
     expect(propFiles(junoDesign.toSpec(), ['walk']), isEmpty);
   });
 

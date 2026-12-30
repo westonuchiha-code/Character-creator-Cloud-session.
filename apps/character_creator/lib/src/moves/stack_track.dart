@@ -20,7 +20,9 @@ import 'skin_bones.dart' show boneAt;
 
 /// A monitor as carried, base figure metres: wide, tall, and how deep its
 /// cabinet and the tube's housing behind it are. The Room Creator's home
-/// computer monitor (`sgMonitor`: 0.3 x 0.27 x 0.28) [stackBigger] times.
+/// computer monitor (`sgMonitor`) in the shape it was drawn, 0.3 x 0.27 x
+/// 0.28, [stackBigger] times; stack_prop.dart's `stackScale` brings the
+/// room's own model to this, whatever size it is there.
 const stackBigger = 1.2;
 const stackWide = 0.3 * stackBigger, stackTall = 0.27 * stackBigger;
 

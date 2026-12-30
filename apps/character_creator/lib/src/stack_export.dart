@@ -21,7 +21,7 @@ import 'package:room_kit/room_kit.dart'
 import 'moves/moves_everyday.dart' show everydayStack;
 import 'moves/rig.dart' show Character;
 import 'moves/stack_prop.dart'
-    show stackObject, stackShell, stackStraight, stackUnderside;
+    show stackObject, stackScale, stackShell, stackStraight, stackUnderside;
 import 'moves/stack_track.dart';
 
 /// The moves that carry the two monitors.
@@ -93,7 +93,7 @@ class StackKeys {
       'object': stackObject,
       'nodes': stackNodes,
       // (The Room Creator's own monitor put there: this many times as big.)
-      'objectScale': _r(stackBigger * track.k),
+      'objectScale': _r(stackScale * track.k),
       'size': [
         _r(stackWide * track.k),
         _r(stackTall * track.k),
@@ -191,7 +191,7 @@ Map<String, Object?> stackPropSet(Iterable<String> moveIds) {
 /// carries it: the Room Creator's own model with its pictures, standing on
 /// y = 0, its screen to +z. One file for both: a game puts one on each node.
 Uint8List exportStackMonitorGlb(double hipsY, {String? character}) {
-  final scale = stackBigger * hipsY / 0.865;
+  final scale = stackScale * hipsY / 0.865;
   final bin = BytesBuilder();
   final views = <Map<String, Object?>>[];
   final accessors = <Map<String, Object?>>[];
