@@ -99,7 +99,7 @@ RoomDesign schoolYard() {
         ],
         marks: const [
           RoomMark(MarkKind.start, 12, 16.5, facing: 180),
-          RoomMark(MarkKind.npc, 9.5, 13, facing: 30),
+          RoomMark(MarkKind.npc, 6.8, 13.4, facing: 45),
         ],
       ),
       DayTime.day,
@@ -122,7 +122,7 @@ RoomDesign schoolYard() {
     ('dwBrazier', 23, 1, 0, 1),
     // Green.
     ('ntTreeRound', 73, 50, 0, 0),
-    ('ntTreeRound', 52, 66, 0, 0),
+    ('ntTreeRound', 46, 60, 0, 0),
     ('ntTreeTall', 52, 34, 0, 0),
     ('ntTreeRound', 25, 30, 0, 0),
     ('ntBushRound', 76, 70, 0, 0),
@@ -138,5 +138,99 @@ RoomDesign schoolYard() {
     if (next == null) throw StateError('$type at $x, $z: $why');
     d = next;
   }
+  return repairRoom(d);
+}
+
+/// What moves in the yard, over the water, the chasm and the gulf: a file
+/// of its own, the same yard with nothing else in it. (The Room Creator
+/// has no platforms over pits yet; when it has, these go into
+/// [schoolYard] as they are.)
+RoomDesign schoolYardPlatforms() {
+  var d = repairRoom(
+    withTimeOfDay(
+      const RoomDesign(
+        name: 'School yard, what moves',
+        width: yardCells,
+        depth: yardCells,
+        height: 9,
+        openSky: true,
+      ),
+      DayTime.day,
+    ),
+  );
+  void platform(
+    String id,
+    PlatformMade made,
+    int x,
+    int z,
+    double top,
+    PlatformMotion motion, {
+    int width = 4,
+    int depth = 4,
+    bool round = false,
+  }) {
+    final p = RoomPlatform(
+      made: made,
+      width: width,
+      depth: depth,
+      round: round,
+      top: top,
+      motion: motion,
+    );
+    final o = platformObject(p);
+    final (next, why) = placeObject(d, o.type, x, z, 0, id: id, from: o);
+    if (next == null) throw StateError('$id at $x, $z: $why');
+    d = next;
+  }
+
+  const glide = PlatformMotion(to: (-4, 0, 0), speed: 2.2, pause: 1.3);
+  platform('glideA', PlatformMade.stone, 53, 7, 4, glide);
+  platform('glideB', PlatformMade.stone, 35, 7, 4, glide.copyWith(phase: 0.5));
+  for (final (i, (x, z)) in const [
+    (10, 20),
+    (5, 26),
+    (10, 32),
+    (5, 38),
+  ].indexed) {
+    platform(
+      'tile${i + 1}',
+      PlatformMade.boards,
+      x,
+      z,
+      4,
+      PlatformMotion.of(PlatformKind.crumble).copyWith(hold: 0.9),
+    );
+  }
+  final turner = PlatformMotion.of(PlatformKind.turn)
+      .copyWith(stops: 4, pause: 1.4);
+  platform(
+    'turnA',
+    PlatformMade.boards,
+    23,
+    61,
+    4.6,
+    turner,
+    width: 6,
+    depth: 2,
+  );
+  platform(
+    'round',
+    PlatformMade.magic,
+    28,
+    52,
+    5.2,
+    PlatformMotion.of(PlatformKind.sink).copyWith(depth: 0.4, speed: 0.6),
+    round: true,
+  );
+  platform(
+    'turnB',
+    PlatformMade.boards,
+    26,
+    45,
+    5.8,
+    turner.copyWith(spin: -0.7854, phase: 0.1),
+    width: 6,
+    depth: 2,
+  );
   return repairRoom(d);
 }

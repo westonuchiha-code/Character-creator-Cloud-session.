@@ -43,6 +43,10 @@ void main() {
       }
     }
 
+    test('the teacher stands on the ground', () {
+      expect(s.teacher.root.position.y, closeTo(0, 0.02));
+    });
+
     test('she walks round the teacher, not through', () {
       s.hero.placeAt(teacherX, teacherZ + 2);
       s.camera.snap(teacherX, 0, teacherZ + 2, 3.14159);
@@ -96,8 +100,8 @@ void main() {
         expect(c.taken, true, reason: '${c.x}, ${c.z}');
       }
       final crates = s.place.data.breakables.length;
-      expect(n, 16 + 2 + 2 * crates);
-      expect(s.coins.worth, 16 + 2 * 5 + 2 * crates);
+      expect(n, 20 + 2 + 2 * crates);
+      expect(s.coins.worth, 20 + 2 * 5 + 2 * crates);
     });
 
     test(

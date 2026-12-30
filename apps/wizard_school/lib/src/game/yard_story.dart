@@ -15,6 +15,7 @@ const _coins = [
   (13.0, 4.25), (14.0, -0.25), (12.5, -4.75), // on them
   (14.5, -10.5), (13.0, -14.0), (10.5, -15.5), // to the water
   (1.0, -15.5), // on the island
+  (-14.0, -9.0), (-16.5, -6.0), (-14.0, -3.0), (-16.5, 0.0), // on the tiles
   (-9.0, -15.5), (-14.0, -14.5), // past it, to the chasm
   (-13.0, 3.5), (-15.5, 11.0), // the ledge past it, through the gate
   (-13.0, 13.0), (0.0, 1.8), (2.5, 2.5), // to the tower
@@ -39,7 +40,7 @@ List<Pickup> crateCoins(List<Breakable> crates) => [
       Pickup('coin', 1, c.x, c.y, c.z)..inside = c.node,
 ];
 
-const teacherX = 9.5, teacherZ = 13.0;
+const teacherX = 6.8, teacherZ = 13.4;
 const teacherFacing = math.pi * 0.25;
 
 List<Line> teacherSays({required int left, required bool met}) => left == 0

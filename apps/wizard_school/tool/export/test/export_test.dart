@@ -99,6 +99,11 @@ void main() {
       expect(fixed.objects.length, d.objects.length);
       return exportRoomGlb(fixed, look: look);
     });
+    await write(
+      'yard_platforms',
+      () async => exportRoomGlb(repairRoom(schoolYardPlatforms()), look: look),
+      of: 'yard',
+    );
     final girl = saved('heroine');
     await write('wand', () async {
       final d = CharacterDesign.fromJson(girl);

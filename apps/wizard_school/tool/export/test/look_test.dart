@@ -13,7 +13,7 @@ void main() {
   test('look', () async {
     const out = String.fromEnvironment('OUT', defaultValue: 'build');
     await GpuRenderer.prepare();
-    final bytes = await exportRoomGlb(schoolYard());
+    final bytes = exportRoomGlb(schoolYard());
     File('$out/school_yard.glb').writeAsBytesSync(bytes);
     // ignore: avoid_print
     print('${bytes.length ~/ 1024} KB');

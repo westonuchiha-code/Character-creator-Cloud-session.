@@ -60,8 +60,8 @@ void main() {
       ('phone', 2400, 1080, 2.625),
       ('handheld', 1240, 1080, 2.75),
     ]) {
-      s.hero.placeAt(10.3, 14.3, face: 3.6);
-      s.camera.snap(10.3, 0, 14.3, 3.6);
+      s.hero.placeAt(7.6, 14.7, face: 3.6);
+      s.camera.snap(7.6, 0, 14.7, 3.6);
       play(0.5, const Asked());
       ui.Image? img;
       for (var i = 0; i < 2; i++) {
@@ -90,8 +90,8 @@ void main() {
       File('$out/$name.png').writeAsBytesSync(png!.buffer.asUint8List());
     }
     // The teacher.
-    s.hero.placeAt(10.3, 14.3, face: 3.6);
-    s.camera.snap(10.3, 0, 14.3, 3.6);
+    s.hero.placeAt(7.6, 14.7, face: 3.6);
+    s.camera.snap(7.6, 0, 14.7, 3.6);
     play(0.5, const Asked());
     await shot();
     play(0.1, const Asked(talk: true));
@@ -104,8 +104,8 @@ void main() {
       play(0.05, const Asked());
     }
     // The spell.
-    s.hero.placeAt(9, 14.6, face: 3.3);
-    s.camera.snap(9, 0, 14.6, 3.3);
+    s.hero.placeAt(9.4, 14.6, face: 3.3);
+    s.camera.snap(9.4, 0, 14.6, 3.3);
     play(0.4, const Asked());
     await shot();
     play(0.5, const Asked(cast: true));

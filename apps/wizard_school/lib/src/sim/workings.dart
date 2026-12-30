@@ -7,6 +7,7 @@ import 'dart:math' as math;
 
 import 'hero.dart';
 import 'moving.dart';
+import 'platform_motion.dart';
 import 'solids.dart';
 
 /// A crate or block she can push, a metre at a time.
@@ -44,12 +45,53 @@ class PlateGate {
   bool _told = false;
 }
 
+/// A platform that moves by itself, by the creators' own sums
+/// (platform_motion.dart, as it is in room_kit).
+class Rider {
+  Rider(
+    this.motion,
+    this.box, {
+    required this.x,
+    required this.y,
+    required this.z,
+    required this.turn,
+  }) : _state = PlatformState(motion) {
+    advance(0, false);
+    box.mark();
+  }
+  final PlatformMotion motion;
+  final MovingBox box;
+
+  /// Where it rests, and how its object stands turned.
+  final double x, y, z, turn;
+  final PlatformState _state;
+  late PlatformNow now;
+
+  void advance(double dt, bool ridden) {
+    now = platformAt(motion, _state, dt, ridden);
+    final (ox, oy, oz) = now.offset;
+    final c = math.cos(turn), s = math.sin(turn);
+    box
+      ..x = x + ox * c + oz * s
+      ..y = y + oy
+      ..z = z - ox * s + oz * c
+      ..turn = turn + now.turn
+      ..gone = !now.solid;
+  }
+}
+
 class Workings {
-  Workings(this.solids, {this.blocks = const [], this.gates = const []});
+  Workings(
+    this.solids, {
+    this.blocks = const [],
+    this.gates = const [],
+    this.platforms = const [],
+  });
 
   final Solids solids;
   final List<PushBlock> blocks;
   final List<PlateGate> gates;
+  final List<Rider> platforms;
 
   /// What happens, for sounds and pictures: `push`, `pushed`, `plate`,
   /// `gate`.
@@ -67,6 +109,11 @@ class Workings {
   void advance(double dt, Hero h, HeroWish w) {
     for (final m in solids.moving) {
       m.mark();
+    }
+    for (final p in platforms) {
+      final still = p.now.shake == (0.0, 0.0);
+      p.advance(dt, identical(h.on, p.box));
+      if (still && p.now.shake != (0.0, 0.0)) tell('shake', p.box);
     }
     _push(dt, h, w);
     for (final g in gates) {

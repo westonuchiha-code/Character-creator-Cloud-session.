@@ -220,6 +220,8 @@ class PlaySession {
         effects.play('landing_dust', Vector3(at.x, at.bottom + 0.02, at.z));
       case 'plate':
         play('world_button_floor');
+      case 'shake':
+        effects.play('landing_dust', Vector3(at.x, at.bottom - 0.05, at.z));
       case 'gate':
         play('world_gate');
     }

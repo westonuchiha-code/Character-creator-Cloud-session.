@@ -28,7 +28,10 @@ import 'yard_story.dart';
 Future<(PlaySession, Hud)> loadPlay(
   Future<Uint8List> Function(String path) file,
 ) async {
-  final place = await PlaceView.load(await file('yard.glb'));
+  final place = await PlaceView.load(
+    await file('yard.glb'),
+    await file('yard_platforms.glb'),
+  );
   final solids = place.data.solids;
   final coins = Pickups([
     ...yardCoins(solids),

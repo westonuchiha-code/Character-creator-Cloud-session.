@@ -10,6 +10,7 @@ import 'package:engine3d/engine3d.dart';
 import '../exports/glb.dart';
 import '../sim/hero.dart' show Drop;
 import '../sim/moving.dart';
+import '../sim/platform_motion.dart';
 import '../sim/solids.dart';
 import '../sim/workings.dart';
 
@@ -53,6 +54,21 @@ class Mover {
   }
 }
 
+/// A platform that moves by itself: its node, how it moves (the file's
+/// own numbers) and its box among the solids.
+class PlatformMover extends Rider {
+  PlatformMover(
+    this.node,
+    super.motion,
+    super.box, {
+    required super.x,
+    required super.y,
+    required super.z,
+    required super.turn,
+  });
+  final String node;
+}
+
 /// The solid part of a place's file (nothing drawn: pure data).
 class PlaceData {
   PlaceData(
@@ -64,7 +80,8 @@ class PlaceData {
     this.breakables, [
     this.movers = const [],
     this.drops = const [],
-  ]);
+    List<PlatformMover>? platforms,
+  ]) : platforms = platforms ?? [];
 
   factory PlaceData.read(Uint8List bytes) {
     final glb = GlbFile.parse(bytes);
@@ -89,10 +106,15 @@ class PlaceData {
     final moving = <int, int>{};
     final whose = <int, int>{};
     final unseen = <int>{};
+    // (What moves by itself, and the object that says how.)
+    final gliding = <String, int>{};
     void walk(int node, int? mover, int? object, bool hidden) {
       final e = glb.extrasOf(node);
-      if (e['object'] is String) object = node;
+      if (e['motion'] case final Json m) gliding[m['node']! as String] = node;
+      // (Its doors stand in its doorways, not in its list.)
+      if (e['object'] is String || e['door'] is Map) object = node;
       if (e['moves'] != null && e['slide'] != null) mover = node;
+      if (gliding.containsKey(glb.nameOf(node))) mover = node;
       if (hidden || glb.hidden(node)) {
         hidden = true;
         unseen.add(node);
@@ -189,30 +211,59 @@ class PlaceData {
     ];
     final movers = [
       for (final MapEntry(key: node, value: s) in sizes.entries)
+        if (!gliding.containsKey(glb.nameOf(node)))
+          () {
+            final m = glb.worldMatrices[node];
+            final l = (glb.extrasOf(node)['slide']! as List).cast<num>();
+            double way(int k) =>
+                m[k] * l[0] + m[4 + k] * l[1] + m[8 + k] * l[2];
+            final object = whose[node]!;
+            return Mover(
+              glb.nameOf(node),
+              glb.extrasOf(object)['object']! as String,
+              glb.nameOf(object).replaceFirst('obj_', ''),
+              MovingBox(
+                halfX: (s[3] - s[0]) / 2,
+                halfZ: (s[5] - s[2]) / 2,
+                low: s[1] - m[13],
+                high: s[4] - m[13],
+                x: (s[0] + s[3]) / 2,
+                y: m[13],
+                z: (s[2] + s[5]) / 2,
+              ),
+              (way(0), way(1), way(2)),
+              math.atan2(m[8], m[10]),
+            );
+          }(),
+    ];
+    final platforms = [
+      for (final MapEntry(key: node, value: object) in gliding.entries)
         () {
-          final m = glb.worldMatrices[node];
-          final l = (glb.extrasOf(node)['slide']! as List).cast<num>();
-          double way(int k) => m[k] * l[0] + m[4 + k] * l[1] + m[8 + k] * l[2];
-          final object = whose[node]!;
-          return Mover(
-            glb.nameOf(node),
-            glb.extrasOf(object)['object']! as String,
-            glb.nameOf(object).replaceFirst('obj_', ''),
+          final f = glb.extrasOf(object)['motion']! as Json;
+          final box = f['solid']! as Json;
+          final lo = (box['min']! as List).cast<num>();
+          final hi = (box['max']! as List).cast<num>();
+          final m = glb.worldMatrices[object];
+          return PlatformMover(
+            node,
+            PlatformMotion.fromJson(f)!,
             MovingBox(
-              halfX: (s[3] - s[0]) / 2,
-              halfZ: (s[5] - s[2]) / 2,
-              low: s[1] - m[13],
-              high: s[4] - m[13],
-              x: (s[0] + s[3]) / 2,
-              y: m[13],
-              z: (s[2] + s[5]) / 2,
+              halfX: (hi[0] - lo[0]) / 2,
+              halfZ: (hi[2] - lo[2]) / 2,
+              low: lo[1].toDouble(),
+              high: hi[1].toDouble(),
+              round: box['round'] == true,
             ),
-            (way(0), way(1), way(2)),
-            math.atan2(m[8], m[10]),
+            x: m[12],
+            y: m[13] + ((f['rest']! as List)[1] as num),
+            z: m[14],
+            turn: math.atan2(m[8], m[10]),
           );
         }(),
     ];
-    solids.moving.addAll(movers.map((m) => m.box));
+    solids.moving
+      ..addAll(movers.map((m) => m.box))
+      ..addAll(platforms.map((m) => m.box));
     final drops = [
       for (final p in (glb.extras['pits'] as List?) ?? const [])
         () {
@@ -242,6 +293,7 @@ class PlaceData {
       breakables,
       movers,
       drops,
+      platforms,
     );
   }
 
@@ -251,6 +303,13 @@ class PlaceData {
   final List<Breakable> breakables;
   final List<Mover> movers;
   final List<Drop> drops;
+  final List<PlatformMover> platforms;
+
+  /// Takes the platforms of [other], a file with only what moves.
+  void adopt(PlaceData other) {
+    platforms.addAll(other.platforms);
+    solids.moving.addAll(other.platforms.map((p) => p.box));
+  }
 }
 
 class PlaceView {
@@ -260,8 +319,35 @@ class PlaceView {
     });
   }
 
-  static Future<PlaceView> load(Uint8List bytes) async =>
-      PlaceView(PlaceData.read(bytes), await loadGltf(bytes, name: 'place'));
+  /// [moving]: a file of its own with what moves in the place.
+  static Future<PlaceView> load(Uint8List bytes, [Uint8List? moving]) async {
+    final root = await loadGltf(bytes, name: 'place');
+    final data = PlaceData.read(bytes);
+    if (moving != null) {
+      final more = PlaceData.read(moving);
+      data.adopt(more);
+      final from = await loadGltf(moving, name: 'moving');
+      final wanted = {for (final p in more.platforms) p.node};
+      Node? of(Node n) {
+        if (n.children.any((c) => wanted.contains(c.name))) return n;
+        return null;
+      }
+
+      void take(Node n) {
+        for (final c in [...n.children]) {
+          if (of(c) != null) {
+            n.children.remove(c);
+            root.add(c);
+          } else {
+            take(c);
+          }
+        }
+      }
+
+      take(from);
+    }
+    return PlaceView(data, root);
+  }
 
   final PlaceData data;
   final Node root;
@@ -271,8 +357,21 @@ class PlaceView {
       if (root.find(m.node) case final Node n) (m, n, n.position.clone()),
   ];
 
+  late final _gliding = [
+    for (final p in data.platforms)
+      if (root.find(p.node) case final Node n) (p, n, n.position.clone()),
+  ];
+
   /// What moves, drawn where it now is.
   void show() {
+    for (final (p, n, rest) in _gliding) {
+      final (x, y, z) = p.now.offset;
+      final (sx, sz) = p.now.shake;
+      n
+        ..position = Vector3(rest.x + x + sx, rest.y + y, rest.z + z + sz)
+        ..rotation = Quaternion.axisAngle(Vector3(0, 1, 0), p.now.turn)
+        ..visible = p.now.shown;
+    }
     for (final (m, n, rest) in _moving) {
       final b = m.box;
       // (Its own space is turned as its object is: by quarter turns.)
@@ -318,6 +417,7 @@ Workings workingsOf(PlaceData d) {
   final gates = all('dwPortcullis').toList();
   return Workings(
     d.solids,
+    platforms: d.platforms,
     blocks: [
       for (final m in [...all('dwPushCrate'), ...all('dwPushBlock')])
         PushBlock(m.box),

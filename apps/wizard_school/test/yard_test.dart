@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:wizard_school/src/game/chase_camera.dart';
 import 'package:wizard_school/src/scene/place_view.dart';
 import 'package:wizard_school/src/sim/hero.dart';
+import 'package:wizard_school/src/sim/moving.dart';
 
 import 'support/files.dart';
 import 'support/walker.dart';
@@ -18,7 +19,11 @@ void main() {
   }
   late Walker w;
   setUp(
-    () => w = Walker(PlaceData.read(exportFile('yard.glb').readAsBytesSync())),
+    () => w = Walker(
+      PlaceData.read(exportFile('yard.glb').readAsBytesSync())..adopt(
+        PlaceData.read(exportFile('yard_platforms.glb').readAsBytesSync()),
+      ),
+    ),
   );
 
   test('she starts on the ground, facing up the yard', () {
@@ -29,6 +34,7 @@ void main() {
     expect(w.data.drops.where((d) => d.water), hasLength(4));
     expect(w.data.drops.where((d) => !d.water), hasLength(2));
     expect(w.data.movers.map((m) => m.object), contains('dwPortcullis'));
+    expect(w.data.platforms, hasLength(9));
   });
 
   test('the steps up to the ledge, one jump each', () {
@@ -90,6 +96,40 @@ void main() {
     expect(w.to(-15.75, 6.5), true);
     expect(w.to(-15.75, 11.5), true, reason: '${h.x}, ${h.z}');
     expect(h.y, closeTo(4, 0.12));
+  });
+
+  MovingBox platform(String id) =>
+      w.data.platforms.firstWhere((p) => p.node == '${id}_platform').box;
+
+  test('over the water: two gliders and the island', () {
+    final h = w.hero..placeAt(12, -15.5);
+    expect(w.onto(platform('glideA')), true);
+    expect(w.leaveFor(1, -15.5), true, reason: '${h.x}, ${h.z}');
+    expect(h.y, closeTo(4, 0.12));
+    expect(w.onto(platform('glideB')), true);
+    expect(w.leaveFor(-9, -15.5), true, reason: '${h.x}, ${h.z}');
+    expect(h.y, closeTo(4, 0.12));
+    expect(h.falls, 0);
+  });
+
+  test('over the chasm: four tiles that fall', () {
+    final h = w.hero..placeAt(-14, -13);
+    for (final t in ['tile1', 'tile2', 'tile3', 'tile4']) {
+      expect(w.onto(platform(t)), true, reason: '$t: ${h.x}, ${h.z}');
+    }
+    expect(w.to(-16, 3.5), true, reason: '${h.x}, ${h.z}');
+    expect(h.y, closeTo(4, 0.12));
+    expect(h.falls, 0);
+  });
+
+  test('over the gulf to the door', () {
+    final h = w.hero..placeAt(-12, 13);
+    for (final t in ['turnA', 'round', 'turnB']) {
+      expect(w.onto(platform(t)), true, reason: '$t: ${h.x}, ${h.z}');
+    }
+    expect(w.leaveFor(-1, 3), true, reason: '${h.x}, ${h.z}');
+    expect(h.y, closeTo(6.4, 0.12));
+    expect(h.falls, 0);
   });
 
   for (var seed = 0; seed < 3; seed++) {
