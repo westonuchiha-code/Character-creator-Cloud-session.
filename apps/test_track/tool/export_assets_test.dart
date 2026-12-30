@@ -11,7 +11,7 @@
 //   --dart-define=TRACKS=none        no tracks (TRACKS=switchback: only that)
 //   --dart-define=TEST_AREAS=true    the four areas for testing too (build the
 //                                    app with the same to be offered them)
-//   --dart-define=JOBS=1             so many tracks at once (2: a machine
+//   --dart-define=JOBS=1             so many tracks at once (3: a machine
 //                                    of 4 cores and 16 GB)
 import 'package:flutter_test/flutter_test.dart';
 
@@ -35,7 +35,7 @@ void main() {
   }, timeout: const Timeout(Duration(minutes: 20)));
 
   const asked = String.fromEnvironment('TRACKS');
-  const jobs = int.fromEnvironment('JOBS', defaultValue: 2);
+  const jobs = int.fromEnvironment('JOBS', defaultValue: 3);
   final left = [
     for (final id in raceTracks)
       if (asked.isEmpty || asked.split(',').contains(id)) id,

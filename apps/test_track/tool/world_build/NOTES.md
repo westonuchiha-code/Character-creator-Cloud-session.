@@ -14,8 +14,9 @@ Nothing is modelled here: every piece is the creators'.
 
 ## The last export (after a change of the creators or of a track)
 
-From `apps/test_track`, one after the other (about 10 to 15 minutes a track
-with every time of day, 5 GB of memory):
+From `apps/test_track`, one after the other (about 6 to 10 minutes a track,
+2 GB of memory; by day, at dusk and by night, without rain; all five side by
+side with `tool/export_assets_test.dart`, 15 minutes):
 
 ```
 flutter test tool/world_build/build_test.dart --dart-define=EXPORT=false
@@ -32,8 +33,8 @@ flutter test tool/world_build/shots_test.dart --enable-impeller \
    whatever the kit would change (`NOTE`);
 2. drives them on the kit's own land, unexported: three cars, both ways, over
    the edges;
-3. writes `assets/exports/<id>/` (never committed), in the clean look, every
-   time of day, far tiles and far blocks. In parts instead of whole:
+3. writes `assets/exports/<id>/` (never committed), in the clean look, by
+   day, at dusk and by night, far tiles and far blocks. In parts instead of whole:
    `--dart-define=PART=1/3`, then `2/3`, `3/3`, then `--dart-define=JOIN=true`.
    Its `work/` folder is the exporter's own (for `TILES=`): not the game's;
 4. drives the folders through the app's loader: start, laps, the timed run;

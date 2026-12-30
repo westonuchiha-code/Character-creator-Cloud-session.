@@ -8,10 +8,9 @@ laid out and what to connect next).
 
 ## The exported assets
 
-The game reads the creators' own exports: four road areas (Town streets,
-Interchange, Road network, Track kit circuit) and the nine stock cars, each
-the .glb its creator exports in its Clean look, each area's skid mark
-pictures, the tyre smoke (flipbooks and racing rigs), the screens' pieces
+The game reads the creators' own exports: the nine stock cars, each the .glb
+its creator exports in its Clean look, the five race tracks' folders, the tyre
+smoke and spray (flipbooks and racing rigs), the screens' pieces
 (one racing HUD style, one Game UI theme's windows, buttons, icons and
 button prompts, two fonts; 283 files, 0.65 MB in `ui/`), and a
 `manifest.json` listing them. They are written by the
@@ -22,9 +21,17 @@ never committed.
     flutter test tool/export_assets_test.dart
 
 Run it before running or building the game, and again whenever the
-creators change (about 35 s; about 50 MB: each area 4-12 MB, each car
-1.3-1.8 MB). `--dart-define=OUT=<folder>` writes somewhere else. The tests
-write the files themselves when they are missing; the APK workflow
+creators change (about 15 minutes on four cores, 4 GB of memory;
+650 MB, 196 MB packed). `--dart-define=OUT=<folder>` writes somewhere else,
+`TRACKS=none` no tracks, `TRACKS=rally` only that one, `JOBS=1` one track at a
+time (three otherwise).
+
+The demo offers its five mountain tracks. The four older areas (Town streets,
+Interchange, Road network, Track kit circuit) and the stand-in world are for
+testing: `--dart-define=TEST_AREAS=true`, given to this tool and to the build,
+brings them back. The tests
+write the files themselves when they are missing, the test areas too (run the
+tool again before building, to take them out); the APK workflow
 (`.github/workflows/test_track.yml`) runs it before building.
 
 The look of every screen is one setting, `uiLook` in
@@ -35,7 +42,7 @@ Neon Arcade theme). After changing it write only its files again (a second):
 
 ### The big world
 
-One more place to drive, "World (stand-in)": one connected world of 5 x 4
+One more place to drive in a build with the test areas, "World (stand-in)": one connected world of 5 x 4
 tiles, loaded round the car as it drives, by day and night. Its files are
 written the same way, apart:
 
@@ -45,8 +52,7 @@ written the same way, apart:
 samples' whole files into `assets/exports/world_full` for the tests; never
 committed). It is a stand-in until the Room Creator exports real worlds:
 see ARCHITECTURE.md, "The big world". Without its files the app simply
-does not offer it. The APK workflow does not write it yet: it needs
-`flutter test tool/standin_world_test.dart` beside the other export step.
+does not offer it. The APK workflow does not write it.
 
 ### Filming a drive
 
@@ -67,7 +73,7 @@ the time of day. About a second of work a frame on four cores.
 
 ## What it does
 
-Pick one of the nine cars and one of the four areas and drive. A car saved
+Pick one of the nine cars and one of the five mountain tracks and drive. A car saved
 by the Car Creator in the Asset Locker (its .glb, under 3D models) drives
 the same way.
 
@@ -94,8 +100,12 @@ the same way.
 - The tyres leave marks and smoke in drifts, burnouts and hard slides (each
   kind of ground its own marks; smoke on hard ground only), never in
   ordinary driving.
-- Back on the road: one button; over the edge of an area it happens by
-  itself.
+- On dirt, sand, grass and snow the wheels throw up what they are on, more
+  with speed and sliding. Off the road the cars are loose sideways, but pull
+  and brake as on asphalt.
+- Back on the road: one button; over the edge of the map it happens by
+  itself, and so it does 2 s after the car is stuck (on its side or roof, hung
+  up, or off the road with the gas doing nothing).
 - On screen: speed, the push a drift builds, and on a track the lap, its
   time, the best and last laps and a map. The picker shows the picked car
   turning; the menus show the buttons of whatever was used last (controller
@@ -139,6 +149,9 @@ phone and a big screen, in the game's look or any others.
 
     flutter test tool/shot_test.dart --enable-impeller --enable-flutter-gpu \
       --dart-define=OUT=<folder> [--dart-define=SHEETS=drift,jump]
+
+`tool/dust_shots_test.dart`, run the same way, writes `dust.png`: what the
+wheels throw up on each ground.
 
 Review pictures from scripted drives (`drift`, `drift_compare`: all nine
 cars on the same stick, `drift_cars`, `drift_lines`, `burnout`, `screen`...). `tool/feel_test.dart` prints the feel

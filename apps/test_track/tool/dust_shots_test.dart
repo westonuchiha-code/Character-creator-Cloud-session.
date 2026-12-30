@@ -1,6 +1,6 @@
 // Pictures of what the wheels throw up: dirt and dust on the rally by day
 // and by night, grass beside a mountain road, and sand, gravel and snow on
-// a road sample laid on them (none of the tracks has snow).
+// a bare sample of each.
 //
 //   flutter test --no-test-assets tool/dust_shots_test.dart \
 //     --enable-impeller --enable-flutter-gpu --dart-define=OUT=<folder>
