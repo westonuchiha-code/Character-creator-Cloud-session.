@@ -192,21 +192,17 @@ class AnimalView {
             : _turn(facing) * Quaternion.axisAngle(Vector3(1, 0, 0), down);
 }
 
-/// How much bigger than its own size a monitor is shown, and how high and
-/// deep it then is.
-const _monitorScale = 1.3, _monitorHigh = 0.27 * _monitorScale;
-
 class CarrierView {
   CarrierView._(this.root, this._model, this._moves, this._faces, Node monitor)
-    : _stack = [
+    : _high = _highOf(monitor),
+      _stack = [
         for (var i = 0; i < 2; i++)
           Node(
             name: 'monitor',
             children: [
               copyNode(monitor)
                 ..position = Vector3.zero()
-                ..rotation = Quaternion.identity()
-                ..scale = Vector3.all(_monitorScale),
+                ..rotation = Quaternion.identity(),
             ],
           ),
       ] {
@@ -228,6 +224,24 @@ class CarrierView {
   final Animator _moves;
   final Faces? _faces;
   final List<Node> _stack;
+
+  /// How high one monitor is: the next stands on it.
+  final double _high;
+
+  static double _highOf(Node monitor) {
+    var top = 0.0;
+    monitor.visit(Matrix4.identity(), (n, w) {
+      final p = n.mesh?.positions ?? const <double>[];
+      for (var i = 0; i + 2 < p.length; i += 3) {
+        top = math.max(
+          top,
+          w.transformed3(Vector3(p[i], p[i + 1], p[i + 2])).y,
+        );
+      }
+    });
+    return top - monitor.position.y;
+  }
+
   late final _tumble = TumbleView(_moves, _model, _model.find('hips')!);
   TumbleMoves get tumbles => _tumble.moves;
   String _doing = '';
@@ -278,7 +292,7 @@ class CarrierView {
         _turn(c.facing) * Quaternion.axisAngle(Vector3(0, 0, 1), -c.sways);
     final fx = math.sin(c.facing), fz = math.cos(c.facing);
     for (final (i, n) in _stack.indexed) {
-      final up = _monitorHigh * i;
+      final up = _high * i;
       // (The upper one slides about on the lower.)
       final off = math.sin(c.sways) * (up + (i == 1 ? 0.25 : 0));
       n
