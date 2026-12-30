@@ -140,26 +140,7 @@ RoomDesign schoolYard() {
     if (next == null) throw StateError('$type at $x, $z: $why');
     d = next;
   }
-  return repairRoom(d);
-}
-
-/// What moves in the yard, over the water, the chasm and the gulf: a file
-/// of its own, the same yard with nothing else in it. (The Room Creator
-/// has no platforms over pits yet; when it has, these go into
-/// [schoolYard] as they are.)
-RoomDesign schoolYardPlatforms() {
-  var d = repairRoom(
-    withTimeOfDay(
-      const RoomDesign(
-        name: 'School yard, what moves',
-        width: yardCells,
-        depth: yardCells,
-        height: 9,
-        openSky: true,
-      ),
-      DayTime.day,
-    ),
-  );
+  // What moves, over the water, the chasm, the gulf and the bare yard.
   void platform(
     String id,
     PlatformMade made,

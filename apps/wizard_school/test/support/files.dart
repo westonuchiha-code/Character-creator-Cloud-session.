@@ -9,7 +9,6 @@ import 'package:wizard_school/src/game/play_session.dart';
 File exportFile(String path) => File('assets/exports/$path');
 bool get haveExports => [
   'yard.glb',
-  'yard_platforms.glb',
   'girl.glb',
   'wand.glb',
   'teacher.glb',

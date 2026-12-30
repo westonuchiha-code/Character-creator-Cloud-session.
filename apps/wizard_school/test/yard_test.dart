@@ -19,11 +19,7 @@ void main() {
   }
   late Walker w;
   setUp(
-    () => w = Walker(
-      PlaceData.read(exportFile('yard.glb').readAsBytesSync())..adopt(
-        PlaceData.read(exportFile('yard_platforms.glb').readAsBytesSync()),
-      ),
-    ),
+    () => w = Walker(PlaceData.read(exportFile('yard.glb').readAsBytesSync())),
   );
 
   test('she starts on the ground, facing up the yard', () {

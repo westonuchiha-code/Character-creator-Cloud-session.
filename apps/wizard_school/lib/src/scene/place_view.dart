@@ -304,12 +304,6 @@ class PlaceData {
   final List<Mover> movers;
   final List<Drop> drops;
   final List<PlatformMover> platforms;
-
-  /// Takes the platforms of [other], a file with only what moves.
-  void adopt(PlaceData other) {
-    platforms.addAll(other.platforms);
-    solids.moving.addAll(other.platforms.map((p) => p.box));
-  }
 }
 
 class PlaceView {
@@ -319,35 +313,8 @@ class PlaceView {
     });
   }
 
-  /// [moving]: a file of its own with what moves in the place.
-  static Future<PlaceView> load(Uint8List bytes, [Uint8List? moving]) async {
-    final root = await loadGltf(bytes, name: 'place');
-    final data = PlaceData.read(bytes);
-    if (moving != null) {
-      final more = PlaceData.read(moving);
-      data.adopt(more);
-      final from = await loadGltf(moving, name: 'moving');
-      final wanted = {for (final p in more.platforms) p.node};
-      Node? of(Node n) {
-        if (n.children.any((c) => wanted.contains(c.name))) return n;
-        return null;
-      }
-
-      void take(Node n) {
-        for (final c in [...n.children]) {
-          if (of(c) != null) {
-            n.children.remove(c);
-            root.add(c);
-          } else {
-            take(c);
-          }
-        }
-      }
-
-      take(from);
-    }
-    return PlaceView(data, root);
-  }
+  static Future<PlaceView> load(Uint8List bytes) async =>
+      PlaceView(PlaceData.read(bytes), await loadGltf(bytes, name: 'place'));
 
   final PlaceData data;
   final Node root;
