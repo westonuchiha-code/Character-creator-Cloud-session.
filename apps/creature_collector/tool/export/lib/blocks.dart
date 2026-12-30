@@ -185,10 +185,10 @@ final homeBlock = TownBlock(
           BuildingWing(
             side: WingSide.right,
             back: 0,
-            along: 3,
+            along: 7,
             part: _wing(
               width: 8,
-              depth: 9,
+              depth: 6,
               colour: 0xFFA89C82,
               roofColour: 0xFF4C3A38,
               roof: BuildingRoof.shed,
@@ -198,7 +198,7 @@ final homeBlock = TownBlock(
         ],
       ),
   wide: 9,
-  deep: 8,
+  deep: 10,
   facing: BuildingFacing.back,
   yard: (FenceKind.picket, 2),
   ways: const [
@@ -207,7 +207,7 @@ final homeBlock = TownBlock(
   things: const [
     BlockThing.about('ntBushRound', -3.2, -0.8),
     BlockThing.about('ntBushRound', 3.2, -0.8),
-    BlockThing.about('ntTreePine', -8, 8, 1),
+    BlockThing.about('ntTreePine', -8, 10, 1),
     BlockThing.about('ntGrassPatch', 7, 5),
   ],
 );
@@ -230,7 +230,7 @@ final rivalBlock = TownBlock(
         wings: [
           BuildingWing(
             side: WingSide.left,
-            along: 2,
+            along: 5,
             part: _wing(
               width: 8,
               depth: 8,
@@ -243,7 +243,7 @@ final rivalBlock = TownBlock(
         ],
       ),
   wide: 7.5,
-  deep: 7.5,
+  deep: 9,
   facing: BuildingFacing.back,
   ways: const [
     TownWay('rivalPath', _dirt, 1.5, [(0, -3.2), (0, 0)]),
@@ -396,19 +396,19 @@ final storeBlock = TownBlock(
         sign: true,
         lit: true,
       ),
-  wide: 10,
-  deep: 8.5,
+  wide: 12,
+  deep: 6.5,
   ways: const [
-    TownWay('storePath', _stone, 3, [(0, 8), (0, 0)]),
+    TownWay('storePath', _stone, 3, [(1, 8), (1, 0)]),
   ],
   things: const [
-    BlockThing('sfPostBox', -5.4, 1),
-    BlockThing('sfBinSquare', -6.2, -2, turn: 1),
-    BlockThing('sfBinBags', -6.2, -3.6),
+    BlockThing('sfPostBox', -6.4, 1),
+    BlockThing('sfBinSquare', -7.2, -2, turn: 1),
+    BlockThing('sfBinBags', -7.2, -3.6),
     BlockThing.about('ntfCedarGiant', -6, -13, 1),
     BlockThing.about('ntRockMossy', -11, -11, 1),
-    BlockThing.about('ntGrassPatch', -5.8, -6),
-    BlockThing.about('ntGrassPatch', 4, -9.6),
+    BlockThing.about('ntGrassPatch', -6.8, -5),
+    BlockThing.about('ntGrassPatch', 4, -7.6),
   ],
 );
 

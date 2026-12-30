@@ -18,11 +18,11 @@ door. Heights are above that floor. Every building has one front door.
 
 | Building | Floor | Where | Window | On it now |
 |---|---|---|---|---|
-| Your house | ground | front 2 (one each side of the door), back 2, left 2, right 2 (both half hidden by the kitchen) | square | lit: painted room, curtains or blind; some dark |
+| Your house | ground | front 2 (one each side of the door), back 2, left 2, right 2 (one each side of the kitchen) | square | lit: painted room, curtains or blind; some dark |
 | | kitchen | front 1, back 1 | square | front lit, curtains; back dark |
 | | upstairs | front 2, back 2, left 2, right 2 | square | as the ground floor |
-| Rival's house | ground | front 2, back 2, right 1, left 1 (hidden by the tower) | arched | all dark, nothing on them; no boards |
-| | first, second | front 2, back 2, right 1, left 1 (hidden by the tower) on each | arched | the same |
+| Rival's house | ground | front 2, back 2, right 2, left 2 (one each side of the tower) | arched | all dark, nothing on them; no boards |
+| | first, second | front 2, back 2, right 2, left 2 (one each side of the tower) on each | arched | the same |
 | | tower, 4 floors | 4 round it on each floor, and more round its top | long, curved | the same |
 | The lab | big dome, ground | 5 or 6 round it, none by the door | long, curved, leaning in | lit: painted rooms with lamps, shelves, plants; some dark |
 | | big dome, upper | 6 round it | long, curved, leaning in | the same |
@@ -32,8 +32,11 @@ door. Heights are above that floor. Every building has one front door.
 | Old couple's | ground (only one) | about 8, all round | long, curved | lit: painted shelves, plants, curtains; some dark |
 | Gamer's house | ground | front 2, back 2 | square | dark |
 | | first, second | front 2, back 2 on each; ends bare | round | dark |
-| Corner store | ground | 8 round it, and a glass door | shop glass, curved | lit: painted LIVING rooms (table, lamp, plant), not goods |
-| | upstairs | about 8 round it | long, curved | lit: painted rooms; some dark |
+| Corner store | ground, front | 1 by the glass door, under the awning | shop glass, flat | dark |
+| | ground, back | 1 | square | lit |
+| | ground, round ends | the whole of both ends | shop glass, curved | lit: painted LIVING rooms (table, lamp, plant), not goods |
+| | upstairs | front 2, back 2 | round | lit; one dark |
+| | upstairs, round ends | round both ends | long, curved | lit: painted rooms; some dark |
 
 ## How the windows work (settled with the owner, 2026-12-30)
 
@@ -80,11 +83,3 @@ first.
   tower).
 - Boards and curtains on a window, seen from both sides.
 - Inside windows in the outside ones' styles.
-
-## Mistakes in the town, to put right there
-
-- Your house: the kitchen is built across the two right-hand ground floor
-  windows. Move it so it covers none.
-- Rival's: the tower stands in front of the left-hand window on every floor.
-- Store: its front is so round that the big flat shop window beside the door has
-  no room and is not there.
