@@ -695,12 +695,18 @@ character: they only change how it is shown.*
   Energy, JRPG world, the JRPG field
   groups (turn; step, strafe and push;
   jump back and fall; sit and get up; items; ladder and ledge; door and hand
-  over), Climbing and ledges, Grooves and Hip hop steps, the
+  over), Climbing and ledges, Platformer (twenty-five for a 3D platformer:
+  a double jump with a flip, a plain second hop, a long jump, sliding down
+  a wall and kicking off it, a quick turn while running, wobbling on an
+  edge, crouch walk, crawl, swimming on and under the water and climbing
+  out, a quick pull-up onto a ledge, a hard landing, hanging from a glider, a ground pound), Grooves and Hip hop steps, the
   Emotions groups and Model poses (both below).
   With gear held, moves that don't suit it are marked with a hand icon: the
   gear is put away while they play. The exported .glb says the same in
   each clip (`gear: held` or `stowed`), so a game or Clip Studio hides
   the gear for exactly those moves.
+  A game can also keep it out: `gearCan` in each clip says where the gear
+  could stay in the hands (standing, walking, running, falling and more).
 - **Which moves fit which body**: every move plays on every character,
   but some bodies can't do some moves cleanly (a short, wide body's arms
   don't get round its head; a padded vest or a long coat is thicker than
