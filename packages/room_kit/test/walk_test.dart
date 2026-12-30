@@ -264,9 +264,11 @@ void main() {
     print(
       'person against the room, wrong pixels: $before before, $after after',
     );
-    // (Measured 1036 before, 78 after: what is left is where the box
-    // stands in the clothes on the floor.)
-    expect(after * 5, lessThan(before));
+    // (Measured 380 before, 78 after: what is left is where the box
+    // stands in the clothes on the floor. Before was 1036 while the walls'
+    // pieces round a window had heights of their own.)
+    expect(after, lessThan(100));
+    expect(after * 3, lessThan(before));
     v.dispose();
   }, timeout: const Timeout(Duration(minutes: 3)));
 }
