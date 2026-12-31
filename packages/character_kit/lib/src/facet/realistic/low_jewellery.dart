@@ -385,4 +385,32 @@ final lowJewellery = <LowPart>[
     names: const {_wrist: 'Cloth', _wrist2: 'Print'},
     stuff: LowCuffStuff.print,
   ),
+  _part(
+    PartSlot.wrists,
+    'low_wrist_wrap',
+    'Bandage round one arm',
+    const LowCuffCut([LowBand(1.42, 1.97, off: 0.004, left: false)]),
+    const {ColorChannel.wrist: 0xFFF2F0EA},
+    const [
+      Colorway('Black', {ColorChannel.wrist: 0xFF26252B}),
+      Colorway('Red', {ColorChannel.wrist: 0xFFC8202E}),
+      Colorway('Neon yellow', {ColorChannel.wrist: 0xFFE0F03C}),
+    ],
+    names: const {ColorChannel.wrist: 'Bandage'},
+    stuff: LowCuffStuff.wrap,
+  ),
+  _part(
+    PartSlot.wrists,
+    'low_wrist_fishnet',
+    'Fishnet arm warmers',
+    const LowCuffCut([LowBand(1.12, 1.96, off: 0.002)]),
+    const {ColorChannel.wrist: 0xFF1F1F23},
+    const [
+      Colorway('Neon pink', {ColorChannel.wrist: 0xFFFF4FA3}),
+      Colorway('White', {ColorChannel.wrist: 0xFFF4F4F2}),
+      Colorway('Lime', {ColorChannel.wrist: 0xFFB8F02E}),
+    ],
+    names: const {ColorChannel.wrist: 'Net'},
+    stuff: LowCuffStuff.net,
+  ),
 ];

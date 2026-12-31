@@ -81,6 +81,27 @@ const _strapCuts = <LowTopLine, _Cut>{
       0.11, 0.2, 0.111, 0.12, 0.12, 0.072, 0.137, 0.04, ..._down,
     ],
   ),
+  LowTopLine.oneShoulder: _Cut(
+    [
+      -0.05, 0.05, 0, 0.05, 0.026, 0.058, 0.05, 0.088, 0.062, 0.2, //
+      0.108, 0.2, 0.108, 0.13, 0.116, 0.075, 0.135, 0.045, ..._down,
+    ],
+    [
+      -0.05, 0.036, 0, 0.036, 0.034, 0.05, 0.054, 0.1, 0.062, 0.2, //
+      0.108, 0.2, 0.108, 0.12, 0.118, 0.072, 0.135, 0.045, ..._down,
+    ],
+  ),
+  LowTopLine.butterfly: _Cut(
+    [
+      -0.02, 0.016, 0, 0.02, 0.016, 0.02, 0.04, 0.052, 0.088, 0.092, //
+      0.13, 0.088, 0.137, 0.045, 0.122, 0.006, 0.1, -0.012, 0.114, -0.04, //
+      0.098, -0.078, 0.062, -0.092, 0.03, -0.08, 0.01, -0.05, 0, -0.058, //
+      -0.02, -0.056,
+    ],
+    [9, 9, 9.1, 9, 9, 9.1],
+    straps: [(true, 0.092, 0.08, 0.05, 0.203, 0.0055)],
+    tie: 0.0055,
+  ),
   LowTopLine.high: _Cut(
     [
       -0.05, 0.128, 0, 0.128, 0.03, 0.135, 0.048, 0.152, 0.056, 0.2, //
@@ -217,6 +238,9 @@ extension _StrapPaint on _Ps2Painter {
   // How far inside its edge a place on a sleeveless top is (outside it:
   // below 0), and whether that is a strap.
   (double, bool) _strapAt(LowTopLine line, _At p) {
+    if (line == LowTopLine.oneShoulder && p.x > 0) {
+      return _strapAt(LowTopLine.strapless, p);
+    }
     final cut = _roundCuts[line]!;
     final front = p.nz > 0;
     final v = (p.y - f.chestY) / (f.shoulderY - f.chestY) * 0.149;
@@ -249,6 +273,10 @@ extension _StrapPaint on _Ps2Painter {
       if (!front || x > 0.1) {
         strap = math.max(strap, (0.0055 - (v - 0.012).abs()) * s);
       }
+    }
+    if (line == LowTopLine.butterfly && (!front || x > 0.115)) {
+      // (Its band round behind.)
+      strap = math.max(strap, (0.008 - (v - 0.03).abs()) * s);
     }
     if (line == LowTopLine.strings) {
       // (Its string round the ribs.)

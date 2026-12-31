@@ -31,6 +31,7 @@ part 'ps2_shoe_paint.dart';
 part 'ps2_gear_paint.dart';
 part 'ps2_glasses_paint.dart';
 part 'ps2_hair_paint.dart';
+part 'ps2_piece_paint.dart';
 part 'ps2_plain_paint.dart';
 part 'ps2_skin_paint.dart';
 part 'ps2_skirt_paint.dart';

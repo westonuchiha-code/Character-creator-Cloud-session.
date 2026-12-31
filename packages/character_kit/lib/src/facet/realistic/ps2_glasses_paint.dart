@@ -11,6 +11,9 @@ class LowGlassesLook {
     this.lens = 0.85,
     this.fade = 0.35,
     this.studs = false,
+    this.spotted = false,
+    this.spiral = false,
+    this.faded = false,
   });
 
   /// The frame is wire or metal; patterned like tortoiseshell; its lower
@@ -23,6 +26,10 @@ class LowGlassesLook {
 
   /// A metal stud at each outer corner.
   final bool studs;
+
+  /// The frame printed as a leopard's coat; joke lenses with a spiral on
+  /// them; the frame's second colour coming in from below.
+  final bool spotted, spiral, faded;
 }
 
 class LowGlassesPaint extends LowPaint {
@@ -45,6 +52,12 @@ extension _GlassesPaint on _Ps2Painter {
       final edge = math
           .pow(math.pow(x.abs(), n) + math.pow(y.abs(), n), 1 / n)
           .toDouble();
+      if (look.spiral) {
+        final turn = math.atan2(y, x) / (2 * math.pi);
+        final on = (edge * 4.2 - turn + 10) % 1.0 < 0.5;
+        if (edge > 0.93) return of(ColorChannel.frame);
+        return on ? of(ColorChannel.lens) : of(ColorChannel.frame2);
+      }
       final own = of(ColorChannel.lens);
       final light = (
         math.pow(own.$1, 0.45).toDouble(),
@@ -65,6 +78,14 @@ extension _GlassesPaint on _Ps2Painter {
           0.6 * _noise(p.x / k * 34 + 9, p.y / k * 34) +
           0.4 * _noise(p.x / k * 80, p.y / k * 60 + 5);
       c = _mix(c, of(ColorChannel.frame2), rSmooth(0.5, 0.68, n));
+    }
+    if (look.spotted) {
+      final n = _noise(p.x / k * 40 + 9, p.y / k * 44 + p.z / k * 40);
+      if (n > 0.58) c = of(ColorChannel.frame2);
+    }
+    if (look.faded && name == 'rim') {
+      final low = rSmooth(0.45, -0.6, math.sin(p.col * math.pi / 180));
+      c = _mix(c, of(ColorChannel.frame2), low);
     }
     if (look.halves) {
       final low = name == 'rim'

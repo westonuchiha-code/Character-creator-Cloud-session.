@@ -94,6 +94,49 @@ extension _MorePaint on _Ps2Painter {
         if (_edgeStripe(w, near)) c = _topColour(ColorChannel.accent);
       }
     }
+    if (has(LowTopSewn.cricket)) {
+      final near = math.min(front ? _topLine(w, p) : 9.0, up * 0.085);
+      final neck = _topLine(w, p);
+      final d = math.min(near, neck);
+      if (d < 0.052) {
+        l += line((d - 0.052) / s, 0.18);
+        l -= 0.03;
+        if (d < 0.013 || d > 0.021 && d < 0.034) {
+          c = _topColour(ColorChannel.accent);
+        } else if (d < 0.021 || d > 0.042) {
+          c = _topColour(d > 0.042 ? ColorChannel.accent : ColorChannel.trim);
+        }
+      }
+    }
+    if (has(LowTopSewn.chevrons)) {
+      final t = v - (front ? -0.075 + 0.62 * x : 0.0 + 0.2 * x);
+      if (t > 0 && t < 0.055) c = _topColour(ColorChannel.accent);
+      if (t >= 0.055 && t < 0.1) c = _topColour(ColorChannel.trim);
+      l += line(t, 0.16) + line(t - 0.055, 0.14) + line(t - 0.1, 0.14);
+    }
+    if (has(LowTopSewn.sidePanels)) {
+      final d = x - (0.094 + 1.3 * math.pow((v + 0.03).clamp(-0.2, 0.2), 2));
+      if (d > 0 && v < 0.07) c = _topColour(ColorChannel.accent);
+      if (v < 0.07) l += line(d, 0.18);
+    }
+    if (has(LowTopSewn.flight)) (c, l) = _flight(p, c, l, x, v);
+    if (w.line == LowTopLine.butterfly) {
+      // Its wings: a dark edge, veins out from the body, spots.
+      final (d, strap) = _strapAt(w.line, p);
+      if (!strap && front) {
+        final dy = v - 0.0, ink = _topColour(ColorChannel.accent);
+        final a = math.atan2(dy, x), r = math.sqrt(x * x + dy * dy);
+        final vein = ((a * 4.2 + 0.25) % 1.0 - 0.5).abs() * r / 4.2;
+        final part = (v + 0.012 - 0.0 * x).abs();
+        final body = x < 0.0075 + 0.004 * rBell(v - 0.0, 0.03);
+        if (d < 0.0062 || body || part < 0.0022 || vein < 0.0019 && r > 0.025) {
+          c = ink;
+          l += body ? 0.12 * rBell(x, 0.004) : 0;
+        }
+        final cell = (r - 0.075).abs();
+        if (cell < 0.0018 && d > 0.006) c = ink;
+      }
+    }
     if (w.line == LowTopLine.foldover) {
       // The band folded over: full, its lower edge in a curve, all under it
       // in its shade; a seam down its middle.
@@ -117,6 +160,107 @@ extension _MorePaint on _Ps2Painter {
       l -= 0.22 * rSmooth(0.012, 0, _ribbon(p.x / s, v));
     }
     return (c, l);
+  }
+
+  _Rgb _moreSleeve(LowTopLook w, double t, _Rgb c) {
+    if (!w.sewn.contains(LowTopSewn.chevrons)) return c;
+    return t > 0.2 && t < 0.5
+        ? _topColour(ColorChannel.trim)
+        : t >= 0.5 && t < 0.92
+        ? _topColour(ColorChannel.accent)
+        : c;
+  }
+
+  // A flying suit's zips and patch.
+  (_Rgb, double) _flight(_At p, _Rgb c, double l, double x, double v) {
+    if (p.nz <= 0) {
+      l += _Ps2Painter.crease((v - 0.085).abs() * s, 0.0026, 0.14);
+      return (c, l);
+    }
+    final metal = _topColour(ColorChannel.trim);
+    double line(double d, double deep) =>
+        _Ps2Painter.crease(d.abs() * s, 0.0026, deep);
+    if (x < 0.0038) {
+      return (metal, (v / 0.007) % 1.0 < 0.5 ? 0.95 : 0.55);
+    }
+    l += line(x - 0.015, 0.16);
+    final z = _seg(x, v, 0.045, -0.005, 0.1, 0.055);
+    if (z < 0.0032) return (metal, (v / 0.007) % 1.0 < 0.5 ? 0.95 : 0.55);
+    if (z < 0.012) l -= 0.12;
+    // (On the figure's right: three bars on a slant.)
+    final px = -p.x / s - 0.08, py = v - 0.082 + 0.35 * px;
+    if (px.abs() < 0.028 && py.abs() < 0.0165) {
+      final bar = ((py + 0.0165) / 0.011) % 1.0;
+      if (bar < 0.62) return (_topColour(ColorChannel.accent), l + 0.05);
+    }
+    return (c, l);
+  }
+
+  // A teddy bear, [a] its fur and [b] its paws and nose.
+  _Rgb? _teddy(double x, double y, _Rgb a, _Rgb b) {
+    final ax = x.abs();
+    double oval(double cx, double cy, double w, double h) =>
+        math.sqrt(math.pow((ax - cx) / w, 2) + math.pow((y - cy) / h, 2)) - 1;
+    final dark = _mul(a, 0.28);
+    final head = oval(0, 0.4, 0.5, 0.42), ear = oval(0.38, 0.75, 0.18, 0.18);
+    final body = oval(0, -0.4, 0.42, 0.5), arm = oval(0.44, -0.24, 0.17, 0.3);
+    final leg = oval(0.36, -0.82, 0.24, 0.2);
+    if (oval(0.17, 0.46, 0.05, 0.065) < 0) return dark;
+    if (oval(0, 0.32, 0.085, 0.055) < 0) return dark;
+    if (ax < 0.13 && (y - 0.19 + 0.9 * ax * ax).abs() < 0.02) return dark;
+    if (oval(0, 0.27, 0.2, 0.15) < 0) return b;
+    // A bow at its neck.
+    if (oval(0.13, -0.02, 0.13, 0.085) < 0) return _mul(b, 0.72);
+    if (head < 0) return head > -0.09 ? _mul(a, 0.6) : a;
+    if (oval(0.38, 0.75, 0.095, 0.095) < 0) return b;
+    if (oval(0.36, -0.84, 0.13, 0.12) < 0) return b;
+    if (leg < 0) return leg > -0.16 ? _mul(a, 0.6) : a;
+    if (arm < 0) return arm > -0.16 ? _mul(a, 0.6) : a;
+    if (oval(0, -0.42, 0.24, 0.3) < 0) return _mix(a, b, 0.6);
+    if (body < 0 || ear < 0) {
+      return math.min(body, ear) > -0.1 ? _mul(a, 0.6) : a;
+    }
+    return null;
+  }
+
+  // A cat's face, [a] its fur and [b] its ears' insides, nose and bow.
+  _Rgb? _kitten(double x, double y, _Rgb a, _Rgb b) {
+    final ax = x.abs();
+    double oval(double cx, double cy, double w, double h) =>
+        math.sqrt(math.pow((ax - cx) / w, 2) + math.pow((y - cy) / h, 2)) - 1;
+    final dark = _mul(b, 0.3);
+    final bow = _poly(
+      const [0, 0.03, 0.26, 0.17, 0.29, -0.13, 0, -0.03],
+      (x - 0.42).abs(),
+      y - 0.62,
+    );
+    if (bow < 0) return bow > -0.03 ? _mul(b, 0.65) : b;
+    if (oval(0.3, 0.02, 0.1, 0.14) < 0) {
+      return oval(0.27, 0.07, 0.035, 0.045) < 0 ? (1, 1, 1) : dark;
+    }
+    if (oval(0, -0.16, 0.07, 0.045) < 0) return b;
+    final smile =
+        (math.sqrt(math.pow(ax - 0.09, 2) + math.pow(y + 0.24, 2)) - 0.09)
+            .abs();
+    if (smile < 0.018 && y < -0.23) return dark;
+    for (final (y0, y1) in const [(-0.1, -0.04), (-0.2, -0.24)]) {
+      if (_seg(ax, y, 0.5, y0, 0.98, y1) < 0.016) return dark;
+    }
+    final inner = _poly(const [0.34, 0.5, 0.6, 0.76, 0.62, 0.36], ax, y);
+    if (inner < 0) return b;
+    final head = oval(0, -0.02, 0.8, 0.62);
+    final ear = _poly(const [0.18, 0.5, 0.7, 0.92, 0.78, 0.18], ax, y);
+    final d = math.min(head * 0.6, ear);
+    if (d < 0) return d > -0.045 ? _mul(a, 0.55) : a;
+    return null;
+  }
+
+  // Soft folds drawn round to one hip ([x] across, [d] down from the waist).
+  double _draped(double x, double d) {
+    final dx = x - 0.12 * s, dy = d + 0.015;
+    final a = math.atan2(dy, dx), r = math.sqrt(dx * dx + dy * dy);
+    return math.sin(a * 17 + 1.5 * _noise(a * 3, r * 6)) *
+        rSmooth(0.0, 0.06, r);
   }
 
   // How low the folded-over band's lower edge is, over the chest.
@@ -269,6 +413,12 @@ extension _MorePaint on _Ps2Painter {
         final wide = [0.052, 0.044, 0.04][i];
         c = _stud(c, (x.abs() - wide) * s, top - i * step - p.y, 0.0105 * s);
       }
+    }
+    if (has(LowSkirtSewn.drape)) {
+      final f = math.sin(
+        (x * 0.75 - v + 0.05 * math.sin(x * 14)) * 2 * math.pi / 0.021,
+      );
+      c = _mul(c, 1 + 0.13 * f);
     }
     if (has(LowSkirtSewn.chestBow) && front) {
       final y = v - 0.008, ax = x.abs();

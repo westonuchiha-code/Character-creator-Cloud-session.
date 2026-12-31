@@ -6,7 +6,22 @@ part of 'ps2_shape.dart';
 /// studded leather plates on rings, or a chain of ovals.
 enum LowBeltKind { leather, web, eyelets, conchos, ovals }
 
-enum LowBeltBuckle { none, square, plate }
+enum LowBeltBuckle {
+  none,
+  square,
+  plate,
+
+  /// A big engraved oval; a butterfly.
+  western,
+  butterfly;
+
+  /// How wide it is (metres), and how high against the belt.
+  (double, double) get size => switch (this) {
+    western => (0.084, 1.75),
+    butterfly => (0.112, 2.1),
+    _ => (0.052, 1.22),
+  };
+}
 
 /// A belt, metres on the figure the clothes were drawn on.
 class LowBelt {
@@ -147,7 +162,8 @@ extension Ps2Belts on Ps2Model {
       into: gearSheets,
     ).built = true;
     if (b.buckle == LowBeltBuckle.none) return;
-    final w = 0.052 * s, h = high * 1.22, y = topAt(0) - high / 2;
+    final (wide, tall) = b.buckle.size;
+    final w = wide * s, h = high * tall, y = topAt(0) - high / 2;
     final plate = <List<int>>[];
     for (final v in const [-0.5, 0.5]) {
       final row = <int>[];

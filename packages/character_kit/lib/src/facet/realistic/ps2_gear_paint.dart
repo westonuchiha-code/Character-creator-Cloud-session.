@@ -3,7 +3,17 @@
 part of 'ps2_paint.dart';
 
 /// How a band round the wrist is painted.
-enum LowCuffStuff { terry, metal, leather, checks, print }
+enum LowCuffStuff {
+  terry,
+  metal,
+  leather,
+  checks,
+  print,
+
+  /// A bandage wound round and round; a net of cord.
+  wrap,
+  net,
+}
 
 class LowGearPaint extends LowPaint {
   const LowGearPaint([this.stuff = LowCuffStuff.metal]);
@@ -424,6 +434,8 @@ extension _GearPaint on _Ps2Painter {
     final metal = _waist(ColorChannel.beltMetal);
     final x = p.col, y = p.rowP;
     final d = 1.0 - math.max(x.abs(), y.abs());
+    if (belt.buckle == LowBeltBuckle.western) return _westernAt(x, y, metal);
+    if (belt.buckle == LowBeltBuckle.butterfly) return _flutterAt(x, y, metal);
     // (Its corners a little round.)
     final cx = math.max(0.0, x.abs() - 0.8), cy = math.max(0.0, y.abs() - 0.76);
     if (math.sqrt(cx * cx + cy * cy) > 0.22) return (metal, false);
@@ -447,6 +459,62 @@ extension _GearPaint on _Ps2Painter {
     // The prong across it.
     final prong = y.abs() < 0.1 && x > -0.75;
     return (_metal(metal, 0.85, -y), prong);
+  }
+
+  // A big oval buckle: a rope round its rim, scrolls engraved in it.
+  _Dab _westernAt(double x, double y, _Rgb metal) {
+    final r = math
+        .pow(math.pow(x.abs(), 2.6) + math.pow(y.abs(), 2.6), 1 / 2.6)
+        .toDouble();
+    if (r > 1) return (metal, false);
+    final a = math.atan2(y, x);
+    if (r > 0.82) {
+      return (_metal(metal, 0.45 + 0.4 * math.sin(a * 30 + r * 14), -y), true);
+    }
+    if (r > 0.75) return (_mul(metal, 0.4), true);
+    final star = math.sqrt(x * x * 2.6 + y * y);
+    final petal = 0.33 + 0.12 * math.cos(6 * math.atan2(y, x * 1.6));
+    if (star < petal) return (_metal(metal, 0.95 - star, 0.4 - y * 0.3), true);
+    if (star < petal + 0.07) return (_mul(metal, 0.4), true);
+    final scroll = math.sin(x.abs() * 13 + 2.6 * math.sin(y * 5));
+    return (
+      _mul(_metal(metal, 0.5 + 0.2 * scroll, -y * 0.3), 0.72 + 0.2 * scroll),
+      true,
+    );
+  }
+
+  // A butterfly: enamelled wings, their edges and veins of metal.
+  _Dab _flutterAt(double x, double y, _Rgb metal) {
+    final ax = x.abs(), v = -y;
+    final up = _poly(
+      const [
+        0.03, 0.05, 0.3, 0.62, 0.78, 0.98, 0.98, 0.8, 0.86, 0.2, 0.5, //
+        -0.08, 0.04, -0.12,
+      ],
+      ax,
+      v,
+    );
+    final low = _poly(
+      const [
+        0.03, 0.0, 0.5, 0.0, 0.76, -0.24, 0.66, -0.76, 0.36, -0.95, //
+        0.12, -0.5,
+      ],
+      ax,
+      v,
+    );
+    final body = _box(ax, v, 0, -0.05, 0.055, 0.5);
+    final d = math.min(math.min(up, low), body);
+    if (d > 0) return (metal, false);
+    if (body < 0) return (_metal(metal, 0.8 - ax * 6, 0.2), true);
+    final a = math.atan2(v, ax);
+    final vein = ((a * 3.4 + 0.3) % 1.0 - 0.5).abs();
+    if (d > -0.07 || vein < 0.07 || up > 0 && up < 0.06) {
+      return (_metal(metal, 0.65, v * 0.3), true);
+    }
+    final wing = _waist(ColorChannel.belt2);
+    final spot = math.sqrt(math.pow(ax - 0.7, 2) + math.pow(v - 0.62, 2));
+    if (spot < 0.11) return (_mix(wing, (1, 1, 1), 0.7), true);
+    return (_mul(wing, 0.75 + 0.35 * ax + 0.12 * v), true);
   }
 
   static const _tiedParts = {'tail', 'roll', 'sleeve0', 'sleeve1', 'knot'};
@@ -673,6 +741,21 @@ extension _GearPaint on _Ps2Painter {
         final rib = 0.05 * math.cos(arc * 2100);
         final fold = 0.16 * (_noise(p.col * 0.012, v * 7) - 0.5);
         return (_mul(c, l + rib + fold), true);
+      case LowCuffStuff.wrap:
+        final t = v * 5.2 + p.col / 360;
+        final f = t % 1.0;
+        final fold = 0.14 * (_noise(p.col * 0.03, t * 3) - 0.5);
+        final weave = 0.05 * math.cos(arc * 2600) * math.cos(v * 420);
+        return (
+          _mul(
+            of(ColorChannel.wrist),
+            l + 0.05 + fold + weave - 0.36 * rSmooth(0.2, 0, f),
+          ),
+          true,
+        );
+      case LowCuffStuff.net:
+        final on = edge < 0.05 || _ShoePaint._net(arc * 0.62, v * 0.115);
+        return (_mul(of(ColorChannel.wrist), l), on);
       case LowCuffStuff.print:
         final fold = 0.3 * (_noise(p.col * 0.02, v * 5) - 0.5);
         return (_mul(_print(of, arc, v * 0.05), l + fold), true);

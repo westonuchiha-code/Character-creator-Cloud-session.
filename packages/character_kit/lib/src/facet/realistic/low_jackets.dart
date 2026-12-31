@@ -31,6 +31,12 @@ const _low = <double>[0.03, 0, 0.05, 0, 0.15, 0.048, 0.2, 0.054];
 
 const _suit = <double>[-0.055, 0, -0.05, 0, 0.12, 0.05, 0.2, 0.056];
 
+// A fleece cut away in a high arch.
+const _arch = <double>[
+  -0.45, 0.14, -0.06, 0.128, 0.01, 0.112, 0.05, 0.088, 0.078, 0.05, 0.09, 0, //
+  0.2, 0,
+];
+
 final lowJackets = <LowPart>[
   lowTop(
     'low_jacket_suit',
@@ -796,6 +802,280 @@ final lowJackets = <LowPart>[
         _accent: 0xFFD8402E,
         _trim: 0xFFFFFFFF,
         _under: 0xFFD8402E,
+      }),
+    ],
+  ),
+  lowTop(
+    'low_jacket_knit_zip',
+    'Striped knit jacket, zipped',
+    const LowTop(
+      neck: LowNeck.mock,
+      hem: LowTopHem.gathered,
+      end: 0.45,
+      ease: 0.032,
+      box: 0.95,
+      sleeve: 2,
+      wide: 0.034,
+      cuffed: true,
+    ),
+    const LowTopLook(
+      cloth: LowTopCloth.chunky,
+      weave: LowTopWeave.bands,
+      at: 0.15,
+      sewn: {LowTopSewn.zip, LowTopSewn.hipPockets},
+      ring: ColorChannel.top,
+    ),
+    const {
+      ColorChannel.top: 0xFF33262A,
+      ColorChannel.accent: 0xFFC8742E,
+      ColorChannel.trim: 0xFF5A86B0,
+      ColorChannel.under: 0xFFE0CFA8,
+    },
+    const {
+      ColorChannel.accent: 'Second band',
+      ColorChannel.trim: 'Third band',
+      ColorChannel.under: 'Fourth band',
+    },
+    const [
+      Colorway('Candy', {
+        ColorChannel.top: 0xFF7A2EA0,
+        ColorChannel.accent: 0xFFFF6FB0,
+        ColorChannel.trim: 0xFFFFD84A,
+        ColorChannel.under: 0xFF7ADCD0,
+      }),
+      Colorway('Forest floor', {
+        ColorChannel.top: 0xFF1F4A38,
+        ColorChannel.accent: 0xFFD8A02A,
+        ColorChannel.trim: 0xFFA83A2A,
+        ColorChannel.under: 0xFFB8D08A,
+      }),
+      Colorway('Arctic', {
+        ColorChannel.top: 0xFF1E2C60,
+        ColorChannel.accent: 0xFFF4F8FC,
+        ColorChannel.trim: 0xFF4AA8E8,
+        ColorChannel.under: 0xFFF0486A,
+      }),
+    ],
+  ),
+  lowTop(
+    'low_jacket_wind',
+    'Windbreaker, slanting blocks',
+    const LowTop(
+      neck: LowNeck.mock,
+      hem: LowTopHem.gathered,
+      end: 0.4,
+      ease: 0.036,
+      box: 1,
+      sleeve: 2,
+      wide: 0.046,
+      cuffed: true,
+    ),
+    const LowTopLook(
+      cloth: LowTopCloth.shiny,
+      sewn: {LowTopSewn.zip, LowTopSewn.chevrons},
+      ring: ColorChannel.top,
+    ),
+    const {
+      ColorChannel.top: 0xFF4E6A34,
+      ColorChannel.accent: 0xFF9AE05A,
+      ColorChannel.trim: 0xFFC8DCB0,
+    },
+    const {
+      ColorChannel.accent: 'Bright block',
+      ColorChannel.trim: 'Pale block',
+    },
+    const [
+      Colorway('Purple, teal and pink', {
+        ColorChannel.top: 0xFF4A2E8C,
+        ColorChannel.accent: 0xFF1FC0B0,
+        ColorChannel.trim: 0xFFFF6FB0,
+      }),
+      Colorway('Black, red and gold', {
+        ColorChannel.top: 0xFF26262B,
+        ColorChannel.accent: 0xFFE0283A,
+        ColorChannel.trim: 0xFFF0B52E,
+      }),
+      Colorway('Navy, orange and sky', {
+        ColorChannel.top: 0xFF1E2C60,
+        ColorChannel.accent: 0xFFFF7A2E,
+        ColorChannel.trim: 0xFF9AD4F0,
+      }),
+    ],
+  ),
+  lowTop(
+    'low_jacket_tuxedo',
+    'Dotted dinner jacket, satin lapels',
+    const LowTop(
+      neck: LowNeck.collar,
+      end: 0.9,
+      straight: true,
+      ease: 0.02,
+      box: 0.8,
+      sleeve: 2,
+      wide: 0.022,
+      gap: _suit,
+    ),
+    const LowTopLook(
+      cloth: LowTopCloth.cotton,
+      weave: LowTopWeave.dots,
+      at: 0.02,
+      ring: ColorChannel.trim,
+      collar: ColorChannel.trim,
+      sewn: {LowTopSewn.tailored},
+      over: LowInner(neck: 0.13),
+    ),
+    const {
+      ColorChannel.top: 0xFF2A2228,
+      ColorChannel.accent: 0xFF7A5A4A,
+      ColorChannel.trim: 0xFF121116,
+      ColorChannel.outer: 0xFFD8C8B0,
+      ColorChannel.under: 0xFF1C1A20,
+    },
+    const {
+      ColorChannel.accent: 'Dots',
+      ColorChannel.trim: 'Lapels and buttons',
+      ColorChannel.outer: 'Pocket square',
+      ColorChannel.under: 'Shirt',
+    },
+    const [
+      Colorway('Emerald and gold', {
+        ColorChannel.top: 0xFF0F5A44,
+        ColorChannel.accent: 0xFFE0B040,
+        ColorChannel.trim: 0xFF0A2A22,
+        ColorChannel.outer: 0xFFE0B040,
+        ColorChannel.under: 0xFFF4F0E4,
+      }),
+      Colorway('Plum and silver', {
+        ColorChannel.top: 0xFF5A1E4E,
+        ColorChannel.accent: 0xFFD4D8E0,
+        ColorChannel.trim: 0xFF26121F,
+        ColorChannel.outer: 0xFFFF8CC0,
+        ColorChannel.under: 0xFF26121F,
+      }),
+      Colorway('White and scarlet', {
+        ColorChannel.top: 0xFFF2EFEA,
+        ColorChannel.accent: 0xFFC8202E,
+        ColorChannel.trim: 0xFFC8202E,
+        ColorChannel.outer: 0xFF1E1E22,
+        ColorChannel.under: 0xFF1E1E22,
+      }),
+    ],
+  ),
+  lowTop(
+    'low_cardigan_ringed',
+    'Buttoned cardigan, bright neck',
+    const LowTop(
+      end: 0.5,
+      ease: 0.02,
+      box: 0.7,
+      sleeve: 2,
+      wide: 0.021,
+      cuffed: true,
+    ),
+    const LowTopLook(
+      cloth: LowTopCloth.fleece,
+      sewn: {LowTopSewn.bigButtons},
+      ring: ColorChannel.outer,
+      collar: ColorChannel.accent,
+    ),
+    const {
+      ColorChannel.top: 0xFF9CB0B4,
+      ColorChannel.accent: 0xFF1E2440,
+      ColorChannel.outer: 0xFFD0342E,
+      ColorChannel.trim: 0xFF5A4030,
+    },
+    const {
+      ColorChannel.accent: 'Cuffs and pockets',
+      ColorChannel.outer: 'Neck',
+      ColorChannel.trim: 'Buttons',
+    },
+    const [
+      Colorway('Lemon, pink and green', {
+        ColorChannel.top: 0xFFFBE27A,
+        ColorChannel.accent: 0xFF1F7A4C,
+        ColorChannel.outer: 0xFFFF6FB0,
+        ColorChannel.trim: 0xFF1F7A4C,
+      }),
+      Colorway('Lilac, tangerine and navy', {
+        ColorChannel.top: 0xFFC2B0EA,
+        ColorChannel.accent: 0xFF1E2658,
+        ColorChannel.outer: 0xFFFF8A2B,
+        ColorChannel.trim: 0xFFFFFFFF,
+      }),
+      Colorway('Brick, sky and cream', {
+        ColorChannel.top: 0xFFB4482E,
+        ColorChannel.accent: 0xFFFFF0D2,
+        ColorChannel.outer: 0xFF8ACCF0,
+        ColorChannel.trim: 0xFFFFF0D2,
+      }),
+    ],
+  ),
+  lowTop(
+    'low_jacket_fitted',
+    'Fitted jacket, buttons all the way',
+    const LowTop(
+      neck: LowNeck.collar,
+      end: 0.62,
+      ease: 0.007,
+      box: 0,
+      sleeve: 2,
+      wide: 0.007,
+    ),
+    const LowTopLook(
+      cloth: LowTopCloth.cotton,
+      sewn: {LowTopSewn.bigButtons},
+      collar: ColorChannel.top,
+      folds: 0.4,
+    ),
+    const {ColorChannel.top: 0xFFEFE6D2, ColorChannel.trim: 0xFFD8C8A8},
+    const {ColorChannel.trim: 'Buttons'},
+    const [
+      Colorway('Coral and gold', {
+        ColorChannel.top: 0xFFFF7A5E,
+        ColorChannel.trim: 0xFFF0C050,
+      }),
+      Colorway('Violet and black', {
+        ColorChannel.top: 0xFF7A4CC8,
+        ColorChannel.trim: 0xFF1E1C24,
+      }),
+      Colorway('Black and pink', {
+        ColorChannel.top: 0xFF26252B,
+        ColorChannel.trim: 0xFFFF8CC0,
+      }),
+    ],
+  ),
+  lowTop(
+    'low_shrug_fleece',
+    'Fleece shrug over a crop top',
+    const LowTop(
+      neck: LowNeck.mock,
+      end: -0.75,
+      ease: 0.02,
+      box: 0.6,
+      sleeve: 2,
+      wide: 0.034,
+      cuffed: true,
+      gap: _arch,
+    ),
+    const LowTopLook(
+      cloth: LowTopCloth.fleece,
+      over: LowInner(neck: 0.066, round: 0.4, end: LowInnerEnd.chest),
+      folds: 1.3,
+    ),
+    const {ColorChannel.top: 0xFFA4A8B0, ColorChannel.under: 0xFF1E1D22},
+    const {ColorChannel.under: 'Crop top'},
+    const [
+      Colorway('Peach and teal', {
+        ColorChannel.top: 0xFFFFB48A,
+        ColorChannel.under: 0xFF12706E,
+      }),
+      Colorway('Black and hot pink', {
+        ColorChannel.top: 0xFF2A2A30,
+        ColorChannel.under: 0xFFFF3C96,
+      }),
+      Colorway('Mint and violet', {
+        ColorChannel.top: 0xFFA8E6CE,
+        ColorChannel.under: 0xFF5A2EA8,
       }),
     ],
   ),

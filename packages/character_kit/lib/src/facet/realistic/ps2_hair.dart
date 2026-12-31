@@ -163,6 +163,7 @@ class LowHat {
     this.band = 0,
     this.brim,
     this.tails = const [],
+    this.pieces = const [],
     this.cups = false,
     this.side = 0,
     this.helmet = false,
@@ -174,6 +175,9 @@ class LowHat {
   /// A closed helmet: a shell right round the head and its face, out to a
   /// guard over the chin (of the rest only the brim, its peak, is used).
   final bool helmet;
+
+  /// What stands on it (at most eight).
+  final List<LowHatPiece> pieces;
 
   /// Ear defenders: a cup over each ear and an arch between them over
   /// whatever hair is there (nothing else of the hat is used).
@@ -1101,6 +1105,7 @@ extension Ps2Hair on Ps2Model {
     for (final t in s.tails) {
       _tail(t, 'knot', hatSheets, HAtlas.knot);
     }
+    _hatPieces(s);
   }
 
   void _helmet(LowHat s) {

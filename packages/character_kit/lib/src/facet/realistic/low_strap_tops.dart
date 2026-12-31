@@ -452,4 +452,36 @@ final lowStrapTops = <LowPart>[
       }),
     ],
   ),
+  lowTop(
+    'low_halter_butterfly',
+    'Butterfly halter',
+    const LowTop(
+      neck: LowNeck.open,
+      sleeve: 0,
+      end: -1.3,
+      ease: 0.004,
+      box: 0.05,
+    ),
+    const LowTopLook(
+      line: LowTopLine.butterfly,
+      cloth: LowTopCloth.denim,
+      folds: 0.2,
+    ),
+    const {ColorChannel.top: 0xFF6E9AC8, ColorChannel.accent: 0xFFC4DAF0},
+    const {ColorChannel.accent: 'Edges and veins'},
+    const [
+      Colorway('Monarch', {
+        ColorChannel.top: 0xFFFF8A1E,
+        ColorChannel.accent: 0xFF1E1C20,
+      }),
+      Colorway('Violet and mint', {
+        ColorChannel.top: 0xFF7A4CC8,
+        ColorChannel.accent: 0xFFB8F0D8,
+      }),
+      Colorway('Pink and cherry', {
+        ColorChannel.top: 0xFFFFA8CC,
+        ColorChannel.accent: 0xFFB01E40,
+      }),
+    ],
+  ),
 ];

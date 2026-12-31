@@ -979,4 +979,139 @@ final lowSkirts = <LowPart>[
       }),
     ],
   ),
+  LowPart(
+    id: 'low_skirt_kilt',
+    slot: PartSlot.bottom,
+    label: 'Long pleated plaid skirt, apron front',
+    cut: LowBottomCut.skirt(
+      const LowSkirt(
+        rise: 0.045,
+        length: 0.46,
+        flare: 0.3,
+        wave: 0.02,
+        hug: 0.05,
+      ),
+    ),
+    paint: const LowSkirtPaint(
+      cloth: LowTrousers(cloth: LowCloth.check, fade: 0),
+      sewn: {LowSkirtSewn.band, LowSkirtSewn.apron},
+      pleats: 20,
+      pleatsFrom: 0.2,
+      folds: 0,
+    ),
+    own: const {
+      ColorChannel.bottom: 0xFF8A7A70,
+      ColorChannel.bottomTrim: 0xFFB02838,
+      ColorChannel.bottomMetal: 0xFF2A2628,
+    },
+    names: const {
+      ColorChannel.bottomTrim: 'First check',
+      ColorChannel.bottomMetal: 'Second check',
+    },
+    colorways: const [
+      Colorway('Yellow and black', {
+        ColorChannel.bottom: 0xFFF2C82E,
+        ColorChannel.bottomTrim: 0xFF1E1E22,
+        ColorChannel.bottomMetal: 0xFFFFFFFF,
+      }),
+      Colorway('Pink and green', {
+        ColorChannel.bottom: 0xFFF9A8C8,
+        ColorChannel.bottomTrim: 0xFF1F7A4C,
+        ColorChannel.bottomMetal: 0xFFFFFFFF,
+      }),
+      Colorway('Blue and orange', {
+        ColorChannel.bottom: 0xFF28408A,
+        ColorChannel.bottomTrim: 0xFFFF8A2B,
+        ColorChannel.bottomMetal: 0xFFBFE4F4,
+      }),
+    ],
+  ),
+  LowPart(
+    id: 'low_skirt_bow',
+    slot: PartSlot.bottom,
+    label: 'Banded lace skirt, big bow',
+    cut: LowBottomCut.skirt(
+      const LowSkirt(rise: 0.045, length: 0.33, flare: 0.34, soft: 0.016),
+    ),
+    paint: const LowSkirtPaint(
+      cloth: LowTrousers(cloth: LowCloth.twill, fade: 0),
+      sewn: {
+        LowSkirtSewn.band,
+        LowSkirtSewn.bands,
+        LowSkirtSewn.bigBow,
+        LowSkirtSewn.gathers,
+      },
+      folds: 0.6,
+    ),
+    own: const {
+      ColorChannel.bottom: 0xFFFBEFE2,
+      ColorChannel.bottomTrim: 0xFFF7B49A,
+      ColorChannel.bottomMetal: 0xFFF04A24,
+    },
+    names: const {
+      ColorChannel.bottomTrim: 'Bands',
+      ColorChannel.bottomMetal: 'Bow',
+    },
+    colorways: const [
+      Colorway('Mint and grape', {
+        ColorChannel.bottom: 0xFFE4FBF0,
+        ColorChannel.bottomTrim: 0xFF8FE0BE,
+        ColorChannel.bottomMetal: 0xFF6A3AA0,
+      }),
+      Colorway('Lemon and sky', {
+        ColorChannel.bottom: 0xFFFFF8D0,
+        ColorChannel.bottomTrim: 0xFFFFE05A,
+        ColorChannel.bottomMetal: 0xFF2F7AE0,
+      }),
+      Colorway('Black and pink', {
+        ColorChannel.bottom: 0xFF2E2C34,
+        ColorChannel.bottomTrim: 0xFF6A4A5E,
+        ColorChannel.bottomMetal: 0xFFFF5BA8,
+      }),
+    ],
+  ),
+  LowPart(
+    id: 'low_skirt_full',
+    slot: PartSlot.bottom,
+    label: 'Long full skirt',
+    cut: LowBottomCut.skirt(
+      const LowSkirt(rise: 0.05, length: 0.53, flare: 0.46, soft: 0.024),
+    ),
+    paint: const LowSkirtPaint(
+      cloth: LowTrousers(cloth: LowCloth.twill, fade: 0.1),
+      sewn: {LowSkirtSewn.band},
+      folds: 1,
+      grey: 0.6,
+    ),
+    own: const {ColorChannel.bottom: 0xFF232227},
+    names: const {},
+    colorways: const [
+      Colorway('Emerald', {ColorChannel.bottom: 0xFF0F6E50}),
+      Colorway('Tangerine', {ColorChannel.bottom: 0xFFF0762A}),
+      Colorway('Orchid', {ColorChannel.bottom: 0xFFB058C8}),
+    ],
+  ),
+  LowPart(
+    id: 'low_dress_draped',
+    slot: PartSlot.bottom,
+    label: 'Draped dress, one shoulder',
+    cut: LowBottomCut.skirt(
+      const LowSkirt(rise: 0.075, length: 0.4, flare: 0.3, soft: 0.02),
+      bib: true,
+    ),
+    paint: const LowSkirtPaint(
+      cloth: LowTrousers(cloth: LowCloth.jersey, fade: 0),
+      sewn: {LowSkirtSewn.drape},
+      folds: 0.35,
+      bodice: LowTopLine.oneShoulder,
+    ),
+    own: const {ColorChannel.bottom: 0xFFF4E690},
+    names: const {},
+    colorways: const [
+      Colorway('Flamingo', {ColorChannel.bottom: 0xFFFF7A9A}),
+      Colorway('Jade', {ColorChannel.bottom: 0xFF2FA888}),
+      Colorway('Midnight', {ColorChannel.bottom: 0xFF28285E}),
+      Colorway('Lavender', {ColorChannel.bottom: 0xFFC2B0EA}),
+    ],
+  ),
 ];

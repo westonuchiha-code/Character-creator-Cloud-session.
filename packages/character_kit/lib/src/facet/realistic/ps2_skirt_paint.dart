@@ -31,6 +31,10 @@ enum LowSkirtSewn {
   pairs, // two rows of round metal buttons down a dress's front
   lace, // lace in the second colour along every hem and a bodice's edge
   chestBow, // a satin bow between a bodice's cups
+  apron, // a flat panel over the front of its pleats
+  bigBow, // a big satin bow at one side of the waist
+  bands, // bands of lace and of the second colour, all the way down
+  drape, // folds drawn round to one hip
 }
 
 /// The cloths only skirts come in (`LowTrousers.cloth` has the others).
@@ -284,6 +288,18 @@ extension _SkirtPaint on _Ps2Painter {
         fold -= 0.25 * rBell(side, 0.004);
       }
     }
+    if (has(LowSkirtSewn.drape) && !lining) {
+      fold += 0.13 * _draped(x, d) * rSmooth(1.0, 0.6, (u - 0.5).abs() * 2);
+    }
+    if (has(LowSkirtSewn.apron)) {
+      final e = _box(x, d, 0, 0, 0.112 * s, 0.6 * deep);
+      if (e < 0) {
+        fold = 0.05 + 0.1 * rBell(e + 0.004, 0.003);
+        fold += _Ps2Painter.crease((e + 0.011).abs(), 0.0024, 0.16);
+      } else {
+        fold -= 0.34 * rSmooth(0.016, 0, e);
+      }
+    }
     // Tiers: each gathered at its top, in the shade of the one over it.
     if (tiers.isNotEmpty) {
       final at = [0.0, ...tiers, 1.0];
@@ -395,6 +411,47 @@ extension _SkirtPaint on _Ps2Painter {
         c = _mul(_second, lit.clamp(0.45, 1.1) * (hole ? 1.7 : 1));
       } else {
         c = _mul(c, 1 - 0.25 * rSmooth(deepOf + 0.006, deepOf, edgeUp));
+      }
+    }
+    if (has(LowSkirtSewn.bands) && !onBand) {
+      final t = (d - bandH) / 0.052, n = t.floor(), f = t - n;
+      if (n.isOdd) {
+        c = _mix(c, _mul(_second, lit.clamp(0.4, 1.1)), 0.9);
+      } else {
+        // (Eyelets in rows, the edges scalloped.)
+        final hx = (u * round / 0.011 + (f * 4).floor() * 0.5) % 1.0 - 0.5;
+        final hy = (f * 4) % 1.0 - 0.5;
+        if (hx * hx + hy * hy < 0.05) c = _mul(_mix(c, _second, 0.45), 0.9);
+      }
+      c = _mul(c, 1 - 0.2 * rBell(math.min(f, 1 - f) * 0.052, 0.002));
+    }
+    if (has(LowSkirtSewn.bigBow)) {
+      final bx = x - 0.062 * s, by = d - 0.026 * s, ax = bx.abs() / s;
+      final yy = by / s;
+      final loop = _poly(
+        const [
+          0, 0.008, 0.04, 0.034, 0.086, 0.038, 0.092, -0.03, 0.04, //
+          -0.026, 0, -0.008,
+        ],
+        ax,
+        yy,
+      );
+      final tail = _poly(
+        const [0, 0.004, 0.012, 0.004, 0.05, 0.1, 0.022, 0.108],
+        ax,
+        yy,
+      );
+      final knot = _box(ax, yy, 0, 0, 0.012, 0.015);
+      final e = math.min(math.min(loop, tail), knot);
+      c = _mul(c, 1 - 0.35 * rSmooth(0.014, 0, e));
+      if (e < 0) {
+        final crease = math.sin(math.atan2(yy, ax + 0.01) * 9);
+        final l2 =
+            0.95 +
+            0.1 * crease -
+            0.25 * rBell(knot, 0.003) +
+            0.12 * rBell(e + 0.004, 0.002);
+        c = _mul(_third, l2);
       }
     }
     if (has(LowSkirtSewn.pairs)) {
