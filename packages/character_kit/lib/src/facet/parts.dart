@@ -151,7 +151,9 @@ abstract final class ColorChannel {
   ];
 
   static const all = [
-    skin, skinShade, hair, hairShade, hairLight, eye, top, topShade, //
+    skin, skinShade, hair, hairShade, hairLight,
+    hairThird,
+    hairFourth, eye, top, topShade, //
     accent, accentShade, under, bottom, bottomShade, shoe, shoeShade, sole,
     blush, line, sock, sockShade, outer, outerShade, trim, trimShade, //
     hat, hatShade, metal, metalShade, hatAccent, hatAccentShade, hatTrim,

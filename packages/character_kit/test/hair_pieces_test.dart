@@ -61,6 +61,33 @@ void main() {
     expect(_look(p, const {}), was);
   });
 
+  test('changed colours are in the exported file and come back', () {
+    for (final id in const [
+      'low_hair_long_fade',
+      'low_hair_four_colour_braids',
+      'low_hair_flower_braids',
+      'low_hair_curled_front',
+    ]) {
+      final p = hairs.firstWhere((p) => p.id == id);
+      final own = {
+        for (final (i, ch) in p.names.keys.indexed) ch: 0xFF204060 + i * 0x1111,
+      };
+      expect(ColorChannel.all, containsAll(own.keys));
+      final d = RealisticDesign(
+        sex: RealisticSex.female,
+        outfit: ROutfit.of(RealisticSex.female),
+        clothes: {'hair': id},
+        colors: own,
+      );
+      final glb = exportRealisticBody(d, faces: false, picture: 128).glb;
+      final back = realisticGlbDesign(glb)!;
+      expect(back.clothes['hair'], id);
+      for (final e in own.entries) {
+        expect(back.colors[e.key], e.value, reason: '$id ${e.key}');
+      }
+    }
+  });
+
   test('every colour a haircut names shows', () {
     final dead = <String>[];
     for (final p in hairs.where((p) => p.names.isNotEmpty)) {
