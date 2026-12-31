@@ -614,17 +614,23 @@ extension _PunkPaint on _Ps2Painter {
       }
     }
     if (has(LowSewn.number) && p.x > 0) {
-      // (Seven, three: thick strokes, cut square.)
+      // (An eight, corners cut: both legs share one picture, so it must read
+      // the same way round on either.)
       final x = u - 0.02, h = y - 0.27 * s;
       double bar(double ax, double ay, double bx, double by) =>
-          _seg(x, h, ax, ay, bx, by) - 0.0072;
+          _seg(x, h, ax, ay, bx, by) - 0.0085;
       final e = [
-        bar(-0.043, 0.032, -0.012, 0.032),
-        bar(-0.012, 0.032, -0.031, -0.032),
-        bar(0.012, 0.032, 0.04, 0.032),
-        bar(0.04, 0.032, 0.04, -0.032),
-        bar(0.018, 0, 0.04, 0),
-        bar(0.012, -0.032, 0.04, -0.032),
+        for (final side in const [-1.0, 1.0]) ...[
+          bar(side * 0.026, 0.008, side * 0.026, 0.034),
+          bar(side * 0.026, -0.008, side * 0.026, -0.034),
+          bar(side * 0.026, 0.034, side * 0.016, 0.043),
+          bar(side * 0.026, -0.034, side * 0.016, -0.043),
+          bar(side * 0.026, 0.008, side * 0.016, 0),
+          bar(side * 0.026, -0.008, side * 0.016, 0),
+        ],
+        bar(-0.016, 0.043, 0.016, 0.043),
+        bar(-0.016, 0, 0.016, 0),
+        bar(-0.016, -0.043, 0.016, -0.043),
       ].reduce(math.min);
       if (e < 0) return _mul(_second, l);
     }
