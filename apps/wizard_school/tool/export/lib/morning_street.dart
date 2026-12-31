@@ -28,8 +28,27 @@ int _cz(double z) => _c(z + streetNorth);
 const wayOut1 = 62.0, wayOut2 = 34.0, wayOutWide = 3.5;
 const busyStreet = -31.0, schoolGate = 16.0;
 
+/// Windows that differ on a house's back too: wide ones, round ones.
+const _rooms = UpperFloors.classrooms, _round = UpperFloors.portholes;
+
+/// The houses the pavement comes right up to.
+const _paved = {
+  'a1', 'a2', 'a3', 'a4', 'a5', 'a6', //
+  'n1', 'n2', 'n3', 'n4', 'n5', 'n6',
+};
+
 /// The two alleys' west walls, and how wide they are.
 const dogAlley = 40.0, catAlley = 58.0, alleyOut = 64.0, alleyWide = 3.5;
+
+/// A wall's colour kept well back, so that she and the coins stand out
+/// before it: two fifths of the way to a warm white. (Doors, awnings, trim and roofs
+/// keep theirs whole.) The one near black is a dusty lilac.
+int _soft(int wall) {
+  if (wall == 0xFF3A3450) return 0xFFBDB2CC;
+  int mix(int shift, int to) =>
+      ((wall >> shift & 255) * 0.6 + to * 0.4).round();
+  return 0xFF000000 | mix(16, 0xF6) << 16 | mix(8, 0xF0) << 8 | mix(0, 0xE4);
+}
 
 RoomDesign morningStreet() {
   AreaBuilding house(
@@ -44,11 +63,12 @@ RoomDesign morningStreet() {
     int? floors,
     BuildingRoof? roof,
     WallFinish? wall,
+    UpperFloors? upper,
     bool ac = false,
   }) {
     final b = type.make(id, _cx(x), _cz(z));
-    return buildingColourways
-        .firstWhere((c) => c.id == colour)
+    final c = buildingColourways.firstWhere((c) => c.id == colour);
+    return c
         .on(
           b.copyWith(
             width: _c(wide),
@@ -57,9 +77,14 @@ RoomDesign morningStreet() {
             floors: floors ?? b.floors,
             roof: roof ?? b.roof,
             wall: wall ?? b.wall,
+            upper: upper ?? b.upper,
             acUnits: ac,
+            // (Along a street the pavement comes up to them.)
+            paving: _paved.contains(id) ? 1.5 : 0,
+            pavingFront: _paved.contains(id),
           ),
-        );
+        )
+        .copyWith(wallColour: () => _soft(c.wall));
   }
 
   const south = BuildingFacing.front, north = BuildingFacing.back;
@@ -275,7 +300,17 @@ RoomDesign morningStreet() {
       colour: 'plain',
       floors: 4,
     ),
-    house('n3', BuildingType.shop, 37, 0.5, 11, 8, south, colour: 'mint'),
+    house(
+      'n3',
+      BuildingType.shop,
+      37,
+      0.5,
+      11,
+      8,
+      south,
+      colour: 'mint',
+      upper: _round,
+    ),
     house(
       'n4',
       BuildingType.nightBlock,
@@ -297,6 +332,7 @@ RoomDesign morningStreet() {
       south,
       colour: 'sky',
       floors: 3,
+      upper: _rooms,
     ),
     house(
       'n6',
@@ -312,15 +348,26 @@ RoomDesign morningStreet() {
   ];
   // Behind them the backyards, between these houses' backs and those of
   // the next row, which faces the busy street.
-  for (final (id, type, x, wide, colour, floors) in const [
-    ('m1', BuildingType.house, 20.0, 14.0, 'lemon', 2),
-    ('m2', BuildingType.terrace, 37.5, 12.0, 'mint', 2),
-    ('m3', BuildingType.mainStreet, 49.5, 12.5, 'plain', 3),
-    ('m4', BuildingType.shop, 65.5, 12.5, 'bubblegum', 2),
-    ('m5', BuildingType.flats, 78.0, 13.5, 'sky', 3),
+  for (final (id, type, x, wide, colour, floors, upper) in const [
+    ('m1', BuildingType.house, 20.0, 14.0, 'lemon', 2, null),
+    ('m2', BuildingType.terrace, 37.5, 12.0, 'mint', 2, null),
+    ('m3', BuildingType.mainStreet, 49.5, 12.5, 'plain', 3, _rooms),
+    ('m4', BuildingType.shop, 65.5, 12.5, 'bubblegum', 2, _round),
+    ('m5', BuildingType.flats, 78.0, 13.5, 'sky', 3, null),
   ]) {
     buildings.add(
-      house(id, type, x, -24, wide, 9, north, colour: colour, floors: floors),
+      house(
+        id,
+        type,
+        x,
+        -24,
+        wide,
+        9,
+        north,
+        colour: colour,
+        floors: floors,
+        upper: upper,
+      ),
     );
   }
   // The yards' two ends.
@@ -411,7 +458,7 @@ RoomDesign morningStreet() {
     name: 'Morning street',
     width: _c(_wide),
     depth: _c(_deep),
-    floor: 'phGrass',
+    floor: 'grass',
     outdoor: true,
     wires: true,
     backdrop: AreaBackdrop.skyline,
@@ -440,6 +487,16 @@ RoomDesign morningStreet() {
         ('yardsOut1', wayOut1, -25.5, wayOutWide, 10.5),
         ('yardsOut2', wayOut2, -25.5, wayOutWide, 10.5),
         ('schoolPath', -8.0, -33.0, 26.5, 4.0),
+        // Behind each house of the backyards a patio; the first joins the
+        // way in, and one each the two ways out.
+        ('patioM5', 80.0, -15.0, 11.5, 2.5),
+        ('patioM4', 62.0, -15.0, 16.0, 2.5),
+        ('patioM3', 49.5, -15.0, 6.5, 2.5),
+        ('patioM2', 34.0, -15.0, 10.0, 2.5),
+        ('patioN6', 72.0, -2.0, 20.0, 2.5),
+        ('patioN5', 58.0, -2.0, 10.0, 2.5),
+        ('patioN4', 45.0, -2.0, 11.0, 2.5),
+        ('patioN3', 37.0, -2.0, 7.0, 2.5),
       ])
         GroundArea(
           id: id,
@@ -448,6 +505,21 @@ RoomDesign morningStreet() {
           width: _c(w),
           depth: _c(dp),
           ground: 'phConcrete',
+        ),
+      // The busy street's pavements, on up to the houses. (As the houses'
+      // own paving their slabs come out wavy there: the street bends.)
+      for (final (id, x, z, w) in const [
+        ('paveF', 31.5, -37.5, 68.0),
+        ('paveM1', 37.5, -26.5, 24.5),
+        ('paveM2', 65.5, -26.5, 26.0),
+      ])
+        GroundArea(
+          id: id,
+          x: _cx(x),
+          z: _cz(z),
+          width: _c(w),
+          depth: _c(2.5),
+          ground: 'phPavement',
         ),
       // Her path to the gate, and the drive the neighbour's car comes out of.
       GroundArea(

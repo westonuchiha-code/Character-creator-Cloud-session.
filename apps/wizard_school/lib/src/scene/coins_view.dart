@@ -28,6 +28,10 @@ class CoinsView {
         size[1].toDouble(),
       );
     }
+    // (Bright whichever way they are turned: they are to be seen.)
+    for (final (model, _, _) in models.values) {
+      model.visit(Matrix4.identity(), (n, _) => n.material?.lit = false);
+    }
     return CoinsView._([
       for (final c in coins)
         () {
@@ -48,7 +52,9 @@ class CoinsView {
   );
   double _time = 0;
 
-  void advance(double dt) {
+  /// [yaw]: which way the camera looks. They swing to and fro before it and
+  /// so never show it only their edge.
+  void advance(double dt, [double yaw = 0]) {
     _time += dt;
     for (final (i, (c, n)) in _nodes.indexed) {
       n
@@ -56,7 +62,7 @@ class CoinsView {
         ..position = Vector3(c.x, c.y + math.sin(_time * 2.4 + i) * 0.05, c.z)
         ..rotation = Quaternion.axisAngle(
           Vector3(0, 1, 0),
-          _time * 2.6 + i * 0.5,
+          yaw + math.sin(_time * 2.6 + i * 0.5) * 0.85,
         );
     }
   }

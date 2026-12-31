@@ -467,7 +467,7 @@ class StreetSession implements Playing {
       (_) => play('ui_coin'),
       open: !run.over && hero.state != HeroState.down,
     );
-    coinsView.advance(dt);
+    coinsView.advance(dt, camera.camera.yaw);
     for (final (i, c) in traffic.cars.indexed) {
       carViews[i].show(c, _time);
     }

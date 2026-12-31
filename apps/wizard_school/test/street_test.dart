@@ -361,6 +361,24 @@ void main() {
     expect(behind / running, greaterThan(0.7));
   });
 
+  test('the coins never show the camera only their edge', () async {
+    final p = await player();
+    p.heard = (_) {
+      final yaw = p.s.camera.camera.yaw;
+      final to = Vector3(math.sin(yaw), 0, math.cos(yaw));
+      for (final c in p.s.coinsView.root.children) {
+        final face = Matrix4.compose(
+          Vector3.zero(),
+          c.rotation,
+          Vector3.all(1),
+        ).transform3(Vector3(0, 0, 1));
+        expect(face.dot(to).abs(), greaterThan(0.6));
+      }
+    };
+    p.wait(2);
+    expect(p.to(27, 58.6) && p.to(47, 49.8), true);
+  });
+
   test('nothing is ever not a number, whatever is pressed', () async {
     final p = await player();
     final r = math.Random(5);

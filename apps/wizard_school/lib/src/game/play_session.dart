@@ -421,7 +421,7 @@ class PlaySession implements Playing {
         open: !run.over,
       );
     }
-    coinsView.advance(dt);
+    coinsView.advance(dt, camera.camera.yaw);
     final t = talk;
     teacher.advance(
       dt,
