@@ -3760,8 +3760,8 @@ outdoors first.
   least one).
 - **Fence round its lot**: **None**, **Picket fence**, **Farm fence** or
   **Steel bar fence** round the building, **Fence out from its walls**
-  (0.5 to 8 m), **A gate at its front** (the steel fence's double gate;
-  the wooden ones leave a way in) and **Fence colours**. It breaks like
+  (0.5 to 8 m), **A gate at its front** (in front of its door:
+  the steel fence's double gate; the wooden ones leave a way in) and **Fence colours**. It breaks like
   a street's fence (see Fence along it).
 - **Walls that break**: **None**, **Its front** or **All round**. Each
   stretch of plain ground-floor wall a car fits through (2 m wide or

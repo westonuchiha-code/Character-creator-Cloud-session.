@@ -8959,7 +8959,7 @@ z] cells], gate)}]`. A street run lines it past its pavement (or its
 guardrail), facing the road, following its curves and hills, stopping
 where another street meets it, on bridges and at buildings. A lot run
 goes round the building and its wings (never through any building:
-it stops 0.3 m short of a wall), its way in at the front middle: the steel
+it stops 0.3 m short of a wall), its way in straight out from its door: the steel
 fence's is its gate, the wooden ones leave a 3.2 m opening. A points run
 follows its points, a way in in the middle of its longest side when
 `gate` is on.
