@@ -448,7 +448,7 @@ void main() {
       ]);
       expect(p.w.place.id, 'home_bedroom');
       await p.act([
-        Go(-1.6, 1.2), Go(-1.4, -1.4), LookAt('bed'), Read(), //
+        Go(-1.5, 1.2), Go(-1.1, -1.4), LookAt('bed'), Read(), //
         Pick('Yes'), Rest(0.3), Read(), Rest(2), Read(), //
       ]);
       final m = p.w.team.mine.first;
