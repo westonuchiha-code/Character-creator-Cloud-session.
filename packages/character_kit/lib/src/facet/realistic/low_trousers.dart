@@ -1701,4 +1701,38 @@ final lowTrousers = <LowPart>[
       }),
     ],
   ),
+  LowPart(
+    id: 'low_shorts_sailor',
+    slot: PartSlot.bottom,
+    label: 'High sailor shorts, striped edges',
+    cut: LowBottomCut(LowLegCuts.hotShorts, loose: false, rise: 0.07),
+    paint: LowBottomPaint(
+      const LowTrousers(
+        cloth: LowCloth.twill,
+        waist: LowWaist.elastic,
+        sewn: {LowSewn.piped},
+        fade: 0.1,
+        folds: 0.25,
+      ),
+    ),
+    own: const {
+      ColorChannel.bottom: 0xFFF1F1F3,
+      ColorChannel.bottomTrim: 0xFF2B3A78,
+    },
+    names: const {ColorChannel.bottomTrim: 'Stripes'},
+    colorways: const [
+      Colorway('Navy and white', {
+        ColorChannel.bottom: 0xFF232C56,
+        ColorChannel.bottomTrim: 0xFFFFFFFF,
+      }),
+      Colorway('Mint and coral', {
+        ColorChannel.bottom: 0xFFBDF0DA,
+        ColorChannel.bottomTrim: 0xFFFF6A55,
+      }),
+      Colorway('Grape and yellow', {
+        ColorChannel.bottom: 0xFF6A3AA0,
+        ColorChannel.bottomTrim: 0xFFFFE24A,
+      }),
+    ],
+  ),
 ];

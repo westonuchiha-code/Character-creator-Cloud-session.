@@ -164,7 +164,16 @@ class LowHat {
     this.brim,
     this.tails = const [],
     this.cups = false,
+    this.side = 0,
+    this.helmet = false,
   });
+
+  /// How far its top falls to one side (metres).
+  final double side;
+
+  /// A closed helmet: a shell right round the head and its face, out to a
+  /// guard over the chin (of the rest only the brim, its peak, is used).
+  final bool helmet;
 
   /// Ear defenders: a cup over each ear and an arch between them over
   /// whatever hair is there (nothing else of the hat is used).
@@ -1004,6 +1013,7 @@ extension Ps2Hair on Ps2Model {
 
   void _hat(LowHat s) {
     if (s.cups) return _cups();
+    if (s.helmet) return _helmet(s);
     final k = f.headH, z = _size;
     double deg(int j) => -180 + 360 * j / hatCols;
     int c(V3 p) => _c(p, const {FJ.head: 1}, head: 1);
@@ -1011,7 +1021,11 @@ extension Ps2Hair on Ps2Model {
     double over(double d) => s.band > 0 && !_thick(d) ? 0.006 : 0;
     V3 leant(V3 p) {
       final h = (p.$2 - f.chinY) / k;
-      return (p.$1, p.$2, p.$3 - s.lean * rSmooth(0.8, s.peak, h));
+      return (
+        p.$1 + s.side * z * rSmooth(0.74, s.peak, h),
+        p.$2 - 0.5 * s.side * z * rSmooth(0.74, 1, h) * (p.$1 / (0.1 * z)),
+        p.$3 - s.lean * rSmooth(0.8, s.peak, h),
+      );
     }
 
     List<int> ring(double t, double off, [double lift = 0]) {
@@ -1024,7 +1038,7 @@ extension Ps2Hair on Ps2Model {
                 : _lerp(line, 0.88, t) + lift;
             final o = (off + over(d)) * z;
             if (h <= domeFrom) {
-              return c(_headAt(d <= -180 ? 180 : d, h, o));
+              return c(leant(_headAt(d <= -180 ? 180 : d, h, o)));
             }
             if (s.band > 0) {
               // (On the hair's own dome.)
@@ -1087,6 +1101,72 @@ extension Ps2Hair on Ps2Model {
     for (final t in s.tails) {
       _tail(t, 'knot', hatSheets, HAtlas.knot);
     }
+  }
+
+  void _helmet(LowHat s) {
+    final k = f.headH, z = _size;
+    double deg(int j) => -180 + 360 * j / hatCols;
+    int c(V3 p) => _c(p, const {FJ.head: 1}, head: 1);
+    // The head at its widest, and its nose.
+    var wide = 0.0, ahead = 0.0, behind = 0.0;
+    for (var h = 0.0; h <= 0.9; h += 0.05) {
+      wide = math.max(wide, _headAt(90, h).$1);
+      ahead = math.max(ahead, _headAt(0, h).$3 - f.headZ);
+      behind = math.max(behind, f.headZ - _headAt(180, h).$3);
+    }
+    wide += 0.027 * z;
+    ahead += 0.012 * z;
+    behind += 0.03 * z;
+    // (How high; how wide; how far ahead, behind; how far the guard or the
+    // brow stands out in the middle.)
+    const rows = <(double, double, double, double, double)>[
+      (-0.05, 0.66, 0.66, 0.6, 0.02),
+      (-0.06, 0.8, 0.8, 0.76, 0.024),
+      (0.06, 0.92, 0.92, 0.9, 0.04),
+      (0.2, 0.99, 0.98, 0.97, 0.046),
+      (0.33, 1.01, 1.0, 1.0, 0.03),
+      (0.385, 1.02, 1.0, 1.0, 0.004),
+      (0.52, 1.02, 1.0, 1.02, 0.006),
+      (0.66, 1.03, 1.0, 1.03, 0.004),
+      (0.71, 1.04, 1.02, 1.03, 0.012),
+      (0.88, 0.98, 0.95, 0.98, 0.004),
+      (1.03, 0.8, 0.76, 0.8, 0),
+      (1.13, 0.5, 0.48, 0.5, 0),
+    ];
+    final grid = <List<int>>[], rowP = <double>[];
+    for (final (h, w, a, b, out) in rows) {
+      final row = [
+        for (var j = 0; j < hatCols; j++)
+          () {
+            final r = deg(j) * math.pi / 180;
+            final x = math.sin(r), y = math.cos(r);
+            final q = math
+                .pow(math.pow(x.abs(), 2.3) + math.pow(y.abs(), 2.3), 1 / 2.3)
+                .toDouble();
+            return c((
+              x / q * wide * w,
+              f.chinY + h * k,
+              f.headZ +
+                  y / q * (y > 0 ? ahead * a : behind * b) +
+                  out * z * rSmooth(62, 8, deg(j).abs()),
+            ));
+          }(),
+      ];
+      grid.add(row..add(row.first));
+      rowP.add(h);
+    }
+    final tip = c((0, f.chinY + 1.165 * k, f.headZ - 0.005));
+    grid.add([for (var j = 0; j <= hatCols; j++) tip]);
+    rowP.add(1.165);
+    _sheet(
+      'crown',
+      HAtlas.crown,
+      grid.reversed.toList(),
+      colP: [for (var j = 0; j <= hatCols; j++) deg(j)],
+      rowP: rowP.reversed.toList(),
+      into: hatSheets,
+    );
+    if (s.brim case final b?) _brim(b, s);
   }
 
   void _brim(LowBrim b, LowHat s) {

@@ -48,6 +48,9 @@ enum LowTopWeave {
 
   /// Thin lines down it, wide apart.
   pins,
+
+  /// Broken checks in two colours.
+  houndstooth,
 }
 
 /// The one big picture on its chest (all our own).
@@ -91,6 +94,22 @@ enum LowTopSewn {
 
   /// A white frilled bib top over it, its straps over the shoulders.
   bib,
+
+  /// Two big patch pockets on the chest, metal press studs down the front.
+  patches,
+
+  /// Four big buttons down the front.
+  bigButtons,
+
+  /// A ribbon tied at the collar: two loops, two long ends.
+  ribbon,
+
+  /// A sailor's collar, square behind, striped along its edge as the hems
+  /// are, a scarf tied under it.
+  sailor,
+
+  /// A knit's neck and hems striped in the second colour.
+  knitTrim,
 
   /// Tied in front: a knot and its two ends; a small bow of string.
   knot,
@@ -150,6 +169,10 @@ enum LowTopLine {
   vee,
   shoulders,
 
+  // Off the shoulders and folded over in a deep band, a lace camisole seen
+  // over it.
+  foldover,
+
   // Without sleeves (`ps2_strap_paint.dart`): thin straps, thin straps
   // over a heart-shaped edge, that cut higher on wider straps, wide straps, high at the neck, open down the
   // front, tied behind the neck, that and tied in front, two triangles on
@@ -164,6 +187,9 @@ enum LowTopLine {
   tieFront,
   strings,
   strapless,
+
+  // Square in front, on wide straps (a pinafore's).
+  square,
 
   // A round piece over the chest, on a wide band round the neck.
   disc,
@@ -185,6 +211,7 @@ class LowTopLook {
     this.over,
     this.sleeves,
     this.ring,
+    this.collar,
   });
   final LowTopCloth cloth;
   final LowTopWeave weave;
@@ -206,6 +233,10 @@ class LowTopLook {
 
   /// Its sleeves and its collar in another of its colours.
   final String? sleeves, ring;
+
+  /// Its turned-down collar's (and its cuffs'), when that is not the second
+  /// one.
+  final String? collar;
 }
 
 extension _TopPaint on _Ps2Painter {
@@ -243,6 +274,15 @@ extension _TopPaint on _Ps2Painter {
         final pale =
             rSmooth(0.3, 0.02, k) + rSmooth(0.72, 1.0, k) + 0.9 * (ray - 0.55);
         return _mix(ink, main, pale.clamp(0.0, 0.92));
+      case LowTopWeave.houndstooth:
+        // (A check with its corners drawn out along the slant.)
+        final a = (u / at) % 1.0, b = (v / at) % 1.0;
+        final dark = a < 0.5 && b < 0.5
+            ? true
+            : a >= 0.5 && b >= 0.5
+            ? false
+            : ((a - b) * 2) % 1.0 < 0.5;
+        return dark ? second : main;
       case LowTopWeave.pins:
         final t = ((u.abs() / at) % 1.0 - 0.5).abs() * at;
         return _mix(main, second, 0.75 * rSmooth(0.0022, 0.0009, t));
@@ -547,6 +587,8 @@ extension _TopPaint on _Ps2Painter {
             ? ch + 0.032 * s + 1.75 * ax * s
             : sh - 0.004 * s + 0.4 * ax * s,
       LowTopLine.shoulders => sh - 0.058 * s + 0.008 * s * math.cos(ax * 20),
+      LowTopLine.foldover =>
+        sh - 0.056 * s - (front ? 0.066 : 0.012) * s * rBell(ax, 0.06),
       _ => p.y + _strapAt(w.line, p).$1,
     };
     return y - p.y;
@@ -600,7 +642,12 @@ extension _TopPaint on _Ps2Painter {
     }
     var from = hem;
     if (cut.tail) {
-      final white = _topColour(ColorChannel.under);
+      var white = _topColour(ColorChannel.under);
+      if (w.sewn.contains(LowTopSewn.patches)) {
+        // (A striped shirt.)
+        final t = (_TrouserPaint._across(p) / 0.017) % 1.0;
+        if (t < 0.42) white = _topColour(ColorChannel.outer);
+      }
       final low = m.marks['low']! + 0.0;
       if (p.row < hem + 1) return _mul(white, 0.4);
       if (p.row <= low) {
@@ -679,6 +726,9 @@ extension _TopPaint on _Ps2Painter {
           : (_topLine(w, p), false);
       if (!cuts && down < 0) {
         final near = -down;
+        if (w.line == LowTopLine.foldover) {
+          return _laceCami(p, near);
+        }
         return skinLit(skinLight(p) - 0.12 * rSmooth(0.012, 0, near));
       }
       if (cuts) {
@@ -697,6 +747,9 @@ extension _TopPaint on _Ps2Painter {
             ? _Ps2Painter.crease((down - edge).abs(), 0.002, 0.14)
             : _Ps2Painter.crease((down - 0.006).abs(), 0.002, 0.1);
       } else if (down < (w.line == LowTopLine.vee ? 0.018 : 0.009) &&
+          !has(LowTopSewn.sailor) &&
+          !has(LowTopSewn.knitTrim) &&
+          w.line != LowTopLine.foldover &&
           w.line != LowTopLine.shoulders) {
         c = _mix(c, _topColour(ColorChannel.accent), 1);
         l -= down > 0.0075 && w.line == LowTopLine.scoop ? 0.1 : 0;
@@ -705,7 +758,7 @@ extension _TopPaint on _Ps2Painter {
       final accent = w.ring != null
           ? _coatRing(w, p)
           : cut.neck == LowNeck.collar
-          ? _topColour(ColorChannel.accent)
+          ? _topColour(w.collar ?? ColorChannel.accent)
           : _topColour(ColorChannel.top);
       if (p.row < 1) {
         final inside = cut.tail && cut.neck == LowNeck.crew
@@ -788,7 +841,7 @@ extension _TopPaint on _Ps2Painter {
         p.y,
       );
       if (wing < 0) {
-        c = _topColour(ColorChannel.accent);
+        c = _topColour(w.collar ?? ColorChannel.accent);
         l = _Ps2Painter.lit(p) + 0.05;
         l += _Ps2Painter.crease((wing + 0.006).abs(), 0.0022, 0.1);
       } else if (wing < 0.012) {
@@ -820,6 +873,7 @@ extension _TopPaint on _Ps2Painter {
         }
       }
     }
+    (c, l) = _moreSewn(w, p, c, l, u, up);
     if (front && has(LowTopSewn.pocket)) {
       final d = _poly(
         [
@@ -948,7 +1002,13 @@ extension _TopPaint on _Ps2Painter {
       l += _Ps2Painter.crease((up - 0.16).abs() * 0.07, 0.003, 0.14);
     }
     l += (shoulderLight(p) + 0.03 - l) * _Ps2Painter.atShoulder(p);
-    return _topCloth(w, c, u, v, l);
+    return _topCloth(
+      w,
+      c,
+      w.line == LowTopLine.foldover ? _foldRib(p, u) : u,
+      v,
+      l,
+    );
   }
 
   // The white bib top: ruffled round its low neck and its straps, drawn
@@ -987,7 +1047,8 @@ extension _TopPaint on _Ps2Painter {
     final last = p.sheet.rows - 2.0;
     final short = cut.sleeve < 1.9;
     final hem = short ? m.marks['sleeve']! + 0.0 : last;
-    if (w.line == LowTopLine.shoulders && _topLine(w, p) < 0) {
+    if ((w.line == LowTopLine.shoulders || w.line == LowTopLine.foldover) &&
+        _topLine(w, p) < 0) {
       return armBare(p);
     }
     final turn = (psi - 90) * 0.00085;
@@ -1064,9 +1125,11 @@ extension _TopPaint on _Ps2Painter {
           up < 0.35) {
         c = _topColour(ColorChannel.accent);
       }
+      if (_edgeStripe(w, up * 0.07)) c = _topColour(ColorChannel.accent);
     } else if (t > 1.885) {
       if (cut.cuffed) {
         if (has(LowTopSewn.stripedRibs)) c = _ribStripe((t - 1.885) / 0.115);
+        if (w.collar case final own?) c = _topColour(own);
         l *= 0.92 + 0.08 * math.cos(psi * math.pi / 180 * 22);
         l -= 0.03 + 0.14 * rBell(t - 1.89, 0.02);
       } else {

@@ -64,7 +64,21 @@ class LowHairLook {
   final double sheen;
 }
 
-enum LowHatStuff { knit, cap, bucket, newsboy, crochet, bandana, terry, cups }
+enum LowHatStuff {
+  knit,
+  cap,
+  bucket,
+  newsboy,
+  crochet,
+  bandana,
+  terry,
+  cups,
+  felt,
+
+  /// Sewn canvas, its brim turned up all round.
+  canvas,
+  helmet,
+}
 
 class LowHatLook {
   const LowHatLook(
@@ -76,8 +90,12 @@ class LowHatLook {
     this.brimColor = 0,
     this.underColor = 0,
     this.print = true,
+    this.ribbon = false,
   });
   final LowHatStuff stuff;
+
+  /// A wide ribbon round it, over its edge.
+  final bool ribbon;
 
   /// Up it (0 the edge, 1 the top): where each stripe ends and its colour
   /// (0 the hat's, 1 the accent's, 2 the trim's).
@@ -727,6 +745,9 @@ extension _HairPaint on _Ps2Painter {
     final arc = rad * 0.085 * s;
     double stitch(double d) =>
         rBell(d, 0.0022) * (0.5 + 0.5 * math.cos(arc * 900));
+    if (look.stuff == LowHatStuff.helmet && name == 'crown') {
+      return _helmetAt(p, deg, t, l);
+    }
     if (name == 'brim' || name == 'under') {
       final top = name == 'brim';
       var c = _hatColor(top ? look.brimColor : look.underColor);
@@ -886,7 +907,9 @@ extension _HairPaint on _Ps2Painter {
         var c = _hatColor(0);
         if (look.stripes.isNotEmpty && (t - 1.5).abs() < 0.16) c = _hatColor(1);
         return _mul(c, l);
-      case LowHatStuff.cups:
+      case LowHatStuff.felt || LowHatStuff.canvas:
+        return _feltAt(look, p, deg, t, l);
+      case LowHatStuff.cups || LowHatStuff.helmet:
         return _hatColor(0);
     }
   }

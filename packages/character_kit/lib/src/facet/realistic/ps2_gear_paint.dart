@@ -33,6 +33,7 @@ extension _GearPaint on _Ps2Painter {
       return _tiedAt(p, waist);
     }
     if (name == 'strap') return _webAt(p);
+    if (name == 'satchel') return _satchelAt(p);
     if (name == 'pouch') return _pouchAt(p);
     return _cuffAt(p, name);
   }
@@ -547,6 +548,34 @@ extension _GearPaint on _Ps2Painter {
       ),
       true,
     );
+  }
+
+  // Leather: a flap down over its front, a strap and a buckle on that.
+  _Dab _satchelAt(_At p) {
+    final x = p.col, v = p.rowP, ax = x.abs();
+    final leather = _waist(ColorChannel.bag), flap = _waist(ColorChannel.bag2);
+    var l = 1 - 0.22 * rSmooth(0.5, 1, v);
+    l += 0.16 * (_fbm(x * 9 + 4, v * 9) - 0.5);
+    // (Its sides and its foot turn away.)
+    if (ax > 1) l -= 0.25;
+    l += 0.1 * rBell(ax - 0.96, 0.03) + 0.1 * rBell(v - 0.06, 0.02);
+    final low = 0.66 - 0.16 * math.pow(ax.clamp(0.0, 1.0), 4);
+    double sewn(double d) => 0.16 * rBell(d, 0.008);
+    final metal = _waist(ColorChannel.bagMetal);
+    final box = _box(ax, v, 0, 0.62, 0.13, 0.055);
+    if (box < 0 && (box > -0.022 || ax < 0.016)) {
+      return (_metal(metal, 0.7, 0.62 - v), true);
+    }
+    if (ax < 0.085 && v > 0.1 && v < 0.8) {
+      final edge = rSmooth(0.05, 0.085, ax);
+      return (_mul(leather, l + 0.06 - 0.25 * edge), true);
+    }
+    if (v < low) {
+      l -= sewn(low - v - 0.035) + 0.12 * rSmooth(0.02, 0, low - v);
+      return (_mul(flap, l + 0.04), true);
+    }
+    l -= 0.3 * rSmooth(0.05, 0, v - low) + sewn(0.95 - v) + sewn(0.92 - ax);
+    return (_mul(leather, l), true);
   }
 
   _Dab _pouchAt(_At p) {

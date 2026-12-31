@@ -91,7 +91,11 @@ class LowShoeLook {
     this.cuff = 0,
     this.zip = false,
     this.slouch = 0,
+    this.guard = false,
   });
+
+  /// A hard plate of the third colour down a boot's front.
+  final bool guard;
 
   final LowShoeStuff stuff;
   final LowSole sole;
@@ -151,6 +155,9 @@ enum LowKnit {
   argyle,
   net,
   dots,
+
+  /// One colour fading down into the second, flowers strewn on it.
+  garden,
 }
 
 class LowSockLook {
@@ -601,6 +608,25 @@ extension _ShoePaint on _Ps2Painter {
         }
       case LowKnit.net:
         if (!band) return _net(x, down) ? _mul(main, l) : skinLit(l);
+      case LowKnit.garden:
+        c = _mix(main, second, rSmooth(0.06, 0.42, d));
+        final j = (d / 0.05).floor();
+        // (Ten round the leg: they meet behind.)
+        final u0 = a / 36 + (j.isOdd ? 0.5 : 0) + 20, i = u0.floor();
+        final h = _hash(i % 10, j);
+        final fx = (u0 - i - 0.5 - 0.3 * (h - 0.5)) * 0.034;
+        final fy = ((d / 0.05) % 1.0 - 0.5 - 0.3 * (0.5 - h)) * 0.05;
+        final r = math.sqrt(fx * fx + fy * fy);
+        final size = 0.0085 + 0.005 * h;
+        final petal =
+            size * (0.72 + 0.28 * math.cos(5 * math.atan2(fy, fx) + h * 6));
+        if (r < petal) {
+          c = r < size * 0.28
+              ? (0.98, 0.8, 0.3)
+              : h > 0.5
+              ? _mix(main, (1, 1, 1), 0.82)
+              : _mix(main, (1, 0.45, 0.62), 0.7);
+        }
       case LowKnit.dots:
         final r = (d / 0.03).floor();
         final u = (x / 0.03 + r * 0.5) % 1.0 - 0.5, v = (d / 0.03) % 1.0 - 0.5;
@@ -627,6 +653,8 @@ extension _ShoePaint on _Ps2Painter {
               0.036,
         );
     for (final k in w.buckles) {
+      // (A motocross boot's go from its shin plate's side round the outside.)
+      if (w.guard && (a < -58 || a > 128)) continue;
       final sag = k.chain ? 0.014 * math.cos(a * math.pi / 90) : 0.0;
       final t = y - k.at - sag;
       if (k.chain) {
@@ -653,6 +681,12 @@ extension _ShoePaint on _Ps2Painter {
         return _shoeStuff(w.stuff, panel, l + 0.07 - 0.2 * e, x, y, p);
       }
       if (t < 0 && t > -k.half - 0.008) l -= 0.13;
+    }
+    if (w.guard && a.abs() < 46 && d > w.cuff) {
+      final e = 46 - a.abs();
+      col = _shoeColour(ColorChannel.shoeHeel);
+      l += 0.05 - 0.2 * rBell(e, 3) + 0.08 * rBell(e - 8, 3);
+      if ((y / 0.03) % 1.0 < 0.16 && a.abs() < 24) l -= 0.2;
     }
     if (w.cuff > 0 && d < w.cuff) {
       col = panel;

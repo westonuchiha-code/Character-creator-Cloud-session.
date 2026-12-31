@@ -92,6 +92,7 @@ enum LowSewn {
   hoops, // broad stripes round it
   strings, // long cords hanging from the pocket
   band, // an elastic waistband in the second colour
+  piped, // two stripes round the hem and under the waistband
 }
 
 /// A pair as it is painted.
@@ -703,6 +704,7 @@ extension _TrouserPaint on _Ps2Painter {
       if (v < 1) over = _second;
       if (v >= 1 && v < 2) over = (0.95, 0.95, 0.96);
     }
+    if (has(LowSewn.piped) && _MorePaint._piped(p.y - _legHemY)) over = _second;
     if (has(LowSewn.hearts)) {
       final n = (p.y / 0.085).floor();
       final size = 0.021 + 0.007 * _hash(n, 4);
@@ -1019,6 +1021,7 @@ extension _TrouserPaint on _Ps2Painter {
       if (v < 1) over = _second;
       if (v >= 1 && v < 2) over = (0.95, 0.95, 0.96);
     }
+    if (has(LowSewn.piped) && _MorePaint._piped(d - 0.034)) over = _second;
     if (has(LowSewn.hearts)) {
       // (The dots go on up; the hearts are the legs'.)
       final u = _across(p) / 0.042, v = p.y / 0.045;

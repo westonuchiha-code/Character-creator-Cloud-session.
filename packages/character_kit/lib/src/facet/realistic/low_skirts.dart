@@ -903,4 +903,80 @@ final lowSkirts = <LowPart>[
       }),
     ],
   ),
+  LowPart(
+    id: 'low_dress_pinafore',
+    slot: PartSlot.bottom,
+    label: 'Pinafore dress, double buttons',
+    cut: LowBottomCut.skirt(
+      const LowSkirt(rise: 0.1, length: 0.33, flare: 0.27, wave: 0.016),
+      bib: true,
+    ),
+    paint: const LowSkirtPaint(
+      cloth: LowTrousers(cloth: LowCloth.twill, fade: 0.15),
+      sewn: {LowSkirtSewn.pairs},
+      pleats: 16,
+      folds: 0,
+      grey: 0.7,
+      bodice: LowTopLine.square,
+    ),
+    own: const {
+      ColorChannel.bottom: 0xFF232227,
+      ColorChannel.bottomMetal: 0xFFE2D2A4,
+    },
+    names: const {ColorChannel.bottomMetal: 'Buttons'},
+    colorways: const [
+      Colorway('Wine and gold', {
+        ColorChannel.bottom: 0xFF7A1A34,
+        ColorChannel.bottomMetal: 0xFFF0C050,
+      }),
+      Colorway('Peacock', {
+        ColorChannel.bottom: 0xFF0F6E78,
+        ColorChannel.bottomMetal: 0xFFFFD9A8,
+      }),
+      Colorway('Violet and silver', {
+        ColorChannel.bottom: 0xFF6A50B8,
+        ColorChannel.bottomMetal: 0xFFE4E8F0,
+      }),
+    ],
+  ),
+  LowPart(
+    id: 'low_dress_dots',
+    slot: PartSlot.bottom,
+    label: 'Dotted halter dress, two frills',
+    cut: LowBottomCut.skirt(
+      const LowSkirt(
+        rise: 0.05,
+        length: 0.29,
+        flare: 0.26,
+        tiers: [0.1, 0.55],
+        ruffle: 0.022,
+      ),
+      bib: true,
+    ),
+    paint: const LowSkirtPaint(
+      sewn: {LowSkirtSewn.lace, LowSkirtSewn.chestBow},
+      print: LowSkirtCloth.dots,
+      folds: 0.6,
+      bodice: LowTopLine.halter,
+    ),
+    own: const {
+      ColorChannel.bottom: 0xFFF58AB8,
+      ColorChannel.bottomTrim: 0xFF1D1C21,
+    },
+    names: const {ColorChannel.bottomTrim: 'Dots, bow and lace'},
+    colorways: const [
+      Colorway('Red and white', {
+        ColorChannel.bottom: 0xFFD0202E,
+        ColorChannel.bottomTrim: 0xFFFFFFFF,
+      }),
+      Colorway('Aqua and navy', {
+        ColorChannel.bottom: 0xFF7CDCDC,
+        ColorChannel.bottomTrim: 0xFF1E2A5C,
+      }),
+      Colorway('Black and lime', {
+        ColorChannel.bottom: 0xFF26252B,
+        ColorChannel.bottomTrim: 0xFFC4F03C,
+      }),
+    ],
+  ),
 ];

@@ -28,6 +28,9 @@ enum LowSkirtSewn {
   ruched, // drawn up at the side seams
   edge, // a dark bound hem
   gathers, // gathered in at the waistband
+  pairs, // two rows of round metal buttons down a dress's front
+  lace, // lace in the second colour along every hem and a bodice's edge
+  chestBow, // a satin bow between a bodice's cups
 }
 
 /// The cloths only skirts come in (`LowTrousers.cloth` has the others).
@@ -56,7 +59,11 @@ class LowSkirtPaint extends LowPaint {
     this.print = LowSkirtCloth.woven,
     this.shine = 0.0,
     this.pleatsFrom = 0.0,
+    this.bodice = LowTopLine.tank,
   });
+
+  /// How a dress's bodice is cut.
+  final LowTopLine bodice;
   final LowSkirtCloth print;
 
   /// How glossy it is (leather, satin), and how far down (0-1) its pleats
@@ -240,6 +247,8 @@ extension _SkirtPaint on _Ps2Painter {
     var sewnIn = 0.0;
     // Folds: what stands out catches the light, what is folded in is dark.
     var fold = 0.0;
+    // (How far up from the hem of what is there.)
+    var edgeUp = deep - d;
     if (!onBand && tiers.isEmpty) {
       final below = rSmooth(bandH, bandH + 0.05, d);
       final shut = w.pleatsFrom * deep;
@@ -285,6 +294,7 @@ extension _SkirtPaint on _Ps2Painter {
         final next = last ? 9.0 : (at[i + 1] - 0.03) * built;
         if (down < from || down >= math.min(till, next)) continue;
         final f = (down - from) / (till - from);
+        edgeUp = math.min(till, next) - down;
         final n = u * 34 + i * 7.3;
         final g = math.sin(n * 2 * math.pi + 3 * _noise(u * 40, i * 5.0 + f));
         fold += w.folds * g * (0.2 - 0.08 * f);
@@ -376,6 +386,19 @@ extension _SkirtPaint on _Ps2Painter {
     }
     if (w.grey > 0) {
       c = _mix(c, (0.72, 0.74, 0.8), (w.grey * (fold + 0.12)).clamp(0.0, 0.5));
+    }
+    if (has(LowSkirtSewn.lace)) {
+      final scallop = 0.004 * math.sin(u * round * 2 * math.pi / 0.014).abs();
+      final deepOf = 0.0125 + scallop;
+      if (edgeUp < deepOf) {
+        final hole = _noise(u * round * 420, edgeUp * 420) > 0.66;
+        c = _mul(_second, lit.clamp(0.45, 1.1) * (hole ? 1.7 : 1));
+      } else {
+        c = _mul(c, 1 - 0.25 * rSmooth(deepOf + 0.006, deepOf, edgeUp));
+      }
+    }
+    if (has(LowSkirtSewn.pairs)) {
+      c = _stud(c, x.abs() - 0.05 * s, d - 0.045 * s, 0.0105 * s);
     }
     if (has(LowSkirtSewn.hemStripes)) {
       final up = deep - d;

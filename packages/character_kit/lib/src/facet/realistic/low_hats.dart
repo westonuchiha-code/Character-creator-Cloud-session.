@@ -397,4 +397,130 @@ final lowHats = <LowPart>[
       }),
     ],
   ),
+  // ------------------------------------------------------ later photos
+  _lowHat(
+    'low_hat_beret',
+    'Beret with a pin',
+    const LowHat(
+      line: [0, 0.81, 45, 0.77, 90, 0.68, 135, 0.56, 180, 0.52],
+      rows: [(0, 0.012), (0.2, 0.014), (0.5, 0.042), (0.84, 0.056), (1, 0.05)],
+      peak: 1.07,
+      square: 2.6,
+      lean: 0.03,
+      side: 0.022,
+    ),
+    const LowHatLook(LowHatStuff.felt),
+    const {_hat: 0xFFB58A60, _accent: 0xFF5A3A26, _trim: 0xFF8A1E2C},
+    const {_accent: 'Edge', _trim: 'Pin'},
+    const [
+      Colorway('Scarlet', {
+        _hat: 0xFFC8202E,
+        _accent: 0xFF6A0F1A,
+        _trim: 0xFFFFE08A,
+      }),
+      Colorway('Black and pink', {
+        _hat: 0xFF26252B,
+        _accent: 0xFF3A3942,
+        _trim: 0xFFFF6FB0,
+      }),
+      Colorway('Teal and orange', {
+        _hat: 0xFF157A80,
+        _accent: 0xFF0B4A50,
+        _trim: 0xFFFF9A3A,
+      }),
+    ],
+  ),
+  _lowHat(
+    'low_hat_cloche',
+    'Cloche with a ribbon',
+    const LowHat(
+      line: [0, 0.7, 45, 0.66, 90, 0.5, 135, 0.36, 180, 0.3],
+      rows: [(0, 0.016), (0.3, 0.017), (0.65, 0.021), (1, 0.021)],
+      peak: 1.12,
+      square: 2.4,
+      brim: LowBrim(-180, 180, [0, 0.012, 90, 0.017], [0, 0.026], bow: 0),
+    ),
+    const LowHatLook(LowHatStuff.felt, ribbon: true),
+    const {_hat: 0xFFC49A74, _accent: 0xFF6A4430, _trim: 0xFF2A2024},
+    const {_accent: 'Ribbon', _trim: 'Flower pin'},
+    const [
+      Colorway('Plum and gold', {
+        _hat: 0xFF6A2A5E,
+        _accent: 0xFFE8B84A,
+        _trim: 0xFFFFE9C0,
+      }),
+      Colorway('Powder blue and red', {
+        _hat: 0xFFA4C8E4,
+        _accent: 0xFFC8283A,
+        _trim: 0xFFFFFFFF,
+      }),
+      Colorway('Moss and peach', {
+        _hat: 0xFF66763A,
+        _accent: 0xFFFFB88A,
+        _trim: 0xFFFF7A5A,
+      }),
+    ],
+  ),
+  _lowHat(
+    'low_hat_sailor',
+    'Sailor hat, brim turned up',
+    const LowHat(
+      line: [0, 0.86, 45, 0.83, 90, 0.75, 135, 0.66, 180, 0.62],
+      rows: [(0, 0.012), (0.55, 0.016), (1, 0.014)],
+      turned: 0.15,
+      peak: 1.12,
+      square: 2.8,
+    ),
+    const LowHatLook(LowHatStuff.canvas),
+    const {_hat: 0xFFF4F4F5, _accent: 0xFF2B3A78},
+    const {_accent: 'Stripe'},
+    const [
+      Colorway('Navy and white', {_hat: 0xFF232C56, _accent: 0xFFFFFFFF}),
+      Colorway('Mint and coral', {_hat: 0xFFBDF0DA, _accent: 0xFFFF6A55}),
+      Colorway('Pink and grape', {_hat: 0xFFFBC2D8, _accent: 0xFF6A3AA0}),
+    ],
+  ),
+  _lowHat(
+    'low_hat_helmet_moto',
+    'Motocross helmet and goggles',
+    const LowHat(
+      line: [0, 0.8, 60, 0.79, 90, 0.4, 135, 0.12, 180, 0.08],
+      rows: [(0, 0.03)],
+      helmet: true,
+      brim: LowBrim(
+        -52,
+        52,
+        [
+          -52, 0.02, -40, 0.066, -20, 0.088, 0, 0.092, 20, 0.088, 40, 0.066, //
+          52, 0.02,
+        ],
+        [0, 0.014],
+        bow: 0.018,
+      ),
+    ),
+    const LowHatLook(LowHatStuff.helmet, brimColor: 0, underColor: 1),
+    const {_hat: 0xFFF2F3F6, _accent: 0xFFF0409A, _trim: 0xFF38B8F0},
+    const {
+      _hat: 'Shell',
+      _accent: 'Flashes and goggles',
+      _trim: 'Lens and stripes',
+    },
+    const [
+      Colorway('Black, lime and orange', {
+        _hat: 0xFF26272C,
+        _accent: 0xFFB8F02E,
+        _trim: 0xFFFF8A2B,
+      }),
+      Colorway('Yellow, blue and red', {
+        _hat: 0xFFFFD21E,
+        _accent: 0xFF2350C8,
+        _trim: 0xFFE8382E,
+      }),
+      Colorway('Red, white and gold', {
+        _hat: 0xFFC8202E,
+        _accent: 0xFFF6F4F0,
+        _trim: 0xFFF0B52E,
+      }),
+    ],
+  ),
 ];
