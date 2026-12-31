@@ -269,6 +269,7 @@ final rivalBlock = TownBlock(
           roofColour: 0xFF38303A,
           arches: true,
           lit: true,
+          rooms: const {'door': "Your rival's house"},
           wings: [
             BuildingWing(
               side: WingSide.left,

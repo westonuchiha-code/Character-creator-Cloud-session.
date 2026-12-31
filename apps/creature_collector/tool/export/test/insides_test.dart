@@ -28,7 +28,15 @@ const _named = <String, List<String>>{
     'tube_1', 'tube_2', 'tube_3', 'tube_4', 'tube_5', 'tube_6', //
     'cage_1', 'cage_2', 'cage_3', 'control_panel', 'scope',
   ],
+  'rival_house': [
+    'sewing_machine', 'sewing_chair', 'sewing_lamp', 'wardrobe', //
+    'mirror', 'empty_cage', 'fridge', 'stove', 'sink', 'cabinet', //
+    'bookshelf', 'clock', 'sofa',
+  ],
 };
+
+/// How many places for people each room has.
+const _people = {'lab_inside': 4, 'rival_house': 1};
 
 void main() {
   test('every way out leads to a room or area there is', () {
@@ -36,7 +44,11 @@ void main() {
     final all = {town.name, for (final make in insides.values) make().name};
     expect(all, hasLength(insides.length + 1));
     final inward = {for (final b in town.buildings) ...b.rooms.values};
-    expect(inward, {homeDownstairs().name, labInside().name});
+    expect(inward, {
+      homeDownstairs().name,
+      labInside().name,
+      rivalHouse().name,
+    });
     for (final make in insides.values) {
       final outs = make().marks.where((m) => m.kind == MarkKind.exit);
       expect(outs, isNotEmpty);
@@ -80,7 +92,7 @@ void main() {
         expect(r.objects.length, d.objects.length);
         expect(r.openings.length, d.openings.length);
         expect(r.marks.length, d.marks.length);
-        expect(r.decks.length + r.pits.length, name == 'lab_inside' ? 0 : 1);
+        expect(r.decks.length + r.pits.length, name.startsWith('home') ? 1 : 0);
         for (final k in r.decks) {
           expect(k.stairs, hasLength(1));
         }
@@ -88,6 +100,26 @@ void main() {
           expect(p.stairs, hasLength(1));
         }
       });
+
+      test(
+        'a monster as big as a person can walk beside you from the door',
+        () {
+          final (_, open) = _open(d);
+          final m = d.marks.firstWhere((m) => m.kind == MarkKind.exit);
+          final (x, z) = _cell(d, m.x, m.z);
+          // (Two metres square clear within a few steps of the way in.)
+          var room = false;
+          for (var i = x - 6; i <= x + 3; i++) {
+            for (var j = z - 7; j <= z; j++) {
+              room |= [
+                for (var a = 0; a < 4; a++)
+                  for (var b = 0; b < 4; b++) (i + a, j + b),
+              ].every(open.contains);
+            }
+          }
+          if (name != 'home_bedroom') expect(room, isTrue);
+        },
+      );
 
       test('its things are in the file by name', () {
         for (final id in _named[name]!) {
@@ -102,16 +134,26 @@ void main() {
 
       test('its marks are in the file, and can be stood on', () {
         expect(nodes.keys, containsAll(['mark_start_0', 'mark_exit_0']));
-        if (name == 'lab_inside') {
-          expect(
-            nodes.keys,
-            containsAll([for (var i = 0; i < 4; i++) 'mark_npc_$i']),
-          );
-        }
+        final people = d.marks.where((m) => m.kind == MarkKind.npc).length;
+        expect(people, _people[name] ?? 0);
+        expect(
+          nodes.keys,
+          containsAll([for (var i = 0; i < people; i++) 'mark_npc_$i']),
+        );
         final (from, open) = _open(d);
         for (final m in d.marks) {
           if (m.kind == MarkKind.bed) continue;
           final c = _cell(d, m.x, m.z);
+          // (Someone sitting: on a seat, with a way to it.)
+          if (m.kind == MarkKind.npc && _seat(d, c)) {
+            final (x, z) = c;
+            expect(
+              [(x + 1, z), (x - 1, z), (x, z + 1), (x, z - 1)].any(from),
+              isTrue,
+              reason: 'the seat at ${m.x} ${m.z} is cut off',
+            );
+            continue;
+          }
           expect(open, contains(c), reason: '${m.kind.name} at ${m.x} ${m.z}');
           expect(from(c), isTrue, reason: '${m.kind.name} is cut off');
         }
@@ -119,6 +161,13 @@ void main() {
     });
   }
 }
+
+/// Whether something to sit on stands in cell [c].
+bool _seat(RoomDesign d, (int, int) c) => d.objects.any(
+  (o) =>
+      roomObjectType(o.type)!.tags.seats.isNotEmpty &&
+      objectCells(o).contains(c),
+);
 
 (int, int) _cell(RoomDesign d, double x, double z) => (
   ((x + d.widthM / 2) * 2).floor().clamp(0, d.width - 1),

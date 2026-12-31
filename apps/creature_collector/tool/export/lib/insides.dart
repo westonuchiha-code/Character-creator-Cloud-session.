@@ -391,7 +391,7 @@ RoomDesign cornerStore() {
             kind: OpeningKind.door,
             wall: RoomWall.front,
             at: 6,
-            style: 'entry',
+            style: 'slatted',
           ),
           const RoomOpening(
             id: 'stairs_door',
@@ -462,11 +462,123 @@ RoomDesign cornerStore() {
   );
 }
 
+/// The colour of the rival's curtains, the same from outside
+/// (blocks.dart).
+const _rivalCloth = 0xFF5A4A58;
+
+/// Your rival's house, next door: both front windows boarded over, and
+/// under the one with a light behind it the sewing machine, where the
+/// rival's sister is up late. The kitchen at the back, the way up the
+/// tower shut, and an empty cage by the door.
+RoomDesign rivalHouse() {
+  const curtains = InsideWindow(WindowLook.curtains, cloth: _rivalCloth);
+  const dirty = InsideWindow(WindowLook.dirty);
+  final s = _Set(
+    repairRoom(
+      RoomDesign(
+        name: "Your rival's house",
+        width: 14,
+        depth: 17,
+        height: 2.9,
+        floor: 'walnut',
+        walls: 'phPaperLilac',
+        ceiling: 'phPaperCeiling',
+        style: RoomStyle.realistic,
+        openings: [
+          const RoomOpening(
+            id: 'front_door',
+            kind: OpeningKind.door,
+            wall: RoomWall.front,
+            at: 6,
+            style: 'slatted',
+          ),
+          const RoomOpening(
+            id: 'tower_door',
+            kind: OpeningKind.door,
+            wall: RoomWall.left,
+            at: 8,
+            style: 'plank',
+            locked: true,
+          ),
+          _window(
+            'window_front_1',
+            RoomWall.front,
+            2,
+            const InsideWindow(
+              WindowLook.curtains,
+              cloth: _rivalCloth,
+              boards: true,
+            ),
+            wide: 2,
+            style: 'arch',
+          ),
+          _window(
+            'window_front_2',
+            RoomWall.front,
+            10,
+            const InsideWindow(WindowLook.glow, boards: true),
+            wide: 2,
+            style: 'arch',
+          ),
+          for (final (id, wall, at, pane) in const [
+            ('window_back_1', RoomWall.back, 2, dirty),
+            ('window_back_2', RoomWall.back, 10, curtains),
+            ('window_left_1', RoomWall.left, 3, curtains),
+            ('window_left_2', RoomWall.left, 12, dirty),
+            ('window_right_1', RoomWall.right, 3, dirty),
+            ('window_right_2', RoomWall.right, 12, curtains),
+          ])
+            _window(id, wall, at, pane, wide: 2, style: 'arch'),
+        ],
+      ),
+    ),
+  );
+  s
+    // The sister's corner.
+    ..put('sewing_machine', 'reSewing', 10, 16, 2)
+    ..put('sewing_chair', 'reChair', 10, 15, 0, way: 'darkOak')
+    ..put('sewing_lamp', 'reFloorLamp', 12, 16, 0, way: 'redShade')
+    ..put('wardrobe', 'reWardrobe', 13, 14, 3, way: 'darkOak')
+    ..put('mirror', 'hmMirrorTall', 13, 10, 3, way: 'plumGold')
+    ..put('screen', 'inScreen', 9, 12, 0, way: 'dusk')
+    // The kitchen, along the back.
+    ..put('fridge', 'reFridge', 0, 0, 0, way: 'powderBlue')
+    ..put('sink', 'reSink', 2, 0, 0, way: 'brown')
+    ..put('stove', 'reStove', 4, 0, 0, way: 'charcoal')
+    ..put('cabinet', 'inGlassCabinet', 6, 0, 0, way: 'midnight')
+    ..put('table', 'reTable', 3, 4, 0, way: 'dark')
+    ..put('table_chair_1', 'reChair', 4, 3, 0, way: 'darkOak')
+    ..put('table_chair_2', 'reChair', 4, 6, 2, way: 'darkOak')
+    ..put('mug', 'mug', 3, 4, 0)
+    // The sofa, on the right.
+    ..put('rug', 'rug', 9, 5, 1)
+    ..put('sofa', 'reSofa', 12, 5, 3, way: 'oxblood')
+    ..put('low_table', 'hmCoffeeWood', 9, 6, 1, way: 'walnut')
+    ..put('bookshelf', 'shelf', 12, 0, 0)
+    ..put('clock', 'hmWallClock', 9, 0, 0)
+    ..put('old_rug', 'skRug', 4, 10, 0, way: 'rustSky')
+    // The rival's own things, by the door.
+    ..put('dresser', 'hmDresser', 2, 16, 2, way: 'limeGrey')
+    ..put('empty_cage', 'reCage', 2, 16, 2, way: 'black')
+    ..put('plant', 'rePlant', 4, 16, 0, way: 'dying')
+    ..put('crate_1', 'crate', 0, 16, 0)
+    ..put('crate_2', 'crate', 0, 15, 0);
+  return s.d.copyWith(
+    marks: const [
+      RoomMark(MarkKind.start, 0, 3.3, facing: 180),
+      RoomMark(MarkKind.exit, 0, 3.9, to: 'First town'),
+      // (The rival's sister, sitting at the machine, her back to you.)
+      RoomMark(MarkKind.npc, 1.75, 3.5),
+    ],
+  );
+}
+
 /// Every inside, by its file's name (assets/exports/<name>.glb).
 final insides = <String, RoomDesign Function()>{
   'home_bedroom': homeBedroom,
   'home_downstairs': homeDownstairs,
   'lab_inside': labInside,
+  'rival_house': rivalHouse,
 };
 
 /// Rooms made and kept for later: in no town yet, and not written with
