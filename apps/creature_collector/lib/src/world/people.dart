@@ -28,6 +28,13 @@ class Someone {
   /// From how far you can talk to them, metres.
   double get reach => 1.2;
 
+  /// Which way what they sit on faces (null: they stand).
+  double? get seat => null;
+
+  /// Nobody comes nearer than [room] to this, metres.
+  (double, double) get middle => (x, z);
+  double get room => 0.55;
+
   /// Goes [dt] on towards ([tx], [tz]) at [pace]. True: there.
   bool goTo(double tx, double tz, double dt, double pace, Place p) {
     final dx = tx - x, dz = tz - z, d = math.sqrt(dx * dx + dz * dz);
@@ -59,9 +66,28 @@ class Sitter extends Someone {
   Sitter._(String id, String place, Spot s)
     : super(id, place, s.x, s.y, s.z, s.facing);
 
+  @override
+  late final double seat = facing;
+
   /// (Over the table, too.)
   @override
   double get reach => 1.75;
+}
+
+/// Someone on a log or a bench out of doors, who gets up from it: there is
+/// always room to before them.
+class Rester extends Sitter {
+  Rester.at(super.id, super.p, super.spot) : super.at();
+
+  /// How far before the seat's middle they stand up, metres. The view sets
+  /// it, from their own move.
+  double before = 0.4;
+
+  @override
+  (double, double) get middle =>
+      (x + math.sin(seat) * before, z + math.cos(seat) * before);
+  @override
+  double get room => 0.9;
 }
 
 /// Whom a monster walks behind: where they are and how fast they go.

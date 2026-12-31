@@ -9,7 +9,7 @@ import 'package:engine3d/engine3d.dart';
 
 import '../battle/monsters.dart' show kinds, partners;
 import '../world/boxes.dart';
-import '../world/people.dart' show Follower, Someone;
+import '../world/people.dart' show Follower, Rester, Someone;
 import '../world/place.dart';
 import '../world/things.dart' show isClock, partnerSpot;
 import '../world/walker.dart';
@@ -77,13 +77,17 @@ class WorldView {
       for (final MapEntry(key: id, value: rest) in _otherFiles.entries)
         id: await person(id, rest),
     };
-    final gives = others['road_walker']!.clip('giveItem');
+    final walker = others['road_walker']!, gives = walker.clip('giveItem');
+    double long(String move) =>
+        (walker.clip(move)['duration']! as num).toDouble();
     final v = WorldView._(
       World(places, walks: you.walks, runs: you.runs, ways: joined)
         ..phoneMoves = phone.moves
         ..giving = (
           hands: (gives['handoffAt']! as num).toDouble(),
-          over: (gives['duration']! as num).toDouble(),
+          over: long('giveItem'),
+          up: long('benchUp'),
+          down: long('benchSit'),
         ),
       rooms,
       you,
@@ -99,6 +103,9 @@ class WorldView {
         'coat_spores', //
       ], file),
     );
+    for (final p in v.world.people) {
+      if (p is Rester) p.before = others[p.looks]!.before;
+    }
     v.scene.root
       ..add(you.root)
       ..add(v._effects.root);
@@ -161,14 +168,14 @@ class WorldView {
     'professor': 'idle',
     'rival': 'idle',
     'rival_sister': 'tableListen',
-    'road_walker': 'idle',
+    'road_walker': 'benchIdle',
     'road_jumper': 'idle',
   };
 
   /// What some do while they speak.
   static const _speaks = {
     'rival_sister': 'tableTalk',
-    'road_walker': 'talkCalm',
+    'road_walker': 'benchTalk',
     'road_jumper': 'talkExplain',
   };
 
@@ -256,7 +263,7 @@ class WorldView {
       _shows(v.root, here);
       if (!here) continue;
       v
-        ..stand(p.x, p.y, p.z, p.facing)
+        ..stand(p.x, p.y, p.z, p.facing, seat: p.seat)
         ..advance(
           dt,
           speed: p.speed,

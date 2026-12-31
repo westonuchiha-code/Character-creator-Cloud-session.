@@ -85,8 +85,7 @@ class World with Asks {
     final road = places['road_1'];
     if (road != null) {
       people.addAll([
-        // (He sits, once there is the log to sit on.)
-        Someone.at('road_walker', road, 'npc_0'),
+        Rester.at('road_walker', road, 'npc_0'),
         Someone.at('road_jumper', road, 'npc_1'),
       ]);
     }
@@ -619,9 +618,14 @@ class World with Asks {
   })
   phoneMoves = (pickUp: 1, take: 0.5, hangUp: 1, back: 0.5, at: null);
 
-  /// Seconds: a thing is in your hand, and the move over, when somebody gives
-  /// you one. The view sets them, from the move.
-  ({double hands, double over}) giving = (hands: 1, over: 2);
+  /// Seconds: getting up from the log, until a thing is in your hand and the
+  /// giving over, and sitting down again. The view sets them, from the moves.
+  ({double up, double hands, double over, double down}) giving = (
+    up: 2,
+    hands: 1,
+    over: 2,
+    down: 2,
+  );
 
   /// How black the picture is, 0 to 1.
   double black = 1;
@@ -834,12 +838,13 @@ class World with Asks {
   void _apart() {
     for (final p in people) {
       if (p.place != place.id) continue;
-      final dx = you.x - p.x, dz = you.z - p.z;
+      final (px, pz) = p.middle;
+      final dx = you.x - px, dz = you.z - pz;
       final d = math.sqrt(dx * dx + dz * dz);
-      if (d > 0.55 || d < 1e-6) continue;
+      if (d > p.room || d < 1e-6) continue;
       final (ox, oz) = place.solids.pushOut(
-        p.x + dx / d * 0.55,
-        p.z + dz / d * 0.55,
+        px + dx / d * p.room,
+        pz + dz / d * p.room,
         Walker.radius,
         you.y + you.step,
         you.y + Walker.tall,
@@ -959,11 +964,25 @@ class World with Asks {
     _do(() {
       if (!team.put('potion')) return say(hikerWaits);
       story.gifted = true;
-      final p = _who('road_walker')..doing = 'giveItem';
+      // Up from the log, it is put in your hand, and down again.
+      final p = _who('road_walker')..doing = 'benchUp';
+      final sat = p.facing;
+      _wait(giving.up);
+      _do(() => p.doing = 'idle');
+      _acts.add((dt) => p.turnTo(you.x, you.z, dt));
+      _do(() => p.doing = 'giveItem');
       _wait(giving.hands);
       _do(() => say(hikerGave.sublist(0, 1)));
       _wait(giving.over - giving.hands);
-      _do(() => p.doing = null);
+      _do(() => p.doing = 'idle');
+      _acts.add((dt) => p.turnTo(p.x + math.sin(sat), p.z + math.cos(sat), dt));
+      _do(() => p.doing = 'benchSit');
+      _wait(giving.down);
+      _do(() {
+        p
+          ..doing = null
+          ..facing = sat;
+      });
       _say(hikerGave.sublist(1));
     });
   }

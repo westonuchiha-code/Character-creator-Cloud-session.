@@ -70,6 +70,7 @@ class PersonView {
 
   /// How far before their feet's middle the seat of [rest] is, metres: they
   /// are set down with that on the chair.
+  double get before => -_seat;
   late final double _seat = () {
     final all = (clip(rest)['everyday'] as Json?)?['furniture'] as List?;
     for (final f in (all ?? const []).cast<Json>()) {
@@ -78,13 +79,16 @@ class PersonView {
     return 0.0;
   }();
 
-  void stand(double x, double y, double z, double facing) => root
-    ..position = Vector3(
-      x - math.sin(facing) * _seat,
-      y,
-      z - math.cos(facing) * _seat,
-    )
-    ..rotation = Quaternion.axisAngle(Vector3(0, 1, 0), facing);
+  /// ([seat]: which way what they sit on faces, if they have got up and
+  /// turned from it.)
+  void stand(double x, double y, double z, double facing, {double? seat}) =>
+      root
+        ..position = Vector3(
+          x - math.sin(seat ?? facing) * _seat,
+          y,
+          z - math.cos(seat ?? facing) * _seat,
+        )
+        ..rotation = Quaternion.axisAngle(Vector3(0, 1, 0), facing);
 
   /// [speed]: metres a second over the ground; [pace]: how fast [move] goes.
   void advance(

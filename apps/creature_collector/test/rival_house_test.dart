@@ -3,7 +3,6 @@
 import 'package:creature_collector/src/game/session.dart';
 import 'package:creature_collector/src/scene/world_view.dart';
 import 'package:creature_collector/src/world/boxes.dart';
-import 'package:creature_collector/src/world/people.dart';
 import 'package:flutter/widgets.dart' show Size;
 import 'package:flutter_test/flutter_test.dart';
 
@@ -36,7 +35,7 @@ void main() {
     final door = w.place.spot('rival_door')!;
     run([Go(door.x, door.z), Rest(1.5)]);
     expect(w.place.id, 'rival_house');
-    final she = w.people.whereType<Sitter>().single;
+    final she = w.people.firstWhere((p) => p.id == 'rival_sister');
     // To the table's front, over it from her.
     run([Go(she.x, she.z + 1.55), LookAt('table')]);
     final (x, z, facing) = (she.x, she.z, she.facing);
