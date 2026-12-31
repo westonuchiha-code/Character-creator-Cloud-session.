@@ -1,6 +1,7 @@
 // The dark woods (dark_woods.dart): every piece in the exported file, in
 // the realistic look and the drawn one, in its colours and with its weight
 // kept; grass and reeds walked through; the wall of pines along a line.
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -166,6 +167,14 @@ void main() {
       final nodes = (j['nodes']! as List).cast<Map>();
       for (final s in (e['spans'] as List).cast<Map>()) {
         expect(nodes.any((n) => n['name'] == s['node']), isTrue);
+        // (Its shade with it, where it stands up.)
+        final up = [
+          for (var i = 0; i < (s['top'] as List).length; i++)
+            ((s['top'] as List)[i] as num) -
+                (((s['line'] as List)[i] as List)[1] as num),
+        ].reduce(math.max);
+        final shade = '${(s['node'] as String).substring(7)}_shadow';
+        expect(nodes.any((n) => n['name'] == shade), up > 0.1, reason: shade);
         expect((s['top'] as List).length, (s['line'] as List).length);
       }
       return e;
@@ -181,7 +190,9 @@ void main() {
     // Land 2 m higher behind it, but not at its left end.
     final held = rises(run((i, j) => j < 15 && i > 20 ? 2 : 0));
     expect(held.first, closeTo(0, 0.01));
-    expect(held.last, closeTo(2, 0.01));
+    expect(held[held.length - 4], closeTo(2, 0.01));
+    // (Its end goes down into the slope: no cut end beside a way up.)
+    expect(held.last, closeTo(0, 0.01));
     // Level ground: its own height, or the one it is given.
     expect(
       rises(run((i, j) => 0)).every((r) => (r - 1.5).abs() < 0.01),

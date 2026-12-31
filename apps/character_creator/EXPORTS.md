@@ -7570,7 +7570,8 @@ of those points (a unit vector, x and z); `depth` how far it stands
 behind its line (3.7 m cedars, 1.9 m rock and earth banks) and `height`
 how high. An earth bank's spans have `top` too: the height (room y) of the
 land it holds at each of those points, so a game that lets you jump down a
-bank knows how far; where `top` is `line`'s own height there is no bank. A
+bank knows how far; where `top` is `line`'s own height there is no bank
+(over its last 2 m a bank goes down into the slope beside it). A
 simple collision: a wall along `line`, `depth` thick toward `back`,
 `height` high.
 

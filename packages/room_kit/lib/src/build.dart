@@ -59,6 +59,7 @@ import 'street_objects.dart'
         fencePanelType,
         hoardingPanelType,
         liningSpanType,
+        LiningPoint,
         poleWirePoints,
         poleWiresType,
         hillFaceType,

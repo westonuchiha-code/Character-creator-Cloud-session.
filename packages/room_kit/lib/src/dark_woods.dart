@@ -1067,7 +1067,7 @@ void _dwEarthBank(
       0 => (lip + 0.05, rise - (0.15 + 0.12 * h(j, 22)) * s),
       1 => (lip + 0.1 * s, rise + 0.03),
       2 => (0.9, rise + 0.05),
-      _ => (1.9, rise - 0.04),
+      _ => (1.9, rise - 0.16),
     };
     // (With nothing to hold, it is under the land.)
     return Vector3(x + bx * d, y0 + y - 0.12 * (1 - s), z + bz * d);

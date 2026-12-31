@@ -384,15 +384,26 @@ LiningLayout _lay(RoomDesign d, RoomLining l) {
               for (var q = a; q <= b; q++)
                 () {
                   final (x, z, bx, bz, _) = line[q];
+                  final y0 = groundHeight(d, x, z);
+                  final land = groundHeight(d, x + bx * depth, z + bz * depth);
                   return (
                     x: x - ox,
                     z: z - oz,
                     bx: bx,
                     bz: bz,
-                    y0: groundHeight(d, x, z),
-                    y1: holds
-                        ? groundHeight(d, x + bx * depth, z + bz * depth)
-                        : groundHeight(d, x, z) + l.tall,
+                    y0: y0,
+                    y1: !holds
+                        ? y0 + l.tall
+                        : l.kind == LiningKind.bank
+                        ? y0 +
+                              (land - y0) *
+                                  _runsOut(
+                                    math.min(
+                                      arcs[q] - arcs[k],
+                                      arcs[end] - arcs[q],
+                                    ),
+                                  )
+                        : land,
                     arc: arcs[q],
                     i: q,
                   );
@@ -406,6 +417,13 @@ LiningLayout _lay(RoomDesign d, RoomLining l) {
     k = end + 1;
   }
   return LiningLayout(l, spans);
+}
+
+/// How much of an earth bank stands [from] m from its end: over its last
+/// 2 m it goes down into the slope, so a way up beside it has no cut end.
+double _runsOut(double from) {
+  final t = (from / 2).clamp(0.0, 1.0);
+  return t * t * (3 - 2 * t);
 }
 
 /// The node of span [id] in a room's file.
