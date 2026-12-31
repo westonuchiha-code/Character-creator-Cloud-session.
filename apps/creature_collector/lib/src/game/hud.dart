@@ -347,7 +347,7 @@ class Hud {
           if (i == box.chosen) {
             final r = Rect.fromLTWH(
               p.dx - 4 * dot,
-              p.dy - dot,
+              p.dy + dot,
               _wide(what, dot) + 8 * dot,
               _line * dot,
             );
