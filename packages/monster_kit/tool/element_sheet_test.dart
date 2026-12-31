@@ -96,9 +96,23 @@ Future<void> _save(
   return (m.model.joint(hook.joint).bind + hook.offset, wide);
 }
 
+/// SET=slot:option,...: with those parts instead (elementParts:none,...).
+MonsterDesign _set(MonsterDesign d) {
+  const set = String.fromEnvironment('SET');
+  if (set.isEmpty) return d;
+  return MonsterKit.repair(
+    d.copyWith(
+      parts: {
+        ...d.parts,
+        for (final p in set.split(',')) p.split(':').first: p.split(':').last,
+      },
+    ),
+  );
+}
+
 /// PLAIN=true: without its element, in a pale coat, to judge its shape.
 MonsterDesign _plain(MonsterDesign d) => !const bool.fromEnvironment('PLAIN')
-    ? d
+    ? _set(d)
     : MonsterKit.repair(
         d.copyWith(
           parts: {...d.parts, for (final s in elementSlots) s.id: 'none'},
@@ -135,10 +149,7 @@ void main() {
 
     double span(Monster m) {
       final (lo, hi) = m.model.bounds;
-      return math.max(
-            hi.y - lo.y,
-            math.max(hi.z - lo.z, hi.x - lo.x) * 0.8,
-          ) *
+      return math.max(hi.y - lo.y, math.max(hi.z - lo.z, hi.x - lo.x) * 0.8) *
           1.15;
     }
 

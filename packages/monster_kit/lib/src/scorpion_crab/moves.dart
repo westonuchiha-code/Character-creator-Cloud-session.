@@ -570,7 +570,7 @@ ScPose _toxic(ScorpionCrabRig rig, double t) {
 const _clackTime = 2.2, _clackCall = 1.42;
 
 /// When the claws clack (a leg beats, on one with no claws).
-const _clacks = [0.45, 0.72, 0.95, 1.14, 1.29, _clackCall];
+const scorpionCrabClacks = [0.45, 0.72, 0.95, 1.14, 1.29, _clackCall];
 
 /// Clack for help: stands up tall, claws high, and clacks them quicker
 /// and quicker, stamping, till the last one rings out. With no claws its
@@ -583,7 +583,7 @@ ScPose _clack(ScorpionCrabRig rig, double t) {
   // 1 the moment a pair snaps shut, falling off after.
   var snap = 0.0;
   var beat = 0;
-  for (final (i, c) in _clacks.indexed) {
+  for (final (i, c) in scorpionCrabClacks.indexed) {
     snap = math.max(snap, _bump(t, c - 0.06, c, c + 0.13));
     if (t > c + 0.06) beat = i + 1;
   }

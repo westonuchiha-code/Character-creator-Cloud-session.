@@ -169,7 +169,7 @@ Each kind has its own skeleton, parts, colours and moves. The design is a `Monst
 
 ## Dog (`dog`)
 
-- **Ready-made**: Golden Dog, Black and Tan Guard, White Bulldog, White Pup, Old Black Dog, Yellow Dog, Scruffy Terrier, Lean Runner, Low Rider, Pocket Pup, Snow Fox Dog, Spotted Coach Dog, Woolly Water Dog
+- **Ready-made**: Golden Dog, Black and Tan Guard, White Bulldog, White Pup, Old Black Dog, Yellow Dog, Scruffy Terrier, Lean Runner, Low Rider, Pocket Pup, Snow Fox Dog, Spotted Coach Dog, Woolly Water Dog, Lightning Hound
 - **Colourways**: Biscuit, Golden, Black and Tan, White, Yellow, Old Black, Midnight Teal, Strawberry Milk, Rust and Slate, Honey Plum, Moss and Cream, Cocoa Mint, Snow and Ink
 - **Moves**: Idle, standing (loop) `idle` / Battle idle, braced (loop) `battleIdle` / Walk (loop) `walk` / Trot (loop) `trot` / Run, a gallop (loop) `run` / Creep, stalking low (loop) `creep` / Sniff the ground (loop) `sniff` / Sit (loop) `sit` / Lie down, head up (loop) `lie` / Rest, lying on one hip (loop) `rest` / Sleep, head on its paws (loop) `sleep` / Bark (loop) `bark` / Happy, tail wagging (loop) `happy` / Scratch behind its ear (loop) `scratch` / Beg, sat up (loop) `beg` / Nervous (loop) `nervous` / Scared, cowering (loop) `scared` / Irritated (loop) `irritated` / Snarl (loop) `threat` / Sick, head hanging (loop) `sick` / Bite (once) `attack` / Howl (once) `castMagic` / Hit (once) `hit` / Guard, braced low (loop) `guard` / Dodge, a hop aside (once) `dodge` / Knocked out, falls on its side (once) `ko` / Victory, a play bow and a bounce (loop) `victory`
 
@@ -213,9 +213,26 @@ Each kind has its own skeleton, parts, colours and moves. The design is a `Monst
 - **Tail** (`parts.tail`): Straight `otter`, Sickle (carried up) `sickle`, Curled over the back `curled`, Whip `whip`, Plume `plume`, Bobtail `bob`, Corkscrew `screw`
 - **Sliders**: Tail length 50% to 150%
 
+## Dog: Element > Skin
+
+- **Element skin** (`parts.elementSkin`): None `none`, Electric: an old lightning scar `electricScars`
+
+## Dog: Element > Parts
+
+- **Element parts** (`parts.elementParts`): None `none` / Electric: sparks between its teeth `electricBite` / Electric: scruff rises when it fights `electricBristles` / Electric: current runs up its back into its bite `electricCrackle` / Electric: scruff, back and teeth `electricStorm`
+- **Sliders**: Spark and light size 50% to 180%
+
+## Dog: Element > Effect
+
+- **Element effect** (`parts.elementEffect`): None `none`, Electric: a spark off it now and then `electricSparks`
+
 ## Dog: Colours > Colours
 
 - **Colours of your own**: Coat, Pattern, Underside, Nose and pads, Eyes, Claws, Tongue and mouth, Points, Tag and studs, Collar
+
+## Dog: Element > Colours
+
+- **Colours of your own**: Element glow, Element, brightest
 
 ## Cat (`cat`)
 
@@ -286,7 +303,7 @@ Each kind has its own skeleton, parts, colours and moves. The design is a `Monst
 
 ## Slime (`slime`)
 
-- **Ready-made**: Green Blob, Ice Cube, Toxic Puddle, Sand Pyramid, Sprout Slime, Cherry Jelly, Bone Cube, Treasure Cube, Moss Mound, Glow Dome, Amber Wave, Honeycomb Mass, Ooze Brute, Tentacle Ooze, Tar Maw, Sludge Horror, Bubble Buddy, Lava Blob, Cyclops Jelly, Sword Swallower, Bone Puddle, Feeler Blob, Thorn Jelly, Ghost Ooze, Blue Blob
+- **Ready-made**: Green Blob, Ice Cube, Toxic Puddle, Sand Pyramid, Sprout Slime, Cherry Jelly, Bone Cube, Treasure Cube, Moss Mound, Glow Dome, Amber Wave, Honeycomb Mass, Ooze Brute, Tentacle Ooze, Tar Maw, Sludge Horror, Bubble Buddy, Lava Blob, Cyclops Jelly, Sword Swallower, Bone Puddle, Feeler Blob, Thorn Jelly, Ghost Ooze, Blue Blob, Deep Light
 - **Colourways**: Lime Jelly, Grape Soda, Blood Orange, Glacier Mint, Amber Honey, Tar Pit, Toxic Waste, Bubblegum, Midnight Ink, Lava Lamp, Sea Glass, Swamp Moss, Pumpkin Spice, Ghost Milk, Cherry Cola, Neon Teal, Sunset Duo, Rust Ooze, Acid Pool, Dune
 - **Moves**: Idle, jiggling (loop) `idle` / Battle idle, bouncing (loop) `battleIdle` / Walk, a squishing slide (loop) `walk` / Run, bounding hops (loop) `run` / Creep, oozing low (loop) `creep` / Resting, melted low (loop) `rest` / Happy, bouncing (loop) `happy` / Scared, shivering (loop) `scared` / Aggressive, reared up (loop) `threat` / Lunge (once) `attack` / Spit (once) `castMagic` / Body slam, a heavy leap and splat (once) `bodySlam` / Lash, quick (once) `lash` / Splash, sticks everybody down (once) `splash` / Swells up, a power-up (once) `swellUp` / Calls for help, waving up tall (once) `callBlobs` / Hit (once) `hit` / Guard, pulled in flat (loop) `guard` / Dodge, a hop aside (once) `dodge` / Knocked out, melts (once) `ko` / Victory, springing (loop) `victory`
 
@@ -327,13 +344,30 @@ Each kind has its own skeleton, parts, colours and moves. The design is a `Monst
 - **Inside** (`parts.inside`): Nothing `none`, Bubbles `bubbles`, Nucleus `nucleus`, Bones `bones`, A skull `skull`, Skull and bones `remains`, Coins `coins`, A sword `sword`, Coins and a sword `hoard`
 - **Sliders**: Size of what is inside 60% to 130%
 
+## Slime: Element > Skin
+
+- **Element skin** (`parts.elementSkin`): None `none`, Electric: glowing nerves in the jelly `electricNerves`
+
+## Slime: Element > Parts
+
+- **Element parts** (`parts.elementParts`): None `none`, Electric: rows of living lights `electricLights`
+- **Sliders**: Spark and light size 50% to 180%
+
+## Slime: Element > Effect
+
+- **Element effect** (`parts.elementEffect`): None `none`, Electric: lit specks drifting round it `electricMotes`
+
 ## Slime: Colours > Colours
 
-- **Colours of your own**: Jelly, Deep colour, Eyes, Mouth, Teeth and fangs, Bones, Gold, Steel, Topping
+- **Colours of your own**: Jelly, Deep colour, Eyes, Mouth, Teeth and fangs, Bones, Gold, Steel, Topping, Element glow, Element, brightest
+
+## Slime: Element > Colours
+
+- **Colours of your own**: Element glow, Element, brightest
 
 ## Scorpion / crab (`scorpionCrab`)
 
-- **Ready-made**: Emperor Scorpion, Desert Scorpion, Fat-tail Scorpion, Bark Scorpion, Forest Scorpion, Hairy Scorpion, Whip Scorpion, Tailless Whip, Red Rock Crab, Blue Swimmer, Land Crab, Fiddler Crab, Ghost Crab, King Crab, Spider Crab, Hermit Crab, Coconut Crab, Shore Crab, Horseshoe Crab, Crabpion, Hermit Stinger, Siege Crab, Scythe Runner, Pincer Tail, Dome Lancer, Water Crab, Giant Armoured Crab
+- **Ready-made**: Emperor Scorpion, Desert Scorpion, Fat-tail Scorpion, Bark Scorpion, Forest Scorpion, Hairy Scorpion, Whip Scorpion, Tailless Whip, Red Rock Crab, Blue Swimmer, Land Crab, Fiddler Crab, Ghost Crab, King Crab, Spider Crab, Hermit Crab, Coconut Crab, Shore Crab, Horseshoe Crab, Crabpion, Hermit Stinger, Siege Crab, Scythe Runner, Pincer Tail, Dome Lancer, Storm Scorpion, Water Crab, Giant Armoured Crab
 - **Colourways**: Desert Straw, Lava Crawler, Sally Neon, Cobalt Tide, Glass Ghost, Bubblegum Bruiser, Toxic Neon, Gold Pharaoh, Midnight Arcade, Coral Candy, Rust and Patina, Ice Pop, Hazard Stripe, Moss Tank, Grape Soda, Sunset Boulevard, Obsidian Ruby, Sea Glass, Cream Soda, Volt, Drowned Lantern
 - **Moves**: Idle (loop) `idle` / Battle idle (loop) `battleIdle` / Walk (loop) `walk` / Run (loop) `run` / Pinch (once) `attack` / Tail strike (once; a crab smashes) `sting` / Cast magic (once) `castMagic` / Whirl, heavy, hits everyone (once) `whirl` / Claw swipe, quick (once) `clawSwipe` / Toxic spray, poison (once; a crab froths) `toxicSpray` / Clack for help (once) `clackCall` / Hit (once) `hit` / Guard (loop) `guard` / Dodge, side skitter (once) `dodge` / Knocked out, flips over (once) `ko` / Victory (loop) `victory`
 
@@ -397,16 +431,16 @@ Each kind has its own skeleton, parts, colours and moves. The design is a `Monst
 
 ## Scorpion / crab: Element > Skin
 
-- **Element skin** (`parts.elementSkin`): None `none` / Water: wet, with deep-sea lights `waterSpots` / Water: light rippling through it `waterRipple`
+- **Element skin** (`parts.elementSkin`): None `none` / Water: wet, with deep-sea lights `waterSpots` / Water: light rippling through it `waterRipple` / Electric: lightning colours `electricBands` / Electric: current alight in its joints `electricSeams`
 
 ## Scorpion / crab: Element > Parts
 
-- **Element parts** (`parts.elementParts`): None `none`, Water: weed hanging off it `waterWeed`, Water: vents blowing water `waterJets`, Water: weed and vents `waterAll`
+- **Element parts** (`parts.elementParts`): None `none` / Water: weed hanging off it `waterWeed` / Water: vents blowing water `waterJets` / Water: weed and vents `waterAll` / Electric: sparks across its pincers `electricPincers` / Electric: glowing sting, zaps the ground `electricSting` / Electric: plasma ball for a sting `electricGlobe` / Electric: pincers and glowing sting `electricStingAll` / Electric: pincers and plasma ball `electricGlobeAll` / Electric: claw to claw to sting, casting `electricArcs`
 - **Sliders**: Weed and jet size 50% to 180%
 
 ## Scorpion / crab: Element > Effect
 
-- **Element effect** (`parts.elementEffect`): None `none`, Water: dripping wet `waterDrips`, Water: froth at the mouth `waterFroth`, Water: dripping and frothing `waterBoth`
+- **Element effect** (`parts.elementEffect`): None `none`, Water: dripping wet `waterDrips`, Water: froth at the mouth `waterFroth`, Water: dripping and frothing `waterBoth`, Electric: a spark off it now and then `electricSparks`
 
 ## Scorpion / crab: Colours > Colourway
 

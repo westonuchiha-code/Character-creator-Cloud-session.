@@ -242,6 +242,8 @@ MonsterColorway _way(
   'tongue': tongue,
   'collar': collar,
   'tag': tag,
+  'glow': electricGlow,
+  'glowHot': electricHot,
 });
 
 /// Ready-made colours: one plain tan dog, the rest bolder pairings.
@@ -566,13 +568,12 @@ final dogPresets = <MonsterDesign>[
     {
       'build': 'slender',
       'head': 'long',
-      'ears': 'erect',
+      'ears': 'prick',
       'eyes': 'small',
       'coat': 'short',
       'tail': 'whip',
       'elementSkin': 'electricScars',
-      'elementParts': 'electricStorm',
-      'elementEffect': 'electricSparks',
+      'elementParts': 'electricBite',
     },
     {'size': 0.75, 'bulk': 0.9},
     {
@@ -580,9 +581,9 @@ final dogPresets = <MonsterDesign>[
       'under': 0xFF5A5058,
       'points': 0xFF6A6068,
       'pattern': 0xFF1C1A20,
-      'eyes': 0xFF7A48D8,
-      'glow': 0xFF9A5CFF,
-      'glowHot': 0xFFF2E8FF,
+      'eyes': 0xFFFFD42A,
+      'glow': 0xFF4A8CFF,
+      'glowHot': 0xFFFFF8C8,
     },
   ),
 ];

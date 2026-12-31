@@ -4577,6 +4577,15 @@ by the belly, hock back), so every move plays on every build.
   length).
 - **Legs & tail**: Legs (leg length) and Tail (otter, sickle, curled, whip,
   plume, bob, screw; tail length).
+- **Element**: what makes it an electric one. Three choices, mixed as you
+  like:
+  - Skin: an old lightning scar, faint, from its withers down one leg and
+    along its side.
+  - Parts: sparks between its teeth as it bites, snarls, barks and howls; a
+    scruff that rises when it fights; current that runs up its back into
+    its bite; or all of them; and how big. It is dark in between.
+  - Effect: a spark off it now and then.
+  - Colours: the glow and its brightest part.
 - **Colours**: Colourway (13) and Colours (coat, pattern, underside, points,
   nose and pads, eyes, claws, tongue and mouth, collar, tag and studs; a
   dog with no points or no collar says so in place of their colours).
@@ -4591,9 +4600,10 @@ and creep. Whatever the build, nothing goes through the ground: a low dog
 crouches and bows only as far as it has room, long ears lie out flat when
 the head is down, and a long tail trails along the ground.
 
-13 ready-made dogs (Load): Golden Dog, Black and Tan Guard, White Bulldog,
+14 ready-made dogs (Load): Golden Dog, Black and Tan Guard, White Bulldog,
 White Pup, Old Black Dog, Yellow Dog, Scruffy Terrier, Lean Runner, Low
-Rider, Pocket Pup, Snow Fox Dog, Spotted Coach Dog, Woolly Water Dog.
+Rider, Pocket Pup, Snow Fox Dog, Spotted Coach Dog, Woolly Water Dog, **Lightning Hound**
+(electric).
 
 It blinks, and sleeps with its eyes shut.
 
@@ -4724,6 +4734,16 @@ a hermit's spiral shell, and so on.
   - Parts: weed hanging off it, vents blowing water, or both; and how big.
   - Effect: dripping wet, froth at the mouth, or both.
   - Colours: the glow and its brightest part.
+  Or an electric one, on the same page:
+  - Skin: lightning colours (storm blue with thin forks in the pattern's
+    colour, paint only), or current alight in the joints of its shell.
+  - Parts: sparks across its pincers (and across its jaws), a glowing sting,
+    a plasma ball for a sting, either with the pincers, or bolts from claw
+    to claw to sting as it casts. Nothing sparks all the time: now and then
+    as it stands, and in its moves. With a glowing sting or a plasma ball,
+    Cast magic strikes the ground in front of it. With no tail, or
+    one that trails behind, the bolt comes from its claws or its mouth.
+  - Effect: a spark off it now and then.
 - **Colours**: Colourway (21, four with clear legs) and Colours (shell,
   underside, pattern, claws, claw tips, legs, leg markings, tail, tail tip,
   eyes, spines and knobs, spiral shell).
@@ -4734,12 +4754,13 @@ a hermit's spiral shell, and so on.
   at the mouth), clack for help, hit, guard (claws up), dodge (a side
   skitter), KO (flips over onto its back), victory.
 
-27 ready-made ones (Load). Scorpions: Emperor, Desert, Fat-tail, Bark,
+28 ready-made ones (Load). Scorpions: Emperor, Desert, Fat-tail, Bark,
 Forest, Hairy, Whip Scorpion, Tailless Whip. Crabs: Red Rock, Blue Swimmer,
 Land, Fiddler, Ghost, King, Spider, Hermit, Coconut, Shore, Horseshoe.
 Mixes: Crabpion, Hermit Stinger, Siege Crab, Scythe Runner, Pincer Tail,
 Dome Lancer. Water: **Water Crab** (0.45 m across) and what it grows into,
-**Giant Armoured Crab** (2.2 m).
+**Giant Armoured Crab** (2.2 m). Electric: **Storm Scorpion** (lightning
+colours, sparks in its pincers and a plasma ball on its tail).
 
 Camera shots: Whole monster, Side, From above, Shell and back, Claws, Tail,
 Legs, Eyes and feelers, From behind, Moving room (the Moves page). The

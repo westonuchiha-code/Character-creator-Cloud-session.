@@ -39,7 +39,100 @@ MonsterDesign _made(String name) => [
   ...catType.presets,
   ...scorpionCrabType.presets,
   ...mushroomType.presets,
+  ...dogType.presets,
 ].firstWhere((d) => d.name == name);
+
+/// [m]'s joints that an element's [kind] ('arc', 'flash'...) moves, each with
+/// its group.
+Map<String, String> _own(MonsterModel m, String kind) {
+  final facts = m.facts['element']! as Map;
+  return {
+    for (final f in (facts[kind == 'flash' ? 'flashes' : '${kind}s'] as List))
+      (f as Map)['joint'] as String: f['group'] as String,
+  };
+}
+
+/// When current leaps in [m]'s move [id].
+List<Map> _sparksIn(MonsterModel m, String id) =>
+    (((m.facts['element']! as Map)['sparks'] as Map)[id] as List? ?? const [])
+        .cast<Map>();
+
+/// That [m] is dark but for the moments its facts name, in every move; and
+/// that what strikes the ground stops at it.
+void _checkSparks(MonsterModel m, String what) {
+  expect(m.triangles, lessThan(3200), reason: what);
+  final arcs = _own(m, 'arc'), flashes = _own(m, 'flash');
+  final tall = {
+    for (final p in m.pieces)
+      if (arcs.containsKey(p.joint))
+        p.joint: [
+          for (var i = 1; i < p.mesh.positions.length; i += 3)
+            p.mesh.positions[i],
+        ].reduce(math.max),
+  };
+  for (final c in m.clips) {
+    final sparks = _sparksIn(m, c.id);
+    final lit = <String>{};
+    var bolt = 0.0;
+    for (var i = 0; i < c.times.length; i++) {
+      final t = c.times[i];
+      Matrix4 Function(String)? at;
+      for (final MapEntry(key: joint, value: group) in {
+        ...arcs,
+        ...flashes,
+      }.entries) {
+        final by = c.scales[joint]!;
+        if (by[i * 3 + 1] <= 0.0101) continue;
+        final why = '$what ${c.id} $joint $t';
+        expect(
+          sparks.where(
+            (e) =>
+                e['group'] == group &&
+                t > (e['at'] as num) - 2e-3 &&
+                t < (e['at'] as num) + (e['seconds'] as num) + 2e-3,
+          ),
+          isNotEmpty,
+          reason: why,
+        );
+        lit.add(group);
+        if (group != 'zap') continue;
+        if (arcs.containsKey(joint)) bolt = math.max(bolt, by[i * 3]);
+        final w = at == null ? clipWorld(m, c, i) : null;
+        at ??= (j) => w![j]!;
+        final end = at(joint).transformed3(Vector3(0, tall[joint] ?? 0, 0));
+        expect(
+          end.y.abs(),
+          lessThan(0.02 * tall.values.reduce(math.max)),
+          reason: why,
+        );
+        expect(end.z, greaterThan(0), reason: why);
+      }
+    }
+    // (A bolt is as thick as it is made, not drawn in.)
+    if (c.id == 'castMagic' && lit.contains('zap')) {
+      final from = sparks.firstWhere((e) => e['group'] == 'zap')['from'];
+      expect(bolt, greaterThan(0.5), reason: '$what from $from');
+    }
+    // (All of them really show, but across a gap too wide.)
+    for (final e in sparks) {
+      if (e['group'] == 'zap') expect(lit, contains('zap'), reason: '$what $c');
+    }
+    if (sparks.isNotEmpty) expect(lit, isNotEmpty, reason: '$what ${c.id}');
+    if (!c.loop) continue;
+    // (A move that goes round starts and ends dark, and is dark for most
+    // of it.)
+    for (final joint in arcs.keys) {
+      expect(c.scales[joint]![1], lessThan(0.0101), reason: '$what ${c.id}');
+      expect(
+        c.scales[joint]![(c.times.length - 1) * 3 + 1],
+        lessThan(0.0101),
+        reason: '$what ${c.id}',
+      );
+    }
+    final on = sparks.fold(0.0, (a, e) => a + (e['seconds'] as num));
+    expect(on, lessThan(0.5 * c.duration), reason: '$what ${c.id}');
+  }
+}
 
 const _wetWorn = {'coat_drips', 'mouth_froth'};
 const _foulWorn = {'coat_spores', 'mouth_drool'};
@@ -383,6 +476,179 @@ void main() {
       walk(g.node);
       expect(tris, m.triangles);
       expect(cut, jets.length * 24);
+      expect(MonsterDesign.fromJson(monsterGlbDesign(glb)!), m.design);
+    });
+  }
+
+  test('current leaps on any scorpion or crab, when its file says', () {
+    final storm = _made('Storm Scorpion');
+    List<String> all(String slot) => [
+      for (final o
+          in scorpionCrabType.slots.firstWhere((s) => s.id == slot).options)
+        o.id,
+    ];
+    MonsterDesign at(
+      Map<String, String> parts, {
+      MonsterDesign? on,
+      Map<String, double> sizes = const {},
+    }) {
+      final d = on ?? storm;
+      return d.copyWith(
+        parts: {...d.parts, ...parts},
+        sizes: {...d.sizes, ...sizes},
+      );
+    }
+
+    final crab = _made('Water Crab');
+    final looks = {
+      for (final c in all('claws')) 'claws $c': at({'claws': c}),
+      for (final c in all('claws'))
+        'crab $c': at({
+          'claws': c,
+          'elementSkin': 'electricSeams',
+          'elementParts': 'electricStingAll',
+          'elementEffect': 'none',
+        }, on: crab),
+      for (final j in all('jaws'))
+        'only jaws $j': at({'jaws': j, 'claws': 'none', 'tail': 'none'}),
+      for (final t in all('tail'))
+        for (final p in const ['electricStingAll', 'electricGlobeAll'])
+          'tail $t $p': at({'tail': t, 'elementParts': p}),
+      for (final t in all('tailTip'))
+        for (final p in const ['electricStingAll', 'electricGlobeAll'])
+          'tip $t $p': at({'tailTip': t, 'elementParts': p}),
+      for (final k in const [0.3, 5.0]) 'size $k': at({}, sizes: {'size': k}),
+    };
+    for (final MapEntry(key: what, value: d) in looks.entries) {
+      final m = _build(MonsterKit.repair(d));
+      _checkSparks(m, what);
+      expect(_sparksIn(m, 'attack'), isNotEmpty, reason: what);
+      expect(_sparksIn(m, 'idle'), isNotEmpty, reason: what);
+      expect(_sparksIn(m, 'walk'), isEmpty, reason: what);
+      expect(
+        [
+          for (final id in const ['castMagic', 'sting'])
+            for (final e in _sparksIn(m, id))
+              if (e['to'] == 'ground') e,
+        ],
+        isNotEmpty,
+        reason: what,
+      );
+    }
+  });
+
+  test('current leaps on any dog, in its bite, and never as it stands', () {
+    final hound = _made('Lightning Hound');
+    for (final d in dogType.presets) {
+      for (final parts in const ['electricBite', 'electricStorm']) {
+        final m = _build(_with('electricScars', parts, 'none', on: d));
+        _checkSparks(m, '${d.name} $parts');
+        expect(_sparksIn(m, 'idle'), isEmpty);
+        final bite = _sparksIn(m, 'attack');
+        final hit = m.clip('attack')!.events.first.$1;
+        final teeth = bite.firstWhere((e) => e['group'] == 'teeth');
+        expect((teeth['from'], teeth['to']), ('head', 'jaw'));
+        expect(teeth['at'] as num, lessThan(hit));
+        expect(
+          (teeth['at'] as num) + (teeth['seconds'] as num),
+          greaterThan(hit),
+        );
+      }
+    }
+    // (Its scruff lies down until it fights.)
+    final m = _build(
+      hound.copyWith(
+        parts: {...hound.parts, 'elementParts': 'electricBristles'},
+      ),
+    );
+    final scruff = _own(m, 'bristle');
+    expect(scruff, isNotEmpty);
+    for (final j in scruff.keys) {
+      expect(m.clip('idle')!.scales[j]![1], lessThan(0.2));
+      final by = m.clip('attack')!.scales[j]!;
+      expect(
+        [for (var i = 1; i < by.length; i += 3) by[i]].reduce(math.max),
+        greaterThan(0.9),
+      );
+    }
+  });
+
+  for (final name in const ['Storm Scorpion', 'Lightning Hound']) {
+    test('$name: when and where it sparks is read out of its file', () async {
+      final m = _build(_made(name));
+      final glb = exportMonsterGlb(m);
+      final j = glbJson(glb)!;
+      final facts = (((j['extras'] as Map)['game'] as Map)['element'] as Map);
+      expect(facts['elements'], ['electric']);
+      final nodes = [
+        for (final n in j['nodes'] as List) (n as Map)['name'] as String?,
+      ];
+      final bin = ByteData.sublistView(glb);
+      final body = 20 + bin.getUint32(12, Endian.little) + 8;
+      List<double> read(int accessor) {
+        final a = (j['accessors'] as List)[accessor] as Map;
+        final v = (j['bufferViews'] as List)[a['bufferView'] as int] as Map;
+        expect(a['componentType'], 5126);
+        final from =
+            body +
+            (v['byteOffset'] as int? ?? 0) +
+            (a['byteOffset'] as int? ?? 0);
+        final n =
+            (a['count'] as int) * const {'SCALAR': 1, 'VEC3': 3}[a['type']]!;
+        return [
+          for (var i = 0; i < n; i++)
+            bin.getFloat32(from + i * 4, Endian.little),
+        ];
+      }
+
+      final arcs = (facts['arcs'] as List).cast<Map>();
+      final sparks = facts['sparks'] as Map;
+      expect(sparks.keys, containsAll(['attack', 'castMagic', 'battleIdle']));
+      for (final MapEntry(key: clip, value: list) in sparks.entries) {
+        final anim = (j['animations'] as List).cast<Map>().firstWhere(
+          (a) => a['name'] == clip,
+        );
+        final lit = <String>{};
+        for (final a in arcs) {
+          final ch = (anim['channels'] as List).cast<Map>().firstWhere((c) {
+            final t = c['target'] as Map;
+            return t['path'] == 'scale' &&
+                nodes[t['node'] as int] == a['joint'];
+          });
+          final s = (anim['samplers'] as List)[ch['sampler'] as int] as Map;
+          final times = read(s['input'] as int), by = read(s['output'] as int);
+          for (final (i, t) in times.indexed) {
+            if (by[i * 3 + 1] <= 0.0101) continue;
+            lit.add(a['group'] as String);
+            expect(
+              (list as List).cast<Map>().where(
+                (e) =>
+                    e['group'] == a['group'] &&
+                    t > (e['at'] as num) - 2e-3 &&
+                    t < (e['at'] as num) + (e['seconds'] as num) + 2e-3,
+              ),
+              isNotEmpty,
+              reason: '$clip $t ${a['joint']}',
+            );
+          }
+        }
+        expect(lit, isNotEmpty, reason: clip as String);
+        for (final e in (list as List).cast<Map>()) {
+          expect(nodes, contains(e['from']));
+          if (e['to'] != 'ground') expect(nodes, contains(e['to']));
+          expect(e['seconds'], greaterThan(0));
+        }
+      }
+      final g = await loadGltfModel(glb, name: name);
+      var tris = 0;
+      void walk(Node n) {
+        if (!n.visible) return;
+        tris += n.mesh?.triangleCount ?? 0;
+        n.children.forEach(walk);
+      }
+
+      walk(g.node);
+      expect(tris, m.triangles);
       expect(MonsterDesign.fromJson(monsterGlbDesign(glb)!), m.design);
     });
   }
