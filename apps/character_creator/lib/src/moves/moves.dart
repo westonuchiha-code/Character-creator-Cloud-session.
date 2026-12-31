@@ -1940,9 +1940,12 @@ LegSize legSizeOf(Character c) => _legSizes[c] ??= () {
   final hip = at('upperLegL'), knee = at('lowerLegL'), ankle = at('footL');
   // (Its shoe near the floor: all the corners that go with the foot.)
   final low = <(double, double)>[];
-  for (final MapEntry(key: n, value: world) in nodes.entries) {
-    final skin = n.skin, mesh = n.mesh;
-    if (skin == null || mesh == null) continue;
+  // (A list of its own: worn cloth adds its joints to [nodes] as it moves.)
+  final skinned = [
+    for (final MapEntry(key: n, value: world) in nodes.entries)
+      if (n.skin != null && n.mesh != null) (n.skin!, n.mesh!, world),
+  ];
+  for (final (skin, mesh, world) in skinned) {
     skin.update(mesh, world, nodes);
     final p = mesh.positions;
     final per = skin.jointIndices.length ~/ mesh.vertexCount;
