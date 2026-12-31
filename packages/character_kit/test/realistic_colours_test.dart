@@ -38,12 +38,15 @@ void main() {
     final idle = <String>[];
     for (final p in lowParts) {
       if (!p.listed || only != null && !only.contains(p.id)) continue;
+      // (Trousers would hide what is on the legs, or under them.)
       final bare = p.slot == PartSlot.socks || p.slot == PartSlot.shoes;
+      final under = p.slot == PartSlot.underpants || p.slot == PartSlot.bra;
       RealisticDesign d(Map<String, int> own) => RealisticDesign(
         sex: RealisticSex.female,
         outfit: ROutfit.of(RealisticSex.female),
         clothes: {
           if (bare) 'bottom': 'low_shorts_wings',
+          if (under) ...{'bottom': LowWear.bare, 'top': LowWear.bare},
           'wrists': LowWear.bare,
           p.slot.name: p.id,
         },

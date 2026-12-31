@@ -29,27 +29,20 @@ final lowPunkBottoms = <LowPart>[
     ),
     own: const {
       ColorChannel.bottom: 0xFF202024,
-      ColorChannel.bottomTrim: 0xFF202024,
       ColorChannel.bottomMetal: 0xFFD8DADF,
     },
-    names: const {
-      ColorChannel.bottomTrim: 'Lining',
-      ColorChannel.bottomMetal: 'Studs',
-    },
+    names: const {ColorChannel.bottomMetal: 'Studs'},
     colorways: const [
       Colorway('Oxblood and brass', {
         ColorChannel.bottom: 0xFF5A1420,
-        ColorChannel.bottomTrim: 0xFF5A1420,
         ColorChannel.bottomMetal: 0xFFD0A050,
       }),
       Colorway('White and black', {
         ColorChannel.bottom: 0xFFE8E6E2,
-        ColorChannel.bottomTrim: 0xFFE8E6E2,
         ColorChannel.bottomMetal: 0xFF2A2A30,
       }),
       Colorway('Petrol', {
         ColorChannel.bottom: 0xFF14505A,
-        ColorChannel.bottomTrim: 0xFF14505A,
         ColorChannel.bottomMetal: 0xFFE8E8EC,
       }),
     ],
@@ -176,27 +169,20 @@ final lowPunkBottoms = <LowPart>[
     own: const {
       ColorChannel.bottom: 0xFFF0EAE0,
       ColorChannel.bottomTrim: 0xFF1C1A1C,
-      ColorChannel.bottomMetal: 0xFFF0EAE0,
     },
-    names: const {
-      ColorChannel.bottomTrim: 'Patches',
-      ColorChannel.bottomMetal: 'Lining',
-    },
+    names: const {ColorChannel.bottomTrim: 'Patches'},
     colorways: const [
       Colorway('Brown', {
         ColorChannel.bottom: 0xFFF0E4D0,
         ColorChannel.bottomTrim: 0xFF7A4424,
-        ColorChannel.bottomMetal: 0xFFF0E4D0,
       }),
       Colorway('Pink', {
         ColorChannel.bottom: 0xFFFFD8E4,
         ColorChannel.bottomTrim: 0xFFE0508A,
-        ColorChannel.bottomMetal: 0xFFFFD8E4,
       }),
       Colorway('Night', {
         ColorChannel.bottom: 0xFF2A2A3A,
         ColorChannel.bottomTrim: 0xFF8AD0F0,
-        ColorChannel.bottomMetal: 0xFF2A2A3A,
       }),
     ],
   ),
@@ -317,27 +303,20 @@ final lowPunkBottoms = <LowPart>[
     own: const {
       ColorChannel.bottom: 0xFF3E6A3A,
       ColorChannel.bottomTrim: 0xFFC8A860,
-      ColorChannel.bottomMetal: 0xFFC8A860,
     },
-    names: const {
-      ColorChannel.bottomTrim: 'Lower layer',
-      ColorChannel.bottomMetal: 'Lining',
-    },
+    names: const {ColorChannel.bottomTrim: 'Lower layer'},
     colorways: const [
       Colorway('Black and plum', {
         ColorChannel.bottom: 0xFF232126,
         ColorChannel.bottomTrim: 0xFF7A2A6A,
-        ColorChannel.bottomMetal: 0xFF7A2A6A,
       }),
       Colorway('Rust and teal', {
         ColorChannel.bottom: 0xFFB8542A,
         ColorChannel.bottomTrim: 0xFF1E7A7A,
-        ColorChannel.bottomMetal: 0xFF1E7A7A,
       }),
       Colorway('Sky and cream', {
         ColorChannel.bottom: 0xFF7AB8E0,
         ColorChannel.bottomTrim: 0xFFFFF4DC,
-        ColorChannel.bottomMetal: 0xFFFFF4DC,
       }),
     ],
   ),
@@ -364,31 +343,12 @@ final lowPunkBottoms = <LowPart>[
       sewn: {LowSkirtSewn.drape},
       folds: 0.4,
     ),
-    own: const {
-      ColorChannel.bottom: 0xFFC8CCD4,
-      ColorChannel.bottomTrim: 0xFFC8CCD4,
-      ColorChannel.bottomMetal: 0xFFC8CCD4,
-    },
-    names: const {
-      ColorChannel.bottomTrim: 'Rings',
-      ColorChannel.bottomMetal: 'Lining',
-    },
+    own: const {ColorChannel.bottom: 0xFFC8CCD4},
+    names: const {ColorChannel.bottom: 'Rings'},
     colorways: const [
-      Colorway('Gold', {
-        ColorChannel.bottom: 0xFFE0B04A,
-        ColorChannel.bottomTrim: 0xFFE0B04A,
-        ColorChannel.bottomMetal: 0xFFE0B04A,
-      }),
-      Colorway('Gunmetal', {
-        ColorChannel.bottom: 0xFF5A6070,
-        ColorChannel.bottomTrim: 0xFF5A6070,
-        ColorChannel.bottomMetal: 0xFF5A6070,
-      }),
-      Colorway('Rose', {
-        ColorChannel.bottom: 0xFFE8A8A8,
-        ColorChannel.bottomTrim: 0xFFE8A8A8,
-        ColorChannel.bottomMetal: 0xFFE8A8A8,
-      }),
+      Colorway('Gold', {ColorChannel.bottom: 0xFFE0B04A}),
+      Colorway('Gunmetal', {ColorChannel.bottom: 0xFF5A6070}),
+      Colorway('Rose', {ColorChannel.bottom: 0xFFE8A8A8}),
     ],
   ),
   LowPart(
@@ -456,27 +416,20 @@ final lowPunkBottoms = <LowPart>[
     own: const {
       ColorChannel.bottom: 0xFF1E1E24,
       ColorChannel.bottomTrim: 0xFFF6F6F2,
-      ColorChannel.bottomMetal: 0xFFF6F6F2,
     },
-    names: const {
-      ColorChannel.bottomTrim: 'Piping',
-      ColorChannel.bottomMetal: 'Lining',
-    },
+    names: const {ColorChannel.bottomTrim: 'Piping'},
     colorways: const [
       Colorway('Red and black', {
         ColorChannel.bottom: 0xFFC8283A,
         ColorChannel.bottomTrim: 0xFF18181C,
-        ColorChannel.bottomMetal: 0xFF18181C,
       }),
       Colorway('Cream and navy', {
         ColorChannel.bottom: 0xFFFFF2DC,
         ColorChannel.bottomTrim: 0xFF22305A,
-        ColorChannel.bottomMetal: 0xFF22305A,
       }),
       Colorway('Mint and brown', {
         ColorChannel.bottom: 0xFFA8E0C8,
         ColorChannel.bottomTrim: 0xFF5A3A2A,
-        ColorChannel.bottomMetal: 0xFF5A3A2A,
       }),
     ],
   ),
@@ -809,27 +762,20 @@ final lowPunkBottoms = <LowPart>[
     ),
     own: const {
       ColorChannel.bottom: 0xFF24242A,
-      ColorChannel.bottomTrim: 0xFF18181C,
       ColorChannel.bottomMetal: 0xFFEDEAE0,
     },
-    names: const {
-      ColorChannel.bottomTrim: 'Straps',
-      ColorChannel.bottomMetal: 'Bones, buckles',
-    },
+    names: const {ColorChannel.bottomMetal: 'Bones, buckles'},
     colorways: const [
       Colorway('Grey, glowing', {
         ColorChannel.bottom: 0xFF4A4E58,
-        ColorChannel.bottomTrim: 0xFF1E1E22,
         ColorChannel.bottomMetal: 0xFFB8F06A,
       }),
       Colorway('Blood', {
         ColorChannel.bottom: 0xFF5A1620,
-        ColorChannel.bottomTrim: 0xFF1A1012,
         ColorChannel.bottomMetal: 0xFFF4E8E0,
       }),
       Colorway('Bleached', {
         ColorChannel.bottom: 0xFFC8CCD4,
-        ColorChannel.bottomTrim: 0xFF2A2A30,
         ColorChannel.bottomMetal: 0xFF1E1E24,
       }),
     ],
@@ -971,27 +917,20 @@ final lowPunkBottoms = <LowPart>[
     own: const {
       ColorChannel.bottom: 0xFF1A1C24,
       ColorChannel.bottomTrim: 0xFFF6F6F6,
-      ColorChannel.bottomMetal: 0xFFF6F6F6,
     },
-    names: const {
-      ColorChannel.bottomTrim: 'Piping, waist',
-      ColorChannel.bottomMetal: 'Cord',
-    },
+    names: const {ColorChannel.bottomTrim: 'Piping, waist'},
     colorways: const [
       Colorway('Red', {
         ColorChannel.bottom: 0xFFD0283A,
         ColorChannel.bottomTrim: 0xFFFFFFFF,
-        ColorChannel.bottomMetal: 0xFFFFFFFF,
       }),
       Colorway('Green and gold', {
         ColorChannel.bottom: 0xFF1E6A42,
         ColorChannel.bottomTrim: 0xFFFFC83A,
-        ColorChannel.bottomMetal: 0xFFFFC83A,
       }),
       Colorway('Sky and navy', {
         ColorChannel.bottom: 0xFF8AC8F0,
         ColorChannel.bottomTrim: 0xFF1E2A56,
-        ColorChannel.bottomMetal: 0xFF1E2A56,
       }),
     ],
   ),
@@ -1011,27 +950,20 @@ final lowPunkBottoms = <LowPart>[
     ),
     own: const {
       ColorChannel.bottom: 0xFF1E1E22,
-      ColorChannel.bottomTrim: 0xFF2A2A30,
       ColorChannel.bottomMetal: 0xFFDCDEE4,
     },
-    names: const {
-      ColorChannel.bottomTrim: 'Belt',
-      ColorChannel.bottomMetal: 'Chains, buckle',
-    },
+    names: const {ColorChannel.bottomMetal: 'Chains, buckle'},
     colorways: const [
       Colorway('Silver', {
         ColorChannel.bottom: 0xFFB8BEC8,
-        ColorChannel.bottomTrim: 0xFF2A2A30,
         ColorChannel.bottomMetal: 0xFFE8EAF0,
       }),
       Colorway('Cherry', {
         ColorChannel.bottom: 0xFF9A1428,
-        ColorChannel.bottomTrim: 0xFF1E1E22,
         ColorChannel.bottomMetal: 0xFFE0B050,
       }),
       Colorway('Violet', {
         ColorChannel.bottom: 0xFF4A2A7A,
-        ColorChannel.bottomTrim: 0xFF1E1828,
         ColorChannel.bottomMetal: 0xFFE0E0F0,
       }),
     ],
@@ -1054,27 +986,20 @@ final lowPunkBottoms = <LowPart>[
     own: const {
       ColorChannel.bottom: 0xFF3A4A44,
       ColorChannel.bottomTrim: 0xFFD8B070,
-      ColorChannel.bottomMetal: 0xFFD8B070,
     },
-    names: const {
-      ColorChannel.bottomTrim: 'Tie',
-      ColorChannel.bottomMetal: 'Lining',
-    },
+    names: const {ColorChannel.bottomTrim: 'Tie'},
     colorways: const [
       Colorway('Brick and cream', {
         ColorChannel.bottom: 0xFFB04A32,
         ColorChannel.bottomTrim: 0xFFFFF0D8,
-        ColorChannel.bottomMetal: 0xFFFFF0D8,
       }),
       Colorway('Black and red', {
         ColorChannel.bottom: 0xFF222226,
         ColorChannel.bottomTrim: 0xFFD02A3A,
-        ColorChannel.bottomMetal: 0xFFD02A3A,
       }),
       Colorway('Lilac and navy', {
         ColorChannel.bottom: 0xFFB8A0DC,
         ColorChannel.bottomTrim: 0xFF22305A,
-        ColorChannel.bottomMetal: 0xFF22305A,
       }),
     ],
   ),
@@ -1092,27 +1017,20 @@ final lowPunkBottoms = <LowPart>[
     ),
     own: const {
       ColorChannel.bottom: 0xFF3A3B42,
-      ColorChannel.bottomTrim: 0xFFC8CCD4,
       ColorChannel.bottomMetal: 0xFFC8A060,
     },
-    names: const {
-      ColorChannel.bottomTrim: 'Fraying',
-      ColorChannel.bottomMetal: 'Button',
-    },
+    names: const {ColorChannel.bottomMetal: 'Button'},
     colorways: const [
       Colorway('White denim', {
         ColorChannel.bottom: 0xFFECECEA,
-        ColorChannel.bottomTrim: 0xFFFFFFFF,
         ColorChannel.bottomMetal: 0xFFB08A50,
       }),
       Colorway('Teal', {
         ColorChannel.bottom: 0xFF2A6A72,
-        ColorChannel.bottomTrim: 0xFFC8F0E8,
         ColorChannel.bottomMetal: 0xFFE0E0E4,
       }),
       Colorway('Rust', {
         ColorChannel.bottom: 0xFFA85030,
-        ColorChannel.bottomTrim: 0xFFFFD8B0,
         ColorChannel.bottomMetal: 0xFFD8B070,
       }),
     ],

@@ -302,7 +302,7 @@ final lowPhotoSkirts = <LowPart>[
     slot: PartSlot.bottom,
     label: 'School skirt, pleated',
     cut: LowBottomCut.skirt(
-      const LowSkirt(rise: 0.055, length: 0.42, flare: 0.13, wave: 0.012),
+      const LowSkirt(rise: 0.055, length: 0.41, flare: 0.13, wave: 0.012),
     ),
     paint: const LowSkirtPaint(
       cloth: LowTrousers(cloth: LowCloth.twill, fade: 0.1),
