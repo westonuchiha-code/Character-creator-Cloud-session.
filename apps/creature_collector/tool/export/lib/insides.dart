@@ -343,9 +343,135 @@ RoomDesign labInside() {
   );
 }
 
+/// A window [id] of a house, [wide] cells from [at] along [wall].
+RoomOpening _window(
+  String id,
+  RoomWall wall,
+  int at,
+  InsideWindow pane, {
+  int wide = 3,
+  String? style = 'slider',
+}) => RoomOpening(
+  id: id,
+  kind: OpeningKind.window,
+  wall: wall,
+  at: at,
+  width: wide,
+  style: style,
+  pane: pane,
+);
+
+/// NOT USED IN THE FIRST TOWN ([keptInsides]).
+///
+/// The corner store: the shop's own lit glass at the front and the
+/// sides, the counter by it with room for the clerk behind, one double
+/// run of shelves, the cooler humming at the back, and the way up to the
+/// clerk's rooms shut.
+RoomDesign cornerStore() {
+  const glass = InsideWindow(WindowLook.glow);
+  final s = _Set(
+    repairRoom(
+      RoomDesign(
+        name: 'The corner store',
+        width: 16,
+        depth: 16,
+        height: 3,
+        floor: 'checker',
+        walls: 'phBoardPanels',
+        ceiling: 'phBoardCeiling',
+        style: RoomStyle.realistic,
+        // (The stairs, boxed in at the back on the right.)
+        cut: {
+          for (var x = 12; x < 16; x++)
+            for (var z = 0; z < 4; z++) (x, z),
+        },
+        openings: [
+          const RoomOpening(
+            id: 'front_door',
+            kind: OpeningKind.door,
+            wall: RoomWall.front,
+            at: 6,
+            style: 'entry',
+          ),
+          const RoomOpening(
+            id: 'stairs_door',
+            kind: OpeningKind.door,
+            wall: RoomWall.back,
+            line: 4,
+            at: 13,
+            style: 'plank',
+            locked: true,
+          ),
+          _window(
+            'window_front_1',
+            RoomWall.front,
+            1,
+            glass,
+            wide: 4,
+            style: null,
+          ),
+          _window(
+            'window_front_2',
+            RoomWall.front,
+            10,
+            glass,
+            wide: 4,
+            style: null,
+          ),
+          _window('window_right', RoomWall.right, 7, glass, style: null),
+          _window('window_left', RoomWall.left, 1, glass, style: null),
+          _window('window_back_1', RoomWall.back, 3, glass),
+          _window('window_back_2', RoomWall.back, 9, glass),
+        ],
+      ),
+    ),
+  );
+  s
+    // The clerk's counter, and what is kept behind it.
+    ..put('counter', 'reCheckout', 11, 9, 3)
+    ..put('bottles', 'tvShelf', 15, 11, 3)
+    ..put('clerk_chair', 'reChair', 15, 9, 3)
+    // The shelves: a double run, and one side of the shop.
+    ..put('shelves_1', 'reShelves', 4, 4, 3)
+    ..put('shelves_2', 'reShelves', 4, 7, 3, way: 'cream')
+    ..put('shelves_3', 'reShelves', 5, 4, 1, way: 'cream')
+    ..put('shelves_4', 'reShelves', 5, 7, 1)
+    ..put('shelves_5', 'reShelves', 0, 5, 1, way: 'maroon')
+    ..put('shelves_6', 'reShelves', 0, 8, 1)
+    ..put('cooler', 'twCooler', 7, 0, 0, way: 'whiteSteel')
+    ..put('magazines', 'reMagRack', 0, 12, 1)
+    ..put('fruit_1', 'reCrate', 1, 14, 2)
+    ..put('fruit_2', 'reCrate', 3, 14, 2, way: 'green')
+    ..put('barrel', 'vgBarrel', 10, 1, 0, way: 'tar')
+    ..put('crate_1', 'crate', 3, 0, 0)
+    ..put('crate_2', 'crate', 2, 0, 0)
+    ..put('bin', 'twMallBin', 5, 15, 2, way: 'greenGrey')
+    ..put('notice_board', 'apNoticeBoard', 8, 15, 2)
+    ..put('fan', 'hmFanPedestal', 14, 14, 3)
+    ..put('lamp_1', 'skPendant', 8, 8, 0)
+    // (Dead: nobody has changed it.)
+    ..put('lamp_2', 'skPendant', 2, 7, 0, value: 'off')
+    ..put('lamp_3', 'skPendant', 12, 10, 0);
+  return s.d.copyWith(
+    marks: const [
+      RoomMark(MarkKind.start, -0.5, 3.1, facing: 180),
+      RoomMark(MarkKind.exit, -0.5, 3.7),
+      // (The clerk, behind the counter.)
+      RoomMark(MarkKind.npc, 3.0, 1.5, facing: 270),
+    ],
+  );
+}
+
 /// Every inside, by its file's name (assets/exports/<name>.glb).
 final insides = <String, RoomDesign Function()>{
   'home_bedroom': homeBedroom,
   'home_downstairs': homeDownstairs,
   'lab_inside': labInside,
+};
+
+/// Rooms made and kept for later: in no town yet, and not written with
+/// the rest. The corner store waits for the second town, which has the
+/// game's first shop; the first town has none.
+final keptInsides = <String, RoomDesign Function()>{
+  'store_inside': cornerStore,
 };

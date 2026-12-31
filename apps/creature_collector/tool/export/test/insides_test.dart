@@ -46,6 +46,22 @@ void main() {
     }
   });
 
+  test('a room kept for later is whole, and in no town', () {
+    final inward = {
+      for (final b in firstTown().buildings) ...b.rooms.values,
+      for (final make in insides.values)
+        for (final m in make().marks) m.to,
+    };
+    for (final MapEntry(key: name, value: make) in keptInsides.entries) {
+      final d = make(), r = repairRoom(d);
+      expect(insides, isNot(contains(name)));
+      expect(inward, isNot(contains(d.name)));
+      expect(r.objects.length, d.objects.length);
+      expect(r.openings.length, d.openings.length);
+      expect(exportRoomGlb(d, look: FacetLook.clean), isNotEmpty);
+    }
+  });
+
   for (final MapEntry(key: name, value: make) in insides.entries) {
     group(name, () {
       final d = make();

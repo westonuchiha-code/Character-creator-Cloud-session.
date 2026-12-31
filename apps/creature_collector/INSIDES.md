@@ -44,3 +44,9 @@ Past that the track north and the lane west go on round a bend into the
 woods, scenery only (`path_track_beyond`, `path_lane_beyond`,
 `lining_woods_north_*`, `lining_woods_west_*`). So a game stops you at
 those numbers, not at the file's own size.
+
+## Kept for later
+
+`cornerStore()` in `insides.dart` (`keptInsides`) is a shop's inside, made
+but NOT used in the first town, which has no shop: the second town's shop can
+start from it. It is not written with the other files.

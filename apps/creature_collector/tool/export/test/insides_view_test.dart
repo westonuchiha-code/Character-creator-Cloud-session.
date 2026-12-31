@@ -45,6 +45,15 @@ final _rooms = <String, (RoomDesign Function(), List<(Vector3, Vector3)>)>{
       (Vector3(0, 12, 0.02), Vector3(0, 0, 0)),
     ],
   ),
+  'store': (
+    cornerStore,
+    [
+      (Vector3(-0.6, 2.1, 3.7), Vector3(1.4, 1.0, -1.6)),
+      (Vector3(0.8, 2.1, 3.6), Vector3(-3.0, 0.8, -1.4)),
+      (Vector3(-0.2, 2.1, -2.8), Vector3(2.0, 0.8, 3.4)),
+      (Vector3(0, 11, 0.02), Vector3(0, 0, 0)),
+    ],
+  ),
 };
 
 void main() {
@@ -89,6 +98,10 @@ void main() {
             height: _h,
           );
         }
+        // (Each one by itself too.)
+        final one = await img.toByteData(format: ui.ImageByteFormat.png);
+        File('$_out/${name}_${i + 1}.png')
+            .writeAsBytesSync(one!.buffer.asUint8List());
         c.drawImage(
           img,
           ui.Offset(i % 2 * (_w + 8.0), i ~/ 2 * (_h + 8.0)),
