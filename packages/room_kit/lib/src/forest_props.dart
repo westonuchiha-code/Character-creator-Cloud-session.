@@ -327,7 +327,7 @@ Matrix4 _frLyingLog(ShapeKit k, List<AgP> profile, double y, int seg) {
 void _frSittingLog(ShapeKit k) => _frLyingLog(
   k,
   const [(-0.95, 0.262), (-0.4, 0.258), (0.4, 0.252), (0.95, 0.246)],
-  0.222,
+  0.25,
   8,
 );
 
