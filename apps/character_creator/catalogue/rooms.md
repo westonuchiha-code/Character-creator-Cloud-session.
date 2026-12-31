@@ -75,6 +75,13 @@ An object lists its own below; (world) means its first look and three or four of
 
 - **Colourway**: Bubblegum chrome `bubblegum`, Mall teal `mallTeal`, Tangerine dream `tangerine`, Lime vinyl `limeVinyl`, Grape soda `grapeSoda`, Rust and sky `rustSky`, Cherry cola `cherryCola`, Electric cyan `cyanNavy`, Mustard wood-panel `mustardPanel`
 
+## Object styles
+
+An object is made in the cartoon style (for the anime characters) unless its line says realistic (for the non-anime ones). An exported object's `style` says which, and `otherStyles` names the same thing in another style.
+
+- **Style**: Cartoon `cartoon`, Realistic `realistic`
+- **In the realistic style**: Old tube TV `reTubeTv`, Old gas stove `reStove`, Old fridge `reFridge`, Iron bed `reBed`, Sewing machine table `reSewing`, Wooden chair `reChair`, Old table lamp `reTableLamp`, Wooden table `reTable`, Old kitchen sink `reSink`, Old sofa `reSofa`, Old armchair `reArmchair`, Mirror wardrobe `reWardrobe`, Parlour plant `rePlant`, Old standard lamp `reFloorLamp`, Specimen tank `reTank`, Instrument desk `reLabDesk`, Diesel generator `reGenerator`, Small wire cage `reCage`, Rat cage `reRatCage`, Old store shelves `reShelves`, Wooden magazine rack `reMagRack`, Old shop counter `reCheckout`, Old fruit crate `reCrate`
+
 ## Objects: Furniture
 
 - Table `table`: 1.5 x 1 x 0.76 m; (world)
@@ -89,6 +96,9 @@ An object lists its own below; (world) means its first look and three or four of
 - Low wooden coffee table `hmCoffeeWood`: 1.5 x 1 x 0.4 m; colours Black ash, red legs / Limed oak, teal legs / Cherry and mustard / Walnut
 - Laminate block coffee table `hmCoffeeBlock`: 1.5 x 1 x 0.4 m; colours Pink top, teal drum / Mint and grape / Black and gold / Putty
 - Radiator with pipes `hmRadiator`: 1 x 0.5 x 0.71 m; colours Pillar-box red, Cobalt and brass, Mint and copper
+- Iron bed `reBed`: realistic style; its cartoon one `bed`; 1.5 x 2 x 1.14 m; colours White iron, green wool / Hospital grey / Oxblood wool
+- Sewing machine table `reSewing`: realistic style; 1 x 0.5 x 1.06 m; colours Dark oak, grey cloth / Green machine / Cream machine, blue cloth
+- Wooden table `reTable`: realistic style; its cartoon one `table`; 1.5 x 1 x 0.76 m; colours Dark oak / Pine, white legs / Pine, green legs
 
 ## Objects: Seats
 
@@ -110,6 +120,9 @@ An object lists its own below; (world) means its first look and three or four of
 - Blue wooden chair `ktWoodChair`: 0.5 x 0.5 x 0.86 m; (world)
 - Taped sofa `grSofa`: 2 x 1 x 0.89 m; (world)
 - Throne `hlThrone`: 1 x 1 x 1.8 m; colours Silver and blue, Ebony and violet, Jade and gold, Rose and cream
+- Wooden chair `reChair`: realistic style; its cartoon one `chair`; 0.5 x 0.5 x 0.9 m; colours Dark oak, Pine, Old green paint
+- Old sofa `reSofa`: realistic style; its cartoon one `sofa`; 2 x 1 x 0.87 m; colours Moss, Oxblood, Slate, Mustard
+- Old armchair `reArmchair`: realistic style; its cartoon one `armchair`; 1 x 1 x 0.87 m; colours Moss, Oxblood, Slate, Mustard
 
 ## Objects: Lights
 
@@ -118,12 +131,15 @@ An object lists its own below; (world) means its first look and three or four of
 - Pendant lamp `skPendant`: 0.5 x 0.5 x 0.55 m; on the ceiling; (world)
 - Cone lamp `skConeLamp`: 0.5 x 0.5 x 0.34 m; (world)
 - Party lights `grLights`: 2.5 x 0.5 x 2.55 m; on the wall; (world)
+- Old table lamp `reTableLamp`: realistic style; its cartoon one `tableLamp`; 0.5 x 0.5 x 0.43 m; colours Brown glaze / Cream, green shade / Black, faded red shade
+- Old standard lamp `reFloorLamp`: realistic style; its cartoon one `floorLamp`; 0.5 x 0.5 x 1.5 m; colours Black, cream shade / Green shade / Faded red shade
 
 ## Objects: Plants
 
 - Potted plant `plant`: 0.5 x 0.5 x 1.1 m; (world)
 - Small plant `smallPlant`: 0.5 x 0.5 x 0.35 m; (world)
 - Leafy plant `skPlant`: 0.5 x 0.5 x 0.32 m; (world)
+- Parlour plant `rePlant`: realistic style; its cartoon one `plant`; 0.5 x 0.5 x 0.85 m; colours White pot / Green pot, dark leaves / Black pot, dying
 
 ## Objects: Storage
 
@@ -148,6 +164,7 @@ An object lists its own below; (world) means its first look and three or four of
 - Wire record stand `vrRecordStand`: 0.5 x 0.5 x 0.44 m; more looks ROBOT FUNK, LUNAR, DUB CLUB; colours Gold wire, Red wire, Mint wire, White wire
 - Nightstand `hmNightstand`: 0.5 x 0.5 x 0.56 m; colours Black ash, red drawer / White and lilac / Teal and mustard
 - Dresser `hmDresser`: 1 x 0.5 x 0.8 m; colours Pine and white, Cherry and brass, Grey and lime
+- Mirror wardrobe `reWardrobe`: realistic style; its cartoon one `wardrobe`; 1 x 0.5 x 1.88 m; colours Dark oak, Pine, Old white paint
 
 ## Objects: Floor
 
@@ -205,6 +222,7 @@ An object lists its own below; (world) means its first look and three or four of
 - Transistor radio `vtTransistor`: 0.5 x 0.5 x 0.29 m; more looks FM dial; colours Clear ice, gold grille / Clear lime / Navy and pink
 - Pedestal fan `hmFanPedestal`: 0.5 x 0.5 x 1.23 m; colours Clear ice / Clear lime, smoke blades / Black and red / Peach and teal
 - Box fan `hmFanBox`: 0.5 x 0.5 x 0.58 m; colours Lilac and yellow, Orange and navy, Almond
+- Old tube TV `reTubeTv`: realistic style; its cartoon one `tv`; 1 x 0.5 x 0.51 m; states off, on, static; colours Black and silver, Pale oak, Faded red
 
 ## Objects: Small things
 
@@ -412,6 +430,9 @@ An object lists its own below; (world) means its first look and three or four of
 - Toaster `hmToaster`: 0.5 x 0.5 x 0.24 m; more looks Toast popped up, Empty; colours Tomato red, Aqua and tangerine, Almond
 - Kitchenette: mint `apKitchenette`: 2 x 1 x 2.1 m; (world)
 - Kitchenette: wood `apKitchenetteWood`: 2 x 1 x 2.1 m; (world)
+- Old gas stove `reStove`: realistic style; its cartoon one `ktRange`; 1 x 1 x 1.11 m; colours Avocado, Harvest gold, Pale mint, Charcoal
+- Old fridge `reFridge`: realistic style; its cartoon one `ktFridge`; 1 x 1 x 1.56 m; colours Avocado, Harvest gold, Pale mint, Powder blue
+- Old kitchen sink `reSink`: realistic style; its cartoon one `ktSink`; 1 x 1 x 1.14 m; colours Green frame, rust cloth / Grey enamel, blue cloth / Brown frame, cream cloth
 
 ## Objects: Games
 
@@ -455,6 +476,10 @@ An object lists its own below; (world) means its first look and three or four of
 - Round counter `avRoundCounter`: 3 x 3 x 2.6 m; colours Blue and white, Green and gold, Plum and pink, Yellow and teal
 - Crate of fruit `hlFruitCrate`: 1 x 1 x 0.4 m; breaks; colours Blue crate, berries / White crate, citrus / Pink crate, melons / Black crate, plums
 - Map board `hlMapBoard`: 1.5 x 0.5 x 1.62 m; colours Sunset sea, Night chart, Parchment, Candy isles
+- Old store shelves `reShelves`: realistic style; its cartoon one `twGondola`; 1.5 x 0.5 x 1.72 m; colours Cream, dark boards / Grey, pale boards / Maroon
+- Wooden magazine rack `reMagRack`: realistic style; its cartoon one `twMagRack`; 1 x 0.5 x 1.64 m; colours Black paint, Pine, Old green paint
+- Old shop counter `reCheckout`: realistic style; its cartoon one `twCheckout`; 2 x 1 x 1.43 m; colours Dark oak, nickel / Green paint, red register / Cream paint, green register
+- Old fruit crate `reCrate`: realistic style; its cartoon one `hlFruitCrate`; 1 x 1 x 0.34 m; colours Green apples, Oranges, Plums
 
 ## Objects: Mall
 
@@ -748,6 +773,11 @@ An object lists its own below; (world) means its first look and three or four of
 - Generator bank `lbGenerators`: 2.5 x 1 x 1.91 m; colours Plum and lime, Rust and sky, Ivory and mint, Navy and orange
 - Control desk `lbDesk`: 2 x 1 x 1.52 m; colours Plum and lime, Rust and sky, Ivory and mint, Navy and orange
 - Power core `lbPowerCore`: 1 x 1 x 1.24 m; breaks; colours Hot pink and cobalt, Violet and lemon, Aqua and coral, Bone and red
+- Specimen tank `reTank`: realistic style; its cartoon one `lbTank`; 1 x 1 x 2.28 m; colours Black steel, amber water / White enamel, cold blue water / Olive steel, red water
+- Instrument desk `reLabDesk`: realistic style; its cartoon one `lbDesk`; 2 x 1 x 1.17 m; colours Black, brown top / Cream, green top / Blue-grey, oxblood top
+- Diesel generator `reGenerator`: realistic style; its cartoon one `lbGenerators`; 1.5 x 1 x 1.5 m; colours Dull yellow, Grey and red, Faded blue
+- Small wire cage `reCage`: realistic style; 0.5 x 0.5 x 0.36 m; colours Green tray / Red tray, grey bedding / Black tray, dark bedding
+- Rat cage `reRatCage`: realistic style; 1 x 0.5 x 0.47 m; colours Green tray / Red tray, grey bedding / Black tray, dark bedding
 
 ## Objects: Inn
 
@@ -1013,6 +1043,22 @@ An object lists its own below; (world) means its first look and three or four of
 - Undergrowth strip `ntfVerge`: 8 x 1 x 0.75 m; more looks Photo; colours Gold bracken, blue flowers / Teal fern, yellow flowers / Lilac heather, white flowers
 - Tunnel mouth `rdTunnelMouth`: 11 x 2 x 8.7 m; colours Coral band / Teal band / Mint portal, plum band
 - Tunnel section `rdTunnelBore`: 11 x 8 x 14.3 m; (world)
+- Dark pine, tall `ntdPineTall`: 1.5 x 1.5 x 14 m; more looks Photo; (world)
+- Dark pine, broad `ntdPineBroad`: 1.5 x 1.5 x 10 m; more looks Photo; (world)
+- Dark pine, leaning `ntdPineLean`: 1.5 x 1.5 x 12 m; more looks Photo; (world)
+- Dead tree, claw `ntdDeadClaw`: 1 x 1 x 6 m; more looks Photo; (world)
+- Dead tree, forked `ntdDeadForked`: 1 x 1 x 7 m; more looks Photo; (world)
+- Dead tree, leaning `ntdDeadLean`: 1 x 1 x 5.3 m; more looks Photo; (world)
+- Grass, knee high `ntdGrassKnee`: 4 x 4 x 0.55 m; (world)
+- Grass, knee high, another `ntdGrassKnee2`: 4 x 4 x 0.55 m; (world)
+- Grass, waist high `ntdGrassDeep`: 4 x 4 x 1 m; (world)
+- Grass, waist high, another `ntdGrassDeep2`: 4 x 4 x 1 m; (world)
+- Grass, head high `ntdGrassHead`: 4 x 4 x 2 m; (world)
+- Grass, head high, another `ntdGrassHead2`: 4 x 4 x 2 m; (world)
+- Cattails, a clump `ntdCattails`: 1.5 x 1.5 x 2.3 m; (world)
+- Reeds, a tall clump `ntdReedClump`: 2 x 2 x 2.7 m; (world)
+- Cattails, 4 m of bank `ntdCattailBank`: 4 x 1 x 2.1 m; (world)
+- Wall of dark pines `ntdPineWall`: 8 x 5 x 18.8 m; more looks Photo; (world)
 
 ## Objects: Industrial
 
@@ -1426,11 +1472,16 @@ After each: where it goes.
 - **Wall** (`openings[].wall`): Back `back`, Left `left`, Right `right`, Front `front`
 - **Opens** (`openings[].swing`): Into the room `in`, Outward `out`
 - **Hinges** (`openings[].hinge`): Left `left`, Right `right`
+- **Looks like** (`openings[].pane.look`): Its own glass, Dark glass `glass`, Plain glow `glow`, Curtains `curtains`, Blinds `blinds`, Dirty glass `dirty`
 - **Stands on** [with Wall: Back]: The floor, The deck
 - **Stands on** (`openings[].level`) [with Wall: Back]: The floor, The deck `1`
 - **Sliders**: Along 0.5m to 8.5m, Width 0.5m to 3m, Along 0.5m to 10m
-- **Colours of your own**: Light
-- **Also**: Move, Remove
+- **Colours of your own**: Light, Curtains and blinds
+- **Also**: Move, Remove, Night outside, Boarded over
+
+## Page Objects
+
+- **Style**: All, Cartoon, Realistic
 
 ## Page Platforms
 
@@ -1484,21 +1535,26 @@ After each: where it goes.
 - **Back door leads to** [with Back door]: No room
 - **Left door leads to** [with Left side door]: No room
 - **Right door leads to** [with Right side door]: No room
+- **One window** [with Dark glass]: 1 · front, ground floor / 2 · front, ground floor / 3 · back, ground floor / 4 · back, ground floor / 5 · left, ground floor / 6 · left, ground floor / 7 · right, ground floor / 8 · right, ground floor / 9 · front, floor 1 / 10 · front, floor 1 / 11 · back, floor 1 / 12 · back, floor 1 / 13 · left, floor 1 / 14 · left, floor 1 / 15 · right, floor 1 / 16 · right, floor 1
+- **Its look** (`buildings[].windows.picks[].look`) [with Dark glass]: As the building, Dark glass `glass`, Plain glow `glow`, Curtains `curtains`, Blinds `blinds`, Dirty glass `dirty`
+- **Its light at night** (`buildings[].windows.picks[].lit`) [with Dark glass]: As the building, Always lit, Always dark
 - **Wing 1 gate leads to** [with Form: Walled compound]: No room
 - **Wing 1 garage leads to** [with Ground floor: Garage (roll-up door)]: No room
 - **Wing 1 bay 1 leads to** [with Ground floor: Service bays]: No room
 - **Wing 1 back door leads to** [with Back door]: No room
 - **Wing 1 left door leads to** [with Left side door]: No room
 - **Wing 1 right door leads to** [with Right side door]: No room
+- **One window** [with Dark glass]: 1 · back, ground floor
+- **Its light at night** (`buildings[].wings[].windows.picks[].lit`) [with Dark glass]: As the building, Always lit, Always dark
 - **Back gate leads to** [with Back gate]: No room
 - **Left gate leads to** [with Left side gate]: No room
 - **Right gate leads to** [with Right side gate]: No room
 - **Wing 1 back gate leads to** [with Back gate]: No room
 - **Wing 1 left gate leads to** [with Left side gate]: No room
 - **Wing 1 right gate leads to** [with Right side gate]: No room
-- **Sliders**: Across 0m to 27m, Back to front 0m to 28m, Width 3m to 40m, Depth 3m to 40m, Floors 1 to 30, Floor height 2.6m to 4.5m, Terraced houses off to 8, Pavement round its lot none to 6m, Fence out from its walls 0.5m to 8.0m, Along to the right -20m to 20m, Back from the middle -20m to 20m, Doors along the front 17m left to 17m right, Back from the front -20m to 20m, Doors along the front 2.5m left to 2.5m right
-- **Colours of your own**: Wall colour, Trim, Doors and frames, Roof colour
-- **Also**: Back door, Left side door, Right side door, Sign board, Rooftop clutter, Awning, Arched doors, Deck along the front, Beam ends, Timber framing, Air-conditioning units, Fire escape, Big screen, Side stairs to the walkways, Stairs up to the roof, Lit band round the roof, Fence round the roof, A way in at its front, Windows lit (night), Add a wing, Remove building, Remove wing 1, Clock tower, Corner towers, Back gate, Left side gate, Right side gate, Remove wing 2, A gate at its front
+- **Sliders**: Across 0m to 27m, Back to front 0m to 28m, Width 3m to 40m, Depth 3m to 40m, Floors 1 to 30, Floor height 2.6m to 4.5m, Terraced houses off to 8, Pavement round its lot none to 6m, Fence out from its walls 0.5m to 8.0m, Along to the right -20m to 20m, Back from the middle -20m to 20m, Doors along the front 17m left to 17m right, Back from the front -20m to 20m, Lit at night 0% to 100%, Doors along the front 2.5m left to 2.5m right
+- **Colours of your own**: Wall colour, Trim, Doors and frames, Roof colour, Curtains and blinds
+- **Also**: Back door, Left side door, Right side door, Sign board, Rooftop clutter, Awning, Arched doors, Deck along the front, Beam ends, Timber framing, Air-conditioning units, Fire escape, Big screen, Side stairs to the walkways, Stairs up to the roof, Lit band round the roof, Fence round the roof, Dark glass, Plain glow, Curtains, Blinds, Dirty glass, A way in at its front, Windows lit (night), Add a wing, Remove building, Remove wing 1, Clock tower, Corner towers, Back gate, Left side gate, Right side gate, Remove wing 2, Boarded over, A gate at its front
 
 ### Page Buildings: Sign picture (`buildings[].signPicture`) [with Add a building: Corner shop]
 
@@ -1544,11 +1600,11 @@ After each: where it goes.
 
 - **Backdrop** (`backdrop`): None, Far hills `hills`, Wooded hills `woodedHills`, Mountains `mountains`, City skyline `skyline`, Harbour `harbour`, Desert rocks `mesas`
 - **Wires** (`wires`): Off, On
-- **Add a wall** (`linings[].kind`): Wall of cedars `cedars`, Cut rock face `rock`
-- **Kind** (`linings[].kind`): Wall of cedars `cedars`, Cut rock face `rock`
-- **Colourway**: Original, Blue cedar, Gold cedar, Plum dusk, Frosted mint, Sandstone, Blue slate, Red canyon, Chalk
+- **Add a wall** (`linings[].kind`): Wall of cedars `cedars`, Cut rock face `rock`, Wall of dark pines `pines`
+- **Kind** (`linings[].kind`): Wall of cedars `cedars`, Cut rock face `rock`, Wall of dark pines `pines`
+- **Colourway**: Original, Blue cedar, Gold cedar, Plum dusk, Frosted mint, Sandstone, Blue slate, Red canyon, Chalk, Rust and sky, Bubblegum chrome, Grape soda
 - **Side** (`linings[].side`): Left `left`, Right `right`
-- **Wall**: 1 · Wall of cedars, street 1, left / 2 · Cut rock face, street 2, left / 2 · Wall of cedars, street 1, right / 2 · Cut rock face, street 1, right / 2 · Cut rock face, street 1, left
+- **Wall**: 1 · Wall of cedars, street 1, left / 2 · Cut rock face, street 2, left / 2 · Wall of cedars, street 1, right / 2 · Cut rock face, street 1, right / 2 · Wall of dark pines, street 1, right / 2 · Cut rock face, street 1, left
 - **Along** (`linings[].street`): Street 1 `street1`, Street 2 `street2`
 - **Sea level** (`waters[].level`) [with Sea at the back]: From the land, Set
 - **Colour** (`waters[].colour`) [with Sea at the back]: Teal `#3E7C8C`, Blue `#3A68A8`, Green `#4A8A6A`, Murky `#6A7454`, Tropical `#2EA6B4`, Night `#2A3E62`
