@@ -7659,6 +7659,7 @@ another thing: `battle_backdrop`, Battle set-up.)
 | `ntfCedarGiant` | the great cedar, its roots spreading, a straw rope round its trunk with paper streamers | 6 x 6, 18 m |
 | `ntfTreeThin` | a slender leaning forest tree | 1 x 1, 7.3 m |
 | `ntfLog` | a fallen log, moss along its top; gives way to a hard hit (`breaks`, kind `knocks`: Track kit) | 8 x 2, 0.72 m |
+| `ntfLogSeat` | a log to sit on, 1.9 m, bench height for a grown person (two `seats`, 0.5 m) | 4 x 1, 0.52 m |
 | `ntfStump` | a cut mossy stump | 3 x 3, 0.56 m |
 | `frRopeFence` | two posts and two sagging ropes, laid end to end along a drop; knocked down by a car (`breaks`, kind `knocks`) | 4 x 1, 1.02 m |
 | `frShrine` | a wayside shrine: a red shelter with a plank roof on a concrete platform, three stone figures in bibs, two stone lanterns | 6 x 4, 1.95 m |

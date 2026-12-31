@@ -3594,7 +3594,8 @@ locks. A small room takes 12 doors and windows; a big one up to 32.
   forest: **Tall cedar** (13 m, a car passes under its crown), **Cedar
   stand (three)**, **Great cedar with its rope** (18 m), **Slender
   tree**, **Fallen log** and **Rope fence** (both give way when a car
-  hits them), **Mossy stump**, **Wayside shrine**, **Cedar wall** (8 m of
+  hits them), **Sitting log** (bench height, two people can sit on it),
+  **Mossy stump**, **Wayside shrine**, **Cedar wall** (8 m of
   trunks close together with crowns one behind another), **Cedar grove**
   (seven cedars, seen from all round), **Cut rock face** (8 m) and
   **Cut rock face, short** (4 m), **Undergrowth strip**, and the

@@ -20,6 +20,7 @@ part of 'street_objects.dart';
 //   ntfTreeThin    a slender leaning forest tree, 7.3 m, a light crown
 //   ntfLog         a fallen log, 3.6 m, moss along its top (knocked aside
 //                 by a hard hit)
+//   ntfLogSeat     a log to sit on, 1.9 m, as high as a bench: two seats
 //   ntfStump       a cut stump, its roots mossy
 //   frRopeFence   two posts and two sagging ropes, 2 m: laid end to end
 //                 along a drop (knocked down by a car)
@@ -293,24 +294,14 @@ void _frTreeThin(ShapeKit k) {
 const _frLogBark = 0xFF8A5A3A, _frCut = 0xFFE0B880;
 const _frMoss = 0xFF6CBC4A, _frMossLight = 0xFFA8E05C;
 
-/// The fallen log: lying along x, thicker at its left end, its cut ends
-/// pale, moss along its top in two patches.
-void _frLog(ShapeKit k) {
-  const seg = 7, y = 0.34;
-  const profile = <AgP>[
-    (-1.8, 0.32),
-    (-1.2, 0.325),
-    (-0.6, 0.31),
-    (0, 0.305),
-    (0.6, 0.29),
-    (1.2, 0.28),
-    (1.8, 0.26),
-  ];
+/// The bark and the two cut ends of a log lying along x, its middle [y]
+/// up, as thick along it as [profile] ([seg] sides).
+Matrix4 _frLyingLog(ShapeKit k, List<AgP> profile, double y, int seg) {
   // (The lathe's own z along x.)
   final m =
       Matrix4.translation(Vector3(0, y, 0)) * Matrix4.rotationY(math.pi / 2);
   _frNature(k, agLathe(profile, seg: seg, rep: 0.3), m, _frLogBark, 'nt_bark');
-  for (final (z, r, out) in const [(-1.8, 0.32, -1.0), (1.8, 0.26, 1.0)]) {
+  for (final ((z, r), out) in [(profile.first, -1.0), (profile.last, 1.0)]) {
     final g = AgGeo();
     agCap(
       g,
@@ -328,6 +319,35 @@ void _frLog(ShapeKit k) {
     );
     k.mesh(g.build(m), _frCut, tex: _tex('board'), map: const TexMap.mesh());
   }
+  return m;
+}
+
+/// The sitting log: as high as a bench, so whoever sits on benches sits
+/// on it; its bark worn, no moss where people sit.
+void _frSittingLog(ShapeKit k) => _frLyingLog(
+  k,
+  const [(-0.95, 0.262), (-0.4, 0.258), (0.4, 0.252), (0.95, 0.246)],
+  0.222,
+  8,
+);
+
+/// The fallen log: lying along x, thicker at its left end, its cut ends
+/// pale, moss along its top in two patches.
+void _frLog(ShapeKit k) {
+  final m = _frLyingLog(
+    k,
+    const [
+      (-1.8, 0.32),
+      (-1.2, 0.325),
+      (-0.6, 0.31),
+      (0, 0.305),
+      (0.6, 0.29),
+      (1.2, 0.28),
+      (1.8, 0.26),
+    ],
+    0.34,
+    7,
+  );
   // (The moss: shells 3 cm off the bark over its top. In the lathe's own
   // space: up is its +y, so a shell round its z axis.)
   AgGeo moss(double z0, double z1, double r0, double r1, double half) {
@@ -574,6 +594,19 @@ final forestObjects = <RoomObjectType>[
       breaks: BreakTag('knocks', speed: 10, mass: 260),
     ),
   ),
+  const RoomObjectType(
+    'ntfLogSeat',
+    'Sitting log',
+    'Forest',
+    4,
+    1,
+    0.52,
+    _frSittingLog,
+    tags: RoomTags(
+      swap: 'Photo',
+      seats: [SeatSpot(-0.45, 0.5, 0), SeatSpot(0.45, 0.5, 0)],
+    ),
+  ),
   RoomObjectType(
     'ntfStump',
     'Mossy stump',
@@ -621,6 +654,10 @@ const _forestSlots = <String, List<ColourSlot>>{
     ColourSlot('body', [_frLogBark]),
     ColourSlot('trim', [_frCut]),
     ColourSlot('accent', [_frMoss, _frMossLight]),
+  ],
+  'ntfLogSeat': [
+    ColourSlot('body', [_frLogBark]),
+    ColourSlot('trim', [_frCut]),
   ],
   'ntfStump': [
     ColourSlot('body', [_frLogBark]),
@@ -710,6 +747,7 @@ final _forestWays = <String, List<RoomColourway>>{
     _way('jacaranda', 'Jacaranda', body: 0xFF9C7CEA, trim: 0xFF6C5C5C),
   ],
   'ntfLog': _frWoodWays,
+  'ntfLogSeat': _frWoodWays,
   'ntfStump': _frWoodWays,
   'frRopeFence': [
     _way('red', 'Red posts, white rope', body: 0xFFC8342E, trim: 0xFFF4F0E6),
