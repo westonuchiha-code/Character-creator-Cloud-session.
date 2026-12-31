@@ -16,6 +16,7 @@ import '../battle/monsters.dart' show Monster, kinds;
 import '../battle/moves.dart';
 import '../battle/team.dart' show commas;
 import '../scene/battle_camera.dart' show Part;
+import '../world/bag.dart' show moveRows;
 import '../world/boxes.dart';
 import '../world/clock.dart';
 import 'battle_play.dart';
@@ -165,17 +166,94 @@ class Hud {
     ];
   }
 
-  /// Where the journal tells of one: over the picture, and under it.
-  (Rect, Rect) _page(Size size, double dot) {
-    final under = _frameOn(size, dot);
+  /// Where a monster's page tells of it: over the picture, and under it.
+  (Rect, Rect) _page(Size size, double dot, Paged page) {
+    final three = _frameOn(size, dot);
     return (
-      Rect.fromLTWH(under.left, 4 * dot, under.width, under.height),
-      under,
+      Rect.fromLTWH(three.left, 4 * dot, three.width, three.height),
+      _frameOn(size, dot, page.under),
     );
   }
 
-  static List<Part> pageBoxes(Hud hud, Size size, double ratio) {
-    final (over, under) = hud._page(size, dotOn(size, ratio));
+  /// What it says there: each line's start and its end.
+  static (List<(String, String)>, List<(String, String)>) pageRows(Paged page) {
+    final k = kinds[page.kind]!;
+    final types = [for (final e in k.elements) e.label].join(', ');
+    switch (page) {
+      case Reading(:final whole):
+        final homes = Journal.homesOf(page.kind);
+        return (
+          [
+            ('${Journal.numberOf(page.kind)}  ${k.name}', types),
+            (
+              'Height: ${whole ? k.tall : '?'}   '
+                  'Weight: ${whole ? '${commas(k.weight)} lb' : '?'}',
+              '',
+            ),
+            ('Lives in: ${homes.isEmpty ? 'not known' : homes.join(', ')}', ''),
+          ],
+          [(whole ? k.about : 'Catch one to learn more about it.', '')],
+        );
+      case Looking(monster: final m, :final moves):
+        final first = (m.name, 'L${m.level}');
+        if (moves) {
+          final next = m.level == Monster.levelMost
+              ? 'none'
+              : commas(Monster.learntAt(m.level + 1) - m.learnt);
+          return (
+            [
+              first,
+              ('Experience', commas(m.learnt)),
+              ('To next level', next), //
+            ],
+            [for (final e in moveRows(m)) (e.what, e.much)],
+          );
+        }
+        final state = m.up ? m.status?.label ?? 'well' : 'fainted';
+        return (
+          [
+            first,
+            (m.called == null ? 'Type' : k.name, types),
+            ('Health ${m.hp}/${m.maxHp}', state),
+          ],
+          [
+            ('Attack', '${m.attack}'),
+            ('Defense', '${m.defence}'),
+            ('Speed', '${m.speed}'),
+            ('Special', '${m.special}'),
+          ],
+        );
+    }
+  }
+
+  void _rowsIn(
+    Canvas c,
+    Rect r,
+    double dot,
+    List<(String, String)> rows,
+    Color end,
+  ) {
+    for (final (i, (a, b)) in rows.indexed) {
+      final y = r.top + (8 + i * _line) * dot;
+      _write(c, Offset(r.left + 10 * dot, y), dot, [(a, _ink)]);
+      if (b.isEmpty) continue;
+      _write(c, Offset(r.right - 10 * dot - _wide(b, dot), y), dot, [(b, end)]);
+    }
+  }
+
+  /// How far [rows] reach past their room on [size], dots (0: not).
+  double rowsOver(List<(String, String)> rows, Size size, double ratio) {
+    final dot = dotOn(size, ratio), room = _frameOn(size, dot).width / dot - 20;
+    var over = 0.0;
+    for (final (a, b) in rows) {
+      final words = (_wide(a, dot) + _wide(b, dot)) / dot;
+      over = math.max(over, words + (b.isEmpty ? 0 : 6) - room);
+    }
+    return over;
+  }
+
+  static List<Part> pageBoxes(Hud hud, Size size, double ratio, Paged page) {
+    final (over, under) = hud._page(size, dotOn(size, ratio), page);
     return [
       for (final r in [over, under])
         (
@@ -456,7 +534,7 @@ class Hud {
     if (box == null) return;
     final dot = dotOn(size, ratio);
     double whole(double v) => (v / dot).roundToDouble() * dot;
-    final frame = _frameOn(size, dot);
+    final frame = _frameOn(size, dot, box is Paged ? box.under : _rows);
     final window = _pieces['window']!..drawOver(c, frame, dot);
     final at = frame.topLeft + Offset(10 * dot, 8 * dot);
     final room = frame.width - 20 * dot;
@@ -472,32 +550,16 @@ class Hud {
       case Listing():
         _write(c, at, dot, [(box.tells(box.chosen), _ink)], wide: room);
         _list(c, frame, dot, box.rows, box.chosen, time);
-      case Reading():
-        final k = kinds[box.kind]!, over = _page(size, dot).$1;
+      case Paged():
+        final over = _page(size, dot, box).$1;
         window.drawOver(c, over, dot);
-        final to = over.topLeft + Offset(10 * dot, 8 * dot);
-        final types = [for (final e in k.elements) e.label].join(', ');
-        _write(c, to, dot, [
-          ('${Journal.numberOf(box.kind)}  ${k.name}', _ink),
-        ]);
-        _write(
-          c,
-          Offset(over.right - 10 * dot - _wide(types, dot), to.dy),
-          dot,
-          [(types, _lit)],
-        );
-        final homes = Journal.homesOf(box.kind);
-        _write(c, to + Offset(0, _line * dot), dot, [
-          (
-            'Height: ${box.whole ? k.tall : '?'}   '
-                'Weight: ${box.whole ? '${commas(k.weight)} lb' : '?'}\n'
-                'Lives in: ${homes.isEmpty ? 'not known' : homes.join(', ')}',
-            _ink,
-          ),
-        ], wide: room);
-        _write(c, at, dot, [
-          (box.whole ? k.about : 'Catch one to learn more about it.', _ink),
-        ], wide: room);
+        final (up, down) = pageRows(box);
+        _rowsIn(c, over, dot, up, _lit);
+        if (box is Reading) {
+          _write(c, at, dot, [(down.single.$1, _ink)], wide: room);
+        } else {
+          _rowsIn(c, frame, dot, down, _ink);
+        }
       case Counting():
         _write(c, at, dot, [
           ('${box.question}\n', _ink),

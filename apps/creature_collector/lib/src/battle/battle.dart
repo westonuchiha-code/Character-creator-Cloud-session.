@@ -115,13 +115,13 @@ class Treated extends Happening {
   const Treated(
     super.side,
     this.monster,
-    this.item,
     this.by,
     this.hpNow,
     this.rid,
+    this.said,
   );
   final Monster monster;
-  final Item item;
+  final String said;
   final int by, hpNow;
   final Status? rid;
 }
@@ -287,12 +287,13 @@ class Battle {
   }
 
   /// A medicine for [m], whether it is out or not.
-  List<Happening> give(Item item, Monster m) {
+  /// ([move]: which of its moves, if it is for one.)
+  List<Happening> give(Item item, Monster m, [int? move]) {
     assert(!over && !mustSend);
-    final (:by, :rid) = item.treat(m);
+    final (:by, :rid, :said) = item.treat(m, move);
     return _theirGo([
       Given(Side.mine, item),
-      Treated(Side.mine, m, item, by, m.hp, rid),
+      Treated(Side.mine, m, by, m.hp, rid, said),
     ]);
   }
 

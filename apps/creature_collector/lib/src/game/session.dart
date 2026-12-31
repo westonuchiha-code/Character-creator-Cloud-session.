@@ -35,8 +35,8 @@ class Session {
   Camera get camera =>
       battle?.view.camera ?? (_open == null ? view.camera : arena!.camera);
 
-  /// The page of the journal that is open (null: none).
-  Reading? _open;
+  /// The page with a monster on it that is open (null: none).
+  Paged? _open;
 
   /// How the hour colors the picture: not what is on a screen of its own.
   (double, double, double) get tint =>
@@ -53,25 +53,25 @@ class Session {
   void shape(
     Size size,
     List<Part> Function() boxes, [
-    List<Part> Function()? pages,
+    List<Part> Function(Paged)? pages,
   ]) {
     view.aspect = size.width / size.height;
     _boxes = boxes;
     battle?.view.frame(view.aspect, boxes());
     _pages = pages ?? _pages;
-    if (_open != null) arena!.frame(view.aspect, _pages());
+    if (_open case final p?) arena!.frame(view.aspect, _pages(p));
   }
 
-  List<Part> Function() _pages = () => const [];
+  List<Part> Function(Paged) _pages = (_) => const [];
 
   /// Another page, or none.
-  void _turnTo(Reading? page) {
+  void _turnTo(Paged? page) {
     final a = arena;
     if (identical(page, _open) || a == null) return;
     if (_open != null) a.endPortrait();
     if (page != null) {
       a
-        ..frame(view.aspect, _pages())
+        ..frame(view.aspect, _pages(page))
         ..portrait(page.kind);
     }
     _open = page;
@@ -198,7 +198,7 @@ class Session {
     world.advance(dt, wish);
     if (world.fight case final f?) _fight(f);
     _turnTo(switch (world.box) {
-      final Reading r => r,
+      final Paged p => p,
       _ => null,
     });
     if (_open != null) arena!.advancePortrait(dt);

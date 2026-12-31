@@ -310,8 +310,13 @@ class BattlePlay with Asks {
       case Picking.patient:
         final item = items[_medicine]!, m = team!.mine[chosen];
         if (!item.helps(m)) return view.tell(noEffect.single);
-        team!.take(_medicine);
-        _show(battle.give(item, m));
+        void give([int? move]) {
+          if (!item.helps(m, move)) return view.tell(noEffect.single);
+          team!.take(_medicine);
+          _show(battle.give(item, m, move));
+        }
+        if (!item.asksMove) return give();
+        box = whichMove(item, m, give, () {});
     }
   }
 }

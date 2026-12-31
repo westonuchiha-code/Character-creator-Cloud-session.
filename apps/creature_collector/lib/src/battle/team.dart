@@ -6,6 +6,9 @@ import 'dart:math' as math;
 import 'monsters.dart';
 import 'moves.dart';
 
+/// What a medicine did.
+typedef Cure = ({int by, Status? rid, String said});
+
 /// A thing in the bag, one row each.
 class Item {
   const Item(
@@ -15,9 +18,13 @@ class Item {
     this.heals = 0,
     this.cures = const {},
     this.revives = false,
+    this.restores = 0,
+    this.toEach = false,
     this.ball,
   });
   final String name, about;
+
+  /// (0: never sold.)
   final int price;
 
   /// Health it gives back.
@@ -33,31 +40,64 @@ class Item {
   /// for any other).
   final bool revives;
 
-  bool get medicine => heals > 0 || cures.isNotEmpty || revives;
+  /// How many uses it gives back to a move, and whether to every move or to
+  /// one that is picked.
+  final int restores;
+  final bool toEach;
 
-  /// Whether it would do anything for [m].
-  bool helps(Monster m) => revives
-      ? !m.up
-      : m.up && (heals > 0 && m.hp < m.maxHp || cures.contains(m.status));
+  bool get medicine => heals > 0 || cures.isNotEmpty || revives || restores > 0;
 
-  /// Does it: how much health that gave, and what it is rid of.
-  ({int by, Status? rid}) treat(Monster m) {
-    assert(helps(m));
+  /// It is for one move, and which has to be said.
+  bool get asksMove => restores > 0 && !toEach;
+
+  static bool _short(Monster m, int i) => m.left[i] < moves[m.moveIds[i]]!.uses;
+
+  /// Whether it would do anything for [m] (for its move [move], if that has
+  /// been picked).
+  bool helps(Monster m, [int? move]) {
+    if (restores > 0) {
+      if (move != null) return _short(m, move);
+      return [for (var i = 0; i < m.left.length; i++) i]
+          .any((i) => _short(m, i));
+    }
+    return revives
+        ? !m.up
+        : m.up && (heals > 0 && m.hp < m.maxHp || cures.contains(m.status));
+  }
+
+  /// Does it: how much health that gave, what it is rid of, and what is said.
+  Cure treat(Monster m, [int? move]) {
+    assert(helps(m, move) && asksMove == (move != null));
+    if (restores > 0) {
+      for (var i = 0; i < m.left.length; i++) {
+        if (toEach || i == move) {
+          m.left[i] = math.min(moves[m.moveIds[i]]!.uses, m.left[i] + restores);
+        }
+      }
+      return (
+        by: 0,
+        rid: null,
+        said: toEach
+            ? "${m.name}'s moves got uses back."
+            : '${moves[m.moveIds[move!]]!.name} got uses back.',
+      );
+    }
     final to = revives ? math.max(1, m.maxHp ~/ 2) : m.hp + heals;
     final by = math.min(m.maxHp, to) - m.hp;
     final rid = revives || cures.contains(m.status) ? m.status : null;
     m.hp += by;
     if (rid != null) m.status = null;
-    return (by: by, rid: rid);
+    return (
+      by: by,
+      rid: rid,
+      said: revives
+          ? '${m.name} is back on its feet!'
+          : [
+              if (by > 0) '${m.name} got $by health back.',
+              if (rid != null) '${m.name} is no longer ${rid.label}.',
+            ].join(' '),
+    );
   }
-
-  /// What is said of it.
-  String did(Monster m, int by, Status? rid) => revives
-      ? '${m.name} is back on its feet!'
-      : [
-          if (by > 0) '${m.name} got $by health back.',
-          if (rid != null) '${m.name} is no longer ${rid.label}.',
-        ].join(' ');
 
   /// What it catches with (null: nothing).
   final Ball? ball;
@@ -160,6 +200,29 @@ const items = <String, Item>{
       Status.poisoned, Status.paralysed, Status.asleep, Status.burned, //
       Status.frozen,
     },
+  ),
+  // (Never sold, only found; none is anywhere yet.)
+  'moveDrops': Item(
+    'Move Drops',
+    'Gives one move 10 uses back.',
+    restores: 10, //
+  ),
+  'strongMoveDrops': Item(
+    'Strong Move Drops',
+    'Gives one move all its uses back.',
+    restores: Item.all, //
+  ),
+  'moveDrink': Item(
+    'Move Drink',
+    'Gives every move 10 uses back.',
+    restores: 10,
+    toEach: true, //
+  ),
+  'strongMoveDrink': Item(
+    'Strong Move Drink',
+    'Gives every move all its uses back.',
+    restores: Item.all,
+    toEach: true, //
   ),
 };
 

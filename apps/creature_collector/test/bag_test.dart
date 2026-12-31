@@ -16,7 +16,7 @@ import 'support/files.dart';
 void main() {
   final medicines = {
     for (final MapEntry(key: k, value: i) in items.entries)
-      if (i.medicine) k: i,
+      if (i.medicine && i.restores == 0) k: i,
   };
 
   test('each medicine does what it says to whoever needs it, no more', () {
@@ -47,7 +47,7 @@ void main() {
               if (m.up) expect(item.cures, isNot(contains(status)));
               continue;
             }
-            final (:by, :rid) = item.treat(m);
+            final (:by, :rid, :said) = item.treat(m);
             expect(m.hp, had + by, reason: why);
             if (item.revives) {
               expect((had, m.hp, m.status), (0, m.maxHp ~/ 2, null));
@@ -62,7 +62,7 @@ void main() {
               expect(rid, item.cures.contains(status) ? status : null);
             }
             expect(m.left, moves);
-            expect(item.did(m, by, rid), startsWith('Water Crab '));
+            expect(said, startsWith('Water Crab '));
           }
         }
       }

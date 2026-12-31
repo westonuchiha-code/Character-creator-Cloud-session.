@@ -147,7 +147,7 @@ class PlayPageState extends State<PlayPage> {
     } else if (s.asked case final Spelling b when _tapped != null) {
       b.chosen = _tapped!;
       asked = asked.merge(const Asked(use: true));
-    } else if (_next && (s.asked is Saying || s.asked is Reading)) {
+    } else if (_next && (s.asked is Saying || s.asked is Paged)) {
       asked = asked.merge(const Asked(use: true));
     }
     if (_dragged != Offset.zero) {
@@ -208,7 +208,7 @@ class PlayPageState extends State<PlayPage> {
             s.shape(
               picture,
               () => Hud.battleBoxes(_hud, picture, ratio),
-              () => Hud.pageBoxes(_hud, picture, ratio),
+              (p) => Hud.pageBoxes(_hud, picture, ratio, p),
             );
             return Stack(
               fit: StackFit.expand,

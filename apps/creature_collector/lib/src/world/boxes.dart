@@ -2,6 +2,8 @@
 /// set. Pure Dart.
 library;
 
+import '../battle/monsters.dart' show Monster;
+
 sealed class Box {}
 
 /// Pages of words, letter by letter, one after the other.
@@ -72,9 +74,33 @@ class Listing extends Choosing {
   final String Function(int) tells;
 }
 
+/// Something on a screen of its own: a [kind] of monster, and boxes over and
+/// under it.
+sealed class Paged extends Box {
+  String get kind;
+
+  /// Lines in the box under it.
+  int get under => 3;
+}
+
+/// One of yours, looked at: its numbers, then its moves.
+class Looking extends Paged {
+  Looking(this.monster, this.then);
+  final Monster monster;
+  final void Function() then;
+
+  /// Whether it is its moves that are shown.
+  bool moves = false;
+  @override
+  String get kind => monster.kindId;
+  @override
+  int get under => 4;
+}
+
 /// A page of the journal: one [kind] ([whole]: all that is known of it).
-class Reading extends Box {
+class Reading extends Paged {
   Reading(this.kind, {required this.whole, required this.then});
+  @override
   final String kind;
   final bool whole;
   final void Function() then;
@@ -215,6 +241,12 @@ mixin Asks {
         }
       case Reading():
         if (w.use || w.back) _shut(b, b.then);
+      case Looking():
+        if (w.back || w.use && b.moves) {
+          _shut(b, b.then);
+        } else if (w.use) {
+          b.moves = true;
+        }
       case Counting():
         if (w.up) b.move(1);
         if (w.down) b.move(-1);

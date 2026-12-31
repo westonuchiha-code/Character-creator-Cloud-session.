@@ -116,14 +116,13 @@ void main() {
         s.shape(
           size,
           () => Hud.battleBoxes(hud, size, 1.65),
-          () => Hud.pageBoxes(hud, size, 1.65),
+          (p) => Hud.pageBoxes(hud, size, 1.65, p),
         );
         w.box = null;
         press(const Wish(menu: true));
         final menu = w.box! as Choosing;
         menu.chosen = menu.choices.indexOf(World.notes);
         press(const Wish(use: true));
-        final [over, under] = Hud.pageBoxes(hud, size, 1.65);
         for (final (i, k) in Journal.all.indexed) {
           final list = w.box! as Listing;
           expect(list.choices[i], contains(kinds[k]!.name));
@@ -131,6 +130,16 @@ void main() {
           s.advance(1 / 60, const Asked());
           s.advance(1 / 60, const Asked(use: true));
           expect((w.box! as Reading).kind, k);
+          final [over, under] = Hud.pageBoxes(
+            hud,
+            size,
+            1.65,
+            w.box! as Reading, //
+          );
+          expect(
+            hud.rowsOver(Hud.pageRows(w.box! as Reading).$1, size, 1.65),
+            0,
+          );
           expect(identical(s.scene, arena.scene), true);
           // Its whole body between the two boxes, for as long as you look.
           for (var f = 0; f < 60 * 8; f++) {

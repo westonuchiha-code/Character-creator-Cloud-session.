@@ -64,8 +64,8 @@ speaks.
    (as many as you say), and your money. In a fight what you pick is used, not
    thrown away, as in the old game, and you say on whom. The medicines are rows
    in `items` (`battle/team.dart`); how lists look, in a fight or out of it, is
-   one piece (`Hud._list`). Not in: what restores a move's uses (how much is not
-   settled).
+   one piece (`Hud._list`). What restores a move's uses is in
+   `items` too (10 or all, one move or each), never sold and not placed yet.
 
 12. The journal. **Done**, but not in the menu yet: as in the old game it is
    given to you for bringing back the parcel, and there is no second town.
@@ -74,8 +74,13 @@ speaks.
    screen it changes on (`BattleView.portrait`). Heights are the models' own;
    weights are working numbers. Where one lives comes from `areas`.
 
-Later, not now: other Wardens, the gym, shop, healing, storage, the team's
-order outside a fight.
+13. Your team in the menu. **Done.** The list in its order; Look (numbers, then
+   experience and moves: `Looking`, on the journal's page) and Swap. The first
+   walks with you; the first that can still fight fights. `test/team_test.dart`
+   checks the longest names and numbers there can be fit on both screens.
+
+Later, not now (all need the second town): other Wardens, the gym, shop,
+healing, storage.
 
 ## How it is put together
 - `lib/src/battle`: the rules, no pictures. A new type matchup, move or

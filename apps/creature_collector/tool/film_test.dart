@@ -91,6 +91,39 @@ final scenes = <String, List<Do> Function()>{
     Pick('Close'),
     Rest(1),
   ],
+  // Your team: one looked at, the giant put first, a move's uses given back.
+  'team': () => [
+    Go(-15, 13.7),
+    OpenMenu(),
+    Rest(1),
+    Pick('Team'),
+    Rest(1.2),
+    Pick('Soot L9'),
+    Rest(1),
+    Pick('Look'),
+    Rest(2.5),
+    Then((w) => w.advance(0.01, const Wish(use: true))),
+    Rest(2.5),
+    Then((w) => w.advance(0.01, const Wish(use: true))),
+    Rest(0.5),
+    Pick('Fire Cat L5'),
+    Pick('Swap'),
+    Rest(1),
+    Pick('Thorny Giant L20'),
+    Rest(1),
+    Pick('Close'),
+    Rest(1),
+    Go(-8, 13.5),
+    OpenMenu(),
+    Pick('Bag'),
+    Pick('Strong Move Drops'),
+    Pick('Use'),
+    Pick('Soot L9'),
+    Rest(1.2),
+    Pick('Reek'),
+    Read(),
+    Rest(0.5),
+  ],
   // The journal: some had, one only seen, one not even that.
   'journal': () => [
     Go(-15, 13.7),
@@ -306,7 +339,8 @@ void main() {
       scene.startsWith('rival') ||
               scene.startsWith('wild') ||
               scene == 'warden' ||
-              scene == 'journal'
+              scene == 'journal' ||
+              scene == 'team'
           ? await BattleView.load(exported, partners)
           : null,
     );
@@ -338,7 +372,7 @@ void main() {
     }
     if (scene != 'bedroom') view.world.story.clockSet = true;
     if (scene == 'names') view.world.begin();
-    if (scene == 'save' || scene == 'bag' || scene == 'journal') {
+    if (const ['save', 'bag', 'journal', 'team'].contains(scene)) {
       view.world
         ..story.you = 'Nico'
         ..story.momCalled = true
@@ -351,6 +385,19 @@ void main() {
         ..you.z = 14
         ..follower!.through(view.world.you)
         ..played = 2540;
+      if (scene == 'team') {
+        view.world.team
+          ..mine.add(Monster('thornyGiant', 20))
+          ..mine.add(
+            Monster('poisonMushroom', 9)
+              ..called = 'Soot'
+              ..hp = 17
+              ..status = Status.poisoned
+              ..left[0] = 2,
+          )
+          ..put('potion')
+          ..put('strongMoveDrops');
+      }
       if (scene == 'journal') {
         view.world
           ..story.journal = true
@@ -468,7 +515,7 @@ void main() {
     s.shape(
       seen,
       () => Hud.battleBoxes(hud, seen, ratio),
-      () => Hud.pageBoxes(hud, seen, ratio),
+      (p) => Hud.pageBoxes(hud, seen, ratio, p),
     );
     Directory(out).createSync(recursive: true);
     final raw = File('$out/film.rgba').openSync(mode: FileMode.write);

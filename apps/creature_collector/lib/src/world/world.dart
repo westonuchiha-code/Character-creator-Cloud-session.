@@ -111,12 +111,7 @@ class World with Asks {
     fight = null;
     black = 1;
     _dark = false;
-    if (follower case final f?) {
-      final now = _own?.kindId ?? f.kind;
-      // (Another size: it comes back once there is room behind you.)
-      if (now != f.kind) f.through(you);
-      f.kind = now;
-    }
+    _follows();
     if (warden != null) {
       if (b.won == Side.mine) {
         warden.beaten = true;
@@ -325,17 +320,27 @@ class World with Asks {
   }
 
   /// The player's own menu.
-  static const notes = 'Journal', bag = 'Bag', saves = 'Save', closes = 'Close';
+  static const notes = 'Journal',
+      mine = 'Team',
+      bag = 'Bag',
+      saves = 'Save',
+      closes = 'Close';
   Choosing? _menu;
 
   void _openMenu() {
     you.speed = 0;
     follower?.speed = 0;
-    final rows = [if (story.journal) notes, bag, saves, closes];
+    final rows = [
+      if (story.journal) notes,
+      if (team.mine.isNotEmpty) mine,
+      bag, saves, closes, //
+    ];
     box = _menu = Choosing('What do you want to do?', rows, (i) {
       switch (rows[i]) {
         case notes:
           _openJournal();
+        case mine:
+          _openTeam();
         case bag:
           _openBag();
         case saves:
@@ -372,6 +377,63 @@ class World with Asks {
       chosen: on,
       back: () {},
     );
+  }
+
+  /// Yours, in the order they go: the first walks with you, and the first
+  /// that can fights.
+  void _openTeam([int on = 0]) {
+    final all = team.mine;
+    box = Listing(
+      [...monsterRows(team), (what: closes, much: '', dull: false)],
+      (i) => i == all.length ? 'Close the list.' : stateOf(all[i]),
+      (i) {
+        if (i < all.length) _openMine(i);
+      },
+      chosen: on,
+      back: () {},
+    );
+  }
+
+  void _openMine(int i) {
+    final m = team.mine[i];
+    void again() => _openTeam(i);
+    box = Choosing(m.name, const ['Look', 'Swap', closes], (k) {
+      switch (k) {
+        case 0:
+          box = Looking(m, again);
+        case 1:
+          _swap(i);
+        default:
+          again();
+      }
+    }, back: again);
+  }
+
+  void _swap(int i) {
+    final all = team.mine;
+    box = Listing(
+      monsterRows(team),
+      (_) => 'Swap ${all[i].name} with which one?',
+      (k) {
+        final it = all[i];
+        all[i] = all[k];
+        all[k] = it;
+        _follows();
+        _openTeam(k);
+      },
+      chosen: i,
+      back: () => _openTeam(i),
+    );
+  }
+
+  /// The first of yours is the one that walks with you.
+  void _follows() {
+    final f = follower, now = _own?.kindId;
+    if (f == null || now == null || now == f.kind) return;
+    // (Another size: it is put down beside you anew.)
+    f
+      ..through(you)
+      ..kind = now;
   }
 
   /// What is in the bag, and your money.
@@ -426,9 +488,16 @@ class World with Asks {
         if (!item.helps(m)) {
           return say(noEffect, then: () => _treat(id, row, i));
         }
-        team.take(id);
-        final (:by, :rid) = item.treat(m);
-        say([item.did(m, by, rid)], then: again);
+        void give([int? move]) {
+          if (!item.helps(m, move)) {
+            return say(noEffect, then: () => _treat(id, row, i));
+          }
+          team.take(id);
+          say([item.treat(m, move).said], then: again);
+        }
+
+        if (!item.asksMove) return give();
+        box = whichMove(item, m, give, () => _treat(id, row, i));
       },
       chosen: on,
       back: again,
