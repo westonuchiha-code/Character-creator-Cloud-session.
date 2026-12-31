@@ -8,7 +8,7 @@ import 'ps2_shape.dart';
 const _hat = ColorChannel.hat, _accent = ColorChannel.hatAccent;
 const _trim = ColorChannel.hatTrim;
 
-LowPart _lowHat(
+LowPart lowHat(
   String id,
   String label,
   LowHat shape,
@@ -37,7 +37,7 @@ const _peak = [
 ];
 
 final lowHats = <LowPart>[
-  _lowHat(
+  lowHat(
     'low_hat_beanie_ribbed',
     'Slouchy ribbed beanie',
     const LowHat(
@@ -57,7 +57,7 @@ final lowHats = <LowPart>[
       Colorway('Bubblegum', {_hat: 0xFFF283B6}),
     ],
   ),
-  _lowHat(
+  lowHat(
     'low_hat_beanie_badge',
     'Short beanie with a badge',
     const LowHat(
@@ -75,7 +75,7 @@ final lowHats = <LowPart>[
       Colorway('Cream and cherry', {_hat: 0xFFE9DFC6, _accent: 0xFFC22B3B}),
     ],
   ),
-  _lowHat(
+  lowHat(
     'low_hat_beanie_tall',
     'Tall striped beanie',
     const LowHat(
@@ -104,7 +104,7 @@ final lowHats = <LowPart>[
       }),
     ],
   ),
-  _lowHat(
+  lowHat(
     'low_hat_beanie_stripes',
     'Close beanie, stripes all the way',
     const LowHat(
@@ -140,7 +140,7 @@ final lowHats = <LowPart>[
     ],
   ),
   // ------------------------------------------------------------ caps
-  _lowHat(
+  lowHat(
     'low_hat_cap_flat',
     'Flat-peak cap',
     const LowHat(
@@ -159,7 +159,7 @@ final lowHats = <LowPart>[
       Colorway('Cream and wine', {_hat: 0xFFEDE3CB, _accent: 0xFF7A1E34}),
     ],
   ),
-  _lowHat(
+  lowHat(
     'low_hat_cap_curved',
     'Curved-peak cap',
     const LowHat(
@@ -177,7 +177,7 @@ final lowHats = <LowPart>[
       Colorway('Olive and rust', {_hat: 0xFF6D7440, _accent: 0xFFB9502A}),
     ],
   ),
-  _lowHat(
+  lowHat(
     'low_hat_cap_backwards',
     'Cap worn backwards',
     const LowHat(
@@ -210,7 +210,7 @@ final lowHats = <LowPart>[
       Colorway('Sky and navy', {_hat: 0xFF7DBDE8, _accent: 0xFF1E2B58}),
     ],
   ),
-  _lowHat(
+  lowHat(
     'low_hat_newsboy',
     'Newsboy cap',
     const LowHat(
@@ -236,7 +236,7 @@ final lowHats = <LowPart>[
       Colorway('Powder blue', {_hat: 0xFF9CC3E0}),
     ],
   ),
-  _lowHat(
+  lowHat(
     'low_hat_bucket',
     'Bucket hat',
     const LowHat(
@@ -255,7 +255,7 @@ final lowHats = <LowPart>[
       Colorway('Purple and yellow', {_hat: 0xFF63409C, _accent: 0xFFF2D83A}),
     ],
   ),
-  _lowHat(
+  lowHat(
     'low_hat_crochet',
     'Crochet cap with flowers',
     const LowHat(
@@ -290,7 +290,7 @@ final lowHats = <LowPart>[
     ],
   ),
   // ------------------------------------------------------------ tied on
-  _lowHat(
+  lowHat(
     'low_hat_bandana',
     'Bandana tied over the head',
     const LowHat(
@@ -317,7 +317,7 @@ final lowHats = <LowPart>[
       Colorway('Lavender and plum', {_hat: 0xFFC0A6E6, _accent: 0xFF4F2160}),
     ],
   ),
-  _lowHat(
+  lowHat(
     'low_hat_bandana_band',
     'Bandana as a wide headband',
     const LowHat(
@@ -333,7 +333,7 @@ final lowHats = <LowPart>[
       Colorway('Sea green and cream', {_hat: 0xFF2C8C7C, _accent: 0xFFF6EDD4}),
     ],
   ),
-  _lowHat(
+  lowHat(
     'low_hat_sweatband',
     'Sweatband',
     const LowHat(
@@ -349,7 +349,7 @@ final lowHats = <LowPart>[
       Colorway('Navy, gold stripe', {_hat: 0xFF223061, _accent: 0xFFF0B52E}),
     ],
   ),
-  _lowHat(
+  lowHat(
     'low_hat_hairband',
     'Soft headband',
     const LowHat(
@@ -366,7 +366,7 @@ final lowHats = <LowPart>[
     ],
   ),
   // ------------------------------------------------------ over the ears
-  _lowHat(
+  lowHat(
     'low_hat_ear_defenders',
     'Ear defenders',
     // (The band's numbers: the hair goes on above and below them.)
@@ -398,7 +398,7 @@ final lowHats = <LowPart>[
     ],
   ),
   // ------------------------------------------------------ later photos
-  _lowHat(
+  lowHat(
     'low_hat_beret',
     'Beret with a pin',
     const LowHat(
@@ -430,7 +430,7 @@ final lowHats = <LowPart>[
       }),
     ],
   ),
-  _lowHat(
+  lowHat(
     'low_hat_cloche',
     'Cloche with a ribbon',
     const LowHat(
@@ -461,7 +461,7 @@ final lowHats = <LowPart>[
       }),
     ],
   ),
-  _lowHat(
+  lowHat(
     'low_hat_sailor',
     'Sailor hat, brim turned up',
     const LowHat(
@@ -480,7 +480,7 @@ final lowHats = <LowPart>[
       Colorway('Pink and grape', {_hat: 0xFFFBC2D8, _accent: 0xFF6A3AA0}),
     ],
   ),
-  _lowHat(
+  lowHat(
     'low_hat_helmet_moto',
     'Motocross helmet and goggles',
     const LowHat(
@@ -513,7 +513,7 @@ final lowHats = <LowPart>[
       }),
     ],
   ),
-  _lowHat(
+  lowHat(
     'low_hat_straw',
     'Wide straw hat',
     const LowHat(
@@ -541,7 +541,7 @@ final lowHats = <LowPart>[
       }),
     ],
   ),
-  _lowHat(
+  lowHat(
     'low_hat_jester',
     'Jester hat with bells',
     const LowHat(
@@ -721,7 +721,7 @@ final lowHats = <LowPart>[
       }),
     ],
   ),
-  _lowHat(
+  lowHat(
     'low_hat_melon',
     'Watermelon hat',
     const LowHat(
@@ -803,7 +803,7 @@ final lowHats = <LowPart>[
       }),
     ],
   ),
-  _lowHat(
+  lowHat(
     'low_hat_frog',
     'Frog bucket hat',
     const LowHat(
@@ -877,7 +877,7 @@ final lowHats = <LowPart>[
       }),
     ],
   ),
-  _lowHat(
+  lowHat(
     'low_hat_topper',
     'Tall striped hat',
     const LowHat(
@@ -927,7 +927,7 @@ final lowHats = <LowPart>[
       }),
     ],
   ),
-  _lowHat(
+  lowHat(
     'low_hat_taco',
     'Taco hat',
     const LowHat(
@@ -1058,7 +1058,7 @@ final lowHats = <LowPart>[
       }),
     ],
   ),
-  _lowHat(
+  lowHat(
     'low_hat_fish',
     'Cap with a fish through it',
     const LowHat(
@@ -1225,7 +1225,7 @@ final lowHats = <LowPart>[
       }),
     ],
   ),
-  _lowHat(
+  lowHat(
     'low_hat_propeller',
     'Propeller cap',
     const LowHat(
@@ -1384,7 +1384,7 @@ final lowHats = <LowPart>[
       }),
     ],
   ),
-  _lowHat(
+  lowHat(
     'low_hat_trucker',
     'Net-backed cap with a patch',
     const LowHat(
@@ -1422,7 +1422,7 @@ final lowHats = <LowPart>[
       }),
     ],
   ),
-  _lowHat(
+  lowHat(
     'low_hat_toadstool',
     'Toadstool hat, wide brim',
     const LowHat(
@@ -1457,7 +1457,7 @@ final lowHats = <LowPart>[
       }),
     ],
   ),
-  _lowHat(
+  lowHat(
     'low_hat_fur',
     'Big shaggy fur hat',
     const LowHat(
@@ -1484,7 +1484,7 @@ final lowHats = <LowPart>[
       }),
     ],
   ),
-  _lowHat(
+  lowHat(
     'low_hat_pompom',
     'Pompom beanie, patterned band',
     const LowHat(
@@ -1562,7 +1562,7 @@ final lowHats = <LowPart>[
       }),
     ],
   ),
-  _lowHat(
+  lowHat(
     'low_hat_cable',
     'Slouchy cable-knit beanie',
     const LowHat(
@@ -1591,7 +1591,7 @@ final lowHats = <LowPart>[
       }),
     ],
   ),
-  _lowHat(
+  lowHat(
     'low_hat_boonie',
     'Sun hat with loops and a cord',
     const LowHat(
@@ -1664,7 +1664,7 @@ final lowHats = <LowPart>[
       }),
     ],
   ),
-  _lowHat(
+  lowHat(
     'low_hat_leopard',
     'Leopard fur bucket hat',
     const LowHat(
@@ -1702,7 +1702,7 @@ final lowHats = <LowPart>[
       }),
     ],
   ),
-  _lowHat(
+  lowHat(
     'low_hat_sun_huge',
     'Huge sun hat',
     const LowHat(
@@ -1735,7 +1735,7 @@ final lowHats = <LowPart>[
       }),
     ],
   ),
-  _lowHat(
+  lowHat(
     'low_hat_top_low',
     'Low top hat',
     const LowHat(
@@ -1768,7 +1768,7 @@ final lowHats = <LowPart>[
       }),
     ],
   ),
-  _lowHat(
+  lowHat(
     'low_hat_fedora',
     'Fedora, patterned ribbon',
     const LowHat(
@@ -1811,7 +1811,7 @@ final lowHats = <LowPart>[
       }),
     ],
   ),
-  _lowHat(
+  lowHat(
     'low_hat_flat_cap',
     'Herringbone flat cap',
     const LowHat(
@@ -1845,7 +1845,7 @@ final lowHats = <LowPart>[
       }),
     ],
   ),
-  _lowHat(
+  lowHat(
     'low_hat_riding',
     'Felt cap, tall flat crown',
     const LowHat(
@@ -1880,7 +1880,7 @@ final lowHats = <LowPart>[
     ],
   ),
   // ------------------------------ work, uniforms, night, fancy dress
-  _lowHat(
+  lowHat(
     'low_hat_hard',
     'Hard hat',
     const LowHat(
@@ -1933,7 +1933,7 @@ final lowHats = <LowPart>[
       Colorway('Pink and black', {_hat: 0xFFFF6AA8, _accent: 0xFF26262B}),
     ],
   ),
-  _lowHat(
+  lowHat(
     'low_hat_chef',
     'Chef’s hat',
     const LowHat(
@@ -1952,7 +1952,7 @@ final lowHats = <LowPart>[
       Colorway('Butter and blue', {_hat: 0xFFFFF0B0, _accent: 0xFF3A6AD8}),
     ],
   ),
-  _lowHat(
+  lowHat(
     'low_hat_peaked',
     'Peaked cap',
     const LowHat(
@@ -1990,7 +1990,7 @@ final lowHats = <LowPart>[
       }),
     ],
   ),
-  _lowHat(
+  lowHat(
     'low_hat_side_cap',
     'Side cap',
     const LowHat(
@@ -2080,7 +2080,7 @@ final lowHats = <LowPart>[
       }),
     ],
   ),
-  _lowHat(
+  lowHat(
     'low_hat_patrol',
     'Patrol cap, camouflage',
     const LowHat(
@@ -2117,7 +2117,7 @@ final lowHats = <LowPart>[
       }),
     ],
   ),
-  _lowHat(
+  lowHat(
     'low_hat_bicorne',
     'Parade hat, two points',
     const LowHat(
@@ -2270,12 +2270,12 @@ final lowHats = <LowPart>[
       }),
     ],
   ),
-  _lowHat(
+  lowHat(
     'low_hat_night',
     'Nightcap with a pompom',
     const LowHat(
       line: _knitLine,
-      rows: [(0, 0.014), (1, 0.015)],
+      rows: [(0, 0.015), (0.4, 0.02), (1, 0.022)],
       peak: 1.12,
       pieces: [
         LowHatPiece([
@@ -2368,7 +2368,7 @@ final lowHats = <LowPart>[
       }),
     ],
   ),
-  _lowHat(
+  lowHat(
     'low_hat_towel',
     'Towel round the hair',
     const LowHat(
@@ -2447,7 +2447,7 @@ final lowHats = <LowPart>[
       Colorway('Lilac', {_hat: 0xFFC0A8F0}),
     ],
   ),
-  _lowHat(
+  lowHat(
     'low_hat_western',
     'Western hat',
     const LowHat(
@@ -2471,7 +2471,7 @@ final lowHats = <LowPart>[
       Colorway('Cream and pink', {_hat: 0xFFF4E8D0, _accent: 0xFFF0609A}),
     ],
   ),
-  _lowHat(
+  lowHat(
     'low_hat_fez',
     'Fez with a tassel',
     const LowHat(
@@ -2553,6 +2553,289 @@ final lowHats = <LowPart>[
       Colorway('Teal and gold', {_hat: 0xFF0F7A80, _accent: 0xFFF0B83A}),
       Colorway('Violet and lime', {_hat: 0xFF5A34B0, _accent: 0xFFC4F03C}),
       Colorway('Black and silver', {_hat: 0xFF26262B, _accent: 0xFFD8DCE4}),
+    ],
+  ),
+  lowHat(
+    'low_hat_tricorn',
+    'Three-cornered hat',
+    const LowHat(
+      line: [0, 0.81, 45, 0.8, 90, 0.73, 135, 0.67, 180, 0.64],
+      rows: [(0, 0.013), (0.5, 0.012), (1, 0.006)],
+      peak: 1.1,
+      square: 3,
+      brim: LowBrim(
+        -180,
+        180,
+        [
+          0,
+          0.105,
+          28,
+          0.06,
+          60,
+          0.036,
+          92,
+          0.06,
+          120,
+          0.1,
+          148,
+          0.06,
+          180,
+          0.036,
+        ],
+        [
+          0,
+          0.004,
+          28,
+          -0.05,
+          60,
+          -0.085,
+          92,
+          -0.05,
+          120,
+          0.004,
+          148,
+          -0.05,
+          180,
+          -0.085,
+        ],
+      ),
+    ),
+    const LowHatLook(LowHatStuff.dress, print: false),
+    const {_hat: 0xFF2A2228, _accent: 0xFFD8B060},
+    const {_accent: 'Ribbon and edge'},
+    const [
+      Colorway('Wine and cream', {_hat: 0xFF5A1426, _accent: 0xFFF4E8D0}),
+      Colorway('Teal and copper', {_hat: 0xFF12505A, _accent: 0xFFC87848}),
+      Colorway('Tan and black', {_hat: 0xFFA87A48, _accent: 0xFF1E1C20}),
+    ],
+  ),
+  lowHat(
+    'low_hat_top_goggles',
+    'Top hat with brass goggles',
+    const LowHat(
+      line: [0, 0.81, 45, 0.8, 90, 0.73, 135, 0.67, 180, 0.64],
+      rows: [(0, 0.013), (0.5, 0.012), (1, 0.02)],
+      peak: 1.42,
+      square: 9,
+      brim: LowBrim(
+        -180,
+        180,
+        [0, 0.062, 90, 0.05, 180, 0.062],
+        [0, 0.004, 50, -0.012, 90, -0.03, 130, -0.012, 180, 0.004],
+      ),
+      pieces: [
+        LowHatPiece(
+          [
+            0.125,
+            1.02,
+            0.38,
+            0.1,
+            0.1,
+            0.125,
+            1.02,
+            0.53,
+            0.1,
+            0.1,
+            0.125,
+            1.02,
+            0.535,
+            0.075,
+            0.075,
+            0.125,
+            1.02,
+            0.52,
+            0.001,
+            0.001,
+          ],
+          stuff: LowPieceStuff.gloss,
+          color: 2,
+          sides: 8,
+          pair: true,
+        ),
+      ],
+    ),
+    const LowHatLook(LowHatStuff.dress, print: false),
+    const {_hat: 0xFF3A2A26, _accent: 0xFF7A4A2A, _trim: 0xFFD8A848},
+    const {_accent: 'Ribbon and edge', _trim: 'Goggles'},
+    const [
+      Colorway('Black and copper', {
+        _hat: 0xFF222126,
+        _accent: 0xFF5A1426,
+        _trim: 0xFFC87848,
+      }),
+      Colorway('Moss and gold', {
+        _hat: 0xFF3E4A30,
+        _accent: 0xFF24281E,
+        _trim: 0xFFE6B740,
+      }),
+      Colorway('Violet and steel', {
+        _hat: 0xFF4A2A6A,
+        _accent: 0xFF1E1A2A,
+        _trim: 0xFFC4CAD4,
+      }),
+    ],
+  ),
+  lowHat(
+    'low_hat_cap_spikes',
+    'Spiked cap',
+    const LowHat(
+      line: _capLine,
+      rows: [(0, 0.012), (0.6, 0.015), (1, 0.015)],
+      peak: 1.1,
+      brim: LowBrim(-62, 62, _peak, [0, 0.014], bow: 0.02),
+      pieces: [
+        LowHatPiece(
+          [
+            0.124,
+            0.889,
+            0.403,
+            0.036,
+            0.036,
+            0.158,
+            0.942,
+            0.507,
+            0.003,
+            0.003,
+          ],
+          stuff: LowPieceStuff.gloss,
+          color: 2,
+          sides: 5,
+          pair: true,
+        ),
+        LowHatPiece(
+          [
+            0.301,
+            0.889,
+            0.194,
+            0.036,
+            0.036,
+            0.385,
+            0.942,
+            0.239,
+            0.003,
+            0.003,
+          ],
+          stuff: LowPieceStuff.gloss,
+          color: 2,
+          sides: 5,
+          pair: true,
+        ),
+        LowHatPiece(
+          [
+            0.306,
+            0.889,
+            -0.121,
+            0.036,
+            0.036,
+            0.391,
+            0.942,
+            -0.163,
+            0.003,
+            0.003,
+          ],
+          stuff: LowPieceStuff.gloss,
+          color: 2,
+          sides: 5,
+          pair: true,
+        ),
+        LowHatPiece(
+          [
+            0.124,
+            0.913,
+            -0.326,
+            0.036,
+            0.036,
+            0.158,
+            0.973,
+            -0.425,
+            0.003,
+            0.003,
+          ],
+          stuff: LowPieceStuff.gloss,
+          color: 2,
+          sides: 5,
+          pair: true,
+        ),
+        LowHatPiece(
+          [
+            0.068,
+            1.041,
+            0.257,
+            0.036,
+            0.036,
+            0.087,
+            1.136,
+            0.320,
+            0.003,
+            0.003,
+          ],
+          stuff: LowPieceStuff.gloss,
+          color: 2,
+          sides: 5,
+          pair: true,
+        ),
+        LowHatPiece(
+          [
+            0.195,
+            1.041,
+            0.072,
+            0.036,
+            0.036,
+            0.249,
+            1.136,
+            0.084,
+            0.003,
+            0.003,
+          ],
+          stuff: LowPieceStuff.gloss,
+          color: 2,
+          sides: 5,
+          pair: true,
+        ),
+        LowHatPiece(
+          [
+            0.120,
+            1.049,
+            -0.145,
+            0.036,
+            0.036,
+            0.153,
+            1.146,
+            -0.193,
+            0.003,
+            0.003,
+          ],
+          stuff: LowPieceStuff.gloss,
+          color: 2,
+          sides: 5,
+          pair: true,
+        ),
+      ],
+    ),
+    const LowHatLook(
+      LowHatStuff.cap,
+      brimColor: 1,
+      underColor: 1,
+      print: false,
+    ),
+    const {_hat: 0xFF1E1D22, _accent: 0xFF2A2930, _trim: 0xFFD8DCE4},
+    const {_accent: 'Peak and button', _trim: 'Spikes'},
+    const [
+      Colorway('Red and gold', {
+        _hat: 0xFFB01C2A,
+        _accent: 0xFF1E1D22,
+        _trim: 0xFFE6B740,
+      }),
+      Colorway('White and black', {
+        _hat: 0xFFEDEBE6,
+        _accent: 0xFFEDEBE6,
+        _trim: 0xFF2A2A32,
+      }),
+      Colorway('Lime and violet', {
+        _hat: 0xFFB6E22A,
+        _accent: 0xFF4A1F7A,
+        _trim: 0xFF7A3FD0,
+      }),
     ],
   ),
 ];

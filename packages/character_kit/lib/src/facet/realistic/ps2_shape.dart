@@ -166,7 +166,7 @@ V3 _unit(V3 a) {
 /// A dressed figure as modelled (the same however its sliders stand):
 /// made once for each body, outfit and head.
 class Ps2Model {
-  Ps2Model._(this.sex, this.wear, this.outfit, this.form) {
+  Ps2Model._(this.sex, this.wear, this.outfit, this.form, this._headOf) {
     _build();
   }
 
@@ -182,7 +182,13 @@ class Ps2Model {
     final on = wear ?? LowWear.of(outfit, sex);
     final key = (sex, '${outfit.name} ${on.paintKey}', head);
     if (_made.length > 40) _made.clear();
-    return _made[key] ??= Ps2Model._(sex, on, outfit, RForm.of(sex, head));
+    return _made[key] ??= Ps2Model._(
+      sex,
+      on,
+      outfit,
+      RForm.of(sex, head),
+      head,
+    );
   }
 
   final RealisticSex sex;
@@ -192,6 +198,7 @@ class Ps2Model {
   final LowWear wear;
   final ROutfit outfit;
   final RForm form;
+  final int? _headOf;
   RFigure get f => form.f;
 
   final corners = <RCorner>[];
@@ -1777,6 +1784,44 @@ class Ps2Model {
   // The head's squares that are the face: the front, chin to brow.
   static bool _inFace(int i, int j) =>
       i < 10 && j >= headCols ~/ 2 - 3 && j < headCols ~/ 2 + 3;
+
+  /// The figure as it is under the clear plastic it has on (itself, if it
+  /// has none on).
+  late final Ps2Model inside = switch (wear.beneath) {
+    final LowWear w => Ps2Model.of(sex, outfit, _headOf, w),
+    _ => this,
+  };
+
+  /// The clear plastic it has on: a piece of its own (`film`) over
+  /// [inside], on its own picture (`lowFilmPicture`); null: none.
+  RPart? filmPart(
+    FacetSpec spec, {
+    RBodyShape shape = const RBodyShape(),
+    BodyTweaks tweaks = const BodyTweaks(),
+  }) {
+    if (wear.beneath == null) return null;
+    final top = wear.clearAt(PartSlot.top);
+    final bottom = wear.clearAt(PartSlot.bottom);
+    final (on, nor) = place(spec, shape: shape, tweaks: tweaks);
+    // (Clear of what is beneath it: both lie close on the shoulders.)
+    final at = [for (final (i, p) in on.indexed) _add(p, _mul(nor[i], 0.009))];
+    final part = RPart(
+      'film',
+      RPage.film,
+      slot: (top ? PartSlot.top : PartSlot.bottom).name,
+    );
+    for (final s in sheets) {
+      if (!const {'trunk', 'arm', 'leg'}.contains(s.name)) continue;
+      _write(
+        part,
+        s,
+        at,
+        nor,
+        keep: (i, j) => top && isTop(s, i, j) || bottom && isTrousers(s, i, j),
+      );
+    }
+    return part;
+  }
 
   /// The face, a piece of its own (`body_face`) on its own picture, as
   /// on every character: another picture put there changes the face.

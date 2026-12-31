@@ -1704,6 +1704,10 @@ final lowPhotoTops = <LowPart>[
       wide: 0.034,
     ),
     const LowTopLook(
+      beneath: LowBeneath(
+        LowTop(end: 0.1, ease: 0.008, box: 0.25, sleeve: 0.62, wide: 0.01),
+        LowTopLook(folds: 0.6),
+      ),
       cloth: LowTopCloth.shiny,
       ring: _top,
       folds: 1.2,
@@ -1812,6 +1816,10 @@ final lowPhotoTops = <LowPart>[
       wide: 0.088,
     ),
     const LowTopLook(
+      beneath: LowBeneath(
+        LowTop(end: 0.1, ease: 0.008, box: 0.25, sleeve: 0.62, wide: 0.01),
+        LowTopLook(folds: 0.6),
+      ),
       cloth: LowTopCloth.shiny,
       ring: _top,
       folds: 1.4,

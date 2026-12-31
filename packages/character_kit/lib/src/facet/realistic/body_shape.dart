@@ -61,6 +61,9 @@ enum RPage {
   panel,
   top,
   shoe,
+
+  /// The clear plastic it has on (`Ps2Model.filmPart`).
+  film,
 }
 
 /// One piece of a body: a mesh of its own in the file.
@@ -1694,8 +1697,16 @@ class RealisticBody {
   RealisticSex get sex => design.sex;
   int get triangles => [
     ...parts,
+    ?film,
     ...headgear,
   ].fold(skirt?.mesh.triangles ?? 0, (a, p) => a + p.triangles);
+
+  /// The clear plastic it has on, a see-through piece over the rest.
+  late final RPart? film = ps2?.filmPart(
+    spec,
+    shape: design.shape,
+    tweaks: design.tweaks,
+  );
 
   /// The hair and the hat that are pieces of their own (`ps2_hair.dart`).
   late final List<RPart> headgear =
@@ -1901,7 +1912,12 @@ class RealisticBody {
         design.wear,
       );
       return RealisticBody._(design, model, spec, [
-        low.part(spec, face: false, shape: design.shape, tweaks: design.tweaks),
+        low.inside.part(
+          spec,
+          face: false,
+          shape: design.shape,
+          tweaks: design.tweaks,
+        ),
         low.facePart(spec, shape: design.shape, tweaks: design.tweaks),
       ], const [])..ps2 = low;
     }

@@ -5,10 +5,35 @@
 part of 'ps2_shape.dart';
 
 /// How a chain, cord or string of beads is made.
-enum LowLinks { ball, curb, cable, cord, beads, spaced, ribbon }
+enum LowLinks {
+  ball,
+  curb,
+  cable,
+  cord,
+  beads,
+  spaced,
+  ribbon,
+
+  /// A leather band: pyramids on it; long spikes standing from it; bare.
+  studs,
+  spikes,
+  strap,
+}
 
 /// What hangs on it.
-enum LowPendant { none, tag, cross, bigCross, flower, orchid, drop, tail }
+enum LowPendant {
+  none,
+  tag,
+  cross,
+  bigCross,
+  flower,
+  orchid,
+  drop,
+  tail,
+  ring,
+  padlock,
+  key,
+}
 
 /// One chain. Lengths are metres on the figure the clothes were drawn on.
 class LowChain {

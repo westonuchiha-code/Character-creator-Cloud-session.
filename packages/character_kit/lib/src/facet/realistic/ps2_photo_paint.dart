@@ -6,6 +6,9 @@ part of 'ps2_paint.dart';
 
 /// What is sewn on a top of these.
 enum LowTopTrim {
+  /// A spine and ribs printed down the back.
+  spine,
+
   /// Two rows of buttons, one front over the other (a cook's).
   doubleButtons,
 
@@ -105,6 +108,43 @@ enum LowTopTrim {
 
   /// Its body in slanting bands of the second and third colours.
   bodyBands,
+
+  // (Punk and club clothes: `ps2_punk_paint.dart`.) Metal studs thick on
+  // the shoulders, lapels and hem, a few elsewhere; all over it.
+  studs,
+  studAll,
+
+  /// Every edge, lapel and pocket piped in the second colour; zips slanting
+  /// over the chest.
+  whiteEdge,
+  slantZips,
+
+  /// Lapels of leopard.
+  leopardLapels,
+
+  /// Patches sewn on, pins and a big one on the back; the armholes and hem
+  /// torn off and fraying.
+  patches,
+  frayed,
+
+  /// Torn, a fishnet top under it; straps crossing under a crop top's hem.
+  netUnder,
+  netHem,
+
+  /// Teeth bared across the back, a knotted cord and tassel over them.
+  fangsBack,
+
+  /// Its colour turning into the second and the third with the light.
+  pearl,
+
+  // (On clear plastic: `ps2_film_paint.dart`.) Milky; bubble wrap; its
+  // seams welded in the second colour; pockets of instant photos; two big
+  // pockets on the hips in the second colour.
+  frosted,
+  bubbles,
+  welded,
+  photos,
+  bigPockets,
 }
 
 extension _PhotoPaint on _Ps2Painter {
@@ -368,6 +408,176 @@ extension _PhotoPaint on _Ps2Painter {
             : m > 0.58
             ? inks[2]
             : main;
+      case LowTopWeave.checker:
+        return ((u / at).floor() + (v / at).floor()).isEven ? main : inks[1];
+      case LowTopWeave.mail:
+        // (Rings in rows, each lying over the ones above it.)
+        final c = cell(at, at * 0.62);
+        final r = math.sqrt(c.x * c.x + c.y * c.y * 0.6);
+        final on = rBell(r - 0.74, 0.22);
+        final up = 0.5 + 0.5 * c.y;
+        return _mix(_mul(main, 0.3 + 0.75 * on * (0.55 + 0.6 * up)), (
+          1,
+          1,
+          1,
+        ), 0.5 * on * rSmooth(0.7, 1, up));
+      case LowTopWeave.leopard:
+        final c = cell(at, at * 0.82);
+        final x = c.x - 0.3 * (c.k - 0.5), y = c.y - 0.3 * (c.h - 0.5);
+        final t = math.atan2(y, x);
+        final r =
+            math.sqrt(x * x + y * y) * (1 + 0.18 * math.sin(t * 3 + c.h * 9));
+        final gap = math.cos(t * 1.5 + c.k * 6).abs() < 0.28;
+        if (r > 0.42 && r < 0.72 && !gap) return inks[1];
+        return r <= 0.42 ? inks[2] : main;
+      case LowTopWeave.tiger:
+        // (Stripes that wander, thin out and end in points.)
+        final bend = 0.5 * math.sin(u * 13 + 1.5) + 1.2 * _fbm(u * 8, v * 5);
+        final t = ((v / at + bend) % 1.0 - 0.5).abs() * 2;
+        final thick = 0.62 * _fbm(u * 17 + 9, (v / at + bend).floor() * 3.7);
+        final pale = _mix(main, inks[2], rSmooth(0.55, 1.0, t) * 0.55);
+        return t < thick + 0.02 ? inks[1] : pale;
+      case LowTopWeave.brush:
+        final j = (v / at + 0.6 * _noise(u * 7, 3)).floor();
+        final f = (v / at + 0.6 * _noise(u * 7, 3)) - j;
+        final from = 2.6 * _hash(j, 4), x = u / at * 0.55 + from;
+        final i = x.floor();
+        final hairs = _noise(f * 46 + j * 9, x * 1.3 + 4);
+        final dry = rSmooth(0.35, 0.95, x - i);
+        final edge = (f - 0.5).abs() * 2 < 0.86 - 0.12 * hairs;
+        if (!edge || _hash(i, j) < 0.28 || hairs < 0.25 + 0.45 * dry) {
+          return main;
+        }
+        return _mul(
+          inks[1 + (_hash(i + 5, j) * 2.99).floor()],
+          0.9 + 0.2 * hairs,
+        );
+      case LowTopWeave.skullSquares:
+        final i = (u / at).floor(), j = (v / at).floor();
+        final x = (u / at - i - 0.5) * 2, y = -(v / at - j - 0.5) * 2;
+        final e = math.max(x.abs(), y.abs());
+        final knit = 0.93 + 0.1 * math.sin(v * 1500 + 2 * math.sin(u * 900));
+        if (e > 0.93)
+          return _mul(inks[3], ((u + v) * 160) % 1.0 < 0.6 ? 1 : 0.5);
+        final odd = (i + j).isEven;
+        final ground = odd ? main : inks[1 + (_hash(i, j) * 1.99).floor()];
+        if (odd) {
+          final ax = x.abs();
+          final dome = ax * ax / 0.27 + math.pow(y - 0.14, 2) / 0.25 < 1;
+          final jaw = ax < 0.29 && y < 0 && y > -0.56;
+          final eye = math.pow(ax - 0.22, 2) + math.pow(y - 0.06, 2) < 0.02;
+          final nose = ax < 0.06 && y < -0.1 && y > -0.2;
+          final teeth = y < -0.34 && ((ax / 0.12) % 1.0) < 0.2;
+          if ((dome || jaw) && !eye && !nose && !teeth) return inks[3];
+        }
+        return _mul(ground, knit);
+      case LowTopWeave.hide:
+        final n = _fbm(u / at * 0.9 + 5, v / at * 0.9 + 2);
+        final hair = 0.94 + 0.12 * _noise(u * 900, v * 160);
+        return _mul(_mix(main, inks[1], rSmooth(0.505, 0.525, n)), hair);
+      case LowTopWeave.argyle:
+        final i = (u / at + 0.5).floor(), j = (v / (at * 1.4) + 0.5).floor();
+        final x = (u / at - i) * 2, y = (v / (at * 1.4) - j) * 2;
+        final on = x.abs() + y.abs() < 1;
+        final lines = math.min(
+          ((x + y).abs() % 2.0 - 0).abs(),
+          ((x - y).abs() % 2.0 - 0).abs(),
+        );
+        if ((i + j).isEven && on) {
+          // (A heart in it.)
+          final hx = x.abs() * 2.4, hy = -y * 2.4 * 1.2 + 0.1;
+          final q = hx * hx + math.pow(hy - 0.7 * math.sqrt(hx), 2);
+          return q < 0.62 ? inks[2] : inks[1];
+        }
+        return lines < 0.07 ? inks[2] : main;
+      case LowTopWeave.scrawl:
+        // (Strokes, bowls and drips, as if painted in a hurry: no letters.)
+        final c = cell(at, at * 1.15);
+        final x = c.x + 0.1 * (_noise(u * 60, v * 60) - 0.5), y = c.y;
+        double bar(double a, double b, double p, double q) =>
+            _seg(x, y, a, b, p, q);
+        final d = switch ((c.h * 5).floor()) {
+          0 => math.min(bar(-0.5, 0.7, -0.4, -0.7), bar(-0.45, 0.1, 0.5, 0.6)),
+          1 => (math.sqrt(x * x + y * y * 0.7) - 0.52).abs(),
+          2 => math.min(bar(-0.6, 0.6, 0.55, -0.6), bar(-0.5, -0.6, 0.6, 0.65)),
+          3 => math.min(
+            math.min(bar(-0.6, -0.7, -0.2, 0.7), bar(-0.2, 0.7, 0.2, -0.3)),
+            bar(0.2, -0.3, 0.6, 0.7),
+          ),
+          _ => math.min(bar(-0.55, 0.6, 0.6, 0.62), bar(0.0, 0.6, 0.1, -0.7)),
+        };
+        final wide = 0.13 + 0.05 * _noise(u * 90, v * 90);
+        if (d < wide) return c.k < 0.72 ? inks[1] : inks[2];
+        final drip = (c.x - 0.6 * (c.k - 0.5)).abs();
+        return drip < 0.03 && c.y < -0.2 && c.k > 0.4 ? inks[1] : main;
+      case LowTopWeave.scrub:
+        // (Net gathered to tufts, a square of each colour.)
+        final c = cell(at, at);
+        final r = math.sqrt(c.x * c.x + c.y * c.y);
+        final t = math.atan2(c.y, c.x);
+        final ink = inks[(c.h * 3.99).floor()];
+        final fold =
+            0.72 +
+            0.3 * math.sin(t * 11 + 5 * _noise(t * 3 + c.k * 9, r * 4)) * r +
+            0.25 * rSmooth(0.1, 0.8, r);
+        final net = 0.9 + 0.2 * _noise(u * 1500, v * 1500);
+        return _mul(ink, (fold * net).clamp(0.4, 1.2));
+      case LowTopWeave.squares:
+        final i = (u / at).floor(), j = (v / at).floor();
+        final fx = (u / at - i - 0.5).abs(), fy = (v / at - j - 0.5).abs();
+        final knit = 0.93 + 0.1 * math.sin(v * 1500 + 2 * math.sin(u * 900));
+        final e = math.max(fx, fy);
+        final ink = inks[(i * 2 + j * 3) % 4];
+        return _mul(
+          e < 0.2 && _hash(i, j) > 0.55 ? inks[(i * 2 + j * 3 + 1) % 4] : ink,
+          knit * (e > 0.475 ? 0.75 : 1),
+        );
+      case LowTopWeave.snake:
+        final n = _fbm(u / at * 1.1 + 7, v / at * 0.7);
+        final m = _fbm(u / at * 2.2 + 31, v / at * 1.6);
+        final base = n > 0.55 ? inks[1] : (n > 0.5 || m > 0.6 ? inks[2] : main);
+        const k = 0.0075;
+        final row = (v / k).floor();
+        final sx = ((u / k + 0.5 * (row % 2)) % 1.0 - 0.5).abs() * 2;
+        final sy = (v / k) % 1.0;
+        return _mul(
+          base,
+          1.06 - 0.34 * rSmooth(0.62, 1.0, sx * 0.8 + sy * 0.5),
+        );
+      case LowTopWeave.scraps:
+        // (Each place is of the nearest scrap; stitches where two meet.)
+        final a = u / at, b = v / at;
+        var one = 9.0, two = 9.0;
+        var ci = 0, cj = 0;
+        for (var i = a.floor() - 1; i <= a.floor() + 1; i++) {
+          for (var j = b.floor() - 1; j <= b.floor() + 1; j++) {
+            final x = a - i - 0.15 - 0.7 * _hash(i, j);
+            final y = b - j - 0.15 - 0.7 * _hash(i + 31, j + 7);
+            final d = x.abs() + 0.8 * y.abs() + 0.25 * (x + y).abs();
+            if (d < one) {
+              (two, one) = (one, d);
+              (ci, cj) = (i, j);
+            } else if (d < two) {
+              two = d;
+            }
+          }
+        }
+        if (two - one < 0.09) {
+          return (two - one > 0.03 && ((a + b) * 9) % 1.0 < 0.55)
+              ? (0.95, 0.9, 0.78)
+              : _mul(main, 0.5);
+        }
+        final ink = inks[(_hash(ci, cj) * 3.99).floor()];
+        final other = inks[(_hash(ci + 3, cj) * 3.99).floor()];
+        final kind = _hash(ci + 11, cj + 5);
+        if (kind < 0.25) {
+          return (a * 7 + b * 7) % 1.0 < 0.4 ? _mix(ink, other, 0.8) : ink;
+        }
+        if (kind < 0.45) {
+          final dx = (a * 6) % 1.0 - 0.5, dy = (b * 6) % 1.0 - 0.5;
+          return dx * dx + dy * dy < 0.07 ? (0.96, 0.93, 0.85) : ink;
+        }
+        return ink;
       default:
         return main;
     }
@@ -390,6 +600,7 @@ extension _PhotoPaint on _Ps2Painter {
     final has = w.trims.contains;
     if (w.trims.isEmpty && w.vee == null) return c;
     final front = p.nz > 0, x = p.x.abs() / s, v = (p.y - _upTo(0)) / s;
+    if (has(LowTopTrim.pearl)) return _pearl(p.x + p.z, p.y, c);
     if (has(LowTopTrim.yoke) || has(LowTopTrim.yokeSleeves)) {
       if (v > _yokeAt(front, x)) return _topColour(ColorChannel.accent);
     }
@@ -460,6 +671,7 @@ extension _PhotoPaint on _Ps2Painter {
     final outer = _topColour(ColorChannel.outer);
     final cut = m.top.shape!;
     double line(double d, [double deep = 0.18]) => _photoLine(d, deep);
+    if (_punkSewn(w, p, c, l, u, up) case final on?) (c, l) = on;
     // The collar's points (as `_topAt` turns them down).
     final wing = cut.neck == LowNeck.collar && front
         ? _poly(
@@ -1016,6 +1228,8 @@ extension _PhotoPaint on _Ps2Painter {
     } else if (has(LowTopTrim.yoke) && t < 0.12) {
       c = second;
     }
+    if (has(LowTopTrim.pearl)) c = _pearl(psi * 0.0009, t * 0.25, c);
+    if (_punkSleeve(w, psi, t, up, c, l) case final on?) return on;
     if (has(LowTopTrim.reflective) && (up - 0.1).abs() < 0.019) {
       return ((up - 0.1).abs() < 0.0115 ? (0.86, 0.88, 0.9) : second, l);
     }
@@ -1070,10 +1284,32 @@ extension _PhotoPaint on _Ps2Painter {
   }
 
   // What shows through a see-through one on the body.
-  _Rgb _photoUnder(_At p) {
+  _Rgb _photoUnder(LowTopLook w, _At p) {
+    final v = (p.y - _upTo(0)) / s, x = p.x.abs() / s;
+    if (w.over case final inner?) {
+      final neck = p.nz > 0 ? inner.neck + inner.round * x * x * 9 : 0.115;
+      final arm = 0.137 - 0.42 * math.max(0, v);
+      if (v > neck || inner.tank && v > -0.02 && x > arm) {
+        final d = v > neck ? v - neck : x - arm;
+        return skinLit(skinLight(p) - 0.12 * rSmooth(0.012, 0, d));
+      }
+      final end = switch (inner.end) {
+        LowInnerEnd.chest => _upTo(-0.066),
+        LowInnerEnd.belt => f.hipsY - 0.004 + m.bottom.rise,
+        LowInnerEnd.hips => f.hipsY - 0.03 * s,
+      };
+      if (p.y < end) return _behindFringe(p);
+      final rib = inner.tank && inner.weave == LowTopWeave.plain
+          ? 0.05 * math.sin(x * 2 * math.pi / 0.0085)
+          : 0.0;
+      final edge = math.min(neck - v, inner.tank && v > -0.02 ? arm - x : 9.0);
+      return _mul(
+        _innerInk(inner, p.x, p.y),
+        _Ps2Painter.lit(p) + rib - 0.14 * rBell(edge - 0.009, 0.0022),
+      );
+    }
     final belt = f.hipsY - 0.004 + m.bottom.rise;
-    final v = (p.y - _upTo(0)) / s;
-    final x = p.x / s, neck = (p.nz > 0 ? 0.128 : 0.168) + 11 * x * x;
+    final neck = (p.nz > 0 ? 0.128 : 0.168) + 11 * x * x;
     if (v > neck) return skinLit(skinLight(p));
     if (p.y > belt - 0.02) {
       return _mul(_topColour(ColorChannel.under), _Ps2Painter.lit(p));
@@ -1081,10 +1317,43 @@ extension _PhotoPaint on _Ps2Painter {
     return _behindFringe(p);
   }
 
-  _Rgb _photoClear(_Rgb behind, _Rgb cloth, _At p, double u) {
-    final streak = _fbm(u * 26 + 7, p.y * 6);
-    final edge = 0.22 * (1 - p.nz.abs());
-    final c = _mix(behind, cloth, (0.4 + edge).clamp(0.0, 0.8));
-    return _mix(c, (1, 1, 1), 0.42 * rSmooth(0.58, 0.72, streak));
+  // The film over it; what is sewn on it ([on], another colour than the
+  // film's) nearly solid.
+  _Rgb _photoClear(
+    LowTopLook w,
+    _Rgb behind,
+    _Rgb on,
+    _Rgb cloth,
+    double u,
+    double v,
+    double turn,
+    double l,
+  ) {
+    final has = w.trims.contains;
+    final tint = has(LowTopTrim.pearl) ? on : _topColour(ColorChannel.top);
+    var c = _film(
+      behind,
+      tint,
+      u,
+      v,
+      turn: turn,
+      haze: has(LowTopTrim.frosted) ? 0.36 : 0.1,
+      l: l,
+    );
+    if (on != tint) c = _mix(c, cloth, 0.88);
+    if (has(LowTopTrim.bubbles)) {
+      // (Bubble wrap: round lenses in rows, each lit on its shoulder.)
+      const at = 0.0115;
+      final j = (v / at).floor();
+      final x = ((u / at + 0.5 * (j % 2)) % 1.0 - 0.5) * 2;
+      final y = (v / at - j - 0.5) * 2, r = math.sqrt(x * x + y * y);
+      final spot = rBell(
+        math.sqrt(math.pow(x + 0.3, 2) + math.pow(y - 0.35, 2)),
+        0.3,
+      );
+      c = _mix(c, (1, 1, 1), 0.14 * rSmooth(1, 0.8, r) + 0.6 * spot);
+      c = _mul(c, 1 - 0.16 * rBell(r - 0.92, 0.12));
+    }
+    return c;
   }
 }

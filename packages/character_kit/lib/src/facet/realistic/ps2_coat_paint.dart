@@ -10,7 +10,25 @@ class LowInner {
     this.round = 0.9,
     this.end = LowInnerEnd.hips,
     this.print = LowTopPrint.none,
+    this.weave = LowTopWeave.plain,
+    this.at = 0.05,
+    this.laced = false,
+    this.cords = false,
+    this.tank = false,
+    this.sleeves = 0,
   });
+
+  /// (Seen through a clear top:) a vest with no sleeves; else how long its
+  /// sleeves are (0 none, 1 the elbow, 2 the wrist).
+  final bool tank;
+  final double sleeves;
+
+  /// Checked or striped, in the fourth and fifth colours, [at] so big.
+  final LowTopWeave weave;
+  final double at;
+
+  /// Open at the neck and laced; a hood's two cords hanging on it.
+  final bool laced, cords;
 
   /// How high over the chest its neckline is in the middle (metres on her
   /// figure), and how fast it climbs to the sides.
@@ -29,6 +47,29 @@ extension _CoatPaint on _Ps2Painter {
     if (cut == null || cut.gap.isEmpty) return 0;
     if (openJacket) return 0.4;
     return cut.open((p.y - f.chestY) / (f.shoulderY - f.chestY) * 0.149) * s;
+  }
+
+  // The cloth of what is under it.
+  _Rgb _innerInk(LowInner inner, double u, double v) {
+    final c = _topColour(ColorChannel.under);
+    if (inner.weave == LowTopWeave.plain) return c;
+    final other = _topColour(ColorChannel.outer);
+    return switch (inner.weave) {
+      LowTopWeave.plaid => _flannel(
+        c,
+        other,
+        _mix(c, other, 0.5),
+        u,
+        v,
+        inner.at * s,
+      ),
+      LowTopWeave.gingham => () {
+        final a = (u / (inner.at * s)) % 1.0 < 0.5;
+        final b = (v / (inner.at * s)) % 1.0 < 0.5;
+        return a == b ? (a ? c : other) : _mix(c, other, 0.5);
+      }(),
+      _ => _photoPrint(inner.weave, u, v, inner.at * s, [c, other, c, c]),
+    };
   }
 
   // What is seen between its two sides, [into] the opening.
@@ -50,9 +91,19 @@ extension _CoatPaint on _Ps2Painter {
     };
     if (p.y < end) {
       final near = 0.3 * rSmooth(0.02, 0, end - p.y);
+      if (w.trims.contains(LowTopTrim.netHem) && p.y > end - 0.052 * s) {
+        // (Straps crossing in wide diamonds, a band round their foot.)
+        final v = (end - p.y) / s;
+        final a = ((p.x / s + v) / 0.026) % 1.0;
+        final b = ((p.x / s - v) / 0.026) % 1.0;
+        final d = math.min(math.min(a, 1 - a), math.min(b, 1 - b)) * 0.026;
+        if (d < 0.0032 || v > 0.043) {
+          return _mul(_topColour(ColorChannel.under), 1 - shade);
+        }
+      }
       return _mul(_behindFringe(p), 1 - shade - near);
     }
-    var c = _topColour(ColorChannel.under);
+    var c = _innerInk(inner, p.x, p.y);
     var l = _Ps2Painter.lit(p) + 0.05 - shade;
     l += 0.16 * (_fbm(p.x * 11 + 3, p.y * 4) - 0.5);
     if (f.female) {
@@ -66,6 +117,27 @@ extension _CoatPaint on _Ps2Painter {
         (p.y - ch - 0.012 * s) / size,
       );
       if (ink != null) c = ink;
+    }
+    if (inner.laced) {
+      // (A slit down from its neck, a cord crossing it.)
+      final v = (line - p.y) / s;
+      if (v < 0.075) {
+        final cross = ((v / 0.017) % 1.0 - 0.5).abs() * 2;
+        final cord = (x - 0.013 * cross).abs() < 0.0028;
+        if (cord && v > 0.004) return _mul(_topColour(ColorChannel.trim), 1);
+        if (x < 0.0085 * (1 - v / 0.09)) return skinLit(0.7 - shade);
+        l += _Ps2Painter.crease((x - 0.019).abs() * s, 0.0022, 0.18);
+      }
+    }
+    if (inner.cords) {
+      for (final (cx, low) in const [(0.026, 0.0), (-0.026, 0.02)]) {
+        final v = (p.y - ch) / s, d = (p.x / s - cx).abs();
+        if (v > low && d < 0.0032) return _mul(c, 1.5);
+        if (v > low - 0.012 && v <= low && d < 0.0045) return _mul(c, 0.4);
+        if (v > low && d < 0.008) l -= 0.14;
+      }
+      final fold = (p.y - ch) / s - 0.105 + 1.4 * x;
+      l += _Ps2Painter.crease(fold.abs() * s, 0.004, 0.22);
     }
     l += _Ps2Painter.crease((line - p.y - 0.011).abs(), 0.0022, 0.14);
     l += _Ps2Painter.crease((p.y - end - 0.012).abs(), 0.0022, 0.12);

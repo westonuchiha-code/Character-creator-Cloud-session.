@@ -41,27 +41,12 @@ final lowScarves = <LowPart>[
     label: 'Knitted scarf, tucked in under the top',
     cut: const LowScarfCut(under: true, thick: 0.017),
     paint: const LowScarfPaint(LowScarfStuff.knit),
-    own: const {
-      ColorChannel.necklace: 0xFFC8382E,
-      ColorChannel.pendant: 0xFFC8382E,
-    },
-    names: const {
-      ColorChannel.necklace: 'Scarf',
-      ColorChannel.pendant: 'Fringe',
-    },
+    own: const {ColorChannel.necklace: 0xFFC8382E},
+    names: const {ColorChannel.necklace: 'Scarf'},
     colorways: const [
-      Colorway('Mustard and teal', {
-        ColorChannel.necklace: 0xFFE0A82E,
-        ColorChannel.pendant: 0xFF1A7A80,
-      }),
-      Colorway('Lilac', {
-        ColorChannel.necklace: 0xFFB89AE8,
-        ColorChannel.pendant: 0xFF8A6AD0,
-      }),
-      Colorway('Forest and cream', {
-        ColorChannel.necklace: 0xFF1F5A3C,
-        ColorChannel.pendant: 0xFFF4E8D0,
-      }),
+      Colorway('Mustard and teal', {ColorChannel.necklace: 0xFFE0A82E}),
+      Colorway('Lilac', {ColorChannel.necklace: 0xFFB89AE8}),
+      Colorway('Forest and cream', {ColorChannel.necklace: 0xFF1F5A3C}),
     ],
   ),
   LowPart(

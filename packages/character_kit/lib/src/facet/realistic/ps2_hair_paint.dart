@@ -124,8 +124,12 @@ class LowHatLook {
     this.underColor = 0,
     this.print = true,
     this.ribbon = false,
+    this.clear = false,
   });
   final LowHatStuff stuff;
+
+  /// Of clear plastic: see-through itself (`clearHatAt`).
+  final bool clear;
 
   /// A wide ribbon round it, over its edge.
   final bool ribbon;
@@ -182,7 +186,13 @@ class LowHeadPicture {
   }
 
   /// Whether some of it is cut away (its picture has holes).
-  bool get open => _gear || _hair && (_plain || _o.hairPaint.look!.cut > 0);
+  bool get open =>
+      _gear || film || _hair && (_plain || _o.hairPaint.look!.cut > 0);
+
+  /// Whether it is a clear hat: how much of it shows is its alpha.
+  bool get film =>
+      page == RPage.hat &&
+      (_o.m.wear.at(PartSlot.head)!.paint as LowHatPaint).look.clear;
   bool get _plain => _hair && _o.m.hair.shape?.plain != null;
 
   static final _made = <String, Uint8List>{};
@@ -217,6 +227,16 @@ class LowHeadPicture {
     ];
     final hit = Uint8List(size * size);
     _o.samples(size, sheets, (s, tx, ty, p) {
+      if (film) {
+        final (c, a) = _o.clearHatAt(p);
+        final o = (ty * size + tx) * 4;
+        hit[ty * size + tx] = 1;
+        px[o] += c.$1 / n;
+        px[o + 1] += c.$2 / n;
+        px[o + 2] += c.$3 / n;
+        px[o + 3] += a / n;
+        return;
+      }
       final (_Rgb, bool)? cut = _gear ? _o.gearAt(p) : null;
       final c = cut != null
           ? cut.$1

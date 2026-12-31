@@ -58,6 +58,14 @@ enum LowWaist {
 
 /// What is sewn on, cut in or worn through.
 enum LowSewn {
+  /// Stars laid over it; a bony hand on the thigh; a hide's chaps over it;
+  /// one side wrapped across and tied; chains hung at the side.
+  starsOver,
+  boneHand,
+  chaps,
+  wrapFront,
+  sideChains,
+
   // Seams.
   panels, // long curved ones down the front
   curve, // one sweeping from the hip round under the knee
@@ -129,7 +137,12 @@ class LowTrousers {
     this.crisp = false,
     this.weave = LowTopWeave.plain,
     this.at = 0.05,
+    this.clear = false,
   });
+
+  /// Clear plastic over snug shorts in the third colour, its seams in the
+  /// second.
+  final bool clear;
 
   /// Which print [LowCloth.photo] is, and how big (metres).
   final LowTopWeave weave;
@@ -486,6 +499,7 @@ extension _TrouserPaint on _Ps2Painter {
       if (p.row < hem + 1) return _mul(_cloth, 0.32);
       return _shin(p, rSmooth(hem + 1.6, hem + 1, p.row));
     }
+    if (w.clear) return _clearLeg(p);
     if (cuff != null && !_gathered && p.row > cuff - 1 && p.row < cuff) {
       return _mul(_cloth, 0.5);
     }
@@ -1082,6 +1096,7 @@ extension _TrouserPaint on _Ps2Painter {
     l += (_Ps2Painter.lit(p) - l) * join;
     final seat = seatLight(p);
     l = (l + seat).clamp(0.28, 1.14);
+    solid ??= _punkLeg(w, p, a, t, l);
     if (solid != null) return solid!;
     fade += 0.6 * math.max(0.0, seat);
     if (fine) {
@@ -1137,6 +1152,7 @@ extension _TrouserPaint on _Ps2Painter {
 
   _Rgb trouserHips(LowTrousers w, _At p, double top) {
     if (w.crisp) return denimHips(w, p, top);
+    if (w.clear) return _clearHips(p, top);
     final d = top - p.y;
     final front = p.nz > 0;
     final ax = p.x.abs();
@@ -1439,6 +1455,7 @@ extension _TrouserPaint on _Ps2Painter {
         c = _mix(c, _mul(ink, lift), thread);
       }
     }
+    solid ??= _punkHips(w, p, d, lift);
     if (solid case final metal?) c = metal;
 
     // The waistband.

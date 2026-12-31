@@ -4,7 +4,17 @@ part of 'ps2_shape.dart';
 
 /// What a belt is: plain leather, woven web, leather with rows of eyelets,
 /// studded leather plates on rings, or a chain of ovals.
-enum LowBeltKind { leather, web, eyelets, conchos, ovals }
+enum LowBeltKind {
+  leather,
+  web,
+  eyelets,
+  conchos,
+  ovals,
+
+  /// Rows of pyramids; brass rounds in loops.
+  pyramids,
+  rounds,
+}
 
 enum LowBeltBuckle {
   none,

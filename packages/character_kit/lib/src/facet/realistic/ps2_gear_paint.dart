@@ -13,6 +13,13 @@ enum LowCuffStuff {
   /// A bandage wound round and round; a net of cord.
   wrap,
   net,
+
+  /// Leather with rows of pyramids; hoops of two colours, knitted; plates
+  /// of brass on leather, riveted; flowers of lace.
+  pyramids,
+  hoops,
+  plates,
+  lace,
 }
 
 class LowGearPaint extends LowPaint {
@@ -85,6 +92,30 @@ extension _GearPaint on _Ps2Painter {
           _mix(_mul(c, 0.45 + 0.6 * h - 0.15 * y), (1, 1, 1), 0.7 * glint),
           r < 1,
         );
+      case LowLinks.studs || LowLinks.spikes || LowLinks.strap:
+        final metal = own(PartSlot.neck, ColorChannel.pendant);
+        final tall = links == LowLinks.spikes ? 0.42 : 0.92;
+        final l = step(links == LowLinks.spikes ? hw * 1.5 : hw * 1.15);
+        final x = ((p.col / l) % 1.0 - 0.5) * 2;
+        if (links == LowLinks.spikes) {
+          // (Cones, one up and one down of each pair, over the band.)
+          final up = (p.col / l).floor().isEven ? -1.0 : 1.0;
+          final v = y * up;
+          final wide = 0.62 * (1 - (v + 0.15) / 1.12);
+          if (v > -0.15 && x.abs() < wide) {
+            return (
+              _metal(metal, 0.9 - 0.8 * (x / wide).abs(), -0.3 * x),
+              true,
+            );
+          }
+        } else if (links == LowLinks.studs &&
+            math.max(x.abs(), y.abs()) < 0.66) {
+          final side = x.abs() > y.abs();
+          final h = side ? (x < 0 ? 0.75 : 0.35) : (y < 0 ? 1.0 : 0.15);
+          return (_metal(metal, h, y < 0 && !side ? 0.6 : 0), true);
+        }
+        final edge = rSmooth(tall - 0.16, tall, y.abs());
+        return (_mul(c, 0.95 - 0.12 * y - 0.35 * edge), y.abs() < tall);
       case LowLinks.spaced:
         // Fine chain, a bead every so often.
         final l = step(0.022 * s);
@@ -250,6 +281,44 @@ extension _GearPaint on _Ps2Painter {
         final r = math.sqrt(x * x / 0.42 + t * t / 0.42);
         if (r < 1) return (_metal(c, math.sqrt(1 - r * r), -t), true);
         return (_mul(c, 0.85), x.abs() < 0.2);
+      case LowPendant.ring:
+        final y = (v - 0.5) * 2, r = math.sqrt(x * x + y * y);
+        return (
+          _metal(c, 1 - ((r - 0.79) / 0.19).abs().clamp(0.0, 1.0), -y * 0.6),
+          r < 0.98 && r > 0.6,
+        );
+      case LowPendant.padlock:
+        final y = v * h / w * 2, foot = h / w * 2;
+        final box = _box(x, y, 0, foot - 0.86, 0.72, 0.62) - 0.14;
+        if (box < 0) {
+          final hx = x, hy = y - foot + 0.95;
+          final hole =
+              hx * hx + hy * hy < 0.035 ||
+              hx.abs() < 0.08 && hy > 0 && hy < .42;
+          if (hole) return (_mul(c, 0.2), true);
+          final rim = rSmooth(-0.16, -0.04, box);
+          return (_metal(c, 0.72 - 0.4 * rim, 0.3 - 0.35 * (y - 1)), true);
+        }
+        // (Its shackle.)
+        final sy = math.min(0.0, y - 0.62), r = math.sqrt(x * x + sy * sy);
+        final e = (r - 0.5).abs();
+        return (_metal(chain, 1 - e / 0.15, 0.2), e < 0.14 && y < foot - 0.8);
+      case LowPendant.key:
+        final y = v * h / w * 2, foot = h / w * 2;
+        final r = math.sqrt(x * x + math.pow(y - 0.9, 2));
+        final petal = 0.72 + 0.16 * math.cos(3 * math.atan2(x, 0.9 - y)).abs();
+        final bow = r < petal && r > 0.4;
+        final stem = x.abs() < 0.15 && y > 1.5 && y < foot - 0.05;
+        final bit =
+            x > 0 &&
+            x < 0.62 &&
+            y > foot - 0.95 &&
+            y < foot - 0.15 &&
+            (y - foot + 0.55).abs() > 0.12;
+        return (
+          _metal(c, bow ? 0.9 - 0.8 * (r - 0.58).abs() : 0.8 - x.abs(), 0.2),
+          bow || stem || bit || ringed,
+        );
       case LowPendant.none:
         return (c, false);
     }
@@ -364,6 +433,34 @@ extension _GearPaint on _Ps2Painter {
           );
         }
         return (_mul(out, 1 - 0.35 * rSmooth(1.35, 1, r)), true);
+      case LowBeltKind.pyramids:
+        final c = _waist(ColorChannel.belt),
+            metal = _waist(ColorChannel.beltMetal);
+        final gap = step(0.0185 * s), rows = (high / (0.0165 * s)).round();
+        final dx = ((x / gap) % 1.0 - 0.5) * 2;
+        final dy = ((v * rows) % 1.0 - 0.5) * 2;
+        if (math.max(dx.abs(), dy.abs()) < 0.8) {
+          final side = dx.abs() > dy.abs();
+          final h = side ? (dx < 0 ? 0.7 : 0.35) : (dy < 0 ? 1.0 : 0.12);
+          return (_metal(metal, h, !side && dy < 0 ? 0.6 : 0), true);
+        }
+        return (_mul(c, l * 0.75), true);
+      case LowBeltKind.rounds:
+        final c = _waist(ColorChannel.belt),
+            metal = _waist(ColorChannel.beltMetal);
+        final gap = step(0.0165 * s);
+        final dx = ((x / gap) % 1.0 - 0.5) * 2;
+        // (Each a case with a rim at its foot and a duller tip.)
+        final nose = v < 0.26 ? math.sqrt(math.max(0, v / 0.26)) : 1.0;
+        final wide = 0.86 * nose;
+        if (dx.abs() < wide) {
+          final h = math.sqrt(math.max(0, 1 - math.pow(dx / wide, 2)));
+          if (v > 0.42 && v < 0.62) return (_mul(c, 0.55 + 0.5 * h), true);
+          final tip = v < 0.27 ? _waist(ColorChannel.belt2) : metal;
+          final line = rBell(v - 0.28, 0.02) + rBell(v - 0.92, 0.02);
+          return (_mul(_metal(tip, h, -0.3 * dx), 1 - 0.4 * line), true);
+        }
+        return (_mul(c, 0.4), v > 0.42 && v < 0.62);
       case LowBeltKind.web:
         final edge = math.min(v, 1 - v);
         final c = edge < 0.2
@@ -804,6 +901,51 @@ extension _GearPaint on _Ps2Painter {
         );
       case LowCuffStuff.net:
         final on = edge < 0.05 || _ShoePaint._net(arc * 0.62, v * 0.115);
+        return (_mul(of(ColorChannel.wrist), l), on);
+      case LowCuffStuff.pyramids:
+        final c = of(ColorChannel.wrist), metal = of(ColorChannel.wristMetal);
+        final x = ((p.col / 15) % 1.0 - 0.5) * 2, y = ((v * 3) % 1.0 - 0.5) * 2;
+        if (edge > 0.06 && math.max(x.abs(), y.abs()) < 0.7) {
+          final side = x.abs() > y.abs();
+          final h = side ? (x < 0 ? 0.7 : 0.35) : (y < 0 ? 1.0 : 0.12);
+          return (_metal(metal, h, !side && y < 0 ? 0.6 : 0), true);
+        }
+        return (_mul(c, l - 0.2 * rSmooth(0.07, 0, edge)), true);
+      case LowCuffStuff.hoops:
+        final a = of(ColorChannel.wrist), b = of(ColorChannel.wrist2);
+        final rib = 0.05 * math.cos(arc * 2100);
+        final fold = 0.16 * (_noise(p.col * 0.012, v * 7) - 0.5);
+        return (_mul((v * 9).floor().isEven ? a : b, l + rib + fold), true);
+      case LowCuffStuff.plates:
+        final metal = of(ColorChannel.wristMetal);
+        final a = (p.col + 360) % 120 / 120, t = (v * 4) % 1.0;
+        if (a > 0.86 || edge < 0.03) {
+          final strap = (v * 6 % 1.0 - 0.5).abs() < 0.2;
+          return (_mul(of(ColorChannel.wrist), strap ? l * 0.6 : l), true);
+        }
+        final rx = (a - 0.43).abs() * 2 - 0.72, ry = t - 0.2;
+        if (rx * rx * 6 + ry * ry * 0.6 < 0.012) {
+          return (_metal(metal, 1, 0.6), true);
+        }
+        final bend = math.sin(a / 0.86 * math.pi);
+        return (
+          _mul(
+            _metal(metal, 0.25 + 0.6 * bend * (1 - 0.4 * t), 0.1),
+            1 - 0.55 * rSmooth(0.14, 0, t) - 0.12 * _noise(p.col * 0.2, v * 30),
+          ),
+          true,
+        );
+      case LowCuffStuff.lace:
+        final gx = arc / 0.021, gy = v * 5.5;
+        final row = gy.floor();
+        final x = (gx + 0.5 * (row % 2)) % 1.0 - 0.5, y = gy - row - 0.5;
+        final r = math.sqrt(x * x + y * y), t = math.atan2(y, x);
+        final petal = 0.2 + 0.13 * math.cos(t * 5);
+        final scallop = edge < 0.04 && math.sin(p.col * 0.35).abs() > 0.35;
+        final on =
+            r < petal && r > 0.07 ||
+            edge > 0.03 && _ShoePaint._net(arc * 1.3, v * 0.24) ||
+            scallop;
         return (_mul(of(ColorChannel.wrist), l), on);
       case LowCuffStuff.print:
         final fold = 0.3 * (_noise(p.col * 0.02, v * 5) - 0.5);
