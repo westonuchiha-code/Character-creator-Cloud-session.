@@ -415,6 +415,7 @@ void main() {
       'low_bustier_fringe',
       'low_knit_shoulders',
       'low_crop_frill',
+      'low_knit_foldover',
     };
     for (final sex in RealisticSex.values) {
       for (final p in lowParts.where((p) => p.slot == PartSlot.top)) {

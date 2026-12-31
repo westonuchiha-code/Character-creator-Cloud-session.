@@ -277,6 +277,7 @@ abstract final class LowLegCuts {
     end: 0.03,
     deep: 0.085,
   );
+  static const balloonIn = LowLegs(_balloon, hem: LowHem.gathered, end: 0.05);
   static const capri = LowLegs(_boot, hem: LowHem.cropped, end: 0.27);
   static const kneeShorts = LowLegs(_shorts, hem: LowHem.cropped, end: 0.5);
   static const longShorts = LowLegs(

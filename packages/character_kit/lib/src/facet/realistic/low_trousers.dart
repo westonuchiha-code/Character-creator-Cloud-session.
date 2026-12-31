@@ -2045,4 +2045,59 @@ final lowTrousers = <LowPart>[
       }),
     ],
   ),
+  LowPart(
+    id: 'low_trousers_gathered',
+    slot: PartSlot.bottom,
+    label: 'Huge gathered trousers',
+    cut: LowBottomCut(LowLegCuts.balloonIn, rise: 0.05),
+    paint: LowBottomPaint(
+      const LowTrousers(
+        cloth: LowCloth.twill,
+        waist: LowWaist.elastic,
+        fade: 0,
+        folds: 1.5,
+      ),
+    ),
+    own: const {ColorChannel.bottom: 0xFFA8966A},
+    names: const {},
+    colorways: const [
+      Colorway('Cobalt', {ColorChannel.bottom: 0xFF2A4AC8}),
+      Colorway('Raspberry', {ColorChannel.bottom: 0xFFC82A6A}),
+      Colorway('Mint', {ColorChannel.bottom: 0xFF8ADCC0}),
+    ],
+  ),
+  LowPart(
+    id: 'low_trousers_linen',
+    slot: PartSlot.bottom,
+    label: 'Wide linen trousers',
+    cut: LowBottomCut(LowLegCuts.puddle, rise: 0.045),
+    paint: LowBottomPaint(
+      const LowTrousers(
+        cloth: LowCloth.twill,
+        waist: LowWaist.fly,
+        sewn: {LowSewn.pleats},
+        fade: 0,
+        folds: 0.7,
+      ),
+    ),
+    own: const {
+      ColorChannel.bottom: 0xFFA8965A,
+      ColorChannel.bottomMetal: 0xFF4A3A24,
+    },
+    names: const {ColorChannel.bottomMetal: 'Button'},
+    colorways: const [
+      Colorway('Coral', {
+        ColorChannel.bottom: 0xFFF2785A,
+        ColorChannel.bottomMetal: 0xFFFFF0DC,
+      }),
+      Colorway('Ink', {
+        ColorChannel.bottom: 0xFF22264A,
+        ColorChannel.bottomMetal: 0xFF3CD0C4,
+      }),
+      Colorway('Pistachio', {
+        ColorChannel.bottom: 0xFFBFE08A,
+        ColorChannel.bottomMetal: 0xFF5A1E54,
+      }),
+    ],
+  ),
 ];

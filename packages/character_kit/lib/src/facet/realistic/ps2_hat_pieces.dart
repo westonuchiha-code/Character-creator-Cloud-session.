@@ -24,6 +24,10 @@ enum LowPieceStuff {
 
   /// A taco: its shell, and what is in it.
   taco,
+
+  /// A pompom's fur, its tips in the second colour; a thin cord.
+  fluff,
+  cord,
 }
 
 class LowHatPiece {

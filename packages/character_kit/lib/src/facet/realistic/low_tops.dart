@@ -1274,4 +1274,72 @@ final lowTops = <LowPart>[
       }),
     ],
   ),
+  lowTop(
+    'low_vest_tailored',
+    'Buttoned linen waistcoat',
+    const LowTop(
+      neck: LowNeck.open,
+      sleeve: 0,
+      end: 0.42,
+      ease: 0.008,
+      box: 0.12,
+    ),
+    const LowTopLook(
+      line: LowTopLine.high,
+      cloth: LowTopCloth.cotton,
+      sewn: {LowTopSewn.bigButtons},
+      folds: 0.4,
+    ),
+    const {ColorChannel.top: 0xFFA8965A, ColorChannel.trim: 0xFF4A3A24},
+    const {ColorChannel.trim: 'Buttons'},
+    const [
+      Colorway('Coral and cream', {
+        ColorChannel.top: 0xFFF2785A,
+        ColorChannel.trim: 0xFFFFF0DC,
+      }),
+      Colorway('Ink and turquoise', {
+        ColorChannel.top: 0xFF22264A,
+        ColorChannel.trim: 0xFF3CD0C4,
+      }),
+      Colorway('Pistachio and plum', {
+        ColorChannel.top: 0xFFBFE08A,
+        ColorChannel.trim: 0xFF5A1E54,
+      }),
+    ],
+  ),
+  lowTop(
+    'low_jumper_shirt',
+    'Jumper over a shirt',
+    const LowTop(
+      neck: LowNeck.collar,
+      tail: true,
+      end: 0.12,
+      ease: 0.022,
+      box: 0.6,
+      sleeve: 2,
+      wide: 0.022,
+      cuffed: true,
+    ),
+    const LowTopLook(
+      cloth: LowTopCloth.fleece,
+      collar: ColorChannel.under,
+      ring: ColorChannel.under,
+    ),
+    const {ColorChannel.top: 0xFF222228, ColorChannel.under: 0xFFF6B8CC},
+    const {ColorChannel.under: 'Shirt'},
+    const [
+      Colorway('Green over yellow', {
+        ColorChannel.top: 0xFF1F7A4C,
+        ColorChannel.under: 0xFFFFE27A,
+      }),
+      Colorway('Violet over mint', {
+        ColorChannel.top: 0xFF6A3CC0,
+        ColorChannel.under: 0xFFB8F4DC,
+      }),
+      Colorway('Orange over sky', {
+        ColorChannel.top: 0xFFF0702A,
+        ColorChannel.under: 0xFFA8D8F8,
+      }),
+    ],
+  ),
 ];

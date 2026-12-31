@@ -304,6 +304,13 @@ extension Ps2Hair on Ps2Model {
     return (LowHair._tab(b.down, d) + b.bow) * _size / f.headH;
   }
 
+  /// The highest a tail may be tied [deg] round (shares over the chin): below
+  /// the hat that is on it, and below its brim.
+  double tieUnder(double deg) {
+    if (hat == null || hat!.band > 0 || hat!.cups) return 9;
+    return hatLine(deg) - _droop(deg) - 0.09;
+  }
+
   // Whether the hair stands well off the head [deg] round.
   bool _thick(double deg) {
     final s = hair.shape;
@@ -803,7 +810,8 @@ extension Ps2Hair on Ps2Model {
     const n = 6, rows = 7;
     for (final side in t.deg == 180 ? const [1.0] : const [1.0, -1.0]) {
       final d = t.deg * side;
-      final root = _headAt(d, t.from, 0);
+      final from = into == hatSheets ? t.from : math.min(t.from, tieUnder(d));
+      final root = _headAt(d, from, 0);
       final way = d * math.pi / 180;
       final out = (math.sin(way), 0.0, math.cos(way));
       final grid = <List<int>>[];
@@ -816,7 +824,7 @@ extension Ps2Hair on Ps2Model {
         final o =
             t.out * z * rSmooth(0, 0.3, u) * (1 - 0.35 * u) +
             over * z * rSmooth(0, 0.35, u);
-        final y = t.from - t.length * math.pow(u, 1.3);
+        final y = from - t.length * math.pow(u, 1.3);
         var c = _add((root.$1, f.chinY + y * k, root.$3), _mul(out, o));
         final r =
             t.thick *

@@ -2084,6 +2084,107 @@ final lowShoes = <LowPart>[
       }),
     ],
   ),
+  _made(
+    'low_shoe_sport_sandal',
+    'Sport sandals, woven straps',
+    const LowShoe(
+      foot: true,
+      sole: 0.02,
+      heel: 0.026,
+      welt: 0.007,
+      long: 1.1,
+      wide: 0.6,
+    ),
+    const LowShoeLook(
+      sole: LowSole.lugs,
+      art: LowShoeArt.woven,
+      mouth: [-0.3, 1.6, -0.2, 1.4, -0.08, 1.05, 0.7, 1.05],
+      collar: false,
+      ankle: 0.075,
+      straps: [
+        LowStrap(0.36, 0.42, half: 0.05),
+        LowStrap(0.02, 0.12, half: 0.05),
+      ],
+    ),
+    const {
+      ColorChannel.shoe: 0xFF2E2A30,
+      ColorChannel.shoePanel: 0xFFD8542E,
+      ColorChannel.shoeShade: 0xFF7ADCC8,
+      ColorChannel.sole: 0xFF26262B,
+    },
+    names: const {
+      ColorChannel.shoePanel: 'First thread',
+      ColorChannel.shoeShade: 'Second thread',
+    },
+    ways: const [
+      Colorway('Sand and turquoise', {
+        ColorChannel.shoe: 0xFFC8A878,
+        ColorChannel.shoePanel: 0xFF1F9A98,
+        ColorChannel.shoeShade: 0xFFFFF4DC,
+        ColorChannel.sole: 0xFF6A4A32,
+      }),
+      Colorway('Violet and lemon', {
+        ColorChannel.shoe: 0xFF5A2EA0,
+        ColorChannel.shoePanel: 0xFFFFE04A,
+        ColorChannel.shoeShade: 0xFFFF8CC0,
+        ColorChannel.sole: 0xFF26262B,
+      }),
+      Colorway('Red and white', {
+        ColorChannel.shoe: 0xFFB81A2C,
+        ColorChannel.shoePanel: 0xFFFFFFFF,
+        ColorChannel.shoeShade: 0xFFFFC83A,
+        ColorChannel.sole: 0xFF3A3A40,
+      }),
+    ],
+  ),
+  _made(
+    'low_shoe_fisherman',
+    'Fisherman sandals',
+    const LowShoe(
+      foot: true,
+      sole: 0.014,
+      heel: 0.022,
+      welt: 0.005,
+      long: 1.08,
+      wide: 0.6,
+    ),
+    const LowShoeLook(
+      sole: LowSole.stacked,
+      mouth: [-0.3, 2.6, -0.2, 2.4, -0.08, 1.05, 0.7, 1.05],
+      collar: false,
+      ankle: 0.07,
+      bar: (0.05, 0.5),
+      straps: [
+        LowStrap(0.42, 0.5, half: 0.03),
+        LowStrap(0.3, 0.38, half: 0.026),
+        LowStrap(0.18, 0.26, half: 0.026),
+        LowStrap(0.0, 0.06, half: 0.026, buckle: true),
+      ],
+    ),
+    const {
+      ColorChannel.shoe: 0xFF4A2A20,
+      ColorChannel.sole: 0xFF2A1A14,
+      ColorChannel.metal: 0xFFD9B24E,
+    },
+    names: const {ColorChannel.metal: 'Buckle'},
+    ways: const [
+      Colorway('Tomato', {
+        ColorChannel.shoe: 0xFFD8362A,
+        ColorChannel.sole: 0xFFF0E0C0,
+        ColorChannel.metal: 0xFFD5D8DE,
+      }),
+      Colorway('Silver', {
+        ColorChannel.shoe: 0xFFC4C8D0,
+        ColorChannel.sole: 0xFF26262B,
+        ColorChannel.metal: 0xFFF4F6F8,
+      }),
+      Colorway('Bottle green', {
+        ColorChannel.shoe: 0xFF14503A,
+        ColorChannel.sole: 0xFF6A4226,
+        ColorChannel.metal: 0xFFE6B740,
+      }),
+    ],
+  ),
   LowPart(
     id: 'low_shoe_barefoot',
     slot: PartSlot.shoes,
@@ -2291,6 +2392,116 @@ final lowSocks = <LowPart>[
       Colorway('Sunset', {_sock: 0xFF8A2A9C, _knit2: 0xFFFFA860}),
       Colorway('Lagoon', {_sock: 0xFF0F7A6E, _knit2: 0xFFC8F4A0}),
       Colorway('Night to pink', {_sock: 0xFF1C1E3C, _knit2: 0xFFFF8CC0}),
+    ],
+  ),
+  _knitted(
+    'low_sock_folk',
+    'Wool socks, folk bands',
+    const LowSock(0.235),
+    const LowSockLook(LowKnit.folk, rib: 0.15, band: 0.03),
+    const {ColorChannel.sock: 0xFFF2D888, ColorChannel.sockShade: 0xFFC8641E},
+    second: 'Bands, toe and top',
+    ways: const [
+      Colorway('Rose and sky', {
+        ColorChannel.sock: 0xFFA8D4E8,
+        ColorChannel.sockShade: 0xFFE04A6A,
+      }),
+      Colorway('Moss and cream', {
+        ColorChannel.sock: 0xFFF2EAD6,
+        ColorChannel.sockShade: 0xFF5A7A34,
+      }),
+      Colorway('Night and lilac', {
+        ColorChannel.sock: 0xFFC8B4F4,
+        ColorChannel.sockShade: 0xFF2E2A6A,
+      }),
+    ],
+  ),
+  _knitted(
+    'low_sock_party',
+    'Stripes in every colour',
+    const LowSock(0.29),
+    const LowSockLook(LowKnit.party, rib: 0.15, band: 0.035),
+    const {ColorChannel.sock: 0xFF1E1C20, ColorChannel.sockShade: 0xFF2AA0D8},
+    second: 'Top and toe',
+    ways: const [
+      Colorway('Yellow top', {
+        ColorChannel.sock: 0xFF2A44B8,
+        ColorChannel.sockShade: 0xFFFFD020,
+      }),
+      Colorway('Pink top', {
+        ColorChannel.sock: 0xFFFFF4E0,
+        ColorChannel.sockShade: 0xFFFF5BA8,
+      }),
+      Colorway('Orange top', {
+        ColorChannel.sock: 0xFF3A1E6A,
+        ColorChannel.sockShade: 0xFFFF7A28,
+      }),
+    ],
+  ),
+  _knitted(
+    'low_sock_party_dots',
+    'Dots in every colour',
+    const LowSock(0.29),
+    const LowSockLook(LowKnit.partyDots, rib: 0.15, band: 0.035),
+    const {ColorChannel.sock: 0xFF2A1E4A, ColorChannel.sockShade: 0xFFFF6A28},
+    second: 'Top and toe',
+    ways: const [
+      Colorway('On white', {
+        ColorChannel.sock: 0xFFF6F4EE,
+        ColorChannel.sockShade: 0xFF2A6CF0,
+      }),
+      Colorway('On black', {
+        ColorChannel.sock: 0xFF1E1C20,
+        ColorChannel.sockShade: 0xFFC4F03C,
+      }),
+      Colorway('On teal', {
+        ColorChannel.sock: 0xFF0F6A68,
+        ColorChannel.sockShade: 0xFFFF8CC0,
+      }),
+    ],
+  ),
+  _knitted(
+    'low_sock_side_stripe',
+    'Knee socks, stripe down the sides',
+    const LowSock(0.43),
+    const LowSockLook(LowKnit.sides, rib: 0.4, band: 0.03),
+    const {ColorChannel.sock: 0xFFFFDC1E, ColorChannel.sockShade: 0xFFC81E3A},
+    second: 'Side stripe',
+    ways: const [
+      Colorway('Mint and purple', {
+        ColorChannel.sock: 0xFFA8F0D0,
+        ColorChannel.sockShade: 0xFF6A2EA8,
+      }),
+      Colorway('Red and navy', {
+        ColorChannel.sock: 0xFFE0283A,
+        ColorChannel.sockShade: 0xFF1E2658,
+      }),
+      Colorway('Black and lime', {
+        ColorChannel.sock: 0xFF26262B,
+        ColorChannel.sockShade: 0xFFB8F03C,
+      }),
+    ],
+  ),
+  _knitted(
+    'low_sock_fading',
+    'Hand-knit socks, fading',
+    const LowSock(0.2),
+    const LowSockLook(LowKnit.fading, rib: 0.4, band: 0.025),
+    const {ColorChannel.sock: 0xFFE8503A, ColorChannel.sockShade: 0xFF1F9A9A},
+    second: 'Fades into',
+    ways: const [
+      Colorway('Plum to rose', {
+        ColorChannel.sock: 0xFF6A2478,
+        ColorChannel.sockShade: 0xFFFF8CB4,
+      }),
+      Colorway('Lime to blue', {
+        ColorChannel.sock: 0xFFB8E83C,
+        ColorChannel.sockShade: 0xFF2A5CD8,
+      }),
+      Colorway('Ember to night', {
+        ColorChannel.sock: 0xFFFF9A2A,
+        ColorChannel.sockShade: 0xFF3A1E5A,
+      }),
     ],
   ),
 ];

@@ -55,6 +55,14 @@ extension _PiecePaint on _Ps2Painter {
       case LowPieceStuff.fin:
         final ray = math.sin(t * 60);
         return _mul(_mix(c, _hatColor(cut.second), 0.4 + 0.35 * ray), l);
+      case LowPieceStuff.fluff:
+        final n = 0.6 * _noise(a * 0.5, t * 26) + 0.5 * _noise(a * 0.16, t * 9);
+        return _mul(
+          _mix(c, _hatColor(cut.second), rSmooth(0.45, 0.85, n)),
+          l * (0.72 + 0.45 * n),
+        );
+      case LowPieceStuff.cord:
+        return _mul(c, l * (0.85 + 0.2 * math.sin(t * 150)));
       case LowPieceStuff.taco:
         // Its shell, folded over the head; what is in it, along the top.
         if (cut.color == 0) {
@@ -201,13 +209,142 @@ extension _PiecePaint on _Ps2Painter {
           if (d < r + 0.004) l -= 0.2;
         }
         return _mul(_hatColor(0), l);
+      case LowHatStuff.folk || LowHatStuff.cables:
+        final rad = deg * math.pi / 180, high = p.y / (0.0068 * s);
+        l += 0.05 * (_noise(arc * 260, p.y * 330) - 0.5);
+        if (t < 0) {
+          l *= 0.76 + 0.28 * (0.5 + 0.5 * math.cos(rad * 40));
+          return _mul(_hatColor(0), l);
+        }
+        l -= 0.25 * rSmooth(0.12, 0, t);
+        if (look.stuff == LowHatStuff.cables) {
+          // (Two ropes crossing over and under, ribs between them.)
+          final u = (deg / 40 + 100.5) % 1.0 - 0.5;
+          final turn = p.y / (0.036 * s) * math.pi;
+          final one = 0.2 * math.sin(turn), front = math.cos(turn) > 0;
+          final d1 = (u - one).abs(), d2 = (u + one).abs();
+          final near = front ? d1 : d2, far = front ? d2 : d1;
+          final close = rSmooth(1.95, 1.5, t);
+          if (u.abs() < 0.36) {
+            final h = near < 0.15
+                ? 1 - near / 0.15 * 0.55
+                : far < 0.15
+                ? 0.72 - far / 0.15 * 0.5
+                : 0.1;
+            l *= 1 - close * (0.36 - 0.42 * h);
+          } else {
+            l *= 1 - 0.2 * close * rBell(u.abs() - 0.42, 0.03);
+          }
+          final fleck = _noise(arc * 420, p.y * 420);
+          return _mul(
+            _mix(_hatColor(0), _hatColor(1), fleck > 0.62 ? 0.55 : 0),
+            l,
+          );
+        }
+        // Rows of stitches: lines, and lozenges between them.
+        final h = (p.y - f.chinY) / f.headH + 0.11 * (1 - math.cos(rad));
+        final row = ((h - 0.86) / 0.024).floor();
+        final col = (deg / 5).floor();
+        var on = row == 0 || row == 9;
+        if (row > 1 && row < 8) {
+          final x = (col % 8 - 3.5).abs(), y = (row - 4.5).abs();
+          on = x + y < 3.2 && x + y > 1.4 || x > 3 && y < 1;
+        }
+        l += 0.05 * math.cos(high * 2 * math.pi);
+        return _mul(_hatColor(on ? 1 : 0), l);
+      case LowHatStuff.boonie:
+        l += 0.13 * (_fbm(arc * 34 + 3, p.y * 34) - 0.5);
+        if (brim || under) {
+          l -= brim ? 0.1 * rBell((t * 6) % 1.0 - 0.5, 0.14) : 0;
+          return _mul(_hatColor(0), l);
+        }
+        final high = ((p.y - f.chinY) / f.headH - m.hatLine(deg)) / 0.2;
+        if (high > 0.2 && high < 0.85) {
+          // (The webbing: tacked down every so often, bulging between.)
+          final u = (deg / 24 + 100) % 1.0;
+          final w = (high - 0.52).abs() / 0.32;
+          l += 0.16 * math.sin(u * math.pi) - 0.08;
+          l -= 0.45 * rBell(math.min(u, 1 - u), 0.05) + 0.2 * rBell(w - 1, 0.2);
+          l += 0.05 * math.cos(arc * 1500);
+          return _mul(_hatColor(1), l);
+        }
+        l -= 0.25 * rBell(high - 0.9, 0.05) + 0.2 * rBell(t - 1.0, 0.05);
+        for (final side in const [-98.0, -78.0, 78.0, 98.0]) {
+          final e = math.sqrt(
+            math.pow((deg - side) / 57.3 * 0.085, 2) +
+                math.pow((t - 0.74) * 0.07, 2),
+          );
+          if (e < 0.0032) return _mul(_hatColor(0), 0.35);
+          if (e < 0.0055) return _mul(_hatColor(2), l + 0.1);
+        }
+        return _mul(_hatColor(0), l);
+      case LowHatStuff.leopard:
+        final y = brim || under ? -t * 0.06 : p.y;
+        final tuft = _noise(arc * 260 + 3 * _noise(y * 30, 2), y * 60);
+        l *= 0.78 + 0.36 * tuft;
+        if (under) return _mul(_hatColor(1), l);
+        final gx = arc / 0.03, gy = y / 0.027 + 40;
+        final i0 = gx.floor(), j0 = gy.floor();
+        var best = 9.0, turn = 0.0, h0 = 0.0;
+        for (var i = i0 - 1; i <= i0 + 1; i++) {
+          for (var j = j0 - 1; j <= j0 + 1; j++) {
+            final x = gx - i - 0.2 - 0.6 * _hash(i, j);
+            final z = gy - j - 0.2 - 0.6 * _hash(i + 31, j);
+            final d = math.sqrt(x * x + z * z);
+            if (d < best) {
+              best = d;
+              turn = math.atan2(z, x);
+              h0 = _hash(i, j + 17);
+            }
+          }
+        }
+        best += 0.12 * (tuft - 0.5);
+        final gap = math.sin(turn * 2 + h0 * 6) > 0.72;
+        if (best > 0.24 && best < 0.42 && !gap) return _mul(_hatColor(1), l);
+        if (best <= 0.24) {
+          return _mul(_mix(_hatColor(0), _hatColor(2), 0.75), l);
+        }
+        return _mul(_hatColor(0), l);
+      case LowHatStuff.dress:
+        l += 0.07 * (_fbm(arc * 60, p.y * 60) - 0.5);
+        if (brim || under) {
+          if (t > 0.86) return _mul(_hatColor(1), l + 0.04);
+          l -= brim ? 0.2 * rSmooth(0.14, 0, t) : 0;
+          return _mul(_hatColor(0), l);
+        }
+        final up = ((p.y - f.chinY) / f.headH - m.hatLine(deg)) / 0.15;
+        if (up < 1) {
+          l -= 0.16 * rBell((up - 0.5).abs() - 0.5, 0.05);
+          l += 0.03 * math.cos(p.y * 2 * math.pi / 0.003);
+          if (look.print) {
+            // (The ribbon's pattern: leaning bars, dots between.)
+            final u = arc / 0.02 + up * 0.8, v = (u % 1.0 - 0.5).abs();
+            if (v < 0.16) return _mul(_hatColor(2), l);
+          }
+          final bow = (deg - 88).abs();
+          if (bow < 13) l -= 0.2 * rBell(bow - 12, 1.2) + 0.12 * rBell(bow, 2);
+          return _mul(_hatColor(1), l);
+        }
+        // (Pinched in front on either side, a crease along its top.)
+        if (look.badge) {
+          l -= 0.17 * rBell(deg.abs() - 36, 17) * rBell(t - 1.35, 0.4);
+          l -= 0.24 * rBell(math.sin(deg / 57.3), 0.2) * rSmooth(1.5, 1.8, t);
+        }
+        return _mul(_hatColor(0), l);
+      case LowHatStuff.tweed:
+        final u = arc / 0.0145, y = brim || under ? t * 0.04 : p.y;
+        final zig = ((u % 1.0) - 0.5).abs() * 0.016;
+        final line = ((y + zig) / 0.0055) % 1.0;
+        l += 0.1 * (_noise(arc * 300, y * 300) - 0.5);
+        l -= 0.22 * rBell(seam(2), 0.0018);
+        if (name == 'crown' && t < 0.1) l *= 0.8;
+        return _mul(_hatColor(line < 0.45 ? 1 : 0), l);
       case _:
         // Long shaggy fur, standing out all round.
-        final clump = (arc / 0.012 + 1.8 * _noise(arc * 60, p.y * 24)).floor();
-        final run = p.y / 0.036 + 5 * _hash(clump, 3);
-        final n = run.floor() + clump * 13;
-        final hair = _noise(arc * 460 + n * 7, p.y * 30 + n);
-        final k = (0.15 + 0.85 * (1 - run % 1.0)) * (0.45 + 0.75 * hair);
+        final sway = 1.6 * _noise(arc * 34, p.y * 18);
+        final hair = _noise(arc * 280 + sway * 3, p.y * 22 + 7);
+        final tuft = _fbm(arc * 46 + sway, p.y * 30);
+        final k = (0.62 * hair + 0.95 * tuft - 0.12).clamp(0.05, 1.15);
         return _mul(
           _mix(_hatColor(0), _hatColor(1), (k * 1.1 - 0.25).clamp(0.0, 1.0)),
           (l * (0.62 + 0.5 * k)).clamp(0.3, 1.15),

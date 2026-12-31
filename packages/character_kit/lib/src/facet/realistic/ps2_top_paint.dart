@@ -59,6 +59,9 @@ enum LowTopWeave {
 
   /// Spattered with paint in three colours.
   splatter,
+
+  /// Striped and knitted open, rows of holes in it.
+  openKnit,
 }
 
 /// The one big picture on its chest (all our own).
@@ -182,6 +185,9 @@ enum LowTopSewn {
   /// A denim jacket's: a yoke, two pointed pocket flaps, two seams from each
   /// slanting in to a waistband, all sewn in the second colour.
   trucker,
+
+  /// Padded, sewn across in puffed bands.
+  quilted,
 
   /// A sports shirt's: panels down its sides and along its shoulders,
   /// bands round its sleeves, a wedge in its neck.
@@ -389,6 +395,14 @@ extension _TopPaint on _Ps2Painter {
           on: main,
           colours: [second, third, fourth, const (0.09, 0.09, 0.11)],
         );
+      case LowTopWeave.openKnit:
+        // (Two rows of holes a stripe, set over one another.)
+        final row = (v / at * 2).floor();
+        final x = (u / at * 1.7 + 0.5 * (row % 2)) % 1.0 - 0.5;
+        final y = (v / at * 2) % 1.0 - 0.5;
+        final hole = rSmooth(0.32, 0.2, math.sqrt(x * x + y * y));
+        final c = (v / at / 2) % 1.0 < 0.5 ? main : second;
+        return _mul(c, 1 - 0.42 * hole);
       case LowTopWeave.splatter:
         final inks = [second, third, _topColour(ColorChannel.under)];
         final i0 = (u / at).floor(), j0 = (v / at).floor();
@@ -448,6 +462,15 @@ extension _TopPaint on _Ps2Painter {
 
   // The light on its cloth: its grain, its ribs, its shine.
   _Rgb _topCloth(LowTopLook w, _Rgb c, double u, double v, double l) {
+    if (w.sewn.contains(LowTopSewn.quilted)) {
+      final t = (v / s / 0.074) % 1.0, near = math.min(t, 1 - t);
+      l += 0.17 * math.sin(t * math.pi * 2 + 0.5) * rSmooth(0, 0.12, near);
+      l -= 0.34 * rBell(near, 0.035);
+      l +=
+          0.16 *
+          rBell(near, 0.2) *
+          (_noise(u / s * 90, (v / s / 0.074).roundToDouble() * 5) - 0.5);
+    }
     switch (w.cloth) {
       case LowTopCloth.jersey || LowTopCloth.cotton:
         l *= 1 + 0.05 * (_noise(u * 420, v * 420) - 0.5);

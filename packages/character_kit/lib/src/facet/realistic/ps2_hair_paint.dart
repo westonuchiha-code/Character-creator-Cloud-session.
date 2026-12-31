@@ -87,6 +87,16 @@ enum LowHatStuff {
   toadstool,
   fur,
 
+  /// Knitted: a band of pattern round it; thick cables. A sun hat with loops
+  /// of webbing; a leopard's fur; felt with a ribbon and a bound edge;
+  /// herringbone tweed.
+  folk,
+  cables,
+  boonie,
+  leopard,
+  dress,
+  tweed,
+
   /// Plaited straw.
   straw,
 
@@ -743,6 +753,12 @@ extension _HairPaint on _Ps2Painter {
       LowHatStuff.topper,
       LowHatStuff.toadstool,
       LowHatStuff.fur,
+      LowHatStuff.folk,
+      LowHatStuff.cables,
+      LowHatStuff.boonie,
+      LowHatStuff.leopard,
+      LowHatStuff.dress,
+      LowHatStuff.tweed,
     }.contains(look.stuff)) {
       return _funnyAt(look, p, deg, t, l);
     }
