@@ -18,6 +18,8 @@ import 'package:engine3d/gpu.dart';
 import 'package:flutter/foundation.dart' show ValueNotifier;
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:creature_collector/src/world/saved.dart';
+
 import '../test/support/files.dart';
 import '../test/support/player.dart';
 import '../test/support/stand_in.dart';
@@ -55,6 +57,23 @@ final scenes = <String, List<Do> Function()>{
     LookAt('phone'),
     Read(),
     Rest(4),
+  ],
+  // Saved from your menu; closed; opened again, and on.
+  'save': () => [
+    Go(-12, 13.4),
+    OpenMenu(),
+    Rest(1),
+    Pick('Save'),
+    Rest(0.8),
+    Pick('Yes'),
+    Read(),
+    Rest(0.5),
+    Then((w) => w.open(Saved.of(w.toKeep(), w.places.keys))),
+    Rest(1.5),
+    Pick('Continue'),
+    Rest(1),
+    Go(-4, 14),
+    Rest(1),
   ],
   // The names, before you wake.
   'names': () => [
@@ -256,6 +275,20 @@ void main() {
     }
     if (scene != 'bedroom') view.world.story.clockSet = true;
     if (scene == 'names') view.world.begin();
+    if (scene == 'save') {
+      view.world
+        ..story.you = 'Nico'
+        ..story.momCalled = true
+        ..goTo('lab_inside', 'start_0')
+        ..picked('fireCat')
+        ..story.won = true
+        ..keeps = ((_) async => true)
+        ..goTo('town', 'home_door_out')
+        ..you.x = -19
+        ..you.z = 14
+        ..follower!.through(view.world.you)
+        ..played = 2540;
+    }
     if (scene == 'edge') {
       view.world
         ..story.you = 'Nico'

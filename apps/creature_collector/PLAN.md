@@ -51,8 +51,17 @@ speaks.
    right before it. The one that follows is at your side (`Follower.beside`),
    and the camera stands further off for a big one. Who speaks, or what you look at, is seen over your shoulder.
 
-Later, not now: other Wardens, the gym, shop, healing, storage, journal,
-saving, a start menu (potions and the team's order outside a fight).
+10. Saving. **Done.** Your own menu (the top button, Start, M or Escape), Save,
+   yes or no; one save. Opening the game: Continue or New game (no save yet:
+   straight to the names). A new game never writes over another's save without
+   asking. `world/saved.dart` is what is kept (all of it is read before any of
+   it is taken over), `game/save_file.dart` the file: a new one first, then
+   swapped, the last one kept beside it. Whatever is added to the story, the
+   team or the people goes in there, and `test/save_test.dart` saves, closes and
+   opens at every step of the story.
+
+Later, not now: other Wardens, the gym, shop, healing, storage, the team's
+order outside a fight.
 
 ## How it is put together
 - `lib/src/battle`: the rules, no pictures. A new type matchup, move or

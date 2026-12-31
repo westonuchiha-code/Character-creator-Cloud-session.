@@ -3,8 +3,8 @@
 ///
 /// Controller: d-pad or left stick walks (the stick all the way: runs), the
 /// right stick turns the camera, the bottom button looks, talks and picks, the
-/// right one goes back and runs. Keyboard: arrows or W A S D, Q and E turn the
-/// camera, Space or Enter, Shift or Backspace.
+/// right one goes back and runs, the top one or Start opens the menu. Keyboard: arrows or W A S D, Q and E turn the
+/// camera, Space or Enter, Shift or Backspace, M or Escape.
 library;
 
 import 'dart:io';
@@ -20,6 +20,7 @@ class Asked {
     this.z = 0,
     this.use = false,
     this.back = false,
+    this.menu = false,
     this.run = false,
     this.lookX = 0,
     this.lookY = 0,
@@ -29,7 +30,7 @@ class Asked {
 
   /// Walking: to the right and to the front of the picture.
   final double x, z;
-  final bool use, back, run;
+  final bool use, back, run, menu;
 
   /// Turning the camera: the stick (right, up; at most 1), and how far a
   /// finger or the mouse was dragged since the last time.
@@ -38,7 +39,8 @@ class Asked {
   /// How far a stick is pushed to run.
   static const runsAt = 0.92;
 
-  bool get any => x != 0 || z != 0 || use || back || lookX != 0 || lookY != 0;
+  bool get any =>
+      x != 0 || z != 0 || use || back || menu || lookX != 0 || lookY != 0;
 
   Asked merge(Asked o) {
     final mine = x * x + z * z >= o.x * o.x + o.z * o.z;
@@ -48,6 +50,7 @@ class Asked {
       use: use || o.use,
       back: back || o.back,
       run: run || o.run,
+      menu: menu || o.menu,
       lookX: lookX.abs() >= o.lookX.abs() ? lookX : o.lookX,
       lookY: lookY.abs() >= o.lookY.abs() ? lookY : o.lookY,
       dragX: dragX + o.dragX,
@@ -67,6 +70,7 @@ Asked askedByPad(Set<PadButton> held, PadAxes a) {
     z: pad ? dz : -a.ly,
     use: held.contains(PadButton.south),
     back: held.contains(PadButton.east),
+    menu: held.contains(PadButton.north) || held.contains(PadButton.start),
     run: !pad && a.lx * a.lx + a.ly * a.ly > Asked.runsAt * Asked.runsAt,
     // (Gently near its middle.)
     lookX: a.rx * a.rx.abs(),
@@ -102,6 +106,9 @@ Asked askedByKeys(Set<LogicalKeyboardKey> keys, {required bool android}) {
     back:
         keys.contains(LogicalKeyboardKey.shiftLeft) ||
         keys.contains(LogicalKeyboardKey.backspace),
+    menu:
+        keys.contains(LogicalKeyboardKey.keyM) ||
+        keys.contains(LogicalKeyboardKey.escape),
     lookX:
         (keys.contains(LogicalKeyboardKey.keyE) ? 0.7 : 0) -
         (keys.contains(LogicalKeyboardKey.keyQ) ? 0.7 : 0),

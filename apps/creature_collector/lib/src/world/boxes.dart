@@ -148,13 +148,14 @@ class Wish {
     this.run = false,
     this.use = false,
     this.back = false,
+    this.menu = false,
     this.up = false,
     this.down = false,
     this.left = false,
     this.right = false,
   });
   final double x, z;
-  final bool run, use, back, up, down, left, right;
+  final bool run, use, back, menu, up, down, left, right;
 }
 
 /// Whoever asks the player things.

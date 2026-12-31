@@ -12,7 +12,8 @@ import '../exports/glb.dart' show Json;
 import 'input.dart';
 import 'ui_piece.dart';
 
-/// [use] is the bottom button of the diamond, [back] the right one.
+/// [use] is the bottom button of the diamond, [back] the right one,
+/// [top] opens the menu.
 enum TouchControl { stick, use, back, left, top }
 
 class _Spot {
@@ -65,7 +66,8 @@ class TouchControls {
   static bool works(TouchControl c) =>
       c == TouchControl.stick ||
       c == TouchControl.use ||
-      c == TouchControl.back;
+      c == TouchControl.back ||
+      c == TouchControl.top;
   Offset centreOf(TouchControl c) => _spots[c]!.centre;
   double radiusOf(TouchControl c) => _spots[c]!.radius;
 
@@ -188,6 +190,7 @@ class TouchControls {
       z: walks ? _push.dy : 0,
       use: holds(TouchControl.use),
       back: holds(TouchControl.back),
+      menu: holds(TouchControl.top),
       run: _push.distance > Asked.runsAt,
       dragX: _dragged.dx,
       dragY: _dragged.dy,

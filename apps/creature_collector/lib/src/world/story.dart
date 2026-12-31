@@ -70,6 +70,9 @@ const rivalWon = ['{rival}: Yes! I knew I picked the right one!'];
 const rivalLeaves = [
   "{rival}: I'm going to make mine even stronger. See you around, {you}!",
 ];
+const gameSaved = ['{you} saved the game.'];
+const notSaved = ['The game could not be saved. Your last save is as it was.'];
+const saveBroken = ['Your save could not be read. This will be a new game.'];
 const goodLuck = ['Professor: Take good care of each other.'];
 
 /// At the edge of town with no partner.

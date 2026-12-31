@@ -4,6 +4,7 @@ library;
 import 'dart:async';
 import 'dart:io';
 
+import 'package:app_shell/app_shell.dart' show Shell;
 import 'package:engine3d/engine3d.dart';
 import 'package:engine3d/gpu.dart';
 import 'package:flutter/services.dart';
@@ -15,6 +16,7 @@ import '../scene/battle_view.dart';
 import '../scene/world_view.dart';
 import '../world/boxes.dart';
 import 'hud.dart';
+import 'save_file.dart';
 import 'input.dart';
 import 'session.dart';
 import 'touch.dart';
@@ -77,19 +79,31 @@ class PlayPageState extends State<PlayPage> {
     if (Platform.isAndroid) {
       SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
     }
-    unawaited(_load());
   }
 
-  Future<void> _load() async {
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_begun) return;
+    _begun = true;
+    unawaited(_load(SaveFile(Shell.of(context).storage)));
+  }
+
+  bool _begun = false;
+
+  Future<void> _load(SaveFile file) async {
     try {
       await GpuRenderer.prepare();
       _hud = await Hud.load(widget.file);
       if (_android) touch = await TouchControls.load(widget.file);
       final view = await WorldView.load(widget.file);
       final arena = await BattleView.load(widget.file, partners);
+      final last = await file.read(view.world.places.keys);
       if (!mounted) return;
       _pad.start();
-      view.world.begin();
+      view.world
+        ..keeps = file.write
+        ..open(last.saved, broken: last.broken);
       setState(() => session = Session(view, arena));
     } catch (e) {
       if (mounted) setState(() => _error = '$e');
@@ -155,7 +169,8 @@ class PlayPageState extends State<PlayPage> {
     return isGameButtonKey(k) ||
             PadKeys.buttons.containsKey(k) ||
             k == LogicalKeyboardKey.space ||
-            k == LogicalKeyboardKey.enter
+            k == LogicalKeyboardKey.enter ||
+            k == LogicalKeyboardKey.escape
         ? KeyEventResult.handled
         : KeyEventResult.ignored;
   }

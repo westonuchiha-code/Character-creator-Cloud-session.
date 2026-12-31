@@ -112,6 +112,10 @@ that is not certain, ask; don't make it up.
   stock grows from town to town. First prices: ball 200, antidote 100,
   paralysis cure 200, burn cure 250, potion 300.
 
+## Saving
+- From your own menu, anywhere you are free to walk; asked for with yes or no.
+  One save. The game opens with Continue or New game.
+
 ## The journal
 - Tracks seen and caught. Each entry: picture, type, height, weight, where
   it lives, a line or two of description.

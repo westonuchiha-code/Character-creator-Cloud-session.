@@ -48,6 +48,15 @@ class Spell extends Do {
   final String name;
 }
 
+/// Opens your own menu.
+class OpenMenu extends Do {}
+
+/// Something done to the world from outside.
+class Then extends Do {
+  Then(this.that);
+  final void Function(World) that;
+}
+
 /// Goes up to someone and talks to them.
 class TalkTo extends Do {
   TalkTo(this.id);
@@ -99,6 +108,16 @@ class Player {
       return const Asked();
     }
     switch (now) {
+      case OpenMenu():
+        if (w.box != null) {
+          _next();
+          break;
+        }
+        _pressed = true;
+        return const Asked(menu: true);
+      case Then():
+        now.that(w);
+        _next();
       case Rest():
         if (_in >= now.seconds) _next();
       case Go():
@@ -263,6 +282,7 @@ Asked asPushed(Asked a, Session s) {
     z: a.x * n + a.z * c,
     use: a.use,
     back: a.back,
+    menu: a.menu,
   );
 }
 

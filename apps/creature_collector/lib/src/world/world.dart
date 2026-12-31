@@ -12,6 +12,7 @@ import 'boxes.dart';
 import 'clock.dart';
 import 'people.dart';
 import 'place.dart';
+import 'saved.dart';
 import 'story.dart';
 import 'things.dart';
 import 'walker.dart';
@@ -47,6 +48,8 @@ class World with Asks {
 
   /// Everything as it is at the very start.
   void _arrange() {
+    game = math.Random().nextInt(1 << 32);
+    played = 0;
     story = Story();
     team = Team();
     follower = rivalsOwn = null;
@@ -207,6 +210,141 @@ class World with Asks {
     });
   }
 
+  /// Which game this is, and for how long it has been played, seconds.
+  int game = 0;
+  double played = 0;
+
+  /// Puts what is to be kept on the device (null: nothing is kept). False: it
+  /// could not.
+  Future<bool> Function(Json)? keeps;
+
+  /// The game the save on the device is of (null: there is none).
+  int? _savedGame;
+
+  /// The game is opened: on with [saved], or a new one. [broken]: there is a
+  /// save, but it cannot be read.
+  void open(Saved? saved, {bool broken = false}) {
+    _dark = true;
+    black = 1;
+    if (saved == null) {
+      if (!broken) return begin();
+      // (Not written over without asking.)
+      _savedGame = -1;
+      box = Saying(saveBroken, then: begin);
+      return;
+    }
+    _savedGame = saved.game;
+    final minutes = saved.played ~/ 60;
+    box = Choosing(
+      '${saved.story.you}\n'
+      'Time played: ${minutes ~/ 60}:${'${minutes % 60}'.padLeft(2, '0')}',
+      const ['Continue', 'New game'],
+      (i) {
+        if (i == 1) return begin();
+        takeUp(saved);
+        _dark = false;
+      },
+    );
+  }
+
+  /// All there is to keep. (What follows you is the first of your team, and
+  /// stands beside you.)
+  Json toKeep() => {
+    'version': Saved.version,
+    'game': game,
+    'played': played,
+    'clockAhead': clock.ahead.inMicroseconds,
+    'story': keepStory(story),
+    'team': keepTeam(team),
+    'at': standing(place.id, you.x, you.y, you.z, you.facing),
+    'people': {
+      for (final p in people)
+        p.id: {
+          ...standing(p.place, p.x, p.y, p.z, p.facing),
+          if (p is Warden) 'beaten': p.beaten,
+        },
+    },
+    'rivalsOwn': switch (rivalsOwn) {
+      final f? => standing('', f.x, f.y, f.z, f.facing),
+      _ => null,
+    },
+  };
+
+  /// Everything as [s] has it.
+  void takeUp(Saved s) {
+    game = s.game;
+    played = s.played;
+    clock.ahead = s.ahead;
+    story = s.story;
+    team = s.team;
+    ringing = null;
+    for (final p in people) {
+      final (at, beaten) = s.people[p.id] ?? (null, false);
+      if (at == null) continue;
+      p
+        ..place = at.place
+        ..x = at.x
+        ..y = at.y
+        ..z = at.z
+        ..facing = at.facing;
+      if (p is Warden) p.beaten = beaten;
+    }
+    final his = s.rivalsOwn, theirs = story.rivals;
+    rivalsOwn = his == null || theirs == null
+        ? null
+        : Follower(theirs, his.x, his.y, his.z, his.facing);
+    final a = s.you;
+    final own = _own;
+    follower = own == null
+        ? null
+        : Follower(own.kindId, a.x, a.y, a.z, a.facing);
+    _put(a.place, a.x, a.y, a.z, a.facing);
+    // (Saved in a doorway: that does not take you through it.)
+    _spent = _doorway?.name;
+  }
+
+  /// The player's own menu.
+  static const saves = 'Save', closes = 'Close';
+  Choosing? _menu;
+
+  void _openMenu() {
+    you.speed = 0;
+    follower?.speed = 0;
+    const rows = [saves, closes];
+    box = _menu = Choosing('What do you want to do?', rows, (i) {
+      switch (rows[i]) {
+        case saves:
+          _askSave();
+      }
+    }, back: () {});
+  }
+
+  void _askSave() => box = Choosing('Save the game?', const ['Yes', 'No'], (i) {
+    if (i == 1) return;
+    if (_savedGame == null || _savedGame == game) return _save();
+    box = Choosing(
+      'There is a save of another game. Save over it?',
+      const ['No', 'Yes'],
+      (i) {
+        if (i == 1) _save();
+      },
+      back: () {},
+    );
+  }, back: () {});
+
+  void _save() {
+    bool? went;
+    (keeps?.call(toKeep()) ?? Future.value(false)).then(
+      (ok) => went = ok,
+      onError: (Object _) => went = false,
+    );
+    _acts.add((dt) => went != null);
+    _do(() {
+      if (went!) _savedGame = game;
+      say(went! ? gameSaved : notSaved);
+    });
+  }
+
   void _name(String question, List<String> ready, void Function(String) then) {
     box = Choosing(question, ['My own', ...ready], chosen: 1, (i) {
       if (i > 0) return then(ready[i - 1]);
@@ -261,14 +399,18 @@ class World with Asks {
   static const fadeTime = 0.3;
 
   void _stand(String id, String at) {
+    final s = places[id]!.spot(at)!;
+    _put(id, s.x, s.y, s.z, s.facing);
+  }
+
+  void _put(String id, double x, double y, double z, double facing) {
     place = places[id]!;
-    final s = place.spot(at)!;
     you = Walker(
       place.solids,
-      x: s.x,
-      y: s.y,
-      z: s.z,
-      facing: s.facing,
+      x: x,
+      y: y,
+      z: z,
+      facing: facing,
       keepsOff: place.waters.isEmpty ? null : place.deep,
       step: place.outdoor
           ? 0.3
@@ -294,6 +436,7 @@ class World with Asks {
       box = Saying([for (final p in pages) named(p)], then: then);
 
   void advance(double dt, Wish w) {
+    if (!_dark) played += dt;
     if (_going case final (String, String) to?) {
       you.speed = 0;
       black = math.min(1, black + dt / fadeTime);
@@ -307,6 +450,10 @@ class World with Asks {
     if (ringing case final r?) ringing = r + dt;
     if (box case final b?) {
       you.speed = 0;
+      if (w.menu && identical(b, _menu)) {
+        box = null;
+        return;
+      }
       answer(b, dt, w);
       return;
     }
@@ -328,6 +475,7 @@ class World with Asks {
       if (_acts.first(dt)) _acts.removeAt(0);
       return;
     }
+    if (w.menu && black == 0) return _openMenu();
     if (w.use) {
       if (_someone case final p?) return _talk(p);
       final t = place.before(you.x, you.y, you.z, you.facing, _says);
@@ -672,10 +820,12 @@ class World with Asks {
     _say(goodLuck);
   }
 
+  Spot? get _doorway => place.spots
+      .where((s) => s.to != null && s.holds(you.x, you.y, you.z))
+      .firstOrNull;
+
   void _doors() {
-    final d = place.spots
-        .where((s) => s.to != null && s.holds(you.x, you.y, you.z))
-        .firstOrNull;
+    final d = _doorway;
     if (d == null) {
       _spent = null;
       return;

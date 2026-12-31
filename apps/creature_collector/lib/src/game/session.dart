@@ -146,6 +146,7 @@ class Session {
       run: a.back || a.run,
       use: a.use && !_was.use,
       back: a.back && !_was.back,
+      menu: a.menu && !_was.menu,
       up: up && (first || again),
       down: down && (first || again),
       left: left,
@@ -153,6 +154,7 @@ class Session {
     );
     _was = a;
     if (battle case final b?) {
+      world.played += dt;
       b.advance(dt, wish, sideways: right ? 1 : (left ? -1 : 0));
       if (world.fight != null && b.done && (_gone += dt / 0.5) >= 1) {
         world.fought(b.battle);
