@@ -69,6 +69,11 @@ saving, a start menu (potions and the team's order outside a fight).
   test/export_test.dart`, or `--dart-define=ONLY=people`; the rooms by
   `test/insides_test.dart` (INSIDES.md).
 - `tool/film_test.dart`: films a scripted player (`test/support/player.dart`).
+- `scene/phone_view.dart`: the handset off its cradle and into your hand, and
+  the cord. Where you stand for it and when it changes hands are in the moves'
+  own data; the camera comes round to your face for the call. (The math
+  library's `Quaternion.rotated` and `fromTwoVectors` turn the other way from
+  its matrices: use a node's `local`.)
 
 ## Choices taken from the old game
 - The partners' strong own-type moves come a few levels after the rival's
@@ -88,8 +93,6 @@ saving, a start menu (potions and the team's order outside a fight).
   `wildRoad`); now that the camera looks along it, it wants an end: the woods
   closing over the track, or a gate. Between the near trees of the woods there
   are flat dark panels.
-- No move holds a telephone to the ear, and no handset can be held: on the
-  phone you stand and nod, seen from behind.
 - The professor's coat is a suit jacket in white, for good (the owner's word).
 - `ko` of the Fire Cat and the Burning Panther ends lying in the air (its
   middle 18 and 85 cm up): to be mended where they are made.

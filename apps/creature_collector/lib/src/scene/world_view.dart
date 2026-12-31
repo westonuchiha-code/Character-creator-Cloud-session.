@@ -19,6 +19,7 @@ import 'battle_view.dart' show Ground;
 import 'monster_view.dart';
 import 'walk_camera.dart';
 import 'person_view.dart';
+import 'phone_view.dart';
 import 'shadow.dart';
 
 typedef ReadFile = Future<Uint8List> Function(String path);
@@ -31,6 +32,7 @@ class WorldView {
     this.world,
     this._rooms,
     this.you,
+    this._phone,
     this._others,
     this._monsters,
     this._effects,
@@ -57,10 +59,16 @@ class WorldView {
       final m = monsters[k] = await MonsterView.load(await file('$k.glb'));
       m.root.add(shadowUnder(blots, m.size[0] * 1.5, m.size[2] * 1.2));
     }
+    final phone = await PhoneView.load(
+      await file('you_phoneHandset.glb'),
+      rooms['home_downstairs']!.find('obj_phone')!,
+      you,
+    );
     final v = WorldView._(
-      World(places, walks: you.walks, runs: you.runs),
+      World(places, walks: you.walks, runs: you.runs)..phoneMoves = phone.moves,
       rooms,
       you,
+      phone,
       {for (final id in _otherFiles) id: await person(id)},
       monsters,
       await EffectsView.load(const [
@@ -134,6 +142,7 @@ class WorldView {
   final World world;
   final Map<String, Node> _rooms;
   final PersonView you;
+  final PhoneView _phone;
   final Map<String, PersonView> _others;
   final Map<String, MonsterView> _monsters;
   final EffectsView _effects;
@@ -163,7 +172,17 @@ class WorldView {
     }
     you
       ..stand(p.x, p.y, p.z, p.facing)
-      ..advance(dt, speed: p.speed, move: w.calling ? 'listenNod' : 'idle');
+      ..advance(
+        dt,
+        speed: p.speed,
+        move: switch (w.phoning) {
+          Phoning.pickUp => 'phonePickUp',
+          Phoning.listen => 'phoneListen',
+          Phoning.hangUp => 'phoneHangUp',
+          null => 'idle',
+        },
+      );
+    _phone.show(up: w.handsetUp);
     _people(dt);
     _partners(dt);
     _ring();
@@ -275,12 +294,15 @@ class WorldView {
     final node = _rooms[_shown!.id]!.find('obj_phone');
     if (node == null) return;
     _still ??= node.position;
+    _lies ??= node.rotation;
     final on = t != null && t % _ringEvery < _ringFor;
     node
-      ..rotation = Quaternion.axisAngle(
-        Vector3(0, 1, 0),
-        on ? math.sin(t * 60) * 0.16 : 0,
-      )
+      ..rotation =
+          Quaternion.axisAngle(
+            Vector3(0, 1, 0),
+            on ? math.sin(t * 60) * 0.16 : 0,
+          ) *
+          _lies!
       ..position =
           _still! + Vector3(0, on ? math.sin(t * 47).abs() * 0.025 : 0, 0);
     if (t == null || t ~/ _ringEvery == _rung) return;
@@ -295,6 +317,7 @@ class WorldView {
   }
 
   Vector3? _still;
+  Quaternion? _lies;
 
   /// The town's own light: mist over it, thinning towards nobody knows what.
   void _air(Place p) {
@@ -504,6 +527,7 @@ class WorldView {
       dragY: _dragY,
       big: _big,
       round: comeRound,
+      face: world.phoning != null,
       lean: _lean,
       other: other != null
           ? Vector3(other.x, other.y + WalkCamera.aim, other.z)

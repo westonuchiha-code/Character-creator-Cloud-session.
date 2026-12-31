@@ -28,6 +28,9 @@ const comesOut = {
 /// A fight that is to be: yours, theirs, and whether theirs is a wild one.
 typedef Meeting = ({Monster mine, Monster theirs, bool wild});
 
+/// On the telephone.
+enum Phoning { pickUp, listen, hangUp }
+
 class World with Asks {
   World(this.places, {GameClock? clock, this.walks = 1.5, this.runs = 3.6})
     : clock = clock ?? GameClock() {
@@ -191,8 +194,29 @@ class World with Asks {
   /// How long the phone has been ringing (null: it is not).
   double? ringing;
 
-  /// On the telephone.
-  bool calling = false;
+  /// What you do on the telephone now, and for how long (null: nothing).
+  Phoning? phoning;
+  double phoned = 0;
+
+  /// Off its cradle, in your hand.
+  bool get handsetUp => switch (phoning) {
+    null => false,
+    Phoning.pickUp => phoned >= phoneMoves.take,
+    Phoning.listen => true,
+    Phoning.hangUp => phoned < phoneMoves.back,
+  };
+
+  /// Seconds: your picking it up and hanging it up, when in them the handset
+  /// leaves the phone and is back; where you stand for it (null: where you
+  /// are). The view sets them, from your own moves.
+  ({
+    double pickUp,
+    double take,
+    double hangUp,
+    double back,
+    ({double x, double z, double facing})? at,
+  })
+  phoneMoves = (pickUp: 1, take: 0.5, hangUp: 1, back: 0.5, at: null);
 
   /// How black the picture is, 0 to 1.
   double black = 1;
@@ -579,16 +603,45 @@ class World with Asks {
   }
 
   void _answerPhone(Thing t) {
-    you.facing = math.atan2(t.x - you.x, t.z - you.z);
-    ringing = null;
-    calling = true;
-    say(
-      momsCall,
-      then: () {
-        calling = false;
-        story.momCalled = true;
-      },
-    );
+    final m = phoneMoves, at = m.at;
+    final to = at?.facing ?? math.atan2(t.x - you.x, t.z - you.z);
+    if (at != null) {
+      // (Over to it: it may be round the corner of the table.)
+      var gone = 0.0;
+      _acts.add(
+        (dt) => (gone += dt) > 2.5 || !_walkYou(at.x, at.z, math.min(dt, 0.03)),
+      );
+    }
+    _acts.add((dt) {
+      you.facing = Walker.turned(you.facing, to, dt * 10);
+      if (at != null) {
+        final k = 1 - math.exp(-10 * dt);
+        you
+          ..x += (at.x - you.x) * k
+          ..z += (at.z - you.z) * k;
+      }
+      if (1 - math.cos(you.facing - to) > 1e-5) return false;
+      you.facing = to;
+      return true;
+    });
+    void begin(Phoning p) => _do(() {
+      phoning = p;
+      phoned = 0;
+    });
+    begin(Phoning.pickUp);
+    _acts.add((dt) {
+      phoned += dt;
+      if (phoned >= m.take) ringing = null;
+      return phoned >= m.pickUp;
+    });
+    begin(Phoning.listen);
+    _say(momsCall);
+    begin(Phoning.hangUp);
+    _acts.add((dt) => (phoned += dt) >= m.hangUp);
+    _do(() {
+      phoning = null;
+      story.momCalled = true;
+    });
   }
 
   /// At home everyone rests for free.

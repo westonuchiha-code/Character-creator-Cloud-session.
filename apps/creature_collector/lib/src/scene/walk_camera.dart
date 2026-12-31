@@ -95,7 +95,8 @@ class WalkCamera {
   /// a finger was dragged; [big]: how much further off for the one that
   /// follows you, [other]: whom you listen to or what
   /// you look at (its middle); [round]: it is to come behind you, whichever
-  /// way you go; [lean]: how far beside you it looks.
+  /// way you go; [lean]: how far beside you it looks; [face]: it is to
+  /// see your face, from a little to your right.
   void follow(
     double dt,
     Vector3 at,
@@ -109,6 +110,7 @@ class WalkCamera {
     Vector3? other,
     bool round = false,
     Vector3? lean,
+    bool face = false,
   }) {
     double ease(double rate) => 1 - math.exp(-rate * dt);
     _sinceLook = lookX != 0 || lookY != 0 || dragX != 0 || dragY != 0
@@ -121,7 +123,12 @@ class WalkCamera {
     _level += (at.y - _level) * ease(8);
     var mid = Vector3(at.x, _level + aim, at.z);
     var back = _usual(big);
-    if (other != null) {
+    if (face) {
+      yaw = wrap(yaw + wrap(facing - 0.55 - yaw) * ease(2.5));
+      pitch += (-0.12 - pitch) * ease(2.5);
+      mid.y -= 0.1;
+      back = 2.1;
+    } else if (other != null) {
       // Over your shoulder at whoever speaks, both in the picture.
       final dx = other.x - at.x, dz = other.z - at.z;
       final apart = math.sqrt(dx * dx + dz * dz);

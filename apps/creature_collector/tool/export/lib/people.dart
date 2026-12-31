@@ -18,7 +18,7 @@ const people = <String, (Map<String, Object?>, Set<String>)>{
       'bottom': 'low_jeans_straight',
       'shoes': 'low_shoe_canvas',
     },
-    {..._walks, 'listenNod'},
+    {..._walks, 'phonePickUp', 'phoneListen', 'phoneHangUp'},
   ),
   // The old professor, in his good jacket.
   'professor': (

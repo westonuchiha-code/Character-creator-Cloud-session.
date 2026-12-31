@@ -11,10 +11,10 @@ import 'package:engine3d/engine3d.dart';
 import '../exports/glb.dart';
 
 class PersonView {
-  PersonView._(this.root, this._moves, this._face, Json extras)
-    : height = (extras['height']! as num).toDouble(),
-      walks = _speed(extras, 'walk'),
-      runs = _speed(extras, 'run');
+  PersonView._(this.root, this._moves, this._face, this._extras)
+    : height = (_extras['height']! as num).toDouble(),
+      walks = _speed(_extras, 'walk'),
+      runs = _speed(_extras, 'run');
 
   static double _speed(Json extras, String clip) {
     final c = (extras['clips']! as Json)[clip]! as Json;
@@ -24,6 +24,11 @@ class PersonView {
   static Future<PersonView> load(Uint8List bytes) async {
     final m = await loadGltfModel(bytes, name: 'person');
     final glb = GlbFile.parse(bytes);
+    // (Its file says which go round and round.)
+    final clips = glb.extras['clips']! as Json;
+    for (final a in m.animations.values) {
+      a.loop = (clips[a.name] as Json?)?['loop'] as bool? ?? a.loop;
+    }
     return PersonView._(
       Node(name: 'person', children: [m.node]),
       Animator(m.animations)..play('idle'),
@@ -31,6 +36,11 @@ class PersonView {
       glb.extras,
     );
   }
+
+  final Json _extras;
+
+  /// What the file says of a move of theirs.
+  Json clip(String name) => (_extras['clips']! as Json)[name]! as Json;
 
   final Node root;
   final Animator _moves;

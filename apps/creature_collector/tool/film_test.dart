@@ -53,7 +53,7 @@ final scenes = <String, List<Do> Function()>{
     Go(0.6, -2.8),
     LookAt('phone'),
     Read(),
-    Rest(0.5),
+    Rest(4),
   ],
   // The names, before you wake.
   'names': () => [

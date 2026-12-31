@@ -7,6 +7,7 @@ import 'dart:typed_data';
 import 'package:character_creator/src/fonts/font_export.dart';
 import 'package:character_creator/src/game_pack/game_pack.dart';
 import 'package:character_creator/src/game_pack/pack_extras.dart';
+import 'package:character_creator/src/held_props.dart' show realisticPropFiles;
 import 'package:character_creator/src/monsters/monster_render.dart';
 import 'package:character_creator/src/realistic/realistic_jobs.dart';
 import 'package:character_kit/facet.dart';
@@ -85,6 +86,18 @@ void main() {
         realisticGlbJob((d.toJson(), moves.toList(), true, 1024)),
         moves,
       );
+    });
+  }
+  // What they hold in those moves: `<who>_<prop>.glb`.
+  if (wanted('people') || wanted('props')) {
+    test('props', () {
+      for (final MapEntry(key: id, value: (design, moves)) in people.entries) {
+        final d = RealisticDesign.fromJson(design);
+        for (final (suffix, bytes) in realisticPropFiles(d, moves)) {
+          final name = suffix.split(' - ').last;
+          File('${out.path}/${id}_$name').writeAsBytesSync(bytes);
+        }
+      }
     });
   }
   for (final MapEntry(key: id, value: name) in monsters.entries) {

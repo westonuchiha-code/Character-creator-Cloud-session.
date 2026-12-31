@@ -165,11 +165,17 @@ void main() {
     // Not out of the house while it rings.
     run(w, [Go(-0.6, -1.6), Go(-0.5, 3.2)]);
     expect((w.box! as Saying).pages, phoneFirst);
-    run(w, [Read(), Go(-0.5, 2), Go(-0.6, -1.6), Go(0.7, -2.7), LookAt(phone)]);
-    expect(w.calling, isTrue);
+    run(w, [
+      Read(), Go(-0.5, 2), Go(-0.6, -1.6), Go(0.7, -2.7), LookAt(phone), //
+    ]);
+    for (var i = 0; i < 300 && w.box == null; i++) {
+      w.advance(1 / 60, const Wish());
+    }
+    expect((w.phoning, w.handsetUp, w.ringing), (Phoning.listen, true, null));
     expect((w.box! as Saying).pages, momsCall);
     run(w, [Read()]);
-    expect((w.calling, w.story.momCalled, w.ringing), (false, true, null));
+    run(w, [Rest(2)]);
+    expect((w.phoning, w.story.momCalled, w.ringing), (null, true, null));
     // And up again: you come out at the top of the bedroom's stairs.
     run(w, [Go(0.2, -3), Go(-4.8, -3), Rest(1)]);
     expect(w.place.id, 'home_bedroom');
