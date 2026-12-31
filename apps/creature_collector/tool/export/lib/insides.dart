@@ -174,10 +174,11 @@ _Set _familyDownstairs({
   );
   void put(String id, String type, int x, int z, int turn, {String? value}) =>
       s.put(id, type, x, z, turn, way: ways[id], value: value);
-  // The table, with its four chairs.
+  // The table, with its four chairs. (Whoever sits at the back is in the
+  // middle of that side: clear of the table's corner legs.)
   put('table', 'reTable', 13, 6, 0);
-  put('table_chair_1', 'reChair', 13, 5, 0);
-  put('table_chair_2', 'reChair', 15, 5, 0);
+  put('table_chair_1', 'reChair', 14, 5, 0);
+  put('table_chair_2', 'reChair', 16, 6, 3);
   put('table_chair_3', 'reChair', 13, 8, 2);
   put('table_chair_4', 'reChair', 15, 8, 2);
   put('mug', 'mug', 14, 7, 0);
@@ -609,7 +610,7 @@ RoomDesign rivalHouse() {
     marks: _sided(true, [
       ..._familyWays("Your rival's bedroom"),
       // (The rival's sister, sitting at the table, facing the door.)
-      const RoomMark(MarkKind.npc, 1.25, -1),
+      const RoomMark(MarkKind.npc, 1.75, -1),
     ]),
   );
 }
@@ -971,11 +972,11 @@ RoomDesign neighbourHouse() {
   s
     // The table, laid for four.
     ..put('table', 'reTable', 8, 5, 0, way: 'dark')
-    ..put('table_chair_1', 'reChair', 8, 4, 0, way: 'darkOak')
-    ..put('table_chair_2', 'reChair', 10, 4, 0, way: 'darkOak')
+    ..put('table_chair_1', 'reChair', 9, 4, 0, way: 'darkOak')
+    ..put('table_chair_2', 'reChair', 11, 5, 3, way: 'darkOak')
     ..put('table_chair_3', 'reChair', 8, 7, 2, way: 'darkOak')
     ..put('table_chair_4', 'reChair', 10, 7, 2, way: 'darkOak')
-    ..put('bowl_1', 'fdDonburi', 8, 5, 0, way: 'rust')
+    ..put('bowl_1', 'fdDonburi', 9, 5, 0, way: 'rust')
     ..put('bowl_2', 'fdDonburi', 10, 5, 0, way: 'rust')
     ..put('bowl_3', 'fdDonburi', 8, 6, 2, way: 'rust')
     ..put('bowl_4', 'fdDonburi', 10, 6, 2, way: 'rust')
@@ -999,7 +1000,7 @@ RoomDesign neighbourHouse() {
       RoomMark(MarkKind.start, 0, 2.2, facing: 180),
       RoomMark(MarkKind.exit, 0, 2.9, to: 'First town'),
       // (Sitting at the table, facing the door.)
-      RoomMark(MarkKind.npc, -0.75, -1),
+      RoomMark(MarkKind.npc, -0.25, -1),
     ],
   );
 }

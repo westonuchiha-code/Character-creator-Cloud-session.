@@ -9,6 +9,7 @@ dependencies:
   character_kit: {path: "../../../../packages/character_kit"}
   room_kit: {path: "../../../../packages/room_kit"}
 dev_dependencies:
+  character_creator: {path: "../../../character_creator"}
   flutter_test: {sdk: flutter}
 flutter:
   uses-material-design: false

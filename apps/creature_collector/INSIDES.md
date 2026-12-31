@@ -20,6 +20,22 @@
 A door's `room` (town) and an exit mark's `to` (insides) hold the room's
 name. Each thing is a node `obj_<name>` with its own `solids`.
 
+| People's file | Who | Where |
+|------|------|------|
+| `rival_sister.glb` | the rival's sister | `npc_0` in Your rival's house |
+
+`tool/export/lib/people.dart` makes them, with the Character Creator (non-anime)'s
+own options, every move and every face:
+
+    cd tool/export
+    flutter test test/people_test.dart --dart-define=GLB=../../assets/exports
+
+To seat someone: turn them as the mark faces, and stand their root so that
+the move's own seat (`everyday.furniture`, the one that `rests`) lies on the
+chair's middle, which is where the mark is. For her that is 0.35 m ahead of
+the mark. `tableListen` while she waits, `tableTalk` when spoken to,
+`benchUp` / `benchSit` to get up and sit down.
+
 | Room | Things to look at or use (`obj_...`) |
 |------|------|
 | Your bedroom | `bed` `clock` `tv` `console` `gamepad` `computer` `poster` `bookshelf` `wardrobe` `dresser` `dresser_radio` `bed_lamp` |
