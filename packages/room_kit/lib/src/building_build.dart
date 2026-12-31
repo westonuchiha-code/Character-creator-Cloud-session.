@@ -1033,10 +1033,10 @@ int _seedOf(String s) {
   AreaBuilding b,
   Map<String, RoomFinish> finishes, {
   double? baseAt,
+  bool marks = false,
   bool onTop = false,
   String prefix = '',
   Map<String, String> rooms = const {},
-  bool marks = false,
 }) {
   final p = BuildingPlan(b);
   final (ground, groundLow) = buildingBase(d, b);
@@ -4601,6 +4601,16 @@ int _seedOf(String s) {
       ),
     );
   }
+  for (final e in steps.entries) {
+    kids.add(
+      RoomPart(
+        '${b.id}_${e.key}_step',
+        mesh: e.value.build(),
+        material: buildingMaterial('cast', 0xFF9C9890),
+        extras: {'step': '$prefix${e.key}'},
+      ),
+    );
+  }
   if (!onTop) {
     final g = _groundSlab(d, b, base);
     if (!g.isEmpty) {
@@ -4613,16 +4623,6 @@ int _seedOf(String s) {
         ),
       );
     }
-  }
-  for (final e in steps.entries) {
-    kids.add(
-      RoomPart(
-        '${b.id}_${e.key}_step',
-        mesh: e.value.build(),
-        material: buildingMaterial('cast', 0xFF9C9890),
-        extras: {'step': '$prefix${e.key}'},
-      ),
-    );
   }
   if (!darkGlass.isEmpty) {
     kids.add(
