@@ -236,7 +236,11 @@ void main() {
           if (f.hidden || (!fromLab && i < 150)) continue;
           all++;
           if (f.beside) side++;
-          if (w.you.speed > 0.3 && wrap(f.facing - w.you.facing).abs() > 0.8) {
+          // (To get through the lab's gate it has to come over to you.)
+          final toYou = math.atan2(w.you.x - f.x, w.you.z - f.z);
+          if (w.you.speed > 0.3 &&
+              wrap(f.facing - w.you.facing).abs() > 0.8 &&
+              !(fromLab && wrap(f.facing - toYou).abs() < 0.8)) {
             away++;
           }
           (double, double, double) at(double x, double y, double z) {

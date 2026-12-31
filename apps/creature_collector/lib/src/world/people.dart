@@ -90,6 +90,53 @@ class Follower {
   bool hidden = false;
   final _way = <(double, double, double)>[];
 
+  (double, double)? _tried;
+
+  /// The kind [wide], [long], [ahead] and [behind] are of ('': not known).
+  String sized = '';
+
+  /// Down at your side at once, where you have just been put: as near its
+  /// usual place as there is room, never behind you, between you and whoever
+  /// looks. (No room at either side: it stays hidden for now.)
+  void settle(Walker you, Place p) {
+    if (sized != kind) return;
+    // (Looked for again only once you have gone a little.)
+    final last = _tried;
+    if (last != null &&
+        math.pow(you.x - last.$1, 2) + math.pow(you.z - last.$2, 2) < 0.06) {
+      return;
+    }
+    _tried = (you.x, you.z);
+    final fx = math.sin(you.facing), fz = math.cos(you.facing);
+    for (var o = 0.0; o <= (_big ? _furthest : 0); o += 0.4) {
+      for (var on = 0.0; on <= 2; on += 0.4) {
+        final at = (
+          x: you.x + fx * on,
+          y: you.y,
+          z: you.z + fz * on,
+          speed: 0.0, //
+        );
+        for (final s in [side, -side]) {
+          _out = _outTo = 0;
+          if (!_room(at, you.facing, s, p, o)) continue;
+          side = s;
+          _out = _outTo = o;
+          final (tx, tz) = _spot(at, you.facing, s, 0);
+          final (ix, iz) = p.solids.within(tx, tz, math.max(wide, long) / 2);
+          x = ix;
+          z = iz;
+          y = p.solids.floorBelow(x, z, you.y + 0.6)?.y ?? you.y;
+          facing = _toward = _faced = you.facing;
+          _turning = _across = 0;
+          _free = 1;
+          beside = true;
+          hidden = false;
+          return;
+        }
+      }
+    }
+  }
+
   /// With you through a door.
   void through(Walker you) {
     _way.clear();
@@ -99,6 +146,7 @@ class Follower {
     facing = you.facing;
     speed = 0;
     hidden = true;
+    _tried = null;
   }
 
   /// How far its nose is before its middle, metres.
@@ -269,11 +317,19 @@ class Follower {
   }
 
   /// [dt] on, with you facing [facing] in [place] (null: always behind).
-  void advance(double dt, Leader you, {double facing = 0, Place? place}) {
+  /// ([walker]: you, to be set down beside while it is hidden.)
+  void advance(
+    double dt,
+    Leader you, {
+    double facing = 0,
+    Place? place,
+    Walker? walker,
+  }) {
     final last = _way.isEmpty ? (x, y, z) : _way.last;
     if (_far(last, (you.x, you.y, you.z)) > 0.05) {
       _way.add((you.x, you.y, you.z));
     }
+    if (hidden && walker != null && place != null) settle(walker, place);
     if (place != null && !hidden) {
       // (While you turn about it waits to see which way you go.)
       final turning = 1 - math.cos(facing - _faced) > 1e-4;
@@ -281,8 +337,18 @@ class Follower {
       _turning = turning ? _turning + dt : 0;
       if (!turning || _turning > 0.4) _toward = facing;
       facing = _toward;
+      final was = beside;
       _choose(dt, you, facing, place);
       if (beside) return _besides(dt, you, facing, place);
+      if (was) {
+        // (From your side it comes in behind you further on: it does not go
+        // back to where you were.)
+        final fx = math.sin(facing), fz = math.cos(facing);
+        while (_way.isNotEmpty &&
+            (_way.first.$1 - x) * fx + (_way.first.$3 - z) * fz < 0) {
+          _way.removeAt(0);
+        }
+      }
     } else {
       beside = false;
       _free = 0;

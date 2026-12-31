@@ -220,6 +220,9 @@ class WorldView {
     }
   }
 
+  /// How tall one of [kind] is, metres.
+  double sizeOf(String kind) => _monsters[kind]!.size[1].toDouble();
+
   /// Taller than this it waits outside, metres.
   static const _tooTall = 1.5;
 
@@ -237,6 +240,14 @@ class WorldView {
           : (f == his
                 ? inLab
                 : !f.hidden && (_shown!.outdoor || m.size[1] < _tooTall));
+      // (Known before it is seen: it is set down where it has room.)
+      f
+        ?..sized = k
+        ..behind = math.max(Follower.near, 0.5 + 1.25 * m.ahead)
+        ..ahead = m.ahead
+        ..eye = (camera.position.x, camera.position.z)
+        ..wide = m.size[0].toDouble()
+        ..long = m.size[2].toDouble();
       if (here != scene.root.children.contains(m.root)) {
         _shows(m.root, here);
         here ? m.cling(_effects) : m.letGo();
@@ -253,12 +264,6 @@ class WorldView {
           ..advance(dt);
         continue;
       }
-      f
-        ..behind = math.max(Follower.near, 0.5 + 1.25 * m.ahead)
-        ..ahead = m.ahead
-        ..eye = (camera.position.x, camera.position.z)
-        ..wide = m.size[0].toDouble()
-        ..long = m.size[2].toDouble();
       // At the gait that suits its hurry.
       var gait = 'idle';
       if (f.speed > 0.05) {

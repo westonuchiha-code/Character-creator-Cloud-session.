@@ -126,7 +126,6 @@ class World with Asks {
       ..rest()
       ..money ~/= 2;
     _stand('home_downstairs', 'start_1');
-    follower?.through(you);
     _say(backHome);
   }
 
@@ -279,7 +278,9 @@ class World with Asks {
       walks: walks,
       runs: runs,
     );
-    follower?.through(you);
+    follower
+      ?..through(you)
+      ..settle(you, place);
     _looked = null;
     _spent = null;
     // The first time down, the phone rings.
@@ -312,7 +313,13 @@ class World with Asks {
     regarding = null;
     if (_acts.isNotEmpty) {
       you.speed = 0;
-      follower?.advance(dt, _lead, facing: you.facing, place: place);
+      follower?.advance(
+        dt,
+        _lead,
+        facing: you.facing,
+        place: place,
+        walker: you,
+      );
       if (follower case final f? when !f.hidden && _watched is Warden) {
         _offOthers(f);
       }
@@ -331,7 +338,7 @@ class World with Asks {
     _apart();
     final dx = you.x - x, dz = you.z - z;
     if (follower case final f?) {
-      f.advance(dt, _lead, facing: you.facing, place: place);
+      f.advance(dt, _lead, facing: you.facing, place: place, walker: you);
       if (!f.hidden && dt > 0) {
         f.aside(you.x, you.z, you.facing, dt);
         _offOthers(f);

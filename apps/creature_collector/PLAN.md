@@ -86,6 +86,9 @@ saving, a start menu (potions and the team's order outside a fight).
   they are, where, their names, words, teams, levels, pay and looks are the
   owner's to settle: `test/support/stand_in.dart` is a stand-in for the tests
   and the film (`SCENE=warden`).
+- Wherever you are put down, what follows you stands at your side at once
+  (`Follower.settle`), never between you and the camera; where it has no room
+  it waits unseen until there is (`test/set_down_test.dart`).
 - The town's land goes on past where one walks: `Place._walked` holds you and
   what follows you within 60 m across and 70 m along (`test/edges_test.dart`).
   What is past it is separate pieces, left out beyond the mist like the rest.
