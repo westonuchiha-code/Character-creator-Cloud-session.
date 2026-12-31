@@ -1513,4 +1513,87 @@ final lowPunkBottoms = <LowPart>[
       }),
     ],
   ),
+  LowPart(
+    id: 'low_dungarees_camo',
+    slot: PartSlot.bottom,
+    label: 'Camouflage dungarees',
+    cut: LowBottomCut(LowLegCuts.straight, rise: 0.05, bib: true),
+    paint: LowBottomPaint(
+      const LowTrousers(
+        cloth: LowCloth.camo,
+        waist: LowWaist.bib,
+        fade: 0,
+        folds: 0.9,
+        stack: 0.5,
+      ),
+    ),
+    own: const {
+      ColorChannel.bottom: 0xFF7A8A4A,
+      ColorChannel.bottomTrim: 0xFF3A4526,
+      ColorChannel.bottomMetal: 0xFFC8B87A,
+    },
+    names: const {
+      ColorChannel.bottomTrim: 'Dark blotches',
+      ColorChannel.bottomMetal: 'Light blotches, buckles',
+    },
+    colorways: const [
+      Colorway('Pink', {
+        ColorChannel.bottom: 0xFFF08AB0,
+        ColorChannel.bottomTrim: 0xFF8A2A58,
+        ColorChannel.bottomMetal: 0xFFFFD8E6,
+      }),
+      Colorway('Ice', {
+        ColorChannel.bottom: 0xFF8AB8D8,
+        ColorChannel.bottomTrim: 0xFF2A4A78,
+        ColorChannel.bottomMetal: 0xFFF0F8FF,
+      }),
+      Colorway('Orange', {
+        ColorChannel.bottom: 0xFFE8782A,
+        ColorChannel.bottomTrim: 0xFF5A2414,
+        ColorChannel.bottomMetal: 0xFFFFD08A,
+      }),
+    ],
+  ),
+  LowPart(
+    id: 'low_trousers_pegs_checked',
+    slot: PartSlot.bottom,
+    label: 'Cropped pegs, small checks',
+    cut: LowBottomCut(LowLegCuts.taperedCrop, rise: 0.05),
+    paint: LowBottomPaint(
+      const LowTrousers(
+        cloth: LowCloth.photo,
+        weave: LowTopWeave.checker,
+        at: 0.011,
+        waist: LowWaist.button,
+        fade: 0,
+        folds: 0.6,
+      ),
+    ),
+    own: const {
+      ColorChannel.bottom: 0xFFEFECE4,
+      ColorChannel.bottomTrim: 0xFF26262B,
+      ColorChannel.bottomMetal: 0xFFC8CCD4,
+    },
+    names: const {
+      ColorChannel.bottomTrim: 'Checks',
+      ColorChannel.bottomMetal: 'Button',
+    },
+    colorways: const [
+      Colorway('Cherry', {
+        ColorChannel.bottom: 0xFFFFE4E0,
+        ColorChannel.bottomTrim: 0xFFC8243A,
+        ColorChannel.bottomMetal: 0xFFE8B84A,
+      }),
+      Colorway('Teal and rust', {
+        ColorChannel.bottom: 0xFF1E7A78,
+        ColorChannel.bottomTrim: 0xFFF0A060,
+        ColorChannel.bottomMetal: 0xFFF0E0B0,
+      }),
+      Colorway('Lilac and navy', {
+        ColorChannel.bottom: 0xFFD8C4F4,
+        ColorChannel.bottomTrim: 0xFF2A2A68,
+        ColorChannel.bottomMetal: 0xFFF0F2F8,
+      }),
+    ],
+  ),
 ];

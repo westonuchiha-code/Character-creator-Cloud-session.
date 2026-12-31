@@ -6358,6 +6358,15 @@ A chooses, B closes):
   trunks. The Bottoms page also has kitchen, scrubs, field, uniform and
   riding trousers, two canvas dungarees, 11 pyjama trousers and sleep shorts,
   patchwork harem trousers, jeans with huge cut-outs and joggers with bright shapes.
+  **Punk, clear and dressing-up clothes** are on the same pages as the rest:
+  studded and spiked jackets, strap harnesses, chains and buckles over a top,
+  corsets, tartan, leopard and cow minis, torn and patched jeans, chaps; with
+  collars, spiked cuffs, arm warmers, stud belts, brass goggles, a tricorn
+  and a top hat with goggles to go with them. **Clear plastic** jackets, a
+  mac, a tee, dresses, trousers and skirts are really see-through, in any
+  tint: what is under them (a top, snug shorts) has a colour of its own.
+  Lace and net always have a lining. All of it ends at the hips or well
+  above the knee.
   **Bag** has a page of its own, 11 bags (or None): seven backpacks (two small
   ones with a flap, a **clear** one with your things in it, cord, canvas,
   hiking, school), a fringed bag, a quilted one on a chain, a big holdall on a

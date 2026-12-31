@@ -46,10 +46,10 @@ RealisticDesign _on(
 void main() {
   test('there is something for the neck, ears, wrists, waist and back', () {
     int of(PartSlot s) => _gear.where((p) => p.slot == s).length;
-    expect(of(PartSlot.neck), 25);
+    expect(of(PartSlot.neck), 32);
     expect(of(PartSlot.ears), 2);
-    expect(of(PartSlot.wrists), 8);
-    expect(of(PartSlot.waist), 16);
+    expect(of(PartSlot.wrists), 13);
+    expect(of(PartSlot.waist), 20);
     expect(of(PartSlot.back), 11);
     for (final p in _gear) {
       expect(p.colorways.length, greaterThanOrEqualTo(3), reason: p.id);

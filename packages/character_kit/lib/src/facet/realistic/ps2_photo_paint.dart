@@ -497,8 +497,9 @@ extension _PhotoPaint on _Ps2Painter {
         final x = (u / at - i - 0.5) * 2, y = -(v / at - j - 0.5) * 2;
         final e = math.max(x.abs(), y.abs());
         final knit = 0.93 + 0.1 * math.sin(v * 1500 + 2 * math.sin(u * 900));
-        if (e > 0.93)
+        if (e > 0.93) {
           return _mul(inks[3], ((u + v) * 160) % 1.0 < 0.6 ? 1 : 0.5);
+        }
         final odd = (i + j).isEven;
         final ground = odd ? main : inks[1 + (_hash(i, j) * 1.99).floor()];
         if (odd) {

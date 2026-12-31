@@ -179,8 +179,9 @@ extension _PunkPaint on _Ps2Painter {
           return (tooth ? (0.8, 0.81, 0.84) : (0.42, 0.42, 0.46), 0.95);
         }
         if (d < 0.0085) {
-          if (has(LowTopTrim.whiteEdge) && d > 0.0055)
+          if (has(LowTopTrim.whiteEdge) && d > 0.0055) {
             return (second, l + 0.05);
+          }
           l -= 0.12;
           on = true;
         }
@@ -248,8 +249,9 @@ extension _PunkPaint on _Ps2Painter {
         if (my.abs() > lip) return (second, l);
         final tooth = 1 - (((x / 0.021) % 1.0) - 0.5).abs() * 2;
         final long = (x / 0.021).floor() == 2 ? 0.042 : 0.024;
-        if (lip - my.abs() < long * tooth)
+        if (lip - my.abs() < long * tooth) {
           return ((0.95, 0.93, 0.86), l + 0.05);
+        }
         final tongue = my < -0.004 && x < 0.036;
         return (tongue ? _mul(second, 0.8) : (0.09, 0.05, 0.07), l);
       }

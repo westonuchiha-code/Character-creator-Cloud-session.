@@ -98,9 +98,13 @@ extension _FilmPaint on _Ps2Painter {
 
   // ------------------------------------------------------------- the legs
 
+  // How far down the shorts under clear plastic come: past the crotch, so
+  // that nothing under them shows.
+  double get _shortsTo => math.min(f.hipsY - 0.15 * s, f.crotchY - 0.024 * s);
+
   // What is seen through clear trousers: snug shorts, then the leg.
   _Rgb _throughLeg(_At p) {
-    final short = f.hipsY - 0.15 * s;
+    final short = _shortsTo;
     final l = _Ps2Painter.lit(p);
     if (p.y > short) {
       return _mul(_third, l - 0.12 * rSmooth(short + 0.012, short, p.y));
@@ -174,7 +178,7 @@ extension _FilmPaint on _Ps2Painter {
   /// Snug shorts under a clear skirt; null: bare there, or none worn.
   _Rgb? _clearShorts(_At p) {
     if (m.wear.skirt?.paint case final LowSkirtPaint w when w.clear) {
-      final short = f.hipsY - 0.135 * s;
+      final short = _shortsTo;
       final waist = (m.wear.skirt!.cut as LowBottomCut).skirt!.rise * s;
       if (p.y < short || p.y > f.hipsY + waist - 0.012) return null;
       final l = _Ps2Painter.lit(p) - 0.14 * rSmooth(short + 0.01, short, p.y);

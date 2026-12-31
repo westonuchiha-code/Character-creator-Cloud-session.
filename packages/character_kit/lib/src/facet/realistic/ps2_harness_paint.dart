@@ -367,8 +367,9 @@ extension _HarnessPaint on _Ps2Painter {
         (near - 0.006).abs(),
         (x - 0.052 - 0.16 * (v - waist).abs()).abs(),
       );
-      if (e < 0.0017 && ((u + v) / 0.0062) % 1.0 < 0.72)
+      if (e < 0.0017 && ((u + v) / 0.0062) % 1.0 < 0.72) {
         return (second, l + .1);
+      }
     }
     if (has(LowTopTrim.furEdge)) {
       final near = _photoEdge(w, p);
