@@ -1176,7 +1176,7 @@ final lowShoes = <LowPart>[
     'Big furry boots',
     const LowShoe(
       long: 1.2,
-      wide: 0.86,
+      wide: 0.8,
       sole: 0.02,
       heel: 0.022,
       welt: 0.0,
@@ -1691,7 +1691,7 @@ final lowShoes = <LowPart>[
     'Big round rubber boots',
     const LowShoe(
       long: 1.26,
-      wide: 0.92,
+      wide: 0.83,
       sole: 0.03,
       heel: 0.034,
       welt: 0.004,

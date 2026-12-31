@@ -6171,17 +6171,27 @@ A chooses, B closes):
   eight colours, and streaked ones have the streaks as a colour of their own.
   They hang over the clothes and follow the head, and the ends lie on the
   chest and back.
-  **Hats** (15, or None): four beanies, a flat-peak and a curved-peak cap, a
+  **Hats** (39, or None): four beanies, a flat-peak and a curved-peak cap, a
   cap worn backwards, a newsboy cap, a bucket hat, a crochet cap, a bandana
   over the head or as a wide headband, a sweatband, a soft headband and ear defenders. Any
   hat goes on any hair: the hair flattens under it by itself and comes out
   below its edge. Peaks, stripes and undersides are colours of their own.
   (The first hair with its own beanie takes that beanie off when you put a hat
-  on.)
-  **Glasses** (9, or None): big round sunglasses, half-rim glasses with nearly
+  on.) A ponytail is tied under the hat's edge and hangs out from there.
+  Twenty-four more: a beret, a cloche, a sailor hat, straw hats (wide, huge),
+  a sun hat with loops and a cord, a fedora with a patterned ribbon, a low
+  top hat, a herringbone flat cap, a felt cap with a tall flat crown, a cap
+  with a net back, a pompom and a cable-knit beanie, a leopard bucket hat, a
+  big shaggy fur hat and a motocross helmet with goggles; and the silly ones:
+  jester with bells, watermelon, frog, taco, a cap with a fish through it, a
+  propeller cap, a toadstool and a tall striped hat. (Shades pushed up on the
+  head clash with the motocross helmet.)
+  **Glasses** (14, or None): big round sunglasses, half-rim glasses with nearly
   clear lenses, big square aviators, round wire sunglasses, plastic shades,
   the same in see-through plastic, metal wrap sunglasses, shooting glasses with a
-  yellow lens, and shades pushed up on the head. The lenses are see-through, and frame, metal and lens each have
+  yellow lens, shades pushed up on the head, metal cat-eyes, leopard frames,
+  huge square ones, round ones with thick frames, and joke goggles with
+  spirals. The lenses are see-through, and frame, metal and lens each have
   a colour of their own. They fit both bodies with any hair and any hat;
   pushed up they lie on whatever is on the head, and in tall hair with short
   sides they stick in the hair.
@@ -6190,24 +6200,25 @@ A chooses, B closes):
   two thick chains, a choker with a drop, a long string of beads and fine
   chains in layers. They lie on whatever top is worn, over any chest, and come
   out from under a collar or a hood. **Ears** (2, or None): lightning bolts
-  and chunky hoops; long hair hides them as it would. **Wrist** (9, or None):
+  and chunky hoops; long hair hides them as it would. **Wrist** (11, or None):
   leather gloves (on under any sleeve; one thing at the wrists at a time),
   a wristband, a watch with beads, two sweatbands, a stack of bangles, fine
-  bracelets, a spiked leather cuff, checked arm warmers and a bandana tied on.
+  bracelets, a spiked leather cuff, checked arm warmers, a bandana tied on, a bandage
+  round one arm and fishnet arm warmers.
   They show on a bare wrist or over a close-fitting sleeve. A hoodie, a jacket
   or any loose long sleeve covers them: they stay on, and are seen again with
   another top. The Wrist page shows them on a bare wrist. Metals, stones,
   beads, leather, cloth and prints are colours of their own.
-  **Belt** (12, or None): a leather belt with a square buckle, a web belt with a
+  **Belt** (15, or None): a leather belt with a square buckle, a web belt with a
   flat buckle, a belt with two rows of eyelets, a belt of studded plates slung
   low on the hips, a waist chain of ovals on the skin, a wallet chain, a short
   double chain, the web belt with the wallet chain, and the eyelet belt with
-  four hip chains. A belt takes the place of one drawn on the trousers. Belts
+  four hip chains, a western belt with a big buckle and one with a butterfly. A belt takes the place of one drawn on the trousers. Belts
   go round trousers and skirts; the hanging chains need trousers. A long top
   covers a belt (it stays on), and long chains hang out below it; the Belt
   page shows them under a short top. Here too are two shirts tied on by their
-  sleeves (a tartan flannel and a two-colour check) and a shiny bum bag; these
-  go over whatever is worn, long tops and skirts too (a skirt that fans out in
+  sleeves (a tartan flannel and a two-colour check) a shiny bum bag and a leather
+  satchel on a strap over the shoulder; these go over whatever is worn, long tops and skirts too (a skirt that fans out in
   a spin comes through the tied shirt). Leather, edges, buckles, chains, the
   ovals' middles, checks, the bag, its shine, strap and zips are colours of
   their own.
@@ -6221,27 +6232,39 @@ A chooses, B closes):
   bib top. The print, stripes, collar and the shirt under it are colours of
   their own. A long one hangs over trousers and skirts, a cropped one shows
   the waist.
-  After them come 17 strappy and fitted ones: halters (one a round winking face on
+  Seventeen more: a rugby shirt, a cricket jumper, a fold-over rib knit, a blouse
+  with a ribbon, a denim blouse with puff sleeves, a cropped sailor top, a loose
+  short-sleeved knit, a jumper with balloon sleeves, one over a shirt, cropped
+  tees with a teddy bear or a kitten, a zipped crop top, a flying suit's top
+  (it goes with the flying suit trousers), a sweatshirt with shapes all over, a
+  blanket-pattern fleece, a paint-splatter tee and a linen waistcoat.
+  After them come 18 strappy and fitted ones: halters (one a round winking face on
   a neck band), camisoles, a bralet,
   a ribbed tank, vests (one with long fringe), tied fronts, triangle tops on
   strings, a gym leotard (over leggings it goes on down between the legs;
-  into trousers or a skirt it is tucked), a fringed bustier and two corsets.
+  into trousers or a skirt it is tucked), a butterfly halter, a fringed bustier and two corsets.
   Their edges, laces, fringe and studs are colours of their own.
-  Last come 15 **jackets and open shirts**: a short denim jacket (stitching,
+  Last come 26 **jackets and open shirts**: a short denim jacket (stitching,
   buttons and the tee under it in colours of their own), a loose double-breasted suit
   jacket (pinstripes, buttons, the silk square in its pocket and the tee
   under it each a colour of its own), a varsity jacket, a big diamond
   cardigan, a long sleeveless one, flannels (open over a print tee, buttoned
   only at the top, long over a cami, tucked in), a short-sleeved check shirt,
   a plain open shirt, a marbled jacket, a leather one with lapels, a knit
-  vest over a tee and a zipped colour-block track top. The top worn under one
+  vest over a tee and a zipped colour-block track top; a short work jacket, a
+  houndstooth one, a dotted dinner jacket, a fitted one buttoned all the way, a
+  windbreaker, a zipped knit, a buttoned and an open-knit cardigan, a leather
+  puffer, a blouson with full sleeves and a fleece shrug. The top worn under one
   is part of it and has a colour of its own.
   **Bottoms** has 46 more pairs beside the first ones: loose floral shorts,
   tight high knit shorts with zigzags, jeans
   (balloon, panelled, deep-cuffed, fold-over, pinrolled, two-tone, star
   pocket, ripped, bleached, puddling, barrel, skinny, shredded, carpenter),
   flares, cargos, track trousers, capris, leggings and shorts, each with its
-  own colours, stitching, buttons or metal to change. **Denim dungarees** come
+  own colours, stitching, buttons or metal to change. Eleven more: cropped
+  tartan, huge plaid, wide leopard and wide linen trousers, huge gathered ones,
+  sweatpants, flying suit trousers, wide jeans with a stripe down each side, and
+  gym, sailor and chequerboard knit shorts. **Denim dungarees** come
   up as a bib on two straps over whatever top is worn, or bare skin: a loose
   top is tucked into them, a cropped one shows the waist at the sides, a
   hoodie, the layered striped tee or a jacket goes on over them (the bib
@@ -6271,9 +6294,10 @@ A chooses, B closes):
   stays as painted. The picture is kept in the character, stays when you
   change to another pair, and **Take your picture off** goes back.
   **Skirts** are
-  on the same page, 24 of them (pleated, ruffled, plain and tight minis,
+  on the same page, 27 of them (pleated, ruffled, plain and tight minis,
   denim, leather with fringe or lacing, satin, metallic, sequins, plaid,
-  dots, stripes, herringbone, flowers, one long on one side), each with
+  dots, stripes, herringbone, flowers, one long on one side, a long pleated plaid one, a
+  banded lace one with a big bow, a full one to the calf), each with
   its own colours and trims to change: real hanging cloth on either body, cut to its
   sliders, that swings with the legs and flies out in a fast turn, and tucks in
   under them with its hem level when they sit or kneel, the bare
@@ -6281,7 +6305,9 @@ A chooses, B closes):
   Beside them is a **long denim dress**, buttoned all down the front: its bodice
   goes on over whatever top is worn (a tee under it, or bare skin), a jacket or
   a hoodie goes on over it. Denim, stitching and buttons are colours of their
-  own; a picture of your own changes its skirt only.
+  own; a picture of your own changes its skirt only. Three more dresses go on
+  the same way: a pinafore with double buttons, a dotted halter dress with two
+  frills and a draped one with one shoulder.
   Your own picture goes on a skirt too, the same way: its template is one
   strip that goes all the way round, the front in the middle and the back at
   both ends. **Tops and jackets** take one as well, on the Tops page: every
@@ -6298,18 +6324,26 @@ A chooses, B closes):
   boots have a template of their own with the leg on it. Where the picture
   leaves the pink ground (a court shoe's opening, sandals) the foot or the
   sock shows. Both feet wear the same picture, mirrored.
-  **Shoes** has 22 more beside the first three: mesh runners, plain
+  **Shoes** has 45 more beside the first three: mesh runners, plain
   leather, two-tone, puffy, chunky and star trainers, canvas and leather
   high-tops, platform clogs, moccasins, mary janes, kitten heels, stilettos,
   glitter platforms, T-strap sandals, flip-flops, strappy heels, and boots
-  (work, harness, buckled platform, over-knee, pointed heels). **No shoes**
+  (work, harness, buckled platform, over-knee, pointed heels, tall leather,
+  motocross, big furry, slouchy suede, snow, shearling with rope laces, washed
+  denim, cowboy, platforms with flames, pull-on with elastic sides, folded over
+  with studs, strapped with round dials, big round rubber ones), loafers,
+  checked slingbacks, high-tops with an ankle strap or lit soles, sparkly
+  trainers, lattice slip-ons, shoes with toes, trainers with paint drips,
+  sport sandals and fisherman sandals. **No shoes**
   is bare feet. Uppers, panels, soles, laces, straps and buckles are colours
   of their own. A tall boot goes over skinny jeans, leggings and bare legs;
   other trousers hang over it. Heels keep the character's feet where they
   are, so every move still stands on the ground: that is why the highest is
   about 5 cm.
-  **Socks** (14, or None): ankle, crew, sports, slouch, striped, knee,
-  argyle, spotted, thigh-high, fishnet stockings and legwarmers. The page
+  **Socks** (21, or None): ankle, crew, sports, slouch, striped, knee,
+  argyle, spotted, thigh-high, fishnet stockings, legwarmers, wool
+  tights, thigh-highs with flowers, folk bands, stripes or dots in every colour,
+  a stripe down each side and hand-knit fading ones. The page
   shows them under shorts. They go in the shoe and are seen in sandals and
   low-cut shoes; legwarmers go over the shoe and over tight trousers.
   Socks you pick cover the ones some shorts come with; the Bottoms page then

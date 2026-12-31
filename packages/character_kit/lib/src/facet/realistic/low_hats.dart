@@ -1751,11 +1751,7 @@ final lowHats = <LowPart>[
       ),
     ),
     const LowHatLook(LowHatStuff.dress, print: false),
-    const {
-      ColorChannel.hat: 0xFFB4581E,
-      ColorChannel.hatAccent: 0xFF4A484E,
-      ColorChannel.hatTrim: 0xFF4A484E,
-    },
+    const {ColorChannel.hat: 0xFFB4581E, ColorChannel.hatAccent: 0xFF4A484E},
     const {ColorChannel.hatAccent: 'Ribbon and edge'},
     const [
       Colorway('Plum and gold', {
@@ -1866,11 +1862,7 @@ final lowHats = <LowPart>[
       ),
     ),
     const LowHatLook(LowHatStuff.dress, print: false),
-    const {
-      ColorChannel.hat: 0xFF3C3C42,
-      ColorChannel.hatAccent: 0xFF2E2E34,
-      ColorChannel.hatTrim: 0xFF2E2E34,
-    },
+    const {ColorChannel.hat: 0xFF3C3C42, ColorChannel.hatAccent: 0xFF2E2E34},
     const {ColorChannel.hatAccent: 'Band and edge'},
     const [
       Colorway('Scarlet and black', {

@@ -1792,27 +1792,20 @@ final lowTrousers = <LowPart>[
     ),
     own: const {
       ColorChannel.bottom: 0xFFF03A9A,
-      ColorChannel.bottomTrim: 0xFFFF8CC4,
       ColorChannel.bottomMetal: 0xFFF4F4F4,
     },
-    names: const {
-      ColorChannel.bottomTrim: 'Waistband',
-      ColorChannel.bottomMetal: 'Cord',
-    },
+    names: const {ColorChannel.bottomMetal: 'Cord'},
     colorways: const [
       Colorway('Grey marl', {
         ColorChannel.bottom: 0xFFA8ABB2,
-        ColorChannel.bottomTrim: 0xFFC4C6CC,
         ColorChannel.bottomMetal: 0xFFF4F4F4,
       }),
       Colorway('Lime', {
         ColorChannel.bottom: 0xFFB8E23C,
-        ColorChannel.bottomTrim: 0xFFD8F47A,
         ColorChannel.bottomMetal: 0xFF2A2A30,
       }),
       Colorway('Royal', {
         ColorChannel.bottom: 0xFF2A44C0,
-        ColorChannel.bottomTrim: 0xFF5A78F0,
         ColorChannel.bottomMetal: 0xFFFFFFFF,
       }),
     ],
