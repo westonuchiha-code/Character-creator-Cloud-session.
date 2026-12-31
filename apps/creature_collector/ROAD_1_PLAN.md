@@ -24,7 +24,7 @@ nearly straight.
 
 | Shelf | What is there |
 |---|---|
-| 1 | the town's gate and a sign; knee-high grass on both sides, the track clear |
+| 1 | the town's gate and a wooden signpost; knee-high grass on both sides, the track clear |
 | 2 | somebody resting by the track, who gives you a healing item; grass beside the way |
 | 3 | a clear track; on the outer side a dead end behind boulders, with something to find |
 | 4 | waist-high grass right across, from wood to wood: the one place it can't be avoided; past it somebody who tells you about jumping down, and a dead end under a dead tree with something to find |

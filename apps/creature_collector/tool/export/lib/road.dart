@@ -508,7 +508,7 @@ RoomDesign firstRoad() {
   must('sfLampPost', 4.0, 3, colours: 'iron');
   must('sfLampPost', -3.4, 187.5, colours: 'iron');
   must('sfLampPost', 5.2, 188, colours: 'iron');
-  must('sfSignPost', 4.6, 7.5);
+  must('vgSignpost', 4.6, 7.5);
   // The log somebody rests on, looking over the track.
   must('ntfLogSeat', roadLog.$1, roadLog.$2);
   // The dead end behind boulders.

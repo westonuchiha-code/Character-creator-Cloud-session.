@@ -33,6 +33,7 @@ const _far = String.fromEnvironment('FAR', defaultValue: '85');
 /// (x, u), the camera behind them and higher.
 const views = {
   'gate': ((0.3, 4.5), (-6.0, 24.0)),
+  'sign': ((1.2, 2.0), (3.4, 14.0)),
   'up1': ((-23.0, 20.0), (-26.0, 36.0)),
   'rest': ((-24.0, 43.0), (-10.0, 53.0)),
   'pocket': ((24.0, 82.0), (36.0, 92.0)),
