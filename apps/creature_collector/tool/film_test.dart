@@ -84,6 +84,13 @@ final scenes = <String, List<Do> Function()>{
     Go(12, 13.4),
     Rest(1),
   ],
+  // Along the lane to its west end.
+  'wildLane': () => [
+    Go(-44, 16.5, run: true),
+    Go(-55, 16.5, run: true),
+    Go(-59.7, 16.5, run: true),
+    Rest(1.5),
+  ],
   // A STAND-IN Warden sees you go by (none is in the game): the fight, on
   // your way again, and a word afterward.
   'warden': () => [
@@ -100,9 +107,8 @@ final scenes = <String, List<Do> Function()>{
   'wildRoad': () => [
     Go(-2, -26, run: true),
     Go(-3, -46, run: true),
-    Go(-3, -69, run: true),
-    Go(-3, -80, run: true),
-    Rest(1),
+    Go(-3, -69.7, run: true),
+    Rest(1.5),
   ],
   // Picking a partner, and out with it.
   for (final (i, k) in partners.indexed)
@@ -288,8 +294,12 @@ void main() {
         ..team.put('ball', 5)
         ..team.put('potion', 2)
         ..goTo('town', 'lab_door_out')
-        ..you.x = scene.startsWith('wildTown') ? 28 : -1
-        ..you.z = scene.startsWith('wildTown') ? -6 : -16;
+        ..you.x = scene.startsWith('wildTown')
+            ? 28
+            : (scene.startsWith('wildLane') ? -34 : -1)
+        ..you.z = scene.startsWith('wildTown')
+            ? -6
+            : (scene.startsWith('wildLane') ? 16.5 : -16);
       // (With another behind you: wild-fireCat-burningPanther.)
       if (scene.split('-').elementAtOrNull(2) case final k?) {
         final you = view.world.you;

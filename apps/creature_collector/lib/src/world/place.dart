@@ -67,9 +67,12 @@ class Place {
     this.extras,
   );
 
+  /// The town's land goes on past where one walks (INSIDES.md).
+  static const _walked = {'town': (60.0, 70.0)};
+
   factory Place.read(String id, Uint8List bytes) {
     final glb = GlbFile.parse(bytes);
-    final solids = Solids();
+    final solids = Solids()..most = _walked[id];
     final things = <Thing>[];
     final spots = <Spot>[];
     final waters = <List<(double, double)>>[];
@@ -299,6 +302,7 @@ class Place {
         final px = x + math.cos(a) * far, pz = z + math.sin(a) * far;
         final y = solids.floorBelow(px, pz, 3)?.y;
         if (y == null || deep(px, y, pz)) continue;
+        if (solids.within(px, pz, 1.7) != (px, pz)) continue;
         final (ox, oz) = solids.pushOut(px, pz, 1.7, y + 0.3, y + 1.6);
         if ((ox - px).abs() + (oz - pz).abs() < 1e-6) return (px, pz);
       }

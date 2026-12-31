@@ -355,9 +355,10 @@ class World with Asks {
     }
     final r = math.min(0.5, f.wide / 2);
     final (x, z) = place.solids.pushOut(f.x, f.z, r, f.y + 0.3, f.y + 1);
+    final (ix, iz) = place.solids.within(x, z, f.wide / 2);
     f
-      ..x = x
-      ..z = z;
+      ..x = ix
+      ..z = iz;
   }
 
   /// Nobody walks through anybody.
@@ -367,13 +368,14 @@ class World with Asks {
       final dx = you.x - p.x, dz = you.z - p.z;
       final d = math.sqrt(dx * dx + dz * dz);
       if (d > 0.55 || d < 1e-6) continue;
-      final (x, z) = place.solids.pushOut(
+      final (ox, oz) = place.solids.pushOut(
         p.x + dx / d * 0.55,
         p.z + dz / d * 0.55,
         Walker.radius,
         you.y + you.step,
         you.y + Walker.tall,
       );
+      final (x, z) = place.solids.within(ox, oz, Walker.radius);
       you
         ..x = x
         ..z = z;

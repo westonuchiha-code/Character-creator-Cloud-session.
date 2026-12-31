@@ -59,7 +59,13 @@ class Walker {
       final t = math.min(left, 0.05 / fast);
       left -= t;
       final nx = x + mx / push * fast * t, nz = z + mz / push * fast * t;
-      final (px, pz) = solids.pushOut(nx, nz, radius, y + step, y + tall);
+      final (ox, oz) = solids.pushOut(nx, nz, radius, y + step, y + tall);
+      final (px, pz) = solids.within(ox, oz, radius);
+      if ((px, pz) != (ox, oz)) {
+        // (Along the edge, but not into what stands there.)
+        final (sx, sz) = solids.pushOut(px, pz, radius, y + step, y + tall);
+        if ((sx - px).abs() + (sz - pz).abs() > 1e-3) break;
+      }
       final floor = solids.floorBelow(px, pz, y + step);
       // (Nothing to stand on there: no further.)
       if (floor == null || floor.y < y - 1) break;

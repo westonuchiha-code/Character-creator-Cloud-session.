@@ -150,6 +150,11 @@ class Follower {
       var (tx, tz) = _spot(you, facing, s, on);
       tx += math.cos(facing) * s * out;
       tz -= math.sin(facing) * s * out;
+      // (Before the town's edge it holds back; past it there is no side.)
+      final (hx, hz) = p.solids.within(tx, tz, math.max(wide, long) / 2);
+      final cut = (hx - tx) * math.cos(facing) - (hz - tz) * math.sin(facing);
+      if (cut.abs() > 0.05) return false;
+      (tx, tz) = (hx, hz);
       final floor = p.solids.floorBelow(tx, tz, you.y + 0.6)?.y;
       if (floor == null || (floor - you.y).abs() > 0.5) return false;
       if (p.deep(tx, floor, tz)) return false;
@@ -222,6 +227,7 @@ class Follower {
       _way.removeAt(0);
     }
     var (tx, tz) = _spot(you, facing, side, you.speed / 5);
+    (tx, tz) = p.solids.within(tx, tz, math.max(wide, long) / 2);
     var dx = tx - x, dz = tz - z;
     // Round the back of you, not through you.
     final ux = you.x - x, uz = you.z - z, l2 = dx * dx + dz * dz;

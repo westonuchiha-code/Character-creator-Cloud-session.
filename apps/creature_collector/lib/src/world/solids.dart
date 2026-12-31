@@ -33,6 +33,17 @@ class Solids {
   final gone = <int>{};
   double lowest = double.infinity;
 
+  /// How far from the middle anyone walks, across and along (null: as far as
+  /// there is ground). What lies past it is only looked at.
+  (double, double)? most;
+
+  /// ([x], [z]), or the nearest to it where someone [r] round may be.
+  (double, double) within(double x, double z, double r) {
+    final m = most;
+    if (m == null) return (x, z);
+    return (x.clamp(r - m.$1, m.$1 - r), z.clamp(r - m.$2, m.$2 - r));
+  }
+
   /// What moves about among the rest.
   final moving = <MovingBox>[];
 
