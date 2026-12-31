@@ -743,8 +743,9 @@ character: they only change how it is shown.*
   counter, wipe a glass with a cloth (loop), cook at a stove with a pan
   and a spoon (loop). *With things*: talk on a hand radio (loop); pick up
   the handset of a corded phone on a low stand, talk on it (loop), listen
-  (loop) and hang up, each in the right or the left hand, the handset at
-  the character's own ear whatever the hair or hat; read a
+  (loop: still, with small nods) and hang up, each in the right or the
+  left hand, the handset at the character's own ear whatever the hair or
+  hat; read a
   map held in both hands (loop), type standing at a console (loop), look
   through binoculars (loop), carry a box (stand with it, walk with it,
   put it down, pick it up), pet an animal at knee height, throw with a

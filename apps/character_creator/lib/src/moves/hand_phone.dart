@@ -22,9 +22,10 @@ abstract final class PhoneSet {
 }
 
 /// How far (radians) a handset lies slanted over the palm, its earpiece
-/// towards the fingers: the fingers point up at the ear, the wrist hangs
-/// under it and the elbow comes down.
-const _slant = 34 * math.pi / 180;
+/// towards the fingers, and how far (metres) towards its mouthpiece it is
+/// held: at the ear the fingers point up, the wrist hangs low under it and
+/// the elbow comes down before the chest.
+const _slant = 50 * math.pi / 180, _slide = 0.03;
 
 /// Where a handset sits on a hand's joint (bind pose), held at attach
 /// point [grip]: down in the cup hand's C ([cupRest]).
@@ -41,7 +42,7 @@ const _slant = 34 * math.pi / 180;
   final long = Vector3(0, -math.sin(_slant), math.cos(_slant));
   final face = Vector3(out, 0, 0);
   return (
-    position: grip.offset + Vector3(out * x * g, y * g, 0),
+    position: grip.offset + Vector3(out * x * g, y * g, 0) + long * _slide,
     rotation: _frame(long.cross(face), long, face),
     scale: 1,
   );

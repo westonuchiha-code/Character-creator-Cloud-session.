@@ -1579,7 +1579,7 @@ void main() {
         }
         final hands = x['hands'] as Map;
         // (a holding hand is a fist; flat on a box's sides it is not)
-        final shape = h.open ? isNot('fist') : equals('fist');
+        final shape = h.open ? isNot('fist') : equals(h.shape);
         if (h.hand != 'left') expect(hands['R'], shape, reason: e.id);
         if (h.hand != 'right') expect(hands['L'], shape, reason: e.id);
       }

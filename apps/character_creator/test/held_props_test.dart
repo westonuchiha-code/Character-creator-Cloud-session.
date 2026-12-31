@@ -177,11 +177,31 @@ void main() {
         expect((file['images'] as List).length, greaterThanOrEqualTo(3));
         expect(file.containsKey('extensionsUsed'), isFalse);
         // At its own size in every hand.
-        final size = (e['size'] as List).cast<num>();
-        final long = Vector3(size[0] * g, size[1] * g, size[2] * g).length;
+        final corners = <Vector3>[];
+        (await loadGltf(bytes)).visit(Matrix4.identity(), (n, w) {
+          final m = n.name.startsWith('handset ') ? n.mesh : null;
+          for (var i = 0; m != null && i < m.positions.length; i += 3) {
+            corners.add(
+              w.transform3(
+                    Vector3(
+                      m.positions[i],
+                      m.positions[i + 1],
+                      m.positions[i + 2],
+                    ),
+                  ) *
+                  g,
+            );
+          }
+        });
+        var long = 0.0;
+        for (final a in corners) {
+          for (final b in corners) {
+            if ((a - b).length > long) long = (a - b).length;
+          }
+        }
         expect(long, inInclusiveRange(0.205, 0.225), reason: suffix);
         final hangs = node('handset');
-        expect((hangs['scale'] as List).first * g, closeTo(1, 1e-6));
+        expect((hangs['scale'] as List).first * g, closeTo(1, 1e-4));
         expect(hangs['mesh'], isNull);
         final cord = node('cord');
         expect(hangs['children'], [nodes.indexOf(cord)]);

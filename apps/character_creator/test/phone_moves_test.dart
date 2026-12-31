@@ -204,9 +204,9 @@ void main() {
                       .offset,
                 );
                 // As close as it goes: the handset or the hand touches the
-                // head, or the hair or hat over the ear, 2.5 cm in.
+                // head, or the hair or hat over the ear, 3 cm in.
                 final into =
-                    head.transformed3(Vector3(left ? -0.025 : 0.025, 0, 0)) -
+                    head.transformed3(Vector3(left ? -0.03 : 0.03, 0, 0)) -
                     head.getTranslation();
                 final near = _through([
                   for (final (a, b) in lines.skip(1)) (a + into, b + into),

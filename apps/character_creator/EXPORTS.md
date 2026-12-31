@@ -1290,8 +1290,9 @@ stowed` when the character carries any).
 `phonePickUpLeft`, `phoneTalkLeft`, `phoneListenLeft`, `phoneHangUpLeft`
 (group `townThings`). They all start and end in the same stance, so play
 them in any order: pick up, talk and listen as the talk goes, hang up.
-The free hand turns over with the words (`phoneTalk`) or rests on the hip
-a while (`phoneListen`). `hands` says `cup` for the hand on the handset.
+`phoneListen` stands still, the free arm hanging, with small nods: it is
+all a call needs where the character on the phone does not speak.
+`phoneTalk` is its own clip, the free hand turning over with the words. `hands` says `cup` for the hand on the handset.
 
 At the ear the handset is placed for each character off its own head: the
 earpiece at the ear, the mouthpiece as near the mouth as the cheek lets
@@ -1321,6 +1322,10 @@ Setting it up in a game, with the Room Creator's slim corded phone
 Test: `test/phone_moves_test.dart` (every body, every ready-made
 character's hair and hat, the realistic man and woman, both hands, 12
 times a second).
+
+The Mini frame and the shortest slider bodies are for background people
+(`fitMarkers.body`): there the arm runs into the body or the head in
+`phonePickUp` and `phoneHangUp`; each clip's own `fit` says how much.
 
 Test: `test/everyday_moves_test.dart` (every base, the realistic bodies
 too: on the furniture, feet planted, hands on the counter, the moves

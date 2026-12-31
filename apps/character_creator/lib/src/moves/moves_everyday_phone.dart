@@ -55,7 +55,7 @@ Matrix4 _onPhone(HandScene s, double side, double up) {
 }
 
 /// The elbow of an arm with a handset at the ear: low and out.
-Vector3 _phoneElbow(double side) => _v(side * 0.42, -1, 0.15);
+Vector3 _phoneElbow(double side) => _v(side * 0.36, -1, 0.12);
 
 HandGoal _atEar(HandScene s, double side) {
   final hold = s.phone(side > 0 ? 'L' : 'R');
@@ -66,7 +66,7 @@ HandGoal _atEar(HandScene s, double side) {
 /// round beside the head and in.
 HandGoal? _pickUpHand(HandScene s, double side) {
   final t = s.t, hold = s.phone(side > 0 ? 'L' : 'R');
-  final by = _key([(0.1, 0), (0.75, 1)], t);
+  final by = _key([(0.05, 0), (0.62, 1)], t);
   if (by <= 0) return null;
   if (t >= _phoneUp - 0.35) return _atEar(s, side);
   final over = _key([(0.1, 0.16), (_phoneTake - 0.05, 0.02), (1.5, 0.2)], t);
@@ -82,12 +82,12 @@ HandGoal? _pickUpHand(HandScene s, double side) {
       (s.way('chest', _v(0, 0, 1)) * 0.13 + _v(side * 0.05, 0, 0)) *
       (math.sin(math.pi * up) * s.k);
   // (and out round the hip on the way down)
-  final clear = _v(side * 0.07 * s.k * math.sin(math.pi * by), 0, 0);
+  final clear = _v(side * 0.14 * s.k * math.sin(math.pi * by), 0, 0);
   final at = low.wrist! + clear + (beside.wrist! - low.wrist!) * up + round;
   return HandGoal.joint(
     at + (ear.wrist! - beside.wrist!) * in_,
     _slerp(low.turn!, ear.turn!, up),
-    pole: _v(side * 0.8, -0.35, -0.5) * (1 - up) + _phoneElbow(side) * up,
+    pole: _v(side, -0.1, -0.3) * (1 - up) + _phoneElbow(side) * up,
     by: by,
     reach: 0.985,
   );
@@ -136,7 +136,7 @@ final _phonePickUp = BodyScore(
       (1.05, 8, 5, 0),
       (2.0, 2, 0, -2.5),
     ],
-    'neck': [(0, 0, 0, 0), (0.8, -8, 0, 0), (1.9, 0, 0, 0)],
+    'neck': [(0, 0, 0, 0), (0.8, -8, 0, 0), (1.7, 0, 0, 0), (2.5, 9, 0, 0)],
     'head': [
       (0, 6, 0, 0),
       (0.6, 8, 0, 0),
@@ -160,7 +160,7 @@ final _phoneTalk = () {
     },
     j: {
       ..._weightTrunk(w),
-      'neck': [(0, 0, 0, 0)],
+      'neck': [(0, 9, 0, 0)],
       'head': [
         (0, 2, 0, 5),
         (0.6, 7, 3, 6),
@@ -179,47 +179,46 @@ final _phoneTalk = () {
 }();
 
 HandGoal? _phoneTalkFree(HandScene s, double side) => _gesture(s, side, const [
-  (0.2, 0.05, -0.36, 0.2, 0),
-  (0.9, 0.06, -0.24, 0.3, 1),
+  // (up and down again out round the hip)
+  (0.15, 0.2, -0.36, 0.16, 0),
+  (0.6, 0.18, -0.32, 0.27, 1),
+  (1.0, 0.06, -0.24, 0.3, 1),
   (1.5, 0.12, -0.21, 0.32, 1),
   (2.1, 0.05, -0.26, 0.29, 1),
   (2.8, 0.13, -0.2, 0.31, 1),
   (3.6, 0.06, -0.26, 0.28, 1),
-  (4.4, 0.05, -0.36, 0.2, 0),
+  (4.1, 0.18, -0.32, 0.27, 1),
+  (4.6, 0.2, -0.36, 0.16, 0),
 ]);
 
-/// Listening (loop): still, the free hand on the hip a while, nods, the
-/// eyes off to one side and back.
+/// Listening (loop): still, the free arm hanging, small nods now and then.
 final _phoneListen = () {
-  const w = [(0.0, _l), (1.4, _l), (3.4, 0.8), (5.2, _l), (6.4, _l)];
+  const w = [(0.0, _l), (2.2, _l), (3.6, 0.88), (5.2, _l), (6.4, _l)];
   return BodyScore(
     s: {
       ..._weight(w),
-      'py': [0, -0.012, 3.2, -0.016, 6.4, -0.012],
+      'py': [0, -0.012, 3.2, -0.015, 6.4, -0.012],
     },
     j: {
       ..._weightTrunk(w),
-      'neck': [(0, 0, 0, 0)],
+      'neck': [(0, 9, 0, 0)],
       'head': [
         (0, 2, 0, 5),
-        (0.9, 3, -8, 7),
-        (1.5, 9, -8, 7),
-        (1.9, 3, -8, 7),
-        (2.25, 8, -8, 7),
-        (2.7, 3, -8, 7),
-        (3.6, 0, 10, 6),
-        (4.4, 1, 10, 6),
-        (4.9, 8, 4, 6),
-        (5.4, 2, 1, 5),
+        (1.2, 3, 0, 5.5),
+        (1.5, 6.5, 0, 5.5),
+        (1.8, 3, 0, 5.5),
+        (2.1, 6, 0, 5.5),
+        (2.5, 3, 0, 5.5),
+        (3.6, 2, 2, 6),
+        (4.6, 3, 2, 6),
+        (4.95, 6.5, 1.5, 6),
+        (5.4, 2.5, 0.5, 5.5),
         (6.4, 2, 0, 5),
       ],
       ..._armsPlaced,
     },
   );
 }();
-
-HandGoal? _phoneListenFree(HandScene s, double side) =>
-    _onHip(s, side, by: _key([(0.5, 0), (1.3, 1), (5.1, 1), (5.9, 0)], s.t));
 
 /// [score] with left and right changed over.
 BodyScore _mirrored(BodyScore score) {
@@ -323,7 +322,7 @@ List<Everyday> _phoneMoves(double side) {
       _phoneHears,
       _phoneListen,
       (s) => _atEar(s, side),
-      (s) => _phoneListenFree(s, -side),
+      _hangs,
       loop: true,
       held: held(),
     ),
