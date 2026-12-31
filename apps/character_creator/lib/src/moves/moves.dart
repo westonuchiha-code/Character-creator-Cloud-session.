@@ -35,6 +35,7 @@ import 'moves_drama.dart' show drama, dramaIds;
 import 'moves_wheel.dart' show wheelId;
 import 'moves_party.dart' show party, partyIds;
 import 'moves_goofy.dart';
+import 'moves_turning.dart';
 import 'moves_human.dart';
 import 'moves_jrpg.dart';
 import 'moves_limit.dart' show limitEvents;
@@ -1871,6 +1872,7 @@ final moves = <Move>[
   ...everydayMoves,
   ...elderMoves,
   ...goofyMoves,
+  ...turningMoves,
   ...shortDances,
   ...cheers,
   ...tumbles,

@@ -41,6 +41,7 @@ import 'moves_human.dart';
 import 'moves_jrpg.dart';
 import 'moves_more.dart';
 import 'moves_planted.dart';
+import 'moves_turning.dart' show turningBack;
 import 'rig.dart';
 import 'skin_bones.dart';
 
@@ -2254,10 +2255,12 @@ const fieldRootTurn = <String, double>{
   'turnRight': -90,
   'turnAround': 180,
   'runTurn': 180,
+  ...turningBack,
 };
 
 /// How a field move moves the root (glb_moves.dart writes the numbers):
 /// `speed`, a loop on the spot the root moves through at `rootSpeed`;
+/// `arc`, the same round a curve (`rootTurnRate` too: moves_turning.dart);
 /// `end`, the clip moves (turns) the body itself and the root follows at
 /// its end (`rootOffset`, `rootTurnDegrees`); `seat`, where the hips sit;
 /// `side`, a loop stepping sideways (`rootSpeed` along `rootDir`);
@@ -2287,6 +2290,12 @@ const fieldRoot = <String, String>{
   'turnAround': 'end',
   'runStop': 'end',
   'runTurn': 'end',
+  'walkTurnLeft': 'arc',
+  'walkTurnRight': 'arc',
+  'runTurnLeft': 'arc',
+  'runTurnRight': 'arc',
+  'walkAboutLeft': 'end',
+  'walkAboutRight': 'end',
   'crouchWalk': 'speed',
   'jumpBack': 'end',
   'dramaCartwheel': 'end',

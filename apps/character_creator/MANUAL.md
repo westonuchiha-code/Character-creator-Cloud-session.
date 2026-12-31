@@ -711,6 +711,8 @@ character: they only change how it is shown.*
   nails, shouting at a phone...), Party and stage (seven: stomping,
   cheering, sharp arms, singing with the mic held out to the crowd...),
   Falls (sixteen ways to go down, off balance, sky diving),
+  Turning on the way (walking and running round a curve to the left or the
+  right, and turning back in a walk),
   Goofy walks (eight ways to walk: long and loose, head back, big
   lunges, too cool, high knees and punches, bouncy, flinging the arms, and a slow one with
   a thumb in the pocket),
@@ -6050,6 +6052,10 @@ What a character is:
   the figure's own skin (one mesh), so nothing worn can cut through
   anything in any move: a hem over the jeans, a jeans leg stacking on the
   shoe, a flare at the ankle.
+- **Standing at ease**: the arms hang close to the sides with the hands
+  loose, the weight shifts from foot to foot and the chest breathes. Hips
+  and elbows bend round, with a soft fold in front of the hip and inside
+  the elbow, in skin and in every sleeve and trouser leg.
 - **Block hands**: rough, chunky hands as the games of that time had
   them, with the fingers and knuckles painted on. Each hand shape is a
   model of its own, swapped in; no hand is ever bent into another. The

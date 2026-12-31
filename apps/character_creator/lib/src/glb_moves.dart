@@ -44,6 +44,7 @@ import 'moves/moves_everyday.dart'
 import 'moves/moves_manners.dart' show mannerIds;
 import 'moves/moves_limit.dart' show limitEvents;
 import 'moves/moves_more.dart' show jumpTimings;
+import 'moves/moves_turning.dart' show turningIds, turningJoins, turningRates;
 import 'moves/moves_remix.dart'
     show
         battleRoot,
@@ -183,6 +184,8 @@ final Map<String, ClipUse> gameClips = {
   // ---- older people (moves_elder.dart)
   'elderIdle': _f('idle'),
   'elderWalk': _f('locomotion'),
+  // ---- round a curve, and back (moves_turning.dart)
+  for (final id in turningIds) id: _f('locomotion'),
   // ---- goofy walks (moves_goofy.dart)
   'walkLoose': _f('locomotion'),
   'walkHeadBack': _f('locomotion'),
@@ -784,6 +787,18 @@ FacetClip bakeGlbClip(
       // metres in the clip's start axes) and `rootTurnDegrees` (+ left)
       // at its end; a seat says where the hips sit.
       if (rootKind == 'speed') 'rootSpeed': _r(floorSpeed(feet, times)),
+      // (Round a curve: that far along +Z each second, turning
+      // `rootTurnRate` degrees, + to the left, as it goes.)
+      if (rootKind == 'arc') ...{
+        'rootSpeed': _r(
+          floorSpeed(feet, times, turning: turningRates[id]! / 180 * math.pi),
+        ),
+        'rootTurnRate': turningRates[id]!,
+      },
+      if (turningJoins[id] case final join?) ...{
+        'from': {'clip': join.from.$1, 'at': join.from.$2},
+        'next': {'clip': join.next.$1, 'at': join.next.$2},
+      },
       if (rootKind == 'end' || rootKind == 'seat')
         (rootKind == 'seat' ? 'seatOffset' : 'rootOffset'): [
           _r(hips[(n - 1) * 3] - hips[0]),
@@ -847,11 +862,13 @@ FacetClip bakeGlbClip(
 /// The speed (m/s, + ahead) the floor goes back under a planted foot:
 /// over the frames where a foot is flat on the floor (within 4 mm of its
 /// lowest), how fast it goes back, both feet averaged.
-/// [sideways]: along X (+ to her left) instead.
+/// [sideways]: along X (+ to her left) instead. [turning]: radians a second
+/// the root turns (+ left) meanwhile, which a foot out to the side feels.
 double floorSpeed(
   Map<String, List<Vector3>> feet,
   List<double> times, {
   bool sideways = false,
+  double turning = 0,
 }) {
   var sum = 0.0, span = 0.0;
   for (final f in feet.values) {
@@ -859,6 +876,7 @@ double floorSpeed(
     for (var k = 0; k + 1 < f.length; k++) {
       if (f[k].y > low + 0.004 || f[k + 1].y > low + 0.004) continue;
       sum += sideways ? f[k].x - f[k + 1].x : f[k].z - f[k + 1].z;
+      sum += turning * (f[k].x + f[k + 1].x) / 2 * (times[k + 1] - times[k]);
       span += times[k + 1] - times[k];
     }
   }

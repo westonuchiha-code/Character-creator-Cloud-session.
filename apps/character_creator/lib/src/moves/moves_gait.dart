@@ -14,6 +14,7 @@
 import 'dart:math' as math;
 
 import 'moves.dart';
+import 'turns.dart';
 
 const _thigh = 0.365, _shin = 0.355;
 
@@ -316,4 +317,314 @@ Pose plantedLegs(double lift, double x, double z, {bool level = false}) {
       'foot$s': (foot, 0, side),
     },
   };
+}
+
+/// How a gait goes along a curve ([gaitAlong]), by its phase (1 = a cycle
+/// of two steps; the left foot lands at whole numbers): [seconds] into the
+/// clip, [along] metres on, [heading] degrees (+ to the left).
+class GaitPath {
+  const GaitPath({
+    required this.from,
+    required this.to,
+    required this.seconds,
+    required this.along,
+    required this.heading,
+    this.leanIn = _none,
+    this.look = _none,
+    this.onSpot = false,
+  });
+
+  /// The phases it starts and ends at.
+  final double from, to;
+  final double Function(double phase) seconds, along, heading;
+
+  /// Degrees the body leans into the curve (+ to the left), and how far
+  /// the head looks round ahead of it.
+  final double Function(double phase) leanIn, look;
+
+  /// A loop that stays where it is (the game moves and turns the root),
+  /// not a clip that goes there itself.
+  final bool onSpot;
+
+  static double _none(double p) => 0;
+}
+
+/// How far a planted foot is left behind the turning pelvis before it
+/// swivels on its ball after it: toes out, toes in (degrees).
+const _swivelOut = 38.0, _swivelIn = 22.0;
+
+/// [g] walked or run along [path]: the straight gait's own feet (where
+/// and when each lands, how it rolls and swings), laid along the curve. A
+/// foot on the floor keeps its spot and its heading there, the outer one
+/// takes the longer steps, the pelvis turns over them and the body leans
+/// in. On a straight path at the gait's own speed it is [gaitMove]'s.
+Move gaitAlong(String id, String label, Gait g, GaitPath path) {
+  const perCycle = 48;
+  const tau = 2 * math.pi;
+  final n = ((path.to - path.from) * perCycle).round();
+  double phase(int i) => path.from + i / perCycle;
+
+  // The curve on the floor, by the metres along it. (Steps reach a little
+  // past both ends.)
+  const fine = 400.0, past = 1.25;
+  final first = path.from - past;
+  final count = ((path.to - path.from + 2 * past) * fine).round() + 1;
+  final s = [for (var i = 0; i < count; i++) path.along(first + i / fine)];
+  final yaws = [for (var i = 0; i < count; i++) path.heading(first + i / fine)];
+  final xs = List.filled(count, 0.0), zs = List.filled(count, 0.0);
+  for (var i = 1; i < count; i++) {
+    final a = (yaws[i - 1] + yaws[i]) / 2 / _deg, d = s[i] - s[i - 1];
+    xs[i] = xs[i - 1] + d * math.sin(a);
+    zs[i] = zs[i - 1] + d * math.cos(a);
+  }
+  ({double x, double z, double yaw}) spot(double at, [double left = 0]) {
+    var lo = 0, hi = count - 1;
+    while (hi - lo > 1) {
+      final mid = (lo + hi) >> 1;
+      s[mid] <= at ? lo = mid : hi = mid;
+    }
+    final u = (at - s[lo]) / (s[hi] - s[lo]);
+    double mix(List<double> v) => v[lo] + (v[hi] - v[lo]) * u;
+    final yaw = mix(yaws), a = yaw / _deg;
+    return (
+      x: mix(xs) + left * math.cos(a),
+      z: mix(zs) - left * math.sin(a),
+      yaw: yaw,
+    );
+  }
+
+  // Where the ball of the foot landing at phase [land] stands: under the
+  // hips as they come over it.
+  final under = (g.reach + _ballZ) / g.speed;
+  // (One already down as the clip starts: where the straight gait set it.)
+  double stands(double land) => land <= path.from + 1e-9
+      ? path.along(land) + g.reach + _ballZ
+      : path.along(land + under);
+  // The ankle from the ball, along the foot.
+  double fromBall(double pitch) {
+    if (pitch <= 0) return -_ballZ;
+    final a = pitch / _deg;
+    return (_ankleY - _ballY) * math.sin(a) - _ballZ * math.cos(a);
+  }
+
+  // The ball's spot on the floor from phase [land] on, and its heading.
+  // (One down as the clip starts is straight ahead, off the curve.)
+  ({double x, double z, double yaw}) set(double land, double side) {
+    if (path.onSpot || land > path.from + 1e-9) {
+      return spot(stands(land), side * _hipX);
+    }
+    final o = spot(path.along(path.from)), a = o.yaw / _deg;
+    final on = stands(land) - path.along(path.from), out = side * _hipX;
+    return (
+      x: o.x + on * math.sin(a) + out * math.cos(a),
+      z: o.z + on * math.cos(a) - out * math.sin(a),
+      yaw: o.yaw,
+    );
+  }
+
+  double pace(double p) => (path.along(p + 1e-3) - path.along(p - 1e-3)) / 2e-3;
+
+  // A planted foot's heading as the pelvis goes over it.
+  double planted(double land, double p, double side) {
+    var yaw = set(land, side).yaw;
+    final pelvis = path.heading(p);
+    final toes = (yaw - pelvis) * side;
+    if (toes > _swivelOut) yaw = pelvis + side * _swivelOut;
+    if (toes < -_swivelIn) yaw = pelvis - side * _swivelIn;
+    return yaw;
+  }
+
+  // The ankle on the floor plan, its height, the foot's heading and pitch.
+  ({double x, double z, double y, double yaw, double pitch, bool down}) foot(
+    double p,
+    double lands,
+    double side,
+  ) {
+    final land = (p - lands).floorToDouble() + lands, q = p - land;
+    final (_, y, pitch) = _foot(g, q);
+    final d = g.onFloor;
+    final double yaw;
+    final ({double x, double z, double yaw}) at;
+    if (q < d) {
+      at = set(land, side);
+      yaw = planted(land, p, side);
+    } else {
+      // (as [_foot] swings it, from its own spot to its next)
+      final off = land + d, on = land + 1, u = (q - d) / (1 - d);
+      final from = stands(land) - path.along(off) + fromBall(g.heelOff);
+      final to = stands(on) - path.along(on) - _ballZ;
+      final u2 = u * u, u3 = u2 * u;
+      final ankle =
+          (2 * u3 - 3 * u2 + 1) * from +
+          (u3 - 2 * u2 + u) * -pace(off) * (1 - d) * 0.45 +
+          (3 * u2 - 2 * u3) * to +
+          (u3 - u2) * -pace(on) * (1 - d) * g.pullBack;
+      final over = spot(path.along(p) + ankle - fromBall(pitch), side * _hipX);
+      // (from where it really stood)
+      final stood = set(land, side), lane = spot(stands(land), side * _hipX);
+      final left = 1 - _ease(u);
+      at = (
+        x: over.x + (stood.x - lane.x) * left,
+        z: over.z + (stood.z - lane.z) * left,
+        yaw: over.yaw,
+      );
+      final was = planted(land, off, side), next = planted(on, on, side);
+      yaw = was + (next - was) * _ease(u);
+    }
+    final a = yaw / _deg;
+    final back = fromBall(pitch);
+    return (
+      x: at.x + back * math.sin(a),
+      z: at.z + back * math.cos(a),
+      y: y,
+      yaw: yaw,
+      pitch: pitch,
+      down: q <= d + 0.04 || q >= 0.97,
+    );
+  }
+
+  final origin = spot(path.along(path.from));
+  const nodeY = 0.865;
+  double turnAt(double p) => -g.turn * math.cos(tau * p);
+  // The pelvis at phase [p] with its joints [h] up, and a hip joint.
+  ({double x, double z, Turn turn}) pelvis(double p) {
+    final at = spot(path.along(p)), a = at.yaw / _deg;
+    final lean = path.leanIn(p), over = g.high * math.tan(lean / _deg);
+    return (
+      x: at.x + over * math.cos(a),
+      z: at.z - over * math.sin(a),
+      turn: turnOfAngles((0, path.heading(p) + turnAt(p), -lean * 0.6)),
+    );
+  }
+
+  _V3 joint(({double x, double z, Turn turn}) c, double h, double side) {
+    const down = nodeY - _hipY;
+    final (x, y, z) = _spun(c.turn, (side * _hipX, -down, 0));
+    return (c.x + x, h + down + y, c.z + z);
+  }
+
+  var height = [
+    for (var i = 0; i <= n; i++)
+      () {
+        final p = phase(i), c = pelvis(p);
+        var h =
+            g.high -
+            g.dip * (0.5 + 0.5 * math.cos(2 * tau * (p - g.dipAt * 0.5)));
+        for (final (lands, side) in const [(0.0, 1.0), (0.5, -1.0)]) {
+          final f = foot(p, lands, side);
+          if (!f.down) continue;
+          final (jx, jy, jz) = joint(c, h, side);
+          final dx = f.x - jx, dz = f.z - jz;
+          const reach = _thigh + _shin - 0.004;
+          final far = dx * dx + dz * dz;
+          if (far < reach * reach) {
+            h = math.min(h, f.y + math.sqrt(reach * reach - far) + h - jy);
+          }
+        }
+        return h;
+      }(),
+  ];
+  for (var pass = 0; pass < 3; pass++) {
+    double at(int i) =>
+        path.onSpot ? height[(i % n + n) % n] : height[i.clamp(0, n)];
+    height = [
+      for (var i = 0; i <= n; i++)
+        math.min(at(i), (at(i - 1) + 2 * at(i) + at(i + 1)) / 4),
+    ];
+  }
+
+  final start = path.seconds(path.from);
+  final keys = <(double, Pose)>[];
+  for (var i = 0; i <= n; i++) {
+    // (A loop's last key is its first.)
+    final p = phase(path.onSpot && i == n ? 0 : i);
+    final c = pelvis(p), h = height[path.onSpot && i == n ? 0 : i];
+    final turn = turnAt(p), lean = path.leanIn(p), look = path.look(p);
+    // The clip's own axes: the root's as it starts, or as it goes.
+    final o = path.onSpot ? spot(path.along(p)) : origin;
+    final a = -o.yaw / _deg, sx = c.x - o.x, sz = c.z - o.z;
+    Pose leg(String s, double lands, double side) {
+      final f = foot(p, lands, side);
+      final (jx, jy, jz) = joint(c, h, side);
+      // (the knee between where the foot and the pelvis point)
+      final body = path.heading(p);
+      final knee = turnOfAngles((0, body + (f.yaw - body) * 0.6, 0));
+      final (x, y, z) = _spun(_back(knee), (f.x - jx, f.y - jy, f.z - jz));
+      final (upper, lower) = _leg(z, math.sqrt(x * x + y * y));
+      final out = math.atan2(x, -y) * _deg;
+      final thigh = _times(
+        _times(knee, turnOfAngles((0, 0, out))),
+        turnOfAngles((upper, 0, 0)),
+      );
+      final shin = _times(thigh, turnOfAngles((lower, 0, 0)));
+      return {
+        'upperLeg$s': anglesOfTurn(_times(_back(c.turn), thigh)),
+        'lowerLeg$s': (lower, 0, 0),
+        'foot$s': anglesOfTurn(
+          _times(_back(shin), turnOfAngles((f.pitch, f.yaw, 0))),
+        ),
+      };
+    }
+
+    double arm(double q) => g.armSwing * math.cos(tau * q);
+    double fore(double q) =>
+        -(g.elbow + g.elbowSwing * math.cos(tau * (q - 0.07)));
+    final step = math.cos(2 * tau * (p - 0.06));
+    keys.add((
+      path.seconds(phase(i)) - start,
+      {
+        'lift': ((h - _hipY) / _size, 0, 0),
+        'slide': (
+          (sx * math.cos(a) + sz * math.sin(a)) / _size,
+          (-sx * math.sin(a) + sz * math.cos(a)) / _size,
+          0,
+        ),
+        'hips': (0, path.heading(p) - o.yaw + turn, -lean * 0.6),
+        'spine': (g.lean * 0.6, -turn * 1.5 + look * 0.15, -lean * 0.25),
+        'chest': (
+          g.lean * 0.4 + 0.8 * step,
+          -turn * 0.7 + look * 0.2,
+          -lean * 0.15,
+        ),
+        // (The eyes stay level.)
+        'neck': (
+          -g.lean * 0.3 - 0.5 * step,
+          turn * 0.7 + look * 0.25,
+          lean * 0.3,
+        ),
+        'head': (-g.lean * 0.3, turn * 0.5 + look * 0.4, lean * 0.4),
+        ...leg('L', 0, 1),
+        ...leg('R', 0.5, -1),
+        'upperArmL': (arm(p - 0.02), 0, g.armOut),
+        'upperArmR': (arm(p + 0.48), 0, -g.armOut),
+        'lowerArmL': (fore(p + 0.5), 0, 0),
+        'lowerArmR': (fore(p), 0, 0),
+      },
+    ));
+  }
+  return Move(
+    id,
+    label,
+    keys.last.$1,
+    keys,
+    grounded: true,
+    floorSlack: 0.012,
+    loop: path.onSpot,
+  );
+}
+
+typedef _V3 = (double, double, double);
+
+Turn _times(Turn a, Turn b) => (
+  a.$1 * b.$1 - a.$2 * b.$2 - a.$3 * b.$3 - a.$4 * b.$4,
+  a.$1 * b.$2 + a.$2 * b.$1 + a.$3 * b.$4 - a.$4 * b.$3,
+  a.$1 * b.$3 - a.$2 * b.$4 + a.$3 * b.$1 + a.$4 * b.$2,
+  a.$1 * b.$4 + a.$2 * b.$3 - a.$3 * b.$2 + a.$4 * b.$1,
+);
+
+Turn _back(Turn q) => (q.$1, -q.$2, -q.$3, -q.$4);
+
+_V3 _spun(Turn q, _V3 v) {
+  final (_, x, y, z) = _times(_times(q, (0, v.$1, v.$2, v.$3)), _back(q));
+  return (x, y, z);
 }

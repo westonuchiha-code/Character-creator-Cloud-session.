@@ -2,6 +2,9 @@
 
 Notes on what happened. Not the plan: work lives in MASTER_LIST.md.
 
+- 2026-12-31: EDDIE (branch realistic-stand-run, not pushed), from the owner's words on the monster game's character. Standing ("it just doesn't look very natural"): the realistic bodies have their own `idle`, arms hanging, hands loose. Running ("an angle there that looks unnatural", front of the pelvis and thigh): the hip's bend is spread over the rings round it, and the pale patch inside the thigh is gone (the cloth folded over there like a flap). Elbow ("that same weird angular fold"): the same cure. First tries of all three seen; anime characters not touched.
+  - Turning ("I think that we could smooth it out"): `walkTurnLeft/Right`, `runTurnLeft/Right` (loops that say how fast they turn) and `walkAboutLeft/Right`, written but not yet seen or tested: the disk is full. No test suite has been run on the branch but realistic_ps2_test (passes).
+  - Left alone: the knee has a like cause.
 - 2026-12-31: CHLOE (branch photo-clothes): the owner's job "making new outfits, clothing items, accessories, for our non-anime characters", from about 120 photos: 24 hats, 11 jackets, 18 tops, 11 trousers and shorts, 3 skirts, 3 dresses, 23 shoes and boots, 7 socks, 5 glasses, 2 belts, a satchel, 2 arm pieces, each with colourways, on both bodies, in the exported file.
   - Every hair on every hat (the owner: "Ponytail seems to clip through on some of the hats"): tails are tied under the hat's edge, all other hair is held under its edge and brim. New test: hair_through_test (49 hairs, every hat, both bodies).
   - The motocross helmet is parked ("we'll leave the helmet alone for now I still don't really like it but we'll work it out later"): a first version is in; shades pushed up on the head go through its peak.

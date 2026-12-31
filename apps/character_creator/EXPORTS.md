@@ -1029,7 +1029,7 @@ The game set (`glb_moves.dart`, `gameClips`), by scene and group:
 | field | swim | `swimIdle`, `swimForward`, `swimUnder` (loops), `swimOut` (onto a bank): Platformer moves |
 | field | cheer | the celebration jumps: `cheerWideJump`, `cheerWaveHop`, `cheerClaspHop`, `cheerHeelJump`, `cheerFists`, `cheerOneArm`, `cheerFloatHop`, `cheerFlip`, `cheerPrance`, `cheerBunnyHop`, `cheerBigLeap`, `cheerTwirl` |
 | field | fall | falling down: `fallBackSplash`, `fallKneesHands`, `fallBuckle`, `fallDiveOver`, `fallCurlUp`, `fallWornOut`, `fallTripReach`, `fallBellySlide`, `fallFaceFirst`, `fallSlipGetUp`, `fallSlipFeetUp`, `fallCollapse`, `fallDespair`, `fallThrownBack`, `offBalance`, `skyDive` |
-| field | locomotion | `walk`, `run`, `elderWalk` (older: slow and stooped), `walkLoose`, `walkHeadBack`, `walkStomp`, `walkCool`, `walkPunch`, `walkBouncy`, `walkFling` (goofy walks), `walkPocket` (slow, a thumb in the pocket), `walkBack`, `runStop` (skid), `push`, `pull` (a block), `strafeLeft`, `strafeRight`, `ladderClimb`, `ladderClimbTop`, `ropeClimb`, `wallClimb`, `runTurn`, `crouchWalk`, `crawl` (Platformer moves) |
+| field | locomotion | `walk`, `run`, `elderWalk` (older: slow and stooped), `walkLoose`, `walkHeadBack`, `walkStomp`, `walkCool`, `walkPunch`, `walkBouncy`, `walkFling` (goofy walks), `walkPocket` (slow, a thumb in the pocket), `walkBack`, `runStop` (skid), `push`, `pull` (a block), `strafeLeft`, `strafeRight`, `ladderClimb`, `ladderClimbTop`, `ropeClimb`, `wallClimb`, `runTurn`, `walkTurnLeft`, `walkTurnRight`, `runTurnLeft`, `runTurnRight`, `walkAboutLeft`, `walkAboutRight` (Turning on the way), `crouchWalk`, `crawl` (Platformer moves) |
 | field | turn | `turnLeft`, `turnRight`, `turnAround` (on the spot) |
 | field | jump | `jump` (the small hop), `jumpBig`, `jumpBigForward`, `joyHop`, `jumpBack` (startled, "!"), `fall` (loop), `land`, `doubleJump`, `secondHop`, `longJump`, `wallSlideLeft`, `wallSlideRight`, `wallKickLeft`, `wallKickRight`, `landHard`, `glideHang`, `groundPoundStart`, `groundPoundFall`, `groundPoundLand` (Platformer moves) |
 | field | talk | `talk`, `nod`, `shake`, `shrug`, `think`, `point` |
@@ -1152,6 +1152,13 @@ going through the head. `emoGrief` and `emoLoneliness` kneel (as
 squats. Test: `test/emotion_moves_test.dart` (every mood's pose in the
 export with its mood; feet, arms and hands on every base).
 
+**Standing, on the realistic bodies** (`moves/realistic_stand.dart`).
+`idle` in a low-poly realistic character's file is its own: 6 seconds, the
+arms hanging close to the sides (how close is found for the body and the
+clothes it wears, one angle for the whole loop), both hands `relaxed`, the
+weight going over to one foot and back, two breaths. Nothing else is
+different for a game. Test: `test/realistic_bends_test.dart`.
+
 **Older people** (`moves/moves_elder.dart`). `elderIdle` and `elderWalk`
 are an older way to stand and walk, in every character's file like any
 field clip (they are moves, not a body: a game plays them in place of
@@ -1175,6 +1182,27 @@ pocket, put there on each body).
 `walkPunch` and `walkBouncy` are posed for closed fists (the clip's
 `hands`: `L` and `R` `fist`). They are for empty hands: a character with a
 weapon puts it away (`gear`). Test: `test/goofy_walks_test.dart`.
+
+**Turning on the way** (`moves/moves_turning.dart`). In every character's
+file, so that nobody spins on the spot while the legs walk on:
+
+| Clips | What | `extras` |
+|---|---|---|
+| `walkTurnLeft`, `walkTurnRight`, `runTurnLeft`, `runTurnRight` | loops: the walk and the run round a curve, leaning in, the head looking round first, the outer foot taking the longer steps | `rootSpeed` (metres a second along the character's own +Z) and `rootTurnRate` (degrees a second, + to the left: 90 walking, 150 running) |
+| `walkAboutLeft`, `walkAboutRight` | once: back the way they came in three short steps, already walking away at the end | `from` and `next` (`{clip, at}`: the clip each follows and goes on into, and the second of it), `rootTurnDegrees` (180, -180), `rootOffset` |
+| `runTurn` | once: the same in a run (Platformer moves) | the same |
+
+The loops are as long as `walk` and `run` and the feet land at the same
+moments. So a game keeps one clock for the straight loop and the turning
+one and mixes them by how fast it is turning: turning at `r` degrees a
+second, the turning loop has the weight `r / rootTurnRate` (1 at most) and
+the straight one the rest. Turn the root at most `rootTurnRate`, and ease
+`r` in and out over about 0.15 s. The planted foot then stays on its spot.
+For a turn of more than about 135 degrees wait for `from.at` in the loop
+(by the left or by the right, whichever comes first), play the turn back,
+at its end turn the root by `rootTurnDegrees` and move it by `rootOffset`,
+and go on in `next`. The straight `walk` and `run` are not changed. Test:
+`test/turning_moves_test.dart`.
 
 **Celebration jumps** (`moves/moves_cheers.dart`, scene `field`, group
 `cheer`). Twelve, in every character's file: `cheerWideJump`,
@@ -1684,7 +1712,7 @@ skin, before any swaying bones (`extras.joints` still lists the 17).
 
 | Joints | Parent | What |
 |--------|--------|------|
-| `bend_<child>_<pct>`: `upperLegL/R`, `lowerLegL/R` and `footL/R` at 25, 50, 75; `upperArmL/R` at 50, 75; `lowerArmL/R` at 50 | the child's parent (`hips`, `upperLeg`, `lowerLeg`, `chest`, `upperArm`) | the hips, knees, ankles, shoulders and elbows bend round: each is at the child joint, turned `pct` % of the child's turn. The skin near a joint follows these instead of a mix of the two bones (a mix of two bones far apart in angle pulls the skin flat), so a limb keeps its thickness however far it bends, and so do the sleeves, trousers, socks and greaves on it. The clips turn them; a game that turns a limb itself (aiming, IK, a ragdoll) turns these too, or the cloth is crushed in the armpit |
+| `bend_<child>_<pct>`: `upperLegL/R`, `lowerLegL/R` and `footL/R` at 25, 50, 75; `upperArmL/R` at 50, 75; `lowerArmL/R` at 50 | the child's parent (`hips`, `upperLeg`, `lowerLeg`, `chest`, `upperArm`) | the hips, knees, ankles, shoulders and elbows bend round: each is at the child joint, turned `pct` % of the child's turn. The skin near a joint follows these instead of a mix of the two bones (a mix of two bones far apart in angle pulls the skin flat), so a limb keeps its thickness however far it bends, and so do the sleeves, trousers, socks and greaves on it. The clips turn them; a game that turns a limb itself (aiming, IK, a ragdoll) turns these too, or the cloth is crushed in the armpit. On the low-poly realistic bodies the skin's rings near the hips and the elbows share the bend: a soft fold in front of the hip and inside the elbow, round behind it |
 | `tailHinge` | `hips` | a shirt tail's front flap, swung up by a lifted thigh |
 | `cloth_<panel>_<chain>_<k>` | `k` = 0: `hips`; else `cloth_<panel>_<chain>_<k-1>` | long cloth: panels `skirt` (skirts and tassets, a closed ring of 8 chains) and `tail` (a long top's tail); a bone per ~15 cm of length. Each sits on a point of the cloth and turns only as `hips` does (no chain of turns); the cloth's corners are shared by the up to four points round them |
 
