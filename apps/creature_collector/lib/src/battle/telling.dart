@@ -78,6 +78,8 @@ List<String> told(Battle b, Happening h) {
       ];
     case Given():
       return ['Used the ${h.item.name}.'];
+    case Sent() when h.side == Side.theirs:
+      return ['${b.against} sends out ${h.out.name}!'];
     case Sent():
       return [
         if (h.back.up) 'Come back, ${h.back.name}!',

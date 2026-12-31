@@ -75,7 +75,7 @@ class Effect {
   /// Flat on the ground, its right side turned this way (across, to the
   /// front), or null.
   final (int, int)? _flat;
-  double _time = 0;
+  double _time = 0, _held = 0;
   bool _over = false;
 
   void stop() => _over = true;
@@ -109,6 +109,7 @@ class EffectsView {
     double from = 0,
     Vector3? way,
     (int, int)? flat,
+    double held = 0,
   }) {
     final b = _books[name]!;
     // (Each a little before the last: two at one spot never cut each other.)
@@ -118,9 +119,11 @@ class EffectsView {
       depthBias: 0.05 + 0.04 * (_made++ % 12),
     );
     root.add(n);
-    // ([wide]: drawn so many metres across; [from]: seconds in.)
+    // ([held]: how long its last picture stays; [wide]: drawn so many metres
+    // across; [from]: seconds in.)
     final e = Effect._(b, n, at, wide == null ? size : wide / b.wide, way, flat)
-      .._time = from;
+      .._time = from
+      .._held = held;
     _playing.add(e);
     return e;
   }
@@ -133,7 +136,8 @@ class EffectsView {
       if (b.loops) {
         k %= b.frames;
       } else if (k >= b.frames) {
-        e._over = true;
+        if (e._time - dt >= b.frames / b.fps + e._held) e._over = true;
+        k = b.frames - 1;
       }
       if (e._over) {
         root.children.remove(e._node);

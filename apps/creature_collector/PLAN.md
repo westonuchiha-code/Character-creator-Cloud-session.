@@ -77,6 +77,17 @@ saving, a start menu (potions and the team's order outside a fight).
 - A big follower keeps to its side and goes round the outside of the well and
   the lamp posts (`Follower._out`), so it never crosses between you and the
   camera; whatever its size it looks the way you walk while it steps aside.
+- Other Wardens: the rules are in (`world/warden.dart`, `World._spotted`), and
+  none is in the game. One sees you straight ahead, up to so many meters, with
+  nothing between; a mark, they walk up, a line, the fight. Several monsters,
+  one after the other, and you may change yours in between. No running, no
+  catching. Beaten, they pay and only talk from then on. If you lose you wake
+  at home with half your money, all well, and they wait where they stood. Who
+  they are, where, their names, words, teams, levels, pay and looks are the
+  owner's to settle: `test/support/stand_in.dart` is a stand-in for the tests
+  and the film (`SCENE=warden`).
+- When someone further off is shown over your shoulder the camera keeps you in
+  the picture too, however narrow it is (`WalkCamera`, `wide`).
 - Each move says which hands it is posed for; `scene/hands_view.dart` shows them.
 
 ## Choices taken from the old game

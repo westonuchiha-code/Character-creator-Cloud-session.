@@ -16,6 +16,9 @@ class Someone {
   }
 
   final String id;
+
+  /// Whose file they are drawn from.
+  String get looks => id;
   String place;
   double x, y, z, facing, speed = 0;
 

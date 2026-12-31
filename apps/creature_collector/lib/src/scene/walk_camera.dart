@@ -98,7 +98,8 @@ class WalkCamera {
   /// you look at (its middle); [round]: it is to come behind you, whichever
   /// way you go; [lean]: how far beside you it looks; [face]: it is to
   /// see your face, from a little to your right; [beast]: which way from you
-  /// a big one stands that it is not to swing behind.
+  /// a big one stands that it is not to swing behind; [wide]: the picture's
+  /// width over its height.
   void follow(
     double dt,
     Vector3 at,
@@ -114,6 +115,7 @@ class WalkCamera {
     Vector3? lean,
     bool face = false,
     double? beast,
+    double wide = 1.15,
   }) {
     double ease(double rate) => 1 - math.exp(-rate * dt);
     _sinceLook = lookX != 0 || lookY != 0 || dragX != 0 || dragY != 0
@@ -139,7 +141,15 @@ class WalkCamera {
       if (apart > 0.3) {
         final to = math.atan2(dx, dz) + math.pi;
         // (To the side it is on already.)
-        final side = wrap(yaw - to) < 0 ? -0.55 : 0.55;
+        // (Less far round the further apart you are, in a narrow picture.)
+        final far = math.max(_room == null ? 2.8 : 2.4, apart * 0.8 + 1.7);
+        var round = 0.55;
+        while (round > 0.1 &&
+            apart / 2 * math.sin(round) + _half >
+                (far - apart / 2 * math.cos(round)) * _across(wide)) {
+          round -= 0.05;
+        }
+        final side = wrap(yaw - to) < 0 ? -round : round;
         yaw = wrap(yaw + wrap(to + side - yaw) * ease(3.5));
       }
       mid = (mid + other) * 0.5;
@@ -168,6 +178,15 @@ class WalkCamera {
     _back += (back - _back) * ease(3);
     _over += ((big * 0.13).clamp(0.0, 0.25) - _over) * ease(3);
     _mid = dt == 0 ? mid : _mid + (mid - _mid) * ease(other == null ? 16 : 4);
+    if (other != null) {
+      // While it turns to them, you do not slip out at the side.
+      final right = Vector3(math.cos(yaw), 0, -math.sin(yaw));
+      final you = at - _mid;
+      final deep = _back * _far - you.x * math.sin(yaw) - you.z * math.cos(yaw);
+      final aside = you.dot(right);
+      final over = aside.abs() + _half - math.max(0.0, deep) * _across(wide);
+      if (over > 0) _mid += right * (over * aside.sign);
+    }
 
     // Something low in the way: over it, if that helps.
     var lift = 0.0, best = _open(_mid, 0);
@@ -216,6 +235,12 @@ class WalkCamera {
 
   /// Which way it is going round you to keep clear of a big one (0: it is not).
   double _round = 0;
+
+  /// Half of what you take up in the picture's width, and how much of it is to
+  /// each side for each metre away.
+  static const _half = 0.35;
+  double _across(double wide) =>
+      math.tan(camera.fov * math.pi / 360) * math.min(wide, 1.15);
 
   /// The way from you to the camera, tilted [lift] further down.
   Vector3 _away(double lift) {

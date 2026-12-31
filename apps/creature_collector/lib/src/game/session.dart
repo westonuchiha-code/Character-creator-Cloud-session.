@@ -49,22 +49,40 @@ class Session {
 
   void _fight(Meeting f) {
     final a = arena!
-      ..at(f.wild ? view.ground() : null)
+      ..at(f.wild || f.warden != null ? view.ground() : null)
       ..frame(view.aspect, _boxes());
     _gone = 0;
     battle = BattlePlay(
       a,
-      Battle(f.mine, f.theirs, wild: f.wild, team: world.team.mine, seed: seed),
+      Battle(
+        f.mine,
+        f.theirs,
+        wild: f.wild,
+        team: world.team.mine,
+        against: f.warden?.name ?? '',
+        others: f.others,
+        seed: seed,
+      ),
       team: world.team,
       opening: [
-        for (final l in f.wild ? wildComes : rivalSendsOut)
-          world.named(l).replaceAll('{wild}', f.theirs.name),
+        if (f.warden case final p?) ...[
+          '${p.name} wants to fight!',
+          '${p.name} sends out ${f.theirs.name}!',
+        ] else
+          for (final l in f.wild ? wildComes : rivalSendsOut)
+            world.named(l).replaceAll('{wild}', f.theirs.name),
         world.named(youSendOut).replaceAll('{out}', f.mine.name),
       ],
       closing: (b) => [
-        if (!f.wild)
+        if (f.warden case final p?) ...[
+          if (b.won == Side.mine) ...[
+            '${world.story.you} beat ${p.name}!',
+            '${p.name}: ${p.beatenSays}',
+            '${world.story.you} got \$${p.prize} for winning!',
+          ],
+        ] else if (!f.wild)
           for (final l in b.won == Side.mine ? youWon : youLost) world.named(l),
-        if (f.wild && b.won == Side.theirs)
+        if ((f.wild || f.warden != null) && b.won == Side.theirs)
           for (final l in allDown) world.named(l),
       ],
     );

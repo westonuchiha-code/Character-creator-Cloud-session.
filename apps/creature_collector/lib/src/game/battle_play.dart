@@ -58,7 +58,11 @@ class BattlePlay with Asks {
       box == null &&
       _then == null &&
       battle.wants.isEmpty &&
-      !battle.over;
+      !battle.over &&
+      (!battle.nextComes || battle.mustSend || _swaps);
+
+  /// Between two of theirs: you were asked whether to change yours; you do.
+  bool _asked = false, _swaps = false;
 
   /// All of it seen, to the last word.
   bool get done =>
@@ -111,6 +115,7 @@ class BattlePlay with Asks {
         _go();
       } else if (w.back && !battle.mustSend) {
         picking = _first;
+        if (_swaps) _nextOut();
       }
     }
     view.advance(dt);
@@ -131,6 +136,7 @@ class BattlePlay with Asks {
       _then = () => _askToForget(m, id);
       return;
     }
+    if (battle.nextComes) return _nextOne();
     if (!battle.over) return;
     if (battle.caught && !_named) {
       _named = true;
@@ -144,6 +150,36 @@ class BattlePlay with Asks {
       return;
     }
     if (_due case final m?) _change(m);
+  }
+
+  /// Another Warden has one more: you may change yours first.
+  void _nextOne() {
+    if (_swaps) return;
+    if (battle.mustSend) {
+      // (Both down: you send yours, and theirs comes out.)
+      _asked = true;
+      return;
+    }
+    final mine = battle.monster(Side.mine);
+    if (_asked || !(team?.mine.any((m) => m.up && m != mine) ?? false)) {
+      return _nextOut();
+    }
+    _asked = true;
+    view.tell(
+      '${battle.against} is about to send out ${battle.next!.name}.',
+      1.6,
+    );
+    _then = () =>
+        box = Choosing('Change your monster?', const ['Yes', 'No'], (i) {
+          if (i == 1) return _nextOut();
+          _swaps = true;
+          picking = Picking.monster;
+        }, back: _nextOut);
+  }
+
+  void _nextOut([Monster? mine]) {
+    _asked = _swaps = false;
+    _show(battle.sendNext(mine));
   }
 
   void _askName(Monster m) =>
@@ -237,6 +273,7 @@ class BattlePlay with Asks {
         final Monster m = team!.mine[chosen];
         if (!m.up) return view.tell('${m.name} cannot fight now!');
         if (identical(m, mine)) return view.tell('${m.name} is out already!');
+        if (_swaps) return _nextOut(m);
         _show(battle.send(m));
       case Picking.item:
         final id = bag[chosen], item = items[id]!;

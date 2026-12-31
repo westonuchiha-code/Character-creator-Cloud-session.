@@ -15,6 +15,7 @@ import 'place.dart';
 import 'story.dart';
 import 'things.dart';
 import 'walker.dart';
+import 'warden.dart';
 
 /// Where you come out, by where you came from and where you go (else at a
 /// place's first start).
@@ -25,8 +26,15 @@ const comesOut = {
   ('lab_inside', 'town'): 'lab_door_out',
 };
 
-/// A fight that is to be: yours, theirs, and whether theirs is a wild one.
-typedef Meeting = ({Monster mine, Monster theirs, bool wild});
+/// A fight that is to be: yours, theirs, and whether theirs is a wild one
+/// ([warden]: another Warden's, who has [others] after that one.)
+typedef Meeting = ({
+  Monster mine,
+  Monster theirs,
+  bool wild,
+  Warden? warden,
+  List<Monster> others,
+});
 
 /// On the telephone.
 enum Phoning { pickUp, listen, hangUp }
@@ -77,6 +85,7 @@ class World with Asks {
   Meeting? fight;
 
   void fought(Battle b) {
+    final warden = fight?.warden;
     fight = null;
     black = 1;
     _dark = false;
@@ -85,6 +94,16 @@ class World with Asks {
       // (Another size: it comes back once there is room behind you.)
       if (now != f.kind) f.through(you);
       f.kind = now;
+    }
+    if (warden != null) {
+      if (b.won == Side.mine) {
+        warden.beaten = true;
+        team.money += warden.prize;
+      } else {
+        warden.goBack();
+        _home();
+      }
+      return;
     }
     if (!b.wild) {
       story.won = b.won == Side.mine;
@@ -97,11 +116,18 @@ class World with Asks {
         say([for (final l in toStorage) l.replaceAll('{wild}', m.name)]);
       }
     } else if (b.won == Side.theirs) {
-      team.rest();
-      _stand('home_downstairs', 'start_1');
-      follower?.through(you);
-      _say(backHome);
+      _home();
     }
+  }
+
+  /// All of yours are down: you wake at home, with half your money.
+  void _home() {
+    team
+      ..rest()
+      ..money ~/= 2;
+    _stand('home_downstairs', 'start_1');
+    follower?.through(you);
+    _say(backHome);
   }
 
   /// Metres gone through tall grass since the last look for something.
@@ -119,7 +145,15 @@ class World with Asks {
     if (m == null) return false;
     you.speed = 0;
     _darken(0.35);
-    _do(() => fight = (mine: team.first!, theirs: m, wild: true));
+    _do(
+      () => fight = (
+        mine: team.first!,
+        theirs: m,
+        wild: true,
+        warden: null,
+        others: const [],
+      ),
+    );
     _acts.add((dt) => fight == null);
     return true;
   }
@@ -279,6 +313,9 @@ class World with Asks {
     if (_acts.isNotEmpty) {
       you.speed = 0;
       follower?.advance(dt, _lead, facing: you.facing, place: place);
+      if (follower case final f? when !f.hidden && _watched is Warden) {
+        _offOthers(f);
+      }
       final r = _who('rival');
       rivalsOwn?.advance(dt, (x: r.x, y: r.y, z: r.z, speed: r.speed));
       if (_acts.first(dt)) _acts.removeAt(0);
@@ -297,26 +334,30 @@ class World with Asks {
       f.advance(dt, _lead, facing: you.facing, place: place);
       if (!f.hidden && dt > 0) {
         f.aside(you.x, you.z, you.facing, dt);
-        // (Nor through the others.)
-        for (final p in people) {
-          if (p.place != place.id) continue;
-          final dx = f.x - p.x, dz = f.z - p.z, room = f.wide / 2 + 0.25;
-          final d = math.sqrt(dx * dx + dz * dz);
-          if (d > room || d < 1e-6) continue;
-          f
-            ..x = p.x + dx / d * room
-            ..z = p.z + dz / d * room;
-        }
-        final r = math.min(0.5, f.wide / 2);
-        final (x, z) = place.solids.pushOut(f.x, f.z, r, f.y + 0.3, f.y + 1);
-        f
-          ..x = x
-          ..z = z;
+        _offOthers(f);
       }
     }
-    if (_edge() || _challenge()) return;
+    if (_edge() || _challenge() || _spotted()) return;
     if (_grass(math.sqrt(dx * dx + dz * dz))) return;
     _doors();
+  }
+
+  /// What follows you goes through nobody else either.
+  void _offOthers(Follower f) {
+    for (final p in people) {
+      if (p.place != place.id) continue;
+      final dx = f.x - p.x, dz = f.z - p.z, room = f.wide / 2 + 0.25;
+      final d = math.sqrt(dx * dx + dz * dz);
+      if (d > room || d < 1e-6) continue;
+      f
+        ..x = p.x + dx / d * room
+        ..z = p.z + dz / d * room;
+    }
+    final r = math.min(0.5, f.wide / 2);
+    final (x, z) = place.solids.pushOut(f.x, f.z, r, f.y + 0.3, f.y + 1);
+    f
+      ..x = x
+      ..z = z;
   }
 
   /// Nobody walks through anybody.
@@ -351,8 +392,74 @@ class World with Asks {
     return null;
   }
 
+  /// What someone is called in the text box.
+  String nameOf(Someone p) => switch (p) {
+    Warden(:final name) => name,
+    _ => p.id == 'professor' ? 'Professor' : story.rival,
+  };
+
+  /// Whoever has just seen you: a mark over them.
+  Someone? startled;
+
+  /// Another Warden sees you: they come up to you, and you fight.
+  bool _spotted() {
+    if (team.first == null) return false;
+    for (final p in people) {
+      if (p is! Warden || !p.sees(you, place)) continue;
+      you.speed = 0;
+      _do(() => _watched = p);
+      // (The mark, once they are in the picture.)
+      _wait(0.5);
+      _do(() => startled = p);
+      _wait(0.9);
+      _do(() => startled = null);
+      final dx = p.x - you.x, dz = p.z - you.z;
+      final d = math.sqrt(dx * dx + dz * dz);
+      if (d > 1.15) {
+        final x = you.x + dx / d * 1.15, z = you.z + dz / d * 1.15;
+        _acts.add((dt) => p.goTo(x, z, dt, walks, place));
+      }
+      _fights(p);
+      return true;
+    }
+    return false;
+  }
+
+  /// You face each other, they have their say, and it is on.
+  void _fights(Warden p) {
+    _acts.add((dt) {
+      final to = math.atan2(p.x - you.x, p.z - you.z);
+      you.facing = Walker.turned(you.facing, to, dt * 10);
+      return p.turnTo(you.x, you.z, dt) && math.cos(you.facing - to) > 0.999;
+    });
+    _say([for (final l in p.before) '${p.name}: $l']);
+    _do(() => _watched = null);
+    _darken(0.5);
+    _do(() {
+      final [first, ...others] = p.team();
+      fight = (
+        mine: team.first!,
+        theirs: first,
+        wild: false,
+        warden: p,
+        others: others,
+      );
+    });
+    _acts.add((dt) => fight == null);
+  }
+
+  void _wait(double seconds) {
+    var gone = 0.0;
+    _acts.add((dt) => (gone += dt) >= seconds);
+  }
+
   void _talk(Someone p) {
     _looked = null;
+    if (p is Warden) {
+      if (!p.beaten && team.first != null) return _fights(p);
+      _acts.add((dt) => p.turnTo(you.x, you.z, dt));
+      return _say([for (final l in p.after) '${p.name}: $l']);
+    }
     _acts.add((dt) => p.turnTo(you.x, you.z, dt));
     _say(switch (p.id) {
       'professor' when story.partner != null => goodLuck,
@@ -452,6 +559,8 @@ class World with Asks {
         mine: team.first!,
         theirs: Monster(story.rivals!, 5, spark: 8),
         wild: false,
+        warden: null,
+        others: const [],
       ),
     );
     _acts.add((dt) => fight == null);

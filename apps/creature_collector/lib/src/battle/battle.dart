@@ -171,6 +171,8 @@ class Battle {
     int? seed,
     this.wild = false,
     this.team = const [],
+    this.against = '',
+    this.others = const [],
   }) : _r = Random(seed),
        _f = {Side.mine: _Fighter(mine), Side.theirs: _Fighter(theirs)} {
     _faced.add(mine);
@@ -195,6 +197,35 @@ class Battle {
 
   /// All you have with you.
   final List<Monster> team;
+
+  /// Another Warden's name, and what they have after the first one.
+  final String against;
+  final List<Monster> others;
+
+  /// Theirs is down and they have another: [sendNext], before anything else
+  /// (but for one of yours, if that is down too).
+  bool get nextComes => !over && !monster(Side.theirs).up;
+  Monster? get next => others.where((m) => m.up).firstOrNull;
+
+  /// Theirs in place of the last; first [yours] in place of yours, if you
+  /// will. It takes nobody's go.
+  List<Happening> sendNext([Monster? yours]) {
+    assert(nextComes && !mustSend && (yours?.up ?? true));
+    final out = <Happening>[];
+    if (yours != null) {
+      out.add(Sent(Side.mine, monster(Side.mine), yours));
+      _f[Side.mine] = _Fighter(yours);
+    }
+    out.add(Sent(Side.theirs, monster(Side.theirs), next!));
+    _f[Side.theirs] = _Fighter(next!);
+    _faced
+      ..clear()
+      ..add(monster(Side.mine));
+    return out;
+  }
+
+  /// One is down: the turn ends there.
+  bool get _cut => over || mustSend || nextComes;
 
   /// Yours is down and you have another: [send] it, before anything else.
   bool get mustSend => !over && !monster(Side.mine).up;
@@ -260,7 +291,7 @@ class Battle {
     turns++;
     if (over) return out;
     _act(Side.theirs, theirChoice(), out);
-    if (!over && monster(Side.mine).up) _suffer(Side.theirs, out);
+    if (!_cut) _suffer(Side.theirs, out);
     return out;
   }
 
@@ -310,7 +341,7 @@ class Battle {
 
   /// One turn: [mine] is the move picked (null: none is left to use).
   List<Happening> turn(int? mine, {int? theirs}) {
-    assert(!over && !mustSend);
+    assert(!_cut);
     turns++;
     final out = <Happening>[];
     final picks = {Side.mine: mine, Side.theirs: theirs ?? theirChoice()};
@@ -324,9 +355,9 @@ class Battle {
         ? (sa > sb ? Side.mine : Side.theirs)
         : (_r.nextBool() ? Side.mine : Side.theirs);
     for (final s in [first, first.other]) {
-      if (over || mustSend) break;
+      if (_cut) break;
       _act(s, picks[s], out);
-      if (!over && !mustSend) _suffer(s, out);
+      if (!_cut) _suffer(s, out);
     }
     return out;
   }
@@ -364,7 +395,8 @@ class Battle {
     );
     if (!m.up) {
       out.add(Fainted(s));
-      if (s == Side.theirs || !team.any((m) => m.up)) won ??= s.other;
+      final left = s == Side.theirs ? others : team;
+      if (!left.any((m) => m.up)) won ??= s.other;
       if (s == Side.theirs) _learn(out);
     }
   }

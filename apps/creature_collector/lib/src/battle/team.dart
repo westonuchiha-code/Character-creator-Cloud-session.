@@ -65,6 +65,9 @@ class Team {
   final mine = <Monster>[];
   final storage = <Monster>[];
 
+  /// What you have to spend (as much as the old games start you with).
+  int money = 3000;
+
   /// True: it came along. False: it went to storage.
   bool add(Monster m) {
     final room = mine.length < most;

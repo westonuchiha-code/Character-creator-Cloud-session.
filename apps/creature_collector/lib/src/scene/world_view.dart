@@ -186,6 +186,7 @@ class WorldView {
     _people(dt);
     _partners(dt);
     _ring();
+    _startle();
     _follow(dt);
     _lights();
     _clockHands();
@@ -206,18 +207,15 @@ class WorldView {
       _ => '',
     };
     for (final p in world.people) {
-      final v = _others[p.id]!, here = p.place == _shown!.id;
+      final v = _others[p.looks]!, here = p.place == _shown!.id;
       _shows(v.root, here);
       if (!here) continue;
-      final old = p.id == 'professor';
       v
         ..stand(p.x, p.y, p.z, p.facing)
         ..advance(
           dt,
           speed: p.speed,
-          talking:
-              said.isNotEmpty &&
-              said == (old ? 'Professor' : world.story.rival),
+          talking: said.isNotEmpty && said == world.nameOf(p),
         );
     }
   }
@@ -282,6 +280,22 @@ class WorldView {
         ..play(gait, fade: 0.16)
         ..advance(dt, pace: pace);
     }
+  }
+
+  Someone? _startled;
+
+  /// The mark over whoever has just seen you.
+  void _startle() {
+    final p = world.startled;
+    if (identical(p, _startled)) return;
+    _startled = p;
+    if (p == null) return;
+    _effects.play(
+      'emote_exclaim',
+      Vector3(p.x, p.y + _others[p.looks]!.height + 0.3, p.z),
+      size: 1.6,
+      held: 0.5,
+    );
   }
 
   /// One ring and the quiet after it, seconds.
@@ -543,6 +557,7 @@ class WorldView {
       face: world.phoning != null,
       lean: _lean,
       beast: _beast,
+      wide: aspect,
       other: other != null
           ? Vector3(other.x, other.y + WalkCamera.aim, other.z)
           : thing != null
@@ -567,7 +582,7 @@ class WorldView {
     final name = b.page.split(':').first;
     for (final p in world.people) {
       if (p.place != _shown!.id) continue;
-      if (name == (p.id == 'professor' ? 'Professor' : world.story.rival)) {
+      if (name == world.nameOf(p)) {
         return p;
       }
     }

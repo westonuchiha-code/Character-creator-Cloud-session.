@@ -20,6 +20,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../test/support/files.dart';
 import '../test/support/player.dart';
+import '../test/support/stand_in.dart';
 
 final scenes = <String, List<Do> Function()>{
   'battle': () => [Rest(1000)],
@@ -81,6 +82,18 @@ final scenes = <String, List<Do> Function()>{
     Go(2, 14.6),
     Rest(1),
     Go(12, 13.4),
+    Rest(1),
+  ],
+  // A STAND-IN Warden sees you go by (none is in the game): the fight, on
+  // your way again, and a word afterward.
+  'warden': () => [
+    Go(0.5, -12),
+    Read(),
+    Go(0.5, -17),
+    Go(0.5, -13),
+    Rest(0.5),
+    TalkTo('standIn'),
+    Read(),
     Rest(1),
   ],
   // Up the track to the very end of what there is.
@@ -205,7 +218,7 @@ void main() {
     view.world.clock.set(hour, 0);
     final s = Session(
       view,
-      scene.startsWith('rival') || scene.startsWith('wild')
+      scene.startsWith('rival') || scene.startsWith('wild') || scene == 'warden'
           ? await BattleView.load(exported, partners)
           : null,
     );
@@ -287,6 +300,22 @@ void main() {
         t.mine[0] = Monster(kind, level - 1)
           ..learnt = Monster.learntAt(level) - 1;
       }
+    }
+    if (scene == 'warden') {
+      s.seed = seed;
+      view.world
+        ..story.you = 'Nico'
+        ..story.momCalled = true
+        ..goTo('lab_inside', 'start_0')
+        ..picked('waterCrab')
+        ..story.won = true
+        ..team.mine[0] = Monster('waterCrab', 6)
+        ..team.mine.add(Monster('poisonMushroom', 5))
+        ..people.add(standIn())
+        ..goTo('town', 'lab_door_out')
+        ..you.x = 0.5
+        ..you.z = -6
+        ..follower!.through(view.world.you);
     }
     if (scene == 'town' || scene == 'doors') {
       view.world
