@@ -23,10 +23,11 @@ class GameClock {
   }
 
   /// '7:05 in the morning', as a person says it.
-  String get said {
-    final t = time;
-    final h = t.hour % 12 == 0 ? 12 : t.hour % 12;
-    return '$h:${t.minute.toString().padLeft(2, '0')} ${partOf(t.hour)}';
+  String get said => say(time.hour, time.minute);
+
+  static String say(int hour, int minute) {
+    final h = hour % 12 == 0 ? 12 : hour % 12;
+    return '$h:${minute.toString().padLeft(2, '0')} ${partOf(hour)}';
   }
 
   static String partOf(int hour) => switch (hour) {

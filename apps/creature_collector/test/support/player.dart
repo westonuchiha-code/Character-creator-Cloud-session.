@@ -1,0 +1,148 @@
+/// A stand-in for the player: does a list of things one after the other,
+/// with the same presses a person has.
+library;
+
+import 'dart:math' as math;
+
+import 'package:creature_collector/src/game/input.dart';
+import 'package:creature_collector/src/world/boxes.dart';
+import 'package:creature_collector/src/world/place.dart';
+import 'package:creature_collector/src/world/world.dart';
+
+sealed class Do {}
+
+/// Walks to a spot in the place.
+class Go extends Do {
+  Go(this.x, this.z, {this.run = false});
+  final double x, z;
+  final bool run;
+}
+
+/// Turns to a thing and looks at it.
+class LookAt extends Do {
+  LookAt(this.type);
+  final String type;
+}
+
+/// Waits, reads what is said to its end, picks a choice, sets the clock.
+class Rest extends Do {
+  Rest(this.seconds);
+  final double seconds;
+}
+
+class Read extends Do {}
+
+class Pick extends Do {
+  Pick(this.word);
+  final String word;
+}
+
+class SetTo extends Do {
+  SetTo(this.hour, this.minute);
+  final int hour, minute;
+}
+
+class Player {
+  Player(this.world, this.todo);
+  final World world;
+  final List<Do> todo;
+  double _in = 0, _pause = 0;
+  bool _pressed = false;
+
+  /// How long one thing may take before something is wrong.
+  static const patience = 25.0;
+
+  bool get done => todo.isEmpty;
+
+  void _next() {
+    todo.removeAt(0);
+    _in = 0;
+    _pause = 0;
+  }
+
+  /// One press of the button, let go again the next time.
+  Asked _press() {
+    _pressed = !_pressed;
+    return Asked(use: _pressed);
+  }
+
+  Asked play(double dt) {
+    if (done) return const Asked();
+    _in += dt;
+    final now = todo.first, w = world, you = w.you;
+    if (_in > patience)
+      throw StateError(
+        'stuck at ${now.runtimeType}${now is LookAt ? " ${now.type}" : ""}, ${you.x.toStringAsFixed(2)} ${you.z.toStringAsFixed(2)}, in ${w.place.id}',
+      );
+    if (_pressed) {
+      _pressed = false;
+      return const Asked();
+    }
+    switch (now) {
+      case Rest():
+        if (_in >= now.seconds) _next();
+      case Go():
+        final dx = now.x - you.x, dz = now.z - you.z;
+        final d = math.sqrt(dx * dx + dz * dz);
+        if (d < 0.08) {
+          _next();
+          break;
+        }
+        final k = math.min(1, math.max(0.5, d * 3)) / d;
+        return Asked(x: dx * k, z: dz * k, back: now.run);
+      case LookAt():
+        if (w.box != null) {
+          _next();
+          break;
+        }
+        final Thing t = w.place.thing(now.type)!;
+        if (w.before?.type == now.type) {
+          _pause += dt;
+          return _pause > 0.25 ? _press() : const Asked();
+        }
+        final dx = t.x - you.x, dz = t.z - you.z;
+        final d = math.sqrt(dx * dx + dz * dz);
+        return Asked(x: dx / d * 0.5, z: dz / d * 0.5);
+      case Read():
+        final b = w.box;
+        if (b is! Saying) {
+          _next();
+          break;
+        }
+        if (!b.whole) {
+          _pause = 0;
+        } else if ((_pause += dt) > 1.1) {
+          _pause = 0;
+          return _press();
+        }
+      case Pick():
+        final b = w.box;
+        if (b is! Choosing) {
+          _next();
+          break;
+        }
+        if ((_pause += dt) < 0.7) break;
+        final to = b.choices.indexOf(now.word);
+        if (to < 0) throw StateError('no ${now.word} in ${b.choices}');
+        if (to == b.chosen) return _press();
+        _pause = 0.3;
+        _pressed = true;
+        return Asked(z: to > b.chosen ? 1 : -1);
+      case SetTo():
+        final b = w.box;
+        if (b is! SettingClock) {
+          _next();
+          break;
+        }
+        if ((_pause += dt) < 0.12) break;
+        _pause = 0;
+        final size = b.minutes ? 60 : 24;
+        final want = b.minutes ? now.minute : now.hour;
+        final by = (want - (b.minutes ? b.minute : b.hour)) % size;
+        if (by == 0) return _press();
+        _pressed = true;
+        return Asked(z: by <= size / 2 ? -1 : 1);
+    }
+    return const Asked();
+  }
+}

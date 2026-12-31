@@ -1,0 +1,228 @@
+/// The game's screen.
+library;
+
+import 'dart:async';
+import 'dart:io';
+
+import 'package:engine3d/engine3d.dart';
+import 'package:engine3d/gpu.dart';
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:pad_input/pad_input.dart' show PadKeys, isGameButtonKey;
+
+import '../scene/world_view.dart';
+import '../world/boxes.dart';
+import 'hud.dart';
+import 'input.dart';
+import 'session.dart';
+import 'touch.dart';
+
+Future<Uint8List> _bundled(String path) async =>
+    Uint8List.sublistView(await rootBundle.load('assets/exports/$path'));
+
+const worldOptions = RenderOptions.clean;
+
+/// The camera goes where the view puts it.
+class _StillRig extends CameraRig {
+  _StillRig(this.camera);
+  @override
+  final Camera camera;
+  @override
+  void drag(double dx, double dy) {}
+  @override
+  void zoom(double factor) {}
+  @override
+  void move(double forward, double strafe, double dt) {}
+}
+
+/// Colours a picture by (red, green, blue).
+ColorFilter tinted((double, double, double) by) => ColorFilter.matrix([
+  by.$1, 0, 0, 0, 0, //
+  0, by.$2, 0, 0, 0,
+  0, 0, by.$3, 0, 0,
+  0, 0, 0, 1, 0,
+]);
+
+class PlayPage extends StatefulWidget {
+  const PlayPage({super.key, this.file = _bundled, this.android});
+  final ReadFile file;
+  final bool? android;
+
+  @override
+  State<PlayPage> createState() => PlayPageState();
+}
+
+class PlayPageState extends State<PlayPage> {
+  Session? session;
+  late Hud _hud;
+  TouchControls? touch;
+  String? _error;
+  int? _tapped;
+  bool _next = false;
+
+  final _tick = ValueNotifier(0);
+  final _gpu = GpuRenderer();
+  final _focus = FocusNode(debugLabel: 'play');
+  late final bool _android = widget.android ?? Platform.isAndroid;
+  late final _pad = PadReader(android: _android);
+
+  @override
+  void initState() {
+    super.initState();
+    if (Platform.isAndroid) {
+      SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+    }
+    unawaited(_load());
+  }
+
+  Future<void> _load() async {
+    try {
+      await GpuRenderer.prepare();
+      _hud = await Hud.load(widget.file);
+      if (_android) touch = await TouchControls.load(widget.file);
+      final view = await WorldView.load(widget.file);
+      if (!mounted) return;
+      _pad.start();
+      setState(() => session = Session(view));
+    } catch (e) {
+      if (mounted) setState(() => _error = '$e');
+    }
+  }
+
+  @override
+  void dispose() {
+    if (Platform.isAndroid) {
+      SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    }
+    _pad.stop();
+    _tick.dispose();
+    _focus.dispose();
+    _gpu.dispose();
+    super.dispose();
+  }
+
+  void _frame(double dt) {
+    final s = session;
+    if (s == null) return;
+    var asked = askedByKeys(
+      HardwareKeyboard.instance.logicalKeysPressed,
+      android: _android,
+    ).merge(_pad.read());
+    if (touch case final t?) {
+      if (asked.any) {
+        t
+          ..shown = false
+          ..letGo();
+      }
+      asked = asked.merge(t.ask());
+    }
+    // A tap on the picture: the choice under it, or the next words.
+    if (s.world.box case final Choosing b when _tapped != null) {
+      b.chosen = _tapped!;
+      asked = asked.merge(const Asked(use: true));
+    } else if (_next && s.world.box is Saying) {
+      asked = asked.merge(const Asked(use: true));
+    }
+    _tapped = null;
+    _next = false;
+    s.advance(dt, asked);
+    _tick.value++;
+  }
+
+  /// Keeps the game's keys from doing anything else.
+  KeyEventResult _key(FocusNode _, KeyEvent e) {
+    final k = e.logicalKey;
+    return isGameButtonKey(k) ||
+            PadKeys.buttons.containsKey(k) ||
+            k == LogicalKeyboardKey.space ||
+            k == LogicalKeyboardKey.enter
+        ? KeyEventResult.handled
+        : KeyEventResult.ignored;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = session;
+    if (s == null) {
+      return Scaffold(
+        backgroundColor: Colors.black,
+        body: Center(
+          child: _error == null
+              ? const CircularProgressIndicator()
+              : Text(
+                  'Could not load: $_error',
+                  style: const TextStyle(color: Colors.white),
+                ),
+        ),
+      );
+    }
+    final ratio = MediaQuery.devicePixelRatioOf(context);
+    return Scaffold(
+      backgroundColor: Colors.black,
+      body: Focus(
+        focusNode: _focus,
+        autofocus: true,
+        onKeyEvent: _key,
+        child: LayoutBuilder(
+          builder: (context, box) {
+            // On an upright phone the picture stands over the controls.
+            final band = touch == null
+                ? 0.0
+                : TouchControls.bandOf(box.biggest);
+            final picture = Size(box.maxWidth, box.maxHeight - band);
+            s.view.aspect = picture.width / picture.height;
+            return Stack(
+              fit: StackFit.expand,
+              children: [
+                Positioned.fromRect(
+                  rect: Offset.zero & picture,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      ValueListenableBuilder(
+                        valueListenable: _tick,
+                        builder: (_, _, child) => ColorFiltered(
+                          colorFilter: tinted(s.view.tint),
+                          child: child,
+                        ),
+                        child: Viewport3D(
+                          scene: s.view.scene,
+                          rig: _StillRig(s.view.camera),
+                          options: worldOptions.copyWith(
+                            drawDistance: 200,
+                            fog: false,
+                          ),
+                          renderer: _gpu,
+                          joystick: false,
+                          onFrame: _frame,
+                        ),
+                      ),
+                      Listener(
+                        behavior: HitTestBehavior.opaque,
+                        onPointerDown: (e) {
+                          _tapped = _hud.choiceAt(e.localPosition);
+                          _next = touch?.at(e.position) == null;
+                        },
+                        child: CustomPaint(
+                          painter: HudPainter(
+                            _hud,
+                            () => s.world.box,
+                            () => s.world.black,
+                            () => s.time,
+                            ratio,
+                            _tick,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (touch case final t?) TouchLayer(t, _tick),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+}

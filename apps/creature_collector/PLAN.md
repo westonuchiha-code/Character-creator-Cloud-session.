@@ -1,0 +1,45 @@
+# The opening of the monster-collecting demo
+
+Wake up in your bedroom, set the clock, go downstairs, the phone rings and
+it's Mom, walk through the town to the lab, pick one of three partners, fight
+your rival. It ends after that fight. Plays as the old handheld games do;
+looks like our own. Names are working names: "Warden", "monster".
+
+The owner: "imagine if instead of Pokemon coming out on the Game Boy it came
+out on the PlayStation 1"; "the main thing is to get all the mechanics
+there"; "foundational so it could potentially be expanded into something
+larger". No added story.
+
+## Steps
+1. Bedroom: walk, look at things, set the clock. **Done, in a stand-in room.**
+2. Battles: the rules (**done**, `lib/src/battle`), then the battle screen.
+3. Downstairs, the phone, Mom's call.
+4. Through the town to the lab.
+5. Picking a partner, who then follows you.
+6. The rival's fight. The end.
+
+Later, not now: tall grass and catching, levels and evolving, other Wardens,
+the gym, bag, shop, healing, storage, journal, saving.
+
+## How it is put together
+- `lib/src/battle`: the rules, no pictures. A new type matchup, move or
+  monster is a new row (`types.dart`, `moves.dart`, `monsters.dart`).
+- `lib/src/world`: where you are and what is said, no pictures. A thing to
+  look at is a row in `things.dart`; a door that leads somewhere is a row in
+  `ways` (`world.dart`).
+- `lib/src/scene`: draws it. `lib/src/game`: buttons, text box, screen.
+- `tool/export`: everything seen, written by the creators' own exporters into
+  `assets/exports` (not in git). `cd tool/export && flutter test
+  test/export_test.dart`, or `--dart-define=ONLY=bedroom`.
+- `tool/film_test.dart`: films a scripted player (`test/support/player.dart`).
+
+## Choices taken from the old game
+- The partners' strong own-type moves come a few levels after the rival's
+  first fight. With them at level five he won 97 times in 100.
+- You cannot go downstairs before the clock is set.
+
+## Stand-ins and wants
+- `stand_in_rooms.dart`: the bedroom, until the town's insides are made.
+- The wall clock's hands are painted on its face, so it cannot show the time
+  that was set.
+- The bedroom window is dark at every hour.
