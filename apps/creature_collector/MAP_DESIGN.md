@@ -29,7 +29,15 @@ game."
   - nothing tall where the camera has to be, and room to turn it;
   - room for a creature to walk beside you.
 - For roads and caves the same: what is shut, what opens it, that there is a
-  right way and dead ends worth walking, all carry over. The shapes are ours.
+  right way and dead ends worth walking, all carry over. The place is ours.
+
+A cave is a giant maze (the owner, 2026-12-31: "you can think of things like
+the cave as a giant Maze and you can recreate the layout but you're going to
+recreate it with the idea of redesigning the maze in 3D"). So a cave does keep
+the guide's maze: which way leads on, which ladders join, where the dead ends
+are. What is redesigned is the place itself: real heights, drops, bends that
+hide what is next, landmarks to steer by, and width for the camera and a
+creature beside you.
 
 ## What closes a way, and what opens it
 
