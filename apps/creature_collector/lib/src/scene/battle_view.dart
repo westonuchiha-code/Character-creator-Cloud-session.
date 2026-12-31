@@ -459,7 +459,7 @@ class BattleView {
         if (_kept) return;
         // Light rises all over it, one place after the other.
         final v = next, on = v.size.reduce(math.max).toDouble();
-        final m = v.middle;
+        final m = v.middle, across = math.max(v.size[0], v.size[2]);
         // (From side to side of it, as it is seen.)
         final side = Vector3(math.cos(camera.yaw), 0, -math.sin(camera.yaw));
         const spots = [0.0, 0.8, -0.8, 0.4, -0.4];
@@ -470,7 +470,10 @@ class BattleView {
             'level_up_column',
             on * 0.9,
             // (Its light starts a little under its spot.)
-            at: m + side * (on * 0.4 * k),
+            at:
+                m +
+                side * (across * 0.35 * k) +
+                Vector3(0, v.size[1] * 0.2 * k.abs(), 0),
           );
         }
       },
