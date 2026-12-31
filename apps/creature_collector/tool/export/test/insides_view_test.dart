@@ -75,19 +75,10 @@ final _rooms = <String, (RoomDesign Function(), List<(Vector3, Vector3)>)>{
   'neighbour': (
     neighbourHouse,
     [
-      (Vector3(-1.0, 2.1, 2.6), Vector3(2.6, 0.6, -1.6)),
-      (Vector3(2.2, 2.1, 2.2), Vector3(-3.0, 0.7, -1.2)),
-      (Vector3(-3.2, 2.1, 2.4), Vector3(1.6, 1.0, -2.6)),
-      (Vector3(0, 12.5, 0.02), Vector3(0, 0, 0)),
-    ],
-  ),
-  'neighbour_bed': (
-    neighbourBedroom,
-    [
-      (Vector3(-2.2, 1.9, 2.3), Vector3(0.8, 0.5, -1.8)),
-      (Vector3(2.8, 1.9, 0.6), Vector3(-2.2, 0.5, -0.8)),
-      (Vector3(-2.6, 1.9, -1.6), Vector3(1.8, 0.4, 1.6)),
-      (Vector3(0, 9, 0.02), Vector3(0, 0, 0)),
+      // (In at the door, from behind; then each side.)
+      (Vector3(0.4, 2.2, 3.1), Vector3(-0.1, 0.8, -1.6)),
+      (Vector3(1.6, 1.9, 2.4), Vector3(-4, 0.7, -1.4)),
+      (Vector3(-1.8, 1.9, 2.4), Vector3(4, 0.7, -1.4)),
     ],
   ),
   'couple_bed': (

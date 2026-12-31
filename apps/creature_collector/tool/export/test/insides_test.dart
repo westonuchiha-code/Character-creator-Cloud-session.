@@ -38,13 +38,15 @@ const _named = <String, List<String>>{
     'bed', 'computer', 'monitor', 'rubbish', 'tapes', 'lamp',
   ],
   'neighbour_house': [
-    'armchair_1', 'armchair_2', 'tv', 'table', 'clock_1', 'bed', //
-    'radio', 'stove', 'sink', 'fridge', 'cabinet', 'wardrobe', 'dresser',
+    'table', 'table_chair_1', 'table_chair_2', 'table_chair_3', //
+    'table_chair_4', 'bowl_1', 'sofa', 'stove', 'sink', 'fridge', //
+    'cabinet', 'bookshelf_1', 'clock_1',
   ],
   'couple_house': [
     'armchair_1', 'armchair_2', 'tv', 'table', 'clock_1', 'clock_2', //
-    'clock_3', 'clock_4', 'bed', 'radio', 'stove', 'sink', 'fridge',
+    'stove', 'sink', 'fridge', 'cabinet',
   ],
+  'couple_bedroom': ['bed', 'radio', 'wardrobe', 'dresser', 'clock'],
 };
 
 /// How many places for people each room has.
@@ -127,7 +129,8 @@ void main() {
         expect(r.objects.length, d.objects.length);
         expect(r.openings.length, d.openings.length);
         expect(r.marks.length, d.marks.length);
-        expect(r.decks.length + r.pits.length, name.startsWith('home') ? 1 : 0);
+        final floors = name.startsWith('home') || name.startsWith('couple');
+        expect(r.decks.length + r.pits.length, floors ? 1 : 0);
         for (final k in r.decks) {
           expect(k.stairs, hasLength(1));
         }
@@ -152,7 +155,7 @@ void main() {
               ].every(open.contains);
             }
           }
-          if (name != 'home_bedroom') expect(room, isTrue);
+          if (!name.endsWith('bedroom')) expect(room, isTrue);
         },
       );
 

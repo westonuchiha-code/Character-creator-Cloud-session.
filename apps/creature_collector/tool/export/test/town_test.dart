@@ -30,7 +30,8 @@ void main() {
 
   test('no shop in the first town: every building but the lab is a home, '
       'and each has its inside', () {
-    const shop = ['sfPostBox', 'sfBinSquare', 'sfBinBags'];
+    // (The lab and the gamer's house keep their bags of rubbish.)
+    const shop = ['sfPostBox', 'sfBinSquare'];
     expect(d.objects.where((o) => shop.contains(o.type)), isEmpty);
     final insideNames = {for (final make in insides.values) make().name};
     for (final b in d.buildings) {

@@ -861,59 +861,86 @@ RoomDesign coupleBedroom() => _cottageBedroom(
   },
 );
 
-/// The neighbour's: the same cottage inside as the old couple's, in its
-/// own colours.
+/// The neighbour's: one room, round-cornered like the house, about its
+/// table: laid for four, and one person sitting at it, seen from the door.
+/// A place to read on one side of it, the kitchen on the other.
 RoomDesign neighbourHouse() {
   const curtains = InsideWindow(WindowLook.curtains, cloth: 0xFFA8764E);
   const glow = InsideWindow(WindowLook.glow);
   const glass = InsideWindow(WindowLook.glass);
-  final s = _cottageRoom(
-    name: "The neighbour's house",
-    floor: 'phBoardFloor',
-    walls: 'skaterPlaster',
-    // (As in the town, where each stands on the round wall outside.)
-    panes: const [curtains, glow, glow, glass, curtains, glass],
-    ways: const {
-      'stove': 'harvestGold',
-      'kettle': 'cherryCola',
-      'sink': 'brown',
-      'fridge': 'powderBlue',
-      'cabinet': 'mustard',
-      'table': 'dark',
-      'table_chair_1': 'darkOak',
-      'table_chair_2': 'darkOak',
-      'tv': 'fadedRed',
-      'living_rug': 'mallTeal',
-      'armchair_1': 'mustard',
-      'armchair_2': 'oxblood',
-      'floor_lamp': 'redShade',
-      'plant_1': 'greenPot',
-    },
+  final s = _Set(
+    repairRoom(
+      RoomDesign(
+        name: "The neighbour's house",
+        width: 20,
+        depth: 13,
+        height: 2.8,
+        floor: 'phBoardFloor',
+        walls: 'skaterPlaster',
+        ceiling: 'beams',
+        style: RoomStyle.realistic,
+        cut: {
+          for (final (x, z) in const [(0, 0), (1, 0), (0, 1), (1, 1)]) ...{
+            (x, z),
+            (19 - x, z),
+            (x, 12 - z),
+            (19 - x, 12 - z),
+          },
+        },
+        openings: [
+          const RoomOpening(
+            id: 'front_door',
+            kind: OpeningKind.door,
+            wall: RoomWall.front,
+            at: 9,
+            style: 'plank',
+          ),
+          // (As in the town, where each stands on the round wall outside.)
+          _window('window_front_1', RoomWall.front, 4, curtains),
+          _window('window_front_2', RoomWall.front, 13, glow),
+          _window('window_back_1', RoomWall.back, 6, glow),
+          _window('window_left', RoomWall.left, 5, glass),
+          _window('window_right_1', RoomWall.right, 3, curtains),
+          _window('window_right_2', RoomWall.right, 7, glass),
+        ],
+      ),
+    ),
   );
+  s
+    // The table, laid for four.
+    ..put('table', 'reTable', 8, 5, 0, way: 'dark')
+    ..put('table_chair_1', 'reChair', 8, 4, 0, way: 'darkOak')
+    ..put('table_chair_2', 'reChair', 10, 4, 0, way: 'darkOak')
+    ..put('table_chair_3', 'reChair', 8, 7, 2, way: 'darkOak')
+    ..put('table_chair_4', 'reChair', 10, 7, 2, way: 'darkOak')
+    ..put('bowl_1', 'fdDonburi', 8, 5, 0, way: 'rust')
+    ..put('bowl_2', 'fdDonburi', 10, 5, 0, way: 'rust')
+    ..put('bowl_3', 'fdDonburi', 8, 6, 2, way: 'rust')
+    ..put('bowl_4', 'fdDonburi', 10, 6, 2, way: 'rust')
+    // The kitchen.
+    ..put('sink', 'reSink', 18, 3, 3, way: 'brown')
+    ..put('stove', 'reStove', 18, 5, 3, way: 'harvestGold')
+    ..put('kettle', 'ktKettle', 18, 5, 3, way: 'cherryCola')
+    ..put('fridge', 'reFridge', 16, 0, 0, way: 'powderBlue')
+    ..put('cabinet', 'inGlassCabinet', 12, 0, 0, way: 'mustard')
+    // A place to read.
+    ..put('bookshelf_1', 'shelf', 2, 0, 0)
+    ..put('bookshelf_2', 'shelf', 4, 0, 0)
+    ..put('sofa', 'reSofa', 0, 4, 1, way: 'oxblood')
+    ..put('sofa_rug', 'rug', 2, 4, 1, way: 'mallTeal')
+    ..put('floor_lamp', 'reFloorLamp', 0, 8, 0, way: 'redShade')
+    ..put('plant_1', 'rePlant', 2, 12, 0, way: 'greenPot')
+    ..put('plant_2', 'rePlant', 17, 12, 0, way: 'greenPot')
+    ..put('clock_1', 'hmWallClock', 11, 0, 0);
   return s.d.copyWith(
-    marks: [
-      ..._cottageWays("The neighbour's bedroom"),
-      // (By the stove, with the room to see.)
-      const RoomMark(MarkKind.npc, -2.75, -1.75, facing: 0),
+    marks: const [
+      RoomMark(MarkKind.start, 0, 2.2, facing: 180),
+      RoomMark(MarkKind.exit, 0, 2.9, to: 'First town'),
+      // (Sitting at the table, facing the door.)
+      RoomMark(MarkKind.npc, -0.75, -1),
     ],
   );
 }
-
-/// Upstairs there: the bed, and nothing much else.
-RoomDesign neighbourBedroom() => _cottageBedroom(
-  name: "The neighbour's bedroom",
-  down: "The neighbour's house",
-  floor: 'phBoardFloor',
-  walls: 'skaterPlaster',
-  ways: const {
-    'bed': 'oxblood',
-    'nightstand': 'tealMustard',
-    'bed_lamp': 'blackRed',
-    'wardrobe': 'darkOak',
-    'dresser': 'cherryBrass',
-    'radio': 'redLacquer',
-  },
-);
 
 /// Every inside, by its file's name (assets/exports/<name>.glb).
 final insides = <String, RoomDesign Function()>{
@@ -925,7 +952,6 @@ final insides = <String, RoomDesign Function()>{
   'couple_house': coupleHouse,
   'couple_bedroom': coupleBedroom,
   'neighbour_house': neighbourHouse,
-  'neighbour_bedroom': neighbourBedroom,
 };
 
 /// Rooms made and kept for later: in no town yet, and not written with
