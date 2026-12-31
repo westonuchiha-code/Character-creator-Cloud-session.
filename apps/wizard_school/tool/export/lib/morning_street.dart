@@ -40,16 +40,6 @@ const _paved = {
 /// The two alleys' west walls, and how wide they are.
 const dogAlley = 40.0, catAlley = 58.0, alleyOut = 64.0, alleyWide = 3.5;
 
-/// A wall's colour kept well back, so that she and the coins stand out
-/// before it: two fifths of the way to a warm white. (Doors, awnings, trim and roofs
-/// keep theirs whole.) The one near black is a dusty lilac.
-int _soft(int wall) {
-  if (wall == 0xFF3A3450) return 0xFFBDB2CC;
-  int mix(int shift, int to) =>
-      ((wall >> shift & 255) * 0.6 + to * 0.4).round();
-  return 0xFF000000 | mix(16, 0xF6) << 16 | mix(8, 0xF0) << 8 | mix(0, 0xE4);
-}
-
 RoomDesign morningStreet() {
   AreaBuilding house(
     String id,
@@ -67,8 +57,8 @@ RoomDesign morningStreet() {
     bool ac = false,
   }) {
     final b = type.make(id, _cx(x), _cz(z));
-    final c = buildingColourways.firstWhere((c) => c.id == colour);
-    return c
+    return buildingColourways
+        .firstWhere((c) => c.id == colour)
         .on(
           b.copyWith(
             width: _c(wide),
@@ -83,8 +73,7 @@ RoomDesign morningStreet() {
             paving: _paved.contains(id) ? 1.5 : 0,
             pavingFront: _paved.contains(id),
           ),
-        )
-        .copyWith(wallColour: () => _soft(c.wall));
+        );
   }
 
   const south = BuildingFacing.front, north = BuildingFacing.back;
