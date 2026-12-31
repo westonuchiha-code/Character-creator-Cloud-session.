@@ -73,6 +73,13 @@ An object lists its own below; (world) means its first look and three or four of
 
 - **Colourway**: Bubblegum chrome `bubblegum`, Mall teal `mallTeal`, Tangerine dream `tangerine`, Lime vinyl `limeVinyl`, Grape soda `grapeSoda`, Rust and sky `rustSky`, Cherry cola `cherryCola`, Electric cyan `cyanNavy`, Mustard wood-panel `mustardPanel`
 
+## Object styles
+
+An object is made in the cartoon style (for the anime characters) unless its line says realistic (for the non-anime ones). An exported object's `style` says which, and `otherStyles` names the same thing in another style.
+
+- **Style**: Cartoon `cartoon`, Realistic `realistic`
+- **In the realistic style**: Old tube TV `reTubeTv`, Old gas stove `reStove`, Old fridge `reFridge`, Iron bed `reBed`, Sewing machine table `reSewing`, Wooden chair `reChair`, Old table lamp `reTableLamp`, Wooden table `reTable`, Old kitchen sink `reSink`, Old sofa `reSofa`, Old armchair `reArmchair`, Mirror wardrobe `reWardrobe`, Parlour plant `rePlant`, Old standard lamp `reFloorLamp`, Specimen tank `reTank`, Instrument desk `reLabDesk`, Diesel generator `reGenerator`, Small wire cage `reCage`, Rat cage `reRatCage`, Old store shelves `reShelves`, Wooden magazine rack `reMagRack`, Old shop counter `reCheckout`, Old fruit crate `reCrate`
+
 ## Objects: Furniture
 
 - Table `table`: 1.5 x 1 x 0.76 m; (world)
@@ -87,6 +94,9 @@ An object lists its own below; (world) means its first look and three or four of
 - Low wooden coffee table `hmCoffeeWood`: 1.5 x 1 x 0.4 m; colours Black ash, red legs / Limed oak, teal legs / Cherry and mustard / Walnut
 - Laminate block coffee table `hmCoffeeBlock`: 1.5 x 1 x 0.4 m; colours Pink top, teal drum / Mint and grape / Black and gold / Putty
 - Radiator with pipes `hmRadiator`: 1 x 0.5 x 0.71 m; colours Pillar-box red, Cobalt and brass, Mint and copper
+- Iron bed `reBed`: realistic style; its cartoon one `bed`; 1.5 x 2 x 1.14 m; colours White iron, green wool / Hospital grey / Oxblood wool
+- Sewing machine table `reSewing`: realistic style; 1 x 0.5 x 1.06 m; colours Dark oak, grey cloth / Green machine / Cream machine, blue cloth
+- Wooden table `reTable`: realistic style; its cartoon one `table`; 1.5 x 1 x 0.76 m; colours Dark oak / Pine, white legs / Pine, green legs
 
 ## Objects: Seats
 
@@ -108,6 +118,9 @@ An object lists its own below; (world) means its first look and three or four of
 - Blue wooden chair `ktWoodChair`: 0.5 x 0.5 x 0.86 m; (world)
 - Taped sofa `grSofa`: 2 x 1 x 0.89 m; (world)
 - Throne `hlThrone`: 1 x 1 x 1.8 m; colours Silver and blue, Ebony and violet, Jade and gold, Rose and cream
+- Wooden chair `reChair`: realistic style; its cartoon one `chair`; 0.5 x 0.5 x 0.9 m; colours Dark oak, Pine, Old green paint
+- Old sofa `reSofa`: realistic style; its cartoon one `sofa`; 2 x 1 x 0.87 m; colours Moss, Oxblood, Slate, Mustard
+- Old armchair `reArmchair`: realistic style; its cartoon one `armchair`; 1 x 1 x 0.87 m; colours Moss, Oxblood, Slate, Mustard
 
 ## Objects: Lights
 
@@ -116,12 +129,15 @@ An object lists its own below; (world) means its first look and three or four of
 - Pendant lamp `skPendant`: 0.5 x 0.5 x 0.55 m; on the ceiling; (world)
 - Cone lamp `skConeLamp`: 0.5 x 0.5 x 0.34 m; (world)
 - Party lights `grLights`: 2.5 x 0.5 x 2.55 m; on the wall; (world)
+- Old table lamp `reTableLamp`: realistic style; its cartoon one `tableLamp`; 0.5 x 0.5 x 0.43 m; colours Brown glaze / Cream, green shade / Black, faded red shade
+- Old standard lamp `reFloorLamp`: realistic style; its cartoon one `floorLamp`; 0.5 x 0.5 x 1.5 m; colours Black, cream shade / Green shade / Faded red shade
 
 ## Objects: Plants
 
 - Potted plant `plant`: 0.5 x 0.5 x 1.1 m; (world)
 - Small plant `smallPlant`: 0.5 x 0.5 x 0.35 m; (world)
 - Leafy plant `skPlant`: 0.5 x 0.5 x 0.32 m; (world)
+- Parlour plant `rePlant`: realistic style; its cartoon one `plant`; 0.5 x 0.5 x 0.85 m; colours White pot / Green pot, dark leaves / Black pot, dying
 
 ## Objects: Storage
 
@@ -146,6 +162,7 @@ An object lists its own below; (world) means its first look and three or four of
 - Wire record stand `vrRecordStand`: 0.5 x 0.5 x 0.44 m; looks LUNAR, DUB CLUB; colours Gold wire, Red wire, Mint wire, White wire
 - Nightstand `hmNightstand`: 0.5 x 0.5 x 0.56 m; colours Black ash, red drawer / White and lilac / Teal and mustard
 - Dresser `hmDresser`: 1 x 0.5 x 0.8 m; colours Pine and white, Cherry and brass, Grey and lime
+- Mirror wardrobe `reWardrobe`: realistic style; its cartoon one `wardrobe`; 1 x 0.5 x 1.88 m; colours Dark oak, Pine, Old white paint
 
 ## Objects: Floor
 
@@ -203,6 +220,7 @@ An object lists its own below; (world) means its first look and three or four of
 - Transistor radio `vtTransistor`: 0.5 x 0.5 x 0.29 m; colours Clear ice, gold grille / Clear lime / Navy and pink
 - Pedestal fan `hmFanPedestal`: 0.5 x 0.5 x 1.23 m; colours Clear ice / Clear lime, smoke blades / Black and red / Peach and teal
 - Box fan `hmFanBox`: 0.5 x 0.5 x 0.58 m; colours Lilac and yellow, Orange and navy, Almond
+- Old tube TV `reTubeTv`: realistic style; its cartoon one `tv`; 1 x 0.5 x 0.51 m; states off, on, static; colours Black and silver, Pale oak, Faded red
 
 ## Objects: Small things
 
@@ -409,6 +427,9 @@ An object lists its own below; (world) means its first look and three or four of
 - Microwave `hmMicrowave`: 0.5 x 0.5 x 0.27 m; colours Black and chrome, Red and cream, Almond
 - Kitchenette: mint `apKitchenette`: 2 x 1 x 2.1 m; (world)
 - Kitchenette: wood `apKitchenetteWood`: 2 x 1 x 2.1 m; (world)
+- Old gas stove `reStove`: realistic style; its cartoon one `ktRange`; 1 x 1 x 1.11 m; colours Avocado, Harvest gold, Pale mint, Charcoal
+- Old fridge `reFridge`: realistic style; its cartoon one `ktFridge`; 1 x 1 x 1.56 m; colours Avocado, Harvest gold, Pale mint, Powder blue
+- Old kitchen sink `reSink`: realistic style; its cartoon one `ktSink`; 1 x 1 x 1.14 m; colours Green frame, rust cloth / Grey enamel, blue cloth / Brown frame, cream cloth
 
 ## Objects: Games
 
@@ -452,6 +473,10 @@ An object lists its own below; (world) means its first look and three or four of
 - Round counter `avRoundCounter`: 3 x 3 x 2.6 m; colours Blue and white, Green and gold, Plum and pink, Yellow and teal
 - Crate of fruit `hlFruitCrate`: 1 x 1 x 0.4 m; colours Blue crate, berries / White crate, citrus / Pink crate, melons / Black crate, plums
 - Map board `hlMapBoard`: 1.5 x 0.5 x 1.62 m; colours Sunset sea, Night chart, Parchment, Candy isles
+- Old store shelves `reShelves`: realistic style; its cartoon one `twGondola`; 1.5 x 0.5 x 1.72 m; colours Cream, dark boards / Grey, pale boards / Maroon
+- Wooden magazine rack `reMagRack`: realistic style; its cartoon one `twMagRack`; 1 x 0.5 x 1.64 m; colours Black paint, Pine, Old green paint
+- Old shop counter `reCheckout`: realistic style; its cartoon one `twCheckout`; 2 x 1 x 1.43 m; colours Dark oak, nickel / Green paint, red register / Cream paint, green register
+- Old fruit crate `reCrate`: realistic style; its cartoon one `hlFruitCrate`; 1 x 1 x 0.34 m; colours Green apples, Oranges, Plums
 
 ## Objects: Mall
 
@@ -744,6 +769,11 @@ An object lists its own below; (world) means its first look and three or four of
 - Tank machine `lbTank`: 3 x 1.5 x 1.75 m; colours Plum and lime, Rust and sky, Ivory and mint, Navy and orange
 - Generator bank `lbGenerators`: 2.5 x 1 x 1.91 m; colours Plum and lime, Rust and sky, Ivory and mint, Navy and orange
 - Control desk `lbDesk`: 2 x 1 x 1.52 m; colours Plum and lime, Rust and sky, Ivory and mint, Navy and orange
+- Specimen tank `reTank`: realistic style; its cartoon one `lbTank`; 1 x 1 x 2.28 m; colours Black steel, amber water / White enamel, cold blue water / Olive steel, red water
+- Instrument desk `reLabDesk`: realistic style; its cartoon one `lbDesk`; 2 x 1 x 1.17 m; colours Black, brown top / Cream, green top / Blue-grey, oxblood top
+- Diesel generator `reGenerator`: realistic style; its cartoon one `lbGenerators`; 1.5 x 1 x 1.5 m; colours Dull yellow, Grey and red, Faded blue
+- Small wire cage `reCage`: realistic style; 0.5 x 0.5 x 0.36 m; colours Green tray / Red tray, grey bedding / Black tray, dark bedding
+- Rat cage `reRatCage`: realistic style; 1 x 0.5 x 0.47 m; colours Green tray / Red tray, grey bedding / Black tray, dark bedding
 
 ## Objects: Inn
 
@@ -1278,6 +1308,10 @@ After each: where it goes.
 - **Hinges** (`openings[].hinge`): Left `left`, Right `right`
 - **Sliders**: Along 0.5m to 8.5m, Width 0.5m to 3m, Along 0.5m to 10m
 - **Also**: Move, Remove
+
+## Page Objects
+
+- **Style**: All, Cartoon, Realistic
 
 ## Page Platforms
 

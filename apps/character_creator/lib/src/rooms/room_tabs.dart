@@ -3075,15 +3075,31 @@ ChoiceRow _liftRow(RoomCtx ctx, RoomOpening o, [String label = 'Shutter']) =>
         ),
     ], id: 'lift:${o.id}');
 
+/// [t]'s name with its style, where that is not the cartoon one.
+String styledName(RoomObjectType t) => t.style == ObjectStyle.cartoon
+    ? t.label
+    : '${t.label} (${t.style.label.toLowerCase()})';
+
 List<PageRow> _objectRows(RoomCtx ctx) {
-  final d = ctx.d;
+  final d = ctx.d, c = ctx.controller;
   return [
+    ChoiceRow('Style', [
+      Choice(
+        'All',
+        selected: c.showStyle == null,
+        pick: () => c.pickStyle(null),
+      ),
+      for (final s in ObjectStyle.values)
+        Choice(s.label, selected: c.showStyle == s, pick: () => c.pickStyle(s)),
+    ], id: 'objectStyle'),
     ChoiceRow(
       'Add',
       [
-        for (final t in roomObjects)
+        for (final t in roomObjects.where(
+          (t) => c.showStyle == null || t.style == c.showStyle,
+        ))
           Choice(
-            t.label,
+            styledName(t),
             selected: false,
             pick: () => ctx.onHold(t.id),
             picture: () => ObjectPicture(t, realistic: d.realistic),
@@ -3155,8 +3171,10 @@ List<PageRow> _placeRows(RoomCtx ctx) {
   String name(PlacedObject o) =>
       roomItemDesign(o.item)?.name ??
       (o.car?['name'] is String ? 'Wrecked ${o.car!['name']}' : null) ??
-      roomObjectType(o.type)?.label ??
-      o.type;
+      switch (roomObjectType(o.type)) {
+        final t? => styledName(t),
+        null => o.type,
+      };
   final d = c.design;
   return [
     if (d.decks.isNotEmpty)
