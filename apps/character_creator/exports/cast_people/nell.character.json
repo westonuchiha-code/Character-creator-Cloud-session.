@@ -1,0 +1,39 @@
+{
+  "kind": "character",
+  "version": 2,
+  "model": "realistic",
+  "name": "Nell",
+  "body": "female",
+  "proportions": {
+    "height": 0.98,
+    "head": 1.0,
+    "legs": 1.0,
+    "shoulders": 0.95,
+    "build": 0.95
+  },
+  "hair": "low_hair_big_waves",
+  "top": "low_cardigan_diamond",
+  "bottom": "low_khakis_loose",
+  "shoes": "low_shoe_canvas",
+  "accessories": {
+    "wrists": "none",
+    "waist": "none"
+  },
+  "colors": {
+    "hair": 4285416486,
+    "hairLight": 4288310334,
+    "top": 4281305724,
+    "accent": 4281305724,
+    "trim": 4281305724,
+    "outer": 4281305724,
+    "under": 4284100181,
+    "bottom": 4290284106,
+    "bottomMetal": 4283053088,
+    "shoe": 4291843644
+  },
+  "outfit": "cropTank",
+  "face": {
+    "head": 16,
+    "age": 0.0
+  }
+}

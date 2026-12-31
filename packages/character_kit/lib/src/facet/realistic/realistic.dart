@@ -17,6 +17,7 @@ export 'body_shape.dart';
 export 'ps2_reach.dart' show RBodyShape;
 export 'body_spec.dart';
 export 'body_wear.dart';
+export 'cast_people.dart';
 export 'face_art.dart';
 export 'face_light.dart';
 export 'face_look.dart';
