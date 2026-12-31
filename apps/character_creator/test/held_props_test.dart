@@ -9,7 +9,9 @@ import 'package:character_creator/src/glb_moves.dart';
 import 'package:character_creator/src/held_props.dart';
 import 'package:character_creator/src/moves/moves.dart' show moveById;
 import 'package:character_creator/src/moves/potion_prop.dart';
+import 'package:character_creator/src/realistic/realistic_jobs.dart';
 import 'package:character_kit/facet.dart';
+import 'package:character_kit/realistic.dart';
 import 'package:engine3d/engine3d.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -135,6 +137,75 @@ void main() {
         if (e > worst) worst = e;
       }
       expect(worst, lessThan(0.002), reason: '${design.name}: $worst m');
+    }
+  });
+
+  test('the handset goes out with every kind of character', () async {
+    const all = [
+      'phonePickUp', 'phoneTalk', 'phoneListen', 'phoneHangUp', //
+    ];
+    final d = RealisticDesign.dressed(sex: RealisticSex.male);
+    final moves = [
+      for (final id in all) ...[id, '${id}Left'],
+    ];
+    final glb = realisticGlbJob((d.toJson(), moves, false, 256));
+    final (json, _) = _split(glb);
+    final extras = json['extras'] as Map;
+    final props = (extras['clipSet'] as Map)['props'] as Map;
+    final clips = extras['clips'] as Map;
+    for (final (names, files) in [
+      (null, propFiles(junoDesign.toSpec(), moves, name: 'Juno')),
+      (props, realisticPropFiles(d, moves)),
+    ]) {
+      expect(
+        [for (final (suffix, _) in files) suffix],
+        [' - prop - phoneHandset.glb', ' - prop - phoneHandsetLeft.glb'],
+      );
+      if (names != null) {
+        expect(
+          [for (final p in names.values) (p as Map)['fileSuffix']],
+          [for (final (suffix, _) in files) suffix],
+        );
+      }
+      for (final (suffix, bytes) in files) {
+        final (file, _) = _split(bytes);
+        final e = file['extras'] as Map;
+        final g = (e['gearScale'] as num).toDouble();
+        final nodes = (file['nodes'] as List).cast<Map>();
+        Map node(String n) => nodes.singleWhere((x) => x['name'] == n);
+        // Its pictures are in it, and a game's lights light it.
+        expect((file['images'] as List).length, greaterThanOrEqualTo(3));
+        expect(file.containsKey('extensionsUsed'), isFalse);
+        // At its own size in every hand.
+        final size = (e['size'] as List).cast<num>();
+        final long = Vector3(size[0] * g, size[1] * g, size[2] * g).length;
+        expect(long, inInclusiveRange(0.205, 0.225), reason: suffix);
+        final hangs = node('handset');
+        expect((hangs['scale'] as List).first * g, closeTo(1, 1e-6));
+        expect(hangs['mesh'], isNull);
+        final cord = node('cord');
+        expect(hangs['children'], [nodes.indexOf(cord)]);
+        expect(((cord['extras'] as Map)['stretch'] as Map)['length'], 1);
+        expect((await loadGltf(bytes)).find('cord'), isNotNull);
+      }
+    }
+    for (final id in moves) {
+      final left = id.endsWith('Left');
+      final e = clips[id] as Map;
+      final p = (e['props'] as List).single as Map;
+      expect(p['prop'], left ? 'phoneHandsetLeft' : 'phoneHandset');
+      expect(p['handShape'], 'cup');
+      expect((e['hands'] as Map)[left ? 'L' : 'R'], 'cup', reason: id);
+      final held = ((e['everyday'] as Map)['held'] as List).single as Map;
+      final [from, to] = (p['show'] as List).cast<num>();
+      if (id.startsWith('phonePickUp')) {
+        expect(from, closeTo(held['take'] as num, 1e-3));
+        expect(held['turn'], left ? 90 : -90);
+      } else if (id.startsWith('phoneHangUp')) {
+        expect(to, closeTo(held['release'] as num, 1e-3));
+      } else {
+        expect(from, 0);
+      }
     }
   });
 }
